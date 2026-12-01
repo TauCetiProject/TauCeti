@@ -187,7 +187,7 @@ local macro "prove_liftIntertwines" : tactic => `(tactic|
    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, P.typeDBasis_inl, P.typeDBasis_inr,
      spinVectorAction_spinSixTransvectionLift_apply] <;>
    fin_cases a <;>
-   simp [-exteriorPower.map_apply_ιMulti, -Matrix.mulVecLin_apply,
+   simp [-exteriorPower.map_apply_ιMulti, -Matrix.toLin'_apply',
      spinSixTransvectionFirstVector_apply, spinSixTransvectionSecondVector_apply,
      vectorCoordEquiv_basis, vectorCoordEquiv_dualVector, exteriorPower.map_apply_ιMulti_two,
      Matrix.toLin'_transvection_single, P.polar_W_eq_zero, P.polar_W'_eq_zero,
@@ -362,12 +362,14 @@ theorem spinSixVectorEquivExteriorSquare_spinVectorAction (g : spinGroup Q) (v :
     have h := spinSixVectorEquivExteriorSquare_spinVectorAction_lift P hline b t.hij t.c
       (Ψ.symm y)
     rw [LinearEquiv.apply_symm_apply] at h
-    simp only [σ, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    simp only [σ, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
       Representation.exteriorPower_apply, MonoidHom.coe_comp, Function.comp_apply,
       AlgHom.coe_toMonoidHom]
     exact h
   have h := LinearMap.congr_fun (congrArg (fun ρ ↦ ρ g) hσ) (Ψ v)
-  simpa only [σ, Ψ, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+  simpa only [σ, Ψ, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply, Representation.exteriorPower_apply, MonoidHom.coe_comp,
     Function.comp_apply, AlgHom.coe_toMonoidHom] using h
 

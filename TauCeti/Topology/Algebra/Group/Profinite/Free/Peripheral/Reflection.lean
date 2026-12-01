@@ -140,8 +140,9 @@ theorem cusp_reflect_comp_basis (hF : IsProP p F) (e : F ≃ₜ* freeProP p (Fin
 theorem reflect_mul_reflect (hF : IsProP p F) (e : F ≃ₜ* freeProP p (Fin r)) :
     reflect hF e * reflect hF e = 1 :=
   ContinuousMulEquiv.ext fun y ↦ congrArg (fun f : F →ₜ* F ↦ f y)
-    (hom_ext_basis (f := ((reflect hF e * reflect hF e : ContinuousAut F) : F →ₜ* F))
-      (g := ((1 : ContinuousAut F) : F →ₜ* F)) e fun i ↦ by simp [mul_assoc])
+    (hom_ext_basis (f := (reflect hF e * reflect hF e : ContinuousAut F).toContinuousMonoidHom)
+      (g := (1 : ContinuousAut F).toContinuousMonoidHom) e fun i ↦ by
+        simp [ContinuousMulEquiv.coe_toContinuousMonoidHom, mul_assoc])
 
 /-- The reflection is its own inverse. -/
 @[simp]

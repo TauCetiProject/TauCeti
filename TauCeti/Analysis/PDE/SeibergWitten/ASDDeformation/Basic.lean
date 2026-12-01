@@ -159,10 +159,12 @@ theorem deformationTargetRescale_comp_asdDeformationOperator :
       abelianDeformationOperator o := by
   ext a : 1
   refine Prod.ext ?_ (Subtype.ext ?_)
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, deformationTargetRescale_apply_fst,
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      deformationTargetRescale_apply_fst,
       asdDeformationOperator_apply_fst, abelianDeformationOperator_apply_fst]
     module
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_deformationTargetRescale_apply_snd,
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      coe_deformationTargetRescale_apply_snd,
       coe_asdDeformationOperator_apply_snd, coe_abelianDeformationOperator_apply_snd, smul_smul,
       sqrt_two_div_two_mul_sqrt_two, one_smul]
 
@@ -272,11 +274,11 @@ theorem asdDeformationOperator_wedge_sub_fst_apply (a : SmoothForm I M ℝ 1)
   -- with `⟨df, a⟩`.
   rw [Prod.fst_sub, asdDeformationOperator_apply_fst, deformationTargetMulRight_apply_fst,
     asdDeformationOperator_apply_fst, hwa, Submodule.coe_sub, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, Submodule.coe_neg, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, SmoothForm.wedge_apply_zero_right, Submodule.coe_neg,
-    Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+    sub_apply, Submodule.coe_neg, Pi.neg_apply,
+    neg_apply, SmoothForm.wedge_apply_zero_right, Submodule.coe_neg,
+    Pi.neg_apply, neg_apply,
     congrFun (SmoothForm.coe_codifferential_funSMulₗ o h13 g a) x, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    sub_apply, smul_apply, smul_eq_mul,
     RoughForm.interior_apply, alternatingFormInner_comm, alternatingFormInner_apply, ← hξ,
     LinearEquiv.symm_apply_apply, inner_alternatingFormEquiv_symm_ιMulti, ← hgrad]
   simp only [g, ContMDiffMap.coeFn_mk]

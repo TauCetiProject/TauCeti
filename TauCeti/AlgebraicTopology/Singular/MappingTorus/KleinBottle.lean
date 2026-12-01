@@ -402,10 +402,9 @@ private theorem lowerArc_apply_eq_iterate (t : unitInterval) :
 clockwise around the circle, so it is `t ↦ e^{-2πit}`. -/
 private theorem lowerArc_trans_upperArc_symm_apply (t : unitInterval) :
     lowerArc.trans upperArc.symm t = (AddCircle.zsmulLoop 1 0 (-1)).map
-      (AddCircle.homeomorphUnitSphere one_ne_zero :
-        C(UnitAddCircle, sphere (0 : ℂ) 1)).continuous t := by
+      (AddCircle.homeomorphUnitSphere one_ne_zero).toContinuousMap.continuous t := by
   rw [Path.map_coe, Function.comp_apply, AddCircle.zsmulLoop_zero_apply_eq_coe, Path.trans_apply,
-    ContinuousMap.coe_ofClass]
+    Homeomorph.coe_toContinuousMap]
   split_ifs
   · rw [lowerArc_apply]
     congr 2
@@ -426,7 +425,7 @@ private theorem isUnit_circleHomologyOneLinearEquiv_loopClass :
     ← ContinuousMap.singularHomologyMap_loopClass, AddCircle.H₁AddEquivHomology_loopClass_zsmulLoop,
     map_zsmul, map_zsmul, neg_one_zsmul, IsUnit.neg_iff]
   exact AddCircle.isUnit_apply_fundamentalClass 1 (circleHomologyOneLinearEquiv.toLinearMap ∘ₗ
-    ContinuousMap.singularHomologyMap ℤ 1 (e : C(UnitAddCircle, sphere (0 : ℂ) 1)))
+    ContinuousMap.singularHomologyMap ℤ 1 e.toContinuousMap)
     (circleHomologyOneLinearEquiv.surjective.comp
       (Function.RightInverse.surjective e.singularHomologyMap_apply_symm_apply))
 

@@ -80,7 +80,8 @@ theorem localHomologyMap_pointAct_unitsIntAction (hσ : ∀ u, unitsIntAction u 
   let f : ℝ →L[ℝ] ℝ := ((u : ℤ) : ℝ) • ContinuousLinearMap.id ℝ ℝ
   have hu : ((u : ℤ) : ℝ) ≠ 0 := by simp
   -- The action of `u` is the multiplication `f` by `u`, read through `X_α ≃ₜ ℝ`.
-  have hact : (pointAct unitsIntAction hσ {()} g).toContinuousMap = ψc.comp ((ContinuousMap.ofClass f).comp φc) := by
+  have hact : (pointAct unitsIntAction hσ {()} g).toContinuousMap =
+      ψc.comp ((ContinuousMap.ofClass f).comp φc) := by
     ext y
     simp [φc, ψc, φ, f, u, pointComponent_of_mem (Finset.mem_singleton_self ())]
   have hφ : ⇑φc ⁻¹' {0} ⊆ {x} := fun y hy ↦
@@ -93,7 +94,9 @@ theorem localHomologyMap_pointAct_unitsIntAction (hσ : ∀ u, unitsIntAction u 
       ((u : ℤ) : ℤ) • 𝟙 _ := by
     have hdet : f.det = (u : ℤ) := by
       simp [f, ContinuousLinearMap.det]
-    rw [localHomologyMap_def, singularHomologyMap_continuousLinearMap_compl_zero, hdet]
+    rw [localHomologyMap_def]
+    erw [singularHomologyMap_continuousLinearMap_compl_zero]
+    rw [hdet]
     rcases Int.units_eq_one_or u with hu' | hu' <;> simp [hu']
   have hid : ψc.comp φc = ContinuousMap.id (PointThickening ℝ 0 {()}) := by
     ext

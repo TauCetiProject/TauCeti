@@ -174,7 +174,8 @@ private theorem gradedCohomologyClass_eq_trivialF2Map {n : ℕ}
     (ContinuousMonoidHom.id (V.toSubgroup.subgroupOf U.toSubgroup)) (𝟙 _) e.hom)
     ((trivialF2 V.toSubgroup).cochainToGradedResolution n z)
   rw [LinearMap.comp_apply] at hcomp
-  have hψ : ψ'.comp (ContinuousMonoidHom.id _) = Subgroup.subgroupOfContinuousMulEquivOfLe hVU :=
+  have hψ : ψ'.comp (ContinuousMonoidHom.id _) =
+      (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom :=
     ContinuousMonoidHom.ext fun _ ↦ rfl
   refine Eq.trans ?_ (ConcreteCategory.congr_hom (ContinuousCohomology.map_congr_of_hom_apply hψ
     ((TopRep.resFunctor _).map (𝟙 _) ≫ e.hom) (eqToHom _) ?_ n) _)
