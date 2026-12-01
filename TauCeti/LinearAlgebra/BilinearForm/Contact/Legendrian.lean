@@ -123,13 +123,23 @@ theorem isLegendrian_iff_isIsotropic :
     a.IsLegendrian B f ↔ a.IsIsotropic B f ∧ 2 * finrank K U + 1 = finrank K V :=
   ⟨fun hf ↦ ⟨hf.toIsIsotropic, hf.two_mul_finrank_add_one⟩, fun ⟨hf, hd⟩ ↦ ⟨hf, hd⟩⟩
 
+/-- The image of an isotropic map lies in `ker a`. -/
+theorem IsIsotropic.range_le_ker (hf : a.IsIsotropic B f) :
+    LinearMap.range f ≤ LinearMap.ker a := by
+  rintro _ ⟨u, rfl⟩
+  exact LinearMap.mem_ker.2 (hf.apply_eq_zero u)
+
+/-- The bilinear form vanishes on the image of an isotropic map. -/
+theorem IsIsotropic.apply_apply_eq_zero_of_mem_range (hf : a.IsIsotropic B f) :
+    ∀ v ∈ LinearMap.range f, ∀ w ∈ LinearMap.range f, B v w = 0 := by
+  rintro _ ⟨u, rfl⟩ _ ⟨u', rfl⟩
+  exact hf.apply_apply_eq_zero u u'
+
 /-- **The dimension bound for isotropic maps.** If `a` is contact for `B`, an isotropic map has a
 source of dimension at most `(dim V - 1) / 2`. -/
 theorem IsIsotropic.two_mul_finrank_add_one_le [FiniteDimensional K V] (h : a.IsContact B)
     (hf : a.IsIsotropic B f) : 2 * finrank K U + 1 ≤ finrank K V := by
-  have hle := h.two_mul_finrank_add_one_le (W := LinearMap.range f)
-    (by rintro _ ⟨u, rfl⟩; exact LinearMap.mem_ker.2 (hf.apply_eq_zero u))
-    (by rintro _ ⟨u, rfl⟩ _ ⟨u', rfl⟩; exact hf.apply_apply_eq_zero u u')
+  have hle := h.two_mul_finrank_add_one_le hf.range_le_ker hf.apply_apply_eq_zero_of_mem_range
   rwa [LinearMap.finrank_range_of_inj hf.injective] at hle
 
 /-- The target of a Legendrian map is finite-dimensional, since its dimension `2 dim U + 1` is
@@ -268,7 +278,7 @@ theorem IsLegendrian.ker_contactPairing (hB : B.IsAlt) (h : a.IsContact B)
   have hvB' := apply_eq_zero_of_contactPairing_eq_zero hB (LinearMap.mem_ker.1 hv)
   set W := LinearMap.range f ⊔ Submodule.span K {v}
   have hWa : W ≤ LinearMap.ker a :=
-    sup_le (by rintro _ ⟨u, rfl⟩; exact LinearMap.mem_ker.2 (hf.apply_eq_zero u))
+    sup_le hf.range_le_ker
       ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_ker.2 hva))
   have hWB : ∀ w ∈ W, ∀ w' ∈ W, B w w' = 0 := by
     intro w hw w' hw'

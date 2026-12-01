@@ -129,7 +129,6 @@ covector the model form is the sum of the one-jet form, which is nondegenerate t
 theorem isContact_isotropicContactCovector_iff :
     (isotropicContactCovector K U S).IsContact (isotropicContactBilinForm K U ω) ↔
       ω.Nondegenerate := by
-  have hJ := (isContact_jetContactCovector K U).nondegenerate_restrict
   have hne : isotropicContactCovector K U S ≠ 0 := fun h0 ↦ by
     simpa using LinearMap.congr_fun h0 ((0, 0, 1), 0)
   -- Vectors of the kernel of the model are pairs of a kernel vector of `dz` and a vector of `S`.
@@ -141,21 +140,26 @@ theorem isContact_isotropicContactCovector_iff :
       ((y.val, 0) : (U × Module.Dual K U × K) × S) ∈
         LinearMap.ker (isotropicContactCovector K U S) := by
     simpa using (jetContactCovector_apply K U y.val).symm.trans (LinearMap.mem_ker.1 y.property)
+  -- One side of nondegeneracy for a form `J (x.1) (y.1) + ω' (x.2) (y.2)` on the kernel; the
+  -- other side is the same statement for the flipped forms.
+  have key (M : LinearMap.BilinForm K ((U × Module.Dual K U × K) × S))
+      (J : LinearMap.BilinForm K (U × Module.Dual K U × K)) (ω' : LinearMap.BilinForm K S)
+      (hM : ∀ x y, M x y = J x.1 y.1 + ω' x.2 y.2)
+      (hJ : (J.restrict (LinearMap.ker (jetContactCovector K U))).SeparatingLeft) :
+      (M.restrict (LinearMap.ker (isotropicContactCovector K U S))).SeparatingLeft ↔
+        ω'.SeparatingLeft := by
+    refine ⟨fun hl w hw ↦ ?_, fun hl x hx ↦ ?_⟩
+    · have := hl ⟨(0, w), by simp⟩ fun y ↦ by simp [hM, hw]
+      simpa using congrArg (fun x ↦ x.val.2) this
+    · have h1 := hJ ⟨x.val.1, hz _ x.property⟩ fun y ↦ by
+        simpa [hM] using hx ⟨(y.val, 0), hy y⟩
+      have h2 := hl x.val.2 fun w ↦ by simpa [hM] using hx ⟨(0, w), by simp⟩
+      exact Subtype.ext (Prod.ext (congrArg Subtype.val h1) h2)
+  have hJ := (isContact_jetContactCovector K U).nondegenerate_restrict
   rw [Module.Dual.isContact_def, and_iff_right hne]
-  refine ⟨fun ⟨hl, hr⟩ ↦ ⟨fun w hw ↦ ?_, fun w hw ↦ ?_⟩,
-    fun ⟨hl, hr⟩ ↦ ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩⟩
-  · have := hl ⟨(0, w), by simp⟩ fun y ↦ by simp [hw]
-    simpa using congrArg (fun x ↦ x.val.2) this
-  · have := hr ⟨(0, w), by simp⟩ fun y ↦ by simp [hw]
-    simpa using congrArg (fun x ↦ x.val.2) this
-  · have h1 := hJ.1 ⟨x.val.1, hz _ x.property⟩ fun y ↦ by
-      simpa using hx ⟨(y.val, 0), hy y⟩
-    have h2 := hl x.val.2 fun w ↦ by simpa using hx ⟨(0, w), by simp⟩
-    exact Subtype.ext (Prod.ext (congrArg Subtype.val h1) h2)
-  · have h1 := hJ.2 ⟨x.val.1, hz _ x.property⟩ fun y ↦ by
-      simpa using hx ⟨(y.val, 0), hy y⟩
-    have h2 := hr x.val.2 fun w ↦ by simpa using hx ⟨(0, w), by simp⟩
-    exact Subtype.ext (Prod.ext (congrArg Subtype.val h1) h2)
+  exact and_congr (key _ _ ω (by simp) hJ.1)
+    (key (isotropicContactBilinForm K U ω).flip (jetContactBilinForm K U).flip ω.flip (by simp)
+      hJ.flip.1)
 
 /-- The Reeb vector of the isotropic model is `∂_z = ((0, 0, 1), 0)`. -/
 @[simp]
@@ -394,10 +398,8 @@ theorem IsIsotropic.exists_linearEquiv_symplecticNormal [FiniteDimensional K V] 
       simpa [LinearMap.domRestrict₁₂_apply] using LinearMap.congr_fun hx y
   have hWle : W ≤ W.orthogonalBilin (B.domRestrict₁₂ (LinearMap.ker a) (LinearMap.ker a)) := by
     intro y hy x hx
-    simp only [hW, Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range] at hy hx
-    obtain ⟨u, hu⟩ := hy
-    obtain ⟨u', hu'⟩ := hx
-    simpa [LinearMap.domRestrict₁₂_apply, ← hu, ← hu'] using hf.apply_apply_eq_zero u' u
+    simp only [hW, Submodule.mem_comap, Submodule.coe_subtype] at hy hx
+    simpa [LinearMap.domRestrict₁₂_apply] using hf.apply_apply_eq_zero_of_mem_range _ hx _ hy
   have hω' : (hN.symplecticNormalForm W).Nondegenerate := by
     simpa [LinearMap.compr₂_id] using hN.nondegenerate_compr₂_symplecticNormalForm (W := W) hinj
       (finrank_self K) (e := LinearMap.id) Function.injective_id
@@ -405,7 +407,7 @@ theorem IsIsotropic.exists_linearEquiv_symplecticNormal [FiniteDimensional K V] 
   have ht (w) : a.contactPairing B f
       (((LinearMap.ker a).subtype ∘ₗ (W.orthogonalBilin _).subtype ∘ₗ l) w) = 0 := by
     refine contactPairing_eq_zero_iff.2 ⟨fun u ↦ ?_, by simp⟩
-    have := (l w).property ⟨f u, LinearMap.mem_ker.2 (hf.apply_eq_zero u)⟩ (by simp [hW])
+    have := (l w).property ⟨f u, hf.range_le_ker ⟨u, rfl⟩⟩ (by simp [hW])
     simpa [LinearMap.domRestrict₁₂_apply] using this
   have htt (w w') : B (((LinearMap.ker a).subtype ∘ₗ (W.orthogonalBilin _).subtype ∘ₗ l) w)
       (((LinearMap.ker a).subtype ∘ₗ (W.orthogonalBilin _).subtype ∘ₗ l) w') =
@@ -417,8 +419,7 @@ theorem IsIsotropic.exists_linearEquiv_symplecticNormal [FiniteDimensional K V] 
       (B.domRestrict₁₂ (LinearMap.ker a) (LinearMap.ker a)) W) + 1 = finrank K V := by
     have h1 := LinearMap.finrank_symplecticNormal_add_two_mul_finrank hinj (finrank_self K) hWle
     have h2 : finrank K W = finrank K U := by
-      rw [hW, (Submodule.comapSubtypeEquivOfLe (p := LinearMap.range f) (q := LinearMap.ker a)
-        (by rintro _ ⟨u, rfl⟩; exact LinearMap.mem_ker.2 (hf.apply_eq_zero u))).finrank_eq,
+      rw [hW, (Submodule.comapSubtypeEquivOfLe hf.range_le_ker).finrank_eq,
         LinearMap.finrank_range_of_inj hf.injective]
     have h3 := finrank_ker_add_one_of_ne_zero h.ne_zero
     omega
