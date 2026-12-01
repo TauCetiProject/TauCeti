@@ -39,7 +39,7 @@ so near `0`, `‖T ∘ g‖² = p ∘ Φ` for the polynomial `p(a, z) = ‖T g(0
 `Φ = (T P (g - g(0)), (zₖ)_{k ∈ s})`. The derivative of `Φ` at `0` is onto, by the two hypotheses
 on the derivative of `g`. So the inequality for `p`
 (`TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv`) passes to `p ∘ Φ`
-(`TauCeti.exists_mul_rpow_le_norm_fderiv_of_eventuallyEq_comp`).
+(`TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv_of_eventuallyEq_comp`).
 
 ## References
 
@@ -58,17 +58,21 @@ variable {ι : Type*} [Fintype ι] {𝔱 : Type*} [NormedAddCommGroup 𝔱] [Nor
   {F : Submodule ℝ 𝔱} {β : ι → StrongDual ℝ F} {s : Finset ι}
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- The complex coordinates `zₖ = qₖ + i pₖ`, `k ∈ s`, of `ℂ^ι = ℝ^ι × ℝ^ι`: the identification
-`TauCeti.complexEuclideanEquivRealProd` followed by the coordinates indexed by `s`. -/
+/-- The identification `ℝ^s × ℝ^s ≃ ℂ^s`, `(q, p) ↦ q + i p`
+(`TauCeti.complexEuclideanEquivRealProd`), with values in plain functions. -/
+private noncomputable def complexCoordEquiv (s : Finset ι) :
+    (EuclideanSpace ℝ s × EuclideanSpace ℝ s) ≃L[ℝ] (s → ℂ) :=
+  (complexEuclideanEquivRealProd s).symm.trans (PiLp.continuousLinearEquiv 2 ℝ fun _ : s ↦ ℂ)
+
+/-- The complex coordinates `zₖ = qₖ + i pₖ`, `k ∈ s`, of `ℂ^ι = ℝ^ι × ℝ^ι`: the coordinates
+`TauCeti.finsetCoord s` read through `complexCoordEquiv s`. -/
 private noncomputable def complexCoord (s : Finset ι) :
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] (s → ℂ) :=
-  (ContinuousLinearMap.pi fun k : s ↦
-    (EuclideanSpace.proj (k : ι) : EuclideanSpace ℂ ι →L[ℂ] ℂ).restrictScalars ℝ).comp
-      (complexEuclideanEquivRealProd ι).symm.toContinuousLinearMap
+  (complexCoordEquiv s : _ →L[ℝ] _).comp (finsetCoord s)
 
 private theorem complexCoord_apply (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (k : s) : complexCoord s v k = v.1 k + v.2 k * Complex.I := by
-  simp [complexCoord]
+  simp [complexCoord, complexCoordEquiv]
 
 private theorem norm_complexCoord_sq (s : Finset ι) (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
     (k : s) : ‖complexCoord s v k‖ ^ 2 = v.1 k ^ 2 + v.2 k ^ 2 := by
@@ -106,19 +110,17 @@ private theorem range_prod_complexCoord_eq_top (hs : ∀ k, k ∈ s ↔ β k ≠
     (hvan : ∀ v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
       (∀ k, β k = 0 → v.1 k = 0 ∧ v.2 k = 0) → D v = 0) :
     ((Q ∘L D).prod (complexCoord s)).range = ⊤ := by
-  classical
-  have hext (u : EuclideanSpace ℝ s × EuclideanSpace ℝ s) : D (extendFinsetCoord s u) = 0 :=
-    hvan _ fun k hk ↦ extendFinsetCoord_apply_of_notMem s u fun hks ↦ (hs k).1 hks hk
-  rw [LinearMap.range_eq_top]
+  -- `complexCoord s` is `finsetCoord s` followed by an isomorphism.
+  have h := range_prod_finsetCoord_eq_top (i := F.subtypeL) hQ hrange fun v hv ↦
+    hvan v fun k hk ↦ hv k fun hks ↦ (hs k).1 hks hk
+  rw [LinearMap.range_eq_top] at h ⊢
   rintro ⟨w, z⟩
-  obtain ⟨a, ha, rfl⟩ := hQ w
-  obtain ⟨v₁, hv₁⟩ := hrange a ha
-  -- Correct `v₁` on the coordinates of nonzero weight, which `D` does not see.
-  refine ⟨v₁ - extendFinsetCoord s (WithLp.toLp 2 fun k ↦ v₁.1 k, WithLp.toLp 2 fun k ↦ v₁.2 k) +
-    extendFinsetCoord s (WithLp.toLp 2 fun k ↦ (z k).re, WithLp.toLp 2 fun k ↦ (z k).im), ?_⟩
-  refine Prod.ext ?_ (funext fun k ↦ ?_)
-  · simp [hv₁, hext]
-  · simp [complexCoord_apply, k.property]
+  obtain ⟨v, hv⟩ := h (w, (complexCoordEquiv s).symm z)
+  have h₁ : Q (D v) = w := by simpa using congr_arg Prod.fst hv
+  have h₂ : finsetCoord s v = (complexCoordEquiv s).symm z := by
+    simpa using congr_arg Prod.snd hv
+  refine ⟨v, Prod.ext (by simpa using h₁) ?_⟩
+  simp [complexCoord, h₂]
 
 variable [FiniteDimensional ℝ 𝔱]
 
@@ -150,22 +152,28 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv_of_comp_eq_weightMomentMap
     ContinuousLinearMap.ext fun η ↦ congr(μ $(congr($hr₀ η)))
   set P := res.projKerOfRightInverse ρ hRI
   set V₁ := LinearMap.range (T : StrongDual ℝ 𝔱 →ₗ[ℝ] V)
-  set T₁ := T.codRestrict V₁ fun μ ↦ LinearMap.mem_range_self (T : StrongDual ℝ 𝔱 →ₗ[ℝ] V) μ
+  set T₁ := T.codRestrict V₁ (LinearMap.mem_range_self (T : StrongDual ℝ 𝔱 →ₗ[ℝ] V))
   set L : StrongDual ℝ 𝔱 →L[ℝ] V₁ := T₁ ∘L (Submodule.subtypeL _) ∘L P
   set W := LinearMap.range (L : StrongDual ℝ 𝔱 →ₗ[ℝ] V₁)
   set Q : StrongDual ℝ 𝔱 →L[ℝ] W :=
-    L.codRestrict W fun μ ↦ LinearMap.mem_range_self (L : StrongDual ℝ 𝔱 →ₗ[ℝ] V₁) μ
+    L.codRestrict W (LinearMap.mem_range_self (L : StrongDual ℝ 𝔱 →ₗ[ℝ] V₁))
   set s := Finset.univ.filter fun k ↦ β k ≠ 0
   have hs (k) : k ∈ s ↔ β k ≠ 0 := by simp [s]
   set w : s → V₁ := fun k ↦ (-(1 / 2) : ℝ) • T₁ ((β k).comp r)
   set p : W × (s → ℂ) → ℝ := fun x ↦ ‖T₁ (g 0) + x.1 + ∑ k, ‖x.2 k‖ ^ 2 • w k‖ ^ 2
   set Φ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → W × (s → ℂ) :=
     fun v ↦ (Q (g v - g 0), complexCoord s v)
+  -- `Q a = T₁ (P a)`, with `P a = a - (a|_F) ∘ r`.
+  have hQa (a : StrongDual ℝ 𝔱) : (Q a : V₁) = T₁ (a - (a.comp F.subtypeL).comp r) := by
+    simp only [Q, L, P, ρ, res, ContinuousLinearMap.coe_codRestrict_apply,
+      ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+      ContinuousLinearMap.coe_projKerOfRightInverse_apply, ContinuousLinearMap.precomp_apply]
   -- Near `0`, `‖T ∘ g‖² = p ∘ Φ`, and `Φ` is `C¹` with onto derivative at `0`.
   have hpΦ : (fun v ↦ ‖T (g v)‖ ^ 2) =ᶠ[𝓝 0] p ∘ Φ := hgF.mono fun v hv ↦ by
-    -- `‖T (g v)‖ = ‖T₁ (g v)‖`, and `L (g v - g 0)` is `T₁ (P (g v - g 0))`, by definition.
-    calc ‖T (g v)‖ ^ 2 = ‖T₁ (g v)‖ ^ 2 := rfl
-      _ = p (Φ v) := by rw [apply_eq_add_add_sum hs T₁ (r := r) hv]; rfl
+    simp only [comp_apply, p, Φ, w, hQa]
+    -- `T₁` is `T` with values in its range.
+    rw [← apply_eq_add_add_sum hs T₁ (r := r) hv, ← Submodule.norm_coe,
+      ContinuousLinearMap.coe_codRestrict_apply]
   have hΦ : ContDiffAt ℝ 1 Φ 0 := (Q.contDiff.contDiffAt.comp 0 (hg.sub contDiffAt_const)).prodMk
     (complexCoord s).contDiff.contDiffAt
   have hΦ0 : fderiv ℝ Φ 0 = (Q ∘L fderiv ℝ g 0).prod (complexCoord s) :=
@@ -176,8 +184,7 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv_of_comp_eq_weightMomentMap
     refine ⟨P μ, LinearMap.mem_ker.1 (P μ).property, Subtype.ext ?_⟩
     have hPP : P (P μ) = P μ := res.projKerOfRightInverse_apply_idem ρ hRI (P μ)
     simp only [Q, L, ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearMap.comp_apply,
-      Submodule.subtypeL_apply, hPP]
-    rfl
+      Submodule.subtypeL_apply, hPP, ContinuousLinearMap.coe_coe]
   obtain ⟨R, hR⟩ := (fderiv ℝ Φ 0).exists_rightInverse_of_surjective
     (hΦ0 ▸ range_prod_complexCoord_eq_top hs hQ hrange hvan)
   -- Łojasiewicz's inequality for the polynomial `p` near `Φ 0` carries over to `p ∘ Φ` near `0`.
@@ -187,7 +194,7 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv_of_comp_eq_weightMomentMap
         (Differentiable.fun_sum fun k _ ↦
           (((contDiff_norm_sq ℝ (n := 1)).differentiable one_ne_zero).comp
             (by fun_prop : Differentiable ℝ fun x : W × (s → ℂ) ↦ x.2 k)).smul_const (w k)))
-  exact exists_mul_rpow_le_norm_fderiv_of_eventuallyEq_comp hpΦ hΦ hR (.of_forall fun v ↦ hp _)
-    (exists_mul_abs_sub_rpow_le_norm_fderiv (T₁ (g 0)) w (Φ 0))
+  exact exists_mul_abs_sub_rpow_le_norm_fderiv_of_eventuallyEq_comp hpΦ hΦ hR
+    (.of_forall fun v ↦ hp _) (exists_mul_abs_sub_rpow_le_norm_fderiv (T₁ (g 0)) w (Φ 0))
 
 end TauCeti

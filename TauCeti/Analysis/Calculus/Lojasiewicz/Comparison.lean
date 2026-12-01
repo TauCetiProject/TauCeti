@@ -33,7 +33,7 @@ finite-length argument in `TauCeti.Analysis.Calculus.Lojasiewicz`.
 
 * `TauCeti.exists_mul_le_sq_of_eventually_le_mul`: a Łojasiewicz inequality with exponent `1 / 2`
   survives a bounded comparison of the quantities on its right-hand side.
-* `TauCeti.exists_mul_rpow_le_norm_fderiv_of_eventuallyEq_comp`: a Łojasiewicz gradient
+* `TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv_of_eventuallyEq_comp`: a Łojasiewicz gradient
   inequality for `p` near `Φ x` gives one for `f = p ∘ Φ` near `x`, when `Φ` is `C¹` at `x` with
   derivative having a continuous right inverse.
 
@@ -72,9 +72,10 @@ theorem exists_mul_le_sq_of_eventually_le_mul {α : Type*} {l : Filter α} {u g 
 inverse, and let `p` be differentiable at `Φ y` for `y` near `x`. If
 `c |p w - p (Φ x)| ^ θ ≤ ‖Dp(w)‖` for `w` near `Φ x`, then `c' |f y - f x| ^ θ ≤ ‖Df(y)‖` for `y`
 near `x`, for some `c' > 0`. -/
-theorem exists_mul_rpow_le_norm_fderiv_of_eventuallyEq_comp {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {p : F → ℝ} {Φ : E → F}
-    {f : E → ℝ} {x : E} {θ : ℝ} {R : F →L[ℝ] E} (hf : f =ᶠ[𝓝 x] p ∘ Φ) (hΦ : ContDiffAt ℝ 1 Φ x)
+theorem exists_mul_abs_sub_rpow_le_norm_fderiv_of_eventuallyEq_comp {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {p : F → ℝ} {Φ : E → F} {f : E → ℝ} {x : E} {θ : ℝ} {R : F →L[ℝ] E}
+    (hf : f =ᶠ[𝓝 x] p ∘ Φ) (hΦ : ContDiffAt ℝ 1 Φ x)
     (hR : fderiv ℝ Φ x ∘L R = .id ℝ F) (hp : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ p (Φ y))
     (hloj : ∃ c > 0, ∀ᶠ w in 𝓝 (Φ x), c * |p w - p (Φ x)| ^ θ ≤ ‖fderiv ℝ p w‖) :
     ∃ c > 0, ∀ᶠ y in 𝓝 x, c * |f y - f x| ^ θ ≤ ‖fderiv ℝ f y‖ := by

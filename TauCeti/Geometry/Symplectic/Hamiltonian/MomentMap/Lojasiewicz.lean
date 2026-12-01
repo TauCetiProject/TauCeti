@@ -9,8 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Calculus.FDeriv.Comp
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Lojasiewicz
 
@@ -43,7 +42,8 @@ inequality at `0` (`TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv_of_comp_eq_we
 there `‖T ∘ μ‖² ∘ ψ⁻¹` is the polynomial model of
 `TauCeti.Analysis.Calculus.Lojasiewicz.WeightMomentNormSq` composed with a submersion. Finally
 the change of coordinates from `ψ` to the preferred chart is `C¹`, so it distorts the differential
-by a bounded factor (`TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv`).
+by a bounded factor
+(`PartialDiffeomorph.exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm`).
 
 ## References
 
@@ -139,52 +139,29 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv_comp_extChartAt_symm
     { toFun := fun ν ↦ T (ν : E →ₗ[ℝ] ℝ)
       map_add' := fun a b ↦ map_add T (a : E →ₗ[ℝ] ℝ) b
       map_smul' := fun c a ↦ map_smul T c (a : E →ₗ[ℝ] ℝ) }
-  -- `T'` applied to `μ y`, read in `𝔤*`, is `T (μ y)`, by definition.
-  have hT' (y : M) : ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ = ‖T (μ y)‖ := rfl
+  -- `T'` applied to `μ y`, read in `𝔤*`, is `T (μ y)`.
+  have hT' (y : M) : ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ = ‖T (μ y)‖ := by
+    simp only [T', LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk]
+    -- `𝔤` is the model space `E`, so `μ y` is a linear form on `E`.
+    exact congr_arg (‖T ·‖) (LinearMap.coe_toContinuousLinearMap (μ y))
   simp only [← hT']
   set fM : M → ℝ := fun y ↦ ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ ^ 2
   have hfM : ContMDiff I' 𝓘(ℝ) ∞ fM :=
     ((contDiff_norm_sq ℝ).comp T'.contDiff).contMDiff.comp h.contMDiff_toContinuousLinearMap
   obtain ⟨n, ψ, hx₀, hψ0, c, hc, hloj⟩ := exists_chart_mul_abs_sub_rpow_le_norm_fderiv h hσ hG T' x₀
-  set φ := extChartAt I' x₀
-  have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=
-    hψ0 ▸ ψ.map_source hx₀
-  have hs0 : ψ.symm 0 = x₀ := hψ0 ▸ ψ.left_inv hx₀
-  -- The change of coordinates `χ = φ ∘ ψ⁻¹` is smooth on the open set `S` around `0`.
-  set S := ψ.target ∩ ψ.symm ⁻¹' φ.source
-  have hS : IsOpen S :=
-    ψ.symm.contMDiffOn_toFun.continuousOn.isOpen_inter_preimage ψ.open_target
-      (isOpen_extChartAt_source x₀)
-  have h0S : 0 ∈ S := ⟨h0, by rw [mem_preimage, hs0]; exact mem_extChartAt_source x₀⟩
-  have hχ : ContDiffOn ℝ ∞ (φ ∘ ψ.symm) S :=
-    contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_extChartAt (n := ∞)).comp
-      (ψ.symm.contMDiffOn_toFun.mono inter_subset_left)
-      fun v hv ↦ by simpa [φ] using hv.2)
-  have hχd : ∀ᶠ v in 𝓝 0, DifferentiableAt ℝ (φ ∘ ψ.symm) v :=
-    eventually_of_mem (hS.mem_nhds h0S) fun v hv ↦
-      (hχ.contDiffAt (hS.mem_nhds hv)).differentiableAt (by simp)
-  have hχt : Tendsto (φ ∘ ψ.symm) (𝓝 0) (𝓝 (φ x₀)) := by
-    convert hχd.self_of_nhds.continuousAt.tendsto using 2
-    rw [comp_apply, hs0]
-  -- Near `0`, the expression of `f` in `ψ` is that in the preferred chart composed with `χ`, so
-  -- its differential is at most `K` times that in the preferred chart.
-  obtain ⟨K, hK, hKb⟩ := exists_norm_fderiv_comp_le_mul_norm_fderiv
-    (f := fM ∘ φ.symm) (φ := φ ∘ ψ.symm) (g := fun v ↦ fM (ψ.symm v))
-    (eventually_of_mem (hS.mem_nhds h0S) fun v hv ↦ by
-      rw [comp_apply, comp_apply, comp_apply, φ.left_inv hv.2])
-    hχd ((hχ.continuousOn_fderiv_of_isOpen hS (by simp)).continuousAt (hS.mem_nhds h0S))
-    (hχt.eventually ((((hfM x₀).of_le (by simp)).contDiffAt_comp_extChartAt_symm
-      (n := 1)).eventually (by simp) |>.mono fun w hw ↦ hw.differentiableAt one_ne_zero))
+  -- The change of coordinates from `ψ` to the preferred chart is `C¹`, so the differential of `f`
+  -- read through `ψ` is at most `K` times that read in the preferred chart.
+  obtain ⟨K, hK, hKb⟩ := ψ.exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm
+    (by simp) hx₀ ((hfM x₀).of_le (by simp))
   -- Read both bounds at `v = ψ x` for `x` near `x₀`.
   have hψ : Tendsto ψ (𝓝 x₀) (𝓝 0) :=
     hψ0 ▸ (ψ.contMDiffOn_toFun.continuousOn.continuousAt (ψ.open_source.mem_nhds hx₀)).tendsto
   refine ⟨c / K, by positivity, ?_⟩
-  filter_upwards [hψ.eventually hloj, hψ.eventually hKb, ψ.open_source.mem_nhds hx₀]
-    with x h₁ h₂ hx
+  filter_upwards [hψ.eventually hloj, hKb, ψ.open_source.mem_nhds hx₀] with x h₁ h₂ hx
   have hxx : ψ.symm (ψ x) = x := ψ.left_inv hx
-  simp only [hxx, comp_apply] at h₁ h₂
+  simp only [hxx] at h₁
   rw [div_mul_eq_mul_div, div_le_iff₀ hK]
-  linarith
+  exact h₁.trans (h₂.trans_eq (mul_comm _ _))
 
 end SmoothTwoForm.IsMomentMap
 
