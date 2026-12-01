@@ -60,9 +60,7 @@ theorem zeroOnePartSMulRight_apply_apply (x : M) (ξ : TangentSpace I x →L[ℝ
 /-- The tensor projection of a nonzero real covector is injective in the coefficient vector. -/
 theorem zeroOnePartSMulRight_injective (x : M) {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     Function.Injective (j.zeroOnePartSMulRight (V := V) x ξ) := by
-  obtain ⟨w, hw⟩ : ∃ w, ξ w ≠ 0 := by
-    by_contra! hn
-    exact hξ (ContinuousLinearMap.ext fun w ↦ hn w)
+  obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 hξ
   have hc : (⟨ξ w, ξ (j x w)⟩ : ℂ) ≠ 0 := fun h ↦ hw (congrArg Complex.re h)
   intro v v' hv
   have he := congrArg (fun η : j.zeroOneFormSubmodule (V := V) x ↦ η.val w) hv

@@ -62,32 +62,22 @@ scoped instance instZeroOneFiberBundle : FiberBundle Z W :=
 scoped instance : VectorBundle ℂ Z W := j.zeroOneVectorBundle (F := F) (V := V) ∞ le_rfl
 scoped instance : VectorBundle ℝ Z W := VectorBundle.restrictScalars ℝ ℂ Z W
 
-/-- Project the smooth covariant derivative to the native `(0,1)`-subbundle. -/
-private def smoothSectionAction (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ)
-    (σ : Cₛ^∞⟮I; F, V⟯) : Cₛ^∞⟮I; Z, W⟯ :=
-  ⟨fun x ↦ j.zeroOnePartToRange x (D σ x), by
-    have hσ : CMDiff (∞ + 1) (T% (σ : Π x : M, V x)) := by simpa using σ.contMDiff
-    exact ((j.contMDiff_zeroOneFormProjection (F := F) (V := V) ∞ le_rfl).comp
-      (hDs.contMDiff_univ hσ)).congr fun x ↦ by
-        rw [Function.comp_apply, SmoothAlmostComplexStructure.zeroOneFormProjection_apply]⟩
-
-private theorem smoothSectionAction_apply (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ)
-    (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
-    smoothSectionAction (j := j) hDs σ x = j.zeroOnePartToRange x (D σ x) := by
-  simp only [smoothSectionAction, ContMDiffSection.coeFn_mk]
-
 /-- The action on smooth sections with values in the native `(0,1)`-subbundle. -/
 def smoothSectionLinearMap (hD : IsRealCauchyRiemannOperator F j D)
     (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) :
     Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; Z, W⟯ where
-  toFun := smoothSectionAction (j := j) hDs
+  toFun σ := ⟨fun x ↦ j.zeroOnePartToRange x (D σ x), by
+    have hσ : CMDiff (∞ + 1) (T% (σ : Π x : M, V x)) := by simpa using σ.contMDiff
+    exact ((j.contMDiff_zeroOneFormProjection (F := F) (V := V) ∞ le_rfl).comp
+      (hDs.contMDiff_univ hσ)).congr fun x ↦ by
+        rw [Function.comp_apply, SmoothAlmostComplexStructure.zeroOneFormProjection_apply]⟩
   map_add' σ τ := ContMDiffSection.ext fun x ↦ by
-    simp only [ContMDiffSection.coe_add, Pi.add_apply, smoothSectionAction_apply]
+    simp only [ContMDiffSection.coe_add, Pi.add_apply, ContMDiffSection.coeFn_mk]
     rw [hD.add (σ.contMDiff.mdifferentiableAt (by simp))
       (τ.contMDiff.mdifferentiableAt (by simp)), map_add]
   map_smul' c σ := ContMDiffSection.ext fun x ↦ by
     simp only [RingHom.id_apply, ContMDiffSection.coe_smul, Pi.smul_apply,
-      smoothSectionAction_apply]
+      ContMDiffSection.coeFn_mk]
     rw [hD.smul_const c (σ.contMDiff.mdifferentiableAt (by simp))]
     exact (j.zeroOnePartToRange (V := V) x).map_smul_of_tower c (D σ x)
 
@@ -95,7 +85,7 @@ def smoothSectionLinearMap (hD : IsRealCauchyRiemannOperator F j D)
 theorem smoothSectionLinearMap_apply (hD : IsRealCauchyRiemannOperator F j D)
     (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
     hD.smoothSectionLinearMap hDs σ x = j.zeroOnePartToRange x (D σ x) :=
-  smoothSectionAction_apply hDs σ x
+  rfl
 
 /-- The bundled action evaluates to the given real Cauchy–Riemann operator. -/
 @[simp]
@@ -137,17 +127,12 @@ theorem differentialOperator_val (hD : IsRealCauchyRiemannOperator F j D)
     (hD.differentialOperator hDs).val = hD.smoothSectionLinearMap hDs :=
   (rfl)
 
-/-- The operator of order at most one agrees with the underlying real Cauchy–Riemann operator. -/
-theorem coe_differentialOperator_apply (hD : IsRealCauchyRiemannOperator F j D)
-    (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
-    (((hD.differentialOperator hDs).val σ x : W x) : TangentSpace I x →L[ℝ] V x) = D σ x := by
-  rw [differentialOperator_val, coe_smoothSectionLinearMap_apply]
-
 variable [T2Space M]
 
 scoped instance : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
 
 /-- The geometric principal symbol is the native `(0,1)`-projection of `ξ ⊗ v`. -/
+@[simp]
 theorem sectionPrincipalSymbol_differentialOperator (hD : IsRealCauchyRiemannOperator F j D)
     (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) {x : M} (hx : I.IsInteriorPoint x)
     (ξ : TangentSpace I x →L[ℝ] ℝ) :
