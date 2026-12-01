@@ -397,6 +397,7 @@ theorem curvatureEndomorphism_kulkarniNomizu_innerₗ_comp (A B : Module.End ℝ
 
 /-- The bivector operator of the plane curvature tensor `planeCurvature u v` is the rank-one
 operator `ω ↦ ⟪u ∧ v, ω⟫ • (u ∧ v)`. -/
+@[simp]
 theorem curvatureEndomorphism_planeCurvature (u v : V) :
     curvatureEndomorphism (planeCurvature u v) =
       (innerₗ (⋀[ℝ]^2 V) (exteriorPower.ιMulti ℝ 2 ![u, v])).smulRight
