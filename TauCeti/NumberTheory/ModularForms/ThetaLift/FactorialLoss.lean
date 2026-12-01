@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Nat.Choose.Factorization
+import TauCeti.NumberTheory.Padics.Factorial
 
 /-!
 # Factorial losses for theta jets
@@ -54,18 +55,15 @@ theorem lossProduct_def (b k : ℝ) (l : ℕ) : lossProduct b k l =
   rw [lossProduct_def, Nat.sub_eq_zero_of_le hl]
   simp
 
-/-- The loss product never vanishes, including when the interval has length zero. -/
-theorem lossProduct_pos (b k : ℝ) (l : ℕ) : 0 < lossProduct b k l := by
-  rw [lossProduct_def]
-  exact Nat.ascFactorial_pos _ _
-
-/-- The loss product has valuation at least that of the factorial of its length. -/
-theorem multiplicity_factorial_lossFactorCount_le (p : ℕ) [Fact p.Prime] (b k : ℝ) (l : ℕ) :
+/-- The multiplicity of `p` in the loss product is at least that in the factorial of its length. -/
+theorem multiplicity_factorial_lossFactorCount_le (p : ℕ) (b k : ℝ) (l : ℕ) :
     multiplicity p (lossFactorCount b k).factorial ≤ multiplicity p (lossProduct b k l) := by
-  refine (multiplicity_dvd_iff_le (lossProduct_pos b k l).ne').mp
-    ((pow_multiplicity_dvd ..).trans ?_)
-  rw [lossProduct_def]
-  exact Nat.factorial_dvd_ascFactorial _ _
+  by_cases hp : p = 1
+  · simp [hp]
+  have hloss : 0 < lossProduct b k l :=
+    Nat.ascFactorial_pos (l - lossFactorCount b k) (lossFactorCount b k)
+  exact (Nat.finiteMultiplicity_iff.2 ⟨hp, hloss⟩).pow_dvd_iff_le_multiplicity.mp
+    ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_ascFactorial _ _))
 
 /-- Multiplying by the loss product restores the factorial at the maximum of the jet order
 and the interval length. -/
@@ -79,8 +77,9 @@ product. The statement also applies to orders smaller than the interval length. 
 theorem multiplicity_factorial_le_add_lossProduct (p : ℕ) [Fact p.Prime] (b k : ℝ) (l : ℕ) :
     multiplicity p l.factorial ≤ multiplicity p (l - lossFactorCount b k).factorial +
       multiplicity p (lossProduct b k l) := by
-  rw [← Nat.multiplicity_mul (Nat.factorial_ne_zero _) (lossProduct_pos b k l).ne',
-    factorial_sub_mul_lossProduct]
+  have hloss : lossProduct b k l ≠ 0 :=
+    (Nat.ascFactorial_pos (l - lossFactorCount b k) (lossFactorCount b k)).ne'
+  rw [← Nat.multiplicity_mul (Nat.factorial_ne_zero _) hloss, factorial_sub_mul_lossProduct]
   exact (multiplicity_dvd_iff_le (Nat.factorial_ne_zero _)).mp
     ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_factorial (le_max_left _ _)))
 
@@ -169,7 +168,6 @@ theorem lossBudget_le_multiplicity_lossProduct {p s : ℕ} [hp : Fact p.Prime]
     _ = _ := by ring
   have hfixed := fixedLoss_le hx hb64 hkp0 hkp
   have hsmall := smallWeightLoss_le hx hx₁ hb0.le hkp0 hkp hs
-  have hfactor := multiplicity_mul_div_factorial (p := p) (lossFactorCount b k)
   have hfloor : (lossFactorCount b k : ℝ) / p ≤ ((lossFactorCount b k / p : ℕ) : ℝ) + 1 := by
     have h := Nat.lt_floor_add_one ((lossFactorCount b k : ℝ) / p)
     rw [Nat.floor_div_eq_div] at h
@@ -184,8 +182,12 @@ theorem lossBudget_le_multiplicity_lossProduct {p s : ℕ} [hp : Fact p.Prime]
     _ ≤ _ := hfloor.trans (by
       have h : lossFactorCount b k / p ≤ multiplicity p (lossProduct b k l) := by
         apply le_trans _ (multiplicity_factorial_lossFactorCount_le p b k l)
-        rw [← hfactor, multiplicity_factorial_mul]
-        omega
+        have hfactor : multiplicity p (lossFactorCount b k).factorial =
+            multiplicity p (lossFactorCount b k / p).factorial + lossFactorCount b k / p := by
+          simpa only [Nat.padicValNat_def, Finset.sum_range_one, zero_add, pow_one] using
+            TauCeti.padicValNat_factorial_eq_add_sum p (lossFactorCount b k) 1
+        rw [hfactor]
+        exact Nat.le_add_left _ _
       exact_mod_cast (Nat.add_le_add_right h 1))
   rw [mul_div_assoc] at hval
   calc
