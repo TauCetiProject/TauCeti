@@ -27,6 +27,8 @@ connectedness of the fibres of `μ`:
 * the image of `μ` is convex (`TauCeti.SmoothTwoForm.IsMomentMap.convex_range`);
 * every fibre of `μ` is connected
   (`TauCeti.SmoothTwoForm.IsMomentMap.isPreconnected_preimage_singleton`);
+* a local minimum of a component `μ^ξ` of `μ` is a global minimum
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isMinOn_of_isLocalMin_of_commGroup`);
 * if `G` is connected, the image of `μ` is the convex hull of the images of the fixed points
   (`TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints`), a convex polytope
   since these images are finitely many
@@ -71,6 +73,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   commutative Lie group.
 * `convex_range`, `isPreconnected_preimage_singleton`: the image of the moment map on a compact
   connected manifold is convex and its fibres are connected.
+* `isMinOn_of_isLocalMin_of_commGroup`: a local minimum of a component `μ^ξ` of the moment map is
+  a global minimum.
 * `range_eq_convexHull_image_fixedPoints`: for a torus, the image is the convex hull of the images
   of the fixed points.
 * `convex_range_domRestrict_of_isCompact`: for a compact commutative subgroup `T` of any Lie group
@@ -395,6 +399,28 @@ theorem isPreconnected_preimage_singleton
   convert hc using 1
   ext x
   exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
+
+/-- **Local minima of the components of a torus moment map are global.** Let a compact commutative
+Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary,
+preserving `σ`, with moment map `μ`. If a component `μ^ξ` has a local minimum at `p`, then it
+attains its minimum at `p`. No Morse or genericity condition on `ξ` is needed: the convexity
+charts of `μ` are convexity charts of `μ^ξ`. -/
+theorem isMinOn_of_isLocalMin_of_commGroup
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {ξ : E} {p : M} (hp : IsLocalMin (fun y ↦ μ y ξ) p) :
+    IsMinOn (fun y ↦ μ y ξ) univ p := by
+  set f : M → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ x)
+  set ℓ : StrongDual ℝ E →ₗ[ℝ] ℝ := (ContinuousLinearMap.apply ℝ ℝ ξ).toLinearMap
+  -- `μ^ξ` is `ℓ ∘ f`: `LinearMap.toContinuousLinearMap` does not change values.
+  have hcomp : (fun y ↦ μ y ξ) = ℓ ∘ f := rfl
+  rw [hcomp] at hp ⊢
+  refine IsProperMap.isMinOn_of_isLocalMin_of_isConvexChart
+    (ℓ.continuous_of_finiteDimensional.comp
+      h.contMDiff_toContinuousLinearMap.continuous).isProperMap (fun x ↦ ?_) hp
+  obtain ⟨U, hxU, hU⟩ := h.exists_isConvexChart hσ hG x
+  exact ⟨U, hxU, hU.linearMap_comp ℓ⟩
 
 /-- **The Atiyah–Guillemin–Sternberg convexity theorem.** Let a compact connected commutative Lie
 group `G`, a torus, act smoothly on a compact connected symplectic manifold `(M, σ)` without
