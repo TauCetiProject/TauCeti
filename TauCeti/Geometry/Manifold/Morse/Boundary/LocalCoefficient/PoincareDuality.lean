@@ -77,8 +77,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology`: Poincaré duality with coefficients in
   `L` and `L^∨` on an oriented manifold.
 
-The lemmas `IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology_eq` and
-`IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology_eq` identify the last two with
+The lemmas `IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology_def` and
+`IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology_def` identify the last two with
 `twistedMorseCohomologyEquivNegHomology`.
 
 ## References
@@ -571,7 +571,7 @@ noncomputable def IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology {i k :
 /-- Poincaré duality on an oriented manifold is `twistedMorseCohomologyEquivNegHomology` for the
 identity identifications of the fibres of `L^∨`; it is computed on classes by
 `twistedMorseCohomologyEquivNegHomology_homologyπ`. -/
-theorem IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology_eq {i k : ℤ}
+theorem IsMorseSmale.twistedMorseCohomologyEquivNegDualHomology_def {i k : ℤ}
     (hik : i + k = finrank ℝ E) :
     hMS.twistedMorseCohomologyEquivNegDualHomology hf hsq oM hik =
       twistedMorseCohomologyEquivNegHomology hf (fun _ ↦ LinearEquiv.refl S _)
@@ -630,7 +630,7 @@ noncomputable def IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomol
 /-- Poincaré duality with coefficients in `L^∨ ⊗ o(TM)` is `twistedMorseCohomologyEquivNegHomology`
 for the fibre identifications `tensorSignLocalSystemFiberEquiv` of `L^∨ ⊗ o(TM)` with `L^∨` at the
 critical points; it is computed on classes by `twistedMorseCohomologyEquivNegHomology_homologyπ`. -/
-theorem IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology_eq {i k : ℤ}
+theorem IsMorseSmale.twistedMorseCohomologyEquivNegDualTensorSignHomology_def {i k : ℤ}
     (hik : i + k = finrank ℝ E) :
     hMS.twistedMorseCohomologyEquivNegDualTensorSignHomology hf hsq o' hik =
       twistedMorseCohomologyEquivNegHomology hf _
