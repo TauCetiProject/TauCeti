@@ -63,6 +63,8 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
 * `TauCeti.IsFundamentalClass.isFundamentalClass_smul_iff`: on a nonempty `n`-manifold with
   faithful coefficients over a commutative ring, `r • μ` is fundamental for a fundamental class
   `μ` exactly when `r` is a unit.
+* `TauCeti.IsFundamentalClass.smul_eq_zero_iff`: in the same setting, `r • μ = 0` only for
+  `r = 0`, so a fundamental class is not torsion.
 * `TauCeti.isFundamentalClass_iff_ne_zero`: over a division ring, on a compact connected manifold,
   the fundamental classes are exactly the nonzero top-dimensional classes.
 * `TauCeti.IsFundamentalClass.exists_linearEquiv_isUnit`: on a compact connected manifold, with
@@ -284,6 +286,30 @@ theorem not_isFundamentalClass_zero [T1Space M] [Nonempty M] {R : Type u} [Ring 
   h.singularHomologyToLocalHomology_ne_zero hn (Classical.arbitrary M) (map_zero _)
 
 include hn in
+/-- **The local image of a fundamental class is free.** On an `n`-manifold, with coefficients `N`
+on which a commutative ring `R` acts faithfully, the image `v` of a fundamental class `μ` in the
+local homology `Hₙ(M, M ∖ {x}; N)` at a point satisfies `r • v = r' • v → r = r'`: `v` generates
+that module, a copy of `N`. -/
+theorem IsFundamentalClass.smul_left_injective_singularHomologyToLocalHomology [T1Space M]
+    {R : Type u} [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
+    (hμ : IsFundamentalClass μ) (x : M) :
+    Function.Injective fun r : R ↦ r • singularHomologyToLocalHomology N x n μ := by
+  subst hn
+  intro r r' h
+  have hv := (isFundamentalClass_iff μ).1 hμ x
+  -- `r` and `r'` agree on the generator, hence on every local class.
+  have hz (z : (localHomology N ({x} : Set M) (finrank ℝ E) : ModuleCat.{w} R)) :
+      r • z = r' • z := by
+    obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 (hv.symm ▸ Submodule.mem_top : z ∈ _)
+    rw [smul_comm r t, smul_comm r' t]
+    exact congrArg (t • ·) h
+  let e := (singularHomologyComplSingletonFinrankIso N (chartAt E x)
+    (mem_chart_source E x)).toLinearEquiv
+  exact FaithfulSMul.eq_of_smul_eq_smul fun y : N ↦ by
+    simpa only [map_smul, e.apply_symm_apply] using congrArg e (hz (e.symm y))
+
+include hn in
 /-- **Multiples of a fundamental class.** On a nonempty `n`-manifold, with faithful coefficients
 `N` over a commutative ring `R`, a multiple `r • μ` of a fundamental class `μ ∈ Hₙ(M; N)` is a
 fundamental class exactly when `r` is a unit. -/
@@ -292,22 +318,28 @@ theorem IsFundamentalClass.isFundamentalClass_smul_iff [T1Space M] [Nonempty M] 
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (r : R) : IsFundamentalClass (r • μ) ↔ IsUnit r := by
   refine ⟨fun h ↦ ?_, fun hr ↦ (isFundamentalClass_smul_iff_of_isUnit hr).2 hμ⟩
-  subst hn
   obtain ⟨x⟩ := ‹Nonempty M›
-  have hv := (isFundamentalClass_iff μ).1 hμ x
   have hrv := (isFundamentalClass_iff _).1 h x
   rw [map_smul] at hrv
   obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.1
-    (hrv.symm ▸ Submodule.mem_top : singularHomologyToLocalHomology N x _ μ ∈ _)
-  -- `s * r` fixes the image of `μ`, hence every multiple of it, that is every local class.
-  have hsr (z : (localHomology N ({x} : Set M) (finrank ℝ E) : ModuleCat.{w} R)) :
-      (s * r) • z = z := by
-    obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 (hv.symm ▸ Submodule.mem_top : z ∈ _)
-    rw [smul_comm (s * r) t, mul_smul, hs]
-  let e := (singularHomologyComplSingletonFinrankIso N (chartAt E x)
-    (mem_chart_source E x)).toLinearEquiv
-  refine IsUnit.of_mul_eq_one_right s (FaithfulSMul.eq_of_smul_eq_smul fun y : N ↦ ?_)
-  rw [one_smul, ← e.apply_symm_apply y, ← map_smul, hsr]
+    (hrv.symm ▸ Submodule.mem_top : singularHomologyToLocalHomology N x n μ ∈ _)
+  -- `s * r` fixes the image of `μ`, which is free.
+  refine IsUnit.of_mul_eq_one_right s
+    (hμ.smul_left_injective_singularHomologyToLocalHomology hn x ?_)
+  simp only [mul_smul, one_smul, hs]
+
+include hn in
+/-- **A fundamental class is not torsion.** On a nonempty `n`-manifold, with coefficients `N` on
+which a commutative ring `R` acts faithfully, a multiple `r • μ` of a fundamental class vanishes
+only for `r = 0`: the image of `μ` generates the local homology at a point, a copy of `N`. -/
+theorem IsFundamentalClass.smul_eq_zero_iff [T1Space M] [Nonempty M] {R : Type u}
+    [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
+    (hμ : IsFundamentalClass μ) {r : R} : r • μ = 0 ↔ r = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ zero_smul R μ⟩
+  obtain ⟨x⟩ := ‹Nonempty M›
+  refine hμ.smul_left_injective_singularHomologyToLocalHomology hn x ?_
+  simp only [← map_smul, h, map_zero, zero_smul]
 
 include hn in
 /-- **Fundamental classes over a division ring.** On a nonempty compact connected `n`-manifold, a
