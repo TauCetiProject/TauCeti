@@ -29,10 +29,10 @@ This file proves that the limit `v` breaks off a `1`-periodic orbit of `H_q` at 
 are an orbit `y_q` and heights `s_n → ∞` such that the end loops `t ↦ v(φ_q(±s_n, t))` converge to
 `y_q`, pointwise in `M` and uniformly after an injective immersion `e : M → F` into a
 finite-dimensional normed space, such as the Whitney embedding. In the same namespace this is
-`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_cylindrical`,
+`exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_subseq_off_finset_of_cylindrical`,
 whose conclusion is that of the energy theorem together with the orbits at the three ends. These
-orbits are the asymptotic orbits of the limit configuration: the configuration from which the
-cylinders breaking off along the ends and the bubbles at the points of `Z` are analysed.
+are candidate asymptotic orbits of the limit configuration, reached along a sequence of heights;
+their uniqueness needs the convergence along the whole end, which is not treated here.
 
 The limit `v` has finite energy on `S \ Z`, and the families are uniformly tame on compact
 subsets of `S`, so their end structures are uniformly tame
@@ -45,10 +45,10 @@ minus a finite set breaks off an orbit at each end
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
-* `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_cylindrical`:
-  the limit of a family of Floer pairs of pants cylindrical in the fixed end charts is a solution
+* The limit of a family of Floer pairs of pants cylindrical in the fixed end charts is a solution
   of the limit datum of finite energy off the bubbling points, which breaks off an orbit at each
-  end.
+  end:
+  `exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_subseq_off_finset_of_cylindrical`
 
 The convergence of the end loops along the whole end, the Floer cylinders breaking off between
 the solutions and their limit along the ends, and the bubbles at the points of `Z` are not treated
@@ -99,7 +99,7 @@ end: for every end `q` there are a `1`-periodic orbit `y` of the Hamiltonian vec
 and `s_n → ∞` such that the loops `t ↦ v(φ_q(±s_n, t))` converge to `y`, pointwise in `M` and
 uniformly after applying `e`. -/
 theorem
-    exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_cylindrical
+    exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_subseq_off_finset_of_cylindrical
     (hω : ω.IsNondegenerate) {K : P → ℂ → M → ℂ →L[ℝ] ℝ}
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {W : Set (P × (ℝ × ℝ))} {C : Set P} (hW : IsOpen W) (hC : IsCompact C)

@@ -514,8 +514,8 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_fderiv_subseq_off_fi
               (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x Complex.I) v y).toLinearMap :=
   hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_of_recentered hW
     hC hCW hJ hXs hXt hJt hJc hB (a := fun _ ↦ 0) continuousOn_const (fun p hp q _ ↦ hKH p hp q)
-    (fun p hp ↦ eq_smul_endAngularForm_inf_add_zero (hKH p hp .inf)) hH hHs
-    (fun p hp q _ ↦ hJe p hp q) (fun p hp ↦ eq_of_endChart_inf_add_zero (hJe p hp .inf)) he
+    (fun p hp ↦ Puncture.eq_smul_endAngularForm_inf_add_zero (hKH p hp .inf)) hH hHs
+    (fun p hp q _ ↦ hJe p hp q) (fun p hp ↦ Puncture.eq_of_endChart_inf_add_zero (hJe p hp .inf)) he
     he_inj
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
