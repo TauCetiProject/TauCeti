@@ -84,8 +84,10 @@ Differentiating `L Q = 1` and `L π = 0` `n` times gives
 `L_x (Qₙ f) = -∑_{i < n} (n choose i) Z(a_(n-i), Qᵢ f)` and the same with `πᵢ e` in place of
 `Qᵢ f`. By induction on `n` the arguments `Qᵢ f` and `πᵢ e`, `i < n`, lie in weighted `H^(k+1)`, so
 the right side lies in weighted `H^k`, and the weighted elliptic estimate for solutions of
-`L_a y = -∑ⱼ Z(bⱼ, eⱼ)`
-(`TauCeti.Vortex.exists_forall_exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`),
+`L_a y = -∑ⱼ Z(bⱼ, eⱼ)` with any weight
+(`TauCeti.Vortex.exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`, whose
+instance at `φ = ρ` is
+`TauCeti.Vortex.exists_forall_exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`),
 with the weighted `L²` estimate of order `n`, concludes. The case `n = 0` is the weighted Sobolev
 estimate for `Q` and `π` with any weight
 (`TauCeti.Vortex.exists_norm_exp_mul_smul_orthogonalRightInverse_le_of_eLpNorm_le`,
