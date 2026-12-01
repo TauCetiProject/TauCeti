@@ -34,16 +34,18 @@ strip, the orders of its primitive character, since the deleted Euler factors va
 `re s = 0` (`DirichletCharacter.meromorphicOrderAt_LFunction_changeLevel`); so the reflection holds
 for every character.
 
-Off the line `re s = 0` and away from the pole `1` of the principal character, every zero `s` of
-`χ.LFunction` is either a pole of the gamma factor `χ.gammaFactor s = Γℝ(s + j)` (`j = 0` for even
-and `j = 1` for odd `χ`, so `s + j` is one of `0, -2, -4, …` by
-`DirichletCharacter.gammaFactor_eq_zero_iff_of_even` and
+Off the line `re s = 0`, every zero `s` of `χ.LFunction` is either a pole of the gamma factor
+`χ.gammaFactor s = Γℝ(s + j)` (`j = 0` for even and `j = 1` for odd `χ`, so `s + j` is one of
+`0, -2, -4, …` by `DirichletCharacter.gammaFactor_eq_zero_iff_of_even` and
 `DirichletCharacter.gammaFactor_eq_zero_iff_of_odd`), or `1 - s` is a zero of `χ⁻¹.LFunction`;
 again primitivity is not needed. In the open strip this is the reflection above; in the open left
 half-plane the zeros of every character are the poles of its gamma factor
-(`DirichletCharacter.LFunction_eq_zero_iff_of_re_neg`); and there is no zero with `re s ≥ 1`. The
-implication does not reverse: for `re s > 1` the point `1 - s` may be a trivial zero of
-`χ⁻¹.LFunction`, but `s` is never a zero of `χ.LFunction`.
+(`DirichletCharacter.LFunction_eq_zero_iff_of_re_neg`); and there is no zero with `re s ≥ 1` apart
+from, possibly, Mathlib's value at the pole `1` of the principal character. That point needs no
+exception: modulo `1` the value is `riemannZeta 1 ≠ 0`, and modulo `N > 1` the principal character
+vanishes at `1 - 1 = 0` through its Euler factors. The implication does not reverse: for `re s > 1`
+the point `1 - s` may be a trivial zero of `χ⁻¹.LFunction`, but `s` is never a zero of
+`χ.LFunction`.
 
 The same reflection for the entire completion of a primitive character is
 `TauCeti.LFunctions.analyticOrderAt_dirichletData_entireCompletion_one_sub`. Its comparison with
@@ -146,18 +148,28 @@ theorem LFunction_one_sub_eq_zero_iff {s : ℂ} (hs0 : 0 < s.re) (hs1 : s.re < 1
   simpa [hs, hs'] using h
 
 /-- **Reflection of the zeros for every character.** Let `s` with `re s ≠ 0` be a zero of
-`χ.LFunction`, for a Dirichlet character `χ`, primitive or not, other than the pole `s = 1` of the
-principal character. Then `s` is a pole of the gamma factor of `χ` (where Mathlib's
-`χ.gammaFactor` vanishes: `s ∈ {0, -2, -4, …}` for even `χ` and `s ∈ {-1, -3, -5, …}` for odd
-`χ`), or `1 - s` is a zero of `χ⁻¹.LFunction`. The first alternative holds for the zeros with
-`re s < 0`, the second for those with `0 < re s < 1`; there are no zeros with `re s ≥ 1`. -/
+`χ.LFunction`, for a Dirichlet character `χ`, primitive or not. Then `s` is a pole of the gamma
+factor of `χ` (where Mathlib's `χ.gammaFactor` vanishes: `s ∈ {0, -2, -4, …}` for even `χ` and
+`s ∈ {-1, -3, -5, …}` for odd `χ`), or `1 - s` is a zero of `χ⁻¹.LFunction`. The first alternative
+holds for the zeros with `re s < 0`, the second for those with `0 < re s < 1`; there are no zeros
+with `re s ≥ 1` other than, possibly, Mathlib's value at the pole `s = 1` of the principal
+character modulo `N > 1`, whose L-function vanishes at `1 - s = 0`. -/
 theorem gammaFactor_eq_zero_or_LFunction_inv_one_sub_eq_zero {s : ℂ} (hs0 : s.re ≠ 0)
-    (hs1 : χ ≠ 1 ∨ s ≠ 1) (hs : χ.LFunction s = 0) :
+    (hs : χ.LFunction s = 0) :
     χ.gammaFactor s = 0 ∨ χ⁻¹.LFunction (1 - s) = 0 := by
   rcases hs0.lt_or_gt with hneg | hpos
   · exact .inl ((χ.LFunction_eq_zero_iff_of_re_neg hneg).mp hs)
-  · refine .inr ((χ⁻¹.LFunction_one_sub_eq_zero_iff hpos ?_).mpr (by rwa [inv_inv]))
-    exact χ.re_lt_one_of_LFunction_eq_zero hs1.symm hs
+  refine .inr ?_
+  by_cases h1 : χ = 1 ∧ s = 1
+  · obtain ⟨rfl, rfl⟩ := h1
+    rw [inv_one, sub_self]
+    obtain rfl | hN := eq_or_ne N 1
+    · simp [riemannZeta_one_ne_zero] at hs
+    refine (LFunctionTrivChar_eq_mul_riemannZeta zero_ne_one).trans
+      (mul_eq_zero_of_left (Finset.prod_eq_zero (i := N.minFac) ?_ (by simp)) _)
+    exact Nat.mem_primeFactors.2 ⟨Nat.minFac_prime hN, N.minFac_dvd, NeZero.ne N⟩
+  · refine (χ⁻¹.LFunction_one_sub_eq_zero_iff hpos ?_).mpr (by rwa [inv_inv])
+    exact χ.re_lt_one_of_LFunction_eq_zero (not_and_or.1 h1).symm hs
 
 /-- **Strip form of a zero-free half-plane.** For `σ ≥ 0`, `χ.LFunction` is zero-free right of `σ`
 exactly when every zero `ρ` in the open strip `0 < re ρ < 1` has `1 - σ ≤ re ρ ≤ σ`. For
