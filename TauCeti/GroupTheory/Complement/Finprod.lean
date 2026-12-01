@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.Complement
 import TauCeti.Algebra.GroupAction.CosetRepresentation
 import TauCeti.GroupTheory.Complement.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Products over a right transversal
@@ -30,15 +31,6 @@ namespace Subgroup.IsComplement
 
 variable {G M : Type*} [Group G] [CommMonoid M] {H : Subgroup G} {S : Set G}
 
-/-- A function invariant under left translation by `H` takes the same value at `x` and at the
-chosen representative of the right coset `H x`. -/
-private theorem apply_out_mk {α : Type*} {c : G → α} (hc : ∀ h ∈ H, ∀ x, c (h * x) = c x)
-    (x : G) : c (Quotient.mk'' x : Quotient (QuotientGroup.rightRel H)).out = c x := by
-  have hxy : QuotientGroup.rightRel H x (Quotient.mk'' x : Quotient _).out :=
-    Quotient.exact' (Quotient.out_eq' _).symm
-  rw [QuotientGroup.rightRel_apply] at hxy
-  rw [← hc _ hxy x, inv_mul_cancel_right]
-
 /-- **A product over a right transversal is a product over the right cosets.** For `c : G → M`
 invariant under left translation by `H` and a right transversal `S` of `H`,
 `∏ᶠ s : S, c s` is the product over the right cosets `H\G` of `c` at a representative. -/
@@ -51,7 +43,7 @@ theorem finprod_eq_finprod_quotient (hS : IsComplement (H : Set G) S) (c : G →
     ∏ᶠ s : S, c s = ∏ᶠ q : Quotient (QuotientGroup.rightRel H), c q.out := by
   refine (finprod_congr fun s ↦ ?_).trans
     (finprod_comp_equiv hS.rightQuotientEquiv.symm (f := fun q ↦ c q.out))
-  rw [hS.rightQuotientEquiv_symm_apply, apply_out_mk hc]
+  rw [hS.rightQuotientEquiv_symm_apply, QuotientGroup.apply_out_mk_rightRel hc]
 
 /-- **Products over a right transversal do not depend on the transversal.** For `c : G → M`
 invariant under left translation by `H` and right transversals `S`, `T` of `H`,
@@ -81,8 +73,8 @@ theorem finprod_comp_mul_right (hS : IsComplement (H : Set G) S) (c : G → M)
         hS.finprod_eq_finprod_quotient (fun x ↦ c (x * g)) hcg
     _ = ∏ᶠ q, c (H.rightCosetPerm g q).out := finprod_congr fun q ↦ by
         obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
-        rw [Subgroup.rightCosetPerm_mk, apply_out_mk hc]
-        exact apply_out_mk (c := fun y ↦ c (y * g)) hcg x
+        rw [Subgroup.rightCosetPerm_mk, QuotientGroup.apply_out_mk_rightRel hc]
+        exact QuotientGroup.apply_out_mk_rightRel (f := fun y ↦ c (y * g)) hcg x
     _ = ∏ᶠ q : Quotient (QuotientGroup.rightRel H), c q.out :=
         finprod_comp_equiv (H.rightCosetPerm g) (f := fun q ↦ c q.out)
     _ = ∏ᶠ s : S, c s := (hS.finprod_eq_finprod_quotient c hc).symm
