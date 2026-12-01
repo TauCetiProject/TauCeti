@@ -94,21 +94,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {L : ℝ} {e : M → F}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- Each component `(c, z) ↦ K_c(z)(w)` of the input-exchange family capped at `0` is `C³` jointly
-in the parameter, the point of the capped domain `S₁ = ℂ ∖ {1}` and the target point, so its
-Hamiltonian vector field is `C²` in every chart, jointly in the parameter. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_cappedExchangePerturbation
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (hL : 4 < L) (w : ℂ)
-    (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
-      (uncurry fun c z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x w))
-      ((univ ×ˢ {z | equivRealProdCLM.symm z ≠ 1}) ×ˢ (extChartAt I α).target) :=
-  hω.contDiffOn_hamiltonianVectorFieldInChartAt
-    (fun (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ {z | equivRealProdCLM.symm z ≠ 1}) x ↦
-      contMDiffAt_uncurry_cappedExchangePerturbation_apply (n := (2 : ℕ∞) + 1) hH hHs hL w hp.2 x) α
-
 /-- **Solutions of the input-exchange family capped at `0` in a closed manifold converge in `C¹`
 off finitely many bubbling points, to a solution for the limit parameter.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `H_q` be period-one `C³` Hamiltonians with
