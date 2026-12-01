@@ -57,8 +57,8 @@ theorem IsIntegralMeasure.single {R : Subring ℂ} {G : Type*} [Monoid G]
     (S : Set (G →* ℂˣ)) (g : G) (r : R) :
     IsIntegralMeasure R S (fun ϑ ↦ (r : ℂ) * (ϑ g : ℂ)) :=
   ⟨MonoidAlgebra.single g r, fun ϑ _ ↦ by
-    rw [MonoidAlgebra.lift_single, Subring.smul_def, smul_eq_mul]
-    rfl⟩
+    rw [MonoidAlgebra.lift_single, MonoidHom.comp_apply, Units.coeHom_apply,
+      Subring.smul_def, smul_eq_mul]⟩
 
 /-- An integral measure on `S` also represents the function on a smaller character set. -/
 theorem IsIntegralMeasure.mono {R : Subring ℂ} {G : Type*} [Monoid G]

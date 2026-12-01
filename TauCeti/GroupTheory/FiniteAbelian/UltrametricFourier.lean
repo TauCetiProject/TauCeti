@@ -23,8 +23,8 @@ commutative quotient.
 
 ## Main declarations
 
-* `RingHom.exists_character_norm_le_fourierTransform` gives the finite Fourier bound.
-* `Subgroup.exists_character_norm_le_twistedClassSum` gives the quotient form with arbitrary
+* `RingHom.exists_norm_le_norm_fourierTransform` gives the finite Fourier bound.
+* `Subgroup.exists_norm_le_norm_twistedClassSum` gives the quotient form with arbitrary
   representatives and base point.
 
 ## References
@@ -36,9 +36,9 @@ The class-sum application follows [ShortProof](https://github.com/lsernau/grh-le
 
 public section
 
-/-- Some character has normalized Fourier transform at least as large as any prescribed value after
-applying an ultrametric place. -/
-theorem RingHom.exists_character_norm_le_fourierTransform {Q K : Type*} [Fintype Q] [CommGroup Q]
+/-- Some normalized Fourier coefficient has, after applying the ultrametric place `place`,
+norm at least `‖place (s q₀)‖`. -/
+theorem RingHom.exists_norm_le_norm_fourierTransform {Q K : Type*} [Fintype Q] [CommGroup Q]
     [NormedField K] [IsUltrametricDist K] (place : ℂ →+* K) (s : Q → ℂ) (q₀ : Q) :
     ∃ χ : Q →* ℂˣ, ‖place (s q₀)‖ ≤
       ‖place ((Fintype.card Q : ℂ)⁻¹ * ∑ q : Q, (χ q : ℂ) * s q)‖ := by
@@ -63,9 +63,9 @@ theorem RingHom.exists_character_norm_le_fourierTransform {Q K : Type*} [Fintype
     _ = _ := by
       simp only [f, map_mul, map_inv₀, map_natCast, map_sum, norm_mul, hinv χ, one_mul]
 
-/-- Some character killed by `H` has a normalized twisted class sum at least as
-large as any prescribed value after applying an ultrametric place. -/
-theorem Subgroup.exists_character_norm_le_twistedClassSum {G K : Type*} [CommGroup G]
+/-- Some translate and character trivial on `H` give a normalized twisted class sum whose image
+under `place` has norm at least `‖place (s z₀)‖`. -/
+theorem Subgroup.exists_norm_le_norm_twistedClassSum {G K : Type*} [CommGroup G]
     (H : Subgroup G) [Fintype (G ⧸ H)] [NormedField K] [IsUltrametricDist K]
     (place : ℂ →+* K) (rep : (G ⧸ H) → G)
     (hrep : ∀ q, QuotientGroup.mk (rep q) = q) (s : G → ℂ) (z₀ : G) :
@@ -73,7 +73,7 @@ theorem Subgroup.exists_character_norm_le_twistedClassSum {G K : Type*} [CommGro
       ‖place ((Fintype.card (G ⧸ H) : ℂ)⁻¹ *
         ∑ q : G ⧸ H, (χ (rep q * z) : ℂ) * s (rep q * z))‖ := by
   let z : G := (rep 1)⁻¹ * z₀
-  obtain ⟨χ, hχ⟩ := place.exists_character_norm_le_fourierTransform
+  obtain ⟨χ, hχ⟩ := place.exists_norm_le_norm_fourierTransform
     (fun q ↦ s (rep q * z)) 1
   let χG : G →* ℂˣ := χ.comp (QuotientGroup.mk' H)
   have hker : H ≤ χG.ker := by
