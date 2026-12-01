@@ -25,8 +25,9 @@ spinor `χ`) by a contraction for the gauge-fixed **physical section**, a map of
 
 where `B = b + b'` and `ψ = χ + ζ` are the new fields, `F = -dB`, `q` is the quadratic two-form
 (`TauCeti.SeibergWitten.quadraticTwoForm`), `η` is the forcing, and `D_B` is the flat Dirac
-operator (`TauCeti.SeibergWitten.flatDirac`). Its zeros are the solutions of the large-parameter
-equations `D_B ψ = 0`, `F + ⋆F = (r / 4) ω - q(√r ψ) - η` in the gauge slice through `(b, χ)`.
+operator (`TauCeti.SeibergWitten.flatDirac`). It vanishes at a point exactly when the gauge row
+`d₀,r*(b', ζ)` vanishes there and the large-parameter equations `D_B ψ = 0`,
+`F + ⋆F = (r / 4) ω - q(√r ψ) - η` hold there.
 
 **The gauge-fixing row.** The gauge row `d₀,r*` is the formal `L²` adjoint of the charge-one
 infinitesimal gauge action `d₀ f = (-df, i f χ)` for the coefficient metric `|b'|² + λ² |ζ|² / 4`,
@@ -43,8 +44,8 @@ curvature side `TauCeti.SeibergWitten.flatCurvature` of `(h² B, ψ)` minus `ω 
 its Dirac row is `h D_B ψ`. Its gauge row is the normal-model row of `(h² b', ζ)`
 (`fst_flatPhysicalSection`). It has the following properties.
 
-* **Zeros.** If `h² r = 1 / 2`, the section vanishes at a point exactly when `(b', ζ)` lies in the
-  gauge slice `d₀,2r*(b', ζ) = 0` and `(B, ψ)` solves the large-parameter equations there
+* **Zeros.** If `h² r = 1 / 2`, the section vanishes at a point exactly when the gauge row
+  `d₀,2r*(b', ζ)` vanishes there and `(B, ψ)` solves the large-parameter equations there
   (`flatPhysicalSection_eq_zero_iff`).
 * **Dilation to the unit scale.** Blown up by `h` about `x₀`, that is pulled back along
   `z ↦ x₀ + h • z`, the four fields give the unit-scale section with forcing `h² η`
@@ -120,8 +121,8 @@ form `ω` and forcing `η`, near the approximate solution `(b, χ)`, applied to 
   written as the flat curvature side `flatCurvature (h² B) ψ` minus `ω / 8` plus `h² η`;
 * Dirac: `(λ √r)⁻¹ D_B (√r ψ) = h D_B ψ`.
 
-Its zeros, for `h² r = 1 / 2`, are the solutions in the gauge slice through `(b, χ)` of the
-large-parameter equations `D_B ψ = 0`, `F + ⋆F = (r / 4) ω - q(√r ψ) - η`
+For `h² r = 1 / 2`, it vanishes at a point exactly when the gauge row `d₀,2r*(b', ζ)` vanishes
+there and the large-parameter equations `D_B ψ = 0`, `F + ⋆F = (r / 4) ω - q(√r ψ) - η` hold there
 (`flatPhysicalSection_eq_zero_iff`). -/
 def flatPhysicalSection (h : ℝ) (ω η : ⋀[ℝ]^2 V) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
     (χ : V → positiveHalfSpinors o ρ) (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ)
@@ -192,7 +193,7 @@ theorem flatPhysicalSection_one :
   simp
 
 /-- **The zeros of the physical section.** If `h² r = 1 / 2`, the physical section at scale `h`
-vanishes at `y` exactly when the increment `(b', ζ)` lies in the gauge slice through `(b, χ)`,
+vanishes at `y` exactly when the gauge row of the increment `(b', ζ)` at `χ` vanishes at `y`,
 `d₀,2r*(b', ζ) = 0` for the coefficient metric `|b'|² + 2 r |ζ|² / 4`, and the fields
 `(B, ψ) = (b + b', χ + ζ)` solve the large-parameter Seiberg–Witten equations
 `F + ⋆F = (r / 4) ω - q(√r ψ) - η`, `F = -dB`, and `D_B ψ = 0` at `y`. -/
@@ -233,14 +234,14 @@ theorem flatPhysicalSection_eq_zero_iff {r : ℝ} (hr : h ^ 2 * r = 1 / 2) :
 
 /-- **The dilation of the physical section to the unit scale.** For `h ≠ 0`, blowing the reference
 fields `(b, χ)` and the increments `(b', ζ)` up by `h` about `x₀`, that is pulling them back along
-`z ↦ x₀ + h • z`, which turns a connection form `b` into `z ↦ h • b (x₀ + h • z)`, turns the
-physical section at scale `h` with forcing `η` at `x₀ + h • y` into the physical section at the unit
-scale with forcing `h² η` at `y`. Its rows there are those of the flat limiting equations
-(`flatPhysicalSection_one`). -/
+`z ↦ x₀ + h • z`, which turns a connection form `b` into `z ↦ h • b (x₀ + h • z)`, the physical
+section at the unit scale with forcing `h² η` of the pulled-back fields at `y` is the physical
+section at scale `h` with forcing `η` at `x₀ + h • y`. The rows on the left are those of the flat
+limiting equations (`flatPhysicalSection_one`). -/
 theorem flatPhysicalSection_comp_add_smul (hh : h ≠ 0) (x₀ : V) :
-    flatPhysicalSection o ρ e hkl h ω η b χ b' ζ (x₀ + h • y) =
-      flatPhysicalSection o ρ e hkl 1 ω (h ^ 2 • η) (fun z ↦ h • b (x₀ + h • z))
-        (fun z ↦ χ (x₀ + h • z)) (fun z ↦ h • b' (x₀ + h • z)) (fun z ↦ ζ (x₀ + h • z)) y := by
+    flatPhysicalSection o ρ e hkl 1 ω (h ^ 2 • η) (fun z ↦ h • b (x₀ + h • z))
+        (fun z ↦ χ (x₀ + h • z)) (fun z ↦ h • b' (x₀ + h • z)) (fun z ↦ ζ (x₀ + h • z)) y =
+      flatPhysicalSection o ρ e hkl h ω η b χ b' ζ (x₀ + h • y) := by
   have hB : ((fun z ↦ h • b (x₀ + h • z)) + fun z ↦ h • b' (x₀ + h • z)) =
       fun z ↦ h • (b + b') (x₀ + h • z) := by
     ext1 z
@@ -253,7 +254,7 @@ theorem flatPhysicalSection_comp_add_smul (hh : h ≠ 0) (x₀ : V) :
   rw [flatPhysicalSection_one, hB, hψ]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
   · rw [flatPhysicalSection_def]
-    exact hg.symm
+    exact hg
   · rw [fst_snd_flatPhysicalSection, flatCurvature_comp_add_smul]
   · have hd := flatDirac_comp_add_smul ρ x₀ h (b + b') (fun w ↦ ((χ + ζ) w : W)) y
     rw [snd_snd_flatPhysicalSection, Complex.coe_smul, ← hd]

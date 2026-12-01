@@ -144,6 +144,13 @@ theorem coe_flatGaugeSpinor (f : V → ℝ) (ψ : V → positiveHalfSpinors o ρ
 
 /-! ### The gauge-fixing row and the gauge Laplacian -/
 
+/-- Pairing `i ψ` with the spinor part `i f ψ` of the gauge action gives `|ψ|² f`. -/
+private theorem re_inner_I_smul_coe_flatGaugeSpinor (f : V → ℝ) (ψ : V → positiveHalfSpinors o ρ)
+    (y : V) : (⟪I • (ψ y : W), (flatGaugeSpinor f ψ y : W)⟫_ℂ).re = ‖(ψ y : W)‖ ^ 2 * f y := by
+  rw [coe_flatGaugeSpinor, inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K, conj_I]
+  simp [mul_re, mul_im, sq]
+  ring
+
 variable (e) in
 /-- **The gauge Laplacian**: the gauge-fixing row of the infinitesimal gauge action `d₀ f` at the
 spinor `ψ` is `d₀* d₀ f = -Δ f + |ψ|² f / 4`, wherever `df` is differentiable. -/
@@ -155,11 +162,7 @@ theorem flatDeformationGauge_neg_differentialOneForm_flatGaugeSpinor
       fun y' ↦ -fderiv ℝ f y' (e k) := by
     funext y'
     simp
-  have hinner : (⟪I • (ψ y : W), ((f y : ℂ) * I) • (ψ y : W)⟫_ℂ).re = ‖(ψ y : W)‖ ^ 2 * f y := by
-    rw [inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K, conj_I]
-    simp [mul_re, mul_im, sq]
-    ring
-  rw [flatDeformationGauge_def, coe_flatGaugeSpinor, hinner,
+  rw [flatDeformationGauge_def, re_inner_I_smul_coe_flatGaugeSpinor,
     laplacian_eq_sum_fderiv_fderiv_apply e hf]
   simp only [hk, fderiv_fun_neg, neg_apply, Finset.sum_neg_distrib]
 
@@ -188,8 +191,8 @@ theorem flatCoupledDeformationGauge_def (c : ℝ) (b' : V → V [⋀^Fin 1]→L[
 inner product by `c`. -/
 private theorem re_inner_coe_smul (x : W) (c : ℝ) (ζ : V → positiveHalfSpinors o ρ) (y : V) :
     (⟪x, ((c • ζ) y : W)⟫_ℂ).re = c * (⟪x, (ζ y : W)⟫_ℂ).re := by
-  rw [← re_ofReal_mul, ← inner_smul_right, Complex.coe_smul]
-  rfl
+  rw [← re_ofReal_mul, ← inner_smul_right, Complex.coe_smul, Pi.smul_apply,
+    Submodule.coe_smul_of_tower]
 
 /-- The gauge-fixing row at coupling `c` is the row of the flat normal model with the spinor
 variation multiplied by `c`. -/
@@ -234,14 +237,9 @@ theorem flatCoupledDeformationGauge_neg_differentialOneForm_flatGaugeSpinor (c :
     (ψ : V → positiveHalfSpinors o ρ) (hf : DifferentiableAt ℝ (fderiv ℝ f) y) :
     flatCoupledDeformationGauge e c (-differentialOneForm ℝ f) ψ (flatGaugeSpinor f ψ) y =
       -Δ f y + c * ‖(ψ y : W)‖ ^ 2 * f y / 4 := by
-  have hinner : (⟪I • (ψ y : W), (flatGaugeSpinor f ψ y : W)⟫_ℂ).re = ‖(ψ y : W)‖ ^ 2 * f y := by
-    rw [coe_flatGaugeSpinor, inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K,
-      conj_I]
-    simp [mul_re, mul_im, sq]
-    ring
   have h₁ := flatDeformationGauge_neg_differentialOneForm_flatGaugeSpinor e ψ hf
-  rw [flatDeformationGauge_def, hinner] at h₁
-  rw [flatCoupledDeformationGauge_def, hinner]
+  rw [flatDeformationGauge_def, re_inner_I_smul_coe_flatGaugeSpinor] at h₁
+  rw [flatCoupledDeformationGauge_def, re_inner_I_smul_coe_flatGaugeSpinor]
   linear_combination h₁
 
 /-- **The dilation of the gauge-fixing row.** Pulling a variation `(b', ζ)` and a spinor `ψ` back
