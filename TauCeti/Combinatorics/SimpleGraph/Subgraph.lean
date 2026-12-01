@@ -16,6 +16,8 @@ This file collects general lemmas for `SimpleGraph.Subgraph` extending Mathlib's
 
 ## Main results
 
+* `SimpleGraph.Subgraph.edgeSet_subset_sym2_support`: the edges of a subgraph are unordered pairs
+  of vertices of its support.
 * `SimpleGraph.Subgraph.encard_edgeSet_map`: mapping a subgraph along a graph homomorphism
   injective on its support preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`, and
   `SimpleGraph.Subgraph.ncard_edgeSet_map`: it also preserves its `Set.ncard`.
@@ -30,6 +32,14 @@ namespace SimpleGraph.Subgraph
 
 variable {V W : Type*}
 
+/-- Every edge of a subgraph has both endpoints in its support. This is the subgraph version of
+`SimpleGraph.edgeSet_subset_sym2_iff` at `s = M.support`. -/
+theorem edgeSet_subset_sym2_support {G : SimpleGraph V} (M : G.Subgraph) :
+    M.edgeSet ⊆ M.support.sym2 := by
+  rintro ⟨a, b⟩ h
+  rw [Subgraph.mem_edgeSet] at h
+  exact Set.mk_mem_sym2_iff.2 ⟨M.mem_support.2 ⟨b, h⟩, M.mem_support.2 ⟨a, h.symm⟩⟩
+
 /-- Mapping a subgraph along a graph homomorphism that is injective on its support, the set of
 endpoints of its edges, preserves its edge-set extended cardinality `Set.encard` in `ℕ∞`. The map
 may identify isolated vertices of the subgraph with other vertices. -/
@@ -37,8 +47,7 @@ theorem encard_edgeSet_map {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H
     (M : G.Subgraph) (hf : Set.InjOn f M.support) :
     (M.map f).edgeSet.encard = M.edgeSet.encard := by
   rw [Subgraph.edgeSet_map]
-  refine (hf.sym2Map.mono ?_).encard_image
-  exact M.edgeSet_spanningCoe ▸ edgeSet_subset_sym2_iff.2 subset_rfl
+  exact (hf.sym2Map.mono M.edgeSet_subset_sym2_support).encard_image
 
 /-- Mapping a subgraph along a graph homomorphism that is injective on its support preserves the
 `Set.ncard` of its edge set. -/
