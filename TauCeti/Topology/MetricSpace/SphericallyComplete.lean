@@ -112,33 +112,38 @@ theorem SphericallyCompleteSpace.exists_forall_mem_of_dist_le {X ι : Type*} [Ps
   choose t ht using hball'
   exact ⟨t, fun n ↦ hball n (c n) (hcA n) t fun i ↦ Set.mem_iInter.1 (ht i) n⟩
 
+/-- If the nonzero distances of `X` are integer powers of a real number `b`, they are integer
+powers of some real number greater than `1`. -/
+private theorem exists_one_lt_forall_dist_eq_zpow {X : Type*} [PseudoMetricSpace X] {b : ℝ}
+    (hdiscrete : ∀ x y : X, dist x y ≠ 0 → ∃ k : ℤ, dist x y = b ^ k) :
+    ∃ b : ℝ, 1 < b ∧ ∀ x y : X, dist x y ≠ 0 → ∃ k : ℤ, dist x y = b ^ k := by
+  have habs (x y : X) (h : dist x y ≠ 0) : ∃ k : ℤ, dist x y = |b| ^ k := by
+    obtain ⟨k, hk⟩ := hdiscrete x y h
+    exact ⟨k, by rw [← abs_zpow, ← hk, abs_of_nonneg dist_nonneg]⟩
+  rcases lt_trichotomy |b| 1 with h | h | h
+  · rcases (abs_nonneg b).eq_or_lt with h0 | h0
+    · refine ⟨2, one_lt_two, fun x y hxy ↦ ?_⟩
+      obtain ⟨k, hk⟩ := habs x y hxy
+      rw [← h0] at hk
+      obtain rfl : k = 0 := by
+        by_contra hk0
+        exact hxy (hk.trans (zero_zpow _ hk0))
+      exact ⟨0, by simpa using hk⟩
+    · refine ⟨|b|⁻¹, one_lt_inv₀ h0 |>.2 h, fun x y hxy ↦ ?_⟩
+      obtain ⟨k, hk⟩ := habs x y hxy
+      exact ⟨-k, by rw [hk, zpow_neg, inv_zpow, inv_inv]⟩
+  · refine ⟨2, one_lt_two, fun x y hxy ↦ ?_⟩
+    obtain ⟨k, hk⟩ := habs x y hxy
+    exact ⟨0, by simpa [h] using hk⟩
+  · exact ⟨|b|, h, habs⟩
+
 /-- A complete ultrapseudometric space whose nonzero distances are integer powers of a fixed
 real number is spherically complete. No local compactness is required. -/
 theorem sphericallyCompleteSpace_of_dist_eq_zpow {X : Type*} [PseudoMetricSpace X]
     [IsUltrametricDist X] [CompleteSpace X] {b : ℝ}
     (hdiscrete : ∀ x y : X, dist x y ≠ 0 → ∃ k : ℤ, dist x y = b ^ k) :
     SphericallyCompleteSpace X := by
-  obtain ⟨b, hb, hdiscrete⟩ :
-      ∃ b : ℝ, 1 < b ∧ ∀ x y : X, dist x y ≠ 0 → ∃ k : ℤ, dist x y = b ^ k := by
-    have habs (x y : X) (h : dist x y ≠ 0) : ∃ k : ℤ, dist x y = |b| ^ k := by
-      obtain ⟨k, hk⟩ := hdiscrete x y h
-      exact ⟨k, by rw [← abs_zpow, ← hk, abs_of_nonneg dist_nonneg]⟩
-    rcases lt_trichotomy |b| 1 with h | h | h
-    · rcases (abs_nonneg b).eq_or_lt with h0 | h0
-      · refine ⟨2, one_lt_two, fun x y hxy ↦ ?_⟩
-        obtain ⟨k, hk⟩ := habs x y hxy
-        rw [← h0] at hk
-        obtain rfl : k = 0 := by
-          by_contra hk0
-          exact hxy (hk.trans (zero_zpow _ hk0))
-        exact ⟨0, by simpa using hk⟩
-      · refine ⟨|b|⁻¹, one_lt_inv₀ h0 |>.2 h, fun x y hxy ↦ ?_⟩
-        obtain ⟨k, hk⟩ := habs x y hxy
-        exact ⟨-k, by rw [hk, zpow_neg, inv_zpow, inv_inv]⟩
-    · refine ⟨2, one_lt_two, fun x y hxy ↦ ?_⟩
-      obtain ⟨k, hk⟩ := habs x y hxy
-      exact ⟨0, by simpa [h] using hk⟩
-    · exact ⟨|b|, h, habs⟩
+  obtain ⟨b, hb, hdiscrete⟩ := exists_one_lt_forall_dist_eq_zpow hdiscrete
   refine ⟨fun {c r} hr hballs ↦ ?_⟩
   -- Replace the radii by their running minima without changing the intersection.
   let s : ℕ → ℝ := fun n ↦ (Finset.range (n + 1)).inf' (by simp) r

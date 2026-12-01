@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 public import TauCeti.RingTheory.Invariant.Profinite.Frobenius
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
@@ -29,6 +30,9 @@ vocabulary, with no topology on `O` in the statements.
 * `D_Q / I_Q ≃* Aut((O ⧸ Q)/(𝓞 F ⧸ P))`. For `Q` maximal, `O ⧸ Q` is an algebraic closure of
   `𝓞 F ⧸ P`, and a Galois extension of it when `𝓞 F ⧸ P` is perfect; so `D_Q / I_Q` is the
   absolute Galois group `Gal(k_v^alg / k_v)` of the residue field of the place `v` below `Q`.
+* For a set `Pl` of finite places of `F`, the Frobenius set `frobeniusSet Pl ⊆ G_F` collects the
+  arithmetic Frobenius lifts at the maximal ideals of `O` above the places in `Pl`; it is stable
+  under conjugation.
 
 Algebraic closedness of `O ⧸ Q` needs no Galois theory: `O` is absolutely integrally closed (a
 root in `F^alg` of a monic polynomial over `O` is integral over `𝓞 F`), and so is every quotient
@@ -37,6 +41,8 @@ of `O`.
 ## Main definitions
 
 * `TauCeti.GaloisRep.decompositionGroupQuotientInertiaEquiv`: `D_Q / I_Q ≃* Aut((O ⧸ Q)/(𝓞 F ⧸ P))`.
+* `TauCeti.GaloisRep.frobeniusSet Pl`: the arithmetic Frobenius lifts in `G_F` at the maximal
+  ideals of `O` above the places in `Pl`.
 
 ## Main results
 
@@ -47,6 +53,7 @@ of `O`.
   number-field form.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
+* `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
 * `TauCeti.GaloisRep.isAlgClosure_quotient`: `O ⧸ Q` is an algebraic closure of `𝓞 F ⧸ P`.
 * `TauCeti.GaloisRep.isGalois_quotient`: `O ⧸ Q` is Galois over a perfect `𝓞 F ⧸ P`.
 
@@ -60,7 +67,7 @@ public section
 
 noncomputable section
 
-open NumberField Pointwise
+open NumberField IsDedekindDomain Pointwise
 
 namespace TauCeti.GaloisRep
 
@@ -128,6 +135,45 @@ theorem topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup
     {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) :
     (Subgroup.zpowers σ).topologicalClosure ⊔ inertiaGroup F Q = decompositionGroup F Q :=
   Ideal.topologicalClosure_zpowers_sup_inertia_eq_stabilizer_of_isArithFrobAt Q hσ
+
+/-! ### Frobenius sets -/
+
+/-- The **Frobenius set** of a set `Pl` of finite places of `F`: the arithmetic Frobenius lifts
+`σ ∈ G_F` at the maximal ideals `Q` of the integral closure `O` of `𝓞 F` in `F^alg` lying over the
+places in `Pl`. -/
+def frobeniusSet (Pl : Set (HeightOneSpectrum (𝓞 F))) : Set (Field.absoluteGaloisGroup F) :=
+  {σ | ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
+    Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q}
+
+variable {Pl Pl' : Set (HeightOneSpectrum (𝓞 F))} {σ : Field.absoluteGaloisGroup F}
+
+@[simp]
+theorem mem_frobeniusSet :
+    σ ∈ frobeniusSet Pl ↔ ∃ v ∈ Pl, ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)),
+      Q.IsMaximal ∧ Q.under (𝓞 F) = v.asIdeal ∧ IsArithFrobAtIntegralPrime σ Q :=
+  Iff.rfl
+
+/-- A larger set of places has a larger Frobenius set. -/
+theorem frobeniusSet_mono (h : Pl ⊆ Pl') : frobeniusSet Pl ⊆ frobeniusSet Pl' :=
+  fun _ ⟨v, hv, hQ⟩ ↦ ⟨v, h hv, hQ⟩
+
+@[simp]
+theorem frobeniusSet_empty : frobeniusSet (∅ : Set (HeightOneSpectrum (𝓞 F))) = ∅ := by
+  simp [Set.eq_empty_iff_forall_notMem]
+
+/-- The Frobenius set of a union of sets of places is the union of their Frobenius sets. -/
+theorem frobeniusSet_union : frobeniusSet (Pl ∪ Pl') = frobeniusSet Pl ∪ frobeniusSet Pl' := by
+  ext σ
+  simp only [mem_frobeniusSet, Set.mem_union, or_and_right, exists_or]
+
+/-- **The Frobenius set is stable under conjugation.** If `σ` is an arithmetic Frobenius lift at
+`Q`, then `τ σ τ⁻¹` is one at `τ • Q`, which lies over the same place. -/
+theorem conj_mem_frobeniusSet (hσ : σ ∈ frobeniusSet Pl) (τ : Field.absoluteGaloisGroup F) :
+    τ * σ * τ⁻¹ ∈ frobeniusSet Pl := by
+  obtain ⟨v, hv, Q, hQ, hQv, hσQ⟩ := hσ
+  refine ⟨v, hv, τ • Q, ?_, by rw [Ideal.under_smul, hQv], hσQ.conj τ⟩
+  rw [Ideal.pointwise_smul_eq_comap]
+  exact Ideal.comap_isMaximal_of_surjective _ (RingEquiv.surjective _)
 
 /-! ### The residue action -/
 
