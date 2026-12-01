@@ -105,19 +105,11 @@ the open upper half-plane of `ℂ` of `φ` read through `UpperHalfPlane.ofComple
 `(Im w)⁻²`. -/
 theorem lintegral_eq_setLIntegral_inv_im_sq_mul (φ : ℍ → ℝ≥0∞) :
     ∫⁻ z, φ z = ∫⁻ w in upperHalfPlaneSet, ENNReal.ofReal (w.im ^ 2)⁻¹ * φ (ofComplex w) := by
-  have hdens : (fun τ : ℍ ↦ (((1 / NNReal.mk τ.im τ.im_pos.le) ^ 2 : ℝ≥0) : ℝ≥0∞)) =
-      fun τ ↦ ENNReal.ofReal ((τ.im ^ 2)⁻¹) := by
-    funext τ
-    rw [← ENNReal.ofReal_coe_nnreal]
-    congr 1
-    simp
-  rw [volume_def, hdens, lintegral_withDensity_eq_lintegral_mul_non_measurable _
-      (show Measurable fun τ : ℍ ↦ ENNReal.ofReal ((τ.im ^ 2)⁻¹) from
-        (continuous_im.measurable.pow_const 2).inv.ennreal_ofReal)
-      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top), ← range_coe,
+  rw [volume_def, lintegral_withDensity_eq_lintegral_mul_non_measurable _ (by fun_prop)
+      (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top), ← range_coe,
     ← measurableEmbedding_coe.map_comap, measurableEmbedding_coe.lintegral_map]
   refine lintegral_congr fun τ ↦ ?_
-  simp [ofComplex_apply]
+  simp [ofComplex_apply, ← ENNReal.ofReal_coe_nnreal]
 
 /-- The region of `ℍ` lying above the height `A > 0` and over a set `S` of real parts has
 invariant measure `volume S * ENNReal.ofReal A⁻¹`. -/

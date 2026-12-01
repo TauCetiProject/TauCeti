@@ -77,14 +77,17 @@ variable {n : ℕ}
 /-- On the upper half-plane, `(π_n(g) f)(τ) = j(g⁻¹, τ) ^ (-n) f(g⁻¹ • τ)`. -/
 theorem discreteSeriesFun_coe (g : SL(2, ℝ)) (f : ℂ → ℂ) (τ : ℍ) :
     discreteSeriesFun n g f τ = (denom (mapGL ℝ g⁻¹) τ ^ n)⁻¹ * f ↑(g⁻¹ • τ) := by
-  rw [discreteSeriesFun_def, UpperHalfPlane.coe_specialLinearGroup_smul_eq_num_div_denom]
+  rw [discreteSeriesFun_def, MulAction.compHom_smul_def,
+    coe_smul_of_det_pos (by simp [det_mapGL])]
 
 /-- On the upper half-plane, `π_n(g) f` is Mathlib's weight-`n` slash action of `g⁻¹ ∈ GL(2, ℝ)`
 on the restriction of `f` to `ℍ`. -/
 theorem discreteSeriesFun_coe_eq_slash (g : SL(2, ℝ)) (f : ℂ → ℂ) (τ : ℍ) :
     discreteSeriesFun n g f τ = ((f ∘ ((↑) : ℍ → ℂ)) ∣[(n : ℤ)] mapGL ℝ g⁻¹) τ := by
-  rw [discreteSeriesFun_coe, ModularForm.slash_apply, det_mapGL, ← MulAction.compHom_smul_def]
-  simp [σ, zpow_neg, mul_comm]
+  rw [discreteSeriesFun_coe, ModularForm.slash_apply,
+    UpperHalfPlane.σ_apply_of_det_pos (by simp [det_mapGL]), det_mapGL,
+    ← MulAction.compHom_smul_def]
+  simp [zpow_neg, mul_comm]
 
 /-- The identity acts trivially on the upper half-plane. -/
 theorem discreteSeriesFun_one (f : ℂ → ℂ) (τ : ℍ) : discreteSeriesFun n 1 f τ = f τ := by
@@ -119,8 +122,9 @@ theorem ofReal_im_pow_mul_enorm_discreteSeriesFun_sq (g : SL(2, ℝ)) (f : ℂ �
       τ.im ^ n * ‖discreteSeriesFun n g f τ‖ ^ 2 = (g⁻¹ • τ).im ^ n * ‖f ↑(g⁻¹ • τ)‖ ^ 2 := by
     have h := petersson_slash (n : ℤ) (f ∘ (↑)) (f ∘ (↑)) (mapGL ℝ g⁻¹) τ
     simp only [petersson, Complex.conj_mul', ← discreteSeriesFun_coe_eq_slash,
-      ← MulAction.compHom_smul_def] at h
-    simpa [σ, mul_comm, ← Complex.ofReal_pow, ← Complex.ofReal_mul] using h
+      ← MulAction.compHom_smul_def,
+      UpperHalfPlane.σ_apply_of_det_pos (g := mapGL ℝ g⁻¹) (by simp [det_mapGL])] at h
+    simpa [mul_comm, ← Complex.ofReal_pow, ← Complex.ofReal_mul] using h
   simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
     ← ENNReal.ofReal_mul (pow_nonneg (UpperHalfPlane.im_pos _).le _), h']
 
@@ -205,8 +209,7 @@ private def actLinearMap (n : ℕ) (g : SL(2, ℝ)) :
 upper half-plane. -/
 private theorem representative_actLinearMap (g : SL(2, ℝ)) (u : discreteSeriesSpace n) (τ : ℍ) :
     representative (actLinearMap n g u) τ = discreteSeriesFun n g (representative u) τ := by
-  rw [discreteSeriesFun_coe]
-  exact representative_actFun g u τ
+  rw [discreteSeriesFun_coe, actLinearMap, LinearMap.coe_mk, AddHom.coe_mk, representative_actFun]
 
 /-- The action preserves norms. -/
 private theorem norm_actLinearMap (g : SL(2, ℝ)) (u : discreteSeriesSpace n) :
@@ -262,8 +265,10 @@ def holomorphicDiscreteSeries (n : ℕ) :
 theorem representative_holomorphicDiscreteSeries (g : SL(2, ℝ)) (u : discreteSeriesSpace n)
     (τ : ℍ) :
     WeightedBergmanSpace.representative (holomorphicDiscreteSeries n g u) τ =
-      (denom (mapGL ℝ g⁻¹) τ ^ n)⁻¹ * WeightedBergmanSpace.representative u ↑(g⁻¹ • τ) :=
-  DiscreteSeries.representative_actFun g u τ
+      (denom (mapGL ℝ g⁻¹) τ ^ n)⁻¹ * WeightedBergmanSpace.representative u ↑(g⁻¹ • τ) := by
+  simp only [holomorphicDiscreteSeries, MonoidHom.coe_mk, OneHom.coe_mk,
+    LinearIsometryEquiv.coe_mk, LinearEquiv.coe_ofLinearMap, DiscreteSeries.actLinearMap,
+    LinearMap.coe_mk, AddHom.coe_mk, DiscreteSeries.representative_actFun]
 
 /-- For even `n`, the center `{±1}` of `SL(2, ℝ)` acts trivially: `-1` acts by Mathlib's
 `f ∣[n] (-1) = (-1) ^ n f`. -/
