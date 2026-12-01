@@ -45,8 +45,8 @@ gives `𝔸_K / K` volume one, while `adeleHaar` gives it volume `|d_K|^(1/2)`.
   generally, an additive Haar measure `μ` is `μ(F × Ô) • adeleSelfDualHaar K`
   (`eq_measure_adeleFundamentalDomain_smul_adeleSelfDualHaar`).
 
-The `adeleHaar` covolume `|d_K|^(1/2)` is not one when `|d_K| > 1`
-(`adeleHaar_adeleFundamentalDomain_ne_one`). Omitting the factor `2` at the complex places, that
+The `adeleHaar` covolume `|d_K|^(1/2)` is one exactly when `|d_K| = 1`
+(`adeleHaar_adeleFundamentalDomain_eq_one_iff`). Omitting the factor `2` at the complex places, that
 is, using Lebesgue measure on the mixed space for `K_∞`, would give `2^{-r₂} |d_K|^(1/2)` instead
 (`measure_adeleFundamentalDomain` with `finiteAdeleHaar_integralAdeles`).
 
@@ -67,8 +67,8 @@ is, using Lebesgue measure on the mixed space for `K_∞`, would give `2^{-r₂}
 * `TauCeti.GlobalNumberFields.adeleHaar_adeleFundamentalDomain`,
   `MeasureTheory.IsAddFundamentalDomain.adeleHaar_eq`: `𝔸_K / K` has volume `|d_K|^(1/2)` for the
   normalized Haar measure `adeleHaar`.
-* `TauCeti.GlobalNumberFields.adeleHaar_adeleFundamentalDomain_ne_one`: this is not `1` when
-  `|d_K| > 1`.
+* `TauCeti.GlobalNumberFields.adeleHaar_adeleFundamentalDomain_eq_one_iff`: this is `1` exactly
+  when `|d_K| = 1`.
 * `TauCeti.GlobalNumberFields.adeleSelfDualHaar_adeleFundamentalDomain`,
   `MeasureTheory.IsAddFundamentalDomain.adeleSelfDualHaar_eq_one`: `𝔸_K / K` has
   self-dual volume one.
@@ -268,12 +268,13 @@ theorem _root_.MeasureTheory.IsAddFundamentalDomain.adeleHaar_eq {s : Set 𝔸[K
   hs.measure_eq_adeleFundamentalDomain.trans (adeleHaar_adeleFundamentalDomain K)
 
 open scoped Classical in
-/-- **The normalized and self-dual covolumes differ when `|d_K| > 1`**: the fundamental domain
-`F × Ô` has `adeleHaar` measure `|d_K|^(1/2) ≠ 1`, whereas its self-dual measure is `1`. -/
-theorem adeleHaar_adeleFundamentalDomain_ne_one (hK : 1 < |discr K|) :
-    adeleHaar K (adeleFundamentalDomain K) ≠ 1 := by
+/-- **The normalized covolume is one exactly when `|d_K| = 1`**: the fundamental domain `F × Ô`
+has `adeleHaar` measure `|d_K|^(1/2)`, which is `1`, like its self-dual measure, only when
+`|d_K| = 1`. -/
+theorem adeleHaar_adeleFundamentalDomain_eq_one_iff :
+    adeleHaar K (adeleFundamentalDomain K) = 1 ↔ |discr K| = 1 := by
   rw [adeleHaar_adeleFundamentalDomain]
-  simpa [← NNReal.coe_inj, Int.norm_eq_abs, ← Int.cast_abs] using hK.ne'
+  simp [← NNReal.coe_inj, Int.norm_eq_abs, ← Int.cast_abs]
 
 /-- **The self-dual measure is characterized by covolume one**: an additive Haar measure `μ` on
 `𝔸_K` is the self-dual measure exactly when the fundamental domain `F × Ô` of `K` has `μ` mass
