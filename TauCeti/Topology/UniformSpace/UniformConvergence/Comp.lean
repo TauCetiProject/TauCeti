@@ -32,7 +32,8 @@ form in which the coefficients `J(z, u(z))` of a nonlinear equation converge alo
 maps `u` converging uniformly on a compact set. When the space of values is weakly locally compact,
 a jointly continuous `P` and a limit continuous on `s` suffice
 (`IsCompact.tendstoUniformlyOn_comp_prodMk_of_continuous`): a compact neighborhood of the values
-of the limit then serves as `t`.
+of the limit then serves as `t`. A family which eventually agrees with `x ↦ P (x, Fᵢ x)` on `s`
+then converges in the same way (`IsCompact.tendstoUniformlyOn_of_eventually_eq_comp_prodMk`).
 
 When the inner maps vary too, a uniformly convergent family `G i → g` can be composed with a
 uniformly convergent family `F i → f`, provided `g` is uniformly continuous on a set containing all
@@ -166,6 +167,17 @@ theorem IsCompact.tendstoUniformlyOn_comp_prodMk_of_continuous [UniformSpace α]
   exact hs.tendstoUniformlyOn_comp_prodMk ht hP.continuousOn
     (h.eventually_mapsTo (mapsTo_image f s) hfs (subset_interior_iff_mem_nhdsSet.1 hft))
     (fun _ hx ↦ interior_subset (hft (mem_image_of_mem f hx))) h
+
+/-- Let `Fᵢ → f` uniformly on a compact set `s`, with `f` continuous on `s` and values in a weakly
+locally compact space, and let `P` be continuous. A family `Gᵢ` which eventually agrees on `s` with
+`x ↦ P (x, Fᵢ x)` converges uniformly on `s` to `x ↦ P (x, f x)`. -/
+theorem IsCompact.tendstoUniformlyOn_of_eventually_eq_comp_prodMk [UniformSpace α]
+    [WeaklyLocallyCompactSpace β] {P : α × β → γ} {G : ι → α → γ} (hs : IsCompact s)
+    (hP : Continuous P) (hf : ContinuousOn f s) (h : TendstoUniformlyOn F f p s)
+    (hG : ∀ᶠ i in p, ∀ x ∈ s, G i x = P (x, F i x)) :
+    TendstoUniformlyOn G (fun x ↦ P (x, f x)) p s :=
+  (hs.tendstoUniformlyOn_comp_prodMk_of_continuous hP hf h).congr
+    (hG.mono fun _ hi x hx ↦ (hi x hx).symm)
 
 /-- Multiplying a family converging uniformly on `s` by a constant scalar preserves uniform
 convergence on `s`. -/
