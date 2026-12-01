@@ -123,8 +123,10 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph_of_
         W1p.value (v : W1p mu Omega 2) =ᵐ[mu.restrict Omega] fun x ↦ ψ x * W1p.value (u β) x) :
     ∃ V : Opens (EuclideanSpace ℝ ι), e.symm 0 ∈ V ∧ ∀ β,
       ∃ w : Wkp mu (Omega ⊓ V) 2 2, Wkp.lowerOrder 1 w = W1p.restrictL inf_le_left (u β) := by
-  choose V hV w hw using fun β ↦ ha.exists_lowerOrder_eq_restrictL_of_contDiff_graph hh₀ hr₀ hγ0
-    hγ hgraph hW hK MemLp.zero MemLp.zero
+  choose V hV w hw using fun β ↦
+    ha.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph hh₀ hr₀ hγ0
+    (hγ.differentiable two_ne_zero) (hγ.fderiv_right (m := 1) le_rfl).locallyLipschitz
+    hgraph hW hK MemLp.zero MemLp.zero
     (exists_forcing_energyFormH1_principal_eq_of_system hb hc hu β).choose_spec.1
     (hu0 β)
   refine ⟨Finset.univ.inf V, ?_, fun β ↦ ?_⟩
@@ -138,8 +140,9 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph_of_
 
 /-- **`H²` regularity up to a `C²` boundary for weakly coupled systems.** Let `Ω` be a bounded
 open set with `C²` boundary, described as in
-`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph`, let `a` be uniformly
-elliptic and Lipschitz on `Ω`, let `b_{αβ}, c_{αβ} ∈ L∞(Ω)` and `f_β ∈ L²(Ω)`, and let
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`,
+let `a` be uniformly elliptic and Lipschitz on `Ω`, let `b_{αβ}, c_{αβ} ∈ L∞(Ω)` and
+`f_β ∈ L²(Ω)`, and let
 `u_β ∈ H¹₀(Ω)` solve the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu_β) = f_β + ∑_α (⟪b_{αβ}, ∇u_α⟫ + c_{αβ} u_α)` in `Ω`, `u_β = 0` on `∂Ω`.
@@ -161,13 +164,18 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system
       ∫ x in Omega, (f β x + ∑ α, (⟪b α β x, W1p.gradient (u α) x⟫_ℝ +
         c α β x * W1p.value (u α) x)) * W1p.value (v : W1p mu Omega 2) x ∂mu)
     (β : κ) :
-    ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u β :=
-  ha.exists_lowerOrder_eq_of_contDiff_graph hΩ hbdry hK MemLp.zero MemLp.zero (hu0 β)
+    ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u β := by
+  exact ha.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph hΩ
+    (fun x hx ↦ by
+      obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry x hx
+      exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.differentiable two_ne_zero,
+        (hγ.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
+    hK MemLp.zero MemLp.zero (hu0 β)
     (exists_forcing_energyFormH1_principal_eq_of_system hb hc hu β).choose_spec.1
 
 /-- With a single component and no coupling,
 `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system` is the scalar
-theorem `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph`
+theorem `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`
 with `b = c = 0`. -/
 example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
@@ -213,8 +221,12 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_o
           c α β x * W1p.value (u α) x)) * W1p.value (v : W1p mu Omega 2) x ∂mu) →
       ∀ β, ∃ w : Wkp mu Omega 2 2, Wkp.lowerOrder 1 w = u β ∧
         ‖w‖ ≤ C * (∑ α, ‖u α‖ + ‖f β‖) := by
-  obtain ⟨C, hC⟩ := ha.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph hΩ hbdry hK
-    (mu := mu) MemLp.zero MemLp.zero
+  obtain ⟨C, hC⟩ := ha.exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph hΩ
+    (fun x hx ↦ by
+      obtain ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry x hx
+      exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.differentiable two_ne_zero,
+        (hγ.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
+    hK (mu := mu) MemLp.zero MemLp.zero
   set M := ∑ α, ∑ β, ‖lowerOrderL (hb α β) (hc α β)‖
   refine ⟨max C 0 * (1 + M), fun {f u} hu0 hu β ↦ ?_⟩
   obtain ⟨g, hg, hgle⟩ := exists_forcing_energyFormH1_principal_eq_of_system hb hc hu β
@@ -237,8 +249,9 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_o
 
 /-- **The global `H²` estimate up to a `C²` boundary for weakly coupled systems** (Evans, §6.3.2,
 Theorem 4, for systems coupled in lower order). Let `Ω` be a bounded open set with `C²` boundary,
-described as in `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph`, let `a`
-be uniformly elliptic and Lipschitz on `Ω`, and let `b_{αβ}, c_{αβ} ∈ L∞(Ω)`. There is a
+described as in
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`,
+let `a` be uniformly elliptic and Lipschitz on `Ω`, and let `b_{αβ}, c_{αβ} ∈ L∞(Ω)`. There is a
 constant `C`, depending only on `Ω` and the coefficients, such that for every family
 `f_β ∈ L²(Ω)` and every weak solution `u_β ∈ H¹₀(Ω)` of the Dirichlet problem
 
