@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
-import TauCeti.GroupTheory.Perm.Partition
+import Mathlib.GroupTheory.GroupAction.Period
 import TauCeti.GroupTheory.QuotientGroup.Basic
-import TauCeti.LinearAlgebra.Charpoly.Permutation
+import TauCeti.RepresentationTheory.OfMulAction.Charpoly
 
 /-!
 # Brauer characters of permutation modules
@@ -18,20 +18,18 @@ rootsOfUnity m L` with `L` a domain, and `G` a group acting on a finite set `X`.
 of order prime to `p` and dividing `m`, the Brauer character of the permutation module `k[X]` is
 the number of fixed points of `g` on `X` (`Representation.brauerCharacter_ofMulAction`).
 
-The characteristic polynomial of a permutation is `∏ (X ^ d - 1)` over its cycle lengths `d`
-(`Equiv.Perm.charpoly_lmapDomain`). Each `d` divides `m`, so the roots of `X ^ d - 1` in `k` are
-the powers of a primitive `d`-th root of unity, and their lifts along `τ` are the powers of a
-primitive `d`-th root of unity of `L`: they sum to `0` unless `d = 1`
+The characteristic polynomial of `g` on `k[X]` is `∏ (X ^ d - 1)` over the cycle lengths `d` of
+`g` on `X` (`Representation.charpoly_ofMulAction`). Each `d` divides `m`, so the roots of
+`X ^ d - 1` in `k` are the powers of a primitive `d`-th root of unity, and their lifts along `τ`
+are the powers of a primitive `d`-th root of unity of `L`: they sum to `0` unless `d = 1`
 (`TauCeti.sum_map_rootsOfUnityLift_nthRoots_one`).
 
-For `X = G ⧸ H` this is the induction formula of ModularCharactersAndBlocks §2.1 for the trivial
-module, the permutation module on `G ⧸ H` being the module induced from the trivial module of `H`:
+For `X = G ⧸ H` this gives the induction formula for the trivial module, the permutation module
+on `G ⧸ H` being the module induced from the trivial module of `H`:
 `|H| φ(g) = #{x ∈ G | x⁻¹ g x ∈ H}` (`Representation.natCard_mul_brauerCharacter_ofMulAction`).
 
 ## Main results
 
-* `TauCeti.sum_map_rootsOfUnityLift_nthRoots_one`: the lifts of the `d`-th roots of unity of `k`
-  sum to `1` if `d = 1` and to `0` otherwise, for `d ∣ m`.
 * `Representation.brauerCharacter_ofMulAction`: the Brauer character of a permutation module
   counts fixed points.
 * `Representation.natCard_mul_brauerCharacter_ofMulAction`: the induction formula for the
@@ -46,44 +44,6 @@ module, the permutation module on `G ⧸ H` being the module induced from the tr
 public section
 
 open Module Polynomial
-
-namespace TauCeti
-
-variable {k L : Type*} [Field k] [CommRing L] [IsDomain L] {m : ℕ} [NeZero m]
-  (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
-
-/-- **The lifts of the `d`-th roots of unity sum to `0` unless `d = 1`.** If `k` contains a
-primitive `m`-th root of unity and `d ∣ m`, the roots of `X ^ d - 1` in `k` are the powers of a
-primitive `d`-th root of unity `ζ`; their lifts along `τ` are the powers of the primitive `d`-th
-root of unity `τ(ζ)` of `L`, which sum to `0` for `d > 1`. -/
-theorem sum_map_rootsOfUnityLift_nthRoots_one [HasEnoughRootsOfUnity k m] {d : ℕ} (hd : d ∣ m) :
-    ((nthRoots d (1 : k)).map (rootsOfUnityLift τ)).sum = if d = 1 then 1 else 0 := by
-  have : NeZero d := ⟨fun h ↦ NeZero.ne m (Nat.eq_zero_of_zero_dvd (h ▸ hd))⟩
-  have := HasEnoughRootsOfUnity.of_dvd k hd
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k d
-  have hζm : ζ ^ m = 1 := by
-    obtain ⟨c, rfl⟩ := hd
-    rw [pow_mul, hζ.pow_eq_one, one_pow]
-  let u : rootsOfUnity m k := rootsOfUnity.mkOfPowEq ζ hζm
-  have hu : IsPrimitiveRoot u d := by
-    rw [← IsPrimitiveRoot.coe_submonoidClass_iff, ← IsPrimitiveRoot.coe_units_iff]
-    simpa [u] using hζ
-  have hη : IsPrimitiveRoot ((τ u : Lˣ) : L) d := by
-    rw [IsPrimitiveRoot.coe_units_iff, IsPrimitiveRoot.coe_submonoidClass_iff]
-    exact hu.map_of_injective τ.injective
-  have hlift (i : ℕ) : rootsOfUnityLift τ (ζ ^ i * 1) = ((τ u : Lˣ) : L) ^ i := by
-    have h : ζ ^ i * 1 = (((u ^ i : rootsOfUnity m k) : kˣ) : k) := by simp [u]
-    rw [h, rootsOfUnityLift_coe, map_pow]
-    simp
-  rw [hζ.nthRoots_eq (one_pow d), Multiset.map_map, Function.comp_def]
-  simp_rw [hlift]
-  rw [← Finset.range_val, ← Finset.sum_eq_multiset_sum]
-  split_ifs with h1
-  · subst h1
-    simp
-  · exact hη.geom_sum_eq_zero (lt_of_le_of_ne (NeZero.one_le) (Ne.symm h1))
-
-end TauCeti
 
 namespace Representation
 
@@ -102,16 +62,12 @@ theorem brauerCharacter_ofMulAction [HasEnoughRootsOfUnity k m] {g : G}
   classical
   let := Fintype.ofFinite Ω
   let π : Equiv.Perm Ω := MulAction.toPerm g
-  have hchar : (ofMulAction k G Ω g).charpoly = (Finsupp.lmapDomain k k π).charpoly := by
-    rw [ofMulAction_def]
-    exact ((MonoidAlgebra.coeffLinearEquiv (R := k) (S := k) (M := Ω)).symm.charpoly_conj
-      (Finsupp.lmapDomain k k π))
+  have hπ : ⇑π = (g • ·) := funext (MulAction.toPerm_apply g)
   have hdvd {d : ℕ} (hd : d ∈ π.fullCycleType) : d ∣ m := by
     obtain ⟨x, rfl⟩ := Equiv.Perm.mem_fullCycleType_iff.1 hd
-    refine dvd_trans (Function.IsPeriodicPt.minimalPeriod_dvd ?_) hgm
-    change ((MulAction.toPermHom G Ω) g ^ orderOf g) x = x
-    rw [← map_pow, pow_orderOf_eq_one, map_one, Equiv.Perm.one_apply]
-  rw [brauerCharacter_of_coprime p τ _ hg, hchar, Equiv.Perm.charpoly_lmapDomain,
+    rw [hπ, ← MulAction.period_eq_minimalPeriod]
+    exact (MulAction.period_dvd_orderOf g x).trans hgm
+  rw [brauerCharacter_of_coprime p τ _ hg, charpoly_ofMulAction,
     roots_multiset_prod _ (by
       simp only [Multiset.mem_map, not_exists, not_and]
       intro d hd h
@@ -133,7 +89,7 @@ theorem brauerCharacter_ofMulAction [HasEnoughRootsOfUnity k m] {g : G}
       · simp [ha, ih, Ne.symm ha]
   rw [hsum, hcount, Equiv.Perm.count_one_fullCycleType_eq_card_filter,
     Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rfl
+  simp [hπ, MulAction.mem_fixedBy]
 
 /-- **The induction formula for the trivial module.** The permutation module `k[G ⧸ H]` is the
 module induced from the trivial module of `H`, and at an element `g` of order prime to `p` and

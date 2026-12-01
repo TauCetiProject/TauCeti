@@ -12,11 +12,10 @@ public import TauCeti.RepresentationTheory.BrauerCharacter.Permutation
 # Examples: the Brauer character of `Ind_1^{S₃}(1)` at `p = 2`
 
 The module `Ind_1^{S₃}(1)` induced from the trivial module of the trivial subgroup is the regular
-permutation module `k[S₃]`. Over a field `k` of characteristic `2` containing a primitive cube
-root of unity (for instance `𝔽₄`), with `m = 3` and any `τ : rootsOfUnity 3 k ≃* rootsOfUnity 3 L`
-into a domain `L`, its Brauer character takes the values `6` at `1` and `0` at the `3`-cycle
-`r = (0 1 2)`, the numbers of fixed points (`Representation.brauerCharacter_ofMulAction`). These
-are the values of ModularCharactersAndBlocks §2.1's `Ind_1^{S₃}(1)` Check.
+permutation module `k[S₃]`. Over any field `k` containing a primitive cube root of unity (for
+instance `𝔽₄`), with `p = 2`, `m = 3` and any `τ : rootsOfUnity 3 k ≃* rootsOfUnity 3 L` into a
+domain `L`, its Brauer character takes the values `6` at `1` and `0` at the `3`-cycle
+`r = (0 1 2)`, the numbers of fixed points (`Representation.brauerCharacter_ofMulAction`).
 -/
 
 public section
