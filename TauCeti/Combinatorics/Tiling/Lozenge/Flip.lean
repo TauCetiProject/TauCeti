@@ -250,10 +250,8 @@ theorem ncard_sdiff_eq_three (h : IsFlipAt v M M') : (M \ M').ncard = 3 := by
     simp only [Set.mem_sdiff, Set.mem_union]
     tauto
   rw [hA]
-  rcases hp with ⟨rfl, -⟩ | ⟨rfl, -⟩
-  · exact Set.ncard_eq_three.2 ⟨_, _, _, by simp [TriEdge.ext_iff], by simp [TriEdge.ext_iff],
-      by simp [TriEdge.ext_iff], rfl⟩
-  · exact Set.ncard_eq_three.2 ⟨_, _, _, by simp [TriEdge.ext_iff], by simp [TriEdge.ext_iff],
+  rcases hp with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+    exact Set.ncard_eq_three.2 ⟨_, _, _, by simp [TriEdge.ext_iff], by simp [TriEdge.ext_iff],
       by simp [TriEdge.ext_iff], rfl⟩
 
 /-- **Flips preserve tilings**: a flip of a tiling of a region is a tiling of the region. -/

@@ -410,10 +410,7 @@ private theorem sign_trans_symm_eq_one_of_isFlipAt (hσ : σ ∈ adjEquivs R) {v
   have hsupp : (Equiv.Perm.support (σ.trans τ.symm) : Set (whiteFaces R)) =
       adjEdge hσ ⁻¹' (edgesOfEquiv σ \ edgesOfEquiv τ) := by
     ext f
-    rw [Finset.mem_coe, Equiv.Perm.mem_support, Set.mem_preimage, Set.mem_sdiff,
-      Equiv.trans_apply, Ne, Equiv.symm_apply_eq, eq_iff_adjEdge_mem_edgesOfEquiv hσ,
-      edgesOfEquiv_eq_range hσ]
-    simp
+    simp [Equiv.symm_apply_eq, eq_iff_adjEdge_mem_edgesOfEquiv hσ, edgesOfEquiv_eq_range hσ]
   have hsub : edgesOfEquiv σ \ edgesOfEquiv τ ⊆ Set.range (adjEdge hσ) :=
     edgesOfEquiv_eq_range hσ ▸ Set.sdiff_subset
   rw [← Set.ncard_coe_finset, hsupp, ← Set.ncard_image_of_injective _ (adjEdge_injective hσ),
