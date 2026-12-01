@@ -44,6 +44,8 @@ these natural numbers is zero.
   binomial sum of translates.
 * `TauCeti.neg_one_pow_mul_fwdDiff_iter_succ` and
   `TauCeti.neg_one_pow_mul_fwdDiff_iter_eq_alternating_sum`: the ring-valued forms.
+* `TauCeti.fwdDiff_nsmul_eq_sum`: a difference with step `m • h` as a sum of `m` translated
+  differences with step `h`.
 * `TauCeti.sum_neg_one_pow_mul_choose_succ`: the successor step for alternating binomial sums.
 * `TauCeti.fwdDiff_iter_smul`: the discrete Leibniz rule, with the second factor shifted by
   the order of the difference on the first factor.
@@ -84,6 +86,14 @@ theorem neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum (n : ℕ) (F : M → G)
     rw [← pow_add, show n + (n - k) = 2 * (n - k) + k by grind, pow_add, pow_mul]
     simp
   rw [smul_smul, ← mul_assoc, hsign]
+
+/-- A forward difference with step `m • h` telescopes into `m` forward differences with step `h`:
+`Δ_{m h} F (x) = ∑_{i < m} Δ_h F (x + i h)`. -/
+theorem fwdDiff_nsmul_eq_sum (F : M → G) (m : ℕ) (h x : M) :
+    Δ_[m • h] F x = ∑ i ∈ Finset.range m, Δ_[h] F (x + i • h) := by
+  have hsum := Finset.sum_range_sub (fun i ↦ F (x + i • h)) m
+  simp only [zero_smul, add_zero, succ_nsmul, ← add_assoc] at hsum
+  simpa only [fwdDiff] using hsum.symm
 
 section Ring
 
