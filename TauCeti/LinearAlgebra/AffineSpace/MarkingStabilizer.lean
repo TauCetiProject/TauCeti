@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Finite.Perm
+import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import Mathlib.GroupTheory.Coset.Card
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
@@ -80,7 +81,7 @@ namespace TauCeti
 
 section Marking
 
-variable {K : Type*} [DivisionRing K] {P C : Set K} {f : K ≃ᵃ[K] K}
+variable {K : Type*} [Ring K] {P C : Set K} {f : K ≃ᵃ[K] K}
 
 /-- The automorphisms of the sphere `K ∪ {∞}` fixing `∞`, fixing each point of `P` and mapping
 the unordered marking `C` onto itself: the affine automorphisms `f` of `K` with `f p = p` for
@@ -118,6 +119,12 @@ theorem coe_markingPerm_apply (f : markingStabilizer P C) (c : C) :
     (markingPerm P C f c : K) = f.val c :=
   (rfl)
 
+end Marking
+
+section MarkingDivisionRing
+
+variable {K : Type*} [DivisionRing K] {P C : Set K}
+
 /-- An automorphism of the sphere fixing `∞` and each point of `P`, and preserving the marking
 `C`, is determined by the permutation of `C` it induces, provided `P ∪ C` contains two distinct
 points. -/
@@ -150,33 +157,28 @@ theorem finite_markingStabilizer (hC : C.Finite) (h : (P ∪ C).Nontrivial) :
   Nat.finite_of_card_ne_zero <| ne_zero_of_dvd_ne_zero (Nat.factorial_ne_zero _)
     (card_markingStabilizer_dvd_factorial hC h)
 
-end Marking
+end MarkingDivisionRing
 
 /-! ### The isotropy of a map and its full preimage markings -/
 
 section Isotropy
 
-variable {K : Type*} [DivisionRing K] {X : Type*} {u : K → X} {P : Set K} {f : K ≃ᵃ[K] K}
+variable {K : Type*} [Ring K] {X : Type*} {u : K → X} {P : Set K} {f : K ≃ᵃ[K] K}
 
 /-- The isotropy group of a map `u` of the sphere `K ∪ {∞}` with the special point `∞` and the
 marked points `P`: the affine automorphisms `f` of `K` fixing each point of `P` with
 `u ∘ f = u`. -/
 def markedIsotropy (u : K → X) (P : Set K) : Subgroup (K ≃ᵃ[K] K) :=
-  fixingSubgroup (K ≃ᵃ[K] K) P ⊓
-    { carrier := {f | u ∘ f = u}
-      mul_mem' := fun {f g} hf hg ↦ by
-        rw [Set.mem_ofPred_eq] at hf hg ⊢
-        rw [AffineEquiv.coe_mul, ← Function.comp_assoc, hf, hg]
-      one_mem' := by rw [Set.mem_ofPred_eq, AffineEquiv.coe_one, Function.comp_id]
-      inv_mem' := fun {f} hf ↦ by
-        rw [Set.mem_ofPred_eq] at hf ⊢
-        funext z
-        simpa [AffineEquiv.inv_def] using congrFun hf (f.symm z) |>.symm }
+  fixingSubgroup (K ≃ᵃ[K] K) P ⊓ (MulAction.stabilizer (K ≃ᵃ[K] K)ᵈᵐᵃ u).unop
 
 @[simp]
 theorem mem_markedIsotropy_iff : f ∈ markedIsotropy u P ↔ (∀ p ∈ P, f p = p) ∧ u ∘ f = u := by
-  simp only [markedIsotropy, Subgroup.mem_inf, mem_fixingSubgroup_iff, AffineEquiv.smul_def,
-    Subgroup.mem_mk, Submonoid.mem_mk, Subsemigroup.mem_mk, Set.mem_ofPred_eq]
+  have h : f ∈ (MulAction.stabilizer (K ≃ᵃ[K] K)ᵈᵐᵃ u).unop ↔ DomMulAct.mk f • u = u :=
+    Subgroup.mem_unop.trans
+      (MulAction.mem_stabilizer_iff (G := (K ≃ᵃ[K] K)ᵈᵐᵃ) (g := DomMulAct.mk f) (a := u))
+  rw [markedIsotropy, Subgroup.mem_inf, mem_fixingSubgroup_iff, h, funext_iff, funext_iff]
+  simp only [AffineEquiv.smul_def, DomMulAct.smul_apply, Equiv.symm_apply_apply,
+    Function.comp_apply]
 
 /-- The isotropy of `u` with the marked points `P` fixes each point of `P`. -/
 theorem markedIsotropy_le_fixingSubgroup :
@@ -205,6 +207,12 @@ theorem markedIsotropy_le_markingStabilizer (D : Set X) :
   fun _ hf ↦ mem_markingStabilizer_iff.2
     ⟨(mem_markedIsotropy_iff.1 hf).1, image_preimage_eq_of_mem_markedIsotropy hf D⟩
 
+end Isotropy
+
+section IsotropyDivisionRing
+
+variable {K : Type*} [DivisionRing K] {X : Type*} {u : K → X} {P : Set K}
+
 /-- **Stabilization bounds the isotropy.** If the full preimage `u⁻¹(D)` is finite and
 `P ∪ u⁻¹(D)` contains two distinct points, the isotropy of `u` is finite of order dividing
 `|u⁻¹(D)|!`. -/
@@ -222,6 +230,6 @@ theorem finite_markedIsotropy {D : Set X} (hD : (u ⁻¹' D).Finite)
   Nat.finite_of_card_ne_zero <| ne_zero_of_dvd_ne_zero (Nat.factorial_ne_zero _)
     (card_markedIsotropy_dvd_factorial hD h)
 
-end Isotropy
+end IsotropyDivisionRing
 
 end TauCeti

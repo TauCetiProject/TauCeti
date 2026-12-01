@@ -23,7 +23,10 @@ The group `P ≃ᵃ[k] P` of affine automorphisms of an affine space `P` over a 
 `P` by evaluation, as `Equiv.Perm.applyMulAction` and `Homeomorph.applyMulAction` do for
 permutations and homeomorphisms. The translations `AffineEquiv.constVAdd k P v` form a copy of
 `V` in it, the kernel of the linear part `AffineEquiv.linearHom`, and they act on `P` transitively
-and freely. The corresponding statements for integral affine maps of a lattice are
+and freely: the affine group is a permutation group with a regular normal subgroup in the sense of
+Cameron, §1.7, and Dixon and Mortimer, §7.2, and the translations are a complement of the
+stabilizer of each point (`Subgroup.isComplement'_stabilizer_of_regular` applies through the
+instances). The corresponding statements for integral affine maps of a lattice are
 `IntegralAffineEquiv.constVAddHom_injective` and `IntegralAffineEquiv.ker_latticeEquivHom`.
 An affine automorphism `g` fixes a point `a` exactly when `g = AffineEquiv.ofLinearEquiv g.linear
 a a`, so taking linear parts identifies the stabilizer of `a` with `V ≃ₗ[k] V`; when `P` is the
@@ -39,6 +42,8 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
   (`AffineEquiv.applyFaithfulSMul`) and transitive.
 * `TauCeti.affineEquivStabilizerMulEquiv`: the isomorphism from the stabilizer of a point in
   `P ≃ᵃ[k] P` to `V ≃ₗ[k] V`.
+* `TauCeti.affineEquivOfLinearEquivHom`: the embedding `e ↦ AffineEquiv.ofLinearEquiv e a a` of
+  `V ≃ₗ[k] V` into `P ≃ᵃ[k] P` determined by a point `a`, a section of `AffineEquiv.linearHom`.
 * `AffineEquiv.toGL`: the embedding of the affine group of a commutative ring `R` into
   `GL (Fin 2) R` sending `x ↦ a * x + b` to the matrix `!![a, b; 0, 1]`.
 
@@ -51,15 +56,16 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
 * `AffineEquiv.ofLinearEquiv_linear_eq_self_iff`: an affine automorphism `g` sends `a` to `b` if
   and only if `g = AffineEquiv.ofLinearEquiv g.linear a b`.
 * `AffineEquiv.constVAddHom_injective`, `AffineEquiv.ker_linearHom`: the translations form a copy
-  of `V`, which is the kernel of the linear part; it is a normal subgroup.
+  of `V`, which is the kernel of the linear part; it is a normal subgroup, and
+  `AffineEquiv.mem_range_constVAddHom_iff` says that `g` is a translation if and only if
+  `g.linear = 1`.
 * The instances `MulAction.IsPretransitive (AffineEquiv.constVAddHom k P).range P` and
   `IsCancelSMul (AffineEquiv.constVAddHom k P).range P`: the translations act regularly on `P`.
 * `AffineEquiv.linearHom_surjective`: every linear automorphism is a linear part.
 * `AffineEquiv.mul_constVAdd_mul_inv`: conjugation by `g` carries the translation by `v` to the
   translation by `g.linear v`.
-* `TauCeti.coe_stabilizer_affineEquiv`, `TauCeti.coe_stabilizer_affineEquiv_zero`: the stabilizer
-  of `a` in `P ≃ᵃ[k] P` is the range of `e ↦ AffineEquiv.ofLinearEquiv e a a`, and the stabilizer
-  of `0` in `V ≃ᵃ[k] V` is the range of `LinearEquiv.toAffineEquiv`.
+* `TauCeti.stabilizer_affineEquiv`: the stabilizer of `a` in `P ≃ᵃ[k] P` is the range of
+  `TauCeti.affineEquivOfLinearEquivHom k a`.
 * `AffineEquiv.apply_eq_linear_one_mul_add`: an affine self-equivalence of a commutative ring is
   `x ↦ a * x + b`.
 * `AffineEquiv.linear_mul_apply_one`: the linear coefficients `a` of affine self-equivalences of a
@@ -68,6 +74,13 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
   `x ↦ a * x + b` of a field with `a ≠ 1` is a homothety about its fixed point.
 * `TauCeti.AffineEquiv.commutatorElement_homothetyUnitsMulHom`: the commutator of
   homotheties about two points is a translation.
+
+## References
+
+* P. J. Cameron, *Permutation Groups*, London Mathematical Society Student Texts 45, Cambridge
+  University Press, 1999, §1.7.
+* J. D. Dixon and B. Mortimer, *Permutation Groups*, Graduate Texts in Mathematics 163, Springer,
+  1996, Exercise 1.6.16 and §7.2.
 -/
 
 public section
@@ -167,14 +180,22 @@ theorem ofLinearEquiv_linear_eq_self_iff {g : P ≃ᵃ[k] P} {a b : P} :
 
 variable (k P)
 
+variable {P} in
+/-- A translation of an affine space is determined by its value at any one point: evaluating
+`AffineEquiv.constVAddHom k P` at a point `x` is injective. -/
+theorem constVAddHom_apply_injective (x : P) :
+    Function.Injective fun v : Multiplicative V ↦ constVAddHom k P v x := by
+  intro v w h
+  have hx : v.toAdd +ᵥ x = w.toAdd +ᵥ x := by
+    simpa only [constVAddHom_apply, constVAdd_apply] using h
+  exact Multiplicative.toAdd.injective (vadd_right_cancel x hx)
+
 /-- The homomorphism `AffineEquiv.constVAddHom k P` sending a vector `v` to the translation of
 the affine space `P` by `v` is injective. -/
 theorem constVAddHom_injective : Function.Injective (constVAddHom k P) := by
   intro v w h
   obtain ⟨x⟩ := AddTorsor.nonempty (G := V) (P := P)
-  have hx : v.toAdd +ᵥ x = w.toAdd +ᵥ x := by
-    simpa only [constVAddHom_apply, constVAdd_apply] using DFunLike.congr_fun h x
-  exact Multiplicative.toAdd.injective (vadd_right_cancel x hx)
+  exact constVAddHom_apply_injective k x (DFunLike.congr_fun h x)
 
 /-- The kernel of the linear part `AffineEquiv.linearHom` on the affine automorphisms of an
 affine space `P` is the group of translations, the range of `AffineEquiv.constVAddHom k P`. -/
@@ -191,6 +212,14 @@ theorem ker_linearHom :
     · simp only [constVAddHom_apply, coe_toAffineMap, constVAdd_apply, toAdd_ofAdd, vsub_vadd]
   · rintro ⟨v, rfl⟩
     simp only [constVAddHom_apply, linear_constVAdd, LinearEquiv.one_eq_refl]
+
+variable {k P} in
+/-- An affine automorphism of an affine space is a translation if and only if its linear part is
+the identity. -/
+@[simp high]
+theorem mem_range_constVAddHom_iff {g : P ≃ᵃ[k] P} :
+    g ∈ (constVAddHom k P).range ↔ g.linear = 1 := by
+  rw [← ker_linearHom, MonoidHom.mem_ker, linearHom_apply]
 
 /-- The translations form a normal subgroup of the group of affine automorphisms of an affine
 space. -/
@@ -215,10 +244,8 @@ identity. -/
 instance : IsCancelSMul (constVAddHom k P).range P :=
   isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g x h ↦ by
     obtain ⟨v, hv⟩ := MonoidHom.mem_range.mp g.property
-    have hx : v.toAdd +ᵥ x = (0 : V) +ᵥ x := by
-      simpa only [Subgroup.smul_def, ← hv, smul_def, constVAddHom_apply, constVAdd_apply,
-        zero_vadd] using h
-    have h1 : v = 1 := Multiplicative.toAdd.injective (vadd_right_cancel x hx)
+    have h1 : v = 1 := constVAddHom_apply_injective k x <| by
+      simpa only [Subgroup.smul_def, ← hv, smul_def, map_one, coe_one, id_eq] using h
     exact Subtype.ext (by rw [← hv, h1, map_one, Subgroup.coe_one])
 
 /-- Every linear automorphism of `V` is the linear part of an affine automorphism of an affine
@@ -363,25 +390,41 @@ theorem coe_affineEquivStabilizerMulEquiv_symm_apply (a : P) (e : V ≃ₗ[k] V)
       AffineEquiv.ofLinearEquiv e a a := (rfl)
 
 variable (k) in
+/-- The embedding of the group of linear automorphisms of `V` into the group of affine
+automorphisms of an affine space `P` over `V` determined by a point `a`: it sends `e` to
+`AffineEquiv.ofLinearEquiv e a a`, the affine automorphism with linear part `e` fixing `a`. -/
+def affineEquivOfLinearEquivHom (a : P) : (V ≃ₗ[k] V) →* (P ≃ᵃ[k] P) :=
+  (MulAction.stabilizer (P ≃ᵃ[k] P) a).subtype.comp
+    (affineEquivStabilizerMulEquiv k a).symm.toMonoidHom
+
+/-- `TauCeti.affineEquivOfLinearEquivHom k a` sends a linear automorphism `e` to the affine
+automorphism `AffineEquiv.ofLinearEquiv e a a`. -/
+@[simp]
+theorem affineEquivOfLinearEquivHom_apply (a : P) (e : V ≃ₗ[k] V) :
+    affineEquivOfLinearEquivHom k a e = AffineEquiv.ofLinearEquiv e a a := (rfl)
+
+/-- The linear part of `TauCeti.affineEquivOfLinearEquivHom k a e` is `e`: the embedding is a
+section of `AffineEquiv.linearHom`. -/
+@[simp]
+theorem linearHom_comp_affineEquivOfLinearEquivHom (a : P) :
+    AffineEquiv.linearHom.comp (affineEquivOfLinearEquivHom k a) = MonoidHom.id (V ≃ₗ[k] V) :=
+  MonoidHom.ext fun e ↦ by
+    rw [MonoidHom.comp_apply, affineEquivOfLinearEquivHom_apply, AffineEquiv.linearHom_apply,
+      AffineEquiv.linear_ofLinearEquiv, MonoidHom.id_apply]
+
+variable (k) in
 /-- The stabilizer of a point `a` in the group of affine automorphisms of an affine space `P`
-over `V` consists of the maps `AffineEquiv.ofLinearEquiv e a a` for `e` a linear automorphism of
-`V`. -/
-theorem coe_stabilizer_affineEquiv (a : P) :
-    (MulAction.stabilizer (P ≃ᵃ[k] P) a : Set (P ≃ᵃ[k] P)) =
-      Set.range fun e : V ≃ₗ[k] V ↦ AffineEquiv.ofLinearEquiv e a a := by
-  have h := (affineEquivStabilizerMulEquiv k a).symm.surjective.range_comp
-    (Subtype.val : MulAction.stabilizer (P ≃ᵃ[k] P) a → P ≃ᵃ[k] P)
-  simpa only [Function.comp_def, coe_affineEquivStabilizerMulEquiv_symm_apply,
-    Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq] using h.symm
+over `V` is the range of `TauCeti.affineEquivOfLinearEquivHom k a`: it consists of the maps
+`AffineEquiv.ofLinearEquiv e a a` for `e` a linear automorphism of `V`. When `P` is the module `V`
+itself and `a = 0`, these are the maps `e.toAffineEquiv`, by
+`AffineEquiv.ofLinearEquiv_zero_zero`. -/
+theorem stabilizer_affineEquiv (a : P) :
+    MulAction.stabilizer (P ≃ᵃ[k] P) a = (affineEquivOfLinearEquivHom k a).range := by
+  rw [affineEquivOfLinearEquivHom, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.mpr (affineEquivStabilizerMulEquiv k a).symm.surjective,
+    ← MonoidHom.range_eq_map, Subgroup.range_subtype]
 
 end Stabilizer
-
-/-- The stabilizer of `0` in the group of affine automorphisms of a module `V` consists of the
-linear automorphisms of `V`: it is the range of `LinearEquiv.toAffineEquiv`. -/
-theorem coe_stabilizer_affineEquiv_zero (k V : Type*) [Ring k] [AddCommGroup V] [Module k V] :
-    (MulAction.stabilizer (V ≃ᵃ[k] V) (0 : V) : Set (V ≃ᵃ[k] V)) =
-      Set.range LinearEquiv.toAffineEquiv := by
-  simp only [coe_stabilizer_affineEquiv, AffineEquiv.ofLinearEquiv_zero_zero]
 
 namespace AffineEquiv
 
