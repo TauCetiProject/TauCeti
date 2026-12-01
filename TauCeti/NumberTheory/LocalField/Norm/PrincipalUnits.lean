@@ -61,16 +61,21 @@ variable (M : Type*) [Field M] [ValuativeRel M] [TopologicalSpace M]
   [IsNonarchimedeanLocalField M] [Algebra L M] [ValuativeExtension L M]
   [Algebra K M] [ValuativeExtension K M] [IsScalarTower K L M]
 
-/-- The norm on principal units is transitive in a tower of local fields. -/
-theorem principalUnitNorm_comp :
-    (principalUnitNorm K L).comp (principalUnitNorm L M) = principalUnitNorm K M := by
+/-- Successive norms of a principal unit equal the norm directly to the base field. -/
+@[simp]
+theorem principalUnitNorm_principalUnitNorm (x : unitFiltration M 1) :
+    principalUnitNorm K L (principalUnitNorm L M x) = principalUnitNorm K M x := by
   have := finite_of_valuativeExtension K L
   have := finite_of_valuativeExtension L M
-  apply ContinuousMonoidHom.ext
-  intro x
   apply Subtype.ext
   apply Units.ext
   simp [Algebra.norm_norm]
+
+/-- The norm on principal units is transitive in a tower of local fields. -/
+@[simp]
+theorem principalUnitNorm_comp :
+    (principalUnitNorm K L).comp (principalUnitNorm L M) = principalUnitNorm K M :=
+  ContinuousMonoidHom.ext fun x ↦ principalUnitNorm_principalUnitNorm K L M x
 
 end Tower
 
@@ -99,17 +104,28 @@ theorem principalUnitNormLinear_self :
   apply Additive.toMul.injective
   simp
 
-/-- The continuous linear norms compose along a local-field tower. -/
-theorem principalUnitNormLinear_comp (M : Type*) [Field M] [ValuativeRel M] [TopologicalSpace M]
+section LinearTower
+
+variable (M : Type*) [Field M] [ValuativeRel M] [TopologicalSpace M]
     [IsNonarchimedeanLocalField M] [Algebra L M] [ValuativeExtension L M]
-    [Algebra K M] [ValuativeExtension K M] [IsScalarTower K L M] [CharP 𝓀[M] p] :
-    (principalUnitNormLinear K L p).comp (principalUnitNormLinear L M p) =
-      principalUnitNormLinear K M p := by
-  apply ContinuousLinearMap.ext
-  intro x
+    [Algebra K M] [ValuativeExtension K M] [IsScalarTower K L M] [CharP 𝓀[M] p]
+
+/-- Successive linear norms of a principal unit equal its linear norm to the base field. -/
+@[simp]
+theorem principalUnitNormLinear_principalUnitNormLinear (x : Additive (unitFiltration M 1)) :
+    principalUnitNormLinear K L p (principalUnitNormLinear L M p x) =
+      principalUnitNormLinear K M p x := by
   apply Additive.toMul.injective
-  simpa only [ContinuousLinearMap.comp_apply, toMul_principalUnitNormLinear_apply,
-    ContinuousMonoidHom.coe_comp, Function.comp_apply] using
-    DFunLike.congr_fun (principalUnitNorm_comp K L M) x.toMul
+  simpa only [toMul_principalUnitNormLinear_apply] using
+    principalUnitNorm_principalUnitNorm K L M x.toMul
+
+/-- The continuous linear norms compose along a local-field tower. -/
+@[simp]
+theorem principalUnitNormLinear_comp :
+    (principalUnitNormLinear K L p).comp (principalUnitNormLinear L M p) =
+      principalUnitNormLinear K M p :=
+  ContinuousLinearMap.ext fun x ↦ principalUnitNormLinear_principalUnitNormLinear K L p M x
+
+end LinearTower
 
 end TauCeti

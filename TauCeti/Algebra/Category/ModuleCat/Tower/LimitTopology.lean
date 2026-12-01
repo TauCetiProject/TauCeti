@@ -59,12 +59,13 @@ def limWithTopologyπ (n : ℕ) : F.limWithTopology →L[R] F.obj (op n) :=
   (ContinuousLinearMap.proj n).comp F.limWithTopology.subtypeL
 
 /-- The continuous linear projection evaluates the corresponding coordinate. -/
+@[simp]
 theorem limWithTopologyπ_apply (n : ℕ) (x : F.limWithTopology) :
     F.limWithTopologyπ n x = x.val n := by
   simp [limWithTopologyπ]
 
 /-- The transition sends the projection at level `n + 1` to the projection at level `n`. -/
-@[simp]
+@[simp↓]
 theorem transition_limWithTopologyπ_succ (x : F.limWithTopology) (n : ℕ) :
     F.transition n (F.limWithTopologyπ (n + 1) x) = F.limWithTopologyπ n x := by
   simpa only [limWithTopologyπ_apply] using
@@ -78,7 +79,7 @@ theorem transition_comp_limWithTopologyπ (n : ℕ) :
   LinearMap.ext fun x ↦ F.transition_limWithTopologyπ_succ x n
 
 /-- The family constructor has the prescribed coordinates. -/
-@[simp]
+@[simp↓]
 theorem limWithTopologyπ_limWithTopologyOfFamily (x : F.Product)
     (hx : ∀ n, F.transition n (x (n + 1)) = x n) (n : ℕ) :
     F.limWithTopologyπ n (F.limWithTopologyOfFamily x hx) = x n := by
@@ -116,7 +117,7 @@ def limWithTopologyLift (f : ∀ n, E →L[R] F.obj (op n))
     F.mem_limWithTopology.mpr fun n ↦ LinearMap.congr_fun (hf n) x
 
 /-- Each coordinate of a lifted value is the corresponding component map evaluated there. -/
-@[simp]
+@[simp↓]
 theorem limWithTopologyπ_limWithTopologyLift_apply (f : ∀ n, E →L[R] F.obj (op n))
     (hf : ∀ n, F.transition n ∘ₗ (f (n + 1)).toLinearMap = (f n).toLinearMap)
     (n : ℕ) (x : E) :
@@ -145,19 +146,19 @@ variable [∀ n, T2Space (F.obj (op n))]
 
 /-- For Hausdorff stages and continuous transitions, the compatible families form a closed subset
 of the product. -/
-theorem isClosed_lim (hF : ∀ n, Continuous (F.transition n)) :
-    IsClosed (F.lim : Set F.Product) := by
+theorem isClosed_limWithTopology (hF : ∀ n, Continuous (F.transition n)) :
+    IsClosed (F.limWithTopology : Set F.Product) := by
   convert isClosed_iInter (fun n ↦ isClosed_eq ((hF n).comp (continuous_apply (n + 1)))
     (continuous_apply n)) using 1
   ext x
-  simp only [SetLike.mem_coe, mem_lim, Set.mem_iInter, Set.mem_ofPred_eq, Function.comp_apply]
+  simp only [SetLike.mem_coe, mem_limWithTopology, Set.mem_iInter, Set.mem_ofPred_eq,
+    Function.comp_apply]
 
 /-- For compact Hausdorff stages and continuous transitions, the product-subspace limit is
 compact. -/
 theorem compactSpace_limWithTopology [∀ n, CompactSpace (F.obj (op n))]
     (hF : ∀ n, Continuous (F.transition n)) : CompactSpace F.limWithTopology := by
   apply (isCompact_iff_compactSpace (s := (F.limWithTopology : Set F.Product))).mp
-  rw [limWithTopology_def]
-  exact (F.isClosed_lim hF).isCompact
+  exact (F.isClosed_limWithTopology hF).isCompact
 
 end TauCeti.ModuleTower

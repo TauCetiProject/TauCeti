@@ -89,9 +89,8 @@ theorem mem_principalUnitNormLimit {u : ∀ n, Additive (unitFiltration (K n) 1)
 
 /-- The compatible families form a closed subset of the product of principal-unit groups. -/
 theorem isClosed_principalUnitNormLimit :
-    IsClosed (principalUnitNormLimit K p : Set (∀ n, Additive (unitFiltration (K n) 1))) := by
-  rw [principalUnitNormLimit_def]
-  exact (principalUnitNormTower K p).isClosed_lim
+    IsClosed (principalUnitNormLimit K p : Set (∀ n, Additive (unitFiltration (K n) 1))) :=
+  (principalUnitNormTower K p).isClosed_limWithTopology
     (continuous_principalUnitNormTower_transition K p)
 
 /-- The principal-unit norm limit is compact in its product-subspace topology. -/
@@ -106,6 +105,7 @@ def proj (n : ℕ) : principalUnitNormLimit K p →L[ℤ_[p]] Additive (unitFilt
   (principalUnitNormTower K p).limWithTopologyπ n
 
 /-- The level projection returns the corresponding coordinate. -/
+@[simp]
 theorem proj_apply (n : ℕ) (u : principalUnitNormLimit K p) :
     proj K p n u = u.val n :=
   (principalUnitNormTower K p).limWithTopologyπ_apply n u
@@ -117,7 +117,7 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → principalUnit
   (principalUnitNormTower K p).continuous_limWithTopology_iff
 
 /-- The norm of the projection to level `n+1` is the projection to level `n`. -/
-@[simp]
+@[simp↓]
 theorem principalUnitNormLinear_proj_succ (n : ℕ) (u : principalUnitNormLimit K p) :
     principalUnitNormLinear (K n) (K (n + 1)) p (proj K p (n + 1) u) = proj K p n u := by
   simpa only [proj, principalUnitNormTower_transition, ContinuousLinearMap.coe_coe] using!
@@ -136,7 +136,7 @@ def ofFamily (u : ∀ n, Additive (unitFiltration (K n) 1))
   ⟨u, (mem_principalUnitNormLimit K p).mpr hu⟩
 
 /-- Forming a point from its coordinates preserves each coordinate. -/
-@[simp]
+@[simp↓]
 theorem proj_ofFamily (u : ∀ n, Additive (unitFiltration (K n) 1))
     (hu : ∀ n, principalUnitNormLinear (K n) (K (n + 1)) p (u (n + 1)) = u n) (n : ℕ) :
     proj K p n (ofFamily K p u hu) = u n :=
@@ -162,7 +162,7 @@ def lift (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
       congrArg ContinuousLinearMap.toLinearMap (hf n)
 
 /-- Each coordinate of a lifted value is the corresponding component map evaluated there. -/
-@[simp]
+@[simp↓]
 theorem proj_lift_apply (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
     (hf : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).comp (f (n + 1)) = f n)
     (n : ℕ) (x : E) :
