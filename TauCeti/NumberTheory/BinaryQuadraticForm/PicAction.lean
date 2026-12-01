@@ -52,8 +52,6 @@ Artin action on the ring class field; that comparison is not made here.
   `TauCeti.BinaryQuadraticForm.cmHomothetyClassEquivPic_mk_of_lattice_eq`: the homothety class of
   `ι(𝔞)` corresponds to `[𝔞]`.
 * `TauCeti.BinaryQuadraticForm.coe_smul_of_lattice_eq_mul`: `[𝔞] • [Λ] = [ι(𝔞) Λ]`.
-* `TauCeti.BinaryQuadraticForm.exists_lattice_eq_map_mulLeft_complexFractionalIdeal`: a lattice
-  with multiplier order `O` is `c ι(𝔍)` for an invertible ideal `𝔍` in its Picard class.
 * `TauCeti.BinaryQuadraticForm.instIsPretransitivePicCMHomothetyClass`,
   `TauCeti.BinaryQuadraticForm.stabilizer_pic_eq_bot`: the action is simply transitive.
 * `TauCeti.BinaryQuadraticForm.isRoot_hilbertClassPolynomial_iff_exists_lattice_eq`: the CM
@@ -222,7 +220,7 @@ theorem stabilizer_pic_eq_bot
 
 /-- A lattice with multiplier order `O` is a rescaling of the complex lattice of an invertible ideal
 `𝔍` of `O` whose Picard class corresponds to the homothety class of the lattice. -/
-theorem exists_lattice_eq_map_mulLeft_complexFractionalIdeal
+private theorem exists_lattice_eq_map_mulLeft_complexFractionalIdeal
     {x : {x : PeriodPairHomothetyClass // x.leftOrder =
       complexOrder (-n) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg n)) hn}} {L : PeriodPair}
     (hx : (x : PeriodPairHomothetyClass) = PeriodPairHomothetyClass.mk L) :

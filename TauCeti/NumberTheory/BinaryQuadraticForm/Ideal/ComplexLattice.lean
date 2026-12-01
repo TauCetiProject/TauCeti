@@ -56,8 +56,8 @@ Under `γ ∈ SL(2, ℤ)`, `f.idealChangeFactor (-n) γ` embeds to `conj (denom 
   `TauCeti.BinaryQuadraticForm.leftOrder_complexOrderIdeal_eq_complexOrder_iff_isPrimitive`:
   exact multiplier orders of form roots, CM upper-half-plane points, and `complexOrderIdeal`.
 * `TauCeti.BinaryQuadraticForm.exists_root_eq_of_leftOrder_lattice_periodPair_ne_bot`: a point
-  `τ` whose lattice `ℤ τ + ℤ` has a nontrivial multiplier order is the root of a positive definite
-  form, and the multiplier order is read off its primitive part.
+  `τ` whose lattice `ℤ τ + ℤ` has a nontrivial multiplier order is the root of a primitive positive
+  definite form, whose discriminant gives the multiplier order.
 * `TauCeti.BinaryQuadraticForm.complexEmbedding_idealChangeFactor_posDef`: for `f : posDef n` and
   `γ : SL(2, ℤ)`, `f.1.idealChangeFactor (-n) γ` embeds to `conj (denom γ (root f))`.
 
@@ -385,22 +385,31 @@ theorem leftOrder_lattice_periodPair_root_eq_complexOrder_iff_isPrimitive (f : p
     (Int.neg_neg_of_pos (Nat.cast_pos.mpr (NeZero.pos n))) (mem_posDef.mp f.property).1
 
 /-- **A point with a nontrivial multiplier order is a form root.** If the multiplier order of
-`ℤ τ + ℤ` is nontrivial, then `τ` is the root of a positive definite form `f`, and the multiplier
-order is the order `complexOrder` of the discriminant of the primitive part of `f`. -/
+`ℤ τ + ℤ` is nontrivial, then `τ` is the root of a primitive positive definite form `f` of some
+discriminant `-m`, and the multiplier order is `complexOrder (-m)`. -/
 theorem exists_root_eq_of_leftOrder_lattice_periodPair_ne_bot {τ : ℍ}
     (hne : τ.periodPair.lattice.leftOrder ≠ ⊥) :
-    ∃ (m : ℕ) (_ : NeZero m) (f : posDef m), root f = τ ∧
-      τ.periodPair.lattice.leftOrder = QuadraticOrder.complexOrder f.val.primPart.discrim
-        (discrim_primPart_neg_of_posDef f).le f.val.primPart.discrim_emod_four_eq_zero_or_one := by
+    ∃ (m : ℕ) (_ : NeZero m) (f : posDef m), f.val.IsPrimitive ∧ root f = τ ∧
+      τ.periodPair.lattice.leftOrder =
+        QuadraticOrder.complexOrder (-m) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg m))
+          ((mem_posDef.mp f.property).1 ▸ f.val.discrim_emod_four_eq_zero_or_one) := by
   obtain ⟨a, b, c, ha, hrel⟩ := UpperHalfPlane.leftOrder_lattice_periodPair_ne_bot_iff.mp hne
   let f₀ : BinaryQuadraticForm ℤ := ⟨a, b, c⟩
   have hd₀ : f₀.discrim < 0 := discrim_neg_of_quadratic_upperHalfPlane ha.ne' hrel
   have : NeZero (-f₀.discrim).toNat := ⟨by omega⟩
   let fp : posDef (-f₀.discrim).toNat := ⟨f₀, mem_posDef.mpr ⟨by omega, ha⟩⟩
-  have hroot : root fp = τ := ((eq_root_iff fp τ).mpr hrel).symm
-  refine ⟨_, inferInstance, fp, hroot, ?_⟩
+  -- Dividing `f₀` by its content gives a primitive form with the same root.
+  have hdp : f₀.primPart.discrim < 0 := discrim_primPart_neg_of_posDef fp
+  have : NeZero (-f₀.primPart.discrim).toNat := ⟨by omega⟩
+  let g : posDef (-f₀.primPart.discrim).toNat :=
+    ⟨f₀.primPart, mem_posDef.mpr ⟨by omega, (a_primPart_pos_iff f₀).mpr ha⟩⟩
+  have hg : g.val.IsPrimitive :=
+    f₀.isPrimitive_primPart fun h ↦ ha.ne' (by simpa [f₀] using congrArg BinaryQuadraticForm.a h)
+  have hroot : root g = τ :=
+    (root_eq_root_of_eq_primPart (f := fp) rfl).trans ((eq_root_iff fp τ).mpr hrel).symm
+  refine ⟨_, inferInstance, g, hg, hroot, ?_⟩
   rw [← hroot]
-  exact leftOrder_lattice_periodPair_root_eq_complexOrder_discrim_primPart fp
+  exact leftOrder_lattice_periodPair_root_eq_complexOrder_of_isPrimitive g hg
 
 /-- **Analytic-algebraic characterization of CM upper-half-plane points**: for `n > 0` with
 `-n ≡ 0, 1 mod 4`, the multiplier order of `ℤ τ + ℤ` is `complexOrder (-n)` if and only if
@@ -416,17 +425,13 @@ theorem leftOrder_lattice_periodPair_eq_complexOrder_iff
     -- Since `complexOrder (-n) ≠ ⊥`, `τ` is the root of a positive definite form `fp`.
     have hne : τ.periodPair.lattice.leftOrder ≠ ⊥ := hleft ▸ QuadraticOrder.complexOrder_ne_bot
       (Int.neg_neg_of_pos (Nat.cast_pos.mpr (NeZero.pos n))) hn
-    obtain ⟨m, _, fp, hroot₀, hprim_ord⟩ :=
+    obtain ⟨m, _, fp, hprim, hroot, hord⟩ :=
       exists_root_eq_of_leftOrder_lattice_periodPair_ne_bot hne
-    -- Dividing `fp` by its content gives a primitive form of discriminant `-n` with the same root.
-    rw [hleft] at hprim_ord
-    have hd_prim : fp.val.primPart.discrim = -n :=
-      (QuadraticOrder.complexOrder_eq_iff.mp hprim_ord).symm
-    have hf₀_ne : fp.val ≠ 0 := fun h ↦ by simpa [h] using (mem_posDef.mp fp.property).2
-    exact ⟨⟨fp.val.primPart, (mem_posDef_inf_primitiveForms n).mpr
-      ⟨hd_prim, (a_primPart_pos_iff fp.val).mpr (mem_posDef.mp fp.property).2,
-        fp.val.isPrimitive_primPart hf₀_ne⟩⟩,
-      (root_eq_root_of_eq_primPart (f := fp) rfl).trans hroot₀⟩
+    -- The discriminant `-m` of `fp` is `-n`.
+    rw [hleft, QuadraticOrder.complexOrder_eq_iff] at hord
+    obtain rfl : m = n := by omega
+    exact ⟨⟨fp.val, (mem_posDef_inf_primitiveForms m).mpr
+      ⟨(mem_posDef.mp fp.property).1, (mem_posDef.mp fp.property).2, hprim⟩⟩, hroot⟩
   · rintro ⟨f, rfl⟩
     exact leftOrder_lattice_periodPair_root_eq_complexOrder_of_isPrimitive
       ⟨f, inf_le_left (b := primitiveForms (-n)) f.property⟩

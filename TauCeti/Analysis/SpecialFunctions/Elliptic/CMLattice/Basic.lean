@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.NumberTheory.QuadraticOrder.ComplexEmbedding
 import TauCeti.Algebra.Squarefree
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
 import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.ComplexLattice
 
@@ -137,7 +136,9 @@ theorem cmOmega_mem_complexOrder (hd : d % 4 = 3) :
       (Or.inr (by omega)) := by
   obtain ⟨j, hj⟩ :=
     exists_cmOmega_eq_complexGenerator_add_natCast (d := d) (Nat.odd_iff.mpr (by omega))
-  exact (QuadraticOrder.mem_complexOrder_iff _ _ _).mpr ⟨j, 1, by rw [hj]; push_cast; ring⟩
+  rw [hj]
+  exact add_mem (QuadraticOrder.complexGenerator_mem_complexOrder _ _ _)
+    (Subalgebra.natCast_mem _ j)
 
 end TauCeti
 
@@ -448,11 +449,13 @@ theorem IsCMLattice.pow_four_eq_one (hd : d % 8 = 7) {L' : PeriodPair} {t' a₁'
   linear_combination h₂ / 4
 
 /-- A lattice stable under `ω` is a module over the embedded quadratic order
-`ℤ[(-d + √-d) / 2] = ℤ[ω]` of discriminant `-d` (where `d ≡ 3 mod 4` holds automatically). -/
+`ℤ[(-d + √-d) / 2] = ℤ[ω]` of discriminant `-d` (where `d ≡ 3 mod 4` holds automatically, by
+`PeriodPair.mod_four_eq_three_of_cmOmega_mul_mem`). -/
 theorem complexOrder_le_leftOrder_of_cmOmega_mul_mem
-    (hL : ∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice)
-    (hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1) :
-    QuadraticOrder.complexOrder (-d) (by simp) hD ≤ L.lattice.leftOrder := by
+    (hL : ∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice) :
+    QuadraticOrder.complexOrder (-d) (by simp)
+      (Or.inr (by have := mod_four_eq_three_of_cmOmega_mul_mem hL; omega)) ≤
+        L.lattice.leftOrder := by
   obtain ⟨j, hj⟩ := exists_cmOmega_eq_complexGenerator_add_natCast (d := d)
     (Nat.odd_iff.mpr (by have := mod_four_eq_three_of_cmOmega_mul_mem hL; omega))
   rw [QuadraticOrder.complexOrder_eq_adjoin, Algebra.adjoin_le_iff, Set.singleton_subset_iff,
@@ -476,19 +479,18 @@ theorem leftOrder_lattice_eq_complexOrder_iff (hd : Squarefree d)
   have hτ : L.lattice.leftOrder = τ.periodPair.lattice.leftOrder := by
     rw [hc, leftOrder_lattice_smul]
   have hle : QuadraticOrder.complexOrder (-d) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)) hn ≤
-      τ.periodPair.lattice.leftOrder := hτ ▸ complexOrder_le_leftOrder_of_cmOmega_mul_mem hL hn
+      τ.periodPair.lattice.leftOrder := hτ ▸ complexOrder_le_leftOrder_of_cmOmega_mul_mem hL
   have hne : τ.periodPair.lattice.leftOrder ≠ ⊥ := fun h ↦
     QuadraticOrder.complexOrder_ne_bot
       (Int.neg_neg_of_pos (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hd.ne_zero))) hn
       (le_bot_iff.mp (h ▸ hle))
-  obtain ⟨m, _, f, -, hord⟩ :=
+  obtain ⟨m, _, f, -, -, hord⟩ :=
     BinaryQuadraticForm.exists_root_eq_of_leftOrder_lattice_periodPair_ne_bot hne
   rw [hord] at hle
   rw [hτ, hord, QuadraticOrder.complexOrder_eq_iff]
-  -- `ℤ[ω] ⊆ complexOrder D'` gives `-d = k² D'`, and `d` is squarefree.
+  -- `ℤ[ω] ⊆ complexOrder (-m)` gives `-d = k² (-m)`, and `d` is squarefree.
   obtain ⟨k, hk⟩ := QuadraticOrder.complexOrder_le_iff.mp hle
-  have hu : IsUnit (k : ℤ) := Int.squarefree_natCast.mpr hd k ⟨-f.val.primPart.discrim, by
-    linear_combination -hk⟩
+  have hu : IsUnit (k : ℤ) := Int.squarefree_natCast.mpr hd k ⟨m, by linear_combination -hk⟩
   have hk1 : (k : ℤ) = 1 := by rcases Int.isUnit_iff.mp hu with h | h <;> omega
   rw [hk1] at hk
   linear_combination -hk

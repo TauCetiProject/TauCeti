@@ -15,16 +15,19 @@ Let `d > 0` be a natural number with `-d ≡ 0, 1 mod 4`, `ω = (1 + √-d) / 2`
 (`TauCeti.cmOmega d`), `K = ℚ(√-d)`, `O` the order of discriminant `-d` of `K` and
 `ι : K → ℂ` the complex embedding sending `√-d` to `i √d`. An invertible fractional ideal `𝔞`
 of `O` gives the lattice `ι(𝔞) ⊆ ℂ` (`TauCeti.QuadraticOrder.complexFractionalIdeal`). This
-file shows that the lattices with complex multiplication by `O`, among them the lattices of CM
-lattices (`PeriodPair.IsCMLattice`), are exactly the complex multiples of the lattices `ι(𝔞)`,
-and sorts them by the ideal class of `𝔞`.
+file shows that the lattices whose multiplier order is exactly `O` are the complex multiples of
+the lattices `ι(𝔞)` of invertible ideals, and sorts them by the ideal class of `𝔞`. For
+squarefree `d` with `d ≡ 3 mod 4` these include every lattice stable under `ω`, in particular
+the lattices of CM lattices (`PeriodPair.IsCMLattice`); for `d ≡ 3 mod 4` with a square factor
+a lattice stable under `ω` can have a larger multiplier order, and then it lies in no class.
 
 * **Classes.** `L` *lies in the class* `𝒞 ∈ Pic(O)` (`PeriodPair.IsInIdealClass`) if its
-  lattice is `c ι(𝔞)` for some `c ∈ ℂˣ` and some invertible ideal `𝔞` with `[𝔞] = 𝒞`. For
-  squarefree `d` with `d ≡ 3 mod 4`, where `O = ℤ[ω]` is the ring of integers of `K`, every
-  lattice stable under `ω` lies in a class (`PeriodPair.exists_isInIdealClass`, through the
-  multiplier-order criterion `PeriodPair.leftOrder_lattice_eq_complexOrder_iff`), so it is a
-  complex multiple of an ideal lattice. A lattice lies in only one class
+  lattice is `c ι(𝔞)` for some `c ∈ ℂˣ` and some invertible ideal `𝔞` with `[𝔞] = 𝒞`. A lattice
+  lies in some class exactly when its multiplier order is `O`
+  (`PeriodPair.exists_isInIdealClass_iff_leftOrder_eq`). For squarefree `d` with `d ≡ 3 mod 4`,
+  where `O = ℤ[ω]` is the ring of integers of `K`, every lattice stable under `ω` lies in a class
+  (`PeriodPair.exists_isInIdealClass`, through the multiplier-order criterion
+  `PeriodPair.leftOrder_lattice_eq_complexOrder_iff`). A lattice lies in only one class
   (`PeriodPair.IsInIdealClass.unique`). The class of a lattice is its image under the
   dictionary `TauCeti.BinaryQuadraticForm.cmHomothetyClassEquivPic`
   (`PeriodPair.isInIdealClass_iff_cmHomothetyClassEquivPic_eq`), two lattices in the same class
@@ -141,10 +144,21 @@ theorem isInIdealClass_iff_cmHomothetyClassEquivPic_eq
     refine Eq.trans ?_ (cmHomothetyClassEquivPic_mk_of_lattice_eq d hn hL𝔞)
     exact congrArg _ (Subtype.ext hmk)
   · intro h
-    obtain ⟨𝔞, c, h𝔞, hc⟩ := exists_lattice_eq_map_mulLeft_complexFractionalIdeal d hn
-      (x := ⟨PeriodPairHomothetyClass.mk L, (PeriodPairHomothetyClass.leftOrder_mk L).trans hL⟩) rfl
-    rw [← cmHomothetyClassEquivPic_apply, h] at h𝔞
-    exact ⟨𝔞, c, h𝔞.symm, hc⟩
+    -- Pick an ideal `𝔞` in `𝒞`; the dictionary is injective, so `L` is homothetic to `ι(𝔞)`.
+    obtain ⟨𝔞, h𝔞⟩ := (numberFieldOrder (-d : ℤ) hn).mkPic_surjective 𝒞
+    obtain ⟨L𝔞, hL𝔞⟩ := exists_periodPair_lattice_eq_complexFractionalIdeal d hn 𝔞
+    have hmk := congrArg Subtype.val ((cmHomothetyClassEquivPic d hn).injective
+      ((cmHomothetyClassEquivPic_mk_of_lattice_eq d hn hL𝔞).trans (h𝔞.trans h.symm)))
+    obtain ⟨c, hc⟩ := homothetic_def.mp (PeriodPairHomothetyClass.mk_eq_mk_iff.mp hmk)
+    exact ⟨𝔞, c, h𝔞, by rw [hc, lattice_smul, hL𝔞]⟩
+
+/-- **The lattices in some ideal class.** A lattice lies in some ideal class of the order `O` of
+discriminant `-d` exactly when its multiplier order is `O = complexOrder (-d)`. -/
+theorem exists_isInIdealClass_iff_leftOrder_eq :
+    (∃ 𝒞 : Pic (numberFieldOrder (-d : ℤ) hn), L.IsInIdealClass 𝒞) ↔
+      L.lattice.leftOrder = complexOrder (-d) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)) hn :=
+  ⟨fun ⟨_, h⟩ ↦ h.leftOrder_eq,
+    fun hO ↦ ⟨_, (isInIdealClass_iff_cmHomothetyClassEquivPic_eq hO).mpr rfl⟩⟩
 
 /-- **A CM lattice lies in an ideal class.** For squarefree `d` with `d ≡ 3 mod 4` (forced by
 `-d ≡ 0, 1 mod 4`), a lattice stable under `ω = (1 + √-d) / 2` lies in some ideal class of the
@@ -152,8 +166,7 @@ order of discriminant `-d`: it is `c ι(𝔞)` for some `c ∈ ℂˣ` and some i
 theorem exists_isInIdealClass (hd : Squarefree d)
     (hL : ∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice) :
     ∃ 𝒞 : Pic (numberFieldOrder (-d : ℤ) hn), L.IsInIdealClass 𝒞 :=
-  have hO := (leftOrder_lattice_eq_complexOrder_iff hd hn).mpr hL
-  ⟨_, (isInIdealClass_iff_cmHomothetyClassEquivPic_eq hO).mpr rfl⟩
+  exists_isInIdealClass_iff_leftOrder_eq.mpr ((leftOrder_lattice_eq_complexOrder_iff hd hn).mpr hL)
 
 /-- A lattice lies in at most one ideal class. -/
 theorem IsInIdealClass.unique (h : L.IsInIdealClass 𝒞) (h' : L.IsInIdealClass 𝒞') : 𝒞 = 𝒞' :=
