@@ -40,8 +40,9 @@ coupling is `h` times that of `Φ`. Let `P = pairedBaseCoupling (D_w Φ) = ∂_s
   base-independent pullback of `x` at `y / h`, plus `2 (P₂ + i P₃) c(e₀) u₀`
   (`TauCeti.SeibergWitten.flatDirac_scaledFamily_eq_add`).
 * The curvature side `h² (F + ⋆F) + q(ψ) / 2` of the large-parameter curvature equation at
-  `r = 1 / (2 h²)` is the flat curvature side of the base-independent pullback of `x` at `y / h`,
-  minus `h P₀` along `e₀ ∧ e₂` and `h P₁` along `e₀ ∧ e₃`
+  `r = 1 / (2 h²)` (`TauCeti.SeibergWitten.scaledFamilyCurvature`) is the flat curvature side of
+  the base-independent pullback of `x` at `y / h`, minus `h P₀` along `e₀ ∧ e₂` and `h P₁` along
+  `e₀ ∧ e₃`
   (`TauCeti.SeibergWitten.scaledFamilyCurvature_eq`,
   `TauCeti.SeibergWitten.inner_scaledFamilyCurvature_zero_one` and its companions).
 
@@ -69,11 +70,11 @@ Taubes's leading slow equation `∂bar σ = 0` is the same at every scale.
 
 * `TauCeti.SeibergWitten.scaledFamilyConnection`, `TauCeti.SeibergWitten.scaledFamilySpinor`: the
   pair of a moving family of plane fields at scale `h`.
+* `TauCeti.SeibergWitten.scaledFamilyCurvature`: the curvature side `h² (F + ⋆F) + q(ψ) / 2` of
+  that pair.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.flatCurvature_comp_add_smul`: the curvature side of the flat limiting
-  equations under affine dilations.
 * `TauCeti.SeibergWitten.flatDirac_scaledFamily_eq_add`: the Dirac operator of a moving family at
   scale `h`.
 * `TauCeti.SeibergWitten.scaledFamilyCurvature_eq`,
@@ -116,28 +117,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 -- The dimension `Fact` makes the oriented four-space finite-dimensional.
 attribute [local instance] finiteDimensional_of_finrank_four
 
-/-! ### The curvature side under dilations -/
-
-section Dilation
-
-variable (o ρ) in
-/-- **The curvature side of the flat limiting equations under an affine dilation.** Pulling a pair
-`(b, ψ)` back along `z ↦ x₀ + c • z` multiplies the curvature `F = -db` by `c²` and leaves the
-quadratic term alone: the curvature side `F + ⋆F + q(ψ) / 2` at `y` becomes
-`c² (F + ⋆F) + q(ψ) / 2` evaluated at `x₀ + c • y`. For `c = h` and `r = 1 / (2 h²)` this is the
-curvature side of the large-parameter equation at parameter `r`, multiplied by `h²`. -/
-theorem flatCurvature_comp_add_smul [Fact (finrank ℝ V = 4)] [FiniteDimensional ℂ W]
-    (hkl : 2 + 2 = finrank ℝ V) (x₀ : V) (c : ℝ) (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
-    (ψ : V → positiveHalfSpinors o ρ) (y : V) :
-    flatCurvature o ρ hkl (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ ψ (x₀ + c • z)) y =
-      c ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + c • y)) +
-          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b (x₀ + c • y)))) +
-        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ψ (x₀ + c • y)) : ⋀[ℝ]^2 V) := by
-  rw [flatCurvature_def, alternatingFormEquiv_symm_neg_extDeriv_comp_add_smul, map_smul,
-    smul_add]
-
-end Dilation
-
 /-! ### Moving families at scale `h` -/
 
 section ScaledFamily
@@ -175,7 +154,7 @@ theorem scaledFamilyConnection_apply (h : ℝ) (Φ : ℂ × ℂ → EuclideanSpa
 /-- **Blowing up the connection of a moving family at scale `h`.** Pulling the connection at scale
 `h` back along `z ↦ h • z` gives the connection of the family `(w, z) ↦ Φ (h w, z)` at the unit
 scale. -/
-private theorem scaledFamilyConnection_blowUp (hh : h ≠ 0) :
+theorem scaledFamilyConnection_blowUp (hh : h ≠ 0) :
     (fun z ↦ h • scaledFamilyConnection e h Φ (0 + h • z)) =
       familyNormalModelConnection e (fun p ↦ Φ (h • p.1, p.2)) 0 := by
   funext z
@@ -234,15 +213,22 @@ theorem scaledFamilySpinor_apply (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ
 
 /-- **Blowing up the spinor of a moving family at scale `h`.** Pulling the spinor at scale `h`
 back along `z ↦ h • z` gives the spinor of the family `(w, z) ↦ Φ (h w, z)` at the unit scale. -/
-private theorem scaledFamilySpinor_blowUp (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) :
+theorem scaledFamilySpinor_blowUp (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) :
     (fun z ↦ scaledFamilySpinor e u₀ h Φ (0 + h • z)) =
       familyNormalModelSpinor e u₀ (fun p ↦ Φ (h • p.1, p.2)) 0 := by
   funext z
   rw [scaledFamilySpinor_def, zero_add, inv_smul_smul₀ hh]
 
+/-- `scaledFamilySpinor_blowUp` for the underlying fields into `W`. -/
+private theorem scaledFamilySpinor_blowUp_coe (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) :
+    (fun z ↦ (scaledFamilySpinor e u₀ h Φ (0 + h • z) : W)) =
+      fun z ↦ (familyNormalModelSpinor e u₀ (fun p ↦ Φ (h • p.1, p.2)) 0 z : W) := by
+  funext z
+  rw [scaledFamilySpinor_def, zero_add, inv_smul_smul₀ hh]
+
 /-- The flat Dirac operator of a moving family at scale `h` is `h⁻¹` times that of the dilated
 family at the unit scale, at `y / h`. -/
-private theorem flatDirac_scaledFamily (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) :
+theorem flatDirac_scaledFamily (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) :
     flatDirac ρ (scaledFamilyConnection e h Φ) (fun y' ↦ (scaledFamilySpinor e u₀ h Φ y' : W)) y =
       h⁻¹ • flatDirac ρ (familyNormalModelConnection e (fun p ↦ Φ (h • p.1, p.2)) 0)
         (fun y' ↦ (familyNormalModelSpinor e u₀ (fun p ↦ Φ (h • p.1, p.2)) 0 y' : W))
@@ -250,8 +236,7 @@ private theorem flatDirac_scaledFamily (hh : h ≠ 0) (u₀ : positiveHalfSpinor
   have h₁ := flatDirac_comp_add_smul (ρ := ρ) 0 h (scaledFamilyConnection e h Φ)
     (fun y' ↦ (scaledFamilySpinor e u₀ h Φ y' : W)) (h⁻¹ • y)
   rw [scaledFamilyConnection_blowUp hh, smul_inv_smul₀ hh, zero_add] at h₁
-  rw [← funext fun z ↦ congrArg (fun ψ : positiveHalfSpinors o ρ ↦ (ψ : W))
-    (congrFun (scaledFamilySpinor_blowUp hh u₀) z), h₁, inv_smul_smul₀ hh]
+  rw [← scaledFamilySpinor_blowUp_coe hh u₀, h₁, inv_smul_smul₀ hh]
 
 variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3)
@@ -285,19 +270,35 @@ theorem flatDirac_scaledFamily_eq_add (hh : h ≠ 0)
     slice_dilate hh, pairedBaseCoupling_dilate hh, smul_add, hc, mul_smul, Complex.coe_smul,
     inv_smul_smul₀ hh]
 
-include hkl in
-/-- **The curvature side of a moving family at scale `h`.** For `h ≠ 0`, the curvature side
-`h² (F + ⋆F) + q(ψ) / 2` of the pair at scale `h` at `y`, where `F = -db` is the curvature of its
-connection, is the flat curvature side of the dilated family `(w, z) ↦ Φ (h w, z)` at `y / h`. With
+variable (e) in
+/-- The **curvature side of a moving family at scale `h`**: `h² (F + ⋆F) + q(ψ) / 2` at `y` for
+the pair `(b, ψ)` at scale `h`, where `F = -db` is the curvature of its connection. With
 `h² r = 1 / 2` it is `h²` times the curvature side `F + ⋆F + q(√r ψ)` of the large-parameter
 curvature equation at parameter `r`. -/
+def scaledFamilyCurvature (u₀ : positiveHalfSpinors o ρ) (h : ℝ)
+    (Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) : ⋀[ℝ]^2 V :=
+  h ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y) +
+      o.hodgeStar hkl
+        ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y))) +
+    (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (scaledFamilySpinor e u₀ h Φ y) : ⋀[ℝ]^2 V)
+
+theorem scaledFamilyCurvature_def (u₀ : positiveHalfSpinors o ρ) (h : ℝ)
+    (Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
+    scaledFamilyCurvature e hkl u₀ h Φ y =
+      h ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y) +
+          o.hodgeStar hkl
+            ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y))) +
+        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (scaledFamilySpinor e u₀ h Φ y) : ⋀[ℝ]^2 V) :=
+  (rfl)
+
+/-- **The curvature side of a moving family at scale `h`.** For `h ≠ 0`, the curvature side
+`h² (F + ⋆F) + q(ψ) / 2` of the pair at scale `h` at `y` is the flat curvature side of the dilated
+family `(w, z) ↦ Φ (h w, z)` at `y / h`. -/
 theorem scaledFamilyCurvature_eq (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) :
-    h ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y) +
-        o.hodgeStar hkl
-          ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y))) +
-      (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (scaledFamilySpinor e u₀ h Φ y) : ⋀[ℝ]^2 V) =
-    flatCurvature o ρ hkl (familyNormalModelConnection e (fun p ↦ Φ (h • p.1, p.2)) 0)
-      (familyNormalModelSpinor e u₀ (fun p ↦ Φ (h • p.1, p.2)) 0) (h⁻¹ • y) := by
+    scaledFamilyCurvature e hkl u₀ h Φ y =
+      flatCurvature o ρ hkl (familyNormalModelConnection e (fun p ↦ Φ (h • p.1, p.2)) 0)
+        (familyNormalModelSpinor e u₀ (fun p ↦ Φ (h • p.1, p.2)) 0) (h⁻¹ • y) := by
+  rw [scaledFamilyCurvature_def]
   have h₁ := flatCurvature_comp_add_smul o ρ hkl 0 h (scaledFamilyConnection e h Φ)
     (scaledFamilySpinor e u₀ h Φ) (h⁻¹ • y)
   rw [scaledFamilyConnection_blowUp hh, scaledFamilySpinor_blowUp hh, zero_add, smul_smul,
@@ -312,11 +313,7 @@ scale `h` pairs with `e₀ ∧ e₁` at `y` as the flat curvature side of the ba
 the slice `Φ (w(y), ·)` at `y / h`. -/
 theorem inner_scaledFamilyCurvature_zero_one (hh : h ≠ 0) (hu₀₁ : ‖u₀‖ = 1)
     (hΦ : DifferentiableAt ℝ Φ (baseCoord e y, h⁻¹ • normalCoord e y)) :
-    ⟪h ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y) +
-          o.hodgeStar hkl
-            ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y))) +
-        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (scaledFamilySpinor e u₀ h Φ y) : ⋀[ℝ]^2 V),
-      ιMulti ℝ 2 ![e 0, e 1]⟫ =
+    ⟪scaledFamilyCurvature e hkl u₀ h Φ y, ιMulti ℝ 2 ![e 0, e 1]⟫ =
       ⟪flatCurvature o ρ hkl (normalModelConnection e (fun z ↦ Φ (baseCoord e y, z)) 0)
           (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0) (h⁻¹ • y),
         ιMulti ℝ 2 ![e 0, e 1]⟫ := by
@@ -331,11 +328,7 @@ the slice `Φ (w(y), ·)` at `y / h`, minus `h P₀`, where `P₀ = ∂_s Φ₀ 
 the base coupling `P = pairedBaseCoupling (D_w Φ)` at `(w(y), z(y) / h)`. -/
 theorem inner_scaledFamilyCurvature_zero_two (hh : h ≠ 0) (hu₀₁ : ‖u₀‖ = 1)
     (hΦ : DifferentiableAt ℝ Φ (baseCoord e y, h⁻¹ • normalCoord e y)) :
-    ⟪h ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y) +
-          o.hodgeStar hkl
-            ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y))) +
-        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (scaledFamilySpinor e u₀ h Φ y) : ⋀[ℝ]^2 V),
-      ιMulti ℝ 2 ![e 0, e 2]⟫ =
+    ⟪scaledFamilyCurvature e hkl u₀ h Φ y, ιMulti ℝ 2 ![e 0, e 2]⟫ =
       ⟪flatCurvature o ρ hkl (normalModelConnection e (fun z ↦ Φ (baseCoord e y, z)) 0)
           (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0) (h⁻¹ • y),
         ιMulti ℝ 2 ![e 0, e 2]⟫ -
@@ -353,11 +346,7 @@ the slice `Φ (w(y), ·)` at `y / h`, minus `h P₁`, where `P₁ = ∂_s Φ₁ 
 the base coupling `P = pairedBaseCoupling (D_w Φ)` at `(w(y), z(y) / h)`. -/
 theorem inner_scaledFamilyCurvature_zero_three (hh : h ≠ 0) (hu₀₁ : ‖u₀‖ = 1)
     (hΦ : DifferentiableAt ℝ Φ (baseCoord e y, h⁻¹ • normalCoord e y)) :
-    ⟪h ^ 2 • ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y) +
-          o.hodgeStar hkl
-            ((alternatingFormEquiv V 2).symm (-extDeriv (scaledFamilyConnection e h Φ) y))) +
-        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (scaledFamilySpinor e u₀ h Φ y) : ⋀[ℝ]^2 V),
-      ιMulti ℝ 2 ![e 0, e 3]⟫ =
+    ⟪scaledFamilyCurvature e hkl u₀ h Φ y, ιMulti ℝ 2 ![e 0, e 3]⟫ =
       ⟪flatCurvature o ρ hkl (normalModelConnection e (fun z ↦ Φ (baseCoord e y, z)) 0)
           (normalModelSpinor e u₀ (fun z ↦ Φ (baseCoord e y, z)) 0) (h⁻¹ • y),
         ιMulti ℝ 2 ![e 0, e 3]⟫ -
