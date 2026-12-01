@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Lagrange
 
 /-!
@@ -40,7 +41,7 @@ of `q (a i)` do not, for real polynomials `F` and `G`
 
 For the unitary groups of diagonal matrices of signs, with the weights of the lowest `K`-types of
 two discrete series with a large gap, this position is an input to the lower bound for the twisted
-paired period under the hypotheses of §8.6 of the roadmap.
+paired period.
 
 ## Main results
 
@@ -124,7 +125,8 @@ private theorem sum_neg_one_pow_mul_div_stationaryScale (ha : StrictAnti a)
     (nodal univ b).eval (a i))) * h2
 
 /-- The residue sum of the numerator `q (a i) F (a i)` for `deg F < L` is the coefficient of
-`t ^ (L - 1)` in `F` (`Lagrange.coeff_eq_sum`), as `q (a i)` cancels. -/
+`t ^ (L - 1)` in `F`: `Lagrange.sum_eval_nodal_mul_div_eval_derivative_mul_eval_nodal` for the
+nodes `Fin L`, with the degree bound on `natDegree`. -/
 private theorem sum_eval_nodal_mul_div_eq_coeff (ha : Function.Injective a)
     (hab : ∀ i j, a i ≠ b j) {F : ℝ[X]} (hF : F.natDegree < L) :
     ∑ i, (nodal univ b).eval (a i) * F.eval (a i) /
@@ -133,13 +135,8 @@ private theorem sum_eval_nodal_mul_div_eq_coeff (ha : Function.Injective a)
   have hdeg : F.degree < ((#(univ : Finset (Fin L)) : ℕ) : WithBot ℕ) := by
     rw [card_univ, Fintype.card_fin]
     exact degree_le_natDegree.trans_lt (by exact_mod_cast hF)
-  have hcoeff := coeff_eq_sum ha.injOn hdeg
-  rw [card_univ, Fintype.card_fin] at hcoeff
-  rw [hcoeff]
-  refine sum_congr rfl fun i _ ↦ ?_
-  have hq : (nodal univ b).eval (a i) ≠ 0 := eval_nodal_not_at_node fun k _ ↦ hab i k
-  rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal (s := univ.erase i)]
-  field_simp
+  rw [sum_eval_nodal_mul_div_eval_derivative_mul_eval_nodal ha.injOn (fun i _ k _ ↦ hab i k) hdeg,
+    card_univ, Fintype.card_fin]
 
 /-- **The products of the vectors `[t ^ c q]`.** For `c + c' + L' < L`,
 `⟨[t ^ c q], [t ^ c' q]⟩` is `(-1) ^ L'` if `c + c' + L' + 1 = L` and `0` otherwise. -/
@@ -281,13 +278,13 @@ private theorem abs_sub_le_of_mem_Icc (haI : ∀ i, a i ∈ Set.Icc (-3 * B) (-B
   rw [abs_sub_comm, abs_of_nonneg (by linarith)]
   linarith
 
-/-- Under the same bounds, `1 ≤ |q (a i)|`. -/
+/-- For weights `a i ≤ -B` and `0 ≤ b j` with `1 ≤ B`, `1 ≤ |q (a i)|`. -/
 private theorem one_le_abs_eval_nodal_of_le (hB : 1 ≤ B) (ha : ∀ i, a i ≤ -B)
     (hb : ∀ j, 0 ≤ b j) (i : Fin L) : 1 ≤ |(nodal univ b).eval (a i)| := by
   simpa only [one_pow] using pow_card_le_abs_eval_nodal (s := univ) (v := b) (c := a i)
     zero_le_one fun j _ ↦ one_le_abs_sub_of_le hB ha hb i j
 
-/-- Under the same bounds, `|q (a i)| ≤ (3 B + B') ^ L'`. -/
+/-- For weights `a i ∈ [-3 B, -B]` and `b j ∈ [0, B']`, `|q (a i)| ≤ (3 B + B') ^ L'`. -/
 private theorem abs_eval_nodal_le_pow (haI : ∀ i, a i ∈ Set.Icc (-3 * B) (-B))
     (hbI : ∀ j, b j ∈ Set.Icc 0 B') (i : Fin L) :
     |(nodal univ b).eval (a i)| ≤ (3 * B + B') ^ L' := by
@@ -373,10 +370,14 @@ private theorem abs_stationaryIsoCoord_le (hB : 1 ≤ B)
             ((Real.sqrt_le_sqrt hGQ).trans hs)
       _ = √|(nodal (univ.erase j) b).eval (a i)| := Real.div_sqrt
       _ ≤ √(D ^ L) := Real.sqrt_le_sqrt hGD
-  rw [stationaryIsoCoord, mul_div_assoc, abs_mul, abs_div, abs_of_pos hs0, stationaryIsoScale,
-    abs_of_nonneg (Real.sqrt_nonneg _), ← Real.mul_self_sqrt (by positivity : 0 ≤ D ^ L),
-    ← stationaryIsoScale]
-  exact mul_le_mul hσ hG (by positivity) (Real.sqrt_nonneg _)
+  have hσ0 : 0 ≤ stationaryIsoScale a b j := Real.sqrt_nonneg _
+  calc |stationaryIsoCoord a b j i|
+      = stationaryIsoScale a b j *
+          (|(nodal (univ.erase j) b).eval (a i)| / stationaryScale a b i) := by
+        rw [stationaryIsoCoord, mul_div_assoc, abs_mul, abs_div, abs_of_nonneg hσ0,
+          abs_of_pos hs0]
+    _ ≤ √(D ^ L) * √(D ^ L) := mul_le_mul hσ hG (by positivity) (Real.sqrt_nonneg _)
+    _ = D ^ L := Real.mul_self_sqrt (by positivity)
 
 end Bounds
 
@@ -435,18 +436,6 @@ omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] in
     stationaryIso e e' a b (e (.inr i)) (e' (.inr j)) = stationaryIsoCoord a b j i := by
   simp [stationaryIso]
 
-omit [DecidableEq n] [DecidableEq X] in
-/-- Reindexing the rows along `e` carries the form of `diagonal ε` to that of
-`diagonal (ε ∘ e)`. -/
-private theorem conjTranspose_reindex_mul_diagonal_mul_reindex {k p q p' q' : Type*}
-    [Fintype k] [DecidableEq k] [DecidableEq n] (e : k ≃ n) (f : p ≃ p') (g : q ≃ q')
-    (A : Matrix k p ℂ) (B : Matrix k q ℂ) (ε : n → ℂ) :
-    (reindex e f A)ᴴ * diagonal ε * reindex e g B = reindex f g (Aᴴ * diagonal (ε ∘ e) * B) := by
-  have hd : diagonal ε = (diagonal (ε ∘ e)).submatrix e.symm e.symm := by
-    rw [submatrix_diagonal_equiv, Function.comp_assoc, e.self_comp_symm, Function.comp_id]
-  rw [hd]
-  simp only [reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv]
-
 omit [Fintype n] [DecidableEq n] in
 /-- In the coordinates `X ⊕ Fin L`, the form `diagonal ε` is block diagonal, with the alternating
 signs on `Fin L`. -/
@@ -469,8 +458,8 @@ private theorem conjTranspose_mul_diagonal_neg_one_pow_mul_apply {p q : Type*}
         diagonal (fun i : Fin L ↦ (-1 : ℂ) ^ (i : ℕ)) *
         (of fun i r' ↦ (g i r' : ℂ) : Matrix (Fin L) q ℂ)) r r' =
       ((∑ i : Fin L, (-1 : ℝ) ^ (i : ℕ) * (f i r * g i r') : ℝ) : ℂ) := by
-  rw [Matrix.mul_apply]
-  simp only [mul_diagonal, conjTranspose_apply, of_apply, Complex.star_def, Complex.conj_ofReal]
+  rw [conjTranspose_mul_diagonal_mul_apply]
+  simp only [of_apply, Complex.star_def, Complex.conj_ofReal]
   push_cast
   exact sum_congr rfl fun i _ ↦ by ring
 
@@ -516,19 +505,13 @@ private theorem stationaryIso_gram {ε : n → ℂ} {η : m → ℂ} (hL : L' �
     (stationaryIso e e' a b)ᴴ * diagonal ε * stationaryIso e e' a b = diagonal η := by
   have := @Finite.sum_left X (Fin L) (Finite.of_equiv n e.symm)
   have := Fintype.ofFinite X
-  have hη' : diagonal η = reindex e' e' (fromBlocks (diagonal fun x ↦ η (e' (.inl x))) 0 0
-      (diagonal fun j : Fin L' ↦ (-1 : ℂ) ^ (j : ℕ))) := by
-    rw [fromBlocks_diagonal, reindex_apply, submatrix_diagonal_equiv]
-    congr 1
-    funext l
-    obtain ⟨l, rfl⟩ := e'.surjective l
-    rcases l with y | j
-    · simp
-    · simp [hη]
+  have hη' : diagonal η = reindex e' e' (diagonal (η ∘ e')) := by
+    rw [reindex_apply, submatrix_diagonal_equiv, Function.comp_assoc, e'.self_comp_symm,
+      Function.comp_id]
   rw [stationaryIso, conjTranspose_reindex_mul_diagonal_mul_reindex, diagonal_comp_eq_fromBlocks hε,
-    hη', fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply]
-  simp only [conjTranspose_one, conjTranspose_zero, Matrix.one_mul, Matrix.mul_one,
-    Matrix.zero_mul, Matrix.mul_zero, zero_add, add_zero, hεX]
+    hη', diagonal_comp_eq_fromBlocks (e := e') hη,
+    conjTranspose_fromBlocks_mul_fromBlocks_mul_fromBlocks]
+  simp only [conjTranspose_one, Matrix.one_mul, Matrix.mul_one, hεX]
   congr 2
   ext j k
   rw [conjTranspose_mul_diagonal_neg_one_pow_mul_apply, sum_neg_one_pow_mul_stationaryIsoCoord
@@ -557,8 +540,9 @@ private theorem stationaryIso_orthogonal {ε : n → ℂ} (hL : L = L' + 2 * d +
     simp only [mul_comm (stationaryIsoCoord a b j _)]
     rw [sum_neg_one_pow_mul_stationaryFlagCoord_mul_stationaryIsoCoord ha hab hc j,
       Complex.ofReal_zero]
-  rw [h0, fromRows_zero, reindex_apply, submatrix_zero, Pi.zero_def]
-  rfl
+  rw [h0, fromRows_zero]
+  ext k c
+  rw [reindex_apply, submatrix_apply, Matrix.zero_apply, Matrix.zero_apply]
 
 omit [Fintype n] [DecidableEq n] [DecidableEq X] in
 /-- The vectors `v_{c+1} = [t ^ c q]`, `c ≤ d < L`, are independent. -/

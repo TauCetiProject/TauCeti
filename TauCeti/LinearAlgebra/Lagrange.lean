@@ -17,10 +17,13 @@ For a finite family of distinct nodes `x : ι → K`, the nodal polynomial
 `x j`. Its derivative at a node `x i` evaluates to `∏ j ∈ univ.erase i, (x i - x j)`.
 
 Mathlib's `Lagrange.coeff_eq_sum` is the residue-sum identity for `F / p` with `deg F < deg p`.
-This file records the shifted identity over a field for `F / ((X - C c) * p)`, and its
-partial-fraction form for a further nodal polynomial `q` with nodes disjoint from those of `p`.
+This file records the shifted identity over a field for `F / ((X - C c) * p)`, its
+partial-fraction form for a further nodal polynomial `q` with nodes disjoint from those of `p`, and
+the coefficient identity with the residues of `q F / (p q)`.
 Over a domain `p'` does not vanish at a node distinct from the others, and over any commutative
-ring `p(c) = (c - x i) p_i(c)` for `p_i = nodal (s.erase i) x`. In a strictly ordered
+ring `p(c) = (c - x i) p_i(c)` for `p_i = nodal (s.erase i) x`. Over any commutative ring it
+writes `(-1) ^ #s p(c)` and the signed values `±p'(x i)` at nodes `x : Fin M → K` as products of
+differences whose factors are nonnegative for ordered nodes. In a strictly ordered
 commutative ring it records the signs of `p` above and below all the nodes and the alternating
 signs of `p'(x i)` when the nodes are strictly monotone or antitone. In any linearly ordered
 commutative ring it states these signs, for non-strict inequalities and monotone or antitone
@@ -39,8 +42,15 @@ values that give the order of `GL_n` over a field with `Q` elements.
   nodes `y` on `t`, none equal to a node `x i`, `j ∈ t` and `deg F < #s`,
   `∑ i ∈ s, q_j(x i) F(x i) / (p'(x i) q(x i)) = -(F(y j) / p(y j))`, where `q = nodal t y` and
   `q_j = nodal (t.erase j) y`.
+* `Lagrange.sum_eval_nodal_mul_div_eval_derivative_mul_eval_nodal`: for such a second family of
+  nodes and `deg F < #s`, `∑ i ∈ s, q(x i) F(x i) / (p'(x i) q(x i)) = F.coeff (#s - 1)`.
 * `Lagrange.eval_derivative_nodal_ne_zero` and `Lagrange.eval_nodal_eq_mul_eval_nodal_erase`:
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
+* `Lagrange.neg_one_pow_card_mul_eval_nodal_eq_prod`,
+  `Lagrange.neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio` and
+  `Lagrange.neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio`: the sign
+  factorisations `(-1) ^ #s p(c) = ∏ i ∈ s, (v i - c)` and
+  `(-1) ^ i p'(x i) = ∏_{j > i} (x i - x j) ∏_{j < i} (x j - x i)`, with its mirror image.
 * `Lagrange.eval_nodal_pos_of_forall_lt` and
   `Lagrange.neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt`: the sign of the nodal polynomial
   above and below all the nodes; `Lagrange.abs_eval_nodal_of_forall_ge` is the second as a formula
@@ -147,15 +157,34 @@ theorem sum_eval_nodal_erase_mul_div_eval_derivative_mul_eval_nodal {κ : Type*}
   rw [eval_nodal_eq_mul_eval_nodal_erase hj]
   field_simp
 
+/-- For nodes `x : ι → K` injective on `s`, a second family of nodes `y : κ → K` on `t : Finset κ`
+none of which is a node `x i`, and `F` with `F.degree < #s`, the sum over `i ∈ s` of
+`q(x i) F(x i) / (p'(x i) q(x i))` is the coefficient of `X ^ (#s - 1)` in `F`, where
+`p = nodal s x` and `q = nodal t y`: the factor `q(x i)` cancels, leaving the residue sum of
+`Lagrange.coeff_eq_sum`. -/
+theorem sum_eval_nodal_mul_div_eval_derivative_mul_eval_nodal {κ : Type*} {t : Finset κ}
+    {y : κ → K} (hx : Set.InjOn x s) (hxy : ∀ i ∈ s, ∀ k ∈ t, x i ≠ y k)
+    (hdeg : F.degree < #s) :
+    ∑ i ∈ s, (nodal t y).eval (x i) * F.eval (x i) /
+        ((derivative (nodal s x)).eval (x i) * (nodal t y).eval (x i)) =
+      F.coeff (#s - 1) := by
+  classical
+  rw [coeff_eq_sum hx hdeg]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have hq : (nodal t y).eval (x i) ≠ 0 := eval_nodal_not_at_node fun k hk ↦ hxy i hi k hk
+  rw [eval_nodal_derivative_eval_node_eq hi, eval_nodal (s := s.erase i)]
+  field_simp
+
 end Residues
 
 section Signs
 
 variable {K : Type*} [CommRing K] {M : ℕ} {x : Fin M → K}
 
-/-- The sign split of `p'(x i)` for nodes `x : Fin M → K` that will be strictly decreasing:
-`(-1) ^ i p'(x i) = ∏_{j > i} (x i - x j) * ∏_{j < i} (x j - x i)`. -/
-private theorem neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio (i : Fin M) :
+/-- The sign split of `p'(x i)` adapted to decreasing nodes `x : Fin M → K`:
+`(-1) ^ i p'(x i) = ∏_{j > i} (x i - x j) * ∏_{j < i} (x j - x i)`, where every factor is
+nonnegative when `x` is antitone. -/
+theorem neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio (i : Fin M) :
     (-1 : K) ^ (i : ℕ) * (derivative (nodal univ x)).eval (x i) =
       (∏ j ∈ Ioi i, (x i - x j)) * ∏ j ∈ Iio i, (x j - x i) := by
   rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal,
@@ -163,9 +192,10 @@ private theorem neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio (
     mul_left_comm, ← prod_neg]
   simp_rw [neg_sub]
 
-/-- The sign split of `p'(x i)` for nodes `x : Fin M → K` that will be strictly increasing:
-`(-1) ^ (M - 1 - i) p'(x i) = ∏_{j > i} (x j - x i) * ∏_{j < i} (x i - x j)`. -/
-private theorem neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio (i : Fin M) :
+/-- The sign split of `p'(x i)` adapted to increasing nodes `x : Fin M → K`:
+`(-1) ^ (M - 1 - i) p'(x i) = ∏_{j > i} (x j - x i) * ∏_{j < i} (x i - x j)`, where every factor
+is nonnegative when `x` is monotone. -/
+theorem neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio (i : Fin M) :
     (-1 : K) ^ (M - 1 - (i : ℕ)) * (derivative (nodal univ x)).eval (x i) =
       (∏ j ∈ Ioi i, (x j - x i)) * ∏ j ∈ Iio i, (x i - x j) := by
   rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal,
@@ -176,14 +206,14 @@ private theorem neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_I
 variable {ι : Type*} {s : Finset ι} {v : ι → K} {c : K}
 
 /-- The sign of the nodal polynomial at `c`: `(-1) ^ #s p(c) = ∏ i ∈ s, (v i - c)`. -/
-private theorem neg_one_pow_card_mul_eval_nodal_eq_prod (s : Finset ι) (v : ι → K) (c : K) :
+theorem neg_one_pow_card_mul_eval_nodal_eq_prod (s : Finset ι) (v : ι → K) (c : K) :
     (-1 : K) ^ #s * (nodal s v).eval c = ∏ i ∈ s, (v i - c) := by
   rw [eval_nodal, ← prod_const, ← prod_mul_distrib]
   simp_rw [neg_one_mul, neg_sub]
 
 section IsStrictOrderedRing
 
-variable [LinearOrder K] [IsStrictOrderedRing K]
+variable [PartialOrder K] [IsStrictOrderedRing K]
 
 /-- For strictly decreasing nodes `x 0 > x 1 > ...`,
 `(-1) ^ i * (derivative (nodal univ x)).eval (x i)` is positive. -/
