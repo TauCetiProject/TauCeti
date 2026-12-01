@@ -174,7 +174,7 @@ theorem hopfShriek_eq_or_eq_neg_hopfFiberClass
   rw [hc, (AddCircle.isFundamentalClass_fundamentalClass 1).isFundamentalClass_smul_iff
     (finrank_self ℝ), Int.isUnit_iff] at hα
   -- Pushing forward along `e` recovers the shriek of `μ`.
-  have he : x = (H.map (TopCat.ofHom (e : C(AddCircle (1 : ℝ), _)))).hom
+  have he : x = (H.map (TopCat.ofHom e.toContinuousMap)).hom
       ((H.map (TopCat.ofHom e.symm.toContinuousMap)).hom x) :=
     (congrArg (fun φ ↦ φ.hom x)
       (H.mapIso (TopCat.isoOfHomeo (X := _root_.TopCat.of (AddCircle (1 : ℝ))) e)).inv_hom_id).symm
