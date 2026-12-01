@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.GroupAction.DiagonalOrbits.Coset
+public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.Geometry.Lie.Subgroup.Quotient.OrbitProjection
 public import TauCeti.Geometry.Manifold.GroupAction.BalancedProduct
 
