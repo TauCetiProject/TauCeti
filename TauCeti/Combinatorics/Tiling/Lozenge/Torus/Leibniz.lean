@@ -49,6 +49,10 @@ the summand of `torusPartitionFunction` (`prod_edge_torusChoice_eq_prod`).
   `u ↦ torusColumn u (f u)` is bijective.
 * `TauCeti.IsTorusTiling.choiceEdges_torusChoice`: every torus tiling is `choiceEdges` of its
   directions.
+* `TauCeti.torusTilingEquivChoice`, `TauCeti.ncard_setOf_isTorusTiling`: torus tilings correspond
+  to the choices `f` making `u ↦ torusColumn u (f u)` bijective, and so are counted by them.
+* `TauCeti.IsTorusTiling.torusChoice_vadd`: translating a torus tiling by `v` shifts its directions
+  by the class of `v`.
 * `TauCeti.det_twistedKasteleyn_eq_sum`: **the Leibniz expansion**, `det K_{ab}` as a signed sum
   over torus tilings of their weights.
 * `TauCeti.torusTilingSign_eq_one_or_neg_one`: the signs are `±1`.
@@ -226,6 +230,13 @@ theorem IsTorusTiling.choiceEdges_torusChoice {M : Set TriEdge} (h : IsTorusTili
   · exact h.mem_iff_of_torusIndex_eq (by simp) _
   · exact h.mem_iff_of_torusIndex_eq (by simp) _
 
+/-- An edge lies in a torus tiling `M` iff its direction is the one `M` picks at the class of its
+white face. -/
+theorem IsTorusTiling.mem_iff_k_eq_torusChoice {M : Set TriEdge} (h : IsTorusTiling n₁ n₂ M)
+    {e : TriEdge} : e ∈ M ↔ e.k = torusChoice n₁ n₂ M (torusIndex n₁ n₂ e.whiteFace.v) := by
+  conv_lhs => rw [← h.choiceEdges_torusChoice]
+  exact mem_choiceEdges
+
 /-- The direction choice of a torus tiling makes `u ↦ torusColumn u (torusChoice M u)`
 bijective. -/
 theorem IsTorusTiling.bijective_torusColumn_torusChoice {M : Set TriEdge}
@@ -233,6 +244,51 @@ theorem IsTorusTiling.bijective_torusColumn_torusChoice {M : Set TriEdge}
     Function.Bijective fun u => torusColumn u (torusChoice n₁ n₂ M u) := by
   rw [← isTorusTiling_choiceEdges_iff, h.choiceEdges_torusChoice]
   exact h
+
+/-- **Translating a torus tiling shifts its directions.** The direction picked by `v +ᵥ M` at the
+white face of `u` is the one picked by `M` at `u − [v]`. -/
+theorem IsTorusTiling.torusChoice_vadd {M : Set TriEdge} (h : IsTorusTiling n₁ n₂ M) (v : ℤ × ℤ)
+    (u : Fin n₁ × Fin n₂) :
+    torusChoice n₁ n₂ (v +ᵥ M) u = torusChoice n₁ n₂ M (u - torusIndex n₁ n₂ v) := by
+  have key : ∀ k, (⟨torusPoint u, true⟩ : TriFace).edge k ∈ v +ᵥ M ↔
+      (⟨torusPoint (u - torusIndex n₁ n₂ v), true⟩ : TriFace).edge k ∈ M := fun k => by
+    rw [Set.mem_vadd_set_iff_neg_vadd_mem, TriFace.edge_mk_true, TriFace.edge_mk_true,
+      TriEdge.vadd_mk]
+    refine h.mem_iff_of_torusIndex_eq ?_ k
+    split_ifs <;> simp [map_add, map_neg, torusIndex_torusPoint, sub_eq_neg_add, add_assoc]
+  refine torusChoice_eq_of_unique ((key _).2 ((h.isTiling.edge_mem_iff_eq_torusChoice _).2 rfl))
+    fun k hk => (h.isTiling.edge_mem_iff_eq_torusChoice _).1 ((key k).1 hk)
+
+variable (n₁ n₂) in
+/-- **Torus tilings are their direction choices.** `M ↦ torusChoice M` is a bijection from the
+`n₁ × n₂` torus tilings onto the choices `f` of a direction at every white face of the fundamental
+domain for which `u ↦ torusColumn u (f u)` is bijective, with inverse `choiceEdges`. -/
+noncomputable def torusTilingEquivChoice :
+    {M : Set TriEdge // IsTorusTiling n₁ n₂ M} ≃
+      {f : Fin n₁ × Fin n₂ → Fin 3 // Function.Bijective fun u => torusColumn u (f u)} where
+  toFun M := ⟨torusChoice n₁ n₂ M, M.property.bijective_torusColumn_torusChoice⟩
+  invFun f := ⟨choiceEdges n₁ n₂ f, (isTorusTiling_choiceEdges_iff f.val).2 f.property⟩
+  left_inv M := Subtype.ext M.property.choiceEdges_torusChoice
+  right_inv f := Subtype.ext (torusChoice_choiceEdges f.val)
+
+@[simp] theorem coe_torusTilingEquivChoice_apply (M : {M : Set TriEdge // IsTorusTiling n₁ n₂ M}) :
+    (torusTilingEquivChoice n₁ n₂ M : Fin n₁ × Fin n₂ → Fin 3) = torusChoice n₁ n₂ M :=
+  (rfl)
+
+@[simp] theorem coe_torusTilingEquivChoice_symm_apply
+    (f : {f : Fin n₁ × Fin n₂ → Fin 3 // Function.Bijective fun u => torusColumn u (f u)}) :
+    ((torusTilingEquivChoice n₁ n₂).symm f : Set TriEdge) = choiceEdges n₁ n₂ f :=
+  (rfl)
+
+variable (n₁ n₂) in
+/-- **The number of torus tilings** is the number of direction choices `f` at the white faces of
+the fundamental domain for which `u ↦ torusColumn u (f u)` is bijective. -/
+theorem ncard_setOf_isTorusTiling :
+    {M : Set TriEdge | IsTorusTiling n₁ n₂ M}.ncard =
+      Nat.card
+        {f : Fin n₁ × Fin n₂ → Fin 3 // Function.Bijective fun u => torusColumn u (f u)} := by
+  rw [← Nat.card_coe_set_eq]
+  exact Nat.card_congr (torusTilingEquivChoice n₁ n₂)
 
 /-! ### The Leibniz expansion -/
 
