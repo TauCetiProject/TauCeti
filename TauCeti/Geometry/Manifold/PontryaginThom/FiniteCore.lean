@@ -34,8 +34,6 @@ orientations it has degree `0` (`TauCeti.Examples.PontryaginThomCircle.degree_tw
 
 ## Main results
 
-* `TauCeti.IsFramedTube.comp_prodMap_const`: the fibre of a framed tube over an isolated point of
-  its core is a framed tube around that point.
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_sum`: the collapse of a framed tube with
   finite core has degree the sum of the degrees of the collapses of its points.
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_modEq_card`: this degree is congruent to
@@ -54,37 +52,6 @@ open Function Metric Module Set Topology
 namespace TauCeti
 
 namespace IsFramedTube
-
-variable {S M V : Type*} [TopologicalSpace S] [TopologicalSpace M] [TopologicalSpace V] [Zero V]
-  {f : S → M} {τ : S × V → M}
-
-/-- **The tube around an isolated point of the core.** If `s` is an isolated point of the core
-`S` of a framed tube `τ : S × V → M`, then `v ↦ τ (s, v)` is a framed tube around the single point
-`f s`. -/
-theorem comp_prodMap_const (h : IsFramedTube f τ) {s : S} (hs : IsOpen ({s} : Set S)) :
-    IsFramedTube (fun _ : Unit ↦ f s) (τ ∘ Prod.map (fun _ : Unit ↦ s) id) := by
-  refine ⟨h.isOpenEmbedding.comp (IsOpenEmbedding.prodMap ?_ IsOpenEmbedding.id),
-    fun _ ↦ h.apply_zero s⟩
-  -- A map out of `Unit` is an open embedding exactly when its image is open.
-  refine IsOpenEmbedding.of_continuous_injective_isOpenMap continuous_const
-    (injective_of_subsingleton _) fun U _ ↦ ?_
-  rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
-  · simp
-  · rwa [Subsingleton.eq_univ_of_nonempty ⟨u, hu⟩, image_univ, range_const]
-
-/-- Near a point `f s` of the core, the collapse of the tube `τ` agrees with the collapse of the
-tube `v ↦ τ (s, v)` around the single point `f s`: on the open set `τ ({s} × V)` both read the
-normal coordinate. -/
-theorem pontryaginThomCollapse_eventuallyEq_comp_prodMap_const (h : IsFramedTube f τ) {s : S}
-    (hs : IsOpen ({s} : Set S)) :
-    pontryaginThomCollapse τ =ᶠ[𝓝 (f s)]
-      pontryaginThomCollapse (τ ∘ Prod.map (fun _ : Unit ↦ s) id) := by
-  have hs' := h.comp_prodMap_const hs
-  filter_upwards [hs'.isOpenEmbedding.isOpenMap.isOpen_range.mem_nhds
-    ⟨((), 0), hs'.apply_zero ()⟩] with m hm
-  obtain ⟨⟨u, v⟩, rfl⟩ := hm
-  rw [pontryaginThomCollapse_apply hs'.isOpenEmbedding.injective, comp_apply, Prod.map_apply,
-    pontryaginThomCollapse_apply h.isOpenEmbedding.injective, id]
 
 variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {k : ℕ}
@@ -133,8 +100,7 @@ theorem degree_pontryaginThomSphereMap_modEq_card {S : Type} [TopologicalSpace S
   -- Each framed point contributes `±1`, which is `1` modulo `2`.
   rcases (h.comp_prodMap_const (isOpen_discrete {s}))
     |>.degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one o o' hE s₀ hk with hs | hs <;>
-    rw [hs]
-  · decide
+    simp [hs, Int.ModEq]
 
 end IsFramedTube
 

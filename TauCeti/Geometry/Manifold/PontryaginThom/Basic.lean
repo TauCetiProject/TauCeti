@@ -60,6 +60,9 @@ induced by `A⁻¹` (`TauCeti.pontryaginThomSphereMap_comp_prodUnitsHomeomorph_c
   section.
 * `TauCeti.pontryaginThomCollapse τ`: the Pontryagin–Thom collapse `M → OnePoint V`.
 * `TauCeti.IsFramedTube.isEmbedding`: the core of a framed tube is an embedding.
+* `TauCeti.IsFramedTube.comp_prodMap_const`: the fibre of a framed tube over an isolated point of
+  its core is a framed tube around that point, and near that point the two collapses agree
+  (`TauCeti.IsFramedTube.pontryaginThomCollapse_eventuallyEq_comp_prodMap_const`).
 * `TauCeti.isLocalHomeomorphOn_pontryaginThomCollapse_comp`: the collapse along a map
   is a local homeomorphism where the normal coordinate of the map is.
 * `TauCeti.pontryaginThomCollapseMap`: the collapse as a continuous map.
@@ -183,6 +186,34 @@ theorem continuous (h : IsFramedTube f τ) : Continuous f :=
 /-- The core of a framed tube around a compact space, in a Hausdorff space, is closed. -/
 theorem isClosed_range [CompactSpace S] [T2Space M] (h : IsFramedTube f τ) : IsClosed (range f) :=
   (isCompact_range h.continuous).isClosed
+
+/-- **The tube around an isolated point of the core.** If `s` is an isolated point of the core
+`S` of a framed tube `τ : S × V → M`, then `v ↦ τ (s, v)` is a framed tube around the single point
+`f s`. -/
+theorem comp_prodMap_const (h : IsFramedTube f τ) {s : S} (hs : IsOpen ({s} : Set S)) :
+    IsFramedTube (fun _ : Unit ↦ f s) (τ ∘ Prod.map (fun _ : Unit ↦ s) id) := by
+  refine ⟨h.isOpenEmbedding.comp (IsOpenEmbedding.prodMap ?_ IsOpenEmbedding.id),
+    fun _ ↦ h.apply_zero s⟩
+  -- A map out of `Unit` is an open embedding exactly when its image is open.
+  refine IsOpenEmbedding.of_continuous_injective_isOpenMap continuous_const
+    (injective_of_subsingleton _) fun U _ ↦ ?_
+  rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
+  · simp
+  · rwa [Subsingleton.eq_univ_of_nonempty ⟨u, hu⟩, image_univ, range_const]
+
+/-- Near a point `f s` of the core, the collapse of the tube `τ` agrees with the collapse of the
+tube `v ↦ τ (s, v)` around the single point `f s`: on the open set `τ ({s} × V)` both read the
+normal coordinate. -/
+theorem pontryaginThomCollapse_eventuallyEq_comp_prodMap_const (h : IsFramedTube f τ) {s : S}
+    (hs : IsOpen ({s} : Set S)) :
+    pontryaginThomCollapse τ =ᶠ[𝓝 (f s)]
+      pontryaginThomCollapse (τ ∘ Prod.map (fun _ : Unit ↦ s) id) := by
+  have hs' := h.comp_prodMap_const hs
+  filter_upwards [hs'.isOpenEmbedding.isOpenMap.isOpen_range.mem_nhds
+    ⟨((), 0), hs'.apply_zero ()⟩] with m hm
+  obtain ⟨⟨u, v⟩, rfl⟩ := hm
+  rw [pontryaginThomCollapse_apply hs'.isOpenEmbedding.injective, comp_apply, Prod.map_apply,
+    pontryaginThomCollapse_apply h.isOpenEmbedding.injective, id]
 
 /-- A map of the ambient spaces carrying the tube `τ'` to the tube `τ` fibrewise carries the core
 of `τ'` into the core of `τ`. -/

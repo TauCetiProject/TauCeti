@@ -21,12 +21,14 @@ signs of the two framings
 * With framings of the same orientation the collapse has degree `±2`
   (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube`). The tube is the right half circle
   `u ↦ (1, u) / ‖(1, u)‖` around `e₀` and its image under the antipodal map around `-e₀`. The
-  antipodal map of the circle is homotopic to the identity, so it has degree `1`, and the two
+  antipodal map of the circle is homotopic to the identity, through the rotations by the angles
+  `π t`, since the rotation `(x, y) ↦ (-y, x)` by a right angle is a unit tangent field; so it has
+  degree `1` (`TauCeti.HomologicalOrientation.degree_neg_id_of_inner_eq_zero`), and the two
   framings have the same sign.
 * Reversing the framing at `-e₀` gives a collapse of degree `0`
   (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube'`): the reversed framing has the
   opposite sign (`TauCeti.degree_pontryaginThomSphereMap_comp_prodUnitsHomeomorph_const`).
-* With no framed point at all, the collapse is the constant map, of degree `0`.
+* With no framed point at all, the collapse is the constant map to the basepoint, of degree `0`.
 
 The tubes are open embeddings by invariance of domain
 (`Continuous.isOpenEmbedding_of_injective`). The sign of the degree in the first case depends on
@@ -150,24 +152,23 @@ variable (o : HomologicalOrientation 𝕊¹ (EuclideanSpace ℝ (Fin 1)) 1)
 private theorem connectedSpace_circle : ConnectedSpace 𝕊¹ :=
   connectedSpace_euclideanSphere (by simp)
 
-/-- The antipodal map of the circle has degree `1`: it is homotopic to the identity, through the
-rotations by the angles `π t`. -/
-private theorem degree_neg_id :
-    o.degree o finrank_euclideanSpace_fin (-ContinuousMap.id 𝕊¹) = 1 := by
-  have : Nonempty 𝕊¹ := (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  -- The rotation `(x, y) ↦ (-y, x)` by a right angle is a unit normal field along the identity.
-  let J : EuclideanSpace ℝ (Fin (1 + 1)) → EuclideanSpace ℝ (Fin (1 + 1)) := fun x ↦
-    -(x 1) • EuclideanSpace.single 0 1 + x 0 • EuclideanSpace.single 1 1
-  have hJ : ∀ x, ‖J x‖ = ‖x‖ := fun x ↦ by
-    simp [EuclideanSpace.norm_eq, Fin.sum_univ_two, J, add_comm]
-  let v : C(𝕊¹, 𝕊¹) := ⟨fun x ↦ ⟨J x, by simp [hJ]⟩, by unfold J; fun_prop⟩
-  have hv : ∀ x, inner ℝ ((ContinuousMap.id 𝕊¹ x : 𝕊¹) : EuclideanSpace ℝ (Fin (1 + 1)))
-      (v x : EuclideanSpace ℝ (Fin (1 + 1))) = 0 := fun x ↦ by
-    simp [v, J, PiLp.inner_apply, Fin.sum_univ_two]
-    ring
-  obtain ⟨H⟩ := ContinuousMap.homotopic_neg_of_inner_eq_zero (ContinuousMap.id 𝕊¹) v hv
-  rw [← o.degree_eq_of_homotopy o _ finrank_euclideanSpace_fin H H.continuous.isProperMap,
-    o.degree_id]
+/-- The rotation `(x, y) ↦ (-y, x)` of `ℝ²` by a right angle. -/
+private def rotVec (x : EuclideanSpace ℝ (Fin (1 + 1))) : EuclideanSpace ℝ (Fin (1 + 1)) :=
+  -(x 1) • EuclideanSpace.single 0 1 + x 0 • EuclideanSpace.single 1 1
+
+private theorem norm_rotVec (x : EuclideanSpace ℝ (Fin (1 + 1))) : ‖rotVec x‖ = ‖x‖ := by
+  simp [EuclideanSpace.norm_eq, Fin.sum_univ_two, rotVec, add_comm]
+
+/-- The rotation of the circle by a right angle. -/
+private def rotate : C(𝕊¹, 𝕊¹) :=
+  ⟨fun x ↦ ⟨rotVec x, by simp [norm_rotVec]⟩, by unfold rotVec; fun_prop⟩
+
+/-- The rotation by a right angle is a unit tangent field of the circle. -/
+private theorem inner_rotate (x : 𝕊¹) :
+    inner ℝ (x : EuclideanSpace ℝ (Fin (1 + 1)))
+      (rotate x : EuclideanSpace ℝ (Fin (1 + 1))) = 0 := by
+  simp [rotate, rotVec, PiLp.inner_apply, Fin.sum_univ_two]
+  ring
 
 variable (s₀ : 𝕊¹)
 
@@ -196,7 +197,7 @@ private theorem degree_twoPointTube_false :
       finrank_euclideanSpace_fin (map_continuous _).isProperMap (map_continuous _).isProperMap]
   have hneg : ((Homeomorph.neg 𝕊¹).symm : C(𝕊¹, 𝕊¹)) = -ContinuousMap.id 𝕊¹ :=
     ContinuousMap.ext fun _ ↦ by simp
-  rw [hneg, degree_neg_id o, mul_one]
+  rw [hneg, o.degree_neg_id_of_inner_eq_zero _ rotate inner_rotate, mul_one]
 
 /-- **Two framed points of the circle with framings of the same orientation.** The collapse
 `S¹ → S¹` of the framed tube around `e₀` and `-e₀` given by the right half circle and its
@@ -245,13 +246,16 @@ theorem degree_twoPointTube' :
       simp [A]
     rw [ContinuousLinearMap.det, hA, LinearMap.det_smul, LinearMap.det_id, finrank_fin_fun]
     norm_num
-  simp only [hdet, Left.neg_neg_iff, zero_lt_one, sign_neg, SignType.coe_neg, SignType.coe_one,
-    neg_mul, one_mul]
   -- The two summands are the collapses of the same tube, with the signs `1` and `-1`.
-  exact add_neg_cancel _
+  simp [hdet]
 
 /-- **An empty framed submanifold.** With no framed point, the collapse `S¹ → S¹` is the constant
-map, of degree `0`. -/
+map to the basepoint: the tube is empty, so every point lies outside it. -/
+example {τ : Empty × (Fin 1 → ℝ) → 𝕊¹} (h : IsFramedTube Empty.elim τ) :
+    pontryaginThomSphereMap h.isOpenEmbedding s₀ = ContinuousMap.const 𝕊¹ s₀ :=
+  ContinuousMap.ext fun _ ↦ pontryaginThomSphereMap_of_notMem_range _ _ (by simp)
+
+/-- **An empty framed submanifold.** With no framed point, the collapse `S¹ → S¹` has degree `0`. -/
 example {τ : Empty × (Fin 1 → ℝ) → 𝕊¹} (h : IsFramedTube Empty.elim τ) :
     o.degree o finrank_euclideanSpace_fin (pontryaginThomSphereMap h.isOpenEmbedding s₀) = 0 := by
   simp [h.degree_pontryaginThomSphereMap_eq_sum o o finrank_euclideanSpace_fin s₀ le_rfl]
