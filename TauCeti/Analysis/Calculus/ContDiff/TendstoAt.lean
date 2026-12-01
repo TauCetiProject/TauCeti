@@ -33,13 +33,13 @@ composing with a fixed `C^n` map preserves `C^n` convergence on open sets
   `TauCeti.tendstoContDiffAt_infty`.
 * `TauCeti.TendstoContDiffAt.tendsto`, `TauCeti.TendstoContDiffAt.tendsto_fderiv`: convergence
   of the values and of the first derivatives.
-* `TauCeti.TendstoContDiffAt.fderiv_right`: `C^(k+1)` convergence of a family gives `C^k`
-  convergence of its first derivatives.
+* `TauCeti.TendstoContDiffAt.fderiv_right`: `C^n` convergence of a family gives `C^m`
+  convergence of its first derivatives for `m + 1 ≤ n`.
 * `ContDiffAt.tendstoContDiffAt_const`: a constant family converges to its value.
 * `TauCeti.TendstoContDiffAt.comp`, `TauCeti.TendstoContDiffAt.prodMk`: stability under
   composition and pairing; `TauCeti.TendstoContDiffAt.comp_of_contDiffOn` and
   `TauCeti.TendstoContDiffAt.prodMk_of_contDiffOn` take the regularity side conditions from
-  `C^k` regularity on open sets.
+  `C^n` regularity on open sets.
 * `TauCeti.TendstoContDiffAt.comp_tendsto`: reindexing along a convergent parameter map.
 * `TauCeti.tendstoLocallyUniformlyOn_iteratedFDeriv_comp`: composing a family converging in `C^n`
   on an open set with a fixed `C^n` map.
@@ -163,10 +163,10 @@ theorem tendsto_fderiv (h : TendstoContDiffAt 𝕜 n f f₀ l x₀) (hn : 1 ≤ 
   simpa only [Function.comp_def, continuousMultilinearCurryFin1_iteratedFDeriv_one] using
     ((continuousMultilinearCurryFin1 𝕜 E F).continuous.tendsto _).comp (h 1 (by exact_mod_cast hn))
 
-/-- For finite `k`, `C^(k+1)` convergence of a family gives `C^k` convergence of the family of
-first derivatives. -/
-theorem fderiv_right {k : ℕ} (h : TendstoContDiffAt 𝕜 ((k + 1 : ℕ) : ℕ∞) f f₀ l x₀) :
-    TendstoContDiffAt 𝕜 k (fun i ↦ _root_.fderiv 𝕜 (f i)) (_root_.fderiv 𝕜 f₀) l x₀ := by
+/-- `C^n` convergence of a family gives `C^m` convergence of the family of first derivatives
+whenever `m + 1 ≤ n`. -/
+theorem fderiv_right (h : TendstoContDiffAt 𝕜 n f f₀ l x₀) (hmn : m + 1 ≤ n) :
+    TendstoContDiffAt 𝕜 m (fun i ↦ _root_.fderiv 𝕜 (f i)) (_root_.fderiv 𝕜 f₀) l x₀ := by
   rw [tendstoContDiffAt_iff]
   intro j hj
   let L := continuousMultilinearCurryRightEquiv' 𝕜 j E F
@@ -174,8 +174,9 @@ theorem fderiv_right {k : ℕ} (h : TendstoContDiffAt 𝕜 ((k + 1 : ℕ) : ℕ�
       L (iteratedFDeriv 𝕜 (j + 1) g y) = iteratedFDeriv 𝕜 j (_root_.fderiv 𝕜 g) y := by
     simp only [iteratedFDeriv_succ_eq_comp_right, Function.comp_apply, L,
       LinearIsometryEquiv.apply_symm_apply]
-  have hle : ((j + 1 : ℕ) : ℕ∞) ≤ ((k + 1 : ℕ) : ℕ∞) := by
-    exact_mod_cast Nat.succ_le_succ (by exact_mod_cast hj)
+  have hle : ((j + 1 : ℕ) : ℕ∞) ≤ n := by
+    push_cast
+    exact (add_le_add_left hj 1).trans hmn
   simpa only [Function.comp_def, hL] using
     (L.continuous.tendsto _).comp (h.tendsto_iteratedFDeriv hle)
 
@@ -210,18 +211,18 @@ theorem TendstoContDiffAt.comp {g : ι → F → G} {g₀ : F → G} {f : ι →
   filter_upwards [hgd, hfd] with p hgp hfp
   exact (iteratedFDeriv_comp hgp hfp hk').symm
 
-/-- **`C^k` convergence is preserved by composition on open windows.** This is
-`TauCeti.TendstoContDiffAt.comp` with its regularity side conditions supplied by `C^k`
+/-- **`C^n` convergence is preserved by composition on open windows.** This is
+`TauCeti.TendstoContDiffAt.comp` with its regularity side conditions supplied by `C^n`
 regularity on open sets `S` and `T`; the limit and eventually every member of the inner family
 must map `S` into `T`. -/
-theorem TendstoContDiffAt.comp_of_contDiffOn {k : ℕ} {S : Set E} {T : Set F} (hS : IsOpen S)
+theorem TendstoContDiffAt.comp_of_contDiffOn {S : Set E} {T : Set F} (hS : IsOpen S)
     (hT : IsOpen T) {f : ι → E → F} {g : ι → F → G} {f₀ : E → F} {g₀ : F → G} {x₀ : E}
-    (hx : x₀ ∈ S) (hf₀ : ContDiffOn 𝕜 k f₀ S) (hg₀ : ContDiffOn 𝕜 k g₀ T) (hM : MapsTo f₀ S T)
-    (hfg : ∀ᶠ i in l, ContDiffOn 𝕜 k (f i) S ∧ ContDiffOn 𝕜 k (g i) T ∧ MapsTo (f i) S T)
-    (hf : TendstoContDiffAt 𝕜 k f f₀ l x₀) (hg : TendstoContDiffAt 𝕜 k g g₀ l (f₀ x₀)) :
-    TendstoContDiffAt 𝕜 k (fun i ↦ g i ∘ f i) (g₀ ∘ f₀) l x₀ := by
+    (hx : x₀ ∈ S) (hf₀ : ContDiffOn 𝕜 n f₀ S) (hg₀ : ContDiffOn 𝕜 n g₀ T) (hM : MapsTo f₀ S T)
+    (hfg : ∀ᶠ i in l, ContDiffOn 𝕜 n (f i) S ∧ ContDiffOn 𝕜 n (g i) T ∧ MapsTo (f i) S T)
+    (hf : TendstoContDiffAt 𝕜 n f f₀ l x₀) (hg : TendstoContDiffAt 𝕜 n g g₀ l (f₀ x₀)) :
+    TendstoContDiffAt 𝕜 n (fun i ↦ g i ∘ f i) (g₀ ∘ f₀) l x₀ := by
   have hE : ∀ᶠ p : ι × E in l ×ˢ 𝓝 x₀,
-      ContDiffAt 𝕜 k (g p.1) (f p.1 p.2) ∧ ContDiffAt 𝕜 k (f p.1) p.2 := by
+      ContDiffAt 𝕜 n (g p.1) (f p.1 p.2) ∧ ContDiffAt 𝕜 n (f p.1) p.2 := by
     filter_upwards [tendsto_fst.eventually hfg, tendsto_snd.eventually (hS.mem_nhds hx)]
       with p hp hy
     exact ⟨(hp.2.1 _ (hp.2.2 hy)).contDiffAt (hT.mem_nhds (hp.2.2 hy)),
@@ -246,14 +247,14 @@ theorem TendstoContDiffAt.prodMk {f : ι → E → F} {f₀ : E → F} {g : ι �
   filter_upwards [hfd, hgd] with p hfp hgp
   exact (iteratedFDeriv_prodMk hfp hgp hk').symm
 
-/-- **`C^k` convergence of pairs on an open window.** This is `TauCeti.TendstoContDiffAt.prodMk`
-with its regularity side conditions supplied by `C^k` regularity on an open set `S`. -/
-theorem TendstoContDiffAt.prodMk_of_contDiffOn {k : ℕ} {S : Set E} (hS : IsOpen S)
+/-- **`C^n` convergence of pairs on an open window.** This is `TauCeti.TendstoContDiffAt.prodMk`
+with its regularity side conditions supplied by `C^n` regularity on an open set `S`. -/
+theorem TendstoContDiffAt.prodMk_of_contDiffOn {S : Set E} (hS : IsOpen S)
     {f : ι → E → F} {g : ι → E → G} {f₀ : E → F} {g₀ : E → G} {x₀ : E} (hx : x₀ ∈ S)
-    (hf₀ : ContDiffOn 𝕜 k f₀ S) (hg₀ : ContDiffOn 𝕜 k g₀ S)
-    (hf : ∀ᶠ i in l, ContDiffOn 𝕜 k (f i) S) (hg : ∀ᶠ i in l, ContDiffOn 𝕜 k (g i) S)
-    (hfJ : TendstoContDiffAt 𝕜 k f f₀ l x₀) (hgJ : TendstoContDiffAt 𝕜 k g g₀ l x₀) :
-    TendstoContDiffAt 𝕜 k (fun i y ↦ (f i y, g i y)) (fun y ↦ (f₀ y, g₀ y)) l x₀ := by
+    (hf₀ : ContDiffOn 𝕜 n f₀ S) (hg₀ : ContDiffOn 𝕜 n g₀ S)
+    (hf : ∀ᶠ i in l, ContDiffOn 𝕜 n (f i) S) (hg : ∀ᶠ i in l, ContDiffOn 𝕜 n (g i) S)
+    (hfJ : TendstoContDiffAt 𝕜 n f f₀ l x₀) (hgJ : TendstoContDiffAt 𝕜 n g g₀ l x₀) :
+    TendstoContDiffAt 𝕜 n (fun i y ↦ (f i y, g i y)) (fun y ↦ (f₀ y, g₀ y)) l x₀ := by
   have hSx : ∀ᶠ q : ι × E in l ×ˢ 𝓝 x₀, q.2 ∈ S := tendsto_snd.eventually (hS.mem_nhds hx)
   exact hfJ.prodMk hgJ
     ((hSx.and (tendsto_fst.eventually hf)).mono fun q h ↦ (h.2 _ h.1).contDiffAt (hS.mem_nhds h.1))
