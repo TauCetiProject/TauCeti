@@ -17,7 +17,8 @@ import TauCeti.FieldTheory.Finite.MinpolyOrbit
 Let `k` be a finite field with `q` elements, `K` a field extension of `k`, and `T : MulChar K ℂ` a
 multiplicative character. For a polynomial `P ∈ k[X]` of degree `d`, let `x ∈ K` be chosen via
 `Classical.epsilon` among the roots of `P` in `K` (so `x` is a root of `P` whenever `P` has a root
-in `K`, for instance when `K` is algebraically closed; otherwise `x` is arbitrary and the value is
+in `K`, for instance when `K` is algebraically closed and `P` is nonconstant; otherwise `x` is
+arbitrary and the value is
 unspecified), and let `θ_x = T.thetaChar (q ^ d - 1) x` be the root-indexed character from
 `TauCeti.NumberTheory.MulChar.ThetaChar`. **Green's cuspidal function** of `P` is
 
@@ -26,7 +27,7 @@ unspecified), and let `θ_x = T.thetaChar (q ^ d - 1) x` be the root-indexed cha
 the signed rank-`d` part of `TauCeti.HallAlgebra.greenCuspidal K θ_x`.
 
 This file defines `TauCeti.HallAlgebra.greenTau` and proves its basic structural properties:
-vanishing off degree `deg P` (`greenTau_apply_of_dim_ne`), cuspidality (`isCuspidal_greenTau`),
+vanishing off degree `deg P` (`greenTau_eq_zero_of_dim_ne`), cuspidality (`isCuspidal_greenTau`),
 compatibility of `greenCuspidal` in any positive rank `n` with powering a `(q ^ n - 1)`-th root of
 unity (`rankPart_greenCuspidal_thetaChar_pow`), and independence of `τ_P` from the choice of root
 `x ∈ K` when `K` is algebraically closed and `P` is irreducible with `P(0) ≠ 0` (`greenTau_eq`).
@@ -37,7 +38,8 @@ unity (`rankPart_greenCuspidal_thetaChar_pow`), and independence of `τ_P` from 
 
 ## Main results
 
-* `TauCeti.HallAlgebra.greenTau_apply_of_dim_ne`: `τ_P` vanishes on classes of dimension `≠ deg P`.
+* `TauCeti.HallAlgebra.greenTau_eq_zero_of_dim_ne`: `τ_P` vanishes on classes of
+  dimension `≠ deg P`.
 * `TauCeti.HallAlgebra.isCuspidal_greenTau`: `τ_P` is cuspidal.
 * `TauCeti.HallAlgebra.rankPart_greenCuspidal_thetaChar_pow`: in rank `n ≠ 0`, for any
   `(q ^ n - 1)`-th root of unity `x ∈ K` and `a ≠ 0`, replacing `x` by `x ^ a` agrees with
@@ -71,8 +73,8 @@ variable {k : Type*} [Field k] [Finite k] {K : Type*} [Field K] [Algebra k K]
 /-- Green's cuspidal function `τ_P`: `(-1) ^ deg P` times the rank-`deg P` part of
 `greenCuspidal K (T.thetaChar (|k| ^ deg P - 1) x)`, where `x ∈ K` is chosen by `Classical.epsilon`
 among the roots of `P` in `K`. This is meaningful when `P` has a root in `K` (for example, when `K`
-is algebraically closed, in which case `greenTau_eq` shows it is independent of the chosen root
-for irreducible `P` with `P(0) ≠ 0`); otherwise the value is unspecified. -/
+is algebraically closed and `P` is nonconstant; for irreducible `P` with `P(0) ≠ 0`, `greenTau_eq`
+shows it is independent of the chosen root); otherwise the value is unspecified. -/
 noncomputable def greenTau (T : MulChar K ℂ) (P : k[X]) : HallAlgebra k :=
   (-1 : ℂ) ^ P.natDegree •
     rankPart P.natDegree
@@ -81,7 +83,7 @@ noncomputable def greenTau (T : MulChar K ℂ) (P : k[X]) : HallAlgebra k :=
 
 /-- Green's cuspidal function `τ_P` vanishes on classes whose dimension differs from `deg P`. -/
 @[simp]
-theorem greenTau_apply_of_dim_ne (T : MulChar K ℂ) (P : k[X]) {c : SimilarityClass k}
+theorem greenTau_eq_zero_of_dim_ne (T : MulChar K ℂ) (P : k[X]) {c : SimilarityClass k}
     (hc : c.dim ≠ P.natDegree) : greenTau T P c = 0 := by
   simp [greenTau, rankPart_apply, hc]
 
