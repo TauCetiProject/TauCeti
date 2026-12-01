@@ -15,6 +15,7 @@ import Mathlib.Topology.MetricSpace.Ultra.Basic
 import TauCeti.Algebra.Polynomial.Semiconj
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
