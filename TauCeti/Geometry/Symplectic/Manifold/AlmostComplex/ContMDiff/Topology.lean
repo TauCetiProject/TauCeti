@@ -62,10 +62,12 @@ the structures compatible with `σ`.
   compact manifold and `G_δ` on a Lindelöf manifold.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isClosed_setOf_invariant_frameTopology`: invariance is
   closed.
-* `TauCeti.ContMDiffAlmostComplexStructure.isClosed_setOf_forall_mem_tangentSpace_frameTopology`
-  and, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-  `isClosed_setOf_forall_mem_compatibleTangentSpace_frameTopology`: the variations of a structure,
-  and its variations among compatible structures, form closed sets of sections.
+* In the namespace `TauCeti.ContMDiffAlmostComplexStructure`,
+  `isClosed_setOf_forall_mem_tangentSpace_contMDiffSection_frameTopology`, and in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`,
+  `isClosed_setOf_forall_mem_compatibleTangentSpace_contMDiffSection_frameTopology`: the
+  variations of a structure, and its variations among compatible structures, form closed sets of
+  sections.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.baireSpace_tames_frameTopology`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.baireSpace_compatible_frameTopology`: on a Lindelöf
   manifold with finite-dimensional model, the tame and the compatible `Cⁿ` structures form Baire
@@ -240,7 +242,7 @@ theorem isHomeomorph_smoothEquiv_frameTopology :
 almost complex structure `J₀` at every point, `Y J₀ + J₀ Y = 0`, form a closed set in the compact
 derivative topology. These sections are the variations of `J₀` and the model of its Cayley chart
 (`TauCeti.ContMDiffAlmostComplexStructure.cayleyEquiv`). -/
-theorem isClosed_setOf_forall_mem_tangentSpace_frameTopology {m : ℕ∞}
+theorem isClosed_setOf_forall_mem_tangentSpace_contMDiffSection_frameTopology {m : ℕ∞}
     (J₀ : ContMDiffAlmostComplexStructure I n M) (hcover : ∀ x, ∃ i, x ∈ U i) :
     let _ := ContMDiffSection.frameTopology (I := I) (n := m) e U hU
     IsClosed {Y : Cₛ^m⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯ |
@@ -335,7 +337,7 @@ compatible tangent space of a `Cⁿ` almost complex structure `J₀` for a nonde
 two-form `σ`, that is anticommuting with `J₀` and skew-adjoint for `σ`, form a closed set in the
 compact derivative topology. These sections are the variations of `J₀` among the structures
 compatible with `σ`. -/
-theorem isClosed_setOf_forall_mem_compatibleTangentSpace_frameTopology {m : ℕ∞}
+theorem isClosed_setOf_forall_mem_compatibleTangentSpace_contMDiffSection_frameTopology {m : ℕ∞}
     (J₀ : ContMDiffAlmostComplexStructure I n M) (hcover : ∀ x, ∃ i, x ∈ U i) :
     let _ := ContMDiffSection.frameTopology (I := I) (n := m) e U hU
     IsClosed {Y : Cₛ^m⟮I; E →L[ℝ] E, fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯ |
@@ -353,8 +355,8 @@ theorem isClosed_setOf_forall_mem_compatibleTangentSpace_frameTopology {m : ℕ�
       AlmostComplexStructure.mem_tangentSpace_iff_apply, symplecticFormAt_apply,
       ContinuousLinearMap.coe_coe, forall_and]
   rw [hset]
-  refine (ContMDiffAlmostComplexStructure.isClosed_setOf_forall_mem_tangentSpace_frameTopology e U
-    hU J₀ hcover).inter ?_
+  refine (J₀.isClosed_setOf_forall_mem_tangentSpace_contMDiffSection_frameTopology e U hU
+    hcover).inter ?_
   simp only [ofPred_forall]
   refine isClosed_iInter fun x ↦ isClosed_iInter fun v ↦ isClosed_iInter fun w ↦ ?_
   have hx := ContMDiffSection.continuous_eval_const (I := I) (n := m) e U hU hcover x
