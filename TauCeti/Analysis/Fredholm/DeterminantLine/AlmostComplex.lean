@@ -248,16 +248,6 @@ theorem IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
   have := hA'F.finite_coker
   -- The segments from `A` to `B` and from `A'` to `B'` are conjugate at every time.
   have hS := comp_segment_eq_segment_comp e₁ e₂ hAe hBe
-  -- Transport along a square followed by the identification of equal targets is transport along
-  -- the square with the identified source.
-  have key {f₁ f₂ : E →ₗ[ℝ] F} {g₁ g₂ : E' →ₗ[ℝ] F'} (hf : f₁ = f₂) (hg : g₁ = g₂)
-      (h₁ : g₁ ∘ₗ e₁.toLinearEquiv.toLinearMap = e₂.toLinearEquiv.toLinearMap ∘ₗ f₁)
-      (h₂ : g₂ ∘ₗ e₁.toLinearEquiv.toLinearMap = e₂.toLinearEquiv.toLinearMap ∘ₗ f₂)
-      (v : f₁.detLine) :
-      LinearMap.detLineCongrOfEq hg (f₁.detLineCongr _ _ h₁ v) =
-        f₂.detLineCongr _ _ h₂ (LinearMap.detLineCongrOfEq hf v) := by
-    subst hf hg
-    simp only [LinearMap.detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
   obtain ⟨z, hz, hz0⟩ := hA.exists_isComplexPositiveDetLine
   have hAe' : (A' : E' →ₗ[ℝ] F') ∘ₗ e₁.toLinearEquiv.toLinearMap =
       e₂.toLinearEquiv.toLinearMap ∘ₗ (A : E →ₗ[ℝ] F) :=
@@ -271,16 +261,18 @@ theorem IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
   have hT' : Continuous fun t : ℝ ↦ A' + t • (B' - A') := by fun_prop
   -- Move the starting point of the transport along `A' + t (B' - A')` to that along
   -- `A + t (B - A)`, conjugated at time `0`.
-  rw [show rayOfNeZero ℝ (LinearMap.detLineCongrOfEq _
-      ((A : E →ₗ[ℝ] F).detLineCongr e₁.toLinearEquiv e₂.toLinearEquiv hAe' z)) _ =
+  have h₀ : rayOfNeZero ℝ (LinearMap.detLineCongrOfEq
+      (g := ((A' + (0 : ℝ) • (B' - A') : E' →L[ℝ] F') : E' →ₗ[ℝ] F')) (by rw [zero_smul, add_zero])
+      ((A : E →ₗ[ℝ] F).detLineCongr e₁.toLinearEquiv e₂.toLinearEquiv hAe' z))
+      ((LinearEquiv.map_ne_zero_iff _).2 ((LinearEquiv.map_ne_zero_iff _).2 hz0)) =
     Module.Ray.map (((A + (0 : ℝ) • (B - A) : E →L[ℝ] F) : E →ₗ[ℝ] F).detLineCongr
       e₁.toLinearEquiv e₂.toLinearEquiv (hS 0))
       (rayOfNeZero ℝ (LinearMap.detLineCongrOfEq (by rw [zero_smul, add_zero]) z)
-        ((LinearEquiv.map_ne_zero_iff _).2 hz0)) by
+        ((LinearEquiv.map_ne_zero_iff _).2 hz0)) := by
     rw [Module.Ray.map_apply]
     congr 1
-    exact key _ _ _ _ z,
-    detLineOrientationTransport_map_detLineCongr (T := fun t : ℝ ↦ A + t • (B - A))
+    exact LinearMap.detLineCongrOfEq_detLineCongr _ _ _ _ _ _ z
+  rw [h₀, detLineOrientationTransport_map_detLineCongr (T := fun t : ℝ ↦ A + t • (B - A))
       (S := fun t : ℝ ↦ A' + t • (B' - A')) (e₁ := fun _ ↦ e₁) (e₂ := fun _ ↦ e₂)
       hT.continuousOn (fun t _ ↦ hAF.add_of_isCompactOperator (by simpa using hK.smul t))
       hT'.continuousOn (fun t _ ↦ hA'F.add_of_isCompactOperator (by simpa using hK'.smul t))
@@ -290,7 +282,7 @@ theorem IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
   induction o using Module.Ray.ind with | h v hv => ?_
   simp only [Module.Ray.map_apply]
   congr 1
-  exact (key _ _ _ _ v).symm
+  exact (LinearMap.detLineCongrOfEq_detLineCongr _ _ _ _ _ _ v).symm
 
 end Congr
 
