@@ -8,9 +8,7 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.Defs
-import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 # A pigeonhole on scales
@@ -74,16 +72,15 @@ theorem exists_mem_Icc_forall_mul_lt_or_mul_le (T : Finset 𝕜) {A U : 𝕜} (h
         · exact hy b hb
 
 /-- **A pigeonhole on scales.** Let `2 B ≥ 1`, `U ≥ 0` and let `T` be a finite set of at most `R`
-elements of a linearly ordered semifield. Then some `y ∈ [U / (2 ^ (R + 2) B ^ R), U / 2]` has
+elements of a linearly ordered semifield. Then some `y ∈ [U / (2 * (2 * B) ^ R), U / 2]` has
 `2 y < a` or `B a ≤ y` for every `a ∈ T`, that is, no point of `T` lies in `(y / B, 2 y]`. -/
 theorem exists_mem_Icc_forall_two_mul_lt_or_mul_le (T : Finset 𝕜) (hB : 1 ≤ 2 * B) {U : 𝕜}
     (hU : 0 ≤ U) {R : ℕ} (hT : #T ≤ R) :
-    ∃ y ∈ Icc (U / (2 ^ (R + 2) * B ^ R)) (U / 2), ∀ a ∈ T, 2 * y < a ∨ B * a ≤ y := by
+    ∃ y ∈ Icc (U / (2 * (2 * B) ^ R)) (U / 2), ∀ a ∈ T, 2 * y < a ∨ B * a ≤ y := by
   obtain ⟨y, ⟨hlo, hhi⟩, hy⟩ := T.exists_mem_Icc_forall_mul_lt_or_mul_le
-    (U := U / 4) two_pos hB (by positivity)
-  refine ⟨y, ⟨?_, hhi.trans (div_le_div_of_nonneg_left hU two_pos (by norm_num))⟩, hy⟩
-  have hden : (2 : 𝕜) ^ (R + 2) * B ^ R = 4 * (2 * B) ^ R := by ring
-  rw [hden, ← div_div]
+    (U := U / 2) two_pos hB (by positivity)
+  refine ⟨y, ⟨?_, hhi⟩, hy⟩
+  rw [← div_div]
   exact (div_le_div_of_nonneg_left (by positivity) (pow_pos (one_pos.trans_le hB) _)
     (pow_le_pow_right₀ hB hT)).trans hlo
 
