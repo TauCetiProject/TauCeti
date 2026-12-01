@@ -326,11 +326,12 @@ theorem surjective_of_adj (c : G.Coloring Bool) {u v : V} (hadj : G.Adj u v) :
 
 /-- A `Bool`-colouring of a preconnected nontrivial graph is surjective. -/
 theorem surjective_of_preconnected [Nontrivial V] (hG : G.Preconnected) (c : G.Coloring Bool) :
-    Function.Surjective c :=
-  let ⟨u, v, huv⟩ := exists_pair_ne V
-  match hG u v with
-  | ⟨.nil⟩ => (huv rfl).elim
-  | ⟨@SimpleGraph.Walk.cons _ _ _ _w _ hadj _⟩ => c.surjective_of_adj hadj
+    Function.Surjective c := by
+  obtain ⟨u, v, huv⟩ := exists_pair_ne V
+  obtain ⟨p⟩ := hG u v
+  cases p with
+  | nil => exact (huv rfl).elim
+  | cons hadj _ => exact c.surjective_of_adj hadj
 
 variable {n : ℕ}
 

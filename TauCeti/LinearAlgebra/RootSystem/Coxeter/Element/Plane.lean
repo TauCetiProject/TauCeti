@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.Combinatorics.SimpleGraph.Bipartite
 import TauCeti.Data.List.Pairwise
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Conj
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Perron
@@ -391,7 +392,7 @@ private theorem exists_eigenvector_of_isConj (b : P.Base)
     rw [mulVec_mulVec, ← Matrix.map_mul, hActsOne.unique b.actsBy_one]; simp
   refine ⟨(U.map (Int.castRingHom ℂ)) *ᵥ v₀, fun hv0 ↦ hv₀_ne (by
       simpa only [hUinvU, mulVec_zero] using congrArg ((Uinv.map (Int.castRingHom ℂ)) *ᵥ ·) hv0),
-    by rw [hW.unique (hu ▸ (hU.mul hW₀).mul hUinv), hconj.choose_spec.orderOf_eq]
+    by rw [hW.unique (hu ▸ (hU.mul hW₀).mul hUinv), hconj.orderOf_eq]
        simp only [Matrix.map_mul, ← mulVec_mulVec, hUinvU, hW₀_eigen, mulVec_smul],
     fun j ↦ b.corootEval_weylGroupToPerm_inv hU ℂ j v₀ ▸ hv₀_reg _, fun g G hG hGv ↦ by
       simpa [mul_assoc] using congrArg (wordProd P b lu * · * (wordProd P b lu)⁻¹) <|

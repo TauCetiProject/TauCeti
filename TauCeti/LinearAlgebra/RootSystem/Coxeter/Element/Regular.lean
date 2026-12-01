@@ -17,6 +17,7 @@ import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.LinearAlgebra.Matrix.MulVec
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Plane
 
 /-!
@@ -233,22 +234,18 @@ private theorem exists_adjoin_regular_eigenvector [Nonempty ι] (b : P.Base)
     · exact hy_reg j
     · exact hwitness_ne g
   refine ⟨fun i ↦ f (y i), hζ, ?_, fun j ↦ ?_, fun g hGu ↦ ?_⟩
-  · funext i
-    have h1 : (W.map (Int.castRingHom L) *ᵥ fun i ↦ f (y i)) i =
-        f ((W.map (Int.castRingHom ℂ) *ᵥ y) i) := by
-      simp only [mulVec, dotProduct, Matrix.map_apply, Int.coe_castRingHom, map_sum,
-        ← zsmul_eq_mul, map_zsmul]
-    rw [h1, hy_eig, Pi.smul_apply]
+  · rw [Matrix.map_intCast_mulVec_comp_addMonoidHom W f y]
+    funext i
+    rw [hy_eig, Pi.smul_apply]
     conv_lhs => rw [← IntermediateField.AdjoinSimple.coe_gen ℚ ζ, ← IntermediateField.smul_def]
     rw [map_smul, Pi.smul_apply]
   · rw [b.corootEval_comp_addMonoidHom f j y]
     exact hf (Sum.inl j)
   · by_contra hg
     have h0 : f (witness g) = 0 := by
-      simp only [witness, hg, ↓reduceDIte, Pi.sub_apply, map_sub, mulVec, dotProduct,
-        Matrix.map_apply, Int.coe_castRingHom, map_sum, ← zsmul_eq_mul, map_zsmul]
-      have hi := congrFun hGu (Classical.choose (hG_ne hg))
-      simpa [mulVec, dotProduct, ← zsmul_eq_mul] using sub_eq_zero.mpr hi
+      simp only [witness, hg, ↓reduceDIte, Pi.sub_apply, map_sub]
+      rw [← congrFun (Matrix.map_intCast_mulVec_comp_addMonoidHom (G_of g) f y)]
+      exact sub_eq_zero.mpr (congrFun hGu (Classical.choose (hG_ne hg)))
     exact hf (Sum.inr g) h0
 
 private theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_nonempty

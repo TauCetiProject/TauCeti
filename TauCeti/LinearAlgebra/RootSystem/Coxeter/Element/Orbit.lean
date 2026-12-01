@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.Data.List.Pairwise
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.LinearAlgebra.Matrix.MulVec
@@ -253,7 +254,7 @@ theorem natCard_eq_card_support_mul_orderOf_of_isFiniteType :
       rw [b.natCard_eq_card_quotient_mul_orderOf hft hconn
           (b.isCoxeterElement_bipartiteCoxeterElement col),
         b.natCard_quotient_sameCycle_bipartite_of_isFiniteType hft hconn col,
-        hconj.choose_spec.orderOf_eq]
+        hconj.orderOf_eq]
 
 /-- **Coxeter number as `h = |Φ| / r`** (Cartan-matrix form): for a nonempty root pairing whose
 `b.cartanMatrix` is of finite type with preconnected Dynkin diagram, the order of any Coxeter

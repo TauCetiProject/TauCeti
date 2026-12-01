@@ -91,8 +91,10 @@ A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
 * `Matrix.range_mulVecLin_one_sub_pow_le`: `(1 - Aᵏ) Rⁿ ⊆ (1 - A) Rⁿ`.
 * `Matrix.mk_pow_mulVec_quotient_range_one_sub` and `Matrix.mk_mulVec_quotient_range_one_sub`:
   the powers of `A` act trivially on `Rⁿ / (1 - A) Rⁿ`.
-* `Matrix.map_intCast_mulVec` and `Matrix.map_intCast_vecMul`: casting integer entries commutes
-  with matrix-vector and vector-matrix multiplication.
+* `Matrix.map_intCast_mulVec`, `Matrix.map_intCast_vecMul`, and
+  `Matrix.map_intCast_mulVec_comp_addMonoidHom`: casting integer entries commutes with
+  matrix-vector and vector-matrix multiplication, and additive homomorphisms commute with
+  multiplication by a cast integer matrix.
 * `Matrix.toLinProd_apply`: explicit coordinate formula for `Matrix.toLinProd M q`.
 * `Matrix.toLinProd_finTwoArrowEquiv`: transport of `Matrix.toLinProd` along
   `finTwoArrowEquiv`.
@@ -247,6 +249,15 @@ theorem map_intCast_vecMul [Fintype m] (v : m → ℤ) (A : Matrix m n ℤ) :
     (fun i => (v i : R)) ᵥ* A.map (Int.cast : ℤ → R) = fun j => ((v ᵥ* A) j : R) :=
   -- `RingHom.map_vecMul` for `Int.castRingHom R`, whose coercion is `Int.cast`.
   funext fun j => ((Int.castRingHom R).map_vecMul A v j).symm
+
+/-- An additive homomorphism `f : S →+ T` commutes with multiplication by a cast integer matrix. -/
+theorem map_intCast_mulVec_comp_addMonoidHom {F S T : Type*} [NonAssocRing S] [NonAssocRing T]
+    [FunLike F S T] [AddMonoidHomClass F S T] (A : Matrix m n ℤ) (f : F) (y : n → S) :
+    A.map (Int.castRingHom T) *ᵥ (fun j ↦ f (y j)) =
+      fun i ↦ f ((A.map (Int.castRingHom S) *ᵥ y) i) := by
+  ext i
+  simp only [mulVec, dotProduct, map_apply, Int.coe_castRingHom, map_sum, ← zsmul_eq_mul,
+    map_zsmul]
 
 end IntCast
 
