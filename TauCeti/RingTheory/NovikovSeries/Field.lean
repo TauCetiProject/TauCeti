@@ -28,7 +28,7 @@ from which `IsField.toField` supplies a field structure. The normalization and
 invertibility results also work over division rings. With this field structure a Novikov field
 is a topological field for its period topology
 (`TauCeti.NovikovSeries.continuousInv₀_of_isField`), since inversion is continuous at every unit of
-a Novikov ring (`TauCeti.NovikovSeries.continuousAt_ring_inverse`).
+a Novikov ring (`TauCeti.NovikovSeries.continuousAt_ringInverse`).
 
 This is the leading-term normalization also used by Mathlib's `HahnSeries.inv`
 in `Mathlib/RingTheory/HahnSeries/Summable.lean`. Here the geometric series
@@ -136,14 +136,14 @@ theorem isField_iff : IsField (NovikovSeries R H N) ↔ IsField R ∧ Function.I
 
 /-- **A Novikov field is a topological field**: when the Novikov ring is a field, with the field
 structure `IsField.toField`, inversion is continuous at every nonzero series for the period
-topology (`TauCeti.NovikovSeries.continuousAt_ring_inverse`). -/
+topology (`TauCeti.NovikovSeries.continuousAt_ringInverse`). -/
 theorem continuousInv₀_of_isField (h : IsField (NovikovSeries R H N)) :
     letI := h.toField
     ContinuousInv₀ (NovikovSeries R H N) := by
   let := h.toField
   refine ⟨fun a ha => ?_⟩
   rw [← Ring.inverse_eq_inv']
-  exact continuousAt_ring_inverse (isUnit_iff_ne_zero.2 ha)
+  exact continuousAt_ringInverse (isUnit_iff_ne_zero.2 ha)
 
 end CommRing
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Ambiguity
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.MatrixBaseChange
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Topology
 import TauCeti.RingTheory.Artinian.EquivPi
 
 /-!
@@ -81,14 +80,6 @@ the two bases have the same class, whether or not some of their components vanis
 (`TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`,
 `TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`).
 
-Read through a ring homomorphism `g : Q →+* K` into a topological field, such as the projection of
-the total ring of fractions of a Novikov ring onto one of its Novikov field components, the
-componentwise torsion is continuous wherever `g ∘ f` is and the limiting base change has a
-nonvanishing square-minor chart (`HomologicalComplex.tendsto_map_componentwiseReidemeisterTorsion`,
-`HomologicalComplex.tendsto_map_componentwiseParityTorsion`): this is the continuity of torsion over
-a topological field (`HomologicalComplex.tendsto_reidemeisterTorsion_of_det_torsionMinor_ne_zero`)
-applied to the coordinate base change along `g ∘ f`.
-
 ## Main definitions
 
 * `HomologicalComplex.componentwiseReidemeisterTorsion c f`: the componentwise torsion in a
@@ -117,9 +108,6 @@ applied to the coordinate base change along `g ∘ f`.
 * `HomologicalComplex.componentwiseReidemeisterTorsion_eq_mul_finprod_det`,
   `HomologicalComplex.componentwiseParityTorsion_eq_mul_det`: the change of the componentwise
   torsion under a change of the bases.
-* `HomologicalComplex.tendsto_map_componentwiseReidemeisterTorsion`,
-  `HomologicalComplex.tendsto_map_componentwiseParityTorsion`: continuity of the componentwise
-  torsion read in a topological field, on a nonvanishing square-minor chart.
 * `TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`,
   `TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`: the class of the
   componentwise torsion modulo signed deck monomials does not change when the bases change by
@@ -423,64 +411,6 @@ theorem componentwiseParityTorsion_eq_mul_det (c' : ∀ i, Basis (Fin (n i)) A (
       RingHom.comp_apply]).symm
 
 end Periodic
-
-/-! ### Continuity of the components in a topological field -/
-
-section Topology
-
-open Filter Topology
-
-variable [TopologicalSpace A] {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
-  [T1Space K] [ContinuousInv₀ K] {f : A →+* Q} {g : Q →+* K} {α : Type*} {l : Filter α}
-
-/-- **Continuity of the componentwise torsion read in a topological field.** Let `g : Q →+* K` be
-a ring homomorphism into a topological field such that `g ∘ f : A → K` is continuous, for
-instance the projection of a total ring of fractions onto a Novikov field component. If the
-matrices of the differentials of bounded based complexes over `A` converge, and the limiting
-coordinate base change along `g ∘ f` has a nonvanishing square-minor chart, then the images under
-`g` of the componentwise torsions converge to the image of the limiting one. Components on which
-the limiting complex is not acyclic are not covered: there the torsion need not be continuous. -/
-theorem tendsto_map_componentwiseReidemeisterTorsion (hgf : Continuous (g.comp f))
-    {n q p : ℤ → ℕ} {hn : ∀ i, n i = q i + p i} {hpq : ∀ j, p (j + 1) = q j}
-    {C : α → ChainComplex (ModuleCat A) ℤ} {C₀ : ChainComplex (ModuleCat A) ℤ}
-    {c : ∀ a i, Basis (Fin (n i)) A ((C a).X i)} {c₀ : ∀ i, Basis (Fin (n i)) A (C₀.X i)}
-    (hfin : {i | n i ≠ 0}.Finite)
-    (hd : ∀ j r k, Tendsto
-      (fun a ↦ LinearMap.toMatrix (c a (j + 1)) (c a j) ((C a).d (j + 1) j).hom r k)
-      l (𝓝 (LinearMap.toMatrix (c₀ (j + 1)) (c₀ j) (C₀.d (j + 1) j).hom r k)))
-    (hA : ∀ j, (torsionMinor (C₀.matrixBaseChangeBasis c₀ (g.comp f)) hn hpq j).det ≠ 0) :
-    Tendsto (fun a ↦ g ((C a).componentwiseReidemeisterTorsion (c a) f)) l
-      (𝓝 (g (C₀.componentwiseReidemeisterTorsion c₀ f))) := by
-  simp only [map_componentwiseReidemeisterTorsion,
-    componentwiseReidemeisterTorsion_eq_reidemeisterTorsion_matrixBaseChange]
-  refine tendsto_reidemeisterTorsion_of_det_torsionMinor_ne_zero hfin (fun j r k ↦ ?_) hA
-  simp only [toMatrix_matrixBaseChange_d, Matrix.map_apply]
-  exact (hgf.tendsto _).comp (hd j r k)
-
-/-- **Continuity of the componentwise torsion of two-periodic complexes read in a topological
-field.** Let `g : Q →+* K` be a ring homomorphism into a topological field such that
-`g ∘ f : A → K` is continuous. If the matrices of the two differentials of based two-periodic
-complexes over `A` converge, and the limiting coordinate base change along `g ∘ f` has a
-nonvanishing square-minor chart, then the images under `g` of the componentwise torsions converge
-to the image of the limiting one. -/
-theorem tendsto_map_componentwiseParityTorsion (hgf : Continuous (g.comp f))
-    {n q p : ZMod 2 → ℕ} {hn : ∀ i, n i = q i + p i} {hpq : ∀ i, p (i + 1) = q i}
-    {C : α → HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))}
-    {C₀ : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))}
-    {c : ∀ a i, Basis (Fin (n i)) A ((C a).X i)} {c₀ : ∀ i, Basis (Fin (n i)) A (C₀.X i)}
-    (hd : ∀ i r k, Tendsto
-      (fun a ↦ LinearMap.toMatrix (c a (i + 1)) (c a i) ((C a).d (i + 1) i).hom r k)
-      l (𝓝 (LinearMap.toMatrix (c₀ (i + 1)) (c₀ i) (C₀.d (i + 1) i).hom r k)))
-    (hA : ∀ i, (parityTorsionMinor (C₀.matrixBaseChangeBasis c₀ (g.comp f)) hn hpq i).det ≠ 0) :
-    Tendsto (fun a ↦ g ((C a).componentwiseParityTorsion (c a) f)) l
-      (𝓝 (g (C₀.componentwiseParityTorsion c₀ f))) := by
-  simp only [map_componentwiseParityTorsion,
-    componentwiseParityTorsion_eq_parityTorsion_matrixBaseChange]
-  refine tendsto_parityTorsion_of_det_parityTorsionMinor_ne_zero (fun i r k ↦ ?_) hA
-  simp only [toMatrix_matrixBaseChange_d, Matrix.map_apply]
-  exact (hgf.tendsto _).comp (hd i r k)
-
-end Topology
 
 end HomologicalComplex
 

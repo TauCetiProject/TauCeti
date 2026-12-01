@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Topology
 public import TauCeti.RingTheory.NovikovSeries.PeriodKernel
 
 /-!

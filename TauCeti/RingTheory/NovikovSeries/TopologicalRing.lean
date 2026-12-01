@@ -58,7 +58,7 @@ large enough compared with those of `a⁻¹`, then `b = a (1 + a⁻¹ (b - a))` 
 factor being `1` plus a series of strictly positive periods
 (`TauCeti.NovikovSeries.exists_val_eq_and_inv_mem_periodFiltration`), and
 `b⁻¹ - a⁻¹ = b⁻¹ (a - b) a⁻¹` has large periods as well. So the units form an open set and
-`Ring.inverse` is continuous at every unit (`TauCeti.NovikovSeries.continuousAt_ring_inverse`):
+`Ring.inverse` is continuous at every unit (`TauCeti.NovikovSeries.continuousAt_ringInverse`):
 the units are an open subspace in the sense of Mathlib's `IsOpenUnits`. In particular a Novikov
 ring that is a field is a topological field (`TauCeti.NovikovSeries.continuousInv₀_of_isField`).
 
@@ -95,7 +95,7 @@ ring that is a field is a topological field (`TauCeti.NovikovSeries.continuousIn
   geometric series `∑ aⁿ` lies in the nonnegative subring and `1 - a` is a unit there.
 * `TauCeti.NovikovSeries.exists_val_eq_and_inv_mem_periodFiltration`: a perturbation of a unit by
   a series of large enough periods is a unit.
-* `TauCeti.NovikovSeries.isOpen_setOf_isUnit` and `TauCeti.NovikovSeries.continuousAt_ring_inverse`:
+* `TauCeti.NovikovSeries.isOpen_setOf_isUnit` and `TauCeti.NovikovSeries.continuousAt_ringInverse`:
   the units form an open set and inversion is continuous at every unit; the instance
   `IsOpenUnits` packages both.
 * `TauCeti.NovikovSeries.posIdeal_ne_top`: over nontrivial coefficients the positive ideal is
@@ -527,12 +527,10 @@ theorem exists_val_eq_and_inv_mem_periodFiltration {a : (NovikovSeries R H N)ˣ}
   have hxpos : (⟨x, antitone_periodFiltration hCD.le hx⟩ : nonnegSubring R N) ∈ posIdeal R N :=
     mem_posIdeal.2 fun h hh => mem_periodFiltration.1 hx h (hh.trans_lt hCD)
   let u := Units.map (nonnegSubring R N).subtype.toMonoidHom (unitsOneSub hxpos)
-  -- The value of `u` is `1 - x`, by the definition of `unitsOneSub`.
-  have hu : (u : NovikovSeries R H N) = 1 - x := (rfl)
+  have hu : (u : NovikovSeries R H N) = 1 - x := by simp [u, val_unitsOneSub]
   refine ⟨a * u, ?_, ?_⟩
   · -- `a (1 - x) = a + a a⁻¹ (b - a) = b`.
-    rw [Units.val_mul, hu, hxdef, mul_sub, mul_one, mul_neg, sub_neg_eq_add, ← mul_assoc,
-      Units.mul_inv, one_mul, add_sub_cancel]
+    simp [hu, hxdef, mul_sub, ← mul_assoc]
   · -- The inverse is `(1 - x)⁻¹ a⁻¹`, a series of nonnegative periods times `a⁻¹`.
     rw [mul_inv_rev, Units.val_mul, ← zero_add C]
     refine mul_mem_periodFiltration ?_ ha
@@ -548,7 +546,9 @@ theorem inv_sub_inv_mem_periodFiltration {a b : (NovikovSeries R H N)ˣ} {D : �
     (hab : (b : NovikovSeries R H N) - a ∈ periodFiltration R N D) :
     (↑b⁻¹ : NovikovSeries R H N) - ↑a⁻¹ ∈ periodFiltration R N (C + D + C) := by
   have h : (↑b⁻¹ : NovikovSeries R H N) - ↑a⁻¹ = ↑b⁻¹ * (a - b) * ↑a⁻¹ := by
-    rw [mul_sub, sub_mul, mul_assoc, Units.mul_inv, mul_one, Units.inv_mul, one_mul]
+    simpa only [Ring.inverse_unit] using
+      Ring.inverse_sub_inverse (a := (b : NovikovSeries R H N)) (b := (a : NovikovSeries R H N))
+        (by simp)
   rw [h]
   exact mul_mem_periodFiltration (mul_mem_periodFiltration hb
     (by simpa only [neg_sub] using neg_mem hab)) ha
@@ -566,7 +566,7 @@ theorem isOpen_setOf_isUnit : IsOpen {a : NovikovSeries R H N | IsUnit a} := by
 /-- **Inversion is continuous at every unit** of a Novikov ring, for the period topology:
 `Ring.inverse` sends a unit to its inverse and every other element to `0`, and near a unit `a`
 every series `b` is a unit with `b⁻¹ - a⁻¹ = b⁻¹ (a - b) a⁻¹` small. -/
-theorem continuousAt_ring_inverse {a : NovikovSeries R H N} (ha : IsUnit a) :
+theorem continuousAt_ringInverse {a : NovikovSeries R H N} (ha : IsUnit a) :
     ContinuousAt Ring.inverse a := by
   obtain ⟨a, rfl⟩ := ha
   obtain ⟨C, hC⟩ := exists_mem_periodFiltration (↑a⁻¹ : NovikovSeries R H N)
@@ -584,7 +584,7 @@ continuous on them, so `Units.val` is an open embedding. -/
 instance : IsOpenUnits (NovikovSeries R H N) where
   isOpenEmbedding_unitsVal :=
     { toIsEmbedding := Units.isEmbedding_val_mk'
-        (fun _ ⟨u, hu⟩ ↦ hu ▸ (continuousAt_ring_inverse u.isUnit).continuousWithinAt)
+        (fun _ ⟨u, hu⟩ ↦ hu ▸ (continuousAt_ringInverse u.isUnit).continuousWithinAt)
         Ring.inverse_unit
       isOpen_range := isOpen_setOf_isUnit R H N }
 
