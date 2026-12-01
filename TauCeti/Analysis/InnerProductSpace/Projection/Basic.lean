@@ -90,6 +90,11 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `Submodule.starProjection_starProjection_apply`: `P_U (P_U x) = P_U x`.
 * `Submodule.orthogonalProjectionOnto_comp_subtypeL`: restricting the orthogonal projection
   onto `U` to `U` itself gives the identity map.
+* `Submodule.orthogonalProjectionOnto_coe_add`,
+  `Submodule.orthogonalProjectionOnto_orthogonal_coe_add`: for `x ∈ U` and `y ∈ Uᗮ`, the
+  projections of `x + y` onto `U` and `Uᗮ` are `x` and `y`.
+* `Submodule.prodEquivOfIsCompl_orthogonal_symm_apply`: the inverse of the splitting
+  `U × Uᗮ ≃ E` is the pair of orthogonal projections onto `U` and `Uᗮ`.
 * `Submodule.preimage_orthogonalProjectionOnto_eq`: the preimage of `s ⊆ U` under the
   orthogonal projection onto `U` is the cylinder `{y + z | y ∈ s, z ∈ Uᗮ}`.
 * `Submodule.preimage_orthogonalProjectionOnto_setOf_inner`: for `u ∈ U` and a predicate `p`,
@@ -161,6 +166,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `Submodule.injOn_starProjection_iff_disjoint`: `P_V` is injective on `U` if and only if
   `U ⊓ Vᗮ = ⊥`.
 * `Submodule.rank_le_of_disjoint_orthogonal`: if `U ⊓ Vᗮ = ⊥`, then `rank U ≤ rank V`.
+* `Submodule.norm_toLp_toMatrix_orthogonalProjectionOnto_mulVec`: the Euclidean norm of the
+  matrix projection in orthonormal coordinates equals the distance to the orthogonal complement.
 * `Submodule.starProjection_sub_starProjection_sq_mul_starProjection`,
   `Submodule.starProjection_mul_starProjection_sub_starProjection_sq`:
   `(P_U - P_V)² P_U = P_U (P_U - P_V)² = P_U - P_U P_V P_U`.
@@ -209,7 +216,7 @@ universe u v
 namespace Submodule
 
 open ContinuousLinearMap
-open scoped InnerProductSpace
+open scoped InnerProductSpace Matrix
 
 variable {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 /-- For `Z ≤ V`, the projections of `x` onto `Z` and `V` agree exactly when `x` is orthogonal
@@ -254,6 +261,30 @@ theorem inner_starProjection_orthogonal_eq_infDist_sq (x : E) :
       rw [Uᗮ.inner_starProjection_left_eq_right, starProjection_starProjection_apply]
     _ = (Metric.infDist x (U : Set E) : 𝕜) ^ 2 := by
       rw [inner_self_eq_norm_sq_to_K, Uᗮ.norm_starProjection_eq_infDist, orthogonal_orthogonal]
+
+/-- In orthonormal coordinates, the Euclidean norm of the matrix projection onto `U`
+equals the distance from the vector represented by `x` to `Uᗮ`. -/
+theorem norm_toLp_toMatrix_orthogonalProjectionOnto_mulVec {ι κ : Type*}
+    [Fintype ι] [Fintype κ] [DecidableEq ι]
+    (c : OrthonormalBasis ι 𝕜 E) (b : OrthonormalBasis κ 𝕜 U) (x : ι → 𝕜) :
+    ‖(WithLp.toLp 2
+        (LinearMap.toMatrix c.toBasis b.toBasis U.orthogonalProjectionOnto.toLinearMap *ᵥ x) :
+        EuclideanSpace 𝕜 κ)‖ = Metric.infDist (c.repr.symm (WithLp.toLp 2 x)) (Uᗮ : Set E) := by
+  let y := c.repr.symm (WithLp.toLp 2 x)
+  have hrepr : ⇑(c.toBasis.repr y) = x := by
+    funext i
+    simp [y]
+  have heq :
+      (WithLp.toLp 2
+        (LinearMap.toMatrix c.toBasis b.toBasis U.orthogonalProjectionOnto.toLinearMap *ᵥ x) :
+        EuclideanSpace 𝕜 κ) = b.repr (U.orthogonalProjectionOnto y) := by
+    apply PiLp.ext
+    intro j
+    rw [PiLp.toLp_apply, ← hrepr, ← b.coe_toBasis_repr_apply]
+    exact congrFun (LinearMap.toMatrix_mulVec_repr c.toBasis b.toBasis
+      U.orthogonalProjectionOnto.toLinearMap y) j
+  rw [heq, LinearIsometryEquiv.norm_map, ← Submodule.norm_coe,
+    Submodule.coe_orthogonalProjectionOnto_apply, U.norm_starProjection_eq_infDist]
 
 /-- One half of `norm_starProjection_comp_starProjection_comm`. -/
 private theorem norm_starProjection_comp_starProjection_le :
@@ -507,6 +538,27 @@ theorem orthogonalProjectionOnto_comp_subtypeL :
     U.orthogonalProjectionOnto ∘L U.subtypeL = ContinuousLinearMap.id 𝕜 U := by
   ext u
   exact congrArg Subtype.val (U.orthogonalProjectionOnto_mem_subspace_eq_self u)
+
+/-- The orthogonal projection onto `U` of `x + y`, with `x ∈ U` and `y ∈ Uᗮ`, is `x`. -/
+theorem orthogonalProjectionOnto_coe_add (x : U) (y : Uᗮ) :
+    U.orthogonalProjectionOnto ((x : E) + y) = x := by
+  rw [map_add, U.orthogonalProjectionOnto_mem_subspace_eq_self,
+    U.orthogonalProjectionOnto_apply_of_mem_orthogonal y.property, add_zero]
+
+/-- The orthogonal projection onto `Uᗮ` of `x + y`, with `x ∈ U` and `y ∈ Uᗮ`, is `y`. -/
+theorem orthogonalProjectionOnto_orthogonal_coe_add (x : U) (y : Uᗮ) :
+    Uᗮ.orthogonalProjectionOnto ((x : E) + y) = y := by
+  rw [map_add, U.orthogonalProjectionOnto_orthogonal_apply_eq_zero x.property,
+    Uᗮ.orthogonalProjectionOnto_mem_subspace_eq_self, zero_add]
+
+/-- The inverse of the splitting `U × Uᗮ ≃ E` sends `v` to its orthogonal projections onto `U` and
+onto `Uᗮ`. -/
+theorem prodEquivOfIsCompl_orthogonal_symm_apply (v : E) :
+    (U.prodEquivOfIsCompl Uᗮ U.isCompl_orthogonal).symm v =
+      (U.orthogonalProjectionOnto v, Uᗮ.orthogonalProjectionOnto v) := by
+  obtain ⟨⟨x, y⟩, rfl⟩ := (U.prodEquivOfIsCompl Uᗮ U.isCompl_orthogonal).surjective v
+  rw [LinearEquiv.symm_apply_apply, coe_prodEquivOfIsCompl', orthogonalProjectionOnto_coe_add,
+    orthogonalProjectionOnto_orthogonal_coe_add]
 
 /-- The cylinder over `s ⊆ U` along `Uᗮ`, the set `{y + z | y ∈ s, z ∈ Uᗮ}`, is the preimage of
 `s` under the orthogonal projection onto `U`. -/

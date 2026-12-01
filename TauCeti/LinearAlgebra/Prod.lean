@@ -115,6 +115,10 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.shear s`: the linear automorphism `(v, w) ↦ (v + s w, w)` of `V × W`, and
   `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
   block `a ∘ s - s ∘ b + y` to the one with upper right block `y`.
+* `LinearMap.range_comp_eq_top_and_disjoint_ker`: eliminating the first coordinate of an onto
+  map `A : K × E → C` along a linear form normalizing `A (1, 0)`, then projecting away the line of
+  `A (1, 0)`, leaves an onto map `E → C'` whose kernel meets any `W₀` on whose product with `K`
+  the map `A` is injective only in `0`.
 
 ## References
 
@@ -1135,5 +1139,45 @@ theorem shear_blockTriangular (a : Module.End R V) (b : Module.End R W) (s y : W
   ext <;> simp; abel
 
 end Shear
+
+/-- **Eliminating the first coordinate.** Let `A : K × E → C` be onto and injective on `K × W₀`,
+`ℓ` a linear form with `ℓ (A (1, 0)) = 1`, and `Q` a surjection whose kernel is the line of
+`A (1, 0)`. Then `B v = A (-ℓ (A (0, v)), v)`, the point of the image of `A` over `v` killed by
+`ℓ`, composed with `Q` is onto, and its kernel meets `W₀` only in `0`. -/
+theorem range_comp_eq_top_and_disjoint_ker {K E C C' : Type*} [Ring K] [AddCommGroup E]
+    [Module K E] [AddCommGroup C] [Module K C] [AddCommGroup C'] [Module K C']
+    (A : K × E →ₗ[K] C) (hA : Function.Surjective A) {W₀ : Submodule K E}
+    (hinj : ∀ v ∈ (⊤ : Submodule K K).prod W₀, A v = 0 → v = 0)
+    (ℓ : C →ₗ[K] K) (hℓ : ℓ (A (1, 0)) = 1) (Q : C →ₗ[K] C') (hQ : Function.Surjective Q)
+    (hQker : ker Q = K ∙ A (1, 0)) (B : E →ₗ[K] C)
+    (hB : ∀ v, B v = A (-ℓ (A (0, v)), v)) :
+    range (Q ∘ₗ B) = ⊤ ∧ Disjoint (ker (Q ∘ₗ B)) W₀ := by
+  -- `B v = A (D v, v)` with `D v = -ℓ (A (0, v))`, which lies in the kernel of `ℓ`.
+  have hAσ (v : E) : B v = (-ℓ (A (0, v))) • A (1, 0) + A (0, v) := by
+    rw [hB, ← map_smul, ← map_add]
+    simp
+  have hℓB (v : E) : ℓ (B v) = 0 := by
+    simp [hAσ, hℓ]
+  have hQ0 : Q (A (1, 0)) = 0 := by
+    rw [← mem_ker, hQker]
+    exact Submodule.mem_span_singleton_self _
+  refine ⟨range_eq_top.2 fun c' ↦ ?_, ?_⟩
+  · obtain ⟨c, rfl⟩ := hQ c'
+    obtain ⟨w, rfl⟩ := hA c
+    -- `A w = B w.2 + (w.1 + ℓ (A (0, w.2))) • A (1, 0)`, and `Q` kills `A (1, 0)`.
+    have hw : A w = B w.2 + (w.1 + ℓ (A (0, w.2))) • A (1, 0) := by
+      rw [hB, ← map_smul, ← map_add]
+      congr 1
+      ext <;> simp
+    exact ⟨w.2, by simp [hw, hQ0]⟩
+  · rw [Submodule.disjoint_def]
+    intro v hv hvW
+    -- `Q (B v) = 0` puts `B v` on the line of `A (1, 0)`, and `ℓ (B v) = 0` makes it `0`.
+    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1
+      (hQker ▸ mem_ker.2 (mem_ker.1 hv) : B v ∈ K ∙ A (1, 0))
+    have ht0 : t = 0 := by simpa [← ht, hℓ] using hℓB v
+    have h0 := hinj _ (Submodule.mem_prod.2 ⟨trivial, hvW⟩)
+      ((hB v).symm.trans (by simp [← ht, ht0]))
+    exact congrArg Prod.snd h0
 
 end LinearMap

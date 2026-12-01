@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.HomogeneousAction
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Action
 public import TauCeti.LinearAlgebra.SymmetricPower.Algebra
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
 public import TauCeti.RepresentationTheory.SymmetricPower

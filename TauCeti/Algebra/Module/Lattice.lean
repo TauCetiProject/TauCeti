@@ -50,6 +50,10 @@ of `L`.
 * `Submodule.toAddSubgroup_submoduleOf`: taking the underlying additive subgroup commutes
   with restricting a submodule to another submodule.
 * `Submodule.natCard_quotient_submoduleOf`: the order of `N / (L ∩ N)` is `[N : L]`.
+* `Submodule.natCard_quotient_comap_eq_index_range_restrict`: for `g` with `g L ⊆ L`,
+  `ker g ⊆ L` and `L ⊆ range g`, `Nat.card (g⁻¹ L / L)` is the index of `g L` in `L` (both `0` if
+  infinite); `Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijective` is the case
+  of a bijective `g`.
 * `Submodule.isFullLattice_span`: the span of a finite set spanning the ambient module is a full
   lattice; `Module.Basis.isFullLattice_span_range` specializes this to the span of a finite basis.
 * `Submodule.isFullLattice_comap_of_isLocalization`: pullback of a full lattice along an injective
@@ -197,6 +201,47 @@ theorem _root_.Submodule.natCard_quotient_submoduleOf {R M : Type*} [Ring R] [Ad
   -- whose underlying subgroup of `N` is by definition that of `L.submoduleOf N`, the preimage of
   -- `L` under the inclusion of `N`.
   rfl
+
+/-- **The index of a submodule in its preimage.** If `g` is a linear map with `g L ⊆ L`,
+`ker g ⊆ L` and `L ⊆ range g`, then `Nat.card` of `g⁻¹ L / (L ∩ g⁻¹ L) = g⁻¹ L / L` is the index
+in `L` of the range of the restriction of `g` to `L`, as a natural number (`AddSubgroup.index`):
+`g` maps `g⁻¹ L` onto `L` and `L` onto `g L`, and its kernel lies in `L`. When the quotient is
+infinite, both sides are `0`. -/
+theorem _root_.Submodule.natCard_quotient_comap_eq_index_range_restrict {R M : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] (L : Submodule R M) {g : M →ₗ[R] M} (hg : ∀ l ∈ L, g l ∈ L)
+    (hker : LinearMap.ker g ≤ L) (hrange : L ≤ LinearMap.range g) :
+    Nat.card (L.comap g ⧸ L.submoduleOf (L.comap g)) =
+      (LinearMap.range (g.restrict hg)).toAddSubgroup.index := by
+  rw [← Submodule.toAddSubgroup_le, LinearMap.ker_toAddSubgroup] at hker
+  rw [← Submodule.toAddSubgroup_le, LinearMap.range_toAddSubgroup] at hrange
+  calc Nat.card (L.comap g ⧸ L.submoduleOf (L.comap g))
+      = L.toAddSubgroup.relIndex (L.toAddSubgroup.comap g.toAddMonoidHom) :=
+        Submodule.natCard_quotient_submoduleOf L _
+    _ = ((L.toAddSubgroup.map g.toAddMonoidHom).comap g.toAddMonoidHom).relIndex
+          (L.toAddSubgroup.comap g.toAddMonoidHom) := by
+        rw [AddSubgroup.comap_map_eq_self hker]
+    _ = (L.toAddSubgroup.map g.toAddMonoidHom).relIndex
+          ((L.toAddSubgroup.comap g.toAddMonoidHom).map g.toAddMonoidHom) :=
+        AddSubgroup.relIndex_comap _ _ _
+    _ = (LinearMap.range (g.restrict hg)).toAddSubgroup.index := by
+        -- The range of the restriction is `g L ∩ L`, as a subgroup of `L`.
+        rw [AddSubgroup.map_comap_eq_self hrange, AddSubgroup.relIndex, LinearMap.range_restrict,
+          ← Submodule.submoduleOf, Submodule.toAddSubgroup_submoduleOf, Submodule.map_toAddSubgroup]
+        -- `g.toAddMonoidHom` and the coercion `(g : M →+ M)` are the same map by definition.
+        rfl
+
+/-- The case of a bijective `g` of
+`Submodule.natCard_quotient_comap_eq_index_range_restrict`: if `g L ⊆ L`, then `Nat.card` of
+`g⁻¹ L / L` is the index in `L` of the range of the restriction of `g` to `L` (both `0` when the
+quotient is infinite). -/
+theorem _root_.Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijective
+    {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] (L : Submodule R M) {g : M →ₗ[R] M}
+    (hg : ∀ l ∈ L, g l ∈ L) (hbij : Function.Bijective g) :
+    Nat.card (L.comap g ⧸ L.submoduleOf (L.comap g)) =
+      (LinearMap.range (g.restrict hg)).toAddSubgroup.index :=
+  L.natCard_quotient_comap_eq_index_range_restrict hg
+    ((LinearMap.ker_eq_bot.mpr hbij.1).trans_le bot_le)
+    (le_top.trans_eq (LinearMap.range_eq_top.mpr hbij.2).symm)
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 

@@ -54,11 +54,12 @@ The isomorphism does not depend on the stabilizers. Enlarge `S₁` and `S₂` al
 isomorphism for the larger stabilizers which extends `g` along the inclusions of stabilized
 kernels and preserves stabilizer components modulo the smaller stabilizers. Then `g` and `g'`
 give the same gluing isomorphism
-(`ContinuousLinearMap.detLineGluingEquiv_eq_of_kerCoprodMap`). Comparing two stabilizations
-through a common enlargement still needs such a compatible `g'` for the enlargement, which is not
-constructed here. No sign appears: the Koszul sign
+(`ContinuousLinearMap.detLineGluingEquiv_eq_of_kerCoprodMap`). No sign appears: the Koszul sign
 `(-1) ^ (dim S₁ * (dim K₂ + dim S₂))` of the definition changes under the enlargement exactly by
-the sign of moving the new directions of `S₁'` past those of the second piece.
+the sign of moving the new directions of `S₁'` past those of the second piece. The compatible
+`g'` is not constructed in this abstract setting. For the glued operator on a cylinder, where `g`
+is the gluing map of a right inverse `Q`, the enlarged right inverse `(id × (κ₁ × κ₂)) ∘ Q`
+supplies it (`TauCeti.CylinderSobolev.gluingDetLineEquiv_rightInverse_prodMap_comp`).
 
 ## Main definitions
 

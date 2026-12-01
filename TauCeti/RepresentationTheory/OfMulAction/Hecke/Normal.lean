@@ -35,6 +35,8 @@ basis element of the double coset `UgU = gU` to `g U`
   on coefficients.
 * `TauCeti.HeckeAlgebraLevel.toMonoidAlgebraAlgEquiv_indicator_orbit`: the isomorphism sends the
   indicator of the diagonal orbit of `(x, y)` to `x⁻¹ y`.
+* `TauCeti.HeckeAlgebraLevel.coe_rightAction_indicator_orbit`: the basis element of the double
+  coset `UgU = gU` acts on `V^U` by `ρ(g)⁻¹`.
 
 ## References
 
@@ -155,6 +157,29 @@ theorem toMonoidAlgebraAlgEquiv_indicator_orbit (x y : G ⧸ U) :
     rw [← hg.2, eq_inv_of_mul_eq_one_left hg.1]
   · obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective x⁻¹
     exact ⟨a, by simp [QuotientGroup.smul_eq_mk_mul, ha, h]⟩
+
+/-- **A double coset of a normal level acts on invariants by the inverse.** For `U` normal, the
+basis element of the double coset `UgU = gU`, the indicator of the orbit of `(U, gU)`, acts on
+`V^U` by `v * [UgU] = ρ(g)⁻¹ v`. -/
+theorem coe_rightAction_indicator_orbit {V : Type*} [AddCommGroup V] [Module A V]
+    (ρ : Representation A G V) (g : G) (v : Representation.invariants (ρ.comp U.subtype)) :
+    (rightAction ρ (MulOpposite.op ⟨_, PermutationHecke.indicator_orbit_mem
+      (((1 : G) : G ⧸ U), (g : G ⧸ U))⟩) v : V) = ρ g⁻¹ v := by
+  classical
+  -- The column at `U` is the point mass at the coset `g⁻¹ U`.
+  have hcol : PermutationHecke.column (⟨_, PermutationHecke.indicator_orbit_mem
+      (((1 : G) : G ⧸ U), (g : G ⧸ U))⟩ : HeckeAlgebraLevel G U A) ((1 : G) : G ⧸ U) =
+      Finsupp.single ((g⁻¹ : G) : G ⧸ U) 1 := by
+    ext t
+    -- Through `H(G, U; A) ≃ A[G ⧸ U]` the column entry at `t` is the coefficient of `t` in `gU`.
+    rw [PermutationHecke.column_apply, apply_eq_apply_one_inv_mul,
+      ← coeff_toMonoidAlgebraAlgEquiv_apply, toMonoidAlgebraAlgEquiv_indicator_orbit]
+    simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, inv_eq_iff_eq_inv, eq_comm]
+  rw [coe_rightAction_apply, hcol, Finsupp.sum_single_index (by rw [zero_smul]), one_smul]
+  obtain ⟨u, hu⟩ := QuotientGroup.mk_out_eq_mul U g⁻¹
+  rw [hu, map_mul, mul_apply_eq_comp]
+  congr 1
+  exact v.property u
 
 end HeckeAlgebraLevel
 
