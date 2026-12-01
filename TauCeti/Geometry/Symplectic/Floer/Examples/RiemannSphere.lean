@@ -99,7 +99,7 @@ the Riemann sphere is simply connected.
 
 These are the coefficient data of capped Floer theory on `CP¹` for the actual symplectic form and
 the actual first Chern number. The computations for arbitrary homomorphisms `ω` and `c` on the round
-sphere are in `TauCeti.Geometry.Symplectic.Floer.Examples.Sphere`.
+sphere are in `TauCeti.Geometry.Symplectic.Floer.Examples.Sphere.Basic`.
 
 ## Main definitions
 
