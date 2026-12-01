@@ -84,8 +84,7 @@ theorem IsNearIsometry.ne_zero [Nontrivial S] {A : S →ₗ[𝕜] T} {ε : ℝ} 
   have h_pos : (0 : ℝ) < finrank 𝕜 S := by exact_mod_cast finrank_pos
   nlinarith
 
-variable [FiniteDimensional 𝕜 T]
-
+variable [FiniteDimensional 𝕜 T] in
 /-- **Near isometries from a small defect.** If `‖A† A - 1‖² ≤ ε² dim S` with `ε ≥ 0`, then `A` is a
 near isometry with error `ε`. -/
 theorem isNearIsometry_of_sq_frobenius_le {A : S →ₗ[𝕜] T} {ε : ℝ} (hε : 0 ≤ ε)

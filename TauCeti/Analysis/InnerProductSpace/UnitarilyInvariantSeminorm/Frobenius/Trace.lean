@@ -112,12 +112,15 @@ theorem sq_frobenius_starProjection_comp (U : Submodule 𝕜 F) (Y : E →ₗ[�
 omit [FiniteDimensional 𝕜 F] in
 /-- Restricting to a subspace does not increase the Frobenius seminorm:
 `‖A pr_U‖_F ≤ ‖A‖_F`. -/
-theorem frobenius_comp_starProjection_le [FiniteDimensional 𝕜 F] (A : E →ₗ[𝕜] F)
-    (U : Submodule 𝕜 E) :
+theorem frobenius_comp_starProjection_le (A : E →ₗ[𝕜] F) (U : Submodule 𝕜 E) :
     frobenius 𝕜 E F (A ∘ₗ (U.starProjection : E →ₗ[𝕜] E)) ≤ frobenius 𝕜 E F A := by
-  rw [← frobenius_adjoint, ← frobenius_adjoint A, adjoint_comp,
+  -- Corestrict to the finite-dimensional range to use invariance under adjoints.
+  rw [← A.subtype_comp_rangeRestrict, ← Submodule.subtypeₗᵢ_toLinearMap, comp_assoc,
+    frobenius_linearIsometry_comp, frobenius_linearIsometry_comp,
+    ← frobenius_adjoint, ← frobenius_adjoint A.rangeRestrict, adjoint_comp,
     (U.isSymmetricProjection_starProjection).isSymmetric.adjoint_eq]
-  exact frobenius_le_frobenius_of_norm_le fun x ↦ U.norm_starProjection_apply_le (A.adjoint x)
+  exact frobenius_le_frobenius_of_norm_le fun x ↦
+    U.norm_starProjection_apply_le (A.rangeRestrict.adjoint x)
 
 omit [FiniteDimensional 𝕜 F] in
 /-- **Pythagoras for the Frobenius seminorm.** An orthogonal projection `p` of the target splits

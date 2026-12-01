@@ -77,8 +77,7 @@ theorem sq_frobenius_one_sub_asAlgebraHom_prodTensorBialgEquiv_symm_tmul_comp_le
 
 /-- Projecting by both factors increases the near-isometry error by at most the sum of the
 individual squared losses per source dimension. -/
-theorem isNearIsometry_prod_projectors [FiniteDimensional 𝕜 T]
-    (ρ : Representation 𝕜 (G × H) T)
+theorem isNearIsometry_prod_projectors (ρ : Representation 𝕜 (G × H) T)
     (hρ : ∀ g v w, ⟪ρ g v, ρ g w⟫_𝕜 = ⟪v, w⟫_𝕜)
     {P : S →ₗ[𝕜] T} {ε δ₁ δ₂ : ℝ} (hP : P.IsNearIsometry ε)
     {a : MonoidAlgebra 𝕜 G} {b : MonoidAlgebra 𝕜 H}
