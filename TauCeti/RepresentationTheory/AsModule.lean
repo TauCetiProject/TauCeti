@@ -44,6 +44,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   scalars preserves the dimension of the representation.
 * `FDRep.finrank_end_eq_finrank_moduleEnd`: the categorical endomorphism space has
   the same dimension as the endomorphism algebra of the attached group-algebra module.
+* `FDRep.finrank_end_eq_one_of_finrank_eq_one`: a one-dimensional representation has a
+  one-dimensional endomorphism space.
 * `TauCeti.Representation.equivOfAsModuleLinearEquiv`: a `k[G]`-linear isomorphism
   `ρ.asModule ≃ₗ σ.asModule` is an equivalence of representations.
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
@@ -83,6 +85,23 @@ theorem finrank_end_eq_finrank_moduleEnd {k G : Type*} [CommRing k] [Monoid G]
   -- The carrier instances of the forgotten object reduce to those of `V`; the named
   -- action comparison then identifies the two intertwining spaces.
   simpa only [forget₂_ρ] using! h
+
+/-- A one-dimensional finite-dimensional representation over a field has a one-dimensional
+endomorphism space. -/
+theorem finrank_end_eq_one_of_finrank_eq_one {k G : Type*} [Field k] [Monoid G] (V : FDRep k G)
+    (h : Module.finrank k V = 1) : Module.finrank k (V ⟶ V) = 1 := by
+  let M := Representation.asModule V.ρ
+  have hM1 : Module.finrank k M = 1 := (Representation.asModuleEquiv V.ρ).finrank_eq.trans h
+  have : Nontrivial M := Module.nontrivial_of_finrank_eq_succ hM1
+  have : FiniteDimensional k M := Module.finite_of_finrank_eq_succ hM1
+  let f : Module.End k[G] M →ₗ[k] Module.End k M := LinearMap.restrictScalarsₗ k k[G] M M k
+  have hf : Function.Injective f := LinearMap.restrictScalars_injective k
+  have : FiniteDimensional k (Module.End k[G] M) := .of_injective f hf
+  rw [finrank_end_eq_finrank_moduleEnd]
+  refine le_antisymm ?_ Module.finrank_pos
+  calc Module.finrank k (Module.End k[G] M) ≤ Module.finrank k (Module.End k M) :=
+        LinearMap.finrank_le_finrank_of_injective hf
+    _ = 1 := by rw [Module.finrank_linearMap, hM1]
 
 end FDRep
 
