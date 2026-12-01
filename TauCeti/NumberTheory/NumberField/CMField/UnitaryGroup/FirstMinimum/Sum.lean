@@ -51,41 +51,46 @@ theorem sq_vectorLength_sum (y : ι ⊕ κ → E) :
   simp only [vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type,
     Fintype.sum_sum_type, archCoords_sum_inl, archCoords_sum_inr]
 
+/-- Extending a vector of the left summand by zero preserves its archimedean length. -/
+@[simp] theorem vectorLength_sum_elim_zero_right (y : ι → E) :
+    (V.sum W).vectorLength (Sum.elim y 0) = V.vectorLength y := by
+  apply (sq_eq_sq₀ ((V.sum W).vectorLength_nonneg _) (V.vectorLength_nonneg _)).mp
+  simp only [sq_vectorLength_sum, Sum.elim_comp_inl, Sum.elim_comp_inr, vectorLength_zero,
+    zero_pow two_ne_zero, add_zero]
+
+/-- Extending a vector of the right summand by zero preserves its archimedean length. -/
+@[simp] theorem vectorLength_sum_elim_zero_left (y : κ → E) :
+    (V.sum W).vectorLength (Sum.elim 0 y) = W.vectorLength y := by
+  apply (sq_eq_sq₀ ((V.sum W).vectorLength_nonneg _) (W.vectorLength_nonneg _)).mp
+  simp only [sq_vectorLength_sum, Sum.elim_comp_inl, Sum.elim_comp_inr, vectorLength_zero,
+    zero_pow two_ne_zero, zero_add]
+
+/-- Extending lattice vectors by zero bounds the first minimum by that of the left summand. -/
+theorem firstMinimum_sum_le_left : (V.sum W).firstMinimum ≤ V.firstMinimum := by
+  refine V.le_firstMinimum_iff.mpr ⟨(V.sum W).firstMinimum_le_one, ?_⟩
+  intro y hy hy₀
+  have hmem : Sum.elim y (0 : κ → E) ∈ (V.sum W).lattice := by
+    simpa only [mem_lattice_sum_iff, Sum.elim_comp_inl, Sum.elim_comp_inr,
+      Submodule.zero_mem, and_true] using hy
+  simpa only [vectorLength_sum_elim_zero_right] using
+    (V.sum W).firstMinimum_le_vectorLength hmem
+      (fun h ↦ hy₀ (Sum.elim_eq_iff.mp (h.trans Sum.elim_zero_zero.symm)).1)
+
+/-- Extending lattice vectors by zero bounds the first minimum by that of the right summand. -/
+theorem firstMinimum_sum_le_right : (V.sum W).firstMinimum ≤ W.firstMinimum := by
+  refine W.le_firstMinimum_iff.mpr ⟨(V.sum W).firstMinimum_le_one, ?_⟩
+  intro y hy hy₀
+  have hmem : Sum.elim (0 : ι → E) y ∈ (V.sum W).lattice := by
+    simpa only [mem_lattice_sum_iff, Sum.elim_comp_inl, Sum.elim_comp_inr,
+      Submodule.zero_mem, true_and] using hy
+  simpa only [vectorLength_sum_elim_zero_left] using
+    (V.sum W).firstMinimum_le_vectorLength hmem
+      (fun h ↦ hy₀ (Sum.elim_eq_iff.mp (h.trans Sum.elim_zero_zero.symm)).2)
+
 /-- The truncated first minimum of the orthogonal sum is the smaller of the two minima.
 This includes rank zero, for which the first minimum is one. -/
 @[simp] theorem firstMinimum_sum : (V.sum W).firstMinimum = min V.firstMinimum W.firstMinimum := by
-  apply le_antisymm
-  · -- Embed a vector from either summand by adjoining zero.
-    refine le_min (V.le_firstMinimum_iff.mpr ⟨(V.sum W).firstMinimum_le_one, ?_⟩)
-      (W.le_firstMinimum_iff.mpr ⟨(V.sum W).firstMinimum_le_one, ?_⟩)
-    · intro y hy hy₀
-      let z := Sum.elim y (0 : κ → E)
-      have hz₀ : z ≠ 0 := by
-        intro h
-        dsimp only [z] at h
-        rw [← Sum.elim_zero_zero, Sum.elim_eq_iff] at h
-        exact hy₀ h.1
-      have hz : z ∈ (V.sum W).lattice := by
-        simpa only [z, mem_lattice_sum_iff, Sum.elim_comp_inl, Sum.elim_comp_inr,
-          Submodule.zero_mem, and_true] using hy
-      have hlen : (V.sum W).vectorLength z = V.vectorLength y := by
-        apply (sq_eq_sq₀ ((V.sum W).vectorLength_nonneg _) (V.vectorLength_nonneg _)).mp
-        simpa [z] using V.sq_vectorLength_sum W z
-      exact hlen ▸ (V.sum W).firstMinimum_le_vectorLength hz hz₀
-    · intro y hy hy₀
-      let z := Sum.elim (0 : ι → E) y
-      have hz₀ : z ≠ 0 := by
-        intro h
-        dsimp only [z] at h
-        rw [← Sum.elim_zero_zero, Sum.elim_eq_iff] at h
-        exact hy₀ h.2
-      have hz : z ∈ (V.sum W).lattice := by
-        simpa only [z, mem_lattice_sum_iff, Sum.elim_comp_inl, Sum.elim_comp_inr,
-          Submodule.zero_mem, true_and] using hy
-      have hlen : (V.sum W).vectorLength z = W.vectorLength y := by
-        apply (sq_eq_sq₀ ((V.sum W).vectorLength_nonneg _) (W.vectorLength_nonneg _)).mp
-        simpa [z] using V.sq_vectorLength_sum W z
-      exact hlen ▸ (V.sum W).firstMinimum_le_vectorLength hz hz₀
+  apply le_antisymm (le_min (V.firstMinimum_sum_le_left W) (V.firstMinimum_sum_le_right W))
   · -- Every nonzero vector has a nonzero component, and its length bounds that component's.
     refine (V.sum W).le_firstMinimum_iff.mpr ⟨(min_le_left ..).trans V.firstMinimum_le_one, ?_⟩
     intro y hy hy₀
