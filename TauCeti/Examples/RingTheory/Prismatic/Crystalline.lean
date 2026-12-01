@@ -45,9 +45,7 @@ example : ∃ e : ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal ≃+* ZMod p,
       PadicInt.maximalIdeal_eq_span_p])).trans
       (RingHom.quotientKerEquivOfSurjective IsLocalRing.residue_surjective)).trans
     PadicInt.residueField, fun _ ↦ by
-    rw [RingEquiv.trans_apply, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-      RingHom.quotientKerEquivOfSurjective_apply_mk, PadicInt.toZMod_eq_residueField_comp_residue,
-      RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]⟩
+    simp [PadicInt.toZMod_eq_residueField_comp_residue]⟩
 
 /-- In the reduction of `(ℤ_[p], (p))`, `p = 0`. -/
 example : (p : ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal) = 0 := by
@@ -56,7 +54,8 @@ example : (p : ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal) = 0 := by
 
 /-- The reduction of `(ℤ_[p], (p))` has exactly `p` elements. -/
 example : Nat.card (ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal) = p := by
-  rw [Prism.padicInt_ideal, ← PadicInt.maximalIdeal_eq_span_p]
-  exact (Nat.card_congr PadicInt.residueField.toEquiv).trans (Nat.card_zmod p)
+  rw [Prism.padicInt_ideal, ← PadicInt.maximalIdeal_eq_span_p, ← IsLocalRing.ker_residue]
+  exact (Nat.card_congr ((RingHom.quotientKerEquivOfSurjective
+    IsLocalRing.residue_surjective).trans PadicInt.residueField).toEquiv).trans (Nat.card_zmod p)
 
 end TauCeti.CrystallinePrismChecks
