@@ -10,8 +10,8 @@ public import TauCeti.RingTheory.MatlisDuality.Residue
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.LocalRing.Length
 import TauCeti.Algebra.Module.Injective.TrivSqZeroExt
-import TauCeti.RingTheory.MvPolynomial.FirstJet
-import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.FirstJet.Basic
+import TauCeti.RingTheory.MvPolynomial.Ideal.Basic
 
 /-!
 # The injective envelope of the residue field at a doubled point

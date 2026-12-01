@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Unique
 public import Mathlib.Logic.Function.Defs
+import Mathlib.Logic.Equiv.Defs
 
 /-!
 # Basic facts about functions
@@ -13,7 +15,8 @@ public import Mathlib.Logic.Function.Defs
 Two distinct dependent functions witness that their domain is nonempty (`Function.nonempty_of_ne`).
 A function that is a retract of a bijection is bijective (`Function.bijective_of_retract`). A map
 into a subtype whose values are those of an injective map is injective
-(`Function.Injective.of_val_eq`).
+(`Function.Injective.of_val_eq`). Over a unique index type, evaluating a family at `default` is
+injective if and only if the family is (`Function.injective_apply_default_iff`).
 -/
 
 public section
@@ -41,5 +44,11 @@ theorem bijective_of_retract {A B A' B' : Type*} {Φ : A → B} {Φ' : A' → B'
 theorem Injective.of_val_eq {α β : Sort*} {p : β → Prop} {f : α → β} {g : α → Subtype p}
     (hf : Injective f) (h : ∀ a, (g a : β) = f a) : Injective g :=
   fun a b hab => hf (by rw [← h, ← h, hab])
+
+/-- For a unique index type `σ`, the slice `i ↦ P i default` of a family `P : ι → σ → α` is
+injective if and only if `P` is injective. -/
+theorem injective_apply_default_iff {ι σ α : Sort*} [Unique σ] (P : ι → σ → α) :
+    Injective (fun i ↦ P i default) ↔ Injective P :=
+  Equiv.comp_injective P (Equiv.funUnique σ α)
 
 end Function
