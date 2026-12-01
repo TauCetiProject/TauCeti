@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
-import TauCeti.Data.Fintype.BigOperators
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -42,11 +41,8 @@ theorem natCard_subtype_splitLevel_lt (r : ℕ) (μ : Type*) [Finite μ] :
   let := Fintype.ofFinite μ
   rw [Nat.card_eq_fintype_card (α := μ)]
   have hlt : (∑ a : Fin r, ∑ b : Fin r, if a < b then 1 else 0) = r.choose 2 := by
-    have hp := Fintype.sum_ite_eq_card_nsmul (p := fun p : Fin r × Fin r ↦ p.1 < p.2)
-      (f := fun _ ↦ (1 : ℕ)) (d := 1) fun _ _ ↦ rfl
-    rw [Fintype.sum_prod_type, nsmul_eq_mul, mul_one, Nat.cast_id] at hp
-    rw [hp]
-    simpa only [Nat.card_eq_fintype_card, Fintype.card_fin] using
+    simpa only [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,
+      Fintype.sum_prod_type, Fintype.card_fin] using
       (Fintype.natCard_subtype_lt (α := Fin r))
   have hgt : (∑ a : Fin r, ∑ b : Fin r, if b < a then 1 else 0) = r.choose 2 := by
     rw [Finset.sum_comm, hlt]
@@ -59,11 +55,7 @@ theorem natCard_subtype_splitLevel_lt (r : ℕ) (μ : Type*) [Finite μ] :
   -- Split both indices into the first isotropic block, the middle block and its opposite.
   have hcount : Nat.card {p : SplitIndex r μ × SplitIndex r μ // splitLevel p.1 < splitLevel p.2} =
       r.choose 2 + r * Fintype.card μ + r * r + (Fintype.card μ * r + r.choose 2) := by
-    have h := Fintype.sum_ite_eq_card_nsmul
-      (p := fun p : SplitIndex r μ × SplitIndex r μ ↦ splitLevel p.1 < splitLevel p.2)
-      (f := fun _ ↦ (1 : ℕ)) (d := 1) fun _ _ ↦ rfl
-    rw [Fintype.sum_prod_type, nsmul_eq_mul, mul_one, Nat.cast_id] at h
-    rw [Nat.card_eq_fintype_card, ← h]
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
     simp only [SplitIndex, Fintype.sum_sum_type, sum_add_distrib]
     simp only [splitLevel_inl, splitLevel_middle, splitLevel_eStar, hlast, hhigh, hlow,
       Fin.isLt, not_lt_of_ge (Fin.isLt _).le, not_lt_of_ge (hlow _).le,
