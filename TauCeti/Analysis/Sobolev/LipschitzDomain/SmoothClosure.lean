@@ -36,7 +36,8 @@ private theorem preimage_inter_of_image_inter (Φ : X ≃ₜ X) {S T U U' B : Se
   simp only [mem_preimage, mem_inter_iff, Φ.symm_apply_apply]
   constructor
   · rintro ⟨hxS, hxB⟩
-    obtain ⟨y, hy, hyx⟩ := himage.symm ▸ (show Φ x ∈ S ∩ U from ⟨hxS, hΦ (hB hxB)⟩)
+    have hx : Φ x ∈ S ∩ U := ⟨hxS, hΦ (hB hxB)⟩
+    obtain ⟨y, hy, hyx⟩ := himage.symm ▸ hx
     exact ⟨Φ.injective hyx ▸ hy.1, hxB⟩
   · rintro ⟨hxT, hxB⟩
     have hxS : Φ x ∈ S ∩ U := himage ▸ mem_image_of_mem Φ ⟨hxT, hB hxB⟩
@@ -63,6 +64,8 @@ theorem exists_contDiffOn_closure_ae_eq_of_forall_wkp_of_contDiff_graph
   obtain ⟨U', U, L, ν, c₀, hΦ, -, -, himage, hx₀U', -, hΦ₀⟩ :=
     exists_isChangeOfVariables_halfSpace_of_contDiff_graph (k := 1) le_rfl hh hr hγ0
       (hγ.of_le (by simp)) hgraph
+  -- The flattening theorem spells out the composite homeomorphism and its centre.
+  -- Fold them to the local names `Φ` and `x₀` so subsequent rewrites use the same expressions.
   change Wkp.IsChangeOfVariables 1 U' U Φ L 1 at hΦ
   change Φ '' ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') = (Ω : Set X) ∩ U at himage
   change Φ x₀ = x₀ at hΦ₀
@@ -72,10 +75,13 @@ theorem exists_contDiffOn_closure_ae_eq_of_forall_wkp_of_contDiff_graph
   let B := ball x₀ ρ
   let V : Opens X := ⟨Φ.symm ⁻¹' B, isOpen_ball.preimage Φ.symm.continuous⟩
   have hV : V ≤ W := fun y hy ↦ by
-    have hy' := (hρB (ball_subset_closedBall (show Φ.symm y ∈ B from hy))).2
+    have hyB : Φ.symm y ∈ B := hy
+    have hy' := (hρB (ball_subset_closedBall hyB)).2
+    -- Express open-set membership as set membership so `simp` matches the preimage conclusion.
     change y ∈ (W : Set X)
     simpa only [mem_preimage, Φ.apply_symm_apply] using hy'
   have hx₀V : x₀ ∈ V := by
+    -- Unfold membership in the local preimage open set `V` to rewrite the fixed-point identity.
     change Φ.symm x₀ ∈ B
     rw [← hΦ₀, Φ.symm_apply_apply]
     exact mem_ball_self hρ
