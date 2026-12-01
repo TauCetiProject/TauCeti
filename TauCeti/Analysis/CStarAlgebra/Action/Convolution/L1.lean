@@ -230,7 +230,7 @@ variable {G A : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
 theorem toL1_eq_toLp [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]
     (f : ConvolutionAlgebra α μ) :
     toL1 f = CompactlySupportedContinuousMap.toLp 1 μ ℂ f.ofConv :=
-  Lp.ext ((coeFn_toL1 f).trans (CompactlySupportedContinuousMap.coeFn_toLp ℂ f.ofConv).symm)
+  (toL1_apply f).trans (CompactlySupportedContinuousMap.toLp_one_eq_toL1 ℂ f.ofConv).symm
 
 @[simp]
 theorem toL1_coefficientMul [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ]

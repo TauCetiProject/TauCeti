@@ -63,6 +63,11 @@ def toL1 : ConvolutionAlgebra α μ →ₗ[ℂ] Lp A 1 μ where
     simpa only [ofConv_smul, CompactlySupportedContinuousMap.coe_smul, RingHom.id_apply] using
       Integrable.toL1_smul' (f.ofConv : G → A) f.ofConv.integrable c
 
+/-- `toL1 f` is the `L¹` class `f.ofConv.integrable.toL1 f.ofConv`. -/
+theorem toL1_apply (f : ConvolutionAlgebra α μ) :
+    toL1 f = f.ofConv.integrable.toL1 f.ofConv :=
+  (rfl)
+
 /-- The L¹ class of a convolution coefficient is represented by its underlying function. -/
 theorem coeFn_toL1 (f : ConvolutionAlgebra α μ) : toL1 f =ᵐ[μ] f.ofConv :=
   f.ofConv.integrable.coeFn_toL1
@@ -167,3 +172,23 @@ instance : NormedStarGroup (ConvolutionAlgebra α μ) :=
 end Star
 
 end TauCeti.CStarAction.ConvolutionAlgebra
+
+namespace TauCeti.CStarAction
+
+open scoped ENNReal
+
+/-- On a locally compact group, the twisted involution on `C_c(G, A)` preserves the `ℝ≥0∞` `L¹`
+norm against any left-invariant Borel measure finite on compact sets. -/
+theorem lintegral_eNorm_twistedInvolution {G A : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    [NonUnitalCStarAlgebra A] (α : CStarAction G A) {μ : Measure G} [IsFiniteMeasureOnCompacts μ]
+    [μ.IsMulLeftInvariant] (u : C_c(G, A)) :
+    ∫⁻ s, ‖α.twistedInvolution u s‖ₑ ∂μ = ∫⁻ s, ‖u s‖ₑ ∂μ := by
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (α.twistedInvolution u).integrable,
+    ← ofReal_integral_norm_eq_lintegral_eNorm u.integrable]
+  have h := ConvolutionAlgebra.norm_star (ConvolutionAlgebra.toConv (α := α) (μ := μ) u)
+  rw [ConvolutionAlgebra.norm_eq_integral_norm, ConvolutionAlgebra.norm_eq_integral_norm,
+    ConvolutionAlgebra.ofConv_star, ConvolutionAlgebra.ofConv_toConv] at h
+  rw [h]
+
+end TauCeti.CStarAction

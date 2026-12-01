@@ -48,15 +48,15 @@ second-countability hypotheses are required on non-σ-compact groups.
   on finite-measure sets, and satisfying `μ.inv ≪ μ` (with no second-countability assumption on
   `G`), the twisted convolution integrand is a.e. integrable, `twistedConvolutionFun` is
   integrable, and it represents `convolutionL1` almost everywhere.
-* `TauCeti.CStarAction.lintegral_eNorm_twistedInvolution`,
-  `TauCeti.CStarAction.integrable_twistedInvolutionFun`,
+* `TauCeti.CStarAction.integrable_twistedInvolutionFun`,
   `TauCeti.CStarAction.twistedInvolutionL1_toL1_eq_twistedInvolutionFun`,
+  `TauCeti.CStarAction.integral_norm_twistedInvolutionFun`,
   `TauCeti.CStarAction.coeFn_twistedInvolutionL1`, and
   `TauCeti.CStarAction.twistedInvolutionL1_trivial`: on a locally compact group with a
-  left-invariant Borel measure finite on compact sets, twisted involution preserves the `ℝ≥0∞` `L¹`
-  norm on `C_c(G, A)`; additionally assuming compact inner regularity on finite-measure sets and
-  `μ.inv ≪ μ` (without `[μ.Regular]`), it sends integrable functions to integrable functions with
-  the same `L¹` norm and represents `twistedInvolutionL1` almost everywhere, and it specializes to
+  left-invariant Borel measure finite on compact sets, inner regular with respect to compact sets
+  on finite-measure sets, and satisfying `μ.inv ≪ μ` (without `[μ.Regular]`), `twistedInvolutionFun`
+  sends integrable functions to integrable functions with the same `L¹` norm and represents
+  `twistedInvolutionL1` almost everywhere, and it specializes to
   `star ∘ MeasureTheory.Lp.modularInversion` for the trivial action on a regular Haar measure.
 
 ## References
@@ -270,18 +270,6 @@ theorem coeFn_convolutionL1 (hinv : μ.inv ≪ μ) (u v : Lp A 1 μ) :
   conv_lhs => rw [← hu, ← hv]
   exact α.convolutionL1_toL1_ae_eq_twistedConvolutionFun hinv
     (L1.integrable_coeFn u) (L1.integrable_coeFn v)
-
-omit [μ.InnerRegularCompactLTTop] in
-/-- On a locally compact group, the twisted involution on `C_c(G, A)` preserves the `ℝ≥0∞` `L¹`
-norm against any left-invariant Borel measure finite on compact sets. -/
-theorem lintegral_eNorm_twistedInvolution (u : C_c(G, A)) :
-    ∫⁻ s, ‖α.twistedInvolution u s‖ₑ ∂μ = ∫⁻ s, ‖u s‖ₑ ∂μ := by
-  rw [← ofReal_integral_norm_eq_lintegral_eNorm (α.twistedInvolution u).integrable,
-    ← ofReal_integral_norm_eq_lintegral_eNorm u.integrable]
-  have h := ConvolutionAlgebra.norm_star (ConvolutionAlgebra.toConv (α := α) (μ := μ) u)
-  rw [ConvolutionAlgebra.norm_eq_integral_norm, ConvolutionAlgebra.norm_eq_integral_norm,
-    ConvolutionAlgebra.ofConv_star, ConvolutionAlgebra.ofConv_toConv] at h
-  rw [h]
 
 private theorem twistedInvolutionFun_core (hinv : μ.inv ≪ μ) {f : G → A} (hf : Integrable f μ) :
     ∃ hh : Integrable (α.twistedInvolutionFun f) μ,
