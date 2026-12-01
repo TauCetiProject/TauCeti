@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.MulChar.ThetaChar
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal
 
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.FieldTheory.Finite.MinpolyOrbit
 
 /-!
@@ -109,7 +110,7 @@ theorem rankPart_greenCuspidal_thetaChar_pow (T : MulChar K ℂ) {n : ℕ} (hn :
     · have hz_fix' : z ^ Nat.card k ^ n = z := by
         simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card, hc] using hz_fix
       have hz_pow : z ^ (Nat.card k ^ n - 1) = 1 :=
-        mul_right_cancel₀ hz (by rw [pow_sub_one_mul (by omega), hz_fix', one_mul])
+        pow_sub_one_eq_one_of_pow_eq_self hz (by omega) hz_fix'
       have h_theta := T.thetaChar_eq_apply_norm_pow hQ one_ne_zero a hx (by simpa using hz_pow)
       simp only [pow_one, Finset.range_one, Finset.sum_singleton, pow_zero] at h_theta
       rw [one_mul, h_theta, ← map_pow]
@@ -127,8 +128,7 @@ theorem greenTau_eq [IsAlgClosed K] (T : MulChar K ℂ) {P : k[X]} (hP : Irreduc
     rw [Nat.card_eq_fintype_card]
     exact (TauCeti.FiniteField.pow_card_pow_eq_self_iff hP hx).mpr dvd_rfl
   have hx_pow : x ^ (Nat.card k ^ P.natDegree - 1) = 1 :=
-    mul_right_cancel₀ hx0
-      (by rw [pow_sub_one_mul (pow_ne_zero _ Nat.card_pos.ne'), hx_fix, one_mul])
+    pow_sub_one_eq_one_of_pow_eq_self hx0 (pow_ne_zero _ Nat.card_pos.ne') hx_fix
   set y : K := Classical.epsilon fun z : K ↦ aeval z P = 0 with hy_def
   have hy : aeval y P = 0 := Classical.epsilon_spec (p := fun z : K ↦ aeval z P = 0) ⟨x, hx⟩
   have hy_mem : y ∈ P.aroots K := mem_aroots.mpr ⟨hP.ne_zero, hy⟩
