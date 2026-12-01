@@ -8,17 +8,17 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
-import TauCeti.Analysis.Calculus.ContDiff.TendstoAt.FixedComposition
 import TauCeti.Analysis.Complex.EquivRealProd
 
 /-!
 # Complex-source graph charts from real-parametric charts
 
 A real-parametric adapted chart can be used over a complex source by taking `Re z` as the
-parameter and retaining `Im z`. The resulting graph chart and inverse have continuous
-derivatives in both source variables and in the target coordinate. A common target window
-for a converging real family gives a common complex graph source window, with convergence
-of the forward and inverse derivatives throughout their common domains.
+parameter and retaining `Im z`. The graph chart and its inverse inherit the `C^m` regularity of
+the real chart inverse and of the real chart, in both real source variables and the fiber
+coordinate. If a family of real charts converges in `C^n` on an open window, together with their
+inverses, then the complex graph charts and their inverses converge in `C^n` over the
+corresponding complex windows.
 -/
 
 public noncomputable section
@@ -157,7 +157,7 @@ private theorem graph_symm_coe (c : OpenPartialHomeomorph ((ℝ × F) × F) (ℝ
   simp [inverseCoordinates, normalParameter]
 
 /-- The graph chart inherits the regularity of the inverse of the real chart. -/
-theorem complexGraphFromRealParametricChart_contDiffOn
+theorem contDiffOn_complexGraphFromRealParametricChart
     (c : OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)) {m : ℕ∞ω}
     (hcs : ContDiffOn ℝ m c.symm c.target) :
     ContDiffOn ℝ m (complexGraphFromRealParametricChart c)
@@ -168,7 +168,7 @@ theorem complexGraphFromRealParametricChart_contDiffOn
   exact contDiff_forwardCoordinates.comp_contDiffOn (contDiffOn_id.prodMk hf)
 
 /-- The inverse graph chart inherits the regularity of the real chart. -/
-theorem complexGraphFromRealParametricChart_symm_contDiffOn
+theorem contDiffOn_complexGraphFromRealParametricChart_symm
     (c : OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)) {m : ℕ∞ω}
     (hc : ContDiffOn ℝ m c c.source) :
     ContDiffOn ℝ m (complexGraphFromRealParametricChart c).symm
@@ -193,45 +193,41 @@ section ComplexGraphs
 variable {A E F : Type*} {l : Filter A} {n : ℕ∞}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- Let real-parametric charts `c i` have inverses converging to the inverse of `c₀` in every
-derivative through order `n` on an open set `T` contained in all their targets. Then the complex
-graph charts converge to the graph chart of `c₀` in the same sense at every point `q` whose real
-reading `(re q.1, q.2)` lies in `T`. -/
+/-- Let real-parametric charts `c i` be eventually `C^n` on an open set `T`, with inverses
+converging to the inverse of `c₀` in every derivative through order `n` at the real reading
+`(re q.1, q.2)` of a point `q`, which lies in `T`. Then the complex graph charts converge to the
+graph chart of `c₀` in the same sense at `q`. -/
 theorem tendstoContDiffAt_complexGraphFromRealParametricChart
     {c : A → OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)}
     {c₀ : OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)} {T : Set (ℝ × E)}
     (hT : IsOpen T) (hI₀ : ContDiffOn ℝ n c₀.symm T)
-    (hC : ∀ᶠ i in l, T ⊆ (c i).target ∧ ContDiffOn ℝ n (c i).symm (c i).target)
-    (hI : ∀ q ∈ T, TendstoContDiffAt ℝ n (fun i ↦ ⇑(c i).symm) c₀.symm l q)
-    {q : ℂ × E} (hq : (q.1.re, q.2) ∈ T) :
+    (hC : ∀ᶠ i in l, ContDiffOn ℝ n (c i).symm T) {q : ℂ × E}
+    (hI : TendstoContDiffAt ℝ n (fun i ↦ ⇑(c i).symm) c₀.symm l (q.1.re, q.2))
+    (hq : (q.1.re, q.2) ∈ T) :
     TendstoContDiffAt ℝ n (fun i ↦ ⇑(complexGraphFromRealParametricChart (c i)))
       (complexGraphFromRealParametricChart c₀) l q := by
   have hQ : ContDiff ℝ n (realParameter (E := E)) := contDiff_realParameter
   simp only [graph_coe]
-  exact (hI (realParameter q) hq).comp_prodMk_of_contDiffOn (hT.preimage hQ.continuous) hT hq
-    hQ.contDiffOn contDiff_forwardCoordinates (fun _ h ↦ h) hI₀
-    (hC.mono fun _ hi ↦ hi.2.mono hi.1)
+  exact hI.comp_prodMk_of_contDiffOn (hT.preimage hQ.continuous) hT hq
+    hQ.contDiffOn contDiff_forwardCoordinates (fun _ h ↦ h) hI₀ hC
 
-/-- Let real-parametric charts `c i` with the source of `c₀` converge to `c₀` in every derivative
-through order `n` on that source. Then the inverse complex graph charts converge to the inverse
-graph chart of `c₀` in the same sense on its target. -/
+/-- Let real-parametric charts `c i` be eventually `C^n` on an open set `S`, converging to the
+`C^n` chart `c₀` in every derivative through order `n` at the point
+`((re q.1, q.2.1), q.2.2)`, which lies in `S`. Then the inverse complex graph charts converge to
+the inverse graph chart of `c₀` in the same sense at `q`. -/
 theorem tendstoContDiffAt_complexGraphFromRealParametricChart_symm
     {c : A → OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)}
-    {c₀ : OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)}
-    (hF₀ : ContDiffOn ℝ n c₀ c₀.source)
-    (hC : ∀ᶠ i in l, (c i).source = c₀.source ∧ ContDiffOn ℝ n (c i) (c i).source)
-    (hF : ∀ q ∈ c₀.source, TendstoContDiffAt ℝ n (fun i ↦ ⇑(c i)) c₀ l q)
-    {q : ℂ × (F × F)} (hq : q ∈ (complexGraphFromRealParametricChart c₀).target) :
+    {c₀ : OpenPartialHomeomorph ((ℝ × F) × F) (ℝ × E)} {S : Set ((ℝ × F) × F)}
+    (hS : IsOpen S) (hF₀ : ContDiffOn ℝ n c₀ S)
+    (hC : ∀ᶠ i in l, ContDiffOn ℝ n (c i) S) {q : ℂ × (F × F)}
+    (hF : TendstoContDiffAt ℝ n (fun i ↦ ⇑(c i)) c₀ l ((q.1.re, q.2.1), q.2.2))
+    (hq : ((q.1.re, q.2.1), q.2.2) ∈ S) :
     TendstoContDiffAt ℝ n (fun i ↦ ⇑(complexGraphFromRealParametricChart (c i)).symm)
       (complexGraphFromRealParametricChart c₀).symm l q := by
   have hR : ContDiff ℝ n (normalParameter (F := F)) := contDiff_normalParameter
-  have hRT : MapsTo (normalParameter (F := F)) (complexGraphFromRealParametricChart c₀).target
-      c₀.source :=
-    fun x hx ↦ (mem_complexGraphFromRealParametricChart_target c₀ x.1 x.2).1 hx
   simp only [graph_symm_coe]
-  exact (hF _ (hRT hq)).comp_prodMk_of_contDiffOn
-    (complexGraphFromRealParametricChart c₀).open_target c₀.open_source hq hR.contDiffOn
-    contDiff_inverseCoordinates hRT hF₀ (hC.mono fun _ hi ↦ hi.1 ▸ hi.2)
+  exact hF.comp_prodMk_of_contDiffOn (hS.preimage hR.continuous) hS hq
+    hR.contDiffOn contDiff_inverseCoordinates (fun _ h ↦ h) hF₀ hC
 
 end ComplexGraphs
 
