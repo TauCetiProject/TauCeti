@@ -130,7 +130,7 @@ theorem exp_I_smul_borelArg (u : unitary (H →L[ℂ] H)) :
       borelArgSymbol_apply, mul_comm Complex.I,
       ContinuousLinearMap.spectrumId_apply]
     simpa [hz] using Complex.norm_mul_exp_arg_mul_I (z : ℂ)
-  rw [hsym, (u : H →L[ℂ] H).borelCalculus_restrict_id]
+  rw [hsym, (u : H →L[ℂ] H).borelCalculus_spectrumId]
 
 /-- Bundled unitary form of `exp_I_smul_borelArg`: `selfAdjoint.expUnitary` is a left inverse to
 `borelArg` on the entire unitary group `unitary (H →L[ℂ] H)`. -/

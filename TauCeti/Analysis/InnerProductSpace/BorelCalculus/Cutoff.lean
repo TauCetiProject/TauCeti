@@ -128,7 +128,7 @@ theorem spectralCutoff_mem_twoSidedIdeal (a : H →L[ℂ] H) [IsStarNormal a]
         rw [Set.indicator_of_notMem hgt, mul_zero]
   have heq : a.spectralCutoff ε = a * a.borelCalculus g := by
     rw [spectralCutoff_eq_spectralPVM_proj a ε hB, ← a.borelCalculus_indicator hB, ← hprod, map_mul,
-      a.borelCalculus_restrict_id]
+      a.borelCalculus_spectrumId]
   rw [heq]
   exact I.mul_mem_right a _ ha
 
@@ -141,7 +141,7 @@ theorem norm_sub_mul_spectralCutoff_le (a : H →L[ℂ] H) [IsStarNormal a] {ε 
       (a.spectrumId -
         a.spectrumId * BoundedBorelFunction.indicator (spectralCutoffSet a ε) hB 1) := by
     rw [spectralCutoff_eq_spectralPVM_proj a ε hB, map_sub, map_mul,
-      a.borelCalculus_restrict_id, a.borelCalculus_indicator hB]
+      a.borelCalculus_spectrumId, a.borelCalculus_indicator hB]
   rw [heq]
   refine a.norm_borelCalculus_le hε fun z ↦ ?_
   by_cases hz : z ∈ spectralCutoffSet a ε
