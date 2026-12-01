@@ -23,6 +23,7 @@ separately is not stated there.
   `Ioo (-(π / 2)) (π / 2)` and target `univ` of Mathlib's `Real.tanPartialHomeomorph`.
 * `Real.abs_arctan_lt_pi_div_two`: `|arctan x| < π / 2`, the two bounds of `Real.arctan_mem_Ioo`
   in absolute-value form, as used to dominate integrals of `arctan`.
+* `Real.isOpenEmbedding_arctan`: `arctan` is an open embedding.
 * `Real.abs_arctan_sub_self_le`: `|arctan x - x| ≤ |x| ^ 3`, the cubic remainder of the first-order
   Taylor approximation `arctan x ≈ x`, with constant `1`.
 * `Real.arctan_div_add_arctan_div`: the quotient form of the complementary-angle law.
@@ -54,6 +55,10 @@ namespace Real
 /-- The arctangent is bounded in absolute value by `π / 2`. -/
 theorem abs_arctan_lt_pi_div_two (x : ℝ) : |arctan x| < π / 2 :=
   abs_lt.2 (arctan_mem_Ioo x)
+
+/-- The arctangent is an open embedding of `ℝ` onto `Ioo (-(π / 2)) (π / 2)`. -/
+theorem isOpenEmbedding_arctan : Topology.IsOpenEmbedding arctan :=
+  isOpen_Ioo.isOpenEmbedding_subtypeVal.comp tanOrderIso.symm.toHomeomorph.isOpenEmbedding
 
 /-- The sine of twice the arctangent: `sin (2 arctan x) = 2 x / (1 + x²)`. -/
 theorem sin_two_mul_arctan (x : ℝ) : sin (2 * arctan x) = 2 * x / (1 + x ^ 2) := by

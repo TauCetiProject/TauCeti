@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import TauCeti.AlgebraicTopology.Singular.AddCircle
 public import TauCeti.Geometry.Manifold.PontryaginThom.FundamentalClass
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.AddCircle
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import TauCeti.Geometry.Manifold.PontryaginThom.Shriek
@@ -113,8 +114,6 @@ theorem torusFiberChart_apply (y₀ v : ℝ) :
 
 /-- The fibre chart is an open embedding. -/
 theorem isOpenEmbedding_torusFiberChart (y₀ : ℝ) : IsOpenEmbedding (torusFiberChart y₀) := by
-  have harc : IsOpenEmbedding arctan :=
-    isOpen_Ioo.isOpenEmbedding_subtypeVal.comp tanOrderIso.symm.toHomeomorph.isOpenEmbedding
   have hmem (v : ℝ) : y₀ + arctan v / π ∈ Ico (y₀ - 1 / 2) (y₀ - 1 / 2 + 1) := by
     have h₁ : -(1 / 2) < arctan v / π := by
       rw [lt_div_iff₀ pi_pos]; linarith [neg_pi_div_two_lt_arctan v]
@@ -126,7 +125,7 @@ theorem isOpenEmbedding_torusFiberChart (y₀ : ℝ) : IsOpenEmbedding (torusFib
   · have := AddCircle.injOn_coe_Ico (1 : ℝ) (y₀ - 1 / 2) (hmem v) (hmem w) hvw
     rwa [add_right_inj, div_left_inj₀ pi_ne_zero] at this
   · exact QuotientAddGroup.isOpenMap_coe.comp ((Homeomorph.addLeft y₀).isOpenMap.comp
-      ((Homeomorph.mulRight₀ π⁻¹ (by positivity)).isOpenMap.comp harc.isOpenMap))
+      ((Homeomorph.mulRight₀ π⁻¹ (by positivity)).isOpenMap.comp isOpenEmbedding_arctan.isOpenMap))
 
 /-- The fibre chart sends `0` to `y₀`. -/
 @[simp]
