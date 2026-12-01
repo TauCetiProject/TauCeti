@@ -31,8 +31,9 @@ convolution algebra.
   `⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q`, as the translates `π(a) v₀` of a vector of a unitary
   representation `π` reproduced by `e`. Then the vectors `v g = (w ⋆ x) g` satisfy
   `‖∫ g, z g • v g ∂μ‖ₑ² ≤ ‖v 1‖² / ‖e 1‖ * ∫⁻ g, ‖z g‖ₑ²` for every almost everywhere strongly
-  measurable `z : G → ℂ`. The right side is a lower Lebesgue integral, infinite when `z` is not
-  square integrable; the left side is a Bochner integral, which Lean sets to zero when
+  measurable `z : G → ℂ`. The factor `∫⁻ g, ‖z g‖ₑ²` is a lower Lebesgue integral, infinite
+  when `z` is not square integrable, and the whole right side is `0` when its coefficient
+  `‖v 1‖² / ‖e 1‖` vanishes; the left side is a Bochner integral, which Lean sets to zero when
   `g ↦ z g • v g` is not integrable or `E` is not complete. When `E` is a Hilbert space and
   `z • v` is integrable, it bounds the genuine Bochner integral `∫ g, z g • v g ∂μ`.
 
@@ -496,10 +497,11 @@ space with `⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q`. Then the integral of the
 `(w ⋆ x) g = ∫ a, x a⁻¹ • w (g * a)` against an almost everywhere strongly measurable `z`
 satisfies `‖∫ g, z g • (w ⋆ x) g‖ₑ² ≤ ‖(w ⋆ x) 1‖² / ‖e 1‖ * ∫⁻ g, ‖z g‖ₑ²`.
 
-The right side is a lower Lebesgue integral, `∞` when `z` is not square integrable. The left side
-is a Bochner integral, which is `0` when `g ↦ z g • (w ⋆ x) g` is not integrable or `E` is not
-complete; when `E` is a Hilbert space and `z • (w ⋆ x)` is integrable, this is a bound on the
-genuine Bochner integral. -/
+The factor `∫⁻ g, ‖z g‖ₑ²` is a lower Lebesgue integral, `∞` when `z` is not square integrable,
+and the whole right side is `0` when the coefficient `‖(w ⋆ x) 1‖² / ‖e 1‖` vanishes (Lean's
+`0 * ∞ = 0`). The left side is a Bochner integral, which is `0` when `g ↦ z g • (w ⋆ x) g` is
+not integrable or `E` is not complete; when `E` is a Hilbert space and `z • (w ⋆ x)` is
+integrable, this is a bound on the genuine Bochner integral. -/
 theorem eNorm_integral_smul_sq_le (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y)
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) {z : G → ℂ}
