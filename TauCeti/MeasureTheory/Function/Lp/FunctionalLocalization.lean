@@ -164,7 +164,8 @@ theorem exists_sigmaFinite_comp_indicatorMultiplication_eq (hp1 : 1 < p) (hp : p
   have hσ₀ : SigmaFinite (μ.restrict (⋃ n, s n)) := inferInstance
   have hmax : ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs₀‖ = sSup V :=
     le_antisymm (le_csSup hVbdd ⟨_, hs₀, hσ₀, rfl⟩) <| le_of_tendsto' hr fun n ↦
-      hsr n ▸ Lp.norm_comp_indicatorMultiplication_le_of_subset (hs n) hs₀ (subset_iUnion s n) Φ
+      hsr n ▸ Lp.norm_comp_indicatorMultiplication_mono_ae (hs n) hs₀
+        (ae_of_all _ (subset_iUnion s n)) Φ
   refine ⟨_, hs₀, hσ₀, ContinuousLinearMap.ext fun f ↦ ?_⟩
   -- `f` vanishes off a σ-finite set `t`, and `Φ` vanishes on the part of `f` in `t \ ⋃ n, s n`.
   obtain ⟨t, ht, hft, hσt⟩ :=
@@ -198,24 +199,15 @@ theorem bochnerDualMap_surjective_of_forall_sigmaFinite_restrict {q : ℝ≥0∞
   obtain ⟨s, hs, hσ, hΦ⟩ := exists_sigmaFinite_comp_indicatorMultiplication_eq hp1 hp Φ
   -- Extension by zero from `s` to the whole space, for `X`- and for `X⋆`-valued functions.
   let E : Lp X p (μ.restrict s) →L[𝕜] Lp X p μ :=
-    (castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ).toContinuousLinearEquiv.toContinuousLinearMap ∘L
-      (extendByZeroLpₗᵢ 𝕜 μ hs.nullMeasurableSet (subset_univ s)).toContinuousLinearMap
+    (extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet).toContinuousLinearMap
   obtain ⟨g, hg⟩ := h s hs hσ (Φ ∘L E)
-  refine ⟨castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
-    (extendByZeroLpₗᵢ 𝕜 μ hs.nullMeasurableSet (subset_univ s) g), ContinuousLinearMap.ext
-      fun f ↦ ?_⟩
+  refine ⟨extendByZeroRestrict 𝕜 μ hs.nullMeasurableSet g, ContinuousLinearMap.ext fun f ↦ ?_⟩
   set f' := LpToLpRestrictCLM S X 𝕜 μ p s f
   -- The extension of the restriction of `f` is `1_s f`, so `Φ f = (Φ ∘ E) f'`.
-  have hE : E f' = Lp.indicatorMultiplication 𝕜 p hs f := by
-    refine Lp.ext ?_
-    filter_upwards [coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs.nullMeasurableSet f',
-      Lp.indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
-      (ae_eq_restrict_iff_indicator_ae_eq hs).1 (LpToLpRestrictCLM_coeFn 𝕜 s f)] with x h₁ h₂ h₃
-    simp only [E, comp_apply, ContinuousLinearEquiv.coe_coe,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometry.coe_toContinuousLinearMap]
-    rw [h₁, h₂, h₃]
+  have hE : E f' = Lp.indicatorMultiplication 𝕜 p hs f :=
+    extendByZeroRestrict_LpToLpRestrictCLM hs f
   rw [← hΦ, comp_apply, ← hE, ← comp_apply Φ E, ← hg,
-    bochnerDualMap_apply_of_ae_eq (coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs.nullMeasurableSet g)
+    bochnerDualMap_apply_of_ae_eq (coeFn_extendByZeroRestrict 𝕜 hs.nullMeasurableSet g)
       (ae_eq_refl _), bochnerDualMap_apply, ← integral_indicator hs]
   -- Both sides are the integral of `g (f)` over `s`.
   refine integral_congr_ae ?_

@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
 # Operator-valued `L∞` multiplication operators on `Lᵖ`
@@ -52,7 +52,7 @@ it splits as `1_{s ∪ t} f = 1_s f + 1_{t \ s} f`
 (`indicatorMultiplication_add_indicatorMultiplication_diff`), it restricts constant indicator
 classes (`indicatorMultiplication_indicatorConstLp`), it is a contraction
 (`norm_indicatorMultiplication_le`), so restricting an operator to a smaller set does not increase
-its norm (`norm_comp_indicatorMultiplication_le_of_subset`), the `Lʳ` seminorm of `1_s f` is that
+its norm (`norm_comp_indicatorMultiplication_mono_ae`), the `Lʳ` seminorm of `1_s f` is that
 of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th powers of the `Lᵖ` norms add over
 almost disjoint sets for `p < ∞` (`norm_indicatorMultiplication_add_rpow_of_aedisjoint`), cutoffs
 along shrinking sets with empty intersection tend to zero (`tendsto_norm_indicatorMultiplication`),
@@ -370,16 +370,6 @@ theorem indicatorMultiplication_comp_indicatorMultiplication {t : Set α} (hs : 
   rw [hst, ← Set.indicator_indicator]
   by_cases hxs : x ∈ s <;> simp [hxs, hx]
 
-/-- The cut-offs of an `Lᵖ` class to a measurable set and to its complement add up to the class. -/
-theorem indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ) :
-    indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p hs.compl f = f := by
-  refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_add (indicatorMultiplication 𝕜 p hs f)
-      (indicatorMultiplication 𝕜 p hs.compl f),
-    indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
-    indicatorMultiplication_ae (𝕜 := 𝕜) hs.compl f] with x hx h₁ h₂
-  rw [hx, Pi.add_apply, h₁, h₂, Set.indicator_self_add_compl_apply]
-
 /-- Every `f` splits on `s ∪ t` as the sum of its parts `1_s f` in `s` and `1_{t \ s} f` in
 `t \ s`. -/
 theorem indicatorMultiplication_add_indicatorMultiplication_diff {t : Set α}
@@ -393,6 +383,12 @@ theorem indicatorMultiplication_add_indicatorMultiplication_diff {t : Set α}
     indicatorMultiplication_ae (𝕜 := 𝕜) (hs.union ht) f] with x h h₀ h₁ h₂
   rw [h, Pi.add_apply, h₀, h₁, h₂]
   by_cases hx : x ∈ s <;> by_cases hxt : x ∈ t <;> simp [hx, hxt]
+
+/-- The cut-offs of an `Lᵖ` class to a measurable set and to its complement add up to the class. -/
+theorem indicatorMultiplication_add_compl (hs : MeasurableSet s) (f : Lp E p μ) :
+    indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p hs.compl f = f := by
+  simpa [Set.compl_eq_univ_sdiff] using
+    indicatorMultiplication_add_indicatorMultiplication_diff (𝕜 := 𝕜) hs .univ f
 
 /-- Applying `indicatorMultiplication` does not increase the `Lᵖ` norm. -/
 theorem norm_indicatorMultiplication_apply_le (hs : MeasurableSet s) (f : Lp E p μ) :
@@ -408,14 +404,16 @@ theorem norm_indicatorMultiplication_le (hs : MeasurableSet s) :
     simpa only [one_mul] using norm_indicatorMultiplication_apply_le hs f
 
 /-- Restricting an operator on `Lᵖ` to the functions supported in a smaller set does not increase
-its norm: `‖T ∘ 1_s‖ ≤ ‖T ∘ 1_t‖` for `s ⊆ t`. -/
-theorem norm_comp_indicatorMultiplication_le_of_subset {F : Type*} [SeminormedAddCommGroup F]
-    [NormedSpace 𝕜 F] {t : Set α} (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : s ⊆ t)
-    (T : Lp E p μ →L[𝕜] F) :
+its norm: `‖T ∘ 1_s‖ ≤ ‖T ∘ 1_t‖` if `s ⊆ t` up to a null set. -/
+theorem norm_comp_indicatorMultiplication_mono_ae {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {t : Set α} (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (hst : s ≤ᵐ[μ] t) (T : Lp E p μ →L[𝕜] F) :
     ‖T ∘L indicatorMultiplication 𝕜 p hs‖ ≤ ‖T ∘L indicatorMultiplication 𝕜 p ht‖ := by
   have hts : indicatorMultiplication 𝕜 p ht ∘L indicatorMultiplication 𝕜 p hs =
       (indicatorMultiplication 𝕜 p hs : Lp E p μ →L[𝕜] Lp E p μ) := by
-    simp only [indicatorMultiplication_comp_indicatorMultiplication, Set.inter_eq_right.2 hst]
+    rw [indicatorMultiplication_comp_indicatorMultiplication, indicatorMultiplication_congr _ hs]
+    filter_upwards [hst] with x hx
+    exact ⟨And.right, fun h ↦ ⟨hx h, h⟩⟩
   rw [← hts, ← comp_assoc]
   exact (opNorm_comp_le _ _).trans
     (mul_le_of_le_one_right (norm_nonneg _) (norm_indicatorMultiplication_le hs))
@@ -434,25 +432,11 @@ theorem norm_indicatorMultiplication_add_rpow_of_aedisjoint (hp : p ≠ ∞) {t 
     ‖indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p ht g‖ ^ p.toReal =
       ‖indicatorMultiplication 𝕜 p hs f‖ ^ p.toReal +
         ‖indicatorMultiplication 𝕜 p ht g‖ ^ p.toReal := by
-  have hsum : eLpNorm (⇑(indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p ht g))
-      p μ = eLpNorm (s.indicator f + t.indicator g) p μ := by
-    refine eLpNorm_congr_ae ?_
-    filter_upwards [Lp.coeFn_add (indicatorMultiplication 𝕜 p hs f)
-      (indicatorMultiplication 𝕜 p ht g), indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
-      indicatorMultiplication_ae (𝕜 := 𝕜) ht g] with x h hf hg
-    rw [h, Pi.add_apply, hf, hg, Pi.add_apply]
-  simp only [Lp.norm_def, ENNReal.toReal_rpow, hsum,
-    eLpNorm_congr_ae (indicatorMultiplication_ae (𝕜 := 𝕜) hs f),
-    eLpNorm_congr_ae (indicatorMultiplication_ae (𝕜 := 𝕜) ht g),
-    AEDisjoint.eLpNorm_add_rpow
-      (hst.mono Set.support_indicator_subset Set.support_indicator_subset)
-      (zero_lt_one.trans_le Fact.out).ne' hp ((Lp.aestronglyMeasurable f).indicator hs)
-      ((Lp.aestronglyMeasurable g).indicator ht)]
-  exact ENNReal.toReal_add
-    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
-      ((Lp.memLp f).indicator hs.nullMeasurableSet).eLpNorm_ne_top)
-    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
-      ((Lp.memLp g).indicator ht.nullMeasurableSet).eLpNorm_ne_top)
+  refine Lp.norm_add_rpow_of_aedisjoint hp (hst.mono_ae ?_ ?_)
+  · filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) hs f] with x hf hx
+    exact Set.mem_of_indicator_ne_zero (hf ▸ hx : s.indicator f x ≠ 0)
+  · filter_upwards [indicatorMultiplication_ae (𝕜 := 𝕜) ht g] with x hg hx
+    exact Set.mem_of_indicator_ne_zero (hg ▸ hx : t.indicator g x ≠ 0)
 
 open Filter Topology in
 /-- **Cut-offs to shrinking sets.** Cutting an `Lᵖ` class, `p < ∞`, off to the sets of a decreasing
