@@ -54,6 +54,10 @@ This file proves the basic laws of moment maps:
   (`TauCeti.SmoothTwoForm.IsMomentMap.forall_isMomentMap_exists_eq_add_iff_preconnectedSpace`).
   On two disjoint copies of a manifold, the map equal to `μ` on the first copy and to `μ + ν`
   with `ν ≠ 0` on the second is a moment map but no constant shift of `μ`;
+* a moment map is compared with a model Hamiltonian `Q` on a symplectic vector space `(V, ω)`
+  through a map `f : M → V` pulling `ω` back to `σ`: where `f` sends `Z_M` to `X` and
+  `dQ = ω(X, ·)`, the component `μ_Z` and `Q ∘ f` have the same differential
+  (`TauCeti.SmoothTwoForm.IsMomentMap.mfderiv_sub_comp_eq_zero`);
 * for a nondegenerate form on a finite-dimensional manifold, `Z_M` is the Hamiltonian vector field
   of `μ_Z`, the Poisson bracket with `μ_Z` is the derivative along `Z_M`, so `{μ_Z, μ_Z'}` is
   `σ(Z_M, Z'_M)`, and **Noether's theorem** holds: the derivative of a function along `Z_M`
@@ -272,6 +276,30 @@ theorem mfderiv_sub_eq_zero (h : σ.IsMomentMap a μ) (h' : σ.IsMomentMap a μ'
   ext v
   rw [← h.eval₂_apply, ← h'.eval₂_apply]
 
+/-- **Comparing a moment map with a model Hamiltonian.** Let `f : M → V` be differentiable at `x`
+and pull a symplectic form `ω₀` on `V` back to `σ` at `x`, let `f` send `Z_M(x)` to `X`, and let
+`Q : V → ℝ` be differentiable at `f x` with differential `ω₀(X, ·)`. Then the component `μ_Z` of a
+moment map and `Q ∘ f` have the same differential at `x`. -/
+theorem mfderiv_sub_comp_eq_zero (h : σ.IsMomentMap a μ) {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {ω₀ : SymplecticForm V} {f : M → V} {x : M}
+    (hf : MDifferentiableAt I 𝓘(ℝ, V) f x)
+    (hform : ∀ v w : TangentSpace I x,
+      σ.eval₂ x v w = ω₀ (mvfderiv I f x v) (mvfderiv I f x w))
+    {Z : 𝔤} {X : V} (hgen : mfderiv I 𝓘(ℝ, V) f x (a Z x) = X) {Q : V → ℝ}
+    (hQ : DifferentiableAt ℝ Q (f x)) (hdQ : ∀ u, fderiv ℝ Q (f x) u = ω₀ X u) :
+    MDifferentiableAt I 𝓘(ℝ) ((fun y ↦ μ y Z) - Q ∘ f) x ∧
+      mfderiv I 𝓘(ℝ) ((fun y ↦ μ y Z) - Q ∘ f) x = 0 := by
+  have hQf : MDifferentiableAt I 𝓘(ℝ) (Q ∘ f) x := hQ.comp_mdifferentiableAt hf
+  refine ⟨(h.mdifferentiableAt Z x).sub hQf, ContinuousLinearMap.ext fun v ↦ ?_⟩
+  have hμv : mvfderiv I (fun y ↦ μ y Z) x v = ω₀ X (mvfderiv I f x v) := by
+    rw [← h.eval₂_apply, hform, mvfderiv_apply_eq_mfderiv_apply f x (a Z x), hgen]
+  have hQv : mvfderiv I (Q ∘ f) x v = ω₀ X (mvfderiv I f x v) := by
+    rw [mvfderiv_comp_apply_of_differentiableAt hQ hf, hdQ]
+  have hsub := DFunLike.congr_fun (mvfderiv_sub (h.mdifferentiableAt Z x) hQf) v
+  rw [sub_apply, hμv, hQv, sub_self] at hsub
+  rw [← mvfderiv_apply_eq_mfderiv_apply]
+  exact hsub
+
 /-- **Uniqueness of moment maps up to constants.** On a preconnected manifold, the moment maps of
 an infinitesimal action are exactly the shifts `x ↦ μ x + ν` of any one moment map `μ` by constants
 `ν ∈ 𝔤*`. -/
@@ -431,6 +459,15 @@ theorem differential_eq_differential (h : σ.IsMomentMap a μ) (h' : σ.IsMoment
 theorem differential_add_const (h : σ.IsMomentMap a μ) (ν : Module.Dual ℝ 𝔤) :
     (h.add_const ν).differential = h.differential :=
   (h.add_const ν).differential_eq_differential h
+
+/-- **Regular values transfer between moment maps along an inclusion of levels.** Two moment
+maps of the same action have the same differential, so if the level `μ⁻¹(c)` lies in the level
+`μ'⁻¹(c')` and `c'` is a regular value of `μ'`, then `c` is a regular value of `μ`. -/
+theorem forall_differential_surjective_of_forall_eq_imp (h : σ.IsMomentMap a μ)
+    (h' : σ.IsMomentMap a μ') {c c' : Module.Dual ℝ 𝔤} (hlevel : ∀ x, μ x = c → μ' x = c')
+    (hreg' : ∀ x, μ' x = c' → Function.Surjective (h'.differential x)) :
+    ∀ x, μ x = c → Function.Surjective (h.differential x) := fun x hx ↦
+  h'.differential_eq_differential h ▸ hreg' x (hlevel x hx)
 
 /-- The differential of the moment map `x ↦ μ x ∘ f` of an action restricted along a Lie algebra
 homomorphism `f : 𝔥 → 𝔤` is the differential of `μ` composed with `f`. -/

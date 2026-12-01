@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Support
+public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
 
 /-!
@@ -40,6 +41,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 ## Main results
 
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
+* `MeasureTheory.Measure.pure_le_ae_dirac` — a property holding almost everywhere for a Dirac
+  measure holds at its atom, with no measurability assumption.
 * `MeasureTheory.Measure.map_dirac_of_aemeasurable` — the Dirac pushforward formula for a map
   that is only a.e. measurable.
 * `MeasureTheory.Measure.dirac_eq_dirac_iff_inseparable` — two points have equal Borel Dirac
@@ -68,6 +71,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   probability measure when `0 < ∑ m`, and it is carried by `S`.
 * `TauCeti.exists_finset_prod_natWeights_eq` — such a measure on values of a family `u` is indexed
   by a finite set of pairs `(i, k)`, `k` being the multiplicity of the value `u i`.
+* `TauCeti.finiteBoltzmannMeasure_const`, `TauCeti.finiteBoltzmannMeasure_const_eq_uniformOn` —
+  for a nonzero constant weight the finite Boltzmann measure is the uniform measure on `S`.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
   `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl_eq_zero` —
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
@@ -76,6 +81,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `Multiset.measureReal_univ_sum_map_dirac`, `Multiset.sum_map_dirac_apply_eq_zero` — the
   counting measure `∑_{x ∈ s} δₓ` of a multiset `s` is finite, has mass `card s` and vanishes on
   measurable sets avoiding `s`.
+* `Multiset.pure_le_ae_sum_map_dirac` — each point of `s` is an atom of that counting measure:
+  almost-everywhere properties hold there.
 -/
 
 public section
@@ -95,17 +102,19 @@ theorem dirac_real_Iic {α : Type*} [MeasurableSpace α] [MeasurableSingletonCla
 
 variable {X : Type*} {Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {T : X → Y}
 
+/-- The atom of a Dirac measure is never null: a property holding `Measure.dirac x`-almost
+everywhere holds at `x`. No measurability assumption on the property or on `{x}` is needed. -/
+theorem pure_le_ae_dirac (x : X) : pure x ≤ ae (dirac x) := fun _ hs ↦
+  Filter.mem_pure.2 <| by_contra fun hx ↦
+    one_ne_zero ((dirac_apply_of_mem (mem_compl hx)).symm.trans (mem_ae_iff.1 hs))
+
 /-- A Dirac measure leaves a map no room to be modified on a null set: pushing `Measure.dirac x`
 forward along a `Measure.dirac x`-a.e. measurable map is evaluating that map at `x`. -/
 -- Evaluate the point mass before generic map rules request singleton measurability.
 @[simp↓]
 theorem map_dirac_of_aemeasurable {x : X} (hT : AEMeasurable T (Measure.dirac x)) :
     (Measure.dirac x).map T = Measure.dirac (T x) := by
-  have hx : T x = hT.mk T x := by
-    by_contra hne
-    have h0 : Measure.dirac x {y | ¬T y = hT.mk T y} = 0 := ae_iff.1 hT.ae_eq_mk
-    rw [Measure.dirac_apply_of_mem hne] at h0
-    exact one_ne_zero h0
+  have hx : T x = hT.mk T x := Filter.eventually_pure.1 (pure_le_ae_dirac x hT.ae_eq_mk)
   rw [Measure.map_congr hT.ae_eq_mk, Measure.map_dirac' hT.measurable_mk, ← hx]
 
 /-- Two points have equal Borel Dirac measures exactly when they are topologically inseparable:
@@ -195,6 +204,15 @@ theorem measure_univ_sum_map_dirac (s : Multiset X) :
 theorem measureReal_univ_sum_map_dirac (s : Multiset X) :
     (s.map Measure.dirac).sum.real Set.univ = card s := by
   simp [measureReal_def]
+
+/-- Every point of a multiset is an atom of its counting measure `∑_{x ∈ s} δₓ`: a property
+holding almost everywhere for it holds at each point of `s`. No measurability assumption on the
+property or on singletons is needed. -/
+theorem pure_le_ae_sum_map_dirac {s : Multiset X} {x : X} (hx : x ∈ s) :
+    pure x ≤ ae (s.map Measure.dirac).sum := by
+  obtain ⟨t, rfl⟩ := exists_cons_of_mem hx
+  rw [map_cons, sum_cons]
+  exact (Measure.pure_le_ae_dirac x).trans (ae_mono (Measure.le_add_right le_rfl))
 
 /-- The counting measure of a multiset vanishes on a measurable set containing none of its
 elements. -/
@@ -334,6 +352,16 @@ theorem isProbabilityMeasure_finiteBoltzmannMeasure {S : Set α} (hS : S.Finite)
   rw [← ENNReal.ofReal_sum_of_nonneg fun ω hω => div_nonneg (hf ω (hS.mem_toFinset.1 hω)) hZ.le,
     ← Finset.sum_div, div_self hZ.ne', ENNReal.ofReal_one]
 
+/-- **For a nonzero constant weight the finite Boltzmann measure is uniform** on `S`: it is the
+sum of the Dirac measures at the points of `S`, scaled by `1 / #S`. -/
+theorem finiteBoltzmannMeasure_const {S : Set α} (hS : S.Finite) {c : ℝ} (hc : c ≠ 0) :
+    finiteBoltzmannMeasure hS (fun _ => c) =
+      (hS.toFinset.card : ℝ≥0∞)⁻¹ • ∑ ω ∈ hS.toFinset, Measure.dirac ω := by
+  rw [finiteBoltzmannMeasure_def, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun ω hω => ?_
+  rw [Finset.sum_const, nsmul_eq_mul, div_mul_cancel_right₀ hc,
+    ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 (Finset.card_pos.2 ⟨ω, hω⟩)), ENNReal.ofReal_natCast]
+
 /-- The mass of a measurable set `A` under the finite Boltzmann measure is the sum of the masses
 of the points of `S` in `A`. See `TauCeti.finiteBoltzmannMeasure_apply` for any set `A` when
 singletons are measurable. -/
@@ -365,6 +393,22 @@ theorem finiteBoltzmannMeasure_singleton {S : Set α} (hS : S.Finite) (f : α �
   rw [finiteBoltzmannMeasure_apply, Finset.sum_eq_single_of_mem ω (hS.mem_toFinset.2 hω)
     fun ω' _ hne => Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hne) _]
   exact Set.indicator_of_mem rfl _
+
+/-- **For a nonzero constant weight the finite Boltzmann measure is the uniform measure** on
+`S`. -/
+theorem finiteBoltzmannMeasure_const_eq_uniformOn {S : Set α} (hS : S.Finite) {c : ℝ}
+    (hc : c ≠ 0) : finiteBoltzmannMeasure hS (fun _ => c) = ProbabilityTheory.uniformOn S := by
+  classical
+  ext A -
+  -- Mathlib's `uniformOn_apply_finset` is stated for sets that are coerced finsets.
+  have hS' : ProbabilityTheory.uniformOn S = ProbabilityTheory.uniformOn (hS.toFinset : Set α) := by
+    rw [hS.coe_toFinset]
+  have hA : S ∩ A = ↑(hS.toFinset.filter (· ∈ A)) := by
+    ext ω
+    simp
+  rw [finiteBoltzmannMeasure_const hS hc, ← ProbabilityTheory.uniformOn_inter_self hS, hA, hS',
+    ProbabilityTheory.uniformOn_apply_finset]
+  simp [Measure.dirac_apply, Set.indicator_apply, Finset.sum_boole, ENNReal.div_eq_inv_mul]
 
 /-- The finite Boltzmann measure of `S` is carried by `S`. -/
 theorem finiteBoltzmannMeasure_compl_eq_zero {S : Set α} (hS : S.Finite) (f : α → ℝ) :

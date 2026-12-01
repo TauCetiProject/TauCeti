@@ -17,7 +17,9 @@ import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 On a real inner product space every nonzero value of `x ↦ ‖x‖²` is regular
 (`TauCeti.isRegularValue_norm_sq`): the derivative at `x` is `v ↦ 2 ⟪x, v⟫`, which is onto as soon
 as `x ≠ 0`. The same holds for every nonzero value of `x ↦ -‖x‖²`
-(`TauCeti.isRegularValue_neg_norm_sq`), whose derivative is the negated one. More generally, for a
+(`TauCeti.isRegularValue_neg_norm_sq`), whose derivative is the negated one, and for every nonzero
+value of the squared distance `x ↦ ‖x - c‖²` to a point `c` (`TauCeti.isRegularValue_norm_sub_sq`),
+which is the squared norm composed with a translation. More generally, for a
 subspace `K` with orthogonal projection `P`, the map `x ↦ ‖P x‖²` has derivative `v ↦ 2 ⟪P x, v⟫`
 (`Submodule.hasFDerivAt_norm_sq_starProjection`), so every nonzero value of it is regular
 (`Submodule.isRegularValue_norm_sq_starProjection`).
@@ -68,6 +70,19 @@ theorem isRegularValue_norm_sq {c : ℝ} (hc : c ≠ 0) :
     IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ ‖x‖ ^ 2) c := by
   simpa [Submodule.starProjection_top] using
     (⊤ : Submodule ℝ E).isRegularValue_norm_sq_starProjection hc
+
+/-- The squared distance to `c` is smooth. -/
+theorem contMDiff_norm_sub_sq (c : E) :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun x : E ↦ ‖x - c‖ ^ (2 : ℕ)) :=
+  ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).contMDiff
+
+/-- Every nonzero value of the squared distance to `c` is a regular value: it is the squared norm
+composed with the translation `x ↦ x - c`, whose derivative is the identity. -/
+theorem isRegularValue_norm_sub_sq (c : E) {a : ℝ} (ha : a ≠ 0) :
+    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ ‖x - c‖ ^ (2 : ℕ)) a :=
+  (isRegularValue_norm_sq ha).comp (g := fun x : E ↦ x - c) fun _ _ ↦ by
+    rw [isRegularPoint_iff_surjective_fderiv, fderiv_sub_const, fderiv_fun_id]
+    exact Function.surjective_id
 
 /-- The negated squared norm is smooth on the flat space. -/
 theorem contMDiff_neg_norm_sq_model_space {k : ℕ∞ω} :

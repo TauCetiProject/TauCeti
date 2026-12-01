@@ -42,6 +42,9 @@ whereas their formulation asks for a homogeneous set of a named colour.
   for the induced colouring of `n`-element subsets.
 * `Cardinal.PartitionRel.mono`: the relation is monotone in the source and antitone in the target
   and in the number of colours.
+* `Cardinal.partitionRel_zero`: for `n = 0` the relation holds as soon as `lam ≤ κ`.
+* `Cardinal.PartitionRel.exists_subset_isHomogeneousOn`: the relation applied inside a set of
+  cardinality at least `κ` of a linear order, with a colour type in any universe.
 * `Cardinal.partitionRel_iff_powersetCard`, `Cardinal.partitionRel_iff_of_mk_eq`: the order-free
   form, stated with colourings of `n`-element subsets; consequently it suffices to test the
   relation on a single linear order of cardinality `κ`, for instance a well-order.
@@ -56,7 +59,7 @@ whereas their formulation asks for a homogeneous set of a named colour.
 
 public section
 
-universe u
+universe u v
 
 open Cardinal Set
 
@@ -228,6 +231,28 @@ theorem PartitionRel.mono (h : PartitionRel κ lam n μ) (hκ : κ ≤ κ') (hla
   refine ⟨OrderEmbedding.subtype _ '' H, ?_, (isHomogeneousOn_comp_trans_iff _).1 hc⟩
   rw [mk_image_eq (OrderEmbedding.subtype _).injective]
   exact hlam.trans hH
+
+/-- **The partition relation for `n = 0`.** `κ → (lam)⁰_μ` holds whenever `lam ≤ κ`: there is
+exactly one increasing `0`-tuple, so the whole order is homogeneous. -/
+theorem partitionRel_zero (h : lam ≤ κ) : PartitionRel κ lam 0 μ :=
+  fun _ _ _ hJ _ c ↦ ⟨Set.univ, by rwa [mk_univ, hJ], isHomogeneousOn_zero c _⟩
+
+/-- **The partition relation inside a set.** If `κ → (lam)ⁿ_μ`, then for every colouring of the
+increasing `n`-tuples of a linear order `I` by a type `D` of cardinality at most `μ`, every set of
+cardinality at least `κ` contains a homogeneous set of cardinality at least `lam`. The colour type
+may live in any universe. -/
+theorem PartitionRel.exists_subset_isHomogeneousOn {I : Type u} [LinearOrder I] {D : Type v}
+    (h : PartitionRel κ lam n μ) {H : Set I} (hH : κ ≤ #H) (hD : lift.{u} #D ≤ lift.{v} μ)
+    (c : (Fin n ↪o I) → D) : ∃ H' ⊆ H, lam ≤ #H' ∧ IsHomogeneousOn c H' := by
+  -- Colour the increasing tuples of `H` by the fibres of `c`, a colour type in `Type u`.
+  set c' : (Fin n ↪o H) → D := fun s ↦ c (s.trans (OrderEmbedding.subtype _))
+  have hQ : #(Quotient (Setoid.ker c')) ≤ μ :=
+    lift_le.1 <| (lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective c')).trans hD
+  obtain ⟨G, hG, hc⟩ := (h.mono hH le_rfl le_rfl) H _ rfl hQ (Quotient.mk (Setoid.ker c'))
+  have hG' : IsHomogeneousOn c' G := fun s t hs ht ↦ by
+    simpa using congrArg (Setoid.kerLift c') (hc s t hs ht)
+  exact ⟨(↑) '' G, Subtype.coe_image_subset H G, by rwa [mk_image_eq Subtype.val_injective],
+    (isHomogeneousOn_comp_trans_iff _).1 hG'⟩
 
 /-- **The order-free form of the partition relation.** `κ → (lam)ⁿ_μ` holds exactly when every
 colouring of the `n`-element subsets of a type of cardinality `κ` by a type of cardinality at most

@@ -45,7 +45,9 @@ of the exact sequence
 whose surjectivity, for a symplectic form `σ`, is `TauCeti.compactEndpointFlux_surjective`. The
 reverse inclusion, that a compactly supported symplectic isotopy with zero compactly supported
 flux is homotopic with common support to a compactly supported Hamiltonian isotopy, is not proved
-here.
+here. When `H¹_c(M) = 0` both groups agree
+(`TauCeti.compactHamiltonianGroup_eq_compactIsotopyStabilizer`, in
+`TauCeti.Geometry.Symplectic.Flux.CompactSupport.Kernel`).
 
 Vanishing of the ordinary flux is a weaker condition: on the cylinder, a compactly supported shear
 along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`

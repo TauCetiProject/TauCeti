@@ -108,26 +108,6 @@ section Cutoff
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- On the whole space, the shifted energy form of `w ∈ H¹` against a test function `φ` is
-`∫ ⟨∇φ, a ∇w⟩ + κ w φ`. -/
-private theorem energyFormH1_ofTestFunctionₗ_eq_integral
-    (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (κ : ℝ) (w : W1p volume (⊤ : Opens E) 2)
-    (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    energyFormH1 a 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient w x) +
-        κ * W1p.value w x * φ x) := by
-  rw [energyFormH1_def]
-  simp only [Opens.coe_top, Measure.restrict_univ]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ,
-    W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ] with x h1 h2
-  simp [energyIntegrand_apply, jetField_apply, massForm_apply, h1, h2]
-
-/-- A function vanishes, together with its gradient, off its topological support. -/
-private theorem eq_zero_and_gradient_eq_zero_of_notMem_tsupport {ψ : E → ℝ} {x : E}
-    (hx : x ∉ tsupport ψ) : ψ x = 0 ∧ ∇ ψ x = 0 :=
-  ⟨image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx⟩
-
 variable {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
   {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) p}
   {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
@@ -456,7 +436,8 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The left-side terms of the weak equation of `v ∈ W^{1,p}(ℝ^{n+1})`, tested against a test
 function `φ`, are integrable. -/
-private theorem integrable_weak_lhs_terms (ha : AEStronglyMeasurable a volume)
+theorem integrable_matrixBilinearForm_gradient_and_mul_value_mul
+    (ha : AEStronglyMeasurable a volume)
     (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (v : W1p volume (⊤ : Opens E) p)
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
     Integrable (fun x => matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v x)) volume ∧
@@ -511,8 +492,8 @@ private theorem forall_integral_eq_sub (ha : AEStronglyMeasurable a volume)
     (h₁ : IsWeakSolution a κ f₁ G₁ v₁) (h₂ : IsWeakSolution a κ f₂ G₂ v₂) :
     IsWeakSolution a κ (f₁ - f₂) (G₁ - G₂) (v₁ - v₂) := by
   intro φ
-  obtain ⟨hA₁, hB₁⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₁ φ
-  obtain ⟨hA₂, hB₂⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₂ φ
+  obtain ⟨hA₁, hB₁⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v₁ φ
+  obtain ⟨hA₂, hB₂⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v₂ φ
   obtain ⟨hF₁, hH₁⟩ := integrable_weak_data_terms hG₁ hf₁ φ
   obtain ⟨hF₂, hH₂⟩ := integrable_weak_data_terms hG₂ hf₂ φ
   have eL : ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v₁ - v₂) x) +
@@ -548,8 +529,9 @@ private theorem tendsto_integral_weak_lhs (ha : AEStronglyMeasurable a volume)
   obtain ⟨hvv, hvg⟩ := W1p.tendsto_iff_value_gradient.1 hv
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm'] at hvv hvg
   simp only [Opens.coe_top, Measure.restrict_univ] at hvv hvg
-  obtain ⟨hA₀, hB₀⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd v₀ φ
-  have hint (k : ℕ) := integrable_weak_lhs_terms (κ := κ) ha hbd (v k) φ
+  obtain ⟨hA₀, hB₀⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v₀ φ
+  have hint (k : ℕ) :=
+    integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd (v k) φ
   have hbA (k : ℕ) (x : E) :
       ‖matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient (v k) x) -
         matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient v₀ x)‖ ≤
@@ -768,7 +750,8 @@ private theorem integral_add_integral_eq_ofTestFunctionₗ_of_isWeakSolution {q 
         ∫ x, κ * W1p.value u x * W1p.value (W1p.ofTestFunctionₗ volume ⊤ q φ) x ∂volume =
       ∫ x, f x * W1p.value (W1p.ofTestFunctionₗ volume ⊤ q φ) x ∂volume +
         ∫ x, ⟪G x, W1p.gradient (W1p.ofTestFunctionₗ volume ⊤ q φ) x⟫_ℝ ∂volume := by
-  obtain ⟨hA, hB⟩ := integrable_weak_lhs_terms (κ := κ) ha hbd u φ
+  obtain ⟨hA, hB⟩ :=
+    integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd u φ
   have h1 := W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := q) φ
   have h2 := W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := q) φ
   calc _ = ∫ x, matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient u x) ∂volume +

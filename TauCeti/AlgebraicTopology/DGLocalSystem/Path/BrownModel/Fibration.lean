@@ -124,9 +124,7 @@ theorem fibrationComparison_coefficientDifferential (M : BrownModel B b H R P in
           f) =
       cubicalChainModuleDifferential (MooreReplacement p) H R (M.fibrationComparison p f) :=
   coefficientPairing_coefficientDifferential M.cocycle M.linearCombination_comparison_m
-    (fun ω x δ ↦ by
-      rw [MooreReplacement.Fiber.appendFromMap_apply, MooreReplacement.Fiber.appendFromMap_apply,
-        MooreReplacement.Fiber.op_smul_eq_act, MooreReplacement.Fiber.act_appendFrom]) f
+    MooreReplacement.Fiber.appendFromMap_op_smul f
 
 /-- **Naturality of the fibration comparison in maps over `B`.** Let `h : E → E''` be a map over
 `B`, from `p` to `p''`. Followed by the projections of the total spaces of the replacements to

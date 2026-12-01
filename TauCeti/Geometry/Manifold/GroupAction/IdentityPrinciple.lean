@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
 public import TauCeti.Geometry.Manifold.Riemannian.Invariant
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Ext
 
@@ -28,6 +29,11 @@ an isometry of a connected manifold is determined by these first-order data
 
 For an element of finite order the same conclusion holds without compactness of the group, by
 Bochner linearization (`TauCeti.subset_interior_fixedBy_of_isPreconnected`).
+
+For a compact Lie group acting effectively, the infinitesimal form is that the linearized isotropy
+action `ξ ↦ A_ξ` of the isotropy algebra `𝔤_p` on `T_p M` is injective
+(`TauCeti.injective_isotropyLinearization`): if `A_ξ = 0`, every `d(exp (t ξ))_p` is the identity,
+so every `exp (t ξ)` acts trivially and `ξ = 0`.
 
 ## References
 
@@ -103,5 +109,38 @@ point is `1`. -/
 theorem eq_one_of_eventuallyEq_id [FaithfulSMul G M] {g : G} {p : M}
     (hg : (fun x : M ↦ g • x) =ᶠ[𝓝 p] id) : g = 1 :=
   eq_of_smul_eq_smul fun x ↦ by rw [smul_eq_self_of_eventuallyEq_id I J g hg x, one_smul]
+
+section Linearization
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+variable [CompleteSpace E] [CompleteSpace E'] [LieGroup J ∞ G]
+
+omit [IsManifold J ∞ G] in
+/-- **For an effective compact group action, the linearized isotropy action is injective.** If a
+compact Lie group acts smoothly and effectively on a connected manifold, the linearized isotropy
+action `ξ ↦ A_ξ` of the isotropy algebra `𝔤_p` on `T_p M` is injective. -/
+theorem injective_isotropyLinearization [FaithfulSMul G M] (p : M) :
+    Function.Injective (isotropyLinearization I p :
+      (InfinitesimalAction.fundamental J G I M).isotropy p →ₗ[ℝ] E →L[ℝ] E) := by
+  refine (injective_iff_map_eq_zero _).2 fun ξ hξ ↦ Subtype.ext ?_
+  have hp : fundamentalVectorField I (ξ : GroupLieAlgebra J G) p = 0 := by
+    simpa using (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
+  -- Every `d(exp (t ξ))_p` fixes every tangent vector, since `A_ξ = 0` ...
+  have hd (t : ℝ) :
+      mfderiv I I (fun y : M ↦ mulInvariantExp (t • (ξ : GroupLieAlgebra J G)) • y) p =
+        ContinuousLinearMap.id ℝ (TangentSpace I p) := by
+    ext v
+    refine (fderiv_mpullbackWithin_fundamentalVectorField_apply_eq_zero_iff hp v).1 ?_ t
+    rw [← isotropyLinearization_apply]
+    exact DFunLike.congr_fun hξ v
+  -- ... so by the identity principle every `exp (t ξ)` acts trivially, and `ξ` is in the kernel
+  -- of the infinitesimal action, which is trivial for an effective action.
+  have hker := (InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff (I' := I)).2 fun t x ↦
+    smul_eq_self_of_mfderiv_eq_id I J _ (mulInvariantExp_smul_mem_stabilizer ξ t) (hd t) x
+  rwa [InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, Submodule.mem_bot] at hker
+
+end Linearization
 
 end TauCeti

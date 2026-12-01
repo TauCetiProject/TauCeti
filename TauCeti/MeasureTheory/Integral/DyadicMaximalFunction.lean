@@ -42,6 +42,8 @@ its closed orthant, so `M_d f` vanishes on any orthant disjoint from the support
   `TauCeti.setLAverage_le_dyadicMaximalFunction`, `TauCeti.dyadicMaximalFunction_le` and
   `TauCeti.lt_dyadicMaximalFunction_iff` as its interface.
 * `TauCeti.measurable_dyadicMaximalFunction`: `M_d f` is Borel measurable.
+* `TauCeti.ae_enorm_le_dyadicMaximalFunction`: `‖f‖ₑ ≤ M_d f` almost everywhere, by Lebesgue's
+  differentiation theorem along dyadic cubes.
 * `TauCeti.setOf_lt_dyadicMaximalFunction_eq`: its superlevel sets are the unions of the
   Calderón–Zygmund cubes.
 * `TauCeti.mul_volume_lt_dyadicMaximalFunction_le`: the weak type `(1, 1)` bound.
@@ -109,6 +111,29 @@ theorem measurable_dyadicMaximalFunction (f : (ι → ℝ) → F) :
   refine measurable_to_countable' fun m => ?_
   rw [show dyadicIndex k ⁻¹' {m} = dyadicCube k m from Set.ext fun _ => mem_dyadicCube.symm]
   exact measurableSet_dyadicCube k m
+
+/-- **The dyadic maximal function dominates the function**: `‖f x‖ₑ ≤ M_d f x` for almost every
+`x`. By Lebesgue's differentiation theorem along dyadic cubes, at almost every `x` the averages of
+`‖f‖ₑ` over the dyadic cubes containing `x` tend to `‖f x‖ₑ` as the cubes shrink, and each of them
+is at most `M_d f x`. No integrability of `f` is needed. -/
+theorem ae_enorm_le_dyadicMaximalFunction (hf : AEMeasurable fun x => ‖f x‖ₑ) :
+    ∀ᵐ x, ‖f x‖ₑ ≤ dyadicMaximalFunction f x := by
+  -- Lebesgue's differentiation theorem needs local integrability, so it is applied to the
+  -- truncations `min ‖f‖ₑ k`.
+  have hk (k : ℕ) : ∀ᵐ x, min ‖f x‖ₑ k ≤ dyadicMaximalFunction f x := by
+    have hg : LocallyIntegrable (fun y => min ‖f y‖ₑ (k : ℝ≥0∞)) volume :=
+      (locallyIntegrable_const_eNorm (c := (k : ℝ≥0∞))
+        (by simpa only [eNorm_eq_self] using ENNReal.natCast_ne_top k)).mono_eNorm
+        (hf.min aemeasurable_const).aestronglyMeasurable
+        (.of_forall fun y => by simpa only [eNorm_eq_self] using min_le_right ‖f y‖ₑ _)
+    filter_upwards [ae_tendsto_setLAverage_dyadicCube hg] with x hx
+    refine le_of_tendsto' hx fun j => ?_
+    exact (setLAverage_mono_ae _ (.of_forall fun y => min_le_left _ _)).trans
+      (setLAverage_le_dyadicMaximalFunction f (mem_dyadicCube_dyadicIndex j x))
+  filter_upwards [ae_all_iff.2 hk] with x hx
+  by_contra! hlt
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
+  exact (lt_min hlt hk).not_ge (hx k)
 
 /-- **The dyadic maximal function is controlled by the centred one**: `M_d f ≤ 2ⁿ M f`, for the
 sup norm on `ℝⁿ`. A dyadic cube of side `2ᵏ` containing `x` lies in the ball of radius `2ᵏ`
