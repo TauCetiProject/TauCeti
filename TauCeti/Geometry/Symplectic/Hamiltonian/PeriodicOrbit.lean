@@ -247,7 +247,7 @@ theorem exists_pos_forall_fixedPoints_timeDependentFlowOf_smul_eq_criticalPoints
     exact ((congrFun hγ 0).trans hγ0) ▸ hq
   · -- At a critical point of `F` the field `X_{ε F} = ε X_F` vanishes, so the flow fixes it.
     refine timeDependentFlowOf_eq_self_of_forall_eq_zero hX (fun _ ↦ ?_) 0 1
-    change σ.hamiltonianVectorField (ε • F) x = 0
+    simp only [X]
     rw [hamiltonianVectorField_const_smul,
       h.hamiltonianVectorField_eq_zero_iff.2 (mem_criticalPoints.1 hx), smul_zero]
 
