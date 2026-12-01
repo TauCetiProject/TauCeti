@@ -20,8 +20,10 @@ gauges (`TauCeti.schattenGauge`) are `k^(1/p)` for `p < ∞`, and `1` (or `0` wh
 projection has gauge `1` for every `p` (`TauCeti.schattenGauge_starProjection_of_finrank_eq_one`):
 the approximation numbers are indexed from `0`, so `a₀ = 1`.
 
-On an infinite-dimensional space every approximation number of the identity is `1`, so its gauge
-is `∞` for every `p`, including `p = ∞`, where the identity is not compact
+Every approximation number of the orthogonal projection onto an infinite-dimensional subspace is
+`1`, so its gauge is `∞` for every `p`, including `p = ∞`, where the projection is not compact
+(`TauCeti.schattenGauge_starProjection_of_not_finiteDimensional`). The identity is the projection
+onto `⊤`; in particular on an infinite-dimensional space its gauge is `∞` for every `p`
 (`TauCeti.schattenGauge_id_of_not_finiteDimensional`): the compact endpoint of the scale is the
 compact operators, not all bounded operators.
 
@@ -98,21 +100,30 @@ theorem schattenGauge_starProjection_of_finrank_eq_one (U : Submodule 𝕜 E)
   rw [schattenGauge_starProjection, hU]
   simp
 
+/-- The orthogonal projection onto an infinite-dimensional subspace has extended Schatten gauge
+`∞` for every `p`, including `p = ∞`. -/
+theorem schattenGauge_starProjection_of_not_finiteDimensional (U : Submodule 𝕜 E)
+    [U.HasOrthogonalProjection] (hU : ¬FiniteDimensional 𝕜 U) :
+    schattenGauge p U.starProjection = ∞ :=
+  schattenGauge_eq_top_of_singularValue_eq_one p fun n ↦ by
+    rw [Submodule.singularValue_starProjection, ite_eq_left]
+    exact (Cardinal.natCast_lt_aleph0 (n := n)).trans_le
+      (not_lt.1 fun h ↦ hU (Module.rank_lt_aleph0_iff.1 h))
+
 /-- On a finite-dimensional space of dimension `k`, the identity has extended Schatten gauge
 `k^(1/p)` for `p < ∞`, and `1` (or `0` if `k = 0`) at `p = ∞`. -/
 theorem schattenGauge_id_of_finiteDimensional [FiniteDimensional 𝕜 E] :
     schattenGauge p (ContinuousLinearMap.id 𝕜 E) =
       if p = ∞ then (if 0 < finrank 𝕜 E then 1 else 0)
-      else (finrank 𝕜 E : ℝ≥0∞) ^ (1 / p.toReal) :=
-  schattenGauge_eq_of_singularValue_eq_ite p (singularValue_id_of_finiteDimensional)
+      else (finrank 𝕜 E : ℝ≥0∞) ^ (1 / p.toReal) := by
+  rw [← Submodule.starProjection_top, schattenGauge_starProjection, finrank_top]
 
 /-- **The compact endpoint.** On an infinite-dimensional space, the identity has extended
 Schatten gauge `∞` for every `p`, including `p = ∞`. -/
 theorem schattenGauge_id_of_not_finiteDimensional (hE : ¬FiniteDimensional 𝕜 E) :
-    schattenGauge p (ContinuousLinearMap.id 𝕜 E) = ∞ :=
-  schattenGauge_eq_top_of_singularValue_eq_one p fun n ↦ by
-    rw [singularValue_id, ite_eq_left]
-    exact (Cardinal.natCast_lt_aleph0 (n := n)).trans_le
-      (not_lt.1 fun h ↦ hE (Module.rank_lt_aleph0_iff.1 h))
+    schattenGauge p (ContinuousLinearMap.id 𝕜 E) = ∞ := by
+  rw [← Submodule.starProjection_top]
+  exact schattenGauge_starProjection_of_not_finiteDimensional p ⊤
+    fun h ↦ hE (Submodule.topEquiv.finiteDimensional)
 
 end TauCeti
