@@ -41,7 +41,8 @@ records them on the model:
 A merely compatible lift of `h ↦ (hᵀ)⁻¹` need not fix the kernel of `π` (on `SL₂(ℝ)`, the double
 cover of `SO₀(2, 1)`, the map `g ↦ -(gᵀ)⁻¹` also lifts it but is not a homomorphism), so the model
 uses the lift fixing all of `K`. A closed transpose-stable `H` is its own model, with `π` the
-identity (`TauCeti.FiniteCartanMatrixModel.ofSubgroup`).
+identity (`TauCeti.FiniteCartanMatrixModel.ofSubgroup`), and its `K` is then `O(N) ∩ H`
+(`TauCeti.FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup`).
 
 ## Main definitions
 
@@ -268,5 +269,20 @@ def FiniteCartanMatrixModel.ofSubgroup {N : ℕ} (H : Subgroup (GL (Fin N) ℝ))
   ker_le_center := by
     rw [MonoidHom.ker_id]
     exact bot_le
+
+/-- In the ambient general linear group, the compact subgroup `K` of the model `ofSubgroup H`
+is `O(N) ∩ H`. -/
+theorem FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup {N : ℕ}
+    (H : Subgroup (GL (Fin N) ℝ)) (hH : IsClosed (H : Set (GL (Fin N) ℝ)))
+    (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
+    (ofSubgroup H hH hstar hfin).compactSubgroup.map H.subtype =
+      unitarySubgroup (GL (Fin N) ℝ) ⊓ H := by
+  rw [← Subgroup.subgroupOf_map_subtype]
+  refine congrArg (Subgroup.map H.subtype) (Subgroup.ext fun g ↦ ?_)
+  rw [mem_compactSubgroup_iff, Subgroup.mem_subgroupOf]
+  -- `π` is `MonoidHom.id H` and the size field reduces to `N` (`ofSubgroup` is exposed), but the
+  -- matrix type depends on that field, so `ofSubgroup_π` cannot be rewritten here: the two sides
+  -- agree by unfolding
+  exact Iff.rfl
 
 end TauCeti

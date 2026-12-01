@@ -8,8 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Unitary
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Reindex
 public import TauCeti.Topology.Algebra.UnitaryGroup
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
@@ -36,6 +37,7 @@ intersection of either of these groups with the realified `GL(n, ℂ)`.
 * `Matrix.GeneralLinearGroup.isClosedEmbedding_realify`: realification of invertible matrices is a
   closed embedding.
 * `Matrix.GeneralLinearGroup.isClosed_range_realify`: its image is a closed subgroup.
+* `TauCeti.isClosed_realifyFin`: so is its reindexing `TauCeti.realifyFin` to `Fin (n + n)`.
 * `Matrix.GeneralLinearGroup.realifyEquivRange`: realification is an isomorphism of topological
   groups from `GL n 𝕜` onto its image in `GL (n ⊕ n) ℝ`.
 * `Matrix.GeneralLinearGroup.isClosedEmbedding_realify_comp_toUnits`: realification of unitary
@@ -266,3 +268,13 @@ theorem continuous_ofUnitary : Continuous (ofUnitary : unitaryGroup n ℂ → GL
   rw [Function.comp_apply, Function.comp_apply, ofUnitary_apply, Subgroup.coe_inclusion]
 
 end TauCeti.GLSymplectic
+
+namespace TauCeti
+
+/-- The realified `GL(n, ℂ)` on `Fin (n + n)`, `TauCeti.realifyFin`, is closed: it is the image of
+the closed realified `GL(n, ℂ)` under the reindexing homeomorphism. -/
+theorem isClosed_realifyFin (n : ℕ) : IsClosed (realifyFin n : Set (GL (Fin (n + n)) ℝ)) := by
+  rw [realifyFin_def]
+  exact Equiv.isClosed_map_reindexGL (Matrix.GeneralLinearGroup.isClosed_range_realify (Fin n) ℂ)
+
+end TauCeti
