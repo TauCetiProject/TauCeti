@@ -361,17 +361,12 @@ theorem degree_sub_one_lt_orderOf_wordProd (b : P.Base)
   let PC := rootPairingBaseChange ℂ b.rationalModel b.rationalModel_toLinearMap
   let bC := rootPairingBaseChangeBase ℂ b.rationalModel b.rationalModel_toLinearMap
     b.rationalModelBase
-  have := PC.nonempty_of_isIrreducible
-  have hlC : (l.map (b.supportEquivRootPairingBaseChangeRationalModel ℂ).symm).Nodup :=
-    hl.map (b.supportEquivRootPairingBaseChangeRationalModel ℂ).symm.injective
-  have hallC : ∀ j, j ∈ l.map (b.supportEquivRootPairingBaseChangeRationalModel ℂ).symm :=
-    fun j ↦ List.mem_map.2 ⟨_, hall _,
-      (b.supportEquivRootPairingBaseChangeRationalModel ℂ).symm_apply_apply j⟩
-  obtain ⟨g, e, hg, hgbij, hmult⟩ := P.exists_complex_bijective_aeval_degrees_eq b hf hbij
+  obtain ⟨g, e, -, hg, hgbij, hmult, hlC, hallC, hordC, -, -⟩ :=
+    P.exists_complex_model_degrees_and_eigenvector b hl hall hf hbij
   rcases Multiset.mem_map.1 (hmult ▸ Multiset.mem_map.2 ⟨i, Finset.mem_univ i, rfl⟩)
     with ⟨j, -, hj⟩
   have hlt := PC.degree_sub_one_lt_orderOf_wordProd_aux bC hlC hallC hg hgbij j
-  rw [← b.orderOf_wordProd_rootPairingBaseChange_rationalModel ℂ l] at hlt
+  rw [hordC] at hlt
   omega
 
 /-- **Exponent duality for irreducible crystallographic Weyl groups.** Over any characteristic-zero

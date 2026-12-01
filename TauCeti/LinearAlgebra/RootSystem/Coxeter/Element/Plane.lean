@@ -288,6 +288,111 @@ private lemma offDiagNegCartanMatrix_spec
     rw [hy i]
     ring
 
+/-- Splitting a two-colouring of the Dynkin diagram into nodup lists `l₁, l₂` of the `true` and
+`false` colour classes whose concatenation spells the bipartite Coxeter element. -/
+private lemma exists_wordProd_eq_colorClassProd_of_coloring
+    {ι K M N : Type*} [Field K] [CharZero K]
+    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    (P : RootPairing ι K M N) [Finite ι] [P.IsCrystallographic] [P.IsReduced]
+    (b : P.Base) (col : (coxeterMatrixOfBase P b).graph.Coloring Bool) :
+    ∃ l₁ l₂ : List b.support,
+      l₁.Nodup ∧ l₂.Nodup ∧ (l₁ ++ l₂).Nodup ∧ (∀ i, i ∈ l₁ ++ l₂) ∧
+      (∀ i : b.support, i ∈ l₁ ↔ col i = true) ∧ (∀ i : b.support, i ∈ l₂ ↔ col i = false) ∧
+      wordProd P b l₁ = (weylCoxeterSystem P b).colorClassProd col true ∧
+      wordProd P b l₂ = (weylCoxeterSystem P b).colorClassProd col false ∧
+      wordProd P b (l₁ ++ l₂) = (weylCoxeterSystem P b).bipartiteCoxeterElement col := by
+  let := Fintype.ofFinite ι
+  obtain ⟨l₁, l₂, hcol₁, hcol₂, hl_nodup, hl_all, hl_eq⟩ :=
+    (weylCoxeterSystem P b).exists_wordProd_eq_bipartiteCoxeterElement col
+  have hmem₁ (i : b.support) : i ∈ l₁ ↔ col i = true :=
+    ⟨hcol₁ i, fun hi ↦ (List.mem_append.1 (hl_all i)).resolve_right fun h2 ↦ by
+      simp [hcol₂ i h2] at hi⟩
+  have hmem₂ (i : b.support) : i ∈ l₂ ↔ col i = false :=
+    ⟨hcol₂ i, fun hi ↦ (List.mem_append.1 (hl_all i)).resolve_left fun h1 ↦ by
+      simp [hcol₁ i h1] at hi⟩
+  have hl₁ : l₁.Nodup := (List.nodup_append.1 hl_nodup).1
+  have hl₂ : l₂.Nodup := (List.nodup_append.1 hl_nodup).2.1
+  refine ⟨l₁, l₂, hl₁, hl₂, hl_nodup, hl_all, hmem₁, hmem₂,
+    wordProd_eq_colorClassProd_of_mem_iff P b col true hl₁ hmem₁,
+    wordProd_eq_colorClassProd_of_mem_iff P b col false hl₂ hmem₂, ?_⟩
+  rw [← weylCoxeterSystem_wordProd]; exact hl_eq
+
+open Classical in
+/-- Transporting to `rootPairingBaseChange ℂ b.rationalModel` shows that `ζ` is a primitive
+`h`-th root of unity and transfers the `charpoly` root `ζ⁻¹` to `exp (2πi / h)` as an eigenvalue
+of `(W₁.map (algebraMap ℤ ℂ) * W₂.map (algebraMap ℤ ℂ)).toLin'`. -/
+private lemma isPrimitiveRoot_and_hasEigenvalue_exp_of_quadratic
+    {ι K M N : Type*} [Field K] [CharZero K]
+    [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    (P : RootPairing ι K M N) [Finite ι] [P.IsCrystallographic] [P.IsReduced] [P.IsRootSystem]
+    (b : P.Base) [Nontrivial b.support]
+    (col : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    {l₁ l₂ : List b.support} (hl₁ : l₁.Nodup) (hl₂ : l₂.Nodup)
+    (hmem₁ : ∀ i : b.support, i ∈ l₁ ↔ col i = true)
+    (hmem₂ : ∀ i : b.support, i ∈ l₂ ↔ col i = false)
+    (hc_eq : wordProd P b (l₁ ++ l₂) = (weylCoxeterSystem P b).bipartiteCoxeterElement col)
+    {κ : ℝ} {y : b.support → ℝ}
+    (hy : ∀ j : b.support, ∑ i : b.support, y i * P.pairingIn ℤ i j = κ * y j)
+    (hy0 : ∀ i, 0 < y i) (hκ : 0 < κ) (hκ2 : κ < 2)
+    (hh_pos : 0 < orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col))
+    {ζ : ℂ} (hζinv_quad : (ζ⁻¹) ^ 2 + (2 - algebraMap ℝ ℂ (2 - κ) ^ 2) * ζ⁻¹ + 1 = 0) :
+    IsPrimitiveRoot ζ (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)) ∧
+      Module.End.HasEigenvalue
+        ((l₁.map (reflMatrix b.cartanMatrix)).prod.map (algebraMap ℤ ℂ) *
+          (l₂.map (reflMatrix b.cartanMatrix)).prod.map (algebraMap ℤ ℂ)).toLin'
+        (Complex.exp (2 * Real.pi * Complex.I /
+          orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col))) := by
+  classical
+  let := Fintype.ofFinite ι
+  have : Nonempty ι := ⟨(Classical.arbitrary b.support : ι)⟩
+  set h : ℕ := orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)
+  let PC := rootPairingBaseChange ℂ b.rationalModel b.rationalModel_toLinearMap
+  let bC := rootPairingBaseChangeBase ℂ b.rationalModel b.rationalModel_toLinearMap
+    b.rationalModelBase
+  let eCB := b.supportEquivRootPairingBaseChangeRationalModel ℂ
+  let colC := coloringBaseChangeRat P b col
+  let yC : bC.support → ℝ := fun i ↦ y (eCB i)
+  have hyC0 : ∀ i, 0 < yC i := fun i ↦ hy0 (eCB i)
+  have hyC (j : bC.support) : ∑ i : bC.support, yC i * PC.pairingIn ℤ i j = κ * yC j := by
+    have hpair (i : bC.support) : PC.pairingIn ℤ i j = P.pairingIn ℤ (eCB i) (eCB j) :=
+      b.cartanMatrix_rootPairingBaseChangeBase_rationalModel ℂ i j
+    simp_rw [yC, hpair]
+    exact (Fintype.sum_equiv eCB _ _ fun _ ↦ rfl).trans (hy (eCB j))
+  have hcolC_word := bipartiteCoxeterElement_coloringBaseChangeRat P b col hl₁ hl₂ hmem₁ hmem₂
+  have hordC : orderOf ((weylCoxeterSystem PC bC).bipartiteCoxeterElement colC) = h := by
+    dsimp only [h]
+    rw [hcolC_word, ← b.orderOf_wordProd_rootPairingBaseChange_rationalModel ℂ (l₁ ++ l₂), hc_eq]
+  have hζinv_prim : IsPrimitiveRoot ζ⁻¹ h :=
+    hordC ▸ PC.isPrimitiveRoot_bipartiteCoxeterElement_of_quadratic hyC hyC0 hκ hκ2 hζinv_quad
+  have hζ_prim : IsPrimitiveRoot ζ h := by simpa using hζinv_prim.inv
+  set W₁ : Matrix b.support b.support ℤ := (l₁.map (reflMatrix b.cartanMatrix)).prod
+  set W₂ : Matrix b.support b.support ℤ := (l₂.map (reflMatrix b.cartanMatrix)).prod
+  set p : ℚ[X] := ((W₁ * W₂).map (Int.castRingHom ℚ)).charpoly
+  have hp_PC : p.map (algebraMap ℚ ℂ) =
+      (PC.weylGroupRootRep ((weylCoxeterSystem PC bC).bipartiteCoxeterElement colC)).charpoly := by
+    rw [hcolC_word,
+      b.charpoly_weylGroupRootRep_wordProd_rootPairingBaseChange_rationalModel ℂ (l₁ ++ l₂)]
+    simp [p, W₁, W₂]
+  have hζinv_root : (p.map (algebraMap ℚ ℂ)).IsRoot ζ⁻¹ := by
+    rw [hp_PC, ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
+    have hreg := PC.isRegularWeight_one_add_smul_colorPart_add_smul (c := colC) hyC hyC0 hκ hκ2
+      hζinv_quad
+    have heig := PC.bipartiteCoxeterElement_smul_one_add_smul_colorPart_add_smul (c := colC)
+      hyC hζinv_quad
+    exact Module.End.hasEigenvalue_of_hasEigenvector (Module.End.hasEigenvector_iff.2
+      ⟨Module.End.mem_eigenspace_iff.2 (by rw [weylGroupRootRep_apply]; exact heig), hreg.ne_zero⟩)
+  have hω₀_root_p : (p.map (algebraMap ℚ ℂ)).IsRoot
+      (Complex.exp (2 * Real.pi * Complex.I / h)) :=
+    hζinv_prim.isRoot_map_of_isRoot_map hh_pos (Complex.isPrimitiveRoot_exp h hh_pos.ne')
+      hζinv_root
+  have hp_M : p.map (algebraMap ℚ ℂ) =
+      (W₁.map (algebraMap ℤ ℂ) * W₂.map (algebraMap ℤ ℂ)).charpoly := by
+    dsimp only [p]
+    rw [← Matrix.map_mul, Matrix.charpoly_map, Matrix.charpoly_map, Polynomial.map_map]
+    congr 1
+  rw [hp_M, ← Matrix.charpoly_toLin', ← Module.End.hasEigenvalue_iff_isRoot_charpoly] at hω₀_root_p
+  exact ⟨hζ_prim, hω₀_root_p⟩
+
 /-- Identifying the Perron–Frobenius dihedral parameter `2 - κ` with `2 cos (π / h)`, where `h`
 is the order of the bipartite Coxeter element, shared between the real Coxeter plane and complex
 regular-eigenvector constructions. -/
@@ -306,29 +411,11 @@ private lemma two_sub_eq_two_mul_cos_pi_div_orderOf_bipartiteCoxeterElement
   let := Fintype.ofFinite ι
   have : Nonempty ι := ⟨(Classical.arbitrary b.support : ι)⟩
   have : Nontrivial M := b.toWeightBasis.equivFun.symm.injective.nontrivial
-  -- Phase 1: Bipartite decomposition and Coxeter-element order lower bound `2 ≤ h`.
-  obtain ⟨l₁, l₂, hcol₁, hcol₂, hl_nodup, hl_all, hl_eq⟩ :=
-    (weylCoxeterSystem P b).exists_wordProd_eq_bipartiteCoxeterElement col
-  have hmem₁ (i : b.support) : i ∈ l₁ ↔ col i = true :=
-    ⟨hcol₁ i, fun hi ↦ (List.mem_append.1 (hl_all i)).resolve_right fun h2 ↦ by
-      simp [hcol₂ i h2] at hi⟩
-  have hmem₂ (i : b.support) : i ∈ l₂ ↔ col i = false :=
-    ⟨hcol₂ i, fun hi ↦ (List.mem_append.1 (hl_all i)).resolve_left fun h1 ↦ by
-      simp [hcol₁ i h1] at hi⟩
-  have hl₁ : l₁.Nodup := (List.nodup_append.1 hl_nodup).1
-  have hl₂ : l₂.Nodup := (List.nodup_append.1 hl_nodup).2.1
-  set c₁ := (weylCoxeterSystem P b).colorClassProd col true
-  set c₂ := (weylCoxeterSystem P b).colorClassProd col false
-  set c := (weylCoxeterSystem P b).bipartiteCoxeterElement col
-  have hc₁_eq : wordProd P b l₁ = c₁ := wordProd_eq_colorClassProd_of_mem_iff P b col true hl₁ hmem₁
-  have hc₂_eq : wordProd P b l₂ = c₂ :=
-    wordProd_eq_colorClassProd_of_mem_iff P b col false hl₂ hmem₂
-  have hc_eq : wordProd P b (l₁ ++ l₂) = c := by
-    rw [← weylCoxeterSystem_wordProd]; exact hl_eq
-  set h : ℕ := orderOf c
+  obtain ⟨l₁, l₂, hl₁, hl₂, hl_nodup, hl_all, hmem₁, hmem₂, hc₁_eq, hc₂_eq, hc_eq⟩ :=
+    exists_wordProd_eq_colorClassProd_of_coloring P b col
+  set h : ℕ := orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col)
   have h2le : 2 ≤ h := by dsimp [h]; rw [← hc_eq]; exact P.two_le_orderOf_wordProd b hl_nodup hl_all
   have hh_pos : 0 < h := by omega
-  -- Phase 2: Angle `θ = arccos ((2 - κ) / 2)` and quadratic equation for `ζ⁻¹ = exp(-2iθ)`.
   set lam : ℝ := 2 - κ
   set θ : ℝ := Real.arccos (lam / 2)
   have hlam_cos : lam = 2 * Real.cos θ := by
@@ -339,72 +426,20 @@ private lemma two_sub_eq_two_mul_cos_pi_div_orderOf_bipartiteCoxeterElement
   have hζinv_quad : (ζ⁻¹) ^ 2 + (2 - algebraMap ℝ ℂ (2 - κ) ^ 2) * ζ⁻¹ + 1 = 0 := by
     simpa [lam, hlam_cos, Complex.ofReal_cos, Complex.coe_algebraMap] using
       Complex.inv_exp_two_mul_mul_I_sq_add_sub_mul_add_one (θ : ℂ)
-  -- Phase 3: Transport to `rootPairingBaseChange ℂ b.rationalModel` to invoke `Regular.lean`.
-  let PC := rootPairingBaseChange ℂ b.rationalModel b.rationalModel_toLinearMap
-  let bC := rootPairingBaseChangeBase ℂ b.rationalModel b.rationalModel_toLinearMap
-    b.rationalModelBase
-  let eCB := b.supportEquivRootPairingBaseChangeRationalModel ℂ
-  let colC := coloringBaseChangeRat P b col
-  let yC : bC.support → ℝ := fun i ↦ y (eCB i)
-  have hyC0 : ∀ i, 0 < yC i := fun i ↦ hy0 (eCB i)
-  have hyC (j : bC.support) : ∑ i : bC.support, yC i * PC.pairingIn ℤ i j = κ * yC j := by
-    have hpair (i : bC.support) : PC.pairingIn ℤ i j = P.pairingIn ℤ (eCB i) (eCB j) :=
-      b.cartanMatrix_rootPairingBaseChangeBase_rationalModel ℂ i j
-    simp_rw [yC, hpair]
-    exact (Fintype.sum_equiv eCB _ _ fun _ ↦ rfl).trans (hy (eCB j))
-  have hcolC_word :=
-    bipartiteCoxeterElement_coloringBaseChangeRat P b col hl₁ hl₂ hmem₁ hmem₂
-  have hordC : orderOf ((weylCoxeterSystem PC bC).bipartiteCoxeterElement colC) = h := by
-    dsimp only [h]
-    rw [hcolC_word, ← b.orderOf_wordProd_rootPairingBaseChange_rationalModel ℂ (l₁ ++ l₂), hc_eq]
-  have hζinv_prim : IsPrimitiveRoot ζ⁻¹ h :=
-    hordC ▸ PC.isPrimitiveRoot_bipartiteCoxeterElement_of_quadratic hyC hyC0 hκ hκ2 hζinv_quad
-  have hζ_prim : IsPrimitiveRoot ζ h := by simpa using hζinv_prim.inv
-  -- Phase 4: Transfer the root `ζ⁻¹` of `charpoly` to `ω₀ = exp (2πi / h)` and apply Perron bound.
-  set W₁ : Matrix b.support b.support ℤ := (l₁.map (reflMatrix b.cartanMatrix)).prod
-  set W₂ : Matrix b.support b.support ℤ := (l₂.map (reflMatrix b.cartanMatrix)).prod
-  have hW_word : W₁ * W₂ = ((l₁ ++ l₂).map (reflMatrix b.cartanMatrix)).prod := by
-    simp [W₁, W₂]
-  set p : ℚ[X] := ((W₁ * W₂).map (Int.castRingHom ℚ)).charpoly
-  have hp_PC : p.map (algebraMap ℚ ℂ) =
-      (PC.weylGroupRootRep ((weylCoxeterSystem PC bC).bipartiteCoxeterElement colC)).charpoly := by
-    dsimp only [p]
-    rw [hcolC_word,
-      b.charpoly_weylGroupRootRep_wordProd_rootPairingBaseChange_rationalModel ℂ (l₁ ++ l₂),
-      hW_word]
-  have hζinv_root : (p.map (algebraMap ℚ ℂ)).IsRoot ζ⁻¹ := by
-    rw [hp_PC, ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
-    have hreg := PC.isRegularWeight_one_add_smul_colorPart_add_smul (c := colC) hyC hyC0 hκ hκ2
-      hζinv_quad
-    have heig := PC.bipartiteCoxeterElement_smul_one_add_smul_colorPart_add_smul (c := colC)
-      hyC hζinv_quad
-    exact Module.End.hasEigenvalue_of_hasEigenvector (Module.End.hasEigenvector_iff.2
-      ⟨Module.End.mem_eigenspace_iff.2 (by rw [weylGroupRootRep_apply]; exact heig), hreg.ne_zero⟩)
-  set ω₀ : ℂ := Complex.exp (2 * Real.pi * Complex.I / h)
-  have hω₀_prim : IsPrimitiveRoot ω₀ h := Complex.isPrimitiveRoot_exp h hh_pos.ne'
-  have hω₀_root_p : (p.map (algebraMap ℚ ℂ)).IsRoot ω₀ :=
-    hζinv_prim.isRoot_map_of_isRoot_map hh_pos hω₀_prim hζinv_root
-  set M₁C : Matrix b.support b.support ℂ := W₁.map (algebraMap ℤ ℂ)
-  set M₂C : Matrix b.support b.support ℂ := W₂.map (algebraMap ℤ ℂ)
-  have hM_mul_map : M₁C * M₂C = (W₁ * W₂).map (algebraMap ℤ ℂ) := by
-    dsimp only [M₁C, M₂C]; rw [← Matrix.map_mul]
-  have hp_M : p.map (algebraMap ℚ ℂ) = (M₁C * M₂C).charpoly := by
-    dsimp only [p]
-    rw [hM_mul_map, Matrix.charpoly_map, Matrix.charpoly_map, Polynomial.map_map]
-    congr 1
-  rw [hp_M, ← Matrix.charpoly_toLin' (M₁C * M₂C),
-    ← Module.End.hasEigenvalue_iff_isRoot_charpoly] at hω₀_root_p
-  obtain ⟨z, hz⟩ := hω₀_root_p.exists_hasEigenvector
-  -- Phase 5: Combine with the off-diagonal negated Cartan matrix `A` for the spectral bound.
+  obtain ⟨hζ_prim, hω₀_eig⟩ :=
+    isPrimitiveRoot_and_hasEigenvalue_exp_of_quadratic P b col hl₁ hl₂ hmem₁ hmem₂ hc_eq
+      hy hy0 hκ hκ2 hh_pos hζinv_quad
+  obtain ⟨z, hz⟩ := hω₀_eig.exists_hasEigenvector
   set A : Matrix b.support b.support ℝ :=
     fun i j ↦ if i = j then 0 else -(b.cartanMatrix j i : ℝ)
   obtain ⟨hA_nonneg, hA_same, hA_eig⟩ := offDiagNegCartanMatrix_spec P b col hy
-  have hW₁_acts : b.ActsBy c₁ W₁ := hc₁_eq ▸ b.actsBy_wordProd l₁
-  have hW₂_acts : b.ActsBy c₂ W₂ := hc₂_eq ▸ b.actsBy_wordProd l₂
-  have hM₁C_mul := colorClassProd_matrix_mulVec P b col A (fun _ _ ↦ rfl) true hW₁_acts
-  have hM₂C_mul := colorClassProd_matrix_mulVec P b col A (fun _ _ ↦ rfl) false hW₂_acts
+  have hM₁C_mul := colorClassProd_matrix_mulVec P b col A (fun _ _ ↦ rfl) true
+    (hc₁_eq ▸ b.actsBy_wordProd l₁)
+  have hM₂C_mul := colorClassProd_matrix_mulVec P b col A (fun _ _ ↦ rfl) false
+    (hc₂_eq ▸ b.actsBy_wordProd l₂)
   simp only [Bool.not_true, Bool.not_false] at hM₁C_mul hM₂C_mul
-  have hbound : ‖(1 + ω₀) ^ 2 / ω₀‖ ≤ lam ^ 2 :=
+  have hbound : ‖(1 + Complex.exp (2 * Real.pi * Complex.I / h)) ^ 2 /
+      Complex.exp (2 * Real.pi * Complex.I / h)‖ ≤ lam ^ 2 :=
     Matrix.norm_one_add_sq_div_le_sq_of_mulVec_eq_smul A hA_nonneg hA_same hy0 hA_eig
       hM₁C_mul hM₂C_mul (Complex.exp_ne_zero _) hz.2 (Module.End.mem_eigenspace_iff.1 hz.1)
   have hsq : (2 * Real.cos (Real.pi / h)) ^ 2 ≤ lam ^ 2 := by
