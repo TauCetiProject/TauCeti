@@ -144,9 +144,8 @@ theorem unitaryCovector_smul (A : unitaryGroup ι ℂ) (P : grassmannian ℂ (Eu
       unitaryCoadjointRepresentation ι A (unitaryCovector P) := by
   rw [unitaryCovector_def, unitaryCovector_def, unitaryCoadjointRepresentation_unitaryTracePairing]
   congr 2
-  rw [coe_smul, coe_matrixUnitaryContinuousMulEquivEuclidean, map_mul, map_mul,
-    ContinuousLinearMap.star_eq_adjoint, adjoint_toEuclideanCLM, StarAlgEquiv.symm_apply_apply,
-    StarAlgEquiv.symm_apply_apply, star_eq_conjTranspose]
+  simp [coe_matrixUnitaryContinuousMulEquivEuclidean, ContinuousLinearMap.star_eq_adjoint,
+    adjoint_toEuclideanCLM, star_eq_conjTranspose]
 
 /-- **The coadjoint stabilizer of `μ(V)` is the stabilizer of `V`**: since `μ` is injective and
 equivariant, a unitary matrix fixes the covector `μ(V)` exactly when its unitary operator fixes
@@ -178,19 +177,20 @@ theorem unitaryCovector_eq_unitaryTorusDualInclusion {s : Set ι}
   dsimp only
   ext i j
   rw [ContinuousLinearMap.toEuclideanCLM_symm_apply_single]
-  by_cases hj : j ∈ s
-  · -- `eⱼ ∈ V`, so `Π_V eⱼ = eⱼ`.
-    rw [starProjection_eq_self_iff.2 (subset_span (mem_image_of_mem _ hj))]
-    rcases eq_or_ne i j with rfl | hij
-    · simp [hj]
-    · simp [hij]
-  · -- `eⱼ ⊥ V`, so `Π_V eⱼ = 0`.
-    have hjV : EuclideanSpace.single j (1 : ℂ) ∈ Vᗮ := by
-      rw [← projectorDiagonal_eq_zero_iff, projectorDiagonal_span_single, indicator_of_notMem hj]
-    rw [(starProjection_apply_eq_zero_iff V).2 hjV]
-    rcases eq_or_ne i j with rfl | hij
-    · simp [hj]
-    · simp [hij]
+  -- `Π_V eⱼ = eⱼ` if `j ∈ s`, since then `eⱼ ∈ V`. Otherwise `eⱼ` is orthogonal to the `eᵢ` with
+  -- `i ∈ s`, hence to `V`, and `Π_V eⱼ = 0`.
+  have hPj : V.starProjection (EuclideanSpace.single j (1 : ℂ)) =
+      s.indicator (EuclideanSpace.single · 1) j := by
+    by_cases hj : j ∈ s
+    · rw [indicator_of_mem hj, starProjection_eq_self_iff]
+      exact subset_span (mem_image_of_mem _ hj)
+    · rw [indicator_of_notMem hj, starProjection_apply_eq_zero_iff]
+      refine (isOrtho_span.2 ?_ : span ℂ {EuclideanSpace.single j (1 : ℂ)} ⟂ V).le
+        (mem_span_singleton_self _)
+      rintro _ rfl _ ⟨i, hi, rfl⟩
+      simp [EuclideanSpace.inner_single_left, ne_of_mem_of_not_mem hi hj]
+  rw [hPj]
+  by_cases hj : j ∈ s <;> simp +contextual [Matrix.diagonal_apply, hj]
 
 /-- **`G(ℂⁿ, |s|)` is the coadjoint orbit of `⟨diag(1_s), ·⟩`**: the image of `μ(V) = ⟨Π_V, ·⟩` on
 the Grassmannian of `|s|`-planes is the orbit of `⟨diag(1_s), ·⟩` under the coadjoint
@@ -227,6 +227,7 @@ theorem range_unitaryCovector (s : Finset ι) :
 `μ(V^⊥) = ⟨1, ·⟩ - μ(V)`, where `⟨1, ·⟩ = ⟨diag(1, …, 1), ·⟩` is fixed by the coadjoint action.
 For `ℂ³` this relates the orbit of rank-two projectors, the planes, to that of rank-one projectors,
 the lines. -/
+@[simp]
 theorem unitaryCovector_grassmannianOrthogonalHomeomorph {l : ℕ}
     (hkl : k + l = finrank ℂ (EuclideanSpace ℂ ι)) (P : grassmannian ℂ (EuclideanSpace ℂ ι) k) :
     unitaryCovector (grassmannianOrthogonalHomeomorph hkl P) =
@@ -241,6 +242,7 @@ theorem unitaryCovector_grassmannianOrthogonalHomeomorph {l : ℕ}
 /-- **The torus moment map of a plane is its projector diagonal**: the restriction of
 `μ(V) = ⟨Π_V, ·⟩` to the Lie algebra of the diagonal torus is the diagonal `(⟪eᵢ, Π_V eᵢ⟫)ᵢ` of
 `Π_V`, the projector diagonal of `V`. -/
+@[simp]
 theorem unitaryTorusRestriction_unitaryCovector (P : grassmannian ℂ (EuclideanSpace ℂ ι) k) :
     unitaryTorusRestriction ι (unitaryCovector P) =
       (P : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι).range.projectorDiagonal := by

@@ -350,51 +350,40 @@ theorem finrank_lieAnnihilator_unitaryTorusDualInclusion :
     exact Fintype.card_congr (Equiv.sumCompl fun p : ι × ι => s p.1 = s p.2)
   omega
 
+/-- **The orbit through a projector covector has dimension `2 r (n - r)`**: for a set `s` of `r`
+indices and `a ≠ 0`, the tangent model of the orbit of `U(n)` through `⟨a diag(1_s), ·⟩` has real
+dimension `2 r (n - r)`. For `a = 1` this is the covector of the orthogonal projector onto the
+coordinate plane spanned by the `eᵢ` with `i ∈ s`, and `2 r (n - r)` is the real dimension of the
+Grassmannian of `r`-planes in `ℂⁿ`. -/
+theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator (s : Finset ι)
+    {a : ℝ} (ha : a ≠ 0) :
+    finrank ℝ (unitaryLieAlgebra ι ⧸
+        (lieAnnihilator ℝ (unitaryLieAlgebra ι)
+          (unitaryTorusDualInclusion ι ((s : Set ι).indicator fun _ ↦ a))).toSubmodule) =
+      2 * (s.card * (Fintype.card ι - s.card)) := by
+  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_eq_two_mul, ← Finset.card_compl]
+  congr 1
+  -- The pairs `(j, k)` with `a 1_s(k) < a 1_s(j)` are those in `s × sᶜ` if `0 < a`, and those in
+  -- `sᶜ × s` if `a < 0`.
+  rcases ha.lt_or_gt with ha | ha
+  on_goal 1 => rw [mul_comm]
+  all_goals
+    rw [← Finset.card_product, ← Fintype.card_coe]
+    refine Fintype.card_congr (Equiv.subtypeEquivRight fun p ↦ ?_)
+    by_cases h₁ : p.1 ∈ s <;> by_cases h₂ : p.2 ∈ s <;> simp [h₁, h₂, ha, ha.le]
+
 /-- **The orbit through a rank-one diagonal covector has dimension `2 (n - 1)`**: for `a ≠ 0`, the
 tangent model of the orbit of `U(n)` through `⟨diag(0, …, a, …, 0), ·⟩` has real dimension
-`2 (n - 1)`. The pairs `(j, k)` with `s_j ≠ s_k` are the `(i, k)` and `(k, i)` with `k ≠ i`. For
-`U(n + 1)` and `s = (1, 0, …, 0)`, the orbit of a rank-one projector, this is `2 n`, the
-dimension of `CPⁿ`. -/
+`2 (n - 1)`. For `U(n + 1)` and `s = (1, 0, …, 0)`, the orbit of a rank-one projector, this is
+`2 n`, the dimension of `CPⁿ`. -/
 theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_single (i : ι) {a : ℝ}
     (ha : a ≠ 0) :
     finrank ℝ (unitaryLieAlgebra ι ⧸
         (lieAnnihilator ℝ (unitaryLieAlgebra ι)
           (unitaryTorusDualInclusion ι (Pi.single i a))).toSubmodule) =
       2 * (Fintype.card ι - 1) := by
-  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion]
-  -- `s j ≠ s k` for `s = Pi.single i a` exactly when one of `j`, `k` is `i` and the other is not.
-  have hs (p : ι × ι) : (Pi.single i a : ι → ℝ) p.1 ≠ (Pi.single i a : ι → ℝ) p.2 ↔
-      p.1 = i ∧ p.2 ≠ i ∨ p.2 = i ∧ p.1 ≠ i := by
-    rcases eq_or_ne p.1 i with h₁ | h₁ <;> rcases eq_or_ne p.2 i with h₂ | h₂ <;>
-      simp [*, ha.symm]
-  rw [Fintype.card_congr (Equiv.subtypeEquivRight hs),
-    Fintype.card_subtype_or_disjoint _ _ fun _ hp hq x hx => (hq x hx).2 (hp x hx).1,
-    Fintype.card_congr ((Equiv.prodComm ι ι).subtypeEquiv fun _ => Iff.rfl :
-      {p : ι × ι // p.2 = i ∧ p.1 ≠ i} ≃ {p : ι × ι // p.1 = i ∧ p.2 ≠ i}),
-    ← two_mul]
-  congr 1
-  exact (Fintype.card_congr
-    { toFun := fun p ↦ ⟨p.val.2, p.property.2⟩
-      invFun := fun k ↦ ⟨(i, k.val), rfl, k.property⟩
-      left_inv := by rintro ⟨⟨j, k⟩, rfl, -⟩; rfl
-      right_inv := fun _ ↦ rfl : {p : ι × ι // p.1 = i ∧ p.2 ≠ i} ≃ {k : ι // k ≠ i}}).trans
-    (by simp)
-
-/-- **The orbit through a projector covector has dimension `2 r (n - r)`**: for a set `s` of `r`
-indices, the tangent model of the orbit of `U(n)` through `⟨diag(1_s), ·⟩`, the covector of the
-orthogonal projector onto the coordinate plane spanned by the `eᵢ` with `i ∈ s`, has real dimension
-`2 r (n - r)`. The pairs `(j, k)` with `s_k < s_j` are those with `j ∈ s` and `k ∉ s`. This is the
-real dimension of the Grassmannian of `r`-planes in `ℂⁿ`. -/
-theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator (s : Finset ι) :
-    finrank ℝ (unitaryLieAlgebra ι ⧸
-        (lieAnnihilator ℝ (unitaryLieAlgebra ι)
-          (unitaryTorusDualInclusion ι ((s : Set ι).indicator 1))).toSubmodule) =
-      2 * (s.card * (Fintype.card ι - s.card)) := by
-  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_eq_two_mul, ← Finset.card_compl,
-    ← Finset.card_product, ← Fintype.card_coe]
-  congr 1
-  refine Fintype.card_congr (Equiv.subtypeEquivRight fun p ↦ ?_)
-  by_cases h₁ : p.1 ∈ s <;> by_cases h₂ : p.2 ∈ s <;> simp [h₁, h₂]
+  have h := finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator {i} ha
+  rwa [Finset.coe_singleton, Set.indicator_singleton, Finset.card_singleton, one_mul] at h
 
 /-- **The regular coadjoint orbits of `U(n)` have dimension `n (n - 1)`**: for pairwise distinct
 `s₁, …, sₙ`, the tangent model of the orbit through `⟨diag(s), ·⟩` has real dimension `n (n - 1)`,
