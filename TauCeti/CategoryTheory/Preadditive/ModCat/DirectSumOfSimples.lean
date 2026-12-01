@@ -46,10 +46,9 @@ theorem isSemisimple_iff_exists_iso_sigma [EssentiallySmall.{w} C] (M : ModCat.{
       ∃ (ι : Type w) (A : ι → ModCat.{w} C), (∀ i, Simple (A i)) ∧ Nonempty (M ≅ ∐ A) :=
   complementedLattice_iff_exists_iso_sigma M
 
-/-- Every module has complemented subobjects if and only if every representable does. -/
-theorem forall_complementedLattice_subobject_iff_yoneda :
-    (∀ M : ModCat.{v} C, ComplementedLattice (Subobject M)) ↔
-      (∀ Y : C, ComplementedLattice (Subobject ((yoneda C).obj Y))) := by
+/-- Every module is semisimple if and only if every representable module is. -/
+theorem forall_isSemisimple_iff_yoneda :
+    (∀ M : ModCat.{v} C, M.IsSemisimple) ↔ ∀ Y : C, ((yoneda C).obj Y).IsSemisimple := by
   refine ⟨fun h Y ↦ h _, fun h M ↦ ?_⟩
   -- Subobject lattices of modules are complete through the order isomorphism with submodules.
   have key (N : ModCat.{v} C) : ComplementedLattice (Subobject N) ↔
@@ -65,7 +64,7 @@ theorem forall_complementedLattice_subobject_iff_yoneda :
       apply complementedLattice_of_sSup_atoms_eq_top
       refine e.injective ((map_top e).symm ▸ hN _ fun A hA ↦ ?_)
       exact e.symm_apply_le.1 (le_sSup ((e.symm.isAtom_iff A).2 hA))
-  rw [key]
-  exact (isSeparating_yoneda (C := C)).eq_top_of_forall_isAtom_le fun _ ⟨Y⟩ ↦ (key _).1 (h Y)
+  exact (key M).2 <|
+    (isSeparating_yoneda (C := C)).eq_top_of_forall_isAtom_le fun _ ⟨Y⟩ ↦ (key _).1 (h Y)
 
 end TauCeti.ModCat

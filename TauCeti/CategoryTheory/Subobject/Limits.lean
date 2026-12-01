@@ -47,6 +47,17 @@ theorem imageSubobject_eq_bot_iff [HasZeroMorphisms C] [HasZeroObject C] {X Y : 
     rw [← imageSubobject_arrow_comp f, harrow, comp_zero],
    fun h ↦ h ▸ imageSubobject_zero⟩
 
+/-- The image of a morphism from a simple object is a simple subobject exactly when the morphism
+is nonzero. -/
+@[simp]
+theorem isAtom_imageSubobject_iff_ne_zero_from_simple [Preadditive C] [HasZeroObject C]
+    {X Y : C} [Simple X] (f : X ⟶ Y) [HasKernel f] [HasImage f] :
+    IsAtom (imageSubobject f) ↔ f ≠ 0 := by
+  refine ⟨fun h hf ↦ h.1 (by subst hf; exact imageSubobject_zero), fun hf ↦ ?_⟩
+  have : Mono f := Preadditive.mono_of_kernel_zero (kernel_zero_of_ne_zero_from_simple hf)
+  rw [imageSubobject_mono]
+  exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (Subobject.underlyingIso f))
+
 /-- For a normal monomorphism `f`, the kernel subobject of `cokernel.π f` is `mk f`. -/
 @[simp]
 theorem kernelSubobject_cokernel_π [HasZeroMorphisms C] {X Y : C}
@@ -128,18 +139,3 @@ theorem isLUB_imageSubobject_sigmaDesc {A : C} {ι : Type*} (S : ι → Subobjec
       (by ext i; simp)⟩
 
 end CategoryTheory.Subobject
-
-namespace TauCeti
-
-/-- The image of a morphism from a simple object is a simple subobject exactly when the morphism
-is nonzero. -/
-@[simp]
-theorem isAtom_imageSubobject_iff_ne_zero_from_simple {C : Type u} [Category.{v} C]
-    [Preadditive C] [HasZeroObject C] {X Y : C} [Simple X] (f : X ⟶ Y) [HasKernel f]
-    [HasImage f] : IsAtom (imageSubobject f) ↔ f ≠ 0 := by
-  refine ⟨fun h hf ↦ h.1 (by subst hf; exact imageSubobject_zero), fun hf ↦ ?_⟩
-  have : Mono f := Preadditive.mono_of_kernel_zero (kernel_zero_of_ne_zero_from_simple hf)
-  rw [imageSubobject_mono]
-  exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (Subobject.underlyingIso f))
-
-end TauCeti
