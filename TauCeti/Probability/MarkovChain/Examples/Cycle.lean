@@ -363,14 +363,8 @@ pushforward of `ρ` along the trajectory map `(x, y) ↦ (k ↦ (x + k, y + k))`
 theorem markovChainLaw_cycleKernel_parallelComp_self (ρ : Measure (Fin n × Fin n)) :
     markovChainLaw ρ (cycleKernel n ∥ₖ cycleKernel n) =
       ρ.map fun (p : Fin n × Fin n) (k : ℕ) => (p.1 + (k : Fin n), p.2 + (k : Fin n)) := by
-  have hker : (cycleKernel n ∥ₖ cycleKernel n).markovChainKernel =
-      Kernel.deterministic
-        (fun (p : Fin n × Fin n) (k : ℕ) => (p.1 + (k : Fin n), p.2 + (k : Fin n)))
-        (measurable_pi_iff.2 fun _ => measurable_of_countable _) := by
-    ext1 p
-    rw [Kernel.markovChainKernel_apply, markovChainLaw_dirac_cycleKernel_parallelComp_self,
-      Kernel.deterministic_apply]
-  rw [Measure.markovChainLaw_eq_comp, hker, Measure.deterministic_comp_eq_map]
+  simp only [cycleKernel_parallelComp_self, Measure.markovChainLaw_deterministic, Prod.map_iterate,
+    add_right_iterate, nsmul_one, Prod.map]
 
 /-- In the product of two copies of the finite cycle, `p = (x, y)` reaches `q = (x', y')` exactly
 when the two pairs have the same difference, `y - x = y' - x'`. -/
