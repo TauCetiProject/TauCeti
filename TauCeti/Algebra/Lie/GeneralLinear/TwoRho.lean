@@ -28,6 +28,13 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
 * `TauCeti.abs_twoRhoOn_le`: `|twoRhoOn l r a| ≤ Fintype.card n`.
 * `TauCeti.twoRhoOn_top_eq_add`: splitting `twoRhoOn` for the universal relation into same-block
   (`ε a = ε b`) and cross-block (`ε a ≠ ε b`) parts.
+
+## Provenance
+
+Adapted from `New.twoRho`, `New.twoRho_neg`, `New.abs_twoRho_le`, and the compact/noncompact split
+inside `New.two_mul_lowestKType` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to an
+arbitrary decidable relation `r` and ordering map `l : n → α`.
 -/
 
 public section

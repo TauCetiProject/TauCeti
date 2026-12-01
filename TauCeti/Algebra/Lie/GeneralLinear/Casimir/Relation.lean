@@ -51,9 +51,7 @@ block Casimir acts by the scalar `TauCeti.glBlockCasimirEigenvalue l ε ν`.
 
 Adapted from `New.GlModule.casimir`, `New.GlModule.casimirK`,
 `New.GlModule.casimir_eq_diag_add_twoRho_add`, and `New.HCParam.IsKHighest.casimirK_eq_smul` in
-`src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean`, and from `New.twoRho`,
-`New.twoRho_neg`, `New.abs_twoRho_le`, and the compact/noncompact split inside
-`New.two_mul_lowestKType` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean` of `grh-lean`
+`src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
 TauCeti's `Matrix n n R →ₗ⁅R⁆ Module.End R M` and `TauCeti.IsKHighest`.
 -/
