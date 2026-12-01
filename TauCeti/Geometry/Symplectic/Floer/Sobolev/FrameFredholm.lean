@@ -559,18 +559,6 @@ section Lp
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- Along an end, a function on the cylinder which is eventually a continuous function `P` of `t`
-and of a quantity `w (s, t)` converging uniformly on `[0, 1]` converges uniformly on `[0, 1]`. -/
-private theorem tendstoUniformlyOn_of_eventually_eq_comp {E X : Type*} [NormedAddCommGroup E]
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X] {f : ℝ × ℝ → E}
-    {P : ℝ × X → E} (hP : Continuous P) {w : ℝ × ℝ → X} {w₀ : ℝ → X}
-    (hw₀ : ContinuousOn w₀ (Icc 0 1)) {l : Filter ℝ}
-    (hw : TendstoUniformlyOn (fun s t ↦ w (s, t)) w₀ l (Icc 0 1))
-    (hf : ∀ᶠ s in l, ∀ t, f (s, t) = P (t, w (s, t))) :
-    TendstoUniformlyOn (fun s t ↦ f (s, t)) (fun t ↦ P (t, w₀ t)) l (Icc 0 1) :=
-  (isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous hP hw₀ hw).congr
-    (hf.mono fun _ hs t _ ↦ (hs t).symm)
-
 omit [FiniteDimensional ℂ F] in
 /-- Over an open set `U` of values of `s` on which the almost complex structures are those of an
 end, `J(z, ·) = J_e(t, ·)`, the frame `G(J(z, v z))` along a map `v` differentiable at `z` is
@@ -804,11 +792,9 @@ private theorem tendstoUniformlyOn_frame_and_exists_isInvertible (ω : Symplecti
   have hw := hux.prodMk_same (hus.prodMk_same
       (tendstoUniformlyOn_fderiv_apply_of_sliceDefect hXc hxc hux hδ))
   have hud (z : ℝ × ℝ) : DifferentiableAt ℝ u z := hu.differentiable one_ne_zero z
-  refine ⟨⟨_, tendstoUniformlyOn_of_eventually_eq_comp hP hw₀.continuousOn hw
-    (f := fun z ↦ (G (J z (u z)), (G (J z (u z))).inverse,
-      fderiv ℝ (fun z ↦ G (J z (u z))) z (1, 0), fderiv ℝ (fun z ↦ G (J z (u z))) z (0, 1)))
-    (w := fun z ↦ (u z, fderiv ℝ u z (1, 0), fderiv ℝ u z (0, 1)))
-    (hlU.mono fun s hs t ↦ (heq u (s, t) hs (hud _)).2)⟩, T, hDT, fun ε hε ↦ ?_⟩
+  refine ⟨⟨_, isCompact_Icc.tendstoUniformlyOn_of_eventually_eq_comp_prodMk hP
+    hw₀.continuousOn hw (hlU.mono fun s hs t _ ↦ (heq u (s, t) hs (hud _)).2)⟩, T, hDT,
+    fun ε hε ↦ ?_⟩
   -- The model is `Ξ` at the orbit, its zero `s`-derivative and its velocity `x' = X_{H_e}(x)`.
   have hmodel' (z : ℝ × ℝ) (hz : z.1 ∈ U) :
       Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
@@ -818,13 +804,12 @@ private theorem tendstoUniformlyOn_frame_and_exists_isInvertible (ω : Symplecti
     rw [hmodel z hz, (heq _ z hz hxd).1, fderiv_comp_snd_apply_mk_zero x z 1,
       ← Function.comp_def x Prod.snd, fderiv_comp_snd]
     simp [(hx z.2).hasFDerivAt.fderiv]
-  have hconv := tendstoUniformlyOn_of_eventually_eq_comp hΞ hw₀.continuousOn hw
-    (w := fun z ↦ (u z, fderiv ℝ u z (1, 0), fderiv ℝ u z (0, 1)))
-    (f := fun z ↦ ((G (J z (u z))).inverse.comp
-      (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u z)).comp
-        (frameJetCoeff (fun z ↦ G (J z (u z))) z))
-    (hlU.mono fun s hs t ↦ (heq u (s, t) hs (hud _)).1)
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hconv ε hε, hlU] with s hs hsU t ht
+  have hconv := isCompact_Icc.tendstoUniformlyOn_of_eventually_eq_comp_prodMk hΞ
+    hw₀.continuousOn hw (hlU.mono fun s hs t _ ↦ (heq u (s, t) hs (hud _)).1)
+  -- `hconv` carries the uniform structure of the operator topology; read it in the metric of the
+  -- operator norm, whose distance is the norm of the difference.
+  filter_upwards [(@Metric.tendstoUniformlyOn_iff (F × F × F →L[ℝ] F) _ _
+    SeminormedAddCommGroup.toPseudoMetricSpace _ _ _ _).1 hconv ε hε, hlU] with s hs hsU t ht
   have h := (hs t ht).le
   rw [dist_comm, dist_eq_norm] at h
   rw [hmodel' (s, t) hsU]
