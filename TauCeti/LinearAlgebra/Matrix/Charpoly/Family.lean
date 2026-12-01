@@ -38,6 +38,9 @@ the families of the componentwise characteristic polynomials
 
 * `TauCeti.map_evalRingHom_lift_familyMatrixRep`: evaluating the image of `w` under
   `familyMatrixRep u` at `x` gives `u_x(w)` mapped to `B`.
+* `TauCeti.trace_lift_familyMatrixRep`, `TauCeti.det_lift_familyMatrixRep`: the traces and
+  determinants of `familyMatrixRep u` are the families of the traces and determinants of the
+  `u_x(w)`.
 * `TauCeti.charpoly_coeff_lift_familyMatrixRep`: the characteristic polynomials of
   `familyMatrixRep u` are the families of the characteristic polynomials of the `u_x(w)`.
 
@@ -98,6 +101,25 @@ theorem map_evalRingHom_lift_familyMatrixRep (u : Y → G →* Matrix σ σ L)
     (MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w).map (Pi.evalRingHom _ x) =
       (MonoidAlgebra.lift O _ G (u x) w).map (algebraMap L B) :=
   Matrix.ext fun i j ↦ lift_familyMatrixRep_apply u w i j x
+
+/-- The trace of the image of `w ∈ O[G]` under `familyMatrixRep u` is the family of the traces
+of the `u_x(w)`, mapped to `B`. -/
+theorem trace_lift_familyMatrixRep (u : Y → G →* Matrix σ σ L) (w : MonoidAlgebra O G) :
+    (MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w).trace =
+      fun x ↦ algebraMap L B (MonoidAlgebra.lift O _ G (u x) w).trace := by
+  funext x
+  simp [Matrix.trace]
+
+/-- The determinant of the image of `w ∈ O[G]` under `familyMatrixRep u` is the family of the
+determinants of the `u_x(w)`, mapped to `B`. -/
+theorem det_lift_familyMatrixRep (u : Y → G →* Matrix σ σ L) (w : MonoidAlgebra O G) :
+    (MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w).det =
+      fun x ↦ algebraMap L B (MonoidAlgebra.lift O _ G (u x) w).det := by
+  funext x
+  have h := RingHom.map_det (Pi.evalRingHom (fun _ : Y ↦ B) x)
+    (MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w)
+  rwa [RingHom.mapMatrix_apply, map_evalRingHom_lift_familyMatrixRep, ← RingHom.mapMatrix_apply,
+    ← RingHom.map_det, Pi.evalRingHom_apply] at h
 
 /-- The characteristic polynomial of the image of `w ∈ O[G]` under `familyMatrixRep u` is the
 family of the characteristic polynomials of the `u_x(w)`, mapped to `B`. -/

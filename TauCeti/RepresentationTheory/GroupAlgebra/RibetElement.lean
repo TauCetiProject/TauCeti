@@ -80,27 +80,15 @@ private theorem familyAlgHom_apply (u : Y → MonoidAlgebra O G →ₐ[O] Matrix
     familyAlgHom (L := L) u r i j x = algebraMap O L (u x r i j) := by
   rw [familyAlgHom, lift_familyMatrixRep_apply, ← lift_unique']
 
-private theorem evalRingHom_mapMatrix_familyAlgHom
-    (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O) (x : Y) (r : MonoidAlgebra O G) :
-    (Pi.evalRingHom (fun _ ↦ L) x).mapMatrix (familyAlgHom u r) =
-      (algebraMap O L).mapMatrix (u x r) := by
-  rw [familyAlgHom]
-  simpa only [RingHom.mapMatrix_apply, ← lift_unique'] using
-    map_evalRingHom_lift_familyMatrixRep (B := L)
-      (fun x ↦ (u x : MonoidAlgebra O G →* Matrix σ σ O).comp (of O G)) r x
-
 private theorem trace_familyAlgHom (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O)
     (r : MonoidAlgebra O G) :
     (familyAlgHom (L := L) u r).trace = fun x ↦ algebraMap O L (u x r).trace := by
-  funext x
-  simp [Matrix.trace]
+  simp only [familyAlgHom, trace_lift_familyMatrixRep, ← lift_unique']
 
 private theorem det_familyAlgHom (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O)
     (r : MonoidAlgebra O G) :
     (familyAlgHom (L := L) u r).det = fun x ↦ algebraMap O L (u x r).det := by
-  funext x
-  have h := RingHom.map_det (Pi.evalRingHom (fun _ : Y ↦ L) x) (familyAlgHom u r)
-  rwa [evalRingHom_mapMatrix_familyAlgHom, ← RingHom.map_det, Pi.evalRingHom_apply] at h
+  simp only [familyAlgHom, det_lift_familyMatrixRep, ← lift_unique']
 
 private theorem charpoly_familyAlgHom_coeff (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O)
     (r : MonoidAlgebra O G) (k : ℕ) :
