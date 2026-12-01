@@ -24,8 +24,8 @@ take that step once.
   against `μ`;
 * `TauCeti.MeasureTheory.integral_withDensity_ofReal`: integration against the measure is
   integration of the `ρ`-weighted integrand against `μ`;
-* `TauCeti.MeasureTheory.integral_withDensity_toNNReal`: the same for the positive part of a
-  density of any sign;
+* `TauCeti.MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul`: the same for a
+  density of any sign, weighted by its positive part;
 * `TauCeti.MeasureTheory.measureReal_withDensity_ofReal`: the real mass of a null-measurable set is
   the integral of `ρ` over it.
 -/
@@ -78,14 +78,14 @@ theorem integral_withDensity_ofReal (hρ : AEMeasurable ρ μ) (hnn : 0 ≤ᵐ[�
   filter_upwards [hnn] with x hx
   rw [ENNReal.toReal_ofReal hx]
 
-/-- Integration against the measure with density the positive part of a real-valued function
-`ρ`, of any sign, is integration of the `max ρ 0`-weighted integrand against the reference
-measure. Unlike `TauCeti.MeasureTheory.integral_withDensity_ofReal`, it needs no nonnegativity. -/
-theorem integral_withDensity_toNNReal (hρ : AEMeasurable ρ μ) (g : α → F) :
-    ∫ x, g x ∂(μ.withDensity fun x => ((ρ x).toNNReal : ENNReal)) = ∫ x, max (ρ x) 0 • g x ∂μ := by
-  rw [integral_withDensity_eq_integral_toReal_smul₀ hρ.real_toNNReal.coe_nnreal_ennreal
-    (ae_of_all _ fun _ => ENNReal.coe_lt_top)]
-  simp [Real.coe_toNNReal']
+/-- Integration against the measure with density `ENNReal.ofReal ∘ ρ`, for a real-valued function
+`ρ` of any sign, is integration of the `max ρ 0`-weighted integrand against the reference measure.
+Unlike `TauCeti.MeasureTheory.integral_withDensity_ofReal`, it needs no nonnegativity. -/
+theorem integral_withDensity_ofReal_eq_integral_max_smul (hρ : AEMeasurable ρ μ) (g : α → F) :
+    ∫ x, g x ∂(μ.withDensity fun x => ENNReal.ofReal (ρ x)) = ∫ x, max (ρ x) 0 • g x ∂μ := by
+  rw [integral_withDensity_eq_integral_toReal_smul₀ hρ.ennreal_ofReal
+    (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal']
 
 /-- Integrating a density that is nonnegative and measurable on `s` computes the real mass of `s`
 under the measure presented by that density. The set `s` need only be null-measurable for the

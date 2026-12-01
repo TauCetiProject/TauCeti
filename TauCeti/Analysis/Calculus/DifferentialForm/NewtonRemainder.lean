@@ -39,9 +39,9 @@ anti-invariant part, where `L^* T (u, u') = T(L u, L u')`. This file bounds:
 * the Newton combination `A_j = ∑_{k=1}^{j} (-1)^(k-1) b_{j-k} E_k / k` of the defects, where
   `b_i` are the Newton coefficients of the moments, the coefficients of the monic polynomial whose
   roots have power sums `M_1, …, M_j`. These are bounded through the moment bound
-  `TauCeti.norm_sliceMoment_pow_le`. If the slices over a set `S` of the base have total
-  variation `∫ |T(z, w)(∂_x, ∂_y)| dw ≤ B`, then on `S`,
-  `‖A_j(z)‖ ≤ j ((B + 1) max(1, R))^(j-1) Δ(z)`
+  `TauCeti.norm_sliceMoment_le_integral_abs_mul`. If the slices over a set `S` of the base have
+  total variation `∫ |T(z, w)(∂_x, ∂_y)| dw ≤ B`, then on `S`,
+  `‖A_j(z)‖ ≤ j ((B + 1) R)^(j-1) Δ(z)`
   (`TauCeti.norm_sum_newtonCoeff_sliceMoment_smul_le`), and the same bound holds between the
   `Lᵖ(S)` norms of `A_j` and `Δ` (`TauCeti.eLpNorm_sum_newtonCoeff_sliceMoment_smul_le`).
 
@@ -53,7 +53,7 @@ norm is that of `A_j` up to these errors when the fibre measures are nearly atom
 difference of the measures with densities its positive and negative parts, so this applies to the
 slices of `T`. Hence, if the slices have flux `m` and their negative parts and Newton variances are
 small enough on `S`, the remainder of the equation of the Newton coefficients is bounded in
-`Lᵖ(S)` by `j ((m + 3) max(1, R))^(j-1) ‖Δ‖_{Lᵖ(S)} + ε |S|^(1/p)`
+`Lᵖ(S)` by `j ((m + 3) R)^(j-1) ‖Δ‖_{Lᵖ(S)} + ε |S|^(1/p)`
 (`TauCeti.exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le`).
 
 In Taubes's analysis of Seiberg–Witten solutions concentrating along a pseudoholomorphic curve,
@@ -235,7 +235,7 @@ private theorem integrable_comp_slice_smul {G : Type*} [NormedAddCommGroup G] [N
     (hK : IsCompact K) (hTc : Continuous T) (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : V)
     {f : ℝ → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) {g : ℂ → G} (hg : Continuous g) :
     Integrable fun w ↦ f (T (z, w) ![(0, 1), (0, I)]) • g w :=
-  ((hf.comp (continuous_coeff hTc z _)).smul hg).integrable_of_hasCompactSupport
+  ((hf.comp (continuous_apply_prodMk_right hTc z _)).smul hg).integrable_of_hasCompactSupport
     (HasCompactSupport.intro hK fun w hw ↦ by simp [hT z w hw, hf0])
 
 /-- `TauCeti.integrable_comp_slice_smul` with the weight `1`. -/
@@ -274,7 +274,7 @@ holomorphic graphs solve `\bar∂ + ν(z) W + μ(z) \bar W`. Then the Newton com
 `A_j = ∑_{k=1}^{j} (-1)^(k-1) b_{j-k} E_k / k` of the moment defects
 `E_k = \bar∂ M_k + k M_k ν + k Q_{k-1} μ` satisfies
 
-`‖A_j(z)‖ ≤ j ((B + 1) max(1, R))^(j-1) ∫ ‖T(z, w) - L(z, w)^* T(z, w)‖ dw`. -/
+`‖A_j(z)‖ ≤ j ((B + 1) R)^(j-1) ∫ ‖T(z, w) - L(z, w)^* T(z, w)‖ dw`. -/
 theorem norm_sum_newtonCoeff_sliceMoment_smul_le (hK : IsCompact K) (hKR : K ⊆ closedBall 0 R)
     (hR : 0 ≤ R) (hTc : ContDiff ℝ 1 T) (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) {z : V}
     (hdT : ∀ w, extDeriv T (z, w) = 0) {L : V × ℂ → V × ℂ →L[ℝ] V × ℂ}
@@ -286,18 +286,16 @@ theorem norm_sum_newtonCoeff_sliceMoment_smul_le (hK : IsCompact K) (hKR : K ⊆
         ((-1) ^ (k - 1) * newtonCoeff (fun k ↦ sliceMoment T (· ^ k) z) (j - k) / k) •
           (conjWirtingerDeriv (sliceMoment T (· ^ k)) z + (k * sliceMoment T (· ^ k) z) • ν z +
             (k * sliceMoment T (fun w ↦ w ^ (k - 1) * conj w) z) • μ z)‖ ≤
-      j * ((B + 1) * max 1 R) ^ (j - 1) *
+      j * ((B + 1) * R) ^ (j - 1) *
         ∫ w, ‖T (z, w) - (T (z, w)).compContinuousLinearMap (L (z, w))‖ := by
   have hB₀ : 0 ≤ B := (integral_nonneg fun _ ↦ abs_nonneg _).trans hB
-  have hR₁ : R ≤ (B + 1) * max 1 R :=
-    (le_max_right 1 R).trans (le_mul_of_one_le_left (by positivity) (by linarith))
+  have hR₁ : R ≤ (B + 1) * R := le_mul_of_one_le_left hR (by linarith)
   refine norm_sum_smul_le (by positivity) j
-    (fun i _ ↦ ?_) fun k _ ↦ ?_
-  · refine (norm_newtonCoeff_le hB₀ hR fun k _ _ ↦ ?_).trans
-      (pow_le_pow_left₀ (by positivity) ?_ i)
-    · exact (norm_sliceMoment_pow_le hK hKR hTc.continuous hT z k).trans
-        (mul_le_mul_of_nonneg_right hB (pow_nonneg hR k))
-    · exact mul_le_mul_of_nonneg_left (le_max_right 1 R) (by linarith)
+    (fun i _ ↦ norm_newtonCoeff_le hB₀ hR fun k _ _ ↦ ?_) fun k _ ↦ ?_
+  · refine (norm_sliceMoment_le_integral_abs_mul hK hTc.continuous hT z fun w hw ↦ ?_).trans
+      (mul_le_mul_of_nonneg_right hB (pow_nonneg hR k))
+    rw [norm_pow]
+    exact pow_le_pow_left₀ (norm_nonneg w) (mem_closedBall_zero_iff.1 (hKR hw)) k
   · refine (norm_conjWirtingerDeriv_sliceMoment_pow_add_add_le hK hKR hTc hT hdT (ν z) (μ z)
       hL₁ hL₂ k).trans ?_
     gcongr
@@ -310,7 +308,7 @@ holomorphic graphs solve `\bar∂ + ν(z) W + μ(z) \bar W`. Then for every meas
 every `p`, the Newton combination `A_j` of the moment defects, if it is almost everywhere strongly
 measurable on `S`, satisfies
 
-`‖A_j‖_{Lᵖ(S)} ≤ j ((B + 1) max(1, R))^(j-1) ‖z ↦ ∫ ‖T(z, w) - L(z, w)^* T(z, w)‖ dw‖_{Lᵖ(S)}`.
+`‖A_j‖_{Lᵖ(S)} ≤ j ((B + 1) R)^(j-1) ‖z ↦ ∫ ‖T(z, w) - L(z, w)^* T(z, w)‖ dw‖_{Lᵖ(S)}`.
 
 So an `Lᵖ` bound on the fibre integral of the anti-invariant part of `T`, its failure to have
 type `(1,1)` for `L`, bounds `A_j` in `Lᵖ`. -/
@@ -331,7 +329,7 @@ theorem eLpNorm_sum_newtonCoeff_sliceMoment_smul_le [MeasurableSpace V] (hK : Is
         ((-1) ^ (k - 1) * newtonCoeff (fun k ↦ sliceMoment T (· ^ k) z) (j - k) / k) •
           (conjWirtingerDeriv (sliceMoment T (· ^ k)) z + (k * sliceMoment T (· ^ k) z) • ν z +
             (k * sliceMoment T (fun w ↦ w ^ (k - 1) * conj w) z) • μ z)) p (ρ.restrict S) ≤
-      ENNReal.ofReal (j * ((B + 1) * max 1 R) ^ (j - 1)) *
+      ENNReal.ofReal (j * ((B + 1) * R) ^ (j - 1)) *
         eLpNorm (fun z ↦ ∫ w, ‖T (z, w) - (T (z, w)).compContinuousLinearMap (L (z, w))‖) p
           (ρ.restrict S) := by
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hA ((ae_restrict_mem hS).mono fun z hz ↦ ?_) p
@@ -345,14 +343,14 @@ continuous weight `g` against them is the slice moment `∫ g dμ_z`. -/
 private theorem integral_withDensity_sub_integral_withDensity {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (hK : IsCompact K) (hTc : Continuous T) (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0)
     (z : V) {g : ℂ → F} (hg : Continuous g) :
-    ∫ w, g w ∂volume.withDensity (fun w ↦ ((T (z, w) ![(0, 1), (0, I)]).toNNReal : ℝ≥0∞)) -
+    ∫ w, g w ∂volume.withDensity (fun w ↦ ENNReal.ofReal (T (z, w) ![(0, 1), (0, I)])) -
         ∫ w, g w ∂volume.withDensity
-          (fun w ↦ ((-T (z, w) ![(0, 1), (0, I)]).toNNReal : ℝ≥0∞)) =
+          (fun w ↦ ENNReal.ofReal (-T (z, w) ![(0, 1), (0, I)])) =
       sliceMoment T g z := by
-  have hc := continuous_coeff hTc z ![(0, 1), (0, I)]
-  rw [MeasureTheory.integral_withDensity_toNNReal hc.aemeasurable,
-    MeasureTheory.integral_withDensity_toNNReal (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)])
-      hc.neg.aemeasurable,
+  have hc := continuous_apply_prodMk_right hTc z ![(0, 1), (0, I)]
+  rw [MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul hc.aemeasurable,
+    MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
+      (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)]) hc.neg.aemeasurable,
     ← integral_sub (integrable_comp_slice_smul hK hTc hT z (continuous_id'.max continuous_const)
         (by simp) hg)
       (integrable_comp_slice_smul hK hTc hT z (continuous_neg.max continuous_const) (by simp) hg),
@@ -363,7 +361,7 @@ private theorem integral_withDensity_sub_integral_withDensity {F : Type*} [Norme
 complement of a closed disc outside which `T` vanishes. -/
 private theorem withDensity_compl_closedBall_eq_zero (hKR : K ⊆ closedBall 0 R)
     (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : V) {f : ℝ → ℝ} (hf0 : f 0 = 0) :
-    volume.withDensity (fun w ↦ ((f (T (z, w) ![(0, 1), (0, I)])).toNNReal : ℝ≥0∞))
+    volume.withDensity (fun w ↦ ENNReal.ofReal (f (T (z, w) ![(0, 1), (0, I)])))
       (closedBall 0 R)ᶜ = 0 := by
   rw [withDensity_apply _ isClosed_closedBall.measurableSet.compl]
   refine (setLIntegral_congr_fun isClosed_closedBall.measurableSet.compl fun w hw ↦ ?_).trans
@@ -403,7 +401,7 @@ Then for `p ≥ 1` and every measure `ρ` on the base, the remainder
 `\bar∂ b_j + j ν b_j + μ ∑_{V ∈ R_z} \bar V e_{j-1}(R_z ∖ V)` of the equation of the Newton
 coefficients `b_j` of the moments, with `R_z` the roots of `P_z`, satisfies
 
-`‖remainder‖_{Lᵖ(S)} ≤ j ((m + 3) max(1, R))^(j-1) ‖Δ‖_{Lᵖ(S)} + ε |S|^(1/p)`,
+`‖remainder‖_{Lᵖ(S)} ≤ j ((m + 3) R)^(j-1) ‖Δ‖_{Lᵖ(S)} + ε |S|^(1/p)`,
 
 where `Δ(z) = ∫ ‖T(z, w) - L(z, w)^* T(z, w)‖ dw` is the fibre integral of twice the part of `T`
 anti-invariant under `L`, provided the remainder and the Newton combination `A_j` of the moment
@@ -438,7 +436,7 @@ theorem exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le 
             ((newtonPolynomial (fun k ↦ sliceMoment T (· ^ k) z) m).roots.map fun w ↦
               conj w * ((newtonPolynomial (fun k ↦ sliceMoment T (· ^ k) z) m).roots.erase
                 w).esymm (j - 1)).sum • μ z) p (ρ.restrict S) ≤
-        ENNReal.ofReal (j * ((m + 3) * max 1 R) ^ (j - 1)) *
+        ENNReal.ofReal (j * ((m + 3) * R) ^ (j - 1)) *
           eLpNorm (fun z ↦ ∫ w, ‖T (z, w) - (T (z, w)).compContinuousLinearMap (L (z, w))‖) p
             (ρ.restrict S) +
           ρ S ^ p.toReal⁻¹ * ENNReal.ofReal ε := by
@@ -449,16 +447,14 @@ theorem exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le 
   -- The slices are the differences of the measures with densities their positive and negative
   -- parts.
   set σ : V → Measure ℂ := fun z ↦
-    volume.withDensity (fun w ↦ ((T (z, w) ![(0, 1), (0, I)]).toNNReal : ℝ≥0∞))
+    volume.withDensity (fun w ↦ ENNReal.ofReal (T (z, w) ![(0, 1), (0, I)]))
   set τ : V → Measure ℂ := fun z ↦
-    volume.withDensity (fun w ↦ ((-T (z, w) ![(0, 1), (0, I)]).toNNReal : ℝ≥0∞))
+    volume.withDensity (fun w ↦ ENNReal.ofReal (-T (z, w) ![(0, 1), (0, I)]))
   have hc := hTc.continuous
-  have hσf (z : V) : IsFiniteMeasure (σ z) :=
-    isFiniteMeasure_withDensity_ofReal
-      (integrable_comp_slice hK hc hT z continuous_id' rfl).hasFiniteIntegral
-  have hτf (z : V) : IsFiniteMeasure (τ z) :=
-    isFiniteMeasure_withDensity_ofReal
-      (integrable_comp_slice hK hc hT z continuous_neg neg_zero).hasFiniteIntegral
+  have hσf (z : V) : IsFiniteMeasure (σ z) := isFiniteMeasure_withDensity_ofReal
+    (integrable_comp_slice hK hc hT z continuous_id' rfl).hasFiniteIntegral
+  have hτf (z : V) : IsFiniteMeasure (τ z) := isFiniteMeasure_withDensity_ofReal
+    (integrable_comp_slice hK hc hT z continuous_neg neg_zero).hasFiniteIntegral
   have hreal (ν' : Measure ℂ) [IsFiniteMeasure ν'] : ν'.real Set.univ = ∫ _, (1 : ℝ) ∂ν' := by
     simp
   -- The slices have total variation at most `m + 2`.
@@ -475,15 +471,17 @@ theorem exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le 
         continuous_const, sliceMoment_def, ← hm z hz]
       simp)
     (fun z hz ↦ by
-      rw [hreal, MeasureTheory.integral_withDensity_toNNReal
-        (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)]) (continuous_coeff hc z _).neg.aemeasurable]
+      rw [hreal, MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
+        (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)])
+        (continuous_apply_prodMk_right hc z _).neg.aemeasurable]
       simpa using (hneg z hz).trans (min_le_left δ₀ 1))
     (fun z _ k ↦ (integral_withDensity_sub_integral_withDensity hK hc hT z
       (continuous_pow k)).symm)
     (fun z _ ℓ ↦ (integral_withDensity_sub_integral_withDensity hK hc hT z
       ((continuous_pow ℓ).mul continuous_conj)).symm)
     (fun z hz ↦ by
-      rw [MeasureTheory.integral_withDensity_toNNReal (continuous_coeff hc z _).aemeasurable]
+      rw [MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
+        (continuous_apply_prodMk_right hc z _).aemeasurable]
       simpa [smul_eq_mul] using (hvar z hz).trans (min_le_left δ₀ 1))
     (fun z _ k _ ↦ ((contDiff_sliceMoment hK hTc (contDiff_id.pow k) hT).differentiable
       one_ne_zero) z)
