@@ -86,6 +86,14 @@ defined, it agrees with Mathlib's multipliers.
   differentiates them applied to `f` with `P f = h ∈ L²`.
 * `MeasureTheory.Lp.fourierMultiplierCLM_dilateLp`: `T_m D_r = D_r T_{m (r⁻¹ • ·)}` for the
   normalized dilation `D_r` of `L²`: conjugating a multiplier by a dilation dilates its symbol.
+* `MeasureTheory.Lp.hasSum_norm_fourierMultiplierCLM_sq`: Plancherel's identity for a family of
+  multipliers, `∑ᵢ ‖T_{m i} f‖₂² = ∫ S ξ ‖𝓕 f ξ‖² dξ` when the squared moduli of the symbols sum
+  to a bounded `S`, with the bounds
+  `MeasureTheory.Lp.mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` (from `c ≤ S`) and
+  `MeasureTheory.Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq` (from `S ≤ C`).
+* `MeasureTheory.Lp.le_of_forall_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq` and
+  `MeasureTheory.Lp.le_of_forall_tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq`: a lower or
+  upper constant valid for every `f ∈ L²` is bounded by `S` at its points of continuity.
 
 ## Kernels of multipliers
 
@@ -676,6 +684,12 @@ private theorem integrable_mul_norm_sq [Countable ι] (hm : ∀ i, m i =ᵐ[volu
   rw [norm_mul, Real.norm_of_nonneg (h₁.nonneg fun _ ↦ by positivity), norm_pow, norm_norm]
   gcongr
 
+/-- By Plancherel's theorem, a multiple `c ‖f‖₂²` of the squared norm of `f ∈ L²` is the integral
+of `c ‖𝓕 f ξ‖²`. -/
+private theorem mul_norm_sq_eq_integral (c : ℝ) (f : Lp F 2 (volume : Measure E)) :
+    c * ‖f‖ ^ 2 = ∫ ξ, c * ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ ^ 2 := by
+  rw [← norm_fourier_eq f, ← Lp.integral_norm_sq_eq_norm_sq, integral_const_mul]
+
 /-- **Plancherel's identity for a family of multipliers.** Let the bounded symbols `m i`, indexed
 by a countable type, be almost everywhere equal to functions `ψ i` whose squared moduli sum to
 `S ξ ≤ C` at almost every `ξ`. Then for every `f ∈ L²`,
@@ -705,8 +719,7 @@ theorem mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_sq [Countable ι]
     (hSC : ∀ᵐ ξ ∂(volume : Measure E), S ξ ≤ C) {c : ℝ}
     (hcS : ∀ᵐ ξ ∂(volume : Measure E), c ≤ S ξ) (f : Lp F 2 (volume : Measure E)) :
     c * ‖f‖ ^ 2 ≤ ∑' i, ‖fourierMultiplierCLM F (m i) f‖ ^ 2 := by
-  rw [(hasSum_norm_fourierMultiplierCLM_sq hm hS hSC f).tsum_eq, ← norm_fourier_eq f,
-    ← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul]
+  rw [(hasSum_norm_fourierMultiplierCLM_sq hm hS hSC f).tsum_eq, mul_norm_sq_eq_integral]
   have hf := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable (𝓕 f))).1 (Lp.memLp _)
   refine integral_mono_ae (hf.const_mul c) (integrable_mul_norm_sq hm hS hSC _) ?_
   filter_upwards [hcS] with ξ h
@@ -719,8 +732,7 @@ theorem tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq [Countable ι]
     (hS : ∀ᵐ ξ ∂(volume : Measure E), HasSum (fun i ↦ ‖ψ i ξ‖ ^ 2) (S ξ))
     (hSC : ∀ᵐ ξ ∂(volume : Measure E), S ξ ≤ C) (f : Lp F 2 (volume : Measure E)) :
     ∑' i, ‖fourierMultiplierCLM F (m i) f‖ ^ 2 ≤ C * ‖f‖ ^ 2 := by
-  rw [(hasSum_norm_fourierMultiplierCLM_sq hm hS hSC f).tsum_eq, ← norm_fourier_eq f,
-    ← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul]
+  rw [(hasSum_norm_fourierMultiplierCLM_sq hm hS hSC f).tsum_eq, mul_norm_sq_eq_integral]
   have hf := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable (𝓕 f))).1 (Lp.memLp _)
   refine integral_mono_ae (integrable_mul_norm_sq hm hS hSC _) (hf.const_mul C) ?_
   filter_upwards [hSC] with ξ h
@@ -746,14 +758,13 @@ theorem exists_ne_zero_abs_tsum_norm_fourierMultiplierCLM_sq_sub_le [Countable �
   · have hg : g = 0 := by
       have h' := congrArg 𝓕 h
       rw [fourier_fourierInv_eq] at h'
-      exact h'.trans (Lp.fourierTransformₗᵢ E F).map_zero
+      exact h'.trans fourier_zero
     exact (TauCeti.indicatorConstLp_eq_zero_iff.1 hg).elim
       (Metric.measure_ball_pos volume ξ₀ hδ).ne' hv
   have hg := (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable g)).1 (Lp.memLp g)
-  rw [(hasSum_norm_fourierMultiplierCLM_sq hm hS hSC _).tsum_eq, fourier_fourierInv_eq,
-    ← norm_fourier_eq (𝓕⁻ g), fourier_fourierInv_eq, ← Lp.integral_norm_sq_eq_norm_sq,
-    ← integral_const_mul, ← integral_sub (integrable_mul_norm_sq hm hS hSC g) (hg.const_mul _),
-    ← Real.norm_eq_abs, ← integral_const_mul]
+  rw [(hasSum_norm_fourierMultiplierCLM_sq hm hS hSC _).tsum_eq, mul_norm_sq_eq_integral (S ξ₀),
+    mul_norm_sq_eq_integral ε, fourier_fourierInv_eq]
+  rw [← integral_sub (integrable_mul_norm_sq hm hS hSC g) (hg.const_mul _), ← Real.norm_eq_abs]
   refine norm_integral_le_of_norm_le (hg.const_mul ε) ?_
   filter_upwards [indicatorConstLp_coeFn (p := 2) (μ := (volume : Measure E))
     (hs := Metric.isOpen_ball.measurableSet) (hμs := (measure_ball_lt_top (x := ξ₀) (r := δ)).ne)

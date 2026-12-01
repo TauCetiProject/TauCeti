@@ -23,7 +23,8 @@ norm
 `ContDiffBump.hasSum_norm_fourierMultiplierCLM_inhomogeneousLittlewoodPaley_sq`).
 
 When `φ.rOut ≤ 2 φ.rIn`, as for a bump equal to `1` on the unit ball and supported in the ball of
-radius `2`, the sum of squares `∑ⱼ ψⱼ ξ ²` lies between `1/2` and `1` and takes both values, at
+radius `2`, the sum of squares `∑ⱼ ψⱼ ξ ²` lies between `1/2` and `1`, away from the origin for the
+homogeneous cutoffs and everywhere for the inhomogeneous partition, and takes both values, at
 points where it is continuous (`ContDiffBump.inv_two_le_sumSqLittlewoodPaley`,
 `ContDiffBump.sumSqLittlewoodPaley_le_one`). So if `V` and the Hilbert space `F` are both nonzero,
 
@@ -33,8 +34,9 @@ for all `f ∈ L²(V, F)`, and neither constant can be improved: `1/2` is the gr
 and `1` the least upper constant, for both partitions
 (`ContDiffBump.isGreatest_mul_norm_sq_le_tsum_norm_fourierMultiplierCLM_littlewoodPaley_sq`,
 `ContDiffBump.isLeast_tsum_norm_fourierMultiplierCLM_littlewoodPaley_sq_le_mul_norm_sq` and their
-inhomogeneous versions). The constants of the square function itself,
-`‖(∑ⱼ |Pⱼ f|²)^{1/2}‖₂ = (∑ⱼ ‖Pⱼ f‖₂²)^{1/2}`, are therefore `1/√2` and `1`. Since `1/2 < 1`, the
+inhomogeneous versions). Informally, Tonelli's theorem gives
+`‖(∑ⱼ |Pⱼ f|²)^{1/2}‖₂ = (∑ⱼ ‖Pⱼ f‖₂²)^{1/2}`, so the square function itself has the constants
+`1/√2` and `1`; this identity is not formalized here. Since `1/2 < 1`, the
 identity `∑ⱼ ‖Pⱼ f‖₂² = ‖f‖₂²` fails for some `f`: the cutoffs sum to `1`, but their squares do
 not.
 

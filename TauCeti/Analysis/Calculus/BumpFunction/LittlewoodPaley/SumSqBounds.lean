@@ -222,8 +222,8 @@ theorem tsum_inhomogeneousLittlewoodPaley_sq_eq_sumSqLittlewoodPaley (hφ : φ.r
       have h2n : (2 : ℝ) ≤ 2 ^ (n : ℤ) := by
         rw [zpow_natCast]
         exact le_self_pow₀ one_le_two (by omega)
-      rw [inhomogeneousLittlewoodPaley_zero, φ.zero_of_le_dist]
-      rw [dist_zero_right]
+      refine φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (j := 0) ?_
+      rw [pow_zero, one_mul]
       nlinarith [φ.rIn_pos]
     · rw [inhomogeneousLittlewoodPaley_succ]
       exact φ.littlewoodPaley_eq_zero_of_ne_of_ne_add_one hφ h₁ h₂ (by omega) (by omega)
