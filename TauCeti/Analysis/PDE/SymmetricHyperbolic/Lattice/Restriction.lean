@@ -19,14 +19,14 @@ The grid point of mesh `h` at the lattice index `j : Fin n → ℤ` is `x_j = h 
 (`gridPoint h j`, a point of `EuclideanSpace ℝ (Fin n)`). The restriction of a function
 `f : EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)` to the grid is `j ↦ f (x_j)`. If `f` vanishes
 outside the box `‖x‖_∞ ≤ R`, its restriction is finitely supported for `h > 0`
-(`finite_support_comp_gridPoint`), and its discrete squared norm is at most
+(`finite_support_comp_gridPoint`), and for `R ≥ 0` its discrete squared norm is at most
 `(2R + h)ⁿ sup_x |f x|²` (`gridNormSq_ofSupportFinite_comp_gridPoint_le`): the restriction is
 supported in the lattice box `|jᵢ| ≤ ⌊R/h⌋`, which has `(2⌊R/h⌋ + 1)ⁿ` points, and
-`h (2⌊R/h⌋ + 1) ≤ 2R + h`. For `0 < h ≤ 1` this gives the bound `(2R + 2)ⁿ sup_x |f x|²`,
-uniform in the mesh (`gridNormSq_ofSupportFinite_comp_gridPoint_le_two_mul_add_two`). The support
-bound `|jᵢ| ≤ ⌊R/h⌋` itself is
-`abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint`, in the form taken by the support
-lemmas of the difference quotients.
+`h (2⌊R/h⌋ + 1) ≤ 2R + h`. For `0 < h ≤ 1` and `R ≥ 0` this gives the bound
+`(2R + 2)ⁿ sup_x |f x|²`, uniform in the mesh
+(`gridNormSq_ofSupportFinite_comp_gridPoint_le_two_mul_add_two`). The support bound
+`|jᵢ| ≤ ⌊R/h⌋` itself is `abs_le_floor_of_mem_support_ofSupportFinite_comp_gridPoint`, in the
+form taken by the support lemmas of the difference quotients.
 -/
 
 public section
@@ -52,24 +52,25 @@ noncomputable def gridPoint (h : ℝ) (j : Fin n → ℤ) : EuclideanSpace ℝ (
   simp
 
 /-- Grid points are additive in the lattice index. -/
-theorem gridPoint_add (h : ℝ) (j d : Fin n → ℤ) :
+@[simp] theorem gridPoint_add (h : ℝ) (j d : Fin n → ℤ) :
     gridPoint h (j + d) = gridPoint h j + gridPoint h d := by
   ext i
   simp [mul_add]
 
 /-- The grid point of `-j` is the negative of the grid point of `j`. -/
-theorem gridPoint_neg (h : ℝ) (j : Fin n → ℤ) : gridPoint h (-j) = -gridPoint h j := by
+@[simp] theorem gridPoint_neg (h : ℝ) (j : Fin n → ℤ) :
+    gridPoint h (-j) = -gridPoint h j := by
   ext i
   simp
 
 /-- The grid point of `j - d` is the difference of the grid points of `j` and `d`. -/
-theorem gridPoint_sub (h : ℝ) (j d : Fin n → ℤ) :
+@[simp] theorem gridPoint_sub (h : ℝ) (j d : Fin n → ℤ) :
     gridPoint h (j - d) = gridPoint h j - gridPoint h d := by
   ext i
   simp [mul_sub]
 
 /-- The grid point of the unit lattice vector in direction `i` is `h eᵢ`. -/
-theorem gridPoint_single (h : ℝ) (i : Fin n) :
+@[simp] theorem gridPoint_single (h : ℝ) (i : Fin n) :
     gridPoint h (Pi.single i 1) = EuclideanSpace.single i h := by
   ext k
   by_cases hk : k = i
@@ -132,9 +133,9 @@ private theorem pow_mul_card_latticeBox_le {h R : ℝ} (hh : 0 < h) (hR : 0 ≤ 
   push_cast
   linarith
 
-/-- **Restriction bound.** For `h > 0`, if `f` vanishes outside the box `‖x‖_∞ ≤ R` and
-`|f x|² ≤ M` everywhere, the restriction of `f` to the grid has discrete squared norm at most
-`(2R + h)ⁿ M`. -/
+/-- **Restriction bound.** For `h > 0` and `R ≥ 0`, if `f` vanishes outside the box
+`‖x‖_∞ ≤ R` and `|f x|² ≤ M` everywhere, the restriction of `f` to the grid has discrete squared
+norm at most `(2R + h)ⁿ M`. -/
 theorem gridNormSq_ofSupportFinite_comp_gridPoint_le {h R M : ℝ} (hh : 0 < h) (hR : 0 ≤ R)
     {f : EuclideanSpace ℝ (Fin n) → Fin N → ℝ} (hf : ∀ x, f x ≠ 0 → ∀ i, |x i| ≤ R)
     (hM : ∀ x, f x ⬝ᵥ f x ≤ M) :
@@ -155,9 +156,9 @@ theorem gridNormSq_ofSupportFinite_comp_gridPoint_le {h R M : ℝ} (hh : 0 < h) 
     _ = (h ^ n * (latticeBox n h R).card) * M := by ring
     _ ≤ (2 * R + h) ^ n * M := by gcongr; exact pow_mul_card_latticeBox_le hh hR
 
-/-- **Restriction bound** for `0 < h ≤ 1`: if `f` vanishes outside the box `‖x‖_∞ ≤ R` and
-`|f x|² ≤ M` everywhere, the restriction of `f` to the grid has discrete squared norm at most
-`(2R + 2)ⁿ M`. -/
+/-- **Restriction bound** for `0 < h ≤ 1` and `R ≥ 0`: if `f` vanishes outside the box
+`‖x‖_∞ ≤ R` and `|f x|² ≤ M` everywhere, the restriction of `f` to the grid has discrete squared
+norm at most `(2R + 2)ⁿ M`. -/
 theorem gridNormSq_ofSupportFinite_comp_gridPoint_le_two_mul_add_two {h R M : ℝ} (hh : 0 < h)
     (hh1 : h ≤ 1) (hR : 0 ≤ R) {f : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
     (hf : ∀ x, f x ≠ 0 → ∀ i, |x i| ≤ R) (hM : ∀ x, f x ⬝ᵥ f x ≤ M) :
