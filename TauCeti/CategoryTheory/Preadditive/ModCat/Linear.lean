@@ -239,6 +239,78 @@ end CategoryTheory.AdditiveFunctor
 
 namespace CategoryTheory.Functor
 
+section Bifunctor
+
+variable {E : Type*} [Category* E]
+variable {D : Type*} [Category* D] [Preadditive D]
+variable (B : E ⥤ D ⥤ AddCommGrpCat.{w}) [∀ X, (B.obj X).Additive]
+variable (R : Type*) [Ring R] [CategoryTheory.Linear R D]
+
+/-- Lift a bifunctor additive in its second variable to modules, using the scalar action
+on identities in that variable. The underlying abelian groups and maps are those of `B`. -/
+@[expose]
+def liftToModuleCatBifunctor : E ⥤ D ⥤ ModuleCat.{w} R :=
+  (additiveFunctor D AddCommGrpCat.{w}).lift B (fun X ↦ (additiveFunctor_iff (B.obj X)).2
+    inferInstance) ⋙ AdditiveFunctor.liftToModuleCatFunctor D R
+
+/-- Forgetting scalars in the lift recovers the original bifunctor. -/
+def liftToModuleCatBifunctorForgetIso :
+    B.liftToModuleCatBifunctor R ⋙
+      (Functor.whiskeringRight D _ _).obj (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}) ≅ B :=
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ (AdditiveFunctor.liftToModuleCatFunctorForgetIso D R) ≪≫
+      ObjectProperty.liftCompιIso _ _ _
+
+/-- The forgetful comparison acts as the identity on elements. -/
+@[simp↓]
+theorem liftToModuleCatBifunctorForgetIso_hom_app_app_apply (X : E) (Y : D)
+    (x : (B.obj X).obj Y) :
+    ((B.liftToModuleCatBifunctorForgetIso R).hom.app X).app Y x = x :=
+  -- The associator and both forgetful comparisons have identity components.
+  (rfl)
+
+/-- The inverse forgetful comparison acts as the identity on elements. -/
+@[simp↓]
+theorem liftToModuleCatBifunctorForgetIso_inv_app_app_apply (X : E) (Y : D)
+    (x : (B.obj X).obj Y) :
+    ((B.liftToModuleCatBifunctorForgetIso R).inv.app X).app Y x = x :=
+  -- The inverse components of the three comparisons are identities as well.
+  (rfl)
+
+/-- The lifted bifunctor acts on maps in the second variable by the original additive map. -/
+@[simp]
+theorem liftToModuleCatBifunctor_obj_map_apply (X : E) {Y Y' : D} (f : Y ⟶ Y')
+    (x : ((B.liftToModuleCatBifunctor R).obj X).obj Y) :
+    ((B.liftToModuleCatBifunctor R).obj X).map f x = (B.obj X).map f x :=
+  AdditiveFunctor.liftToModuleCat_map_apply R (.of (B.obj X)) f x
+
+/-- The lifted bifunctor acts on maps in the first variable by the original additive map. -/
+@[simp]
+theorem liftToModuleCatBifunctor_map_app_apply {X X' : E} (f : X ⟶ X') (Y : D)
+    (x : ((B.liftToModuleCatBifunctor R).obj X).obj Y) :
+    ((B.liftToModuleCatBifunctor R).map f).app Y x = (B.map f).app Y x :=
+  AdditiveFunctor.liftToModuleCatFunctor_map_app_apply R
+    (((additiveFunctor D AddCommGrpCat.{w}).lift B
+      (fun X ↦ (additiveFunctor_iff (B.obj X)).2 inferInstance)).map f) Y x
+
+/-- Scalars on the lifted bifunctor act through scalar identities in the second variable. -/
+theorem liftToModuleCatBifunctor_smul (X : E) (Y : D) (r : R)
+    (x : ((B.liftToModuleCatBifunctor R).obj X).obj Y) :
+    r • x = (B.obj X).map (r • 𝟙 Y) x :=
+  AdditiveFunctor.liftToModuleCat_smul R (.of (B.obj X)) Y r x
+
+/-- The lift is additive in its second variable. -/
+instance (X : E) : ((B.liftToModuleCatBifunctor R).obj X).Additive :=
+  inferInstanceAs ((AdditiveFunctor.of (B.obj X)).liftToModuleCat R).Additive
+
+/-- The lift preserves additivity in the first variable when the original bifunctor is additive
+in that variable. -/
+instance [Preadditive E] [B.Additive] : (B.liftToModuleCatBifunctor R).Additive := by
+  unfold liftToModuleCatBifunctor
+  infer_instance
+
+end Bifunctor
+
 variable {R : Type*} [CommRing R]
 variable {D : Type*} [Category* D] [Preadditive D] [CategoryTheory.Linear R D]
 variable (G : D ⥤ ModuleCat.{w} R) [G.Additive] [G.Linear R]
@@ -273,6 +345,19 @@ theorem liftToModuleCatForgetLinearIso_inv_app_apply (X : D) (x : G.obj X) :
 
 end CategoryTheory.Functor
 
+namespace ModuleCat
+
+variable {R : Type*} [CommRing R]
+
+/-- Forgetting a scalar multiple of the identity gives multiplication by that scalar
+on the underlying abelian group. -/
+theorem forget₂_map_smul_id (M : ModuleCat.{w} R) (r : R) :
+    (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).map (r • 𝟙 M) = (M.smul r).asHom := by
+  ext x
+  simp [ModuleCat.smul]
+
+end ModuleCat
+
 namespace TauCeti
 
 variable {R : Type*} [CommRing R]
@@ -285,6 +370,25 @@ instance (F : D ⥤+ AddCommGrpCat.{w}) :
     simp only [ModuleCat.hom_smul, LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply]
     exact (AdditiveFunctor.liftToModuleCat_map_apply R F (r • 𝟙 X) x).trans
       (AdditiveFunctor.liftToModuleCat_smul R F X r x).symm
+
+/-- The scalar lift of a bifunctor is linear in its second variable. -/
+instance _root_.CategoryTheory.Functor.liftToModuleCatBifunctor_obj_linear
+    {E : Type*} [Category* E] (B : E ⥤ D ⥤ AddCommGrpCat.{w})
+    [∀ X, (B.obj X).Additive] (X : E) : ((B.liftToModuleCatBifunctor R).obj X).Linear R :=
+  (inferInstance : ((AdditiveFunctor.of (B.obj X)).liftToModuleCat R).Linear R)
+
+/-- The lift is linear in the first variable when scalar identities in both variables have
+the same image under the bifunctor. -/
+theorem _root_.CategoryTheory.Functor.liftToModuleCatBifunctor_linear_of_map_smul_id
+    {E : Type*} [Category* E] [Preadditive E] [Linear R E] (B : E ⥤ D ⥤ AddCommGrpCat.{w})
+    [∀ X, (B.obj X).Additive]
+    (h : ∀ (X : E) (Y : D) (r : R), (B.map (r • 𝟙 X)).app Y = (B.obj X).map (r • 𝟙 Y)) :
+    (B.liftToModuleCatBifunctor R).Linear R :=
+  (Functor.linear_iff R _).2 fun X r ↦ by
+    ext Y x
+    simp only [Functor.liftToModuleCatBifunctor_map_app_apply, NatTrans.app_smul, NatTrans.id_app]
+    exact (ConcreteCategory.congr_hom (h X Y r) x).trans
+      (B.liftToModuleCatBifunctor_smul R X Y r x).symm
 
 variable (R D) in
 /-- The object property of being an additive and `R`-linear functor to `R`-modules. -/

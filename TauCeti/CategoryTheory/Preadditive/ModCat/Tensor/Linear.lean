@@ -47,20 +47,15 @@ theorem tensor_map_app_smulEnd (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (r : 
 /-- The tensor product over an `R`-linear category, with values in `R`-modules. The lift keeps
 the underlying abelian groups and maps of `tensor`, so `tmul` can be used directly in the lifted
 module. -/
-@[expose]
-noncomputable def linearTensor : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R :=
-  (additiveFunctor (ModCat.{w} C) AddCommGrpCat.{w}).lift tensor
-      (fun G ↦ (additiveFunctor_iff (tensor.obj G)).2 inferInstance) ⋙
-    AdditiveFunctor.liftToModuleCatFunctor (ModCat.{w} C) R
+noncomputable abbrev linearTensor : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R :=
+  tensor.liftToModuleCatBifunctor R
 
 /-- Scalars act on the tensor product through the scalar endomorphism of the second factor. -/
 theorem linearTensor_smul (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (r : R)
     (z : ((linearTensor R).obj G).obj F) :
     r • z = (tensor.obj G).map (smulEnd R r F) z := by
-  have h : r • 𝟙 F = smulEnd R r F := by
-    simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
-  exact (AdditiveFunctor.liftToModuleCat_smul R (.of (tensor.obj G)) F r z).trans
-    (ConcreteCategory.congr_hom (congrArg (tensor.obj G).map h) z)
+  simpa only [AdditiveFunctor.sourceLinear_smul_id] using
+    tensor.liftToModuleCatBifunctor_smul R G F r z
 
 /-- On pure tensors, the scalar acts on the second entry. -/
 @[simp]
@@ -79,70 +74,18 @@ theorem linearTensor_smul_tmul_left (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) 
   simpa only [← tensor_map_app_smulEnd, tensor_map_app_tmul,
     AdditiveFunctor.smulEnd_hom_app] using linearTensor_smul R G F r (tmul X x y)
 
-/-- For a fixed right module, the scalar-linear tensor functor is additive in the left module. -/
-instance (G : ModCat.{w} Cᵒᵖ) : ((linearTensor R).obj G).Additive :=
-  inferInstanceAs ((AdditiveFunctor.of (tensor.obj G)).liftToModuleCat R).Additive
-
 /-- Forgetting the scalar action on the tensor product recovers the abelian-group-valued tensor
-bifunctor up to natural isomorphism. It is the generic forgetful comparison of the module-valued
-lift, whiskered by the additive tensor functor. -/
-noncomputable def linearTensorForgetIso :
+bifunctor. -/
+noncomputable abbrev linearTensorForgetIso :
     linearTensor R (C := C) ⋙
       (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}) ≅
         tensor :=
-  Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft _ (AdditiveFunctor.liftToModuleCatFunctorForgetIso _ R) ≪≫
-      ObjectProperty.liftCompιIso _ _ _
-
-/-- The forgetful comparison acts as the identity on each tensor product. -/
-@[simp↓]
-theorem linearTensorForgetIso_hom_app_app_apply (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
-    (z : tensorObj G F) :
-    ((linearTensorForgetIso R).hom.app G).app F z = z := by
-  -- Unfolding `linearTensor` aligns the stated domain with that of the associator.
-  simp only [linearTensorForgetIso, linearTensor, ObjectProperty.liftCompιIso, Iso.trans_hom,
-    NatTrans.comp_app, Functor.associator_hom_app, Functor.isoWhiskerLeft_hom,
-    Functor.whiskerLeft_app, Iso.refl_hom, Category.id_comp, Category.comp_id]
-  rw [← Iso.app_hom, AdditiveFunctor.liftToModuleCatFunctorForgetIso_app]
-  exact AdditiveFunctor.liftToModuleCatForgetIso_hom_app_apply R (.of (tensor.obj G)) F z
-
-/-- The inverse forgetful comparison acts as the identity on each tensor product. -/
-@[simp↓]
-theorem linearTensorForgetIso_inv_app_app_apply (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
-    (z : tensorObj G F) :
-    ((linearTensorForgetIso R).inv.app G).app F z = z := by
-  -- Unfolding `linearTensor` aligns the stated domain with that of the associator.
-  simp only [linearTensorForgetIso, linearTensor, ObjectProperty.liftCompιIso, Iso.trans_inv,
-    NatTrans.comp_app, Functor.associator_inv_app, Functor.isoWhiskerLeft_inv,
-    Functor.whiskerLeft_app, Iso.refl_inv, NatTrans.id_app, Category.comp_id]
-  rw [← Iso.app_inv, AdditiveFunctor.liftToModuleCatFunctorForgetIso_app]
-  exact AdditiveFunctor.liftToModuleCatForgetIso_inv_app_apply R (.of (tensor.obj G)) F z
-
-/-- For a fixed left module, a map of right modules acts on elements of the tensor product as
-the additive tensor map: this is the generic lift's component equation at that map. -/
-private theorem linearTensor_flip_map_hom_apply (F : ModCat.{w} C) {G G' : ModCat.{w} Cᵒᵖ}
-    (α : G ⟶ G') (z : ((linearTensor R).flip.obj F).obj G) :
-    (((linearTensor R).flip.obj F).map α).hom z = (tensor.map α).app F z :=
-  AdditiveFunctor.liftToModuleCatFunctor_map_app_apply R
-    (((additiveFunctor (ModCat.{w} C) AddCommGrpCat.{w}).lift tensor
-      (fun G ↦ (additiveFunctor_iff (tensor.obj G)).2 inferInstance)).map α) F z
+  tensor.liftToModuleCatBifunctorForgetIso R
 
 /-- For a fixed left module, the flipped scalar-linear tensor functor is additive in the right
 module. -/
 instance (F : ModCat.{w} C) : ((linearTensor R).flip.obj F).Additive where
-  map_add {G G' α β} := ModuleCat.hom_ext <| LinearMap.ext fun z ↦ by
-    simp only [ModuleCat.hom_add, LinearMap.add_apply, linearTensor_flip_map_hom_apply,
-      Functor.map_add, NatTrans.app_add]
-    exact AddCommGrpCat.hom_add_apply _ _ z
-
-/-- The curried scalar-linear tensor bifunctor is additive in the right module, with addition
-computed pointwise in the left module. -/
-instance : (linearTensor R (C := C)).Additive where
-  map_add := by
-    intro G G' α β
-    apply NatTrans.ext
-    funext F
-    exact ((linearTensor R).flip.obj F).map_add
+  map_add {_ _ α β} := NatTrans.congr_app ((linearTensor R).map_add (f := α) (g := β)) F
 
 variable {G : ModCat.{w} Cᵒᵖ} {F : ModCat.{w} C} in
 /-- Linear maps out of the tensor product are determined by their values on pure tensors. -/
@@ -153,7 +96,8 @@ theorem linearTensor_hom_ext {M : ModuleCat.{w} R} {p q : ((linearTensor R).obj 
   (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).map_injective <|
     (cancel_epi (((linearTensorForgetIso R).inv.app G).app F)).1 <|
       tensorObj_hom_ext fun X x y ↦ by
-        simp only [ConcreteCategory.comp_apply, linearTensorForgetIso_inv_app_app_apply,
+        simp only [ConcreteCategory.comp_apply,
+          Functor.liftToModuleCatBifunctorForgetIso_inv_app_app_apply,
           ModuleCat.forget₂_map, AddCommGrpCat.hom_ofHom]
         exact h X x y
 
@@ -161,30 +105,15 @@ section CommRing
 
 variable (S : Type*) [CommRing S] [Linear S C]
 
-/-- The tensor functor in the second variable is linear for the scalar action induced by
-`C` on its modules. -/
-instance (G : ModCat.{w} Cᵒᵖ) : ((linearTensor S).obj G).Linear S :=
-  (inferInstance : ((AdditiveFunctor.of (tensor.obj G)).liftToModuleCat S).Linear S)
-
-/-- The tensor functor in the first variable is linear for the scalar action induced by
-`C` on its right modules. -/
-instance (F : ModCat.{w} C) : ((linearTensor S).flip.obj F).Linear S :=
-  (Functor.linear_iff S _).2 fun G r ↦ by
-    apply ModuleCat.hom_ext
-    ext z
-    have h : r • 𝟙 G = smulEnd S r G := by
-      simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
-    rw [linearTensor_flip_map_hom_apply, h, tensor_map_app_smulEnd,
-      ModuleCat.hom_smul, LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply]
-    exact (linearTensor_smul S G F r z).symm
-
 /-- The curried tensor bifunctor is linear for the scalar action induced by `C` on its
 right modules. -/
-instance : (linearTensor S (C := C)).Linear S where
-  map_smul α r := by
-    apply NatTrans.ext
-    funext F
-    exact ((linearTensor S).flip.obj F).map_smul r α
+instance : (linearTensor S (C := C)).Linear S :=
+  tensor.liftToModuleCatBifunctor_linear_of_map_smul_id fun G F r ↦ by
+    simpa only [AdditiveFunctor.sourceLinear_smul_id] using tensor_map_app_smulEnd S G F r
+
+/-- For a fixed left module, the tensor functor is linear in the right module. -/
+instance (F : ModCat.{w} C) : ((linearTensor S).flip.obj F).Linear S where
+  map_smul f r := NatTrans.congr_app ((linearTensor S).map_smul r f) F
 
 variable {G : ModCat.{w} Cᵒᵖ} {F : ModCat.{w} C} {M : ModuleCat.{w} S}
 

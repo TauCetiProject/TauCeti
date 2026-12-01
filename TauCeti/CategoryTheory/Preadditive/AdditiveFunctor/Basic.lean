@@ -341,6 +341,12 @@ theorem sourceLinear_smul_eq_comp_smulEnd (r : R) {F G : D ⥤+ A} (φ : F ⟶ G
   rw [← sourceToCatCenter_app]
   exact Linear.smulOfRingMorphism_smul_eq' (sourceToCatCenter R) r φ
 
+/-- In `sourceLinear R`, a scalar multiple of the identity is the scalar endomorphism. -/
+@[simp]
+theorem sourceLinear_smul_id (F : D ⥤+ A) (r : R) :
+    r • 𝟙 F = smulEnd R r F := by
+  rw [sourceLinear_smul_eq_comp_smulEnd, Category.id_comp]
+
 /-- In `sourceLinear R`, the components of `r • φ` are `φ_X ≫ G(r • 𝟙 X)`. -/
 @[simp]
 theorem sourceLinear_smul_hom_app (r : R) {F G : D ⥤+ A} (φ : F ⟶ G) (X : D) :
