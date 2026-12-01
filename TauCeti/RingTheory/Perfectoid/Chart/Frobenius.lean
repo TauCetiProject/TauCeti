@@ -9,8 +9,9 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.Perfectoid.Chart
 
-import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.RingTheory.WittVector.Frobenius
+import TauCeti.RingTheory.Perfectoid.Untilt
+import TauCeti.RingTheory.PowerSeries.AdicHom
 
 /-!
 # Frobenius on the ring of a chart
@@ -20,11 +21,12 @@ and let `c : TauCeti.Perfectoid.Chart p A f` be a chart in `A_inf = W(A♭)` wit
 `Λ = W(frobeniusFixedSubring A♭ p f)`, uniformizer `z = [ϖ♭]`, Eisenstein element `E`, and
 chart ring `S = range c.seriesMap ⊆ A_inf`.
 
-Assuming `W(A♭)` is `(z)`-adically Hausdorff (as holds for `A = O_C`), this file shows that the
-Witt-vector Frobenius `φ = WittVector.frobeniusEquiv p A♭` acts on chart power series by applying
-Witt Frobenius to the coefficients and substituting `X ↦ X ^ p`. In particular, `φ` preserves
-`c.S`, inducing a ring endomorphism `c.frobenius : c.S →+* c.S` and the shifted Eisenstein
-elements `c.frobE n = (c.frobenius ^ n) ⟨c.E, c.E_mem_S⟩` satisfying `z ∣ c.frobE n - p` in `c.S`.
+From the chart axioms alone, `W(A♭)` is `(z)`-adically Hausdorff (`isHausdorff_span_z`). Using
+this, the Witt-vector Frobenius `φ = WittVector.frobeniusEquiv p A♭` acts on chart power series by
+applying Witt Frobenius to the coefficients and substituting `X ↦ X ^ p`. In particular, `φ`
+preserves `c.S`, inducing a ring endomorphism `c.frobenius : c.S →+* c.S` and the shifted
+Eisenstein elements `c.frobE n = (c.frobenius ^ n) ⟨c.E, c.E_mem_S⟩` satisfying
+`z ∣ c.frobE n - p` in `c.S`.
 
 ## Main definitions
 
@@ -34,11 +36,14 @@ elements `c.frobE n = (c.frobenius ^ n) ⟨c.E, c.E_mem_S⟩` satisfying `z ∣ 
 
 ## Main results
 
+* `TauCeti.Perfectoid.Chart.isHausdorff_span_z`: `W(A♭)` is `(c.z)`-adically Hausdorff.
 * `TauCeti.Perfectoid.Chart.frobeniusEquiv_seriesMap`: `φ` acts on `c.seriesMap g` by applying
   Witt Frobenius to coefficients and `PowerSeries.expand p`.
 * `TauCeti.Perfectoid.Chart.frobeniusEquiv_mem_S`: `c.S` is stable under `φ`.
 * `TauCeti.Perfectoid.Chart.coe_frobenius_apply`, `TauCeti.Perfectoid.Chart.coe_frobenius_pow`,
   `TauCeti.Perfectoid.Chart.coe_frobE`: coercion lemmas back to `W(A♭)`.
+* `TauCeti.Perfectoid.Chart.frobE_zero`, `TauCeti.Perfectoid.Chart.frobE_succ`: base-case and
+  step equations for `c.frobE`.
 * `TauCeti.Perfectoid.Chart.frobenius_z`, `TauCeti.Perfectoid.Chart.frobenius_pow_z`:
   `c.frobenius` sends `z` to `z ^ p` and its `n`-th iterate sends `z` to `z ^ p ^ n`.
 * `TauCeti.Perfectoid.Chart.z_dvd_frobE_sub_p`: `⟨c.z, c.z_mem_S⟩ ∣ c.frobE n - p` in `c.S`.
@@ -52,8 +57,7 @@ elements `c.frobE n = (c.frobenius ^ n) ⟨c.E, c.E_mem_S⟩` satisfying `z ∣ 
 * Adapted from `New.Lift.Chart.frobEnd_seriesMap`, `New.Lift.Chart.φ`, `New.Lift.Chart.frobE`,
   and `New.Lift.Chart.z_dvd_frobE_sub_p` in `src/Lib/PadicHodge/Kisin/Charts.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized
-  from `O_C` to any `p`-adically complete ring `A` with `¬IsUnit (p : A)` such that `W(PreTilt A p)`
-  is `(c.z)`-adically Hausdorff.
+  from `O_C` to any `p`-adically complete ring `A` with `¬IsUnit (p : A)`.
 -/
 
 public section
@@ -64,7 +68,42 @@ namespace TauCeti.Perfectoid.Chart
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
-  [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))]
+
+/-- `W(PreTilt A p)` is `(c.z)`-adically Hausdorff for any chart `c`. -/
+theorem isHausdorff_span_z : IsHausdorff (span {c.z}) (WittVector p (PreTilt A p)) where
+  haus' x hx := by
+    obtain ⟨u, hu⟩ := c.isUnit_fontaineTheta_unitSeries
+    have hp_dvd : (p : A) ∣ c.uniformizer.untilt ^ c.e := by
+      refine ⟨-(((u⁻¹ : Aˣ) : A)), ?_⟩
+      have h := congrArg (· * ((u⁻¹ : Aˣ) : A)) c.untilt_pow_mul_fontaineTheta_unitSeries
+      simpa [← hu, mul_assoc] using h
+    ext k m
+    rw [zero_coeff, map_zero, PreTilt.coeff_eq_mk_untilt_iterate]
+    suffices h0 : (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.coeff k)).untilt = 0 by
+      rw [h0, map_zero]
+    refine IsHausdorff.haus' (I := span {(p : A)}) _ fun r ↦ SModEq.zero.mpr ?_
+    rw [smul_eq_mul, Ideal.mul_top, span_singleton_pow, mem_span_singleton]
+    have hzn : c.z ^ (p ^ m * c.e * r) ∣ x := by
+      have hmem := SModEq.zero.mp (hx (p ^ m * c.e * r))
+      rwa [smul_eq_mul, Ideal.mul_top, span_singleton_pow, mem_span_singleton] at hmem
+    obtain ⟨y, hy⟩ := hzn
+    have hq := congrArg
+      (WittVector.map (Ideal.Quotient.mk (span {c.uniformizer ^ (p ^ m * c.e * r)}))) hy
+    rw [map_mul, c.z_def, ← map_pow (teichmuller p), map_teichmuller,
+      Ideal.Quotient.eq_zero_iff_mem.mpr (mem_span_singleton_self _), teichmuller_zero,
+      zero_mul] at hq
+    have hcoeff : c.uniformizer ^ (p ^ m * c.e * r) ∣ x.coeff k := by
+      rw [← mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, ← map_coeff, hq, zero_coeff]
+    have hshift :
+        (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) c.uniformizer) ^ (p ^ m * c.e * r) ∣
+          ((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.coeff k) := by
+      simpa [RingHom.coe_pow] using
+        map_dvd ((_root_.frobeniusEquiv (PreTilt A p) p).symm.toRingHom ^ m) hcoeff
+    obtain ⟨w, hw⟩ := hshift
+    have hu_eq := congrArg PreTilt.untilt hw
+    rw [map_mul, map_pow, mul_assoc, pow_mul,
+      PreTilt.untilt_iterate_frobeniusEquiv_symm_pow, pow_mul] at hu_eq
+    exact (pow_dvd_pow_of_dvd hp_dvd r).trans ⟨w.untilt, hu_eq⟩
 
 /-- The Witt-vector Frobenius `φ` acts on chart power series by applying Witt Frobenius to the
 coefficients and substituting `X ^ p` for `X`. -/
@@ -73,6 +112,7 @@ theorem frobeniusEquiv_seriesMap
     frobeniusEquiv p (PreTilt A p) (c.seriesMap g) =
       c.seriesMap (PowerSeries.expand p (Nat.Prime.ne_zero Fact.out)
         (PowerSeries.map WittVector.frobenius g)) := by
+  have := c.isHausdorff_span_z
   let F : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ →+*
       WittVector p (PreTilt A p) :=
     (frobeniusEquiv p (PreTilt A p)).toRingHom.comp c.seriesMap
@@ -89,21 +129,11 @@ theorem frobeniusEquiv_seriesMap
       PowerSeries.map_C, PowerSeries.expand_C, c.seriesMap_C, RingEquiv.toRingHom_eq_coe,
       WittVector.frobeniusEquiv_apply]
     exact (WittVector.map_frobenius (frobeniusFixedSubring (PreTilt A p) p f).subtype a).symm
-  have hpoly : F.comp Polynomial.coeToPowerSeries.ringHom =
-      G.comp Polynomial.coeToPowerSeries.ringHom :=
-    Polynomial.ringHom_ext (fun a ↦ by simpa using hC a) (by simpa [hGX] using hFX)
-  suffices F g = G g from this
-  refine (IsHausdorff.eq_iff_smodEq (I := span {c.z})).mpr fun n ↦ SModEq.sub_mem.mpr ?_
-  rw [smul_eq_mul, Ideal.mul_top, span_singleton_pow, mem_span_singleton]
-  have htrunc : F (PowerSeries.trunc n g : _) = G (PowerSeries.trunc n g : _) :=
-    RingHom.congr_fun hpoly (PowerSeries.trunc n g)
-  set tail := PowerSeries.mk fun i ↦ PowerSeries.coeff (i + n) g
-  have hsplit : F g - G g = c.z ^ (p * n) * (F tail - G tail) := by
-    conv_lhs => rw [g.eq_X_pow_mul_shift_add_trunc n]
-    simp only [map_add, map_mul, map_pow, hFX, hGX, htrunc, ← pow_mul, add_sub_add_right_eq_sub,
-      mul_sub, tail]
-  rw [hsplit]
-  exact dvd_mul_of_dvd_left (pow_dvd_pow c.z (Nat.le_mul_of_pos_left n (Nat.Prime.pos Fact.out))) _
+  have hmem : F X ∈ span {c.z} := by
+    rw [hFX, mem_span_singleton]
+    exact dvd_pow_self c.z (Nat.Prime.ne_zero Fact.out)
+  simpa [F, G] using RingHom.congr_fun
+    (RingHom.ext_powerSeries_of_isHausdorff hC (hFX.trans hGX.symm) hmem) g
 
 /-- The Frobenius `φ` of `W(A♭)` maps the chart ring `c.S` into itself. -/
 theorem frobeniusEquiv_mem_S {x : WittVector p (PreTilt A p)} (hx : x ∈ c.S) :
@@ -149,6 +179,15 @@ theorem frobenius_pow_z (n : ℕ) :
 /-- The shifted Eisenstein element `φⁿ(E)` in the chart ring `c.S`. -/
 noncomputable def frobE (n : ℕ) : c.S :=
   (c.frobenius ^ n) ⟨c.E, c.E_mem_S⟩
+
+/-- The `0`-th shifted Eisenstein element is `E`. -/
+@[simp]
+theorem frobE_zero : c.frobE 0 = ⟨c.E, c.E_mem_S⟩ := by
+  simp [frobE]
+
+/-- Stepping `c.frobE` applies `c.frobenius`. -/
+theorem frobE_succ (n : ℕ) : c.frobE (n + 1) = c.frobenius (c.frobE n) := by
+  simp [frobE, pow_succ', RingHom.mul_def]
 
 /-- Coercing `c.frobE n` to `W(A♭)` yields `(WittVector.frobeniusEquiv p A♭ ^ n) c.E`. -/
 @[simp]
