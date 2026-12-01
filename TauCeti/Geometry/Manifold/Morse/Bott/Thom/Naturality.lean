@@ -425,18 +425,12 @@ theorem negativeDiscCharacteristicMap_comp_sublevelPairMap :
       hdim hdim' σ hm hm2 hσi h' hg Θ F'' hε hΘc hΘf v)).trans
     (congrArg (fun w ↦ (TopPair.Hom.fst (h'.negativeDiscCharacteristicMap hn' g' F'' hε hΘc
       hΘf) w).val) (Subtype.ext ?_))
-  exact (coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply (F := F'') (F' := F'')
-    (E := fun s ↦ h'.negativeNormalSpace hn' g' s) (E' := fun s ↦ h.negativeNormalSpace hn g s)
-    (g := ContinuousMap.id S)
-    (φ := fun s ↦ (h.negativeNormalSpaceEquivOfComp hn hn' hσi h' g g'
-      (σ.contMDiff.of_le hm2).contMDiffAt (isRegularPoint_iff.2
-        (σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)).surjective)
-      ).toContinuousLinearEquiv)
-    (h.continuous_negativeNormalSpaceEquivOfComp hn hn' hσi h' g g' P P'
-      (σ.contMDiff.of_le (one_le_two.trans hm2)) (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
-      (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) hg F'')
-    (h.negativeNormalGauge_negativeNormalSpaceEquivOfComp hn hn' hσi h'
-      (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
-      (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) hg F'' ε) v).symm
+  -- The evaluation lemma of `φ_*`, its arguments read off the goal, gives the point
+  -- `(ContinuousMap.id S v.proj, φ.toContinuousLinearEquiv v.snd)`. It is the point
+  -- `(v.proj, φ v.snd)` of the goal by `ContinuousMap.id_apply` and
+  -- `LinearEquiv.coe_toContinuousLinearEquiv'`, which hold by `rfl`. The second cannot be
+  -- rewritten with, by `rw` or `simp`: the fibre of the point depends on its base point, and the
+  -- goal typechecks only up to unfolding the carriers.
+  exact Eq.symm (coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply _ _ v)
 
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
