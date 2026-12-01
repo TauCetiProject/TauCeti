@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AddCircle
+public import TauCeti.Data.Nat.GCD
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Basic
 public import TauCeti.Geometry.Toric.WeightedCircle.Basic
 
@@ -66,9 +67,10 @@ with coordinates `z_j = q_j + i p_j`, under the torus `(ℝ / 2πℤ)²` acting 
   freely (`TauCeti.Toric.stabilizer_weightedEllipsoid_eq_bot`).
 
 Thus, for coprime positive labels and `a > 0`, the topological space underlying the toric orbifold
-of the labeled interval is a sphere, with two cone points whose isotropy has the orders of the
-labels. The homeomorphism with `ℂP¹` is only topological: for labels other than `1` the quotient is
-not the smooth manifold `ℂP¹`, and its orbifold structure is the one of the slice charts in
+of the labeled interval is a sphere. The points over the endpoints `0` and `a` have isotropy of
+orders `m 0` and `m 1`; such a point is a cone point when its label is greater than `1`. The
+homeomorphism with `ℂP¹` is only topological: for labels other than `1` the quotient is not the
+smooth manifold `ℂP¹`. For orbifold charts on the weighted ellipsoid quotient, see
 `TauCeti.Geometry.Toric.WeightedCircle.Slice`.
 
 ## Main results
@@ -127,6 +129,11 @@ theorem mem_ker_facetTorusHom_labeledInterval_iff_exists (hm : (m 0).Coprime (m 
   ext j
   fin_cases j <;> simp [h₀, h₁]
 
+/-- The real normals of the labeled interval are `m 0` and `-m 1`. -/
+private theorem castAddHom_nsmul_labeledInterval (j : Fin 2) :
+    Int.castAddHom ℝ (m j • ![(1 : ℤ), -1] j) = ![(m 0 : ℝ), -m 1] j := by
+  fin_cases j <;> simp
+
 /-- If the labels `m 0, m 1` are not both zero and `m 0` is zero, then `m 1` is not. -/
 private theorem natCast_ne_zero_of_eq_zero (hm : m ≠ 0) (h₀ : m 0 = 0) : (m 1 : ℝ) ≠ 0 := by
   exact_mod_cast fun h₁ ↦ hm (funext fun j ↦ by fin_cases j <;> assumption)
@@ -154,27 +161,25 @@ theorem mem_delzantLevel_labeledInterval_iff (hm : m ≠ 0)
     intro h
     by_cases h₀ : m 0 = 0
     · have h₁ := natCast_ne_zero_of_eq_zero hm h₀
-      rw [h₀, Nat.cast_zero, zero_mul, add_zero, zero_mul, zero_mul, mul_zero,
-        mul_eq_zero, or_iff_right h₁] at h
+      replace h : x.1 0 ^ 2 + x.2 0 ^ 2 = 0 := by simpa [h₀, h₁] using h
       refine mem_delzantLevel_of_forall_eq
         (y := (a - (x.1 1 ^ 2 + x.2 1 ^ 2) / (2 * m 1)) • ContinuousLinearMap.id ℝ ℝ) fun j ↦ ?_
+      rw [castAddHom_nsmul_labeledInterval]
       fin_cases j
       · simp [h₀, h]
       · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_neg,
-          Int.nsmul_eq_mul, mul_one, Int.coe_castAddHom, Int.cast_neg, Int.cast_natCast,
           smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
         field_simp
         ring
     · have h₀' : (m 0 : ℝ) ≠ 0 := by exact_mod_cast h₀
       refine mem_delzantLevel_of_forall_eq
         (y := ((x.1 0 ^ 2 + x.2 0 ^ 2) / (2 * m 0)) • ContinuousLinearMap.id ℝ ℝ) fun j ↦ ?_
+      rw [castAddHom_nsmul_labeledInterval]
       fin_cases j
-      · simp only [Fin.zero_eta, Matrix.cons_val_zero, mul_zero, add_zero, Int.nsmul_eq_mul,
-          mul_one, Int.coe_castAddHom, Int.cast_natCast, smul_apply, ContinuousLinearMap.id_apply,
-          smul_eq_mul]
+      · simp only [Fin.zero_eta, Matrix.cons_val_zero, mul_zero, add_zero, smul_apply,
+          ContinuousLinearMap.id_apply, smul_eq_mul]
         field_simp
       · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_neg,
-          Int.nsmul_eq_mul, mul_one, Int.coe_castAddHom, Int.cast_neg, Int.cast_natCast,
           smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
         field_simp
         linear_combination h
@@ -253,12 +258,6 @@ theorem labeledIntervalLevelHomeomorph_vadd (hm : m ≠ 0) (v : AddCircle (2 * �
 
 /-! ### The quotient -/
 
-/-- Coprime labels `m 0, m 1` are not both zero, as `TauCeti.Toric.labeledIntervalLevelHomeomorph`
-requires. -/
-theorem ne_zero_of_coprime (hm : (m 0).Coprime (m 1)) : m ≠ 0 := by
-  rintro rfl
-  simp at hm
-
 namespace DelzantQuotient
 
 /-- **Orbits of the kernel torus of the labeled interval.** For coprime labels, two points of the
@@ -267,8 +266,8 @@ one orbit of the weighted circle. -/
 theorem mk_eq_mk_iff_exists_smul_labeledIntervalLevelHomeomorph (hm : (m 0).Coprime (m 1))
     {x y : delzantLevel (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
       (fun j ↦ m j * ![0, -a] j)} :
-    mk x = mk y ↔ ∃ u : Circle, u • labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) y =
-      labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) x := by
+    mk x = mk y ↔ ∃ u : Circle, u • labeledIntervalLevelHomeomorph hm.ne_zero y =
+      labeledIntervalLevelHomeomorph hm.ne_zero x := by
   rw [mk_eq_mk_iff]
   constructor
   · rintro ⟨θ, hθ, rfl⟩
@@ -279,7 +278,7 @@ theorem mk_eq_mk_iff_exists_smul_labeledIntervalLevelHomeomorph (hm : (m 0).Copr
     obtain ⟨s, rfl⟩ := Circle.exp_surjective u
     refine ⟨![m 1 • (-s : AddCircle (2 * π)), m 0 • (-s : AddCircle (2 * π))],
       (mem_ker_facetTorusHom_labeledInterval_iff_exists hm).2 ⟨_, rfl⟩,
-      (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).injective ?_⟩
+      (labeledIntervalLevelHomeomorph hm.ne_zero).injective ?_⟩
     rw [labeledIntervalLevelHomeomorph_vadd, ← hu, neg_neg, AddCircle.toCircle_apply_mk,
       div_self (by positivity), one_mul]
 
@@ -292,11 +291,11 @@ def labeledIntervalOrbitHomeomorph (hm : (m 0).Coprime (m 1)) :
         (fun j ↦ m j * ![0, -a] j) ≃ₜ
       MulAction.orbitRel.Quotient Circle (weightedEllipsoid (m 1) (m 0) (m 0 * m 1 * a)) where
   toFun := lift
-    (fun x ↦ Quotient.mk _ (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) x))
+    (fun x ↦ Quotient.mk _ (labeledIntervalLevelHomeomorph hm.ne_zero x))
     fun θ hθ x ↦ Quotient.sound <| MulAction.orbitRel_apply.2 <| MulAction.mem_orbit_iff.2 <|
       (mk_eq_mk_iff_exists_smul_labeledIntervalLevelHomeomorph hm).1 (mk_vadd_of_mem_ker hθ x)
   invFun := Quotient.lift
-    (fun z ↦ mk ((labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).symm z))
+    (fun z ↦ mk ((labeledIntervalLevelHomeomorph hm.ne_zero).symm z))
     fun z w h ↦ by
       obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 h)
       refine (mk_eq_mk_iff_exists_smul_labeledIntervalLevelHomeomorph hm).2 ⟨u, ?_⟩
@@ -308,9 +307,9 @@ def labeledIntervalOrbitHomeomorph (hm : (m 0).Coprime (m 1)) :
     induction q using Quotient.inductionOn with | h z =>
     simp [lift_mk]
   continuous_toFun := continuous_lift _ (continuous_quot_mk.comp
-    (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).continuous)
+    (labeledIntervalLevelHomeomorph hm.ne_zero).continuous)
   continuous_invFun := continuous_quot_lift _ (continuous_mk.comp
-    (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).symm.continuous)
+    (labeledIntervalLevelHomeomorph hm.ne_zero).symm.continuous)
 
 /-- The homeomorphism `labeledIntervalOrbitHomeomorph` sends the class of a point of the level to
 the orbit of its complex coordinates. -/
@@ -319,7 +318,7 @@ theorem labeledIntervalOrbitHomeomorph_mk (hm : (m 0).Coprime (m 1))
     (x : delzantLevel (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
       (fun j ↦ m j * ![0, -a] j)) :
     labeledIntervalOrbitHomeomorph hm (mk x) =
-      Quotient.mk _ (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) x) := by
+      Quotient.mk _ (labeledIntervalLevelHomeomorph hm.ne_zero x) := by
   simp [labeledIntervalOrbitHomeomorph, lift_mk]
 
 /-- The inverse of `labeledIntervalOrbitHomeomorph` sends the orbit of a point of the ellipsoid to
@@ -328,7 +327,7 @@ the class of the point of the level with these complex coordinates. -/
 theorem labeledIntervalOrbitHomeomorph_symm_mk (hm : (m 0).Coprime (m 1))
     (z : weightedEllipsoid (m 1) (m 0) (m 0 * m 1 * a)) :
     (labeledIntervalOrbitHomeomorph hm).symm (Quotient.mk _ z) =
-      mk ((labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).symm z) := by
+      mk ((labeledIntervalLevelHomeomorph hm.ne_zero).symm z) := by
   simp [labeledIntervalOrbitHomeomorph]
 
 /-- **The Delzant quotient of a labeled interval is a topological sphere.** For `a > 0` and
@@ -349,7 +348,7 @@ theorem labeledIntervalHomeomorph_mk (hm : (m 0).Coprime (m 1)) (h₀ : 0 < m 0)
       (fun j ↦ m j * ![0, -a] j)) :
     labeledIntervalHomeomorph hm h₀ h₁ ha (mk x) =
       weightedHopf (by positivity)
-        (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) x) := by
+        (labeledIntervalLevelHomeomorph hm.ne_zero x) := by
   simp [labeledIntervalHomeomorph]
 
 end DelzantQuotient
@@ -366,16 +365,14 @@ theorem surjective_linearCombination_labeledInterval (hm : m ≠ 0) :
   by_cases h₀ : m 0 = 0
   · have h₁ := natCast_ne_zero_of_eq_zero hm h₀
     refine ⟨![0, -v / m 1], ?_⟩
-    simp only [Int.nsmul_eq_mul, Int.coe_castAddHom, Int.cast_mul, Int.cast_natCast,
-      Fintype.linearCombination_apply, smul_eq_mul, Fin.sum_univ_two, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, Int.cast_one, Int.cast_neg, mul_one, mul_neg,
-      zero_mul, zero_add]
+    simp only [Fintype.linearCombination_apply, castAddHom_nsmul_labeledInterval, Fin.sum_univ_two,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul, zero_mul,
+      zero_add]
     field_simp
   · refine ⟨![v / m 0, 0], ?_⟩
-    simp only [Int.nsmul_eq_mul, Int.coe_castAddHom, Int.cast_mul, Int.cast_natCast,
-      Fintype.linearCombination_apply, smul_eq_mul, Fin.sum_univ_two, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, Int.cast_one, Int.cast_neg, mul_one, mul_neg,
-      zero_mul, neg_zero, add_zero]
+    simp only [Fintype.linearCombination_apply, castAddHom_nsmul_labeledInterval, Fin.sum_univ_two,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, smul_eq_mul, zero_mul,
+      add_zero]
     field_simp
 
 namespace DelzantQuotient
@@ -424,7 +421,7 @@ theorem reducedMomentMap_labeledIntervalHomeomorph_symm_apply_one_eq_iff
   obtain ⟨q, rfl⟩ := (labeledIntervalHomeomorph hm h₀ h₁ ha).surjective p
   induction q using DelzantQuotient.inductionOn with | h x =>
   have hx := mem_weightedEllipsoid.1
-    (labeledIntervalLevelHomeomorph (a := a) (ne_zero_of_coprime hm) x).property
+    (labeledIntervalLevelHomeomorph (a := a) hm.ne_zero x).property
   rw [Homeomorph.symm_apply_apply, labeledIntervalHomeomorph_mk,
     weightedHopf_eq_mk_iff_snd_eq_zero h₁, reducedMomentMap_labeledInterval_mk_apply_one h₀.ne',
     ← Complex.normSq_eq_zero]
