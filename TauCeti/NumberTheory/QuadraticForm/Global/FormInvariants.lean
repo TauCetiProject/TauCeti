@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.QuadraticForm.Global.HasseSupport
 public import TauCeti.NumberTheory.QuadraticForm.Global.Invariants
 public import TauCeti.NumberTheory.QuadraticForm.Global.RealHasse
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 
 /-!
@@ -40,6 +41,10 @@ of coefficients.
 
 ## Main results
 
+* `QuadraticForm.discr_eq_sqClass_det_gram_div_two_pow`: the plain discriminant is computed from
+  the polar Gram determinant using `QuadraticForm.det_toMatrix_polarBilin`.
+* `QuadraticForm.signedDiscr_eq_sign_mul_discr`: the rank sign relates the two discriminants of
+  `RegularFormClass`.
 * `QuadraticMap.Equivalent.globalInvariants_eq`: isometric forms have the same system.
 * `QuadraticForm.globalInvariants_realHasse_eq_prod_hilbertSymbol`: the real Hasse sign of the
   system is `∏_{i<j} (aᵢ, aⱼ)_w` for any diagonalization.
@@ -68,6 +73,42 @@ open TauCeti.NumberField.QuadraticForm (GlobalFormInvariants)
 universe u v w
 
 namespace QuadraticForm
+
+section Discriminant
+
+variable {F M ι : Type*} [Field F] [Invertible (2 : F)] [AddCommGroup M] [Module F M]
+
+/-- The plain discriminant is the square class of the determinant of the polar Gram matrix
+divided by `2 ^ Module.finrank F M`. In particular, when `Q x = B x x / 2` for a symmetric
+pairing `B`, the matrix in this formula is the Gram matrix of `B`. The square class
+is independent of the basis because it equals the discriminant of `formClass Q hQ`. -/
+theorem discr_eq_sqClass_det_gram_div_two_pow [Fintype ι] [DecidableEq ι]
+    (Q : QuadraticForm F M) (hQ : Q.Nondegenerate) (b : Module.Basis ι F M) :
+    RegularFormClass.discr (@formClass F _ _ M _ _ (Module.Finite.of_basis b) Q hQ) =
+      squareClass (Units.mk0
+        ((LinearMap.BilinForm.toMatrix b Q.polarBilin).det / (2 : F) ^ Module.finrank F M)
+        (div_ne_zero (LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b |>.mp
+          (QuadraticMap.nondegenerate_polar_iff.mpr hQ))
+          (pow_ne_zero _ (Invertible.ne_zero (2 : F))))) := by
+  have : FiniteDimensional F M := Module.Finite.of_basis b
+  have hdet : (LinearMap.BilinForm.toMatrix b Q.polarBilin).det /
+      (2 : F) ^ Module.finrank F M = Q.discr b := by
+    rw [det_toMatrix_polarBilin, Module.finrank_eq_card_basis b,
+      mul_div_cancel_left₀ _ (pow_ne_zero _ (Invertible.ne_zero (2 : F)))]
+  exact discr_formClass_eq_squareClass Q hQ b ((Units.val_mk0 _).trans hdet)
+
+/-- For a regular quadratic form of dimension `n`, the signed discriminant is the plain
+discriminant multiplied by the square class of `(-1) ^ (n * (n - 1) / 2)`. -/
+theorem signedDiscr_eq_sign_mul_discr [FiniteDimensional F M]
+    (Q : QuadraticForm F M) (hQ : Q.Nondegenerate) :
+    Multiplicative.ofAdd (RegularFormClass.signedDiscr (formClass Q hQ)) =
+      Multiplicative.ofAdd
+          (squareClass ((-1 : Fˣ) ^ (Module.finrank F M * (Module.finrank F M - 1) / 2))) *
+        Multiplicative.ofAdd (RegularFormClass.discr (formClass Q hQ)) := by
+  simp only [RegularFormClass.signedDiscr_eq_sign_add_discr, rank_formClass,
+    Nat.choose_two_right, squareClass_pow, ofAdd_add]
+
+end Discriminant
 
 variable {K : Type u} [Field K] [NumberField K]
 variable {V : Type v} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
