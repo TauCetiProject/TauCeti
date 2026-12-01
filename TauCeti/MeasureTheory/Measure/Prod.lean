@@ -38,9 +38,11 @@ at most `2 * μ s` (`MeasureTheory.Measure.prod_self_union_le_two_mul`). Weighti
 of the first coordinate commutes with taking the first marginal (`fst_withDensity`).
 Projecting a measurable restriction of a product weights the first factor by the masses of
 its vertical sections (`map_fst_restrict_prod_eq_withDensity`). Rectangle bounds also give
-finite interval-selection masses and a local-finiteness criterion for projected restrictions
-away from an initial endpoint. Partitioning an arbitrary measure on `X × ι` into countable
-singleton slices `univ ×ˢ {i}` and projecting onto `X` sums back to `μ.map Prod.fst`
+finite masses of rectangles with sides of finite measure
+(`MeasureTheory.Measure.prod_prod_ne_top`), finite interval-selection masses and a
+local-finiteness criterion for projected restrictions away from an initial endpoint.
+Partitioning an arbitrary measure on `X × ι` into countable singleton slices `univ ×ˢ {i}` and
+projecting onto `X` sums back to `μ.map Prod.fst`
 (`sum_map_fst_restrict_univ_prod_singleton`).
 
 If the pushforward of a product `(μ.map Z).prod ρ` along `(z, t) ↦ (z, f z t)` is the joint law of
@@ -170,6 +172,13 @@ theorem restrict_prod_eq_prod_univ_of_measurableSet {α β : Type*} [MeasurableS
   congr 1
   ext z
   by_cases hz : z.1 ∈ s <;> simp [hz]
+
+/-- A rectangle whose sides have finite measure has finite product mass, without measurability or
+s-finiteness assumptions. -/
+theorem prod_prod_ne_top {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {s : Set α} {t : Set β} (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) :
+    μ.prod ν (s ×ˢ t) ≠ ∞ :=
+  ((prod_prod_le μ ν s t).trans_lt (ENNReal.mul_lt_top hμs.lt_top hνt.lt_top)).ne
 
 /-- A bounded right-closed interval paired with a finite-mass selection has finite product
 mass when the first measure is locally finite. The second measure need not be s-finite. -/

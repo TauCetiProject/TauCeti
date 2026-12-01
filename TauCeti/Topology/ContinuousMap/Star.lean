@@ -13,9 +13,8 @@ public import Mathlib.Topology.ContinuousMap.Star
 Mathlib's `Mathlib.Topology.ContinuousMap.Star` bundles precomposition, postcomposition,
 homeomorphism transport, and point evaluation on `C(X, A)` as unital `StarAlgHom`s / `StarAlgEquiv`s
 under `[Semiring A]`. For non-unital C⋆-algebras and `C₀`-fibers (cones, suspensions, and mapping
-cones), this file provides non-unital `⋆`-algebra homomorphisms (`A →⋆ₙₐ[𝕜] B`) for
-precomposition, postcomposition, evaluation and constant functions, bundles maps that are
-pointwise `⋆`-homomorphisms, and gives the currying `⋆`-equivalence
+cones), we need the corresponding non-unital `⋆`-algebra homomorphisms (`A →⋆ₙₐ[𝕜] B`) and
+`⋆`-equivalences (`A ≃⋆ₐ[𝕜] B`), together with the constant-function `⋆`-homomorphism and currying
 `C(X × Y, A) ≃⋆ₐ[𝕜] C(X, C(Y, A))`.
 
 ## Main declarations
@@ -27,7 +26,8 @@ pointwise `⋆`-homomorphisms, and gives the currying `⋆`-equivalence
 * `ContinuousMap.compNonUnitalStarAlgHom`: postcomposition `C(X, A) →⋆ₙₐ[𝕜] C(X, B)` with a
   continuous `φ : A →⋆ₙₐ[𝕜] B`.
 * `ContinuousMap.evalNonUnitalStarAlgHom` and `ContinuousMap.constNonUnitalStarAlgHom`: evaluation
-  `C(X, A) →⋆ₙₐ[𝕜] A` at `x : X` and constant-function homomorphism `A →⋆ₙₐ[𝕜] C(X, A)`.
+  `C(X, A) →⋆ₙₐ[𝕜] A` at `x : X` and constant-function homomorphism `A →⋆ₙₐ[𝕜] C(X, A)`
+  (injective when `X` is nonempty).
 * `ContinuousMap.curryStarAlgEquiv`: currying `C(X × Y, A) ≃⋆ₐ[𝕜] C(X, C(Y, A))` when `Y` is
   locally compact.
 * `ContinuousMap.nonUnitalStarAlgHomOfPointwise`: bundle a map `A → C(X, B)` that is pointwise
@@ -133,7 +133,8 @@ variable (𝕜 X A : Type*) [TopologicalSpace X] [Monoid 𝕜] [TopologicalSpace
   [NonUnitalNonAssocSemiring A] [IsTopologicalSemiring A] [DistribMulAction 𝕜 A]
   [ContinuousConstSMul 𝕜 A] [Star A] [ContinuousStar A]
 
-/-- The constant-function non-unital `⋆`-algebra homomorphism `A →⋆ₙₐ[𝕜] C(X, A)`. -/
+/-- The constant-function non-unital `⋆`-algebra homomorphism `A →⋆ₙₐ[𝕜] C(X, A)` (injective when
+`X` is nonempty). -/
 def constNonUnitalStarAlgHom : A →⋆ₙₐ[𝕜] C(X, A) where
   toFun := const X
   map_smul' _ _ := rfl
