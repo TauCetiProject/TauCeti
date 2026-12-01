@@ -39,14 +39,14 @@ namespace TauCeti
 /-- Additive homomorphisms with pointwise convergence and the conjugation action of `G`.
 The type synonym separates this topology from the discrete topology on `InternalHom`.
 Its body is exposed so the inherited algebraic instances compile across module boundaries. -/
-@[expose] def PointwiseHom (G M N : Type*) [AddMonoid M] [AddCommGroup N] := InternalHom G M N
+@[expose] def PointwiseHom (G M N : Type*) [AddMonoid M] [AddMonoid N] := InternalHom G M N
 
 namespace PointwiseHom
 
-variable {G M N : Type*} [AddMonoid M] [AddCommGroup N]
+variable {G M N : Type*} [AddMonoid M] [AddCommMonoid N]
 
-instance : AddCommGroup (PointwiseHom G M N) :=
-  inferInstanceAs (AddCommGroup (InternalHom G M N))
+instance : AddCommMonoid (PointwiseHom G M N) :=
+  inferInstanceAs (AddCommMonoid (InternalHom G M N))
 
 /-- Forget the pointwise topology, retaining the additive homomorphism and its action. -/
 def toInternalHom : PointwiseHom G M N ≃+ InternalHom G M N := AddEquiv.refl _
@@ -88,6 +88,17 @@ theorem add_apply (f g : PointwiseHom G M N) (m : M) : (f + g) m = f m + g m := 
   exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_add _ _)
 
 @[simp]
+theorem nsmul_apply (n : ℕ) (f : PointwiseHom G M N) (m : M) : (n • f) m = n • f m := by
+  exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_nsmul n _)
+
+section AddCommGroup
+
+variable {N : Type*} [AddCommGroup N]
+
+instance : AddCommGroup (PointwiseHom G M N) :=
+  inferInstanceAs (AddCommGroup (InternalHom G M N))
+
+@[simp]
 theorem neg_apply (f : PointwiseHom G M N) (m : M) : (-f) m = -f m := by
   exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_neg _)
 
@@ -96,12 +107,10 @@ theorem sub_apply (f g : PointwiseHom G M N) (m : M) : (f - g) m = f m - g m := 
   exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_sub _ _)
 
 @[simp]
-theorem nsmul_apply (n : ℕ) (f : PointwiseHom G M N) (m : M) : (n • f) m = n • f m := by
-  exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_nsmul n _)
-
-@[simp]
 theorem zsmul_apply (z : ℤ) (f : PointwiseHom G M N) (m : M) : (z • f) m = z • f m := by
   exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_zsmul z _)
+
+end AddCommGroup
 
 /-- Evaluation agrees with the underlying homomorphism of `InternalHom`. -/
 @[simp]
@@ -141,9 +150,13 @@ theorem continuous_apply (m : M) : Continuous fun f : PointwiseHom G M N => f m 
 
 instance [T2Space N] : T2Space (PointwiseHom G M N) := isEmbedding_coe.t2Space
 
-instance [IsTopologicalAddGroup N] : IsTopologicalAddGroup (PointwiseHom G M N) where
+instance [ContinuousAdd N] : ContinuousAdd (PointwiseHom G M N) where
   continuous_add := continuous_iff.mpr fun m =>
     ((continuous_apply m).comp continuous_fst).add ((continuous_apply m).comp continuous_snd)
+
+instance {N : Type*} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] :
+    IsTopologicalAddGroup (PointwiseHom G M N) where
+  continuous_add := continuous_add
   continuous_neg := continuous_iff.mpr fun m => (continuous_apply m).neg
 
 /-- Evaluation is jointly continuous when the source is discrete. -/
@@ -162,7 +175,7 @@ instance : ContinuousMapClass (PointwiseHom G M N) M N where
 variable [ContinuousAdd N]
 
 /-- Forgetting continuity on a discrete source identifies continuous homomorphisms with
-the pointwise Hom as additive groups. -/
+the pointwise Hom as additive monoids. -/
 def continuousAddMonoidHomEquiv : PointwiseHom G M N ≃+ (M →ₜ+ N) where
   toFun f := (f : M →ₜ+ N)
   invFun f := of G f.toAddMonoidHom
@@ -244,7 +257,7 @@ end Action
 
 section FinitelyGenerated
 
-/-- Finite generation of the source makes pointwise convergence into a discrete group discrete. -/
+/-- Finite generation of the source makes pointwise convergence into a discrete target discrete. -/
 instance [AddMonoid.FG M] [DiscreteTopology N] :
     DiscreteTopology (PointwiseHom G M N) := by
   classical
@@ -267,10 +280,8 @@ instance [AddMonoid.FG M] [DiscreteTopology N] :
 
 /-- For a finitely generated source, the pointwise and discrete Hom topologies agree. -/
 def internalHomHomeomorph [AddMonoid.FG M] [DiscreteTopology N] :
-    PointwiseHom G M N ≃ₜ InternalHom G M N where
-  toEquiv := toInternalHom.toEquiv
-  continuous_toFun := continuous_of_discreteTopology
-  continuous_invFun := continuous_of_discreteTopology
+    PointwiseHom G M N ≃ₜ InternalHom G M N :=
+  toInternalHom.toEquiv.toHomeomorphOfDiscrete
 
 @[simp]
 theorem internalHomHomeomorph_apply [AddMonoid.FG M] [DiscreteTopology N]
