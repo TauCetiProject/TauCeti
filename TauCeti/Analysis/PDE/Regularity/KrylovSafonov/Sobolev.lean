@@ -21,7 +21,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Order
-import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Haar
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Euclidean
@@ -367,12 +366,14 @@ private theorem toReal_eLpNorm_posPart_ball_le_of_le [Fact (1 ≤ (Fintype.card 
     (eLpNorm (fun y ↦ (w y)⁺) (ENNReal.ofReal p) (mu.restrict (ball c s))).toReal ≤
       (eLpNorm (fun y ↦ (Wkp.value 2 u y)⁺) (ENNReal.ofReal p)
         (mu.restrict (ball c R))).toReal := by
-  refine toReal_eLpNorm_restrict_mono_ae hbs_sub
-    (continuous_posPart.comp hw).aestronglyMeasurable hup.eLpNorm_ne_top ?_
+  refine ENNReal.toReal_mono hup.eLpNorm_ne_top
+    ((eLpNorm_mono_ae (continuous_posPart.comp hw).aestronglyMeasurable ?_).trans
+      (eLpNorm_mono_measure _ (Measure.restrict_mono hbs_sub le_rfl)))
   filter_upwards [ae_restrict_mem measurableSet_ball,
     ae_restrict_of_ae_restrict_of_subset (hbs_sub.trans hBΩ)
       (Wkp.ae_eq_preciseRepresentative 2 u)] with y hy hyu
-  rw [Real.norm_of_nonneg (posPart_nonneg _), Real.norm_of_nonneg (posPart_nonneg _), hyu]
+  rw [Function.comp_apply, Real.norm_of_nonneg (posPart_nonneg _),
+    Real.norm_of_nonneg (posPart_nonneg _), hyu]
   exact posPart_mono (hw_le y hy)
 
 omit [DecidableEq ι] in
@@ -390,9 +391,9 @@ private theorem toReal_eLpNorm_value_ball_le_of_le [Fact (1 ≤ (Fintype.card ι
   have hw_mem : MemLp w (ENNReal.ofReal p) (mu.restrict (ball x₀ r)) :=
     hw.continuousOn.memLp_restrict_of_subset_isCompact (isCompact_closedBall x₀ r)
       measurableSet_ball ball_subset_closedBall (ENNReal.ofReal p)
-  refine toReal_eLpNorm_restrict_mono_ae Subset.rfl
-    ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_mono hsub le_rfl))
-    hw_mem.eLpNorm_ne_top ?_
+  refine ENNReal.toReal_mono hw_mem.eLpNorm_ne_top
+    (eLpNorm_mono_ae ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_mono hsub le_rfl))
+      ?_)
   filter_upwards [ae_restrict_mem measurableSet_ball,
     ae_restrict_of_ae_restrict_of_subset hsub (Wkp.ae_eq_preciseRepresentative 2 u)] with z hz hzu
   have hznn := hū_nn z hz

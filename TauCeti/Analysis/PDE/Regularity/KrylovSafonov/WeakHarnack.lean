@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.PowerDecay
-import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Convex.HarnackChain
 import TauCeti.Analysis.Normed.Group.Basic
@@ -504,8 +504,9 @@ private theorem exists_rpow_neg_mul_eLpNorm_ball_le_of_chain [Nonempty ι] {p C�
       dist q' q ≤ η₀ * R / 4 → g q' ≤ M₁ * (g q + C₁ * (R * F / lam)) := by
     intro q' hq' q hq hdist
     have hmem : MemLp u (ENNReal.ofReal p) (volume.restrict (ball q (η₀ * R))) :=
-      hu.continuousOn.memLp_restrict_ball_of_closedBall_subset
-        (closedBall_eta_mul_subset_ball hR hθ1 hq) _
+      (hu.continuousOn.mono
+        (closedBall_eta_mul_subset_ball hR hθ1 hq)).memLp_restrict_of_subset_isCompact
+          (isCompact_closedBall _ _) measurableSet_ball ball_subset_closedBall _
     obtain ⟨w, hw', huw_le⟩ :=
       volume.exists_mem_ball_norm_le_rpow_neg_mul_toReal_eLpNorm_of_dist_le hp (mul_pos hη₀ hR)
         (hdist.trans (by linarith [mul_pos hη₀ hR])) hmem
@@ -566,16 +567,21 @@ theorem exists_rpow_neg_mul_eLpNorm_le_mul_add_of_sum_mul_fderiv_fderiv_le (κ :
   -- segment chaining, and a finite covering of `closedBall x₀ (θ R)`, then rescale radii.
   rcases isEmpty_or_nonempty ι with hι | hι
   · refine ⟨1, one_pos, fun θ hθ0 hθ1 ↦
-      ⟨1, one_pos, fun lam Lam R x₀ a u f ha _ hu hnn _ _ ↦
-        ⟨hu.continuousOn.memLp_restrict_ball_mul hθ0.le hθ1 _, fun y hy ↦ ?_⟩⟩⟩
+      ⟨1, one_pos, fun lam Lam R x₀ a u f ha _ hu hnn _ _ ↦ ?_⟩⟩
+    rcases le_or_gt R 0 with hR | hR
+    · simp [ball_eq_empty.2 (mul_nonpos_of_nonneg_of_nonpos hθ0.le hR)]
+    refine ⟨(hu.continuousOn.mono
+      (closedBall_subset_ball (mul_lt_of_lt_one_left hR hθ1))).memLp_restrict_of_subset_isCompact
+        (isCompact_closedBall _ _) measurableSet_ball ball_subset_closedBall _, fun y hy ↦ ?_⟩
     have hlam : 0 < lam := ha.pos
-    have hR : 0 < R := (mul_pos_iff_of_pos_left hθ0).1 (pos_of_mem_ball hy)
     have huy : 0 ≤ u y := hnn y (ball_subset_ball (mul_le_of_le_one_left hR.le hθ1.le) hy)
-    have hμ : (volume : Measure (EuclideanSpace ℝ ι)) = Measure.dirac y := by
-      rw [volume_euclideanSpace_eq_dirac, Subsingleton.elim (0 : EuclideanSpace ℝ ι) y]
+    have hμ : (volume : Measure (EuclideanSpace ℝ ι)).restrict (ball x₀ (θ * R)) =
+        Measure.dirac y := by
+      rw [volume_euclideanSpace_eq_dirac, Subsingleton.elim (0 : EuclideanSpace ℝ ι) y,
+        Measure.restrict_eq_self_of_ae_mem (by simpa using hy)]
     simp only [Fintype.card_eq_zero, Nat.cast_zero, neg_zero, zero_div, Real.rpow_zero, one_mul,
-      ENNReal.ofReal_one, hμ, eLpNorm_restrict_dirac_of_mem _ hy one_ne_zero,
-      Real.eNorm_eq_ofReal huy, ENNReal.toReal_ofReal huy]
+      ENNReal.ofReal_one, hμ, eLpNorm_dirac _ _ one_ne_zero, Real.eNorm_eq_ofReal huy,
+      ENNReal.toReal_ofReal huy]
     exact le_add_of_le_of_nonneg le_rfl (by positivity)
   set κ' : ℝ := max κ 1
   have hκ' : 0 < κ' := zero_lt_one.trans_le (le_max_right _ _)
@@ -590,9 +596,12 @@ theorem exists_rpow_neg_mul_eLpNorm_le_mul_add_of_sum_mul_fderiv_fderiv_le (κ :
   set M₀ : ℝ := (1 + 4 * θ / η₀) ^ Fintype.card ι
   refine ⟨M₀ ^ p⁻¹ * (η₀ / θ) ^ (n / p) * C₂, by positivity, ?_⟩
   intro lam Lam R x₀ a u f ha hLam hu hnn hsuper hf
-  refine ⟨hu.continuousOn.memLp_restrict_ball_mul hθ0.le hθ1 _, fun y hy ↦ ?_⟩
-  have hθR : 0 < θ * R := pos_of_mem_ball hy
-  have hR : 0 < R := (mul_pos_iff_of_pos_left hθ0).1 hθR
+  rcases le_or_gt R 0 with hR | hR
+  · simp [ball_eq_empty.2 (mul_nonpos_of_nonneg_of_nonpos hθ0.le hR)]
+  refine ⟨(hu.continuousOn.mono
+    (closedBall_subset_ball (mul_lt_of_lt_one_left hR hθ1))).memLp_restrict_of_subset_isCompact
+      (isCompact_closedBall _ _) measurableSet_ball ball_subset_closedBall _, fun y hy ↦ ?_⟩
+  have hθR : 0 < θ * R := mul_pos hθ0 hR
   have hlam : 0 < lam := ha.pos
   have hLam' : Lam ≤ κ' * lam :=
     hLam.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hlam.le)
@@ -603,8 +612,9 @@ theorem exists_rpow_neg_mul_eLpNorm_le_mul_add_of_sum_mul_fderiv_fderiv_le (κ :
       M₀ ^ p⁻¹ * B_each := by
     have h := toReal_eLpNorm_restrict_ball_le_of_forall_mem_closedBall (μ := volume) (B := B_each) u
       (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top hθR.le (mul_pos hη₀ hR) (by positivity)
-      (fun c hc ↦ (hu.continuousOn.memLp_restrict_ball_of_closedBall_subset
-        (closedBall_eta_mul_subset_ball hR hθ1 hc) _).eLpNorm_ne_top)
+      (fun c hc ↦ ((hu.continuousOn.mono
+        (closedBall_eta_mul_subset_ball hR hθ1 hc)).memLp_restrict_of_subset_isCompact
+          (isCompact_closedBall _ _) measurableSet_ball ball_subset_closedBall _).eLpNorm_ne_top)
       fun c hc ↦ by
         have hc_est := Hchain hR ha hLam' hu hnn hsuper hf (ball_subset_closedBall hy) hc
         rwa [neg_div, Real.rpow_neg (mul_pos hη₀ hR).le,

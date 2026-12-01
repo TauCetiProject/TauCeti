@@ -59,9 +59,6 @@ the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
   `‖f‖_{Lᵖ(s)} ≤ card(t) ^ (1 / p) * B` from uniform bounds `≤ B` on the pieces.
 * `MeasureTheory.toReal_eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion`: real-valued
   finite-cover `Lᵖ` bound when each piece has finite `Lᵖ` seminorm and uniform `toReal` bound.
-* `MeasureTheory.toReal_eLpNorm_restrict_mono_ae`: real-valued restricted `Lᵖ` monotonicity on
-  nested sets `s ⊆ t`, when `f` is a.e. strongly measurable on `s`, `g` has finite `Lᵖ` seminorm
-  on `t`, and `‖f x‖ ≤ ‖g x‖` almost everywhere on `s`.
 * `MeasureTheory.eLpNorm_restrict_biUnion_finset_le`: subadditivity over a finite union.
 * `MeasureTheory.eLpNorm_restrict_le_sum_of_subset_iUnion`: subadditivity over a finite cover.
 * `MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`: the `L^∞` seminorm over a countable union.
@@ -209,18 +206,6 @@ theorem toReal_eLpNorm_restrict_le_card_rpow_mul_of_subset_biUnion {α ε κ : T
     _ = (t.card : ℝ) ^ p.toReal⁻¹ * B := by
         rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_natCast,
           ENNReal.toReal_ofReal hB]
-
-/-- Real-valued restricted `Lᵖ` seminorm monotonicity on nested sets `s ⊆ t`: if `f` is a.e.
-strongly measurable on `s`, `eLpNorm g p (μ.restrict t) ≠ ∞`, and `‖f x‖ ≤ ‖g x‖` almost everywhere
-on `s`, then `(eLpNorm f p (μ.restrict s)).toReal ≤ (eLpNorm g p (μ.restrict t)).toReal`. -/
-theorem toReal_eLpNorm_restrict_mono_ae {α E F : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure α} {p : ℝ≥0∞}
-    {f : α → E} {g : α → F} {s t : Set α} (hst : s ⊆ t)
-    (hf : AEStronglyMeasurable f (μ.restrict s)) (hg : eLpNorm g p (μ.restrict t) ≠ ∞)
-    (hle : ∀ᵐ x ∂μ.restrict s, ‖f x‖ ≤ ‖g x‖) :
-    (eLpNorm f p (μ.restrict s)).toReal ≤ (eLpNorm g p (μ.restrict t)).toReal :=
-  ENNReal.toReal_mono hg <|
-    (eLpNorm_mono_ae hf hle).trans (eLpNorm_mono_measure _ (Measure.restrict_mono hst le_rfl))
 
 variable {α ε : Type*} {m : MeasurableSpace α} [TopologicalSpace ε] [ContinuousENorm ε]
   [TopologicalSpace.PseudoMetrizableSpace ε] {p : ℝ≥0∞} {μ ν : Measure α}
