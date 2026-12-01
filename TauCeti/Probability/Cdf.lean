@@ -27,6 +27,10 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
 
 ## Main results
 
+* `MeasureTheory.Measure.cdf_eq_measureReal_div` computes the cdf of a nonzero finite measure
+  as a ratio of masses.
+* `MeasureTheory.Measure.cdf_ennreal_smul` proves that positive finite rescaling preserves the cdf.
+
 * `MeasureTheory.Measure.cdf_conv` computes the cdf of a convolution;
 * `MeasureTheory.Measure.memLp_cdf_comp` proves `Lᵖ` membership of a cdf composed with an
   a.e. measurable function on a finite measure space;
@@ -173,18 +177,21 @@ end ProbabilityTheory
 
 namespace MeasureTheory.Measure
 
+private theorem fst_dirac_unit_prod (μ : Measure ℝ) [SFinite μ] :
+    ((dirac ()).prod μ).fst = μ univ • dirac () := by
+  rw [Measure.fst, map_fst_prod]
+
 /-- The cdf of a nonzero finite measure is the mass of the closed ray divided by total mass.
-This generalizes Rémy Degenne's `ProbabilityTheory.ofReal_cdf` using the real-valued
-conditional CDF integral `ProbabilityTheory.integral_condCDF`. -/
+At unit total mass this specializes to the probability-measure formula. -/
 theorem cdf_eq_measureReal_div (μ : Measure ℝ) [IsFiniteMeasure μ] [NeZero μ] (x : ℝ) :
     cdf μ x = μ.real (Iic x) / μ.real univ := by
-  have hmarg : ((dirac Unit.unit).prod μ).fst = μ univ • dirac Unit.unit := by
-    rw [Measure.fst, map_fst_prod]
+  -- Adapt Rémy Degenne's proof of `ProbabilityTheory.ofReal_cdf` using the real-valued
+  -- conditional CDF integral so that the total mass remains explicit.
   apply (eq_div_iff measureReal_univ_ne_zero).2
   have hmass := integral_condCDF ((dirac Unit.unit).prod μ) x
   rw [measureReal_prod_prod, probReal_univ, one_mul] at hmass
-  simpa only [cdf, hmarg, integral_smul_measure, integral_dirac, smul_eq_mul, measureReal_def,
-    mul_comm] using hmass
+  simpa only [cdf, fst_dirac_unit_prod, integral_smul_measure, integral_dirac, smul_eq_mul,
+    measureReal_def, mul_comm] using hmass
 
 -- A finite measure on a singleton cannot assign positive density to an infinite atom.
 private theorem rnDeriv_unit_zero_of_finite (μ ν : Measure Unit)
@@ -194,7 +201,8 @@ private theorem rnDeriv_unit_zero_of_finite (μ ν : Measure Unit)
   have hconst : μ.rnDeriv ν = fun _ => μ.rnDeriv ν () := funext fun _ => rfl
   rw [hconst, lintegral_const, hν] at h
   by_contra hn
-  exact hμ (top_unique ((ENNReal.mul_top hn) ▸ h))
+  rw [ENNReal.mul_top hn] at h
+  exact hμ (top_unique h)
 
 -- A measure on a singleton is determined by its total mass.
 private theorem unchanged_infinite_unit (μ : Measure Unit) (hμ : μ univ = ⊤)
@@ -216,6 +224,27 @@ private theorem rnDeriv_smul_infinite_unit (μ ν : Measure Unit) (hν : ν univ
       rnDeriv_unit_zero_of_finite (c • μ) ν _ hν]
     simpa only [smul_apply, smul_eq_mul] using ENNReal.mul_ne_top hct hμ
 
+-- Restricting to a closed ray and taking the first marginal both commute with scaling.
+private theorem preCDF_smul_infinite_unit (ρ : Measure (Unit × ℝ)) (hρ : ρ.fst univ = ⊤)
+    (c : ℝ≥0∞) (hc : c ≠ 0) (hct : c ≠ ⊤) (q : ℚ) :
+    preCDF (c • ρ) q () = preCDF ρ q () := by
+  have hfst (ν : Measure (Unit × ℝ)) : (c • ν).fst = c • ν.fst :=
+    Measure.map_smul c measurable_fst.aemeasurable
+  have hray : (c • ρ).IicSnd q = c • ρ.IicSnd q := by
+    unfold Measure.IicSnd
+    rw [Measure.restrict_smul, hfst]
+  unfold preCDF
+  rw [hray, hfst]
+  exact rnDeriv_smul_infinite_unit _ _ hρ c hc hct
+
+-- The conditional CDF is the Stieltjes function constructed from the real-valued rational data.
+private theorem condCDF_congr_preCDF_unit (ρ ν : Measure (Unit × ℝ))
+    (h : ∀ q, preCDF ρ q () = preCDF ν q ()) : condCDF ρ () = condCDF ν () := by
+  unfold condCDF
+  congr 2
+  funext a q
+  exact congrArg ENNReal.toReal (h q)
+
 /-- Multiplying a real measure by a positive finite constant preserves its cdf. -/
 @[simp]
 theorem cdf_ennreal_smul (μ : Measure ℝ) (c : ℝ≥0∞) (hc : c ≠ 0) (hct : c ≠ ⊤) :
@@ -234,19 +263,12 @@ theorem cdf_ennreal_smul (μ : Measure ℝ) (c : ℝ≥0∞) (hc : c ≠ 0) (hct
   by_cases hs : SFinite μ
   · let ρ := (dirac ()).prod μ
     have hν : ρ.fst univ = ⊤ := by
-      rw [show ρ.fst = μ univ • dirac () by simp only [ρ, Measure.fst, map_fst_prod]]
+      rw [fst_dirac_unit_prod μ]
       simpa only [smul_apply, smul_eq_mul, measure_univ, mul_one] using
         top_unique (not_lt.mp fun h => hμ ⟨h⟩)
-    -- Rescaling leaves the conditional densities on the one-point marginal unchanged.
-    have hq (q : ℚ) : preCDF (c • ρ) q () = preCDF ρ q () := by
-      simpa only [preCDF, Measure.IicSnd, Measure.fst, Measure.restrict_smul,
-        Measure.map_smul c measurable_fst.aemeasurable] using
-        rnDeriv_smul_infinite_unit (ρ.IicSnd q) ρ.fst hν c hc hct
-    unfold cdf condCDF
+    unfold cdf
     rw [Measure.prod_smul_right]
-    congr 2
-    funext a q
-    exact congrArg ENNReal.toReal (hq q)
+    exact condCDF_congr_preCDF_unit _ _ (preCDF_smul_infinite_unit ρ hν c hc hct)
   -- Mathlib assigns the zero product to a second factor that is not s-finite.
   · have hs' : ¬ SFinite (c • μ) := by
       intro h

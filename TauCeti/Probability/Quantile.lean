@@ -52,6 +52,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 
 ## Main statements
 
+* `MeasureTheory.Measure.quantile_ennreal_smul` and
+  `MeasureTheory.Measure.upperQuantile_ennreal_smul` show that positive finite rescaling preserves
+  both generalized inverses.
 * `MeasureTheory.Measure.quantile_le_iff` — the Galois characterization of the quantile, with
   `MeasureTheory.Measure.setOf_le_cdf_eq_Ici` its set-level form and
   `MeasureTheory.Measure.lt_quantile_iff` its negation;
