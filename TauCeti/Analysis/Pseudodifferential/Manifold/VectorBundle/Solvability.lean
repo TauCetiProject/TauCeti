@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.FormalAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 
 /-!

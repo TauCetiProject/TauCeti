@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Fredholm.Regularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 import TauCeti.Analysis.Fredholm.OrthogonalSplitting
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
 /-!
@@ -81,8 +80,6 @@ to the other, so the index does not depend on the data either.
   and `P x` is a smooth section `f`, then `x` is a smooth solution of `P u = f`.
 * `TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevExtension`: the kernel of
   `P : H^s(M; E) → H^{s - m}(M; F)` consists of the smooth solutions of `P u = 0`.
-* `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`: the smooth solutions of `P u = 0`
-  form a finite-dimensional space.
 * `TauCeti.IsSectionClassicalElliptic.map_ker_sectionChartSobolevExtension`,
   `TauCeti.IsSectionClassicalElliptic.comap_range_sectionChartSobolevExtension`: the kernel and the
   range of `P` do not depend on the Sobolev order.
@@ -362,17 +359,6 @@ theorem IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevExtension [Com
   rw [hPe.ker_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s]
   exact (Submodule.equivMapOfInjective _
     (toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ s) _).finrank_eq.symm
-
-/-- **The kernel of an elliptic operator between bundles is finite-dimensional.** On a compact
-manifold, the smooth solutions of `P u = 0` for an elliptic classical pseudodifferential operator
-`P : Γ(E) → Γ(F)` form a finite-dimensional complex vector space. -/
-theorem IsSectionClassicalElliptic.finiteDimensional_ker [CompactSpace M]
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m P) : FiniteDimensional ℂ (LinearMap.ker P) := by
-  -- A parametrix `Q` with `Q ∘ P - 1` of order `-1` inverts `P` on the left up to negative order.
-  obtain ⟨Q, -, hN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
-  exact finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
-    (hN 1).2 (by norm_num)
 
 /-- **Solvability does not depend on the Sobolev order.** On a compact manifold, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, and let
