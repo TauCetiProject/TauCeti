@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Balls under rescaling, and balls of half the norm
@@ -60,7 +61,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- For `r > 0`, the map equal to `y ↦ r • g (r⁻¹ • y)` on the closed ball of radius `r` and to the
 identity outside, for a self-map `g` of the closed unit ball. -/
-@[expose] noncomputable def closedBallExtend (r : ℝ)
+noncomputable def closedBallExtend (r : ℝ)
     (g : closedBall (0 : E) 1 → closedBall (0 : E) 1) (y : E) : E :=
   r • extend Subtype.val (fun x ↦ (g x : E)) id (r⁻¹ • y)
 
@@ -74,8 +75,8 @@ variable {r : ℝ} {g g' : closedBall (0 : E) 1 → closedBall (0 : E) 1}
 theorem closedBallExtend_of_norm_le (hr : 0 < r) {y : E} (hy : ‖y‖ ≤ r) :
     closedBallExtend r g y =
       r • (g ⟨r⁻¹ • y, by
-        rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le)]
-        exact inv_mul_le_one_of_le₀ hy hr.le⟩ : E) :=
+        rw [mem_closedBall_zero_iff, norm_inv_smul_of_nonneg hr.le]
+        exact (div_le_one hr).mpr hy⟩ : E) :=
   congrArg (r • ·) (Subtype.val_injective.extend_apply (fun x ↦ (g x : E)) id ⟨r⁻¹ • y, _⟩)
 
 /-- Outside the closed ball of radius `r`, the extension of `g` is the identity. -/
@@ -85,8 +86,7 @@ theorem closedBallExtend_of_lt_norm (hr : 0 < r) {y : E} (hy : r < ‖y‖) :
   have hnot : ¬∃ a : closedBall (0 : E) 1, (a : E) = r⁻¹ • y := by
     rintro ⟨a, ha⟩
     have := mem_closedBall_zero_iff.mp (ha ▸ a.property)
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le), inv_mul_le_iff₀ hr, mul_one]
-      at this
+    rw [norm_inv_smul_of_nonneg hr.le, div_le_one hr] at this
     exact this.not_gt hy
   rw [closedBallExtend, extend_apply' _ _ _ hnot, id, smul_inv_smul₀ hr.ne']
 

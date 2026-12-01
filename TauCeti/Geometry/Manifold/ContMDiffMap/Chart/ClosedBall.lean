@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
-public import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.PostcompOn
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Extend
 public import TauCeti.Analysis.Calculus.TangentCone.Basic
 
@@ -85,9 +84,8 @@ private theorem iteratedFDerivWithin_extend_closedBall_eq {O : Set E} (hO : IsOp
       (u ∘ (extChartAt (𝓡∂ n) y₀).symm) ∘ κ :=
     mem_of_superset hnhds fun z hz ↦ (hrep z hz).2 u e
   rw [hev.iteratedFDerivWithin_eq ((hrep y hy).2 u e)]
-  have hu := u.contDiffWithinAt_extChartAt (y := (0 : F)) (hrep y hy).1 (by simp)
-  simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp] at hu
-  exact iteratedFDerivWithin_comp_of_eventually_mem hu ((hκ y hy.2).of_le le_top
+  exact iteratedFDerivWithin_comp_of_eventually_mem
+    (u.contDiffWithinAt_comp_extChartAt_symm (hrep y hy).1) ((hκ y hy.2).of_le le_top
     |>.mono_of_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (hO.mem_nhds hy.2)))
     (uniqueDiffOn_extChartAt_target _) (TauCeti.uniqueDiffOn_closedBall 0 one_pos) hy.1
     (mem_of_superset hnhds fun z hz ↦ (hrep z hz).1) hk
@@ -120,12 +118,9 @@ theorem tendsto_iteratedFDerivWithin_extend_closedBall
   have hju (j : ℕ) (hj : j ≤ k) :
       Tendsto (fun q : C^m⟮𝓡∂ n, closedBall (0 : E) 1; 𝓘(ℝ, F), F⟯ × E ↦
       ftaylorSeriesWithin ℝ (q.1 ∘ φ.symm) φ.target (κ q.2) j) l
-      (𝓝 (ftaylorSeriesWithin ℝ (u₀ ∘ φ.symm) φ.target (κ y₀) j)) := by
-    have h := (tendsto_iteratedFDerivWithin_extChartAt (f₀ := u₀) (y := (0 : F))
-      (hrep y₀ ⟨hy₀, hy₀O⟩).1 (by simp) ((Nat.cast_le.mpr hj).trans hk)).comp
-        (tendsto_id.prodMap hκt)
-    simpa only [ftaylorSeriesWithin, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Function.id_comp, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq] using h
+      (𝓝 (ftaylorSeriesWithin ℝ (u₀ ∘ φ.symm) φ.target (κ y₀) j)) :=
+    (tendsto_ftaylorSeriesWithin_comp_extChartAt_symm (hrep y₀ ⟨hy₀, hy₀O⟩).1
+      ((Nat.cast_le.mpr hj).trans hk)).comp (tendsto_id.prodMap hκt)
   -- The derivatives of `κ` within the ball are its derivatives, which are continuous on `O`.
   have hjκ (j : ℕ) : Tendsto (fun q : C^m⟮𝓡∂ n, closedBall (0 : E) 1; 𝓘(ℝ, F), F⟯ × E ↦
       ftaylorSeriesWithin ℝ κ (closedBall (0 : E) 1) q.2 j) l
@@ -187,7 +182,8 @@ private theorem continuous_iteratedFDeriv_extend_closedBall {X : Type*} [Topolog
     rw [hout p₀ hy.ge]
     refine ((he' y₀).comp (tendsto_snd.mono_right nhdsWithin_le_nhds)).congr' ?_
     filter_upwards [tendsto_snd.eventually self_mem_nhdsWithin] with q hq
-    exact (hout q.1 (by simpa using (le_of_lt (not_le.mp (by simpa using hq))))).symm
+    have hq' : 1 < ‖q.2‖ := not_le.mp (mt mem_closedBall_zero_iff.mpr ((mem_compl_iff _ _).mp hq))
+    exact (hout q.1 hq'.le).symm
   · -- Outside the closed ball, the glued maps agree with `e`.
     rw [hout p₀ hy.le]
     refine ((he' y₀).comp tendsto_snd).congr' ?_

@@ -15,7 +15,6 @@ public import TauCeti.Geometry.Euclidean.Inversion
 public import TauCeti.Geometry.Manifold.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Immersion.Basic
 public import TauCeti.Geometry.Manifold.Orientation.OrientedAtlas
-public import TauCeti.Topology.ContinuousOn.Extension
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
@@ -45,9 +44,6 @@ isometry, hence analytic, so the ball is an analytic manifold.
   of an `n`-dimensional real inner product space is an analytic manifold modelled on
   `EuclideanHalfSpace n`.
 * `TauCeti.boundary_closedBall`: its manifold boundary is the unit sphere.
-* `TauCeti.extend_closedBall_eventuallyEq_of_one_le_norm`: a function on the ball agreeing with a
-  function `e` of `E` near the boundary sphere glues with `e` to a function equal to `e` near every
-  point off the open ball.
 * `TauCeti.isInteriorPoint_closedBall_iff`: its interior points are those of norm less than `1`.
 * `TauCeti.isOrientedAtlas_closedBall`: in dimension at least two, the charts attached
   to the isometries `φ` of one orientation class forming an oriented atlas.
@@ -327,17 +323,6 @@ theorem boundary_closedBall :
     (𝓡∂ n).boundary (closedBall (0 : E) 1) = Subtype.val ⁻¹' sphere (0 : E) 1 := by
   ext x
   exact isBoundaryPoint_closedBall_iff.trans mem_sphere_zero_iff_norm.symm
-
-/-- Off the open unit ball, the map of `E` equal to `u` on the closed unit ball and to `e` outside
-agrees with `e` near every point, provided `u` agrees with `e` near the boundary sphere. -/
-theorem extend_closedBall_eventuallyEq_of_one_le_norm {Y : Type*}
-    {u : closedBall (0 : E) 1 → Y} {e : E → Y}
-    (hu : ∀ᶠ x in 𝓝ˢ ((𝓡∂ n).boundary (closedBall (0 : E) 1)), u x = e x) {y : E}
-    (hy : 1 ≤ ‖y‖) : extend Subtype.val u e =ᶠ[𝓝 y] e := by
-  rw [boundary_closedBall, ← frontier_closedBall (0 : E) one_ne_zero] at hu
-  refine isClosed_closedBall.extend_subtypeVal_eventuallyEq_of_notMem_interior hu ?_
-  rw [interior_closedBall (0 : E) one_ne_zero, mem_ball_zero_iff, not_lt]
-  exact hy
 
 /-! ### Smooth maps to and from the closed ball -/
 

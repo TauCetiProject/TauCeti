@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Ambient
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Restriction
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Data.Set.Function
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ClosedBall
 
@@ -119,6 +120,11 @@ private theorem extChartAt_neg_symm_smul_mem (hc₁ : -1 ≤ c) (hc₂ : c < 1)
 /-! ### Diffeomorphisms equal to the identity near the cap -/
 
 variable {m : ℕ∞ω}
+
+/-- Away from `p`, stereographic projection from `p` is `C^m`. -/
+private theorem contMDiffAt_extChartAt_neg {p x : sphere (0 : V) 1} (hx : x ≠ p) :
+    ContMDiffAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) m (extChartAt (𝓡 n) (-p)) x :=
+  contMDiffAt_extChartAt' (by rw [← extChartAt_source (I := 𝓡 n), extChartAt_neg_source]; exact hx)
 
 /-- A diffeomorphism equal to the identity near the cap `c ≤ ⟪p, x⟫` fixes `p`. -/
 private theorem apply_self_of_mem (hc₂ : c < 1) {p : sphere (0 : V) 1}
@@ -262,9 +268,8 @@ private theorem capRestrictFun_mem (hc₁ : -1 < c) (hc₂ : c < 1)
     rw [← inner_stereographic'_symm_le_iff hc₁.le hc₂ p, ← coe_extChartAt_neg_symm,
       extChartAt_neg_symm_apply_apply hfx]
     exact inner_apply_le hf (extChartAt_neg_symm_smul_mem hc₁.le hc₂ hy)
-  rw [mem_closedBall_zero_iff, capRestrictFun, norm_smul,
-    Real.norm_of_nonneg (inv_nonneg.mpr hρ.le)]
-  exact inv_mul_le_one_of_le₀ hle hρ.le
+  rw [mem_closedBall_zero_iff, capRestrictFun, norm_inv_smul_of_nonneg hρ.le]
+  exact (div_le_one hρ).mpr hle
 
 omit [NeZero n] in
 private theorem capRestrictFun_capRestrictFun (hc₁ : -1 < c) (hc₂ : c < 1)
@@ -295,9 +300,7 @@ private theorem contMDiff_capRestrictFun (hc₂ : c < 1)
   have hfy := apply_ne_self_of_ne hc₂ hf
     (extChartAt_neg_symm_ne p (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))))
   exact (contMDiffAt_const (I' := 𝓘(ℝ)) (c := (sphereCapRadius c)⁻¹)).smul
-    ((contMDiffAt_extChartAt' (I := 𝓡 n) (x := -p) (n := m)
-      (by rw [← extChartAt_source (I := 𝓡 n), extChartAt_neg_source]; exact hfy)).comp y
-        (f.contMDiff.contMDiffAt.comp y (h₁ y)))
+    ((contMDiffAt_extChartAt_neg hfy).comp y (f.contMDiff.contMDiffAt.comp y (h₁ y)))
 
 /-- The restriction of a diffeomorphism of the sphere equal to the identity near the cap
 `c ≤ ⟪p, x⟫` to the complementary cap, read on the closed unit ball. -/
@@ -450,9 +453,10 @@ private theorem continuous_restrict_capExtend_compl (hc₁ : -1 < c) (hc₂ : c 
       𝓘(ℝ, EuclideanSpace ℝ (Fin n)), EuclideanSpace ℝ (Fin n)⟯ :=
     ⟨fun x ↦ (sphereCapRadius c)⁻¹ • extChartAt (𝓡 n) (-p) x, fun x ↦
       (contMDiffAt_const (I' := 𝓘(ℝ)) (c := (sphereCapRadius c)⁻¹)).smul
-        ((contMDiffAt_extChartAt' (I := 𝓡 n) (x := -p) (n := m)
-          (by rw [← extChartAt_source (I := 𝓡 n), extChartAt_neg_source]; exact x.property)).comp
-            x contMDiff_subtypeVal.contMDiffAt)⟩
+        ((contMDiffAt_extChartAt_neg x.property).comp x contMDiff_subtypeVal.contMDiffAt)⟩
+  -- `B` is a local bundled map, whose coercion is its underlying function by definition; the
+  -- smoothness proof elaborates the function as a pointwise product, so `coeFn_mk` does not match.
+  have hB (x) : B x = (sphereCapRadius c)⁻¹ • extChartAt (𝓡 n) (-p) x := rfl
   -- The gluing of `g` with the identity along the boundary sphere, as a `C^m` map of `ℝⁿ`.
   let Ext (g : Diffeomorph.nhdsFixingSubgroup (I := 𝓡∂ n) (n := m)
       ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1))) :
@@ -468,16 +472,14 @@ private theorem continuous_restrict_capExtend_compl (hc₁ : -1 < c) (hc₂ : c 
     (fun g ↦ eventually_subtypeValClosedBall_comp_eq_of_mem_nhdsFixingSubgroup g.property)
     fun _ ↦ rfl
   refine ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney A).comp
-    ((ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
-      (continuous_id.prodMk (continuous_const (y := B)))).comp hExt)).congr fun g ↦
-        ContMDiffMap.ext fun x ↦ ?_
+    (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
+      (hExt.prodMk (continuous_const (y := B))))).congr fun g ↦ ContMDiffMap.ext fun x ↦ ?_
   have hx : (x : sphere (0 : V) 1) ≠ p := x.property
   simp only [Function.comp_apply, ContMDiffMap.comp_apply, ContMDiffMap.restrict_apply,
     coeSphereMap_apply, Diffeomorph.coe_toContMDiffMap,
     capExtend_apply_of_ne hc₁ hc₂ g.property hx]
-  simp only [A, Ext, ContMDiffMap.coeFn_mk, ContMDiffMap.coe_subtypeValClosedBall_comp,
+  simp only [A, hB, Ext, ContMDiffMap.coeFn_mk, ContMDiffMap.coe_subtypeValClosedBall_comp,
     Diffeomorph.coe_toContMDiffMap, closedBallExtend_def]
-  rfl
 
 /-- Extending from the disc is continuous: away from `p` by
 `continuous_restrict_capExtend_compl`, and near the cap every extension is the identity. The weak

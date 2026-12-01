@@ -56,6 +56,27 @@ private theorem tendsto_apply_extChartAt_symm {u₀ : C^n⟮I, M; 𝓘(𝕜, F),
   (continuous_eval_manifoldWeakWhitney.tendsto (u₀, (extChartAt I x).symm w₀)).comp
     (tendsto_fst.prodMk_nhds ((continuousOn_extChartAt_symm x _ hw₀).tendsto.comp tendsto_snd))
 
+omit [LocallyCompactSpace E] in
+/-- A vector-valued `C^n` map read through the inverse of a preferred chart of its source is `C^n`
+within the chart target. -/
+theorem contDiffWithinAt_comp_extChartAt_symm (u : C^n⟮I, M; 𝓘(𝕜, F), F⟯) {x : M} {w : E}
+    (hw : w ∈ (extChartAt I x).target) :
+    ContDiffWithinAt 𝕜 n (u ∘ (extChartAt I x).symm) (extChartAt I x).target w := by
+  simpa only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp] using
+    u.contDiffWithinAt_extChartAt (y := (0 : F)) hw (by simp)
+
+/-- The coordinate derivatives of a vector-valued `C^n` map, read through the inverse of a preferred
+chart of its source, are continuous jointly in the map and the chart point. -/
+theorem tendsto_ftaylorSeriesWithin_comp_extChartAt_symm {u₀ : C^n⟮I, M; 𝓘(𝕜, F), F⟯} {x : M}
+    {w₀ : E} (hw₀ : w₀ ∈ (extChartAt I x).target) {k : ℕ} (hk : k ≤ n) :
+    Tendsto (fun q : C^n⟮I, M; 𝓘(𝕜, F), F⟯ × E ↦
+        ftaylorSeriesWithin 𝕜 (q.1 ∘ (extChartAt I x).symm) (extChartAt I x).target q.2 k)
+      (𝓝 u₀ ×ˢ 𝓝[(extChartAt I x).target] w₀)
+      (𝓝 (ftaylorSeriesWithin 𝕜 (u₀ ∘ (extChartAt I x).symm) (extChartAt I x).target w₀ k)) := by
+  simpa only [ftaylorSeriesWithin, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
+    Function.id_comp] using
+    tendsto_iteratedFDerivWithin_extChartAt (f₀ := u₀) (y := (0 : F)) hw₀ (by simp) hk
+
 /-- The coordinate derivatives of `κ ∘ u`, for a map `κ` which is `C^n` on an open set `W`, are
 continuous jointly in the vector-valued `C^n` map `u` and the chart point, at every chart point
 which `u₀` maps into `W`. -/
@@ -73,11 +94,8 @@ theorem tendsto_iteratedFDerivWithin_comp_extChartAt_symm (hW : IsOpen W)
   -- The coordinate derivatives of the inner map, read in the trivial chart of `F`.
   have hju (k : ℕ) (hk : k ≤ m) : Tendsto (fun q : C^n⟮I, M; 𝓘(𝕜, F), F⟯ × E ↦
       ftaylorSeriesWithin 𝕜 (q.1 ∘ φ.symm) φ.target q.2 k) l
-      (𝓝 (ftaylorSeriesWithin 𝕜 (u₀ ∘ φ.symm) φ.target w₀ k)) := by
-    have h := tendsto_iteratedFDerivWithin_extChartAt (f₀ := u₀) (y := (0 : F)) hw₀ (by simp)
-      ((Nat.cast_le.mpr hk).trans hm)
-    simpa only [ftaylorSeriesWithin, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Function.id_comp] using h
+      (𝓝 (ftaylorSeriesWithin 𝕜 (u₀ ∘ φ.symm) φ.target w₀ k)) :=
+    tendsto_ftaylorSeriesWithin_comp_extChartAt_symm hw₀ ((Nat.cast_le.mpr hk).trans hm)
   -- The values of the inner map converge within `W`.
   have hval : Tendsto (fun q : C^n⟮I, M; 𝓘(𝕜, F), F⟯ × E ↦ q.1 (φ.symm q.2)) l
       (𝓝 (u₀ (φ.symm w₀))) :=
@@ -97,9 +115,8 @@ theorem tendsto_iteratedFDerivWithin_comp_extChartAt_symm (hW : IsOpen W)
       iteratedFDerivWithin 𝕜 m (κ ∘ u ∘ φ.symm) φ.target w =
         (ftaylorSeriesWithin 𝕜 κ W (u (φ.symm w))).taylorComp
           (ftaylorSeriesWithin 𝕜 (u ∘ φ.symm) φ.target w) m := by
-    have hu := u.contDiffWithinAt_extChartAt (y := (0 : F)) hw (by simp)
-    simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.id_comp] at hu
-    exact iteratedFDerivWithin_comp_of_eventually_mem (g := κ) (f := u ∘ φ.symm) (hκ _ huw) hu
+    exact iteratedFDerivWithin_comp_of_eventually_mem (g := κ) (f := u ∘ φ.symm) (hκ _ huw)
+      (u.contDiffWithinAt_comp_extChartAt_symm hw)
       hW.uniqueDiffOn (uniqueDiffOn_extChartAt_target x) hw
       ((map_continuous u).continuousAt.comp_continuousWithinAt
         (continuousOn_extChartAt_symm x w hw) |>.preimage_mem_nhdsWithin (hW.mem_nhds huw)) hm
@@ -142,7 +159,7 @@ theorem continuous_of_coe_eq_comp (hW : IsOpen W) (hκ : ContDiffOn 𝕜 n κ W)
     simp only [mem_preimage, mem_chartJetSet, extChartAt_model_space_eq_id,
       PartialEquiv.refl_source, mem_univ, true_and, PartialEquiv.refl_coe, Function.id_comp,
       hg p, mem_ofPred_eq, hhW p _]
-    exact Iff.rfl
+    rw [Function.comp_assoc]
   rw [hpre]
   exact (isOpen_setOf_forall_mem_and_iteratedFDerivWithin_comp_mem hW hκ x hm hK hV).preimage hh
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Ball.Rescale
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Extend
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Diffeomorphism.Topology
 
 /-!
@@ -62,6 +63,7 @@ theorem contDiff_closedBallExtend
   have h := ContMDiffMap.contDiff_extend_closedBall _ contDiff_id
     (eventually_subtypeValClosedBall_comp_eq_of_mem_nhdsFixingSubgroup hg)
   simp only [ContMDiffMap.coe_subtypeValClosedBall_comp, Diffeomorph.coe_toContMDiffMap] at h
+  rw [show closedBallExtend r g = _ from funext (closedBallExtend_def r g)]
   exact (h.comp (contDiff_id.const_smul r⁻¹)).const_smul r
 
 /-- Off the open ball of radius `r`, the extension of a diffeomorphism equal to the identity near
@@ -71,8 +73,8 @@ theorem closedBallExtend_eventuallyEq_id (hr : 0 < r)
     {y : E} (hy : r ≤ ‖y‖) : closedBallExtend r g =ᶠ[𝓝 y] id := by
   have h := extend_closedBall_eventuallyEq_of_one_le_norm
     (eventually_subtypeValClosedBall_comp_eq_of_mem_nhdsFixingSubgroup hg) (y := r⁻¹ • y) (by
-      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le)]
-      exact (one_le_inv_mul₀ hr).mpr hy)
+      rw [norm_inv_smul_of_nonneg hr.le]
+      exact (one_le_div hr).mpr hy)
   filter_upwards [(continuous_const_smul r⁻¹).continuousAt.eventually h] with z hz
   simp only [ContMDiffMap.coe_subtypeValClosedBall_comp, Diffeomorph.coe_toContMDiffMap] at hz
   rw [closedBallExtend_def, hz, id, id, smul_inv_smul₀ hr.ne']

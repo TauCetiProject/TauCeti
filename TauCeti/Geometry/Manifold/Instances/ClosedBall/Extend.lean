@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
 # Gluing a map on the closed ball with a map of the ambient space
@@ -24,11 +25,27 @@ public section
 open Set Metric Filter Topology Function
 open scoped Manifold ContDiff
 
-namespace ContMDiffMap
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ} [NeZero n]
   [Fact (Module.finrank ℝ E = n)]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {m : ℕ∞ω}
+
+namespace TauCeti
+
+/-- Off the open unit ball, the map of `E` equal to `u` on the closed unit ball and to `e` outside
+agrees with `e` near every point, provided `u` agrees with `e` near the boundary sphere. -/
+theorem extend_closedBall_eventuallyEq_of_one_le_norm {Y : Type*}
+    {u : closedBall (0 : E) 1 → Y} {e : E → Y}
+    (hu : ∀ᶠ x in 𝓝ˢ ((𝓡∂ n).boundary (closedBall (0 : E) 1)), u x = e x) {y : E}
+    (hy : 1 ≤ ‖y‖) : extend Subtype.val u e =ᶠ[𝓝 y] e := by
+  rw [boundary_closedBall, ← frontier_closedBall (0 : E) one_ne_zero] at hu
+  refine isClosed_closedBall.extend_subtypeVal_eventuallyEq_of_notMem_interior hu ?_
+  rw [interior_closedBall (0 : E) one_ne_zero, mem_ball_zero_iff, not_lt]
+  exact hy
+
+end TauCeti
+
+namespace ContMDiffMap
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {m : ℕ∞ω}
 
 /-- **Gluing along the boundary sphere.** A vector-valued `C^m` map `u` on the closed unit ball
 which agrees near the boundary sphere with a `C^m` map `e` of `E` glues with `e` to the `C^m` map
