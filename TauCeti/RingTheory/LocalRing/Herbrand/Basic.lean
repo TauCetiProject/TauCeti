@@ -61,6 +61,7 @@ quotients, needs a discrete valuation ring and a separable residue extension; it
   `TauCeti.IsLocalRing.inverseHerbrandFun_eq_self_of_mem_Icc`: `φ` and `ψ` are the identity on
   `[-1, 0]`.
 * `TauCeti.IsLocalRing.herbrandFun_of_mem_Icc`, `TauCeti.IsLocalRing.herbrandFun_natCast`,
+  `TauCeti.IsLocalRing.herbrandFun_natCast_sub_one`,
   `TauCeti.IsLocalRing.herbrandFun_sub_one_of_card_mul_eq_sum`: the finite-sum formula and
   Serre's arithmetic relation.
 * `TauCeti.IsLocalRing.herbrandFun_inverseHerbrandFun`,
@@ -335,9 +336,8 @@ theorem herbrandFun_natCast (m : ℕ) :
         Nat.card (ramificationGroup G S 0) := by
   rw [herbrandFun_of_mem_Icc G S m le_rfl (by linarith), sub_self, zero_mul, add_zero]
 
-/-- At `j - 1`, the Herbrand function plus one is the sum of the first `j` lower
-ramification group orders divided by the inertia group order. This calculation is extracted
-from `TauCeti.LocalFieldsRamification.coe_herbrand_lowerIndex_sub_one`. -/
+/-- The value `φ(j - 1) + 1` is the sum of the orders of the lower ramification groups at
+indices `0` to `j - 1` divided by the order of the inertia group. -/
 theorem herbrandFun_natCast_sub_one (j : ℕ) :
     herbrandFun G S ((j : ℝ) - 1) =
       (∑ k ∈ Finset.range j, (Nat.card (ramificationGroup G S k) : ℝ)) /
@@ -346,9 +346,13 @@ theorem herbrandFun_natCast_sub_one (j : ℕ) :
   | zero =>
     simp [herbrandFun_neg_one]
   | succ m =>
-    rw [show ((m + 1 : ℕ) : ℝ) - 1 = m by push_cast; ring, herbrandFun_natCast,
-      Finset.sum_range_eq_add_Ico _ (Nat.succ_pos m), Nat.cast_zero, Nat.succ_eq_add_one m,
-      Finset.Ico_add_one_right_eq_Icc, add_div,
+    have hsum : (∑ k ∈ Finset.range (m + 1), (Nat.card (ramificationGroup G S k) : ℝ)) =
+        Nat.card (ramificationGroup G S 0) +
+          ∑ i ∈ Finset.Icc 1 m, (Nat.card (ramificationGroup G S i) : ℝ) := by
+      rw [Finset.sum_range_eq_add_Ico _ (Nat.succ_pos m), Nat.succ_eq_add_one m,
+        Finset.Ico_add_one_right_eq_Icc]
+      simp only [Nat.cast_zero]
+    rw [Nat.cast_succ, add_sub_cancel_right, herbrandFun_natCast, hsum, add_div,
       div_self (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
     ring
 

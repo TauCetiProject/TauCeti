@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.GroupAction.AlgHom
 public import TauCeti.NumberTheory.LocalField.Herbrand.Basic
 public import TauCeti.NumberTheory.LocalField.LowerIndex
-import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
@@ -26,8 +25,8 @@ from `Herbrand/Quotient.lean`.
 
 ## Main results
 
-* `realAddValuation_displacement_eq_of_maximal_lowerIndex`: the exact valuation of a generator
-  displacement for a representative that maximizes the lower index in its coset.
+* `realAddValuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_one`: the exact
+  valuation of a generator displacement for a maximal representative of finite lower index.
 * `mem_orbit_lowerRamificationGroupReal_iff`: the valuation threshold for orbit membership.
 * `TauCeti.one_add_card_filter_conjugateBreaks_eq_relIndex`: the orbit size as a count
   of conjugate breaks with multiplicity, plus one for the inclusion.
@@ -53,22 +52,22 @@ variable {K L M : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField L] [Field M] [ValuativeRel M] [TopologicalSpace M]
   [IsNonarchimedeanLocalField M] [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
   [ValuativeExtension K L] [ValuativeExtension K M] [ValuativeExtension L M]
-  [Module.Finite K M] [IsGalois L M]
+  [IsGalois L M]
+
+attribute [local instance] finite_of_valuativeExtension
 
 /-- For a generator `y` of `𝒪[L]` as an `𝒪[K]`-algebra and a representative `σ` of largest
-lower index `j` in `σ Gal(M/L)`, the normalized additive valuation of its displacement is
-`e(M/L) (φ_{M/L}(j - 1) + 1)`. -/
-theorem realAddValuation_displacement_eq_of_maximal_lowerIndex
+lower index in `σ Gal(M/L)`, if that index is the natural number `j`, the normalized additive
+valuation of its displacement is `e(M/L) (φ_{M/L}(j - 1) + 1)`. -/
+theorem realAddValuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_one
     {y : 𝒪[L]} (hy : Algebra.adjoin 𝒪[K] {y} = ⊤) (σ : M ≃ₐ[K] M) {j : ℕ}
     (hj : lowerIndex 𝒪[M] σ = j)
     (hmax : ∀ τ : M ≃ₐ[L] M, lowerIndex 𝒪[M] (σ * τ.restrictScalars K) ≤ lowerIndex 𝒪[M] σ) :
-    letI : Module.Finite L M := Module.Finite.of_restrictScalars_finite K L M
     realAddValuation M (σ (algebraMap L M (y : L)) - algebraMap L M (y : L)) =
       (((ramificationIndex L M : ℝ) * ((herbrand L M ⟨(j : ℝ) - 1, by simp⟩ : ℝ) + 1) : ℝ) :
         WithTop ℝ) := by
-  let _ : Module.Finite L M := Module.Finite.of_restrictScalars_finite K L M
   have hsum := (addVal_smul_sub_eq_sum_lowerIndex hy σ).trans
-    (sum_lowerIndex_mul_restrictScalars_eq_sum_card σ hj hmax)
+    (σ.sum_lowerIndex_mul_restrictScalars_eq_sum_card hj hmax)
   let n := ∑ k ∈ Finset.range j, Nat.card (lowerRamificationGroup L M k)
   have hn : IsDiscreteValuationRing.addVal 𝒪[M]
       (σ • algebraMap 𝒪[L] 𝒪[M] y - algebraMap 𝒪[L] 𝒪[M] y) = (n : ℕ∞) := by
@@ -90,15 +89,6 @@ theorem realAddValuation_displacement_eq_of_maximal_lowerIndex
     simp only [n, Nat.cast_sum]
   rw [hvaluation, hherbrand]
 
-omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
-  [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
-  [ValuativeExtension K L] [ValuativeExtension K M] [ValuativeExtension L M]
-  [Module.Finite K M] [IsGalois L M] in
-private theorem stabilizer_inclusion :
-    MulAction.stabilizer (M ≃ₐ[K] M) (IsScalarTower.toAlgHom K L M) = embeddingSubgroup K L M := by
-  rw [FieldTheory.stabilizer_algHom_eq_fixingSubgroup, embeddingSubgroup_def]
-
 /-- An embedding is in the orbit of the inclusion under the lower ramification group at `t`
 exactly when its displacement of a generator of `𝒪[L]` as an `𝒪[K]`-algebra has normalized
 additive valuation in `M` at least `e(M/L) (φ_{M/L}(t) + 1)`. The valuation gives a uniformizer
@@ -106,17 +96,15 @@ value one. The inclusion itself has displacement zero and infinite valuation. -/
 theorem mem_orbit_lowerRamificationGroupReal_iff [Normal K M]
     {y : 𝒪[L]} (hy : Algebra.adjoin 𝒪[K] {y} = ⊤) (t : RamificationIndexDomain)
     (f : L →ₐ[K] M) :
-    letI : Module.Finite L M := Module.Finite.of_restrictScalars_finite K L M
     f ∈ MulAction.orbit (lowerRamificationGroupReal K M t) (IsScalarTower.toAlgHom K L M) ↔
       (((ramificationIndex L M : ℝ) * ((herbrand L M t : ℝ) + 1) : ℝ) : WithTop ℝ) ≤
         realAddValuation M (f (y : L) - algebraMap L M (y : L)) := by
-  let _ : Module.Finite L M := Module.Finite.of_restrictScalars_finite K L M
   let incl := IsScalarTower.toAlgHom K L M
   by_cases hf : f = incl
   · subst f
     simp [incl, MulAction.mem_orbit_self]
   obtain ⟨σ₀, hσ₀⟩ := MulAction.exists_smul_eq (M ≃ₐ[K] M) incl f
-  obtain ⟨τ₀, hmax⟩ := exists_forall_lowerIndex_mul_restrictScalars_le (L := L) σ₀
+  obtain ⟨τ₀, hmax⟩ := σ₀.exists_forall_lowerIndex_mul_restrictScalars_le (L := L)
   let σ := σ₀ * τ₀.restrictScalars K
   have hfix (τ : M ≃ₐ[L] M) : τ.restrictScalars K • incl = incl := by
     apply AlgEquiv.smul_algHom_eq_self_iff.mpr
@@ -134,7 +122,7 @@ theorem mem_orbit_lowerRamificationGroupReal_iff [Normal K M]
     have hg' : (g : M ≃ₐ[K] M) • incl = f := by
       simpa only [Subgroup.smul_def] using hg
     have hmem : σ⁻¹ * (g : M ≃ₐ[K] M) ∈ embeddingSubgroup K L M := by
-      rw [← stabilizer_inclusion]
+      rw [← stabilizer_toAlgHom_eq_embeddingSubgroup]
       exact (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer incl σ _).mp (hσ.trans hg'.symm)
     rw [← range_restrictScalarsHom_eq_embeddingSubgroup] at hmem
     obtain ⟨τ, hτ⟩ := hmem
@@ -145,12 +133,13 @@ theorem mem_orbit_lowerRamificationGroupReal_iff [Normal K M]
       (mem_lowerRamificationGroupReal_iff.mp g.property)).trans (heq ▸ hmax τ)
   rw [horbit, mem_lowerRamificationGroupReal_iff_of_lowerIndex_eq hj.symm, ← hσ]
   simp only [AlgEquiv.smul_algHom_apply, incl, IsScalarTower.coe_toAlgHom']
-  rw [realAddValuation_displacement_eq_of_maximal_lowerIndex hy σ hj.symm hmax,
+  rw [realAddValuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_one hy σ hj.symm hmax,
     WithTop.coe_le_coe, mul_le_mul_iff_right₀ (Nat.cast_pos.mpr ramificationIndex_pos),
     add_le_add_iff_right]
   let u : RamificationIndexDomain := ⟨(j : ℝ) - 1, by simp⟩
-  change (t : ℝ) ≤ (u : ℝ) ↔ (herbrand L M t : ℝ) ≤ (herbrand L M u : ℝ)
-  rw [Subtype.coe_le_coe, Subtype.coe_le_coe, (herbrand_strictMono L M).le_iff_le]
+  have hle : herbrand L M t ≤ herbrand L M u ↔ t ≤ u :=
+    (herbrand_strictMono L M).le_iff_le
+  simpa only [← Subtype.coe_le_coe, u] using hle.symm
 
 open scoped Classical in
 /-- For a generator `y` of `𝒪[L]` as an `𝒪[K]`-algebra, one plus the number of conjugate breaks
@@ -158,19 +147,16 @@ at least `φ_{M/L}(t)`, counted with multiplicity, is the size of the orbit of t
 the lower ramification group of `M/K` at `t`. -/
 theorem _root_.TauCeti.one_add_card_filter_conjugateBreaks_eq_relIndex [Normal K M] {y : 𝒪[L]}
     (hy : Algebra.adjoin 𝒪[K] {y} = ⊤) (t : RamificationIndexDomain) :
-    letI : Module.Finite L M := Module.Finite.of_restrictScalars_finite K L M
-    letI : Module.Finite K L := finite_of_valuativeExtension K L
     1 + ((conjugateBreaks K L M (y : L)).filter fun q : ℚ ↦ (herbrand L M t : ℝ) ≤ (q : ℝ)).card =
       (embeddingSubgroup K L M).relIndex (lowerRamificationGroupReal K M t) := by
-  let _ : Module.Finite L M := Module.Finite.of_restrictScalars_finite K L M
-  let _ : Module.Finite K L := finite_of_valuativeExtension K L
   let incl := IsScalarTower.toAlgHom K L M
   let G := lowerRamificationGroupReal K M t
   let orbit := (MulAction.orbit G incl).toFinset
   have hcard : orbit.card = (embeddingSubgroup K L M).relIndex G := by
-    change (MulAction.orbit G incl).toFinset.card = _
-    rw [← Nat.card_eq_card_toFinset, Nat.card_coe_set_eq, ← MulAction.index_stabilizer,
-      ← MulAction.stabilizer_subgroupOf, stabilizer_inclusion, Subgroup.relIndex]
+    simp only [orbit, ← Nat.card_eq_card_toFinset, Nat.card_coe_set_eq]
+    rw [← MulAction.index_stabilizer]
+    simp only [← MulAction.stabilizer_subgroupOf, incl, stabilizer_toAlgHom_eq_embeddingSubgroup,
+      Subgroup.relIndex]
   have hgen : K⟮(y : L)⟯ = ⊤ := by
     simpa only [Algebra.algebraMap_ofSubsemiring_apply] using
       IntermediateField.adjoin_eq_top_of_algebra_adjoin_eq_top (K := K) (L := L) hy
@@ -180,10 +166,8 @@ theorem _root_.TauCeti.one_add_card_filter_conjugateBreaks_eq_relIndex [Normal K
     have hne : f (y : L) - algebraMap L M (y : L) ≠ 0 := sub_ne_zero.mpr fun h ↦
       hf (IntermediateField.algHom_ext_of_adjoin_eq_top hgen fun x hx ↦ by
         simpa [incl, Set.mem_singleton_iff.mp hx] using h)
-    rw [mem_orbit_lowerRamificationGroupReal_iff hy, realAddValuation_of_ne_zero hne,
-      WithTop.coe_le_coe]
-    simp only [conjugateBreak_def, Rat.cast_sub, Rat.cast_div, Rat.cast_intCast, Rat.cast_natCast,
-      Rat.cast_one]
+    rw [mem_orbit_lowerRamificationGroupReal_iff hy, conjugateBreak_cast_real,
+      realAddValuation_of_ne_zero hne, WithTop.untop₀_coe, WithTop.coe_le_coe]
     rw [le_sub_iff_add_le, le_div_iff₀ he, mul_comm]
   have hfilter : ((Finset.univ.filter (· ≠ incl)).filter fun f : L →ₐ[K] M ↦
       (herbrand L M t : ℝ) ≤ (conjugateBreak (y : L) f : ℝ)) = orbit.erase incl := by

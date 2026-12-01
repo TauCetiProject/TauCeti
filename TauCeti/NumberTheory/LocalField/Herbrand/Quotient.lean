@@ -61,10 +61,13 @@ variable {K L M : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Field M] [ValuativeRel M] [TopologicalSpace M]
   [IsNonarchimedeanLocalField M]
-  [Algebra K L] [ValuativeExtension K L] [Module.Finite K L] [Normal K L]
-  [Algebra L M] [ValuativeExtension L M] [Module.Finite L M] [IsGalois L M]
-  [Algebra K M] [ValuativeExtension K M] [Module.Finite K M]
+  [Algebra K L] [ValuativeExtension K L] [Normal K L]
+  [Algebra L M] [ValuativeExtension L M] [IsGalois L M]
+  [Algebra K M] [ValuativeExtension K M]
   [IsScalarTower K L M]
+
+section
+attribute [local instance] finite_of_valuativeExtension
 
 /-- **Serre's lemma on the lower index of a quotient**, in counting form. If `σ` has the
 largest lower index in its coset `σ H`, and `i_G(σ) = j` is finite, then
@@ -75,7 +78,11 @@ theorem ramificationIndex_mul_lowerIndex_restrictNormal_eq_sum_card (σ : M ≃�
     (ramificationIndex L M : ℕ∞) * lowerIndex 𝒪[L] (σ.restrictNormal L) =
       ∑ k ∈ Finset.range j, (Nat.card (lowerRamificationGroup L M k) : ℕ∞) := by
   rw [ramificationIndex_mul_lowerIndex_restrictNormal_eq_sum σ]
-  exact sum_lowerIndex_mul_restrictScalars_eq_sum_card σ hj hσ
+  exact σ.sum_lowerIndex_mul_restrictScalars_eq_sum_card hj hσ
+
+end
+
+variable [Module.Finite K L] [Module.Finite L M] [Module.Finite K M]
 
 omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
   [Module.Finite K L] [ValuativeExtension L M] [Module.Finite L M] [IsGalois L M] in

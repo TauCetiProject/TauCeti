@@ -87,6 +87,8 @@ integer indexing that Herbrand theory uses. The coset-maximizer lemmas for `lowe
   `ξ` of a discrete valuation ring under a faithful action of a finite group.
 * `TauCeti.IsLocalRing.sum_min_lowerIndex_natCast`: the truncated count
   `∑_{σ ∈ G} min (i_G(σ), m) = ∑_{k < m} #G_k` for a finite group `G`.
+* `TauCeti.IsLocalRing.sum_lowerIndex_mul_eq_sum_card`: the count for a coset with a
+  maximizing representative of finite lower index.
 * `TauCeti.IsLocalRing.ramificationGroup_eq_comap_of_comap_maximalIdeal_pow`: along an
   equivariant homomorphism of local rings inducing isomorphisms `S ⧸ 𝔪 ^ n ≃ T ⧸ 𝔪 ^ n`, such as
   the inclusion of a discrete valuation ring into its completion, the ramification groups are the
@@ -574,6 +576,18 @@ theorem sum_min_lowerIndex_natCast [Fintype G] (m : ℕ) :
       rw [add_sub_cancel_right]
     simp_rw [key]
     rw [sum_add_distrib, ih, sum_boole, sum_range_succ, hcard]
+
+/-- Suppose `σ` has natural-number lower index `j` and every `σ * ι τ` has lower index at most
+`j`. The sum of the indices of these products is the sum of the orders of the ramification
+groups of `H` at indices `0 ≤ k < j`, provided `ι` preserves lower indices. -/
+theorem sum_lowerIndex_mul_eq_sum_card {H : Type*} [Group H] [Fintype H] [MulSemiringAction H S]
+    (ι : H → G) (hι : ∀ τ, lowerIndex S (ι τ) = lowerIndex S τ) {σ : G} {j : ℕ}
+    (hj : lowerIndex S σ = j) (hσ : ∀ τ, lowerIndex S (σ * ι τ) ≤ lowerIndex S σ) :
+    (∑ τ : H, lowerIndex S (σ * ι τ)) =
+      ∑ k ∈ Finset.range j, (Nat.card (ramificationGroup H S k) : ℕ∞) := by
+  rw [← sum_min_lowerIndex_natCast (G := H) (S := S) j]
+  exact Finset.sum_congr rfl fun τ _ ↦ by
+    rw [lowerIndex_mul_eq_min_of_le (hσ τ), hι, hj]
 
 end DiscreteValuationRing
 

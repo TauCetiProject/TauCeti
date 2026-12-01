@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.Invariant
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
 
 /-!
@@ -25,6 +26,9 @@ where `e` is the ramification index of `B` over `B^H`. Neither completeness of `
 of its residue field is assumed. Adapts the coset formula and its counting form from
 `TauCeti/NumberTheory/LocalField/LowerIndex.lean` and
 `TauCeti/NumberTheory/LocalField/Herbrand/Quotient.lean`.
+
+For invariant generators, the displacement formula also applies to nonnormal subgroups and
+to automorphisms that do not preserve the invariant ring.
 
 ## Main results
 
@@ -54,8 +58,6 @@ namespace TauCeti
 namespace IsLocalRing
 
 section Monogenic
-
-open Polynomial
 
 variable {A C B : Type*} [CommSemiring A] [CommRing C] [IsDomain C] [IsDiscreteValuationRing C]
   [CommRing B] [IsDomain B] [IsDiscreteValuationRing B] [Algebra A C] [Algebra A B] [Algebra C B]
@@ -99,14 +101,10 @@ theorem addVal_smul_sub_eq_finsum_lowerIndex_of_adjoin_eq_top [IsScalarTower A C
   refine addVal_smul_sub_eq_finsum_of_invariant hx (fun τ ↦ smul_algebraMap τ y) σ hι ?_
   intro c hc
   obtain ⟨w, rfl⟩ := Algebra.IsInvariant.isInvariant (A := C) (G := H) c hc
-  obtain ⟨p, hp⟩ : w ∈ (aeval y : A[X] →ₐ[A] C).range := by
-    rw [← Algebra.adjoin_singleton_eq_range_aeval, hy]
-    exact Algebra.mem_top
-  have hmap : aeval (algebraMap C B y) p = algebraMap C B w :=
-    (aeval_algHom_apply (IsScalarTower.toAlgHom A C B) y p).trans
-      (congrArg (algebraMap C B) hp)
-  simpa only [eval_map, ← aeval_def, aeval_smul, hmap] using
-    sub_dvd_eval_sub (σ • algebraMap C B y) (algebraMap C B y) (p.map (algebraMap A B))
+  let incl := IsScalarTower.toAlgHom A C B
+  simpa only [incl, AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply,
+    IsScalarTower.coe_toAlgHom'] using
+    ((MulSemiringAction.toAlgHom A B σ).comp incl).sub_dvd_sub_of_adjoin_singleton_eq_top incl hy w
 
 /-- **Serre's quotient formula for the lower index, monogenic form.** Let `C → B` be an extension
 of discrete valuation rings, generated over a common base `A` by single elements `y` and `x`, with
@@ -170,10 +168,9 @@ theorem ramificationIdx_mul_lowerIndex_mk_eq_sum_card (H : Subgroup G) [H.Normal
         lowerIndex (FixedPoints.subalgebra A B H) (σ : G ⧸ H) =
       ∑ k ∈ Finset.range j, (Nat.card (ramificationGroup H B k) : ℕ∞) := by
   let _ := Fintype.ofFinite H
-  rw [ramificationIdx_mul_lowerIndex_mk_eq_finsum A B G H σ, finsum_eq_sum_of_fintype,
-    ← sum_min_lowerIndex_natCast (G := H) (S := B) j]
-  refine Finset.sum_congr rfl fun τ _ ↦ ?_
-  rw [lowerIndex_mul_eq_min_of_le (hσ τ τ.property), lowerIndex_coe, hj]
+  rw [ramificationIdx_mul_lowerIndex_mk_eq_finsum A B G H σ, finsum_eq_sum_of_fintype]
+  exact sum_lowerIndex_mul_eq_sum_card (↑) (fun τ : H ↦ lowerIndex_coe (S := B) τ) hj
+    (fun τ : H ↦ hσ τ τ.property)
 
 end
 

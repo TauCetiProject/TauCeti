@@ -8,12 +8,11 @@ module
 public import TauCeti.NumberTheory.LocalField.Eisenstein.RamificationPolygon.Polynomial
 public import TauCeti.NumberTheory.LocalField.Monogenic
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
-import Mathlib.FieldTheory.Minpoly.Field
-import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.FieldTheory.SplittingField.Construction
 import TauCeti.Analysis.Convex.Sequence.Rationality
 import TauCeti.Data.Nat.Choose.Factorization
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.NumberTheory.LocalField.Eisenstein.TotallyRamified
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import TauCeti.NumberTheory.LocalField.TotallyRamified
@@ -424,22 +423,17 @@ private theorem map_univ_algHom_eq_roots [Algebra.IsSeparable K L] [Module.Finit
   classical
   obtain ⟨hα, hroot', -, -, -, -⟩ :=
     irreducible_and_realAddValuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
-  set ξ : 𝒪[L] := ⟨α, hα⟩
-  have hint : IsIntegral 𝒪[K] ξ := IsIntegral.of_finite 𝒪[K] ξ
-  have hassoc := hφ.associated_minpoly hφ.isUnit_leadingCoeff hroot'
-  have hscale : φ = C φ.leadingCoeff * minpoly 𝒪[K] ξ :=
-    Polynomial.eq_leadingCoeff_mul_of_monic_of_dvd_of_natDegree_le (minpoly.monic hint) hassoc.dvd
-      (Polynomial.natDegree_le_natDegree (Polynomial.degree_eq_degree_of_associated hassoc).symm.le)
+  let ξ : 𝒪[L] := ⟨α, hα⟩
+  have hassoc : Associated (minpoly K α) (φ.map (algebraMap 𝒪[K] K)) := by
+    simpa only [Algebra.algebraMap_ofSubsemiring_apply] using
+      hφ.associated_map_minpoly_of_isFractionRing (K := K) (L := L)
+        (ξ := ξ) hφ.isUnit_leadingCoeff hroot'
   let pb : PowerBasis K L := PowerBasis.ofAdjoinSimpleEqTop (Algebra.IsIntegral.isIntegral α) hgen
   have hpb : pb.gen = α := PowerBasis.ofAdjoinSimpleEqTop_gen _ hgen
-  have hmin : minpoly K α = (minpoly 𝒪[K] ξ).map (algebraMap 𝒪[K] K) := by
-    simpa only [Algebra.algebraMap_ofSubsemiring_apply] using
-      minpoly.isIntegrallyClosed_eq_field_fractions K L hint
   have hroots : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K M)).roots =
       ((minpoly K pb.gen).map (algebraMap K M)).roots := by
-    rw [hpb, hmin, hscale, Polynomial.map_mul, map_C, Polynomial.map_mul, map_C,
-      Algebra.algebraMap_ofSubsemiring_apply, roots_C_mul _ ((map_ne_zero (algebraMap K M)).mpr
-        (ZeroMemClass.coe_eq_zero.not.mpr hφ.isUnit_leadingCoeff.ne_zero))]
+    rw [hpb]
+    exact (associated_map_map (algebraMap K M) hassoc).roots_eq.symm
   refine (Multiset.Nodup.ext (Finset.univ.nodup.map fun _ _ h ↦
     pb.algHom_ext (by simpa [hpb] using h)) (hroots ▸ nodup_roots
       (Polynomial.Separable.map (Algebra.IsSeparable.isSeparable K pb.gen)))).mpr fun y ↦ ?_
@@ -454,13 +448,15 @@ private theorem map_univ_algHom_eq_roots [Algebra.IsSeparable K L] [Module.Finit
 Newton slopes of `ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α` are the negations of
 `conjugateBreaks K L M α`. -/
 theorem newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks
-    [Algebra.IsSeparable K L] [Module.Finite K L] {φ : 𝒪[K][X]}
+    [Algebra.IsSeparable K L] {φ : 𝒪[K][X]}
     (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     (hsplit : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K M)).Splits) :
+    letI : Module.Finite K L := finite_of_valuativeExtension K L
     (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes (realAddValuation L) =
       (conjugateBreaks K L M α).map (fun q : ℚ ↦ -(q : ℝ)) := by
   classical
+  let _ : Module.Finite K L := finite_of_valuativeExtension K L
   have : ValuativeExtension K M := ValuativeExtension.trans K L M
   obtain ⟨-, -, -, hα0, hvα, -⟩ :=
     irreducible_and_realAddValuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
@@ -490,8 +486,10 @@ theorem newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks
   | top => rw [hq, top_add] at hvprod; exact absurd hvprod WithTop.top_ne_coe
   | coe r =>
     rw [hq, ← WithTop.coe_add, WithTop.coe_eq_coe] at hvprod
-    simp only [conjugateBreak_def, WithTop.untop₀_coe, Rat.cast_sub, Rat.cast_div, Rat.cast_intCast,
-      Rat.cast_natCast, Rat.cast_one]; field_simp [hepos.ne']; linarith
+    rw [conjugateBreak_cast_real, realAddValuation_of_ne_zero hsub_ne]
+    simp only [WithTop.untop₀_coe]
+    field_simp [hepos.ne']
+    linarith
 
 omit [ValuativeRel M] [TopologicalSpace M] [IsNonarchimedeanLocalField M]
   [ValuativeExtension L M] in
@@ -510,8 +508,8 @@ private theorem minpoly_eisenstein_data [Normal K M]
   · simpa only [Algebra.algebraMap_ofSubsemiring_apply] using
       IntermediateField.adjoin_eq_top_of_algebra_adjoin_eq_top (K := K) (L := L)
         (h.adjoin_eq_top_of_irreducible hξ)
-  · rw [← hminK, ← minpoly.algebraMap_eq (algebraMap L M).injective (ξ : L)]
-    exact (Normal.out ‹Normal K M› (algebraMap L M (ξ : L))).2
+  · rw [← hminK]
+    exact (IsScalarTower.toAlgHom K L M).splits_map_minpoly (ξ : L)
 
 /-- In separable totally ramified `L/K` in normal `M/K`, breaks in `conjugateBreaks` are `≥ 0`. -/
 theorem nonneg_of_mem_conjugateBreaks [Algebra.IsSeparable K L] [Normal K M] [Module.Finite K L]
