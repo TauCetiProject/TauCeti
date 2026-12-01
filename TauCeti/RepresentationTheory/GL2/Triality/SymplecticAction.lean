@@ -30,9 +30,13 @@ triples `(a, b, c)` this kernel condition reads `(a * b * c) ^ 2 = 1`, not `a * 
 
 * `TauCeti.GL2Triality.multiplier`: the character `GL₂(R) ≀ S₃ →* Rˣ` sending an element to the
   product of the determinants of its three matrices.
+* `TauCeti.GL2Triality.prodDet`: the product-determinant homomorphism `GL₂(R)³ →* Rˣ`.
+* `TauCeti.GL2Triality.prodDetOneSubgroup`: its kernel `H`, the triples whose determinants
+  multiply to one.
 
 ## Main results
 
+* `TauCeti.GL2Triality.mem_ker_multiplier_iff`: the kernel of the multiplier is `S₃ ⋉ H`.
 * `TauCeti.GL2Triality.compl₁₂_symplecticForm_representation`: the triality representation scales
   the triality form by the multiplier.
 * `TauCeti.GL2Triality.compl₁₂_symplecticForm_representation_eq_iff`: an element preserves the
@@ -79,6 +83,42 @@ theorem multiplier_inl (g : Fin 3 → GL (Fin 2) R) :
 theorem multiplier_inr (σ : Equiv.Perm (Fin 3)) :
     multiplier R (SemidirectProduct.inr σ) = 1 := by
   simp
+
+variable (R) in
+/-- The product-determinant homomorphism `GL₂(R)³ →* Rˣ`: the restriction of the multiplier to the
+triples of invertible matrices. -/
+noncomputable def prodDet : (Fin 3 → GL (Fin 2) R) →* Rˣ :=
+  (multiplier R).comp SemidirectProduct.inl
+
+/-- The product-determinant homomorphism is the product of the determinants of the three
+matrices. -/
+@[simp]
+theorem prodDet_apply (g : Fin 3 → GL (Fin 2) R) :
+    prodDet R g = ∏ k, Matrix.GeneralLinearGroup.det (g k) :=
+  multiplier_inl g
+
+variable (R) in
+/-- The group `H` of triples of invertible matrices whose determinants multiply to one: the kernel
+of the product-determinant homomorphism. -/
+noncomputable def prodDetOneSubgroup : Subgroup (Fin 3 → GL (Fin 2) R) :=
+  (prodDet R).ker
+
+/-- A triple lies in `H` exactly when the determinants of its three matrices multiply to one. -/
+theorem mem_prodDetOneSubgroup_iff {g : Fin 3 → GL (Fin 2) R} :
+    g ∈ prodDetOneSubgroup R ↔ ∏ k, Matrix.GeneralLinearGroup.det (g k) = 1 := by
+  rw [prodDetOneSubgroup, MonoidHom.mem_ker, prodDet_apply]
+
+/-- An element of `GL₂(R) ≀ S₃` lies in the kernel of the multiplier exactly when its triple of
+matrices lies in `H`, whatever its permutation: the kernel is `S₃ ⋉ H`. -/
+theorem mem_ker_multiplier_iff {w : WreathProduct (GL (Fin 2) R) (Fin 3)} :
+    w ∈ (multiplier R).ker ↔ w.left ∈ prodDetOneSubgroup R := by
+  rw [MonoidHom.mem_ker, multiplier_apply, mem_prodDetOneSubgroup_iff]
+
+/-- A triple of invertible matrices lies in the kernel of the multiplier exactly when it lies
+in `H`. -/
+theorem inl_mem_ker_multiplier_iff {g : Fin 3 → GL (Fin 2) R} :
+    SemidirectProduct.inl g ∈ (multiplier R).ker ↔ g ∈ prodDetOneSubgroup R := by
+  rw [mem_ker_multiplier_iff, SemidirectProduct.left_inl]
 
 end Multiplier
 
