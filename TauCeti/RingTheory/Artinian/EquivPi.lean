@@ -210,6 +210,7 @@ theorem map_componentwiseInv {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] [IsR
 /-- The componentwise inverse of a product of two reduced Artinian rings is computed factorwise. In
 particular, for fields `K` and `L` and `a ≠ 0`, the componentwise inverse of `(a, 0)` in `K × L` is
 `(a⁻¹, 0)`, while `Ring.inverse` sends this non-unit to `0`. -/
+@[simp]
 theorem componentwiseInv_prodMk {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] [IsReduced Q']
     (x : Q) (y : Q') : componentwiseInv (x, y) = (componentwiseInv x, componentwiseInv y) :=
   componentwiseInv_eq_iff.2 ⟨by simp, by simp⟩
