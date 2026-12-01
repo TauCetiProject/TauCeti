@@ -190,8 +190,10 @@ theorem IsInIdealClass.mul (h : L.IsInIdealClass 𝒞)
         {x : PeriodPairHomothetyClass // x.leftOrder =
           complexOrder (-d) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)) hn}) =
       (numberFieldOrder (-d : ℤ) hn).mkPic 𝔟 • x := Subtype.ext hx.symm
-  rw [isInIdealClass_iff_cmHomothetyClassEquivPic_eq hO', hx', cmHomothetyClassEquivPic_smul,
-    (isInIdealClass_iff_cmHomothetyClassEquivPic_eq hO).mp h]
+  have h𝒞 := (isInIdealClass_iff_cmHomothetyClassEquivPic_eq hO).mp h
+  rw [cmHomothetyClassEquivPic_apply] at h𝒞
+  rw [isInIdealClass_iff_cmHomothetyClassEquivPic_eq hO', hx', cmHomothetyClassEquivPic_apply,
+    posDefProperClassToPic_cmHomothetyClassEquivPosDefProperClass_smul, h𝒞]
 
 /-- **Lattices in the classes `𝒞` and `[𝔟] 𝒞`.** If `L` lies in the class `𝒞` and `L'` in the class
 `[𝔟] 𝒞`, then the lattice of `L'` is `c ι(𝔟) Λ_L` for some `c ∈ ℂˣ`. -/
