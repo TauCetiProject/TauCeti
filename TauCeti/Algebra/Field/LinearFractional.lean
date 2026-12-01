@@ -133,6 +133,16 @@ theorem moebius_inv_moebius {𝕜 : Type*} [Field 𝕜] {a b c d t : 𝕜}
   rw [div_eq_iff (neg_mul_moebius_add_ne_zero hdet hjt)]
   linear_combination (div_mul_cancel₀ (a * t + b) hjt)
 
+/-- Away from the pole `-c * y + a = 0` of the adjugate transformation
+`y ↦ (d * y - b) / (-c * y + a)`, the denominator `c * t + d` of the linear fractional
+transformation `t ↦ (a * t + b) / (c * t + d)` at the adjugate image of `y` is
+`(a * d - b * c) / (-c * y + a)`. -/
+theorem mul_moebius_inv_add {𝕜 : Type*} [Field 𝕜] {a b c d y : 𝕜} (hy : -c * y + a ≠ 0) :
+    c * ((d * y - b) / (-c * y + a)) + d = (a * d - b * c) / (-c * y + a) := by
+  rw [mul_div_assoc', div_add' _ _ _ hy]
+  congr 1
+  ring
+
 /-- **Invariance under rational linear fractional transformations from a one-sided integer bound.**
 Let `f : 𝕜 → α` be a function from a characteristic-zero field into a partial order satisfying
 `f ((a t + b) / (c t + d)) ≤ f t` for every integer matrix `(a, b; c, d)` of nonzero determinant
