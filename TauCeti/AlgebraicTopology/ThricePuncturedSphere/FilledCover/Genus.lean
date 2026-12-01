@@ -8,11 +8,11 @@ module
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.AnalyticBelyiPair.Basic
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.TopBranchedCover.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.Genus
-public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 public import TauCeti.Combinatorics.PermutationTriple.ClassInvariants
 
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
+import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 
 /-!
 # Genus and Riemann–Hurwitz for three-point covers
