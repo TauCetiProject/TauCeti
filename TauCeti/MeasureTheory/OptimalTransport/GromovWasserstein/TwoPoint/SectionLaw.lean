@@ -14,7 +14,8 @@ public import TauCeti.MeasureTheory.OptimalTransport.GromovWasserstein.TwoPoint
 From either label, the section of a two-point kernel takes its diagonal and off-diagonal
 values with equal probability. Its extended Lᵖ eccentricity about zero is therefore constant
 and equals the size of the whole kernel. At infinite exponent both statistics recover the
-absolute off-diagonal value.
+absolute off-diagonal value. For nonnegative entries and exponents at least one, the distance
+between the two sizes equals the Gromov–Wasserstein distance between the kernels.
 
 ## References
 
@@ -58,7 +59,10 @@ theorem kernelEccentricity_twoPointKernel (a : ℝ) (i : Fin 2) {p : ℝ≥0∞}
     funext j
     by_cases h : i = j <;> simp [h]
   have hmass : (Measure.uniformOfFinset (.univ : Finset (Fin 2))) {j | i ≠ j} = (2 : ℝ≥0∞)⁻¹ := by
-    fin_cases i <;> simp [Measure.uniformOfFinset, Fin.sum_univ_two]
+    have hset : {j : Fin 2 | i ≠ j} = {i + 1} := by
+      ext j
+      fin_cases i <;> fin_cases j <;> decide
+    simp [hset]
   rw [kernelEccentricity_def, heq, eLpNorm_indicator_const'
     (Set.toFinite _).measurableSet.nullMeasurableSet (by rw [hmass]; norm_num) hp,
     eNorm_eq_self, hmass, ENNReal.inv_rpow, ← ENNReal.rpow_neg]
@@ -74,5 +78,22 @@ theorem gromovWassersteinSize_twoPointKernel (a : ℝ) {p : ℝ≥0∞} (hp : p 
     obtain ⟨i, j⟩ := q
     simp
   simpa [gromovWassersteinSize_def, hz] using eLpNorm_twoPointKernel_edist a 0 hp
+
+/-- For nonnegative two-point entries the distance between the sizes attains the
+Gromov–Wasserstein distance for every exponent at least one, including infinity. -/
+theorem edist_gromovWassersteinSize_twoPointKernel {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    edist (gromovWassersteinSize p (Measure.uniformOfFinset (.univ : Finset (Fin 2)))
+      (twoPointKernel a) 0) (gromovWassersteinSize p
+      (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel b) 0) =
+      gromovWassersteinEDist p (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel a)
+        (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel b) := by
+  have hp0 := (zero_lt_one.trans_le hp).ne'
+  rw [gromovWassersteinSize_twoPointKernel a hp0, gromovWassersteinSize_twoPointKernel b hp0,
+    gromovWassersteinEDist_twoPoint ha hb hp, ENNReal.edist_mul_left _ _ (by finiteness),
+    abs_of_nonneg ha, abs_of_nonneg hb]
+  congr 1
+  rw [ENNReal.ofReal, ENNReal.ofReal, ENNReal.edist_coe, edist_dist, NNReal.dist_eq]
+  simp [Real.toNNReal_of_nonneg, ha, hb]
 
 end TauCeti
