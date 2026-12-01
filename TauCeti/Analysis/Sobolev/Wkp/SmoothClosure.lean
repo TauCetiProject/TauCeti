@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import TauCeti.Analysis.Sobolev.Wkp.Classical
-import TauCeti.Analysis.Calculus.ContDiff.Bounds
+public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import Mathlib.Topology.ExtendFrom
 import TauCeti.Analysis.Calculus.ContDiff.Extension
 import TauCeti.Analysis.Sobolev.Wkp.Convex.Embedding
@@ -16,12 +15,10 @@ import TauCeti.Analysis.Sobolev.Wkp.LipschitzRepresentative
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
 
 /-!
-# Smooth functions and Sobolev representatives on domain closures
+# Smooth Sobolev representatives on convex domain closures
 
-A scalar function of class `C^k` on a compact closure belongs to the order-`k` Sobolev space
-for every standard exponent. Conversely, a scalar function that belongs to every `L²` Sobolev order
-on a convex open set agrees almost everywhere with a single function smooth on its closure.
-On each bounded convex patch,
+A scalar function that belongs to every `L²` Sobolev order on a convex open set agrees almost
+everywhere with a single function smooth on its closure. On each bounded convex patch,
 Sobolev–Poincaré (`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_mul_measure_rpow_of_convex`)
 and Morrey (`TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_convex`) improve integrability.
 `TauCeti.exists_contDiffOn_ae_eq_of_forall_wkp` gives a common interior representative, and
@@ -31,10 +28,8 @@ continuous derivatives. Their continuous extensions form a Taylor series on the 
 This supplies the Sobolev-to-smooth boundary step on straightened half-balls for harmonic
 Dirichlet problems, without requiring a smooth boundary for the convex patch.
 
-## Main results
+## Main result
 
-* `TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn_closure` supplies order-`k` Sobolev membership
-  for a function of class `C^k` on a compact closure.
 * `Convex.exists_contDiffOn_closure_ae_eq_of_forall_wkp` is the smooth representative on the
   closure of a convex domain.
 -/
@@ -50,24 +45,6 @@ section ConvexDomain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E}
-
-/-- A function of class `C^k` on a compact closure represents an element of the
-order-`k` Sobolev space on the open domain for every standard exponent. -/
-theorem Wkp.exists_value_ae_eq_of_contDiffOn_closure {g : E → ℝ}
-    (hΩc : IsCompact (closure (Ω : Set E))) (k : ℕ)
-    (hg : ContDiffOn ℝ k g (closure (Ω : Set E))) {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    ∃ w : Wkp volume Ω p k, Wkp.value k w =ᵐ[volume.restrict (Ω : Set E)] g := by
-  have hfin : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2
-      ((measure_mono subset_closure).trans_lt hΩc.measure_lt_top).ne
-  refine Wkp.exists_value_ae_eq_of_contDiffOn k (hg.mono subset_closure) ?_
-  intro j hj
-  have hgj : ContDiffOn ℝ j g (closure (Ω : Set E)) := hg.of_le (by exact_mod_cast hj)
-  obtain ⟨C, hC⟩ := hgj.exists_bound_norm_iteratedFDeriv_of_isCompact_closure Ω.isOpen hΩc
-  have hjcont : ContinuousOn (iteratedFDeriv ℝ j g) (Ω : Set E) :=
-    ContinuousOn.continuousOn_iteratedFDeriv (hgj.mono subset_closure) Ω.isOpen le_rfl
-  refine MemLp.of_bound (hjcont.aestronglyMeasurable Ω.isOpen.measurableSet) C ?_
-  exact (ae_restrict_mem Ω.isOpen.measurableSet).mono hC
 
 section PositiveDimension
 
