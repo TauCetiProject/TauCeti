@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.House
 public import TauCeti.NumberTheory.Padics.Exp.Disc
 public import TauCeti.NumberTheory.Transcendental.Baker.Padic.AuxiliarySeries
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.NumberField.SiegelsLemma
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
@@ -36,7 +37,8 @@ This file supplies the arithmetic of `A_m(l)` (Baker's Lemmas 2 and 3):
   series evaluation at `l : ℕ` with `(∏ i, ℓ (some i) ^ m i) * ι₀ (A_m(l))`.
 * `TauCeti.Baker.isIntegral_pow_mul_auxiliaryValue` and
   `TauCeti.Baker.house_pow_mul_auxiliaryValue_le` (Baker's Lemma 3): explicit denominator
-  exponent `m₀ + ∑ i, m i + (k + 1) * L * l` and house bound for `A_m(l)` when `P` is integral.
+  exponent `m₀ + ∑ i, m i + (k + 1) * L * l`, integrality when `P` is integral, and a house
+  bound when `house (P t) ≤ H_P` and `1 ≤ l`.
 * `TauCeti.Baker.exists_auxiliaryCoefficients` (Baker's Lemma 2): Siegel's lemma over `𝓞 K`
   produces a nonzero integral coefficient family `P` of bounded house for which `A_m(l) = 0` on
   the initial grid `m o ≤ h ^ 2`, `1 ≤ l ≤ h`.
@@ -107,8 +109,8 @@ theorem sum_nsmul_eq_mul_add_sum_mul {L₀ : Type*} [CommSemiring L₀] {ι : Ty
       (t.2 none : L₀) * β₀ +
         ∑ i : ι, ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i) := by
   rw [Fintype.sum_option, hrel]
-  simp only [nsmul_eq_mul, mul_add, mul_sum, add_mul, sum_add_distrib]
-  ring_nf
+  simp only [nsmul_eq_mul, mul_add, mul_sum, add_mul, sum_add_distrib, ← mul_assoc]
+  abel
 
 private theorem exp_sum_nsmul_mul_natCast {p : ℕ} [Fact p.Prime] {L₀ : Type*} [NormedField L₀]
     [NormedAlgebra ℚ_[p] L₀] [CompleteSpace L₀] {K : Type*} [CommSemiring K] {ι : Type*}
@@ -151,7 +153,8 @@ theorem hasSum_coeff_diagonalAuxiliarySeries_of_ringHom {p : ℕ} [Fact p.Prime]
       ‖(∑ o : Option ι, (t.2 o : ℕ) • ℓ o) * (l : L₀)‖ < (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
     rw [mul_comm, ← nsmul_eq_mul]
     simpa [amiceRadius_def] using norm_nsmul_lt_amiceRadius
-      (norm_sum_nsmul_lt_amiceRadius univ (fun o _ ↦ hℓ o) (fun o ↦ (t.2 o : ℕ))) l
+      (IsUltrametricDist.norm_sum_nsmul_lt_of_forall_lt univ (amiceRadius_pos 0)
+        (fun o _ ↦ hℓ o) (fun o ↦ (t.2 o : ℕ))) l
   have hs := hasSum_coeff_diagonalAuxiliarySeries (T := Fin (L + 1) × (Option ι → Fin (L + 1)))
     (fun t ↦ (t.2 none : L₀) * β₀)
     (fun t i ↦ ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i))
@@ -169,12 +172,8 @@ theorem hasSum_coeff_diagonalAuxiliarySeries_of_ringHom {p : ℕ} [Fact p.Prime]
       ι₀ (P t) * ι₀ ((expDerivFactor ((t.2 none : K) * βK₀) m₀ (X ^ (t.1 : ℕ))).eval (l : K)) := by
     rw [← smul_eq_C_mul, LinearMap.map_smul, eval_smul, smul_eq_mul]
     congr 1
-    have hmap : (expDerivFactor ((t.2 none : L₀) * β₀) m₀ (X ^ (t.1 : ℕ))).eval (l : L₀) =
-        ι₀ ((expDerivFactor ((t.2 none : K) * βK₀) m₀ (X ^ (t.1 : ℕ))).eval (l : K)) := by
-      rw [← map_natCast ι₀ l, ← eval₂_at_natCast, ← eval_map, map_expDerivFactor,
-        Polynomial.map_pow, map_X, map_mul, map_natCast, hβ₀]
-      simp only [map_natCast]
-    rw [hmap]
+    simpa [hβ₀] using eval_expDerivFactor_map ι₀ ((t.2 none : K) * βK₀) (l : K) m₀
+      (X ^ (t.1 : ℕ))
   rw [hpow, hpoly, exp_sum_nsmul_mul_natCast ι₀ hℓ hα t.2 l, auxiliaryCoeff_def]
   simp only [map_mul]
   ring
@@ -253,12 +252,10 @@ private theorem isIntegral_pow_mul_eval_expDerivFactor {K : Type*} [CommRing K] 
     {δ : ℕ} (hβ₀ : IsIntegral ℤ ((δ : K) * βK₀)) (eNone d m₀ l : ℕ) :
     IsIntegral ℤ
       ((δ : K) ^ m₀ * (expDerivFactor ((eNone : K) * βK₀) m₀ (X ^ d)).eval (l : K)) := by
-  rw [expDerivFactor_eq_sum, ← coe_evalRingHom, map_sum]
-  simp only [coe_evalRingHom, Finset.mul_sum]
+  rw [eval_expDerivFactor_X_pow, Finset.mul_sum]
   refine IsIntegral.sum _ fun j hj ↦ ?_
   have hj' : j ≤ m₀ := Nat.lt_succ_iff.1 (mem_range.1 hj)
-  rw [eval_mul, eval_C, iterate_derivative_X_pow_eq_smul, eval_smul, eval_pow,
-    eval_X, smul_eq_mul, natCast_pow_split δ hj', mul_assoc]
+  rw [natCast_pow_split δ hj']
   have h1 : IsIntegral ℤ ((δ : K) ^ j * ((m₀.choose j : K) * (d.descFactorial j : K) *
       (l : K) ^ (d - j))) :=
     ((isIntegral_natCast _).pow _).mul
@@ -325,13 +322,9 @@ private theorem house_pow_mul_prod_gamma_le {K : Type*} [Field K] [NumberField K
         2 * (L : ℝ) * G := by
       rw [pow_one, natCast_mul_add_mul]
       refine (house_add_le _ _).trans ?_
-      rw [← Nat.cast_mul, house_nat_mul]
-      have hnat : house (((δ * (e (some i) : ℕ) : ℕ) : K)) = ((δ * (e (some i) : ℕ) : ℕ) : ℝ) := by
-        simpa using house_intCast (K := K) (δ * (e (some i) : ℕ))
-      rw [hnat]
+      rw [house_nat_mul, house_natCast, house_nat_mul]
       have h1 : (e (some i) : ℝ) ≤ L := by exact_mod_cast Nat.le_of_lt_succ (e (some i)).isLt
       have h2 : (e none : ℝ) ≤ L := by exact_mod_cast Nat.le_of_lt_succ (e none).isLt
-      push_cast
       nlinarith [house_nonneg ((δ : K) * βK i), hβ i]
     simpa only [one_mul] using house_pow_mul_mul_pow_le hbase (m i)
   exact h.trans_eq (prod_pow_eq_pow_sum _ _ _)
@@ -339,15 +332,13 @@ private theorem house_pow_mul_prod_gamma_le {K : Type*} [Field K] [NumberField K
 private theorem house_pow_mul_eval_expDerivFactor_term_le {K : Type*} [Field K] [NumberField K]
     {βK₀ : K} {δ L : ℕ} {G : ℝ} (hδ : (δ : ℝ) ≤ G) (hβ₀ : house ((δ : K) * βK₀) ≤ G)
     {eNone d m₀ l j : ℕ} (hd : d ≤ L) (he : eNone ≤ L) (hl : 1 ≤ l) (hj : j ≤ m₀) :
-    house ((δ : K) ^ m₀ *
-        (C ((m₀.choose j : K) * ((eNone : K) * βK₀) ^ (m₀ - j)) *
-          derivative^[j] (X ^ d)).eval (l : K)) ≤
+    house ((δ : K) ^ m₀ * ((m₀.choose j : K) * (d.descFactorial j : K) *
+        ((eNone : K) * βK₀) ^ (m₀ - j) * (l : K) ^ (d - j))) ≤
       (l : ℝ) ^ L * ((m₀.choose j : ℝ) * ((L : ℝ) * G) ^ j * ((L : ℝ) * G) ^ (m₀ - j)) := by
   have hG : 0 ≤ G := (Nat.cast_nonneg δ).trans hδ
   have hl1 : (1 : ℝ) ≤ l := by exact_mod_cast hl
-  rw [eval_mul, eval_C, iterate_derivative_X_pow_eq_smul, eval_smul, eval_pow, eval_X, smul_eq_mul]
-  have hrew : (δ : K) ^ m₀ * ((m₀.choose j : K) * ((eNone : K) * βK₀) ^ (m₀ - j) *
-      ((d.descFactorial j : K) * (l : K) ^ (d - j))) =
+  have hrew : (δ : K) ^ m₀ * ((m₀.choose j : K) * (d.descFactorial j : K) *
+      ((eNone : K) * βK₀) ^ (m₀ - j) * (l : K) ^ (d - j)) =
       ((δ ^ j * m₀.choose j * d.descFactorial j * l ^ (d - j) : ℕ) : K) *
         (((eNone : K) * ((δ : K) * βK₀)) ^ (m₀ - j)) := by
     rw [natCast_pow_split δ hj]
@@ -355,10 +346,7 @@ private theorem house_pow_mul_eval_expDerivFactor_term_le {K : Type*} [Field K] 
     ring
   rw [hrew]
   refine (house_mul_le _ _).trans ?_
-  have hnat : house ((δ ^ j * m₀.choose j * d.descFactorial j * l ^ (d - j) : ℕ) : K) =
-      ((δ ^ j * m₀.choose j * d.descFactorial j * l ^ (d - j) : ℕ) : ℝ) := by
-    simpa using house_intCast (K := K) (δ ^ j * m₀.choose j * d.descFactorial j * l ^ (d - j))
-  rw [hnat, house_pow, house_nat_mul]
+  rw [house_natCast, house_pow, house_nat_mul]
   push_cast
   have hdesc : (d.descFactorial j : ℝ) ≤ (L : ℝ) ^ j := by
     exact_mod_cast (d.descFactorial_le_pow j).trans (Nat.pow_le_pow_left hd j)
@@ -386,11 +374,9 @@ private theorem house_pow_mul_eval_expDerivFactor_le {K : Type*} [Field K] [Numb
     {eNone d m₀ l : ℕ} (hd : d ≤ L) (he : eNone ≤ L) (hl : 1 ≤ l) :
     house ((δ : K) ^ m₀ * (expDerivFactor ((eNone : K) * βK₀) m₀ (X ^ d)).eval (l : K)) ≤
       (l : ℝ) ^ L * (2 * L * G) ^ m₀ := by
-  rw [expDerivFactor_eq_sum, ← coe_evalRingHom, map_sum]
-  simp only [coe_evalRingHom, Finset.mul_sum]
-  have hsum : ∑ j ∈ range (m₀ + 1), house ((δ : K) ^ m₀ *
-        (C ((m₀.choose j : K) * ((eNone : K) * βK₀) ^ (m₀ - j)) *
-          derivative^[j] (X ^ d)).eval (l : K)) ≤
+  rw [eval_expDerivFactor_X_pow, Finset.mul_sum]
+  have hsum : ∑ j ∈ range (m₀ + 1), house ((δ : K) ^ m₀ * ((m₀.choose j : K) *
+        (d.descFactorial j : K) * ((eNone : K) * βK₀) ^ (m₀ - j) * (l : K) ^ (d - j))) ≤
       ∑ j ∈ range (m₀ + 1),
         (l : ℝ) ^ L * ((m₀.choose j : ℝ) * ((L : ℝ) * G) ^ j * ((L : ℝ) * G) ^ (m₀ - j)) :=
     sum_le_sum fun j hj ↦ house_pow_mul_eval_expDerivFactor_term_le hδ hβ₀ (eNone := eNone)
@@ -474,8 +460,10 @@ end Size
 
 section Siegel
 
-/-- The entry house bound `E` in Baker's Lemma 2 for `k + 1` logarithms, house parameter `G`,
-degree bound `L`, and evaluation bound `h`. -/
+/-- Upper bound used in this file for the house of the Siegel matrix entries
+`δ ^ ((k + 1) * h ^ 2 + (k + 1) * L * h) * auxiliaryCoeff αK βK βK₀ m₀ m l t` over
+`m o ≤ h ^ 2` and `1 ≤ l ≤ h`, where `k = Fintype.card ι`, with house parameter `G`, degree bound
+`L`, and evaluation bound `h`. -/
 noncomputable def siegelEntryBound (k : ℕ) (G : ℝ) (L h : ℕ) : ℝ :=
   G ^ ((k + 1) * h ^ 2 + (k + 1) * L * h) * (L + 1) * (h : ℝ) ^ L *
     (2 * L * G) ^ ((k + 1) * h ^ 2) * G ^ ((k + 1) * L * h)
@@ -496,10 +484,15 @@ private theorem one_le_two_mul_natCast_mul {L : ℕ} {G : ℝ} (hL : 1 ≤ L) (h
   have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
   nlinarith
 
-/-- `siegelEntryBound` is nonnegative for `G ≥ 0`. -/
-theorem siegelEntryBound_nonneg {k : ℕ} {G : ℝ} (hG : 0 ≤ G) (L h : ℕ) :
+/-- `siegelEntryBound` is nonnegative. -/
+theorem siegelEntryBound_nonneg (k : ℕ) (G : ℝ) (L h : ℕ) :
     0 ≤ siegelEntryBound k G L h := by
-  rw [siegelEntryBound_def]
+  rw [siegelEntryBound_def, show G ^ ((k + 1) * h ^ 2 + (k + 1) * L * h) * (L + 1) *
+      (h : ℝ) ^ L * (2 * L * G) ^ ((k + 1) * h ^ 2) * G ^ ((k + 1) * L * h) =
+      ((L : ℝ) + 1) * (h : ℝ) ^ L * (2 * L) ^ ((k + 1) * h ^ 2) *
+        (G ^ ((k + 1) * h ^ 2 + (k + 1) * L * h)) ^ 2 by
+    rw [mul_pow, pow_add]
+    ring]
   positivity
 
 /-- For `G ≥ 1`, `L ≥ 1`, and `h ≥ 1`, `siegelEntryBound` is at least `1`. -/
@@ -612,12 +605,13 @@ private theorem siegel_entry_spec {K : Type*} [Field K] [NumberField K] {ι : Ty
 
 universe u
 
-/-- **Existence of nonzero integral auxiliary coefficients** (Baker's Lemma 2): given number
-field data `(αK, βK, βK₀)` with denominator `δ ≠ 0` and house bound `G ≥ δ`, and parameters
-`h ≥ 1`, `L` satisfying `2 * (h ^ 2 + 1) ^ (Fintype.card ι + 1) * h ≤
-(L + 1) ^ (Fintype.card ι + 2)`, there exist algebraic integers `P (d, e) ∈ 𝓞 K`, not all zero,
-of house at most `C * (L + 1) ^ (Fintype.card ι + 2) * siegelEntryBound (Fintype.card ι) G L h`,
-such that `A_m(l) = 0` for all `m o ≤ h ^ 2` and `1 ≤ l ≤ h`. -/
+/-- **Existence of nonzero integral auxiliary coefficients** (Baker's Lemma 2): there is a
+constant `C ≥ 1` depending only on `K` and `ι` such that for all number field data
+`(αK, βK, βK₀)` with denominator `δ ≠ 0` and house bound `G ≥ δ`, and all parameters `h ≥ 1` and
+`L` satisfying `2 * (h ^ 2 + 1) ^ (Fintype.card ι + 1) * h ≤ (L + 1) ^ (Fintype.card ι + 2)`,
+there exist algebraic integers `P (d, e) ∈ 𝓞 K`, not all zero, of house at most
+`C * (L + 1) ^ (Fintype.card ι + 2) * siegelEntryBound (Fintype.card ι) G L h`, such that
+`A_m(l) = 0` for all `m o ≤ h ^ 2` and `1 ≤ l ≤ h`. -/
 theorem exists_auxiliaryCoefficients (K : Type*) [Field K] [NumberField K] (ι : Type u)
     [Fintype ι] [DecidableEq ι] :
     ∃ C : ℝ, 1 ≤ C ∧
