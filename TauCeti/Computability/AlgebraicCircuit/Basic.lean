@@ -36,9 +36,10 @@ structure theorems on homogenization and partial derivatives are stated in terms
   circuit exactly when each entry is such a step of a straight-line program.
 * `TauCeti.Circuit.exists_val_append`, `TauCeti.Circuit.exists_val_snoc`: concatenating two
   circuits, and appending one gate to a circuit.
-* `TauCeti.Computes.mono`, `TauCeti.Computes.add`, `TauCeti.Computes.mul`,
-  `TauCeti.Computes.aeval`: padding, sums and products of circuits, and substitution of
-  variables and constants for the variables.
+* `TauCeti.Computes.mono`, `TauCeti.Computes.gate₂`, `TauCeti.Computes.add`,
+  `TauCeti.Computes.mul`, `TauCeti.Computes.aeval`: padding, a binary gate applied to two
+  computed polynomials, sums and products, and substitution of variables and constants for the
+  variables.
 * `TauCeti.Computes.totalDegree_le`: a polynomial computed with `s` gates has total degree at
   most `2 ^ (s - 1)`.
 
@@ -280,11 +281,14 @@ theorem totalDegree_val_le (c : Circuit V R s) (k : Fin s) :
       (ih _ i.isLt).trans (Nat.pow_le_pow_right two_pos (Nat.le_sub_one_of_lt i.isLt))
     rw [val_apply]
     rcases c k with v | a | ⟨i, j⟩ | ⟨i, j⟩
-    · exact (totalDegree_X_le v).trans (Nat.one_le_two_pow)
-    · simp
-    · exact (totalDegree_add _ _).trans <| max_le ((ih' i).trans (Nat.pow_le_pow_right two_pos
+    · rw [Gate.eval_var]
+      exact (totalDegree_X_le v).trans (Nat.one_le_two_pow)
+    · simp only [Gate.eval_const, totalDegree_C, zero_le]
+    · rw [Gate.eval_add]
+      exact (totalDegree_add _ _).trans <| max_le ((ih' i).trans (Nat.pow_le_pow_right two_pos
         (Nat.sub_le _ _))) ((ih' j).trans (Nat.pow_le_pow_right two_pos (Nat.sub_le _ _)))
-    · refine (totalDegree_mul _ _).trans ((add_le_add (ih' i) (ih' j)).trans_eq ?_)
+    · rw [Gate.eval_mul]
+      refine (totalDegree_mul _ _).trans ((add_le_add (ih' i) (ih' j)).trans_eq ?_)
       have : 0 < (k : ℕ) := i.pos
       rw [← two_mul, ← pow_succ', Nat.sub_add_cancel this]
 
@@ -357,12 +361,14 @@ theorem computes_one_iff : Computes f 1 ↔ IsProjEntry f := by
   · rintro ⟨c, k, rfl⟩
     rw [Fin.fin_one_eq_zero k, Circuit.val_apply]
     rcases c 0 with v | a | ⟨i, _⟩ | ⟨i, _⟩
-    · exact isProjEntry_X v
-    · exact isProjEntry_C a
+    · rw [Gate.eval_var]
+      exact isProjEntry_X v
+    · rw [Gate.eval_const]
+      exact isProjEntry_C a
     all_goals exact i.elim0
   · rintro (⟨v, rfl⟩ | ⟨a, rfl⟩)
-    · exact ⟨fun _ ↦ .var v, 0, by rw [Circuit.val_apply]; rfl⟩
-    · exact ⟨fun _ ↦ .const a, 0, by rw [Circuit.val_apply]; rfl⟩
+    · exact ⟨fun _ ↦ .var v, 0, by rw [Circuit.val_apply, Gate.eval_var]⟩
+    · exact ⟨fun _ ↦ .const a, 0, by rw [Circuit.val_apply, Gate.eval_const]⟩
 
 theorem computes_X (v : V) : Computes (X v : MvPolynomial V R) 1 :=
   computes_one_iff.mpr (isProjEntry_X v)
@@ -405,25 +411,30 @@ theorem computesAll_const_iff {ι : Type*} [Nonempty ι] :
   · rintro ⟨c, k, hk⟩
     exact ⟨c, fun _ ↦ ⟨k, hk⟩⟩
 
-/-- If `f` is computed with `s` gates and `g` with `t` gates, then `f + g` is computed with
-`s + t + 1` gates. -/
-theorem Computes.add (hf : Computes f s) (hg : Computes g t) :
-    Computes (f + g) (s + t + 1) := by
+/-- If `f` is computed with `s` gates and `g` with `t` gates, and the binary gate `op i j`
+evaluates to `F (l i) (l j)`, then `F f g` is computed with `s + t + 1` gates: concatenate the
+two circuits and append `op`. -/
+theorem Computes.gate₂ (hf : Computes f s) (hg : Computes g t)
+    (op : Fin (s + t) → Fin (s + t) → Gate V R (s + t))
+    (F : MvPolynomial V R → MvPolynomial V R → MvPolynomial V R)
+    (hop : ∀ i j l, (op i j).eval l = F (l i) (l j)) : Computes (F f g) (s + t + 1) := by
   obtain ⟨c₁, k₁, rfl⟩ := hf
   obtain ⟨c₂, k₂, rfl⟩ := hg
   obtain ⟨c, hc₁, hc₂⟩ := c₁.exists_val_append c₂
-  obtain ⟨c', -, hc'⟩ := c.exists_val_snoc (.add (Fin.castAdd t k₁) (Fin.natAdd s k₂))
-  exact ⟨c', Fin.last _, by rw [hc', Gate.eval_add, hc₁, hc₂]⟩
+  obtain ⟨c', -, hc'⟩ := c.exists_val_snoc (op (Fin.castAdd t k₁) (Fin.natAdd s k₂))
+  exact ⟨c', Fin.last _, by rw [hc', hop, hc₁, hc₂]⟩
+
+/-- If `f` is computed with `s` gates and `g` with `t` gates, then `f + g` is computed with
+`s + t + 1` gates. -/
+theorem Computes.add (hf : Computes f s) (hg : Computes g t) :
+    Computes (f + g) (s + t + 1) :=
+  hf.gate₂ hg .add (· + ·) Gate.eval_add
 
 /-- If `f` is computed with `s` gates and `g` with `t` gates, then `f * g` is computed with
 `s + t + 1` gates. -/
 theorem Computes.mul (hf : Computes f s) (hg : Computes g t) :
-    Computes (f * g) (s + t + 1) := by
-  obtain ⟨c₁, k₁, rfl⟩ := hf
-  obtain ⟨c₂, k₂, rfl⟩ := hg
-  obtain ⟨c, hc₁, hc₂⟩ := c₁.exists_val_append c₂
-  obtain ⟨c', -, hc'⟩ := c.exists_val_snoc (.mul (Fin.castAdd t k₁) (Fin.natAdd s k₂))
-  exact ⟨c', Fin.last _, by rw [hc', Gate.eval_mul, hc₁, hc₂]⟩
+    Computes (f * g) (s + t + 1) :=
+  hf.gate₂ hg .mul (· * ·) Gate.eval_mul
 
 /-- Substituting a projection entry for every variable keeps the number of gates. -/
 theorem Computes.aeval (hf : Computes f s) {σ : V → MvPolynomial W R}
