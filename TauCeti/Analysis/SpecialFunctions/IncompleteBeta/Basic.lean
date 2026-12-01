@@ -410,20 +410,11 @@ theorem integral_Ioo_rpow_one_sub_rpow_tail_eq {a b u0 : ℝ} (ha : 0 < a) (hb :
   · simp [Set.Ioo_eq_empty (not_lt.2 hu01),
       regularizedIncompleteBeta_eq_one_of_one_le ha.le hb hu01]
   let k : ℝ → ℝ := fun u => u ^ (a - 1) * (1 - u) ^ (b - 1)
-  have hmem11 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
   have hmemu0 : u0 ∈ Icc (0 : ℝ) 1 := ⟨hu00, by linarith⟩
-  have hII : IntervalIntegrable k volume 0 1 :=
-    intervalIntegrable_rpow_mul_one_sub_rpow ha hb
   have hIIu : IntervalIntegrable k volume 0 u0 :=
     intervalIntegrable_rpow_mul_one_sub_rpow ha hb
-  have hmemu0' : u0 ∈ Set.uIcc (0 : ℝ) 1 := by
-    rw [Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
-    exact hmemu0
-  have hmem11' : (1 : ℝ) ∈ Set.uIcc (0 : ℝ) 1 := by
-    rw [Set.uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
-    exact hmem11
   have hII1 : IntervalIntegrable k volume u0 1 :=
-    hII.mono_set (Set.uIcc_subset_uIcc hmemu0' hmem11')
+    intervalIntegrable_rpow_mul_one_sub_rpow ha hb
   have h41 : Ioo u0 1 =ᵐ[volume] Ioc u0 1 :=
     Ioo_ae_eq_Ioc' Real.volume_singleton
   have h4 : ∫ u in Ioo u0 1, k u = ∫ u in u0..(1 : ℝ), k u := by

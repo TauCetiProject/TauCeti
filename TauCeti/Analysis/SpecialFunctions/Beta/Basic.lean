@@ -803,7 +803,7 @@ theorem integral_rpow_div_one_add_sq (hs : 0 < s) (hs2 : s < 2) :
 `∫ y in Ioi 0, y ^ (s - 1) / (y ^ 2 + t ^ 2) = |t| ^ (s - 2) * π / (2 * sin (π * s / 2))`.
 For `t = 0` both sides vanish: the integrand `y ^ (s - 3)` is not integrable at `0`, and
 `0 ^ (s - 2) = 0` because `s ≠ 2`. -/
-theorem integral_rpow_div_sq_add_sq (hs : 0 < s) (hs2 : s < 2) {t : ℝ} :
+theorem integral_rpow_div_sq_add_sq (hs : 0 < s) (hs2 : s < 2) (t : ℝ) :
     ∫ y in Ioi (0 : ℝ), y ^ (s - 1) / (y ^ 2 + t ^ 2) =
       |t| ^ (s - 2) * (Real.pi / (2 * Real.sin (Real.pi * s / 2))) := by
   by_cases ht : t = 0
@@ -834,7 +834,7 @@ the positive half-line. -/
 theorem integrableOn_rpow_div_sq_add_sq (hs : 0 < s) (hs2 : s < 2) {t : ℝ} (ht : t ≠ 0) :
     IntegrableOn (fun y : ℝ ↦ y ^ (s - 1) / (y ^ 2 + t ^ 2)) (Ioi 0) := by
   refine Integrable.of_integral_ne_zero ?_
-  rw [integral_rpow_div_sq_add_sq hs hs2]
+  rw [integral_rpow_div_sq_add_sq hs hs2 t]
   have : 0 < Real.sin (Real.pi * s / 2) :=
     Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])
   positivity
@@ -859,7 +859,7 @@ theorem integral_rpow_mul_div_sq_add_sq_sub_inv (hs : 0 < s) (hs2 : s < 2) (t : 
       field_simp
       ring
     _ = _ := by
-      rw [integral_const_mul, integral_rpow_div_sq_add_sq hs hs2, ← sq_abs t,
+      rw [integral_const_mul, integral_rpow_div_sq_add_sq hs hs2 t, ← sq_abs t,
         Real.rpow_sub ht', Real.rpow_two]
       field_simp
 
@@ -890,8 +890,8 @@ private theorem integral_rpow_mul_div_sq_add_sq_sub_div_one_add_sq_of_one_lt (hs
     _ = _ := by
       rw [integral_sub ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul t)
         ((integrableOn_rpow_div_sq_add_sq h0 h2 ht).const_mul _),
-        integral_const_mul, integral_const_mul, integral_rpow_div_sq_add_sq h0 h2,
-        integral_rpow_div_sq_add_sq h0 h2, abs_one, Real.one_rpow, hsin]
+        integral_const_mul, integral_const_mul, integral_rpow_div_sq_add_sq h0 h2 1,
+        integral_rpow_div_sq_add_sq h0 h2 t, abs_one, Real.one_rpow, hsin]
       have key : t ^ 3 * |t| ^ (s - 1 - 2) = t * |t| ^ (s - 1) := by
         rw [show t ^ 3 = t * |t| ^ 2 by rw [sq_abs]; ring, Real.rpow_sub ht' (s - 1),
           Real.rpow_two]
@@ -923,8 +923,8 @@ theorem integral_rpow_mul_div_sq_add_sq_sub_div_one_add_sq (hs : -1 < s) (hs3 : 
       _ = _ := by
         rw [integral_sub ((integrableOn_rpow_div_sq_add_sq h0 h2 ht).const_mul t)
           ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul t),
-          integral_const_mul, integral_const_mul, integral_rpow_div_sq_add_sq h0 h2,
-          integral_rpow_div_sq_add_sq h0 h2, abs_one, Real.one_rpow, hsin,
+          integral_const_mul, integral_const_mul, integral_rpow_div_sq_add_sq h0 h2 t,
+          integral_rpow_div_sq_add_sq h0 h2 1, abs_one, Real.one_rpow, hsin,
           show s + 1 - 2 = s - 1 by ring]
         ring
   · exact integral_rpow_mul_div_sq_add_sq_sub_div_one_add_sq_of_one_lt hs3 hs1 ht
@@ -1016,7 +1016,7 @@ private theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt {
         ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul a),
         integral_const_mul, integral_const_mul,
         integral_rpow_div_add (α - 1) a h0 (by linarith) ha,
-        integral_rpow_div_sq_add_sq h0 h2, abs_one, one_rpow, hsin, hsin', hp ha]
+        integral_rpow_div_sq_add_sq h0 h2 1, abs_one, one_rpow, hsin, hsin', hp ha]
       ring
 
 open Real in
@@ -1051,7 +1051,7 @@ theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq {α a : ℝ}
         rw [integral_add ((integrableOn_rpow_div_add α a hα h1 ha).const_mul (-a))
           ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul a),
           integral_const_mul, integral_const_mul, integral_rpow_div_add α a hα h1 ha,
-          integral_rpow_div_sq_add_sq h0 h2, abs_one, one_rpow, hsin,
+          integral_rpow_div_sq_add_sq h0 h2 1, abs_one, one_rpow, hsin,
           rpow_sub_one ha.ne']
         field_simp
   · exact integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt h1 hα2 ha
