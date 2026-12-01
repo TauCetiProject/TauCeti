@@ -9,7 +9,6 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Data.Matrix.Composition
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Algebra.MonoidAlgebra.Module
-import Mathlib.Algebra.Polynomial.Inductions
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Adjugate
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Data.Matrix.Basis
