@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
 public import Mathlib.Combinatorics.Additive.Energy
 import Mathlib.Data.ZMod.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
@@ -49,7 +51,7 @@ the quadruples with `(a₂, b₂) = (a₁, b₁)` or `(a₂, b₂) = (b₁, a₁
 
 public section
 
-open scoped Combinatorics.Additive
+open scoped Combinatorics.Additive Pointwise
 
 namespace Finset
 
@@ -93,7 +95,37 @@ theorem isSidon_empty : IsSidon (∅ : Finset G) := by
 theorem isSidon_singleton (a : G) : IsSidon {a} := by
   simp [isSidon_iff]
 
+/-- The image of a Sidon set under a map `f` that reflects equalities of sums on it,
+`f a + f b = f c + f d → a + b = c + d`, is a Sidon set. -/
+theorem IsSidon.image {H : Type*} [Add H] [DecidableEq H] {f : G → H} (hA : IsSidon A)
+    (hsum : ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ A, ∀ d ∈ A, f a + f b = f c + f d → a + b = c + d) :
+    IsSidon (A.image f) := by
+  simp only [isSidon_iff, forall_mem_image]
+  intro a ha b hb c hc d hd h
+  rcases hA a ha b hb c hc d hd (hsum a ha b hb c hc d hd h) with h' | h'
+  · exact .inl ⟨congrArg f h'.1, congrArg f h'.2⟩
+  · exact .inr ⟨congrArg f h'.1, congrArg f h'.2⟩
+
 end Add
+
+section AddCancelCommMonoid
+
+variable [AddCancelCommMonoid G] [DecidableEq G] {A : Finset G}
+
+/-- A translate of `A` is a Sidon set if and only if `A` is. -/
+@[simp]
+theorem isSidon_vadd_finset (x : G) : IsSidon (x +ᵥ A) ↔ IsSidon A := by
+  have hcancel {a b c d : G} : x + a + (x + b) = x + c + (x + d) ↔ a + b = c + d := by
+    rw [add_add_add_comm, add_add_add_comm x c, add_right_inj]
+  refine ⟨fun hA a ha b hb c hc d hd h => ?_, fun hA => ?_⟩
+  · rcases hA.eq_and_eq_or_eq_and_eq (vadd_mem_vadd_finset ha) (vadd_mem_vadd_finset hb)
+      (vadd_mem_vadd_finset hc) (vadd_mem_vadd_finset hd) (hcancel.2 h) with h' | h'
+    · exact .inl ⟨add_left_cancel h'.1, add_left_cancel h'.2⟩
+    · exact .inr ⟨add_left_cancel h'.1, add_left_cancel h'.2⟩
+  · rw [← image_vadd]
+    exact hA.image fun _ _ _ _ _ _ _ _ h => hcancel.1 h
+
+end AddCancelCommMonoid
 
 /-- In an abelian group, `A` is a Sidon set if and only if every difference `a - b` of two
 distinct elements of `A` determines `a` and `b`. -/
@@ -120,60 +152,62 @@ section AddCommMonoid
 
 variable [AddCommMonoid G] [DecidableEq G] {A : Finset G}
 
+/-- The quadruples `((a, a), (b, b))` and `((a, b), (b, a))` with `a ≠ b` of elements of `A`,
+which satisfy `a₁ + b₁ = a₂ + b₂` in every commutative monoid. -/
+private def trivialQuadruples (A : Finset G) : Finset ((G × G) × G × G) :=
+  (A ×ˢ A).image (fun p : G × G => ((p.1, p.1), (p.2, p.2))) ∪
+    A.offDiag.image (fun p : G × G => ((p.1, p.2), (p.2, p.1)))
+
 /-- `A` is a Sidon set if and only if each quadruple counted by its additive energy is
 `((a, a), (b, b))` or `((a, b), (b, a))` with `a ≠ b`. -/
 private theorem isSidon_iff_filter_subset : IsSidon A ↔
-    {x ∈ (A ×ˢ A) ×ˢ A ×ˢ A | x.1.1 + x.2.1 = x.1.2 + x.2.2} ⊆
-      (A ×ˢ A).image (fun p : G × G => ((p.1, p.1), (p.2, p.2))) ∪
-        A.offDiag.image (fun p : G × G => ((p.1, p.2), (p.2, p.1))) := by
+    {x ∈ (A ×ˢ A) ×ˢ A ×ˢ A | x.1.1 + x.2.1 = x.1.2 + x.2.2} ⊆ trivialQuadruples A := by
   constructor
   · rintro hA ⟨⟨a₁, a₂⟩, b₁, b₂⟩ hx
     simp only [mem_filter, mem_product] at hx
     obtain ⟨⟨⟨ha₁, ha₂⟩, hb₁, hb₂⟩, h⟩ := hx
-    simp only [mem_union, mem_image, mem_product, mem_offDiag, Prod.exists, Prod.mk.injEq]
+    simp only [trivialQuadruples, mem_union, mem_image, mem_product, mem_offDiag, Prod.exists,
+      Prod.mk.injEq]
     have := hA a₁ ha₁ b₁ hb₁ a₂ ha₂ b₂ hb₂ h
     grind
   · intro hA a ha b hb c hc d hd h
-    have := hA (mem_filter.2 ⟨by simp [ha, hb, hc, hd], h⟩ :
-      ((a, c), (b, d)) ∈ {x ∈ (A ×ˢ A) ×ˢ A ×ˢ A | x.1.1 + x.2.1 = x.1.2 + x.2.2})
-    simp only [mem_union, mem_image, mem_product, mem_offDiag, Prod.exists, Prod.mk.injEq] at this
+    have := @hA ((a, c), (b, d)) (mem_filter.2 ⟨by simp [ha, hb, hc, hd], h⟩)
+    simp only [trivialQuadruples, mem_union, mem_image, mem_product, mem_offDiag, Prod.exists,
+      Prod.mk.injEq] at this
     grind
 
-/-- The quadruples `((a, a), (b, b))` and `((a, b), (b, a))` with `a ≠ b` satisfy
-`a₁ + b₁ = a₂ + b₂`, and there are `2|A|² - |A|` of them. -/
-private theorem card_union_add_card_eq_and_subset :
-    #((A ×ˢ A).image (fun p : G × G => ((p.1, p.1), (p.2, p.2))) ∪
-        A.offDiag.image (fun p : G × G => ((p.1, p.2), (p.2, p.1)))) + #A = 2 * #A ^ 2 ∧
-      (A ×ˢ A).image (fun p : G × G => ((p.1, p.1), (p.2, p.2))) ∪
-          A.offDiag.image (fun p : G × G => ((p.1, p.2), (p.2, p.1))) ⊆
-        {x ∈ (A ×ˢ A) ×ˢ A ×ˢ A | x.1.1 + x.2.1 = x.1.2 + x.2.2} := by
-  refine ⟨?_, ?_⟩
-  · have hdisj : Disjoint ((A ×ˢ A).image (fun p : G × G => ((p.1, p.1), (p.2, p.2))))
-        (A.offDiag.image (fun p : G × G => ((p.1, p.2), (p.2, p.1)))) := by
-      simp only [disjoint_left, mem_image, mem_product, mem_offDiag, Prod.exists]
-      grind
-    rw [card_union_of_disjoint hdisj,
-      card_image_of_injective _ (fun p q h => by simp_all [Prod.ext_iff]),
-      card_image_of_injective _ (fun p q h => by simp_all [Prod.ext_iff]), offDiag_card,
-      card_product]
-    have := Nat.le_mul_self #A
-    rw [sq]
-    omega
-  · intro x hx
-    simp only [mem_union, mem_image, mem_product, mem_offDiag, Prod.exists] at hx
-    rcases hx with ⟨a, b, ⟨ha, hb⟩, rfl⟩ | ⟨a, b, ⟨ha, hb, -⟩, rfl⟩
-    · simp [ha, hb]
-    · simp [ha, hb, add_comm]
+omit [AddCommMonoid G] in
+/-- There are `2|A|² - |A|` trivial quadruples. -/
+private theorem card_trivialQuadruples : #(trivialQuadruples A) + #A = 2 * #A ^ 2 := by
+  have hdisj : Disjoint ((A ×ˢ A).image (fun p : G × G => ((p.1, p.1), (p.2, p.2))))
+      (A.offDiag.image (fun p : G × G => ((p.1, p.2), (p.2, p.1)))) := by
+    simp only [disjoint_left, mem_image, mem_product, mem_offDiag, Prod.exists]
+    grind
+  rw [trivialQuadruples, card_union_of_disjoint hdisj,
+    card_image_of_injective _ (fun p q h => by simp_all [Prod.ext_iff]),
+    card_image_of_injective _ (fun p q h => by simp_all [Prod.ext_iff]), offDiag_card,
+    card_product]
+  have := Nat.le_mul_self #A
+  rw [sq]
+  omega
+
+/-- The trivial quadruples are counted by the additive energy. -/
+private theorem trivialQuadruples_subset :
+    trivialQuadruples A ⊆ {x ∈ (A ×ˢ A) ×ˢ A ×ˢ A | x.1.1 + x.2.1 = x.1.2 + x.2.2} := by
+  intro x hx
+  simp only [trivialQuadruples, mem_union, mem_image, mem_product, mem_offDiag, Prod.exists] at hx
+  rcases hx with ⟨a, b, ⟨ha, hb⟩, rfl⟩ | ⟨a, b, ⟨ha, hb, -⟩, rfl⟩
+  · simp [ha, hb]
+  · simp [ha, hb, add_comm]
 
 /-- The energy identity: `A` is a Sidon set if and only if its additive energy `E[A]` satisfies
 `E[A] + |A| = 2|A|²`, that is, if and only if the only quadruples `(a₁, a₂, b₁, b₂) ∈ A⁴` with
 `a₁ + b₁ = a₂ + b₂` are the `2|A|² - |A|` ones with `(a₂, b₂) = (a₁, b₁)` or
 `(a₂, b₂) = (b₁, a₁)`. -/
 theorem isSidon_iff_addEnergy : IsSidon A ↔ E[A] + #A = 2 * #A ^ 2 := by
-  obtain ⟨hcard, hsub⟩ := card_union_add_card_eq_and_subset (A := A)
-  rw [isSidon_iff_filter_subset, addEnergy, ← hcard, Nat.add_right_cancel_iff]
-  exact ⟨fun h => congrArg card (Subset.antisymm h hsub),
-    fun h => (eq_of_subset_of_card_le hsub h.le).symm.subset⟩
+  rw [isSidon_iff_filter_subset, addEnergy, ← card_trivialQuadruples, Nat.add_right_cancel_iff]
+  exact ⟨fun h => congrArg card (Subset.antisymm h trivialQuadruples_subset),
+    fun h => (eq_of_subset_of_card_le trivialQuadruples_subset h.le).symm.subset⟩
 
 end AddCommMonoid
 
