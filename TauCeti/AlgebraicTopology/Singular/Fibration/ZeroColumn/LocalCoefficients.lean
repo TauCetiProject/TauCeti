@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ZeroColumn.Basic
-public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EdgeTransport
+public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Edge.Transport
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Homology
 
 /-!
@@ -189,7 +189,7 @@ private lemma serreFiberLocalSystemOn_map_cellPathIn :
         (FundamentalGroupoid.mk (map 1 j fun _ ↦ 1))).inv := by
   have hpath : (cellPathIn C j).map continuous_subtypeVal = cellPath C j := by
     ext t
-    exact coe_cellPathIn_apply C j t
+    exact coe_cellPathIn_apply j t
   -- The restricted system is the pullback along the inclusion of `C`, so its transport along a
   -- path of `C` is transport along the image path in `B`.
   refine (congrArg (_ ≫ ·) ((LocalCoefficientSystem.pullback_obj_map _ _ _).trans
@@ -226,8 +226,12 @@ private lemma twistedCellularDifferential_zero_eq :
       ⟨_, map_mem_skeletonLT_one C j (by norm_num : |(1 : ℝ)| = 1)⟩]
   erw [Preadditive.comp_sub, twistedZeroCellChain_def, twistedZeroCellChain_def]
   rw [fiberHomologyToTwistedZeroChains_def, fiberHomologyToTwistedZeroChains_def]
-  -- Both classes over the end points are the classes of the coefficients in `H₀(X⁰, X⁻¹; Hq(F))`;
-  -- at `χⱼ(1)` the transport is moved from `C` to the base.
+  -- Both classes over the end points are the classes of the coefficients in `H₀(X⁰, X⁻¹; Hq(F))`.
+  -- At `χⱼ(-1)` the two sides agree by `rfl`: after unfolding `twistedZeroCellChain` and
+  -- `fiberHomologyToTwistedZeroChains`, both are the same fibre identification followed by
+  -- `ιTwistedHomology₀` at that point of the `0`-skeleton, presented once as a point of `C` with a
+  -- membership proof and once as a point of `skeletonObj C 1`; the two presentations agree up to
+  -- subtype eta. At `χⱼ(1)` the transport is moved from `C` to the base.
   exact congrArg₂ (· - ·) rfl ((Category.assoc _ _ _).symm.trans
     ((congrArg (· ≫ _) (serreFiberLocalSystemOn_map_cellPathIn j R hp q)).trans
       (Category.assoc _ _ _)))

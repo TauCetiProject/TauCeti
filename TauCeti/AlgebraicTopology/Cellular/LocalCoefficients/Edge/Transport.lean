@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Coproduct
-public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EdgeIncidence
+public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Edge.Incidence
 
 /-!
 # The cellular differential of a `1`-cell as a transport difference
@@ -41,7 +41,6 @@ cellular complex of the circle with local coefficients
 
 ## Main definitions
 
-* `TauCeti.cellPathIn C j`: the path of the `1`-cell `j` in `C`.
 * `TauCeti.twistedZeroCellChain C L x hx`: the class in `H₀(X⁰, X⁻¹; L)` of a coefficient over a
   point `x` of the `0`-skeleton.
 * `TauCeti.twistedOneCellChain C L j`: a coefficient over the end point `χⱼ(-1)`, read as a
@@ -76,51 +75,12 @@ namespace TauCeti
 
 variable {R : Type u} [Ring R]
 
-section Path
-
-variable {X : Type w} [TopologicalSpace X] {D : Set X} (C : Set X) [RelCWComplex C D]
-
-/-- The points `χⱼ(c)`, `|c| ≤ 1`, of the closed `1`-cell `j` lie in `C`; among them are its end
-points `χⱼ(∓1)`. -/
-lemma map_const_mem_complex (j : cell C 1) (c : ℝ) (hc : |c| ≤ 1) :
-    map 1 j (fun _ ↦ c) ∈ C :=
-  closedCell_subset_complex 1 j ⟨_, by
-    rwa [mem_closedBall_zero_iff, pi_norm_const, Real.norm_eq_abs], rfl⟩
-
-/-- **The path of a `1`-cell in `C`**: the characteristic map of `j` read on `[-1, 1]`, from the end
-point `χⱼ(-1)` to the end point `χⱼ(1)`. Its image in `X` is `TauCeti.cellPath C j`. -/
-def cellPathIn (j : cell C 1) :
-    Path (⟨map 1 j fun _ ↦ -1, map_const_mem_complex C j (-1) (by norm_num)⟩ : C)
-      ⟨map 1 j fun _ ↦ 1, map_const_mem_complex C j 1 (by norm_num)⟩ where
-  toFun t := ⟨map 1 j fun _ ↦ 2 * (t : ℝ) - 1,
-    map_const_mem_complex C j _ (unitInterval.abs_two_mul_sub_one_le_one t)⟩
-  continuous_toFun := by
-    refine Continuous.subtype_mk ?_ _
-    rw [show (fun t : unitInterval ↦ map 1 j fun _ ↦ 2 * (t : ℝ) - 1) = cellPath C j from
-      funext fun t ↦ (cellPath_apply j t).symm]
-    exact (cellPath C j).continuous
-  source' := Subtype.ext (by norm_num)
-  target' := Subtype.ext (by norm_num)
-
-@[simp]
-lemma coe_cellPathIn_apply (j : cell C 1) (t : unitInterval) :
-    (cellPathIn C j t : X) = cellPath C j t :=
-  (cellPath_apply j t).symm
-
-end Path
-
 variable {X : Type w} [TopologicalSpace X] [T2Space X] {D : Set X} (C : Set X) [RelCWComplex C D]
   (L : LocalCoefficientSystem.{u, w, max w v} R (TopCat.of C))
 
-/-! ### The characteristic map of a `1`-cell into `C` -/
+/-! ### Transport along the characteristic map of a `1`-cell -/
 
 section CharacteristicMap
-
-/-- The characteristic map of an `n`-cell, as a continuous map from the disk to `C`. -/
-private def characteristicCellMapIn {n : ℕ} (j : cell C n) :
-    C(TopCat.disk.{w} n, TopCat.of C) :=
-  (ContinuousMap.inclusion (skeletonLT C ((n + 1 : ℕ) : ℕ∞)).subset_complex).comp
-    (TopPair.Hom.fst (characteristicCellPairMap C j)).hom
 
 /-- Along the characteristic map of a `1`-cell, the pulled-back local system acts by `L` on the
 image path classes in `C`. -/
@@ -131,40 +91,6 @@ private lemma map_pullback_characteristicCellPairMap (j : cell C 1)
       L.map ((FundamentalGroupoid.map (characteristicCellMapIn C j)).map δ) := by
   -- Both sides are transport along the same path of `C`, once the pullbacks are unfolded.
   induction δ using Path.Homotopic.Quotient.ind with | mk γ => rfl
-
-/-- The characteristic map of a `1`-cell sends `-e₀` to the end point `χⱼ(-1)`. -/
-private lemma characteristicCellMapIn_sphereMinus (j : cell C 1) :
-    characteristicCellMapIn C j ((diskBoundaryPair.{w} 1).map sphereMinus) =
-      ⟨map 1 j fun _ ↦ -1, map_const_mem_complex C j (-1) (by norm_num)⟩ :=
-  Subtype.ext (characteristicCellMap_sphereMinus C j)
-
-/-- The characteristic map of a `1`-cell sends `e₀` to the end point `χⱼ(1)`. -/
-private lemma characteristicCellMapIn_spherePlus (j : cell C 1) :
-    characteristicCellMapIn C j ((diskBoundaryPair.{w} 1).map spherePlus) =
-      ⟨map 1 j fun _ ↦ 1, map_const_mem_complex C j 1 (by norm_num)⟩ :=
-  Subtype.ext (characteristicCellMap_spherePlus C j)
-
-/-- Through the characteristic map of a `1`-cell into `C`, a path class in `D¹` between the poles
-is the class of the path of the cell. -/
-private lemma map_characteristicCellMapIn_eq_cellPathIn (j : cell C 1)
-    (δ : FundamentalGroupoid.mk ((diskBoundaryPair.{w} 1).map sphereMinus) ⟶
-      FundamentalGroupoid.mk ((diskBoundaryPair.{w} 1).map spherePlus)) :
-    (FundamentalGroupoid.map (characteristicCellMapIn C j)).map δ =
-      eqToHom (congrArg FundamentalGroupoid.mk (characteristicCellMapIn_sphereMinus C j)) ≫
-        (Path.Homotopic.Quotient.mk (cellPathIn C j) : FundamentalGroupoid.mk _ ⟶
-          FundamentalGroupoid.mk _) ≫
-        eqToHom
-          (congrArg FundamentalGroupoid.mk (characteristicCellMapIn_spherePlus C j).symm) := by
-  obtain rfl : δ = Path.Homotopic.Quotient.mk diskSegment :=
-    Subsingleton.elim (α := Path.Homotopic.Quotient _ _) _ _
-  have hpath : diskSegment.map (characteristicCellMapIn C j).continuous =
-      (cellPathIn C j).cast (characteristicCellMapIn_sphereMinus C j)
-        (characteristicCellMapIn_spherePlus C j) := by
-    ext t
-    exact (characteristicCellMap_one_apply C j _).trans
-      (congrArg (fun a ↦ map 1 j fun _ ↦ a) (diskSegment_coord t))
-  exact (congrArg Path.Homotopic.Quotient.mk hpath).trans
-    (FundamentalGroupoid.conj_eqToHom (p := Path.Homotopic.Quotient.mk (cellPathIn C j)) _ _).symm
 
 /-- A path class in `D¹` from the centre to a point. -/
 private def diskPathClass (x : TopCat.disk.{w} 1) :
@@ -219,7 +145,7 @@ lemma twistedZeroCellChain_def (x : C) (hx : (x : X) ∈ (skeletonLT C ((1 : ℕ
 /-- The identification of the fibre of the pulled-back local system at the centre of `D¹` with
 the fibre of `L` over the end point `χⱼ(-1)` of a `1`-cell, by transport along the cell from the
 centre to `-e₀`. -/
-private def cellCentreIso (j : cell C 1) :
+private def cellCenterIso (j : cell C 1) :
     ((LocalCoefficientSystem.pullback (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
         (skeletonSystem C L (1 + 1))).obj (FundamentalGroupoid.mk (diskCenter.{w} 1)) ≅
       L.obj (FundamentalGroupoid.mk
@@ -229,8 +155,8 @@ private def cellCentreIso (j : cell C 1) :
         (diskPathClass ((diskBoundaryPair.{w} 1).map sphereMinus)) ≫
       eqToHom (congrArg FundamentalGroupoid.mk (characteristicCellMapIn_sphereMinus C j))))
 
-private lemma cellCentreIso_hom (j : cell C 1) :
-    (cellCentreIso C L j).hom =
+private lemma cellCenterIso_hom (j : cell C 1) :
+    (cellCenterIso C L j).hom =
       L.map ((FundamentalGroupoid.map (characteristicCellMapIn C j)).map
           (diskPathClass ((diskBoundaryPair.{w} 1).map sphereMinus)) ≫
         eqToHom (congrArg FundamentalGroupoid.mk (characteristicCellMapIn_sphereMinus C j))) :=
@@ -243,7 +169,7 @@ def twistedOneCellChain (j : cell C 1) :
     L.obj (FundamentalGroupoid.mk
         ⟨map 1 j fun _ ↦ -1, map_const_mem_complex C j (-1) (by norm_num)⟩) ⟶
       twistedCellularChainGroup C L 1 :=
-  (cellCentreIso C L j).inv ≫
+  (cellCenterIso C L j).inv ≫
     (twistedHomologyDiskBoundaryPairIso 1 ((LocalCoefficientSystem.pullback
       (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
         (skeletonSystem C L (1 + 1)))).inv ≫
@@ -251,7 +177,7 @@ def twistedOneCellChain (j : cell C 1) :
 
 private lemma twistedOneCellChain_def (j : cell C 1) :
     twistedOneCellChain C L j =
-      (cellCentreIso C L j).inv ≫
+      (cellCenterIso C L j).inv ≫
         (twistedHomologyDiskBoundaryPairIso 1 ((LocalCoefficientSystem.pullback
           (TopPair.Hom.fst (characteristicCellPairMap C j)).hom).obj
             (skeletonSystem C L (1 + 1)))).inv ≫
@@ -306,8 +232,8 @@ theorem twistedOneCellChain_comp_twistedCellularDifferential_zero (j : cell C 1)
       (map_mem_skeletonLT_one C j (by norm_num)) (characteristicCellMapIn_sphereMinus C j),
     pullback_map_comp_ιTwistedHomology₀_eq C L j spherePlus _
       (map_mem_skeletonLT_one C j (by norm_num)) (characteristicCellMapIn_spherePlus C j),
-    ← map_diskPathClass_comp_cellPathIn, ← Category.assoc, ← cellCentreIso_hom, Functor.map_comp,
-    ← cellCentreIso_hom]
+    ← map_diskPathClass_comp_cellPathIn, ← Category.assoc, ← cellCenterIso_hom, Functor.map_comp,
+    ← cellCenterIso_hom]
   -- The implicit objects of the goal still mention the pulled-back system on the disk pair, which
   -- is not type-correct at instance transparency, so `rw` cannot see the composites; `erw`
   -- rewrites at default transparency.
@@ -361,7 +287,7 @@ tails of the `1`-cells.** The maps `TauCeti.twistedOneCellChain C L j` exhibit `
 the coproduct of the fibres `L(χⱼ(-1))`. -/
 def isColimitCofanTwistedOneCellChain :
     IsColimit (Cofan.mk (twistedCellularChainGroup C L 1) (twistedOneCellChain C L)) :=
-  ((IsColimit.precomposeHomEquiv (Discrete.natIso fun j ↦ (cellCentreIso C L j.as).symm ≪≫
+  ((IsColimit.precomposeHomEquiv (Discrete.natIso fun j ↦ (cellCenterIso C L j.as).symm ≪≫
       (twistedHomologyDiskBoundaryPairIso 1 _).symm) _).symm
     (isColimitCofanTwistedHomologyMapCharacteristicCellPairMap C L 1)).ofIsoColimit
     (Cofan.ext (Iso.refl _) fun _ ↦ (Category.comp_id _).trans (Category.assoc _ _ _))
