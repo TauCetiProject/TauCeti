@@ -218,7 +218,8 @@ theorem exists_differentiable_eqOn_gammaFactor_of_ramified
       EqOn (gammaFactor ω μ ψ) G {s | s.re + characterExponent K ω < 1} := by
   by_cases hψ : Continuous ψ ∧ ψ ≠ 1
   swap
-  · exact ⟨0, differentiable_const 0, fun s hs ↦ gammaFactor_eq_zero_of_not ω μ ψ hψ hs⟩
+  · exact ⟨0, differentiable_const 0, fun s hs ↦
+      gammaFactor_eq_zero_of_not_continuous_and_ne_one ω μ ψ hψ hs⟩
   obtain ⟨hψ, h1⟩ := hψ
   have hω' : ¬ unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
   have hl := isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ μ
@@ -242,7 +243,7 @@ theorem exists_differentiable_eqOn_mul_gammaFactor_of_unramified
   by_cases hψ : Continuous ψ ∧ ψ ≠ 1
   swap
   · exact ⟨0, differentiable_const 0, fun s hs ↦ by
-      simp [gammaFactor_eq_zero_of_not ω μ ψ hψ hs]⟩
+      simp [gammaFactor_eq_zero_of_not_continuous_and_ne_one ω μ ψ hψ hs]⟩
   obtain ⟨hψ, h1⟩ := hψ
   have hω' : unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
   have hl := isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ μ

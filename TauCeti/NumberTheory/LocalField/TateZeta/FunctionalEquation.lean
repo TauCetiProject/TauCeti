@@ -10,8 +10,7 @@ public import TauCeti.NumberTheory.LocalField.TateZeta.Nonarchimedean
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Complex.Convex
+import TauCeti.Analysis.Complex.HalfPlaneIdentity
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.NormedField
@@ -142,7 +141,7 @@ private theorem localZetaIntegral_mul_fourier_eq (hψ : Continuous ψ) (h1 : ψ 
   have := (Units.isEmbedding_val₀ (G₀ := K)).secondCountableTopology
   have hψ' := AddChar.continuous_inv hψ
   have hgl := AddChar.isLocallyConstant_fourierIntegral hψ' μ hgc
-  have hgcc := AddChar.hasCompactSupport_fourierIntegral hψ' (inv_ne_one.2 h1) μ hg hgc
+  have hgcc := AddChar.hasCompactSupport_fourierIntegral (inv_ne_one.2 h1) μ hg hgc
   have hA := localZetaIntegral_convergent ν ω hf hfc hs₀
   have hB := localZetaIntegral_convergent ν ω⁻¹ hgl.continuous hgcc
     (one_sub_re_add_characterExponent_inv_pos hs₁)
@@ -182,8 +181,7 @@ private theorem localZetaIntegral_fourierIntegral_eq_zero [μ.IsAddRightInvarian
   rcases not_and_or.1 hψ with hψ | h1
   · simp [localZetaIntegral_def,
       AddChar.fourierIntegral_eq_zero_of_not_continuous
-        (fun h ↦ hψ (by simpa using AddChar.continuous_inv (ψ := ψ⁻¹) h)) μ hf hfc
-        (Units.ne_zero _)]
+        (mt AddChar.continuous_inv_iff.1 hψ) μ hf hfc (Units.ne_zero _)]
   obtain rfl := not_ne_iff.1 h1
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
   refine localZetaIntegral_eq_zero_of_comp_mul_left ν _ ω⁻¹
@@ -270,14 +268,9 @@ theorem isLocallyConstant_fourierIntegral_gammaTestFunction {ψ : AddChar K Circ
 `ψ`: for a discontinuous one, it vanishes off `0`. -/
 theorem hasCompactSupport_fourierIntegral_gammaTestFunction {ψ : AddChar K Circle}
     (h1 : ψ ≠ 1) (μ : Measure K) [μ.IsAddRightInvariant] :
-    HasCompactSupport (𝓕[ψ, μ] (gammaTestFunction ω)) := by
-  by_cases hψ : Continuous ψ
-  · exact AddChar.hasCompactSupport_fourierIntegral (AddChar.continuous_inv hψ) (inv_ne_one.2 h1)
-      μ (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω)
-  · exact HasCompactSupport.intro isCompact_singleton fun y hy ↦
-      AddChar.fourierIntegral_eq_zero_of_not_continuous
-        (fun h ↦ hψ (by simpa using AddChar.continuous_inv (ψ := ψ⁻¹) h)) μ
-        (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω) hy
+    HasCompactSupport (𝓕[ψ, μ] (gammaTestFunction ω)) :=
+  AddChar.hasCompactSupport_fourierIntegral (inv_ne_one.2 h1) μ
+    (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω)
 
 /-- The zeta integral of Tate's test vector is the volume of `U(K, c(ω))`, for every `s`. -/
 @[simp]
@@ -360,7 +353,8 @@ omit [μ.IsAddHaarMeasure] in
 variable (ψ) in
 /-- **Outside Tate's setting the gamma factor vanishes.** For `ψ` trivial or discontinuous,
 `γ(s, ω, ψ) = 0` on the half-plane `re s + r < 1`, where `r` is the exponent of `ω`. -/
-theorem gammaFactor_eq_zero_of_not [μ.IsAddRightInvariant] (hψ : ¬ (Continuous ψ ∧ ψ ≠ 1))
+theorem gammaFactor_eq_zero_of_not_continuous_and_ne_one [μ.IsAddRightInvariant]
+    (hψ : ¬ (Continuous ψ ∧ ψ ≠ 1))
     {s : ℂ} (hs : s.re + characterExponent K ω < 1) : gammaFactor ω μ ψ s = 0 := by
   rw [gammaFactor, localZetaIntegral_fourierIntegral_eq_zero μ (unitsHaar K) hψ ω
     (isLocallyConstant_gammaTestFunction ω) (hasCompactSupport_gammaTestFunction ω) hs, zero_div]
@@ -380,7 +374,8 @@ theorem differentiableOn_gammaFactor [μ.IsAddRightInvariant] :
     exact (hd.comp (s := {s | s.re + characterExponent K ω < 1})
       ((differentiable_const 1).sub differentiable_id).differentiableOn
       fun s hs ↦ one_sub_re_add_characterExponent_inv_pos hs).div_const _
-  · exact (differentiableOn_const 0).congr fun s hs ↦ gammaFactor_eq_zero_of_not ω μ ψ hψ hs
+  · exact (differentiableOn_const 0).congr fun s hs ↦
+      gammaFactor_eq_zero_of_not_continuous_and_ne_one ω μ ψ hψ hs
 
 /-! ### The unramified gamma factor -/
 
@@ -410,29 +405,20 @@ theorem gammaFactor_of_unramified (hψ : Continuous ψ) (h1 : ψ ≠ 1)
       localZetaIntegral_unitsHaar_indicator_integer_of_unramified hω hϖ hs₀,
       ContinuousMonoidHom.inv_apply, Units.val_inv_eq_inv_val] at hFE
     rw [hFE, mul_left_comm, mul_inv_cancel₀ hX, mul_one]
-  -- Both sides are holomorphic on the connected half-plane `U` and agree near `1 / 2 - r`, so
-  -- they agree on `U` by the identity theorem.
-  set U := {s : ℂ | s.re + r < 1}
-  have hc : Continuous fun s : ℂ ↦ s.re + r := continuous_re.add continuous_const
-  have hU : IsOpen U := isOpen_lt hc continuous_const
-  have hUc : IsPreconnected U := by
-    convert (convex_halfSpace_re_lt (1 - r)).isPreconnected using 1
-    ext s
-    exact (lt_sub_iff_add_lt (b := r)).symm
+  -- Both sides are holomorphic on `re s + r < 1` and agree on the strip `0 < re s + r < 1`, so
+  -- they agree on the half-plane by the identity theorem.
   have hq : (Nat.card 𝓀[K] : ℂ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
   have hG : DifferentiableOn ℂ (fun s : ℂ ↦ (1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-s)) *
-      (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s)))⁻¹) U := by
+      (1 - (ω ϖ : ℂ)⁻¹ * (Nat.card 𝓀[K] : ℂ) ^ (-(1 - s)))⁻¹) {s | s.re + r < 1} := by
     refine .mul (by fun_prop (disch := exact Or.inl hq))
       (.inv (by fun_prop (disch := exact Or.inl hq)) fun s hs ↦ ?_)
     simpa using one_sub_apply_mul_natCard_cpow_ne_zero (ω := ω⁻¹) hϖ
       (one_sub_re_add_characterExponent_inv_pos hs)
-  have h₀ : 0 < ((1 / 2 - r : ℝ) : ℂ).re + r ∧ ((1 / 2 - r : ℝ) : ℂ).re + r < 1 := by
-    simp only [ofReal_re]
-    constructor <;> linarith
-  refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
-    ((differentiableOn_gammaFactor ω μ ψ).analyticOnNhd hU) (hG.analyticOnNhd hU) hUc h₀.2 ?_ hs₁
-  filter_upwards [continuousAt_const.eventually_lt hc.continuousAt h₀.1,
-    hc.continuousAt.eventually_lt continuousAt_const h₀.2] with s hs₀ hs₁
-  exact hstrip s hs₀ hs₁
+  have hU : {s : ℂ | s.re + r < 1} = {s | s.re < 1 - r} :=
+    Set.ext fun s ↦ (lt_sub_iff_add_lt (b := r)).symm
+  rw [hU] at hG
+  exact DifferentiableOn.eqOn_of_eqOn_re_lt (a := 1 - r) (b := -r) (by linarith)
+    (hU ▸ differentiableOn_gammaFactor ω μ ψ) hG
+    (fun s hs ↦ hstrip s (by linarith [hs.1]) (by linarith [hs.2])) (hU ▸ hs₁)
 
 end TauCeti.TateZeta
