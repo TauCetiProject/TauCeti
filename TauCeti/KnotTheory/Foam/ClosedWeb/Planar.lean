@@ -85,7 +85,7 @@ namespace TauCeti
 
 universe u v
 
-open Equiv Equiv.Perm
+open Function Equiv Equiv.Perm
 
 namespace ClosedWeb
 
@@ -180,6 +180,34 @@ theorem incident_facePerm_ne (d : W.End)
     (h : W.incident (W.endSwap d) ≠ W.incident d) :
     W.incident (W.facePerm d) ≠ W.incident d := by
   simpa only [facePerm_apply, incident_rotation] using h
+
+/-- Enumerating a face through one full period turns face traversal into cyclic successor. -/
+theorem facePerm_iterate_finRotate (d : W.End) {n : ℕ}
+    (hp : minimalPeriod W.facePerm d = n) (i : Fin n) :
+    W.facePerm (W.facePerm^[i.val] d) = W.facePerm^[(finRotate n i).val] d := by
+  subst n
+  have := i.neZero
+  rw [← iterate_succ_apply' W.facePerm, finRotate_apply, Fin.val_add, Fin.val_one',
+    Nat.add_mod_mod, iterate_mod_minimalPeriod_eq]
+
+/-- A face boundary visiting distinct vertices uses distinct interval edges. This applies
+at every length, including to multigraphs with parallel edges. -/
+theorem edge_injective_of_face_cycle {n : ℕ} (ds : Fin n → W.End)
+    (hs : ∀ i, W.facePerm (ds i) = ds (finRotate n i))
+    (hv : Injective (W.incident ∘ ds)) : Injective (Prod.fst ∘ ds) := by
+  intro i j hij
+  by_cases he : ds i = ds j
+  · exact hv (congrArg W.incident he)
+  have hswap : ds j = W.endSwap (ds i) := by
+    rw [endSwap_apply]
+    refine Prod.ext (by exact hij.symm) ?_
+    cases hbi : (ds i).2 <;> cases hbj : (ds j).2 <;>
+      simp_all [Prod.ext_iff, comp_apply]
+  have hj : finRotate n i = j := hv (by
+    simp only [comp_apply, ← hs, facePerm_apply, incident_rotation, hswap])
+  have hfix : W.rotation (ds j) = ds j := by
+    simpa only [facePerm_apply, hj, ← hswap] using hs i
+  exact (W.rotation_ne_self (ds j) hfix).elim
 
 /-- The number of faces of the compatible surface, fixed points of the face traversal
 included. -/

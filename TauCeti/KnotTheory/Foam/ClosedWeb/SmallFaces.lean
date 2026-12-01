@@ -38,15 +38,6 @@ open Function Equiv
 
 variable (W : ClosedWeb)
 
-/-- Enumerating a face through one full period turns face traversal into cyclic successor. -/
-theorem facePerm_iterate_finRotate (d : W.End) {n : ℕ}
-    (hp : minimalPeriod W.facePerm d = n) (i : Fin n) :
-    W.facePerm (W.facePerm^[i.val] d) = W.facePerm^[(finRotate n i).val] d := by
-  subst n
-  have := i.neZero
-  rw [← iterate_succ_apply' W.facePerm, finRotate_apply, Fin.val_add, Fin.val_one',
-    Nat.add_mod_mod, iterate_mod_minimalPeriod_eq]
-
 private theorem incident_opposite_ne_of_four_cycle
     (d₀ d₁ d₂ d₃ : W.End)
     (h₀ : W.facePerm d₀ = d₁) (h₁ : W.facePerm d₁ = d₂)
@@ -128,25 +119,6 @@ theorem incident_iterate_facePerm_injective
     fin_cases i <;> fin_cases j <;> simp_all
   · apply W.incident_injective_of_four_cycle _ hloop hd
     exact W.facePerm_iterate_finRotate d hp
-
-/-- A face boundary visiting distinct vertices uses distinct interval edges. This applies
-at every length, including to multigraphs with parallel edges. -/
-theorem edge_injective_of_face_cycle {n : ℕ} (ds : Fin n → W.End)
-    (hs : ∀ i, W.facePerm (ds i) = ds (finRotate n i))
-    (hv : Injective (W.incident ∘ ds)) : Injective (Prod.fst ∘ ds) := by
-  intro i j hij
-  by_cases he : ds i = ds j
-  · exact hv (congrArg W.incident he)
-  have hswap : ds j = W.endSwap (ds i) := by
-    rw [endSwap_apply]
-    refine Prod.ext (by exact hij.symm) ?_
-    cases hbi : (ds i).2 <;> cases hbj : (ds j).2 <;>
-      simp_all [Prod.ext_iff, comp_apply]
-  have hj : finRotate n i = j := hv (by
-    simp only [comp_apply, ← hs, facePerm_apply, incident_rotation, hswap])
-  have hfix : W.rotation (ds j) = ds j := by
-    simpa only [facePerm_apply, hj, ← hswap] using hs i
-  exact (W.rotation_ne_self (ds j) hfix).elim
 
 /-- A face of length two or four with no loop along its boundary uses distinct interval edges.
 Loops elsewhere in the web are allowed. -/
