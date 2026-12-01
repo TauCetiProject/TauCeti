@@ -259,23 +259,8 @@ def toHolderSectionL (h : HasContinuousRepresentatives A μ p k)
     (hs : ∀ w : SobolevSection A μ p k, B.MemHolderSection m α (toSection w)) :
     SobolevSection A μ p k →L[ℝ] HolderSection B m α where
   toLinearMap := toHolderSectionₗ B h hs
-  -- Closed graph: the readings at a point of the continuous representative and of an element of
-  -- `C^{m,α}(V)` depend continuously on the element, and they determine the section.
-  cont := (toHolderSectionₗ B h hs).continuous_of_seq_closed_graph fun u w v hu hv ↦
-    HolderSection.ext <| funext fun x ↦ by
-      obtain ⟨i, hx⟩ := B.exists_mem_dom x
-      have h₁ : Filter.Tendsto (fun n ↦ B.coord i
-          (HolderSection.toSection (toHolderSectionₗ B h hs (u n))) (B.chart i x)) Filter.atTop
-          (nhds (B.coord i (toSection w) (B.chart i x))) := by
-        simpa only [Function.comp_def, toSection_toHolderSectionₗ] using
-          ((continuous_coord_chart_toSection B h hx).tendsto w).comp hu
-      have h₂ : Filter.Tendsto (fun n ↦ B.coord i
-          (HolderSection.toSection (toHolderSectionₗ B h hs (u n))) (B.chart i x)) Filter.atTop
-          (nhds (B.coord i (HolderSection.toSection v) (B.chart i x))) :=
-        ((HolderSection.continuous_coord_toSection (B.mem_image.2 ⟨x, hx, rfl⟩)).tendsto
-          v).comp hv
-      rw [toSection_toHolderSectionₗ]
-      exact B.eq_of_coord_chart_eq hx (tendsto_nhds_unique h₂ h₁)
+  cont := HolderSection.continuous_of_continuous_coord_chart _ fun _ _ hx ↦
+    (continuous_coord_chart_toSection B h hx).congr fun w ↦ by rw [toSection_toHolderSectionₗ]
 
 omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
 /-- The operator `TauCeti.SobolevSection.toHolderSectionL` sends an element of `W^{k,p}(V)` to its

@@ -349,22 +349,14 @@ variable [CompleteSpace F]
 /-- When the model fibre is complete, the identification of the Hölder spaces of two atlases is
 continuous, by the closed graph theorem. -/
 theorem continuous_atlasLinearEquiv (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) + 1 ≤ n) :
-    Continuous (atlasLinearEquiv A B k α hα hn) := by
-  refine (atlasLinearEquiv A B k α hα hn).toLinearMap.continuous_of_seq_closed_graph
-    fun u w v hu hv ↦ ext (funext fun x ↦ ?_)
-  obtain ⟨i, hi⟩ := A.exists_mem_dom x
-  obtain ⟨j, hj⟩ := B.exists_mem_dom x
-  refine B.eq_of_coord_chart_eq hj ?_
-  have hv' : Tendsto (fun m ↦ B.coord j (toSection (u m)) (B.chart j x)) atTop
-      (𝓝 (B.coord j (toSection v) (B.chart j x))) := by
-    simpa [Function.comp_def] using
-      ((continuous_coord_toSection (B.mem_image.2 ⟨x, hj, rfl⟩)).tendsto v).comp hv
-  have hw' : Tendsto (fun m ↦ B.coord j (toSection (u m)) (B.chart j x)) atTop
-      (𝓝 (B.coord j (toSection (atlasLinearEquiv A B k α hα hn w)) (B.chart j x))) := by
-    simp only [toSection_atlasLinearEquiv, A.coord_chart_eq_coordChangeL_coord_chart B _ hi hj]
-    exact (((A.triv i).coordChangeL ℝ (B.triv j) x).continuous.tendsto _).comp
-      (((continuous_coord_toSection (A.mem_image.2 ⟨x, hi, rfl⟩)).tendsto w).comp hu)
-  exact tendsto_nhds_unique hv' hw'
+    Continuous (atlasLinearEquiv A B k α hα hn) :=
+  continuous_of_continuous_coord_chart (atlasLinearEquiv A B k α hα hn).toLinearMap
+    fun j x hj ↦ by
+      obtain ⟨i, hi⟩ := A.exists_mem_dom x
+      simp only [LinearEquiv.coe_coe, toSection_atlasLinearEquiv,
+        A.coord_chart_eq_coordChangeL_coord_chart B _ hi hj]
+      exact ((A.triv i).coordChangeL ℝ (B.triv j) x).continuous.comp
+        (continuous_coord_toSection (A.mem_image.2 ⟨x, hi, rfl⟩))
 
 variable (A B k α) in
 /-- **Independence of the Hölder space of sections from the atlas and the frames.** For a `Cⁿ`
