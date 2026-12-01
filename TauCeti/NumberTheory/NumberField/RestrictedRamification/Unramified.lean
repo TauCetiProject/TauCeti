@@ -20,10 +20,9 @@ So the localisation at `v` of every class of `H¹(G_{K,S}, M)` is unramified: on
 already factors through `G_{K,S}`. The local coefficient module and the embedding of separable
 closures are arbitrary.
 
-This is the statement in the Selmer kernel of the SelmerIwasawaCohomology roadmap (§2.2) that on
-`H¹(G_{K,S}, M)` the unramified conditions outside `S` need not be imposed; it complements
-`TauCeti.ContCohomology.eventually_explicitMap1_mem_unramifiedH1`, which says that a class of
-`H¹(G_K, M)` with discrete coefficients is unramified at all but finitely many places.
+This complements `TauCeti.ContCohomology.eventually_explicitMap1_mem_unramifiedH1`, which says
+that a class of `H¹(G_K, M)` with discrete coefficients is unramified at all but finitely many
+places.
 
 ## Main results
 
