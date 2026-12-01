@@ -82,14 +82,29 @@ def cohomologyPullback (M : X.Modules) (n : ℕ) :
       ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
       ((toSheaf X).obj M) n)
 
-private lemma cohomologyPullback_apply (M : X.Modules) (n : ℕ) (x : Cohomology M n) :
+/-- The pullback map on cohomology is the pullback `Sheaf.H.pullback` of the underlying abelian
+sheaf along the inverse image functor `g⁻¹`, followed by the map induced by the comparison
+`g⁻¹ M ⟶ g^* M`. -/
+lemma cohomologyPullback_def (M : X.Modules) (n : ℕ) :
+    g.cohomologyPullback M n =
+      (CategoryTheory.Sheaf.H.map ((toSheafPullbackComparison g).app M) n).comp
+        (CategoryTheory.Sheaf.H.pullback
+          ((Opens.map g.base).sheafPullback AddCommGrpCat.{u}
+            (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
+          ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
+          ((toSheaf X).obj M) n) :=
+  (rfl)
+
+/-- The pullback map on cohomology is abelian inverse image followed by the map induced by the
+comparison `g⁻¹ M ⟶ g^* M`. -/
+lemma cohomologyPullback_apply (M : X.Modules) (n : ℕ) (x : Cohomology M n) :
     g.cohomologyPullback M n x = CategoryTheory.Sheaf.H.map ((toSheafPullbackComparison g).app M) n
       (CategoryTheory.Sheaf.H.pullback
         ((Opens.map g.base).sheafPullback AddCommGrpCat.{u}
           (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
         ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
         ((toSheaf X).obj M) n x) :=
-  rfl
+  (rfl)
 
 /-- The pullback map on cohomology is natural in the coefficient sheaf. -/
 theorem cohomologyPullback_cohomologyMap {M N : X.Modules} (α : M ⟶ N) (n : ℕ)

@@ -230,7 +230,7 @@ lemma equiv₀_pullback_sheafPullback {T : C} (hT : IsTerminal T) (huT : IsTermi
   rw [equiv₀, equiv₀, AddEquiv.trans_apply, AddEquiv.trans_apply, AddEquiv.trans_apply,
     AddEquiv.trans_apply, addEquiv₀_pullback, AddEquiv.apply_symm_apply,
     Adjunction.homAddEquiv_apply, Adjunction.homAddEquiv_apply,
-    u.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv K hT huT]
+    u.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map K hT huT]
   -- Both sides evaluate the same morphism `ℤ ⟶ (u^* G)(u(T))` at `1`.
   rfl
 

@@ -72,7 +72,7 @@ private lemma freeYonedaSheafIsoConstant_inv_comp_pullback :
     ((TauCeti.CategoryTheory.freeYonedaSheafFunctor
       (Opens.grothendieckTopology Y)).obj ⊤) (𝟙 _)
   rw [Category.comp_id] at h
-  have h' := (Opens.map f).constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv
+  have h' := (Opens.map f).constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map
     (Opens.grothendieckTopology X) isTerminalTop isTerminalTop
     (isTerminalTop.freeYonedaSheafIsoConstant (J := Opens.grothendieckTopology Y)).inv
   -- Evaluation at one commutes with composing homomorphisms. The section functors and

@@ -52,9 +52,9 @@ Separately, since the constant sheaf functor is left adjoint to sections over a 
 * `CategoryTheory.Functor.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv`: the
   inverse comparison `X_K ⟶ u^* (X_J)`, read on sections over objects `u(U)`, is the unit of the
   adjunction `u^* ⊣ u_*` on the constant section `X ⟶ X_J(U)`.
-* `CategoryTheory.Functor.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv`: under the
-  adjunctions `constantSheafAdj` at a terminal object `T` and at `u(T)`, precomposition with the
-  inverse comparison is the unit of `u^* ⊣ u_*` on sections over `T`.
+* `CategoryTheory.Functor.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map`:
+  under the adjunctions `constantSheafAdj` at a terminal object `T` and at `u(T)`, precomposition
+  with the inverse comparison is the unit of `u^* ⊣ u_*` on sections over `T`.
 * `CategoryTheory.Sheaf.constantSheafCompComposeAndSheafifyIso`: `Sheaf.composeAndSheafify J G`
   sends the constant sheaf with value `X` to the constant sheaf with value `G X`.
 -/
@@ -266,8 +266,9 @@ variable {C : Type*} [Category* C] {D : Type*} [Category* D] (u : C ⥤ D)
 and over its image `u(T)`, assumed terminal in `D`, precomposing with the inverse comparison
 `X_K ⟶ u^* (X_J)` of `sheafPullbackConstantSheafIso` corresponds to composing with the unit
 `F ⟶ u_* u^* F` of `u^* ⊣ u_*` on sections over `T`. -/
-lemma constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv {T : C} (hT : IsTerminal T)
-    (huT : IsTerminal (u.obj T)) {X : A} {F : Sheaf J A} (a : (constantSheaf J A).obj X ⟶ F) :
+lemma constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map {T : C}
+    (hT : IsTerminal T) (huT : IsTerminal (u.obj T)) {X : A} {F : Sheaf J A}
+    (a : (constantSheaf J A).obj X ⟶ F) :
     (constantSheafAdj K A huT).homEquiv _ _
         ((u.sheafPullbackConstantSheafIso A J K X).inv ≫ (u.sheafPullback A J K).map a) =
       (constantSheafAdj J A hT).homEquiv _ _ a ≫
