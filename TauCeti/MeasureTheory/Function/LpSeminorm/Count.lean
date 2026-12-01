@@ -21,8 +21,14 @@ counting-measure seminorm is finite, and for `f ∈ lp` the seminorm is the `lp`
 This lets estimates proved with the measure-theoretic `L^p` machinery, such as Schur's test for
 integral kernels, be read as estimates in `lp`.
 
+For a Dirac measure `Measure.dirac x` restricted to a set `s`, the `L^p` seminorm with `p ≠ 0`
+depends only on whether `x ∈ s` (`MeasureTheory.eLpNorm_restrict_dirac` and
+`MeasureTheory.eLpNorm_restrict_dirac_of_mem`).
+
 ## Main results
 
+* `MeasureTheory.eLpNorm_restrict_dirac`, `MeasureTheory.eLpNorm_restrict_dirac_of_mem`: `L^p`
+  seminorm for a restricted Dirac measure.
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
 * `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞`.
 * `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `f ∈ lp`.
@@ -32,6 +38,31 @@ public section
 
 open MeasureTheory Measure Set
 open scoped ENNReal NNReal
+
+namespace MeasureTheory
+
+section Dirac
+
+variable {α ε : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+  [TopologicalSpace ε] [ContinuousENorm ε] {p : ℝ≥0∞}
+
+/-- Restricting a Dirac measure `Measure.dirac x` to a set `s` gives `L^p` seminorm `‖f x‖ₑ`
+when `x ∈ s` and `0` when `x ∉ s`, for `p ≠ 0`. -/
+theorem eLpNorm_restrict_dirac (f : α → ε) (x : α) (s : Set α) [Decidable (x ∈ s)] (hp : p ≠ 0) :
+    eLpNorm f p ((Measure.dirac x).restrict s) = if x ∈ s then ‖f x‖ₑ else 0 := by
+  rw [restrict_dirac]
+  split_ifs <;> simp [hp]
+
+/-- Restricting a Dirac measure `Measure.dirac x` to a set `s` containing `x` gives `L^p`
+seminorm `‖f x‖ₑ` for `p ≠ 0`. -/
+theorem eLpNorm_restrict_dirac_of_mem (f : α → ε) {x : α} {s : Set α} (hx : x ∈ s)
+    (hp : p ≠ 0) :
+    eLpNorm f p ((Measure.dirac x).restrict s) = ‖f x‖ₑ := by
+  rw [Measure.restrict_eq_self_of_ae_mem (by simpa), eLpNorm_dirac _ _ hp]
+
+end Dirac
+
+end MeasureTheory
 
 variable {α ε E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α]
   [TopologicalSpace ε] [ContinuousENorm ε] [NormedAddCommGroup E] {p : ℝ≥0∞}

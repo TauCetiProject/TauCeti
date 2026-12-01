@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.PowerDecay
-import Mathlib.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Convex.HarnackChain
 import TauCeti.Analysis.Normed.Group.Basic
@@ -541,17 +541,6 @@ private theorem exists_rpow_neg_mul_eLpNorm_ball_le_of_chain [Nonempty ι] {p C�
         gcongr
     _ = ((N : ℝ) + 1) * M₁ ^ N * C₁ * (u y + R * F / lam) := by ring
 
-omit [DecidableEq ι] in
-/-- When `ι` is empty, `volume` is a Dirac measure at `0`, so for any `y ∈ s` with `0 ≤ u y`,
-the restricted `L¹` seminorm of `u` on `s` equals `u y`. -/
-private theorem toReal_eLpNorm_one_restrict_of_isEmpty [IsEmpty ι] {s : Set (EuclideanSpace ℝ ι)}
-    {u : EuclideanSpace ℝ ι → ℝ} {y : EuclideanSpace ℝ ι} (hy : y ∈ s) (huy : 0 ≤ u y) :
-    (eLpNorm u 1 (volume.restrict s)).toReal = u y := by
-  have hμ : (volume : Measure (EuclideanSpace ℝ ι)).restrict s = Measure.dirac y := by
-    rw [volume_euclideanSpace_eq_dirac, Subsingleton.elim (0 : EuclideanSpace ℝ ι) y,
-      Measure.restrict_eq_self_of_ae_mem (by simp only [ae_dirac_eq]; exact hy)]
-  rw [hμ, eLpNorm_dirac _ _ one_ne_zero, Real.eNorm_eq_ofReal huy, ENNReal.toReal_ofReal huy]
-
 /-- **The weak Harnack inequality of Krylov and Safonov** (Gilbarg–Trudinger, Theorem 9.22;
 Caffarelli–Cabré, Theorem 4.8). Let `κ` be given. There is an exponent `p > 0`, depending only on
 the dimension `n` and on `κ`, such that for every `0 < θ < 1` there is a constant `C > 0`,
@@ -588,8 +577,11 @@ theorem exists_rpow_neg_mul_eLpNorm_le_mul_add_of_sum_mul_fderiv_fderiv_le (κ :
     have hlam : 0 < lam := ha.pos
     have hR : 0 < R := (mul_pos_iff_of_pos_left hθ0).1 (pos_of_mem_ball hy)
     have huy : 0 ≤ u y := hnn y (ball_subset_ball (mul_le_of_le_one_left hR.le hθ1.le) hy)
+    have hμ : (volume : Measure (EuclideanSpace ℝ ι)) = Measure.dirac y := by
+      rw [volume_euclideanSpace_eq_dirac, Subsingleton.elim (0 : EuclideanSpace ℝ ι) y]
     simp only [Fintype.card_eq_zero, Nat.cast_zero, neg_zero, zero_div, Real.rpow_zero, one_mul,
-      ENNReal.ofReal_one, toReal_eLpNorm_one_restrict_of_isEmpty hy huy]
+      ENNReal.ofReal_one, hμ, eLpNorm_restrict_dirac_of_mem _ hy one_ne_zero,
+      Real.eNorm_eq_ofReal huy, ENNReal.toReal_ofReal huy]
     exact le_add_of_le_of_nonneg le_rfl (by positivity)
   set κ' : ℝ := max κ 1
   have hκ' : 0 < κ' := zero_lt_one.trans_le (le_max_right _ _)
