@@ -19,9 +19,10 @@ of the integral group ring `ℤ[(ZMod m)ˣ]`, where `a₀` is the least nonnegat
 `a`. Its coefficients are natural-number quotients, hence nonnegative. When `b` is prime to `m`,
 its image in the rational group ring is `(b - [b]) θ_m`, so `s_{m,b}` lies in the integral
 Stickelberger ideal. These are the elements of the Stickelberger ideal whose action on ideal
-classes is computed from Gauss sums in the proof of Stickelberger's theorem. At a nontrivial
-Dirichlet character `χ` modulo `m`, the value of `s_{m,b}` is `(b - χ(b)) B_{1, χ⁻¹}`: this is the
-scalar by which `s_{m,b}` acts on the `χ`-component of a class group.
+classes is computed from Gauss sums in the proof of Stickelberger's theorem. When `b` is prime
+to `m`, the value of `s_{m,b}` at a nontrivial Dirichlet character `χ` modulo `m` with values in
+a domain is `(b - χ(b)) B_{1, χ⁻¹}`: this is the scalar by which `s_{m,b}` acts on the
+`χ`-component of a class group.
 
 The sign is the opposite of that of the generators `[b] - b` of the denominator ideal: it makes the
 coefficients nonnegative. At `m = 5`, `b = 2` the coefficients at `[3]` and `[2]` are `0` and `1`.
@@ -151,9 +152,8 @@ theorem lift_smoothedStickelberger_eq_generalizedBernoulli {R : Type*} [CommRing
         (smoothedStickelberger m b) =
       (b - χ b) * χ⁻¹.generalizedBernoulli 1 := by
   rw [← lift_mapRingHom_algebraMap (S := ℚ), algebraMap_int_eq,
-    mapRingHom_smoothedStickelberger hb, map_mul, lift_stickelberger_eq_generalizedBernoulli m hχ,
-    map_sub, map_natCast, lift_single, one_smul, MonoidHom.comp_apply, Units.coeHom_apply,
-    ZMod.coe_unitOfCoprime, MonoidHom.coe_ofClass]
+    mapRingHom_smoothedStickelberger hb, map_mul, lift_stickelberger_eq_generalizedBernoulli m hχ]
+  simp
 
 /-- **Product relation for smoothings.** For `d` prime to `m` and every natural number `b`,
 `s_{m,bd} = b s_{m,d} + [d] s_{m,b}`. -/
