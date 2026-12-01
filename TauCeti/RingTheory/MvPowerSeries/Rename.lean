@@ -231,6 +231,22 @@ section CommRing
 
 variable [CommRing R]
 
+/-- Restricting to an embedded set of variables substitutes zero for variables outside the
+image and reindexes variables in the image. -/
+theorem killCompl_eq_subst (e : σ ↪ τ)
+    (p : MvPowerSeries τ R) : killCompl e p = p.subst (fun j ↦ killCompl e (X j)) := by
+  have ha : HasSubst (fun j ↦ killCompl (R := R) e (X j)) :=
+    { const_coeff := fun j ↦ by simp
+      coeff_zero := fun d ↦ by
+        simpa only [coeff_killCompl] using (HasSubst.X (S := R)).coeff_zero (embDomain e d) }
+  have hp : p.subst (X (R := R)) = p := by
+    simpa using (map_algebraMap_eq_subst_X (S := R) p).symm
+  ext d
+  conv_lhs => rw [coeff_killCompl, ← hp, coeff_subst HasSubst.X]
+  rw [coeff_subst ha]
+  exact finsum_congr fun n ↦ by
+    simp only [← coeff_killCompl, map_finsuppProd, map_pow]
+
 private theorem rename_unitSumUnitEquivFinTwo_assoc_left_family
     (p : MvPowerSeries (Unit ⊕ Unit) R) :
     (![subst (![X 0, X 1] ∘ unitSumUnitEquivFinTwo) p, X 2] ∘
