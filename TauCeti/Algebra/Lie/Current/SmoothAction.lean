@@ -469,7 +469,8 @@ private theorem commute_extendAction (ρ : ofTwoCocycle cP →ₗ[R] Module.End 
   refine (forall_comp_extendAction_eq_iff _ hρ hρ (ρ (ofProd cP (0, z)))).mpr
     (fun p ↦ ?_) u
   have hc := hρL (sP p) (ofProd cP (0, z))
-  simp only [bracket_ofTwoCocycle, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply,
+  simp only [bracket_ofTwoCocycle, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.inl_apply,
     coe_ofProdLinearEquiv, Equiv.symm_apply_apply, lie_zero, map_zero, trivial_lie_zero, add_zero,
     sub_zero, Prod.mk_zero_zero, of_zero] at hc ⊢
   exact (sub_eq_zero.mp hc.symm).symm
@@ -500,7 +501,8 @@ theorem extendExtensionAction_lie (ρ : ofTwoCocycle cP →ₗ[R] Module.End R M
     rw [LinearMap.add_apply, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp,
       ← h₁, ← h₂, ← h₃, ← residuePairing_ofLoop_trunc R L Φ hu hv (by omega : 0 < N + Mv)
         (by omega : 0 < Mu + N)]
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv, LinearMap.coe_inl,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv,
+        LinearMap.coe_inl,
       Function.comp_apply, bracket_ofTwoCocycle, Equiv.symm_apply_apply,
       LoopAlgebra.twoCocycleOfBilinear_coe, twoCochain_val_apply,
       LoopAlgebra.twoCochainOfBilinear_apply_apply, trivial_lie_zero, add_zero, sub_zero,

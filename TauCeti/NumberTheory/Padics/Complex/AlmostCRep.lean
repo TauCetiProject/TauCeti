@@ -133,7 +133,10 @@ theorem padicComplexPow_span_one_invariant (d : ℕ) :
   intro σ x hx
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hx
   refine Submodule.mem_span_singleton.mpr ⟨c, funext fun i => ?_⟩
-  simp
+  -- The Galois action on `ℂ_p` found by instance search is not reducibly the one of its
+  -- `MulSemiringAction`, so `simp` does not apply `smul_one` to it.
+  have h1 : σ • (1 : ℂ_[p]) = 1 := map_one (MulDistribMulAction.toMonoidHom ℂ_[p] σ)
+  simp [h1]
 
 variable (p K) in
 /-- `ℂ_p ⧸ ℚ_p` has a presentation of dimension `1` and height `-1`: it is isomorphic to

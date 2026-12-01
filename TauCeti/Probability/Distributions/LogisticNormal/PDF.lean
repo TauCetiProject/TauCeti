@@ -124,7 +124,8 @@ theorem hasFDerivAt_logisticNormalChart_coords (r : ι) (y : {i // i ≠ r} → 
   refine (hnum.mul ((hasFDerivAt_inv hD).comp y hden)).congr_fderiv ?_
   refine ContinuousLinearMap.ext fun v ↦ ?_
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-    LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply, Matrix.sub_mulVec, Pi.sub_apply,
+    LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+        Matrix.sub_mulVec, Pi.sub_apply,
     Matrix.mulVec_diagonal, add_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.toSpanSingleton_apply, FunLike.coe_sum, Finset.sum_apply,
     Function.comp_apply, smul_eq_mul, Matrix.vecMulVec_mulVec, dotProduct, op_smul_eq_mul,

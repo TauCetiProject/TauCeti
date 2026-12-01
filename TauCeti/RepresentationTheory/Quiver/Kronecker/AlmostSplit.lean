@@ -388,7 +388,9 @@ theorem isSplitMono_iff_notMem_range_of_hom_simpleRep_tgt
         ((θ (ψ.app tgt (simpleRepGenerator k tgt)))⁻¹ • θ
           (ψ.app tgt (c • simpleRepGenerator k tgt))) = c • simpleRepGenerator k tgt
       refine (simpleRepSelfEquiv k tgt).injective ?_
-      rw [LinearEquiv.apply_symm_apply, map_smul, simpleRepSelfEquiv_apply_generator, h1, map_smul]
+      rw [LinearEquiv.apply_symm_apply, LinearEquiv.map_smul, simpleRepSelfEquiv_apply_generator,
+          h1,
+        map_smul]
       simp only [smul_eq_mul, mul_one]
       field_simp
 
