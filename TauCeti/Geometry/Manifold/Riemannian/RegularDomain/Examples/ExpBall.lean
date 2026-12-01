@@ -79,7 +79,7 @@ theorem contMDiff_expInnerBallFun (e : E) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞
 /-- `0` is a regular value of `-ρ(x) = -e^{⟪e, x⟫} (1 - ‖x‖²)`. -/
 theorem isRegularValue_expInnerBallFun (e : E) :
     IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (expInnerBallFun e) 0 :=
-  (isRegularValue_neg_iff (f := fun x : E ↦ Real.exp ⟪e, x⟫ * (1 - ‖x‖ ^ 2)) (c := 0)).2
+  (isRegularValue_neg_iff (g := fun x : E ↦ Real.exp ⟪e, x⟫ * (1 - ‖x‖ ^ 2)) (c := 0)).2
     (by rw [neg_zero]; exact isRegularValue_exp_inner_mul_one_sub_norm_sq e)
 
 /-- The sublevel `{-ρ ≤ 0}` is the closed unit ball. -/

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Hom.Rat
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # Ring homomorphisms out of `ℚ`-algebras
@@ -23,6 +25,8 @@ complex embeddings.
 
 * `Finite.ringHom_of_rat`: `R →+* K` is finite for a finite-dimensional `ℚ`-algebra
   `R` and an integral domain `K`.
+* `RingEquiv.orderOf_toRatAlgEquiv`: the multiplicative order of a ring automorphism of a
+  `ℚ`-algebra equals the order of its induced `ℚ`-algebra automorphism.
 * `TauCeti.ratTensorProductAlgHomEquiv`: extend ring homomorphisms out of a rational algebra to
   algebra homomorphisms on its base change, using `RingHom.equivRatAlgHom` and `AlgHom.liftEquiv`.
 -/
@@ -34,6 +38,13 @@ they are its `ℚ`-algebra homomorphisms, which are linearly independent. -/
 instance Finite.ringHom_of_rat {R K : Type*} [Ring R] [Algebra ℚ R] [Module.Finite ℚ R]
     [CommRing K] [IsDomain K] [Algebra ℚ K] : Finite (R →+* K) :=
   .of_equiv _ (RingHom.equivRatAlgHom R K).symm
+
+/-- The multiplicative order of a ring automorphism of a `ℚ`-algebra equals the order of the
+induced `ℚ`-algebra automorphism. -/
+@[simp]
+theorem RingEquiv.orderOf_toRatAlgEquiv {R : Type*} [Ring R] [Algebra ℚ R] (σ : R ≃+* R) :
+    orderOf σ.toRatAlgEquiv = orderOf σ := by
+  rw [← AlgEquiv.orderOf_toRingEquiv, RingEquiv.toRingEquiv_toRatAlgEquiv]
 
 open scoped TensorProduct
 

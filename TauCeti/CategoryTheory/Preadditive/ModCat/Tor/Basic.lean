@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 import TauCeti.CategoryTheory.Abelian.LeftDerived
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 
 /-!
 # Tor over a preadditive category
@@ -23,11 +24,11 @@ Mathlib's `P.isoLeftDerivedObj (tensor.obj G) n`; this is natural in `G`
 (`TauCeti.ModCat.tor_map_app_comp_isoLeftDerivedObj_hom`) and, by Mathlib's
 `ProjectiveResolution.isoLeftDerivedObj_hom_naturality`, in maps of resolutions of `F`.
 
-The comparison `TauCeti.ModCat.fromTorZero` from degree-zero Tor to the coend tensor product is an
-isomorphism at projective left modules (`TauCeti.ModCat.isIso_fromTorZero_app_app`). Positive-degree
-Tor vanishes when the left module is projective (`TauCeti.ModCat.isZero_tor_succ_of_projective`)
-and, for modules in the hom universe `v` over an essentially `v`-small `C`, when the right module
-is the standard representable `Hom_C(X, -)` (`TauCeti.ModCat.isZero_tor_succ_obj_yoneda_obj`).
+The comparison `TauCeti.ModCat.fromTorZero` from degree-zero Tor to the coend tensor product is a
+natural isomorphism. Positive-degree Tor vanishes when the left module is projective
+(`TauCeti.ModCat.isZero_tor_succ_of_projective`) and, for modules in the hom universe `v` over an
+essentially `v`-small `C`, when the right module is the standard representable `Hom_C(X, -)`
+(`TauCeti.ModCat.isZero_tor_succ_obj_yoneda_obj`).
 
 ## References
 
@@ -89,11 +90,13 @@ theorem fromTorZero_app (G : ModCat.{w} Cᵒᵖ) :
     fromTorZero.app G = (tensor.obj G).fromLeftDerivedZero :=
   (rfl)
 
-/-- At a projective left module, the comparison from degree-zero Tor to the coend tensor product
-is an isomorphism. -/
-instance isIso_fromTorZero_app_app (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) [Projective F] :
-    IsIso ((fromTorZero.app G).app F) :=
-  inferInstanceAs (IsIso ((tensor.obj G).fromLeftDerivedZero.app F))
+/-- Since the tensor functors are right exact, degree-zero Tor agrees with the coend tensor
+product. -/
+instance isIso_fromTorZero : IsIso (fromTorZero (C := C)) := by
+  have (G : ModCat.{w} Cᵒᵖ) : IsIso (fromTorZero.app G) := by
+    rw [fromTorZero_app]
+    exact ((tensor.obj G).leftDerivedZeroIsoSelf).isIso_hom
+  exact NatIso.isIso_of_isIso_app _
 
 /-- Positive-degree Tor vanishes when the left module is projective. -/
 theorem isZero_tor_succ_of_projective (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)

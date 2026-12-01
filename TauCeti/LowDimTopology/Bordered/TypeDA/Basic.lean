@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Submatrix
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Multilinear.Family
+import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
 /-!
 # Type `DA` bimodules and associativity of the box tensor product
@@ -108,6 +111,8 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
   are those of a unit.
 * `TauCeti.TypeDAStructure.boxTensorTypeD`: the box tensor product `P ⊠_I N` over the idempotents.
 * `TauCeti.TypeDAStructure.identity`: the identity bimodule `[I]`.
+* `TauCeti.TypeDAStructure.restrict`: the restriction of a bimodule to generators closed under its
+  operations.
 
 ## Main results
 
@@ -120,6 +125,8 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
 * `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule`: associativity,
   `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`, on row vectors and through the type `D` structure `P ⊠ N`.
+* `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_single`: the box tensor differential of
+  `B ⊠ P` sends the generator `1 ⊗ p` to the row of `P ⊠ N` at `p`.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_add_of_coeff_eq_zero`: for a bimodule whose operations
   vanish from arity three on, `δ¹(y ⊗ x) = δ¹₁(y) ⊗ x + ∑_z δ¹₂(y, δ x z) ⊗ z`.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_zero_of_isRightIdemCompatible`: `δ¹` of `P ⊠ N` does not
@@ -194,20 +201,37 @@ theorem boxMatrix_apply (p : Y × X) (q : Y' × X) :
   (rfl)
 
 /-- The terms of `boxMatrix φ N` vanish from some length on when `N` is bounded or `φ` vanishes
+from some arity on: some `K` makes `φₖ` vanish on the iterates `δᵏ` of `N` for all `k ≥ K`. -/
+theorem exists_forall_lift_iteratedCoeff_eq_zero (hφ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → φ k = 0) :
+    ∃ K, ∀ k, K ≤ k → ∀ x x', PiTensorProduct.lift (φ k) (N.iteratedCoeff k x x') = 0 := by
+  rcases hφ with hN | ⟨K, hK⟩
+  · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
+    exact ⟨K, fun k hk x x' => by rw [hK k hk, map_zero]⟩
+  · exact ⟨K, fun k hk x x' => by rw [hK k hk, map_zero, LinearMap.zero_apply]⟩
+
+/-- **The box of a family as a finite sum.** When the terms of length at least `K` vanish, the
+entries of `boxMatrix φ N` are the sums over the lengths `k < K`. -/
+theorem boxMatrix_eq_sum {K : ℕ}
+    (hK : ∀ k, K ≤ k → ∀ x x', PiTensorProduct.lift (φ k) (N.iteratedCoeff k x x') = 0)
+    (p : Y × X) (q : Y' × X) :
+    boxMatrix φ N p q =
+      ∑ k ∈ range K, PiTensorProduct.lift (φ k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 := by
+  refine finsum_eq_sum_of_support_subset _ fun k hk => ?_
+  rw [Function.mem_support] at hk
+  simp only [coe_range, Set.mem_Iio]
+  by_contra hlt
+  exact hk (by simp only [hK k (not_lt.mp hlt), Matrix.zero_apply])
+
+/-- The terms of `boxMatrix φ N` vanish from some length on when `N` is bounded or `φ` vanishes
 from some arity on. -/
 private theorem finite_support_boxMatrix (hφ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → φ k = 0)
     (p : Y × X) (q : Y' × X) :
     (Function.support fun k =>
       PiTensorProduct.lift (φ k) (N.iteratedCoeff k p.2 q.2) p.1 q.1).Finite := by
-  obtain ⟨K, hK⟩ : ∃ K, ∀ k, K ≤ k →
-      PiTensorProduct.lift (φ k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 = 0 := by
-    rcases hφ with hN | ⟨K, hK⟩
-    · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
-      exact ⟨K, fun k hk => by rw [hK k hk, map_zero, Matrix.zero_apply]⟩
-    · exact ⟨K, fun k hk => by rw [hK k hk, map_zero, LinearMap.zero_apply, Matrix.zero_apply]⟩
+  obtain ⟨K, hK⟩ := exists_forall_lift_iteratedCoeff_eq_zero φ N hφ
   refine (Set.finite_Iio K).subset fun k hk => ?_
   by_contra hlt
-  exact hk (hK k (not_lt.mp hlt))
+  exact hk (by simp only [hK k (not_lt.mp hlt), Matrix.zero_apply])
 
 /-- Boxing with `N` is additive in the family, when `N` is bounded or both families vanish from
 some arity on. -/
@@ -287,6 +311,73 @@ structure TypeDAStructure where
 namespace TypeDAStructure
 
 variable {dA dB ιB Y}
+
+/-- A coefficient matrix of `P` only depends on the length and the entries of its tuple of
+inputs. -/
+theorem coeff_congr (P : TypeDAStructure dA dB ιB Y) {m n : ℕ} (h : m = n) {b : Fin m → A}
+    {a : Fin n → A} (hab : ∀ l, b l = a (Fin.cast h l)) : P.coeff m b = P.coeff n a := by
+  subst h
+  exact congrArg _ (funext hab)
+
+/-! ### Restriction to generators closed under the operations -/
+
+section Restrict
+
+variable (P : TypeDAStructure dA dB ιB Y) (p : Y → Prop) [DecidablePred p]
+
+/-- The **restriction** of a type `DA` bimodule `P` to the generators satisfying `p`, when no
+operation of `P` leads from a generator satisfying `p` to one that does not: the generators
+`{y // p y}` span a type `DA` bimodule with the idempotents and the coefficients of `P`. The
+structure relations survive because the matrix products of the composite terms from such a
+generator to another only pass through generators satisfying `p`. This is the type `DA`
+counterpart of `TauCeti.TypeDStructure.restrict`. -/
+def restrict (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
+    TypeDAStructure dA dB ιB {y // p y} where
+  idem y := P.idem y
+  coeff n := (Matrix.submatrixLinearMap R Subtype.val Subtype.val).compMultilinearMap (P.coeff n)
+  idem_mul_coeff n a y y' := by
+    simpa only [LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+      Matrix.submatrix_apply] using P.idem_mul_coeff n a y y'
+  coeff_mul_idem n a y y' := by
+    simpa only [LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+      Matrix.submatrix_apply] using P.coeff_mul_idem n a y y'
+  stasheff n a := by
+    ext y y'
+    have h := congrFun (congrFun (P.stasheff n a) y) y'
+    -- The composite terms through generators not satisfying `p` vanish.
+    have hcomp : typeDAComp (fun k => (Matrix.submatrixLinearMap R
+        (Subtype.val : {y // p y} → Y) Subtype.val).compMultilinearMap (P.coeff k)) n a y y' =
+        typeDAComp P.coeff n a y y' := by
+      simp only [typeDAComp_def, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
+        Matrix.submatrixLinearMap_apply]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [← Matrix.submatrix_val_mul_of_forall _ _ _ fun i j hi hj => hp _ _ i j hi hj,
+        Matrix.submatrix_apply]
+    have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R
+        (Subtype.val : {y // p y} → Y) Subtype.val).compMultilinearMap (P.coeff k)) n a y y' =
+        ungradedStasheffMul P.coeff n a y y' := by
+      cases n with
+      | zero => simp
+      | succ n =>
+        simp only [ungradedStasheffMul_succ, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
+          Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply]
+    simpa only [Matrix.add_apply, Matrix.zero_apply, Matrix.map_apply, hcomp, hmul,
+      ungradedStasheffDiff_def, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
+      Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply] using h
+
+variable {p} {hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0}
+
+@[simp]
+theorem restrict_idem (y : {y // p y}) : (P.restrict p hp).idem y = P.idem y :=
+  (rfl)
+
+@[simp]
+theorem restrict_coeff (n : ℕ) (a : Fin n → A) (y y' : {y // p y}) :
+    (P.restrict p hp).coeff n a y y' = P.coeff n a y y' := by
+  simp only [restrict, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+    Matrix.submatrix_apply]
+
+end Restrict
 
 /-! ### The type `A` module `M ⊠ P` -/
 
@@ -447,12 +538,8 @@ theorem boxCoeff_eq_sum {K : ℕ}
     (hK : ∀ k, K ≤ k → ∀ x x', PiTensorProduct.lift (P.coeff k) (N.iteratedCoeff k x x') = 0)
     (p q : Y × X) :
     P.boxCoeff N p q =
-      ∑ k ∈ range K, PiTensorProduct.lift (P.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 := by
-  refine finsum_eq_sum_of_support_subset _ fun k hk => ?_
-  rw [Function.mem_support] at hk
-  simp only [coe_range, Set.mem_Iio]
-  by_contra hlt
-  exact hk (by simp only [hK k (not_lt.mp hlt), Matrix.zero_apply])
+      ∑ k ∈ range K, PiTensorProduct.lift (P.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 :=
+  boxMatrix_eq_sum P.coeff N hK p q
 
 theorem idem_mul_boxCoeff (p q : Y × X) : ιB (P.idem p.1) * P.boxCoeff N p q = P.boxCoeff N p q :=
   idem_mul_boxMatrix P.coeff N (ι := fun y => ιB (P.idem y)) P.idem_mul_coeff p q
@@ -536,6 +623,18 @@ theorem boxModule_act_eq_zero (hM : IsUngradedDGRightModule dB dM) {n : ℕ} (hn
     simp only [boxModule_act, P.boxAct_apply_of_ne_zero dM hn, hP, zero_apply,
       continuationMap_zero, LinearMap.zero_apply]
 
+/-- The operations of `M ⊠ P` vanish from arity `K + 1` on when those of `P` vanish from arity `K`
+on. -/
+theorem boxModule_act_eq_zero_of_le (hM : IsUngradedDGRightModule dB dM) {K : ℕ}
+    (hK : ∀ k, K ≤ k → P.coeff k = 0) : ∀ k, K + 1 ≤ k → (P.boxModule hM).act k = 0 :=
+  fun k hk => P.boxModule_act_eq_zero hM (by omega) (hK k (by omega))
+
+/-- The operations of `M ⊠ P` vanish from some arity on when those of `P` do. -/
+theorem exists_forall_ge_boxModule_act_eq_zero (hM : IsUngradedDGRightModule dB dM)
+    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) : ∃ K, ∀ k, K ≤ k → (P.boxModule hM).act k = 0 :=
+  let ⟨K, hK⟩ := hP
+  ⟨K + 1, P.boxModule_act_eq_zero_of_le hM hK⟩
+
 /-- Evaluating the operations of `M ⊠ P` on a tensor: the differential of `M` on the empty tensor,
 and the action of `δ¹_{n+1}` evaluated on the tensor. -/
 private theorem lift_boxModule_act (hM : IsUngradedDGRightModule dB dM) (n : ℕ) (x z : X)
@@ -575,7 +674,7 @@ private theorem exists_bound (hM : IsUngradedDGRightModule dB dM)
   · refine ⟨K + 1, by omega, fun n hn => ?_, fun k hk x x' => by
       rw [hK k (by omega), map_zero, LinearMap.zero_apply]⟩
     rw [(P.boxModule hM).matrixAct_eq_zero_of_act_eq_zero X
-      (P.boxModule_act_eq_zero hM (by omega) (hK n (by omega))), zero_apply]
+      (P.boxModule_act_eq_zero_of_le hM hK n hn), zero_apply]
 
 /-- **Associativity of the box tensor product, on row vectors.** For a differential right
 `B`-module `(M, dM)`, a type `DA` bimodule `P = ^B P_A` and a type `D` structure `N` over
@@ -610,6 +709,23 @@ theorem typeABoxDifferential_boxModule_apply (hM : IsUngradedDGRightModule dB dM
     exact (Finset.sum_comm.trans (Finset.sum_congr rfl fun x _ => Finset.sum_comm)).trans
       Finset.sum_comm
 
+/-- **The box tensor differential of `B ⊠ P` on a generator.** For the type `A` module `B ⊠ P` of
+the differential algebra `B` over itself, the box tensor differential with `N` sends the generator
+`1 ⊗ p` of `B ⊠ (P ⊠ N)`, the row vector supported at `p` with value `1`, to the row of the
+coefficient matrix of `P ⊠ N` at `p`. -/
+theorem typeABoxDifferential_boxModule_single [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
+    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (p : Y × X) :
+    N.typeABoxDifferential (P.boxModule hdB.isUngradedDGRightModule)
+        (fun x y => Pi.single (M := fun _ : Y × X => B) p 1 (y, x)) =
+      fun x y => P.boxCoeff N p (y, x) := by
+  funext x y
+  rw [P.typeABoxDifferential_boxModule_apply N _ hN]
+  simp only [Prod.mk.eta]
+  rw [continuationMap_single_apply (R := R) (M := B) (P.boxCoeff N), op_smul_eq_mul, one_mul]
+  rcases eq_or_ne (y, x) p with hp | hp
+  · rw [hp, Pi.single_eq_same, hdB.map_one, zero_add]
+  · rw [Pi.single_eq_of_ne hp, map_zero, zero_add]
+
 /-- **The structure equation of `P ⊠ N`.** If `dB` is a differential, over a ring of characteristic
 two, and `N` is bounded or the operations of `P` vanish from some arity on, the coefficient matrix
 `δ` of `P ⊠ N` satisfies `dB δ + δ * δ = 0`. -/
@@ -624,22 +740,16 @@ theorem map_boxCoeff_add_boxCoeff_mul_boxCoeff (hdB : IsUngradedDGAlgebra dB)
   have hB := hdB.isUngradedDGRightModule
   have hsq (φ : X → Y → B) : N.typeABoxDifferential (P.boxModule hB)
       (N.typeABoxDifferential (P.boxModule hB) φ) = 0 := by
-    rcases h with hN | ⟨K, hK⟩
+    rcases h with hN | hP
     · exact N.typeABoxDifferential_typeABoxDifferential_of_isBounded _ hN φ
-    · exact N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero _ (K := K + 1)
-        (fun n hn => P.boxModule_act_eq_zero hB (by omega) (hK n (by omega))) φ
+    · obtain ⟨K, hK⟩ := P.exists_forall_ge_boxModule_act_eq_zero hB hP
+      exact N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero _ hK φ
   ext p₀ q₀
   -- The box tensor differential of the generator `1 ⊗ p₀` is the row of `δ` at `p₀`.
-  set e : X → Y → B := fun x y => Pi.single (M := fun _ : Y × X => B) p₀ 1 (y, x) with he
+  set e : X → Y → B := fun x y => Pi.single (M := fun _ : Y × X => B) p₀ 1 (y, x)
   have hrow : N.typeABoxDifferential (P.boxModule hB) e =
-      fun x y => P.boxCoeff N p₀ (y, x) := by
-    funext x y
-    rw [P.typeABoxDifferential_boxModule_apply N hB h]
-    simp only [he, Prod.mk.eta]
-    rw [continuationMap_single_apply (R := R) (M := B) (P.boxCoeff N), op_smul_eq_mul, one_mul]
-    rcases eq_or_ne (y, x) p₀ with hp | hp
-    · rw [hp, Pi.single_eq_same, hdB.map_one, zero_add]
-    · rw [Pi.single_eq_of_ne hp, map_zero, zero_add]
+      fun x y => P.boxCoeff N p₀ (y, x) :=
+    P.typeABoxDifferential_boxModule_single N hdB h p₀
   have h₀ := congrFun (congrFun (hsq e) q₀.2) q₀.1
   rw [hrow, P.typeABoxDifferential_boxModule_apply N hB h,
     continuationMap_apply (R := R) (M := B) (P.boxCoeff N)] at h₀
@@ -851,13 +961,6 @@ section Identity
 variable {d : A →ₗ[R] A} {ι : S → A}
 
 variable (ι) in
-/-- The map `a ↦ (ι s * a * ι t)_{s, t}` cutting an element of `A` into its idempotent blocks. -/
-private noncomputable def blockLinear : A →ₗ[R] Matrix S S A where
-  toFun a := Matrix.of fun s t => ι s * a * ι t
-  map_add' a b := by ext; simp [mul_add, add_mul]
-  map_smul' r a := by ext; simp
-
-variable (ι) in
 /-- The operations of the identity bimodule: `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`, all others
 zero. -/
 private noncomputable def identityCoeff :
@@ -868,12 +971,12 @@ private noncomputable def identityCoeff :
 
 private theorem identityCoeff_one_apply (a : Fin 1 → A) (s t : S) :
     identityCoeff (R := R) ι 1 a s t = ι s * a 0 * ι t :=
-  (rfl)
+  blockLinear_apply ι (a 0) s t
 
 private theorem identityCoeff_apply_of_eq_one {n : ℕ} (hn : n = 1) (a : Fin n → A) (s t : S) :
     identityCoeff (R := R) ι n a s t = ι s * a ⟨0, by omega⟩ * ι t := by
   subst hn
-  rfl
+  exact identityCoeff_one_apply a s t
 
 private theorem identityCoeff_eq_zero {n : ℕ} (hn : n ≠ 1) :
     identityCoeff (R := R) ι n = 0 := by
@@ -896,14 +999,8 @@ private theorem identityCoeff_stasheff_two [Fintype S] [CharP R 2] (hιι : ∀ 
   have hmid : (identityCoeff (R := R) ι ((1 : Fin 3) : ℕ) fun l => a ⟨l, by omega⟩) *
       (identityCoeff (R := R) ι (2 - ((1 : Fin 3) : ℕ)) fun l =>
         a ⟨((1 : Fin 3) : ℕ) + l, by omega⟩) =
-      identityCoeff (R := R) ι 1 fun _ => a 0 * a 1 := by
-    ext s t
-    simp only [Matrix.mul_apply, identityCoeff_apply_of_eq_one rfl]
-    calc ∑ u, ι s * a 0 * ι u * (ι u * a 1 * ι t)
-        = ι s * a 0 * (∑ u, ι u * ι u) * a 1 * ι t := by
-          simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
-      _ = ι s * (a 0 * a 1) * ι t := by
-          simp only [hιι, hsum, mul_one, mul_assoc]
+      identityCoeff (R := R) ι 1 fun _ => a 0 * a 1 :=
+    blockLinear_mul_blockLinear (R := R) hιι hsum (a 0) (a 1)
   have hmul : Fin.contractNth (0 : Fin 1).castSucc (· * ·) a = fun _ => a 0 * a 1 :=
     funext fun l => by
       rw [Fin.fin_one_eq_zero l, Fin.contractNth_apply_of_eq _ _ _ _ rfl, Fin.castSucc_zero,
@@ -976,7 +1073,7 @@ theorem identity_idem (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
 theorem identity_coeff_one_apply (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
     (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) (a : Fin 1 → A) (s t : S) :
     (identity ι hd hι hιι hsum).coeff 1 a s t = ι s * a 0 * ι t :=
-  (rfl)
+  identityCoeff_one_apply a s t
 
 /-- The operations of the identity bimodule other than `δ¹₂` vanish. -/
 theorem identity_coeff_eq_zero (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)

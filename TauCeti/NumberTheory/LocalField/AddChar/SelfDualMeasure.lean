@@ -60,11 +60,15 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   measure `μ`.
 * `AddChar.addHaar_eq_selfDualMeasure_iff`: a Haar measure `μ` is the self-dual measure exactly
   when `μ(P ^ m) μ(P ^ (-ν - m)) = 1`, for any single `m`.
+* `AddChar.selfDualMeasure_mulShift`, `AddChar.selfDualMeasure_mulShift_eq_sqrt_smul`: the
+  self-dual measure of `x ↦ ψ (b * x)`, `b ∈ Kˣ`, is `|b|_K ^ (1/2)` times that of `ψ`.
 * `AddChar.isLocallyConstant_fourierIntegral`, `AddChar.hasCompactSupport_fourierIntegral`: the
   Fourier transform of a locally constant compactly supported function is again one.
 * `AddChar.integral_mul_fourierIntegral_mul_comm`: the pairing `∫ f(x) 𝓕g(x t) dμ(x)` is
   symmetric in `f` and `g`.
 * `AddChar.fourierIntegral_indicator_integer`: `𝓕 1_O = 1_O` when `ν(ψ) = 0` and `μ(O) = 1`.
+* `AddChar.setIntegral_apply_mul_eq_indicator`: `∫_{P ^ m} ψ (x y) dy` is `μ(P ^ m)` for
+  `x ∈ P ^ (-ν - m)` and `0` otherwise.
 * `AddChar.fourierIntegral_fourierIntegral_selfDualMeasure`: Fourier inversion
   `𝓕 (𝓕 f) x = f (-x)` for locally constant compactly supported `f`.
 
@@ -79,7 +83,7 @@ public section
 noncomputable section
 
 open MeasureTheory Measure Filter Topology ValuativeRel TauCeti Function Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
@@ -188,6 +192,37 @@ theorem selfDualMeasure_inv {N : Type*} [CommMonoid N] (χ : AddChar K N) :
     χ⁻¹.selfDualMeasure = χ.selfDualMeasure := by
   simp [selfDualMeasure]
 
+/-- **The self-dual measure of a shifted character.** For a nontrivial character `χ` trivial on
+a neighbourhood of `0` and `b ∈ Kˣ`, the self-dual measure of `χ_b = χ.mulShift b`,
+`x ↦ χ (b * x)`, is `q ^ (-v_K(b) / 2)` times that of `χ`. -/
+theorem selfDualMeasure_mulShift {N : Type*} [CommMonoid N] {χ : AddChar K N}
+    (h0 : {x | χ x = 1} ∈ 𝓝 (0 : K)) (h1 : χ ≠ 1) (b : Kˣ) :
+    (χ.mulShift (b : K)).selfDualMeasure =
+      (Nat.card 𝓀[K] : ℝ≥0∞) ^ (-((normalizedValuation K b).toAdd : ℝ) / 2) •
+        χ.selfDualMeasure := by
+  rw [selfDualMeasure, selfDualMeasure, conductorExponent_mulShift h0 h1, smul_smul,
+    ← ENNReal.rpow_add _ _ natCard_residueField_pos.ne' (ENNReal.natCast_ne_top _)]
+  congr 2
+  push_cast
+  ring
+
+/-- **The self-dual measure of a shifted character, with the absolute value.** For a nontrivial
+character `χ` trivial on a neighbourhood of `0` and `b ∈ Kˣ`, the self-dual measure of
+`x ↦ χ (b * x)` is `|b|_K ^ (1/2)` times that of `χ`, where `|b|_K` is the normalized absolute
+value. -/
+theorem selfDualMeasure_mulShift_eq_sqrt_smul {N : Type*} [CommMonoid N] {χ : AddChar K N}
+    (h0 : {x | χ x = 1} ∈ 𝓝 (0 : K)) (h1 : χ ≠ 1) (b : Kˣ) :
+    (χ.mulShift (b : K)).selfDualMeasure =
+      NNReal.sqrt (normalizedAbsoluteValue K (b : K)) • χ.selfDualMeasure := by
+  have hq : (Nat.card 𝓀[K] : ℝ≥0) ≠ 0 := by exact_mod_cast natCard_residueField_pos.ne'
+  have h : ((NNReal.sqrt (normalizedAbsoluteValue K (b : K)) : ℝ≥0) : ℝ≥0∞) =
+      (Nat.card 𝓀[K] : ℝ≥0∞) ^ (-((normalizedValuation K b).toAdd : ℝ) / 2) := by
+    rw [normalizedAbsoluteValue_coe, NNReal.sqrt_eq_rpow, ← ENNReal.coe_natCast,
+      ← ENNReal.coe_rpow_of_ne_zero hq]
+    push_cast [← NNReal.rpow_intCast, ← NNReal.rpow_mul]
+    ring_nf
+  rw [selfDualMeasure_mulShift h0 h1, ← h, ENNReal.smul_def]
+
 end Measure
 
 section Fourier
@@ -259,6 +294,39 @@ theorem fourierIntegral_indicator_integer (hψ : Continuous ψ) (h1 : ψ ≠ 1)
   rw [hann, hO, measureReal_def, hμ] at h
   rw [Fourier.fourierIntegral_eq_vectorFourierIntegral]
   simpa [Pi.one_def] using h
+
+/-- The integral of `y ↦ ψ (x * y)` over `P ^ m` for the self-dual measure is the volume of
+`P ^ m` when `x` lies in the annihilator `P ^ (-ν - m)`, and zero otherwise. -/
+theorem setIntegral_apply_mul_eq_indicator (hψ : Continuous ψ) (h1 : ψ ≠ 1) (m : ℤ) (x : K) :
+    ∫ y in {a : K | valuation K a ≤ uniformizer K ^ m}, (ψ (x * y) : ℂ) ∂ψ.selfDualMeasure =
+      {a : K | valuation K a ≤ uniformizer K ^ (-ψ.conductorExponent - m)}.indicator
+        (fun _ ↦ ψ.selfDualMeasure.real {a : K | valuation K a ≤ uniformizer K ^ m}) x := by
+  set U := (valuation K).leAddSubgroup (uniformizer K ^ m)
+  have hU : MeasurableSet (U : Set K) := (isCompact_leAddSubgroup K _).isClosed.measurableSet
+  have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup ψ ψ.selfDualMeasure
+    (LinearMap.mul K K) hU (1 : ℂ)) (-x)
+  rw [characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1] at h
+  simp only [VectorFourier.fourierIntegral, LinearMap.mul_apply', mul_neg, neg_neg,
+    Circle.smul_def, smul_eq_mul] at h
+  set T := (valuation K).leAddSubgroup (uniformizer K ^ (-ψ.conductorExponent - m))
+  have hS : {a : K | valuation K a ≤ uniformizer K ^ m} = (U : Set K) := by
+    simp [U, Valuation.coe_leAddSubgroup]
+  have hT : {a : K | valuation K a ≤ uniformizer K ^ (-ψ.conductorExponent - m)} =
+      (T : Set K) := by
+    simp [T, Valuation.coe_leAddSubgroup]
+  rw [hS, hT, ← integral_indicator hU]
+  have hind : ∀ a : K, ((U : Set K).indicator (fun y ↦ (ψ (x * y) : ℂ)) a) =
+      (ψ (a * x) : ℂ) * (U : Set K).indicator (fun _ ↦ (1 : ℂ)) a := fun a ↦ by
+    by_cases ha : a ∈ (U : Set K)
+    · rw [indicator_of_mem ha, indicator_of_mem ha, mul_one, mul_comm]
+    · rw [indicator_of_notMem ha, indicator_of_notMem ha, mul_zero]
+  rw [integral_congr_ae (Eventually.of_forall hind), h]
+  by_cases hx : x ∈ (T : Set K)
+  · rw [indicator_of_mem (show -x ∈ (T : Set K) from T.neg_mem hx), indicator_of_mem hx]
+    simp
+  · rw [indicator_of_notMem (show -x ∉ (T : Set K) from fun h ↦ hx (by simpa using T.neg_mem h)),
+      indicator_of_notMem hx]
+    simp
 
 variable [CompleteSpace E]
 
