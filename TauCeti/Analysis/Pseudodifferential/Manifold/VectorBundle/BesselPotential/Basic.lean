@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
 import TauCeti.Analysis.Normed.Operator.Banach
 
@@ -242,6 +243,70 @@ theorem besselPotentialSectionPseudodifferentialDualCLM_ofMemBesselPotential
         (A.ofMemBesselPotential hT) =
       B.ofMemBesselPotential (hT.sectionPseudodifferentialDualCLM A B hP hp hp_top) :=
   B.besselPotentialToDistribution_injective (by simp)
+
+/-- The transpose of a pseudodifferential operator between bundles commutes with the inclusions
+`H^{s,p} ⊆ H^{r,p}`. -/
+@[simp]
+theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialInclusion
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) {r : ℝ} (h : r ≤ s) (u : A.besselPotentialSpace s p) :
+    A.besselPotentialSectionPseudodifferentialDualCLM B r p hP hp hp_top
+        (A.besselPotentialInclusion h u) =
+      B.besselPotentialInclusion (sub_le_sub_right h m)
+        (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u) :=
+  B.besselPotentialToDistribution_injective (by simp)
+
+/-- The transpose of a pseudodifferential operator between bundles commutes with the inclusions
+`H^{s,p} ⊆ H^{s,q}`, for `1 < q ≤ p < ∞`. -/
+@[simp]
+theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialExponentInclusion
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hqp : q ≤ p)
+    (u : A.besselPotentialSpace s p) :
+    A.besselPotentialSectionPseudodifferentialDualCLM B s q hP hq (ne_top_of_le_ne_top hp_top hqp)
+        (A.besselPotentialExponentInclusion s hq hp_top hqp u) =
+      B.besselPotentialExponentInclusion (s - m) hq hp_top hqp
+        (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP (hq.trans_le hqp) hp_top u) :=
+  B.besselPotentialToDistribution_injective (by simp)
+
+/-- **The parametrix identity on the `H^{s,p}` scale.** Let `P : Γ(E) → Γ(F)` and
+`Q : Γ(F) → Γ(E)` be classical pseudodifferential operators of orders `m` and `m'`. For `u` in the
+Bessel-potential space `H^{s,p}` of `A`, the element `(u ∘ P) ∘ Q - u`, read in `H^{s,p}(A)`,
+represents the transpose of the functional represented by `u` by `P ∘ Q - 1`. -/
+theorem besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualCLM_comp_sub
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    {m' r : ℝ} (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hR : P ∘ₗ Q - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators r) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) (h : s ≤ s - m - m') (u : A.besselPotentialSpace s p) :
+    A.besselPotentialToDistribution s p (A.besselPotentialInclusion h
+        (B.besselPotentialSectionPseudodifferentialDualCLM A (s - m) p hQ hp hp_top
+          (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u)) - u) =
+      sectionPseudodifferentialDualCLM _ hR (A.besselPotentialToDistribution s p u) := by
+  simpa using sub_eq_iff_eq_add'.2 (eq_sub_iff_add_eq.1
+    (eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR (A.besselPotentialToDistribution s p u))
+    ).symm
+
+section Congr
+
+variable {ι' κ' : Type*} [Fintype ι'] [Fintype κ']
+  (A' : SquareChartPartition ι' 𝓘(ℝ, CoordinateSpace n) W F)
+  (B' : SquareChartPartition κ' 𝓘(ℝ, CoordinateSpace n) V E)
+
+/-- The transpose of a pseudodifferential operator between bundles commutes with the
+identifications `TauCeti.SquareChartPartition.besselPotentialSpaceCongr` of the `H^{s,p}` spaces
+of two partitions. -/
+@[simp]
+theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialSpaceCongr
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
+    A'.besselPotentialSectionPseudodifferentialDualCLM B' s p hP hp hp_top
+        (A.besselPotentialSpaceCongr A' s hp hp_top u) =
+      B.besselPotentialSpaceCongr B' (s - m) hp hp_top
+        (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u) :=
+  B'.besselPotentialToDistribution_injective (by simp)
+
+end Congr
 
 end Mapping
 
