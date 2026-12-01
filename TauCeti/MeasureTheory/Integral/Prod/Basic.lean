@@ -32,6 +32,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
+* `MeasureTheory.Measure.lintegral_prod_three` writes the lower integral over a product with two
+  s-finite factors as three successive lower integrals.
 * `TauCeti.lintegral_lintegral_lintegral_rotate` moves the innermost of three iterated integrals
   outermost.
 * `TauCeti.lintegral_cond_prod_le` bounds a lower Lebesgue integral over a product of two
@@ -147,6 +149,26 @@ theorem integral_mul_sub_comp_prod_eq_sub {α : Type*} [MeasurableSpace α]
   rw [integral_sub (hfu.comp_fst ν) (hf.mul_prod hu), hfst, integral_prod_mul]
 
 end MeasureTheory
+
+namespace MeasureTheory.Measure
+
+open scoped ENNReal
+
+/-- The lower integral over a product of a measure and two s-finite measures is the corresponding
+three successive lower integrals for a measurable integrand. -/
+theorem lintegral_prod_three {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSpace γ] (μ : Measure α) (ν : Measure β) (κ : Measure γ)
+    [MeasureTheory.SFinite ν] [MeasureTheory.SFinite κ]
+    {f : α × β × γ → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ p : α × β × γ, f p ∂(μ.prod (ν.prod κ)) =
+      ∫⁻ a : α, ∫⁻ b : β, ∫⁻ c : γ, f (a, b, c) ∂κ ∂ν ∂μ := by
+  rw [lintegral_prod _ hf.aemeasurable]
+  refine lintegral_congr fun a ↦ ?_
+  have ha : Measurable fun p : β × γ ↦ f (a, p) :=
+    hf.comp (measurable_const.prodMk measurable_id)
+  rw [lintegral_prod _ ha.aemeasurable]
+
+end MeasureTheory.Measure
 
 namespace TauCeti
 

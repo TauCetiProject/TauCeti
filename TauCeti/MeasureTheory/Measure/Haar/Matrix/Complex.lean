@@ -129,7 +129,12 @@ theorem lintegral_eq_enorm_pow_mul_lintegral_comp_smul {κ : Type*} [Fintype κ]
     exact Matrix.mulVec_diagonal _ _ _
   simp only [hvec, hdet, norm_pow, ← inv_pow, ← pow_mul, Nat.mul_comm (Fintype.card κ) 2,
     ENNReal.ofReal_pow (inv_nonneg.mpr ha'.le), ENNReal.ofReal_inv_of_pos ha', ofReal_norm] at h
-  rw [h, ← mul_assoc, ← ENNReal.inv_pow, ENNReal.mul_inv_cancel (by simp [ha]) (by simp), one_mul]
+  have hcancel : ‖a‖ₑ ^ (2 * Fintype.card κ) *
+      ‖a‖ₑ⁻¹ ^ (2 * Fintype.card κ) = 1 := by
+    rw [← mul_pow]
+    rw [ENNReal.mul_inv_cancel (by simp [ha]) (by simp)]
+    simp
+  rw [h, ← mul_assoc, hcancel, one_mul]
 
 /-- **Change of variables for two-sided multiplication** on `ι → κ → ℂ`: for invertible complex
 matrices `P` and `Q`, the substitution `A ↦ P * A * Q` has the real Jacobian

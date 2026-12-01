@@ -23,8 +23,8 @@ example (f : Matrix (Fin 0) (Fin 0) ℂ → ℝ≥0∞) :
   let I := {p : Fin 0 × Fin 0 // p.1 < p.2}
   have : IsEmpty I := ⟨fun p ↦ Fin.elim0 p.val.1⟩
   have hu : volume (Set.univ : Set ((I → ℂ) × (I → ℂ))) = 1 := by
-    rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod]
-    simp [volume_pi]
+    rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod, volume_pi]
+    simp only [Measure.pi_empty_univ, one_mul]
   have h (M : Matrix (Fin 0) (Fin 0) ℂ) : f M = f 0 := congrArg f (Subsingleton.elim _ _)
   rw [← lintegral_bruhat_coords (Subsingleton.measurable (f := f))]
   simp [h, hu, volume_pi]
@@ -41,15 +41,15 @@ example {f : Matrix (Fin 1) (Fin 1) ℂ → ℝ≥0∞} (hf : Measurable f) :
     subst j
     simp
   have hu : volume (Set.univ : Set ((I → ℂ) × (I → ℂ))) = 1 := by
-    rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod]
-    simp [volume_pi]
+    rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod, volume_pi]
+    simp only [Measure.pi_empty_univ, one_mul]
   rw [← lintegral_bruhat_coords hf]
-  simp only [Fin.isValue, Fin.val_rev, Nat.reduceSubDiff, Fin.prod_univ_one,
-    Fin.coe_ofNat_eq_mod, Nat.mod_succ, tsub_self, mul_zero, pow_zero,
-    hU, Matrix.conjTranspose_one, one_mul, mul_one, lintegral_const, hu]
   let e := MeasurableEquiv.funUnique (Fin 1) ℂ
-  exact ((volume_preserving_funUnique (Fin 1) ℂ).symm e).lintegral_comp_emb
-    e.symm.measurableEmbedding (fun c ↦ f (diagonal c)) |>.symm
+  calc
+    _ = ∫⁻ c : Fin 1 → ℂ, f (diagonal c) := by
+      simp [hU, hu]
+    _ = _ := ((volume_preserving_funUnique (Fin 1) ℂ).symm e).lintegral_comp_emb
+      e.symm.measurableEmbedding (fun c ↦ f (diagonal c)) |>.symm
 
 -- Rank two: the final diagonal entry has exponent zero. The two triangular sides each use
 -- their own single complex coordinate.
@@ -73,9 +73,17 @@ example {f : Matrix (Fin 2) (Fin 2) ℂ → ℝ≥0∞} (hf : Measurable f) :
   have hpres := (volume_preserving_funUnique I ℂ).symm e
   rw [← lintegral_bruhat_coords hf]
   refine lintegral_congr fun c ↦ ?_
-  simp only [Fin.isValue, Fin.val_rev, Nat.reduceSubDiff, Fin.prod_univ_two,
-    Fin.coe_ofNat_eq_mod, Nat.zero_mod, tsub_zero, mul_one, Nat.mod_succ, tsub_self, mul_zero,
-    pow_zero]
+  have hweight (c : Fin 2 → ℂ) :
+      (∏ i : Fin 2, ‖c i‖ₑ ^ (4 * i.rev.val)) = ‖c 0‖ₑ ^ 4 := by
+    rw [Fin.prod_univ_two]
+    have h0 : (0 : Fin 2).rev.val = 1 := by
+      rw [Fin.val_rev_zero]
+      rfl
+    have h1 : (1 : Fin 2).rev.val = 0 := by
+      rw [Fin.val_rev]
+      omega
+    simp only [h0, h1, Nat.mul_zero, pow_zero, mul_one]
+  rw [hweight]
   congr 1
   simp only [volume_eq_prod]
   exact (hpres.prod hpres).lintegral_comp_emb (e.symm.prodCongr e.symm).measurableEmbedding

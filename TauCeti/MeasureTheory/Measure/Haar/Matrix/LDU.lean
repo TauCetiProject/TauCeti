@@ -130,11 +130,8 @@ private theorem lintegral_pivotMatrix {n : ℕ} {f : CMat (n + 1) → ℝ≥0∞
   refine lintegral_congr fun a ↦ ?_
   have ha : Measurable fun p : CVec n × CVec n × CMat n ↦ f (pivotMatrix n (a, p)) :=
     hg.comp (measurable_const.prodMk measurable_id)
-  rw [volume_eq_prod, lintegral_prod _ ha.aemeasurable]
-  refine lintegral_congr fun v ↦ ?_
-  have hv : Measurable fun p : CVec n × CMat n ↦ f (pivotMatrix n (a, v, p)) :=
-    ha.comp (measurable_const.prodMk measurable_id)
-  rw [volume_eq_prod, lintegral_prod _ hv.aemeasurable]
+  rw [volume_eq_prod]
+  exact MeasureTheory.Measure.lintegral_prod_three volume volume volume ha
 
 -- The pivot contributes a scaling on each off-diagonal block and a rank-one translation.
 private def pivotLDU {n : ℕ} (a : ℂ) (v u : CVec n) (A : CMat n) : CMat (n + 1) :=
@@ -228,11 +225,8 @@ private theorem lintegral_splitSides {n : ℕ}
   have h := (measurePreserving_splitSides n).symm (splitSides n)
   rw [← h.lintegral_comp_emb (splitSides n).symm.measurableEmbedding]
   have h' : Measurable fun p ↦ g ((splitSides n).symm p) := hg.comp (splitSides n).symm.measurable
-  rw [volume_eq_prod, lintegral_prod _ h'.aemeasurable]
-  refine lintegral_congr fun v ↦ ?_
-  have hv : Measurable fun p : CVec n × (UpperEntries n × UpperEntries n) ↦
-      g ((splitSides n).symm (v, p)) := h'.comp (measurable_const.prodMk measurable_id)
-  rw [volume_eq_prod, lintegral_prod _ hv.aemeasurable]
+  rw [volume_eq_prod]
+  exact MeasureTheory.Measure.lintegral_prod_three volume volume volume h'
 
 private def ldu {n : ℕ} (c : CVec n) (q : UpperEntries n × UpperEntries n) : CMat n :=
   (upperMatrix q.1)ᴴ * diagonal c * upperMatrix q.2
@@ -271,8 +265,19 @@ private theorem ldu_split {n : ℕ} (a : ℂ) (c : CVec n) (v u : CVec n)
       ∑ k, (star (upperMatrix q.1 k i) * c k) * upperMatrix q.2 k j := by
     rw [Matrix.mul_apply]
     simp only [Matrix.mul_diagonal, Matrix.conjTranspose_apply]
-  induction i using Fin.cases <;> induction j using Fin.cases <;>
-    simp [h, add_comm, mul_comm]
+  induction i using Fin.cases with
+  | zero =>
+    induction j using Fin.cases with
+    | zero => simp
+    | succ j => simp
+  | succ i =>
+    induction j using Fin.cases with
+    | zero =>
+      simp
+      ring
+    | succ j =>
+      simp [h]
+      ring
 
 private def density {n : ℕ} (c : CVec n) : ℝ≥0∞ := ∏ i : Fin n, ‖c i‖ₑ ^ (4 * i.rev.val)
 
@@ -322,8 +327,8 @@ private theorem lintegral_ldu_zero (f : CMat 0 → ℝ≥0∞) :
       ∫⁻ A, f A := by
   have : IsEmpty (UpperIndex 0) := ⟨fun p ↦ Fin.elim0 p.val.1⟩
   have hu : volume (Set.univ : Set (UpperEntries 0 × UpperEntries 0)) = 1 := by
-    rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod]
-    simp [volume_pi]
+    rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod, volume_pi]
+    simp only [Measure.pi_empty_univ, one_mul]
   have hA : volume (Set.univ : Set (CMat 0)) = 1 := by
     rw [← (Matrix.volume_preserving_ofMeasurableEquiv (Fin 0) (Fin 0) ℂ).map_eq,
       Measure.map_apply (Matrix.ofMeasurableEquiv _ _ _).measurable MeasurableSet.univ]
