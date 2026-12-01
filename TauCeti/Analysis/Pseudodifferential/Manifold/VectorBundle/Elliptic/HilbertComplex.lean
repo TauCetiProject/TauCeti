@@ -173,7 +173,7 @@ private theorem sectionChartSobolevExtension_comp_add_comp
     ← sectionChartSobolevExtension_comp_of_mem (t := t') (hρ := hχ) (b := b') (t' := t'')
       (hχ := hσ) (b' := b'') (t'' := t') (hσ := hχ) (b'' := b') hQ hQ' hφ hχφ hϑ hσϑ le_rfl
       (by linarith)]
-  rfl
+  simp only [add_apply, ContinuousLinearMap.comp_apply]
 
 /-- **The estimate of an elliptic complex.** On a compact manifold, let
 `Γ(E) --P--> Γ(F) --Q--> Γ(G)` be classical pseudodifferential operators of order `m ≥ 0`, and
@@ -283,17 +283,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hϑ : ∀ x, ∑ l, (e'' l).cutoffPullback (he'' l) (ϑ l) 1 x = 1)
   (hσϑ : ∀ l, ∀ y ∈ tsupport (ϑ l), σ l ((e'' l).symm y) = 1)
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [SecondCountableTopology M] [BorelSpace M] [IsFiniteMeasure μ] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
-  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [ContinuousFiberNorm W F] in
-/-- Formal adjointness `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, P' v⟫ dμ` is symmetric. -/
-private theorem integral_inner_comm
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (v u) :
-    ∫ x, ⟪P' v x, u x⟫_ℂ ∂μ = ∫ x, ⟪v x, P u x⟫_ℂ ∂μ := by
-  simpa only [← integral_conj, inner_conj_symm] using congr_arg (starRingEnd ℂ) (hPP' u v).symm
-
 /-- If `P'` is a formal adjoint of `P`, the realization of `P` with domain `H^m(M; E)` lies in the
 adjoint of the realization of `P'`, the weak realization of `P`. -/
 private theorem sectionChartSobolevRealization_le_adjoint_of_integral_inner_eq
@@ -303,7 +292,7 @@ private theorem sectionChartSobolevRealization_le_adjoint_of_integral_inner_eq
     sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm ≤
       (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm)† :=
   sectionChartSobolevRealization_le_adjoint hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ hm hP'
-    hP (integral_inner_comm hPP')
+    hP (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hPP')
 
 /-- **The weak realization is densely defined.** If `P : Γ(E) → Γ(F)` and `P' : Γ(F) → Γ(E)` are
 classical pseudodifferential operators of order `m ≥ 0` and `P'` is a formal adjoint of `P`, the
@@ -319,22 +308,18 @@ theorem dense_adjoint_domain_sectionChartSobolevRealization
     hm).mono (sectionChartSobolevRealization_le_adjoint_of_integral_inner_eq hμ hψ hρψ hφ hχφ hP hP'
       hPP' hm).1
 
-/-- The adjoint of the realization of `P` is tested against smooth sections: for `u` in its
-domain, `⟪u, P v⟫ = ⟪(P)† u, v⟫` for every smooth section `v` of `E`. -/
-private theorem inner_toLp_eq_inner_adjoint_sectionChartSobolevRealization
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hm : 0 ≤ m)
-    (u : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-      hm)†.domain) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ⟪(u : LpSection ℂ W F 2 μ), ContMDiffSection.toLp 2 μ (P v)⟫_ℂ =
-      ⟪(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm)† u,
-        ContMDiffSection.toLp 2 μ v⟫_ℂ := by
-  have h := LinearPMap.adjoint_isFormalAdjoint (dense_domain_sectionChartSobolevRealization hμ he ψ
-    t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm) u
-    ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
-      hχφ P hm v⟩
-  rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm hP
-    v] at h
-  exact h.symm
+/-- If `P'` is a formal adjoint of `P`, the realization of `P'` lies in its double adjoint, the
+adjoint of the weak realization of `P`: both it and its adjoint are densely defined. -/
+private theorem sectionChartSobolevRealization_le_adjoint_adjoint
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hm : 0 ≤ m) :
+    sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm ≤
+      (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm)†† :=
+  LinearPMap.IsFormalAdjoint.le_adjoint
+    (dense_adjoint_domain_sectionChartSobolevRealization hμ hψ hρψ hφ hχφ hP hP' hPP' hm)
+    (LinearPMap.adjoint_isFormalAdjoint (dense_domain_sectionChartSobolevRealization hμ he' φ t' χ
+      hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm))
 
 /-- **The weak realizations form a complex.** Let `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(G)` be
 classical pseudodifferential operators of order `m ≥ 0` with `Q ∘ P = 0`, and with formal adjoints
@@ -373,8 +358,8 @@ theorem range_adjoint_sectionChartSobolevRealization_le_ker
           sectionChartSobolevSpace he' φ t' χ hχ b' 0 →L[ℂ] LpSection ℂ W F 2 μ) ∘L
           sectionChartSobolevExtension he'' ϑ t'' σ hσ b'' he' φ t' χ hχ b' Q' m 0 = 0 := by
       refine LinearMap.rangeClosure_ext _ fun w ↦ ?_
-      have h := inner_toLp_eq_inner_adjoint_sectionChartSobolevRealization (t := t') (hρ := hχ)
-        (b := b') (t' := t) (hχ := hρ) (b' := b) hμ hφ hχφ hψ hρψ hP' hm u (Q' w)
+      have h := inner_toLp_eq_inner_adjoint_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ
+        hχφ he ψ t ρ hρ b hψ hρψ hm hP' u (Q' w)
       rw [hPQ, inner_zero_right] at h
       simp only [ContinuousLinearMap.comp_apply, zero_apply,
         sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hQ' hϑ hσϑ (sub_self m).ge,
@@ -420,11 +405,13 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_m
   -- `P' u = A† u` and `Q u = B† u` hold weakly, hence in `H^{-m}(M; E)` and `H^{-m}(M; G)`.
   have hg := sectionChartSobolevExtension_eq_sectionChartSobolevInclusion_of_forall_inner_eq hμ he ψ
     t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hE hP' hPP'
-    (inner_toLp_eq_inner_adjoint_sectionChartSobolevRealization hμ hψ hρψ hφ hχφ hP hm ⟨u, h₀⟩)
+    (inner_toLp_eq_inner_adjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+      hχ b' hφ hχφ hm hP ⟨u, h₀⟩)
   have hh := sectionChartSobolevExtension_eq_sectionChartSobolevInclusion_of_forall_inner_eq hμ he''
-    ϑ t'' σ hσ b'' hϑ hσϑ he' φ t' χ hχ b' hφ hχφ hm hG hQ (integral_inner_comm hQQ')
-    (inner_toLp_eq_inner_adjoint_sectionChartSobolevRealization (t := t'') (hρ := hσ) (b := b'')
-      hμ hϑ hσϑ hφ hχφ hQ' hm ⟨u, h₁⟩)
+    ϑ t'' σ hσ b'' hϑ hσϑ he' φ t' χ hχ b' hφ hχφ hm hG hQ
+    (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ')
+    (inner_toLp_eq_inner_adjoint_sectionChartSobolevRealization hμ he'' ϑ t'' σ hσ b'' hϑ hσϑ he' φ
+      t' χ hχ b' hφ hχφ hm hQ' ⟨u, h₁⟩)
   -- So `Δ u = P (P' u) + Q' (Q u)` lies in `H^{-m}(M; F)`, and elliptic regularity applies.
   obtain ⟨x, hx⟩ := hΔ.exists_sectionChartSobolevInclusion_eq (t := t') (hρ := hχ) (b := b')
     (t' := t') (hχ := hχ) (b' := b')
@@ -444,7 +431,7 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_m
       sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem (t := t'') (hρ := hσ)
         (b := b'') (t' := t') (hχ := hχ) (b' := b') hQ' hϑ hσϑ (by linarith)
         (by linarith : 0 - 2 * m ≤ m - 2 * m) (by linarith) (by linarith)]
-    rfl
+    simp only [ContinuousLinearMap.comp_apply, A, B]
   exact ⟨x, by
     rw [sectionChartSobolevToLpSection_apply, hx, ContinuousLinearEquiv.apply_symm_apply]⟩
 
@@ -487,10 +474,7 @@ theorem IsSectionClassicalElliptic.adjoint_domain_inf_adjoint_adjoint_domain_eq_
       (hρ := hχ) (b := b') (t' := t'') (χ := σ) (hχ := hσ) (b' := b'') hμ hφ hχφ hϑ hσϑ hQ hQ' hQQ'
         hm).1 (sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he' φ t'
           χ hχ b' hφ hχφ he'' ϑ t'' σ hσ b'' hϑ hσϑ Q hm x), ?_⟩
-    exact (LinearPMap.IsFormalAdjoint.le_adjoint
-      (dense_adjoint_domain_sectionChartSobolevRealization hμ hψ hρψ hφ hχφ hP hP' hPP' hm)
-      (LinearPMap.adjoint_isFormalAdjoint (dense_domain_sectionChartSobolevRealization hμ he' φ t'
-        χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm))).1
+    exact (sectionChartSobolevRealization_le_adjoint_adjoint hμ hψ hρψ hφ hχφ hP hP' hPP' hm).1
       (sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b'
         hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm x)
 
@@ -536,10 +520,8 @@ theorem IsSectionClassicalElliptic.compactProperty_adjoint_sectionChartSobolevRe
     hE hG hP hP' hQ hQ' hPP' hQQ' hm.le).le ⟨h₁, h₀⟩
   refine ⟨x, mem_closedBall_zero_iff.2 ?_, rfl⟩
   -- On `H^m(M; F)`, `d₀†` and `d₁` are the realizations of `P'` and `Q`.
-  have hdP' := LinearPMap.IsFormalAdjoint.le_adjoint
-    (dense_adjoint_domain_sectionChartSobolevRealization hμ hψ hρψ hφ hχφ hP hP' hPP' hm.le)
-    (LinearPMap.adjoint_isFormalAdjoint (dense_domain_sectionChartSobolevRealization hμ he' φ t' χ
-      hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm.le))
+  have hdP' := sectionChartSobolevRealization_le_adjoint_adjoint (t := t) (hρ := hρ) (b := b)
+    (t' := t') (hχ := hχ) (b' := b') hμ hψ hρψ hφ hχφ hP hP' hPP' hm.le
   have hdQ := sectionChartSobolevRealization_le_adjoint_of_integral_inner_eq (t := t') (ρ := χ)
     (hρ := hχ) (b := b') (t' := t'') (χ := σ) (hχ := hσ) (b' := b'') hμ hφ hχφ hϑ hσϑ hQ hQ' hQQ'
     hm.le

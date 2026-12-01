@@ -259,6 +259,40 @@ theorem dense_domain_sectionChartSobolevRealization :
 
 variable {P}
 
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [BorelSpace M] [IsFiniteMeasure μ] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
+  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [ContinuousFiberNorm W F] in
+/-- **Symmetry of the formal adjoint of sections.** If `Q : Γ(F) → Γ(E)` is a formal adjoint of
+`P : Γ(E) → Γ(F)` for `μ` and the Hermitian metrics, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, then `P` is a
+formal adjoint of `Q`: conjugating the identity swaps the two factors of each inner product. This
+is the bundle counterpart of `TauCeti.integral_inner_symm_of_forall_integral_inner_eq`. -/
+theorem _root_.ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) (v u) :
+    ∫ x, ⟪Q v x, u x⟫_ℂ ∂μ = ∫ x, ⟪v x, P u x⟫_ℂ ∂μ := by
+  -- The fibres `E x` and `F x` vary with `x`, so conjugate under the integral pointwise.
+  simpa only [← integral_conj, inner_conj_symm] using congr_arg (starRingEnd ℂ) (hPQ u v).symm
+
+/-- **The adjoint of the realization is tested against smooth sections.** For a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m ≥ 0` and `f` in the domain of the adjoint
+of its realization, `⟪f, P v⟫ = ⟪(P)† f, v⟫` in `L²` for every smooth section `v` of `E`. -/
+theorem inner_toLp_eq_inner_adjoint_sectionChartSobolevRealization
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+      hm).adjoint.domain) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ⟪(f : LpSection ℂ W F 2 μ), ContMDiffSection.toLp 2 μ (P v)⟫_ℂ =
+      ⟪(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+        hm).adjoint f, ContMDiffSection.toLp 2 μ v⟫_ℂ := by
+  have h := LinearPMap.adjoint_isFormalAdjoint (dense_domain_sectionChartSobolevRealization hμ he ψ
+    t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm) f
+    ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
+      hχφ P hm v⟩
+  rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm hP
+    v] at h
+  exact h.symm
+
 /-- **Formal adjoints have formally adjoint realizations.** If `P : Γ(E) → Γ(F)` and
 `Q : Γ(F) → Γ(E)` are classical pseudodifferential operators of order `m ≥ 0` and `Q` is a formal
 adjoint of `P` for `μ` and the Hermitian metrics, then `⟪P f, g⟫ = ⟪f, Q g⟫` in `L²` for `f` in
@@ -467,14 +501,9 @@ theorem IsSectionClassicalElliptic.adjoint_sectionChartSobolevRealization
   obtain ⟨x, rfl⟩ := hQe.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq hμ he' φ t' χ
     hχ b' hφ hχφ hm hE hQ hPQ
     (g := (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-      hm).adjoint ⟨f, hf⟩) fun u ↦ by
-      have h := LinearPMap.adjoint_isFormalAdjoint (dense_domain_sectionChartSobolevRealization hμ
-        he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm) ⟨f, hf⟩
-        ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ
-          b' hφ hχφ P hm u⟩
-      rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
-        hP u] at h
-      exact h.symm
+      hm).adjoint ⟨f, hf⟩)
+    (inner_toLp_eq_inner_adjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+      hχ b' hφ hχφ hm hP ⟨f, hf⟩)
   exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ
     b' hφ hχφ he ψ t ρ hρ b hψ hρψ Q hm x
 
