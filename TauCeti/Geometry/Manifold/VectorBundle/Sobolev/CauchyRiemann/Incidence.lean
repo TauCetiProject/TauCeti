@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 public import TauCeti.LinearAlgebra.Determinant.Augmentation
 public import TauCeti.LinearAlgebra.Determinant.Complex.Orientation
 import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
@@ -413,7 +414,7 @@ theorem sobolevLDetLineEquivPi_comp_equiv
   have := VectorBundle.finiteDimensional_pi ℝ F V x
   have := VectorBundle.finiteDimensional_pi ℝ F V (x ∘ σ)
   exact LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr _ _ _
-    (fun w ↦ by ext i'; simp [LinearEquiv.piCongrLeft]) _ _
+    (fun w ↦ by ext i'; simp [LinearEquiv.piCongrLeft_symm_apply]) _ _
 
 /-- **The incidence sign does not depend on the order of the points.** For a bijection
 `σ : ι' ≃ ι`, the incidence orientation map at the relabelled points `x ∘ σ` sends an element of
@@ -432,7 +433,7 @@ theorem isComplexPositive_sobolevLDetLineEquivPi_comp_equiv_iff
   -- The reindexing is complex linear: it is the realification of the complex reindexing.
   have he : (LinearEquiv.piCongrLeft ℂ (fun i ↦ V (x i)) σ).symm.restrictScalars ℝ =
       (LinearEquiv.piCongrLeft ℝ (fun i ↦ V (x i)) σ).symm :=
-    LinearEquiv.ext fun _ ↦ rfl
+    LinearEquiv.ext fun _ ↦ funext fun _ ↦ by simp [LinearEquiv.piCongrLeft_symm_apply]
   rw [sobolevLDetLineEquivPi_comp_equiv A hD hDs hc x σ h h', LinearEquiv.trans_apply, ← he]
   exact isComplexPositive_detLineCongr_iff _
 
