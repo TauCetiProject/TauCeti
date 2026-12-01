@@ -129,23 +129,21 @@ variable {X Y Z : StackInGroupoids.{u}} (f : Hom X Z) (g : Hom Y Z)
 product along a fiberwise fully faithful `g` is fiberwise fully faithful. -/
 theorem isFiberwiseFullyFaithful_fst (hg : g.IsFiberwiseFullyFaithful) :
     Hom.IsFiberwiseFullyFaithful (X := twoFiberProduct f g)
-      (Stack.twoFiberProduct.fst.{u + 1, u} f g) := fun T ↦ by
+      (Stack.twoFiberProduct.fst.{u + 1, u} f g) := fun T ↦
   have := (hg T).1
   have := (hg T).2
-  -- The component over `T` is a projection of a categorical pullback only definitionally, so
-  -- instance search does not find `CategoricalPullback.full_π₁` and `faithful_π₁`.
-  exact ⟨CategoricalPullback.full_π₁ _ _, CategoricalPullback.faithful_π₁ _ _⟩
+  ⟨Stack.twoFiberProduct.full_fst_app.{u + 1, u} f g (.mk (op T)),
+    Stack.twoFiberProduct.faithful_fst_app.{u + 1, u} f g (.mk (op T))⟩
 
 /-- **2-base change of a fiberwise fully faithful morphism.** The second projection of the
 2-fibre product along a fiberwise fully faithful `f` is fiberwise fully faithful. -/
 theorem isFiberwiseFullyFaithful_snd (hf : f.IsFiberwiseFullyFaithful) :
     Hom.IsFiberwiseFullyFaithful (X := twoFiberProduct f g)
-      (Stack.twoFiberProduct.snd.{u + 1, u} f g) := fun T ↦ by
+      (Stack.twoFiberProduct.snd.{u + 1, u} f g) := fun T ↦
   have := (hf T).1
   have := (hf T).2
-  -- The component over `T` is a projection of a categorical pullback only definitionally, so
-  -- instance search does not find `CategoricalPullback.full_π₂` and `faithful_π₂`.
-  exact ⟨CategoricalPullback.full_π₂ _ _, CategoricalPullback.faithful_π₂ _ _⟩
+  ⟨Stack.twoFiberProduct.full_snd_app.{u + 1, u} f g (.mk (op T)),
+    Stack.twoFiberProduct.faithful_snd_app.{u + 1, u} f g (.mk (op T))⟩
 
 end twoFiberProduct
 
@@ -169,13 +167,16 @@ theorem isFiberwiseFullyFaithful_iff_forall_fst (f : Hom X Y) :
       ((y x).app (.mk (op T))).toFunctor.essImage ((f.app _).toFunctor.obj x) :=
     ⟨_, ⟨(yonedaEquiv T Y).counitIso.app _⟩⟩
   -- The component over `T` of the projection `T ×_Y X ⟶ T` is the first projection of the
-  -- categorical pullback of the components of `y x` and `f` (`fst_app_toFunctor`).
+  -- categorical pullback of the components of `y x` and `f` (`fst_app_toFunctor`); its source
+  -- is that categorical pullback by definition of the 2-fibre product.
+  have hπ (x : X.toSchPseudofunctor.obj (.mk (op T))) := h (y x) T
+  simp only [Stack.twoFiberProduct.fst_app_toFunctor] at hπ
   refine ⟨⟨fun {x _} φ ↦ ?_⟩, ⟨fun {x _} _ _ hg ↦ ?_⟩⟩
   · have : (CategoricalPullback.π₁ ((y x).app (.mk (op T))).toFunctor
-        (f.app (.mk (op T))).toFunctor).Full := (h (y x) T).1
+        (f.app (.mk (op T))).toFunctor).Full := (hπ x).1
     exact CategoricalPullback.map_surjective_of_full_π₁ (hy x) φ
   · have : (CategoricalPullback.π₁ ((y x).app (.mk (op T))).toFunctor
-        (f.app (.mk (op T))).toFunctor).Faithful := (h (y x) T).2
+        (f.app (.mk (op T))).toFunctor).Faithful := (hπ x).2
     exact CategoricalPullback.map_injective_of_faithful_π₁ (hy x) hg
 
 end Hom
