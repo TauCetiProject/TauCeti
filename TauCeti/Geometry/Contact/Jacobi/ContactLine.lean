@@ -29,21 +29,23 @@ contact vector fields, the smooth vector fields preserving `ξ`
 vector field tangent to `ξ` vanishes (`TauCeti.PreservesDistribution.eq_of_forall_mkQ_eq`), and it
 is surjective: every smooth section of `L` is the class of a smooth contact vector field
 (`TauCeti.IsContactDistribution.exists_preservesDistribution_mkQ_eq`). Near each point a section is
-the class of a smooth vector field; cutting it off by a bump function and taking its contact vector
-field (`TauCeti.contactVectorField`) gives a global contact vector field in the right class near
-that point, and these glue because two contact vector fields of the same class near a point agree
-there. No partition of unity, and so no σ-compactness of `M`, is used.
+the class of a smooth vector field, and a section with such local lifts is the class of a smooth
+contact vector field
+(`TauCeti.IsContactDistribution.exists_preservesDistribution_mkQ_eq_of_local_lift`): local contact
+vector fields in the right class glue, because two of the same class near a point agree there. No
+partition of unity, and so no σ-compactness of `M`, is used.
 
 **The bracket.** Transporting the Lie bracket of contact vector fields through this bijection
 makes the sections of `L` a Lie algebra, and `s ↦ X_s` is an isomorphism of Lie algebras
 (`TauCeti.IsContactDistribution.contactVectorFieldLieEquiv`) whose inverse is `X ↦ [X]`. For smooth
 vector fields `V` and `W` the bracket of the sections `[V]` and `[W]` is the class of the bracket of
 their contact vector fields, `⁅[V], [W]⁆ = [[X_V, X_W]]`
-(`TauCeti.IsContactDistribution.lie_mkQ_apply`).
+(`TauCeti.IsContactDistribution.lie_mkQ_apply`); for arbitrary sections `s` and `t`,
+`⁅s, t⁆ = [[X_s, X_t]]` (`TauCeti.IsContactDistribution.JacobiLieAlgebra.lie_apply`).
 
 **Local formula.** A one-form `α` whose kernel is `ξ` near `x` trivializes `L` near `x` by
 `[v] ↦ α(v)`. In this trivialization the bracket is the Jacobi bracket of `α`
-(`TauCeti.IsContactDistribution.lie_mkQ_apply_eq_mk_iff`):
+(`TauCeti.IsContactDistribution.lie_mkQ_apply_eq_mkQ_iff`):
 
 `⁅[V], [W]⁆ x = [z] ↔ α_x(z) = {α(V), α(W)}_α (x)`.
 
@@ -77,7 +79,7 @@ functions with the bracket `{·, ·}_α`, as Lie algebras
 * `TauCeti.IsContactDistribution.exists_preservesDistribution_mkQ_eq`: every smooth section of the
   contact line is the class of a smooth contact vector field.
 * `TauCeti.IsContactDistribution.lie_mkQ_apply`: `⁅[V], [W]⁆ = [[X_V, X_W]]`.
-* `TauCeti.IsContactDistribution.lie_mkQ_apply_eq_mk_iff`: in a local contact form `α`, the bracket
+* `TauCeti.IsContactDistribution.lie_mkQ_apply_eq_mkQ_iff`: in a local contact form `α`, the bracket
   of sections is the Jacobi bracket of `α`.
 * `TauCeti.IsContactDistribution.lie_mkQ_apply_eq_of_jet_eq`: the bracket of sections is a
   first-order operator in each argument.
@@ -121,7 +123,7 @@ abbrev contactLine : VectorPrebundle ℝ (Fin 1 → ℝ) fun x ↦ TangentSpace 
 /-- The **Jacobi Lie algebra of a contact structure** `ξ`: the smooth sections of its contact line
 `TM ⧸ ξ`. Its Lie bracket is transported from the Lie bracket of contact vector fields by
 `X ↦ [X]` (`TauCeti.IsContactDistribution.contactVectorFieldLieEquiv`); in a local contact form
-`α` it is the Jacobi bracket `{·, ·}_α` (`TauCeti.IsContactDistribution.lie_mkQ_apply_eq_mk_iff`).
+`α` it is the Jacobi bracket `{·, ·}_α` (`TauCeti.IsContactDistribution.lie_mkQ_apply_eq_mkQ_iff`).
 It is identified with the smooth sections of the contact line by
 `TauCeti.IsContactDistribution.jacobiLieAlgebraEquiv`. -/
 def JacobiLieAlgebra : Type _ :=
@@ -213,6 +215,14 @@ theorem add_apply (s t : hD.JacobiLieAlgebra) (x : M) : (s + t) x = s x + t x :=
 theorem smul_apply (c : ℝ) (s : hD.JacobiLieAlgebra) (x : M) : (c • s) x = c • s x :=
   (rfl)
 
+@[simp]
+theorem neg_apply (s : hD.JacobiLieAlgebra) (x : M) : (-s) x = -s x :=
+  (rfl)
+
+@[simp]
+theorem sub_apply (s t : hD.JacobiLieAlgebra) (x : M) : (s - t) x = s x - t x :=
+  (rfl)
+
 end JacobiLieAlgebra
 
 /-! ### The class of a vector field -/
@@ -265,34 +275,6 @@ section Lift
 
 variable [T2Space M]
 
-/-- **A section of the contact line near a point.** Near every point `x₀`, a smooth section `s` of
-the contact line is the class of a global smooth contact vector field: the contact vector field of
-a cut-off local lift of `s`. -/
-private theorem exists_local (s : hD.JacobiLieAlgebra) (x₀ : M) :
-    ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧ ∃ X : Π x : M, TangentSpace I x, CMDiff ∞ (T% X) ∧
-      PreservesDistribution I D X ∧ ∀ x ∈ U, (D x).mkQ (X x) = s x := by
-  have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
-  let := hD.contactLine.totalSpaceTopology
-  let := hD.contactLine.toFiberBundle
-  let := hD.contactLine.toVectorBundle
-  -- A smooth local lift `σ` of `s` on an open set `U₀` around `x₀`.
-  obtain ⟨U₀, hU₀, hx₀, -, σ, hσ, hσs⟩ :=
-    hD.isContMDiffDistribution.exists_contMDiffOn_mk_eq hD.finrank_sub_one_add_one isOpen_univ
-      (hD.jacobiLieAlgebraEquiv s).contMDiff.contMDiffOn (mem_univ x₀)
-  -- Cut `σ` off by a bump function `b` supported in `U₀` and equal to `1` near `x₀`.
-  obtain ⟨b, -, hb⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) x₀).mem_iff.1
-    (hU₀.mem_nhds hx₀)
-  have hV : CMDiff ∞ (T% (fun y ↦ b y • σ y)) :=
-    b.contMDiff.contMDiffOn.smul_section_of_tsupport hU₀ hb hσ
-  -- On the open set where `b = 1` near each point, the contact vector field of `b • σ` has class
-  -- `[b • σ] = [σ] = s`.
-  refine ⟨U₀ ∩ {y | ∀ᶠ z in 𝓝 y, b z = 1}, hU₀.inter isOpen_setOfPred_eventually_nhds,
-    ⟨hx₀, b.eventuallyEq_one⟩, contactVectorField I D fun y ↦ b y • σ y,
-    contMDiff_contactVectorField hD hV, preservesDistribution_contactVectorField hD hV,
-    fun x hx ↦ ?_⟩
-  rw [mkQ_contactVectorField hD hV, hx.2.self_of_nhds, one_smul, Submodule.mkQ_apply, hσs x hx.1]
-  rfl
-
 /-- **Every smooth section of the contact line is the class of a smooth contact vector field.**
 For a smooth contact structure `ξ` on a nonempty Hausdorff manifold and a smooth section `s` of its
 contact line, there is a smooth vector field `X` preserving `ξ` with `[X x] = s x` at every point.
@@ -302,24 +284,17 @@ It is unique among differentiable vector fields preserving `ξ`
 theorem exists_preservesDistribution_mkQ_eq (s : hD.JacobiLieAlgebra) :
     ∃ X : Π x : M, TangentSpace I x, CMDiff ∞ (T% X) ∧ PreservesDistribution I D X ∧
       ∀ x, (D x).mkQ (X x) = s x := by
-  choose U hU hxU X hX hXD hXs using exists_local hD s
-  -- Two of the local solutions agree where the second one has class `s`: their difference
-  -- preserves `ξ` and is tangent to `ξ` near that point, so it vanishes there.
-  have hagree (x₀ : M) : ∀ y ∈ U x₀, X y y = X x₀ y := fun y hy ↦ by
-    have hyd := (hX y).mdifferentiable (n := ∞) (by simp)
-    have hx₀d := (hX x₀).mdifferentiable (n := ∞) (by simp)
-    rw [← sub_eq_zero, ← Pi.sub_apply (X y)]
-    refine ((hXD y).sub (hXD x₀) hyd hx₀d).apply_eq_zero hD
-      (mdifferentiable_sub_section hyd hx₀d y) ?_
-    filter_upwards [(hU y).mem_nhds (hxU y), (hU x₀).mem_nhds hy] with z hz hz'
-    exact (Submodule.Quotient.eq _).1 ((hXs y z hz).trans (hXs x₀ z hz').symm)
-  have heq (x₀ : M) : (fun y ↦ X y y) =ᶠ[𝓝 x₀] X x₀ :=
-    eventually_of_mem ((hU x₀).mem_nhds (hxU x₀)) (hagree x₀)
-  refine ⟨fun y ↦ X y y, fun x₀ ↦ ?_,
-    preservesDistribution_iff_forall_preservesDistributionAt.2 fun x₀ ↦
-      ((hXD x₀).preservesDistributionAt x₀).congr_of_eventuallyEq (heq x₀).symm,
-    fun x ↦ hXs x x (hxU x)⟩
-  exact (hX x₀ x₀).congr_of_eventuallyEq ((heq x₀).mono fun y hy ↦ by simp [hy])
+  have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
+  let := hD.contactLine.totalSpaceTopology
+  let := hD.contactLine.toFiberBundle
+  let := hD.contactLine.toVectorBundle
+  refine hD.exists_preservesDistribution_mkQ_eq_of_local_lift fun x₀ ↦ ?_
+  -- Near `x₀`, `s` is the class of a smooth local lift `σ`.
+  obtain ⟨W, hW, hx₀, -, σ, hσ, hσs⟩ :=
+    hD.isContMDiffDistribution.exists_contMDiffOn_mk_eq hD.finrank_sub_one_add_one isOpen_univ
+      (hD.jacobiLieAlgebraEquiv s).contMDiff.contMDiffOn (mem_univ x₀)
+  refine ⟨W, hW, hx₀, σ, hσ, fun x hx ↦ ?_⟩
+  rw [Submodule.mkQ_apply, hσs x hx, jacobiLieAlgebraEquiv_apply]
 
 /-- Every smooth section of the contact line is the section `[X]` of a contact vector field `X`. -/
 theorem exists_mem_preservesDistributionLieSubalgebra_mkQ_eq (s : hD.JacobiLieAlgebra) :
@@ -429,6 +404,21 @@ theorem lie_mkQ_apply (V W : (LieAlgebroid.tangent I M).Sections) (x : M) :
     LieAlgebroid.coe_tangent_sectionsEquiv_lie, contactVectorFieldLieEquiv_mkQ,
     contactVectorFieldLieEquiv_mkQ]
 
+/-- **The bracket of the Jacobi Lie algebra.** The bracket of two sections `s` and `t` of the
+contact line is the class of the Lie bracket of their contact vector fields:
+`⁅s, t⁆ = [[X_s, X_t]]`. -/
+@[simp]
+theorem JacobiLieAlgebra.lie_apply (s t : hD.JacobiLieAlgebra) (x : M) :
+    ⁅s, t⁆ x = (D x).mkQ (mlieBracket I
+      ((LieAlgebroid.tangent I M).sectionsEquiv
+        (hD.contactVectorFieldLieEquiv s : (LieAlgebroid.tangent I M).Sections))
+      ((LieAlgebroid.tangent I M).sectionsEquiv
+        (hD.contactVectorFieldLieEquiv t : (LieAlgebroid.tangent I M).Sections)) x) := by
+  conv_lhs => rw [← mkQ_contactVectorFieldLieEquiv hD s, ← mkQ_contactVectorFieldLieEquiv hD t]
+  rw [lie_mkQ hD (hD.contactVectorFieldLieEquiv s).property
+    (hD.contactVectorFieldLieEquiv t).property, mkQ_apply,
+    LieAlgebroid.coe_tangent_sectionsEquiv_lie]
+
 /-! ### The bracket in a local contact form -/
 
 open SmoothForm in
@@ -437,7 +427,7 @@ one-form whose kernel is `ξ` near `x`. Then `α_x` identifies the fibre of the 
 with `ℝ`, and the bracket of the sections `[V]` and `[W]` is read in this trivialization as the
 Jacobi bracket of their representatives: `⁅[V], [W]⁆ x = [z]` exactly when
 `α_x(z) = {α(V), α(W)}_α (x)`. -/
-theorem lie_mkQ_apply_eq_mk_iff {α : SmoothForm I M ℝ 1} {x : M}
+theorem lie_mkQ_apply_eq_mkQ_iff {α : SmoothForm I M ℝ 1} {x : M}
     (hαD : ∀ᶠ y in 𝓝 x, α.kerDistribution y = D y) (V W : (LieAlgebroid.tangent I M).Sections)
     (z : TangentSpace I x) :
     ⁅hD.mkQ V, hD.mkQ W⁆ x = (D x).mkQ z ↔
@@ -469,7 +459,7 @@ theorem lie_mkQ_apply_eq_of_jet_eq {α : SmoothForm I M ℝ 1} {x : M}
     ⁅hD.mkQ V, hD.mkQ W⁆ x = ⁅hD.mkQ V', hD.mkQ W'⁆ x := by
   -- Both brackets are classes of vectors at `x`; compare their `α_x`-components.
   obtain ⟨z, hz⟩ := (D x).mkQ_surjective (⁅hD.mkQ V', hD.mkQ W'⁆ x)
-  rw [← hz, hD.lie_mkQ_apply_eq_mk_iff hαD, (hD.lie_mkQ_apply_eq_mk_iff hαD V' W' z).1 hz.symm]
+  rw [← hz, hD.lie_mkQ_apply_eq_mkQ_iff hαD, (hD.lie_mkQ_apply_eq_mkQ_iff hαD V' W' z).1 hz.symm]
   exact jacobiBracket_eq_of_jet_eq α hV.symm hdV.symm hW.symm hdW.symm
 
 end Lift
