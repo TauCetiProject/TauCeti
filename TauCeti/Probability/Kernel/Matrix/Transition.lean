@@ -28,8 +28,8 @@ the fundamental matrix of a finite chain.
   Markov kernel (`transitionMatrix_mem_rowStochastic`), with `transitionMatrix_pow` turning kernel
   powers into matrix powers.
 * `ProbabilityTheory.Kernel.transitionMatrix_mulVec`: `P *ᵥ g` is the one-step expectation of
-  `g`; for a Markov kernel it stays between the bounds of `g`
-  (`transitionMatrix_mulVec_apply_le_of_forall_le`,
+  `g`; for a Markov kernel it fixes the constants (`transitionMatrix_mulVec_const`) and stays
+  between the bounds of `g` (`transitionMatrix_mulVec_apply_le_of_forall_le`,
   `le_transitionMatrix_mulVec_apply_of_forall_le`).
 * `ProbabilityTheory.Kernel.invariant_iff_vecMul_transitionMatrix`: stationarity of a finite
   measure as the real row-vector identity `π ᵥ* P = π`.
@@ -97,6 +97,13 @@ theorem transitionMatrix_mulVec (κ : Kernel S S) [IsFiniteKernel κ] (g : S →
     κ.transitionMatrix *ᵥ g = fun x => ∫ y, g y ∂κ x := by
   funext x
   simp [Matrix.mulVec, dotProduct, integral_fintype Integrable.of_finite]
+
+/-- The real transition matrix of a Markov kernel fixes the constant functions: `P c = c`. -/
+@[simp]
+theorem transitionMatrix_mulVec_const (κ : Kernel S S) [IsMarkovKernel κ] (c : ℝ) :
+    κ.transitionMatrix *ᵥ (fun _ => c) = fun _ => c := by
+  funext x
+  simp [Matrix.mulVec, dotProduct, ← Finset.sum_mul]
 
 /-- One step of a Markov kernel does not raise a function above an upper bound. -/
 theorem transitionMatrix_mulVec_apply_le_of_forall_le {κ : Kernel S S} [IsMarkovKernel κ]

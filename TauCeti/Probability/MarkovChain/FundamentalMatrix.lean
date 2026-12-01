@@ -93,8 +93,7 @@ theorem transitionMatrix_mulVec_eq_self_iff {v : S → ℝ} :
     obtain ⟨n, hn⟩ := exists_pos_pow_apply_singleton (κ := κ) x₀ y
     exact apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le (congrFun (hpow n) x₀) hx₀ hn
   · rintro ⟨c, rfl⟩
-    funext x
-    simp [Matrix.mulVec, dotProduct, ← Finset.sum_mul]
+    exact transitionMatrix_mulVec_const κ c
 
 /-- For an irreducible Markov kernel and a nonzero finite measure `π`, the matrix `1 - P + Π`
 is invertible. Stationarity of `π` is not needed. -/
