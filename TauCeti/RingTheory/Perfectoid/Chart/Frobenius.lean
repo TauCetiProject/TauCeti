@@ -10,8 +10,10 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.Perfectoid.Chart
 
 import Mathlib.RingTheory.WittVector.Frobenius
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Perfectoid.Untilt
 import TauCeti.RingTheory.PowerSeries.AdicHom
+import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!
 # Frobenius on the ring of a chart
@@ -36,8 +38,6 @@ Eisenstein elements `c.frobE n = (c.frobenius ^ n) ⟨c.E, c.E_mem_S⟩` satisfy
 
 ## Main results
 
-* `TauCeti.Perfectoid.Chart.uniformizer_pow_dvd_coeff_of_z_pow_dvd`: if `c.z ^ n ∣ x`, then
-  `c.uniformizer ^ n` divides every Witt coordinate `x.coeff k`.
 * `TauCeti.Perfectoid.Chart.isHausdorff_span_z`: `W(A♭)` is `(c.z)`-adically Hausdorff.
 * `TauCeti.Perfectoid.Chart.frobeniusEquiv_seriesMap`: `φ` acts on `c.seriesMap g` by applying
   Witt Frobenius to coefficients and `PowerSeries.expand p`.
@@ -71,40 +71,32 @@ namespace TauCeti.Perfectoid.Chart
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
 
-/-- If `c.z ^ n ∣ x` in `W(PreTilt A p)`, then `c.uniformizer ^ n` divides every Witt coordinate
-`x.coeff k`. -/
-theorem uniformizer_pow_dvd_coeff_of_z_pow_dvd {n : ℕ} {x : WittVector p (PreTilt A p)}
-    (h : c.z ^ n ∣ x) (k : ℕ) : c.uniformizer ^ n ∣ x.coeff k := by
-  obtain ⟨y, rfl⟩ := h
-  set q := Ideal.Quotient.mk (span {c.uniformizer ^ n})
-  have hq : WittVector.map q (c.z ^ n * y) = 0 := by
-    have hqn : q (c.uniformizer ^ n) = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (mem_span_singleton_self _)
-    simp only [map_mul, c.z_def, ← map_pow (teichmuller p), map_teichmuller, hqn,
-      teichmuller_zero, zero_mul]
-  rw [← mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, ← map_coeff, hq, zero_coeff]
-
 /-- `W(PreTilt A p)` is `(c.z)`-adically Hausdorff for any chart `c`. -/
 theorem isHausdorff_span_z : IsHausdorff (span {c.z}) (WittVector p (PreTilt A p)) where
   haus' x hx := by
-    ext k m
-    rw [zero_coeff, map_zero, PreTilt.coeff_eq_mk_untilt_iterate]
-    suffices h0 : (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.coeff k)).untilt = 0 by
+    refine teichmullerCoeff_injective <| funext fun k ↦ PreTilt.ext fun m ↦ ?_
+    have hz0 : (0 : WittVector p (PreTilt A p)).teichmullerCoeff k = 0 := by
+      rw [teichmullerCoeff_eq_iff, zero_coeff,
+        zero_pow (pow_ne_zero k (Nat.Prime.ne_zero Fact.out))]
+    rw [hz0, map_zero, PreTilt.coeff_eq_mk_untilt_iterate]
+    suffices h0 :
+        (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.teichmullerCoeff k)).untilt = 0 by
       rw [h0, map_zero]
     refine IsHausdorff.haus' (I := span {(p : A)}) _ fun r ↦ SModEq.zero.mpr ?_
-    rw [smul_eq_mul, Ideal.mul_top, span_singleton_pow, mem_span_singleton]
-    have hzn : c.z ^ (p ^ m * c.e * r) ∣ x := by
-      have hmem := SModEq.zero.mp (hx (p ^ m * c.e * r))
-      rwa [smul_eq_mul, Ideal.mul_top, span_singleton_pow, mem_span_singleton] at hmem
+    rw [Ideal.mem_span_singleton_pow_smul_top_iff]
+    have hzn : teichmuller p (c.uniformizer ^ (p ^ m * c.e * r)) ∣ x := by
+      simpa [c.z_def, map_pow] using
+        (Ideal.mem_span_singleton_pow_smul_top_iff c.z x (p ^ m * c.e * r)).mp
+          (SModEq.zero.mp (hx _))
     have hshift :
         (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) c.uniformizer) ^ (p ^ m * c.e * r) ∣
-          ((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.coeff k) := by
+          ((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.teichmullerCoeff k) := by
       simpa [RingHom.coe_pow] using
         map_dvd ((_root_.frobeniusEquiv (PreTilt A p) p).symm.toRingHom ^ m)
-          (c.uniformizer_pow_dvd_coeff_of_z_pow_dvd hzn k)
+          (teichmuller_dvd_iff.mp hzn k)
     obtain ⟨w, hw⟩ := hshift
     have hu_eq :
-        (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.coeff k)).untilt =
+        (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.teichmullerCoeff k)).untilt =
           (c.uniformizer.untilt ^ c.e) ^ r * w.untilt := by
       simpa [mul_assoc, pow_mul, PreTilt.untilt_iterate_frobeniusEquiv_symm_pow] using
         congrArg PreTilt.untilt hw
