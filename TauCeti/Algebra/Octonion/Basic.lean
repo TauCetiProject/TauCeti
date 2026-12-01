@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The split octonions
@@ -90,6 +91,8 @@ nothing more.
 * `TauCeti.Octonion.nondegenerate_associated_normQuadraticForm`: the symmetric bilinear form of the
   norm is nondegenerate when `2` is invertible.
 * `TauCeti.Octonion.exists_eq_smul_one_of_forall_mul_mul_eq`: the nucleus of `𝕆` is the scalars.
+* `TauCeti.Octonion.eq_zero_of_forall_smul_self_eq_smul_one`: a linear functional `f` with
+  `f y • y` a multiple of `1` for every `y` vanishes.
 * `TauCeti.Octonion.finrank_imaginary`: the imaginary octonions, the trace-zero subspace, are
   `7`-dimensional. The derivation algebra `Der 𝕆` is `TauCeti.derivationLieAlgebra R (Octonion R)`
   (`TauCeti/Algebra/Lie/Derivation/Basic.lean`), of rank `14` by
@@ -956,6 +959,28 @@ theorem exists_eq_smul_one_of_forall_mul_mul_eq {c : Octonion R}
     (funext fun j => ?_)⟩
   · fin_cases j <;> simp [v₀, v₁, v₂]
   · fin_cases j <;> simp [w₀, w₁, w₂]
+
+/-- **A linear functional `f` on `𝕆` with `f y • y` a multiple of `1` for every `y` vanishes**,
+over every commutative ring: the multiples `c y` are arbitrary. Applied to
+`trace (D y) • y = ⟨y, D y⟩ • 1` it shows that a derivation `D` has trace-zero values, and applied
+to the transported rank-two equation `(trace (g x) - trace x) • g x = (norm (g x) - norm x) • 1` of
+an automorphism `g`, that `g` preserves the trace. -/
+theorem eq_zero_of_forall_smul_self_eq_smul_one {f : Octonion R →ₗ[R] R} {c : Octonion R → R}
+    (h : ∀ y, f y • y = c y • 1) : f = 0 := by
+  -- The two diagonal entries of the relation at the idempotent `e = ⟨1, 0, 0, 0⟩` give `f e = 0`;
+  -- comparing them at `y` and at `y + e` then gives `f y = 0`.
+  ext y
+  set e : Octonion R := ⟨1, 0, 0, 0⟩
+  have hea := congrArg Octonion.a (h e)
+  have heb := congrArg Octonion.b (h e)
+  have hya := congrArg Octonion.a (h y)
+  have hyb := congrArg Octonion.b (h y)
+  have hyea := congrArg Octonion.a (h (y + e))
+  have hyeb := congrArg Octonion.b (h (y + e))
+  simp only [map_add, smul_a, smul_b, add_a, add_b, one_a, one_b, smul_eq_mul, mul_one, e,
+    mul_zero, add_zero] at hea heb hya hyb hyea hyeb
+  rw [LinearMap.zero_apply]
+  linear_combination hyea - hyeb - hya + hyb - (y.a + 1 - y.b) * hea + (y.a + 1 - y.b) * heb
 
 end Octonion
 

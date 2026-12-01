@@ -866,6 +866,14 @@ theorem MemBesov.memLittleBesov_of_lt (hp : p ≠ ∞) {u : 𝓢'(E, F)} {s' : �
     (hu : u.MemBesov φ s p q) (hs : s' < s) : u.MemLittleBesov φ s' p :=
   (hu.of_lt hs one_ne_zero).memLittleBesov_of_ne_top hp ENNReal.one_ne_top
 
+/-- **`B^s_{p,q} ⊆ c^{s - d/p}` for `p, q < ∞`.** For `1 ≤ p < ∞`, every `B^s_{p,q}` with
+`q < ∞` lies in the little Hölder–Zygmund space `b^{s - d/p}_{∞,∞}`, where `d = dim E`: it lies in
+`b^s_{p,∞}`, which the Bernstein embedding sends into `b^{s - d/p}_{∞,∞}`. -/
+theorem MemBesov.memLittleBesov_top (hp : p ≠ ∞) {u : 𝓢'(E, F)} {q : ℝ≥0∞}
+    (hu : u.MemBesov φ s p q) (hq : q ≠ ∞) :
+    u.MemLittleBesov φ (s - Module.finrank ℝ E * p.toReal⁻¹) ∞ := by
+  simpa using (hu.memLittleBesov_of_ne_top hp hq).mono_exponent le_top
+
 end Predicate
 
 end TemperedDistribution
