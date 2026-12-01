@@ -183,7 +183,8 @@ def tensorAssoc (h'' : HermitianMetric K G) :
       | add t₁ t₂ h₁ h₂ =>
         simp only [TensorProduct.add_tmul, map_add, TensorProduct.tmul_add, h₁, h₂]
       | tmul x' y' =>
-        simp only [LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul, tmul_form_tmul_tmul, mul_assoc]
+        simp only [LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul, tmul_form_tmul_tmul,
+            mul_assoc]
 
 @[simp]
 theorem tensorAssoc_apply_tmul (h'' : HermitianMetric K G) (x : E) (y : F) (z : G) :

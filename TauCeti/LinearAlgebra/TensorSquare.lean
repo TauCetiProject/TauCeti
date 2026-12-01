@@ -756,7 +756,8 @@ theorem symmetricPower_toTensorSquare_mk_of_tensorSwap_eq {y : ⨂[R]^2 M}
   have h := DFunLike.congr_fun (SymmetricPower.toTensorSquare_comp_mk R M) y
   rw [LinearMap.comp_apply] at h
   rw [h]
-  simp only [LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+  simp only [LinearMap.smul_apply, LinearMap.add_apply, LinearMap.id_apply,
+      LinearEquiv.coe_toLinearMap,
     hy]
   rw [← two_smul R y, invOf_smul_smul]
 
@@ -768,7 +769,8 @@ theorem exteriorPower_toTensorSquare_lift_ιMulti_of_tensorSwap_eq_neg {y : ⨂[
   have h := DFunLike.congr_fun (exteriorPower.toTensorSquare_comp_lift_ιMulti R M) y
   rw [LinearMap.comp_apply] at h
   rw [h]
-  simp only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
+  simp only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.id_apply,
+      LinearEquiv.coe_toLinearMap,
     hy, sub_neg_eq_add]
   rw [← two_smul R y, invOf_smul_smul]
 

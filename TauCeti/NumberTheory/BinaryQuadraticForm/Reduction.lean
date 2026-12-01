@@ -133,10 +133,12 @@ theorem isReducedForm_iff_root_mem (f : posDef D) :
 /-- The root of a positive definite form is `i` exactly for the multiples `⟨a, 0, a⟩` of
 `x² + y²`. -/
 @[simp]
-theorem root_eq_I_iff (f : posDef D) : root f = I ↔ f.val.b = 0 ∧ f.val.a = f.val.c := by
+theorem root_eq_I_iff (f : posDef D) :
+    root f = UpperHalfPlane.I ↔ f.val.b = 0 ∧ f.val.a = f.val.c := by
   -- `a i² + b i + c = b i + (c - a)`
   rw [eq_comm, eq_root_iff]
-  convert ofReal_mul_add_eq_zero_iff I (m := f.val.b) (n := f.val.c - f.val.a) using 1
+  convert ofReal_mul_add_eq_zero_iff UpperHalfPlane.I (m := f.val.b) (n := f.val.c - f.val.a)
+    using 1
   · push_cast [coe_I, Complex.I_sq]
     ring_nf
   · norm_cast

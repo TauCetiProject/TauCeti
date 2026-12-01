@@ -70,7 +70,8 @@ def prod : HermitianMetric K (E × F) where
     · exact add_pos_of_pos_of_nonneg (h.form_self_pos σ h₁) (h'.form_self_nonneg σ _)
   form_conjugate_tmul σ x y := by
     simp only [LinearMap.add_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, Codomain.prodEquiv_tmul, LinearMap.fst_apply, LinearMap.snd_apply,
+      LinearEquiv.coe_toLinearMap, Codomain.prodEquiv_tmul, LinearMap.fst_apply,
+          LinearMap.snd_apply,
       map_add, h.form_conjugate_tmul, h'.form_conjugate_tmul]
 
 /-- The form of the orthogonal sum at `σ`, through the identification `(E × F)_σ = E_σ × F_σ`. -/

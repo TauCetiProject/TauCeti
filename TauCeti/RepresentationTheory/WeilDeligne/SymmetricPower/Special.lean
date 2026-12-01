@@ -115,7 +115,8 @@ def symSpecialTwoIso [CharZero E] (m : ℕ) :
         ← symSpecialBasis_apply, map_smul, equivFun_symSpecialBasis, special_r_single]
   comp_N := (symSpecialBasis E m).ext fun j ↦ by
     simp only [LinearMap.comp_apply, Representation.Equiv.toIntertwiningMap_mk',
-      LinearEquiv.coe_toLinearMap, Representation.IntertwiningMap.toLinearMap_mk, equivFun_symSpecialBasis,
+      LinearEquiv.coe_toLinearMap, Representation.IntertwiningMap.toLinearMap_mk,
+          equivFun_symSpecialBasis,
       special_N]
     rcases Nat.lt_succ_iff_lt_or_eq.1 j.isLt with hj | hj
     · rw [finShift_single j (by omega), symSpecialBasis_apply, map_smul,

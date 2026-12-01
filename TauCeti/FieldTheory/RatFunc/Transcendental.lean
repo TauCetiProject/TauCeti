@@ -459,6 +459,12 @@ theorem finiteDimensional_of_aeval_eq (hx : k⟮x⟯ = ⊤)
   obtain ⟨h0, hroot⟩ := map_sub_C_ne_zero_and_aeval_eq_zero hq
   have := IntermediateField.adjoin.finiteDimensional (IsAlgebraic.isIntegral ⟨_, h0, hroot⟩)
   rw [IntermediateField.adjoin_eq_top_of_adjoin_eq_top k (E := RatFunc k) hx] at this
+  #adaptation_note /-- Before the Mathlib bump to 9a422c5b, which includes
+  leanprover-community/mathlib4#45954 (`AlgEquiv` generalized to non-unital algebras, with the
+  scalar actions now part of its type), the last step was
+  `exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional`. That now times out at
+  `whnf` while unifying the instance arguments of `toLinearEquiv`; naming the fields explicitly
+  avoids the search. -/
   exact Module.Finite.equiv (IntermediateField.topEquiv (F := RatFunc k) (E := F)).toLinearEquiv
 
 /-- `k(x)` is separable over `k(t)` when `t = q(x)` and `q′ ≠ 0`: `x` is a simple root of

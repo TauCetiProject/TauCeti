@@ -92,7 +92,8 @@ def baseChange : HermitianMetric L (𝓞 L ⊗[𝓞 K] E) where
   form τ := ((h.form (τ.comp (algebraMap K L))).comp
     (baseChangeFiberEquiv K E τ).toLinearMap).compl₂ (baseChangeFiberEquiv K E τ).toLinearMap
   isSymm_form τ := LinearMap.isSymm_def.mpr fun u v ↦ by
-    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h.conj_form]
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        h.conj_form]
   form_self_pos τ u hu := by
     simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
       h.form_self_pos _ ((baseChangeFiberEquiv K E τ).map_ne_zero_iff.mpr hu)
