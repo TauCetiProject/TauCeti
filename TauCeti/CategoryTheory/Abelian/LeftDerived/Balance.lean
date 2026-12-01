@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.BifunctorFlip
 public import TauCeti.Algebra.Homology.Bifunctor.Augmentation
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
-
-import Mathlib.Algebra.Homology.BifunctorFlip
 
 /-!
 # Balance for left derived functors of a bifunctor
@@ -110,6 +109,15 @@ def leftDerivedBalanceIso :
   (totalToLeftDerivedIso T P Q n h₁).symm ≪≫
     homologyMapIso (mapBifunctorFlipIso P.complex Q.complex T (.down ℕ)).symm n ≪≫
     totalToLeftDerivedIso T.flip Q P n (fun X hX ↦ by simpa only [Functor.flip_flip] using h₂ X hX)
+
+/-- The balance comparison transports the total-complex computation along the signed flip. -/
+@[reassoc]
+theorem totalToLeftDerivedIso_hom_comp_leftDerivedBalanceIso_hom :
+    (totalToLeftDerivedIso T P Q n h₁).hom ≫ (leftDerivedBalanceIso T P Q n h₁ h₂).hom =
+      homologyMap (mapBifunctorFlipIso P.complex Q.complex T (.down ℕ)).inv n ≫
+        (totalToLeftDerivedIso T.flip Q P n
+          (fun X hX ↦ by simpa only [Functor.flip_flip] using h₂ X hX)).hom := by
+  simp [leftDerivedBalanceIso]
 
 /-- The comparison of the two partial left derived functors commutes with the maps in both
 arguments. In particular, using identity maps on the resolved objects gives independence of

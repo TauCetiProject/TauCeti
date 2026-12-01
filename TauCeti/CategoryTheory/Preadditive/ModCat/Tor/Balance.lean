@@ -92,6 +92,14 @@ def torIsoHomologyRight {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G) (F
       (.down ℕ)).obj P.complex).homology n :=
   ((torIsoTorRightFlip n).app G).app F ≪≫ P.isoLeftDerivedObj (tensor.flip.obj F) n
 
+/-- The right-resolution computation of Tor first applies balance and then computes the
+derived functor on the chosen resolution. -/
+theorem torIsoHomologyRight_hom {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G)
+    (F : ModCat.{w} C) (n : ℕ) :
+    (torIsoHomologyRight P F n).hom =
+      ((torIsoTorRightFlip n).hom.app G).app F ≫ (P.isoLeftDerivedObj (tensor.flip.obj F) n).hom :=
+  (rfl)
+
 /-- A morphism of left modules acts on the right-resolution computation of Tor by the induced
 map on the homology of the tensor complexes. -/
 @[reassoc]
