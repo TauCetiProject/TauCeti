@@ -84,6 +84,13 @@ abbrev filtrationMap :
     CochainComplex.filtrationFunctor filtration' monotone_filtration' ⟶ filtrationFunctor :=
   filtrationFunctorMap monotone_filtration' monotone_filtration inclusion factors
 
+/-- The morphism `filtrationMap` is compatible with the inclusions `G′_t ⟶ K′` and `G_t ⟶ K`. -/
+@[reassoc]
+theorem filtrationMap_app_comp (t : EInt) :
+    filtrationMap.app t ≫ filtrationFunctorArrow filtration monotone_filtration t =
+      filtrationFunctorArrow filtration' monotone_filtration' t ≫ inclusion :=
+  filtrationFunctorMap_app_comp _ _ t
+
 /-- The inclusion `K′ ⟶ K` is an isomorphism `G′_t ⟶ G_t` on every piece: both are zero for
 `t < 0`, and both are `ℤ` in degree `0` for `t ≥ 0`. -/
 instance isIso_filtrationMap_app (t : ℤ) : IsIso (filtrationMap.app t) := by
@@ -99,12 +106,10 @@ instance isIso_filtrationMap_app (t : ℤ) : IsIso (filtrationMap.app t) := by
     let e := filtrationFunctorObjIsoOfEqMk filtration monotone_filtration inclusion
       (p := t) (filtration_of_nonneg ht')
     have h : filtrationMap.app t = e'.hom ≫ e.inv := by
-      rw [Iso.eq_comp_inv, ← cancel_mono inclusion, Category.assoc,
-        filtrationFunctorObjIsoOfEqMk_hom_comp, filtrationFunctorArrow,
-        filtrationFunctorMap_app_comp, ← Category.assoc,
-        ← filtrationFunctorArrow, ← filtrationFunctorObjIsoOfEqMk_hom_comp filtration'
-          monotone_filtration' (𝟙 degreeZero) (p := t)
-          (filtration'_of_nonneg ht'), Category.assoc, Category.id_comp]
+      rw [Iso.eq_comp_inv, ← cancel_mono inclusion]
+      simpa [e, e', filtrationMap_app_comp] using
+        (filtrationFunctorObjIsoOfEqMk_hom_comp filtration' monotone_filtration' (𝟙 degreeZero)
+          (p := t) (filtration'_of_nonneg ht')).symm =≫ inclusion
     rw [h]
     infer_instance
 
@@ -149,7 +154,6 @@ theorem not_hasConvergenceBounds (a b : ℤ) : ¬ spectralObject.HasConvergenceB
     (spectralObjectHBotIso filtration monotone_filtration _ 0).symm ≪≫
     asIso ((spectralObject.H 0).map (twoδ₂Toδ₁ (homOfLE (bot_le : (⊥ : EInt) ≤ (max b 0 : ℤ)))
       (homOfLE (le_top : ((max b 0 : ℤ) : EInt) ≤ ⊤)) (homOfLE bot_le) (Subsingleton.elim _ _))) ≪≫
-    spectralObjectHBotIso filtration monotone_filtration ⊤ 0 ≪≫
-    homologyMapIso (asIso (filtrationFunctorArrow filtration monotone_filtration ⊤)) 0
+    filtrationAbutmentIso filtration monotone_filtration 0
 
 end TauCeti.Examples.ComparisonTopCondition
