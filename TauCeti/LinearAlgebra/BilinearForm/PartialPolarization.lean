@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
 import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.QuotientDual
-import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
 # Partial polarizations: coordinates adapted to an isotropic subspace
