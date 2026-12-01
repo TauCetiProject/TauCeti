@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect
+public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect.Basic
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.MatlisDualTranspose
 public import TauCeti.Algebra.Module.AuslanderReiten.Defect.Formula
 public import TauCeti.Algebra.Module.Projective.FinitePresentation
@@ -45,7 +45,7 @@ naturality applied to a morphism of sequences extending `a : N ⟶ τX`. Thus `�
 No finiteness of `R` or `A` and no minimality of the presentation is needed.
 
 The translate `τX` is `ModuleCat.matlisDualTranspose`, and the identifications of the defects
-of `N ⟶ I ⟶ N'` are in `TauCeti/Algebra/Category/ModuleCat/AuslanderReiten/Defect.lean`.
+of `N ⟶ I ⟶ N'` are in `TauCeti/Algebra/Category/ModuleCat/AuslanderReiten/Defect/Basic.lean`.
 
 ## Main definitions
 
