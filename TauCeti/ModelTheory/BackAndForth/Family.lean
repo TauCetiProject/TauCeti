@@ -40,6 +40,8 @@ every language.
 
 ## Main results
 
+* `FirstOrder.Language.PartialEquiv.realize_boundedFormula_of_isQF`: every partial isomorphism
+  preserves quantifier-free formulas with parameters in its domain.
 * `TauCeti.IsBackAndForth.realize_boundedFormula`, `TauCeti.IsBackAndForth.realize_iff`:
   every member of a back-and-forth family preserves all formulas with parameters in its domain.
 * `TauCeti.IsBackAndForth.elementarilyEquivalent`: structures linked by a back-and-forth family
@@ -78,6 +80,16 @@ structure IsBackAndForth (F : Set (M ≃ₚ[L] N)) : Prop where
   /-- Every member extends inside the family to reach any element of `N`. -/
   back : ∀ f ∈ F, ∀ n : N, ∃ g ∈ F, f ≤ g ∧ n ∈ g.cod
 
+/-- A partial isomorphism preserves every quantifier-free bounded formula: for parameters and
+bound values taken in its domain, the formula holds in `M` exactly when it holds in `N` at their
+images. -/
+theorem _root_.FirstOrder.Language.PartialEquiv.realize_boundedFormula_of_isQF (f : M ≃ₚ[L] N)
+    {α : Type*} {n : ℕ} {φ : L.BoundedFormula α n} (hφ : φ.IsQF) (v : α → f.dom)
+    (xs : Fin n → f.dom) :
+    φ.Realize (Subtype.val ∘ v) (Subtype.val ∘ xs) ↔
+      φ.Realize (f.toEmbedding ∘ v) (f.toEmbedding ∘ xs) :=
+  (hφ.realize_embedding f.dom.subtype).trans (hφ.realize_embedding f.toEmbedding).symm
+
 namespace IsBackAndForth
 
 variable {F : Set (M ≃ₚ[L] N)}
@@ -109,12 +121,8 @@ theorem realize_boundedFormula (hF : IsBackAndForth F) {f : M ≃ₚ[L] N} (hf :
       φ.Realize (f.toEmbedding ∘ v) (f.toEmbedding ∘ xs) := by
   induction φ generalizing f with
   | falsum => rfl
-  | equal t₁ t₂ =>
-    exact ((BoundedFormula.IsAtomic.equal t₁ t₂).isQF.realize_embedding f.dom.subtype).trans
-      ((BoundedFormula.IsAtomic.equal t₁ t₂).isQF.realize_embedding f.toEmbedding).symm
-  | rel R ts =>
-    exact ((BoundedFormula.IsAtomic.rel R ts).isQF.realize_embedding f.dom.subtype).trans
-      ((BoundedFormula.IsAtomic.rel R ts).isQF.realize_embedding f.toEmbedding).symm
+  | equal t₁ t₂ => exact f.realize_boundedFormula_of_isQF (.of_isAtomic (.equal t₁ t₂)) v xs
+  | rel R ts => exact f.realize_boundedFormula_of_isQF (.of_isAtomic (.rel R ts)) v xs
   | imp φ ψ ihφ ihψ => simp only [BoundedFormula.realize_imp, ihφ hf, ihψ hf]
   | all φ ih =>
     -- Extending `f` to `g` inside the family and adding one bound value `c` from the domain of
@@ -153,17 +161,15 @@ elementary: a formula with parameters in the domain of `f` holds in `M` exactly 
 theorem realize_iff (hF : IsBackAndForth F) {f : M ≃ₚ[L] N} (hf : f ∈ F) {α : Type*}
     (φ : L.Formula α) (v : α → f.dom) :
     φ.Realize (fun i => (v i : M)) ↔ φ.Realize (fun i => (f.toEquiv (v i) : N)) := by
-  have := hF.realize_boundedFormula hf φ v default
-  rwa [Unique.eq_default (Subtype.val ∘ default), Unique.eq_default (f.toEmbedding ∘ default)]
-    at this
+  simpa only [Formula.Realize, Function.comp_def, PartialEquiv.toEmbedding_apply,
+    Unique.eq_default] using hF.realize_boundedFormula hf φ v default
 
 /-- Structures linked by a back-and-forth family are elementarily equivalent. -/
 theorem elementarilyEquivalent (hF : IsBackAndForth F) : M ≅[L] N := by
   obtain ⟨f, hf⟩ := hF.nonempty
   refine (elementarilyEquivalent_iff (L := L)).2 fun φ => ?_
-  have := hF.realize_iff hf φ (default : Empty → f.dom)
-  rwa [Unique.eq_default (fun i => ((default : Empty → f.dom) i : M)),
-    Unique.eq_default (fun i => (f.toEquiv ((default : Empty → f.dom) i) : N))] at this
+  simpa only [Sentence.Realize, Unique.eq_default] using
+    hF.realize_iff hf φ (default : Empty → f.dom)
 
 /-- **The relative form.** Let `M` and `N` interpret constants indexed by `α`. If a member of a
 back-and-forth family sends the interpretation of each constant in `M` to its interpretation in
