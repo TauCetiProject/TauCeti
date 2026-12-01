@@ -47,6 +47,8 @@ import TauCeti.Data.Set.PowersetCard
   `Finset.sum_Icc_neg_one_pow_card_sub_card_right` compute the Möbius function of the Boolean
   lattice of finsets: the signed sum over an interval `[s, t]` is `1` if `s = t` and `0`
   otherwise.
+* `Finset.sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc` interchanges a double sum over
+  `S ∈ U.powerset` and `T ∈ S.powerset` into a sum over `T ∈ U.powerset` and `S ∈ Icc T U`.
 * `Finset.neg_one_pow_card_filter_lt_mul_insert`, `Finset.neg_one_pow_card_filter_lt_mul_erase`
   and `Finset.neg_one_pow_card_filter_lt_mul_insert_insert` show that inserting a new element and
   deleting an existing element of an ordered finset in either order, deleting two distinct
@@ -90,6 +92,8 @@ import TauCeti.Data.Set.PowersetCard
   away from a set of exceptional elements, and a comparison at the exceptional elements.
 * `Finset.sum_filter_le_sum_filter_le` reindexes a double sum over chains in a finite type with a
   `≤` relation.
+* `Finset.sum_sum_add_swap_mul` splits `∑ i ∈ s, (∑ j ∈ s, (a i j + a j i)) * f i` into the
+  double sums of `a i j * f i` and `a i j * f j`.
 * `Finset.filter_ne_product_of_disjoint` says that every pair in the product of disjoint finsets
   has distinct coordinates, `Finset.filter_ne_product_nonempty` finds such a pair when the first
   factor has two elements and the second is nonempty, `Finset.card_filter_ne_product` counts the
@@ -508,6 +512,15 @@ theorem sum_filter_le_sum_filter_le {α M : Type*} [Fintype α] [LE α] [Decidab
       ∑ c, ∑ b ∈ univ.filter (fun b => a ≤ b ∧ b ≤ c), f b c :=
   sum_comm' fun _ _ => by simp
 
+/-- Summing `(∑ j ∈ s, (a i j + a j i)) * f i` over `i ∈ s` separates into the double sums of
+`a i j * f i` and `a i j * f j`. -/
+theorem sum_sum_add_swap_mul {α R : Type*} [NonUnitalNonAssocSemiring R] (s : Finset α)
+    (a : α → α → R) (f : α → R) :
+    ∑ i ∈ s, (∑ j ∈ s, (a i j + a j i)) * f i =
+      (∑ i ∈ s, ∑ j ∈ s, a i j * f i) + ∑ i ∈ s, ∑ j ∈ s, a i j * f j := by
+  simp only [sum_add_distrib, add_mul, sum_mul]
+  rw [sum_comm (f := fun i j ↦ a i j * f j)]
+
 /-- Let `m` be a lower bound of `s`. The positions of `s` other than `m`, up to a position `y`,
 contain every position of `s` between two of them. -/
 theorem convex_filter_erase_le {α : Type*} [Preorder α] [DecidableEq α] [DecidableLE α]
@@ -596,6 +609,17 @@ theorem sum_Icc_neg_one_pow_card_sub_card_right {α R : Type*} [DecidableEq α] 
   rw [sum_congr rfl hterm, ← mul_sum, sum_Icc_neg_one_pow_card_sub_card_left]
   split_ifs with h <;> simp [h]
 
+/-- Interchanging a double sum over `S ∈ U.powerset` and `T ∈ S.powerset` gives a sum over
+`T ∈ U.powerset` and `S ∈ Icc T U`. -/
+theorem sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc {α M : Type*} [DecidableEq α]
+    [AddCommMonoid M] (U : Finset α) (g : Finset α → Finset α → M) :
+    (∑ S ∈ U.powerset, ∑ T ∈ S.powerset, g S T) =
+      ∑ T ∈ U.powerset, ∑ S ∈ Icc T U, g S T := by
+  refine sum_comm' (t' := U.powerset) (s' := fun T ↦ Icc T U) ?_
+  intro S T
+  simp only [mem_powerset, mem_Icc]
+  exact ⟨fun ⟨hSU, hTS⟩ ↦ ⟨⟨hTS, hSU⟩, hTS.trans hSU⟩, fun ⟨⟨hTS, hSU⟩, _⟩ ↦ ⟨hSU, hTS⟩⟩
+
 /-- **Inserting a new element and deleting an existing element of an ordered finset in either order
 gives opposite Koszul signs.** For `c ∉ s` and `k ∈ s` in a linear order, the sign of inserting `c`
 into `s` and then deleting `k` is the opposite of the sign of deleting `k` from `s` and then
@@ -647,6 +671,16 @@ theorem neg_one_pow_card_filter_lt_mul_insert_insert {α R : Type*} [LinearOrder
   · have hj' : j ∉ {k ∈ s | k < i} := by simp [hj]
     simp only [filter_insert, hji, hji.not_gt, ↓reduceIte, card_insert_of_notMem hj', pow_succ]
     simp [← pow_add, add_comm]
+
+/-- **The Koszul signs of the two elements of a two-element ordered finset cancel**: no element lies
+below the smaller one and one lies below the larger, so the signed sum
+`∑ i ∈ s, (-1) ^ #{j ∈ s | j < i} • x` is `x - x = 0`. -/
+theorem sum_neg_one_pow_card_filter_lt_zsmul_eq_zero_of_card_eq_two {α M : Type*} [LinearOrder α]
+    [AddCommGroup M] {s : Finset α} (hs : s.card = 2) (x : M) :
+    ∑ i ∈ s, (-1 : ℤ) ^ ({j ∈ s | j < i}).card • x = 0 := by
+  obtain ⟨a, b, hab, rfl⟩ := card_eq_two.1 hs
+  rw [sum_pair hab, filter_insert, filter_insert]
+  rcases hab.lt_or_gt with h | h <;> simp [h, h.not_gt, filter_singleton]
 
 /-- Splitting a finset of a linear order at one of its elements: the elements below it and the
 elements above it account for all the others. -/
