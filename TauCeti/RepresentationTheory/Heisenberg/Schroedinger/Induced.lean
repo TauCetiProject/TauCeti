@@ -43,6 +43,8 @@ treated here.
 
 * `LinearMap.heisenbergLagrangianHom_injective`, `LinearMap.mem_range_heisenbergLagrangianHom_iff`:
   `C × Y` is the subgroup `H(Y)` of elements `(t, (0, y))`.
+* `LinearMap.heisenbergLagrangianHom_mul_section`: every element is a product
+  `(t + ½ B x y, (0, y)) · (0, (x, 0))` of an element of `H(Y)` and one of the section.
 * `LinearMap.inducedSchroedingerEquiv_apply`: the equivalence is `f ↦ (u ↦ f (0, (u, 0)))`.
 * `LinearMap.inducedSchroedingerEquiv_symm_apply`: its inverse is
   `φ ↦ ((t, (x, y)) ↦ ψ (t + ½ B x y) φ x)`; in particular `f (t, (u, 0)) = ψ t φ u`.
@@ -126,6 +128,16 @@ theorem mem_range_heisenbergLagrangianHom_iff
     · simp
     · simp [hh]
 
+/-- Every element of the Heisenberg group is a product of an element of `H(Y)` and an element of
+the section `u ↦ (0, (u, 0))`: `(t, (x, y)) = (t + ½ B x y, (0, y)) · (0, (x, 0))`. -/
+theorem heisenbergLagrangianHom_mul_section
+    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    B.heisenbergLagrangianHom
+        (ofAdd (h.left.toAdd + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2, h.right.toAdd.2)) *
+      ⟨1, ofAdd (h.right.toAdd.1, 0)⟩ = h := by
+  rw [halfForm_mul_eq]
+  refine FactorSet.Extension.ext ?_ ?_ <;> simp
+
 variable (ψ : AddChar C k) (V : Type*) [AddCommMonoid V] [Module k V]
 
 /-- The covariant function `(t, (x, y)) ↦ ψ (t + ½ B x y) φ x` attached to `φ : X → V`. -/
@@ -138,14 +150,9 @@ private theorem inducedFun_mem (φ : X → V) :
       Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V) := by
   rw [Representation.mem_coindV]
   intro p h
-  simp only [inducedFun, halfForm_mul_eq, heisenbergLagrangianHom_apply, toAdd_ofAdd,
-    Prod.fst_add, Prod.snd_add, zero_add, map_add, map_zero, LinearMap.zero_apply,
-    AddChar.lagrangianCharacter_apply, smul_smul, ← AddChar.map_add_eq_mul]
+  simp [inducedFun, halfForm_mul_eq, smul_smul, ← AddChar.map_add_eq_mul]
   congr 2
-  rw [zero_sub, smul_neg, smul_add]
-  generalize ⅟(2 : R) • B h.right.toAdd.1 p.toAdd.2 = a
-  generalize ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2 = b
-  abel
+  module
 
 /-- **The induced model of the Schrödinger representation.** Functions `f` on the Heisenberg
 group with `f ((t, (0, y)) h) = ψ t f h` are functions on `X`, by evaluation on the section
@@ -159,16 +166,9 @@ def inducedSchroedingerEquiv :
   invFun φ := ⟨inducedFun B ψ V φ, inducedFun_mem B ψ V φ⟩
   left_inv f := by
     ext h
-    have hh : B.heisenbergLagrangianHom (ofAdd (h.left.toAdd +
-        ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2, h.right.toAdd.2)) *
-        ⟨1, ofAdd (h.right.toAdd.1, 0)⟩ = h := by
-      rw [halfForm_mul_eq]
-      refine FactorSet.Extension.ext ?_ ?_
-      · simp
-      · simp
     have hf := f.property (ofAdd (h.left.toAdd + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2,
       h.right.toAdd.2)) ⟨1, ofAdd (h.right.toAdd.1, 0)⟩
-    rw [hh] at hf
+    rw [heisenbergLagrangianHom_mul_section] at hf
     rw [hf]
     simp [inducedFun]
   right_inv φ := by
@@ -196,14 +196,6 @@ theorem inducedSchroedingerEquiv_symm_apply_section (φ : X → V) (t : C) (u : 
     ((B.inducedSchroedingerEquiv ψ V).symm φ).val ⟨ofAdd t, ofAdd (u, 0)⟩ = ψ t • φ u := by
   simp
 
-/-- Right translation `Representation.coind` acts on the underlying functions by
-`f ↦ (x ↦ f (x * h))`. -/
-private theorem coind_val_apply
-    (h x : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
-    (f : Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V)) :
-    (Representation.coind _ _ h f).val x = f.val (x * h) :=
-  (rfl)
-
 /-- **The induced model intertwines right translation with the Schrödinger representation.** -/
 theorem inducedSchroedingerEquiv_coind
     (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
@@ -212,12 +204,8 @@ theorem inducedSchroedingerEquiv_coind
       B.schroedinger ψ V h (B.inducedSchroedingerEquiv ψ V f) := by
   ext u
   obtain ⟨φ, rfl⟩ := (B.inducedSchroedingerEquiv ψ V).symm.surjective f
-  rw [LinearEquiv.apply_symm_apply, schroedinger_apply, inducedSchroedingerEquiv_apply,
-    coind_val_apply, inducedSchroedingerEquiv_symm_apply, halfForm_mul_eq]
-  simp only [toAdd_ofAdd, toAdd_one, zero_add, Prod.fst_add, Prod.snd_add, map_zero,
-    sub_zero, map_add, LinearMap.add_apply, smul_add]
+  simp [schroedinger_apply, halfForm_mul_eq, smul_add]
   congr 2
-  conv_rhs => rw [← invOf_two_smul_add_invOf_two_smul R (B u h.right.toAdd.2)]
-  abel
+  linear_combination (norm := abel) invOf_two_smul_add_invOf_two_smul R (B u h.right.toAdd.2)
 
 end LinearMap
