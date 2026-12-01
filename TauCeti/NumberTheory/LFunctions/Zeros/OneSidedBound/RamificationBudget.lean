@@ -77,9 +77,8 @@ theorem pow_chainLength_le_level : D.b ^ (2 ^ D.e : ℕ) ≤ D.N := by
     ((log_pow _ _).trans_le hlog)
   exact_mod_cast hpow
 
-/-- The level prime contributes at most `30 * m * log b` to logarithmic sums, where
-`m` is the length of the chain. -/
-theorem log_levelPrime_le : log (D.N : ℝ) ≤ 30 * (2 : ℝ) ^ D.e * log (D.b : ℝ) := by
+/-- The host root discriminant is bounded by the large cutoff. -/
+theorem rootDiscr_hostField_le_b : rootDiscr (P.hostField (22 * D.e)) ≤ (D.b : ℝ) := by
   have hL := D.sixty_four_le_log_b
   have hLx : log (D.b : ℝ) ≤ x := calc
     _ ≤ log (D.b : ℝ) ^ 100 := le_self_pow₀ (by linarith) (by decide)
@@ -93,8 +92,15 @@ theorem log_levelPrime_le : log (D.N : ℝ) ≤ 30 * (2 : ℝ) ^ D.e * log (D.b 
   have hq : (P.q₁ (22 * D.e) : ℝ) * D.x₁ ≤ D.b := by
     exact_mod_cast Nat.le_of_dvd D.b_pos D.order_mul_dvd_b
   have hrd := P.rootDiscr_mem_Icc (22 * D.e) (P.hostField (22 * D.e)) P.discr_baseField
+  exact hrd.2.trans ((mul_le_mul_of_nonneg_left hd (by positivity)).trans hq)
+
+/-- The level prime contributes at most `30 * m * log b` to logarithmic sums, where
+`m` is the length of the chain. -/
+theorem log_levelPrime_le : log (D.N : ℝ) ≤ 30 * (2 : ℝ) ^ D.e * log (D.b : ℝ) := by
+  have hL := D.sixty_four_le_log_b
+  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
   have hrd' : rootDiscr (P.hostField (22 * D.e)) ∈ Icc 1 (D.b : ℝ) :=
-    ⟨hrd.1, hrd.2.trans ((mul_le_mul_of_nonneg_left hd (by positivity)).trans hq)⟩
+    ⟨TauCeti.NumberField.one_le_rootDiscr _, D.rootDiscr_hostField_le_b⟩
   have hπ : 2 * π ≤ (D.b : ℝ) := by linarith [pi_lt_four, log_le_self (Nat.cast_nonneg D.b)]
   have hm : (2 : ℕ) ≤ 2 ^ D.e := le_self_pow₀ (by decide) D.e_pos.ne'
   have haux {p : ℕ} (hp : p ∈ Icc (D.b ^ 10) (D.b ^ 11)) :
