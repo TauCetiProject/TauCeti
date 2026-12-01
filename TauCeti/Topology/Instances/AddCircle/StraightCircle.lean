@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Instances.AddCircle.Torus
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Algebra.AddCircle
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
 
@@ -233,8 +234,8 @@ theorem coe_mem_straightCircle_iff {𝕜 : Type*} [AddCommGroup 𝕜] {p : 𝕜}
     (hu : IsCoprime (u 0) (u 1)) (v : Fin 2 → 𝕜) :
     (fun i ↦ (v i : AddCircle p)) ∈ straightCircle (AddCircle p) u ↔
       ∃ n : ℤ, n • p = u 1 • v 0 - u 0 • v 1 := by
-  rw [mem_straightCircle_iff hu, ← sub_eq_zero, ← AddCircle.coe_zsmul, ← AddCircle.coe_zsmul,
-    ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
+  rw [mem_straightCircle_iff hu, ← AddCircle.coe_zsmul, ← AddCircle.coe_zsmul,
+    AddCircle.coe_eq_coe_iff_exists_zsmul]
 
 section AddCircle
 

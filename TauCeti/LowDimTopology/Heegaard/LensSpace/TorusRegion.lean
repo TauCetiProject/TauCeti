@@ -383,6 +383,37 @@ private theorem lensSpaceTorusPoint_add_add_mem (j : ZMod p) (u w : Fin 2 → �
     field_simp
     ring
 
+/-- For `0 < s < 1 / p`, the point `p s` lies in the interval `(0, 1)`. -/
+private theorem natCast_mul_mem_Ioo {s : ℝ} (hs₀ : 0 < s) (hs : s < (p : ℝ)⁻¹) :
+    0 < (p : ℝ) * s ∧ (p : ℝ) * s < 1 := by
+  have hp : (0 : ℝ) < p := Nat.cast_pos.2 (NeZero.pos p)
+  exact ⟨mul_pos hp hs₀, (mul_lt_mul_of_pos_left hs hp).trans_eq (mul_inv_cancel₀ hp.ne')⟩
+
+/-- Near `ε = 0`, the push-off of a point `x_j + s (1, 0)` of `α`, `0 < s < 1 / p`, by `ε (0, 1)`
+has the lift coordinates `ε ∈ (-1, 1)` and `p s - m ε ∈ (0, 1)`. -/
+private theorem eventually_alpha_pushoff_mem_Ioo {s : ℝ} (hs₀ : 0 < s) (hs : s < (p : ℝ)⁻¹) :
+    ∀ᶠ ε in 𝓝 (0 : ℝ), (-1 < ε ∧ ε < 1) ∧ 0 < p * s - m * ε ∧ p * s - m * ε < 1 := by
+  obtain ⟨hps₀, hps₁⟩ := natCast_mul_mem_Ioo hs₀ hs
+  filter_upwards [eventually_lt_add_mul_and_lt (b := 1) (neg_lt_zero.2 one_pos) one_pos,
+    eventually_lt_add_mul_and_lt (b := -m) hps₀ hps₁] with ε h₁ h₂
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+
+/-- The squared length `p² + m²` of the direction `(m, p)` of `β` is positive. -/
+private theorem natCast_sq_add_sq_pos : (0 : ℝ) < p ^ 2 + m ^ 2 := by
+  have hp : (0 : ℝ) < p := Nat.cast_pos.2 (NeZero.pos p)
+  positivity
+
+/-- Near `ε = 0`, the push-off of a point `x_j + s (m, p)` of `β`, `0 < s < 1 / p`, by
+`ε (-p, m)` has the lift coordinates `p s + m ε ∈ (0, 1)`, and moves `p v₀ - m v₁` from `j` by
+`-(p² + m²) ε ∈ (-1, 1)`. -/
+private theorem eventually_beta_pushoff_mem_Ioo {s : ℝ} (hs₀ : 0 < s) (hs : s < (p : ℝ)⁻¹) :
+    ∀ᶠ ε in 𝓝 (0 : ℝ), (-1 < ((p : ℝ) ^ 2 + m ^ 2) * ε ∧ ((p : ℝ) ^ 2 + m ^ 2) * ε < 1) ∧
+      0 < p * s + m * ε ∧ p * s + m * ε < 1 := by
+  obtain ⟨hps₀, hps₁⟩ := natCast_mul_mem_Ioo hs₀ hs
+  filter_upwards [eventually_lt_add_mul_and_lt (b := p ^ 2 + m ^ 2) (neg_lt_zero.2 one_pos) one_pos,
+    eventually_lt_add_mul_and_lt (b := m) hps₀ hps₁] with ε h₁ h₂
+  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+
 /-- **The region to the left of an arc of `α`.** The points pushed off the arc of `α` from `x_j` to
 `x_{j+1}` by a small `ε > 0` in its left normal direction `(0, 1)` lie in the region `R_k` of the
 torus for the region `k = alphaLeft j` of `lensSpace p q r`. -/
@@ -392,13 +423,9 @@ theorem eventually_mem_lensSpaceTorusRegion_alphaLeft (j : ZMod p) {s : ℝ} (hs
         straightCircleHom UnitAddCircle ![1, 0] (s : UnitAddCircle) +
         straightCircleHom UnitAddCircle ![0, 1] ((ε : ℝ) : UnitAddCircle) ∈
       lensSpaceTorusRegion p m ((lensSpace p q r).alphaLeft j) := by
-  have hp : (0 : ℝ) < p := Nat.cast_pos.2 (NeZero.pos p)
-  have hps : (p : ℝ) * s < 1 :=
-    (mul_lt_mul_of_pos_left hs hp).trans_eq (mul_inv_cancel₀ hp.ne')
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-      (eventually_lt_add_mul_and_lt (b := 1) (neg_lt_zero.2 one_pos) one_pos),
-    mem_nhdsWithin_of_mem_nhds (eventually_lt_add_mul_and_lt (b := -m) (mul_pos hp hs₀) hps)]
-    with ε (hε : 0 < ε) h₁ h₂
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (eventually_alpha_pushoff_mem_Ioo (m := m) hs₀ hs)]
+    with ε (hε : 0 < ε) ⟨h₁, h₂⟩
   have h := lensSpaceTorusPoint_add_add_mem (m := m) j ![1, 0] ![0, 1] (s := s) (ε := ε) 0 j.val
     (by simpa using hε) (by simpa using h₁.2) (by simp; linarith [h₂.1])
     (by simp; linarith [h₂.2])
@@ -415,13 +442,9 @@ theorem eventually_mem_lensSpaceTorusRegion_alphaRight (hm : (m : ZMod p) = q) (
         straightCircleHom UnitAddCircle ![1, 0] (s : UnitAddCircle) +
         straightCircleHom UnitAddCircle ![0, 1] ((ε : ℝ) : UnitAddCircle) ∈
       lensSpaceTorusRegion p m ((lensSpace p q r).alphaRight j) := by
-  have hp : (0 : ℝ) < p := Nat.cast_pos.2 (NeZero.pos p)
-  have hps : (p : ℝ) * s < 1 :=
-    (mul_lt_mul_of_pos_left hs hp).trans_eq (mul_inv_cancel₀ hp.ne')
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-      (eventually_lt_add_mul_and_lt (b := 1) (neg_lt_zero.2 one_pos) one_pos),
-    mem_nhdsWithin_of_mem_nhds (eventually_lt_add_mul_and_lt (b := -m) (mul_pos hp hs₀) hps)]
-    with ε (hε : ε < 0) h₁ h₂
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (eventually_alpha_pushoff_mem_Ioo (m := m) hs₀ hs)]
+    with ε (hε : ε < 0) ⟨h₁, h₂⟩
   -- The lift `(j / p + s, 1 + ε)` lies in the parallelogram of `j - m`.
   have h := lensSpaceTorusPoint_add_add_mem (m := m) j ![1, 0] ![0, 1] (s := s) (ε := ε) 1
     (j.val - m) (by simp; linarith [h₁.1]) (by simpa using hε)
@@ -439,18 +462,14 @@ theorem eventually_mem_lensSpaceTorusRegion_betaLeft (j : ZMod p) {s : ℝ} (hs�
         straightCircleHom UnitAddCircle ![m, (p : ℤ)] (s : UnitAddCircle) +
         straightCircleHom UnitAddCircle ![-(p : ℤ), m] ((ε : ℝ) : UnitAddCircle) ∈
       lensSpaceTorusRegion p m ((lensSpace p q r).betaLeft j) := by
-  have hp : (0 : ℝ) < p := Nat.cast_pos.2 (NeZero.pos p)
-  have hps : (p : ℝ) * s < 1 :=
-    (mul_lt_mul_of_pos_left hs hp).trans_eq (mul_inv_cancel₀ hp.ne')
-  have hpm : (0 : ℝ) < p ^ 2 + m ^ 2 := by positivity
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-      (eventually_lt_add_mul_and_lt (b := p ^ 2 + m ^ 2) (neg_lt_zero.2 one_pos) one_pos),
-    mem_nhdsWithin_of_mem_nhds (eventually_lt_add_mul_and_lt (b := m) (mul_pos hp hs₀) hps)]
-    with ε (hε : 0 < ε) h₁ h₂
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (eventually_beta_pushoff_mem_Ioo (m := m) hs₀ hs)]
+    with ε (hε : 0 < ε) ⟨h₁, h₂⟩
   -- The lift `(j / p + m s - p ε, p s + m ε)` has `p v₀ - m v₁ = j - (p² + m²) ε`.
   have h := lensSpaceTorusPoint_add_add_mem (m := m) j ![m, (p : ℤ)] ![-(p : ℤ), m] (s := s)
     (ε := ε) 0 (j.val - 1) (by simpa using h₂.1) (by simpa using h₂.2)
-    (by simp; nlinarith [h₁.2]) (by simp; nlinarith)
+    (by simp; linarith [h₁.2])
+    (by simp; linarith [mul_pos (natCast_sq_add_sq_pos (p := p) (m := m)) hε])
   rw [lensSpace_betaLeft]
   rwa [Int.cast_sub, Int.cast_natCast, ZMod.natCast_zmod_val, Int.cast_one] at h
 
@@ -464,17 +483,13 @@ theorem eventually_mem_lensSpaceTorusRegion_betaRight (j : ZMod p) {s : ℝ} (hs
         straightCircleHom UnitAddCircle ![m, (p : ℤ)] (s : UnitAddCircle) +
         straightCircleHom UnitAddCircle ![-(p : ℤ), m] ((ε : ℝ) : UnitAddCircle) ∈
       lensSpaceTorusRegion p m ((lensSpace p q r).betaRight j) := by
-  have hp : (0 : ℝ) < p := Nat.cast_pos.2 (NeZero.pos p)
-  have hps : (p : ℝ) * s < 1 :=
-    (mul_lt_mul_of_pos_left hs hp).trans_eq (mul_inv_cancel₀ hp.ne')
-  have hpm : (0 : ℝ) < p ^ 2 + m ^ 2 := by positivity
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-      (eventually_lt_add_mul_and_lt (b := p ^ 2 + m ^ 2) (neg_lt_zero.2 one_pos) one_pos),
-    mem_nhdsWithin_of_mem_nhds (eventually_lt_add_mul_and_lt (b := m) (mul_pos hp hs₀) hps)]
-    with ε (hε : ε < 0) h₁ h₂
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds (eventually_beta_pushoff_mem_Ioo (m := m) hs₀ hs)]
+    with ε (hε : ε < 0) ⟨h₁, h₂⟩
   have h := lensSpaceTorusPoint_add_add_mem (m := m) j ![m, (p : ℤ)] ![-(p : ℤ), m] (s := s)
     (ε := ε) 0 j.val (by simpa using h₂.1) (by simpa using h₂.2)
-    (by simp; nlinarith) (by simp; nlinarith [h₁.1])
+    (by simp; linarith [mul_neg_of_pos_of_neg (natCast_sq_add_sq_pos (p := p) (m := m)) hε])
+    (by simp; linarith [h₁.1])
   rw [lensSpace_betaRight]
   rwa [Int.cast_natCast, ZMod.natCast_zmod_val] at h
 
