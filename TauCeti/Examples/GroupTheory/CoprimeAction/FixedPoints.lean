@@ -28,7 +28,8 @@ for both.
 * Without coprimality the count fails: `S = C₂` acting on `S₃ = DihedralGroup 3` by conjugation by
   the reflection `sr 0` fixes all three classes, while `C = {1, sr 0}` has two classes.
 * Without coprimality the coset statement fails: `C₂` swapping the factors of `Γ = C₂ × C₂` has
-  `C` the diagonal, and the invariant coset `(r, 1) C = {(r, 1), (1, r)}` contains no fixed point.
+  `C` the diagonal, and for `x = (ofAdd 1, 1)` the invariant coset
+  `x C = {(ofAdd 1, 1), (1, ofAdd 1)}` contains no fixed point.
 -/
 
 public section
@@ -36,6 +37,16 @@ public section
 open MulAction QuaternionGroup DihedralGroup
 
 namespace TauCeti.Examples.GroupTheory.CoprimeActionFixedPoints
+
+/-- A subgroup `{1, x}` with `x ≠ 1` has two conjugacy classes: it is commutative. -/
+theorem natCard_conjClasses_eq_two_of_forall_mem_iff {G : Type*} [Group G] {H : Subgroup G}
+    {x : G} (hx : x ≠ 1) (hH : ∀ g, g ∈ H ↔ g = 1 ∨ g = x) : Nat.card (ConjClasses H) = 2 := by
+  let : CommGroup H :=
+    { mul_comm := fun a b ↦ Subtype.ext <| by
+        obtain h | h := (hH a).1 a.property <;> obtain h' | h' := (hH b).1 b.property <;>
+          simp [h, h'] }
+  rw [Nat.card_congr ConjClasses.mkEquiv.symm, Nat.card_congr (Equiv.subtypeEquivRight hH)]
+  exact Set.ncard_pair hx.symm
 
 /-! ### `C₃` acting on `Q₈` as in `SL(2, 3)` -/
 
@@ -60,16 +71,8 @@ example : Nat.card {K : ConjClasses (QuaternionGroup 2) //
     (by rw [Nat.card_zpowers, RepresentationTheory.Automorphism.orderOf_quaternionCycle,
       Nat.card_eq_fintype_card, QuaternionGroup.card]; decide)
     (Or.inl inferInstance)]
-  have key : ∀ x y : QuaternionGroup 2, x = 1 ∨ x = a 2 → y = 1 ∨ y = a 2 → x * y = y * x := by
-    decide
-  let : CommGroup (FixedPoints.subgroup cycleGroup (QuaternionGroup 2)) :=
-    { mul_comm := fun x y ↦ Subtype.ext <|
-        key x y ((mem_fixedPoints_subgroup_cycleGroup_iff x).1 x.property)
-          ((mem_fixedPoints_subgroup_cycleGroup_iff y).1 y.property) }
-  rw [Nat.card_congr ConjClasses.mkEquiv.symm,
-    Nat.card_congr (Equiv.subtypeEquivRight mem_fixedPoints_subgroup_cycleGroup_iff),
-    Nat.card_eq_fintype_card]
-  decide
+  exact natCard_conjClasses_eq_two_of_forall_mem_iff (by decide)
+    mem_fixedPoints_subgroup_cycleGroup_iff
 
 /-! ### `C₂` acting on `S₃` by an inner automorphism: the count needs coprimality -/
 
@@ -100,17 +103,14 @@ example : Nat.card {K : ConjClasses (DihedralGroup 3) //
       K} = 3 := by
   have h (K : ConjClasses (DihedralGroup 3)) (s : reflectionGroup) :
       MulDistribMulAction.toMulAut reflectionGroup (DihedralGroup 3) s • K = K := by
-    obtain ⟨x, rfl⟩ := ConjClasses.exists_rep K
     have hs : MulDistribMulAction.toMulAut reflectionGroup (DihedralGroup 3) s =
-        (s : MulAut (DihedralGroup 3)) := MulEquiv.ext fun _ ↦ rfl
+        (s : MulAut (DihedralGroup 3)) := MulEquiv.ext fun x ↦ by
+      rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+        Subgroup.smul_def, MulAut.smul_def]
     rw [hs]
     obtain h | h := (Subgroup.mem_zpowers_iff_of_orderOf_eq_two orderOf_conj_sr_zero).1 s.property
     · rw [h, one_smul]
-    · rw [h, MulAut.smul_conjClasses_mk, ConjClasses.mk_eq_mk_iff_isConj]
-      refine isConj_iff.2 ⟨(sr 0)⁻¹, ?_⟩
-      simp only [MulAut.conj_apply]
-      revert x
-      decide
+    · rw [h, mulAut_conj_smul_conjClasses]
   rw [Nat.card_congr (Equiv.subtypeUnivEquiv fun K ↦ h K),
     DihedralGroup.card_conjClasses_odd (by decide)]
 
@@ -124,17 +124,9 @@ theorem mem_fixedPoints_subgroup_reflectionGroup_iff (g : DihedralGroup 3) :
 
 /-- **`C = C_{S₃}(sr 0)` has two classes**, not three: the bijection of classes fails without
 coprimality. -/
-example : Nat.card (ConjClasses (FixedPoints.subgroup reflectionGroup (DihedralGroup 3))) = 2 := by
-  have key : ∀ x y : DihedralGroup 3, x = 1 ∨ x = sr 0 → y = 1 ∨ y = sr 0 → x * y = y * x := by
-    decide
-  let : CommGroup (FixedPoints.subgroup reflectionGroup (DihedralGroup 3)) :=
-    { mul_comm := fun x y ↦ Subtype.ext <|
-        key x y ((mem_fixedPoints_subgroup_reflectionGroup_iff x).1 x.property)
-          ((mem_fixedPoints_subgroup_reflectionGroup_iff y).1 y.property) }
-  rw [Nat.card_congr ConjClasses.mkEquiv.symm,
-    Nat.card_congr (Equiv.subtypeEquivRight mem_fixedPoints_subgroup_reflectionGroup_iff),
-    Nat.card_eq_fintype_card]
-  decide
+example : Nat.card (ConjClasses (FixedPoints.subgroup reflectionGroup (DihedralGroup 3))) = 2 :=
+  natCard_conjClasses_eq_two_of_forall_mem_iff (by decide)
+    mem_fixedPoints_subgroup_reflectionGroup_iff
 
 /-! ### `C₂` swapping the factors of `C₂ × C₂`: the coset statement needs coprimality -/
 
@@ -161,8 +153,8 @@ theorem mem_fixedPoints_subgroup_swapGroup_iff (g : V₄) :
   revert g
   decide
 
-/-- **The invariant coset `(r, 1) C` of the diagonal `C` has no fixed point.** Here `|C₂| = 2` is
-not coprime to `|C₂ × C₂| = 4`. -/
+/-- **For `x = (ofAdd 1, 1)`, the invariant coset `x C` of the diagonal `C` has no fixed point.**
+Here `|C₂| = 2` is not coprime to `|C₂ × C₂| = 4`. -/
 example : (∀ s : swapGroup, ∀ h ∈ FixedPoints.subgroup swapGroup V₄, s • h ∈
       FixedPoints.subgroup swapGroup V₄) ∧
     (∀ s : swapGroup, ((Multiplicative.ofAdd 1, 1) : V₄)⁻¹ * (s • (Multiplicative.ofAdd 1, 1)) ∈
