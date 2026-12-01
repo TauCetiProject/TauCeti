@@ -169,11 +169,6 @@ theorem proj_iff_exists_retract_finiteFree {F : ModCat.{v} C} :
     exact proj_iff.2 ⟨r.projective,
       isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.2 ⟨P, hP, r.r, inferInstance⟩⟩
 
-private theorem proj_liftToBiproducts_yoneda_obj (X : Mat_ C) :
-    proj C ((yoneda C).liftToBiproducts.obj X) := by
-  rw [proj_iff_exists_retract_finiteFree, isFiniteFree_eq_essImage_liftToBiproducts]
-  exact ⟨_, (yoneda C).liftToBiproducts.obj_mem_essImage X, ⟨Retract.refl _⟩⟩
-
 /-- A projective module is finitely generated exactly when its underlying functor is
 finitely presented. -/
 theorem proj_iff_projective_and_isFinitelyPresentedFunctor {F : ModCat.{v} C} :
@@ -183,6 +178,32 @@ theorem proj_iff_projective_and_isFinitelyPresentedFunctor {F : ModCat.{v} C} :
   obtain ⟨P, hP, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.1 h
   exact ((isFinitelyPresentedFunctor C).inverseImage (inclusion C)).prop_of_retract r
     (isFinitelyPresentedFunctor_of_isFiniteFree hP)
+
+variable (C) in
+/-- The finitely generated projectives among the finitely presented functors. -/
+def projInMod : ObjectProperty (isFinitelyPresentedFunctor C).FullSubcategory :=
+  (proj C).inverseImage (ofFinitelyPresented C)
+
+variable (C) in
+/-- A finitely presented functor is in `projInMod C` exactly when its associated module is
+projective. -/
+@[simp]
+theorem projInMod_iff (X : (isFinitelyPresentedFunctor C).FullSubcategory) :
+    projInMod C X ↔ Projective ((ofFinitelyPresented C).obj X) := by
+  rw [projInMod, ObjectProperty.prop_inverseImage_iff,
+    proj_iff_projective_and_isFinitelyPresentedFunctor, ObjectProperty.ιOfLE_obj_obj]
+  exact and_iff_left X.property
+
+/-- A finite free module is finitely generated and projective. -/
+theorem proj_of_isFiniteFree {F : ModCat.{v} C} (hF : isFiniteFree C F) : proj C F :=
+  proj_iff_projective_and_isFinitelyPresentedFunctor.2
+    ⟨projective_of_isFiniteFree hF, isFinitelyPresentedFunctor_of_isFiniteFree hF⟩
+
+private theorem proj_liftToBiproducts_yoneda_obj (X : Mat_ C) :
+    proj C ((yoneda C).liftToBiproducts.obj X) := by
+  apply proj_of_isFiniteFree
+  rw [isFiniteFree_eq_essImage_liftToBiproducts]
+  exact (yoneda C).liftToBiproducts.obj_mem_essImage X
 
 /-- Finitely generated projectives are closed under retracts. -/
 instance : (proj C).IsStableUnderRetracts where
@@ -199,6 +220,27 @@ instance : (proj C).IsClosedUnderFiniteProducts where
     · exact (hX.ofLE fun _ h ↦ (proj_iff.1 h).1 : (isProjective _).LimitOfShape _ X).prop
     · exact (hX.ofLE fun _ h ↦
         (proj_iff_projective_and_isFinitelyPresentedFunctor.1 h).2 : P.LimitOfShape _ X).prop
+
+open scoped ZeroObject in
+/-- The zero finitely presented functor is a finitely generated projective. -/
+instance : (projInMod C).ContainsZero := by
+  let : HasZeroObject (isFinitelyPresentedFunctor C).FullSubcategory :=
+    hasZeroObject_of_hasTerminal_object
+  exact ⟨0, isZero_zero _, (projInMod_iff C 0).2
+    ((ofFinitelyPresented C).map_isZero (isZero_zero _)).projective⟩
+
+/-- Retracts of finitely generated projectives among finitely presented functors. -/
+instance : (projInMod C).IsStableUnderRetracts :=
+  inferInstanceAs (((proj C).inverseImage (ofFinitelyPresented C)).IsStableUnderRetracts)
+
+/-- Binary products of finitely generated projectives among finitely presented functors. -/
+instance : (projInMod C).IsClosedUnderBinaryProducts := by
+  have : PreservesLimitsOfShape (Discrete WalkingPair) (ofFinitelyPresented C ⋙ inclusion C) :=
+    inferInstanceAs (PreservesLimitsOfShape (Discrete WalkingPair) (isFinitelyPresentedFunctor C).ι)
+  have : PreservesLimitsOfShape (Discrete WalkingPair) (ofFinitelyPresented C) :=
+    preservesLimitsOfShape_of_reflects_of_preserves _ (inclusion C)
+  unfold projInMod
+  infer_instance
 
 variable (C) in
 /-- Yoneda with codomain the finitely generated projectives. -/

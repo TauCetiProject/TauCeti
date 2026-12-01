@@ -49,7 +49,11 @@ through `evalAtEquiv`.
 `Path.homotopic_of_continuous_square` is likewise adapted from Kim Morrison's
 [#38292](https://github.com/leanprover-community/mathlib4/pull/38292). It is used by
 `AlgebraicTopology/UniversalCover/BasedPath.lean`, where it previously lived privately, and by
-`AlgebraicTopology/Sphere/Puncture.lean`. Its moving-basepoint variant
+`AlgebraicTopology/Sphere/Puncture.lean`. With `Path.continuousFamily` it shows that any two
+paths between the same two paths in `[0, 1]` are homotopic, through the straight line between them
+(`Path.homotopic_of_unitInterval`); paths of loops running along a path `p` are compared through
+this case in `Topology/Homotopy/HomotopyGroup/Conjugation/LoopTrans.lean`. The moving-basepoint
+variant of `Path.homotopic_of_continuous_square`
 `Path.exists_trans_homotopic_trans_of_homotopicWith` reads a homotopy of loops through closed paths
 as the square `γ₀ · δ ≃ δ · γ₁` along the track `δ` of the base point; it identifies free homotopy
 classes of loops with conjugacy classes in
@@ -385,6 +389,21 @@ theorem homotopic_of_continuous_square {a b : X} {p q : Path a b} (K : I × I �
        · rw [Set.mem_singleton_iff] at hs
          subst hs
          exact (hK_right t).trans p.target.symm }⟩
+
+/-- **Paths of paths in `[0, 1]` are homotopic.** Any two paths between the same two paths in
+`[0, 1]` are homotopic, through the straight line between them. -/
+theorem homotopic_of_unitInterval {a b : I} {γ₀ γ₁ : Path a b} (A B : Path γ₀ γ₁) :
+    A.Homotopic B := by
+  have hF : Continuous ↿fun (w : I × I) (t : I) => Icc.convexComb (A w.2 t) (B w.2 t) w.1 :=
+    Icc.continuous_convexComb_prod.comp
+      ((continuous_eval.comp ((A.continuous.comp continuous_fst.snd).prodMk continuous_snd)).prodMk
+        ((continuous_eval.comp ((B.continuous.comp continuous_fst.snd).prodMk
+          continuous_snd)).prodMk continuous_fst.fst))
+  let K := continuousFamily (x₀ := a) (x₁ := b) (fun (w : I × I) (t : I) =>
+    Icc.convexComb (A w.2 t) (B w.2 t) w.1) hF
+    (fun w => by simp [Icc.convexComb_eq]) (fun w => by simp [Icc.convexComb_eq])
+  refine homotopic_of_continuous_square K K.continuous (fun s => ?_) (fun s => ?_) (fun w => ?_)
+    (fun w => ?_) <;> ext t <;> simp [K, Icc.convexComb_zero, Icc.convexComb_one, Icc.convexComb_eq]
 
 /-- **A homotopy through closed paths is a square.** If the loop `γ₀` at `x` is homotopic to the
 loop `γ₁` at `y` through closed paths, then along the track `δ` of the base point,

@@ -9,7 +9,7 @@ public import Mathlib.Data.Matrix.Composition
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
