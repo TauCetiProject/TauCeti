@@ -100,16 +100,6 @@ private theorem submatrix_outLaplacian_eq_of_sum (w : V → V → R) (r : V) :
   · simp [h]
   · simp [h, Ne.symm h]
 
-omit [Fintype V] [DecidableEq V] in
-/-- The vertices that reach `r` under iteration of a parent function `p` are closed under taking
-preimages away from `r`: a vertex `v ≠ r` reaches `r` exactly when `p v` does. -/
-private theorem exists_iterate_eq_iff_apply {r : V} {p : V → V} {v : V} (hv : v ≠ r) :
-    (∃ k, p^[k] v = r) ↔ ∃ k, p^[k] (p v) = r := by
-  refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun ⟨k, hk⟩ ↦ ⟨k + 1, by rwa [iterate_succ_apply]⟩⟩
-  cases k with
-  | zero => exact absurd hk hv
-  | succ k => exact ⟨k, by rwa [← iterate_succ_apply]⟩
-
 /-- The matrix with rows `e v - e (p v)` of a parent function `p` that is not an arborescence has
 determinant `0`: the indicator of the vertices that never reach `r` lies in its kernel. -/
 private theorem det_of_not_isArborescence {r : V} {p : V → V} (hp : p r = r)
@@ -127,7 +117,7 @@ private theorem det_of_not_isArborescence {r : V} {p : V → V} (hp : p r = r)
   ext v
   have hy : y r = 0 := by simp [y, show ∃ k, p^[k] r = r from ⟨0, rfl⟩]
   have hvp : y v = y (p v) := by
-    simp only [y, exists_iterate_eq_iff_apply v.property]
+    simp only [y, exists_iterate_eq_iff_exists_iterate_apply_eq v.property]
   simp only [mulVec, dotProduct, of_apply, Pi.sub_apply, sub_mul, sum_sub_distrib,
     sum_coordVec_mul, Pi.zero_apply]
   split_ifs with h₁ h₂ <;> simp_all
@@ -147,7 +137,7 @@ private theorem det_of_isArborescence {r : V} {p : V → V} (h : IsArborescence 
   set M := of fun v : {v // v ≠ r} ↦ coordVec R r v - coordVec R r (p v)
   have hM : M.BlockTriangular fun v ↦ OrderDual.toDual (d v) := by
     intro i j hij
-    have hij' : d i < d j := hij
+    have hij' : d i < d j := OrderDual.toDual_lt_toDual.mp hij
     have hji : (j : V) ≠ i := fun he ↦ hij'.ne (by rw [he])
     have hjp : (j : V) ≠ p i := fun he ↦ (hij'.trans' (hd i)).ne (by rw [he])
     simp [M, coordVec, hji, hjp]
