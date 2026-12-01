@@ -30,8 +30,10 @@ signs of the two framings
 * With no framed point at all, the collapse is the constant map to the basepoint, of degree `0`.
 
 The tubes are open embeddings by invariance of domain
-(`Continuous.isOpenEmbedding_of_injective`). The sign of the degree in the first case depends on
-the orientation chosen on the circle, which is arbitrary here.
+(`Continuous.isOpenEmbedding_of_injective`). The degrees do not depend on the orientation `o` of
+the circle, which is used on both source and target. The sign of the degree in the first case is
+fixed by the tube and the convention of the sphere collapse; it is not computed here, so only
+that the degree is `2` or `-2` is proved.
 
 ## References
 
@@ -200,7 +202,8 @@ private theorem degree_twoPointTube_false :
 
 /-- **Two framed points of the circle with framings of the same orientation.** The collapse
 `S¹ → S¹` of the framed tube around `e₀` and `-e₀` given by the right half circle and its
-antipodal image has degree `±2`, twice the degree `±1` of the collapse of either point. -/
+antipodal image has degree `±2`, twice the degree `±1` of the collapse of either point. The sign
+is fixed by the tube and the collapse convention, not by `o`, but is not computed here. -/
 theorem degree_twoPointTube :
     o.degree o finrank_euclideanSpace_fin
         (pontryaginThomSphereMap isFramedTube_twoPointTube.isOpenEmbedding s₀) = 2 ∨
