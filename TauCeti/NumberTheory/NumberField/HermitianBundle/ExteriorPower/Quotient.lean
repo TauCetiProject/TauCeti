@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Exact.Split
-public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Line
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.ExteriorPower.Prod
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Submodule
 
@@ -36,10 +35,6 @@ and `wⱼ ∈ F_σ`. If `x₁, …, x_p` are linearly dependent, both sides vani
 `x₁, …, x_p, s y₁, …, s y_q` factors as a block unitriangular matrix times the block triangular
 matrix with diagonal blocks the Gram matrices of the `xᵢ` and of the `Lⱼ`.
 
-The Arakelov degree of the determinant is then additive along the sequence
-(`TauCeti.HermitianBundle.lineDegree_det_eq_add`), the reduction to rank one of the additivity of
-the Arakelov degree on exact sequences.
-
 ## Main definitions
 
 * `TauCeti.HermitianMetric.isometryEquivWedgeQuotient`: for `F` and `E ⧸ F` finitely generated
@@ -51,8 +46,6 @@ the Arakelov degree on exact sequences.
 
 * `TauCeti.HermitianMetric.exteriorPower_form_wedgeQuotient`: the map multiplies the exterior
   power forms.
-* `TauCeti.HermitianBundle.lineDegree_det_eq_add`:
-  `deg^(det Ē) = deg^(det F) + deg^(det (Ē ⧸ F))`.
 
 ## References
 
@@ -280,8 +273,6 @@ metric on `F` and the quotient metric on `E ⧸ F`, the map
 def isometryEquivDetQuotient :
     HermitianMetric.IsometryEquiv ((Ē.ofSubmodule F).det.tmul (Ē.quotient F).det).metric
       Ē.det.metric :=
-  have : Module.Projective (𝓞 K) F := (Ē.ofSubmodule F).isProjective
-  have : Module.Projective (𝓞 K) (Ē ⧸ F) := (Ē.quotient F).isProjective
   Ē.metric.isometryEquivWedgeQuotient F (Ē.quotientSection F) (Ē.mkQ_comp_quotientSection F)
     (rank_def (Ē.ofSubmodule F)).symm (rank_def (Ē.quotient F)).symm
     (Ē.rank_ofSubmodule_add_rank_quotient F)
@@ -295,8 +286,6 @@ theorem isometryEquivDetQuotient_apply
       (F.prodEquivOfSection (Ē.quotientSection F) (Ē.mkQ_comp_quotientSection F)).exteriorPower
         Ē.rank (exteriorPower.wedgeTensor (𝓞 K) F (Ē ⧸ F) _ _ Ē.rank
           (Ē.rank_ofSubmodule_add_rank_quotient F) t) :=
-  have : Module.Projective (𝓞 K) F := (Ē.ofSubmodule F).isProjective
-  have : Module.Projective (𝓞 K) (Ē ⧸ F) := (Ē.quotient F).isProjective
   HermitianMetric.isometryEquivWedgeQuotient_apply _ _ _ _ _ _ _ t
 
 @[simp]
@@ -307,17 +296,6 @@ theorem toLinearEquiv_isometryEquivDetQuotient :
         ((F.prodEquivOfSection (Ē.quotientSection F)
           (Ē.mkQ_comp_quotientSection F)).exteriorPower Ē.rank) :=
   (rfl)
-
-/-- **Additivity of the degree of the determinant along a saturated sub-bundle**:
-`deg^(det Ē) = deg^(det F) + deg^(det (Ē ⧸ F))`. -/
-theorem lineDegree_det_eq_add :
-    Ē.det.metric.lineDegree =
-      (Ē.ofSubmodule F).det.metric.lineDegree + (Ē.quotient F).det.metric.lineDegree := by
-  rw [← HermitianMetric.lineDegree_tmul]
-  exact (HermitianMetric.IsometryEquiv.lineDegree_eq
-    (Module.Invertible.finrank_eq_one K
-      (K ⊗[𝓞 K] ((Ē.ofSubmodule F).det ⊗[𝓞 K] (Ē.quotient F).det)))
-    (Ē.isometryEquivDetQuotient F)).symm
 
 end HermitianBundle
 

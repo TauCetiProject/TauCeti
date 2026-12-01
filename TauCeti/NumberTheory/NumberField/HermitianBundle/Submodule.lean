@@ -328,6 +328,11 @@ theorem ofSubmodule_metric :
     (Ē.ofSubmodule F).metric = Ē.metric.comap F.subtype F.injective_subtype :=
   (rfl)
 
+/-- A submodule of a hermitian vector bundle is projective, being the carrier of the sub-bundle
+`Ē.ofSubmodule F`. -/
+instance instProjectiveSubmodule : Module.Projective (𝓞 K) F :=
+  (Ē.ofSubmodule F).isProjective
+
 /-- The **quotient bundle** `Ē ⧸ F` of a hermitian vector bundle by a saturated submodule `F`
 (`Ē ⧸ F` torsion-free), with the quotient metric. Saturation makes `Ē ⧸ F` projective. -/
 @[expose] def quotient [Module.IsTorsionFree (𝓞 K) (Ē ⧸ F)] : HermitianBundle K where
@@ -343,6 +348,11 @@ theorem quotient_metric [Module.IsTorsionFree (𝓞 K) (Ē ⧸ F)] :
 
 variable [Module.IsTorsionFree (𝓞 K) (Ē ⧸ F)]
 
+/-- The quotient of a hermitian vector bundle by a saturated submodule is projective, being the
+carrier of the quotient bundle `Ē.quotient F`. -/
+instance instProjectiveQuotient : Module.Projective (𝓞 K) (Ē ⧸ F) :=
+  (Ē.quotient F).isProjective
+
 /-- **Ranks add along a saturated sub-bundle**: `rank F + rank (Ē ⧸ F) = rank Ē`. -/
 theorem rank_ofSubmodule_add_rank_quotient :
     (Ē.ofSubmodule F).rank + (Ē.quotient F).rank = Ē.rank := by
@@ -352,11 +362,9 @@ theorem rank_ofSubmodule_add_rank_quotient :
 /-- A section of the quotient map `Ē → Ē ⧸ F` of a saturated submodule, which exists because
 `Ē ⧸ F` is projective. -/
 def quotientSection : (Ē ⧸ F) →ₗ[𝓞 K] Ē :=
-  have : Module.Projective (𝓞 K) (Ē ⧸ F) := (Ē.quotient F).isProjective
   (Module.projective_lifting_property F.mkQ LinearMap.id (Submodule.mkQ_surjective F)).choose
 
 theorem mkQ_comp_quotientSection : F.mkQ ∘ₗ Ē.quotientSection F = LinearMap.id :=
-  have : Module.Projective (𝓞 K) (Ē ⧸ F) := (Ē.quotient F).isProjective
   (Module.projective_lifting_property F.mkQ LinearMap.id (Submodule.mkQ_surjective F)).choose_spec
 
 @[simp]
