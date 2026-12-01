@@ -78,8 +78,10 @@ def map (f : C(X, Y)) (hf : f x₀ = y₀) : C(UniversalCover x₀, UniversalCov
     have h : (fun e : UniversalCover x₀ ↦ mk (f e.proj) ((e.path.map f).cast hf.symm rfl)) ∘
         ofBasedPath x₀ = ofBasedPath y₀ ∘ fβ := by
       funext β
-      rw [Function.comp_apply, Function.comp_apply, ofBasedPath_def, ofBasedPath_def]
-      rfl
+      rw [Function.comp_apply, Function.comp_apply, ofBasedPath_def, ofBasedPath_def,
+        ← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_cast]
+      -- The endpoint of `fβ β` is `f β.endpoint` by definition, and the two paths agree pointwise.
+      exact congrArg (mk _) (congrArg Path.Homotopic.Quotient.mk (by ext; rfl))
     rw [h]
     exact (continuous_ofBasedPath y₀).comp hfβ
 
@@ -101,14 +103,18 @@ theorem map_mk_refl (f : C(X, Y)) (hf : f x₀ = y₀) :
     map f hf (mk x₀ (Path.Homotopic.Quotient.refl x₀)) =
       mk y₀ (Path.Homotopic.Quotient.refl y₀) := by
   subst hf
-  rfl
+  rw [map_mk, ← Path.Homotopic.Quotient.mk_refl, ← Path.Homotopic.Quotient.mk_map,
+    Path.Homotopic.Quotient.cast_rfl_rfl, ← Path.Homotopic.Quotient.mk_refl]
+  -- The image of the constant path is the constant path at the image point.
+  exact congrArg (mk (f x₀)) (congrArg Path.Homotopic.Quotient.mk (by ext; rfl))
 
 /-- The identity map induces the identity of the universal cover. -/
 @[simp]
 theorem map_id : map (ContinuousMap.id X) (rfl : ContinuousMap.id X x₀ = x₀) = .id _ := by
   ext ⟨x, q⟩ : 1
-  induction q using Path.Homotopic.Quotient.ind
-  rfl
+  induction q using Path.Homotopic.Quotient.ind with | mk p
+  rw [map_mk, ← Path.Homotopic.Quotient.mk_map, Path.Homotopic.Quotient.cast_rfl_rfl]
+  exact congrArg (mk x) (congrArg Path.Homotopic.Quotient.mk (Path.map_id p))
 
 /-- **Functoriality**: the composite of induced maps is the map induced by the composite. -/
 theorem map_map (g : C(Y, Z)) (f : C(X, Y)) (hf : f x₀ = y₀) (hg : g y₀ = z₀)
@@ -117,8 +123,9 @@ theorem map_map (g : C(Y, Z)) (f : C(X, Y)) (hf : f x₀ = y₀) (hg : g y₀ = 
       map (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) e := by
   subst hf hg
   rcases e with ⟨x, q⟩
-  induction q using Path.Homotopic.Quotient.ind
-  rfl
+  induction q using Path.Homotopic.Quotient.ind with | mk p
+  simp only [map_mk, Path.Homotopic.Quotient.cast_rfl_rfl, ← Path.Homotopic.Quotient.mk_map]
+  exact congrArg (mk (g (f x))) (congrArg Path.Homotopic.Quotient.mk (Path.map_map p _ _))
 
 /-- If `g ∘ f` is the identity, then the map induced by `g` undoes the map induced by `f`. -/
 theorem map_map_of_comp_eq_id (g : C(Y, X)) (f : C(X, Y)) (hf : f x₀ = y₀) (hg : g y₀ = x₀)
