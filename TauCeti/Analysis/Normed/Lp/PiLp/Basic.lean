@@ -22,8 +22,8 @@ of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under
 `p ≥ 1`, a linear combination `∑ i, s i • v i` with the coordinates of `s` as coefficients has
 norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a difference `v i - v j` of two
 coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_norm`), so
-`v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). For `p ≥ 1`, a real
-family with a positive coordinate has positive `Lᵖ` norm (`PiLp.norm_toLp_pos`), and for
+`v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). A real family with a
+positive coordinate has positive `Lᵖ` norm for every `p` (`PiLp.norm_toLp_pos`), and for
 `1 ≤ q < ∞` rescaling a positive family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
 from `ℓ^q` to `ℓ^p` without changing its norm (`PiLp.norm_toLp_mul_div_rpow`).
 
@@ -298,16 +298,35 @@ theorem norm_le_mul_of_forall_norm_le_mul [Fact (1 ≤ p)]
     rw [hy, mul_zero]
     simpa using norm_mono (y := (0 : PiLp p E)) fun i ↦ by simpa [hy0] using h i
 
-/-- A real family with a positive coordinate has positive `Lᵖ` norm. -/
-theorem norm_toLp_pos [Fact (1 ≤ p)] {c : ι → ℝ} {i : ι} (hi : 0 < c i) : 0 < ‖WithLp.toLp p c‖ :=
-  hi.trans_le ((Real.le_norm_self _).trans (norm_apply_le (WithLp.toLp p c) i))
+/-- A real family with a positive coordinate has positive `Lᵖ` norm, for every exponent `p`. -/
+theorem norm_toLp_pos {c : ι → ℝ} {i : ι} (hi : 0 < c i) : 0 < ‖WithLp.toLp p c‖ := by
+  rcases p.trichotomy with rfl | rfl | hp
+  · rw [norm_eq_card]
+    exact Nat.cast_pos.2 (Finset.card_pos.2 ⟨i, by simpa using hi.ne'⟩)
+  · rw [norm_eq_ciSup]
+    exact hi.trans_le ((Real.le_norm_self _).trans
+      (le_ciSup (Set.finite_range fun j ↦ ‖c j‖).bddAbove i))
+  · rw [norm_eq_sum hp]
+    exact Real.rpow_pos_of_pos (lt_of_lt_of_le
+      (Real.rpow_pos_of_pos (norm_pos_iff.2 hi.ne') _)
+      (Finset.single_le_sum (f := fun j ↦ ‖c j‖ ^ p.toReal) (fun j _ ↦ by positivity)
+        (Finset.mem_univ i))) _
 
 /-- Rescaling a positive family `c` with `N = ‖c‖_{ℓ^q}`, `1 ≤ q < ∞`, to
 `(N (c i / N) ^ (q / p))_i` preserves its norm in `ℓ^p` for every `p ≠ 0`. -/
-theorem norm_toLp_mul_div_rpow [Nonempty ι] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞) (hp : p ≠ 0)
+theorem norm_toLp_mul_div_rpow {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q ≠ ∞) (hp : p ≠ 0)
     {c : ι → ℝ} (hc : ∀ i, 0 < c i) :
     ‖WithLp.toLp p fun i ↦ ‖WithLp.toLp q c‖ * (c i / ‖WithLp.toLp q c‖) ^ (q.toReal / p.toReal)‖
       = ‖WithLp.toLp q c‖ := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · have h₂ : WithLp.toLp q c = 0 := by
+      ext i
+      exact (hι.false i).elim
+    simp only [h₂]
+    rcases p.trichotomy with rfl | rfl | hp'
+    · exact (hp rfl).elim
+    · simp [norm_eq_ciSup]
+    · simp [norm_eq_sum hp', Real.zero_rpow (inv_pos.2 hp').ne']
   set N := ‖WithLp.toLp q c‖
   have hN : 0 < N := norm_toLp_pos (hc (Classical.arbitrary ι))
   rcases eq_or_ne p ∞ with rfl | hp'
