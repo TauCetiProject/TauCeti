@@ -27,7 +27,7 @@ namespace TauCeti.Examples.GaussianLine
 open TauCeti TauCeti.Real
 
 /-- The essential boundary of `(0, 1) ∪ (1, 2)` is `{0, 2}`. -/
-theorem essentialBoundary_Ioo_union_Ioo :
+theorem essentialBoundary_Ioo_zero_one_union_Ioo_one_two :
     essentialBoundary volume (Ioo (0 : ℝ) 1 ∪ Ioo 1 2) = {0, 2} := by
   have hball : ball (1 : ℝ) 1 = Ioo 0 2 := by
     rw [Real.ball_eq_Ioo]
@@ -49,7 +49,7 @@ theorem gaussianPerimeter_Ioo_union_Ioo :
       ENNReal.ofReal (gaussianPDFReal 0 1 0) + ENNReal.ofReal (gaussianPDFReal 0 1 2) := by
   rw [gaussianPerimeter_eq_tsum_essentialBoundary
       (measurableSet_Ioo.union measurableSet_Ioo).nullMeasurableSet,
-    essentialBoundary_Ioo_union_Ioo,
+    essentialBoundary_Ioo_zero_one_union_Ioo_one_two,
     show ({0, 2} : Set ℝ) = ((({0, 2} : Finset ℝ)) : Set ℝ) by simp]
   exact (Finset.tsum_subtype' ({0, 2} : Finset ℝ)
     fun x => ENNReal.ofReal (gaussianPDFReal 0 1 x)).trans (Finset.sum_pair (by norm_num))

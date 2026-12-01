@@ -61,6 +61,7 @@ theorem essentialBoundary_Ioo {a b : ℝ} (hab : a < b) :
 
 /-- The essential boundary of the union of two separated nonempty bounded open intervals
 consists of their four endpoints. -/
+@[simp]
 theorem essentialBoundary_Ioo_union_Ioo {a b c d : ℝ} (hab : a < b) (hbc : b < c) (hcd : c < d) :
     essentialBoundary volume (Ioo a b ∪ Ioo c d) = {a, b, c, d} := by
   -- Near an endpoint of one interval the other one is empty.
@@ -78,19 +79,14 @@ theorem essentialBoundary_Ioo_union_Ioo {a b c d : ℝ} (hab : a < b) (hbc : b <
     simp only [mem_union, mem_insert_iff, mem_singleton_iff] at this ⊢
     tauto
   · simp only [mem_insert_iff, mem_singleton_iff] at hx
-    rcases hx with rfl | rfl | rfl | rfl
+    rcases le_or_gt x b with hxb | hbx
     · rw [mem_essentialBoundary_congr_of_eventuallyEq ((EventuallyEqSet.rfl.union
-        (h₁ x hab.le)).trans (union_empty _).eventuallyEqSet), essentialBoundary_Ioo hab]
-      exact mem_insert _ _
-    · rw [mem_essentialBoundary_congr_of_eventuallyEq ((EventuallyEqSet.rfl.union
-        (h₁ x le_rfl)).trans (union_empty _).eventuallyEqSet), essentialBoundary_Ioo hab]
-      exact mem_insert_of_mem _ rfl
-    · rw [union_comm, mem_essentialBoundary_congr_of_eventuallyEq ((EventuallyEqSet.rfl.union
-        (h₂ x le_rfl)).trans (union_empty _).eventuallyEqSet), essentialBoundary_Ioo hcd]
-      exact mem_insert _ _
-    · rw [union_comm, mem_essentialBoundary_congr_of_eventuallyEq ((EventuallyEqSet.rfl.union
-        (h₂ x hcd.le)).trans (union_empty _).eventuallyEqSet), essentialBoundary_Ioo hcd]
-      exact mem_insert_of_mem _ rfl
+        (h₁ x hxb)).trans (union_empty _).eventuallyEqSet), essentialBoundary_Ioo hab]
+      rcases hx with rfl | rfl | rfl | rfl <;> simp <;> linarith
+    · have hcx : c ≤ x := by rcases hx with rfl | rfl | rfl | rfl <;> linarith
+      rw [union_comm, mem_essentialBoundary_congr_of_eventuallyEq ((EventuallyEqSet.rfl.union
+        (h₂ x hcx)).trans (union_empty _).eventuallyEqSet), essentialBoundary_Ioo hcd]
+      rcases hx with rfl | rfl | rfl | rfl <;> simp <;> linarith
 
 /-- `TauCeti.Real.hasDerivAt_integral_indicator_of_hasDensityAt_zero` for a measurable set. -/
 private theorem hasDerivAt_integral_indicator_of_hasDensityAt_zero_aux (hs : MeasurableSet s)
