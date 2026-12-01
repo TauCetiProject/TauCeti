@@ -722,6 +722,14 @@ theorem homotopic_fiberInclusion_comp :
      map_zero_left := fun y ↦ by simp
      map_one_left := fun y ↦ by simpa using mk_add_one φ 0 y }⟩
 
+/-- Through the homeomorphism of `Y_φ` with the topological mapping torus of `φ⁻¹`, the inclusion of
+the fibre is the fibre inclusion `MappingTorus.incl` of the topological mapping torus. -/
+theorem homeomorphMappingTorus_comp_fiberInclusion :
+    (⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩ :
+      C(SmoothMappingTorus φ, MappingTorus φ.toHomeomorph.symm)).comp (fiberInclusion φ) =
+      MappingTorus.incl φ.toHomeomorph.symm :=
+  ContinuousMap.ext fun y ↦ by simp [homeomorphMappingTorus_mk]
+
 end SmoothMappingTorus
 
 /-! ### Differentials of the quotient map and the projection -/
