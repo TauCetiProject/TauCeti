@@ -134,11 +134,13 @@ theorem conflation_biprod (E : ExactStructure C) {S₁ S₂ : ShortComplex C}
 
 end Binary
 
-attribute [local instance] hasBinaryBiproducts_of_finite_biproducts
+variable [HasZeroObject C] [HasBinaryBiproducts C]
+
+attribute [local instance] hasFiniteBiproducts_of_hasBinaryBiproducts
 
 /-- The componentwise finite biproduct `ShortComplex.biproduct` of `E`-conflations
 is an `E`-conflation, including the empty biproduct. -/
-theorem conflation_biproduct [HasFiniteBiproducts C] (E : ExactStructure C)
+theorem conflation_biproduct (E : ExactStructure C)
     {ι : Type*} [Finite ι] {S : ι → ShortComplex C} (hS : ∀ i, E.Conflation (S i)) :
     E.Conflation (ShortComplex.biproduct S) := by
   refine Finite.induction_empty_option

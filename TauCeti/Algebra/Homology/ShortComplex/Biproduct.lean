@@ -21,16 +21,18 @@ The differentials are induced by `Limits.biproduct.map`.
   complexes.
 * `CategoryTheory.ShortComplex.biproduct`: the componentwise biproduct of a family of short
   complexes.
-* `biproductIsoOfIsEmpty`, `biproductIsoWhiskerEquiv`, and `biproductOptionIso`
+* `CategoryTheory.ShortComplex.biproductIsoOfIsEmpty`,
+  `CategoryTheory.ShortComplex.biproductIsoWhiskerEquiv`, and
+  `CategoryTheory.ShortComplex.biproductOptionIso`
   compare these biproducts for empty, reindexed, and `Option`-indexed families, respectively,
   using the corresponding biproduct isomorphisms in the underlying category.
 
 ## Implementation notes
 
-`ShortComplex.biprod` is `@[expose]`d so that its objects are definitionally the corresponding
-biproducts outside this file. Without that, the type of `(S₁.biprod S₂).f` could not be seen to be
-`S₁.X₁ ⊞ S₂.X₁ ⟶ S₁.X₂ ⊞ S₂.X₂`, and the projection lemmas for the two maps would have to be stated
-with a heterogeneous equality.
+`ShortComplex.biprod` and `ShortComplex.biproduct` are exposed so their components are
+definitionally the corresponding biproduct objects outside this module. This lets the
+differential projection lemmas state ordinary equalities, and the comparison isomorphisms
+use isomorphisms of the underlying biproduct objects directly.
 -/
 
 public section
@@ -53,14 +55,15 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
 
 section Family
 
-variable {ι κ : Type*} (S : ι → ShortComplex C)
+variable {ι : Type*} (S : ι → ShortComplex C)
   [HasBiproduct (fun i ↦ (S i).X₁)] [HasBiproduct (fun i ↦ (S i).X₂)]
   [HasBiproduct (fun i ↦ (S i).X₃)]
 
+-- Callers of `biproduct_f` and `biproduct_g` need the component objects to be definitionally equal
+-- to the underlying biproducts to compose these differentials with `Limits.biproduct.π`.
 /-- The componentwise biproduct of a family of short complexes, with differentials
-given by `biproduct.map`. -/
-@[simps]
-noncomputable abbrev biproduct : ShortComplex C where
+given by `Limits.biproduct.map`. -/
+@[expose, simps] noncomputable def biproduct : ShortComplex C where
   X₁ := ⨁ fun i ↦ (S i).X₁
   X₂ := ⨁ fun i ↦ (S i).X₂
   X₃ := ⨁ fun i ↦ (S i).X₃
@@ -69,54 +72,110 @@ noncomputable abbrev biproduct : ShortComplex C where
   zero := by
     apply biproduct.hom_ext
     intro i
-    simp only [Category.assoc, biproduct.map_π, biproduct.map_π_assoc, ShortComplex.zero,
-      comp_zero, zero_comp]
+    simp only [Category.assoc, Limits.biproduct.map_π, Limits.biproduct.map_π_assoc,
+      ShortComplex.zero, comp_zero, zero_comp]
 
 /-- For an empty index type, `biproduct` is isomorphic to the zero short complex,
 presented with the identity as its second differential. -/
-@[simps! hom]
-noncomputable abbrev biproductIsoOfIsEmpty [IsEmpty ι] [HasZeroObject C] :
-    biproduct S ≅ mk (0 : (0 : C) ⟶ (0 : C)) (𝟙 (0 : C)) (by simp) := by
-  have h₁ : IsZero (⨁ fun i ↦ (S i).X₁) := isZero_biproduct_of_isEmpty _
-  have h₂ : IsZero (⨁ fun i ↦ (S i).X₂) := isZero_biproduct_of_isEmpty _
-  have h₃ : IsZero (⨁ fun i ↦ (S i).X₃) := isZero_biproduct_of_isEmpty _
-  exact isoMk (h₁.iso (isZero_zero C)) (h₂.iso (isZero_zero C)) (h₃.iso (isZero_zero C))
+noncomputable def biproductIsoOfIsEmpty [IsEmpty ι] [HasZeroObject C] :
+    biproduct S ≅ mk (0 : (0 : C) ⟶ (0 : C)) (𝟙 (0 : C)) (by simp) :=
+  let h₁ : IsZero (⨁ fun i ↦ (S i).X₁) := isZero_biproduct_of_isEmpty _
+  let h₂ : IsZero (⨁ fun i ↦ (S i).X₂) := isZero_biproduct_of_isEmpty _
+  let h₃ : IsZero (⨁ fun i ↦ (S i).X₃) := isZero_biproduct_of_isEmpty _
+  isoMk (h₁.iso (isZero_zero C)) (h₂.iso (isZero_zero C)) (h₃.iso (isZero_zero C))
     (h₁.eq_of_src _ _) (h₂.eq_of_src _ _)
 
+/-- The forward map of the empty-biproduct comparison is zero. -/
+@[simp] theorem biproductIsoOfIsEmpty_hom [IsEmpty ι] [HasZeroObject C] :
+    (biproductIsoOfIsEmpty S).hom = 0 := by ext
+
+/-- The inverse map of the empty-biproduct comparison is zero. -/
+@[simp] theorem biproductIsoOfIsEmpty_inv [IsEmpty ι] [HasZeroObject C] :
+    (biproductIsoOfIsEmpty S).inv = 0 := by ext
+
+variable {κ : Type*} (e : κ ≃ ι)
+  [HasBiproduct (fun i ↦ (S (e i)).X₁)] [HasBiproduct (fun i ↦ (S (e i)).X₂)]
+  [HasBiproduct (fun i ↦ (S (e i)).X₃)]
+
 /-- Reindexing a family by an equivalence gives an isomorphism of its `biproduct`s. -/
-@[simps! hom]
-noncomputable abbrev biproductIsoWhiskerEquiv (e : κ ≃ ι)
-    [HasBiproduct (fun i ↦ (S (e i)).X₁)] [HasBiproduct (fun i ↦ (S (e i)).X₂)]
-    [HasBiproduct (fun i ↦ (S (e i)).X₃)] :
-    biproduct (fun i ↦ S (e i)) ≅ biproduct S := by
-  refine isoMk (biproduct.whiskerEquiv (g := fun i ↦ (S i).X₁) e fun _ ↦ Iso.refl _)
-    (biproduct.whiskerEquiv (g := fun i ↦ (S i).X₂) e fun _ ↦ Iso.refl _)
-    (biproduct.whiskerEquiv (g := fun i ↦ (S i).X₃) e fun _ ↦ Iso.refl _) ?_ ?_
-  all_goals
+noncomputable def biproductIsoWhiskerEquiv : biproduct (fun i ↦ S (e i)) ≅ biproduct S :=
+  let naturality {X Y : ι → C} [HasBiproduct X] [HasBiproduct Y]
+      [HasBiproduct (fun i ↦ X (e i))] [HasBiproduct (fun i ↦ Y (e i))]
+      (p : ∀ i, X i ⟶ Y i) :
+      (biproduct.whiskerEquiv e fun _ ↦ Iso.refl _).hom ≫ biproduct.map p =
+        biproduct.map (fun i ↦ p (e i)) ≫ (biproduct.whiskerEquiv e fun _ ↦ Iso.refl _).hom := by
     apply biproduct.hom_ext'
     intro i
-    simp only [biproduct.whiskerEquiv_hom,
-      biproduct.ι_desc_assoc, biproduct.ι_desc, Iso.refl_inv, Category.id_comp,
-      biproduct.ι_map, biproduct.ι_map_assoc]
+    simp only [Limits.biproduct.whiskerEquiv_hom, Limits.biproduct.ι_desc_assoc,
+      Limits.biproduct.ι_desc, Iso.refl_inv, Category.id_comp, Limits.biproduct.ι_map,
+      Limits.biproduct.ι_map_assoc]
+  isoMk (biproduct.whiskerEquiv (g := fun i ↦ (S i).X₁) e fun _ ↦ Iso.refl _)
+    (biproduct.whiskerEquiv (g := fun i ↦ (S i).X₂) e fun _ ↦ Iso.refl _)
+    (biproduct.whiskerEquiv (g := fun i ↦ (S i).X₃) e fun _ ↦ Iso.refl _)
+    (naturality fun i ↦ (S i).f) (naturality fun i ↦ (S i).g)
+
+
+/-- The forward components of the reindexing comparison. -/
+@[simp] theorem biproductIsoWhiskerEquiv_hom_components :
+    (biproductIsoWhiskerEquiv S e).hom.τ₁ =
+      (Limits.biproduct.whiskerEquiv (g := fun j ↦ (S j).X₁) e fun _ ↦ Iso.refl _).hom ∧
+    (biproductIsoWhiskerEquiv S e).hom.τ₂ =
+      (Limits.biproduct.whiskerEquiv (g := fun j ↦ (S j).X₂) e fun _ ↦ Iso.refl _).hom ∧
+    (biproductIsoWhiskerEquiv S e).hom.τ₃ =
+      (Limits.biproduct.whiskerEquiv (g := fun j ↦ (S j).X₃) e fun _ ↦ Iso.refl _).hom := by
+  rw [biproductIsoWhiskerEquiv]
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- The inverse components of the reindexing comparison. -/
+@[simp] theorem biproductIsoWhiskerEquiv_inv_components :
+    (biproductIsoWhiskerEquiv S e).inv.τ₁ =
+      (Limits.biproduct.whiskerEquiv (g := fun j ↦ (S j).X₁) e fun _ ↦ Iso.refl _).inv ∧
+    (biproductIsoWhiskerEquiv S e).inv.τ₂ =
+      (Limits.biproduct.whiskerEquiv (g := fun j ↦ (S j).X₂) e fun _ ↦ Iso.refl _).inv ∧
+    (biproductIsoWhiskerEquiv S e).inv.τ₃ =
+      (Limits.biproduct.whiskerEquiv (g := fun j ↦ (S j).X₃) e fun _ ↦ Iso.refl _).inv := by
+  rw [biproductIsoWhiskerEquiv]
+  exact ⟨rfl, rfl, rfl⟩
 
 end Family
 
-/-- The `biproduct` over `Option ι` splits as a binary `biprod` separating the
-`none` summand. -/
-@[simps! hom]
-noncomputable abbrev biproductOptionIso {ι : Type*} (S : Option ι → ShortComplex C)
+section Option
+
+variable {ι : Type*} (S : Option ι → ShortComplex C)
     [HasBiproduct (fun i ↦ (S i).X₁)] [HasBiproduct (fun i ↦ (S i).X₂)]
     [HasBiproduct (fun i ↦ (S i).X₃)]
     [HasBiproduct (fun i ↦ (S (some i)).X₁)] [HasBiproduct (fun i ↦ (S (some i)).X₂)]
     [HasBiproduct (fun i ↦ (S (some i)).X₃)]
-    [HasBinaryBiproduct (S none).X₁ (⨁ fun i ↦ (S (some i)).X₁)]
-    [HasBinaryBiproduct (S none).X₂ (⨁ fun i ↦ (S (some i)).X₂)]
-    [HasBinaryBiproduct (S none).X₃ (⨁ fun i ↦ (S (some i)).X₃)] :
-    biproduct S ≅ (S none).biprod (biproduct fun i ↦ S (some i)) := by
-  exact isoMk (TauCeti.biproductOptionIso fun i ↦ (S i).X₁)
+    [b₁ : HasBinaryBiproduct (S none).X₁ (⨁ fun i ↦ (S (some i)).X₁)]
+    [b₂ : HasBinaryBiproduct (S none).X₂ (⨁ fun i ↦ (S (some i)).X₂)]
+    [b₃ : HasBinaryBiproduct (S none).X₃ (⨁ fun i ↦ (S (some i)).X₃)]
+
+/-- The `biproduct` over `Option ι` splits as a binary `biprod` separating the
+`none` summand. -/
+noncomputable def biproductOptionIso :
+    biproduct S ≅ @biprod _ _ _ (S none) (biproduct fun i ↦ S (some i)) b₁ b₂ b₃ :=
+  isoMk (TauCeti.biproductOptionIso fun i ↦ (S i).X₁)
     (TauCeti.biproductOptionIso fun i ↦ (S i).X₂)
     (TauCeti.biproductOptionIso fun i ↦ (S i).X₃)
     (biproductOptionIso_hom_naturality _ (fun i ↦ (S i).f)).symm
     (biproductOptionIso_hom_naturality _ (fun i ↦ (S i).g)).symm
+
+/-- The forward components of the `Option` splitting comparison. -/
+@[simp] theorem biproductOptionIso_hom_components :
+    (biproductOptionIso S).hom.τ₁ = (TauCeti.biproductOptionIso fun j ↦ (S j).X₁).hom ∧
+    (biproductOptionIso S).hom.τ₂ = (TauCeti.biproductOptionIso fun j ↦ (S j).X₂).hom ∧
+    (biproductOptionIso S).hom.τ₃ = (TauCeti.biproductOptionIso fun j ↦ (S j).X₃).hom := by
+  rw [biproductOptionIso]
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- The inverse components of the `Option` splitting comparison. -/
+@[simp] theorem biproductOptionIso_inv_components :
+    (biproductOptionIso S).inv.τ₁ = (TauCeti.biproductOptionIso fun j ↦ (S j).X₁).inv ∧
+    (biproductOptionIso S).inv.τ₂ = (TauCeti.biproductOptionIso fun j ↦ (S j).X₂).inv ∧
+    (biproductOptionIso S).inv.τ₃ = (TauCeti.biproductOptionIso fun j ↦ (S j).X₃).inv := by
+  rw [biproductOptionIso]
+  exact ⟨rfl, rfl, rfl⟩
+
+end Option
 
 end CategoryTheory.ShortComplex
