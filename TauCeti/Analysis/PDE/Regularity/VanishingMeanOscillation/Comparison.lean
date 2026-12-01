@@ -201,6 +201,29 @@ private theorem setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le {X F : Type*}
     (by linarith) (by linarith) hq.symm.lt) hgq (Real.rpow_nonneg (average_nonneg fun x => by
       positivity) _) (mul_nonneg (by positivity) (Real.rpow_nonneg (div_nonneg hΘ0 hlam.le) _)))
 
+/-- The deviation `θ = ‖a - A‖` of `a` from a constant matrix `A`, on a measurable set `s` inside
+a set `U` where both are uniformly elliptic with constants `λ ≤ Λ`: it is at most `2Λ` on `s`,
+lies between `0` and `2Λ` almost everywhere on `s`, and is a.e.-strongly measurable there when `a`
+is a.e.-strongly measurable on `U`. -/
+private theorem norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
+    {U s : Set (EuclideanSpace ℝ (Fin (n + 1)))} (ha : UniformlyEllipticOn U a lam Lam)
+    (hA : UniformlyEllipticOn U (fun _ => A) lam Lam)
+    (ham : AEStronglyMeasurable a (volume.restrict U)) (hs : MeasurableSet s) (hsU : s ⊆ U) :
+    (∀ x ∈ s, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam) ∧
+      (∀ᵐ x ∂volume.restrict s, 0 ≤ ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ∧
+        ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam) ∧
+      AEStronglyMeasurable (fun x => ‖matrixBilinearForm (a x) - matrixBilinearForm A‖)
+        (volume.restrict s) := by
+  have hθK : ∀ x ∈ s, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
+    fun x hx => hA.norm_matrixBilinearForm_sub_le_two_mul (hsU hx)
+      (ha.opNorm_matrixBilinearForm_le (hsU hx))
+  exact ⟨hθK, (ae_restrict_mem hs).mono fun x hx =>
+    ⟨norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A), hθK x hx⟩,
+    aestronglyMeasurable_norm_matrixBilinearForm_sub
+      (ham.mono_measure (Measure.restrict_mono hsU le_rfl)) A⟩
+
 /-- **The frozen comparison for the homogeneous equation.** For a bound `K` on the ellipticity
 ratio there are `0 < γ ≤ 1` and `C ≥ 0` such that the following holds. Let `a` be measurable and
 uniformly elliptic on `B_R = B(x₀, R)` with constants `λ ≤ Λ ≤ K λ`, let `A` be a constant matrix,
@@ -245,14 +268,9 @@ private theorem exists_setAverage_norm_gradient_sub_sq_le_of_forall_energyFormH1
       (W1p.restrictL hB2 h)
   refine ⟨w, hw0, ?_⟩
   -- On `B_{R/2}`, the deviation `θ = ‖a - A‖` lies between `0` and `2Λ`.
-  have hθK : ∀ x ∈ ball x₀ (R / 2), ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    fun x hx => hA.norm_matrixBilinearForm_sub_le_two_mul (hsub2 hx)
-      (ha.opNorm_matrixBilinearForm_le (hsub2 hx))
-  have hθ : ∀ᵐ x ∂volume.restrict (ball x₀ (R / 2)),
-      0 ≤ ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ∧
-        ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    (ae_restrict_mem measurableSet_ball).mono fun x hx =>
-      ⟨norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A), hθK x hx⟩
+  obtain ⟨hθK, hθ, hθm⟩ :=
+    norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable ha hA ham measurableSet_ball
+      hsub2
   -- The comparison between `h` and `w`, weighted by `θ²`.
   have hcomp := UniformlyEllipticOn.setIntegral_norm_gradient_sub_sq_le
     (Omega := ⟨ball x₀ R, isOpen_ball⟩) (B := ⟨ball x₀ (R / 2), isOpen_ball⟩) (hA.mono_set hsub2)
@@ -261,8 +279,8 @@ private theorem exists_setAverage_norm_gradient_sub_sq_le_of_forall_energyFormH1
     (by simp only [Pi.zero_apply, sub_zero]; exact MemLp.zero) hhw hw0
   simp only [Opens.coe_mk, Pi.zero_apply, sub_zero, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
     not_false_eq_true, zero_pow, integral_zero, add_zero] at hcomp
-  have key := setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le hε hCM ha.pos ha.le hK
-    (aestronglyMeasurable_norm_matrixBilinearForm_sub (ham.mono_measure hmono2) A) hθ hmem hmey
+  have key := setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le hε hCM ha.pos ha.le hK hθm hθ
+    hmem hmey
   calc ⨍ x in ball x₀ (R / 2), ‖W1p.gradient h x - W1p.gradient w x‖ ^ 2
       ≤ 2 / lam ^ 2 * ⨍ x in ball x₀ (R / 2),
           ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ^ 2 * ‖W1p.gradient h x‖ ^ 2 := by
@@ -291,21 +309,16 @@ private theorem rpow_setAverage_norm_matrixBilinearForm_sub_div_le
   have hsub2 : ball x₀ (R / 2) ⊆ ball x₀ R := ball_subset_ball (by linarith)
   have : IsFiniteMeasure (volume.restrict (ball x₀ (R / 2))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hθ : ∀ᵐ x ∂volume.restrict (ball x₀ (R / 2)),
-      ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    (ae_restrict_mem measurableSet_ball).mono fun x hx =>
-      hA.norm_matrixBilinearForm_sub_le_two_mul (hsub2 hx)
-        (ha.opNorm_matrixBilinearForm_le (hsub2 hx))
-  have hθm := aestronglyMeasurable_norm_matrixBilinearForm_sub
-    (ham.mono_measure (Measure.restrict_mono hsub2 le_rfl)) A
+  obtain ⟨-, hθ, hθm⟩ :=
+    norm_matrixBilinearForm_sub_le_two_mul_and_aestronglyMeasurable ha hA ham measurableSet_ball
+      hsub2
   have hΘ0 : 0 ≤ ⨍ x in ball x₀ (R / 2), ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ :=
     average_nonneg fun x => norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A)
   have hΘ : (⨍ x in ball x₀ (R / 2), ‖matrixBilinearForm (a x) - matrixBilinearForm A‖) ≤
       2 * Lam :=
     (average_mono_ae (Integrable.of_bound hθm (2 * Lam) (hθ.mono fun x hx => by
-      rwa [Real.norm_of_nonneg
-        (norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A))])) (integrable_const _)
-      hθ).trans_eq
+      rw [Real.norm_of_nonneg hx.1]; exact hx.2)) (integrable_const _)
+      (hθ.mono fun x hx => hx.2)).trans_eq
       (setAverage_const (measure_ball_pos volume x₀ (by linarith)).ne' measure_ball_lt_top.ne _)
   refine ⟨Real.rpow_nonneg (div_nonneg hΘ0 hlam.le) _, ?_⟩
   calc _ ≤ (2 * K) ^ γ := Real.rpow_le_rpow (div_nonneg hΘ0 hlam.le)
