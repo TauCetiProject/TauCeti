@@ -65,6 +65,16 @@ value is then the extension of `P` applied to `f`. On smooth sections it is `P`
   the realization of a formally self-adjoint elliptic operator `P : Γ(E) → Γ(E)` is
   **self-adjoint**
   (`TauCeti.IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization`).
+* **Elliptic regularity in `L²`.** If `P` is elliptic of order `m ≥ 0`, then for `y` in the
+  domain of its realization `A` and `s ≥ 0`, `A y ∈ H^s(M; F)` exactly when `y ∈ H^{s + m}(M; E)`
+  (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`); in
+  particular the kernel of `A` lies in every `H^s(M; E)`.
+* **Compositions.** The realization of the identity is the identity of `L²(E, μ)`
+  (`TauCeti.sectionChartSobolevRealization_one`), and for `Q : Γ(F) → Γ(G)` of order `m' ≥ 0` the
+  realization of `Q ∘ P` is the composite of the realizations on its domain `H^{m' + m}(M; E)`
+  (`TauCeti.sectionChartSobolevRealization_comp_apply`). If `P` is elliptic, this domain is exactly
+  the set of `f ∈ H^m(M; E)` with `P f ∈ H^{m'}(M; F)`
+  (`TauCeti.IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff`).
 * **Compact resolvent.** For `m > 0` the domain `H^m(M; E)` embeds compactly in `L²(E, μ)`
   (`TauCeti.isCompactOperator_sectionChartSobolevToLpSection`), so the realization of
   `P : Γ(E) → Γ(E)` has compact resolvent as soon as it has a resolvent point
@@ -95,6 +105,13 @@ the Laplacians of elliptic complexes, are developed.
   an elliptic operator is closed.
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq`:
   weak `L²` solutions of an elliptic equation lie in `H^m(M; F)`.
+* `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`: elliptic
+  regularity in `L²`; with
+  `ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection` in the same
+  namespace, the regularity of the kernel.
+* `TauCeti.sectionChartSobolevRealization_one`, `TauCeti.sectionChartSobolevRealization_comp_apply`,
+  `TauCeti.IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff`: the
+  realizations of the identity and of compositions.
 * `TauCeti.IsSectionClassicalElliptic.adjoint_sectionChartSobolevRealization`: the adjoint of the
   realization is the realization of the elliptic formal adjoint.
 * `TauCeti.IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization`: a formally
@@ -336,6 +353,196 @@ theorem IsSectionClassicalElliptic.isClosed_sectionChartSobolevRealization
         rw [sectionChartSobolevToLpSection_apply, ContinuousLinearMap.comp_apply,
           ContinuousLinearEquiv.coe_coe]
         ring
+
+/-! ### Elliptic regularity in `L²` -/
+
+section Regularity
+
+/-- **Elliptic regularity in `L²`.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an elliptic
+classical pseudodifferential operator of order `m ≥ 0`, with realization `A` from `L²(E, μ)` to
+`L²(F, μ)` of domain `H^m(M; E)`. For `y` in the domain of `A` and `s ≥ 0`, `A y ∈ H^s(M; F)` if
+and only if `y ∈ H^{s + m}(M; E)`. -/
+theorem IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {s : ℝ} (hs : 0 ≤ s)
+    (y : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+      hm).domain) :
+    sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm y ∈
+        Set.range (sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hs) ↔
+      (y : LpSection ℂ V E 2 μ) ∈
+        Set.range
+          (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (add_nonneg hs hm)) := by
+  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t'
+    χ hχ b' hφ hχφ P hm).1 y.property
+  rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm hx]
+  constructor
+  · -- If `P x ∈ H^s(M; F)`, then `x ∈ H^{s + m}(M; E)`.
+    rintro ⟨z, hz⟩
+    rw [sectionChartSobolevToLpSection_apply] at hz
+    obtain ⟨x', rfl⟩ := hPe.exists_sectionChartSobolevInclusion_eq_of_add_eq hP hψ hρψ hφ hχφ
+      (zero_add m) rfl hs
+      ((sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ).injective hz).symm
+    exact ⟨x', by rw [← hx, sectionChartSobolevToLpSection_sectionChartSobolevInclusion]⟩
+  · -- If `x ∈ H^{s + m}(M; E)`, then `P x ∈ H^s(M; F)`.
+    rintro ⟨x', hx'⟩
+    have hxx' : sectionChartSobolevInclusion he ψ t ρ hρ b (le_add_of_nonneg_left hs : m ≤ s + m)
+        x' = x :=
+      sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ hm (by
+        rw [sectionChartSobolevToLpSection_sectionChartSobolevInclusion, hx', hx])
+    refine ⟨sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P (s + m) s x', ?_⟩
+    rw [sectionChartSobolevToLpSection_apply, ← hxx']
+    congr 1
+    exact (DFunLike.congr_fun (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem
+      hP hψ hρψ (le_add_of_nonneg_left hs) hs (by simp) (by simp)) x').symm
+
+namespace IsSectionClassicalElliptic
+
+/-- **The kernel of the realization is regular.** On a compact manifold, let `P : Γ(E) → Γ(F)` be
+an elliptic classical pseudodifferential operator of order `m ≥ 0`. The kernel of its realization
+from `L²(E, μ)` to `L²(F, μ)` lies in `H^s(M; E)` for every `s ≥ 0`. -/
+theorem ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {s : ℝ} (hs : 0 ≤ s) :
+    ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm).ker :
+        Set (LpSection ℂ V E 2 μ)) ⊆
+      Set.range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) := by
+  intro f hf
+  obtain ⟨y, rfl, hy⟩ := LinearPMap.mem_ker_iff.1 hf
+  -- `A y = 0` lies in `H^s(M; F)`, so `y ∈ H^{s + m}(M; E) ⊆ H^s(M; E)`.
+  refine range_sectionChartSobolevToLpSection_subset he ψ t ρ hρ b hμ hψ hρψ hs
+    (le_add_of_nonneg_right hm) ?_
+  exact (hPe.sectionChartSobolevRealization_apply_mem_range_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+    hχ b' hφ hχφ hm hP hs y).1 ⟨0, by rw [hy, map_zero]⟩
+
+end IsSectionClassicalElliptic
+
+end Regularity
+
+/-! ### Compositions -/
+
+/-- **The realization of the identity.** With domain `H⁰(M; E) = L²(E, μ)`, the realization of the
+identity operator of `Γ(E)` is the identity of `L²(E, μ)`. -/
+@[simp]
+theorem sectionChartSobolevRealization_one :
+    sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ 1 le_rfl =
+      (LinearMap.id : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ V E 2 μ).toPMap ⊤ := by
+  set J₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+  have hext : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b 1 0 0 = 1 := by
+    rw [Module.End.one_eq_id]
+    exact LinearMap.rangeClosureExtension_id_self
+  have hJ₀ (f : LpSection ℂ V E 2 μ) :
+      sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ le_rfl (J₀.symm f) = f := by
+    simp [J₀]
+  refine LinearPMap.ext (top_unique fun f _ ↦ ?_) fun f hf _ ↦ ?_
+  · exact (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ
+      hρψ 1 le_rfl).2 ⟨_, hJ₀ f⟩
+  · rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ 1 le_rfl
+      (y := ⟨f, hf⟩) (hJ₀ f), hext]
+    simp [J₀]
+
+section Comp
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [FiniteDimensional ℂ X]
+  {G : M → Type*} [TopologicalSpace (TotalSpace X G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle X G] [VectorBundle ℝ X G] [VectorBundle ℂ X G]
+  [ContMDiffVectorBundle ∞ X G 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm X G]
+  {ι'' κ'' : Type*} [Fintype ι''] [Fintype κ'']
+  {e'' : ι'' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he'' : ∀ l, e'' l ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ϑ : ∀ l, 𝓓(⟨(e'' l).target, (e'' l).open_target⟩, ℝ))
+  (t'' : ι'' → Trivialization X (π X G)) [∀ l, MemTrivializationAtlas (t'' l)]
+  (σ : ι'' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hσ : ∀ l, tsupport (σ l) ⊆ (t'' l).baseSet)
+  (b'' : Module.Basis κ'' ℂ X)
+  (hϑ : ∀ x, ∑ l, (e'' l).cutoffPullback (he'' l) (ϑ l) 1 x = 1)
+  (hσϑ : ∀ l, ∀ y ∈ tsupport (ϑ l), σ l ((e'' l).symm y) = 1)
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯}
+  {m' r : ℝ} (hm' : 0 ≤ m') (hr : 0 ≤ r)
+
+/-- **The realization of a composition.** Let `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(G)` be classical
+pseudodifferential operators of orders `m, m' ≥ 0`, and `r = m' + m`. Every `f` in the domain
+`H^r(M; E)` of the realization of `Q ∘ P` lies in the domain `H^m(M; E)` of the realization of
+`P`, its image `P f` lies in the domain `H^{m'}(M; F)` of the realization of `Q`, and
+`Q (P f) = (Q ∘ P) f`. -/
+theorem sectionChartSobolevRealization_comp_apply
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m') (hmr : m' + m = r)
+    (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he'' ϑ t'' σ hσ b'' hϑ hσϑ
+      (Q ∘ₗ P) hr).domain) :
+    ∃ (hf : (f : LpSection ℂ V E 2 μ) ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ
+        he' φ t' χ hχ b' hφ hχφ P hm).domain)
+      (hPf : sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+          ⟨f, hf⟩ ∈ (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he'' ϑ t'' σ hσ b''
+            hϑ hσϑ Q hm').domain),
+      sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he'' ϑ t'' σ hσ b'' hϑ hσϑ Q hm'
+          ⟨_, hPf⟩ =
+        sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he'' ϑ t'' σ hσ b'' hϑ hσϑ
+          (Q ∘ₗ P) hr f := by
+  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he'' ϑ
+    t'' σ hσ b'' hϑ hσϑ _ hr).1 f.property
+  have hmr' : m ≤ r := by linarith
+  -- `f` is the image of `x ∈ H^r(M; E) ⊆ H^m(M; E)`, and `P f` that of `P x ∈ H^{m'}(M; F)`.
+  have hxm : sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm
+      (sectionChartSobolevInclusion he ψ t ρ hρ b hmr' x) = f := by
+    rw [sectionChartSobolevToLpSection_sectionChartSobolevInclusion, hx]
+  have hf : (f : LpSection ℂ V E 2 μ) ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ
+      he' φ t' χ hχ b' hφ hχφ P hm).domain := by
+    rw [← hxm]
+    exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b
+      hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm _
+  have hPx : sectionChartSobolevToLpSection μ he' φ t' χ hχ b' hμ hφ hχφ hm'
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P r m' x) =
+        sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+          ⟨f, hf⟩ := by
+    rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+      (y := ⟨f, hf⟩) hxm, sectionChartSobolevToLpSection_apply]
+    congr 1
+    exact (DFunLike.congr_fun (sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem
+      hP hψ hρψ hmr' hm' (by simp) (by linarith)) x).symm
+  have hPf : sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+      ⟨f, hf⟩ ∈ (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he'' ϑ t'' σ hσ b'' hϑ
+        hσϑ Q hm').domain := by
+    rw [← hPx]
+    exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ
+      b' hφ hχφ he'' ϑ t'' σ hσ b'' hϑ hσϑ Q hm' _
+  refine ⟨hf, hPf, ?_⟩
+  rw [sectionChartSobolevRealization_apply hμ he' φ t' χ hχ b' hφ hχφ he'' ϑ t'' σ hσ b'' hϑ hσϑ Q
+      hm' (y := ⟨_, hPf⟩) hPx,
+    sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he'' ϑ t'' σ hσ b'' hϑ hσϑ _ hr
+      (y := f) hx, ← ContinuousLinearMap.comp_apply,
+    sectionChartSobolevExtension_comp_of_mem hP hQ hψ hρψ hφ hχφ (by linarith) (by simp)]
+
+/-- **The domain of the realization of a composition with an elliptic operator.** Let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m ≥ 0`,
+`Q : Γ(F) → Γ(G)` a classical pseudodifferential operator of order `m' ≥ 0`, and `r = m' + m`. A
+section `f ∈ L²(E, μ)` lies in the domain `H^r(M; E)` of the realization of `Q ∘ P` exactly when
+it lies in the domain `H^m(M; E)` of the realization of `P` and `P f` lies in the domain
+`H^{m'}(M; F)` of the realization of `Q`. The forward direction holds without ellipticity
+(`TauCeti.sectionChartSobolevRealization_comp_apply`); the converse is elliptic regularity. -/
+theorem IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m') (hmr : m' + m = r)
+    {f : LpSection ℂ V E 2 μ} :
+    f ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he'' ϑ t'' σ hσ b'' hϑ hσϑ
+        (Q ∘ₗ P) hr).domain ↔
+      ∃ hf : f ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+          hm).domain,
+        sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
+            ⟨f, hf⟩ ∈
+          (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he'' ϑ t'' σ hσ b'' hϑ hσϑ Q
+            hm').domain := by
+  refine ⟨fun hf ↦ ?_, fun ⟨hf, hPf⟩ ↦ ?_⟩
+  · obtain ⟨hf, hPf, -⟩ := sectionChartSobolevRealization_comp_apply hμ he ψ t ρ hρ b hψ hρψ he' φ
+      t' χ hχ b' hφ hχφ hm he'' ϑ t'' σ hσ b'' hϑ hσϑ hm' hr hP hQ hmr ⟨f, hf⟩
+    exact ⟨hf, hPf⟩
+  -- `P f ∈ H^{m'}(M; F)`, so by elliptic regularity `f ∈ H^{m' + m}(M; E) = H^r(M; E)`.
+  subst hmr
+  exact (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he'' ϑ t'' σ hσ b''
+    hϑ hσϑ _ hr).2 <| (hPe.sectionChartSobolevRealization_apply_mem_range_iff hμ he ψ t ρ hρ b hψ
+      hρψ he' φ t' χ hχ b' hφ hχφ hm hP hm' ⟨f, hf⟩).1 <|
+    (mem_domain_sectionChartSobolevRealization_iff hμ he' φ t' χ hχ b' hφ hχφ he'' ϑ t'' σ hσ b''
+      hϑ hσϑ Q hm').1 hPf
+
+end Comp
 
 /-! ### Weak solutions and self-adjointness -/
 
