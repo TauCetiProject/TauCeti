@@ -16,7 +16,10 @@ over a field in which `2` is invertible. A hyperbolic family `e, f` of size `n` 
 vector orthogonal to it (`LinearMap.BilinForm.IsSymm.exists_orthogonal_apply_self_ne_zero`): the
 orthogonal complement of its span is a nonzero subspace on which `B` does not vanish.
 Together with isotropic dual partners (`LinearMap.BilinForm.IsSymm.exists_dual_isotropic_family`),
-this completes a basis of a maximal isotropic subspace to a hyperbolic basis in odd dimension.
+this supplies the vectors that extend a basis of a maximal isotropic subspace in odd dimension:
+a hyperbolic family plus one anisotropic vector orthogonal to it, normalized to length `1` when
+square roots exist (see
+`TauCeti.AntidiagonalSpecialOrthogonal.exists_basis_toMatrix_eq_formMatrix_castLE_eq`).
 -/
 
 public section
