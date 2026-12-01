@@ -163,19 +163,6 @@ theorem morseYSlice_prod (a b c : M × N) :
   simp only [mem_prod, mem_morseYSlice]
   tauto
 
-omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ N] [CompactSpace N] [T2Space N] in
-/-- **A comparison map between spaces of the wrong dimensions is not an isomorphism.** If the
-comparison map at a point of a Y-slice from `p` to `q` and `r` is an isomorphism, then
-`ind p = ind q + ind r`. -/
-theorem manifoldMorseIndex_eq_add_of_bijective_morseYComparison {p q r : M}
-    {φp : MorseChart E f₀ p} {φq : MorseChart E f₁ q} {φr : MorseChart E f₂ r} {y : M}
-    (h : Bijective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y)) :
-    manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r := by
-  rw [← φp.finrank_negativeWeight_fun, ← φq.finrank_negativeWeight_fun,
-    ← φr.finrank_negativeWeight_fun, ← Module.finrank_prod]
-  exact (LinearEquiv.ofBijective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap h).finrank_eq
-
 /-! ### Orientations of products of comparison maps -/
 
 section Orientation
@@ -216,12 +203,8 @@ private theorem map_prodOrientation_of_map_eq
       Orientation.reindex ℝ _ (finCongr h₂.symm)
         (oq₂.prod or₂ ψq.finrank_negativeWeight_fun ψr.finrank_negativeWeight_fun)) :
     Orientation.map _ ((φp.prodNegativeEquiv ψp).trans ((L₁.prodCongr L₂).trans
-      ((LinearEquiv.prodAssoc ℝ _ _ _).trans (((LinearEquiv.refl ℝ _).prodCongr
-        (((LinearEquiv.prodAssoc ℝ _ _ _).symm.trans
-          ((LinearEquiv.prodComm ℝ _ _).prodCongr (LinearEquiv.refl ℝ _))).trans
-            (LinearEquiv.prodAssoc ℝ _ _ _))).trans
-        ((LinearEquiv.prodAssoc ℝ _ _ _).symm.trans
-          ((φq.prodNegativeEquiv ψq).symm.prodCongr (φr.prodNegativeEquiv ψr).symm))))))
+      ((LinearEquiv.prodProdProdComm ℝ _ _ _ _).trans
+        ((φq.prodNegativeEquiv ψq).symm.prodCongr (φr.prodNegativeEquiv ψr).symm))))
         (φp.prodOrientation ψp op₁ op₂) =
       Units.map (Int.castRingHom ℝ).toMonoidHom
           ((-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ * manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂) * u₁ *
@@ -246,28 +229,22 @@ private theorem map_prodOrientation_of_map_eq
   congr 2
   -- The Koszul sign: exchanging the `ind r₁` directions at `r₁` with the `ind q₂` directions at
   -- `q₂` multiplies the orientation by `(-1) ^ (ind r₁ * ind q₂)`
-  -- (`Orientation.map_prodAssoc_symm_trans_prodComm_prod`), while the reassociations preserve it.
+  -- (`Orientation.map_prodProdProdComm_prod`).
   have hk : Units.map (Int.castRingHom ℝ).toMonoidHom
       ((-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ * manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂)) =
       (-1 : ℝˣ) ^ (manifoldMorseIndex 𝓘(ℝ, E) f₂ r₁ * manifoldMorseIndex 𝓘(ℝ, E') g₁ q₂) := by
     ext
     simp
   -- The product orientations at the leaves, read back through the coordinates of the factors.
-  have hq : φq.prodOrientation ψq oq₁ oq₂ = Orientation.map _ (φq.prodNegativeEquiv ψq).symm
-      (Orientation.map _ (φq.prodNegativeEquiv ψq) (φq.prodOrientation ψq oq₁ oq₂)) := by
-    rw [← Orientation.map_trans, LinearEquiv.self_trans_symm, Orientation.map_refl,
-      Equiv.refl_apply]
-  have hr : φr.prodOrientation ψr or₁ or₂ = Orientation.map _ (φr.prodNegativeEquiv ψr).symm
-      (Orientation.map _ (φr.prodNegativeEquiv ψr) (φr.prodOrientation ψr or₁ or₂)) := by
-    rw [← Orientation.map_trans, LinearEquiv.self_trans_symm, Orientation.map_refl,
-      Equiv.refl_apply]
-  rw [hq, hr]
-  simp only [hk, MorseChart.map_prodNegativeEquiv_prodOrientation,
-    Orientation.prod_reindex_finCongr_left, Orientation.prod_reindex_finCongr_right,
-    Orientation.reindex_finCongr_reindex_finCongr, Orientation.map_reindex,
-    Orientation.map_prodAssoc_prod, Orientation.map_prodAssoc_symm_prod, Orientation.map_prod,
-    Orientation.map_prodAssoc_symm_trans_prodComm_prod, Orientation.map_refl, Equiv.refl_apply,
-    Orientation.prod_units_smul_right, Orientation.map_units_smul, Orientation.reindex_units_smul]
+  rw [← (Orientation.map _ (φq.prodNegativeEquiv ψq)).symm_apply_apply
+      (φq.prodOrientation ψq oq₁ oq₂),
+    ← (Orientation.map _ (φr.prodNegativeEquiv ψr)).symm_apply_apply
+      (φr.prodOrientation ψr or₁ or₂)]
+  simp only [hk, Orientation.map_symm, MorseChart.map_prodNegativeEquiv_prodOrientation,
+    Orientation.map_prodProdProdComm_prod,
+    Orientation.map_prod, Orientation.map_reindex, Orientation.prod_reindex_finCongr_left,
+    Orientation.prod_reindex_finCongr_right, Orientation.reindex_finCongr_reindex_finCongr,
+    Orientation.map_units_smul, Orientation.reindex_units_smul]
 
 end Orientation
 
@@ -392,15 +369,10 @@ theorem morseYSign_prod (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hg₀ : IsMorse �
   set L₁ := LinearEquiv.ofBijective _ hC₁
   set L₂ := LinearEquiv.ofBijective _ hC₂
   -- The comparison map of the product, as a composite of linear equivalences: the comparison maps
-  -- of the factors, then the exchange of the middle factors `V(r₁)` and `V(q₂)`, through
-  -- reassociations.
+  -- of the factors, then the exchange of the middle factors `V(r₁)` and `V(q₂)`.
   set LP := (φp.prodNegativeEquiv ψp).trans ((L₁.prodCongr L₂).trans
-    ((LinearEquiv.prodAssoc ℝ _ _ _).trans (((LinearEquiv.refl ℝ _).prodCongr
-      (((LinearEquiv.prodAssoc ℝ _ _ _).symm.trans
-        ((LinearEquiv.prodComm ℝ _ _).prodCongr (LinearEquiv.refl ℝ _))).trans
-          (LinearEquiv.prodAssoc ℝ _ _ _))).trans
-      ((LinearEquiv.prodAssoc ℝ _ _ _).symm.trans
-        ((φq.prodNegativeEquiv ψq).symm.prodCongr (φr.prodNegativeEquiv ψr).symm)))))
+    ((LinearEquiv.prodProdProdComm ℝ _ _ _ _).trans
+      ((φq.prodNegativeEquiv ψq).symm.prodCongr (φr.prodNegativeEquiv ψr).symm)))
   have hLP (v) : LP v = (hX₀.prod hY₀).morseYComparison (hX₁.prod hY₁) (hX₂.prod hY₂)
       (φp.prod ψp) (φq.prod ψq) (φr.prod ψr) (y₁, y₂) v := by
     obtain ⟨⟨a, b⟩, rfl⟩ := (φp.prodNegativeEquiv ψp).symm.surjective v
