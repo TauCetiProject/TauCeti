@@ -85,12 +85,6 @@ theorem IsArborescence.exists_iterate_eq (h : IsArborescence r p) (v : V) :
     ∃ k : ℕ, p^[k] v = r :=
   h.2 v
 
-/-- A vertex `v ≠ r` reaches `r` under iteration of `p` exactly when its parent `p v` does. -/
-theorem exists_iterate_eq_iff_exists_iterate_apply_eq {v : V} (hv : v ≠ r) :
-    (∃ k : ℕ, p^[k] v = r) ↔ ∃ k : ℕ, p^[k] (p v) = r := by
-  simp only [← mem_forwardOrbit, forwardOrbit_eq_insert p v, Set.mem_insert_iff, hv.symm,
-    false_or]
-
 /-- The constant function with value `r` is an arborescence converging to `r`: the star with
 centre `r`. -/
 @[simp]

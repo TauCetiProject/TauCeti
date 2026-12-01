@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Digraph.Arborescence
 public import TauCeti.Combinatorics.WeightedDigraph.OutLaplacian
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.Dynamics.ForwardOrbit
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
