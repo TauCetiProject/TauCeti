@@ -56,6 +56,14 @@ def latticeIndicator (s : Finset (Fin n)) : Fin n → ℤ := fun i ↦ if i ∈ 
     latticeIndicator s i = if i ∈ s then 1 else 0 := by
   rw [latticeIndicator]
 
+/-- Distinct sets of coordinates have distinct indicator multi-indices. -/
+theorem latticeIndicator_injective : Function.Injective (latticeIndicator (n := n)) := by
+  intro s t hst
+  ext i
+  have := congrFun hst i
+  simp only [latticeIndicator_apply] at this
+  split_ifs at this <;> simp_all
+
 /-- The indicator of the empty set of coordinates is zero. -/
 @[simp] theorem latticeIndicator_empty : latticeIndicator (∅ : Finset (Fin n)) = 0 := by
   funext i

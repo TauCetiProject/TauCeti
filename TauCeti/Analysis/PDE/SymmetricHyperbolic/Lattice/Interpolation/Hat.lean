@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Basic
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Data.Fintype.Pi
@@ -22,15 +22,13 @@ one-dimensional hat functions `φ t = max 0 (1 − |t|)`:
     interp h v x = Σ_k (Π_i φ (xᵢ/h − kᵢ)) • v k,
 
 where the sum may run over any finite set of lattice points containing the vertices `j + 1_s`
-of the cell of `x` (`interp_eq_sum_hat`): the other terms vanish, and on the vertex `j + 1_s`
+of the cell of `x` (`interp_eq_sum_latticeHat`): the other terms vanish, and on the vertex `j + 1_s`
 the product of hats is the weight `Π_{i ∈ s} θᵢ Π_{i ∉ s} (1 − θᵢ)`.
 
 Near a point `x₀`, the vertices of the cells of nearby points lie in a fixed finite box, so
 the interpolant agrees near `x₀` with a finite sum of continuous functions. Hence `interp h v`
 is continuous (`continuous_interp`): the formulas on neighbouring cells agree on
 their common faces.
-
-This is part of SymmetricHyperbolicSystems §3.3.
 -/
 
 public section
@@ -51,9 +49,26 @@ theorem latticeHat_def (t : ℝ) : latticeHat t = max 0 (1 - |t|) := by
   unfold latticeHat
   fun_prop
 
-/-- The hat function vanishes outside `(-1, 1)`. -/
-theorem latticeHat_eq_zero {t : ℝ} (ht : 1 ≤ |t|) : latticeHat t = 0 := by
-  rw [latticeHat, max_eq_left (by linarith)]
+/-- The hat function is nonnegative. -/
+theorem latticeHat_nonneg (t : ℝ) : 0 ≤ latticeHat t :=
+  le_max_left _ _
+
+/-- The hat function is at most one. -/
+theorem latticeHat_le_one (t : ℝ) : latticeHat t ≤ 1 := by
+  rw [latticeHat]
+  exact max_le zero_le_one (sub_le_self _ (abs_nonneg t))
+
+/-- The hat function is even. -/
+@[simp] theorem latticeHat_neg (t : ℝ) : latticeHat (-t) = latticeHat t := by
+  rw [latticeHat, latticeHat, abs_neg]
+
+/-- The hat function takes the value one at the origin. -/
+@[simp] theorem latticeHat_zero : latticeHat 0 = 1 := by
+  rw [latticeHat, abs_zero, sub_zero, max_eq_right zero_le_one]
+
+/-- The hat function vanishes exactly outside `(-1, 1)`. -/
+theorem latticeHat_eq_zero_iff {t : ℝ} : latticeHat t = 0 ↔ 1 ≤ |t| := by
+  rw [latticeHat, max_eq_left_iff, sub_nonpos]
 
 /-- On `[0, 1]`, the hat function is `1 − t`. -/
 theorem latticeHat_of_mem_Icc {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : latticeHat t = 1 - t := by
@@ -102,7 +117,7 @@ theorem prod_latticeHat_eq_zero (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) {k : 
     by_cases hki : k i = interpIndex h x i
     · simp [hki]
     · simp [hall i hki]
-  refine Finset.prod_eq_zero (Finset.mem_univ i) (latticeHat_eq_zero ?_)
+  refine Finset.prod_eq_zero (Finset.mem_univ i) (latticeHat_eq_zero_iff.2 ?_)
   have hfl := Int.floor_le (x i / h)
   have hlt := Int.lt_floor_add_one (x i / h)
   rw [← interpIndex_apply] at hfl hlt
@@ -116,22 +131,37 @@ theorem prod_latticeHat_eq_zero (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) {k : 
     rw [abs_of_nonpos (by linarith)]
     linarith
 
+/-- Points whose `i`-th coordinates differ by less than `h` lie in lattice cells whose `i`-th
+indices differ by at most one. -/
+theorem interpIndex_mem_Icc_of_abs_lt {h : ℝ} {x x₀ : EuclideanSpace ℝ (Fin n)} {i : Fin n}
+    (hx : |x i / h - x₀ i / h| < 1) :
+    interpIndex h x i ∈ Finset.Icc (interpIndex h x₀ i - 1) (interpIndex h x₀ i + 1) := by
+  have h1 := Int.floor_le (x i / h)
+  have h2 := Int.lt_floor_add_one (x i / h)
+  have h3 := Int.floor_le (x₀ i / h)
+  have h4 := Int.lt_floor_add_one (x₀ i / h)
+  have hxi := abs_lt.1 hx
+  simp only [interpIndex_apply, Finset.mem_Icc]
+  have hlo : ⌊x₀ i / h⌋ - 2 < ⌊x i / h⌋ := by
+    have : (⌊x₀ i / h⌋ : ℝ) - 2 < ⌊x i / h⌋ := by linarith
+    exact_mod_cast this
+  have hhi : ⌊x i / h⌋ < ⌊x₀ i / h⌋ + 2 := by
+    have : (⌊x i / h⌋ : ℝ) < ⌊x₀ i / h⌋ + 2 := by linarith
+    exact_mod_cast this
+  omega
+
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- **Hat-function representation.** The interpolant is
 `interp h v x = Σ_{k ∈ K} (Π_i φ (xᵢ/h − kᵢ)) • v k` for every finite set `K` of lattice points
 containing the vertices `j + 1_s` of the cell of `x`. -/
-theorem interp_eq_sum_hat (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n))
+theorem interp_eq_sum_latticeHat (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n))
     {K : Finset (Fin n → ℤ)} (hK : ∀ s, interpIndex h x + latticeIndicator s ∈ K) :
     interp h v x = ∑ k ∈ K, (∏ i, latticeHat (x i / h - k i)) • v k := by
   classical
   have hinj : Set.InjOn (fun s : Finset (Fin n) ↦ interpIndex h x + latticeIndicator s)
-      (Finset.univ : Finset (Finset (Fin n))) := by
-    intro s _ t _ hst
-    ext i
-    have := congrFun (add_left_cancel hst) i
-    simp only [latticeIndicator_apply] at this
-    split_ifs at this <;> simp_all
+      (Finset.univ : Finset (Finset (Fin n))) :=
+    ((add_right_injective _).comp latticeIndicator_injective).injOn
   rw [interp_def, ← Finset.sum_subset (s₁ := Finset.univ.image
       fun s : Finset (Fin n) ↦ interpIndex h x + latticeIndicator s),
     Finset.sum_image hinj]
@@ -145,7 +175,7 @@ theorem interp_eq_sum_hat (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSp
 
 /-- **Continuity of the interpolant.** The multilinear interpolant of any lattice function is
 continuous. -/
-theorem continuous_interp [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+theorem continuous_interp [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E]
     (h : ℝ) (v : (Fin n → ℤ) → E) : Continuous (interp h v) := by
   classical
   refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
@@ -158,24 +188,8 @@ theorem continuous_interp [TopologicalSpace E] [IsTopologicalAddGroup E] [Contin
       (by simp))
   have heq : interp h v =ᶠ[nhds x₀] fun x ↦ ∑ k ∈ K, (∏ i, latticeHat (x i / h - k i)) • v k := by
     filter_upwards [hnear] with x hx
-    refine interp_eq_sum_hat h v x fun s ↦ Fintype.mem_piFinset.2 fun i ↦ ?_
-    have h1 := Int.floor_le (x i / h)
-    have h2 := Int.lt_floor_add_one (x i / h)
-    have h3 := Int.floor_le (x₀ i / h)
-    have h4 := Int.lt_floor_add_one (x₀ i / h)
-    have hxi := abs_lt.1 (hx i)
-    have hlo : interpIndex h x₀ i - 1 ≤ interpIndex h x i := by
-      have : (interpIndex h x₀ i : ℝ) - 2 < interpIndex h x i := by
-        simp only [interpIndex_apply]
-        linarith
-      have : interpIndex h x₀ i - 2 < interpIndex h x i := by exact_mod_cast this
-      omega
-    have hhi : interpIndex h x i ≤ interpIndex h x₀ i + 1 := by
-      have : (interpIndex h x i : ℝ) < interpIndex h x₀ i + 2 := by
-        simp only [interpIndex_apply]
-        linarith
-      have : interpIndex h x i < interpIndex h x₀ i + 2 := by exact_mod_cast this
-      omega
+    refine interp_eq_sum_latticeHat h v x fun s ↦ Fintype.mem_piFinset.2 fun i ↦ ?_
+    have hj := Finset.mem_Icc.1 (interpIndex_mem_Icc_of_abs_lt (hx i))
     have hind : latticeIndicator s i = 0 ∨ latticeIndicator s i = 1 := by
       simp only [latticeIndicator_apply]
       split_ifs <;> simp
