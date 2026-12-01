@@ -174,18 +174,6 @@ theorem charFun_map_cast_geometricMeasure (hp : p ≠ 0) (t : ℝ) :
       (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2,
     Complex.ofReal_one, Complex.cpow_one]
 
-/-- The cumulative mass of a nonzero-parameter geometric law on its native carrier. -/
-theorem geometricMeasure_real_Iic (hp : p ≠ 0) (n : ℕ) :
-    (geometricMeasure p).real {k | k ≤ n} = 1 - (1 - (p : ℝ)) ^ (n + 1) := by
-  have hset : {k : ℕ | k ≤ n} = (Finset.Iic n : Set ℕ) := by ext k; simp
-  rw [hset, ← sum_measureReal_singleton]
-  simp_rw [geometricMeasure_real_singleton hp]
-  have hIic : Finset.Iic n = Finset.range (n + 1) := by ext k; simp
-  rw [hIic, ← Finset.sum_mul]
-  have h := geom_sum_mul_of_le_one (sub_le_self 1 p.property.1) (n + 1)
-  convert h using 1
-  ring
-
 /-- The cumulative mass strictly below `n` of a nonzero-parameter geometric law on its native
 carrier. -/
 theorem geometricMeasure_real_Iio (hp : p ≠ 0) (n : ℕ) :
@@ -198,6 +186,12 @@ theorem geometricMeasure_real_Iio (hp : p ≠ 0) (n : ℕ) :
     (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) * (p : ℝ) =
         (∑ i ∈ Finset.range n, (1 - (p : ℝ)) ^ i) * (1 - (1 - (p : ℝ))) := by ring
     _ = 1 - (1 - (p : ℝ)) ^ n := geom_sum_mul_of_le_one (sub_le_self 1 p.property.1) n
+
+/-- The cumulative mass of a nonzero-parameter geometric law on its native carrier. -/
+theorem geometricMeasure_real_Iic (hp : p ≠ 0) (n : ℕ) :
+    (geometricMeasure p).real {k | k ≤ n} = 1 - (1 - (p : ℝ)) ^ (n + 1) := by
+  have hset : {k : ℕ | k ≤ n} = {k | k < n + 1} := by ext k; simp
+  rw [hset, geometricMeasure_real_Iio hp]
 
 /-- The upper-tail mass of a nonzero-parameter geometric law on its native carrier. -/
 theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
