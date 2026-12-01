@@ -203,10 +203,6 @@ theorem cyclicGen_of_orderOf_eq_one (hord : orderOf g = 1) (a : Kˣ) :
     cyclicGen hg a = algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) (a : K) := by
   simp [cyclicGen, hord]
 
-private theorem orderOf_eq_one_or_one_lt (σ : L ≃ₐ[K] L) :
-    orderOf σ = 1 ∨ 1 < orderOf σ :=
-  (Nat.eq_or_lt_of_le (orderOf_pos σ)).imp_left Eq.symm
-
 /-- The distinguished generator `CrossedProduct.cyclicGen hg a` is a unit in every order. -/
 @[simp]
 theorem isUnit_cyclicGen (a : Kˣ) : IsUnit (cyclicGen hg a) := by
@@ -237,6 +233,12 @@ theorem pow_cyclicGen_of_lt (a : Kˣ) {i : ℕ} (hi : i < orderOf g) :
   · obtain rfl : i = 0 := by omega
     simp
   · rw [cyclicGen_of_one_lt hg hg1 a, pow_basis_cyclic_of_lt hg a hi]
+
+/-- Below `orderOf g`, the powers of `CrossedProduct.cyclicGen hg a` agree with the powers of
+`basis _ g`. -/
+theorem pow_cyclicGen_eq_pow_basis (a : Kˣ) {i : ℕ} (hi : i < orderOf g) :
+    cyclicGen hg a ^ i = basis (TwoCocycle.cyclic hg a) g ^ i := by
+  rw [pow_cyclicGen_of_lt hg a hi, pow_basis_cyclic_of_lt hg a hi]
 
 /-- Raising the distinguished generator `CrossedProduct.cyclicGen hg a` to `orderOf g` yields
 `algebraMap K _ a` in every order. -/
@@ -341,8 +343,7 @@ def cyclicBasis (a : Kˣ) :
 @[simp]
 theorem cyclicBasis_apply (a : Kˣ) (i : Fin (orderOf g)) :
     cyclicBasis hg a i = cyclicGen hg a ^ (i : ℕ) := by
-  rw [cyclicBasis, powBasis_apply, pow_basis_cyclic_of_lt hg a i.isLt,
-    pow_cyclicGen_of_lt hg a i.isLt]
+  rw [cyclicBasis, powBasis_apply, pow_cyclicGen_eq_pow_basis hg a i.isLt]
 
 /-- The left `L`-coordinate map `(Fin (orderOf g) → L) → CrossedProduct (TwoCocycle.cyclic hg a)`
 sending `f` to `∑ i, inc _ (f i) * cyclicGen hg a ^ i` is bijective. -/
@@ -350,16 +351,8 @@ theorem sum_inc_mul_pow_cyclicGen_bijective (a : Kˣ) :
     Function.Bijective (fun f : Fin (orderOf g) → L ↦
       ∑ i : Fin (orderOf g), inc (TwoCocycle.cyclic hg a) (f i) *
         cyclicGen hg a ^ (i : ℕ)) := by
-  have heq : (fun f : Fin (orderOf g) → L ↦
-      ∑ i : Fin (orderOf g), inc (TwoCocycle.cyclic hg a) (f i) *
-        cyclicGen hg a ^ (i : ℕ)) =
-      fun f : Fin (orderOf g) → L ↦
-        ∑ i : Fin (orderOf g), inc (TwoCocycle.cyclic hg a) (f i) *
-          basis (TwoCocycle.cyclic hg a) g ^ (i : ℕ) :=
-    funext fun f ↦ Finset.sum_congr rfl fun i _ ↦ by
-      rw [pow_cyclicGen_of_lt hg a i.isLt, pow_basis_cyclic_of_lt hg a i.isLt]
-  rw [heq]
-  exact sum_inc_mul_pow_basis_bijective hg (TwoCocycle.cyclic hg a)
+  convert (cyclicBasis hg a).equivFun.symm.bijective
+  simp only [Module.Basis.equivFun_symm_apply, smul_def, cyclicBasis_apply]
 
 /-- The right `L`-coordinate map `(Fin (orderOf g) → L) → CrossedProduct (TwoCocycle.cyclic hg a)`
 sending `f` to `∑ i, cyclicGen hg a ^ i * inc _ (f i)` is bijective. -/
@@ -367,16 +360,8 @@ theorem sum_pow_cyclicGen_mul_inc_bijective (a : Kˣ) :
     Function.Bijective (fun f : Fin (orderOf g) → L ↦
       ∑ i : Fin (orderOf g), cyclicGen hg a ^ (i : ℕ) *
         inc (TwoCocycle.cyclic hg a) (f i)) := by
-  have heq : (fun f : Fin (orderOf g) → L ↦
-      ∑ i : Fin (orderOf g), cyclicGen hg a ^ (i : ℕ) *
-        inc (TwoCocycle.cyclic hg a) (f i)) =
-      fun f : Fin (orderOf g) → L ↦
-        ∑ i : Fin (orderOf g), basis (TwoCocycle.cyclic hg a) g ^ (i : ℕ) *
-          inc (TwoCocycle.cyclic hg a) (f i) :=
-    funext fun f ↦ Finset.sum_congr rfl fun i _ ↦ by
-      rw [pow_cyclicGen_of_lt hg a i.isLt, pow_basis_cyclic_of_lt hg a i.isLt]
-  rw [heq]
-  exact sum_pow_basis_mul_inc_bijective hg (TwoCocycle.cyclic hg a)
+  simpa only [pow_cyclicGen_eq_pow_basis hg a (Fin.isLt _)] using
+    sum_pow_basis_mul_inc_bijective hg (TwoCocycle.cyclic hg a)
 
 end CyclicAlgebra
 

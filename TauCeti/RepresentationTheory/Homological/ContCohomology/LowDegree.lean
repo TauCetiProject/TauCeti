@@ -525,8 +525,9 @@ variable {G : Type u} [TopologicalSpace G]
   {M : Type v} [AddCommGroup M] [TopologicalSpace M] [DistribSMul G M] [ContinuousSMul G M]
 
 /-- Every `1`-coboundary is continuous. -/
-theorem continuous_d0_apply [ContinuousSub M] (m : M) : Continuous (d0 G M m) :=
-  (continuous_id.smul continuous_const).sub continuous_const
+theorem continuous_d0_apply [ContinuousSub M] (m : M) : Continuous (d0 G M m) := by
+  rw [show d0 G M m = fun g ↦ g • m - m from funext (d0_apply m)]
+  exact (continuous_id.smul continuous_const).sub continuous_const
 
 variable [IsTopologicalAddGroup M] (G M)
 
@@ -548,12 +549,14 @@ variable {G : Type u} [Mul G] [TopologicalSpace G] [ContinuousMul G]
 
 /-- `d¹` preserves continuity. -/
 theorem continuous_d1_apply [ContinuousSub M] {f : G → M} (hf : Continuous f) :
-    Continuous (d1 G M f) :=
+    Continuous (d1 G M f) := by
   have : ContinuousAdd M := ⟨by
     have h : Continuous fun p : M × M => p.1 - (0 - p.2) :=
       continuous_fst.sub (continuous_const.sub continuous_snd)
     simpa using h⟩
-  ((continuous_fst.smul (hf.comp continuous_snd)).sub
+  rw [show d1 G M f = fun q ↦ q.1 • f q.2 - f (q.1 * q.2) + f q.1 from
+    funext fun q ↦ d1_apply f q.1 q.2]
+  exact ((continuous_fst.smul (hf.comp continuous_snd)).sub
     (hf.comp (continuous_fst.mul continuous_snd))).add (hf.comp continuous_fst)
 
 variable [IsTopologicalAddGroup M] (G M)

@@ -23,6 +23,8 @@ homomorphisms of cyclic groups.
 * `TauCeti.pow_cyclicLog`, `TauCeti.cyclicLog_lt`: the defining properties of `cyclicLog`.
 * `TauCeti.cyclicLog_pow`, `TauCeti.cyclicLog_one`, `TauCeti.cyclicLog_self`: the exponent of
   `g ^ i`, `1`, and `g`.
+* `TauCeti.orderOf_eq_one_or_one_lt`: every element of a finite left-cancellative monoid has order
+  `1` or greater than `1`.
 * `TauCeti.cyclicLog_mul`: exponents add modulo `orderOf g`.
 * `TauCeti.cyclicLog_map`: a homomorphism sending `g` to `g' ^ d` multiplies exponents by `d`.
 * `TauCeti.cyclicLog_eq_one_of_orderOf_eq_two_of_ne_one`: nonidentity elements have exponent `1` in
@@ -32,6 +34,8 @@ homomorphisms of cyclic groups.
 public section
 
 namespace TauCeti
+
+section
 
 variable {G : Type*} [Group G] [Finite G] (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g)
 
@@ -64,6 +68,18 @@ theorem cyclicLog_one : cyclicLog g hg 1 = 0 := by
 theorem cyclicLog_self (hg1 : 1 < orderOf g) : cyclicLog g hg g = 1 := by
   simpa [Nat.mod_eq_of_lt hg1] using cyclicLog_pow g hg 1
 
+end
+
+/-- Every element of a finite left-cancellative monoid has order `1` or strictly greater than
+`1`. -/
+theorem orderOf_eq_one_or_one_lt {G : Type*} [LeftCancelMonoid G] [Finite G] (g : G) :
+    orderOf g = 1 ∨ 1 < orderOf g :=
+  (Nat.eq_or_lt_of_le (orderOf_pos g)).imp_left Eq.symm
+
+section
+
+variable {G : Type*} [Group G] [Finite G] (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g)
+
 /-- Exponents with respect to `g` add modulo the order of `g`. -/
 theorem cyclicLog_mul (x y : G) :
     cyclicLog g hg (x * y) = (cyclicLog g hg x + cyclicLog g hg y) % orderOf g := by
@@ -87,5 +103,7 @@ theorem cyclicLog_eq_one_of_orderOf_eq_two_of_ne_one (hord : orderOf g = 2) {x :
     apply hx
     rw [← pow_cyclicLog g hg x, h0, pow_zero]
   omega
+
+end
 
 end TauCeti

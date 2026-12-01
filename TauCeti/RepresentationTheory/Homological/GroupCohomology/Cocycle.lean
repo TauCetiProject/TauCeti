@@ -91,7 +91,6 @@ section Degree0
 variable (G : Type u) (M : Type v) [AddCommGroup M] [DistribSMul G M]
 
 /-- The degree-`0` differential `(d⁰ m) g = g • m - m`. -/
-@[expose]
 def d0 : M →+ (G → M) where
   toFun m := fun g => g • m - m
   map_zero' := by ext g; simp
@@ -120,7 +119,6 @@ and no more, which is the level at which Mathlib states `groupCohomology.IsCocyc
 variable (G : Type u) [Mul G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
 
 /-- The degree-`1` differential `(d¹ f) (g, h) = g • f h - f (g * h) + f g`. -/
-@[expose]
 def d1 : (G → M) →+ (G × G → M) where
   toFun f := fun q => q.1 • f q.2 - f (q.1 * q.2) + f q.1
   map_zero' := by ext q; simp
@@ -128,7 +126,6 @@ def d1 : (G → M) →+ (G × G → M) where
 
 /-- The degree-`2` differential
 `(d² f) (g, h, j) = g • f (h, j) - f (g * h, j) + f (g, h * j) - f (g, h)`. -/
-@[expose]
 def d2 : (G × G → M) →+ (G × G × G → M) where
   toFun f := fun q => q.1 • f (q.2.1, q.2.2) - f (q.1 * q.2.1, q.2.2) + f (q.1, q.2.1 * q.2.2)
     - f (q.1, q.2.1)

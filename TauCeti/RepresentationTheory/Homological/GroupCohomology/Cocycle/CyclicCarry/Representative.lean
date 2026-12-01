@@ -84,10 +84,12 @@ theorem isCoboundary₂_of_sum_eq_sum_smul [DistribMulAction G M] (g : G)
     simpa using h
   refine ⟨c, fun x y ↦ ?_⟩
   have hcob : groupCohomology.IsCocycle₂ (TauCeti.GroupCohomology.d1 G M c) :=
-    groupCohomology.IsCoboundary₂.isCocycle₂ ⟨c, fun _ _ ↦ rfl⟩
-  exact congrFun (isCocycle₂_ext_of_forall_mem_zpowers g hg hcob hf fun z ↦ by
-    rw [TauCeti.GroupCohomology.d1_apply, hcg, hrec z]
-    abel) (x, y)
+    groupCohomology.IsCoboundary₂.isCocycle₂
+      ⟨c, fun x y ↦ (TauCeti.GroupCohomology.d1_apply c x y).symm⟩
+  exact (TauCeti.GroupCohomology.d1_apply c x y).symm.trans <|
+    congrFun (isCocycle₂_ext_of_forall_mem_zpowers g hg hcob hf fun z ↦ by
+      rw [TauCeti.GroupCohomology.d1_apply, hcg, hrec z]
+      abel) (x, y)
 
 end Representative
 
@@ -102,7 +104,7 @@ theorem exists_isCoboundary₂_sub_cyclicAddCarry [AddCommGroup M] [DistribMulAc
       groupCohomology.IsCoboundary₂ (f - cyclicAddCarry g hg a) := by
   classical
   let _ := Fintype.ofFinite G
-  rcases (Nat.eq_or_lt_of_le (orderOf_pos g)).imp_left Eq.symm with hn | hn'
+  rcases orderOf_eq_one_or_one_lt g with hn | hn'
   · have hg1 : g = 1 := orderOf_eq_one_iff.1 hn
     have htriv : ∀ x : G, x = 1 := fun x ↦ by
       obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg x)
@@ -131,7 +133,7 @@ theorem exists_isMulCoboundary₂_cyclicCarry_div [CommGroup M] [MulDistribMulAc
     congrArg Additive.ofMul (hf x y z)
   obtain ⟨a', ha', c, hc⟩ := exists_isCoboundary₂_sub_cyclicAddCarry hg hf'
   have hc' : TauCeti.GroupCohomology.d1 G (Additive M) c = f' - cyclicAddCarry g hg a' :=
-    funext fun ⟨x, y⟩ ↦ hc x y
+    funext fun ⟨x, y⟩ ↦ (TauCeti.GroupCohomology.d1_apply c x y).trans (hc x y)
   have hadd : TauCeti.GroupCohomology.d1 G (Additive M) (-c) = cyclicAddCarry g hg a' - f' := by
     rw [map_neg, hc', neg_sub]
   refine ⟨Additive.toMul a', congrArg Additive.toMul (ha' g), fun x ↦ Additive.toMul (-c x),
