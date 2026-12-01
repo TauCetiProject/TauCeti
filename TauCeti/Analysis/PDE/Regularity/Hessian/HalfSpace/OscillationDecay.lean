@@ -15,6 +15,7 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
@@ -356,7 +357,7 @@ omit [DecidableEq ι] [Fact (1 ≤ p)] in
 /-- The ball average of `‖G‖^γ` for a field `G` whose norm is invariant under the reflection, and
 which agrees with `D` on `H`, is the half-ball average of `‖D‖^γ`. -/
 private theorem setAverage_ball_norm_rpow_eq (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
-    (hz : ⟪z, ν⟫_ℝ = c₀) {G D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
+    (hz : ⟪z, ν⟫_ℝ = c₀) {F : Type*} [NormedAddCommGroup F] {G D : EuclideanSpace ℝ ι → F}
     (hnorm : ∀ x, ‖G (hyperplaneReflection ν c₀ x)‖ = ‖G x‖)
     (hmemH : ∀ x ∈ (H : Set (EuclideanSpace ℝ ι)), G x = D x)
     (hGint : IntegrableOn (fun x => ‖G x‖ ^ γ) (ball z R)) :
@@ -1126,29 +1127,7 @@ private theorem memLp_iteratedGradient_ball_inter {p : ℝ≥0∞} [Fact (1 ≤ 
   have : IsFiniteMeasure
       (volume.restrict (ball z R ∩ (H : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :=
     isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
-  refine MemLp.mono_exponent ?_ hγp
-  simpa only [Measure.restrict_restrict measurableSet_ball] using
-    (Lp.memLp (Wkp.iteratedGradient 1 u)).restrict (ball z R)
-
-/-- The ball average of `|∑ᵢⱼ Bᵢⱼ Gᵢⱼ|^γ` for the odd reflection `G` of a field `D`, with `B`
-compatible with the reflection, is the half-ball average of `|∑ᵢⱼ Bᵢⱼ Dᵢⱼ|^γ`. -/
-private theorem setAverage_ball_norm_contraction_reflField_rpow_eq
-    {B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {γ R : ℝ}
-    (hBR : ∀ ξ η : EuclideanSpace ℝ (Fin (n + 1)), matrixBilinearForm B ((ℝ ∙ ν)ᗮ.reflection ξ)
-      ((ℝ ∙ ν)ᗮ.reflection η) = matrixBilinearForm B ξ η)
-    (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀)
-    {D : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))}
-    (hint : IntegrableOn (fun x => ‖Matrix.contraction B (reflField ν c₀ H D x)‖ ^ γ) (ball z R)) :
-    ⨍ x in ball z R, ‖Matrix.contraction B (reflField ν c₀ H D x)‖ ^ γ =
-      ⨍ x in ball z R ∩ H, ‖Matrix.contraction B (D x)‖ ^ γ := by
-  rw [setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball hν hz
-      (fun y => by
-        rw [Matrix.contraction_apply, Matrix.contraction_apply,
-          sum_mul_inner_reflField_hyperplaneReflection hBR, norm_neg]) hint,
-    ← ball_inter_eq_setOf_lt_inner_inter_ball hH]
-  exact setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
-    (ae_of_all _ fun x hx => by rw [reflField_of_mem hν hH D hx.2])
+  exact ((Lp.memLp _).restrict_of_subset inter_subset_right).mono_exponent hγp
 
 /-- **The estimate at a flat boundary for coefficients compatible with the reflection, with a
 right-hand side.** Let the form of `B` be invariant under the reflection in `ν⊥`, and suppose that
@@ -1175,7 +1154,8 @@ private theorem exists_setAverage_ball_inter_le_add_of_reflection
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hDγ := memLp_iteratedGradient_ball_inter hγp w z (κ * s)
   refine exists_setAverage_ball_inter_le_of_forall_reflection hν hH hz hτ hw0 hγ
-    ((memLp_ofReal_iff_integrable_norm_rpow hγ0 hDγ.aestronglyMeasurable).1 hDγ) hsκ
+    ((Lp.memLp _).integrableOn_norm_rpow_of_subset hγ0 hγp inter_subset_right
+      (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne) hsκ
     (M := C / κ ^ γ) (X := C * κ ^ (n + 1) * ⨍ x in ball z (κ * s) ∩ H,
       ‖Matrix.contraction B (Wkp.iteratedGradient 1 w x)‖ ^ γ)
     fun V hVG _ => (hone V).trans_eq ?_
@@ -1187,7 +1167,10 @@ private theorem exists_setAverage_ball_inter_le_add_of_reflection
   calc _ = ⨍ x in ball z (κ * s),
         ‖Matrix.contraction B (reflField ν c₀ H (Wkp.iteratedGradient 1 w) x)‖ ^ γ :=
         average_congr ((ae_restrict_of_ae hVG).mono fun x hx => by simp only [hx])
-    _ = _ := setAverage_ball_norm_contraction_reflField_rpow_eq hBR hν hH hz
+    _ = _ := setAverage_ball_norm_rpow_eq hν hH hz
+        (fun y => by rw [Matrix.contraction_apply, Matrix.contraction_apply,
+          sum_mul_inner_reflField_hyperplaneReflection hBR, norm_neg])
+        (fun x hx => by rw [reflField_of_mem hν hH _ hx])
         ((memLp_ofReal_iff_integrable_norm_rpow hγ0 h.aestronglyMeasurable).1 h)
 
 /-- **The estimate with a right-hand side at small radii, for a symmetric matrix.** Let `S` be
@@ -1226,7 +1209,9 @@ private theorem exists_setAverage_ball_inter_le_add_of_le {p : ℝ≥0∞} [Fact
     (one_le_div (by positivity)).2 hκρ
   -- The Hessian of `u` and the right-hand side lie in `L^γ` on the half-balls.
   have hDγ := memLp_iteratedGradient_ball_inter hγp u z r
-  have hint := (memLp_ofReal_iff_integrable_norm_rpow hγ0 hDγ.aestronglyMeasurable).1 hDγ
+  have hint := (Lp.memLp (Wkp.iteratedGradient 1 u)).integrableOn_norm_rpow_of_subset hγ0 hγp
+    (inter_subset_right (s := ball z r))
+    (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
   have hFγ := (Matrix.contraction S).comp_memLp' hDγ
   have hF := (memLp_ofReal_iff_integrable_norm_rpow hγ0 hFγ.aestronglyMeasurable).1 hFγ
   have key := exists_setAverage_ball_inter_le_of_le_of_transvectionL hp hS hSs hν hH hz hτ hu0
@@ -1351,7 +1336,8 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     have hDγ := memLp_iteratedGradient_ball_inter hγp u z r
     obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_lt hν hH hz hκ1 hγ.le hρ hρr hlarge
       hDγ.aestronglyMeasurable
-      ((memLp_ofReal_iff_integrable_norm_rpow hγ0 hDγ.aestronglyMeasurable).1 hDγ)
+      ((Lp.memLp _).integrableOn_norm_rpow_of_subset hγ0 hγp inter_subset_right
+        (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne)
       (C := ((1 + Lam / lam) ^ (2 * (n + 1) + 5)) ^ γ * (C₁ + 1) +
         (1 + Lam / lam) ^ γ * (1 + Lam / lam) ^ (n + 1) * C₁ * (1 + Lam / lam) ^ (n + 1)) (by
           rw [Fintype.card_fin]
