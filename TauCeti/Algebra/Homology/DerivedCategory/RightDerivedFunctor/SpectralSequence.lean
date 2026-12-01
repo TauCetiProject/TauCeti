@@ -37,7 +37,9 @@ abutment with `R^{p+q}(g ∘ f)_* F` needs the composite of the derived functors
 * `CategoryTheory.Functor.rightDerivedCompSpectralSequence`: its spectral sequence, first
   quadrant, with `rightDerivedCompSpectralSequenceStrongConvergence`.
 * `CategoryTheory.Functor.rightDerivedCompSpectralSequenceSecondPageXIso`: the page-two terms
-  `RᵖG(RᵠF(X))`, with their naturality in `X`.
+  `RᵖG(RᵠF(X))`, with their naturality in `X`, through
+  `CategoryTheory.Functor.singleFunctorCompRightDerivedFunctorHomologyShiftIso`, which identifies
+  the `p`th shift of `H⁰ ∘ RG` on objects in degree `0` with `RᵖG`.
 
 ## References
 
@@ -105,15 +107,24 @@ noncomputable def rightDerivedCompSpectralSequenceStrongConvergence (X : C) :
     (fun n _ ↦ ⟨min 0 (n + 1), n + 1,
       (rightDerivedCompSpectralObject F G X).hasConvergenceBounds_of_isFirstQuadrant n⟩)
 
+omit [EnoughInjectives D] in
+/-- On complexes concentrated in degree `0`, the `p`th shift of `H⁰ ∘ RG` (for the composite
+shift sequence, whose `p`th term is `RG ⋙ homologyFunctor E p`) is the classical right derived
+functor `RᵖG`. -/
+noncomputable def singleFunctorCompRightDerivedFunctorHomologyShiftIso (p : ℕ) :
+    singleFunctor D 0 ⋙ (G.rightDerivedFunctor ⋙ homologyFunctor E 0).shift (p : ℤ) ≅
+      G.rightDerived p :=
+  G.rightDerivedFunctorHomologyIso p
+
 /-- The degree `p, q` term on page `2` of the spectral sequence of a composite of right derived
 functors is `RᵖG(RᵠF(X))`. -/
 noncomputable def rightDerivedCompSpectralSequenceSecondPageXIso (X : C) (p q : ℕ) :
     ((rightDerivedCompSpectralSequence F G X).page 2).X (p, q) ≅
       (G.rightDerived p).obj ((F.rightDerived q).obj X) :=
   spectralSequenceFirstPageXIso (G.rightDerivedFunctor ⋙ homologyFunctor E 0) _ p q ≪≫
-    (singleFunctor D 0 ⋙ G.rightDerivedFunctor ⋙ homologyFunctor E p).mapIso
-      ((F.rightDerivedFunctorHomologyIso q).app X) ≪≫
-    (G.rightDerivedFunctorHomologyIso p).app _
+    ((G.rightDerivedFunctor ⋙ homologyFunctor E 0).shift (p : ℤ)).mapIso
+      ((singleFunctor D 0).mapIso ((F.rightDerivedFunctorHomologyIso q).app X)) ≪≫
+    (G.singleFunctorCompRightDerivedFunctorHomologyShiftIso p).app _
 
 omit [EnoughInjectives D] in
 /-- The page-two identification is the page-two term of the truncation spectral object,
@@ -123,9 +134,9 @@ lemma rightDerivedCompSpectralSequenceSecondPageXIso_hom (X : C) (p q : ℕ) :
     (rightDerivedCompSpectralSequenceSecondPageXIso F G X p q).hom =
       (spectralSequenceFirstPageXIso (G.rightDerivedFunctor ⋙ homologyFunctor E 0)
           (F.rightDerivedFunctor.obj ((singleFunctor C 0).obj X)) p q).hom ≫
-        (homologyFunctor E p).map (G.rightDerivedFunctor.map
-          ((singleFunctor D 0).map ((F.rightDerivedFunctorHomologyIso q).hom.app X))) ≫
-        (G.rightDerivedFunctorHomologyIso p).hom.app _ := by
+        ((G.rightDerivedFunctor ⋙ homologyFunctor E 0).shift (p : ℤ)).map
+          ((singleFunctor D 0).map ((F.rightDerivedFunctorHomologyIso q).hom.app X)) ≫
+        (G.singleFunctorCompRightDerivedFunctorHomologyShiftIso p).hom.app _ := by
   rfl
 
 omit [EnoughInjectives D] in
@@ -141,14 +152,13 @@ lemma rightDerivedCompSpectralSequenceSecondPageXIso_hom_naturality {X Y : C} (f
   let H := G.rightDerivedFunctor ⋙ homologyFunctor E 0
   let g := F.rightDerivedFunctor.map ((singleFunctor C 0).map f)
   have hpage := spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom H g (p : ℤ) (q : ℤ)
-  have hcoh := congrArg ((homologyFunctor E p).map ∘ G.rightDerivedFunctor.map)
+  have hcoh := congrArg (H.shift (p : ℤ)).map
     (congrArg (singleFunctor D 0).map ((F.rightDerivedFunctorHomologyIso q).hom.naturality f))
-  have hG := (G.rightDerivedFunctorHomologyIso p).hom.naturality ((F.rightDerived q).map f)
-  simp only [Function.comp_apply, Functor.comp_map, Functor.map_comp] at hcoh hG
+  have hG := (G.singleFunctorCompRightDerivedFunctorHomologyShiftIso p).hom.naturality
+    ((F.rightDerived q).map f)
+  simp only [Functor.comp_map, Functor.map_comp] at hcoh hG
   simp only [rightDerivedCompSpectralSequenceSecondPageXIso_hom,
     rightDerivedCompSpectralObjectFunctor, Functor.comp_map, Category.assoc]
-  -- `H.shift p` is `RG ⋙ homologyFunctor E p` by definition of the composite shift sequence
-  erw [reassoc_of% hpage, reassoc_of% hcoh, hG]
-  exact congrArg _ (Category.assoc _ _ _).symm
+  rw [reassoc_of% hpage, reassoc_of% hcoh, hG]
 
 end CategoryTheory.Functor
