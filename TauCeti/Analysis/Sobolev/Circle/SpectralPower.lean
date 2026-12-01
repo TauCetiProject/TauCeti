@@ -73,15 +73,18 @@ section Operator
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
 variable (F) in
+/-- The bounded operator `1 + Δ : H² → H⁰`. -/
+private def laplacianAddInclusion (T : ℝ) : CircleSobolev 2 F →L[ℂ] CircleSobolev 0 F :=
+  laplacian T (by norm_num) + inclusion zero_le_two
+
+variable (F) in
 /-- **The operator `L = 1 - ∂²` on `H⁰`**, an unbounded operator with domain `H²`: the
 Fourier coefficients of `L u` are those of `u` multiplied by `1 + (2πn/T)²`
 (`CircleSobolev.coeff_oneAddLaplacian_apply`). It is the bounded operator
 `1 + Δ : H² → H⁰` read through the inclusion `H² → H⁰`. -/
 def oneAddLaplacian (T : ℝ) : CircleSobolev 0 F →ₗ.[ℂ] CircleSobolev 0 F :=
   LinearMap.domainOperator (inclusion (E := F) (zero_le_two : (0 : ℝ) ≤ 2)).toLinearMap
-    ((laplacian T (by norm_num : (0 : ℝ) + 2 ≤ 2) + inclusion zero_le_two :
-      CircleSobolev 2 F →L[ℂ] CircleSobolev 0 F)).toLinearMap
-    (inclusion_injective zero_le_two)
+    (laplacianAddInclusion F T).toLinearMap (inclusion_injective zero_le_two)
 
 /-- `1 - ∂²` is the bounded operator `1 + Δ : H² → H⁰` read through the inclusion `H² → H⁰`. -/
 theorem oneAddLaplacian_def :
@@ -155,12 +158,10 @@ theorem exists_oneAddLaplacian_eq_smul_iff [Nontrivial F] {μ : ℂ} :
     simpa using congr_arg (fun v : CircleSobolev 0 F ↦ v.coeff n) h
 
 /-- `1 + Δ : H² → H⁰` is symmetric for the inner product of `H⁰`. -/
-private theorem inner_laplacian_add_inclusion_comm (T : ℝ) (a b : CircleSobolev 2 F) :
-    ⟪(laplacian T (by norm_num : (0 : ℝ) + 2 ≤ 2) + inclusion zero_le_two :
-        CircleSobolev 2 F →L[ℂ] CircleSobolev 0 F) a, inclusion zero_le_two b⟫_ℂ =
-      ⟪inclusion zero_le_two a, (laplacian T (by norm_num : (0 : ℝ) + 2 ≤ 2) +
-        inclusion zero_le_two : CircleSobolev 2 F →L[ℂ] CircleSobolev 0 F) b⟫_ℂ := by
-  rw [inner_eq_tsum, inner_eq_tsum]
+private theorem inner_laplacianAddInclusion_comm (T : ℝ) (a b : CircleSobolev 2 F) :
+    ⟪laplacianAddInclusion F T a, inclusion zero_le_two b⟫_ℂ =
+      ⟪inclusion zero_le_two a, laplacianAddInclusion F T b⟫_ℂ := by
+  rw [laplacianAddInclusion, inner_eq_tsum, inner_eq_tsum]
   congr 1
   ext n
   simp only [add_apply, coeff_add, Pi.add_apply, coeff_laplacian,
@@ -168,20 +169,17 @@ private theorem inner_laplacian_add_inclusion_comm (T : ℝ) (a b : CircleSobole
     conj_ofReal]
 
 /-- For `T ≠ 0`, `1 + Δ : H² → H⁰` is invertible. -/
-private theorem isInvertible_laplacian_add_inclusion (hT : T ≠ 0) :
-    (laplacian T (by norm_num : (0 : ℝ) + 2 ≤ 2) + inclusion zero_le_two :
-      CircleSobolev 2 F →L[ℂ] CircleSobolev 0 F).IsInvertible :=
-  ⟨fourierMultiplierEquiv (isTheta_one_add_laplacianSymbol hT) (one_add_laplacianSymbol_ne_zero T)
-      (by norm_num),
-    ContinuousLinearMap.ext fun a ↦ CircleSobolev.ext (funext fun n ↦ by
-      simp [coeff_fourierMultiplier, one_add_laplacianSymbol, add_smul, add_comm])⟩
+private theorem isInvertible_laplacianAddInclusion (hT : T ≠ 0) :
+    (laplacianAddInclusion F T).IsInvertible :=
+  ⟨laplacianAddInclusionEquiv T hT (by norm_num),
+    ContinuousLinearMap.ext fun a ↦ by simp [laplacianAddInclusion]⟩
 
 /-- **`1 - ∂²` is self-adjoint** on `H⁰` with domain `H²`, for `T ≠ 0`. -/
 theorem isSelfAdjoint_oneAddLaplacian [CompleteSpace F] (hT : T ≠ 0) :
     IsSelfAdjoint (oneAddLaplacian F T) := by
   rw [oneAddLaplacian_def]
   exact ContinuousLinearMap.isSelfAdjoint_domainOperator_of_isInvertible
-    (inner_laplacian_add_inclusion_comm T) (isInvertible_laplacian_add_inclusion hT)
+    (inner_laplacianAddInclusion_comm T) (isInvertible_laplacianAddInclusion hT)
 
 /-- **`1 - ∂²` has compact resolvent** on `H⁰` with domain `H²`, for `T ≠ 0` and
 finite-dimensional values: its inverse is `H⁰ → H²` followed by the compact inclusion `H² → H⁰`. -/
@@ -191,7 +189,7 @@ theorem hasCompactResolvent_oneAddLaplacian [FiniteDimensional ℂ F] (hT : T �
   exact ContinuousLinearMap.hasCompactResolvent_domainOperator (c := 0)
     (isCompactOperator_inclusion (E := F) (by norm_num : (0 : ℝ) < 2)) (by
       rw [zero_smul, zero_sub]
-      exact ContinuousLinearMap.isInvertible_neg_iff.2 (isInvertible_laplacian_add_inclusion hT))
+      exact ContinuousLinearMap.isInvertible_neg_iff.2 (isInvertible_laplacianAddInclusion hT))
 
 /-- **`1 - ∂²` is bounded below by `1`**: `‖u‖² ≤ re ⟪L u, u⟫` on its domain. -/
 theorem norm_sq_le_re_inner_oneAddLaplacian (u : (oneAddLaplacian F T).domain) :
@@ -217,6 +215,13 @@ theorem ker_oneAddLaplacian : (oneAddLaplacian F T).ker = ⊥ := by
   have h := norm_sq_le_re_inner_oneAddLaplacian u
   rw [hu, inner_zero_left, map_zero] at h
   exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h (sq_nonneg _)))
+
+/-- Powers `(1 + (2πn/T)²) ^ r` and `(1 + (2πn/T)²) ^ r'` with `r + r' = 0` cancel. -/
+private theorem rpow_smul_rpow_smul_of_add_eq_zero (n : ℤ) {r r' : ℝ} (h : r + r' = 0) (c : F) :
+    (((1 + (2 * π * n / T) ^ 2) ^ r : ℝ) : ℂ) • (((1 + (2 * π * n / T) ^ 2) ^ r' : ℝ) : ℂ) • c =
+      c := by
+  rw [smul_smul, ← ofReal_mul, ← Real.rpow_add (by positivity), h, Real.rpow_zero, ofReal_one,
+    one_smul]
 
 end Operator
 
@@ -267,8 +272,7 @@ theorem mem_domain_posPow_oneAddLaplacian_iff (hT : T ≠ 0) (s : ℝ≥0) {f : 
       (isTheta_one_add_laplacianSymbol_rpow hT _).1 (by linarith) b, ?_⟩
     refine CircleSobolev.ext (funext fun n ↦ ?_)
     rw [ContinuousLinearMap.coe_coe, coeff_negPow_oneAddLaplacian hT, coeff_fourierMultiplier,
-      smul_smul, ← ofReal_mul, ← Real.rpow_add (by positivity), neg_add_cancel, Real.rpow_zero,
-      ofReal_one, one_smul, coeff_inclusion]
+      rpow_smul_rpow_smul_of_add_eq_zero n (neg_add_cancel _), coeff_inclusion]
 
 /-- **The positive powers of `1 - ∂²` are Fourier multipliers.** For `T ≠ 0` and real `s ≥ 0`,
 `L^s` multiplies the `n`-th Fourier coefficient by `(1 + (2πn/T)²)^s`. -/
@@ -280,8 +284,8 @@ theorem coeff_posPow_oneAddLaplacian (hT : T ≠ 0) (s : ℝ≥0)
         (hasCompactResolvent_oneAddLaplacian hT) s u).coeff n =
       (((1 + (2 * π * n / T) ^ 2) ^ (s : ℝ) : ℝ) : ℂ) • (u : CircleSobolev 0 F).coeff n := by
   have hu := LinearPMap.negPow_posPow re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s u
-  conv_rhs => rw [← hu, coeff_negPow_oneAddLaplacian hT, smul_smul, ← ofReal_mul,
-    ← Real.rpow_add (by positivity), add_neg_cancel, Real.rpow_zero, ofReal_one, one_smul]
+  conv_rhs => rw [← hu, coeff_negPow_oneAddLaplacian hT,
+    rpow_smul_rpow_smul_of_add_eq_zero n (add_neg_cancel _)]
 
 /-! ### The circle of length `2π` -/
 
