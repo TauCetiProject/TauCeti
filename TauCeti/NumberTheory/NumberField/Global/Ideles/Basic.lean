@@ -29,6 +29,9 @@ principal finite idele of the same element. The infinite component, read in the 
 is the `ℝ`-linear automorphism `TauCeti.GlobalNumberFields.mixedSpaceMulIdele` of the mixed space,
 and `TauCeti.GlobalNumberFields.continuousAddEquivMixedSpace_mul` says that reading infinite adeles
 in the mixed space turns multiplication by the infinite component of an idele into it.
+Through the mixed space, the infinite ideles `K_∞ˣ` are isomorphic as topological groups to the
+product `(ℝˣ)^{r₁} × (ℂˣ)^{r₂}` of real and complex units
+(`TauCeti.GlobalNumberFields.infiniteIdeleContinuousMulEquiv`).
 
 The coordinate maps `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord` and
 `NumberField.InfinitePlace.ideleInfiniteCoord` read the local units of an idele.
@@ -514,5 +517,65 @@ theorem mixedSpaceMulIdele_apply (a : 𝔸[K]ˣ) (z : mixedEmbedding.mixedSpace 
     mixedSpaceMulIdele K a z =
       (IdeleGroup.toMixedUnits (𝓞 K) K a : mixedEmbedding.mixedSpace K) * z := by
   simp [mixedSpaceMulIdele, Units.smul_def]
+
+end TauCeti.GlobalNumberFields
+
+/-! ### The infinite ideles as a product of real and complex units -/
+
+namespace TauCeti.GlobalNumberFields
+
+variable (K : Type*) [Field K]
+
+/-- **The infinite ideles as a product of real and complex units**:
+`K_∞ˣ ≃ₜ* (ℝˣ)^{r₁} × (ℂˣ)^{r₂}`, through the mixed space. -/
+noncomputable def infiniteIdeleContinuousMulEquiv :
+    (InfiniteAdeleRing K)ˣ ≃ₜ*
+      ({w : InfinitePlace K // IsReal w} → ℝˣ) × ({w : InfinitePlace K // IsComplex w} → ℂˣ) :=
+  (Units.mapContinuousMulEquiv (InfiniteAdeleRing.continuousMulEquivMixedSpace K)).trans
+    ((ContinuousMulEquiv.prodUnits _ _).trans
+      (ContinuousMulEquiv.piUnits.prodCongr ContinuousMulEquiv.piUnits))
+
+variable {K}
+
+/-- The real coordinates of `infiniteIdeleContinuousMulEquiv` are those of the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_fst_apply (x : (InfiniteAdeleRing K)ˣ)
+    (w : {w : InfinitePlace K // IsReal w}) :
+    ((infiniteIdeleContinuousMulEquiv K x).1 w : ℝ) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).1 w := by
+  simp only [infiniteIdeleContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
+    Units.mapContinuousMulEquiv_apply, ContinuousMulEquiv.prodCongr_apply]
+  -- Mathlib has no evaluation lemma for `ContinuousMulEquiv.piUnits`: it evaluates as
+  -- `MulEquiv.piUnits`, and `ContinuousMulEquiv.prodUnits` and `Units.map` act on values.
+  exact (MulEquiv.val_piUnits_apply _ w).trans
+    (congr_arg (·.1 w) (InfiniteAdeleRing.continuousMulEquivMixedSpace_apply K x))
+
+/-- The complex coordinates of `infiniteIdeleContinuousMulEquiv` are those of the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_snd_apply (x : (InfiniteAdeleRing K)ˣ)
+    (w : {w : InfinitePlace K // IsComplex w}) :
+    ((infiniteIdeleContinuousMulEquiv K x).2 w : ℂ) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K x).2 w := by
+  simp only [infiniteIdeleContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
+    Units.mapContinuousMulEquiv_apply, ContinuousMulEquiv.prodCongr_apply]
+  -- Mathlib has no evaluation lemma for `ContinuousMulEquiv.piUnits`: it evaluates as
+  -- `MulEquiv.piUnits`, and `ContinuousMulEquiv.prodUnits` and `Units.map` act on values.
+  exact (MulEquiv.val_piUnits_apply _ w).trans
+    (congr_arg (·.2 w) (InfiniteAdeleRing.continuousMulEquivMixedSpace_apply K x))
+
+/-- The inverse of `infiniteIdeleContinuousMulEquiv` reads a family of real and complex units as
+an infinite adele through the mixed space. -/
+@[simp]
+theorem coe_infiniteIdeleContinuousMulEquiv_symm_apply
+    (y : ({w : InfinitePlace K // IsReal w} → ℝˣ) × ({w : InfinitePlace K // IsComplex w} → ℂˣ)) :
+    ((infiniteIdeleContinuousMulEquiv K).symm y : InfiniteAdeleRing K) =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm
+        (fun w ↦ (y.1 w : ℝ), fun w ↦ (y.2 w : ℂ)) := by
+  simp only [infiniteIdeleContinuousMulEquiv, ContinuousMulEquiv.symm_trans_apply,
+    Units.symm_mapContinuousMulEquiv, Units.mapContinuousMulEquiv_apply,
+    ContinuousMulEquiv.prodCongr_symm, ContinuousMulEquiv.prodCongr_apply, Units.coe_map]
+  -- The inverses of `ContinuousMulEquiv.prodUnits` and `ContinuousMulEquiv.piUnits` assemble
+  -- the values of the units, as those of `MulEquiv.prodUnits` and `MulEquiv.piUnits` do.
+  exact InfiniteAdeleRing.continuousMulEquivMixedSpace_symm_apply K _
 
 end TauCeti.GlobalNumberFields
