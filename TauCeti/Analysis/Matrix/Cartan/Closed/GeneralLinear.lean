@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
-public import TauCeti.Analysis.Matrix.Cartan.Components
+public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Components
 
 /-!
 # The general linear group as a global matrix-cover model
