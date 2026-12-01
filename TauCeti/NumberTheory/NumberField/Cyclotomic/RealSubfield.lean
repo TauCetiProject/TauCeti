@@ -135,6 +135,13 @@ theorem realCyclotomicSubfield_eq_adjoin_add_inv (h : m ∣ N) {ζ : L}
   rw [heq, IntermediateField.adjoin_map, Set.image_singleton, map_add, map_inv₀]
   simp only [IsScalarTower.coe_toAlgHom', IntermediateField.algebraMap_apply, z]
 
+/-- The real subfield of level `m` lies in every `m`-th cyclotomic subfield. -/
+theorem realCyclotomicSubfield_le (h : m ∣ N) (F : IntermediateField ℚ L)
+    [_root_.IsCyclotomicExtension {m} ℚ F] : realCyclotomicSubfield h ≤ F := by
+  rw [realCyclotomicSubfield_eq_map_maximalRealSubfield h F]
+  rintro _ ⟨x, _, rfl⟩
+  exact x.property
+
 /-- An automorphism that has odd order on `E` has exponent `±1` modulo the dyadic level of
 any real cyclotomic subfield contained in `E`. -/
 theorem unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n : ℕ} (h : 2 ^ (n + 1) ∣ N)
