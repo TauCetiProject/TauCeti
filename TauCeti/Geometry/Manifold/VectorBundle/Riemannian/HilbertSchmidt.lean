@@ -24,7 +24,7 @@ regular as `A` and `B`. In a chart it is read off with the inverse Gram matrix o
 * `ContMDiffAt.hilbertSchmidtInner_bundle`: the pairing of two `V`-valued one-forms that are `C^n`
   at a point is `C^n` at that point.
 * `ContMDiff.hilbertSchmidtInner_bundle`: the pairing of two `C^n` `V`-valued one-forms is `C^n`.
-* `Bundle.Trivialization.continuousOn_hilbertSchmidtInnerL_comp_symmL`: for a continuous
+* `Bundle.Trivialization.continuousOn_hilbertSchmidtInnerSL_comp_symmL`: for a continuous
   `V`-valued one-form `A`, the covectors `⟪A x, ·⟫` read in a trivialization of `Hom(TM, V)`
   depend continuously on `x`.
 -/
@@ -90,7 +90,7 @@ continuous on an open subset `s` of the base set of a trivialization `e` of the 
 `Hom(TM, V)`, the Hilbert–Schmidt covectors `⟪A x, ·⟫` read in `e`,
 `x ↦ ⟪A x, ·⟫ ∘L e.symmL ℝ x`, depend continuously on `x ∈ s`. Here the metrics on `TM` and `V`
 need only be continuous. -/
-theorem Bundle.Trivialization.continuousOn_hilbertSchmidtInnerL_comp_symmL
+theorem Bundle.Trivialization.continuousOn_hilbertSchmidtInnerSL_comp_symmL
     [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I 0 F V] [FiniteDimensional ℝ F]
     (e : Trivialization (E →L[ℝ] F)
@@ -98,7 +98,8 @@ theorem Bundle.Trivialization.continuousOn_hilbertSchmidtInnerL_comp_symmL
     {s : Set M} (hs : IsOpen s) (hse : s ⊆ e.baseSet)
     (hA : ContinuousOn
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun z ↦ TangentSpace I z →L[ℝ] V z) y (A y)) s) :
-    ContinuousOn (fun x ↦ (A x).hilbertSchmidtInnerL ∘L e.symmL ℝ x) s := by
+    ContinuousOn
+      (fun x ↦ ContinuousLinearMap.hilbertSchmidtInnerSL _ _ (A x) ∘L e.symmL ℝ x) s := by
   have : IsManifold I (0 + 1) M := by rwa [zero_add]
   refine continuousOn_clm_apply.2 fun c ↦ ?_
   -- The one-form `y ↦ e.symm y c` is continuous on `s`.
@@ -112,5 +113,5 @@ theorem Bundle.Trivialization.continuousOn_hilbertSchmidtInnerL_comp_symmL
   refine (((hA'.contMDiffAt (hs.mem_nhds hx)).hilbertSchmidtInner_bundle
     (hc'.contMDiffAt (hs.mem_nhds hx))).congr_of_eventuallyEq ?_).contMDiffWithinAt
   filter_upwards [e.open_baseSet.mem_nhds (hse hx)] with y hy
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.hilbertSchmidtInnerL_apply,
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.hilbertSchmidtInnerSL_apply_apply,
     e.symmL_apply hy]

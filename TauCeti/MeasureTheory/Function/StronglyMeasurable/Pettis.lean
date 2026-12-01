@@ -7,48 +7,54 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import TauCeti.Analysis.Normed.Module.Dual.Separable
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
-import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
-import TauCeti.Analysis.InnerProductSpace.Renorming
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 
 /-!
-# Weakly measurable functions into a separable Hilbert space
+# Weakly measurable functions into separable Hilbert spaces and separable duals
 
 A function `h : α → E` into an inner product space is *weakly measurable* when every scalar
 function `t ↦ ⟪v, h t⟫` is measurable. **Pettis' measurability theorem** says that a weakly
 measurable function with essentially separable range is strongly measurable. This file proves the
-case of a separable inner product space `E`, with almost everywhere strong measurability on both
-sides:
+cases of a separable inner product space and of a separable dual space, with almost everywhere
+strong measurability on both sides:
 
 * `TauCeti.aestronglyMeasurable_iff_forall_inner`: `h : α → E` is almost everywhere strongly
   measurable exactly when each `t ↦ ⟪v, h t⟫` is;
-* `TauCeti.aestronglyMeasurable_strongDual_iff_forall_apply`: for `E` also complete, a function
-  `g : α → StrongDual 𝕜 E` is almost everywhere strongly measurable in the operator norm exactly
-  when each `t ↦ g t v` is;
-* `MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable`: if `A t : F →L[𝕜] E*` is
-  essentially bounded and weakly measurable, `t ↦ A t x y` measurable for all `x, y`, then
-  `t ↦ A t (u t)` lies in `Lᵖ(E*)` for every `u ∈ Lᵖ(F)`;
-* `MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable_of_isCoercive`: the same for a
-  separable Banach space `E` that carries a coercive bounded bilinear form.
+* `TauCeti.aestronglyMeasurable_strongDual_iff_forall_apply`: if the dual of a normed space `E` is
+  separable, a function `g : α → StrongDual 𝕜 E` is almost everywhere strongly measurable in the
+  operator norm exactly when each `t ↦ g t v` is;
+* `MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable`: for such `E`, if
+  `A t : F →L[𝕜] E*` is essentially bounded and weakly measurable, `t ↦ A t x y` measurable for all
+  `x, y`, then `t ↦ A t (u t)` lies in `Lᵖ(E*)` for every `u ∈ Lᵖ(F)`.
 
-The last two statements are what evolution equations need. A time-dependent operator
-`A(t) : V →L[ℝ] V*` with merely measurable coefficients is in general only weakly measurable,
-and not measurable for the operator norm, but for a separable Hilbert space `V`, such as
-`H¹₀(Ω)`, and `u ∈ L²(0, T; V)`, the function `t ↦ A(t) u(t)` is a genuine element of
-`L²(0, T; V*)`.
+The dual of a separable Hilbert space is separable (`TauCeti.separableSpace_strongDual`), and so is
+that of a separable Banach space with a coercive bounded bilinear form
+(`IsCoercive.separableSpace_strongDual`).
+
+The third statement is what evolution equations need. A time-dependent operator
+`A(t) : V →L[ℝ] V*` with merely measurable coefficients is in general only weakly measurable, and
+not measurable for the operator norm, but if `V*` is separable, as it is for a separable Hilbert
+space `V` such as `H¹₀(Ω)`, and `u ∈ L²(0, T; V)`, the function `t ↦ A(t) u(t)` is a genuine element
+of `L²(0, T; V*)`.
 
 ## Proof
 
 Let `U n` be the span of the first `n + 1` terms of a dense sequence in `E`. The orthogonal
 projection onto `U n` is a finite sum `∑ i, ⟪b i, x⟫ • b i` over an orthonormal basis `b` of
 `U n`, so `t ↦ P_{U n} (h t)` is almost everywhere strongly measurable, and it converges to `h t`
-because the `U n` increase to a dense subspace (`Submodule.starProjection_tendsto_self`). The dual
-statement follows through the Riesz isometry `InnerProductSpace.toDual`.
+because the `U n` increase to a dense subspace (`Submodule.starProjection_tendsto_self`).
+
+If the dual of `E` is separable, then so is `E`. The evaluations at a dense sequence of `E` separate
+the points of the dual, so they generate its Borel `σ`-algebra
+(`TauCeti.evalMeasurableSpace_eq_borel_of_separating`). After changing `g` on a null set, these
+countably many evaluations of `g` are measurable, and hence so is `g`.
 
 ## References
 
@@ -64,6 +70,8 @@ open MeasureTheory Filter Set Submodule TopologicalSpace
 open scoped InnerProductSpace ENNReal
 
 namespace TauCeti
+
+section InnerProduct
 
 variable {α 𝕜 E : Type*} {_ : MeasurableSpace α} {μ : Measure α} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [SeparableSpace E]
@@ -98,35 +106,60 @@ theorem aestronglyMeasurable_iff_forall_inner {h : α → E} :
   rw [hsum]
   exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hh _).smul_const _
 
-/-- **Pettis' theorem for the dual of a separable Hilbert space.** A function into the dual of a
-separable Hilbert space is almost everywhere strongly measurable in the operator norm exactly when
-each of its evaluations `t ↦ g t v` is almost everywhere strongly measurable. -/
-theorem aestronglyMeasurable_strongDual_iff_forall_apply [CompleteSpace E]
-    {g : α → StrongDual 𝕜 E} :
+end InnerProduct
+
+section Dual
+
+variable {α 𝕜 E : Type*} {_ : MeasurableSpace α} {μ : Measure α} [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [SeparableSpace (StrongDual 𝕜 E)]
+
+/-- **Pettis' theorem for a separable dual.** If the dual of a normed space `E` is separable, then a
+function into it is almost everywhere strongly measurable in the operator norm exactly when each of
+its evaluations `t ↦ g t v` is almost everywhere strongly measurable. This applies to separable
+Hilbert spaces and, for example, to `c₀`. -/
+theorem aestronglyMeasurable_strongDual_iff_forall_apply {g : α → StrongDual 𝕜 E} :
     AEStronglyMeasurable g μ ↔ ∀ v, AEStronglyMeasurable (fun t ↦ g t v) μ := by
   refine ⟨fun hg v ↦ hg.apply_continuousLinearMap v, fun hg ↦ ?_⟩
-  -- Pass to the Riesz representatives, whose coordinates are conjugates of the evaluations.
-  have hR : AEStronglyMeasurable (fun t ↦ (InnerProductSpace.toDual 𝕜 E).symm (g t)) μ := by
-    refine (aestronglyMeasurable_iff_forall_inner (𝕜 := 𝕜)).2 fun v ↦ ?_
-    refine (RCLike.continuous_conj.comp_aestronglyMeasurable (hg v)).congr (ae_of_all _ ?_)
-    intro t
-    simp only [← InnerProductSpace.toDual_symm_apply, inner_conj_symm]
-  refine ((InnerProductSpace.toDual 𝕜 E).continuous.comp_aestronglyMeasurable hR).congr
-    (ae_of_all _ fun t ↦ ?_)
-  simp only [LinearIsometryEquiv.apply_symm_apply]
+  have : SeparableSpace E := separableSpace_of_separableSpace_strongDual 𝕜 E
+  obtain ⟨v, hv⟩ := exists_dense_seq E
+  -- On a measurable set `s` of full measure, the evaluations at a dense sequence are measurable.
+  have hae : ∀ᵐ t ∂μ, ∀ n, g t (v n) = (hg (v n)).mk _ t :=
+    ae_all_iff.2 fun n ↦ (hg (v n)).ae_eq_mk
+  obtain ⟨s, hs, hsm, hsg⟩ := hae.exists_measurable_mem
+  refine ⟨s.indicator g, ?_, by filter_upwards [hs] with t ht using (indicator_of_mem ht g).symm⟩
+  -- These evaluations separate the points of the dual, so they generate its Borel `σ`-algebra.
+  borelize (StrongDual 𝕜 E)
+  have hborel : evalMeasurableSpace
+      (range fun n ↦ ContinuousLinearMap.apply 𝕜 𝕜 (v n)) = borel (StrongDual 𝕜 E) :=
+    evalMeasurableSpace_eq_borel_of_separating fun φ hφ ↦ ContinuousLinearMap.coeFn_injective <|
+      φ.continuous.ext_on hv continuous_zero <| by
+        rintro _ ⟨n, rfl⟩
+        exact hφ _ (mem_range_self n)
+  have hm : Measurable[_, evalMeasurableSpace
+      (range fun n ↦ ContinuousLinearMap.apply 𝕜 𝕜 (v n))] (s.indicator g) := by
+    refine measurable_evalMeasurableSpace_iff.2 ?_
+    rintro _ ⟨n, rfl⟩
+    convert ((hg (v n)).stronglyMeasurable_mk.measurable.indicator hsm) using 1
+    ext t
+    by_cases ht : t ∈ s <;> simp [ht, hsg]
+  rw [hborel] at hm
+  have : SecondCountableTopology (StrongDual 𝕜 E) := UniformSpace.secondCountable_of_separable _
+  exact Measurable.stronglyMeasurable hm
+
+end Dual
 
 end TauCeti
 
 namespace MeasureTheory
 
 variable {α 𝕜 E F : Type*} {_ : MeasurableSpace α} {μ : Measure α} [RCLike 𝕜]
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [SeparableSpace E] [CompleteSpace E]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [SeparableSpace (StrongDual 𝕜 E)]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- **Weakly measurable operator families act on `Lᵖ`.** Let `E` be a separable Hilbert space and
-let `A t : F →L[𝕜] E*` be essentially bounded by `Λ` and weakly measurable: `t ↦ A t x y` is
-almost everywhere strongly measurable for all `x, y`. Then `t ↦ A t (u t)` lies in `Lᵖ(E*)` for
-every `u ∈ Lᵖ(F)`. -/
+/-- **Weakly measurable operator families act on `Lᵖ`.** Let `E` be a normed space with separable
+dual, such as a separable Hilbert space, and let `A t : F →L[𝕜] E*` be essentially bounded by `Λ`
+and weakly measurable: `t ↦ A t x y` is almost everywhere strongly measurable for all `x, y`. Then
+`t ↦ A t (u t)` lies in `Lᵖ(E*)` for every `u ∈ Lᵖ(F)`. -/
 theorem MemLp.clm_apply_of_forall_aestronglyMeasurable {p : ℝ≥0∞} {u : α → F}
     {A : α → F →L[𝕜] StrongDual 𝕜 E} {Λ : ℝ} (hu : MemLp u p μ)
     (hA : ∀ x y, AEStronglyMeasurable (fun t ↦ A t x y) μ) (hA_bound : ∀ᵐ t ∂μ, ‖A t‖ ≤ Λ) :
@@ -138,34 +171,5 @@ theorem MemLp.clm_apply_of_forall_aestronglyMeasurable {p : ℝ≥0∞} {u : α 
     ?_
   filter_upwards [hA_bound] with t ht
   exact (A t).le_of_opNorm_le ht (u t)
-
-/-- **Weakly measurable operator families on spaces with a coercive form.** The conclusion of
-`MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable` holds for a separable real Banach
-space `E` that need not have an inner product, provided that it carries a coercive bounded bilinear
-form. Such a space is isomorphic to a Hilbert space. -/
-theorem MemLp.clm_apply_of_forall_aestronglyMeasurable_of_isCoercive {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [SeparableSpace E] [CompleteSpace E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {B : E →L[ℝ] E →L[ℝ] ℝ} (hB : IsCoercive B)
-    {p : ℝ≥0∞} {u : α → F} {A : α → F →L[ℝ] StrongDual ℝ E} {Λ : ℝ} (hu : MemLp u p μ)
-    (hA : ∀ x y, AEStronglyMeasurable (fun t ↦ A t x y) μ) (hA_bound : ∀ᵐ t ∂μ, ‖A t‖ ≤ Λ) :
-    MemLp (fun t ↦ A t (u t)) p μ := by
-  obtain ⟨W, _, _, e, -⟩ := hB.exists_continuousLinearEquiv_inner_eq
-  have : CompleteSpace W :=
-    (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).2 ‹_›
-  have : SeparableSpace W :=
-    e.symm.surjective.denseRange.separableSpace e.symm.continuous
-  -- Compose with the isomorphism of the duals, apply the result for `W` and return.
-  set T : StrongDual ℝ E →L[ℝ] StrongDual ℝ W :=
-    ContinuousLinearMap.precomp ℝ (e : W →L[ℝ] E)
-  set S : StrongDual ℝ W →L[ℝ] StrongDual ℝ E :=
-    ContinuousLinearMap.precomp ℝ (e.symm : E →L[ℝ] W)
-  have hST (φ : StrongDual ℝ E) : S (T φ) = φ := by
-    ext v
-    simp [S, T]
-  have h := hu.clm_apply_of_forall_aestronglyMeasurable (A := fun t ↦ T.comp (A t))
-    (Λ := ‖T‖ * Λ) (fun x y ↦ by simpa [T] using hA x (e y)) (by
-      filter_upwards [hA_bound] with t ht
-      grw [ContinuousLinearMap.opNorm_comp_le, ht])
-  simpa [Function.comp_def, hST] using S.comp_memLp' h
 
 end MeasureTheory

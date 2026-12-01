@@ -16,7 +16,7 @@ Let `M` be a complex curve without boundary and `V → M` a complex vector bundl
 finite-dimensional model fibre `F`, with a finite bundle atlas `A`, continuous metrics on `TM` and
 `V`, and a positive continuous density measure `ν` on `M`. For a continuous `V`-valued one-form
 `η`, the Hilbert–Schmidt covector field `⟪η x, ·⟫` is continuous in the trivializations of the
-bundle of one-forms (`Bundle.Trivialization.continuousOn_hilbertSchmidtInnerL_comp_symmL`), so
+bundle of one-forms (`Bundle.Trivialization.continuousOn_hilbertSchmidtInnerSL_comp_symmL`), so
 integration against it is a continuous linear functional on the Sobolev `(0,1)`-forms
 `W^{k,p}(M, Λ^{0,1} ⊗ V)`, `w ↦ ∫ ⟪η, w⟫ dν` (`TauCeti.zeroOneHilbertSchmidtL`). This is the
 `L²` pairing of McDuff–Salamon's duality (C.1.3).
@@ -84,8 +84,9 @@ def zeroOneHilbertSchmidtL (hν : IsPositiveDensityMeasure 𝓘(ℝ, ℂ) ν)
       (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (η x)) :
     zeroOneSobolevSections A μ p k →L[ℝ] ℝ :=
   ContinuousLinearMap.comp
-    (SobolevSection.integralL A.tangentHom μ p k hν (L := fun x ↦ (η x).hilbertSchmidtInnerL)
-      (fun x₀ ↦ Bundle.Trivialization.continuousOn_hilbertSchmidtInnerL_comp_symmL _
+    (SobolevSection.integralL A.tangentHom μ p k hν
+      (L := fun x ↦ ContinuousLinearMap.hilbertSchmidtInnerSL _ _ (η x))
+      (fun x₀ ↦ Bundle.Trivialization.continuousOn_hilbertSchmidtInnerSL_comp_symmL _
         (trivializationAt _ _ x₀).open_baseSet subset_rfl hη.continuousOn))
     (zeroOneSobolevSections A μ p k).subtypeL
 
@@ -100,8 +101,9 @@ theorem zeroOneHilbertSchmidtL_apply_eq_integralL (hν : IsPositiveDensityMeasur
       (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (η x))
     (w : zeroOneSobolevSections A μ p k) :
     zeroOneHilbertSchmidtL A μ p k hν η hη w =
-      SobolevSection.integralL A.tangentHom μ p k hν (L := fun x ↦ (η x).hilbertSchmidtInnerL)
-        (fun x₀ ↦ Bundle.Trivialization.continuousOn_hilbertSchmidtInnerL_comp_symmL _
+      SobolevSection.integralL A.tangentHom μ p k hν
+        (L := fun x ↦ ContinuousLinearMap.hilbertSchmidtInnerSL _ _ (η x))
+        (fun x₀ ↦ Bundle.Trivialization.continuousOn_hilbertSchmidtInnerSL_comp_symmL _
           (trivializationAt _ _ x₀).open_baseSet subset_rfl hη.continuousOn)
         (w : SobolevSection A.tangentHom μ p k) := by
   rw [zeroOneHilbertSchmidtL, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
@@ -120,7 +122,7 @@ theorem zeroOneHilbertSchmidtL_apply (hν : IsPositiveDensityMeasure 𝓘(ℝ, �
   rw [zeroOneHilbertSchmidtL_apply_eq_integralL,
     SobolevSection.integralL_apply (A := A.tangentHom) hν _ fun i ↦
       (ae_image_tangentHom_iff A μ i).2 (hθ i)]
-  simp only [ContinuousLinearMap.hilbertSchmidtInnerL_apply]
+  simp only [ContinuousLinearMap.hilbertSchmidtInnerSL_apply_apply]
 
 /-- For a continuous one-form `η` and a one-form `θ` with the chart data of an element of
 `W^{k,p}` of one-forms, `x ↦ ⟪η x, θ x⟫` is `ν`-integrable. -/
@@ -132,9 +134,10 @@ theorem integrable_hilbertSchmidtInner_of_ae_eq_coord (hν : IsPositiveDensityMe
     (hθ : ∀ i, A.tangentHom.sectionChartData.chartValueL μ p k i w
         =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i θ) :
     Integrable (fun x ↦ (η x).hilbertSchmidtInner (θ x)) ν := by
-  simpa only [ContinuousLinearMap.hilbertSchmidtInnerL_apply] using
-    SobolevSection.integrable_apply (A := A.tangentHom) (L := fun x ↦ (η x).hilbertSchmidtInnerL) hν
-      (fun x₀ ↦ Bundle.Trivialization.continuousOn_hilbertSchmidtInnerL_comp_symmL _
+  simpa only [ContinuousLinearMap.hilbertSchmidtInnerSL_apply_apply] using
+    SobolevSection.integrable_apply (A := A.tangentHom)
+      (L := fun x ↦ ContinuousLinearMap.hilbertSchmidtInnerSL _ _ (η x)) hν
+      (fun x₀ ↦ Bundle.Trivialization.continuousOn_hilbertSchmidtInnerSL_comp_symmL _
         (trivializationAt _ _ x₀).open_baseSet subset_rfl hη.continuousOn)
       fun i ↦ (ae_image_tangentHom_iff A μ i).2 (hθ i)
 

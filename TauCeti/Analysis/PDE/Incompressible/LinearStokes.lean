@@ -14,15 +14,14 @@ import TauCeti.Analysis.PDE.Parabolic.IntegrableForcing
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # The linear Stokes system
 
-Let `E` be a finite-dimensional real inner product space and let `ν > 0`. The linear Stokes system
+Let `E` be a finite-dimensional real inner product space with an additive Haar measure `μ`, for
+example Lebesgue measure, and let `ν > 0`. The linear Stokes system
 
 `∂ₜu - ν Δu + ∇p = f + div F`, `div u = 0`, `u(a) = u₀`
 
@@ -37,8 +36,9 @@ A weak solution (`TauCeti.IsLinearStokesSolution`) is a `u ∈ L²(a, b; H¹_σ(
 
 `d/dt ∫ ⟪u, v⟫ = ∫ ⟪f, v⟫ - ∫ ⟪F, ∇v⟫ - ν ∫ ⟪∇u, ∇v⟫`
 
-holds weakly on `(a, b)`, where matrices are paired by the Hilbert–Schmidt inner product. Since `v`
-is solenoidal, the pressure does not appear. A gradient in `f` changes only the pressure, so the
+holds weakly on `(a, b)`, where matrices are paired by the Hilbert–Schmidt inner product. For the
+Haar measure `μ`, the last two terms are the weak forms of `div F` and `ν Δu`. Since `v` is
+solenoidal, the pressure does not appear. A gradient in `f` changes only the pressure, so the
 solutions depend on `f` only through its Leray projection `ℙf`
 (`TauCeti.IsLinearStokesSolution.congr_lerayProjection`). For instance, if `f` is the gradient of a
 test function at every time, then the solutions are those for `f = 0`.
@@ -48,7 +48,8 @@ test function at every time, then the solutions are those for `f = 0`.
 * `TauCeti.SolenoidalW1p.gradientForm`: the form `(u, v) ↦ ∫ ⟪∇u, ∇v⟫` on `H¹_σ(E)`. On the diagonal
   it is `‖∇u‖²_{L²}`, with pointwise Hilbert–Schmidt norms
   (`TauCeti.SolenoidalW1p.gradientForm_apply_self`).
-* `TauCeti.SolenoidalW1p.divergenceL`: the functional `v ↦ -∫ ⟪F, ∇v⟫` of `div F` on `H¹_σ(E)`.
+* `TauCeti.SolenoidalW1p.divergenceL`: the functional `v ↦ -∫ ⟪F, ∇v⟫` on `H¹_σ(E)`, which
+  represents `div F`.
 * `TauCeti.IsLinearStokesSolution`: weak solutions of the linear Stokes system.
 * `TauCeti.exists_isLinearStokesSolution`: **existence** for every initial value `u₀ ∈ L²_σ(E)`.
 * `TauCeti.IsLinearStokesSolution.exists_continuousOn_ae_eq`: every weak solution has a
@@ -99,12 +100,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 namespace SolenoidalW1p
 
 variable (μ) in
-/-- The functional of `div F` on `H¹_σ(E)`, for a matrix field `F ∈ L²`: it sends `v` to
-`-∫ ⟪F, ∇v⟫`, where matrices are paired by the Hilbert–Schmidt inner product. -/
+/-- The functional `v ↦ -∫ ⟪F, ∇v⟫ ∂μ` on `H¹_σ(E)`, for a matrix field `F ∈ L²(μ)`, where
+matrices are paired by the Hilbert–Schmidt inner product. If `μ` is an additive Haar measure, it
+represents `div F`. For other measures, integration by parts also differentiates `μ`. -/
 def divergenceL : Lp (E →L[ℝ] E) 2 μ →L[ℝ] StrongDual ℝ (SolenoidalW1p E 2 μ) :=
   -((precomp ℝ (weakFDerivL E 2 μ)).comp ((hilbertSchmidtInnerSL E E).lpPairing μ 2 2))
 
-/-- The functional of `div F` sends `v` to `-∫ ⟪F, ∇v⟫`. -/
+/-- `divergenceL` sends `v` to `-∫ ⟪F, ∇v⟫`. -/
 @[simp]
 theorem divergenceL_apply_apply (F : Lp (E →L[ℝ] E) 2 μ) (v : SolenoidalW1p E 2 μ) :
     divergenceL μ F v = -∫ x, (F x).hilbertSchmidtInner (weakFDerivL E 2 μ v x) ∂μ := by
@@ -112,8 +114,10 @@ theorem divergenceL_apply_apply (F : Lp (E →L[ℝ] E) 2 μ) (v : SolenoidalW1p
     hilbertSchmidtInnerSL_apply_apply]
 
 variable (μ) in
-/-- The **gradient form** `(u, v) ↦ ∫ ⟪∇u, ∇v⟫` on `H¹_σ(E)`, where matrices are paired by the
-Hilbert–Schmidt inner product. As a map `H¹_σ(E) → (H¹_σ(E))*` it is the Stokes operator. -/
+/-- The **gradient form** `(u, v) ↦ ∫ ⟪∇u, ∇v⟫ ∂μ` on `H¹_σ(E)`, where matrices are paired by the
+Hilbert–Schmidt inner product. If `μ` is an additive Haar measure, then as a map
+`H¹_σ(E) → (H¹_σ(E))*` it is the Stokes operator, the weak form of `-Δ` tested with solenoidal
+fields. -/
 def gradientForm : SolenoidalW1p E 2 μ →L[ℝ] StrongDual ℝ (SolenoidalW1p E 2 μ) :=
   -(divergenceL μ).comp (weakFDerivL E 2 μ)
 
@@ -153,8 +157,8 @@ theorem mul_norm_sq_sub_le_smul_gradientForm {ν : ℝ} (hν : 0 ≤ ν) (v : So
   rw [smul_apply, smul_apply, smul_eq_mul, norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq]
   nlinarith
 
-/-- **Young's inequality** for the functional of `div F`:
-`2 ⟨div F, u⟩ ≤ ν ‖∇u‖²_{L²} + ν⁻¹ ‖F‖²_{L²}`, with pointwise Hilbert–Schmidt norms. -/
+/-- **Young's inequality** for the functional `divergenceL μ F`:
+`-2 ∫ ⟪F, ∇u⟫ ≤ ν ‖∇u‖²_{L²} + ν⁻¹ ‖F‖²_{L²}`, with pointwise Hilbert–Schmidt norms. -/
 theorem two_mul_divergenceL_le {ν : ℝ} (hν : 0 < ν) (F : Lp (E →L[ℝ] E) 2 μ)
     (u : SolenoidalW1p E 2 μ) :
     2 * divergenceL μ F u ≤
@@ -176,30 +180,19 @@ theorem two_mul_divergenceL_le {ν : ℝ} (hν : 0 < ν) (F : Lp (E →L[ℝ] E)
   field_simp at h ⊢
   linarith
 
-/-- The gradient form plus the `L²` inner product is coercive on `H¹_σ(E)`. -/
-theorem isCoercive_gradientForm_add_gelfandDual_comp :
-    IsCoercive (gradientForm μ + (toLpL E 2 μ).gelfandDual.comp (toLpL E 2 μ)) := by
-  simpa using (toLpL E 2 μ).isCoercive_add_smul_gelfandDual_comp one_pos
-    (mul_norm_sq_sub_le_smul_gradientForm (μ := μ) zero_le_one)
-
 end SolenoidalW1p
 
 open SolenoidalW1p
 
-variable (μ) in
-/-- The orthogonal projection of `L²` onto `L²_σ`, with values in the subspace. -/
-private def solenoidalProjection : Lp E 2 μ →L[ℝ] (solenoidalLp E 2 μ).toSubmodule :=
-  (solenoidalLp E 2 μ).toSubmodule.orthogonalProjectionOnto
+section Haar
 
-/-- Testing with a solenoidal field does not see the projection. -/
-private theorem inner_solenoidalProjection (x : Lp E 2 μ)
-    (y : (solenoidalLp E 2 μ).toSubmodule) : ⟪solenoidalProjection μ x, y⟫_ℝ = ⟪x, y⟫_ℝ := by
-  rw [Submodule.coe_inner, solenoidalProjection]
-  exact Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right y x
+variable {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- **Weak solutions of the linear Stokes system** `∂ₜu - ν Δu + ∇p = f + div F`, `div u = 0` on
 `(a, b) × E`: functions `u ∈ L²(a, b; H¹_σ(E))` that satisfy the equation weakly in time when tested
-against any `v ∈ H¹_σ(E)`. The pressure does not appear, because `v` is solenoidal.
+against any `v ∈ H¹_σ(E)`. The pressure does not appear, because `v` is solenoidal. The measure `μ`
+on `E` must be an additive Haar measure. For another measure, the same identities describe a
+different equation, because the solenoidal constraint and the diffusion involve derivatives of `μ`.
 
 The initial value is not part of the definition. It is the value at `a` of the continuous
 representative of `TauCeti.IsLinearStokesSolution.exists_continuousOn_ae_eq`. -/
@@ -263,17 +256,7 @@ private theorem hasWeakLineDerivOn_gelfandDual (h : IsLinearStokesSolution ν f 
       inner_solenoidalProjection]
     ring
 
-end IsLinearStokesSolution
-
-/-- The pairing of the force with a continuous function of time is integrable. -/
-private theorem integrableOn_inner (hf : IntegrableOn f (Ioo a b)) (hw : ContinuousOn w (Icc a b)) :
-    IntegrableOn (fun r ↦ ⟪f r, w r⟫_ℝ) (Ioo a b) :=
-  memLp_one_iff_integrable.1 ((innerSL ℝ (E := Lp E 2 μ)).memLp_of_bilin 1
-    (memLp_one_iff_integrable.2 hf)
-    ((continuous_subtypeVal.comp_continuousOn hw).memLp_top_restrict_of_subset_isCompact
-      isCompact_Icc measurableSet_Ioo Ioo_subset_Icc_self))
-
-omit [BorelSpace E] [IsFiniteMeasureOnCompacts μ] in
+omit [μ.IsAddHaarMeasure] [BorelSpace E] in
 /-- The squared Hilbert–Schmidt norm of `F ∈ L²(a, b; L²)` is integrable in time. -/
 private theorem integrableOn_integral_sq_hilbertSchmidtNorm
     (hF : MemLp F 2 (volume.restrict (Ioo a b))) :
@@ -284,13 +267,12 @@ private theorem integrableOn_integral_sq_hilbertSchmidtNorm
   simp only [Q, lpPairing_eq_integral, hilbertSchmidtInnerSL_apply_apply,
     hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
 
-section Haar
-
-variable {μ : Measure E} [μ.IsAddHaarMeasure] {ν a b : ℝ} {f g : ℝ → Lp E 2 μ}
-  {F : ℝ → Lp (E →L[ℝ] E) 2 μ} {u u₁ u₂ : ℝ → SolenoidalW1p E 2 μ}
-  {w w₁ w₂ : ℝ → (solenoidalLp E 2 μ).toSubmodule}
-
-namespace IsLinearStokesSolution
+/-- The pairing of the force with a continuous function of time is integrable. -/
+private theorem integrableOn_inner (hf : IntegrableOn f (Ioo a b)) (hw : ContinuousOn w (Icc a b)) :
+    IntegrableOn (fun r ↦ ⟪f r, w r⟫_ℝ) (Ioo a b) :=
+  (innerSL ℝ (E := Lp E 2 μ)).integrableOn_of_bilin_of_continuousOn_of_ae_mem hf
+    (continuous_subtypeVal.comp_continuousOn hw) isCompact_Icc
+    (ae_restrict_of_forall_mem measurableSet_Ioo Ioo_subset_Icc_self)
 
 /-- **A weak solution of the linear Stokes system is continuous in time.** If
 `f ∈ L¹(a, b; L²)` and `F ∈ L²(a, b; L²)`, then a weak solution agrees almost everywhere on
@@ -299,12 +281,10 @@ theorem exists_continuousOn_ae_eq (h : IsLinearStokesSolution ν f F a b u)
     (hf : IntegrableOn f (Ioo a b)) (hF : MemLp F 2 (volume.restrict (Ioo a b))) :
     ∃ w : ℝ → (solenoidalLp E 2 μ).toSubmodule, ContinuousOn w (Icc a b) ∧
       (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w := by
-  have hB := isCoercive_gradientForm_add_gelfandDual_comp (μ := μ)
-  have hι : DenseRange (toLpL E 2 μ) := denseRange_toLpL ENNReal.ofNat_ne_top
   have hPf : IntegrableOn (fun t ↦ solenoidalProjection μ (f t)) (Ioo a b) :=
     (solenoidalProjection μ).integrable_comp hf
   have hd := h.memLp_dual hF
-  exact HasWeakLineDerivOn.exists_continuousOn_ae_eq_of_gelfandDual_add hB hι
+  exact HasWeakLineDerivOn.exists_continuousOn_ae_eq_of_gelfandDual_add
     (h.hasWeakLineDerivOn_gelfandDual hf hF) h.memLp hd hPf
 
 /-- **The energy equality for the linear Stokes system.** The continuous representative `w` of a
@@ -319,12 +299,10 @@ theorem norm_sq_add_two_mul_integral_eq (h : IsLinearStokesSolution ν f F a b u
     (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
     ‖w t‖ ^ 2 + 2 * ν * ∫ r in s..t, gradientForm μ (u r) (u r) =
       ‖w s‖ ^ 2 + 2 * (∫ r in s..t, ⟪f r, w r⟫_ℝ) + 2 * ∫ r in s..t, divergenceL μ (F r) (u r) := by
-  have hB := isCoercive_gradientForm_add_gelfandDual_comp (μ := μ)
-  have hι : DenseRange (toLpL E 2 μ) := denseRange_toLpL ENNReal.ofNat_ne_top
   have hPf : IntegrableOn (fun t ↦ solenoidalProjection μ (f t)) (Ioo a b) :=
     (solenoidalProjection μ).integrable_comp hf
   have hd := h.memLp_dual hF
-  have hid := HasWeakLineDerivOn.norm_sq_sub_norm_sq_eq_of_gelfandDual_add hB hι
+  have hid := HasWeakLineDerivOn.norm_sq_sub_norm_sq_eq_of_gelfandDual_add
     (h.hasWeakLineDerivOn_gelfandDual hf hF) h.memLp hd hPf hw hae hs ht
   have hD : IntegrableOn (fun r ↦ ν * gradientForm μ (u r) (u r)) (Ioo a b) :=
     (((gradientForm μ).comp_memLp' h.memLp).integrable_apply h.memLp).const_mul ν
@@ -362,8 +340,7 @@ private theorem norm_sq_add_mul_integral_le (hν : 0 < ν) (h : IsLinearStokesSo
     (ψ := fun s ↦ ν * ∫ r in a..s, gradientForm μ (u r) (u r)) (K := 0)
     (X := ‖w a‖ ^ 2 + ν⁻¹ * ∫ r in a..t, ∫ x, (F r x).hilbertSchmidtNorm ^ 2 ∂μ) ht.1
     (hw.norm.mono htb)
-    (((TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo hD
-      ha).const_smul ν).mono htb) (fun _ _ ↦ norm_nonneg _) (fun s hs ↦ mul_nonneg hν.le
+    (fun _ _ ↦ norm_nonneg _) (fun s hs ↦ mul_nonneg hν.le
       (intervalIntegral.integral_nonneg hs.1 fun r _ ↦ gradientForm_self_nonneg (u r)))
     (hfn.intervalIntegrable_of_mem_Icc ha ht) (fun _ _ ↦ norm_nonneg _) le_rfl fun s hs ↦ ?_
   · simpa using key
@@ -419,13 +396,19 @@ theorem norm_add_sqrt_le (hν : 0 < ν) (h : IsLinearStokesSolution ν f F a b u
       integral_nonneg fun x ↦ by positivity)
   have hf₀ : 0 ≤ ∫ r in a..t, ‖f r‖ :=
     intervalIntegral.integral_nonneg ht.1 fun _ _ ↦ norm_nonneg _
-  refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
-  nlinarith [sq_sqrt hD, sq_sqrt hK, sq_nonneg (‖w t‖ - √(ν * ∫ r in a..t,
-    gradientForm μ (u r) (u r))), norm_nonneg (w a), sqrt_nonneg (ν⁻¹ * ∫ r in a..t,
-    ∫ x, (F r x).hilbertSchmidtNorm ^ 2 ∂μ), mul_nonneg (norm_nonneg (w a)) hf₀,
-    mul_nonneg (norm_nonneg (w a)) (sqrt_nonneg (ν⁻¹ * ∫ r in a..t,
-    ∫ x, (F r x).hilbertSchmidtNorm ^ 2 ∂μ)), mul_nonneg hf₀ (sqrt_nonneg (ν⁻¹ * ∫ r in a..t,
-    ∫ x, (F r x).hilbertSchmidtNorm ^ 2 ∂μ))]
+  set D := ν * ∫ r in a..t, gradientForm μ (u r) (u r)
+  set K := ν⁻¹ * ∫ r in a..t, ∫ x, (F r x).hilbertSchmidtNorm ^ 2 ∂μ
+  set Y := ∫ r in a..t, ‖f r‖
+  refine le_of_sq_le_sq ?_ (by positivity)
+  calc (‖w t‖ + √D) ^ 2 ≤ 2 * (‖w t‖ ^ 2 + √D ^ 2) := add_sq_le
+    _ ≤ 2 * (2 * (‖w a‖ ^ 2 + √K ^ 2) + 4 * Y ^ 2) := by
+        rw [sq_sqrt hD, sq_sqrt hK]
+        gcongr
+    _ ≤ 9 * (‖w a‖ ^ 2 + Y ^ 2 + √K ^ 2) := by
+        linarith [sq_nonneg ‖w a‖, sq_nonneg Y, sq_nonneg √K]
+    _ ≤ 9 * (‖w a‖ ^ 2 + Y ^ 2 + √K ^ 2) + 18 * (‖w a‖ * Y + Y * √K + ‖w a‖ * √K) :=
+        le_add_of_nonneg_right (by positivity)
+    _ = (3 * (‖w a‖ + Y + √K)) ^ 2 := by ring
 
 /-- **Uniqueness for the linear Stokes system.** If the continuous representatives of two weak
 solutions agree at `a`, then they agree on `[a, b]`, and the solutions agree almost everywhere on

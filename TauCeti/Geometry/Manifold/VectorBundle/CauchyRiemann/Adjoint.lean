@@ -176,7 +176,7 @@ it does not depend on `∇`
 (`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_eq_of_isMetricCompatible`). -/
 def formalAdjoint (η : Π x : M, TangentSpace I x →L[ℝ] V x) (x : M) : V x :=
   cov.formalAdjoint (leviCivitaConnection I M) η x +
-    (innerSL ℝ (E := V x)).inverse ((η x).hilbertSchmidtInnerL.comp
+    (innerSL ℝ (E := V x)).inverse ((ContinuousLinearMap.hilbertSchmidtInnerSL _ _ (η x)).comp
       (hD.difference (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) x))
 
 omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
@@ -191,7 +191,7 @@ theorem inner_formalAdjoint (η : Π x : M, TangentSpace I x →L[ℝ] V x) (x :
   rw [formalAdjoint, inner_add_left]
   congr 1
   rw [← innerSL_apply_apply ℝ, hinv.self_apply_inverse, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.hilbertSchmidtInnerL_apply]
+    ContinuousLinearMap.hilbertSchmidtInnerSL_apply_apply]
 
 omit [T2Space M] [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- **Leibniz rule for the formal adjoint.** For a function `f` and a one-form `η` differentiable
@@ -363,7 +363,8 @@ theorem contMDiff_formalAdjoint (hDs : ContMDiffCovariantDerivativeOn F ∞ D un
     CMDiff ∞ (T% (hD.formalAdjoint cov η)) := by
   -- The covector field `e ↦ ⟪η, a e⟫_HS` is smooth: on a smooth section `s` it is
   -- `⟪η, D s⟫_HS - ⟪η, ∇ s⟫_HS`.
-  let ψ : Π x : M, V x →L[ℝ] Trivial M ℝ x := fun x ↦ (η x).hilbertSchmidtInnerL.comp
+  let ψ : Π x : M, V x →L[ℝ] Trivial M ℝ x := fun x ↦
+    (ContinuousLinearMap.hilbertSchmidtInnerSL _ _ (η x)).comp
     (hD.difference (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) x)
   have hψ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) x (ψ x)) := by
@@ -372,7 +373,8 @@ theorem contMDiff_formalAdjoint (hDs : ContMDiffCovariantDerivativeOn F ∞ D un
     refine ((hη.hilbertSchmidtInner_bundle (hDs.contMDiff_univ (by simpa using hs))).sub
       (hη.hilbertSchmidtInner_bundle (cov.contMDiff_covariantDerivative (by simpa using hs)))).congr
       fun x ↦ ?_
-    simp only [ψ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.hilbertSchmidtInnerL_apply]
+    simp only [ψ, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.hilbertSchmidtInnerSL_apply_apply]
     exact hilbertSchmidtInner_difference hD cov (hη01 x) (hJ x) (hV x)
       ((hs x).mdifferentiableAt (by simp))
   exact (cov.contMDiff_formalAdjoint (leviCivitaConnection I M) hη).add_section

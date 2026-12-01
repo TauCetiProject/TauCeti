@@ -307,7 +307,7 @@ private theorem exists_eq_zeroOneHilbertSchmidtL (hp : 1 < p) (hp_top : p ≠ �
     Finset.sum_congr rfl fun i _ ↦ hζΛ i w s hs', ← integral_finsetSum _ fun i _ ↦ hint i]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
   simp only [ContinuousLinearMap.hilbertSchmidtInner_comm _ (s x),
-    ← ContinuousLinearMap.hilbertSchmidtInnerL_apply, map_sum]
+    ← ContinuousLinearMap.hilbertSchmidtInnerSL_apply_apply, map_sum]
 
 variable (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) F V)
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞] [∀ x, ContinuousSMul ℂ (V x)]

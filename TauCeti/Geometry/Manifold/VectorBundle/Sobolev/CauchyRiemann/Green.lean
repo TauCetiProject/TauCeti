@@ -209,7 +209,7 @@ theorem zeroOneHilbertSchmidtL_sobolevL (hp_top : p ≠ ⊤) (hcov : cov.IsMetri
   have := A.compactSpace
   rw [zeroOneHilbertSchmidtL_apply_eq_integralL]
   refine hD.integralL_sobolevL A hDs hp_top _ _ _ (fun σ ↦ ?_) w
-  simp only [ContinuousLinearMap.hilbertSchmidtInnerL_apply, innerSL_apply_apply]
+  simp only [ContinuousLinearMap.hilbertSchmidtInnerSL_apply_apply, innerSL_apply_apply]
   exact (hD.integral_inner_formalAdjoint_of_compactSpace cov hcov hDs hJ hV hη hη01
     σ.contMDiff).symm
 
