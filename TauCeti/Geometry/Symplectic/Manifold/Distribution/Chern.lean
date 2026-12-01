@@ -183,30 +183,12 @@ private theorem complexDiffEquiv_apply (y : N) (v : TangentSpace I' y) :
     complexDiffEquiv hrange J K hσf hK hJ y v = complexDiff hrange J K y v :=
   (rfl)
 
-/-- The complex-linear part of the differential, as an isomorphism of complex vector spaces from
-`T_y N` with the complex structure `K y` to `D (f y)` with the complex structure `J (f y)`. -/
-private def complexDiffFiberEquiv (y : N) : K.Fiber y ≃L[ℂ] J.Fiber (f y) where
-  toFun v := (J.fiberEquiv (f y)).symm (complexDiffEquiv hrange J K hσf hK hJ y (K.fiberEquiv y v))
-  invFun v :=
-    (K.fiberEquiv y).symm ((complexDiffEquiv hrange J K hσf hK hJ y).symm (J.fiberEquiv (f y) v))
-  map_add' v w := by simp
-  map_smul' c v := by
-    apply (J.fiberEquiv (f y)).injective
-    simp only [ContinuousLinearEquiv.apply_symm_apply, RingHom.id_apply,
-      Bundle.ContinuousComplexStructure.fiberEquiv_smul, map_add, map_smul,
-      complexDiffEquiv_apply, complexDiff_apply_apply]
-  left_inv v := by simp
-  right_inv v := by simp
-  continuous_toFun := (J.fiberEquiv (f y)).symm.continuous.comp
-    ((complexDiffEquiv hrange J K hσf hK hJ y).continuous.comp (K.fiberEquiv y).continuous)
-  continuous_invFun := (K.fiberEquiv y).symm.continuous.comp
-    ((complexDiffEquiv hrange J K hσf hK hJ y).symm.continuous.comp
-      (J.fiberEquiv (f y)).continuous)
-
-private theorem complexDiffFiberEquiv_apply (y : N) (v : K.Fiber y) :
-    complexDiffFiberEquiv hrange J K hσf hK hJ y v =
-      (J.fiberEquiv (f y)).symm (complexDiff hrange J K y (K.fiberEquiv y v)) :=
-  (rfl)
+/-- The complex-linear part of the differential, as a real linear isomorphism, intertwines `K`
+and `J`. -/
+private theorem complexDiffEquiv_apply_apply (y : N) (v : TangentSpace I' y) :
+    complexDiffEquiv hrange J K hσf hK hJ y (K y v) =
+      J (f y) (complexDiffEquiv hrange J K hσf hK hJ y v) := by
+  rw [complexDiffEquiv_apply, complexDiffEquiv_apply, complexDiff_apply_apply]
 
 omit [FiniteDimensional ℝ E] in
 /-- The complex-linear part of the differential is continuous on total spaces. -/
@@ -234,23 +216,6 @@ private theorem continuous_complexDiff (hf : ContMDiff I' I 1 f) :
     continuous_const.smul_totalSpace h₂
   refine (hA.add_totalSpace ℝ hB).congr fun q ↦ ?_
   rw [complexDiff_apply, smul_sub, sub_eq_add_neg, ← neg_smul]
-
-variable (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-  [Fact (finrank ℝ (Fin k → ℝ) = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
-  [FiniteDimensional ℂ G'] [Fact (finrank ℝ E' = 2 * finrank ℂ G')]
-
-/-- The complex-linear part of the differential is continuous on the total spaces of the complex
-vector bundles `K.Fiber` and `J.Fiber`. -/
-private theorem continuous_complexDiffFiberEquiv (hf : ContMDiff I' I 1 f) :
-    Continuous fun p : TotalSpace G' K.Fiber ↦
-      TotalSpace.mk' G (f p.proj) (complexDiffFiberEquiv hrange J K hσf hK hJ p.proj p.snd) :=
-  ((J.totalSpaceHomeomorph G).symm.continuous.comp
-    ((continuous_complexDiff hrange J K hf).comp (K.totalSpaceHomeomorph G').continuous)).congr
-      fun p ↦ by
-        rw [Function.comp_apply, Function.comp_apply,
-          Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
-          Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply,
-          complexDiffFiberEquiv_apply]
 
 end Comparison
 
@@ -348,7 +313,10 @@ theorem torusClutchingNumber_eq_restrictTorusChernNumber_comp {f : N → M}
   -- The complex-linear part `v ↦ (df v - J (df (K v))) / 2` of the differential is an isomorphism
   -- of complex vector bundles from `(TN, K)` to the pullback of `(D, J)`.
   exact (torusClutchingNumber_map_of_continuousLinearEquiv ⟨f, hf.continuous⟩
-    (complexDiffFiberEquiv hrange J K hσf hK hJ)
-    (continuous_complexDiffFiberEquiv hrange J K hσf hK hJ G G' hf) u hR hT).symm
+    (K.fiberEquivOfIntertwines J (complexDiffEquiv hrange J K hσf hK hJ)
+      (complexDiffEquiv_apply_apply hrange J K hσf hK hJ))
+    (K.continuous_fiberEquivOfIntertwines G' J (f := f) _ _ G <|
+      (continuous_complexDiff hrange J K hf).congr fun q ↦ by rw [complexDiffEquiv_apply])
+    u hR hT).symm
 
 end TauCeti.SmoothTwoForm

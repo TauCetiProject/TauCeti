@@ -144,27 +144,15 @@ private theorem complexLinearPartRealEquiv_apply (b : B) (v : V b) :
 `V b` with the complex structure `J b` to `V b` with the complex structure `K b`: it sends `v` to
 `(v - K b (J b v)) / 2`
 (`TauCeti.Bundle.ContinuousComplexStructure.fiberEquiv_complexLinearPartEquiv`). -/
-def complexLinearPartEquiv (b : B) : J.Fiber b ≃L[ℂ] K.Fiber b where
-  toFun v := (K.fiberEquiv b).symm (J.complexLinearPartTo K b (J.fiberEquiv b v))
-  invFun v := (J.fiberEquiv b).symm ((complexLinearPartRealEquiv h b).symm (K.fiberEquiv b v))
-  map_add' v w := by simp
-  map_smul' c v := by
-    apply (K.fiberEquiv b).injective
-    simp only [ContinuousLinearEquiv.apply_symm_apply, RingHom.id_apply, fiberEquiv_smul, map_add,
-      map_smul, complexLinearPartTo_apply_apply]
-  left_inv v := by
-    simp [← complexLinearPartRealEquiv_apply h]
-  right_inv v := by
-    simp [← complexLinearPartRealEquiv_apply h]
-  continuous_toFun := (K.fiberEquiv b).symm.continuous.comp
-    ((J.complexLinearPartTo K b).continuous.comp (J.fiberEquiv b).continuous)
-  continuous_invFun := (J.fiberEquiv b).symm.continuous.comp
-    ((complexLinearPartRealEquiv h b).symm.continuous.comp (K.fiberEquiv b).continuous)
+def complexLinearPartEquiv (b : B) : J.Fiber b ≃L[ℂ] K.Fiber b :=
+  J.fiberEquivOfIntertwines K (f := id) (complexLinearPartRealEquiv h) (fun b v ↦ by
+    simp only [id_eq, complexLinearPartRealEquiv_apply, complexLinearPartTo_apply_apply]) b
 
 private theorem complexLinearPartEquiv_apply (b : B) (v : J.Fiber b) :
     complexLinearPartEquiv h b v =
       (K.fiberEquiv b).symm (J.complexLinearPartTo K b (J.fiberEquiv b v)) :=
-  (rfl)
+  (fiberEquivOfIntertwines_apply J K (f := id) _ _ b v).trans
+    (congrArg (K.fiberEquiv b).symm (complexLinearPartRealEquiv_apply h b (J.fiberEquiv b v)))
 
 /-- `TauCeti.Bundle.ContinuousComplexStructure.complexLinearPartEquiv` sends `v` to
 `(v - K b (J b v)) / 2`. -/
@@ -172,7 +160,7 @@ private theorem complexLinearPartEquiv_apply (b : B) (v : J.Fiber b) :
 theorem fiberEquiv_complexLinearPartEquiv (b : B) (v : J.Fiber b) :
     K.fiberEquiv b (complexLinearPartEquiv h b v) =
       (2⁻¹ : ℝ) • (J.fiberEquiv b v - K b (J b (J.fiberEquiv b v))) := by
-  simp [complexLinearPartEquiv, complexLinearPartTo_apply]
+  simp [complexLinearPartEquiv_apply, complexLinearPartTo_apply]
 
 variable (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ F = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
@@ -182,12 +170,10 @@ variable (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimens
 fibres `G` of `J.Fiber` and `G'` of `K.Fiber`. -/
 theorem continuous_complexLinearPartEquiv :
     Continuous fun p : TotalSpace G J.Fiber ↦
-      TotalSpace.mk' G' p.proj (complexLinearPartEquiv h p.proj p.snd) := by
-  refine ((K.totalSpaceHomeomorph G').symm.continuous.comp
-    ((J.continuous_complexLinearPartTo K).comp (J.totalSpaceHomeomorph G).continuous)).congr
-      fun ⟨b, v⟩ ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, totalSpaceHomeomorph_apply,
-    totalSpaceHomeomorph_symm_apply, complexLinearPartEquiv_apply]
+      TotalSpace.mk' G' p.proj (complexLinearPartEquiv h p.proj p.snd) :=
+  J.continuous_fiberEquivOfIntertwines G K (f := id) _ _ G' <|
+    (J.continuous_complexLinearPartTo K).congr fun q ↦ by
+      simp only [complexLinearPartRealEquiv_apply, id_eq]
 
 /-- **Changing the complex structure does not change the clutching number.** If no nonzero
 vector satisfies `K b (J b v) = v`, then the complex vector bundles `J.Fiber` and `K.Fiber` have
