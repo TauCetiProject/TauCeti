@@ -50,8 +50,9 @@ chart in which this is read. Read in the chart `baseSetChart` at the centre of c
 which is the chart of `A` and is defined on the closure of its domain, it says that the reading of
 a continuous section `s` is `C^k` on a neighbourhood of the point on which its `k`-th derivative
 is little `α`-Hölder
-(`TauCeti.BundleDistribution.isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn`), by the
-Euclidean statement `Distribution.forall_isLocallyMemLittleBesovAt_ofFun_iff`. Near every point
+(`TauCeti.BundleDistribution.isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn`, read in the
+chart of `A` by `TauCeti.FiniteBundleAtlas.isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn`), by
+the Euclidean statement `Distribution.forall_isLocallyMemLittleBesovAt_ofFun_iff`. Near every point
 of the compact closure of the chart image these small-scale bounds glue into one on the chart
 image (`IsCompact.memLittleHolder_domRestrict`), which is the chart condition for `h^{k,α}(V)`.
 Conversely, the chart condition is such a small-scale bound on the open chart image, a
@@ -93,6 +94,30 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
     (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
   (φ : ContDiffBump (0 : E)) {k : ℕ} {α : ℝ≥0}
 
+namespace FiniteBundleAtlas
+
+variable (A) in
+/-- **Reading `c^{k+α}` near a point in a chart of a finite bundle atlas.** For `0 < α < 1` and a
+point `x` of the closure of the domain of chart `i` of `A`, the distributional section of a
+continuous section `s` is `c^{k+α}` near `x` exactly when the chart-`i` reading `A.coord i s` is
+`C^k` on a neighbourhood of `A.chart i x` on which its `k`-th derivative is little `α`-Hölder. -/
+theorem isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn (hα0 : 0 < α) (hα1 : α < 1)
+    {s : ∀ x, V x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) (i : Fin A.n) {x : M}
+    (hx : x ∈ closure (A.dom i)) :
+    BundleTest.IsLocallyMemLittleBesovAt φ (k + α) ∞
+        (BundleDistribution.ofSection 𝓘(ℝ, E) F s) x ↔
+      ∃ N ∈ 𝓝 (A.chart i x), ContDiffOn ℝ k (A.coord i s) N ∧
+        MemLittleHolder α (N.domRestrict (iteratedFDeriv ℝ k (A.coord i s))) := by
+  have hcx : baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i) x = A.chart i x := by
+    rw [coe_baseSetChart, extChartAt_model_apply_eq_chartAt_apply]
+  rw [BundleDistribution.isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn
+    (contMDiffOn_baseSetChart _ _) (contMDiffOn_baseSetChart_symm _ _)
+    (baseSetChart_source_subset _ _) (fun y _ ↦ by rw [coe_baseSetChart]) hα0 hα1 hs
+    (A.closure_dom_subset_baseSetChart_source i hx), hcx, A.localRep_center]
+
+end FiniteBundleAtlas
+
 namespace HolderSection
 
 /-- **The little Hölder–Zygmund space of sections is the little Hölder space.** For
@@ -122,34 +147,14 @@ theorem memLittleBesov_ofSection_toSection_iff_mem_littleHolder (hα0 : 0 < α) 
     refine (A.isCompact_closure_image i).memLittleHolder_domRestrict subset_closure
       fun y hy ↦ ?_
     obtain ⟨x, hx, rfl⟩ := A.closure_image_subset_chart_image_closure_dom i hy
-    set c := baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E)
-      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)
-    have hcx : c x = A.chart i x := by
-      rw [coe_baseSetChart, extChartAt_model_apply_eq_chartAt_apply]
     obtain ⟨N, hN, -, hl⟩ :=
-      (BundleDistribution.isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn
-        (contMDiffOn_baseSetChart _ _)
-        (contMDiffOn_baseSetChart_symm _ _)
-        (baseSetChart_source_subset _ _)
-        (fun y _ ↦ by rw [coe_baseSetChart]) hα0 hα1 hs
-        (A.closure_dom_subset_baseSetChart_source i hx)).1 (h x)
-    rw [hcx] at hN
-    rw [A.localRep_center] at hl
+      (A.isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn φ hα0 hα1 hs i hx).1 (h x)
     exact ⟨N, hN, hl⟩
   · obtain ⟨i, hi⟩ := A.exists_mem_dom x
-    set c := baseSetChart (F →L[ℝ] ℝ) 𝓘(ℝ, E)
-      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) (A.center i)
-    have hcx : c x = A.chart i x := by
-      rw [coe_baseSetChart, extChartAt_model_apply_eq_chartAt_apply]
-    refine (BundleDistribution.isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn
-      (contMDiffOn_baseSetChart _ _)
-      (contMDiffOn_baseSetChart_symm _ _)
-      (baseSetChart_source_subset _ _)
-      (fun y _ ↦ by rw [coe_baseSetChart]) hα0 hα1 hs
-      (A.dom_subset_baseSetChart_source i hi)).2 ?_
+    refine (A.isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn φ hα0 hα1 hs i
+      (subset_closure hi)).2 ?_
     -- The reading of `w` in chart `i` is `C^k` on the open chart image, with little
     -- `α`-Hölder `k`-th derivative there.
-    rw [A.localRep_center, hcx]
     refine ⟨A.image i, (A.image i).isOpen.mem_nhds (A.mem_image.2 ⟨x, hi, rfl⟩),
       ((w : ∀ i : Fin A.n, CkHolderSpaceOn k α (A.image i) F) i).contDiffOn (coord_toSection w i),
       ?_⟩
