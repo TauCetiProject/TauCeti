@@ -349,17 +349,14 @@ theorem exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySup
     ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ, ℝ) ∞ f ∧ HasCompactSupport f ∧
       mextDeriv (RoughForm.ofFunction I f) = (φ : RoughForm I M ℝ 1) := by
   rw [exactCompactlySupportedForms_succ, Submodule.mem_map] at hφ
-  obtain ⟨ψ, hψc, hψ⟩ := hφ
-  have hs := ψ.isSmoothForm
-  rw [RoughForm.eq_ofFunction (ψ : RoughForm I M ℝ 0), isSmoothForm_ofFunction_iff] at hs
-  refine ⟨fun x ↦ (ψ : RoughForm I M ℝ 0) x 0, hs,
+  obtain ⟨ψ, hψc, rfl⟩ := hφ
+  refine ⟨fun x ↦ ψ.val x 0, ψ.contMDiff_apply_zero,
     hasCompactSupport_of_compactlySupportedForms ⟨ψ, hψc⟩ fun x h ↦ ?_, ?_⟩
   · -- The function of `ψ` vanishes wherever `ψ` does.
     beta_reduce
     rw [h]
     exact congrFun ContinuousAlternatingMap.coe_zero _
-  rw [← RoughForm.eq_ofFunction]
-  simpa only [mextDerivₗ_apply] using congrArg Subtype.val hψ
+  rw [mextDerivₗ_apply, ← RoughForm.eq_ofFunction]
 
 namespace compactlySupportedDeRhamCohomology
 

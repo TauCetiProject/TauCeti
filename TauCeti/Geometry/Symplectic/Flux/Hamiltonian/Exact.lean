@@ -13,12 +13,7 @@ public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
 Let `θ` be a one-form on a manifold `M` and `σ = -dθ`, so that `(M, σ, θ)` is an exact symplectic
 manifold when `σ` is nondegenerate. If a diffeotopy `φ_t` has a Hamiltonian `F` for `σ`, read
 along the motion (`TauCeti.Diffeotopy.HasHamiltonian`), then its final diffeomorphism changes `θ`
-by an exact form:
-
-`φ₁^* θ = θ + d g`, `g x = ∫₀¹ (θ_{φ_t x}(∂ₜ φ_t x) - F (x, t)) dt`.
-
-In terms of the velocity field `X_t` and the Hamiltonian `H_t = F_t ∘ φ_t⁻¹` with
-`ι_{X_t} σ = dH_t`, the integrand is `(θ(X_t) - H_t) ∘ φ_t`. The function `g` vanishes at every
+by an exact form: `φ₁^* θ = θ + d g` for a smooth function `g`, which vanishes at every
 point which no `φ_t` moves and at which `F` vanishes at every time
 (`TauCeti.Diffeotopy.HasHamiltonian.exists_mpullback_final_eq_add_mextDerivₗ`). So when the
 diffeotopy and its Hamiltonian are supported in a compact set, `φ₁^* θ - θ` is the differential of
@@ -40,8 +35,8 @@ a compactly supported function
 namespace `TauCeti`).
 Hamiltonian diffeomorphisms of an exact symplectic manifold are thus exact symplectomorphisms;
 this is what makes Hamiltonian images of exact Lagrangians exact
-(`TauCeti.Geometry.Symplectic.Lagrangian.Hamiltonian`), the generators of the Floer complex of an
-exact Lagrangian and its Hamiltonian image.
+(`TauCeti.Geometry.Symplectic.Lagrangian.Hamiltonian`), so that the actions of the generators
+`L ∩ φ(L)` of their Floer complex are defined.
 
 ## Main results
 
@@ -53,6 +48,12 @@ exact Lagrangian and its Hamiltonian image.
 * `TauCeti.SmoothForm.mpullback_sub_mem_exactForms_of_mem_hamiltonianGroup`,
   `SmoothForm.mpullback_sub_mem_exactCompactlySupportedForms_of_mem_compactHamiltonianGroup`:
   the same for the elements of `Ham(M, σ)` and `Ham_c(M, σ)`, in the namespace `TauCeti`.
+
+## Implementation notes
+
+The proof of `TauCeti.Diffeotopy.HasHamiltonian.exists_mpullback_final_eq_add_mextDerivₗ` takes
+`g x = ∫₀¹ (θ_{φ_t x}(∂ₜ φ_t x) - F (x, t)) dt`. In terms of the velocity field `X_t` and the
+Hamiltonian `H_t = F_t ∘ φ_t⁻¹` with `ι_{X_t} σ = dH_t`, the integrand is `(θ(X_t) - H_t) ∘ φ_t`.
 
 ## References
 
@@ -83,7 +84,7 @@ variable {Φ : Diffeotopy J ∞ M} {F : M × unitInterval → ℝ}
 /-- **Hamiltonian isotopies of exact symplectic manifolds are exact.** If `σ = -dθ` and the
 diffeotopy `φ_t` has a Hamiltonian `F` for `σ`, read along the motion, then `φ₁^* θ = θ + d g` for
 a smooth function `g` vanishing at every point `x` which no `φ_t` moves and at which `F (x, t) = 0`
-for all `t`. The proof takes `g x = ∫₀¹ (θ_{φ_t x}(∂ₜ φ_t x) - F (x, t)) dt`. -/
+for all `t`. -/
 theorem HasHamiltonian.exists_mpullback_final_eq_add_mextDerivₗ (hθ : σ = -mextDerivₗ J 1 θ)
     (h : Φ.HasHamiltonian σ F) :
     ∃ g : SmoothForm J M ℝ 0,
@@ -110,8 +111,8 @@ theorem HasHamiltonian.mpullback_final_sub_mem_exactForms (hθ : σ = -mextDeriv
 /-- **Compactly supported Hamiltonian isotopies of exact symplectic manifolds are exact with
 compact support.** If `σ = -dθ`, every `φ_t` is the identity outside a compact set `K` and the
 diffeotopy has a Hamiltonian for `σ`, read along the motion, vanishing at every time outside a
-compact set `L`, then `φ₁^* θ - θ` is the differential of a function supported in `K ∪ L`, although
-`θ` itself need not be compactly supported. -/
+compact set `L`, then `φ₁^* θ - θ` is compactly supported exact, although `θ` itself need not be
+compactly supported. -/
 theorem HasHamiltonian.mpullback_final_sub_mem_exactCompactlySupportedForms [R1Space M]
     (hθ : σ = -mextDerivₗ J 1 θ) (h : Φ.HasHamiltonian σ F) {K L : Set M} (hK : IsCompact K)
     (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ) (hL : IsCompact L)
