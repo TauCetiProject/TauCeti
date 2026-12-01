@@ -12,9 +12,10 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FrameChange
 # Charts of a Lyapunov–Schmidt reduction: the count of overlapping charts and the total count
 
 The solutions seen by a chart of a Lyapunov–Schmidt reduction (`TauCeti.chartSolutions`) are, in
-the uniqueness ball, the configurations at the zeros of its reduced section, and two charts with
-readouts that see the same solutions have corresponding zero sets
-(`TauCeti.chartSolutions_eq_image`, `TauCeti.bijOn_of_chartSolutions_eq`, in
+the uniqueness ball, the configurations at the zeros of its reduced section, and two charts that
+see the same solutions, the first parametrizing them injectively and the second with a readout,
+have corresponding zero sets (`TauCeti.chartSolutions_eq_image`,
+`TauCeti.bijOn_of_chartSolutions_eq`, in
 `TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Chart.Basic`). This file turns these laws into
 statements about the oriented counts of solutions, the local degrees of the reduced sections.
 
@@ -27,9 +28,10 @@ the same local degree when the change preserves orientations
 (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_chartSolutions_eq`): different chart
 images of one solution are neither omitted nor counted twice.
 
-**The total count.** If finitely many charts with readouts see pairwise disjoint sets of solutions
-whose union is a finite set `S`, and the local index of each zero is the value of a sign function
-`σ` at its solution, then the local degrees of the charts add up to `∑_{z ∈ S} σ z`
+**The total count.** If finitely many charts that parametrize their solutions injectively see
+pairwise disjoint sets of solutions whose union is a finite set `S`, and the local index of each
+zero is the value of a sign function `σ` at its solution, then the local degrees of the charts
+add up to `∑_{z ∈ S} σ z`
 (`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum_of_chartSolutions`). This is the
 form in which the oriented count of the solutions of the full equation is assembled from inverse
 charts.
@@ -76,7 +78,7 @@ variable {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   {Ψ₁ : E → X₁ → Z} {U₁ : Opens E} {r₁ : ℝ} {x₁ : E → X₁} {F₁ : C(E, V)}
   {Q₂ : ∀ p, G₂ p} {D₂ N₂ : ∀ p, X₂ → Y₂ p} {e₂ : ∀ p, Y₂ p} {Φ₂ : E → X₂ → V}
   {Ψ₂ : E → X₂ → Z} {U₂ : Opens E} {r₂ : ℝ} {x₂ : E → X₂} {F₂ : C(E, V)}
-  {π₁ π₂ : Z → E} {φ : C(E, E)} {φ' : E → E →L[ℝ] E} {T : E → V →L[ℝ] V}
+  {π₂ : Z → E} {φ : C(E, E)} {φ' : E → E →L[ℝ] E} {T : E → V →L[ℝ] V}
 
 include hV hE in
 /-- **Two charts that see the same solutions give the same count, up to the orientation sign of
@@ -100,7 +102,7 @@ theorem localDegree_restrict_eq_sign_mul_of_chartSolutions_eq {C₁ L₁ C₂ L�
     (hx₂ : ∀ p ∈ U₂, x₂ p ∈ range (Q₂ p) ∧ ‖x₂ p‖ ≤ r₂ ∧ e₂ p + D₂ p (x₂ p) + N₂ p (x₂ p) = 0)
     (hF₂ : ∀ p ∈ U₂, F₂ p = Φ₂ p (x₂ p))
     (hsol : chartSolutions Q₁ D₁ N₁ e₁ Φ₁ Ψ₁ U₁ r₁ = chartSolutions Q₂ D₂ N₂ e₂ Φ₂ Ψ₂ U₂ r₂)
-    (hπ₁ : LeftInvOn π₁ (fun p ↦ Ψ₁ p (x₁ p)) (F₁ ⁻¹' {0} ∩ U₁))
+    (hinj₁ : InjOn (fun p ↦ Ψ₁ p (x₁ p)) (F₁ ⁻¹' {0} ∩ U₁))
     (hπ₂ : LeftInvOn π₂ (fun q ↦ Ψ₂ q (x₂ q)) (F₂ ⁻¹' {0} ∩ U₂))
     (hφ : EqOn φ (fun p ↦ π₂ (Ψ₁ p (x₁ p))) (F₁ ⁻¹' {0} ∩ U₁)) (hZ : (F₁ ⁻¹' {0} ∩ U₁).Finite)
     (hφ' : ∀ p ∈ F₁ ⁻¹' {0} ∩ U₁, HasStrictFDerivAt φ (φ' p) p)
@@ -111,7 +113,7 @@ theorem localDegree_restrict_eq_sign_mul_of_chartSolutions_eq {C₁ L₁ C₂ L�
       s * (o.comap U₁.isOpenEmbedding').localDegree o' hE (F₁.restrict U₁) 0 :=
   o.localDegree_restrict_eq_sign_mul_of_bijOn o' hV hE hZ
     (bijOn_of_chartSolutions_eq hDQ₁ hQ₁ hN₁ hDQ₂ hQ₂ hN₂ hrδ₁ hr₁ hx₁ hF₁ hrδ₂ hr₂ hx₂ hF₂ hsol
-      hπ₁ hπ₂ hφ) hφ' hrel hT hs hsign
+      hinj₁ hπ₂ hφ) hφ' hrel hT hs hsign
 
 include hV hE in
 /-- **Two charts that see the same solutions give the same count.** In the situation of
@@ -131,7 +133,7 @@ theorem localDegree_restrict_eq_of_chartSolutions_eq {C₁ L₁ C₂ L₂ : ℝ�
     (hx₂ : ∀ p ∈ U₂, x₂ p ∈ range (Q₂ p) ∧ ‖x₂ p‖ ≤ r₂ ∧ e₂ p + D₂ p (x₂ p) + N₂ p (x₂ p) = 0)
     (hF₂ : ∀ p ∈ U₂, F₂ p = Φ₂ p (x₂ p))
     (hsol : chartSolutions Q₁ D₁ N₁ e₁ Φ₁ Ψ₁ U₁ r₁ = chartSolutions Q₂ D₂ N₂ e₂ Φ₂ Ψ₂ U₂ r₂)
-    (hπ₁ : LeftInvOn π₁ (fun p ↦ Ψ₁ p (x₁ p)) (F₁ ⁻¹' {0} ∩ U₁))
+    (hinj₁ : InjOn (fun p ↦ Ψ₁ p (x₁ p)) (F₁ ⁻¹' {0} ∩ U₁))
     (hπ₂ : LeftInvOn π₂ (fun q ↦ Ψ₂ q (x₂ q)) (F₂ ⁻¹' {0} ∩ U₂))
     (hφ : EqOn φ (fun p ↦ π₂ (Ψ₁ p (x₁ p))) (F₁ ⁻¹' {0} ∩ U₁)) (hZ : (F₁ ⁻¹' {0} ∩ U₁).Finite)
     (hφ' : ∀ p ∈ F₁ ⁻¹' {0} ∩ U₁, HasStrictFDerivAt φ (φ' p) p)
@@ -142,7 +144,7 @@ theorem localDegree_restrict_eq_of_chartSolutions_eq {C₁ L₁ C₂ L₂ : ℝ�
       (o.comap U₁.isOpenEmbedding').localDegree o' hE (F₁.restrict U₁) 0 :=
   o.localDegree_restrict_eq_of_bijOn o' hV hE hZ
     (bijOn_of_chartSolutions_eq hDQ₁ hQ₁ hN₁ hDQ₂ hQ₂ hN₂ hrδ₁ hr₁ hx₁ hF₁ hrδ₂ hr₂ hx₂ hF₂ hsol
-      hπ₁ hπ₂ hφ) hφ' hrel hT hpos
+      hinj₁ hπ₂ hφ) hφ' hrel hT hpos
 
 end Count
 
@@ -157,16 +159,16 @@ variable {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [∀ i p, AddMonoidHomClass (G i p) (Y i p) (X i)]
   {Q : ∀ i p, G i p} {D N : ∀ i p, X i → Y i p} {e : ∀ i p, Y i p} {Φ : ∀ i, E → X i → V}
   {Ψ : ∀ i, E → X i → Z} {U : ι → Opens E} {r : ι → ℝ} {x : ∀ i, E → X i} {F : ι → C(E, V)}
-  {π : ι → Z → E} {S : Finset Z} {σ : Z → ℤ}
+  {S : Finset Z} {σ : Z → ℤ}
 
 include hV hE in
 /-- **The total count of finitely many charts.** Let finitely many charts `i` of Lyapunov–Schmidt
 reductions, with corrections `x i p` in uniqueness balls of radius `r i ≤ δ i`,
 `C i L i r i < 1`, and reduced sections `F i` with finitely many zeros in `U i`, see pairwise
-disjoint sets of solutions whose union is the finite set `S`. Let each chart record the parameters
-of its solutions by a readout `π i`, and let the local index of each zero be the value at its
-solution of a sign function `σ`. Then the local degrees of the charts add up to
-`∑_{z ∈ S} σ z`: no solution is omitted or counted twice. -/
+disjoint sets of solutions whose union is the finite set `S`. Let each chart parametrize its
+solutions injectively, `p ↦ Ψ i p (x i p)` on the zeros of `F i` in `U i`, and let the local
+index of each zero be the value at its solution of a sign function `σ`. Then the local degrees of
+the charts add up to `∑_{z ∈ S} σ z`: no solution is omitted or counted twice. -/
 theorem sum_localDegree_restrict_eq_sum_of_chartSolutions {C L : ι → ℝ≥0} {δ : ι → ℝ}
     (hDQ : ∀ i p y, D i p (Q i p y) = y) (hQ : ∀ i p y, ‖Q i p y‖ ≤ C i * ‖y‖)
     (hN : ∀ i p, ∀ x ∈ closedBall (0 : X i) (δ i), ∀ y ∈ closedBall (0 : X i) (δ i),
@@ -178,14 +180,14 @@ theorem sum_localDegree_restrict_eq_sum_of_chartSolutions {C L : ι → ℝ≥0}
     (hdisj : Pairwise fun i j ↦ Disjoint (chartSolutions (Q i) (D i) (N i) (e i) (Φ i) (Ψ i) (U i)
       (r i)) (chartSolutions (Q j) (D j) (N j) (e j) (Φ j) (Ψ j) (U j) (r j)))
     (hS : ⋃ i, chartSolutions (Q i) (D i) (N i) (e i) (Φ i) (Ψ i) (U i) (r i) = S)
-    (hπ : ∀ i, LeftInvOn (π i) (fun p ↦ Ψ i p (x i p)) (F i ⁻¹' {0} ∩ U i))
+    (hinj : ∀ i, InjOn (fun p ↦ Ψ i p (x i p)) (F i ⁻¹' {0} ∩ U i))
     (hσ : ∀ i, ∀ p ∈ F i ⁻¹' {0} ∩ U i, o.localIndex o' (F i) p = σ (Ψ i p (x i p))) :
     ∑ i, (o.comap (U i).isOpenEmbedding').localDegree o' hE ((F i).restrict (U i)) 0 =
       ∑ z ∈ S, σ z := by
   have hsol (i : ι) := chartSolutions_eq_image (Ψ := Ψ i) (Φ := Φ i) (hDQ i) (hQ i) (hN i)
     (hrδ i) (hr i) (hx i) (hF i)
   simp only [hsol] at hdisj hS
-  exact o.sum_localDegree_restrict_eq_sum o' hE hV hZ (fun i ↦ (hπ i).injOn) hdisj hS hσ
+  exact o.sum_localDegree_restrict_eq_sum o' hE hV hZ hinj hdisj hS hσ
 
 end Total
 
