@@ -41,19 +41,15 @@ private theorem det_sign (s d : Fin (n + 2)) (i : Fin (n + 1)) :
     Units.coe_neg_one, hs, hi, hd]
   norm_num [pow_add, pow_mul, mul_assoc]
 
--- A power of `-1` depends only on the parity of its exponent.
-private theorem neg_one_pow_eq_of_mod_two {a b : ℕ} (h : a % 2 = b % 2) :
-    (-1 : ℤ) ^ a = (-1) ^ b := by
-  rw [neg_one_pow_eq_pow_mod_two, h, ← neg_one_pow_eq_pow_mod_two]
-
 -- Use the parity of changing the order of two deletions to identify the remaining sign.
 private theorem correction_sign (s d : Fin (n + 2)) (i j : Fin (n + 1)) {e : ℕ}
     (he : e % 2 = ((s.succAbove i).val + (i.predAbove s).val +
       ((d.succAbove j).val + (j.predAbove d).val)) % 2) :
     (-1 : ℤ) ^ e = (-1) ^ (s.val + d.val + i.val + j.val) := by
-  rw [neg_one_pow_eq_of_mod_two he, pow_add, Fin.neg_one_pow_succAbove_add_predAbove,
-    Fin.neg_one_pow_succAbove_add_predAbove, neg_mul_neg, ← pow_add]
-  exact neg_one_pow_eq_of_mod_two (by omega)
+  rw [neg_one_pow_eq_pow_mod_two, he, ← neg_one_pow_eq_pow_mod_two, pow_add,
+    Fin.neg_one_pow_succAbove_add_predAbove, Fin.neg_one_pow_succAbove_add_predAbove,
+    neg_mul_neg, ← pow_add]
+  exact neg_one_pow_congr (by simp only [Nat.even_iff]; omega)
 
 -- Translate the sign of the reordered quantum determinant back to the original coordinates.
 private theorem quantumMinor_snocFin_pair
@@ -77,8 +73,8 @@ private theorem neg_one_pow_smul_sub_eq {x y z : A} {e₁ e₂ e₃ f₁ f₂ f�
     (-1 : ℤ) ^ f₁ • x - (-1 : ℤ) ^ f₂ • y = (-1 : ℤ) ^ f₃ • z := by
   have hh := congrArg ((-1 : ℤ) ^ (e₁ + f₁) • ·) h
   simp only [smul_sub, smul_smul, ← pow_add] at hh
-  rwa [neg_one_pow_eq_of_mod_two h₂, h₃,
-    neg_one_pow_eq_of_mod_two (show (e₁ + f₁ + e₁) % 2 = f₁ % 2 by omega)] at hh
+  rwa [neg_one_pow_congr (m := e₁ + f₁ + e₂) (n := f₂) (by simp only [Nat.even_iff]; omega), h₃,
+    neg_one_pow_congr (m := e₁ + f₁ + e₁) (n := f₁) (by simp only [Nat.even_iff]; omega)] at hh
 
 -- The vanishing of an alternating difference does not depend on the signs, provided the two
 -- products keep the same relative sign.
@@ -87,13 +83,8 @@ private theorem neg_one_pow_smul_sub_eq_zero {x y : A} {e₁ e₂ f₁ f₂ : �
     (-1 : ℤ) ^ f₁ • x - (-1 : ℤ) ^ f₂ • y = 0 := by
   have hh := congrArg ((-1 : ℤ) ^ (e₁ + f₁) • ·) h
   simp only [smul_sub, smul_smul, ← pow_add, smul_zero] at hh
-  rwa [neg_one_pow_eq_of_mod_two he,
-    neg_one_pow_eq_of_mod_two (show (e₁ + f₁ + e₁) % 2 = f₁ % 2 by omega)] at hh
-
--- Reading position `i` of the identity tuple with `s` deleted gives `s.succAbove i`.
-private theorem removeNth_id_apply (s : Fin (n + 2)) (i : Fin (n + 1)) :
-    s.removeNth id i = s.succAbove i := by
-  simp only [Fin.removeNth_apply, id_eq]
+  rwa [neg_one_pow_congr (m := e₁ + f₁ + e₂) (n := f₂) (by simp only [Nat.even_iff]; omega),
+    neg_one_pow_congr (m := e₁ + f₁ + e₁) (n := f₁) (by simp only [Nat.even_iff]; omega)] at hh
 
 -- Move the two deleted rows to the final two positions and the deleted column to the last.
 private theorem jacobi_ordering (s d : Fin (n + 2)) (i : Fin (n + 1)) :
@@ -131,14 +122,13 @@ row and column in the original coordinates are `s.succAbove i` and `d.succAbove 
 theorem quantumComatrix_jacobi [HasUniqueDiv A]
     (E : Matrix (Fin (n + 2)) (Fin (n + 2)) A) (hE : E.HasMatrixUnitLieRelations) (u : K)
     (s d : Fin (n + 2)) (i j : Fin (n + 1)) :
-    let r := s.succAbove i
-    let c := d.succAbove j
-    E.quantumComatrix (u + 1) d s * E.quantumComatrix u c r -
-      E.quantumComatrix (u + 1) d r * E.quantumComatrix u c s =
+    E.quantumComatrix (u + 1) d s * E.quantumComatrix u (d.succAbove j) (s.succAbove i) -
+      E.quantumComatrix (u + 1) d (s.succAbove i) * E.quantumComatrix u (d.succAbove j) s =
       (-1 : ℤ) ^ (s.val + d.val + i.val + j.val) •
         (E.quantumMinor (u + 1) id id *
           E.quantumMinor u (i.removeNth (s.removeNth id)) (j.removeNth (d.removeNth id))) := by
-  intro r c
+  set r := s.succAbove i
+  set c := d.succAbove j
   let a := i.removeNth (s.removeNth id)
   let C : Fin (n + 2) → Fin (n + 2) := Fin.snoc (d.removeNth id) d
   let R : Fin (n + 2) → Fin (n + 2) := Fin.snoc (Fin.snoc a r) s
@@ -159,7 +149,7 @@ theorem quantumComatrix_jacobi [HasUniqueDiv A]
   rw [hinit] at h
   have hra : Fin.snoc a r = Fin.snoc (α := fun _ ↦ Fin (n + 2))
       (i.removeNth (s.removeNth id)) ((s.removeNth id) i) := by
-    rw [removeNth_id_apply]
+    rw [Fin.removeNth_apply, id_eq]
   have hdet : E.quantumMinor (u + 1) R C = _ :=
     (congrArg₂ (E.quantumMinor (u + 1)) hR hC).trans
       (quantumMinor_snocFin_pair E hE (u + 1) s d i)
@@ -189,7 +179,7 @@ theorem quantumComatrix_jacobi_same_row [HasUniqueDiv A]
   simp only [hcomp, Fin.removeNth_last, C, Fin.init_snoc] at h
   have hra : Fin.snoc a r = Fin.snoc (α := fun _ ↦ Fin (n + 2))
       (i.removeNth (s.removeNth id)) ((s.removeNth id) i) := by
-    rw [removeNth_id_apply]
+    rw [Fin.removeNth_apply, id_eq]
   rw [hra, jacobi_snoc_swap s i] at h
   simp only [quantumMinor_snoc_removeNth_left, smul_mul_assoc, mul_smul_comm,
     smul_smul, ← pow_add] at h
