@@ -80,7 +80,7 @@ noncomputable def semilinearMap (f : M →ₛₗ[a] M') :
 @[simp]
 theorem semilinearMap_algebraMap (f : M →ₛₗ[a] M') (r : R) :
     semilinearMap f (algebraMap R _ r) = algebraMap R' _ (a r) := by
-  -- Under Algebra.compHom _ a, lgebraMap R _ r is  r embedded into the target.
+  -- Under `Algebra.compHom _ a`, `algebraMap R _ r` is `a r` embedded into the target.
   let : Algebra R (_root_.ExteriorAlgebra R' M') := Algebra.compHom _ a
   exact (_root_.ExteriorAlgebra.lift R _).commutes r
 
