@@ -341,6 +341,23 @@ theorem exactCompactlySupportedForms_le_compactlySupportedClosedForms (k : ℕ) 
       have h := (compactlySupportedForms.mextDerivₗ I M k ⟨ψ, hψ⟩).property
       rwa [compactlySupportedForms.coe_mextDerivₗ] at h
 
+/-- A compactly supported exact smooth real one-form is the differential of a smooth compactly
+supported real function. This is the compactly supported analogue of
+`TauCeti.exists_contMDiff_mextDeriv_eq_of_mem_exactForms`. -/
+theorem exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms
+    {φ : SmoothForm I M ℝ 1} (hφ : φ ∈ exactCompactlySupportedForms I M 1) :
+    ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ, ℝ) ∞ f ∧ HasCompactSupport f ∧
+      mextDeriv (RoughForm.ofFunction I f) = (φ : RoughForm I M ℝ 1) := by
+  rw [exactCompactlySupportedForms_succ, Submodule.mem_map] at hφ
+  obtain ⟨ψ, hψc, rfl⟩ := hφ
+  refine ⟨fun x ↦ ψ.val x 0, ψ.contMDiff_apply_zero,
+    hasCompactSupport_of_compactlySupportedForms ⟨ψ, hψc⟩ fun x h ↦ ?_, ?_⟩
+  · -- The function of `ψ` vanishes wherever `ψ` does.
+    beta_reduce
+    rw [h]
+    exact congrFun ContinuousAlternatingMap.coe_zero _
+  rw [mextDerivₗ_apply, ← RoughForm.eq_ofFunction]
+
 namespace compactlySupportedDeRhamCohomology
 
 /-- The compactly supported cohomology class of a compactly supported closed form. -/
