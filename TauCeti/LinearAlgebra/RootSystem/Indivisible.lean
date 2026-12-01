@@ -185,10 +185,17 @@ theorem exists_isIndivisible_root_eq_two_smul {i : ι} (hi : ¬ P.IsIndivisible 
   refine ⟨j, fun k hk ↦ ?_, hj⟩
   have h8 : algebraMap ℤ R (P.pairingIn ℤ i k) = algebraMap ℤ R 8 := by
     rw [algebraMap_pairingIn, ← root_coroot_eq_pairing, hj, hk]
-    simp [smul_smul]
-    norm_num
+    norm_num [smul_smul]
   have hmem := P.pairingIn_pairingIn_mem_set_of_isCrystallographic i k
   simp [(algebraMap ℤ R).injective_int h8] at hmem
+
+/-- In a finite crystallographic root pairing, every root is an indivisible root or twice one. -/
+theorem exists_isIndivisible_root_eq_or_eq_two_smul (i : ι) :
+    ∃ j : {i // P.IsIndivisible i}, P.root i = P.root j ∨ P.root i = (2 : R) • P.root j := by
+  by_cases hi : P.IsIndivisible i
+  · exact ⟨⟨i, hi⟩, .inl rfl⟩
+  · obtain ⟨j, hj, h⟩ := P.exists_isIndivisible_root_eq_two_smul hi
+    exact ⟨⟨j, hj⟩, .inr h⟩
 
 /-- In a finite crystallographic root pairing over a domain of characteristic zero, the
 indivisible subsystem is reduced. -/
@@ -230,11 +237,9 @@ theorem span_root_indivisible :
   · rintro - ⟨i, rfl⟩
     exact ⟨i, rfl⟩
   · rintro - ⟨i, rfl⟩
-    by_cases hi : P.IsIndivisible i
-    · exact subset_span ⟨⟨i, hi⟩, rfl⟩
-    · obtain ⟨j, hj, h⟩ := P.exists_isIndivisible_root_eq_two_smul hi
-      rw [h]
-      exact smul_mem _ _ (subset_span ⟨⟨j, hj⟩, rfl⟩)
+    obtain ⟨j, h | h⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul i <;> rw [h]
+    · exact subset_span ⟨j, rfl⟩
+    · exact smul_mem _ _ (subset_span ⟨j, rfl⟩)
 
 /-- The indivisible subsystem has the same reflections as the root pairing: the reflection at
 `2α` is the reflection at `α`. -/
@@ -247,10 +252,9 @@ theorem range_reflection_indivisible : range P.indivisible.reflection = range P.
   · rintro - ⟨i, rfl⟩
     exact ⟨i, (P.indivisible_reflection i).symm⟩
   · rintro - ⟨i, rfl⟩
-    by_cases hi : P.IsIndivisible i
-    · exact ⟨⟨i, hi⟩, P.indivisible_reflection _⟩
-    · obtain ⟨j, hj, h⟩ := P.exists_isIndivisible_root_eq_two_smul hi
-      exact ⟨⟨j, hj⟩, by rw [indivisible_reflection, P.reflection_eq_of_root_eq_smul h]⟩
+    obtain ⟨j, h | h⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul i
+    · exact ⟨j, by rw [indivisible_reflection, P.root.injective h]⟩
+    · exact ⟨j, by rw [indivisible_reflection, P.reflection_eq_of_root_eq_smul h]⟩
 
 /-- The indivisible subsystem has the same Weyl group as the root pairing, as a group of linear
 automorphisms of the weight space. -/
@@ -264,12 +268,11 @@ base of the indivisible subsystem. -/
 theorem root_mem_or_neg_mem_closure_indivisible (b : P.indivisible.Base) (i : ι) :
     P.root i ∈ AddSubmonoid.closure (P.indivisible.root '' b.support) ∨
       -P.root i ∈ AddSubmonoid.closure (P.indivisible.root '' b.support) := by
-  by_cases hi : P.IsIndivisible i
-  · rw [← P.indivisible_root ⟨i, hi⟩]
-    exact b.root_mem_or_neg_mem ⟨i, hi⟩
-  · obtain ⟨j, hj, h⟩ := P.exists_isIndivisible_root_eq_two_smul hi
-    rw [h, two_smul, neg_add, ← P.indivisible_root ⟨j, hj⟩]
-    exact (b.root_mem_or_neg_mem ⟨j, hj⟩).imp (fun h ↦ add_mem h h) fun h ↦ add_mem h h
+  obtain ⟨j, h | h⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul i
+  · rw [h, ← P.indivisible_root j]
+    exact b.root_mem_or_neg_mem j
+  · rw [h, two_smul, neg_add, ← P.indivisible_root j]
+    exact (b.root_mem_or_neg_mem j).imp (fun h ↦ add_mem h h) fun h ↦ add_mem h h
 
 end Crystallographic
 
@@ -288,16 +291,16 @@ theorem span_coroot_indivisible :
   · rintro - ⟨i, rfl⟩
     exact ⟨i, rfl⟩
   · rintro - ⟨i, rfl⟩
-    by_cases hi : P.IsIndivisible i
-    · exact subset_span ⟨⟨i, hi⟩, rfl⟩
+    obtain ⟨j, h | h⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul i
+    · rw [P.root.injective h]
+      exact subset_span ⟨j, rfl⟩
     · have : HasUniqueDiv M := .of_isTorsionFree K M
       have : HasUniqueDiv N := .of_isTorsionFree K N
-      obtain ⟨j, hj, h⟩ := P.exists_isIndivisible_root_eq_two_smul hi
       have hc : P.coroot j = (2 : K) • P.coroot i := coroot_eq_smul_coroot_iff.mpr h
       have hc' : P.coroot i = (2 : K)⁻¹ • P.coroot j := by
         rw [hc, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
       rw [hc']
-      exact smul_mem _ _ (subset_span ⟨⟨j, hj⟩, rfl⟩)
+      exact smul_mem _ _ (subset_span ⟨j, rfl⟩)
 
 /-- Over a field, the indivisible subsystem of a finite crystallographic root system is a root
 system. -/
