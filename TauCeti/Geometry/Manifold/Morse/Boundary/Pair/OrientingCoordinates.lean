@@ -114,7 +114,8 @@ private theorem injective_prod_pairComparison
   rw [injective_iff_map_eq_zero]
   intro v hv
   obtain ⟨hv₁, hv₂⟩ := Prod.mk_eq_zero.1 hv
-  have hvk : v ∈ LinearMap.ker (hX₀.pairComparison hX₁ φp φr y).toLinearMap := hv₂
+  have hvk : v ∈ LinearMap.ker (hX₀.pairComparison hX₁ φp φr y).toLinearMap :=
+    LinearMap.mem_ker.2 hv₂
   obtain ⟨a, ha⟩ := (finrank_eq_one_iff_of_ne_zero' (b 0) (b.ne_zero 0)).1
     (finrank_ker_pairComparison hC hk) ⟨v, hvk⟩
   have hv' : v = a • (b 0 : {i // φp.weight i < 0} → ℝ) := (congrArg Subtype.val ha).symm
@@ -190,7 +191,9 @@ theorem eventually_pairIntersectionOrientation_eq_iff_mvfderiv_pos
   set F₀ : ({i // φp.weight i < 0} → ℝ) ≃L[ℝ] ℝ × ({i // φr.weight i < 0} → ℝ) :=
     (LinearEquiv.ofInjectiveOfFinrankEq (Λ x).toLinearMap hinj hdim).toContinuousLinearEquiv
   have hF₀ : (F₀ : ({i // φp.weight i < 0} → ℝ) →L[ℝ] ℝ × ({i // φr.weight i < 0} → ℝ)) = Λ x :=
-    ContinuousLinearMap.ext fun _ ↦ rfl
+    ContinuousLinearMap.ext fun v ↦ by
+      simp only [F₀, ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv',
+        ← LinearEquiv.coe_coe, LinearEquiv.coe_ofInjectiveOfFinrankEq, ContinuousLinearMap.coe_coe]
   set o := (Basis.singleton (Fin 1) ℝ).orientation.prod or (finrank_self ℝ) hcr
   -- At `x` the isomorphism carries `op` to `[ℝ][or]`, since `b₀ 0` is positive.
   have hsign : Orientation.map (Fin (1 + manifoldMorseIndex 𝓘(ℝ, E) f₁ r))
@@ -277,9 +280,6 @@ private theorem exists_orientingCoordinate (h : IsMorseSmalePair hX₀ hX₁)
             0 < mvfderiv 𝓘(ℝ, E) (ℓ ∘ q) z (hX₀.unstableFrame φp z (b 0))) := by
   obtain ⟨q, hxq, hq, hs⟩ := h.exists_isSliceChart_unstableSet_inter_stableSet hf₀ hx
   have hL := finrank_span_mtangentConeAt_inf_eq_one h hf₀ hk hx
-  have : FiniteDimensional ℝ ↥(Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
-      (hX₀.flow.unstableSet p) x) ⊓ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
-        (hX₁.flow.stableSet r) x)) := Module.finite_of_finrank_eq_succ hL
   have hC₀ := surjective_pairComparison hφp hφr h hf₀ hx
   -- A positive vector `b₀ 0` of the kernel at `x`, and its image `τ` tangent to the intersection.
   set b₀ := (hX₀.pairIntersectionOrientation hX₁ φp φr op or hk x hC₀).someBasis
@@ -295,11 +295,9 @@ private theorem exists_orientingCoordinate (h : IsMorseSmalePair hX₀ hX₁)
   -- Read in the chart, `τ` is a nonzero vector `u` of the model line.
   obtain ⟨u, hu⟩ : ∃ u : E, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q x τ = u := ⟨_, rfl⟩
   have huL : u ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p) x) ⊓
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet r) x) := by
-    rw [hs.span_mtangentConeAt_eq_comap (by simp) hq
-      (Submodule.isClosed_of_finiteDimensional _) hxq hx] at hτ
-    rw [← hu]
-    exact hτ
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet r) x) :=
+    hu ▸ hs.mfderiv_mem_of_mem_span (by simp) hq (Submodule.isClosed_of_finiteDimensional _) hxq hx
+      hτ
   have hqd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) q x :=
     (contMDiffAt_of_mem_maximalAtlas hq hxq).mdifferentiableAt (by simp)
   -- The derivative of the chart is invertible.
@@ -361,11 +359,12 @@ theorem exists_isOrientingCoordinates (h : IsMorseSmalePair hX₀ hX₁)
   · exact fun z hz z' hz' hzz' ↦
       Subtype.ext (hinj x ⟨hVq x hz, z.property⟩ ⟨hVq x hz', z'.property⟩ hzz')
   · -- Both coordinates increase along a positive vector of the kernel at `z`.
-    set b := (hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z (hC z)).someBasis
-      (by rw [Fintype.card_fin, finrank_ker_pairComparison (hC z) hk])
+    have hcard : Fintype.card (Fin 1) =
+        finrank ℝ (LinearMap.ker (hX₀.pairComparison hX₁ φp φr z).toLinearMap) := by
+      rw [Fintype.card_fin, finrank_ker_pairComparison (hC z) hk]
+    set b := (hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z (hC z)).someBasis hcard
     have hb := Orientation.someBasis_orientation
-      (hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z (hC z))
-      (by rw [Fintype.card_fin, finrank_ker_pairComparison (hC z) hk])
+      (hX₀.pairIntersectionOrientation hX₁ φp φr op or hk z (hC z)) hcard
     exact (eventually_nhds_subtype_iff S z (fun w ↦ (ℓ x ∘ q x) z < (ℓ x ∘ q x) w ↔
       (ℓ y ∘ q y) z < (ℓ y ∘ q y) w)).2
       (eventually_lt_iff_lt_of_mvfderiv_pos hφp hφr h hf₀ hk z.property

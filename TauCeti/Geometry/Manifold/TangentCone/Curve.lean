@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 import Mathlib.Analysis.Calculus.DerivativeTest
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
 # The order along a curve flattened by a slice chart
@@ -37,8 +37,6 @@ pointwise.
 * `TauCeti.IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos`: two functions with positive
   derivative along a tangent vector of a curve flattened by a slice chart induce the same order
   near the point.
-* `TauCeti.IsSliceChart.injOn_comp`: a linear form nonzero on the line, read in the slice chart,
-  is injective along the curve.
 -/
 
 public section
@@ -51,27 +49,6 @@ namespace TauCeti
 variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace M]
   [ChartedSpace E M] {n : ℕ∞ω} {q : OpenPartialHomeomorph M E} {z : M}
 
-/-- A function differentiable at a point `z` of the source of a chart `q` of the maximal atlas,
-read in `q`, is differentiable at `q z`, and its derivative there, applied to the image `u` of a
-tangent vector `τ` under the derivative of `q`, is its derivative along `τ`. -/
-private theorem mvfderiv_apply_eq_fderiv_comp_symm (hn : n ≠ 0)
-    (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) (hz : z ∈ q.source) {g : M → ℝ}
-    (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g z) {τ : TangentSpace 𝓘(ℝ, E) z} {u : E}
-    (hu : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q z τ = u) :
-    DifferentiableAt ℝ (g ∘ q.symm) (q z) ∧
-      mvfderiv 𝓘(ℝ, E) g z τ = fderiv ℝ (g ∘ q.symm) (q z) u := by
-  have hqd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) q z :=
-    (contMDiffAt_of_mem_maximalAtlas hq hz).mdifferentiableAt hn
-  have hsd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) q.symm (q z) :=
-    (contMDiffAt_symm_of_mem_maximalAtlas hq (q.map_source hz)).mdifferentiableAt hn
-  have hGd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (g ∘ q.symm) (q z) :=
-    hg.comp_of_eq (x := q z) hsd (q.left_inv hz)
-  have hloc : g =ᶠ[𝓝 z] (g ∘ q.symm) ∘ q := by
-    filter_upwards [q.open_source.mem_nhds hz] with w hw
-    simp [q.left_inv hw]
-  refine ⟨mdifferentiableAt_iff_differentiableAt.1 hGd, ?_⟩
-  rw [hloc.mvfderiv_eq, mvfderiv_comp_apply z hGd hqd, mvfderiv_eq_fderiv_apply, hu]
-
 /-- Along the line `t ↦ q z + t • u` of the chart `q`, with `u` the image of a tangent vector `τ`
 under the derivative of `q`, a function with positive derivative along `τ` lies above its value at
 `z` exactly for `t > 0`, near `t = 0`. -/
@@ -80,7 +57,12 @@ private theorem eventually_lt_comp_symm_iff (hn : n ≠ 0)
     (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) g z) {τ : TangentSpace 𝓘(ℝ, E) z} {u : E}
     (hu : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q z τ = u) (hgτ : 0 < mvfderiv 𝓘(ℝ, E) g z τ) :
     ∀ᶠ t in 𝓝 (0 : ℝ), (g z < g (q.symm (q z + t • u)) ↔ 0 < t) := by
-  obtain ⟨hGd, hgu⟩ := mvfderiv_apply_eq_fderiv_comp_symm hn hq hz hg hu
+  have hq₁ := IsManifold.maximalAtlas_subset_of_le (ENat.one_le_iff_ne_zero_withTop.2 hn) hq
+  have hGd : DifferentiableAt ℝ (g ∘ q.symm) (q z) :=
+    mdifferentiableAt_iff_differentiableAt.1 <| hg.comp_of_eq (x := q z)
+      (mdifferentiableAt_symm_of_mem_maximalAtlas hq₁ (q.map_source hz)) (q.left_inv hz)
+  have hgu := mvfderiv_apply_eq_fderiv_comp_symm hq₁ hz g τ
+  rw [hu] at hgu
   set h : ℝ → ℝ := fun t ↦ g (q.symm (q z + t • u))
   have hline : HasDerivAt (fun t : ℝ ↦ q z + t • u) u 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add (q z)
@@ -110,26 +92,20 @@ theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos [IsManifold 𝓘(ℝ, 
   have : FiniteDimensional ℝ L := Module.finite_of_finrank_eq_succ hL
   obtain ⟨u, hu⟩ : ∃ u : E, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q z τ = u := ⟨_, rfl⟩
   -- The image `u` of `τ` in the chart is a nonzero vector of the line `L`.
-  have huL : u ∈ L := by
-    rw [hs.span_mtangentConeAt_eq_comap hn hq (Submodule.isClosed_of_finiteDimensional L) hz
-      hzs] at hτ
-    rw [← hu]
-    exact hτ
+  have huL : u ∈ L :=
+    hu ▸ hs.mfderiv_mem_of_mem_span hn hq (Submodule.isClosed_of_finiteDimensional L) hz hzs hτ
   have hu0 : u ≠ 0 := by
     rintro rfl
-    rw [(mvfderiv_apply_eq_fderiv_comp_symm hn hq hz hg hu).2, map_zero] at hgτ
+    rw [mvfderiv_apply_eq_fderiv_comp_symm
+      (IsManifold.maximalAtlas_subset_of_le (ENat.one_le_iff_ne_zero_withTop.2 hn) hq)
+      hz g τ, hu, map_zero] at hgτ
     exact hgτ.false
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu0
   -- Near `z`, the points of `s` are read in the chart as `q z + t • u` with `t = ℓ (q w - q z)`.
   have hpar : ∀ w ∈ q.source, w ∈ s → q.symm (q z + ℓ (q w - q z) • u) = w := by
     intro w hw hws
-    have hd : q w - q z ∈ L :=
-      L.sub_mem ((isSliceChart_iff.1 hs w hw).1 hws) ((isSliceChart_iff.1 hs z hz).1 hzs)
-    obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨u, huL⟩ : L)
-      (by simpa using hu0)).1 hL ⟨_, hd⟩
-    have hc' : c • u = q w - q z := congrArg Subtype.val hc
-    have hcℓ : ℓ (q w - q z) = c := by rw [← hc', map_smul, hℓ, smul_eq_mul, mul_one]
-    rw [hcℓ, hc', add_sub_cancel, q.left_inv hw]
+    obtain ⟨c, hc⟩ := hs.exists_sub_eq_smul hL huL hu0 ⟨hw, hws⟩ ⟨hz, hzs⟩
+    rw [hc, map_smul, hℓ, smul_eq_mul, mul_one, ← hc, add_sub_cancel, q.left_inv hw]
   have ht : Tendsto (fun w ↦ ℓ (q w - q z)) (𝓝 z) (𝓝 0) := by
     have hc : ContinuousAt (fun w ↦ ℓ (q w - q z)) z :=
       ℓ.continuous.continuousAt.comp ((q.continuousAt hz).sub continuousAt_const)
@@ -139,29 +115,5 @@ theorem IsSliceChart.eventually_lt_iff_lt_of_mvfderiv_pos [IsManifold 𝓘(ℝ, 
     nhdsWithin_le_nhds (q.open_source.mem_nhds hz), self_mem_nhdsWithin] with w ⟨h₁, h₂⟩ hw hws
   rw [hpar w hw hws] at h₁ h₂
   rw [h₁, h₂]
-
-omit [ChartedSpace E M] in
-/-- **A linear form nonzero on the line is injective along the curve.** If a chart `q` flattens `s`
-onto a line `L`, a linear form `ℓ` that does not vanish on `L` is injective on the points of `s` in
-the source of `q`, read in `q`. -/
-theorem IsSliceChart.injOn_comp {L : Submodule ℝ E} {s : Set M}
-    (hs : IsSliceChart q (L : Set E) s) (hL : Module.finrank ℝ L = 1) {ℓ : E →L[ℝ] ℝ} {u : E}
-    (huL : u ∈ L) (hℓu : ℓ u ≠ 0) : InjOn (ℓ ∘ q) (q.source ∩ s) := by
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    exact hℓu (map_zero ℓ)
-  rintro w ⟨hw, hws⟩ w' ⟨hw', hws'⟩ hww'
-  have hd : q w - q w' ∈ L :=
-    L.sub_mem ((isSliceChart_iff.1 hs w hw).1 hws) ((isSliceChart_iff.1 hs w' hw').1 hws')
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨u, huL⟩ : L)
-    (by simpa using hu0)).1 hL ⟨_, hd⟩
-  have hc' : c • u = q w - q w' := congrArg Subtype.val hc
-  have hc0 : c = 0 := by
-    have h := congrArg ℓ hc'
-    rw [comp_apply, comp_apply] at hww'
-    rw [map_smul, map_sub, sub_eq_zero.2 hww', smul_eq_mul] at h
-    exact (mul_eq_zero.1 h).resolve_right hℓu
-  rw [hc0, zero_smul, eq_comm, sub_eq_zero] at hc'
-  exact q.injOn hw hw' hc'
 
 end TauCeti
