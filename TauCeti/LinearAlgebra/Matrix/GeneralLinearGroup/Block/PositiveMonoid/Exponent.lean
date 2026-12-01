@@ -64,7 +64,7 @@ integral coefficient lattice is rescaled.
 
 public section
 
-open Matrix DoubleCoset OrderDual
+open Matrix DoubleCoset
 
 namespace TauCeti
 
@@ -88,9 +88,9 @@ theorem comp_eq_of_mem_doubleCoset_blockCocharacter (hπ : Irreducible π)
       (GeneralLinearGroup.map (n := I) (algebraMap O L)).range) :
     a ∘ b = a' ∘ b := by
   -- List the indices block by block: then `b ∘ σ` is antitone, so `a ∘ b ∘ σ` is monotone.
-  set f : Fin (Fintype.card I) → βᵒᵈ := toDual ∘ b ∘ (Fintype.equivFin I).symm
-  set σ : Fin (Fintype.card I) ≃ I := (Tuple.sort f).trans (Fintype.equivFin I).symm
-  have hσ : Antitone (b ∘ σ) := monotone_toDual_comp_iff.mp (Tuple.monotone_sort f)
+  set σ : Fin (Fintype.card I) ≃ I :=
+    (Tuple.sortDesc (b ∘ (Fintype.equivFin I).symm)).trans (Fintype.equivFin I).symm
+  have hσ : Antitone (b ∘ σ) := Tuple.antitone_sortDesc (b ∘ (Fintype.equivFin I).symm)
   -- Reindexing along `σ` preserves the integral points and turns `ν_c(ϖ)` into the diagonal
   -- matrix `diag(ϖ ^ c (b (σ j)))`.
   have hreindex (c : β → ℤ) (hc : g ∈ doubleCoset (blockCocharacter b ϖ c)
@@ -161,8 +161,8 @@ noncomputable def positiveParahoricExponent (hK : K ≤ Ring.jacobson O) (hπ : 
     (hϖ : algebraMap O L π = ϖ) : positiveParahoricMonoid b K ϖ →* Multiplicative (I → ℤ) where
   toFun g := .ofAdd ((exists_antitone_map_mul_blockCocharacter_mul_map_eq hK hϖ g).choose ∘ b)
   map_one' := by
-    rw [choose_comp_eq hK hπ hϖ (q₁ := 1) (q₂ := 1) (a := 0) antitone_const (by simp)]
-    rfl
+    rw [choose_comp_eq hK hπ hϖ (q₁ := 1) (q₂ := 1) (a := 0) antitone_const (by simp),
+      Pi.zero_comp, ofAdd_zero]
   map_mul' g h := by
     obtain ⟨a, ha, q₁, -, q₂, hq₂, hg⟩ :=
       exists_antitone_map_mul_blockCocharacter_mul_map_eq hK hϖ g
@@ -177,9 +177,8 @@ noncomputable def positiveParahoricExponent (hK : K ≤ Ring.jacobson O) (hπ : 
         GeneralLinearGroup.map (algebraMap O L) q₄) hp
       simp only [map_mul, mul_assoc] at this ⊢
       exact this.symm
-    rw [choose_comp_eq hK hπ hϖ (ha.add ha') hgh, choose_comp_eq hK hπ hϖ ha hg,
-      choose_comp_eq hK hπ hϖ ha' hh]
-    rfl
+    rw [choose_comp_eq hK hπ hϖ (a := a + a') (ha.add ha') hgh, choose_comp_eq hK hπ hϖ ha hg,
+      choose_comp_eq hK hπ hϖ ha' hh, Pi.add_comp, ofAdd_add]
 
 variable (hK : K ≤ Ring.jacobson O) (hπ : Irreducible π) (hϖ : algebraMap O L π = ϖ)
 
