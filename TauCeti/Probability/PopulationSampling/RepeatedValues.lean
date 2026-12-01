@@ -38,9 +38,10 @@ and twice that extended total variation distance.
 
 ## Main statements
 
-* `iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_pair` and
+* `iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_pair`,
+  `tvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair`, and
   `etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair`: the exact event
-  excess and extended total variation for `m ≤ n` with precisely one pair of equal labels;
+  excess and both total variation distances for `m ≤ n` with precisely one pair of equal labels;
 * `iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_le_of_not_injective`,
   `iSup_sampleWithReplacement_sub_sampleWithoutReplacement_dirac_le_of_not_injective`: the
   repeated-value bound on the largest event excess, in both directions;
@@ -141,6 +142,23 @@ theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_p
   let _ := isProbabilityMeasure_sampleWithReplacement (ι := ι) (Measure.dirac x)
   rw [etvDist_eq_two_mul_iSup_sub (by rw [measure_univ, measure_univ]),
     iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_pair hab hxab hx hmn]
+
+/-- The real total variation distance for a labeled population with exactly one repeated pair. -/
+theorem tvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    [MeasurableSingletonClass α] {a b : κ} (hab : a ≠ b) (hxab : x a = x b)
+    (hx : Set.InjOn x {b}ᶜ)
+    (hmn : Fintype.card ι ≤ Fintype.card κ) :
+    tvDist (sampleWithoutReplacement (ι := ι) (Measure.dirac x))
+        (sampleWithReplacement (ι := ι) (Measure.dirac x)) =
+      let p : ℝ := (Fintype.card κ).descFactorial (Fintype.card ι) /
+        (Fintype.card κ : ℝ) ^ Fintype.card ι
+      let t : ℝ := (Fintype.card ι).descFactorial 2 / (Fintype.card κ).descFactorial 2
+      2 * (1 - p - t * min p (1 - p)) := by
+  rw [tvDist, etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    hab hxab hx hmn,
+    ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+  dsimp only
+  rw [ENNReal.toReal_ofReal (one_sub_descFactorial_div_pow_sub_mul_min_nonneg _ _)]
 
 section Bound
 

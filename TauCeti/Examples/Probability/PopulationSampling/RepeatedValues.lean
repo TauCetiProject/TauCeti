@@ -208,6 +208,16 @@ theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_decide_eq_t
   norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
   rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
 
+/-- With two draws from `(false, false, true)`, the real total variation distance is `4/9`. -/
+theorem tvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_decide_eq_two_fin_three :
+    let x := fun i : Fin 3 ↦ decide (i = 2)
+    tvDist (sampleWithoutReplacement (ι := Fin 2) (Measure.dirac x))
+      (sampleWithReplacement (ι := Fin 2) (Measure.dirac x)) = 4 / 9 := by
+  intro x
+  rw [tvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := 0) (b := 1) (by decide) (by decide) injOn_decide_eq_two_fin_three (by decide)]
+  norm_num [Nat.descFactorial]
+
 /-- **The one-pair excess for `n = m = 4`.** Here `p = 24/256 = 3/32`, `t = 1`, and the largest
 event excess of sampling the one-pair population `update id 1 0` without replacement over sampling
 it with replacement is `1 - 3/32 - 3/32 = 13/16`. -/
