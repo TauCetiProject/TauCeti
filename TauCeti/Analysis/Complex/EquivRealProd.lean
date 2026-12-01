@@ -16,9 +16,11 @@ import Mathlib.Analysis.Normed.Module.Connected
 A statement about maps on `ℝ × ℝ` is often proved by reading the domain as `ℂ` through
 `Complex.equivRealProdCLM`. Vanishing to order `n` at `z₀`, measured by `‖z - z₀‖ⁿ`, is then
 vanishing to order `n` at the corresponding point in the complex coordinate
-(`TauCeti.isBigO_comp_equivRealProdCLM`). The discs `‖w‖ ≤ r`, read in the real coordinates, are
-compact (`TauCeti.isCompact_setOf_norm_equivRealProdCLM_symm_le`), and the plane punctured at a
-point is connected (`TauCeti.isConnected_setOf_equivRealProdCLM_symm_ne`). The Euclidean norm
+(`TauCeti.isBigO_comp_equivRealProdCLM`). Translating by the real coordinates of `c` is
+subtracting `c` (`TauCeti.norm_equivRealProdCLM_symm_sub_equivRealProdCLM`). The discs
+`‖w‖ ≤ r`, read in the real coordinates, are compact
+(`TauCeti.isCompact_setOf_norm_equivRealProdCLM_symm_le`), and the plane punctured at a point is
+connected (`TauCeti.isConnected_setOf_equivRealProdCLM_symm_ne`). The Euclidean norm
 `‖w‖` of the point `w` with real coordinates `z` has `‖w‖² = z.1² + z.2²`
 (`TauCeti.sq_norm_equivRealProdCLM_symm`) and lies between the sup norm `‖z‖`
 (`TauCeti.norm_le_norm_equivRealProdCLM_symm`) and twice it
@@ -47,6 +49,13 @@ theorem isBigO_comp_equivRealProdCLM {E : Type*} [Norm E] {ξ : ℝ × ℝ → E
   simp only [comp_apply, hw, norm_pow, norm_norm, ← mul_pow]
   gcongr
   exact (e : ℂ →L[ℝ] ℝ × ℝ).le_opNorm _
+
+/-- Translating by the real coordinates of `c` is subtracting `c` in `ℂ`, so it moves the
+distance to `c` to the norm. -/
+theorem norm_equivRealProdCLM_symm_sub_equivRealProdCLM (z : ℝ × ℝ) (c : ℂ) :
+    ‖Complex.equivRealProdCLM.symm (z - Complex.equivRealProdCLM c)‖ =
+      ‖Complex.equivRealProdCLM.symm z - c‖ := by
+  rw [map_sub, ContinuousLinearEquiv.symm_apply_apply]
 
 /-- The discs `‖w‖ ≤ r` of the plane, read in the real coordinates `ℝ × ℝ`, are compact. -/
 theorem isCompact_setOf_norm_equivRealProdCLM_symm_le (r : ℝ) :

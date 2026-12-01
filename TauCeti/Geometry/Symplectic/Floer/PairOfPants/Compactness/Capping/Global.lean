@@ -56,15 +56,20 @@ bubbling points are bounds near each of their points
 
 The structures `J_L` are taken cylindrical beyond some height `T₀` on each end of `S`, with end
 structures independent of `L`. On the capped end this forces `J_L` to be constant near `1`, as the
-structures of the family are near the pole of the inserted plane. The bubbles at the points of
-`Z`, the regularity of the limit, the Floer cylinders breaking off along the two ends and the
-long-neck end `L → ∞` are not treated here.
+structures of the family are near the pole of the inserted plane. For smooth solutions the limit
+is a `C¹` solution for the limit neck length off `Z`
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Regularity`). The bubbles at
+the points of `Z`, the Floer cylinders breaking off along the two ends and the long-neck end
+`L → ∞` are not treated here.
 
 ## Main results
 
 * `exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_capping_ne_zero`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`: compactness off finitely many bubbling points on the
   whole capped plane `ℂ ∖ {0}` for the capping family in a closed manifold.
+* `integrableOn_and_setIntegral_floerEnergyDensity_capping_le`, in the same namespace: the energy
+  of a solution of the capping family over every measurable part of the capped plane is at most its
+  change of capped action plus the curvature allowance.
 
 ## References
 
@@ -228,9 +233,11 @@ private theorem exists_pos_forall_subseq_off_finset_thricePuncturedSphereReal_ca
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The energy over the parts of the capped plane.** For a solution `u` of the capping family of
 neck length `L > 4` whose change of capped action is at most `A`, under the hypotheses of the
-capping-family energy bound, the energy density is integrable over every measurable part `Ω` of
-the capped plane, with integral at most `A + Bb 1 + ∑ r, Bb r`. -/
-private theorem integrableOn_and_setIntegral_floerEnergyDensity_capping_le
+capping-family energy bound
+(`IsNondegenerate.setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_le` in the namespace
+`TauCeti.SmoothTwoForm`), the energy density is integrable over every measurable part `Ω` of the
+capped plane, with integral at most `A + Bb 1 + ∑ r, Bb r`. -/
+theorem integrableOn_and_setIntegral_floerEnergyDensity_capping_le
     (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {L : ℝ} (hL : 4 < L)
     {Bb : Puncture → ℝ} (hBb : ∀ r t x, |Hb r t x| ≤ Bb r) {u : ℝ × ℝ → M}

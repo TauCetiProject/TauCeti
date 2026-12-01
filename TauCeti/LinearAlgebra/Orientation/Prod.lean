@@ -20,8 +20,9 @@ The canonical product orientation places the first factor before the second. Its
 uses relative basis signs and actual product-basis determinants, including empty factor bases.
 It is compatible with scaling either factor by a unit and with recasting the index types of the
 factors (`Orientation.prod_units_smul_left`, `Orientation.prod_reindex_finCongr`, and their
-one-sided versions). A zero-dimensional factor contributes only its sign relative to the empty
-basis: the product is the other factor carried into `E × F`
+one-sided versions), and it determines each factor given the other (`Orientation.prod_inj_left`,
+`Orientation.prod_inj_right`). A zero-dimensional factor contributes only its sign relative to the
+empty basis: the product is the other factor carried into `E × F`
 (`Orientation.reindex_prod_of_left_eq_zero`, `Orientation.reindex_prod_of_right_eq_zero`).
 
 Lower triangular shears preserve every orientation of a finite-dimensional product over an
@@ -182,6 +183,30 @@ theorem prod_neg_neg (o : Orientation R E (Fin m)) (p : Orientation R F (Fin n))
     prod (-o) (-p) hm hn = prod o p hm hn := by
   rw [prod_neg_left, prod_neg_right]
   exact neg_neg (prod o p hm hn)
+
+/-- The product orientation determines its first factor. -/
+@[simp]
+theorem prod_inj_left {o o' : Orientation R E (Fin m)} (p : Orientation R F (Fin n))
+    (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
+    prod o p hm hn = prod o' p hm hn ↔ o = o' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  -- Both factors are `±` the orientation of one basis, and `prod` reverses with the factor.
+  obtain ⟨b⟩ : Nonempty (Basis (Fin m) R E) := ⟨Module.finBasisOfFinrankEq R E hm⟩
+  rcases b.orientation_eq_or_eq_neg o with rfl | rfl <;>
+    rcases b.orientation_eq_or_eq_neg o' with rfl | rfl <;>
+    simp_all [prod_neg_left, Module.Ray.ne_neg_self, (Module.Ray.ne_neg_self _).symm]
+
+/-- The product orientation determines its second factor. -/
+@[simp]
+theorem prod_inj_right (o : Orientation R E (Fin m)) {p p' : Orientation R F (Fin n)}
+    (hm : Module.finrank R E = m) (hn : Module.finrank R F = n) :
+    prod o p hm hn = prod o p' hm hn ↔ p = p' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  -- Both factors are `±` the orientation of one basis, and `prod` reverses with the factor.
+  obtain ⟨c⟩ : Nonempty (Basis (Fin n) R F) := ⟨Module.finBasisOfFinrankEq R F hn⟩
+  rcases c.orientation_eq_or_eq_neg p with rfl | rfl <;>
+    rcases c.orientation_eq_or_eq_neg p' with rfl | rfl <;>
+    simp_all [prod_neg_right, Module.Ray.ne_neg_self, (Module.Ray.ne_neg_self _).symm]
 
 /-- Scaling the first factor by a unit scales the product orientation. -/
 @[simp]
