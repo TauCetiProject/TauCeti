@@ -19,7 +19,8 @@ of the zero section, which does not meet the normal set of `f`: no `η ∈ Γ` a
 `η ∘ D f(x) = 0`. Every scalar distribution `T` with wave front set in `Γ` then has a pullback
 `f^* T` (`TauCeti.BundleDistribution.pullback`), whose wave front set lies in the fixed cone
 
-`f^* Γ = {(x, η ∘ D f(x)) | (f x, η) ∈ Γ}` (`ContMDiffMap.covectorPullback`).
+`f^* Γ = {(x, η ∘ D f(x)) | (f x, η) ∈ Γ}` (`ContMDiffMap.covectorPullback`, from
+`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback`).
 
 This file proves that the pullback is continuous for the normal topologies of Hörmander's spaces
 on the manifolds (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`):
@@ -52,10 +53,9 @@ hypothesis on `f` read in charts, and it lands in the reading of `f^* Γ` by the
 
 ## Main declarations
 
-* `ContMDiffMap.covectorPullback`: the cone `f^* Γ`.
 * `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_of_mem_chartCone`,
-  `TauCeti.BundleDistribution.covectorPullback_subset_chartCone_covectorPullback`: the normal-set
-  condition and the cone `f^* Γ`, read in charts.
+  `TauCeti.BundleDistribution.covectorPullback_chartCone_subset_chartCone_covectorPullback`: the
+  normal-set condition and the cone `f^* Γ`, read in charts.
 * `TauCeti.BundleDistribution.exists_restrictCLM_chartReading_pullback`: near each point of each
   chart, the reading of `f^* T` is a Euclidean pullback of a reading of `T`.
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`: the pullback
@@ -86,39 +86,6 @@ variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
-
-namespace ContMDiffMap
-
-open TauCeti (CotangentBundle)
-
-variable (f : C^∞⟮I, X; J, Y⟯)
-
-/-- The **pullback of a set `Γ` of covectors** along `f`: the covectors `η ∘ D f(x)` at the points
-`x` of `X`, for the covectors `η ∈ Γ` at `f x`. The wave front set of the pullback of a scalar
-distribution lies in the pullback of its wave front set
-(`TauCeti.BundleDistribution.waveFrontSet_pullback_subset`). -/
-def covectorPullback (Γ : Set (CotangentBundle J Y)) : Set (CotangentBundle I X) :=
-  {p | ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
-    TotalSpace.mk (f p.proj) η ∈ Γ ∧ η ∘L mfderiv I J f p.proj = p.snd}
-
-variable {f}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X]
-  [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] in
-@[simp]
-theorem mem_covectorPullback_iff {Γ : Set (CotangentBundle J Y)} {p : CotangentBundle I X} :
-    p ∈ f.covectorPullback Γ ↔ ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
-      TotalSpace.mk (f p.proj) η ∈ Γ ∧ η ∘L mfderiv I J f p.proj = p.snd :=
-  Iff.rfl
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X]
-  [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] in
-/-- Pulling covectors back is monotone. -/
-theorem covectorPullback_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') :
-    f.covectorPullback Γ ⊆ f.covectorPullback Γ' :=
-  fun _ ⟨η, hη, hηp⟩ ↦ ⟨η, h hη, hηp⟩
-
-end ContMDiffMap
 
 namespace TauCeti.BundleDistribution
 
@@ -165,8 +132,8 @@ omit [T2Space X] [T2Space Y] in
 /-- **The pulled-back cone in charts.** On the domain `B` of the coordinate expression
 `g = c_β ∘ f ∘ c_α⁻¹`, the Euclidean pullback along `g` of the reading of `Γ` in `c_β` lies in the
 reading of `f^* Γ` in `c_α`. -/
-theorem covectorPullback_subset_chartCone_covectorPullback {Γ : Set (CotangentBundle J Y)} (α : X)
-    (β : Y) {B : Set E}
+theorem covectorPullback_chartCone_subset_chartCone_covectorPullback
+    {Γ : Set (CotangentBundle J Y)} (α : X) (β : Y) {B : Set E}
     (hB : B ⊆ f.chartPreimage (scalarDensityChart I α) (scalarDensityChart J β)) :
     covectorPullback (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm) B
         (chartCone J Γ β) ⊆ chartCone I (f.covectorPullback Γ) α ∩ B ×ˢ univ := by
@@ -179,7 +146,7 @@ theorem covectorPullback_subset_chartCone_covectorPullback {Γ : Set (CotangentB
   rw [← hxq] at hη hq2 hfz
   rw [(scalarDensityChart I α).left_inv hx] at hfz
   obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone hx hfz hη
-  exact mem_chartCone_iff.2 ⟨⟨x, ξ ∘L mfderiv I J f x⟩, ⟨ξ, hξ, rfl⟩, hx,
+  exact mem_chartCone_iff.2 ⟨⟨x, ξ ∘L mfderiv I J f x⟩, f.mem_covectorPullback.2 ⟨ξ, hξ, rfl⟩, hx,
     Prod.ext hxq ((adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz ξ).symm.trans hq2)⟩
 
 section Pullback
@@ -302,7 +269,8 @@ def pullbackCLM : ScalarWaveFrontSpace Γ →L[ℝ] ScalarWaveFrontSpace (f.cove
         (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) /
           Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) contDiff_const ∘L
         TauCeti.WaveFrontSpace.inclusionCLM
-          (covectorPullback_subset_chartCone_covectorPullback α _ hB) ∘L P).restrictScalars ℝ ∘L
+          (covectorPullback_chartCone_subset_chartCone_covectorPullback α _ hB) ∘L
+          P).restrictScalars ℝ ∘L
       chartReadingCLM _).continuous.congr fun u ↦ TauCeti.WaveFrontSpace.ext ?_
     simp [P, pullbackₗ, hformula, Distribution.smulLeftCLM_const]⟩
 

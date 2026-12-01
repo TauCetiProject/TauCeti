@@ -284,10 +284,7 @@ theorem continuous_of_forall_restrictCLM {X : Type*} [TopologicalSpace X] (hU : 
       · simp [hUΩ, image_eq_zero_of_notMem_tsupport hx]
     have hLφ : L T φ = ∑ i ∈ s, T (monoCLM ℝ (TestFunction.cutoffCLM (hχn i) (hχU i) φ :
         𝓓^{n}(U i, ℝ))) := by
-      -- Evaluation at `φ` is additive.
-      have hev (f : ι → 𝓓'^{n}(Ω, W)) : (∑ i ∈ s, f i) φ = ∑ i ∈ s, f i φ :=
-        map_sum (⟨⟨fun S : 𝓓'^{n}(Ω, W) ↦ S φ, rfl⟩, fun _ _ ↦ rfl⟩ : 𝓓'^{n}(Ω, W) →+ W) f s
-      rw [hev]
+      rw [sum_apply]
       exact Finset.sum_congr rfl fun i _ ↦ restrictCLM_apply T _
     rw [hLφ, ← map_sum, hφs]
   have hcont : Continuous fun x ↦ L (g x) :=

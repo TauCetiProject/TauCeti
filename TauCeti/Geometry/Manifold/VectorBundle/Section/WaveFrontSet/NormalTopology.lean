@@ -192,9 +192,9 @@ theorem isOpen_diff_chartCone {Γ : Set (CotangentBundle I M)}
 
 end ChartCone
 
-/-- **The wave front set of a reading is the reading of the wave front set.** The wave front set
-of the reading of a scalar distribution `T` in the preferred chart at `α` lies in the reading of
-the wave front set of `T` in that chart. -/
+/-- **The wave front set of a reading lies in the reading of the wave front set.** The wave front
+set of the reading of a scalar distribution `T` in the preferred chart at `α` lies in the reading
+of the wave front set of `T` in that chart. -/
 theorem waveFrontSet_chartReading_subset_chartCone (T : BundleDistribution I M ℝ (Trivial M ℝ))
     (α : M) :
     (T.chartReading α).waveFrontSet ⊆ chartCone I (BundleTest.waveFrontSet I T) α := by

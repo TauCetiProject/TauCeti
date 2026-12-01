@@ -27,7 +27,8 @@ pullback on a manifold (Hörmander I, Theorem 8.2.4 and the discussion after it)
 composition of continuous functions with `f` (`TauCeti.BundleDistribution.pullback_ofSection`).
 When `f` is a submersion its normal set is empty, so every scalar distribution has a pullback
 (`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`). The wave front set of `f^* T`
-lies in the pullback of that of `T` (`TauCeti.BundleDistribution.waveFrontSet_pullback_subset`):
+lies in the pullback of that of `T` (`ContMDiffMap.covectorPullback`,
+`TauCeti.BundleDistribution.waveFrontSet_pullback_subset`):
 
 `WF(f^* T) ⊆ {(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
 
@@ -70,6 +71,8 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
 
 ## Main declarations
 
+* `ContMDiffMap.covectorPullback`: the pullback `{(x, η ∘ D f(x)) | (f x, η) ∈ Γ}` of a set `Γ`
+  of covectors.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_iff_chartReading`,
   `TauCeti.BundleTest.IsMicrolocallySmoothAt.chartReading`: microlocal smoothness of a scalar
   distribution is microlocal smoothness of its chart readings.
@@ -88,7 +91,7 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   continuous function `g` is the distribution of `g ∘ f`.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_pullback`,
   `TauCeti.BundleDistribution.waveFrontSet_pullback_subset`: the wave front set of `f^* T` lies in
-  `{(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
+  the pullback `{(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}` of that of `T`.
 
 ## References
 
@@ -114,6 +117,39 @@ variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
+
+namespace ContMDiffMap
+
+open TauCeti (CotangentBundle)
+
+variable (f : C^∞⟮I, X; J, Y⟯)
+
+/-- The **pullback of a set `Γ` of covectors** along `f`: the covectors `η ∘ D f(x)` at the points
+`x` of `X`, for the covectors `η ∈ Γ` at `f x`. The wave front set of the pullback of a scalar
+distribution lies in the pullback of its wave front set
+(`TauCeti.BundleDistribution.waveFrontSet_pullback_subset`). -/
+def covectorPullback (Γ : Set (CotangentBundle J Y)) : Set (CotangentBundle I X) :=
+  {p | ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
+    TotalSpace.mk (f p.proj) η ∈ Γ ∧ η ∘L mfderiv I J f p.proj = p.snd}
+
+variable {f}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X]
+  [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] in
+@[simp]
+theorem mem_covectorPullback {Γ : Set (CotangentBundle J Y)} {p : CotangentBundle I X} :
+    p ∈ f.covectorPullback Γ ↔ ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
+      TotalSpace.mk (f p.proj) η ∈ Γ ∧ η ∘L mfderiv I J f p.proj = p.snd :=
+  Iff.rfl
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X]
+  [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] in
+/-- Pulling covectors back is monotone. -/
+theorem covectorPullback_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') :
+    f.covectorPullback Γ ⊆ f.covectorPullback Γ' :=
+  fun _ ⟨η, hη, hηp⟩ ↦ ⟨η, h hη, hηp⟩
+
+end ContMDiffMap
 
 namespace TauCeti.BundleDistribution
 
@@ -620,15 +656,14 @@ of `T`:
 theorem waveFrontSet_pullback_subset
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
     BundleTest.waveFrontSet I (T.pullback f hT) ⊆
-      {p | ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
-        TotalSpace.mk (f p.proj) η ∈ BundleTest.waveFrontSet J T ∧
-          η ∘L mfderiv I J f p.proj = p.snd} := by
+      f.covectorPullback (BundleTest.waveFrontSet J T) := by
   intro p hp
   obtain ⟨hne, hns⟩ := BundleTest.mem_waveFrontSet_iff.1 hp
   by_contra hcon
   refine hns (isMicrolocallySmoothAt_pullback hT hne fun η hη ↦ ?_)
   by_contra hη'
-  refine hcon ⟨η, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hne ?_, hη'⟩, hη⟩
+  refine hcon (f.mem_covectorPullback.2
+    ⟨η, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hne ?_, hη'⟩, hη⟩)
   have h0' : η = 0 := h0
   rw [← hη, h0', ContinuousLinearMap.zero_comp]
 
