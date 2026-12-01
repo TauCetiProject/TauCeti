@@ -224,6 +224,17 @@ private def shrinkHomotopyMap
       (apply_le_of_mem_negativeDiscBundle hΘf (hD p)).trans (by linarith [hε'.trans_le hεε'])⟩,
     (hΘc.comp_continuous (h.shrinkPath hn g F' ε ε' hdim).continuous hD).subtype_mk _⟩
 
+@[simp]
+private theorem coe_shrinkHomotopyMap_apply
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hε' : 0 < ε')
+    (hεε' : ε' ≤ ε) (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) :
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+    ∀ p, (h.shrinkHomotopyMap hn g F' hdim hε' hεε' hΘc hΘf p : M) =
+      Θ (h.shrinkPath hn g F' ε ε' hdim p) :=
+  fun _ ↦ (rfl)
+
 /-- The straight line from `v` to `√(ε / ε') • v`, read through the normal form, keeps the sphere
 bundle `S_ε'` in the lower sublevel `{f ≤ c - ε'}`. -/
 private theorem shrinkHomotopyMap_mem_sublevel
@@ -242,9 +253,7 @@ private theorem shrinkHomotopyMap_mem_sublevel
   have hq := ((mem_negativeSphereBundle hn).1
     ((mem_gaugeSphereBundle_negativeNormalGauge (P := P) hn hε').1 hv)).2
   have hfΘ := hΘf _ (shrinkPath_mem_negativeDiscBundle (h := h) (F' := F') hdim hε' hεε' (τ, v))
-  -- The value of `shrinkHomotopyMap` is `Θ` at the point of `shrinkPath`.
-  change f (Θ (h.shrinkPath hn g F' ε ε' hdim (τ, v))) ≤ c - ε'
-  rw [hfΘ, shrinkPath_apply]
+  rw [Set.mem_ofPred_eq, coe_shrinkHomotopyMap_apply, hfΘ, shrinkPath_apply]
   simp only [TotalSpace.mk', normalHessian_smul_smul]
   have ha2 : 1 ≤ (1 - (τ : ℝ) + τ * √(ε / ε')) ^ 2 := one_le_pow₀ hfac.1
   have hH : 2⁻¹ * h.normalHessian hn v.val.proj v.val.snd v.val.snd = -ε' := by
@@ -292,9 +301,11 @@ private theorem nonempty_homotopy_negativeDiscCharacteristicMap
   all_goals
     refine TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ Subtype.ext ?_)
     simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
-    refine .trans ?_ (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply
+    -- Term mode, since `rw` and `simp` cannot match `ofInclusionMap` here: the inclusions are
+    -- `sublevel_mono` facts stated as `≤`, so the goal only type-checks after unfolding to `⊆`.
+    refine .trans ?_ ((congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply
       (X := TopCat.of (TotalSpace F' fun s ↦ h.negativeNormalSpace hn g s)) (Y := TopCat.of M)
-      _ _ v)).symm
+      _ _ v)).trans (coe_shrinkHomotopyMap_apply hdim hε' hεε' hΘc hΘf _)).symm
     refine (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ _)).trans <|
       (Set.coe_inclusion (sublevel_mono f (by linarith)) _).trans <|
         (coe_negativeDiscCharacteristicMap_fst_apply hn _ _ _ _ _ _ _).trans (congrArg Θ ?_)
