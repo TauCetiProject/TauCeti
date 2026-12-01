@@ -11,6 +11,7 @@ public import Mathlib.Topology.UnitInterval
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.LinearAlgebra.AffineSpace.Ordered
 import TauCeti.Topology.Homotopy.Affine
+import TauCeti.Topology.Homotopy.Isotopy.LinearOrder
 import TauCeti.Topology.Homotopy.Isotopy.Manifold
 
 /-!
@@ -20,15 +21,17 @@ The final homeomorphism of an ambient isotopy of a linearly ordered space is str
 two points `a < b` cannot change order along the isotopy, since by the intermediate value theorem
 their tracks would meet, while every slice is injective. Hence a strictly decreasing
 homeomorphism, such as `x ↦ -x` on `ℝ` or the flip `t ↦ 1 - t` of the unit interval, is not
-ambient isotopic to the identity. When moreover every strictly increasing homeomorphism is ambient
-isotopic to the identity and some homeomorphism is strictly decreasing, there are exactly two
-ambient mapping classes.
+ambient isotopic to the identity. A nontrivial, densely and conditionally completely ordered space
+with the order topology, whose strictly increasing homeomorphisms are all ambient isotopic to the
+identity and which has a strictly decreasing homeomorphism, has exactly two ambient mapping
+classes.
 
 On `ℝ` and on the unit interval this applies: a strictly increasing homeomorphism `f` is
 joined to the identity by the straight-line isotopy `(1 - t) x + t f(x)`
-(`ContinuousMap.Homotopy.affine`), whose slices are increasing homeomorphisms. So the
-homeomorphisms ambient isotopic to the identity are exactly the increasing ones, and `ℝ` and the
-unit interval have two ambient mapping classes each.
+(`ContinuousMap.Homotopy.affine` on `ℝ`, `ContinuousMap.Homotopy.affineOfConvex` on the unit
+interval), whose slices are increasing homeomorphisms. So the homeomorphisms ambient isotopic to
+the identity are exactly the increasing ones, and `ℝ` and the unit interval have two ambient
+mapping classes each.
 
 ## Main results
 
@@ -38,11 +41,10 @@ unit interval have two ambient mapping classes each.
   space that is ambient isotopic to the identity is strictly increasing.
 * `TauCeti.notMem_ambientIsotopicToIdSubgroup_of_strictAnti`: a strictly decreasing
   homeomorphism of a nontrivial linearly ordered space is not ambient isotopic to the identity.
-* `TauCeti.Isotopy.ofStrictMono`: a homotopy of linearly ordered spaces with strictly increasing,
-  onto slices is an isotopy.
-* `TauCeti.natCard_ambientMappingClassGroup_eq_two`: a linearly ordered space whose strictly
-  increasing homeomorphisms are ambient isotopic to the identity, and which has a strictly
-  decreasing homeomorphism, has two ambient mapping classes.
+* `TauCeti.natCard_ambientMappingClassGroup_eq_two`: a nontrivial, densely and conditionally
+  completely ordered space with the order topology, whose strictly increasing homeomorphisms are
+  ambient isotopic to the identity, and which has a strictly decreasing homeomorphism, has two
+  ambient mapping classes.
 * `TauCeti.mem_ambientIsotopicToIdSubgroup_real_iff`: a homeomorphism of `ℝ` is ambient isotopic
   to the identity exactly when it is strictly increasing.
 * `TauCeti.natCard_ambientMappingClassGroup_real`: `ℝ` has two ambient mapping classes.
@@ -91,30 +93,6 @@ theorem notMem_ambientIsotopicToIdSubgroup_of_strictAnti [Nontrivial Y] {f : Y �
   (hf hab).not_gt (strictMono_of_mem_ambientIsotopicToIdSubgroup hmem hab)
 
 end LinearOrder
-
-section OrderTopology
-
-variable {X Y : Type*} [TopologicalSpace X] [LinearOrder X] [OrderTopology X]
-  [TopologicalSpace Y] [LinearOrder Y] [OrderTopology Y]
-
-/-- A homotopy between maps of linearly ordered spaces whose slices are strictly increasing and
-onto is an isotopy: each slice is strictly increasing with order-connected range, hence an
-embedding. -/
-def Isotopy.ofStrictMono {f₀ f₁ : C(X, Y)} (H : f₀.Homotopy f₁)
-    (hmono : ∀ t, StrictMono fun x ↦ H (t, x))
-    (hsurj : ∀ t, Function.Surjective fun x ↦ H (t, x)) : Isotopy f₀ f₁ where
-  toHomotopy := H
-  prop' t := (hmono t).isEmbedding_of_ordConnected
-    (by rw [(hsurj t).range_eq]; exact ordConnected_univ)
-
-@[simp]
-theorem Isotopy.ofStrictMono_apply {f₀ f₁ : C(X, Y)} (H : f₀.Homotopy f₁)
-    (hmono : ∀ t, StrictMono fun x ↦ H (t, x))
-    (hsurj : ∀ t, Function.Surjective fun x ↦ H (t, x)) (p : I × X) :
-    Isotopy.ofStrictMono H hmono hsurj p = H p :=
-  (rfl)
-
-end OrderTopology
 
 section ConditionallyCompleteLinearOrder
 
@@ -171,10 +149,12 @@ theorem mem_ambientIsotopicToIdSubgroup_real_iff {f : ℝ ≃ₜ ℝ} :
         by simpa only [hH, lineMap_same_apply] using
           lineMap_mono_endpoints (le_max_left y (f.symm y)) hfb (nonneg t) (le_one t)⟩
     exact ⟨x, hx⟩
-  let F := Isotopy.ofStrictMono H (fun t x y hxy ↦ by
-    simpa only [hH] using lineMap_strict_mono_endpoints hxy (hf hxy) (nonneg t) (le_one t)) hsurj
+  have hmono (t : I) : StrictMono fun x ↦ H (t, x) := fun x y hxy ↦ by
+    simpa only [hH] using lineMap_strict_mono_endpoints hxy (hf hxy) (nonneg t) (le_one t)
+  let F := Isotopy.ofStrictMono H hmono hsurj
   obtain ⟨Φ, hΦ⟩ := ambientIsotopic_def.1 <|
-    F.ambientIsotopic_of_surjective (E := ℝ) (Homeomorph.refl ℝ) hsurj
+    F.ambientIsotopic_of_surjective (E := ℝ) (Homeomorph.refl ℝ)
+      (by simpa only [F, Isotopy.ofStrictMono_apply] using hsurj)
   refine mem_ambientIsotopicToIdSubgroup.2 ⟨Φ, Homeomorph.ext fun x ↦ ?_⟩
   simpa using congrArg (fun g : C(ℝ, ℝ) ↦ g x) hΦ
 
@@ -214,10 +194,12 @@ theorem mem_ambientIsotopicToIdSubgroup_unitInterval_iff {f : I ≃ₜ I} :
     refine fun y ↦ intermediate_value_univ 0 1 (by fun_prop) ?_
     rw [Set.mem_Icc, ← Subtype.coe_le_coe, ← Subtype.coe_le_coe, hH, hH, h0, h1]
     simpa only [lineMap_same_apply] using ⟨nonneg y, le_one y⟩
-  let F := Isotopy.ofStrictMono H (fun t x y hxy ↦ by
+  have hmono (t : I) : StrictMono fun x ↦ H (t, x) := fun x y hxy ↦ by
     rw [← Subtype.coe_lt_coe, hH, hH]
-    exact lineMap_strict_mono_endpoints hxy (hf hxy) (nonneg t) (le_one t)) hsurj
-  have htotal := F.isHomeomorph_totalMap_of_compactSpace (Homeomorph.refl I) hsurj
+    exact lineMap_strict_mono_endpoints hxy (hf hxy) (nonneg t) (le_one t)
+  let F := Isotopy.ofStrictMono H hmono hsurj
+  have htotal := F.isHomeomorph_totalMap_of_compactSpace (Homeomorph.refl I)
+    (by simpa only [F, Isotopy.ofStrictMono_apply] using hsurj)
   refine mem_ambientIsotopicToIdSubgroup.2
     ⟨AmbientIsotopy.ofIsotopy (Homeomorph.refl I) F htotal, Homeomorph.ext fun x ↦ ?_⟩
   simpa using AmbientIsotopy.final_ofIsotopy_apply (Homeomorph.refl I) F htotal x
