@@ -135,19 +135,13 @@ needed. -/
 theorem hamiltonianCurvature_comp_neg (ω : SmoothTwoForm I M) (z : ℝ × ℝ) (x : M)
     (hs : ∀ w x, Ks' w x = -Ks (-w) x) (ht : ∀ w x, Kt' w x = -Kt (-w) x) :
     ω.hamiltonianCurvature Ks' Kt' z x = ω.hamiltonianCurvature Ks Kt (-z) x := by
-  -- For every `f`, the map `w ↦ -f (-w)` has at `z` the derivative of `f` at `-z`.
-  have hd (f : ℝ × ℝ → ℝ) : fderiv ℝ (fun w ↦ -f (-w)) z = fderiv ℝ f (-z) := by
-    have h := fderiv_comp_smul (f := f) (x := z) (-1 : ℝ)
-    simp only [neg_one_smul] at h
-    rw [fderiv_fun_neg, h, neg_neg]
   have hs' : (fun w ↦ Ks' w x) = fun w ↦ -Ks (-w) x := funext fun w ↦ hs w x
   have ht' : (fun w ↦ Kt' w x) = fun w ↦ -Kt (-w) x := funext fun w ↦ ht w x
-  have hKs := hd fun w ↦ Ks w x
-  have hKt := hd fun w ↦ Kt w x
   have hsz : Ks' z = -Ks (-z) := funext (hs z)
   have htz : Kt' z = -Kt (-z) := funext (ht z)
-  rw [hamiltonianCurvature_def, hamiltonianCurvature_def, hs', ht', hKs, hKt, hsz, htz,
-    poissonBracket_neg_left, poissonBracket_neg_right, neg_neg]
+  simp [hamiltonianCurvature_def, fderiv_fun_neg, fderiv_comp_neg (fun w ↦ Ks w x),
+    fderiv_comp_neg (fun w ↦ Kt w x), hs', ht', hsz, htz, poissonBracket_neg_left,
+    poissonBracket_neg_right]
 
 /-- **The reflection preserves the energy.** The energy of the reflected map `w ↦ u (-w)` for the
 reflected data over the preimage of a set `S` under the reflection is the energy of `u` for `K`

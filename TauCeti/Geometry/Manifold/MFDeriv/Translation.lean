@@ -26,8 +26,8 @@ derivative is constant.
 
 * `TauCeti.mfderiv_comp_add_right`, `HasMFDerivAt.comp_add_right`: the derivative of a translate
   of `u` is the translate of the derivative of `u`.
-* `TauCeti.mfderiv_comp_neg`: the derivative of the reflection `w ↦ u (-w)` at `z` is minus the
-  derivative of `u` at `-z`.
+* `TauCeti.mfderiv_comp_neg`, `TauCeti.fderiv_comp_neg`: the derivative of the reflection
+  `w ↦ u (-w)` at `z` is minus the derivative of `u` at `-z`.
 * `MDifferentiableAt.hasMFDerivAt_comp_add_smul`,
   `MDifferentiableAt.mfderiv_comp_add_smul_apply_one`: the derivative of `u` along the line
   `t ↦ z + t • v` is the derivative of `u` in the direction `v`.
@@ -82,6 +82,19 @@ theorem mfderiv_comp_neg (u : E → M) (z : E) :
     neg_zero]
   -- The two zero maps differ only in how the tangent spaces at `u (-z)` are written.
   rfl
+
+section NormedSpace
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E' F' : Type*} [NormedAddCommGroup E']
+  [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+
+/-- The derivative of the reflection `w ↦ f (-w)` at `z` is minus the derivative of `f` at `-z`.
+This is the normed-space counterpart of `TauCeti.mfderiv_comp_neg`. -/
+theorem fderiv_comp_neg (f : E' → F') (z : E') :
+    fderiv 𝕜 (fun w ↦ f (-w)) z = -fderiv 𝕜 f (-z) := by
+  simpa only [neg_one_smul] using fderiv_comp_smul (f := f) (x := z) (-1 : 𝕜)
+
+end NormedSpace
 
 end TauCeti
 
