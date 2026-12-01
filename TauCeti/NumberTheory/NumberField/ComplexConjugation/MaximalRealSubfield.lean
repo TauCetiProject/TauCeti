@@ -219,23 +219,16 @@ theorem map_maximalRealSubfield {K K' : Type*} [Field K] [Field K'] (σ : K ≃+
   · have := hy (φ.comp (σ.symm : K' →+* K))
     simpa using this
 
+/-- A field isomorphism preserves the rational degree of the maximal real subfield. -/
+theorem _root_.RingEquiv.finrank_maximalRealSubfield_eq {K K' : Type*}
+    [Field K] [CharZero K] [Field K'] [CharZero K'] (e : K ≃+* K') :
+    Module.finrank ℚ (maximalRealSubfield K) = Module.finrank ℚ (maximalRealSubfield K') := by
+  let f : maximalRealSubfield K ≃+* maximalRealSubfield K' :=
+    (e.subringMap (s := (maximalRealSubfield K).toSubring)).trans
+      (RingEquiv.subfieldCongr (map_maximalRealSubfield e))
+  exact f.toRatAlgEquiv.toLinearEquiv.finrank_eq
+
 end NumberField
-
-namespace AlgEquiv
-
-open NumberField Module
-
-/-- Isomorphic fields have maximal real subfields of the same degree over `ℚ`. -/
-theorem finrank_maximalRealSubfield_eq {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero L]
-    (e : K ≃ₐ[ℚ] L) : finrank ℚ (maximalRealSubfield K) = finrank ℚ (maximalRealSubfield L) := by
-  let S := (maximalRealSubfield K).toIntermediateField (K := ℚ)
-    (fun x ↦ SubfieldClass.ratCast_mem _ x)
-  have he : (S.map e.toAlgHom).toSubfield = maximalRealSubfield L :=
-    NumberField.map_maximalRealSubfield e.toRingEquiv
-  exact (S.equivMap e.toAlgHom).toLinearEquiv.finrank_eq.trans
-    (congrArg (fun F : Subfield L ↦ finrank ℚ F) he)
-
-end AlgEquiv
 
 namespace NumberField.CMExtension
 

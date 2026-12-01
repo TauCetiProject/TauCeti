@@ -155,7 +155,7 @@ theorem isLagrangian_checkerboardSpinorSubgroup (hn : 8 ∣ n) :
     rw [natCard_checkerboardSpinorSubgroup n (even_iff_two_dvd.mpr
       (dvd_trans (by decide) hn)), natCard_discriminantGroup_checkerboardLattice]
     norm_num
-  exact FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq _
+  exact FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq
     ((isIsotropic_checkerboardSpinorSubgroup_iff n).mpr hn)
     ((checkerboardLattice n).isNondegenerate_discriminantQuadraticModule
       (isEven_checkerboardLattice n)) hcard

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LivesOver
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Functoriality
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Over
 
 /-!
 # Classes with local coefficients living over the fundamental class
@@ -35,6 +36,12 @@ the definition because it does not depend on a chart at `b`.
   (`TauCeti.LocalCoefficientSystem.twistedHomologyMap_comp_fiberLocalization`). So if `σ_* α`
   lives over the fundamental class, so does `α`
   (`TauCeti.LocalCoefficientSystem.LivesOverFundamentalClass.of_twistedHomologyMap`).
+* **Maps over a base.** For maps `p : E ⟶ B` and `p' : E' ⟶ B` and a map `σ : E ⟶ E'` with
+  `σ ≫ p' = p`, the pulled-back coefficients `p*L` and `σ*(p'*L)` of a local system `L` on `B`
+  agree, so `σ` induces `Hₖ(E, E ∖ p⁻¹(b); p*L) → Hₖ(E', E' ∖ p'⁻¹(b); p'*L)`
+  (`TauCeti.LocalCoefficientSystem.fiberComplTwistedHomologyMap`), and localization at the fibre
+  commutes with it and with the map `Hₖ(E; p*L) → Hₖ(E'; p'*L)` of spaces over `B`
+  (`TauCeti.LocalCoefficientSystem.homologyMap_overTwistedChainComplexMap_comp_fiberLocalization`).
 * **Change of coefficients.** Localization commutes with morphisms of local systems
   (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_comp_fiberLocalization`). If the
   image of `α` under a morphism lives over the fundamental class, so does `α`
@@ -49,6 +56,8 @@ the definition because it does not depend on a chart at `b`.
 ## Main definitions
 
 * `TauCeti.LocalCoefficientSystem.fiberLocalization`: the map `Hₖ(E; K) → Hₖ(E, E ∖ p⁻¹(b); K)`.
+* `TauCeti.LocalCoefficientSystem.fiberComplTwistedHomologyMap`: the map
+  `Hₖ(E, E ∖ p⁻¹(b); p*L) → Hₖ(E', E' ∖ p'⁻¹(b); p'*L)` induced by a map over the base.
 * `TauCeti.LocalCoefficientSystem.LivesOverFundamentalClass`: its value at `α` is nonzero.
 
 ## References
@@ -132,6 +141,81 @@ theorem twistedHomologyMap_comp_fiberLocalization (σ : E ⟶ E') {p : E → M} 
   TopPair.twistedHomologyπ_naturality (fiberComplPairMap σ h b) K' k
 
 end Localization
+
+section Over
+
+variable {B : TopCat.{v}} {p : E ⟶ B} {p' : E' ⟶ B}
+  (L : LocalCoefficientSystem.{u, v, max v w} R B) {σ : E ⟶ E'}
+
+/-- The map `Hₖ(E, E ∖ p⁻¹(b); p*L) → Hₖ(E', E' ∖ p'⁻¹(b); p'*L)` induced by a map `σ : E ⟶ E'`
+over `B`, that is with `σ ≫ p' = p`, for a local system `L` on `B`. It is the change of
+coefficients identifying `p*L` with `σ*(p'*L)`, followed by the map of pairs
+`TauCeti.LocalCoefficientSystem.fiberComplPairMap`. It is the relative form of the map
+`Hₖ(E; p*L) → Hₖ(E'; p'*L)` of spaces over `B`
+(`TauCeti.LocalCoefficientSystem.homologyMap_overTwistedChainComplexMap_comp_fiberLocalization`).
+-/
+noncomputable def fiberComplTwistedHomologyMap (hσ : σ ≫ p' = p) (b : B) (k : ℕ) :
+    (TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)).twistedHomology ((pullback p.hom).obj L) k ⟶
+      (TopPair.ofSubset ((p' ⁻¹' {b})ᶜ : Set E')).twistedHomology ((pullback p'.hom).obj L) k :=
+  (TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)).twistedHomologyCoefficientMap
+      (eqToIso (congrArg (fun g : E ⟶ B ↦ (pullback g.hom).obj L) hσ.symm) ≪≫
+        (pullbackCompIso (TopPair.Hom.fst (fiberComplPairMap (p := ⇑p) (p' := ⇑p') σ
+          (congrArg (fun g : E ⟶ B ↦ ⇑g) hσ) b)).hom p'.hom).app L).hom k ≫
+    TopPair.twistedHomologyMap
+      (fiberComplPairMap (p := ⇑p) (p' := ⇑p') σ (congrArg (fun g : E ⟶ B ↦ ⇑g) hσ) b)
+      ((pullback p'.hom).obj L) k
+
+/-- `TauCeti.LocalCoefficientSystem.fiberComplTwistedHomologyMap` is the change of coefficients
+from `p*L` to `σ*(p'*L)` followed by the map of pairs
+`TauCeti.LocalCoefficientSystem.fiberComplPairMap`. -/
+theorem fiberComplTwistedHomologyMap_def (hσ : σ ≫ p' = p) (b : B) (k : ℕ) :
+    fiberComplTwistedHomologyMap L hσ b k =
+      (TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)).twistedHomologyCoefficientMap
+          (eqToIso (congrArg (fun g : E ⟶ B ↦ (pullback g.hom).obj L) hσ.symm) ≪≫
+            (pullbackCompIso (TopPair.Hom.fst (fiberComplPairMap (p := ⇑p) (p' := ⇑p') σ
+              (congrArg (fun g : E ⟶ B ↦ ⇑g) hσ) b)).hom p'.hom).app L).hom k ≫
+        TopPair.twistedHomologyMap
+          (fiberComplPairMap (p := ⇑p) (p' := ⇑p') σ (congrArg (fun g : E ⟶ B ↦ ⇑g) hσ) b)
+          ((pullback p'.hom).obj L) k := by
+  rw [fiberComplTwistedHomologyMap]
+
+/-- `TauCeti.LocalCoefficientSystem.fiberComplTwistedHomologyMap_def`, followed by a further
+morphism. -/
+-- The coefficient systems in this composite are typed on the ambient spaces of the pairs only up to
+-- unfolding, so `reassoc` cannot reassociate it; the statement is given by hand.
+theorem fiberComplTwistedHomologyMap_def_assoc (hσ : σ ≫ p' = p) (b : B) (k : ℕ)
+    {Z : ModuleCat.{max v w} R}
+    (h : (TopPair.ofSubset ((p' ⁻¹' {b})ᶜ : Set E')).twistedHomology ((pullback p'.hom).obj L) k ⟶
+      Z) :
+    fiberComplTwistedHomologyMap L hσ b k ≫ h =
+      (TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)).twistedHomologyCoefficientMap
+          (eqToIso (congrArg (fun g : E ⟶ B ↦ (pullback g.hom).obj L) hσ.symm) ≪≫
+            (pullbackCompIso (TopPair.Hom.fst (fiberComplPairMap (p := ⇑p) (p' := ⇑p') σ
+              (congrArg (fun g : E ⟶ B ↦ ⇑g) hσ) b)).hom p'.hom).app L).hom k ≫
+        TopPair.twistedHomologyMap
+          (fiberComplPairMap (p := ⇑p) (p' := ⇑p') σ (congrArg (fun g : E ⟶ B ↦ ⇑g) hσ) b)
+          ((pullback p'.hom).obj L) k ≫ h :=
+  (congrArg (· ≫ h) (fiberComplTwistedHomologyMap_def L hσ b k)).trans (Category.assoc _ _ _)
+
+/-- **Localization at the fibre commutes with maps over the base.** For a map `σ : E ⟶ E'` with
+`σ ≫ p' = p` and a local system `L` on `B`, localizing the image of a class of `Hₖ(E; p*L)` in
+`Hₖ(E'; p'*L)` at the fibre of `p'` over `b` is the image under
+`TauCeti.LocalCoefficientSystem.fiberComplTwistedHomologyMap` of its localization at the fibre of
+`p`. -/
+@[reassoc]
+theorem homologyMap_overTwistedChainComplexMap_comp_fiberLocalization (hσ : σ ≫ p' = p) (b : B)
+    (k : ℕ) :
+    HomologicalComplex.homologyMap (overTwistedChainComplexMap L σ hσ) k ≫
+        ((pullback p'.hom).obj L).fiberLocalization p' b k =
+      ((pullback p.hom).obj L).fiberLocalization p b k ≫ fiberComplTwistedHomologyMap L hσ b k := by
+  rw [overTwistedChainComplexMap_def, HomologicalComplex.homologyMap_comp, Category.assoc,
+    twistedHomologyMap_comp_fiberLocalization σ (congrArg (fun g : E ⟶ B ↦ ⇑g) hσ) b,
+    fiberComplTwistedHomologyMap_def]
+  -- The two coefficient comparisons agree up to unfolding the ambient space of the pair, so the
+  -- naturality square of the localization in the coefficients applies as a term.
+  exact twistedHomologyCoefficientMap_comp_fiberLocalization_assoc _ _ _ _ _
+
+end Over
 
 section LivesOver
 

@@ -49,6 +49,9 @@ subtype-topology convergence API for continuous maps on subtypes.
 * `Topology.IsQuotientMap.of_comp_eq_comp`: quotient maps are stable under pullback along a
   continuous injection when the pulled-back inclusion is a closed map, as for the restriction of a
   quotient map to the preimage of a closed set.
+* `IsOpenMap.of_comp_eq_comp`: open maps are stable under pullback along a continuous injection
+  when the pulled-back inclusion is inducing, as for the restriction of an open map to the
+  preimage of any set.
 -/
 
 public section
@@ -392,3 +395,29 @@ theorem Topology.IsQuotientMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalS
   have hjs : IsClosed (j '' s) := hf.isCoinducing.isClosed_preimage.1 (himage ▸ hi _ hs)
   rw [← hji.preimage_image s]
   exact hjs.preimage hj
+
+/-- **Open maps are stable under inducing pullback.** Let `f : X → Y` be an open map and
+`j : Y' → Y` a continuous injection. Let `g : X' → Y'` lie over `f` through an inducing map
+`i : X' → X`, so `f ∘ i = j ∘ g`, whose range contains `f ⁻¹' range j`. Then `g` is an open map:
+the image under `g` of `i ⁻¹' U` is `j ⁻¹' (f '' U)`.
+
+The model case is the restriction of `f` over an arbitrary subset `C ⊆ Y`
+(`IsOpenMap.restrictPreimage`), with `i` and `j` the inclusions of `f ⁻¹' C` and `C`; unlike for
+quotient maps (`Topology.IsQuotientMap.of_comp_eq_comp`), no closedness is needed. -/
+theorem IsOpenMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalSpace X]
+    [TopologicalSpace X'] [TopologicalSpace Y] [TopologicalSpace Y'] {f : X → Y} {g : X' → Y'}
+    {i : X' → X} {j : Y' → Y} (hf : IsOpenMap f) (hi : IsInducing i) (hj : Continuous j)
+    (hji : Function.Injective j) (hcomm : f ∘ i = j ∘ g) (hrange : f ⁻¹' range j ⊆ range i) :
+    IsOpenMap g := by
+  intro s hs
+  obtain ⟨u, hu, rfl⟩ := hi.isOpen_iff.1 hs
+  have himage : g '' (i ⁻¹' u) = j ⁻¹' (f '' u) := by
+    ext y
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨i x, hx, congrFun hcomm x⟩
+    · rintro ⟨x, hx, hxy⟩
+      obtain ⟨x', rfl⟩ := hrange ⟨y, hxy.symm⟩
+      exact ⟨x', hx, hji ((congrFun hcomm x').symm.trans hxy)⟩
+  rw [himage]
+  exact (hf u hu).preimage hj

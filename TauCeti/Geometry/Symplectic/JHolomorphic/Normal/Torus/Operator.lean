@@ -51,6 +51,8 @@ compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full
 `TauCeti.torusCauchyRiemannSobolevL` is the realization
 `W^{1,p}(C, ℂ) → Lᵖ(C, Λ^{0,1})` of `D`. For `1 < p < ∞`:
 
+* with zero coefficients it is the realization of `∂bar` on functions
+  (`TauCeti.torusCauchyRiemannSobolevL_zero_eq_sobolevL_dbarFunction`);
 * it is Fredholm (`TauCeti.isFredholm_torusCauchyRiemannSobolevL`), and its index does not depend
   on the coefficients (`TauCeti.index_torusCauchyRiemannSobolevL_eq`);
 * its kernel embeds into the `Λ`-periodic solutions of `∂bar v + ν v + μ conj v = 0` on `ℂ` by
@@ -275,6 +277,22 @@ theorem torusCauchyRiemannSobolevL_def :
       (isRealCauchyRiemannOperator_torusCauchyRiemannOperator ν μ).sobolevL A
         (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl hν hμ) volume p :=
   (rfl)
+
+/-- With both coefficients zero, the realization on any finite atlas is the realization of the
+canonical Dolbeault operator `∂bar` on functions
+(`TauCeti.SmoothAlmostComplexStructure.dbarFunction`), at every exponent. -/
+theorem torusCauchyRiemannSobolevL_zero_eq_sobolevL_dbarFunction :
+    torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) (μ := fun _ ↦ 0)
+      contMDiff_const contMDiff_const p =
+    ((ofComplexManifold ℂ (ℂ ⧸ Λ)).isRealCauchyRiemannOperator_dbarFunction (F := ℂ)).sobolevL A
+      ((ofComplexManifold ℂ (ℂ ⧸ Λ)).contMDiffCovariantDerivativeOn_dbarFunction (F := ℂ) le_rfl)
+      volume p := by
+  rw [torusCauchyRiemannSobolevL_def]
+  refine IsRealCauchyRiemannOperator.sobolevL_congr_of_eq A _ _ volume p _ _ ?_
+  funext σ x
+  refine ContinuousLinearMap.ext fun v ↦
+    (torusCauchyRiemannOperator_apply (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) σ x (v : ℂ)).trans ?_
+  simp only [zero_mul, add_zero]
 
 /-- **The normal operator of a torus is Fredholm** on `W^{1,p}`, `1 < p < ∞`
 (`TauCeti.IsRealCauchyRiemannOperator.isFredholm_sobolevL`). -/
