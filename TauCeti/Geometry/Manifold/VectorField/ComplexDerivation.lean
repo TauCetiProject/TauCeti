@@ -53,9 +53,8 @@ element `1 ⊗ X + i ⊗ Y` acts by `δ (u + i v) = X u - Y v + i (Y u + X v)`.
   dictionary.
 * `TauCeti.complexDerivationEquivComplexifiedVectorField_lie_eq_iff`: the commutator of complex
   derivations corresponds to the complex-bilinear extension of the Lie bracket of vector fields.
-* `TauCeti.vectorFieldDerivation_constVectorFieldSection_one_apply`,
-  `TauCeti.complexify_vectorFieldDerivation_constVectorFieldSection_one_apply`: on the real line,
-  differentiation of real- and complex-valued functions along the unit field `∂ₓ` is `deriv`.
+* `TauCeti.complexify_vectorFieldDerivation_constVectorFieldSection_one_apply`: on the real line,
+  differentiation of complex-valued functions along the unit field `∂ₓ` is `deriv`.
 
 ## References
 
@@ -437,12 +436,6 @@ end ComplexifiedVectorField
 /-! ### The real line -/
 
 section Line
-
-/-- On the real line, the derivative of a smooth function along the constant vector field `∂ₓ` is
-its derivative. -/
-theorem vectorFieldDerivation_constVectorFieldSection_one_apply (f : C^∞⟮𝓘(ℝ, ℝ), ℝ; ℝ⟯) (x : ℝ) :
-    vectorFieldDerivation (constVectorFieldSection ∞ (1 : ℝ)) f x = deriv f x := by
-  simp
 
 /-- On the real line, the derivative of a complex-valued smooth function along the constant vector
 field `∂ₓ` is its derivative. -/

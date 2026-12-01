@@ -19,11 +19,9 @@ Let `M` be a compact Hausdorff manifold modelled on a finite-dimensional real sp
 finite Borel measure on `M`. A smooth function on `M` with values in `𝕜 = ℝ` or `ℂ` is continuous,
 hence square-integrable, so it has a class in `L²(M, μ)`; for `𝕜 = ℂ` this is the complex-linear
 map `ContMDiffMap.toL2`, and the `L²` inner product of two such classes is the integral of the
-pointwise inner product (`ContMDiffMap.inner_toL2`). On any manifold, this pointwise inner
-product is integrable when one of the two functions has compact support
-(`ContMDiffMap.integrable_inner`). The map `ContMDiffMap.toL2` is injective when `μ` is positive
-on nonempty open sets (`ContMDiffMap.toL2_injective`). This file proves that these classes are
-dense (`ContMDiffMap.denseRange_toLp`, and `ContMDiffMap.denseRange_toL2` for `ℂ`): they form a
+pointwise inner product (`ContMDiffMap.inner_toL2`). This map is injective when `μ` is positive on
+nonempty open sets (`ContMDiffMap.toL2_injective`). This file proves that these classes are dense
+(`ContMDiffMap.denseRange_toLp`, and `ContMDiffMap.denseRange_toL2` for `ℂ`): they form a
 `𝕜`-subspace containing the real-valued smooth functions, and on a σ-compact Hausdorff manifold
 such a subspace is dense for every locally finite measure
 (`Submodule.dense_of_contMDiff_hasCompactSupport`): a function in `L²(M, μ)` orthogonal to it has
@@ -70,21 +68,6 @@ theorem Submodule.dense_of_contMDiff_hasCompactSupport
     (Submodule.topologicalClosure_eq_top_iff.2 hK)
 
 namespace ContMDiffMap
-
-/-- The pointwise pairing `x ↦ ⟪f x, g x⟫_ℂ` of two complex-valued `C^n` functions on a manifold,
-one of which has compact support, is integrable for every measure that is finite on compact
-sets. -/
-theorem integrable_inner {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [MeasurableSpace M]
-    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {n : ℕ∞ω}
-    {f g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hfg : HasCompactSupport f ∨ HasCompactSupport g) :
-    Integrable (fun x ↦ ⟪f x, g x⟫_ℂ) μ := by
-  refine (f.contMDiff.continuous.inner g.contMDiff.continuous).integrable_of_hasCompactSupport ?_
-  simp only [RCLike.inner_apply]
-  rcases hfg with hf | hg
-  · exact (hf.comp_left (map_zero (starRingEnd ℂ))).mul_left
-  · exact hg.mul_right
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

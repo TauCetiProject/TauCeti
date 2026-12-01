@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
 public import TauCeti.Geometry.Manifold.Sobolev.L2
+import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft

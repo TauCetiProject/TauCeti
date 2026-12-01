@@ -63,18 +63,6 @@ theorem IsFormalTranspose.integral_inner_complexifyLinearMap (h : D.IsFormalTran
     {u v : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (huv : HasCompactSupport u ∨ HasCompactSupport v) :
     ∫ x, ⟪ContMDiffMap.complexifyLinearMap D u x, v x⟫_ℂ ∂μ =
       ∫ x, ⟪u x, ContMDiffMap.complexifyLinearMap D' v x⟫_ℂ ∂μ := by
-  -- Both products in the real identities are integrable, as one factor has compact support.
-  have hint (f g : C^∞⟮I, M; ℝ⟯) (hfg : HasCompactSupport f ∨ HasCompactSupport g) :
-      Integrable (fun x ↦ D f x * g x) μ ∧ Integrable (fun x ↦ f x * D' g x) μ := by
-    have hc := (D f).contMDiff.continuous.mul g.contMDiff.continuous
-    have hc' := f.contMDiff.continuous.mul (D' g).contMDiff.continuous
-    rcases hfg with hf | hg
-    · exact ⟨hc.integrable_of_hasCompactSupport
-          (HasCompactSupport.mul_right (hf.mono' ((subset_tsupport _).trans (hD f)))),
-        hc'.integrable_of_hasCompactSupport (HasCompactSupport.mul_right hf)⟩
-    · exact ⟨hc.integrable_of_hasCompactSupport (HasCompactSupport.mul_left hg),
-        hc'.integrable_of_hasCompactSupport
-          (HasCompactSupport.mul_left (hg.mono' ((subset_tsupport _).trans (hD' g))))⟩
   -- The real and imaginary parts of a compactly supported function have compact support.
   have hc {w : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hw : HasCompactSupport w) :
       HasCompactSupport w.re ∧ HasCompactSupport w.im := by
@@ -83,10 +71,15 @@ theorem IsFormalTranspose.integral_inner_complexifyLinearMap (h : D.IsFormalTran
   have h₁₂ := huv.imp (hc · |>.1) (hc · |>.2)
   have h₂₁ := huv.imp (hc · |>.2) (hc · |>.1)
   have h₂₂ := huv.imp (hc · |>.2) (hc · |>.2)
-  obtain ⟨i₁₁, j₁₁⟩ := hint _ _ h₁₁
-  obtain ⟨i₁₂, j₁₂⟩ := hint _ _ h₁₂
-  obtain ⟨i₂₁, j₂₁⟩ := hint _ _ h₂₁
-  obtain ⟨i₂₂, j₂₂⟩ := hint _ _ h₂₂
+  -- Both products in the real identities are integrable, as one factor has compact support.
+  have i₁₁ := ContMDiffMap.integrable_apply_mul_of_tsupport_subset (μ := μ) hD h₁₁
+  have i₁₂ := ContMDiffMap.integrable_apply_mul_of_tsupport_subset (μ := μ) hD h₁₂
+  have i₂₁ := ContMDiffMap.integrable_apply_mul_of_tsupport_subset (μ := μ) hD h₂₁
+  have i₂₂ := ContMDiffMap.integrable_apply_mul_of_tsupport_subset (μ := μ) hD h₂₂
+  have j₁₁ := ContMDiffMap.integrable_mul_apply_of_tsupport_subset (μ := μ) hD' h₁₁
+  have j₁₂ := ContMDiffMap.integrable_mul_apply_of_tsupport_subset (μ := μ) hD' h₁₂
+  have j₂₁ := ContMDiffMap.integrable_mul_apply_of_tsupport_subset (μ := μ) hD' h₂₁
+  have j₂₂ := ContMDiffMap.integrable_mul_apply_of_tsupport_subset (μ := μ) hD' h₂₂
   -- Split both pairings into real and imaginary parts.
   obtain ⟨hL, hR⟩ : (fun x ↦ ⟪ContMDiffMap.complexifyLinearMap D u x, v x⟫_ℂ) = (fun x ↦
       ((D u.re x * v.re x + D u.im x * v.im x : ℝ) : ℂ) +
@@ -95,11 +88,11 @@ theorem IsFormalTranspose.integral_inner_complexifyLinearMap (h : D.IsFormalTran
         ((u.re x * D' v.re x + u.im x * D' v.im x : ℝ) : ℂ) +
           Complex.I * ((u.re x * D' v.im x - u.im x * D' v.re x : ℝ) : ℂ) := by
     constructor <;> ext x <;>
-      simp only [Complex.ext_iff, ContMDiffMap.complexifyLinearMap_apply, ContMDiffMap.coe_add,
-        Pi.add_apply, ContMDiffMap.complex_smul_apply, ContMDiffMap.ofReal_apply,
-        ContMDiffMap.re_apply, ContMDiffMap.im_apply, RCLike.inner_apply, Complex.add_re,
-        Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
-        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im] <;>
+      simp only [Complex.ext_iff, RCLike.inner_apply, Complex.mul_re, Complex.mul_im,
+        Complex.conj_re, Complex.conj_im, ContMDiffMap.re_complexifyLinearMap_apply,
+        ContMDiffMap.im_complexifyLinearMap_apply, ContMDiffMap.re_apply, ContMDiffMap.im_apply,
+        Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
+        Complex.I_im] <;>
       constructor <;> ring
   have iL : Integrable (fun x ↦ D u.re x * v.re x + D u.im x * v.im x) μ := i₁₁.add i₂₂
   have iL' : Integrable (fun x ↦ D u.re x * v.im x - D u.im x * v.re x) μ := i₁₂.sub i₂₁

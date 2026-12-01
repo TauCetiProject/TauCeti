@@ -1139,7 +1139,8 @@ theorem divergence_constVectorFieldSection_model_space
   -- Each tangent space of `F` is `F` itself, so the field is the constant map `v`.
   have hV : (constVectorFieldSection n v : ∀ y : F, TangentSpace (modelWithCornersSelf ℝ F) y) =
       fun _ ↦ v :=
-    funext fun y ↦ by simp [NormedSpace.fromTangentSpace_symm_apply]; rfl
+    funext fun y ↦
+      (constVectorFieldSection_apply v y).trans (NormedSpace.fromTangentSpace_symm_apply y v)
   rw [hV, divergence_eq_trace_fderiv_model_space (differentiableAt_const v)]
   simp
 

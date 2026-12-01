@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Complex.B
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Riemannian
 public import TauCeti.Geometry.Manifold.VectorField.ComplexDerivation
 import Mathlib.Analysis.Calculus.Deriv.Star
-import TauCeti.Geometry.Manifold.ContMDiffMap.L2
+import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
@@ -100,15 +100,13 @@ theorem integral_inner_complexify_vectorFieldDerivation
       congr 1 with x
       rw [← inner_neg_right]
       congr 1
-      simp only [Complex.ext_iff, map_sub, map_neg, LinearMap.sub_apply, LinearMap.neg_apply,
-        LinearMap.mulLeft_apply, ContMDiffMap.complexifyLinearMap_apply,
-        Derivation.complexify_apply, Derivation.coeFn_coe, ContMDiffMap.coe_sub,
-        ContMDiffMap.coe_add, ContMDiffMap.coe_neg, ContMDiffMap.coe_mul, Pi.sub_apply,
-        Pi.add_apply, Pi.neg_apply, Pi.mul_apply, ContMDiffMap.complex_smul_apply,
-        ContMDiffMap.ofReal_apply, smoothDivergence_apply, ContMDiffMap.re_apply,
-        ContMDiffMap.im_apply, Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im,
-        Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
-        Complex.ofReal_im, Complex.I_re, Complex.I_im]
+      rw [(Derivation.complexify_apply _ v).trans (ContMDiffMap.complexifyLinearMap_apply _ v).symm]
+      simp only [Complex.ext_iff, ContMDiffMap.re_complexifyLinearMap_apply,
+        ContMDiffMap.im_complexifyLinearMap_apply, LinearMap.sub_apply, LinearMap.neg_apply,
+        LinearMap.mulLeft_apply, ContMDiffMap.coe_sub, ContMDiffMap.coe_neg, ContMDiffMap.coe_mul,
+        Pi.sub_apply, Pi.neg_apply, Pi.mul_apply, smoothDivergence_apply, Complex.neg_re,
+        Complex.neg_im, Complex.add_re, Complex.add_im, Complex.re_ofReal_mul,
+        Complex.im_ofReal_mul, ContMDiffMap.re_apply, ContMDiffMap.im_apply]
       constructor <;> ring
 
 /-- **The formal adjoint of a complex first-order operator.** For complex-valued smooth
@@ -186,14 +184,14 @@ theorem integral_inner_mul_deriv (a : C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), �
     (constVectorFieldSection ∞ (1 : ℝ)) a 0 huv
   have hdiv (x : ℝ) : divergence 𝓘(ℝ) (constVectorFieldSection ∞ (1 : ℝ)) x = 0 :=
     divergence_constVectorFieldSection_model_space 1 x
-  simp only [riemannianVolume_eq_volume, hdiv,
-    complexify_vectorFieldDerivation_constVectorFieldSection_one_apply] at h
   have ha (x : ℝ) : deriv (ContMDiffMap.conj a) x = conj (deriv a x) := by
-    rw [show (ContMDiffMap.conj a : ℝ → ℂ) = fun y ↦ star (a y) from
-      funext (ContMDiffMap.conj_apply a),
-      HasDerivAt.deriv (HasDerivAt.star
-        (a.contMDiff.contDiff.differentiable (by simp) x).hasDerivAt), Complex.star_def]
-  simpa [ha, sub_eq_add_neg] using h
+    rw [funext (ContMDiffMap.conj_apply a), deriv.star, Complex.star_def]
+  -- Drop the vanishing terms from `c = 0` and `div ∂ₓ = 0`.
+  simp only [riemannianVolume_eq_volume, hdiv, ha,
+    complexify_vectorFieldDerivation_constVectorFieldSection_one_apply, ContMDiffMap.coe_zero,
+    Pi.zero_apply, zero_mul, add_zero, map_zero, Complex.ofReal_zero, mul_zero, sub_zero, zero_sub,
+    neg_mul, ← sub_eq_add_neg] at h
+  exact h
 
 /-- **The formal adjoint of `x ∂ₓ` on the real line** is `-x ∂ₓ - 1`: for complex-valued smooth
 functions `u` and `v` on `ℝ`, one of which has compact support,
@@ -206,7 +204,8 @@ theorem integral_inner_ofReal_mul_deriv {u v : C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ,
   have h := integral_inner_mul_deriv a huv
   have ha (x : ℝ) : a x = x := rfl
   have ha' (x : ℝ) : deriv a x = 1 := ((hasDerivAt_id x).ofReal_comp).deriv
-  simpa [ha, ha'] using h
+  simp only [ha, ha', Complex.conj_ofReal, map_one, one_mul] at h
+  exact h
 
 end Line
 
