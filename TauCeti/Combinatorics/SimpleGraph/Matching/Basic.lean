@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Matching
+public import TauCeti.Combinatorics.SimpleGraph.Subgraph
 public import TauCeti.Combinatorics.SimpleGraph.VertexCover
 
-import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Data.Set.Card
 
 /-!
@@ -29,6 +29,11 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
   `SimpleGraph.Subgraph.IsMatching.ncard_verts_inter_left`), characterizing when `M` saturates a
   finite side `L` (`SimpleGraph.Subgraph.IsMatching.verts_superset_iff_encard_edgeSet_eq`,
   `SimpleGraph.Subgraph.IsMatching.verts_superset_iff_ncard_edgeSet_eq`).
+* Matchings pull back along an embedding when the neighbours of its image stay in its range
+  (`SimpleGraph.Subgraph.IsMatching.comap`). Hence the matchings of a disjoint sum `G ⊕g H` are the
+  pairs of matchings of `G` and `H` (`SimpleGraph.isMatching_subgraphSumEquiv_symm_iff`), and the
+  matchings of an induced graph `G.induce s` are the matchings of `G` with vertices in `s`
+  (`SimpleGraph.isMatching_subgraphInduceEquiv_iff`).
 * The matching number `SimpleGraph.matchingNum G : ℕ∞` is the supremum of `M.edgeSet.encard` over
   all matchings `M : G.Subgraph`. Every simple graph with finite matching number admits a matching
   attaining `G.matchingNum` (`SimpleGraph.matchingNum_exists`) and a maximal matching
@@ -190,6 +195,22 @@ theorem IsMatching.two_mul_encard_edgeSet_le_card (hM : M.IsMatching) :
   rw [← hM.encard_verts]
   exact M.verts.encard_le_card
 
+/-- The preimage of a matching of `H` along an embedding `f : G ↪g H` is a matching of `G`,
+provided every `M`-neighbour of a vertex `f v` lies in the range of `f`. -/
+protected theorem IsMatching.comap (f : G ↪g H) {M : H.Subgraph} (hM : M.IsMatching)
+    (hf : ∀ v w, M.Adj (f v) w → w ∈ Set.range f) : (M.comap f.toHom).IsMatching := by
+  intro v hv
+  obtain ⟨w, hw, hu⟩ := hM hv
+  obtain ⟨u, rfl⟩ := hf v w hw
+  exact ⟨u, ⟨f.map_adj_iff.1 (M.adj_sub hw), hw⟩, fun u' hu' ↦ f.injective (hu _ hu'.2)⟩
+
+/-- On a finite vertex type, twice the `ncard` of the edge set of a matching is at most
+`Nat.card V`. -/
+theorem IsMatching.two_mul_ncard_edgeSet_le_card [Finite V] (hM : M.IsMatching) :
+    2 * M.edgeSet.ncard ≤ Nat.card V := by
+  rw [← hM.ncard_verts]
+  exact M.verts.ncard_le_card
+
 /-- A matching has finitely many edges if and only if it has finitely many vertices. -/
 @[simp]
 theorem IsMatching.finite_edgeSet_iff (hM : M.IsMatching) : M.edgeSet.Finite ↔ M.verts.Finite := by
@@ -344,6 +365,41 @@ theorem IsMatching.verts_superset_iff_ncard_edgeSet_eq {L R : Set V}
     fun h ↦ eq_of_subset_of_ncard_le inter_subset_right h.ge hL ▸ inter_subset_left⟩
 
 end Subgraph
+
+/-- The subgraph of `G ⊕g H` assembled from subgraphs `A` of `G` and `B` of `H` is a matching if
+and only if `A` and `B` are. -/
+theorem isMatching_subgraphSumEquiv_symm_iff {A : G.Subgraph} {B : H.Subgraph} :
+    ((G.subgraphSumEquiv H).symm (A, B)).IsMatching ↔ A.IsMatching ∧ B.IsMatching := by
+  constructor
+  · intro hM
+    have h : (G.subgraphSumEquiv H ((G.subgraphSumEquiv H).symm (A, B))).1.IsMatching ∧
+        (G.subgraphSumEquiv H ((G.subgraphSumEquiv H).symm (A, B))).2.IsMatching := by
+      rw [subgraphSumEquiv_apply]
+      refine ⟨hM.comap _ fun _ w hw ↦ ?_, hM.comap _ fun _ w hw ↦ ?_⟩
+      · cases w with
+        | inl b => exact ⟨b, rfl⟩
+        | inr b => simpa using Subgraph.adj_sub _ hw
+      · cases w with
+        | inl b => simpa using Subgraph.adj_sub _ hw
+        | inr b => exact ⟨b, rfl⟩
+    rwa [Equiv.apply_symm_apply] at h
+  · rintro ⟨hA, hB⟩
+    have hA' := hA.map (Embedding.sumInl (H := H)).toHom Sum.inl_injective
+    have hB' := hB.map (Embedding.sumInr (G := G)).toHom Sum.inr_injective
+    rw [subgraphSumEquiv_symm_apply]
+    refine hA'.sup hB' ?_
+    rw [hA'.support_eq_verts, hB'.support_eq_verts, Set.disjoint_left]
+    rintro _ ⟨a, -, rfl⟩ ⟨b, -, h⟩
+    exact Sum.inr_ne_inl h
+
+/-- A subgraph of the induced graph `G.induce s` is a matching if and only if its image in `G`
+is. -/
+theorem isMatching_subgraphInduceEquiv_iff {s : Set V} {M : (G.induce s).Subgraph} :
+    (G.subgraphInduceEquiv s M).val.IsMatching ↔ M.IsMatching := by
+  refine ⟨fun hM ↦ ?_, fun hM ↦ hM.map _ (Embedding.induce (G := G) s).injective⟩
+  rw [← (G.subgraphInduceEquiv s).symm_apply_apply M, subgraphInduceEquiv_symm_apply]
+  exact hM.comap _ fun _ w hw ↦ ⟨⟨w, (G.subgraphInduceEquiv s M).property
+    ((G.subgraphInduceEquiv s M).val.edge_vert hw.symm)⟩, rfl⟩
 
 /-- Every neighbour of a vertex outside a vertex cover `C` belongs to `C`. -/
 theorem IsVertexCover.biUnion_neighborSet_sdiff_subset {C : Set V}
