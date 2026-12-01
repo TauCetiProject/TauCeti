@@ -37,9 +37,7 @@ of norms (`TauCeti.norm_fderiv_fderiv`) and of differences of second derivatives
 which transfers Hölder bounds between the two forms of the
 second derivative (`TauCeti.holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two`). The same holds
 for the second iterated derivative of the `k`-th iterated derivative and the `(k + 2)`-th iterated
-derivative (`TauCeti.holderOnWith_iteratedFDeriv_two_iteratedFDeriv_iff`). At order zero, a
-Hölder bound for the iterated derivative within a set is one for the function itself
-(`TauCeti.holderOnWith_iteratedFDerivWithin_zero_iff`).
+derivative (`TauCeti.holderOnWith_iteratedFDeriv_two_iteratedFDeriv_iff`).
 Where a function `ζ` equals one on a neighbourhood of a point, every iterated derivative of
 `ζ * u` there is that of `u` (`Filter.EventuallyEq.iteratedFDeriv_mul_eq`), so Hölder bounds for
 the iterated derivatives of `ζ * u` pass to `u` where `ζ` is one nearby
@@ -237,12 +235,6 @@ theorem holderOnWith_iteratedFDeriv_two_iteratedFDeriv_iff {C r : ℝ≥0} {s : 
     HolderOnWith C r (iteratedFDeriv 𝕜 2 (iteratedFDeriv 𝕜 k f)) s ↔
       HolderOnWith C r (iteratedFDeriv 𝕜 (k + 2) f) s := by
   simp only [HolderOnWith, edist_dist, dist_eq_norm, norm_iteratedFDeriv_two_iteratedFDeriv_sub]
-
-/-- At order zero, a Hölder bound for the iterated derivative within a set is a Hölder bound for
-the function itself. -/
-theorem holderOnWith_iteratedFDerivWithin_zero_iff {C r : ℝ≥0} {f : E → F} {s : Set E} :
-    HolderOnWith C r (iteratedFDerivWithin 𝕜 0 f s) s ↔ HolderOnWith C r f s := by
-  simp only [holderOnWith_iff_dist_le, dist_iteratedFDerivWithin_zero]
 
 /-- The `i`-th iterated derivative of the `m`-th iterated derivative of `f` has the same norm as
 the `(i + m)`-th iterated derivative of `f`. -/
