@@ -209,6 +209,16 @@ theorem integral_cpow_mul_cexp_neg_mul_pow_Ioi {n : ℕ} (hn : 0 < n) {b s : ℂ
   simpa only [Complex.ofReal_natCast, Complex.cpow_natCast] using
     integral_cpow_mul_cexp_neg_mul_cpow_Ioi (p := n) (by exact_mod_cast hn) hb hs
 
+/-- Pointwise exponential series weighted by `w * NormedSpace.exp (-c)`:
+`∑' n, (a ^ n / n!) * (w * NormedSpace.exp (-c)) = w * NormedSpace.exp (a - c)`. -/
+private theorem hasSum_pow_div_factorial_mul_normedExp_neg {𝕜 : Type*} [RCLike 𝕜]
+    (a c w : 𝕜) :
+    HasSum (fun n : ℕ => (a ^ n / (n ! : 𝕜)) * (w * NormedSpace.exp (-c)))
+      (w * NormedSpace.exp (a - c)) := by
+  have h := (NormedSpace.expSeries_div_hasSum_exp a).mul_right (w * NormedSpace.exp (-c))
+  rwa [mul_left_comm, ← NormedSpace.exp_add_of_commute (Commute.all a (-c)),
+    ← sub_eq_add_neg] at h
+
 /-- **Series expansion of a superlinear exponential-power Laplace integral.** For `1 < p`,
 `0 < b.re`, `-1 < s.re`, and every `z : ℂ`,
 `∫ t in Ioi 0, (t : ℂ) ^ s * exp (z * t - b * (t : ℂ) ^ (p : ℂ)) =
@@ -220,26 +230,17 @@ theorem hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p
         z ^ n / (n ! : ℂ) *
           (b ^ (-(s + n + 1) / p) * (1 / (p : ℂ)) * Complex.Gamma ((s + n + 1) / p)))
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ (p : ℂ))) := by
+  -- Expand `exp (z * t)`, dominate by the `‖z‖` series, integrate termwise, and evaluate each term
+  -- with `integral_cpow_mul_cexp_neg_mul_cpow_Ioi`.
   have hp0 : 0 < p := zero_lt_one.trans hp
   let F : ℕ → ℝ → ℂ := fun n t =>
     ((z * t) ^ n / (n ! : ℂ)) * ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)))
   let bound : ℕ → ℝ → ℝ := fun n t =>
     ((‖z‖ * t) ^ n / (n ! : ℝ)) * (t ^ s.re * rexp (-b.re * t ^ p))
-  have hbound_sum : ∀ t : ℝ, 0 < t →
-      HasSum (fun n => bound n t) (t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p)) := fun t _ => by
-    have hexp := (NormedSpace.expSeries_div_hasSum_exp (‖z‖ * t)).mul_right
-      (t ^ s.re * rexp (-b.re * t ^ p))
-    rw [← Real.exp_eq_exp_ℝ] at hexp
-    have hsum : rexp (‖z‖ * t) * (t ^ s.re * rexp (-b.re * t ^ p)) =
-        t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p) := by
-      calc rexp (‖z‖ * t) * (t ^ s.re * rexp (-b.re * t ^ p))
-          = t ^ s.re * (rexp (‖z‖ * t) * rexp (-b.re * t ^ p)) := by ring
-        _ = t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p) := by
-          rw [← Real.exp_add]
-          congr 2
-          ring
-    rw [hsum] at hexp
-    exact hexp
+  have hbound_sum : ∀ t : ℝ,
+      HasSum (fun n => bound n t) (t ^ s.re * rexp (‖z‖ * t - b.re * t ^ p)) := fun t => by
+    have h := hasSum_pow_div_factorial_mul_normedExp_neg (‖z‖ * t) (b.re * t ^ p) (t ^ s.re)
+    rwa [← Real.exp_eq_exp_ℝ, ← neg_mul] at h
   have hdom : HasSum (fun n => ∫ t in Ioi (0 : ℝ), F n t)
       (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ s * cexp (z * t - b * (t : ℂ) ^ (p : ℂ))) := by
     refine hasSum_integral_of_dominated_convergence bound
@@ -251,24 +252,14 @@ theorem hasSum_integral_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p
       dsimp only [F, bound]
       rw [norm_mul, norm_div, norm_pow, norm_mul, Complex.norm_real, Real.norm_of_nonneg ht.le,
         Complex.norm_natCast, hnorm]
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-      exact (hbound_sum t ht).summable
-    · refine (integrableOn_rpow_mul_exp_mul_sub_mul_rpow hp hs hb ‖z‖).congr_fun
-        (fun t (ht : 0 < t) => (hbound_sum t ht).tsum_eq.symm) measurableSet_Ioi
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t _
-      have hexp := (NormedSpace.expSeries_div_hasSum_exp (z * (t : ℂ))).mul_right
-        ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)))
-      rw [← Complex.exp_eq_exp_ℂ] at hexp
-      have hsum : cexp (z * (t : ℂ)) * ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ))) =
-          (t : ℂ) ^ s * cexp (z * (t : ℂ) - b * (t : ℂ) ^ (p : ℂ)) := by
-        calc cexp (z * (t : ℂ)) * ((t : ℂ) ^ s * cexp (-b * (t : ℂ) ^ (p : ℂ)))
-            = (t : ℂ) ^ s * (cexp (z * (t : ℂ)) * cexp (-b * (t : ℂ) ^ (p : ℂ))) := by ring
-          _ = (t : ℂ) ^ s * cexp (z * (t : ℂ) - b * (t : ℂ) ^ (p : ℂ)) := by
-            rw [← Complex.exp_add]
-            congr 2
-            ring
-      rw [hsum] at hexp
-      exact hexp
+      exact (hbound_sum t).summable
+    · refine (integrableOn_rpow_mul_exp_mul_sub_mul_rpow hp hs hb ‖z‖).congr_fun
+        (fun t _ => (hbound_sum t).tsum_eq.symm) measurableSet_Ioi
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t _
+      have h := hasSum_pow_div_factorial_mul_normedExp_neg (z * t) (b * (t : ℂ) ^ (p : ℂ))
+        ((t : ℂ) ^ s)
+      rwa [← Complex.exp_eq_exp_ℂ, ← neg_mul] at h
   refine hdom.congr_fun fun n => ?_
   have hsn : -1 < (s + n).re := by
     rw [Complex.add_re, Complex.natCast_re]
