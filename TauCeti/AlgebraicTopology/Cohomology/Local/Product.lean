@@ -46,7 +46,7 @@ The proof compares relative with absolute classes on compact spaces.
   Hausdorff spaces, by excision for the compact set `{x}`
   (`TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton`), and the product of the
   open embeddings `V₁ → M₁` and `V₂ → M₂` carries the product of classes on `M₁ × M₂` to the
-  product on `V₁ × V₂`.
+  product on `V₁ × V₂` (`TauCeti.complZeroPairCross_singularCohomologyMap_ofSubsetMap`).
 
 ## Main results
 
@@ -186,54 +186,6 @@ private theorem exists_isOpenEmbedding_span_singularHomologyπ_eq_top (V : Type 
 variable {V₁ V₂ : Type w} [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
   [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂]
 
-omit [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂] in
-/-- For injective continuous maps `e₁ : V₁ → M₁` and `e₂ : V₂ → M₂`, the product of the
-pull-backs `e₁^* a₁` and `e₂^* a₂` of local cohomology classes at `e₁ 0` and `e₂ 0` is the
-pull-back along `e₁ × e₂` of the product of `a₁` and `a₂` at `(e₁ 0, e₂ 0)`. -/
-private theorem complZeroPairCross_singularCohomologyMap_ofSubsetMap {M₁ M₂ : Type w}
-    [TopologicalSpace M₁] [T1Space M₁] [TopologicalSpace M₂] [T1Space M₂] {e₁ : C(V₁, M₁)}
-    {e₂ : C(V₂, M₂)} (he₁ : Function.Injective e₁) (he₂ : Function.Injective e₂) {p q n : ℕ}
-    (h : p + q = n)
-    (a₁ : (TopPair.ofSubset ({e₁ 0}ᶜ : Set (TopCat.of M₁))).singularCohomology (ModuleCat.of K K) K
-      (ModuleCat.of K K) p)
-    (a₂ : (TopPair.ofSubset ({e₂ 0}ᶜ : Set (TopCat.of M₂))).singularCohomology (ModuleCat.of K K) K
-      (ModuleCat.of K K) q) :
-    complZeroPairCross K V₁ V₂ (λ_ (𝟙_ (ModuleCat.{w} K))).inv (λ_ (𝟙_ (ModuleCat.{w} K))).hom
-        p q n h
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (X := TopCat.of V₁)
-          (Y := TopCat.of M₁) (B := {0}ᶜ) (B' := {e₁ 0}ᶜ) (TopCat.ofHom e₁)
-          fun _ hy h ↦ hy (he₁ h)) p a₁)
-        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (X := TopCat.of V₂)
-          (Y := TopCat.of M₂) (B := {0}ᶜ) (B' := {e₂ 0}ᶜ) (TopCat.ofHom e₂)
-          fun _ hy h ↦ hy (he₂ h)) q a₂) =
-      TopPair.singularCohomologyMap (TopPair.ofSubsetMap (X := TopCat.of (V₁ × V₂))
-          (Y := TopCat.of (M₁ × M₂)) (B := {0}ᶜ) (B' := {e₁.prodMap e₂ 0}ᶜ)
-          (TopCat.ofHom (e₁.prodMap e₂)) fun _ hy h ↦ hy ((he₁.prodMap he₂) h)) n
-        (TopCat.singularRelativeCupPullback K (λ_ (𝟙_ (ModuleCat.{w} K))).inv
-          (λ_ (𝟙_ (ModuleCat.{w} K))).hom
-          (CartesianMonoidalCategory.fst (TopCat.of M₁) (TopCat.of M₂))
-          (CartesianMonoidalCategory.snd (TopCat.of M₁) (TopCat.of M₂)) isOpen_compl_singleton
-          isOpen_compl_singleton (compl_singleton_prod_subset (e₁ 0) (e₂ 0)) p q n h a₁ a₂) := by
-  have hZ (z : V₁ × V₂) (hz : z ≠ 0) : e₁ z.1 ≠ e₁ 0 ∨ e₂ z.2 ≠ e₂ 0 := by
-    rcases compl_zero_prod_subset V₁ V₂ hz with h | h
-    exacts [Or.inl (he₁.ne h), Or.inr (he₂.ne h)]
-  rw [complZeroPairCross_def]
-  refine (TopCat.singularRelativeCupPullback_singularCohomologyMap K _ _ _ _ _ _
-    isOpen_compl_singleton isOpen_compl_singleton isOpen_compl_singleton isOpen_compl_singleton
-    _ _ _ ?hZ₁ _ _ _ _ a₁ a₂).trans ?_
-  case hZ₁ => exact fun z hz ↦ hZ z hz
-  refine Eq.trans ?_ (TopCat.singularCohomologyMap_singularRelativeCupPullback K _ _ _ _ _ _ _
-    _ _ ?hZ₂ _ _ _ _ a₁ a₂).symm
-  case hZ₂ => exact fun z hz ↦ hZ z hz
-  -- Both pairs of maps are `(z₁, z₂) ↦ e₁ z₁` and `(z₁, z₂) ↦ e₂ z₂`.
-  have h₁ : TopCat.ofHom (ContinuousMap.fst : C(V₁ × V₂, V₁)) ≫ TopCat.ofHom e₁ =
-      TopCat.ofHom (e₁.prodMap e₂) ≫ CartesianMonoidalCategory.fst (TopCat.of M₁) (TopCat.of M₂) :=
-    TopCat.ext fun _ ↦ rfl
-  have h₂ : TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂)) ≫ TopCat.ofHom e₂ =
-      TopCat.ofHom (e₁.prodMap e₂) ≫ CartesianMonoidalCategory.snd (TopCat.of M₁) (TopCat.of M₂) :=
-    TopCat.ext fun _ ↦ rfl
-  simp only [h₁, h₂]
-
 /-- **The product of generators of local cohomology at the origin is a generator.** For
 finite-dimensional real normed spaces `V₁` and `V₂` of dimensions `p` and `q` and generators `g₁` of
 `Hᵖ(V₁, V₁ ∖ {0}; K) ≅ K` and `g₂` of `H^q(V₂, V₂ ∖ {0}; K) ≅ K`, the product
@@ -271,8 +223,8 @@ theorem span_complZeroPairCross_eq_top
   -- Its pull-back along the open embedding `e₁ × e₂` is the product of `g₁` and `g₂`.
   have hj : IsOpenEmbedding (e₁.prodMap e₂) := he₁.prodMap he₂
   have key : complZeroPairCross K V₁ V₂ _ _ _ _ _ _ (f₁ ĝ₁) (f₂ ĝ₂) = _ :=
-    complZeroPairCross_singularCohomologyMap_ofSubsetMap (K := K) he₁.injective he₂.injective
-      Module.finrank_prod.symm ĝ₁ ĝ₂
+    complZeroPairCross_singularCohomologyMap_ofSubsetMap K (λ_ (𝟙_ (ModuleCat.{w} K))).inv
+      (λ_ (𝟙_ (ModuleCat.{w} K))).hom he₁.injective he₂.injective Module.finrank_prod.symm ĝ₁ ĝ₂
   rw [key]
   -- The pull-back along `e₁ × e₂` is an isomorphism, whose source is the local cohomology of
   -- `M₁ × M₂` at `(e₁ 0, e₂ 0)`.
