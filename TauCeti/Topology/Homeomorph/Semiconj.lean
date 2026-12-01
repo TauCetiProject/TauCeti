@@ -50,6 +50,7 @@ theorem coe_pow (f : X ≃ₜ X) (n : ℕ) : ⇑(f ^ n) = f^[n] :=
 
 /-- The underlying function of the inverse of the `n`-th power of a homeomorphism is the `n`-th
 iterate of its inverse. -/
+@[simp]
 theorem coe_pow_symm (f : X ≃ₜ X) (n : ℕ) : ⇑(f ^ n).symm = f.symm^[n] := by
   rw [← inv_def, ← inv_pow, inv_def, coe_pow]
 
