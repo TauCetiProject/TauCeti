@@ -745,6 +745,25 @@ theorem criticalPoints_projectiveMomentFunction {w : Fin (n + 1) → ℝ} (hw : 
   · rintro ⟨k', rfl⟩
     rw [(mk_single_mem_affineOpen_iff k' k).mp hk]
 
+/-- The differential of the moment function vanishes at every coordinate point `[eₖ]`. -/
+theorem mfderiv_projectiveMomentFunction_mk_single_eq_zero {w : Fin (n + 1) → ℝ}
+    (k : Fin (n + 1)) :
+    mfderiv 𝓘(ℝ, Fin n → 𝕜) 𝓘(ℝ) (projectiveMomentFunction 𝕜 w)
+      (mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp)) = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1
+    (mk_single_mem_criticalPoints_projectiveMomentFunction w k)
+
+/-- For pairwise distinct weights, every point where the differential of the moment function
+vanishes is a coordinate point `[eₖ]`. -/
+theorem exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero {w : Fin (n + 1) → ℝ}
+    (hw : Injective w) {x : ℙ 𝕜 (Fin (n + 1) → 𝕜)}
+    (hx : mfderiv 𝓘(ℝ, Fin n → 𝕜) 𝓘(ℝ) (projectiveMomentFunction 𝕜 w) x = 0) :
+    ∃ k, x = mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp) := by
+  have h := mem_criticalPoints_iff_mfderiv_eq_zero.2 hx
+  rw [criticalPoints_projectiveMomentFunction hw] at h
+  obtain ⟨k, rfl⟩ := h
+  exact ⟨k, rfl⟩
+
 /-- For pairwise distinct weights, the coordinate point `[eₖ]` is the only critical point of the
 moment function on the level `w k`. -/
 theorem criticalPoints_projectiveMomentFunction_inter_preimage_singleton {w : Fin (n + 1) → ℝ}

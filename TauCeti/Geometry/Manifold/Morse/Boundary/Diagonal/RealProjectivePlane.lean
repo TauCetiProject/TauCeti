@@ -363,23 +363,13 @@ private theorem eq_of_mem_stableSet_mpullback (hw : StrictMono w) (a : ℝ)
     {b y : ℙ ℝ (Fin 3 → ℝ)}
     (hb : shearDiffeomorph a b = Projectivization.mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp))
     (hy : y ∈ (hX.mpullback (shearDiffeomorph a)).flow.stableSet b) : y = b := by
-  have hf := (isMorse_comp_diffeomorph_iff (shearDiffeomorph a)).2
-    (isMorse_projectiveMomentFunction (𝕜 := ℝ) hw.injective)
-  have h := isMorseSmale_projectiveMomentFunction_comp_real hw.injective (shearDiffeomorph a)
-    (hX.mpullback (shearDiffeomorph a))
   have hcrit :
       mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ (shearDiffeomorph a)) b = 0 :=
     (hX.mpullback (shearDiffeomorph a)).mfderiv_eq_zero_of_mem_stableSet hy
-  rw [h.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank hf hcrit (by
+  rw [(hX.mpullback (shearDiffeomorph a)).stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
+    hcrit (by
     rw [manifoldMorseIndex_comp_shearDiffeomorph hw a hb, finrank_fin_fun]; rfl)] at hy
   exact hy
-
-/-- The coordinate points of `ℝℙ²` are critical points of the moment function. -/
-private theorem mfderiv_projectiveMomentFunction_mk_single (l : Fin 3) :
-    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w)
-      (Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp)) = 0 :=
-  mem_criticalPoints_iff_mfderiv_eq_zero.1
-    (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w l)
 
 /-- The preimage `σₐ⁻¹ [eₗ]` of a coordinate point is a critical point of `f ∘ σₐ`. -/
 private theorem mfderiv_comp_shearDiffeomorph_symm (a : ℝ) (l : Fin 3) :
@@ -410,7 +400,6 @@ private theorem span_mtangentConeAt_unstableSet_sup_stableSet_mpullback (hw : St
     (shearDiffeomorph a).apply_symm_apply _
   have hf := isMorse_projectiveMomentFunction (𝕜 := ℝ) hw.injective
   have hfσ := (isMorse_comp_diffeomorph_iff (shearDiffeomorph a)).2 hf
-  have h := hX.isMorseSmale_projectiveMomentFunction_real hw.injective
   have hind (l : Fin 3) := manifoldMorseIndex_projectiveMomentFunction_of_strictMono (𝕜 := ℝ) hw l
   -- The unstable manifold of `q` for `σₐ^* X` lies in the unstable manifold of `[e₁]` for `X`.
   have hsub : (hX.mpullback (shearDiffeomorph a)).flow.unstableSet q ⊆
@@ -424,19 +413,16 @@ private theorem span_mtangentConeAt_unstableSet_sup_stableSet_mpullback (hw : St
         hw.injective (fun _ hl ↦ apply_lt_apply_two_of_ne hw hl)
         (fun h ↦ by simpa using mk_single_injective h) hσz
     obtain ⟨c, hc, hzc⟩ := hX.exists_mem_unstableSet z
-    have hc' := mem_criticalPoints_iff_mfderiv_eq_zero.2 hc
-    rw [criticalPoints_projectiveMomentFunction hw.injective] at hc'
-    obtain ⟨l, hl⟩ := hc'
-    subst hl
-    dsimp only at hzc
+    obtain ⟨l, rfl⟩ :=
+      exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw.injective hc
     rcases (show l = 0 ∨ l = 1 ∨ l = 2 by fin_cases l <;> simp) with rfl | rfl | rfl
     · -- From the minimum only the minimum comes, and `σₐ` fixes it.
-      rw [h.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf
-        (mfderiv_projectiveMomentFunction_mk_single 0) (by simpa using hind 0)] at hzc
+      rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf
+        (mfderiv_projectiveMomentFunction_mk_single_eq_zero 0) (by simpa using hind 0)] at hzc
       rw [mem_singleton_iff.1 hzc, shearDiffeomorph_mk_single_zero] at hσz
       have h01 : (0 : Fin 3) ≠ 1 := by decide
       exact absurd (mk_single_injective (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero
-        (mfderiv_projectiveMomentFunction_mk_single 0) hσz)) h01
+        (mfderiv_projectiveMomentFunction_mk_single_eq_zero 0) hσz)) h01
     · exact hzc
     · rw [hX.unstableSet_mk_single_projectiveMomentFunction_real hXε hw.injective
         (fun _ hl ↦ apply_lt_apply_two_of_ne hw hl)] at hzc
@@ -534,22 +520,17 @@ private theorem shearDiffeomorph_mk_single_two_mem_stableSet (hw : StrictMono w)
     (ha : a ≠ 0) :
     shearDiffeomorph a (Projectivization.mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp)) ∈
       hX.flow.stableSet (Projectivization.mk ℝ (Pi.single 1 1 : Fin 3 → ℝ) (by simp)) := by
-  have hf := isMorse_projectiveMomentFunction (𝕜 := ℝ) hw.injective
-  have h := hX.isMorseSmale_projectiveMomentFunction_real hw.injective
   obtain ⟨c, hc, hzc⟩ := hX.exists_mem_stableSet
     (shearDiffeomorph a (Projectivization.mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp)))
-  have hc' := mem_criticalPoints_iff_mfderiv_eq_zero.2 hc
-  rw [criticalPoints_projectiveMomentFunction hw.injective] at hc'
-  obtain ⟨l, hl⟩ := hc'
-  subst hl
-  dsimp only at hzc
+  obtain ⟨l, rfl⟩ :=
+    exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw.injective hc
   rcases (show l = 0 ∨ l = 1 ∨ l = 2 by fin_cases l <;> simp) with rfl | rfl | rfl
   · rw [hX.stableSet_mk_single_projectiveMomentFunction_real hXε hw.injective
       (fun _ hl ↦ lt_apply_zero_of_ne hw hl)] at hzc
     exact absurd hzc (shearDiffeomorph_mk_single_two_notMem_affineOpen_zero a)
   · exact hzc
-  · rw [h.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank hf
-      (mfderiv_projectiveMomentFunction_mk_single 2)
+  · rw [hX.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
+      (mfderiv_projectiveMomentFunction_mk_single_eq_zero 2)
       (by rw [manifoldMorseIndex_projectiveMomentFunction_of_strictMono hw]; simp)] at hzc
     exact absurd hzc (shearDiffeomorph_mk_single_two_ne ha)
 
@@ -684,11 +665,8 @@ theorem isMorseSmaleTriple_mpullback_shearDiffeomorph (hw : StrictMono w) :
   have hf := isMorse_projectiveMomentFunction (𝕜 := ℝ) hw.injective
   have hind (l : Fin 3) := manifoldMorseIndex_projectiveMomentFunction_of_strictMono (𝕜 := ℝ) hw l
   -- The critical points at the ends of the three edges are coordinate points, up to the shears.
-  have hp := mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_unstableSet hyp)
-  rw [criticalPoints_projectiveMomentFunction hw.injective] at hp
-  obtain ⟨lp, hlp⟩ := hp
-  subst hlp
-  dsimp only at hyp ⊢
+  obtain ⟨lp, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw.injective
+    (hX.mfderiv_eq_zero_of_mem_unstableSet hyp)
   obtain ⟨lb, hlb⟩ := exists_shearDiffeomorph_eq_mk_single hw.injective 1
     ((hX.mpullback (shearDiffeomorph 1)).mfderiv_eq_zero_of_mem_stableSet hyb)
   obtain ⟨lc, hlc⟩ := exists_shearDiffeomorph_eq_mk_single hw.injective (-1)
@@ -696,9 +674,8 @@ theorem isMorseSmaleTriple_mpullback_shearDiffeomorph (hw : StrictMono w) :
   rcases (show lp = 0 ∨ lp = 1 ∨ lp = 2 by fin_cases lp <;> simp) with rfl | rfl | rfl
   · -- The root starts at the minimum `[e₀]`, fixed by the shears: both leaves end at minima,
     -- whose stable manifolds are open.
-    rw [(hX.isMorseSmale_projectiveMomentFunction_real hw.injective
-      ).unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf
-      (mfderiv_projectiveMomentFunction_mk_single 0) (by simpa using hind 0)] at hyp
+    rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf
+      (mfderiv_projectiveMomentFunction_mk_single_eq_zero 0) (by simpa using hind 0)] at hyp
     obtain rfl := mem_singleton_iff.1 hyp
     have hmem (a : ℝ) : shearDiffeomorph a
         (Projectivization.mk ℝ (Pi.single 0 1 : Fin 3 → ℝ) (by simp)) ∈ affineOpen 0 := by
@@ -747,7 +724,7 @@ theorem morseYSlice_mpullback_shearDiffeomorph (hw : StrictMono w) :
     exact eq_mk_single_two_of_add_eq_zero_of_sub_eq_zero hv h₁ h₂
   · rintro rfl
     refine ⟨(hX.mem_unstableSet_inter_stableSet_self
-      (mfderiv_projectiveMomentFunction_mk_single 2)).1, ?_, ?_⟩
+      (mfderiv_projectiveMomentFunction_mk_single_eq_zero 2)).1, ?_, ?_⟩
     · rw [mem_stableSet_mpullback_iff hX, Diffeomorph.apply_symm_apply]
       exact shearDiffeomorph_mk_single_two_mem_stableSet hX hXε hw one_ne_zero
     · rw [mem_stableSet_mpullback_iff hX, Diffeomorph.apply_symm_apply]

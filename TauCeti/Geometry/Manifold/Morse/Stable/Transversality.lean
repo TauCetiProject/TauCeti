@@ -504,40 +504,6 @@ theorem IsMorseSmale.unstableSet_inter_stableSet_eq_empty {hX : IsAdaptedPseudoG
     hX.flow.unstableSet a ∩ hX.flow.stableSet b = ∅ :=
   not_nonempty_iff_eq_empty.1 fun hne ↦ (h.manifoldMorseIndex_lt hf hab hne).not_ge hind
 
-/-- **Under the Morse–Smale condition, a critical point of top index is its own stable manifold.**
-If `ind p = n`, a trajectory into `p` from another critical point `a` would have
-`n = ind p < ind a ≤ n`, so `W^s(p) = {p}`. -/
-theorem IsMorseSmale.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
-    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {p : M}
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = Module.finrank ℝ E) :
-    hX.flow.stableSet p = {p} := by
-  refine eq_singleton_iff_unique_mem.2
-    ⟨(hX.mem_unstableSet_inter_stableSet_self hp).2, fun y hy ↦ by_contra fun hyp ↦ ?_⟩
-  obtain ⟨a, -, hya⟩ := hX.exists_mem_unstableSet y
-  have hap : a ≠ p := by
-    rintro rfl
-    exact hyp (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hya, hy⟩)
-  have hlt := h.manifoldMorseIndex_lt hf hap ⟨y, hya, hy⟩
-  have hle : manifoldMorseIndex 𝓘(ℝ, E) f a ≤ Module.finrank ℝ E := manifoldMorseIndex_le_finrank
-  omega
-
-/-- **Under the Morse–Smale condition, a critical point of index `0` is its own unstable
-manifold.** If `ind p = 0`, a trajectory from `p` to another critical point `b` would have
-`ind b < ind p = 0`, so `W^u(p) = {p}`. -/
-theorem IsMorseSmale.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero
-    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {p : M}
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = 0) :
-    hX.flow.unstableSet p = {p} := by
-  refine eq_singleton_iff_unique_mem.2
-    ⟨(hX.mem_unstableSet_inter_stableSet_self hp).1, fun y hy ↦ by_contra fun hyp ↦ ?_⟩
-  obtain ⟨b, -, hyb⟩ := hX.exists_mem_stableSet y
-  have hpb : p ≠ b := by
-    rintro rfl
-    exact hyp (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hy, hyb⟩)
-  have hlt := h.manifoldMorseIndex_lt hf hpb ⟨y, hy, hyb⟩
-  omega
-
 section TransverseSets
 
 open Filter Topology

@@ -138,22 +138,6 @@ variable {w : Fin 3 → ℝ} {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace
   (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
     mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
 
-/-- The coordinate points are critical points of the moment function. -/
-private theorem mfderiv_mk_single_eq_zero (l : Fin 3) :
-    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w)
-      (Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp)) = 0 :=
-  mem_criticalPoints_iff_mfderiv_eq_zero.1
-    (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w l)
-
-/-- A critical point of the moment function with distinct weights is a coordinate point. -/
-private theorem exists_eq_mk_single (hw : Injective w) {c : ℙ ℝ (Fin 3 → ℝ)}
-    (hc : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) c = 0) :
-    ∃ l, c = Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp) := by
-  have hc' := mem_criticalPoints_iff_mfderiv_eq_zero.2 hc
-  rw [criticalPoints_projectiveMomentFunction hw] at hc'
-  obtain ⟨l, rfl⟩ := hc'
-  exact ⟨l, rfl⟩
-
 /-- The point `[v]` of the line `v i = 0` with `v j = 1` and `v k = s`, for distinct `i`, `j`,
 `k`. -/
 private noncomputable def linePoint (j k : Fin 3) (hjk : j ≠ k) (s : ℝ) : ℙ ℝ (Fin 3 → ℝ) :=
@@ -216,9 +200,10 @@ private theorem linePoint_mem_unstableSet_inter_stableSet (hw : Injective w) {i 
     have hXn := hX.neg hf
     obtain ⟨b, hb, hzb⟩ := hXn.exists_mem_stableSet (linePoint l m hlm σ)
     have hbi := hXn.notMem_affineOpen_of_mem_stableSet
-      (mfderiv_neg_eq_zero_iff.2 (mfderiv_mk_single_eq_zero i))
+      (mfderiv_neg_eq_zero_iff.2 (mfderiv_projectiveMomentFunction_mk_single_eq_zero i))
       (fun x ↦ by rw [Pi.neg_apply, Pi.neg_apply, map_neg, hXε]) hout hzb
-    obtain ⟨b, rfl⟩ := exists_eq_mk_single hw (mfderiv_neg_eq_zero_iff.1 hb)
+    obtain ⟨b, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw
+      (mfderiv_neg_eq_zero_iff.1 hb)
     rw [hX.unstableSet_eq_stableSet_neg hf]
     rcases eq_or_eq_or_eq_of_ne hli.symm hmi.symm hlm b with rfl | rfl | rfl
     · exact absurd ((mk_single_mem_affineOpen_iff b b).2 rfl) hbi
@@ -229,9 +214,9 @@ private theorem linePoint_mem_unstableSet_inter_stableSet (hw : Injective w) {i 
     · exact hzb
   · -- Forward, the trajectory converges to a critical point on the line, below the level.
     obtain ⟨b, hb, hzb⟩ := hX.exists_mem_stableSet (linePoint l m hlm σ)
-    have hbi := hX.notMem_affineOpen_of_mem_stableSet (mfderiv_mk_single_eq_zero i) (hXε _) hout
-      hzb
-    obtain ⟨b, rfl⟩ := exists_eq_mk_single hw hb
+    have hbi := hX.notMem_affineOpen_of_mem_stableSet
+      (mfderiv_projectiveMomentFunction_mk_single_eq_zero i) (hXε _) hout hzb
+    obtain ⟨b, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw hb
     rcases eq_or_eq_or_eq_of_ne hli.symm hmi.symm hlm b with rfl | rfl | rfl
     · exact absurd ((mk_single_mem_affineOpen_iff b b).2 rfl) hbi
     · exact hzb
@@ -262,7 +247,7 @@ private theorem exists_mem_unstableSet_of_mem_stableSet_mk_single (hw : Injectiv
       manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x ≤ 2 :=
     manifoldMorseIndex_le_finrank.trans_eq (Module.finrank_fin_fun ℝ)
   obtain ⟨p, hp, hyp⟩ := hX.exists_mem_unstableSet y
-  obtain ⟨m, rfl⟩ := exists_eq_mk_single hw hp
+  obtain ⟨m, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw hp
   have hml : Projectivization.mk ℝ (Pi.single m 1 : Fin 3 → ℝ) (by simp) ≠
       Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp) := by
     rintro hml
@@ -291,7 +276,7 @@ private theorem exists_mem_unstableSet_of_mem_stableSet_mk_single (hw : Injectiv
     exact hzl (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hzp', hz⟩)
   have hlt' := h.manifoldMorseIndex_lt hf hp'l ⟨z, hzp', hz⟩
   have := hle p'
-  rwa [← hsub 2 ⟨hp', by omega⟩ ⟨mfderiv_mk_single_eq_zero m, by omega⟩]
+  rwa [← hsub 2 ⟨hp', by omega⟩ ⟨mfderiv_projectiveMomentFunction_mk_single_eq_zero m, by omega⟩]
 
 include hXε in
 /-- **The stable manifolds of the saddle and of the maximum lie on a line.** Let `[eᵢ]` be the
@@ -303,7 +288,8 @@ theorem notMem_affineOpen_of_mem_stableSet_projectiveMomentFunction_real (hw : I
     (hc : c ≠ Projectivization.mk ℝ (Pi.single i 1 : Fin 3 → ℝ) (by simp))
     (hy : y ∈ hX.flow.stableSet c) :
     y ∉ affineOpen i := by
-  obtain ⟨l, rfl⟩ := exists_eq_mk_single hw (hX.mfderiv_eq_zero_of_mem_stableSet hy)
+  obtain ⟨l, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw
+    (hX.mfderiv_eq_zero_of_mem_stableSet hy)
   have hli : l ≠ i := fun h ↦ hc (by rw [h])
   -- The coordinate point `[eₗ]` itself is off the affine open at `i`.
   by_cases hyl : y = Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp)
@@ -319,7 +305,8 @@ theorem notMem_affineOpen_of_mem_stableSet_projectiveMomentFunction_real (hw : I
   set c := projectiveMomentFunction ℝ w y
   -- That level meets these trajectories in exactly two points.
   have hcount := hX.ncard_unstableSet_inter_stableSet_inter_level_eq_two
-    (mfderiv_mk_single_eq_zero l) (by rw [Module.finrank_fin_fun]; omega) hW (c := c)
+    (mfderiv_projectiveMomentFunction_mk_single_eq_zero l) (by rw [Module.finrank_fin_fun]; omega)
+    hW (c := c)
     (by rw [projectiveMomentFunction_mk_single]; exact hIoo.1)
     (by rw [projectiveMomentFunction_mk_single]; exact hIoo.2)
   -- The line `v i = 0` supplies two of them, `linePoint l m (±s)`.
@@ -366,7 +353,8 @@ theorem stableSet_mk_single_projectiveMomentFunction_real (hw : Injective w) {i 
   constructor
   · intro hy
     by_contra hyi
-    exact hX.notMem_affineOpen_of_mem_stableSet (mfderiv_mk_single_eq_zero i) (hXε _) hyi hy
+    exact hX.notMem_affineOpen_of_mem_stableSet
+      (mfderiv_projectiveMomentFunction_mk_single_eq_zero i) (hXε _) hyi hy
       ((mk_single_mem_affineOpen_iff i i).2 rfl)
   · intro hyi
     obtain ⟨c, hc, hyc⟩ := hX.exists_mem_stableSet y
