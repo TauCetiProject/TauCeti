@@ -8,8 +8,9 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Basic
 
 /-!
-# Executable numbered class sums
+# Executable class sums for Dixon class data
 
+The class numbering comes from `TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Basic`.
 `TauCeti.ClassData.classSumCoeff` uses `TauCeti.ClassData.index` to compute individual
 coefficients. `TauCeti.ClassData.classSum` packages them using `TauCeti.ClassData.classFinset`
 and agrees with the abstract `TauCeti.classSum`.
@@ -51,20 +52,20 @@ def classSum (i : Fin d.numClasses) : MonoidAlgebra k G :=
 @[simp]
 theorem classSum_support (i : Fin d.numClasses) :
     (d.classSum k i).coeff.support = if (1 : k) = 0 then ∅ else d.classFinset i := by
-  exact congrArg (fun x : MonoidAlgebra k G ↦ x.coeff.support) (classSum.eq_def d k i)
+  rw [classSum, MonoidAlgebra.coeff_ofCoeff]
 
 /-- The coefficient of `g` in the numbered class sum is computed by `classSumCoeff`. -/
 @[simp]
-theorem classSum_coeff_eq (i : Fin d.numClasses) (g : G) :
+theorem classSum_coeff (i : Fin d.numClasses) (g : G) :
     (d.classSum k i).coeff g = d.classSumCoeff k i g := by
-  exact congrArg (fun x : MonoidAlgebra k G ↦ x.coeff g) (classSum.eq_def d k i)
+  rw [classSum, MonoidAlgebra.coeff_ofCoeff, Finsupp.coe_mk]
 
 /-- The numbered class sum is the sum of the basis elements over `classFinset`. -/
 theorem classSum_eq_sum (i : Fin d.numClasses) :
     d.classSum k i = ∑ g ∈ d.classFinset i, MonoidAlgebra.of k G g := by
   classical
   ext g
-  simp only [classSum_coeff_eq, classSumCoeff_apply, MonoidAlgebra.coeff_sum,
+  simp only [classSum_coeff, classSumCoeff_apply, MonoidAlgebra.coeff_sum,
     Finsupp.finsetSum_apply, MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single,
     Finsupp.single_apply, Finset.sum_ite_eq', d.mem_classFinset]
 
