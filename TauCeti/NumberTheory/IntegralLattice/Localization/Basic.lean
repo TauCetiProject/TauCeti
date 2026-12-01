@@ -15,7 +15,9 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 public import TauCeti.NumberTheory.Padics.LocalGlobalLattice
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar
 
 /-!
@@ -82,6 +84,10 @@ local data of the genus over to the rational quadratic spaces.
   the Gram matrix of `L`.
 * `TauCeti.IntegralLattice.det_toMatrix_localIntegralForm`: its determinant in any base-changed
   carrier basis is the image of the lattice's signed determinant.
+* `TauCeti.IntegralLattice.exists_unit_sq_mul_determinant_eq_prod_localIntegralForm` and
+  `TauCeti.IntegralLattice.exists_unit_sq_mul_determinant_eq_prod_mul_pow`: in any orthogonal
+  basis of `L_p` (at any prime `p`), the product of the diagonal entries equals the signed
+  determinant of `L` up to the square of a `p`-adic unit.
 * `TauCeti.IntegralLattice.nondegenerate_localIntegralForm_iff` and
   `TauCeti.IntegralLattice.nondegenerate_completedRationalForm_iff`: both local forms are
   nondegenerate exactly when the rational form of `L` is.
@@ -318,6 +324,38 @@ theorem det_toMatrix_localIntegralForm (e : Basis ι ℤ L) :
   rw [toMatrix_localIntegralForm, L.determinant_eq_gramDet e, gramDet_def, Int.cast_det]
 
 end Gram
+
+section OrthoDet
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **Local determinant in an orthogonal basis.** At any prime `p`, the product of the diagonal
+entries of an orthogonal basis `b` of `L_p` equals the signed determinant of `L` up to the square
+of a `p`-adic unit. -/
+theorem exists_unit_sq_mul_determinant_eq_prod_localIntegralForm {ι : Type*} [Fintype ι]
+    {b : Basis ι ℤ_[p] (L.LocalCarrier p)} (hb : (L.localIntegralForm p).iIsOrtho b) :
+    ∃ d : ℤ_[p]ˣ, (d : ℤ_[p]) ^ 2 * (L.determinant : ℤ_[p]) =
+      ∏ i, L.localIntegralForm p (b i) (b i) := by
+  classical
+  obtain ⟨d, hd⟩ := (LinearMap.BilinForm.Equivalent.refl
+    (L.localIntegralForm p)).exists_det_eq_unit_sq_mul_det b
+      ((Module.finBasis ℤ L).baseChange ℤ_[p])
+  rw [hb.det_toMatrix, L.det_toMatrix_localIntegralForm] at hd
+  exact ⟨d, hd.symm⟩
+
+/-- **Local determinant in a diagonal Jordan basis.** At any prime `p`, if `b` is an orthogonal
+basis of `L_p` with diagonal entries `uᵢ · p^{kᵢ}`, then `(∏ᵢ uᵢ) · p^{∑ᵢ kᵢ}` equals the signed
+determinant of `L` up to the square of a `p`-adic unit. -/
+theorem exists_unit_sq_mul_determinant_eq_prod_mul_pow {ι : Type*} [Fintype ι]
+    {b : Basis ι ℤ_[p] (L.LocalCarrier p)} {u : ι → ℤ_[p]ˣ} {k : ι → ℕ}
+    (hb : (L.localIntegralForm p).iIsOrtho b)
+    (hbu : ∀ i, L.localIntegralForm p (b i) (b i) = u i * (p : ℤ_[p]) ^ k i) :
+    ∃ d : ℤ_[p]ˣ, (d : ℤ_[p]) ^ 2 * (L.determinant : ℤ_[p]) =
+      (∏ i, (u i : ℤ_[p])) * (p : ℤ_[p]) ^ (∑ i, k i) := by
+  obtain ⟨d, hd⟩ := L.exists_unit_sq_mul_determinant_eq_prod_localIntegralForm hb
+  exact ⟨d, by simpa only [hbu, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum] using hd⟩
+
+end OrthoDet
 
 /-- The localized integral form is nondegenerate exactly when the rational form of the lattice
 is. -/

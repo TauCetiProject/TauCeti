@@ -39,6 +39,8 @@ restriction to a subgroup can be degenerate.
 * `TauCeti.FiniteBilinearModule.neg`: the module with the negated pairing.
 * `TauCeti.FiniteBilinearModule.prod`: the orthogonal direct sum of two modules.
 * `TauCeti.FiniteBilinearModule.radical`: the kernel of the adjoint pairing.
+* `TauCeti.FiniteBilinearModule.Isometry.ofSubsingleton`: any two subsingleton modules are
+  isometric.
 * `TauCeti.FiniteBilinearModule.Isometry.restrict`: an isometry carrying one subgroup onto another
   restricts to an isometry of the restrictions.
 * `TauCeti.FiniteBilinearModule.Isometry.prod`: the orthogonal direct sum of two isometries.
@@ -411,6 +413,11 @@ theorem isNondegenerate (f : Isometry A B) (hA : A.IsNondegenerate) : B.IsNondeg
 /-- Nondegeneracy is invariant under isometry. -/
 theorem isNondegenerate_iff (f : Isometry A B) : A.IsNondegenerate ↔ B.IsNondegenerate :=
   ⟨f.isNondegenerate, f.symm.isNondegenerate⟩
+
+/-- The isometry between two finite bilinear modules with at most one element. -/
+def ofSubsingleton [Subsingleton A] [Subsingleton B] : Isometry A B where
+  toAddEquiv := (LinearEquiv.ofSubsingleton (R := ℤ) _ _).toAddEquiv
+  map_pairing' _ y := by simp [Subsingleton.elim y 0]
 
 end Isometry
 
