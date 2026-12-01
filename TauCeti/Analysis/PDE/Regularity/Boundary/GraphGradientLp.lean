@@ -150,12 +150,6 @@ section Shear
 variable {γ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {ν : EuclideanSpace ℝ (Fin (n + 1))} {K : ℝ≥0}
   {F F' : Type*} [NormedAddCommGroup F] [NormedAddCommGroup F']
 
-/-- A differentiable function with `‖Dγ‖ ≤ K` is `K`-Lipschitz: the mean value theorem
-`lipschitzWith_of_norm_hasFDerivAt_le`, in the form of the hypotheses on the shears below. -/
-private theorem lipschitzWith_of_norm_fderiv_le (hγ : Differentiable ℝ γ)
-    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) : LipschitzWith K γ :=
-  lipschitzWith_of_norm_hasFDerivAt_le (fun x => (hγ x).hasFDerivAt) hK
-
 /-- The principal coefficient transformed by the shear `Φ = shearAlong γ ν` is measurable on the
 half-space `H = Φ⁻¹(Ω)` when the coefficient is measurable on `Ω`. -/
 private theorem aestronglyMeasurable_pullbackPrincipal_shearAlong (hγ : Differentiable ℝ γ)

@@ -439,6 +439,16 @@ theorem lipschitzWith_of_norm_hasFDerivAt_le {𝕜 E' F : Type*} [NontriviallyNo
     rw [(hf x).fderiv]
     exact NNReal.coe_le_coe.1 (hK x)
 
+open scoped NNReal in
+/-- The mean value theorem: a differentiable function with `‖fderiv 𝕜 f x‖ ≤ K` everywhere is
+`K`-Lipschitz. This is Mathlib's `lipschitzWith_of_nnNorm_fderiv_le` with a real-valued norm
+bound. -/
+theorem lipschitzWith_of_norm_fderiv_le {𝕜 E' F : Type*} [NontriviallyNormedField 𝕜]
+    [IsRCLikeNormedField 𝕜] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : E' → F} {K : ℝ≥0} (hf : Differentiable 𝕜 f)
+    (hK : ∀ x, ‖fderiv 𝕜 f x‖ ≤ K) : LipschitzWith K f :=
+  lipschitzWith_of_nnNorm_fderiv_le hf fun x ↦ NNReal.coe_le_coe.1 (hK x)
+
 open Metric in
 open scoped NNReal in
 /-- **The linearization error of a map with a Hölder derivative.** If on the closed ball of radius
