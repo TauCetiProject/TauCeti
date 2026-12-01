@@ -134,7 +134,7 @@ def semidirectGraphMulEquiv (U : Subgroup G) (ι : H →* G)
 
 /-- Evaluation of `Subgroup.semidirectGraphMulEquiv`. -/
 @[simp]
-theorem semidirectGraphMulEquiv_apply {U : Subgroup G} {ι : H →* G}
+theorem semidirectGraphMulEquiv_apply_val {U : Subgroup G} {ι : H →* G}
     {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)}
     (x : U ⋊[U.semidirectGraphAction ι hU] H) :
     (U.semidirectGraphMulEquiv ι hU x).val = (x.left.val * ι x.right, x.right) := by

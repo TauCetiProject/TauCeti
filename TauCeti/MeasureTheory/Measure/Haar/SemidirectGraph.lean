@@ -17,7 +17,7 @@ Given topological groups `G` and `H`, a continuous group homomorphism `ι : H �
 along `Subgroup.semidirectGraphHomeomorph` yields:
 
 * a right-invariant measure when `μU` and `μH` are right-invariant and the conjugation action
-  `U.semidirectGraphAction ι hU h⁻¹` preserves `μU`
+  `U.semidirectGraphAction ι hU h` preserves `μU`
   (`TauCeti.isMulRightInvariant_map_semidirectGraphHomeomorph`), with no s-finiteness assumption on
   `μU` or `μH`;
 * a left-invariant measure when `μU` and `μH` are left-invariant, `μU` is s-finite, and the skewed
@@ -53,16 +53,16 @@ variable {G H : Type*} [Group G] [Group H] [TopologicalSpace G] [IsTopologicalGr
 
 /-- Pushing forward `μU.prod μH` along `U.semidirectGraphHomeomorph ι hU hι` gives a
 right-invariant measure when `μU` and `μH` are right-invariant and conjugation
-`U.semidirectGraphAction ι hU h⁻¹` preserves `μU` for every `h : H`. -/
+`U.semidirectGraphAction ι hU h` preserves `μU` for every `h : H`. -/
 @[to_additive
 /-- Pushing forward `μU.prod μH` along `U.semidirectGraphHomeomorph ι hU hι` gives a
 right-translation-invariant measure when `μU` and `μH` are right-translation-invariant and
-conjugation `U.semidirectGraphAction ι hU (-h)` preserves `μU` for every `h : H`. -/]
+conjugation `U.semidirectGraphAction ι hU h` preserves `μU` for every `h : H`. -/]
 theorem isMulRightInvariant_map_semidirectGraphHomeomorph [OpensMeasurableSpace (U × H)]
     [MeasurableMul U] [MeasurableMul H] [MeasurableMul (U.semidirectGraph ι hU)]
     (μU : Measure U) (μH : Measure H)
     [μU.IsMulRightInvariant] [μH.IsMulRightInvariant]
-    (hconj : ∀ h : H, MeasurePreserving (U.semidirectGraphAction ι hU h⁻¹) μU μU) :
+    (hconj : ∀ h : H, MeasurePreserving (U.semidirectGraphAction ι hU h) μU μU) :
     ((μU.prod μH).map (U.semidirectGraphHomeomorph ι hU hι)).IsMulRightInvariant := by
   by_cases hH : SFinite μH
   swap
@@ -71,7 +71,7 @@ theorem isMulRightInvariant_map_semidirectGraphHomeomorph [OpensMeasurableSpace 
   let e := U.semidirectGraphHomeomorph ι hU hι
   refine ⟨e.surjective.forall.2 fun ⟨u', h'⟩ ↦ ?_⟩
   have h_left : MeasurePreserving (fun u : U ↦ U.semidirectGraphAction ι hU h'⁻¹ u * u') μU μU :=
-    (hconj h').mul_right _ u'
+    (hconj h'⁻¹).mul_right _ u'
   have h_right : MeasurePreserving (· * h') μH μH := measurePreserving_mul_right μH h'
   -- Avoid `MeasurePreserving.prod`, which needs `SFinite μU`; `map_prod_map` needs only
   -- `SFinite μH`.
@@ -141,8 +141,14 @@ private theorem measurableMul_of_semidirectGraph [BorelSpace (U × H)]
         simp [e] }
 
 include hι in
-@[to_additive]
-private theorem measurable_semidirectGraphAction_mul [BorelSpace (U × H)]
+/-- For a Borel product `U × H` and measurable multiplication on `U.semidirectGraph ι hU`, the
+skewed left action `(h, u) ↦ U.semidirectGraphAction ι hU h⁻¹ u' * u` is measurable for every
+`u' : U`. -/
+@[to_additive
+/-- For a Borel product `U × H` and measurable addition on `U.semidirectGraph ι hU`, the skewed
+left action `(h, u) ↦ U.semidirectGraphAction ι hU (-h) u' + u` is measurable for every
+`u' : U`. -/]
+theorem _root_.Subgroup.measurable_semidirectGraphAction_inv_apply_mul [BorelSpace (U × H)]
     [MeasurableMul (U.semidirectGraph ι hU)] (u' : U) :
     Measurable fun q : H × U ↦ U.semidirectGraphAction ι hU q.1⁻¹ u' * q.2 := by
   let e := U.semidirectGraphHomeomorph ι hU hι
@@ -173,7 +179,7 @@ theorem isHaarMeasure_map_semidirectGraphHomeomorph [BorelSpace (U × H)]
   have := e.continuous.isOpenPosMeasure_map (μ := μU.prod μH) e.surjective
   have := Measure.IsFiniteMeasureOnCompacts.map (μU.prod μH) e
   have := isMulLeftInvariant_map_semidirectGraphHomeomorph hU hι μU μH
-    (measurable_semidirectGraphAction_mul hU hι)
+    (Subgroup.measurable_semidirectGraphAction_inv_apply_mul hU hι)
   {}
 
 end TauCeti

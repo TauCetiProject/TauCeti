@@ -78,7 +78,7 @@ def semidirectGraphHomeomorph (U : Subgroup G) (ι : H →* G)
 
 /-- Evaluation of `Subgroup.semidirectGraphHomeomorph`. -/
 @[to_additive (attr := simp) /-- Evaluation of `AddSubgroup.semidirectGraphHomeomorph`. -/]
-theorem semidirectGraphHomeomorph_apply {U : Subgroup G} {ι : H →* G}
+theorem semidirectGraphHomeomorph_apply_val {U : Subgroup G} {ι : H →* G}
     {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)} {hι : Continuous ι} (q : U × H) :
     (U.semidirectGraphHomeomorph ι hU hι q).val = (ι q.2 * q.1.val, q.2) := by
   simp [semidirectGraphHomeomorph]
