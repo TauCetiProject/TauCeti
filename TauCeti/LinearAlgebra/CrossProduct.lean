@@ -34,10 +34,13 @@ length whose cross product has zero square are equal or opposite.
 * `TauCeti.exists_eq_units_smul_of_crossProduct_eq_zero`: if `v ⨯₃ w = 0` and `v` and `w` each
   have a unit coordinate, then `v = u • w` for a unit `u`.
 * `TauCeti.cross_cross_cross_eq_smul`: `(u ⨯₃ w) ⨯₃ (v ⨯₃ w) = (u ⬝ᵥ v ⨯₃ w) • w`.
+* `TauCeti.cross_cross_cross_left_eq_neg_smul`: `u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -((u ⬝ᵥ u) • u ⨯₃ x)`.
 * `TauCeti.triple_product_eq_zero_iff_mem_span_pair`: for linearly independent `u` and `v`,
   `x ⬝ᵥ u ⨯₃ v = 0` exactly when `x` lies in the span of `u` and `v`.
 * `TauCeti.eq_or_eq_neg_of_cross_dotProduct_eq_zero`: over a linearly ordered commutative ring, two
   vectors of equal squared length whose cross product has zero square are equal or opposite.
+* `TauCeti.cross_eq_zero_iff_eq_or_eq_neg`: two vectors of equal squared length have vanishing cross
+  product exactly when they are equal or opposite.
 
 ## Provenance
 
@@ -77,6 +80,11 @@ theorem cross_cross_cross_eq_smul (u v w : Fin 3 → R) :
   ext i
   fin_cases i <;> simp [cross_apply, vecHead, vecTail] <;> ring
 
+/-- Crossing `x` three times with `u` is crossing it once with `-(u ⬝ᵥ u) • u`. -/
+theorem cross_cross_cross_left_eq_neg_smul (u x : Fin 3 → R) :
+    u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -((u ⬝ᵥ u) • (u ⨯₃ x)) := by
+  rw [cross_cross_eq_smul_sub_smul', dot_self_cross, zero_smul, zero_sub]
+
 /-- For linearly independent vectors `u` and `v` of `K³`, the triple product `x ⬝ᵥ u ⨯₃ v`
 vanishes exactly when `x` lies in the plane spanned by `u` and `v`. -/
 theorem triple_product_eq_zero_iff_mem_span_pair {K : Type*} [Field K] {u v x : Fin 3 → K}
@@ -108,5 +116,12 @@ theorem eq_or_eq_neg_of_cross_dotProduct_eq_zero [LinearOrder R] [IsStrictOrdere
   rcases mul_eq_zero.mp hprod with h | h
   · exact .inl (sub_eq_zero.mp (dotProduct_self_eq_zero.mp h))
   · exact .inr (eq_neg_of_add_eq_zero_left (dotProduct_self_eq_zero.mp h))
+
+/-- Two vectors of `R³` of equal squared length, over a linearly ordered commutative ring `R` such
+as `ℝ`, have vanishing cross product exactly when they are equal or opposite. -/
+theorem cross_eq_zero_iff_eq_or_eq_neg [LinearOrder R] [IsStrictOrderedRing R] {u w : Fin 3 → R}
+    (h : u ⬝ᵥ u = w ⬝ᵥ w) : u ⨯₃ w = 0 ↔ w = u ∨ w = -u := by
+  refine ⟨fun huw ↦ eq_or_eq_neg_of_cross_dotProduct_eq_zero h (by rw [huw, zero_dotProduct]), ?_⟩
+  rintro (rfl | rfl) <;> simp [cross_self]
 
 end TauCeti

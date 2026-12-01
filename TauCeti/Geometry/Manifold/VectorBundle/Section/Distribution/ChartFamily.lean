@@ -205,6 +205,12 @@ theorem contDiffOn_scalarDensityChart_symm_trans_and_symm (α β : M) :
     (contMDiffOn_baseSetChart _ β) (contMDiffOn_baseSetChart_symm _ β)
     (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α)
 
+/-- The preferred charts are differentiable open partial homeomorphisms. -/
+theorem mdifferentiable_scalarDensityChart (α : M) :
+    (scalarDensityChart I α).MDifferentiable I 𝓘(ℝ, E) :=
+  ⟨(contMDiffOn_baseSetChart (n := ∞) _ α).mdifferentiableOn (by simp),
+    (contMDiffOn_baseSetChart_symm (n := ∞) _ α).mdifferentiableOn (by simp)⟩
+
 /-- The chart transition `c_α ∘ c_β⁻¹` maps its source into the target of `c_α`. -/
 theorem mapsTo_scalarDensityChart_symm_trans (α β : M) :
     MapsTo ((scalarDensityChart I β).symm.trans (scalarDensityChart I α))
@@ -425,6 +431,23 @@ theorem chartReading_sub (S T : BundleDistribution I M ℝ (Trivial M ℝ)) (α 
 theorem chartReading_smul (a : ℝ) (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α : M) :
     (a • T).chartReading α = (a : ℂ) • T.chartReading α := by
   ext φ
+  simp
+
+/-- Since the scalar dual densities have rank one, the component along `v` of a scalar distribution
+in the preferred chart and frame at `α` is `v 1` times its reading. -/
+theorem chartComponent_eq_smul_chartReading (S : BundleDistribution I M ℝ (Trivial M ℝ))
+    (α : M) (v : ℝ →L[ℝ] ℝ) :
+    (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x)
+      α).chartComponent (scalarDensityChart I α) (contMDiffOn_baseSetChart _ α)
+        (baseSetChart_source_subset _ α) S v =
+      (v 1 : ℂ) • S.chartReading α := by
+  have hv : v = v 1 • ContinuousLinearMap.id ℝ ℝ := by
+    ext
+    simp
+  ext φ
+  conv_lhs => rw [hv]
+  rw [chartReading_eq_chartComponent, Trivialization.chartComponent_def,
+    Trivialization.chartComponent_def, _root_.smul_apply, mapCLM_apply, mapCLM_apply]
   simp
 
 /-- The readings of a scalar distribution are real distributions: complex conjugation fixes
