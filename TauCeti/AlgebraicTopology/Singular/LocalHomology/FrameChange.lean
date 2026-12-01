@@ -37,10 +37,6 @@ transforms, and so when two charts of the same finite model give the same count.
   frame whose determinant has the same sign `s` at every zero multiplies the count by `s`
   (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul`), and an orientation-preserving
   frame does not change it (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_det_pos`).
-* **Several charts.** If finitely many charts see pairwise different solutions, each once, and
-  together exactly a finite set `S`, and the local index of each zero is the value of a sign
-  function `σ` at its solution, then the local degrees of the charts add up to `∑_{z ∈ S} σ z`
-  (`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`).
 * **Changes of chart.** Two charts of a finite model with parameters in a finite-dimensional real
   vector space `E` are related near a zero `x` by a change of parameters `φ`, strictly
   differentiable at `x` with derivative `φ'`, and a change of frame `T`:
@@ -64,10 +60,7 @@ transforms, and so when two charts of the same finite model give the same count.
   `TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul`,
   `TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_det_pos`: the local degree on an open
   set with finitely many zeros under a change of frame.
-* `TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`: the total count of a finite
-  family of charts that see every solution of a finite set exactly once.
 * `TauCeti.HomologicalOrientation.localIndex_apply_eq_sign_mul_of_eventually_eq_apply`,
-  `TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul_of_bijOn`,
   `TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul_of_bijOn`,
   `TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_bijOn`: local indices and local degrees
   under a change of chart.
@@ -170,39 +163,6 @@ theorem localDegree_restrict_eq_of_det_pos {U : Opens M} {F G' : C(M, V)} {T : M
       (o.comap U.isOpenEmbedding').localDegree o' hG (F.restrict U) 0 := by
   simpa using o.localDegree_restrict_eq_sign_mul o' hV hG (s := 1) hG' hdet hT
     (fun p hp hFp ↦ sign_pos (hpos p hp hFp)) hZ
-
-include hG hV in
-/-- **The total count of a finite family of charts.** Let finitely many charts `i` count the zeros
-of `F i : M → V` in the open sets `U i`, each zero `p` standing for the point `s i p` of a set `Z`
-of solutions. Suppose that each chart sees its solutions once (`s i` is injective on the zeros of
-`F i` in `U i`), that different charts see different solutions, and that together they see exactly
-the finite set `S`. If the local index of each zero is the value at its solution of a sign function
-`σ : Z → ℤ`, then the local degrees of the charts add up to `∑_{z ∈ S} σ z`: no solution is
-omitted or counted twice. -/
-theorem sum_localDegree_restrict_eq_sum {ι Z : Type*} [Fintype ι]
-    {U : ι → Opens M} {F : ι → C(M, V)} {s : ι → M → Z} {S : Finset Z} {σ : Z → ℤ}
-    (hZ : ∀ i, (F i ⁻¹' {0} ∩ U i).Finite) (hinj : ∀ i, InjOn (s i) (F i ⁻¹' {0} ∩ U i))
-    (hdisj : Pairwise fun i j ↦
-      Disjoint (s i '' (F i ⁻¹' {0} ∩ U i)) (s j '' (F j ⁻¹' {0} ∩ U j)))
-    (hS : ⋃ i, s i '' (F i ⁻¹' {0} ∩ U i) = S)
-    (hσ : ∀ i, ∀ p ∈ F i ⁻¹' {0} ∩ U i, o.localIndex o' (F i) p = σ (s i p)) :
-    ∑ i, (o.comap (U i).isOpenEmbedding').localDegree o' hG ((F i).restrict (U i)) 0 =
-      ∑ z ∈ S, σ z := by
-  classical
-  -- The solutions seen by the chart `i`, as a finite set.
-  set T : ι → Finset Z := fun i ↦ (hZ i).toFinset.image (s i)
-  have hT (i : ι) : (T i : Set Z) = s i '' (F i ⁻¹' {0} ∩ U i) := by simp [T]
-  have hS' : Finset.univ.biUnion T = S := by
-    rw [← Finset.coe_inj, Finset.coe_biUnion, ← hS]
-    simp [hT]
-  rw [← hS', Finset.sum_biUnion fun i _ j _ hij ↦ by
-    rw [Function.onFun, ← Finset.disjoint_coe, hT, hT]
-    exact hdisj hij]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [o.localDegree_restrict_eq_sum_localIndex o' hG hV (hZ i),
-    Finset.sum_image fun p hp q hq hpq ↦ hinj i ((Finite.mem_toFinset _).1 hp)
-      ((Finite.mem_toFinset _).1 hq) hpq]
-  exact Finset.sum_congr rfl fun p hp ↦ hσ i p ((Finite.mem_toFinset _).1 hp)
 
 end Frame
 

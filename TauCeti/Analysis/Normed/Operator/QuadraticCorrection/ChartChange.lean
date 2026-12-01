@@ -351,7 +351,7 @@ theorem sum_localDegree_restrict_eq_sum_of_chartSolutions {C L : ι → ℝ≥0}
   have hsol (i : ι) := chartSolutions_eq_image (Ψ := Ψ i) (Φ := Φ i) (hDQ i) (hQ i) (hN i)
     (hrδ i) (hr i) (hx i) (hF i)
   simp only [hsol] at hdisj hS
-  exact o.sum_localDegree_restrict_eq_sum o' hV hE hZ (fun i ↦ (hπ i).injOn) hdisj hS hσ
+  exact o.sum_localDegree_restrict_eq_sum o' hE hV hZ (fun i ↦ (hπ i).injOn) hdisj hS hσ
 
 end Total
 
