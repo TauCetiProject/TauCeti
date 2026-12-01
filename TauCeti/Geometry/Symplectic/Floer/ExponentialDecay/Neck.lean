@@ -437,6 +437,27 @@ theorem exists_pos_forall_norm_fderiv_apply_one_zero_le_mul_sqrt_mul_exp_min
       mul_le_mul_of_nonneg_left hWdecay (le_max_right _ _)
     _ = C₂ * E * Real.exp (-(κ * d)) := by ring
 
+/-- In the proof of
+`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_le_mul_exp_min_of_setIntegral_le`: a bound in
+terms of the distance from `s` to the ends of `[a + ρ, b - ρ]` gives one in terms of the distance
+to the ends of `[a, b]`, at the cost of the factor `exp (κ ρ)`, and `C (1 + √E)` is at most
+`max C 0 (1 + √δ)` when `E ≤ δ`. -/
+private theorem add_mul_exp_min_sub_le_mul_exp_mul_exp_min {C E δ L κ ρ a b s : ℝ}
+    (hEδ : E ≤ δ) :
+    (C * (1 + √E) + L) * Real.exp (-(κ * min (s - (a + ρ)) (b - ρ - s))) ≤
+      (max C 0 * (1 + √δ) + L) * Real.exp (κ * ρ) * Real.exp (-(κ * min (s - a) (b - s))) := by
+  have hmin : min (s - (a + ρ)) (b - ρ - s) = min (s - a) (b - s) - ρ := by
+    rw [← min_sub_sub_right]
+    ring_nf
+  rw [hmin, show -(κ * (min (s - a) (b - s) - ρ)) = κ * ρ + -(κ * min (s - a) (b - s)) by ring,
+    Real.exp_add, ← mul_assoc]
+  refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
+    (Real.exp_pos _).le
+  have hC : C * (1 + √E) ≤ max C 0 * (1 + √δ) :=
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)).trans
+      (mul_le_mul_of_nonneg_left (by gcongr) (le_max_right _ _))
+  linarith
+
 /-- **On a neck of small energy the loops converge to the orbit exponentially.** Under the
 hypotheses of
 `TauCeti.SymplecticForm.exists_pos_forall_norm_fderiv_apply_one_zero_le_mul_sqrt_mul_exp_min`,
@@ -511,17 +532,7 @@ theorem exists_pos_forall_norm_sub_le_mul_exp_min_of_setIntegral_le
     (fun z hz ↦ hfloer z (hsub' hz)) (fun z hz ↦ (hclose z (hsub' hz)).trans (min_le_right _ _))
     hdu s hs t ht).trans ?_
   -- Pass from the distance to the ends of the middle to the distance to the ends of the neck.
-  have hmin : min (s - (a + ρ)) (b - ρ - s) = min (s - a) (b - s) - ρ := by
-    rw [← min_sub_sub_right]
-    ring_nf
-  rw [hmin, show -(κ * (min (s - a) (b - s) - ρ)) = κ * ρ + -(κ * min (s - a) (b - s)) by ring,
-    Real.exp_add, ← mul_assoc]
-  refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
-    (Real.exp_pos _).le
-  have hC : C₂ * (1 + √(∫ z in Icc (a + ρ) (b - ρ) ×ˢ Icc 0 1, e z)) ≤ max C₂ 0 * (1 + √δ) :=
-    (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)).trans
-      (mul_le_mul_of_nonneg_left (by gcongr) (le_max_right _ _))
-  linarith
+  exact add_mul_exp_min_sub_le_mul_exp_mul_exp_min hE'
 
 /-- **A neck near a nondegenerate orbit converges to it exponentially in `C¹`.** Under the
 hypotheses of
