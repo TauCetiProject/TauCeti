@@ -40,8 +40,8 @@ distance `d(π t, b)` from any given real `t`
 * `TauCeti.FlatTorus.isCoveringMap_circleMk`: the projection is a covering map.
 * `TauCeti.FlatTorus.exists_circleMk_comp_eq`: continuous maps from `ℝ≥0`, such as Moore paths,
   lift through the projection.
-* `TauCeti.FlatTorus.sub_eq_sub_of_circleMk_comp_eq_circleMk_comp`: two lifts of the same path
-  have the same displacements.
+* `TauCeti.FlatTorus.sub_eq_sub_of_circleMk_comp_eq_circleMk_comp`: two lifts of the same map out
+  of a preconnected space have the same displacements.
 
 ## References
 
@@ -156,20 +156,16 @@ theorem exists_circleMk_comp_eq (f : C(ℝ≥0, FlatTorus 1)) {s : ℝ} (hs : ci
     funext fun t ↦ ?_⟩
   simpa using hFf (show (t : ℝ) ∈ Ici 0 from t.property)
 
-/-- **Two lifts to `ℝ` of the same path of the flat circle have the same displacements**: they
-differ by an integer, which is constant along the connected `ℝ≥0`. -/
-theorem sub_eq_sub_of_circleMk_comp_eq_circleMk_comp {Γ Γ' : C(ℝ≥0, ℝ)}
-    (h : circleMk ∘ Γ = circleMk ∘ Γ') (s t : ℝ≥0) : Γ t - Γ s = Γ' t - Γ' s := by
-  choose n hn using fun t ↦ circleMk_eq_circleMk_iff.1 (congrFun h t)
-  have hn' : Continuous n := by
-    refine Int.isClosedEmbedding_coe_real.isEmbedding.continuous_iff.2 ?_
-    have hdiff : ((↑) : ℤ → ℝ) ∘ n = fun t ↦ Γ t - Γ' t :=
-      funext fun t ↦ by rw [Function.comp_apply, hn t, add_sub_cancel_left]
-    rw [hdiff]
-    fun_prop
-  have hst : n s = n t :=
-    Set.ordConnected_univ.isPreconnected.constant hn'.continuousOn trivial trivial
-  rw [hn s, hn t, hst]
+/-- **Two lifts to `ℝ` of the same map into the flat circle have the same displacements**: on a
+preconnected space, two continuous `f, g : X → ℝ` with `π ∘ f = π ∘ g` differ by a constant
+integer, by uniqueness of lifts through the covering `π`. -/
+theorem sub_eq_sub_of_circleMk_comp_eq_circleMk_comp {X : Type*} [TopologicalSpace X]
+    [PreconnectedSpace X] {f g : X → ℝ} (hf : Continuous f) (hg : Continuous g)
+    (h : circleMk ∘ f = circleMk ∘ g) (x y : X) : f y - f x = g y - g x := by
+  obtain ⟨c, hc⟩ := circleMk_eq_circleMk_iff.1 (congrFun h x)
+  have hfg : f = fun z ↦ g z + c := isCoveringMap_circleMk.eq_of_comp_eq hf
+    (hg.add continuous_const) (h.trans (funext fun z ↦ (circleMk_add_intCast (g z) c).symm)) x hc
+  rw [hfg]
   ring
 
 end TauCeti.FlatTorus

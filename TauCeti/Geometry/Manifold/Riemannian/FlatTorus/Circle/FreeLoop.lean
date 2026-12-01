@@ -17,8 +17,8 @@ by the closed broken geodesics `geoⁿ : 𝓛ⁿS¹ → 𝓛S¹` through the tup
 `𝓛ⁿS¹ = {q ∈ (S¹)ⁿ⁺¹ | d(qᵢ, qᵢ₋₁) ≤ δᵢ}` (`TauCeti.Manifold.cyclicDistanceCutBrokenGeodesic`).
 The path components of the cuts are indexed by the winding numbers of their tuples
 (`TauCeti.FlatTorus.cyclicDistanceCutZerothHomotopyEquiv`). This file identifies these winding
-numbers on the free loops, and recovers the path components of `𝓛S¹` as the colimit of those of
-the cuts.
+numbers on the free loops, and shows that they index the path components of `𝓛S¹`, compatibly
+with the broken geodesics and the maps of the sequence of cuts.
 
 * **The winding number of a tuple is that of its broken geodesic.** Let `π : ℝ → S¹` be the
   projection (`TauCeti.FlatTorus.circleMk`). Every Moore path of `S¹` lifts through `π`
@@ -36,15 +36,19 @@ the cuts.
   geodesic, and two broken geodesics joined in `𝓛S¹` come from tuples joined in a later cut
   (`TauCeti.Manifold.exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_compactSpace`,
   `TauCeti.Manifold.exists_cyclicDistanceCutFunctor_map_comp_homotopic`, applied to maps out of a
-  point). So the component of `geoⁿ(q)` is determined by the winding number of `q`, and every
-  integer occurs once the cut-offs add up to more than its absolute value. This is the colimit of
-  the components of the cuts, in which the component of winding number `k` of `𝓛ⁿS¹` maps to the
-  component of winding number `k` of `𝓛ⁿ⁺¹S¹`.
+  point, as `TauCeti.Manifold.exists_joined_cyclicDistanceCutBrokenGeodesic` and
+  `TauCeti.Manifold.exists_joined_cyclicDistanceCutFunctor_map`). So the component of `geoⁿ(q)` is
+  determined by the winding number of `q`, and every integer occurs once the cut-offs add up to
+  more than its absolute value. Read informally, this is the colimit of the components of the
+  cuts, in which the component of winding number `k` of `𝓛ⁿS¹` maps to the component of winding
+  number `k` of `𝓛ⁿ⁺¹S¹`; no colimit over the cuts is formalized here.
 * **The index of a component is the winding number of each of its loops.** The loops along a path
   in `𝓛S¹` lift together to `ℝ`, so joined free loops have lifts with the same displacement
   (`TauCeti.FlatTorus.sub_eq_sub_of_joined`). Hence the component of every free loop `γ` is
   indexed by the displacement of its lifts
-  (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub`), whatever the cut-offs.
+  (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub`), and the equivalence does not
+  depend on the cut-offs
+  (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv`).
 
 For the unit circle `Circle` of `ℂ` the same components are read off from the degree of a loop
 (`Circle.mooreFreeLoopComponentsEquivInt`); here they come from the finite-dimensional
@@ -60,7 +64,8 @@ approximation through which Morse homology of the free loop space is defined.
   space of the flat circle are indexed by the integers, the component of `geoⁿ(q)` by the winding
   number of `q` (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_mk`), and the component of
   every free loop by the displacement of its lifts
-  (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub`).
+  (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub`), whatever the cut-offs
+  (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv`).
 
 ## References
 
@@ -117,36 +122,30 @@ theorem sub_eq_sub_of_joined {γ γ' : MooreFreeLoopSpace (FlatTorus 1)} (hj : J
   obtain ⟨Λ, hΛ⟩ := exists_lift_path p
   have hΛu (u : unitInterval) : circleMk ∘ Λ.curry u = (p u).toMoorePath :=
     funext fun t ↦ hΛ u t
-  -- The displacement of `Λ (u, ·)` over the duration of `p u` is an integer, since `p u` is a
-  -- loop.
-  have hint (u : unitInterval) : ∃ k : ℤ, Λ (u, (p u).length) = Λ (u, 0) + k :=
-    circleMk_eq_circleMk_iff.1 <| by
+  -- `Λ (u, (p u).length)` and `Λ (u, 0)` lift the same point, since `p u` is a loop, so their
+  -- difference does not depend on `u`.
+  have hu := sub_eq_sub_of_circleMk_comp_eq_circleMk_comp
+    (f := fun u ↦ Λ (u, (p u).length)) (g := fun u ↦ Λ (u, 0))
+    (Λ.continuous.comp (continuous_id.prodMk
+      (MooreFreeLoopSpace.continuous_length.comp p.continuous)))
+    (Λ.continuous.comp (continuous_id.prodMk continuous_const))
+    (funext fun u ↦ by
+      simp only [Function.comp_apply]
       rw [hΛ, hΛ, ← MooreFreeLoopSpace.length_toMoorePath, ← MoorePath.target_def,
         ← MoorePath.source_def, MooreFreeLoopSpace.target_toMoorePath,
-        MooreFreeLoopSpace.source_toMoorePath]
-  choose n hn using hint
-  -- The integer depends continuously on `u`, so it is constant.
-  have hcont : Continuous n := by
-    refine Int.isClosedEmbedding_coe_real.isEmbedding.continuous_iff.2 ?_
-    have hdiff : ((↑) : ℤ → ℝ) ∘ n = fun u ↦ Λ (u, (p u).length) - Λ (u, 0) :=
-      funext fun u ↦ by rw [Function.comp_apply, hn u, add_sub_cancel_left]
-    rw [hdiff]
-    exact (Λ.continuous.comp (continuous_id.prodMk
-      (MooreFreeLoopSpace.continuous_length.comp p.continuous))).sub
-        (Λ.continuous.comp (continuous_id.prodMk continuous_const))
+        MooreFreeLoopSpace.source_toMoorePath]) 0 1
   -- At the ends of the path, the displacements of `Γ` and `Γ'` are those of `Λ (0, ·)` and
   -- `Λ (1, ·)`.
-  have hγ : Γ γ.length - Γ 0 = n 0 := by
-    rw [show γ.length = (p 0).length by rw [Path.source],
-      sub_eq_sub_of_circleMk_comp_eq_circleMk_comp ((hΓ.trans (by rw [Path.source])).trans
-        (hΛu 0).symm), ContinuousMap.curry_apply, ContinuousMap.curry_apply, hn 0,
-      add_sub_cancel_left]
-  have hγ' : Γ' γ'.length - Γ' 0 = n 1 := by
-    rw [show γ'.length = (p 1).length by rw [Path.target],
-      sub_eq_sub_of_circleMk_comp_eq_circleMk_comp ((hΓ'.trans (by rw [Path.target])).trans
-        (hΛu 1).symm), ContinuousMap.curry_apply, ContinuousMap.curry_apply, hn 1,
-      add_sub_cancel_left]
-  rw [hγ, hγ', hcont.isConst_of_preconnectedSpace 0 1]
+  have hγ : Γ γ.length - Γ 0 = Λ (0, (p 0).length) - Λ (0, 0) := by
+    rw [show γ.length = (p 0).length by rw [Path.source]]
+    exact sub_eq_sub_of_circleMk_comp_eq_circleMk_comp Γ.continuous (Λ.curry 0).continuous
+      ((hΓ.trans (by rw [Path.source])).trans (hΛu 0).symm) _ _
+  have hγ' : Γ' γ'.length - Γ' 0 = Λ (1, (p 1).length) - Λ (1, 0) := by
+    rw [show γ'.length = (p 1).length by rw [Path.target]]
+    exact sub_eq_sub_of_circleMk_comp_eq_circleMk_comp Γ'.continuous (Λ.curry 1).continuous
+      ((hΓ'.trans (by rw [Path.target])).trans (hΛu 1).symm) _ _
+  rw [hγ, hγ']
+  linarith
 
 /-! ### The winding number of a broken geodesic -/
 
@@ -291,27 +290,42 @@ private def windingComponent (k : ℤ) : ZerothHomotopy (MooreFreeLoopSpace (Fla
     (exists_cyclicDistanceCutWinding_eq hpos hhalf hδ k).choose_spec.choose)
 
 include hpos hhalf hδ in
-/-- Two tuples of distance cuts with equal winding numbers have broken geodesics joined in the
-free loop space: they are joined in a common later cut. -/
-private theorem joined_cyclicDistanceCutBrokenGeodesic {n m : ℕ}
-    (q : cyclicDistanceCut (X := FlatTorus 1) (δ n))
-    (q' : cyclicDistanceCut (X := FlatTorus 1) (δ m))
-    (h : cyclicDistanceCutWinding q = cyclicDistanceCutWinding q') :
+/-- Two tuples of the same distance cut have broken geodesics joined in the free loop space exactly
+when they have the same winding number: if the broken geodesics are joined, then so are the tuples
+in a later cut. -/
+private theorem joined_cyclicDistanceCutBrokenGeodesic_iff_of_eq {n : ℕ}
+    (q q' : cyclicDistanceCut (X := FlatTorus 1) (δ n)) :
     Joined (cyclicDistanceCutBrokenGeodesic hr (hlt n) q)
-      (cyclicDistanceCutBrokenGeodesic hr (hlt m) q') := by
-  set F := cyclicDistanceCutFunctor (FlatTorus 1) hpos.le hδ
-  let Q : cyclicDistanceCut (X := FlatTorus 1) (δ (n + m)) :=
-    (F.map (homOfLE (Nat.le_add_right n m))).hom q
-  let Q' : cyclicDistanceCut (X := FlatTorus 1) (δ (n + m)) :=
-    (F.map (homOfLE (Nat.le_add_left m n))).hom q'
-  have hQ : cyclicDistanceCutWinding Q = cyclicDistanceCutWinding Q' := by
-    rw [cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf,
-      cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf, h]
-  have hj : Joined Q Q' := (joinedIn_iff_joined Q.property Q'.property).1
-    ((joinedIn_cyclicDistanceCut_iff (hhalf _) Q.property Q'.property).2 hQ)
-  have hm := hj.map (cyclicDistanceCutBrokenGeodesic hr (hlt (n + m))).continuous
-  rwa [cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map hr hlt hpos.le hδ,
-    cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map hr hlt hpos.le hδ] at hm
+        (cyclicDistanceCutBrokenGeodesic hr (hlt n) q') ↔
+      cyclicDistanceCutWinding q = cyclicDistanceCutWinding q' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨k, hk, hj⟩ := exists_joined_cyclicDistanceCutFunctor_map hr hpos hlt hδ h
+    rw [← cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf (homOfLE hk) q,
+      ← cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf (homOfLE hk) q']
+    exact (joinedIn_cyclicDistanceCut_iff (hhalf _) (Subtype.property _) (Subtype.property _)).1
+      ((joinedIn_iff_joined (Subtype.property _) (Subtype.property _)).2 hj)
+  · exact ((joinedIn_iff_joined q.property q'.property).1
+      ((joinedIn_cyclicDistanceCut_iff (hhalf _) q.property q'.property).2 h)).map
+        (cyclicDistanceCutBrokenGeodesic hr (hlt n)).continuous
+
+include hpos hhalf hδ in
+/-- Two tuples of distance cuts have broken geodesics joined in the free loop space exactly when
+they have the same winding number: both are pushed to a common later cut. -/
+private theorem joined_cyclicDistanceCutBrokenGeodesic_iff {n m : ℕ}
+    (q : cyclicDistanceCut (X := FlatTorus 1) (δ n))
+    (q' : cyclicDistanceCut (X := FlatTorus 1) (δ m)) :
+    Joined (cyclicDistanceCutBrokenGeodesic hr (hlt n) q)
+        (cyclicDistanceCutBrokenGeodesic hr (hlt m) q') ↔
+      cyclicDistanceCutWinding q = cyclicDistanceCutWinding q' := by
+  rw [← cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf
+      (homOfLE (Nat.le_add_right n m)),
+    ← cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf
+      (homOfLE (Nat.le_add_left m n)),
+    ← cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map hr hlt hpos.le hδ
+      (homOfLE (Nat.le_add_right n m)),
+    ← cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map hr hlt hpos.le hδ
+      (homOfLE (Nat.le_add_left m n))]
+  exact joined_cyclicDistanceCutBrokenGeodesic_iff_of_eq hr hpos hlt hhalf hδ _ _
 
 /-- The component of the broken geodesic through a tuple is the component of the winding number of
 the tuple. -/
@@ -319,59 +333,8 @@ private theorem windingComponent_cyclicDistanceCutWinding {n : ℕ}
     (q : cyclicDistanceCut (X := FlatTorus 1) (δ n)) :
     windingComponent hr hpos hlt hhalf hδ (cyclicDistanceCutWinding q) =
       ZerothHomotopy.mk (cyclicDistanceCutBrokenGeodesic hr (hlt n) q) :=
-  ZerothHomotopy.sound (joined_cyclicDistanceCutBrokenGeodesic hr hpos hlt hhalf hδ _ q
+  ZerothHomotopy.sound ((joined_cyclicDistanceCutBrokenGeodesic_iff hr hpos hlt hhalf hδ _ q).2
     (exists_cyclicDistanceCutWinding_eq hpos hhalf hδ _).choose_spec.choose_spec).somePath
-
-include hpos hhalf hδ in
-/-- Tuples of distance cuts whose broken geodesics are joined in the free loop space have equal
-winding numbers: they are joined in a later cut. -/
-private theorem cyclicDistanceCutWinding_eq_of_joined {n m : ℕ}
-    (q : cyclicDistanceCut (X := FlatTorus 1) (δ n))
-    (q' : cyclicDistanceCut (X := FlatTorus 1) (δ m))
-    (h : Joined (cyclicDistanceCutBrokenGeodesic hr (hlt n) q)
-      (cyclicDistanceCutBrokenGeodesic hr (hlt m) q')) :
-    cyclicDistanceCutWinding q = cyclicDistanceCutWinding q' := by
-  set F := cyclicDistanceCutFunctor (FlatTorus 1) hpos.le hδ
-  let Q : cyclicDistanceCut (X := FlatTorus 1) (δ (n + m)) :=
-    (F.map (homOfLE (Nat.le_add_right n m))).hom q
-  let Q' : cyclicDistanceCut (X := FlatTorus 1) (δ (n + m)) :=
-    (F.map (homOfLE (Nat.le_add_left m n))).hom q'
-  rw [← cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf
-      (homOfLE (Nat.le_add_right n m)),
-    ← cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf
-      (homOfLE (Nat.le_add_left m n))]
-  rw [← cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map hr hlt hpos.le hδ
-      (homOfLE (Nat.le_add_right n m)),
-    ← cyclicDistanceCutBrokenGeodesic_cyclicDistanceCutFunctor_map hr hlt hpos.le hδ
-      (homOfLE (Nat.le_add_left m n))] at h
-  -- The broken geodesics of `Q` and `Q'`, maps out of a point, are homotopic, so `Q` and `Q'`
-  -- become joined in a later cut, where they have the same winding number.
-  have hh : ((cyclicDistanceCutBrokenGeodesic hr (hlt (n + m))).comp
-      (ContinuousMap.const Unit Q)).Homotopic
-      ((cyclicDistanceCutBrokenGeodesic hr (hlt (n + m))).comp (ContinuousMap.const Unit Q')) := by
-    rw [ContinuousMap.comp_const, ContinuousMap.comp_const, ContinuousMap.homotopic_const_iff]
-    exact h
-  obtain ⟨k, hk, hhk⟩ := exists_cyclicDistanceCutFunctor_map_comp_homotopic hr hpos hlt hδ hh
-  rw [ContinuousMap.comp_const, ContinuousMap.comp_const, ContinuousMap.homotopic_const_iff] at hhk
-  rw [← cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf (homOfLE hk) Q,
-    ← cyclicDistanceCutWinding_cyclicDistanceCutFunctor_map hpos.le hδ hhalf (homOfLE hk) Q']
-  exact (joinedIn_cyclicDistanceCut_iff (hhalf _) (Subtype.property _) (Subtype.property _)).1
-    ((joinedIn_iff_joined (Subtype.property _) (Subtype.property _)).2 hhk)
-
-include hpos hδ in
-/-- Every free loop of the flat circle is joined to a broken geodesic through a tuple of some
-distance cut: as a map out of a point, it is homotopic to one. -/
-private theorem exists_joined_cyclicDistanceCutBrokenGeodesic
-    (γ : MooreFreeLoopSpace (FlatTorus 1)) :
-    ∃ n, ∃ q : cyclicDistanceCut (X := FlatTorus 1) (δ n),
-      Joined (cyclicDistanceCutBrokenGeodesic hr (hlt n) q) γ := by
-  obtain ⟨n, ψ, hψ⟩ := exists_cyclicDistanceCutBrokenGeodesic_comp_homotopic_of_compactSpace hr
-    hpos hlt hδ (ContinuousMap.const Unit γ)
-  have hψ' : ((cyclicDistanceCutBrokenGeodesic hr (hlt n)).comp
-      (ContinuousMap.const Unit (ψ ()))).Homotopic (ContinuousMap.const Unit γ) := by
-    rwa [show ContinuousMap.const Unit (ψ ()) = ψ from ContinuousMap.ext fun _ ↦ rfl]
-  rw [ContinuousMap.comp_const, ContinuousMap.homotopic_const_iff] at hψ'
-  exact ⟨n, ψ (), hψ'⟩
 
 private theorem bijective_windingComponent :
     Bijective (windingComponent hr hpos hlt hhalf hδ) := by
@@ -380,7 +343,8 @@ private theorem bijective_windingComponent :
       (exists_cyclicDistanceCutWinding_eq hpos hhalf hδ k).choose_spec.choose_spec
       (exists_cyclicDistanceCutWinding_eq hpos hhalf hδ k').choose_spec.choose_spec
     rw [← hq, ← hq']
-    exact cyclicDistanceCutWinding_eq_of_joined hr hpos hlt hhalf hδ _ _ (Quotient.exact hkk')
+    exact (joined_cyclicDistanceCutBrokenGeodesic_iff hr hpos hlt hhalf hδ _ _).1
+      (Quotient.exact hkk')
   · induction γ with | mk γ =>
     obtain ⟨n, q, hq⟩ := exists_joined_cyclicDistanceCutBrokenGeodesic hr hpos hlt hδ γ
     exact ⟨_, (windingComponent_cyclicDistanceCutWinding hr hpos hlt hhalf hδ q).trans
@@ -422,6 +386,22 @@ theorem mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub (γ : MooreFreeLoopSpace (Fla
   rw [← ZerothHomotopy.sound hq.somePath, mooreFreeLoopZerothHomotopyEquiv_mk,
     cyclicDistanceCutWinding_eq_sub_of_circleMk_comp_eq hr (hlt n) (hhalf n) q hΛ]
   exact sub_eq_sub_of_joined hq hΛ hΓ
+
+/-- **The index of the components of the free loop space does not depend on the cut-offs**: the
+equivalences built from any two admissible choices of normal radius and cut-offs agree, since both
+send the component of a free loop to the displacement of its lifts. -/
+theorem mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv {r' : ℝ}
+    (hr' : ∀ q : FlatTorus 1, IsNormalDomain 𝓘(ℝ, ℝ¹) (FlatTorus 1) q (ball 0 r'))
+    {δ' : (n : ℕ) → Fin (n + 1) → ℝ} (hpos' : 0 < δ' 0 0) (hlt' : ∀ n i, δ' n i < r')
+    (hhalf' : ∀ n i, δ' n i < 1 / 2) (hδ' : ∀ n i j, δ' n i ≤ δ' (n + 1) j) :
+    mooreFreeLoopZerothHomotopyEquiv hr hpos hlt hhalf hδ =
+      mooreFreeLoopZerothHomotopyEquiv hr' hpos' hlt' hhalf' hδ' := by
+  ext x
+  induction x with | mk γ =>
+  obtain ⟨s, hs⟩ := circleMk_surjective (γ.toMoorePath 0)
+  obtain ⟨Γ, -, hΓ⟩ := exists_circleMk_comp_eq γ.toMoorePath.toContinuousMap hs
+  exact_mod_cast (mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub hr hpos hlt hhalf hδ γ hΓ).trans
+    (mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub hr' hpos' hlt' hhalf' hδ' γ hΓ).symm
 
 end Components
 
