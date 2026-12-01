@@ -101,6 +101,11 @@ private lemma map_inl_natCast_mul (b : ℚ_[p]) (n : ℕ) :
     ρ (inl (ofAdd ((n : ℚ_[p]) * b))) = ρ (inl (ofAdd b)) ^ n := by
   rw [← map_pow, ← map_pow, ← ofAdd_nsmul, nsmul_eq_mul]
 
+/-- `u(1)^c = u(c)`. -/
+private lemma map_inl_one_pow (c : ℕ) :
+    ρ (inl (ofAdd (1 : ℚ_[p]))) ^ c = ρ (inl (ofAdd (c : ℚ_[p]))) := by
+  rw [← map_inl_natCast_mul, mul_one]
+
 private lemma map_inl_add (a b : ℚ_[p]) :
     ρ (inl (ofAdd (a + b))) = ρ (inl (ofAdd a)) * ρ (inl (ofAdd b)) := by
   rw [ofAdd_add, map_mul, map_mul]
@@ -131,6 +136,12 @@ private lemma commute_map_padicPhi_zpow_map_inr (m : ℤ) (a : ℚ_[p]ˣ) :
   congr 1
   ext <;> simp [mul_comm]
 
+omit [Fact p.Prime] in
+/-- If `g A = B g` and `A` kills `v`, then `B` kills `g v`. -/
+private lemma apply_eq_zero_of_semiconjBy {g A B : Module.End L V} (h : SemiconjBy g A B) {v : V}
+    (hv : A v = 0) : B (g v) = 0 := by
+  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hv, map_zero]
+
 private lemma p_ne_zero : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
 
 /-! ### Polynomials in `u(b)` -/
@@ -159,15 +170,12 @@ private lemma sub_one_pow_apply_padicPhi_zpow_eq_zero {n k : ℕ} {v : V}
   set c := (N - j - n).toNat
   have hc : (c : ℤ) = N - j - n := Int.toNat_of_nonneg (by omega)
   have hx : (p : ℚ_[p]) ^ j * (((p ^ c : ℕ) : ℚ_[p]) * (p : ℚ_[p]) ^ n) = (p : ℚ_[p]) ^ N := by
-    rw [Nat.cast_pow, ← zpow_natCast, ← zpow_natCast (p : ℚ_[p]) n, ← zpow_natCast (p : ℚ_[p]) N,
-      ← zpow_add₀ p_ne_zero, ← zpow_add₀ p_ne_zero, hc]
-    congr 1
-    ring
+    rw [← zpow_natCast (p : ℚ_[p]) N, show (N : ℤ) = j + (c + n) by omega]
+    simp [zpow_add₀ p_ne_zero]
   have h := ((semiconjBy_map_padicPhi_zpow ρ j (((p ^ c : ℕ) : ℚ_[p]) * (p : ℚ_[p]) ^ n)).sub_right
     (SemiconjBy.one_right _)).pow_right k
   rw [hx] at h
-  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp,
-    sub_one_pow_map_inl_natCast_mul_apply_eq_zero ρ hv _ le_rfl, map_zero]
+  exact apply_eq_zero_of_semiconjBy h (sub_one_pow_map_inl_natCast_mul_apply_eq_zero ρ hv _ le_rfl)
 
 /-! ### `P`-finite vectors -/
 
@@ -177,11 +185,6 @@ theorem sub_one_pow_map_inl_pow_apply_eq_zero_of_le {n k : ℕ} {v : V}
     (hK : k ≤ K) : ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ N))) - 1) ^ K) v = 0 := by
   have := sub_one_pow_map_inl_natCast_mul_apply_eq_zero ρ hv (p ^ (N - n)) hK
   rwa [Nat.cast_pow, ← pow_add, Nat.sub_add_cancel hN] at this
-
-private lemma units_map_mkUnits {a : ℚ_[p]ˣ} (ha : ‖(a : ℚ_[p])‖ = 1) :
-    Units.map (PadicInt.Coe.ringHom (p := p) : ℤ_[p] →* ℚ_[p]) (PadicInt.mkUnits ha) = a := by
-  ext
-  simp only [Units.coe_map, MonoidHom.coe_ofClass, PadicInt.Coe.ringHom_apply, PadicInt.mkUnits_eq]
 
 /-- `G`-finiteness for the restriction of `ρ` to the diagonal units `diag(ℤ_p^×, 1)` is finite
 dimensionality of the span of the orbit of `v` under the `diag(a, 1)` with `‖a‖ = 1`. -/
@@ -199,7 +202,7 @@ theorem isGFinite_comp_map_comp_inr_iff (v : V) :
       exact ⟨Units.map (PadicInt.Coe.ringHom (p := p) : ℤ_[p] →* ℚ_[p]) a, by simp, by simp⟩
     · rintro ⟨a, ha, rfl⟩
       refine ⟨PadicInt.mkUnits ha, ?_⟩
-      simp only [MonoidHom.comp_apply, AffineGroup.map_inr, units_map_mkUnits]
+      simp only [MonoidHom.comp_apply, AffineGroup.map_inr, PadicInt.units_map_coe_ringHom_mkUnits]
   rw [h]
 
 /-- The space `Π^{P-fin}` of `P`-finite vectors: the vectors `v` killed by `(u(p^n) - 1)^k` for
@@ -273,9 +276,8 @@ private lemma aeval_geom_sum_pow_apply_padicPhi_zpow_add_one_eq_zero {n k : ℕ}
       (aeval B ((∑ i ∈ range (p ^ (n + 1)), (X : L[X]) ^ i) ^ k))
       (aeval (ρ (inl (ofAdd (1 : ℚ_[p])))) ((∑ i ∈ range (p ^ (n + 1)), (X : L[X]) ^ i) ^ k)) := by
     simpa only [aeval_eq_smeval] using hφ.smeval_right _
-  rw [add_comm m, zpow_add, map_mul, mul_apply_eq_comp, ← mul_apply_eq_comp, ← hφ'.eq,
-    mul_apply_eq_comp]
-  refine (map_eq_zero_iff _ (ρ.apply_bijective _).injective).mpr ?_
+  rw [add_comm m, zpow_add, map_mul, mul_apply_eq_comp]
+  refine apply_eq_zero_of_semiconjBy hφ' ?_
   have hw : aeval B ((∑ i ∈ range (p ^ n), ((X : L[X]) ^ p) ^ i) ^ k) w = 0 := by
     have h : aeval B ((∑ i ∈ range (p ^ n), ((X : L[X]) ^ p) ^ i) ^ k) =
         aeval (B ^ p) ((∑ i ∈ range (p ^ n), (X : L[X]) ^ i) ^ k) := by
@@ -344,9 +346,7 @@ theorem sub_one_pow_apply_eq_zero_of_sum_pow_apply_eq_zero {n k : ℕ} {m : ℤ}
     rw [sum_pow_eq_aeval] at hv
     have h := Module.End.aeval_apply_eq_zero_of_dvd (f := A) (pow_dvd_pow_of_dvd
       (Dvd.intro _ (geom_sum_mul (X : L[X]) (p ^ n))) k) hv
-    have hA : A ^ p ^ n = ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) := by
-      rw [← map_inl_natCast_mul, mul_one, Nat.cast_pow]
-    simpa [hA] using h
+    simpa [A, map_inl_one_pow] using h
   -- Then conjugate by `φ^m`.
   have hv' := sub_one_pow_apply_padicPhi_zpow_eq_zero ρ hw (j := -m) (N := N) (by omega)
   rwa [← mul_apply_eq_comp (ρ _), ← map_mul, ← zpow_add, neg_add_cancel, zpow_zero,
@@ -390,9 +390,8 @@ private lemma map_inl_apply_mem_infiniteSlope (b : ℚ_[p]) {v : V} (hv : v ∈ 
   have hc : Commute (ρ (inl (ofAdd ((p : ℚ_[p]) ^ m * b))))
       ((∑ i ∈ range (p ^ n), ρ (inl (ofAdd (i : ℚ_[p])))) ^ k) :=
     (Commute.sum_right _ _ _ fun i _ ↦ commute_map_inl ρ _ _).pow_right k
-  rw [← mul_apply_eq_comp (ρ _), (semiconjBy_map_padicPhi_zpow ρ m b).eq,
-    mul_apply_eq_comp, ← mul_apply_eq_comp _ (ρ (inl _)), ← hc.eq, mul_apply_eq_comp,
-    hv, map_zero]
+  rw [← mul_apply_eq_comp (ρ _), (semiconjBy_map_padicPhi_zpow ρ m b).eq, mul_apply_eq_comp]
+  exact apply_eq_zero_of_semiconjBy hc hv
 
 /-- The infinite-slope condition is stable under the powers of `φ`. -/
 private lemma map_padicPhi_zpow_apply_mem_infiniteSlope (j : ℤ) {v : V}
@@ -422,10 +421,7 @@ private lemma apply_mem_of_forall {N : Submodule L V}
   set j := Padic.valuation (g.right : ℚ_[p])
   set a := g.right * (AffineGroup.padicPhi p ^ j).right⁻¹
   have ha : ‖(a : ℚ_[p])‖ = 1 := by
-    have hp : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-    rw [Units.val_mul, norm_mul, Units.val_inv_eq_inv_val, AffineGroup.coe_padicPhi_zpow_right,
-      norm_inv, Padic.norm_p_zpow, Padic.norm_eq_zpow_neg_valuation g.right.ne_zero, ← zpow_neg,
-      neg_neg, ← zpow_add₀ hp, neg_add_cancel, zpow_zero]
+    simpa [a, zpow_neg] using Padic.norm_mul_zpow_neg_valuation g.right.ne_zero
   have hg : g = inl (ofAdd g.left.toAdd) * inr a * AffineGroup.padicPhi p ^ j := by
     ext <;> simp [a]
   rw [hg, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp]
@@ -481,11 +477,9 @@ theorem infiniteSlope_trivial (hp : (p : L) ≠ 0) :
     (trivial L (AffineGroup ℚ_[p]) V).infiniteSlope = ⊥ := by
   refine eq_bot_iff.mpr fun v ⟨n, k, m, hv⟩ ↦ ?_
   have h : (∑ i ∈ range (p ^ n), trivial L (AffineGroup ℚ_[p]) V (inl (ofAdd (i : ℚ_[p])))) =
-      ((p ^ n : ℕ) : Module.End L V) := by
-    simp [trivial]
-  rw [h, ← Nat.cast_pow, natCast_apply_eq_smul, trivial_apply, ← Nat.cast_smul_eq_nsmul L,
-    smul_eq_zero] at hv
-  exact (mem_bot L).mpr (hv.resolve_left (by push_cast; exact pow_ne_zero _ (pow_ne_zero _ hp)))
+      (p : L) ^ n • (1 : Module.End L V) := by
+    simp [trivial, ← Nat.cast_smul_eq_nsmul L]
+  simpa [h, _root_.smul_pow, hp] using hv
 
 end Algebraic
 
@@ -548,7 +542,7 @@ private lemma sub_one_pow_map_inr_apply_eq_zero {v : V}
   have hy := sub_one_pow_map_inl_mul_apply_eq_zero ρ hv hn
     (Padic.lift (a : ℚ_[p])⁻¹ (by simp [ha]))
   rw [PadicInt.coe_lift] at hy
-  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hy, map_zero]
+  exact apply_eq_zero_of_semiconjBy h hy
 
 /-- `P`-finiteness is stable under `diag(a, 1)` with `‖a‖ = 1`. -/
 private lemma map_inr_apply_mem_mirabolicFinite
@@ -558,7 +552,8 @@ private lemma map_inr_apply_mem_mirabolicFinite
   obtain ⟨⟨n, k, hn⟩, hfin⟩ := hv
   refine ⟨⟨n, k, sub_one_pow_map_inr_apply_eq_zero ρ (hρ v) ha hn⟩, ?_⟩
   have h := hfin.apply (PadicInt.mkUnits ha)
-  simpa only [MonoidHom.comp_apply, AffineGroup.map_inr, units_map_mkUnits] using h
+  simpa only [MonoidHom.comp_apply, AffineGroup.map_inr, PadicInt.units_map_coe_ringHom_mkUnits]
+    using h
 
 /-- The infinite-slope condition is stable under `diag(a, 1)` with `‖a‖ = 1`: the sum
 `∑_{i < p^n} u(i a⁻¹)` is a multiple of `∑_{i < p^n} u(i)` when `a⁻¹` is a natural number prime
@@ -578,8 +573,8 @@ private lemma map_inr_apply_mem_infiniteSlope
   have hs' : SemiconjBy (ρ (inr a)) (aeval (ρ (inl (ofAdd (a : ℚ_[p])⁻¹))) P) (aeval A P) := by
     simpa only [aeval_eq_smeval] using hs.smeval_right P
   rw [← mul_apply_eq_comp (ρ _), (commute_map_padicPhi_zpow_map_inr ρ m a).eq,
-    mul_apply_eq_comp, ← mul_apply_eq_comp _ (ρ (inr a)), ← hs'.eq, mul_apply_eq_comp]
-  refine (map_eq_zero_iff _ (ρ.apply_bijective _).injective).mpr ?_
+    mul_apply_eq_comp]
+  refine apply_eq_zero_of_semiconjBy hs' ?_
   have hc := aeval_map_inl_mul_apply_eq_zero ρ (hρ w) 1 P
     (IsUltrametricDist.isOpen_sphere (0 : ℤ_[p]) one_ne_zero) (fun c hc ↦ ?_)
     (y := Padic.lift (a : ℚ_[p])⁻¹ (by simp [ha])) (by simp [PadicInt.norm_def, ha])
@@ -627,16 +622,15 @@ theorem sum_pow_apply_padicPhi_zpow_one_sub_pow_eq_zero
   have h := aeval_map_inl_mul_apply_eq_zero ρ (hρ ((S ^ k) w)) 1 ((1 - X) ^ k) isOpen_univ
     (fun y _ ↦ ?_) (Set.mem_univ (Padic.lift c hm))
   · simpa [PadicInt.coe_lift] using h
-  · have hA : A ^ p ^ N = ρ (inl (ofAdd ((p : ℚ_[p]) ^ N))) := by
-      rw [← map_inl_natCast_mul, mul_one, Nat.cast_pow]
-    have hdvd : ((X : L[X]) ^ p ^ N - 1) ^ k ∣ (1 - X ^ y) ^ k * P ^ k := by
+  · have hdvd : ((X : L[X]) ^ p ^ N - 1) ^ k ∣ (1 - X ^ y) ^ k * P ^ k := by
       rw [← mul_pow]
       refine pow_dvd_pow_of_dvd ?_ k
       rw [← mul_geom_sum]
       refine mul_dvd_mul ?_ (dvd_refl _)
       rw [← neg_sub ((X : L[X]) ^ y) 1]
       exact (sub_one_dvd_pow_sub_one (X : L[X]) y).neg_right
-    have h := Module.End.aeval_apply_eq_zero_of_dvd (f := A) hdvd (by simpa [hA] using hw)
+    have h := Module.End.aeval_apply_eq_zero_of_dvd (f := A) hdvd
+      (by simpa [A, map_inl_one_pow] using hw)
     rw [show S = aeval A P from sum_map_inl_natCast_eq_aeval ρ _]
     simpa [aeval_mul] using h
 
@@ -703,9 +697,8 @@ private lemma map_inl_apply_mem_mirabolicFinite
   obtain ⟨⟨n, k, hn⟩, hfin⟩ := hv
   set A := ρ (inl (ofAdd ((p : ℚ_[p]) ^ n)))
   refine ⟨⟨n, k, ?_⟩, ?_⟩
-  · rw [← mul_apply_eq_comp,
-      (((commute_map_inl ρ _ b).sub_left (Commute.one_left _)).pow_left k).eq,
-      mul_apply_eq_comp, hn, map_zero]
+  · exact apply_eq_zero_of_semiconjBy
+      (((commute_map_inl ρ _ b).sub_left (Commute.one_left _)).pow_left k).symm hn
   rw [isGFinite_comp_map_comp_inr_iff] at hfin ⊢
   set W := span L ((fun a : ℚ_[p]ˣ ↦ ρ (inr a) v) '' {a | ‖(a : ℚ_[p])‖ = 1})
   have hW : W ≤ LinearMap.ker ((A - 1) ^ k) := span_le.mpr <| by

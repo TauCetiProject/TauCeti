@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.Mirabolic.FiniteVectors
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # A compactly supported `P`-finite function on `ℚ_p`
@@ -70,8 +71,8 @@ private lemma sum_ite_norm_neg_natCast_add_lt_one {x : ℚ_[p]} (hx : ‖x‖ �
       ‖-(i : ℚ_[p]) + x‖ < 1 ↔ i = (PadicInt.toZMod z).val := by
     have hxz : -(i : ℚ_[p]) + x = ((z - i : ℤ_[p]) : ℚ_[p]) := by
       simp [z, PadicInt.coe_lift, neg_add_eq_sub]
-    rw [hxz, ← PadicInt.norm_def, ← PadicInt.mem_nonunits, ← IsLocalRing.mem_maximalIdeal,
-      ← PadicInt.ker_toZMod, RingHom.mem_ker, map_sub, map_natCast, sub_eq_zero]
+    rw [hxz, ← PadicInt.norm_def, PadicInt.norm_lt_one_iff_dvd, ← PadicInt.toZMod_eq_zero_iff_dvd,
+      map_sub, map_natCast, sub_eq_zero]
     constructor
     · intro h
       rw [h, ZMod.val_natCast, Nat.mod_eq_of_lt (mem_range.mp hi)]
