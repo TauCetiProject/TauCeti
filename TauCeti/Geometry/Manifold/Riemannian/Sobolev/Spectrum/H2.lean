@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H2
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Spectrum
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.LinearAlgebra.Complex.RealForm
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.RCLike
 
@@ -129,29 +129,6 @@ private def ofRealKerSubScalar (μ : ℝ) :
   map_add' f g := Subtype.ext (map_add ((RCLike.ofRealCLM (K := ℂ)).compLpₗ 2 _) f.val g.val)
   map_smul' r f := Subtype.ext (map_smul ((RCLike.ofRealCLM (K := ℂ)).compLpₗ 2 _) r f.val)
 
-/-- The real part, from the eigenspace `ker (Δ_{H²} - μ)` to the eigenspace `ker (Δ⁺ - μ)`. -/
-private def reKerSubScalar (μ : ℝ) :
-    ((chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
-        (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
-        zero_le_two).subScalar (μ : ℂ)).ker →ₗ[ℝ]
-      ((negLaplacian 𝓘(ℝ, CoordinateSpace n) M).subScalar μ).ker where
-  toFun u := ⟨(RCLike.reCLM (K := ℂ)).compLp u.val,
-    ((mem_ker_subScalar_chartSobolevRealization_iff hc ψ hψ μ).1 u.property).1⟩
-  map_add' u v := Subtype.ext (map_add ((RCLike.reCLM (K := ℂ)).compLpₗ 2 _) u.val v.val)
-  map_smul' r u := Subtype.ext (map_smul ((RCLike.reCLM (K := ℂ)).compLpₗ 2 _) r u.val)
-
-/-- The imaginary part, from the eigenspace `ker (Δ_{H²} - μ)` to the eigenspace
-`ker (Δ⁺ - μ)`. -/
-private def imKerSubScalar (μ : ℝ) :
-    ((chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
-        (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
-        zero_le_two).subScalar (μ : ℂ)).ker →ₗ[ℝ]
-      ((negLaplacian 𝓘(ℝ, CoordinateSpace n) M).subScalar μ).ker where
-  toFun u := ⟨(RCLike.imCLM (K := ℂ)).compLp u.val,
-    ((mem_ker_subScalar_chartSobolevRealization_iff hc ψ hψ μ).1 u.property).2⟩
-  map_add' u v := Subtype.ext (map_add ((RCLike.imCLM (K := ℂ)).compLpₗ 2 _) u.val v.val)
-  map_smul' r u := Subtype.ext (map_smul ((RCLike.imCLM (K := ℂ)).compLpₗ 2 _) r u.val)
-
 @[simp]
 private theorem coe_ofRealKerSubScalar_apply (μ : ℝ)
     (f : ((negLaplacian 𝓘(ℝ, CoordinateSpace n) M).subScalar μ).ker) :
@@ -160,71 +137,32 @@ private theorem coe_ofRealKerSubScalar_apply (μ : ℝ)
         (f : Lp ℝ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) :=
   rfl
 
-@[simp]
-private theorem coe_reKerSubScalar_apply (μ : ℝ)
+/-- An eigenfunction `u` of the `H²` realization of the Laplacian is the cast of its real part plus
+`i` times the cast of its imaginary part. -/
+private theorem ofRealKerSubScalar_re_add_I_smul_ofRealKerSubScalar_im (μ : ℝ)
     (u : ((chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
         (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
         zero_le_two).subScalar (μ : ℂ)).ker) :
-    (reKerSubScalar hc ψ hψ μ u : Lp ℝ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) =
-      (RCLike.reCLM (K := ℂ)).compLp
-        (u : Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) :=
-  rfl
-
-@[simp]
-private theorem coe_imKerSubScalar_apply (μ : ℝ)
-    (u : ((chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
-        (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
-        zero_le_two).subScalar (μ : ℂ)).ker) :
-    (imKerSubScalar hc ψ hψ μ u : Lp ℝ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) =
-      (RCLike.imCLM (K := ℂ)).compLp
-        (u : Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) :=
-  rfl
-
-/-- The real and imaginary parts of `a f`, for a complex `a` and an eigenfunction `f` of `Δ⁺`, are
-`re a • f` and `im a • f`. -/
-private theorem reKerSubScalar_smul_ofRealKerSubScalar (μ : ℝ) (a : ℂ)
-    (f : ((negLaplacian 𝓘(ℝ, CoordinateSpace n) M).subScalar μ).ker) :
-    reKerSubScalar hc ψ hψ μ (a • ofRealKerSubScalar hc ψ hψ μ f) = a.re • f ∧
-      imKerSubScalar hc ψ hψ μ (a • ofRealKerSubScalar hc ψ hψ μ f) = a.im • f := by
-  constructor <;> refine Subtype.ext ?_ <;>
-    simp [Lp.reCLM_compLp_smul, Lp.imCLM_compLp_smul]
-
-/-- The inverse of the complexified cast, `u ↦ 1 ⊗ Re u + i ⊗ Im u`, from the eigenspace
-`ker (Δ_{H²} - μ)` to the complexification `ℂ ⊗[ℝ] ker (Δ⁺ - μ)`, as a real linear map. -/
-private def kerSubScalarBaseChangeInv (μ : ℝ) :
-    ((chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
-        (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
-        zero_le_two).subScalar (μ : ℂ)).ker →ₗ[ℝ]
-      ℂ ⊗[ℝ] ((negLaplacian 𝓘(ℝ, CoordinateSpace n) M).subScalar μ).ker :=
-  TensorProduct.mk ℝ ℂ _ 1 ∘ₗ reKerSubScalar hc ψ hψ μ +
-    TensorProduct.mk ℝ ℂ _ Complex.I ∘ₗ imKerSubScalar hc ψ hψ μ
-
-/-- `kerSubScalarBaseChangeInv` is a left inverse of the complexified cast. -/
-private theorem kerSubScalarBaseChangeInv_liftBaseChange (μ : ℝ)
-    (x : ℂ ⊗[ℝ] ((negLaplacian 𝓘(ℝ, CoordinateSpace n) M).subScalar μ).ker) :
-    kerSubScalarBaseChangeInv hc ψ hψ μ ((ofRealKerSubScalar hc ψ hψ μ).liftBaseChange ℂ x) =
-      x := by
-  refine LinearMap.congr_fun (f := (kerSubScalarBaseChangeInv hc ψ hψ μ).comp
-      (((ofRealKerSubScalar hc ψ hψ μ).liftBaseChange ℂ).restrictScalars ℝ))
-      (g := LinearMap.id) (TensorProduct.ext' fun a f ↦ ?_) x
-  obtain ⟨hre, him⟩ := reKerSubScalar_smul_ofRealKerSubScalar hc ψ hψ μ a f
-  simp only [kerSubScalarBaseChangeInv, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearMap.liftBaseChange_tmul, LinearMap.id_apply, LinearMap.add_apply, mk_apply, hre, him,
-    ← smul_tmul, ← add_tmul]
-  congr 1
-  apply Complex.ext <;> simp
-
-/-- `kerSubScalarBaseChangeInv` is a right inverse of the complexified cast: `u` is the cast of
-its real part plus `i` times the cast of its imaginary part. -/
-private theorem liftBaseChange_kerSubScalarBaseChangeInv (μ : ℝ)
-    (u : ((chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
-        (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
-        zero_le_two).subScalar (μ : ℂ)).ker) :
-    (ofRealKerSubScalar hc ψ hψ μ).liftBaseChange ℂ (kerSubScalarBaseChangeInv hc ψ hψ μ u) =
-      u :=
+    ofRealKerSubScalar hc ψ hψ μ ⟨(RCLike.reCLM (K := ℂ)).compLp u.val,
+        ((mem_ker_subScalar_chartSobolevRealization_iff hc ψ hψ μ).1 u.property).1⟩ +
+      Complex.I • ofRealKerSubScalar hc ψ hψ μ ⟨(RCLike.imCLM (K := ℂ)).compLp u.val,
+        ((mem_ker_subScalar_chartSobolevRealization_iff hc ψ hψ μ).1 u.property).2⟩ = u :=
   Subtype.ext <| by
-    simpa [kerSubScalarBaseChangeInv] using
-      Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM u.val
+    simpa using Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM u.val
+
+/-- The cast of the eigenspace `ker (Δ⁺ - μ)` into the eigenspace `ker (Δ_{H²} - μ)` is a
+complexification: every eigenfunction is uniquely `f + i g` for real eigenfunctions `f` and
+`g`, namely its real and imaginary parts. -/
+private theorem isBaseChange_ofRealKerSubScalar (μ : ℝ) :
+    IsBaseChange ℂ (ofRealKerSubScalar hc ψ hψ μ) :=
+  (LinearMap.isBaseChange_complex_iff _).2 fun u ↦
+    ⟨(_, _), ofRealKerSubScalar_re_add_I_smul_ofRealKerSubScalar_im hc ψ hψ μ u, fun p hp ↦ by
+      subst hp
+      have hadd (L : ℂ →L[ℝ] ℝ) (f g : Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) :
+          L.compLp (f + g) = L.compLp f + L.compLp g :=
+        map_add (L.compLpₗ 2 _) f g
+      exact Prod.ext (Subtype.ext (by simp [hadd, Lp.reCLM_compLp_smul]))
+        (Subtype.ext (by simp [hadd, Lp.imCLM_compLp_smul]))⟩
 
 /-- **The eigenspaces of the `H²` realization of the Laplacian are complexifications.** For real
 `μ`, the eigenspace `ker (Δ_{H²} - μ)` of the realization of the complexified operator `-Δ` with
@@ -235,10 +173,7 @@ def kerSubScalarBaseChangeEquiv (μ : ℝ) :
       ((chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
         (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
         zero_le_two).subScalar (μ : ℂ)).ker :=
-  { (ofRealKerSubScalar hc ψ hψ μ).liftBaseChange ℂ with
-    invFun := kerSubScalarBaseChangeInv hc ψ hψ μ
-    left_inv := kerSubScalarBaseChangeInv_liftBaseChange hc ψ hψ μ
-    right_inv := liftBaseChange_kerSubScalarBaseChangeInv hc ψ hψ μ }
+  (isBaseChange_ofRealKerSubScalar hc ψ hψ μ).equiv
 
 /-- The equivalence `TauCeti.Manifold.SobolevH1.kerSubScalarBaseChangeEquiv` sends `a ⊗ f` to the
 cast of `f` multiplied by `a`. -/
@@ -249,7 +184,7 @@ theorem coe_kerSubScalarBaseChangeEquiv_tmul (μ : ℝ) (a : ℂ)
         Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) =
       a • (RCLike.ofRealCLM (K := ℂ)).compLp
         (f : Lp ℝ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) := by
-  simp [kerSubScalarBaseChangeEquiv]
+  simp [kerSubScalarBaseChangeEquiv, IsBaseChange.equiv_tmul]
 
 /-- The inverse of the equivalence `TauCeti.Manifold.SobolevH1.kerSubScalarBaseChangeEquiv` sends
 `u` to `1 ⊗ Re u + i ⊗ Im u`. -/
@@ -265,8 +200,9 @@ theorem kerSubScalarBaseChangeEquiv_symm_apply (μ : ℝ)
         Complex.I ⊗ₜ[ℝ] (⟨(RCLike.imCLM (K := ℂ)).compLp u.val,
           ((mem_ker_subScalar_chartSobolevRealization_iff hc ψ hψ μ).1 u.property).2⟩ :
             ((negLaplacian 𝓘(ℝ, CoordinateSpace n) M).subScalar μ).ker) := by
-  -- The inverse is `kerSubScalarBaseChangeInv`, which unfolds to the right-hand side.
-  rfl
+  rw [LinearEquiv.symm_apply_eq, map_add, kerSubScalarBaseChangeEquiv, IsBaseChange.equiv_tmul,
+    IsBaseChange.equiv_tmul, one_smul]
+  exact (ofRealKerSubScalar_re_add_I_smul_ofRealKerSubScalar_im hc ψ hψ μ u).symm
 
 /-- For real `μ`, the eigenspace `ker (Δ_{H²} - μ)` of the `H²` realization of the Laplacian is
 nonzero exactly when the eigenspace `ker (Δ⁺ - μ)` of the operator of the Dirichlet form is. -/
