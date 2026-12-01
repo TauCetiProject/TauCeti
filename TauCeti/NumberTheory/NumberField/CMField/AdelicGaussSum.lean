@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Submodule.Zeta
 public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Conductor
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
@@ -42,10 +43,9 @@ yields the ideal-zeta bound `∫⁻ b, ‖G(b)‖ₑ db ≤ ζ_Ô(k) · μ(Ô)^|
 
 ## Main definitions and results
 
-* `TauCeti.finiteAdeleConductor`: for any number field `K` and `b : 𝔸ᶠ[K]`, the largest ideal
-  `I(b)` of `Ô` on which `v ↦ ψ_f(b v)` is trivial, with `mem_finiteAdeleConductor_iff`,
-  `isOpen_finiteAdeleConductor`, `cardQuot_finiteAdeleConductor_ne_zero`, and (for a CM field and
-  self-adjoint `b`) `finiteAdeleConductor_eq_top_iff` and `star_mem_finiteAdeleConductor_iff`.
+* `TauCeti.finiteAdeleConductor_eq_top_iff` and `TauCeti.star_mem_finiteAdeleConductor_iff`:
+  CM-field properties of the conductor ideal `TauCeti.finiteAdeleConductor` (defined in
+  `TauCeti/NumberTheory/NumberField/Global/Adeles/Conductor.lean`) for a self-adjoint finite adele.
 * `TauCeti.adelicGaussSum`: the adelic Gauss sum `G(b)` over `Ô^ι` with respect to a measure `μ`.
 * `MeasureTheory.Measure.norm_adelicGaussSum_eq_pow`: product factorization `‖G(b)‖ = ‖G₁(b)‖^|ι|`.
 * `MeasureTheory.Measure.cardQuot_pow_mul_norm_adelicGaussSum_sq_le`: Weyl differencing bound
@@ -70,74 +70,6 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.I
 open scoped NumberField.AdeleRing ComplexConjugate ENNReal
 
 namespace TauCeti
-
-/-! ### Conductor ideal of a finite adele -/
-
-section Conductor
-
-variable (K : Type*) [Field K] [NumberField K]
-
-/-- The largest ideal of `Ô = integralAdeles (𝓞 K) K` on which `v ↦ ψ_f(b v)` is trivial:
-`v ∈ finiteAdeleConductor K b ↔ ∀ r ∈ Ô, ψ_f(b (v r)) = 1`. -/
-def finiteAdeleConductor (b : 𝔸ᶠ[K]) : Ideal (integralAdeles (𝓞 K) K) :=
-  ((1 : Submodule (integralAdeles (𝓞 K) K) 𝔸ᶠ[K]).characterAnnihilator
-    (finiteAdeleAddChar K) (LinearMap.mul 𝔸ᶠ[K] 𝔸ᶠ[K])).comap
-    ((LinearMap.mulLeft (integralAdeles (𝓞 K) K) b).comp
-      (Algebra.linearMap (integralAdeles (𝓞 K) K) 𝔸ᶠ[K]))
-
-variable {K}
-
-/-- Membership in `finiteAdeleConductor K b`. -/
-@[simp]
-theorem mem_finiteAdeleConductor_iff {b : 𝔸ᶠ[K]} {v : integralAdeles (𝓞 K) K} :
-    v ∈ finiteAdeleConductor K b ↔
-      ∀ r : integralAdeles (𝓞 K) K,
-        finiteAdeleAddChar K (b * ((v : 𝔸ᶠ[K]) * (r : 𝔸ᶠ[K]))) = 1 := by
-  simp only [finiteAdeleConductor, Submodule.mem_comap, LinearMap.comp_apply,
-    LinearMap.mulLeft_apply, Algebra.linearMap_apply, Submodule.mem_characterAnnihilator,
-    Submodule.mem_one, LinearMap.mul_apply']
-  have halg (x : integralAdeles (𝓞 K) K) :
-      algebraMap (integralAdeles (𝓞 K) K) 𝔸ᶠ[K] x = (x : 𝔸ᶠ[K]) := rfl
-  constructor
-  · intro h r
-    convert h (r : 𝔸ᶠ[K]) ⟨r, rfl⟩ using 2
-    simp only [halg]
-    ring
-  · rintro h _ ⟨r, rfl⟩
-    convert h r using 2
-    simp only [halg]
-    ring
-
-/-- The conductor ideal `finiteAdeleConductor K b` is open in `Ô`. -/
-theorem isOpen_finiteAdeleConductor (b : 𝔸ᶠ[K]) :
-    IsOpen (finiteAdeleConductor K b : Set (integralAdeles (𝓞 K) K)) := by
-  have h1 : ((1 : Submodule (integralAdeles (𝓞 K) K) 𝔸ᶠ[K]).toAddSubgroup : Set 𝔸ᶠ[K]) =
-      (integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K]) := by
-    ext x
-    simp [Submodule.mem_one]
-  have hA : IsOpen (((1 : Submodule (integralAdeles (𝓞 K) K) 𝔸ᶠ[K]).characterAnnihilator
-      (finiteAdeleAddChar K) (LinearMap.mul 𝔸ᶠ[K] 𝔸ᶠ[K]) : Set 𝔸ᶠ[K])) := by
-    rw [Submodule.coe_characterAnnihilator]
-    have hA' := AddSubgroup.isOpen_characterAnnihilator
-      (U := (1 : Submodule (integralAdeles (𝓞 K) K) 𝔸ᶠ[K]).toAddSubgroup)
-      (ψ := finiteAdeleAddChar K) (L := LinearMap.mul 𝔸ᶠ[K] 𝔸ᶠ[K])
-      (h1.symm ▸ isCompact_integralAdeles)
-      ((continuous_finiteAdeleAddChar.comp continuous_mul).congr fun _ ↦ by simp)
-    rwa [AddSubgroup.coe_characterAnnihilator] at hA'
-  exact hA.preimage (continuous_const.mul continuous_subtypeVal)
-
-/-- The conductor ideal `finiteAdeleConductor K b` has finite (nonzero) index in `Ô`. -/
-theorem cardQuot_finiteAdeleConductor_ne_zero (b : 𝔸ᶠ[K]) :
-    (finiteAdeleConductor K b).cardQuot ≠ 0 := by
-  have : CompactSpace (integralAdeles (𝓞 K) K) :=
-    isCompact_iff_compactSpace.mp isCompact_integralAdeles
-  have : Finite (integralAdeles (𝓞 K) K ⧸ finiteAdeleConductor K b) :=
-    AddSubgroup.quotient_finite_of_isOpen (finiteAdeleConductor K b).toAddSubgroup
-      (isOpen_finiteAdeleConductor b)
-  rw [Submodule.cardQuot_apply]
-  exact Nat.card_pos.ne'
-
-end Conductor
 
 /-! ### Adelic Gauss sums and Weyl differencing -/
 
