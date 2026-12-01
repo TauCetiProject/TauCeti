@@ -115,6 +115,24 @@ theorem differentialSymbol_smul (s : Finset ι) (v : ∀ i, Fin (k i) → E)
   funext p
   simp [differentialSymbol, smul_comm _ z, Finset.smul_sum]
 
+/-- Multiplying every coefficient by a scalar function `c` of the position multiplies the symbol by
+`c(x)`. -/
+@[simp]
+theorem differentialSymbol_fun_smul (s : Finset ι) (v : ∀ i, Fin (k i) → E) (c : E → ℂ)
+    (b : ι → E → V →L[ℂ] W) (p : E × E) :
+    differentialSymbol s v (fun i x ↦ c x • b i x) p = c p.1 • differentialSymbol s v b p := by
+  simp [differentialSymbol, smul_comm _ (c p.1), Finset.smul_sum]
+
+/-- The symbol of a differential expression indexed by a disjoint union `s ⊕ t` is the sum of the
+symbols of its two parts. -/
+@[simp]
+theorem differentialSymbol_disjSum {κ : Type*} {l : ι ⊕ κ → ℕ} (s : Finset ι) (t : Finset κ)
+    (v : ∀ i, Fin (l i) → E) (b : ι ⊕ κ → E → V →L[ℂ] W) (p : E × E) :
+    differentialSymbol (s.disjSum t) v b p =
+      differentialSymbol s (fun i ↦ v (.inl i)) (fun i ↦ b (.inl i)) p +
+        differentialSymbol t (fun j ↦ v (.inr j)) (fun j ↦ b (.inr j)) p :=
+  Finset.sum_disjSum ..
+
 /-- The norm of a polynomial differential symbol is at most the sum over its summands of
 `‖ξ‖ ^ order` times the norms of the derivative directions and of the coefficient. -/
 theorem norm_differentialSymbol_le (s : Finset ι) (v : ∀ i, Fin (k i) → E)
