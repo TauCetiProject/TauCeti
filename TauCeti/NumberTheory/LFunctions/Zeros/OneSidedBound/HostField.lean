@@ -71,6 +71,7 @@ theorem coe_baseRoot_ne_zero : (P.baseRoot : ℂ) ≠ 0 := by
   rw [P.coe_baseRoot, ne_eq, QuadraticAlgebra.sqrtRadicand_eq_zero_iff]
   exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr P.prime_d.ne_zero)
 
+-- Not `@[simp]` because `coe_baseRoot` is `@[simp]`.
 /-- Complex conjugation negates the complex image of `P.baseRoot`. -/
 theorem conj_baseRoot : starRingEnd ℂ (P.baseRoot : ℂ) = -(P.baseRoot : ℂ) := by
   rw [P.coe_baseRoot, QuadraticAlgebra.conj_sqrtRadicand (neg_nonpos.mpr (Nat.cast_nonneg _))]
@@ -129,6 +130,7 @@ theorem isPrimitiveRoot_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s) (P.q
 theorem isPrimitiveRoot_coe_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s : ℂ) (P.q₁ s) :=
   (P.isPrimitiveRoot_hostRoot s).map_of_injective (algebraMap (P.hostField s) ℂ).injective
 
+-- Not `@[simp]` because `coe_hostRoot` is `@[simp]`.
 /-- Complex conjugation inverts the complex image of `P.hostRoot s`. -/
 theorem conj_hostRoot (s : ℕ) : starRingEnd ℂ (P.hostRoot s : ℂ) = (P.hostRoot s : ℂ)⁻¹ :=
   (Complex.inv_eq_conj ((P.isPrimitiveRoot_coe_hostRoot s).norm'_eq_one (P.q₁_pos s).ne')).symm

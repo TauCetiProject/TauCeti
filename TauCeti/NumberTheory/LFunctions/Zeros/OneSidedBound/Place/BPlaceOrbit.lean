@@ -28,10 +28,10 @@ Given a field isomorphism `ι : ℂ ≃+* K`, a ring embedding `e : E →+* K`, 
 `Parameters.orbitEmbedding`. When two complex embeddings `σ, σ'` satisfy a power relation
 `σ (ζ ^ c) = σ' (ζ ^ c) ^ r` on a primitive `m`-th root `ζ ^ c` (`m ∣ q₁(s)`), their place labels
 modulo `m` satisfy `u(σ) ≡ ε(σ) ε(σ') r u(σ') (mod m)`
-(`Parameters.unitsMap_hostPlaceEquiv_eq_sign_mul_natCast_mul_of_pow_eq`). For orbit embeddings with
-`(g' * g⁻¹)(e(ζ) ^ ℓ ^ a) = (e(ζ) ^ ℓ ^ a) ^ ℓ ^ n` (`ℓ` prime), cancelling the `ℓ`-part yields
-`u(σ) ≡ ε(σ) ε(σ') ℓ ^ n u(σ')` modulo `ordCompl[ℓ] (P.q₁ s)`
-(`Parameters.unitsMap_hostPlaceEquiv_eq_sign_mul_pow`). Sparsity of a set
+(`Parameters.unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_natCast_mul_of_pow_eq`). For orbit
+embeddings with `(g' * g⁻¹)(e(ζ) ^ ℓ ^ a) = (e(ζ) ^ ℓ ^ a) ^ ℓ ^ n` (`ℓ` prime), cancelling the
+`ℓ`-part yields `u(σ) ≡ ε(σ) ε(σ') ℓ ^ n u(σ')` modulo `ordCompl[ℓ] (P.q₁ s)`
+(`Parameters.unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_pow`). Sparsity of a set
 `S ⊆ (ZMod (P.q₁ s))ˣ` up to `L` then excludes three places of `S` along a short `ℓ`-power arc
 `0 < i < n < l₀(s)` for any prime `ℓ ≤ L` (`Parameters.notMem_of_isSparse_of_pow_eq`).
 
@@ -57,12 +57,12 @@ Over `AlgebraicClosure ℚ_[ℓ]`, we establish CM-sign equality for `P.orbitEmb
 ## Main results
 
 * `TauCeti.OneSidedBound.Parameters.orbitEmbedding_apply`: evaluation rule for `orbitEmbedding`.
-* `TauCeti.OneSidedBound.Parameters.unitsMap_hostPlaceEquiv_eq_sign_mul_natCast_mul_of_pow_eq`:
+* `Parameters.unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_natCast_mul_of_pow_eq`:
   intrinsic place-label congruence modulo `m ∣ P.q₁ s` from a power relation on a primitive `m`-th
   root `P.hostRoot s ^ c`.
-* `TauCeti.OneSidedBound.Parameters.unitsMap_hostPlaceEquiv_eq_sign_mul_pow`: modulo
-  `ordCompl[ℓ] (P.q₁ s)`, the place labels of `orbitEmbedding s ι e g` and
-  `orbitEmbedding s ι e g'` differ by `ε(σ) ε(σ') ℓ ^ n`.
+* `Parameters.unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_pow`: modulo `ordCompl[ℓ] (P.q₁ s)`,
+  the place labels of `orbitEmbedding s ι e g` and `orbitEmbedding s ι e g'` differ by
+  `ε(σ) ε(σ') ℓ ^ n`.
 * `TauCeti.OneSidedBound.Parameters.notMem_of_isSparse_of_pow_eq`: no three places of a sparse set
   lie on a short `ℓ`-power arc `0 < i < n < l₀(s)`.
 * `TauCeti.OneSidedBound.Parameters.hostEmbeddingSign_eq_of_dvd_d_add_one_div_four`: equality of CM
@@ -124,7 +124,8 @@ private theorem orbitEmbedding_apply_eq_pow_of_mul_inv_apply {K : Type*} [Field 
 `P.hostRoot s ^ c` is a primitive `m`-th root of unity, and two complex embeddings `σ, σ'` satisfy
 `σ (P.hostRoot s ^ c) = σ' (P.hostRoot s ^ c) ^ r`, then modulo `m` the place label of `σ` equals
 `ε(σ) ε(σ') r` times the place label of `σ'`. -/
-theorem unitsMap_hostPlaceEquiv_eq_sign_mul_natCast_mul_of_pow_eq {σ σ' : P.hostField s →+* ℂ}
+theorem unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_natCast_mul_of_pow_eq
+    {σ σ' : P.hostField s →+* ℂ}
     {m c r : ℕ} (hm : m ∣ P.q₁ s) (hprim : IsPrimitiveRoot (P.hostRoot s ^ c) m)
     (hrel : σ (P.hostRoot s ^ c) = σ' (P.hostRoot s ^ c) ^ r) :
     (ZMod.unitsMap hm (P.hostPlaceEquiv s (InfinitePlace.mk σ)) : ZMod m) =
@@ -140,7 +141,7 @@ theorem unitsMap_hostPlaceEquiv_eq_sign_mul_natCast_mul_of_pow_eq {σ σ' : P.ho
     ZMod.natCast_val_intCast_mul_eq hm] at hzmod
   have hεsq : ((P.hostEmbeddingSign s σ : ℤ) : ZMod m) *
       ((P.hostEmbeddingSign s σ : ℤ) : ZMod m) = 1 := by
-    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
+    norm_cast; simp
   have hfin := congrArg (fun x ↦ ((P.hostEmbeddingSign s σ : ℤ) : ZMod m) * x) hzmod
   simp only [← mul_assoc, hεsq, one_mul, Units.val_mul, Int.cast_mul] at hfin ⊢
   linear_combination hfin
@@ -150,18 +151,20 @@ theorem unitsMap_hostPlaceEquiv_eq_sign_mul_natCast_mul_of_pow_eq {σ σ' : P.ho
 `(g' * g⁻¹)(e(ζ) ^ ℓ ^ a) = (e(ζ) ^ ℓ ^ a) ^ ℓ ^ n` for a prime `ℓ`, then modulo
 `ordCompl[ℓ] (P.q₁ s)` the place label of `σ` equals `ε(σ) ε(σ') ℓ ^ n` times the place label of
 `σ'`. -/
-theorem unitsMap_hostPlaceEquiv_eq_sign_mul_pow {K : Type*} [Field K] (ι : ℂ ≃+* K)
+theorem unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_pow {K : Type*} [Field K] (ι : ℂ ≃+* K)
     (e : P.hostField s →+* K) {g g' : K ≃+* K} {ℓ a n : ℕ} (hℓ : ℓ.Prime)
     (hpow : (g' * g⁻¹) (e (P.hostRoot s) ^ ℓ ^ a) = (e (P.hostRoot s) ^ ℓ ^ a) ^ ℓ ^ n) :
-    let σ := P.orbitEmbedding s ι e g
-    let σ' := P.orbitEmbedding s ι e g'
     (ZMod.unitsMap (Nat.ordCompl_dvd (P.q₁ s) ℓ)
-        (P.hostPlaceEquiv s (InfinitePlace.mk σ)) : ZMod (ordCompl[ℓ] (P.q₁ s))) =
-      ((P.hostEmbeddingSign s σ * P.hostEmbeddingSign s σ' : ℤˣ) : ℤ) *
+        (P.hostPlaceEquiv s (InfinitePlace.mk (P.orbitEmbedding s ι e g))) :
+          ZMod (ordCompl[ℓ] (P.q₁ s))) =
+      ((P.hostEmbeddingSign s (P.orbitEmbedding s ι e g) *
+          P.hostEmbeddingSign s (P.orbitEmbedding s ι e g') : ℤˣ) : ℤ) *
         (ℓ : ZMod (ordCompl[ℓ] (P.q₁ s))) ^ n *
         (ZMod.unitsMap (Nat.ordCompl_dvd (P.q₁ s) ℓ)
-          (P.hostPlaceEquiv s (InfinitePlace.mk σ')) : ZMod (ordCompl[ℓ] (P.q₁ s))) := by
-  intro σ σ'
+          (P.hostPlaceEquiv s (InfinitePlace.mk (P.orbitEmbedding s ι e g'))) :
+            ZMod (ordCompl[ℓ] (P.q₁ s))) := by
+  let σ := P.orbitEmbedding s ι e g
+  let σ' := P.orbitEmbedding s ι e g'
   have hrel : σ (P.hostRoot s ^ ℓ ^ a) = σ' (P.hostRoot s ^ ℓ ^ a) ^ ℓ ^ n :=
     P.orbitEmbedding_apply_eq_pow_of_mul_inv_apply ι e (by simpa [map_pow] using hpow)
   let m := ordCompl[ℓ] (P.q₁ s)
@@ -181,7 +184,7 @@ theorem unitsMap_hostPlaceEquiv_eq_sign_mul_pow {K : Type*} [Field K] (ι : ℂ 
   have hrel' : σ (P.hostRoot s ^ (pℓ * ℓ ^ a)) = σ' (P.hostRoot s ^ (pℓ * ℓ ^ a)) ^ (ℓ ^ n) := by
     simpa [pow_mul, map_pow] using hrel_c
   simpa [Nat.cast_pow] using
-    P.unitsMap_hostPlaceEquiv_eq_sign_mul_natCast_mul_of_pow_eq hm hprim_comb hrel'
+    P.unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_natCast_mul_of_pow_eq hm hprim_comb hrel'
 
 /-- **No three sparse places on a short `ℓ`-power arc.** Let `σ = P.orbitEmbedding s ι e g`,
 `σ' = P.orbitEmbedding s ι e g'`, and `σ₁ = P.orbitEmbedding s ι e g₁`. If `S ⊆ (ZMod (P.q₁ s))ˣ`
@@ -198,25 +201,20 @@ theorem notMem_of_isSparse_of_pow_eq {K : Type*} [Field K] {L : ℕ}
     (hg' : P.hostPlaceEquiv s (InfinitePlace.mk (P.orbitEmbedding s ι e g')) ∈ S) :
     P.hostPlaceEquiv s (InfinitePlace.mk (P.orbitEmbedding s ι e g₁)) ∉ S := by
   intro hg₁
-  have h1 := P.unitsMap_hostPlaceEquiv_eq_sign_mul_pow ι e hℓ hpow₁
-  have h2 := P.unitsMap_hostPlaceEquiv_eq_sign_mul_pow ι e hℓ hpow
+  have h1 := P.unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_pow ι e hℓ hpow₁
+  have h2 := P.unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_pow ι e hℓ hpow
   exact (isSparse_iff.mp hS) hℓ hℓL hi hin hn _ hg' _ hg₁ _ hg ⟨_, _, h1, h2⟩
 
-private theorem aut_baseRoot_eq_neg_of_sign_ne {ℓ : ℕ} [Fact ℓ.Prime]
+private theorem aut_baseRoot_eq_neg_of_hostEmbeddingSign_ne {ℓ : ℕ} [Fact ℓ.Prime]
     (ι : ℂ ≃+* AlgebraicClosure ℚ_[ℓ]) (e : P.hostField s →+* AlgebraicClosure ℚ_[ℓ])
     (g g' : AlgebraicClosure ℚ_[ℓ] ≃ₐ[ℚ_[ℓ]] AlgebraicClosure ℚ_[ℓ])
     (hne : P.hostEmbeddingSign s (P.orbitEmbedding s ι e g.toRingEquiv) ≠
       P.hostEmbeddingSign s (P.orbitEmbedding s ι e g'.toRingEquiv)) :
     (g * g'⁻¹) (e (algebraMap P.baseField (P.hostField s) P.baseRoot)) =
       -e (algebraMap P.baseField (P.hostField s) P.baseRoot) := by
-  have hsign := Int.units_ne_iff_eq_neg.mp hne
-  let σ := P.orbitEmbedding s ι e g.toRingEquiv
-  let σ' := P.orbitEmbedding s ι e g'.toRingEquiv
-  have h1 := P.apply_baseRoot_eq_sign_mul s σ
-  have h2 := P.apply_baseRoot_eq_sign_mul s σ'
-  rw [hsign, Units.val_neg, Int.cast_neg, neg_mul, ← h2] at h1
+  have h1 := P.apply_baseRoot_eq_neg_of_hostEmbeddingSign_ne s hne
   have h3 := congrArg (fun x ↦ g (ι x)) h1
-  simp only [σ, σ', orbitEmbedding_apply, map_neg, RingEquiv.apply_symm_apply] at h3
+  simp only [orbitEmbedding_apply, map_neg, RingEquiv.apply_symm_apply] at h3
   have hl : g (g.toRingEquiv.symm (e (algebraMap P.baseField (P.hostField s) P.baseRoot))) =
       e (algebraMap P.baseField (P.hostField s) P.baseRoot) := by
     rw [AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv, AlgEquiv.apply_symm_apply]
@@ -237,9 +235,9 @@ private theorem norm_half_one_add_baseRoot_mul_conj_lt_one {ℓ : ℕ} [Fact ℓ
     have hsq : e (algebraMap P.baseField (P.hostField s) P.baseRoot) ^ 2 =
         -(P.d : AlgebraicClosure ℚ_[ℓ]) := by
       rw [← map_pow, ← map_pow, P.baseRoot_sq]; simp
-    have h4dvd : 4 ∣ P.d + 1 := by have := P.d_mod_eight; omega
     have h4C : (4 : AlgebraicClosure ℚ_[ℓ]) * (((P.d + 1) / 4 : ℕ) : AlgebraicClosure ℚ_[ℓ]) =
-        (P.d : AlgebraicClosure ℚ_[ℓ]) + 1 := by exact_mod_cast Nat.mul_div_cancel' h4dvd
+        (P.d : AlgebraicClosure ℚ_[ℓ]) + 1 := by
+      exact_mod_cast Nat.mul_div_cancel' P.four_dvd_d_add_one
     field_simp [(two_ne_zero : (2 : AlgebraicClosure ℚ_[ℓ]) ≠ 0)]
     linear_combination -hsq - h4C
   rw [hprod, ← map_natCast (algebraMap ℚ_[ℓ] (AlgebraicClosure ℚ_[ℓ])), norm_algebraMap']
@@ -257,7 +255,7 @@ theorem hostEmbeddingSign_eq_of_dvd_d_add_one_div_four {ℓ : ℕ} [Fact ℓ.Pri
     P.hostEmbeddingSign s (P.orbitEmbedding s ι e g.toRingEquiv) =
       P.hostEmbeddingSign s (P.orbitEmbedding s ι e g'.toRingEquiv) := by
   by_contra hne
-  have hneg := P.aut_baseRoot_eq_neg_of_sign_ne ι e g g' hne
+  have hneg := P.aut_baseRoot_eq_neg_of_hostEmbeddingSign_ne ι e g g' hne
   let α : AlgebraicClosure ℚ_[ℓ] :=
     (1 + e (algebraMap P.baseField (P.hostField s) P.baseRoot)) / 2
   let α' : AlgebraicClosure ℚ_[ℓ] :=
@@ -298,22 +296,21 @@ theorem hostEmbeddingSign_eq_of_eq_d {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ = 
       (e (P.hostRoot s) ^ ℓ ^ 0) ^ ℓ ^ k := by
     simpa [pow_zero, pow_one] using
       hk (e (P.hostRoot s)) ((P.isPrimitiveRoot_hostRoot s).map_of_injective e.injective).pow_eq_one
-  have hratio := P.unitsMap_hostPlaceEquiv_eq_sign_mul_pow ι e (Fact.out : ℓ.Prime) hpow
+  have hratio :=
+    P.unitsMap_hostPlaceEquiv_eq_hostEmbeddingSign_mul_pow ι e (Fact.out : ℓ.Prime) hpow
   have hord : ordCompl[ℓ] (P.q₁ s) = P.q₁ s := by
     rw [Nat.factorization_eq_zero_of_not_dvd hndvd, pow_zero, Nat.div_one]
   have hq₀_dvd : P.q₀ ∣ ordCompl[ℓ] (P.q₁ s) := by
     rw [hord]; exact P.q₀_dvd_q₁ s
   have hred := congrArg (ZMod.castHom hq₀_dvd (ZMod P.q₀)) hratio
-  have hsign : ((P.hostEmbeddingSign s (P.orbitEmbedding s ι e g.toRingEquiv) *
-      P.hostEmbeddingSign s (P.orbitEmbedding s ι e g'.toRingEquiv) : ℤˣ) : ℤ) = -1 := by
-    rw [Int.units_ne_iff_eq_neg.mp hne, neg_mul, Int.units_mul_self, Units.val_neg, Units.val_one]
+  have hsign := P.hostEmbeddingSign_mul_eq_neg_one_of_ne s hne
   have hmap (x : (ZMod (P.q₁ s))ˣ) :
       ZMod.castHom hq₀_dvd (ZMod P.q₀)
           (ZMod.unitsMap (Nat.ordCompl_dvd (P.q₁ s) ℓ) x : ZMod (ordCompl[ℓ] (P.q₁ s))) =
         (ZMod.unitsMap (P.q₀_dvd_q₁ s) x : ZMod P.q₀) :=
-    ZMod.castHom_unitsMap hq₀_dvd (Nat.ordCompl_dvd (P.q₁ s) ℓ) (P.q₀_dvd_q₁ s) x
-  simp only [map_mul, map_pow, map_natCast, hsign, Int.cast_neg, Int.cast_one, map_neg, map_one,
-    hmap, hplace, hℓ] at hred
+    ZMod.castHom_unitsMap hq₀_dvd (Nat.ordCompl_dvd (P.q₁ s) ℓ) x
+  simp only [map_mul, map_pow, map_natCast, hsign, Units.val_neg, Units.val_one, Int.cast_neg,
+    Int.cast_one, map_neg, map_one, hmap, hplace, hℓ] at hred
   set u := ZMod.unitsMap (P.q₀_dvd_q₁ s)
     (P.hostPlaceEquiv s (InfinitePlace.mk (P.orbitEmbedding s ι e g'.toRingEquiv)))
   have hmul : (u : ZMod P.q₀) * 1 = (u : ZMod P.q₀) * (-(P.d : ZMod P.q₀) ^ k) := by

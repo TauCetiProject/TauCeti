@@ -442,7 +442,7 @@ theorem ZMod.natCast_val_intCast_mul_eq {n m : ℕ} [NeZero n] (hm : m ∣ n)
 
 /-- Applying `ZMod.castHom` after `ZMod.unitsMap` along `m ∣ k ∣ n` agrees with `ZMod.unitsMap`
 directly to `ZMod m`. -/
-theorem ZMod.castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (hmn : m ∣ n)
-    (u : (ZMod n)ˣ) :
-    ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u : ZMod k) = (ZMod.unitsMap hmn u : ZMod m) := by
+theorem ZMod.castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (u : (ZMod n)ˣ) :
+    ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u : ZMod k) =
+      (ZMod.unitsMap (hmk.trans hkn) u : ZMod m) := by
   rw [ZMod.castHom_apply, ← ZMod.unitsMap_val hmk, ← MonoidHom.comp_apply, ZMod.unitsMap_comp]
