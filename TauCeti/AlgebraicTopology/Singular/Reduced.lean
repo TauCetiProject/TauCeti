@@ -56,7 +56,9 @@ by a unit that is constant along paths is an automorphism (`TauCeti.singularHomo
 `TauCeti.isIso_singularHomology₀UnitsSmul`). On a path-connected space the class of a
 point does not depend on the point. With module coefficients, augmentation returns the coefficient
 of a point section (`TauCeti.singularHomology₀Section_singularHomology₀ε_apply`), so a nonzero
-coefficient gives a nonzero class (`TauCeti.singularHomology₀Section_apply_ne_zero`).
+coefficient gives a nonzero class (`TauCeti.singularHomology₀Section_apply_ne_zero`). With any
+nonzero coefficients, zeroth homology of a nonempty space does not vanish
+(`TauCeti.not_isZero_singularHomology_zero`).
 With coefficients in a ring the class of a point spans zeroth homology
 (`TauCeti.singularHomology₀_eq_smul_singularHomology₀Section`). Since its augmentation is an
 isomorphism, every map out of a path-connected space is injective on zeroth homology
@@ -123,6 +125,14 @@ theorem singularHomology₀Section_singularHomology₀ε_apply (k : Type v) [Rin
     X.singularHomology₀ε U (singularHomology₀Section U x r) = r := by
   simpa only [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] using
     ConcreteCategory.congr_hom (singularHomology₀Section_singularHomology₀ε U x) r
+
+/-- **Zeroth homology of a nonempty space does not vanish** for nonzero coefficients: the class of
+a point splits off a copy of `R`. -/
+theorem not_isZero_singularHomology_zero {X : TopCat.{w}} [Nonempty X] (hR : ¬IsZero R) :
+    ¬IsZero (((singularHomologyFunctor C 0).obj R).obj X) := fun h ↦ by
+  refine hR ?_
+  rw [IsZero.iff_id_eq_zero, ← singularHomology₀Section_singularHomology₀ε R
+    (Classical.arbitrary X), h.eq_of_src (X.singularHomology₀ε R) 0, Limits.comp_zero]
 
 /-- The section at any point is nonzero on a nonzero coefficient. -/
 theorem singularHomology₀Section_apply_ne_zero (k : Type v) [Ring k]

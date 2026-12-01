@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -36,6 +37,10 @@ For a group `G` acting jointly measurably on `X` and preserving an `s`-finite me
 finite measure `ν` on `G`, the translates `(x, g) ↦ F (g • x)` of an integrable `F` are integrable
 for `μ.prod ν`, and `∫ (∫ F (g • x) dν(g)) dμ(x) = ν(G) • ∫ F dμ` by Fubini's theorem and
 invariance.
+
+For a left-invariant `s`-finite measure `ν` on a group and integrable `A`, `B`, the substitution
+`v = u t` in `∫∫ A(u) B(v) dν(u) dν(v)` gives `(∫ A dν) (∫ B dν) = ∫_t ∫_u A(u) B(u t) dν(u) dν(t)`;
+this is the first step of Tate's proof of the local functional equation.
 
 For a translation-invariant measure, the row and column integrals of a convolution kernel
 `k (ξ - ζ)` with integrable `k ≥ 0` all equal `∫ k`; these are the bounds that Schur's test asks
@@ -70,11 +75,15 @@ need to be measurable.
 * `TauCeti.integrable_smul_prod`, `TauCeti.integral_integral_smul_eq` and their additive versions
   `TauCeti.integrable_vadd_prod`, `TauCeti.integral_integral_vadd_eq`: Fubini's theorem for the
   translates of an integrable function under a measure-preserving action.
+* `TauCeti.integral_mul_integral_eq_integral_integral_mul`: the product of two integrals against
+  a left-invariant measure as an iterated correlation integral.
 * `TauCeti.lintegral_ofReal_sub_left_eq_ofReal_integral`,
   `TauCeti.lintegral_ofReal_sub_right_eq_ofReal_integral`: the row and column integrals of a
   convolution kernel.
 * `TauCeti.setIntegral_smul_set`, `TauCeti.integrableOn_smul_set_iff`: integrals and
   integrability of an invariant integrand over a translated set.
+* `TauCeti.setLIntegral_Ioc_comp_sub_le`: translating by `s ∈ [c, d]` bounds
+  `∫⁻ t in Ioc a b, g (t - s) ∂μ` by `∫⁻ u in Icc (a - d) (b - c), g u ∂μ`.
 * `TauCeti.integral_eq_zero_of_mul_left_eq_smul`, `TauCeti.integral_eq_zero_of_add_left_eq_smul`:
   a function whose left translate by some `g` is `c • f` with `c ≠ 1` has integral `0` against a
   left-invariant measure.
@@ -241,6 +250,22 @@ theorem integral_integral_smul_eq [NormedSpace ℝ E] (hF : Integrable F μ) :
 
 end ActionFubini
 
+section Correlation
+
+/-- **Correlation formula.** For a left-invariant s-finite measure `ν` on a group and integrable
+`A`, `B`, `(∫ A) (∫ B) = ∫_t ∫_u A(u) B(u t)`: substitute `v = u t` in the double integral. -/
+theorem integral_mul_integral_eq_integral_integral_mul {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] [MeasurableInv G] (ν : Measure G) [SFinite ν] [ν.IsMulLeftInvariant]
+    {L : Type*} [RCLike L] {A B : G → L} (hA : Integrable A ν) (hB : Integrable B ν) :
+    (∫ u, A u ∂ν) * (∫ v, B v ∂ν) = ∫ t, ∫ u, A u * B (u * t) ∂ν ∂ν := by
+  have hmp := measurePreserving_prod_mul ν ν
+  have he := (MeasurableEquiv.shearMulRight G).measurableEmbedding
+  have hint : Integrable (fun z : G × G ↦ A z.1 * B z.2) (ν.prod ν) := hA.mul_prod hB
+  rw [← integral_prod_mul, ← hmp.integral_comp he]
+  exact integral_prod_symm _ ((hmp.integrable_comp_emb he).2 hint)
+
+end Correlation
+
 section ConvolutionKernel
 
 variable {G : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd G] {μ : Measure G}
@@ -323,6 +348,20 @@ theorem integral_comp_add_sub_mul_eq {w φ : G → 𝕜} (hw : Integrable w μ) 
         ring
 
 end Translation
+
+/-- Translating by `s ∈ [c, d]` bounds the set Lebesgue integral of `t ↦ g (t - s)` over
+`(a, b]` by the integral of `g` over `[a - d, b - c]`, for any right-invariant measure on an
+ordered additive commutative group. -/
+theorem setLIntegral_Ioc_comp_sub_le {G : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [MeasurableSpace G] [MeasurableAdd G] {μ : Measure G}
+    [μ.IsAddRightInvariant] (g : G → ℝ≥0∞) {a b c d s : G} (hs : s ∈ Set.Icc c d) :
+    ∫⁻ t in Set.Ioc a b, g (t - s) ∂μ ≤ ∫⁻ u in Set.Icc (a - d) (b - c), g u ∂μ := by
+  have hsub : Set.Ioc a b ⊆ (fun t : G ↦ t - s) ⁻¹' Set.Icc (a - d) (b - c) := by
+    intro t ht
+    exact ⟨sub_le_sub ht.1.le hs.2, sub_le_sub ht.2 hs.1⟩
+  refine (lintegral_mono_set hsub).trans_eq ?_
+  simpa [sub_eq_add_neg] using (measurePreserving_sub_right μ s).setLIntegral_comp_preimage_emb
+    (MeasurableEquiv.subRight s).measurableEmbedding g (Set.Icc (a - d) (b - c))
 
 section TranslationScaling
 

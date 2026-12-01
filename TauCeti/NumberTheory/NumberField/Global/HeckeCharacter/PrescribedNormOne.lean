@@ -7,9 +7,12 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Archimedean
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.CharacterExtension
+import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # Automorphic characters of norm-one ideles with prescribed local factors
@@ -67,27 +70,40 @@ theorem exists_normOneCharacter_iff (e : InfinitePlace E → ℤ)
     have hH : IsOpen (H : Set U) := (isOpen_integralUnits (𝓞 E) E).preimage hF
     let g : H →* integralUnits (𝓞 E) E := (F.comp H.subtype).codRestrict _ Subtype.property
     have hg : Continuous g := (hF.comp continuous_subtypeVal).subtype_mk _
-    let χw (w : S) : H →ₜ* Circle :=
-      ⟨(ψ w).comp ((w.val.integralUnitsReduction).comp g),
-        ((w.val.isLocallyConstant_integralUnitsReduction.comp_continuous hg).comp (ψ w)).continuous⟩
-    let χ : H →ₜ* Circle :=
-      ⟨(normOneWeightCharacter e).toMonoidHom.domRestrict H,
-        (normOneWeightCharacter e).continuous.comp continuous_subtypeVal⟩ * ∏ w : S, χw w
-    have hχ (x : H) : χ x = normOneWeightCharacter e x.val *
-        ∏ w : S, ψ w (w.val.integralUnitsReduction (g x)) := by
-      let ev : (H →ₜ* Circle) →* Circle := ⟨⟨fun k ↦ k x, rfl⟩, fun _ _ ↦ rfl⟩
-      calc
-        χ x = ev χ := (rfl)
-        _ = _ := by
-          simp only [χ, map_mul, map_prod]
-          rfl
-    let : DivisibleBy (Additive Circle) ℤ :=
-      divisibleByOfSMulRightSurj _ _ fun {n} hn ↦ by
-        let : NeZero n := ⟨hn⟩
-        exact (Circle.isQuotientCoveringMap_zpow n).toIsQuotientMap.surjective
-    obtain ⟨μ, hμ, hP⟩ := (χ.exists_domRestrict_eq_and_le_ker_iff (N := P) hH).mpr fun x hx ↦
-      (hχ x).trans (h x.val x.property hx)
-    refine ⟨μ, fun x hx ↦ hP hx, fun x hx ↦ ?_⟩
+    let χw (w : S) : H →* Circle := (ψ w).comp (w.val.integralUnitsReduction.comp g)
+    have hc_w (w : S) : Continuous (χw w) := by
+      let v := w.val
+      let O := v.adicCompletionIntegers E
+      let u (x : integralUnits (𝓞 E) E) : O.unitGroup :=
+        ⟨FiniteAdeleRing.unitsProj E v x, (Valuation.mem_unitGroup_iff _ Valued.v _).2 (by
+          simpa only [FiniteAdeleRing.coe_unitsProj_apply] using
+            FiniteAdeleRing.mem_integralUnits_iff.1 x.property v)⟩
+      let q (x : integralUnits (𝓞 E) E) : O := ↑(O.unitGroupMulEquiv (u x))
+      have hq : Continuous q := ((Units.continuous_val.comp
+        (FiniteAdeleRing.continuous_unitsProj v)).comp continuous_subtypeVal).subtype_mk _
+      let : TopologicalSpace (IsLocalRing.ResidueField O) := ⊥
+      let : DiscreteTopology (IsLocalRing.ResidueField O) := ⟨rfl⟩
+      have hres : IsLocallyConstant (IsLocalRing.residue O ∘ q) :=
+        (IsLocallyConstant.iff_continuous _).mpr ((IsLocalRing.continuous_residue
+          (by simpa using v.isOpen_maximalIdeal_pow_adicCompletionIntegers (K := E) 1)).comp hq)
+      have hred : Units.val ∘ v.integralUnitsReduction = IsLocalRing.residue O ∘ q := by
+        funext x
+        simp only [Function.comp_apply, v.integralUnitsReduction_eq_of_unitsProj_eq x (u x) rfl]
+        exact O.coe_unitGroupToResidueFieldUnits_apply (u x)
+      exact (((IsLocallyConstant.desc _ _ (hred ▸ hres) Units.val_injective).comp_continuous
+        hg).comp (ψ w)).continuous
+    let χ : H →* Circle := (normOneWeightCharacter e).toMonoidHom.domRestrict H * ∏ w : S, χw w
+    have hχ (x : H) : χ x = normOneWeightCharacter e x.val * ∏ w : S, χw w x := by
+      simp only [χ, MonoidHom.mul_apply, MonoidHom.domRestrict_apply, MonoidHom.finsetProd_apply]
+      -- Evaluating a continuous homomorphism uses its underlying monoid homomorphism.
+      rfl
+    have hc : Continuous χ := by
+      rw [funext hχ]
+      exact ((normOneWeightCharacter e).continuous.comp continuous_subtypeVal).mul
+        (continuous_finsetProd _ fun w _ ↦ hc_w w)
+    obtain ⟨μ, hμc, hμ, hP⟩ := (χ.exists_continuous_domRestrict_eq_iff_of_isOpen (N := P) hH).mpr
+      ⟨hc, fun x hx ↦ (hχ x).trans (h x.val x.property hx)⟩
+    refine ⟨⟨μ, hμc⟩, fun x hx ↦ hP hx, fun x hx ↦ ?_⟩
     exact (DFunLike.congr_fun hμ (⟨x, hx⟩ : H)).trans (hχ ⟨x, hx⟩)
 
 end TauCeti.GlobalNumberFields

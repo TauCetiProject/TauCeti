@@ -162,7 +162,7 @@ theorem sumLocalInv_brLocalization_relBrInfl_eq_zero_of_le_iSup_adjoin
   let χ : Additive Gal(E/K) →+ AddCircle (1 : ℚ) :=
     (ZMod.toRatAddCircle (Module.finrank K E)).comp (MulEquiv.toAdditiveLeft e).toAddMonoidHom
   have hχ : χ (.ofMul g) = ((1 / Module.finrank K E : ℚ) : AddCircle (1 : ℚ)) := by
-    simpa [χ, e] using ZMod.toRatAddCircle_natCast (Module.finrank K E) 1
+    simp [χ, e]
   have hσ (a : Kˣ) (v : HeightOneSpectrum (𝓞 K)) := QuotientGroup.mk_surjective
     (artinMap (v.adicCompletion K) (Units.map (algebraMap K (v.adicCompletion K)) a))
   have hσ' (a : Kˣ) (w : InfinitePlace K) := QuotientGroup.mk_surjective

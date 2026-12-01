@@ -120,6 +120,10 @@ def normalRay (r : ℝ) : EuclideanHalfSpace 1 := ⟨toLp 2 fun _ ↦ max r 0, l
 @[simp]
 theorem normalRay_coe_apply (r : ℝ) : (normalRay r).val 0 = max r 0 := (rfl)
 
+/-- The normal coordinate of a nonnegative point on the normal ray is its parameter. -/
+theorem normalRay_coe_apply_of_nonneg {r : ℝ} (hr : 0 ≤ r) : (normalRay r).val 0 = r :=
+  (normalRay_coe_apply r).trans (max_eq_left hr)
+
 /-- The origin of the one-dimensional half-space model has vanishing normal coordinate. -/
 @[simp]
 theorem val_zero_apply : (0 : EuclideanHalfSpace 1).val 0 = 0 := (rfl)
@@ -233,13 +237,10 @@ def homeomorphNormalIio (ε : ℝ) : ↥(normalIio ε) ≃ₜ ↥(Set.Ico (0 : �
   toEquiv :=
     { toFun := fun t ↦ ⟨t.val.val 0, t.val.property, mem_normalIio.1 t.property⟩
       invFun := fun r ↦ ⟨normalRay r.val, by
-        rw [mem_normalIio, normalRay_coe_apply, max_eq_left r.property.1]
+        rw [mem_normalIio, normalRay_coe_apply_of_nonneg r.property.1]
         exact r.property.2⟩
       left_inv := fun t ↦ Subtype.ext (normalRay_normalCoord t.val)
-      right_inv := fun r ↦ Subtype.ext (by
-        have hr : (normalRay r.val).val 0 = r.val := by
-          rw [normalRay_coe_apply, max_eq_left r.property.1]
-        exact hr) }
+      right_inv := fun r ↦ Subtype.ext (normalRay_coe_apply_of_nonneg r.property.1) }
   continuous_toFun := by fun_prop
   continuous_invFun := (continuous_normalRay.comp continuous_subtypeVal).subtype_mk _
 
@@ -257,6 +258,19 @@ def normalIioOpensZero {ε : ℝ} (hε : 0 < ε) : normalIioOpens ε :=
 @[simp]
 theorem coe_normalIioOpensZero {ε : ℝ} (hε : 0 < ε) :
     (normalIioOpensZero hε : EuclideanHalfSpace 1) = 0 := (rfl)
+
+/-- **Uniform depth inside an open set of normal parameters.** An open subset of the initial
+segment `normalIioOpens ε` containing the origin contains every parameter of normal coordinate
+below some positive `δ < ε`. -/
+theorem exists_forall_mem_of_normalIioOpensZero_mem {ε : ℝ} (hε : 0 < ε)
+    {O : Set (normalIioOpens ε)} (hO : IsOpen O) (h0 : normalIioOpensZero hε ∈ O) :
+    ∃ δ, 0 < δ ∧ δ < ε ∧ ∀ t : normalIioOpens ε, t.val.val 0 < δ → t ∈ O := by
+  obtain ⟨δ, hδ, hδO⟩ := exists_normalIio_subset
+    ((normalIioOpens ε).isOpen.isOpenMap_subtypeVal _ hO) ⟨_, h0, coe_normalIioOpensZero hε⟩
+  refine ⟨min δ (ε / 2), lt_min hδ (half_pos hε), (min_le_right _ _).trans_lt (half_lt_self hε),
+    fun t ht ↦ ?_⟩
+  obtain ⟨t', ht', htt⟩ := hδO (mem_normalIio.2 (ht.trans_le (min_le_left _ _)))
+  exact Subtype.ext htt ▸ ht'
 
 /-- The open initial segment `normalIioOpens ε`, read by its normal coordinate as the real
 interval `[0, ε)`. Its underlying set is `normalIio ε`, so this is `homeomorphNormalIio ε` with
@@ -293,6 +307,13 @@ segment. This is the form `homeomorphNormalIioOpens_symm_zero` takes at height `
 theorem homeomorphNormalIioOpens_one_symm_zero :
     (homeomorphNormalIioOpens 1).symm 0 = normalIioOpensZero one_pos :=
   homeomorphNormalIioOpens_symm_zero _
+
+/-- The open initial segment `[0, ε)` of the one-dimensional half-space model is preconnected,
+being homeomorphic to the real interval `[0, ε)`. -/
+instance (ε : ℝ) : PreconnectedSpace (normalIioOpens ε) :=
+  have := Subtype.preconnectedSpace (isPreconnected_Ico (a := (0 : ℝ)) (b := ε))
+  (homeomorphNormalIioOpens ε).symm.surjective.denseRange.preconnectedSpace
+    (homeomorphNormalIioOpens ε).symm.continuous
 
 /-- The open embedding `t ↦ eᵗ` of the real line onto the open part `(0, ∞)` of the
 one-dimensional half-space. -/

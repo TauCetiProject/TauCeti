@@ -51,13 +51,15 @@ space side.
 
 ## Main declarations
 
-* `TemperedDistribution.compCLMOfContinuousLinearEquiv e`: the pullback `T ↦ e^* T`, with
+* `TemperedDistribution.compCLMOfContinuousLinearEquiv e`: the pullback `T ↦ e^* T`, the case
+  `TemperedDistribution.compCLM_toEquiv` of `TemperedDistribution.compCLM`, with
   `compCLMOfContinuousLinearEquiv_apply_apply`, its value on Schwartz functions
   `compCLMOfContinuousLinearEquiv_toTemperedDistributionCLM`, and functoriality
   `compCLMOfContinuousLinearEquiv_trans`, `compCLMOfContinuousLinearEquiv_refl` and
   `compCLMOfContinuousLinearEquiv_symm_apply_apply`,
-  `compCLMOfContinuousLinearEquiv_apply_symm_apply`, and its interaction
-  `compCLMOfContinuousLinearEquiv_smulLeftCLM` with multiplication by a function.
+  `compCLMOfContinuousLinearEquiv_apply_symm_apply`, its interaction
+  `compCLMOfContinuousLinearEquiv_smulLeftCLM` with multiplication by a function, and the chain
+  rule `lineDerivOp_compCLMOfContinuousLinearEquiv`: `∂_v (e^* T) = e^* (∂_{e v} T)`.
 * `exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq`:
   on `Lᵖ`, the pullback is the precomposition `u ↦ u ∘ e`, of norm `|det e|^{-1/p} ‖u‖_p`.
 * `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv_eq_smul` and
@@ -87,7 +89,7 @@ space side.
 public noncomputable section
 
 open MeasureTheory FourierTransform SchwartzMap
-open scoped ENNReal
+open scoped ENNReal LineDeriv
 
 namespace TemperedDistribution
 
@@ -109,6 +111,14 @@ def compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) : 𝓢'(E, F) →L[ℂ] �
   compCLM F e.toEquiv
     (by rw [ContinuousLinearEquiv.coe_toEquiv]; exact e.hasTemperateGrowth)
     (by rw [ContinuousLinearEquiv.coe_toEquiv_symm]; exact e.symm.hasTemperateGrowth)
+
+omit [FiniteDimensional ℝ E] in
+/-- The pullback `TemperedDistribution.compCLM` along the equivalence underlying `e` is
+`TemperedDistribution.compCLMOfContinuousLinearEquiv e`. -/
+theorem compCLM_toEquiv (e : E ≃L[ℝ] E) (hΦ : (e.toEquiv : E → E).HasTemperateGrowth)
+    (hΨ : (e.toEquiv.symm : E → E).HasTemperateGrowth) :
+    compCLM F e.toEquiv hΦ hΨ = compCLMOfContinuousLinearEquiv F e := by
+  rw [compCLMOfContinuousLinearEquiv]
 
 /-- The pullback `e^* T` pairs a Schwartz function `f` with `T` through
 `|det e|⁻¹ T (f ∘ e⁻¹)`. -/
@@ -167,12 +177,24 @@ theorem compCLMOfContinuousLinearEquiv_apply_symm_apply (e : E ≃L[ℝ] E) (T :
     LinearEquiv.toEquiv_symm]
   exact compCLM_compCLM_symm _ _ _ T
 
-/-- The pullback of `g T` along `e` is `(g ∘ e) e^* T`. -/
+/-- The pullback of `g T` along `e` is `(g ∘ e) e^* T`. If `g` does not have temperate growth,
+then neither does `g ∘ e`, and both sides are the junk value `0`. -/
 theorem compCLMOfContinuousLinearEquiv_smulLeftCLM (e : E ≃L[ℝ] E) {g : E → ℂ}
-    (hg : g.HasTemperateGrowth) (T : 𝓢'(E, F)) :
+    (T : 𝓢'(E, F)) :
     compCLMOfContinuousLinearEquiv F e (smulLeftCLM F g T) =
       smulLeftCLM F (g ∘ e) (compCLMOfContinuousLinearEquiv F e T) := by
-  rw [compCLMOfContinuousLinearEquiv, compCLM_smulLeftCLM _ _ hg, ContinuousLinearEquiv.coe_toEquiv]
+  rw [compCLMOfContinuousLinearEquiv, compCLM_smulLeftCLM, ContinuousLinearEquiv.coe_toEquiv]
+
+/-- **The chain rule for a linear change of variables.** The derivative of `e^* T` in the
+direction `v` is the pullback of the derivative of `T` in the direction `e v`:
+`∂_v (T ∘ e) = (∂_{e v} T) ∘ e`. -/
+theorem lineDerivOp_compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) (T : 𝓢'(E, F)) (v : E) :
+    ∂_{v} (compCLMOfContinuousLinearEquiv F e T) =
+      compCLMOfContinuousLinearEquiv F e (∂_{e v} T) := by
+  ext f
+  rw [lineDerivOp_apply_apply, compCLMOfContinuousLinearEquiv_apply_apply,
+    compCLMOfContinuousLinearEquiv_apply_apply, lineDerivOp_apply_apply, map_neg,
+    SchwartzMap.lineDerivOp_compCLMOfContinuousLinearEquiv, e.symm_apply_apply]
 
 end Pullback
 
@@ -294,35 +316,27 @@ theorem fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq (e : E ≃L[ℝ] 
     (T : 𝓢'(E, F)) :
     fourierMultiplierCLM F g (compCLMOfContinuousLinearEquiv F e T) =
       compCLMOfContinuousLinearEquiv F e (fourierMultiplierCLM F (g ∘ e.adjointEquiv) T) := by
-  by_cases hg : g.HasTemperateGrowth
-  · set e' := e.symm.adjointEquiv
-    have hg' : (g ∘ e.adjointEquiv).HasTemperateGrowth :=
-      e.adjointEquiv.hasTemperateGrowth_comp_iff.2 hg
-    -- `e†` and `e'` are inverse to each other, and `(e'⁻¹)† = e†† = e`.
-    have hcomp : (g ∘ e.adjointEquiv) ∘ e' = g := funext fun x ↦ by
-      simpa [e'] using congrArg g (e.symm.adjoint_symm_adjoint_apply x)
-    have hsymm : e'.symm.adjointEquiv = e := by
-      ext x
-      simp [e', ContinuousLinearEquiv.adjointEquiv_symm, ContinuousLinearEquiv.coe_adjointEquiv]
-    have hdet : |LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ * |LinearMap.det (e' : E →ₗ[ℝ] E)|⁻¹ = 1 := by
-      have he : LinearMap.det (e.symm : E →ₗ[ℝ] E) = (LinearMap.det (e : E →ₗ[ℝ] E))⁻¹ :=
-        LinearEquiv.det_coe_symm (e : E ≃ₗ[ℝ] E)
-      have hne : LinearMap.det (e : E →ₗ[ℝ] E) ≠ 0 := (e : E ≃ₗ[ℝ] E).isUnit_det'.ne_zero
-      rw [ContinuousLinearEquiv.det_adjointEquiv, star_trivial, he]
-      simp [hne]
-    have hsmul (S : 𝓢'(E, F)) : smulLeftCLM F g (compCLMOfContinuousLinearEquiv F e' S) =
-        compCLMOfContinuousLinearEquiv F e' (smulLeftCLM F (g ∘ e.adjointEquiv) S) := by
-      rw [compCLMOfContinuousLinearEquiv_smulLeftCLM _ hg', hcomp]
-    rw [fourierMultiplierCLM_apply, fourierMultiplierCLM_apply,
-      fourier_compCLMOfContinuousLinearEquiv_eq_smul, map_smul, hsmul, fourierInv_smul,
-      fourierInv_compCLMOfContinuousLinearEquiv_eq_smul, hsymm, smul_smul, ← Complex.ofReal_mul,
-      hdet]
-    simp
-  · have hg' : ¬(g ∘ e.adjointEquiv).HasTemperateGrowth :=
-      e.adjointEquiv.hasTemperateGrowth_comp_iff.not.2 hg
-    ext u
-    rw [compCLMOfContinuousLinearEquiv_apply_apply]
-    simp [fourierMultiplierCLM_apply_apply, hg, hg']
+  set e' := e.symm.adjointEquiv
+  -- `e†` and `e'` are inverse to each other, and `(e'⁻¹)† = e†† = e`.
+  have hcomp : (g ∘ e.adjointEquiv) ∘ e' = g := funext fun x ↦ by
+    simpa [e'] using congrArg g (e.symm.adjoint_symm_adjoint_apply x)
+  have hsymm : e'.symm.adjointEquiv = e := by
+    ext x
+    simp [e', ContinuousLinearEquiv.adjointEquiv_symm, ContinuousLinearEquiv.coe_adjointEquiv]
+  have hdet : |LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ * |LinearMap.det (e' : E →ₗ[ℝ] E)|⁻¹ = 1 := by
+    have he : LinearMap.det (e.symm : E →ₗ[ℝ] E) = (LinearMap.det (e : E →ₗ[ℝ] E))⁻¹ :=
+      LinearEquiv.det_coe_symm (e : E ≃ₗ[ℝ] E)
+    have hne : LinearMap.det (e : E →ₗ[ℝ] E) ≠ 0 := (e : E ≃ₗ[ℝ] E).isUnit_det'.ne_zero
+    rw [ContinuousLinearEquiv.det_adjointEquiv, star_trivial, he]
+    simp [hne]
+  have hsmul (S : 𝓢'(E, F)) : smulLeftCLM F g (compCLMOfContinuousLinearEquiv F e' S) =
+      compCLMOfContinuousLinearEquiv F e' (smulLeftCLM F (g ∘ e.adjointEquiv) S) := by
+    rw [compCLMOfContinuousLinearEquiv_smulLeftCLM, hcomp]
+  rw [fourierMultiplierCLM_apply, fourierMultiplierCLM_apply,
+    fourier_compCLMOfContinuousLinearEquiv_eq_smul, map_smul, hsmul, fourierInv_smul,
+    fourierInv_compCLMOfContinuousLinearEquiv_eq_smul, hsymm, smul_smul, ← Complex.ofReal_mul,
+    hdet]
+  simp
 
 end Fourier
 
@@ -381,14 +395,9 @@ theorem fourierMultiplierCLM_compCLMOfContinuousLinearEquiv (A : E ≃ₗᵢ[ℝ
     (T : 𝓢'(E, F)) :
     fourierMultiplierCLM F (g ∘ A) (compCLMOfContinuousLinearEquiv F A.toContinuousLinearEquiv T) =
       compCLMOfContinuousLinearEquiv F A.toContinuousLinearEquiv (fourierMultiplierCLM F g T) := by
-  by_cases hg : g.HasTemperateGrowth
-  · rw [fourierMultiplierCLM_apply, fourierMultiplierCLM_apply,
-      fourier_compCLMOfContinuousLinearEquiv, ← LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-      ← compCLMOfContinuousLinearEquiv_smulLeftCLM _ hg, fourierInv_compCLMOfContinuousLinearEquiv]
-  · have hgA : ¬(g ∘ A).HasTemperateGrowth :=
-      A.toContinuousLinearEquiv.hasTemperateGrowth_comp_iff.not.mpr hg
-    ext u
-    simp [fourierMultiplierCLM_apply_apply, hg, hgA]
+  rw [fourierMultiplierCLM_apply, fourierMultiplierCLM_apply,
+    fourier_compCLMOfContinuousLinearEquiv, ← LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    ← compCLMOfContinuousLinearEquiv_smulLeftCLM, fourierInv_compCLMOfContinuousLinearEquiv]
 
 /-- The Bessel potential `J^s` commutes with the pullback along a linear isometry. -/
 theorem besselPotential_compCLMOfContinuousLinearEquiv (A : E ≃ₗᵢ[ℝ] E) (s : ℝ) (T : 𝓢'(E, F)) :
