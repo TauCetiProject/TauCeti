@@ -18,44 +18,42 @@ convention, with its product topology (`TauCeti.FactorSet.Extension.instTopologi
 Lagrangian `Y` gives the subgroup `H(Y) = {(t, (0, y))}` (`LinearMap.heisenbergLagrangian`) with
 the character `ψ_Y(t, (0, y)) = ψ t` (`LinearMap.heisenbergLagrangianCharacter`).
 
-`LinearMap.inducedSchroedingerEquiv` identifies the functions `f` on `H(W)` with
+`LinearMap.inducedSchroedingerSubgroupEquiv` identifies the functions `f` on `H(W)` with
 `f (h_Y h) = ψ_Y(h_Y) f h` with functions `φ : X → V`, by `φ u = f (0, (u, 0))`, and right
-translation with the Schrödinger representation. Here the covariance is restated for the subgroup
-`H(Y)` (`LinearMap.coindV_heisenbergLagrangian`), so that the compact induction
-`Representation.compactInduction` of SmoothRepresentationsOfLocalGroups applies, and
-`LinearMap.mem_compactInduction_heisenbergLagrangian_iff` shows: when `ψ` is locally constant (as
-is every continuous unitary character of a nonarchimedean local field) and `B` is jointly
-continuous, `f` lies in the compact induction, that is, it is smooth with compact support modulo
-`H(Y)`, exactly when `φ` is locally constant with compact support, that is, `φ ∈ S(X)`.
+translation with the Schrödinger representation. The compact induction
+`Representation.compactInduction` from `(H(Y), ψ_Y)` consists of the covariant `f` that are smooth
+with compact support modulo `H(Y)`. `LinearMap.mem_compactInduction_heisenbergLagrangian_iff`
+shows: when `ψ` is locally constant (as is every continuous unitary character of a nonarchimedean
+local field) and `B` is jointly continuous, `f` lies in the compact induction exactly when `φ` is
+locally constant with compact support, that is, `φ ∈ S(X)`. So
+`LinearMap.compactInductionSchroedingerEquiv` identifies the compact induction with `S(X)`,
+intertwining right translation with `LinearMap.schroedingerCompactlySupported`.
 
 The two halves are separate statements.
 * Smoothness: the operator of `(0, (x, 0))` translates `φ` by `x`, so an open stabilizer makes `φ`
-  locally constant. Conversely, for `φ` locally constant with compact support `K`, the tube lemma
-  gives a neighbourhood of `0` in which every `x` satisfies `φ (u + x) = φ u` for all `u`, and in
-  which every `(t, x, y)` has `ψ (t + B u y + ½ B x y) = 1` for all `u ∈ K`; this neighbourhood
-  lies in the stabilizer of `f`.
+  locally constant. Conversely, for `φ` locally constant with compact support `K`, every `x` near
+  `0` satisfies `φ (u + x) = φ u` for all `u`, and by the tube lemma every `(t, x, y)` near `0` has
+  `ψ (t + B u y + ½ B x y) = 1` for all `u ∈ K`; this neighbourhood lies in the stabilizer of `f`.
 * Support: `f (t, (x, y)) = ψ (t + ½ B x y) φ x`, so the support of `f` modulo `H(Y)` is the image
   of the support of `φ` under `u ↦ (0, (-u, 0)) H(Y)`, and the coset `g H(Y)` determines the
   `X`-coordinate of `g`, continuously.
 
 ## Main definitions
 
-* `LinearMap.heisenbergLagrangian`: the subgroup `H(Y)` of elements `(t, (0, y))`.
-* `LinearMap.heisenbergLagrangianCharacter`: the character `(t, (0, y)) ↦ ψ t` of `H(Y)`.
-* `LinearMap.inducedSchroedingerSubgroupEquiv`: the induced model for the subgroup `H(Y)`.
+* `LinearMap.compactInductionSchroedingerEquiv`: when `ψ` is locally constant and `B` is jointly
+  continuous, the compact induction from `(H(Y), ψ_Y)` is linearly equivalent to `S(X)`.
 
 ## Main results
 
-* `LinearMap.coindV_heisenbergLagrangian`: covariance for `H(Y)` is covariance for
-  `LinearMap.heisenbergLagrangianHom`.
-* `LinearMap.inducedSchroedingerSubgroupEquiv_coind`: the induced model intertwines right
-  translation with the Schrödinger representation.
-* `LinearMap.mem_smoothVectors_heisenbergLagrangian_iff`: `f` is smooth exactly when `φ` is
-  locally constant, provided `φ` has compact support.
+* `LinearMap.mem_smoothVectors_heisenbergLagrangian_iff`: when `ψ` is locally constant and `B` is
+  jointly continuous, `f` is smooth exactly when `φ` is locally constant, provided `φ` has compact
+  support.
 * `LinearMap.isCompact_coindSupport_heisenbergLagrangian_iff`: `f` has compact support modulo
   `H(Y)` exactly when `φ` has compact support.
-* `LinearMap.mem_compactInduction_heisenbergLagrangian_iff`: `f` lies in the compact induction
-  exactly when `φ ∈ S(X)`.
+* `LinearMap.mem_compactInduction_heisenbergLagrangian_iff`: when `ψ` is locally constant and `B`
+  is jointly continuous, `f` lies in the compact induction exactly when `φ ∈ S(X)`.
+* `LinearMap.compactInductionSchroedingerEquiv_toRepresentation`: the equivalence intertwines right
+  translation on the compact induction with `LinearMap.schroedingerCompactlySupported`.
 
 ## References
 
@@ -76,125 +74,6 @@ variable {R X Y C k : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
   [AddCommGroup Y] [Module R Y] [AddCommGroup C] [Module R C] [CommSemiring k]
   [Invertible (2 : R)] (B : X →ₗ[R] Y →ₗ[R] C) (ψ : AddChar C k) (V : Type*)
   [AddCommMonoid V] [Module k V]
-
-/-! ### The Lagrangian subgroup and its character -/
-
-/-- The subgroup `H(Y)` of elements `(t, (0, y))` of the Heisenberg group of `B`, the image of
-`LinearMap.heisenbergLagrangianHom`. -/
-def heisenbergLagrangian :
-    Subgroup (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension :=
-  B.heisenbergLagrangianHom.range
-
-/-- `H(Y)` consists of the elements whose `X`-coordinate vanishes. -/
-theorem mem_heisenbergLagrangian_iff
-    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
-    h ∈ B.heisenbergLagrangian ↔ h.right.toAdd.1 = 0 :=
-  B.mem_range_heisenbergLagrangianHom_iff h
-
-/-- The character `(t, (0, y)) ↦ ψ t` of `H(Y)`, acting on `V` by scalars. -/
-def heisenbergLagrangianCharacter : Representation k B.heisenbergLagrangian V where
-  toFun h := ψ h.val.left.toAdd • LinearMap.id
-  map_one' := by ext; simp
-  map_mul' h h' := by
-    ext v
-    simp only [Subgroup.coe_mul, FactorSet.Extension.mul_left, trivialMulDistribMulAction_smul,
-      BilinMap.bilinearFactorSet_apply, LinearMap.smul_apply, LinearMap.sub_apply,
-      polarizedForm_apply, flip_apply, Multiplicative.ofAdd_smul, ofAdd_sub, toAdd_mul,
-      toAdd_smul, toAdd_div, toAdd_ofAdd, id_coe, id_eq, Algebra.mul_smul_comm,
-      Algebra.smul_mul_assoc, mul_apply_eq_comp]
-    rw [(B.mem_heisenbergLagrangian_iff _).mp h.property,
-      (B.mem_heisenbergLagrangian_iff _).mp h'.property, map_zero, LinearMap.zero_apply,
-      LinearMap.zero_apply, sub_self, smul_zero, add_zero, AddChar.map_add_eq_mul, mul_comm,
-      mul_smul]
-
-/-- `(t, (0, y))` acts on `V` by the scalar `ψ t`. -/
-@[simp]
-theorem heisenbergLagrangianCharacter_apply (h : B.heisenbergLagrangian) (v : V) :
-    B.heisenbergLagrangianCharacter ψ V h v = ψ h.val.left.toAdd • v :=
-  (rfl)
-
-/-- Covariance under the subgroup `H(Y)` with the character `ψ_Y` is covariance along
-`LinearMap.heisenbergLagrangianHom` with the character `AddChar.lagrangianCharacter`. -/
-theorem coindV_heisenbergLagrangian :
-    Representation.coindV B.heisenbergLagrangian.subtype (B.heisenbergLagrangianCharacter ψ V) =
-      Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V) := by
-  ext f
-  simp only [Representation.mem_coindV]
-  refine ⟨fun hf p g ↦ ?_, fun hf h g ↦ ?_⟩
-  · simpa using hf ⟨B.heisenbergLagrangianHom p, p, rfl⟩ g
-  · obtain ⟨p, hp⟩ := h.property
-    simpa [← hp] using hf p g
-
-/-- **The induced model for the subgroup `H(Y)`.** Functions `f` on the Heisenberg group with
-`f ((t, (0, y)) h) = ψ t f h` are functions on `X`, by evaluation on the section
-`u ↦ (0, (u, 0))`. -/
-def inducedSchroedingerSubgroupEquiv :
-    Representation.coindV B.heisenbergLagrangian.subtype (B.heisenbergLagrangianCharacter ψ V) ≃ₗ[k]
-      (X → V) :=
-  (LinearEquiv.ofEq _ _ (B.coindV_heisenbergLagrangian ψ V)).trans
-    (B.inducedSchroedingerEquiv ψ V)
-
-/-- The induced model evaluates a covariant function on the section `u ↦ (0, (u, 0))`. -/
-@[simp]
-theorem inducedSchroedingerSubgroupEquiv_apply
-    (f : Representation.coindV B.heisenbergLagrangian.subtype
-      (B.heisenbergLagrangianCharacter ψ V)) (u : X) :
-    B.inducedSchroedingerSubgroupEquiv ψ V f u = f.val ⟨1, ofAdd (u, 0)⟩ := by
-  simp [inducedSchroedingerSubgroupEquiv]
-
-/-- A covariant function is `(t, (x, y)) ↦ ψ (t + ½ B x y) φ x` for `φ` its value on the section
-`u ↦ (0, (u, 0))`. -/
-theorem inducedSchroedingerSubgroupEquiv_eq
-    (f : Representation.coindV B.heisenbergLagrangian.subtype
-      (B.heisenbergLagrangianCharacter ψ V))
-    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
-    f.val h = ψ (h.left.toAdd + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2) •
-      B.inducedSchroedingerSubgroupEquiv ψ V f h.right.toAdd.1 := by
-  conv_lhs => rw [← (B.inducedSchroedingerSubgroupEquiv ψ V).symm_apply_apply f]
-  exact B.inducedSchroedingerEquiv_symm_apply ψ V _ h
-
-/-- **The induced model intertwines right translation with the Schrödinger representation.** -/
-theorem inducedSchroedingerSubgroupEquiv_coind
-    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
-    (f : Representation.coindV B.heisenbergLagrangian.subtype
-      (B.heisenbergLagrangianCharacter ψ V)) :
-    B.inducedSchroedingerSubgroupEquiv ψ V (Representation.coind _ _ h f) =
-      B.schroedinger ψ V h (B.inducedSchroedingerSubgroupEquiv ψ V f) :=
-  B.inducedSchroedingerEquiv_coind ψ V h
-    (LinearEquiv.ofEq _ _ (B.coindV_heisenbergLagrangian ψ V) f)
-
-/-- `h` fixes a covariant function `f` exactly when its Schrödinger operator fixes the function
-`φ` on `X` attached to `f`. -/
-theorem mem_stabilizer_coind_heisenbergLagrangian_iff
-    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
-    (f : Representation.coindV B.heisenbergLagrangian.subtype
-      (B.heisenbergLagrangianCharacter ψ V)) :
-    h ∈ (Representation.coind B.heisenbergLagrangian.subtype
-        (B.heisenbergLagrangianCharacter ψ V)).stabilizer f ↔
-      B.schroedinger ψ V h (B.inducedSchroedingerSubgroupEquiv ψ V f) =
-        B.inducedSchroedingerSubgroupEquiv ψ V f := by
-  rw [Representation.mem_stabilizer, ← inducedSchroedingerSubgroupEquiv_coind,
-    (B.inducedSchroedingerSubgroupEquiv ψ V).injective.eq_iff]
-
-/-- A covariant function vanishes at `h` exactly when the attached function on `X` vanishes at the
-`X`-coordinate of `h`. -/
-theorem inducedSchroedingerSubgroupEquiv_ne_zero_iff
-    (f : Representation.coindV B.heisenbergLagrangian.subtype
-      (B.heisenbergLagrangianCharacter ψ V))
-    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
-    f.val h ≠ 0 ↔ B.inducedSchroedingerSubgroupEquiv ψ V f h.right.toAdd.1 ≠ 0 := by
-  have hunit (c : C) : IsUnit (ψ c) := IsUnit.of_mul_eq_one (ψ (-c)) (by
-    rw [← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one])
-  rw [inducedSchroedingerSubgroupEquiv_eq, Ne, Ne, (hunit _).smul_eq_zero]
-
-/-- An element with `X`-coordinate `u` lies in the coset of `(0, (u, 0))` modulo `H(Y)`. -/
-theorem mk_section_eq_mk_of_right_fst_eq
-    {h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension} {u : X}
-    (hu : h.right.toAdd.1 = u) :
-    QuotientGroup.mk (s := B.heisenbergLagrangian) h =
-      QuotientGroup.mk (s := B.heisenbergLagrangian) ⟨1, ofAdd (u, 0)⟩ := by
-  rw [QuotientGroup.eq, mem_heisenbergLagrangian_iff, halfForm_mul_eq]
-  simp [hu]
 
 /-! ### Smoothness and support -/
 
@@ -237,34 +116,6 @@ theorem isLocallyConstant_of_mem_smoothVectors_heisenbergLagrangian
     exact Subgroup.one_mem _
   · simpa using htrans _ hu' u
 
-/-- A locally constant function with compact support is invariant under translation by every
-`x` close enough to `0`. -/
-private theorem eventually_forall_add_eq {φ : X → V} (hφ : IsLocallyConstant φ)
-    (hK : IsCompact (support φ)) :
-    ∀ᶠ x in 𝓝 (0 : X), ∀ u, φ (u + x) = φ u := by
-  -- By the tube lemma, `φ (s x u) = φ u` on `support φ` for `x` near `0`, when `s 0 u = u`.
-  have key (s : X → X → X) (hs : Continuous fun z : X × X ↦ s z.1 z.2)
-      (hs0 : ∀ u, s 0 u = u) : ∀ᶠ x in 𝓝 (0 : X), ∀ u ∈ support φ, φ (s x u) = φ u :=
-    hK.eventually_forall_of_forall_eventually fun u _ ↦
-      (((hs.tendsto' (0, u) u (hs0 u)).eventually (hφ.eventually_eq u)).and
-        ((continuous_snd.tendsto (0, u)).eventually (hφ.eventually_eq u))).mono
-        fun _ hz ↦ hz.1.trans hz.2.symm
-  filter_upwards [key (fun x u ↦ u + x) (by fun_prop) fun u ↦ add_zero u,
-    key (fun x u ↦ u - x) (by fun_prop) fun u ↦ sub_zero u] with x h₁ h₂ u
-  by_cases hu : u ∈ support φ
-  · exact h₁ u hu
-  rw [notMem_support.mp hu]
-  by_contra hne
-  have h := h₂ (u + x) hne
-  rw [add_sub_cancel_right] at h
-  exact hu (by rw [mem_support, h]; exact hne)
-
-/-- The support of a locally constant function is closed. -/
-private theorem isClosed_support_of_isLocallyConstant {Z : Type*} [TopologicalSpace Z] {φ : Z → V}
-    (hφ : IsLocallyConstant φ) :
-    IsClosed (support φ) :=
-  (hφ.isOpen_fiber 0).isClosed_compl
-
 variable [ContinuousAdd C] [ContinuousConstSMul R C]
 
 /-- **Compactly supported locally constant functions give smooth vectors.** If `ψ` is locally
@@ -279,8 +130,8 @@ theorem mem_smoothVectors_heisenbergLagrangian_of_isLocallyConstant (hψ : IsLoc
     f ∈ (Representation.coind B.heisenbergLagrangian.subtype
       (B.heisenbergLagrangianCharacter ψ V)).smoothVectors := by
   set φ := B.inducedSchroedingerSubgroupEquiv ψ V f with hφdef
-  have hK' : IsCompact (support φ) := by
-    rwa [HasCompactSupport, tsupport, (isClosed_support_of_isLocallyConstant hφ).closure_eq] at hK
+  have hK' : IsCompact (support φ) :=
+    LocallyConstant.hasCompactSupport_iff_isCompact_support (f := ⟨φ, hφ⟩) |>.mp hK
   -- `ψ` is trivial near `0`.
   have hN : ∀ᶠ c in 𝓝 (0 : C), ψ c = 1 :=
     (hψ.eventually_eq 0).mono fun c hc ↦ hc.trans (AddChar.map_zero_eq_one ψ)
@@ -298,7 +149,8 @@ theorem mem_smoothVectors_heisenbergLagrangian_of_isLocallyConstant (hψ : IsLoc
       exact (hF.tendsto' _ 0 (by simp)).eventually hN
   have htrans : ∀ᶠ p in 𝓝 (0 : C × X × Y), ∀ u, φ (u + p.2.1) = φ u :=
     ((continuous_fst.comp continuous_snd).tendsto' (0 : C × X × Y) 0 rfl).eventually
-      (eventually_forall_add_eq hφ hK')
+      (eventually_forall_apply_addAct_eq_of_hasCompactSupport hφ hK continuous_add add_zero
+        add_neg_cancel_right)
   have hcoord : Continuous fun h :
       (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension ↦
         (h.left.toAdd, h.right.toAdd.1, h.right.toAdd.2) :=
@@ -348,10 +200,10 @@ theorem coindSupport_heisenbergLagrangian
   constructor
   · rintro ⟨g, hg, rfl⟩
     refine ⟨g.right.toAdd.1, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f g).mp hg, ?_⟩
-    exact (mk_section_eq_mk_of_right_fst_eq B (by simp)).symm
+    exact (mk_eq_mk_section_of_right_fst_eq B (by simp)).symm
   · rintro ⟨u, hu, rfl⟩
     dsimp only
-    rw [← mk_section_eq_mk_of_right_fst_eq B (u := -u)
+    rw [← mk_eq_mk_section_of_right_fst_eq B (u := -u)
       (h := (⟨1, ofAdd (u, 0)⟩ :
         (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)⁻¹)
       (by simp)]
@@ -403,10 +255,9 @@ theorem mem_compactInduction_heisenbergLagrangian_iff (hψ : IsLocallyConstant �
   rw [Representation.mem_compactInduction_iff, isCompact_coindSupport_heisenbergLagrangian_iff]
   refine ⟨fun ⟨hs, hc⟩ ↦ ?_, fun ⟨hφ, hK⟩ ↦ ?_⟩
   · have hφ := isLocallyConstant_of_mem_smoothVectors_heisenbergLagrangian hs
-    refine ⟨hφ, ?_⟩
-    rwa [HasCompactSupport, tsupport, (isClosed_support_of_isLocallyConstant hφ).closure_eq]
-  · refine ⟨mem_smoothVectors_heisenbergLagrangian_of_isLocallyConstant hψ hB hφ hK, ?_⟩
-    rwa [HasCompactSupport, tsupport, (isClosed_support_of_isLocallyConstant hφ).closure_eq] at hK
+    exact ⟨hφ, LocallyConstant.hasCompactSupport_iff_isCompact_support (f := ⟨_, hφ⟩) |>.mpr hc⟩
+  · exact ⟨mem_smoothVectors_heisenbergLagrangian_of_isLocallyConstant hψ hB hφ hK,
+      LocallyConstant.hasCompactSupport_iff_isCompact_support (f := ⟨_, hφ⟩) |>.mp hK⟩
 
 variable (B ψ V) in
 /-- **The compactly induced model of the Schrödinger representation.** If `ψ` is locally constant
@@ -450,6 +301,17 @@ theorem compactInductionSchroedingerEquiv_apply (hψ : IsLocallyConstant ψ)
     (B.compactInductionSchroedingerEquiv ψ V hψ hB f : LocallyConstant X V) u =
       f.val.val ⟨1, ofAdd (u, 0)⟩ := by
   rw [coe_compactInductionSchroedingerEquiv, inducedSchroedingerSubgroupEquiv_apply]
+
+/-- The inverse of the compactly induced model sends `φ ∈ S(X)` to the covariant function
+`(t, (x, y)) ↦ ψ (t + ½ B x y) φ x`. -/
+@[simp]
+theorem compactInductionSchroedingerEquiv_symm_apply (hψ : IsLocallyConstant ψ)
+    (hB : Continuous fun p : X × Y ↦ B p.1 p.2) (φ : LocallyConstant.compactlySupported k X V)
+    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    ((B.compactInductionSchroedingerEquiv ψ V hψ hB).symm φ).val.val h =
+      ψ (h.left.toAdd + ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2) •
+        (φ : LocallyConstant X V) h.right.toAdd.1 :=
+  B.inducedSchroedingerSubgroupEquiv_symm_apply ψ V _ h
 
 /-- **The compactly induced model intertwines.** Right translation on the compact induction from
 `(H(Y), ψ_Y)` becomes the Schrödinger representation on `S(X)`. -/
