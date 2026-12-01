@@ -239,7 +239,8 @@ theorem finsetInclusion_def (h : s ⊆ t) :
   (rfl)
 
 /-- `PiTensorProduct.finsetInclusion` sends the factor at `i ∈ s` to the factor at `i ∈ t`. It is
-not a simp lemma since `singleAlgHom_apply` rewrites the factor inclusions first. -/
+a pre-simp lemma since `singleAlgHom_apply` would otherwise rewrite the factor inclusions first. -/
+@[simp↓]
 theorem finsetInclusion_singleAlgHom (h : s ⊆ t) (i : s) (a : A i) :
     finsetInclusion R A h (singleAlgHom (R := R) (A := fun i : s ↦ A i) i a) =
       singleAlgHom (R := R) (A := fun i : t ↦ A i) ⟨i, h i.property⟩ a := by

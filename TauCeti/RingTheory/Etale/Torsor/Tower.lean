@@ -196,8 +196,13 @@ instance isFiniteEtaleSplit_colim : IsFiniteEtaleSplit T.colim :=
 
 /-- The canonical ring homomorphism from level `i` of a finite étale torsor tower to its
 colimit. -/
-@[expose] noncomputable def toColim (i : T.ι) : T.level i →+* T.colim :=
+noncomputable def toColim (i : T.ι) : T.level i →+* T.colim :=
   Ring.DirectLimit.of _ _ i
+
+/-- The map from level `i` to the colimit is the canonical map `Ring.DirectLimit.of` into the
+direct limit. -/
+theorem toColim_def (i : T.ι) : T.toColim i = Ring.DirectLimit.of _ _ i :=
+  (rfl)
 
 /-- The maps to the colimit are compatible with the transition maps. -/
 @[simp]
