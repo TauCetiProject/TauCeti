@@ -155,6 +155,20 @@ theorem exists_homeomorph_Ico_of_source (h : IsParametrizedMorseSmalePair hX₀ 
     exact ⟨⟨π w, hVN₀ ⟨hwV, Or.inr ⟨⟨hwu, hwZ⟩, hw₁, t, ht⟩⟩⟩, by
       rw [Set.domRestrict_apply]; simp [ι, π, hΛw]⟩
 
+/-- If a half-open arc `e : [0, δ) ≃ₜ N` of records `(w, x)` starts at `(c, z)` and every other
+record of the arc has `x ∈ P`, then `z` lies in the closure of `P`. -/
+private theorem mem_closure_of_homeomorph_Ico_of_subset_insert {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {P : Set Y} {R : X × Y → Prop} {c : X} {y : Y} {N : Set (X × Y)} {δ : ℝ}
+    (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N) (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : X × Y) = (c, y))
+    (hN : N ⊆ insert (c, y) {w | w.2 ∈ P ∧ R w}) : y ∈ closure P := by
+  -- Away from `0`, the arc lies in `P`, and it starts at `y`.
+  have hmem := mem_closure_of_forall_ne_zero hδ
+    (continuous_snd.comp (continuous_subtypeVal.comp e.continuous)) (P := P) fun s hs ↦ by
+      rcases hN (e s).property with h0 | hR
+      · exact absurd (congrArg Subtype.val (e.injective (Subtype.ext (h0.trans he.symm)))) hs
+      · exact hR.1
+  simpa [he] using hmem
+
 /-- **Configurations broken at the source are limits.** Under the hypotheses of
 `IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_source`, the point `z` of the rigid
 parametrized intersection from `a` to `b` lies in the closure of the parametrized intersection from
@@ -168,14 +182,7 @@ theorem mem_closure_parametrizedPairSlice_of_source (h : IsParametrizedMorseSmal
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) (hz₁ : z.1 ∈ Ioo 0 1) :
     z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p b) := by
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h.exists_homeomorph_Ico_of_source h₀ hf₀ hΦ hpa hab ha₁ hz hz₁
-  -- Away from `0`, the arc lies in the parametrized intersection, and it starts at `z`.
-  have hmem := mem_closure_of_forall_ne_zero hδ
-    (continuous_snd.comp (continuous_subtypeVal.comp e.continuous))
-    (P := hX₀.parametrizedPairSlice hX₁ Φ p b) fun s hs ↦ by
-      rcases hN (e s).property with h0 | hR
-      · exact absurd (congrArg Subtype.val (e.injective (Subtype.ext (h0.trans he.symm)))) hs
-      · exact hR.1
-  simpa [he] using hmem
+  exact mem_closure_of_homeomorph_Ico_of_subset_insert hδ e he hN
 
 /-- Reading a record `(w, (λ, y))` through `y ↦ Φ λ y`: it is the record of a configuration of the
 reversed family `Ψ` for `(-X₁, -X₀)` from `q` to `p`, read along `-X₁` on the level of `b₁`,
@@ -279,14 +286,7 @@ theorem mem_closure_parametrizedPairSlice_of_target (h : IsParametrizedMorseSmal
     z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p q) := by
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
     h.exists_homeomorph_Ico_of_target h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hpb hbq hb₁ hz hz₁
-  -- Away from `0`, the arc lies in the parametrized intersection, and it starts at `z`.
-  have hmem := mem_closure_of_forall_ne_zero hδ
-    (continuous_snd.comp (continuous_subtypeVal.comp e.continuous))
-    (P := hX₀.parametrizedPairSlice hX₁ Φ p q) fun s hs ↦ by
-      rcases hN (e s).property with h0 | hR
-      · exact absurd (congrArg Subtype.val (e.injective (Subtype.ext (h0.trans he.symm)))) hs
-      · exact hR.1
-  simpa [he] using hmem
+  exact mem_closure_of_homeomorph_Ico_of_subset_insert hδ e he hN
 
 end IsParametrizedMorseSmalePair
 

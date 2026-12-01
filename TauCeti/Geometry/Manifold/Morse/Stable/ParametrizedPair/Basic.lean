@@ -221,6 +221,30 @@ theorem mk_apply_mem_parametrizedPairSlice_neg_iff (hX₀ : IsAdaptedPseudoGradi
     ← hX₀.unstableSet_eq_stableSet_neg hf₀]
   tauto
 
+/-- Let `A, B : ℝ × F →L[ℝ] F` with `B (μ, A (μ, v)) = v` for all `μ` and `v`, as for the
+derivatives of `(λ, y) ↦ Φ λ y` and of `(λ, w) ↦ Ψ λ w` when `Ψ λ ∘ Φ λ = id`. If `A (ℝ × U)` and
+`S` span, then so do `B (ℝ × S)` and `U`. -/
+private theorem map_top_prod_sup_eq_top_of_forall_apply_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (A B : ℝ × F →L[ℝ] F) (U S : Submodule ℝ F)
+    (hBA : ∀ μ v, B (μ, A (μ, v)) = v)
+    (hAS : ((⊤ : Submodule ℝ ℝ).prod U).map (A : ℝ × F →ₗ[ℝ] F) ⊔ S = ⊤) :
+    ((⊤ : Submodule ℝ ℝ).prod S).map (B : ℝ × F →ₗ[ℝ] F) ⊔ U = ⊤ := by
+  -- Every `x` is `B (0, A (0, x))`; splitting `A (0, x)` along `A (ℝ × U) ⊔ S` writes `x` in
+  -- `B (ℝ × S) ⊔ U`.
+  refine eq_top_iff.2 fun x _ ↦ ?_
+  obtain ⟨_, ⟨⟨μ, u⟩, ⟨-, hu⟩, rfl⟩, t, ht, hsum⟩ :=
+    Submodule.mem_sup.1 (hAS ▸ Submodule.mem_top : A (0, x) ∈ _)
+  refine Submodule.mem_sup.2 ⟨B (-μ, t), ⟨(-μ, t), ⟨Submodule.mem_top, ht⟩, rfl⟩, u, hu, ?_⟩
+  have hBu : B (0, A (μ, u)) = B (μ, A (μ, u)) - B (μ, 0) := by
+    rw [← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
+  have hBt : B (-μ, t) = B (0, t) - B (μ, 0) := by
+    rw [← map_sub, Prod.mk_sub_mk, zero_sub, sub_zero]
+  calc B (-μ, t) + u = B (0, A (μ, u)) + B (0, t) := by
+        rw [hBt, hBu, hBA]
+        abel
+    _ = x := by
+        rw [← map_add, Prod.mk_add_mk, add_zero, ← ContinuousLinearMap.coe_coe A, hsum, hBA]
+
 namespace IsParametrizedMorseSmalePair
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -253,27 +277,9 @@ theorem neg (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse �
   have htr := h ((mk_apply_mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΨΦ).1 hw)
   dsimp only at htr ⊢
   rw [hΨΦ, ← hX₁.stableSet_eq_unstableSet_neg hf₁, ← hX₀.unstableSet_eq_stableSet_neg hf₀]
-  -- If `B (μ, A (μ, v)) = v` for all `μ` and `v`, then every `x` is `B (0, A (0, x))`; splitting
-  -- `A (0, x)` along `A (ℝ × U) ⊔ S` writes `x` in `B (ℝ × S) ⊔ U`.
-  have key (A B : ℝ × E →L[ℝ] E) (U S : Submodule ℝ E) (hBA : ∀ μ v, B (μ, A (μ, v)) = v)
-      (hAS : ((⊤ : Submodule ℝ ℝ).prod U).map (A : ℝ × E →ₗ[ℝ] E) ⊔ S = ⊤) :
-      ((⊤ : Submodule ℝ ℝ).prod S).map (B : ℝ × E →ₗ[ℝ] E) ⊔ U = ⊤ := by
-    refine eq_top_iff.2 fun x _ ↦ ?_
-    obtain ⟨_, ⟨⟨μ, u⟩, ⟨-, hu⟩, rfl⟩, t, ht, hsum⟩ :=
-      Submodule.mem_sup.1 (hAS ▸ Submodule.mem_top : A (0, x) ∈ _)
-    refine Submodule.mem_sup.2 ⟨B (-μ, t), ⟨(-μ, t), ⟨Submodule.mem_top, ht⟩, rfl⟩, u, hu, ?_⟩
-    have hBu : B (0, A (μ, u)) = B (μ, A (μ, u)) - B (μ, 0) := by
-      rw [← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
-    have hBt : B (-μ, t) = B (0, t) - B (μ, 0) := by
-      rw [← map_sub, Prod.mk_sub_mk, zero_sub, sub_zero]
-    calc B (-μ, t) + u = B (0, A (μ, u)) + B (0, t) := by
-          rw [hBt, hBu, hBA]
-          abel
-      _ = x := by
-          rw [← map_add, Prod.mk_add_mk, add_zero, ← ContinuousLinearMap.coe_coe A, hsum, hBA]
   -- Differentiating `Ψ λ (Φ λ y) = y` at `(s, y)` gives `B (μ, A (μ, v)) = v` for the
   -- derivatives `A` of `(λ, y) ↦ Φ λ y` at `(s, y)` and `B` of `(λ, w) ↦ Ψ λ w` at `(s, Φ s y)`.
-  refine key _ _ _ _ (fun μ v ↦ ?_) htr
+  refine map_top_prod_sup_eq_top_of_forall_apply_eq _ _ _ _ (fun μ v ↦ ?_) htr
   have hcomp : uncurry Ψ ∘ (fun z : ℝ × M ↦ (z.1, uncurry Φ z)) = Prod.snd :=
     funext fun z ↦ hΨΦ z.1 z.2
   have hk : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ).prod 𝓘(ℝ, E))
