@@ -131,20 +131,15 @@ theorem realize_boundedFormula (hF : IsBackAndForth F) {f : M ≃ₚ[L] N} (hf :
         φ.Realize (Subtype.val ∘ v) (Fin.snoc (Subtype.val ∘ xs) (c : M)) ↔
           φ.Realize (f.toEmbedding ∘ v) (Fin.snoc (f.toEmbedding ∘ xs) (g.toEmbedding c)) := by
       intro g hg hfg c
+      -- Transport `v` and `xs` along the inclusion of `f.dom` into `g.dom`, where `g` agrees
+      -- with `f`, and apply the induction hypothesis for `g`.
       have hle := PartialEquiv.dom_le_dom hfg
-      have hv : f.toEmbedding ∘ v = g.toEmbedding ∘ fun a => ⟨v a, hle (v a).property⟩ :=
-        funext fun a => (PartialEquiv.toEquiv_apply_of_le hfg (v a).property).symm
-      have hxs : Fin.snoc (f.toEmbedding ∘ xs) (g.toEmbedding c) =
-          g.toEmbedding ∘ Fin.snoc (fun i => ⟨xs i, hle (xs i).property⟩) c := by
-        rw [Fin.comp_snoc]
-        congr 1
-        exact funext fun i => (PartialEquiv.toEquiv_apply_of_le hfg (xs i).property).symm
-      have hxs' : Fin.snoc (Subtype.val ∘ xs) (c : M) =
-          Subtype.val ∘ Fin.snoc (fun i => (⟨xs i, hle (xs i).property⟩ : g.dom)) c := by
-        rw [Fin.comp_snoc]
-        rfl
-      rw [hv, hxs, hxs']
-      exact ih hg (fun a => ⟨v a, hle (v a).property⟩) _
+      have hi : Subtype.val ∘ Substructure.inclusion hle = Subtype.val := by
+        rw [Substructure.coe_inclusion]
+        exact Set.val_comp_inclusion hle
+      simpa only [Fin.comp_snoc, ← Function.comp_assoc,
+        PartialEquiv.toEmbedding_comp_inclusion hfg, hi] using
+        ih hg (Substructure.inclusion hle ∘ v) (Fin.snoc (Substructure.inclusion hle ∘ xs) c)
     simp only [BoundedFormula.realize_all]
     constructor
     · intro h n

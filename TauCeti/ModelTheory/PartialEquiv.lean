@@ -21,8 +21,9 @@ also records the domain and codomain of the partial equivalence given by an embe
 
 ## Main results
 
-* `FirstOrder.Language.PartialEquiv.toEquiv_apply_of_le`: a larger partial equivalence agrees
-  with a smaller one on the smaller domain.
+* `FirstOrder.Language.PartialEquiv.toEquiv_apply_of_le`,
+  `FirstOrder.Language.PartialEquiv.toEmbedding_comp_inclusion`: a larger partial equivalence
+  agrees with a smaller one on the smaller domain.
 * `FirstOrder.Language.PartialEquiv.mem_cod_comp`: the codomain of a composite.
 * `FirstOrder.Language.PartialEquiv.cod_comp_eq_cod_iff`: a composite has the codomain of the
   second partial equivalence exactly when the codomain of the first is the domain of the second.
@@ -45,6 +46,14 @@ variable [L.Structure M] [L.Structure N] [L.Structure P]
 theorem toEquiv_apply_of_le {f g : M ≃ₚ[L] N} (h : f ≤ g) {x : M} (hx : x ∈ f.dom) :
     (g.toEquiv ⟨x, dom_le_dom h hx⟩ : N) = f.toEquiv ⟨x, hx⟩ :=
   congrArg Subtype.val (toEquiv_inclusion_apply h ⟨x, hx⟩)
+
+/-- A larger partial equivalence, precomposed with the inclusion of the smaller domain into its
+own, is the smaller partial equivalence as an embedding into `N`. -/
+theorem toEmbedding_comp_inclusion {f g : M ≃ₚ[L] N} (h : f ≤ g) :
+    g.toEmbedding ∘ Substructure.inclusion (dom_le_dom h) = f.toEmbedding :=
+  funext fun x => by
+    simpa only [Function.comp_apply, toEmbedding_apply, Substructure.coe_inclusion,
+      Set.inclusion] using toEquiv_apply_of_le h x.property
 
 section comp
 
