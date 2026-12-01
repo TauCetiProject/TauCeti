@@ -522,6 +522,8 @@ theorem hasMFDerivAt_line (w v : F) (t : 𝕜) :
     HasMFDerivAt 𝓘(𝕜, 𝕜) 𝓘(𝕜, F) (fun t : 𝕜 ↦ w + t • v) t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight v) := by
   have h := (((hasDerivAt_id t).smul_const v).const_add w).hasFDerivAt
   simp only [id_eq, one_smul] at h
+  -- `smulRight 1 v` is a map into the tangent space `TangentSpace 𝓘(𝕜, F) _`, where the rewrite
+  -- `smulRight_apply` does not match; its value at `1` is definitionally `1 • v = v`.
   exact hasMFDerivAt_iff_hasFDerivAt.2 (h.congr_fderiv (by ext; rfl))
 
 /-- **Reading a differential off along a line.** If the curve `t ↦ f (w + t • v)` has velocity
@@ -537,6 +539,8 @@ theorem mfderiv_apply_eq_of_hasMFDerivAt_line {f : F → M} {w v : F} {u : E}
   -- Both derivatives of the curve at `0` are determined by their value at `1`.
   have := congrArg (fun L ↦ L (1 : 𝕜))
     ((hf'.comp (0 : 𝕜) (hasMFDerivAt_line w v 0)).mfderiv.symm.trans h.mfderiv)
+  -- The rewrites `comp_apply` and `smulRight_apply` do not match through the tangent-space types.
+  -- The two sides of `this` are definitionally `mfderiv f w (1 • v)` and `1 • u`.
   exact (congrArg _ (one_smul 𝕜 v).symm).trans (this.trans (one_smul 𝕜 u))
 
 section Surface

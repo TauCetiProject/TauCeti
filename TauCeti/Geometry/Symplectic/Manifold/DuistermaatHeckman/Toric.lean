@@ -13,6 +13,7 @@ import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Symplectic.Manifold.Volume
 import TauCeti.LinearAlgebra.Basis.Fin
+import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 import TauCeti.Geometry.Manifold.Measure.Differentiable
@@ -273,6 +274,18 @@ private theorem eval₂_fundamentalVectorField_mfderiv_smul_section (h : σ.Hami
 private def stdFrame (p : Fin n × Fin 2) : (Fin n → ℝ) × (Fin n → ℝ) :=
   if p.2 = 0 then (Pi.single p.1 1, 0) else (0, Pi.single p.1 1)
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [T2Space G]
+  [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
+/-- The frame vector `(i, 0)` is the angle direction `(eᵢ, 0)`. -/
+private theorem stdFrame_zero (i : Fin n) : stdFrame (i, 0) = (Pi.single i 1, 0) := by
+  simp [stdFrame]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [T2Space G]
+  [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
+/-- The frame vector `(j, 1)` is the action direction `(0, eⱼ)`. -/
+private theorem stdFrame_one (j : Fin n) : stdFrame (j, 1) = (0, Pi.single j 1) := by
+  simp [stdFrame]
+
 /-- **The symplectic volume in angle coordinates.** If the `Dⱼ` are dual to the `Rᵢ`, the
 symplectic volume form takes the value `1` on the image of the standard frame under the
 differential of the angle map: the angle directions span an isotropic subspace on which the
@@ -287,13 +300,16 @@ private theorem volumeForm_angleMap (h : σ.HamiltonianTorusData μ) {U : Set (S
         (stdFrame (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 n) r)))) = 1 := by
   have hb0 (i : Fin n) : mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w
       (stdFrame (i, 0)) = fundamentalVectorField (I := I) (G := G) 𝓘(ℝ, E') (R i)
-        (angleMap I G R D s w) := mfderiv_angleMap_inl hU hs hw i
+        (angleMap I G R D s w) := by
+    rw [stdFrame_zero]
+    exact mfderiv_angleMap_inl hU hs hw i
   have hb1 (j : Fin n) : mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w
       (stdFrame (j, 1)) = mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E')
       (fun x : M ↦ mulInvariantExp (I := I) (G := G) (∑ i, w.1 i • R i : E) • x)
       (s (∑ k, w.2 k • D k))
-      (mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s (∑ k, w.2 k • D k) (D j)) :=
-    mfderiv_angleMap_inr hU hs hw j
+      (mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s (∑ k, w.2 k • D k) (D j)) := by
+    rw [stdFrame_one]
+    exact mfderiv_angleMap_inr hU hs hw j
   have hval := ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv
     (σ.val (angleMap I G R D s w)) (fun p ↦
       mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w (stdFrame p))
@@ -359,17 +375,6 @@ private theorem injOn_angleMap (h : σ.HamiltonianTorusData μ) {U : Set (Strong
   rw [hk0, Int.cast_zero, mul_eq_zero, inv_eq_zero] at hk
   exact sub_eq_zero.1 (hk.resolve_left Real.two_pi_pos.ne')
 
-/-- The exponential kills integer combinations of periods. -/
-private theorem mulInvariantExp_sum_zsmul_eq_one
-    (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1)
-    (k : Fin n → ℤ) :
-    mulInvariantExp (I := I) (G := G) (∑ i, k i • ((2 * Real.pi) • R i) : E) = 1 := by
-  have : mulInvariantExpAddMonoidHom I G (∑ i, k i • ((2 * Real.pi) • R i)) = 0 := by
-    rw [map_sum]
-    refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [map_zsmul, mulInvariantExpAddMonoidHom_apply, hper i, ofMul_one, smul_zero]
-  rwa [mulInvariantExpAddMonoidHom_apply, ofMul_eq_zero] at this
-
 omit [TopologicalSpace M] in
 /-- **The angle map covers the preimage of `U`.** If every point over `U` lies in the orbit of
 the section and every group element is an exponential, then every point over `U` is the image of a
@@ -401,7 +406,8 @@ private theorem preimage_subset_image_angleMap {U : Set (StrongDual ℝ E)}
       mulInvariantExp (I := I) (G := G) (∑ i, toIcoMod hp 0 (D i ξ) • R i : E) := by
     conv_lhs => rw [hξ]
     exact (GroupLieAlgebra.mulInvariantExp_add _ _).trans
-      (by rw [mulInvariantExp_sum_zsmul_eq_one hper, mul_one])
+      ((congrArg _ (mulInvariantExp_sum_zsmul_eq_one Finset.univ
+        (v := fun i ↦ (2 * Real.pi) • R i) (fun i _ ↦ hper i) _)).trans (mul_one _))
   refine ⟨(fun i ↦ toIcoMod hp 0 (D i ξ), fun j ↦ y (R j)),
     ⟨fun i _ ↦ toIcoMod_mem_Ico' hp _, by
       -- Membership in the set-builder set is membership of the sum in `U`.
@@ -598,27 +604,6 @@ private theorem liouvilleMeasure_restrict_preimage [T2Space M] [MeasurableSpace 
     obtain ⟨⟨⟨θ, a⟩, ⟨-, ha⟩, rfl⟩, hx⟩ := hx
     exact (hx (by simpa [angleMap, h.apply_smul_eq, hμs _ ha] using ha)).elim
 
-omit [FiniteDimensional ℝ E] in
-/-- **Dual bases expand vectors and covectors.** If the covectors of a basis `B` of `𝔤*` are dual
-to the vectors `Rᵢ`, then `∑ᵢ Bᵢ(ξ) Rᵢ = ξ` and `∑ⱼ y(Rⱼ) Bⱼ = y`. -/
-private theorem sum_apply_smul_eq_of_dual (B : Basis (Fin n) ℝ (StrongDual ℝ E))
-    (hRD : ∀ i j, B j (R i) = if i = j then 1 else 0) :
-    (∀ ξ : E, ∑ i, B i ξ • R i = ξ) ∧ ∀ y : StrongDual ℝ E, ∑ j, y (R j) • B j = y := by
-  -- The values of a covector on the `Rⱼ` are its coordinates in `B`.
-  have hcoord (y : StrongDual ℝ E) (j : Fin n) : y (R j) = B.repr y j := by
-    conv_lhs => rw [← B.sum_repr y]
-    simp [-Module.Basis.sum_repr, hRD]
-  have hdual (y : StrongDual ℝ E) : ∑ j, y (R j) • B j = y := by
-    simp only [hcoord, B.sum_repr]
-  refine ⟨fun ξ ↦ ?_, hdual⟩
-  -- Both sides take the same value on every covector `y = ∑ⱼ y(Rⱼ) Bⱼ`.
-  rw [← sub_eq_zero]
-  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun y ↦ ?_
-  have hy := congrArg (fun z : StrongDual ℝ E ↦ z ξ) (hdual y)
-  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
-    Pi.smul_apply, smul_eq_mul] at hy
-  simp [map_sum, mul_comm, hy]
-
 /-- **The Duistermaat–Heckman measure over a free chart.** Over an open set `U` of `𝔤*` with a
 smooth section `s` of the moment map landing in free orbits, the Duistermaat–Heckman measure is
 `(2π)ⁿ` times the Haar measure of the basis `B` dual to a basis `R` of the period lattice. -/
@@ -660,7 +645,8 @@ private theorem restrict_duistermaatHeckmanMeasure_eq [T2Space M] [MeasurableSpa
       angleMap I G R B s =ᵐ[volume.restrict W] L ∘ Prod.snd :=
     (ae_restrict_iff' hWo.measurableSet).2 (Filter.Eventually.of_forall fun w hw ↦ by
       simp [angleMap, h.apply_smul_eq, hμs _ hw.2, L])
-  obtain ⟨hsum, hdual⟩ := sum_apply_smul_eq_of_dual B hRD
+  have hsum := B.sum_apply_smul_eq_of_dual hRD
+  have hdual := B.sum_apply_smul_self_eq_of_dual hRD
   -- Over `U`, the Duistermaat–Heckman measure is the image of Lebesgue measure on the box.
   have hDH : (σ.duistermaatHeckmanMeasure n
         fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict U =
