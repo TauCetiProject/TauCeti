@@ -160,6 +160,36 @@ theorem mapsTo_scalarDensityChart_comp_comp_symm (α : M) (β : N) :
       (⟨(scalarDensityChart J β).target, (scalarDensityChart J β).open_target⟩ : Opens E') :=
   fun _ hy ↦ (scalarDensityChart J β).map_source hy.2
 
+omit [T2Space M] [T2Space N] in
+/-- Every covector `η` read in the preferred chart `c_β` at `f x` is the reading of a covector `ξ`
+at `f x`, and the transpose of the derivative of `c_β ∘ f ∘ c_α⁻¹` takes `η` to `ξ ∘ Df(x)` read in
+the preferred chart `c_α`. -/
+private theorem exists_adjoint_fderiv_eq_toDual_symm_comp_mfderiv (hf : ContMDiff I J ∞ f)
+    {α : M} {β : N} {x : M} (hxc : x ∈ (scalarDensityChart I α).source)
+    (hfx : f x ∈ (scalarDensityChart J β).source) (η : E') :
+    ∃ ξ : TangentSpace J (f x) →L[ℝ] ℝ,
+      (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J β).symm
+          (scalarDensityChart J β (f x))) = η ∧
+        (fderiv ℝ (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
+            (scalarDensityChart I α x)).adjoint η =
+          (toDual ℝ E).symm ((ξ ∘L mfderiv I J f x) ∘L
+            mfderiv 𝓘(ℝ, E) I (scalarDensityChart I α).symm (scalarDensityChart I α x)) := by
+  have hc : (scalarDensityChart I α).MDifferentiable I 𝓘(ℝ, E) := mdifferentiable_baseSetChart _ α
+  have hd : (scalarDensityChart J β).MDifferentiable J 𝓘(ℝ, E') := mdifferentiable_baseSetChart _ β
+  obtain ⟨ξ, hξ⟩ := (hd.comp_mfderiv_symm_bijective hfx).2 (toDual ℝ E' η)
+  simp only at hξ
+  have hread := congrArg (toDual ℝ E').symm hξ
+  simp only [LinearIsometryEquiv.symm_apply_apply] at hread
+  refine ⟨ξ, hread, ?_⟩
+  rw [← hread]
+  exact OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hxc hfx
+    (hc.2.mdifferentiableAt ((scalarDensityChart I α).open_target.mem_nhds
+      ((scalarDensityChart I α).map_source hxc)))
+    (hf.mdifferentiableAt (by simp))
+    (hd.1.mdifferentiableAt ((scalarDensityChart J β).open_source.mem_nhds hfx))
+    (hd.2.mdifferentiableAt ((scalarDensityChart J β).open_target.mem_nhds
+      ((scalarDensityChart J β).map_source hfx))) ξ
+
 omit [T2Space M] in
 /-- **The wave front hypothesis, read in charts.** If no covector `ξ` of the wave front set of `T`
 at a point `f x` satisfies `ξ ∘ Df(x) = 0`, then the reading of `T` in the preferred chart `c_β`
@@ -177,7 +207,6 @@ theorem adjoint_fderiv_apply_ne_zero_chartReading (hf : ContMDiff I J ∞ f)
         (fderiv ℝ (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm) y).adjoint η ≠
           0 := by
   rintro y ⟨hyt, hyf⟩ η hη
-  have hc : (scalarDensityChart I α).MDifferentiable I 𝓘(ℝ, E) := mdifferentiable_baseSetChart _ α
   have hd : (scalarDensityChart J β).MDifferentiable J 𝓘(ℝ, E') := mdifferentiable_baseSetChart _ β
   obtain ⟨x, hxc, rfl⟩ : ∃ x ∈ (scalarDensityChart I α).source, scalarDensityChart I α x = y :=
     ⟨_, (scalarDensityChart I α).map_target hyt, (scalarDensityChart I α).right_inv hyt⟩
@@ -185,30 +214,18 @@ theorem adjoint_fderiv_apply_ne_zero_chartReading (hf : ContMDiff I J ∞ f)
     simpa [(scalarDensityChart I α).left_inv hxc] using hyf
   obtain ⟨-, hη0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hη
   simp only [Function.comp_apply, (scalarDensityChart I α).left_inv hxc] at hns
-  -- `η` is the reading of a covector `ξ` at `f x`, which lies in the wave front set of `T`.
-  obtain ⟨ξ, hξ⟩ := (hd.comp_mfderiv_symm_bijective hfx).2 (toDual ℝ E' η)
-  simp only at hξ
-  have hread := congrArg (toDual ℝ E').symm hξ
-  simp only [LinearIsometryEquiv.symm_apply_apply] at hread
+  -- `η` is the reading of a covector `ξ` at `f x`, which lies in the wave front set of `T`, and
+  -- the transpose of the derivative of `c_β ∘ f ∘ c_α⁻¹` takes `η` to `ξ ∘ Df(x)` read in `c_α`.
+  obtain ⟨ξ, hread, key⟩ := exists_adjoint_fderiv_eq_toDual_symm_comp_mfderiv hf hxc hfx η
   have hmem : (⟨f x, ξ⟩ : CotangentBundle J N) ∈ BundleTest.waveFrontSet J T := by
     refine BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hη0 ?_, fun hs ↦ hns ?_⟩
-    · have h0' : (toDual ℝ E') η = 0 := by
-        rw [← hξ]
-        exact (hd.comp_mfderiv_symm_eq_zero_iff hfx).2 h0
-      simpa using h0'
+    · rw [← hread]
+      exact ((hd.comp_mfderiv_symm_eq_zero_iff hfx).2 h0).symm ▸ map_zero _
     · exact (congrArg ((T.chartReading β).IsMicrolocallySmoothAt _) hread).mp
         ((isMicrolocallySmoothAt_iff_chartReading T β hfx ξ).1 hs)
-  -- The transpose of the derivative of `c_β ∘ f ∘ c_α⁻¹` takes `η` to `ξ ∘ Df(x)` read in `c_α`.
-  have key := OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hxc hfx
-    (hc.2.mdifferentiableAt ((scalarDensityChart I α).open_target.mem_nhds
-      ((scalarDensityChart I α).map_source hxc)))
-    (hf.mdifferentiableAt (by simp))
-    (hd.1.mdifferentiableAt ((scalarDensityChart J β).open_source.mem_nhds hfx))
-    (hd.2.mdifferentiableAt ((scalarDensityChart J β).open_target.mem_nhds
-      ((scalarDensityChart J β).map_source hfx))) ξ
   have hne := mt (OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff _
     (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hxc).1 (hT x ξ hmem)
-  exact fun h0 ↦ hne (key.symm.trans ((congrArg _ hread).trans h0))
+  exact fun h0 ↦ hne (key.symm.trans h0)
 
 /-! ### The pullback -/
 
@@ -231,15 +248,6 @@ private def chartPullback (hf : ContMDiff I J ∞ f) {T : BundleDistribution J N
     (contDiffOn_scalarDensityChart_comp_comp_symm hf α (f α))
     (mapsTo_scalarDensityChart_comp_comp_symm α (f α))
     (adjoint_fderiv_apply_ne_zero_chartReading hf hT α (f α))
-
-/-- Two Euclidean pullbacks of equal distributions along the same map are equal. -/
-private theorem pullback_eq_pullback_of_eq {Ω : Opens E} {Ω' : Opens E'} {S S' : 𝓓'(Ω', ℂ)}
-    (hSS' : S = S') {g : E → E'} (hg : ContDiffOn ℝ ∞ g Ω) (hgΩ : MapsTo g Ω Ω')
-    (h : ∀ x ∈ Ω, ∀ η, (g x, η) ∈ S.waveFrontSet → (fderiv ℝ g x).adjoint η ≠ 0)
-    (h' : ∀ x ∈ Ω, ∀ η, (g x, η) ∈ S'.waveFrontSet → (fderiv ℝ g x).adjoint η ≠ 0) :
-    S.pullback g hg hgΩ h = S'.pullback g hg hgΩ h' := by
-  subst hSS'
-  rfl
 
 omit [T2Space M] in
 /-- **Independence of the chart in the target.** On an open set `B` of the target of the
@@ -431,14 +439,6 @@ theorem restrictCLM_chartReading_pullback (α : M) {B : Opens E}
 
 /-! ### Linearity -/
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A real multiple of a complex distribution is the multiple by the real number viewed as a
-complex number. -/
-private theorem real_smul_eq_ofReal_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {Ω : Opens V} (r : ℝ) (S : 𝓓'(Ω, ℂ)) : r • S = (r : ℂ) • S := by
-  ext φ
-  simp [Complex.real_smul]
-
 /-- **Additivity of the pullback.** -/
 theorem pullback_add {S T : BundleDistribution J N ℝ (Trivial N ℝ)}
     (hS : ∀ x (ξ : TangentSpace J (f x) →L[ℝ] ℝ),
@@ -469,21 +469,14 @@ theorem pullback_smul (a : ℝ) :
   rw [chartReading_smul, map_smul,
     restrictCLM_chartReading_pullback hf _ α (B := pullbackDomain hf α) subset_rfl,
     restrictCLM_chartReading_pullback hf hT α (B := pullbackDomain hf α) subset_rfl,
-    smul_comm, real_smul_eq_ofReal_smul a,
+    smul_comm, ← Complex.coe_smul (E := 𝓓'(_, ℂ)) a,
     pullback_eq_pullback_of_eq ((chartReading_smul a T (f α)).trans
-      (real_smul_eq_ofReal_smul a _)) _ _ _ fun y hy η hη ↦
+      (Complex.coe_smul (E := 𝓓'(_, ℂ)) a _).symm) _ _ _ fun y hy η hη ↦
       adjoint_fderiv_apply_ne_zero_chartReading hf hT α (f α) y hy η
         (Distribution.waveFrontSet_smul_subset _ _ hη),
     Distribution.pullback_smul]
 
 /-! ### The wave front set of the pullback -/
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- A real multiple of a microlocally smooth distribution is microlocally smooth. -/
-private theorem isMicrolocallySmoothAt_real_smul {Ω : Opens E} {S : 𝓓'(Ω, ℂ)} {y ξ : E}
-    (h : S.IsMicrolocallySmoothAt y ξ) (r : ℝ) : (r • S).IsMicrolocallySmoothAt y ξ := by
-  rw [real_smul_eq_ofReal_smul]
-  exact h.smul _
 
 /-- **The wave front set of the pullback, pointwise** (Hörmander I, Theorem 8.2.4). Let `ζ` be a
 nonzero covector at `x`. If `T` is microlocally smooth at every covector `ξ` at `f x` with
@@ -493,8 +486,6 @@ theorem isMicrolocallySmoothAt_pullback {x : M} {ζ : TangentSpace I x →L[ℝ]
       BundleTest.IsMicrolocallySmoothAt T (f x) ξ) :
     BundleTest.IsMicrolocallySmoothAt (T.pullback f hf hT) x ζ := by
   have hc : (scalarDensityChart I x).MDifferentiable I 𝓘(ℝ, E) := mdifferentiable_baseSetChart _ x
-  have hd : (scalarDensityChart J (f x)).MDifferentiable J 𝓘(ℝ, E') :=
-    mdifferentiable_baseSetChart _ (f x)
   have hxc : x ∈ (scalarDensityChart I x).source := mem_baseSetChart_source _ x
   have hfx : f x ∈ (scalarDensityChart J (f x)).source := mem_baseSetChart_source _ (f x)
   -- Read `f^* T` in the preferred chart at `x`, near `c_x x`, as a Euclidean pullback.
@@ -506,25 +497,15 @@ theorem isMicrolocallySmoothAt_pullback {x : M} {ζ : TangentSpace I x →L[ℝ]
     simpa [(scalarDensityChart I x).left_inv hxc] using hfx⟩
   rw [isMicrolocallySmoothAt_iff_chartReading _ x hxc,
     ← isMicrolocallySmoothAt_restrictCLM_iff (Ω' := B) inter_subset_left hxB,
-    restrictCLM_chartReading_pullback hf hT x subset_rfl]
-  refine isMicrolocallySmoothAt_real_smul (Distribution.isMicrolocallySmoothAt_pullback _ _ _ hxB
+    restrictCLM_chartReading_pullback hf hT x subset_rfl, ← Complex.coe_smul (E := 𝓓'(_, ℂ))]
+  refine (Distribution.isMicrolocallySmoothAt_pullback _ _ _ hxB
     (mt (OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff _
       (contMDiffOn_baseSetChart _ x) (contMDiffOn_baseSetChart_symm _ x) hxc).1 hζ)
-    fun η hη ↦ ?_) _
+    fun η hη ↦ ?_).smul _
   -- `η` is the reading of a covector `ξ` at `f x` with `ξ ∘ Df(x) = ζ`.
-  obtain ⟨ξ, hξ⟩ := (hd.comp_mfderiv_symm_bijective hfx).2 (toDual ℝ E' η)
-  simp only at hξ
-  have hread := congrArg (toDual ℝ E').symm hξ
-  simp only [LinearIsometryEquiv.symm_apply_apply] at hread
-  have key := OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hxc hfx
-    (hc.2.mdifferentiableAt ((scalarDensityChart I x).open_target.mem_nhds
-      ((scalarDensityChart I x).map_source hxc)))
-    (hf.mdifferentiableAt (by simp))
-    (hd.1.mdifferentiableAt ((scalarDensityChart J (f x)).open_source.mem_nhds hfx))
-    (hd.2.mdifferentiableAt ((scalarDensityChart J (f x)).open_target.mem_nhds
-      ((scalarDensityChart J (f x)).map_source hfx))) ξ
+  obtain ⟨ξ, hread, key⟩ := exists_adjoint_fderiv_eq_toDual_symm_comp_mfderiv hf hxc hfx η
   have hξζ : ξ ∘L mfderiv I J f x = ζ := (hc.comp_mfderiv_symm_bijective hxc).1 <|
-    (toDual ℝ E).symm.injective (key.symm.trans ((congrArg _ hread).trans hη))
+    (toDual ℝ E).symm.injective (key.symm.trans hη)
   have hT' := (isMicrolocallySmoothAt_iff_chartReading T (f x) hfx ξ).1 (h ξ hξζ)
   simp only [Function.comp_apply, (scalarDensityChart I x).left_inv hxc]
   exact (congrArg ((T.chartReading (f x)).IsMicrolocallySmoothAt _) hread).mp hT'
@@ -590,7 +571,7 @@ theorem pullback_ofSection {u : N → ℝ} (hu : Continuous u)
   have hF : ContinuousOn F (⟨d.target, d.open_target⟩ : Opens E') :=
     (Complex.continuous_ofReal.comp hu).comp_continuousOn d.continuousOn_symm
   have hread := chartReading_ofSection (I := J) hu (f α)
-  rw [real_smul_eq_ofReal_smul] at hread
+  rw [← Complex.coe_smul (E := 𝓓'(_, ℂ))] at hread
   rw [restrictCLM_chartReading_pullback hf hWF α (B := pullbackDomain hf α) subset_rfl,
     pullback_eq_pullback_of_eq hread _ _ _ fun y hy η hη ↦
       adjoint_fderiv_apply_ne_zero_chartReading hf hWF α (f α) y hy η (hread ▸ hη)]
@@ -610,7 +591,8 @@ theorem pullback_ofSection {u : N → ℝ} (hu : Continuous u)
     chartReading_ofSection (u := fun x ↦ u (f x)) (hu.comp hf.continuous) α, map_smul,
     Distribution.restrictCLM_ofFun (pullbackDomain_le hf α) (hG.locallyIntegrableOn
       (scalarDensityChart I α).open_target.measurableSet),
-    real_smul_eq_ofReal_smul, real_smul_eq_ofReal_smul, smul_smul]
+    ← Complex.coe_smul (E := 𝓓'(_, ℂ)), ← Complex.coe_smul (E := 𝓓'(_, ℂ)),
+    smul_smul]
   congr 1
   · push_cast
     rw [div_mul_cancel₀ _ (Complex.ofReal_ne_zero.2 hc')]

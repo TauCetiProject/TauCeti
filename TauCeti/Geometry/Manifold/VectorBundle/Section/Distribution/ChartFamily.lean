@@ -438,11 +438,8 @@ theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactS
       (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) •
         ofFun _ (fun y ↦ (u ((scalarDensityChart I α).symm y) : ℂ)) volume ⊤ := by
   have hu' : LocallyIntegrableSection I ℝ (W := Trivial M ℝ) u :=
-    locallyIntegrableSection_def.2 fun β ↦
-      (((hu.comp_continuousOn (continuousOn_extChartAt_symm β)).mono inter_subset_left).congr
-        fun z _ ↦ by simp [FirstJetBundle.localRep_apply]).locallyIntegrableOn
-        ((continuousOn_extChartAt_symm β).isOpen_inter_preimage (isOpen_extChartAt_target β)
-          (trivializationAt ℝ (Trivial M ℝ) β).open_baseSet).measurableSet
+    ((Trivial.homeomorphProd M ℝ).symm.continuous.comp
+      (continuous_id.prodMk hu)).locallyIntegrableSection I
   have hloc : LocallyIntegrableOn (fun y ↦ (u ((scalarDensityChart I α).symm y) : ℂ))
       (⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩ : Opens E) volume :=
     ((Complex.continuous_ofReal.comp hu).comp_continuousOn

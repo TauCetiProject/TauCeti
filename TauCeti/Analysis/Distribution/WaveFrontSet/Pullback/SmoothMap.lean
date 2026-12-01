@@ -104,6 +104,8 @@ need composition with maps that are not submersions, which is
 * `Distribution.restrictCLM_pullback`, `Distribution.pullback_restrictCLM`,
   `Distribution.pullback_congr`: the pullback is local in the source and in the target, and only
   depends on `f` on `Ω`.
+* `Distribution.pullback_eq_pullback_of_eq`: pullbacks of equal distributions along `f` are equal,
+  whatever the proofs of the wave front hypothesis.
 
 ## References
 
@@ -657,6 +659,16 @@ theorem pullback_congr (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {
   rw [pullback_eq_compCLMOfSubmersion_pullback hf hfΩ contDiffOn_id (mapsTo_id (Ω : Set E))
     (fun x _ ↦ by simpa using surjective_id) hf₂ hf₂Ω (fun _ hx ↦ (hff₂ hx).symm) h,
     compCLMOfSubmersion_id, restrictCLM_self]
+
+/-- **Pullbacks of equal distributions.** Two pullbacks along `f` of equal distributions are
+equal, whatever the proofs of the hypothesis on their wave front sets. -/
+theorem pullback_eq_pullback_of_eq {S S' : 𝓓'(Ω', ℂ)} (hSS' : S = S') (hf : ContDiffOn ℝ ∞ f Ω)
+    (hfΩ : MapsTo f Ω Ω')
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ S.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0)
+    (h' : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ S'.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    S.pullback f hf hfΩ h = S'.pullback f hf hfΩ h' := by
+  subst hSS'
+  rfl
 
 /-- **Locality of the pullback in the target.** If `f` maps `Ω` into an open set `Ω'' ≤ Ω'`, the
 pullback of the restriction of `T` to `Ω''` is the pullback of `T`. -/
