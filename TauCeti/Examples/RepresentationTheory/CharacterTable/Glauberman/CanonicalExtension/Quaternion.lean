@@ -125,7 +125,7 @@ theorem det_charTwist_naturalRep_inr_cycleGen_ne_one {χ : quaternionCycleGroup 
   have h3 : χ cycleGen ^ 3 = 1 := by rw [← map_pow, cycleGen_pow_three, map_one]
   intro h2
   have h2' : χ cycleGen ^ 2 = 1 := Units.ext (by simpa using h2)
-  exact hgen (by rw [← h3, pow_succ, h2', one_mul])
+  exact hgen ((pow_eq_one_iff_of_coprime (by norm_num : Nat.Coprime 3 2)).1 ⟨h3, h2'⟩)
 
 /-- **`ψ λ` extends `χ₂` but is not canonical for `λ ≠ 1`**: it is afforded by the twist of
 `naturalRep` by `λ`, on which the generator of `C₃` acts with determinant `λ(s)² ≠ 1`. -/

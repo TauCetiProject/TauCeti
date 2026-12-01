@@ -212,8 +212,7 @@ theorem toMatrix'_inr_cycleGen
   have hc2 : c ^ 2 = 1 := by
     rw [← LinearMap.det_toMatrix', hc, Matrix.det_smul, hdet] at hd
     simpa using hd
-  have hc1 : c = 1 := by
-    rw [← hc3, pow_succ, hc2, one_mul]
+  have hc1 : c = 1 := (pow_eq_one_iff_of_coprime (by norm_num : Nat.Coprime 3 2)).1 ⟨hc3, hc2⟩
   rw [hc, hc1, one_smul]
 
 /-- **The generator of `C₃` acts in the normalized extension with trace `-1`**: the character of
