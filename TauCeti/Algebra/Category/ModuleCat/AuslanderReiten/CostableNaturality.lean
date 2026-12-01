@@ -211,13 +211,25 @@ variable [IsArtinianRing R] [Module.Finite R A]
 
 /-- The first Auslander–Reiten formula for finitely generated modules over an Artin algebra,
 where `Ext¹(X, N)` has finite length over the base ring. -/
-noncomputable abbrev ext1EquivDualCostableHomOfArtinAlgebra
+noncomputable def ext1EquivDualCostableHomOfArtinAlgebra
     (X : FinitelyPresentedStableModule.{u, max u v} A) (N : ModuleCat.{max u v} A)
     [Module.Finite A N] :
     (S).Ext1 X.obj.as N ≃ₗ[R]
       (((S).injectiveStableFunctor.obj N ⟶ (stableTranslate R A E).obj X) →ₗ[R] E) :=
   have : Module.FinitePresentation A X.obj.as := X.property
   ext1EquivDualCostableHom hE X N (ModuleCat.isFiniteLength_ext1 R X.obj.as N)
+
+/-- Over an Artin algebra, the first Auslander–Reiten formula evaluates the stable pairing on any
+costable morphism. -/
+@[simp]
+theorem ext1EquivDualCostableHomOfArtinAlgebra_apply
+    (X : FinitelyPresentedStableModule.{u, max u v} A) {N : ModuleCat.{max u v} A}
+    [Module.Finite A N] (ξ : (S).Ext1 X.obj.as N)
+    (a : (S).injectiveStableFunctor.obj N ⟶ (stableTranslate R A E).obj X) :
+    ext1EquivDualCostableHomOfArtinAlgebra hE X N ξ a =
+      stableAuslanderReitenFormula (R := R) (E := E) X N a ξ :=
+  have : Module.FinitePresentation A X.obj.as := X.property
+  ext1EquivDualCostableHom_apply_eq_pairing hE X (ModuleCat.isFiniteLength_ext1 R X.obj.as N) ξ a
 
 /-- Pullback in the first Auslander–Reiten formula over an Artin algebra corresponds to the dual
 of postcomposition with the translate of the stable class. -/
@@ -228,8 +240,9 @@ theorem ext1EquivDualCostableHomOfArtinAlgebra_pullback
     ext1EquivDualCostableHomOfArtinAlgebra hE X N (ξ.pullback t) a =
       ext1EquivDualCostableHomOfArtinAlgebra hE X' N ξ
         (a ≫ (stableTranslate R A E).map
-          (ObjectProperty.homMk ((S).projectiveStableFunctor.map t))) :=
-  ext1EquivDualCostableHom_pullback hE t _ _ ξ a
+          (ObjectProperty.homMk ((S).projectiveStableFunctor.map t))) := by
+  simpa only [ext1EquivDualCostableHomOfArtinAlgebra_apply] using
+    stableAuslanderReitenFormula_pullback (R := R) (E := E) t ξ a
 
 /-- Pushout in the first Auslander–Reiten formula over an Artin algebra corresponds to the dual
 of precomposition with the costable class. -/
@@ -238,7 +251,8 @@ theorem ext1EquivDualCostableHomOfArtinAlgebra_pushout
     [Module.Finite A N] [Module.Finite A N'] (f : N ⟶ N') (ξ : (S).Ext1 X.obj.as N)
     (a : (S).injectiveStableFunctor.obj N' ⟶ (stableTranslate R A E).obj X) :
     ext1EquivDualCostableHomOfArtinAlgebra hE X N' (ξ.pushout f) a =
-      ext1EquivDualCostableHomOfArtinAlgebra hE X N ξ ((S).injectiveStableFunctor.map f ≫ a) :=
-  ext1EquivDualCostableHom_pushout hE X _ _ f ξ a
+      ext1EquivDualCostableHomOfArtinAlgebra hE X N ξ ((S).injectiveStableFunctor.map f ≫ a) := by
+  simpa only [ext1EquivDualCostableHomOfArtinAlgebra_apply] using
+    stableAuslanderReitenFormula_pushout (R := R) (E := E) X f ξ a
 
 end TauCeti
