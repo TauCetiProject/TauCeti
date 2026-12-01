@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.AEEq
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Analysis.Sobolev.Wkp.ContDiffRepresentative
 import TauCeti.Analysis.Sobolev.Wkp.CriticalEmbedding
 
@@ -50,6 +51,9 @@ holds because two continuous sections whose chart expressions agree almost every
   `Cʲ`.
 * `TauCeti.SobolevSection.existsUnique_continuous_ae_eq_coord_of_finrank_le`: for `k ≥ n`, an
   element of `W^{k,1}(V)` has exactly one continuous representative.
+* `TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_le` and
+  `TauCeti.SobolevSection.contDiffOn_coord_toSection_of_finrank_le`: the same for the continuous
+  representative `TauCeti.SobolevSection.toSection` of Morrey's embedding.
 
 ## References
 
@@ -153,6 +157,25 @@ theorem existsUnique_continuous_ae_eq_coord_of_finrank_le (hk : finrank ℝ E �
         =ᵐ[volume.restrict (A.image i)] A.coord i s :=
   existsUnique_continuous_ae_eq_coord_of_forall_zeroAtInfty ENNReal.one_ne_top
     (fun w ↦ ⟨Wkp.toZeroAtInftyOne hk w, Wkp.value_ae_eq_toZeroAtInftyOne hk w⟩) w
+
+/-- **Continuous representatives at the critical exponent.** If `M` has dimension `n ≤ k`, every
+element of `W^{k,1}(V)` has a continuous representative, so that
+`TauCeti.SobolevSection.toSection` is the continuous linear map of continuous representatives
+(`TauCeti.SobolevSection.toSectionL`). -/
+theorem HasContinuousRepresentatives.of_finrank_le (hk : finrank ℝ E ≤ k) :
+    HasContinuousRepresentatives A volume 1 k :=
+  hasContinuousRepresentatives_iff.2 fun w ↦
+    (existsUnique_continuous_ae_eq_coord_of_finrank_le hk w).exists
+
+/-- **The chart expressions of the critical continuous representative.** If `M` has dimension
+`n ≤ k`, the chart expressions of the continuous representative of an element of `W^{k+j,1}(V)`
+are `Cʲ` on the chart images. -/
+theorem contDiffOn_coord_toSection_of_finrank_le (hk : finrank ℝ E ≤ k) (j : ℕ)
+    (w : SobolevSection A volume 1 (k + j)) (i : Fin A.n) :
+    ContDiffOn ℝ j (A.coord i (toSection w)) (A.image i) := by
+  obtain ⟨s, hs, hsw⟩ := exists_continuous_contDiffOn_coord_ae_eq_of_finrank_le hk j w
+  rw [← eq_toSection hs fun i ↦ (hsw i).2]
+  exact (hsw i).1
 
 end SobolevSection
 
