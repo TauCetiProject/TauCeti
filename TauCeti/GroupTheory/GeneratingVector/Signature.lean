@@ -62,7 +62,7 @@ hyperbolic trichotomy of triangle signatures is the sign trichotomy of `μ`.
   `TauCeti.Signature.mu_eq_zero_iff_isEuclideanSignature`,
   `TauCeti.Signature.mu_neg_iff_isSphericalParameterSignature`: the triangle case.
 * `TauCeti.Signature.two_le_genusOfOrder_iff`, `TauCeti.Signature.one_lt_genusOfOrder_iff`: the
-  genus is at least `2` exactly when `2 ≤ n μ(σ)`, and for a nontrivial order it exceeds `1`
+  genus is at least `2` exactly when `2 ≤ n μ(σ)`, and for a positive order it exceeds `1`
   exactly when the signature is hyperbolic.
 * `TauCeti.Signature.one_div_forty_two_le_mu`, `TauCeti.Signature.mu_eq_one_div_forty_two_iff`:
   a hyperbolic signature has `μ(σ) ≥ 1/42`, with equality only for `(0; 2, 3, 7)`. These are read
@@ -389,8 +389,8 @@ variable (σ)
 
 /-- The **genus** `1 + n μ(σ) / 2` of a surface carrying an action of a group of order `n` with
 signature `σ`, as a rational number: the solution `g` of the Riemann–Hurwitz equation
-`2g - 2 = n μ(σ)`. That it is a natural number at least `2` when the action exists is a theorem
-about the action, not part of this definition. -/
+`2g - 2 = n μ(σ)`. That it is a natural number when the action exists, and at least `2` when
+`σ.IsHyperbolic`, is a theorem about the action, not part of this definition. -/
 def genusOfOrder (n : ℕ) : ℚ := 1 + n * σ.mu / 2
 
 theorem genusOfOrder_def (n : ℕ) : σ.genusOfOrder n = 1 + n * σ.mu / 2 := (rfl)
@@ -408,7 +408,7 @@ theorem two_le_genusOfOrder_iff (n : ℕ) : 2 ≤ σ.genusOfOrder n ↔ 2 ≤ n 
   rw [genusOfOrder_def]
   constructor <;> intro h <;> linarith
 
-/-- For a nontrivial group order, the genus exceeds `1` exactly when the signature is
+/-- For a positive group order `n`, the genus exceeds `1` exactly when the signature is
 hyperbolic. -/
 theorem one_lt_genusOfOrder_iff {n : ℕ} (hn : 0 < n) :
     1 < σ.genusOfOrder n ↔ σ.IsHyperbolic := by
