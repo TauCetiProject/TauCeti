@@ -444,36 +444,6 @@ theorem IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_neg
   exact ⟨e, DFunLike.congr_fun he⟩
 
 include hpos in
-/-- If `A^{-s}` is an isomorphism `e` of `L²(M, μ)` onto `H^t(M)`, read in `L²(M, μ)`, then the
-norm of `H^t(M)` is equivalent to the norm `‖A^s x‖`. -/
-private theorem exists_norm_le_mul_norm_posPow_of_negPow_eq
-    (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥) {s : ℝ≥0} {t : ℝ} (ht : 0 ≤ t)
-    (e : Lp ℂ 2 μ ≃L[ℂ] chartSobolevSpace hc ψ t)
-    (he : ∀ f, chartSobolevToLp μ hc ψ hμ hψ ht (e f) =
-      (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h s f)
-    (hx : ∀ x, chartSobolevToLp μ hc ψ hμ hψ ht x ∈
-      ((chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s).domain) :
-    ∃ C, ∀ x : chartSobolevSpace hc ψ t,
-      ‖x‖ ≤ C * ‖(chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s ⟨_, hx x⟩‖ ∧
-      ‖(chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s ⟨_, hx x⟩‖ ≤ C * ‖x‖ := by
-  refine ⟨max ‖(e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ t)‖
-    ‖(e.symm : chartSobolevSpace hc ψ t →L[ℂ] Lp ℂ 2 μ)‖, fun x ↦ ?_⟩
-  -- `A^s x` is `e⁻¹ x`, since `A^{-s} (A^s x) = x`.
-  have hx' : (chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s ⟨_, hx x⟩ = e.symm x := by
-    refine e.injective (chartSobolevToLp_injective hc ψ hμ hψ ht ?_)
-    rw [he, LinearPMap.negPow_posPow hpos hker, ContinuousLinearEquiv.apply_symm_apply]
-  rw [hx']
-  constructor
-  · calc ‖x‖ = ‖e (e.symm x)‖ := by rw [ContinuousLinearEquiv.apply_symm_apply]
-      _ ≤ ‖(e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ t)‖ * ‖e.symm x‖ :=
-        (e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ t).le_opNorm _
-      _ ≤ _ := by gcongr; exact le_max_left _ _
-  · calc ‖e.symm x‖
-        ≤ ‖(e.symm : chartSobolevSpace hc ψ t →L[ℂ] Lp ℂ 2 μ)‖ * ‖x‖ :=
-          (e.symm : chartSobolevSpace hc ψ t →L[ℂ] Lp ℂ 2 μ).le_opNorm _
-      _ ≤ _ := by gcongr; exact le_max_right _ _
-
-include hpos in
 /-- **The Sobolev norm of `H^{k m}(M)` is equivalent to the norm `‖A^k x‖`.** Let `P` be
 elliptic of order `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)`
 that has compact resolvent. For every `k : ℕ` there is a constant `C` such that for all
@@ -489,7 +459,8 @@ theorem IsClassicalElliptic.exists_norm_le_mul_norm_posPow_natCast
         ⟨_, hPe.chartSobolevToLp_mem_domain_posPow_natCast hA h hpos hker x⟩‖ ≤ C * ‖x‖ := by
   obtain ⟨e, he⟩ :=
     hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_natCast hA h hpos hker k
-  exact exists_norm_le_mul_norm_posPow_of_negPow_eq hA h hpos hker _ e he _
+  obtain ⟨C, hC⟩ := LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq hpos hker e he
+  exact ⟨C, fun x ↦ hC x _⟩
 
 end Integer
 
@@ -744,7 +715,8 @@ theorem IsClassicalElliptic.exists_norm_le_mul_norm_posPow
       ‖(chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s
         ⟨_, hPe.chartSobolevToLp_mem_domain_posPow hA h hpos hker x⟩‖ ≤ C * ‖x‖ := by
   obtain ⟨e, he⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker s
-  exact exists_norm_le_mul_norm_posPow_of_negPow_eq hA h hpos hker _ e he _
+  obtain ⟨C, hC⟩ := LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq hpos hker e he
+  exact ⟨C, fun x ↦ hC x _⟩
 
 /-- **`A^{-σ}` is an isomorphism of `H^{τ m}(M)` onto `H^{(σ + τ) m}(M)`.** Let `P` be elliptic of
 order `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)` that has

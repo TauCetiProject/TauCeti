@@ -73,6 +73,8 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   (`LinearPMap.posPow_apply_of_apply_eq_smul`). Its domains decrease in `s`
   (`LinearPMap.posPow_domain_antitone`), and `A^s A^t = A^{s + t}` on the domain of `A^{s + t}`
   (`LinearPMap.posPow_posPow`).
+* `LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq`: a normed space that `A^{-s}` maps `H`
+  isomorphically onto carries a norm equivalent to `‖A^s ·‖`.
 * `LinearPMap.neg_ofReal_mem_resolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
   `LinearPMap.resolvent_neg_eq_neg_cfc`: the resolvent at `-t` is
   `-(A + t)⁻¹ = -G (1 + t G)⁻¹`.
@@ -319,6 +321,27 @@ theorem posPow_apply_eq_iff (s : ℝ≥0) (u : (A.posPow hA h s).domain) (f : H)
   · intro hu
     rw [show u = ⟨A.negPow hA h s f, negPow_mem_posPow_domain s f⟩ from Subtype.ext hu,
       posPow_negPow hpos hker]
+
+/-- **Norms equivalent to the graph norm of `A^s`.** If `A^{-s}`, read through a map `ι : X → H`,
+is an isomorphism `L` of `H` onto a normed space `X`, that is `ι (L f) = A^{-s} f`, then the norm
+of `x ∈ X` is equivalent to `‖A^s (ι x)‖`. This is how a concrete description of the domain of
+`A^s`, such as a Sobolev space, comes with an equivalent norm. -/
+theorem exists_norm_le_mul_norm_posPow_of_negPow_eq {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] {s : ℝ≥0} {ι : X → H} (L : H ≃L[ℂ] X)
+    (hL : ∀ f, ι (L f) = A.negPow hA h s f) :
+    ∃ C, ∀ x (hx : ι x ∈ (A.posPow hA h s).domain),
+      ‖x‖ ≤ C * ‖A.posPow hA h s ⟨ι x, hx⟩‖ ∧ ‖A.posPow hA h s ⟨ι x, hx⟩‖ ≤ C * ‖x‖ := by
+  refine ⟨max ‖(L : H →L[ℂ] X)‖ ‖(L.symm : X →L[ℂ] H)‖, fun x hx ↦ ?_⟩
+  -- `A^s (ι x)` is `L⁻¹ x`, since `ι x = ι (L (L⁻¹ x)) = A^{-s} (L⁻¹ x)`.
+  have hx' : A.posPow hA h s ⟨ι x, hx⟩ = L.symm x := by
+    rw [posPow_apply_eq_iff hpos hker, ← hL, ContinuousLinearEquiv.apply_symm_apply]
+  rw [hx']
+  constructor
+  · calc ‖x‖ = ‖L (L.symm x)‖ := by rw [ContinuousLinearEquiv.apply_symm_apply]
+      _ ≤ ‖(L : H →L[ℂ] X)‖ * ‖L.symm x‖ := (L : H →L[ℂ] X).le_opNorm _
+      _ ≤ _ := by gcongr; exact le_max_left _ _
+  · calc ‖L.symm x‖ ≤ ‖(L.symm : X →L[ℂ] H)‖ * ‖x‖ := (L.symm : X →L[ℂ] H).le_opNorm _
+      _ ≤ _ := by gcongr; exact le_max_right _ _
 
 /-- **The semigroup law for positive powers.** On the domain of `A^{s + t}`, the power `A^t` takes
 values in the domain of `A^s`, and `A^s A^t = A^{s + t}`. -/
