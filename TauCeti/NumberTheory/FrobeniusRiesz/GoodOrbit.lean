@@ -80,29 +80,66 @@ private theorem measureReal_selected_inter_unmarked_le {n r M : ℕ}
       (p a : ℝ) * (n * (1 - markedTileMassBound r δ ω) ^ M) := by
   intro u w
   have hmark := markedTileMassBound_le_measureReal (r := r) p δ ω hupper hlower
-  have hb := unitInterval.one_sub_nonneg δ
-  have hq₀ : 0 ≤ markedTileMassBound r δ ω := by
-    rw [markedTileMassBound_def]
-    have hc (j : ℕ) : 0 ≤ (j : ℝ) * (ω : ℝ) * (δ : ℝ) :=
-      mul_nonneg (mul_nonneg (Nat.cast_nonneg j) ω.prop.1) δ.prop.1
-    exact mul_nonneg (pow_nonneg hb _) (pow_nonneg (mul_nonneg (hc _) (pow_nonneg hb _)) _)
-  let q : unitInterval := ⟨markedTileMassBound r δ ω, hq₀,
-    (hmark ⟨0, by omega⟩).trans measureReal_le_one⟩
+  let q : unitInterval :=
+    ⟨markedTileMassBound r δ ω, markedTileMassBound_nonneg r δ ω, markedTileMassBound_le_one r δ ω⟩
   refine (measureReal_selected_inter_cyclicUnmarkedRun_le hM p a _ q hmark).trans ?_
   exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
     (Nat.cast_le.mpr (Nat.div_le_self n w)) (pow_nonneg (unitInterval.one_sub_nonneg q) M))
     (p a).prop.1
 
-/-- The event that some window of length `l` contains more than `k` selected positions. -/
-private def excessTops {n : ℕ} (l k : ℕ) : Set (Fin n → Bool) :=
-  {x | ∃ t : Fin n, k < ((t.cyclicWindow l).filter fun i ↦ x i = true).card}
+open scoped Classical in
+/-- The event that some window of length `l` contains more than `k` of the events `E i`. -/
+private def excessTops {Ω : Type*} {n : ℕ} (E : Fin n → Set Ω) (l k : ℕ) : Set Ω :=
+  {x | ∃ t : Fin n, k < ((t.cyclicWindow l).filter fun i ↦ x ∈ E i).card}
+
+/-- The coordinate events of a product of Bernoulli laws are independent. -/
+private theorem iIndepSet_eval_eq_true {n : ℕ} (p : Fin n → unitInterval) :
+    iIndepSet (fun i : Fin n ↦ {x : Fin n → Bool | x i = true})
+      (Measure.pi fun i ↦ bernoulliMeasure true false (p i)) :=
+  (iIndepFun_pi (μ := fun i ↦ bernoulliMeasure true false (p i)) (X := fun _ ↦ id)
+    fun _ ↦ aemeasurable_id).iIndepSet_preimage (s := fun _ ↦ {true})
+    fun _ ↦ measurableSet_singleton _
+
+/-- Short-window estimate: some window of length `l` has more than `k` selected positions,
+jointly with the selection of `a`. -/
+private theorem measureReal_selected_inter_excessTops_le_short {n l k : ℕ}
+    (p : Fin n → unitInterval) (a : Fin n) (δ : unitInterval) (hupper : ∀ i, (p i : ℝ) ≤ δ) :
+    (Measure.pi fun i ↦ bernoulliMeasure true false (p i)).real
+      ({x | x a = true} ∩ excessTops (fun i ↦ {x | x i = true}) l k) ≤
+        (n : ℝ) * l.choose k * (δ : ℝ) ^ k * p a := by
+  have hprob (i : Fin n) := Probability.measureReal_pi_bernoulliMeasure_eval_eq_true p i
+  have h := (iIndepSet_eval_eq_true p).measureReal_inter_exists_lt_card_filter_mem_le a
+    (fun t : Fin n ↦ t.cyclicWindow l) (fun t ↦ card_erase_le.trans (t.card_cyclicWindow_le l))
+    (p := NNReal.mk δ δ.prop.1) (k := k) (fun _ i _ ↦ by
+      rw [← ofReal_measureReal (measure_ne_top _ _), hprob, ENNReal.ofReal_le_coe]
+      exact hupper i)
+  rwa [hprob, Fintype.card_fin, NNReal.coe_mk] at h
+
+/-- Long-window estimate: some window of length `l` has at least `k` selected positions,
+jointly with the selection of `a`. -/
+private theorem measureReal_selected_inter_excessTops_le_long {n l k : ℕ}
+    (p : Fin n → unitInterval) (a : Fin n) (δ : unitInterval) (hupper : ∀ i, (p i : ℝ) ≤ δ) :
+    (Measure.pi fun i ↦ bernoulliMeasure true false (p i)).real
+      ({x | x a = true} ∩ excessTops (fun i ↦ {x | x i = true}) l k) ≤
+        (p a : ℝ) * n * (binomial l δ).real (Ici (k - 1)) := by
+  have hprob (i : Fin n) := Probability.measureReal_pi_bernoulliMeasure_eval_eq_true p i
+  have h := (iIndepSet_eval_eq_true p).measureReal_inter_exists_card_filter_ge_le_binomial
+    (fun _ ↦ MeasurableSet.of_discrete) a (univ : Finset (Fin n))
+    (fun t ↦ t.cyclicWindow l) (δ := δ) (k := k)
+    (fun t _ ↦ letI := Classical.decEq (Fin n); card_erase_le.trans (t.card_cyclicWindow_le l))
+    (fun _ _ i _ ↦ (hprob i).trans_le (hupper i))
+  refine (measureReal_mono ?_ (measure_ne_top _ _)).trans
+    (by simpa only [card_univ, Fintype.card_fin, hprob] using h)
+  rintro x ⟨ha, t, ht⟩
+  exact ⟨ha, t, mem_univ _, ht.le⟩
 
 /-- A bad sample violates a short-window cap `r - 1`, has a run of `M + 1` unmarked complete
 tiles, or violates a long-window cap `N`. The tile cells have width `u`. -/
 def badOrbit {n r u M : ℕ} (hM : M + 1 ≤ n / ((2 * (3 * r) + 1) * u))
     (L G N : ℕ) : Set (Fin n → Bool) :=
-  excessTops L (r - 1) ∪ cyclicUnmarkedRun hM
-    (fun t ↦ markedTileFlat (t.val * ((2 * (3 * r) + 1) * u)) (3 * r) u) ∪ excessTops G N
+  excessTops (fun i ↦ {x | x i = true}) L (r - 1) ∪ cyclicUnmarkedRun hM
+    (fun t ↦ markedTileFlat (t.val * ((2 * (3 * r) + 1) * u)) (3 * r) u) ∪
+      excessTops (fun i ↦ {x | x i = true}) G N
 
 /-- Membership in the bad-orbit event, in terms of the two window counts and the tile gap. -/
 @[simp] theorem mem_badOrbit {n r u M L G N : ℕ}
@@ -111,7 +148,8 @@ def badOrbit {n r u M : ℕ} (hM : M + 1 ≤ n / ((2 * (3 * r) + 1) * u))
       ((∃ t : Fin n, r - 1 < ((t.cyclicWindow L).filter fun i ↦ x i = true).card) ∨
         x ∈ cyclicUnmarkedRun hM (fun t ↦
           markedTileFlat (t.val * ((2 * (3 * r) + 1) * u)) (3 * r) u)) ∨
-      (∃ t : Fin n, N < ((t.cyclicWindow G).filter fun i ↦ x i = true).card) := (Iff.rfl)
+      (∃ t : Fin n, N < ((t.cyclicWindow G).filter fun i ↦ x i = true).card) := by
+  simp [badOrbit, excessTops]
 
 /-- Probability of the bad-orbit event jointly with the selection of a specified position.
 The selection rates can vary between `δ * ω` and `δ`. The bound uses the short-window
@@ -123,50 +161,8 @@ theorem measureReal_selected_inter_badOrbit_le {n r M L G N : ℕ}
     (Measure.pi fun i ↦ bernoulliMeasure true false (p i)).real
       ({x | x a = true} ∩ badOrbit hM L G N) ≤
         (p a : ℝ) * badOrbitProbabilityBound n L r M G (N - 1) δ ω := by
-  classical
-  let μ := Measure.pi fun i ↦ bernoulliMeasure true false (p i)
-  let E (i : Fin n) : Set (Fin n → Bool) := {x | x i = true}
-  let : IsProbabilityMeasure μ := by dsimp [μ]; infer_instance
-  have hX := iIndepFun_pi (μ := fun i ↦ bernoulliMeasure true false (p i)) (X := fun _ ↦ id)
-    fun _ ↦ aemeasurable_id
-  have hE : iIndepSet E μ :=
-    hX.iIndepSet_preimage (s := fun _ ↦ {true}) fun _ ↦ measurableSet_singleton _
-  have hprob (i : Fin n) : μ.real (E i) = (p i : ℝ) :=
-    Probability.measureReal_pi_bernoulliMeasure_eval_eq_true p i
-  have hcard (s : Fin n) (l : ℕ) : ((s.cyclicWindow l).erase a).card ≤ l :=
-    (card_erase_le).trans (s.card_cyclicWindow_le l)
-  let d : ℝ≥0 := ⟨δ, δ.prop.1⟩
-  have hshort : μ.real (E a ∩ excessTops L (r - 1)) ≤
-      (n : ℝ) * L.choose (r - 1) * (δ : ℝ) ^ (r - 1) * p a := by
-    have h := hE.measureReal_inter_exists_lt_card_filter_mem_le a
-      (fun t : Fin n ↦ t.cyclicWindow L) (fun t ↦ hcard t L) (p := d) (k := r - 1)
-      (fun _ i _ ↦ by
-        rw [← ENNReal.ofReal_toReal (measure_ne_top μ _), ← measureReal_def, hprob,
-          ENNReal.ofReal_le_coe]
-        exact hupper i)
-    have hd : (d : ℝ) = (δ : ℝ) := rfl
-    rw [hprob, Fintype.card_fin, hd] at h
-    convert h using 3
-    ext x
-    simp only [excessTops, mem_ofPred_eq]
-    apply exists_congr
-    intro t
-    exact iff_of_eq (congrArg (fun s : Finset (Fin n) ↦ r - 1 < s.card)
-      (filter_congr_decidable _ (fun i ↦ x i = true) _).symm)
-  have hlong : μ.real (E a ∩ excessTops G N) ≤
-      (p a : ℝ) * n * (binomial G δ).real (Ici (N - 1)) := by
-    have h := hE.measureReal_inter_exists_card_filter_ge_le_binomial
-      (fun _ ↦ MeasurableSet.of_discrete) a (univ : Finset (Fin n))
-      (fun t ↦ t.cyclicWindow G) (δ := δ) (k := N)
-      (fun t _ ↦ (@card_erase_le _ (t.cyclicWindow G) a (Classical.decEq _)).trans
-        (t.card_cyclicWindow_le G))
-      (fun _ _ i _ ↦ (hprob i).trans_le (hupper i))
-    refine (measureReal_mono (μ := μ) ?_ (measure_ne_top μ _)).trans
-      (by simpa only [card_univ, Fintype.card_fin, hprob] using h)
-    rintro x ⟨ha, t, ht⟩
-    refine ⟨ha, t, mem_univ _, ?_⟩
-    convert ht.le using 2
-    exact filter_congr_decidable _ (fun i ↦ x i = true) _
+  have hshort := measureReal_selected_inter_excessTops_le_short (l := L) (k := r - 1) p a δ hupper
+  have hlong := measureReal_selected_inter_excessTops_le_long (l := G) (k := N) p a δ hupper
   have hgap := measureReal_selected_inter_unmarked_le p a δ ω hupper hlower hM
   unfold badOrbit
   rw [Set.inter_union_distrib_left, Set.inter_union_distrib_left, badOrbitProbabilityBound_def]
@@ -177,7 +173,7 @@ theorem measureReal_selected_inter_badOrbit_le {n r M L G N : ℕ}
 /-- Conditional on a specified position being selected, the orbit failure probability is
 bounded by the sum of the three bad-orbit terms. The conditional measure at a null selection
 is zero. -/
-theorem cond_measureReal_badOrbit_le {n r M L G N : ℕ}
+theorem cond_real_badOrbit_le {n r M L G N : ℕ}
     (p : Fin n → unitInterval) (a : Fin n) (δ ω : unitInterval)
     (hM : M + 1 ≤ n / ((2 * (3 * r) + 1) * ⌈(δ : ℝ)⁻¹⌉₊))
     (hupper : ∀ i, (p i : ℝ) ≤ δ) (hlower : ∀ i, (δ * ω : unitInterval) ≤ p i) :
@@ -186,13 +182,8 @@ theorem cond_measureReal_badOrbit_le {n r M L G N : ℕ}
   rw [cond_real_apply MeasurableSet.of_discrete,
     Probability.measureReal_pi_bernoulliMeasure_eval_eq_true]
   by_cases h : (p a : ℝ) = 0
-  · rw [h, div_zero, badOrbitProbabilityBound_def]
-    have hb := (markedTileMassBound_le_measureReal (r := r) p δ ω hupper hlower
-      ⟨0, by omega⟩).trans measureReal_le_one
-    exact add_nonneg (add_nonneg
-      (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) (pow_nonneg δ.prop.1 _))
-      (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (sub_nonneg.mpr hb) _)))
-      (mul_nonneg (Nat.cast_nonneg _) measureReal_nonneg)
+  · rw [h, div_zero]
+    exact badOrbitProbabilityBound_nonneg ..
   · rw [div_le_iff₀ (lt_of_le_of_ne (p a).prop.1 (Ne.symm h)), mul_comm]
     exact measureReal_selected_inter_badOrbit_le p a δ ω hM hupper hlower
 

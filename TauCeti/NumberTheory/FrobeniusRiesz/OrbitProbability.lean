@@ -36,7 +36,7 @@ namespace TauCeti.FrobeniusRiesz
 `(1 - δ) ^ (u * (3 * r + 1)) * (⌊u / 2⌋ * ω * δ * (1 - δ) ^ (u - 1)) ^ (3 * r)`
 with cell width `u = ⌈δ⁻¹⌉₊`. It is intended as a lower bound for the mass of a marked tile with
 `3 * r` occupied cells and `3 * r + 1` empty cells when the selection rates lie in `[ω * δ, δ]`;
-that comparison with the actual tile probability is not proved here. -/
+see `TauCeti.FrobeniusRiesz.markedTileMassBound_le_measureReal` for complete tiles of an orbit. -/
 noncomputable def markedTileMassBound (r : ℕ) (δ ω : ℝ) : ℝ :=
   let u := ⌈δ⁻¹⌉₊
   (1 - δ) ^ (u * (3 * r + 1)) * (((u / 2 : ℕ) : ℝ) * ω * δ * (1 - δ) ^ (u - 1)) ^ (3 * r)
@@ -46,6 +46,42 @@ theorem markedTileMassBound_def (r : ℕ) (δ ω : ℝ) :
     markedTileMassBound r δ ω =
       (1 - δ) ^ (⌈δ⁻¹⌉₊ * (3 * r + 1)) *
         (((⌈δ⁻¹⌉₊ / 2 : ℕ) : ℝ) * ω * δ * (1 - δ) ^ (⌈δ⁻¹⌉₊ - 1)) ^ (3 * r) := (rfl)
+
+/-- The marked-tile mass bound is nonnegative for rates in the unit interval. -/
+theorem markedTileMassBound_nonneg (r : ℕ) (δ ω : unitInterval) :
+    0 ≤ markedTileMassBound r δ ω := by
+  rw [markedTileMassBound_def]
+  have hb := unitInterval.one_sub_nonneg δ
+  have hc (j : ℕ) : 0 ≤ (j : ℝ) * (ω : ℝ) * (δ : ℝ) :=
+    mul_nonneg (mul_nonneg (Nat.cast_nonneg j) ω.prop.1) δ.prop.1
+  exact mul_nonneg (pow_nonneg hb _) (pow_nonneg (mul_nonneg (hc _) (pow_nonneg hb _)) _)
+
+/-- The marked-tile mass bound is at most one for rates in the unit interval. -/
+theorem markedTileMassBound_le_one (r : ℕ) (δ ω : unitInterval) :
+    markedTileMassBound r δ ω ≤ 1 := by
+  rw [markedTileMassBound_def]
+  set u := ⌈(δ : ℝ)⁻¹⌉₊
+  have hb₀ := unitInterval.one_sub_nonneg δ
+  have hb₁ := unitInterval.one_sub_le_one δ
+  have hm {a c : ℝ} (ha : a ≤ 1) (hc : 0 ≤ c) (hc' : c ≤ 1) : a * c ≤ 1 :=
+    (mul_le_mul ha hc' hc zero_le_one).trans_eq (one_mul 1)
+  have hcell : ((u / 2 : ℕ) : ℝ) * δ ≤ 1 := by
+    rcases δ.prop.1.eq_or_lt with h | h
+    · rw [← h, mul_zero]
+      exact zero_le_one
+    have hu : (u : ℝ) * δ ≤ 1 + δ := by
+      simpa [add_mul, inv_mul_cancel₀ h.ne'] using
+        mul_le_mul_of_nonneg_right (Nat.ceil_lt_add_one (inv_nonneg.mpr h.le)).le h.le
+    have hcap : 2 * ((u / 2 : ℕ) : ℝ) ≤ (u : ℝ) := by
+      exact_mod_cast Nat.mul_div_le u 2
+    linarith [mul_le_mul_of_nonneg_right hcap h.le, δ.prop.2]
+  have hB₀ : 0 ≤ ((u / 2 : ℕ) : ℝ) * ω * δ * (1 - δ) ^ (u - 1) :=
+    mul_nonneg (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) ω.prop.1) δ.prop.1) (pow_nonneg hb₀ _)
+  have hB₁ : ((u / 2 : ℕ) : ℝ) * ω * δ * (1 - δ) ^ (u - 1) ≤ 1 := calc
+    _ = ((u / 2 : ℕ) : ℝ) * δ * (ω * (1 - δ) ^ (u - 1)) := by ring
+    _ ≤ 1 := hm hcell (mul_nonneg ω.prop.1 (pow_nonneg hb₀ _))
+      (hm ω.prop.2 (pow_nonneg hb₀ _) (pow_le_one₀ hb₀ hb₁))
+  exact hm (pow_le_one₀ hb₀ hb₁) (pow_nonneg hB₀ _) (pow_le_one₀ hB₀ hB₁)
 
 private theorem markedTileCellBounds {δ ω : ℝ} (hδ : 0 < δ)
     (hsmall : δ ≤ 1 / 10) (hω : ω ∈ Icc (3 / 4) 1) :
@@ -160,6 +196,16 @@ theorem badOrbitProbabilityBound_def (n L r M G k : ℕ) (δ : unitInterval) (ω
     badOrbitProbabilityBound n L r M G k δ ω =
       (n : ℝ) * (L.choose (r - 1) : ℝ) * (δ : ℝ) ^ (r - 1) +
         n * (1 - markedTileMassBound r δ ω) ^ M + n * (binomial G δ).real (Ici k) := (rfl)
+
+/-- The bad-orbit budget is nonnegative for rates in the unit interval. -/
+theorem badOrbitProbabilityBound_nonneg (n L r M G k : ℕ) (δ ω : unitInterval) :
+    0 ≤ badOrbitProbabilityBound n L r M G k δ ω := by
+  rw [badOrbitProbabilityBound_def]
+  have hq := sub_nonneg.mpr (markedTileMassBound_le_one r δ ω)
+  exact add_nonneg (add_nonneg
+    (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) (pow_nonneg δ.prop.1 _))
+    (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hq _)))
+    (mul_nonneg (Nat.cast_nonneg _) measureReal_nonneg)
 
 /-- The bad-orbit budget is at most `(2 * L ^ (r - 1) + 4) * x⁻²`. Here `n` is the orbit length,
 with `n ≤ 2 * x ^ h`, so `h` is the orbit-length exponent; the selection density satisfies
