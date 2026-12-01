@@ -117,8 +117,7 @@ private theorem mvfderiv_inv_apply (v : TangentSpace I x) :
     ((g : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯).contMDiff.mdifferentiableAt (by simp))
     ((↑g⁻¹ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯).contMDiff.mdifferentiableAt (by simp))
     (.of_eq (by rw [← ContMDiffMap.coe_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-      ContMDiffMap.coe_one])) (by
-      simp only [← ContMDiffMap.coe_evalUnitsHom_apply, map_inv, Units.inv_mul]) v
+      ContMDiffMap.coe_one])) (ContMDiffMap.coe_inv_mul_coe_apply x g) v
 
 end Values
 
@@ -449,6 +448,18 @@ theorem gaugeCovariantDeriv_mgaugeAction (g : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), �
       sub_mul, mul_neg, mul_assoc, Units.inv_mul_cancel_left]
     abel
 
+omit [ContMDiffRing 𝓘(ℝ, 𝔸) ∞ 𝔸] in
+/-- The covariant derivative `d_A f = df + [A, f]` of a smooth `𝔸`-valued function for the
+commutator bracket, evaluated on a tangent vector: `(d_A f)(v) = df(v) + A(v) f - f A(v)`. -/
+theorem gaugeCovariantDeriv_ofFunction_val (A : SmoothForm I M 𝔸 1)
+    (f : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) (x : M) (v : Fin 1 → TangentSpace I x) :
+    (gaugeCovariantDeriv (ContinuousLinearMap.mul ℝ 𝔸 - (ContinuousLinearMap.mul ℝ 𝔸).flip) A
+        (SmoothForm.ofFunction f)).val x v =
+      mvfderiv I f x (v 0) + (A.val x v * f x - f x * A.val x v) := by
+  rw [gaugeCovariantDeriv_val, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply, RoughForm.ofFunction_apply]
+  simp only [sub_apply, ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply]
+
 /-! ### The infinitesimal gauge action -/
 
 section Exp
@@ -487,10 +498,8 @@ theorem hasDerivAt_mgaugeAction_gaugeExp_smul_apply (A : SmoothForm I M 𝔸 1)
   · funext t
     rw [Pi.sub_apply, Pi.mul_apply, Pi.mul_apply, mgaugeAction_val, hm, coe_gaugeExp_apply,
       coe_gaugeExp_inv_apply, ContMDiffMap.coe_smul, Pi.smul_apply]
-  · rw [gaugeCovariantDeriv_val, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
-      ContinuousAlternatingMap.ofSubsingleton_apply_apply, RoughForm.ofFunction_apply]
-    simp only [zero_smul, neg_zero, exp_zero, mul_one, one_mul, sub_apply,
-      ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply, neg_add_rev]
+  · rw [gaugeCovariantDeriv_ofFunction_val]
+    simp only [zero_smul, neg_zero, exp_zero, mul_one, one_mul, neg_add_rev]
     noncomm_ring
 
 end Exp
