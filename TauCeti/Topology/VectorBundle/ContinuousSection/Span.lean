@@ -22,8 +22,9 @@ instance the `G`-finite sections of an equivariant bundle: the values at `x` of 
 form a subspace of the finite-dimensional fibre, which is closed and so contains the values of the
 closure of `S` (`TauCeti.ContinuousSection.exists_mem_apply_eq_of_dense`). Spanning a fibre is an
 open condition on the base point, since in a trivialization it is the linear independence of a basis
-of coordinate vectors, so by compactness finitely many sections of `S` span every fibre
-(`TauCeti.ContinuousSection.exists_finite_span_apply_eq_top_of_dense`). For the `G`-finite sections
+of coordinate vectors, so over a compact base finitely many sections of any submodule `S` whose
+values fill every fibre span every fibre
+(`TauCeti.ContinuousSection.exists_finite_span_apply_eq_top`). For the `G`-finite sections
 of an equivariant bundle this gives a finite-dimensional subrepresentation of the continuous
 sections whose values fill every fibre
 (`TauCeti.IsometricBundleAction.exists_finiteDimensional_subrepresentation_forall_exists_apply_eq`).
@@ -33,8 +34,8 @@ sections whose values fill every fibre
 * `TauCeti.ContinuousSection.exists_apply_eq`: every vector is the value of a continuous section.
 * `TauCeti.ContinuousSection.exists_mem_apply_eq_of_dense`: every vector is the value of a section
   in a given dense submodule.
-* `TauCeti.ContinuousSection.exists_finite_span_apply_eq_top_of_dense`: finitely many sections of a
-  dense submodule span every fibre.
+* `TauCeti.ContinuousSection.exists_finite_span_apply_eq_top`: finitely many sections of a
+  submodule whose values fill every fibre span every fibre.
 
 ## References
 
@@ -104,19 +105,28 @@ theorem exists_mem_apply_eq_of_dense (hS : Dense (S : Set (ContinuousSection �
   obtain ⟨s, hs, hst⟩ : L (t x) ∈ P := closure_minimal hsub hclosed (hS.closure_eq ▸ mem_univ t)
   exact ⟨s, hs, L.injective (by simpa [htv] using hst)⟩
 
-/-- **Local spanning by a dense submodule.** Over a compact Hausdorff base, for a submodule `S` of
-the continuous sections of a real or complex vector bundle of finite rank which is dense for the
-sup norm, each point has a neighbourhood on which the values of finitely many sections of `S` span
-the fibres. -/
-private theorem exists_finite_eventually_span_apply_eq_top_of_dense
-    (hS : Dense (S : Set (ContinuousSection 𝕜 F E))) (x₀ : B) :
+end Dense
+
+section Spanning
+
+variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [TopologicalSpace B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+  {S : Submodule 𝕜 (ContinuousSection 𝕜 F E)}
+
+/-- **Local spanning.** For a submodule `S` of the continuous sections of a vector bundle of finite
+rank whose values at `x₀` fill the fibre, `x₀` has a neighbourhood on which the values of finitely
+many sections of `S` span the fibres. -/
+private theorem exists_finite_eventually_span_apply_eq_top {x₀ : B}
+    (hS : ∀ v : E x₀, ∃ s ∈ S, s x₀ = v) :
     ∃ T : Set (ContinuousSection 𝕜 F E), T.Finite ∧ T ⊆ S ∧
       ∀ᶠ x in 𝓝 x₀, Submodule.span 𝕜 ((fun s : ContinuousSection 𝕜 F E ↦ s x) '' T) = ⊤ := by
   let e := trivializationAt F E x₀
   have hx₀ : x₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
   let b := Module.finBasis 𝕜 F
   -- Choose sections of `S` whose values at `x₀` read as the basis `b` in the chart `e`.
-  choose s hsS hsx₀ using fun i ↦ exists_mem_apply_eq_of_dense hS (e.symm x₀ (b i))
+  choose s hsS hsx₀ using fun i ↦ hS (e.symm x₀ (b i))
   -- Their coordinates are continuous at `x₀`, and linear independence is an open condition.
   have hcoord : ContinuousAt (fun x i ↦ (e ⟨x, s i x⟩).2) x₀ :=
     continuousAt_pi.2 fun i ↦ ((e.continuousOn_section_iff subset_rfl).1
@@ -135,15 +145,15 @@ private theorem exists_finite_eventually_span_apply_eq_top_of_dense
   exact (hx.of_comp (L : E x →ₗ[𝕜] F)).span_eq_top_of_card_eq_finrank'
     (by simp [L.toLinearEquiv.finrank_eq])
 
-/-- **Finitely many sections of a dense submodule span every fibre.** Over a compact Hausdorff
-base, for a submodule `S` of the continuous sections of a real or complex vector bundle of finite
-rank which is dense for the sup norm, there are finitely many sections of `S` whose values span
-the fibre over every point. -/
-theorem exists_finite_span_apply_eq_top_of_dense
-    (hS : Dense (S : Set (ContinuousSection 𝕜 F E))) :
+/-- **Finitely many sections span every fibre.** Over a compact base, for a submodule `S` of the
+continuous sections of a vector bundle of finite rank whose values fill every fibre, there are
+finitely many sections of `S` whose values span the fibre over every point. For instance `S` may be
+any submodule which is dense for the sup norm, over a compact Hausdorff base and over `ℝ` or `ℂ`
+(`TauCeti.ContinuousSection.exists_mem_apply_eq_of_dense`). -/
+theorem exists_finite_span_apply_eq_top [CompactSpace B] (hS : ∀ x (v : E x), ∃ s ∈ S, s x = v) :
     ∃ T : Set (ContinuousSection 𝕜 F E), T.Finite ∧ T ⊆ S ∧
       ∀ x, Submodule.span 𝕜 ((fun s : ContinuousSection 𝕜 F E ↦ s x) '' T) = ⊤ := by
-  choose T hTfin hTS hT using exists_finite_eventually_span_apply_eq_top_of_dense hS
+  choose T hTfin hTS hT using fun x₀ ↦ exists_finite_eventually_span_apply_eq_top (hS x₀)
   -- Finitely many of the neighbourhoods on which the chosen sections span cover the base.
   obtain ⟨I, hI⟩ := CompactSpace.elim_nhds_subcover _ hT
   refine ⟨⋃ x₀ ∈ I, T x₀, I.finite_toSet.biUnion fun x₀ _ ↦ hTfin x₀,
@@ -151,7 +161,7 @@ theorem exists_finite_span_apply_eq_top_of_dense
   obtain ⟨x₀, hx₀I, hx⟩ := mem_iUnion₂.1 (hI.ge (mem_univ x))
   exact eq_top_mono (Submodule.span_mono (image_mono (subset_biUnion_of_mem hx₀I))) hx
 
-end Dense
+end Spanning
 
 end ContinuousSection
 
