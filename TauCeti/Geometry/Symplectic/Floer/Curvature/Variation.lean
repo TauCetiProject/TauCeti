@@ -91,10 +91,11 @@ theorem hamiltonianCurvature_add (ω : SmoothTwoForm I M) {Ks Kt δs δt : ℝ �
     ω.hamiltonianCurvature (fun w y ↦ Ks w y + δs w y) (fun w y ↦ Kt w y + δt w y) z x =
       ω.hamiltonianCurvature Ks Kt z x + ω.hamiltonianCurvature δs δt z x -
         ω.poissonBracket (Ks z) (δt z) x - ω.poissonBracket (δs z) (Kt z) x := by
-  simp only [hamiltonianCurvature_def]
-  rw [fderiv_fun_add hKt hδt, fderiv_fun_add hKs hδs, add_apply, add_apply, ← Pi.add_def,
-    ← Pi.add_def, poissonBracket_add_left hKs' hδs', poissonBracket_add_right hKt' hδt',
-    poissonBracket_add_right hKt' hδt']
+  -- The target slices of the sums are the pointwise sums `Ks z + δs z` and `Kt z + δt z`.
+  have hs : (fun y ↦ Ks z y + δs z y) = Ks z + δs z := rfl
+  have ht : (fun y ↦ Kt z y + δt z y) = Kt z + δt z := rfl
+  simp only [hamiltonianCurvature_def, fderiv_fun_add hKs hδs, fderiv_fun_add hKt hδt, add_apply,
+    hs, ht, poissonBracket_add_left hKs' hδs', poissonBracket_add_right hKt' hδt']
   ring
 
 end TauCeti.SmoothTwoForm
@@ -144,14 +145,20 @@ theorem abs_hamiltonianCurvature_add_sub_le (ω : SymplecticForm V) {z : ℝ × 
           ‖fderiv ℝ (Kt z) x‖ +
         ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ * ‖fderiv ℝ (δs z) x‖ *
           ‖fderiv ℝ (δt z) x‖ := by
-  rw [ω.hamiltonianCurvature_add hKs hKt hδs hδt hKs' hKt' hδs' hδt',
-    hamiltonianCurvature_def ω δs δt]
-  have h₁ := abs_le.1 (ω.abs_poissonBracket_le (Ks z) (δt z) x)
-  have h₂ := abs_le.1 (ω.abs_poissonBracket_le (δs z) (Kt z) x)
-  have h₃ := abs_le.1 (ω.abs_poissonBracket_le (δs z) (δt z) x)
-  have h₀ := abs_le.1 (le_refl |fderiv ℝ (fun w ↦ δt w x) z stdComplexLineReal -
-    fderiv ℝ (fun w ↦ δs w x) z stdComplexLineImag|)
-  exact abs_le.2 ⟨by linarith, by linarith⟩
+  calc _ = |(fderiv ℝ (fun w ↦ δt w x) z stdComplexLineReal -
+          fderiv ℝ (fun w ↦ δs w x) z stdComplexLineImag) - ω.poissonBracket (Ks z) (δt z) x -
+          ω.poissonBracket (δs z) (Kt z) x - ω.poissonBracket (δs z) (δt z) x| := by
+        rw [ω.hamiltonianCurvature_add hKs hKt hδs hδt hKs' hKt' hδs' hδt',
+          hamiltonianCurvature_def ω δs δt]
+        congr 1
+        ring
+    -- The triangle inequality, once for each bracket.
+    _ ≤ |fderiv ℝ (fun w ↦ δt w x) z stdComplexLineReal -
+          fderiv ℝ (fun w ↦ δs w x) z stdComplexLineImag| + |ω.poissonBracket (Ks z) (δt z) x| +
+          |ω.poissonBracket (δs z) (Kt z) x| + |ω.poissonBracket (δs z) (δt z) x| :=
+        (abs_sub _ _).trans <| add_le_add_left ((abs_sub _ _).trans <|
+          add_le_add_left (abs_sub _ _) _) _
+    _ ≤ _ := by gcongr <;> exact ω.abs_poissonBracket_le _ _ _
 
 /-- The pointwise bound of `abs_hamiltonianCurvature_add_sub_le` in terms of a bound `g z` on the
 curl of the variation, a bound `A` on the target derivatives of `K` and a bound `h z ≤ B` on the
@@ -171,7 +178,8 @@ private theorem enorm_hamiltonianCurvature_add_sub_le (ω : SymplecticForm V) {z
       g + ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ₑ * (2 * A + B) * h := by
   set c := ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ₑ
   have hreal := ω.abs_hamiltonianCurvature_add_sub_le hKs hKt hδs hδt hKs' hKt' hδs' hδt'
-  -- Pass to extended norms: the real bound is a bound on `‖·‖₊`, hence on `‖·‖ₑ`.
+  -- Pass to extended norms through `ENNReal.ofReal`, which is monotone and additive and
+  -- multiplicative on nonnegative reals.
   have hennreal :
       ‖ω.hamiltonianCurvature (fun w y ↦ Ks w y + δs w y) (fun w y ↦ Kt w y + δt w y) z x -
           ω.hamiltonianCurvature Ks Kt z x‖ₑ ≤
@@ -180,9 +188,12 @@ private theorem enorm_hamiltonianCurvature_add_sub_le (ω : SymplecticForm V) {z
           c * ‖fderiv ℝ (Ks z) x‖ₑ * ‖fderiv ℝ (δt z) x‖ₑ +
           c * ‖fderiv ℝ (δs z) x‖ₑ * ‖fderiv ℝ (Kt z) x‖ₑ +
           c * ‖fderiv ℝ (δs z) x‖ₑ * ‖fderiv ℝ (δt z) x‖ₑ := by
-    simp only [c, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ← ENNReal.coe_add, ENNReal.coe_le_coe,
-      ← NNReal.coe_le_coe, NNReal.coe_add, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs]
-    simpa only [Real.norm_eq_abs] using hreal
+    -- `ofReal_norm` is stated for this norm explicitly, since `simp` does not find its instance.
+    have hc : ENNReal.ofReal ‖ω.toBilinForm.toContinuousBilinearMap.inverse‖ = c :=
+      ofReal_norm ω.toBilinForm.toContinuousBilinearMap.inverse
+    refine (Real.eNorm_eq_ofReal_abs _).trans_le ((ENNReal.ofReal_le_ofReal hreal).trans_eq ?_)
+    simp (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul, ← Real.norm_eq_abs,
+      ofReal_norm, hc]
   refine hennreal.trans ?_
   calc _ ≤ g + c * A * h + c * h * A + c * h * B := by
         gcongr
