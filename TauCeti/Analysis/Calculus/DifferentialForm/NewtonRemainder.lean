@@ -376,11 +376,9 @@ private theorem integral_abs_slice_le (hK : IsCompact K) (hTc : Continuous T)
     (hneg : ∫ w, max (-T (z, w) ![(0, 1), (0, I)]) 0 ≤ δ) :
     ∫ w, |T (z, w) ![(0, 1), (0, I)]| ≤ m + 2 * δ := by
   have habs (r : ℝ) : |r| = r + 2 * max (-r) 0 := by
-    rcases le_total 0 r with h | h
-    · rw [abs_of_nonneg h, max_eq_right (by linarith)]
-      ring
-    · rw [abs_of_nonpos h, max_eq_left (by linarith)]
-      ring
+    have := abs_sub_eq_two_nsmul_negPart r
+    rw [negPart_def, two_nsmul] at this
+    linarith
   simp only [habs]
   rw [integral_add (integrable_comp_slice hK hTc hT z continuous_id' rfl)
     ((integrable_comp_slice hK hTc hT z (continuous_neg.max continuous_const)
