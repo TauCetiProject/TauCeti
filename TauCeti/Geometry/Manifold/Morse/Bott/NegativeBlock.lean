@@ -37,6 +37,9 @@ component of `L` is contracted. The negative block `P⁻ ∘ L` restricted to `�
   `Hessₛ` on `ν⁻`, neither does its negative block (`normalHessian_negativeBlock_apply_self_le`).
   So the negative block of a linear map preserving `Hessₛ` is a linear automorphism of each fibre
   of `ν⁻` which expands the norm `√(-Hessₛ)`.
+  For `L` continuous on the total space and a smooth fibre metric, these automorphisms form a
+  fibrewise continuous linear automorphism of `ν⁻`, continuous on the total space of `ν⁻` with the
+  topology of a subspace of `ν` (`exists_continuousLinearEquiv_negativeBlock`).
 * For a continuous function `Θ` in the normal form `f (Θ x) = c + ½ Hessₛ (x, x)` on an open
   neighbourhood `O` of the zero section, and `L` continuous on the total space, the straight-line
   homotopy `t ↦ Θ (P⁻ (L v) + (1 - t) (L v - P⁻ (L v)))` runs from `Θ ∘ L` to `Θ ∘ P⁻ ∘ L` on an
@@ -153,6 +156,57 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J ∞ S]
   {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {f : M → ℝ}
   {i : SmoothEmbedding J I ∞ S M} (hn : (∞ : ℕ∞ω) ≠ 0)
+
+/-- **The negative block of a fibrewise linear map is a continuous automorphism of the negative
+normal bundle.** Let `L` be a fibrewise continuous linear map of the normal bundle of a Morse–Bott
+submanifold, continuous on the total space, with `Hessₛ (L v, L v) ≤ Hessₛ (v, v)` on the negative
+normal spaces `ν⁻`. Then `v ↦ P⁻ (L v)` is a fibrewise continuous linear automorphism `A` of `ν⁻`
+(`IsNondegenerateCriticalSubmanifold.negativeBlockEquiv`), continuous on the total space of `ν⁻`
+with the topology of a subspace of the normal bundle. -/
+theorem exists_continuousLinearEquiv_negativeBlock (h : i.IsNondegenerateCriticalSubmanifold f)
+    (hfs : ContMDiff I 𝓘(ℝ) ∞ f) (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    (F' : Type*) (L : ∀ s, i.isImmersion.NormalSpace s hn →L[ℝ] i.isImmersion.NormalSpace s hn)
+    (hL : letI := i.normalSpaceFiberBundle hn hdim
+      Continuous fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) v.proj (L v.proj v.snd))
+    (hLQ : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s, ∀ v ∈ h.negativeNormalSpace hn g.toRiemannianMetric s,
+        h.normalHessian hn s (L s v) (L s v) ≤ h.normalHessian hn s v v) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
+    ∃ A : ∀ s, h.negativeNormalSpace hn g.toRiemannianMetric s ≃L[ℝ]
+        h.negativeNormalSpace hn g.toRiemannianMetric s,
+      (Continuous fun v : TotalSpace F' (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+        TotalSpace.mk' F' (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
+          v.proj (A v.proj v.snd)) ∧
+      ∀ s v, (A s v : i.isImmersion.NormalSpace s hn) =
+        h.negativeNormalProjection hn g.toRiemannianMetric s (L s v) := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
+  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
+  have : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
+  -- `L` keeps the normal Hessian negative on the nonzero vectors of `ν⁻`.
+  have hneg (s) (v) (hv : v ∈ h.negativeNormalSpace hn g.toRiemannianMetric s) (hv0 : v ≠ 0) :
+      h.normalHessian hn s (L s v) (L s v) < 0 :=
+    (hLQ s v hv).trans_lt
+      (h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn g.toRiemannianMetric hv hv0)
+  refine ⟨fun s ↦ (h.negativeBlockEquiv hn g.toRiemannianMetric
+    (L := (L s : i.isImmersion.NormalSpace s hn →ₗ[ℝ] _)) (hneg s)).toContinuousLinearEquiv,
+    (isEmbedding_totalSpace_subbundle P F' _).continuous_iff.2 ?_, fun s v ↦ ?_⟩
+  · -- Read in the normal bundle, the map is `P⁻ ∘ L` on the negative normal vectors.
+    refine (((contMDiff_negativeNormalProjection hn h (k := ∞) (by simp)
+      (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g).continuous.comp hL).comp
+        (isEmbedding_totalSpace_subbundle P F' _).continuous).congr fun v ↦ ?_
+    simp only [Function.comp_apply, TotalSpace.mk', LinearEquiv.coe_toContinuousLinearEquiv',
+      coe_negativeBlockEquiv, coe_negativeBlock_apply, ContinuousLinearMap.coe_coe]
+  · simp only [LinearEquiv.coe_toContinuousLinearEquiv', coe_negativeBlockEquiv,
+      coe_negativeBlock_apply, ContinuousLinearMap.coe_coe]
 
 /-- The straight-line homotopy from a fibrewise linear map `L` to `P⁻ ∘ L`, contracting the
 positive component, is continuous on `[0, 1]` times the total space. -/
