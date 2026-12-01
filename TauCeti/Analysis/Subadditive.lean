@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.Subadditive
 public import Mathlib.Data.EReal.Basic
 import Mathlib.Topology.Instances.EReal.Lemmas
-import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
 # Fekete's lemma without a lower bound and with an error term
@@ -26,7 +25,7 @@ This file provides two extensions of Mathlib's Fekete lemma (`Subadditive.tendst
 
 ## Main results
 
-* `TauCeti.tendsto_div_ereal_of_subadditive`: Fekete's lemma in `EReal` without a lower bound.
+* `Subadditive.tendsto_div_ereal`: Fekete's lemma in `EReal` without a lower bound.
 * `TauCeti.tendsto_div_ereal_of_superadditive`: superadditive dual in `EReal` without an upper
   bound.
 * `TauCeti.tendsto_div_of_superadditive_error`: if `a n / n` is bounded above, it converges.
@@ -287,65 +286,32 @@ theorem tendsto_div_atTop_of_superadditive_error (hf : Monotone f)
 
 end ErrorTerm
 
-private lemma tendsto_div_ereal_bot_of_subadditive {u : ℕ → ℝ} (hu : Subadditive u)
-    (hunb : ∀ M : ℝ, ∃ m : ℕ, 0 < m ∧ u m / m < M) :
-    Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop (𝓝 ⊥) := by
-  rw [EReal.tendsto_nhds_bot_iff_real]
-  intro M
-  obtain ⟨m, hm, hmm⟩ := hunb M
-  let C : ℝ := ∑ r ∈ Finset.range m, |u r|
-  have hC : ∀ r < m, u r ≤ C := fun r hr ↦ (le_abs_self (u r)).trans
-    (Finset.single_le_sum (f := fun r ↦ |u r|) (fun _ _ ↦ abs_nonneg _)
-      (Finset.mem_range.mpr hr))
-  have hm0 : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  have hmul : Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) * m / n) atTop (𝓝 1) := by
-    simpa [div_mul_eq_mul_div, inv_mul_cancel₀ hm0] using
-      (tendsto_natDiv_div_atTop m).mul_const (m : ℝ)
-  have hrhs : Tendsto (fun n : ℕ ↦ (((n / m : ℕ) : ℝ) * m / n) * (u m / m) + C / n) atTop
-      (𝓝 (1 * (u m / m) + 0)) :=
-    (hmul.mul_const _).add (tendsto_const_div_atTop_nhds_zero_nat C)
-  rw [one_mul, add_zero] at hrhs
-  filter_upwards [eventually_gt_atTop 0, hrhs.eventually (gt_mem_nhds hmm)] with n hn hlt
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  have hle : u n ≤ (n / m : ℕ) * u m + C := by
-    calc u n = u ((n / m) * m + n % m) := by rw [Nat.div_add_mod' n m]
-      _ ≤ (n / m : ℕ) * u m + u (n % m) := hu.apply_mul_add_le (n / m) m (n % m)
-      _ ≤ (n / m : ℕ) * u m + C := add_le_add le_rfl (hC _ (Nat.mod_lt n hm))
-  have hdiv : u n / n ≤ (((n / m : ℕ) : ℝ) * m / n) * (u m / m) + C / n := by
-    have : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-    rw [div_le_iff₀ hn0]
-    calc u n ≤ (n / m : ℕ) * u m + C := hle
-      _ = ((((n / m : ℕ) : ℝ) * m / n) * (u m / m) + C / n) * n := by field_simp
-  exact EReal.coe_lt_coe_iff.mpr (hdiv.trans_lt hlt)
+end TauCeti
 
 /-- **Fekete's lemma** without a lower bound: for a subadditive real sequence `u`, `u n / n`
 converges in `EReal` to the infimum `⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`, which may
 be `⊥`. -/
-theorem tendsto_div_ereal_of_subadditive {u : ℕ → ℝ} (hu : Subadditive u) :
+theorem Subadditive.tendsto_div_ereal {u : ℕ → ℝ} (hu : Subadditive u) :
     Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
       (𝓝 (⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
-  set L : EReal := ⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal) with hL
-  by_cases hbdd : BddBelow (Set.range fun n : ℕ ↦ u n / n)
-  · have hlim : Tendsto (fun n ↦ ((u n / n : ℝ) : EReal)) atTop (𝓝 (hu.lim : EReal)) :=
-      EReal.tendsto_coe.mpr (hu.tendsto_lim hbdd)
-    have hle : (hu.lim : EReal) ≤ L := hL ▸ le_iInf₂ fun n hn ↦
-      EReal.coe_le_coe_iff.mpr (hu.lim_le_div hbdd hn.ne')
-    have hge : L ≤ (hu.lim : EReal) := ge_of_tendsto hlim <|
-      (eventually_gt_atTop 0).mono fun n hn ↦
-        hL ▸ iInf₂_le (f := fun n _ ↦ ((u n / n : ℝ) : EReal)) n hn
-    exact (le_antisymm hle hge) ▸ hlim
-  · have hex : ∀ M : ℝ, ∃ m : ℕ, 0 < m ∧ u m / m < M := by
-      intro M
-      obtain ⟨_, ⟨m, rfl⟩, hm⟩ := not_bddBelow_iff.mp hbdd (min M 0)
-      refine ⟨m, Nat.pos_of_ne_zero fun h0 ↦ ?_, hm.trans_le (min_le_left _ _)⟩
-      simp [h0] at hm
-    have hLbot : L = ⊥ := by
-      by_contra! hbot
-      obtain ⟨M, -, hML⟩ := EReal.exists_rat_btwn_of_lt (bot_lt_iff_ne_bot.mpr hbot)
-      obtain ⟨m, hm, hmm⟩ := hex M
-      exact ((hL ▸ iInf₂_le m hm).trans (EReal.coe_le_coe_iff.mpr hmm.le)).not_gt hML
-    rw [hLbot]
-    exact tendsto_div_ereal_bot_of_subadditive hu hex
+  set L : EReal := ⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)
+  refine tendsto_order.mpr ⟨fun l hl ↦ ?_, fun M hM ↦ ?_⟩
+  · exact (eventually_gt_atTop 0).mono fun n hn ↦
+      hl.trans_le (iInf₂_le (f := fun k _ ↦ ((u k / k : ℝ) : EReal)) n hn)
+  · rcases EReal.exists_rat_btwn_of_lt hM with ⟨r, hr1, hr2⟩
+    have hex : ∃ m : ℕ, 0 < m ∧ ((u m / m : ℝ) : EReal) < ((r : ℝ) : EReal) := by
+      by_contra! hle
+      exact hr1.not_ge (le_iInf₂ fun m hm ↦ hle m hm)
+    obtain ⟨m, hm, hmm⟩ := hex
+    have h0 n : (u n).exp ^ (n : ℝ)⁻¹ = (u n / n).exp := by rw [← Real.exp_mul, div_eq_mul_inv]
+    have hev := hu.submultiplicative_exp.eventually_rpow_lt_of_rpow_lt
+      (fun _ ↦ (Real.exp_pos _).le) hm.ne'
+      ((h0 m).symm ▸ Real.exp_lt_exp.mpr (EReal.coe_lt_coe_iff.mp hmm))
+    refine hev.mono fun n hn ↦ ?_
+    have hlt : u n / n < (r : ℝ) := Real.exp_lt_exp.mp (h0 n ▸ hn)
+    exact (EReal.coe_lt_coe_iff.mpr hlt).trans hr2
+
+namespace TauCeti
 
 /-- **Fekete's lemma** without an upper bound: for a superadditive real sequence `u`, `u n / n`
 converges in `EReal` to the supremum `⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`, which may
@@ -354,7 +320,7 @@ theorem tendsto_div_ereal_of_superadditive {u : ℕ → ℝ} (hu : ∀ m n, u m 
     Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
       (𝓝 (⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
   have hsub : Subadditive (fun n ↦ -u n) := fun m n ↦ (neg_le_neg (hu m n)).trans_eq (neg_add _ _)
-  have ht := (continuous_neg.tendsto _).comp (tendsto_div_ereal_of_subadditive hsub)
+  have ht := (continuous_neg.tendsto _).comp hsub.tendsto_div_ereal
   have hsup : -(⨅ (n : ℕ) (_ : 0 < n), ((-u n / n : ℝ) : EReal)) =
       ⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal) := by
     refine le_antisymm ?_ ?_

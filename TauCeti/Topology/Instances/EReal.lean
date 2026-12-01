@@ -103,7 +103,9 @@ theorem limsup_mul_eq_of_tendsto_one {ι : Type*} {l : Filter ι} {u b : ι → 
     · have h2 := EReal.liminf_mul_le hb0 hneg_u
         (.inl (by simp [hb.limsup_eq]))
         (.inl (by rw [hb.limsup_eq]; exact EReal.coe_ne_top 1))
-      have hneg : b * (-u) = -(u * b) := by ext n; simp [mul_neg, mul_comm]
+      have hneg : b * (-u) = -(u * b) := by
+        ext n
+        rw [Pi.mul_apply, Pi.neg_apply, Pi.neg_apply, Pi.mul_apply, mul_neg, mul_comm]
       rwa [hb.limsup_eq, one_mul, hneg, EReal.liminf_neg, EReal.liminf_neg,
         EReal.neg_le_neg_iff] at h2
 
@@ -141,9 +143,10 @@ theorem liminf_mul_add_eq_of_tendsto {ι : Type*} {l : Filter ι} {u b a : ι �
     simp only [Pi.neg_apply, Pi.add_apply, Pi.mul_apply, hr]
     by_cases hbot : u n * b n = ⊥; · simp [hbot, ← EReal.coe_neg]
     by_cases htop : u n * b n = ⊤; · simp [htop]
-    have hs : u n * b n = ((u n * b n).toReal : EReal) := (EReal.coe_toReal htop hbot).symm
-    rw [hs, ← EReal.coe_add, ← EReal.coe_neg, neg_add_rev, add_comm, EReal.coe_add, EReal.coe_neg,
-      EReal.coe_neg, ← hs, EReal.neg_mul]
+    obtain ⟨s, hs⟩ : ∃ s : ℝ, u n * b n = s :=
+      ⟨(u n * b n).toReal, (EReal.coe_toReal htop hbot).symm⟩
+    simp only [EReal.neg_mul, hs, ← EReal.coe_add, ← EReal.coe_neg, EReal.coe_eq_coe_iff]
+    ring
   have ha' : Tendsto (-a) l (𝓝 0) :=
     ((continuous_neg.tendsto (0 : EReal)).comp ha).trans (by simp)
   rw [← neg_neg (liminf (u * b + a) l), ← EReal.limsup_neg, limsup_congr hneg,
