@@ -77,8 +77,9 @@ by `r ^ γ.degree`.
   hypotheses, for a nonempty finite product of substitutions of copies, a lower bound on the norm
   of its coefficient at `γ` is a lower bound on the product of the norms of coefficients of the
   original series at exponents adding up to `γ.mapDomain Prod.fst`.
-* `Finset.coeff_prod_copySubst_rescale`: rescaling every factor of a product of substitutions of
-  copies by `r` multiplies the coefficient at `γ` by `r ^ γ.degree`, for any set of variables.
+* `MvPowerSeries.coeff_prod_copySubst_rescale`: rescaling every factor of a product of
+  substitutions of copies by `r` multiplies the coefficient at `γ` by `r ^ γ.degree`, for any set
+  of variables.
 
 ## References
 
@@ -102,7 +103,7 @@ by `r ^ γ.degree`.
   `New.CMLattice.leastValLE_of_copySubst` in the same file, stated there over `ℂ_[p]` for products
   of `H_c Θ` with `Θ` a product of theta functions; here it holds for any series over every
   ultrametric seminormed commutative ring.
-* `Finset.coeff_prod_copySubst_rescale` adapts `New.coeff_prod_copySubst_rescale` in
+* `MvPowerSeries.coeff_prod_copySubst_rescale` adapts `New.coeff_prod_copySubst_rescale` in
   `src/New/Derivatives/Sharpness/Couplings.lean` of the same repository, there for finitely many
   variables, a product over a finite type and one series in every factor.
 -/
@@ -456,6 +457,22 @@ theorem norm_coeff_copySubst_le {R : Type*} [SeminormedCommRing R] [IsUltrametri
     _ ≤ ‖c‖ := mul_le_of_le_one_right (norm_nonneg _)
         (prod_le_one₀ (fun _ _ ↦ by positivity) fun y _ ↦ pow_le_one₀ (norm_nonneg _) (ha y.2))
 
+/-- **Rescaling the factors of a product of copies.** Scaling all variables by `r` in each factor
+of `∏ c ∈ s, (F c) (∑ A c k z_k)` multiplies the coefficient of `z ^ γ` by `r ^ γ.degree`, the
+total degree of `γ`. Any set of variables is allowed.
+
+This adapts `New.coeff_prod_copySubst_rescale` in `src/New/Derivatives/Sharpness/Couplings.lean`
+of <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, there for
+finitely many variables, a product over a finite type and one series `F`. -/
+theorem coeff_prod_copySubst_rescale {ι : Type*} (s : Finset ι) (A : ι → K → R)
+    (F : ι → MvPowerSeries σ R) (r : R) (γ : σ × K →₀ ℕ) :
+    coeff γ (∏ c ∈ s, copySubst (A c) (rescale (fun _ : σ ↦ r) (F c))) =
+      r ^ γ.degree * coeff γ (∏ c ∈ s, copySubst (A c) (F c)) := by
+  have h_factor (c : ι) : copySubst (A c) (rescale (fun _ : σ ↦ r) (F c)) =
+      rescale (fun _ : σ × K ↦ r) (copySubst (A c) (F c)) :=
+    (rescale_copySubst (A c) r (F c)).symm
+  rw [prod_congr rfl fun c _ ↦ h_factor c, ← map_prod, coeff_rescale]
+  simp only [Finsupp.prod_pow_eq_pow_degree]
 
 end MvPowerSeries
 
@@ -490,23 +507,5 @@ theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst {R ι : Ty
   refine ⟨fun i ↦ (β i).mapDomain Prod.fst, ?_, h_le.trans (prod_le_prod h_factor)⟩
   rw [← Finsupp.mapDomain_finsetSum, h_sum]
 
-variable {R ι : Type*} [CommRing R]
-
-/-- **Rescaling the factors of a product of copies.** Scaling all variables by `r` in each factor
-of `∏ c ∈ s, (F c) (∑ A c k z_k)` multiplies the coefficient of `z ^ γ` by `r ^ γ.degree`, the
-total degree of `γ`. Any set of variables is allowed.
-
-This adapts `New.coeff_prod_copySubst_rescale` in `src/New/Derivatives/Sharpness/Couplings.lean`
-of <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, there for
-finitely many variables, a product over a finite type and one series `F`. -/
-theorem _root_.Finset.coeff_prod_copySubst_rescale (s : Finset ι) (A : ι → K → R)
-    (F : ι → MvPowerSeries σ R) (r : R) (γ : σ × K →₀ ℕ) :
-    coeff γ (∏ c ∈ s, copySubst (A c) (rescale (fun _ : σ ↦ r) (F c))) =
-      r ^ γ.degree * coeff γ (∏ c ∈ s, copySubst (A c) (F c)) := by
-  have h_factor (c : ι) : copySubst (A c) (rescale (fun _ : σ ↦ r) (F c)) =
-      rescale (fun _ : σ × K ↦ r) (copySubst (A c) (F c)) :=
-    (rescale_copySubst (A c) r (F c)).symm
-  rw [prod_congr rfl fun c _ ↦ h_factor c, ← map_prod, coeff_rescale]
-  simp only [Finsupp.prod_pow_eq_pow_degree]
 
 end TauCeti
