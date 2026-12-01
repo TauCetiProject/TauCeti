@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Binomial.Tail
 public import TauCeti.Probability.Distributions.NegativeBinomial.Cdf
 public import TauCeti.Probability.Distributions.NegativeBinomial.Transforms
 import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -168,18 +169,16 @@ theorem hasLaw_renewalCountNat_zero_geometricMeasure
   rcases eq_or_ne q 0 with rfl | hq0
   · have := hindep.isProbabilityMeasure
     have hzero (n : ℕ) : T n =ᵐ[P] 0 := by
-      have h : ∀ᵐ x ∂P.map (T n), x = 0 := by
-        rw [(hlaw n).map_eq, bernoulliMeasure_zero]
-        exact (ae_dirac_iff (measurableSet_singleton 0)).mpr rfl
-      exact (ae_map_iff (hlaw n).aemeasurable (measurableSet_singleton 0)).mp h
+      have h := hlaw n
+      rw [bernoulliMeasure_zero] at h
+      exact h.ae_eq_of_dirac
     have hcount : renewalCountNat T 0 =ᵐ[P] fun _ ↦ 0 := by
       filter_upwards [renewalCountNat_congr_ae hzero] with ω hω
       rw [hω 0]
       exact renewalCountNat_eq_zero_of_not_tendsto _
         (by simpa [arrival_def] using not_tendsto_const_atTop (0 : ℝ≥0) atTop) 0
-    simp only [geometricMeasure, ne_eq, not_true_eq_false, ↓reduceIte]
-    exact ⟨aemeasurable_renewalCountNat (fun n ↦ (hlaw n).aemeasurable) 0,
-      by rw [Measure.map_congr hcount, Measure.map_const, measure_univ, one_smul]⟩
+    rw [geometricMeasure_zero]
+    exact hasLaw_dirac_of_ae_eq hcount
   · have hq : 0 < (q : ℝ) := lt_of_le_of_ne q.property.1 (Subtype.coe_ne_coe.mpr hq0.symm)
     simpa [geometricMeasure_eq_negativeBinomialMeasure_one q hq0] using
       hasLaw_renewalCountNat_negativeBinomialMeasure hindep hlaw ha hq 0
