@@ -432,19 +432,14 @@ section Intertwining
 variable {ρ} {W : Type*} [AddCommGroup W] [Module L W]
   {σ : Representation L (AffineGroup ℚ_[p]) W}
 
-private lemma map_pow_apply {A : Module.End L V} {B : Module.End L W} (f : V → W)
-    (hf : ∀ v, f (A v) = B (f v)) (k : ℕ) (v : V) : f ((A ^ k) v) = (B ^ k) (f v) := by
-  induction k generalizing v with
-  | zero => simp
-  | succ k ih => rw [pow_succ, mul_apply_eq_comp, ih, hf, pow_succ, mul_apply_eq_comp]
-
 /-- A `P`-equivariant map carries `P`-finite vectors to `P`-finite vectors. -/
 theorem IntertwiningMap.apply_mem_mirabolicFinite (f : IntertwiningMap ρ σ) {v : V}
     (hv : v ∈ ρ.mirabolicFinite) : f v ∈ σ.mirabolicFinite := by
   obtain ⟨⟨n, k, hv⟩, hfin⟩ := hv
   refine ⟨⟨n, k, ?_⟩, ?_⟩
-  · rw [← map_pow_apply f (A := ρ (SemidirectProduct.inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1)
-      (fun v ↦ by simp [f.isIntertwining]) k v, hv, map_zero]
+  · exact (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute (f := f.toLinearMap)
+      (g := ρ (SemidirectProduct.inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1)
+      (LinearMap.ext fun v ↦ by simp [f.isIntertwining]) k) v).trans (by simp [hv])
   · exact hfin.map (σ := σ.comp _) ⟨f.toLinearMap, fun _ ↦ f.isIntertwining' _⟩
 
 /-- A `P`-equivariant map carries vectors of infinite slope to vectors of infinite slope. -/
@@ -452,9 +447,10 @@ theorem IntertwiningMap.apply_mem_infiniteSlope (f : IntertwiningMap ρ σ) {v :
     (hv : v ∈ ρ.infiniteSlope) : f v ∈ σ.infiniteSlope := by
   obtain ⟨n, k, m, hv⟩ := hv
   refine ⟨n, k, m, ?_⟩
-  rw [← f.isIntertwining, ← map_pow_apply f
-    (A := ∑ i ∈ Finset.range (p ^ n), ρ (SemidirectProduct.inl (ofAdd (i : ℚ_[p])))) (fun v ↦ by
-    simp [map_sum, f.isIntertwining]) k, hv, map_zero]
+  rw [← f.isIntertwining]
+  exact (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute (f := f.toLinearMap)
+    (g := ∑ i ∈ Finset.range (p ^ n), ρ (SemidirectProduct.inl (ofAdd (i : ℚ_[p]))))
+    (LinearMap.ext fun v ↦ by simp [map_sum, f.isIntertwining]) k) _).trans (by simp [hv])
 
 /-- A `P`-equivariant map carries `Π_c^{P-fin}` to `Π_c^{P-fin}`. -/
 theorem IntertwiningMap.apply_mem_compactMirabolicFinite (f : IntertwiningMap ρ σ) {v : V}
