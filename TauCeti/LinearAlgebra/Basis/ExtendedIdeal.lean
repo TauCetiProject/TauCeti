@@ -188,9 +188,9 @@ theorem linearIndependent_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoS
     rw [← Submodule.Quotient.mk_eq_zero, ← hg, ← Submodule.mkQ_apply, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Submodule.mkQ_apply, ← Module.Quotient.mk_smul_mk, hr]
-  have hi' := b.mem_smul_top_iff.1 hmem i
-  simp only [map_sum, map_smul, Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
-    Finset.sum_apply', Finsupp.single_apply, Finset.sum_ite_eq', hi, ite_true] at hi'
+  -- Coordinate `i` of `∑ j ∈ s, r (g j) • b j` is `r (g i)`, so `r (g i) ∈ J`.
+  have hi' : r (g i) ∈ J := by
+    simpa [Finsupp.single_apply, hi] using b.mem_smul_top_iff.1 hmem i
   rw [← hr i]
   exact Ideal.Quotient.eq_zero_iff_mem.2 hi'
 
@@ -202,8 +202,9 @@ theorem span_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
   refine eq_top_iff.2 fun x _ ↦ Submodule.span_le_restrictScalars R (R ⧸ J) _ ?_
   -- Over `R`, the classes span the image of the span of `b`, which is everything.
   have hrange : (Set.range fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) =
-      (J • ⊤ : Submodule R M).mkQ '' Set.range b :=
-    Set.range_comp _ _
+      (J • ⊤ : Submodule R M).mkQ '' Set.range b := by
+    rw [← Set.range_comp]
+    simp [Function.comp_def, Submodule.mkQ_apply]
   rw [hrange, ← Submodule.map_span, b.span_eq, Submodule.map_top, Submodule.range_mkQ]
   trivial
 
