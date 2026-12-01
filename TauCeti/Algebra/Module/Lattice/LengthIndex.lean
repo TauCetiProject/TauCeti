@@ -316,13 +316,10 @@ theorem length_quotient_le_of_smul_mem [Nontrivial O] {A X Y : Submodule O V} [A
     rw [hu]
     exact ⟨X.smul_mem a hx, hY x hx⟩
   have huA : u • X ≤ A ⊓ Y := fun y hy ↦ ⟨hXA (huX y hy).1, (huX y hy).2⟩
-  -- `length (A / uX) = length ((A ∩ Y) / uX) + length (A / (A ∩ Y))`.
-  have hsplit := length_quotient_comap_subtype_eq_add huA (inf_le_left : A ⊓ Y ≤ A)
-  rw [comap_inf, comap_subtype_self, top_inf_eq] at hsplit
   have hfin := length_quotient_comap_subtype_ne_top K (IsLattice.fg K A) (u • X)
   have hle : (length O (A ⧸ Y.comap A.subtype)).toNat ≤
       (length O (A ⧸ (u • X).comap A.subtype)).toNat :=
-    ENat.toNat_le_toNat (hsplit ▸ le_add_self) hfin
+    ENat.toNat_le_toNat (length_quotient_anti (comap_mono (huA.trans inf_le_right))) hfin
   have hidx := lengthIndex_add_lengthIndex K A X (u • X)
   rw [lengthIndex_of_le hXA, lengthIndex_smul_right_self K X u,
     lengthIndex_of_le (huA.trans inf_le_left), Units.val_mk0] at hidx
