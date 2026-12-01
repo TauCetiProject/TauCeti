@@ -114,36 +114,31 @@ linear) automorphisms: `g` acts by `g.coweightEquiv.symm`, the contragredient of
 weights. It carries the root functional `αᵢ` to `α_{g i}` (`RootPairing.Equiv.root'_coweightEquiv`)
 and the coroot `αᵢ^∨` to `α_{g i}^∨` (`RootPairing.Equiv.coweightEquiv_symm_coroot`). -/
 noncomputable def coweightAffineHom : P.Aut →* (N ≃ᵃ[R] N) where
-  toFun g := g.coweightEquiv.symm.toAffineEquiv
+  toFun g := (Equiv.forwardCoweightHom P g).toAffineEquiv
   map_one' := AffineEquiv.ext fun x ↦ by
-    rw [LinearEquiv.coe_toAffineEquiv, LinearEquiv.symm_apply_eq]
-    exact (LinearMap.congr_fun (Equiv.coweightEquiv_one P) x).symm
+    simp only [LinearEquiv.coe_toAffineEquiv, map_one, AffineEquiv.coe_one, FunLike.coe_one_eq_id,
+      id_eq]
   map_mul' g h := AffineEquiv.ext fun x ↦ by
-    -- `autFlip` turns the contravariant coweight maps into a homomorphism.
-    rw [AffineEquiv.coe_mul, Function.comp_apply, LinearEquiv.coe_toAffineEquiv,
-      LinearEquiv.coe_toAffineEquiv, LinearEquiv.coe_toAffineEquiv, ← Equiv.weightEquiv_autFlip,
-      ← Equiv.weightEquiv_autFlip, ← Equiv.weightEquiv_autFlip, map_mul, Equiv.mul_eq_comp,
-      Equiv.weightEquiv_comp_toLin, LinearEquiv.trans_apply]
+    simp only [LinearEquiv.coe_toAffineEquiv, map_mul, AffineEquiv.coe_mul, mul_apply_eq_comp,
+      Function.comp_apply]
 
 /-- An automorphism `g` acts on the coweight space by `g.coweightEquiv.symm`. -/
 @[simp]
 lemma coweightAffineHom_apply (g : P.Aut) (x : N) :
     P.coweightAffineHom g x = g.coweightEquiv.symm x :=
-  (rfl)
+  DFunLike.congr_fun (Equiv.forwardCoweightHom_apply g) x
 
 /-- The action of an automorphism on the coweight space is linear. -/
 @[simp]
 lemma linear_coweightAffineHom (g : P.Aut) :
     (P.coweightAffineHom g).linear = g.coweightEquiv.symm :=
-  (rfl)
+  Equiv.forwardCoweightHom_apply g
 
 /-- The reflection in `αᵢ` acts on the coweight space by the coreflection in `αᵢ^∨`. -/
 @[simp]
 lemma coweightAffineHom_reflection (i : ι) :
     P.coweightAffineHom (Equiv.reflection P i) = (P.coreflection i).toAffineEquiv :=
-  AffineEquiv.ext fun x ↦ by
-    rw [coweightAffineHom_apply, LinearEquiv.symm_apply_eq, LinearEquiv.coe_toAffineEquiv,
-      Equiv.reflection_coweightEquiv, coreflection_same]
+  congrArg LinearEquiv.toAffineEquiv (Equiv.forwardCoweightHom_reflection P i)
 
 /-! ### The action on `P∨ / Q∨` -/
 
@@ -159,12 +154,15 @@ noncomputable def coweightQuotientHom : P.Aut →*
       ((g.coweightEquiv.symm.toLinearMap.restrictScalars ℤ).restrict
         fun _ hx ↦ g.coweightEquiv_symm_apply_mem_coweightLattice hx)
       fun _ hx ↦ g.coweightEquiv_symm_apply_mem_corootSpan hx
-    -- Both laws hold pointwise on representatives, by those of `RootPairing.coweightAffineHom`.
+    -- Both laws hold pointwise on representatives, by those of `Equiv.forwardCoweightHom P`.
     map_one' := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦
-      congrArg Submodule.Quotient.mk <| Subtype.ext congr($(map_one P.coweightAffineHom) x.val)
+      congrArg Submodule.Quotient.mk <| Subtype.ext <| by
+        simp only [LinearMap.restrict_apply, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+          ← Equiv.forwardCoweightHom_apply, map_one, FunLike.coe_one_eq_id, id_eq]
     map_mul' g h := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦
-      congrArg Submodule.Quotient.mk <| Subtype.ext congr($(map_mul P.coweightAffineHom g h) x.val)
-          }
+      congrArg Submodule.Quotient.mk <| Subtype.ext <| by
+        simp only [LinearMap.restrict_apply, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+          ← Equiv.forwardCoweightHom_apply, map_mul, mul_apply_eq_comp] }
 
 /-- An automorphism `g` acts on `P∨ / (P∨ ∩ Q∨)` by sending the class of `λ` to the class of
 `g λ`. -/

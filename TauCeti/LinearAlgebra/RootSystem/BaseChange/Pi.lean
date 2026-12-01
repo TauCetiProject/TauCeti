@@ -10,7 +10,11 @@ public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.LinearAlgebra.Matrix.Dual
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Pi
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.Group.Submonoid.Closure
 
 /-!
 # Base change of a root pairing carried by the standard lattices
@@ -28,7 +32,8 @@ source pairing to be the dot product too, and every axiom of `RootPairing` then 
 `Pi.algebraMap`, entrywise application of `algebraMap R S`. The extension of scalars of an
 arbitrary root pairing, on `S ⊗[R] M` and `S ⊗[R] N`, is `RootPairing.baseChange` in
 `TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic`; this file instead stays in the coordinates
-`κ → S`, so that no tensor product appears.
+`κ → S`, so that no tensor product appears, and provides the canonical equivalence
+`TauCeti.rootPairingBaseChangeEquiv` between `P.baseChange S` and `rootPairingBaseChange S P hP`.
 
 The properties a downstream Lie-theoretic consumer needs are transported separately, each under its
 own hypotheses: being crystallographic, being reduced, spanning, carrying a base with a prescribed
@@ -40,11 +45,23 @@ proved over the new base ring rather than transported.
 
 * `TauCeti.rootPairingBaseChange`: the base change of a dot-product root pairing along an injective
   algebra map `R → S`, expressed by `[FaithfulSMul R S]`.
+* `TauCeti.rootPairingBaseChangeEquiv`: the canonical equivalence between `P.baseChange S` and
+  `rootPairingBaseChange S P hP`.
 * `TauCeti.rootPairingBaseChangeBase`: the base of the base change attached to a base of the
   original pairing, supported on the same indices.
 
 ## Main results
 
+* `TauCeti.rootPairingBaseChangeEquiv_weightEquiv`,
+  `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm`,
+  `TauCeti.rootPairingBaseChangeEquiv_indexEquiv`,
+  `TauCeti.rootPairingBaseChangeEquiv_weightMap_one_tmul`,
+  `TauCeti.rootPairingBaseChangeEquiv_weightEquiv_one_tmul`,
+  `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul`, and
+  `TauCeti.rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap`: formulas for the weight,
+  forward and contravariant coweight, and index maps of `rootPairingBaseChangeEquiv`.
+* `TauCeti.map_baseChange_rootPairingBaseChangeEquiv`: `rootPairingBaseChangeEquiv` transports
+  `b.baseChange S` to `rootPairingBaseChangeBase S P hP b`.
 * `TauCeti.isCrystallographic_rootPairingBaseChange`: base change preserves being crystallographic.
 * `TauCeti.isReduced_rootPairingBaseChange`: base change preserves being reduced.
 * `TauCeti.span_range_root_rootPairingBaseChange_eq_top` and
@@ -79,15 +96,6 @@ variable {κ R : Type*} (S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
 /-- Entrywise base change along an injective algebra map is injective. -/
 theorem piAlgebraMap_injective [FaithfulSMul R S] : Injective (Pi.algebraMap κ R S) :=
   fun _ _ h => funext fun j => algebraMap_injective R S (congrFun h j)
-
-/-- Entrywise base change carries the additive closure of a family into the additive closure of the
-base-changed family. -/
-theorem mem_closure_image_piAlgebraMap {ι : Type*} {g : ι → (κ → R)} {s : Set ι} {x : κ → R}
-    (hx : x ∈ AddSubmonoid.closure (g '' s)) :
-    Pi.algebraMap κ R S x ∈
-      AddSubmonoid.closure ((fun i => Pi.algebraMap κ R S (g i)) '' s) := by
-  have h := AddSubmonoid.mem_map_of_mem (Pi.algebraMap κ R S).toAddMonoidHom hx
-  rwa [AddMonoidHom.map_mclosure, ← image_comp] at h
 
 /-- A family of vectors spanning the standard lattice still spans after entrywise base change. -/
 theorem span_range_piAlgebraMap_eq_top [Finite κ] {ι : Type*} {v : ι → (κ → R)}
@@ -178,6 +186,106 @@ theorem linearIndependent_pair_root_rootPairingBaseChange_iff [IsDomain S] (i j 
 
 end Defs
 
+/-! ## Comparison with tensor-product base change -/
+
+section Equiv
+
+open scoped TensorProduct
+
+variable {ι κ R : Type*} (S : Type*) [Fintype κ] [CommRing R] [CommRing S] [Algebra R S]
+  [FaithfulSMul R S] (P : RootPairing ι R (κ → R) (κ → R))
+  (hP : ∀ x y, P.toLinearMap x y = x ⬝ᵥ y)
+
+open Classical in
+/-- Canonical equivalence between the tensor-product base change `P.baseChange S` and the
+entrywise coordinate base change `rootPairingBaseChange S P hP`. -/
+noncomputable def rootPairingBaseChangeEquiv :
+    (P.baseChange S).Equiv (rootPairingBaseChange S P hP) :=
+  let e : S ⊗[R] (κ → R) ≃ₗ[S] (κ → S) := TensorProduct.piScalarRight R S S κ
+  { weightMap := e.toLinearMap
+    coweightMap := e.symm.toLinearMap
+    indexEquiv := _root_.Equiv.refl ι
+    weight_coweight_transpose := LinearMap.ext fun n ↦ by
+      have hcomp :
+          (e.toLinearMap.dualMap ∘ₗ (rootPairingBaseChange S P hP).flip.toPerfPair.toLinearMap) ∘ₗ
+              e.toLinearMap =
+            (P.baseChange S).flip.toPerfPair.toLinearMap := by
+        refine TensorProduct.AlgebraTensorModule.ext fun a y ↦
+          TensorProduct.AlgebraTensorModule.ext fun b x ↦ ?_
+        simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_coe,
+          LinearMap.toPerfPair_apply, RootPairing.flip_toLinearMap, LinearMap.flip_apply,
+          toLinearMap_rootPairingBaseChange, RootPairing.baseChange_toLinearMap,
+          LinearMap.baseChangePairing_tmul_tmul, e, TensorProduct.piScalarRight_apply,
+          TensorProduct.piScalarRightHom_tmul, dotProduct, Algebra.smul_def, Finset.mul_sum,
+          map_sum, map_mul, hP]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        ring
+      simpa using congr($hcomp (e.symm n))
+    root_weightMap := by
+      ext i j
+      simp only [Function.comp_apply, root_rootPairingBaseChange, RootPairing.baseChange_root,
+        _root_.Equiv.refl_apply, LinearEquiv.coe_coe, e]
+      exact congrFun (TensorProduct.piScalarRight_one_tmul R S κ (P.root i)) j
+    coroot_coweightMap := by
+      ext i
+      simp only [Function.comp_apply, RootPairing.baseChange_coroot,
+        coroot_rootPairingBaseChange, LinearEquiv.coe_coe, e]
+      exact TensorProduct.piScalarRight_symm_algebraMap_comp (P.coroot i)
+    bijective_weightMap := e.bijective
+    bijective_coweightMap := e.symm.bijective }
+
+/-- The weight equivalence of `rootPairingBaseChangeEquiv` is `TensorProduct.piScalarRight`. -/
+@[simp] theorem rootPairingBaseChangeEquiv_weightEquiv [DecidableEq κ] :
+    (rootPairingBaseChangeEquiv S P hP).weightEquiv = TensorProduct.piScalarRight R S S κ :=
+  LinearEquiv.toLinearMap_injective rfl
+
+/-- The contravariant coweight map of `rootPairingBaseChangeEquiv` sends `Pi.algebraMap κ R S y`
+to `1 ⊗ₜ[R] y`. -/
+@[simp] theorem rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap (y : κ → R) :
+    (rootPairingBaseChangeEquiv S P hP).coweightMap (Pi.algebraMap κ R S y) = 1 ⊗ₜ[R] y := by
+  classical
+  exact TensorProduct.piScalarRight_symm_algebraMap_comp (R := R) (S := S) y
+
+/-- The forward coweight equivalence of `rootPairingBaseChangeEquiv` is
+`TensorProduct.piScalarRight`. -/
+@[simp] theorem rootPairingBaseChangeEquiv_coweightEquiv_symm [DecidableEq κ] :
+    (rootPairingBaseChangeEquiv S P hP).coweightEquiv.symm =
+      TensorProduct.piScalarRight R S S κ := by
+  refine LinearEquiv.toLinearMap_injective <| TensorProduct.AlgebraTensorModule.ext fun s y ↦ ?_
+  have hy : ⇑(algebraMap R S) ∘ y = Pi.algebraMap κ R S y := by ext; simp
+  simp only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_eq, RootPairing.Equiv.coweightEquiv_apply,
+    TensorProduct.piScalarRight_tmul_eq_smul, hy, map_smul,
+    rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap, TensorProduct.smul_tmul', smul_eq_mul,
+    mul_one]
+
+/-- `rootPairingBaseChangeEquiv` acts as the identity on root indices. -/
+@[simp] theorem rootPairingBaseChangeEquiv_indexEquiv :
+    (rootPairingBaseChangeEquiv S P hP).indexEquiv = _root_.Equiv.refl ι :=
+  (rfl)
+
+/-- On unit tensors, the weight map of `rootPairingBaseChangeEquiv` applies `Pi.algebraMap`. -/
+@[simp] theorem rootPairingBaseChangeEquiv_weightMap_one_tmul (x : κ → R) :
+    (rootPairingBaseChangeEquiv S P hP).toHom.weightMap (1 ⊗ₜ[R] x) =
+      Pi.algebraMap κ R S x := by
+  classical
+  exact TensorProduct.piScalarRight_one_tmul R S κ x
+
+/-- On unit tensors, the weight equivalence of `rootPairingBaseChangeEquiv` applies
+`Pi.algebraMap`. -/
+theorem rootPairingBaseChangeEquiv_weightEquiv_one_tmul (x : κ → R) :
+    (rootPairingBaseChangeEquiv S P hP).weightEquiv (1 ⊗ₜ[R] x) = Pi.algebraMap κ R S x :=
+  rootPairingBaseChangeEquiv_weightMap_one_tmul S P hP x
+
+/-- On unit tensors, the forward coweight map of `rootPairingBaseChangeEquiv` applies
+`Pi.algebraMap`. -/
+@[simp] theorem rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul (y : κ → R) :
+    (rootPairingBaseChangeEquiv S P hP).coweightEquiv.symm (1 ⊗ₜ[R] y) =
+      Pi.algebraMap κ R S y := by
+  rw [LinearEquiv.symm_apply_eq, RootPairing.Equiv.coweightEquiv_apply,
+    rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap]
+
+end Equiv
+
 /-! ## Transport of the axioms a Lie-theoretic consumer needs -/
 
 section Transport
@@ -247,10 +355,14 @@ def rootPairingBaseChangeBase : (rootPairingBaseChange S P hP).Base where
     linearIndependent_algebraMap_comp_iff (S := S) |>.mpr b.linearIndepOn_root
   linearIndepOn_coroot :=
     linearIndependent_algebraMap_comp_iff (S := S) |>.mpr b.linearIndepOn_coroot
-  root_mem_or_neg_mem i := (b.root_mem_or_neg_mem i).imp (mem_closure_image_piAlgebraMap S)
-    fun h => by simpa using mem_closure_image_piAlgebraMap S h
-  coroot_mem_or_neg_mem i := (b.coroot_mem_or_neg_mem i).imp (mem_closure_image_piAlgebraMap S)
-    fun h => by simpa using mem_closure_image_piAlgebraMap S h
+  root_mem_or_neg_mem i := by
+    simpa [← image_comp, Function.comp_def] using
+      (Pi.algebraMap κ R S).toAddMonoidHom.map_mem_closure_image_or_neg_mem
+        (b.root_mem_or_neg_mem i)
+  coroot_mem_or_neg_mem i := by
+    simpa [← image_comp, Function.comp_def] using
+      (Pi.algebraMap κ R S).toAddMonoidHom.map_mem_closure_image_or_neg_mem
+        (b.coroot_mem_or_neg_mem i)
 
 @[simp] theorem support_rootPairingBaseChangeBase :
     (rootPairingBaseChangeBase S P hP b).support = b.support :=
@@ -273,6 +385,13 @@ def supportEquivRootPairingBaseChangeBase :
       b.cartanMatrix (supportEquivRootPairingBaseChangeBase S P hP b i)
         (supportEquivRootPairingBaseChangeBase S P hP b j) :=
   pairingIn_rootPairingBaseChange S P hP i j
+
+/-- Transporting the tensor-product extended base `b.baseChange S` along
+`rootPairingBaseChangeEquiv` yields `rootPairingBaseChangeBase`. -/
+@[simp] theorem map_baseChange_rootPairingBaseChangeEquiv [Module.Flat R S] :
+    (b.baseChange S).map (rootPairingBaseChangeEquiv S P hP) =
+      rootPairingBaseChangeBase S P hP b := by
+  classical exact RootPairing.Base.ext_iff.mpr (by simp [RootPairing.Base.support_map_eq])
 
 end Base
 
