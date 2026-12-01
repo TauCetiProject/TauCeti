@@ -65,7 +65,7 @@ example {f : Matrix (Fin 2) (Fin 2) ℂ → ℝ≥0∞} (hf : Measurable f) :
     change i.val < j.val at hij
     have hi : i = 0 := Fin.ext (by omega)
     have hj : j = 1 := Fin.ext (by
-      change j.val = 1
+      rw [Fin.val_one]
       omega)
     subst i j
     rfl⟩

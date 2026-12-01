@@ -119,22 +119,18 @@ theorem lintegral_eq_enorm_pow_mul_lintegral_comp_smul {κ : Type*} [Fintype κ]
     (ha : a ≠ 0) (g : (κ → ℂ) → ℝ≥0∞) :
     ∫⁻ u, g u = ‖a‖ₑ ^ (2 * Fintype.card κ) * ∫⁻ u : κ → ℂ, g (a • u) := by
   classical
-  let D : Matrix κ κ ℂ := diagonal fun _ ↦ a
+  -- Apply the matrix change of variables to the inverse dilation.
+  let D : Matrix κ κ ℂ := diagonal fun _ ↦ a⁻¹
   have hD : D.det ≠ 0 := by simp [D, ha]
-  have h := lintegral_comp_mulVec hD g
-  have hdet : D.det = a ^ Fintype.card κ := by simp [D]
-  have ha' : 0 < ‖a‖ := norm_pos_iff.mpr ha
-  have hvec (u : κ → ℂ) : D *ᵥ u = a • u := by
+  have hdet : D.det⁻¹ = a ^ Fintype.card κ := by simp [D]
+  have hvec (u : κ → ℂ) : D *ᵥ u = a⁻¹ • u := by
     funext i
     exact Matrix.mulVec_diagonal _ _ _
-  simp only [hvec, hdet, norm_pow, ← inv_pow, ← pow_mul, Nat.mul_comm (Fintype.card κ) 2,
-    ENNReal.ofReal_pow (inv_nonneg.mpr ha'.le), ENNReal.ofReal_inv_of_pos ha', ofReal_norm] at h
-  have hcancel : ‖a‖ₑ ^ (2 * Fintype.card κ) *
-      ‖a‖ₑ⁻¹ ^ (2 * Fintype.card κ) = 1 := by
-    rw [← mul_pow]
-    rw [ENNReal.mul_inv_cancel (by simp [ha]) (by simp)]
-    simp
-  rw [h, ← mul_assoc, hcancel, one_mul]
+  have hJac : ENNReal.ofReal (‖D.det‖⁻¹ ^ 2) = ‖a‖ₑ ^ (2 * Fintype.card κ) := by
+    rw [← norm_inv, ← norm_pow, ofReal_norm, hdet]
+    simp [pow_mul, pow_right_comm]
+  simpa only [hvec, smul_inv_smul₀ ha, hJac] using
+    lintegral_comp_mulVec hD (fun u ↦ g (a • u))
 
 /-- **Change of variables for two-sided multiplication** on `ι → κ → ℂ`: for invertible complex
 matrices `P` and `Q`, the substitution `A ↦ P * A * Q` has the real Jacobian

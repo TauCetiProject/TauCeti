@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Lebesgue integration in complex LDU coordinates
@@ -30,28 +32,28 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 open Matrix MeasureTheory MeasureTheory.Measure
+open TauCeti (FinStrictUpper)
 open scoped ENNReal
 
 noncomputable section
 
 private abbrev CMat (n : ℕ) := Matrix (Fin n) (Fin n) ℂ
 private abbrev CVec (n : ℕ) := Fin n → ℂ
-private abbrev UpperIndex (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
-private abbrev UpperEntries (n : ℕ) := UpperIndex n → ℂ
+private abbrev UpperEntries (n : ℕ) := FinStrictUpper n → ℂ
 
 private abbrev upperMatrix {n : ℕ} : UpperEntries n → CMat n :=
   TauCeti.unitDiagonalMatrixOfEntries (fun p : Fin n × Fin n ↦ p.1 < p.2)
 
 -- The strict upper positions consist of the first row off the diagonal and the trailing positions.
-private def headSplit (n : ℕ) : Fin n ⊕ UpperIndex n ≃ UpperIndex (n + 1) :=
+private def headSplit (n : ℕ) : Fin n ⊕ FinStrictUpper n ≃ FinStrictUpper (n + 1) :=
   Equiv.ofBijective
     (Sum.elim (fun i ↦ ⟨(0, i.succ), Fin.succ_pos i⟩)
       (fun p ↦ ⟨(p.val.1.succ, p.val.2.succ), Fin.succ_lt_succ_iff.mpr p.prop⟩))
     (by
       constructor
       · intro x y h
-        have h₁ := congrArg (fun p : UpperIndex (n + 1) ↦ p.val.1) h
-        have h₂ := congrArg (fun p : UpperIndex (n + 1) ↦ p.val.2) h
+        have h₁ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.1) h
+        have h₂ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.2) h
         cases x <;> cases y
         · exact congrArg Sum.inl (Fin.succ_inj.mp h₂)
         · exact ((Fin.succ_pos _).ne' h₁.symm).elim
@@ -76,7 +78,7 @@ private theorem measurePreserving_splitUpper (n : ℕ) :
     MeasurePreserving (splitUpper n) volume volume := by
   apply MeasurePreserving.symm
   exact (volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) (headSplit n)).comp
-    (volume_measurePreserving_sumPiEquivProdPi_symm (fun _ : Fin n ⊕ UpperIndex n ↦ ℂ))
+    (volume_measurePreserving_sumPiEquivProdPi_symm (fun _ : Fin n ⊕ FinStrictUpper n ↦ ℂ))
 
 private theorem splitUpper_symm_apply_inl {n : ℕ} (v : CVec n) (x : UpperEntries n) (j : Fin n) :
     (splitUpper n).symm (v, x) ⟨(0, j.succ), Fin.succ_pos j⟩ = v j := by
@@ -109,9 +111,10 @@ private theorem measurePreserving_pivotMatrix (n : ℕ) :
   have hcons (α : Type) [MeasureSpace α] [SigmaFinite (volume : Measure α)] :
       MeasurePreserving (fun p : α × (Fin n → α) ↦ (Fin.cons p.1 p.2 : Fin (n + 1) → α))
         volume volume := by
-    convert (volume_preserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ α) 0).symm _ using 1
-    funext p
-    exact (Fin.insertNth_zero' p.1 p.2).symm
+    have hvolume : Fin.cons (volume : Measure α) (fun _ : Fin n ↦ volume) = fun _ ↦ volume :=
+      Fin.cons_self_tail (fun _ : Fin (n + 1) ↦ (volume : Measure α))
+    simpa only [volume_eq_prod, volume_pi, hvolume] using
+      Measure.measurePreserving_finCons (volume : Measure α) (fun _ : Fin n ↦ volume)
   have htail := (volume_preserving_pi fun _ : Fin n ↦ hcons ℂ).comp <|
     (volume_measurePreserving_arrowProdEquivProdArrow ℂ (CVec n) (Fin n)).symm _ |>.comp
       ((MeasurePreserving.id (volume : Measure (CVec n))).prod
@@ -273,10 +276,12 @@ private theorem ldu_split {n : ℕ} (a : ℂ) (c : CVec n) (v u : CVec n)
   | succ i =>
     induction j using Fin.cases with
     | zero =>
-      simp
+      simp only [Pi.zero_apply, of_apply, Fin.cons_zero, Fin.cons_succ, RCLike.star_def,
+        mul_one, mul_zero, Finset.sum_const_zero, add_zero, Pi.smul_apply, smul_eq_mul]
       ring
     | succ j =>
-      simp [h]
+      simp only [Pi.zero_apply, of_apply, Fin.cons_zero, Fin.cons_succ, RCLike.star_def,
+        Pi.smul_apply, smul_eq_mul, Matrix.add_apply, h]
       ring
 
 private def density {n : ℕ} (c : CVec n) : ℝ≥0∞ := ∏ i : Fin n, ‖c i‖ₑ ^ (4 * i.rev.val)
@@ -325,7 +330,7 @@ private theorem lintegral_pivot_induction {n : ℕ} (a : ℂ) {f : CMat (n + 1) 
 private theorem lintegral_ldu_zero (f : CMat 0 → ℝ≥0∞) :
     (∫⁻ c : CVec 0, density c * ∫⁻ q : UpperEntries 0 × UpperEntries 0, f (ldu c q)) =
       ∫⁻ A, f A := by
-  have : IsEmpty (UpperIndex 0) := ⟨fun p ↦ Fin.elim0 p.val.1⟩
+  have : IsEmpty (FinStrictUpper 0) := ⟨fun p ↦ Fin.elim0 p.val.1⟩
   have hu : volume (Set.univ : Set (UpperEntries 0 × UpperEntries 0)) = 1 := by
     rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod, volume_pi]
     simp only [Measure.pi_empty_univ, one_mul]
@@ -355,8 +360,7 @@ private theorem lintegral_ldu_succ {n : ℕ} {f : CMat (n + 1) → ℝ≥0∞} (
   rw [← hcons.lintegral_comp hg, volume_eq_prod, lintegral_prod _ hg'.aemeasurable,
     lintegral_pivotMatrix hf]
   refine lintegral_congr_ae ((ae_ne volume (0 : ℂ)).mono fun a ha ↦ ?_)
-  simp only [e, MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_apply,
-    Fin.insertNth_zero', density_cons, mul_assoc]
+  simp only [e, MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons, density_cons, mul_assoc]
   rw [lintegral_const_mul' _ _ (by simp), lintegral_pivotLDU ha hf,
     lintegral_pivot_induction a hf ih]
 
