@@ -117,8 +117,7 @@ theorem restrictVars_monomial_of_subset {d : σ →₀ ℕ} (hd : ↑d.support �
 /-- A monomial with a variable outside `s` is sent to zero. -/
 theorem restrictVars_monomial_of_not_subset {d : σ →₀ ℕ} (hd : ¬↑d.support ⊆ s) (r : R) :
     restrictVars R s (monomial d r) = 0 := by
-  obtain ⟨i, hi, his⟩ := Set.not_subset.1 hd
-  rw [← rename_killCompl_subtypeVal, killCompl_monomial_eq_zero_of_notMem_range _ r hi (by simpa),
+  rw [← rename_killCompl_subtypeVal, killCompl_monomial_eq_zero_of_not_subset _ r (by simpa),
     map_zero]
 
 /-- **The coefficients of `restrictVars R s p`**: those of `p` at the monomials all of whose

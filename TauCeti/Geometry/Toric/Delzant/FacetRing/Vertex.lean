@@ -63,8 +63,9 @@ linear relations restrict to the degree-two part of `H_T^*(pt; k)`.
 
 * `TauCeti.Toric.mem_stanleyReisnerIdeal_iff_forall_restrictVars`,
   `TauCeti.Toric.mem_stanleyReisnerIdeal_iff_forall_mem_extremePoints`: the Stanley–Reisner ideal
-  consists of the polynomials vanishing at every point, equivalently, for a compact polyhedron,
-  at every vertex.
+  consists of the polynomials killed, at every point of the polyhedron (equivalently, for a
+  compact polyhedron, at every vertex), by keeping only the generators of the facets through that
+  point.
 * `TauCeti.Toric.ker_vertexRestriction`: the kernel of the vertex restriction is the
   Stanley–Reisner ideal.
 * `TauCeti.Toric.mem_range_vertexRestriction_iff`: the image of the vertex restriction consists of
