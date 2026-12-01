@@ -99,26 +99,20 @@ theorem continuousLinearMapAt_transModelFiber (t : Trivialization F (π F E)) [t
   · simp only [continuousLinearMapAt_apply, coe_linearMapAt, transModelFiber_baseSet, hb,
       ite_false, ContinuousLinearMap.comp_apply, map_zero]
 
+omit [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [FiberBundle G E] in
+/-- The coordinate changes of two linear trivializations read through a continuous linear
+equivalence `L` of model fibres are the original ones conjugated by `L`, as operators. -/
+theorem coordChangeL_transModelFiber_eq_arrowCongr (t₁ t₂ : Trivialization F (π F E))
+    [t₁.IsLinear 𝕜] [t₂.IsLinear 𝕜] (L : F ≃L[𝕜] G)
+    (hi : IsInducing fun p : TotalSpace G E ↦ TotalSpace.mk' F p.proj p.snd) (b : B) :
+    ((t₁.transModelFiber L.toHomeomorph hi).coordChangeL 𝕜
+        (t₂.transModelFiber L.toHomeomorph hi) b : G →L[𝕜] G) =
+      L.arrowCongr L (t₁.coordChangeL 𝕜 t₂ b : F →L[𝕜] F) := by
+  rw [coordChangeL_transModelFiber]
+  ext v
+  simp
+
 end Bundle.Trivialization
-
-namespace FiberBundle
-
-variable {𝕜 B F G : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  {E : B → Type*} [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
-  [TopologicalSpace (TotalSpace G E)] [FiberBundle F E]
-  (L : F ≃L[𝕜] G) (hi : IsInducing fun p : TotalSpace G E ↦ TotalSpace.mk' F p.proj p.snd)
-
-/-- The preferred fibre coordinate in the changed model is the original one read through `L`. -/
-theorem trivializationAt_ofModelFiberContinuousLinearEquiv_snd
-    (b : B) (p : TotalSpace G E) :
-    letI : FiberBundle G E := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
-    (trivializationAt G E b p).2 = L (trivializationAt F E b ⟨p.proj, p.snd⟩).2 := by
-  let : FiberBundle G E := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
-  simp only [FiberBundle.trivializationAt_ofModelFiberHomeomorph,
-    Trivialization.transModelFiber_apply, ContinuousLinearEquiv.coe_toHomeomorph]
-
-end FiberBundle
 
 section Transport
 
@@ -150,11 +144,8 @@ theorem VectorBundle.ofModelFiberContinuousLinearEquiv {𝕜 : Type*} [Nontrivia
     -- The coordinate changes are those of `E` conjugated by `L`, a continuous operation on
     -- operators.
     simp only [Trivialization.transModelFiber_baseSet]
-    refine ((L.arrowCongr L).continuous.comp_continuousOn (continuousOn_coordChange 𝕜 t₁ t₂)).congr
-      fun b _ ↦ ?_
-    simp only [Function.comp_apply, Trivialization.coordChangeL_transModelFiber]
-    ext v
-    simp [ContinuousLinearEquiv.arrowCongr_apply]
+    exact ((L.arrowCongr L).continuous.comp_continuousOn (continuousOn_coordChange 𝕜 t₁ t₂)).congr
+      fun b _ ↦ t₁.coordChangeL_transModelFiber_eq_arrowCongr t₂ L h_ind b
 
 /-- The preferred chart of the changed model reads the fibre coordinate map of the original
 preferred chart through `L`, including its zero extension off the chart's base set. -/

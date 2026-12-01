@@ -24,8 +24,6 @@ public noncomputable section
 open Bundle Set Topology Filter
 open scoped Manifold ContDiff
 
-namespace Bundle
-
 section SectionRegularity
 
 variable {𝕜 B H X F G : Type*}
@@ -57,11 +55,10 @@ theorem ContMDiffVectorBundle.ofModelFiberContinuousLinearEquiv :
   have hs := contMDiffOn_coordChangeL (IB := I) (n := n) t t'
   have hc := (L.arrowCongr L).toContinuousLinearMap.contMDiff (n := n)
   simp only [Trivialization.transModelFiber_baseSet]
-  refine (hc.comp_contMDiffOn hs).congr ?_
-  intro b _
-  rw [Trivialization.coordChangeL_transModelFiber]
-  ext v
-  simp [ContinuousLinearEquiv.arrowCongr_apply]
+  exact (hc.comp_contMDiffOn hs).congr fun b _ ↦
+    t.coordChangeL_transModelFiber_eq_arrowCongr t' L hi b
+
+namespace Bundle
 
 variable {Y K : Type*} [TopologicalSpace Y] [TopologicalSpace K] [ChartedSpace K Y]
   {Z : Type*} [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] {J : ModelWithCorners 𝕜 Z K}
@@ -76,7 +73,8 @@ theorem mdifferentiableWithinAt_modelFiber_section_iff
       MDifferentiableWithinAt J (I.prod 𝓘(𝕜, F)) (fun z ↦ TotalSpace.mk' F (f z) (s z)) u y := by
   let : FiberBundle G V := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
   rw [mdifferentiableWithinAt_totalSpace, mdifferentiableWithinAt_totalSpace]
-  simp only [FiberBundle.trivializationAt_ofModelFiberContinuousLinearEquiv_snd L hi]
+  simp only [FiberBundle.trivializationAt_ofModelFiberHomeomorph_snd F L.toHomeomorph hi,
+    ContinuousLinearEquiv.coe_toHomeomorph]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · exact (L.symm.toContinuousLinearMap.mdifferentiableAt.comp_mdifferentiableWithinAt y h).congr
       (fun z _ ↦ (L.symm_apply_apply _).symm) (L.symm_apply_apply _).symm
@@ -127,7 +125,8 @@ theorem contMDiffWithinAt_modelFiber_section_iff
       ContMDiffWithinAt J (I.prod 𝓘(𝕜, F)) n (fun z ↦ TotalSpace.mk' F (f z) (s z)) u y := by
   let : FiberBundle G V := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
   rw [contMDiffWithinAt_totalSpace_iff, contMDiffWithinAt_totalSpace_iff]
-  simp only [FiberBundle.trivializationAt_ofModelFiberContinuousLinearEquiv_snd L hi]
+  simp only [FiberBundle.trivializationAt_ofModelFiberHomeomorph_snd F L.toHomeomorph hi,
+    ContinuousLinearEquiv.coe_toHomeomorph]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · exact (L.symm.toContinuousLinearMap.contMDiff.contMDiffAt.comp_contMDiffWithinAt y h).congr
       (fun z _ ↦ (L.symm_apply_apply _).symm) (L.symm_apply_apply _).symm
@@ -168,9 +167,9 @@ theorem contMDiff_modelFiber_section_iff
   let : FiberBundle G V := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
   exact forall_congr' fun y ↦ contMDiffAt_modelFiber_section_iff L hi
 
-end SectionRegularity
-
 end Bundle
+
+end SectionRegularity
 
 section TangentHom
 
