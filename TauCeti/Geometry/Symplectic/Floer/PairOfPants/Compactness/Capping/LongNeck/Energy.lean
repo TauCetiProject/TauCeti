@@ -37,7 +37,7 @@ window `Ω` of either piece,
 On each piece the solutions read on the window solve a Floer equation whose data do not depend on
 `Lₖ`, and their energy over the window is at most `E`
 (`integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le` and
-`integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_le`, in the namespace
+`integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`, of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck`). So the energy
 densities converge locally uniformly off the bubbling points, by the `C¹` convergence
@@ -325,9 +325,10 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
       (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) (hwL k w (hΩ'D hw))
       (((hu k).contMDiffAt (hPo.mem_nhds (hψP k (hΩ'D hw)))).mdifferentiableAt (by norm_num))
       (hJΩ' k w hw ▸ hfl k _ (hψP k (hΩ'D hw)))
-  have hEk (k : ℕ) := integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_le hω hq hHb
-    (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) hD' hΩ' hΩ'D (hwL k)
-    ((hu k).of_le (by norm_num)) (hE k)
+  have hEk (k : ℕ) :=
+    integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le hω hq hHb
+    (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) hD' hΩ'.measurableSet hΩ'D
+    (hwL k) ((hu k).of_le (by norm_num)) (hE k)
   -- The plane datum is `C²` on the whole plane, including the pole, so its Hamiltonian vector
   -- fields are continuous in every chart, and the energy densities converge off the bubbling
   -- points.

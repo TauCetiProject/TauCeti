@@ -51,7 +51,7 @@ In both cases the Floer energy over the window is at most the Floer energy of th
 capped cylinder, and the energy densities are integrable over the window because they are continuous
 on a neighbourhood of a compact set
 (`integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le`,
-`integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_le`).
+`integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le`).
 
 As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
 injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
@@ -63,9 +63,9 @@ through `e` of the Hamiltonian vector fields bounded.
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 * `integrableOn_and_setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le` and
-  `integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_le`: the energy of a solution
-  over a window of the pair of pants, and read through `ψ_L` over a window of the inserted plane,
-  is at most its energy over the capped cylinder.
+  `integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le`: the energy of a
+  solution over a window of the pair of pants, and read through `ψ_L` over a window of the inserted
+  plane, is at most its energy over the capped cylinder.
 * `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_capping_plane`: on a compact
   window `D'` of the inserted plane, solutions of a capping family of energy at most `E` and neck
   lengths `Lₖ` large enough for `D'`, read through the plumbing charts `ψ_{Lₖ}`, have a subsequence
@@ -113,12 +113,12 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The energy of the plane piece of a capping datum.** For a `C¹` map `u` on the capped
 cylinder whose Floer energy for the capping datum `K_L` is at most `E`, the energy density of
-`u ∘ ψ_L` for the negative plane datum is integrable over an open subset `Ω'` of a compact window
-`D'` of the plane lying outside the circle `s_∞ = -L/2`, with integral at most `E`. -/
-theorem integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_le
+`u ∘ ψ_L` for the negative plane datum is integrable over a measurable subset `Ω'` of a compact
+window `D'` of the plane lying outside the circle `s_∞ = -L/2`, with integral at most `E`. -/
+theorem integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {L : ℝ} (hL : 4 < L)
-    {D' Ω' : Set (ℝ × ℝ)} (hD' : IsCompact D') (hΩ' : IsOpen Ω') (hΩ'D : Ω' ⊆ D')
+    {D' Ω' : Set (ℝ × ℝ)} (hD' : IsCompact D') (hΩ' : MeasurableSet Ω') (hΩ'D : Ω' ⊆ D')
     (hwL : ∀ w ∈ D', inf.endSign * (inf.endCoord (equivRealProdCLM.symm w)).re ≤ L / 2)
     {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z | equivRealProdCLM.symm z = q.endCenter ∨
       equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1})
@@ -152,7 +152,7 @@ theorem integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_le
       fun w hw ↦ hψP hw).integrableOn_compact hD' |>.mono_set hΩ'D, ?_⟩
   -- The energy over `Ω'` is the energy of `u` over `ψ_L(Ω')`, at most `E`.
   rw [← ω.integral_floerEnergyDensity_image_plumbingMap_single_inf hq hHb hHbs hL
-    hΩ'.measurableSet (fun w hw ↦ hwL w (hΩ'D hw))
+    hΩ' (fun w hw ↦ hwL w (hΩ'D hw))
     fun w hw ↦ (hu.contMDiffAt (hPo.mem_nhds (hψP (hΩ'D hw)))).mdifferentiableAt one_ne_zero]
   exact setIntegral_le_of_lintegral_ofReal_le hE _
 
@@ -287,9 +287,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappi
   have hψP (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D') :=
     equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith [hL4 k])
       (hwL k w hw)
-  have h (k : ℕ) := integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_le hω hq hHb
-    (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) hD' hΩ' hΩ'D (hwL k)
-    ((hu k).of_le (by norm_num)) (hE k)
+  have h (k : ℕ) :=
+    integrableOn_and_setIntegral_floerEnergyDensity_comp_realChart_plumbingMap_le hω hq hHb
+    (fun r ↦ (hHbs r).of_le (by norm_num)) (hL4 k) hD' hΩ'.measurableSet hΩ'D
+    (hwL k) ((hu k).of_le (by norm_num)) (hE k)
   refine hconv hΩ' hΩ'D (fun k ↦ (hu k).comp
     (contDiff_realChart_plumbingMap q (L k)).contMDiff.contMDiffOn fun w hw ↦ hψP k (hΩ'D hw))
     (fun k w hw ↦ ?_) (fun k ↦ (h k).1) fun k ↦ (h k).2
