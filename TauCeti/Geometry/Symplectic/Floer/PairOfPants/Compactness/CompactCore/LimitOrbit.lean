@@ -24,8 +24,9 @@ in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
 
 This file proves that such solutions break off a `1`-periodic orbit of `H_q` at each end `q`.
 
-* **One solution.** A core perturbation vanishes beyond the height `2` of every end, so there
-  `K + δ` is still `H_q(t) dt` (`TauCeti.Floer.pairOfPantsPerturbation_add_eq_smul_endAngularForm`).
+* **One solution.** A core perturbation vanishes beyond the height `2` of an end `q` whose
+  longitudinal coordinate is at most `1` on its support, so there `K + δ` is still `H_q(t) dt`
+  (`TauCeti.Floer.pairOfPantsPerturbation_add_eq_smul_endAngularForm`).
   A finite-energy solution for `K + δ` on `S` minus a finite set, for structures cylindrical on the
   end `q` and uniformly tame there, therefore breaks off an orbit of `H_q` along a sequence of
   heights, by the theorem for a datum equal to `H_q(t) dt` on the end
@@ -50,7 +51,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
 * `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation_add`:
   a finite-energy solution for a core-perturbed pair-of-pants datum on `S` minus a finite set
-  breaks off an orbit at each end.
+  breaks off an orbit at an end `q` on which the structures are cylindrical and uniformly tame.
 * `exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_pairOfPantsPerturbation_add`:
   the limit of pairs of pants with core perturbations in a closed manifold breaks off an orbit at
   each end.
@@ -85,11 +86,11 @@ section Solution
 
 variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
 
-/-- **A finite-energy pair of pants with a core perturbation breaks off an orbit at each end.** Let
-`ω` be a nondegenerate two-form on a manifold `M`, let `K` be the pair-of-pants perturbation of
+/-- **A finite-energy pair of pants with a core perturbation breaks off an orbit at the end `q`.**
+Let `ω` be a nondegenerate two-form on a manifold `M`, let `K` be the pair-of-pants perturbation of
 Hamiltonians `H_r`, and let `δ = δ_s ds + δ_t dt` vanish off a set `D` on which the signed
-longitudinal coordinate of every end is at most `1`. Let `Z` be a finite set and let `u` be `C¹` on
-`S \ Z`, with image in a compact set `B`, solving `(du - X_{K + δ})^{0,1} = 0` on `S \ Z` for
+longitudinal coordinate of the end `q` is at most `1`. Let `Z` be a finite set and let `u` be `C¹`
+on `S \ Z`, with image in a compact set `B`, solving `(du - X_{K + δ})^{0,1} = 0` on `S \ Z` for
 structures `J(z, u)`, with finite energy over `S \ Z`. Let `e : M → F` be a `C¹` map into a
 finite-dimensional normed space, injective on `B` and with injective differential at the points of
 `B`. If `H_q` is `1`-periodic and `C¹`, and beyond `T₀` on the end `q` the structures are end
@@ -100,7 +101,7 @@ after applying `e`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation_add
     (hω : ω.IsNondegenerate) (q : Puncture) (hH : Periodic (H q) 1)
     (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q))) {δs δt : ℝ × ℝ → M → ℝ}
-    {D : Set (ℝ × ℝ)} (hcore : ∀ z ∈ D, ∀ r : Puncture, (positiveEndCoord r z).1 ≤ 1)
+    {D : Set (ℝ × ℝ)} (hcore : ∀ z ∈ D, (positiveEndCoord q z).1 ≤ 1)
     (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) {B : Set M} (hB : IsCompact B) (he_inj : InjOn e B)
     (hde : ∀ x ∈ B, Injective (mvfderiv I e x)) {Z : Finset (ℝ × ℝ)} {u : ℝ × ℝ → M}
@@ -264,7 +265,7 @@ theorem
       exact ⟨κ, hκ, h p₀ hp₀⟩) (hJe p₀ hp₀ q)
   obtain ⟨y, hy, -, h⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation_add
-      q (hH q) ((hHs q).of_le (by norm_num)) (fun z hz ↦ hcore z (hDU hz)) (hs p₀ hp₀)
+      q (hH q) ((hHs q).of_le (by norm_num)) (fun z hz ↦ hcore z (hDU hz) q) (hs p₀ hp₀)
       (ht p₀ hp₀) he isCompact_univ he_inj.injOn (fun x _ ↦ hde x) hv (fun _ _ ↦ mem_univ _)
       (hJe p₀ hp₀ q) hκ (fun t x _ v ↦ hJq t x v) hvfl hint_v.lintegral_lt_top.ne
   exact ⟨y, hy, h⟩
