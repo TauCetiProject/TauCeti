@@ -21,8 +21,8 @@ simplicial homotopies `SSet.Homotopy`, and defines homotopies of morphisms of pa
   `X ⊗ Δ[0] ⟶ X ⊗ Δ[1]` are the ends `ι₀` and `ι₁` of the cylinder, after the projection to `X`;
   `SSet.fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one` and `_zero` state the same after
   the inverse isomorphism `X ≅ X ⊗ Δ[0]`.
-* `SSet.whiskerLeft_horn_one_zero_ι`: the inclusion
-  `X ⊗ Λ[1, 0] ⟶ X ⊗ Δ[1]` is the end `ι₀`.
+* `SSet.whiskerLeft_horn_one_ι`: the inclusion
+  `X ⊗ Λ[1, k] ⟶ X ⊗ Δ[1]` factors through the constant interval coordinate at `k`.
 * `SSet.lift_const_zero_eq_comp_ι₀`, `SSet.lift_const_one_eq_comp_ι₁`: a map into the cylinder
   which is constant on the interval factors through an end.
 * `SSet.range_ι₀_inf_range_ι₁`: the two ends of the cylinder are disjoint.
@@ -125,10 +125,19 @@ lemma lift_const_one_eq_comp_ι₁ {Z X : SSet.{w}} (f : Z ⟶ X) :
     lift f (const (stdSimplex.obj₀Equiv.symm 1)) = f ≫ ι₁ :=
   CartesianMonoidalCategory.hom_ext _ _ (by simp) (by simp [comp_const])
 
-/-- The inclusion `X ⊗ Λ[1, 0] ⟶ X ⊗ Δ[1]` is the end `X ⊗ {0}` of the cylinder, after the
-projection `X ⊗ Λ[1, 0] ⟶ X`. -/
-lemma whiskerLeft_horn_one_zero_ι (X : SSet.{w}) : X ◁ Λ[1, 0].ι = fst X _ ≫ ι₀ := by
-  simpa only [lift_const_zero_eq_comp_ι₀, Category.id_comp] using whiskerLeft_horn_one_ι X 0
+/-- The interval coordinate of the initial cylinder inclusion is the constant zero map. -/
+@[simp]
+lemma objEquiv_ι₀_app_snd {X : SSet.{w}} {n : ℕ} (x : X _⦋n⦌) :
+    dsimp% stdSimplex.objEquiv (ι₀.app _ x).2 = SimplexCategory.const ⦋n⦌ ⦋1⦌ 0 := by
+  ext i : 3
+  exact ι₀_app_snd_apply x i
+
+/-- The interval coordinate of the final cylinder inclusion is the constant one map. -/
+@[simp]
+lemma objEquiv_ι₁_app_snd {X : SSet.{w}} {n : ℕ} (x : X _⦋n⦌) :
+    dsimp% stdSimplex.objEquiv (ι₁.app _ x).2 = SimplexCategory.const ⦋n⦌ ⦋1⦌ 1 := by
+  ext i : 3
+  exact ι₁_app_snd_apply x i
 
 /-- The path coordinate `(a, z, τ) ↦ (z, a)` of a product with a cylinder. -/
 @[no_expose]

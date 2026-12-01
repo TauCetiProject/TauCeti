@@ -788,42 +788,31 @@ variable (y)
 
 variable (X) in
 /-- The simplices of `joinVertex.op ⋙ X` with last vertex `y`. -/
-def coneSpace (y : X _⦋0⦌) : Subcomplex (joinVertex.op ⋙ X) where
-  obj m := {σ | X.map (joinVertexInr m.unop).op σ = y}
-  map {m m'} f σ hσ := by
-    have h := congrArg (fun g ↦ X.map g.op σ) (joinVertexInr_comp_joinVertex_map f.unop)
-    simp only [op_comp, Functor.map_comp_apply] at h
-    exact h.trans hσ
+def coneSpace (y : X _⦋0⦌) : Subcomplex (joinVertex.op ⋙ X) :=
+  fiber (joinVertexEvaluation X) y
 
 /-- Membership in the cone model says that its distinguished vertex is `y`. -/
 @[simp]
 lemma mem_coneSpace_obj_iff {m : SimplexCategoryᵒᵖ} (σ : (joinVertex.op ⋙ X).obj m) :
     σ ∈ (coneSpace X y).obj m ↔ X.map (joinVertexInr m.unop).op σ = y :=
-  Iff.rfl
-
-variable (X) in
-/-- The restriction of a simplex of `joinVertex.op ⋙ X` to the face opposite to the last
-vertex. -/
-private def base : (joinVertex.op ⋙ X) ⟶ X where
-  app m := X.map (joinVertexInl m.unop).op
-  naturality m m' f := by
-    -- Simplices of `joinVertex.op ⋙ X` are simplices of `X`, on which the maps act by restriction.
-    change X.map (joinVertex.map f.unop).op ≫ X.map (joinVertexInl m'.unop).op =
-      X.map (joinVertexInl m.unop).op ≫ X.map f
-    rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← f.op_unop, ← op_comp,
-      joinVertexInl_comp_joinVertex_map]
-    rfl
+by
+  obtain ⟨⟨n⟩⟩ := m
+  rw [coneSpace, mem_fiber_iff, Functor.const_obj_map]
+  exact (congrArg (· = y) (joinVertexEvaluation_app_apply (X := X) (n := n) σ)).to_iff
 
 variable (X) in
 /-- The projection `(coneSpace X y) ⟶ X`: the restriction to the face opposite to the last
 vertex. -/
-noncomputable def coneπ : (coneSpace X y : SSet.{u}) ⟶ X := (coneSpace X y).ι ≫ base X
+noncomputable def coneπ : (coneSpace X y : SSet.{u}) ⟶ X :=
+  (coneSpace X y).ι ≫ joinVertexProjection X
 
 /-- The projection from the cone model restricts the underlying simplex to its base face. -/
 @[simp]
 lemma coneπ_app {m : SimplexCategoryᵒᵖ} (s : (coneSpace X y : SSet.{u}).obj m) :
     dsimp% (coneπ X y).app m s = X.map (joinVertexInl m.unop).op s.val :=
-  (rfl)
+by
+  obtain ⟨⟨n⟩⟩ := m
+  exact joinVertexProjection_app_apply (n := n) s.val
 
 /-- The `m`-simplices of the slice `X_{/y}` are those of `coneSpace X y`, through
 `Δ[m] ⋆ Δ[0] ≅ Δ[m + 1]`. -/
@@ -832,12 +821,12 @@ private noncomputable def sliceEquiv (m : SimplexCategory) :
   toFun s := ⟨(yonedaEquiv ((join.joinVertexIso m).inv ≫ (slice.objEquiv s).val) :
       X.obj (op (joinVertex.obj m))), by
     -- Simplices of `joinVertex.op ⋙ X` are simplices of `X`, on which the maps act by restriction.
-    change X.map (joinVertexInr m).op _ = y
+    rw [mem_coneSpace_obj_iff]
     rw [yonedaEquiv_naturality, join.joinVertexInr_comp_joinVertexIso_inv_assoc,
       (slice.objEquiv s).property, Equiv.apply_symm_apply]⟩
   invFun t := slice.objEquiv.symm ⟨(join.joinVertexIso m).hom ≫ yonedaEquiv.symm t.val, by
     rw [join.inr_comp_joinVertexIso_hom_assoc, yonedaEquiv_symm_naturality_left]
-    exact congrArg _ t.property⟩
+    exact congrArg _ ((mem_coneSpace_obj_iff y _).1 t.property)⟩
   left_inv s := slice.objEquiv.injective (Subtype.ext (by
     simp only [Equiv.apply_symm_apply, Equiv.symm_apply_apply, Iso.hom_inv_id_assoc]))
   right_inv t := Subtype.ext (by
@@ -941,21 +930,14 @@ lemma const_coneVertex_app_val {Z : SSet.{u}} {n : ℕ} (z : Z _⦋n⦌) :
 /-- The final endpoint of the pointed cone contraction. -/
 @[reassoc (attr := simp)]
 lemma ι₁_coneContraction : ι₁ ≫ coneContraction y = SSet.const (coneVertex y) := by
-  apply NatTrans.ext
-  funext ⟨⟨n⟩⟩
-  apply ConcreteCategory.hom_ext
-  intro s
-  apply Subtype.ext
-  -- Record the cylinder endpoint as a product before using the normalized evaluation API.
-  let z : (coneSpace X y : SSet.{u}) _⦋n⦌ × Δ[1] _⦋n⦌ := ι₁.app _ s
-  have hz : z.1 = s := ι₁_app_fst s
-  have he : stdSimplex.objEquiv z.2 = SimplexCategory.const ⦋n⦌ ⦋1⦌ 1 := by
-    ext i : 3
-    exact ι₁_app_snd_apply s i
-  refine (coneContraction_app_val y (n := n) z).trans ?_
-  rw [he, hz, const_coneVertex_app_val, joinVertexCollapse_const_one,
-    op_comp, Functor.map_comp_apply]
-  exact congrArg _ ((mem_coneSpace_obj_iff y s.val).1 s.property)
+  have he : (coneSpace X y).ι ≫ joinVertexEvaluation X =
+      SSet.const (Y := (Functor.const _).obj (X _⦋0⦌)) y :=
+    fiber.ι_comp (joinVertexEvaluation X) y
+  rw [← cancel_mono (coneSpace X y).ι, Category.assoc, coneContraction_ι,
+    ι₁_comp_assoc, ι₁_joinVertexContraction, ← Category.assoc, he]
+  ext ⟨⟨n⟩⟩ s
+  exact (joinVertexDegeneracy_app_apply (X := X) (n := n) y).trans
+    (const_coneVertex_app_val y s).symm
 
 /-- The cone projection inherits the right fibration structure of the slice. -/
 instance rightFibration_coneπ [X.Quasicategory] : RightFibration (coneπ X y) := by
@@ -996,8 +978,7 @@ lemma lift_snd_coneContraction {Z : SSet.{u}} (G : Z ⊗ Δ[1] ⟶ (coneSpace X 
         (ι₁_app_fst s).symm ?_
       apply stdSimplex.objEquiv.injective
       refine (stdSimplex.objEquiv_objMk₁_zero n).trans ?_
-      ext i : 3
-      exact (ι₁_app_snd_apply s i).symm
+      exact (objEquiv_ι₁_app_snd s).symm
     have hc (s : (coneSpace X y : SSet.{u}) _⦋n⦌) :
         ((coneContraction y).app _ (s, stdSimplex.objMk₁.{u} (0 : Fin (n + 2)))).val =
           X.map (SimplexCategory.const ⦋n + 1⦌ ⦋0⦌ 0).op y := by
@@ -1021,12 +1002,11 @@ lemma lift_snd_coneContraction {Z : SSet.{u}} (G : Z ⊗ Δ[1] ⟶ (coneSpace X 
     congr 2
     refine Prod.ext rfl (stdSimplex.objEquiv.injective
       ((stdSimplex.minRetraction_comp_objMk₁.{u} j).trans ?_))
-    ext i : 3
-    simp only [stdSimplex.objEquiv_toOrderHom_apply, SimplexCategory.const_apply]
-    -- Restriction of a constant interval simplex is still constant.
-    exact ((congrArg (fun e : Δ[1] _⦋n⦌ ↦ e i)
-      (SSet.prod_map_snd Z Δ[1] (minRetraction j).op (ι₀.app _ z))).trans
-        (SSet.ι₀_app_snd_apply z _)).symm
+    refine (congrArg stdSimplex.objEquiv
+      (SSet.prod_map_snd Z Δ[1] (minRetraction j).op (ι₀.app _ z))).trans ?_ |>.symm
+    rw [stdSimplex.map_apply, Equiv.apply_symm_apply]
+    -- Precomposition of a constant interval simplex gives the same constant simplex.
+    exact congrArg (fun e : ⦋n⦌ ⟶ ⦋1⦌ ↦ minRetraction j ≫ e) (objEquiv_ι₀_app_snd z)
 
 variable {y}
 
@@ -1068,38 +1048,44 @@ lemma toConeSpace_coneπ : toConeSpace x y ≫ coneπ X y = SSet.const x := by
 
 variable (x y)
 
-/-- The fibre of the cone projection is the right mapping space. -/
-noncomputable def coneFiberIso :
-    (fiber (coneπ X y) x : SSet.{u}) ≅ (X.rightMappingSpace x y : SSet.{u}) where
-  hom := Subcomplex.lift ((fiber (coneπ X y) x).ι ≫ (coneSpace X y).ι) (by
-    rintro ⟨⟨n⟩⟩ _ ⟨s, rfl⟩
+private lemma coneFiber_range :
+    Subcomplex.range ((fiber (coneπ X y) x).ι ≫ (coneSpace X y).ι) =
+      Subcomplex.range (X.rightMappingSpace x y).ι := by
+  refine Eq.trans ?_ (Subfunctor.range_ι (X.rightMappingSpace x y)).symm
+  ext ⟨⟨n⟩⟩ σ
+  constructor
+  · rintro ⟨s, rfl⟩
     have hs := (mem_fiber_iff _ _ _).1 s.property
     rw [coneπ_app] at hs
-    exact (mem_rightMappingSpace_obj_iff _).2
-      ⟨hs, s.val.property⟩)
-  inv := fiber.lift (toConeSpace x y) (coneπ X y) x toConeSpace_coneπ
-  -- Both maps only package the same underlying simplex in the fibre and mapping subtypes.
-  hom_inv_id := by
-    rw [← cancel_mono (fiber (coneπ X y) x).ι, Category.assoc, fiber.lift_ι,
-      Category.id_comp, ← cancel_mono (coneSpace X y).ι, Category.assoc,
-      toConeSpace, Subcomplex.homOfLE_ι, Subcomplex.lift_ι]
-  inv_hom_id := by
-    rw [← cancel_mono (X.rightMappingSpace x y).ι, Category.assoc, Subcomplex.lift_ι,
-      ← Category.assoc, fiber.lift_ι, toConeSpace, Subcomplex.homOfLE_ι, Category.id_comp]
+    exact (mem_rightMappingSpace_obj_iff _).2 ⟨hs, (mem_coneSpace_obj_iff y _).1 s.val.property⟩
+  · intro hσ
+    have hσ := (mem_rightMappingSpace_obj_iff _).1 hσ
+    let s : (coneSpace X y : SSet.{u}) _⦋n⦌ :=
+      ⟨σ, (mem_coneSpace_obj_iff y σ).2 hσ.2⟩
+    refine ⟨⟨s, (mem_fiber_iff _ _ _).2 ?_⟩, rfl⟩
+    exact (coneπ_app y s).trans hσ.1
+
+/-- The fibre of the cone projection is the right mapping space. -/
+noncomputable def coneFiberIso :
+    (fiber (coneπ X y) x : SSet.{u}) ≅ (X.rightMappingSpace x y : SSet.{u}) :=
+  Subcomplex.isoOfRangeEq ((fiber (coneπ X y) x).ι ≫ (coneSpace X y).ι)
+    (X.rightMappingSpace x y).ι (coneFiber_range x y)
 
 /-- The cone fibre isomorphism commutes with the inclusions into the cone model. -/
 @[reassoc (attr := simp)]
 lemma coneFiberIso_hom_toConeSpace :
     (coneFiberIso x y).hom ≫ toConeSpace x y = (fiber (coneπ X y) x).ι := by
-  -- The two maps forget the same subtype membership proofs.
-  ext m s
-  rfl
+  rw [← cancel_mono (coneSpace X y).ι, Category.assoc, toConeSpace,
+    Subcomplex.homOfLE_ι]
+  exact Subcomplex.isoOfRangeEq_hom_comp _ _ _
 
 /-- The inverse cone fibre isomorphism commutes with the inclusions. -/
 @[reassoc (attr := simp)]
 lemma coneFiberIso_inv_ι :
-    (coneFiberIso x y).inv ≫ (fiber (coneπ X y) x).ι = toConeSpace x y :=
-  fiber.lift_ι _ _ _ _
+    (coneFiberIso x y).inv ≫ (fiber (coneπ X y) x).ι = toConeSpace x y := by
+  rw [← cancel_mono (coneSpace X y).ι, Category.assoc, toConeSpace,
+    Subcomplex.homOfLE_ι]
+  exact Subcomplex.isoOfRangeEq_inv_comp _ _ _
 
 /-- **The right mapping space `Hom^R_X(x, y)` is the fibre over `x` of the projection
 `X_{/y} ⟶ X`** of the slice over `y`. Through `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, an `n`-simplex

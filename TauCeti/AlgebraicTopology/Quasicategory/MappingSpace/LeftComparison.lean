@@ -103,7 +103,8 @@ lemma toMappingSpace_comp_ι :
   ext i : 3
   have hi : (SimplexCategory.δ (n := m) 0).toOrderHom i = i.succ := congrFun Fin.succAbove_zero i
   refine (toVertexJoin_app_apply n (e, f) i).trans ?_
-  -- The vertex map of a composite in `SimplexCategory` is the composite of vertex maps.
+  -- `comp_toOrderHom` cannot match: this composite lands in `vertexJoin.obj ⦋n⦌`,
+  -- while the vertex equation expects `⦋n + 1⦌`. Normalize that codomain and evaluate composition.
   change _ = (vertexJoin.map (stdSimplex.objEquiv f)).toOrderHom
     ((vertexJoinCollapse (stdSimplex.objEquiv e)).toOrderHom ((SimplexCategory.δ (n := m)
       0).toOrderHom i))

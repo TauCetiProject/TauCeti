@@ -33,6 +33,40 @@ namespace SSet
 
 variable {X : SSet.{u}}
 
+/-- Restriction of a final-shifted simplex to the face opposite its last vertex. -/
+def joinVertexProjection (X : SSet.{u}) : (joinVertex.op ⋙ X) ⟶ X where
+  app m := X.map (joinVertexInl m.unop).op
+  naturality m m' f := by
+    -- Normalize the composite functor and the shifted ordinals before rewriting naturality
+    -- of the face inclusion; its codomain is otherwise hidden inside the shifted object.
+    change X.map (joinVertex.map f.unop).op ≫ X.map (joinVertexInl m'.unop).op =
+      X.map (joinVertexInl m.unop).op ≫ X.map f
+    rw [← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← f.op_unop, ← op_comp,
+      joinVertexInl_comp_joinVertex_map]
+    rfl
+
+/-- Restriction of an initial-shifted simplex to the face opposite its initial vertex. -/
+def vertexJoinProjection (X : SSet.{u}) : (vertexJoin.op ⋙ X) ⟶ X where
+  app m := X.map (SimplexCategory.δ (n := m.unop.len) 0).op
+  naturality m m' f := by
+    obtain ⟨⟨a⟩⟩ := m
+    obtain ⟨⟨b⟩⟩ := m'
+    ext σ
+    have h := congrArg (fun g ↦ X.map g.op σ) (δ_zero_comp_vertexJoin_map f.unop)
+    exact (Functor.map_comp_apply X _ _ σ).symm.trans (h.trans (Functor.map_comp_apply X _ _ σ))
+
+/-- Componentwise evaluation of the final-shifted face projection. -/
+@[simp]
+lemma joinVertexProjection_app_apply {n : ℕ} (σ : X _⦋n + 1⦌) :
+    dsimp% (joinVertexProjection X).app (op ⦋n⦌) σ = X.map (joinVertexInl ⦋n⦌).op σ :=
+  (rfl)
+
+/-- Componentwise evaluation of the initial-shifted face projection. -/
+@[simp]
+lemma vertexJoinProjection_app_apply {n : ℕ} (σ : X _⦋n + 1⦌) :
+    dsimp% (vertexJoinProjection X).app (op ⦋n⦌) σ = X.map (SimplexCategory.δ (n := n) 0).op σ :=
+  (rfl)
+
 /-- Evaluation of a shifted simplex at its distinguished final vertex. -/
 def joinVertexEvaluation (X : SSet.{u}) :
     joinVertex.op ⋙ X ⟶ (Functor.const _).obj (X _⦋0⦌) where
@@ -96,6 +130,26 @@ lemma vertexJoinDegeneracy_app_apply {n : ℕ} (x : X _⦋0⦌) :
   rw [rev_map_const]
   rfl
 
+/-- Total degeneracy is a section of distinguished final-vertex evaluation. -/
+@[reassoc (attr := simp)]
+lemma joinVertexDegeneracy_evaluation :
+    joinVertexDegeneracy X ≫ joinVertexEvaluation X = 𝟙 _ := by
+  ext ⟨⟨n⟩⟩ x
+  change X.map (joinVertexInr ⦋n⦌).op
+    (X.map (SimplexCategory.const (joinVertex.obj ⦋n⦌) ⦋0⦌ 0).op x) = x
+  rw [← Functor.map_comp_apply, ← op_comp]
+  have h : joinVertexInr ⦋n⦌ ≫ SimplexCategory.const (joinVertex.obj ⦋n⦌) ⦋0⦌ 0 = 𝟙 _ :=
+    Subsingleton.elim _ _
+  rw [h, op_id, CategoryTheory.Functor.map_id, types_id_apply]
+
+/-- Total degeneracy is a section of distinguished initial-vertex evaluation. -/
+@[reassoc (attr := simp)]
+lemma vertexJoinDegeneracy_evaluation :
+    vertexJoinDegeneracy X ≫ vertexJoinEvaluation X = 𝟙 _ := by
+  exact (opFunctor.map_comp _ _).symm.trans
+    ((congrArg (fun f ↦ opFunctor.map f) (joinVertexDegeneracy_evaluation (X := X.op))).trans
+      (opFunctor.map_id _))
+
 variable (X) in
 /-- The contraction of `joinVertex.op ⋙ X` towards the last vertices: the simplex `(σ, e)` of
 `(joinVertex.op ⋙ X) ⊗ Δ[1]` goes to the restriction of `σ` along `joinVertexCollapse e`. -/
@@ -127,11 +181,12 @@ lemma joinVertexContraction_app_apply {n : ℕ}
 @[reassoc (attr := simp)]
 lemma ι₀_joinVertexContraction : ι₀ ≫ joinVertexContraction X = 𝟙 _ := by
   ext ⟨⟨n⟩⟩ σ
-  have he : stdSimplex.objEquiv (ι₀.app _ σ).2 = SimplexCategory.const ⦋n⦌ ⦋1⦌ 0 := by
-    ext i : 3
-    exact SSet.ι₀_app_snd_apply σ i
   have h := joinVertexContraction_app_apply (X := X) (n := n) (ι₀.app _ σ)
-  rw [he, joinVertexCollapse_const_zero, op_id, CategoryTheory.Functor.map_id] at h
+  -- Retain the shifted source in the coordinate equality before rewriting the component law.
+  have he : stdSimplex.objEquiv (ι₀.app _ σ).2 = SimplexCategory.const ⦋n⦌ ⦋1⦌ 0 :=
+    objEquiv_ι₀_app_snd σ
+  rw [he,
+    joinVertexCollapse_const_zero, op_id, CategoryTheory.Functor.map_id] at h
   exact h.trans (SSet.ι₀_app_fst σ)
 
 /-- The collapsing endpoint evaluates the final vertex and then takes its total degeneracy. -/
@@ -139,11 +194,12 @@ lemma ι₀_joinVertexContraction : ι₀ ≫ joinVertexContraction X = 𝟙 _ :
 lemma ι₁_joinVertexContraction :
     ι₁ ≫ joinVertexContraction X = joinVertexEvaluation X ≫ joinVertexDegeneracy X := by
   ext ⟨⟨n⟩⟩ σ
-  have he : stdSimplex.objEquiv (ι₁.app _ σ).2 = SimplexCategory.const ⦋n⦌ ⦋1⦌ 1 := by
-    ext i : 3
-    exact ι₁_app_snd_apply σ i
   have h := joinVertexContraction_app_apply (X := X) (n := n) (ι₁.app _ σ)
-  rw [he, joinVertexCollapse_const_one, op_comp, Functor.map_comp_apply] at h
+  -- Retain the shifted source in the coordinate equality before rewriting the component law.
+  have he : stdSimplex.objEquiv (ι₁.app _ σ).2 = SimplexCategory.const ⦋n⦌ ⦋1⦌ 1 :=
+    objEquiv_ι₁_app_snd σ
+  rw [he,
+    joinVertexCollapse_const_one, op_comp, Functor.map_comp_apply] at h
   exact h.trans (congrArg _ (congrArg _ (ι₁_app_fst σ)))
 
 variable (X) in
@@ -191,18 +247,15 @@ lemma ι₁_vertexJoinContraction : ι₁ ≫ vertexJoinContraction X = 𝟙 _ :
 @[reassoc (attr := simp)]
 lemma ι₀_vertexJoinContraction :
     ι₀ ≫ vertexJoinContraction X = vertexJoinEvaluation X ≫ vertexJoinDegeneracy X := by
-  ext ⟨⟨n⟩⟩ σ
-  have he : stdSimplex.objEquiv (ι₀.app _ σ).2 = SimplexCategory.const ⦋n⦌ ⦋1⦌ 0 := by
-    ext i : 3
-    exact ι₀_app_snd_apply σ i
-  have h := vertexJoinContraction_app_apply (X := X) (n := n) (ι₀.app _ σ)
-  rw [he, vertexJoinCollapse_const_zero, op_comp, Functor.map_comp_apply] at h
-  have hR : (vertexJoinEvaluation X ≫ vertexJoinDegeneracy X).app (op ⦋n⦌) σ =
-      X.map (SimplexCategory.const ⦋n + 1⦌ ⦋0⦌ 0).op
-        (X.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ 0).op σ) :=
-    (vertexJoinDegeneracy_app_apply (n := n) ((vertexJoinEvaluation X).app (op ⦋n⦌) σ)).trans
-      (congrArg _ (vertexJoinEvaluation_app_apply σ))
-  exact h.trans ((congrArg (fun τ ↦ X.map (SimplexCategory.const ⦋n + 1⦌ ⦋0⦌ 0).op
-    (X.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ 0).op τ)) (ι₀_app_fst σ)).trans hR.symm)
+  have he := lift_const_comp_opIso_inv (joinVertex.op ⋙ X.op) 0
+  -- Interval reversal sends the initial endpoint to the final endpoint of the opposite shift.
+  change ι₀ ≫ (vertexJoin.op ⋙ X) ◁ (stdSimplex.opIso ⦋1⦌).inv =
+    opFunctor.map (ι₁ : joinVertex.op ⋙ X.op ⟶ _) at he
+  exact (Category.assoc ι₀ ((vertexJoin.op ⋙ X) ◁ (stdSimplex.opIso ⦋1⦌).inv)
+    (opFunctor.map (joinVertexContraction X.op))).symm.trans
+      ((congrArg (· ≫ opFunctor.map (joinVertexContraction X.op)) he).trans
+        ((opFunctor.map_comp _ _).symm.trans
+          ((congrArg (fun f ↦ opFunctor.map f) (ι₁_joinVertexContraction (X := X.op))).trans
+            (opFunctor.map_comp _ _))))
 
 end SSet

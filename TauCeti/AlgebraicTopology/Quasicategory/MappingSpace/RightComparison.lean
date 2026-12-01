@@ -105,7 +105,8 @@ lemma toMappingSpace_comp_ι :
   have hi : (SimplexCategory.δ (Fin.last (m + 1))).toOrderHom i = i.castSucc :=
     Fin.succAbove_last_apply i
   refine (toJoinVertex_app_apply n (e, f) i).trans ?_
-  -- The vertex map of a composite in `SimplexCategory` is the composite of vertex maps.
+  -- `comp_toOrderHom` cannot match: the face has codomain `⦋m + 1⦌`, while the collapse
+  -- expects `joinVertex.obj ⦋m⦌`. Normalize these dependent ordinals and evaluate composition.
   change _ = (joinVertex.map (stdSimplex.objEquiv f)).toOrderHom
     ((joinVertexCollapse (stdSimplex.objEquiv e)).toOrderHom ((SimplexCategory.δ (Fin.last (m +
       1))).toOrderHom i))
