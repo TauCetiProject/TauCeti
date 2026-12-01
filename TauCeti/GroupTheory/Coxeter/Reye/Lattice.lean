@@ -330,6 +330,19 @@ theorem coe_latticeReflection_apply (i : Fin 10) (x : s.lattice) :
     (s.latticeReflection i x : M) = x + B x (s.reyeRoot i) • s.reyeRoot i := by
   simp [latticeReflection, Module.reflection_apply]
 
+/-- The reflection in `βᵢ` negates `βᵢ`. -/
+@[simp]
+theorem latticeReflection_self (i : Fin 10) :
+    s.latticeReflection i ⟨s.reyeRoot i, s.reyeRoot_mem_lattice i⟩ =
+      -⟨s.reyeRoot i, s.reyeRoot_mem_lattice i⟩ :=
+  Module.reflection_apply_self _
+
+/-- The reflection in `βᵢ` is an involution. -/
+@[simp]
+theorem latticeReflection_mul_self (i : Fin 10) :
+    s.latticeReflection i * s.latticeReflection i = 1 :=
+  mul_eq_one_iff_eq_inv.2 (Module.reflection_inv _).symm
+
 /-- The reflection of the lattice in `βᵢ` restricts to the reflection of the Reye lattice. -/
 @[simp]
 theorem latticeReflection_inclusion (i : Fin 10) (x : s.reyeLattice) :
@@ -351,7 +364,6 @@ theorem isLiftable_latticeReflection : reyeDiagram.IsLiftable s.latticeReflectio
   have hR : (s.reyeReflection i * s.reyeReflection j) ^ reyeDiagram i j = 1 := by
     simpa [CoxeterMatrix.toCoxeterSystem_simple] using
       congrArg s.reyeAction (reyeDiagram.toCoxeterSystem.simple_mul_simple_pow i j)
-  have := s.latticeBasis.isTorsionFree
   refine LinearEquiv.toLinearMap_injective (s.ext_reyeLattice (LinearMap.ext fun x ↦ ?_))
   simp [hpow, hR]
 
@@ -390,7 +402,6 @@ theorem eq_latticeAction_iff {g : s.lattice ≃ₗ[ℤ] s.lattice} {w : reyeDiag
       g (Submodule.inclusion s.reyeLattice_le_lattice x) =
         Submodule.inclusion s.reyeLattice_le_lattice (s.reyeAction w x) := by
   refine ⟨fun h x ↦ h ▸ s.latticeAction_inclusion w x, fun h ↦ ?_⟩
-  have := s.latticeBasis.isTorsionFree
   refine LinearEquiv.toLinearMap_injective (s.ext_reyeLattice (LinearMap.ext fun x ↦ ?_))
   simp [h]
 

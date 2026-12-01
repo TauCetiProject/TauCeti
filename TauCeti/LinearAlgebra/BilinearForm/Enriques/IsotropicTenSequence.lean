@@ -361,6 +361,9 @@ theorem coe_latticeBasis_castSucc (i : Fin 9) :
 theorem coe_latticeBasis_nine : (s.latticeBasis 9 : M) = s.δ := by
   simp [latticeBasis, latticeBasisVec_nine]
 
+/-- The lattice spanned by the sequence is free, with basis `f₁, …, f₉, δ`. -/
+instance : Module.Free ℤ s.lattice := .of_basis s.latticeBasis
+
 theorem reyeLattice_le_lattice : s.reyeLattice ≤ s.lattice :=
   span_le.2 (Set.range_subset_iff.2 s.reyeRoot_mem_lattice)
 
