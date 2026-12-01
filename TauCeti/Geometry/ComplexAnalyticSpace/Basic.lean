@@ -275,16 +275,19 @@ theorem isComplexAnalyticSpace_iff_exists_isOpenImmersion
   refine ⟨fun hX x ↦ ?_, fun hX ↦ (isComplexAnalyticSpace_iff X).mpr fun x ↦ ?_⟩
   · obtain ⟨W, hxW, n, U, J, hJ, ⟨e⟩⟩ := (isComplexAnalyticSpace_iff X).mp hX x
     let p : (Over.mk (X.left.ofRestrict W.isOpenEmbedding ≫ X.hom)).left := ⟨x, hxW⟩
-    -- The points of a composite are the composite of the maps on points.
-    have hz : e.inv.left.base (e.hom.left.base p) = p :=
-      congrArg (fun φ ↦ φ.left.base p) e.hom_inv_id
+    have hz : e.inv.left.base (e.hom.left.base p) = p := by
+      rw [← ConcreteCategory.comp_apply, ← LocallyRingedSpace.comp_base, ← Over.comp_left,
+        e.hom_inv_id, Over.id_left, LocallyRingedSpace.id_toHom, PresheafedSpace.id_base,
+        ConcreteCategory.id_apply]
     refine ⟨n, U, J, hJ, e.inv ≫ Over.homMk (X.left.ofRestrict W.isOpenEmbedding) rfl, ?_,
       e.hom.left.base p, ?_⟩
     · exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
         (e.inv.left ≫ X.left.ofRestrict W.isOpenEmbedding))
-    · -- The point of `X` is the image of the point `⟨x, hxW⟩` of its restriction to `W`.
-      change (X.left.ofRestrict W.isOpenEmbedding).base (e.inv.left.base _) = x
-      rw [hz]
+    · simp only [Over.comp_left, Over.homMk_left, LocallyRingedSpace.comp_base,
+        ConcreteCategory.comp_apply, hz]
+      -- The points of the restriction of `X` to `W` are the subtype `W`, on which `ofRestrict` is
+      -- `Subtype.val` by definition. Mathlib states this only for presheafed spaces
+      -- (`PresheafedSpace.ofRestrict_base`), and rewriting with it here is not type-correct.
       rfl
   · obtain ⟨n, U, J, hJ, F, hF, hx⟩ := hX x
     let W : Opens X.left := ⟨Set.range F.left.base, hF.base_open.isOpen_range⟩
