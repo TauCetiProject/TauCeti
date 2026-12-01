@@ -23,8 +23,9 @@ half-space atlas `TauCeti.closedBallSublevelChartedSpace` and the metric
 The function `x ↦ ‖x - c‖²` has derivative `v ↦ 2 ⟪x - c, v⟫`
 (`TauCeti.hasFDerivAt_norm_sq_sub`), gradient `2 (x - c)`
 (`TauCeti.Manifold.fromTangentSpace_mgradient_norm_sub_sq_model_space`) and Hessian `2 g`
-(`TauCeti.Manifold.hessian_norm_sub_sq_model_space`). At a boundary point `x`, where
-`‖x - c‖ = R` (`TauCeti.norm_sub_eq_of_mem_boundary_closedBallSublevel`), this gives:
+(`TauCeti.Manifold.hessian_norm_sub_sq_model_space`). The boundary of `D(c, R)` is the
+sphere `{‖x - c‖ = R}` (`TauCeti.boundary_closedBallSublevel`), and at a boundary point `x` this
+gives:
 
 * `dj(ν_in) = -(x - c) / R` (`TauCeti.mfderiv_inwardUnitNormal_closedBallSublevel`);
 * `II = h / R` for the induced metric `h` of the boundary sphere
@@ -105,16 +106,24 @@ theorem isContMDiffRiemannianBundle_closedBallSublevel :
   ⟨(closedBallSublevelMetric c hR hn).inner, (closedBallSublevelMetric c hR hn).contMDiff,
     fun _ _ _ ↦ rfl⟩
 
-/-- **The boundary of `D(c, R)` is the sphere of radius `R` about `c`:** a boundary point `x`
-has `‖x - c‖ = R`. -/
+/-- **The boundary of `D(c, R)` is the sphere of radius `R` about `c`.** For its half-space
+atlas, the manifold boundary of the closed ball `D(c, R)` consists of its points with
+`‖x - c‖ = R`. -/
+theorem boundary_closedBallSublevel :
+    letI := closedBallSublevelChartedSpace c hR hn
+    (𝓡∂ (n + 1)).boundary {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)} =
+      {x : {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)} | ‖(x : E) - c‖ = R} := by
+  rw [boundary_scalarRegularSublevel (isRegularValue_norm_sub_sq c (pow_ne_zero 2 hR.ne')) hn
+    le_rfl ((contMDiff_norm_sub_sq c).of_le ENat.LEInfty.out)]
+  ext x
+  exact pow_left_inj₀ (norm_nonneg _) hR.le two_ne_zero
+
+/-- A boundary point `x` of the closed ball `D(c, R)` lies on the sphere: `‖x - c‖ = R`. -/
 theorem norm_sub_eq_of_mem_boundary_closedBallSublevel
     (q : letI := closedBallSublevelChartedSpace c hR hn
       (𝓡∂ (n + 1)).boundary {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)}) :
-    ‖((q : {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)}) : E) - c‖ = R := by
-  have h := (Set.ext_iff.1 (boundary_scalarRegularSublevel
-    (isRegularValue_norm_sub_sq c (pow_ne_zero 2 hR.ne')) hn le_rfl
-    ((contMDiff_norm_sub_sq c).of_le ENat.LEInfty.out)) q).1 q.property
-  exact (pow_left_inj₀ (norm_nonneg _) hR.le two_ne_zero).1 h
+    ‖((q : {x : E | ‖x - c‖ ^ (2 : ℕ) ≤ R ^ (2 : ℕ)}) : E) - c‖ = R :=
+  (Set.ext_iff.1 (boundary_closedBallSublevel c hR hn) q).1 q.property
 
 /-- **The inward unit normal of `D(c, R)`.** The differential of the inclusion `j` maps the
 inward unit normal at a boundary point `x` to `-(x - c) / R`. -/
