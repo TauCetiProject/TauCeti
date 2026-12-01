@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Group.Int.Defs
+import Mathlib.Tactic.Abel
 
 /-!
 # Integer characters with comparable kernels
@@ -19,6 +20,10 @@ choosing a basis or extending scalars to a field.
 If a vector lies outside the common kernel of two characters, any character vanishing
 on that kernel and at the vector also vanishes on the kernel of the contracted
 character `f v • g - g v • f`.
+
+If the value `ψ g` of an integer character at `g` divides all its values, then
+`s ↦ s - (ψ s / ψ g) • g` is a retraction of the group onto the kernel of `ψ`
+(`AddMonoidHom.kerRetraction`).
 
 ## Attribution
 
@@ -105,5 +110,33 @@ theorem ker_zsmul_sub_zsmul_le_of_inf_ker_le (f g m : A →+ ℤ) (v : A)
     apply step g f hg (by simpa only [inf_comm] using hm)
     exact (hcontract g f x).mpr ((hcontract f g x).mp hx).symm
   · exact step f g hf hm
+
+section Retraction
+
+variable {G : Type*} [AddCommGroup G] (ψ : G →+ ℤ) (g : G) (hg : ∀ h, ψ g ∣ ψ h)
+
+/-- The retraction `s ↦ s - (ψ s / ψ g) • g` of `G` onto the kernel of an integer character `ψ`
+along `g`, when `ψ g` divides every value of `ψ`. When `ψ = 0` it is the identity. -/
+def kerRetraction : G →+ ψ.ker where
+  toFun s := ⟨s - (ψ s / ψ g) • g, by
+    rw [mem_ker, map_sub, map_zsmul, smul_eq_mul, Int.ediv_mul_cancel (hg s), sub_self]⟩
+  map_zero' := by ext; simp
+  map_add' s t := by
+    ext
+    simp only [map_add, Int.add_ediv_of_dvd_left (hg s), add_zsmul, AddSubgroup.coe_add]
+    abel
+
+@[simp]
+theorem coe_kerRetraction (s : G) : (ψ.kerRetraction g hg s : G) = s - (ψ s / ψ g) • g :=
+  (rfl)
+
+/-- The retraction fixes the elements of the kernel. -/
+@[simp]
+theorem kerRetraction_coe (k : ψ.ker) : ψ.kerRetraction g hg k = k := by
+  ext
+  have hk : ψ k = 0 := k.property
+  simp [hk]
+
+end Retraction
 
 end AddMonoidHom

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Hom.Int
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
 public import TauCeti.RingTheory.NovikovSeries.Grading
+public import TauCeti.RingTheory.NovikovSeries.Matrix
 
 /-!
 # The finite parity complex of an index-graded Novikov matrix
@@ -33,12 +35,13 @@ moved to degree `0` by the deck monomial `e^(-(d / ψ g) g)`, and restricted to 
 (`TauCeti.NovikovSeries.shiftToKer_mul`), since the lifts `(d / ψ g) g` of degrees add. The
 **parity matrix** of `D` (`TauCeti.NovikovSeries.parityMatrix`) applies it to each entry `D i k`
 in its degree `deg i + 1 - deg k`. Its square vanishes when `D * D = 0`
-(`TauCeti.NovikovSeries.parityMatrix_mul_self`). When every index is even it raises the parity of
-the degrees by one (`TauCeti.NovikovSeries.parityMatrix_degree`), so it is the differential of a
-two-periodic complex of free `Nov(R, K, N|K)`-modules, with even and odd terms spanned by the
-generators of even and odd degree (`TauCeti.NovikovSeries.parityComplex`). This is the finite
-based parity complex whose torsion, read in the field components of the total quotient ring of
-`Nov(R, K, N|K)`, is the Floer–Novikov torsion of a symplectomorphism.
+(`TauCeti.NovikovSeries.parityMatrix_mul_self_eq_zero`). When every index is even it raises the
+parity of the degrees by one (`TauCeti.NovikovSeries.parityMatrix_degree`), so it is the
+differential of a two-periodic complex of free `Nov(R, K, N|K)`-modules, with even and odd terms
+spanned by the generators of even and odd degree (`TauCeti.NovikovSeries.parityComplex`). This
+finite based parity complex is intended as the input to the Floer–Novikov torsion of a
+symplectomorphism, read in the field components of the total quotient ring of `Nov(R, K, N|K)`;
+this file does not construct the torsion.
 
 The choices behind the parity complex change it as follows.
 
@@ -46,38 +49,39 @@ The choices behind the parity complex change it as follows.
   `s i` changes its degree by `ψ (s i)` and conjugates `D` by the diagonal monomials `e^(s i)`.
   The parity matrix is then conjugated by the monomials `e^(ρ (s i))`, where
   `ρ : H →+ K`, `ρ s = s - (ψ s / ψ g) g`, is the retraction onto `K` along `g`
-  (`TauCeti.NovikovSeries.kerRetraction`, `TauCeti.NovikovSeries.parityMatrix_liftChange`). So
-  the parity complexes are isomorphic, by an isomorphism rescaling each basis vector by a deck
+  (`AddMonoidHom.kerRetraction`, `TauCeti.NovikovSeries.parityMatrix_diagonal_mul_mul_diagonal`).
+  So the parity complexes are isomorphic, by an isomorphism rescaling each basis vector by a deck
   monomial (`TauCeti.NovikovSeries.parityComplexLiftChangeIso`).
 * **The generator `g`.** Replacing `g` by `-g` changes nothing
   (`TauCeti.NovikovSeries.parityMatrix_neg`). Replacing it by `g + k₀` with `k₀ ∈ K`, the other
   choice with the same index, multiplies the entry `(i, k)` by the monomial
   `e^(-(j k₀))` with `j = (deg i + 1 - deg k) / ψ g`
   (`TauCeti.NovikovSeries.parityMatrix_add_ker`). With degrees in a fundamental interval
-  `0 ≤ deg i < ψ g`, `j` is `0` except on the entries wrapping around the interval, where it is
-  `-1`, so this is not a change of basis in general: it is the deck ambiguity of the torsion.
+  `0 ≤ deg i < ψ g`, `j` is `0` except on the entries wrapping around the interval, with
+  `deg i = ψ g - 1` and `deg k = 0`, where it is `1` and the factor is `e^(-k₀)`. So this is not
+  a change of basis in general: it is the deck ambiguity of the torsion.
 * **The order of the generators.** Reindexing the generators reindexes the parity matrix
   (`TauCeti.NovikovSeries.parityMatrix_submatrix`).
 
-When `ψ = 0`, every `g` qualifies and the parity matrix raises the integer degrees by one
-(`TauCeti.NovikovSeries.parityMatrix_degree_of_eq_zero`): it is then the differential of a
-finite integer-graded complex, and the parity complex is that complex with degrees read modulo
-two.
+When `ψ = 0`, every `g` qualifies and a nonzero entry of the parity matrix raises the integer
+degrees by one (`TauCeti.NovikovSeries.parityMatrix_degree_of_eq_zero`): the parity matrix
+satisfies the degree condition of an integer-graded differential, whose degrees the parity
+complex reads modulo two.
 
 ## Main definitions
 
 * `TauCeti.NovikovSeries.shiftToKer ψ g d`: a series of degree `d` moved to degree `0` and
   restricted to `ker ψ`.
-* `TauCeti.NovikovSeries.kerRetraction ψ g hg`: the retraction `H →+ ker ψ` along `g`.
 * `TauCeti.NovikovSeries.parityMatrix ψ g deg D`: the parity matrix of an index-graded matrix.
 * `TauCeti.NovikovSeries.parityComplex`: the finite based parity complex over `Nov(R, K, N|K)`.
 
 ## Main results
 
 * `TauCeti.NovikovSeries.shiftToKer_mul`: `shiftToKer` is multiplicative on homogeneous series.
-* `TauCeti.NovikovSeries.parityMatrix_mul_self`: the parity matrix squares to zero.
+* `TauCeti.NovikovSeries.parityMatrix_mul_self_eq_zero`: the parity matrix squares to zero.
 * `TauCeti.NovikovSeries.parityMatrix_degree`: for even indices it changes the parity of degrees.
-* `TauCeti.NovikovSeries.parityMatrix_liftChange`, `TauCeti.NovikovSeries.parityMatrix_neg`,
+* `TauCeti.NovikovSeries.parityMatrix_diagonal_mul_mul_diagonal`,
+  `TauCeti.NovikovSeries.parityMatrix_neg`,
   `TauCeti.NovikovSeries.parityMatrix_add_ker`, `TauCeti.NovikovSeries.parityMatrix_submatrix`:
   the parity matrix under changes of the reference lifts, of the generator `g`, and of the order
   of the generators.
@@ -112,8 +116,8 @@ section ShiftToKer
 
 /-- Move a Novikov series of `ψ`-degree `d` to degree `0` by the deck monomial
 `e^(-(d / ψ g) g)`, and restrict it to the kernel of `ψ`. On series of degree `d` with `ψ g ∣ d`
-this identifies the homogeneous series of degree `d` with the Novikov series on `ker ψ`; its
-coefficient at `k` is the coefficient at `(d / ψ g) g + k` (`coeff_shiftToKer`). -/
+this sends the homogeneous series of degree `d` to Novikov series on `ker ψ`; its coefficient at
+`k` is the coefficient at `(d / ψ g) g + k` (`coeff_shiftToKer`). -/
 def shiftToKer (g : H) (d : ℤ) :
     NovikovSeries R H N →+ NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) :=
   (comap ψ.ker.subtype (exists_period_rescale_subtype ψ.ker)
@@ -196,38 +200,15 @@ section Retraction
 
 variable (g : H) (hg : ∀ h, ψ g ∣ ψ h)
 
-/-- The retraction `ρ s = s - (ψ s / ψ g) g` of `H` onto `ker ψ` along `g`, when the index
-`ψ g` divides every index. It is the deck transformation `e^s` read on `ker ψ` after moving to
-degree `0`: `shiftToKer` sends `e^s` to `e^(ρ s)` (`shiftToKer_single`). -/
-def kerRetraction : H →+ ψ.ker where
-  toFun s := ⟨s - (ψ s / ψ g) • g, by
-    rw [AddMonoidHom.mem_ker, map_sub, map_zsmul, smul_eq_mul, Int.ediv_mul_cancel (hg s),
-      sub_self]⟩
-  map_zero' := by ext; simp
-  map_add' s t := by
-    ext
-    simp only [map_add, Int.add_ediv_of_dvd_left (hg s), add_smul, AddSubgroup.coe_add]
-    abel
-
-@[simp]
-theorem coe_kerRetraction (s : H) : (kerRetraction ψ g hg s : H) = s - (ψ s / ψ g) • g :=
-  (rfl)
-
-/-- The retraction fixes the elements of `ker ψ`. -/
-@[simp]
-theorem kerRetraction_coe (k : ψ.ker) : kerRetraction ψ g hg k = k := by
-  ext
-  have hk : ψ k = 0 := k.property
-  simp [hk]
-
 /-- Multiplying a series of degree `d` by the monomial `r e^s` multiplies its shift to
-`ker ψ` by `r e^(ρ s)`. -/
+`ker ψ` by `r e^(ρ s)`, for the retraction `ρ` of `H` onto `ker ψ` along `g`
+(`AddMonoidHom.kerRetraction`). -/
 theorem shiftToKer_single_mul (s : H) (r : R) (d : ℤ) (a : NovikovSeries R H N) :
     shiftToKer ψ g (ψ s + d) (single s r * a) =
-      single (kerRetraction ψ g hg s) r * shiftToKer ψ g d a := by
+      single (ψ.kerRetraction g hg s) r * shiftToKer ψ g d a := by
   ext k
-  simp only [coeff_shiftToKer, coeff_single_mul, coe_kerRetraction, AddSubgroup.coe_add,
-    AddSubgroup.coe_neg, Int.add_ediv_of_dvd_left (hg s), add_smul]
+  simp only [coeff_shiftToKer, coeff_single_mul, AddMonoidHom.coe_kerRetraction,
+    AddSubgroup.coe_add, AddSubgroup.coe_neg, Int.add_ediv_of_dvd_left (hg s), add_smul]
   congr 2
   abel
 
@@ -235,14 +216,14 @@ theorem shiftToKer_single_mul (s : H) (r : R) (d : ℤ) (a : NovikovSeries R H N
 to `ker ψ` by `r e^(ρ s)`. -/
 theorem shiftToKer_mul_single (s : H) (r : R) (d : ℤ) (a : NovikovSeries R H N) :
     shiftToKer ψ g (d + ψ s) (a * single s r) =
-      shiftToKer ψ g d a * single (kerRetraction ψ g hg s) r := by
+      shiftToKer ψ g d a * single (ψ.kerRetraction g hg s) r := by
   rw [add_comm, mul_comm, shiftToKer_single_mul ψ g hg, mul_comm]
 
 /-- The deck monomial `r e^s` is shifted to the monomial `r e^(ρ s)` of `ker ψ`. -/
 @[simp]
 theorem shiftToKer_single (s : H) (r : R) :
     shiftToKer ψ g (ψ s) (single s r : NovikovSeries R H N) =
-      single (kerRetraction ψ g hg s) r := by
+      single (ψ.kerRetraction g hg s) r := by
   simpa using shiftToKer_single_mul ψ g hg s r 0 1
 
 end Retraction
@@ -288,7 +269,7 @@ variable {ψ g deg D}
 /-- **The parity matrix squares to zero.** If `ψ g` divides every index, the entries of `D` are
 homogeneous of degree `deg i + 1 - deg k`, and `D * D = 0`, then the square of the parity matrix
 vanishes. -/
-theorem parityMatrix_mul_self [Fintype ι] (hg : ∀ h, ψ g ∣ ψ h)
+theorem parityMatrix_mul_self_eq_zero [Fintype ι] (hg : ∀ h, ψ g ∣ ψ h)
     (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (hDD : D * D = 0) :
     parityMatrix ψ g deg D * parityMatrix ψ g deg D = 0 := by
   ext i k
@@ -325,7 +306,7 @@ theorem parityMatrix_degree (hψ : ∀ h, Even (ψ h))
   exact (sub_eq_zero.1 h2).symm
 
 /-- When `ψ = 0`, a nonzero entry of the parity matrix raises the integer degree by one: the
-parity matrix is the differential of a finite integer-graded complex. -/
+parity matrix satisfies the degree condition of an integer-graded differential. -/
 theorem parityMatrix_degree_of_eq_zero (hψ : ψ = 0)
     (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (i k : ι)
     (h : parityMatrix ψ g deg D i k ≠ 0) : deg k = deg i + 1 := by
@@ -336,26 +317,6 @@ theorem parityMatrix_degree_of_eq_zero (hψ : ψ = 0)
 end ParityMatrix
 
 section LiftChange
-
-/-- The diagonal matrices of the monomials `e^(-t i)` and `e^(t i)` are inverse to each other. -/
-private theorem diagonal_single_neg_mul_diagonal_single {ι G : Type*} [Fintype ι] [DecidableEq ι]
-    [AddCommGroup G] {M : G →+ ℝ} (t : ι → G) :
-    (diagonal fun i ↦ (single (-t i) (1 : R) : NovikovSeries R G M)) *
-      diagonal (fun i ↦ single (t i) 1) = 1 := by
-  rw [diagonal_mul_diagonal, ← diagonal_one]
-  congr 1
-  ext1 i
-  rw [single_mul_single, neg_add_cancel, mul_one, single_zero_one]
-
-/-- The diagonal matrices of the monomials `e^(t i)` and `e^(-t i)` are inverse to each other. -/
-private theorem diagonal_single_mul_diagonal_single_neg {ι G : Type*} [Fintype ι] [DecidableEq ι]
-    [AddCommGroup G] {M : G →+ ℝ} (t : ι → G) :
-    (diagonal fun i ↦ (single (t i) (1 : R) : NovikovSeries R G M)) *
-      diagonal (fun i ↦ single (-t i) 1) = 1 := by
-  rw [diagonal_mul_diagonal, ← diagonal_one]
-  congr 1
-  ext1 i
-  rw [single_mul_single, add_neg_cancel, mul_one, single_zero_one]
 
 variable {ι : Type*} {g : H} (hg : ∀ h, ψ g ∣ ψ h) {deg : ι → ℤ}
   {D : Matrix ι ι (NovikovSeries R H N)} (s : ι → H)
@@ -377,7 +338,8 @@ theorem diagonal_mul_mul_diagonal_mem_gradeBy [Fintype ι] [DecidableEq ι]
   ring
 
 /-- Conjugating by the diagonal monomials `e^(s i)` keeps the square of `D` zero. -/
-theorem diagonal_mul_mul_diagonal_mul_self [Fintype ι] [DecidableEq ι] (hDD : D * D = 0) :
+theorem diagonal_mul_mul_diagonal_mul_self_eq_zero [Fintype ι] [DecidableEq ι]
+    (hDD : D * D = 0) :
     (diagonal (fun i ↦ single (s i) (1 : R)) * D * diagonal fun k ↦ single (-s k) 1) *
       (diagonal (fun i ↦ single (s i) (1 : R)) * D * diagonal fun k ↦ single (-s k) 1) = 0 := by
   simp only [Matrix.mul_assoc]
@@ -388,19 +350,19 @@ theorem diagonal_mul_mul_diagonal_mul_self [Fintype ι] [DecidableEq ι] (hDD : 
 /-- **Change of reference lifts.** Moving the reference lift of each generator `i` by the deck
 transformation `s i` conjugates the parity matrix by the diagonal monomials `e^(ρ (s i))` of
 `ker ψ`, for the retraction `ρ` of `H` onto `ker ψ` along `g`. -/
-theorem parityMatrix_liftChange [Fintype ι] [DecidableEq ι] :
+theorem parityMatrix_diagonal_mul_mul_diagonal [Fintype ι] [DecidableEq ι] :
     parityMatrix ψ g (fun i ↦ deg i + ψ (s i))
         (diagonal (fun i ↦ single (s i) (1 : R)) * D * diagonal fun k ↦ single (-s k) 1) =
-      diagonal (fun i ↦ single (kerRetraction ψ g hg (s i)) (1 : R)) * parityMatrix ψ g deg D *
-        diagonal fun k ↦ single (-kerRetraction ψ g hg (s k)) 1 := by
+      diagonal (fun i ↦ single (ψ.kerRetraction g hg (s i)) (1 : R)) * parityMatrix ψ g deg D *
+        diagonal fun k ↦ single (-ψ.kerRetraction g hg (s k)) 1 := by
   ext i k : 1
   have hdeg : deg i + ψ (s i) + 1 - (deg k + ψ (s k)) =
       ψ (s i) + (deg i + 1 - deg k + ψ (-s k)) := by
     rw [map_neg]
     ring
-  rw [parityMatrix_apply, mul_diagonal, diagonal_mul, mul_diagonal, diagonal_mul, hdeg,
-    mul_assoc, shiftToKer_single_mul ψ g hg, shiftToKer_mul_single ψ g hg, map_neg,
-    parityMatrix_apply, mul_assoc]
+  simp only [parityMatrix_apply, mul_diagonal, diagonal_mul, hdeg, mul_assoc,
+    shiftToKer_single_mul ψ g hg, shiftToKer_mul_single ψ g hg]
+  rw [map_neg]
 
 end LiftChange
 
@@ -424,15 +386,26 @@ abbrev parityComplex :
     HomologicalComplex (ModuleCat (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)))
       (ComplexShape.up (ZMod 2)) :=
   gradedMatrixComplex (fun i ↦ (deg i : ZMod 2)) (parityMatrix ψ g deg D)
-    (parityMatrix_degree hψ hD) (parityMatrix_mul_self hg hD hDD)
+    (parityMatrix_degree hψ hD) (parityMatrix_mul_self_eq_zero hg hD hDD)
 
 variable [DecidableEq ι] (s : ι → H)
 
 omit [Fintype ι] [DecidableEq ι] in
 include hψ in
 /-- Moving the reference lift by `s i` does not change the parity of the degree of `i`. -/
-theorem intCast_deg_add_eq (i : ι) : ((deg i + ψ (s i) : ℤ) : ZMod 2) = deg i := by
+theorem intCast_add_index_eq_zmod_two (i : ι) : ((deg i + ψ (s i) : ℤ) : ZMod 2) = deg i := by
   rw [Int.cast_add, (ZMod.intCast_eq_zero_iff_even).2 (hψ (s i)), add_zero]
+
+omit [Fintype ι] in
+include hψ in
+/-- A diagonal matrix only joins a generator to itself, so its nonzero entries join generators
+of the same parity before and after moving the reference lifts by `s`. -/
+private theorem intCast_deg_eq_of_diagonal_ne_zero {α : Type*} [Zero α] {t : ι → α} {i k : ι}
+    (h : diagonal t i k ≠ 0) :
+    ((deg k : ℤ) : ZMod 2) = ((deg i + ψ (s i) : ℤ) : ZMod 2) ∧
+      ((deg k + ψ (s k) : ℤ) : ZMod 2) = deg i := by
+  obtain rfl : i = k := of_not_not fun hik ↦ h (diagonal_apply_ne _ hik)
+  exact ⟨(intCast_add_index_eq_zmod_two ψ hψ s i).symm, intCast_add_index_eq_zmod_two ψ hψ s i⟩
 
 /-- **Change of reference lifts.** Moving the reference lift of each generator `i` by the deck
 transformation `s i` gives an isomorphic parity complex: the isomorphism sends the basis vector
@@ -442,17 +415,15 @@ def parityComplexLiftChangeIso :
     parityComplex ψ g (fun i ↦ deg i + ψ (s i))
         (diagonal (fun i ↦ single (s i) (1 : R)) * D * diagonal fun k ↦ single (-s k) 1)
         hg hψ (diagonal_mul_mul_diagonal_mem_gradeBy ψ s hD)
-        (diagonal_mul_mul_diagonal_mul_self s hDD) ≅
+        (diagonal_mul_mul_diagonal_mul_self_eq_zero s hDD) ≅
       parityComplex ψ g deg D hg hψ hD hDD where
-  hom := gradedMatrixComplexHom (diagonal fun i ↦ single (kerRetraction ψ g hg (s i)) 1)
-    (fun i k h ↦ by
-      rw [← of_not_not fun hik ↦ h (diagonal_apply_ne _ hik), intCast_deg_add_eq ψ hψ s])
-    (by rw [parityMatrix_liftChange ψ hg s, Matrix.mul_assoc,
+  hom := gradedMatrixComplexHom (diagonal fun i ↦ single (ψ.kerRetraction g hg (s i)) 1)
+    (fun _ _ h ↦ (intCast_deg_eq_of_diagonal_ne_zero ψ hψ s h).1)
+    (by rw [parityMatrix_diagonal_mul_mul_diagonal ψ hg s, Matrix.mul_assoc,
       diagonal_single_neg_mul_diagonal_single, Matrix.mul_one])
-  inv := gradedMatrixComplexHom (diagonal fun i ↦ single (-kerRetraction ψ g hg (s i)) 1)
-    (fun i k h ↦ by
-      rw [← of_not_not fun hik ↦ h (diagonal_apply_ne _ hik), intCast_deg_add_eq ψ hψ s])
-    (by rw [parityMatrix_liftChange ψ hg s, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+  inv := gradedMatrixComplexHom (diagonal fun i ↦ single (-ψ.kerRetraction g hg (s i)) 1)
+    (fun _ _ h ↦ (intCast_deg_eq_of_diagonal_ne_zero ψ hψ s h).2)
+    (by rw [parityMatrix_diagonal_mul_mul_diagonal ψ hg s, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
       diagonal_single_neg_mul_diagonal_single, Matrix.one_mul])
   hom_inv_id := by
     rw [gradedMatrixComplexHom_comp]
@@ -469,17 +440,16 @@ theorem parityComplexLiftChangeIso_hom_f_basis (a : ZMod 2)
     (i : {i // ((deg i + ψ (s i) : ℤ) : ZMod 2) = a}) :
     ((parityComplexLiftChangeIso ψ hg hψ hD hDD s).hom.f a).hom
         (gradedMatrixComplexBasis _ _ _ _ a i) =
-      (single (kerRetraction ψ g hg (s i)) 1 : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) •
+      (single (ψ.kerRetraction g hg (s i)) 1 : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) •
         gradedMatrixComplexBasis (fun i ↦ (deg i : ZMod 2)) (parityMatrix ψ g deg D) _ _ a
-          ⟨i, (intCast_deg_add_eq ψ hψ s i).symm.trans i.property⟩ := by
+          ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).symm.trans i.property⟩ := by
   rw [parityComplexLiftChangeIso, gradedMatrixComplexHom_f_basis,
-    Finset.sum_eq_single ⟨i, (intCast_deg_add_eq ψ hψ s i).symm.trans i.property⟩]
+    Finset.sum_eq_single ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).symm.trans i.property⟩]
   · rw [diagonal_apply_eq]
   · intro k _ hk
     rw [diagonal_apply_ne _ fun h ↦ hk (Subtype.ext h.symm)]
     exact zero_smul (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))
-      (gradedMatrixComplexBasis (fun i ↦ (deg i : ZMod 2)) (parityMatrix ψ g deg D)
-        (parityMatrix_degree hψ hD) (parityMatrix_mul_self hg hD hDD) a k)
+      (A := (parityComplex ψ g deg D hg hψ hD hDD).X a) _
   · simp
 
 end ParityComplex
