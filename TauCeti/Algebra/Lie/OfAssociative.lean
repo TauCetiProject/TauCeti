@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
@@ -58,6 +59,8 @@ If `x * x = c • 1` is a scalar, then `ad x` satisfies the cubic `(ad x)³ = 4 
   of the left-regular action and right multiplication.
 * `LieAlgebra.ker_ad_eq_centralizer`: the kernel of `ad x` is the centralizer of `x`.
 * `LieAlgebra.ad_comp_ad`: `ad x ∘ ad y` expanded into left and right multiplications.
+* `LieAlgebra.mul_mem_eigenspace_ad_add`, `LieAlgebra.eigenspace_ad_mul_le`: `ad a` is a
+  derivation of the product, so the eigenvalues of `ad a` add on products.
 * `LieAlgebra.ad_pow_three_eq_smul_ad`: `(ad x)³ = 4 c • ad x` when `x * x = c • 1`.
 * `LieSubalgebra.ad_pow_three_eq_smul_ad`: the same cubic for `ad x` on a Lie subalgebra.
 * `LieSubalgebra.commute_coe_iff`: two elements of a Lie subalgebra of `A` commute in `A` exactly
@@ -172,6 +175,21 @@ theorem ad_comp_ad (x y : A) :
   simp only [LinearMap.comp_apply, ad_apply, Ring.lie_def, LinearMap.add_apply,
     LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply]
   noncomm_ring
+
+/-- **The adjoint operators of an associative algebra are derivations of the product**, so their
+eigenvalues add on products: if `x` and `y` are eigenvectors of `ad a` of eigenvalues `μ` and `ν`,
+then `x * y` is one of eigenvalue `μ + ν`. -/
+theorem mul_mem_eigenspace_ad_add {a x y : A} {μ ν : R} (hx : x ∈ (ad R A a).eigenspace μ)
+    (hy : y ∈ (ad R A a).eigenspace ν) : x * y ∈ (ad R A a).eigenspace (μ + ν) := by
+  rw [Module.End.mem_eigenspace_iff, ad_apply, Ring.lie_def] at hx hy ⊢
+  calc a * (x * y) - x * y * a = (a * x - x * a) * y + x * (a * y - y * a) := by noncomm_ring
+    _ = (μ + ν) • (x * y) := by rw [hx, hy, smul_mul_assoc, mul_smul_comm, add_smul]
+
+/-- The eigenspaces of an adjoint operator of an associative algebra multiply like the pieces of a
+grading: `E_μ * E_ν ≤ E_(μ + ν)`. -/
+theorem eigenspace_ad_mul_le (a : A) (μ ν : R) :
+    (ad R A a).eigenspace μ * (ad R A a).eigenspace ν ≤ (ad R A a).eigenspace (μ + ν) :=
+  Submodule.mul_le.mpr fun _ hx _ hy ↦ mul_mem_eigenspace_ad_add hx hy
 
 /-- **The adjoint action of a square root of a scalar.** If `x * x = c • 1`, then
 `(ad x)³ = 4 c • ad x`, that is `⁅x, ⁅x, ⁅x, y⁆⁆⁆ = 4 c • ⁅x, y⁆`. -/
