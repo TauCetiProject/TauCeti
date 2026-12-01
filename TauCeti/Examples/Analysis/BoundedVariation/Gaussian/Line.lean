@@ -12,7 +12,8 @@ import TauCeti.MeasureTheory.Covering.EssentialBoundary.Ball
 # Regression examples: the Gaussian perimeter on the line counts essential boundary points
 
 * `U = (0, 1) ∪ (1, 2)`: the point `1` has density one, so the essential boundary is `{0, 2}` and
-  `P_γ(U) = φ(0) + φ(2)`, not `φ(0) + 2φ(1) + φ(2)` (`gaussianPerimeter_Ioo_union_Ioo`).
+  `P_γ(U) = φ(0) + φ(2)`, not `φ(0) + 2φ(1) + φ(2)`
+  (`gaussianPerimeter_Ioo_zero_one_union_Ioo_one_two`).
 * `U = ℚ` is null: its essential boundary is empty and `P_γ(U) = 0`, although its frontier is all
   of `ℝ` (`essentialBoundary_rat`, `gaussianPerimeter_rat`).
 -/
@@ -44,7 +45,7 @@ theorem essentialBoundary_Ioo_zero_one_union_Ioo_one_two :
   · rintro (rfl | rfl) <;> norm_num
 
 /-- **`P_γ((0, 1) ∪ (1, 2)) = φ(0) + φ(2)`.** -/
-theorem gaussianPerimeter_Ioo_union_Ioo :
+theorem gaussianPerimeter_Ioo_zero_one_union_Ioo_one_two :
     gaussianPerimeter (Ioo (0 : ℝ) 1 ∪ Ioo 1 2) =
       ENNReal.ofReal (gaussianPDFReal 0 1 0) + ENNReal.ofReal (gaussianPDFReal 0 1 2) := by
   rw [gaussianPerimeter_eq_tsum_essentialBoundary

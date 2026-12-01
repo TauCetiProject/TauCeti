@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.Weighted
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.BoundedVariation.Weighted.Interval
-import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.Real
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.DecimalBounds
 import TauCeti.Probability.Distributions.Gaussian.Smooth
 
 /-!
@@ -168,46 +168,19 @@ theorem gaussianPerimeter_Ioo_neg_one_two_lt :
   rw [gaussianPerimeter_Ioo_neg_one_two, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
   linarith
 
-/-- `φ(1) ≈ 0.24197073`, from the decimal bounds on `(2π)^{-1/2}` and `e^{-1/2}`. -/
-private theorem gaussianPDFReal_one_mem_Ioo :
-    gaussianPDFReal 0 1 1 ∈ Ioo 0.24197072 0.24197074 := by
-  rw [Probability.gaussianPDFReal_zero_one]
-  have h1 := Real.inv_sqrt_two_mul_pi_gt_d8
-  have h2 := Real.inv_sqrt_two_mul_pi_lt_d8
-  have h3 := Real.exp_neg_half_gt_d8
-  have h4 := Real.exp_neg_half_lt_d8
-  norm_num at h1 h2 h3 h4 ⊢
-  constructor <;> nlinarith
-
-/-- `φ(2) ≈ 0.05399097`, from the decimal bounds on `(2π)^{-1/2}` and `e^{-1/2}`. -/
-private theorem gaussianPDFReal_two_mem_Ioo :
-    gaussianPDFReal 0 1 2 ∈ Ioo 0.05399096 0.05399098 := by
-  rw [Probability.gaussianPDFReal_zero_one]
-  have hsq : Real.exp (-(2 ^ 2 / 2)) = Real.exp (-(1 / 2)) ^ 4 := by
-    rw [← Real.exp_natCast_mul]
-    norm_num
-  rw [hsq]
-  have h1 := Real.inv_sqrt_two_mul_pi_gt_d8
-  have h2 := Real.inv_sqrt_two_mul_pi_lt_d8
-  have h3 := Real.exp_neg_half_gt_d8
-  have h4 := Real.exp_neg_half_lt_d8
-  norm_num at h1 h2 h3 h4 ⊢
-  constructor <;> nlinarith [pow_lt_pow_left₀ h3 (by norm_num) (four_ne_zero),
-    pow_lt_pow_left₀ h4 (Real.exp_pos _).le (four_ne_zero)]
-
 /-- `3 φ(1) + φ(2) ≈ 0.779903`, to within `5 · 10⁻⁷`. -/
 theorem abs_three_mul_gaussianPDFReal_one_add_gaussianPDFReal_two_sub_lt :
     |3 * gaussianPDFReal 0 1 1 + gaussianPDFReal 0 1 2 - 0.779903| < 5e-7 := by
-  obtain ⟨h1, h1'⟩ := gaussianPDFReal_one_mem_Ioo
-  obtain ⟨h2, h2'⟩ := gaussianPDFReal_two_mem_Ioo
+  obtain ⟨h1, h1'⟩ := Probability.gaussianPDFReal_zero_one_one_mem_Ioo
+  obtain ⟨h2, h2'⟩ := Probability.gaussianPDFReal_zero_one_two_mem_Ioo
   rw [abs_sub_lt_iff]
   constructor <;> linarith
 
 /-- `φ(1) + φ(2) ≈ 0.295962`, to within `5 · 10⁻⁷`. -/
 theorem abs_gaussianPDFReal_one_add_gaussianPDFReal_two_sub_lt :
     |gaussianPDFReal 0 1 1 + gaussianPDFReal 0 1 2 - 0.295962| < 5e-7 := by
-  obtain ⟨h1, h1'⟩ := gaussianPDFReal_one_mem_Ioo
-  obtain ⟨h2, h2'⟩ := gaussianPDFReal_two_mem_Ioo
+  obtain ⟨h1, h1'⟩ := Probability.gaussianPDFReal_zero_one_one_mem_Ioo
+  obtain ⟨h2, h2'⟩ := Probability.gaussianPDFReal_zero_one_two_mem_Ioo
   rw [abs_sub_lt_iff]
   constructor <;> linarith
 
