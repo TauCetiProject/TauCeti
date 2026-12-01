@@ -111,7 +111,7 @@ namespace Orientation.HalfSpinModel
 
 open TauCeti.SpinCStructure (vectorRepresentation vectorRepresentation_apply
   vectorRepresentationIsometryEquiv coe_vectorRepresentationIsometryEquiv
-  vectorRepresentationIsometryEquiv_toLinearMap)
+  vectorRepresentationIsometryEquiv_toLinearMap orientation_map_vectorRepresentationIsometryEquiv)
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [Fact (finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
@@ -166,15 +166,8 @@ private theorem exists_intertwiner (g : SpinC) :
     { toLinearMap := (z : ℂ) • ρ s
       norm_map' w := by rw [LinearMap.smul_apply, norm_smul, Circle.norm_coe, one_mul, hs] }
   let U : W ≃ₗᵢ[ℂ] W := li.toLinearIsometryEquiv rfl
-  have ho : o.map (Fin 4) f.toLinearEquiv = o := by
-    -- `f` is special orthogonal, so it has determinant one.
-    have hf : (f.toLinearEquiv : V →ₗ[ℝ] V) = vectorRepresentation hQ b g :=
-      vectorRepresentationIsometryEquiv_toLinearMap hQ b g
-    rw [Orientation.map_eq_iff_det_pos _ _
-      (by rw [Fintype.card_fin]; exact (Fact.out : finrank ℝ V = 4).symm), hf,
-      vectorRepresentation_apply, ← LinearEquiv.coe_det,
-      QuadraticMap.det_coe_specialOrthogonalGroup]
-    simp
+  have ho : o.map (Fin 4) f.toLinearEquiv = o :=
+    orientation_map_vectorRepresentationIsometryEquiv hQ b o g
   have hU (v : V) : U.toLinearEquiv.toLinearMap ∘ₗ ρ (ι Q v) =
       ρ (ι Q (f v)) ∘ₗ U.toLinearEquiv.toLinearMap := by
     -- `ι (s v) s = s ι v` in the Clifford algebra.
