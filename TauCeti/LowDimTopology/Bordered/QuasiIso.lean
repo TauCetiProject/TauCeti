@@ -18,8 +18,9 @@ proves that the box tensor product `M ⊠ N` with differential right modules `M`
 quasi-isomorphisms, and hence so does the tensor product `M ⊗_A (A ⊠ N)` with the induced module.
 
 An equivariant map `f : M → M'` acts on box tensor products entrywise,
-`(f ⊠ 1) φ = f ∘ φ` (`TauCeti.TypeDStructure.boxTensorMap`), and when `f` commutes with the
-differentials so does `f ⊠ 1`. The main results are:
+`(f ⊠ 1) φ = f ∘ φ` (`TauCeti.TypeDStructure.boxTensorMap`, in
+`TauCeti.LowDimTopology.Bordered.TypeD`), and when `f` commutes with the differentials so does
+`f ⊠ 1`. The main results are:
 
 * **Acyclicity.** If `M` is acyclic, so is `M ⊠ N`
   (`TauCeti.TypeDStructure.ker_le_range_boxTensorDifferential`). The height filters `M ⊠ N`: the
@@ -29,31 +30,24 @@ differentials so does `f ⊠ 1`. The main results are:
   cycles of `M`, hence boundaries; subtracting the box differential of their primitives leaves a
   cycle supported in heights `≥ k + 1`, and induction on `k` concludes.
 * **Quasi-isomorphism invariance.** If `f` induces a bijection on homology, so does `f ⊠ 1`
-  (`TauCeti.TypeDStructure.bijective_homologyMap_boxTensorMap`). The mapping cone of `f`, a
+  (`TauCeti.TypeDStructure.homologyMap_boxTensorMap_bijective`). The mapping cone of `f`, a
   differential right module (`TauCeti.IsUngradedDGRightModule.mappingCone`), is acyclic, so its
   box tensor product with `N` is acyclic, and that box tensor product is the mapping cone of
   `f ⊠ 1`.
 * **The tensor product with the induced module.** Through the identification
   `M ⊗_A (A ⊠ N) ≅ M ⊠ N` (`TauCeti.TypeDStructure.balancedTensorEquiv`), which is natural in `M`,
   the functor `M ↦ M ⊗_A (A ⊠ N)` preserves quasi-isomorphisms
-  (`TauCeti.TypeDStructure.bijective_homologyMap_balancedTensorProduct_map`): the induced module
+  (`TauCeti.TypeDStructure.homologyMap_balancedTensorProduct_map_bijective`): the induced module
   `A ⊠ N` is K-flat. This is the property that lets `M ⊗_A (A ⊠ N)`, and so `M ⊠ N`, stand for the
   derived tensor product of `M` with `A ⊠ N`: replacing `M` by a quasi-isomorphic module does not
   change its homology.
 
-## Main definitions
-
-* `TauCeti.TypeDStructure.boxTensorMap`: the map `f ⊠ 1 : M ⊠ N → M' ⊠ N` induced by an
-  equivariant map `f : M → M'`.
-
 ## Main results
 
-* `TauCeti.TypeDStructure.boxTensorMap_comp_boxTensorDifferential`: `f ⊠ 1` is a chain map when
-  `f` is.
 * `TauCeti.TypeDStructure.ker_le_range_boxTensorDifferential`: `M ⊠ N` is acyclic when `M` is.
-* `TauCeti.TypeDStructure.bijective_homologyMap_boxTensorMap`: `f ⊠ 1` is a quasi-isomorphism when
+* `TauCeti.TypeDStructure.homologyMap_boxTensorMap_bijective`: `f ⊠ 1` is a quasi-isomorphism when
   `f` is.
-* `TauCeti.TypeDStructure.bijective_homologyMap_balancedTensorProduct_map`: `f ⊗ 1` on
+* `TauCeti.TypeDStructure.homologyMap_balancedTensorProduct_map_bijective`: `f ⊗ 1` on
   `M ⊗_A (A ⊠ N)` is a quasi-isomorphism when `f` is.
 
 ## References
@@ -74,71 +68,8 @@ namespace TypeDStructure
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {d : A →ₗ[R] A} {S : Type*}
   {ι : S → A} {X : Type*} [Fintype X] {N : TypeDStructure d ι X}
-  {M M' M'' : Type*} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M]
+  {M M' : Type*} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M]
   [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M'] [SMulCommClass R Aᵐᵒᵖ M']
-  [AddCommGroup M''] [Module R M''] [Module Aᵐᵒᵖ M''] [SMulCommClass R Aᵐᵒᵖ M'']
-
-/-! ### The map induced by a map of modules -/
-
-section BoxTensorMap
-
-variable (N) in
-/-- The map `f ⊠ 1 : M ⊠ N → M' ⊠ N` induced by an equivariant map `f : M → M'`, acting on row
-vectors entrywise: `(f ⊠ 1) φ = f ∘ φ`, that is `(f ⊠ 1) (m ⊗ x) = f m ⊗ x`. -/
-def boxTensorMap (f : M →ₗ[R] M') (hf : ∀ (a : A) m, f (op a • m) = op a • f m) :
-    N.boxTensor M →ₗ[R] N.boxTensor M' :=
-  (f.compLeft X).restrict fun φ hφ => mem_boxTensor_iff.mpr fun x => by
-    rw [compLeft_apply, Function.comp_apply, ← hf, mem_boxTensor_iff.mp hφ x]
-
-@[simp]
-theorem coe_boxTensorMap_apply (f : M →ₗ[R] M') (hf : ∀ (a : A) m, f (op a • m) = op a • f m)
-    (φ : N.boxTensor M) :
-    (N.boxTensorMap f hf φ : X → M') = fun x => f ((φ : X → M) x) :=
-  (rfl)
-
-variable (N) in
-/-- The identity of `M` induces the identity of `M ⊠ N`. -/
-@[simp]
-theorem boxTensorMap_id :
-    N.boxTensorMap (LinearMap.id : M →ₗ[R] M) (fun _ _ => rfl) = LinearMap.id :=
-  (rfl)
-
-variable (N) in
-/-- The map induced by a composite is the composite of the induced maps. -/
-theorem boxTensorMap_comp (g : M' →ₗ[R] M'') (f : M →ₗ[R] M')
-    (hg : ∀ (a : A) m, g (op a • m) = op a • g m) (hf : ∀ (a : A) m, f (op a • m) = op a • f m) :
-    N.boxTensorMap (g ∘ₗ f) (fun a m => by rw [comp_apply, hf, hg, comp_apply]) =
-      N.boxTensorMap g hg ∘ₗ N.boxTensorMap f hf :=
-  (rfl)
-
-/-- An equivariant map `f` commuting with the differentials commutes with the box tensor
-differentials on row vectors: `∂ (f ∘ φ) = f ∘ ∂ φ`. -/
-theorem boxDifferential_compLeft {dM : M →ₗ[R] M} {dM' : M' →ₗ[R] M'} (f : M →ₗ[R] M')
-    (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (hfd : f ∘ₗ dM = dM' ∘ₗ f) (φ : X → M) :
-    N.boxDifferential dM' (f.compLeft X φ) = f.compLeft X (N.boxDifferential dM φ) := by
-  ext y
-  simp only [compLeft_apply, Function.comp_apply, boxDifferential_apply, Pi.add_apply,
-    continuationMap_apply (R := R) N.coeff, map_add, map_sum, hf, ← comp_apply dM' f, ← hfd,
-    comp_apply]
-
-/-- **`f ⊠ 1` is a chain map** when `f` is an equivariant map commuting with the differentials. -/
-theorem boxTensorMap_comp_boxTensorDifferential (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M}
-    {dM' : M' →ₗ[R] M'} (hM : IsUngradedDGRightModule d dM)
-    (hM' : IsUngradedDGRightModule d dM') (f : M →ₗ[R] M')
-    (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (hfd : f ∘ₗ dM = dM' ∘ₗ f) :
-    N.boxTensorMap f hf ∘ₗ N.boxTensorDifferential hι hM =
-      N.boxTensorDifferential hι hM' ∘ₗ N.boxTensorMap f hf :=
-  LinearMap.ext fun φ => Subtype.ext <| by
-    simp only [comp_apply, coe_boxTensorMap_apply, coe_boxTensorDifferential_apply]
-    exact (boxDifferential_compLeft f hf hfd (φ : X → M)).symm
-
-/-- The differential of `M ⊠ N` squares to zero, as an equation of linear maps. -/
-theorem boxTensorDifferential_comp_self [CharP R 2] (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M}
-    (hM : IsUngradedDGRightModule d dM) :
-    N.boxTensorDifferential hι hM ∘ₗ N.boxTensorDifferential hι hM = 0 :=
-  LinearMap.ext (N.boxTensorDifferential_boxTensorDifferential hι hM)
-
-end BoxTensorMap
 
 /-! ### Acyclicity -/
 
@@ -243,7 +174,7 @@ private theorem boxDifferential_mappingCone_apply (f : M →ₗ[R] M') (ξ : X �
 map of differential right modules commuting with the differentials, and suppose that the
 coefficients of `N` strictly increase a height on its generators. If `f` induces a bijection on
 homology, then so does `f ⊠ 1 : M ⊠ N → M' ⊠ N`. -/
-theorem bijective_homologyMap_boxTensorMap (hidem : ∀ s, IsIdempotentElem (ι s))
+theorem homologyMap_boxTensorMap_bijective (hidem : ∀ s, IsIdempotentElem (ι s))
     (hι : ∀ s, d (ι s) = 0) (hM : IsUngradedDGRightModule d dM)
     (hM' : IsUngradedDGRightModule d dM') (f : M →ₗ[R] M')
     (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (hfd : f ∘ₗ dM = dM' ∘ₗ f) {h : X → ℕ}
@@ -274,12 +205,13 @@ theorem bijective_homologyMap_boxTensorMap (hidem : ∀ s, IsIdempotentElem (ι 
   have hξ' (y : X) := congrFun (congrArg Subtype.val hξ) y
   simp only [coe_boxTensorDifferential_apply, boxDifferential_mappingCone_apply, χ,
     Prod.mk.injEq] at hξ'
-  refine ⟨(N.boxTensorMap (LinearMap.fst R M M') (fun _ _ => rfl) ξ,
-    N.boxTensorMap (LinearMap.snd R M M') (fun _ _ => rfl) ξ), ?_⟩
+  have hfst (a : A) (m : M × M') : fst R M M' (op a • m) = op a • fst R M M' m := rfl
+  have hsnd (a : A) (m : M × M') : snd R M M' (op a • m) = op a • snd R M M' m := rfl
+  refine ⟨(N.boxTensorMap (fst R M M') hfst ξ, N.boxTensorMap (snd R M M') hsnd ξ), ?_⟩
   simp only [mappingCone_apply, neg_eq_self_of_charTwo R]
   refine Prod.ext (Subtype.ext (funext fun y => ?_)) (Subtype.ext (funext fun y => ?_)) <;>
-    simp only [coe_boxTensorDifferential_apply, coe_boxTensorMap_apply, Submodule.coe_add,
-      Pi.add_apply]
+    simp only [coe_boxTensorDifferential_apply, coe_boxTensorMap_apply, fst_apply, snd_apply,
+      Submodule.coe_add, Pi.add_apply]
   · exact (hξ' y).1
   · exact (hξ' y).2
 
@@ -290,7 +222,7 @@ be an equivariant map of differential right modules commuting with the different
 that the coefficients of `N` strictly increase a height on its generators. If `f` induces a
 bijection on homology, then so does `f ⊗ 1 : M ⊗_A (A ⊠ N) → M' ⊗_A (A ⊠ N)`, for the tensor
 differentials `dM ⊗ 1 + 1 ⊗ ∂`. -/
-theorem bijective_homologyMap_balancedTensorProduct_map (hd : IsUngradedDGAlgebra d)
+theorem homologyMap_balancedTensorProduct_map_bijective (hd : IsUngradedDGAlgebra d)
     (hidem : ∀ s, IsIdempotentElem (ι s)) (hι : ∀ s, d (ι s) = 0)
     (hM : IsUngradedDGRightModule d dM) (hM' : IsUngradedDGRightModule d dM') (f : M →ₗ[R] M')
     (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (hfd : f ∘ₗ dM = dM' ∘ₗ f) {h : X → ℕ}
@@ -321,7 +253,10 @@ theorem bijective_homologyMap_balancedTensorProduct_map (hd : IsUngradedDGAlgebr
   -- The identification with the box tensor product is natural in the module.
   have hnat : e'.toLinearMap ∘ₗ BalancedTensorProduct.map f LinearMap.id hf (fun _ _ => rfl) =
       N.boxTensorMap f hf ∘ₗ e.toLinearMap :=
-    LinearMap.ext fun z => Subtype.ext (coe_balancedTensorEquiv_map_id_right hidem f hf z)
+    LinearMap.ext fun z => Subtype.ext <| by
+      rw [comp_apply, comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+        coe_boxTensorMap_apply]
+      exact coe_balancedTensorEquiv_map_id_right hidem f hf z
   have hbe := (e.homologyEquiv (BalancedTensorProduct.ungradedDifferential_comp_self _ _
     hM.map_map (N.inducedDifferential_inducedDifferential hd hι))
     (N.boxTensorDifferential_comp_self hι hM) he).bijective
@@ -331,7 +266,7 @@ theorem bijective_homologyMap_balancedTensorProduct_map (hd : IsUngradedDGAlgebr
   rw [LinearEquiv.coe_homologyEquiv] at hbe hbe'
   rw [← hbe'.of_comp_iff']
   -- On homology, `e' ∘ (f ⊗ 1) = (f ⊠ 1) ∘ e`, and the right-hand side is bijective.
-  convert (bijective_homologyMap_boxTensorMap hidem hι hM hM' f hf hfd hh hbij).comp hbe using 1
+  convert (homologyMap_boxTensorMap_bijective hidem hι hM hM' f hf hfd hh hbij).comp hbe using 1
   funext c
   obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ c
   simp only [Function.comp_apply, homologyMap_mk]
