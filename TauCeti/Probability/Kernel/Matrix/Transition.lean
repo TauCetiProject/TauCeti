@@ -60,6 +60,9 @@ variable {S : Type*} [MeasurableSpace S]
 def transitionMatrix (κ : Kernel S S) : Matrix S S ℝ :=
   κ.toMatrix.map (↑)
 
+/-- The real transition matrix is the entrywise real coercion of `Kernel.toMatrix`. -/
+theorem transitionMatrix_def (κ : Kernel S S) : κ.transitionMatrix = κ.toMatrix.map (↑) := (rfl)
+
 /-- The entries of the real transition matrix are the real singleton masses of the kernel. -/
 @[simp]
 theorem transitionMatrix_apply (κ : Kernel S S) (x y : S) :
@@ -174,6 +177,10 @@ variable {S : Type*} [MeasurableSpace S]
 `π`-integral (`stationaryMatrix_mulVec`). -/
 def stationaryMatrix (π : Measure S) : Matrix S S ℝ :=
   Matrix.replicateRow S fun y => π.real {y}
+
+/-- The stationary matrix is the matrix whose rows all equal the mass vector of `π`. -/
+theorem stationaryMatrix_def (π : Measure S) :
+    π.stationaryMatrix = Matrix.replicateRow S fun y => π.real {y} := (rfl)
 
 /-- The entries of the stationary matrix are the singleton masses of the measure. -/
 @[simp]
