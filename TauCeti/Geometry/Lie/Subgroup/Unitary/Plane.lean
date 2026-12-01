@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Euclidean.Angle.Oriented.Rotation
+public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal.Plane
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Adjoint
 import TauCeti.Analysis.CStarAlgebra.Basic
@@ -19,11 +19,12 @@ Let `V` be a two-dimensional real inner product space, with orthogonal group
 `O(V)` and computes the coadjoint orbits of `O(V)`. They show that Kostant's convexity theorem for
 projected coadjoint orbits needs the group to be connected.
 
-* **The maximal torus.** For an orientation of `V`, the rotations `θ ↦ R_θ` parametrize `SO(V)`
-  (`Orientation.range_rotation_eq_specialOrthogonalGroup`). So `SO(V)` is connected and
-  commutative, and as a closed subgroup of the compact group `O(V)` it is a torus. It is a
-  maximal torus: a torus containing it is connected and contains `1`, so it lies in the clopen
-  subgroup `SO(V)`
+* **The maximal torus.** `SO(V)` is connected and commutative
+  (`TauCeti.isConnected_specialOrthogonalGroup_of_finrank_eq_two`,
+  `TauCeti.isMulCommutative_specialOrthogonalGroup_of_finrank_eq_two`), since the rotations
+  `θ ↦ R_θ` parametrize it, and as a closed subgroup of the compact group `O(V)` it is a torus.
+  It is a maximal torus: a torus containing it is connected and contains `1`, so it lies in the
+  clopen subgroup `SO(V)`
   (`TauCeti.isMaximalTorus_specialOrthogonalGroup_of_finrank_eq_two`). Its Weyl group
   `N(SO(V)) / SO(V)` is `O(V) / SO(V)`, of order two
   (`TauCeti.natCard_normalizerQuotient_specialOrthogonalGroup`), and a reflection acts on the Lie
@@ -84,79 +85,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 section Torus
 
-variable [CompleteSpace V]
-
-section Rotation
-
-variable [Fact (finrank ℝ V = 2)] (o : Orientation ℝ V (Fin 2))
-
-/-- **The rotations of an oriented plane are its special orthogonal transformations.** -/
-theorem _root_.Orientation.range_rotation_eq_specialOrthogonalGroup :
-    range (fun θ : Real.Angle ↦ Unitary.linearIsometryEquiv.symm (o.rotation θ)) =
-      specialOrthogonalGroup V := by
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ (Fact.out : finrank ℝ V = 2)
-  ext g
-  simp only [mem_range, SetLike.mem_coe, mem_specialOrthogonalGroup_iff]
-  constructor
-  · rintro ⟨θ, rfl⟩
-    rw [Unitary.det_coe_symm_linearIsometryEquiv, o.linearEquiv_det_rotation, Units.val_one]
-  · intro hg
-    obtain ⟨θ, hθ⟩ := o.exists_linearIsometryEquiv_eq_of_det_pos
-      (f := Unitary.linearIsometryEquiv g) (by
-        rw [← LinearEquiv.coe_det, ← Unitary.det_coe_symm_linearIsometryEquiv,
-          MulEquiv.symm_apply_apply, hg]
-        exact one_pos)
-    exact ⟨θ, by rw [← hθ, MulEquiv.symm_apply_apply]⟩
-
-end Rotation
-
-variable (hV : finrank ℝ V = 2)
+variable [CompleteSpace V] (hV : finrank ℝ V = 2)
 include hV
-
-/-- In a plane, the special orthogonal group is connected: it is the continuous image of `ℝ`
-under `t ↦ R_t`. -/
-theorem isConnected_specialOrthogonalGroup_of_finrank_eq_two :
-    IsConnected (specialOrthogonalGroup V : Set (unitary (V →L[ℝ] V))) := by
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hV
-  have : Fact (finrank ℝ V = 2) := ⟨hV⟩
-  let o : Orientation ℝ V (Fin 2) := (Module.finBasisOfFinrankEq ℝ V hV).orientation
-  rw [← o.range_rotation_eq_specialOrthogonalGroup]
-  have hsurj : Function.Surjective ((↑) : ℝ → Real.Angle) := QuotientAddGroup.mk_surjective
-  rw [← hsurj.range_comp]
-  refine isConnected_range (Continuous.subtype_mk ?_ _)
-  -- The rotation by the angle `t` is `cos t • id + sin t • J`.
-  have h : Continuous (fun t : ℝ ↦ ((Unitary.linearIsometryEquiv.symm (o.rotation t) :
-      unitary (V →L[ℝ] V)) : V →L[ℝ] V)) := by
-    have h' : (fun t : ℝ ↦ ((Unitary.linearIsometryEquiv.symm (o.rotation t) :
-      unitary (V →L[ℝ] V)) : V →L[ℝ] V)) = fun t ↦
-        Real.cos t • ContinuousLinearMap.id ℝ V +
-          Real.sin t • ((o.rightAngleRotation.toContinuousLinearEquiv : V ≃L[ℝ] V) :
-            V →L[ℝ] V) := by
-      ext t x
-      simp [o.rotation_apply]
-    rw [h']
-    fun_prop
-  exact h
-
-/-- In a plane, the special orthogonal group is commutative: rotations compose by adding their
-angles. -/
-theorem isMulCommutative_specialOrthogonalGroup_of_finrank_eq_two :
-    IsMulCommutative (specialOrthogonalGroup V) := by
-  have : FiniteDimensional ℝ V := Module.finite_of_finrank_eq_succ hV
-  have : Fact (finrank ℝ V = 2) := ⟨hV⟩
-  let o : Orientation ℝ V (Fin 2) := (Module.finBasisOfFinrankEq ℝ V hV).orientation
-  refine ⟨⟨fun a b ↦ Subtype.ext ?_⟩⟩
-  obtain ⟨α, hα⟩ : (a : unitary (V →L[ℝ] V)) ∈ range fun θ : Real.Angle ↦
-      Unitary.linearIsometryEquiv.symm (o.rotation θ) := by
-    rw [o.range_rotation_eq_specialOrthogonalGroup]
-    exact a.property
-  obtain ⟨β, hβ⟩ : (b : unitary (V →L[ℝ] V)) ∈ range fun θ : Real.Angle ↦
-      Unitary.linearIsometryEquiv.symm (o.rotation θ) := by
-    rw [o.range_rotation_eq_specialOrthogonalGroup]
-    exact b.property
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, ← hα, ← hβ, ← map_mul, ← map_mul,
-    LinearIsometryEquiv.mul_def, LinearIsometryEquiv.mul_def, o.rotation_trans,
-    o.rotation_trans, add_comm]
 
 /-- **`SO(2)` is a maximal torus of `O(2)`.** In a plane, the special orthogonal group is a
 compact connected commutative subgroup of the orthogonal group, and it contains every torus
@@ -197,7 +127,7 @@ theorem range_coadjointRepresentation_unitary_of_finrank_eq_two
     · exact Or.inl (by rw [h, one_smul])
     · exact Or.inr (LinearMap.ext fun ξ ↦ by simp [h])
   · rintro (rfl | rfl)
-    · exact ⟨1, by rw [← Unitary.detMonoidHom_apply, map_one, one_smul]⟩
+    · exact ⟨1, by simp [ContinuousLinearMap.det]⟩
     · obtain ⟨r, hr⟩ := Unitary.exists_det_eq_neg_one (V := V) (by omega)
       exact ⟨r, LinearMap.ext fun ξ ↦ by simp [hr]⟩
 
@@ -217,8 +147,9 @@ theorem range_domRestrict_coadjointRepresentation_unitary_of_finrank_eq_two
 
 /-- **The convex hulls of the projected coadjoint orbits of `O(2)`.** In a plane, the convex hull
 of the projection of the coadjoint orbit of `ν` to the dual of a subspace `t` of `𝔬(V)` is the
-segment `[-ν|_t, ν|_t]`. For a compact group this is the convex hull of the projected Weyl orbit
-(`TauCeti.Lie.convexHull_range_domRestrict_coadjointRepresentation`). -/
+segment `[-ν|_t, ν|_t]`. For `t = 𝔬(V)`, the Lie algebra of the maximal torus `SO(V)`, this is
+the convex hull of the Weyl orbit `{ν, -ν}`
+(cf. `TauCeti.Lie.convexHull_range_domRestrict_coadjointRepresentation`). -/
 theorem convexHull_range_domRestrict_coadjointRepresentation_unitary_of_finrank_eq_two
     (ν : Dual ℝ (GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V))))
     (t : Submodule ℝ (GroupLieAlgebra (Unitary.model (V →L[ℝ] V)) (unitary (V →L[ℝ] V)))) :
@@ -263,7 +194,7 @@ theorem range_coadjointRepresentation_unitary_specialOrthogonalGroup_of_finrank_
   refine ⟨?_, fun h ↦ ⟨1, ?_⟩⟩
   · rintro ⟨g, rfl⟩
     rw [mem_specialOrthogonalGroup_iff.1 g.property, one_smul]
-  · rw [h, OneMemClass.coe_one, ← Unitary.detMonoidHom_apply, map_one, one_smul]
+  · simp [h, ContinuousLinearMap.det]
 
 end Orbit
 

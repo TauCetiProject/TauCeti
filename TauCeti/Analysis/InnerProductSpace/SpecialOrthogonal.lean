@@ -159,12 +159,13 @@ theorem index_specialOrthogonalGroup (hV : 0 < Module.finrank ℝ V) :
     (specialOrthogonalGroup V).index = 2 := by
   obtain ⟨r, hr⟩ := Unitary.exists_det_eq_neg_one hV
   refine Subgroup.index_eq_two_iff.2 ⟨r, fun b ↦ ?_⟩
-  rw [mem_specialOrthogonalGroup_iff, mem_specialOrthogonalGroup_iff, ← Unitary.detMonoidHom_apply,
-    map_mul, Unitary.detMonoidHom_apply, Unitary.detMonoidHom_apply, hr]
-  rcases Unitary.det_eq_one_or_eq_neg_one b with h | h <;> rw [h] <;> norm_num
+  rcases Unitary.det_eq_one_or_eq_neg_one b with h | h <;>
+    simp_all [ContinuousLinearMap.det] <;> norm_num
 
-/-- In positive dimension the Weyl group `N(SO(V)) / SO(V)` of the special orthogonal group in the
-orthogonal group has order two: `SO(V)` is normal, so this is `O(V) / SO(V)`. -/
+/-- In positive dimension the normalizer quotient `N(SO(V)) / SO(V)` of the special orthogonal
+group in the orthogonal group has order two: `SO(V)` is normal, so this is `O(V) / SO(V)`. In a
+plane, where `SO(V)` is a maximal torus
+(`TauCeti.isMaximalTorus_specialOrthogonalGroup_of_finrank_eq_two`), it is the Weyl group. -/
 theorem natCard_normalizerQuotient_specialOrthogonalGroup (hV : 0 < Module.finrank ℝ V) :
     Nat.card (specialOrthogonalGroup V).normalizerQuotient = 2 := by
   rw [Nat.card_congr (specialOrthogonalGroup V).normalizerQuotientEquivQuotientOfNormal.toEquiv,
