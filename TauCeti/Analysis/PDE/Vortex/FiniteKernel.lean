@@ -51,7 +51,8 @@ The proof is the classical one, combining an estimate at infinity with compactne
 ## Main results
 
 * `TauCeti.Vortex.mul_integral_norm_sq_smul_le_of_mem_gaugeFixedKernel`: the exterior estimate
-  for a kernel element times a bounded weight vanishing on the disc.
+  for a kernel element times a bounded weight vanishing on the set where the exterior estimate
+  is not assumed.
 * `TauCeti.Vortex.exists_integral_norm_sq_le_mul_setIntegral_closedBall`: kernel elements are
   controlled by their mass on a fixed disc.
 * `TauCeti.Vortex.finiteDimensional_gaugeFixedKernel_of_tendsto`: the kernel is
@@ -82,11 +83,11 @@ variable {x : ℂ → EuclideanSpace ℝ (Fin 4)}
 supported cutoff `ψ` with values in `[0, 1]` and derivative at most `e`, where `|χ| ≤ M`. Since
 `L_x ((ψ χ) y) = σ(ψ dχ + χ dψ) y`,
 `c² ∫ |ψ χ y|² ≤ (1 + M e) ∫ |dχ|² |y|² + (M e + (M e)²) ∫ |y|²`. -/
-private theorem mul_integral_norm_sq_mul_smul_le (hx : Continuous x) {c R : ℝ}
+private theorem mul_integral_norm_sq_mul_smul_le (hx : Continuous x) {c : ℝ} {S : Set ℂ}
     (hR : ∀ u : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ 2 u → HasCompactSupport u →
-      (∀ z, ‖z‖ ≤ R → u z = 0) → c ^ 2 * (∫ z, ‖u z‖ ^ 2) ≤ ∫ z, ‖gaugeFixedOperator x u z‖ ^ 2)
+      (∀ z ∈ S, u z = 0) → c ^ 2 * (∫ z, ‖u z‖ ^ 2) ≤ ∫ z, ‖gaugeFixedOperator x u z‖ ^ 2)
     {χ ψ : ℂ → ℝ} {χ' ψ' : ℂ → ℂ →L[ℝ] ℝ} {M e : ℝ} (hχ : ContDiff ℝ 2 χ)
-    (hχM : ∀ z, |χ z| ≤ M) (hχ0 : ∀ z, ‖z‖ ≤ R → χ z = 0) (hχd : ∀ z, HasFDerivAt χ (χ' z) z)
+    (hχM : ∀ z, |χ z| ≤ M) (hχ0 : ∀ z ∈ S, χ z = 0) (hχd : ∀ z, HasFDerivAt χ (χ' z) z)
     (hψ : ContDiff ℝ 2 ψ) (hψc : HasCompactSupport ψ) (hψ01 : ∀ z, 0 ≤ ψ z ∧ ψ z ≤ 1)
     (hψd : ∀ z, HasFDerivAt ψ (ψ' z) z) (hψb : ∀ z, ‖ψ' z‖ ≤ e)
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ gaugeFixedKernel x)
@@ -130,19 +131,20 @@ private theorem mul_integral_norm_sq_mul_smul_le (hx : Continuous x) {c R : ℝ}
       rw [integral_add (hB.const_mul _) (hn.const_mul _), integral_const_mul, integral_const_mul]
 
 /-- **The exterior estimate for a kernel element times a bounded cutoff.** If `L_x` satisfies the
-exterior estimate `c² ∫ |u|² ≤ ∫ |L_x u|²` for compactly supported `C²` variations vanishing on the
-disc of radius `R`, then so does the product `χ y` of a kernel element `y` with a bounded `C²`
-function `χ` vanishing on that disc: since `L_x (χ y) = σ(dχ) y`,
+exterior estimate `c² ∫ |u|² ≤ ∫ |L_x u|²` for compactly supported `C²` variations vanishing on a
+set `S`, such as a disc or a neighbourhood of the zeros of `x`, then so does the product `χ y` of a
+kernel element `y` with a bounded `C²` function `χ` vanishing on `S`: since `L_x (χ y) = σ(dχ) y`,
 
 `c² ∫ |χ y|² ≤ ∫ |dχ|² |y|²`.
 
 The proof truncates `χ y` at large radius `n + 1` by cutoffs with derivative `O(1 / (n + 1))`, whose
 contribution vanishes as `n → ∞`. -/
-theorem mul_integral_norm_sq_smul_le_of_mem_gaugeFixedKernel (hx : Continuous x) {c R : ℝ}
+theorem mul_integral_norm_sq_smul_le_of_mem_gaugeFixedKernel (hx : Continuous x) {c : ℝ}
+    {S : Set ℂ}
     (hR : ∀ u : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ 2 u → HasCompactSupport u →
-      (∀ z, ‖z‖ ≤ R → u z = 0) → c ^ 2 * (∫ z, ‖u z‖ ^ 2) ≤ ∫ z, ‖gaugeFixedOperator x u z‖ ^ 2)
+      (∀ z ∈ S, u z = 0) → c ^ 2 * (∫ z, ‖u z‖ ^ 2) ≤ ∫ z, ‖gaugeFixedOperator x u z‖ ^ 2)
     {χ : ℂ → ℝ} {χ' : ℂ → ℂ →L[ℝ] ℝ} {M : ℝ} (hχ : ContDiff ℝ 2 χ) (hχM : ∀ z, |χ z| ≤ M)
-    (hχ0 : ∀ z, ‖z‖ ≤ R → χ z = 0) (hχd : ∀ z, HasFDerivAt χ (χ' z) z)
+    (hχ0 : ∀ z ∈ S, χ z = 0) (hχd : ∀ z, HasFDerivAt χ (χ' z) z)
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ gaugeFixedKernel x)
     (hB : Integrable fun z ↦ ‖χ' z‖ ^ 2 * ‖y z‖ ^ 2) :
     c ^ 2 * ∫ z, ‖χ z • y z‖ ^ 2 ≤ ∫ z, ‖χ' z‖ ^ 2 * ‖y z‖ ^ 2 := by
@@ -203,8 +205,8 @@ theorem exists_integral_norm_sq_le_mul_setIntegral_closedBall (hx : ContDiff ℝ
         rw [Real.norm_of_nonneg (by positivity), norm_neg]
         exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (hbb z) 2)
           (sq_nonneg _))
-  have hχB := mul_integral_norm_sq_smul_le_of_mem_gaugeFixedKernel hx.continuous hR
-    (χ := fun z ↦ 1 - b z) (M := 1) (contDiff_const.sub (hb 2))
+  have hχB := mul_integral_norm_sq_smul_le_of_mem_gaugeFixedKernel (S := {z | ‖z‖ ≤ R})
+    hx.continuous hR (χ := fun z ↦ 1 - b z) (M := 1) (contDiff_const.sub (hb 2))
     (fun z ↦ abs_le.2 ⟨by linarith [hb01 z], by linarith [hb01 z]⟩)
     (fun z hz ↦ by simp [hb1 z (by simpa using hz)]) (fun z ↦ (hbd z).const_sub 1) hyK hB
   simp only [norm_neg] at hχB

@@ -248,20 +248,28 @@ theorem Measure.resolventTransform_smul_add_smul_map_neg (μ : Measure ℝ) [IsF
   rw [h, ← Complex.ofReal_pow]
   exact Complex.zero_le_real.mpr (sq_nonneg x)
 
+omit [IsFiniteMeasure μ] in
+/-- When the resolvent is integrable, the imaginary part of its transform is the integral of
+the imaginary part of the resolvent kernel. -/
+theorem im_resolventTransform_of_integrable {z : ℂ}
+    (h : Integrable (resolvent (R := ℝ) z) μ) :
+    (resolventTransform μ z).im =
+      ∫ x, z.im / ((x - z.re) ^ 2 + z.im ^ 2) ∂μ := by
+  simpa only [resolventTransform_apply, RCLike.im_eq_complex_im, Complex.im_resolvent_real]
+    using (integral_im h).symm
+
 /-- The imaginary part of the transform is the integral of the kernel
 `z.im / ((x - z.re)² + z.im²)`, which is the Poisson kernel without the factor `π⁻¹`
 when `0 < z.im`. -/
 theorem im_resolventTransform {z : ℂ} :
     (resolventTransform μ z).im =
       ∫ x, z.im / ((x - z.re) ^ 2 + z.im ^ 2) ∂μ := by
-  by_cases hz : z.im = 0
-  · by_cases hi : Integrable (resolvent (R := ℝ) z) μ
-    · simpa only [resolventTransform_apply, RCLike.im_eq_complex_im,
-        Complex.im_resolvent_real] using (integral_im hi).symm
-    · simp [resolventTransform_apply, integral_undef hi, hz]
-  · simpa only [resolventTransform_apply, RCLike.im_eq_complex_im,
-      Complex.im_resolvent_real] using
-      (integral_im (integrable_resolvent_of_im_ne_zero (μ := μ) hz)).symm
+  by_cases hi : Integrable (resolvent (R := ℝ) z) μ
+  · exact im_resolventTransform_of_integrable hi
+  · have hz : z.im = 0 := by
+      by_contra hz
+      exact hi (integrable_resolvent_of_im_ne_zero hz)
+    simp [resolventTransform_apply, integral_undef hi, hz]
 
 /-- A uniform bound for the transform of a finite measure away from the real axis. -/
 theorem norm_resolventTransform_le {z : ℂ} (hz : z.im ≠ 0) :

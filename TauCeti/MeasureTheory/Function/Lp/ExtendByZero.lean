@@ -46,12 +46,19 @@ against `μ`, hence against every restriction of `μ`.
   integrating against the original function over `s`.
 * `MeasureTheory.MemLp.of_restrict_of_support_subset`: the unbundled form for the whole space, a
   function supported in `s` and in `Lᵖ(s)` is in `Lᵖ`.
+* `TauCeti.extendByZeroRestrict` and `TauCeti.coeFn_extendByZeroRestrict`: extension by zero
+  from `μ.restrict s` to `μ` as a linear isometry, and its almost-everywhere values.
 * `TauCeti.LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ` and
   `TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero`: extension by zero to
   the whole space and restriction (`LpToLpRestrictCLM`) undo each other, the second on functions
   vanishing off `s`.
+* `TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`: in general, restricting to `s` and then
+  extending by zero to the whole space gives the class of `s.indicator f`.
 * `TauCeti.tendsto_sub_castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`: along a directed monotone
   open cover `U k` of a locally compact space, `f - 1_{U k} f → 0` in `Lᵖ` for `p < ∞`.
+* `MeasureTheory.Lp.norm_le_of_ae_eq_indicator`: a representative of the zero extension from a
+  measurable set `s` has `Lᵖ` norm at most the original one, even when the target set does not
+  contain `s`.
 -/
 
 public section
@@ -221,6 +228,28 @@ theorem coeFn_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs : NullMeasu
     ((coeFn_extendByZeroLpₗᵢ 𝕜 hs (subset_univ s) f).filter_mono
       (ae_mono Measure.restrict_univ.ge))
 
+variable (μ) in
+/-- **Extension by zero from `Lᵖ(μ.restrict s)` to `Lᵖ(μ)`**, as a linear isometry. -/
+def extendByZeroRestrict [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ) :
+    Lp F p (μ.restrict s) →ₗᵢ[𝕜] Lp F p μ :=
+  (castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ).toLinearIsometry.comp
+    (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s))
+
+/-- `TauCeti.extendByZeroRestrict` applies `TauCeti.extendByZeroLpₗᵢ` followed by
+`TauCeti.castLpₗᵢ`. -/
+theorem extendByZeroRestrict_apply [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p (μ.restrict s)) :
+    extendByZeroRestrict 𝕜 μ hs f =
+      castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) f) := by
+  rw [extendByZeroRestrict]; rfl
+
+/-- **The extension by zero from `μ.restrict s` to `μ` is the indicator of the original
+representative.** -/
+theorem coeFn_extendByZeroRestrict [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p (μ.restrict s)) :
+    (extendByZeroRestrict 𝕜 μ hs f : α → F) =ᵐ[μ] s.indicator (f : α → F) :=
+  coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs f
+
 /-- **Restricting the extension by zero to the whole space gives back the function.** -/
 theorem LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
     (f : Lp F p (μ.restrict s)) :
@@ -230,19 +259,28 @@ theorem LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs
     ((coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs f).filter_mono (ae_mono Measure.restrict_le_self)).trans
       (indicator_ae_eq_restrict hs)
 
+/-- **Extending the restriction to `s` by zero cuts a function off to `s`.** For `f ∈ Lᵖ(μ)`, the
+extension by zero of the restriction of `f` to `s` is the class of `s.indicator f`. -/
+theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p μ) :
+    castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
+      (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) (LpToLpRestrictCLM α F 𝕜 μ p s f)) =
+      ((Lp.memLp f).indicator hs).toLp (s.indicator f) :=
+  Lp.ext <| (coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs _).trans <|
+    ((ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 (LpToLpRestrictCLM_coeFn 𝕜 s f)).trans
+      (MemLp.coeFn_toLp _).symm
+
 /-- **A function vanishing off `s` is the extension by zero of its restriction to `s`.** -/
 theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero [Fact (1 ≤ p)]
     (hs : NullMeasurableSet s μ) {f : Lp F p μ} (hf : ∀ᵐ x ∂μ, x ∉ s → f x = 0) :
     castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
       (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) (LpToLpRestrictCLM α F 𝕜 μ p s f)) = f := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs (LpToLpRestrictCLM α F 𝕜 μ p s f),
-    (ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 (LpToLpRestrictCLM_coeFn 𝕜 s f), hf]
-    with x h1 h2 h3
-  rw [h1, h2]
-  by_cases hx : x ∈ s
-  · rw [indicator_of_mem hx]
-  · rw [indicator_of_notMem hx, h3 hx]
+  rw [castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM 𝕜 hs f]
+  refine Lp.ext ((MemLp.coeFn_toLp _).trans ?_)
+  filter_upwards [hf] with x hx
+  by_cases hxs : x ∈ s
+  · rw [indicator_of_mem hxs]
+  · rw [indicator_of_notMem hxs, hx hxs]
 
 /-- **Exhaustion in `Lᵖ`.** Along a monotone family of open sets `U k`, indexed by a directed
 order, that covers a locally compact space, the part `f - 1_{U k} f` of `f ∈ Lᵖ(μ)` outside `U k`
@@ -287,3 +325,21 @@ theorem tendsto_sub_castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM [Topolog
     _ < ε := by linarith
 
 end TauCeti
+
+namespace MeasureTheory.Lp
+
+open scoped ENNReal
+
+/-- The `Lᵖ` norm of a representative that equals the zero extension from a measurable set
+is no larger than its norm on the original set, even after restriction to another set. -/
+theorem norm_le_of_ae_eq_indicator {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
+    {μ : Measure α} {s t : Set α} {p : ℝ≥0∞} (hs : MeasurableSet s)
+    {u : Lp F p (μ.restrict s)} {w : Lp F p (μ.restrict t)}
+    (hw : (w : α → F) =ᵐ[μ.restrict t] s.indicator u) : ‖w‖ ≤ ‖u‖ := by
+  rw [Lp.norm_def w, Lp.norm_def u, eLpNorm_congr_ae hw,
+    eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet,
+    Measure.restrict_restrict hs]
+  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top u)
+    (eLpNorm_mono_measure _ (Measure.restrict_mono Set.inter_subset_left le_rfl))
+
+end MeasureTheory.Lp

@@ -9,8 +9,9 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Integral.PiSystem
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Measure.Prod
-import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Product-measure helpers
@@ -19,6 +20,11 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
+* `TauCeti.integral_integral_eq_integral_prod` is Fubini's theorem `∫ x, ∫ y, F (x, y) ∂ν ∂μ =
+  ∫ z, F z ∂μ.prod ν` for `F` integrable for `μ.prod ν` when only `ν` is s-finite.
+* `TauCeti.ae_eq_zero_of_ae_lintegral_eq_zero`: when only `ν` is s-finite, an almost everywhere
+  measurable `g : α × β → ℝ≥0∞` vanishes `μ.prod ν`-almost everywhere if almost every section of
+  `g` has zero lower integral.
 * `TauCeti.integrable_left_of_mul_prod_of_ae_ne_zero`: integrability of a separated product whose
   right factor is nonzero almost everywhere implies integrability of its left factor.
 * `TauCeti.exists_ae_eq_const_of_ae_prod_eq`: if `f x = g y` for almost every `(x, y)` in a product
@@ -41,6 +47,9 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `TauCeti.integrable_prod_restrict_of_continuous`: a continuous function on `α × β` vanishing on
   `(α \ K) × D` for compact `K` and `D` is integrable for `μ × ν|_D`, the integrability needed to
   apply Fubini's theorem to a compactly supported integrand over a compact parameter set.
+* `TauCeti.integrable_uncurry_mul_of_norm_le`: a kernel `P x y` bounded on `s ×ˢ t`, with
+  `μ s < ∞`, times a function `h y` integrable on `t` is integrable for `μ|_s × ν|_t`, the
+  domination needed to apply Fubini's theorem to `∫_s ∫_t P x y * h y dy dx`.
 * `TauCeti.setIntegral_eq_zero_of_forall_prod` is the binary-product specialization of the Dynkin
   (π-λ) step for Bochner integrals: a function whose integral vanishes on every measurable rectangle
   has vanishing integral on every measurable set. Rectangles are a π-system generating the product
@@ -69,27 +78,28 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   majorant.
 * `TauCeti.mul_integral_le_integral_prod_of_forall` integrates a slicewise lower bound
   `c F x ≤ ∫ g (x, y) dy` over the first factor: `c ∫ F ≤ ∫ g` over the product measure.
-* `MeasureTheory.StronglyMeasurable.fubini_of_countable_rectangles` gives Fubini for arbitrary
-  measures when the integrand is supported on countably many finite-measure rectangles.
-  The supporting sets need not be measurable. The extended norm integral condition ensures
-  that divergent sections cannot be hidden by the default value of the Bochner integral.
 * `TauCeti.ae_eq_zero_prod_of_forall_integral_mul_eq_zero`: completeness passes from a countable
   complete system in the first variable of a product to the whole product, slice by slice.
 * `TauCeti.integral_Ioi_integral_Ioi_pow_smul`: Fubini on the region `t < s < τ` of a half-line,
   `∫_t^∞ ∫_s^∞ (τ - s)^j g(τ) dτ ds = (j + 1)⁻¹ ∫_t^∞ (τ - t)^(j + 1) g(τ) dτ`, with the
   integrability of the integrand on `(t, ∞)²` (`TauCeti.integrable_indicator_lt_pow_smul`). This
   is Cauchy's formula for repeated integration from `+∞`.
+* `MeasureTheory.MeasurePreserving.integral_integral_comp`: Fubini's theorem along a
+  measure-preserving map `T : W × Z → Y` carrying `ν.prod μ` to `ρ` (for s-finite `μ`, `ν`).
+* `MeasureTheory.integrable_integral_skew_product` and
+  `MeasureTheory.integral_integral_skew_product`: integrability and Fubini identity for a
+  skew-product substitution `(k, g) ↦ (S k, T k g)` between product measure spaces where `S`
+  preserves `ν → ν'` and `μ.map (T k) = μ'` for `ν`-a.e. `k`.
 
-## Fubini on sigma-finite supports
+## References
 
-The support-localized results apply Mathlib's `lintegral_prod` and `integral_integral_swap`
-to the restricted measures. They do not use the ambient native product measure, which is
-defined to be zero when the second measure is not s-finite.
-
-### References
-
-* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*,
-  Volume I, §1.2, Remark 1.2.8.
+* `MeasureTheory.MeasurePreserving.integral_integral_comp`,
+  `MeasureTheory.integrable_integral_skew_product`, and
+  `MeasureTheory.integral_integral_skew_product` are adapted from
+  `grh/src/Lib/General/Measure/IdempotentKernel.lean`
+  (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/IdempotentKernel.lean)
+  of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to substitutions between
+  distinct product measure spaces and `∀ᵐ k ∂ν, μ.map (T k) = μ'`.
 
 -/
 
@@ -247,6 +257,41 @@ theorem ae_of_ae_fst {p : α → Prop} (hp : ∀ᵐ x ∂μ, p x) :
 theorem ae_of_ae_snd {p : β → Prop} (hp : ∀ᵐ y ∂ν, p y) :
     ∀ᵐ q : α × β ∂(μ.prod ν), p q.2 :=
   Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually hp
+
+/-- A function on `α × β`, almost everywhere measurable for `μ.prod ν` with `ν` s-finite and `μ`
+arbitrary, vanishes almost everywhere if almost every section has zero lower integral. -/
+theorem ae_eq_zero_of_ae_lintegral_eq_zero [SFinite ν] {g : α × β → ℝ≥0∞}
+    (hg : AEMeasurable g (μ.prod ν)) (h : ∀ᵐ x ∂μ, ∫⁻ y, g (x, y) ∂ν = 0) : g =ᵐ[μ.prod ν] 0 :=
+  (lintegral_eq_zero_iff' hg).1 <| by rw [lintegral_prod _ hg, lintegral_congr_ae h, lintegral_zero]
+
+/-- **Fubini's theorem** with only the second measure s-finite: for `F` integrable for `μ.prod ν`,
+the iterated Bochner integral is the integral against the product measure. Mathlib's
+`MeasureTheory.integral_prod` assumes both measures are s-finite. -/
+theorem integral_integral_eq_integral_prod [SFinite ν] {F : α × β → E}
+    (hF : Integrable F (μ.prod ν)) : ∫ x, ∫ y, F (x, y) ∂ν ∂μ = ∫ z, F z ∂μ.prod ν := by
+  obtain ⟨hsec, hnorm⟩ := (integrable_prod_iff hF.aestronglyMeasurable).1 hF
+  -- The sections have zero norm integral off a set `t` on which `μ` is σ-finite.
+  have hg := hnorm.aefinStronglyMeasurable
+  have ht : MeasurableSet hg.sigmaFiniteSet := hg.measurableSet
+  have hprod := restrict_prod_eq_prod_univ_of_measurableSet μ ν ht
+  -- Hence `F` vanishes almost everywhere off `t ×ˢ univ`.
+  have hF0 : ∀ᵐ z ∂μ.prod ν, z ∉ hg.sigmaFiniteSet ×ˢ univ → F z = 0 := by
+    have hc := restrict_prod_eq_prod_univ_of_measurableSet μ ν ht.compl
+    have h0 : (‖F ·‖ₑ) =ᵐ[(μ.restrict hg.sigmaFiniteSetᶜ).prod ν] 0 := by
+      refine ae_eq_zero_of_ae_lintegral_eq_zero (hc ▸ hF.aestronglyMeasurable.restrict.eNorm) ?_
+      filter_upwards [ae_restrict_of_ae hsec, hg.ae_eq_zero_compl] with x hx hx0
+      rw [← ofReal_integral_norm_eq_lintegral_eNorm hx]
+      simp [hx0]
+    rw [hc, Filter.EventuallyEq, ae_restrict_iff' (ht.compl.prod .univ)] at h0
+    filter_upwards [h0] with z hz hzt
+    simpa using hz (by simpa using hzt)
+  calc ∫ x, ∫ y, F (x, y) ∂ν ∂μ = ∫ x in hg.sigmaFiniteSet, ∫ y, F (x, y) ∂ν ∂μ :=
+        (setIntegral_eq_integral_of_ae_compl_eq_zero <| (ae_restrict_iff' ht.compl).1
+          (hg.ae_eq_zero_compl.mono fun x hx ↦ norm_le_zero_iff.1 <|
+            (norm_integral_le_integral_norm _).trans_eq hx)).symm
+    _ = ∫ z, F z ∂(μ.restrict hg.sigmaFiniteSet).prod ν :=
+        (integral_prod _ (hprod ▸ hF.restrict)).symm
+    _ = ∫ z, F z ∂μ.prod ν := by rw [hprod, setIntegral_eq_integral_of_ae_compl_eq_zero hF0]
 
 /-- If a separated product `f x * g y` is integrable and `g` is nonzero almost everywhere
 under a nonzero s-finite measure, then `f` is integrable. -/
@@ -427,6 +472,21 @@ theorem integrable_prod_restrict_of_continuous [TopologicalSpace α] [Topologica
     (MeasurableSet.univ.prod hD.measurableSet) fun q hq ↦ ?_
   exact hGK q.1 q.2 hq.1.2 fun h ↦ hq.2 ⟨h, hq.1.2⟩
 
+/-- If `P` is a.e.-strongly measurable and bounded in norm by `C` on `s ×ˢ t`, `μ s` is finite, and
+`h` is integrable on `t`, then `(x, y) ↦ P x y * h y` is integrable for `μ|_s × ν|_t`. This is the
+domination used to exchange the order of integration in `∫_s ∫_t P x y * h y dy dx`. -/
+theorem integrable_uncurry_mul_of_norm_le [SFinite μ] [SFinite ν] {𝕜 : Type*} [NormedRing 𝕜]
+    {P : α → β → 𝕜} {h : β → 𝕜} {s : Set α} {t : Set β} {C : ℝ} (hs : MeasurableSet s)
+    (ht : MeasurableSet t) (hμs : μ s ≠ ∞)
+    (hP : AEStronglyMeasurable (Function.uncurry P) ((μ.restrict s).prod (ν.restrict t)))
+    (hP_le : ∀ x ∈ s, ∀ y ∈ t, ‖P x y‖ ≤ C) (hh : IntegrableOn h t ν) :
+    Integrable (Function.uncurry fun x y ↦ P x y * h y) ((μ.restrict s).prod (ν.restrict t)) := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.mpr hμs
+  have hb : ∀ᵐ p ∂(μ.restrict s).prod (ν.restrict t), ‖Function.uncurry P p‖ ≤ C := by
+    rw [Measure.prod_restrict, ae_restrict_iff' (hs.prod ht)]
+    exact .of_forall fun p hp ↦ hP_le p.1 hp.1 p.2 hp.2
+  exact (hh.comp_snd (μ.restrict s)).bdd_mul hP hb
+
 /-- If an almost everywhere nonnegative measurable function `G : α × β → ℝ` has integrable
 `ν`-slices bounded above by an integrable majorant `H : α → ℝ` for `μ`-almost every `x`, then `G`
 is integrable on `μ.prod ν` and its product integral is at most `∫ x, H x ∂μ`. -/
@@ -535,127 +595,6 @@ end CompactSupport
 
 end TauCeti
 
-section LocalizedFubini
-
-open MeasureTheory Set Function Filter
-open scoped ENNReal
-
-namespace MeasureTheory.Integrable
-
-variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    [NormedAddCommGroup E] {μ : Measure α} {ν : Measure β}
-    {s : Set α} {t : Set β} {f : α × β → E}
-
-/-- Integrability on a supporting rectangle gives integrability of almost every ambient
-section, even when the ambient measures are not s-finite. -/
-theorem prod_right_ae_of_support_subset [SFinite (ν.restrict t)]
-    (hf : Integrable f ((μ.restrict s).prod (ν.restrict t)))
-    (hfs : support f ⊆ s ×ˢ t) :
-    ∀ᵐ x ∂μ, Integrable (fun y ↦ f (x, y)) ν := by
-  have hzero : ∀ z, z ∉ s ×ˢ t → f z = 0 := support_subset_iff'.1 hfs
-  filter_upwards [ae_imp_of_ae_restrict
-    ((integrable_prod_iff hf.aestronglyMeasurable).mp hf).1] with x hx
-  by_cases hxs : x ∈ s
-  · exact IntegrableOn.integrable_of_forall_notMem_eq_zero (hx hxs) fun y hy ↦
-      hzero (x, y) (fun h ↦ hy h.2)
-  · simp [fun y ↦ hzero (x, y) (fun h ↦ hxs h.1)]
-
-/-- The integral of the ambient sections is integrable when the integrand is integrable
-on a supporting rectangle with s-finite restricted measures. -/
-theorem integral_prod_left_of_support_subset [NormedSpace ℝ E]
-    [SFinite (ν.restrict t)]
-    (hf : Integrable f ((μ.restrict s).prod (ν.restrict t)))
-    (hfs : support f ⊆ s ×ˢ t) : Integrable (fun x ↦ ∫ y, f (x, y) ∂ν) μ := by
-  have hzero : ∀ z, z ∉ s ×ˢ t → f z = 0 := support_subset_iff'.1 hfs
-  have hinner (x : α) : ∫ y in t, f (x, y) ∂ν = ∫ y, f (x, y) ∂ν :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦
-      hzero (x, y) (fun h ↦ hy h.2)
-  have h := hf.integral_prod_left
-  simp_rw [hinner] at h
-  exact IntegrableOn.integrable_of_forall_notMem_eq_zero h fun x hx ↦ by
-    simp [fun y ↦ hzero (x, y) (fun h ↦ hx h.1)]
-
-end MeasureTheory.Integrable
-
-namespace TauCeti
-
-variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} {s : Set α} {t : Set β}
-
-variable [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Fubini's formula on a supporting rectangle, expressed using ambient iterated integrals.
-Only the restrictions to the supporting sets need be s-finite. -/
-theorem integral_integral_swap_of_support_subset {f : α × β → E}
-    (hfs : support f ⊆ s ×ˢ t) [SFinite (μ.restrict s)] [SFinite (ν.restrict t)]
-    (hf : Integrable f ((μ.restrict s).prod (ν.restrict t))) :
-    ∫ x, ∫ y, f (x, y) ∂ν ∂μ = ∫ y, ∫ x, f (x, y) ∂μ ∂ν := by
-  have hzero : ∀ z, z ∉ s ×ˢ t → f z = 0 := support_subset_iff'.1 hfs
-  have hright (x : α) : ∫ y in t, f (x, y) ∂ν = ∫ y, f (x, y) ∂ν :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦
-      hzero (x, y) (fun h ↦ hy h.2)
-  have hleft (y : β) : ∫ x in s, f (x, y) ∂μ = ∫ x, f (x, y) ∂μ :=
-    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦
-      hzero (x, y) (fun h ↦ hx h.1)
-  have houter_right : ∀ x, x ∉ s → (∫ y, f (x, y) ∂ν) = 0 := by
-    intro x hx
-    simp [fun y ↦ hzero (x, y) (fun h ↦ hx h.1)]
-  have houter_left : ∀ y, y ∉ t → (∫ x, f (x, y) ∂μ) = 0 := by
-    intro y hy
-    simp [fun x ↦ hzero (x, y) (fun h ↦ hy h.2)]
-  have h := integral_integral_swap (f := fun x y ↦ f (x, y)) hf
-  simp_rw [hright, hleft] at h
-  simpa only [setIntegral_eq_integral_of_forall_compl_eq_zero houter_right,
-    setIntegral_eq_integral_of_forall_compl_eq_zero houter_left] using h
-
-/-- Localized Fubini for arbitrary measures with countable finite-measure rectangle support.
-The supporting sets need not be measurable. Finiteness of either iterated extended norm
-integral gives integrable sections almost everywhere, integrable section integrals in both
-orders, and equality of the iterated Bochner integrals. -/
-theorem _root_.MeasureTheory.StronglyMeasurable.fubini_of_countable_rectangles
-    {f : α × β → E} (hf : StronglyMeasurable f)
-    (s : ℕ → Set α) (t : ℕ → Set β)
-    (hμ : ∀ n, μ (s n) < ∞) (hν : ∀ n, ν (t n) < ∞)
-    (hfs : support f ⊆ ⋃ n, s n ×ˢ t n)
-    (hfin : (∫⁻ x, ∫⁻ y, ‖f (x, y)‖ₑ ∂ν ∂μ < ∞) ∨
-      (∫⁻ y, ∫⁻ x, ‖f (x, y)‖ₑ ∂μ ∂ν < ∞)) :
-    (∀ᵐ x ∂μ, Integrable (fun y ↦ f (x, y)) ν) ∧
-      (∀ᵐ y ∂ν, Integrable (fun x ↦ f (x, y)) μ) ∧
-      Integrable (fun x ↦ ∫ y, f (x, y) ∂ν) μ ∧
-      Integrable (fun y ↦ ∫ x, f (x, y) ∂μ) ν ∧
-      (∫ x, ∫ y, f (x, y) ∂ν ∂μ) = ∫ y, ∫ x, f (x, y) ∂μ ∂ν := by
-  let S := fun n ↦ toMeasurable μ (s n)
-  let T := fun n ↦ toMeasurable ν (t n)
-  let := μ.sigmaFinite_restrict_iUnion S fun n ↦ (measure_toMeasurable (s n)).trans_lt (hμ n)
-  let := ν.sigmaFinite_restrict_iUnion T fun n ↦ (measure_toMeasurable (t n)).trans_lt (hν n)
-  have hsupport : support f ⊆ (⋃ n, S n) ×ˢ (⋃ n, T n) := by
-    intro z hz
-    obtain ⟨n, hn⟩ := mem_iUnion.1 (hfs hz)
-    exact ⟨mem_iUnion.2 ⟨n, subset_toMeasurable μ (s n) hn.1⟩,
-      mem_iUnion.2 ⟨n, subset_toMeasurable ν (t n) hn.2⟩⟩
-  have hI : Integrable f ((μ.restrict (⋃ n, S n)).prod (ν.restrict (⋃ n, T n))) := by
-    refine ⟨hf.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_eNorm]
-    rcases hfin with hfin | hfin
-    · rw [lintegral_prod _ hf.eNorm.aemeasurable]
-      exact lt_of_le_of_lt ((setLIntegral_le_lintegral _ _).trans
-        (lintegral_mono fun x ↦ setLIntegral_le_lintegral _ _)) hfin
-    · rw [lintegral_prod_symm _ hf.eNorm.aemeasurable]
-      exact lt_of_le_of_lt ((setLIntegral_le_lintegral _ _).trans
-        (lintegral_mono fun y ↦ setLIntegral_le_lintegral _ _)) hfin
-  have hswap : support (f ∘ Prod.swap) ⊆ (⋃ n, T n) ×ˢ (⋃ n, S n) := by
-    intro z hz
-    exact ⟨(hsupport hz).2, (hsupport hz).1⟩
-  exact ⟨hI.prod_right_ae_of_support_subset hsupport,
-    hI.swap.prod_right_ae_of_support_subset hswap,
-    hI.integral_prod_left_of_support_subset hsupport,
-    hI.swap.integral_prod_left_of_support_subset hswap,
-    integral_integral_swap_of_support_subset hsupport hI⟩
-
-end TauCeti
-
-end LocalizedFubini
-
 section HalfLineFubini
 
 namespace TauCeti
@@ -753,3 +692,63 @@ theorem integral_Ioi_integral_Ioi_pow_smul [CompleteSpace E] {g : ℝ → E} {t 
 end TauCeti
 
 end HalfLineFubini
+
+section SkewProduct
+
+namespace MeasureTheory
+
+variable {Z W X : Type*} [MeasurableSpace Z] [MeasurableSpace W]
+  {μ : Measure Z} {ν : Measure W} [SFinite μ] [SFinite ν]
+  [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- **Fubini's theorem along a measure-preserving map out of a product.** If `μ` and `ν` are
+s-finite, `T : W × Z → Y` carries `ν.prod μ` to `ρ`, and `f : Y → X` is `ρ`-integrable, then
+`∫ k, ∫ g, f (T (k, g)) ∂μ ∂ν = ∫ y, f y ∂ρ`. -/
+theorem MeasurePreserving.integral_integral_comp {Y : Type*} [MeasurableSpace Y] {ρ : Measure Y}
+    {T : W × Z → Y} {f : Y → X} (hT : MeasurePreserving T (ν.prod μ) ρ) (hf : Integrable f ρ) :
+    ∫ k : W, ∫ g : Z, f (T (k, g)) ∂μ ∂ν = ∫ y : Y, f y ∂ρ :=
+  calc ∫ k : W, ∫ g : Z, f (T (k, g)) ∂μ ∂ν
+      = ∫ z : W × Z, f (T z) ∂(ν.prod μ) :=
+        (integral_prod (f ∘ T) (hT.integrable_comp_of_integrable hf)).symm
+    _ = ∫ y : Y, f y ∂ρ :=
+        hT.hasLaw.integral_comp hf.aestronglyMeasurable
+
+/-- **Integrability of a skew-product partial integral.** Let `μ` and `ν` be s-finite,
+`S : W → W'` carry `ν` to `ν'`, `T : W → Z → Z'` be jointly measurable with `μ.map (T k) = μ'`
+for `ν`-a.e. `k`, and `f` be integrable for `ν'.prod μ'`. Then `g ↦ ∫ k, f (S k, T k g) ∂ν` is
+`μ`-integrable. -/
+theorem integrable_integral_skew_product {Z' W' : Type*} [MeasurableSpace Z'] [MeasurableSpace W']
+    {μ' : Measure Z'} {ν' : Measure W'}
+    {S : W → W'} (hS : MeasurePreserving S ν ν') {T : W → Z → Z'}
+    (hT_map : ∀ᵐ k ∂ν, μ.map (T k) = μ') {f : W' × Z' → X} (hf : Integrable f (ν'.prod μ'))
+    (hT : Measurable T.uncurry := by fun_prop) :
+    Integrable (fun g : Z ↦ ∫ k : W, f (S k, T k g) ∂ν) μ := by
+  have h_preserving :
+      MeasurePreserving (fun p : W × Z ↦ (S p.1, T p.1 p.2)) (ν.prod μ) (ν'.prod μ') :=
+    hS.skew_product hT hT_map
+  exact (h_preserving.integrable_comp_of_integrable hf).integral_prod_right
+
+/-- **Fubini's theorem for a skew-product substitution.** Let `μ`, `μ'`, `ν`, `ν'` be s-finite,
+`S : W → W'` carry `ν` to `ν'`, `T : W → Z → Z'` be jointly measurable with `μ.map (T k) = μ'`
+for `ν`-a.e. `k`, and `f` be integrable for `ν'.prod μ'`. Then
+`∫ g, ∫ k, f (S k, T k g) ∂ν ∂μ = ∫ k, ∫ g, f (k, g) ∂μ' ∂ν'`. -/
+theorem integral_integral_skew_product {Z' W' : Type*} [MeasurableSpace Z'] [MeasurableSpace W']
+    {μ' : Measure Z'} {ν' : Measure W'} [SFinite μ'] [SFinite ν']
+    {S : W → W'} (hS : MeasurePreserving S ν ν') {T : W → Z → Z'}
+    (hT_map : ∀ᵐ k ∂ν, μ.map (T k) = μ') {f : W' × Z' → X} (hf : Integrable f (ν'.prod μ'))
+    (hT : Measurable T.uncurry := by fun_prop) :
+    ∫ g : Z, ∫ k : W, f (S k, T k g) ∂ν ∂μ = ∫ k : W', ∫ g : Z', f (k, g) ∂μ' ∂ν' := by
+  have h_preserving :
+      MeasurePreserving (fun p : W × Z ↦ (S p.1, T p.1 p.2)) (ν.prod μ) (ν'.prod μ') :=
+    hS.skew_product hT hT_map
+  calc ∫ g : Z, ∫ k : W, f (S k, T k g) ∂ν ∂μ
+      = ∫ p : W × Z, f (S p.1, T p.1 p.2) ∂(ν.prod μ) :=
+        (integral_prod_symm (fun p : W × Z ↦ f (S p.1, T p.1 p.2))
+          (h_preserving.integrable_comp_of_integrable hf)).symm
+    _ = ∫ p : W' × Z', f p ∂(ν'.prod μ') :=
+        h_preserving.hasLaw.integral_comp hf.aestronglyMeasurable
+    _ = ∫ k : W', ∫ g : Z', f (k, g) ∂μ' ∂ν' := integral_prod f hf
+
+end MeasureTheory
+
+end SkewProduct

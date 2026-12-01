@@ -45,6 +45,14 @@ theorem coe_relativeHermitianMatrix (G : Matrix ι ι 𝕜) (A : Hermitian) :
       ((CFC.sqrt G)⁻¹)ᴴ * (A : Matrix ι ι 𝕜) * (CFC.sqrt G)⁻¹ := by
   rw [relativeHermitianMatrix, coe_selfAdjointConjugate_apply, conjTranspose_conjTranspose]
 
+/-- The normalizing congruence, as a continuous linear map, is `relativeHermitianMatrix`. -/
+theorem toContinuousLinearMap_selfAdjointConjugate_apply (G : Matrix ι ι 𝕜) (A : Hermitian) :
+    LinearMap.toContinuousLinearMap (selfAdjointConjugate ℝ ((CFC.sqrt G)⁻¹)ᴴ) A =
+      relativeHermitianMatrix G A := by
+  ext1
+  rw [LinearMap.coe_toContinuousLinearMap', coe_selfAdjointConjugate_apply,
+    coe_relativeHermitianMatrix, conjTranspose_conjTranspose]
+
 /-- Metric normalization commutes with subtraction of Hermitian matrices. -/
 theorem relativeHermitianMatrix_sub (G : Matrix ι ι 𝕜) (A B : Hermitian) :
     relativeHermitianMatrix G (A - B) =

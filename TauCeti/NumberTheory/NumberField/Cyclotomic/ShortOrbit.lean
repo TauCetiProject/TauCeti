@@ -40,12 +40,17 @@ theorem sum_log_div_le_of_not_two_pow_dvd_orderOf_restrictNormal {n k : ℕ}
     (hs : ∀ p ∈ s, (p : ℝ) ≤ X ∧ ∃ hp : p.Coprime N, ¬ 2 ^ (k + 1) ∣
       orderOf (((galEquivZMod N L).symm (-ZMod.unitOfCoprime p hp)).restrictNormal E)) :
     ∑ p ∈ s, Real.log p / (p : ℝ) ≤ Real.log X * (1 + Real.log X) / (2 : ℝ) ^ n := by
-  have hsum := sum_log_div_le_of_natCast_eq_one_or_neg_one (q := 2 ^ (n + 2)) hX fun p hp ↦ by
+  have hsum := sum_log_div_le_mul_harmonic_of_natCast_eq_one_or_neg_one
+      (q := 2 ^ (n + 2)) fun p hp ↦ by
     obtain ⟨hpX, hcop, horder⟩ := hs p hp
     exact ⟨hpX,
       natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_restrictNormal h hcop E hE horder⟩
   calc
     _ ≤ _ := hsum
+    _ ≤ Real.log X * ((4 / (↑(2 ^ (n + 2) : ℕ) : ℝ)) * (1 + Real.log X)) := by
+      gcongr
+      · exact Real.log_nonneg hX
+      · exact harmonic_floor_le_one_add_log X hX
     _ = _ := by push_cast; rw [pow_add]; ring
 
 end TauCeti.IsCyclotomicExtension.Rat

@@ -32,8 +32,9 @@ two-power level from their values at `-1` and `5`.
 * `TauCeti.ZMod.unitsTwoPowEquiv`: the isomorphism with `ℤ/2 × ℤ/2^e`.
 * `TauCeti.ZMod.unitsTwoPowEquiv_symm_apply`, `TauCeti.ZMod.unitsTwoPowEquiv_symm_ofAdd_natCast`,
   `TauCeti.ZMod.unitsTwoPowEquiv_neg_one`, `TauCeti.ZMod.unitsTwoPowEquiv_five`: its values.
-* `TauCeti.ZMod.unitsMap_eq_one_or_neg_one_of_pow_mem_zpowers_neg_one`: if `u ^ r` is a sign
-  modulo `2 ^ (n + k + 2)` and `2 ^ (k + 1) ∤ r`, then `u` is a sign modulo `2 ^ (n + 2)`.
+* `TauCeti.ZMod.unitsMap_eq_one_or_neg_one_iff_exists_pow_mem_zpowers_neg_one`: reduction to a
+  sign after dropping `k` levels is equivalent to having a sign power of exponent not divisible
+  by `2 ^ (k + 1)`.
 
 ## Reference
 
@@ -162,45 +163,50 @@ theorem unitsTwoPowEquiv_five :
     unitsTwoPowEquiv_symm_ofAdd_natCast]
   simp
 
-/-- If a power `u ^ r` of a unit modulo `2 ^ (n + k + 2)` is a sign and `2 ^ (k + 1)` does not
-divide `r`, then `u` reduces to a sign modulo `2 ^ (n + 2)`. Writing `u = 5 ^ j * (±1)`, the
-power `5 ^ (j * r)` is trivial, so `2 ^ n ∣ j`, and `5 ^ (2 ^ n)` is `1` modulo `2 ^ (n + 2)`. -/
-theorem unitsMap_eq_one_or_neg_one_of_pow_mem_zpowers_neg_one {n k r : ℕ}
-    (u : (ZMod (2 ^ (n + k + 2)))ˣ) (hr : ¬ 2 ^ (k + 1) ∣ r)
-    (hu : u ^ r ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + k + 2)))ˣ)) :
-    ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)) u = 1 ∨
-      ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)) u = -1 := by
+/-- A unit reduces to a sign after dropping `k` dyadic levels exactly when it has a sign power
+with exponent not divisible by `2 ^ (k + 1)`. When it does, `2 ^ k` is such an exponent. -/
+theorem unitsMap_eq_one_or_neg_one_iff_exists_pow_mem_zpowers_neg_one {n k : ℕ}
+    (u : (ZMod (2 ^ (n + k + 2)))ˣ) :
+    (ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)) u = 1 ∨
+      ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)) u = -1) ↔
+    ∃ r : ℕ, ¬ 2 ^ (k + 1) ∣ r ∧ u ^ r ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + k + 2)))ˣ) := by
   let g : (ZMod (2 ^ (n + k + 2)))ˣ := ZMod.unitFive
-  let H := Subgroup.zpowers g
   let K := Subgroup.zpowers (-1 : (ZMod (2 ^ (n + k + 2)))ˣ)
-  have hHK : H ⊔ K = ⊤ := (_root_.ZMod.isComplement'_zpowers_unitFive_neg_one _).sup_eq_top
-  obtain ⟨a, ha, b, hb, rfl⟩ := Subgroup.mem_sup.mp (hHK ▸ Subgroup.mem_top u)
-  have har : a ^ r ∈ K := by
-    rw [mul_pow] at hu
-    simpa only [mul_inv_cancel_right] using K.mul_mem hu (K.inv_mem (K.pow_mem hb r))
-  have hdisj : Disjoint H K := _root_.ZMod.disjoint_zpowers_unitFive_neg_one _
-  have ha1 : a ^ r = 1 := Subgroup.disjoint_def.mp hdisj (H.pow_mem ha r) har
+  let K' := Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 2)))ˣ)
+  let f := ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2))
+  have hcomp := _root_.ZMod.isComplement'_zpowers_unitFive_neg_one (n + k + 2)
+  obtain ⟨a, ha, b, hb, rfl⟩ := Subgroup.mem_sup.mp (hcomp.sup_eq_top ▸ Subgroup.mem_top u)
+  have har (r : ℕ) : (a * b) ^ r ∈ K ↔ a ^ r = 1 := by
+    rw [mul_pow, K.mul_mem_cancel_right (K.pow_mem hb r)]
+    exact ⟨Subgroup.disjoint_def.mp hcomp.disjoint ((Subgroup.zpowers g).pow_mem ha r),
+      fun h ↦ h.symm ▸ K.one_mem⟩
+  have hb' : f b ∈ K' := by
+    rw [Subgroup.mem_zpowers_neg_one_iff] at hb ⊢
+    rcases hb with rfl | rfl <;> simp [f, ZMod.unitsMap_neg]
+  have ha' : f a ∈ Subgroup.zpowers (ZMod.unitFive (n := n + 2)) := by
+    obtain ⟨j, rfl⟩ := mem_powers_iff_mem_zpowers.mpr ha
+    rw [map_pow, _root_.ZMod.unitsMap_unitFive]
+    exact Subgroup.npow_mem_zpowers _ _
+  have hsign : f (a * b) ∈ K' ↔ f a = 1 := by
+    rw [map_mul, K'.mul_mem_cancel_right hb']
+    exact ⟨Subgroup.disjoint_def.mp (_root_.ZMod.disjoint_zpowers_unitFive_neg_one _) ha',
+      fun h ↦ h.symm ▸ K'.one_mem⟩
   have hg : orderOf g = 2 ^ (n + k) := by simp [g, _root_.ZMod.orderOf_unitFive]
-  have hdiv : orderOf a ∣ 2 ^ (n + k) := hg ▸ orderOf_dvd_of_mem_zpowers ha
-  obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdiv
-  have hik : i ≤ k := by
-    by_contra hki
-    exact hr ((pow_dvd_pow 2 (by omega)).trans (hi ▸ orderOf_dvd_of_pow_eq_one ha1))
-  have hak : a ^ 2 ^ k = 1 := orderOf_dvd_iff_pow_eq_one.mp (hi ▸ pow_dvd_pow 2 hik)
-  obtain ⟨j, rfl⟩ := mem_powers_iff_mem_zpowers.mpr ha
-  have hj : (2 ^ (n + k) : ℕ) ∣ j * 2 ^ k := by
-    rw [← hg, orderOf_dvd_iff_pow_eq_one, pow_mul]
-    exact hak
-  have hj' : (2 ^ n : ℕ) ∣ j := by
-    rwa [pow_add, Nat.mul_dvd_mul_iff_right (by positivity : 0 < 2 ^ k)] at hj
-  have hmap : ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)) (g ^ j) = 1 := by
+  obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp
+    (hg ▸ orderOf_dvd_of_mem_zpowers ha)
+  have hlevel : f a = 1 ↔ a ^ 2 ^ k = 1 := by
+    obtain ⟨j, rfl⟩ := mem_powers_iff_mem_zpowers.mpr ha
     rw [map_pow, _root_.ZMod.unitsMap_unitFive, ← orderOf_dvd_iff_pow_eq_one,
-      _root_.ZMod.orderOf_unitFive, Nat.add_sub_cancel_right]
-    exact hj'
-  simpa only [map_mul, hmap, one_mul, ZMod.unitsMap_neg, map_one] using
-    (Subgroup.mem_zpowers_neg_one_iff.mp hb).imp
-      (congrArg (ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2))))
-      (congrArg (ZMod.unitsMap (pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2))))
+      _root_.ZMod.orderOf_unitFive, Nat.add_sub_cancel_right, ← pow_mul,
+      ← orderOf_dvd_iff_pow_eq_one, hg, pow_add, Nat.mul_dvd_mul_iff_right (by positivity)]
+  rw [← Subgroup.mem_zpowers_neg_one_iff, hsign, hlevel]
+  refine ⟨fun h ↦ ⟨2 ^ k, ?_, (har _).mpr h⟩, fun ⟨r, hr, hir⟩ ↦ ?_⟩
+  · exact fun h ↦ (Nat.not_succ_le_self k) ((Nat.pow_dvd_pow_iff_le_right (by decide)).mp h)
+  · rw [← orderOf_dvd_iff_pow_eq_one, hi]
+    refine pow_dvd_pow 2 ?_
+    by_contra! hki
+    have hir' := orderOf_dvd_of_pow_eq_one ((har r).mp hir)
+    exact hr ((pow_dvd_pow 2 hki).trans (hi ▸ hir'))
 
 /-! ### Examples -/
 

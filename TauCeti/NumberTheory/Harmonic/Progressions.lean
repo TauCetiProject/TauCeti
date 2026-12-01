@@ -69,22 +69,31 @@ theorem sum_natCast_div_le_two_mul_harmonic_of_dvd_add {S : Finset ℕ} {m B : �
     exact_mod_cast h
 
 -- Compare each term with the harmonic weight of its block and count the two possible residues.
-private theorem sum_inv_natCast_le_of_sign_blocks {s : Finset ℕ} {q X : ℕ} (hq : 2 ≤ q)
+private theorem sum_inv_natCast_le_of_sign_blocks {s : Finset ℕ} {q X : ℕ}
     (hs : ∀ p ∈ s, 2 ≤ p ∧ p ≤ X ∧ (p + 1) % q ∈ ({0, 2} : Finset ℕ)) :
     ∑ p ∈ s, (p : ℝ)⁻¹ ≤ (4 / q) * ∑ j ∈ Icc 1 X, (j : ℝ)⁻¹ := by
+  by_cases hq : 2 ≤ q
+  swap
+  · interval_cases q
+    · have he : s = ∅ := eq_empty_iff_forall_notMem.mpr fun p hp ↦ by
+        obtain ⟨hp₂, -, h⟩ := hs p hp
+        simp only [Nat.mod_zero, mem_insert, mem_singleton] at h
+        omega
+      simp [he]
+    · refine (sum_le_sum_of_subset_of_nonneg (t := Icc 1 X) (fun j hj ↦
+        mem_Icc.mpr ⟨one_le_two.trans (hs j hj).1, (hs j hj).2.1⟩) (by intros; positivity)).trans ?_
+      exact le_mul_of_one_le_left (sum_nonneg fun _ _ ↦ by positivity) (by norm_num)
   let e (p : ℕ) := ((p + 1) / q, (p + 1) % q)
   have he (p : ℕ) : q * (e p).1 + (e p).2 = p + 1 := Nat.div_add_mod _ _
   have hmem (p : ℕ) (hp : p ∈ s) : e p ∈ Icc 1 X ×ˢ ({0, 2} : Finset ℕ) := by
     obtain ⟨hp₂, hpX, hr⟩ := hs p hp
     have hrem : (e p).2 ≤ 2 := by
-      rcases mem_insert.mp hr with h | h
-      · simp [e, h]
-      · simp [e, mem_singleton.mp h]
+      simp only [mem_insert, mem_singleton] at hr
+      rcases hr with h | h <;> simp [e, h]
     have hj : 1 ≤ (e p).1 := by
       by_contra! hj
-      have hj₀ : (e p).1 = 0 := by omega
       have h := he p
-      rw [hj₀, mul_zero, zero_add] at h
+      rw [show (e p).1 = 0 by omega, mul_zero, zero_add] at h
       omega
     have hqj : 2 * (e p).1 ≤ q * (e p).1 := Nat.mul_le_mul_right _ hq
     have := he p
@@ -95,9 +104,7 @@ private theorem sum_inv_natCast_le_of_sign_blocks {s : Finset ℕ} {q X : ℕ} (
         (fun _ _ _ ↦ by positivity)
       · have := congrArg (fun i : ℕ × ℕ ↦ q * i.1 + i.2) hab
         simpa only [he, Nat.add_right_cancel_iff] using this
-      · rintro _ hi
-        obtain ⟨p, hp, rfl⟩ := mem_image.mp hi
-        exact hmem p hp
+      · exact fun _ hi ↦ (mem_image.mp hi).elim fun p ⟨hp, heq⟩ ↦ heq ▸ hmem p hp
       · have hp₂ := (hs p hp).1
         have hj := (mem_Icc.mp (mem_product.mp (hmem p hp)).1).1
         have hqj : q * (e p).1 ≤ 2 * p := by have := he p; omega
@@ -118,46 +125,36 @@ theorem sum_inv_natCast_le_harmonic_of_natCast_eq_one_or_neg_one {s : Finset ℕ
   have hH : (harmonic X : ℝ) = ∑ j ∈ Icc 1 X, (j : ℝ)⁻¹ := by
     simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
   rw [hH]
-  by_cases hq : 2 < q
-  · refine sum_inv_natCast_le_of_sign_blocks hq.le fun p hp ↦ ?_
-    obtain ⟨hp₂, hpX, hpq⟩ := hs p hp
-    refine ⟨hp₂, hpX, ?_⟩
-    -- Shifting by one puts the two residues at `0` and `2` within the block.
-    rcases hpq with hpq | hpq
-    · have hmod := ((ZMod.natCast_eq_natCast_iff p 1 q).mp (by simpa using hpq)).add_right 1
-      have hrem : (p + 1) % q = 2 % q := hmod
-      simp [hrem, Nat.mod_eq_of_lt hq]
-    · have hcast : ((p + 1 : ℕ) : ZMod q) = 0 := by simp [Nat.cast_succ, hpq]
-      have hrem := Nat.dvd_iff_mod_eq_zero.mp ((ZMod.natCast_eq_zero_iff _ _).mp hcast)
-      simp [hrem]
-  by_cases hq₀ : q = 0
-  · subst q
-    have : s = ∅ := by
-      apply eq_empty_iff_forall_notMem.mpr
-      intro p hp
-      obtain ⟨hp₂, -, h | h⟩ := hs p hp
-      · have := (ZMod.natCast_eq_natCast_iff p 1 0).mp (by simpa using h)
-        simp at this
-        omega
-      · have hd : 0 ∣ p + 1 := (ZMod.natCast_eq_zero_iff (p + 1) 0).mp
-          (by simp [Nat.cast_succ, h])
-        simp at hd
-    simp [this]
-  calc
-    _ ≤ ∑ j ∈ Icc 1 X, (j : ℝ)⁻¹ :=
-      sum_le_sum_of_subset_of_nonneg (fun j hj ↦ mem_Icc.mpr ⟨one_le_two.trans (hs j hj).1,
-        (hs j hj).2.1⟩) (fun _ _ _ ↦ by positivity)
-    _ ≤ _ := by
-      apply le_mul_of_one_le_left (sum_nonneg fun _ _ ↦ by positivity)
-      rw [le_div_iff₀ (by positivity)]
-      have hq' : (q : ℝ) ≤ 2 := by exact_mod_cast (by omega : q ≤ 2)
-      linarith
+  refine sum_inv_natCast_le_of_sign_blocks fun p hp ↦ ?_
+  obtain ⟨hp₂, hpX, hpq⟩ := hs p hp
+  refine ⟨hp₂, hpX, ?_⟩
+  -- Shifting by one puts the two residues at `0` and `2` within the block.
+  rcases hpq with hpq | hpq
+  · have hmod := ((ZMod.natCast_eq_natCast_iff p 1 q).mp (by simpa using hpq)).add_right 1
+    have hrem : (p + 1) % q = 2 % q := hmod
+    rw [hrem]
+    by_cases hq : 2 < q
+    · simp [Nat.mod_eq_of_lt hq]
+    · interval_cases q <;> decide
+  · have hcast : ((p + 1 : ℕ) : ZMod q) = 0 := by simp [Nat.cast_succ, hpq]
+    have hrem := Nat.dvd_iff_mod_eq_zero.mp ((ZMod.natCast_eq_zero_iff _ _).mp hcast)
+    simp [hrem]
 
 /-- The sum of `log p / p` up to `X` in the sign classes modulo `q` is at most
-`4 log X (1 + log X) / q`, without any primality assumption. -/
-theorem sum_log_div_le_of_natCast_eq_one_or_neg_one {s : Finset ℕ} {q : ℕ} {X : ℝ}
-    (hX : 1 ≤ X) (hs : ∀ p ∈ s, (p : ℝ) ≤ X ∧ ((p : ZMod q) = 1 ∨ (p : ZMod q) = -1)) :
-    ∑ p ∈ s, Real.log p / (p : ℝ) ≤ 4 * Real.log X * (1 + Real.log X) / q := by
+`4 / q` times the logarithm of `X` times the harmonic number of `⌊X⌋₊`, without any primality
+assumption. -/
+theorem sum_log_div_le_mul_harmonic_of_natCast_eq_one_or_neg_one {s : Finset ℕ} {q : ℕ} {X : ℝ}
+    (hs : ∀ p ∈ s, (p : ℝ) ≤ X ∧ ((p : ZMod q) = 1 ∨ (p : ZMod q) = -1)) :
+    ∑ p ∈ s, Real.log p / (p : ℝ) ≤ Real.log X * ((4 / q) * (harmonic ⌊X⌋₊ : ℝ)) := by
+  by_cases hX : 1 ≤ X
+  swap
+  · have hfloor : ⌊X⌋₊ = 0 := Nat.floor_eq_zero.mpr (lt_of_not_ge hX)
+    rw [hfloor, harmonic_zero, Rat.cast_zero, mul_zero, mul_zero]
+    refine (sum_eq_zero fun p hp ↦ ?_).le
+    have hp : p = 0 := by
+      by_contra hp
+      exact hX ((by exact_mod_cast Nat.pos_of_ne_zero hp : (1 : ℝ) ≤ p).trans (hs p ‹p ∈ s›).1)
+    simp [hp]
   have hlog := Real.log_nonneg hX
   rw [← sum_filter_of_ne (p := fun p ↦ 2 ≤ p)]
   · calc
@@ -173,12 +170,6 @@ theorem sum_log_div_le_of_natCast_eq_one_or_neg_one {s : Finset ℕ} {q : ℕ} {
           fun p hp ↦ ?_) hlog
         obtain ⟨hp, hp₂⟩ := mem_filter.mp hp
         exact ⟨hp₂, Nat.le_floor (hs p hp).1, (hs p hp).2⟩
-      _ ≤ _ := by
-        calc
-          _ ≤ Real.log X * ((4 / q) * (1 + Real.log X)) := by
-            gcongr
-            exact harmonic_floor_le_one_add_log X hX
-          _ = _ := by ring
   · intro p _ hp
     by_contra! h
     have : p = 0 ∨ p = 1 := by omega
