@@ -103,6 +103,27 @@ def limitCohomologyEquiv (n : ℕ) :
     (forget₂ (TopModuleCat R) (ModuleCat R))).symm ≪≫
       (HomologicalComplex.homologyFunctor _ _ n).mapIso (cochainLimitIso X)).toLinearEquiv
 
+/-- The limit-cohomology comparison intertwines every coefficient projection, after the
+canonical forgetful-homology comparison at the target. -/
+-- Normalize implicit composite-functor objects so the simp statement is in normal form.
+@[simp]
+theorem limitCohomologyEquiv_homologyMap_limComplexπ (n i : ℕ)
+    (x : continuousCohomology n (limit X)) :
+    (dsimp% only [Functor.comp_obj]
+      (((homogeneousCochains (X.obj (op i))).sc n).mapHomologyIso
+          (forget₂ (TopModuleCat R) (ModuleCat R))).hom
+        (HomologicalComplex.homologyMap ((cochainTower X).limComplexπ i) n
+          (limitCohomologyEquiv X n x))) = coeffMap (limit.π X (op i)) n x := by
+  have h := forget₂_map_coeffMap (limit.π X (op i)) n
+  rw [← cochainLimitIso_hom_comp_π] at h
+  -- The named tower and the composite cochain functor have the same complexes;
+  -- `erw` identifies their homology instances after the projection rewrite.
+  erw [HomologicalComplex.homologyMap_comp] at h
+  simp only [limitCohomologyEquiv, CategoryTheory.Iso.toLinearEquiv_apply,
+    Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, HomologicalComplex.homologyFunctor_map,
+    ModuleCat.comp_apply]
+  exact (congrArg (fun f ↦ f.hom x) h).symm
+
 /-- The projection `Hⁿ(G, lim Xᵢ) → lim Hⁿ(G, Xᵢ)` of Tate's inverse-limit sequence. -/
 def cohomologyToLim (n : ℕ) :
     continuousCohomology n (limit X) →ₗ[R] (cohomologyTower X n).lim :=
@@ -117,15 +138,7 @@ theorem cohomologyToLim_apply (n i : ℕ) (x : continuousCohomology n (limit X))
     ModuleTower.limEquivOfIso_apply, ModuleTower.coe_limMap_apply,
     ModuleTower.productMap_apply, cochainTowerHomologyIso_hom_app,
     ComplexTower.coe_homologyToLim_apply]
-  have h := forget₂_map_coeffMap (limit.π X (op i)) n
-  rw [← cochainLimitIso_hom_comp_π] at h
-  -- The named tower and the composite cochain functor have the same complexes;
-  -- `erw` identifies their homology instances after the projection rewrite.
-  erw [HomologicalComplex.homologyMap_comp] at h
-  simp only [limitCohomologyEquiv, CategoryTheory.Iso.toLinearEquiv_apply,
-    Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, HomologicalComplex.homologyFunctor_map,
-    ModuleCat.comp_apply]
-  exact (congrArg (fun f ↦ f.hom x) h).symm
+  exact limitCohomologyEquiv_homologyMap_limComplexπ X n i x
 
 /-- Surjective discrete transitions and jointly continuous actions give surjective difference
 maps on the tower of cochains, in every degree. -/
