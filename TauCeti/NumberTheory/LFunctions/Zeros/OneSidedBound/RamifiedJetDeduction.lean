@@ -46,12 +46,20 @@ noncomputable def jetColumns (D : AdmissibleData P vacuumBound x) (j : ℕ)
     (if ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1 then x * D.b else 0)
     (if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁) (r ^ 8)
 
-/-- The long row is present exactly at class-one places. -/
+/-- The distinguished block has long-row multiplicity at class-one places and is empty
+elsewhere. The admissible initial rank is greater than one, so ordinary blocks do not
+contribute any height-one columns. -/
 @[simp] theorem jetColumns_none (D : AdmissibleData P vacuumBound x) (j : ℕ)
     (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     D.jetColumns j τ none =
       if ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1 then x * D.b else 0 := by
-  rw [jetColumns, jetColumnCount_none]
+  have hm := D.chainLength_le_cutoff
+  have hx : 1 < x := (show 1 < (2 : ℕ) ^ D.e by
+    simpa only [pow_zero] using Nat.pow_lt_pow_right (by decide : 1 < 2) D.e_pos).trans_le hm
+  have hxr : x < (3 : ℕ) ^ D.e' := (show x < x ^ 5 by
+    simpa only [pow_one] using Nat.pow_lt_pow_right hx (by decide : 1 < 5)).trans_le D.rank_mem.1
+  have hk : 1 < (3 : ℕ) ^ D.e' + 1 - 2 ^ D.e := by omega
+  rw [jetColumns, jetColumnCount_none, ite_eq_left (by omega)]
 
 /-- The ordinary blocks use the two-cutoff weight. -/
 theorem jetColumns_some (D : AdmissibleData P vacuumBound x) {j : ℕ}
