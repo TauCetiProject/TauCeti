@@ -23,6 +23,9 @@ indexed by.
 
 ## Main results
 
+* `TopologicalSpace.Opens.infLELeftContinuousMap` and
+  `TopologicalSpace.Opens.infLERightContinuousMap`: the bundled continuous inclusions of an
+  open intersection into its two open sets.
 * `TopologicalSpace.IsTopologicalBasis.isBasis_opens` : a basis presented as a family of sets
   yields one presented as a family of `Opens`.
 * `TopologicalSpace.Opens.isClosed_setOf_not_exists` : the points with no open neighbourhood
@@ -74,6 +77,14 @@ end TopologicalSpace.IsTopologicalBasis
 namespace TopologicalSpace.Opens
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- The inclusion of an open intersection into its first open set. -/
+abbrev infLELeftContinuousMap (U V : Opens X) : C(↥(U ⊓ V), U) :=
+  ContinuousMap.inclusion Set.inter_subset_left
+
+/-- The inclusion of an open intersection into its second open set. -/
+abbrev infLERightContinuousMap (U V : Opens X) : C(↥(U ⊓ V), V) :=
+  ContinuousMap.inclusion Set.inter_subset_right
 
 /-- The interior of the underlying set of an open set is that open set. -/
 @[simp]

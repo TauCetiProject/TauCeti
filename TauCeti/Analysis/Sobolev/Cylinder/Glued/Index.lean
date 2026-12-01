@@ -99,7 +99,10 @@ is additive.
 * `TauCeti.CylinderSobolev.neckPreglue`: the pregluing along a neck of length `2 R`.
 * `TauCeti.CylinderSobolev.gluingKerMap`: the gluing map `E₁ × E₂ → E_R`, the pregluing
   corrected along the range of a right inverse of `A_R`. It is affine in the right inverse
-  (`TauCeti.CylinderSobolev.gluingKerMap_smul_add_smul`).
+  (`TauCeti.CylinderSobolev.gluingKerMap_smul_add_smul`), and commutes with enlarging the
+  stabilizers along maps `κᵢ` with `ιᵢ = ιᵢ' ∘ κᵢ`, together with the right inverse
+  (`TauCeti.CylinderSobolev.rightInverse_prodMap_comp`,
+  `TauCeti.CylinderSobolev.gluingKerMap_kerCoprodMap`).
 * `TauCeti.CylinderSobolev.gluingObstruction`: the obstruction map `b_R : E₁ × E₂ → S₁ × S₂`.
 * `TauCeti.CylinderSobolev.gluingKerInclusion`: the map `ker D_R → E₁ × E₂`.
 
@@ -724,6 +727,17 @@ theorem neckPreglue_apply {R B₁ B₂ : ℝ} (hβ : ContDiff ℝ 2 (neckCutoff 
       (abs_one_sub_neckCutoff_le_add _) (abs_deriv_one_sub_neckCutoff_le_add _)]
   simp [neckPreglue]
 
+/-- **The pregluing commutes with maps of the stabilizing spaces.** Applying `κ₁` and `κ₂` to the
+stabilizer components of the two pieces applies `κ₁ × κ₂` to the stabilizer component of their
+pregluing, and leaves its first component unchanged. -/
+theorem neckPreglue_prodMap_prodMap {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁']
+    [NormedAddCommGroup S₂'] [NormedSpace ℝ S₂'] (R : ℝ) (κ₁ : S₁ →L[ℝ] S₁')
+    (κ₂ : S₂ →L[ℝ] S₂') (ξ₁ : H1 V) (σ₁ : S₁) (ξ₂ : H1 V) (σ₂ : S₂) :
+    neckPreglue R ((ξ₁, κ₁ σ₁), (ξ₂, κ₂ σ₂)) =
+      (ContinuousLinearMap.id ℝ (H1 V)).prodMap (κ₁.prodMap κ₂)
+        (neckPreglue R ((ξ₁, σ₁), (ξ₂, σ₂))) :=
+  Prod.ext (Subtype.ext (by simp)) (by simp)
+
 /-- **The gluing map of the stabilized kernels.** Let `Aᵢ (ξ, σ) = Dᵢ ξ + ιᵢ σ` be the stabilized
 pieces, with kernels `Eᵢ`, and `A_R (ξ, σ₁, σ₂) = D_R ξ + j_R (σ₁, σ₂)` the stabilized glued
 operator (`TauCeti.CylinderSobolev.gluedStabilizer`), with kernel `E_R`. For a right inverse `Q`
@@ -791,6 +805,86 @@ theorem gluingKerMap_smul_add_smul {M₁ M₂ : ℝ × ℝ → V × V × V →L[
   simp only [coe_gluingKerMap_apply, add_apply, FunLike.coe_smul, Pi.smul_apply,
     Submodule.coe_add, Submodule.coe_smul]
   module
+
+section Enlargement
+
+variable {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁']
+  [NormedAddCommGroup S₂'] [NormedSpace ℝ S₂'] {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
+  {ι₁ : S₁ →L[ℝ] Lp W 2 stripMeasure} {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
+  {ι₁' : S₁' →L[ℝ] Lp W 2 stripMeasure} {ι₂' : S₂' →L[ℝ] Lp W 2 stripMeasure}
+  {κ₁ : S₁ →L[ℝ] S₁'} {κ₂ : S₂ →L[ℝ] S₂'} {R : ℝ}
+
+/-- **Enlarging the stabilizers of the glued operator.** If the stabilizers factor as
+`ιᵢ = ιᵢ' ∘ κᵢ`, then for every operator `D` the operator `(ξ, σ') ↦ D ξ + j_R' σ'` stabilized
+by the glued stabilizer of `ι₁'` and `ι₂'` takes at `(ξ, (κ₁ σ₁, κ₂ σ₂))` the value that
+`(ξ, σ) ↦ D ξ + j_R σ` takes at `(ξ, (σ₁, σ₂))`. -/
+theorem coprod_gluedStabilizer_prodMap_apply (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
+    (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l) (D : H1 V →L[ℝ] Lp W 2 stripMeasure)
+    (x : H1 V × (S₁ × S₂)) :
+    D.coprod (gluedStabilizer ι₁' ι₂' R)
+        ((ContinuousLinearMap.id ℝ (H1 V)).prodMap (κ₁.prodMap κ₂) x) =
+      D.coprod (gluedStabilizer ι₁ ι₂ R) x := by
+  simp [hκ₁, hκ₂]
+
+/-- **Enlarging the stabilizers of a right inverse.** If the stabilizers factor as
+`ιᵢ = ιᵢ' ∘ κᵢ`, a right inverse `Q` of the stabilized glued operator `A_R` gives the right
+inverse `(id × (κ₁ × κ₂)) ∘ Q` of the glued operator `A_R'` stabilized by `ι₁'` and `ι₂'`. -/
+theorem rightInverse_prodMap_comp (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l) (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l)
+    {Q : Lp W 2 stripMeasure →L[ℝ] H1 V × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator 2 stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (H1 V).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R))) :
+    Function.RightInverse (((ContinuousLinearMap.id ℝ (H1 V)).prodMap (κ₁.prodMap κ₂)).comp Q)
+      (((jetOperator 2 stripMeasure
+        (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+          (H1 V).subtypeL).coprod (gluedStabilizer ι₁' ι₂' R)) := fun y ↦ by
+  rw [ContinuousLinearMap.comp_apply, coprod_gluedStabilizer_prodMap_apply hκ₁ hκ₂, hQ y]
+
+/-- **The gluing map commutes with enlarging the stabilizers.** If the stabilizers factor as
+`ιᵢ = ιᵢ' ∘ κᵢ`, the gluing map along the enlarged right inverse `(id × (κ₁ × κ₂)) ∘ Q`
+(`TauCeti.CylinderSobolev.rightInverse_prodMap_comp`) restricts, on the stabilized kernels of the
+smaller stabilizers embedded by `(ξ, σ) ↦ (ξ, κ σ)` (`ContinuousLinearMap.kerCoprodMap`), to the
+gluing map along `Q`. -/
+theorem gluingKerMap_kerCoprodMap (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
+    (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l) {Q : Lp W 2 stripMeasure →L[ℝ] H1 V × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator 2 stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (H1 V).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)))
+    (k₁ : (((jetOperator 2 stripMeasure M₁).comp (H1 V).subtypeL).coprod ι₁).ker)
+    (k₂ : (((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).coprod ι₂).ker) :
+    gluingKerMap (rightInverse_prodMap_comp hκ₁ hκ₂ hQ)
+        (ContinuousLinearMap.kerCoprodMap _ (ι := (κ₁ : S₁ →ₗ[ℝ] S₁')) hκ₁ k₁,
+          ContinuousLinearMap.kerCoprodMap _ (ι := (κ₂ : S₂ →ₗ[ℝ] S₂')) hκ₂ k₂) =
+      ContinuousLinearMap.kerCoprodMap _
+        (ι := ((κ₁ : S₁ →ₗ[ℝ] S₁').prodMap (κ₂ : S₂ →ₗ[ℝ] S₂')))
+        (fun σ ↦ by simp [hκ₁, hκ₂]) (gluingKerMap hQ (k₁, k₂)) := by
+  refine Subtype.ext ?_
+  simp only [coe_gluingKerMap_apply, ContinuousLinearMap.coe_kerCoprodMap,
+    ContinuousLinearMap.coe_coe]
+  simp only [neckPreglue_prodMap_prodMap, coprod_gluedStabilizer_prodMap_apply hκ₁ hκ₂,
+    ContinuousLinearMap.comp_apply, ← map_sub]
+  simp only [ContinuousLinearMap.coe_prodMap', LinearMap.prodMap_apply, Prod.map_apply',
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply, Prod.mk.eta]
+
+/-- Along the enlarged right inverse `(id × (κ₁ × κ₂)) ∘ Q`, the gluing map changes the stabilizer
+components of its argument only by elements of the images of `κ₁` and `κ₂`. -/
+theorem gluingKerMap_snd_sub_mem_range (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
+    (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l) {Q : Lp W 2 stripMeasure →L[ℝ] H1 V × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator 2 stripMeasure
+      (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+        (H1 V).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)))
+    (k : (((jetOperator 2 stripMeasure M₁).comp (H1 V).subtypeL).coprod ι₁').ker ×
+      (((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).coprod ι₂').ker) :
+    (gluingKerMap (rightInverse_prodMap_comp hκ₁ hκ₂ hQ) k : H1 V × (S₁' × S₂')).2.1 -
+        (k.1 : H1 V × S₁').2 ∈ LinearMap.range (κ₁ : S₁ →ₗ[ℝ] S₁') ∧
+      (gluingKerMap (rightInverse_prodMap_comp hκ₁ hκ₂ hQ) k : H1 V × (S₁' × S₂')).2.2 -
+        (k.2 : H1 V × S₂').2 ∈ LinearMap.range (κ₂ : S₂ →ₗ[ℝ] S₂') := by
+  simp only [coe_gluingKerMap_apply, Prod.snd_sub, Prod.fst_sub, neckPreglue_apply_snd,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap', Prod.map_snd,
+    Prod.map_fst, sub_sub_cancel_left]
+  exact ⟨⟨_, map_neg κ₁ _⟩, ⟨_, map_neg κ₂ _⟩⟩
+
+end Enlargement
 
 /-- The gluing map is injective as soon as the pairs of elements of the kernels of the pieces
 whose pregluing `p` satisfies `p = Q (A_R p)` all vanish. -/
