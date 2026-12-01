@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
-public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
@@ -66,38 +65,59 @@ def uliftFunctorCompιIso :
   unfold uliftFunctor
   exact ObjectProperty.liftCompιIso _ _ _
 
-/-- Adding the source universe to the lift parameter leaves the lifted module isomorphic.
-Both lifts have values in the same universe, and the comparison acts by down and then up. -/
-def uliftFunctorObjMaxIso (M : ModCat.{w} C) :
-    uliftFunctor.{w, v, u, max t w}.obj M ≅ uliftFunctor.{w, v, u, t}.obj M :=
-  ObjectProperty.isoMk _ (NatIso.ofComponents (fun _ ↦
+/-- Replacing the lift parameter `t` by `max t w`, where `w` is the original module-value
+universe, gives a naturally isomorphic lift. The comparison acts by down and then up. -/
+def uliftFunctorMaxIso :
+    uliftFunctor.{w, v, u, max t w} (C := C) ≅ uliftFunctor.{w, v, u, t} :=
+  NatIso.ofComponents (fun _ ↦ ObjectProperty.isoMk _ (NatIso.ofComponents (fun _ ↦
     (AddEquiv.ulift.trans AddEquiv.ulift.symm).toAddCommGrpIso)
-    (fun _ ↦ AddCommGrpCat.ext fun _ ↦ rfl))
+    (fun _ ↦ AddCommGrpCat.ext fun _ ↦ rfl)))
+    (fun _ ↦ ObjectProperty.hom_ext _ (NatTrans.ext (funext fun _ ↦
+      AddCommGrpCat.ext fun _ ↦ rfl)))
+
+/-- Under the pointwise comparisons, the max comparison sends a lifted value down and up. -/
+@[simp, reassoc]
+theorem uliftFunctorMaxIso_hom_app_comp_uliftFunctorCompιIso
+    (M : ModCat.{w} C) (X : Cᵒᵖ) :
+    ((uliftFunctorMaxIso.{w, v, u, t}).hom.app M).hom.app X ≫
+        ((uliftFunctorCompιIso.{w, v, u, t}).hom.app M).app X =
+      ((uliftFunctorCompιIso.{w, v, u, max t w}).hom.app M).app X ≫
+        (AddEquiv.ulift.trans AddEquiv.ulift.symm).toAddCommGrpIso.hom := (rfl)
 
 /-- Under the pointwise comparison, a lifted module morphism acts by the group lift. -/
 @[reassoc (attr := simp)]
-theorem uliftFunctor_map_hom_app {F G : ModCat.{w} C} (f : F ⟶ G) (X : Cᵒᵖ) :
+theorem uliftFunctorCompιIso_hom_naturality_app {F G : ModCat.{w} C} (f : F ⟶ G) (X : Cᵒᵖ) :
     (uliftFunctor.{w, v, u, t}.map f).hom.app X ≫
         ((uliftFunctorCompιIso.{w, v, u, t}).hom.app G).app X =
       ((uliftFunctorCompιIso.{w, v, u, t}).hom.app F).app X ≫
         AddCommGrpCat.uliftFunctor.{t, w}.map (f.hom.app X) :=
   NatTrans.congr_app ((uliftFunctorCompιIso.{w, v, u, t}).hom.naturality f) X
 
+/-- The module lift preserves limits of any shape admitting limits in the original
+value category. -/
+noncomputable instance {J : Type b} [Category.{a} J] [HasLimitsOfShape J AddCommGrpCat.{w}] :
+    PreservesLimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) := by
+  let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
+  have := preservesLimitsOfShape_of_natIso (J := J) (uliftFunctorCompιIso (C := C)).symm
+  exact preservesLimitsOfShape_of_reflects_of_preserves _ I
+
+/-- The module lift preserves colimits of any shape admitting colimits in the original
+value category. -/
+noncomputable instance {J : Type b} [Category.{a} J] [HasColimitsOfShape J AddCommGrpCat.{w}] :
+    PreservesColimitsOfShape J (uliftFunctor.{w, v, u, t} (C := C)) := by
+  let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
+  have := preservesColimitsOfShape_of_natIso (J := J) (uliftFunctorCompιIso (C := C)).symm
+  exact preservesColimitsOfShape_of_reflects_of_preserves _ I
+
+/-- The module lift preserves limits whose diagram object universe fits in the original
+module-value universe, with no restriction on the diagram hom universe. -/
 noncomputable instance [UnivLE.{b, w}] :
     PreservesLimitsOfSize.{a, b} (uliftFunctor.{w, v, u, t} (C := C)) where
-  preservesLimitsOfShape {J _} := by
-    let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
-    have := preservesLimitsOfShape_of_natIso (J := J)
-      (uliftFunctorCompιIso (C := C)).symm
-    exact preservesLimitsOfShape_of_reflects_of_preserves _ I
 
+/-- The module lift preserves colimits whose diagram object universe fits in the original
+module-value universe, with no restriction on the diagram hom universe. -/
 noncomputable instance [UnivLE.{b, w}] :
     PreservesColimitsOfSize.{a, b} (uliftFunctor.{w, v, u, t} (C := C)) where
-  preservesColimitsOfShape {J _} := by
-    let I := (additiveFunctor Cᵒᵖ AddCommGrpCat.{max t w}).ι
-    have := preservesColimitsOfShape_of_natIso (J := J)
-      (uliftFunctorCompιIso (C := C)).symm
-    exact preservesColimitsOfShape_of_reflects_of_preserves _ I
 
 /-- A module is in the essential image of the value-universe lift precisely when each
 of its values is small in the source value universe. -/
@@ -134,6 +154,28 @@ instance : (uliftFunctor.{w, v, u, t} (C := C)).essImage.IsClosedUnderQuotients 
 
 end TauCeti.ModCat
 
+namespace CategoryTheory.Equivalence
+
+open TauCeti.ModCat (uliftFunctorCompιIso)
+
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+  {S : Type*} [Category* S] [Preadditive S]
+  (e : S ≌ C) [e.functor.Additive]
+
+/-- Lifting module values commutes with restriction along an additive equivalence. -/
+noncomputable def restrictModCatUliftIso :
+    TauCeti.ModCat.uliftFunctor.{w, v, u, t} ⋙ e.restrictModCat.functor ≅
+      e.restrictModCat.functor ⋙ TauCeti.ModCat.uliftFunctor.{w, _, _, t} :=
+  NatIso.ofComponents (fun M ↦ ObjectProperty.isoMk _
+    -- Restriction precomposes the underlying functor by definition.
+    ((Functor.isoWhiskerLeft _ (uliftFunctorCompιIso.app M)).trans
+      ((Functor.associator _ _ _).symm.trans
+        (uliftFunctorCompιIso.app (e.restrictModCat.functor.obj M)).symm)))
+    (fun _ ↦ ObjectProperty.hom_ext _ (NatTrans.ext (funext fun _ ↦
+      AddCommGrpCat.ext fun _ ↦ rfl)))
+
+end CategoryTheory.Equivalence
+
 namespace CategoryTheory.AsSmall
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
@@ -142,24 +184,27 @@ open TauCeti.ModCat (restrictAsSmall uliftFunctorCompιIso)
 
 /-- Restricting the lift of a representable to `AsSmall` gives the representable at
 the corresponding object. Its inverse lifts the hom-set map of `AsSmall.down`. -/
-noncomputable def restrictUliftYonedaIso (X : AsSmall.{t} C) :
-    restrictAsSmall.{max t u v}.functor.obj
-        (TauCeti.ModCat.uliftFunctor.{v, v, u, max t u}.obj
-          ((TauCeti.ModCat.yoneda C).obj (AsSmall.down.obj X))) ≅
-      (TauCeti.ModCat.yoneda (AsSmall.{t} C)).obj X :=
-  (ObjectProperty.isoMk _ (NatIso.ofComponents (fun Y ↦
+noncomputable def restrictUliftYonedaIso :
+    (AsSmall.down : AsSmall.{t} C ⥤ C) ⋙
+        (TauCeti.ModCat.yoneda C ⋙ TauCeti.ModCat.uliftFunctor.{v, v, u, max t u} ⋙
+          restrictAsSmall.{max t u v}.functor) ≅
+      TauCeti.ModCat.yoneda (AsSmall.{t} C) :=
+  (NatIso.ofComponents (fun X ↦ ObjectProperty.isoMk _ (NatIso.ofComponents (fun Y ↦
     ((AddEquiv.ofBijective (AsSmall.down.mapAddHom (X := Y.unop) (Y := X))
       (AsSmall.equiv.fullyFaithfulInverse.map_bijective (X := Y.unop) (Y := X))).trans
         AddEquiv.ulift.symm).toAddCommGrpIso) (fun {Y Z} f ↦ by
     -- The Yoneda maps precompose, and the group lift applies the same map under `ULift`.
     apply AddCommGrpCat.ext
     intro g
-    exact congrArg ULift.up (AsSmall.down.map_comp f.unop g)))).symm
+    exact congrArg ULift.up (AsSmall.down.map_comp f.unop g))))
+    (fun f ↦ ObjectProperty.hom_ext _ (NatTrans.ext (funext fun _ ↦
+      AddCommGrpCat.ext fun g ↦ congrArg ULift.up (AsSmall.down.map_comp g f))))).symm
 
 /-- In the pointwise lift, the inverse comparison applies `AsSmall.down` and lifts the result. -/
 @[simp, reassoc]
-theorem restrictUliftYonedaIso_inv_hom_app (X : AsSmall.{t} C) (Y : (AsSmall.{t} C)ᵒᵖ) :
-    X.restrictUliftYonedaIso.inv.hom.app Y ≫
+theorem restrictUliftYonedaIso_inv_hom_app_comp_uliftFunctorCompιIso
+    (X : AsSmall.{t} C) (Y : (AsSmall.{t} C)ᵒᵖ) :
+    (restrictUliftYonedaIso.inv.app X).hom.app Y ≫
       ((uliftFunctorCompιIso.{v, v, u, max t u}).hom.app
         ((TauCeti.ModCat.yoneda C).obj (AsSmall.down.obj X))).app
           (Opposite.op (AsSmall.down.obj Y.unop)) =

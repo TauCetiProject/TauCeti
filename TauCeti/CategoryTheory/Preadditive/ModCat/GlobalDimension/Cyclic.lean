@@ -54,8 +54,9 @@ theorem globalDimension_le_iff_cyclic [EnoughInjectives (ModCat.{v} C)] (n : ℕ
   exact HasProjectiveDimensionLT.subsingleton _ _ _ le_rfl M
 
 /-- If `ModCat.{v} C` has enough injectives, its global dimension is the supremum of the
-projective dimensions of the quotients of its representable modules. This generalizes
-the earlier ring proof of Auslander's theorem, `TauCeti.globalDimension_eq_iSup_cyclic`. -/
+projective dimensions of the quotients of its representable modules. For the one-object category
+of the opposite ring, this specializes to Auslander's theorem
+`TauCeti.globalDimension_eq_iSup_cyclic`. -/
 theorem globalDimension_eq_iSup_cyclic [EnoughInjectives (ModCat.{v} C)] :
     Abelian.globalDimension (ModCat.{v} C) =
       ⨆ (X : C) (I : Subobject ((yoneda C).obj X)), projectiveDimension (cokernel I.arrow) := by

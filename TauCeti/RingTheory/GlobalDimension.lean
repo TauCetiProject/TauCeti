@@ -146,9 +146,11 @@ theorem _root_.ModuleCat.hasProjectiveDimensionLE_of_quotients [Small.{v} R] (n 
     (h : ∀ I : Ideal R, HasProjectiveDimensionLE (ModuleCat.of R (Shrink.{v} (R ⧸ I))) n)
     (M : ModuleCat.{v} R) : HasProjectiveDimensionLE M n := by
   refine (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ n).mp ?_ M
-  change globalDimension.{v} R ≤ n
-  rw [globalDimension_eq_iSup_cyclic]
-  exact iSup_le fun I ↦ (projectiveDimension_le_iff _ n).2 (h I)
+  calc
+    globalDimension.{v} R =
+        ⨆ I : Ideal R, projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ I))) :=
+      globalDimension_eq_iSup_cyclic R
+    _ ≤ n := iSup_le fun I ↦ (projectiveDimension_le_iff _ n).2 (h I)
 
 /-- **The global dimension is detected on finite and on cyclic modules.** For a natural number
 `n`, the following are equivalent: the global dimension of `R` is at most `n`; every finite

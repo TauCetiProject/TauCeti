@@ -71,7 +71,7 @@ theorem projectiveDimension_le_projectiveDimension_iff {D : Type*} [Category* D]
 /-- A fully faithful exact functor preserving projectives preserves and reflects strict
 projective-dimension bounds if the source has enough projectives. -/
 theorem Functor.hasProjectiveDimensionLT_obj_iff {D : Type*} [Category* D] [Abelian D]
-    [EnoughProjectives C] (F : C ⥤ D) [F.Full] [F.Faithful] [F.Additive]
+    [EnoughProjectives C] (F : C ⥤ D) [F.Full] [F.Faithful]
     [PreservesFiniteLimits F] [PreservesFiniteColimits F] [F.PreservesProjectiveObjects]
     (X : C) (n : ℕ) :
     HasProjectiveDimensionLT (F.obj X) n ↔ HasProjectiveDimensionLT X n := by
@@ -80,6 +80,7 @@ theorem Functor.hasProjectiveDimensionLT_obj_iff {D : Type*} [Category* D] [Abel
     simp only [hasProjectiveDimensionLT_zero_iff_isZero]
     exact ⟨IsZero.of_full_of_faithful_of_isZero F X, F.map_isZero⟩
   | succ n =>
+    let := F.additive_of_preserves_binary_products
     let := HasExt.standard C
     let := HasExt.standard D
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
