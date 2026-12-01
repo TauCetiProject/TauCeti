@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.Reindex
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Symplectic
 public import TauCeti.Analysis.Matrix.Cartan.Realify.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Cartan
-import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
 # The Cartan decompositions of the matrix models of `Sp(2n, ℝ)` and `GL(n, ℂ)`
@@ -37,10 +36,9 @@ reindexing along `finSumFinEquiv : Fin n ⊕ Fin n ≃ Fin (n + n)`
   `TauCeti.GLSymplectic.cartanInvolution`, conjugation by `J`; on `C_ℝ` it is the realification of
   `A ↦ (A*)⁻¹` on `GL(n, ℂ)`.
 
-The coordinates are compared through the uniqueness of the Cartan decomposition of a model
-(`TauCeti.FiniteCartanMatrixModel.ofSubgroup_cartanHomeomorph_symm_eq`): reindexing commutes with
-the matrix exponential (`Matrix.exp_reindex`), so the reindexed direct factorization
-`g = realify U * exp X` is a factorization in the model.
+The coordinates are compared through the uniqueness of the Cartan decomposition of the model of
+a reindexed group (`TauCeti.FiniteCartanMatrixModel.ofSubgroup_cartanHomeomorph_symm_eq_reindex`):
+the reindexed direct factorization `g = realify U * exp X` is a factorization in the model.
 
 ## References
 
@@ -98,37 +96,20 @@ private theorem symplectic_cartanHomeomorph_symm (g : GLSymplecticFin n ℝ) :
           Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ) := by
   set q := (GLSymplectic.cartanHomeomorph (Fin n)).symm
     (GLSymplecticFin.mulEquivGLSymplectic n ℝ g) with hq
+  -- the realified unitary factor of the direct decomposition is orthogonal and symplectic
+  have hU := unitaryGroupEquivSymplecticInfOrthogonal_apply q.1 ▸
+    (unitaryGroupEquivSymplecticInfOrthogonal q.1).property
   -- `g` is the reindexed product `realify U * exp X` of the direct decomposition
-  have hg : ((g : GL (Fin (n + n)) ℝ) : Matrix (Fin (n + n)) (Fin (n + n)) ℝ) =
-      reindex finSumFinEquiv finSumFinEquiv ((q.1 : Matrix (Fin n) (Fin n) ℂ).realify *
-        NormedSpace.exp ((q.2 : selfAdjoint (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) :
-          Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) := by
-    rw [← GLSymplectic.val_cartanHomeomorph_apply, hq, Homeomorph.apply_symm_apply,
-      GLSymplecticFin.coe_mulEquivGLSymplectic, Equiv.coe_reindexGL]
-    simp [Matrix.reindex_apply]
-  -- the reindexed realified unitary factor is orthogonal and symplectic
-  have hU := (unitaryGroupEquivSymplecticInfOrthogonal q.1).property
-  have hkH : finSumFinEquiv.reindexGL ℝ (unitaryGroupEquivSymplecticInfOrthogonal q.1 :
-      GL (Fin n ⊕ Fin n) ℝ) ∈ GLSymplecticFin n ℝ :=
-    GLSymplecticFin_eq_map_reindexGL n ℝ ▸ Subgroup.mem_map_of_mem _ hU.1
-  have hk : finSumFinEquiv.reindexGL ℝ (unitaryGroupEquivSymplecticInfOrthogonal q.1 :
-      GL (Fin n ⊕ Fin n) ℝ) ∈ unitarySubgroup (GL (Fin (n + n)) ℝ) :=
-    Equiv.map_reindexGL_unitarySubgroup finSumFinEquiv ℝ ▸ Subgroup.mem_map_of_mem _ hU.2
-  -- the reindexed symmetric factor lies in `𝔭_H`
-  have hY : reindex finSumFinEquiv finSumFinEquiv
-      ((q.2 : selfAdjoint (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) :
-        Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ) ∈ (GLSymplecticFin n ℝ).hermitianLieSubmodule :=
-    GLSymplecticFin.mem_hermitianLieSubmodule_iff.2
-      ⟨(isHermitian_reindex_iff _).2 (isHermitian_iff_isSelfAdjoint.2 q.2.val.property), by
-        rw [← Matrix.reindex_symm, Equiv.symm_apply_apply]
-        exact q.2.property⟩
-  have h : (symplectic n).cartanHomeomorph.symm g = _ :=
-    ofSubgroup_cartanHomeomorph_symm_eq _ _ _ hkH hk hY (by
-      rw [hg, exp_reindex]
-      simp [unitaryGroupEquivSymplecticInfOrthogonal_apply, Matrix.reindex_apply,
-        submatrix_mul_equiv])
-  rw [h]
-  exact ⟨by simp [unitaryGroupEquivSymplecticInfOrthogonal_apply, Matrix.reindex_apply], rfl⟩
+  have h := ofSubgroup_cartanHomeomorph_symm_eq_reindex (isClosed_GLSymplecticFin ℝ n)
+    (fun _ ↦ star_mem_GLSymplecticFin) inferInstance (isClosed_GLSymplectic (Fin n) ℝ)
+    (GLSymplecticFin_eq_map_reindexGL n ℝ) hU.1 hU.2
+    (GLSymplectic.mem_hermitianLieSubmodule_iff.2
+      ⟨isHermitian_iff_isSelfAdjoint.2 q.2.val.property, q.2.property⟩) (g := g)
+    (by
+      rw [coe_realify, Unitary.val_toUnits_apply, ← GLSymplectic.val_cartanHomeomorph_apply, hq,
+        Homeomorph.apply_symm_apply, GLSymplecticFin.coe_mulEquivGLSymplectic, Equiv.coe_reindexGL]
+      simp [Matrix.reindex_apply])
+  rwa [coe_realify, Unitary.val_toUnits_apply] at h
 
 /-- **The compact polar coordinate of the model of `Sp(2n, ℝ)`**: the `K`-coordinate of `g` is the
 reindexed realification of the unitary coordinate of the direct Cartan decomposition
@@ -179,39 +160,21 @@ private theorem realifiedGL_cartanHomeomorph_symm (g : realifyRangeFin n) :
             selfAdjoint (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) :
           Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ) := by
   set q := (realifyCartanHomeomorph (Fin n)).symm (realifyRangeFinMulEquiv n g) with hq
-  -- `g` is the reindexed product `realify U * exp X` of the direct decomposition
-  have hg : ((g : GL (Fin (n + n)) ℝ) : Matrix (Fin (n + n)) (Fin (n + n)) ℝ) =
-      reindex finSumFinEquiv finSumFinEquiv ((q.1 : Matrix (Fin n) (Fin n) ℂ).realify *
-        NormedSpace.exp ((q.2 : selfAdjoint (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) :
-          Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) := by
-    rw [← val_realifyCartanHomeomorph_apply, hq, Homeomorph.apply_symm_apply,
-      coe_realifyRangeFinMulEquiv, Equiv.coe_reindexGL]
-    simp [Matrix.reindex_apply]
-  -- the reindexed realified unitary factor is orthogonal and lies in `C_ℝ`
+  -- the realified unitary factor of the direct decomposition is orthogonal
   have hU : realify (Fin n) ℂ (Unitary.toUnits q.1) ∈ unitarySubgroup (GL (Fin n ⊕ Fin n) ℝ) :=
     unitaryGroupEquivSymplecticInfOrthogonal_apply q.1 ▸
       (unitaryGroupEquivSymplecticInfOrthogonal q.1).property.2
-  have hkH : finSumFinEquiv.reindexGL ℝ (realify (Fin n) ℂ (Unitary.toUnits q.1)) ∈
-      realifyRangeFin n :=
-    realifyRangeFin_def n ▸ Subgroup.mem_map_of_mem _ (MonoidHom.mem_range.2 ⟨_, rfl⟩)
-  have hk : finSumFinEquiv.reindexGL ℝ (realify (Fin n) ℂ (Unitary.toUnits q.1)) ∈
-      unitarySubgroup (GL (Fin (n + n)) ℝ) :=
-    Equiv.map_reindexGL_unitarySubgroup finSumFinEquiv ℝ ▸ Subgroup.mem_map_of_mem _ hU
-  -- the reindexed symmetric factor lies in `𝔭_H`
-  have hY : reindex finSumFinEquiv finSumFinEquiv
-      ((q.2 : selfAdjoint (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) :
-        Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ) ∈ (realifyRangeFin n).hermitianLieSubmodule :=
-    mem_hermitianLieSubmodule_realifyRangeFin_iff.2
-      ⟨(isHermitian_reindex_iff _).2 (isHermitian_iff_isSelfAdjoint.2 q.2.val.property), by
-        rw [JFin_eq_submatrix, ← Matrix.reindex_apply, commute_reindex_J_iff, ← Matrix.reindex_symm,
-          Equiv.symm_apply_apply]
-        exact q.2.property⟩
-  have h : (realifiedGL n).cartanHomeomorph.symm g = _ :=
-    ofSubgroup_cartanHomeomorph_symm_eq _ _ _ hkH hk hY (by
-      rw [hg, exp_reindex]
-      simp [Matrix.reindex_apply, submatrix_mul_equiv])
-  rw [h]
-  exact ⟨by simp [Matrix.reindex_apply], rfl⟩
+  -- `g` is the reindexed product `realify U * exp X` of the direct decomposition
+  have h := ofSubgroup_cartanHomeomorph_symm_eq_reindex (isClosed_realifyRangeFin n)
+    (fun _ ↦ star_mem_realifyRangeFin) inferInstance (isClosed_range_realify (Fin n) ℂ)
+    (realifyRangeFin_def n) (MonoidHom.mem_range.2 ⟨_, rfl⟩) hU
+    (mem_hermitianLieSubmodule_range_realify_iff.2
+      ⟨isHermitian_iff_isSelfAdjoint.2 q.2.val.property, q.2.property⟩) (g := g)
+    (by
+      rw [coe_realify, Unitary.val_toUnits_apply, ← val_realifyCartanHomeomorph_apply, hq,
+        Homeomorph.apply_symm_apply, coe_realifyRangeFinMulEquiv, Equiv.coe_reindexGL]
+      simp [Matrix.reindex_apply])
+  rwa [coe_realify, Unitary.val_toUnits_apply] at h
 
 /-- **The compact polar coordinate of the model of the realified `GL(n, ℂ)`**: the `K`-coordinate
 of `g` is the reindexed realification of the unitary coordinate of the direct Cartan decomposition
