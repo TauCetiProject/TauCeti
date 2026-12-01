@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
@@ -32,6 +34,12 @@ coefficients (`MvPolynomial.basisMonomials_repr_apply`).
 * `AlgHom.Finite.aeval_comp_of_surjective`: `(MvPolynomial.aeval x).Finite` implies
   `(MvPolynomial.aeval (x ∘ e)).Finite` when `e` is surjective.
 * `MvPolynomial.basisMonomials_repr_apply`: coordinates in the monomial basis are coefficients.
+* `MvPolynomial.linearMap_apply_eq_sum_coeff_smul`: any `R`-linear map on `MvPolynomial σ R`
+  expands as a sum over `ψ.support` of `ψ.coeff α • m (monomial α 1)`.
+* `MvPolynomial.dvd_dual_apply_of_forall_monomial`: divisibility criterion for a linear form on
+  `MvPolynomial σ R` via monomials.
+* `MvPolynomial.monomial_eq_prod_rename_curry`: every monomial in `MvPolynomial (ι × σ) R` factors
+  as the product over `j : ι` of the renamed monomials of its curried slices `ν.curry j`.
 
 ## Provenance
 
@@ -49,6 +57,48 @@ namespace MvPolynomial
 theorem basisMonomials_repr_apply {σ R : Type*} [CommSemiring R] (p : MvPolynomial σ R)
     (s : σ →₀ ℕ) : (basisMonomials σ R).repr p s = p.coeff s :=
   (rfl)
+
+/-- An `R`-linear map on `MvPolynomial σ R` is determined by its values on monomials:
+`m ψ = ∑ α ∈ ψ.support, ψ.coeff α • m (monomial α 1)`. -/
+theorem linearMap_apply_eq_sum_coeff_smul {σ R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (ψ : MvPolynomial σ R) (m : MvPolynomial σ R →ₗ[R] M) :
+    m ψ = ∑ α ∈ ψ.support, ψ.coeff α • m (monomial α 1) := by
+  conv_lhs => rw [ψ.as_sum, map_sum]
+  refine Finset.sum_congr rfl fun α _ ↦ ?_
+  rw [← map_smul, smul_monomial, smul_eq_mul, mul_one]
+
+/-- If for each exponent `α` either `z` divides the coefficient of `α` in `ψ` or the linear form `m`
+vanishes on `monomial α 1`, then `z` divides `m ψ`. -/
+theorem dvd_dual_apply_of_forall_monomial {σ R : Type*} [CommSemiring R] (ψ : MvPolynomial σ R)
+    {m : Module.Dual R (MvPolynomial σ R)} {z : R}
+    (h_all : ∀ α : σ →₀ ℕ, ¬z ∣ ψ.coeff α → m (monomial α 1) = 0) : z ∣ m ψ := by
+  rw [ψ.linearMap_apply_eq_sum_coeff_smul]
+  refine Finset.dvd_sum fun α _ ↦ ?_
+  rw [smul_eq_mul]
+  by_cases h_dvd : z ∣ ψ.coeff α
+  · exact dvd_mul_of_dvd_left h_dvd _
+  · simp [h_all α h_dvd]
+
+/-- Every monomial in `MvPolynomial (ι × σ) R` factors as the product over `j : ι` of the renamed
+monomials of its curried slices `ν.curry j`. -/
+theorem monomial_eq_prod_rename_curry {ι σ R : Type*} [Fintype ι] [CommSemiring R]
+    (ν : ι × σ →₀ ℕ) :
+    monomial ν (1 : R) = ∏ j : ι, rename (fun v : σ ↦ (j, v)) (monomial (ν.curry j) 1) := by
+  classical
+  simp_rw [rename_monomial]
+  rw [← monomial_sum_one]
+  refine congrArg (monomial · 1) ?_
+  ext ⟨j, v⟩
+  conv_rhs => rw [← Finsupp.applyAddHom_apply, map_sum]
+  rw [Finset.sum_eq_single j]
+  · rw [Finsupp.applyAddHom_apply, Finsupp.mapDomain_apply_of_injective (Prod.mk_right_injective j),
+      Finsupp.curry_apply]
+  · intro i _ hij
+    rw [Finsupp.applyAddHom_apply, Finsupp.mapDomain_of_notMem_range]
+    rintro ⟨u, hu⟩
+    exact hij (Prod.mk.inj hu).1
+  · intro hj
+    exact absurd (Finset.mem_univ j) hj
 
 end MvPolynomial
 
