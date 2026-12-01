@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -15,13 +16,11 @@ import TauCeti.Topology.MetricSpace.Holder
 
 For `k = 0` the chart Hölder class `C^{0,α}` of `TauCeti.ContMDiffHolderAt` is local Hölder
 continuity in the preferred charts. If `f` is `C^{0,β}` at `x` and `g` is `C^{0,γ}` at `f x`, then
-`g ∘ f` is `C^{0,γβ}` at `x` (`TauCeti.ContMDiffHolderAt.comp_zero`): in the charts at `x`, `f x`
-and `g (f x)`, the representative of `g ∘ f` is the composite of the representatives of `g` and
-`f` near `x`, and Hölder bounds compose with the product of the exponents. If one of the two maps
-is `C^1`, it is `C^{0,1}`, and the composite has the exponent of the other
-(`TauCeti.ContMDiffHolderAt.comp_zero_of_contMDiffAt_left`, `…_right`).
-
-This is item 2 of HolderMapsBetweenManifolds §2.3.
+`g ∘ f` is `C^{0,γβ}` at `x` (`TauCeti.ContMDiffHolderAt.comp_of_order_zero`): in the charts at
+`x`, `f x` and `g (f x)`, the representative of `g ∘ f` is the composite of the representatives of
+`g` and `f` near `x`, and Hölder bounds compose with the product of the exponents. If one of the
+two maps is `C^1`, it is `C^{0,1}`, and the composite has the exponent of the other
+(`TauCeti.ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_left`, `…_right`).
 -/
 
 public section
@@ -39,19 +38,9 @@ variable {E E' E'' H H' H'' M N P : Type*} [NormedAddCommGroup E] [NormedSpace �
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ E' H'} {K : ModelWithCorners ℝ E'' H''}
   {β γ : ℝ≥0} {f : M → N} {g : N → P} {x : M} {s : Set M} {t : Set N}
 
-/-- At order zero, a Hölder bound for the iterated derivative within a set is a Hölder bound for
-the function itself. -/
-theorem holderOnWith_iteratedFDerivWithin_zero_iff {G : E → E'} {u : Set E} {C α : ℝ≥0} :
-    HolderOnWith C α (iteratedFDerivWithin ℝ 0 G u) u ↔ HolderOnWith C α G u := by
-  rw [iteratedFDerivWithin_zero_eq_comp]
-  refine ⟨fun h ↦ ?_, fun h ↦
-    (continuousMultilinearCurryFin0 ℝ E E').symm.isometry.comp_holderOnWith h⟩
-  have := (continuousMultilinearCurryFin0 ℝ E E').isometry.comp_holderOnWith h
-  simpa [Function.comp_def] using this
-
 /-- **Composition of Hölder continuous maps.** If `f` is `C^{0,β}` at `x` and `g` is `C^{0,γ}`
 at `f x`, then `g ∘ f` is `C^{0,γβ}` at `x`. -/
-theorem ContMDiffHolderAt.comp_zero (hg : ContMDiffHolderAt J K 0 γ g (f x))
+theorem ContMDiffHolderAt.comp_of_order_zero (hg : ContMDiffHolderAt J K 0 γ g (f x))
     (hf : ContMDiffHolderAt I J 0 β f x) : ContMDiffHolderAt I K 0 (γ * β) (g ∘ f) x := by
   obtain ⟨hgc, R, hR, Cg, hgdom, hgd, hgH⟩ := contMDiffHolderAt_iff.1 hg
   obtain ⟨hfc, r, hr, Cf, hfdom, hfd, hfH⟩ := contMDiffHolderAt_iff.1 hf
@@ -97,40 +86,42 @@ theorem ContMDiffHolderAt.comp_zero (hg : ContMDiffHolderAt J K 0 γ g (f x))
     exact (hgH.comp (hfH.mono hUS) hmaps).congr heq.symm
 
 /-- **Composition of Hölder continuous maps on sets.** -/
-theorem ContMDiffHolderOn.comp_zero (hg : ContMDiffHolderOn J K 0 γ g t)
+theorem ContMDiffHolderOn.comp_of_order_zero (hg : ContMDiffHolderOn J K 0 γ g t)
     (hf : ContMDiffHolderOn I J 0 β f s) (hst : MapsTo f s t) :
     ContMDiffHolderOn I K 0 (γ * β) (g ∘ f) s :=
   contMDiffHolderOn_iff.2 fun x hx ↦
-    (contMDiffHolderOn_iff.1 hg (f x) (hst hx)).comp_zero (contMDiffHolderOn_iff.1 hf x hx)
+    (contMDiffHolderOn_iff.1 hg (f x) (hst hx)).comp_of_order_zero (contMDiffHolderOn_iff.1 hf x hx)
 
 /-- **Composition of Hölder continuous maps.** If `f` is `C^{0,β}` and `g` is `C^{0,γ}`, then
 `g ∘ f` is `C^{0,γβ}`. -/
-theorem ContMDiffHolder.comp_zero (hg : ContMDiffHolder J K 0 γ g)
+theorem ContMDiffHolder.comp_of_order_zero (hg : ContMDiffHolder J K 0 γ g)
     (hf : ContMDiffHolder I J 0 β f) : ContMDiffHolder I K 0 (γ * β) (g ∘ f) :=
   contMDiffHolder_iff.2 fun x ↦
-    (contMDiffHolder_iff.1 hg (f x)).comp_zero (contMDiffHolder_iff.1 hf x)
+    (contMDiffHolder_iff.1 hg (f x)).comp_of_order_zero (contMDiffHolder_iff.1 hf x)
 
 /-- If `g` is `C^1` at `f x` and `f` is `C^{0,β}` at `x`, then `g ∘ f` is `C^{0,β}` at `x`. -/
-theorem ContMDiffHolderAt.comp_zero_of_contMDiffAt_left (hg : ContMDiffAt J K 1 g (f x))
+theorem ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_left (hg : ContMDiffAt J K 1 g (f x))
     (hf : ContMDiffHolderAt I J 0 β f x) : ContMDiffHolderAt I K 0 β (g ∘ f) x := by
-  simpa using (ContMDiffAt.contMDiffHolderAt_one (k := 0) hg).comp_zero hf
+  simpa using
+    (ContMDiffAt.contMDiffHolderAt_one (k := 0) (by simpa using hg)).comp_of_order_zero hf
 
 /-- If `g` is `C^{0,γ}` at `f x` and `f` is `C^1` at `x`, then `g ∘ f` is `C^{0,γ}` at `x`. -/
-theorem ContMDiffHolderAt.comp_zero_of_contMDiffAt_right
+theorem ContMDiffHolderAt.comp_of_order_zero_of_contMDiffAt_right
     (hg : ContMDiffHolderAt J K 0 γ g (f x)) (hf : ContMDiffAt I J 1 f x) :
     ContMDiffHolderAt I K 0 γ (g ∘ f) x := by
-  simpa using hg.comp_zero (ContMDiffAt.contMDiffHolderAt_one (k := 0) hf)
+  simpa using hg.comp_of_order_zero
+    (ContMDiffAt.contMDiffHolderAt_one (k := 0) (by simpa using hf))
 
 /-- If `g` is `C^1` and `f` is `C^{0,β}`, then `g ∘ f` is `C^{0,β}`. -/
-theorem ContMDiffHolder.comp_zero_of_contMDiff_left (hg : ContMDiff J K 1 g)
+theorem ContMDiffHolder.comp_of_order_zero_of_contMDiff_left (hg : ContMDiff J K 1 g)
     (hf : ContMDiffHolder I J 0 β f) : ContMDiffHolder I K 0 β (g ∘ f) :=
   contMDiffHolder_iff.2 fun x ↦
-    (contMDiffHolder_iff.1 hf x).comp_zero_of_contMDiffAt_left (hg (f x))
+    (contMDiffHolder_iff.1 hf x).comp_of_order_zero_of_contMDiffAt_left (hg (f x))
 
 /-- If `g` is `C^{0,γ}` and `f` is `C^1`, then `g ∘ f` is `C^{0,γ}`. -/
-theorem ContMDiffHolder.comp_zero_of_contMDiff_right (hg : ContMDiffHolder J K 0 γ g)
+theorem ContMDiffHolder.comp_of_order_zero_of_contMDiff_right (hg : ContMDiffHolder J K 0 γ g)
     (hf : ContMDiff I J 1 f) : ContMDiffHolder I K 0 γ (g ∘ f) :=
   contMDiffHolder_iff.2 fun x ↦
-    (contMDiffHolder_iff.1 hg (f x)).comp_zero_of_contMDiffAt_right (hf x)
+    (contMDiffHolder_iff.1 hg (f x)).comp_of_order_zero_of_contMDiffAt_right (hf x)
 
 end TauCeti

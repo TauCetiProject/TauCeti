@@ -16,6 +16,7 @@ import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
 # Hölder differentiability in manifold charts
@@ -300,7 +301,7 @@ theorem contMDiffHolder_const (c : N) :
   rw [hrep]
   by_cases hk : k = 0
   · subst k
-    rw [iteratedFDerivWithin_zero_eq_comp]
+    rw [holderOnWith_iteratedFDerivWithin_zero_iff]
     exact HolderWith.const.holderOnWith s
   · rw [iteratedFDerivWithin_const_of_ne hk]
     exact HolderWith.zero.holderOnWith s
