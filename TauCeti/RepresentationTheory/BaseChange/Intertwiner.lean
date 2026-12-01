@@ -45,24 +45,6 @@ open TensorProduct
 
 namespace Representation
 
-section Cast
-
-variable {K G V W : Type*} [CommSemiring K] [Monoid G]
-  [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
-
-/-- Transporting an intertwiner along an equality of representation pairs preserves its
-underlying linear map. -/
-theorem IntertwiningMap.toLinearMap_cast
-    {p q : Representation K G V × Representation K G W}
-    (h : p = q) (f : p.1.IntertwiningMap p.2) :
-    (cast (congrArg (fun p : Representation K G V × Representation K G W ↦
-      p.1.IntertwiningMap p.2) h) f).toLinearMap =
-      f.toLinearMap := by
-  subst q
-  simp only [cast_eq]
-
-end Cast
-
 section Intertwiner
 
 variable {K L G V W : Type*} [CommRing K] [CommRing L] [Algebra K L] [Monoid G]
