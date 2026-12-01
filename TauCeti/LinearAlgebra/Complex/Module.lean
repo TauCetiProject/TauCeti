@@ -190,6 +190,7 @@ theorem eq_zero_of_apply_I_eq_of_apply_eq_zero {F : Type*} [AddCommGroup F] [Mod
 
 /-- A real-linear map `L` out of the complex plane intertwines multiplication by `I` with an
 endomorphism `A` squaring to `-1` exactly when `L I = A (L 1)`. -/
+@[simp]
 theorem forall_apply_I_mul_eq_iff_apply_I_eq {F : Type*} [AddCommGroup F] [Module ℝ F]
     (L : ℂ →ₗ[ℝ] F) {A : F →ₗ[ℝ] F} (hA : ∀ v, A (A v) = -v) :
     (∀ w, L (I * w) = A (L w)) ↔ L I = A (L 1) := by

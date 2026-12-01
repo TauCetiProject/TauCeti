@@ -58,6 +58,7 @@ public section
 open TauCeti in
 /-- A real-linear map `L` out of `ℂ` intertwines multiplication by `Complex.I` with `J` exactly
 when `L Complex.I = J.toLinearMap (L 1)`. -/
+@[simp]
 theorem LinearMap.isComplexLinearMap_iff_apply_I_eq_toLinearMap_apply_one
     {E : Type*} [AddCommGroup E] [Module ℝ E] (L : ℂ →ₗ[ℝ] E)
     (J : AlmostComplexStructure E) :
