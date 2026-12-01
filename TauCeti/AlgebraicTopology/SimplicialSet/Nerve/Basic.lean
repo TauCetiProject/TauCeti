@@ -62,6 +62,8 @@ simplicial set.
   of a face and the faces of a string with an appended arrow.
 * `CategoryTheory.nerve.δ₀_mk₃_eq`, …, `CategoryTheory.nerve.δ₃_mk₃_eq`: the faces of the
   `3`-simplex of the nerve given by three composable morphisms.
+* `CategoryTheory.nerve.exists_mk₂_of_horn₃₀`: a common arrow presentation of three compatible
+  faces of an outer `3`-horn.
 * `CategoryTheory.nerve.objEquiv`, `CategoryTheory.nerve.isDiscreteIso`: simplex equivalence for
   `nerve C` and nerve of a discrete category.
 * `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
@@ -316,6 +318,30 @@ theorem δ₂_mk₃_eq :
 theorem δ₃_mk₃_eq :
     (nerve C).δ 3 (ComposableArrows.mk₃ f g h) = ComposableArrows.mk₂ f g :=
   ComposableArrows.ext₂_of_arrow rfl rfl
+
+/-- Three compatible faces `1`, `2` and `3` of a nerve `3`-horn can be written as the
+triangles `(f ≫ g, h)`, `(f, k)` and `(f, g)`. Their remaining compatibility is
+`f ≫ k = f ≫ g ≫ h`; cancelling `f` is precisely what makes the missing face commute. -/
+lemma exists_mk₂_of_horn₃₀ (y₁ y₂ y₃ : (nerve C) _⦋2⦌)
+    (h₁₂ : (nerve C).δ 1 y₁ = (nerve C).δ 1 y₂)
+    (h₁₃ : (nerve C).δ 2 y₁ = (nerve C).δ 1 y₃)
+    (h₂₃ : (nerve C).δ 2 y₂ = (nerve C).δ 2 y₃) :
+    ∃ (a b c d : C) (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) (k : b ⟶ d),
+      y₁ = ComposableArrows.mk₂ (f ≫ g) h ∧ y₂ = ComposableArrows.mk₂ f k ∧
+        y₃ = ComposableArrows.mk₂ f g ∧ f ≫ k = f ≫ g ≫ h := by
+  obtain ⟨_, _, _, p, q, rfl⟩ := ComposableArrows.mk₂_surjective y₁
+  obtain ⟨_, _, _, r, s, rfl⟩ := ComposableArrows.mk₂_surjective y₂
+  obtain ⟨_, _, _, f, g, rfl⟩ := ComposableArrows.mk₂_surjective y₃
+  rw [δ₁_mk₂_eq, δ₁_mk₂_eq] at h₁₂
+  rw [δ₂_mk₂_eq, δ₁_mk₂_eq] at h₁₃
+  rw [δ₂_mk₂_eq, δ₂_mk₂_eq] at h₂₃
+  obtain ⟨rfl, rfl, hr⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 h₂₃)
+  obtain ⟨rfl, rfl, hp⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 h₁₃)
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hr hp
+  subst hr hp
+  obtain ⟨_, rfl, hs⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 h₁₂)
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id, Category.assoc] at hs
+  exact ⟨_, _, _, _, r, g, q, s, rfl, rfl, rfl, hs.symm⟩
 
 end Faces
 

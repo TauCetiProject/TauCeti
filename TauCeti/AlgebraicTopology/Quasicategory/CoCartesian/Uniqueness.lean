@@ -88,7 +88,7 @@ lemma IsCoCartesian.exists_compStruct_id {f : Edge x y} (hf : f.IsCoCartesian p)
     (hc' : p.app _ c'.simplex = S.σ 1 (p.app _ f.edge)) :
     ∃ d : CompStruct g g' (id y), p.app _ d.simplex = S.σ 0 (S.σ 0 (p.app _ y)) := by
   -- Fill horns `Λ[3, 0]` over `s₁ s₁ e`, whose faces `1`, `2` and `3` are `s₁ e`.
-  obtain ⟨d, hd⟩ := exists_compStruct_id_of_exists_lift_horn_zero p _ c c'
+  obtain ⟨d, hd⟩ := exists_compStruct_of_exists_lift_horn_three_zero p _ c c' (CompStruct.compId f)
     ((δ_comp_σ_self_apply (1 : Fin 3) _).trans hc'.symm)
     ((δ_comp_σ_succ_apply (1 : Fin 3) _).trans (σ_naturality_apply _ _ _).symm)
     ((δ_comp_σ_of_gt'_apply (i := (3 : Fin 4)) (j := (1 : Fin 3)) (by decide) _).trans

@@ -60,32 +60,7 @@ open CategoryTheory Functor Limits HomotopicalAlgebra Opposite Simplicial TauCet
 
 namespace SSet
 
-variable {E B : Type u} [SmallCategory E] [SmallCategory B]
-
-/-! ### Mapping spaces of nerves over an edge -/
-
-/-- The vertices of the space `Hom^R(x, y)_e` of maps lying over an edge `e`, for the map of nerves
-induced by a functor `F`, are the morphisms `nerveEquiv x ⟶ nerveEquiv y` sent by `F` to the
-morphism `t` of `e`. -/
-private noncomputable def obj₀EquivOver (F : E ⥤ B) {x y : (nerve E) _⦋0⦌}
-    (e : Edge ((nerveMap F).app _ x) ((nerveMap F).app _ y)) (t : F.obj (nerveEquiv x) ⟶
-      F.obj (nerveEquiv y)) (ht : nerve.homEquiv e = t) :
-    (rightMappingSpaceOver (nerveMap F) e : SSet.{u}) _⦋0⦌ ≃
-      {g : nerveEquiv x ⟶ nerveEquiv y // F.map g = t} :=
-  (rightMappingSpaceOver.obj₀EquivNerve F e).trans
-    (Equiv.subtypeEquivRight fun g ↦ by rw [ht])
-
-/-- Postcomposition with an edge `g` of the nerve composes the corresponding morphisms. -/
-private lemma obj₀EquivOver_postcomp (F : E ⥤ B) {x y z : (nerve E) _⦋0⦌} (g : Edge y z)
-    {e : Edge ((nerveMap F).app _ x) ((nerveMap F).app _ y)}
-    {e' : Edge ((nerveMap F).app _ x) ((nerveMap F).app _ z)}
-    (h : nerve.homEquiv e ≫ nerve.homEquiv (g.map (nerveMap F)) = nerve.homEquiv e') {t t'}
-    (ht : nerve.homEquiv e = t) (ht' : nerve.homEquiv e' = t')
-    (v : (rightMappingSpaceOver (nerveMap F) e : SSet.{u}) _⦋0⦌) :
-    (obj₀EquivOver F e' t' ht' ((rightMappingSpaceOver.postcomp g h).app _ v)).val =
-      (obj₀EquivOver F e t ht v).val ≫ nerve.homEquiv g := by
-  -- Transport changes only the subtype predicate, leaving the underlying morphism unchanged.
-  exact rightMappingSpaceOver.obj₀EquivNerve_postcomp F g h v
+variable {E : Type u} [SmallCategory E]
 
 /-! ### The criterion -/
 
@@ -119,27 +94,28 @@ private lemma bijective_segalMap_app_zero {x y : (nerve E) _⦋0⦌}
     rw [← piObjIso_hom_comp_π M (op ⦋0⦌) i, ← Types.productIso_hom_comp_eval.{0, u}]
     rfl
   refine (Function.Bijective.of_comp_iff' ((Equiv.piCongrRight fun i ↦
-    obj₀EquivOver F _ _ (ht i)).bijective.comp hπ) _).1 ?_
+    rightMappingSpaceOver.obj₀EquivNerve F _).bijective.comp hπ) _).1 ?_
   -- Read on morphisms of `E`, the Segal map is postcomposition with the `φ i`.
-  have hvert : (fun (w : (∏ᶜ M) _⦋0⦌) i ↦ obj₀EquivOver F _ _ (ht i)
+  have hvert : (fun (w : (∏ᶜ M) _⦋0⦌) i ↦ rightMappingSpaceOver.obj₀EquivNerve F _
       ((Pi.π M i).app _ w)) ∘ (L.segalMap x e).app _ =
       (fun g i ↦ ⟨g.val ≫ φ i,
-        (F.map_comp _ _).trans (congrArg (· ≫ F.map (φ i)) g.property)⟩) ∘
-        obj₀EquivOver F e (nerve.homEquiv e) rfl := by
+        ((F.map_comp _ _).trans (congrArg (· ≫ F.map (φ i)) g.property)).trans (ht i).symm⟩) ∘
+        rightMappingSpaceOver.obj₀EquivNerve F e := by
     funext v
     refine funext fun i ↦ Subtype.ext ?_
     dsimp only [Function.comp_apply]
     rw [← NatTrans.comp_app_apply, InertProjectionLifts.segalMap_π]
-    exact obj₀EquivOver_postcomp F _ _ _ _ _
+    exact rightMappingSpaceOver.obj₀EquivNerve_postcomp F _ _ _
   obtain ⟨Φ, hΦ⟩ := segal
   let Ψ := ((Equiv.subtypeEquivRight fun g ↦ isHomLift_iff_map_eq.symm).trans Φ).trans
     (Equiv.piCongrRight fun i ↦ Equiv.subtypeEquivRight fun h ↦
-      isHomLift_comp_iff_map_eq ((F.isHomLift_homEquiv_iff _ _).2 (L.map_edge i)))
+      (isHomLift_comp_iff_map_eq ((F.isHomLift_homEquiv_iff _ _).2 (L.map_edge i))).trans
+        (Iff.of_eq (congrArg (F.map h = ·) (ht i).symm)))
   have hΨ : ⇑Ψ = fun g i ↦ ⟨g.val ≫ φ i,
-      (F.map_comp _ _).trans (congrArg (· ≫ F.map (φ i)) g.property)⟩ :=
+      ((F.map_comp _ _).trans (congrArg (· ≫ F.map (φ i)) g.property)).trans (ht i).symm⟩ :=
     funext fun g ↦ funext fun i ↦ Subtype.ext (hΦ _ i)
   exact (congrArg Function.Bijective hvert).mpr
-    (hΨ ▸ Ψ.bijective.comp (obj₀EquivOver F e _ rfl).bijective)
+    (hΨ ▸ Ψ.bijective.comp (rightMappingSpaceOver.obj₀EquivNerve F e).bijective)
 
 /-- **The nerve of a category of operators is an `∞`-operad.** Let `F : E ⥤ Fin_*` be a functor
 such that inert maps lift to strongly coCartesian morphisms with any given source (`lift`), every

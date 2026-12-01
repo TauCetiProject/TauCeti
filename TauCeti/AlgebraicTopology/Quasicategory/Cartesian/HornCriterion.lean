@@ -24,8 +24,8 @@ the horn, from `n + 1` to `n + 2`, is `f`. So `f` is `p`-Cartesian as soon as th
 (HTT Remark 2.4.1.4). Reversing simplices through `SSet.horn.opIso` gives the dual criterion for
 coCartesian edges, with the horns `Λ[n + 2, 0]` whose initial edge is `f`.
 
-For instance, these criteria show that edges of a quasicategory are equivalences as soon as they
-are Cartesian over a point (`TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian`), and
+For instance, these criteria show that equivalences of a quasicategory are Cartesian over a
+point (`TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian`), and
 that strongly coCartesian morphisms of ordinary categories give coCartesian edges of nerves
 (`TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Nerve`).
 
@@ -187,40 +187,46 @@ theorem isCoCartesian_of_hornFilling_zero {S : SSet.{u}} (f : Edge x y) (p : X �
     f.IsCoCartesian p := by
   rw [isCoCartesian_iff_isCartesian_opEquiv]
   refine isCartesian_of_hornFilling_last _ _ fun n σ₀ τ hσ₀ hτ ↦ ?_
-  -- Reversing the vertices, through `Λ[n + 2, 0]ᵒᵖ ≅ Λ[n + 2, n + 2]` and `Δ[n + 2]ᵒᵖ ≅ Δ[n + 2]`,
-  -- turns the horn `σ₀` of `Xᵒᵖ` over `τ` into a horn `ρ₀ : Λ[n + 2, 0] ⟶ X` over `τ'`.
-  -- The reversed vertex `Fin.rev 0` is `Fin.last (n + 2)` by definition.
-  let e : opFunctor.obj (Λ[n + 2, 0] : SSet.{u}) ≅ (Λ[n + 2, Fin.last (n + 2)] : SSet.{u}) :=
-    horn.opIso (n + 2) 0
-  let ρ₀ : (Λ[n + 2, 0] : SSet) ⟶ X := opFunctor.preimage (e.hom ≫ σ₀)
-  let τ' : Δ[n + 2] ⟶ S := opFunctor.preimage ((stdSimplex.opIso ⦋n + 2⦌).hom ≫ τ)
-  have hι : e.hom ≫ Λ[n + 2, Fin.last (n + 2)].ι =
-      opFunctor.map Λ[n + 2, 0].ι ≫ (stdSimplex.opIso ⦋n + 2⦌).hom :=
-    horn.opIso_hom_ι _ _
-  -- The initial edge of `ρ₀` is `f`: horn reversal sends the edge from `0` to `1` to the edge
-  -- from `n + 1` to `n + 2`.
+  -- Reverse the last horn using the same `opIsoLast` as the forward horn API.
+  -- The counit identifies `Xᵒᵖᵒᵖ` with `X` after applying `opFunctor` to `σ₀`.
+  let ρ₀ : (Λ[n + 2, 0] : SSet) ⟶ X :=
+    (horn.opIsoLast (n + 2)).inv ≫ opFunctor.map σ₀ ≫
+      opFunctorCompOpFunctorIso.hom.app X
+  let τ' : Δ[n + 2] ⟶ S :=
+    (stdSimplex.opIso ⦋n + 2⦌).inv ≫ opFunctor.map τ ≫
+      opFunctorCompOpFunctorIso.hom.app S
   have hedge : ρ₀.app _ (horn.edge (n + 2) 0 0 1 (Fin.zero_le _) (by simp)) = f.edge := by
-    have h₁ : e.hom.app _ (opObjEquiv.symm (horn.edge (n + 2) 0 0 1 (Fin.zero_le _) (by simp))) =
-        horn.edge (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
-          (Fin.le_last _) (by simp) := by
-      rw [← horn.opIso_inv_app_edge (n + 2) 0 0 1 (Fin.zero_le _) (by simp)
-        (by simpa using Finset.card_le_two.trans (by omega))]
-      exact Iso.inv_hom_id_app_apply e _ _
-    have h₂ := congrArg (fun g ↦ g.app _ (opObjEquiv.symm
-      (horn.edge (n + 2) 0 0 1 (Fin.zero_le _) (by simp)))) (opFunctor.map_preimage (e.hom ≫ σ₀))
-    simp only [opFunctor_map, NatTrans.comp_app_apply, h₁, hσ₀, opEquiv_edge,
-      Equiv.apply_symm_apply] at h₂
-    exact opObjEquiv.symm.injective h₂
-  obtain ⟨ρ, hρ, hρp⟩ := H n ρ₀ τ' hedge (opFunctor.map_injective (by
-    rw [Functor.map_comp, Functor.map_preimage, Functor.map_comp, Functor.map_preimage,
-      Category.assoc, hτ, reassoc_of% hι]))
-  -- The reversal of the filler `ρ` fills `σ₀` over `τ`.
-  have hι' : Λ[n + 2, Fin.last (n + 2)].ι ≫ (stdSimplex.opIso ⦋n + 2⦌).inv =
-      e.inv ≫ opFunctor.map Λ[n + 2, 0].ι := by
-    rw [Iso.eq_inv_comp, ← Category.assoc, hι, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+    dsimp only [ρ₀]
+    rw [NatTrans.comp_app_apply, horn.opIsoLast_inv_app_edge_zero_one]
+    simpa [NatTrans.comp_app_apply, opFunctor_map, opEquiv_edge] using
+      congrArg X.opObjEquiv hσ₀
+  have naturality {Y Z : SSet.{u}} (g : Y ⟶ Z) :
+      opFunctor.map (opFunctor.map g) ≫ opFunctorCompOpFunctorIso.hom.app Z =
+        opFunctorCompOpFunctorIso.hom.app Y ≫ g :=
+    opFunctorCompOpFunctorIso.hom.naturality g
+  have hbase : ρ₀ ≫ p = Λ[n + 2, 0].ι ≫ τ' := by
+    simp only [ρ₀, τ', Category.assoc]
+    rw [← naturality p, ← Functor.map_comp_assoc, hτ, Functor.map_comp,
+      ← horn.opIsoLast_inv_opFunctor_map_ι_assoc]
+    simp only [Category.assoc]
+  obtain ⟨ρ, hρ, hρp⟩ := H n ρ₀ τ' hedge hbase
   refine ⟨(stdSimplex.opIso ⦋n + 2⦌).inv ≫ opFunctor.map ρ, ?_, ?_⟩
-  · rw [reassoc_of% hι', ← Functor.map_comp, hρ, Functor.map_preimage, Iso.inv_hom_id_assoc]
-  · rw [Category.assoc, ← Functor.map_comp, hρp, Functor.map_preimage, Iso.inv_hom_id_assoc]
+  · apply opFunctor.map_injective
+    apply (cancel_mono (opFunctorCompOpFunctorIso.hom.app X)).1
+    simp only [Functor.map_comp, Category.assoc]
+    rw [naturality ρ, ← stdSimplex.opFunctor_map_opIso_hom_comp_opIso_hom]
+    simp only [Category.assoc, ← opFunctor.map_comp_assoc (stdSimplex.opIso ⦋n + 2⦌).inv
+      (stdSimplex.opIso ⦋n + 2⦌).hom, Iso.inv_hom_id]
+    rw [opFunctor.map_id, Category.id_comp, ← horn.opIsoLast_hom_ι_assoc, hρ]
+    simp [ρ₀]
+  · rw [Category.assoc, ← Functor.map_comp, hρp]
+    have hε : opFunctor.map (opFunctorCompOpFunctorIso.hom.app S) =
+        opFunctorCompOpFunctorIso.hom.app S.op :=
+      (opEquivalence.counit_app_functor S).symm
+    simp only [τ', Functor.map_comp, ← Category.assoc,
+      stdSimplex.opIso_inv_comp_opFunctor_map_opIso_inv]
+    rw [Category.assoc, hε, naturality τ]
+    simp
 
 end Edge
 

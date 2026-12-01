@@ -102,23 +102,13 @@ private lemma exists_horn₃₀ {a b : E} (φ : a ⟶ b) [F.IsStronglyCocartesia
     (hz₃ : (nerve B).δ 3 z = (nerveMap F).app _ y₃) :
     ∃ x : (nerve E) _⦋3⦌,
       (nerve E).δ 1 x = y₁ ∧ (nerve E).δ 2 x = y₂ ∧ (nerve E).δ 3 x = y₃ := by
-  obtain ⟨_, _, _, p, q, rfl⟩ := ComposableArrows.mk₂_surjective y₁
-  obtain ⟨_, _, _, r, s, rfl⟩ := ComposableArrows.mk₂_surjective y₂
-  obtain ⟨_, _, _, f, g, rfl⟩ := ComposableArrows.mk₂_surjective y₃
+  obtain ⟨_, _, _, _, f, g, q, s, rfl, rfl, rfl, hs⟩ :=
+    exists_mk₂_of_horn₃₀ y₁ y₂ y₃ h₁₂ h₁₃ h₂₃
   obtain ⟨_, _, _, _, c₀₁, c₁₂, c₂₃, rfl⟩ := ComposableArrows.mk₃_surjective z
-  rw [δ₁_mk₂_eq, δ₁_mk₂_eq] at h₁₂
-  rw [δ₂_mk₂_eq, δ₁_mk₂_eq] at h₁₃
-  rw [δ₂_mk₂_eq, δ₂_mk₂_eq] at h₂₃
   rw [δ₂_mk₂_eq] at hφ
-  -- The faces `δ 2` and `δ 3` share the edge `f = φ` from `0` to `1`, the faces `δ 1` and `δ 3`
-  -- the edge `f ≫ g` from `0` to `2`, and the faces `δ 1` and `δ 2` the edge from `0` to `3`.
-  obtain ⟨rfl, rfl, hr⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 h₂₃)
-  obtain ⟨rfl, rfl, hp⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 h₁₃)
   obtain ⟨rfl, rfl, hf⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 hφ)
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hr hp hf
-  subst f r p
-  obtain ⟨_, rfl, hs⟩ := (Arrow.mk_eq_mk_iff _ _).1 (ComposableArrows.mk₁_eq_mk₁_iff.1 h₁₂)
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id, Category.assoc] at hs
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hf
+  subst f
   -- The images in `B` of the edges `s` from `1` to `3` and `g ≫ q` are both the edge `c₁₂ ≫ c₂₃`
   -- of `z`, read on the faces `δ 0` of the faces of `z`.
   have hzs := congrArg ((nerve B).δ 0) hz₂
@@ -134,7 +124,7 @@ private lemma exists_horn₃₀ {a b : E} (φ : a ⟶ b) [F.IsStronglyCocartesia
   subst hc₁₂ hc₂₃
   -- Two morphisms out of `b` over `F s` that agree after `φ` agree, so `s = g ≫ q`.
   have : F.IsHomLift (F.map s) (g ≫ q) := isHomLift_iff_map_eq.2 (by rw [F.map_comp, ← hc])
-  obtain rfl : s = g ≫ q := IsStronglyCocartesian.ext F (F.map φ) φ (F.map s) hs.symm
+  obtain rfl : s = g ≫ q := IsStronglyCocartesian.ext F (F.map φ) φ (F.map s) hs
   exact ⟨ComposableArrows.mk₃ φ g q, δ₁_mk₃_eq _ _ _, δ₂_mk₃_eq _ _ _, δ₃_mk₃_eq _ _ _⟩
 
 /-- **Strongly coCartesian morphisms give coCartesian edges of nerves.** If `φ : a ⟶ b` is
@@ -163,12 +153,13 @@ theorem isCoCartesian_edgeMk_of_isStronglyCocartesian {R S : B} {a b : E} (f : R
   obtain _ | _ | m := n
   · -- Horns `Λ[2, 0]`: the face `δ 2` is the initial edge `φ`.
     have h₂ : SSet.yonedaEquiv (horn.ι 0 2 (by decide) ≫ σ₀) = (edgeMk φ).edge := by
-      rw [SSet.yonedaEquiv_comp, ← hσ₀]
-      congr 1
-      exact Subtype.ext (stdSimplex.ext _ _ fun j ↦ by fin_cases j <;> rfl)
+      rw [horn.edge_two_zero_eq_ι_app, ← NatTrans.comp_app_apply,
+        ← SSet.yonedaEquiv_comp, Category.id_comp] at hσ₀
+      exact hσ₀
     obtain ⟨x, hx₁, hx₂, hx⟩ := exists_horn₂₀ F φ _
-      ((compat 1 2 (by decide) (by decide) (by decide)).trans (by rw [h₂]; rfl)) _
-      (base 1 (by decide)) ((base 2 (by decide)).trans (by rw [h₂]; rfl))
+      ((compat 1 2 (by decide) (by decide) (by decide)).trans
+        (congrArg ((nerve E).δ 1) (h₂.trans (edgeMk_edge φ)))) _
+      (base 1 (by decide)) ((base 2 (by decide)).trans (by rw [h₂, edgeMk_edge]))
     refine ⟨SSet.yonedaEquiv.symm x, of_faces x fun j hj ↦ ?_,
       SSet.yonedaEquiv.injective (by rw [SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, hx])⟩
     fin_cases j
@@ -176,9 +167,9 @@ theorem isCoCartesian_edgeMk_of_isStronglyCocartesian {R S : B} {a b : E} (f : R
   · -- Horns `Λ[3, 0]`: the edge from `0` to `1` of the face `δ 3` is the initial edge `φ`.
     have h₃ : (nerve E).δ 2 (SSet.yonedaEquiv (horn.ι 0 3 (by decide) ≫ σ₀)) =
         (edgeMk φ).edge := by
-      rw [← stdSimplex.yonedaEquiv_δ_comp, ← Category.assoc, SSet.yonedaEquiv_comp, ← hσ₀]
-      congr 1
-      exact Subtype.ext (stdSimplex.ext _ _ fun j ↦ by fin_cases j <;> rfl)
+      rw [horn.edge_three_zero_eq_ι_app, ← NatTrans.comp_app_apply,
+        ← SSet.yonedaEquiv_comp, stdSimplex.yonedaEquiv_δ_comp] at hσ₀
+      exact hσ₀
     obtain ⟨x, hx₁, hx₂, hx₃⟩ := exists_horn₃₀ F φ _ _ _
       (compat 1 2 (by decide) (by decide) (by decide))
       (compat 1 3 (by decide) (by decide) (by decide))
@@ -197,51 +188,25 @@ theorem isCoCartesian_edgeMk_of_isStronglyCocartesian {R S : B} {a b : E} (f : R
 private lemma hom_ext_of_isCoCartesian_edgeMk {a b c : E} (φ : a ⟶ b)
     (hφ : (edgeMk φ).IsCoCartesian (nerveMap F)) (ψ χ : b ⟶ c)
     (hmap : F.map ψ = F.map χ) (hcomp : φ ≫ ψ = φ ≫ χ) : ψ = χ := by
-  let faces : ∀ j : Fin 4, j ≠ 0 → (Δ[2] ⟶ nerve E) := fun j _ ↦
-    ![(SSet.yonedaEquiv (X := nerve E)).symm (ComposableArrows.mk₂ φ ψ),
-      (SSet.yonedaEquiv (X := nerve E)).symm (ComposableArrows.mk₂ (φ ≫ ψ) (𝟙 c)),
-      (SSet.yonedaEquiv (X := nerve E)).symm (ComposableArrows.mk₂ φ χ),
-      (SSet.yonedaEquiv (X := nerve E)).symm (ComposableArrows.mk₂ φ ψ)] j
-  -- Elaborating rewrites identify nerve simplices with composable arrows when applying the
-  -- generic simplicial identities below.
-  have hfaces : horn.IsCompatible faces := by
-    rw [horn.isCompatible_iff]
-    intro j k hj hk hjk
-    fin_cases j <;> fin_cases k <;> simp at hj hk hjk
-    all_goals
-      dsimp only [faces, Matrix.cons_val_succ, Matrix.cons_val_zero, Fin.pred, Fin.castPred]
-      erw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm]
-      simp [δ₁_mk₂_eq, δ₂_mk₂_eq, hcomp,
-        show Fin.castPred (2 : Fin 4) (by decide) = 2 from rfl]
-  let τ : Δ[3] ⟶ nerve B := SSet.yonedaEquiv.symm
-    (ComposableArrows.mk₃ (F.map φ) (F.map ψ) (𝟙 (F.obj c)))
-  obtain ⟨σ, hσ, -⟩ := hφ.exists_lift_horn_zero hfaces.desc (by
-      rw [horn.edge_three_zero_eq_ι_app, hfaces.desc_app_ι_app, ← SSet.yonedaEquiv_comp]
-      dsimp only [faces, Matrix.cons_val_succ, Matrix.cons_val_zero, Fin.pred, Fin.castPred]
-      erw [stdSimplex.δ_comp_yonedaEquiv_symm, δ₂_mk₂_eq]
-      rfl) τ
-    (horn.hom_ext' fun j hj ↦ by
-      rw [hfaces.ι_desc_assoc, horn.ι_ι_assoc]
-      fin_cases j
-      · exact absurd rfl hj
-      all_goals
-        dsimp only [faces, τ, Matrix.cons_val_succ, Matrix.cons_val_zero]
-        erw [SSet.yonedaEquiv_symm_comp, stdSimplex.δ_comp_yonedaEquiv_symm,
-          nerveMap_app_mk₂]
-      · erw [δ₁_mk₃_eq, F.map_comp, F.map_id]
-      · erw [δ₂_mk₃_eq, hmap, Category.comp_id]
-      · erw [δ₃_mk₃_eq])
-  have face (j : Fin 4) (hj : j ≠ 0) := hfaces.δ_yonedaEquiv_of_desc_eq hσ.symm j hj
-  have h₁ := face 1 (by decide)
-  have h₂ := face 2 (by decide)
-  have h₃ := face 3 (by decide)
-  dsimp only [faces, Matrix.cons_val_succ, Matrix.cons_val_zero] at h₁ h₂ h₃
-  erw [Equiv.apply_symm_apply] at h₁ h₂ h₃
-  have d : Edge.CompStruct (edgeMk ψ) (edgeMk (𝟙 c)) (edgeMk χ) :=
-    .mk ((nerve E).δ 0 (SSet.yonedaEquiv σ))
-      (by erw [← δ_comp_δ_apply (i := 0) (j := 2) (by decide), h₃]; rfl)
-      (by erw [δ_comp_δ_self_apply (i := 0), h₁]; rfl)
-      (by erw [← δ_comp_δ_apply (i := 0) (j := 1) (by decide), h₂]; rfl)
+  let c₃ : Edge.CompStruct (edgeMk φ) (edgeMk ψ) (edgeMk (φ ≫ ψ)) :=
+    .mk (ComposableArrows.mk₂ φ ψ) (δ₂_mk₂_eq _ _) (δ₀_mk₂_eq _ _) (δ₁_mk₂_eq _ _)
+  let c₁ : Edge.CompStruct (edgeMk (φ ≫ ψ)) (edgeMk (𝟙 c)) (edgeMk (φ ≫ ψ)) :=
+    .mk (ComposableArrows.mk₂ (φ ≫ ψ) (𝟙 c)) (δ₂_mk₂_eq _ _) (δ₀_mk₂_eq _ _)
+      (by rw [δ₁_mk₂_eq, Category.comp_id, edgeMk_edge])
+  let c₂ : Edge.CompStruct (edgeMk φ) (edgeMk χ) (edgeMk (φ ≫ ψ)) :=
+    .mk (ComposableArrows.mk₂ φ χ) (δ₂_mk₂_eq _ _) (δ₀_mk₂_eq _ _)
+      (by rw [δ₁_mk₂_eq, ← hcomp, edgeMk_edge])
+  -- `CompStruct.mk` retains its supplied simplex; record the projections before rewriting
+  -- the nerve map, whose simplex type is represented by composable arrows.
+  have hc₁ : c₁.simplex = ComposableArrows.mk₂ (φ ≫ ψ) (𝟙 c) := rfl
+  have hc₂ : c₂.simplex = ComposableArrows.mk₂ φ χ := rfl
+  have hc₃ : c₃.simplex = ComposableArrows.mk₂ φ ψ := rfl
+  obtain ⟨d, -⟩ := Edge.exists_compStruct_of_exists_lift_horn_three_zero (nerveMap F)
+    (ComposableArrows.mk₃ (F.map φ) (F.map ψ) (𝟙 (F.obj c))) c₃ c₁ c₂
+    (by rw [hc₁, δ₁_mk₃_eq, nerveMap_app_mk₂, F.map_comp, F.map_id])
+    (by rw [hc₂, δ₂_mk₃_eq, nerveMap_app_mk₂, Category.comp_id, hmap])
+    (by rw [hc₃, δ₃_mk₃_eq, nerveMap_app_mk₂])
+    (fun σ₀ hσ₀ hτ ↦ hφ.exists_lift_horn_zero σ₀ hσ₀ _ hτ)
   simpa using (nonempty_compStruct_iff ψ (𝟙 c) χ).1 ⟨d⟩
 
 /-- **CoCartesian edges of nerves give strongly coCartesian morphisms.** If the edge given by

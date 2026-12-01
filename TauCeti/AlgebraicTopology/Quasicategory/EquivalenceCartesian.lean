@@ -40,11 +40,12 @@ through the identification of the horn with a pushout-join, is the method of Ker
 Joyal's theorem (Kerodon Theorem 4.4.2.6), used in the same way in
 `TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic`.
 
-The converse horn criterion is proved in
-`TauCeti.AlgebraicTopology.Quasicategory.Cartesian.HornCriterion`.
 The same identification, applied to the relative restriction of cones
 `X_{/f} ⟶ X_{/y} ×_{S_{/p y}} S_{/p f}` of a map `p : X ⟶ S`, shows that the horns
 `Λ[n + 2, n + 2]` whose final edge is `p`-Cartesian lift along `p` (HTT Remark 2.4.1.4).
+Conversely, an edge is `p`-Cartesian once these horns lift
+(`SSet.Edge.isCartesian_of_hornFilling_last`, proved in
+`TauCeti.AlgebraicTopology.Quasicategory.Cartesian.HornCriterion`).
 
 ## Main results
 
