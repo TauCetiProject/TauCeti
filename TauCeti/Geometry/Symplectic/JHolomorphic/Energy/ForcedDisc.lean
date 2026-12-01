@@ -9,11 +9,11 @@ public import TauCeti.Geometry.Manifold.DeRham.HomologyPeriod
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Disc
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Integral
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.FDeriv.Integrable
 import TauCeti.Geometry.Symplectic.Area.PuncturedDisc
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Duality
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The energy of a disc with a forcing term
@@ -178,10 +178,7 @@ theorem stdComplexLineEnergy_ball_le (hcompat : ω.Compatible J)
   refine (setIntegral_mono_on hdefect (integrableOn_const measure_ball_lt_top.ne)
     measurableSet_ball hC).trans_eq ?_
   -- The disc has area `π b²`.
-  rw [setIntegral_const, measureReal_def, Complex.volume_ball]
-  simp only [smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hb,
-    ENNReal.coe_toReal, NNReal.coe_real_pi]
-  ring
+  rw [setIntegral_const, Complex.volume_real_ball z₀ hb, smul_eq_mul]
 
 section IsotropicBoundary
 

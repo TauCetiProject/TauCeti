@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 
 /-!
@@ -30,6 +32,12 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
   its covariant derivatives are the exterior derivative.
 * For the zero bracket of an abelian Lie algebra, both covariant derivatives are the exterior
   derivative and `F_A = dA` (`TauCeti.gaugeCurvature_zero_bracket`).
+* The curvature is natural. A coefficient map `L : 𝔨 → 𝔩` intertwining the brackets carries
+  `F_A` to the curvature of `L ∘ A` (`TauCeti.mapCoeff_gaugeCurvature`), and pullback along a
+  smooth map carries `F_A` to the curvature of the pulled-back form
+  (`TauCeti.mpullback_gaugeCurvature`). In particular a coefficient map killing all brackets,
+  such as a covector `ν` of `𝔨` vanishing on `[𝔨, 𝔨]`, sees only the exterior derivative:
+  `L ∘ F_A = d(L ∘ A)` (`TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`).
 
 ## Main definitions
 
@@ -41,6 +49,9 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 
 * `TauCeti.gaugeCurvature_add_smul`: the curvature along a line of connections.
 * `TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv`: `d_A (d_A η) = [F_A, η]`.
+* `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
+  curvature in the coefficients and under pullback.
+* `TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `L ∘ F_A = d(L ∘ A)` when `L` kills brackets.
 -/
 
 public section
@@ -190,5 +201,37 @@ theorem gaugeCovariantExtDeriv_gaugeCovariantDeriv (hβ : ∀ a b, β a b = -β 
     RoughForm.wedgeWith_apply_one_one, RoughForm.wedgeWith_apply_zero_right,
     gaugeCovariantDeriv_val, gaugeCurvature_val β hβ, map_add, add_apply]
   linear_combination (norm := abel) hJ (A.val x ![v]) (A.val x ![w]) (η.val x 0)
+
+/-- **The curvature is natural in the coefficients.** If a coefficient map `L : 𝔨 → 𝔩`
+intertwines the brackets, `L [a, b] = [L a, L b]'`, it carries the curvature of `A` to the
+curvature of `L ∘ A`: `L ∘ F_A = F_(L ∘ A)`. -/
+theorem mapCoeff_gaugeCurvature {𝔩 : Type*} [NormedAddCommGroup 𝔩] [NormedSpace ℝ 𝔩]
+    (β' : 𝔩 →L[ℝ] 𝔩 →L[ℝ] 𝔩) (L : 𝔨 →L[ℝ] 𝔩) (hL : ∀ a b, L (β a b) = β' (L a) (L b))
+    (A : SmoothForm I M 𝔨 1) :
+    SmoothForm.mapCoeff L (gaugeCurvature β A) =
+      gaugeCurvature β' (SmoothForm.mapCoeff L A) := by
+  rw [gaugeCurvature_def, gaugeCurvature_def, map_add, map_smul, SmoothForm.mextDerivₗ_mapCoeff]
+  -- The wedge has degree `1 + 1`, which `SmoothForm.mapCoeff_wedgeWith` states explicitly.
+  exact congrArg (_ + (2 : ℝ)⁻¹ • ·) (SmoothForm.mapCoeff_wedgeWith β β' L L L hL A A)
+
+/-- **A coefficient map killing all brackets sees only the exterior derivative.** If `L` vanishes
+on every bracket `[a, b]`, for instance a covector of `𝔨` vanishing on `[𝔨, 𝔨]`, then
+`L ∘ F_A = d(L ∘ A)`. -/
+theorem mapCoeff_gaugeCurvature_eq_mextDerivₗ {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (L : 𝔨 →L[ℝ] F) (hL : ∀ a b, L (β a b) = 0) (A : SmoothForm I M 𝔨 1) :
+    SmoothForm.mapCoeff L (gaugeCurvature β A) = mextDerivₗ I 1 (SmoothForm.mapCoeff L A) := by
+  rw [mapCoeff_gaugeCurvature β 0 L (by simpa using hL), gaugeCurvature_zero_bracket]
+
+/-- **The curvature commutes with pullback.** For a smooth map `f`, `f^* F_A = F_(f^* A)`. -/
+theorem mpullback_gaugeCurvature {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] (f : M' → M) (hf : ContMDiff I' I ∞ f)
+    (A : SmoothForm I M 𝔨 1) :
+    SmoothForm.mpullback f hf (gaugeCurvature β A) =
+      gaugeCurvature β (SmoothForm.mpullback f hf A) := by
+  rw [gaugeCurvature_def, gaugeCurvature_def, map_add, map_smul,
+    SmoothForm.mextDerivₗ_mpullback]
+  -- The wedge has degree `1 + 1`, which `SmoothForm.mpullback_wedgeWith` states explicitly.
+  exact congrArg (_ + (2 : ℝ)⁻¹ • ·) (SmoothForm.mpullback_wedgeWith β f hf A A)
 
 end TauCeti

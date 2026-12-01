@@ -27,9 +27,9 @@ No holomorphy is assumed. This is the local form that the similarity principle
 (`TauCeti.exists_contDiffAt_pow_mul_of_conjWirtingerDeriv_apply_one_eq_mul`) gives for solutions
 of `∂bar f = a f`, for instance for the section of a plane vortex, and it is the hypothesis of the
 topological argument principle `TauCeti.finsum_eq_of_tendsto_mul_inv_pow`. The exponent of such a
-factorization is unique (`TauCeti.eq_of_eventually_sub_pow_mul_eq`), so `f` has at most one zero
-multiplicity function (`TauCeti.IsZeroMultiplicity.unique`); it is positive exactly at the zeros of
-`f`. Likewise, a multiset of points of a set `s` whose counts are the exponents of local
+factorization is unique (`ContinuousAt.eq_of_eventually_sub_pow_smul_eq`), so `f` has at most one
+zero multiplicity function (`TauCeti.IsZeroMultiplicity.unique`); it is positive exactly at the
+zeros of `f`. Likewise, a multiset of points of a set `s` whose counts are the exponents of local
 factorizations of `f` at the points of `s` is unique
 (`TauCeti.multiset_eq_of_eventually_eq_pow_mul`).
 
@@ -54,7 +54,8 @@ which they determine: the divisor of zeros of `f` (`TauCeti.IsZeroMultiplicity.e
 Then `f` is `exp L` times the product of the linear factors of its divisor, for a continuous `L`
 (`TauCeti.IsZeroMultiplicity.exists_continuous_eq_exp_mul_prod_pow`).
 When moreover `f(z) (z / |z|)⁻ᵐ → 1` at infinity, that divisor has `m` points
-(`TauCeti.IsZeroMultiplicity.card_eq_of_tendsto_mul_inv_pow`).
+(`TauCeti.IsZeroMultiplicity.card_eq_of_tendsto_mul_inv_pow`), so at most `m` distinct ones
+(`TauCeti.IsZeroMultiplicity.card_toFinset_le_of_tendsto_mul_inv_pow`).
 
 Divisibility of a holomorphic function `H` by `f` near `z` is measured by the analytic order of
 `H`: if `H = f u` near `z` with `u` continuous at `z`, then `H` vanishes to order at least `n z`
@@ -89,7 +90,7 @@ theorem isZeroMultiplicity_iff :
 /-- **Uniqueness of a zero multiset on a set.** Two multisets of points of a set `s` whose counts
 are the exponents of local factorizations `f w = (w - z) ^ D.count z * v w` at every `z ∈ s`, with
 `v` continuous and nonzero at `z`, are equal: the exponent of such a factorization is unique
-(`TauCeti.eq_of_eventually_sub_pow_mul_eq`). -/
+(`ContinuousAt.eq_of_eventually_sub_pow_smul_eq`). -/
 theorem multiset_eq_of_eventually_eq_pow_mul {s : Set ℂ} {D D' : Multiset ℂ}
     (hD : ∀ z ∈ D, z ∈ s) (hD' : ∀ z ∈ D', z ∈ s)
     (hDf : ∀ z ∈ s, ∃ v : ℂ → ℂ, ContinuousAt v z ∧ v z ≠ 0 ∧
@@ -101,9 +102,9 @@ theorem multiset_eq_of_eventually_eq_pow_mul {s : Set ℂ} {D D' : Multiset ℂ}
   by_cases hz : z ∈ s
   · obtain ⟨v, hv, hv₀, hfv⟩ := hDf z hz
     obtain ⟨v', hv', hv₀', hfv'⟩ := hD'f z hz
-    exact eq_of_eventually_sub_pow_mul_eq hv hv₀ hv' hv₀' <| by
+    exact hv.eq_of_eventually_sub_pow_smul_eq hv₀ hv' hv₀' <| nhdsWithin_le_nhds <| by
       filter_upwards [hfv, hfv'] with w hw hw'
-      rw [← hw, ← hw']
+      rw [smul_eq_mul, smul_eq_mul, ← hw, ← hw']
   · rw [Multiset.count_eq_zero.2 fun h ↦ hz (hD z h), Multiset.count_eq_zero.2 fun h ↦ hz (hD' z h)]
 
 namespace IsZeroMultiplicity
@@ -114,9 +115,9 @@ theorem unique (h : IsZeroMultiplicity f n) (h' : IsZeroMultiplicity f n') : n =
   funext fun z ↦ by
     obtain ⟨v, hv, hv₀, hf⟩ := isZeroMultiplicity_iff.1 h z
     obtain ⟨v', hv', hv₀', hf'⟩ := isZeroMultiplicity_iff.1 h' z
-    exact eq_of_eventually_sub_pow_mul_eq hv hv₀ hv' hv₀' <| by
+    exact hv.eq_of_eventually_sub_pow_smul_eq hv₀ hv' hv₀' <| nhdsWithin_le_nhds <| by
       filter_upwards [hf, hf'] with w hw hw'
-      rw [← hw, ← hw']
+      rw [smul_eq_mul, smul_eq_mul, ← hw, ← hw']
 
 /-- A function with a zero multiplicity function is continuous. -/
 theorem continuous (h : IsZeroMultiplicity f n) : Continuous f :=
@@ -219,6 +220,14 @@ theorem card_eq_of_tendsto_mul_inv_pow {D : Multiset ℂ}
     finsum_eq_sum_of_support_subset _ (s := D.toFinset) fun z hz ↦ ?_,
     Multiset.toFinset_sum_count_eq]
   simpa [Multiset.count_eq_zero] using hz
+
+/-- If `f(z) (z / |z|)⁻ᵐ → 1` at infinity and the zero multiplicities of `f` are the counts of `D`,
+then `D` has at most `m` distinct points. -/
+theorem card_toFinset_le_of_tendsto_mul_inv_pow {D : Multiset ℂ}
+    (h : IsZeroMultiplicity f fun z ↦ D.count z) {m : ℕ}
+    (hm : Tendsto (fun z ↦ f z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1)) :
+    D.toFinset.card ≤ m :=
+  (Multiset.toFinset_card_le D).trans (h.card_eq_of_tendsto_mul_inv_pow hm).le
 
 /-- A holomorphic function divisible near `z` by `f`, with a quotient continuous at `z`, vanishes
 at `z` to order at least the zero multiplicity of `f` there. -/

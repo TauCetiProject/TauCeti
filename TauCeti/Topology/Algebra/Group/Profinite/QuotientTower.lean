@@ -51,6 +51,8 @@ to some finite level `A n`, and the finite levels are cofinal among all the fini
 * `TauCeti.FiniteQuotientTower.t_t`: the transition homomorphisms compose.
 * `TauCeti.FiniteQuotientTower.totallySeparatedSpace`: a group with a tower is totally separated,
   hence Hausdorff and totally disconnected.
+* `TauCeti.FiniteQuotientTower.exists_mem_forall_q_mem`: compatible quotient conditions that
+  are met individually on a compact set can be met simultaneously.
 * `TauCeti.FiniteQuotientTower.mem_iff_forall_mem_q_image`: membership in a compact set is
   detected by its images at all levels.
 * `TauCeti.FiniteQuotientTower.isTopologicalGroup`: over a compact space the tower makes the
@@ -181,22 +183,31 @@ theorem totallySeparatedSpace : TotallySeparatedSpace Γ := by
   exact ⟨(T.q n) ⁻¹' {T.q n x}, (isClopen_discrete _).preimage (T.q n).continuous, rfl,
     fun hy ↦ hn hy.symm⟩
 
+/-- If each quotient condition `P n` is attained on a compact set `S` and the transition maps
+preserve these conditions, some point of `S` satisfies every condition. -/
+theorem exists_mem_forall_q_mem {S : Set Γ} (hS : IsCompact S) {P : ∀ n, Set (A n)}
+    (ht : ∀ n, Set.MapsTo (T.t (Nat.le_succ n)) (P (n + 1)) (P n))
+    (hne : ∀ n, ∃ x ∈ S, T.q n x ∈ P n) :
+    ∃ x ∈ S, ∀ n, T.q n x ∈ P n := by
+  let F (n : ℕ) := S ∩ (T.q n) ⁻¹' P n
+  have hclosed (n : ℕ) : IsClosed ((T.q n) ⁻¹' P n) :=
+    (isClosed_discrete _).preimage (T.q n).continuous
+  have hmono (n : ℕ) : F (n + 1) ⊆ F n := fun x ⟨hx, hxq⟩ ↦
+    ⟨hx, by simpa only [Set.mem_preimage, T.t_q] using ht n hxq⟩
+  have := T.totallySeparatedSpace
+  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed F hmono
+    (hne : ∀ n, (F n).Nonempty) (hS.inter_right (hclosed 0))
+    (fun n ↦ hS.isClosed.inter (hclosed n))
+  exact ⟨x, (Set.mem_iInter.mp hx 0).1, fun n ↦ (Set.mem_iInter.mp hx n).2⟩
+
 /-- A compact set in a quotient tower is determined by its image at each level. -/
 theorem mem_iff_forall_mem_q_image {S : Set Γ} (hS : IsCompact S) {x : Γ} :
     x ∈ S ↔ ∀ n, T.q n x ∈ T.q n '' S := by
   refine ⟨fun hx n ↦ ⟨x, hx, rfl⟩, fun h ↦ ?_⟩
-  let F (n : ℕ) := S ∩ (T.q n) ⁻¹' {T.q n x}
-  have hclosed (n : ℕ) : IsClosed ((T.q n) ⁻¹' {T.q n x}) :=
-    (isClosed_discrete _).preimage (T.q n).continuous
-  have hmono (n : ℕ) : F (n + 1) ⊆ F n := fun y ⟨hy, hyq⟩ ↦
-    ⟨hy, by simpa only [Set.mem_preimage, Set.mem_singleton_iff, T.t_q] using
-      (congrArg (T.t (Nat.le_succ n)) (Set.mem_singleton_iff.mp hyq))⟩
-  have := T.totallySeparatedSpace
-  obtain ⟨y, hy⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed F hmono
-    (fun n ↦ by obtain ⟨y, hy, hyq⟩ := h n; exact ⟨y, hy, hyq⟩)
-    (hS.inter_right (hclosed 0)) (fun n ↦ hS.isClosed.inter (hclosed n))
-  have hxy : y = x := T.eq_of_forall_q_eq fun n ↦ (Set.mem_iInter.mp hy n).2
-  exact hxy ▸ (Set.mem_iInter.mp hy 0).1
+  obtain ⟨y, hy, hyq⟩ := T.exists_mem_forall_q_mem hS (P := fun n ↦ {T.q n x})
+    (fun n _ hz ↦ by rw [Set.mem_singleton_iff.mp hz, T.t_q]; exact Set.mem_singleton _)
+    (fun n ↦ h n)
+  exact (T.eq_of_forall_q_eq fun n ↦ Set.mem_singleton_iff.mp (hyq n)) ▸ hy
 
 include T in
 /-- Over a compact group the quotients of a tower are finite. -/

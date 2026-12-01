@@ -33,41 +33,34 @@ theorem exists_topologicalClosure_zpowers_eq (T : FiniteQuotientTower G A)
     [IsTopologicalGroup G] {H : Subgroup G} (hH : IsCompact (H : Set G))
     (hcyc : ∀ n, IsCyclic (H.map (T.q n : G →* A n))) :
     ∃ u : G, (Subgroup.zpowers u).topologicalClosure = H := by
-  let F (n : ℕ) := (H : Set G) ∩ (T.q n) ⁻¹'
-    {v | Subgroup.zpowers v = H.map (T.q n : G →* A n)}
-  have hclosed (n : ℕ) : IsClosed ((T.q n) ⁻¹'
-      {v | Subgroup.zpowers v = H.map (T.q n : G →* A n)}) :=
-    (isClosed_discrete _).preimage (T.q n).continuous
-  have hmono (n : ℕ) : F (n + 1) ⊆ F n := by
-    intro u ⟨hu, hgen⟩
-    refine ⟨hu, ?_⟩
-    simpa only [Set.mem_preimage, Set.mem_ofPred_eq, MonoidHom.map_zpowers,
-      T.t_q, Subgroup.map_map, T.t_comp_q] using congrArg (Subgroup.map (T.t (Nat.le_succ n))) hgen
-  have hnonempty (n : ℕ) : (F n).Nonempty := by
+  let P (n : ℕ) : Set (A n) := {v | Subgroup.zpowers v = H.map (T.q n : G →* A n)}
+  have ht (n : ℕ) : Set.MapsTo (T.t (Nat.le_succ n)) (P (n + 1)) (P n) := by
+    intro v hv
+    simpa only [P, Set.mem_ofPred_eq, MonoidHom.map_zpowers, Subgroup.map_map, T.t_comp_q]
+      using congrArg (Subgroup.map (T.t (Nat.le_succ n))) hv
+  have hne (n : ℕ) : ∃ u ∈ (H : Set G), T.q n u ∈ P n := by
     obtain ⟨a, ha⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (hcyc n)
     obtain ⟨u, hu, hq⟩ := a.property
     refine ⟨u, hu, ?_⟩
     -- Map the generator's cyclic subgroup out of the subtype of the image.
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq]
+    simp only [P, Set.mem_ofPred_eq]
     have hqa : T.q n u = a.val := hq
     rw [hqa]
     simpa only [MonoidHom.map_zpowers, Subgroup.coe_subtype, Subgroup.map_top,
       Subgroup.range_subtype] using congrArg (Subgroup.map
         (H.map (T.q n : G →* A n)).subtype) ha
+  obtain ⟨u, hu, hgen⟩ := T.exists_mem_forall_q_mem hH ht hne
   have := T.totallySeparatedSpace
-  obtain ⟨u, hu⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed F hmono
-    hnonempty (hH.inter_right (hclosed 0)) (fun n ↦ hH.isClosed.inter (hclosed n))
   have hle : (Subgroup.zpowers u).topologicalClosure ≤ H := Subgroup.topologicalClosure_minimal _
-    (Subgroup.zpowers_le.mpr (Set.mem_iInter.mp hu 0).1) hH.isClosed
+    (Subgroup.zpowers_le.mpr hu) hH.isClosed
   refine ⟨u, le_antisymm hle fun x hx ↦ ?_⟩
   have hcomp := hH.of_isClosed_subset
     (Subgroup.isClosed_topologicalClosure (Subgroup.zpowers u)) hle
   refine (T.mem_iff_forall_mem_q_image hcomp).2 fun n ↦ ?_
-  have hgen : Subgroup.zpowers (T.q n u) = H.map (T.q n : G →* A n) :=
-    (Set.mem_iInter.mp hu n).2
+  have hn : Subgroup.zpowers ((T.q n : G →* A n) u) = H.map (T.q n : G →* A n) := hgen n
   have hx' : T.q n x ∈ (Subgroup.zpowers u).map (T.q n : G →* A n) := by
-    rw [MonoidHom.map_zpowers]
-    exact hgen.symm ▸ Subgroup.mem_map_of_mem (T.q n : G →* A n) hx
+    rw [MonoidHom.map_zpowers, hn]
+    exact Subgroup.mem_map_of_mem (T.q n : G →* A n) hx
   obtain ⟨y, hy, hqy⟩ := hx'
   exact ⟨y, Subgroup.le_topologicalClosure _ hy, hqy⟩
 

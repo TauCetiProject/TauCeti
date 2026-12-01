@@ -7,11 +7,9 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
-import Mathlib.Topology.Algebra.Module.Compact
+import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
-import TauCeti.NumberTheory.Padics.PadicIntegers
-import TauCeti.NumberTheory.Padics.ProcyclicSubgroups
-import TauCeti.Topology.Algebra.Ring.UnitPowers
+import TauCeti.Topology.Algebra.Group.Generation.PadicCharacter
 
 /-!
 # Topological generators of cyclotomic images
@@ -34,8 +32,8 @@ namespace TauCeti
 At `2` the same holds if the image omits `-1` or contains no nonidentity unit congruent
 to `1` modulo `4`. The generator is the image of a Galois element, and for every exponent
 its power difference divides the corresponding power difference of every other image. -/
-theorem exists_topologicalClosure_zpowers_eq_range_cyclotomicCharacter (p : ℕ) [Fact p.Prime]
-    (K : Type*) [Field K]
+theorem exists_topologicalClosure_zpowers_eq_range_localCyclotomicCharacter
+    (p : ℕ) [Fact p.Prime] (K : Type*) [Field K]
     (h₂ : p = 2 → (-1 : ℤ_[p]ˣ) ∉ (localCyclotomicCharacter p K).range ∨
       (localCyclotomicCharacter p K).range ⊓ unitsPrincipal p 2 = ⊥) :
     ∃ g : Field.absoluteGaloisGroup K,
@@ -44,19 +42,11 @@ theorem exists_topologicalClosure_zpowers_eq_range_cyclotomicCharacter (p : ℕ)
         ∀ (a : ℕ) (g' : Field.absoluteGaloisGroup K),
           (localCyclotomicCharacter p K g : ℤ_[p]) ^ a - 1 ∣
             (localCyclotomicCharacter p K g' : ℤ_[p]) ^ a - 1 := by
-  have hclosed := isClosed_range_localCyclotomicCharacter p K
-  have hgen : ∃ u : ℤ_[p]ˣ,
-      (Subgroup.zpowers u).topologicalClosure = (localCyclotomicCharacter p K).range := by
-    by_cases hp : p = 2
-    · subst p
-      exact (exists_topologicalClosure_zpowers_eq_iff_of_isClosed hclosed).2 (h₂ rfl)
-    · exact exists_topologicalClosure_zpowers_eq_of_isClosed_of_ne_two hp hclosed
-  obtain ⟨u, hu⟩ := hgen
-  obtain ⟨g, rfl⟩ : u ∈ (localCyclotomicCharacter p K).range :=
-    hu ▸ Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers u)
-  refine ⟨g, hu, fun a g' ↦ pow_sub_one_dvd_of_mem_topologicalClosure_zpowers ?_ a ?_⟩
-  · rw [hu]
-    exact ⟨g', rfl⟩
-  · exact (Ideal.isCompact_of_fg (Submodule.fg_span_singleton _)).isClosed
+  have hcont := localCyclotomicCharacter_continuous p K
+  obtain ⟨g, hg⟩ := (localCyclotomicCharacter p K).exists_isGeneratorModKer hcont h₂
+  refine ⟨g, le_antisymm ?_ (hg.range_le_topologicalClosure_zpowers hcont), ?_⟩
+  · exact Subgroup.topologicalClosure_minimal _ (Subgroup.zpowers_le.mpr ⟨g, rfl⟩)
+      (isClosed_range_localCyclotomicCharacter p K)
+  · exact hg.pow_sub_one_dvd hcont
 
 end TauCeti

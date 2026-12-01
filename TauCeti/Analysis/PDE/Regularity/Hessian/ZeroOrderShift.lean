@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation
+public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.SeparatedVariables
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Sobolev.Wkp.Classical
