@@ -170,7 +170,8 @@ theorem prod_primesLE_floor_eq_mul_filter_gt {R M : Type*} [Semiring R] [LinearO
   rw [hle, mul_comm, prod_filter_mul_prod_filter_not]
 
 /-- A prime-supported sum over `(⌊a⌋₊, ⌊b⌋₊]` is a sum over the primes in `(a, b]`. -/
-theorem _root_.TauCeti.sum_Ioc_mul_ite_prime_eq_sum_filter_primesLE {a b : ℝ} (f g : ℕ → ℝ) :
+theorem _root_.TauCeti.sum_Ioc_mul_ite_prime_eq_sum_filter_primesLE {R : Type*}
+    [NonUnitalNonAssocSemiring R] {a b : ℝ} (f g : ℕ → R) :
     ∑ n ∈ Ioc ⌊a⌋₊ ⌊b⌋₊, f n * (if n.Prime then g n else 0) =
       ∑ p ∈ (Nat.primesLE ⌊b⌋₊).filter (fun p : ℕ ↦ a < (p : ℝ)), f p * g p := by
   rw [Nat.primesLE_eq_filter_Icc_zero]
