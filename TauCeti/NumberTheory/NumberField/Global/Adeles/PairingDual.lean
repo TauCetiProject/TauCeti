@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.PontryaginDual
 public import TauCeti.Topology.Algebra.PontryaginDual.Pairing
 
@@ -28,7 +28,7 @@ character `ψ` of `𝔸` trivial on `K`, for instance the standard character `ad
   one `w ∈ V` (`TauCeti.GlobalNumberFields.existsUnique_eq_baseChange_one_tmul`).
 
 The topology of `V_𝔸` (local compactness, σ-compactness, continuity of `B_𝔸`, and discreteness
-and cocompactness of `V`) is in `TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor`.
+and cocompactness of `V`) is in `TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic`.
 
 The case `V = K`, `B (x, y) = x y` is `TauCeti.GlobalNumberFields.adeleRing_selfDual`, and the
 general case reduces to it through a basis of `V`. Every continuous character of `𝔸` is `ψ (a ·)`
