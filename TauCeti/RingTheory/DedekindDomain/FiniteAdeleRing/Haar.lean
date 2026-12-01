@@ -54,6 +54,8 @@ place, `μ_f` is not finite: multiplication by a uniformizer at one place scales
 
 * `IsDedekindDomain.FiniteAdeleRing.integralAdelesPositiveCompacts`: the integral finite adeles
   `Ô` as a compact set with nonempty interior, at which `addHaarMeasure` is normalized.
+* `IsDedekindDomain.FiniteAdeleRing.finiteVectorMeasure`: the additive Haar measure on `(𝔸ᶠ)ⁿ`
+  giving `Ôⁿ` mass one (`IsDedekindDomain.FiniteAdeleRing.finiteVectorMeasure_integral`).
 
 ## Main results
 
@@ -124,6 +126,31 @@ theorem coe_integralAdelesPositiveCompacts :
   (rfl)
 
 end PositiveCompacts
+
+/-! ### Finite adelic vectors -/
+
+section Vector
+
+variable [Countable (HeightOneSpectrum R)] [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
+variable (n : Type*) [Fintype n]
+
+/-- The additive Haar measure on the finite adelic vectors `(𝔸ᶠ)ⁿ` giving the integral vectors
+`Ôⁿ` mass one: the product of copies of the Haar measure on `𝔸ᶠ` giving `Ô` mass one. -/
+def finiteVectorMeasure : Measure (n → FiniteAdeleRing R K) :=
+  Measure.pi fun _ : n ↦ addHaarMeasure (integralAdelesPositiveCompacts R K)
+
+/-- `finiteVectorMeasure` is an additive Haar measure. -/
+instance isAddHaarMeasure_finiteVectorMeasure : (finiteVectorMeasure R K n).IsAddHaarMeasure :=
+  Measure.pi.isAddHaarMeasure _
+
+/-- The integral finite adelic vectors `Ôⁿ` have mass one. -/
+@[simp]
+theorem finiteVectorMeasure_integral :
+    finiteVectorMeasure R K n (Set.univ.pi fun _ : n ↦ (integralAdeles R K : Set _)) = 1 := by
+  simp only [finiteVectorMeasure, Measure.pi_pi,
+    ← coe_integralAdelesPositiveCompacts, addHaarMeasure_self, Finset.prod_const_one]
+
+end Vector
 
 /-- The integral finite adeles are the coordinate box with factors the local integer rings. -/
 theorem coe_integralAdeles_eq_box :
