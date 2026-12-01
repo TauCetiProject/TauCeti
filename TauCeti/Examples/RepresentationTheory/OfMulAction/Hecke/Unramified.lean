@@ -22,11 +22,14 @@ the single coset `p U`, and:
 * the right operator of `[U p U]` on the invariant line is multiplication by `χ(p)⁻¹ = 1/2`
   (`coe_rightAction_unramifiedCharacter`);
 * the Hecke sum of `q_v : δ_x ↦ χ(x)⁻¹ v` over the double coset of `p`, evaluated at `δ_1`, is
-  `v / 2` (`heckeSum_heckeTestMap_unramifiedCharacter`).
+  `v / 2` (`heckeSum_heckeTestMap_unramifiedCharacter`);
+* the Hecke sum over the same double coset applied to the line of `χ` itself, with `q = id`, is
+  multiplication by `χ(p) = 2` (`heckeSum_id_unramifiedCharacter`), the opposite convention.
 
-Both are instances of the normal-level results `coe_rightAction_indicator_orbit` and
-`heckeSum_mk_heckeTestMap_single_one_of_normal`. On the valuation quotient `ℤ`, with trivial level
-and the character `n ↦ 2^n`, `q_v(δ_ϖ) = v / 2` at the generator `ϖ`
+The first two are instances of the normal-level results `coe_rightAction_indicator_orbit` and
+`heckeSum_mk_heckeTestMap_single_one_of_normal`, and the third of the single-right-coset
+evaluation `HeckeCoset.heckeSum_mk_eq_comp_of_mem_normalizer`. On the valuation quotient `ℤ`, with
+trivial level and the character `n ↦ 2^n`, `q_v(δ_ϖ) = v / 2` at the generator `ϖ`
 (`heckeTestMap_zpowersHom_single_ofAdd_one`).
 -/
 
@@ -72,6 +75,23 @@ theorem heckeSum_heckeTestMap_unramifiedCharacter (v : ℚ) :
     (unitFiltration_zero_le_ker_unramifiedCharacter ℚ_[p] _) v⟩).trans <| by
       rw [ofLinearCharacter_apply]
       simp [inv_mul_eq_div]
+
+/-- **The Hecke sum of the identity on the line of `χ` is multiplication by `χ(p) = 2`.**
+The Hecke sum of the identity over the double coset `U p U = pU`, on the line of the unramified
+character with `χ(p) = 2`, is multiplication by `χ(p) = 2`, not by `χ(p)⁻¹`. -/
+theorem heckeSum_id_unramifiedCharacter (v : ℚ) :
+    HeckeCoset.heckeSum (HeckeCoset.mk (unitFiltration ℚ_[p] 0) (unitFiltration ℚ_[p] 0)
+        (⟨padicPrimeUnit p, Submonoid.mem_top _⟩ : (⊤ : Submonoid ℚ_[p]ˣ)))
+        ((ofLinearCharacter
+          (unramifiedCharacter ℚ_[p] (Units.mk0 (2 : ℚ) two_ne_zero) : ℚ_[p]ˣ →* ℚˣ)).comp
+          (⊤ : Submonoid ℚ_[p]ˣ).subtype) (Submonoid.mem_top _) le_top LinearMap.id v =
+      2 * v := by
+  rw [HeckeCoset.heckeSum_mk_eq_comp_of_mem_normalizer _ _ _ (Submonoid.mem_top _)
+    (by rw [Subgroup.normalizer_eq_top]; exact Subgroup.mem_top _) _ fun γ hγ ↦ ?_]
+  · simp
+  · rw [LinearMap.id_comp]
+    exact (ofLinearCharacter_apply_eq_one_iff _).2
+      (unitFiltration_zero_le_ker_unramifiedCharacter ℚ_[p] _ hγ)
 
 end Padic
 
