@@ -28,7 +28,7 @@ show how this notion sits between injectivity and multiple covering.
   `z ↦ z²` of the sphere (`doubleLine_eq_line_comp`). The line is simple
   (`isSimpleSphere_line`) and the double line is not (`not_isSimpleSphere_doubleLine`), as it
   factors through a map of degree `2`; accordingly its class has area `2`, twice the area `1` of
-  the line class (`sphereIntegral_fubiniStudyForm_doubleLine`,
+  the line (`sphereIntegral_fubiniStudyForm_doubleLine`,
   `sphereIntegral_fubiniStudyForm_line`). The simple factor of the double line is the line itself.
 
 ## References
@@ -173,11 +173,9 @@ theorem sphereIntegral_fubiniStudyForm_nodalCubic :
     sphereIntegral (ComplexProjectiveSpace.fubiniStudyForm 2).val (u ∞)
       (HomotopyGroup.map u rfl ⟦riemannSphereSquare⟧) = 3 := by
   intro u
-  have h := ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_polynomial (n := 1)
-    natDegree_nodalCubicPoly_le (u := u)
-    ⟨nodalCubicPoly_coeff_ne_zero, by simp [u, nodalCubic]⟩
-    fun z ↦ ⟨nodalCubicPoly_eval_ne_zero z, by simp [u, nodalCubic]⟩
-  exact_mod_cast h
+  exact_mod_cast ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_eq_polynomialSphere
+    (n := 1) (hc := nodalCubicPoly_coeff_ne_zero) (hP := nodalCubicPoly_eval_ne_zero)
+    natDegree_nodalCubicPoly_le (u := u) fun x ↦ by simp [u, nodalCubic]
 
 /-! ### A double cover of a line -/
 
@@ -203,8 +201,8 @@ private theorem doubleLinePoly_coeff_ne_zero : (fun j ↦ (doubleLinePoly j).coe
 private theorem doubleLinePoly_eval_ne_zero (z : ℂ) : (fun j ↦ (doubleLinePoly j).eval z) ≠ 0 :=
   fun h ↦ by simpa [doubleLinePoly] using congr_fun h 0
 
-/-- The **double line** `z ↦ [1 : z² : 0]`, `∞ ↦ [0 : 1 : 0]`, the map `z ↦ (z², 0)` composed with
-the line. -/
+/-- The **double line** `z ↦ [1 : z² : 0]`, `∞ ↦ [0 : 1 : 0]`, the line `z ↦ [1 : z : 0]` composed
+with the power map `z ↦ z²` of the sphere (`doubleLine_eq_line_comp`). -/
 noncomputable def doubleLine : OnePoint ℂ → ℙ ℂ (Fin 3 → ℂ) :=
   polynomialSphere doubleLinePoly 2 doubleLinePoly_coeff_ne_zero doubleLinePoly_eval_ne_zero
 
@@ -278,7 +276,7 @@ theorem not_isSimpleSphere_doubleLine : ¬IsSimpleSphere doubleLine := by
   exact not_isSimpleSphere_comp hdeg line
 
 /-- **The line has area `1`**: read in the model `ℂℙ²` of `TauCeti.ComplexProjectiveSpace`, its
-class has Fubini–Study area `1`, so it is the line class. -/
+class has Fubini–Study area `1`, the area of a line. -/
 theorem sphereIntegral_fubiniStudyForm_line :
     let u : C(OnePoint ℂ, ComplexProjectiveSpace 2) :=
       ((ComplexProjectiveSpace.homeomorphProjectivization 2).symm : C(_, _)).comp
@@ -286,13 +284,12 @@ theorem sphereIntegral_fubiniStudyForm_line :
     sphereIntegral (ComplexProjectiveSpace.fubiniStudyForm 2).val (u ∞)
       (HomotopyGroup.map u rfl ⟦riemannSphereSquare⟧) = 1 := by
   intro u
-  have h := ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_polynomial (n := 1)
-    natDegree_linePoly_le (u := u) ⟨linePoly_coeff_ne_zero, by simp [u, line]⟩
-    fun z ↦ ⟨linePoly_eval_ne_zero z, by simp [u, line]⟩
-  exact_mod_cast h
+  exact_mod_cast ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_eq_polynomialSphere
+    (n := 1) (hc := linePoly_coeff_ne_zero) (hP := linePoly_eval_ne_zero)
+    natDegree_linePoly_le (u := u) fun x ↦ by simp [u, line]
 
-/-- **The double line has area `2`**, twice the area of the line: its class is twice the line
-class, as it covers the line twice. -/
+/-- **The double line has area `2`**: read in the model `ℂℙ²` of `TauCeti.ComplexProjectiveSpace`,
+its class has Fubini–Study area `2`, twice the area of the line, as it covers the line twice. -/
 theorem sphereIntegral_fubiniStudyForm_doubleLine :
     let u : C(OnePoint ℂ, ComplexProjectiveSpace 2) :=
       ((ComplexProjectiveSpace.homeomorphProjectivization 2).symm : C(_, _)).comp
@@ -300,9 +297,8 @@ theorem sphereIntegral_fubiniStudyForm_doubleLine :
     sphereIntegral (ComplexProjectiveSpace.fubiniStudyForm 2).val (u ∞)
       (HomotopyGroup.map u rfl ⟦riemannSphereSquare⟧) = 2 := by
   intro u
-  have h := ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_polynomial (n := 1)
-    natDegree_doubleLinePoly_le (u := u) ⟨doubleLinePoly_coeff_ne_zero, by simp [u, doubleLine]⟩
-    fun z ↦ ⟨doubleLinePoly_eval_ne_zero z, by simp [u, doubleLine]⟩
-  exact_mod_cast h
+  exact_mod_cast ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_eq_polynomialSphere
+    (n := 1) (hc := doubleLinePoly_coeff_ne_zero) (hP := doubleLinePoly_eval_ne_zero)
+    natDegree_doubleLinePoly_le (u := u) fun x ↦ by simp [u, doubleLine]
 
 end TauCeti.Examples.SimpleSphere
