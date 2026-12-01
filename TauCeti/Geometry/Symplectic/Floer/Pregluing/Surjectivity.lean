@@ -8,9 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
-import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Floer cylinders converging to a broken trajectory are glued solutions
@@ -175,16 +173,11 @@ private theorem exists_nonneg_eventually_norm_floerSobolevOperator_preglue_apply
       rw [Subsingleton.elim (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0)
         (fun p ↦ H p.2) (preglue x u v R') y) 0, norm_zero, zero_mul]⟩
   -- Uniform `C¹` convergence at the ends follows from the exponential rate.
-  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hexp' : Tendsto (fun s ↦ C * Real.exp (κ * s)) atBot (𝓝 0) := by
-    simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul C
+  obtain ⟨hux', hdux', hvx', hdvx'⟩ := tendstoUniformly_ends_of_exp hκ hux hdux hvx hdvx
   refine ⟨_, add_nonneg (add_nonneg lpNorm_nonneg lpNorm_nonneg) zero_le_one,
     (ω.eventually_norm_floerSobolevOperator_preglue_le (q := p) hJ hH hJp hHp hx hxp hu hv
-      (tendstoUniformly_of_eventually_norm_sub_le hexp hux)
-      (tendstoUniformly_of_eventually_norm_sub_le hexp hdux)
-      (tendstoUniformly_of_eventually_norm_sub_le hexp' hvx)
-      (tendstoUniformly_of_eventually_norm_sub_le hexp' hdvx)
-      (memLp_floerJetCoeff_of_comp_eq_id ω hQu) (memLp_floerJetCoeff_of_comp_eq_id ω hQv)).mono
+      hux' hdux' hvx' hdvx' (memLp_floerJetCoeff_of_comp_eq_id ω hQu)
+      (memLp_floerJetCoeff_of_comp_eq_id ω hQv)).mono
       fun R' hR' y ↦ (le_opNorm _ y).trans (mul_le_mul_of_nonneg_right hR' (norm_nonneg _))⟩
 
 /-- **Floer cylinders converging to a broken trajectory are glued solutions.** Let `2 < p < ∞`.

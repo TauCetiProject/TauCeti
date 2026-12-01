@@ -688,25 +688,18 @@ theorem eventually_norm_floerSobolevOperator_preglue_le (ω : SymplecticForm V)
   filter_upwards [ω.eventually_norm_floerSobolevOperator_preglue_sub_le (q := q) hJ hH hJp hHp hx
     hxp hu hv hux hdux hvx hdvx hMu hMv one_pos] with R hR
   obtain ⟨hG, hGB⟩ := memLp_uncurry_gluedCoeff hMu hMv R
-  have hB := add_nonneg (lpNorm_nonneg (f := ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0)
-    (fun p ↦ H p.2) u) (p := ∞) (μ := stripMeasure)) (lpNorm_nonneg (f := ω.floerJetCoeff
-      (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) (p := ∞) (μ := stripMeasure))
+  set Cu := ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u
+  set Cv := ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v
+  set G := (jetOperator q stripMeasure (Function.uncurry (gluedCoeff (Function.curry Cu)
+    (Function.curry Cv) R))).comp (W1p V q).subtypeL
+  have hB : 0 ≤ lpNorm Cu ∞ stripMeasure + lpNorm Cv ∞ stripMeasure :=
+    add_nonneg lpNorm_nonneg lpNorm_nonneg
   -- The operator of the glued coefficient field is bounded by the bound on its coefficients.
-  have hGn : ‖(jetOperator q stripMeasure (Function.uncurry (gluedCoeff
-      (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
-      (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v))
-      R))).comp (W1p V q).subtypeL‖ ≤
-        lpNorm (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u) ∞ stripMeasure +
-          lpNorm (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
-            stripMeasure :=
+  have hGn : ‖G‖ ≤ lpNorm Cu ∞ stripMeasure + lpNorm Cv ∞ stripMeasure :=
     (opNorm_comp_le _ _).trans <| (mul_le_mul (opNorm_le_bound _ hB
       (norm_jetOperator_apply_le hG hGB)) (Submodule.norm_subtypeL_le _) (by positivity)
       hB).trans_eq (mul_one _)
-  calc _ ≤ _ + _ := norm_le_norm_add_norm_sub' _ ((jetOperator q stripMeasure
-          (Function.uncurry (gluedCoeff (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2)
-            (fun _ _ ↦ 0) (fun p ↦ H p.2) u)) (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2)
-              (fun _ _ ↦ 0) (fun p ↦ H p.2) v)) R))).comp (W1p V q).subtypeL)
-    _ ≤ _ := add_le_add hGn hR
+  exact (norm_le_norm_add_norm_sub' _ G).trans (add_le_add hGn hR)
 
 /-- **Uniformly bounded right inverses along the pre-glued map.** Let `J` be a `C¹` family of
 endomorphisms and `H` a `C²` Hamiltonian, both of period one in `t`, and let `x` be an orbit of

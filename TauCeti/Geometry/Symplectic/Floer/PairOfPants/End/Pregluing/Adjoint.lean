@@ -842,8 +842,7 @@ eventually_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoin
       exact_mod_cast ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH₂
     exact (contDiff_succ_of_hasDerivAt hX hx).of_le (by norm_num)
   -- The convergence of the extension of `u ∘ φ'_q`, and of `v`, uniformly in `t ∈ [0, 1]`.
-  have hκe : Tendsto (fun s ↦ C * Real.exp (κ * s)) atBot (𝓝 0) := by
-    simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul C
+  have hκe := Real.tendsto_const_mul_exp_mul_atBot C hκ
   obtain ⟨hux_ext, hdux_ext⟩ := tendstoUniformlyOn_endExtension ω (R₁ := T₀) hκ hux hdux
   have hvx' := tendstoUniformlyOn_of_dist_le hκe
     (hvx.mono fun s hs t ht ↦ (dist_eq_norm _ _).trans_le (hs t ht))
