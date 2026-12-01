@@ -28,17 +28,18 @@ Let `(R, R⁺)` be a perfect complete Hausdorff Tate Huber pair of characteristi
 constructed in `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Basic` is a perfectoid Tate ring whose
 tilt `A♭` is topologically isomorphic to `R`:
 
-* Choosing a pseudouniformiser `ϖ ∈ R⁺` with `ϖ ^ p ∣ ξ₀`, the isomorphism
-  `A⁺ ⧸ (sharp ϖ) ≃+* R⁺ ⧸ (ϖ)` and its `p`-th-power counterpart show that relative Frobenius
-  `A₀ ⧸ (π) → A₀ ⧸ (π ^ p)` is bijective on `A₀ = 𝕎 R⁺ ⧸ (ξ)`. Consequently `A₀` and `A⁺` are
-  integral perfectoid (`untilt.isIntegralPerfectoid_quotient`,
+* The topological nilpotence of `ξ₀` implies that `R⁺` is `ξ₀`-adically complete.
+  The distinguished-quotient theorem `WittVector.IsDistinguished.isIntegralPerfectoid_quotient`
+  then gives integral perfectoidness of `A₀ = 𝕎 R⁺ ⧸ (ξ)` and hence of `A⁺`
+  (`untilt.isIntegralPerfectoid_quotient`,
   `untilt.isIntegralPerfectoid_untiltPlus`) and `A` is uniform (`untilt.isUniform`), complementing
   `untilt.isPerfectoidTateRing` in `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Basic`.
 * An elementary induction using `quotientTeichmullerEquiv` proves that `sharp x ∈ A⁺ ↔ x ∈ R⁺`
   (`untilt.sharp_mem_untiltPlus_iff`).
 * The tilt `A♭` is a Tate ring (`untilt.instIsTateRingUniformTilt`), and the map
   `x ↦ (sharp (x ^ (1 / p ^ n)))_n` is a topological ring isomorphism `R ≃+* A♭`, whose inverse
-  is `untilt.tiltEquiv` (`untilt.isHomeomorph_tiltEquiv`).
+  is `untilt.tiltEquiv` (`untilt.isHomeomorph_tiltEquiv`). Surjectivity follows by scaling
+  coordinates into `A⁺` and lifting through `WittVector.preTiltEquivQuotient`.
 
 For the Huber pair structure `(A, A⁺)`, the identification of `A♭⁺` and `PreTilt A⁺ p` with `R⁺`,
 and Fontaine's `ker θ = (ξ)`, see `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair`; for the
@@ -343,6 +344,21 @@ private theorem toTiltHom_injective [hξ : Fact ξ.IsPrimitive] :
     (hϖ.hasBasis_nhds_zero D).tendsto_right_iff.mpr fun n _ ↦ Eventually.of_forall fun _ ↦ hmem n
   exact tendsto_nhds_unique tendsto_const_nhds htend
 
+omit [IsUniformAddGroup R] [CompleteSpace R] [T2Space R] in
+private theorem untilt_iterate_frobeniusEquiv_symm_preTiltEquivQuotient
+    [IsAdicComplete (span {ξ.coeff 0}) P.plus]
+    [IsAdicComplete (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
+      (WittVector p P.plus ⧸ Ideal.span {ξ})]
+    [Fact ¬IsUnit (p : WittVector p P.plus ⧸ Ideal.span {ξ})]
+    (n : ℕ) (x : P.plus) :
+    (((frobeniusEquiv (PreTilt (WittVector p P.plus ⧸ Ideal.span {ξ}) p) p).symm^[n])
+      (ξ.preTiltEquivQuotient x)).untilt =
+      Ideal.Quotient.mk (span {ξ}) (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm x)) := by
+  rw [iterateFrobeniusEquiv_symm_apply_eq_iterate, ← ξ.untilt_preTiltEquivQuotient]
+  simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] using
+    congrArg (fun y : PreTilt _ p ↦ y.untilt)
+      (RingHom.map_iterate_frobeniusEquiv_symm p ξ.preTiltEquivQuotient.toRingHom n x).symm
+
 private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
     [IsAdicComplete (span {ξ.coeff 0}) P.plus]
     [IsAdicComplete (span {(p : WittVector p P.plus ⧸ Ideal.span {ξ})})
@@ -367,8 +383,7 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
     ⟨fun n ↦ Ideal.Quotient.mk (span {(p : A₀)}) (u n), fun n ↦ by
       rw [← map_pow, hu_pow]⟩
   let z : PreTilt A₀ p := PreTilt.equivPerfection.symm zPerf
-  let e := ξ.preTiltEquivQuotient
-  obtain ⟨a, ha⟩ := e.surjective z
+  obtain ⟨a, ha⟩ := ξ.preTiltEquivQuotient.surjective z
   refine ⟨a, uniformTilt.ext fun n ↦ ?_⟩
   have hzn_untilt : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = u n := by
     rw [← PreTilt.teichmuller₀_equivPerfection]
@@ -383,9 +398,7 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
       exact SModEq.rfl
   have hu_eq : Ideal.Quotient.mk J (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm a)) =
       u n := by
-    rw [← ξ.untilt_preTiltEquivQuotient,
-      ← RingEquiv.coe_toRingHom e, RingHom.map_iterateFrobeniusEquiv_symm,
-      iterateFrobeniusEquiv_symm_apply_eq_iterate, RingEquiv.coe_toRingHom, ha, hzn_untilt]
+    rw [← untilt_iterate_frobeniusEquiv_symm_preTiltEquivQuotient, ha, hzn_untilt]
   rw [coeff_toTiltHom, ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply, hu_eq, hu_map]
 
 private theorem coeff_mul_toTiltHom_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
@@ -401,17 +414,15 @@ private theorem coeff_mul_toTiltHom_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
   let A := untilt p P J
   let A₀ := WittVector p P.plus ⧸ J
   let π : A₀ := Ideal.Quotient.mk J (teichmuller p w.varpi)
-  let e := ξ.preTiltEquivQuotient
   have := isLocalizationAway (J := J) w.isPseudoUniformizer
   have hdvd : π ^ p ∣ (p : A₀) := hξ.out.isDistinguished.mk_teichmuller_pow_dvd_natCast w.pow_dvd
   have hbij := hξ.out.isDistinguished.bijective_frobeniusModPow_quotient w.pow_dvd
   have hroot : ∀ a : A₀, π ^ p ∣ a ^ p → π ∣ a := (frobeniusModPow_injective_iff hdvd).mp hbij.1
   have hcoeff : uniformTilt.coeff p A n (toTiltHom (w.varpi : R)) =
-      algebraMap A₀ A ((((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) (e w.varpi)).untilt) := by
-    rw [← iterateFrobeniusEquiv_symm_apply_eq_iterate, ← RingEquiv.coe_toRingHom e,
-      ← RingHom.map_iterateFrobeniusEquiv_symm, RingEquiv.coe_toRingHom,
-      ξ.untilt_preTiltEquivQuotient,
-      coeff_toTiltHom, ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply]
+      algebraMap A₀ A ((((frobeniusEquiv (PreTilt A₀ p) p).symm^[n])
+        (ξ.preTiltEquivQuotient w.varpi)).untilt) := by
+    rw [untilt_iterate_frobeniusEquiv_symm_preTiltEquivQuotient, coeff_toTiltHom,
+      ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply]
   rw [map_mul, hcoeff]
   obtain ⟨b, hb⟩ := (isPowerBounded_iff_forall_untilt_mul_mem_range
     (hasBasis_nhds_zero w.isPseudoUniformizer) w.nonZeroDivisor hroot

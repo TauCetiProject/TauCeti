@@ -96,7 +96,7 @@ variable [IsAdicComplete (span {(p : WQ[ξ])}) WQ[ξ]]
 
 /-- Under `preTiltEquivQuotient`, Fontaine's map is the quotient map `W(S) → W(S) ⧸ (ξ)`. -/
 theorem fontaineTheta_comp_map_preTiltEquivQuotient :
-    (fontaineTheta WQ[ξ] p).comp (WittVector.map ξ.preTiltEquivQuotient.toRingHom) =
+    (fontaineTheta WQ[ξ] p).comp (WittVector.map (ξ.preTiltEquivQuotient : S →+* _)) =
       Ideal.Quotient.mk (span {ξ}) := by
   rw [← PreTilt.wittVectorHomEquiv_apply, ← Equiv.eq_symm_apply]
   let e : PreTilt WQ[ξ] p ≃+* Perfection (ModP WQ[ξ] p) p := PreTilt.equivPerfection
@@ -122,12 +122,12 @@ theorem untilt_preTiltEquivQuotient (x : S) :
 
 /-- Fontaine's kernel for a `p`-adically complete principal Witt-vector quotient is generated
 by the image of the defining element under the Witt-vector map of `preTiltEquivQuotient`. -/
-theorem ker_fontaineTheta_eq_span_quotient :
+theorem ker_fontaineTheta_quotient_eq_span_map :
     RingHom.ker (fontaineTheta WQ[ξ] p) =
-      span {WittVector.map ξ.preTiltEquivQuotient.toRingHom ξ} := by
+      span {WittVector.map (ξ.preTiltEquivQuotient : S →+* _) ξ} := by
   let e := WittVector.mapEquiv (p := p) ξ.preTiltEquivQuotient
-  have he : e.toRingHom = WittVector.map ξ.preTiltEquivQuotient.toRingHom :=
-    RingHom.ext (mapEquiv_apply _)
+  have he : e.toRingHom = WittVector.map ↑ξ.preTiltEquivQuotient :=
+    RingHom.ext (mapEquiv_apply ξ.preTiltEquivQuotient)
   have h := congrArg RingHom.ker ξ.fontaineTheta_comp_map_preTiltEquivQuotient
   rw [← RingHom.comap_ker, ← he, Ideal.mk_ker] at h
   calc
@@ -162,7 +162,7 @@ theorem isIntegralPerfectoid_quotient (hξ : ξ.IsDistinguished)
       theta_kernel_principal := fun hpu hc ↦ ?_ }
   let : Fact ¬IsUnit (p : WQ[ξ]) := ⟨hpu⟩
   let := hc
-  exact ⟨⟨_, ξ.ker_fontaineTheta_eq_span_quotient⟩⟩
+  exact ⟨⟨_, ξ.ker_fontaineTheta_quotient_eq_span_map⟩⟩
 
 end IsDistinguished
 
