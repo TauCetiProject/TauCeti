@@ -11,6 +11,7 @@ public import TauCeti.Probability.Renewal.Equilibrium
 public import TauCeti.Probability.Renewal.Excess.Basic
 import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Algebra.Order.Floor.UniformMesh
 
 /-!
 # Examples: renewal processes with deterministic increments
@@ -87,14 +88,10 @@ theorem not_exists_tendsto_renewalFunction_dirac_add_sub {h : ℝ≥0} (hh : 0 <
   have ha : 0 < a := hh.trans hha
   have hmul : Tendsto (fun n : ℕ ↦ (n : ℝ≥0) * a) atTop atTop :=
     (tendsto_natCast_atTop_atTop (R := ℝ≥0)).atTop_mul_const ha
-  -- A time `n a + b` with `b < a` lies in `[n a, (n + 1) a)`.
-  have hfloor {b : ℝ≥0} (hb : b < a) (n : ℕ) : ⌊((n : ℝ≥0) * a + b) / a⌋₊ = n := by
-    rw [add_div, mul_div_cancel_right₀ _ ha.ne', add_comm, Nat.floor_add_natCast zero_le,
-      Nat.floor_eq_zero.2 ((div_lt_one ha).2 hb), zero_add]
   -- Along `t = n a` the window `(n a, n a + h]` contains no multiple of `a`.
   have hzero : Tendsto (fun _ : ℕ ↦ (0 : ℝ)) atTop (𝓝 L) := by
     refine (hL.comp hmul).congr fun n ↦ ?_
-    simp [renewalFunction_dirac ha, hfloor hha, ha.ne']
+    simp [renewalFunction_dirac ha, natFloor_natCast_mul_add_div zero_le hha, ha.ne']
   -- Along `t = n a + (a - h)` the window ends exactly at the multiple `(n + 1) a`.
   have hone : Tendsto (fun _ : ℕ ↦ (1 : ℝ)) atTop (𝓝 L) := by
     have ht : Tendsto (fun n : ℕ ↦ (n : ℝ≥0) * a + (a - h)) atTop atTop :=
@@ -102,9 +99,9 @@ theorem not_exists_tendsto_renewalFunction_dirac_add_sub {h : ℝ≥0} (hh : 0 <
     refine (hL.comp ht).congr fun n ↦ ?_
     have hend : (n : ℝ≥0) * a + (a - h) + h = ((n + 1 : ℕ) : ℝ≥0) * a := by
       rw [add_assoc, tsub_add_cancel_of_le hha.le, Nat.cast_succ, add_one_mul]
-    rw [Function.comp_apply, hend, renewalFunction_dirac ha, renewalFunction_dirac ha,
-      mul_div_cancel_right₀ _ ha.ne', Nat.floor_natCast, hfloor (tsub_lt_self ha hh),
-      ENNReal.toReal_natCast, ENNReal.toReal_natCast, Nat.cast_succ, add_sub_cancel_left]
+    rw [Function.comp_apply, hend]
+    simp [renewalFunction_dirac ha, natFloor_natCast_mul_add_div zero_le (tsub_lt_self ha hh),
+      ha.ne', Nat.floor_add_one, ENNReal.toReal_add]
   exact zero_ne_one ((tendsto_const_nhds_iff.1 hzero).trans (tendsto_const_nhds_iff.1 hone).symm)
 
 -- The law `δ₁` is lattice, so the nonlattice Blackwell theorem does not apply to it.
@@ -178,12 +175,9 @@ theorem not_exists_tendsto_measureReal_renewalExcess_const_le [MeasurableSpace �
       tendsto_atTop_mono (fun _ ↦ le_self_add) hmul
     refine (hL.comp ht).congr fun n ↦ ?_
     -- The time `n a + (a - x)` lies in `[n a, (n + 1) a)`.
-    have hfloor : ⌊((n : ℝ≥0) * a + (a - x)) / a⌋₊ = n := by
-      rw [add_div, mul_div_cancel_right₀ _ ha.ne', add_comm, Nat.floor_add_natCast zero_le,
-        Nat.floor_eq_zero.2 ((div_lt_one ha).2 (tsub_lt_self ha hx)), zero_add]
     have hE (ω : Ω) : renewalExcess (fun (_ : ℕ) (_ : Ω) ↦ a) (n * a + (a - x)) ω = x := by
-      rw [renewalExcess_const, hfloor, add_one_mul, add_tsub_add_eq_tsub_left,
-        tsub_tsub_cancel_of_le hxa.le]
+      rw [renewalExcess_const, natFloor_natCast_mul_add_div zero_le (tsub_lt_self ha hx),
+        add_one_mul, add_tsub_add_eq_tsub_left, tsub_tsub_cancel_of_le hxa.le]
     simp only [Function.comp_apply, hE, le_refl, ofPred_true]
   exact measureReal_univ_ne_zero
     ((tendsto_const_nhds_iff.1 hone).trans (tendsto_const_nhds_iff.1 hzero).symm)
