@@ -172,9 +172,9 @@ its shift to `ker ψ` by moving it back with the deck monomial `e^((d / ψ g) g)
 theorem single_mul_algebraMap_shiftToKer {g : H} {d : ℤ} (hd : ψ g ∣ d)
     {a : NovikovSeries R H N} (ha : a ∈ gradeBy R N ψ d) :
     single ((d / ψ g) • g) 1 * algebraMap _ (NovikovSeries R H N) (shiftToKer ψ g d a) = a := by
-  rw [shiftToKer, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft,
-    algebraMap_comap_subtype_of_support_subset _ (support_single_mul_subset_ker hd ha),
-    ← mul_assoc, single_mul_single, add_neg_cancel, mul_one, single_zero_one, one_mul]
+  have hx := algebraMap_comap_subtype_of_support_subset _ (support_single_mul_subset_ker hd ha)
+  simp only [shiftToKer, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft] at hx ⊢
+  simp [hx, ← mul_assoc, single_mul_single, single_zero_one]
 
 variable (ψ) in
 /-- On the series of `ker ψ`, in degree `0`, moving to degree `0` and restricting to `ker ψ` is
@@ -355,10 +355,11 @@ theorem diagonal_mul_mul_diagonal_mul_self_eq_zero [Fintype ι] [DecidableEq ι]
     (hDD : D * D = 0) :
     (diagonal (fun i ↦ single (s i) (1 : R)) * D * diagonal fun k ↦ single (-s k) 1) *
       (diagonal (fun i ↦ single (s i) (1 : R)) * D * diagonal fun k ↦ single (-s k) 1) = 0 := by
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (diagonal fun k ↦ single (-s k) 1),
-    diagonal_single_neg_mul_diagonal_single, Matrix.one_mul, ← Matrix.mul_assoc D D, hDD,
-    Matrix.zero_mul, Matrix.mul_zero]
+  calc _ = diagonal (fun i ↦ single (s i) (1 : R)) *
+        (D * ((diagonal fun k ↦ single (-s k) 1) * diagonal fun i ↦ single (s i) (1 : R)) * D) *
+          diagonal fun k ↦ single (-s k) 1 := by
+        simp only [Matrix.mul_assoc]
+    _ = 0 := by simp [hDD]
 
 /-- **Change of reference lifts.** Moving the reference lift of each generator `i` by the deck
 transformation `s i` conjugates the parity matrix by the diagonal monomials `e^(ρ (s i))` of
