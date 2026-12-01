@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
-import Mathlib.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Homology.Linear
 import TauCeti.CategoryTheory.Abelian.LeftDerived
 
@@ -116,6 +117,28 @@ def linearTensorHomologyForgetIso (n : ℕ) (G : ModCat.{w} Cᵒᵖ) :
     Functor.isoWhiskerRight
       (Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso R).app G) _) _
 
+/-- The tensor homology comparison identifies the underlying group of scalar-linear homology
+with the homology of the underlying complex, then applies the homology map of the tensor
+comparison. -/
+@[reassoc]
+theorem linearTensorHomologyForgetIso_hom_app (n : ℕ) (G : ModCat.{w} Cᵒᵖ)
+    (K : ChainComplex (ModCat.{w} C) ℕ) :
+    (linearTensorHomologyForgetIso R n G).hom.app K =
+      let U := forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}
+      have : Limits.PreservesFiniteColimits U := ⟨fun _ _ _ ↦ inferInstance⟩
+      let c := ComplexShape.down ℕ
+      (U.mapHomologicalComplexCompHomologyFunctorIso c n).inv.app
+          ((((linearTensor R).obj G).mapHomologicalComplex c).obj K) ≫
+        HomologicalComplex.homologyMap
+          ((Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso R).app G) c).hom.app K)
+          n := by
+  simp only [linearTensorHomologyForgetIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.associator_hom_app, Functor.associator_inv_app, Functor.isoWhiskerLeft_hom,
+    Functor.isoWhiskerRight_hom, Iso.symm_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+    Category.id_comp]
+  -- The homology functor acts on morphisms by `HomologicalComplex.homologyMap`.
+  rfl
+
 /-- The comparison between scalar-linear and additive tensor homology commutes with the
 homology maps induced by a right-module morphism. -/
 @[reassoc]
@@ -145,7 +168,8 @@ theorem linearTensorHomologyForgetIso_hom_naturality (n : ℕ)
   have he : U.map (HomologicalComplex.homologyMap α n) ≫ e.inv.app _ =
       e.inv.app _ ≫ HomologicalComplex.homologyMap ((U.mapHomologicalComplex c).map α) n :=
     e.inv.naturality α
-  -- Expose the two homology comparisons to use naturality of the first and the chain square.
+  rw [linearTensorHomologyForgetIso_hom_app, linearTensorHomologyForgetIso_hom_app]
+  -- Name the comparison maps as in the two naturality identities.
   change U.map (HomologicalComplex.homologyMap α n) ≫
       (e.inv.app _ ≫ HomologicalComplex.homologyMap i' n) =
     (e.inv.app _ ≫ HomologicalComplex.homologyMap i n) ≫ HomologicalComplex.homologyMap β n
