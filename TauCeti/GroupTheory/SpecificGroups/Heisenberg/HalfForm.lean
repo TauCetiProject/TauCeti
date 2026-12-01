@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Bilinear
-import TauCeti.LinearAlgebra.BilinearForm.Polarization
 
 /-!
 # The Heisenberg group of a symplectic space over a field
@@ -28,7 +27,8 @@ the abelian group `k × V`. For alternating `ω` and `2 ≠ 0` in `k`, the commu
 left-separating, in particular when `ω` is nondegenerate.
 
 The isometry group `Sp(V) = LinearMap.isometryGroup ω` acts on `H(V)` by group automorphisms
-`g · (t, v) = (t, g v)` fixing the centre (`LinearMap.BilinForm.heisenbergAction`). Every isometry
+`g · (t, v) = (t, g v)` fixing the elements `(t, 0)` (`LinearMap.BilinForm.heisenbergAction`),
+which form the centre under the hypotheses above. Every isometry
 of `ω` is an isometry of `ω / 2`, so this is the action
 `LinearMap.BilinForm.isometryGroupToMulAut` of the isometry group of `ω / 2`, restricted to that
 of `ω`; when `2 ≠ 0` the two isometry groups coincide (`LinearMap.isometryGroup_smul`). This
@@ -52,7 +52,7 @@ are built.
 * `LinearMap.BilinForm.IsAlt.heisenberg_center_eq_range_iff`: for alternating `ω` and `2 ≠ 0`,
   the centre is `{(t, 0)}` exactly when `ω` is left-separating.
 * `LinearMap.BilinForm.heisenbergAction_apply`, `LinearMap.BilinForm.heisenbergAction_inl`: the
-  action is `(t, v) ↦ (t, g v)` and fixes the centre.
+  action is `(t, v) ↦ (t, g v)` and fixes the elements `(t, 0)`.
 
 ## References
 
@@ -126,6 +126,10 @@ theorem heisenberg_commutatorElement_eq_inl (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0
     (p q : ω.Heisenberg) :
     ⁅p, q⁆ = FactorSet.inl ω.heisenbergFactorSet (ofAdd (ω p.right.toAdd q.right.toAdd)) := by
   let := invertibleOfNonzero h2
+  revert p q
+  unfold Heisenberg heisenbergFactorSet
+  rw [← invOf_eq_inv]
+  intro p q
   exact LinearMap.IsAlt.halfForm_commutatorElement_eq_inl hω p q
 
 /-- **The centre of `H(V)`**: for alternating `ω` and `2 ≠ 0` in `k`, the centre of the
@@ -135,6 +139,8 @@ theorem heisenberg_center_eq_range_iff (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0) :
     Subgroup.center ω.Heisenberg = (FactorSet.inl ω.heisenbergFactorSet).range ↔
       ω.SeparatingLeft := by
   let := invertibleOfNonzero h2
+  unfold Heisenberg heisenbergFactorSet
+  rw [← invOf_eq_inv]
   exact LinearMap.IsAlt.halfForm_center_eq_range_iff hω
 
 end IsAlt
