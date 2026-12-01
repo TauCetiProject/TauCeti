@@ -22,10 +22,11 @@ spheres: every smooth `J`-holomorphic map `w : ℂℙ¹ → X` which is not cons
 of minimal area among the classes of nonconstant `J`-spheres, such as the class `[S² × pt]` of
 `S²(a) × T²ⁿ⁻²` in Gromov's proof of the nonsqueezing theorem, or the line class of complex
 projective space. This file proves that the area bound leaves room for exactly one nonconstant
-component, and that this component is not multiply covered, in every genus-zero configuration of
-total area less than `2 a`. These are the steps of the compactness theorem for the moduli space of
-`J`-spheres in a class of minimal area which do not involve analysis: they describe the possible
-limits.
+component, which carries all the area, in every genus-zero configuration of total area less than
+`2 a`, and that a sphere `v ∘ f` of area less than `2 a`, with `v` pseudoholomorphic and `f`
+holomorphic, is not a multiple cover: `f` is a Möbius transformation. These are the steps of the
+compactness theorem for the moduli space of `J`-spheres in a class of minimal area which do not
+involve analysis: they describe the possible limits.
 
 * **Families of spheres.** If the areas of finitely many pseudoholomorphic spheres add up to less
   than `2 a`, at most one of them is not constant, and then its area is the total area
@@ -54,7 +55,9 @@ limits.
   component (`TauCeti.subsingleton_of_normalizationClass_eq_of_lt`) and no node
   (`TauCeti.isEmpty_of_normalizationClass_eq_of_lt`): there is no stable constant subtree, by
   `TauCeti.NodalGluing.eq_of_isTree_of_injective_comp_point`. So a genus-zero stable map with at
-  most one mark in a class of minimal area is a single simple sphere.
+  most one mark in a class of minimal area is a single sphere carrying all the area. If that
+  sphere factors as `v ∘ f`, with `v` pseudoholomorphic and `f` holomorphic, then `f` is a Möbius
+  transformation, by the multiple-cover item.
 
 For the line class of complex projective space, of area `1` for the Fubini–Study form, the first
 item gives `TauCeti.ComplexProjectiveSpace.existsUnique_not_forall_eq_of_sum_sphereIntegral_eq_one`.
