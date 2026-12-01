@@ -163,50 +163,35 @@ private theorem IsNondegenerateCriticalSubmanifold.exists_attach_negativeDiscCha
   have : T2Space S := i.isEmbedding.t2Space
   set D := h.negativeDiscBundle hn P g.toRiemannianMetric ε
   set ρ := h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε
-  -- The inclusion `ν` of the negative normal bundle into the normal bundle carries the disc bundle
-  -- of `ρ` onto `D`, on which `Θ` is in the normal form.
-  set ν := fun v : TotalSpace (Fin r → ℝ)
-      (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
-    (⟨v.proj, v.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)
-  have hν : IsEmbedding ν := isEmbedding_totalSpace_subbundle P _ _
-  have hdisc : ν '' gaugeDiscBundle ρ = D :=
-    IsCriticalSubmanifold.image_gaugeDiscBundle_negativeNormalGauge hn _ _ hε
-  have hmaps : MapsTo ν (gaugeDiscBundle ρ) D := hdisc ▸ mapsTo_image ν _
+  obtain ⟨hρ, hg, hgD, hgA⟩ := h.attach_negativeNormalGauge_of_normalForm hn hfs hε hdim g r
+    (Θ.contMDiffOn.continuousOn.mono hD) (Θ.injOn.mono hD) fun x hx ↦ hΘf x (hD hx)
+  -- `Θ` embeds `D_ρ` into `M` with image `Θ (D) ⊆ Z`, meeting `{f ≤ c - ε}` exactly along `S_ρ`.
   let φ : C(gaugeDiscBundle ρ, Z) :=
-    ⟨fun v ↦ ⟨Θ (ν v), hDZ (mem_image_of_mem _ (hmaps v.property))⟩,
-      ((Θ.contMDiffOn.continuousOn.mono hD).comp_continuous
-        (hν.continuous.comp continuous_subtypeVal) fun v ↦ hmaps v.property).subtype_mk _⟩
-  -- `Θ ∘ ν` meets the lower sublevel `{f ≤ c - ε}` exactly on the sphere bundle of `ρ`.
-  have hφX (v : gaugeDiscBundle ρ) :
-      Θ (ν v) ∈ {y | f y ≤ c - ε} ↔ (v : TotalSpace _ _) ∈ gaugeSphereBundle ρ := by
-    rw [IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge hn hε (P := P)]
-    exact (IsCriticalSubmanifold.mem_negativeSphereBundle_iff_apply_le
-      (fun x hx ↦ hΘf x (hD hx)) (hmaps v.property)).symm
+    ⟨fun v ↦ ⟨Θ ⟨v.val.proj, v.val.snd⟩, hDZ (hgD ▸ mem_image_of_mem _ v.property)⟩,
+      hg.continuous.subtype_mk _⟩
   obtain ⟨φP, hφP⟩ : ∃ φP : gaugeDiscSpherePair ρ ⟶ TopPair.ofInclusion (X := TopCat.of M) hXZ,
       ∀ v, TopPair.Hom.fst φP v = φ v :=
     ⟨TopPair.ofInclusionMap (gaugeSphereBundle_subset_gaugeDiscBundle ρ) hXZ φ
-      fun v hv ↦ (hφX v).2 hv, TopPair.ofInclusionMap_fst_apply _ _⟩
-  have hφPval (v : gaugeDiscBundle ρ) : Subtype.val (TopPair.Hom.fst φP v) = Θ (ν v) :=
+      fun v hv ↦ (hgA v v.property).2 hv, TopPair.ofInclusionMap_fst_apply _ _⟩
+  have hφPval (v : gaugeDiscBundle ρ) :
+      Subtype.val (TopPair.Hom.fst φP v) = Θ ⟨v.val.proj, v.val.snd⟩ :=
     congrArg Subtype.val (hφP v)
-  refine ⟨IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn h.toIsCriticalSubmanifold
-    g.toRiemannianMetric (by simp) (fun s ↦ (hfs (i s)).of_le (by simp)) hdim hε, φP, ?_, ?_,
-    fun v hv ↦ (hφX v).1 (mem_of_eq_of_mem (hφPval v).symm hv), ?_⟩
-  · -- `φ` is a continuous injection of the compact disc bundle into the Hausdorff space `Z`.
-    have : CompactSpace (gaugeDiscBundle ρ) := isCompact_iff_compactSpace.1 <|
-      hν.isCompact_iff.2 (hdisc ▸ h.isCompact_negativeDiscBundle hn hfs hdim g ε)
-    have hfst : ⇑(TopPair.Hom.fst φP) = φ := funext hφP
+  have hrange : range (TopPair.Hom.fst φP) = Subtype.val ⁻¹' (Θ '' D) := by
+    rw [← hgD]
+    ext z
+    refine ⟨?_, fun ⟨v, hv, hvz⟩ ↦ ⟨⟨v, hv⟩, Subtype.ext ((hφPval _).trans hvz)⟩⟩
+    rintro ⟨v, rfl⟩
+    exact ⟨v.val, v.property, (hφPval v).symm⟩
+  have hfst : ⇑(TopPair.Hom.fst φP) = φ := funext hφP
+  refine ⟨hρ, φP, ⟨?_, ?_⟩, hrange, fun v hv ↦ (hgA v v.property).1
+    (mem_of_eq_of_mem (hφPval v).symm hv), h.negativeDiscCharacteristicMap_eq_comp_ofInclusionMap
+      hn g.toRiemannianMetric hε _ _ hZY φP hφPval⟩
+  · -- `φ` is by construction the corestriction to `Z` of the closed embedding of `D_ρ` into `M`.
     rw [hfst]
-    exact φ.continuous.isClosedEmbedding fun v w hvw ↦ Subtype.ext (hν.injective
-      (Θ.injOn (hD (hmaps v.property)) (hD (hmaps w.property)) (congrArg Subtype.val hvw)))
-  · ext z
-    refine ⟨?_, fun ⟨x, hx, hxz⟩ ↦ ?_⟩
-    · rintro ⟨v, rfl⟩
-      exact (mem_of_eq_of_mem (hφPval v) (mem_image_of_mem _ (hmaps v.property)) :
-        Subtype.val (TopPair.Hom.fst φP v) ∈ Θ '' D)
-    · obtain ⟨v, hv, rfl⟩ : x ∈ ν '' gaugeDiscBundle ρ := hdisc ▸ hx
-      exact ⟨⟨v, hv⟩, Subtype.ext ((hφPval _).trans hxz)⟩
-  · exact h.negativeDiscCharacteristicMap_eq_comp_ofInclusionMap hn g.toRiemannianMetric hε _ _
-      hZY φP hφPval
+    exact hg.isEmbedding.codRestrict Z _
+  · rw [hrange]
+    exact (((h.isCompact_negativeDiscBundle hn hfs hdim g ε).image_of_continuousOn
+      (Θ.contMDiffOn.continuousOn.mono hD)).isClosed).preimage continuous_subtypeVal
 
 end Piece
 

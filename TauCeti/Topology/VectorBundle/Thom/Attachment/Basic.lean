@@ -38,8 +38,14 @@ Thom pair `(Eᵢ, (Eᵢ)₀)`:
   `TauCeti.singularCohomologyIsoThomPairsOfAttachGaugeDiscBundles`):
   `Hⁿ(Z, X; R, M) ≅ ⨁ᵢ Hⁿ(Eᵢ, (Eᵢ)₀; R, M)`.
 * **Ambient strong deformation retract**
-  (`TauCeti.singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles`): when `Y`
-  contains `Z` and strong deformation retracts onto `Z`, `⨁ᵢ Hₙ(Eᵢ, (Eᵢ)₀; R) ≅ Hₙ(Y, X; R)`.
+  (`TauCeti.singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles`,
+  `TauCeti.isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles`,
+  `TauCeti.isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDiscBundles`):
+  when `Y` contains `Z` and strong deformation retracts onto `Z`,
+  `⨁ᵢ Hₙ(Eᵢ, (Eᵢ)₀; R) ≅ Hₙ(Y, X; R)`, and the maps `fᵢ` followed by the inclusion
+  `(Z, X) ⟶ (Y, X)` induce isomorphisms
+  `⨁ᵢ Hₙ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ); R) ≅ Hₙ(Y, X; R)` and
+  `Hⁿ(Y, X; R, M) ≅ ⨁ᵢ Hⁿ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ); R, M)`.
 
 For a family indexed by `Option α`, let `X'` be the union of `X` with the images of `f (some j)`.
 Because each `f (some j)` is a closed embedding and `α` is finite, `X'` is closed in `Z`, and the
