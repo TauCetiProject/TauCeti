@@ -644,25 +644,9 @@ theorem eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm (T : Lp ℂ 2 μ →L[ℂ] Lp
     (hf : MemLp f p μ) :
     eLpNorm (T f) q ν ≤
       ↑(M₀ ^ (1 - 2 * (q⁻¹).toReal) * M₁ ^ (2 * (q⁻¹).toReal)) * eLpNorm f p μ := by
-  rcases hq.eq_or_lt with rfl | hq2
-  · -- The endpoint `q = 2` is the `L²` bound.
-    obtain rfl : p = 2 := ENNReal.HolderTriple.unique_of_ne_zero 2 p 2 one_ne_zero
-    have hθ : 2 * ((2 : ℝ≥0∞)⁻¹).toReal = 1 := by norm_num [ENNReal.toReal_inv]
-    rw [hθ, sub_self, NNReal.rpow_zero, NNReal.rpow_one, one_mul]
-    exact eLpNorm_apply_le_of_norm_le T h₁ f
-  rcases eq_or_ne q ∞ with rfl | hqtop
-  · -- The endpoint `q = ∞` is the `L¹ → L^∞` bound.
-    have : ENNReal.HolderConjugate ∞ 1 := .top_one
-    obtain rfl : p = 1 := ENNReal.HolderTriple.unique_of_ne_zero ∞ p 1 one_ne_zero
-    simp only [ENNReal.inv_top, ENNReal.toReal_zero, mul_zero, sub_zero, NNReal.rpow_zero,
-      NNReal.rpow_one, mul_one]
-    exact h₀ f (memLp_one_iff_integrable.1 hf)
-  -- In between, `p` is finite and the bound on simple functions extends to `L² ∩ Lᵖ`.
-  have hptop : p ≠ ∞ := by
-    rintro rfl
-    have : ENNReal.HolderConjugate ∞ 1 := .top_one
-    obtain rfl : q = 1 := ENNReal.HolderTriple.unique_of_ne_zero ∞ q 1 one_ne_zero
-    norm_num at hq2
+  -- Since `q ≥ 2`, `p` is finite and the bound on simple functions extends to `L² ∩ Lᵖ`.
+  have hptop : p ≠ ∞ :=
+    (ENNReal.HolderConjugate.ne_top_iff_ne_one p q).2 (ENNReal.one_lt_two.trans_le hq).ne'
   exact eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top T
     (ENNReal.HolderTriple.le p q 1) hptop (eLpNorm_apply_toLp_le T h₀ h₁ hq) f hf
 

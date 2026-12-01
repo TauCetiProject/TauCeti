@@ -106,12 +106,13 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
 * `TauCeti.fourierCoeff_fourierLp`: the Fourier coefficients of the `Lᵖ` monomial `e_n` are `1`
   at `n` and `0` elsewhere.
 * `TauCeti.fourierCoeff_sub`: the Fourier coefficients of a difference of integrable functions.
-* `TauCeti.fourierCoeff_eq_zero_of_not_integrable`, `TauCeti.eNorm_fourierCoeff_le_eLpNorm_one`:
-  the Fourier coefficients of a non-integrable function vanish, and each coefficient is bounded
-  by the `L¹` norm.
-* `TauCeti.continuous_sum_fourier_smul`, `TauCeti.fourierCoeff_sum_fourier_smul`: a trigonometric
-  polynomial `∑_{n ∈ s} c n e_n` is continuous, with Fourier coefficients `c` on `s` and `0`
-  elsewhere.
+* `TauCeti.fourierCoeff_eq_zero_of_not_integrable`, `TauCeti.eNorm_fourierCoeff_le_eLpNorm_one`,
+  `TauCeti.eLpNorm_fourierCoeff_top_le`: the Fourier coefficients of a non-integrable function
+  vanish, and each coefficient is bounded by the `L¹` norm, so `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}`.
+* `TauCeti.continuous_sum_fourier_smul`, `TauCeti.fourierCoeff_sum_fourier_smul`,
+  `TauCeti.eLpNorm_sum_fourier_smul_top_le`: a trigonometric polynomial `∑_{n ∈ s} c n e_n` is
+  continuous, with Fourier coefficients `c` on `s` and `0` elsewhere, and its `L^∞` norm is at
+  most the `ℓ¹` norm of `c`.
 * `MeasureTheory.MemLp.eLpNorm_fourierCoeff_two_eq`: **Parseval's identity**
   `‖f̂‖_{ℓ²(ℤ)} = ‖f‖_{L²}` for the counting measure on `ℤ`.
 * `TauCeti.fourierCoeff_fourier_mul_conj`: twisting by `fourier k` and conjugating sends the
@@ -437,6 +438,13 @@ theorem eNorm_fourierCoeff_le_eLpNorm_one {E : Type*} [NormedAddCommGroup E] [No
   refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun t ↦ ?_)
   rw [eNorm_smul, fourier_apply, Circle.eNorm_coe, one_mul]
 
+/-- **The `ℓ^∞` bound for Fourier coefficients**: `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}` on the circle. -/
+theorem eLpNorm_fourierCoeff_top_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (f : AddCircle T → E) :
+    eLpNorm (fourierCoeff f) ∞ Measure.count ≤ eLpNorm f 1 haarAddCircle := by
+  rw [eLpNorm_count_top]
+  exact iSup_le (eNorm_fourierCoeff_le_eLpNorm_one f)
+
 /-- The Fourier coefficients of the trigonometric polynomial `∑_{n ∈ s} c n e_n` are `c n` for
 `n ∈ s` and `0` elsewhere: the finite form of `fourierCoeff_tsum_fourier_smul`. -/
 theorem fourierCoeff_sum_fourier_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -449,6 +457,19 @@ theorem fourierCoeff_sum_fourier_smul {E : Type*} [NormedAddCommGroup E] [Normed
   ext x
   rw [tsum_eq_sum (s := s) fun n hn ↦ by simp [hn]]
   exact Finset.sum_congr rfl fun n hn ↦ by simp [hn]
+
+/-- A trigonometric polynomial is bounded by the `ℓ¹` norm of its coefficients:
+`‖∑_{n ∈ s} c n e_n‖_{L^∞} ≤ ‖c‖_{ℓ¹}`. -/
+theorem eLpNorm_sum_fourier_smul_top_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (s : Finset ℤ) (c : ℤ → E) :
+    eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n) ∞ haarAddCircle ≤
+      eLpNorm c 1 Measure.count := by
+  rw [eLpNorm_exponent_top (continuous_sum_fourier_smul s c).aestronglyMeasurable,
+    eLpNorm_count_eq_tsum one_ne_zero ENNReal.one_ne_top]
+  simp only [ENNReal.toReal_one, ENNReal.rpow_one, div_one]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun x ↦ ?_)
+  refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun n _ ↦ ?_).trans (sum_le_tsum s))
+  rw [eNorm_smul, fourier_apply, Circle.eNorm_coe, one_mul]
 
 /-- Twisting by the monomial `fourier k` and conjugating reflects the Fourier coefficients about
 `k / 2`: the `n`-th coefficient of `fourier k x * conj (g x)` is the conjugate of the `(k - n)`-th

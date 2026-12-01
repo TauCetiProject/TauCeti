@@ -11,6 +11,7 @@ import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
 /-!
 # The Hausdorff–Young inequality for Fourier series
@@ -72,22 +73,6 @@ open MeasureTheory Filter Topology Set AddCircle
 open scoped ENNReal NNReal
 
 variable {T : ℝ} [Fact (0 < T)]
-
-namespace TauCeti
-
-section Normed
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- **The `ℓ^∞` bound for Fourier coefficients**: `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}` on the circle. -/
-theorem eLpNorm_fourierCoeff_top_le (f : AddCircle T → E) :
-    eLpNorm (fourierCoeff f) ∞ Measure.count ≤ eLpNorm f 1 haarAddCircle := by
-  rw [eLpNorm_count_top]
-  exact iSup_le (eNorm_fourierCoeff_le_eLpNorm_one f)
-
-end Normed
-
-end TauCeti
 
 namespace TauCeti.HausdorffYoung
 
@@ -172,39 +157,7 @@ end MeasureTheory.MemLp
 
 /-! ### Young's inequality: from `ℓᵖ(ℤ)` to `L^{p'}` -/
 
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- A trigonometric polynomial is bounded by the `ℓ¹` norm of its coefficients:
-`‖∑_{n ∈ s} c n e_n‖_{L^∞} ≤ ‖c‖_{ℓ¹}`. -/
-theorem eLpNorm_sum_fourier_smul_top_le (s : Finset ℤ) (c : ℤ → E) :
-    eLpNorm (fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n) ∞ haarAddCircle ≤
-      eLpNorm c 1 Measure.count := by
-  rw [eLpNorm_exponent_top (continuous_sum_fourier_smul s c).aestronglyMeasurable,
-    eLpNorm_count_eq_tsum one_ne_zero ENNReal.one_ne_top]
-  simp only [ENNReal.toReal_one, ENNReal.rpow_one, div_one]
-  refine eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun x ↦ ?_)
-  refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun n _ ↦ ?_).trans (sum_le_tsum s))
-  rw [eNorm_smul, fourier_apply, Circle.eNorm_coe, one_mul]
-
-end TauCeti
-
 namespace TauCeti.HausdorffYoung
-
-/-- A function on `ℤ` that vanishes off a finite set is a simple function. -/
-private noncomputable def indicatorSimpleFunc (s : Finset ℤ) (c : ℤ → ℂ) : SimpleFunc ℤ ℂ where
-  toFun := (s : Set ℤ).indicator c
-  measurableSet_fiber' _ := .of_discrete
-  finite_range' := ((s.finite_toSet.image c).insert 0).subset <| by
-    rintro _ ⟨n, rfl⟩
-    by_cases hn : n ∈ s
-    · simpa [hn] using Or.inr ⟨n, hn, rfl⟩
-    · simp [hn]
-
-private theorem coe_indicatorSimpleFunc (s : Finset ℤ) (c : ℤ → ℂ) :
-    ⇑(indicatorSimpleFunc s c) = (s : Set ℤ).indicator c :=
-  rfl
 
 /-- The trigonometric polynomials `∑_{n ∈ s} c n e_n` with coefficients a simple function `c`,
 as a linear map into almost-everywhere classes on the circle. It is the operator to which
@@ -246,12 +199,12 @@ theorem eLpNorm_sum_fourier_smul_le (s : Finset ℤ) (c : ℤ → ℂ) {p : ℝ�
   have key := eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le (μ := Measure.count)
     (p := p) (q := p.conjExponent) (T := fourierSumSimpleFunc (T := T) s) (M₀ := 1) (M₁ := 1)
     (fun d ↦ ?_) (fun d ↦ ?_)
-    (ENNReal.two_le_conjExponent hp₂) (indicatorSimpleFunc s c)
+    (ENNReal.two_le_conjExponent hp₂) (SimpleFunc.finsetIndicator s c)
   · -- The polynomial with coefficients `c` on `s` and `0` elsewhere is the same polynomial.
     have hsum : (fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • (s : Set ℤ).indicator c n) =
         fun x ↦ ∑ n ∈ s, fourier n x • c n :=
       funext fun x ↦ Finset.sum_congr rfl fun n hn ↦ by simp [hn]
-    rw [eLpNorm_fourierSumSimpleFunc, coe_indicatorSimpleFunc, hsum] at key
+    rw [eLpNorm_fourierSumSimpleFunc, SimpleFunc.coe_finsetIndicator, hsum] at key
     simp only [NNReal.one_rpow, mul_one, ENNReal.coe_one, one_mul] at key
     exact key.trans (eLpNorm_indicator_le _ MeasurableSet.of_discrete.nullMeasurableSet)
   · rw [eLpNorm_fourierSumSimpleFunc, ENNReal.coe_one, one_mul]
