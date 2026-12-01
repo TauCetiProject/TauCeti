@@ -303,7 +303,8 @@ theorem classicalAction_barraudCorneaCocycle_m (h : hX.IsMorseSmale) (hf : IsMor
     rw [← h.mk_toPath_morseLoopEvaluation_eq_trajectoryPathClass hf hind hdense hθ w]
     ext v
     rw [MooreLoopSpace.fundamentalGroupHom_apply, LocalCoefficientSystem.fiberRightAction_apply,
-      unop_op, inv_inv, LocalCoefficientSystem.monodromyRepresentation_apply, LinearEquiv.coe_toLinearMap,
+      unop_op, inv_inv, LocalCoefficientSystem.monodromyRepresentation_apply,
+      LinearEquiv.coe_toLinearMap,
       LocalCoefficientSystem.transport_apply]
   rw [classicalAction_op_apply, loopChainToGroupAlgebra_barraudCorneaCocycle_m, map_finsuppSum]
   simp only [MonoidAlgebra.lift_single]

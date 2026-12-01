@@ -127,8 +127,8 @@ private theorem exists_continuousMulEquiv_gradedMk_eq_demushkinWordNeTwo_of_rang
     (nondegenerate_degreeOneForm_demushkinWordNeTwo hn hq)
     (not_isAlt_degreeOneForm_demushkinWordNeTwo hn0 hq4)
   refine ⟨e₁,
-    (((((e₁ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom.map_pLowerCentralSeries_le).toContinuousMonoidHom).toContinuousMonoidHom).toContinuousMonoidHom).toContinuousMonoidHom
-      (e₁ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1 ⟨r, hr₁, rfl⟩, ?_⟩
+    e₁.toContinuousMonoidHom.toMonoidHom.map_pLowerCentralSeries_le
+      e₁.toContinuousMonoidHom.continuous 1 ⟨r, hr₁, rfl⟩, ?_⟩
   rw [← he₁, gradedMap_gradedMk]
   rfl
 
@@ -222,7 +222,8 @@ private theorem exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_apply_e
   set χ₂ : freeProP 2 (Fin n) →ₜ* ℤ_[2]ˣ :=
     χ.comp e₂.toContinuousMonoidHom with hχ₂
   have hχ₂apply : ∀ g, χ₂ g = χ (e₂ g) := fun g ↦ by
-    rw [hχ₂, ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_ofClass]
+    rw [hχ₂, ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom]
   have hχ₂₁ : (χ₂ (of ⟨1, hn1⟩) : ℤ_[2]) * (1 - ((2 + 2 ^ f : ℕ) : ℤ_[2])) = 1 := by
     rw [hχ₂apply, he₂, ite_eq_left rfl]
     push_cast
@@ -244,7 +245,7 @@ private theorem exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_apply_e
       D (e₂.symm r₁) = 0 := fun D hDc hD ↦
     hkill _ (hDc.comp e₂.symm.toContinuousMonoidHom.continuous)
       (hD.comp e₂.symm.toContinuousMonoidHom fun x ↦ by
-        rw [hχ₂apply, ContinuousMonoidHom.coe_ofClass, e₂.apply_symm_apply])
+        rw [hχ₂apply, ContinuousMulEquiv.coe_toContinuousMonoidHom, e₂.apply_symm_apply])
   -- The successive approximation inside `X`.
   obtain ⟨e₃, -, he₃⟩ :=
     exists_continuousMulEquiv_apply_demushkinWordNeTwo_eq_of_crossedHom_single_eq_zero hn hn1 hq

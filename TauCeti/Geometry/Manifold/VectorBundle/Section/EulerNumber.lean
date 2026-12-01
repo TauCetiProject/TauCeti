@@ -138,7 +138,7 @@ theorem sectionIndex_toHomologicalOrientation_eq_one {z : M} (hz : s z = 0)
       -- chart, so `erw` is needed for the composition and source-restriction application
       -- lemmas to match. The final equality uses the same source identification as `hσ`.
       erw [ContinuousMap.comp_apply, ContinuousMap.comp_apply]
-      simp only [ContinuousMap.coe_mk, ContinuousMap.coe_apply, ContinuousLinearEquiv.coe_coe,
+      simp only [ContinuousMap.coe_mk, ContinuousMap.coe_ofClass, ContinuousLinearEquiv.coe_coe,
         φ, OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
         ContinuousLinearEquiv.coe_toHomeomorph]
       erw [(chartAt X z).sourceRestrict_apply]

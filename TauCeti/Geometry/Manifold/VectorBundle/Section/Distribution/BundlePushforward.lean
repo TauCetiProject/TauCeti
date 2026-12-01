@@ -144,8 +144,9 @@ def cutoffCompCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : 
     rw [hframe] at hP
     let := frameTopology (I := J) (n := ∞) e U fun _ ↦ subset_rfl
     let := frameTopology (I := I) (n := ∞)
-      (fun x : X ↦ trivializationAt F ((f : C(X, Y)) *ᵖ V) x)
-      (fun x ↦ ⟨_, (trivializationAt F ((f : C(X, Y)) *ᵖ V) x).open_baseSet⟩) fun _ ↦ subset_rfl
+      (fun x : X ↦ trivializationAt F ((ContinuousMap.ofClass f) *ᵖ V) x)
+      (fun x ↦ ⟨_,
+          (trivializationAt F ((ContinuousMap.ofClass f) *ᵖ V) x).open_baseSet⟩) fun _ ↦ subset_rfl
     refine (continuous_iff_continuous_comp _).2 fun K ↦ ?_
     -- It sends the stage of tests supported in `K` into the stage of sections supported in
     -- `tsupport χ`.

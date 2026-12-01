@@ -464,7 +464,7 @@ private theorem exists_singularHomologyMap_eq_degreeAtRegularValue_smul_of_diffe
   -- Read on the copies, `f` is `g = ιN⁻¹ ∘ f ∘ ιM`, with the same degree at `ιN⁻¹ y`.
   let g : C(M', N') :=
     (ContinuousMap.ofClass ιN.symm.toHomeomorph).comp
-      (f.comp (ιM.toHomeomorph : C(M', M)))
+      (f.comp (ContinuousMap.ofClass ιM.toHomeomorph))
   have hιg : ⇑ιN ∘ ⇑g = ⇑f ∘ ⇑ιM := funext fun x ↦ by simp [g]
   have hg : MDifferentiable 𝓘(ℝ, V) 𝓘(ℝ, V) g :=
     (ιN.symm.contMDiff.comp (hf.comp ιM.contMDiff)).mdifferentiable one_ne_zero
