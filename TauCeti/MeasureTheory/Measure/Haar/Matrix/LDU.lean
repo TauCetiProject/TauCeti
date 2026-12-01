@@ -32,7 +32,7 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 open Matrix MeasureTheory MeasureTheory.Measure
-open TauCeti (FinStrictUpper)
+open TauCeti (FinStrictUpper finStrictUpperSuccEquiv)
 open scoped ENNReal
 
 noncomputable section
@@ -44,136 +44,74 @@ private abbrev UpperEntries (n : ℕ) := FinStrictUpper n → ℂ
 private abbrev upperMatrix {n : ℕ} : UpperEntries n → CMat n :=
   TauCeti.unitDiagonalMatrixOfEntries (fun p : Fin n × Fin n ↦ p.1 < p.2)
 
--- The strict upper positions consist of the first row off the diagonal and the trailing positions.
-private def headSplit (n : ℕ) : Fin n ⊕ FinStrictUpper n ≃ FinStrictUpper (n + 1) :=
-  Equiv.ofBijective
-    (Sum.elim (fun i ↦ ⟨(0, i.succ), Fin.succ_pos i⟩)
-      (fun p ↦ ⟨(p.val.1.succ, p.val.2.succ), Fin.succ_lt_succ_iff.mpr p.prop⟩))
-    (by
-      constructor
-      · intro x y h
-        have h₁ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.1) h
-        have h₂ := congrArg (fun p : FinStrictUpper (n + 1) ↦ p.val.2) h
-        cases x <;> cases y
-        · exact congrArg Sum.inl (Fin.succ_inj.mp h₂)
-        · exact ((Fin.succ_pos _).ne' h₁.symm).elim
-        · exact ((Fin.succ_pos _).ne' h₁).elim
-        · exact congrArg Sum.inr (Subtype.ext (Prod.ext (Fin.succ_inj.mp h₁) (Fin.succ_inj.mp h₂)))
-      · rintro ⟨⟨i, j⟩, h⟩
-        induction i using Fin.cases with
-        | zero =>
-          induction j using Fin.cases with
-          | zero => exact (lt_irrefl _ h).elim
-          | succ j => exact ⟨Sum.inl j, rfl⟩
-        | succ i =>
-          induction j using Fin.cases with
-          | zero => exact (Fin.not_lt_zero _ h).elim
-          | succ j => exact ⟨Sum.inr ⟨(i, j), Fin.succ_lt_succ_iff.mp h⟩, rfl⟩)
-
-@[simp]
-private theorem headSplit_apply {n : ℕ} (p : Fin n ⊕ FinStrictUpper n) :
-    headSplit n p = Sum.elim (fun j ↦ ⟨(0, j.succ), Fin.succ_pos j⟩)
-      (fun q ↦ ⟨(q.val.1.succ, q.val.2.succ), Fin.succ_lt_succ_iff.mpr q.prop⟩) p := by
-  unfold headSplit
-  exact Equiv.ofBijective_apply _ _ _
-
 private def splitUpper (n : ℕ) : UpperEntries (n + 1) ≃ᵐ CVec n × UpperEntries n :=
   ((MeasurableEquiv.sumPiEquivProdPi (fun _ ↦ ℂ)).symm.trans
-    (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (headSplit n))).symm
+    (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (finStrictUpperSuccEquiv n))).symm
 
 private theorem measurePreserving_splitUpper (n : ℕ) :
     MeasurePreserving (splitUpper n) volume volume := by
   apply MeasurePreserving.symm
-  exact (volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) (headSplit n)).comp
+  exact (volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) (finStrictUpperSuccEquiv n)).comp
     (volume_measurePreserving_sumPiEquivProdPi_symm (fun _ : Fin n ⊕ FinStrictUpper n ↦ ℂ))
 
 private theorem splitUpper_symm_apply {n : ℕ} (v : CVec n) (x : UpperEntries n)
     (p : Fin n ⊕ FinStrictUpper n) :
-    (splitUpper n).symm (v, x) (headSplit n p) = Sum.elim v x p := by
+    (splitUpper n).symm (v, x) (finStrictUpperSuccEquiv n p) = Sum.elim v x p := by
   simp only [splitUpper, MeasurableEquiv.symm_symm, MeasurableEquiv.trans_apply,
     MeasurableEquiv.piCongrLeft_apply_apply, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
     Equiv.sumPiEquivProdPi_symm_apply]
   -- The remaining `Sum.rec` is definitionally `Sum.elim` for the constant family `ℂ`.
   rfl
 
-private def pivotMatrix (n : ℕ) (p : ℂ × CVec n × CVec n × CMat n) : CMat (n + 1) :=
-  Matrix.of (Fin.cons (Fin.cons p.1 p.2.1) fun i ↦ Fin.cons (p.2.2.1 i) (p.2.2.2 i))
-
-private theorem measurePreserving_pivotMatrix (n : ℕ) :
-    MeasurePreserving (pivotMatrix n) volume volume := by
-  have hcons (α : Type) [MeasureSpace α] [SigmaFinite (volume : Measure α)] :
-      MeasurePreserving (fun p : α × (Fin n → α) ↦ (Fin.cons p.1 p.2 : Fin (n + 1) → α))
-        volume volume := by
-    have hvolume : Fin.cons (volume : Measure α) (fun _ : Fin n ↦ volume) = fun _ ↦ volume :=
-      Fin.cons_self_tail (fun _ : Fin (n + 1) ↦ (volume : Measure α))
-    simpa only [volume_eq_prod, volume_pi, hvolume] using
-      Measure.measurePreserving_finCons (volume : Measure α) (fun _ : Fin n ↦ volume)
-  have htail := (volume_preserving_pi fun _ : Fin n ↦ hcons ℂ).comp <|
-    (volume_measurePreserving_arrowProdEquivProdArrow ℂ (CVec n) (Fin n)).symm _ |>.comp
-      ((MeasurePreserving.id (volume : Measure (CVec n))).prod
-        ((Matrix.volume_preserving_ofMeasurableEquiv (Fin n) (Fin n) ℂ).symm _))
-  exact (Matrix.volume_preserving_ofMeasurableEquiv _ _ _).comp <|
-    (hcons (CVec (n + 1))).comp <| ((hcons ℂ).prod htail).comp
-      ((measurePreserving_prodAssoc volume volume volume).symm _)
-
-private theorem lintegral_pivotMatrix {n : ℕ} {f : CMat (n + 1) → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ A, f A = ∫⁻ a : ℂ, ∫⁻ v : CVec n, ∫⁻ u : CVec n, ∫⁻ A : CMat n,
-      f (pivotMatrix n (a, v, u, A)) := by
-  rw [← (measurePreserving_pivotMatrix n).lintegral_comp hf]
-  have hg : Measurable fun p ↦ f (pivotMatrix n p) :=
-    hf.comp (measurePreserving_pivotMatrix n).measurable
-  rw [volume_eq_prod, lintegral_prod _ hg.aemeasurable]
-  refine lintegral_congr fun a ↦ ?_
-  have ha : Measurable fun p : CVec n × CVec n × CMat n ↦ f (pivotMatrix n (a, p)) :=
-    hg.comp (measurable_const.prodMk measurable_id)
-  rw [volume_eq_prod]
-  exact MeasureTheory.Measure.lintegral_prod_three volume volume volume ha
-
 -- The pivot contributes a scaling on each off-diagonal block and a rank-one translation.
 private def pivotLDU {n : ℕ} (a : ℂ) (v u : CVec n) (A : CMat n) : CMat (n + 1) :=
-  pivotMatrix n (a, a • v, a • (fun i ↦ star (u i)),
-    A + Matrix.of fun i j ↦ star (u i) * a * v j)
+  fromBlocksFinSucc a (a • v) (a • fun i ↦ star (u i))
+    (A + Matrix.of fun i j ↦ star (u i) * a * v j)
 
 @[local fun_prop]
 private theorem measurable_pivotLDU {n : ℕ} :
     Measurable fun p : ℂ × CVec n × CVec n × CMat n ↦ pivotLDU p.1 p.2.1 p.2.2.1 p.2.2.2 := by
-  apply (measurePreserving_pivotMatrix n).measurable.comp
-  apply Measurable.prodMk measurable_fst
-  apply Measurable.prodMk
-  · exact measurable_fst.smul (by fun_prop)
-  · apply Measurable.prodMk
-    · exact measurable_fst.smul (measurable_pi_iff.mpr fun i ↦ by fun_prop)
-    · apply Matrix.measurable_iff.mpr
-      intro i j
-      simp only [Matrix.add_apply, Matrix.of_apply]
-      fun_prop
+  have h : Measurable fun p : ℂ × CVec n × CVec n × CMat n ↦
+      (p.1, p.1 • p.2.1, p.1 • (fun i ↦ star (p.2.2.1 i)),
+        p.2.2.2 + Matrix.of fun i j ↦ star (p.2.2.1 i) * p.1 * p.2.1 j) := by
+    apply Measurable.prodMk measurable_fst
+    apply Measurable.prodMk
+    · exact measurable_fst.smul (by fun_prop)
+    · apply Measurable.prodMk
+      · exact measurable_fst.smul (measurable_pi_iff.mpr fun i ↦ by fun_prop)
+      · apply Matrix.measurable_iff.mpr
+        intro i j
+        simp only [Matrix.add_apply, Matrix.of_apply]
+        fun_prop
+  exact (volume_preserving_fromBlocksFinSucc (α := ℂ) n n).measurable.comp h
 
 private theorem lintegral_pivotLDU {n : ℕ} {a : ℂ} (ha : a ≠ 0)
     {f : CMat (n + 1) → ℝ≥0∞} (hf : Measurable f) :
-    (∫⁻ v : CVec n, ∫⁻ u : CVec n, ∫⁻ A : CMat n, f (pivotMatrix n (a, v, u, A))) =
+    (∫⁻ v : CVec n, ∫⁻ u : CVec n, ∫⁻ A : CMat n, f (fromBlocksFinSucc a v u A)) =
       ‖a‖ₑ ^ (4 * n) * ∫⁻ v : CVec n, ∫⁻ u : CVec n, ∫⁻ A : CMat n,
         f (pivotLDU a v u A) := by
   have hc : MeasurePreserving (fun u : CVec n ↦ fun i ↦ star (u i)) volume volume :=
     volume_preserving_pi fun _ ↦ Complex.conjLIE.measurePreserving
   have hcomp (v : CVec n) : Measurable fun p : CVec n × CMat n ↦
-      f (pivotMatrix n (a, a • v, a • p.1, p.2)) := by
-    apply hf.comp ((measurePreserving_pivotMatrix n).measurable.comp _)
-    exact measurable_const.prodMk (measurable_const.prodMk
-      ((measurable_fst.const_smul a).prodMk measurable_snd))
+      f (fromBlocksFinSucc a (a • v) (a • p.1) p.2) := by
+    have h : Measurable fun p : CVec n × CMat n ↦ (a, a • v, a • p.1, p.2) :=
+      measurable_const.prodMk (measurable_const.prodMk
+        ((measurable_fst.const_smul a).prodMk measurable_snd))
+    exact hf.comp ((volume_preserving_fromBlocksFinSucc (α := ℂ) n n).measurable.comp h)
   have hscale (g : CVec n → ℝ≥0∞) :
       ∫⁻ u, g u = ‖a‖ₑ ^ (2 * n) * ∫⁻ u : CVec n, g (a • u) := by
     simpa only [Fintype.card_fin] using
       (lintegral_eq_enorm_pow_mul_lintegral_comp_smul (κ := Fin n) ha g)
   have hcol (v : CVec n) :
-      (∫⁻ u : CVec n, ∫⁻ A : CMat n, f (pivotMatrix n (a, a • v, u, A))) =
+      (∫⁻ u : CVec n, ∫⁻ A : CMat n, f (fromBlocksFinSucc a (a • v) u A)) =
         ‖a‖ₑ ^ (2 * n) * ∫⁻ u : CVec n, ∫⁻ A : CMat n, f (pivotLDU a v u A) := by
-    rw [hscale (fun u ↦ ∫⁻ A : CMat n, f (pivotMatrix n (a, a • v, u, A))),
+    rw [hscale (fun u ↦ ∫⁻ A : CMat n, f (fromBlocksFinSucc a (a • v) u A)),
       ← hc.lintegral_comp (hcomp v).lintegral_prod_right']
     congr 1
     exact lintegral_congr fun u ↦ (lintegral_add_right_eq_self
-      (fun A : CMat n ↦ f (pivotMatrix n (a, a • v, a • (fun i ↦ star (u i)), A))) _).symm
+      (fun A : CMat n ↦ f (fromBlocksFinSucc a (a • v) (a • fun i ↦ star (u i)) A)) _).symm
   rw [hscale (fun v ↦ ∫⁻ u : CVec n, ∫⁻ A : CMat n,
-    f (pivotMatrix n (a, v, u, A))), lintegral_congr hcol, lintegral_const_mul' _ _ (by simp),
+    f (fromBlocksFinSucc a v u A)), lintegral_congr hcol, lintegral_const_mul' _ _ (by simp),
     ← mul_assoc, ← pow_add, ← add_mul, two_add_two_eq_four]
 
 private def splitSides (n : ℕ) :
@@ -229,9 +167,9 @@ private theorem measurable_ldu {n : ℕ} :
   fun_prop
 
 private theorem upperMatrix_split {n : ℕ} (v : CVec n) (x : UpperEntries n) :
-    upperMatrix ((splitUpper n).symm (v, x)) = pivotMatrix n (1, v, 0, upperMatrix x) := by
+    upperMatrix ((splitUpper n).symm (v, x)) = fromBlocksFinSucc 1 v 0 (upperMatrix x) := by
   ext i j
-  simp only [upperMatrix, TauCeti.unitDiagonalMatrixOfEntries_apply, pivotMatrix, Matrix.of_apply]
+  simp only [upperMatrix, TauCeti.unitDiagonalMatrixOfEntries_apply]
   induction i using Fin.cases <;> induction j using Fin.cases
   · simp
   · rename_i j
@@ -247,7 +185,7 @@ private theorem ldu_split {n : ℕ} (a : ℂ) (c : CVec n) (v u : CVec n)
     (q : UpperEntries n × UpperEntries n) :
     ldu (Fin.cons a c) ((splitSides n).symm (v, u, q)) = pivotLDU a v u (ldu c q) := by
   ext i j
-  simp only [splitSides_symm_apply, ldu, upperMatrix_split, pivotLDU, pivotMatrix]
+  simp only [splitSides_symm_apply, ldu, upperMatrix_split, pivotLDU]
   rw [Matrix.mul_apply, Fin.sum_univ_succ]
   simp only [Matrix.mul_diagonal, Matrix.conjTranspose_apply]
   have h (i j : Fin n) : ((upperMatrix q.1)ᴴ * diagonal c * upperMatrix q.2) i j =
@@ -262,12 +200,13 @@ private theorem ldu_split {n : ℕ} (a : ℂ) (c : CVec n) (v u : CVec n)
   | succ i =>
     induction j using Fin.cases with
     | zero =>
-      simp only [Pi.zero_apply, of_apply, Fin.cons_zero, Fin.cons_succ, RCLike.star_def,
+      simp only [fromBlocksFinSucc_zero_zero, fromBlocksFinSucc_zero_succ,
+        fromBlocksFinSucc_succ_zero, Fin.cons_zero, Pi.zero_apply, RCLike.star_def,
         mul_one, mul_zero, Finset.sum_const_zero, add_zero, Pi.smul_apply, smul_eq_mul]
       ring
     | succ j =>
-      simp only [Pi.zero_apply, of_apply, Fin.cons_zero, Fin.cons_succ, RCLike.star_def,
-        Pi.smul_apply, smul_eq_mul, Matrix.add_apply, h]
+      simp only [fromBlocksFinSucc_zero_succ, fromBlocksFinSucc_succ_succ, of_apply,
+        RCLike.star_def, Fin.cons_zero, Fin.cons_succ, Matrix.add_apply, h]
       ring
 
 private def density {n : ℕ} (c : CVec n) : ℝ≥0∞ := ∏ i : Fin n, ‖c i‖ₑ ^ (4 * i.rev.val)
@@ -344,7 +283,7 @@ private theorem lintegral_ldu_succ {n : ℕ} {f : CMat (n + 1) → ℝ≥0∞} (
       ∫⁻ q : UpperEntries (n + 1) × UpperEntries (n + 1), f (ldu (e p) q) :=
     hg.comp hcons.measurable
   rw [← hcons.lintegral_comp hg, volume_eq_prod, lintegral_prod _ hg'.aemeasurable,
-    lintegral_pivotMatrix hf]
+    lintegral_fromBlocksFinSucc hf.aemeasurable]
   refine lintegral_congr_ae ((ae_ne volume (0 : ℂ)).mono fun a ha ↦ ?_)
   simp only [e, MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons, density_cons, mul_assoc]
   rw [lintegral_const_mul' _ _ (by simp), lintegral_pivotLDU ha hf,
