@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
+public import TauCeti.Topology.VectorBundle.Thom.Attachment.Finrank
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.DiscSpherePair
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -61,9 +61,6 @@ bundles induced by its differential.
 
 ## Main results
 
-* `TauCeti.isZero_singularHomology_gaugeDiscSpherePair`: the homology of a disc-sphere pair
-  vanishes below the rank of the bundle.
-
 In the namespace `TauCeti.VectorBundleOrientationCover`:
 
 * `singularHomologyMap_comp_singularHomologyIsoBiproductTwistedHomology_hom`:
@@ -87,29 +84,7 @@ open Bundle CategoryTheory Limits Module TauCeti.LocalCoefficientSystem
 
 namespace TauCeti
 
-universe w v u
-
-section Vanishing
-
-variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] {E : B → Type w} [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
-  [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
-  [VectorBundle ℝ F E] {ρ : TotalSpace F E → ℝ}
-
-/-- **The homology of a disc-sphere pair vanishes below the rank.** For a real vector bundle `E`
-of rank `r` with a fibre gauge `ρ`, `Hₙ(D_ρ(E), S_ρ(E); R) = 0` for `n < r`, with coefficients in
-an abelian category with exact filtered colimits: the pair has the homology of the Thom pair
-(`TauCeti.isIso_singularHomologyMap_gaugeDiscSpherePairMap`), which vanishes below the rank
-(`TauCeti.isZero_singularHomology_thomPair`). -/
-theorem isZero_singularHomology_gaugeDiscSpherePair (hρ : IsFiberGauge ρ) {C : Type u}
-    [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] [HasFilteredColimitsOfSize.{w, w} C]
-    [AB5OfSize.{w, w} C] (R : C) {n : ℕ} (hn : n < finrank ℝ F) :
-    IsZero ((gaugeDiscSpherePair ρ).singularHomology R n) :=
-  haveI := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ R n
-  (isZero_singularHomology_thomPair R hn).of_iso
-    (asIso (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n))
-
-end Vanishing
+universe w
 
 namespace VectorBundleOrientationCover
 
@@ -168,7 +143,7 @@ bundle `E j` of rank `r j ≤ n`, the map `(ψ j)_*` followed by
 `Hₙ(X, A; k) ≅ ⨁_{r l ≤ n} H_{n - r l}(B l; o(E l) ⊗ k)` is the twisted homology
 `Hₙ(D_{ρ j}(E j), S_{ρ j}(E j); k) ≅ H_{n - r j}(B j; o(E j) ⊗ k)` of the disc-sphere pair, read in
 degree `n = (n - r j) + r j`, followed by the inclusion of the summand of `j`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem singularHomologyMap_comp_singularHomologyIsoBiproductTwistedHomology_hom
     (n : ℕ) [IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap (ψ j) (ModuleCat.of k k) n)]
     (j : α) (hj : finrank ℝ (F j) ≤ n) :
