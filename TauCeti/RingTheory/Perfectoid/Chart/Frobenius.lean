@@ -36,6 +36,8 @@ Eisenstein elements `c.frobE n = (c.frobenius ^ n) ⟨c.E, c.E_mem_S⟩` satisfy
 
 ## Main results
 
+* `TauCeti.Perfectoid.Chart.uniformizer_pow_dvd_coeff_of_z_pow_dvd`: if `c.z ^ n ∣ x`, then
+  `c.uniformizer ^ n` divides every Witt coordinate `x.coeff k`.
 * `TauCeti.Perfectoid.Chart.isHausdorff_span_z`: `W(A♭)` is `(c.z)`-adically Hausdorff.
 * `TauCeti.Perfectoid.Chart.frobeniusEquiv_seriesMap`: `φ` acts on `c.seriesMap g` by applying
   Witt Frobenius to coefficients and `PowerSeries.expand p`.
@@ -69,14 +71,22 @@ namespace TauCeti.Perfectoid.Chart
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
 
+/-- If `c.z ^ n ∣ x` in `W(PreTilt A p)`, then `c.uniformizer ^ n` divides every Witt coordinate
+`x.coeff k`. -/
+theorem uniformizer_pow_dvd_coeff_of_z_pow_dvd {n : ℕ} {x : WittVector p (PreTilt A p)}
+    (h : c.z ^ n ∣ x) (k : ℕ) : c.uniformizer ^ n ∣ x.coeff k := by
+  obtain ⟨y, rfl⟩ := h
+  set q := Ideal.Quotient.mk (span {c.uniformizer ^ n})
+  have hq : WittVector.map q (c.z ^ n * y) = 0 := by
+    have hqn : q (c.uniformizer ^ n) = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr (mem_span_singleton_self _)
+    simp only [map_mul, c.z_def, ← map_pow (teichmuller p), map_teichmuller, hqn,
+      teichmuller_zero, zero_mul]
+  rw [← mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, ← map_coeff, hq, zero_coeff]
+
 /-- `W(PreTilt A p)` is `(c.z)`-adically Hausdorff for any chart `c`. -/
 theorem isHausdorff_span_z : IsHausdorff (span {c.z}) (WittVector p (PreTilt A p)) where
   haus' x hx := by
-    obtain ⟨u, hu⟩ := c.isUnit_fontaineTheta_unitSeries
-    have hp_dvd : (p : A) ∣ c.uniformizer.untilt ^ c.e := by
-      refine ⟨-(((u⁻¹ : Aˣ) : A)), ?_⟩
-      have h := congrArg (· * ((u⁻¹ : Aˣ) : A)) c.untilt_pow_mul_fontaineTheta_unitSeries
-      simpa [← hu, mul_assoc] using h
     ext k m
     rw [zero_coeff, map_zero, PreTilt.coeff_eq_mk_untilt_iterate]
     suffices h0 : (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.coeff k)).untilt = 0 by
@@ -86,24 +96,19 @@ theorem isHausdorff_span_z : IsHausdorff (span {c.z}) (WittVector p (PreTilt A p
     have hzn : c.z ^ (p ^ m * c.e * r) ∣ x := by
       have hmem := SModEq.zero.mp (hx (p ^ m * c.e * r))
       rwa [smul_eq_mul, Ideal.mul_top, span_singleton_pow, mem_span_singleton] at hmem
-    obtain ⟨y, hy⟩ := hzn
-    have hq := congrArg
-      (WittVector.map (Ideal.Quotient.mk (span {c.uniformizer ^ (p ^ m * c.e * r)}))) hy
-    rw [map_mul, c.z_def, ← map_pow (teichmuller p), map_teichmuller,
-      Ideal.Quotient.eq_zero_iff_mem.mpr (mem_span_singleton_self _), teichmuller_zero,
-      zero_mul] at hq
-    have hcoeff : c.uniformizer ^ (p ^ m * c.e * r) ∣ x.coeff k := by
-      rw [← mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, ← map_coeff, hq, zero_coeff]
     have hshift :
         (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) c.uniformizer) ^ (p ^ m * c.e * r) ∣
           ((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.coeff k) := by
       simpa [RingHom.coe_pow] using
-        map_dvd ((_root_.frobeniusEquiv (PreTilt A p) p).symm.toRingHom ^ m) hcoeff
+        map_dvd ((_root_.frobeniusEquiv (PreTilt A p) p).symm.toRingHom ^ m)
+          (c.uniformizer_pow_dvd_coeff_of_z_pow_dvd hzn k)
     obtain ⟨w, hw⟩ := hshift
-    have hu_eq := congrArg PreTilt.untilt hw
-    rw [map_mul, map_pow, mul_assoc, pow_mul,
-      PreTilt.untilt_iterate_frobeniusEquiv_symm_pow, pow_mul] at hu_eq
-    exact (pow_dvd_pow_of_dvd hp_dvd r).trans ⟨w.untilt, hu_eq⟩
+    have hu_eq :
+        (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.coeff k)).untilt =
+          (c.uniformizer.untilt ^ c.e) ^ r * w.untilt := by
+      simpa [mul_assoc, pow_mul, PreTilt.untilt_iterate_frobeniusEquiv_symm_pow] using
+        congrArg PreTilt.untilt hw
+    exact (pow_dvd_pow_of_dvd c.natCast_dvd_untilt_uniformizer_pow r).trans ⟨w.untilt, hu_eq⟩
 
 /-- The Witt-vector Frobenius `φ` acts on chart power series by applying Witt Frobenius to the
 coefficients and substituting `X ^ p` for `X`. -/

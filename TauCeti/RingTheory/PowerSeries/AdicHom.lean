@@ -29,7 +29,7 @@ namespace RingHom
 
 /-- Two ring homomorphisms out of a power-series ring `R⟦X⟧` into an `I`-adically Hausdorff
 commutative ring `S` agree if they agree on constants and send `X` to the same element of `I`. -/
-theorem ext_powerSeries_of_isHausdorff {R S : Type*} [CommRing R] [CommRing S] {I : Ideal S}
+theorem ext_powerSeries_of_isHausdorff {R S : Type*} [Semiring R] [CommRing S] {I : Ideal S}
     [IsHausdorff I S] {φ ψ : R⟦X⟧ →+* S} (hC : ∀ r, φ (C r) = ψ (C r))
     (hX : φ X = ψ X) (hmem : φ X ∈ I) : φ = ψ := by
   have hpoly : φ.comp Polynomial.coeToPowerSeries.ringHom =
