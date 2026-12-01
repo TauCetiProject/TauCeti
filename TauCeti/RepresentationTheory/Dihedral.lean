@@ -14,6 +14,9 @@ public import TauCeti.RepresentationTheory.Irreducible.Spanning
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Data.ZMod.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # The two-dimensional representation of a dihedral group induced from a rotation character
@@ -89,9 +92,6 @@ section Semiring
 
 variable {n : ℕ} {R : Type*} [CommSemiring R] (ψ : AddChar (ZMod n) R)
 
-private lemma mul_map_neg (i : ZMod n) : ψ i * ψ (-i) = 1 := by
-  rw [← map_add_eq_mul, add_neg_cancel, map_zero_eq_one]
-
 /-- The matrices of `AddChar.dihedralRep`. -/
 private def dihedralMatrix : DihedralGroup n → Matrix (Fin 2) (Fin 2) R
   | r i => !![ψ i, 0; 0, ψ (-i)]
@@ -150,7 +150,7 @@ theorem dihedralRep_injective_iff [Nontrivial R] :
   constructor
   · intro h i j hij
     have hneg : ψ (-i) = ψ (-j) :=
-      left_inv_eq_right_inv (by rw [mul_comm, mul_map_neg]) (by rw [hij, mul_map_neg])
+      left_inv_eq_right_inv (map_neg_mul_map ψ i) (by rw [hij, map_mul_map_neg])
     exact r.inj (h (Units.ext (by simp [hij, hneg])))
   · intro h
     refine (injective_iff_map_eq_one _).mpr ?_
@@ -168,20 +168,20 @@ variable {n : ℕ} {R : Type*} [CommRing R] (ψ : AddChar (ZMod n) R)
 /-- Rotations have determinant `1`. -/
 theorem det_dihedralRep_r (i : ZMod n) :
     (ψ.dihedralRep (r i) : Matrix (Fin 2) (Fin 2) R).det = 1 := by
-  simp [det_fin_two_of, mul_map_neg]
+  simp [det_fin_two_of]
 
 /-- Reflections have determinant `-1`; with `AddChar.det_dihedralRep_r`, the determinant of
 `AddChar.dihedralRep ψ` is the sign character, whatever `ψ` is. -/
 theorem det_dihedralRep_sr (i : ZMod n) :
     (ψ.dihedralRep (sr i) : Matrix (Fin 2) (Fin 2) R).det = -1 := by
-  simp [det_fin_two_of, mul_comm (ψ (-i)), mul_map_neg]
+  simp [det_fin_two_of]
 
 /-- The characteristic polynomial of a rotation is `(X - ψ i) (X - ψ (-i))`. -/
 theorem charpoly_dihedralRep_r [Nontrivial R] (i : ZMod n) :
     (ψ.dihedralRep (r i) : Matrix (Fin 2) (Fin 2) R).charpoly =
       (X - C (ψ i)) * (X - C (ψ (-i))) := by
   rw [charpoly_fin_two, det_dihedralRep_r, coe_dihedralRep_r, trace_fin_two_of]
-  rw [← congrArg C (mul_map_neg ψ i), C_add, C_mul]
+  rw [← congrArg C (map_mul_map_neg ψ i), C_add, C_mul]
   ring
 
 /-- The characteristic polynomial of a reflection is `X ^ 2 - 1 = (X - 1) (X + 1)`. -/
@@ -200,11 +200,14 @@ theorem map_dihedralRep {S : Type*} [CommRing S] (f : R →+* S) (g : DihedralGr
   rcases g with i | i <;> fin_cases a <;> fin_cases b <;>
     simp [GeneralLinearGroup.map_apply]
 
-/-- **The reduction of the standard lattice is `1 ⊕ η`.** Through the trivial character, with `2`
+/-- **Through the trivial character, every reflection is conjugate to `diag(1, -1)`.** With `2`
 invertible, the matrix `P = (1, 1; 1, -1)` of the basis `e₁ + e₂, e₁ - e₂` conjugates every
 reflection to `diag(1, -1)`, while the rotations act trivially (`AddChar.dihedralRep_zero_r`).
-So the representation is the sum of the trivial character and the sign character `η`. Over a
-ring of characteristic `2`, where the swap `(0, 1; 1, 0)` is a nontrivial unipotent, this fails. -/
+So the representation attached to the trivial character is the sum of the trivial character and
+the sign character `η`. Where the reduction of `ψ` is the trivial character, it follows through
+`AddChar.map_dihedralRep` that the reduction of the standard lattice is `1 ⊕ η`; that the
+reduction of `ψ` is trivial is not proved here. Over a ring of characteristic `2`, where the
+swap `(0, 1; 1, 0)` is a nontrivial unipotent, the conjugacy fails. -/
 theorem exists_conj_dihedralRep_zero_sr (h2 : IsUnit (2 : R)) :
     ∃ P : GL (Fin 2) R, ∀ i : ZMod n,
       (P * (0 : AddChar (ZMod n) R).dihedralRep (sr i) * P⁻¹ : Matrix (Fin 2) (Fin 2) R) =
@@ -217,8 +220,7 @@ theorem exists_conj_dihedralRep_zero_sr (h2 : IsUnit (2 : R)) :
   have hP : (P : Matrix (Fin 2) (Fin 2) R) *
       ((0 : AddChar (ZMod n) R).dihedralRep (sr i) : Matrix (Fin 2) (Fin 2) R) =
       !![1, 0; 0, -1] * (P : Matrix (Fin 2) (Fin 2) R) := by
-    have hval : (P : Matrix (Fin 2) (Fin 2) R) = !![1, 1; 1, -1] := (rfl)
-    rw [hval, coe_dihedralRep_sr]
+    rw [GeneralLinearGroup.val_mk'', coe_dihedralRep_sr]
     simp
   rw [hP, mul_assoc, Units.mul_inv, mul_one]
 
@@ -240,11 +242,8 @@ theorem charpoly_map_eq_charpoly_dihedralRep_of_conj {K : Type*} [CommRing K] [A
     {k : Type*} [CommRing k] (f : R →+* k) (g : DihedralGroup n) :
     ((ρ' g : Matrix (Fin 2) (Fin 2) R).map f).charpoly =
       ((f.toMonoidHom.compAddChar ψ).dihedralRep g : Matrix (Fin 2) (Fin 2) k).charpoly := by
-  have h : (ρ' g : Matrix (Fin 2) (Fin 2) R).charpoly =
-      (ψ.dihedralRep g : Matrix (Fin 2) (Fin 2) R).charpoly := by
-    apply Polynomial.map_injective _ hK
-    rw [← charpoly_map, ← charpoly_map, hP, Matrix.coe_units_inv, charpoly_units_conj]
-  rw [charpoly_map, h, ← charpoly_map, ← map_dihedralRep, GeneralLinearGroup.val_map_apply]
+  rw [charpoly_map, charpoly_eq_of_map_eq_conj hK (hP g), ← charpoly_map, ← map_dihedralRep,
+    GeneralLinearGroup.val_map_apply]
 
 end Ring
 
@@ -254,17 +253,11 @@ open IsLocalRing
 
 variable {n : ℕ} [NeZero n] {R : Type*} [CommRing R] (ψ : AddChar (ZMod n) R)
 
-/-- `(n - 1) • i = -i` in `ZMod n`. -/
-private lemma sub_one_nsmul_eq_neg (i : ZMod n) : (n - 1) • i = -i := by
-  rw [nsmul_eq_mul, Nat.cast_sub NeZero.one_le, ZMod.natCast_self, Nat.cast_one]
-  ring
-
 /-- Conjugation by the reflection `sr 0` inverts a rotation, that is, raises it to the power
 `n - 1`. -/
 private lemma dihedralRep_conj_r (i : ZMod n) :
     ψ.dihedralRep (sr 0 * r i * (sr 0)⁻¹) = ψ.dihedralRep (r i) ^ (n - 1) := by
-  rw [inv_sr, sr_mul_r, sr_mul_sr, ← map_pow, r_pow, mul_comm, ← nsmul_eq_mul,
-    sub_one_nsmul_eq_neg, zero_add, zero_sub]
+  simp [← map_pow, r_pow, mul_comm i, ← nsmul_eq_mul, ZMod.sub_one_nsmul_eq_neg]
 
 /-- **The image spans `M₂(R)` when the two characters of the rotations stay distinct.** Over a
 local ring, if `ψ i` and `ψ (-i)` have distinct residues, then the matrices of
@@ -274,7 +267,7 @@ theorem span_range_dihedralRep_eq_top [IsLocalRing R] {i : ZMod n}
     (hi : residue R (ψ i) ≠ residue R (ψ (-i))) :
     Submodule.span R (Set.range fun g ↦ (ψ.dihedralRep g : Matrix (Fin 2) (Fin 2) R)) = ⊤ := by
   have hpow : residue R (ψ i) ^ (n - 1) = residue R (ψ (-i)) := by
-    rw [← map_pow, ← map_nsmul_eq_pow, sub_one_nsmul_eq_neg]
+    rw [← map_pow, ← map_nsmul_eq_pow, ZMod.sub_one_nsmul_eq_neg]
   refine MonoidHom.span_range_eq_top_of_map_conj_eq_pow
     (u := (Units.coeHom (Matrix (Fin 2) (Fin 2) R)).comp ψ.dihedralRep) (τ := r i) (φ := sr 0)
     (q := n - 1) (μ := residue R (ψ i)) ?_ ?_ ?_
@@ -327,12 +320,10 @@ theorem isIrreducible_ofGL_map_dihedralRep_of_isPrimitiveRoot {q : ℕ} (hq : q.
     (Representation.ofGL (f.toMonoidHom.compAddChar ψ).dihedralRep).IsIrreducible := by
   have : NeZero q := ⟨hq.ne_zero⟩
   refine isIrreducible_ofGL_dihedralRep _ (i := 1) (fun h => hqk ?_)
-  simp only [MonoidHom.compAddChar_apply, Function.comp_apply, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass] at h
-  have hz2 : f (ψ 1) ^ 2 = 1 := by
-    rw [sq]
-    nth_rewrite 2 [h]
-    rw [← map_mul, ← map_add_eq_mul, add_neg_cancel, map_zero_eq_one, map_one]
+  replace h : f (ψ 1) = f (ψ (-1)) := by simpa using h
+  have hz2 : f (ψ 1) ^ 2 = 1 :=
+    calc f (ψ 1) ^ 2 = f (ψ 1) * f (ψ (-1)) := by rw [sq, ← h]
+      _ = 1 := by rw [← map_mul, map_mul_map_neg, map_one]
   have hzq : f (ψ 1) ^ q = 1 := by rw [← map_pow, hψ.pow_eq_one, map_one]
   obtain ⟨m, hm⟩ := hq.odd_of_ne_two hq2
   have hz : f (ψ 1) = 1 := by
