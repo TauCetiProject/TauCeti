@@ -50,9 +50,10 @@ variable {F L k n : Type*} [Field F] [NumberField F] [Field L] [Algebra F L]
 /-- At a prime `v` away from the coefficient characteristic, a finite Galois representation is
 strongly generic if every inertia group above `v` acts trivially and the chosen arithmetic
 Frobenius at each prime above `v` satisfies the strong eigenvalue condition at the residue
-cardinality of `v`. By `isStrongGenericAt_iff`, the condition holds for every choice of lift.
+cardinality of `v`. By `isStronglyGenericPrime_iff`, the condition holds for every choice of
+lift.
 The predicate is false in characteristic zero, since `v` contains the image of `ringChar k = 0`. -/
-def IsStrongGenericAt [NumberField L] [IsGalois F L]
+def IsStronglyGenericPrime [NumberField L] [IsGalois F L]
     (r : Gal(L/F) →* GL n k) (v : HeightOneSpectrum (𝓞 F)) : Prop :=
   (ringChar k : 𝓞 F) ∉ v.asIdeal ∧
     ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal],
@@ -64,12 +65,12 @@ variable [NumberField L] [IsGalois F L]
   {r : Gal(L/F) →* GL n k} {v : HeightOneSpectrum (𝓞 F)}
 
 /-- Strong genericity at a number field prime holds for every arithmetic Frobenius lift. -/
-theorem isStrongGenericAt_iff :
-    r.IsStrongGenericAt v ↔ (ringChar k : 𝓞 F) ∉ v.asIdeal ∧
+theorem isStronglyGenericPrime_iff :
+    r.IsStronglyGenericPrime v ↔ (ringChar k : 𝓞 F) ∉ v.asIdeal ∧
       ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal] (σ : Gal(L/F)),
         IsArithFrobAt (𝓞 F) σ Q →
           r.IsStronglyGenericAt (Q.inertia Gal(L/F)) σ (absNorm v.asIdeal) := by
-  unfold IsStrongGenericAt
+  unfold IsStronglyGenericPrime
   refine and_congr_right fun _ ↦ forall_congr' fun Q ↦ ?_
   refine forall_congr' fun hQ ↦ forall_congr' fun hQv ↦ ?_
   let : Finite (𝓞 L ⧸ Q) :=
@@ -80,20 +81,21 @@ theorem isStrongGenericAt_iff :
 
 /-- Extending the coefficient field preserves and reflects strong genericity at a prime. -/
 @[simp]
-theorem isStrongGenericAt_map_iff {K : Type*} [Field K] [Algebra k K] :
-    ((Matrix.GeneralLinearGroup.map (algebraMap k K)).comp r).IsStrongGenericAt v ↔
-      r.IsStrongGenericAt v := by
+theorem isStronglyGenericPrime_map_iff {K : Type*} [Field K] [Algebra k K] :
+    ((Matrix.GeneralLinearGroup.map (algebraMap k K)).comp r).IsStronglyGenericPrime v ↔
+      r.IsStronglyGenericPrime v := by
   have hcast : (absNorm v.asIdeal : K) = algebraMap k K (absNorm v.asIdeal : k) :=
     (map_natCast (algebraMap k K) _).symm
-  simp only [isStrongGenericAt_iff, ← Algebra.ringChar_eq k K, hcast, isStronglyGenericAt_map_iff]
+  simp only [isStronglyGenericPrime_iff, ← Algebra.ringChar_eq k K, hcast,
+    isStronglyGenericAt_map_iff]
 
 /-- Strong genericity at a prime can be checked at one prime above it and one arithmetic Frobenius
 there. -/
-theorem isStrongGenericAt_iff_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
+theorem isStronglyGenericPrime_iff_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
     [Q.LiesOver v.asIdeal] {σ : Gal(L/F)} (hσ : IsArithFrobAt (𝓞 F) σ Q) :
-    r.IsStrongGenericAt v ↔ (ringChar k : 𝓞 F) ∉ v.asIdeal ∧
+    r.IsStronglyGenericPrime v ↔ (ringChar k : 𝓞 F) ∉ v.asIdeal ∧
       r.IsStronglyGenericAt (Q.inertia Gal(L/F)) σ (absNorm v.asIdeal) := by
-  rw [isStrongGenericAt_iff]
+  rw [isStronglyGenericPrime_iff]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ h Q σ hσ, fun h P _ _ τ hτ ↦ ?_⟩
   obtain ⟨γ, hγ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup v.asIdeal Q P Gal(L/F)
   have hgen : r.IsStronglyGenericAt (P.inertia Gal(L/F)) (γ * σ * γ⁻¹)
@@ -106,10 +108,10 @@ theorem isStrongGenericAt_iff_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
 /-- A strongly generic prime of any residue degree forces infinitely many strongly generic
 primes of absolute residue degree one. The initial prime forces positive coefficient
 characteristic. -/
-theorem IsStrongGenericAt.infinite_setOf_isStrongGenericAt_degree_one
-    (hv : r.IsStrongGenericAt v) :
-    {w | r.IsStrongGenericAt w ∧ (absNorm w.asIdeal).Prime}.Infinite := by
-  have hv' := isStrongGenericAt_iff.mp hv
+theorem IsStronglyGenericPrime.infinite_setOf_isStronglyGenericPrime_degree_one
+    (hv : r.IsStronglyGenericPrime v) :
+    {w | r.IsStronglyGenericPrime w ∧ (absNorm w.asIdeal).Prime}.Infinite := by
+  have hv' := isStronglyGenericPrime_iff.mp hv
   have hk : ringChar k ≠ 0 := fun h ↦ hv'.1 (by simp [h])
   let ℓ := ringChar k
   have : NeZero ℓ := ⟨hk⟩
@@ -138,7 +140,7 @@ theorem IsStrongGenericAt.infinite_setOf_isStrongGenericAt_degree_one
   have : Algebra.IsUnramifiedAt (𝓞 F) (Q.under (𝓞 L)) :=
     Algebra.IsUnramifiedAt.of_liesOver (𝓞 F) (Q.under (𝓞 L)) Q
   have hI := (Ideal.isUnramifiedAt_iff_inertia_eq_bot (K := F) (Q.under (𝓞 L))).mp inferInstance
-  refine ⟨(isStrongGenericAt_iff_of_isArithFrobAt _ hσQ.restrictNormal).2 ⟨hℓw, ?_⟩, ?_⟩
+  refine ⟨(isStronglyGenericPrime_iff_of_isArithFrobAt _ hσQ.restrictNormal).2 ⟨hℓw, ?_⟩, ?_⟩
   · rw [hcast]
     exact isStronglyGenericAt_iff.mpr ⟨hI ▸ bot_le, (isStronglyGenericAt_iff.mp hgen).2⟩
   · rw [TauCeti.absNorm_eq_rationalPrimeBelow_pow, hdeg, pow_one]
