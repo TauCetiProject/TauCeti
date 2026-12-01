@@ -50,9 +50,6 @@ zeroth Witt coordinate is divisible by `ϖ`; so these results apply to every pri
 * `WittVector.IsDistinguished.exists_mk_teichmuller_sub_mem`: `a ↦ [a]` is uniformly continuous
   from the `ϖ`-adic topology on `S` to the `[ϖ]`-adic topology on `A⁺`.
 * `WittVector.IsDistinguished.quotientTeichmullerEquiv`: `A⁺ ⧸ ([ϖ]) ≃+* S ⧸ (ϖ)`.
-* `WittVector.IsDistinguished.quotientNatCastEquiv`: `A⁺ ⧸ (p) ≃+* S ⧸ (ξ₀)`.
-* `WittVector.IsDistinguished.not_isUnit_natCast_quotient`: `p` is a nonunit in `A⁺` if `ξ₀` is
-  a nonunit in `S`.
 * `WittVector.IsDistinguished.comap_map_algebraMap`: `ξ 𝕎 S [1/[ϖ]] ∩ 𝕎 S = ξ 𝕎 S`.
 
 ## References
@@ -225,51 +222,6 @@ theorem quotientTeichmullerEquiv_symm_mk (hξ : ξ.IsDistinguished) (hξ₀ : ϖ
     (hξ.quotientTeichmullerEquiv hξ₀).symm (Ideal.Quotient.mk _ a) =
       Ideal.Quotient.mk _ (Ideal.Quotient.mk _ (teichmuller p a)) := by
   rw [RingEquiv.symm_apply_eq, quotientTeichmullerEquiv_mk_mk, teichmuller_coeff_zero]
-
-/-- In the quotient by a distinguished Witt vector `ξ`, the image of `[ξ₀]` generates `(p)`. -/
-theorem span_mk_teichmuller_coeff_zero (hξ : ξ.IsDistinguished) :
-    span {Ideal.Quotient.mk (span {ξ}) (teichmuller p (ξ.coeff 0))} =
-      span {(p : 𝕎 S ⧸ span {ξ})} := by
-  obtain ⟨u, hu⟩ := isDistinguished_iff_exists_unit.mp hξ
-  let q := Ideal.Quotient.mk (span {ξ})
-  have h : q (teichmuller p (ξ.coeff 0)) + (p : 𝕎 S ⧸ span {ξ}) * q u = 0 := by
-    rw [← map_natCast q, ← map_mul, ← map_add, ← hu]
-    exact Ideal.Quotient.mk_singleton_self ξ
-  rw [eq_neg_of_add_eq_zero_left h, ← mul_neg]
-  exact span_singleton_mul_right_unit ((u.isUnit.map q).neg) _
-
-/-- Reduction modulo `p` of the quotient by a distinguished Witt vector `ξ` is the quotient of the
-coefficient ring by `ξ₀`. This equivalence takes the class of a Witt vector to its zeroth
-coordinate. -/
-noncomputable def quotientNatCastEquiv (hξ : ξ.IsDistinguished) :
-    (𝕎 S ⧸ span {ξ}) ⧸ span {(p : 𝕎 S ⧸ span {ξ})} ≃+* S ⧸ span {ξ.coeff 0} :=
-  (quotEquivOfEq hξ.span_mk_teichmuller_coeff_zero.symm).trans
-    (hξ.quotientTeichmullerEquiv dvd_rfl)
-
-/-- The reduction equivalence acts by the zeroth Witt coordinate on representatives. -/
-@[simp]
-theorem quotientNatCastEquiv_mk_mk (hξ : ξ.IsDistinguished) (x : 𝕎 S) :
-    hξ.quotientNatCastEquiv (Ideal.Quotient.mk _ (Ideal.Quotient.mk _ x)) =
-      Ideal.Quotient.mk _ (x.coeff 0) := by
-  simp [quotientNatCastEquiv]
-
-/-- The inverse of `quotientNatCastEquiv` sends the class of `a` to the class of its
-Teichmüller lift modulo `ξ` and `p`. -/
-@[simp]
-theorem quotientNatCastEquiv_symm_mk (hξ : ξ.IsDistinguished) (a : S) :
-    hξ.quotientNatCastEquiv.symm (Ideal.Quotient.mk _ a) =
-      Ideal.Quotient.mk _ (Ideal.Quotient.mk _ (teichmuller p a)) := by
-  rw [RingEquiv.symm_apply_eq, quotientNatCastEquiv_mk_mk, teichmuller_coeff_zero]
-
-/-- The prime `p` is a nonunit in the quotient of `W(S)` by a distinguished element whose zeroth
-coordinate is a nonunit. -/
-theorem not_isUnit_natCast_quotient (hξ : ξ.IsDistinguished) (hξ₀ : ¬IsUnit (ξ.coeff 0)) :
-    ¬IsUnit (p : 𝕎 S ⧸ span {ξ}) := by
-  have : Nontrivial (S ⧸ span {ξ.coeff 0}) :=
-    Ideal.Quotient.nontrivial_iff.mpr (mt span_singleton_eq_top.mp hξ₀)
-  have hq : Nontrivial ((𝕎 S ⧸ span {ξ}) ⧸ span {(p : 𝕎 S ⧸ span {ξ})}) :=
-    hξ.quotientNatCastEquiv.symm.injective.nontrivial
-  exact fun hu ↦ Ideal.Quotient.nontrivial_iff.mp hq (span_singleton_eq_top.mpr hu)
 
 /-- **`ξ 𝕎 S [1/[ϖ]] ∩ 𝕎 S = ξ 𝕎 S`.** Over a perfect ring `S` of characteristic `p` and for a
 nonzerodivisor `ϖ`, if `ξ` is distinguished with zeroth Witt coordinate in the radical of `(ϖ)`,

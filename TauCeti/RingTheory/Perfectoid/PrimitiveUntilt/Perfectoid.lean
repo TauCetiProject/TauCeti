@@ -18,6 +18,7 @@ import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Away
 import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Untilt
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # Primitive untilts are perfectoid Tate rings with tilt `R`
@@ -188,17 +189,6 @@ section Perfectoid
 variable [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsTateRing R]
   [CompleteSpace R] [T2Space R] [CharP R p] [PerfectRing R p] {P : Pair R}
   {ξ : WittVector p P.plus}
-
-private theorem isAdicComplete_coeff_zero (hξ : ξ.IsPrimitive) :
-    IsAdicComplete (span {ξ.coeff 0}) P.plus := by
-  obtain ⟨ϖ, hϖ⟩ := P.isRingOfIntegralElements.exists_isPseudoUniformizer
-  have := IsUniform.of_perfectRing (R := R) p
-  have := P.isRingOfIntegralElements.isAdicComplete_span_singleton ϖ hϖ
-  obtain ⟨n, hn⟩ := hξ.coeff_zero_mem_radical hϖ
-  have : IsAdicComplete (span {ϖ} ⊔ span {ξ.coeff 0}) P.plus :=
-    .sup_span_singleton_of_pow_mem hn
-  exact .span_singleton_of_mem (I := span {ϖ} ⊔ span {ξ.coeff 0})
-    (mem_sup_right (mem_span_singleton_self _))
 
 /-- **`𝕎 R⁺ ⧸ (ξ)` is an integral perfectoid ring** for a primitive element `ξ`. -/
 theorem isIntegralPerfectoid_quotient (hξ : ξ.IsPrimitive) :
@@ -375,7 +365,7 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
     ⟨fun n ↦ Ideal.Quotient.mk (span {(p : A₀)}) (u n), fun n ↦ by
       rw [← map_pow, hu_pow]⟩
   let z : PreTilt A₀ p := PreTilt.equivPerfection.symm zPerf
-  let e := hξ.out.isDistinguished.preTiltEquivQuotient
+  let e := ξ.preTiltEquivQuotient
   obtain ⟨a, ha⟩ := e.surjective z
   refine ⟨a, uniformTilt.ext fun n ↦ ?_⟩
   have hzn_untilt : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = u n := by
@@ -391,7 +381,7 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
       exact SModEq.rfl
   have hu_eq : Ideal.Quotient.mk J (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm a)) =
       u n := by
-    rw [← hξ.out.isDistinguished.untilt_preTiltEquivQuotient,
+    rw [← ξ.untilt_preTiltEquivQuotient,
       ← RingEquiv.coe_toRingHom e, RingHom.map_iterateFrobeniusEquiv_symm,
       iterateFrobeniusEquiv_symm_apply_eq_iterate, RingEquiv.coe_toRingHom, ha, hzn_untilt]
   rw [coeff_toTiltHom, ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply, hu_eq, hu_map]
@@ -409,7 +399,7 @@ private theorem coeff_mul_toTiltHom_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
   let A := untilt p P J
   let A₀ := WittVector p P.plus ⧸ J
   let π : A₀ := Ideal.Quotient.mk J (teichmuller p w.varpi)
-  let e := hξ.out.isDistinguished.preTiltEquivQuotient
+  let e := ξ.preTiltEquivQuotient
   have := isLocalizationAway (J := J) w.isPseudoUniformizer
   have hdvd : π ^ p ∣ (p : A₀) := hξ.out.isDistinguished.mk_teichmuller_pow_dvd_natCast w.pow_dvd
   have hbij := hξ.out.isDistinguished.bijective_frobeniusModPow_quotient w.pow_dvd
@@ -418,12 +408,12 @@ private theorem coeff_mul_toTiltHom_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
       algebraMap A₀ A ((((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) (e w.varpi)).untilt) := by
     rw [← iterateFrobeniusEquiv_symm_apply_eq_iterate, ← RingEquiv.coe_toRingHom e,
       ← RingHom.map_iterateFrobeniusEquiv_symm, RingEquiv.coe_toRingHom,
-      hξ.out.isDistinguished.untilt_preTiltEquivQuotient,
+      ξ.untilt_preTiltEquivQuotient,
       coeff_toTiltHom, ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply]
   rw [map_mul, hcoeff]
   obtain ⟨b, hb⟩ := (isPowerBounded_iff_forall_untilt_mul_mem_range
     (hasBasis_nhds_zero w.isPseudoUniformizer) w.nonZeroDivisor hroot
-    (Associated.of_eq (hξ.out.isDistinguished.untilt_preTiltEquivQuotient w.varpi).symm)).mp hz n
+    (Associated.of_eq (ξ.untilt_preTiltEquivQuotient w.varpi).symm)).mp hz n
   exact mem_untiltPlus.mpr ⟨b, hb⟩
 
 /-- `toTiltHom` is surjective. -/
@@ -442,7 +432,7 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
   have : IsAdicComplete (span {(p : A₀)}) A₀ := isAdicComplete_quotient_natCast hξ.out
   have := isAdicComplete_coeff_zero hξ.out
   have : Nontrivial P.plus := CharP.nontrivial_of_char_ne_one hp.out.ne_one
-  have : Fact ¬IsUnit (p : A₀) := ⟨hξ.out.isDistinguished.not_isUnit_natCast_quotient
+  have : Fact ¬IsUnit (p : A₀) := ⟨ξ.not_isUnit_natCast_quotient
     (IsAdicComplete.not_isUnit_of_mem (mem_span_singleton_self _))⟩
   intro y
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent

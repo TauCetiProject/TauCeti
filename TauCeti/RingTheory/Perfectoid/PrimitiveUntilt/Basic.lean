@@ -100,6 +100,8 @@ Tate ring by Bhatt–Morrow–Scholze's criterion
   `WittVector.IsPrimitive.exists_isPseudoUniformizer_pow_dvd_coeff_zero`: for primitive
   `ξ ∈ 𝕎 R⁺`, `ξ₀` lies in the radical of `(ϖ)` for every pseudouniformiser `ϖ ∈ R⁺`, and if `R` is
   perfect of characteristic `p`, some pseudouniformiser `ϖ` has `ϖ ^ p ∣ ξ₀`.
+* `TauCeti.Perfectoid.untilt.isAdicComplete_coeff_zero`: `R⁺` is `ξ₀`-adically complete
+  for primitive `ξ`.
 * `TauCeti.Perfectoid.untilt.mk_teichmuller_mem_nonZeroDivisors`,
   `TauCeti.Perfectoid.untilt.algebraMap_injective`: for `R` a perfect Tate ring of
   characteristic `p` and primitive `ξ`, `[ϖ]` is regular in `𝕎 R⁺ ⧸ (ξ)` and `𝕎 R⁺ ⧸ (ξ)`
@@ -405,6 +407,20 @@ section Complete
 variable {p} [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsTateRing R]
   [CompleteSpace R] [T2Space R] [CharP R p] [PerfectRing R p] {P : Pair R}
   {ξ : WittVector p P.plus}
+
+open Ideal in
+/-- The coefficient ring `R⁺` is adically complete for the zeroth coordinate of a
+primitive Witt vector `ξ`. -/
+theorem isAdicComplete_coeff_zero (hξ : ξ.IsPrimitive) :
+    IsAdicComplete (span {ξ.coeff 0}) P.plus := by
+  obtain ⟨ϖ, hϖ⟩ := P.isRingOfIntegralElements.exists_isPseudoUniformizer
+  have := IsUniform.of_perfectRing (R := R) p
+  have := P.isRingOfIntegralElements.isAdicComplete_span_singleton ϖ hϖ
+  obtain ⟨n, hn⟩ := hξ.coeff_zero_mem_radical hϖ
+  have : IsAdicComplete (span {ϖ} ⊔ span {ξ.coeff 0}) P.plus :=
+    .sup_span_singleton_of_pow_mem hn
+  exact .span_singleton_of_mem (I := span {ϖ} ⊔ span {ξ.coeff 0})
+    (mem_sup_right (mem_span_singleton_self _))
 
 /-- For a pseudouniformiser `ϖ ∈ R⁺`, the quotient `𝕎 R⁺ ⧸ (ξ)` is adically complete for the
 class of `[ϖ]`. -/

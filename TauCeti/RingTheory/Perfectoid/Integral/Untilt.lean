@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
-public import TauCeti.RingTheory.WittVector.Primitive.Quotient
-import TauCeti.RingTheory.AdicCompletion.Perfection
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
+
 import TauCeti.RingTheory.Perfection.MapEquiv
 import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
-import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # Integral untilts from distinguished Witt vectors
@@ -21,6 +21,9 @@ tilt is canonically `S`, with sharp induced by the Teichmüller map and Fontaine
 the quotient. This realizes complete perfect algebras as tilts and permits the construction of
 integral perfectoid rings by lifting the coefficients of a Fontaine kernel generator.
 
+The tilt equivalence is natural for ring homomorphisms carrying one defining Witt vector to
+another, and its coordinates are computed by successive inverse Frobenius iterates.
+
 ## References
 
 * K. Česnavičius and P. Scholze, *Purity for flat cohomology*, Proposition 2.1.9 and (2.1.2.1).
@@ -30,8 +33,9 @@ integral perfectoid rings by lifting the coefficients of a Fontaine kernel gener
 public section
 
 open Ideal
+open scoped Function
 
-namespace WittVector.IsDistinguished
+namespace WittVector
 
 variable {p : ℕ} [hp : Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
   {ξ : WittVector p S}
@@ -41,37 +45,63 @@ local notation "WQ[" x "]" => _ ⧸ Ideal.span (Singleton.singleton x)
 
 section Tilt
 
-variable [IsAdicComplete (span {ξ.coeff 0}) S] [Fact ¬IsUnit (p : WQ[ξ])]
+variable (ξ) [IsAdicComplete (span {ξ.coeff 0}) S] [Fact ¬IsUnit (p : WQ[ξ])]
 
-/-- A complete perfect ring is canonically the tilt of its distinguished Witt-vector quotient.
-The zeroth coordinate is reduction modulo `ξ₀`, using `quotientNatCastEquiv`. -/
-noncomputable def preTiltEquivQuotient (hξ : ξ.IsDistinguished) : S ≃+* PreTilt WQ[ξ] p := by
-  let e : ModP WQ[ξ] p ≃+* S ⧸ span {ξ.coeff 0} := hξ.quotientNatCastEquiv
+/-- A `ξ₀`-adically complete perfect ring is canonically the tilt of its Witt-vector quotient
+when `p` is a nonunit there. The zeroth coordinate is reduction modulo `ξ₀`. -/
+noncomputable def preTiltEquivQuotient : S ≃+* PreTilt WQ[ξ] p := by
+  let e : ModP WQ[ξ] p ≃+* S ⧸ span {ξ.coeff 0} := ξ.quotientNatCastEquiv
   letI : CharP (S ⧸ span {ξ.coeff 0}) p := e.symm.toRingHom.charP e.symm.injective p
   let f := (PerfectionMap.of_isAdicComplete p (span {ξ.coeff 0})).equiv
   exact (f.trans (Perfection.mapEquiv p e.symm)).trans PreTilt.equivPerfection.symm
 
 /-- The zeroth coordinate of `preTiltEquivQuotient` is the class of the Teichmüller lift modulo
 `ξ` and `p`. -/
-@[simp]
-theorem coeff_zero_preTiltEquivQuotient (hξ : ξ.IsDistinguished) (x : S) :
-    PreTilt.coeff 0 (hξ.preTiltEquivQuotient x) =
+private theorem coeff_zero_preTiltEquivQuotient (x : S) :
+    PreTilt.coeff 0 (ξ.preTiltEquivQuotient x) =
       Ideal.Quotient.mk (span {(p : WQ[ξ])}) (Ideal.Quotient.mk (span {ξ}) (teichmuller p x)) := by
-  apply hξ.quotientNatCastEquiv.injective
+  apply ξ.quotientNatCastEquiv.injective
   calc
     _ = Ideal.Quotient.mk (span {ξ.coeff 0}) x := by
       simp [preTiltEquivQuotient, PerfectionMap.comp_equiv]
     _ = _ := by
       simpa only [teichmuller_coeff_zero] using
-        (hξ.quotientNatCastEquiv_mk_mk (teichmuller p x)).symm
+        (ξ.quotientNatCastEquiv_mk_mk (teichmuller p x)).symm
+
+/-- Coordinate `n` of the quotient tilt equivalence is the class modulo `ξ` and `p` of the
+Teichmüller lift of the `n`th inverse Frobenius iterate. -/
+@[simp]
+theorem coeff_preTiltEquivQuotient (n : ℕ) (x : S) :
+    PreTilt.coeff n (ξ.preTiltEquivQuotient x) =
+      Ideal.Quotient.mk _ (Ideal.Quotient.mk _
+        (teichmuller p (((_root_.frobeniusEquiv S p).symm^[n]) x))) := by
+  have he : ξ.preTiltEquivQuotient (((_root_.frobeniusEquiv S p).symm^[n]) x) =
+      ((_root_.frobeniusEquiv (PreTilt WQ[ξ] p) p).symm^[n]) (ξ.preTiltEquivQuotient x) :=
+    RingHom.map_iterate_frobeniusEquiv_symm p ξ.preTiltEquivQuotient.toRingHom n x
+  simpa only [he, PreTilt.coeff_iterate_frobeniusEquiv_symm, zero_add] using
+    coeff_zero_preTiltEquivQuotient (ξ := ξ) (((_root_.frobeniusEquiv S p).symm^[n]) x)
+
+/-- The quotient tilt equivalence is natural for maps carrying the defining Witt vector to the
+defining Witt vector of the target. -/
+theorem map_preTiltEquivQuotient {T : Type*} [CommRing T] [CharP T p] [PerfectRing T p]
+    {η : WittVector p T} [IsAdicComplete (span {η.coeff 0}) T] [Fact ¬IsUnit (p : WQ[η])]
+    (f : S →+* T)
+    (hf : WittVector.map f ξ = η) (x : S) :
+    PreTilt.map p (Ideal.quotientMap (span {η}) (WittVector.map f) (by
+      rw [span_singleton_le_iff_mem, mem_comap, hf]
+      exact mem_span_singleton_self _)) (ξ.preTiltEquivQuotient x) =
+      η.preTiltEquivQuotient (f x) := by
+  apply PreTilt.ext
+  intro n
+  simp only [PreTilt.coeff_map, coeff_preTiltEquivQuotient, ModP.map_mk, Ideal.quotientMap_mk,
+    map_teichmuller, RingHom.map_iterate_frobeniusEquiv_symm]
+
+variable [IsAdicComplete (span {(p : WQ[ξ])}) WQ[ξ]]
 
 /-- Under `preTiltEquivQuotient`, Fontaine's map is the quotient map `W(S) → W(S) ⧸ (ξ)`. -/
-theorem fontaineTheta_comp_map_preTiltEquivQuotient (hξ : ξ.IsDistinguished) :
-    let := hξ.isAdicComplete_quotient_natCast (ϖ := ξ.coeff 0)
-      (Ideal.le_radical (mem_span_singleton_self _))
-    (fontaineTheta WQ[ξ] p).comp (WittVector.map hξ.preTiltEquivQuotient.toRingHom) =
+theorem fontaineTheta_comp_map_preTiltEquivQuotient :
+    (fontaineTheta WQ[ξ] p).comp (WittVector.map ξ.preTiltEquivQuotient.toRingHom) =
       Ideal.Quotient.mk (span {ξ}) := by
-  intro
   rw [← PreTilt.wittVectorHomEquiv_apply, ← Equiv.eq_symm_apply]
   let e : PreTilt WQ[ξ] p ≃+* Perfection (ModP WQ[ξ] p) p := PreTilt.equivPerfection
   have he : Function.Injective e.toRingHom := e.injective
@@ -79,15 +109,28 @@ theorem fontaineTheta_comp_map_preTiltEquivQuotient (hξ : ξ.IsDistinguished) :
   apply Perfection.hom_ext p
   simp [e]
 
+/-- Fontaine's map sends a Witt vector transported along the quotient tilt equivalence to its
+class modulo `ξ`. -/
+@[simp]
+theorem fontaineTheta_map_preTiltEquivQuotient (w : WittVector p S) :
+    fontaineTheta WQ[ξ] p (WittVector.map (ξ.preTiltEquivQuotient : S →+* _) w) =
+      Ideal.Quotient.mk (span {ξ}) w :=
+  RingHom.congr_fun ξ.fontaineTheta_comp_map_preTiltEquivQuotient w
+
 /-- The sharp of a coefficient under `preTiltEquivQuotient` is its Teichmüller class. -/
 @[simp]
-theorem untilt_preTiltEquivQuotient (hξ : ξ.IsDistinguished) (x : S) :
-    let := hξ.isAdicComplete_quotient_natCast (ϖ := ξ.coeff 0)
-      (Ideal.le_radical (mem_span_singleton_self _))
-    (hξ.preTiltEquivQuotient x).untilt = Ideal.Quotient.mk (span {ξ}) (teichmuller p x) := by
-  have h := RingHom.congr_fun hξ.fontaineTheta_comp_map_preTiltEquivQuotient (teichmuller p x)
-  simpa only [RingHom.comp_apply, map_teichmuller, fontaineTheta_teichmuller,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] using h
+theorem untilt_preTiltEquivQuotient (x : S) :
+    (ξ.preTiltEquivQuotient x).untilt = Ideal.Quotient.mk (span {ξ}) (teichmuller p x) := by
+  simpa only [map_teichmuller, fontaineTheta_teichmuller, RingEquiv.coe_toRingHom] using
+    ξ.fontaineTheta_map_preTiltEquivQuotient (teichmuller p x)
+
+end Tilt
+
+namespace IsDistinguished
+
+section Tilt
+
+variable [IsAdicComplete (span {ξ.coeff 0}) S] [Fact ¬IsUnit (p : WQ[ξ])]
 
 /-- Fontaine's kernel for a distinguished Witt-vector quotient is generated by the image of
 the defining element under the Witt-vector map of `preTiltEquivQuotient`. -/
@@ -95,12 +138,12 @@ theorem ker_fontaineTheta_eq_span_quotient (hξ : ξ.IsDistinguished) :
     let := hξ.isAdicComplete_quotient_natCast (ϖ := ξ.coeff 0)
       (Ideal.le_radical (mem_span_singleton_self _))
     RingHom.ker (fontaineTheta WQ[ξ] p) =
-      span {WittVector.map hξ.preTiltEquivQuotient.toRingHom ξ} := by
+      span {WittVector.map ξ.preTiltEquivQuotient.toRingHom ξ} := by
   intro
-  let e := WittVector.mapEquiv (p := p) hξ.preTiltEquivQuotient
-  have he : e.toRingHom = WittVector.map hξ.preTiltEquivQuotient.toRingHom :=
+  let e := WittVector.mapEquiv (p := p) ξ.preTiltEquivQuotient
+  have he : e.toRingHom = WittVector.map ξ.preTiltEquivQuotient.toRingHom :=
     RingHom.ext (mapEquiv_apply _)
-  have h := congrArg RingHom.ker hξ.fontaineTheta_comp_map_preTiltEquivQuotient
+  have h := congrArg RingHom.ker ξ.fontaineTheta_comp_map_preTiltEquivQuotient
   rw [← RingHom.comap_ker, ← he, Ideal.mk_ker] at h
   calc
     _ = (comap e.toRingHom (RingHom.ker (fontaineTheta WQ[ξ] p))).map e.toRingHom :=
@@ -133,4 +176,6 @@ theorem isIntegralPerfectoid_quotient (hξ : ξ.IsDistinguished)
   let : Fact ¬IsUnit (p : WQ[ξ]) := ⟨hpu⟩
   exact ⟨⟨_, hξ.ker_fontaineTheta_eq_span_quotient⟩⟩
 
-end WittVector.IsDistinguished
+end IsDistinguished
+
+end WittVector

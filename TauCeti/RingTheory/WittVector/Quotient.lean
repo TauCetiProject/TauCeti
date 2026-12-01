@@ -16,8 +16,8 @@ import TauCeti.RingTheory.QuotSMulTop
 For a perfect ring `S` of characteristic `p` and an ideal `I` of `W(S)`, the zeroth Witt
 coordinate induces an isomorphism
 `(W(S) / I) / p ≃ S / constantCoeff(I)`.
-In particular, for `I = (ξ)` the right side is `S / (ξ.coeff 0)`. Frobenius on this
-reduction is surjective. These are the reduction and Frobenius calculations used to
+For a principal ideal, `WittVector.quotientNatCastEquiv` identifies this reduction with
+`S / (ξ.coeff 0)`. Frobenius on this reduction is surjective. These calculations are used to
 recover the integral tilt of a quotient by a primitive Witt vector.
 
 The construction composes Mathlib's `DoubleQuot.quotQuotEquivComm`,
@@ -123,3 +123,44 @@ theorem surjective_pow_wittVector_quotient_span_natCast (I : Ideal (WittVector p
     _root_.frobeniusEquiv_symm_pow_p, hs]
 
 end Ideal
+
+namespace WittVector
+
+open Ideal
+
+variable {p : ℕ} [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
+
+/-- Reduction modulo `p` of the quotient by a Witt vector `ξ` is the quotient of the
+coefficient ring by `ξ₀`. This equivalence takes the class of a Witt vector to its zeroth
+coordinate. -/
+noncomputable def quotientNatCastEquiv (ξ : WittVector p S) :
+    (WittVector p S ⧸ span {ξ}) ⧸ span {(p : WittVector p S ⧸ span {ξ})} ≃+*
+      S ⧸ span {ξ.coeff 0} :=
+  (span {ξ}).wittVectorQuotientPEquiv.trans (quotEquivOfEq (by simp [map_span]))
+
+/-- The reduction equivalence acts by the zeroth Witt coordinate on representatives. -/
+@[simp]
+theorem quotientNatCastEquiv_mk_mk (ξ x : WittVector p S) :
+    ξ.quotientNatCastEquiv (Ideal.Quotient.mk _ (Ideal.Quotient.mk _ x)) =
+      Ideal.Quotient.mk _ (x.coeff 0) := by
+  simp [quotientNatCastEquiv]
+
+/-- The inverse of `quotientNatCastEquiv` sends the class of `a` to the class of its
+Teichmüller lift modulo `ξ` and `p`. -/
+@[simp]
+theorem quotientNatCastEquiv_symm_mk (ξ : WittVector p S) (a : S) :
+    ξ.quotientNatCastEquiv.symm (Ideal.Quotient.mk _ a) =
+      Ideal.Quotient.mk _ (Ideal.Quotient.mk _ (teichmuller p a)) := by
+  rw [RingEquiv.symm_apply_eq, quotientNatCastEquiv_mk_mk, teichmuller_coeff_zero]
+
+/-- The prime `p` is a nonunit in the quotient of `W(S)` by an element whose zeroth
+coordinate is a nonunit. -/
+theorem not_isUnit_natCast_quotient (ξ : WittVector p S) (hξ₀ : ¬IsUnit (ξ.coeff 0)) :
+    ¬IsUnit (p : WittVector p S ⧸ span {ξ}) := by
+  have : Nontrivial (S ⧸ span {ξ.coeff 0}) :=
+    Ideal.Quotient.nontrivial_iff.mpr (mt span_singleton_eq_top.mp hξ₀)
+  have hq : Nontrivial ((WittVector p S ⧸ span {ξ}) ⧸ span {(p : WittVector p S ⧸ span {ξ})}) :=
+    ξ.quotientNatCastEquiv.symm.injective.nontrivial
+  exact fun hu ↦ Ideal.Quotient.nontrivial_iff.mp hq (span_singleton_eq_top.mpr hu)
+
+end WittVector
