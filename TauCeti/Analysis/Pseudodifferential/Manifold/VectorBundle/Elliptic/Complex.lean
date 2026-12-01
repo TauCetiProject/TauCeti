@@ -12,6 +12,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.MeasureTheory.Function.LpSection.Dense
 import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
@@ -63,6 +64,11 @@ kernel of the elliptic operator `Δ` on a compact manifold
 `ker Q / range P` needs in addition the Hodge decomposition; for bundles with Hermitian fibres
 this is `TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology`.
 
+For bundles with Hermitian fibres and formal adjoints for the Hermitian metrics, the Laplacian is
+formally self-adjoint (`TauCeti.integral_inner_comp_add_comp`), its kernel is again
+`ker P' ∩ ker Q` (`TauCeti.ker_comp_add_comp_eq_inf_ker`), and if it is elliptic this space is
+finite dimensional (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker`).
+
 On a compact manifold of positive dimension the formal adjoints `P'` and `Q'` exist, and are
 classical pseudodifferential operators of order `m`
 (`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`). The symbol-level
@@ -83,6 +89,10 @@ statement, for homogeneous symbols, is `TauCeti.HomogeneousSymbol.isElliptic_hod
 * `TauCeti.finiteDimensional_ker_comp_add_comp`, `TauCeti.finiteDimensional_ker_inf_ker_of_exact`:
   the harmonic sections of an elliptic complex on a compact manifold form a finite-dimensional
   space.
+* `TauCeti.integral_inner_comp_add_comp`, `TauCeti.ker_comp_add_comp_eq_inf_ker`,
+  `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker`: for Hermitian fibres, the
+  Laplacian is formally self-adjoint, its kernel is `ker P' ∩ ker Q`, and if it is elliptic this
+  kernel is finite dimensional.
 
 ## References
 
@@ -408,5 +418,117 @@ theorem finiteDimensional_ker_inf_ker_of_exact [BorelSpace M] [IsFiniteMeasure �
   rwa [hker] at this
 
 end Harmonic
+
+end TauCeti
+
+/-! ### Harmonic sections for Hermitian fibres -/
+
+namespace TauCeti
+
+section HermitianHarmonic
+
+open scoped InnerProductSpace
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
+  [IsFiniteMeasure μ]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContinuousFiberNorm V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContinuousFiberNorm W F]
+  {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+  {G : M → Type*} [TopologicalSpace (TotalSpace X G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle X G] [VectorBundle ℝ X G] [VectorBundle ℂ X G]
+  [ContinuousFiberNorm X G]
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯}
+  {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The `L²` pairing of the Laplacian `Δ = P P' + Q' Q` with smooth sections:
+`⟪Δ u, v⟫ = ⟪P' u, P' v⟫ + ⟪Q u, Q v⟫`. -/
+private theorem inner_toLp_comp_add_comp_apply
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ)
+    (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    ⟪ContMDiffSection.toLp 2 μ ((P ∘ₗ P' + Q' ∘ₗ Q) u), ContMDiffSection.toLp 2 μ v⟫_ℂ =
+      ⟪ContMDiffSection.toLp 2 μ (P' u), ContMDiffSection.toLp 2 μ (P' v)⟫_ℂ +
+        ⟪ContMDiffSection.toLp 2 μ (Q u), ContMDiffSection.toLp 2 μ (Q v)⟫_ℂ := by
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, inner_add_left,
+    ContMDiffSection.inner_toLp, hPP',
+    ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ']
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The Laplacian is formally self-adjoint.** If `P'` and `Q'` are formal adjoints of `P` and
+`Q` for `μ` and Hermitian fibre metrics, then `P P' + Q' Q` is a formal adjoint of itself. -/
+theorem integral_inner_comp_add_comp
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ)
+    (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    ∫ x, ⟪(P ∘ₗ P' + Q' ∘ₗ Q) u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, (P ∘ₗ P' + Q' ∘ₗ Q) v x⟫_ℂ ∂μ := by
+  rw [← ContMDiffSection.inner_toLp, ← ContMDiffSection.inner_toLp,
+    ← inner_conj_symm (ContMDiffSection.toLp 2 μ u), inner_toLp_comp_add_comp_apply hPP' hQQ',
+    inner_toLp_comp_add_comp_apply hPP' hQQ']
+  simp only [map_add, inner_conj_symm]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The kernel of the Laplacian is the space of harmonic sections.** For a measure `μ` charging
+every nonempty open set and formal adjoints `P'`, `Q'` of `P`, `Q` for `μ` and Hermitian fibre
+metrics, a smooth section is killed by `P P' + Q' Q` exactly when it is killed by `P'` and by `Q`,
+since `∫ ⟪(P P' + Q' Q) u, u⟫ dμ = ∫ ‖P' u‖² dμ + ∫ ‖Q u‖² dμ`. This is the Hermitian counterpart
+of `LinearMap.IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker`. -/
+theorem ker_comp_add_comp_eq_inf_ker [μ.IsOpenPosMeasure]
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) :
+    LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q) = LinearMap.ker P' ⊓ LinearMap.ker Q := by
+  refine le_antisymm (fun h hh ↦ ?_) fun h hh ↦ ?_
+  · -- Taking real parts, `0 = ‖P' h‖² + ‖Q h‖²` in `L²`.
+    have hsum := congrArg RCLike.re (inner_toLp_comp_add_comp_apply hPP' hQQ' h h)
+    simp only [LinearMap.mem_ker.1 hh, map_zero, inner_zero_left, map_add,
+      inner_self_eq_norm_sq] at hsum
+    have hP'h : ‖ContMDiffSection.toLp 2 μ (P' h)‖ = 0 := by
+      nlinarith [norm_nonneg (ContMDiffSection.toLp 2 μ (P' h)),
+        sq_nonneg ‖ContMDiffSection.toLp 2 μ (Q h)‖]
+    have hQh : ‖ContMDiffSection.toLp 2 μ (Q h)‖ = 0 := by
+      nlinarith [norm_nonneg (ContMDiffSection.toLp 2 μ (Q h)),
+        sq_nonneg ‖ContMDiffSection.toLp 2 μ (P' h)‖]
+    exact ⟨ContMDiffSection.toLp_injective 2 μ (by rw [norm_eq_zero.1 hP'h, map_zero]),
+      ContMDiffSection.toLp_injective 2 μ (by rw [norm_eq_zero.1 hQh, map_zero])⟩
+  · simp [LinearMap.mem_ker.1 hh.1, LinearMap.mem_ker.1 hh.2]
+
+variable [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [FiniteDimensional ℂ X] [ContMDiffVectorBundle ∞ X G 𝓘(ℝ, CoordinateSpace n)]
+
+omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
+  [ContinuousFiberNorm W F] [ContinuousFiberNorm X G] in
+/-- **The harmonic sections of an elliptic Laplacian are finite-dimensional.** On a compact
+manifold, let `P`, `P'`, `Q`, `Q'` be classical pseudodifferential operators of order `m` between
+bundles with Hermitian fibres such that the Laplacian `P P' + Q' Q` is elliptic of order `2m`. Then
+the smooth sections `u` with `P' u = 0` and `Q u = 0` form a finite-dimensional complex vector
+space, since they lie in the kernel of the Laplacian, which has a parametrix. Unlike
+`TauCeti.finiteDimensional_ker_inf_ker_of_exact`, no formal adjointness is needed. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker
+    (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m) :
+    FiniteDimensional ℂ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) := by
+  obtain ⟨R, -, hR⟩ := hΔ.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
+    (comp_add_comp_mem_sectionClassicalPseudodifferentialOperators hP hP' hQ hQ')
+  have := finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
+    (hR 1).2 (by norm_num)
+  refine Submodule.finiteDimensional_of_le (S₂ := LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q))
+    fun h hh ↦ ?_
+  simp [LinearMap.mem_ker.1 hh.1, LinearMap.mem_ker.1 hh.2]
+
+end HermitianHarmonic
 
 end TauCeti
