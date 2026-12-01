@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.ConleyZehnder
 
 import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Crossing
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
@@ -37,9 +38,10 @@ This file proves the crossing form formula for the coordinate-free Conley–Zehn
 with the sign convention `CZ = -μ_RS` of the index. The crossings at the endpoints count one half
 and times that are not crossings contribute zero. In particular a path whose only crossing is a
 regular crossing at an interior time `t₀` has index `-sign Γ(Ψ, t₀)`
-(`TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_crossingForm_of_eq`); for instance a path of
-return maps `δ ↦ Ψ_δ(1)` crossing the eigenvalue `1` once, with a positive definite crossing form,
-has index minus the multiplicity of that eigenvalue.
+(`TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_crossingForm_of_unique_crossing`); for
+instance a path of return maps `δ ↦ Ψ_δ(1)` whose only crossing is at an interior time `δ₀`, with a
+positive definite crossing form there, has index minus the dimension of the space of fixed vectors
+of `Ψ_{δ₀}(1)` (the geometric multiplicity of the eigenvalue `1`).
 
 The proof reads the path in a symplectic basis `b`, in which the index is that of the path of
 matrices `[Ψ t]_b` (`TauCeti.SymplecticForm.conleyZehnderIndex_eq`), and applies the crossing
@@ -60,8 +62,9 @@ form of the matrices (`TauCeti.SymplecticForm.crossingFormIsometryEquivMatrix`).
 
 * `TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_crossingForm_add_finsum`: the crossing form
   formula for the Conley–Zehnder index of a path of linear symplectic maps with regular crossings.
-* `TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_crossingForm_of_eq`: a path with a single
-  crossing, at an interior time, has index minus the signature of its crossing form there.
+* `TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_crossingForm_of_unique_crossing`: a path
+  with a single crossing, at an interior time, has index minus the signature of its crossing form
+  there.
 
 ## References
 
@@ -118,27 +121,22 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] (ω : SymplecticForm V)
 vectors of its matrix in `b`. -/
 private def eigenspaceEquivKer (b : Basis ι ℝ V) (A : V →ₗ[ℝ] V) :
     End.eigenspace A 1 ≃ₗ[ℝ] LinearMap.ker (LinearMap.toMatrix b b A - 1).mulVecLin :=
-  b.equivFun.ofSubmodules _ _ <| by
-    ext x
-    obtain ⟨v, rfl⟩ := b.equivFun.surjective x
-    rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, End.mem_eigenspace_iff, one_smul,
-      LinearMap.mem_ker, Matrix.mulVecLin_apply, sub_mulVec, one_mulVec, sub_eq_zero,
-      Basis.equivFun_apply, LinearMap.toMatrix_mulVec_repr, ← Basis.equivFun_apply,
-      ← Basis.equivFun_apply, b.equivFun.injective.eq_iff]
+  (b.eigenspaceEquivKer A 1).trans (LinearEquiv.ofEq _ _ (by rw [one_smul]))
 
 private theorem coe_eigenspaceEquivKer (b : Basis ι ℝ V) (A : V →ₗ[ℝ] V)
-    (v : End.eigenspace A 1) : (eigenspaceEquivKer b A v : ι → ℝ) = b.repr v :=
-  (rfl)
+    (v : End.eigenspace A 1) : (eigenspaceEquivKer b A v : ι → ℝ) = b.repr v := by
+  simp [eigenspaceEquivKer]
 
 private theorem crossingForm_eigenspaceEquivKer {b : Basis (ι ⊕ ι) ℝ V}
     (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ) (A A' : V →ₗ[ℝ] V)
     (v : End.eigenspace A 1) :
     Matrix.crossingForm (LinearMap.toMatrix b b A - 1) (-(J ι ℝ * LinearMap.toMatrix b b A'))
       (eigenspaceEquivKer b A v) = ω.crossingForm A A' v := by
-  rw [Matrix.crossingForm_apply, crossingForm_apply, coe_eigenspaceEquivKer, neg_mulVec,
-    dotProduct_neg, ← mulVec_mulVec, LinearMap.toMatrix_mulVec_repr, ← hb,
-    ← LinearMap.BilinForm.apply_eq_dotProduct_toMatrix_mulVec]
-  exact ω.isAlt.neg_eq v (A' v)
+  -- In the basis `b` the symplectic form `ω` reads `x ⬝ᵥ J y`.
+  have hω (u w : V) : ω u w = b.repr u ⬝ᵥ J ι ℝ *ᵥ b.repr w :=
+    hb ▸ LinearMap.BilinForm.apply_eq_dotProduct_toMatrix_mulVec b ω.toBilinForm u w
+  simp [coe_eigenspaceEquivKer, neg_mulVec, ← mulVec_mulVec, LinearMap.toMatrix_mulVec_repr,
+    ← hω, ω.isAlt.neg_eq v (A' v)]
 
 /-- **The crossing form in a symplectic basis.** In a basis `b` in which `ω` has the matrix `J`,
 the coordinates of `b` are an isometry from the crossing form `v ↦ ω (A' v) v` of `A` and `A'` to
@@ -158,7 +156,7 @@ theorem crossingFormIsometryEquivMatrix_apply {b : Basis (ι ⊕ ι) ℝ V}
     (v : End.eigenspace A 1) :
     ((ω.crossingFormIsometryEquivMatrix hb A A' v : LinearMap.ker _) : ι ⊕ ι → ℝ) =
       b.equivFun v :=
-  (rfl)
+  coe_eigenspaceEquivKer b A v
 
 /-- The crossing forms of a linear map and of its matrix in a symplectic basis have the same
 signature. -/
@@ -234,7 +232,8 @@ read on `[0, 1]` as a function `f`, whose only crossing is at an interior time `
 with `t ∈ [0, 1]` has the eigenvalue `1`. If `f` has derivative `f' t₀` within `[0, 1]` at `t₀` and
 the crossing form `v ↦ ω (f' t₀ v) v` on the fixed vectors of `f t₀` is nondegenerate, then the
 Conley–Zehnder index of `Ψ` is minus the signature of this crossing form. -/
-theorem conleyZehnderIndex_eq_neg_crossingForm_of_eq {A B : V →L[ℝ] V} (Ψ : Path A B)
+theorem conleyZehnderIndex_eq_neg_crossingForm_of_unique_crossing {A B : V →L[ℝ] V}
+    (Ψ : Path A B)
     (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) {f : ℝ → V →L[ℝ] V} (hf : ∀ t : I, Ψ t = f t)
     {t₀ : ℝ} (ht₀ : t₀ ∈ Ioo (0 : ℝ) 1)
     (hcross : ∀ t ∈ Icc (0 : ℝ) 1, End.HasEigenvalue (f t : V →ₗ[ℝ] V) 1 → t = t₀)
