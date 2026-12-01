@@ -183,13 +183,6 @@ private theorem reflField_hyperplaneReflection
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, map_sub, Submodule.reflection_reflection]
   abel
 
-/-- The reflection in the boundary hyperplane maps each point of `H = {x | c₀ < ⟪x, ν⟫}` outside
-`H`. -/
-private theorem hyperplaneReflection_notMem (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
-    {x : EuclideanSpace ℝ ι} (hx : x ∈ H) : hyperplaneReflection ν c₀ x ∉ H := by
-  rw [hH, inner_hyperplaneReflection hν]
-  linarith [(hH x).1 hx]
-
 private theorem reflField_of_mem (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
     (D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) {x : EuclideanSpace ℝ ι}
     (hx : x ∈ H) : reflField ν c₀ H D x = D x := by
@@ -361,27 +354,6 @@ private theorem setAverage_ball_norm_rpow_eq (hν : ν ≠ 0) (hH : ∀ x, x ∈
     hGint, ← ball_inter_eq_setOf_lt_inner_inter_ball hH]
   exact setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
     (ae_of_all _ fun x hx => by rw [hmemH x hx.2])
-
-omit [DecidableEq ι] in
-/-- The ball average of `|G'|^γ`, for the odd reflection `G'` of `G ∈ L^γ(B(z, R) ∩ H)` across the
-hyperplane, is the half-ball average of `|G|^γ`. -/
-private theorem setAverage_ball_norm_indicator_sub_indicator_rpow_eq (hν : ν ≠ 0)
-    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) (hγ : 0 < γ)
-    {G : EuclideanSpace ℝ ι → ℝ}
-    (hG : MemLp G (ENNReal.ofReal γ) (volume.restrict (ball z R ∩ H))) :
-    ⨍ x in ball z R, ‖(H : Set (EuclideanSpace ℝ ι)).indicator G x -
-        (H : Set (EuclideanSpace ℝ ι)).indicator G (hyperplaneReflection ν c₀ x)‖ ^ γ =
-      ⨍ x in ball z R ∩ H, ‖G x‖ ^ γ := by
-  have hG' := memLp_indicator_sub_indicator_comp_hyperplaneReflection H.isOpen.measurableSet
-    measurableSet_ball (mapsTo_hyperplaneReflection_ball hz R) hG hG
-  rw [setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball hν hz (fun x => by
-      simp only [hyperplaneReflection_hyperplaneReflection]; rw [norm_sub_rev])
-    ((memLp_ofReal_iff_integrable_norm_rpow hγ hG'.aestronglyMeasurable).1 hG'),
-    ← ball_inter_eq_setOf_lt_inner_inter_ball hH]
-  exact setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
-    (ae_of_all _ fun x hx => by
-      simp [indicator_of_mem hx.2, indicator_of_notMem
-        (hyperplaneReflection_notMem (H := (H : Set _)) hν hH hx.2)])
 
 omit [DecidableEq ι] in
 /-- For `u ∈ W^{2,p}(H)` and `γ ≤ p`, the Hessian `D²u` lies in `L^γ` on `B(z, R) ∩ H`. -/
@@ -1088,6 +1060,29 @@ section Forcing
 variable {n : ℕ} {ν z τ : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}
   {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
+/-- The constant `2^(3(n+1)+4) (n+2) √(Λ/λ)^(n+2)` of the decay estimate for the Hessian of
+constant-coefficient solutions on balls,
+`setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_of_sum_mul_inner_eq_zero`, in
+dimension `n + 1`. -/
+private noncomputable def oscConst (n : ℕ) (lam Lam : ℝ) : ℝ :=
+  2 ^ (3 * Fintype.card (Fin (n + 1)) + 4) * (Fintype.card (Fin (n + 1)) + 1) *
+    √(Lam / lam) ^ (Fintype.card (Fin (n + 1)) + 1)
+
+private theorem oscConst_nonneg (n : ℕ) (lam Lam : ℝ) : 0 ≤ oscConst n lam Lam := by
+  unfold oscConst
+  positivity
+
+/-- The coefficient of the datum in the estimate with a right-hand side on one half-ball; `C` is a
+constant of the `W^{2,γ}` estimate for the Dirichlet problem on balls. -/
+private noncomputable def forcingConst (n : ℕ) (lam Lam γ C : ℝ) : ℝ :=
+  2 ^ γ * 2 ^ (γ - 1) * (oscConst n lam Lam ^ γ * 2 ^ (γ - 1) + 1) * C ^ γ
+
+private theorem forcingConst_nonneg (n : ℕ) (lam Lam γ : ℝ) {C : ℝ} (hC : 0 ≤ C) :
+    0 ≤ forcingConst n lam Lam γ C := by
+  have := oscConst_nonneg n lam Lam
+  unfold forcingConst
+  positivity
+
 /-- The bookkeeping of the estimate with a right-hand side on one ball. If
 `O ≤ 2^γ (2^(γ - 1) (Oh + k W))`, `Oh ≤ (K a)^γ Hh`, `Hh ≤ 2^(γ - 1) (Y + W)` and `W ≤ C^γ Φ`, with
 `0 ≤ a ≤ 1 ≤ k`, then `O ≤ (8 K a)^γ Y + 2^γ 2^(γ - 1) (K^γ 2^(γ - 1) + 1) C^γ k Φ`. -/
@@ -1169,12 +1164,9 @@ private theorem exists_setAverage_ball_inter_le_of_reflection_of_forcing {p : �
     (hG : MemLp G (ENNReal.ofReal γ) (volume.restrict (ball z R ∩ H))) (hs : 0 < s)
     (hsR : s ≤ R) :
     ∃ t : ℝ, ⨍ x in ball z s ∩ H, ‖Wkp.iteratedGradient 1 w x τ - t • ν‖ ^ γ ≤
-      (8 * (2 ^ (3 * Fintype.card (Fin (n + 1)) + 4) * (Fintype.card (Fin (n + 1)) + 1) *
-          √(LB / lB) ^ (Fintype.card (Fin (n + 1)) + 1)) * (s / R)) ^ γ * ‖τ‖ ^ γ *
+      (8 * oscConst n lB LB * (s / R)) ^ γ * ‖τ‖ ^ γ *
           (⨍ x in ball z R ∩ H, ‖Wkp.iteratedGradient 1 w x‖ ^ γ) +
-        ‖τ‖ ^ γ * (2 ^ γ * 2 ^ (γ - 1) * ((2 ^ (3 * Fintype.card (Fin (n + 1)) + 4) *
-          (Fintype.card (Fin (n + 1)) + 1) * √(LB / lB) ^ (Fintype.card (Fin (n + 1)) + 1)) ^ γ *
-            2 ^ (γ - 1) + 1) * C ^ γ * (R / s) ^ (n + 1) *
+        ‖τ‖ ^ γ * (forcingConst n lB LB γ C * (R / s) ^ (n + 1) *
           ⨍ x in ball z R ∩ H, ‖G x‖ ^ γ) := by
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
   have hR : 0 < R := hs.trans_le hsR
@@ -1189,7 +1181,7 @@ private theorem exists_setAverage_ball_inter_le_of_reflection_of_forcing {p : �
     rw [average_congr (g := fun x => ‖(H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator G x -
         (H : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator G (hyperplaneReflection ν c₀ x)‖ ^ γ)
         (heqV.mono fun x hx => by simp only [Matrix.contraction_apply, hx]),
-      setAverage_ball_norm_indicator_sub_indicator_rpow_eq hν hH hz hγ0 hG]
+      setAverage_ball_norm_indicator_sub_indicator_rpow_eq (H := (H : Set _)) hν hH hz hγ0 hG]
   -- The decay of the mean oscillation of `D²h`, and the comparison of the three Hessians.
   have hint : Integrable (fun x => ‖Wkp.iteratedGradient 1 h x - 0‖ ^ γ)
       (volume.restrict (ball z R)) := by
@@ -1205,11 +1197,13 @@ private theorem exists_setAverage_ball_inter_le_of_reflection_of_forcing {p : �
     (Lp.memLp _) (Lp.memLp _) hsplit
   rw [finrank_euclideanSpace_fin] at hT1
   rw [hVw] at hT2
-  have hb := le_rpow_mul_add_mul_of_le hγ.le (by positivity) (div_nonneg hs.le hR.le)
+  have hb := le_rpow_mul_add_mul_of_le (K := oscConst n lB LB) hγ.le (oscConst_nonneg n lB LB)
+    (div_nonneg hs.le hR.le)
     ((div_le_one hR).2 hsR) (one_le_pow₀ ((one_le_div hs).2 hsR))
     (average_nonneg fun _ => by positivity) (average_nonneg fun _ => by positivity) hT1 hdec
     hT2 hW
   refine ⟨t, ht.trans ((mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_)⟩
+  rw [forcingConst]
   ring
 
 /-- **The datum in sheared coordinates.** For the shear `L x = x + ⟪ν, x⟫ s` with `‖L‖ ≤ κ` and
@@ -1290,16 +1284,13 @@ private theorem exists_setAverage_ball_inter_le_of_le_of_forcing {p : ℝ≥0∞
     (hρ : 0 < ρ) (hsmall : ρ ≤ r / (1 + Lam / lam) ^ 2) :
     ∃ t : ℝ, ⨍ x in ball z ρ ∩ H, ‖Wkp.iteratedGradient 1 u x τ - t • ν‖ ^ γ ≤
       ((1 + Lam / lam) ^ (2 * Fintype.card (Fin (n + 1)) + 5) *
-        (8 * (2 ^ (3 * Fintype.card (Fin (n + 1)) + 4) * (Fintype.card (Fin (n + 1)) + 1) *
-          √((1 + Lam / lam) ^ Fintype.card (Fin (n + 1)) * (1 + Lam / lam) ^ 2 * Lam /
-            (1 * lam / (1 + Lam / lam) ^ 2)) ^ (Fintype.card (Fin (n + 1)) + 1))) *
+        (8 * oscConst n (1 * lam / (1 + Lam / lam) ^ 2)
+          ((1 + Lam / lam) ^ Fintype.card (Fin (n + 1)) * (1 + Lam / lam) ^ 2 * Lam)) *
           (ρ / r)) ^ γ * ‖τ‖ ^ γ * (⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ) +
         (1 + Lam / lam) ^ γ * (1 + Lam / lam) ^ Fintype.card (Fin (n + 1)) *
-          (‖τ‖ ^ γ * (2 ^ γ * 2 ^ (γ - 1) * ((2 ^ (3 * Fintype.card (Fin (n + 1)) + 4) *
-            (Fintype.card (Fin (n + 1)) + 1) *
-              √((1 + Lam / lam) ^ Fintype.card (Fin (n + 1)) * (1 + Lam / lam) ^ 2 * Lam /
-                (1 * lam / (1 + Lam / lam) ^ 2)) ^ (Fintype.card (Fin (n + 1)) + 1)) ^ γ *
-              2 ^ (γ - 1) + 1) * C ^ γ * (r / ρ) ^ (n + 1) *
+          (‖τ‖ ^ γ * (forcingConst n (1 * lam / (1 + Lam / lam) ^ 2)
+            ((1 + Lam / lam) ^ Fintype.card (Fin (n + 1)) * (1 + Lam / lam) ^ 2 * Lam) γ C *
+              (r / ρ) ^ (n + 1) *
             ((1 + Lam / lam) ^ Fintype.card (Fin (n + 1)) *
               ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ))) := by
   have hlam := hS.pos
@@ -1320,6 +1311,10 @@ private theorem exists_setAverage_ball_inter_le_of_le_of_forcing {p : ℝ≥0∞
   obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_reflection_of_forcing (by positivity) hB hBΛ
     hBR hC0 hγ hC hν hH hz' hτ hγp (hw0 hu0)
     (ae_sum_pullbackPrincipal_mul_inner_eq hs hH hκ hL hD heq) hFw (by positivity) hκρ
+  have hK := oscConst_nonneg n (1 * lam / (1 + Lam / lam) ^ 2)
+    ((1 + Lam / lam) ^ Fintype.card (Fin (n + 1)) * (1 + Lam / lam) ^ 2 * Lam)
+  have hFC := forcingConst_nonneg n (1 * lam / (1 + Lam / lam) ^ 2)
+    ((1 + Lam / lam) ^ Fintype.card (Fin (n + 1)) * (1 + Lam / lam) ^ 2 * Lam) γ hC0
   refine ⟨t, (setAverage_ball_inter_le_of_transvectionL hν hH hz hz' hτ hs hκ1 (by positivity) hL
     hLi hLt hM hzz hD (Lp.aestronglyMeasurable _) hγ.le hρ hκρ hint ht).trans ?_⟩
   -- The datum: `(r / κ) / (κ ρ) ≤ r / ρ`, and its mean in the sheared coordinates.
@@ -1329,6 +1324,23 @@ private theorem exists_setAverage_ball_inter_le_of_le_of_forcing {p : ℝ≥0∞
     exact div_le_div_of_nonneg_left hr.le hρ (by nlinarith)
   gcongr
   exact average_nonneg fun _ => by positivity
+
+/-- For `u ∈ W^{2,p}(H)`, `0 < γ` and `γ ≤ p`, the function `‖D²u‖^γ` is integrable on
+`B(z, r) ∩ H`, and a right-hand side `F = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` there lies in `L^γ`. -/
+private theorem integrableOn_and_memLp_of_sum_mul_inner_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {u : Wkp volume H p 2} {r γ : ℝ}
+    {F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hγ : 0 < γ) (hγp : ENNReal.ofReal γ ≤ p)
+    (heq : ∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, A i j *
+      ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+        F x) :
+    IntegrableOn (fun x => ‖Wkp.iteratedGradient 1 u x‖ ^ γ) (ball z r ∩ H) ∧
+      MemLp F (ENNReal.ofReal γ) (volume.restrict (ball z r ∩ H)) := by
+  have huγ := memLp_iteratedGradient_ball_inter (z := z) (R := r) (u := u) hγp
+  refine ⟨(memLp_ofReal_iff_integrable_norm_rpow hγ huγ.aestronglyMeasurable).1 huγ, ?_⟩
+  -- `F` is the image of `D²u` under the contraction with `A`.
+  exact MemLp.ae_eq (heq.mono fun x hx => by
+    simp only [Function.comp_apply, Matrix.contraction_apply]
+    exact hx) ((Matrix.contraction A).comp_memLp' huγ)
 
 /-- The bookkeeping of the constants of the estimate with a right-hand side: with `a ≤ b`, the bound
 `(a x)^γ T Y + Z`, where `Z ≤ D y T Φ`, is at most `(b^γ + D) x^γ T Y + (b^γ + D) y T Φ`. -/
@@ -1378,13 +1390,11 @@ theorem
         C * (ρ / r) ^ γ * ‖τ‖ ^ γ * (⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ) +
           C * (r / ρ) ^ (n + 1) * ‖τ‖ ^ γ * ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ := by
   -- For `λ ≤ 0` no matrix is uniformly elliptic with constants `λ, Λ`.
-  by_cases hlam : 0 < lam
-  swap
-  · exact ⟨1, one_pos, fun _ _ hA => absurd hA.pos hlam⟩
+  rcases le_or_gt lam 0 with hlam | hlam
+  · exact ⟨1, one_pos, fun _ _ hA => absurd hA.pos hlam.not_gt⟩
   have : Fact (1 ≤ ENNReal.ofReal γ) := ⟨ENNReal.one_le_ofReal.2 hγ.le⟩
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
-  -- `κ = 1 + Λ / λ` bounds the shear, and `Cb` is the constant of the Dirichlet problem on balls
-  -- for the pulled-back matrices.
+  -- `κ = 1 + Λ / λ` bounds the shear; `Cb` is the Dirichlet constant for the pulled-back matrices.
   obtain ⟨κ, hκ⟩ : ∃ κ : ℝ, κ = 1 + |Lam / lam| := ⟨_, rfl⟩
   have hκ1 : 1 ≤ κ := hκ ▸ le_add_of_nonneg_right (abs_nonneg _)
   have hκ0 : 0 < κ := zero_lt_one.trans_le hκ1
@@ -1392,38 +1402,25 @@ theorem
     exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball
     (n := n) (p := ENNReal.ofReal γ) (ENNReal.one_lt_ofReal.2 hγ) ENNReal.ofReal_ne_top
     (lam := 1 * lam / κ ^ 2) (by positivity) (κ ^ Fintype.card (Fin (n + 1)) * κ ^ 2 * Lam)
+  have hK := oscConst_nonneg n (1 * lam / κ ^ 2) (κ ^ Fintype.card (Fin (n + 1)) * κ ^ 2 * Lam)
+  have hFC := forcingConst_nonneg n (1 * lam / κ ^ 2)
+    (κ ^ Fintype.card (Fin (n + 1)) * κ ^ 2 * Lam) γ hCb0
   refine ⟨(κ ^ (2 * Fintype.card (Fin (n + 1)) + 5) *
-      (8 * (2 ^ (3 * Fintype.card (Fin (n + 1)) + 4) * (Fintype.card (Fin (n + 1)) + 1) *
-        √(κ ^ Fintype.card (Fin (n + 1)) * κ ^ 2 * Lam / (1 * lam / κ ^ 2)) ^
-          (Fintype.card (Fin (n + 1)) + 1)) + 1)) ^ γ +
+      (8 * oscConst n (1 * lam / κ ^ 2) (κ ^ Fintype.card (Fin (n + 1)) * κ ^ 2 * Lam) + 1)) ^ γ +
     κ ^ γ * κ ^ Fintype.card (Fin (n + 1)) *
-      (2 ^ γ * 2 ^ (γ - 1) * ((2 ^ (3 * Fintype.card (Fin (n + 1)) + 4) *
-        (Fintype.card (Fin (n + 1)) + 1) * √(κ ^ Fintype.card (Fin (n + 1)) * κ ^ 2 * Lam /
-          (1 * lam / κ ^ 2)) ^ (Fintype.card (Fin (n + 1)) + 1)) ^ γ * 2 ^ (γ - 1) + 1) *
-        Cb ^ γ) * κ ^ Fintype.card (Fin (n + 1)), by positivity, ?_⟩
+      forcingConst n (1 * lam / κ ^ 2) (κ ^ Fintype.card (Fin (n + 1)) * κ ^ 2 * Lam) γ Cb *
+        κ ^ Fintype.card (Fin (n + 1)), by positivity, ?_⟩
   intro p _ H A ν z τ c₀ r ρ u F hp hγp hA hν hH hz hτ hu0 heq hρ hρr
-  have hLam : 0 ≤ Lam := hA.upper_nonneg
-  have hκ' : κ = 1 + Lam / lam := by rw [hκ, abs_of_nonneg (div_nonneg hLam hlam.le)]
-  subst hκ'
+  obtain rfl : κ = 1 + Lam / lam := by rw [hκ, abs_of_nonneg (div_nonneg hA.upper_nonneg hlam.le)]
   have hr : 0 < r := hρ.trans_le hρr
   -- Only the symmetric part of `A` enters, since the weak Hessian is symmetric.
   have hS := hA.coefficientSymmetricPart.const_of_mem (mem_ball_self hr) univ
   have heqS := ae_sum_coefficientSymmetricPart_mul_inner_eq heq
-  -- `‖D²u‖^γ` is integrable on the half-ball, since `γ ≤ p`.
-  have huγ := memLp_iteratedGradient_ball_inter (z := z) (R := r) (u := u) hγp
-  have hint : IntegrableOn (fun x => ‖Wkp.iteratedGradient 1 u x‖ ^ γ) (ball z r ∩ H) :=
-    (memLp_ofReal_iff_integrable_norm_rpow hγ0 huγ.aestronglyMeasurable).1 huγ
-  -- The datum `F = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` lies in `L^γ` on the half-ball with `D²u`.
-  have hF : MemLp F (ENNReal.ofReal γ) (volume.restrict (ball z r ∩ H)) :=
-    MemLp.ae_eq (heq.mono fun x hx => by
-      simp only [Function.comp_apply, Matrix.contraction_apply]
-      exact hx) ((Matrix.contraction A).comp_memLp' huγ)
+  -- `‖D²u‖^γ` is integrable on the half-ball, and `F ∈ L^γ` there, since `γ ≤ p`.
+  obtain ⟨hint, hF⟩ := integrableOn_and_memLp_of_sum_mul_inner_eq hγ0 hγp heq
   have hY : 0 ≤ ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ :=
     average_nonneg fun _ => by positivity
   have hΦ : 0 ≤ ⨍ x in ball z r ∩ H, ‖F x‖ ^ γ := average_nonneg fun _ => by positivity
-  have hpow : (1 + Lam / lam) ^ (2 * Fintype.card (Fin (n + 1)) + 2) ≤
-      (1 + Lam / lam) ^ (2 * Fintype.card (Fin (n + 1)) + 5) :=
-    pow_le_pow_right₀ hκ1 (by omega)
   rcases le_or_gt ρ (r / (1 + Lam / lam) ^ 2) with hsmall | hlarge
   · obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_le_of_forcing hp hS
       (coefficientSymmetricPart_isSymm A) hCb0 hγ hCb hν hH hz hτ hγp hu0 heqS hF hint hρ hsmall
@@ -1437,9 +1434,10 @@ theorem
       ((Lp.aestronglyMeasurable _).mono_measure
         (Measure.restrict_mono inter_subset_right le_rfl)) hint).trans ?_
     exact (le_of_eq (add_zero _).symm).trans
-      (rpow_mul_mul_mul_add_le hγ0.le (by positivity) (hpow.trans (le_mul_of_one_le_right
-        (by positivity) (le_add_of_nonneg_left (by positivity)))) (by positivity)
-        (div_nonneg hρ.le hr.le) (by positivity) (by positivity) hY hΦ (by positivity))
+      (rpow_mul_mul_mul_add_le hγ0.le (by positivity) ((pow_le_pow_right₀ hκ1 (by omega)).trans
+        (le_mul_of_one_le_right (by positivity) (le_add_of_nonneg_left (by positivity))))
+        (by positivity) (div_nonneg hρ.le hr.le) (by positivity) (by positivity) hY hΦ
+        (by positivity))
 
 end Forcing
 
