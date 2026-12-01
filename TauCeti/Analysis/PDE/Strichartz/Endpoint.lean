@@ -97,8 +97,9 @@ transfers the bound from the finite sums of atoms to `F` and `G`.
 * `TauCeti.exists_enorm_integral_adjoint_le_of_endpoint`: the endpoint dual estimate.
 * `TauCeti.exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_endpoint`: the retarded
   endpoint estimate.
-* `TauCeti.integrable_adjoint_apply`: the dual integrands `t ↦ U(t)* F(t)` of an integrable `F`
-  are integrable.
+* `TauCeti.toReal_inv_holderConjugate_eq_of_endpoint` and
+  `TauCeti.lt_toReal_inv_and_toReal_inv_lt_and_eq_of_four_thirds`: the exponents of the endpoint
+  pair and of the `L^{4/3}_t` input.
 
 ## References
 
@@ -474,26 +475,6 @@ theorem tsum_enorm_setIntegral_timeShell_inter_dyadicLayer_le {σ : ℝ} (hσ : 
         exact tsum_two_rpow_neg_mul_abs_sub_le hσ.le (half_pos hδ) _
     _ = _ := by ring
 
-omit [NormedSpace ℝ E] [NormedSpace ℝ H] in
-/-- An energy bound `‖U(t)‖ₑ ≤ M` bounds the adjoints: `‖U(t)* v‖ ≤ M ‖v‖`. -/
-private theorem norm_adjoint_le {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ≥0} (hM : ∀ t, ‖U t‖ₑ ≤ M)
-    (t : ℝ) (v : Lp E 2 μ) : ‖((U t)†) v‖ ≤ M * ‖v‖ := by
-  have h := hM t
-  rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff M.coe_nonneg,
-    ← ContinuousLinearMap.adjoint.norm_map] at h
-  exact ((U t)†).le_of_opNorm_le h v
-
-omit [NormedSpace ℝ E] [NormedSpace ℝ H] in
-/-- The dual integrands of an integrable family are integrable: for bounded operators
-`U(t) : H → L²(X, μ)`, `‖U(t)‖ ≤ M`, depending measurably on `t`, and an integrable
-`F : ℝ → L²(X, μ)`, the function `t ↦ U(t)* F(t)` is integrable. -/
-theorem integrable_adjoint_apply {U : ℝ → H →L[𝕜] Lp E 2 μ} {M : ℝ≥0} (hM : ∀ t, ‖U t‖ₑ ≤ M)
-    (hUm : ∀ G : ℝ → Lp E 2 μ, AEStronglyMeasurable G →
-      AEStronglyMeasurable fun t ↦ ((U t)†) (G t))
-    {F : ℝ → Lp E 2 μ} (hF : Integrable F) : Integrable fun t ↦ ((U t)†) (F t) :=
-  (hF.norm.const_mul M).mono' (hUm _ hF.aestronglyMeasurable)
-    (ae_of_all _ fun t ↦ norm_adjoint_le hM t _)
-
 omit [NormedSpace ℝ H] in
 /-- The pairing of two families over a region `R` of times is at most the sum, over all pairs of
 dyadic layers, of the absolute values of the pairings of the layers over `R`. -/
@@ -536,9 +517,9 @@ private theorem enorm_setIntegral_inner_adjoint_le_tsum_tsum {U : ℝ → H →L
           (hUm _ (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
             hG.aestronglyMeasurable.dyadicLayer _)).comp_snd).restrict
     · refine (norm_inner_le_norm _ _).trans (mul_le_mul ?_ ?_ (norm_nonneg _) (by positivity))
-      · exact (norm_adjoint_le hM _ _).trans (mul_le_mul_of_nonneg_left
+      · exact (norm_adjoint_apply_le_of_enorm_le hM _ _).trans (mul_le_mul_of_nonneg_left
           (Lp.norm_sum_range_dyadicLayer_le two_ne_zero N (F z.1)) M.coe_nonneg)
-      · exact (norm_adjoint_le hM _ _).trans (mul_le_mul_of_nonneg_left
+      · exact (norm_adjoint_apply_le_of_enorm_le hM _ _).trans (mul_le_mul_of_nonneg_left
           (Lp.norm_sum_range_dyadicLayer_le two_ne_zero N (G z.2)) M.coe_nonneg)
     · exact ((((U z.1)†).continuous.tendsto _).comp
         (Lp.tendsto_sum_range_dyadicLayer ENNReal.ofNat_ne_top (F z.1))).inner
@@ -726,6 +707,35 @@ theorem exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_endpoint {σ :
   rw [integral_setIntegral_Iio_eq_setIntegral hφ.integrableOn]
   exact hC U hM hD hK hUm _ (measurableSet_lt measurable_fst measurable_snd) F G hF hG
 
+/-- The dual endpoint exponent: if `r` is the spatial exponent of the endpoint pair,
+`1 / 2 + σ / r = σ / 2`, its Hölder conjugate `r'` satisfies `1 / r' = (σ + 1) / (2σ)`, the
+exponent of the endpoint theorem. -/
+theorem toReal_inv_holderConjugate_eq_of_endpoint {σ : ℝ} {r r' : ℝ≥0∞} [r'.HolderConjugate r]
+    (hr : 2⁻¹ + σ * (r⁻¹).toReal = σ / 2) : r'.toReal⁻¹ = (σ + 1) / (2 * σ) := by
+  have hσ : σ ≠ 0 := fun h ↦ by rw [h] at hr; norm_num at hr
+  have h := congrArg ENNReal.toReal (ENNReal.HolderConjugate.inv_add_inv_eq_one r' r)
+  rw [ENNReal.toReal_add (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r' r))
+    (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r r')), ENNReal.toReal_one] at h
+  rw [← ENNReal.toReal_inv, show r'⁻¹.toReal = 1 - (r⁻¹).toReal by linarith]
+  field_simp
+  linear_combination (-2) * hr
+
+/-- The exponents of the `L^{4/3}_t` case of the endpoint theorem: for `σ > 1` and
+`1 / b = 1 / 2 + 1 / (4σ)`, the pair `(4 / 3, b)` is non-endpoint, `1 / 2 < 1 / b < (σ + 1) / (2σ)`
+and `3 / 4 = 1 + σ / 2 - σ / b`. -/
+theorem lt_toReal_inv_and_toReal_inv_lt_and_eq_of_four_thirds {σ : ℝ} (hσ : 1 < σ) {b : ℝ≥0∞}
+    (hb : b.toReal⁻¹ = 2⁻¹ + (4 * σ)⁻¹) :
+    2⁻¹ < b.toReal⁻¹ ∧ b.toReal⁻¹ < (σ + 1) / (2 * σ) ∧
+      ((4 / 3 : ℝ≥0) : ℝ≥0∞).toReal⁻¹ = 1 + σ / 2 - σ * b.toReal⁻¹ := by
+  have hσ0 : 0 < σ := by linarith
+  refine ⟨?_, ?_, ?_⟩ <;> rw [hb]
+  · linarith [inv_pos.2 (by positivity : 0 < 4 * σ)]
+  · field_simp
+    linarith
+  · norm_num
+    field_simp
+    ring
+
 /-- **The endpoint estimate on a region of times from an `L^{4/3}_t` estimate.** The case of
 `exists_enorm_setIntegral_inner_adjoint_le_of_endpoint` where the non-endpoint dual estimate is
 taken in `L^{4/3}_t L^b_x` with `1/b = 1/2 + 1/(4σ)`, the dual of the pair `(4, r₄)` on the
@@ -745,14 +755,8 @@ theorem exists_enorm_setIntegral_inner_adjoint_le_of_endpoint_of_four_thirds {σ
       ∀ R : Set (ℝ × ℝ), MeasurableSet R → ∀ F G : ℝ → Lp E 2 μ, Integrable F → Integrable G →
         ‖∫ z in R, ⟪((U z.1)†) (F z.1), ((U z.2)†) (G z.2)⟫_𝕜 ∂(volume.prod volume)‖ₑ ≤
           C * eLpNorm (fun s ↦ eLpNorm (F s) r' μ) 2 * eLpNorm (fun t ↦ eLpNorm (G t) r' μ) 2 := by
-  have hσ0 : 0 < σ := by linarith
-  refine exists_enorm_setIntegral_inner_adjoint_le_of_endpoint hσ ?_ ?_ ?_ hr' A M K <;> rw [hb]
-  · linarith [inv_pos.2 (by positivity : 0 < 4 * σ)]
-  · field_simp
-    linarith
-  · norm_num
-    field_simp
-    ring
+  obtain ⟨hb₁, hb₂, hp⟩ := lt_toReal_inv_and_toReal_inv_lt_and_eq_of_four_thirds hσ hb
+  exact exists_enorm_setIntegral_inner_adjoint_le_of_endpoint hσ hb₁ hb₂ hp hr' A M K
 
 end Shell
 

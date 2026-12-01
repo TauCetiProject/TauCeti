@@ -245,20 +245,6 @@ private theorem toReal_inv_eq_of_endpoint {n : ℝ} (hn : 1 < n)
   field_simp
   linarith
 
-/-- At the endpoint `1 + (n - 1) / r = (n - 1) / 2`, the Hölder conjugate `r'` of `r` satisfies
-`1 / r' = ((n - 1) / 2 + 1) / (2 ((n - 1) / 2))`, the exponent of the abstract endpoint theorem
-with `σ = (n - 1) / 2`. -/
-private theorem toReal_inv_holderConjugate_eq_of_endpoint {n : ℝ}
-    (hr : 1 + (n - 1) * (r⁻¹).toReal = (n - 1) / 2) :
-    r'.toReal⁻¹ = ((n - 1) / 2 + 1) / (2 * ((n - 1) / 2)) := by
-  have hn : n - 1 ≠ 0 := fun h ↦ by rw [h] at hr; norm_num at hr
-  have h := congrArg ENNReal.toReal (ENNReal.HolderConjugate.inv_add_inv_eq_one r' r)
-  rw [ENNReal.toReal_add (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r' r))
-    (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r r')), ENNReal.toReal_one] at h
-  rw [← ENNReal.toReal_inv, show r'⁻¹.toReal = 1 - (r⁻¹).toReal by linarith]
-  field_simp
-  linear_combination -2 * hr
-
 /-- The endpoint exponent `r = 2 (n - 1) / (n - 3)` of the wave equation in dimension `n > 3`,
 given by `1 + (n - 1) / r = (n - 1) / 2`, satisfies `2 ≤ r < ∞`. -/
 theorem two_le_and_ne_top_of_waveEndpoint {n : ℝ} (hn : 3 < n)
@@ -365,7 +351,8 @@ private theorem exists_enorm_setIntegral_inner_adjoint_halfWavePropagator_mul_co
     (𝕜 := ℂ) (H := Lp ℂ 2 (volume : Measure E)) (E := ℂ) (μ := (volume : Measure E))
     (σ := (n - 1) / 2) (b := (ENNReal.ofReal (2⁻¹ + (2 * (n - 1))⁻¹))⁻¹) (r' := r')
     (by linarith) (by rw [hbinv]; ring)
-    (toReal_inv_holderConjugate_eq_of_endpoint hr) A B.toNNReal K
+    (toReal_inv_holderConjugate_eq_of_endpoint (r := r) (by linear_combination hr / 2))
+    A B.toNNReal K
   refine ⟨C, fun j m hm R hR F G hF hG ↦ ?_⟩
   have hV (t : ℝ) (g : Lp ℂ 2 (volume : Measure E)) :
       ((halfWavePropagator ℂ (((2 : ℝ) ^ j) ^ ((n + 1) / (n - 1)) * t) ∘L

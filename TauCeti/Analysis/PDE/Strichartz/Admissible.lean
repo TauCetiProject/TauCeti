@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Strichartz.Endpoint
 public import TauCeti.Analysis.PDE.Strichartz.Retarded
 public import TauCeti.Analysis.PDE.Strichartz.TTStar
-import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -57,15 +56,18 @@ The three regimes of the time exponent are handled by the existing engines.
 * **`2 < q < ∞`.** This decay is the input of the `TT*` argument with the Hardy–Littlewood–Sobolev
   inequality (`TauCeti.exists_enorm_integral_adjoint_le`).
 * **`q = ∞`.** Admissibility forces `r = 2`, and the energy estimate with Minkowski's inequality in
-  time gives the bound (`TauCeti.enorm_integral_adjoint_le_eLpNorm_one`).
+  time gives the bound (`TauCeti.enorm_integral_adjoint_le_eLpNorm_one_of_enorm_le`).
 * **`q = 2`.** Admissibility forces `σ > 1` and the endpoint exponent `1 / r' = (σ + 1) / (2σ)`.
   The endpoint theorem of Keel and Tao
   (`TauCeti.exists_enorm_setIntegral_inner_adjoint_le_of_endpoint_of_four_thirds`) needs a
   non-endpoint dual estimate as an input; the `TT*` argument supplies it at the admissible pair
   `(4, r₄)`, `1 / r₄ = 1 / 2 - 1 / (4σ)`. This gives the endpoint bilinear estimate on every
-  region of times (`TauCeti.exists_enorm_setIntegral_inner_adjoint_le_of_dispersive`).
+  region of times (`TauCeti.exists_enorm_setIntegral_inner_adjoint_le_of_dispersive`), and with
+  the same input the endpoint dual estimate
+  (`TauCeti.exists_enorm_integral_adjoint_le_of_endpoint`).
 
-For the retarded estimate, two endpoint pairs are the bilinear estimate on the region `s < t`;
+For the retarded estimate, two endpoint pairs are the retarded endpoint estimate
+(`TauCeti.exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_endpoint`);
 otherwise the time exponents satisfy `q₁' < q`, and the Christ–Kiselev lemma
 (`TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le_of_holderConjugate`) passes the product
 of the two dual estimates to that region.
@@ -120,6 +122,8 @@ theorem eLpNorm_apply_adjoint_le_of_dispersive {U : ℝ → H →L[ℂ] Lp ℂ 2
     exact hD s t hst f
   refine (((U s).comp ((U t)†)).eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm h₀ h₁ hr g
     hg).trans_eq ?_
+  -- With `θ = 2 / r`, split `(A |s - t| ^ (-σ)) ^ (1 - θ) (M ^ 2) ^ θ` into
+  -- `A ^ (1 - θ) M ^ (2θ) |s - t| ^ (-σ (1 - θ))` in `ℝ≥0`, then cast to `ℝ≥0∞`.
   rw [NNReal.mul_rpow, ← NNReal.rpow_mul, ← NNReal.rpow_natCast, ← NNReal.rpow_mul,
     ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_rpow_of_ne_zero hst',
     ← eNorm_eq_nnNorm]
@@ -179,6 +183,39 @@ private theorem exists_enorm_integral_adjoint_le_of_two_lt (hσ : 0 < σ) {p q :
   exact hC U B (fun s t hst g ↦ eLpNorm_apply_adjoint_le_of_admissible hσ
     (zero_lt_two.trans hq) hqr hM hD hst g) F hF
 
+/-- The non-endpoint input of the endpoint theorem from the energy and dispersive estimates: for
+`σ > 1`, the `TT*` argument at the admissible pair `(4, r₄)`, `1 / r₄ = 1 / 2 - 1 / (4σ)`, gives
+the dual estimate in `L^{4/3}_t L^b_x`, `1 / b = 1 / 2 + 1 / (4σ)`. -/
+private theorem exists_enorm_integral_adjoint_le_four_thirds (hσ : 1 < σ) (A M : ℝ≥0) :
+    ∃ b : ℝ≥0∞, b.toReal⁻¹ = 2⁻¹ + (4 * σ)⁻¹ ∧ ∃ K : ℝ≥0, ∀ U : ℝ → H →L[ℂ] Lp ℂ 2 μ,
+      (∀ t, ‖U t‖ₑ ≤ M) →
+      (∀ s t, s ≠ t → ∀ g : Lp ℂ 2 μ,
+        eLpNorm (U s (((U t)†) g)) ∞ μ ≤ A * ‖s - t‖ₑ ^ (-σ) * eLpNorm g 1 μ) →
+      ∀ G : ℝ → Lp ℂ 2 μ, AEStronglyMeasurable G → Integrable (fun t ↦ ((U t)†) (G t)) →
+        ‖∫ t, ((U t)†) (G t)‖ₑ ≤
+          K * eLpNorm (fun t ↦ eLpNorm (G t) b μ) ((4 / 3 : ℝ≥0) : ℝ≥0∞) := by
+  have hσ0 : 0 < σ := zero_lt_one.trans hσ
+  have hxp : 0 ≤ 2⁻¹ + (4 * σ)⁻¹ := by positivity
+  have hxm : 0 ≤ 2⁻¹ - (4 * σ)⁻¹ := by
+    rw [sub_nonneg]
+    exact inv_anti₀ two_pos (by linarith)
+  -- The non-endpoint admissible pair `(4, r₄)`, `1 / r₄ = 1/2 - 1/(4σ)`, with dual exponent `b`.
+  set r₄ : ℝ≥0∞ := (ENNReal.ofReal (2⁻¹ - (4 * σ)⁻¹))⁻¹
+  set b : ℝ≥0∞ := (ENNReal.ofReal (2⁻¹ + (4 * σ)⁻¹))⁻¹
+  have : b.HolderConjugate r₄ := ENNReal.holderConjugate_iff.2 (by
+    rw [inv_inv, inv_inv, ← ENNReal.ofReal_add hxp hxm, add_add_sub_cancel]
+    norm_num)
+  have hqr : ((4 : ℝ≥0) : ℝ)⁻¹ + σ * (r₄⁻¹).toReal = σ / 2 := by
+    rw [inv_inv, ENNReal.toReal_ofReal hxm]
+    push_cast
+    field_simp
+    ring
+  obtain ⟨K, hK⟩ := exists_enorm_integral_adjoint_le_of_two_lt (H := H) (μ := μ) (r := r₄)
+    (r' := b) hσ0 (p := 4 / 3) (by norm_num : (2 : ℝ≥0) < 4)
+    (by rw [← NNReal.holderConjugate_coe_iff, Real.holderConjugate_iff]; norm_num) hqr A M
+  refine ⟨b, by rw [ENNReal.toReal_inv, inv_inv, ENNReal.toReal_ofReal hxp], K,
+    fun U hM hD G hG _ ↦ hK U hM hD G hG⟩
+
 /-- **The endpoint bilinear estimate from the energy and dispersive estimates.** Let `σ > 1` and
 let `r'` be the dual endpoint exponent, `1 / r' = (σ + 1) / (2σ)`. There is `C`, depending only on
 `σ`, `A` and `M`, such that for all bounded operators `U(t) : H → L²(X, μ)`, `‖U(t)‖ ≤ M`,
@@ -201,73 +238,29 @@ theorem exists_enorm_setIntegral_inner_adjoint_le_of_dispersive (hσ : 1 < σ)
       ∀ R : Set (ℝ × ℝ), MeasurableSet R → ∀ F G : ℝ → Lp ℂ 2 μ, Integrable F → Integrable G →
         ‖∫ z in R, ⟪((U z.1)†) (F z.1), ((U z.2)†) (G z.2)⟫_ℂ ∂(volume.prod volume)‖ₑ ≤
           C * eLpNorm (fun s ↦ eLpNorm (F s) r' μ) 2 * eLpNorm (fun t ↦ eLpNorm (G t) r' μ) 2 := by
-  have hσ0 : 0 < σ := zero_lt_one.trans hσ
-  have hxp : 0 ≤ 2⁻¹ + (4 * σ)⁻¹ := by positivity
-  have hxm : 0 ≤ 2⁻¹ - (4 * σ)⁻¹ := by
-    rw [sub_nonneg]
-    exact inv_anti₀ two_pos (by linarith)
-  -- The non-endpoint admissible pair `(4, r₄)`, `1 / r₄ = 1/2 - 1/(4σ)`, with dual exponent `b`.
-  set r₄ : ℝ≥0∞ := (ENNReal.ofReal (2⁻¹ - (4 * σ)⁻¹))⁻¹
-  set b : ℝ≥0∞ := (ENNReal.ofReal (2⁻¹ + (4 * σ)⁻¹))⁻¹
-  have : b.HolderConjugate r₄ := ENNReal.holderConjugate_iff.2 (by
-    rw [inv_inv, inv_inv, ← ENNReal.ofReal_add hxp hxm, add_add_sub_cancel]
-    norm_num)
-  have hqr : ((4 : ℝ≥0) : ℝ)⁻¹ + σ * (r₄⁻¹).toReal = σ / 2 := by
-    rw [inv_inv, ENNReal.toReal_ofReal hxm]
-    push_cast
-    field_simp
-    ring
-  obtain ⟨K, hK⟩ := exists_enorm_integral_adjoint_le_of_two_lt (H := H) (μ := μ) (r := r₄)
-    (r' := b) hσ0 (p := 4 / 3) (by norm_num : (2 : ℝ≥0) < 4)
-    (by rw [← NNReal.holderConjugate_coe_iff, Real.holderConjugate_iff]; norm_num) hqr A M
-  have hb : b.toReal⁻¹ = 2⁻¹ + (4 * σ)⁻¹ := by
-    rw [ENNReal.toReal_inv, inv_inv, ENNReal.toReal_ofReal hxp]
+  obtain ⟨b, hb, K, hK⟩ := exists_enorm_integral_adjoint_le_four_thirds (H := H) (μ := μ) hσ A M
   obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_endpoint_of_four_thirds
     (𝕜 := ℂ) (H := H) (μ := μ) (E := ℂ) hσ hb hr' A M K
-  exact ⟨C, fun U hM hD hUm ↦ hC U hM hD (fun G hG _ ↦ hK U hM hD G hG) hUm⟩
+  exact ⟨C, fun U hM hD hUm ↦ hC U hM hD (hK U hM hD) hUm⟩
 
-/-- The spatial exponent of an admissible pair `1 / q + σ / r = σ / 2` with `q = 2` is the endpoint
-exponent: its Hölder conjugate is `1 / r' = (σ + 1) / (2σ)`. -/
-private theorem toReal_inv_eq_of_admissible_two (hσ : 0 < σ)
-    (hqr : ((2 : ℝ≥0∞)⁻¹).toReal + σ * (r⁻¹).toReal = σ / 2) :
-    r'.toReal⁻¹ = (σ + 1) / (2 * σ) := by
-  have h := congrArg ENNReal.toReal (ENNReal.HolderConjugate.inv_add_inv_eq_one r' r)
-  rw [ENNReal.toReal_add (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r' r))
-    (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero r r')), ENNReal.toReal_one] at h
-  rw [ENNReal.toReal_inv, ENNReal.toReal_ofNat] at hqr
-  rw [← ENNReal.toReal_inv]
-  field_simp
-  nlinarith
-
-/-- The dual estimate at the energy pair `(∞, 2)`: the energy estimate `‖U(t)‖ ≤ M` and Minkowski's
-inequality in time give `‖∫ U(s)* F(s) ds‖ ≤ M ‖F‖_{L¹_t L²_x}`. -/
-private theorem enorm_integral_adjoint_le_eLpNorm_one_of_enorm_le {U : ℝ → H →L[ℂ] Lp ℂ 2 μ}
-    (hM : ∀ t, ‖U t‖ₑ ≤ M) {F : ℝ → Lp ℂ 2 μ} (hF : AEStronglyMeasurable F) :
-    ‖∫ s, ((U s)†) (F s)‖ₑ ≤ M * eLpNorm (fun s ↦ eLpNorm (F s) 2 μ) 1 := by
-  have hU (t : ℝ) (g : Lp ℂ 2 μ) :
-      eLpNorm (U t (((U t)†) g)) 2 μ ≤ (M : ℝ≥0∞) ^ 2 * eLpNorm g 2 μ := by
-    rw [← Lp.eNorm_def, ← Lp.eNorm_def, sq, mul_assoc]
-    calc _ ≤ ‖U t‖ₑ * ‖((U t)†) g‖ₑ := (U t).le_opENorm _
-      _ ≤ M * (M * ‖g‖ₑ) := by
-          gcongr
-          · exact hM t
-          · refine (((U t)†).le_opENorm g).trans ?_
-            gcongr
-            rw [← ofReal_norm, ContinuousLinearMap.adjoint.norm_map, ofReal_norm]
-            exact hM t
-  refine (enorm_integral_adjoint_le_eLpNorm_one hU hF).trans_eq ?_
-  rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-  norm_num
+/-- Two admissible pairs `1 / q + σ / r = σ / 2` with the same time exponent `q` have the same
+spatial exponent. -/
+private theorem eq_of_admissible (hσ : 0 < σ) {q r₁ : ℝ≥0∞} (hr : r ≠ 0) (hr₁ : r₁ ≠ 0)
+    (hqr : (q⁻¹).toReal + σ * (r⁻¹).toReal = σ / 2)
+    (hqr₁ : (q⁻¹).toReal + σ * (r₁⁻¹).toReal = σ / 2) : r = r₁ :=
+  inv_injective ((ENNReal.toReal_eq_toReal_iff' (ENNReal.inv_ne_top.2 hr)
+    (ENNReal.inv_ne_top.2 hr₁)).1 (mul_left_cancel₀ hσ.ne' (by linarith)))
 
 /-- **The dual Strichartz estimate at every admissible pair.** Let `σ > 0`, and let `(q, r)` be
 `σ`-admissible, `2 ≤ q ≤ ∞` and `1 / q + σ / r = σ / 2`, with `σ > 1` when `q = 2`; let `p` and
 `r'` be the Hölder conjugates of `q` and `r`. There is `C`, depending only on these exponents and on
 `A` and `M`, such that for all bounded operators `U(t) : H → L²(X, μ)`, `‖U(t)‖ ≤ M`, depending
 measurably on `t`, with the dispersive estimate `‖U(s) U(t)* g‖_∞ ≤ A |s - t| ^ (-σ) ‖g‖₁` for
-`s ≠ t`, and every almost everywhere strongly measurable `F : ℝ → L²(X, μ)` for which
-`s ↦ U(s)* F(s)` is integrable,
+`s ≠ t`, and every almost everywhere strongly measurable `F : ℝ → L²(X, μ)`,
 
 `‖∫ U(s)* F(s) ds‖ ≤ C ‖F‖_{L^p_t L^{r'}_x}`.
+
+No integrability of `s ↦ U(s)* F(s)` is assumed: without it the Bochner integral is `0`.
 
 For `q = ∞` the pair is the energy pair `(∞, 2)`, for `2 < q < ∞` this is the `TT*` argument, and
 for `q = 2` the endpoint estimate of Keel and Tao. -/
@@ -279,32 +272,30 @@ theorem exists_enorm_integral_adjoint_le_of_dispersive (hσ : 0 < σ) {p q : ℝ
         eLpNorm (U s (((U t)†) g)) ∞ μ ≤ A * ‖s - t‖ₑ ^ (-σ) * eLpNorm g 1 μ) →
       (∀ G : ℝ → Lp ℂ 2 μ, AEStronglyMeasurable G →
         AEStronglyMeasurable fun t ↦ ((U t)†) (G t)) →
-      ∀ F : ℝ → Lp ℂ 2 μ, AEStronglyMeasurable F → Integrable (fun s ↦ ((U s)†) (F s)) →
+      ∀ F : ℝ → Lp ℂ 2 μ, AEStronglyMeasurable F →
         ‖∫ s, ((U s)†) (F s)‖ₑ ≤ C * eLpNorm (fun s ↦ eLpNorm (F s) r' μ) p := by
   rcases hq.eq_or_lt with rfl | hq
-  · -- The endpoint `q = 2`: `TT*` applied to the bilinear estimate on the whole plane.
+  · -- The endpoint `q = 2`: the theorem of Keel and Tao with the `L^{4/3}_t` input.
     obtain rfl : p = 2 := ENNReal.HolderConjugate.unique 2 p 2
-    obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_dispersive (H := H) (μ := μ)
-      (r' := r') (hq2 rfl) (toReal_inv_eq_of_admissible_two (r := r) hσ hqr) A M
-    refine ⟨NNReal.sqrt C, fun U hM hD hUm F hF hUF ↦
-      enorm_integral_adjoint_le_of_forall_integrable (fun F hF ↦ ?_) hF hUF⟩
-    refine enorm_integral_le_sqrt_mul_of_enorm_integral_inner_le (𝕜 := ℂ)
-      (integrable_adjoint_apply hM hUm hF) ?_
-    have h := hC U hM hD hUm Set.univ MeasurableSet.univ F F hF hF
-    rwa [Measure.restrict_univ] at h
+    rw [ENNReal.toReal_inv, ENNReal.toReal_ofNat] at hqr
+    obtain ⟨b, hb, K, hK⟩ := exists_enorm_integral_adjoint_le_four_thirds (H := H) (μ := μ)
+      (hq2 rfl) A M
+    obtain ⟨hb₁, hb₂, hp⟩ := lt_toReal_inv_and_toReal_inv_lt_and_eq_of_four_thirds (hq2 rfl) hb
+    obtain ⟨C, hC⟩ := exists_enorm_integral_adjoint_le_of_endpoint (𝕜 := ℂ) (H := H) (μ := μ)
+      (E := ℂ) (r' := r') (hq2 rfl) hb₁ hb₂ hp (toReal_inv_holderConjugate_eq_of_endpoint hqr) A M K
+    refine ⟨C, fun U hM hD hUm F hF ↦ ?_⟩
+    by_cases hUF : Integrable fun s ↦ ((U s)†) (F s)
+    · exact enorm_integral_adjoint_le_of_forall_integrable (hC U hM hD (hK U hM hD) hUm) hF hUF
+    · simp [integral_undef hUF]
   rcases eq_or_ne q ∞ with rfl | hqtop
   · -- The energy pair `(∞, 2)`: Minkowski's inequality in time.
     obtain rfl : p = 1 := ENNReal.HolderConjugate.unique ∞ p 1
-    obtain rfl : r = 2 := by
-      rw [ENNReal.inv_top, ENNReal.toReal_zero, zero_add] at hqr
-      have h2 : ((2 : ℝ≥0∞)⁻¹).toReal = 2⁻¹ := by norm_num
-      have h : (r⁻¹).toReal = ((2 : ℝ≥0∞)⁻¹).toReal := by
-        rw [h2]
-        exact mul_left_cancel₀ hσ.ne' (by linarith)
-      exact inv_injective ((ENNReal.toReal_eq_toReal_iff' (ENNReal.inv_ne_top.2
-        (ENNReal.HolderConjugate.ne_zero r r')) (by simp)).1 h)
+    obtain rfl : r = 2 := eq_of_admissible hσ (ENNReal.HolderConjugate.ne_zero r r') two_ne_zero
+      hqr (by
+        rw [ENNReal.inv_top, ENNReal.toReal_zero, ENNReal.toReal_inv, ENNReal.toReal_ofNat]
+        ring)
     obtain rfl : r' = 2 := ENNReal.HolderConjugate.unique 2 r' 2
-    exact ⟨M, fun U hM _ _ F hF _ ↦ enorm_integral_adjoint_le_eLpNorm_one_of_enorm_le hM hF⟩
+    exact ⟨M, fun U hM _ _ F hF ↦ enorm_integral_adjoint_le_eLpNorm_one_of_enorm_le hM hF⟩
   · -- The non-endpoint pairs `2 < q < ∞`.
     lift q to ℝ≥0 using hqtop
     have hp : p ≠ ∞ := (ENNReal.HolderConjugate.ne_top_iff_ne_one p q).2 fun h ↦ by
@@ -314,7 +305,7 @@ theorem exists_enorm_integral_adjoint_le_of_dispersive (hσ : 0 < σ) {p q : ℝ
     rw [ENNReal.toReal_inv, ENNReal.coe_toReal] at hqr
     obtain ⟨C, hC⟩ := exists_enorm_integral_adjoint_le_of_two_lt (H := H) (μ := μ) (r := r)
       (r' := r') hσ (by exact_mod_cast hq) (ENNReal.holderConjugate_coe_iff.1 ‹_›) hqr A M
-    exact ⟨C, fun U hM hD _ F hF _ ↦ hC U hM hD F hF⟩
+    exact ⟨C, fun U hM hD _ F hF ↦ hC U hM hD F hF⟩
 
 /-- **The homogeneous Strichartz estimate at every admissible pair**, in weak form. Under the
 hypotheses of `TauCeti.exists_enorm_integral_adjoint_le_of_dispersive`, there is `C` such that for
@@ -343,15 +334,8 @@ theorem exists_enorm_integral_inner_apply_le_of_dispersive (hσ : 0 < σ) {p q :
   calc _ ≤ ‖f‖ₑ * ‖∫ t, ((U t)†) (G t)‖ₑ := eNorm_inner_le_eNorm _ _
     _ ≤ ‖f‖ₑ * (C * eLpNorm (fun t ↦ eLpNorm (G t) r' μ) p) := by
         gcongr
-        exact hC U hM hD hUm G hG hUG
+        exact hC U hM hD hUm G hG
     _ = _ := by ring
-
-/-- Two admissible pairs `1 / 2 + σ / r = σ / 2` at the endpoint have the same spatial exponent. -/
-private theorem eq_of_admissible_two (hσ : 0 < σ) {r₁ : ℝ≥0∞} (hr : r ≠ 0) (hr₁ : r₁ ≠ 0)
-    (hqr : ((2 : ℝ≥0∞)⁻¹).toReal + σ * (r⁻¹).toReal = σ / 2)
-    (hqr₁ : ((2 : ℝ≥0∞)⁻¹).toReal + σ * (r₁⁻¹).toReal = σ / 2) : r = r₁ :=
-  inv_injective ((ENNReal.toReal_eq_toReal_iff' (ENNReal.inv_ne_top.2 hr)
-    (ENNReal.inv_ne_top.2 hr₁)).1 (mul_left_cancel₀ hσ.ne' (by linarith)))
 
 /-- **The retarded Strichartz estimate for any two admissible pairs**, in weak form. Let `σ > 0`
 and let `(q, r)` and `(q₁, r₁)` be `σ`-admissible, `2 ≤ q, q₁ ≤ ∞`, `1 / q + σ / r = σ / 2` and
@@ -387,17 +371,17 @@ theorem exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_dispersive (h�
     obtain ⟨rfl, rfl⟩ := h22
     obtain rfl : p = 2 := ENNReal.HolderConjugate.unique 2 p 2
     obtain rfl : p₁ = 2 := ENNReal.HolderConjugate.unique 2 p₁ 2
-    obtain rfl : r = r₁ := eq_of_admissible_two hσ (ENNReal.HolderConjugate.ne_zero r r')
+    obtain rfl : r = r₁ := eq_of_admissible hσ (ENNReal.HolderConjugate.ne_zero r r')
       (ENNReal.HolderConjugate.ne_zero r₁ r₁') hqr hqr₁
     obtain rfl : r' = r₁' := ENNReal.HolderConjugate.unique r r' r₁'
-    obtain ⟨C, hC⟩ := exists_enorm_setIntegral_inner_adjoint_le_of_dispersive (H := H) (μ := μ)
-      (r' := r') (hq2 rfl) (toReal_inv_eq_of_admissible_two (r := r) hσ hqr) A M
-    refine ⟨C, fun U hM hD hUm F G hF hG ↦ ?_⟩
-    have hφ : Integrable (fun z : ℝ × ℝ ↦ ⟪((U z.1)†) (F z.1), ((U z.2)†) (G z.2)⟫_ℂ)
-        (volume.prod volume) :=
-      (integrable_adjoint_apply hM hUm hF).inner_fst_snd (integrable_adjoint_apply hM hUm hG)
-    rw [integral_setIntegral_Iio_eq_setIntegral hφ.integrableOn]
-    exact hC U hM hD hUm _ (measurableSet_lt measurable_fst measurable_snd) F G hF hG
+    rw [ENNReal.toReal_inv, ENNReal.toReal_ofNat] at hqr
+    obtain ⟨b, hb, K, hK⟩ := exists_enorm_integral_adjoint_le_four_thirds (H := H) (μ := μ)
+      (hq2 rfl) A M
+    obtain ⟨hb₁, hb₂, hp⟩ := lt_toReal_inv_and_toReal_inv_lt_and_eq_of_four_thirds (hq2 rfl) hb
+    obtain ⟨C, hC⟩ := exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_endpoint (𝕜 := ℂ)
+      (H := H) (μ := μ) (E := ℂ) (r' := r') (hq2 rfl) hb₁ hb₂ hp
+      (toReal_inv_holderConjugate_eq_of_endpoint hqr) A M K
+    exact ⟨C, fun U hM hD hUm ↦ hC U hM hD (hK U hM hD) hUm⟩
   -- Otherwise `q₁' < q`, and the Christ–Kiselev lemma applies to the two dual estimates.
   have h2 : 2 < q ∨ 2 < q₁ := by
     rw [not_and_or] at h22
@@ -410,7 +394,8 @@ theorem exists_enorm_integral_setIntegral_Iio_inner_adjoint_le_of_dispersive (h�
     fun U hM hD hUm F G hF hG ↦ ?_⟩
   rw [ENNReal.coe_mul, ENNReal.coe_mul]
   exact enorm_integral_setIntegral_Iio_inner_adjoint_le_of_holderConjugate hq hq₁ h2
-    (hC₁ U hM hD hUm) (hC U hM hD hUm) hF.aestronglyMeasurable hG.aestronglyMeasurable
+    (fun F hF _ ↦ hC₁ U hM hD hUm F hF) (fun G hG _ ↦ hC U hM hD hUm G hG)
+    hF.aestronglyMeasurable hG.aestronglyMeasurable
     (integrable_adjoint_apply hM hUm hF) (integrable_adjoint_apply hM hUm hG)
 
 end TauCeti
