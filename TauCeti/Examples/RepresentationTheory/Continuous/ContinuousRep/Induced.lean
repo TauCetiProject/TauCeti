@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Coinduced
 public import TauCeti.NumberTheory.Padics.PadicIntegers
 import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.RepresentationTheory.Induction.TrivialSubgroup
 
 /-!
 # Checks for continuous induction from open subgroups
@@ -17,9 +17,9 @@ see `TauCeti.ContinuousRep.indTrivialEquiv_ind` and `TauCeti.ContinuousRep.finra
 The checks here show that the construction needs `H` open.
 
 * For the closed subgroup `{0}` of `ℤ_p` (written multiplicatively), every function `ℤ_p → K` is
-  `{0}`-equivariant: Mathlib's algebraic coinduced module `Representation.coindV` of the trivial
-  representation is the module of all functions `ℤ_p → K`. That module is not finitely generated
-  over a field `K`.
+  `{0}`-equivariant: by `Rep.coindV_bot_eq_top`, Mathlib's algebraic coinduced module
+  `Representation.coindV` of the trivial representation is the module of all functions
+  `ℤ_p → K`. That module is not finitely generated over a field `K`.
 * With values in a discrete nontrivial ring, the indicator of `{0}` on `ℤ_p` is not continuous,
   although equivariance for the trivial subgroup `{0}` holds for every function.
 -/
@@ -28,25 +28,21 @@ public section
 
 namespace TauCeti.Examples.ContinuousRep
 
-variable (p : ℕ) [Fact p.Prime] (K : Type*) [Field K]
+variable (p : ℕ) [Fact p.Prime] (K : Type) [Field K]
 
 /-- For the closed subgroup `{0}` of `ℤ_p`, every function is equivariant: Mathlib's algebraic
 coinduced module of the trivial representation is the whole space of functions `ℤ_p → K`. -/
-theorem coindV_bot_eq_top :
+example :
     Representation.coindV (⊥ : Subgroup (Multiplicative ℤ_[p])).subtype
-      (Representation.trivial K (⊥ : Subgroup (Multiplicative ℤ_[p])) K) = ⊤ := by
-  refine eq_top_iff.2 fun F _ ↦ (Representation.mem_coindV _ _ F).2 fun g x ↦ ?_
-  obtain rfl : g = 1 := Subsingleton.elim _ _
-  simp
+      (Representation.trivial K (⊥ : Subgroup (Multiplicative ℤ_[p])) K) = ⊤ :=
+  Rep.coindV_bot_eq_top K (Multiplicative ℤ_[p]) K
 
-/-- The space of functions `ℤ_p → K` is not finitely generated. By `coindV_bot_eq_top` it is the
-module of all `{0}`-equivariant functions. -/
-theorem not_finite_pi : ¬Module.Finite K (Multiplicative ℤ_[p] → K) := by
-  intro h
+/-- The space of functions `ℤ_p → K` is not finitely generated. By `Rep.coindV_bot_eq_top` it is
+the module of all `{0}`-equivariant functions. -/
+theorem not_finite_pi : ¬Module.Finite K (Multiplicative ℤ_[p] → K) := fun _ ↦ by
   classical
-  have := LinearIndependent.finite_of_isNoetherian
+  exact Module.Finite.not_linearIndependent_of_infinite _
     (Pi.linearIndependent_single_one (Multiplicative ℤ_[p]) K)
-  exact not_finite (Multiplicative ℤ_[p])
 
 /-- With values in a discrete nontrivial ring, the indicator of `{0}` on `ℤ_p` is not continuous,
 although, as for every function, it is equivariant for the trivial subgroup `{0}`. -/

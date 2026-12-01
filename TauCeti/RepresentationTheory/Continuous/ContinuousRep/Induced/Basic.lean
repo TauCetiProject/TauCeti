@@ -459,7 +459,7 @@ end Ring
 section Trivial
 
 variable {Γ A : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
-  [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
   {H : Subgroup Γ} (hH : IsOpen (H : Set Γ))
 
 omit [IsTopologicalGroup Γ] in
@@ -503,7 +503,7 @@ theorem indTrivialEquiv_ind [LocallyCompactSpace Γ] (g : Γ) (f : indV H (trivi
 
 include hH in
 /-- For `H` of finite index, `Ind 1` has rank `[Γ : H]`. -/
-theorem finrank_indV_trivial [Nontrivial A] [H.FiniteIndex] :
+theorem finrank_indV_trivial [StrongRankCondition A] [H.FiniteIndex] :
     Module.finrank A (indV H (trivial H A A)) = H.index := by
   have := H.fintypeQuotientOfFiniteIndex
   rw [(indTrivialEquiv hH).finrank_eq, Module.finrank_fintype_fun_eq_card,
