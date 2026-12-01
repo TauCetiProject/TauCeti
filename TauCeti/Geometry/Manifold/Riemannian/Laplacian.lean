@@ -1201,28 +1201,6 @@ theorem hessian_eq_iteratedFDeriv_model_space
         _ = _ := (iteratedFDeriv_two_apply f x
           ![NormedSpace.fromTangentSpace x v, NormedSpace.fromTangentSpace x w]).symm
 
-/-- In the standard flat metric, the Hessian of `x ↦ ‖P x‖²` for the orthogonal projection `P`
-onto `K` is `2 ⟪P v, w⟫`. -/
-theorem _root_.Submodule.hessian_norm_sq_starProjection
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-    (K : Submodule ℝ F) (x : F) (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
-    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) x v w =
-      2 * inner ℝ (K.starProjection (NormedSpace.fromTangentSpace x v))
-        (NormedSpace.fromTangentSpace x w) := by
-  have hgrad : ∇ (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) = ⇑((2 : ℝ) • K.starProjection) :=
-    funext fun y ↦ (K.hasGradientAt_norm_sq_starProjection y).gradient
-  have hd : fderiv ℝ (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) =
-      ⇑((2 : ℝ) • (innerSL ℝ).comp K.starProjection) := by
-    funext y
-    rw [(K.hasFDerivAt_norm_sq_starProjection y).fderiv]
-    ext v
-    simp
-  rw [hessian_eq_iteratedFDeriv_model_space
-      (by rw [hgrad]; exact ContinuousLinearMap.differentiableAt _),
-    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd,
-    ContinuousLinearMap.fderiv]
-  simp
-
 /-- In the standard flat metric, the Hessian of `x ↦ ⟪A x, x⟫` for a symmetric `A` is
 `2 ⟪A v, w⟫`. -/
 theorem _root_.LinearMap.IsSymmetric.hessian_inner_apply_self_model_space
@@ -1243,6 +1221,22 @@ theorem _root_.LinearMap.IsSymmetric.hessian_inner_apply_self_model_space
     iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd,
     ContinuousLinearMap.fderiv]
   simp
+
+/-- In the standard flat metric, the Hessian of `x ↦ ‖P x‖²` for the orthogonal projection `P`
+onto `K` is `2 ⟪P v, w⟫`. -/
+theorem _root_.Submodule.hessian_norm_sq_starProjection
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (K : Submodule ℝ F) (x : F) (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) x v w =
+      2 * inner ℝ (K.starProjection (NormedSpace.fromTangentSpace x v))
+        (NormedSpace.fromTangentSpace x w) := by
+  have hf : (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) =
+      fun y ↦ inner ℝ (K.starProjection y) y := by
+    funext y
+    rw [← real_inner_self_eq_norm_sq, K.inner_starProjection_left_eq_right, real_inner_comm]
+    exact congrArg (inner ℝ · y) (DFunLike.congr_fun K.isIdempotentElem_starProjection.eq y)
+  rw [hf]
+  exact K.starProjection_isSymmetric.hessian_inner_apply_self_model_space x v w
 
 /-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
 Hessian of the squared norm is twice the inner product. -/

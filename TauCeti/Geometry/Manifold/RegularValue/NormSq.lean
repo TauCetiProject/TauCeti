@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
-import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 
@@ -21,10 +20,10 @@ as `x ≠ 0`. The same holds for every nonzero value of `x ↦ -‖x‖²`
 (`TauCeti.isRegularValue_neg_norm_sq`), whose derivative is the negated one. More generally, for a
 subspace `K` with orthogonal projection `P`, the map `x ↦ ‖P x‖²` has derivative `v ↦ 2 ⟪P x, v⟫`
 (`Submodule.hasFDerivAt_norm_sq_starProjection`), so every nonzero value of it is regular
-(`Submodule.isRegularValue_norm_sq_starProjection`). Likewise, for a symmetric `A`, every nonzero
-value of the quadratic form `x ↦ ⟪A x, x⟫` is regular
-(`LinearMap.IsSymmetric.isRegularValue_inner_apply_self`): on the level `⟪A x, x⟫ = c ≠ 0`, the
-derivative `v ↦ 2 ⟪A x, v⟫` is onto.
+(`Submodule.isRegularValue_norm_sq_starProjection`). Likewise, for any continuous linear `A`,
+every nonzero value of the quadratic form `x ↦ ⟪A x, x⟫` is regular
+(`ContinuousLinearMap.isRegularValue_inner_apply_self`): on the level `⟪A x, x⟫ = c ≠ 0`, the
+derivative `v ↦ ⟪A v, x⟫ + ⟪A x, v⟫` takes the value `2 c` at `x`, so it is onto.
 -/
 
 public section
@@ -73,23 +72,18 @@ theorem ContinuousLinearMap.contMDiff_inner_apply_self (A : E →L[ℝ] E) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun x : E ↦ ⟪A x, x⟫) :=
   (A.contDiff.inner ℝ contDiff_id).contMDiff
 
-/-- For a symmetric `A`, every nonzero value `c` of `x ↦ ⟪A x, x⟫` is a regular value: on the
-level, `2 ⟪A x, x⟫ = 2 c ≠ 0`, so the derivative `v ↦ 2 ⟪A x, v⟫` is onto. -/
-theorem LinearMap.IsSymmetric.isRegularValue_inner_apply_self {A : E →L[ℝ] E}
-    (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {c : ℝ} (hc : c ≠ 0) :
+/-- Every nonzero value `c` of the quadratic form `x ↦ ⟪A x, x⟫` is a regular value: on the level,
+the derivative `v ↦ ⟪A v, x⟫ + ⟪A x, v⟫` takes the value `2 c ≠ 0` at `x`, so it is a nonzero
+linear functional and hence onto. -/
+theorem ContinuousLinearMap.isRegularValue_inner_apply_self (A : E →L[ℝ] E) {c : ℝ} (hc : c ≠ 0) :
     IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ ⟪A x, x⟫) c := by
-  have hf : (fun x : E ↦ ⟪A x, x⟫) = A.reApplyInnerSelf := by
-    ext x
-    simp [ContinuousLinearMap.reApplyInnerSelf_apply]
-  rw [isRegularValue_iff]
-  intro x hx
-  rw [isRegularPoint_iff_surjective_fderiv, hf,
-    (hA.hasStrictFDerivAt_reApplyInnerSelf x).hasFDerivAt.fderiv]
-  intro t
-  refine ⟨(t / (2 * c)) • x, ?_⟩
-  simp only [FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply, inner_smul_right, hx,
-    nsmul_eq_mul, Nat.cast_ofNat]
-  field_simp
+  refine isRegularValue_iff.2 fun x hx ↦ ?_
+  rw [isRegularPoint_iff_surjective_fderiv,
+    (A.hasFDerivAt.inner ℝ (hasFDerivAt_id x) : HasFDerivAt (fun y ↦ ⟪A y, y⟫) _ x).fderiv]
+  refine LinearMap.surjective_of_ne_zero (f := (_ : E →L[ℝ] ℝ).toLinearMap) fun h ↦ hc ?_
+  have := LinearMap.congr_fun h x
+  simp [fderivInnerCLM_apply, hx] at this
+  linarith
 
 end Quadric
 
