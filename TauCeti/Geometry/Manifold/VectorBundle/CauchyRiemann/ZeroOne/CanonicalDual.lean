@@ -24,6 +24,13 @@ antilinear tangent covector into a complex-linear tangent covector valued in the
 dual bundle. For the convention in which `h` is conjugate-linear in its first argument, the map
 sends `η` to `v ↦ (e ↦ h(η v, e))`. It is real-linear and conjugate-linear in the coefficient
 scalar.
+
+Assuming finite coefficient rank and a real metric `g` with `g(I v, I w) = g(v, w)`, the fibre
+maps form a real linear equivalence (`zeroOneFormCanonicalDualEquiv`), whose inverse is
+characterized through `g` (`inner_zeroOneFormCanonicalDualEquiv_symm_apply`). They are smooth in
+the native `(0,1)` range and dual-Hom bundle charts (`contMDiff_zeroOneFormCanonicalDualEquiv`)
+and assemble into a base-preserving real `C^n` bundle diffeomorphism
+(`zeroOneFormCanonicalDualDiffeomorph`).
 -/
 
 public noncomputable section
@@ -69,24 +76,39 @@ variable {n : ℕ∞ω} (g : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) n F V)
 local notation "J" => ofComplexManifold ℂ M
 local notation "ZeroOne" x:max => zeroOneFormSubmodule (V := V) (ofComplexManifold ℂ M) x
 
+-- The Hermitian Riesz map of the fibre, for the inner product determined by `g` and `I`,
+-- regarded over `ℝ`.
 private def hermitianRieszReal (x : M) : V x ≃L[ℝ] StrongDual ℂ (V x) := by
   letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
   letI : ∀ y, InnerProductSpace ℂ (V y) := g.complexInnerProductSpace hI
   letI := FiniteDimensional.completeSpace ℂ F
   haveI : FiniteDimensional ℂ (V x) := VectorBundle.finiteDimensional ℂ F V x
   haveI : FiniteDimensional ℝ (V x) := Module.Finite.trans ℂ (V x)
-  let e := bundleToDual F V ℂ x
-  exact (e.toLinearEquiv.restrictScalarsₛₗ ℝ).toContinuousLinearEquiv
+  exact ((bundleToDual F V ℂ x).toLinearEquiv.restrictScalarsₛₗ ℝ).toContinuousLinearEquiv
 
 omit [IsManifold 𝓘(ℂ) ∞ M] in
-private theorem hermitianRieszReal_smul (x : M) (c : ℂ) (v : V x) :
-    hermitianRieszReal g hI x (c • v) = (starRingEnd ℂ c) • hermitianRieszReal g hI x v := by
+private theorem hermitianRieszReal_apply (x : M) (v w : V x) :
+    hermitianRieszReal g hI x v w = (g.inner x v w : ℂ) + I * g.inner x (I • v) w := by
   let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
   let : ∀ y, InnerProductSpace ℂ (V y) := g.complexInnerProductSpace hI
   let := FiniteDimensional.completeSpace ℂ F
   simp only [hermitianRieszReal, LinearEquiv.coe_toContinuousLinearEquiv',
-    LinearEquiv.coe_restrictScalarsₛₗ, LinearIsometryEquiv.coe_toLinearEquiv]
-  exact map_smulₛₗ _ c v
+    LinearEquiv.coe_restrictScalarsₛₗ, LinearIsometryEquiv.coe_toLinearEquiv, bundleToDual_apply,
+    g.complexInnerProductSpace_inner]
+
+omit [IsManifold 𝓘(ℂ) ∞ M] in
+private theorem hermitianRieszReal_smul (x : M) (c : ℂ) (v : V x) :
+    hermitianRieszReal g hI x (c • v) = (starRingEnd ℂ c) • hermitianRieszReal g hI x v := by
+  have hc : c • v = c.re • v + c.im • (I • v) := by
+    conv_lhs => rw [← re_add_im c, add_smul, mul_smul]
+    simp only [← Complex.coe_algebraMap, algebraMap_smul]
+  have hIc : I • c • v = c.re • (I • v) - c.im • v := by
+    rw [hc, smul_add, smul_comm I c.im, smul_smul I I, I_mul_I, neg_one_smul, smul_neg,
+      ← sub_eq_add_neg, smul_comm I c.re]
+  ext w
+  rw [smul_apply, hermitianRieszReal_apply, hermitianRieszReal_apply, hIc]
+  simp only [hc, map_add, map_sub, map_smul, add_apply, sub_apply, smul_apply, smul_eq_mul]
+  apply Complex.ext <;> simp [sub_eq_add_neg]
 
 omit [IsManifold 𝓘(ℂ) ∞ M] in
 private theorem hermitianRieszReal_smul_I (x : M) (v : V x) :
@@ -105,6 +127,12 @@ omit [IsManifold 𝓘(ℂ) ∞ M] in
 private theorem tangentRealification_apply (x : M) (v : TangentSpace 𝓘(ℂ) x) :
     tangentRealification x v =
       (tangentSpaceCastModel 𝓘(ℝ, ℂ) x).symm ((tangentSpaceCastModel 𝓘(ℂ) x) v) :=
+  rfl
+
+omit [IsManifold 𝓘(ℂ) ∞ M] in
+private theorem tangentRealification_symm_apply (x : M) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+    (tangentRealification x).symm v =
+      (tangentSpaceCastModel 𝓘(ℂ) x).symm ((tangentSpaceCastModel 𝓘(ℝ, ℂ) x) v) :=
   rfl
 
 private theorem tangentRealification_smul_I (x : M) (v : TangentSpace 𝓘(ℂ) x) :
@@ -157,6 +185,7 @@ private theorem continuousSMul_real_zeroOne (x : M) : ContinuousSMul ℝ (ZeroOn
 /-- The Hermitian identification of the native `(0,1)` fibre with the dual-valued canonical
 covectors, regarded over `ℝ`. -/
 def zeroOneFormCanonicalDualEquiv (x : M) : ZeroOne x ≃L[ℝ] CanonicalDualCovectors V x := by
+  -- The metric norms supply the Hausdorff topology used to promote the linear equivalence.
   letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
   letI : ∀ y, InnerProductSpace ℂ (V y) := g.complexInnerProductSpace hI
   haveI : FiniteDimensional ℂ (V x) := VectorBundle.finiteDimensional ℂ F V x
@@ -188,21 +217,36 @@ def zeroOneFormCanonicalDualEquiv (x : M) : ZeroOne x ≃L[ℝ] CanonicalDualCov
 private theorem zeroOneFormCanonicalDualEquiv_coe (x : M) :
     ⇑(zeroOneFormCanonicalDualEquiv g hI x) = zeroOneToCanonicalDual g hI x := rfl
 
-/-- Evaluation of the Hermitian identification on a tangent vector and a coefficient vector. -/
+/-- Evaluation of the Hermitian identification on a tangent vector and a coefficient vector:
+it is the Hermitian pairing `h(η v, w) = g(η v, w) + i g(I (η v), w)`, with `v` read as a real
+tangent vector. -/
 @[simp]
 theorem zeroOneFormCanonicalDualEquiv_apply (x : M) (η : ZeroOne x)
     (v : TangentSpace 𝓘(ℂ) x) (w : V x) :
-    let v' := (tangentSpaceCastModel 𝓘(ℝ, ℂ) x).symm ((tangentSpaceCastModel 𝓘(ℂ) x) v)
     zeroOneFormCanonicalDualEquiv g hI x η v w =
-      (g.inner x (η.val v') w : ℂ) + I * (g.inner x (I • η.val v') w : ℂ) := by
-  let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
-  let : ∀ y, InnerProductSpace ℂ (V y) := g.complexInnerProductSpace hI
-  let := FiniteDimensional.completeSpace ℂ F
-  rw [zeroOneFormCanonicalDualEquiv_coe]
-  simp only [zeroOneToCanonicalDual_apply, hermitianRieszReal,
-    LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.coe_restrictScalarsₛₗ,
-    LinearIsometryEquiv.coe_toLinearEquiv, bundleToDual_apply, g.complexInnerProductSpace_inner,
+      (g.inner x (η.val ((tangentSpaceCastModel 𝓘(ℝ, ℂ) x).symm
+          ((tangentSpaceCastModel 𝓘(ℂ) x) v))) w : ℂ) +
+        I * (g.inner x (I • η.val ((tangentSpaceCastModel 𝓘(ℝ, ℂ) x).symm
+          ((tangentSpaceCastModel 𝓘(ℂ) x) v))) w : ℂ) := by
+  rw [zeroOneFormCanonicalDualEquiv_coe, zeroOneToCanonicalDual_apply, hermitianRieszReal_apply,
     tangentRealification_apply]
+
+private theorem zeroOneFormCanonicalDualEquiv_symm_coe (x : M) :
+    ⇑(zeroOneFormCanonicalDualEquiv g hI x).symm = canonicalDualToZeroOne g hI x := rfl
+
+/-- The inverse of the Hermitian identification is characterized by the real metric: the
+`(0,1)`-form `η'` it produces satisfies `g(η' v, w) = Re (η v w)`, with `v` read as a complex
+tangent vector. -/
+theorem inner_zeroOneFormCanonicalDualEquiv_symm_apply (x : M) (η : CanonicalDualCovectors V x)
+    (v : TangentSpace 𝓘(ℝ, ℂ) x) (w : V x) :
+    g.inner x (((zeroOneFormCanonicalDualEquiv g hI x).symm η).val v) w =
+      (η ((tangentSpaceCastModel 𝓘(ℂ) x).symm ((tangentSpaceCastModel 𝓘(ℝ, ℂ) x) v)) w).re := by
+  rw [zeroOneFormCanonicalDualEquiv_symm_coe, canonicalDualToZeroOne_apply,
+    tangentRealification_symm_apply]
+  conv_rhs => rw [← (hermitianRieszReal g hI x).apply_symm_apply
+    (η ((tangentSpaceCastModel 𝓘(ℂ) x).symm ((tangentSpaceCastModel 𝓘(ℝ, ℂ) x) v)))]
+  rw [hermitianRieszReal_apply]
+  simp
 
 /-- The real fibre equivalence is conjugate-linear for the coefficient complex action. -/
 theorem zeroOneFormCanonicalDualEquiv_smul (x : M) (c : ℂ) (η : ZeroOne x) :
@@ -217,9 +261,25 @@ local notation "P" => (Fin (finrank ℝ ℂ / 2 * finrank ℂ F) → ℂ)
 local notation "Q" => (ℂ →L[ℂ] StrongDual ℂ F)
 local notation "IR" => 𝓘(ℝ, ℂ)
 
+omit [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℂ F]
+  [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℂ (V x)] in
+-- In the preferred iterated Hom trivialization, a dual-valued canonical covector is read off by
+-- evaluating on the transported tangent and coefficient frame vectors.
+private theorem canonicalDualCovectors_trivializationAt_apply {x₀ x : M}
+    (hxt : x ∈ (trivializationAt ℂ (TangentSpace 𝓘(ℂ)) x₀).baseSet)
+    (hxe : x ∈ (trivializationAt F V x₀).baseSet) (φ : CanonicalDualCovectors V x) (u : ℂ)
+    (w : F) :
+    (trivializationAt Q (CanonicalDualCovectors V) x₀ ⟨x, φ⟩).2 u w =
+      φ ((trivializationAt ℂ (TangentSpace 𝓘(ℂ)) x₀).symm x u)
+        ((trivializationAt F V x₀).symm x w) := by
+  rw [hom_trivializationAt_apply,
+    inCoordinates_apply_eq₂ hxt hxe (by simp [Trivial.eq_trivialization])]
+  simp [Trivial.eq_trivialization, Trivial.linearMapAt_trivialization]
+
 /-- In the native range and dual-Hom bundle structures, the Hermitian identification of
 `(0,1)`-forms with dual-valued canonical covectors is smooth over the real field. -/
-theorem contMDiff_zeroOneFormCanonicalDual (hn : n ≤ ∞) [ContMDiffVectorBundle n F V IR] :
+theorem contMDiff_zeroOneFormCanonicalDualEquiv (hn : n ≤ ∞) [ContMDiffVectorBundle n F V IR] :
     letI := subbundleTopology (ℂ →L[ℝ] F) (F' := P) ((J).zeroOneFormSubmodule (V := V))
     letI := (J).zeroOneFiberBundle (F := F) (V := V) n hn
     ContMDiff ((IR).prod 𝓘(ℝ, P)) ((IR).prod 𝓘(ℝ, Q)) n
@@ -234,20 +294,20 @@ theorem contMDiff_zeroOneFormCanonicalDual (hn : n ≤ ∞) [ContMDiffVectorBund
   rw [Bundle.contMDiffAt_totalSpace_iff]
   have hbase : ContMDiffAt ((IR).prod 𝓘(ℝ, P)) IR n
       (TotalSpace.proj : TotalSpace P (fun x ↦ ZeroOne x) → M) p := contMDiffAt_proj _
-  refine ⟨hbase, contMDiffAt_complexClm_apply.2 fun u ↦
-    contMDiffAt_complexClm_apply.2 fun w ↦ ?_⟩
+  refine ⟨hbase, contMDiffAt_clm_apply_of_isScalarTower.2 fun u ↦
+    contMDiffAt_clm_apply_of_isScalarTower.2 fun w ↦ ?_⟩
   let et := trivializationAt ℂ (TangentSpace 𝓘(ℂ)) p.proj
   let e := trivializationAt F V p.proj
   have ht : ContMDiffAt IR ((IR).prod 𝓘(ℝ, ℂ)) n
       (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace IR) y (tangentRealification y (et.symm y u)))
       p.proj := by
     have h := (TangentBundle.contMDiff_restrictScalarsHomeomorph ℝ (𝕜' := ℂ) M n).contMDiffAt.comp
-      p.proj (contMDiffAt_constSection_trivializationAt (IB := IR)
+      p.proj (contMDiffAt_totalSpaceMk_trivializationAt_symm (IB := IR)
         (E := TangentSpace 𝓘(ℂ)) p.proj u)
     refine h.congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
     simp only [Function.comp_apply, et, TangentBundle.restrictScalarsHomeomorph_apply,
       tangentRealification_apply]
-  have hw := (contMDiffAt_constSection_trivializationAt (E := V) p.proj w).comp p hbase
+  have hw := (contMDiffAt_totalSpaceMk_trivializationAt_symm (E := V) p.proj w).comp p hbase
   have hη : ContMDiffAt ((IR).prod 𝓘(ℝ, P)) ((IR).prod 𝓘(ℝ, ℂ →L[ℝ] F)) n
       (fun q : TotalSpace P (fun x ↦ ZeroOne x) ↦ TotalSpace.mk' (ℂ →L[ℝ] F)
         (E := fun x ↦ TangentSpace IR x →L[ℝ] V x) q.proj q.snd.val) p := by
@@ -263,14 +323,18 @@ theorem contMDiff_zeroOneFormCanonicalDual (hn : n ≤ ∞) [ContMDiffVectorBund
     (et.open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℂ (TangentSpace 𝓘(ℂ)) p.proj)),
     hbase.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds
       (mem_baseSet_trivializationAt F V p.proj))] with q hqt hqe
-  rw [hom_trivializationAt_apply,
-    inCoordinates_apply_eq₂ hqt hqe (by simp [Trivial.eq_trivialization]),
-    zeroOneFormCanonicalDualEquiv_apply]
-  simp only [Trivial.eq_trivialization, Trivial.linearMapAt_trivialization, LinearMap.id_coe, id_eq,
-    Pi.add_apply, Function.comp_apply, ofRealCLM_apply, g.inner_eq, tangentRealification_apply,
-    ContinuousLinearEquiv.coe_coe, smulIEquiv_apply, smul_eq_mul, et]
+  rw [canonicalDualCovectors_trivializationAt_apply hqt hqe, zeroOneFormCanonicalDualEquiv_apply]
+  simp [g.inner_eq, tangentRealification_apply, smulIEquiv_apply, et]
 
 -- The strong dual carries the topology and operations of continuous linear functionals.
+/-- The model dual fibre carries the operator norm. -/
+local instance strongDualModelNormedAddCommGroup : NormedAddCommGroup (StrongDual ℂ F) :=
+  ContinuousLinearMap.toNormedAddCommGroup
+
+/-- The model fibre of dual-valued canonical covectors carries the operator norm. -/
+local instance canonicalDualModelNormedAddCommGroup : NormedAddCommGroup Q :=
+  ContinuousLinearMap.toNormedAddCommGroup
+
 local instance canonicalDualContinuousAdd (x : M) : ContinuousAdd (StrongDual ℂ (V x)) :=
   inferInstanceAs (ContinuousAdd (V x →L[ℂ] ℂ))
 
@@ -295,10 +359,8 @@ omit [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℂ F]
   [∀ x, Module ℝ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)] [∀ x, ContinuousSMul ℂ (V x)] in
 private theorem vectorBundle_real_canonicalDualCovectors :
-    VectorBundle ℝ Q (CanonicalDualCovectors V) := by
-  let : NormedAddCommGroup (StrongDual ℂ F) := ContinuousLinearMap.toNormedAddCommGroup
-  let : NormedAddCommGroup Q := ContinuousLinearMap.toNormedAddCommGroup
-  exact VectorBundle.restrictScalars ℝ ℂ Q (CanonicalDualCovectors V)
+    VectorBundle ℝ Q (CanonicalDualCovectors V) :=
+  VectorBundle.restrictScalars ℝ ℂ Q (CanonicalDualCovectors V)
 
 private theorem vectorBundle_real_zeroOne (hn : n ≤ ∞) [ContMDiffVectorBundle n F V IR] :
     letI := subbundleTopology (ℂ →L[ℝ] F) (F' := P) ((J).zeroOneFormSubmodule (V := V))
@@ -316,16 +378,14 @@ def zeroOneFormCanonicalDualDiffeomorph (hn : n ≤ ∞) [ContMDiffVectorBundle 
     letI := (J).zeroOneFiberBundle (F := F) (V := V) n hn
     TotalSpace P (fun x ↦ ZeroOne x) ≃ₘ^n⟮(IR).prod 𝓘(ℝ, P), (IR).prod 𝓘(ℝ, Q)⟯
       TotalSpace Q (CanonicalDualCovectors V) := by
-  letI := subbundleTopology (ℂ →L[ℝ] F) (F' := P) ((J).zeroOneFormSubmodule (V := V))
-  letI := (J).zeroOneFiberBundle (F := F) (V := V) n hn
+  let := subbundleTopology (ℂ →L[ℝ] F) (F' := P) ((J).zeroOneFormSubmodule (V := V))
+  let := (J).zeroOneFiberBundle (F := F) (V := V) n hn
   let : VectorBundle ℝ P (fun x ↦ ZeroOne x) := vectorBundle_real_zeroOne (F := F) (V := V) hn
   let : VectorBundle ℝ Q (CanonicalDualCovectors V) :=
     vectorBundle_real_canonicalDualCovectors (F := F) (V := V)
-  let : NormedAddCommGroup (StrongDual ℂ F) := ContinuousLinearMap.toNormedAddCommGroup
-  let : NormedAddCommGroup Q := ContinuousLinearMap.toNormedAddCommGroup
   let : FiniteDimensional ℝ P := Module.Finite.trans ℂ P
   exact bundleDiffeomorph (IB := IR) (zeroOneFormCanonicalDualEquiv g hI)
-    (contMDiff_zeroOneFormCanonicalDual g hI hn)
+    (contMDiff_zeroOneFormCanonicalDualEquiv g hI hn)
 
 /-- The bundle diffeomorphism fixes the base and acts by Hermitian duality on the fibre. -/
 @[simp]
@@ -335,7 +395,24 @@ theorem zeroOneFormCanonicalDualDiffeomorph_apply (hn : n ≤ ∞) [ContMDiffVec
     ∀ p : TotalSpace P (fun x ↦ ZeroOne x),
       zeroOneFormCanonicalDualDiffeomorph g hI hn p =
         ⟨p.proj, zeroOneFormCanonicalDualEquiv g hI p.proj p.snd⟩ := by
+  let := subbundleTopology (ℂ →L[ℝ] F) (F' := P) ((J).zeroOneFormSubmodule (V := V))
+  let := (J).zeroOneFiberBundle (F := F) (V := V) n hn
   intro p
   simp only [zeroOneFormCanonicalDualDiffeomorph, bundleDiffeomorph_apply]
+
+/-- The inverse bundle diffeomorphism fixes the base and acts by the inverse Hermitian duality on
+the fibre. -/
+@[simp]
+theorem zeroOneFormCanonicalDualDiffeomorph_symm_apply (hn : n ≤ ∞)
+    [ContMDiffVectorBundle n F V IR] :
+    letI := subbundleTopology (ℂ →L[ℝ] F) (F' := P) ((J).zeroOneFormSubmodule (V := V))
+    letI := (J).zeroOneFiberBundle (F := F) (V := V) n hn
+    ∀ q : TotalSpace Q (CanonicalDualCovectors V),
+      (zeroOneFormCanonicalDualDiffeomorph g hI hn).symm q =
+        ⟨q.proj, (zeroOneFormCanonicalDualEquiv g hI q.proj).symm q.snd⟩ := by
+  let := subbundleTopology (ℂ →L[ℝ] F) (F' := P) ((J).zeroOneFormSubmodule (V := V))
+  let := (J).zeroOneFiberBundle (F := F) (V := V) n hn
+  intro q
+  simp only [zeroOneFormCanonicalDualDiffeomorph, bundleDiffeomorph_symm_apply]
 
 end TauCeti
