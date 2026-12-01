@@ -21,7 +21,11 @@ multiplicities are additive on binary biproducts and vanish exactly on zero obje
 object has nonzero multiplicity precisely when it maps nontrivially into the given object.
 
 Uniqueness uses Mathlib's `HomOrthogonal.equiv_of_iso`: Schur's lemma makes the chosen simple
-representatives hom orthogonal and their endomorphism rings division rings.
+representatives hom orthogonal and their endomorphism rings division rings. For an object in
+`IsFiniteSemisimpleCategory C`, the chosen simple decomposition of a simple object has a unique
+summand (`uniqueChosenSimpleIndex`), and `chosenSimpleDecompIso` identifies that simple object
+with the chosen representative of its summand's class (`classOf_chosenSimpleFamily`,
+`chosenSimpleDecompIso_hom`, `chosenSimpleDecompIso_inv`).
 -/
 
 public section
@@ -264,27 +268,17 @@ theorem classOf_chosenSimpleFamily (S : C) [Simple S] :
   (SimpleClasses.classOf_eq_iff_nonempty_iso _ _).2
     ⟨(SimpleClasses.classOfReprIso _).symm ≪≫ (chosenSimpleDecompIso S).symm⟩
 
-/-- The unique simple summand in the chosen simple decomposition of `S.repr` has simple class
-`S`. -/
-theorem classOf_chosenSimpleFamily_repr (S : SimpleClasses C) :
-    SimpleClasses.classOf (chosenSimpleFamily S.repr default) = S := by
-  simp
-
 /-- The forward morphism of `chosenSimpleDecompIso` is the decomposition projection at the unique
 index. -/
 @[simp]
 theorem chosenSimpleDecompIso_hom (S : C) [Simple S] :
     (chosenSimpleDecompIso S).hom =
       SimpleClasses.decompProj (chosenSimpleFamily S) (chosenSimpleIso S) default := by
-  simp only [chosenSimpleDecompIso, Iso.trans_hom, Iso.symm_hom, biproductUniqueIso_hom,
-    SimpleClasses.decompProj_def]
+  simp only [chosenSimpleDecompIso, SimpleClasses.decompProj_def, Iso.trans_hom, Iso.symm_hom]
   congr 2
-  refine biproduct.hom_ext' _ _ fun i ↦ ?_
-  obtain rfl := Subsingleton.elim i default
-  rw [biproduct.ι_π_self]
-  simpa only [limitBiconeOfUnique_bicone_ι, eqToHom_refl] using
-    biproduct.ι_desc (P := chosenSimpleFamily S default)
-      (limitBiconeOfUnique (chosenSimpleFamily S)).bicone.ι default
+  refine biproduct.desc_eq.trans ?_
+  simp only [Finset.univ_unique, limitBiconeOfUnique_bicone_ι, Finset.sum_singleton, eqToHom_refl]
+  exact Category.comp_id _
 
 /-- The inverse morphism of `chosenSimpleDecompIso` is the decomposition inclusion at the unique
 index. -/
@@ -292,15 +286,12 @@ index. -/
 theorem chosenSimpleDecompIso_inv (S : C) [Simple S] :
     (chosenSimpleDecompIso S).inv =
       SimpleClasses.decompIncl (chosenSimpleFamily S) (chosenSimpleIso S) default := by
-  simp only [chosenSimpleDecompIso, Iso.trans_inv, Iso.symm_inv, biproductUniqueIso_inv,
-    SimpleClasses.decompIncl_def, Category.assoc]
-  congr 1
-  refine congrArg (· ≫ (chosenSimpleIso S).inv) (biproduct.hom_ext _ _ fun j ↦ ?_)
-  obtain rfl := Subsingleton.elim j default
-  rw [biproduct.ι_π_self]
-  simpa only [limitBiconeOfUnique_bicone_π, eqToHom_refl] using
-    biproduct.lift_π (P := chosenSimpleFamily S default)
-      (limitBiconeOfUnique (chosenSimpleFamily S)).bicone.π default
+  simp only [chosenSimpleDecompIso, SimpleClasses.decompIncl_def, Iso.trans_inv, Iso.symm_inv,
+    Category.assoc]
+  congr 2
+  refine biproduct.lift_eq.trans ?_
+  simp only [Finset.univ_unique, limitBiconeOfUnique_bicone_π, Finset.sum_singleton, eqToHom_refl]
+  exact Category.id_comp _
 
 end IsFiniteSemisimpleCategory
 
