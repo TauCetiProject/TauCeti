@@ -204,7 +204,7 @@ private theorem shrinkPath_mem_negativeDiscBundle
   let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
   intro p
   have hfac := one_le_shrinkFactor_and_le hε' hεε' p.1
-  exact mk_smul_mem_negativeDiscBundle hn hε' (hε'.trans_le hεε')
+  exact mk_smul_mem_negativeDiscBundle hn (hε'.trans_le hεε').le
     ((abs_of_nonneg (zero_le_one.trans hfac.1)).trans_le hfac.2)
     ((mem_gaugeDiscBundle_negativeNormalGauge hn hε').1 p.2.property)
 
