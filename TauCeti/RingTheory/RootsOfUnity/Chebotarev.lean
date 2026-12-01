@@ -16,9 +16,9 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Vandermonde
-import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Chebotarev's theorem on roots of unity
@@ -64,8 +64,9 @@ private lemma eval_choosePoly (a b r : ℕ) :
   simp only [choosePoly, Polynomial.eval_smul, Polynomial.eval_comp, Polynomial.eval_mul,
     Polynomial.eval_C, Polynomial.eval_X, smul_eq_mul]
   rw [← Nat.cast_mul, mul_comm b a, descPochhammer_eval_eq_descFactorial,
-    Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, ← mul_assoc,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)), one_mul]
+    Nat.descFactorial_eq_factorial_mul_choose]
+  rw [Nat.cast_mul, ← mul_assoc, inv_mul_cancel₀ (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)),
+    one_mul]
 
 private lemma choosePoly_coeff (b r : ℕ) :
     (choosePoly b r).coeff r = (r.factorial : ℚ)⁻¹ * (b : ℚ) ^ r := by
@@ -352,7 +353,8 @@ private lemma det_pow_mul_ne_zero_of_field {K : Type*} [Field K] [CharZero K]
       RingHom.map_det_vandermonde] at hdvd
     have hγ' : (fun i => (Int.castRingHom (ZMod p)) ((γ i).val : ℤ)) = γ :=
       funext fun i => by simp
-    exact Matrix.det_vandermonde_ne_zero_iff.2 hγ (hγ' ▸ hdvd)
+    rw [hγ'] at hdvd
+    exact Matrix.det_vandermonde_ne_zero_iff.2 hγ hdvd
   rcases (Nat.prime_iff_prime_int.1 hp).dvd_or_dvd hp_dvd with h1 | h2
   · exact hndvd ha h1
   · exact hndvd hb h2
