@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Functor.KanExtension.StageRecovery.Diagram
-public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Functor.KanExtension.Stage.Recovery.Diagram
+public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Stage
 
 /-!
 # Presheaf recovery along a pseudofunctor
@@ -31,40 +31,33 @@ variable (F : LocallyDiscrete B ⥤ᵖ Cat.{v, u}) {D : I ⥤ B} (c : Cocone D)
 /-- The presheaf-domain functor from a stage to the cone point. -/
 abbrev stageRestriction (i : I) :
     (F.obj (.mk (D.obj i)))ᵒᵖ ⥤ (F.obj (.mk c.pt))ᵒᵖ :=
-  (F.map (c.ι.app i).toLoc).toFunctor.op
+  (F.stageLimitFunctor c i).op
 
 /-- The presheaf-domain functor along a stage arrow. -/
 abbrev stageTransition {i j : I} (a : i ⟶ j) :
     (F.obj (.mk (D.obj i)))ᵒᵖ ⥤ (F.obj (.mk (D.obj j)))ᵒᵖ :=
-  (F.map (D.map a).toLoc).toFunctor.op
+  (F.stageFunctor D a).op
 
 /-- The comparison of a stage transition followed by a cone leg with the direct cone leg. -/
 abbrev stageComparison {i j : I} (a : i ⟶ j) :
     F.stageTransition (D := D) a ⋙ F.stageRestriction c j ≅ F.stageRestriction c i :=
-  NatIso.op (Cat.Hom.toNatIso
-    (F.mapComp' (D.map a).toLoc (c.ι.app j).toLoc (c.ι.app i).toLoc
-      (congrArg Quiver.Hom.toLoc (c.w a))))
+  NatIso.op (F.stageLimitFunctorIso c a).symm
 
 /-- The identity comparison for the presheaf-domain transition. -/
 abbrev stageIdentityIso (i : I) :
     F.stageTransition (D := D) (𝟙 i) ≅ 𝟭 (F.obj (.mk (D.obj i)))ᵒᵖ :=
-  (NatIso.op (Cat.Hom.toNatIso
-    (F.mapId' (D.map (𝟙 i)).toLoc (congrArg Quiver.Hom.toLoc (D.map_id i))))).symm
+  (NatIso.op (F.stageFunctorId D i)).symm
 
 /-- The composition comparison for presheaf-domain transitions. -/
 abbrev stageCompositionIso {i j k : I} (a : i ⟶ j) (b : j ⟶ k) :
     F.stageTransition (D := D) (a ≫ b) ≅ F.stageTransition a ⋙ F.stageTransition b :=
-  (NatIso.op (Cat.Hom.toNatIso
-    (F.mapComp' (D.map a).toLoc (D.map b).toLoc (D.map (a ≫ b)).toLoc
-      (congrArg Quiver.Hom.toLoc (D.map_comp a b).symm)))).symm
+  (NatIso.op (F.stageFunctorComp D a b)).symm
 
-/-- The cone comparison on opposite objects is the hom of the underlying map-composition
-comparison. -/
+/-- The cone comparison on opposite objects is the inverse of the base-change comparison. -/
 theorem stageComparison_hom_app_unop {i j : I} (a : i ⟶ j)
     (V : (F.obj (.mk (D.obj i)))ᵒᵖ) :
-    ((F.stageComparison c a).hom.app V).unop =
-      (Cat.Hom.toNatIso (F.mapComp' (D.map a).toLoc (c.ι.app j).toLoc (c.ι.app i).toLoc
-        (congrArg Quiver.Hom.toLoc (c.w a)))).hom.app V.unop := rfl
+    ((F.stageComparison c a).hom.app V).unop = (F.stageLimitFunctorIso c a).inv.app V.unop :=
+  rfl
 
 /-- The cone comparison is compatible with identity transitions. -/
 lemma stageComparison_id (i : I) :
@@ -76,19 +69,12 @@ lemma stageComparison_id (i : I) :
   funext X
   apply Quiver.Hom.unop_inj
   simp only [Iso.trans_hom, NatTrans.comp_app, isoWhiskerRight_hom, whiskerRight_app,
-    leftUnitor_hom_app, unop_comp]
-  let E := Cat.Hom.toNatIso
-    (F.mapComp' (D.map (𝟙 i)).toLoc (c.ι.app i).toLoc (c.ι.app i).toLoc
-      (congrArg Quiver.Hom.toLoc (c.w (𝟙 i))))
-  let M := Cat.Hom.toNatIso
-    (F.mapId' (D.map (𝟙 i)).toLoc (congrArg Quiver.Hom.toLoc (D.map_id i)))
-  let L := (F.map (c.ι.app i).toLoc).toFunctor
-  have h : E.hom.app X.unop ≫ L.map (M.hom.app X.unop) = 𝟙 _ :=
-    F.mapComp'_hom_app_comp_map_mapId'_hom_app (D.map (𝟙 i)).toLoc
-      (congrArg Quiver.Hom.toLoc (D.map_id i)) (c.ι.app i).toLoc
-      (congrArg Quiver.Hom.toLoc (c.w (𝟙 i))) X.unop
-  have hid := (Iso.comp_hom_eq_id (L.mapIso (M.app X.unop))).mp h
-  exact hid.trans (Category.id_comp _).symm
+    leftUnitor_hom_app, unop_comp, stageComparison_hom_app_unop]
+  have h := (Iso.inv_eq_inv ((F.stageLimitFunctorIso c (𝟙 i)).app X.unop)
+    ((F.stageLimitFunctor c i).mapIso ((F.stageFunctorId D i).app X.unop))).mpr
+    (F.stageLimitFunctorIso_id_hom_app c i X.unop)
+  -- The unop of the whiskered unit comparison is definitionally this base-changed inverse.
+  exact h.trans (Category.id_comp _).symm
 
 /-- The cone comparison is compatible with composition of transitions. -/
 lemma stageComparison_comp {i j k : I} (a : i ⟶ j) (b : j ⟶ k) :
@@ -102,28 +88,15 @@ lemma stageComparison_comp {i j k : I} (a : i ⟶ j) (b : j ⟶ k) :
   apply Quiver.Hom.unop_inj
   simp only [Iso.trans_hom, NatTrans.comp_app, isoWhiskerRight_hom, isoWhiskerLeft_hom,
     whiskerRight_app, whiskerLeft_app, associator_hom_app, unop_comp,
-    Category.id_comp, Category.assoc]
-  let comp := Cat.Hom.toNatIso (F.mapComp' (D.map a).toLoc (D.map b).toLoc
-    (D.map (a ≫ b)).toLoc (congrArg Quiver.Hom.toLoc (D.map_comp a b).symm))
-  let C := (F.map (c.ι.app k).toLoc).toFunctor
-  have h := F.mapComp'_hom_app_comp_map_mapComp'_hom_app
-    (D.map a).toLoc (D.map b).toLoc (c.ι.app k).toLoc (D.map (a ≫ b)).toLoc
-    (c.ι.app j).toLoc (c.ι.app i).toLoc
-    (congrArg Quiver.Hom.toLoc (D.map_comp a b).symm)
-    (congrArg Quiver.Hom.toLoc (c.w b))
-    (congrArg Quiver.Hom.toLoc (c.w (a ≫ b)))
-    (congrArg Quiver.Hom.toLoc (c.w a)) X.unop
-  -- These unop components are the underlying comparison components, in the order
-  -- stated by stageComparison_hom_app_unop. C and comp name their common target data.
-  change ((F.stageComparison c (a ≫ b)).hom.app X).unop ≫
-      C.map (comp.hom.app X.unop) =
-    ((F.stageComparison c a).hom.app X).unop ≫
-      ((F.stageComparison c b).hom.app ((F.stageTransition a).obj X)).unop at h
-  have hcomp : C.map (comp.hom.app X.unop) ≫ C.map (comp.inv.app X.unop) = 𝟙 _ := by
-    rw [← Functor.map_comp, Iso.hom_inv_id_app, Functor.map_id]
-  have hh := congrArg (· ≫ C.map (comp.inv.app X.unop)) h
-  rw [Category.assoc, hcomp] at hh
-  exact (Category.comp_id _).symm.trans (hh.trans (Category.assoc _ _ _))
+    Category.id_comp, Category.assoc, stageComparison_hom_app_unop]
+  have h := (Iso.inv_eq_inv ((F.stageLimitFunctorIso c (a ≫ b)).app X.unop)
+    ((F.stageLimitFunctor c k).mapIso ((F.stageFunctorComp D a b).app X.unop) ≪≫
+      (F.stageLimitFunctorIso c b).app ((F.stageFunctor D a).obj X.unop) ≪≫
+        (F.stageLimitFunctorIso c a).app X.unop)).mpr
+    (F.stageLimitFunctorIso_comp_hom_app c a b X.unop).symm
+  simp only [Iso.trans_inv, Iso.app_inv, Functor.mapIso_inv, Category.assoc] at h
+  -- The unop of the whiskered composition comparison is definitionally this base-changed inverse.
+  exact h
 
 
 /-- For a filtered stage category, descent of morphisms between two objects presented at
