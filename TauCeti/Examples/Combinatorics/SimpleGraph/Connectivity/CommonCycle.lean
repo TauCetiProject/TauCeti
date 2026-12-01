@@ -33,26 +33,37 @@ private abbrev G := graph.toSimpleGraph
 
 private abbrev v (i : Fin 5) : V(graph) := vertex i
 
-private theorem adj_zero_one : G.Adj (v 0) (v 1) :=
-  toSimpleGraph_adj.mpr (by decide)
+private def firstTriangleHom : cycleGraph 3 →g G where
+  toFun i := v (Fin.castLE (by decide) i)
+  map_rel' {i j} hij := toSimpleGraph_adj.mpr (by
+    fin_cases i <;> fin_cases j <;> simp_all [cycleGraph_adj'])
 
-private theorem adj_one_two : G.Adj (v 1) (v 2) :=
-  toSimpleGraph_adj.mpr (by decide)
-
-private theorem adj_two_zero : G.Adj (v 2) (v 0) :=
-  toSimpleGraph_adj.mpr (by decide)
+private theorem firstTriangleHom_injective : Function.Injective firstTriangleHom := by
+  intro i j hij
+  exact Fin.castLE_injective (m := 3) (n := 5) (by decide) (congrArg Subtype.val hij)
 
 /-- The cycle around the first triangle. -/
 private def firstCycle : G.Walk (v 0) (v 0) :=
-  .cons adj_zero_one (.cons adj_one_two (.cons adj_two_zero .nil))
+  (cycleGraph.cycle 0).map firstTriangleHom
 
-private theorem firstCycle_isCycle : firstCycle.IsCycle := by
-  simp [firstCycle, Walk.cons_isCycle_iff, Walk.cons_isPath_iff]
+private theorem firstCycle_isCycle : firstCycle.IsCycle :=
+  cycleGraph.isCycle_cycle.map firstTriangleHom_injective
 
 private theorem mem_firstCycle_support_iff (x : V(graph)) :
     x ∈ firstCycle.support ↔ x ∈ firstTriangle := by
-  rcases x with ⟨i, hi⟩
-  fin_cases i <;> simp [firstCycle, mem_firstTriangle, v, vertex]
+  change x ∈ ((cycleGraph.cycle 0).map firstTriangleHom).support ↔ x ∈ firstTriangle
+  rw [Walk.support_map, List.mem_map]
+  constructor
+  · rintro ⟨i, _, rfl⟩
+    fin_cases i <;> simp [firstTriangleHom, v, vertex]
+  · intro hx
+    rcases x with ⟨i, hi⟩
+    fin_cases i
+    · exact ⟨0, cycleGraph.mem_support_cycle 0, rfl⟩
+    · exact ⟨1, cycleGraph.mem_support_cycle 1, rfl⟩
+    · exact ⟨2, cycleGraph.mem_support_cycle 2, rfl⟩
+    · simp at hx
+    · simp at hx
 
 /-- Every two vertices of the first triangle lie on a common cycle. -/
 theorem exists_isCycle_mem_support_of_mem_firstTriangle {x y : V(graph)}
@@ -86,7 +97,8 @@ private theorem not_exists_isCycle_vertex_one_mem_edges_three_four :
 
 /-- The two-triangle graph is connected but not two-vertex-connected, and the explicit
 vertex–edge obstruction above witnesses the failed common-cycle condition. -/
-theorem connected_and_not_isVertexConnected_two_and_not_exists_isCycle_mem_edges :
+theorem
+  connected_and_not_isVertexConnected_two_and_not_exists_isCycle_vertex_one_mem_edges_three_four :
     graph.toSimpleGraph.Connected ∧ ¬graph.toSimpleGraph.IsVertexConnected 2 ∧
       ¬∃ c : graph.toSimpleGraph.Walk (vertex 1) (vertex 1),
         c.IsCycle ∧ s(vertex 3, vertex 4) ∈ c.edges := by
