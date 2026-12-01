@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 
 /-!

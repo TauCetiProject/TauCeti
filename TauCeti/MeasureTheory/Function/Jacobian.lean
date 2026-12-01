@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Measure.LocallyNull
 
 /-!
 # Change of variables: pushforward bounds, `Lᵖ` bounds and affine invariance of set integrals
@@ -34,9 +35,7 @@ Fréchet derivative `fderiv ℝ f` as Jacobian and `μ` on `t` in place of `μ` 
 and its derivative is invertible on `s`, then almost-everywhere properties on `t` pull back along
 `f` to almost-everywhere properties on `s` (`MeasureTheory.ae_restrict_comp_of_differentiableOn`).
 They also pull back whenever `f` has a differentiable left inverse on `t`
-(`MeasureTheory.ae_restrict_comp_of_leftInvOn`), and more generally whenever `f` has a left inverse
-on `s` sending null subsets of `t` to null sets
-(`MeasureTheory.ae_comp_of_leftInvOn_of_image_null`).
+(`MeasureTheory.ae_restrict_comp_of_leftInvOn`).
 Conversely, if `f` is `μ`-almost everywhere measurable and admits a differentiable left inverse `g`
 with `|det Dg| ≤ J` everywhere, then `μ.map f ≤ J • μ`
 (`MeasureTheory.map_addHaar_le_smul_of_leftInverse`). More locally, without differentiability of
@@ -91,8 +90,6 @@ a permutation of the vertices of a simplex, acts on integrals over it.
   set `t`, without differentiability of `f`.
 * `MeasureTheory.ae_restrict_comp_of_differentiableOn`: almost-everywhere properties pull back
   along a map that is injective with invertible derivative on an open set.
-* `MeasureTheory.ae_comp_of_leftInvOn_of_image_null`: almost-everywhere properties pull back along
-  a map whose left inverse sends null sets to null sets.
 * `MeasureTheory.exists_det_bounds_of_isCompact`: Jacobian and derivative bounds on a compact
   set.
 * `MeasureTheory.memLp_restrict_of_forall_injOn`: `Lᵖ` membership on a compact set from its
@@ -282,21 +279,6 @@ theorem ae_restrict_comp_of_differentiableOn {P : E → Prop} (hs : IsOpen s)
   refine (withDensity_absolutelyContinuous' hdens ?_).ae_le (ae_of_ae_map hfm himage)
   filter_upwards [self_mem_ae_restrict hs.measurableSet] with x hx
   simpa using hdet x hx
-
-/-- **Almost-everywhere properties pull back along a left inverse preserving null sets.** If `f`
-maps `s` into `t` and `g` is a left inverse of `f` on `s` sending `ν`-null subsets of `t` to
-`μ`-null sets, then a property holding at `ν`-almost every point of `t` holds at `f x` for
-`μ`-almost every `x ∈ s`: the exceptional points of `s` lie in the image under `g` of a `ν`-null
-subset of `t`. -/
-theorem ae_comp_of_leftInvOn_of_image_null {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
-    {μ : Measure X} {ν : Measure Y} {s : Set X} {t : Set Y} {f : X → Y} {g : Y → X}
-    {P : Y → Prop} (hg : ∀ N ⊆ t, ν N = 0 → μ (g '' N) = 0) (hmaps : MapsTo f s t)
-    (hinv : LeftInvOn g f s) (h : ∀ᵐ y ∂ν, y ∈ t → P y) : ∀ᵐ x ∂μ, x ∈ s → P (f x) := by
-  rw [ae_iff] at h ⊢
-  refine measure_mono_null ?_ (hg _ inter_subset_left (measure_mono_null inter_subset_right h))
-  intro x hx
-  simp only [mem_ofPred_eq, not_imp] at hx
-  exact ⟨f x, ⟨hmaps hx.1, fun h ↦ hx.2 (h (hmaps hx.1))⟩, hinv hx.1⟩
 
 /-- **Null sets pull back along a map with a differentiable left inverse.** If `f` maps a
 measurable set `s` into a measurable set `t`, and `g` is differentiable on `t` with `g (f x) = x`

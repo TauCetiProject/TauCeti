@@ -54,6 +54,13 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
 * `LocallyLipschitzOn.addHaar_image_eq_zero` — a map locally Lipschitz on `s` sends every Haar-null
   subset of `s` to a Haar-null set, from a finite-dimensional real normed space to one of at least
   the same dimension.
+* `LocallyLipschitzOn.addHaar_inter_preimage_eq_zero_of_leftInvOn`,
+  `LocallyLipschitzOn.ae_comp_of_leftInvOn` — for `φ : s → t` with a left inverse locally Lipschitz
+  on `t`, from a space to one of at most the same dimension, preimages of Haar-null sets are
+  Haar-null and almost-everywhere properties on `t` pull back along `φ`.
+* `LocallyLipschitzOn.addHaar_inter_preimage_eq_zero_iff_of_leftInvOn` — for mutually inverse
+  locally Lipschitz maps between spaces of equal dimension, exceptional null sets correspond in both
+  directions.
 -/
 
 public section
@@ -331,3 +338,50 @@ theorem LocallyLipschitzOn.addHaar_image_eq_zero {E F : Type*} [NormedAddCommGro
   exact ⟨N ∩ v, Filter.inter_mem self_mem_nhdsWithin (nhdsWithin_mono x hNs hv),
     (hfv.mono inter_subset_right).addHaar_image_eq_zero μ ν hdim
       (measure_mono_null inter_subset_left hN)⟩
+
+namespace LocallyLipschitzOn
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+  (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure F) [ν.IsAddHaarMeasure]
+  {s : Set E} {t : Set F} {φ : E → F} {ψ : F → E}
+
+/-- An assertion holding at `ν`-almost every parameter of `t` holds at `φ τ` for `μ`-almost every
+`τ ∈ s`, for a change of parameter `φ : s → t` with a left inverse `ψ` locally Lipschitz on `t`,
+when `finrank ℝ F ≤ finrank ℝ E`. -/
+theorem ae_comp_of_leftInvOn (hdim : finrank ℝ F ≤ finrank ℝ E) (hψ : LocallyLipschitzOn t ψ)
+    (hst : MapsTo φ s t) (hinv : LeftInvOn ψ φ s) {p : F → Prop} (hp : ∀ᵐ u ∂ν, u ∈ t → p u) :
+    ∀ᵐ τ ∂μ, τ ∈ s → p (φ τ) :=
+  ae_comp_of_leftInvOn_of_image_null (fun _ hN h0 ↦ hψ.addHaar_image_eq_zero ν μ hdim hN h0) hst
+    hinv hp
+
+/-- The preimage, under a change of parameter `φ : s → t` with a left inverse `ψ` locally Lipschitz
+on `t`, of a `ν`-null set is `μ`-null, when `finrank ℝ F ≤ finrank ℝ E`. -/
+theorem addHaar_inter_preimage_eq_zero_of_leftInvOn (hdim : finrank ℝ F ≤ finrank ℝ E)
+    (hψ : LocallyLipschitzOn t ψ) (hst : MapsTo φ s t) (hinv : LeftInvOn ψ φ s) {N : Set F}
+    (hN : ν N = 0) : μ (s ∩ φ ⁻¹' N) = 0 := by
+  rw [measure_eq_zero_iff_ae_notMem] at hN ⊢
+  filter_upwards [hψ.ae_comp_of_leftInvOn μ ν hdim hst hinv (hN.mono fun _ hu _ ↦ hu)]
+    with τ hτ hmem
+  exact hτ hmem.1 hmem.2
+
+/-- **Null sets correspond in both directions.** For mutually inverse changes of parameter
+`φ : s → t` and `ψ : t → s`, both locally Lipschitz, between spaces of equal dimension,
+`s ∩ φ ⁻¹' N` is `μ`-null exactly when `t ∩ N` is `ν`-null. -/
+theorem addHaar_inter_preimage_eq_zero_iff_of_leftInvOn (hdim : finrank ℝ E = finrank ℝ F)
+    (hφ : LocallyLipschitzOn s φ) (hψ : LocallyLipschitzOn t ψ) (hst : MapsTo φ s t)
+    (hts : MapsTo ψ t s) (hinv : LeftInvOn ψ φ s) (hinv' : LeftInvOn φ ψ t) {N : Set F} :
+    μ (s ∩ φ ⁻¹' N) = 0 ↔ ν (t ∩ N) = 0 := by
+  constructor
+  · intro h
+    have hsub : t ∩ N ⊆ t ∩ ψ ⁻¹' (s ∩ φ ⁻¹' N) := fun u hu ↦
+      ⟨hu.1, hts hu.1, by rw [mem_preimage, hinv' hu.1]; exact hu.2⟩
+    exact measure_mono_null hsub
+      (hφ.addHaar_inter_preimage_eq_zero_of_leftInvOn ν μ hdim.le hts hinv' h)
+  · intro h
+    have hsub : s ∩ φ ⁻¹' N ⊆ s ∩ φ ⁻¹' (t ∩ N) := fun τ hτ ↦ ⟨hτ.1, hst hτ.1, hτ.2⟩
+    exact measure_mono_null hsub
+      (hψ.addHaar_inter_preimage_eq_zero_of_leftInvOn μ ν hdim.ge hst hinv h)
+
+end LocallyLipschitzOn
