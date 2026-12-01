@@ -223,8 +223,9 @@ theorem IsInIdealClass.exists_lattice_eq_map_mulLeft_mul (h : L.IsInIdealClass �
 
 /-! ### CM lattices in every class -/
 
-/-- **Every ideal class contains a CM lattice**, for `d ≡ 3 mod 4`: the lattice `ι(𝔞)` of an ideal
-in the class is stable under `ω` and has a normalised complex multiple. -/
+/-- **Every ideal class contains a CM lattice**: for `d ≡ 3 mod 4`, every class `𝒞` in the Picard
+group of the order of discriminant `-d` contains a period pair satisfying `IsCMLattice d t a₁` for
+some `t` and `a₁`. -/
 theorem exists_isCMLattice_isInIdealClass (hd : d % 4 = 3)
     (𝒞 : Pic (numberFieldOrder (-d : ℤ) hn)) :
     ∃ (L : PeriodPair) (t a₁ : ℂ), L.IsCMLattice d t a₁ ∧ L.IsInIdealClass 𝒞 := by
