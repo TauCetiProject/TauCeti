@@ -109,7 +109,9 @@ theorem smul_measure (h : HasFormalDegree π μ d) {c : ℝ} (hc : 0 < c) :
   pos := div_pos h.pos hc
   lintegral_enorm_inner_sq v w := by
     rw [lintegral_smul_measure, h.lintegral_enorm_inner_sq, smul_eq_mul,
-      ← ENNReal.ofReal_mul hc.le, div_div_eq_mul_div, mul_div_assoc', mul_comm c]
+      ← ENNReal.ofReal_mul hc.le]
+    congr 1
+    field_simp
 
 end HasFormalDegree
 
