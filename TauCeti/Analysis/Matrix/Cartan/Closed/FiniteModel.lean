@@ -40,8 +40,11 @@ records them on the model:
 
 A merely compatible lift of `h ↦ (hᵀ)⁻¹` need not fix the kernel of `π` (on `SL₂(ℝ)`, the double
 cover of `SO₀(2, 1)`, the map `g ↦ -(gᵀ)⁻¹` also lifts it but is not a homomorphism), so the model
-uses the lift fixing all of `K`. A closed transpose-stable `H` is its own model, with `π` the
-identity (`TauCeti.FiniteCartanMatrixModel.ofSubgroup`).
+uses the lift fixing all of `K`. A topological group isomorphic to a closed transpose-stable `H` is
+a model of it, with `π` the isomorphism (`TauCeti.FiniteCartanMatrixModel.ofContinuousMulEquiv`);
+in particular `H` is its own model, with `π` the identity
+(`TauCeti.FiniteCartanMatrixModel.ofSubgroup`), and its `K` is then `O(N) ∩ H`
+(`TauCeti.FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup`).
 
 ## Main definitions
 
@@ -248,25 +251,51 @@ theorem eq_cartanInvolution {θ : G → G} (hθc : Continuous θ)
 
 end FiniteCartanMatrixModel
 
-/-- **A closed transpose-stable matrix group is its own model**, with `π` the identity. The body
-is exposed so that the dependent field `N` reduces, which lets `ofSubgroup_H` be stated. -/
-@[expose, simps]
-def FiniteCartanMatrixModel.ofSubgroup {N : ℕ} (H : Subgroup (GL (Fin N) ℝ))
+/-- **A topological group isomorphic to a closed transpose-stable matrix group is a model of it**,
+with `π` the isomorphism. It is exposed and reducible so that the dependent field `N` reduces, also
+for instance search and coercions on models built from it, and so that `ofContinuousMulEquiv_H`
+can be stated. -/
+@[expose, reducible, simps]
+def FiniteCartanMatrixModel.ofContinuousMulEquiv {G : Type*} [Group G] [TopologicalSpace G]
+    {N : ℕ} {H : Subgroup (GL (Fin N) ℝ)} (e : G ≃ₜ* H)
     (hH : IsClosed (H : Set (GL (Fin N) ℝ))) (hstar : ∀ g ∈ H, star g ∈ H)
-    (hfin : Finite (ConnectedComponents H)) : FiniteCartanMatrixModel H where
+    (hfin : Finite (ConnectedComponents H)) : FiniteCartanMatrixModel G where
   N := N
   H := H
   isClosed := hH
   star_mem := hstar
   finite_connectedComponents := hfin
-  π := MonoidHom.id H
-  isCoveringMap := IsCoveringMap.id
-  surjective := Function.surjective_id
+  π := e.toMulEquiv.toMonoidHom
+  isCoveringMap := e.toHomeomorph.isCoveringMap
+  surjective := e.surjective
   finite_ker := by
-    rw [MonoidHom.ker_id]
+    rw [MonoidHom.ker_eq_bot_iff _ |>.mpr e.injective]
     infer_instance
   ker_le_center := by
-    rw [MonoidHom.ker_id]
+    rw [MonoidHom.ker_eq_bot_iff _ |>.mpr e.injective]
     exact bot_le
+
+/-- **A closed transpose-stable matrix group is its own model**, with `π` the identity. The body
+is exposed so that the dependent field `N` reduces, which lets `ofSubgroup_H` be stated. -/
+@[expose, simps!]
+def FiniteCartanMatrixModel.ofSubgroup {N : ℕ} (H : Subgroup (GL (Fin N) ℝ))
+    (hH : IsClosed (H : Set (GL (Fin N) ℝ))) (hstar : ∀ g ∈ H, star g ∈ H)
+    (hfin : Finite (ConnectedComponents H)) : FiniteCartanMatrixModel H :=
+  ofContinuousMulEquiv (.refl H) hH hstar hfin
+
+/-- In the ambient general linear group, the compact subgroup `K` of the model `ofSubgroup H`
+is `O(N) ∩ H`. -/
+theorem FiniteCartanMatrixModel.map_subtype_compactSubgroup_ofSubgroup {N : ℕ}
+    (H : Subgroup (GL (Fin N) ℝ)) (hH : IsClosed (H : Set (GL (Fin N) ℝ)))
+    (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
+    (ofSubgroup H hH hstar hfin).compactSubgroup.map H.subtype =
+      unitarySubgroup (GL (Fin N) ℝ) ⊓ H := by
+  rw [← Subgroup.subgroupOf_map_subtype]
+  refine congrArg (Subgroup.map H.subtype) (Subgroup.ext fun g ↦ ?_)
+  rw [mem_compactSubgroup_iff, Subgroup.mem_subgroupOf]
+  -- `π` is the identity of `H` and the size field reduces to `N` (`ofSubgroup` is exposed), but
+  -- the matrix type depends on that field, so `ofSubgroup_π` cannot be rewritten here: the two
+  -- sides agree by unfolding
+  exact Iff.rfl
 
 end TauCeti

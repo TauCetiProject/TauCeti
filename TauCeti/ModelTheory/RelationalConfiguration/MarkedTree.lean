@@ -57,7 +57,9 @@ continuous, even on `treeClass`.
   code is determined by its relation and its marked vertices.
 * `TauCeti.RelationalConfiguration.isomorphismInvariant_markedTreeClass`,
   `TauCeti.RelationalConfiguration.measurableSet_markedTreeClass`: the class is invariant Borel.
-* `TauCeti.RelationalConfiguration.measurable_coverGraphCode`: the cover-graph map is measurable.
+* `TauCeti.RelationalConfiguration.isClosed_setOf_codeRel_coverGraphCode`,
+  `TauCeti.RelationalConfiguration.measurable_coverGraphCode`: each adjacency coordinate of the
+  cover-graph map is the indicator of a closed set, and the map is measurable.
 * `TauCeti.RelationalConfiguration.coverGraphCode_perm_smul`,
   `TauCeti.RelationalConfiguration.isoSetoid_coverGraphCode`: it commutes with relabelling and
   preserves isomorphism.
@@ -347,28 +349,37 @@ theorem isMarked_coverGraphCode (c : RelationalConfiguration Language.order V) (
   rw [coverGraphCode, @isMarked_ofStructure _ (coverStructure _), coverStructure_relMap_mark,
     Matrix.cons_val_fin_one]
 
-/-- **The cover-graph map is measurable** on a countable carrier: each adjacency coordinate is
-the indicator of a closed set of codes, a countable intersection of conditions on finitely many
-coordinates, and so is each marking coordinate. -/
-theorem measurable_coverGraphCode [Countable V] :
-    Measurable (coverGraphCode : RelationalConfiguration Language.order V → _) := by
-  classical
-  have hE := measurableSet_setOf_codeRel (L := Language.order) (V := V) leSymb
-  have hlt (x y : V) : MeasurableSet {c : RelationalConfiguration Language.order V |
+/-- **Each adjacency coordinate of the cover-graph map is the indicator of a closed set**: the
+codes in which one of `u`, `v` lies strictly below the other with no vertex strictly between, an
+intersection, over the vertices, of conditions on finitely many coordinates. -/
+theorem isClosed_setOf_codeRel_coverGraphCode (u v : V) :
+    IsClosed {c : RelationalConfiguration Language.order V |
+      codeRel adjSymb (coverGraphCode c) u v} := by
+  have hE := isClopen_setOf_codeRel (L := Language.order) (V := V) leSymb
+  have hlt (x y : V) : IsClopen {c : RelationalConfiguration Language.order V |
       codeRel leSymb c x y ∧ ¬ codeRel leSymb c y x} :=
     (hE x y).inter (hE y x).compl
-  have hC (x y : V) : MeasurableSet {c : RelationalConfiguration Language.order V |
+  have hC (x y : V) : IsClosed {c : RelationalConfiguration Language.order V |
       RelCovBy (codeRel leSymb c) x y} := by
     simp only [relCovBy_iff, ofPred_and, ofPred_forall]
-    exact (hlt x y).inter (MeasurableSet.iInter fun w => ((hlt x w).inter (hlt w y)).compl)
+    exact (hlt x y).isClosed.inter
+      (isClosed_iInter fun w => ((hlt x w).inter (hlt w y)).compl.isClosed)
+  simp only [codeRel_coverGraphCode, ofPred_or]
+  exact (hC u v).union (hC v u)
+
+/-- **The cover-graph map is measurable** on a countable carrier: each adjacency coordinate is
+the indicator of a closed set of codes (`isClosed_setOf_codeRel_coverGraphCode`), and each marking
+coordinate is a countable intersection of conditions on single coordinates. -/
+theorem measurable_coverGraphCode [Countable V] :
+    Measurable (coverGraphCode : RelationalConfiguration Language.order V → _) := by
   refine measurable_iff.2 fun a => measurable_to_bool ?_
   induction a using Atom.induction_markedGraph with
   | adj x y =>
-    simp only [preimage, mem_singleton_iff, ← codeRel_iff, codeRel_coverGraphCode, ofPred_or]
-    exact (hC x y).union (hC y x)
+    simp only [preimage, mem_singleton_iff, ← codeRel_iff]
+    exact (isClosed_setOf_codeRel_coverGraphCode x y).measurableSet
   | mark x =>
     simp only [preimage, mem_singleton_iff, ← isMarked_iff, isMarked_coverGraphCode, ofPred_forall]
-    exact MeasurableSet.iInter fun w => hE x w
+    exact MeasurableSet.iInter fun w => measurableSet_setOf_codeRel leSymb x w
 
 /-- **The cover-graph map commutes with relabelling.** -/
 theorem coverGraphCode_perm_smul (σ : Equiv.Perm V) (c : RelationalConfiguration Language.order V) :

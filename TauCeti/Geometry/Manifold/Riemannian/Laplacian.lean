@@ -1068,7 +1068,8 @@ theorem hessian_model_space_eq_fderiv_sub_christoffelSecondKind
     funext z
     simp only [mvfderiv_eq_fderiv, ContinuousLinearMap.coe_comp, Function.comp_apply, C]
     -- `NormedSpace.fromTangentSpace z` is `tangentSpaceCastModel 𝓘(ℝ, F) z` by definition.
-    simp [NormedSpace.fromTangentSpace]
+    simp only [NormedSpace.fromTangentSpace, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply]
   -- The Levi-Civita derivative of the constant field `C v` in the direction `u` is `Γ(u, v)`.
   have hΓ := leviCivitaConnection_model_space_eq_fderiv_add_christoffelSecondKind
     (V := C v) (x := x) hg (differentiableAt_const v) u

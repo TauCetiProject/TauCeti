@@ -24,6 +24,9 @@ and precomposing the second, retaining their sum rather than choosing a new oute
 `Homotopy.compLeftRightOfEq` transports a chain homotopy by precomposition and postcomposition
 along given factorizations of the endpoints.
 
+`Homotopy.ofRetract` transports a null-homotopy of the identity along a retraction, so a retract
+of a contractible complex is contractible.
+
 `HomotopyEquiv.invNaturality` turns a homotopy-commutative square whose horizontal sides are the
 forward maps of chain homotopy equivalences, `Homotopy (e₁.hom ≫ b) (a ≫ e₂.hom)`, into a square
 of homotopy inverses commuting up to chain homotopy: `e₁.inv ≫ a` is homotopic to `b ≫ e₂.inv`.
@@ -183,6 +186,23 @@ lemma compLeftRightOfEq_hom {C : Type u} [Category.{v} C] [Preadditive C]
     (hf : f = u ≫ f' ≫ v) (hg : g = u ≫ g' ≫ v) (p q : ι) :
     (H.compLeftRightOfEq u v hf hg).hom p q = u.f p ≫ H.hom p q ≫ v.f q := by
   simp [compLeftRightOfEq]
+
+/-- **A retract of a contractible complex is contractible**: a null-homotopy of the identity of
+`L` transports along a retraction `r : Retract K L` to one of the identity of `K`. -/
+@[no_expose]
+def ofRetract {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c}
+    (r : Retract K L) (h : Homotopy (𝟙 L) 0) : Homotopy (𝟙 K) 0 :=
+  h.compLeftRightOfEq r.i r.r (by simp) (by simp)
+
+/-- The components of `Homotopy.ofRetract` are those of the given homotopy, conjugated by the
+retraction. -/
+@[simp]
+lemma ofRetract_hom {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c}
+    (r : Retract K L) (h : Homotopy (𝟙 L) 0) (p q : ι) :
+    (ofRetract r h).hom p q = r.i.f p ≫ h.hom p q ≫ r.r.f q := by
+  simp [ofRetract]
 
 section HomologyMap
 
