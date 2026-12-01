@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Block `LDU` factorization
@@ -60,6 +59,8 @@ how membership in the big cell is read off a Bruhat normal form.
   a block lower unitriangular matrix is unchanged once the product is block upper triangular.
 * `Matrix.det_toSquareBlockProp_blockLDU`: the leading block minors of `L * D * U` are those of
   `D`.
+* `Matrix.BlockTriangular.conjTranspose` and `Matrix.BlockTriangular.conjTranspose_of_toDual`:
+  conjugate transposition reverses the ranking of a block triangular matrix.
 * `Matrix.IsHermitian.exists_blockLDU`: a Hermitian matrix whose leading block minors are units
   admits a symmetric block `LDU` factorization `G = Uᴴ * D * U` with `D` Hermitian block diagonal
   and `U` block upper unitriangular.
@@ -166,6 +167,20 @@ theorem blockUnitriangular_transpose_iff :
 end Defs
 
 section Star
+
+omit [DecidableEq m] in
+/-- The conjugate transpose of a block triangular matrix is block triangular for the reversed
+ranking. -/
+theorem BlockTriangular.conjTranspose [AddMonoid R] [StarAddMonoid R] [LT α] {M : Matrix m m R}
+    {b : m → α} (h : M.BlockTriangular b) : Mᴴ.BlockTriangular (toDual ∘ b) :=
+  fun _ _ hij ↦ by rw [conjTranspose_apply, h (toDual_lt_toDual.mp hij), star_zero]
+
+omit [DecidableEq m] in
+/-- The conjugate transpose of a block lower triangular matrix is block upper triangular. -/
+theorem BlockTriangular.conjTranspose_of_toDual [AddMonoid R] [StarAddMonoid R] [LT α]
+    {M : Matrix m m R} {b : m → α} (h : M.BlockTriangular (toDual ∘ b)) :
+    Mᴴ.BlockTriangular b :=
+  fun _ _ hij ↦ by rw [conjTranspose_apply, h (toDual_lt_toDual.mpr hij), star_zero]
 
 variable [NonAssocSemiring R] [StarRing R] [LT α] {M : Matrix m m R} {b : m → α}
 
@@ -464,14 +479,8 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
   obtain ⟨L, D, U, hL, hD, hD', hU, hDdet, hG_eq⟩ := (exists_blockLDU_iff G).mp hminors
   have hL_conj : Lᴴ.BlockUnitriangular b := hL.conjTranspose
   have hU_conj : Uᴴ.BlockUnitriangular (toDual ∘ b) := hU.conjTranspose
-  have hD_conj : Dᴴ.BlockTriangular b := by
-    rw [← Matrix.transpose_map_starRingEnd]
-    exact (Matrix.blockTriangular_transpose_iff (M := (D.map (starRingEnd R))ᵀ)
-      (b := toDual ∘ b)).mp
-      (by simpa only [Matrix.transpose_transpose] using hD'.map (starRingEnd R))
-  have hD'_conj : Dᴴ.BlockTriangular (toDual ∘ b) := by
-    rw [← Matrix.transpose_map_starRingEnd]
-    exact (hD.map (starRingEnd R)).transpose
+  have hD_conj : Dᴴ.BlockTriangular b := hD'.conjTranspose_of_toDual
+  have hD'_conj : Dᴴ.BlockTriangular (toDual ∘ b) := hD.conjTranspose
   have hconj_eq : L * D * U = Uᴴ * Dᴴ * Lᴴ := by
     calc L * D * U = G := hG_eq.symm
       _ = Gᴴ := hG.eq.symm
