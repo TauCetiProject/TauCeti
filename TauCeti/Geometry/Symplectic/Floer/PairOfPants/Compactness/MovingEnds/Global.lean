@@ -8,9 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import Mathlib.Algebra.Order.Field.Pi
-import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -75,35 +74,14 @@ of the solutions on their own domains. Near a point off the centres of `p₀` th
 eventually defined and continuous, since the centres converge, so the limit is continuous there and
 is read back in `M` through `e`.
 
-**Asymptotic orbits at the ends.** The same affine readings show that a finite-energy solution on
-a sphere with moving input ends, such as the limit of such a compactness argument once it is known
-to be a `C¹` solution of finite energy off `Z` and the centres, breaks off a `1`-periodic orbit at
-each end. Let `v` be a `C¹` solution of the Floer equation on an open set `U` containing the part
-`s > T` of an end, of finite energy on `U`, for data cylindrical beyond `T₀` on that end and
-structures uniformly tame with respect to an injective immersion `e : M → F` on compact subsets of
-`U`. Read through its affine map, `v` is a finite-energy solution on the end of `0`, respectively
-`∞`, of the pair of pants, and the end theorem there
-(`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen`, in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold`) gives a `1`-periodic orbit `y` of the
-end Hamiltonian and `σ_n → ∞` along which the end loops of `v` converge to `y`, pointwise in `M` and
-uniformly after applying `e`. The structures are uniformly tame on the whole end because they are
-those of one compact circle of the end.
-
-The bubbles at the points of `Z`, the regularity of the limit, the Floer cylinders that break off
-along the ends between the solutions and the limit, and the convergence of the end loops of the
-limit along the whole end are not treated here.
+The bubbles at the points of `Z`, the regularity of the limit and the Floer cylinders breaking off
+along the ends are not treated here.
 
 ## Main results
 
-In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
-
-* `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_movingEnds`:
-  whole-domain compactness off finitely many bubbling points for families on spheres with moving
-  input ends in a closed manifold.
-* `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_cylindricalEndLift_of_floer` and
-  `exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_of_floer`: a finite-energy solution
-  defined along an input end, respectively the output end, of a sphere with moving input ends in a
-  closed manifold breaks off a `1`-periodic orbit there.
+* `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_movingEnds`, in
+  the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: whole-domain compactness off finitely many
+  bubbling points for families on spheres with moving input ends in a closed manifold.
 
 ## References
 
@@ -112,8 +90,6 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   four-punctured spheres between its two degenerations.
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 4.6
   (bubbling off finitely many points on a noncompact domain).
-* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
-  Math. Ser. 7 (1999), Lecture 1, on finite-energy Floer trajectories and their limits at the ends.
 -/
 
 public section
@@ -124,28 +100,6 @@ open TauCeti.Complex (realChart realChart_apply realChart_add_mul_realChart_sub_
   realChart_sub_div_realChart_add_mul realChart_add_mul_injective isOpenMap_realChart_add_mul
   tendsto_realChart_sub_div)
 
-namespace TauCeti.SmoothTwoForm
-
-open Floer
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
-  {ω : SmoothTwoForm I M}
-
-omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- If the datum `w ↦ K(c + a w) ∘ (a ·)` at `w` is `H(t) R` for a target-differentiable `H(t)`,
-then the components of `K` at `c + a w` are target-differentiable. -/
-private theorem mdifferentiableAt_apply_of_comp_mul_eq {K : ℂ → M → ℂ →L[ℝ] ℝ} {c a w : ℂ}
-    (ha : a ≠ 0) {Hq : ℝ → M → ℝ} {t : ℝ} (hHd : MDifferentiable I 𝓘(ℝ) (Hq t))
-    {R : ℂ →L[ℝ] ℝ} (h : ∀ x, (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) = Hq t x • R)
-    (v : ℂ) (x : M) : MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (c + a * w) x v) x := by
-  have heq : (fun x ↦ K (c + a * w) x v) = fun x ↦ Hq t x * R (a⁻¹ * v) := funext fun x ↦ by
-    simpa [mul_inv_cancel_left₀ ha] using congrArg (fun L ↦ L (a⁻¹ * v)) (h x)
-  rw [heq]
-  exact (hHd x).mul mdifferentiableAt_const
-
-end TauCeti.SmoothTwoForm
-
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
@@ -154,80 +108,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {e : M → F}
-
-/-- The part `s > T` of the end of `q` in real coordinates: the points off the centre of `q`
-whose positive longitudinal coordinate exceeds `T`. -/
-private def endRegion (q : Puncture) (T : ℝ) : Set (ℝ × ℝ) :=
-  {z | equivRealProdCLM.symm z ≠ q.endCenter ∧ T < (positiveEndCoord q z).1}
-
-private theorem isOpen_endRegion (q : Puncture) (T : ℝ) : IsOpen (endRegion q T) :=
-  isOpen_iff_mem_nhds.2 fun _ hz ↦
-    (equivRealProdCLM.symm.continuous.continuousAt.eventually_ne hz.1).and
-      (continuousAt_const.eventually_lt (continuousAt_fst_positiveEndCoord q hz.1) hz.2)
-
-private theorem positiveEndChart_mem_endRegion (q : Puncture) {T : ℝ} {ζ : ℝ × ℝ}
-    (hζ : T < ζ.1) : positiveEndChart q ζ ∈ endRegion q T := by
-  refine ⟨?_, ?_⟩
-  · rw [positiveEndChart_apply]
-    exact equivRealProdCLM_symm_endChart_ne_endCenter q _
-  · rwa [fst_positiveEndCoord_positiveEndChart]
-
-/-- If an affine map sends the part `s > T` of the positive end chart of `q` into `U`, it sends the
-part `s > T` of the end of `q` into `U`. -/
-private theorem mapsTo_realChart_endRegion {q : Puncture} {c a : ℂ} {T : ℝ} {U : Set (ℝ × ℝ)}
-    (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U) :
-    MapsTo (realChart fun w ↦ c + a * w) (endRegion q T) U := fun z hz ↦ by
-  simpa only [positiveEndChart_positiveEndCoord q hz.1] using hUq _ hz.2
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
-/-- On the image of the part `s > T` of the end of `q` under `A(w) = c + a w`, a map `C¹` on an
-open set containing it is differentiable, and so are the components of a datum `K` which, read
-through `A`, is `H_q(t) dt` beyond `T`. -/
-private theorem forall_mem_image_endRegion_mdifferentiableAt {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0) {T : ℝ}
-    (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
-    (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
-      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
-        H q (q.endCoord w).im x • q.endAngularForm w)
-    {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} (hU : IsOpen U)
-    (hmaps : MapsTo (realChart fun w ↦ c + a * w) (endRegion q T) U)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) :
-    ∀ z ∈ (realChart fun w ↦ c + a * w) '' endRegion q T,
-      MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z ∧
-      MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (equivRealProdCLM.symm z) x 1) (u z) ∧
-      MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u z) := by
-  rintro _ ⟨w, hw, rfl⟩
-  have hKw (x : M) :=
-    hKH (equivRealProdCLM.symm w) x (by rw [← fst_positiveEndCoord]; exact hw.2.le)
-  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
-  exact ⟨(hu.contMDiffAt (hU.mem_nhds (hmaps hw))).mdifferentiableAt one_ne_zero,
-    mdifferentiableAt_apply_of_comp_mul_eq ha (hHd _) hKw _ _,
-    mdifferentiableAt_apply_of_comp_mul_eq ha (hHd _) hKw _ _⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
-/-- **Solutions read through an affine map on an end.** Let `A(w) = c + a w`, `a ≠ 0`, send the
-part `s > T` of the positive end chart of `q` into an open set `U`, let the datum
-`w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T`, and let `u` be `Cⁿ`, `n ≥ 1`, on `U`. Then `A` sends
-the part `s > T` of the end of `q` into `U`, on its image `u` and the components of `K` are
-differentiable, and the reading `u ∘ A` is `Cⁿ` on it. -/
-private theorem mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul
-    {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0)
-    {T : ℝ} (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
-    (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
-      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
-        H q (q.endCoord w).im x • q.endAngularForm w)
-    {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} (hU : IsOpen U)
-    (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U)
-    {n : WithTop ℕ∞} (hn : 1 ≤ n) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u U) :
-    MapsTo (realChart fun w ↦ c + a * w) (endRegion q T) U ∧
-      (∀ z ∈ (realChart fun w ↦ c + a * w) '' endRegion q T,
-        MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z ∧
-        MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (equivRealProdCLM.symm z) x 1) (u z) ∧
-        MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u z)) ∧
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ realChart fun w ↦ c + a * w) (endRegion q T) := by
-  have hmaps := mapsTo_realChart_endRegion hUq
-  exact ⟨hmaps, forall_mem_image_endRegion_mdifferentiableAt ha hHd hKH hU hmaps (hu.of_le hn),
-    hu.comp (TauCeti.Complex.contDiff_realChart (by fun_prop)).contMDiff.contMDiffOn hmaps⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
 /-- **A window of an end moved by converging affine maps, read on the domain.** Let
@@ -432,30 +312,6 @@ private theorem exists_pos_forall_subseq_window_realChart_add_mul (hω : ω.IsNo
     (ha.comp hφ.tendsto_atTop) ha₀ hak hKH hU hUq (fun k ↦ (hu k).of_le (by norm_num)) m b hZΩ
     hconc hbd hv⟩
 
-omit [TopologicalSpace M] [CompactSpace M] in
-/-- **From end lifts to angular forms.** Let `q` be a puncture and `A(w) = c + a w`, `a ≠ 0`. If the
-pullback of `K` along `A ∘ φ_q` is `H(t) dt` for `±s ≥ T₀`, then for `w` off the centre of `q`
-with `±s(w) ≥ T₀` the datum `K(A w) ∘ (a ·)` is `H(t(w))` times the angular form of `q`. -/
-private theorem comp_mul_eq_smul_endAngularForm {K : ℂ → M → ℂ →L[ℝ] ℝ} {q : Puncture} {c a : ℂ}
-    {Hq : ℝ → M → ℝ} {T₀ : ℝ}
-    (h : ∀ z x v, T₀ ≤ q.endSign * z.re →
-      K (c + a * q.cylindricalEndLift z) x (a * (deriv q.cylindricalEndLift z * v)) =
-        v.im * Hq z.im x)
-    {w : ℂ} (hw0 : w ≠ q.endCenter) (hw : T₀ ≤ q.endSign * (q.endCoord w).re) (x : M) :
-    (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
-      Hq (q.endCoord w).im x • q.endAngularForm w := by
-  have hwz : q.cylindricalEndLift (q.endCoord w) = w := q.cylindricalEndLift_endCoord hw0
-  have hd := q.deriv_cylindricalEndLift_ne_zero (q.endCoord w)
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  obtain ⟨v, rfl⟩ : ∃ v', v = deriv q.cylindricalEndLift (q.endCoord w) * v' :=
-    ⟨v / deriv q.cylindricalEndLift (q.endCoord w), (mul_div_cancel₀ v hd).symm⟩
-  have hK := h (q.endCoord w) x v hw
-  rw [hwz] at hK
-  have hA := q.endAngularForm_cylindricalEndLift (q.endCoord w) v
-  rw [hwz] at hA
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply', hK,
-    smul_apply, smul_eq_mul, hA, mul_comm]
-
 /-! ### The windows of a sphere with moving input ends -/
 
 variable {ι : Type*}
@@ -502,20 +358,6 @@ private noncomputable def movingWindow (T : ℝ) (c a : ι → ℂ) :
       ‖equivRealProdCLM.symm z‖ < 2 * Real.exp (2 * Real.pi * (T + 2))}
   | some (j, m, b) => (fun y ↦ realChart (fun w ↦ endCentre c j + endScale a j * w)
       (positiveEndChart (endPuncture j) (y + ((m : ℝ), 0)))) '' endWindow T b
-
-/-- The end chart of `0` moved by `w ↦ c + a w` is the end lift `z ↦ c + a φ₀(z)` of the input end
-with centre `c` and scale `a`. -/
-private theorem realChart_add_mul_endChart_zero (c a : ℂ) (z : ℝ × ℝ) :
-    realChart (fun w ↦ c + a * w) (endChart .zero z) =
-      realChart (fun z ↦ c + a * Puncture.zero.cylindricalEndLift z) z := by
-  rw [realChart_apply, realChart_apply, equivRealProdCLM_symm_endChart]
-
-/-- The positive end chart of `0` moved by `w ↦ c + a w` is the end lift `z ↦ c + a φ₀(z)` of the
-input end with centre `c` and scale `a`. -/
-private theorem realChart_add_mul_positiveEndChart_zero (c a : ℂ) (ζ : ℝ × ℝ) :
-    realChart (fun w ↦ c + a * w) (positiveEndChart .zero ζ) =
-      realChart (fun z ↦ c + a * Puncture.zero.cylindricalEndLift z) ζ := by
-  rw [positiveEndChart_apply, Puncture.endSign_zero, one_smul, realChart_add_mul_endChart_zero]
 
 /-- **The ends lie in the sphere.** If the scales are nonzero, the discs `‖w - c i‖ < ‖a i‖ / 2` are
 pairwise disjoint and the centres lie in the disc `‖w‖ ≤ 2 exp (2πT)`, `T ≥ 0`, then the part
@@ -1206,212 +1048,5 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   filter_upwards [hconc z hz _ (ball_mem_nhds z hε)] with n hn
   exact TauCeti.MeasureTheory.le_setIntegral_of_ofReal_le_withDensity measurableSet_ball
     (hS _).measurableSet ((hint _).mono_set inter_subset_right) (fun y hy ↦ h0 _ y hy.2) hn
-
-/-! ### Asymptotic orbits at the ends -/
-
-omit [I.Boundaryless] in
-/-- **An end read through an affine map breaks off an orbit.** Let `A(w) = c + a w`, `a ≠ 0`, let
-the datum `w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T` on the end of `q`, and let `A` send the
-part `s > T` of the positive end chart of `q` into an open set `U`. Let `v` be a `C¹` solution of
-the Floer equation for `K` and `J` on `U`, of finite energy there, with `J` uniformly tame with
-respect to `e` on compact subsets of `U`, and on the end read through `A` let `J` be a structure
-`J_q(t, x)` beyond `T`. Then there are a `1`-periodic orbit `y` of `H_q` and `σ_n → ∞` such that
-the loops `t ↦ v(A(φ_q(±σ_n, t)))` converge to `y`. -/
-private theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
-    [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0) {T : ℝ}
-    (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
-      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
-        H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hde : ∀ p, Injective (mvfderiv I e p)) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
-    (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U)
-    {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v U)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJq : ∀ s t x, T ≤ s → J (realChart (fun w ↦ c + a * w) (positiveEndChart q (s, t))) x =
-      Jq t x)
-    (hJc : ∀ Q ⊆ U, IsCompact Q → ∃ κ > 0, ∀ z ∈ Q, ∀ x w,
-      κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J z x w))
-    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
-      (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z).toLinearMap)
-    (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z) ≠ ⊤) :
-    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
-      ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
-        TendstoUniformly (fun n t ↦ e (v (realChart (fun w ↦ c + a * w)
-          (endChart q (q.endSign * σ n, t))))) (e ∘ y) atTop ∧
-        ∀ t, Tendsto (fun n ↦ v (realChart (fun w ↦ c + a * w)
-          (endChart q (q.endSign * σ n, t)))) atTop (𝓝 (y t)) := by
-  set A := realChart fun w ↦ c + a * w
-  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
-    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  obtain ⟨hmaps, hd, hcomp⟩ :=
-    mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul ha hHd hKH hU hUq le_rfl hv
-  -- One circle `s = T + 1` of the end, a compact subset of `U`, carries every structure of the end.
-  have hcirc : Continuous fun t : ℝ ↦ A (positiveEndChart q (T + 1, t)) :=
-    (TauCeti.Complex.contDiff_realChart (n := 0) (by fun_prop)).continuous.comp
-      ((contDiff_positiveEndChart q 0).continuous.comp (by fun_prop))
-  obtain ⟨κ, hκ, hκQ⟩ := hJc _ (by rintro _ ⟨t, -, rfl⟩; exact hUq _ (by simp))
-    (isCompact_Icc.image hcirc)
-  have hJqper : Periodic Jq 1 := fun t ↦ funext fun x ↦ by
-    rw [← hJq (T + 1) (t + 1) x (by linarith), ← hJq (T + 1) t x (by linarith),
-      positiveEndChart_add_one]
-  have htame (z : ℝ × ℝ) (hz : z ∈ endRegion q T) (x : M) (w : TangentSpace I x) :
-      κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J (A z) x w) := by
-    set t := (positiveEndCoord q z).2
-    have hz' : J (A z) x = Jq t x := by
-      have h := hJq (positiveEndCoord q z).1 t x hz.2.le
-      rwa [Prod.mk.eta, positiveEndChart_positiveEndCoord q hz.1] at h
-    rw [hz', ← hJqper.apply_fract t, ← hJq (T + 1) _ x (by linarith)]
-    exact hκQ _ ⟨Int.fract t, ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, rfl⟩ x w
-  -- The reading `v ∘ A` on the end of `q` has the energy of `v` on its image, at most that on `U`.
-  have hEU : ∫⁻ z in endRegion q T, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ (K (c + a * equivRealProdCLM.symm z) x).comp (ContinuousLinearMap.mul ℝ ℂ a) 1)
-      (fun z x ↦ (K (c + a * equivRealProdCLM.symm z) x).comp (ContinuousLinearMap.mul ℝ ℂ a)
-        Complex.I) (v ∘ A) z) ≠ ⊤ := by
-    rw [setLIntegral_floerEnergyDensity_comp_realChart_add_mul ha
-      (isOpen_endRegion q T).measurableSet hd]
-    exact ne_top_of_le_ne_top hE (lintegral_mono_set hmaps.image_subset)
-  -- On the end the reading solves the Floer equation for the datum read through `A`.
-  have hfl' (z : ℝ × ℝ) (hz : z ∈ endRegion q T) := by
-    obtain ⟨hvz, hK1, hKI⟩ := hd _ (mem_image_of_mem _ hz)
-    have hsymm := TauCeti.Complex.equivRealProdCLM_symm_realChart (fun w ↦ c + a * w) z
-    exact isComplexLinearMap_perturbedMFDeriv_comp_realChart_add_mul hvz
-      (by simpa only [hsymm] using hK1) (by simpa only [hsymm] using hKI) (hfl _ (hmaps hz))
-  obtain ⟨y, hy, -, σ, hσ, hconv, hpt⟩ :=
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen
-      (K := fun w x ↦ (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a)) q hKH hH hHs he
-      isCompact_univ he_inj.injOn (fun p _ ↦ hde p) (isOpen_endRegion q T) hcomp
-      (fun _ _ ↦ mem_univ _) (fun z ↦ J (A z) (v (A z))) hκ (fun z hz w ↦ htame z hz _ w) hfl'
-      hEU (a := T) fun ζ hζ ↦ positiveEndChart_mem_endRegion q hζ
-  exact ⟨y, hy, σ, hσ, hconv, hpt⟩
-
-omit [I.Boundaryless] in
-/-- **A finite-energy Floer solution breaks off an orbit along an input end of a sphere with moving
-input ends.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, and let the datum `K` be
-`H(t) dt` beyond `T₀` on the input end with centre `c` and scale `a ≠ 0`, read through its end lift
-`z ↦ c + a φ₀(z)`, for a period-one `C¹` Hamiltonian `H`. Let `v` be a `C¹` solution of the Floer
-equation for `K` and the structures `J` on an open set `U` containing the part `s > T` of that end,
-of finite energy on `U`. Let `e : M → F` be an injective `C¹` immersion into a finite-dimensional
-normed space, such as the Whitney embedding, let `J` be uniformly tame with respect to `e` on every
-compact subset of `U`, and let `J` be a structure `J_in(t, x)` beyond `T₀` on the end. Then there
-are a `1`-periodic orbit `y` of `H` and `σ_n → ∞` such that the loops
-`t ↦ v(c + a φ₀(σ_n + i t))` converge to `y`, pointwise in `M` and uniformly after applying `e`. -/
-theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_cylindricalEndLift_of_floer
-    [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ} {c a : ℂ}
-    (ha : a ≠ 0) {T₀ : ℝ} {Hin : ℝ → M → ℝ}
-    (hKH : ∀ z x v, T₀ ≤ z.re →
-      K (c + a * Puncture.zero.cylindricalEndLift z) x
-          (a * (deriv Puncture.zero.cylindricalEndLift z * v)) = v.im * Hin z.im x)
-    (hH : Periodic Hin 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hin))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hde : ∀ p, Injective (mvfderiv I e p)) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {T : ℝ}
-    (hUT : ∀ ζ : ℝ × ℝ, T < ζ.1 →
-      realChart (fun z ↦ c + a * Puncture.zero.cylindricalEndLift z) ζ ∈ U)
-    {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v U)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jin : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s →
-      J (realChart (fun z ↦ c + a * Puncture.zero.cylindricalEndLift z) (s, t)) x = Jin t x)
-    (hJc : ∀ Q ⊆ U, IsCompact Q → ∃ κ > 0, ∀ z ∈ Q, ∀ x w,
-      κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J z x w))
-    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
-      (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z).toLinearMap)
-    (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z) ≠ ⊤) :
-    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hin t)) 1,
-      ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
-        TendstoUniformly (fun n t ↦ e (v (realChart
-          (fun z ↦ c + a * Puncture.zero.cylindricalEndLift z) (σ n, t)))) (e ∘ y) atTop ∧
-        ∀ t, Tendsto (fun n ↦ v (realChart (fun z ↦ c + a * Puncture.zero.cylindricalEndLift z)
-          (σ n, t))) atTop (𝓝 (y t)) := by
-  set T' := max (max T₀ T) 1
-  obtain ⟨y, hy, σ, hσ, hconv, hpt⟩ :=
-    exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart hω
-      (H := fun _ ↦ Hin) (q := .zero) ha (T := T')
-      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ hKH z x v (by simpa using hz))
-        (fun hw0 ↦ by
-          rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-          linarith [le_max_right (max T₀ T) 1])
-        ((le_max_left T₀ T).trans ((le_max_left _ 1).trans hw)) x)
-      hH hHs he he_inj hde hU
-      (fun ζ hζ ↦ by
-        rw [realChart_add_mul_positiveEndChart_zero]
-        exact hUT ζ (((le_max_right T₀ T).trans (le_max_left _ 1)).trans_lt hζ)) hv
-      (fun s t x hs ↦ by
-        rw [realChart_add_mul_positiveEndChart_zero]
-        exact hJe s t x (((le_max_left T₀ T).trans (le_max_left _ 1)).trans hs)) hJc hfl hE
-  simp only [Puncture.endSign_zero, one_mul, realChart_add_mul_endChart_zero] at hconv hpt
-  exact ⟨y, hy, σ, hσ, hconv, hpt⟩
-
-omit [I.Boundaryless] in
-/-- **A finite-energy Floer solution breaks off an orbit along the output end of a sphere with
-moving input ends.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, and let the datum
-`K` be `H(t) dt` beyond `T₀` on the output end, read through its end lift `φ_∞`, for a period-one
-`C¹` Hamiltonian `H`. Let `v` be a `C¹` solution of the Floer equation for `K` and the structures
-`J` on an open set `U` containing the part `s > T` of the output end, of finite energy on `U`. Let
-`e : M → F` be an injective `C¹` immersion into a finite-dimensional normed space, let `J` be
-uniformly tame with respect to `e` on every compact subset of `U`, and let `J` be a structure
-`J_out(t, x)` beyond `T₀` on the output end. Then there are a `1`-periodic orbit `y` of `H` and
-`σ_n → ∞` such that the loops `t ↦ v(φ_∞(-σ_n, t))` converge to `y`, pointwise in `M` and
-uniformly after applying `e`. -/
-theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_of_floer
-    [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
-    {Hout : ℝ → M → ℝ}
-    (hKH : ∀ z x v, z.re ≤ -T₀ →
-      K (Puncture.inf.cylindricalEndLift z) x (deriv Puncture.inf.cylindricalEndLift z * v) =
-        v.im * Hout z.im x)
-    (hH : Periodic Hout 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
-    (hde : ∀ p, Injective (mvfderiv I e p)) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {T : ℝ}
-    (hUT : ∀ s t, T < s → endChart .inf (-s, t) ∈ U)
-    {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v U)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart .inf (-s, t)) x = Jout t x)
-    (hJc : ∀ Q ⊆ U, IsCompact Q → ∃ κ > 0, ∀ z ∈ Q, ∀ x w,
-      κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J z x w))
-    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
-      (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z).toLinearMap)
-    (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z) ≠ ⊤) :
-    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (Hout t)) 1,
-      ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
-        TendstoUniformly (fun n t ↦ e (v (endChart .inf (-σ n, t)))) (e ∘ y) atTop ∧
-        ∀ t, Tendsto (fun n ↦ v (endChart .inf (-σ n, t))) atTop (𝓝 (y t)) := by
-  set T' := max (max T₀ T) 1
-  -- The output end is read through the identity `w ↦ 0 + 1 w`.
-  have hid (z : ℝ × ℝ) : realChart (fun w : ℂ ↦ 0 + 1 * w) z = z := by simp [realChart_apply]
-  have hpos (ζ : ℝ × ℝ) : positiveEndChart .inf ζ = endChart .inf (-ζ.1, -ζ.2) := by
-    rw [positiveEndChart_apply, Puncture.endSign_inf, neg_one_smul]
-    rfl
-  obtain ⟨y, hy, σ, hσ, hconv, hpt⟩ :=
-    exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart hω
-      (H := fun _ ↦ Hout) (q := .inf) (c := 0) (a := 1) one_ne_zero (T := T')
-      (Jq := fun t ↦ Jout (-t))
-      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm
-        (fun z x v hz ↦ by
-          simpa using hKH z x v (by simp only [Puncture.endSign_inf] at hz; linarith))
-        (fun hw0 ↦ by
-          rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-          linarith [le_max_right (max T₀ T) 1])
-        ((le_max_left T₀ T).trans ((le_max_left _ 1).trans hw)) x)
-      hH hHs he he_inj hde hU
-      (fun ζ hζ ↦ by
-        rw [hid, hpos]
-        exact hUT _ _ (((le_max_right T₀ T).trans (le_max_left _ 1)).trans_lt hζ)) hv
-      (fun s t x hs ↦ by
-        rw [hid, hpos]
-        exact hJe s (-t) x (((le_max_left T₀ T).trans (le_max_left _ 1)).trans hs)) hJc hfl hE
-  simp only [Puncture.endSign_inf, neg_one_mul, hid] at hconv hpt
-  exact ⟨y, hy, σ, hσ, hconv, hpt⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
