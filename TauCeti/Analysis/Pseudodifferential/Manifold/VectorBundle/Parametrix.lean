@@ -91,7 +91,9 @@ Dually, the parametrices of `P` only depend on `P` modulo operators of order `-�
   compact manifold, it is the principal symbol of an operator of order `-m`.
 * `IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`:
   on a compact manifold, an elliptic operator between bundles has a two-sided parametrix of order
-  `-m` modulo operators of every order `-N`.
+  `-m` modulo operators of every order `-N`;
+  `IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators`
+  restates this modulo operators of order `-∞`.
 * `TauCeti.isSectionClassicalElliptic_iff_exists_comp_sub_id_mem`: on a compact manifold,
   ellipticity is invertibility modulo operators of order `-∞`.
 
@@ -352,6 +354,23 @@ theorem
     ext u : 1
     simp]
   exact sub_mem (hQ'P N) (hdiff N)
+
+/-- **Parametrices of elliptic operators between bundles, modulo smoothing operators.** On a
+compact manifold, an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
+has a classical pseudodifferential parametrix `Q : Γ(F) → Γ(E)` of order `-m` with `P ∘ Q - 1` and
+`Q ∘ P - 1` of order `-∞`. -/
+theorem
+    IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators
+    [CompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) :
+    ∃ Q ∈ sectionClassicalPseudodifferentialOperators (V := W) (E := F) (W := V) (F := E) (-m),
+      P ∘ₗ Q - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators ∧
+        Q ∘ₗ P - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators := by
+  obtain ⟨Q, hQ, hQN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
+  exact ⟨Q, hQ, (mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem 0).2 fun N ↦ by
+      simpa using (hQN N).1,
+    (mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem 0).2 fun N ↦ by
+      simpa using (hQN N).2⟩
 
 /-- **Ellipticity is invertibility modulo order `-∞`.** On a compact manifold, a classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` between bundles with

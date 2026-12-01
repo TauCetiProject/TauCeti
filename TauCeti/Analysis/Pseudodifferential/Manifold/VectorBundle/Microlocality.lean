@@ -532,16 +532,8 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM [SigmaCompact
     IsMicrolocallySmoothAt T x ξ := by
   have hR : P ∘ₗ Q - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators 0 :=
     sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _ hPQ
-  -- On bundle tests, `P (Q Φ) - (P ∘ Q - 1) Φ = Φ`, so `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
-  have hT : T = BundleTest.sectionPseudodifferentialDualCLM Q hQ
-      (BundleTest.sectionPseudodifferentialDualCLM P hP T) -
-        BundleTest.sectionPseudodifferentialDualCLM (P ∘ₗ Q - LinearMap.id) hR T := by
-    ext Φ
-    simp only [_root_.sub_apply, sectionPseudodifferentialDualCLM_apply]
-    rw [← map_sub, ← ContinuousLinearMap.comp_apply, ← sectionPseudodifferentialCLM_comp hP hQ]
-    congr 1
-    exact BundleTest.ext fun p ↦ by simp [sectionPseudodifferentialCLM_apply]
-  rw [hT, sub_eq_add_neg,
+  -- `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
+  rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T, sub_eq_add_neg,
     ← neg_one_smul ℝ (BundleTest.sectionPseudodifferentialDualCLM _ hR T)]
   exact (h.sectionPseudodifferentialDualCLM hQ hξ).add
     ((isMicrolocallySmoothAt_sectionPseudodifferentialDualCLM_of_or hR hξ (.inr hPQ)).smul _)
