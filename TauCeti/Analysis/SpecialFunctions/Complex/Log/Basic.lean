@@ -26,6 +26,8 @@ sum of arguments eventually stays in `(-π, π]` and the principal logarithm spl
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
+* `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
+  the open upper half-plane or on the negative real axis.
 * `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
   `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`.
 * `Complex.eq_mul_one_add_cexp_neg_log_mul_sub_one`: scalar reconstruction
@@ -59,6 +61,13 @@ theorem log_div_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
   have hy₀ : y ≠ 0 := fun h ↦ hy.ne' (by rw [h, zero_re])
   exact (log_div_eq_sub_log_iff hx₀ hy₀).2 <|
     (arg_div_eq_sub_arg_iff hx₀ hy₀).1 (arg_div_of_re_pos hx hy)
+
+/-- The principal logarithm of `-z` is that of `z` minus `π I` exactly when the argument drops by
+`π`, that is, when `z` lies in the open upper half-plane or on the negative real axis. -/
+theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
+    log (-z) = log z - π * I ↔ 0 < z.im ∨ z.im = 0 ∧ z.re < 0 := by
+  rw [← arg_neg_eq_arg_sub_pi_iff, Complex.ext_iff]
+  simp [log_re, log_im]
 
 /-- Scalar reconstruction of `y : ℂ` relative to a nonzero base point `p₀ : ℂ`:
 `y = p₀ * (1 + (Complex.exp (-Complex.log p₀) * y - 1))`. -/
