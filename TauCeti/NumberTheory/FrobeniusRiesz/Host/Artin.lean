@@ -35,7 +35,7 @@ variable {N n : ℕ} [NeZero N] {L : Type*} [Field L] [NumberField L]
 /-- The Artin map in the ambient cyclotomic residue coordinates has kernel exactly the
 subgroup defining the host. -/
 @[simp] theorem ker_cyclotomicArtin_dyadicHost :
-    (dyadicHost M Q h₂ hQ).cyclotomicArtin.ker = dyadicHostSubgroup M Q h₂ hQ := by
+    ((dyadicHost M Q h₂ hQ).cyclotomicArtin N).ker = dyadicHostSubgroup M Q h₂ hQ := by
   rw [ker_cyclotomicArtin, fixingSubgroup_dyadicHost]
   ext a
   simp
@@ -50,7 +50,7 @@ noncomputable def quotientDyadicHostSubgroupEquivGal :
 /-- The quotient equivalence sends a residue class to its Artin image. -/
 @[simp] theorem quotientDyadicHostSubgroupEquivGal_mk (a : (ZMod N)ˣ) :
     quotientDyadicHostSubgroupEquivGal (M := M) h₂ hQ (QuotientGroup.mk a) =
-      (dyadicHost M Q h₂ hQ).cyclotomicArtin a :=
+      (dyadicHost M Q h₂ hQ).cyclotomicArtin N a :=
   QuotientGroup.liftEquiv_mk ..
 
 /-- For a rational prime coprime to the level, the residue class of the prime gives arithmetic

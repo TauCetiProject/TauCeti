@@ -99,7 +99,7 @@ theorem ncard_primesOver_eq_two_of_auxiliary_congruences {N q d m : ℕ} [NeZero
       v = 1 ∨ v = -1) :
     ((P.under (𝓞 (maximalRealSubfield E))).primesOver (𝓞 E)).ncard = 2 := by
   have : IsAbelianGalois ℚ L := IsCyclotomicExtension.isAbelianGalois {N} ℚ L
-  let f := E.cyclotomicArtin (N := N)
+  let f := E.cyclotomicArtin N
   have hq : q ∣ ordCompl[d] N := Nat.dvd_ordCompl_of_dvd_not_dvd hqN fun h ↦ by
     have hdq : d = q := (Nat.dvd_prime (Fact.out : q.Prime)).mp h |>.resolve_left hd.ne_one
     subst hdq

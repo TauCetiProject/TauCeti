@@ -34,7 +34,7 @@ theorem exists_mem_frobeniusCoset_of_mem_stabilizer {N p : ℕ} [NeZero N]
     (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver (Ideal.span {(p : ℤ)})]
     (hp : p.Prime) (E : IntermediateField ℚ L) [Normal ℚ E]
     {τ : E ≃ₐ[ℚ] E} (hτ : τ ∈ stabilizer (E ≃ₐ[ℚ] E) (Q.under (𝓞 E))) :
-    ∃ i : ℕ, τ ∈ (E.cyclotomicArtin (N := N)).frobeniusCoset hp i := by
+    ∃ i : ℕ, τ ∈ (E.cyclotomicArtin N).frobeniusCoset hp i := by
   let r := AlgEquiv.restrictNormalHom (F := ℚ) (K₁ := L) E
   have : IsGalois ℚ L := IsCyclotomicExtension.isGalois {N} ℚ L
   have : IsGaloisGroup E.fixingSubgroup E L := IsGaloisGroup.intermediateField (L ≃ₐ[ℚ] L) ℚ L E
