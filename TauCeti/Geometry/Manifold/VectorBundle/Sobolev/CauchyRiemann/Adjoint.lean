@@ -18,8 +18,13 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 # Sobolev realization of the formal adjoint of a real Cauchy–Riemann operator
 
 On a complex curve with compatible metrics on the tangent bundle and the coefficient bundle,
-the formal adjoint of a smooth real Cauchy–Riemann operator extends to a bounded real-linear map
-from `W^{1,q}` bundle-valued `(0,1)`-forms to `L^q` sections for `1 ≤ q < ∞`.
+let `D` be a smooth real Cauchy–Riemann operator and `cov` an auxiliary smooth connection on the
+coefficient bundle. The operator `hD.formalAdjoint cov` built from them extends to a bounded
+real-linear map from `W^{1,q}` bundle-valued `(0,1)`-forms to `L^q` sections for `1 ≤ q < ∞`.
+The connection `cov` is not assumed metric-compatible here; when it is, `hD.formalAdjoint cov` is
+the formal adjoint of `D` on smooth forms
+(`TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint`) and does not depend on `cov`
+(`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_eq_of_isMetricCompatible`).
 In each chart of a finite bundle atlas the operator is given by the classical chart formula,
 with the weak derivative replacing the classical derivative. The coefficients are smooth near
 the compact closure of the chart image. Smooth forms have compatible images in these charts,
@@ -261,6 +266,15 @@ private def adjointDataL : zeroOneSobolevSections A μ q 1 →L[ℝ]
     ((A.tangentHom.sectionChartData.sobolevSections μ q 1).subtypeL.comp
       (zeroOneSobolevSections A μ q 1).subtypeL)
 
+/-- The `(i, j)` component of `adjointDataL` is the restriction of `adjointChartL` to the chart
+image. -/
+private theorem adjointDataL_apply (w : zeroOneSobolevSections A μ q 1) (i : Fin A.n)
+    (j : Fin (finrank ℝ F)) :
+    adjointDataL A hD cov hDs hJ hV μ q w i j =
+      Wkp.restrictL (sectionChartData_image_tangentHom A i).ge 0
+        (adjointChartL A hD cov hDs hJ hV μ q i j w.val.val) :=
+  rfl
+
 private theorem chartValueL_adjointDataL_ae (i : Fin A.n) (w : zeroOneSobolevSections A μ q 1) :
     A.sectionChartData.chartValueL μ q 0 i (adjointDataL A hD cov hDs hJ hV μ q w)
       =ᵐ[μ.restrict (A.image i)] fun y ↦
@@ -281,6 +295,7 @@ private theorem chartValueL_adjointDataL_ae (i : Fin A.n) (w : zeroOneSobolevSec
   calc
     _ = ∑ j, (finBasis ℝ F).repr _ j • finBasis ℝ F j := by
       refine Finset.sum_congr rfl fun j _ ↦ congrArg (· • _) ?_
+      rw [adjointDataL_apply]
       exact (hres j).trans (hy' j)
     _ = _ := (finBasis ℝ F).sum_repr _
 
@@ -318,8 +333,9 @@ private theorem chartValueL_adjointDataL_ofContMDiffSection_ae
   rw [hycoord, hyderiv, A.coord_formalAdjoint_eq i hD cov hJ η.contMDiff hη hy', he]
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
 
-/-- The bounded Sobolev realization of the formal adjoint of a smooth real Cauchy–Riemann operator,
-from order-one `(0,1)`-forms to order-zero sections, for every finite exponent `q ≥ 1`. -/
+/-- The bounded Sobolev realization of `hD.formalAdjoint cov` for an auxiliary smooth connection
+`cov`, from order-one `(0,1)`-forms to order-zero sections, for every finite exponent `q ≥ 1`.
+For a metric-compatible `cov` this realizes the formal adjoint of `D`. -/
 def formalAdjointSobolevL (hq : q ≠ ⊤) :
     zeroOneSobolevSections A μ q 1 →L[ℝ] SobolevSection A μ q 0 :=
   (adjointDataL A hD cov hDs hJ hV μ q).codRestrict
@@ -347,8 +363,9 @@ theorem chartValueL_formalAdjointSobolevL_ae (hq : q ≠ ⊤) (i : Fin A.n)
             (A.chartConformalFactor i y)⁻¹ •
               (A.tangentHom.sectionChartData.chartDerivL μ q i w.val.val y 1 1 -
                 Complex.I •
-                  A.tangentHom.sectionChartData.chartDerivL μ q i w.val.val y Complex.I 1) :=
-  chartValueL_adjointDataL_ae A hD cov hDs hJ hV μ q i w
+                  A.tangentHom.sectionChartData.chartDerivL μ q i w.val.val y Complex.I 1) := by
+  rw [formalAdjointSobolevL, ContinuousLinearMap.coe_codRestrict_apply]
+  exact chartValueL_adjointDataL_ae A hD cov hDs hJ hV μ q i w
 
 /-- **Agreement on smooth forms.** The Sobolev adjoint applied to a smooth `(0,1)`-form gives
 the order-zero Sobolev section of its classical formal adjoint. -/
