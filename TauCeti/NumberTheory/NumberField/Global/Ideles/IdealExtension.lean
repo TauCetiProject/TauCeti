@@ -58,9 +58,9 @@ theorem oneEquivClassGroup_rayClassQuotient_ideleClassExtension
   induction c using QuotientGroup.induction_on with
   | H x =>
     rw [ideleClassExtension_mk, oneEquivClassGroup_rayClassQuotient_mk,
-      oneEquivClassGroup_rayClassQuotient_mk, FiniteAdeleRing.toClassGroup_apply,
-      FiniteAdeleRing.toClassGroup_apply, toFractionalIdeal_ideleExtension,
-      ClassGroup.extendedHom_mk_of_isFractionRing (L := L)]
+      oneEquivClassGroup_rayClassQuotient_mk, toFiniteIdele_ideleExtension]
+    exact FiniteAdeleRing.toClassGroup_unitsMap_finiteAdeleExtension
+      (K := K) (L := L) (IdeleGroup.toFiniteIdele (𝓞 K) K x)
 
 /-- **Idelic criterion for principalization of ideal classes.** Extension kills every ideal
 class exactly when every extended idele class lies in the trivial-modulus ray subgroup. -/
