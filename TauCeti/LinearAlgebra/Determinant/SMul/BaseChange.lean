@@ -61,8 +61,11 @@ noncomputable def baseChangeSMulAlgHom :
 theorem baseChangeSMulAlgHom_tmul (a : k) (r : R) :
     haveI : SMulCommClass k E V := .symm E k V
     baseChangeSMulAlgHom F E k V R (a ⊗ₜ r) =
-      (Algebra.lsmul F E V a).baseChange (E ⊗[F] R) * algebraMap (E ⊗[F] R) _ (1 ⊗ₜ r) :=
-  (rfl)
+      (Algebra.lsmul F E V a).baseChange (E ⊗[F] R) * algebraMap (E ⊗[F] R) _ (1 ⊗ₜ r) := by
+  rw [baseChangeSMulAlgHom]
+  -- `Module.End.baseChangeHom E _ V f` is `f.baseChange _` by definition (Mathlib has no apply
+  -- lemma for it), so `lift_tmul` gives the statement on the nose.
+  exact Algebra.TensorProduct.lift_tmul _ _ _ a r
 
 /-- `a ⊗ r` sends `e ⊗ v` to `e (1 ⊗ r) ⊗ a v`. -/
 @[simp]
@@ -119,9 +122,8 @@ theorem smulDetBaseChange_tmul_one [Module.Free E V] [Module.Finite E V] (a : k)
   have : SMulCommClass k E V := .symm E k V
   -- `Algebra.lsmul F E V a` and `DistribSMul.toLinearMap E V a` are both `v ↦ a • v`.
   have ha : Algebra.lsmul F E V a = DistribSMul.toLinearMap E V a := LinearMap.ext fun _ ↦ rfl
-  rw [smulDetBaseChange_apply, baseChangeSMulAlgHom_tmul, ← Algebra.TensorProduct.one_def,
-    map_one, mul_one, LinearMap.det_baseChange, Algebra.TensorProduct.algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply, ha, smulDet_apply]
+  simp [smulDetBaseChange_apply, baseChangeSMulAlgHom_tmul, ← Algebra.TensorProduct.one_def,
+    LinearMap.det_baseChange, ha, smulDet_apply]
 
 /-- **Naturality in `R`.** For `V` free of finite rank over `E` and an `F`-algebra homomorphism
 `φ : R → S`, `(id ⊗ φ)(N_R(a)) = N_S((id ⊗ φ)(a))`, where `N_R` is the determinant of the scalar
@@ -131,31 +133,23 @@ theorem smulDetBaseChange_map [Module.Free E V] [Module.Finite E V]
     Algebra.TensorProduct.map (AlgHom.id F E) φ (smulDetBaseChange F E k V R a) =
       smulDetBaseChange F E k V S (Algebra.TensorProduct.map (AlgHom.id F k) φ a) := by
   classical
-  -- In the bases `1 ⊗ b_i`, the matrices of the two actions are `F`-algebra homomorphisms
-  -- `ΘR`, `ΘS` out of `k ⊗_F R`, `k ⊗_F S`, intertwined by `id ⊗ φ`.
+  -- In the bases `1 ⊗ b_i`, `id ⊗ φ` sends the matrix of `a` over `R` to that of its image over
+  -- `S`: both sides are additive in `a`, and they agree on `x ⊗ r` by the matrix formula.
   let b := Module.Free.chooseBasis E V
   let bR := Algebra.TensorProduct.basis (E ⊗[F] R) b
   let bS := Algebra.TensorProduct.basis (E ⊗[F] S) b
   let ψ := Algebra.TensorProduct.map (AlgHom.id F E) φ
-  let ΘR : k ⊗[F] R →ₐ[F] Matrix _ _ (E ⊗[F] R) :=
-    ((LinearMap.toMatrixAlgEquiv bR).toAlgHom.restrictScalars F).comp
-      (baseChangeSMulAlgHom F E k V R)
-  let ΘS : k ⊗[F] S →ₐ[F] Matrix _ _ (E ⊗[F] S) :=
-    ((LinearMap.toMatrixAlgEquiv bS).toAlgHom.restrictScalars F).comp
-      (baseChangeSMulAlgHom F E k V S)
-  have hΘ : (ψ.mapMatrix).comp ΘR = ΘS.comp (Algebra.TensorProduct.map (AlgHom.id F k) φ) := by
-    refine Algebra.TensorProduct.ext' fun a r ↦ ?_
-    simp only [ΘR, ΘS, bR, bS, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-      AlgEquiv.coe_toAlgHom, LinearMap.toMatrixAlgEquiv, AlgEquiv.ofLinearEquiv_apply,
-      Algebra.TensorProduct.map_tmul, AlgHom.id_apply, toMatrix_baseChangeSMulAlgHom_tmul]
-    ext i j
-    simp [ψ, Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply]
+  have hM : ψ.mapMatrix (LinearMap.toMatrix bR bR (baseChangeSMulAlgHom F E k V R a)) =
+      LinearMap.toMatrix bS bS
+        (baseChangeSMulAlgHom F E k V S (Algebra.TensorProduct.map (AlgHom.id F k) φ a)) := by
+    induction a with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul x r =>
+      rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, toMatrix_baseChangeSMulAlgHom_tmul,
+        toMatrix_baseChangeSMulAlgHom_tmul]
+      ext i j
+      simp [ψ, Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply]
   rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR,
-    ← LinearMap.det_toMatrix bS]
-  have := congr($hΘ a)
-  simp only [AlgHom.comp_apply, ΘR, ΘS, AlgHom.restrictScalars_apply,
-    AlgEquiv.coe_toAlgHom] at this
-  rw [AlgHom.map_det]
-  exact congrArg Matrix.det this
+    ← LinearMap.det_toMatrix bS, AlgHom.map_det, hM]
 
 end TauCeti
