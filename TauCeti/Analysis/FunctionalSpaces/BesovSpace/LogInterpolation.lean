@@ -33,6 +33,7 @@ The first `N` blocks have norm at most `A` each, and the sum of the others has n
 * `TauCeti.BesovSpace.norm_toLpCLM_apply_le_mul_posLog`: the logarithmic interpolation inequality.
 * `TauCeti.BesovSpace.norm_toLpCLM_apply_le_mul_posLog_of_le`: the same inequality with both norms
   replaced by upper bounds.
+* `TauCeti.BesovSpace.logInterpolationConst`: the constant in the version with upper bounds.
 
 ## References
 
@@ -50,6 +51,22 @@ open MeasureTheory Real
 open scoped ENNReal
 
 namespace TauCeti.BesovSpace
+
+/-- The constant `1 + (1 - 2^{-s})⁻¹ + (s log 2)⁻¹` in the logarithmic interpolation inequality
+`TauCeti.BesovSpace.norm_toLpCLM_apply_le_mul_posLog_of_le`. -/
+@[expose] noncomputable def logInterpolationConst (s : ℝ) : ℝ :=
+  1 + (1 - 2 ^ (-s))⁻¹ + (s * log 2)⁻¹
+
+/-- The sum `(1 - 2^{-s})⁻¹` of the geometric series is nonnegative for `s > 0`. -/
+private theorem inv_one_sub_two_rpow_neg_nonneg {s : ℝ} (hs : 0 < s) :
+    0 ≤ (1 - (2 : ℝ) ^ (-s))⁻¹ :=
+  inv_nonneg.2 (sub_nonneg.2 (rpow_le_one_of_one_le_of_nonpos one_le_two (neg_nonpos.2 hs.le)))
+
+/-- The constant `logInterpolationConst s` is nonnegative for `s > 0`. -/
+theorem logInterpolationConst_nonneg {s : ℝ} (hs : 0 < s) : 0 ≤ logInterpolationConst s := by
+  have hgeom := inv_one_sub_two_rpow_neg_nonneg hs
+  rw [logInterpolationConst]
+  positivity
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
@@ -84,8 +101,7 @@ theorem norm_toLpCLM_apply_le_mul_posLog (hs : 0 < s) {u : BesovSpace F φ s p q
   · have hu : u = 0 := ext (by rw [huv, norm_eq_zero.1 hv.symm, toDistr_zero, toDistr_zero])
     simp [hu, ← hv]
   have hlog : 0 < s * log 2 := mul_pos hs (log_pos one_lt_two)
-  have hgeom : 0 ≤ (1 - (2 : ℝ) ^ (-s))⁻¹ :=
-    inv_nonneg.2 (sub_nonneg.2 (rpow_le_one_of_one_le_of_nonpos one_le_two (neg_nonpos.2 hs.le)))
+  have hgeom := inv_one_sub_two_rpow_neg_nonneg hs
   -- Cut off at the first `N` with `2^{sN} ≥ ‖u‖ / ‖v‖`.
   set L : ℝ := log⁺ (‖u‖ / ‖v‖) / (s * log 2)
   have hL : 0 ≤ L := div_nonneg posLog_nonneg hlog.le
@@ -118,29 +134,29 @@ theorem norm_toLpCLM_apply_le_mul_posLog (hs : 0 < s) {u : BesovSpace F φ s p q
 
 /-- **Logarithmic interpolation from upper bounds.** Let `s > 0` and `K > 0`, and let the same
 tempered distribution be given by `u ∈ B^s_{p,q}` with `‖u‖ ≤ K M` and by `v ∈ B^0_{p,q'}` with
-`‖v‖ ≤ K A`. Its `Lᵖ` norm is at most `K A (1 + log⁺ (M / A))` times a constant that depends only
-on `s`. This is the form for the image of a function under an operator that is bounded with norm at
-most `K` into both spaces. -/
+`‖v‖ ≤ K A`. Its `Lᵖ` norm is at most `K A (1 + log⁺ (M / A))` times the constant
+`logInterpolationConst s`, which depends only on `s`. This is the form for the image of a function
+under an operator that is bounded with norm at most `K` into both spaces. -/
 theorem norm_toLpCLM_apply_le_mul_posLog_of_le (hs : 0 < s) {u : BesovSpace F φ s p q}
     {v : BesovSpace F φ 0 p q'} (huv : u.toDistr = v.toDistr) {K A M : ℝ} (hK : 0 < K)
     (hu : ‖u‖ ≤ K * M) (hv : ‖v‖ ≤ K * A) :
     ‖toLpCLM F φ p q hs u‖ ≤
-      (1 + (1 - 2 ^ (-s))⁻¹ + (s * log 2)⁻¹) * (K * (A * (1 + log⁺ (M / A)))) := by
-  have hgeom : 0 ≤ (1 - (2 : ℝ) ^ (-s))⁻¹ :=
-    inv_nonneg.2 (sub_nonneg.2 (rpow_le_one_of_one_le_of_nonpos one_le_two (neg_nonpos.2 hs.le)))
+      logInterpolationConst s * (K * (A * (1 + log⁺ (M / A)))) := by
+  have hgeom := inv_one_sub_two_rpow_neg_nonneg hs
   have hlog : 0 ≤ (s * log 2)⁻¹ := by positivity
-  set c : ℝ := 1 + (1 - 2 ^ (-s))⁻¹ + (s * log 2)⁻¹
+  have hc := logInterpolationConst_nonneg hs
+  set c : ℝ := logInterpolationConst s with hcdef
   calc ‖toLpCLM F φ p q hs u‖
       ≤ ‖v‖ * (1 + (1 - 2 ^ (-s))⁻¹ + log⁺ (‖u‖ / ‖v‖) / (s * log 2)) :=
         norm_toLpCLM_apply_le_mul_posLog hs huv
     _ ≤ ‖v‖ * (c * (1 + log⁺ (‖u‖ / ‖v‖))) := by
         gcongr
-        rw [div_eq_mul_inv]
+        rw [div_eq_mul_inv, hcdef, logInterpolationConst]
         nlinarith [posLog_nonneg (x := ‖u‖ / ‖v‖)]
     _ = c * (‖v‖ * (1 + log⁺ (‖u‖ / ‖v‖))) := by ring
     _ ≤ c * (K * A * (1 + log⁺ (K * M / (K * A)))) :=
         mul_le_mul_of_nonneg_left
-          (mul_one_add_posLog_div_mono (norm_nonneg _) hv (norm_nonneg _) hu) (by positivity)
+          (mul_one_add_posLog_div_mono (norm_nonneg _) hv (norm_nonneg _) hu) hc
     _ = c * (K * (A * (1 + log⁺ (M / A)))) := by rw [mul_div_mul_left _ _ hK.ne', mul_assoc]
 
 end TauCeti.BesovSpace

@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 
 A directional derivative `∂_v` is the Fourier multiplier with symbol `2πi ⟪ξ, v⟫`, which has
 order `1`. So it maps `B^s_{p,q}` to `B^{s-1}_{p,q}` for all `s ∈ ℝ` and `1 ≤ p, q ≤ ∞`
-(`TauCeti.BesovSpace.lineDerivCLM`).
+(`TauCeti.BesovSpace.lineDerivCLM`). In dimension `d`, for `p ≤ r` and `s > d (1/p - 1/r) + 1`, it
+maps `B^s_{p,q}` to `Lʳ` (`TauCeti.BesovSpace.exists_lineDerivOp_toDistr_eq_and_norm_le`).
 
 Conversely, regularity of the first derivatives gives regularity of the function. Let `b` be an
 orthonormal basis of `E`, let `s ∈ ℝ` and `1 ≤ p, q ≤ ∞`. If `f ∈ Lᵖ` and each directional
@@ -88,6 +89,22 @@ theorem toDistr_lineDerivCLM {φ : ContDiffBump (0 : E)} {p q : ℝ≥0∞} [Fac
     (lineDerivCLM F φ p q hs v u).toDistr = ∂_{v} u.toDistr := by
   rw [lineDerivCLM, _root_.smul_apply, toDistr_smul, toDistr_fourierMultiplierCLM,
     lineDeriv_eq_fourierMultiplierCLM]
+
+variable (F) in
+/-- **Derivatives of Besov functions in `Lʳ`.** For `p ≤ r` and `s > d (1/p - 1/r) + 1`, where `d`
+is the dimension of `E` and `1/∞ = 0`, there is `C` such that for every `u ∈ B^s_{p,q}` the
+derivative `∂_v u` is an `Lʳ` function `h` with `‖h‖_r ≤ C ‖u‖`. -/
+theorem exists_lineDerivOp_toDistr_eq_and_norm_le (φ : ContDiffBump (0 : E)) {p r : ℝ≥0∞}
+    (q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ r)] [Fact (1 ≤ q)] (hpr : p ≤ r) {s : ℝ}
+    (hs : Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) + 1 < s) (v : E) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : BesovSpace F φ s p q, ∃ h : Lp F r (volume : Measure E),
+      ∂_{v} u.toDistr = h ∧ ‖h‖ ≤ C * ‖u‖ := by
+  let S : BesovSpace F φ s p q →L[ℂ] Lp F r (volume : Measure E) :=
+    toLpCLM F φ r q (by linarith) ∘L inclusionOfExponentLE F φ q hpr ∘L
+      lineDerivCLM F φ p q rfl v
+  refine ⟨‖S‖, norm_nonneg _, fun u ↦ ⟨S u, ?_, S.le_opNorm u⟩⟩
+  simp only [S, ContinuousLinearMap.comp_apply, coe_toLpCLM, toDistr_inclusionOfExponentLE,
+    toDistr_lineDerivCLM]
 
 /-- **One block from the first derivatives.** There is `c`, depending only on `φ` and the
 orthonormal basis `b`, with the following property. If the block `Δ_{j+1} f` of `f ∈ Lᵖ` is the

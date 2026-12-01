@@ -9,6 +9,7 @@ public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 
 /-!
@@ -60,6 +61,9 @@ estimates, paraproducts) specialize to `H^s`.
   linear map.
 * `TauCeti.BesovSpace.toBesselPotentialSpace`: the inclusion `B^s_{p,1} → H^{s,p}` as a
   continuous linear map.
+* `TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_of_lt`: for `p ≤ q` and
+  `δ > n (1/p - 1/q)` in dimension `n`, the Bessel potential `J^{-δ}` is bounded from `Lᵖ` to
+  `L^q`, including `q = ∞`.
 * `SchwartzMap.memBesov`: Schwartz functions lie in every Besov space `B^s_{p,q}`, `q ≠ 0`, since
   they lie in `H^{s+1,p} ⊆ B^{s+1}_{p,∞}`.
 * `SchwartzMap.toBesovSpaceCLM`: the inclusion of the Schwartz functions in `B^s_{p,q}` as a
@@ -291,6 +295,34 @@ theorem block_toBesovSpaceCLM {q : ℝ≥0∞} [Fact (1 ≤ q)] (f : 𝓢(E, F))
       littlewoodPaleyBlock_toTemperedDistributionCLM_eq, Lp.toTemperedDistribution_toLp_eq]
 
 end TauCeti.BesovSpace
+
+namespace TemperedDistribution
+
+open TauCeti
+
+variable (F) in
+/-- **The Bessel potential `J^{-δ}` maps `Lᵖ` to `L^q` above the critical order.** For
+`1 ≤ p ≤ q ≤ ∞` and `δ > n (1/p - 1/q)`, where `n` is the dimension of `E` and `1/∞ = 0`, there is
+`C` such that for every `f ∈ Lᵖ` the tempered distribution `J^{-δ} f` is an `L^q` function `g` with
+`‖g‖_q ≤ C ‖f‖_p`. In particular, `J^{-δ}` maps `Lᵖ` to `L^∞` for `δ > n / p`. -/
+theorem exists_besselPotential_neg_eq_and_norm_le_of_lt {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {δ : ℝ} (hδ : Module.finrank ℝ E * (p.toReal⁻¹ - q.toReal⁻¹) < δ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp F p (volume : Measure E), ∃ g : Lp F q (volume : Measure E),
+      besselPotential E F (-δ) (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
+  -- The composite `Lᵖ → B^0_{p,∞} → B^δ_{p,∞} → B^{δ - n (1/p - 1/q)}_{q,∞} → L^q`.
+  let φ : ContDiffBump (0 : E) := default
+  let S : Lp F p (volume : Measure E) →L[ℂ] Lp F q (volume : Measure E) :=
+    BesovSpace.toLpCLM F φ q ∞ (sub_pos.2 hδ) ∘L
+      BesovSpace.inclusionOfExponentLE F φ ∞ hpq ∘L
+      (BesovSpace.besselPotentialEquiv F φ p ∞ (-δ)
+        (by ring : δ = 0 - -δ)).toContinuousLinearMap ∘L
+      BesovSpace.ofLpCLM F φ p
+  refine ⟨‖S‖, norm_nonneg _, fun f ↦ ⟨S f, ?_, S.le_opNorm f⟩⟩
+  simp only [S, ContinuousLinearMap.comp_apply, BesovSpace.coe_toLpCLM,
+    BesovSpace.toDistr_inclusionOfExponentLE, ContinuousLinearEquiv.coe_coe,
+    BesovSpace.toDistr_besselPotentialEquiv, BesovSpace.toDistr_ofLpCLM]
+
+end TemperedDistribution
 
 /-! ### `B^s_{2,2} = H^{s,2}` -/
 

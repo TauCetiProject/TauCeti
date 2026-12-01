@@ -26,7 +26,6 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Adjoint
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -131,24 +130,6 @@ private theorem exists_toDistr_eq_sub_besselPotential_and_norm_le (φ : ContDiff
     gcongr
     exact Finset.single_le_sum (fun i _ ↦ norm_nonneg (a i)) (Finset.mem_univ k)
 
-/-- **The low-frequency part.** For `2n > d / p` in dimension `d`, the Bessel potential `J^{-2n}` is
-bounded from `Lᵖ` to `L^∞`. -/
-private theorem exists_eq_besselPotential_and_norm_le (p : ℝ≥0∞) [Fact (1 ≤ p)] {n : ℕ}
-    (hn : Module.finrank ℝ E * p.toReal⁻¹ < 2 * n) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ g : Lp F p (volume : Measure E), ∃ h : Lp F ∞ (volume : Measure E),
-      (h : 𝓢'(E, F)) = besselPotential E F (-(2 * n)) (g : 𝓢'(E, F)) ∧ ‖h‖ ≤ K * ‖g‖ := by
-  let φ : ContDiffBump (0 : E) := default
-  let S : Lp F p (volume : Measure E) →L[ℂ] Lp F ∞ (volume : Measure E) :=
-    BesovSpace.toLpCLM F φ ∞ ∞ (by simpa using hn) ∘L
-      BesovSpace.inclusionOfExponentLE F φ ∞ (le_top : p ≤ ∞) ∘L
-      (BesovSpace.besselPotentialEquiv F φ p ∞ (-(2 * n))
-        (by ring : (2 * n : ℝ) = 0 - -(2 * n))).toContinuousLinearMap ∘L
-      BesovSpace.ofLpCLM F φ p
-  refine ⟨‖S‖, norm_nonneg _, fun g ↦ ⟨S g, ?_, S.le_opNorm g⟩⟩
-  simp only [S, ContinuousLinearMap.comp_apply, BesovSpace.coe_toLpCLM,
-    BesovSpace.toDistr_inclusionOfExponentLE, ContinuousLinearEquiv.coe_coe,
-    BesovSpace.toDistr_besselPotentialEquiv, BesovSpace.toDistr_ofLpCLM]
-
 /-- **The bound in the stronger norm.** For `s > d / p + 1` in dimension `d`, the map
 `T ↦ ∂_v T - J^{-2n} ∂_v T` is bounded from `B^s_{p,q}` to `B^σ_{∞,q}`, where
 `σ = s - 1 - d / p > 0`. -/
@@ -205,16 +186,15 @@ theorem exists_lineDerivOp_toDistr_eq_and_norm_le_mul_posLog (φ : ContDiffBump 
   obtain ⟨n, hn⟩ := exists_nat_gt (Module.finrank ℝ E * p.toReal⁻¹)
   obtain ⟨K₁, hK₁, hhigh⟩ :=
     exists_toDistr_eq_sub_besselPotential_and_norm_le (F := F) φ ∞ b v n
-  obtain ⟨K₂, hK₂, hlow⟩ := exists_eq_besselPotential_and_norm_le (E := E) (F := F) p (n := n)
-    (hn.trans_le (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]))
+  obtain ⟨K₂, hK₂, hlow⟩ := exists_besselPotential_neg_eq_and_norm_le_of_lt (E := E) F
+    (le_top : p ≤ ∞) (δ := 2 * n) <| by
+      rw [ENNReal.toReal_top, inv_zero, sub_zero]
+      linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
   obtain ⟨σ, hσ, K₃, hK₃, hstrong⟩ :=
     exists_toDistr_eq_lineDerivOp_sub_and_norm_le (F := F) φ p q hs v n
   set K : ℝ := K₁ + K₃ + 1
-  set c : ℝ := 1 + (1 - 2 ^ (-σ))⁻¹ + (σ * Real.log 2)⁻¹
-  have hc : 0 ≤ c := by
-    have hgeom : 0 ≤ (1 - (2 : ℝ) ^ (-σ))⁻¹ := inv_nonneg.2 <| sub_nonneg.2 <|
-      Real.rpow_le_one_of_one_le_of_nonpos one_le_two (neg_nonpos.2 hσ.le)
-    positivity
+  set c : ℝ := BesovSpace.logInterpolationConst σ
+  have hc : 0 ≤ c := BesovSpace.logInterpolationConst_nonneg hσ
   refine ⟨c * K + K₂, by positivity, fun T hT j a ha g hg ↦ ?_⟩
   set A : ℝ := ∑ k, ‖a k‖
   -- The high frequencies `∂_v Tⱼ - J^{-2n} ∂_v Tⱼ`, as elements `w₀` of `B^0_{∞,∞}` and `w₁` of
@@ -224,7 +204,7 @@ theorem exists_lineDerivOp_toDistr_eq_and_norm_le_mul_posLog (φ : ContDiffBump 
   obtain ⟨w₁, hw₁, hw₁T⟩ := hstrong (T j)
   obtain ⟨h₂, hh₂, hh₂g⟩ := hlow g
   refine ⟨BesovSpace.toLpCLM F φ ∞ q hσ w₁ + h₂, ?_, ?_⟩
-  · rw [Lp.toTemperedDistribution_add, BesovSpace.coe_toLpCLM, hw₁, hh₂, ← hg, sub_add_cancel]
+  · rw [Lp.toTemperedDistribution_add, BesovSpace.coe_toLpCLM, hw₁, ← hh₂, ← hg, sub_add_cancel]
   have hh₁ : ‖BesovSpace.toLpCLM F φ ∞ q hσ w₁‖ ≤ c * (K * (A * (1 + log⁺ (‖T j‖ / A)))) :=
     BesovSpace.norm_toLpCLM_apply_le_mul_posLog_of_le hσ (hw₁.trans hw₀.symm) (by positivity)
       (hw₁T.trans (by gcongr; linarith)) (hw₀A.trans (by gcongr; linarith))
@@ -235,17 +215,6 @@ theorem exists_lineDerivOp_toDistr_eq_and_norm_le_mul_posLog (φ : ContDiffBump 
         (norm_add_le _ _).trans (add_le_add hh₁ hh₂g)
     _ ≤ (c * K + K₂) * (‖g‖ + A * (1 + log⁺ (‖T j‖ / A))) := by
       nlinarith [mul_nonneg hcK (norm_nonneg g), mul_nonneg hK₂ hX]
-
-/-- For `p ≤ r` and `s > d (1 / p - 1 / r) + 1` in dimension `d`, the directional derivatives of
-elements of `B^s_{p,q}` are `Lʳ` functions. -/
-private theorem exists_lineDerivOp_toDistr_eq (φ : ContDiffBump (0 : E)) {r : ℝ≥0∞}
-    [Fact (1 ≤ r)] (hpr : p ≤ r) {s : ℝ}
-    (hs : Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹) + 1 < s) (T : BesovSpace F φ s p q)
-    (v : E) : ∃ h : Lp F r (volume : Measure E), ∂_{v} T.toDistr = h :=
-  ⟨BesovSpace.toLpCLM F φ r q (by linarith) (BesovSpace.inclusionOfExponentLE F φ q hpr
-    (BesovSpace.lineDerivCLM F φ p q rfl v T)), by
-      rw [BesovSpace.coe_toLpCLM, BesovSpace.toDistr_inclusionOfExponentLE,
-        BesovSpace.toDistr_lineDerivCLM]⟩
 
 section RealField
 
@@ -272,14 +241,6 @@ private theorem ae_eq_componentL_apply (hU : HasWeakFDerivOn volume ⊤ u U) {e 
     (ae_restrict_of_ae ((componentL e).coeFn_compLp' u).symm)
   simpa using h₁.ae_eq h₂
 
-omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-/-- The operator norm is at most the sum of the absolute values of the matrix entries. -/
-private theorem norm_le_sum_sum_norm_componentL (b : OrthonormalBasis ι ℝ E) (A : E →L[ℝ] E) :
-    ‖A‖ ≤ ∑ l, ∑ j, ‖componentL (b j) (A (b l))‖ := by
-  refine (A.opNorm_le_sum_norm_apply_orthonormalBasis b).trans (Finset.sum_le_sum fun l _ ↦ ?_)
-  simpa [componentL_apply, real_inner_comm] using
-    (innerSL ℝ (A (b l))).opNorm_le_sum_norm_apply_orthonormalBasis b
-
 /-- If the derivatives of the components of `u` are `Lʳ` functions, then `U ∈ Lʳ`. -/
 private theorem memLp_of_forall_lineDerivOp_eq (hU : HasWeakFDerivOn volume ⊤ u U)
     (b : OrthonormalBasis ι ℝ E)
@@ -293,8 +254,8 @@ private theorem memLp_of_forall_lineDerivOp_eq (hU : HasWeakFDerivOn volume ⊤ 
   have hae : ∀ᵐ x, ∀ j l, G j l x = componentL (b j) (U x (b l)) :=
     ae_all_iff.2 fun j ↦ ae_all_iff.2 fun l ↦ ae_eq_componentL_apply hU (hG j l)
   filter_upwards [hae] with x hx
-  simp only [hx]
-  exact (norm_le_sum_sum_norm_componentL b (U x)).trans (Real.le_norm_self _)
+  simp only [hx, componentL_apply, Complex.norm_real]
+  exact ((U x).opNorm_le_sum_sum_norm_inner_orthonormalBasis b b).trans (Real.le_norm_self _)
 
 /-- The complex matrix entry `A ↦ ⟪e, A v⟫`. -/
 private noncomputable def entryL (e v : E) : (E →L[ℝ] E) →L[ℝ] ℂ :=
@@ -360,7 +321,7 @@ private theorem exists_lineDerivOp_sub_eq_and_norm_le (hU : HasWeakFDerivOn volu
   · simp_rw [lineDerivOp_compLp_componentL hU hUr, Lp.toTemperedDistribution_sub]
   rw [Lp.norm_def, toReal_eLpNorm]
   refine (lpNorm_le_mul_lpNorm_of_ae_le_mul (c := 1) (Lp.aestronglyMeasurable _)
-    (hUr.sub hUr.adjoint) ?_).trans_eq (one_mul _)
+    (hUr.sub (adjoint.lipschitzWith.comp_memLp (map_zero _) hUr)) ?_).trans_eq (one_mul _)
   filter_upwards [Lp.coeFn_sub ((entryL (b j) (b k)).compLp (hUr.toLp U))
     ((entryL (b k) (b j)).compLp (hUr.toLp U)), (entryL (b j) (b k)).coeFn_compLp (hUr.toLp U),
     (entryL (b k) (b j)).coeFn_compLp (hUr.toLp U), hUr.coeFn_toLp] with x hsub h₁ h₂ hx
@@ -427,9 +388,12 @@ private theorem memLp_two_and_memLp_top {s : ℝ} (hs : (Module.finrank ℝ E : 
   choose T hT _ using fun j ↦ hK hw (b j) (b.norm_eq_one j)
   refine ⟨memLp_of_forall_lineDerivOp_eq hU b fun j l ↦ ?_,
     memLp_of_forall_lineDerivOp_eq hU b fun j l ↦ ?_⟩ <;> rw [← hT]
-  · exact exists_lineDerivOp_toDistr_eq _ le_rfl (by rw [sub_self, mul_zero]; linarith) _ _
-  · refine exists_lineDerivOp_toDistr_eq _ le_top ?_ _ _
-    simpa [div_eq_mul_inv] using hs
+  · obtain ⟨C, -, hC⟩ := BesovSpace.exists_lineDerivOp_toDistr_eq_and_norm_le ℂ default ∞
+      (le_refl (2 : ℝ≥0∞)) (by rw [sub_self, mul_zero]; linarith : _ < s) (b l)
+    exact (hC (T j)).imp fun _ h ↦ h.1
+  · obtain ⟨C, -, hC⟩ := BesovSpace.exists_lineDerivOp_toDistr_eq_and_norm_le ℂ default ∞
+      (le_top : (2 : ℝ≥0∞) ≤ ∞) (by simpa [div_eq_mul_inv] using hs : _ < s) (b l)
+    exact (hC (T j)).imp fun _ h ↦ h.1
 
 /-- The logarithmic estimate for one entry of the derivative. -/
 private theorem exists_lineDerivOp_compLp_componentL_eq_and_norm_le {s : ℝ}
@@ -519,9 +483,9 @@ theorem exists_lpNorm_weakFDeriv_top_le_mul_posLog {s : ℝ}
     ae_all_iff.2 fun l ↦ ae_all_iff.2 fun j ↦ Lp.ae_norm_le_norm_top _
   filter_upwards [hUtop.coeFn_toLp, hae, hbound] with x hx hx₁ hx₂
   rw [hx]
-  refine (norm_le_sum_sum_norm_componentL b (U x)).trans
+  refine ((U x).opNorm_le_sum_sum_norm_inner_orthonormalBasis b b).trans
     (Finset.sum_le_sum fun l _ ↦ Finset.sum_le_sum fun j _ ↦ ?_)
-  rw [← hx₁]
+  rw [← Complex.norm_real, ← componentL_apply, ← hx₁]
   exact (hx₂ l j).trans (hhn l j)
 
 /-- **The logarithmic estimate of Beale, Kato and Majda**, with only the `Hˢ` norm in the

@@ -15,7 +15,6 @@ import TauCeti.Analysis.Sobolev.W1p.Symmetry
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
-import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Adjoint
 
 /-!
 # The gradient energy of a vector field: divergence and vorticity
@@ -172,7 +171,8 @@ Haar measure `μ`, `‖U‖_{L²(μ)} ≤ √(d / 2) ‖U - U†‖_{L²(μ)}`, 
 theorem IsSolenoidalOn.lpNorm_two_le_mul_lpNorm_sub_adjoint (hdiv : IsSolenoidalOn μ ⊤ u)
     (hU : HasWeakFDerivOn μ ⊤ u U) (hu₂ : MemLp u 2 μ) (hU₂ : MemLp U 2 μ) :
     lpNorm U 2 μ ≤ √(Module.finrank ℝ E / 2) * lpNorm (fun x ↦ U x - adjoint (U x)) 2 μ := by
-  have hΩ : MemLp (fun x ↦ U x - adjoint (U x)) 2 μ := hU₂.sub hU₂.adjoint
+  have hΩ : MemLp (fun x ↦ U x - adjoint (U x)) 2 μ :=
+    hU₂.sub (adjoint.lipschitzWith.comp_memLp (map_zero _) hU₂)
   have hopHS (A : E →L[ℝ] E) : ‖A‖ ≤ A.hilbertSchmidtNorm :=
     A.norm_le_hilbertSchmidtNorm (stdOrthonormalBasis ℝ E).toHilbertBasis
       (A.hilbertSchmidtEnergy_ne_top _)
