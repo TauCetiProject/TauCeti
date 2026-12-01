@@ -176,11 +176,12 @@ modules should rewrite with. -/
 theorem quantile_def (μ : Measure ℝ) (t : ℝ) :
     μ.quantile t = sInf {x : ℝ | t ≤ cdf μ x} := (rfl)
 
-/-- A positive finite rescaling of a finite measure preserves its lower quantile. -/
+/-- A positive finite rescaling of a real measure preserves its lower quantile. -/
 @[simp]
-theorem quantile_nnreal_smul (μ : Measure ℝ) [IsFiniteMeasure μ] (c : NNReal) (hc : c ≠ 0) (t : ℝ) :
-    (c • μ).quantile t = μ.quantile t := by
-  simp only [quantile_def, cdf_nnreal_smul μ c hc]
+theorem quantile_ennreal_smul (μ : Measure ℝ) (c : ENNReal) (hc : c ≠ 0)
+    (hc_top : c ≠ ⊤) : (c • μ).quantile = μ.quantile := by
+  funext t
+  simp only [quantile_def, cdf_ennreal_smul μ c hc hc_top]
 
 /-- Quantiles of two measures at two levels agree when the corresponding cdf level sets agree. -/
 theorem quantile_eq_of_le_cdf_iff (ν μ : Measure ℝ) {u t : ℝ}
@@ -497,12 +498,12 @@ downstream modules should rewrite with. -/
 theorem upperQuantile_def (μ : Measure ℝ) (t : ℝ) :
     μ.upperQuantile t = sInf {x : ℝ | t < cdf μ x} := (rfl)
 
-/-- A positive finite rescaling of a finite measure preserves its upper quantile. -/
+/-- A positive finite rescaling of a real measure preserves its upper quantile. -/
 @[simp]
-theorem upperQuantile_nnreal_smul (μ : Measure ℝ) [IsFiniteMeasure μ] (c : NNReal) (hc : c ≠ 0)
-    (t : ℝ) :
-    (c • μ).upperQuantile t = μ.upperQuantile t := by
-  simp only [upperQuantile_def, cdf_nnreal_smul μ c hc]
+theorem upperQuantile_ennreal_smul (μ : Measure ℝ) (c : ENNReal) (hc : c ≠ 0)
+    (hc_top : c ≠ ⊤) : (c • μ).upperQuantile = μ.upperQuantile := by
+  funext t
+  simp only [upperQuantile_def, cdf_ennreal_smul μ c hc hc_top]
 
 /-- At a negative level the upper quantile function takes the junk value `0`: every point has
 cumulative mass strictly above the level. -/
