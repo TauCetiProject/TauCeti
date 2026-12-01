@@ -369,6 +369,11 @@ theorem mem_circleCellGrading_iff {j : ℤ} {x : V × E} :
   rw [circleCellGrading, Submodule.mem_prod]
   split_ifs <;> simp_all
 
+/-- The cellular chains of the circle have no nonzero piece of degree `j ∉ {0, 1}`. -/
+theorem circleCellGrading_eq_bot {j : ℤ} (h0 : j ≠ 0) (h1 : j ≠ 1) :
+    circleCellGrading R V E j = ⊥ := by
+  simp [circleCellGrading, h0, h1]
+
 end CircleCellGrading
 
 /-! ### The total differential -/
