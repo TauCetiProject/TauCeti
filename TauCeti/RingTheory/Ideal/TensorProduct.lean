@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.PicardGroup
 
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
 # Extended ideals and annihilators under scalar extension
@@ -406,10 +407,7 @@ theorem baseChangeTensorSelfEquiv_tmul (hI : IsIdempotentElem I) (s : S) (a b : 
       s • (Algebra.idealMap S I a ⊗ₜ[S] Algebra.idealMap S I b) := by
   simp [baseChangeTensorSelfEquiv, TensorProduct.smul_tmul']
 
-/-- For an invertible ideal `I`, if `S` has no `I`-torsion, then `S ⊗[R] I → I S` is injective.
-For `x` in the kernel and `φ` a linear form on the invertible module `S ⊗[R] I`, the symmetry
-`x ⊗ y = y ⊗ x` of `(S ⊗[R] I) ⊗[S] (S ⊗[R] I)` gives `φ(x) a = φ(1 ⊗ a) · 0` for `a ∈ I`, so
-`φ(x) = 0`. -/
+/-- For an invertible ideal `I`, if `S` has no `I`-torsion, then `S ⊗[R] I → I S` is injective. -/
 theorem liftBaseChange_idealMap_injective_of_invertible [Module.Invertible R I]
     (h : ∀ s : S, (∀ a ∈ I, algebraMap R S a * s = 0) → s = 0) :
     Function.Injective ((Algebra.idealMap S I).liftBaseChange S) := by
@@ -417,13 +415,11 @@ theorem liftBaseChange_idealMap_injective_of_invertible [Module.Invertible R I]
   let f' : S ⊗[R] I →ₗ[S] S := (I.map (algebraMap R S)).subtype ∘ₗ f
   refine (injective_iff_map_eq_zero f).mpr fun x hx ↦ ?_
   have hx' : f' x = 0 := by simp [f', f, hx]
+  -- For a linear form `φ` and `a ∈ I`, `φ(x) a = φ(1 ⊗ a) f'(x) = 0`.
   refine (Module.forall_dual_apply_eq_zero_iff S x).mp fun φ ↦ h _ fun a ha ↦ ?_
-  let g := TensorProduct.lift ((LinearMap.mul S S).compl₁₂ φ f')
   have hy : f' ((1 : S) ⊗ₜ[R] ⟨a, ha⟩) = algebraMap R S a := by simp [f', f]
-  have key := congrArg g (Module.Invertible.tmul_comm (R := S) (m₁ := x)
-    (m₂ := (1 : S) ⊗ₜ[R] (⟨a, ha⟩ : I)))
-  simp only [g, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
-    hy, hx', mul_zero] at key
+  have key := congrArg f' (Module.Invertible.apply_smul_comm φ x ((1 : S) ⊗ₜ[R] ⟨a, ha⟩))
+  simp only [map_smul, smul_eq_mul, hy, hx', mul_zero] at key
   rw [mul_comm, key]
 
 /-- **The extension of an invertible ideal is invertible exactly when there is no torsion**: for an

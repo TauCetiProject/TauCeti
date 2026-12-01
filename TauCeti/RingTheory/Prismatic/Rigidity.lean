@@ -121,14 +121,19 @@ theorem DeltaRing.eq_of_le_of_natCast_mem_sup_map_frobenius {K J : Ideal B}
 
 namespace Prism
 
+/-- For a `δ`-map `f` out of a prism `(A, I)`, `p ∈ I B + φ(I B) B`. -/
+theorem natCast_mem_map_sup (P : Prism p A) {f : A →+* B} (hf : IsDeltaMap p f) :
+    (p : B) ∈ P.ideal.map f ⊔ (P.ideal.map f).map (frobenius p B) := by
+  have := Ideal.mem_map_of_mem f P.natCast_mem_sup
+  rwa [map_natCast, Ideal.map_sup, Ideal.map_map, hf.comp_frobenius, ← Ideal.map_map] at this
+
 /-- **Rigidity of maps of prisms** (Bhatt and Scholze, Lemma 3.5). If `f : A → B` is a `δ`-map
 carrying the ideal `I` of a prism `(A, I)` into the ideal `J` of a prism `(B, J)`, then
 `I B = J`. -/
 theorem map_ideal_eq (P : Prism p A) (Q : Prism p B) {f : A →+* B} (hf : IsDeltaMap p f)
-    (h : P.ideal.map f ≤ Q.ideal) : P.ideal.map f = Q.ideal := by
-  refine eq_of_le_of_natCast_mem_sup_map_frobenius h Q.ideal_le_jacobson Q.natCast_mem_jacobson ?_
-  have := Ideal.mem_map_of_mem f P.natCast_mem_sup
-  rwa [map_natCast, Ideal.map_sup, Ideal.map_map, hf.comp_frobenius, ← Ideal.map_map] at this
+    (h : P.ideal.map f ≤ Q.ideal) : P.ideal.map f = Q.ideal :=
+  eq_of_le_of_natCast_mem_sup_map_frobenius h Q.ideal_le_jacobson Q.natCast_mem_jacobson
+    (P.natCast_mem_map_sup hf)
 
 /-- Two prism structures on the same `δ`-ring whose ideals are comparable are equal: rigidity for
 the identity map. -/
@@ -171,18 +176,14 @@ section TorsionFree
 variable [Algebra A B] (P : Prism p A)
 
 /-- **The extended prism** `(B, I B)` of a prism `(A, I)` along a `δ`-algebra `B` over `A` that
-is derived `(p, I B)`-complete and has no `I`-torsion (Bhatt and Scholze, Lemma 3.5). The ideal
-`I B` is invertible by `Ideal.invertible_map_iff`, and `p ∈ I B + φ(I B) B` is the image of
-`p ∈ I + φ(I) A`. -/
+is derived `(p, I B)`-complete and has no `I`-torsion (Bhatt and Scholze, Lemma 3.5). -/
 def baseChange (hf : IsDeltaMap p (algebraMap A B))
     (hB : IsDerivedComplete (Ideal.span {(p : B)} ⊔ P.ideal.map (algebraMap A B)) B)
     (ht : ∀ b : B, (∀ a ∈ P.ideal, algebraMap A B a * b = 0) → b = 0) : Prism p B where
   ideal := P.ideal.map (algebraMap A B)
   invertible := (Ideal.invertible_map_iff B).mpr ht
   isDerivedComplete := hB
-  natCast_mem_sup := by
-    have := Ideal.mem_map_of_mem (algebraMap A B) P.natCast_mem_sup
-    rwa [map_natCast, Ideal.map_sup, Ideal.map_map, hf.comp_frobenius, ← Ideal.map_map] at this
+  natCast_mem_sup := P.natCast_mem_map_sup hf
 
 /-- The ideal of the extended prism is `I B`. -/
 @[simp]
@@ -205,7 +206,7 @@ theorem exists_ideal_eq_map_iff (hf : IsDeltaMap p (algebraMap A B))
   exact (Ideal.invertible_map_iff B).mp this
 
 /-- For a map of prisms `(A, I) → (B, J)` given by a `δ`-algebra `B` over `A`, `B` has no
-`I`-torsion: by rigidity `J = I B`, and `J` is invertible. -/
+`I`-torsion. -/
 theorem eq_zero_of_forall_mul_eq_zero (Q : Prism p B) (hf : IsDeltaMap p (algebraMap A B))
     (h : P.ideal.map (algebraMap A B) ≤ Q.ideal) {b : B}
     (hb : ∀ a ∈ P.ideal, algebraMap A B a * b = 0) : b = 0 :=
