@@ -45,8 +45,6 @@ private theorem isNuclear_of_finiteDimensional_of_unital {A : Type*} [CStarAlgeb
 finite-dimensional and unital, hence nuclear, and nuclearity passes to `A`. -/
 instance IsNuclear.of_finiteDimensional {A : Type*} [NonUnitalCStarAlgebra A]
     [FiniteDimensional ℂ A] [PartialOrder A] [StarOrderedRing A] : IsNuclear A := by
-  have : FiniteDimensional ℂ (Unitization ℂ A) :=
-    (Unitization.linearEquiv ℂ ℂ A).symm.finiteDimensional
   have : IsNuclear (Unitization ℂ A) := isNuclear_of_finiteDimensional_of_unital
   exact .of_unitization
 
