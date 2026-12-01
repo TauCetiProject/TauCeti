@@ -70,15 +70,6 @@ variable {S A : Type*}
 
 /-! ### The supremum over the actions -/
 
-private theorem abs_apply_le_norm (q : BoundedFn (S × A)) (sa : S × A) : |q sa| ≤ ‖q‖ :=
-  (Real.norm_eq_abs _).symm.trans_le (lp.norm_apply_le_norm ENNReal.top_ne_zero q sa)
-
-private theorem bddAbove_range_apply (q : BoundedFn (S × A)) (s : S) :
-    BddAbove (Set.range fun b ↦ q (s, b)) :=
-  ⟨‖q‖, by
-    rintro _ ⟨b, rfl⟩
-    exact (le_abs_self _).trans (abs_apply_le_norm q (s, b))⟩
-
 section Supremum
 
 variable [Nonempty A]
@@ -86,9 +77,9 @@ variable [Nonempty A]
 private theorem abs_iSup_apply_le (q : BoundedFn (S × A)) (s : S) :
     |⨆ b, q (s, b)| ≤ ‖q‖ := by
   obtain ⟨b⟩ := ‹Nonempty A›
-  refine abs_le.2 ⟨?_, ciSup_le fun b ↦ (le_abs_self _).trans (abs_apply_le_norm q (s, b))⟩
-  exact (neg_le_of_abs_le (abs_apply_le_norm q (s, b))).trans
-    (le_ciSup (bddAbove_range_apply q s) b)
+  refine abs_le.2 ⟨?_, ciSup_le fun b ↦ (le_abs_self _).trans (lp.infty_abs_apply_le_norm q (s, b))⟩
+  exact (neg_le_of_abs_le (lp.infty_abs_apply_le_norm q (s, b))).trans
+    (le_ciSup (lp.infty_bddAbove_range_comp q (Prod.mk s)) b)
 
 /-- The state function `s ↦ ⨆ b, q (s, b)` of a bounded Q-function `q`: the supremum of `q` over
 the actions at each state. -/
@@ -103,12 +94,12 @@ theorem maxQ_apply (q : BoundedFn (S × A)) (s : S) : maxQ q s = ⨆ b, q (s, b)
 
 /-- Every action value is below the supremum over the actions. -/
 theorem le_maxQ (q : BoundedFn (S × A)) (s : S) (a : A) : q (s, a) ≤ maxQ q s :=
-  le_ciSup (bddAbove_range_apply q s) a
+  le_ciSup (lp.infty_bddAbove_range_comp q (Prod.mk s)) a
 
 /-- Bounding the supremum over the actions is equivalent to bounding every action value. -/
 theorem maxQ_le_iff (q : BoundedFn (S × A)) (s : S) (c : ℝ) :
     maxQ q s ≤ c ↔ ∀ a, q (s, a) ≤ c :=
-  ciSup_le_iff (bddAbove_range_apply q s)
+  ciSup_le_iff (lp.infty_bddAbove_range_comp q (Prod.mk s))
 
 /-- If `q (s, a) = v s` for every state `s` and action `a`, then `maxQ q = v`. -/
 theorem maxQ_eq_of_forall_eq {q : BoundedFn (S × A)} {v : BoundedFn S}
@@ -147,7 +138,7 @@ theorem maxQ_add_smul_one (q : BoundedFn (S × A)) (c : ℝ) :
     maxQ (q + c • 1) = maxQ q + c • 1 := by
   refine lp.ext (funext fun s ↦ ?_)
   simp only [lp.infty_coeFn_add_smul_one, maxQ_apply]
-  exact ((OrderIso.addRight c).map_ciSup (bddAbove_range_apply q s)).symm
+  exact ((OrderIso.addRight c).map_ciSup (lp.infty_bddAbove_range_comp q (Prod.mk s))).symm
 
 private theorem maxQ_sub_le (q q' : BoundedFn (S × A)) (s : S) :
     maxQ q s - maxQ q' s ≤ ‖q - q'‖ := by
