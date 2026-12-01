@@ -35,6 +35,8 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   into unitarity.
 * `Matrix.forall_sq_norm_add_sq_norm_eq_iff_mem_unitaryGroup`: a complex `2 × 2` matrix is
   unitary exactly when it preserves the Hermitian norm of every vector `(z, 1)`.
+* `Matrix.mem_unitaryGroup_iff_of_unique`: a `1 × 1` matrix over `ℝ` or `ℂ` is unitary exactly
+  when its entry has norm one.
 * `Matrix.star_dotProduct_eq_zero_of_mem_unitaryGroup`: eigenvectors of a unitary matrix over
   `ℝ` or `ℂ` for distinct eigenvalues are orthogonal for the Hermitian dot product.
 * `Matrix.UnitaryGroup.transpose_mul_map_star`: the inverse of the transpose of a unitary matrix
@@ -126,6 +128,16 @@ theorem forall_sq_norm_add_sq_norm_eq_iff_mem_unitaryGroup (A : Matrix (Fin 2) (
     simpa [mul_comm] using congrArg conj h01
   · rintro ⟨⟨h00, h01⟩, h10, h11⟩ z
     linear_combination (conj z * z) * h00 + conj z * h01 + z * h10 + h11
+
+/-- **Recognizing `1 × 1` unitary matrices.** A matrix with a single entry is unitary exactly when
+that entry has norm one. -/
+theorem mem_unitaryGroup_iff_of_unique {𝕜 : Type*} [RCLike 𝕜] [Unique n] {A : Matrix n n 𝕜} :
+    A ∈ unitaryGroup n 𝕜 ↔ ‖A default default‖ = 1 := by
+  suffices (‖A default default‖ : 𝕜) ^ 2 = 1 ↔ ‖A default default‖ = 1 by
+    simpa [mem_unitaryGroup_iff', ← Matrix.ext_iff, Unique.forall_iff, Matrix.mul_apply,
+      RCLike.conj_mul]
+  norm_cast
+  exact pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero
 
 open scoped ComplexOrder in
 /-- Eigenvectors of a unitary matrix for distinct eigenvalues are orthogonal for the Hermitian

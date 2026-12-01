@@ -295,6 +295,13 @@ theorem homeomorphNormalIioOpens_one_symm_zero :
     (homeomorphNormalIioOpens 1).symm 0 = normalIioOpensZero one_pos :=
   homeomorphNormalIioOpens_symm_zero _
 
+/-- The open initial segment `[0, ε)` of the one-dimensional half-space model is preconnected,
+being homeomorphic to the real interval `[0, ε)`. -/
+instance (ε : ℝ) : PreconnectedSpace (normalIioOpens ε) :=
+  have := Subtype.preconnectedSpace (isPreconnected_Ico (a := (0 : ℝ)) (b := ε))
+  (homeomorphNormalIioOpens ε).symm.surjective.denseRange.preconnectedSpace
+    (homeomorphNormalIioOpens ε).symm.continuous
+
 /-- The open embedding `t ↦ eᵗ` of the real line onto the open part `(0, ∞)` of the
 one-dimensional half-space. -/
 private def expRay (t : ℝ) : EuclideanHalfSpace 1 := normalRay (Real.exp t)
