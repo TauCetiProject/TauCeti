@@ -13,8 +13,8 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 
 /-!
 # Weakly measurable functions into separable Hilbert spaces and separable duals
@@ -51,10 +51,9 @@ projection onto `U n` is a finite sum `∑ i, ⟪b i, x⟫ • b i` over an orth
 `U n`, so `t ↦ P_{U n} (h t)` is almost everywhere strongly measurable, and it converges to `h t`
 because the `U n` increase to a dense subspace (`Submodule.starProjection_tendsto_self`).
 
-If the dual of `E` is separable, then so is `E`. The evaluations at a dense sequence of `E` separate
-the points of the dual, so they generate its Borel `σ`-algebra
-(`TauCeti.evalMeasurableSpace_eq_borel_of_separating`). After changing `g` on a null set, these
-countably many evaluations of `g` are measurable, and hence so is `g`.
+The evaluations at the points of `E` separate the points of its dual. If the dual is separable, the
+a.e. Pettis theorem for separating tests (`TauCeti.aestronglyMeasurable_iff_separating_tests`)
+applies to them.
 
 ## References
 
@@ -120,31 +119,17 @@ Hilbert spaces and, for example, to `c₀`. -/
 theorem aestronglyMeasurable_strongDual_iff_forall_apply {g : α → StrongDual 𝕜 E} :
     AEStronglyMeasurable g μ ↔ ∀ v, AEStronglyMeasurable (fun t ↦ g t v) μ := by
   refine ⟨fun hg v ↦ hg.apply_continuousLinearMap v, fun hg ↦ ?_⟩
-  have : SeparableSpace E := separableSpace_of_separableSpace_strongDual 𝕜 E
-  obtain ⟨v, hv⟩ := exists_dense_seq E
-  -- On a measurable set `s` of full measure, the evaluations at a dense sequence are measurable.
-  have hae : ∀ᵐ t ∂μ, ∀ n, g t (v n) = (hg (v n)).mk _ t :=
-    ae_all_iff.2 fun n ↦ (hg (v n)).ae_eq_mk
-  obtain ⟨s, hs, hsm, hsg⟩ := hae.exists_measurable_mem
-  refine ⟨s.indicator g, ?_, by filter_upwards [hs] with t ht using (indicator_of_mem ht g).symm⟩
-  -- These evaluations separate the points of the dual, so they generate its Borel `σ`-algebra.
-  borelize (StrongDual 𝕜 E)
-  have hborel : evalMeasurableSpace
-      (range fun n ↦ ContinuousLinearMap.apply 𝕜 𝕜 (v n)) = borel (StrongDual 𝕜 E) :=
-    evalMeasurableSpace_eq_borel_of_separating fun φ hφ ↦ ContinuousLinearMap.coeFn_injective <|
-      φ.continuous.ext_on hv continuous_zero <| by
-        rintro _ ⟨n, rfl⟩
-        exact hφ _ (mem_range_self n)
-  have hm : Measurable[_, evalMeasurableSpace
-      (range fun n ↦ ContinuousLinearMap.apply 𝕜 𝕜 (v n))] (s.indicator g) := by
-    refine measurable_evalMeasurableSpace_iff.2 ?_
-    rintro _ ⟨n, rfl⟩
-    convert ((hg (v n)).stronglyMeasurable_mk.measurable.indicator hsm) using 1
-    ext t
-    by_cases ht : t ∈ s <;> simp [ht, hsg]
-  rw [hborel] at hm
-  have : SecondCountableTopology (StrongDual 𝕜 E) := UniformSpace.secondCountable_of_separable _
-  exact Measurable.stronglyMeasurable hm
+  borelize 𝕜
+  have : SeparableSpace (⊤ : Submodule 𝕜 (StrongDual 𝕜 E)) :=
+    (isSeparable_univ_iff.2 inferInstance).separableSpace
+  have : CompleteSpace (⊤ : Submodule 𝕜 (StrongDual 𝕜 E)) := isClosed_univ.completeSpace_coe
+  -- The evaluations at the points of `E` separate the points of the dual.
+  refine (aestronglyMeasurable_iff_separating_tests (E := ⊤)
+    (Y := range (ContinuousLinearMap.apply 𝕜 𝕜 : E → StrongDual 𝕜 (StrongDual 𝕜 E)))
+    (fun φ _ hφ ↦ ContinuousLinearMap.ext fun v ↦ hφ _ (mem_range_self v))
+    (ae_of_all _ fun _ ↦ Submodule.mem_top)).2 ?_
+  rintro _ ⟨v, rfl⟩
+  exact (hg v).aemeasurable
 
 end Dual
 

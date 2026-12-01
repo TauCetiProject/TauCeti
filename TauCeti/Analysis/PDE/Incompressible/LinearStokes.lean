@@ -254,7 +254,7 @@ private theorem hasWeakLineDerivOn_gelfandDual (h : IsLinearStokesSolution ν f 
         (((toLpL E 2 μ).gelfandDual.comp (solenoidalProjection μ)).integrable_comp hf))
   · simp
   · simp only [apply_apply, add_apply, sub_apply, smul_apply, smul_eq_mul, gelfandDual_apply,
-      inner_solenoidalProjection]
+      solenoidalProjection_def, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right]
     ring
 
 omit [μ.IsAddHaarMeasure] [BorelSpace E] in
@@ -312,7 +312,8 @@ theorem norm_sq_add_two_mul_integral_eq (h : IsLinearStokesSolution ν f F a b u
   have hfw : IntegrableOn (fun r ↦ ⟪f r, w r⟫_ℝ) (Ioo a b) := integrableOn_inner hf hw
   have hFD : IntegrableOn (fun r ↦ divergenceL μ (F r) (u r) - ν * gradientForm μ (u r) (u r))
       (Ioo a b) := hFu.sub hD
-  simp only [sub_apply, smul_apply, smul_eq_mul, inner_solenoidalProjection] at hid
+  simp only [sub_apply, smul_apply, smul_eq_mul, solenoidalProjection_def,
+    Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right] at hid
   rw [intervalIntegral.integral_add (hFD.intervalIntegrable_of_mem_Icc hs ht)
     (hfw.intervalIntegrable_of_mem_Icc hs ht), intervalIntegral.integral_sub
     (hFu.intervalIntegrable_of_mem_Icc hs ht) (hD.intervalIntegrable_of_mem_Icc hs ht),
@@ -456,7 +457,7 @@ theorem exists_isLinearStokesSolution (hν : 0 < ν) (hab : a ≤ b)
     (.of_forall fun t ↦ ?_)
   · simp
   · simp only [apply_apply, add_apply, sub_apply, smul_apply, smul_eq_mul, gelfandDual_apply,
-      inner_solenoidalProjection]
+      solenoidalProjection_def, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right]
     ring
 
 end Haar

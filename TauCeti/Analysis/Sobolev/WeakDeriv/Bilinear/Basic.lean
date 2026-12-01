@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
@@ -231,14 +232,6 @@ theorem HasWeakLineDerivOn.norm_sq_of_gelfandDual {H : Type*} [NormedAddCommGrou
   simpa using HasWeakLineDerivOn.bilin_self (B := ι.gelfandDual.comp ι)
     ι.flip_gelfandDual_comp h hu hu'
 
-/-- `q ↦ √(1 + ‖q‖²)` is `1`-Lipschitz. -/
-private theorem lipschitzWith_sqrt_one_add_norm_sq {H : Type*} [SeminormedAddCommGroup H] :
-    LipschitzWith 1 fun q : H ↦ √(1 + ‖q‖ ^ 2) :=
-  LipschitzWith.of_dist_le_mul fun p q ↦ by
-    rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]
-    exact (Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub _ _).trans
-      (abs_norm_sub_norm_le p q)
-
 /-- The factor `1 / √(1 + ‖q‖²)` makes the product of an integrable `z` and an arbitrary measurable
 `q` integrable, since `‖q‖ ≤ √(1 + ‖q‖²)`. This is the integrability of the weak derivative in
 `TauCeti.HasWeakLineDerivOn.sqrt_one_add_norm_sq_of_gelfandDual_add`. -/
@@ -394,17 +387,16 @@ private theorem hasWeakLineDerivOn_sqrt_one_add_norm_sq_of_isCompact_closure {H 
   have hgz := (tendsto_setLIntegral_enorm_normed_convolution_indicator_sub (U := univ) hφ
     (by simpa using hg.locallyIntegrable) hWc (subset_univ _)).comp hns.tendsto_atTop
   simp only [indicator_univ] at hgz
+  have hN := lipschitzWith_sqrt_one_add_norm_sq (E := H)
   -- The classical identities for the mollifications pass to the limit in `L¹(W)`.
   exact hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub (l := atTop)
     (IntegrableOn.locallyIntegrableOn (memLp_one_iff_integrable.1
-      ((lipschitzWith_sqrt_one_add_norm_sq.comp_memLp_of_isFiniteMeasure hιu).mono_exponent
-        one_le_two)))
+      ((hN.comp_memLp_of_isFiniteMeasure hιu).mono_exponent one_le_two)))
     (IntegrableOn.locallyIntegrableOn (integrable_inv_sqrt_one_add_norm_sq_mul_add_inner
       ((hd.restrict W).integrable_apply (hu.restrict W)) hg.integrableOn hιu.aestronglyMeasurable))
     (fun n ↦ hasWeakLineDerivOn_sqrt_one_add_norm_sq_convolution h huloc hdloc
       hg.locallyIntegrable (hsupp (ns n)))
-    (lipschitzWith_sqrt_one_add_norm_sq.tendsto_lintegral_enorm_comp_sub
-      (hxL.comp hns.tendsto_atTop))
+    (hN.tendsto_lintegral_enorm_comp_sub (hxL.comp hns.tendsto_atTop))
     (tendsto_lintegral_enorm_inv_sqrt_mul_add_sub (fun n ↦ hιx (ns n)) hae
       (fun n ↦ ((hyc (ns n)).clm_apply (hxc (ns n))).aestronglyMeasurable)
       ((hd.restrict W).integrable_apply (hu.restrict W)) hg.integrableOn hdx hgz)

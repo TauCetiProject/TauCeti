@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -26,8 +27,8 @@ then `univUnitBall ∘ f` and `univUnitBall ∘ g` are uniformly within `4 δ`
 on `‖A⁻¹ a' - B⁻¹ b'‖`, with `A = √(1 + ‖a‖²)` and `B = √(1 + ‖b‖²)`
 (`TauCeti.norm_inv_sqrt_smul_sub_inv_sqrt_smul_le`), which also compares rescalings of vectors
 `a'`, `b'` other than `a`, `b` (`TauCeti.norm_inv_sqrt_smul_sub_inv_sqrt_smul_le_of_norm_sub_le`).
-The estimate rests on the fact that `t ↦ √(1 + t²)` is `1`-Lipschitz on the real line
-(`Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub`).
+The estimate rests on the fact that `x ↦ √(1 + ‖x‖²)` is `1`-Lipschitz
+(`TauCeti.lipschitzWith_sqrt_one_add_norm_sq`).
 
 In a real inner product space, `⟪univUnitBall a, (√(1 + ‖a‖²))⁻¹ • x⟫ = (1 + ‖a‖²)⁻¹ ⟪a, x⟫`
 (`OpenPartialHomeomorph.inner_univUnitBall_inv_sqrt_smul`), which writes
@@ -66,10 +67,9 @@ theorem norm_inv_sqrt_smul_sub_inv_sqrt_smul_le (a b a' b' : E) :
   set B := √(1 + ‖b‖ ^ 2)
   have hA : 0 < A := Real.sqrt_pos.2 (by positivity)
   have hB : 0 < B := Real.sqrt_pos.2 (by positivity)
-  -- `|B - A| ≤ |‖b‖ - ‖a‖| ≤ ‖a - b‖`.
-  have hBA : |B - A| ≤ ‖a - b‖ :=
-    (Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub _ _).trans
-      (by rw [abs_sub_comm]; exact abs_norm_sub_norm_le a b)
+  have hBA : |B - A| ≤ ‖a - b‖ := by
+    rw [abs_sub_comm, ← Real.dist_eq, ← dist_eq_norm]
+    simpa using lipschitzWith_sqrt_one_add_norm_sq.dist_le_mul a b
   have hsplit : A⁻¹ • a' - B⁻¹ • b' = A⁻¹ • (a' - b') + (A⁻¹ - B⁻¹) • b' := by module
   rw [hsplit]
   refine (norm_add_le _ _).trans (add_le_add (le_of_eq ?_) ?_)

@@ -173,16 +173,14 @@ variable (μ) in
 def solenoidalProjection : Lp E 2 μ →L[ℝ] (solenoidalLp E 2 μ).toSubmodule :=
   (solenoidalLp E 2 μ).toSubmodule.orthogonalProjectionOnto
 
+theorem solenoidalProjection_def :
+    solenoidalProjection μ = (solenoidalLp E 2 μ).toSubmodule.orthogonalProjectionOnto :=
+  (rfl)
+
 /-- `solenoidalProjection` is the Leray projection, with values in `L²_σ`. -/
 @[simp]
 theorem coe_solenoidalProjection (u : Lp E 2 μ) :
     (solenoidalProjection μ u : Lp E 2 μ) = lerayProjection μ u :=
   (rfl)
-
-/-- The inner product with a solenoidal field does not see the projection. -/
-theorem inner_solenoidalProjection (u : Lp E 2 μ) (v : (solenoidalLp E 2 μ).toSubmodule) :
-    ⟪solenoidalProjection μ u, v⟫_ℝ = ⟪u, v⟫_ℝ := by
-  rw [Submodule.coe_inner, solenoidalProjection]
-  exact Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right v u
 
 end TauCeti

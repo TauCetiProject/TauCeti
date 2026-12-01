@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Constructions
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Analysis.Normed.Group.Uniform
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Limits of translates of uniformly Lipschitz maps
@@ -24,6 +26,7 @@ converges.
 * `TauCeti.apply_eq_apply_add_prodMk_zero_of_tendsto_sub`: the same for maps on a product
   translated in the first coordinate.
 * `LipschitzWith.norm_comp`: postcomposing a `K`-Lipschitz map with `‖·‖` is `K`-Lipschitz.
+* `TauCeti.lipschitzWith_sqrt_one_add_norm_sq`: `x ↦ √(1 + ‖x‖²)` is `1`-Lipschitz.
 * `LipschitzWith.fun_prod`, `LipschitzWith.fun_sum`: a finite product (resp. sum) of
   `Kᵢ`-Lipschitz maps is `∑ Kᵢ`-Lipschitz.
 -/
@@ -76,6 +79,13 @@ theorem _root_.LipschitzWith.norm_comp {α F : Type*} [PseudoEMetricSpace α]
     LipschitzWith K fun x ↦ ‖u x‖ := by
   simpa only [one_mul, Function.comp_def] using
     (lipschitzWith_one_norm : LipschitzWith 1 (norm : F → ℝ)).comp hu
+
+/-- The function `x ↦ √(1 + ‖x‖²)` on a seminormed group is `1`-Lipschitz. -/
+theorem lipschitzWith_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] :
+    LipschitzWith 1 fun x : E ↦ √(1 + ‖x‖ ^ 2) := by
+  have h : LipschitzWith 1 fun t : ℝ ↦ √(1 + t ^ 2) :=
+    LipschitzWith.mk_one Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub
+  simpa only [one_mul, Function.comp_def] using h.comp (lipschitzWith_one_norm (E := E))
 
 /-- A finite product of `Kᵢ`-Lipschitz maps into a seminormed commutative group is
 `∑ Kᵢ`-Lipschitz. -/

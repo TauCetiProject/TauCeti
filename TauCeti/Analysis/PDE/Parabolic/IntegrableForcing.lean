@@ -423,20 +423,18 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_add (hι : DenseRange ι) (hab : a
   obtain ⟨x, v, v₀, w, w₀, hx, hv, hw, h⟩ := exists_tendsto_solution hι hab (le_max_right β 0) hA
     hA_bound hα hA' hf hAv (hg.toL1 g) u₀
   have hw₀ : ContinuousOn w₀ (Icc a b) := hw.continuousOn (.of_forall fun n ↦ (h n).2.1)
-  have hιv := ι.lipschitzWith.tendsto_lintegral_enorm_comp_sub
-    (tendsto_lintegral_enorm_sub_of_tendsto_Lp hv)
-  -- `ι vₙ` converges to `w₀` as well as to `ι v₀`.
-  obtain ⟨ns, hns, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub
-    (fun n ↦ (ι.comp_memLp' (Lp.memLp (v n))).aestronglyMeasurable)
-    (ι.comp_memLp' (Lp.memLp v₀)).aestronglyMeasurable hιv
+  have hιv (n : ℕ) : AEStronglyMeasurable (fun t ↦ ι (v n t)) (volume.restrict (Ioo a b)) :=
+    (ι.comp_memLp' (Lp.memLp (v n))).aestronglyMeasurable
   refine ⟨v₀, w₀, Lp.memLp v₀, hAv v₀,
     (hasWeakLineDerivOn_of_tendsto hA_bound hAv hx hv fun n ↦ (h n).1).congr_ae_deriv ?_, hw₀, ?_,
     tendsto_nhds_unique (hw.tendsto_at (left_mem_Icc.2 hab)) (by simp [(h _).2.2.2])⟩
   · filter_upwards [hg.coeFn_toL1] with t ht
     rw [ht]
-  · filter_upwards [hae, ae_all_iff.2 fun n ↦ (h n).2.2.1, ae_restrict_mem measurableSet_Ioo]
-      with t ht hwt htI
-    refine tendsto_nhds_unique ht (((hw.tendsto_at (Ioo_subset_Icc_self htI)).comp
-      hns.tendsto_atTop).congr fun n ↦ (hwt (ns n)).symm)
+  · -- `ι vₙ` converges in measure to `ι v₀` as well as to `w₀`.
+    refine tendstoInMeasure_ae_unique ((tendstoInMeasure_of_tendsto_Lp hv).continuous_comp
+      ι.continuous (.of_forall hιv)) (tendstoInMeasure_of_tendsto_ae hιv ?_)
+    filter_upwards [ae_all_iff.2 fun n ↦ (h n).2.2.1, ae_restrict_mem measurableSet_Ioo]
+      with t hwt htI
+    exact (hw.tendsto_at (Ioo_subset_Icc_self htI)).congr fun n ↦ (hwt n).symm
 
 end TauCeti
