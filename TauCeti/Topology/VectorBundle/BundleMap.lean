@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.VectorBundle.Constructions
 public import TauCeti.Topology.FiberBundle.Trivial
 
+import TauCeti.Topology.VectorBundle.Section
+
 /-!
 # Bundle maps continuous in charts
 
@@ -27,6 +29,9 @@ fibre and every pair of atlas charts, the coordinates of `A y` applied to the ch
 * `TauCeti.isContinuousBundleMap_id`: the identity bundle map is continuous in charts.
 * `TauCeti.IsContinuousBundleMap.comp`: the composite of bundle maps continuous in charts, the
   second covering a continuous map, is continuous in charts when the middle bundle has finite rank.
+* `TauCeti.IsContinuousBundleMap.continuous_section`: a bundle map continuous in charts, covering a
+  continuous map, carries continuous sections to continuous sections when the source bundle has
+  finite rank.
 * `TauCeti.isContinuousBundleMap_trivial_iff`: for trivial bundles, continuity in charts is
   continuity of `y ↦ A y v` for every vector `v`.
 -/
@@ -34,6 +39,7 @@ fibre and every pair of atlas charts, the coordinates of `A y` applied to the ch
 public section
 
 open Bundle Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -109,6 +115,39 @@ theorem IsContinuousBundleMap.comp [CompleteSpace 𝕜] [FiniteDimensional 𝕜 
     fun z hz ↦ ?_
   simp only [Function.comp_apply, ContinuousLinearMap.comp_apply,
     e'.symmL_continuousLinearMapAt hz.2]
+
+/-- **Transport of continuous sections.** A bundle map `A y : E (ψ y) →L[𝕜] E' y` continuous in
+charts, covering a continuous map `ψ`, carries a continuous section `s` of `E` to the continuous
+section `y ↦ A y (s (ψ y))` of `E'`, when the model fibre of `E` is finite-dimensional. -/
+theorem IsContinuousBundleMap.continuous_section [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    (hψ : Continuous ψ) {A : ∀ y, E (ψ y) →L[𝕜] E' y} (hA : IsContinuousBundleMap 𝕜 F F' ψ A)
+    {s : ∀ x, E x} (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) :
+    Continuous fun y ↦ TotalSpace.mk' F' y (A y (s (ψ y))) := by
+  -- Near `y₀`, in the charts at `ψ y₀` and at `y₀`, the coordinates of the transported section are
+  -- the chart expression of `A`, a continuous family of linear maps on the finite-dimensional
+  -- model fibre, applied to the continuous coordinates of `s ∘ ψ`.
+  refine continuous_iff_continuousAt.2 fun y₀ ↦ ?_
+  set e := trivializationAt F E (ψ y₀)
+  set e' := trivializationAt F' E' y₀
+  have hU : ψ ⁻¹' e.baseSet ∩ e'.baseSet ∈ 𝓝 y₀ :=
+    Filter.inter_mem (hψ.continuousAt.preimage_mem_nhds
+        (e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' (ψ y₀))))
+      (e'.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' y₀))
+  have hchart : ContinuousOn
+      (fun y ↦ (e'.continuousLinearMapAt 𝕜 y).comp ((A y).comp (e.symmL 𝕜 (ψ y))))
+      (ψ ⁻¹' e.baseSet ∩ e'.baseSet) :=
+    continuousOn_clm_apply.2 (hA e e')
+  have hcoord : ContinuousOn (fun y ↦ (e ⟨ψ y, s (ψ y)⟩).2) (ψ ⁻¹' e.baseSet ∩ e'.baseSet) :=
+    ((e.continuousOn_section_iff subset_rfl).1 hs.continuousOn).comp hψ.continuousOn
+      fun _ hy ↦ hy.1
+  rw [e'.continuousAt_section_iff (FiberBundle.mem_baseSet_trivializationAt' y₀)]
+  refine ((hchart.clm_apply hcoord).continuousAt hU).congr
+    (Filter.eventually_of_mem hU fun y hy ↦ ?_)
+  have hb : ψ y ∈ e.baseSet := hy.1
+  dsimp only
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ← e.continuousLinearMapAt_apply_of_mem 𝕜 hb, e.symmL_continuousLinearMapAt hb,
+    e'.continuousLinearMapAt_apply_of_mem 𝕜 hy.2]
 
 variable (𝕜 F F' ψ) in
 /-- For trivial bundles, a bundle map is continuous in charts exactly when it is strongly

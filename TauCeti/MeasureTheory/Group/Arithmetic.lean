@@ -42,8 +42,9 @@ action on the index set, `(g • ω) i = ω (g⁻¹ • i)`, is by measurable ma
   gives jointly measurable addition.
 * `TauCeti.measurableEmbedding_divLeft₀`: division of a nonzero constant by the variable is a
   measurable embedding on a group with zero.
-* `TauCeti.measurableConstSMul_of_smul_apply`: an action on `I → S` given by
-  `(g • ω) i = ω (g⁻¹ • i)` has measurable constant scalar multiplications.
+* `TauCeti.measurableConstSMul_of_smul_apply`, `TauCeti.measurableConstVAdd_of_vadd_apply`: an
+  action on `I → S` given by `(g • ω) i = ω (g⁻¹ • i)` has measurable constant scalar
+  multiplications, and likewise for additive actions.
 -/
 
 public section
@@ -116,6 +117,8 @@ theorem measurableEmbedding_divLeft₀ {G₀ : Type*} [GroupWithZero G₀] [Meas
 
 /-- An action on configurations given by `(g • ω) i = ω (g⁻¹ • i)`, such as Mathlib's
 `arrowAction`, is by measurable maps. -/
+@[to_additive /-- An additive action on configurations given by `(g +ᵥ ω) i = ω (-g +ᵥ i)` is by
+measurable maps. -/]
 theorem measurableConstSMul_of_smul_apply {Γ I S : Type*} [Group Γ] [MulAction Γ I]
     [MeasurableSpace S] [SMul Γ (I → S)] (hσ : ∀ (g : Γ) (ω : I → S) i, (g • ω) i = ω (g⁻¹ • i)) :
     MeasurableConstSMul Γ (I → S) where
