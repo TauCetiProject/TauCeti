@@ -19,6 +19,8 @@ import Mathlib.Data.Fintype.EquivFin
 
 Summing the counts of selected points over all cyclic windows counts each point once
 for each offset. The identity only uses that each translation permutes the points.
+It gives an upper bound on the number of points when every window has few of them, and a
+lower bound when every window meets them.
 -/
 
 public section
@@ -53,5 +55,21 @@ theorem mul_card_le_of_card_filter_cyclic_window_le {n l k : ℕ} (s : Finset (F
         (univ.sum_card_filter_add_mem_eq_mul_card s (Fin.castLE hl)).symm
     _ ≤ ∑ _ : Fin n, k := sum_le_sum fun a _ ↦ h a
     _ = n * k := by simp
+
+/-- If every cyclic `l`-window meets `s`, then `n ≤ l · |s|`.
+Every point is counted in exactly `l` windows, including windows crossing the origin. -/
+theorem le_mul_card_of_forall_exists_cyclic_window_mem {n l : ℕ} (s : Finset (Fin n))
+    (hl : l ≤ n) (h : ∀ a : Fin n, ∃ i : Fin l, a + Fin.castLE hl i ∈ s) :
+    n ≤ l * s.card := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  let : NeZero n := ⟨hn.ne'⟩
+  calc
+    n = ∑ _ : Fin n, 1 := by simp
+    _ ≤ ∑ a : Fin n, (univ.filter fun i : Fin l ↦ a + Fin.castLE hl i ∈ s).card :=
+      sum_le_sum fun a _ ↦ card_pos.mpr <| (h a).imp fun i hi ↦ mem_filter.mpr ⟨mem_univ _, hi⟩
+    _ = l * s.card := by
+      simpa only [card_univ, Fintype.card_fin] using
+        univ.sum_card_filter_add_mem_eq_mul_card s (Fin.castLE hl)
 
 end Finset
