@@ -9,29 +9,31 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Pushforward of Haar measure on `(ι → 𝕜)ˣ` under coordinatewise `log ‖·‖`
 
 For a proper normed division ring `𝕜` over `ℝ` (such as `ℝ` or `ℂ`) and an index type `ι`, the
-coordinatewise log-norm map `a ↦ fun x ↦ Real.log ‖a.val x‖` from `(ι → 𝕜)ˣ` to `ι → ℝ` pushes
-any left-invariant measure `μ` on `(ι → 𝕜)ˣ` forward to a left-translation-invariant measure on
-`ι → ℝ` (`MeasureTheory.Measure.isAddLeftInvariant_map_log_norm`), and preserves finiteness on
-compact sets when `ι` is countable (`MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_log_norm`).
+coordinatewise log-norm map `a ↦ fun x ↦ Real.log ‖a.val x‖` from `(ι → 𝕜)ˣ` to `ι → ℝ` is
+measurable (`MeasureTheory.Measure.measurable_log_norm`), pushes any left-invariant measure `μ` on
+`(ι → 𝕜)ˣ` forward to a left-translation-invariant measure on `ι → ℝ`
+(`MeasureTheory.Measure.isAddLeftInvariant_map_log_norm`), and preserves finiteness on compact sets
+when `ι` is countable (`MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_log_norm`).
 
 When `ι` is finite, uniqueness of additive Haar measure identifies this pushforward with a
 nonnegative scalar multiple of Lebesgue measure
 (`MeasureTheory.Measure.exists_map_log_norm_eq_smul_volume`). Consequently, pulling back any
 Lebesgue-integrable function `f : (ι → ℝ) → E` along coordinatewise `log ‖·‖` yields a
-`μ`-integrable function (`MeasureTheory.Measure.integrable_comp_log_norm`), and in particular
-`a ↦ ∏ x, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹` is `μ`-integrable
-(`MeasureTheory.Measure.integrable_prod_inv_one_add_log_norm_sq`).
+`μ`-integrable function (`MeasureTheory.Measure.integrable_comp_log_norm`). For the specific
+archimedean radial majorant `∏ x, (1 + Real.log ‖a x‖ ^ 2)⁻¹` on `ℂ^Φ` and `(ℂˣ)^Φ` against the
+normalized multiplicative Haar measures, see
+`TauCeti/MeasureTheory/Measure/Haar/ArchimedeanMultHaar/Radial.lean`.
 
 ## Main results
 
+* `MeasureTheory.Measure.measurable_log_norm`: coordinatewise `a ↦ fun x ↦ Real.log ‖a.val x‖` is
+  measurable from `(ι → 𝕜)ˣ` to `ι → ℝ`.
 * `MeasureTheory.Measure.isAddLeftInvariant_map_log_norm`: the log-norm pushforward of a
   left-invariant measure on `(ι → 𝕜)ˣ` is left-translation-invariant on `ι → ℝ`.
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_log_norm`: the log-norm pushforward of a
@@ -40,15 +42,13 @@ Lebesgue-integrable function `f : (ι → ℝ) → E` along coordinatewise `log 
   pushforward equals a nonnegative scalar multiple of Lebesgue measure on `ι → ℝ`.
 * `MeasureTheory.Measure.integrable_comp_log_norm`: pullback of a Lebesgue-integrable function
   on `ι → ℝ` along coordinatewise `log ‖·‖` is integrable on `(ι → 𝕜)ˣ`.
-* `MeasureTheory.Measure.integrable_prod_inv_one_add_log_norm_sq`: the archimedean majorant
-  `a ↦ ∏ x, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹` is integrable on `(ι → 𝕜)ˣ`.
 
 ## Provenance
 
 Adapted from `grh-lean` (`https://github.com/lsernau/grh-lean`, Apache 2.0, Copyright 2026
 Anthropic PBC), `grh/src/Lib/SiegelWeil/Tower/PrincipalIdeles.lean`
-(`New.integrable_prod_inv_one_add_log_sq`), generalized here from `(ι → ℂ)ˣ` with `Measure.haar`
-and the specific majorant `∏ x, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹` to any proper normed division
+(`New.integrable_prod_inv_one_add_log_sq`), extracting and generalizing the coordinatewise
+log-norm pushforward mechanism from `(ι → ℂ)ˣ` with `Measure.haar` to any proper normed division
 ring `𝕜` over `ℝ`, any left-invariant measure `μ` finite on compacts, and arbitrary
 Lebesgue-integrable functions `f : (ι → ℝ) → E`.
 -/
@@ -63,14 +63,53 @@ namespace MeasureTheory.Measure
 section General
 
 variable {ι 𝕜 : Type*} [NormedDivisionRing 𝕜]
-  [MeasurableSpace (ι → 𝕜)ˣ] [OpensMeasurableSpace (ι → 𝕜)ˣ]
 
-private lemma measurable_log_norm :
+private lemma units_pi_apply_ne_zero (a : (ι → 𝕜)ˣ) (x : ι) : a.val x ≠ 0 :=
+  (Pi.isUnit_iff.1 a.isUnit x).ne_zero
+
+/-- The coordinatewise log-norm map `a ↦ fun x ↦ Real.log ‖a.val x‖` from `(ι → 𝕜)ˣ` to `ι → ℝ`
+is measurable. -/
+theorem measurable_log_norm [MeasurableSpace (ι → 𝕜)ˣ] [OpensMeasurableSpace (ι → 𝕜)ˣ] :
     Measurable fun (a : (ι → 𝕜)ˣ) (x : ι) ↦ Real.log ‖a.val x‖ :=
   measurable_pi_iff.2 fun x ↦
     (((continuous_apply x).comp Units.continuous_val).norm).measurable.log
 
 variable [NormedAlgebra ℝ 𝕜]
+
+private noncomputable def polarUnits (p : (ι → ℝ) × (ι → Metric.sphere (0 : 𝕜) 1)) : (ι → 𝕜)ˣ :=
+  { val := fun x ↦ Real.exp (p.1 x) • (p.2 x : 𝕜)
+    inv := fun x ↦ Real.exp (-p.1 x) • (p.2 x : 𝕜)⁻¹
+    val_inv := by
+      ext x
+      simp [smul_smul, ← Real.exp_add,
+        mul_inv_cancel₀ (ne_zero_of_mem_sphere one_ne_zero (p.2 x))]
+    inv_val := by
+      ext x
+      simp [smul_smul, ← Real.exp_add,
+        inv_mul_cancel₀ (ne_zero_of_mem_sphere one_ne_zero (p.2 x))] }
+
+private lemma continuous_polarUnits :
+    Continuous (polarUnits (ι := ι) (𝕜 := 𝕜)) := by
+  rw [Units.continuous_iff]
+  refine ⟨continuous_pi fun x ↦ ?_, continuous_pi fun x ↦ ?_⟩
+  · exact (Real.continuous_exp.comp ((continuous_apply x).comp continuous_fst)).smul
+      (continuous_subtypeVal.comp ((continuous_apply x).comp continuous_snd))
+  · exact (Real.continuous_exp.comp ((continuous_apply x).comp continuous_fst).neg).smul
+      ((continuous_subtypeVal.comp ((continuous_apply x).comp continuous_snd)).inv₀ fun p ↦
+        ne_zero_of_mem_sphere one_ne_zero (p.2 x))
+
+private lemma log_norm_preimage_subset_image_polarUnits (K : Set (ι → ℝ)) :
+    (fun (a : (ι → 𝕜)ˣ) (x : ι) ↦ Real.log ‖a.val x‖) ⁻¹' K ⊆ polarUnits '' (K ×ˢ Set.univ) := by
+  intro a ha
+  have hθ (x : ι) : ‖a.val x‖⁻¹ • a.val x ∈ Metric.sphere (0 : 𝕜) 1 := by
+    rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg _)),
+      inv_mul_cancel₀ (norm_ne_zero_iff.2 (units_pi_apply_ne_zero a x))]
+  refine ⟨(fun x ↦ Real.log ‖a.val x‖, fun x ↦ ⟨‖a.val x‖⁻¹ • a.val x, hθ x⟩), ⟨ha, trivial⟩, ?_⟩
+  ext x
+  have ha_pos : 0 < ‖a.val x‖ := norm_pos_iff.2 (units_pi_apply_ne_zero a x)
+  simp only [polarUnits, Real.exp_log ha_pos, smul_smul, mul_inv_cancel₀ ha_pos.ne', one_smul]
+
+variable [MeasurableSpace (ι → 𝕜)ˣ] [OpensMeasurableSpace (ι → 𝕜)ˣ]
 
 /-- Pushing a left-invariant measure on `(ι → 𝕜)ˣ` forward along coordinatewise `log ‖·‖`
 yields a left-translation-invariant measure on `ι → ℝ`. -/
@@ -85,7 +124,7 @@ theorem isAddLeftInvariant_map_log_norm (μ : Measure (ι → 𝕜)ˣ)
       (h_unit.unit * ·) (t + ·) := by
     intro a
     ext x
-    have ha : ‖a.val x‖ ≠ 0 := norm_ne_zero_iff.2 (Pi.isUnit_iff.1 a.isUnit x).ne_zero
+    have ha : ‖a.val x‖ ≠ 0 := norm_ne_zero_iff.2 (units_pi_apply_ne_zero a x)
     simp only [Pi.add_apply, Units.val_mul, Pi.mul_apply, IsUnit.unit_spec, smul_mul_assoc,
       one_mul, norm_smul, Real.norm_of_nonneg (Real.exp_nonneg _),
       Real.log_mul (Real.exp_ne_zero _) ha, Real.log_exp]
@@ -100,39 +139,11 @@ theorem isFiniteMeasureOnCompacts_map_log_norm [ProperSpace 𝕜] [Countable ι]
     (μ : Measure (ι → 𝕜)ˣ) [IsFiniteMeasureOnCompacts μ] :
     IsFiniteMeasureOnCompacts (μ.map fun a x ↦ Real.log ‖a.val x‖) := by
   refine ⟨fun K hK ↦ ?_⟩
-  let polar (p : (ι → ℝ) × (ι → Metric.sphere (0 : 𝕜) 1)) : (ι → 𝕜)ˣ :=
-    { val := fun x ↦ Real.exp (p.1 x) • (p.2 x : 𝕜)
-      inv := fun x ↦ Real.exp (-p.1 x) • (p.2 x : 𝕜)⁻¹
-      val_inv := by
-        ext x
-        simp [smul_smul, ← Real.exp_add,
-          mul_inv_cancel₀ (ne_zero_of_mem_sphere one_ne_zero (p.2 x))]
-      inv_val := by
-        ext x
-        simp [smul_smul, ← Real.exp_add,
-          inv_mul_cancel₀ (ne_zero_of_mem_sphere one_ne_zero (p.2 x))] }
-  have h_polar : Continuous polar := by
-    rw [Units.continuous_iff]
-    refine ⟨continuous_pi fun x ↦ ?_, continuous_pi fun x ↦ ?_⟩
-    · exact (Real.continuous_exp.comp ((continuous_apply x).comp continuous_fst)).smul
-        (continuous_subtypeVal.comp ((continuous_apply x).comp continuous_snd))
-    · exact (Real.continuous_exp.comp ((continuous_apply x).comp continuous_fst).neg).smul
-        ((continuous_subtypeVal.comp ((continuous_apply x).comp continuous_snd)).inv₀ fun p ↦
-          ne_zero_of_mem_sphere one_ne_zero (p.2 x))
-  have h_sub : (fun (a : (ι → 𝕜)ˣ) (x : ι) ↦ Real.log ‖a.val x‖) ⁻¹' K ⊆
-      polar '' (K ×ˢ Set.univ) := by
-    intro a ha
-    have hθ (x : ι) : ‖a.val x‖⁻¹ • a.val x ∈ Metric.sphere (0 : 𝕜) 1 := by
-      rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg _)),
-        inv_mul_cancel₀ (norm_ne_zero_iff.2 (Pi.isUnit_iff.1 a.isUnit x).ne_zero)]
-    refine ⟨(fun x ↦ Real.log ‖a.val x‖, fun x ↦ ⟨‖a.val x‖⁻¹ • a.val x, hθ x⟩), ⟨ha, trivial⟩, ?_⟩
-    ext x
-    have ha_pos : 0 < ‖a.val x‖ := norm_pos_iff.2 (Pi.isUnit_iff.1 a.isUnit x).ne_zero
-    simp only [polar, Real.exp_log ha_pos, smul_smul, mul_inv_cancel₀ ha_pos.ne', one_smul]
   rw [Measure.map_apply measurable_log_norm hK.isClosed.measurableSet]
   have : CompactSpace (Metric.sphere (0 : 𝕜) 1) :=
     isCompact_iff_compactSpace.1 (isCompact_sphere 0 1)
-  exact (measure_mono h_sub).trans_lt ((hK.prod isCompact_univ).image h_polar).measure_lt_top
+  exact (measure_mono (log_norm_preimage_subset_image_polarUnits K)).trans_lt
+    ((hK.prod isCompact_univ).image continuous_polarUnits).measure_lt_top
 
 end General
 
@@ -165,13 +176,6 @@ theorem integrable_comp_log_norm (μ : Measure (ι → 𝕜)ˣ)
     rw [hc]
     exact hf.smul_measure_nnreal
   exact h_int.comp_measurable measurable_log_norm
-
-/-- The archimedean majorant `a ↦ ∏ x, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹` on `(ι → 𝕜)ˣ` is
-integrable for any left-invariant measure `μ` finite on compacts (in particular, Haar measure). -/
-theorem integrable_prod_inv_one_add_log_norm_sq (μ : Measure (ι → 𝕜)ˣ)
-    [MeasurableMul (ι → 𝕜)ˣ] [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] :
-    Integrable (fun a : (ι → 𝕜)ˣ ↦ ∏ x : ι, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹) μ :=
-  μ.integrable_comp_log_norm (Integrable.fintype_prod fun _ ↦ integrable_inv_one_add_sq)
 
 end Fintype
 
