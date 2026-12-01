@@ -130,6 +130,33 @@ theorem hasLaw_renewalCountNat_negativeBinomialMeasure (hT : ∀ n, Measurable (
     simp only [mem_Ioi, not_lt]
     exact hj.trans (by omega)
 
+/-- The renewal count for increments in `{0,a}` has mass `C(j, k) q^(k+1) (1-q)^(j-k)` at `j`,
+where `k = ⌊t/a⌋₊`: the `(k + 1)`-st positive increment is the `(j + 1)`-st increment. The mass
+vanishes for `j < k`, where `C(j, k) = 0`. -/
+theorem measureReal_renewalCountNat_eq_of_bernoulliMeasure (hT : ∀ n, Measurable (T n))
+    (hindep : iIndepFun T P) (hlaw : ∀ n, HasLaw (T n) (bernoulliMeasure a 0 q) P)
+    (ha : 0 < a) (hq : 0 < (q : ℝ)) (t : ℝ≥0) (j : ℕ) :
+    P.real {ω | renewalCountNat T t ω = j} =
+      (j.choose ⌊t / a⌋₊ : ℝ) * (q : ℝ) ^ (⌊t / a⌋₊ + 1) * (1 - (q : ℝ)) ^ (j - ⌊t / a⌋₊) := by
+  set k := ⌊t / a⌋₊
+  rw [(hasLaw_renewalCountNat_negativeBinomialMeasure hT hindep hlaw ha hq t).measureReal_eq
+      (p := (· = j)) .of_discrete, map_measureReal_apply .of_discrete .of_discrete]
+  by_cases hkj : k ≤ j
+  · have hpre : (fun i ↦ k + i) ⁻¹' {x | x = j} = {j - k} := by
+      ext i
+      simp only [mem_preimage, mem_ofPred_eq, mem_singleton_iff]
+      omega
+    have h := negativeBinomialMeasure_real_singleton_natCast hq q.property.2 (k + 1) (j - k)
+    have hj : k + 1 + (j - k) - 1 = j := by omega
+    push_cast at h
+    rw [hpre, h, hj, Nat.choose_symm hkj]
+  · have hpre : (fun i ↦ k + i) ⁻¹' {x | x = j} = ∅ := by
+      ext i
+      simp only [mem_preimage, mem_ofPred_eq, mem_empty_iff_false, iff_false]
+      omega
+    rw [hpre, measureReal_empty, Nat.choose_eq_zero_of_lt (not_le.mp hkj)]
+    simp
+
 /-- Arrivals at zero have a geometric law: they are the zero increments preceding the first
 positive increment. The artificial arrival `arrival T 0 = 0` is excluded. -/
 theorem hasLaw_renewalCountNat_zero_geometricMeasure (hT : ∀ n, Measurable (T n))
@@ -185,6 +212,13 @@ theorem toReal_renewalFunction_bernoulliMeasure (ha : 0 < a) (hq : 0 < (q : ℝ)
   rw [(hlaw 0).map_eq] at hmean
   exact hmean.symm.trans
     (integral_renewalCountNat_of_bernoulliMeasure hT hindep hlaw ha hq t)
+
+/-- The renewal function of a two-point law is `(⌊t/a⌋₊ + 1) / q - 1`. -/
+theorem renewalFunction_bernoulliMeasure (ha : 0 < a) (hq : 0 < (q : ℝ)) (t : ℝ≥0) :
+    (bernoulliMeasure a 0 q).renewalFunction t =
+      ENNReal.ofReal ((⌊t / a⌋₊ + 1) / (q : ℝ) - 1) := by
+  rw [← toReal_renewalFunction_bernoulliMeasure ha hq, ENNReal.ofReal_toReal
+    (Measure.renewalFunction_lt_top _ (bernoulliMeasure_singleton_zero_lt_one ha.ne' hq) t).ne]
 
 /-- The cumulative renewal mass of a two-point law through `t` is `(⌊t/a⌋₊ + 1) / q`,
 including the artificial arrival and all genuine arrivals at zero. -/
