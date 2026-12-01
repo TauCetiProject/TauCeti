@@ -7,9 +7,7 @@ module
 
 public import Mathlib.FieldTheory.NormalizedTrace
 public import TauCeti.Analysis.Normed.Operator.Completion
-public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Completion
-
-import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
+public import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Bounded normalized traces on completions
@@ -17,10 +15,12 @@ import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 A uniform norm bound on the normalized trace of an algebraic extension `L/K`, with `K`
 complete of characteristic zero, extends it to a continuous linear retraction on `Completion L`.
 `Algebra.normalizedTraceCompletionEquiv` splits that completion into constants and the trace
-kernel. This construction applies to any stage of a tower once its algebraic trace bound is known.
+kernel. This construction applies at complete stages of a tower satisfying the stated normed-field
+hypotheses, once their algebraic trace bound is known.
 
-On finite subextensions the normalization is by the actual degree. Completed algebra
-automorphisms preserve the trace when the base field is ultrametric.
+Compatibility with continuous algebra homomorphisms allows comparison between subextensions.
+Invariance under completed automorphisms over an ultrametric base is developed in
+`TauCeti.Analysis.Normed.Field.NormalizedTrace.Galois`.
 -/
 
 public section
@@ -60,28 +60,26 @@ theorem normalizedTraceCompletion_algebraMap (a : K) :
   rw [Completion.algebraMap_def, normalizedTraceCompletion_coe]
   exact normalizedTrace_algebraMap_apply_eq_self K L a
 
-/-- The completed normalized trace is invariant under continuous algebra endomorphisms. -/
-@[simp]
-theorem normalizedTraceCompletion_mapAlgHom (f : L →ₐ[K] L) (hf : Continuous f)
-    (x : Completion L) :
+/-- Completed normalized traces commute with continuous algebra homomorphisms. -/
+theorem normalizedTraceCompletion_mapAlgHom {E : Type*} [NormedField E]
+    [NormedAlgebra K E] [Algebra.IsIntegral K E]
+    (D : ℝ) (hE : ∀ x : E, ‖normalizedTrace K E x‖ ≤ D * ‖x‖)
+    (f : E →ₐ[K] L) (hf : Continuous f) (x : Completion E) :
     normalizedTraceCompletion K L C h (Completion.mapAlgHom f hf x) =
-      normalizedTraceCompletion K L C h x := by
-  refine congrFun (eq_normalizedTraceCompletion_of_continuous K L C h
+      normalizedTraceCompletion K E D hE x := by
+  refine congrFun (eq_normalizedTraceCompletion_of_continuous K E D hE
     ((normalizedTraceCompletion K L C h).continuous.comp
       (Completion.continuous_mapAlgHom f hf)) ?_) x
   intro y
   rw [Function.comp_apply, Completion.mapAlgHom_coe, normalizedTraceCompletion_coe]
   exact normalizedTrace_map K L f y
 
-/-- The completed normalized trace is invariant under completed algebra automorphisms. -/
-@[simp]
-theorem normalizedTraceCompletion_completion_eq_self [IsUltrametricDist K]
-    (σ : L ≃ₐ[K] L) (x : Completion L) :
-    normalizedTraceCompletion K L C h (σ.completion x) =
-      normalizedTraceCompletion K L C h x := by
-  simpa only [Completion.coe_mapAlgHom, AlgEquiv.coe_toAlgHom, AlgEquiv.completion_apply] using
-    normalizedTraceCompletion_mapAlgHom K L C h σ.toAlgHom
-      (AlgHom.isometry σ.toAlgHom).continuous x
+/-- The algebraic pointwise bound persists on the completion, even over a trivially normed base. -/
+theorem norm_normalizedTraceCompletion_apply_le (x : Completion L) :
+    ‖normalizedTraceCompletion K L C h x‖ ≤ C * ‖x‖ := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x => simpa only [normalizedTraceCompletion_coe, Completion.norm_coe] using h x
 
 /-- The continuous splitting into scalars and the kernel of the completed normalized trace. -/
 noncomputable def normalizedTraceCompletionEquiv :
@@ -111,23 +109,31 @@ theorem normalizedTraceCompletionEquiv_symm_apply
   ContinuousLinearEquiv.equivOfRightInverse_symm_apply _ _ _ x
 
 /-- The isometric inclusion of the algebraic normalized-trace kernel in the completed kernel. -/
-noncomputable def normalizedTraceCompletionKer :
+noncomputable def normalizedTraceKerToCompletion :
     (normalizedTrace K L).ker →ₗᵢ[K] (normalizedTraceCompletion K L C h).ker :=
-  ((normalizedTrace K L).mkContinuous C h).kerToCompletion
+  let f := (normalizedTrace K L).mkContinuous C h
+  let hk := congrArg LinearMap.ker ((normalizedTrace K L).mkContinuous_coe C h)
+  f.kerToCompletion.comp (LinearIsometryEquiv.ofEq _ _ hk.symm).toLinearIsometry
 
 /-- On underlying vectors the kernel inclusion is the completion coercion. -/
 @[simp]
-theorem coe_normalizedTraceCompletionKer (x : (normalizedTrace K L).ker) :
-    (normalizedTraceCompletionKer K L C h x : Completion L) = (x : L) :=
-  ContinuousLinearMap.coe_kerToCompletion ((normalizedTrace K L).mkContinuous C h) x
+theorem coe_normalizedTraceKerToCompletion (x : (normalizedTrace K L).ker) :
+    (normalizedTraceKerToCompletion K L C h x : Completion L) = (x : L) := by
+  exact (ContinuousLinearMap.coe_kerToCompletion ((normalizedTrace K L).mkContinuous C h)
+    _).trans (congrArg (fun y : L ↦ (y : Completion L))
+      (LinearIsometryEquiv.coe_ofEq_apply
+        (congrArg LinearMap.ker ((normalizedTrace K L).mkContinuous_coe C h)).symm x))
 
 /-- The algebraic normalized-trace kernel is dense in the completed trace kernel. -/
-theorem denseRange_normalizedTraceCompletionKer :
-    DenseRange (normalizedTraceCompletionKer K L C h) := by
-  apply ContinuousLinearMap.denseRange_kerToCompletion
-  refine ⟨1, fun y _ ↦ ⟨algebraMap K L y,
-    normalizedTrace_algebraMap_apply_eq_self K L y, ?_⟩⟩
-  simp
+theorem denseRange_normalizedTraceKerToCompletion :
+    DenseRange (normalizedTraceKerToCompletion K L C h) := by
+  have hd : DenseRange ((normalizedTrace K L).mkContinuous C h).kerToCompletion := by
+    apply ContinuousLinearMap.denseRange_kerToCompletion
+    refine ⟨1, fun y _ ↦ ⟨algebraMap K L y, ?_, by simp⟩⟩
+    rw [LinearMap.mkContinuous_apply, normalizedTrace_algebraMap_apply_eq_self]
+  let hk := congrArg LinearMap.ker ((normalizedTrace K L).mkContinuous_coe C h)
+  exact hd.comp (LinearIsometryEquiv.ofEq _ _ hk.symm).surjective.denseRange
+    ((normalizedTrace K L).mkContinuous C h).kerToCompletion.continuous
 
 end
 

@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Normed.Group.BallSphere
 public import TauCeti.Analysis.Normed.Operator.Basic
+public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 public import TauCeti.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Topology.Algebra.SeparationQuotient.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -537,15 +538,18 @@ variable {𝕜 E F : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [Norme
 extension to the completion. -/
 noncomputable def kerToCompletion (f : E →L[𝕜] F) :
     f.ker →ₗᵢ[𝕜] f.fromCompletion.ker := by
-  let i := (Completion.toComplₗᵢ : E →ₗᵢ[𝕜] Completion E).comp f.ker.subtypeₗᵢ
-  exact
-    { i.toLinearMap.codRestrict f.fromCompletion.ker (fun x ↦ by simp [i]) with
-      norm_map' := i.norm_map }
+  exact ((Completion.toComplₗᵢ : E →ₗᵢ[𝕜] Completion E).comp f.ker.subtypeₗᵢ).codRestrict
+    f.fromCompletion.ker (fun x ↦ by
+      simpa only [LinearIsometry.coe_comp, Function.comp_apply, Completion.coe_toComplₗᵢ,
+        Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply, LinearMap.mem_ker,
+        ContinuousLinearMap.coe_coe, fromCompletion_apply_coe] using x.property)
 
 /-- The kernel linear isometry is induced by completion coercion on underlying vectors. -/
 @[simp]
 theorem coe_kerToCompletion (f : E →L[𝕜] F) (x : f.ker) :
-    (f.kerToCompletion x : Completion E) = (x : E) := (rfl)
+    (f.kerToCompletion x : Completion E) = (x : E) := by
+  simp only [kerToCompletion, LinearIsometry.coe_codRestrict_apply, LinearIsometry.coe_comp,
+    Function.comp_apply, Completion.coe_toComplₗᵢ, Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply]
 
 /-- Uniformly bounded lifts on the range imply that the original kernel is dense in the
 kernel of the extension to the completion. This also holds over trivially normed fields,

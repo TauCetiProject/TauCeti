@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Normed.Field.Completion
 
-import Mathlib.Topology.MetricSpace.Completion
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 
 /-!

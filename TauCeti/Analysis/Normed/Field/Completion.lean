@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import TauCeti.Topology.Algebra.UniformRing
+public import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Basic
 
 /-!
 # Completions of normed fields
@@ -41,7 +42,12 @@ open UniformSpace
 
 namespace IntermediateField
 
-variable {K L : Type*} [NormedField K] [NormedField L] [NormedAlgebra K L]
+variable {K L : Type*} [Field K] [NormedField L] [Algebra K L]
+
+-- Scalar multiplication is multiplication by the scalar image, so no norm on K is needed.
+local instance {A : Type*} [NormedField A] [Algebra K A] :
+    UniformContinuousConstSMul K A :=
+  uniformContinuousConstSMul_of_continuousConstSMul K A
 
 /-- The isometric algebra embedding of the completion of an intermediate field into the
 completion of its ambient field. -/
@@ -66,13 +72,31 @@ theorem isometry_completionEmbedding (E : IntermediateField K L) :
   rw [coe_completionEmbedding]
   exact isometry_subtypeVal.completion_map
 
+/-- The completion embedding preserves the norm. -/
+@[simp]
+theorem norm_completionEmbedding (E : IntermediateField K L) (x : Completion E) :
+    ‖E.completionEmbedding x‖ = ‖x‖ :=
+  E.isometry_completionEmbedding.norm_map_of_map_zero (map_zero _) x
+
+/-- The intermediate-field completion embedding is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_completionEmbedding (E : IntermediateField K L) :
+    Continuous E.completionEmbedding :=
+  E.isometry_completionEmbedding.continuous
+
 /-- The completed intermediate field has image equal to the closure of its algebraic image. -/
 theorem range_completionEmbedding (E : IntermediateField K L) :
     Set.range E.completionEmbedding =
       closure (Set.range fun x : E ↦ ((x : L) : Completion L)) := by
-  have h := E.isometry_completionEmbedding.isClosedEmbedding.closure_image_eq
-    (Set.range ((↑) : E → Completion E))
-  rw [Completion.denseRange_coe.closure_range, Set.image_univ, ← Set.range_comp] at h
-  simpa only [Function.comp_def, completionEmbedding_coe] using h.symm
+  have h := E.toSubalgebra.toSubring.range_mapRingHom_subtype
+  rw [Completion.coe_topologicalClosure_map_coeRingHom, Set.image_eq_range] at h
+  have hval : (E.val : E →+* L) = E.toSubalgebra.toSubring.subtype :=
+    RingHom.ext fun _ ↦ rfl
+  have heq : (E.completionEmbedding : Completion E →+* Completion L) =
+      Completion.mapRingHom E.toSubalgebra.toSubring.subtype (by fun_prop) := by
+    simpa only [completionEmbedding, hval] using
+      Completion.toRingHom_mapAlgHom E.val (by fun_prop)
+  rw [← AlgHom.coe_toRingHom, heq]
+  exact h
 
 end IntermediateField
