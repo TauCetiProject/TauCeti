@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Gluing.Coefficient
-public import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
+public import TauCeti.Analysis.Sobolev.Strip.Cutoff
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import Mathlib.Analysis.Normed.Operator.Prod
@@ -16,18 +16,28 @@ import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
-# Gluing first-order operators on the cylinder along a long neck
+# Gluing first-order operators over the strip along a long neck
 
-Let `D₁` and `D₂` be first-order operators `D ξ = M (ξ, ∂s ξ, ∂t ξ)` on the cylinder `ℝ × S¹`,
-realized from `W^{1,p}(ℝ × S¹, V)` to `Lᵖ(ℝ × S¹, W)` by `TauCeti.jetOperator p stripMeasure` for
-an exponent `1 ≤ p`, with essentially bounded coefficient fields `M₁` and `M₂` whose ends match:
-`M₁(s, t) → M(t)` as `s → +∞` and `M₂(s, t) → M(t)` as `s → -∞`, uniformly in `t`. Gluing the
-positive end of `M₁` to the negative end of `M₂` along a neck of length `2 R` gives the coefficient
-field
+Let `S` be a space of sections `ξ : ℝ × ℝ → V` over the strip `ℝ × [0, 1]` with jets in `Lᵖ`, for
+an exponent `1 ≤ p`, invariant under translation in `s`
+(`TauCeti.StripSobolev.IsTranslationInvariant`) and under multiplication by `C²` functions of `s`
+(`TauCeti.StripSobolev.IsCutoffInvariant`), and let `jetClosure p S` be the closure of its `Lᵖ`
+jets, a Sobolev space `W^{1,p}`. The two examples are the test sections of the strip with boundary
+values in two subspaces `F₀` and `F₁`, whose closure is `W^{1,p}_F(ℝ × [0, 1], V)`
+(`TauCeti.StripSobolev.W1p F₀ F₁ p`), and the test sections of the cylinder `ℝ × S¹`, whose
+closure is `W^{1,p}(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.W1p V p`).
+
+Let `D₁` and `D₂` be first-order operators `D ξ = M (ξ, ∂s ξ, ∂t ξ)`, realized from
+`jetClosure p S` to `Lᵖ(ℝ × [0, 1], W)` by `TauCeti.jetOperator p stripMeasure`, with essentially
+bounded coefficient fields `M₁` and `M₂` whose ends match: `M₁(s, t) → M(t)` as `s → +∞` and
+`M₂(s, t) → M(t)` as `s → -∞`, uniformly in `t`. Gluing the positive end of `M₁` to the negative
+end of `M₂` along a neck of length `2 R` gives the coefficient field
 
 `M_R(s, t) = M₁(s + R, t)` for `s < 0`, and `M_R(s, t) = M₂(s - R, t)` for `s ≥ 0`,
 
-which is `Function.uncurry (TauCeti.gluedCoeff (Function.curry M₁) (Function.curry M₂) R)`.
+which is `Function.uncurry (TauCeti.gluedCoeff (Function.curry M₁) (Function.curry M₂) R)`. The
+boundary conditions, or the periodicity in `t`, are part of the domain `jetClosure p S` and are
+the same for the pieces and for the glued operator.
 
 **Stabilized gluing.** The pieces need not be onto. Choose bounded linear maps `ι₁ : S₁ → Lᵖ` and
 `ι₂ : S₂ → Lᵖ`, the *stabilizers*, such that the stabilized operators `(ξ, σ) ↦ Dᵢ ξ + ιᵢ σ` on
@@ -36,9 +46,9 @@ sections whose image complements the range of `Dᵢ`. Suppose the sections `ι�
 `s > T` and the sections `ι₂ σ₂` for `s < -T`, so that they stay away from the ends that are glued.
 Their translates to the two ends of the neck,
 `j_R (σ₁, σ₂) = (ι₁ σ₁)(· + R, ·) + (ι₂ σ₂)(· - R, ·)`
-(`TauCeti.CylinderSobolev.gluedStabilizer`), stabilize the glued operator `D_R`. The main
+(`TauCeti.StripSobolev.gluedStabilizer`), stabilize the glued operator `D_R`. The main
 theorem
-(`TauCeti.CylinderSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`)
+(`TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`)
 is the linear gluing estimate for stabilized pieces: if the stabilized operators `D₁ + ι₁` and
 `D₂ + ι₂` have bounded linear right inverses `Q₁` and `Q₂`, then for every sufficiently long neck
 the stabilized glued operator `(ξ, σ₁, σ₂) ↦ D_R ξ + j_R (σ₁, σ₂)` has a bounded linear right
@@ -48,16 +58,19 @@ common limit `M`, nor about the principal parts, beyond the matching of the ends
 For surjective pieces no stabilizer is needed: if `D₁` and `D₂` themselves have bounded linear right
 inverses `Q₁` and `Q₂`, then so does `D_R` for every sufficiently long neck, of norm at most
 `4 (‖Q₁‖ + ‖Q₂‖)`
-(`TauCeti.CylinderSobolev.exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff`). This is
+(`TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff`). This is
 the case of zero stabilizers.
 
 Written in a trivialization along a broken Floer trajectory, the linearized Floer operators
 `∂s + J ∂t + S` along its two cylinders, the first ending and the second starting at the same
-nondegenerate orbit, are operators of this form. When they are onto, as for regular trajectories,
-the theorem gives uniformly bounded right inverses for the operators of the glued coefficient field.
-The linearization along the pre-glued cylinder differs from these by an error that is small in
+nondegenerate orbit, are operators of this form on the cylinder; along two holomorphic strips
+with boundary on two Lagrangians, broken at a common transverse chord, the linearized
+Cauchy–Riemann operators are operators of this form on the strip, with the tangent spaces of the
+Lagrangians as boundary conditions. When the pieces are onto, as for regular trajectories, the
+theorem gives uniformly bounded right inverses for the operators of the glued coefficient field.
+The linearization along the pre-glued map differs from these by an error that is small in
 `L^∞` for long necks. Absorbing it gives the uniformly bounded right inverses that are the linear
-input of the Newton iteration gluing broken Floer trajectories: if `S` is that linearization and
+input of the Newton iteration gluing broken trajectories: if `S` is that linearization and
 `Q` the right inverse given here for the glued operator `T`, then
 `‖S Q - id‖ = ‖(S - T) Q‖ ≤ ‖S - T‖ ‖Q‖ ≤ 1 / 2` once the error is small, and
 `ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_le_half` turns `Q` into a right
@@ -68,15 +81,15 @@ for every exponent `p`; the Newton iteration itself needs `p > 2`, where `W^{1,p
 continuous.
 
 * **Translation.** Translation in `s` commutes with first-order operators, the coefficient field
-  being translated too (`TauCeti.CylinderSobolev.translateLp_jetOperator`), so a right inverse of
+  being translated too (`TauCeti.StripSobolev.translateLp_jetOperator`), so a right inverse of
   the stabilized operator of `(M, ι)` translates to a right inverse of the stabilized operator of
   the translated data, of the same norm
-  (`TauCeti.CylinderSobolev.exists_rightInverse_coprod_jetOperator_comp_add`).
+  (`TauCeti.StripSobolev.exists_rightInverse_coprod_jetOperator_comp_add`).
 * **Splicing.** Cut `η ∈ Lᵖ` into its parts `η₁` and `η₂` on `s < 0` and `s ≥ 0`, solve
   `D₁ ξ₁ + ι₁ σ₁ = η₁(· - R)` and `D₂ ξ₂ + ι₂ σ₂ = η₂(· + R)`, translate the solutions back to the
   two ends of the neck and multiply them by the cutoffs `β₁ = TauCeti.neckCutoff (-(2 / R))` and
   `β₂ = TauCeti.neckCutoff (2 / R)`, equal to `1` on the two half-lines and vanishing beyond
-  `± R / 2` (`TauCeti.CylinderSobolev.cutoffL`). Once `R ≥ T`, the translated stabilizers are
+  `± R / 2` (`TauCeti.StripSobolev.cutoffL`). Once `R ≥ T`, the translated stabilizers are
   supported where the cutoffs are `1`, so the cutoffs do not affect them. For the spliced inverse
   `Q₀ η = (β₁ ξ₁(· + R) + β₂ ξ₂(· - R), σ₁, σ₂)`, the error of the stabilized glued operator
   applied to `Q₀ η`, minus `η`, is the sum over the two pieces of
@@ -86,16 +99,16 @@ continuous.
   the identity for large `R`, and its Neumann series corrects `Q₀` to an exact right inverse
   (`ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_lt`).
 
-This is the cylinder version of
+This is the two-dimensional version of
 `TauCeti.WeakDerivStep.exists_forall_ge_exists_rightInverse_trajectoryOperator_gluedCoeff`, which
 glues trajectory operators on the line, and it uses the same glued coefficient and cutoffs.
 
 **Cut-offs beyond the neck.** Translating the cut-off of an `Lᵖ` section to a set is cutting off
 its translate to the translated set
-(`TauCeti.CylinderSobolev.translateLp_indicatorMultiplication`), and the parts on
+(`TauCeti.StripSobolev.translateLp_indicatorMultiplication`), and the parts on
 `s ≥ R` and on `s ≤ -R` of the sections of a finite-dimensional space of `Lᵖ` sections, `p < ∞`,
 are uniformly small for large `R`
-(`TauCeti.CylinderSobolev.eventually_forall_norm_indicatorMultiplication_le`). These control the
+(`TauCeti.StripSobolev.eventually_forall_norm_indicatorMultiplication_le`). These control the
 tails of kernel elements of the pieces beyond the neck when comparing kernels of glued operators.
 
 ## References
@@ -117,14 +130,96 @@ noncomputable section
 open Filter MeasureTheory Set Topology
 open scoped ENNReal
 
-namespace TauCeti.CylinderSobolev
-
-open StripSobolev
+namespace TauCeti.StripSobolev
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
   {S₁ S₂ : Type*} [NormedAddCommGroup S₁] [NormedSpace ℝ S₁]
   [NormedAddCommGroup S₂] [NormedSpace ℝ S₂] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {S : Submodule ℝ (ℝ × ℝ → V)} [HasLpJets p S]
+
+/-! ### Translation in the `s` direction -/
+
+section Translation
+
+variable [IsTranslationInvariant S]
+
+/-- **Translation commutes with first-order operators.** Translating `D_M f` by `a` in the `s`
+direction gives the operator of the translated coefficient field `M (· + a, ·)` applied to the
+translate of `f`. -/
+theorem translateLp_jetOperator {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
+    (a : ℝ) (f : Lp (V × V × V) p stripMeasure) :
+    translateLp a (jetOperator p stripMeasure M f) =
+      jetOperator p stripMeasure (fun z ↦ M (z + (a, 0))) (translateLp a f) := by
+  have hMa : MemLp (fun z ↦ M (z + (a, 0))) ∞ stripMeasure :=
+    hM.comp_measurePreserving (measurePreserving_add_strip a)
+  refine Lp.ext ?_
+  filter_upwards [coeFn_translateLp a (jetOperator p stripMeasure M f),
+    coeFn_jetOperator hMa (translateLp a f), coeFn_translateLp a f,
+    (measurePreserving_add_strip a).quasiMeasurePreserving.ae_eq_comp (coeFn_jetOperator hM f)]
+    with z h₁ h₂ h₃ h₄
+  simp only [Function.comp_apply] at h₄
+  rw [h₁, h₂, h₃, h₄]
+
+/-- **Right inverses of stabilized operators translate.** Let `ι : U →L[ℝ] Lᵖ` be a bounded linear
+map, such as the inclusion of a space of sections complementing the range of `D_M`. If the
+stabilized operator `(ξ, σ) ↦ D_M ξ + ι σ` on `jetClosure p S × U` has a bounded linear right
+inverse `Q`, then so does the stabilized operator `(ξ, σ) ↦ D_{M(· + a, ·)} ξ + (ι σ)(· + a, ·)` of
+the translated data, with norm at most `‖Q‖`: it is `Q` conjugated by the translations by `a`. -/
+theorem exists_rightInverse_coprod_jetOperator_comp_add {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℝ U] {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ stripMeasure)
+    {ι : U →L[ℝ] Lp W p stripMeasure} {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S × U}
+    (hQ : (((jetOperator p stripMeasure M).comp (jetClosure p S).subtypeL).coprod ι).comp Q =
+      ContinuousLinearMap.id ℝ _) (a : ℝ) :
+    ∃ Q' : Lp W p stripMeasure →L[ℝ] jetClosure p S × U,
+      (((jetOperator p stripMeasure (fun z ↦ M (z + (a, 0)))).comp (jetClosure p S).subtypeL).coprod
+          ((translateLp (E := W) (p := p) a).toContinuousLinearEquiv.toContinuousLinearMap.comp
+            ι)).comp Q' = ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ ‖Q‖ := by
+  refine ⟨((translate p S a).toContinuousLinearEquiv.toContinuousLinearMap.prodMap
+    (ContinuousLinearMap.id ℝ U)).comp
+    (Q.comp (translateLp (E := W) (p := p) (-a)).toContinuousLinearEquiv.toContinuousLinearMap),
+    ?_, ?_⟩
+  · refine ContinuousLinearMap.ext fun η ↦ ?_
+    have h := congrArg (fun T ↦ T (translateLp (-a) η)) hQ
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
+      Submodule.subtypeL_apply, ContinuousLinearMap.id_apply] at h
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
+      ContinuousLinearMap.coe_prodMap', Prod.map_fst, Prod.map_snd, ContinuousLinearEquiv.coe_coe,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, Submodule.subtypeL_apply, coe_translate,
+      ContinuousLinearMap.id_apply, ← translateLp_jetOperator hM, ← map_add, h,
+      translateLp_translateLp, add_neg_cancel, translateLp_zero]
+  · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Q) fun η ↦ ?_
+    have h := Q.le_opNorm (translateLp (-a) η)
+    rw [LinearIsometryEquiv.norm_map] at h
+    refine le_of_eq_of_le ?_ h
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap',
+      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      Prod.norm_def, Prod.map_fst, Prod.map_snd, LinearIsometryEquiv.norm_map,
+      ContinuousLinearMap.id_apply]
+
+/-- **Right inverses translate.** If the operator of the coefficient field `M` has a bounded
+linear right inverse `Q` on `W^{1,p}`, then so does the operator of the translated coefficient
+field `M (· + a, ·)`, with norm at most `‖Q‖`: it is `Q` conjugated by the translation by `a`.
+This is the case of the zero stabilizer in `exists_rightInverse_coprod_jetOperator_comp_add`. -/
+theorem exists_rightInverse_jetOperator_comp_add {M : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM : MemLp M ∞ stripMeasure) {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S}
+    (hQ : ((jetOperator p stripMeasure M).comp (jetClosure p S).subtypeL).comp Q =
+      ContinuousLinearMap.id ℝ _) (a : ℝ) :
+    ∃ Q' : Lp W p stripMeasure →L[ℝ] jetClosure p S,
+      ((jetOperator p stripMeasure (fun z ↦ M (z + (a, 0)))).comp
+        (jetClosure p S).subtypeL).comp Q' =
+        ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ ‖Q‖ := by
+  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_coprod_jetOperator_comp_add hM
+    (ι := (0 : Unit →L[ℝ] Lp W p stripMeasure)) (Q := Q.prod 0)
+    (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ]) a
+  refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q', ?_, Q'.opNorm_fst_comp_le.trans
+    (hQ'n.trans_eq Q.opNorm_prod_zero)⟩
+  rw [← hQ', ContinuousLinearMap.comp_zero, ContinuousLinearMap.coprod_zero_right,
+    ← ContinuousLinearMap.comp_assoc]
+
+end Translation
+
+variable [IsCutoffInvariant S]
 
 /-! ### The error of one spliced piece -/
 
@@ -136,7 +231,7 @@ theorem norm_jetOperator_cutoffL_sub_le {G N : ℝ × ℝ → V × V × V →L[�
     (hG : MemLp G ∞ stripMeasure) (hN : MemLp N ∞ stripMeasure) {β : ℝ → ℝ}
     (hβ : ContDiff ℝ 2 β) (hβ1 : ∀ s, |β s| ≤ 1) (hβ'1 : ∀ s, |deriv β s| ≤ 1) {B d ε : ℝ}
     (hB : ∀ᵐ z ∂stripMeasure, ‖G z‖ ≤ B) (hd : ∀ s, |deriv β s| ≤ d) (hε : 0 ≤ ε)
-    (hGN : ∀ᵐ z ∂stripMeasure, β z.1 ≠ 0 → ‖G z - N z‖ ≤ ε) {x : W1p V p}
+    (hGN : ∀ᵐ z ∂stripMeasure, β z.1 ≠ 0 → ‖G z - N z‖ ≤ ε) {x : jetClosure p S}
     {ζ : Lp W p stripMeasure} (hζ : ∀ᵐ z ∂stripMeasure,
       ζ z = β z.1 • jetOperator p stripMeasure N (x : Lp (V × V × V) p stripMeasure) z) :
     ‖jetOperator p stripMeasure G (cutoffL p hβ hβ1 hβ'1 x : Lp (V × V × V) p stripMeasure) - ζ‖ ≤
@@ -179,15 +274,16 @@ operator `(ξ, σ) ↦ D_N ξ + ι σ` whose sections `ι σ` vanish off `A`, an
 to `1` on `A`. Then `(x, σ) = Q (𝟙_A η)` satisfies
 `‖D_G (β x) + ι σ - 𝟙_A η‖ ≤ (ε + d B) ‖Q‖ ‖η‖` under the hypotheses of
 `norm_jetOperator_cutoffL_sub_le`. -/
-private theorem norm_jetOperator_cutoffL_add_sub_le {S : Type*} [NormedAddCommGroup S]
-    [NormedSpace ℝ S] {G N : ℝ × ℝ → V × V × V →L[ℝ] W}
+private theorem norm_jetOperator_cutoffL_add_sub_le {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℝ U] {G N : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hG : MemLp G ∞ stripMeasure) (hN : MemLp N ∞ stripMeasure) {β : ℝ → ℝ}
     (hβ : ContDiff ℝ 2 β) (hβ1 : ∀ s, |β s| ≤ 1) (hβ'1 : ∀ s, |deriv β s| ≤ 1)
     {A : Set (ℝ × ℝ)} (hA : MeasurableSet A) (hβA : ∀ z ∈ A, β z.1 = 1) {B d ε : ℝ}
     (hB : ∀ᵐ z ∂stripMeasure, ‖G z‖ ≤ B) (hB0 : 0 ≤ B) (hd : ∀ s, |deriv β s| ≤ d) (hε : 0 ≤ ε)
-    (hGN : ∀ᵐ z ∂stripMeasure, β z.1 ≠ 0 → ‖G z - N z‖ ≤ ε) {ι : S →L[ℝ] Lp W p stripMeasure}
-    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, z ∉ A → ι σ z = 0) {Q : Lp W p stripMeasure →L[ℝ] W1p V p × S}
-    (hQ : (((jetOperator p stripMeasure N).comp (W1p V p).subtypeL).coprod ι).comp Q =
+    (hGN : ∀ᵐ z ∂stripMeasure, β z.1 ≠ 0 → ‖G z - N z‖ ≤ ε) {ι : U →L[ℝ] Lp W p stripMeasure}
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, z ∉ A → ι σ z = 0)
+    {Q : Lp W p stripMeasure →L[ℝ] jetClosure p S × U}
+    (hQ : (((jetOperator p stripMeasure N).comp (jetClosure p S).subtypeL).coprod ι).comp Q =
       ContinuousLinearMap.id ℝ _) (η : Lp W p stripMeasure) :
     ‖jetOperator p stripMeasure G (cutoffL p hβ hβ1 hβ'1
           (Q (Lp.indicatorMultiplication ℝ p hA η)).1 :
@@ -248,18 +344,18 @@ theorem memLp_uncurry_gluedCoeff {M₁ M₂ : ℝ × ℝ → V × V × V →L[�
       ∀ᵐ z ∂stripMeasure,
         ‖Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z‖ ≤
           lpNorm M₁ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure := by
-  set S : Set (ℝ × ℝ) := {z | z.1 < 0}
-  have hS : MeasurableSet S := measurableSet_lt measurable_fst measurable_const
+  set H : Set (ℝ × ℝ) := {z | z.1 < 0}
+  have hH : MeasurableSet H := measurableSet_lt measurable_fst measurable_const
   have heq : Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) =
-      S.indicator (fun z ↦ M₁ (z + (R, 0))) + Sᶜ.indicator (fun z ↦ M₂ (z + (-R, 0))) := by
+      H.indicator (fun z ↦ M₁ (z + (R, 0))) + Hᶜ.indicator (fun z ↦ M₂ (z + (-R, 0))) := by
     funext z
     by_cases hz : z.1 < 0
-    · simp [S, hz, uncurry_gluedCoeff_of_neg M₁ M₂ R hz]
-    · simp [S, hz, uncurry_gluedCoeff_of_nonneg M₁ M₂ R (not_lt.1 hz)]
+    · simp [H, hz, uncurry_gluedCoeff_of_neg M₁ M₂ R hz]
+    · simp [H, hz, uncurry_gluedCoeff_of_nonneg M₁ M₂ R (not_lt.1 hz)]
   have hN₁ := hM₁.comp_measurePreserving (measurePreserving_add_strip R)
   have hN₂ := hM₂.comp_measurePreserving (measurePreserving_add_strip (-R))
-  refine ⟨heq ▸ (hN₁.indicator hS.nullMeasurableSet).add
-    (hN₂.indicator hS.compl.nullMeasurableSet), ?_⟩
+  refine ⟨heq ▸ (hN₁.indicator hH.nullMeasurableSet).add
+    (hN₂.indicator hH.compl.nullMeasurableSet), ?_⟩
   filter_upwards [(measurePreserving_add_strip R).quasiMeasurePreserving.ae
       (ae_le_lpNorm_exponent_top hM₁),
     (measurePreserving_add_strip (-R)).quasiMeasurePreserving.ae
@@ -372,16 +468,18 @@ private theorem exists_splicedInverse {G N₁ N₂ : ℝ × ℝ → V × V × V 
     {ι₁ : S₁ →L[ℝ] Lp W p stripMeasure} {ι₂ : S₂ →L[ℝ] Lp W p stripMeasure}
     (hι₁ : ∀ σ, ∀ᵐ z ∂stripMeasure, 0 ≤ z.1 → ι₁ σ z = 0)
     (hι₂ : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < 0 → ι₂ σ z = 0)
-    {Q₁ : Lp W p stripMeasure →L[ℝ] W1p V p × S₁} {Q₂ : Lp W p stripMeasure →L[ℝ] W1p V p × S₂}
-    (hQ₁ : (((jetOperator p stripMeasure N₁).comp (W1p V p).subtypeL).coprod ι₁).comp Q₁ =
+    {Q₁ : Lp W p stripMeasure →L[ℝ] jetClosure p S × S₁}
+    {Q₂ : Lp W p stripMeasure →L[ℝ] jetClosure p S × S₂}
+    (hQ₁ : (((jetOperator p stripMeasure N₁).comp (jetClosure p S).subtypeL).coprod ι₁).comp Q₁ =
       ContinuousLinearMap.id ℝ _)
-    (hQ₂ : (((jetOperator p stripMeasure N₂).comp (W1p V p).subtypeL).coprod ι₂).comp Q₂ =
+    (hQ₂ : (((jetOperator p stripMeasure N₂).comp (jetClosure p S).subtypeL).coprod ι₂).comp Q₂ =
       ContinuousLinearMap.id ℝ _) :
-    ∃ Q₀ : Lp W p stripMeasure →L[ℝ] W1p V p × (S₁ × S₂), ‖Q₀‖ ≤ 2 * (‖Q₁‖ + ‖Q₂‖) ∧
-      ‖(((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).coprod (ι₁.coprod ι₂)).comp Q₀ -
+    ∃ Q₀ : Lp W p stripMeasure →L[ℝ] jetClosure p S × (S₁ × S₂), ‖Q₀‖ ≤ 2 * (‖Q₁‖ + ‖Q₂‖) ∧
+      ‖(((jetOperator p stripMeasure G).comp (jetClosure p S).subtypeL).coprod
+          (ι₁.coprod ι₂)).comp Q₀ -
         ContinuousLinearMap.id ℝ _‖ ≤ (ε + 2 / R * L * B) * (‖Q₁‖ + ‖Q₂‖) := by
-  set S : Set (ℝ × ℝ) := {z | z.1 < 0}
-  have hS : MeasurableSet S := measurableSet_lt measurable_fst measurable_const
+  set H : Set (ℝ × ℝ) := {z | z.1 < 0}
+  have hH : MeasurableSet H := measurableSet_lt measurable_fst measurable_const
   -- The cutoffs and the cut-offs of `η` to the two half-planes.
   have hR2 : 0 < 2 / R := div_pos two_pos hR
   have hd₁ (s : ℝ) : |deriv (neckCutoff (-(2 / R))) s| ≤ 2 / R * L :=
@@ -392,10 +490,10 @@ private theorem exists_splicedInverse {G N₁ N₂ : ℝ × ℝ → V × V × V 
   have hd₂' (s : ℝ) := (hd₂ s).trans hRL
   have hc₁ := contDiff_neckCutoff (-(2 / R)) (n := 2)
   have hc₂ := contDiff_neckCutoff (2 / R) (n := 2)
-  set β₁ := cutoffL (V := V) p hc₁ (abs_neckCutoff_le_one _) hd₁'
-  set β₂ := cutoffL (V := V) p hc₂ (abs_neckCutoff_le_one _) hd₂'
-  set χ₁ := Lp.indicatorMultiplication (E := W) (μ := stripMeasure) ℝ p hS
-  set χ₂ := Lp.indicatorMultiplication (E := W) (μ := stripMeasure) ℝ p hS.compl
+  set β₁ := cutoffL (S := S) p hc₁ (abs_neckCutoff_le_one _) hd₁'
+  set β₂ := cutoffL (S := S) p hc₂ (abs_neckCutoff_le_one _) hd₂'
+  set χ₁ := Lp.indicatorMultiplication (E := W) (μ := stripMeasure) ℝ p hH
+  set χ₂ := Lp.indicatorMultiplication (E := W) (μ := stripMeasure) ℝ p hH.compl
   have hδ : 0 ≤ ε + 2 / R * L * B :=
     add_nonneg hε (mul_nonneg (mul_nonneg hR2.le ((norm_nonneg _).trans (hL 0))) hB0)
   refine ⟨(β₁.comp ((ContinuousLinearMap.fst ℝ _ _).comp (Q₁.comp χ₁)) +
@@ -407,14 +505,14 @@ private theorem exists_splicedInverse {G N₁ N₂ : ℝ × ℝ → V × V × V 
         (by rw [one_add_one_eq_two]))
       (fun x ↦ (norm_cutoffL_apply_le hc₂ (abs_neckCutoff_le_one _) hd₂' x).trans_eq
         (by rw [one_add_one_eq_two]))
-      (Lp.norm_indicatorMultiplication_apply_le hS)
-      (Lp.norm_indicatorMultiplication_apply_le hS.compl) Q₁ Q₂
+      (Lp.norm_indicatorMultiplication_apply_le hH)
+      (Lp.norm_indicatorMultiplication_apply_le hH.compl) Q₁ Q₂
   · refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hδ (by positivity)) fun η ↦ ?_
-    have e₁ := norm_jetOperator_cutoffL_add_sub_le hG hN₁ hc₁ (abs_neckCutoff_le_one _) hd₁' hS
+    have e₁ := norm_jetOperator_cutoffL_add_sub_le hG hN₁ hc₁ (abs_neckCutoff_le_one _) hd₁' hH
       (fun z hz ↦ neckCutoff_neg_two_div_eq_one hR.le (le_of_lt hz)) hB hB0 hd₁ hε hGN₁
       (fun σ ↦ (hι₁ σ).mono fun _ h hz ↦ h (not_lt.1 hz)) hQ₁ η
     have e₂ := norm_jetOperator_cutoffL_add_sub_le hG hN₂ hc₂ (abs_neckCutoff_le_one _) hd₂'
-      hS.compl (fun z hz ↦ neckCutoff_two_div_eq_one hR.le (not_lt.1 hz)) hB hB0 hd₂ hε hGN₂
+      hH.compl (fun z hz ↦ neckCutoff_two_div_eq_one hR.le (not_lt.1 hz)) hB hB0 hd₂ hε hGN₂
       (fun σ ↦ (hι₂ σ).mono fun _ h hz ↦ h (not_not.1 hz)) hQ₂ η
     simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
       ContinuousLinearMap.prod_apply, add_apply, ContinuousLinearMap.coe_fst',
@@ -424,7 +522,7 @@ private theorem exists_splicedInverse {G N₁ N₂ : ℝ × ℝ → V × V × V 
             ι₁ (Q₁ (χ₁ η)).2 - χ₁ η) +
           (jetOperator p stripMeasure G (β₂ (Q₂ (χ₂ η)).1 : Lp (V × V × V) p stripMeasure) +
             ι₂ (Q₂ (χ₂ η)).2 - χ₂ η)‖ := by
-          rw [sub_add_sub_comm, Lp.indicatorMultiplication_add_compl (𝕜 := ℝ) hS η]
+          rw [sub_add_sub_comm, Lp.indicatorMultiplication_add_compl (𝕜 := ℝ) hH η]
           abel_nf
       _ ≤ (ε + 2 / R * L * B) * (‖Q₁‖ * ‖η‖) + (ε + 2 / R * L * B) * (‖Q₂‖ * ‖η‖) :=
           (norm_add_le _ _).trans (add_le_add e₁ e₂)
@@ -441,7 +539,7 @@ def gluedStabilizer (ι₁ : S₁ →L[ℝ] Lp W p stripMeasure) (ι₂ : S₂ �
   ((translateLp (E := W) (p := p) R).toContinuousLinearEquiv.toContinuousLinearMap.comp ι₁).coprod
     ((translateLp (E := W) (p := p) (-R)).toContinuousLinearEquiv.toContinuousLinearMap.comp ι₂)
 
-/-- `TauCeti.CylinderSobolev.gluedStabilizer` is the sum of the translates of the two
+/-- `TauCeti.StripSobolev.gluedStabilizer` is the sum of the translates of the two
 stabilizers. -/
 theorem gluedStabilizer_def (ι₁ : S₁ →L[ℝ] Lp W p stripMeasure)
     (ι₂ : S₂ →L[ℝ] Lp W p stripMeasure) (R : ℝ) :
@@ -461,9 +559,9 @@ theorem gluedStabilizer_apply (ι₁ : S₁ →L[ℝ] Lp W p stripMeasure)
 
 /-- If the sections `ι σ` vanish for `s > T`, then their translates `(ι σ)(· + a, ·)` vanish for
 `s > T - a`. -/
-theorem ae_translateLp_eq_zero_of_sub_lt {S : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
-    {ι : S →L[ℝ] Lp W p stripMeasure} {T : ℝ}
-    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι σ z = 0) (a : ℝ) (σ : S) :
+theorem ae_translateLp_eq_zero_of_sub_lt {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
+    {ι : U →L[ℝ] Lp W p stripMeasure} {T : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι σ z = 0) (a : ℝ) (σ : U) :
     ∀ᵐ z ∂stripMeasure, T - a < z.1 → translateLp a (ι σ) z = 0 := by
   filter_upwards [coeFn_translateLp a (ι σ),
     (measurePreserving_add_strip a).quasiMeasurePreserving.ae (hι σ)] with z h₁ h₂ hz
@@ -472,9 +570,9 @@ theorem ae_translateLp_eq_zero_of_sub_lt {S : Type*} [NormedAddCommGroup S] [Nor
 
 /-- If the sections `ι σ` vanish for `s < -T`, then their translates `(ι σ)(· + a, ·)` vanish for
 `s < -T - a`. -/
-theorem ae_translateLp_eq_zero_of_lt_neg_sub {S : Type*} [NormedAddCommGroup S]
-    [NormedSpace ℝ S] {ι : S →L[ℝ] Lp W p stripMeasure} {T : ℝ}
-    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι σ z = 0) (a : ℝ) (σ : S) :
+theorem ae_translateLp_eq_zero_of_lt_neg_sub {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℝ U] {ι : U →L[ℝ] Lp W p stripMeasure} {T : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι σ z = 0) (a : ℝ) (σ : U) :
     ∀ᵐ z ∂stripMeasure, z.1 < -T - a → translateLp a (ι σ) z = 0 := by
   filter_upwards [coeFn_translateLp a (ι σ),
     (measurePreserving_add_strip a).quasiMeasurePreserving.ae (hι σ)] with z h₁ h₂ hz
@@ -483,11 +581,11 @@ theorem ae_translateLp_eq_zero_of_lt_neg_sub {S : Type*} [NormedAddCommGroup S]
 
 /-- If the sections `ι σ` vanish for `s > T` and the sections `ι' σ'` for `s > T'`, then the sums
 `(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s > max T T'`. -/
-theorem ae_coprod_apply_eq_zero_of_max_lt {S S' : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
-    [NormedAddCommGroup S'] [NormedSpace ℝ S'] {ι : S →L[ℝ] Lp W p stripMeasure}
-    {ι' : S' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
+theorem ae_coprod_apply_eq_zero_of_max_lt {U U' : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
+    [NormedAddCommGroup U'] [NormedSpace ℝ U'] {ι : U →L[ℝ] Lp W p stripMeasure}
+    {ι' : U' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
     (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι σ z = 0)
-    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, T' < z.1 → ι' σ z = 0) (σ : S × S') :
+    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, T' < z.1 → ι' σ z = 0) (σ : U × U') :
     ∀ᵐ z ∂stripMeasure, max T T' < z.1 → ι.coprod ι' σ z = 0 := by
   filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
   rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply, h ((le_max_left T T').trans_lt hz),
@@ -495,11 +593,11 @@ theorem ae_coprod_apply_eq_zero_of_max_lt {S S' : Type*} [NormedAddCommGroup S] 
 
 /-- If the sections `ι σ` vanish for `s < -T` and the sections `ι' σ'` for `s < -T'`, then the
 sums `(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s < -max T T'`. -/
-theorem ae_coprod_apply_eq_zero_of_lt_neg_max {S S' : Type*} [NormedAddCommGroup S]
-    [NormedSpace ℝ S] [NormedAddCommGroup S'] [NormedSpace ℝ S']
-    {ι : S →L[ℝ] Lp W p stripMeasure} {ι' : S' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
+theorem ae_coprod_apply_eq_zero_of_lt_neg_max {U U' : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℝ U] [NormedAddCommGroup U'] [NormedSpace ℝ U']
+    {ι : U →L[ℝ] Lp W p stripMeasure} {ι' : U' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
     (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι σ z = 0)
-    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T' → ι' σ z = 0) (σ : S × S') :
+    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T' → ι' σ z = 0) (σ : U × U') :
     ∀ᵐ z ∂stripMeasure, z.1 < -max T T' → ι.coprod ι' σ z = 0 := by
   filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
   rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply,
@@ -578,11 +676,14 @@ private theorem gluing_error_le_half {K L B ε R x : ℝ} (hK0 : 0 ≤ K) (hL0 :
         mul_le_mul_of_nonneg_left (hx.trans (le_add_of_nonneg_right zero_le_one)) h0
     _ ≤ 1 / 2 := by linarith
 
-variable [CompleteSpace W]
+variable [CompleteSpace W] [IsTranslationInvariant S]
 
-/-- **Gluing stabilized cylinder operators.** Let `M₁` and `M₂` be essentially bounded coefficient
-fields of first-order operators `D₁` and `D₂` on the cylinder, from `W^{1,p}(ℝ × S¹, V)` to `Lᵖ`,
-with `M₁(s, t) → M(t)` as `s → +∞` and `M₂(s, t) → M(t)` as `s → -∞`, uniformly in `t ∈ [0, 1]`.
+/-- **Gluing stabilized first-order operators.** Let `S` be a space of sections over the strip
+invariant under translations and cutoffs in `s`, such as the test sections of the strip with
+boundary conditions or those of the cylinder. Let `M₁` and `M₂` be essentially bounded coefficient
+fields of first-order operators `D₁` and `D₂` from `jetClosure p S`, a Sobolev space `W^{1,p}`, to
+`Lᵖ`, with `M₁(s, t) → M(t)` as `s → +∞` and `M₂(s, t) → M(t)` as `s → -∞`, uniformly in
+`t ∈ [0, 1]`.
 Let `ι₁ : S₁ → Lᵖ` and `ι₂ : S₂ → Lᵖ` be bounded linear maps whose sections `ι₁ σ₁` vanish for
 `s > T` and `ι₂ σ₂` for `s < -T`, and suppose that the stabilized operators
 `(ξ, σ) ↦ Dᵢ ξ + ιᵢ σ` have bounded linear right inverses `Q₁` and `Q₂`. Then for every
@@ -599,15 +700,16 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff
     {ι₁ : S₁ →L[ℝ] Lp W p stripMeasure} {ι₂ : S₂ →L[ℝ] Lp W p stripMeasure} {T : ℝ}
     (hι₁ : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι₁ σ z = 0)
     (hι₂ : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι₂ σ z = 0)
-    {Q₁ : Lp W p stripMeasure →L[ℝ] W1p V p × S₁} {Q₂ : Lp W p stripMeasure →L[ℝ] W1p V p × S₂}
-    (hQ₁ : (((jetOperator p stripMeasure M₁).comp (W1p V p).subtypeL).coprod ι₁).comp Q₁ =
+    {Q₁ : Lp W p stripMeasure →L[ℝ] jetClosure p S × S₁}
+    {Q₂ : Lp W p stripMeasure →L[ℝ] jetClosure p S × S₂}
+    (hQ₁ : (((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).coprod ι₁).comp Q₁ =
       ContinuousLinearMap.id ℝ _)
-    (hQ₂ : (((jetOperator p stripMeasure M₂).comp (W1p V p).subtypeL).coprod ι₂).comp Q₂ =
+    (hQ₂ : (((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).coprod ι₂).comp Q₂ =
       ContinuousLinearMap.id ℝ _) :
-    ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ Q : Lp W p stripMeasure →L[ℝ] W1p V p × (S₁ × S₂),
+    ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ Q : Lp W p stripMeasure →L[ℝ] jetClosure p S × (S₁ × S₂),
       (((jetOperator p stripMeasure
           (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
-          (W1p V p).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)).comp Q =
+          (jetClosure p S).subtypeL).coprod (gluedStabilizer ι₁ ι₂ R)).comp Q =
           ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 4 * (‖Q₁‖ + ‖Q₂‖) := by
   obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
@@ -646,10 +748,11 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff
   rw [← hK]
   linarith
 
-/-- **Gluing cylinder operators with surjective pieces.** Let `M₁` and `M₂` be essentially bounded
-coefficient fields of first-order operators on the cylinder, with `M₁(s, t) → M(t)` as `s → +∞`
-and `M₂(s, t) → M(t)` as `s → -∞`, uniformly in `t ∈ [0, 1]`, and suppose that the operators
-`D₁` and `D₂` of `M₁` and `M₂` from `W^{1,p}(ℝ × S¹, V)` to `Lᵖ` have bounded linear right inverses
+/-- **Gluing first-order operators with surjective pieces.** Let `S` be a space of sections over
+the strip invariant under translations and cutoffs in `s`. Let `M₁` and `M₂` be essentially bounded
+coefficient fields of first-order operators, with `M₁(s, t) → M(t)` as `s → +∞` and
+`M₂(s, t) → M(t)` as `s → -∞`, uniformly in `t ∈ [0, 1]`, and suppose that the operators `D₁` and
+`D₂` of `M₁` and `M₂` from `jetClosure p S` to `Lᵖ` have bounded linear right inverses
 `Q₁` and `Q₂`. Then for every sufficiently large `R`, the operator of the glued coefficient field
 `M_R(s, t)`, equal to `M₁(s + R, t)` for `s < 0` and to `M₂(s - R, t)` for `s ≥ 0` (neck length
 `2 R`), has a bounded linear right inverse of norm at most `4 (‖Q₁‖ + ‖Q₂‖)`. This is the case of
@@ -659,15 +762,15 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff
     (hM₁ : MemLp M₁ ∞ stripMeasure) (hM₂ : MemLp M₂ ∞ stripMeasure)
     (h₁ : TendstoUniformlyOn (Function.curry M₁) M atTop (Icc 0 1))
     (h₂ : TendstoUniformlyOn (Function.curry M₂) M atBot (Icc 0 1))
-    {Q₁ Q₂ : Lp W p stripMeasure →L[ℝ] W1p V p}
-    (hQ₁ : ((jetOperator p stripMeasure M₁).comp (W1p V p).subtypeL).comp Q₁ =
+    {Q₁ Q₂ : Lp W p stripMeasure →L[ℝ] jetClosure p S}
+    (hQ₁ : ((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).comp Q₁ =
       ContinuousLinearMap.id ℝ _)
-    (hQ₂ : ((jetOperator p stripMeasure M₂).comp (W1p V p).subtypeL).comp Q₂ =
+    (hQ₂ : ((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).comp Q₂ =
       ContinuousLinearMap.id ℝ _) :
-    ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ Q : Lp W p stripMeasure →L[ℝ] W1p V p,
+    ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ Q : Lp W p stripMeasure →L[ℝ] jetClosure p S,
       ((jetOperator p stripMeasure
           (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
-          (W1p V p).subtypeL).comp Q = ContinuousLinearMap.id ℝ _ ∧
+          (jetClosure p S).subtypeL).comp Q = ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 4 * (‖Q₁‖ + ‖Q₂‖) := by
   -- The zero stabilizer on the zero space.
   have h0 : ∀ σ : Unit, ∀ᵐ z ∂stripMeasure,
@@ -689,4 +792,4 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff
   · rw [← Q₁.opNorm_prod_zero (G := Unit), ← Q₂.opNorm_prod_zero (G := Unit)]
     exact Q.opNorm_fst_comp_le.trans hQn
 
-end TauCeti.CylinderSobolev
+end TauCeti.StripSobolev
