@@ -497,6 +497,76 @@ theorem singularHomologyMap_gaugeDiscSpherePairMap_comp_ι_isoDeformationRetract
     ← TopPair.singularHomologyMap_comp_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id,
     ← TopPair.singularHomologyMap_comp]
 
+include hρ hf hX hfX hdisj hfcover G in
+/-- **Attaching a finite family of gauge disc bundles inside a strong deformation retract induces
+direct-sum isomorphisms on relative homology.** Let `X ⊆ Z ⊆ Y` be nested subsets of `M` such that
+`X` is closed in `Z`, `Z` is obtained from `X` by attaching a finite family of gauge disc bundles
+through maps `fᵢ : (D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ)) ⟶ (Z, X)`, and `Y` strong deformation retracts onto
+`Z`. Then the maps `fᵢ` followed by the inclusion `(Z, X) ⟶ (Y, X)` induce an isomorphism
+`⨁ᵢ Hₙ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ); R) ⟶ Hₙ(Y, X; R)` in every degree. -/
+theorem isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles
+    (R : C) (n : ℕ) :
+    IsIso (biproduct.desc fun i ↦ TopPair.singularHomologyMap
+      (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
+        fun _ hx ↦ by simpa using hx) R n) := by
+  have (i : ι) := isIso_singularHomologyMap_gaugeDiscSpherePairMap (hρ i) R n
+  have : IsIso (biproduct.map fun i ↦
+      TopPair.singularHomologyMap (gaugeDiscSpherePairMap (hρ i)) R n) :=
+    (biproduct.mapIso fun i ↦
+      asIso (TopPair.singularHomologyMap (gaugeDiscSpherePairMap (hρ i)) R n)).isIso_hom
+  -- The map is the comparison of the disc-sphere pairs with the Thom pairs followed by the
+  -- isomorphism `⨁ᵢ Hₙ(Eᵢ, (Eᵢ)₀) ≅ Hₙ(Y, X)`.
+  have key : (biproduct.desc fun i ↦ TopPair.singularHomologyMap
+      (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
+        fun _ hx ↦ by simpa using hx) R n) =
+      biproduct.map (fun i ↦ TopPair.singularHomologyMap (gaugeDiscSpherePairMap (hρ i)) R n) ≫
+        (singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles
+          hρ hXZ hZY hf hX hfX hdisj hfcover ret G R n).hom := by
+    refine biproduct.hom_ext' _ _ fun i ↦ ?_
+    rw [biproduct.ι_desc, biproduct.ι_map_assoc,
+      singularHomologyMap_gaugeDiscSpherePairMap_comp_ι_isoDeformationRetract_hom]
+  rw [key]
+  infer_instance
+
+omit [HasFiniteBiproducts C] in
+include hρ hf hX hfX hdisj hfcover G in
+/-- **Attaching a finite family of gauge disc bundles inside a strong deformation retract induces
+direct-sum isomorphisms on relative cohomology.** Under the hypotheses of
+`TauCeti.isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles`, the maps
+`fᵢ` followed by the inclusion `(Z, X) ⟶ (Y, X)` induce an isomorphism
+`Hⁿ(Y, X; R, N) ⟶ ⨁ᵢ Hⁿ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ); R, N)` in every degree. -/
+theorem isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDiscBundles
+    (R : C) (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ) :
+    IsIso (biproduct.lift fun i ↦ TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
+      (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
+        fun _ hx ↦ by simpa using hx) n) := by
+  let e := TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ
+  let ψ := TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hXZ (hXZ.trans hZY)
+    (ContinuousMap.inclusion hZY) fun _ hx ↦ by simpa using hx
+  -- Presented as maps into the pair `(Z, X)` of a subset of `Z`, the `fᵢ` attach disc bundles.
+  have hatt := isIso_biproductLift_singularCohomologyMap_of_attach_gaugeDiscBundles
+    (Z := Z) (X := Subtype.val ⁻¹' X) (f := fun i ↦ f i ≫ e.inv) hρ
+    (fun i ↦ (fst_comp_ofSubsetPreimageValIso_inv hXZ (f := f) i).symm ▸ hf i) hX
+    (fun i v hv ↦ hfX i v (by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hv))
+    (pairwise_disjoint_comp_ofSubsetPreimageValIso_inv hXZ hdisj)
+    (eq_univ_of_forall fun z ↦ (eq_univ_iff_forall.1 hfcover z).imp_right fun hz ↦ by
+      obtain ⟨i, hzi⟩ := mem_iUnion.1 hz
+      exact mem_iUnion.2 ⟨i, by rwa [fst_comp_ofSubsetPreimageValIso_inv]⟩) R k N n
+  have hψ := TopPair.isIso_singularCohomologyMap_ofInclusionMap_inclusion_of_homotopyRel
+    (X := TopCat.of M) hXZ hZY ret G R k N n
+  have key : (biproduct.lift fun i ↦ TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
+      (f i ≫ ψ) n) =
+      TopPair.singularCohomologyMap ψ n ≫ (TopPair.singularCohomologyMapIso R k N e n).hom ≫
+        biproduct.lift fun i ↦ TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
+          (f i ≫ e.inv) n := by
+    refine biproduct.hom_ext _ _ fun i ↦ ?_
+    rw [biproduct.lift_π, Category.assoc, Category.assoc, biproduct.lift_π,
+      TopPair.singularCohomologyMapIso_hom, ← TopPair.singularCohomologyMap_comp,
+      ← TopPair.singularCohomologyMap_comp]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  rw [key]
+  infer_instance
+
 end DeformationRetract
 
 end FamilyDecompositions
