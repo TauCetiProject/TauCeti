@@ -268,6 +268,13 @@ theorem weightedPairing_add (x y : N) (k : K) :
       s.weightedPairing B hB x k + s.weightedPairing B hB y k := by
   simp only [← weightedPairingHom_apply, map_add]
 
+/-- Pairing a difference with a weighted pivot subtracts the corresponding entries. -/
+@[simp]
+theorem weightedPairing_sub (x y : N) (k : K) :
+    s.weightedPairing B hB (x - y) k =
+      s.weightedPairing B hB x k - s.weightedPairing B hB y k := by
+  simp only [← weightedPairingHom_apply, map_sub]
+
 /-- Pairing a scaled vector multiplies the integral entry by the same scalar. -/
 @[simp]
 theorem weightedPairing_zsmul (n : ℤ) (x : N) (k : K) :
