@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 public import TauCeti.MeasureTheory.Function.Lp.SquareFunction
-import Mathlib.Analysis.Calculus.BumpFunction.Normed
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -64,40 +62,6 @@ variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F] (φ : ContDiffBump (0 : V))
 
-/-! ### Integrals of the cutoffs -/
-
-/-- The integral of `g ∘ ψₖ` is `2^{kn}` times that of `g ∘ ψ₀`, since `ψₖ = ψ₀ (2^{-k} ·)`. -/
-private theorem integral_comp_littlewoodPaley (g : ℝ → ℝ) (k : ℤ) :
-    ∫ ξ, g (φ.littlewoodPaley k ξ) =
-      ((2 : ℝ) ^ k) ^ finrank ℝ V * ∫ ξ, g (φ.littlewoodPaley 0 ξ) := by
-  simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply k]
-  rw [Measure.integral_comp_inv_smul_of_nonneg volume (fun ξ ↦ g (φ.littlewoodPaley 0 ξ))
-    (zpow_nonneg zero_le_two k), smul_eq_mul]
-
-/-- On a nonzero space `∫ ψ₀ = (1 - 2^{-n}) ∫ φ > 0`. -/
-private theorem integral_littlewoodPaley_zero_pos [Nontrivial V] :
-    0 < ∫ ξ, φ.littlewoodPaley 0 ξ := by
-  have hψ : ∀ ξ : V, φ.littlewoodPaley 0 ξ = φ ξ - φ ((2 : ℝ) • ξ) := fun ξ ↦ by
-    simp [littlewoodPaley_apply]
-  have h2 : ∫ ξ, φ ((2 : ℝ) • ξ) = ((2 : ℝ) ^ finrank ℝ V)⁻¹ * ∫ ξ, φ ξ := by
-    rw [Measure.integral_comp_smul_of_nonneg volume (fun ξ ↦ φ ξ) 2 (hR := zero_le_two),
-      smul_eq_mul]
-  simp_rw [hψ]
-  rw [integral_sub φ.integrable (φ.integrable.comp_smul two_ne_zero), h2, ← one_sub_mul]
-  refine mul_pos (sub_pos.2 (inv_lt_one_of_one_lt₀ (one_lt_pow₀ one_lt_two ?_))) φ.integral_pos
-  exact finrank_pos.ne'
-
-/-- `∫ ψₖ = 2^{kn} ∫ ψ₀`. -/
-private theorem integral_littlewoodPaley (k : ℤ) :
-    ∫ ξ, φ.littlewoodPaley k ξ = ((2 : ℝ) ^ k) ^ finrank ℝ V * ∫ ξ, φ.littlewoodPaley 0 ξ :=
-  φ.integral_comp_littlewoodPaley id k
-
-/-- On a nonzero space every cutoff has positive integral. -/
-private theorem integral_littlewoodPaley_pos [Nontrivial V] (k : ℤ) :
-    0 < ∫ ξ, φ.littlewoodPaley k ξ := by
-  rw [φ.integral_littlewoodPaley k]
-  exact mul_pos (pow_pos (zpow_pos two_pos k) _) φ.integral_littlewoodPaley_zero_pos
-
 /-! ### The lacunary pieces -/
 
 /-- The Schwartz function `ξ ↦ (ψₖ ξ / ∫ ψₖ) • v`, the Fourier transform of the piece `Gₖ`. -/
@@ -122,7 +86,7 @@ private theorem piece_apply_zero [Nontrivial V] (v : F) (k : ℤ) : φ.piece v k
   rw [piece, SchwartzMap.fourierInv_coe, Real.fourierInv_eq]
   simp only [inner_zero_right, AddChar.map_zero_eq_one, one_smul, pieceSymbol_apply]
   rw [integral_smul_const, integral_const_mul,
-    inv_mul_cancel₀ (φ.integral_littlewoodPaley_pos k).ne', one_smul]
+    inv_mul_cancel₀ (φ.integral_littlewoodPaley_pos volume k).ne', one_smul]
 
 omit [CompleteSpace F] in
 /-- The pieces are bounded uniformly in `k`: `‖Gₖ x‖ ≤ (∫ |ψ₀| / ∫ ψ₀) ‖v‖`. -/
@@ -131,11 +95,11 @@ private theorem norm_piece_le [Nontrivial V] (v : F) (k : ℤ) (x : V) :
       (∫ ξ, φ.littlewoodPaley 0 ξ)⁻¹ * (∫ ξ, |φ.littlewoodPaley 0 ξ|) * ‖v‖ := by
   rw [piece, SchwartzMap.fourierInv_coe, Real.fourierInv_eq_fourier_neg]
   refine (Real.norm_fourier_le_integral_norm _ _).trans_eq ?_
-  have hpos := φ.integral_littlewoodPaley_pos k
+  have hpos := φ.integral_littlewoodPaley_pos volume k
   simp_rw [pieceSymbol_apply, norm_smul, norm_mul, norm_inv, Real.norm_eq_abs,
     abs_of_pos hpos]
-  rw [integral_mul_const, integral_const_mul, φ.integral_littlewoodPaley k,
-    φ.integral_comp_littlewoodPaley (|·|) k]
+  rw [integral_mul_const, integral_const_mul, φ.integral_littlewoodPaley volume k,
+    φ.integral_comp_littlewoodPaley volume (|·|) k]
   have : (0 : ℝ) < ((2 : ℝ) ^ k) ^ finrank ℝ V := pow_pos (zpow_pos two_pos k) _
   field_simp
 

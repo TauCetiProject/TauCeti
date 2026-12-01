@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
@@ -76,6 +77,10 @@ derivative bounds; it localizes operators to the frequencies of a single block.
   positive value.
 * `ContDiffBump.hasTemperateGrowth_littlewoodPaley`: each cutoff is a Fourier multiplier.
 * `ContDiffBump.exists_norm_iteratedFDeriv_littlewoodPaley_le`: `‖D^k ψⱼ‖ ≤ B 2^{-jk}`.
+* `ContDiffBump.integral_comp_littlewoodPaley` and `ContDiffBump.integral_littlewoodPaley`: against
+  an additive Haar measure, `∫ g ∘ ψₖ = 2^{kn} ∫ g ∘ ψ₀`, and
+  `ContDiffBump.integral_littlewoodPaley_zero_pos`, `ContDiffBump.integral_littlewoodPaley_pos`:
+  on a nonzero space `∫ ψ₀ = (1 - 2^{-n}) ∫ φ` and every `∫ ψₖ` are positive.
 * `ContDiffBump.inhomogeneousLittlewoodPaley`: the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …`.
 * `ContDiffBump.hasSum_inhomogeneousLittlewoodPaley`: `∑ⱼ ψⱼ ξ = 1` for every `ξ`, so that
   `ContDiffBump.inhomogeneousLittlewoodPaley_mul_one_sub_sum_range`: the tail `1 - ∑_{i ≤ N} ψᵢ`
@@ -1172,6 +1177,49 @@ theorem exists_norm_iteratedFDeriv_littlewoodPaley_le (k : ℕ) :
   rw [zpow_sub_one₀ two_ne_zero]
   simp only [abs_inv, abs_mul, abs_zpow, abs_two, inv_pow, mul_pow]
   field_simp
+
+section Integral
+
+open MeasureTheory Module
+
+variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+
+/-- The integral of `g ∘ ψₖ` against an additive Haar measure is `2^{kn}` times that of
+`g ∘ ψ₀`, since `ψₖ = ψ₀ (2^{-k} ·)`. -/
+theorem integral_comp_littlewoodPaley (g : ℝ → ℝ) (k : ℤ) :
+    ∫ ξ, g (φ.littlewoodPaley k ξ) ∂μ =
+      ((2 : ℝ) ^ k) ^ finrank ℝ E * ∫ ξ, g (φ.littlewoodPaley 0 ξ) ∂μ := by
+  simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply k]
+  rw [Measure.integral_comp_inv_smul_of_nonneg μ (fun ξ ↦ g (φ.littlewoodPaley 0 ξ))
+    (zpow_nonneg zero_le_two k), smul_eq_mul]
+
+/-- `∫ ψₖ = 2^{kn} ∫ ψ₀` against an additive Haar measure. -/
+theorem integral_littlewoodPaley (k : ℤ) :
+    ∫ ξ, φ.littlewoodPaley k ξ ∂μ =
+      ((2 : ℝ) ^ k) ^ finrank ℝ E * ∫ ξ, φ.littlewoodPaley 0 ξ ∂μ :=
+  φ.integral_comp_littlewoodPaley μ id k
+
+/-- On a nonzero space `∫ ψ₀ = (1 - 2^{-n}) ∫ φ > 0` against an additive Haar measure. -/
+theorem integral_littlewoodPaley_zero_pos [Nontrivial E] :
+    0 < ∫ ξ, φ.littlewoodPaley 0 ξ ∂μ := by
+  have hψ : ∀ ξ : E, φ.littlewoodPaley 0 ξ = φ ξ - φ ((2 : ℝ) • ξ) := fun ξ ↦ by
+    simp [littlewoodPaley_apply]
+  have h2 : ∫ ξ, φ ((2 : ℝ) • ξ) ∂μ = ((2 : ℝ) ^ finrank ℝ E)⁻¹ * ∫ ξ, φ ξ ∂μ := by
+    rw [Measure.integral_comp_smul_of_nonneg μ (fun ξ ↦ φ ξ) 2 (hR := zero_le_two),
+      smul_eq_mul]
+  simp_rw [hψ]
+  rw [integral_sub φ.integrable (φ.integrable.comp_smul two_ne_zero), h2, ← one_sub_mul]
+  refine mul_pos (sub_pos.2 (inv_lt_one_of_one_lt₀ (one_lt_pow₀ one_lt_two ?_))) φ.integral_pos
+  exact finrank_pos.ne'
+
+/-- On a nonzero space every cutoff `ψₖ` has positive integral against an additive Haar
+measure. -/
+theorem integral_littlewoodPaley_pos [Nontrivial E] (k : ℤ) :
+    0 < ∫ ξ, φ.littlewoodPaley k ξ ∂μ := by
+  rw [φ.integral_littlewoodPaley μ k]
+  exact mul_pos (pow_pos (zpow_pos two_pos k) _) (φ.integral_littlewoodPaley_zero_pos μ)
+
+end Integral
 
 /-- Each piece of the inhomogeneous partition is compactly supported. -/
 theorem hasCompactSupport_inhomogeneousLittlewoodPaley (j : ℕ) :
