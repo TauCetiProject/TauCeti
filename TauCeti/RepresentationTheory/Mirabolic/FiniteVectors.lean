@@ -344,8 +344,7 @@ theorem sub_one_pow_apply_eq_zero_of_sum_pow_apply_eq_zero {n k : ℕ} {m : ℤ}
     simpa [A, map_inl_one_pow] using h
   -- Then conjugate by `φ^m`.
   have hv' := sub_one_pow_apply_padicPhi_zpow_eq_zero ρ hw (j := -m) (N := N) (by omega)
-  rwa [← mul_apply_eq_comp (ρ _), ← map_mul, ← zpow_add, neg_add_cancel, zpow_zero,
-    map_one, one_apply_eq_self] at hv'
+  simpa [w, ← mul_apply_eq_comp, ← map_mul, ← zpow_add] using hv'
 
 /-- The space `Π_c^{P-fin}` of `P`-finite vectors of infinite slope. -/
 def compactMirabolicFinite : Submodule L V :=
@@ -400,7 +399,10 @@ private lemma map_padicPhi_zpow_apply_mem_mirabolicFinite (j : ℤ) {v : V}
     (hv : v ∈ ρ.mirabolicFinite) : ρ (AffineGroup.padicPhi p ^ j) v ∈ ρ.mirabolicFinite := by
   obtain ⟨⟨n, k, hv⟩, hfin⟩ := hv
   refine ⟨⟨(n + j).toNat, k, sub_one_pow_apply_padicPhi_zpow_eq_zero ρ hv (by omega)⟩, ?_⟩
-  rw [isGFinite_iff] at hfin
+  -- `IsGFinite.of_apply_eq` takes the finite dimension of the orbit span as an instance.
+  have : FiniteDimensional L (span L (Set.range fun a ↦
+      ρ.comp ((AffineGroup.map PadicInt.Coe.ringHom).comp inr) a v)) :=
+    (isGFinite_iff _ _).mp hfin
   refine IsGFinite.of_apply_eq (ρ (AffineGroup.padicPhi p ^ j))
     (u := fun a ↦ ρ.comp ((AffineGroup.map PadicInt.Coe.ringHom).comp inr) a v) fun a ↦ ?_
   simp only [MonoidHom.comp_apply, AffineGroup.map_inr]
@@ -413,14 +415,9 @@ private lemma apply_mem_of_forall {N : Submodule L V}
     (hinr : ∀ a : ℚ_[p]ˣ, ‖(a : ℚ_[p])‖ = 1 → ∀ v ∈ N, ρ (inr a) v ∈ N)
     (hphi : ∀ j : ℤ, ∀ v ∈ N, ρ (AffineGroup.padicPhi p ^ j) v ∈ N) (g : AffineGroup ℚ_[p])
     {v : V} (hv : v ∈ N) : ρ g v ∈ N := by
-  set j := Padic.valuation (g.right : ℚ_[p])
-  set a := g.right * (AffineGroup.padicPhi p ^ j).right⁻¹
-  have ha : ‖(a : ℚ_[p])‖ = 1 := by
-    simpa [a, zpow_neg] using Padic.norm_mul_zpow_neg_valuation g.right.ne_zero
-  have hg : g = inl (ofAdd g.left.toAdd) * inr a * AffineGroup.padicPhi p ^ j := by
-    ext <;> simp [a]
+  obtain ⟨a, ha, hg⟩ := AffineGroup.exists_eq_inl_mul_inr_mul_padicPhi_zpow g
   rw [hg, map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp]
-  exact hinl _ _ (hinr a ha _ (hphi j v hv))
+  exact hinl g.left.toAdd _ (hinr a ha _ (hphi _ v hv))
 
 /-! ### Equivariant maps -/
 

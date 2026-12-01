@@ -71,8 +71,8 @@ private lemma sum_ite_norm_neg_natCast_add_lt_one {x : ℚ_[p]} (hx : ‖x‖ �
       ‖-(i : ℚ_[p]) + x‖ < 1 ↔ i = (PadicInt.toZMod z).val := by
     have hxz : -(i : ℚ_[p]) + x = ((z - i : ℤ_[p]) : ℚ_[p]) := by
       simp [z, PadicInt.coe_lift, neg_add_eq_sub]
-    rw [hxz, ← PadicInt.norm_def, PadicInt.norm_lt_one_iff_dvd, ← PadicInt.toZMod_eq_zero_iff_dvd,
-      map_sub, map_natCast, sub_eq_zero]
+    rw [hxz, ← PadicInt.norm_def, PadicInt.norm_lt_one_iff_dvd, ← PadicInt.toZMod_eq_zero_iff_dvd]
+    simp only [map_sub, map_natCast, sub_eq_zero]
     constructor
     · intro h
       rw [h, ZMod.val_natCast, Nat.mod_eq_of_lt (mem_range.mp hi)]
@@ -115,9 +115,7 @@ theorem indicatorDiff_mem_compactMirabolicFinite :
     have h : translationRep (AffineGroup.map PadicInt.Coe.ringHom (inr a))
         (indicatorDiff p L) = indicatorDiff p L := by
       ext x
-      have ha : ‖((a : ℤ_[p]) : ℚ_[p])⁻¹ * x‖ = ‖x‖ := by
-        rw [norm_mul, norm_inv, ← PadicInt.norm_def, PadicInt.norm_units, inv_one, one_mul]
-      simp [AffineGroup.smul_def, indicatorDiff, ha]
+      simp [AffineGroup.smul_def, indicatorDiff]
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply, h]
     exact Submodule.mem_span_singleton_self _
   · ext x
