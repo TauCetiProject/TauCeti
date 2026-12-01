@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Finsupp.LSum
 
 The mod-two cohomology ring of the real projective plane is `𝔽₂[x] / (x³)`, with `x` of degree
 one: the square of the generator of `H¹(ℝℙ²; 𝔽₂)` is the generator of `H²(ℝℙ²; 𝔽₂)`. This file
-computes this square with the mod-two Morse cup product
+proves the Morse-theoretic counterpart of `x² ≠ 0` with the mod-two Morse cup product
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCohomologyCupProduct`), which counts
 Y-shaped flow lines `W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)` of three Morse–Smale pseudo-gradients.
 
@@ -59,8 +59,12 @@ of degree one takes the value `1` at the only saddle, and the mod-two Morse boun
 vanishes, so no coboundary of degree two is nonzero at `[e₂]`. Hence the cup product of nonzero
 classes of degree one is nonzero
 (`IsMorseSmaleTriple.morseCohomologyCupProduct_ne_zero_shearDiffeomorph`, in the namespace
-`TauCeti.IsAdaptedPseudoGradient`): this is `x² ≠ 0`. The cube `x³` lies in degree `3`, above the
-dimension, where every cup product vanishes
+`TauCeti.IsAdaptedPseudoGradient`): this is the Morse-theoretic counterpart of `x² ≠ 0`. The two
+factors are classes of the Morse cohomologies of the two leaves `f ∘ σ₁` and `f ∘ σ₋₁`, and the
+product lies in that of the root `f`; identifying these three groups with each other and with the
+singular cohomology `H*(ℝℙ²; 𝔽₂)`, so that both factors become the generator `x`, needs a comparison
+between Morse and singular cohomology that is not yet available. In the same Morse-theoretic sense,
+the cube `x³` lies in degree `3`, above the dimension, where every cup product vanishes
 (`IsMorseSmaleTriple.morseCohomologyCupProduct_eq_zero_of_finrank_lt`, in the same namespace).
 
 ## Main declarations
@@ -203,7 +207,7 @@ private theorem shearDiffeomorph_symm_mk_single_one_mem_affineOpen_zero {a b : �
   simp at h
   exact hab (by linarith)
 
-/-- For `a ≠ 0`, the shear moves `[e₂]` to `[0 : a : 1]`, on the line `v 0 = 0`. -/
+/-- The shear moves `[e₂]` to `[0 : a : 1]`, on the line `v 0 = 0`. -/
 private theorem shearDiffeomorph_mk_single_two_notMem_affineOpen_zero (a : ℝ) :
     shearDiffeomorph a (mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp)) ∉ affineOpen 0 := by
   rw [shearDiffeomorph_mk_notMem_affineOpen_zero_iff]
@@ -732,14 +736,17 @@ namespace IsMorseSmaleTriple
 
 variable {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
 
-/-- **The square of the generator of `H¹(ℝℙ²; 𝔽₂)` is nonzero.** Let `X` be an adapted
+/-- **The Morse-theoretic counterpart of `x² ≠ 0` on `ℝℙ²`.** Let `X` be an adapted
 pseudo-gradient of the moment function on `ℝℙ²` with increasing weights, commuting with the sign
 changes, and `σ₁^* X`, `σ₋₁^* X` its pullbacks along the projective shears, which form a Morse–Smale
 triple with `X` (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleTriple_mpullback_shearDiffeomorph`).
 Then the mod-two Morse cup product
-`H¹(f ∘ σ₁, σ₁^* X) × H¹(f ∘ σ₋₁, σ₋₁^* X) → H²(f, X)` of two nonzero classes is nonzero. This
-is the relation `x² ≠ 0` of the cohomology ring `𝔽₂[x] / (x³)` of `ℝℙ²`, computed by counting the
-single Y-flow line from the maximum `[e₂]` of `f` to the saddles of the two leaves. -/
+`H¹(f ∘ σ₁, σ₁^* X) × H¹(f ∘ σ₋₁, σ₋₁^* X) → H²(f, X)` of two nonzero classes is nonzero, by
+counting the single Y-flow line from the maximum `[e₂]` of `f` to the saddles of the two leaves.
+This is the Morse-theoretic counterpart of the relation `x² ≠ 0` of the cohomology ring
+`𝔽₂[x] / (x³)` of `ℝℙ²`: the two factors live in the Morse cohomologies of different functions,
+and identifying them with the singular generator `x` needs the comparison between Morse and
+singular cohomology, which is not yet available. -/
 theorem morseCohomologyCupProduct_ne_zero_shearDiffeomorph {hX : IsAdaptedPseudoGradient
       (projectiveMomentFunction ℝ w) X} (hw : StrictMono w)
     (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
