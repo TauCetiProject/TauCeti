@@ -29,7 +29,7 @@ private abbrev stdJ := SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ
 
 private theorem conjReflectionMap_apply (z : TotalSpace ℂ (Bundle.Trivial ℂ ℂ)) :
     bundleReflectionMap ℂ (starRingEnd ℂ) star_involutive
-        (fun _ ↦ (Complex.conjCLE : ℂ →L[ℝ] ℂ)) z =
+        (fun _ ↦ ⇑(Complex.conjCLE : ℂ →L[ℝ] ℂ)) z =
       ⟨starRingEnd ℂ z.proj, starRingEnd ℂ z.snd⟩ := by
   rw [bundleReflectionMap_apply]
   have hcast : (cast (congrArg (Bundle.Trivial ℂ ℂ) (star_involutive z.proj)).symm z.snd : ℂ) =
@@ -62,16 +62,10 @@ public def conjReflection :
     obtain ⟨x, v⟩ := z
     exact TotalSpace.ext (star_involutive x) (heq_of_eq (star_involutive (v : ℂ)))
   contMDiff_lift := by
-    -- The base and fibre coordinates, read through the product diffeomorphism.
-    have hprod := (Bundle.Trivial.diffeomorphProd 𝓘(ℝ, ℂ) ℂ ℂ ∞).contMDiff
-    have hproj : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) ∞
-        (fun z : TotalSpace ℂ (Bundle.Trivial ℂ ℂ) ↦ z.proj) :=
-      by simpa only [Function.comp_def, Trivial.diffeomorphProd_apply] using
-        contMDiff_fst.comp hprod
-    have hsnd : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) ∞
-        (fun z : TotalSpace ℂ (Bundle.Trivial ℂ ℂ) ↦ z.snd) :=
-      by simpa only [Function.comp_def, Trivial.diffeomorphProd_apply] using
-        contMDiff_snd.comp hprod
+    have hproj := Bundle.contMDiff_proj (Bundle.Trivial ℂ ℂ) (IB := 𝓘(ℝ, ℂ)) (F := ℂ) (n := ∞)
+    have hsnd := (Bundle.Trivial.contMDiff_mk_iff.mp
+      (contMDiff_id (I := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (n := ∞)
+        (M := TotalSpace ℂ (Bundle.Trivial ℂ ℂ)))).2
     have h : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
         (fun z : TotalSpace ℂ (Bundle.Trivial ℂ ℂ) ↦
           TotalSpace.mk' ℂ (E := Bundle.Trivial ℂ ℂ) (starRingEnd ℂ z.proj)

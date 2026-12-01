@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
-public import TauCeti.Topology.VectorBundle.TotalSpace.Reflection
+public import TauCeti.Data.Bundle
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
@@ -59,9 +59,9 @@ structure CauchyRiemannReflection (F : Type*) [NormedAddCommGroup F] [NormedSpac
   fiberMap : ∀ x, V (base x) →L[ℝ] V x
   fiberMap_smul (x : M) (a : ℂ) (e : V (base x)) :
     fiberMap x (a • e) = starRingEnd ℂ a • fiberMap x e
-  lift_involutive : Involutive (bundleReflectionMap F base base_involutive fiberMap)
+  lift_involutive : Involutive (bundleReflectionMap F base base_involutive fun x ↦ fiberMap x)
   contMDiff_lift : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞
-    (bundleReflectionMap F base base_involutive fiberMap)
+    (bundleReflectionMap F base base_involutive fun x ↦ fiberMap x)
 
 namespace CauchyRiemannReflection
 
@@ -124,8 +124,8 @@ theorem reflectForm_smul (g : M → ℝ) (η : ∀ x, TangentSpace I x →L[ℝ]
 private theorem mk_fiberMap_fiberMap (x : M) (v : V (R.base (R.base x))) :
     (⟨x, R.fiberMap x (R.fiberMap (R.base x) v)⟩ : TotalSpace F V) =
       ⟨R.base (R.base x), v⟩ := by
-  rw [← bundleReflectionMap_mk (F := F) R.base R.base_involutive R.fiberMap,
-    ← bundleReflectionMap_mk (F := F) R.base R.base_involutive R.fiberMap]
+  rw [← bundleReflectionMap_mk (F := F) R.base R.base_involutive fun x ↦ R.fiberMap x,
+    ← bundleReflectionMap_mk (F := F) R.base R.base_involutive fun x ↦ R.fiberMap x]
   exact R.lift_involutive _
 
 /-- Reflecting a section twice gives the original section. -/
@@ -169,14 +169,14 @@ theorem mdifferentiableAt_reflectSection {σ : ∀ x, V x} {x : M}
     MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (T% (R.reflectSection σ)) x := by
   have hs := hσ.comp x (R.contMDiff_base.mdifferentiableAt (by simp))
   have h := (R.contMDiff_lift.mdifferentiableAt (by simp)).comp x hs
-  simpa only [Function.comp_def, reflectSection_apply, bundleReflectionMap_mk] using h
+  rwa [bundleReflectionMap_comp_section] at h
 
 /-- Reflection takes a `C^n` section to a `C^n` section. -/
 theorem contMDiff_reflectSection {n : ℕ∞ω} (hn : n ≤ ∞) {σ : ∀ x, V x}
     (hσ : ContMDiff I (I.prod 𝓘(ℝ, F)) n (T% σ)) :
     ContMDiff I (I.prod 𝓘(ℝ, F)) n (T% (R.reflectSection σ)) := by
   have h := (R.contMDiff_lift.of_le hn).comp (hσ.comp (R.contMDiff_base.of_le hn))
-  simpa only [Function.comp_def, reflectSection_apply, bundleReflectionMap_mk] using h
+  rwa [bundleReflectionMap_comp_section] at h
 
 /-- Reflection preserves type `(0,1)`: a `(0,1)` form at `R.base x` reflects to a `(0,1)` form
 at `x`. -/
@@ -269,7 +269,7 @@ theorem contMDiff_reflectForm {n : ℕ∞ω} (hn : n + 1 ≤ ∞)
   have h := (R.contMDiff_lift.of_le (le_self_add.trans hn)).comp (hEval.comp ht)
   refine h.congr fun z ↦ ?_
   simp only [Function.comp_apply, tangentMap, reflectForm_apply]
-  exact (bundleReflectionMap_mk R.base R.base_involutive R.fiberMap z.proj _).symm
+  exact (bundleReflectionMap_mk R.base R.base_involutive (fun x ↦ R.fiberMap x) z.proj _).symm
 
 /-- Conjugation preserves the property of taking `C^(n + 1)` sections to `C^n` forms. -/
 theorem contMDiffCovariantDerivativeOn_reflectOperator {n : ℕ∞ω} (hn : n + 1 ≤ ∞)
@@ -327,6 +327,12 @@ theorem averageOperator_eq (D : (∀ x, V x) → ∀ x, TangentSpace I x →L[�
       (fun _ : M ↦ (2⁻¹ : ℝ)) • D σ + (fun _ : M ↦ (2⁻¹ : ℝ)) • R.reflectOperator D σ :=
   (rfl)
 
+/-- The average evaluated pointwise, in the shape of a pointwise combination of operators. -/
+theorem averageOperator_eq_fun (D : (∀ x, V x) → ∀ x, TangentSpace I x →L[ℝ] V x) :
+    R.averageOperator D =
+      fun σ x ↦ (2⁻¹ : ℝ) • D σ x + (2⁻¹ : ℝ) • R.reflectOperator D σ x :=
+  (rfl)
+
 /-- The average intertwines the reflection actions on sections and forms. -/
 theorem reflectForm_averageOperator (σ : ∀ x, V x) :
     R.reflectForm (R.averageOperator D σ) = R.averageOperator D (R.reflectSection σ) := by
@@ -339,30 +345,33 @@ operator. -/
 theorem isRealCauchyRiemannOperator_averageOperator [∀ x, IsScalarTower ℝ ℂ (V x)]
     (hD : IsRealCauchyRiemannOperator F j D) :
     IsRealCauchyRiemannOperator F j (R.averageOperator D) := by
-  exact hD.smul_add_smul (R.isRealCauchyRiemannOperator_reflectOperator hD) _ _ fun _ ↦ by norm_num
+  rw [averageOperator_eq_fun]
+  exact hD.smul_add_smul (R.isRealCauchyRiemannOperator_reflectOperator hD)
+    (fun _ ↦ 2⁻¹) (fun _ ↦ 2⁻¹) fun _ ↦ by norm_num
 
 /-- The average of a complex-linear Cauchy–Riemann operator is complex linear. -/
 theorem isComplexLinearOperator_averageOperator
     [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
     [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
     (hD : IsRealCauchyRiemannOperator F j D) (hDℂ : IsComplexLinearOperator F D) :
-    IsComplexLinearOperator F (R.averageOperator D) :=
-  IsComplexLinearOperator.smul_add_smul (F := F) (V := V) hDℂ
+    IsComplexLinearOperator F (R.averageOperator D) := by
+  rw [averageOperator_eq_fun]
+  exact IsComplexLinearOperator.smul_add_smul (F := F) (V := V) hDℂ
     (R.isComplexLinearOperator_reflectOperator hD hDℂ)
-    (S := fun _ ↦ ℝ) _ _
+    (S := fun _ ↦ ℝ) (fun _ ↦ 2⁻¹) (fun _ ↦ 2⁻¹)
 
 /-- Averaging preserves the regularity of the original operator on global sections. -/
 theorem contMDiffCovariantDerivativeOn_averageOperator
-    [FiniteDimensional ℝ E] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+    [FiniteDimensional ℝ E] [VectorBundle ℝ F V]
     {n : ℕ∞ω} (hn : n + 1 ≤ ∞) (hD : ContMDiffCovariantDerivativeOn F n D univ) :
-    ContMDiffCovariantDerivativeOn F n (R.averageOperator D) univ where
-  contMDiff hσ := by
-    have : ContMDiffVectorBundle n F V I := .of_le (le_self_add.trans hn)
-    have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
-      .of_le (le_self_add.trans hn)
-    exact ((hD.contMDiff hσ).const_smul_section (a := (2⁻¹ : ℝ))).add_section
-      (((R.contMDiffCovariantDerivativeOn_reflectOperator hn hD).contMDiff hσ).const_smul_section
-        (a := (2⁻¹ : ℝ)))
+    ContMDiffCovariantDerivativeOn F n (R.averageOperator D) univ := by
+  have h := hD.affine_combination (f := fun _ ↦ (2⁻¹ : ℝ)) contMDiffOn_const
+    (R.contMDiffCovariantDerivativeOn_reflectOperator hn hD)
+  have hw : (1 : M → ℝ) - (fun _ ↦ (2⁻¹ : ℝ)) = fun _ ↦ 2⁻¹ := by
+    funext
+    norm_num
+  rw [hw] at h
+  exact h
 
 /-- If a real Cauchy–Riemann operator taking `C^(n + 1)` sections to `C^n` forms exists, then
 there is a complex linear real Cauchy–Riemann operator with the same regularity that commutes
