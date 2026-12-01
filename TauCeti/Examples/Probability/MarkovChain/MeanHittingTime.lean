@@ -34,23 +34,28 @@ open scoped ENNReal
 
 namespace TauCeti.Examples.MeanHittingTime
 
--- The identity kernel on two states never leaves `true`, so `{false}` is never hit from there.
-example : (Kernel.id : Kernel Bool Bool).meanHittingTime (Measure.dirac true) {false} = ⊤ := by
-  have h := Kernel.meanHittingTime_dirac_of_notMem (κ := Kernel.id)
-    (measurableSet_singleton false) (x := true) (by simp)
-  rw [Kernel.id_apply, lintegral_dirac] at h
+/-- At a state `x ∉ A` that the kernel `κ` never leaves, the first-step equation reads
+`E_x τ_A = 1 + E_x τ_A`, so `E_x τ_A = ⊤`. -/
+theorem meanHittingTime_dirac_eq_top_of_apply_eq_dirac {S : Type*} [MeasurableSpace S]
+    [MeasurableSingletonClass S] {κ : Kernel S S} [IsMarkovKernel κ] {A : Set S}
+    (hA : MeasurableSet A) {x : S} (hxA : x ∉ A) (hκx : κ x = Measure.dirac x) :
+    κ.meanHittingTime (Measure.dirac x) A = ⊤ := by
+  have h := Kernel.meanHittingTime_dirac_of_notMem (κ := κ) hA hxA
+  rw [hκx, lintegral_dirac] at h
   by_contra hne
   exact one_ne_zero ((ENNReal.add_left_inj hne).1 (h.symm.trans (zero_add _).symm))
+
+-- The identity kernel on two states never leaves `true`, so `{false}` is never hit from there.
+example : (Kernel.id : Kernel Bool Bool).meanHittingTime (Measure.dirac true) {false} = ⊤ :=
+  meanHittingTime_dirac_eq_top_of_apply_eq_dirac (measurableSet_singleton false) (by simp)
+    (Kernel.id_apply true)
 
 -- At the absorbing state `true` the first-step equation reads `h true = 1 + h true`, so the mean
 -- hitting time of `{false}` from `true` is `⊤`, whatever the staying probability `p`.
 example (p : unitInterval) :
-    (absorbingChain p).meanHittingTime (Measure.dirac true) {false} = ⊤ := by
-  have h := Kernel.meanHittingTime_dirac_of_notMem (κ := absorbingChain p)
-    (measurableSet_singleton false) (x := true) (by simp)
-  rw [absorbingChain_true, lintegral_dirac] at h
-  by_contra hne
-  exact one_ne_zero ((ENNReal.add_left_inj hne).1 (h.symm.trans (zero_add _).symm))
+    (absorbingChain p).meanHittingTime (Measure.dirac true) {false} = ⊤ :=
+  meanHittingTime_dirac_eq_top_of_apply_eq_dirac (measurableSet_singleton false) (by simp)
+    (absorbingChain_true p)
 
 section Half
 

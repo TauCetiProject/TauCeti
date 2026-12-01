@@ -97,14 +97,9 @@ theorem lintegral_markovChainLaw_dirac_hittingAfter_one (hA : MeasurableSet A) (
   have hF : Measurable fun ω : ℕ → S => F (hittingAfter (fun n ω => ω n) A 0 ω + 1) :=
     (measurable_of_countable fun t : WithTop ℕ => F (t + 1)).comp
       (measurable_hittingAfter_coord hA 0)
-  have hshift : (markovChainLaw (Measure.dirac x) κ).map (shift S) =
-      κ.markovChainKernel ∘ₘ κ x := by
-    rw [← Measure.markovChainLaw_eq_comp, ← Function.iterate_one (shift S),
-      Measure.markovChainLaw_map_shift_iterate, pow_one, Measure.dirac_bind κ.measurable]
   simp_rw [hittingAfter_coord_succ A 0]
-  rw [← lintegral_map hF measurable_shift, hshift,
-    Measure.lintegral_bind κ.markovChainKernel.aemeasurable hF.aemeasurable]
-  simp only [Kernel.markovChainKernel_apply]
+  rw [← Function.iterate_one (shift S), lintegral_markovChainLaw_dirac_comp_shift_iterate κ 1 hF,
+    pow_one]
 
 /-- **First-step analysis for functionals of a hitting time.** Started at a state `x ∉ A`, the
 chain enters `A` at the same time as it does after time one. So the mean of any function `F` of

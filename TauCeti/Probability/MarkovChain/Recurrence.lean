@@ -364,8 +364,7 @@ theorem IsRecurrent.ae_hittingAfter_ne_top_of_reaches (hx : κ.IsRecurrent x)
       simpa [shift_iterate_apply, Nat.sub_add_cancel hnk.le] using hk
     exact ne_top_of_le_ne_top WithTop.coe_ne_top
       (hittingAfter_le_of_mem (Nat.zero_le _) hmem)
-  rw [Measure.markovChainLaw_map_shift_iterate, Measure.dirac_bind (κ ^ n).measurable,
-    Measure.markovChainLaw_eq_comp] at hshift
+  rw [TauCeti.Probability.markovChainLaw_dirac_map_shift_iterate] at hshift
   have hrows := Measure.ae_ae_of_ae_comp hshift
   simp only [markovChainKernel_apply] at hrows
   by_contra hy
