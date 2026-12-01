@@ -220,29 +220,35 @@ variable {p : ℕ} [Fact p.Prime] {A B C : Type*} [CommRing A] [CommRing B] [Com
 of their Fontaine envelopes. -/
 def mapPeriodPDEnvelope (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
     periodPDEnvelope p A ξ ≃+* periodPDEnvelope p B η :=
-  RingEquiv.ofRingHom (e.toRingHom.mapPeriodPDEnvelope h)
-    (e.symm.toRingHom.mapPeriodPDEnvelope h')
+  RingEquiv.ofRingHom ((e : A →+* B).mapPeriodPDEnvelope h)
+    ((e.symm : B →+* A).mapPeriodPDEnvelope h')
     (by
       apply periodPDEnvelope.ringHom_ext p B η (periodPDEnvelope.isSMulRegular_factorial p B η)
       intro b
+      simp only [RingHom.comp_apply]
+      rw [(e.symm : B →+* A).mapPeriodPDEnvelope_algebraMap h' b,
+        (e : A →+* B).mapPeriodPDEnvelope_algebraMap h ((e.symm : B →+* A) b)]
       simp)
     (by
       apply periodPDEnvelope.ringHom_ext p A ξ (periodPDEnvelope.isSMulRegular_factorial p A ξ)
       intro a
+      simp only [RingHom.comp_apply]
+      rw [(e : A →+* B).mapPeriodPDEnvelope_algebraMap h a,
+        (e.symm : B →+* A).mapPeriodPDEnvelope_algebraMap h' ((e : A →+* B) a)]
       simp)
 
 /-- The forward homomorphism of the induced equivalence is the induced envelope map. -/
 @[simp]
 theorem toRingHom_mapPeriodPDEnvelope (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
     (e.mapPeriodPDEnvelope (p := p) h h' : periodPDEnvelope p A ξ →+* periodPDEnvelope p B η) =
-      e.toRingHom.mapPeriodPDEnvelope h :=
+      (e : A →+* B).mapPeriodPDEnvelope h :=
   (rfl)
 
 /-- The induced equivalence acts by the induced envelope homomorphism. -/
 @[simp]
 theorem mapPeriodPDEnvelope_apply (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η)
     (x : periodPDEnvelope p A ξ) :
-    e.mapPeriodPDEnvelope h h' x = e.toRingHom.mapPeriodPDEnvelope h x :=
+    e.mapPeriodPDEnvelope h h' x = (e : A →+* B).mapPeriodPDEnvelope h x :=
   (rfl)
 
 /-- The identity equivalence induces the identity equivalence of principal envelopes. -/
@@ -262,7 +268,12 @@ theorem mapPeriodPDEnvelope_trans (e : A ≃+* B) (f : B ≃+* C)
   apply RingEquiv.toRingHom_injective
   apply periodPDEnvelope.ringHom_ext p A ξ (periodPDEnvelope.isSMulRegular_factorial p C ζ)
   intro a
-  simp
+  simp only [toRingHom_eq_coe, coe_toRingHom, trans_apply, mapPeriodPDEnvelope_apply]
+  rw [((e.trans f : A ≃+* C) : A →+* C).mapPeriodPDEnvelope_algebraMap
+      (hf.trans (map_dvd f he)) a,
+    (e : A →+* B).mapPeriodPDEnvelope_algebraMap he a,
+    (f : B →+* C).mapPeriodPDEnvelope_algebraMap hf ((e : A →+* B) a)]
+  rfl
 
 /-- Inverting an induced envelope equivalence agrees with inducing the inverse equivalence. -/
 @[simp]
@@ -273,17 +284,17 @@ theorem mapPeriodPDEnvelope_symm (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ 
 
 /-- The equivalence of envelopes identifies the principal divided power ideals. -/
 theorem map_mapPeriodPDEnvelope_xiIdeal (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
-    (periodPDEnvelope.xiIdeal p A ξ).map (e.mapPeriodPDEnvelope h h').toRingHom =
+    (periodPDEnvelope.xiIdeal p A ξ).map (e.mapPeriodPDEnvelope h h') =
       periodPDEnvelope.xiIdeal p B η := by
-  refine le_antisymm (e.toRingHom.map_mapPeriodPDEnvelope_xiIdeal_le h) fun y hy ↦ ?_
+  refine le_antisymm ((e : A →+* B).map_mapPeriodPDEnvelope_xiIdeal_le h) fun y hy ↦ ?_
   apply (Ideal.mem_map_of_equiv (e.mapPeriodPDEnvelope h h') y).mpr
   refine ⟨(e.mapPeriodPDEnvelope h h').symm y, ?_, (e.mapPeriodPDEnvelope h h').apply_symm_apply y⟩
   simpa only [mapPeriodPDEnvelope_symm, mapPeriodPDEnvelope_apply, Ideal.mem_comap] using
-    (Ideal.map_le_iff_le_comap.mp (e.symm.toRingHom.map_mapPeriodPDEnvelope_xiIdeal_le h')) hy
+    (Ideal.map_le_iff_le_comap.mp ((e.symm : B →+* A).map_mapPeriodPDEnvelope_xiIdeal_le h')) hy
 
 /-- The equivalence of envelopes identifies the base-compatible divided power ideals. -/
 theorem map_mapPeriodPDEnvelope_pdIdeal (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
-    (periodPDEnvelope.pdIdeal p A ξ).map (e.mapPeriodPDEnvelope h h').toRingHom =
+    (periodPDEnvelope.pdIdeal p A ξ).map (e.mapPeriodPDEnvelope h h') =
       periodPDEnvelope.pdIdeal p B η := by
   rw [periodPDEnvelope.pdIdeal_eq_sup, periodPDEnvelope.pdIdeal_eq_sup,
     Ideal.map_sup, Ideal.map_span, Set.image_singleton, map_natCast,
