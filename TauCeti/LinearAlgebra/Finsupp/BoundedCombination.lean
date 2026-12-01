@@ -119,7 +119,8 @@ theorem add (hr : HasBoundedCoeffs S ν A d B r) (hr' : HasBoundedCoeffs S ν A 
     rw [Finsupp.add_apply, mul_add]
     exact S.add_mem (hr.mul_mem x) (hr'.mul_mem x)
   sum_le i :=
-    (Finsupp.sum_add_index_le (ν i) r r').trans (add_le_add (hr.sum_le i) (hr'.sum_le i))
+    (Finsupp.sum_add_index_le (fun _ ↦ map_zero (ν i))
+      (fun _ x y ↦ map_add_le_add (ν i) x y)).trans (add_le_add (hr.sum_le i) (hr'.sum_le i))
 
 /-- A finite sum of bounded coefficient families has bound equal to the sum of their bounds. -/
 theorem sum {β : Type*} {s : Finset β} {f : β → α →₀ R} {C : β → ℝ}
@@ -249,7 +250,8 @@ theorem denominator_smul (hz : IsBoundedCombination S ν v A d B z) {C : ℝ}
   obtain ⟨r, hr, rfl⟩ := hz
   refine ⟨d • r, ⟨fun x hx ↦ hr.support_subset (Finsupp.support_smul hx),
     fun x ↦ by simpa using hr.mul_mem x, fun i ↦ ?_⟩, ?_⟩
-  · exact (Finsupp.sum_smul_index_le (ν i) d r).trans <| mul_le_mul (hC i) (hr.sum_le i)
+  · exact (Finsupp.sum_smul_index_le (d := ν i d) (fun _ ↦ map_zero (ν i))
+      (fun _ x ↦ map_mul_le_mul (ν i) d x)).trans <| mul_le_mul (hC i) (hr.sum_le i)
       (Finsupp.sum_nonneg' fun _ ↦ apply_nonneg _ _) ((apply_nonneg (ν i) d).trans (hC i))
   · exact (map_smul (Finsupp.linearCombination R v) d r).symm
 
@@ -317,8 +319,10 @@ theorem subst {v' : α' → Z} {A' : Set α'} {d' k : R} {B' C : ℝ}
     exact sum_mem fun x hx ↦ S.mul_mem hk (S.mul_mem (hc.mul_mem x) ((hr x hx).mul_mem y))
   · calc t.sum (fun _ a ↦ ν i a)
         ≤ ∑ x ∈ c.support, ν i (c x) * (r x).sum (fun _ a ↦ ν i a) :=
-            (Finsupp.sum_finset_sum_index_le (ν i) _ _).trans
-              (Finset.sum_le_sum fun x _ ↦ Finsupp.sum_smul_index_le (ν i) (c x) (r x))
+            (Finsupp.sum_finset_sum_index_le (fun _ ↦ map_zero (ν i))
+              (fun _ x y ↦ map_add_le_add (ν i) x y)).trans
+              (Finset.sum_le_sum fun x _ ↦ Finsupp.sum_smul_index_le (d := ν i (c x))
+                (fun _ ↦ map_zero (ν i)) (fun _ y ↦ map_mul_le_mul (ν i) (c x) y))
       _ ≤ ∑ x ∈ c.support, ν i (c x) * max B' 0 :=
             Finset.sum_le_sum fun x hx ↦ mul_le_mul_of_nonneg_left
               (((hr x hx).sum_le i).trans (le_max_left _ _)) (apply_nonneg _ _)
