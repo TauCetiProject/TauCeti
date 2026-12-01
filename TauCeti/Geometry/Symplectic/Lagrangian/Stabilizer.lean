@@ -127,11 +127,9 @@ theorem det_fst_comp_comp_inl_ne_zero_of_stdSymplecticForm [FiniteDimensional �
     ((ContinuousLinearMap.fst ℝ F F).comp
       ((U : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))).det ≠ 0 := by
   refine (LinearMap.isUnit_det _ ((LinearMap.isUnit_iff_ker_eq_bot _).2
-    (LinearMap.ker_eq_bot.2 fun a a' h ↦ ?_))).ne_zero
-  have h0 : (U (a - a', 0)).1 = 0 := by
-    have h' : (U (a, 0)).1 = (U (a', 0)).1 := by simpa using h
-    rw [show ((a - a', 0) : F × F) = (a, 0) - (a', 0) by simp, map_sub, Prod.fst_sub, h', sub_self]
-  exact sub_eq_zero.1 (fst_eq_zero_of_fst_apply_eq_zero_of_stdSymplecticForm hU hUL h0)
+    (LinearMap.ker_eq_bot'.2 fun a h ↦ ?_))).ne_zero
+  exact fst_eq_zero_of_fst_apply_eq_zero_of_stdSymplecticForm hU hUL (x := (a, 0))
+    (by simpa using h)
 
 end Stabilizer
 

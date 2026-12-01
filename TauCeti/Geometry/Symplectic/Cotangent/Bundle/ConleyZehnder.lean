@@ -582,24 +582,6 @@ theorem orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj {F ι
   rw [← hdet]
   exact orientationCharacter_eq_one_iff_det_frameMonodromy_pos hι hγπ hρ
 
-/-- If `S` maps `0 × F` into itself, the action of `S ∘ U` on `(F × F) ⧸ (0 × F) ≅ F` is that of
-`S` composed with that of `U`, so its determinant is the product of theirs. -/
-private theorem det_fst_comp_comp_inl_trans {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {S U : (F × F) ≃L[ℝ] (F × F)} (hSL : ∀ b, (S (0, b)).1 = 0) :
-    ((ContinuousLinearMap.fst ℝ F F).comp
-      ((U.trans S : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))).det =
-      ((ContinuousLinearMap.fst ℝ F F).comp
-        ((S : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))).det *
-      ((ContinuousLinearMap.fst ℝ F F).comp
-        ((U : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))).det := by
-  have hUS : ((U.trans S : F × F →L[ℝ] F × F) : F × F →ₗ[ℝ] F × F) =
-      ((S : F × F →L[ℝ] F × F) : F × F →ₗ[ℝ] F × F) ∘ₗ (U : F × F →L[ℝ] F × F) :=
-    LinearMap.ext fun v ↦ by simp
-  simp only [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
-    ContinuousLinearMap.coe_fst, ContinuousLinearMap.coe_inl]
-  rw [hUS, LinearMap.comp_assoc, LinearMap.fst_comp_comp_comp_inl_of_fst_apply_inr _
-    (by simpa using hSL), LinearMap.det_comp]
-
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
@@ -683,10 +665,10 @@ theorem exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff {ι : Typ
     (ω₀ := stdSymplecticForm (V := F)) (L₀ := (⊥ : Submodule ℝ F).prod ⊤)
     SymplecticForm.isLagrangian_prod_bot_top (by rw [Module.finrank_prod, hF]; ring)
   let S : (F × F) ≃L[ℝ] (F × F) := (χ 1).trans (χ 0).symm
-  have hχS (v : F × F) : χ 1 v = χ 0 (S v) := ((χ 0).apply_symm_apply _).symm
+  have hχS (v : F × F) : χ 1 v = χ 0 (S v) :=
+    ((χ 0).apply_symm_apply _).symm.trans (congrArg (χ 0) ((χ 1).trans_apply (χ 0).symm v).symm)
   obtain ⟨hSω, hSL⟩ := stdSymplecticForm_monodromy_of_map_eq_ker_mfderiv_proj hγ₀₁ hχ hχS hχL
-  -- `U = S⁻¹ ∘ T` acts on `(F × F) ⧸ (0 × F)` with positive determinant, so it is joined to the
-  -- identity in the stabilizer of `0 × F`.
+  -- `U = S⁻¹ ∘ T` is joined to the identity in the stabilizer of `0 × F`, as `det (P U) > 0`.
   let U := T.trans S.symm
   have hUω : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
       U.toLinearEquiv := by
@@ -697,9 +679,12 @@ theorem exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff {ι : Typ
   let P := fun V : (F × F) ≃L[ℝ] (F × F) ↦ (ContinuousLinearMap.fst ℝ F F).comp
     ((V : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))
   -- The action of `T = S ∘ U` on the quotient is that of `S` composed with that of `U`.
-  have hUS : U.trans S = T := ContinuousLinearEquiv.ext <| funext fun v ↦ S.apply_symm_apply (T v)
+  have hUS : U.trans S = T := ContinuousLinearEquiv.ext <| funext fun v ↦ by simp [U]
   have hmul : (P S).det * (P U).det = (P T).det := by
-    simpa only [P, hUS] using (det_fst_comp_comp_inl_trans (U := U) hSL).symm
+    simp only [P, ← hUS, ← ContinuousLinearEquiv.comp_coe, ContinuousLinearMap.det,
+      ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.coe_fst,
+      ContinuousLinearMap.coe_inl, LinearMap.comp_assoc]
+    exact (LinearMap.det_fst_comp_comp_comp_inl_of_fst_apply_inr _ (by simpa using hSL)).symm
   have hST : 0 < (P S).det ↔ 0 < (P T).det :=
     (orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj hι hγ hγ₀₁ hF
       hχ.continuous hχS hχL).symm.trans h
@@ -708,16 +693,14 @@ theorem exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff {ι : Typ
     have hdetS : (P S).det ≠ 0 := det_fst_comp_comp_inl_ne_zero_of_stdSymplecticForm hSω hSL
     have hdetT : (P T).det ≠ 0 := det_fst_comp_comp_inl_ne_zero_of_stdSymplecticForm hT hTL
     rcases hdetS.lt_or_gt with hS | hS
-    · have hT' : (P T).det < 0 := (not_lt.1 (mt hST.2 hS.not_gt)).lt_of_ne hdetT
-      nlinarith
+    · nlinarith [(not_lt.1 (mt hST.2 hS.not_gt)).lt_of_ne hdetT]
     · nlinarith [hST.1 hS]
   obtain ⟨A, hA, hA₀, hA₁, hAω, hAL⟩ := exists_path_stdSymplecticForm_of_det_pos hUω hUL hdetU
   -- The frame `χ ∘ A` has monodromy `S ∘ S⁻¹ ∘ T = T`.
   refine ⟨fun t ↦ (A t).trans (χ t), hχ.trans_of_continuous hA fun t v w ↦ by
     rw [← (hAω t).apply v w, ContinuousLinearEquiv.coe_toLinearEquiv], fun v ↦ ?_, fun t ↦ ?_⟩
-  · have hSU : S (U v) = T v := S.apply_symm_apply (T v)
-    simp only [ContinuousLinearEquiv.trans_apply, hA₀, hA₁, ContinuousLinearEquiv.refl_apply]
-    rw [hχS, hSU]
+  · simp only [ContinuousLinearEquiv.trans_apply, hA₀, hA₁, ContinuousLinearEquiv.refl_apply]
+    rw [hχS, show S (U v) = T v by simp [U]]
   · have hcomp : ((A t).trans (χ t) :
         F × F →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
         (χ t : F × F →ₗ[ℝ] _) ∘ₗ (A t : F × F →ₗ[ℝ] F × F) :=
