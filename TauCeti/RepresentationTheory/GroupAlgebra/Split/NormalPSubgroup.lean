@@ -72,9 +72,7 @@ theorem IsIrreducible.finrank_eq_one_of_isPGroup_of_normal (h : ρ.IsIrreducible
   obtain ⟨χ, v, hv, hχ⟩ := TauCeti.exists_unitHom_jointEigenvector_of_pairwise_commute ρ hc htri
   let L : Subrepresentation ρ := Subrepresentation.spanSingleton v fun g ↦ ⟨χ g, hχ g⟩
   have hL : L ≠ ⊥ := fun h' ↦ hv <| by
-    have : v ∈ L.toSubmodule := by
-      rw [Subrepresentation.toSubmodule_spanSingleton]
-      exact Submodule.mem_span_singleton_self v
+    have : v ∈ L := Subrepresentation.self_mem_spanSingleton _ _
     rw [h'] at this
     exact (Submodule.mem_bot k).1 this
   have htop := (eq_bot_or_eq_top L).resolve_left hL

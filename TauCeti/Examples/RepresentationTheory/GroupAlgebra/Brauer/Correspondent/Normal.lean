@@ -9,6 +9,7 @@ public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Defect.Sy
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Correspondent
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.FirstMain
 public import TauCeti.RepresentationTheory.GroupAlgebra.Split.NormalPSubgroup
+public import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
 
 /-!
 # Examples: the Brauer correspondent of `𝔽₃[S₃]` at `A₃`
@@ -76,13 +77,6 @@ example {P : Subgroup N} : IsDefectGroup (ZMod 3) 3 (1 : MonoidAlgebra (ZMod 3) 
   · rintro rfl
     simpa [h1] using (isDefectGroup_domCongr_map_iff σ).2 (isDefectGroup_one_zmod_three_iff.2 rfl)
 
-/-- The commutator subgroup of `S₃` lies in `A₃`. -/
-theorem commutator_le_alternatingGroup : commutator S₃ ≤ alternatingGroup (Fin 3) := by
-  rw [commutator_def, Subgroup.commutator_le]
-  intro g _ h _
-  simp [Equiv.Perm.mem_alternatingGroup, commutatorElement_def,
-    mul_right_comm _ (Equiv.Perm.sign h)]
-
 /-- Squares of permutations are even. -/
 theorem sq_mem_alternatingGroup (g : S₃) : g ^ 2 ∈ alternatingGroup (Fin 3) := by
   simp [Equiv.Perm.mem_alternatingGroup, Int.units_sq]
@@ -92,8 +86,8 @@ one-dimensional endomorphism space. -/
 theorem finrank_end_eq_one_s₃ (V : FDRep (ZMod 3) S₃) (hV : Simple V) :
     Module.finrank (ZMod 3) (V ⟶ V) = 1 :=
   finrank_end_eq_one_of_isPGroup_of_normal isPGroup_three_alternatingGroup_fin_three
-    commutator_le_alternatingGroup (IsPrimitiveRoot.neg_one 3 (by decide)) sq_mem_alternatingGroup V
-    hV
+    alternatingGroup.commutator_perm_le (IsPrimitiveRoot.neg_one 3 (by decide))
+    sq_mem_alternatingGroup V hV
 
 /-- **`𝔽₃` splits `N_{S₃}(A₃)`**, with the normal `3`-subgroup `A₃ ∩ N_{S₃}(A₃)`. -/
 theorem finrank_end_eq_one_normalizer (V : FDRep (ZMod 3) N) (hV : Simple V) :
@@ -104,7 +98,7 @@ theorem finrank_end_eq_one_normalizer (V : FDRep (ZMod 3) N) (hV : Simple V) :
   intro x hx
   have h := Subgroup.mem_map_of_mem N.subtype hx
   rw [commutator_def, Subgroup.map_commutator] at h
-  exact commutator_le_alternatingGroup (Subgroup.commutator_mono le_top le_top h)
+  exact alternatingGroup.commutator_perm_le (Subgroup.commutator_mono le_top le_top h)
 
 /-- The block `1` of `𝔽₃[S₃]` with its defect group `A₃`. -/
 noncomputable abbrev blockOne : {B : Subalgebra.center (ZMod 3) (MonoidAlgebra (ZMod 3) S₃) //
