@@ -57,11 +57,24 @@ variable {C}
 /-- The homeomorphism `B(Cᵒᵖ) ≃ₜ BC` sends the point of a string `G` of composable arrows of `Cᵒᵖ`
 with barycentric coordinates `w` to the point of the reversed string of arrows of `C` with the
 reversed coordinates. -/
+@[simp]
 lemma opHomeomorph_toTopObjMk {n : ℕ} (G : (nerve Cᵒᵖ) _⦋n⦌) (w : StdSimplex ℝ (Fin (n + 1))) :
     opHomeomorph C (SSet.toTopObjMk G w) =
       SSet.toTopObjMk ((nerve C).opObjEquiv ((nerve.opIso C).hom.app _ G)) (w.map Fin.rev) := by
   rw [opHomeomorph, TopCat.homeoOfIso_apply, Iso.trans_hom, Functor.mapIso_hom,
     ConcreteCategory.comp_apply, SSet.toTop_map_toTopObjMk, SSet.toTopOpIso_hom_toTopObjMk]
+
+/-- The inverse homeomorphism `BC ≃ₜ B(Cᵒᵖ)` sends the point of a string `G` of composable arrows
+of `C` with barycentric coordinates `w` to the point of the reversed string of arrows of `Cᵒᵖ`
+with the reversed coordinates. -/
+@[simp]
+lemma opHomeomorph_symm_toTopObjMk {n : ℕ} (G : (nerve C) _⦋n⦌)
+    (w : StdSimplex ℝ (Fin (n + 1))) :
+    (opHomeomorph C).symm (SSet.toTopObjMk G w) =
+      SSet.toTopObjMk ((nerve.opIso C).inv.app _ ((nerve C).opObjEquiv.symm G))
+        (w.map Fin.rev) := by
+  rw [Homeomorph.symm_apply_eq, opHomeomorph_toTopObjMk, Iso.inv_hom_id_app_apply,
+    Equiv.apply_symm_apply, StdSimplex.map_fin_rev_map_fin_rev]
 
 /-- The homeomorphism `B(Cᵒᵖ) ≃ₜ BC` sends the vertex `[op X]` to the vertex `[X]`. -/
 @[simp]
@@ -82,12 +95,17 @@ edge path of `f` traversed backwards. -/
 @[simp]
 lemma opHomeomorph_edge {X Y : C} (f : X ⟶ Y) (t : unitInterval) :
     opHomeomorph C (edge f.op t) = (edge f).symm t := by
-  simp only [edge_eq_toTopPath, _root_.Path.symm_apply, Function.comp_apply]
-  -- Both edge paths are given by the points of `1`-simplices of nerves.
-  refine (congrArg (opHomeomorph C) ((nerve.edgeMk f.op).toTopPath_apply t)).trans
-    (Eq.trans ?_ ((nerve.edgeMk f).toTopPath_apply _).symm)
-  rw [opHomeomorph_toTopObjMk, nerve.opIso_hom_app_edgeMk_edge,
-    StdSimplex.map_fin_rev_homeomorphI_symm]
+  rw [edge_eq_toTopPath, edge_eq_toTopPath]
+  refine Eq.trans ?_ (SSet.toTopOpIso_hom_opEquiv_toTopPath _ (nerve.edgeMk f) t)
+  rw [opHomeomorph, TopCat.homeoOfIso_apply, Iso.trans_hom, Functor.mapIso_hom,
+    ConcreteCategory.comp_apply]
+  -- The realization of `opIso` carries the edge path of `f.op` to that of the opposite edge of `f`.
+  refine congrArg (SSet.toTopOpIso (nerve C)).hom
+    ((congrArg _ ((nerve.edgeMk f.op).toTopPath_apply t)).trans ?_)
+  rw [SSet.toTop_map_toTopObjMk, SSet.Edge.toTopPath_apply]
+  exact congrArg (SSet.toTopObjMk · _)
+    (((nerve C).opObjEquiv.eq_symm_apply.2 (nerve.opIso_hom_app_edgeMk_edge C f)).trans
+      (SSet.Edge.opEquiv_edge _).symm)
 
 /-- The inverse homeomorphism `BC ≃ₜ B(Cᵒᵖ)` sends the edge path of an arrow `f` to the edge path
 of its opposite `f.op` traversed backwards. -/

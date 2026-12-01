@@ -16,8 +16,9 @@ simplicial set `X`. Its geometric realization `|X.op|` is canonically homeomorph
 (`SSet.toTopOpIso`): the point of an `n`-simplex `x` of `X.op` with barycentric coordinates `w` is
 sent to the point of the same simplex of `X` with the reversed coordinates `w ∘ Fin.rev`
 (`SSet.toTopOpIso_hom_toTopObjMk`). These homeomorphisms are natural in `X`
-(`SSet.opFunctorCompToTopIso`), fix the points of vertices (`SSet.toTopOpIso_hom_toTopPoint`) and
-traverse the path of every edge backwards (`SSet.toTopOpIso_hom_opEquiv_toTopPath`).
+(`SSet.opFunctorCompToTopIso`), fix the points of vertices (`SSet.toTopOpIso_hom_toTopPoint`,
+`SSet.toTopOpIso_inv_toTopPoint`) and traverse the path of every edge backwards
+(`SSet.toTopOpIso_hom_opEquiv_toTopPath`, `SSet.toTopOpIso_inv_toTopPath`).
 
 Applied to nerves, this identifies the classifying space of the opposite of a category with the
 classifying space of the category, without choosing any functor between them.
@@ -47,24 +48,6 @@ lemma map_rev_map_fin_rev {m n : SimplexCategory} (f : m ⟶ n) (w : StdSimplex 
   funext i
   exact congrArg (fun j ↦ Fin.rev (f.toOrderHom j)) (Fin.rev_rev i)
 
-/-- Reversing the vertices of a point of a standard simplex twice gives back the point. -/
-@[simp]
-lemma map_fin_rev_map_fin_rev {n : ℕ} (w : StdSimplex R (Fin n)) :
-    (w.map Fin.rev).map Fin.rev = w := by
-  rw [map_map]
-  simp only [Fin.rev_rev]
-  exact map_id w
-
-/-- Reversing the vertices of the standard `1`-simplex reverses its parametrization by the unit
-interval. -/
-lemma map_fin_rev_homeomorphI_symm (t : unitInterval) :
-    (homeomorphI.symm t).map Fin.rev = homeomorphI.symm (unitInterval.symm t) := by
-  apply homeomorphI.injective
-  ext
-  rw [Homeomorph.apply_symm_apply, homeomorphI_apply_coe, weights_map]
-  exact (Finsupp.mapDomain_apply_of_injective Fin.rev_injective _ 0).trans
-    (homeomorphI_symm_weights_zero t)
-
 end Convexity.StdSimplex
 
 namespace SSet
@@ -89,6 +72,9 @@ private noncomputable def opToToSSetObjToTop : X.op ⟶ TopCat.toSSet.obj |X| wh
     simp only [TypeCat.Fun.toFun_apply, ConcreteCategory.comp_apply, TypeCat.ofHom_apply,
       Equiv.apply_symm_apply, ContinuousMap.coe_mk, X.op_map]
     rw [toTopObjMk_map, StdSimplex.map_rev_map_fin_rev]
+    -- The singular simplicial set acts by precomposition with `StdSimplex.map θ`
+    -- (`TopCat.toSSetObjEquiv_symm_naturality`, which holds by `rfl`), and `opObjEquiv` is the
+    -- identity of simplices.
     rfl
 
 /-- The continuous map `|X.op| ⟶ |X|` sending the point of an `n`-simplex `x` of `X.op` with
@@ -151,11 +137,28 @@ lemma toTopOpIso_hom_toTopPoint (x : X.op _⦋0⦌) :
 
 /-- The homeomorphism `|X.op| ≅ |X|` sends the path of the opposite of an edge `e` of `X` to the
 path of `e` traversed backwards. -/
+@[simp]
 lemma toTopOpIso_hom_opEquiv_toTopPath {x₀ x₁ : X _⦋0⦌} (e : X.Edge x₀ x₁) (t : unitInterval) :
     (toTopOpIso X).hom ((Edge.opEquiv e).toTopPath t) = e.toTopPath.symm t := by
   rw [Edge.toTopPath_apply, toTopOpIso_hom_toTopObjMk, StdSimplex.map_fin_rev_homeomorphI_symm,
     _root_.Path.symm_apply, Function.comp_apply, Edge.toTopPath_apply, Edge.opEquiv_edge,
     Equiv.apply_symm_apply]
+
+/-- The inverse homeomorphism `|X| ≅ |X.op|` fixes the points of vertices. -/
+@[simp]
+lemma toTopOpIso_inv_toTopPoint (x : X _⦋0⦌) :
+    (toTopOpIso X).inv (toTopPoint x) = toTopPoint (X.opObjEquiv.symm x) := by
+  rw [toTopPoint_eq_toTopObjMk _ default, toTopOpIso_inv_toTopObjMk,
+    ← toTopPoint_eq_toTopObjMk]
+
+/-- The inverse homeomorphism `|X| ≅ |X.op|` sends the path of an edge `e` of `X` to the path of
+the opposite edge traversed backwards. -/
+@[simp]
+lemma toTopOpIso_inv_toTopPath {x₀ x₁ : X _⦋0⦌} (e : X.Edge x₀ x₁) (t : unitInterval) :
+    (toTopOpIso X).inv (e.toTopPath t) = (Edge.opEquiv e).toTopPath.symm t := by
+  have h := toTopOpIso_hom_opEquiv_toTopPath X e (unitInterval.symm t)
+  rw [_root_.Path.symm_apply, Function.comp_apply, unitInterval.symm_symm] at h
+  rw [_root_.Path.symm_apply, Function.comp_apply, ← h, Iso.hom_inv_id_apply]
 
 variable {X} in
 /-- The homeomorphisms `|X.op| ≅ |X|` are natural in `X`. -/
@@ -164,8 +167,8 @@ lemma toTopOpIso_hom_naturality {Y : SSet.{u}} (f : X ⟶ Y) :
     SSet.toTop.map (opFunctor.map f) ≫ (toTopOpIso Y).hom =
       (toTopOpIso X).hom ≫ SSet.toTop.map f :=
   toTop_hom_ext fun n x w ↦ by
-    simp only [ConcreteCategory.comp_apply, toTop_map_toTopObjMk, toTopOpIso_hom_toTopObjMk]
-    rfl
+    simp only [ConcreteCategory.comp_apply, toTop_map_toTopObjMk, toTopOpIso_hom_toTopObjMk,
+      opFunctor_map, Equiv.apply_symm_apply]
 
 /-- The geometric realization of the opposite of a simplicial set is naturally homeomorphic to the
 geometric realization of the simplicial set. -/
