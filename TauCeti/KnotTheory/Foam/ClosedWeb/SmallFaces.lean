@@ -6,8 +6,10 @@ Authors: Codex
 module
 
 public import TauCeti.KnotTheory.Foam.ClosedWeb.Faces
+import TauCeti.Dynamics.PeriodicPts.FinRotate
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.IntervalCases
 
 /-!
 # Simple digon and square boundaries in closed webs
@@ -101,37 +103,49 @@ theorem incident_injective_of_four_cycle
   intro i j hij
   fin_cases i <;> fin_cases j <;> simp_all [comp_apply]
 
-/-- A face cycle of length two or four with no loop along its boundary visits distinct vertices.
+/-- A face cycle of length at most four with no loop along its boundary visits distinct vertices.
 Indices start at any chosen end and run through one full period; loops elsewhere are allowed. -/
 theorem incident_iterate_facePerm_injective
     (d : W.End) {n : ℕ}
     (hloop : ∀ i : Fin n,
       W.incident (W.endSwap (W.facePerm^[i.val] d)) ≠ W.incident (W.facePerm^[i.val] d))
-    (hn : n = 2 ∨ n = 4)
+    (hn : n ≤ 4)
     (hp : minimalPeriod W.facePerm d = n) :
     Injective (fun i : Fin n ↦ W.incident (W.facePerm^[i.val] d)) := by
   have hd : Injective (fun i : Fin n ↦ W.facePerm^[i.val] d) := by
     intro i j h
     exact Fin.ext (iterate_injOn_Iio_minimalPeriod (hp ▸ i.isLt) (hp ▸ j.isLt) h)
-  rcases hn with rfl | rfl
+  have hs := iterate_finRotate W.facePerm d hp
+  interval_cases n
+  · exact fun i ↦ Fin.elim0 i
+  · exact fun _ _ _ ↦ Subsingleton.elim _ _
   · have hadj := W.incident_facePerm_ne d (hloop 0)
     intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all
-  · apply W.incident_injective_of_four_cycle _ hloop hd
-    exact W.facePerm_iterate_finRotate d hp
+  · have hadj (i : Fin 3) :
+        W.incident (W.facePerm^[(finRotate 3 i).val] d) ≠
+          W.incident (W.facePerm^[i.val] d) := by
+      rw [← hs]
+      exact W.incident_facePerm_ne _ (hloop i)
+    have h01 := hadj 0
+    have h12 := hadj 1
+    have h20 := hadj 2
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> simp_all [finRotate_apply]
+  · exact W.incident_injective_of_four_cycle _ hloop hd hs
 
-/-- A face of length two or four with no loop along its boundary uses distinct interval edges.
+/-- A face of length at most four with no loop along its boundary uses distinct interval edges.
 Loops elsewhere in the web are allowed. -/
 theorem edge_iterate_facePerm_injective
     (d : W.End) {n : ℕ}
     (hloop : ∀ i : Fin n,
       W.incident (W.endSwap (W.facePerm^[i.val] d)) ≠ W.incident (W.facePerm^[i.val] d))
-    (hn : n = 2 ∨ n = 4)
+    (hn : n ≤ 4)
     (hp : minimalPeriod W.facePerm d = n) :
     Injective (fun i : Fin n ↦ (W.facePerm^[i.val] d).1) := by
   apply W.edge_injective_of_face_cycle (fun i : Fin n ↦ W.facePerm^[i.val] d) _
     (W.incident_iterate_facePerm_injective d hloop hn hp)
-  exact W.facePerm_iterate_finRotate d hp
+  exact iterate_finRotate W.facePerm d hp
 
 /-- Every compatibly planar bipartite closed web with vertices has a digon or square face
 whose cyclic boundary visits distinct vertices and uses distinct interval edges. -/
@@ -145,14 +159,11 @@ theorem IsCompatiblyPlanar.exists_simple_face (h : W.IsCompatiblyPlanar)
   obtain ⟨f, hf⟩ := h.exists_faceLength_two_or_four W c hc
   obtain ⟨d, rfl⟩ := W.faceOfEnd_surjective f
   rw [faceLength_faceOfEnd] at hf
-  have hloop (d : W.End) : W.incident (W.endSwap d) ≠ W.incident d := by
-    intro heq
-    have hb := hc d
-    rw [heq] at hb
-    simp at hb
+  have hn : minimalPeriod W.facePerm d ≤ 4 := by omega
+  have hloop := W.incident_endSwap_ne_of_bipartite c hc
   exact ⟨_, d, hf, rfl,
-    W.incident_iterate_facePerm_injective d (fun _ ↦ hloop _) hf rfl,
-    W.edge_iterate_facePerm_injective d (fun _ ↦ hloop _) hf rfl⟩
+    W.incident_iterate_facePerm_injective d (fun _ ↦ hloop _) hn rfl,
+    W.edge_iterate_facePerm_injective d (fun _ ↦ hloop _) hn rfl⟩
 
 end TauCeti.ClosedWeb
 

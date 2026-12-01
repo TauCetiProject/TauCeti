@@ -157,6 +157,15 @@ def endSwap : Perm W.End :=
 
 @[simp] theorem endSwap_apply (d : W.End) : W.endSwap d = (d.1, !d.2) := (rfl)
 
+/-- A vertex two-colouring that flips across every interval edge rules out loops. -/
+theorem incident_endSwap_ne_of_bipartite (c : W.Vertex → Bool)
+    (hc : ∀ d : W.End, c (W.incident (W.endSwap d)) = !(c (W.incident d)))
+    (d : W.End) : W.incident (W.endSwap d) ≠ W.incident d := by
+  intro h
+  have hb := hc d
+  rw [h] at hb
+  simp at hb
+
 /-- The end swap is an involution. -/
 theorem endSwap_involutive : Function.Involutive W.endSwap := fun d ↦ by simp
 
@@ -180,15 +189,6 @@ theorem incident_facePerm_ne (d : W.End)
     (h : W.incident (W.endSwap d) ≠ W.incident d) :
     W.incident (W.facePerm d) ≠ W.incident d := by
   simpa only [facePerm_apply, incident_rotation] using h
-
-/-- Enumerating a face through one full period turns face traversal into cyclic successor. -/
-theorem facePerm_iterate_finRotate (d : W.End) {n : ℕ}
-    (hp : minimalPeriod W.facePerm d = n) (i : Fin n) :
-    W.facePerm (W.facePerm^[i.val] d) = W.facePerm^[(finRotate n i).val] d := by
-  subst n
-  have := i.neZero
-  rw [← iterate_succ_apply' W.facePerm, finRotate_apply, Fin.val_add, Fin.val_one',
-    Nat.add_mod_mod, iterate_mod_minimalPeriod_eq]
 
 /-- A face boundary visiting distinct vertices uses distinct interval edges. This applies
 at every length, including to multigraphs with parallel edges. -/
