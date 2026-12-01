@@ -62,28 +62,27 @@ theorem heckeTheta_toPrincipalIdeal_mul_sub_heckeEpsilon
 absolute value of the harmonic polynomial. -/
 theorem finiteCharacterK_mul_harmonicFactor_eq_unitaryPart_idealCharacter_mul_norm
     (χ : Grossencharacter K 𝔪) (a : primeToSubgroup χ.conductor)
-    (ha : toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈ idealsPrimeTo
-      ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-        χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩) :
+    (ha : toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈
+      idealsPrimeTo χ.toHeckeCharacter.unitaryModulus) :
     (χ.primitive.finiteCharacterK a : ℂ) * χ.harmonicFactor (mixedEmbedding K (a : Kˣ)) =
       (χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨_, ha⟩ : ℂ) *
         (‖χ.harmonicFactor (mixedEmbedding K (a : Kˣ))‖ : ℂ) := by
   let H := χ.toHeckeCharacter
-  let m (η : HeckeCharacter K) : Modulus K :=
-    ⟨η.finiteConductor, η.finiteConductor_ne_bot, ∅⟩
-  have hfin : (m H.unitaryPart).support = (m χ.primitive.toHeckeCharacter).support := by
+  have hfin : H.unitaryModulus.support =
+      (⟨χ.primitive.toHeckeCharacter.finiteConductor,
+        χ.primitive.toHeckeCharacter.finiteConductor_ne_bot, ∅⟩ : Modulus K).support := by
     ext v
-    simp only [Modulus.mem_support_iff, m, HeckeCharacter.finiteConductor_unitaryPart,
-      χ.toHeckeCharacter_primitive, H]
+    rw [HeckeCharacter.mem_support_unitaryModulus_iff, Modulus.mem_support_iff,
+      χ.toHeckeCharacter_primitive]
   -- The norm twist is trivial on the local units at the primes of the finite conductor.
-  have hlocal v (hv : v ∈ (m H.unitaryPart).support) :
+  have hlocal v (hv : v ∈ H.unitaryModulus.support) :
       H.unitaryPart.finiteComponent v
           (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom a) =
         χ.primitive.toHeckeCharacter.finiteComponent v
           (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom a) := by
     have hv' : v.asIdeal ∣ χ.conductor.finitePart := by
-      simpa only [m, Modulus.mem_support_iff, HeckeCharacter.finiteConductor_unitaryPart,
-        χ.finitePart_conductor, H] using hv
+      simpa only [HeckeCharacter.mem_support_unitaryModulus_iff, χ.finitePart_conductor, H]
+        using hv
     have hval := mem_primeToSubgroup.mp a.property v hv'
     rw [χ.toHeckeCharacter_primitive]
     conv_rhs => rw [← χ.toHeckeCharacter.unitaryPart_mul_normPow_shift,
@@ -93,7 +92,7 @@ theorem finiteCharacterK_mul_harmonicFactor_eq_unitaryPart_idealCharacter_mul_no
           HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
           Algebra.algebraMap_self_apply, HeightOneSpectrum.valuedAdicCompletion_eq_valuation']
           using hval), mul_one]
-  have hprod : (∏ v ∈ (m H.unitaryPart).support,
+  have hprod : (∏ v ∈ H.unitaryModulus.support,
         H.unitaryPart.finiteComponent v
           (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom a))⁻¹ =
       χ.primitive.finiteCharacterK a := by
@@ -101,6 +100,7 @@ theorem finiteCharacterK_mul_harmonicFactor_eq_unitaryPart_idealCharacter_mul_no
     exact congrArg Inv.inv (Finset.prod_congr hfin fun v hv ↦ hlocal v (hfin ▸ hv))
   have hinf := χ.prod_unitaryPart_infiniteComponent_mul_harmonicFactor (a : Kˣ)
   rw [← χ.norm_harmonicFactor, ← Units.coe_prod] at hinf
+  dsimp only [HeckeCharacter.unitaryModulus] at ha hprod
   rw [HeckeCharacter.idealCharacter_apply_toPrincipalIdeal_eq_prod_inv_mul_prod_inv, hprod,
     Units.val_mul, Units.val_inv_eq_inv_val, ← hinf, mul_mul_mul_comm, inv_mul_cancel₀,
     one_mul]
@@ -112,9 +112,8 @@ at `(a)`. -/
 theorem archWeight_mul_heckeTheta_toPrincipalIdeal_mul_sub_heckeEpsilon
     (χ : Grossencharacter K 𝔪) (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     (a : primeToSubgroup χ.conductor)
-    (ha : toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈ idealsPrimeTo
-      ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-        χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩)
+    (ha : toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈
+      idealsPrimeTo χ.toHeckeCharacter.unitaryModulus)
     (y : realSpace K) :
     (χ.archWeight y : ℂ) *
         (χ.heckeTheta (toPrincipalIdeal (𝓞 K) K (a : Kˣ) * I) y - χ.heckeEpsilon) =

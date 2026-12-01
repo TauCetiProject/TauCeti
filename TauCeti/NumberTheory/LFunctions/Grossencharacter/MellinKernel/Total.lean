@@ -17,12 +17,13 @@ import TauCeti.RingTheory.ClassGroup.Basic
 /-!
 # The total Hecke Mellin kernel
 
-Evaluating the per-class Hecke Mellin kernels at a canonical choice of representatives `rep c`
-of `ClassGroup (𝓞 K)` prime to `χ.toHeckeCharacter.unitaryModulus` and summing with the inverse
-unitary ideal character weights `χ_u(rep c)⁻¹` defines the total kernel
-`Grossencharacter.heckeMellinTotal` (Neukirch VII §8). Because changing `I_c` by a principal ideal
-`(a)` prime to `χ.toHeckeCharacter.unitaryModulus` scales the kernel at a positive radius `u > 0`
-over a unit fundamental domain `D` (`IsUnitFundamentalDomain K D`) by `χ_u((a))`
+Evaluating the per-class Hecke Mellin kernels at an arbitrary (`Classical.choose`) system of
+representatives `rep c` of `ClassGroup (𝓞 K)` prime to `χ.toHeckeCharacter.unitaryModulus` and
+summing with the inverse unitary ideal character weights `χ_u(rep c)⁻¹` defines the total kernel
+`Grossencharacter.heckeMellinTotal` (Neukirch VII §8). The choice of representatives drops out
+only under the hypotheses of `heckeMellinTotal_eq_sum`: because changing `I_c` by a principal
+ideal `(a)` prime to `χ.toHeckeCharacter.unitaryModulus` scales the kernel at a positive radius
+`u > 0` over a unit fundamental domain `D` (`IsUnitFundamentalDomain K D`) by `χ_u((a))`
 (`heckeMellinKernel_toPrincipalIdeal_mul`), the inverse-weighted sum is independent of the choice
 of class representatives whenever `D` is a unit fundamental domain and `0 < u`
 (`heckeMellinTotal_eq_sum`), as well as independent of `D`
@@ -45,8 +46,8 @@ completed L-series `Grossencharacter.unitaryCompletedSeries`:
 ## Main definitions
 
 * `TauCeti.LFunctions.Grossencharacter.heckeMellinTotal`: the total Hecke Mellin kernel, defined
-  by summing the `χ_u(rep c)⁻¹`-weighted partial kernels over a chosen system of class
-  representatives `rep` prime to `χ.toHeckeCharacter.unitaryModulus`.
+  by summing the `χ_u(rep c)⁻¹`-weighted partial kernels over an arbitrary (`Classical.choose`)
+  system of class representatives `rep` prime to `χ.toHeckeCharacter.unitaryModulus`.
 * `TauCeti.LFunctions.Grossencharacter.heckeMellinConstant`: the constant term `h_K a₀` (for a
   real norm-power character) or `0` (otherwise).
 * `TauCeti.LFunctions.Grossencharacter.unitaryCompletedSeries`: the `Re s > 1` unitary completed
@@ -95,10 +96,11 @@ variable {K : Type*} [Field K] [NumberField K] {𝔪 𝔫 : Modulus K}
 open scoped Classical in
 /-- **The total Hecke Mellin kernel** of a Grossencharacter `χ` over a domain `D` (Neukirch
 VII §8): the sum over the ideal classes `c ∈ ClassGroup (𝓞 K)` of `χ_u(I_c)⁻¹` times the
-per-class kernel `χ.heckeMellinKernel D I_c u`, evaluated at a canonically chosen system of class
-representatives `I_c` prime to `χ.toHeckeCharacter.unitaryModulus`. When `D` is a unit fundamental
-domain and `0 < u`, this equals the `χ_u(rep c)⁻¹`-weighted sum over any system of class
-representatives prime to `χ.toHeckeCharacter.unitaryModulus` (`heckeMellinTotal_eq_sum`). -/
+per-class kernel `χ.heckeMellinKernel D I_c u`, evaluated at an arbitrary (`Classical.choose`)
+system of class representatives `I_c` prime to `χ.toHeckeCharacter.unitaryModulus`. The choice of
+representatives drops out only under the hypotheses of `heckeMellinTotal_eq_sum`: when `D` is a
+unit fundamental domain and `0 < u`, this equals the `χ_u(rep c)⁻¹`-weighted sum over any system
+of class representatives prime to `χ.toHeckeCharacter.unitaryModulus`. -/
 def heckeMellinTotal (χ : Grossencharacter K 𝔪) (D : Set (realSpace K)) (u : ℝ) : ℂ :=
   let rep := (exists_classRep_idealsPrimeTo (K := K) χ.toHeckeCharacter.unitaryModulus).choose
   ∑ c : ClassGroup (𝓞 K),
@@ -114,13 +116,6 @@ theorem heckeMellinTotal_def (χ : Grossencharacter K 𝔪) (D : Set (realSpace 
       ∑ c : ClassGroup (𝓞 K),
         (χ.toHeckeCharacter.unitaryPart.idealCharacter (rep c) : ℂ)⁻¹ *
           χ.heckeMellinKernel D (rep c) u := (rfl)
-
-private theorem unitaryPart_idealCharacter_mul (χ : Grossencharacter K 𝔪)
-    (A B : idealsPrimeTo χ.toHeckeCharacter.unitaryModulus) :
-    χ.toHeckeCharacter.unitaryPart.idealCharacter (A * B) =
-      χ.toHeckeCharacter.unitaryPart.idealCharacter A *
-        χ.toHeckeCharacter.unitaryPart.idealCharacter B :=
-  map_mul χ.toHeckeCharacter.unitaryPart.idealCharacter A B
 
 private theorem summand_eq_of_mk_eq (χ : Grossencharacter K 𝔪) {D : Set (realSpace K)}
     (hD : IsUnitFundamentalDomain K D)
@@ -144,8 +139,14 @@ private theorem summand_eq_of_mk_eq (χ : Grossencharacter K 𝔪) {D : Set (rea
   have ha_eq : NumberFieldArithmetic.principalIdealAway K _ a =
       ⟨toPrincipalIdeal (𝓞 K) K (a' : Kˣ), ha'⟩ :=
     Subtype.ext (NumberFieldArithmetic.coe_principalIdealAway _ a)
+  have hchar : (χ.toHeckeCharacter.unitaryPart.idealCharacter I : ℂ) =
+      (χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨_, ha'⟩ : ℂ) *
+        (χ.toHeckeCharacter.unitaryPart.idealCharacter J : ℂ) := by
+    rw [ha, ha_eq]
+    exact congrArg Units.val
+      (map_mul χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨_, ha'⟩ J)
   rw [hIval, χ.heckeMellinKernel_toPrincipalIdeal_mul (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) a' hD hu,
-    ha, ha_eq, unitaryPart_idealCharacter_mul, Units.val_mul, mul_inv]
+    hchar, mul_inv]
   have hnz : (χ.toHeckeCharacter.unitaryPart.idealCharacter ⟨_, ha'⟩ : ℂ) ≠ 0 := Units.ne_zero _
   rw [mul_comm (_⁻¹) (_⁻¹), mul_assoc, mul_left_comm _ _ (χ.heckeMellinKernel D _ u)]
   exact congrArg ((χ.toHeckeCharacter.unitaryPart.idealCharacter J : ℂ)⁻¹ * ·)
@@ -270,24 +271,13 @@ theorem heckeMellinConstant_eq_zero_of_heckeEpsilon_eq_zero (χ : Grossencharact
   classical
   simp [heckeMellinConstant_def, hε]
 
-private def invIdealCharacter (χ : Grossencharacter K 𝔪) :
-    idealsPrimeTo χ.toHeckeCharacter.unitaryModulus →* ℂˣ where
-  toFun I := (χ.toHeckeCharacter.unitaryPart.idealCharacter I)⁻¹
-  map_one' := by
-    have h1 : χ.toHeckeCharacter.unitaryPart.idealCharacter
-        (1 : idealsPrimeTo χ.toHeckeCharacter.unitaryModulus) = 1 :=
-      map_one χ.toHeckeCharacter.unitaryPart.idealCharacter
-    simp [h1]
-  map_mul' I J := by
-    rw [unitaryPart_idealCharacter_mul, mul_inv]
-
 private def invIdealCharacterHom (χ : Grossencharacter K 𝔪) (hε : χ.heckeEpsilon = 1)
     (rep : ClassGroup (𝓞 K) → idealsPrimeTo χ.toHeckeCharacter.unitaryModulus)
     (hrep : ∀ c, ClassGroup.mk K (rep c : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = c) :
     ClassGroup (𝓞 K) →* ℂˣ :=
   (idealsPrimeToClassGroup χ.toHeckeCharacter.unitaryModulus).liftOfRightInverse rep
     (fun c ↦ by simp [hrep c])
-    ⟨χ.invIdealCharacter, by
+    ⟨χ.toHeckeCharacter.unitaryPart.idealCharacter⁻¹, by
       intro I hI
       have hI' : I ∈ (NumberFieldArithmetic.principalIdealAway K
           χ.toHeckeCharacter.unitaryModulus.support).range := by
@@ -309,7 +299,8 @@ private def invIdealCharacterHom (χ : Grossencharacter K 𝔪) (hε : χ.heckeE
       have hI_one : χ.toHeckeCharacter.unitaryPart.idealCharacter I = 1 :=
         Units.ext ((congrArg (fun X : idealsPrimeTo χ.toHeckeCharacter.unitaryModulus ↦
           (χ.toHeckeCharacter.unitaryPart.idealCharacter X : ℂ)) hI_eq).trans ha'.symm)
-      simp [invIdealCharacter, hI_one]⟩
+      rw [MonoidHom.mem_ker]
+      exact inv_eq_one.mpr hI_one⟩
 
 @[simp]
 private theorem invIdealCharacterHom_apply (χ : Grossencharacter K 𝔪) (hε : χ.heckeEpsilon = 1)
@@ -317,7 +308,8 @@ private theorem invIdealCharacterHom_apply (χ : Grossencharacter K 𝔪) (hε :
     (hrep : ∀ c, ClassGroup.mk K (rep c : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = c)
     (c : ClassGroup (𝓞 K)) :
     invIdealCharacterHom χ hε rep hrep c =
-      (χ.toHeckeCharacter.unitaryPart.idealCharacter (rep c))⁻¹ := (rfl)
+      (χ.toHeckeCharacter.unitaryPart.idealCharacter (rep c))⁻¹ :=
+  (rfl)
 
 private theorem invIdealCharacterHom_mk (χ : Grossencharacter K 𝔪) (hε : χ.heckeEpsilon = 1)
     (rep : ClassGroup (𝓞 K) → idealsPrimeTo χ.toHeckeCharacter.unitaryModulus)
@@ -328,27 +320,21 @@ private theorem invIdealCharacterHom_mk (χ : Grossencharacter K 𝔪) (hε : χ
   rw [← idealsPrimeToClassGroup_apply]
   exact (idealsPrimeToClassGroup _).liftOfRightInverse_comp_apply rep _ _ I
 
-private theorem mk0_mem_idealsPrimeTo_of_finiteConductor_eq_top (χ : Grossencharacter K 𝔪)
-    (hcond : χ.toHeckeCharacter.finiteConductor = ⊤) (𝔟 : (Ideal (𝓞 K))⁰) :
-    FractionalIdeal.mk0 K 𝔟 ∈ idealsPrimeTo χ.toHeckeCharacter.unitaryModulus :=
-  NumberFieldArithmetic.mk0_mem_idealsAway_iff_isPrimeTo.mpr
-    (Ideal.isPrimeTo_iff.mpr ⟨nonZeroDivisors.coe_ne_zero 𝔟, fun w hw _ ↦
-      w.isPrime.ne_top (top_le_iff.mp (Ideal.dvd_iff_le.mp (by simpa [hcond] using hw)))⟩)
-
 private theorem invIdealCharacterHom_eq_one_iff (χ : Grossencharacter K 𝔪)
     (hε : χ.heckeEpsilon = 1)
     (rep : ClassGroup (𝓞 K) → idealsPrimeTo χ.toHeckeCharacter.unitaryModulus)
     (hrep : ∀ c, ClassGroup.mk K (rep c : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = c) :
     invIdealCharacterHom χ hε rep hrep = 1 ↔ χ.toHeckeCharacter.unitaryIdealWeight = 1 := by
-  have hcond : χ.toHeckeCharacter.finiteConductor = ⊤ := (χ.heckeEpsilon_eq_one_iff.mp hε).1
+  have htop : idealsPrimeTo χ.toHeckeCharacter.unitaryModulus = ⊤ :=
+    χ.toHeckeCharacter.idealsPrimeTo_unitaryModulus_eq_top_of_finiteConductor_eq_top
+      (χ.heckeEpsilon_eq_one_iff.mp hε).1
   constructor
   · intro hφ
     refine Subtype.ext (MultiplicativeIdealWeight.ext_heightOneSpectrum fun v ↦ ?_)
     have hv_frac : FractionalIdeal.mk0 K
         ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩ ∈
         idealsPrimeTo χ.toHeckeCharacter.unitaryModulus :=
-      mk0_mem_idealsPrimeTo_of_finiteConductor_eq_top χ hcond
-        ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩
+      htop ▸ Subgroup.mem_top _
     let Iv : idealsPrimeTo χ.toHeckeCharacter.unitaryModulus := ⟨_, hv_frac⟩
     have hφv := DFunLike.congr_fun hφ (ClassGroup.mk K (Iv : (FractionalIdeal (𝓞 K)⁰ K)ˣ))
     rw [invIdealCharacterHom_mk, MonoidHom.one_apply, inv_eq_one] at hφv
@@ -364,7 +350,7 @@ private theorem invIdealCharacterHom_eq_one_iff (χ : Grossencharacter K 𝔪)
     obtain ⟨𝔟, h𝔟⟩ := ClassGroup.mk0_surjective (R := 𝓞 K) c
     have h𝔟_frac : FractionalIdeal.mk0 K 𝔟 ∈
         idealsPrimeTo χ.toHeckeCharacter.unitaryModulus :=
-      mk0_mem_idealsPrimeTo_of_finiteConductor_eq_top χ hcond 𝔟
+      htop ▸ Subgroup.mem_top _
     let I𝔟 : idealsPrimeTo χ.toHeckeCharacter.unitaryModulus := ⟨_, h𝔟_frac⟩
     have hval := χ.toHeckeCharacter.unitaryIdealWeight_apply_of_mem_idealsPrimeTo h𝔟_frac
     have hne : (𝔟 : Ideal (𝓞 K)) ≠ ⊥ := nonZeroDivisors.coe_ne_zero 𝔟

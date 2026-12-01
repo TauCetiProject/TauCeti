@@ -131,7 +131,7 @@ open scoped nonZeroDivisors in
 private theorem unitaryOnIntegralIdeals_apply (χ : HeckeCharacter K)
     {I : Ideal (𝓞 K)} (hI : Ideal.IsPrimeTo I χ.unitaryModulus.support)
     (hI' : FractionalIdeal.mk0 K ⟨I, mem_nonZeroDivisors_of_ne_zero (Ideal.isPrimeTo_iff.mp hI).1⟩ ∈
-      idealsPrimeTo ⟨χ.unitaryPart.finiteConductor, χ.unitaryPart.finiteConductor_ne_bot, ∅⟩ :=
+      idealsPrimeTo χ.unitaryModulus :=
         NumberFieldArithmetic.mk0_mem_idealsAway_iff_isPrimeTo.mpr hI) :
     χ.unitaryOnIntegralIdeals
         ⟨I, NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mpr hI⟩ =
@@ -214,6 +214,18 @@ theorem finiteConductor_eq_top_of_unitaryIdealWeight_eq_one (χ : HeckeCharacter
   have h0 := χ.unitaryIdealWeight_apply_of_dvd (v := v) (Ideal.dvd_iff_le.mpr hle)
   rw [h] at h0
   simp [v.ne_bot] at h0
+
+/-- If `χ` has trivial finite conductor, then its unitary modulus is `Modulus.one K`. -/
+theorem unitaryModulus_eq_one_of_finiteConductor_eq_top (χ : HeckeCharacter K)
+    (h : χ.finiteConductor = ⊤) : χ.unitaryModulus = Modulus.one K := by
+  ext <;> simp [h]
+
+/-- If `χ` has trivial finite conductor, then every invertible fractional ideal is prime to
+`χ.unitaryModulus`. -/
+theorem idealsPrimeTo_unitaryModulus_eq_top_of_finiteConductor_eq_top (χ : HeckeCharacter K)
+    (h : χ.finiteConductor = ⊤) : idealsPrimeTo χ.unitaryModulus = ⊤ := by
+  ext I
+  simp [χ.unitaryModulus_eq_one_of_finiteConductor_eq_top h]
 
 /-- The trivial Hecke character has the trivial unitary ideal weight. -/
 @[simp]
