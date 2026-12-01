@@ -465,7 +465,7 @@ variable {Γ A : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
 omit [IsTopologicalGroup Γ] in
 /-- An element of the induced module of the trivial representation is constant on right cosets
 of `H`. -/
-theorem apply_eq_of_rightRel (f : indV H (trivial H A A)) {x y : Γ}
+theorem indV_trivial_apply_eq_of_rightRel (f : indV H (trivial H A A)) {x y : Γ}
     (hxy : QuotientGroup.rightRel H x y) : (f : C(Γ, A)) x = (f : C(Γ, A)) y := by
   rw [QuotientGroup.rightRel_apply] at hxy
   have h := (mem_indV _).1 f.property ⟨y * x⁻¹, hxy⟩ x
@@ -475,7 +475,7 @@ theorem apply_eq_of_rightRel (f : indV H (trivial H A A)) {x y : Γ}
 /-- **`Ind 1` is the module of functions on the right cosets `H\Γ`.** -/
 noncomputable def indTrivialEquiv :
     indV H (trivial H A A) ≃ₗ[A] (Quotient (QuotientGroup.rightRel H) → A) where
-  toFun f := Quotient.lift (f : C(Γ, A)) fun _ _ ↦ apply_eq_of_rightRel f
+  toFun f := Quotient.lift (f : C(Γ, A)) fun _ _ ↦ indV_trivial_apply_eq_of_rightRel f
   invFun φ := indVMk (trivial H A A) hH (fun x ↦ φ (Quotient.mk _ x)) fun h x ↦ by
     rw [trivial_apply]
     exact congrArg φ (Quotient.sound (by simp [QuotientGroup.rightRel_apply]))
