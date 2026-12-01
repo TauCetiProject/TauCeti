@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.TorsionBy
@@ -37,6 +38,8 @@ case.
 
 * `Representation.IsSmooth ρ`: every vector of `V` has an open stabilizer.
 * `Representation.smoothVectors ρ`: the subrepresentation of vectors with open stabilizer.
+* `Representation.orbitLocallyConstant ρ v`: the orbit map `g ↦ ρ g v` of a vector of a smooth
+  representation, as a locally constant function (`Representation.isLocallyConstant_orbit`).
 * `Representation.IntertwiningMap.liftSmoothVectors`: unique lift of an intertwining map from a
   smooth representation into `smoothVectors`.
 * `Representation.IntertwiningMap.restrictSmoothVectors`: restriction of an intertwining map to
@@ -253,6 +256,32 @@ theorem continuous_iff_isSmooth [ContinuousConstSMul Gᵐᵒᵖ G]
       simp [Representation.mem_stabilizer, ← hm, ← mul_apply_eq_comp, ← map_mul]
     rw [hset]
     exact (h w).preimage (continuous_const_smul (MulOpposite.op m⁻¹))
+
+section Orbit
+
+variable [ContinuousConstSMul G G] (ρ) [IsSmooth ρ]
+
+/-- The orbit map `g ↦ ρ g v` of a vector of a smooth representation is locally constant: on the
+open coset `x · Stab(v)` it is constant, equal to `ρ x v`. -/
+theorem isLocallyConstant_orbit (v : V) : IsLocallyConstant fun g : G => ρ g v := by
+  rw [IsLocallyConstant.iff_exists_open]
+  intro x
+  refine ⟨(x⁻¹ • ·) ⁻¹' (ρ.stabilizer v : Set G),
+    (IsSmooth.isOpen_stabilizer v).preimage (continuous_const_smul x⁻¹), by simp,
+    fun y hy => ?_⟩
+  have hy : ρ (x⁻¹ * y) v = v := mem_stabilizer.1 hy
+  rw [← mul_inv_cancel_left x y, map_mul, mul_apply_eq_comp, hy]
+
+/-- The orbit map `g ↦ ρ g v` of a vector of a smooth representation, as a locally constant
+function. -/
+def orbitLocallyConstant (v : V) : LocallyConstant G V :=
+  ⟨fun g => ρ g v, ρ.isLocallyConstant_orbit v⟩
+
+@[simp]
+theorem orbitLocallyConstant_apply (v : V) (g : G) : ρ.orbitLocallyConstant v g = ρ g v :=
+  (rfl)
+
+end Orbit
 
 end IsSmooth
 

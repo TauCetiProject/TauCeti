@@ -19,19 +19,20 @@ support, and its integral is the **integrated action**
 
 `f · v = ∫ f(g) ρ(g) v dμ(g)`
 
-(`TauCeti.HaarMeasureWithValues.integratedAction`), SmoothRepresentationsOfLocalGroups SR.1.3
-*hecke-module-equivalence*, the separate statement of the integrated action. It is `A`-bilinear,
-and it turns convolution into composition, `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`
+(`TauCeti.HaarMeasureWithValues.integratedAction`). It is `A`-bilinear, and it turns convolution
+into composition, `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`
 (`TauCeti.HaarMeasureWithValues.integratedAction_convolution`): both sides are the integral over
 `G × G` of `(x, y) ↦ f₁(y) f₂(y⁻¹x) ρ(x) v`, by Fubini's theorem and the left invariance of `μ`.
 So `V` is a module over the Hecke algebra `H(G, A)`
 (`TauCeti.HaarMeasureWithValues.integratedActionHom`, a non-unital algebra map to `End_A(V)`).
 Left translation of the test function is the action of `G`,
 `(λ_g f) · v = ρ(g) (f · v)`, and a test function invariant under left translation by `U` lands
-in `V^U`. The indicator of a compact open subgroup `U` acts on `V^U` by `μ(U)`.
+in `V^U`, the vectors whose stabilizer contains `U`. The indicator of a compact open subgroup `U`
+acts on `V^U` by `μ(U)`.
 
 ## Main definitions
 
+* `Representation.orbitIntegrand ρ f v`: the test function `g ↦ f(g) • ρ(g) v`.
 * `TauCeti.HaarMeasureWithValues.integratedAction μ ρ`: `f · v = ∫ f(g) ρ(g) v dμ(g)`, an
   `A`-bilinear map `C_c^∞(G, A) → V → V`.
 * `TauCeti.HaarMeasureWithValues.integratedActionHom μ ρ`: the same as a non-unital `A`-algebra
@@ -43,9 +44,9 @@ in `V^U`. The indicator of a compact open subgroup `U` acts on `V^U` by `μ(U)`.
   `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRep`:
   `(λ_g f) · v = ρ(g) (f · v)`.
-* `TauCeti.HaarMeasureWithValues.integratedAction_mem_invariants`: if `f` is invariant under left
-  translation by a subgroup `U`, then `f · v` is `U`-invariant.
-* `TauCeti.HaarMeasureWithValues.integratedAction_compactOpenIndicator_of_mem_invariants`:
+* `TauCeti.HaarMeasureWithValues.le_stabilizer_integratedAction`: if `f` is invariant under left
+  translation by a subgroup `U`, then `U` fixes `f · v`.
+* `TauCeti.HaarMeasureWithValues.integratedAction_compactOpenIndicator_of_le_stabilizer`:
   `1_U · v = μ(U) • v` for `v ∈ V^U`, `U` a compact open subgroup.
 
 ## References
@@ -60,6 +61,23 @@ public section
 
 open Set Function TopologicalSpace LocallyConstant Representation
 
+namespace Representation
+
+variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [AddCommMonoid V]
+  [Module A V] [ContinuousConstSMul G G] (ρ : Representation A G V) [ρ.IsSmooth]
+
+/-- The test function `g ↦ f(g) • ρ(g) v` on `G`, whose integral is the integrated action
+`f · v`. -/
+def orbitIntegrand (f : compactlySupported A G A) (v : V) : compactlySupported A G V :=
+  compactlySupported.smulLocallyConstant f (ρ.orbitLocallyConstant v)
+
+@[simp]
+theorem orbitIntegrand_apply (f : compactlySupported A G A) (v : V) (g : G) :
+    (ρ.orbitIntegrand f v : LocallyConstant G V) g = (f : LocallyConstant G A) g • ρ g v := by
+  rw [orbitIntegrand, compactlySupported.smulLocallyConstant_apply, orbitLocallyConstant_apply]
+
+end Representation
+
 namespace TauCeti
 
 namespace HaarMeasureWithValues
@@ -67,71 +85,15 @@ namespace HaarMeasureWithValues
 variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [AddCommMonoid V]
   [Module A V]
 
-section Orbit
-
-variable [ContinuousMul G] (ρ : Representation A G V) [ρ.IsSmooth]
-
-/-- The orbit map `g ↦ ρ g v` of a vector of a smooth representation is locally constant: on the
-open coset `x · Stab(v)` it is constant, equal to `ρ x v`. -/
-theorem isLocallyConstant_orbit (v : V) : IsLocallyConstant fun g : G => ρ g v := by
-  rw [IsLocallyConstant.iff_exists_open]
-  intro x
-  refine ⟨(x⁻¹ * ·) ⁻¹' (ρ.stabilizer v : Set G),
-    (IsSmooth.isOpen_stabilizer v).preimage (continuous_const.mul continuous_id), by simp,
-    fun y hy => ?_⟩
-  have hy : ρ (x⁻¹ * y) v = v := mem_stabilizer.1 hy
-  rw [← mul_inv_cancel_left x y, map_mul, mul_apply_eq_comp, hy]
-
-/-- The orbit map `g ↦ ρ g v` of a vector of a smooth representation, as a locally constant
-function. -/
-noncomputable def orbitLocallyConstant (v : V) : LocallyConstant G V :=
-  ⟨fun g => ρ g v, isLocallyConstant_orbit ρ v⟩
-
-@[simp]
-theorem orbitLocallyConstant_apply (v : V) (g : G) : orbitLocallyConstant ρ v g = ρ g v :=
-  (rfl)
-
-end Orbit
-
-/-- The product `x ↦ F(x) • w(x)` of a scalar test function and a locally constant vector-valued
-function is a test function. -/
-private noncomputable def smulLocallyConstant {X : Type*} [TopologicalSpace X]
-    (F : compactlySupported A X A) (w : LocallyConstant X V) : compactlySupported A X V :=
-  ⟨⟨fun x => (F : LocallyConstant X A) x • w x,
-    (F : LocallyConstant X A).isLocallyConstant.comp₂ w.isLocallyConstant (· • ·)⟩,
-    mem_compactlySupported.2 ((mem_compactlySupported.1 F.property).smul_right (f' := ⇑w))⟩
-
-private theorem smulLocallyConstant_apply {X : Type*} [TopologicalSpace X]
-    (F : compactlySupported A X A) (w : LocallyConstant X V) (x : X) :
-    (smulLocallyConstant F w : LocallyConstant X V) x = (F : LocallyConstant X A) x • w x :=
-  (rfl)
-
 section Action
 
-variable [ContinuousMul G] (μ : HaarMeasureWithValues A G) (ρ : Representation A G V) [ρ.IsSmooth]
-
-/-- The test function `g ↦ f(g) • ρ(g) v` on `G`, whose integral is the integrated action
-`f · v`. -/
-noncomputable def orbitIntegrand (f : compactlySupported A G A) (v : V) :
-    compactlySupported A G V :=
-  ⟨⟨fun g => (f : LocallyConstant G A) g • ρ g v,
-    (f : LocallyConstant G A).isLocallyConstant.comp₂ (isLocallyConstant_orbit ρ v) (· • ·)⟩,
-    mem_compactlySupported.2
-      ((mem_compactlySupported.1 f.property).smul_right (f' := fun g => ρ g v))⟩
-
-@[simp]
-theorem orbitIntegrand_apply (f : compactlySupported A G A) (v : V) (g : G) :
-    (orbitIntegrand ρ f v : LocallyConstant G V) g = (f : LocallyConstant G A) g • ρ g v :=
-  (rfl)
-
-private theorem orbitIntegrand_eq (f : compactlySupported A G A) (v : V) :
-    orbitIntegrand ρ f v = smulLocallyConstant f (orbitLocallyConstant ρ v) :=
-  (rfl)
+variable [ContinuousConstSMul G G] (μ : HaarMeasureWithValues A G) (ρ : Representation A G V)
+  [ρ.IsSmooth]
 
 /-- The **integrated action** of test functions on a smooth representation,
 `f · v = ∫ f(g) ρ(g) v dμ(g)`, an `A`-bilinear map. -/
 noncomputable def integratedAction : compactlySupported A G A →ₗ[A] V →ₗ[A] V :=
-  LinearMap.mk₂ A (fun f v => μ.integral (orbitIntegrand ρ f v))
+  LinearMap.mk₂ A (fun f v => μ.integral (ρ.orbitIntegrand f v))
     (fun f₁ f₂ v => by
       rw [← map_add]
       congr 1
@@ -155,7 +117,7 @@ noncomputable def integratedAction : compactlySupported A G A →ₗ[A] V →ₗ
 
 /-- `f · v` is the integral of `g ↦ f(g) • ρ(g) v`. -/
 theorem integratedAction_apply (f : compactlySupported A G A) (v : V) :
-    integratedAction μ ρ f v = μ.integral (orbitIntegrand ρ f v) :=
+    integratedAction μ ρ f v = μ.integral (ρ.orbitIntegrand f v) :=
   (rfl)
 
 variable [T2Space G]
@@ -166,7 +128,7 @@ theorem integratedAction_compactlySupportedRep (g : G) (f : compactlySupported A
     integratedAction μ ρ (compactlySupportedRep A G G A g f) v =
       ρ g (integratedAction μ ρ f v) := by
   rw [integratedAction_apply, integratedAction_apply, ← integral_comp_comm,
-    ← integral_compactlySupportedRep μ g (compactlySupported.map (ρ g) (orbitIntegrand ρ f v))]
+    ← integral_compactlySupportedRep μ g (compactlySupported.map (ρ g) (ρ.orbitIntegrand f v))]
   congr 1
   ext x
   simp only [orbitIntegrand_apply, compactlySupportedRep_apply_coe, compactlySupported.map_apply,
@@ -174,15 +136,15 @@ theorem integratedAction_compactlySupportedRep (g : G) (f : compactlySupported A
   rw [← mul_apply_eq_comp (ρ g) (ρ (g⁻¹ * x)) v, ← map_mul, mul_inv_cancel_left]
 
 /-- If `f` is invariant under left translation by a subgroup `U`, then `f · v` is fixed by `U`. -/
-theorem integratedAction_mem_invariants {U : Subgroup G} {f : compactlySupported A G A}
-    (hf : ∀ u ∈ U, compactlySupportedRep A G G A u f = f) (v : V) (u : U) :
-    ρ u (integratedAction μ ρ f v) = integratedAction μ ρ f v := by
-  rw [← integratedAction_compactlySupportedRep, hf u u.property]
+theorem le_stabilizer_integratedAction {U : Subgroup G} {f : compactlySupported A G A}
+    (hf : ∀ u ∈ U, compactlySupportedRep A G G A u f = f) (v : V) :
+    U ≤ ρ.stabilizer (integratedAction μ ρ f v) := fun u hu => by
+  rw [mem_stabilizer, ← integratedAction_compactlySupportedRep, hf u hu]
 
 /-- **The indicator of a compact open subgroup acts on its invariants by its volume.** For `U` a
 compact open subgroup and `v ∈ V^U`, `1_U · v = μ(U) • v`. -/
-theorem integratedAction_compactOpenIndicator_of_mem_invariants (U : OpenSubgroup G)
-    (hU : IsCompact (U : Set G)) {v : V} (hv : ∀ u : U, ρ u v = v) :
+theorem integratedAction_compactOpenIndicator_of_le_stabilizer (U : OpenSubgroup G)
+    (hU : IsCompact (U : Set G)) {v : V} (hv : U.toSubgroup ≤ ρ.stabilizer v) :
     integratedAction μ ρ ⟨compactOpenIndicator ⟨⟨U, hU⟩, U.isOpen⟩ 1,
       compactOpenIndicator_mem_compactlySupported _ 1⟩ v = μ ⟨⟨U, hU⟩, U.isOpen⟩ • v := by
   classical
@@ -191,7 +153,7 @@ theorem integratedAction_compactOpenIndicator_of_mem_invariants (U : OpenSubgrou
   ext g
   simp only [orbitIntegrand_apply, coe_compactOpenIndicator]
   by_cases hg : g ∈ (U : Set G)
-  · simp [Set.indicator_of_mem hg, hv ⟨g, hg⟩]
+  · simp [Set.indicator_of_mem hg, mem_stabilizer.1 (hv hg)]
   · simp [Set.indicator_of_notMem hg]
 
 end Action
@@ -199,44 +161,41 @@ end Action
 variable [IsTopologicalGroup G] [T2Space G] (μ : HaarMeasureWithValues A G)
   (ρ : Representation A G V) [ρ.IsSmooth]
 
-/-- **Convolution acts by composition.** `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`: both sides are the
-integral over `G × G` of `(x, y) ↦ f₁(y) f₂(y⁻¹x) ρ(x) v`, integrated first in `y` on the left
-(Fubini) and first in `x` on the right, where the inner integral is computed by the left
-invariance of `μ`. -/
+/-- **Convolution acts by composition.** `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`. -/
 theorem integratedAction_convolution (f₁ f₂ : compactlySupported A G A) (v : V) :
     integratedAction μ ρ (μ.convolution f₁ f₂) v =
       integratedAction μ ρ f₁ (integratedAction μ ρ f₂ v) := by
-  let K : compactlySupported A (G × G) V := smulLocallyConstant (convolutionKernel f₁ f₂)
-    ((orbitLocallyConstant ρ v).comap (ContinuousMap.fst : C(G × G, G)))
-  have hL : smulLocallyConstant (μ.convolution f₁ f₂) (orbitLocallyConstant ρ v) =
-      integralRight V μ K := by
+  -- Both sides are the integral over `G × G` of `(x, y) ↦ f₁(y) f₂(y⁻¹x) ρ(x) v`, integrated
+  -- first in `y` on the left (Fubini) and first in `x` on the right, where the inner integral is
+  -- computed by the left invariance of `μ`.
+  let K : compactlySupported A (G × G) V :=
+    compactlySupported.smulLocallyConstant (convolutionKernel f₁ f₂)
+      ((ρ.orbitLocallyConstant v).comap (ContinuousMap.fst : C(G × G, G)))
+  have hL : ρ.orbitIntegrand (μ.convolution f₁ f₂) v = integralRight V μ K := by
     ext x
     have h := integral_comp_comm μ (LinearMap.smulRight (LinearMap.id : A →ₗ[A] A) (ρ x v))
       (compactlySupported.sliceRight A A x (convolutionKernel f₁ f₂))
     rw [LinearMap.smulRight_apply, LinearMap.id_apply] at h
-    rw [integralRight_apply, smulLocallyConstant_apply, convolution_apply,
-      orbitLocallyConstant_apply, ← h]
+    rw [integralRight_apply, orbitIntegrand_apply, convolution_apply, ← h]
     congr 1
     ext y
-    simp [K, smulLocallyConstant_apply]
-  have hR : smulLocallyConstant f₁ (orbitLocallyConstant ρ (integratedAction μ ρ f₂ v)) =
-      integralLeft V μ K := by
+    simp [K]
+  have hR : ρ.orbitIntegrand f₁ (integratedAction μ ρ f₂ v) = integralLeft V μ K := by
     ext y
-    rw [integralLeft_apply, smulLocallyConstant_apply, orbitLocallyConstant_apply,
-      ← integratedAction_compactlySupportedRep, integratedAction_apply, ← map_smul]
+    rw [integralLeft_apply, orbitIntegrand_apply, ← integratedAction_compactlySupportedRep,
+      integratedAction_apply, ← map_smul]
     congr 1
     ext x
-    simp [K, smulLocallyConstant_apply, compactlySupportedRep_apply_coe, mul_smul]
-  rw [integratedAction_apply, orbitIntegrand_eq, hL, integral_integralRight,
-    integratedAction_apply μ ρ f₁, orbitIntegrand_eq, hR, integral_integralLeft]
+    simp [K, compactlySupportedRep_apply_coe, mul_smul]
+  rw [integratedAction_apply, hL, integral_integralRight, integratedAction_apply μ ρ f₁, hR,
+    integral_integralLeft]
 
 /-- **Smooth representations are modules over the Hecke algebra.** The integrated action as a
 non-unital `A`-algebra map `H(G, A) →ₙₐ[A] End_A(V)`. -/
 noncomputable def integratedActionHom : HeckeAlgebra μ →ₙₐ[A] Module.End A V where
   toFun f := integratedAction μ ρ f.toCompactlySupported
   map_smul' c f := by
-    rw [HeckeAlgebra.toCompactlySupported_smul, map_smul]
-    rfl
+    rw [HeckeAlgebra.toCompactlySupported_smul, map_smul, MonoidHom.id_apply]
   map_zero' := by
     rw [HeckeAlgebra.toCompactlySupported_zero, map_zero]
   map_add' f₁ f₂ := by
