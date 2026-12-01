@@ -119,7 +119,7 @@ structure IsLegendrian (a : Module.Dual K V) (B : LinearMap.BilinForm K V) (f : 
 
 /-- **Legendrian maps are the isotropic maps of maximal dimension**: a linear map is Legendrian
 exactly when it is isotropic and `2 dim U + 1 = dim V`. -/
-theorem isLegendrian_iff_isIsotropic :
+theorem isLegendrian_iff_isIsotropic_and_two_mul_finrank_add_one :
     a.IsLegendrian B f ↔ a.IsIsotropic B f ∧ 2 * finrank K U + 1 = finrank K V :=
   ⟨fun hf ↦ ⟨hf.toIsIsotropic, hf.two_mul_finrank_add_one⟩, fun ⟨hf, hd⟩ ↦ ⟨hf, hd⟩⟩
 
