@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Lp
 public import TauCeti.Topology.Algebra.GroupExtension.FactorSet
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
@@ -56,20 +57,6 @@ open Multiplicative TauCeti MeasureTheory Filter Topology
 open scoped ENNReal
 
 attribute [local instance] trivialMulDistribMulAction
-
-/-- If `P t` is a family of norm-preserving linear maps with `t ↦ P t v` continuous for each `v`,
-then `t ↦ P t (G t)` is continuous for every continuous `G`. -/
-private theorem continuous_apply_apply_of_norm_eq {T k E : Type*} [TopologicalSpace T] [Ring k]
-    [SeminormedAddCommGroup E] [Module k E] {P : T → E →ₗ[k] E} (hP : ∀ t v, ‖P t v‖ = ‖v‖)
-    (hPc : ∀ v, Continuous fun t ↦ P t v) {G : T → E} (hG : Continuous G) :
-    Continuous fun t ↦ P t (G t) := by
-  refine continuous_iff_continuousAt.mpr fun t₀ ↦ ?_
-  rw [ContinuousAt, tendsto_iff_dist_tendsto_zero]
-  refine squeeze_zero (g := fun t ↦ dist (G t) (G t₀) + dist (P t (G t₀)) (P t₀ (G t₀)))
-    (fun _ ↦ dist_nonneg) (fun t ↦ (dist_triangle _ (P t (G t₀)) _).trans_eq ?_) ?_
-  · exact congrArg (· + _) (by rw [dist_eq_norm, ← map_sub, hP, ← dist_eq_norm])
-  · simpa using (tendsto_iff_dist_tendsto_zero.mp (hG.tendsto t₀)).add
-      (tendsto_iff_dist_tendsto_zero.mp ((hPc (G t₀)).tendsto t₀))
 
 namespace LinearMap
 
@@ -165,12 +152,12 @@ theorem continuous_polarizedSchroedingerLp_apply (hp : p ≠ ∞) (hψ : ∀ c, 
   have hr : Continuous fun h : B.polarizedForm.bilinearFactorSet.Extension ↦ h.right.toAdd :=
     continuous_toAdd.comp FactorSet.Extension.continuous_right
   refine (hψc.comp (continuous_toAdd.comp FactorSet.Extension.continuous_left)).smul ?_
-  exact continuous_apply_apply_of_norm_eq
-    (P := fun h : B.polarizedForm.bilinearFactorSet.Extension ↦
-      B.polarizedSchroedingerLp ψ V μ p hψ hm ⟨1, ofAdd (0, h.right.toAdd.2)⟩)
-    (fun _ _ ↦ norm_polarizedSchroedingerLp_apply hψ hm _ _)
+  exact AddMonoidHomClass.continuous_apply_of_bound
+    (T := fun h : B.polarizedForm.bilinearFactorSet.Extension ↦
+      B.polarizedSchroedingerLp ψ V μ p hψ hm ⟨1, ofAdd (0, h.right.toAdd.2)⟩) (C := 1)
     (fun g ↦ (continuous_polarizedSchroedingerLp_modulation hp hψ hm hψc hB g).comp
       (continuous_snd.comp hr))
+    (fun _ _ ↦ (norm_polarizedSchroedingerLp_apply hψ hm _ _).trans_le (one_mul _).ge)
     ((Lp.continuous_compMeasurePreserving_add_right hp f).comp (continuous_fst.comp hr))
 
 end Polarized
