@@ -456,7 +456,7 @@ theorem idMorphism_cone [DecidableEq X] [DecidableEq X'] :
 /-- The mapping cone of a homomorphism between type `D` structures whose coefficients strictly
 increase heights `h` and `h'` has coefficients strictly increasing the height that is `h` on `N`
 and `h'` shifted above every value of `h` on `N'`. -/
-theorem cone_coeff_ne_zero_lt {h : X → ℕ} {h' : X' → ℕ}
+theorem lt_of_cone_coeff_ne_zero {h : X → ℕ} {h' : X' → ℕ}
     (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y)
     (a b : X ⊕ X') (hab : (cone N N' F hF hF').coeff a b ≠ 0) :
     Sum.elim h (fun y => h' y + (Finset.univ.sup h + 1)) a <
@@ -1073,7 +1073,7 @@ theorem isBounded_cone [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
     {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0} {h : X → ℕ} {h' : X' → ℕ}
     (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) :
     (cone N N' F hF hF').IsBounded :=
-  isBounded_of_lt _ _ (cone_coeff_ne_zero_lt hh hh')
+  isBounded_of_lt _ _ (lt_of_cone_coeff_ne_zero hh hh')
 
 end TypeDStructure
 

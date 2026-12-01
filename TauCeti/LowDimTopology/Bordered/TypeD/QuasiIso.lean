@@ -15,9 +15,15 @@ Let `(A, d)` be a differential algebra over a ring `R` of characteristic two, wi
 cycles `ι s`, and let `N` be a type `D` structure over `A` whose coefficients strictly increase a
 height `h : X → ℕ` on its generators: `coeff x y ≠ 0` only when `h x < h y`. This is the
 hypothesis of `TauCeti.TypeDStructure.isBounded_of_lt`, under which `N` is bounded in the sense of
-`TauCeti.TypeDStructure.IsBounded`; we call such type `D` structures *height-bounded*. Every
-result below assumes this height condition, not merely `IsBounded`. Then the induced
-differential module `A ⊠ N` (`TauCeti.TypeDStructure.inducedModule`) is semifree: the height
+`TauCeti.TypeDStructure.IsBounded`; we call such type `D` structures *height-bounded*. The
+contraction theorem
+(`TauCeti.TypeDStructure.exists_mem_morphisms_morphismDifferential_eq_idMorphism`) and the three
+results built on it (`TauCeti.TypeDStructure.ker_le_range_inducedDifferential_iff`,
+`TauCeti.TypeDStructure.homologyMap_inducedHom_bijective_iff` and
+`TauCeti.TypeDStructure.homologyMap_typeABoxTensorMap_bijective`) assume this height condition,
+not merely `IsBounded`; the converse directions and the splitting of a contractible mapping cone
+hold for arbitrary type `D` structures. Under the height condition, the induced differential
+module `A ⊠ N` (`TauCeti.TypeDStructure.inducedModule`) is semifree: the height
 filters it by sub-modules spanned by generators, and the induced differential acts on the graded
 pieces through `d` alone. This file proves the two classical consequences of semifreeness, in the
 language of type `D` structures.
@@ -387,7 +393,7 @@ theorem homologyMap_inducedHom_bijective_iff (hd : IsUngradedDGAlgebra d)
   refine ⟨fun hbij => ?_, fun ⟨G, hG, hG', ⟨H, hH, hH'⟩, H', hH'm, hH''⟩ =>
     homologyMap_inducedHom_bijective_of_homotopy hd hι hF hF' hG hG' hH hH' hH'm hH''⟩
   obtain ⟨K, hK, hK'⟩ := exists_mem_morphisms_morphismDifferential_eq_idMorphism hd hidem hι
-    (cone_coeff_ne_zero_lt (hF := hF) (hF' := hF') hh hh')
+    (lt_of_cone_coeff_ne_zero (hF := hF) (hF' := hF') hh hh')
     (ker_le_range_inducedDifferential_cone hd hι hF hF' hbij)
   exact exists_homotopy_inverse_of_morphismDifferential_cone_eq_idMorphism hK hK'
 
