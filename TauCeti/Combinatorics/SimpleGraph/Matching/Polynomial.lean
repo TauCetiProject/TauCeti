@@ -14,6 +14,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Sum
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
+import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # The matching polynomial of a finite simple graph
@@ -130,7 +131,7 @@ theorem matchingCount_one (G : SimpleGraph V) :
   constructor
   · rintro ⟨M, ⟨-, hM⟩, rfl⟩
     obtain ⟨e, he⟩ := Set.ncard_eq_one.1 hM
-    exact ⟨e, M.edgeSet_subset (he ▸ rfl), he.symm⟩
+    exact ⟨e, M.edgeSet_subset (he ▸ Set.mem_singleton e), he.symm⟩
   · rintro ⟨e, he, rfl⟩
     induction e using Sym2.ind with
     | h v w =>
@@ -297,23 +298,16 @@ theorem matchingPolynomial_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : Si
   have := Fintype.ofFinite {A : G.Subgraph // A.IsMatching}
   have := Fintype.ofFinite {B : H.Subgraph // B.IsMatching}
   have := Fintype.ofFinite {M : (G ⊕g H).Subgraph // M.IsMatching}
-  -- Matchings of `G ⊕g H` are pairs of matchings of `G` and of `H`.
-  let e : {M : (G ⊕g H).Subgraph // M.IsMatching} ≃
-      {A : G.Subgraph // A.IsMatching} × {B : H.Subgraph // B.IsMatching} :=
-    ((G.subgraphSumEquiv H).subtypeEquiv fun M ↦ by
-      rw [← isMatching_subgraphSumEquiv_symm_iff, Prod.mk.eta, Equiv.symm_apply_apply]).trans
-      Equiv.subtypeProdEquivProd
   rw [matchingPolynomial_eq_finsum, matchingPolynomial_eq_finsum, matchingPolynomial_eq_finsum,
     finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype,
     Fintype.sum_mul_sum, ← Fintype.sum_prod_type']
-  refine Fintype.sum_equiv e _ _ fun M ↦ ?_
-  set A := (e M).1
-  set B := (e M).2
-  have hM : M.val = (G.subgraphSumEquiv H).symm (A.val, B.val) :=
-    ((G.subgraphSumEquiv H).symm_apply_apply M.val).symm
+  -- Matchings of `G ⊕g H` are pairs of matchings of `G` and of `H`.
+  refine (Fintype.sum_equiv (G.matchingSumEquiv H).symm _ _ fun AB ↦ ?_).symm
+  obtain ⟨A, B⟩ := AB
   have ha := A.property.two_mul_ncard_edgeSet_le_card
   have hb := B.property.two_mul_ncard_edgeSet_le_card
-  rw [hM, ncard_edgeSet_subgraphSumEquiv_symm (Set.toFinite _) (Set.toFinite _), Nat.card_sum,
+  rw [matchingSumEquiv_symm_apply_coe,
+    ncard_edgeSet_subgraphSumEquiv_symm (Set.toFinite _) (Set.toFinite _), Nat.card_sum,
     show Nat.card V + Nat.card W - 2 * (A.val.edgeSet.ncard + B.val.edgeSet.ncard) =
       (Nat.card V - 2 * A.val.edgeSet.ncard) + (Nat.card W - 2 * B.val.edgeSet.ncard) by omega,
     pow_add, pow_add, C_mul]
@@ -330,21 +324,10 @@ theorem matchingPolynomial_induce [Finite V] (G : SimpleGraph V) (s : Set V) :
       ∑ᶠ (M : {M : G.Subgraph // M.IsMatching}) (_ : M.val.verts ⊆ s),
         C ((-1) ^ M.val.edgeSet.ncard) * X ^ (s.ncard - 2 * M.val.edgeSet.ncard) := by
   -- Matchings of `G.induce s` are the matchings of `G` whose vertices lie in `s`.
-  let e : {M : (G.induce s).Subgraph // M.IsMatching} ≃
-      {M : {M : G.Subgraph // M.IsMatching} // M.val.verts ⊆ s} :=
-    { toFun M := ⟨⟨G.subgraphInduceEquiv s M.val,
-        isMatching_subgraphInduceEquiv_iff.2 M.property⟩, (G.subgraphInduceEquiv s M.val).property⟩
-      invFun M := ⟨(G.subgraphInduceEquiv s).symm ⟨M.val.val, M.property⟩, by
-        rw [← isMatching_subgraphInduceEquiv_iff, Equiv.apply_symm_apply]
-        exact M.val.property⟩
-      left_inv M := by simp only [Subtype.coe_eta, Equiv.symm_apply_apply]
-      right_inv M := by simp only [Equiv.apply_symm_apply, Subtype.coe_eta] }
-  have he (M) : (e M).val.val.edgeSet.ncard = M.val.edgeSet.ncard := by
-    simp only [e, Equiv.coe_fn_mk, subgraphInduceEquiv_apply_coe]
-    exact Subgraph.ncard_edgeSet_map _ (Embedding.induce (G := G) s).injective _
-  rw [← finsum_subtype_eq_finsum_cond, ← finsum_comp_equiv e, matchingPolynomial_eq_finsum,
-    Nat.card_coe_set_eq]
-  exact finsum_congr fun M ↦ by rw [he]
+  rw [← finsum_subtype_eq_finsum_cond, ← finsum_comp_equiv (G.matchingInduceEquiv s),
+    matchingPolynomial_eq_finsum, Nat.card_coe_set_eq]
+  exact finsum_congr fun M ↦ by
+    rw [matchingInduceEquiv_apply_coe_coe, ncard_edgeSet_subgraphInduceEquiv]
 
 /-- The derivative of the matching polynomial is the sum of the matching polynomials of the graphs
 `G - v` obtained by deleting one vertex: `μ(G)' = Σ_v μ(G - v)`. -/

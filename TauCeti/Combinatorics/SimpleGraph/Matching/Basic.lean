@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import TauCeti.Combinatorics.SimpleGraph.Subgraph
+public import TauCeti.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.VertexCover
 
 import TauCeti.Data.Set.Card
@@ -35,7 +36,8 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
   (`SimpleGraph.Subgraph.IsMatching.comap`). Hence the matchings of a disjoint sum `G ⊕g H` are the
   pairs of matchings of `G` and `H` (`SimpleGraph.isMatching_subgraphSumEquiv_symm_iff`), and the
   matchings of an induced graph `G.induce s` are the matchings of `G` with vertices in `s`
-  (`SimpleGraph.isMatching_subgraphInduceEquiv_iff`).
+  (`SimpleGraph.isMatching_subgraphInduceEquiv_iff`). These are packaged as the equivalences
+  `SimpleGraph.matchingSumEquiv` and `SimpleGraph.matchingInduceEquiv` between types of matchings.
 * The matching number `SimpleGraph.matchingNum G : ℕ∞` is the supremum of `M.edgeSet.encard` over
   all matchings `M : G.Subgraph`. Every simple graph with finite matching number admits a matching
   attaining `G.matchingNum` (`SimpleGraph.matchingNum_exists`) and a maximal matching
@@ -413,6 +415,36 @@ theorem isMatching_subgraphInduceEquiv_iff {s : Set V} {M : (G.induce s).Subgrap
       ((G.subgraphInduceEquiv s M).val.edge_vert hw.symm)⟩, rfl⟩
   · rw [subgraphInduceEquiv_apply_coe]
     exact hM.map _ (Embedding.induce (G := G) s).injective
+
+/-- The matchings of the disjoint sum `G ⊕g H` are the pairs of matchings of `G` and `H`, through
+`SimpleGraph.subgraphSumEquiv`. -/
+@[expose, simps apply_fst_coe apply_snd_coe symm_apply_coe]
+def matchingSumEquiv (G : SimpleGraph V) (H : SimpleGraph W) :
+    {M : (G ⊕g H).Subgraph // M.IsMatching} ≃
+      {A : G.Subgraph // A.IsMatching} × {B : H.Subgraph // B.IsMatching} where
+  toFun M :=
+    (⟨(G.subgraphSumEquiv H M.val).1, (isMatching_subgraphSumEquiv_symm_iff.1
+        (((G.subgraphSumEquiv H).symm_apply_apply M.val).symm ▸ M.property)).1⟩,
+      ⟨(G.subgraphSumEquiv H M.val).2, (isMatching_subgraphSumEquiv_symm_iff.1
+        (((G.subgraphSumEquiv H).symm_apply_apply M.val).symm ▸ M.property)).2⟩)
+  invFun A := ⟨(G.subgraphSumEquiv H).symm (A.1.val, A.2.val),
+    isMatching_subgraphSumEquiv_symm_iff.2 ⟨A.1.property, A.2.property⟩⟩
+  left_inv M := Subtype.ext ((G.subgraphSumEquiv H).symm_apply_apply M.val)
+  right_inv A := by ext1 <;> simp only [Equiv.apply_symm_apply]
+
+/-- The matchings of the induced graph `G.induce s` are the matchings of `G` whose vertices lie in
+`s`, through `SimpleGraph.subgraphInduceEquiv`. -/
+@[expose, simps]
+def matchingInduceEquiv (G : SimpleGraph V) (s : Set V) :
+    {M : (G.induce s).Subgraph // M.IsMatching} ≃
+      {M : {M : G.Subgraph // M.IsMatching} // M.val.verts ⊆ s} where
+  toFun M := ⟨⟨G.subgraphInduceEquiv s M.val, isMatching_subgraphInduceEquiv_iff.2 M.property⟩,
+    (G.subgraphInduceEquiv s M.val).property⟩
+  invFun M := ⟨(G.subgraphInduceEquiv s).symm ⟨M.val.val, M.property⟩, by
+    rw [← isMatching_subgraphInduceEquiv_iff, Equiv.apply_symm_apply]
+    exact M.val.property⟩
+  left_inv M := Subtype.ext ((G.subgraphInduceEquiv s).symm_apply_apply M.val)
+  right_inv M := by simp only [Equiv.apply_symm_apply]
 
 /-- Every neighbour of a vertex outside a vertex cover `C` belongs to `C`. -/
 theorem IsVertexCover.biUnion_neighborSet_sdiff_subset {C : Set V}
