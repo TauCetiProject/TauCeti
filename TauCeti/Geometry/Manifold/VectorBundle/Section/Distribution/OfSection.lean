@@ -69,7 +69,8 @@ in charts are Mathlib's `TestFunction.integralAgainstBilinCLM`, the map underlyi
   `TauCeti.LocallyIntegrableSection.zero`, `TauCeti.LocallyIntegrableSection.add`,
   `TauCeti.LocallyIntegrableSection.smul`, and
   `TauCeti.LocallyIntegrableSection.locallyIntegrableOn_target` in restrictions of preferred charts.
-  Continuous sections are locally integrable (`Continuous.locallyIntegrableSection`).
+  Continuous sections are locally integrable (`Continuous.locallyIntegrableSection`), since their
+  readings are continuous where they are defined (`Continuous.continuousOn_localRep`).
 * `TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`,
   `TauCeti.localRep_ae_eq_of_iUnion_eq_univ`: local integrability and almost everywhere equality of
   readings from a chart cover.
@@ -418,21 +419,31 @@ theorem localRep_ae_eq_of_iUnion_eq_univ {ι : Type*} [Countable ι] (β : ι �
 end ChangeOfChart
 
 omit [IsManifold I ∞ M] [NormedSpace ℝ G] [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [VectorBundle ℝ G W] in
+  [VectorBundle ℝ G W] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 variable (I) in
-/-- A continuous section is locally integrable: its readings are continuous where they are
+/-- The readings of a continuous section in the preferred charts are continuous where they are
 defined. -/
-theorem _root_.Continuous.locallyIntegrableSection {u : (x : M) → W x}
-    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) : LocallyIntegrableSection I G u := by
-  refine locallyIntegrableSection_def.2 fun α ↦ ContinuousOn.locallyIntegrableOn ?_
-    ((isChartMeasurable_def _).1
-      ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)
+theorem _root_.Continuous.continuousOn_localRep {u : (x : M) → W x}
+    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) (α : M) :
+    ContinuousOn (FirstJetBundle.localRep I G u α)
+      ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet) := by
   have hs : ContinuousOn (fun x ↦ (trivializationAt G W α ⟨x, u x⟩).2)
       (trivializationAt G W α).baseSet :=
     continuous_snd.comp_continuousOn ((trivializationAt G W α).continuousOn.comp
       hu.continuousOn fun _ hy ↦ (trivializationAt G W α).mem_source.2 hy)
   exact (hs.comp ((continuousOn_extChartAt_symm α).mono inter_subset_left)
     fun _ hy ↦ hy.2).congr fun z _ ↦ FirstJetBundle.localRep_apply I G u α z
+
+omit [IsManifold I ∞ M] [NormedSpace ℝ G] [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [VectorBundle ℝ G W] in
+variable (I) in
+/-- A continuous section is locally integrable: its readings are continuous where they are
+defined. -/
+theorem _root_.Continuous.locallyIntegrableSection {u : (x : M) → W x}
+    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) : LocallyIntegrableSection I G u :=
+  locallyIntegrableSection_def.2 fun α ↦ (hu.continuousOn_localRep I α).locallyIntegrableOn
+    ((isChartMeasurable_def _).1
+      ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)
 
 variable [ContMDiffVectorBundle ∞ G W I] [T2Space M]
   {u : (x : M) → W x} {α : M}
@@ -467,7 +478,7 @@ omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Spa
 include hct hcα in
 /-- The target of a restriction of the preferred chart at `α` lies where the readings at `α` are
 defined. -/
-private theorem target_subset_inter_preimage_baseSet :
+theorem target_subset_inter_preimage_baseSet :
     c.target ⊆ (extChartAt I α).target ∩
       (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
   intro y hy
