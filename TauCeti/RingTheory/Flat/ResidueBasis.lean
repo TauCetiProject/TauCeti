@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Artinian.Ring
-import Mathlib.RingTheory.Flat.EquationalCriterion
+import Mathlib.RingTheory.Smooth.Quotient
 import TauCeti.RingTheory.Nakayama
 
 /-!
@@ -28,8 +28,8 @@ algebra.
 The lifts span by Nakayama's lemma for nilpotent ideals (`Submodule.le_of_le_smul_of_isNilpotent`).
 For independence, let `K` be the kernel of the map `S ^ (ι) → M` given by the lifts. Reducing
 modulo `J` shows that `K` lies in `I S ^ (ι)`. Flatness of `M` over `R`, through the vanishing of
-`Tor₁^R(R ⧸ I, M)` in the form `K ∩ I F = I K` (`Module.Flat.ker_inf_smul_top_eq_smul_ker`), then
-gives `K ≤ I K`, hence `K = 0`.
+`Tor₁^R(R ⧸ I, M)` in the form `K ∩ I F = I K` (Mathlib's
+`LinearMap.ker_inf_smul_top_eq_smul_of_flat`), then gives `K ≤ I K`, hence `K = 0`.
 
 Taking `S = R` local with nilpotent maximal ideal, for instance Artinian local, every flat module
 is free, of arbitrary rank. Taking `R = O ⧸ ϖⁿ` for a discrete valuation ring `O` with uniformizer
@@ -40,8 +40,6 @@ Galois cover with group `Δ` are free over `(O ⧸ ϖⁿ)[Δ]`.
 
 ## Main results
 
-* `Module.Flat.ker_inf_smul_top_eq_smul_ker`: for a surjection `f : F → M` onto a flat module,
-  `ker f ∩ I F = I • ker f`.
 * `Module.Flat.linearIndependent_of_isNilpotent`: a family spanning modulo `J ≤ I S` and linearly
   independent modulo `J` is linearly independent.
 * `Module.Basis.liftOfIsNilpotent`: lifts of a basis of `M ⧸ J M` over `S ⧸ J` form a basis of `M`.
@@ -53,8 +51,6 @@ Galois cover with group `Δ` are free over `(O ⧸ ϖⁿ)[Δ]`.
 
 * C. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*,
   Invent. Math. 211 (2018), Section 7.2, Lemmas 7.5 to 7.7.
-* The Stacks Project, [Tag 00HK](https://stacks.math.columbia.edu/tag/00HK), the equational
-  criterion for flatness.
 -/
 
 public section
@@ -62,42 +58,6 @@ public section
 open Submodule
 
 namespace Module.Flat
-
-section Kernel
-
-variable {R M F : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Flat R M]
-  [AddCommGroup F] [Module R F]
-
-/-- **`Tor₁^R(R ⧸ I, M) = 0` for a flat module `M`.** For a surjection `f : F → M` onto a flat
-module, the elements of `I F` killed by `f` are the elements of `I • ker f`. -/
-theorem ker_inf_smul_top_eq_smul_ker (I : Ideal R) {f : F →ₗ[R] M} (hf : Function.Surjective f) :
-    LinearMap.ker f ⊓ I • ⊤ = I • LinearMap.ker f := by
-  classical
-  refine le_antisymm ?_ (le_inf smul_le_right (smul_mono_right _ le_top))
-  rintro x ⟨hxK, hxI⟩
-  -- Write `x = ∑ c z • z` with coefficients `c z ∈ I`.
-  rw [← span_univ, ← Set.range_id] at hxI
-  obtain ⟨c, hcI, rfl⟩ := (mem_ideal_smul_span_iff_exists_sum I id x).mp hxI
-  -- The relation `∑ c z • f z = 0` is trivial by flatness of `M`: `f z = ∑ a z j • y j` with
-  -- `∑ c z * a z j = 0`.
-  have hrel : ∑ z : c.support, c z • f z = 0 := by
-    rw [SetLike.mem_coe, LinearMap.mem_ker, Finsupp.sum, map_sum] at hxK
-    rw [Finset.sum_coe_sort c.support fun z ↦ c z • f z]
-    simpa only [map_smul, id_eq] using hxK
-  obtain ⟨k, a, y, hy, ha⟩ := isTrivialRelation_of_sum_smul_eq_zero hrel
-  choose w hw using fun j ↦ hf (y j)
-  -- Then `x = ∑ c z • (z - ∑ a z j • w j)`, a combination of elements of `ker f`.
-  have hx : c.sum (fun z r ↦ r • id z) =
-      ∑ z : c.support, c z • ((z : F) - ∑ j, a z j • w j) := by
-    simp_rw [smul_sub, Finset.sum_sub_distrib, Finset.smul_sum, smul_smul]
-    rw [Finset.sum_comm]
-    simp_rw [← Finset.sum_smul, ha, zero_smul, Finset.sum_const_zero, sub_zero]
-    exact (Finset.sum_coe_sort c.support fun z ↦ c z • z).symm
-  rw [hx]
-  refine sum_mem fun z _ ↦ smul_mem_smul (hcI z) ?_
-  simp [hy z, hw]
-
-end Kernel
 
 section Lift
 
@@ -130,7 +90,7 @@ theorem linearIndependent_of_isNilpotent (hI : IsNilpotent I) (hJ : J ≤ I.map 
     exact zero_mem _
   -- Flatness over `R` gives `K ∩ I S ^ (ι) = I K`, so `K ≤ I K` and `K = 0`.
   have hKK : K ≤ I.map (algebraMap R S) • K := by
-    have hR := ker_inf_smul_top_eq_smul_ker I (f := f.restrictScalars R) hf
+    have hR := LinearMap.ker_inf_smul_top_eq_smul_of_flat I (f.restrictScalars R) hf
     rw [← restrictScalars_top R S, ← Ideal.smul_restrictScalars, LinearMap.ker_restrictScalars,
       ← Ideal.smul_restrictScalars, ← restrictScalars_inf] at hR
     exact fun c hc ↦ (restrictScalars_injective R _ _ hR).le ⟨hc, hKI hc⟩
@@ -180,9 +140,9 @@ theorem coe_liftOfIsNilpotent (hI : IsNilpotent I) (hJ : J ≤ I.map (algebraMap
 
 end Module.Basis
 
-namespace Module
-
 open IsLocalRing
+
+namespace Module
 
 variable {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M] [Flat R M]
 
