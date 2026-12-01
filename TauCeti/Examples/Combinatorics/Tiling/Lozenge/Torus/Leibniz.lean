@@ -98,10 +98,10 @@ private theorem torusColumn_floorChoice_eq (u : Fin 2 × Fin 2) :
   obtain ⟨u₁, u₂⟩ := u
   fin_cases u₁ <;> fin_cases u₂ <;> simp +decide [floorChoice, Equiv.swap_apply_def]
 
-theorem isTorusTiling_floorTiling : IsTorusTiling 2 2 floorTiling := by
-  refine (isTorusTiling_choiceEdges_iff floorChoice).2 ?_
-  simp only [torusColumn_floorChoice_eq]
-  exact Equiv.bijective _
+/-- The floor tiling is a tiling of the `2 × 2` torus. -/
+theorem isTorusTiling_floorTiling : IsTorusTiling 2 2 floorTiling :=
+  floorTiling_eq_tilingOfHeight_floorHeight ▸
+    (isTorusTiling_tilingOfHeight_floorHeight (by norm_num) (by norm_num) (by norm_num)).1
 
 /-- **The sign of the floor tiling** of the `2 × 2` torus is `−(−1)^{a + b}`: a `4`-cycle, one
 type-2 lozenge on the vertical seam and one type-1 lozenge on the horizontal seam. -/
