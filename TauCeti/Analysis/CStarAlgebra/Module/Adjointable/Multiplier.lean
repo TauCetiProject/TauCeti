@@ -70,9 +70,9 @@ namespace TauCeti
 
 namespace AdjointableMap
 
-/-! ### Nondegeneracy and approximate-unit action of `K_A(E)` -/
+/-! ### Every vector lies in the range of `K_A(E)` -/
 
-section Nondegenerate
+section RangeCompact
 
 variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E] [CompleteSpace E]
@@ -101,7 +101,7 @@ theorem iUnion_range_compactOperatorIdeal_eq_univ :
     let ⟨k, y, hy⟩ := exists_compactOperatorIdeal_apply_eq (A := A) x
     Set.mem_iUnion.mpr ⟨k, y, hy⟩
 
-end Nondegenerate
+end RangeCompact
 
 /-! ### The multiplier algebra isomorphism `L_A(E) ≃⋆ₐ[ℂ] 𝓜(ℂ, K_A(E))` -/
 
