@@ -27,6 +27,16 @@ band `s ×ˢ [a, a + c)` (`TauCeti.integrableOn_prod_Ico_sub_of_periodic`,
 integral over one period (`TauCeti.integrableOn_prod_Ico_sub_add_of_periodic`,
 `TauCeti.setIntegral_prod_Ico_sub_add_of_periodic`).
 
+More generally, translating by `c` carries integrability on, and the integral over,
+`s ×ˢ [p + c, q + c)` to those over `s ×ˢ [p, q)`
+(`TauCeti.integrableOn_prod_Ico_add_iff_of_periodic`,
+`TauCeti.setIntegral_prod_Ico_add_of_periodic`). For `c > 0` every band `s ×ˢ [a, a + c)` of width
+one period then has the integrability and the integral of the period band `s ×ˢ [0, c)`
+(`TauCeti.integrableOn_prod_Ico_iff_of_periodic`, `TauCeti.setIntegral_prod_Ico_eq_of_periodic`):
+cut the band at the multiple of `c` it contains and move the lower piece up by one period. This is
+the strip form of the invariance of the integral of a periodic function over an interval of
+length one period (`Function.Periodic.intervalIntegral_add_eq`), without integrability hypotheses.
+
 Translating by `n c` carries integrability on, and the integral over, the band
 `s ×ˢ [a + n c, a + (n + 1) c)` to those of the translate `(x, t) ↦ f (x, t + n c)` on the band
 `s ×ˢ [a, a + c)` (`TauCeti.integrableOn_prod_Ico_add_zsmul_iff`,
@@ -168,6 +178,115 @@ theorem setIntegral_prod_Ico_add_zsmul (n : ℤ) :
   obtain ⟨hm, he⟩ := measurePreserving_prodMap_add_right μ (n • c)
   rw [← hm.setIntegral_preimage_emb he f, preimage_prodMap_add_zsmul_prod_Ico]
   rfl
+
+omit [NormedSpace ℝ E] [MeasurableSpace α] in
+/-- The translation `(x, t) ↦ (x, t + c)` pulls `s ×ˢ [p + c, q + c)` back to `s ×ˢ [p, q)`. -/
+private lemma preimage_prodMap_add_right_prod_Ico_add (p q : ℝ) :
+    (Prod.map id (· + c) : α × ℝ → α × ℝ) ⁻¹' (s ×ˢ Ico (p + c) (q + c)) = s ×ˢ Ico p q := by
+  rw [preimage_prod_map_prod, preimage_id, preimage_add_const_Ico, add_sub_cancel_right,
+    add_sub_cancel_right]
+
+omit [NormedSpace ℝ E] in
+/-- A function periodic in the second variable with period `c` is integrable over
+`s ×ˢ [p + c, q + c)` exactly when it is integrable over `s ×ˢ [p, q)`. -/
+theorem integrableOn_prod_Ico_add_iff_of_periodic (hf : ∀ x t, f (x, t + c) = f (x, t))
+    (p q : ℝ) :
+    IntegrableOn f (s ×ˢ Ico (p + c) (q + c)) (μ.prod volume) ↔
+      IntegrableOn f (s ×ˢ Ico p q) (μ.prod volume) := by
+  obtain ⟨hm, he⟩ := measurePreserving_prodMap_add_right μ c
+  have hfc : f ∘ Prod.map id (· + c) = f := funext fun z ↦ hf z.1 z.2
+  rw [← hm.integrableOn_comp_preimage he, hfc, preimage_prodMap_add_right_prod_Ico_add]
+
+/-- A function periodic in the second variable with period `c` has the same integral over
+`s ×ˢ [p + c, q + c)` as over `s ×ˢ [p, q)`. No integrability or measurability hypothesis is
+needed. -/
+theorem setIntegral_prod_Ico_add_of_periodic (hf : ∀ x t, f (x, t + c) = f (x, t)) (p q : ℝ) :
+    ∫ z in s ×ˢ Ico (p + c) (q + c), f z ∂μ.prod volume =
+      ∫ z in s ×ˢ Ico p q, f z ∂μ.prod volume := by
+  obtain ⟨hm, he⟩ := measurePreserving_prodMap_add_right μ c
+  have h := hm.setIntegral_preimage_emb he f (s ×ˢ Ico (p + c) (q + c))
+  have hfc (z : α × ℝ) : f (Prod.map id (· + c) z) = f z := hf z.1 z.2
+  rw [preimage_prodMap_add_right_prod_Ico_add] at h
+  simpa only [hfc] using h.symm
+
+omit [MeasurableSpace α] [NormedSpace ℝ E] in
+/-- A band `s ×ˢ [a, a + c)` starting at `a ∈ [-c, 0]` is the union of its parts below and above
+`0`, and the period band `s ×ˢ [0, c)` is the union of its parts below and above `a + c`. -/
+private lemma prod_Ico_eq_union_and_prod_Ico_eq_union (ha : a ∈ Icc (-c) 0) :
+    s ×ˢ Ico a (a + c) = s ×ˢ Ico a 0 ∪ s ×ˢ Ico 0 (a + c) ∧
+      s ×ˢ Ico 0 c = s ×ˢ Ico 0 (a + c) ∪ s ×ˢ Ico (a + c) (0 + c) := by
+  obtain ⟨ha₁, ha₂⟩ := ha
+  rw [← prod_union, ← prod_union, Ico_union_Ico_eq_Ico ha₂ (by linarith), zero_add,
+    Ico_union_Ico_eq_Ico (by linarith) (by linarith)]
+  exact ⟨rfl, rfl⟩
+
+omit [NormedSpace ℝ E] in
+/-- The case `a ∈ [-c, 0]` of `integrableOn_prod_Ico_iff_of_periodic`: the band `s ×ˢ [a, a + c)`
+and the period band `s ×ˢ [0, c)` share `s ×ˢ [0, a + c)`, and their other parts `s ×ˢ [a, 0)` and
+`s ×ˢ [a + c, c)` are translates of each other by the period. -/
+private lemma integrableOn_prod_Ico_iff_of_periodic_of_mem_Icc
+    (hf : ∀ x t, f (x, t + c) = f (x, t)) (ha : a ∈ Icc (-c) 0) :
+    IntegrableOn f (s ×ˢ Ico a (a + c)) (μ.prod volume) ↔
+      IntegrableOn f (s ×ˢ Ico 0 c) (μ.prod volume) := by
+  obtain ⟨h₁, h₂⟩ := prod_Ico_eq_union_and_prod_Ico_eq_union (s := s) ha
+  rw [h₁, h₂, integrableOn_union, integrableOn_union, integrableOn_prod_Ico_add_iff_of_periodic hf,
+    and_comm]
+
+/-- The case `a ∈ [-c, 0]` of `setIntegral_prod_Ico_eq_of_periodic`. -/
+private lemma setIntegral_prod_Ico_eq_of_periodic_of_mem_Icc (hs : MeasurableSet s)
+    (hf : ∀ x t, f (x, t + c) = f (x, t)) (ha : a ∈ Icc (-c) 0) :
+    ∫ z in s ×ˢ Ico a (a + c), f z ∂μ.prod volume = ∫ z in s ×ˢ Ico 0 c, f z ∂μ.prod volume := by
+  by_cases h : IntegrableOn f (s ×ˢ Ico 0 c) (μ.prod volume)
+  · have h' := (integrableOn_prod_Ico_iff_of_periodic_of_mem_Icc hf ha).2 h
+    obtain ⟨h₁, h₂⟩ := prod_Ico_eq_union_and_prod_Ico_eq_union (s := s) ha
+    rw [h₁] at h' ⊢
+    rw [h₂] at h ⊢
+    rw [setIntegral_union (disjoint_prod.2 (Or.inr Ico_disjoint_Ico_same))
+        (hs.prod measurableSet_Ico) h'.left_of_union h'.right_of_union,
+      setIntegral_union (disjoint_prod.2 (Or.inr Ico_disjoint_Ico_same))
+        (hs.prod measurableSet_Ico) h.left_of_union h.right_of_union,
+      setIntegral_prod_Ico_add_of_periodic hf, add_comm]
+  · rw [integral_undef h,
+      integral_undef (mt (integrableOn_prod_Ico_iff_of_periodic_of_mem_Icc hf ha).1 h)]
+
+omit [NormedSpace ℝ E] in
+/-- Every band `s ×ˢ [a, a + c)` of width one period is, up to translation by a multiple of the
+period `c > 0`, a band starting at a point of `[-c, 0]`. -/
+private lemma exists_mem_Icc_zsmul_eq (hc : 0 < c) (a : ℝ) :
+    ∃ b ∈ Icc (-c) 0, ∃ n : ℤ, a = b + n • c := by
+  refine ⟨toIcoMod hc (-c) a, ?_, toIcoDiv hc (-c) a, (toIcoMod_add_toIcoDiv_zsmul hc _ a).symm⟩
+  have h := toIcoMod_mem_Ico hc (-c) a
+  rw [neg_add_cancel] at h
+  exact Ico_subset_Icc_self h
+
+omit [NormedSpace ℝ E] in
+/-- A function periodic in the second variable with period `c > 0` is integrable over every band
+`s ×ˢ [a, a + c)` of width one period exactly when it is integrable over `s ×ˢ [0, c)`. -/
+theorem integrableOn_prod_Ico_iff_of_periodic (hc : 0 < c) (hf : ∀ x t, f (x, t + c) = f (x, t))
+    (a : ℝ) :
+    IntegrableOn f (s ×ˢ Ico a (a + c)) (μ.prod volume) ↔
+      IntegrableOn f (s ×ˢ Ico 0 c) (μ.prod volume) := by
+  obtain ⟨b, hb, n, rfl⟩ := exists_mem_Icc_zsmul_eq hc a
+  have hn (x : α) (t : ℝ) : f (x, t + n • c) = f (x, t) :=
+    Function.Periodic.zsmul (f := fun t ↦ f (x, t)) (hf x) n t
+  have hbc : b + n • c + c = b + (n + 1) • c := by rw [add_smul, one_smul, add_assoc]
+  rw [hbc, integrableOn_prod_Ico_add_zsmul_iff n]
+  simp only [hn]
+  exact integrableOn_prod_Ico_iff_of_periodic_of_mem_Icc hf hb
+
+/-- A function periodic in the second variable with period `c > 0` has the same integral over every
+band `s ×ˢ [a, a + c)` of width one period as over `s ×ˢ [0, c)`. No integrability hypothesis is
+needed. -/
+theorem setIntegral_prod_Ico_eq_of_periodic (hc : 0 < c) (hs : MeasurableSet s)
+    (hf : ∀ x t, f (x, t + c) = f (x, t)) (a : ℝ) :
+    ∫ z in s ×ˢ Ico a (a + c), f z ∂μ.prod volume = ∫ z in s ×ˢ Ico 0 c, f z ∂μ.prod volume := by
+  obtain ⟨b, hb, n, rfl⟩ := exists_mem_Icc_zsmul_eq hc a
+  have hn (x : α) (t : ℝ) : f (x, t + n • c) = f (x, t) :=
+    Function.Periodic.zsmul (f := fun t ↦ f (x, t)) (hf x) n t
+  have hbc : b + n • c + c = b + (n + 1) • c := by rw [add_smul, one_smul, add_assoc]
+  rw [hbc, setIntegral_prod_Ico_add_zsmul n]
+  simp only [hn]
+  exact setIntegral_prod_Ico_eq_of_periodic_of_mem_Icc hs hf hb
 
 /-- **Unfolding an integral over the cylinder.** The integral over `α × ℝ` of an integrable `f` is
 the integral over one period band `univ ×ˢ [a, a + c)` of the sum `∑ₙ f (x, t + n c)` of its
