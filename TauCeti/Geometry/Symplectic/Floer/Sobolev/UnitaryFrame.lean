@@ -85,11 +85,10 @@ In the namespace `TauCeti.SymplecticForm`:
   `S_t - δ J_t`, `S_t = dX_{H_t}(x(t))`, becomes a loop `T` on the circle, and when its return map
   is nondegenerate the stationary cylinder operator `∂s + i (∂t - T_t)` is an isomorphism
   `W^{1,p} ≃ Lᵖ` for every `2 ≤ p < ∞`.
-* `floerLinearizationCoeff_sub_smul_eq_of_eventuallyEq`: where the data, the map and the weight
-  slope are those of a stationary cylinder, the zeroth-order part of `D_u - c(s)` is that of
-  `∂s + J_t (∂t - (S_t - δ J_t))`.
-* `firstOrderJetCoeff_frame_eq_stationaryJetCoeff`: there, read in a frame equal to a loop of
-  frames, `D_u - c(s)` is the stationary cylinder operator `∂s + i (∂t - T_t)`.
+* `firstOrderJetCoeff_frame_eq_stationaryJetCoeff`: where the data, the map and the weight slope
+  are those of a stationary cylinder, read in a frame equal to a loop of frames, `D_u - c(s)` is
+  the stationary cylinder operator `∂s + i (∂t - T_t)`
+  (from `TauCeti.SymplecticForm.floerLinearizationCoeff_sub_smul_eq_of_eventuallyEq`).
 
 ## References
 
@@ -431,55 +430,6 @@ theorem exists_loop_isInvertible_jetOperator_stationaryJetCoeff (ω : Symplectic
     Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hT₁ hTω hTdet hp hpt⟩
 
 end EndModel
-
-section Point
-
-/-! ### The operator at a stationary point -/
-
-variable {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- At a point where the Floer data, the map and the weight slope are those of the stationary
-cylinder over an orbit `x` of an end Hamiltonian `H`, with almost complex structures `J_t` and
-slope `δ`, the zeroth-order part of `D_u - c(s)` is that of `∂s + J_t (∂t - (S_t - δ J_t))`,
-`S_t = dX_{H_t}(x(t))`, at `t = z.2`. -/
-theorem floerLinearizationCoeff_sub_smul_eq_of_eventuallyEq (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
-    {c : ℝ → ℝ} {Je : ℝ → V → AlmostComplexStructure V} {He : ℝ → V → ℝ} {xe : ℝ → V}
-    (hxe : ∀ t, HasDerivAt xe (ω.hamiltonianVectorField (He t) (xe t)) t) {δ : ℝ} {z : ℝ × ℝ}
-    (hJz : J z = Je z.2) (hKs : Ks z = 0) (hKt : Kt z = He z.2)
-    (hu : u =ᶠ[𝓝 z] fun w ↦ xe w.2) (hc : c z.1 = δ) :
-    ω.floerLinearizationCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u z -
-        c z.1 • ContinuousLinearMap.id ℝ V =
-      -(Je z.2 (xe z.2)).toLinearMap.toContinuousLinearMap.comp
-        (fderiv ℝ (ω.hamiltonianVectorField (He z.2)) (xe z.2) -
-          δ • (Je z.2 (xe z.2)).toLinearMap.toContinuousLinearMap) := by
-  -- The coefficient only sees the data at `z`, `u z` and `du(z)`, which are stationary.
-  have hcoeff : ω.floerLinearizationCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
-      Ks Kt u z = ω.floerLinearizationCoeff
-        (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ He w.2) (fun w ↦ xe w.2) z := by
-    rw [ω.floerLinearizationCoeff_congr_data u
-      (J' := fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (Ks' := fun _ _ ↦ 0)
-      (Kt' := fun w ↦ He w.2) (by simp only [hJz]) hKs hKt]
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    rw [floerLinearizationCoeff_apply, floerLinearizationCoeff_apply, hu.fderiv_eq,
-      hu.eq_of_nhds]
-  -- At the stationary cylinder, the zeroth-order part is `-J_t S_t`.
-  have hstat (v : V) : ω.floerLinearizationCoeff
-      (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ He w.2)
-        (fun w ↦ xe w.2) z v =
-      -Je z.2 (xe z.2) (fderiv ℝ (ω.hamiltonianVectorField (He z.2)) (xe z.2) v) := by
-    have h := congrArg (fun M ↦ M z (v, 0, 0)) (ω.floerJetCoeff_eq_stationaryJetCoeff Je He hxe)
-    simpa [floerJetCoeff_apply, Floer.stationaryJetCoeff_apply] using h
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [hcoeff, sub_apply, hstat, hc]
-  simp only [smul_apply, id_apply, comp_sub, comp_smulₛₗ, RingHom.id_apply, neg_sub, sub_apply,
-    ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
-    AlmostComplexStructure.apply_apply, smul_neg]
-  abel
-
-end Point
 
 section FramePoint
 
