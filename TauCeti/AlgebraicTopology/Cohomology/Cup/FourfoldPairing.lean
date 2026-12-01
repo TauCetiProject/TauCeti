@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.LinearAlgebra.BilinearForm.AlternatingFourForm
 
+import TauCeti.LinearAlgebra.Alternating.Basic
+
 /-!
 # Fourfold cup pairings of degree-one classes
 
@@ -114,38 +116,22 @@ private theorem singularCupPairing_singularCup_eq_zero_of_eq [Invertible (2 : k)
   let m := X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (λ_ (𝟙_ (ModuleCat.{w} k))).hom 1 1 2
     rfl
   let B := X.singularCupPairing k (p := 2) (q := 2) (n := 4) rfl μ
-  -- The pairing as a function `f` of four classes changes sign under the exchange of two
-  -- adjacent arguments, so it vanishes when two of its arguments agree.
-  set f := fun a b c d ↦ B (m a b) (m c d) with hf
-  have h01 (a b c d) : f b a c d = -f a b c d := by
-    simp only [hf, m, singularCup_one_one_comm a b, map_neg, LinearMap.neg_apply]
-  have h12 (a b c d) : f a c b d = -f a b c d := by
-    simp only [hf, B, m, singularCupPairing_apply]
-    rw [singularCup_singularCup_swap_middle a b c d]
+  -- As a function of the four classes, the pairing changes sign under each exchange of two
+  -- adjacent classes, and `2` is invertible.
+  refine TauCeti.apply_eq_zero_of_comp_swap_castSucc_succ_eq_neg (R := k)
+    (f := fun w ↦ B (m (w 0) (w 1)) (m (w 2) (w 3))) (fun w i ↦ ?_) hv hij
+  fin_cases i
+  -- The first two classes anticommute.
+  · change B (m (w 1) (w 0)) (m (w 2) (w 3)) = -B (m (w 0) (w 1)) (m (w 2) (w 3))
+    simp only [m, singularCup_one_one_comm (w 0) (w 1), map_neg, LinearMap.neg_apply]
+  -- Exchanging the middle two classes changes the sign of the product.
+  · change B (m (w 0) (w 2)) (m (w 1) (w 3)) = -B (m (w 0) (w 1)) (m (w 2) (w 3))
+    simp only [B, m, singularCupPairing_apply]
+    rw [singularCup_singularCup_swap_middle (w 0) (w 1) (w 2) (w 3)]
     simp
-  have h23 (a b c d) : f a b d c = -f a b c d := by
-    simp only [hf, m, singularCup_one_one_comm c d, map_neg]
-  -- Since `2` is invertible, an element `y` with `y = -y` vanishes.
-  have hneg {y : k} (h : y = -y) : y = 0 := by
-    have h2 : (2 : k) * y = 0 := by
-      rw [two_mul]
-      nth_rw 1 [h]
-      exact neg_add_cancel y
-    rwa [(isUnit_of_invertible (2 : k)).mul_right_eq_zero] at h2
-  have hz01 (a c d) : f a a c d = 0 := hneg (h01 a a c d)
-  have hz12 (a b d) : f a b b d = 0 := hneg (h12 a b b d)
-  have hz23 (a b c) : f a b c c = 0 := hneg (h23 a b c c)
-  have hz02 (a b d) : f a b a d = 0 := by rw [h12 a a b d, hz01, neg_zero]
-  have hz13 (a b c) : f a b c b = 0 := by rw [h23 a b b c, hz12, neg_zero]
-  have hz03 (a b c) : f a b c a = 0 := by rw [h23 a b a c, hz02, neg_zero]
-  -- The value at `v` is `f` at the four entries of `v`, by the definition of `f`.
-  change f (v 0) (v 1) (v 2) (v 3) = 0
-  fin_cases i <;> fin_cases j <;>
-    simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, Fin.reduceFinMk, ne_eq,
-      not_true_eq_false] at hv hij <;> rw [hv] <;>
-    first
-    | exact hz01 _ _ _ | exact hz12 _ _ _ | exact hz23 _ _ _
-    | exact hz02 _ _ _ | exact hz13 _ _ _ | exact hz03 _ _ _
+  -- The last two classes anticommute.
+  · change B (m (w 0) (w 1)) (m (w 3) (w 2)) = -B (m (w 0) (w 1)) (m (w 2) (w 3))
+    simp only [m, singularCup_one_one_comm (w 2) (w 3), map_neg]
 
 variable (X k) [Invertible (2 : k)]
   (μ : ((singularHomologyFunctor (ModuleCat.{w} k) 4).obj (𝟙_ (ModuleCat.{w} k))).obj X)
