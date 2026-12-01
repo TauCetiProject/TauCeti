@@ -127,14 +127,11 @@ theorem conjTranspose_mul_inv_mul_mul_mul_inv {m n R : Type*} [Fintype m] [Finty
     {A : Matrix m m R} {B b : Matrix n n R} {M : Matrix m n R}
     (hb : IsUnit b.det) (h : bᴴ * B * b = Mᴴ * A * M) :
     (M * b⁻¹)ᴴ * A * (M * b⁻¹) = B := by
-  have hbH : IsUnit bᴴ.det := by
-    rw [Matrix.det_conjTranspose]
-    exact hb.map (starRingEnd R)
-  calc (M * b⁻¹)ᴴ * A * (M * b⁻¹)
-      = (b⁻¹)ᴴ * (Mᴴ * A * M) * b⁻¹ := by simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = (bᴴ)⁻¹ * (bᴴ * B * b) * b⁻¹ := by rw [← h, Matrix.conjTranspose_nonsing_inv]
-    _ = B := by
-          simp only [Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hb, Matrix.mul_one]
-          rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hbH, Matrix.one_mul]
+  have hx := conjTranspose_inv_mul_mul_mul_inv_mul (A := B) (B := Mᴴ * A * M)
+    (x := (Matrix.isUnit_iff_isUnit_det b |>.mpr hb).unit)
+    (by simp only [IsUnit.unit_spec, star_eq_conjTranspose]; exact h)
+    (1 : Matrix n n R) (1 : Matrix n n R)
+  simpa only [IsUnit.unit_spec, Matrix.mul_one, conjTranspose_one, Matrix.one_mul,
+    conjTranspose_mul, Matrix.mul_assoc] using hx
 
 end Matrix
