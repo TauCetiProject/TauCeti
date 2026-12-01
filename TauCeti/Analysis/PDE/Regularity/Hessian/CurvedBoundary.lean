@@ -36,7 +36,9 @@ lower-order coefficients are bounded:
   charts flatten the boundary of a domain of class `C^{1,1}`;
 * `TauCeti.exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le`: the step
   shared with other classes of coefficients, which transports an estimate for the equation
-  satisfied by `u ∘ Φ` on the flat side back to `Ω`;
+  satisfied by `u ∘ Φ` on the flat side back to `Ω`, together with the measurability and bounds of
+  the lower-order coefficients of that equation
+  (`TauCeti.aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le`);
 * `TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_isChangeOfVariables`: the
   same estimate for a change of variables of order two, whose derivative is Lipschitz on compact
   subsets of its domain;
@@ -342,6 +344,57 @@ theorem exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le {
   exact le_mul_add_add_of_le_add hκ hκ' hL M'.coe_nonneg (norm_nonneg _) (norm_nonneg _)
     (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) hest hF hG hV hlhs
 
+/-- **The coefficients along a straightening chart.** Let `Φ` and `Ψ` be mutually inverse changes
+of variables of order one between `U'` and `U`, with `‖DΨ‖ ≤ L'` on `U` and `DΦ` Lipschitz with
+constant `M` on `U'`, such that `Φ` maps the part of `U'` in an open set `S` onto `Ω ∩ U`. Let `A`,
+`b` and `c₀` be measurable on `Ω`, with `‖A‖ ≤ Λ` on `Ω ∩ U` and `‖b‖ ≤ β`, `|c₀| ≤ γ` almost
+everywhere on `Ω`. Then on `S ∩ U'` the composition `A ∘ Φ` is measurable, the first-order
+coefficient of the equation of
+`TauCeti.ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq` for `u ∘ Φ` is
+measurable and bounded by `L' (β + n M L'² Λ)` almost everywhere, with `n` the size of the basis
+`e`, and `c₀ ∘ Φ` is measurable and bounded by `γ` almost everywhere. -/
+theorem aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le {ι : Type*} [Fintype ι]
+    (e : OrthonormalBasis ι ℝ F) {S : Opens F} (hΦ : IsChangeOfVariables 1 U' U Φ L c)
+    (hΦM : LipschitzOnWith M (fderiv ℝ Φ) U') (hΨ : IsChangeOfVariables 1 U U' Ψ L' c')
+    (hΨΦ : LeftInvOn Ψ Φ U') (himage : Φ '' ((S : Set F) ∩ U') = (Omega : Set F) ∩ U)
+    {A : F → F →L[ℝ] F} (hA : AEStronglyMeasurable A (mu.restrict Omega)) {Λ : ℝ}
+    (hAΛ : ∀ y ∈ (Omega : Set F) ∩ U, ‖A y‖ ≤ Λ) {b : F → F} {β : ℝ}
+    (hb : AEStronglyMeasurable b (mu.restrict Omega)) (hbβ : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ β)
+    {c₀ : F → ℝ} {γ : ℝ} (hc : AEStronglyMeasurable c₀ (mu.restrict Omega))
+    (hcγ : ∀ᵐ x ∂mu.restrict Omega, |c₀ x| ≤ γ) :
+    AEStronglyMeasurable (fun x => A (Φ x)) (mu.restrict (S ⊓ U' : Opens F)) ∧
+      AEStronglyMeasurable (fun x => fderiv ℝ Ψ (Φ x) (b (Φ x) - ∑ i, fderiv ℝ (fderiv ℝ Φ) x
+        (e i) (fderiv ℝ Ψ (Φ x) ((A (Φ x)).adjoint ((fderiv ℝ Ψ (Φ x)).adjoint (e i))))))
+        (mu.restrict (S ⊓ U' : Opens F)) ∧
+      (∀ᵐ x ∂mu.restrict (S ⊓ U' : Opens F),
+        ‖fderiv ℝ Ψ (Φ x) (b (Φ x) - ∑ i, fderiv ℝ (fderiv ℝ Φ) x (e i)
+          (fderiv ℝ Ψ (Φ x) ((A (Φ x)).adjoint ((fderiv ℝ Ψ (Φ x)).adjoint (e i)))))‖ ≤
+          L' * (β + Fintype.card ι * (M * (L' ^ 2 * Λ)))) ∧
+      AEStronglyMeasurable (fun x => c₀ (Φ x)) (mu.restrict (S ⊓ U' : Opens F)) ∧
+      ∀ᵐ x ∂mu.restrict (S ⊓ U' : Opens F), |c₀ (Φ x)| ≤ γ := by
+  have hΦ' := (hΦ.inf_of_image_eq hΨ hΨΦ himage).1
+  have hΩ'm : MeasurableSet ((S ⊓ U' : Opens F) : Set F) := (S ⊓ U').isOpen.measurableSet
+  have hD : ((Omega ⊓ U : Opens F) : Set F) ⊆ Omega := fun y hy => hy.1
+  -- Composition with `Φ` preserves almost-everywhere properties and measurability.
+  have hac : (mu.restrict ((S ⊓ U' : Opens F) : Set F)).map Φ ≪ mu.restrict (Omega : Set F) :=
+    (Measure.absolutelyContinuous_of_le_smul (hΦ'.map_restrict_le mu)).trans
+      (Measure.restrict_mono hD le_rfl).absolutelyContinuous
+  have hAΦ := (hA.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable
+  have hΦU : MapsTo Φ (S ⊓ U' : Opens F) U := fun x hx => (hΦ'.mapsTo hx).2
+  -- The right inverse `DΨ ∘ Φ` of `DΦ` is continuous on `S ∩ U'`, hence measurable there.
+  have hN : AEStronglyMeasurable (fun x => fderiv ℝ Ψ (Φ x)) (mu.restrict (S ⊓ U' : Opens F)) :=
+    ((hΨ.contDiffOn.continuousOn_fderiv_of_isOpen U.isOpen le_rfl).comp
+      (hΦ.differentiableOn.continuousOn.mono fun x (hx : x ∈ ((S ⊓ U' : Opens F) : Set F)) =>
+        hx.2) hΦU).aestronglyMeasurable hΩ'm
+  refine ⟨hAΦ, e.aestronglyMeasurable_apply_sub_sum hN hAΦ
+    ((hb.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable), ?_,
+    (hc.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable,
+    hΦ'.ae_comp (ae_restrict_of_ae_restrict_of_subset hD hcγ)⟩
+  filter_upwards [hΦ'.ae_comp (ae_restrict_of_ae_restrict_of_subset hD hbβ),
+    ae_restrict_mem hΩ'm] with x hx hxΩ'
+  exact e.norm_apply_sub_sum_le (hΨ.norm_fderiv_le _ (hΦU hxΩ'))
+    (norm_fderiv_le_of_lipschitzOn ℝ (U'.isOpen.mem_nhds hxΩ'.2) hΦM) (hAΛ _ (hΦ'.mapsTo hxΩ')) hx
+
 end Transport
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -393,34 +446,16 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback (hp : 1 < p) (hp_t
         C * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 v)‖ + ‖value 2 v‖) := by
   set Ω' : Opens (WithLp 2 (ℝ × E)) := normalHalfSpace (E := E) a ⊓ U'
   have hΩ'm : MeasurableSet (Ω' : Set (WithLp 2 (ℝ × E))) := Ω'.isOpen.measurableSet
-  have hΦ' := (hΦ.inf_of_image_eq hΨ hΨΦ himage).1
-  have hΦmaps := hΦ'.mapsTo
+  have hΦmaps := (hΦ.inf_of_image_eq hΨ hΨΦ himage).1.mapsTo
   have hΦc : ContinuousOn Φ U' := hΦ.differentiableOn.continuousOn
-  have hD : ((Omega ⊓ U : Opens (WithLp 2 (ℝ × E))) : Set (WithLp 2 (ℝ × E))) ⊆ Omega :=
-    fun y hy => hy.1
-  -- Composition with `Φ` preserves almost-everywhere properties and measurability.
-  have hac : (volume.restrict (Ω' : Set (WithLp 2 (ℝ × E)))).map Φ ≪
-      volume.restrict (Omega : Set (WithLp 2 (ℝ × E))) :=
-    (Measure.absolutelyContinuous_of_le_smul (hΦ'.map_restrict_le volume)).trans
-      (Measure.restrict_mono hD le_rfl).absolutelyContinuous
-  have hΦcΩ' : ContinuousOn Φ Ω' := hΦc.mono fun x hx => hx.2
-  have hΦU : MapsTo Φ Ω' U := fun x hx => (hΦmaps hx).2
-  have hAΦ := (hA.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable
-  have hA' := PDE.aestronglyMeasurable_comp_comp_adjoint hΨ hΩ'm hΦcΩ' hΦU hAΦ
-  -- The right inverse `DΨ ∘ Φ` of `DΦ` is continuous on `Ω'`, hence measurable there.
-  have hN : AEStronglyMeasurable (fun x => fderiv ℝ Ψ (Φ x))
-      (volume.restrict (Ω' : Set (WithLp 2 (ℝ × E)))) :=
-    ((hΨ.contDiffOn.continuousOn_fderiv_of_isOpen U.isOpen le_rfl).comp hΦcΩ'
-      hΦU).aestronglyMeasurable hΩ'm
-  have hb' := e.aestronglyMeasurable_apply_sub_sum (Φ := Φ) (A := A) (b := b) hN hAΦ
-    ((hb.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable)
+  obtain ⟨hAΦ, hb', hbβ', hc', hcγ'⟩ := aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le e
+    hΦ hΦM hΨ hΨΦ himage hA hAΛ hb hbβ hc hcγ
+  have hA' := PDE.aestronglyMeasurable_comp_comp_adjoint hΨ hΩ'm (hΦc.mono fun x hx => hx.2)
+    (fun x hx => (hΦmaps hx).2) hAΦ
   refine exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace hp hp_top a
-    (Omega := Ω') (U := U') (β := L' * (β + Fintype.card ι * (M * (L' ^ 2 * Λ))))
-    (by simp [Ω'])
+    (Omega := Ω') (U := U') (by simp [Ω'])
     (hK.image_of_continuousOn (hΨ.differentiableOn.continuousOn.mono hKU))
-    ((hΨ.mapsTo.mono_left hKU).image_subset)
-    hA' ?_ ?_ hb' ?_ ((hc.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable)
-    (hΦ'.ae_comp (ae_restrict_of_ae_restrict_of_subset hD hcγ))
+    ((hΨ.mapsTo.mono_left hKU).image_subset) hA' ?_ ?_ hb' hbβ' hc' hcγ'
   · rintro _ ⟨y, hy, rfl⟩
     have hyx : Φ (Ψ y) = y := hΦΨ (hKU hy)
     exact PDE.continuousWithinAt_comp_comp_adjoint hΨ
@@ -432,17 +467,12 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback (hp : 1 < p) (hp_t
       have h := ((hΦc.continuousAt (U'.isOpen.mem_nhds (hΨ.mapsTo (hKU hy)))).continuousWithinAt
         (s := Ω')).mem_closure_image hcl
       rw [hyx] at h
-      exact closure_mono (hΦmaps.image_subset.trans hD) h
+      exact closure_mono (hΦmaps.image_subset.trans fun y hy => hy.1) h
     obtain ⟨lam, hlam, hA₀⟩ := hell y hy hyΩ
     have h := PDE.nondivPullbackPrincipal_elliptic (A := A) hΦ hΨ hΨΦ hΦΨ (hΨ.mapsTo (hKU hy))
       hlam (by rw [hyx]; exact hA₀)
     simp only [PDE.nondivPullbackPrincipal_apply] at h
     exact ⟨_, h⟩
-  · filter_upwards [hΦ'.ae_comp (ae_restrict_of_ae_restrict_of_subset hD hbβ),
-      ae_restrict_mem hΩ'm] with x hx hxΩ'
-    exact e.norm_apply_sub_sum_le (hΨ.norm_fderiv_le _ (hΦmaps hxΩ').2)
-      (norm_fderiv_le_of_lipschitzOn ℝ (U'.isOpen.mem_nhds hxΩ'.2) hΦM)
-      (hAΛ _ (hΦmaps hxΩ')) hx
 
 /-- **The estimate for bounded principal coefficients.** The statement of
 `TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_lipschitzOnWith_fderiv`, under

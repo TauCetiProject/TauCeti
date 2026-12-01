@@ -139,43 +139,16 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback {p : ℝ≥0∞} [
             iteratedGradient 0 (lowerOrder 1 v) x⟫_ℝ + c₀ (Φ x) * value 2 v x = g x) →
       lpNorm (iteratedGradient 1 v) p (volume.restrict ((H ⊓ U' : Opens E) ∩ Ψ '' K)) ≤
         C₀ * (‖g‖ + ‖iteratedGradient 0 (lowerOrder 1 v)‖ + ‖value 2 v‖) := by
-  set e := EuclideanSpace.basisFun (Fin (n + 1)) ℝ
-  set Ω' : Opens E := H ⊓ U'
-  have hΩ'm : MeasurableSet (Ω' : Set E) := Ω'.isOpen.measurableSet
-  have hΦ' := (hΦ.inf_of_image_eq hΨ hΨΦ himage).1
-  have hΦc : ContinuousOn Φ U' := hΦ.differentiableOn.continuousOn
-  have hD : ((Omega ⊓ U : Opens E) : Set E) ⊆ Omega := fun y hy => hy.1
-  -- Composition with `Φ` preserves almost-everywhere properties and measurability.
-  have hac : (volume.restrict (Ω' : Set E)).map Φ ≪ volume.restrict (Omega : Set E) :=
-    (Measure.absolutelyContinuous_of_le_smul (hΦ'.map_restrict_le volume)).trans
-      (Measure.restrict_mono hD le_rfl).absolutelyContinuous
-  have hΦU : MapsTo Φ Ω' U := fun x hx => (hΦ'.mapsTo hx).2
-  have hAΦ := ((hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
-    (s := (Omega : Set E))).mono_ac hac).comp_aemeasurable hΦ'.aemeasurable
-  -- The right inverse `DΨ ∘ Φ` of `DΦ` is continuous on `Ω'`, hence measurable there.
-  have hN : AEStronglyMeasurable (fun x => fderiv ℝ Ψ (Φ x)) (volume.restrict (Ω' : Set E)) :=
-    ((hΨ.contDiffOn.continuousOn_fderiv_of_isOpen U.isOpen le_rfl).comp
-      (hΦc.mono fun x (hx : x ∈ (Ω' : Set E)) => hx.2) hΦU).aestronglyMeasurable hΩ'm
-  -- The first-order coefficient of the pulled-back equation is bounded.
-  have hbβ' : ∀ᵐ x ∂volume.restrict (Ω' : Set E),
-      ‖fderiv ℝ Ψ (Φ x) (b (Φ x) - ∑ i, fderiv ℝ (fderiv ℝ Φ) x (e i)
-        (fderiv ℝ Ψ (Φ x) ((A (Φ x)).adjoint ((fderiv ℝ Ψ (Φ x)).adjoint (e i)))))‖ ≤
-        L' * (β + Fintype.card (Fin (n + 1)) * (M * (L' ^ 2 * Λ))) := by
-    filter_upwards [hΦ'.ae_comp (ae_restrict_of_ae_restrict_of_subset hD hbβ),
-      ae_restrict_mem hΩ'm] with x hx hxΩ'
-    exact e.norm_apply_sub_sum_le (hΨ.norm_fderiv_le _ (hΦU hxΩ'))
-      (norm_fderiv_le_of_lipschitzOn ℝ (U'.isOpen.mem_nhds hxΩ'.2) hΦM) (hAΛ (Φ x)) hx
+  obtain ⟨-, hb', hbβ', hc', hcγ'⟩ := aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le
+    (EuclideanSpace.basisFun (Fin (n + 1)) ℝ) hΦ hΦM hΨ hΨΦ himage
+    hA.memBMO.locallyIntegrable.aestronglyMeasurable.restrict (fun y _ => hAΛ y) hb hbβ hc hcγ
   exact exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq hp hp_top
     (memVMO_nondivPullbackPrincipal hA (ae_of_all _ hAΛ) hΦL hmap hDΨ hDΨN) (by positivity)
-    (Omega := Ω') (U := U') hν hH (by simp [Ω'])
+    (Omega := H ⊓ U') (U := U') hν hH (by simp)
     (fun x hx => nondivPullbackPrincipal_mem_ellipticCLMSet hΦ hΨ hΨΦ hΦΨ hx hlam (hAΛ _)
       (hell _ (hΦ.mapsTo hx)))
     (hK.image_of_continuousOn (hΨ.differentiableOn.continuousOn.mono hKU))
-    ((hΨ.mapsTo.mono_left hKU).image_subset)
-    (e.aestronglyMeasurable_apply_sub_sum (Φ := Φ) (A := A) (b := b) hN hAΦ
-      ((hb.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable)) hbβ'
-    ((hc.mono_ac hac).comp_aemeasurable hΦ'.aemeasurable)
-    (hΦ'.ae_comp (ae_restrict_of_ae_restrict_of_subset hD hcγ))
+    ((hΨ.mapsTo.mono_left hKU).image_subset) hb' hbβ' hc' hcγ'
 
 /-- **The Calderón–Zygmund estimate near a boundary portion straightened by a `C^{1,1}` chart, for
 VMO coefficients.** Let `2 < p < ∞`, let `H = {x | t₀ < ⟪x, ν⟫}` with `ν ≠ 0` be a half-space of
