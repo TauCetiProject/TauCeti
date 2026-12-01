@@ -121,6 +121,11 @@ theorem projectiveMap_comp_mk' (f : R →+* S) :
   intro A
   simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, projectiveMap_mk]
 
+/-- Extension of scalars along a ring embedding is injective on projective special linear groups. -/
+theorem projectiveMap_injective {f : R →+* S} (hf : Function.Injective f) :
+    Function.Injective (projectiveMap n f) :=
+  (QuotientGroup.map_injective_iff _ _ _ _).2 (comap_center_map n f hf).le
+
 /-- Extension of scalars by the identity is the identity on projective special linear groups. -/
 @[simp]
 theorem projectiveMap_id :
