@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SpectralObject.Naturality
 public import TauCeti.Algebra.Homology.SpectralObject.StrongConvergence
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Hom
 
@@ -51,46 +50,27 @@ noncomputable def weaklyConvergingSpectralSequence (X : SpectralObject C EInt) (
   H := X.filteredAbutment
   V := (X.strongConvergenceOfHasConvergenceBounds I h).toConvergence.toWeakConvergence
 
+@[simp]
+lemma weaklyConvergingSpectralSequence_E (X : SpectralObject C EInt)
+    (h : ∀ n ∈ I, ∃ a b, X.HasConvergenceBounds n a b) :
+    (X.weaklyConvergingSpectralSequence I h).E = X.spectralSequence coreE₂Cohomological :=
+  rfl
+
+@[simp]
+lemma weaklyConvergingSpectralSequence_H (X : SpectralObject C EInt)
+    (h : ∀ n ∈ I, ∃ a b, X.HasConvergenceBounds n a b) :
+    (X.weaklyConvergingSpectralSequence I h).H = X.filteredAbutment :=
+  rfl
+
+/-- The comparison isomorphisms of `X.weaklyConvergingSpectralSequence I h` can be computed from
+any convergence bounds in the given degree. -/
+lemma weaklyConvergingSpectralSequence_V_comparison (X : SpectralObject C EInt)
+    (h : ∀ n ∈ I, ∃ a b, X.HasConvergenceBounds n a b) (pq : ℤ × ℤ) (hpq : pq.1 + pq.2 ∈ I)
+    {a b : ℤ} (hab : X.HasConvergenceBounds (pq.1 + pq.2) a b) :
+    (X.weaklyConvergingSpectralSequence I h).V.comparison pq hpq = hab.limitPageIsoGr pq rfl :=
+  strongConvergenceOfHasConvergenceBounds_comparison X I h pq hpq hab
+
 variable {X Y Z : SpectralObject C EInt}
-
-open ComposableArrows in
-/-- `EMap φ` on `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)` commutes with the identifications along `q = q'`. -/
-@[reassoc]
-private lemma EMap_comp_eqToHom (φ : X ⟶ Y) (n q q' : ℤ) (e : q = q') :
-    EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (coe_le_coe_add_one q))
-        (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤)) (n - 1) n (n + 1) (sub_add_cancel n 1)
-        rfl ≫ eqToHom (congrArg (fun q ↦ Y.EInfty q n) e) =
-      eqToHom (congrArg (fun q ↦ X.EInfty q n) e) ≫
-        EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ q')) (homOfLE (coe_le_coe_add_one q'))
-          (homOfLE (le_top : ((q' + 1 : ℤ) : EInt) ≤ ⊤)) (n - 1) n (n + 1)
-          (sub_add_cancel n 1) rfl := by
-  subst e
-  simp
-
-/-- The comparison isomorphisms `E_∞ ≅ gr` of the convergence structures of spectral objects with
-convergence bounds are natural in morphisms of spectral objects. -/
-private lemma limitPageMap_comp_limitPageIsoGr_hom (φ : X ⟶ Y) {n a b : ℤ}
-    (hX : X.HasConvergenceBounds n a b) (hY : Y.HasConvergenceBounds n a b) (pq : ℤ × ℤ)
-    (hn : n = pq.1 + pq.2) :
-    let := hX.hasLimitPageAt pq hn
-    let := hY.hasLimitPageAt pq hn
-    (spectralSequenceMap coreE₂Cohomological φ).limitPageMap pq ≫
-        (hY.limitPageIsoGr pq hn).hom =
-      (hX.limitPageIsoGr pq hn).hom ≫
-        (FilteredObject.gr pq.1).map ((filteredAbutmentFunctor n).map φ) := by
-  intro _ _
-  let r := max 2 (max (pq.2 - a + 2) (b - pq.2 + 1))
-  have hr : 2 ≤ r := le_max_left _ _
-  have ha : pq.2 - a + 2 ≤ r := by dsimp [r]; omega
-  have hb : b - pq.2 + 1 ≤ r := by dsimp [r]; omega
-  rw [hX.limitPageIsoGr_hom pq hn hr ha hb, hY.limitPageIsoGr_hom pq hn hr ha hb,
-    SpectralSequence.Hom.limitPageMap_comp_limitPageIsoPageX_hom_assoc _ pq r hr
-      (hX.stabilisesAt pq hn hr ha hb) (hY.stabilisesAt pq hn hr ha hb)]
-  simp only [Category.assoc, spectralSequenceMap_hom, spectralSequencePageMap_f,
-    eqToIso.hom]
-  rw [spectralSequencePageXToEInfty_naturality_assoc φ r hr pq n hn
-      (hX.isZero_H_add_one _ (by omega)) (hY.isZero_H_add_one _ (by omega)),
-    EMap_comp_eqToHom_assoc φ n pq.2 (n - pq.1) (by omega), EInftyIsoGr_hom_naturality]
 
 /-- The morphism of weakly converging spectral sequences induced by a morphism `φ : X ⟶ Y` of
 spectral objects with convergence bounds in degrees `I`: the morphism of spectral sequences
@@ -105,10 +85,9 @@ noncomputable def weaklyConvergingSpectralSequenceMap (φ : X ⟶ Y)
       obtain ⟨a, b, ha⟩ := hX _ hpq
       obtain ⟨a', b', hb⟩ := hY _ hpq
       obtain ⟨a'', b'', ha'', hb''⟩ := ha.exists_common hb
-      dsimp only [weaklyConvergingSpectralSequence]
-      rw [strongConvergenceOfHasConvergenceBounds_comparison X I hX pq hpq ha'',
-        strongConvergenceOfHasConvergenceBounds_comparison Y I hY pq hpq hb'']
-      exact limitPageMap_comp_limitPageIsoGr_hom φ ha'' hb'' pq rfl)
+      rw [weaklyConvergingSpectralSequence_V_comparison X hX pq hpq ha'',
+        weaklyConvergingSpectralSequence_V_comparison Y hY pq hpq hb'']
+      exact HasConvergenceBounds.limitPageMap_comp_limitPageIsoGr_hom φ ha'' hb'' pq rfl)
 
 @[simp]
 lemma weaklyConvergingSpectralSequenceMap_f (φ : X ⟶ Y)
