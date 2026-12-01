@@ -39,6 +39,7 @@ the same vertices with all `n + 1` durations equal to `γ.length / (n + 1)`
 * `TauCeti.brokenMoorePath_succ`: a broken Moore path is its first arc followed by the broken
   Moore path through the remaining points.
 * `TauCeti.length_brokenMoorePath`: its length is the sum of the durations.
+* `TauCeti.brokenMoorePath_const`: through a constant tuple it is a constant path.
 * `TauCeti.continuous_brokenMoorePath`: it depends continuously on the points and the durations.
 * `TauCeti.brokenMoorePath_apply_mul_add`: with all durations equal to `c`, at time `i * c + τ`
   the broken Moore path is on its `i`-th arc, at time `τ` of that arc.
@@ -194,6 +195,26 @@ theorem length_brokenMoorePath (n : ℕ) (q : Fin (n + 1) → X) (ℓ : Fin n �
   | succ n ih =>
     rw [brokenMoorePath_succ hρ n q ℓ h (forall_tail_mem h), MoorePath.length_trans,
       MoorePath.length_rescale, ih, Fin.sum_univ_succ, Fin.tail_def]
+
+/-- **The broken Moore path through a constant tuple** at `x` is the constant path at `x` of length
+the sum of the durations: the interpolating path from `x` to itself is constant. -/
+theorem brokenMoorePath_const (n : ℕ) {x : X} (hx : (x, x) ∈ U) (ℓ : Fin n → ℝ≥0) :
+    brokenMoorePath hρ n (fun _ ↦ x) ℓ (fun _ ↦ ⟨hx, fun _ ↦ rfl⟩) =
+      MoorePath.constOfLength x (∑ i, ℓ i) := by
+  refine MoorePath.ext (by rw [length_brokenMoorePath, MoorePath.length_constOfLength])
+    fun t ↦ ?_
+  rw [MoorePath.constOfLength_apply]
+  induction n generalizing t with
+  | zero => rw [brokenMoorePath_zero, MoorePath.refl_apply]
+  | succ n ih =>
+    rw [brokenMoorePath_succ hρ n _ ℓ (fun _ ↦ ⟨hx, fun _ ↦ rfl⟩)
+      (forall_tail_mem fun _ ↦ ⟨hx, fun _ ↦ rfl⟩)]
+    rcases le_total t (ℓ 0) with ht | ht
+    · rw [MoorePath.trans_apply_of_le _ _ _ (by rwa [MoorePath.length_rescale]),
+        MoorePath.rescale_apply, MoorePath.ofUnitPath_apply, hρ.apply_diag x hx,
+        ContinuousMap.const_apply]
+    · rw [MoorePath.trans_apply_of_length_le _ _ _ (by rwa [MoorePath.length_rescale])]
+      exact ih (Fin.tail ℓ) _
 
 /-- **Broken Moore paths depend continuously on their points and durations**, also where
 durations vanish. -/

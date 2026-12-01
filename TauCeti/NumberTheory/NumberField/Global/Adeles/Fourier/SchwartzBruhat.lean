@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Finite
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -53,6 +54,8 @@ At the real place `ψ` is `x ↦ exp (-2πix)`, so `ψ` is Tate's standard chara
 * `TauCeti.GlobalNumberFields.adeleTensor_mem_adeleSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.adeleSchwartzBruhat_eq_span`: tensors with test functions on `𝔸_f`
   are Schwartz–Bruhat, and span `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.exists_mem_adeleSchwartzBruhat_ne_zero`: some Schwartz–Bruhat
+  function does not vanish at `0`.
 * `TauCeti.GlobalNumberFields.integrable_of_mem_adeleSchwartzBruhat`: Schwartz–Bruhat functions
   are integrable.
 * `TauCeti.GlobalNumberFields.adeleFourier_adeleTensor`: the transform acts factorwise.
@@ -207,6 +210,13 @@ this is `𝓕 f (y) = f̂ (-y)`. -/
 def adeleFourier (f : 𝔸[K] → ℂ) : 𝔸[K] → ℂ :=
   VectorFourier.fourierIntegral (adeleAddChar K) (adeleHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) f
 
+/-- `adeleFourier` is `VectorFourier.fourierIntegral` for `adeleAddChar`, `adeleHaar` and the
+multiplication pairing. -/
+theorem adeleFourier_eq_fourierIntegral (f : 𝔸[K] → ℂ) :
+    adeleFourier K f =
+      VectorFourier.fourierIntegral (adeleAddChar K) (adeleHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) f :=
+  (rfl)
+
 theorem adeleFourier_apply (f : 𝔸[K] → ℂ) (y : 𝔸[K]) :
     adeleFourier K f y = ∫ x, adeleAddChar K (-(x * y)) • f x ∂adeleHaar K :=
   (rfl)
@@ -358,5 +368,24 @@ theorem adeleSchwartzBruhatFourier_bijective : Bijective (adeleSchwartzBruhatFou
     simp only [coe_adeleSchwartzBruhatFourier, adeleFourier_smul, Pi.smul_apply,
       adeleFourier_adeleFourier hg, neg_neg, Complex.real_smul, smul_eq_mul]
     field_simp
+
+variable (K) in
+/-- **`S(𝔸_K)` has a function not vanishing at `0`**: `φ ⊗ 1_Ô`, with `φ` a smooth compactly
+supported bump on the mixed space with `φ 0 = 1`. -/
+theorem exists_mem_adeleSchwartzBruhat_ne_zero :
+    ∃ f ∈ adeleSchwartzBruhat K, f 0 ≠ 0 := by
+  classical
+  obtain ⟨u, -, hu, hsm, -, hu0⟩ := exists_contDiff_tsupport_subset (n := ⊤)
+    (Filter.univ_mem (f := nhds (0 : mixedSpace K)))
+  let φ : 𝓢(mixedSpace K, ℂ) :=
+    (hu.comp_left (g := Complex.ofRealCLM) rfl).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hsm)
+  let L : OpenAddSubgroup 𝔸f :=
+    ⟨(FiniteAdeleRing.integralAdeles (𝓞 K) K).toSubring.toAddSubgroup,
+      FiniteAdeleRing.isOpen_integralAdeles (𝓞 K) K⟩
+  refine ⟨_, adeleTensor_indicator_mem_adeleSchwartzBruhat φ (L := L)
+    FiniteAdeleRing.isCompact_integralAdeles 0, ?_⟩
+  rw [adeleTensor_apply, Prod.fst_zero, Prod.snd_zero, map_zero, sub_zero,
+    Set.indicator_of_mem (show (0 : 𝔸f) ∈ (L : Set 𝔸f) from zero_mem L)]
+  simp [φ, hu0]
 
 end TauCeti.GlobalNumberFields

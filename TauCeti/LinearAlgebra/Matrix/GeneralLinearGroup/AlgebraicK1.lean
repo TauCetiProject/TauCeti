@@ -363,7 +363,7 @@ theorem not_injective_ofUnits_matrix [Nontrivial ι] [Nontrivial A] :
     · rw [coe_transvectionUnit_eq_one_add_single, single_mul_single_same, one_mul]
     · exact single_mul_single_of_ne (h := hij.symm) ..
   have hentry := congr_arg (fun g : GL ι A ↦ (g : Matrix ι ι A) i j) hone
-  simp [coe_transvectionUnit_eq_one_add_single, hij] at hentry
+  simp [hij] at hentry
 
 /-! ## The zero ring -/
 
