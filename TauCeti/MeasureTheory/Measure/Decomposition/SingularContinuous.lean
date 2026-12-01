@@ -33,6 +33,8 @@ pure point, absolutely continuous and singular continuous spectral types.
 
 * `MeasureTheory.Measure.not_isAtom_singularContinuousPart`: the singular continuous part of a
   σ-finite measure on a countably separated space has no atoms.
+* `MeasureTheory.Measure.singularContinuousPart_eq_restrict_singularPart`: it is the restriction
+  of the singular part to the points of zero singleton mass.
 * `MeasureTheory.Measure.atomicPart_add_withDensity_rnDeriv_add_singularContinuousPart`: the
   pure point, absolutely continuous and singular continuous split.
 * `eq_atomicPart_and_eq_withDensity_rnDeriv_and_eq_singularContinuousPart_of_eq_add` (in
@@ -140,6 +142,14 @@ theorem singularContinuousPart_eq_singularPart [NullSingletonClass μ] (ν : Mea
     singularContinuousPart μ ν = μ.singularPart ν := by
   have : (positiveSingletons μ)ᶜ = univ := eq_univ_of_forall fun x ↦ by simp
   rw [singularContinuousPart_def, diffusePart_def, this, restrict_univ]
+
+/-- The singular continuous part is the restriction of the singular part to the points of zero
+singleton mass. -/
+theorem singularContinuousPart_eq_restrict_singularPart [MeasurableSingletonClass X]
+    (μ ν : Measure X) [SFinite μ] [HaveLebesgueDecomposition μ ν] :
+    singularContinuousPart μ ν = (μ.singularPart ν).restrict (positiveSingletons μ)ᶜ := by
+  rw [singularContinuousPart_def, diffusePart_def,
+    singularPart_restrict μ ν (measurableSet_positiveSingletons μ).compl]
 
 /-- The singular continuous part of a σ-finite measure on a countably separated space has no
 atoms. -/
