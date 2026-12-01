@@ -259,6 +259,23 @@ theorem MDifferentiableAt.tmul_section
     MDifferentiableAt IM (IB.prod 𝓘(𝕜, PF₁F₂))
       (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) x := by
   rw [← mdifferentiableWithinAt_univ] at hv hw ⊢; exact hv.tmul_section hw
+
+/-- The pointwise pure tensor of two sections along `b` that are differentiable on `s` is
+differentiable on `s`. -/
+theorem MDifferentiableOn.tmul_section
+    (hv : MDifferentiableOn IM (IB.prod 𝓘(𝕜, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) s)
+    (hw : MDifferentiableOn IM (IB.prod 𝓘(𝕜, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) s) :
+    MDifferentiableOn IM (IB.prod 𝓘(𝕜, PF₁F₂))
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) s :=
+  fun m hm ↦ (hv m hm).tmul_section (hw m hm)
+
+/-- The pointwise pure tensor of two differentiable sections along `b` is differentiable. -/
+theorem MDifferentiable.tmul_section
+    (hv : MDifferentiable IM (IB.prod 𝓘(𝕜, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)))
+    (hw : MDifferentiable IM (IB.prod 𝓘(𝕜, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m))) :
+    MDifferentiable IM (IB.prod 𝓘(𝕜, PF₁F₂))
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) :=
+  fun m ↦ (hv m).tmul_section (hw m)
 end PureTensorSmooth
 
 namespace TauCeti
