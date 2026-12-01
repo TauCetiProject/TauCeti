@@ -234,7 +234,7 @@ namespace TauCeti
 variable {O A G σ : Type*} [CommRing O] [CommRing A] [Algebra O A] [Monoid G] [Fintype σ]
   [DecidableEq σ]
 
-/-- **Amitsur's theorem for the image of a group algebra.** If the characteristic polynomial of
+/-- **Amitsur's theorem for the image of a monoid algebra.** If the characteristic polynomial of
 every `U g` has its coefficients in the subalgebra `S`, then so has the characteristic polynomial
 of the image of every element of the monoid algebra `O[G]`. -/
 theorem charpoly_coeff_lift_mem {S : Subalgebra O A} {U : G →* Matrix σ σ A}

@@ -28,7 +28,8 @@ indexed by the elements of `s`. Applying a ring homomorphism to every coefficien
 supported vectors commutes with linear combinations of such vectors, and a semilinear map sends a
 linear combination to the combination of the images with the twisted coefficients. A submodule
 contains every linear combination of its members, over any scalars acting through its own, and a
-linear combination of functions is evaluated pointwise.
+linear combination of functions is evaluated pointwise, so that a submodule of functions containing
+the families `x ↦ F x (v x i)` contains those of their linear combinations.
 
 ## Main statements
 
@@ -40,6 +41,8 @@ linear combination of functions is evaluated pointwise.
   its members, when `R` acts on the module through `S`.
 * `Finsupp.linearCombination_pi_apply`: a linear combination of functions, evaluated at `y`, is
   the linear combination of their values at `y`.
+* `Submodule.pi_linearCombination_mem`: a submodule of functions containing the families
+  `x ↦ F x (v x i)` contains `x ↦ F x (∑ᵢ lᵢ • v x i)`.
 * `List.sum_map_eq_linearCombination`: `(l.map v).sum` is the linear combination of `v` with the
   letter counts of `l` as coefficients.
 * `Finsupp.linearCombination_eq_sum_coe_of_support_subset`: if `a` is supported in `s`, then
@@ -138,6 +141,18 @@ theorem _root_.Finsupp.linearCombination_pi_apply {Y : Type*} (v : ι → Y → 
     (y : Y) :
     Finsupp.linearCombination R v l y = Finsupp.linearCombination R (fun i ↦ v i y) l :=
   Finsupp.apply_linearCombination R (LinearMap.proj (φ := fun _ : Y ↦ M) y) v l
+
+/-- A submodule of functions `Y → N` that contains the families `x ↦ F x (v x i)`, for linear maps
+`F x : M → N`, contains the family `x ↦ F x (∑ᵢ lᵢ • v x i)` of every `R`-linear combination. -/
+theorem _root_.Submodule.pi_linearCombination_mem {Y N S : Type*} [AddCommMonoid N] [Module R N]
+    [Semiring S] [Module S (Y → N)] [SMul R S] [IsScalarTower R S (Y → N)]
+    (p : Submodule S (Y → N)) (F : Y → M →ₗ[R] N) {v : Y → ι → M}
+    (hv : ∀ i, (fun x ↦ F x (v x i)) ∈ p) (l : ι →₀ R) :
+    (fun x ↦ F x (Finsupp.linearCombination R (v x) l)) ∈ p := by
+  convert p.linearCombination_mem hv l using 1
+  funext x
+  rw [Finsupp.linearCombination_pi_apply]
+  exact Finsupp.apply_linearCombination R (F x) (v x) l
 
 end
 

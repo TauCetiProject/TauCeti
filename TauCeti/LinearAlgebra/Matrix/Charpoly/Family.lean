@@ -25,10 +25,19 @@ those of the images `u_x(w)` of every element `w` of the monoid algebra `O[G]`
 
 The proof applies Amitsur's theorem for the image of a monoid algebra
 (`TauCeti.charpoly_coeff_lift_mem`) to the family of the `u_x` as one representation by matrices
-over the product ring `Y → B`, whose characteristic polynomials are the families of the
-componentwise characteristic polynomials.
+over the product ring `Y → B` (`TauCeti.familyMatrixRep`), whose characteristic polynomials are
+the families of the componentwise characteristic polynomials
+(`TauCeti.charpoly_coeff_lift_familyMatrixRep`).
+
+## Main definitions
+
+* `TauCeti.familyMatrixRep`: the family of the `u_x` as one representation of `G` by matrices
+  over `Y → B`.
 
 ## Main results
+
+* `TauCeti.charpoly_coeff_lift_familyMatrixRep`: the characteristic polynomials of
+  `familyMatrixRep u` are the families of the characteristic polynomials of the `u_x(w)`.
 
 * `TauCeti.algebraMap_charpoly_coeff_lift_mem`,
   `TauCeti.algebraMap_det_linearCombination_sub_one_mem`: the
@@ -54,26 +63,46 @@ variable {O L B Y G σ : Type*} [CommRing O] [CommRing L] [Algebra O L] [CommRin
   [Algebra O B] [IsScalarTower O L B] [Fintype σ] [DecidableEq σ] [Monoid G]
   {S : Subalgebra O (Y → B)}
 
-/-- The family `x ↦ U_x` of matrices, with entries mapped to `B`, as one representation of `G` by
-matrices over the families `Y → B`. -/
-private noncomputable def familyRep (u : Y → G →* Matrix σ σ L) :
+/-- The family `x ↦ u_x` of matrix representations, with entries mapped to `B`, as one
+representation of `G` by matrices over the families `Y → B`. -/
+noncomputable def familyMatrixRep (u : Y → G →* Matrix σ σ L) :
     G →* Matrix σ σ (Y → B) :=
   (Matrix.piRingEquiv.symm : _ ≃+* Matrix σ σ (Y → B)).toMonoidHom.comp
     (MonoidHom.pi fun x ↦ ((algebraMap L B).mapMatrix : Matrix σ σ L →+* _).toMonoidHom.comp (u x))
 
-private theorem familyRep_apply (u : Y → G →* Matrix σ σ L) (g : G) (i j : σ) (x : Y) :
-    familyRep (B := B) u g i j x = algebraMap L B (u x g i j) :=
-  rfl
+/-- The entries of `familyMatrixRep u g` are, at each `x`, those of `u_x(g)` mapped to `B`. -/
+theorem familyMatrixRep_apply (u : Y → G →* Matrix σ σ L) (g : G) (i j : σ) (x : Y) :
+    familyMatrixRep (B := B) u g i j x = algebraMap L B (u x g i j) :=
+  (rfl)
 
-private theorem lift_familyRep_apply (u : Y → G →* Matrix σ σ L) (w : MonoidAlgebra O G)
+/-- The entries of the image of `w ∈ O[G]` under `familyMatrixRep u` are, at each `x`, those of
+`u_x(w)` mapped to `B`. -/
+theorem lift_familyMatrixRep_apply (u : Y → G →* Matrix σ σ L) (w : MonoidAlgebra O G)
     (i j : σ) (x : Y) :
-    MonoidAlgebra.lift O _ G (familyRep (B := B) u) w i j x =
+    MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w i j x =
       algebraMap L B (MonoidAlgebra.lift O _ G (u x) w i j) := by
   have hC (b : O) (l : L) : algebraMap L B (b • l) = b • algebraMap L B l := by
     simp only [Algebra.smul_def, map_mul, IsScalarTower.algebraMap_apply O L B]
   induction w using MonoidAlgebra.induction with
   | zero => simp
-  | single_add a b f _ _ ih => simp [ih, familyRep_apply, hC]
+  | single_add a b f _ _ ih => simp [ih, familyMatrixRep_apply, hC]
+
+/-- The characteristic polynomial of the image of `w ∈ O[G]` under `familyMatrixRep u` is the
+family of the characteristic polynomials of the `u_x(w)`, mapped to `B`. -/
+theorem charpoly_coeff_lift_familyMatrixRep (u : Y → G →* Matrix σ σ L)
+    (w : MonoidAlgebra O G) (n : ℕ) :
+    (MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w).charpoly.coeff n =
+      fun x ↦ algebraMap L B ((MonoidAlgebra.lift O _ G (u x) w).charpoly.coeff n) := by
+  funext x
+  have hmap : (MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w).map
+      (Pi.evalRingHom _ x) = (MonoidAlgebra.lift O _ G (u x) w).map (algebraMap L B) :=
+    Matrix.ext fun i j ↦ lift_familyMatrixRep_apply u w i j x
+  calc (MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w).charpoly.coeff n x
+      = Pi.evalRingHom _ x
+          ((MonoidAlgebra.lift O _ G (familyMatrixRep (B := B) u) w).charpoly.coeff n) :=
+        (Pi.evalRingHom_apply _ _ _).symm
+    _ = _ := by rw [← Polynomial.coeff_map, ← charpoly_map, hmap, charpoly_map,
+        Polynomial.coeff_map]
 
 /-- If `S` contains the families of the coefficients of the characteristic polynomials of the
 `u_x(g)`, mapped to `B`, then it contains those of the image `u_x(w)` of every element
@@ -82,24 +111,9 @@ theorem algebraMap_charpoly_coeff_lift_mem (u : Y → G →* Matrix σ σ L)
     (hS : ∀ g n, (fun x ↦ algebraMap L B ((u x g).charpoly.coeff n)) ∈ S)
     (w : MonoidAlgebra O G) (n : ℕ) :
     (fun x ↦ algebraMap L B ((MonoidAlgebra.lift O _ G (u x) w).charpoly.coeff n)) ∈ S := by
-  -- The characteristic polynomial of a matrix over the product ring `Y → B` is the family
-  -- of the characteristic polynomials of its components.
-  have hcomp (w : MonoidAlgebra O G) (n : ℕ) :
-      (MonoidAlgebra.lift O _ G (familyRep (B := B) u) w).charpoly.coeff n =
-        fun x ↦ algebraMap L B ((MonoidAlgebra.lift O _ G (u x) w).charpoly.coeff n) := by
-    funext x
-    have hmap : (MonoidAlgebra.lift O _ G (familyRep (B := B) u) w).map (Pi.evalRingHom _ x) =
-        (MonoidAlgebra.lift O _ G (u x) w).map (algebraMap L B) :=
-      Matrix.ext fun i j ↦ lift_familyRep_apply u w i j x
-    calc (MonoidAlgebra.lift O _ G (familyRep (B := B) u) w).charpoly.coeff n x
-        = Pi.evalRingHom _ x
-            ((MonoidAlgebra.lift O _ G (familyRep (B := B) u) w).charpoly.coeff n) :=
-          (Pi.evalRingHom_apply _ _ _).symm
-      _ = _ := by rw [← Polynomial.coeff_map, ← charpoly_map, hmap, charpoly_map,
-          Polynomial.coeff_map]
-  rw [← hcomp]
+  rw [← charpoly_coeff_lift_familyMatrixRep]
   refine charpoly_coeff_lift_mem (fun g k ↦ ?_) w n
-  have h := hcomp (MonoidAlgebra.of O G g) k
+  have h := charpoly_coeff_lift_familyMatrixRep (B := B) u (MonoidAlgebra.of O G g) k
   simp only [MonoidAlgebra.lift_of] at h
   rw [h]
   exact hS g k

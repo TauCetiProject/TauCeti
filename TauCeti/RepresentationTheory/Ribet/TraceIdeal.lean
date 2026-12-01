@@ -30,9 +30,10 @@ polynomials over `L` in variables `X_j` (`j ∈ J`): an `O`-subalgebra `S` of `Y
   of `p` and of the ties `τ_i - 1 - X_{k(i)} ε_{k(i)}(φ_i) (φ_i - 1)` against every group
   element.
 * For functions `β_i : Y → L`, a set `𝓧 ⊆ Y`, a point `π ∈ 𝓧` and `c ∈ L`, an element `f ∈ S` is a
-  **common Ribet element** (`TauCeti.IsCommonRibetElement`) if the constant families `β_i` lie in
-  `S` and vanish on `𝓧`, every `f · β_i` lies in `𝒥`, `f` has at every `x ∈ 𝓧` coefficient `0` at
-  every monomial properly dividing `∏_j X_j`, and `f(π)` has coefficient `c` at `∏_j X_j`.
+  **common Ribet element** (`TauCeti.IsCommonRibetElement`) if the families `x ↦ C (β_i x)` of
+  constant polynomials lie in `S`, the `β_i` vanish on `𝓧`, every `f · β_i` lies in `𝒥`, `f` has
+  at every `x ∈ 𝓧` coefficient `0` at every monomial properly dividing `∏_j X_j`, and `f(π)` has
+  coefficient `c` at `∏_j X_j`.
 
 The families `β` of interest are the determinants `x ↦ det (∑_g ω_g (u_x(g) - 1))`. They lie in
 `S` as soon as `S` contains the coefficients of the characteristic polynomials of the `u_x(g)`
@@ -121,11 +122,8 @@ theorem C_smul_trace_linearCombination_mem (h : IsTraceIdeal 𝒥 u p τ φ k ε
       (p • Matrix.traceLinearMap σ O L)
   have hF (x : Y) (M : Matrix σ σ L) : F x M = MvPolynomial.C (p • M.trace) := by
     simp [F, MvPolynomial.algebraMap_eq]
-  convert 𝒥.linearCombination_mem (v := fun g x ↦ F x (u x g))
-    (fun g ↦ by simpa [hF] using h.C_smul_trace_mem g) θ using 1
-  funext x
-  rw [Finsupp.linearCombination_pi_apply, ← hF x]
-  exact Finsupp.apply_linearCombination O (F x) (u x) θ
+  simpa only [hF] using
+    𝒥.pi_linearCombination_mem F (fun g ↦ by simpa [hF] using h.C_smul_trace_mem g) θ
 
 /-- A trace ideal contains the families of the traces of the ties against every
 `∑_g θ_g • u x g`, for finitely supported `θ`. -/
@@ -144,21 +142,19 @@ theorem tie_linearCombination_mem (h : IsTraceIdeal 𝒥 u p τ φ k ε) (θ : G
       MvPolynomial.X (k i) * MvPolynomial.C ((Polynomial.aeval (u x (φ i))
         ((Polynomial.X - 1) * ε (k i)) * M).trace) := by
     simp [F, MvPolynomial.algebraMap_eq, mul_assoc]
-  convert 𝒥.linearCombination_mem (v := fun g x ↦ F x (u x g))
-    (fun g ↦ by simpa [hF] using h.tie_mem g i) θ using 1
-  funext x
-  rw [Finsupp.linearCombination_pi_apply, ← hF x]
-  exact Finsupp.apply_linearCombination O (F x) (u x) θ
+  simpa only [hF] using
+    𝒥.pi_linearCombination_mem F (fun g ↦ by simpa [hF] using h.tie_mem g i) θ
 
 end IsTraceIdeal
 
 /-- `f ∈ S` is a **common Ribet element** for the functions `β i : Y → L` at the point `π` of
-`𝓧 ⊆ Y`, with coefficient `c`: the constant families `β i` lie in `S` and vanish on `𝓧`, every
-`f * β i` lies in `𝒥`, at every `x ∈ 𝓧` the polynomial `f x` has coefficient `0` at every monomial
-properly dividing `∏ j, X j`, and `f π` has coefficient `c` at `∏ j, X j`. -/
+`𝓧 ⊆ Y`, with coefficient `c`: the families `x ↦ C (β i x)` of constant polynomials lie in `S`,
+the `β i` vanish on `𝓧`, every `f * β i` lies in `𝒥`, at every `x ∈ 𝓧` the polynomial `f x` has
+coefficient `0` at every monomial properly dividing `∏ j, X j`, and `f π` has coefficient `c` at
+`∏ j, X j`. -/
 structure IsCommonRibetElement [Fintype J] (𝒥 : Submodule S (Y → MvPolynomial J L)) {I : Type*}
     (β : I → Y → L) {𝓧 : Set Y} (π : 𝓧) (c : L) (f : S) : Prop where
-  /-- The constant families `β i` lie in `S`. -/
+  /-- The families `x ↦ C (β i x)` of constant polynomials lie in `S`. -/
   C_mem (i : I) : (fun x ↦ MvPolynomial.C (β i x)) ∈ S
   /-- The functions `β i` vanish on `𝓧`. -/
   eq_zero (i : I) (x : 𝓧) : β i x = 0
