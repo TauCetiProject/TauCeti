@@ -1,0 +1,801 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+public import Mathlib.Combinatorics.SimpleGraph.Girth
+public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
+public import Mathlib.Logic.Equiv.Bool
+
+import Mathlib.Tactic.Ring
+import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Metric
+
+/-!
+# Generalized polygons, their orders, and generalized quadrangles
+
+A **generalized `m`-gon** (`m ≥ 2`) is a connected bipartite simple graph of diameter `m` and
+extended girth `2m`. In such a graph, any two paths between the same endpoints whose lengths sum
+to less than `2m` must coincide, and distances between vertices parity-match a two-colouring.
+
+A generalized polygon is **thick** if every vertex has degree at least `3`, and has **order
+`(s, t)`** with respect to a `Bool`-colouring `c` (viewing vertices of colour `false` as points
+and vertices of colour `true` as lines) if every line has degree `s + 1` and every point has
+degree `t + 1`. The **point graph** (`b = false`, or the point graph of the dual when `b = true`)
+joins distinct vertices of one colour at graph distance `2`.
+
+## Main definitions
+
+* `SimpleGraph.IsGeneralizedPolygon G m`: a connected `2`-colourable graph with `2 ≤ m`,
+  diameter `m`, and extended girth `2m`.
+* `SimpleGraph.IsThick G`: every vertex has degree at least `3`.
+* `SimpleGraph.HasOrder G c s t`: lines (`c v = true`) have degree `s + 1` and points
+  (`c v = false`) have degree `t + 1`.
+* `SimpleGraph.pointGraph G c b`: the graph on `{v // c v = b}` joining vertices at distance `2`.
+
+## Main results
+
+* `SimpleGraph.IsGeneralizedPolygon.exists_hasOrder`: every thick generalized `m`-gon has an
+  order `(s, t)` for any `Bool`-colouring, with `s = t` when `m` is odd.
+* `SimpleGraph.IsGeneralizedPolygon.isSRGWith_pointGraph`: the point graph of a finite generalized
+  quadrangle (`m = 4`) of order `(s, t)` is strongly regular with parameters
+  `((s + 1) * (s * t + 1), s * (t + 1), s - 1, t + 1)`.
+* `SimpleGraph.IsGeneralizedPolygon.completeBipartiteGraph`: complete bipartite graphs with at
+  least two vertices on each side are generalized `2`-gons.
+
+## References
+
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012,
+  §9.6, pp. 129–131 (Proposition 9.6.1 and Theorem 9.6.2).
+* C. Godsil and G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
+  2001, §5.6, p. 84 and §10.8, Lemma 10.8.1, p. 235.
+-/
+
+public section
+
+open Finset
+
+namespace SimpleGraph
+
+variable {V : Type*} (G : SimpleGraph V)
+
+/-- A **generalized `m`-gon**, as a bipartite graph: connected, `2`-colourable, of diameter `m`
+and extended girth `2m`, with `m ≥ 2`. -/
+structure IsGeneralizedPolygon (m : ℕ) : Prop where
+  two_le : 2 ≤ m
+  connected : G.Connected
+  colorable : G.Colorable 2
+  diam_eq : G.diam = m
+  egirth_eq : G.egirth = (2 * m : ℕ)
+
+section OrderAndPointGraph
+
+variable [∀ v, Fintype (G.neighborSet v)]
+
+/-- A locally finite graph is **thick** when every vertex has degree at least `3`. -/
+def IsThick : Prop := ∀ v, 3 ≤ G.degree v
+
+/-- A `Bool`-colouring has **order `(s, t)`** when lines (colour `true`) have degree `s + 1` and
+points (colour `false`) have degree `t + 1`. -/
+def HasOrder (c : G.Coloring Bool) (s t : ℕ) : Prop :=
+  ∀ v, G.degree v = if c v then s + 1 else t + 1
+
+end OrderAndPointGraph
+
+/-- The **point graph** (`b = false`, or the point graph of the dual when `b = true`): the
+vertices of one colour, adjacent when at distance `2` in `G`. -/
+noncomputable def pointGraph (c : G.Coloring Bool) (b : Bool) : SimpleGraph {v // c v = b} :=
+  SimpleGraph.fromRel fun x y ↦ G.dist x y = 2
+
+/-- Adjacency in a point graph is decidable when vertex equality is decidable. -/
+noncomputable instance instDecidableRelPointGraph [DecidableEq V] (c : G.Coloring Bool)
+    (b : Bool) : DecidableRel (G.pointGraph c b).Adj :=
+  fun x y ↦ inferInstanceAs (Decidable (x ≠ y ∧ (G.dist x y = 2 ∨ G.dist y x = 2)))
+
+variable {G}
+
+/-- Two vertices of the same colour are adjacent in the point graph iff their distance in `G` is
+`2`. -/
+@[simp]
+theorem pointGraph_adj (c : G.Coloring Bool) (b : Bool) {x y : {v // c v = b}} :
+    (G.pointGraph c b).Adj x y ↔ G.dist x.val y.val = 2 := by
+  simp only [pointGraph, fromRel_adj, dist_comm, or_self, and_iff_right_iff_imp]
+  rintro h rfl
+  simp at h
+
+/-- Exchanging `false` and `true` in a `Bool`-colouring yields an isomorphic point graph for the
+complementary colour. -/
+@[expose, simps -isSimp apply_coe symm_apply_coe]
+noncomputable def pointGraphBoolNotIso (c : G.Coloring Bool) (b : Bool) :
+    G.pointGraph (G.recolorOfEquiv Equiv.boolNot c) (!b) ≃g G.pointGraph c b where
+  toFun x := ⟨x.val, by simpa using x.property⟩
+  invFun x := ⟨x.val, by simp [x.property]⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := by
+    intro x y
+    simp only [pointGraph_adj]
+    rfl
+
+/-- A locally finite graph is thick iff every vertex has degree at least `3`. -/
+theorem isThick_iff [∀ v, Fintype (G.neighborSet v)] :
+    G.IsThick ↔ ∀ v, 3 ≤ G.degree v :=
+  Iff.rfl
+
+/-- Every vertex in a thick graph has degree at least `3`. -/
+theorem IsThick.three_le_degree [∀ v, Fintype (G.neighborSet v)] (hT : G.IsThick) (v : V) :
+    3 ≤ G.degree v :=
+  hT v
+
+/-- Every vertex in a thick graph has degree at least `2`. -/
+theorem IsThick.two_le_degree [∀ v, Fintype (G.neighborSet v)] (hT : G.IsThick) (v : V) :
+    2 ≤ G.degree v :=
+  le_trans (by decide) (hT.three_le_degree v)
+
+/-- A vertex of colour `true` in a colouring of order `(s, t)` has degree `s + 1`. -/
+theorem HasOrder.degree_eq_of_true [∀ v, Fintype (G.neighborSet v)] {c : G.Coloring Bool} {s t : ℕ}
+    (hc : G.HasOrder c s t) {v : V} (hv : c v = true) : G.degree v = s + 1 := by
+  simpa [hv] using hc v
+
+/-- A vertex of colour `false` in a colouring of order `(s, t)` has degree `t + 1`. -/
+theorem HasOrder.degree_eq_of_false [∀ v, Fintype (G.neighborSet v)] {c : G.Coloring Bool}
+    {s t : ℕ} (hc : G.HasOrder c s t) {v : V} (hv : c v = false) : G.degree v = t + 1 := by
+  simpa [hv] using hc v
+
+/-- A `Bool`-colouring has order `(s, t)` iff every `true`-vertex has degree `s + 1` and every
+`false`-vertex has degree `t + 1`. -/
+theorem hasOrder_iff [∀ v, Fintype (G.neighborSet v)] {c : G.Coloring Bool} {s t : ℕ} :
+    G.HasOrder c s t ↔
+      (∀ v, c v = true → G.degree v = s + 1) ∧ (∀ v, c v = false → G.degree v = t + 1) := by
+  refine ⟨fun hc ↦ ⟨fun _ hv ↦ hc.degree_eq_of_true hv, fun _ hv ↦ hc.degree_eq_of_false hv⟩,
+    fun ⟨ht, hf⟩ v ↦ ?_⟩
+  cases hv : c v
+  · simpa using hf v hv
+  · simpa using ht v hv
+
+/-- Exchanging the two colours of a `Bool`-colouring of order `(s, t)` gives order `(t, s)`. -/
+theorem HasOrder.recolorOfEquiv_boolNot [∀ v, Fintype (G.neighborSet v)] {c : G.Coloring Bool}
+    {s t : ℕ} (hc : G.HasOrder c s t) :
+    G.HasOrder (G.recolorOfEquiv Equiv.boolNot c) t s := by
+  intro v
+  cases hv : c v <;> simp [hc v, hv]
+
+/-- A graph of order `(s, s)` is `(s + 1)`-regular. -/
+theorem HasOrder.isRegularOfDegree [∀ v, Fintype (G.neighborSet v)] {c : G.Coloring Bool}
+    {s : ℕ} (hc : G.HasOrder c s s) : G.IsRegularOfDegree (s + 1) := by
+  intro v
+  cases hv : c v <;> simp [hc v, hv]
+
+/-- A graph of order `(s, t)` with `2 ≤ s` and `2 ≤ t` is thick. -/
+theorem HasOrder.isThick [∀ v, Fintype (G.neighborSet v)] {c : G.Coloring Bool} {s t : ℕ}
+    (hc : G.HasOrder c s t) (hs : 2 ≤ s) (ht : 2 ≤ t) : G.IsThick := by
+  intro v
+  cases hv : c v <;> simp [hc v, hv] <;> omega
+
+namespace IsGeneralizedPolygon
+
+variable {m : ℕ}
+
+/-- A generalized `m`-gon (`m ≥ 2`) has at least two vertices. -/
+theorem nontrivial (hP : G.IsGeneralizedPolygon m) : Nontrivial V := by
+  refine G.nontrivial_of_diam_ne_zero ?_
+  rw [hP.diam_eq]
+  have := hP.two_le
+  omega
+
+/-- A generalized `m`-gon is nonempty. -/
+theorem nonempty (hP : G.IsGeneralizedPolygon m) : Nonempty V :=
+  hP.nontrivial.to_nonempty
+
+/-- The extended diameter of a generalized `m`-gon is finite. -/
+theorem ediam_ne_top (hP : G.IsGeneralizedPolygon m) : G.ediam ≠ ⊤ := by
+  refine ediam_ne_top_of_diam_ne_zero ?_
+  rw [hP.diam_eq]
+  have := hP.two_le
+  omega
+
+/-- The extended diameter of a generalized `m`-gon is `m`. -/
+theorem ediam_eq (hP : G.IsGeneralizedPolygon m) : G.ediam = m := by
+  rw [← natCast_diam_eq_ediam_iff.mpr hP.ediam_ne_top, hP.diam_eq]
+
+/-- Every pair of vertices in a generalized `m`-gon is at distance at most `m`. -/
+theorem dist_le (hP : G.IsGeneralizedPolygon m) (u v : V) : G.dist u v ≤ m :=
+  hP.diam_eq ▸ dist_le_diam hP.ediam_ne_top
+
+/-- In a generalized `m`-gon, any two paths with the same endpoints whose lengths sum to less than
+`2m` coincide. -/
+theorem eq_of_isPath (hP : G.IsGeneralizedPolygon m) {u v : V} {p q : G.Walk u v}
+    (hp : p.IsPath) (hq : q.IsPath) (hlen : p.length + q.length < 2 * m) : p = q := by
+  by_contra hne
+  obtain ⟨w, -, -, c, hc, hclen⟩ := hp.exists_isCycle_length_le_add_of_ne hq hne
+  have h1 : G.egirth ≤ c.length := hc.egirth_le_length
+  have h2 : (c.length : ℕ∞) ≤ p.length + q.length := by exact_mod_cast hclen
+  have h3 : ((p.length + q.length : ℕ) : ℕ∞) < (2 * m : ℕ) := by exact_mod_cast hlen
+  rw [hP.egirth_eq] at h1
+  exact not_lt_of_ge (h1.trans h2) h3
+
+/-- If `0 < G.dist x u < m` in a generalized `m`-gon, then `u` has a unique neighbour at distance
+`G.dist x u - 1` from `x`. -/
+theorem existsUnique_adj_dist_eq_sub_one (hP : G.IsGeneralizedPolygon m) {x u : V}
+    (hpos : 0 < G.dist x u) (hlt : G.dist x u < m) :
+    ∃! v, G.Adj u v ∧ G.dist x v = G.dist x u - 1 := by
+  classical
+  obtain ⟨v₀, hv₀_adj, hv₀_dist⟩ :=
+    exists_adj_dist_eq_sub_one (G := G) (u := u) (y := x) (by rwa [dist_comm])
+  rw [dist_comm (u := v₀) (v := x), dist_comm (u := u) (v := x)] at hv₀_dist
+  refine ⟨v₀, ⟨hv₀_adj, hv₀_dist⟩, ?_⟩
+  rintro v ⟨huv, hvdist⟩
+  obtain ⟨q, hq, hqlen⟩ := hP.connected.exists_path_of_dist x v
+  obtain ⟨q₀, hq₀, hq₀len⟩ := hP.connected.exists_path_of_dist x v₀
+  have hu_not_q : u ∉ q.support := q.notMem_support_of_length_lt_dist (by omega)
+  have hu_not_q₀ : u ∉ q₀.support := q₀.notMem_support_of_length_lt_dist (by omega)
+  have heq : q.concat huv.symm = q₀.concat hv₀_adj.symm :=
+    hP.eq_of_isPath (hq.concat hu_not_q huv.symm) (hq₀.concat hu_not_q₀ hv₀_adj.symm)
+      (by simp [hqlen, hq₀len]; omega)
+  exact (Walk.concat_inj heq).1
+
+/-- In a generalized `m`-gon where every vertex has degree at least `2`, every vertex has a vertex
+at every distance `k ≤ m`. -/
+theorem exists_dist_eq_of_two_le_degree [∀ v, Fintype (G.neighborSet v)]
+    (hP : G.IsGeneralizedPolygon m) (hdeg : ∀ v, 2 ≤ G.degree v) (x : V) :
+    ∀ k ≤ m, ∃ u : V, G.dist x u = k := by
+  classical
+  intro k hk
+  induction k with
+  | zero => exact ⟨x, dist_self⟩
+  | succ k ih =>
+    obtain ⟨w, hw⟩ := ih (Nat.le_of_succ_le hk)
+    rcases Nat.eq_zero_or_pos k with rfl | hkpos
+    · obtain ⟨u, hu⟩ := (G.degree_pos_iff_exists_adj x).mp (by have := hdeg x; omega)
+      have hx : w = x := (hP.connected.dist_eq_zero_iff).mp (by rwa [dist_comm])
+      exact ⟨u, by simpa [hx] using hu⟩
+    · obtain ⟨v₀, ⟨hwv₀, _⟩, huniq⟩ :=
+        hP.existsUnique_adj_dist_eq_sub_one (x := x) (u := w) (by omega) (by omega)
+      have hcard : 0 < ((G.neighborFinset w).erase v₀).card := by
+        rw [card_erase_of_mem ((G.mem_neighborFinset w v₀).mpr hwv₀), card_neighborFinset_eq_degree]
+        have := hdeg w
+        omega
+      obtain ⟨u, hu⟩ := card_pos.mp hcard
+      rw [mem_erase, mem_neighborFinset] at hu
+      have hne : G.dist x u ≠ k - 1 := fun h ↦ hu.1 (huniq u ⟨hu.2, by simpa [hw] using h⟩)
+      have hdiff := Adj.diff_dist_adj (u := x) hu.2
+      have hne' := hP.colorable.dist_ne_of_adj (hP.connected x w) hu.2
+      rw [hw] at hdiff hne'
+      exact ⟨u, by omega⟩
+
+/-- Every neighbour of a vertex at distance `m` from `x` in a generalized `m`-gon is at distance
+`m - 1` from `x`. -/
+theorem dist_eq_sub_one_of_dist_eq_of_adj (hP : G.IsGeneralizedPolygon m) {x u y : V}
+    (hxu : G.dist x u = m) (huy : G.Adj u y) : G.dist x y = m - 1 := by
+  have hdiff := Adj.diff_dist_adj (u := x) huy
+  have hle : G.dist x y ≤ m := hP.dist_le x y
+  have hne : G.dist x y ≠ G.dist x u := hP.colorable.dist_ne_of_adj (hP.connected x u) huy
+  omega
+
+/-- If `x` and `u` are opposite (`G.dist x u = m`) and `z` is a neighbour of `x`, then `u` has a
+unique neighbour `y` at distance `m - 2` from `z`. -/
+theorem existsUnique_adj_dist_eq_sub_two_of_dist_eq (hP : G.IsGeneralizedPolygon m) {x u z : V}
+    (hxu : G.dist x u = m) (hxz : G.Adj x z) :
+    ∃! y, G.Adj u y ∧ G.dist z y = m - 2 := by
+  have htwo := hP.two_le
+  have huz : G.dist u z = m - 1 :=
+    hP.dist_eq_sub_one_of_dist_eq_of_adj (x := u) (u := x) (y := z) (by rwa [dist_comm]) hxz
+  have h := hP.existsUnique_adj_dist_eq_sub_one (x := z) (u := u)
+    (by rw [dist_comm, huz]; omega) (by rw [dist_comm, huz]; omega)
+  rw [dist_comm, huz] at h
+  simpa [show m - 1 - 1 = m - 2 by omega] using h
+
+/-- Opposite vertices in a locally finite generalized `m`-gon have the same degree. -/
+theorem degree_eq_of_dist_eq [∀ v, Fintype (G.neighborSet v)] (hP : G.IsGeneralizedPolygon m)
+    {x u : V} (hxu : G.dist x u = m) : G.degree x = G.degree u := by
+  classical
+  let f {a b : V} (hab : G.dist a b = m) (z : V) (hz : G.Adj a z) : V :=
+    Classical.choose (hP.existsUnique_adj_dist_eq_sub_two_of_dist_eq hab hz).exists
+  have hf {a b : V} (hab : G.dist a b = m) {z : V} (hz : G.Adj a z) :
+      G.Adj b (f hab z hz) ∧ G.dist z (f hab z hz) = m - 2 :=
+    Classical.choose_spec (hP.existsUnique_adj_dist_eq_sub_two_of_dist_eq hab hz).exists
+  have hf_uniq {a b : V} (hab : G.dist a b = m) {z y : V} (hz : G.Adj a z)
+      (hy : G.Adj b y ∧ G.dist z y = m - 2) : f hab z hz = y :=
+    (hP.existsUnique_adj_dist_eq_sub_two_of_dist_eq hab hz).unique (hf hab hz) hy
+  have hux : G.dist u x = m := by rwa [dist_comm]
+  rw [← G.card_neighborFinset_eq_degree, ← G.card_neighborFinset_eq_degree]
+  refine Finset.card_bij (fun z hz ↦ f hxu z ((G.mem_neighborFinset x z).mp hz)) ?_ ?_ ?_
+  · intro z hz
+    exact (G.mem_neighborFinset u _).mpr (hf hxu ((G.mem_neighborFinset x z).mp hz)).1
+  · intro z₁ hz₁ z₂ hz₂ heq
+    have h₁ := hf hxu ((G.mem_neighborFinset x z₁).mp hz₁)
+    have h₂ := hf hxu ((G.mem_neighborFinset x z₂).mp hz₂)
+    exact ((hP.existsUnique_adj_dist_eq_sub_two_of_dist_eq hux h₁.1).unique
+      ⟨(G.mem_neighborFinset x z₁).mp hz₁, by rw [dist_comm]; exact h₁.2⟩
+      ⟨(G.mem_neighborFinset x z₂).mp hz₂, by rw [dist_comm, heq]; exact h₂.2⟩)
+  · intro y hy
+    have hxz := hf hux ((G.mem_neighborFinset u y).mp hy)
+    have hz : f hux y ((G.mem_neighborFinset u y).mp hy) ∈ G.neighborFinset x :=
+      (G.mem_neighborFinset x _).mpr hxz.1
+    exact ⟨_, hz, hf_uniq hxu ((G.mem_neighborFinset x _).mp hz)
+      ⟨(G.mem_neighborFinset u y).mp hy, by rw [dist_comm]; exact hxz.2⟩⟩
+
+private theorem dist_eq_of_opp_adj_not_adj (hP : G.IsGeneralizedPolygon m) {x z u y : V}
+    (hzu : G.dist z u = m) (hxz : G.Adj x z) (huy : G.Adj u y)
+    (hnot : G.dist x y ≠ m - 2) : G.dist x y = m := by
+  have hux : G.dist x u = m - 1 := by
+    rw [dist_comm]
+    exact hP.dist_eq_sub_one_of_dist_eq_of_adj (x := u) (u := z) (by rwa [dist_comm]) hxz.symm
+  have hdiff := Adj.diff_dist_adj (u := x) huy
+  have hne := hP.colorable.dist_ne_of_adj (hP.connected x u) huy
+  have hle := hP.dist_le x y
+  rw [hux] at hdiff hne
+  omega
+
+/-- In a thick generalized `m`-gon, vertices at distance `2` have the same degree. -/
+theorem degree_eq_of_dist_eq_two [∀ v, Fintype (G.neighborSet v)] (hP : G.IsGeneralizedPolygon m)
+    (hT : G.IsThick) {x x' : V} (hdist : G.dist x x' = 2) : G.degree x = G.degree x' := by
+  classical
+  obtain ⟨-, -, ⟨z, hz⟩⟩ := dist_eq_two_iff.mp hdist
+  rw [mem_commonNeighbors] at hz
+  obtain ⟨u, hzu⟩ := hP.exists_dist_eq_of_two_le_degree hT.two_le_degree z m le_rfl
+  obtain ⟨y₁, _, hy₁_uniq⟩ := hP.existsUnique_adj_dist_eq_sub_two_of_dist_eq hzu hz.1.symm
+  obtain ⟨y₂, _, hy₂_uniq⟩ := hP.existsUnique_adj_dist_eq_sub_two_of_dist_eq hzu hz.2.symm
+  have hcard : 0 < (((G.neighborFinset u).erase y₁).erase y₂).card := by
+    have h1 := pred_card_le_card_erase (s := G.neighborFinset u) (a := y₁)
+    have h2' := pred_card_le_card_erase (s := (G.neighborFinset u).erase y₁) (a := y₂)
+    have hdeg := hT u
+    rw [card_neighborFinset_eq_degree] at h1
+    omega
+  obtain ⟨y, hy⟩ := card_pos.mp hcard
+  simp only [mem_erase, mem_neighborFinset] at hy
+  rcases hy with ⟨hy2, hy1, huy⟩
+  have hx_dist : G.dist x y = m :=
+    hP.dist_eq_of_opp_adj_not_adj hzu hz.1 huy (fun h ↦ hy1 (hy₁_uniq y ⟨huy, h⟩))
+  have hx'_dist : G.dist x' y = m :=
+    hP.dist_eq_of_opp_adj_not_adj hzu hz.2 huy (fun h ↦ hy2 (hy₂_uniq y ⟨huy, h⟩))
+  exact (hP.degree_eq_of_dist_eq hx_dist).trans (hP.degree_eq_of_dist_eq hx'_dist).symm
+
+/-- In a thick generalized `m`-gon, any two vertices of the same colour have the same degree. -/
+theorem degree_eq_of_color_eq [∀ v, Fintype (G.neighborSet v)] (hP : G.IsGeneralizedPolygon m)
+    (hT : G.IsThick) (c : G.Coloring Bool) {x y : V} (hxy : c x = c y) :
+    G.degree x = G.degree y := by
+  obtain ⟨p⟩ := hP.connected x y
+  suffices ∀ {n : ℕ} {x y : V} (p : G.Walk x y), p.length = n → c x = c y → G.degree x = G.degree y
+      from this p rfl hxy
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro x y p hp hcol
+    match p with
+    | .nil => rfl
+    | .cons hxa .nil => exact absurd hcol (c.valid hxa)
+    | .cons hxa (.cons (v := x') hax' q) =>
+      have hdeg_step : G.degree x = G.degree x' := by
+        rcases eq_or_ne x x' with rfl | hne
+        · rfl
+        · exact hP.degree_eq_of_dist_eq_two hT (hP.colorable.dist_eq_two_of_adj_adj hxa hax' hne)
+      have hc' : c x' = c y := (c.eq_of_adj_adj hxa hax').symm.trans hcol
+      have hlen : q.length < n := by simp at hp; omega
+      exact hdeg_step.trans (ih q.length hlen q rfl hc')
+
+/-- **Orders** (Brouwer–Haemers, Proposition 9.6.1 (ii)). A thick generalized `m`-gon has an
+order `(s, t)` for each `Bool`-colouring, with `s = t` when `m` is odd. -/
+theorem exists_hasOrder [∀ v, Fintype (G.neighborSet v)] (hP : G.IsGeneralizedPolygon m)
+    (hT : G.IsThick) (c : G.Coloring Bool) :
+    ∃ s t, G.HasOrder c s t ∧ (Odd m → s = t) := by
+  have _ : Nontrivial V := hP.nontrivial
+  obtain ⟨p₀, hp₀⟩ := c.exists_eq_of_preconnected hP.connected.preconnected false
+  obtain ⟨l₀, hl₀⟩ := c.exists_eq_of_preconnected hP.connected.preconnected true
+  refine ⟨G.degree l₀ - 1, G.degree p₀ - 1, hasOrder_iff.mpr ⟨fun v hv ↦ ?_, fun v hv ↦ ?_⟩, ?_⟩
+  · have hdeg := hP.degree_eq_of_color_eq hT c (hv.trans hl₀.symm)
+    have h3 := hT l₀
+    omega
+  · have hdeg := hP.degree_eq_of_color_eq hT c (hv.trans hp₀.symm)
+    have h3 := hT p₀
+    omega
+  · intro hodd
+    obtain ⟨u, hpu⟩ := hP.exists_dist_eq_of_two_le_degree hT.two_le_degree p₀ m le_rfl
+    have hdeg_pu : G.degree p₀ = G.degree u := hP.degree_eq_of_dist_eq hpu
+    have hcu : c p₀ ≠ c u := (c.odd_dist_iff (hP.connected p₀ u)).mp (hpu ▸ hodd)
+    have hu_true : c u = true := by simp [Bool.eq_not_of_ne hcu.symm, hp₀]
+    have hdeg_ul : G.degree u = G.degree l₀ :=
+      hP.degree_eq_of_color_eq hT c (hu_true.trans hl₀.symm)
+    omega
+
+/-- In a locally finite generalized `m`-gon of order `(s, t)`, both `s` and `t` are at least
+`1`. -/
+theorem one_le_of_hasOrder [∀ v, Fintype (G.neighborSet v)] (hP : G.IsGeneralizedPolygon m)
+    {c : G.Coloring Bool} {s t : ℕ} (hc : G.HasOrder c s t) : 1 ≤ s ∧ 1 ≤ t := by
+  have hne_top : G.egirth ≠ ⊤ := hP.egirth_eq ▸ ENat.natCast_ne_top _
+  obtain ⟨a, w, hw, -⟩ := exists_egirth_eq_length.mpr (egirth_eq_top.not.mp hne_top)
+  have hlen3 : 3 ≤ w.length := hw.three_le_length
+  cases w with
+  | nil => simp at hlen3
+  | @cons _ b _ hab p =>
+    have hdeg2 (v : V) (hv : v ∈ (Walk.cons hab p).support) : 2 ≤ G.degree v := by
+      rw [← G.ncard_neighborSet, ← hw.ncard_neighborSet_toSubgraph_eq_two hv]
+      exact Set.ncard_le_ncard ((Walk.cons hab p).toSubgraph.neighborSet_subset v) (Set.toFinite _)
+    have ha_deg := hdeg2 a (Walk.start_mem_support _)
+    have hb_deg := hdeg2 b (by simp)
+    have hcb := c.eq_not_of_adj hab
+    cases hca : c a
+    · have ht := hc.degree_eq_of_false hca
+      have hs := hc.degree_eq_of_true (v := b) (by simp [hcb, hca])
+      omega
+    · have hs := hc.degree_eq_of_true hca
+      have ht := hc.degree_eq_of_false (v := b) (by simp [hcb, hca])
+      omega
+
+/-! ### Generalized quadrangles (`m = 4`) -/
+
+section Quadrangle
+
+/-- In a generalized `m`-gon with `3 ≤ m`, two vertices at distance `2` have a unique common
+neighbour. -/
+theorem existsUnique_commonNeighbor_of_dist_eq_two (hP : G.IsGeneralizedPolygon m) (hm : 3 ≤ m)
+    {x y : V} (hdist : G.dist x y = 2) : ∃! l, G.Adj x l ∧ G.Adj l y := by
+  obtain ⟨hne, -, ⟨l₀, hl₀⟩⟩ := dist_eq_two_iff.mp hdist
+  rw [mem_commonNeighbors] at hl₀
+  refine ⟨l₀, ⟨hl₀.1, hl₀.2.symm⟩, ?_⟩
+  rintro l ⟨hxl, hly⟩
+  have heq := hP.eq_of_isPath (Walk.isPath_cons_cons_nil (h₁ := hxl) (h₂ := hly) hne)
+    (Walk.isPath_cons_cons_nil (h₁ := hl₀.1) (h₂ := hl₀.2.symm) hne) (by simp; omega)
+  exact congrArg Walk.snd heq
+
+private noncomputable def commonNeighbor (hP : G.IsGeneralizedPolygon m) (hm : 3 ≤ m)
+    {x y : V} (h : G.dist x y = 2) : V :=
+  Classical.choose (hP.existsUnique_commonNeighbor_of_dist_eq_two hm h).exists
+
+private lemma commonNeighbor_spec (hP : G.IsGeneralizedPolygon m) (hm : 3 ≤ m)
+    {x y : V} (h : G.dist x y = 2) :
+    G.Adj x (hP.commonNeighbor hm h) ∧ G.Adj (hP.commonNeighbor hm h) y :=
+  Classical.choose_spec (hP.existsUnique_commonNeighbor_of_dist_eq_two hm h).exists
+
+private lemma commonNeighbor_unique (hP : G.IsGeneralizedPolygon m) (hm : 3 ≤ m)
+    {x y l : V} (h : G.dist x y = 2) (hxl : G.Adj x l) (hly : G.Adj l y) :
+    hP.commonNeighbor hm h = l :=
+  (hP.existsUnique_commonNeighbor_of_dist_eq_two hm h).unique (hP.commonNeighbor_spec hm h)
+    ⟨hxl, hly⟩
+
+private lemma path_len4_ne_len2_of_gq (hP : G.IsGeneralizedPolygon 4) {x y z l l₁ l₂ : V}
+    (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) (hl12 : l₁ ≠ l₂)
+    (c : G.Coloring Bool) (hcx : c x = false) (hcy : c y = false)
+    (hcl1 : c l₁ = true) (hcl2 : c l₂ = true)
+    (hxl : G.Adj x l) (hly : G.Adj l y)
+    (hxl1 : G.Adj x l₁) (hl1z : G.Adj l₁ z) (hzl2 : G.Adj z l₂) (hl2y : G.Adj l₂ y) : False := by
+  have hp1 : (Walk.cons hxl (Walk.cons hly Walk.nil)).IsPath := Walk.isPath_cons_cons_nil hxy
+  have hx_l2 : x ≠ l₂ := fun h ↦ by simp [h, hcl2] at hcx
+  have hl1_y : l₁ ≠ y := fun h ↦ by simp [h, hcy] at hcl1
+  have hp2 :
+      (Walk.cons hxl1 (Walk.cons hl1z (Walk.cons hzl2 (Walk.cons hl2y Walk.nil)))).IsPath := by
+    simp [Walk.cons_isPath_iff, hxl1.ne, hl1z.ne, hzl2.ne, hl2y.ne, hxz, hx_l2, hxy, hl12, hl1_y,
+      hyz.symm]
+  have hlen := congrArg Walk.length (hP.eq_of_isPath hp1 hp2 (by simp))
+  simp at hlen
+
+private lemma path_len3_eq_of_gq (hP : G.IsGeneralizedPolygon 4) {l₀ y q₁ q₂ l₁ l₂ : V}
+    (c : G.Coloring Bool) (hcl₀ : c l₀ = true) (hcy : c y = false)
+    (hl1₀ : l₀ ≠ l₁) (hl2₀ : l₀ ≠ l₂) (hq1y : q₁ ≠ y) (hq2y : q₂ ≠ y)
+    (h₀₁ : G.Adj l₀ q₁) (h₁₁ : G.Adj q₁ l₁) (h₁y : G.Adj l₁ y)
+    (h₀₂ : G.Adj l₀ q₂) (h₂₂ : G.Adj q₂ l₂) (h₂y : G.Adj l₂ y) : q₁ = q₂ := by
+  have hl0_y : l₀ ≠ y := fun h ↦ by simp [h, hcy] at hcl₀
+  have hp1 := Walk.isPath_cons_cons_cons_nil (h₁ := h₀₁) (h₂ := h₁₁) (h₃ := h₁y) hl1₀ hl0_y hq1y
+  have hp2 := Walk.isPath_cons_cons_cons_nil (h₁ := h₀₂) (h₂ := h₂₂) (h₃ := h₂y) hl2₀ hl0_y hq2y
+  exact congrArg Walk.snd (hP.eq_of_isPath hp1 hp2 (by simp))
+
+private theorem gq_unique_point_on_line_dist_two (hP : G.IsGeneralizedPolygon 4)
+    (c : G.Coloring Bool) {l₀ p : V} (hcl₀ : c l₀ = true) (hcp : c p = false)
+    (hdist : G.dist l₀ p = 3) : ∃! q, G.Adj l₀ q ∧ G.dist q p = 2 := by
+  obtain ⟨q₀, hq₀_adj, hq₀p⟩ := exists_adj_dist_eq_sub_one (G := G) (u := l₀) (y := p) (by omega)
+  rw [hdist] at hq₀p
+  refine ⟨q₀, ⟨hq₀_adj, hq₀p⟩, ?_⟩
+  rintro q ⟨hl₀q, hqp⟩
+  have hqp_ne : q ≠ p := (dist_eq_two_iff.mp hqp).1
+  have hq₀p_ne : q₀ ≠ p := (dist_eq_two_iff.mp hq₀p).1
+  obtain ⟨l₁, ⟨hql1, hl1p⟩, _⟩ := hP.existsUnique_commonNeighbor_of_dist_eq_two (by decide) hqp
+  obtain ⟨l₂, ⟨hq₀l2, hl2p⟩, _⟩ := hP.existsUnique_commonNeighbor_of_dist_eq_two (by decide) hq₀p
+  have hl1₀ : l₀ ≠ l₁ := by
+    rintro rfl
+    have : G.dist l₀ p ≤ 1 := SimpleGraph.dist_le hl1p.toWalk
+    omega
+  have hl2₀ : l₀ ≠ l₂ := by
+    rintro rfl
+    have : G.dist l₀ p ≤ 1 := SimpleGraph.dist_le hl2p.toWalk
+    omega
+  exact path_len3_eq_of_gq hP c hcl₀ hcp hl1₀ hl2₀ hqp_ne hq₀p_ne
+    hl₀q hql1 hl1p hq₀_adj hq₀l2 hl2p
+
+private theorem pointGraph_degree_of_gq [Fintype V] [DecidableEq V] [∀ v, Fintype (G.neighborSet v)]
+    (hP : G.IsGeneralizedPolygon 4) {c : G.Coloring Bool} {s t : ℕ} (hc : G.HasOrder c s t)
+    (x : {v // c v = false}) : (G.pointGraph c false).degree x = s * (t + 1) := by
+  classical
+  -- Biject points collinear with `x` against pairs `(l, y)` with `x` on `l` and `y ∈ l \ {x}`.
+  let T := (G.neighborFinset x.val).sigma fun l ↦ (G.neighborFinset l).erase x.val
+  have hcardT : T.card = s * (t + 1) := by
+    rw [card_sigma]
+    have hsum : ∑ l ∈ G.neighborFinset x.val, ((G.neighborFinset l).erase x.val).card =
+        ∑ _l ∈ G.neighborFinset x.val, s := by
+      refine sum_congr rfl fun l hl ↦ ?_
+      rw [mem_neighborFinset] at hl
+      have hcl : c l = true := by simp [c.eq_not_of_adj hl, x.property]
+      rw [card_erase_of_mem ((G.mem_neighborFinset l x.val).mpr hl.symm),
+        card_neighborFinset_eq_degree, hc.degree_eq_of_true hcl]
+      omega
+    rw [hsum, sum_const, card_neighborFinset_eq_degree, hc.degree_eq_of_false x.property,
+      smul_eq_mul, mul_comm]
+  rw [← hcardT, ← card_neighborFinset_eq_degree]
+  symm
+  refine card_bij
+    (fun p hp ↦ ⟨p.2, by
+      simp only [T, mem_sigma, mem_neighborFinset, mem_erase] at hp
+      exact (c.eq_of_adj_adj hp.1 hp.2.2).symm.trans x.property⟩) ?_ ?_ ?_
+  · rintro ⟨l, y⟩ hly
+    simp only [T, mem_sigma, mem_neighborFinset, mem_erase] at hly
+    exact ((G.pointGraph c false).mem_neighborFinset x _).mpr
+      ((pointGraph_adj c false).mpr
+        (hP.colorable.dist_eq_two_of_adj_adj hly.1 hly.2.2 hly.2.1.symm))
+  · rintro ⟨l₁, y₁⟩ h₁ ⟨l₂, y₂⟩ h₂ heq
+    have hy : y₁ = y₂ := congrArg Subtype.val heq
+    subst hy
+    simp only [T, mem_sigma, mem_neighborFinset, mem_erase] at h₁ h₂
+    have hdist : G.dist x.val y₁ = 2 :=
+      hP.colorable.dist_eq_two_of_adj_adj h₁.1 h₁.2.2 h₁.2.1.symm
+    exact Sigma.ext
+      ((hP.existsUnique_commonNeighbor_of_dist_eq_two (by decide) hdist).unique
+        ⟨h₁.1, h₁.2.2⟩ ⟨h₂.1, h₂.2.2⟩) HEq.rfl
+  · intro y hy
+    have hadj : G.dist x.val y.val = 2 :=
+      (pointGraph_adj c false).mp (((G.pointGraph c false).mem_neighborFinset x y).mp hy)
+    obtain ⟨l, ⟨hxl, hly⟩, _⟩ := hP.existsUnique_commonNeighbor_of_dist_eq_two (by decide) hadj
+    have hne : y.val ≠ x.val := fun h ↦ by simp [h] at hadj
+    exact ⟨⟨l, y.val⟩, by simp [T, hxl, hly, hne], Subtype.ext rfl⟩
+
+private theorem pointGraph_commonNeighbors_of_adj [Fintype V] [DecidableEq V]
+    [∀ v, Fintype (G.neighborSet v)] (hP : G.IsGeneralizedPolygon 4) {c : G.Coloring Bool}
+    {s t : ℕ} (hc : G.HasOrder c s t) {x y : {v // c v = false}}
+    (hxy : (G.pointGraph c false).Adj x y) :
+    Fintype.card ((G.pointGraph c false).commonNeighbors x y) = s - 1 := by
+  classical
+  -- Common neighbours of `x` and `y` in the point graph are precisely the other points on line `l`.
+  have hadj : G.dist x.val y.val = 2 := (pointGraph_adj c false).mp hxy
+  have hxy_ne : x.val ≠ y.val := Subtype.coe_ne_coe.mpr hxy.ne
+  obtain ⟨l, ⟨hxl, hly⟩, huniq⟩ := hP.existsUnique_commonNeighbor_of_dist_eq_two (by decide) hadj
+  have hcl : c l = true := by simp [c.eq_not_of_adj hxl, x.property]
+  have hcard : (((G.neighborFinset l).erase x.val).erase y.val).card = s - 1 := by
+    rw [card_erase_of_mem (mem_erase.mpr ⟨hxy_ne.symm, (G.mem_neighborFinset l y.val).mpr hly⟩),
+      card_erase_of_mem ((G.mem_neighborFinset l x.val).mpr hxl.symm),
+      card_neighborFinset_eq_degree, hc.degree_eq_of_true hcl]
+    omega
+  rw [← hcard, ← Set.toFinset_card]
+  refine card_bij (fun z _ ↦ z.val) (fun z hz ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+  · simp only [Set.mem_toFinset, mem_commonNeighbors] at hz
+    have hxz_ne : x.val ≠ z.val := Subtype.coe_ne_coe.mpr hz.1.ne
+    have hyz_ne : y.val ≠ z.val := Subtype.coe_ne_coe.mpr hz.2.ne
+    have hxz : G.dist x.val z.val = 2 := (pointGraph_adj c false).mp hz.1
+    have hyz : G.dist y.val z.val = 2 := (pointGraph_adj c false).mp hz.2
+    obtain ⟨l₁, ⟨hxl1, hl1z⟩, _⟩ := hP.existsUnique_commonNeighbor_of_dist_eq_two (by decide) hxz
+    obtain ⟨l₂, ⟨hyl2, hl2z⟩, _⟩ := hP.existsUnique_commonNeighbor_of_dist_eq_two (by decide) hyz
+    have hlz : G.Adj l z.val := by
+      by_contra hnlz
+      have hcl1 : c l₁ = true := by simp [c.eq_not_of_adj hxl1, x.property]
+      have hcl2 : c l₂ = true := by simp [c.eq_not_of_adj hyl2, y.property]
+      have hl1_ne : l ≠ l₁ := fun h ↦ hnlz (h ▸ hl1z)
+      have hl12_ne : l₁ ≠ l₂ := fun h ↦ hl1_ne (huniq l₁ ⟨hxl1, h ▸ hyl2.symm⟩).symm
+      exact path_len4_ne_len2_of_gq hP hxy_ne hxz_ne hyz_ne hl12_ne c
+        x.property y.property hcl1 hcl2 hxl hly hxl1 hl1z hl2z.symm hyl2.symm
+    exact mem_erase.mpr ⟨hyz_ne.symm, mem_erase.mpr ⟨hxz_ne.symm,
+      (G.mem_neighborFinset l z.val).mpr hlz⟩⟩
+  · intro z hz
+    simp only [mem_erase, mem_neighborFinset] at hz
+    rcases hz with ⟨hzy, hzx, hlz⟩
+    have hcz : c z = false := by simp [c.eq_not_of_adj hlz, hcl]
+    refine ⟨⟨z, hcz⟩, ?_, rfl⟩
+    simp [mem_commonNeighbors, hP.colorable.dist_eq_two_of_adj_adj hxl hlz hzx.symm,
+      hP.colorable.dist_eq_two_of_adj_adj hly.symm hlz hzy.symm]
+
+private theorem gq_dist_eq_four_of_not_adj (hP : G.IsGeneralizedPolygon 4) {c : G.Coloring Bool}
+    {x y : {v // c v = false}} (hne : x ≠ y) (hnadj : ¬(G.pointGraph c false).Adj x y) :
+    G.dist x.val y.val = 4 := by
+  have hxy_ne : x.val ≠ y.val := fun h ↦ hne (Subtype.ext h)
+  have hle : G.dist x.val y.val ≤ 4 := hP.dist_le x.val y.val
+  have hev : Even (G.dist x.val y.val) :=
+    (c.even_dist_iff (hP.connected x.val y.val)).mpr (x.property.trans y.property.symm)
+  have hpos : 0 < G.dist x.val y.val := hP.connected.pos_dist_of_ne hxy_ne
+  have hne2 : G.dist x.val y.val ≠ 2 := fun h ↦ hnadj ((pointGraph_adj c false).mpr h)
+  obtain ⟨k, hk⟩ := hev
+  omega
+
+private theorem pointGraph_commonNeighbors_of_not_adj [Fintype V] [DecidableEq V]
+    [∀ v, Fintype (G.neighborSet v)] (hP : G.IsGeneralizedPolygon 4) {c : G.Coloring Bool}
+    {s t : ℕ} (hc : G.HasOrder c s t) {x y : {v // c v = false}} (hne : x ≠ y)
+    (hnadj : ¬(G.pointGraph c false).Adj x y) :
+    Fintype.card ((G.pointGraph c false).commonNeighbors x y) = t + 1 := by
+  classical
+  -- Biject common neighbours `z` of `x, y` with lines `l` through `x`: each `l` has a unique
+  -- point `z` at distance `2` from `y`.
+  have hdist_xy : G.dist x.val y.val = 4 := hP.gq_dist_eq_four_of_not_adj hne hnadj
+  have hdist_yx : G.dist y.val x.val = 4 := by rwa [dist_comm]
+  rw [← hc.degree_eq_of_false x.property, ← card_neighborFinset_eq_degree, ← Set.toFinset_card]
+  refine card_bij (fun z hz ↦ hP.commonNeighbor (by decide)
+    (by simp only [Set.mem_toFinset, mem_commonNeighbors, pointGraph_adj] at hz; exact hz.1))
+    ?_ ?_ ?_
+  · intro z hz
+    simp only [Set.mem_toFinset, mem_commonNeighbors, pointGraph_adj] at hz
+    exact (G.mem_neighborFinset x.val _).mpr (hP.commonNeighbor_spec (by decide) hz.1).1
+  · intro z₁ hz₁ z₂ hz₂ heq
+    simp only [Set.mem_toFinset, mem_commonNeighbors, pointGraph_adj] at hz₁ hz₂
+    have hspec1 := hP.commonNeighbor_spec (by decide) hz₁.1
+    have hspec2 := hP.commonNeighbor_spec (by decide) hz₂.1
+    set l := hP.commonNeighbor (by decide) hz₁.1
+    have hcl : c l = true := by simp [c.eq_not_of_adj hspec1.1, x.property]
+    have hly : G.dist l y.val = 3 := by
+      rw [dist_comm]
+      exact hP.dist_eq_sub_one_of_dist_eq_of_adj hdist_yx hspec1.1
+    have huniq := hP.gq_unique_point_on_line_dist_two c hcl y.property hly
+    exact Subtype.ext (huniq.unique ⟨hspec1.2, by rw [dist_comm]; exact hz₁.2⟩
+      ⟨heq ▸ hspec2.2, by rw [dist_comm]; exact hz₂.2⟩)
+  · intro l hl
+    rw [mem_neighborFinset] at hl
+    have hly : G.dist l y.val = 3 := by
+      rw [dist_comm]
+      exact hP.dist_eq_sub_one_of_dist_eq_of_adj hdist_yx hl
+    obtain ⟨z, hlz, hzy⟩ := exists_adj_dist_eq_sub_one (G := G) (u := l) (y := y.val) (by omega)
+    rw [hly] at hzy
+    have hcz : c z = false := (c.eq_of_adj_adj hl hlz).symm.trans x.property
+    have hxz_dist : G.dist x.val z = 2 :=
+      hP.colorable.dist_eq_two_of_adj_adj hl hlz (by rintro rfl; omega)
+    refine ⟨⟨z, hcz⟩,
+      by simpa [mem_commonNeighbors] using ⟨hxz_dist, by rw [dist_comm]; exact hzy⟩,
+      hP.commonNeighbor_unique (by decide) hxz_dist hl hlz⟩
+
+private theorem gq_line_point_dist_one_or_three (hP : G.IsGeneralizedPolygon 4)
+    (c : G.Coloring Bool) {l₀ p : V} (hl₀ : c l₀ = true) (hp : c p = false) :
+    G.Adj l₀ p ∨ G.dist l₀ p = 3 := by
+  have hle : G.dist l₀ p ≤ 4 := hP.dist_le l₀ p
+  have hodd : Odd (G.dist l₀ p) := (c.odd_dist_iff (hP.connected l₀ p)).mpr (by simp [hl₀, hp])
+  obtain ⟨k, hk⟩ := hodd
+  have h1_or_3 : G.dist l₀ p = 1 ∨ G.dist l₀ p = 3 := by omega
+  exact h1_or_3.imp dist_eq_one_iff_adj.mp id
+
+open Classical in
+private theorem gq_points_partition [Fintype V] (hP : G.IsGeneralizedPolygon 4)
+    (c : G.Coloring Bool) {l₀ : V} (hl₀ : c l₀ = true) :
+    Disjoint (univ.filter fun p : {v // c v = false} ↦ G.Adj l₀ p.val)
+        (univ.filter fun p : {v // c v = false} ↦ G.dist l₀ p.val = 3) ∧
+      univ = (univ.filter fun p : {v // c v = false} ↦ G.Adj l₀ p.val) ∪
+        (univ.filter fun p : {v // c v = false} ↦ G.dist l₀ p.val = 3) := by
+  refine ⟨Finset.disjoint_left.mpr fun p hp1 hp3 ↦ ?_, ?_⟩
+  · simp only [mem_filter, mem_univ, true_and] at hp1 hp3
+    have h1 : G.dist l₀ p.val = 1 := dist_eq_one_iff_adj.mpr hp1
+    omega
+  · ext p
+    simpa using hP.gq_line_point_dist_one_or_three c hl₀ p.property
+
+private theorem gq_card_points_adj_line [∀ v, Fintype (G.neighborSet v)]
+    {c : G.Coloring Bool} {s t : ℕ} (hc : G.HasOrder c s t)
+    {l₀ : V} (hl₀ : c l₀ = true) {S₁ : Finset {v // c v = false}}
+    (hS₁ : ∀ p, p ∈ S₁ ↔ G.Adj l₀ p.val) : S₁.card = s + 1 := by
+  classical
+  rw [← hc.degree_eq_of_true hl₀, ← card_neighborFinset_eq_degree]
+  refine card_bij (fun p _ ↦ p.val) (fun p hp ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+  · exact (G.mem_neighborFinset l₀ p.val).mpr ((hS₁ p).mp hp)
+  · intro p hp
+    rw [mem_neighborFinset] at hp
+    have hcp : c p = false := by simp [c.eq_not_of_adj hp, hl₀]
+    exact ⟨⟨p, hcp⟩, (hS₁ ⟨p, hcp⟩).mpr hp, rfl⟩
+
+private theorem gq_card_sdiff_adj_line [Fintype V] [DecidableEq V] [∀ v, Fintype (G.neighborSet v)]
+    (hP : G.IsGeneralizedPolygon 4) {c : G.Coloring Bool} {s t : ℕ} (hc : G.HasOrder c s t)
+    {l₀ : V} (hl₀ : c l₀ = true) {S₁ : Finset {v // c v = false}}
+    (hS₁ : ∀ p, p ∈ S₁ ↔ G.Adj l₀ p.val) {q : {v // c v = false}} (hq : q ∈ S₁) :
+    ((G.pointGraph c false).neighborFinset q \ S₁).card = s * t := by
+  have hcard1 : S₁.card = s + 1 := gq_card_points_adj_line hc hl₀ hS₁
+  have hinter : (G.pointGraph c false).neighborFinset q ∩ S₁ = S₁.erase q := by
+    ext q'
+    simp only [mem_inter, mem_neighborFinset, mem_erase]
+    refine ⟨fun ⟨hadj, hq'⟩ ↦ ⟨hadj.ne.symm, hq'⟩,
+      fun ⟨hne, hq'⟩ ↦ ⟨(pointGraph_adj c false).mpr ?_, hq'⟩⟩
+    exact hP.colorable.dist_eq_two_of_adj_adj ((hS₁ q).mp hq).symm ((hS₁ q').mp hq')
+      (fun h ↦ hne (Subtype.ext h.symm))
+  have hcard_diff := card_sdiff_add_card_inter ((G.pointGraph c false).neighborFinset q) S₁
+  rw [hinter, card_erase_of_mem hq, hcard1, card_neighborFinset_eq_degree,
+    pointGraph_degree_of_gq hP hc q] at hcard_diff
+  have hmul : s * (t + 1) = s * t + s := by ring
+  omega
+
+private theorem gq_card_points_of_dist_three [Fintype V] [∀ v, Fintype (G.neighborSet v)]
+    (hP : G.IsGeneralizedPolygon 4) {c : G.Coloring Bool} {s t : ℕ} (hc : G.HasOrder c s t)
+    {l₀ : V} (hl₀ : c l₀ = true) :
+    (univ.filter fun p : {v // c v = false} ↦ G.dist l₀ p.val = 3).card = (s + 1) * (s * t) := by
+  classical
+  -- Each point `p` at distance `3` from `l₀` is collinear with a unique point `q` on `l₀`.
+  let S₁ : Finset {v // c v = false} := univ.filter fun p ↦ G.Adj l₀ p.val
+  let S₃ : Finset {v // c v = false} := univ.filter fun p ↦ G.dist l₀ p.val = 3
+  have hS₁ : ∀ p, p ∈ S₁ ↔ G.Adj l₀ p.val := fun p ↦ by simp [S₁]
+  obtain ⟨hdisj, hunion⟩ := hP.gq_points_partition c hl₀
+  have hcard1 : S₁.card = s + 1 := gq_card_points_adj_line hc hl₀ hS₁
+  have huniq_q : ∀ p ∈ S₃, ∃! q, q ∈ S₁ ∧ (G.pointGraph c false).Adj q p := by
+    intro p hp
+    simp only [S₃, mem_filter, mem_univ, true_and] at hp
+    obtain ⟨q₀, ⟨hq₀_adj, hq₀p⟩, hq₀_uniq⟩ :=
+      hP.gq_unique_point_on_line_dist_two c hl₀ p.property hp
+    have hcq₀ : c q₀ = false := by simp [c.eq_not_of_adj hq₀_adj, hl₀]
+    refine ⟨⟨q₀, hcq₀⟩, ⟨(hS₁ _).mpr hq₀_adj, (pointGraph_adj c false).mpr hq₀p⟩, ?_⟩
+    rintro q ⟨hqS₁, hqp⟩
+    exact Subtype.ext (hq₀_uniq q.val ⟨(hS₁ q).mp hqS₁, (pointGraph_adj c false).mp hqp⟩)
+  let T₃ := S₁.sigma fun q ↦ (G.pointGraph c false).neighborFinset q \ S₁
+  have hcard_S₃ : S₃.card = T₃.card := by
+    refine card_bij (fun p hp ↦ ⟨Classical.choose (huniq_q p hp).exists, p⟩) ?_ ?_ ?_
+    · intro p hp
+      have hspec := Classical.choose_spec (huniq_q p hp).exists
+      simp only [T₃, mem_sigma, mem_sdiff, mem_neighborFinset]
+      exact ⟨hspec.1, hspec.2, disjoint_right.mp hdisj hp⟩
+    · intro _ _ _ _ heq; simpa using congrArg Sigma.snd heq
+    · rintro ⟨q, p⟩ hqp
+      simp only [T₃, mem_sigma, mem_sdiff, mem_neighborFinset] at hqp
+      have hpS₃ : p ∈ S₃ := (mem_union.mp (hunion ▸ mem_univ p)).resolve_left hqp.2.2
+      refine ⟨p, hpS₃, Sigma.ext ((huniq_q p hpS₃).unique
+        (Classical.choose_spec (huniq_q p hpS₃).exists) ⟨hqp.1, hqp.2.1⟩) (by simp)⟩
+  rw [hcard_S₃, card_sigma, sum_congr rfl (fun q hq ↦ hP.gq_card_sdiff_adj_line hc hl₀ hS₁ hq),
+    sum_const, hcard1, smul_eq_mul]
+
+private theorem card_points_of_gq [Fintype V] [∀ v, Fintype (G.neighborSet v)]
+    (hP : G.IsGeneralizedPolygon 4) {c : G.Coloring Bool} {s t : ℕ} (hc : G.HasOrder c s t) :
+    Fintype.card {v // c v = false} = (s + 1) * (s * t + 1) := by
+  classical
+  have _ : Nontrivial V := hP.nontrivial
+  obtain ⟨l₀, hl₀⟩ := c.exists_eq_of_preconnected hP.connected.preconnected true
+  obtain ⟨hdisj, hunion⟩ := hP.gq_points_partition c hl₀
+  calc Fintype.card {v // c v = false}
+      = (univ : Finset {v // c v = false}).card := card_univ.symm
+    _ = _ := by rw [hunion, card_union_of_disjoint hdisj]
+    _ = (s + 1) + (s + 1) * (s * t) := by
+      rw [gq_card_points_adj_line hc hl₀ (fun _ ↦ by simp),
+        hP.gq_card_points_of_dist_three hc hl₀]
+    _ = (s + 1) * (s * t + 1) := by ring
+
+/-- **Generalized quadrangles** (Brouwer–Haemers, Theorem 9.6.2). The point graph of a finite
+generalized quadrangle (`m = 4`) of order `(s, t)` is strongly regular with parameters
+`((s + 1)(st + 1), s(t + 1), s - 1, t + 1)`. -/
+theorem isSRGWith_pointGraph [Fintype V] [DecidableEq V] [∀ v, Fintype (G.neighborSet v)]
+    (hP : G.IsGeneralizedPolygon 4) {c : G.Coloring Bool} {s t : ℕ} (hc : G.HasOrder c s t) :
+    (G.pointGraph c false).IsSRGWith ((s + 1) * (s * t + 1)) (s * (t + 1)) (s - 1) (t + 1) where
+  card := card_points_of_gq hP hc
+  regular := pointGraph_degree_of_gq hP hc
+  of_adj _ _ hxy := pointGraph_commonNeighbors_of_adj hP hc hxy
+  of_not_adj _ _ hne hnadj := pointGraph_commonNeighbors_of_not_adj hP hc hne hnadj
+
+end Quadrangle
+
+end IsGeneralizedPolygon
+
+/-! ### Complete bipartite graphs as generalized 2-gons -/
+
+section CompleteBipartiteGraph
+
+/-- A complete bipartite graph with at least two vertices on each side is a generalized `2`-gon. -/
+theorem IsGeneralizedPolygon.completeBipartiteGraph (α β : Type*) [Nontrivial α] [Nontrivial β] :
+    (completeBipartiteGraph α β).IsGeneralizedPolygon 2 where
+  two_le := le_rfl
+  connected := connected_of_ediam_ne_top
+    (by rw [ediam_completeBipartiteGraph]; exact ENat.natCast_ne_top 2)
+  colorable := IsBipartite.completeBipartiteGraph α β
+  diam_eq := by
+    have hed : (_root_.completeBipartiteGraph α β).ediam = (2 : ℕ) :=
+      ediam_completeBipartiteGraph α β
+    exact ENat.natCast_inj.mp
+      ((natCast_diam_eq_ediam_iff.mpr (by rw [hed]; exact ENat.natCast_ne_top 2)).trans hed)
+  egirth_eq := egirth_completeBipartiteGraph α β
+
+/-- `CompleteBipartiteGraph.bicoloring α β` gives `completeBipartiteGraph α β` order
+`(Fintype.card α - 1, Fintype.card β - 1)` when `α` and `β` are nonempty finite types. -/
+theorem HasOrder.completeBipartiteGraph (α β : Type*) [Fintype α] [Fintype β]
+    [∀ v, Fintype ((completeBipartiteGraph α β).neighborSet v)] [Nonempty α] [Nonempty β] :
+    (completeBipartiteGraph α β).HasOrder (CompleteBipartiteGraph.bicoloring α β)
+      (Fintype.card α - 1) (Fintype.card β - 1) := by
+  refine hasOrder_iff.mpr ⟨?_, ?_⟩
+  · rintro (a | b) hb <;> simp_all [Nat.sub_add_cancel Fintype.card_pos]
+  · rintro (a | b) ha <;> simp_all [Nat.sub_add_cancel Fintype.card_pos]
+
+end CompleteBipartiteGraph
+
+end SimpleGraph

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+public import Mathlib.Combinatorics.SimpleGraph.Girth
+public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Logic.Equiv.Bool
 import TauCeti.Combinatorics.SimpleGraph.Basic
@@ -64,6 +66,13 @@ vertex.
   associated with a bipartition.
 * `SimpleGraph.IsBipartite.exists_sign`: a bipartite graph carries a sign `±1` changing along
   every edge.
+* `SimpleGraph.Colorable.nonempty_coloring_bool`, `SimpleGraph.Coloring.eq_not_of_adj`,
+  `SimpleGraph.Coloring.eq_of_adj_adj`, `SimpleGraph.Coloring.exists_eq_of_preconnected`:
+  `Bool`-colourings from `2`-colourability, opposite colours along edges, and surjectivity on a
+  nontrivial preconnected graph.
+* `SimpleGraph.Coloring.even_dist_iff`, `SimpleGraph.Coloring.odd_dist_iff`,
+  `SimpleGraph.Colorable.dist_ne_of_adj`, `SimpleGraph.Colorable.dist_eq_two_of_adj_adj`:
+  distance parity and distance-`2` consequences of `Bool`-colourings.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
@@ -75,6 +84,14 @@ vertex.
   `SimpleGraph.Coloring.cycleGraph_forall_apply_eq_not_iff_odd_val_apply_zero`: colours alternate
   around a cycle, so an endomorphism of a cycle preserves the colours exactly when it moves `0` an
   even number of steps, and exchanges them exactly when it moves `0` an odd number of steps.
+* `SimpleGraph.CompleteBipartiteGraph.bicoloring_inl`,
+  `SimpleGraph.CompleteBipartiteGraph.bicoloring_inr`,
+  `SimpleGraph.completeBipartiteGraph_neighborFinset_inl`,
+  `SimpleGraph.completeBipartiteGraph_neighborFinset_inr`,
+  `SimpleGraph.completeBipartiteGraph_degree_inl`, `SimpleGraph.completeBipartiteGraph_degree_inr`,
+  `SimpleGraph.ediam_completeBipartiteGraph`, `SimpleGraph.egirth_completeBipartiteGraph`:
+  evaluation of `CompleteBipartiteGraph.bicoloring`, neighbour finsets and degrees, and extended
+  diameter and girth of complete bipartite graphs.
 -/
 
 public section
@@ -262,6 +279,79 @@ theorem IsBipartite.exists_sign {R : Type*} [One R] [InvolutiveNeg R] {G : Simpl
   · beta_reduce
     split_ifs <;> simp
 
+/-- A `2`-colourable graph admits a `Bool`-colouring. -/
+theorem Colorable.nonempty_coloring_bool {G : SimpleGraph V} (hc : G.Colorable 2) :
+    Nonempty (G.Coloring Bool) :=
+  ⟨G.recolorOfEquiv finTwoEquiv hc.some⟩
+
+end SimpleGraph
+
+namespace SimpleGraph.Coloring
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- Adjacent vertices in a `Bool`-colouring have opposite colours. -/
+theorem eq_not_of_adj (c : G.Coloring Bool) {x y : V} (h : G.Adj x y) : c y = !c x :=
+  Bool.eq_not_of_ne (c.valid h).symm
+
+/-- Vertices joined by a two-step walk in a `Bool`-colouring have the same colour. -/
+theorem eq_of_adj_adj (c : G.Coloring Bool) {x y z : V} (hxy : G.Adj x y) (hyz : G.Adj y z) :
+    c x = c z := by
+  simp [c.eq_not_of_adj hxy, c.eq_not_of_adj hyz]
+
+/-- Every colour `b : Bool` is attained in a `Bool`-colouring of a preconnected graph on a
+nontrivial vertex type. -/
+theorem exists_eq_of_preconnected [Nontrivial V] (hG : G.Preconnected)
+    (c : G.Coloring Bool) (b : Bool) : ∃ v, c v = b := by
+  obtain ⟨u⟩ := (inferInstance : Nonempty V)
+  obtain ⟨v, huv⟩ := hG.exists_adj_of_nontrivial u
+  by_cases hu : c u = b
+  · exact ⟨u, hu⟩
+  · have hcu : c u = !b := Bool.eq_not_of_ne hu
+    exact ⟨v, by simp [c.eq_not_of_adj huv, hcu]⟩
+
+/-- In a `Bool`-colouring, two reachable vertices have the same colour iff their distance is even.
+-/
+theorem even_dist_iff (c : G.Coloring Bool) {u v : V} (hr : G.Reachable u v) :
+    Even (G.dist u v) ↔ c u = c v := by
+  obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_dist
+  simpa [hp] using c.even_length_iff_congr p
+
+/-- In a `Bool`-colouring, two reachable vertices have different colours iff their distance is odd.
+-/
+theorem odd_dist_iff (c : G.Coloring Bool) {u v : V} (hr : G.Reachable u v) :
+    Odd (G.dist u v) ↔ c u ≠ c v := by
+  rw [← Nat.not_even_iff_odd, c.even_dist_iff hr]
+
+end SimpleGraph.Coloring
+
+namespace SimpleGraph
+
+/-- In a `2`-colourable graph, adjacent vertices cannot be equidistant from any vertex reachable
+from them. -/
+theorem Colorable.dist_ne_of_adj {G : SimpleGraph V} (hc : G.Colorable 2) {u v w : V}
+    (hr : G.Reachable u v) (hadj : G.Adj v w) : G.dist u w ≠ G.dist u v := by
+  obtain ⟨c⟩ := hc.nonempty_coloring_bool
+  intro heq
+  have h1 := c.even_dist_iff hr
+  have h2 := c.even_dist_iff (hr.trans hadj.reachable)
+  have hvw := c.eq_not_of_adj hadj
+  rw [heq, hvw, h1] at h2
+  revert h2
+  generalize c u = a, c v = b
+  decide +revert
+
+/-- In a `2`-colourable graph, distinct vertices with a common neighbour are at distance `2`. -/
+theorem Colorable.dist_eq_two_of_adj_adj {G : SimpleGraph V} (hc : G.Colorable 2)
+    {x l y : V} (hxl : G.Adj x l) (hly : G.Adj l y) (hne : x ≠ y) : G.dist x y = 2 := by
+  obtain ⟨c⟩ := hc.nonempty_coloring_bool
+  have hle : G.dist x y ≤ 2 := SimpleGraph.dist_le (Walk.cons hxl (Walk.cons hly Walk.nil))
+  have hr : G.Reachable x y := hxl.reachable.trans hly.reachable
+  have hev : Even (G.dist x y) := (c.even_dist_iff hr).mpr (c.eq_of_adj_adj hxl hly)
+  have hpos : 0 < G.dist x y := hr.pos_dist_of_ne hne
+  obtain ⟨k, hk⟩ := hev
+  omega
+
 end SimpleGraph
 
 namespace SimpleGraph.Coloring
@@ -379,3 +469,108 @@ theorem cycleGraph_forall_apply_eq_not_iff_odd_val_apply_zero {n : ℕ} [NeZero 
     (Bool.eq_not_iff.mp (h.mpr h0))⟩
 
 end SimpleGraph.Coloring
+
+namespace SimpleGraph
+
+section CompleteBipartiteGraph
+
+/-- `CompleteBipartiteGraph.bicoloring` assigns `false` to left vertices. -/
+@[simp]
+theorem CompleteBipartiteGraph.bicoloring_inl (α β : Type*) (a : α) :
+    CompleteBipartiteGraph.bicoloring α β (.inl a) = false := rfl
+
+/-- `CompleteBipartiteGraph.bicoloring` assigns `true` to right vertices. -/
+@[simp]
+theorem CompleteBipartiteGraph.bicoloring_inr (α β : Type*) (b : β) :
+    CompleteBipartiteGraph.bicoloring α β (.inr b) = true := rfl
+
+/-- The neighbour finset of a left vertex in `completeBipartiteGraph α β` is the image of `univ`
+under `Sum.inr`. -/
+@[simp]
+theorem completeBipartiteGraph_neighborFinset_inl {α β : Type*} [Fintype β] (a : α)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inl a))] :
+    (completeBipartiteGraph α β).neighborFinset (.inl a) =
+      Finset.univ.map ⟨Sum.inr, Sum.inr_injective⟩ := by
+  ext (a' | b) <;> simp
+
+/-- The neighbour finset of a right vertex in `completeBipartiteGraph α β` is the image of `univ`
+under `Sum.inl`. -/
+@[simp]
+theorem completeBipartiteGraph_neighborFinset_inr {α β : Type*} [Fintype α] (b : β)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inr b))] :
+    (completeBipartiteGraph α β).neighborFinset (.inr b) =
+      Finset.univ.map ⟨Sum.inl, Sum.inl_injective⟩ := by
+  ext (a | b') <;> simp
+
+/-- The degree of a left vertex in `completeBipartiteGraph α β` is `Fintype.card β`. -/
+@[simp]
+theorem completeBipartiteGraph_degree_inl {α β : Type*} [Fintype β] (a : α)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inl a))] :
+    (completeBipartiteGraph α β).degree (.inl a) = Fintype.card β := by
+  rw [← card_neighborFinset_eq_degree, completeBipartiteGraph_neighborFinset_inl,
+    Finset.card_map, Finset.card_univ]
+
+/-- The degree of a right vertex in `completeBipartiteGraph α β` is `Fintype.card α`. -/
+@[simp]
+theorem completeBipartiteGraph_degree_inr {α β : Type*} [Fintype α] (b : β)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inr b))] :
+    (completeBipartiteGraph α β).degree (.inr b) = Fintype.card α := by
+  rw [← card_neighborFinset_eq_degree, completeBipartiteGraph_neighborFinset_inr,
+    Finset.card_map, Finset.card_univ]
+
+/-- A complete bipartite graph with at least two vertices on the left and at least one on the right
+has extended diameter `2`. -/
+theorem ediam_completeBipartiteGraph (α β : Type*) [Nontrivial α] [Nonempty β] :
+    (completeBipartiteGraph α β).ediam = (2 : ℕ) := by
+  have hadj : ∀ u v : α ⊕ β, (completeBipartiteGraph α β).edist u v ≤ 2 := by
+    rintro (a | b) (a' | b')
+    · obtain ⟨b₀⟩ := (inferInstance : Nonempty β)
+      let w : (completeBipartiteGraph α β).Walk (.inl a) (.inl a') :=
+        Walk.cons (v := Sum.inr b₀) (by simp) (Walk.cons (by simp) Walk.nil)
+      simpa [w] using edist_le w
+    · exact (edist_eq_one_iff_adj.mpr (by simp)).le.trans (by decide)
+    · exact (edist_eq_one_iff_adj.mpr (by simp)).le.trans (by decide)
+    · obtain ⟨a₀⟩ := (inferInstance : Nonempty α)
+      let w : (completeBipartiteGraph α β).Walk (.inr b) (.inr b') :=
+        Walk.cons (v := Sum.inl a₀) (by simp) (Walk.cons (by simp) Walk.nil)
+      simpa [w] using edist_le w
+  have hle : (completeBipartiteGraph α β).ediam ≤ 2 := ediam_le_of_edist_le hadj
+  obtain ⟨a₀, a₁, ha⟩ := exists_pair_ne α
+  have hge : (2 : ℕ∞) ≤ (completeBipartiteGraph α β).ediam := by
+    have hlt : 1 < (completeBipartiteGraph α β).edist (.inl a₀) (.inl a₁) := by
+      by_contra! h
+      rw [edist_le_one_iff_adj_or_eq] at h
+      simp [ha] at h
+    exact (Order.add_one_le_of_lt hlt).trans edist_le_ediam
+  exact le_antisymm hle hge
+
+/-- A complete bipartite graph with at least two vertices on each side has extended girth `4`. -/
+theorem egirth_completeBipartiteGraph (α β : Type*) [Nontrivial α] [Nontrivial β] :
+    (completeBipartiteGraph α β).egirth = (4 : ℕ) := by
+  let c := CompleteBipartiteGraph.bicoloring α β
+  have hge : (4 : ℕ∞) ≤ (completeBipartiteGraph α β).egirth := by
+    rw [le_egirth]
+    intro u w hw
+    have hev : Even w.length := (c.even_length_iff_congr w).mpr Iff.rfl
+    have h3 : 3 ≤ w.length := hw.three_le_length
+    obtain ⟨k, hk⟩ := hev
+    exact_mod_cast (by omega : 4 ≤ w.length)
+  obtain ⟨a₀, a₁, ha⟩ := exists_pair_ne α
+  obtain ⟨b₀, b₁, hb⟩ := exists_pair_ne β
+  let p : (completeBipartiteGraph α β).Walk (.inr b₀) (.inl a₀) :=
+    Walk.cons (v := Sum.inl a₁) (by simp)
+      (Walk.cons (v := Sum.inr b₁) (by simp) (Walk.cons (by simp) Walk.nil))
+  let w : (completeBipartiteGraph α β).Walk (.inl a₀) (.inl a₀) :=
+    Walk.cons (v := Sum.inr b₀) (by simp) p
+  have hcyc : w.IsCycle := by
+    rw [Walk.cons_isCycle_iff]
+    refine ⟨?_, ?_⟩
+    · simp [p, Walk.cons_isPath_iff, hb, ha.symm]
+    · simp [p, ha, hb]
+  have hle : (completeBipartiteGraph α β).egirth ≤ (4 : ℕ) :=
+    hcyc.egirth_le_length.trans (by simp [w, p])
+  exact le_antisymm hle hge
+
+end CompleteBipartiteGraph
+
+end SimpleGraph
