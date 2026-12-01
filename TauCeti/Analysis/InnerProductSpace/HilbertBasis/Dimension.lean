@@ -171,11 +171,12 @@ theorem finrank_eq_nat_card (b : HilbertBasis ι 𝕜 E) :
 
 /-- The span of the basis vectors `b i` with `i ∈ s` has dimension `s.ncard` (both sides being `0`
 when `s` is infinite). -/
+@[simp]
 theorem finrank_span_image (b : HilbertBasis ι 𝕜 E) (s : Set ι) :
     Module.finrank 𝕜 (Submodule.span 𝕜 (b '' s)) = s.ncard := by
   have hb := b.orthonormal.linearIndependent
-  rw [Module.finrank, rank_span_set ((hb.linearIndepOn s).id_image), ← Nat.card,
-    Nat.card_coe_set_eq, Set.ncard_image_of_injective s hb.injective]
+  rw [finrank_span_set_eq_ncard ((hb.linearIndepOn s).id_image),
+    Set.ncard_image_of_injective s hb.injective]
 
 /-- **Separability in terms of a Hilbert basis.** An inner product space carrying a Hilbert basis
 `b : HilbertBasis ι 𝕜 E` is separable if and only if the index type `ι` is countable. -/

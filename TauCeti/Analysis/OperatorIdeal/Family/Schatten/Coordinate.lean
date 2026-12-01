@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Projection
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
-public import Mathlib.Order.LiminfLimsup
-import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 
@@ -42,36 +40,6 @@ noncomputable section
 
 open Filter Module
 open scoped ENNReal NNReal Topology
-
-namespace TauCeti
-
-variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*}
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-
-/-- **The compression bound stops at `p < ∞`.** On an infinite-dimensional space, the identity
-has extended Schatten `∞`-gauge `∞`, while its compressions `P_i 1 P_i` by orthogonal
-projections onto finite-dimensional subspaces have `∞`-gauge at most `1`; so
-`‖1‖_∞ ≤ liminf ‖P_i 1 P_i‖_∞` fails along every nontrivial filter. -/
-theorem not_schattenGauge_top_id_le_liminf (hE : ¬FiniteDimensional 𝕜 E) {ι : Type*}
-    {l : Filter ι} [l.NeBot] (U : ι → Submodule 𝕜 E) [∀ i, FiniteDimensional 𝕜 (U i)] :
-    ¬schattenGauge ∞ (ContinuousLinearMap.id 𝕜 E) ≤
-      liminf (fun i ↦ schattenGauge ∞
-        ((U i).starProjection.comp ((ContinuousLinearMap.id 𝕜 E).comp (U i).starProjection)))
-        l := by
-  rw [schattenGauge_id_of_not_finiteDimensional ∞ hE, top_le_iff]
-  intro h
-  have hle : liminf (fun i ↦ schattenGauge ∞
-      ((U i).starProjection.comp ((ContinuousLinearMap.id 𝕜 E).comp (U i).starProjection)))
-      l ≤ 1 := by
-    refine liminf_le_of_le (by isBoundedDefault) fun b hb ↦ ?_
-    obtain ⟨i, hi⟩ := hb.exists
-    refine hi.trans ?_
-    rw [ContinuousLinearMap.id_comp, Submodule.starProjection_comp_starProjection_of_le le_rfl]
-    exact schattenGauge_top_starProjection_le_one (U i)
-  rw [h] at hle
-  exact ENNReal.top_ne_one (le_antisymm hle le_top)
-
-end TauCeti
 
 namespace HilbertBasis
 
