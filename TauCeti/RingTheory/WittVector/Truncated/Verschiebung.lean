@@ -73,14 +73,6 @@ theorem verschiebung_coeff_succ (n : ℕ) (x : TruncatedWittVector p n R) (i : F
   simp only [verschiebung_wittVector_truncate, WittVector.coeff_truncate, Fin.val_succ,
     WittVector.verschiebung_coeff_succ]
 
-/-- The initial ghost component of a Verschiebung is zero. -/
-@[simp]
-theorem ghostComponent_zero_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) :
-    ghostComponent 0 (verschiebung n x) = 0 := by
-  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
-  simp only [verschiebung_wittVector_truncate, ghostComponent_wittVector_truncate,
-    Fin.val_zero, WittVector.ghostComponent_zero_verschiebung]
-
 /-- Verschiebung shifts the ghost components and multiplies them by `p`. -/
 @[simp]
 theorem ghostComponent_succ_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) (i : Fin n) :
@@ -120,12 +112,13 @@ theorem frobenius_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) :
     WittVector.frobenius_verschiebung, map_mul, map_natCast]
 
 /-- The composite of Frobenius followed by Verschiebung is multiplication by `V(1)`. -/
-theorem verschiebung_frobenius (n : ℕ) (x : TruncatedWittVector p (n + 1) R) :
+theorem verschiebung_frobenius_eq_verschiebung_one_mul (n : ℕ)
+    (x : TruncatedWittVector p (n + 1) R) :
     verschiebung n (frobenius n x) = verschiebung n 1 * x := by
   simpa only [one_mul] using verschiebung_mul_frobenius n 1 x
 
-/-- In characteristic `p` the composite in the opposite order is also multiplication by `p`. -/
-theorem verschiebung_frobenius_charP [CharP R p] (n : ℕ) (x : TruncatedWittVector p (n + 1) R) :
+/-- In characteristic `p`, Frobenius followed by Verschiebung is multiplication by `p`. -/
+theorem verschiebung_frobenius [CharP R p] (n : ℕ) (x : TruncatedWittVector p (n + 1) R) :
     verschiebung n (frobenius n x) = x * p := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
   simp only [frobenius_wittVector_truncate, verschiebung_wittVector_truncate,
@@ -157,6 +150,7 @@ theorem verschiebungIterate_wittVector_truncate (n k : ℕ) (x : WittVector p R)
   | succ k ih =>
     rw [verschiebungIterate_succ, AddMonoidHom.comp_apply, ih, verschiebung_wittVector_truncate,
       Function.iterate_succ_apply']
+    -- Both `n + k + 1` and `n + (k + 1)` reduce to `Nat.succ (n + k)`.
     rfl
 
 /-- An iterated Verschiebung vanishes on each of the inserted coordinates. -/
@@ -185,9 +179,10 @@ theorem verschiebungIterate_injective (n k : ℕ) :
 /-- The finite Witt Verschiebung is injective. -/
 theorem verschiebung_injective (n : ℕ) :
     Function.Injective (verschiebung (p := p) (R := R) n) := by
-  simpa only [verschiebungIterate_succ, verschiebungIterate_zero, AddMonoidHom.comp_id,
-    Nat.add_zero] using
-    verschiebungIterate_injective (p := p) (R := R) n 1
+  intro x y h
+  ext i
+  simpa only [verschiebung_coeff_succ] using
+    congrArg (fun z : TruncatedWittVector p (n + 1) R ↦ z.coeff i.succ) h
 
 /-- The kernel of restriction to length `k` is the image of the `k`-fold Verschiebung. -/
 theorem ker_truncate_eq_range_verschiebungIterate (n k : ℕ) :

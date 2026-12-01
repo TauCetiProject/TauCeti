@@ -41,7 +41,7 @@ noncomputable def frobenius (n : ℕ) :
       apply TruncatedWittVector.ext
       intro i
       rw [WittVector.coeff_truncate, coeff_zero]
-      have h := WittVector.coeff_frobenius_eq_of (x := x) (y := 0) (i := i.val)
+      have h := WittVector.coeff_frobenius_congr (x := x) (y := 0) (i := i.val)
         (fun j hj ↦ by rw [WittVector.zero_coeff, hx j (by have := i.isLt; omega)])
       simpa only [map_zero, WittVector.zero_coeff] using h⟩
 
@@ -83,7 +83,7 @@ theorem ghostComponent_frobenius (n : ℕ) (x : TruncatedWittVector p (n + 1) R)
 
 /-- The zeroth coordinate of finite Frobenius is the first ghost coordinate of the input. -/
 @[simp]
-theorem frobenius_coeff_zero (n : ℕ) (x : TruncatedWittVector p (n + 2) R) :
+theorem coeff_frobenius_zero (n : ℕ) (x : TruncatedWittVector p (n + 2) R) :
     (frobenius (n + 1) x).coeff 0 = x.coeff 0 ^ p + (p : R) * x.coeff 1 := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 2) R x
   simp only [frobenius_wittVector_truncate, WittVector.coeff_truncate,
@@ -91,7 +91,7 @@ theorem frobenius_coeff_zero (n : ℕ) (x : TruncatedWittVector p (n + 2) R) :
 
 /-- In characteristic `p`, finite Frobenius raises the retained coordinates to the `p`th power. -/
 @[simp]
-theorem frobenius_coeff_charP [CharP R p] (n : ℕ) (x : TruncatedWittVector p (n + 1) R)
+theorem coeff_frobenius_charP [CharP R p] (n : ℕ) (x : TruncatedWittVector p (n + 1) R)
     (i : Fin n) : (frobenius n x).coeff i = x.coeff i.castSucc ^ p := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
   simp only [frobenius_wittVector_truncate, WittVector.coeff_truncate,

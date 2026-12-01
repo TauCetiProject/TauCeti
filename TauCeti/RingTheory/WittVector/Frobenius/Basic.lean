@@ -33,7 +33,7 @@ inverse of `V`, a frame in the sense of displays.
 
 ## Main results
 
-* `WittVector.coeff_frobenius_eq_of` gives the coordinate dependence needed for truncation.
+* `WittVector.coeff_frobenius_congr` gives the coordinate dependence needed for truncation.
 * `WittVector.map_frobenius` : `φ` is natural, `W(f) (φ x) = φ (W(f) x)` for every ring
   homomorphism `f`.
 * `WittVector.semiconj_map_frobeniusEquiv`, `WittVector.semiconj_map_frobeniusEquiv_symm`,
@@ -74,7 +74,7 @@ variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 
 open Finset MvPolynomial in
 /-- Witt Frobenius coordinate `i` depends only on input coordinates through `i + 1`. -/
-theorem coeff_frobenius_eq_of {x y : WittVector p R} {i : ℕ}
+theorem coeff_frobenius_congr {x y : WittVector p R} {i : ℕ}
     (h : ∀ j ≤ i + 1, x.coeff j = y.coeff j) :
     (frobenius x).coeff i = (frobenius y).coeff i := by
   have hvars : (frobeniusPoly p i).vars ⊆ range (i + 2) := by

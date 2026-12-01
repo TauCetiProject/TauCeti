@@ -64,6 +64,14 @@ theorem ghostComponent_truncate {m : ℕ} (h : n ≤ m) (i : Fin n)
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p m R x
   simp only [truncate_wittVector_truncate, ghostComponent_wittVector_truncate, Fin.val_castLE]
 
+/-- The zeroth ghost component of a nonempty truncation is its zeroth Witt coordinate. -/
+@[simp low]
+theorem ghostComponent_zero (x : TruncatedWittVector p (n + 1) R) :
+    ghostComponent 0 x = x.coeff 0 := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
+  simp only [ghostComponent_wittVector_truncate, WittVector.ghostComponent_apply,
+    WittVector.coeff_truncate, Fin.val_zero, wittPolynomial_zero, MvPolynomial.aeval_X]
+
 /-- At every length at least two, the first ghost component is `x₀ ^ p + p * x₁`. -/
 theorem ghostComponent_one (x : TruncatedWittVector p (n + 2) R) :
     ghostComponent 1 x = x.coeff 0 ^ p + p * x.coeff 1 := by
