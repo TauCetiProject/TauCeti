@@ -46,7 +46,8 @@ private theorem cutoff_bounds (D : AdmissibleData P vacuumBound x) :
   exact (pow_le_pow_left₀ (by positivity) (max_le hlarge hparams) 4).trans
     ((pow_le_pow_right₀ (by linarith only [h64, hL]) (by decide : 4 ≤ 100)).trans D.log_b_pow_le)
 
-private theorem cutoff_large (D : AdmissibleData P vacuumBound x) : (10 ^ 12 : ℝ) ^ 4 ≤ x :=
+/-- The admissibility bounds make the initial cutoff at least `10^48`. -/
+theorem cutoff_large (D : AdmissibleData P vacuumBound x) : (10 ^ 12 : ℝ) ^ 4 ≤ x :=
   (pow_le_pow_left₀ (by positivity) (le_max_left _ _) 4).trans D.cutoff_bounds
 
 private theorem conductor_le (D : AdmissibleData P vacuumBound x) :
@@ -58,7 +59,8 @@ private theorem conductor_le (D : AdmissibleData P vacuumBound x) :
     _ = _ := by rw [sq_sqrt (Nat.cast_nonneg x)]
   simpa only [← pow_mul', mul_pow, hsq] using h
 
-private theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
+/-- The cyclotomic host has at most `x^12` infinite places. -/
+theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
     (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) ≤ (x : ℝ) ^ 12 := by
   rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e)), ZMod.card_units_eq_totient]
   calc
