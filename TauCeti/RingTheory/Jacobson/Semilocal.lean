@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Jacobson.MulOpposite
 public import TauCeti.RingTheory.Jacobson.Semiperfect
 public import TauCeti.RingTheory.LocalRing.Residue
+import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 
 /-!
 # Semilocal rings
@@ -63,13 +64,8 @@ theorem _root_.RingHom.isSemilocalRing_of_surjective [IsSemilocalRing R] (f : R 
   have : RingHomSurjective f := ⟨hf⟩
   -- The radical of `R` maps into the radical of `S`, so `S ⧸ Ring.jacobson S` is a quotient of
   -- the semisimple ring `R ⧸ Ring.jacobson R`.
-  let g : R ⧸ Ring.jacobson R →+* S ⧸ Ring.jacobson S :=
-    Ideal.Quotient.lift _ ((Ideal.Quotient.mk _).comp f) fun a ha ↦
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ring.le_comap_jacobson f ha)
-  refine ⟨g.isSemisimpleRing_of_surjective fun y ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  obtain ⟨r, rfl⟩ := hf x
-  exact ⟨Ideal.Quotient.mk _ r, rfl⟩
+  exact ⟨(Ideal.quotientMap (Ring.jacobson S) f
+    (Ring.le_comap_jacobson f)).isSemisimpleRing_of_surjective (Ideal.quotientMap_surjective hf)⟩
 
 /-- Semilocality transfers along a ring isomorphism. -/
 theorem _root_.RingEquiv.isSemilocalRing [IsSemilocalRing R] (e : R ≃+* S) : IsSemilocalRing S :=
@@ -114,9 +110,9 @@ theorem isSemilocalRing_iff_finite_maximalSpectrum (R : Type u) [CommRing R] :
   · -- Every maximal ideal of `R` is pulled back from a maximal ideal of `R ⧸ Ring.jacobson R`.
     refine Finite.of_surjective (fun I : MaximalSpectrum (R ⧸ Ring.jacobson R) ↦
       ⟨I.asIdeal.comap _, Ideal.comap_isMaximal_of_surjective _ hmk⟩) fun ⟨I, hI⟩ ↦ ?_
-    have hJI : Ring.jacobson R ≤ I := Ring.jacobson_le_of_isMaximal I
-    exact ⟨⟨_, .map_of_surjective_of_ker_le hmk (by rwa [Ideal.mk_ker])⟩,
-      MaximalSpectrum.ext (Ideal.comap_map_mk hJI)⟩
+    obtain ⟨q, hq⟩ := exists_maximalSpectrum_comap_mk_eq (m := ⟨I, hI⟩)
+      (Ring.jacobson_le_of_isMaximal I)
+    exact ⟨q, MaximalSpectrum.ext hq⟩
   · -- By the Chinese remainder theorem `R ⧸ Ring.jacobson R` is a finite product of fields.
     have := Fintype.ofFinite (MaximalSpectrum R)
     have (I : MaximalSpectrum R) : IsSemisimpleRing (R ⧸ I.asIdeal) :=
