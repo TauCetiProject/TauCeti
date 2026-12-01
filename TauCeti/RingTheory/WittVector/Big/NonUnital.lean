@@ -346,6 +346,13 @@ theorem restrict_comp_restrict {U : TruncationSet} (hUT : U ≤ T) (hTS : T ≤ 
   ext x n
   simp
 
+/-- Successive restrictions compose to restriction along the transitive inclusion. -/
+@[simp]
+theorem restrict_restrict {U : TruncationSet} (hUT : U ≤ T) (hTS : T ≤ S)
+    (x : NonUnitalBigWittVector S R) :
+    restrict hUT (restrict hTS x) = restrict (hUT.trans hTS) x :=
+  DFunLike.congr_fun (restrict_comp_restrict hUT hTS) x
+
 variable {A B : Type*} [NonUnitalCommRing A] [NonUnitalCommRing B]
 
 /-- Functoriality in the nonunital coefficient ring, obtained from functoriality of

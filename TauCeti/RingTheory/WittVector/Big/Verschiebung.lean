@@ -199,6 +199,12 @@ theorem verschiebung_zero (x : BigWittVector (S / 0) R) : verschiebung 0 x = 0 :
   rw [coeff_verschiebung, coeff_eq_zero_of_notMem _ _ (by simp)]
   simp
 
+/-- Transporting the index of `verschiebung` along an equality of natural numbers. -/
+theorem verschiebung_congr {a b : ℕ} (hab : a = b) (x : BigWittVector (S / a) R) :
+    verschiebung a x = verschiebung b (restrict (le_of_eq (by rw [hab])) x) := by
+  subst hab
+  simp
+
 /-- Every Verschiebung is injective. -/
 theorem verschiebung_injective (n : ℕ) :
     Injective (verschiebung n : BigWittVector (S / n) R → BigWittVector S R) := fun x y h ↦
