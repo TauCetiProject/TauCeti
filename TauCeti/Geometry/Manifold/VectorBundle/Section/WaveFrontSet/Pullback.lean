@@ -73,8 +73,8 @@ microlocal smoothness of its reading in a preferred chart
   pullbacks of the readings of `T` along `f` do not depend on the chart of `N`.
 * `TauCeti.BundleDistribution.pullback_ofSection`: for a continuous function `u` satisfying the
   wave front hypothesis, for instance a smooth one, `f^* u = u ∘ f`.
-* `TauCeti.BundleDistribution.pullback_add`, `TauCeti.BundleDistribution.pullback_smul`:
-  linearity in `T`.
+* `TauCeti.BundleDistribution.pullback_add`, `TauCeti.BundleDistribution.pullback_smul`,
+  `TauCeti.BundleDistribution.pullback_zero`: linearity in `T`.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_pullback`,
   `TauCeti.BundleDistribution.waveFrontSet_pullback_subset`: the wave front set of `f^* T`.
 * `TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`: submersions pull back every
@@ -475,6 +475,14 @@ theorem pullback_smul (a : ℝ) :
       adjoint_fderiv_apply_ne_zero_chartReading hf hT α (f α) y hy η
         (Distribution.waveFrontSet_smul_subset _ _ hη),
     Distribution.pullback_smul]
+
+/-- The pullback of the zero distribution is zero. -/
+@[simp]
+theorem pullback_zero :
+    (0 : BundleDistribution J N ℝ (Trivial N ℝ)).pullback f hf
+      (fun _ _ h ↦ absurd (BundleTest.waveFrontSet_zero.subset h) (Set.notMem_empty _)) = 0 := by
+  simpa using pullback_smul hf
+    (fun _ _ h ↦ absurd (BundleTest.waveFrontSet_zero.subset h) (Set.notMem_empty _)) 0
 
 /-! ### The wave front set of the pullback -/
 
