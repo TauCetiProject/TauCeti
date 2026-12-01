@@ -36,6 +36,14 @@ with `π`-torsion.
 * `TauCeti.RamifiedWittVector.teichmuller_mul_coeff`: multiplying by `teichmuller π a` scales
   the `n`-th Witt coordinate by `a ^ (q ^ n)`.
 * `TauCeti.RamifiedWittVector.teichmuller_injective`: `teichmuller` is injective.
+
+The construction parallels Mathlib's `WittVector.teichmuller`
+(`Mathlib.RingTheory.WittVector.Teichmuller`).
+
+## References
+
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge `p`-adique*,
+  Astérisque 406 (2018), §1.2.
 -/
 
 public section

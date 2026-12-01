@@ -36,7 +36,7 @@ public section
 
 namespace TauCeti
 
-open IsLocalRing MvPolynomial
+open _root_.IsLocalRing _root_.MvPolynomial
 
 section Ghost
 
@@ -209,7 +209,8 @@ theorem ringEquivWittVector_frobenius (hq : Nat.card (ResidueField O) = p)
   ext n
   rw [coeff_ringEquivWittVector, coeff_frobenius, _root_.WittVector.coeff_frobenius,
     ramifiedFrobeniusPoly_natCast_self hq, ← algebraMap_int_eq, aeval_map_algebraMap]
-  rfl
+  exact congrArg (fun v ↦ aeval v (_root_.WittVector.frobeniusPoly p n))
+    (funext fun i ↦ (coeff_ringEquivWittVector hq x i).symm)
 
 end RamifiedWittVector
 

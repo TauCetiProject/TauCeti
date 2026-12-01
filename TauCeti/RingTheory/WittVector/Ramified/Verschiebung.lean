@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
-import TauCeti.Data.Fin.VecNotation
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
@@ -21,6 +20,9 @@ On ghost components it satisfies `w_0(V x) = 0` and `w_{n+1}(V x) = π * w_n(x)`
 components on universal polynomial rings over `O` and specializing proves `O`-linearity over
 arbitrary `O`-algebras `A`, as well as the coordinate decomposition
 `[a] + V y = (a, y_0, y_1, …)` and its iterated truncation formula.
+
+The construction and API parallel Mathlib's `WittVector.verschiebung`
+(`Mathlib.RingTheory.WittVector.Verschiebung` and `Mathlib.RingTheory.WittVector.Identities`).
 
 ## Main definitions
 
@@ -38,6 +40,11 @@ arbitrary `O`-algebras `A`, as well as the coordinate decomposition
 * `TauCeti.RamifiedWittVector.teichmuller_add_verschiebung`: `[a] + V y = (a, y_0, y_1, …)`.
 * `TauCeti.RamifiedWittVector.eq_sum_iterate_verschiebung_teichmuller_add`: every Witt vector is
   `∑_{i < n} V^[i] [x_i] + V^[n] (fun k ↦ x_{k + n})`.
+
+## References
+
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge `p`-adique*,
+  Astérisque 406 (2018), §1.2.
 -/
 
 public section
@@ -99,9 +106,7 @@ private theorem verschiebungFun_add_aux (x y : W (MvPolynomial (Fin 2 × ℕ) O)
   apply ghostMap_injective (C_mem_nonZeroDivisors Fact.out)
   funext n
   cases n with
-  | zero =>
-    rw [ghostMap_apply, ghostMap_apply, map_add, ghostComponent_verschiebungFun_zero,
-      ghostComponent_verschiebungFun_zero, ghostComponent_verschiebungFun_zero, add_zero]
+  | zero => simp [coeff_verschiebungFun_zero]
   | succ n => simp [ghostComponent_verschiebungFun_succ, mul_add]
 
 private theorem verschiebungFun_smul_aux (r : O) (x : W (MvPolynomial ℕ O)) :
@@ -109,13 +114,8 @@ private theorem verschiebungFun_smul_aux (r : O) (x : W (MvPolynomial ℕ O)) :
   apply ghostMap_injective (C_mem_nonZeroDivisors Fact.out)
   funext n
   cases n with
-  | zero =>
-    rw [ghostMap_apply, ghostMap_apply, map_smul, ghostComponent_verschiebungFun_zero,
-      ghostComponent_verschiebungFun_zero, smul_zero]
-  | succ n =>
-    rw [ghostMap_apply, ghostMap_apply, map_smul, ghostComponent_verschiebungFun_succ,
-      ghostComponent_verschiebungFun_succ, map_smul, Algebra.smul_def, Algebra.smul_def,
-      mul_left_comm]
+  | zero => simp [coeff_verschiebungFun_zero]
+  | succ n => simp [ghostComponent_verschiebungFun_succ, Algebra.smul_def, mul_left_comm]
 
 /-- The `O`-linear Verschiebung operator on ramified Witt vectors, sending `(x₀, x₁, …)` to
 `(0, x₀, x₁, …)`. -/
@@ -175,9 +175,9 @@ theorem mem_range_verschiebung_iff (x : W A) :
   refine ⟨fun ⟨y, hy⟩ ↦ by rw [← hy, verschiebung_coeff_zero], fun hx ↦ ?_⟩
   refine ⟨mk (fun n ↦ x.coeff (n + 1)), ?_⟩
   ext n
-  cases n
-  · exact hx.symm
-  · rfl
+  cases n with
+  | zero => simp [hx]
+  | succ n => simp
 
 /-- The kernel of `ghostComponent 0` as a set equals the image of Verschiebung. -/
 theorem coe_ker_ghostComponent_zero :
@@ -194,7 +194,7 @@ theorem ghostComponent_zero_surjective :
 
 /-- The `(n + k)`-th coordinate of `V^[k] x` is `x.coeff n`. -/
 @[simp]
-theorem iterate_verschiebung_coeff_add (k n : ℕ) (x : W A) :
+theorem iterate_verschiebung_coeff (k n : ℕ) (x : W A) :
     (verschiebung^[k] x).coeff (n + k) = x.coeff n := by
   induction k with
   | zero => simp
@@ -203,7 +203,7 @@ theorem iterate_verschiebung_coeff_add (k n : ℕ) (x : W A) :
 
 /-- All coordinates of `V^[k] x` below `k` vanish. -/
 @[simp]
-theorem iterate_verschiebung_coeff_of_lt (k : ℕ) {n : ℕ} (hn : n < k) (x : W A) :
+theorem iterate_verschiebung_coeff_eq_zero (k : ℕ) {n : ℕ} (hn : n < k) (x : W A) :
     (verschiebung^[k] x).coeff n = 0 := by
   induction k generalizing n with
   | zero => exact (Nat.not_lt_zero n hn).elim
@@ -214,20 +214,20 @@ theorem iterate_verschiebung_coeff_of_lt (k : ℕ) {n : ℕ} (hn : n < k) (x : W
     | succ n => exact ih (Nat.succ_lt_succ_iff.mp hn)
 
 /-- Coordinate formula for the `k`-fold iterate of Verschiebung. -/
-theorem iterate_verschiebung_coeff (k n : ℕ) (x : W A) :
+theorem iterate_verschiebung_coeff_eq_ite (k n : ℕ) (x : W A) :
     (verschiebung^[k] x).coeff n = if k ≤ n then x.coeff (n - k) else 0 := by
   split_ifs with h
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
     simp
-  · exact iterate_verschiebung_coeff_of_lt k (Nat.lt_of_not_le h) x
+  · exact iterate_verschiebung_coeff_eq_zero k (Nat.lt_of_not_le h) x
 
 /-- An element lies in the image of `V^[k]` if and only if its first `k` coordinates vanish. -/
 theorem mem_range_iterate_verschiebung_iff (k : ℕ) (x : W A) :
     x ∈ Set.range (verschiebung^[k] : W A → W A) ↔ ∀ n < k, x.coeff n = 0 := by
-  refine ⟨fun ⟨y, hy⟩ n hn ↦ by rw [← hy, iterate_verschiebung_coeff_of_lt k hn], fun hx ↦ ?_⟩
+  refine ⟨fun ⟨y, hy⟩ n hn ↦ by rw [← hy, iterate_verschiebung_coeff_eq_zero k hn], fun hx ↦ ?_⟩
   refine ⟨mk (fun n ↦ x.coeff (n + k)), ?_⟩
   ext n
-  rw [iterate_verschiebung_coeff]
+  rw [iterate_verschiebung_coeff_eq_ite]
   split_ifs with h
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
     simp
@@ -239,18 +239,13 @@ private theorem teichmuller_add_verschiebung_aux (a : MvPolynomial (Option ℕ) 
   apply ghostMap_injective (C_mem_nonZeroDivisors Fact.out)
   funext n
   cases n with
-  | zero =>
-    rw [ghostMap_apply, map_add, ghostComponent_teichmuller, ghostComponent_verschiebung_zero,
-      add_zero, pow_zero, pow_one, ghostMap_apply, ghostComponent_zero, coeff_mk]
-    rfl
+  | zero => simp
   | succ n =>
-    rw [ghostMap_apply, map_add, ghostComponent_teichmuller, ghostComponent_verschiebung_succ,
-      ghostMap_apply, ghostComponent_apply, ghostComponent_apply, ramifiedGhost_def,
-      ramifiedGhost_def]
-    conv_rhs => rw [Finset.sum_range_succ']
-    rw [Finset.mul_sum, add_comm]
-    simp only [pow_zero, one_mul, tsub_zero, pow_succ', mul_assoc, Nat.succ_sub_succ_eq_sub]
-    rfl
+    simp only [ghostMap_apply, map_add, ghostComponent_teichmuller,
+      ghostComponent_verschiebung_succ, ghostComponent_mk, ramifiedGhost_def]
+    rw [ghostComponent_apply, ramifiedGhost_def, Finset.mul_sum,
+      Finset.sum_range_succ' _ (n + 1), add_comm]
+    simp [pow_succ', mul_assoc]
 
 /-- Adding `teichmuller π a` and `verschiebung y` places `a` at index `0` and `y`'s coordinates
 at positive indices. -/
@@ -274,14 +269,13 @@ theorem teichmuller_add_verschiebung (a : A) (y : W A) :
 /-- The zeroth coordinate of `teichmuller π a + verschiebung y` is `a`. -/
 theorem teichmuller_add_verschiebung_coeff_zero (a : A) (y : W A) :
     (teichmuller π a + verschiebung y).coeff 0 = a := by
-  rw [teichmuller_add_verschiebung, coeff_mk]
-  rfl
+  simp
 
 /-- The `(n + 1)`-th coordinate of `teichmuller π a + verschiebung y` is `y.coeff n`. -/
 @[simp]
 theorem teichmuller_add_verschiebung_coeff_succ (a : A) (y : W A) (n : ℕ) :
     (teichmuller π a + verschiebung y).coeff (n + 1) = y.coeff n := by
-  rw [teichmuller_add_verschiebung, coeff_mk]
+  simp [teichmuller_add_verschiebung]
 
 /-- Every ramified Witt vector decomposes as a finite sum of `Verschiebung`-shifted Teichmüller
 representatives of its first `n` coordinates plus the `n`-fold Verschiebung of its tail. -/

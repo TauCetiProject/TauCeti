@@ -268,12 +268,26 @@ def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
     simpa only [aeval_C] using
       hg (C a : MvPolynomial Empty O) (Empty.elim : Empty → W A)
 
+/-- Evaluating `algHomOfAeval g hg` at `x` gives `g x`. -/
+@[simp]
+theorem algHomOfAeval_apply {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
+    (hg : ∀ {ι : Type} (Φ : MvPolynomial ι O) (x : ι → W A),
+      g (aeval x Φ) = aeval (fun i ↦ g (x i)) Φ) (x : W A) :
+    algHomOfAeval g hg x = g x :=
+  (rfl)
+
 /-- The `n`-th ramified ghost component as an algebra homomorphism. -/
 noncomputable def ghostComponent (n : ℕ) : W A →ₐ[O] A :=
   algHomOfAeval (fun x ↦ ramifiedGhost π q n x.coeff) (ramifiedGhost_aeval n)
 
 theorem ghostComponent_apply (n : ℕ) (x : W A) :
     ghostComponent n x = ramifiedGhost π q n x.coeff :=
+  (rfl)
+
+/-- The `n`-th ghost component of `mk x` is `ramifiedGhost π q n x`. -/
+@[simp]
+theorem ghostComponent_mk (x : ℕ → A) (n : ℕ) :
+    ghostComponent (π := π) n (mk x) = ramifiedGhost π q n x :=
   (rfl)
 
 @[simp]

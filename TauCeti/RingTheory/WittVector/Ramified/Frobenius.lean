@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Ramified.Verschiebung
+public import TauCeti.RingTheory.LocalRing.ResidueField.Frobenius
 
-import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.NumberTheory.Multiplicity
-import Mathlib.RingTheory.MvPolynomial.Expand
 import TauCeti.Algebra.Ring.FrobeniusLift
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.MvPolynomial.Expand
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
@@ -32,12 +32,13 @@ coordinatewise by `a ↦ a ^ q` and `V 1 = algebraMap O (W A) π`, so `V (F x) =
 `a ↦ a ^ q` is surjective on `A`,
 `RingHom.ker (ghostComponent 0) = Ideal.span {algebraMap O (W A) π}`.
 
+The API parallels Mathlib's `WittVector.frobenius`, `Mathlib.RingTheory.WittVector.Identities`,
+and `Mathlib.RingTheory.WittVector.Complete`.
+
 ## Main definitions
 
 * `TauCeti.ramifiedFrobeniusPoly`: the universal polynomials computing Witt Frobenius coordinates.
 * `TauCeti.RamifiedWittVector.frobenius`: the Frobenius `O`-algebra endomorphism on `W A`.
-* `TauCeti.RamifiedWittVector.qFrobeniusAlgHom`: when `algebraMap O A π = 0`, the `O`-algebra
-  endomorphism `a ↦ a ^ q` of `A`.
 * `TauCeti.RamifiedWittVector.frobeniusEquiv`: when `algebraMap O A π = 0` and `a ↦ a ^ q` is
   bijective on `A`, Frobenius as an `O`-algebra automorphism of `W A`.
 
@@ -48,11 +49,16 @@ coordinatewise by `a ↦ a ^ q` and `V 1 = algebraMap O (W A) π`, so `V (F x) =
 * `TauCeti.RamifiedWittVector.verschiebung_mul_frobenius`: `V (x * F y) = V x * y`.
 * `TauCeti.RamifiedWittVector.frobenius_teichmuller`: `F [a] = [a] ^ q`.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `algebraMap O (W A) π ∣ F x - x ^ q`.
-* `TauCeti.RamifiedWittVector.frobenius_coeff_of_algebraMap_eq_zero`: when
+* `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: when
   `algebraMap O A π = 0`, `(F x).coeff n = x.coeff n ^ q`.
 * `TauCeti.RamifiedWittVector.ker_ghostComponent_zero_of_surjective`: when
   `algebraMap O A π = 0` and `a ↦ a ^ q` is surjective on `A`,
   `RingHom.ker (ghostComponent 0) = Ideal.span {algebraMap O (W A) π}`.
+
+## References
+
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge `p`-adique*,
+  Astérisque 406 (2018), §1.2.
 -/
 
 public section
@@ -61,7 +67,7 @@ noncomputable section
 
 namespace TauCeti
 
-open IsLocalRing MvPolynomial
+open _root_.IsLocalRing _root_.MvPolynomial
 
 section Polynomial
 
@@ -78,18 +84,22 @@ variable [IsLocalRing O] [Finite (ResidueField O)]
 
 local notation "q" => Nat.card (ResidueField O)
 
+omit [Finite (ResidueField O)] in
+private theorem C_dvd_natCard_residueField {σ : Type*} (hπ : maximalIdeal O = Ideal.span {π}) :
+    C π ∣ (q : MvPolynomial σ O) := by
+  simpa using map_dvd C (dvd_natCard_residueField hπ.le)
+
 private theorem existsUnique_ramifiedFrobeniusPoly (hπ : maximalIdeal O = Ideal.span {π})
     (hreg : π ∈ nonZeroDivisors O) :
     ∃! s : ℕ → MvPolynomial ℕ O, ∀ n,
       ramifiedGhost π q n s = ramifiedGhost π q (n + 1) X := by
-  have hq : C π ∣ (q : MvPolynomial ℕ O) := by
-    simpa using map_dvd C (dvd_natCard_residueField hπ.le)
   let y (n : ℕ) : MvPolynomial ℕ O := ramifiedGhost π q (n + 1) X
   have hy (n : ℕ) : C π ^ (n + 1) ∣ y (n + 1) - expand q (y n) := by
     dsimp only [y]
     rw [ramifiedGhost_succ_X_sub_expand (n + 1), pow_succ]
     exact dvd_mul_of_dvd_left (dvd_mul_right _ _) _
-  obtain ⟨s, hs⟩ := (exists_ramifiedGhost_eq_iff hq (expand q) (C_dvd_expand_sub_pow hπ) y).2 hy
+  obtain ⟨s, hs⟩ := (exists_ramifiedGhost_eq_iff (C_dvd_natCard_residueField hπ)
+    (expand q) (C_dvd_expand_sub_pow hπ) y).2 hy
   exact ⟨s, hs, fun t ht ↦ ramifiedGhost_injective (C_mem_nonZeroDivisors hreg)
     (funext fun n ↦ (ht n).trans (hs n).symm)⟩
 
@@ -122,8 +132,6 @@ theorem ramifiedFrobeniusPoly_zero :
 /-- Modulo `π`, the `n`-th Frobenius polynomial is `X n ^ q`. -/
 theorem dvd_ramifiedFrobeniusPoly_sub_X_pow (n : ℕ) :
     C π ∣ ramifiedFrobeniusPoly hπ hreg n - X n ^ q := by
-  have hq : C π ∣ (q : MvPolynomial ℕ O) := by
-    simpa using map_dvd C (dvd_natCard_residueField hπ.le)
   have hregC : C π ∈ nonZeroDivisors (MvPolynomial ℕ O) := C_mem_nonZeroDivisors hreg
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -147,67 +155,17 @@ theorem dvd_ramifiedFrobeniusPoly_sub_X_pow (n : ℕ) :
       rw [hdiff]
       refine dvd_add (dvd_mul_right _ _) (Finset.dvd_sum fun i hi ↦ ?_)
       have hin : i < n := Finset.mem_range.mp hi
-      have hpow := pow_succ_dvd_pow_pow_sub_pow_pow hq (dvd_sub_comm.1 (ih i hin)) (n - i)
+      have hpow := pow_succ_dvd_pow_pow_sub_pow_pow (C_dvd_natCard_residueField hπ)
+        (dvd_sub_comm.1 (ih i hin)) (n - i)
       have hadd : n + 1 = i + (n - i + 1) := by omega
       rw [hadd, pow_add]
       exact mul_dvd_mul_left _ hpow
-    obtain ⟨d, hd⟩ := hdvd
-    refine ⟨d, (mul_cancel_left_mem_nonZeroDivisors (pow_mem hregC n)).1 ?_⟩
-    rw [hd, pow_succ, mul_assoc]
+    rw [pow_succ] at hdvd
+    exact (dvd_cancel_left_mem_nonZeroDivisors (pow_mem hregC n)).1 hdvd
 
 end Polynomial
 
 namespace RamifiedWittVector
-
-section QFrob
-
-variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
-  {A : Type*} [CommRing A] [Algebra O A]
-
-local notation "q" => Nat.card (ResidueField O)
-
-/-- When `π` maps to `0` in `A`, raising to the `q`-th power is an `O`-algebra endomorphism of
-`A`. -/
-def qFrobeniusAlgHom (hπm : maximalIdeal O ≤ Ideal.span {π}) (hπ : algebraMap O A π = 0) :
-    A →ₐ[O] A where
-  toFun a := a ^ q
-  map_one' := one_pow _
-  map_mul' a b := mul_pow a b _
-  map_zero' := zero_pow Nat.card_pos.ne'
-  map_add' a b := by
-    have : Fintype (ResidueField O) := Fintype.ofFinite _
-    obtain ⟨p, _, n, hp, hcard⟩ := FiniteField.card' (ResidueField O)
-    have hpO : (p : O) ∈ maximalIdeal O := by
-      rw [← residue_eq_zero_iff, map_natCast, CharP.cast_eq_zero]
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1 (hπm hpO)
-    have hpA : (p : A) = 0 := by
-      have := congrArg (algebraMap O A) hc
-      simpa [hπ] using this
-    have hq : q = p ^ (n : ℕ) := by simpa [Nat.card_eq_fintype_card] using hcard
-    obtain ⟨r, hr⟩ := exists_add_pow_prime_pow_eq hp a b (n : ℕ)
-    rw [hq, hr, hpA, zero_mul, zero_mul, zero_mul, add_zero]
-  commutes' r := by
-    have : Fintype (ResidueField O) := Fintype.ofFinite _
-    have hres : residue O (r ^ q - r) = 0 := by
-      rw [map_sub, map_pow, sub_eq_zero]
-      simpa [Nat.card_eq_fintype_card] using FiniteField.pow_card (residue O r)
-    rw [residue_eq_zero_iff] at hres
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1 (hπm hres)
-    have h := congrArg (algebraMap O A) hc
-    simpa [sub_eq_zero, hπ] using h
-
-@[simp]
-theorem qFrobeniusAlgHom_apply (hπm : maximalIdeal O ≤ Ideal.span {π}) (hπ : algebraMap O A π = 0)
-    (a : A) : qFrobeniusAlgHom hπm hπ a = a ^ q :=
-  (rfl)
-
-/-- When `π` maps to `0` in `A` and `a ↦ a ^ q` is bijective on `A`, `qFrobeniusAlgHom`
-promotes to an `O`-algebra automorphism of `A`. -/
-def qFrobeniusAlgEquiv (hπm : maximalIdeal O ≤ Ideal.span {π}) (hπ : algebraMap O A π = 0)
-    (hq : Function.Bijective (fun a : A ↦ a ^ q)) : A ≃ₐ[O] A :=
-  AlgEquiv.ofBijective (qFrobeniusAlgHom hπm hπ) hq
-
-end QFrob
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
   [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
@@ -261,8 +219,8 @@ def frobenius : W A →ₐ[O] W A :=
 /-- The `n`-th coordinate of `frobenius x` evaluates `ramifiedFrobeniusPoly n` at `x.coeff`. -/
 theorem coeff_frobenius (x : W A) (n : ℕ) :
     (frobenius x).coeff n = aeval x.coeff (ramifiedFrobeniusPoly
-      (Fact.out : maximalIdeal O = Ideal.span {π}) (Fact.out : π ∈ nonZeroDivisors O) n) :=
-  (rfl)
+      (Fact.out : maximalIdeal O = Ideal.span {π}) (Fact.out : π ∈ nonZeroDivisors O) n) := by
+  rw [frobenius, algHomOfAeval_apply, coeff_frobeniusFun]
 
 /-- The `n`-th ghost component of `frobenius x` is the `(n + 1)`-th ghost component of `x`. -/
 @[simp]
@@ -278,7 +236,7 @@ theorem map_frobenius (f : A →ₐ[O] B) (x : W A) :
 
 /-- The zeroth coordinate of `frobenius x` is `x.coeff 0 ^ q + π * x.coeff 1`. -/
 @[simp]
-theorem frobenius_coeff_zero (x : W A) :
+theorem coeff_frobenius_zero (x : W A) :
     (frobenius x).coeff 0 = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
   rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_apply, ramifiedGhost_one]
 
@@ -329,7 +287,7 @@ theorem verschiebung_frobenius_mul (x y : W A) :
   rw [mul_comm, verschiebung_mul_frobenius, mul_comm]
 
 /-- Iterated Verschiebung satisfies `V^[n] x * y = V^[n] (x * F^[n] y)`. -/
-theorem iterate_verschiebung_mul (x y : W A) (n : ℕ) :
+theorem iterate_verschiebung_mul_left (x y : W A) (n : ℕ) :
     verschiebung^[n] x * y = verschiebung^[n] (x * frobenius^[n] y) := by
   induction n generalizing y with
   | zero => simp
@@ -382,9 +340,7 @@ private theorem exists_ghost_eq_frobeniusDiff :
       C π * ramifiedGhost π q n u₀ =
         ramifiedGhost π q (n + 1) (X : ℕ → MvPolynomial ℕ O) -
           ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O) ^ q := by
-  have hq : C π ∣ (q : MvPolynomial ℕ O) := by
-    simpa using map_dvd C (dvd_natCard_residueField
-      (Fact.out : maximalIdeal O = Ideal.span {π}).le)
+  have hq : C π ∣ (q : MvPolynomial ℕ O) := C_dvd_natCard_residueField Fact.out
   have hregC : C π ∈ nonZeroDivisors (MvPolynomial ℕ O) := C_mem_nonZeroDivisors Fact.out
   let z (n : ℕ) : MvPolynomial ℕ O := (dvd_ghost_succ_sub_pow (π := π) n).choose
   have hz (n : ℕ) : C π * z n = ramifiedGhost π q (n + 1) (X : ℕ → MvPolynomial ℕ O) -
@@ -415,9 +371,8 @@ private theorem exists_ghost_eq_frobeniusDiff :
         exact dvd_mul_right _ _
       · rw [← geom_sum₂_mul, pow_succ']
         exact mul_dvd_mul hgeom hdiff
-    obtain ⟨d, hd⟩ := hmul
-    refine ⟨d, (mul_cancel_left_mem_nonZeroDivisors hregC).1 ?_⟩
-    rw [hd, pow_succ', mul_assoc]
+    rw [pow_succ'] at hmul
+    exact (dvd_cancel_left_mem_nonZeroDivisors hregC).1 hmul
   obtain ⟨u₀, hu₀⟩ := (exists_ramifiedGhost_eq_iff hq (expand q)
     (C_dvd_expand_sub_pow Fact.out) z).2 hz_dwork
   exact ⟨u₀, fun n ↦ by rw [hu₀ n, hz n]⟩
@@ -429,11 +384,8 @@ private theorem dvd_frobenius_sub_pow_aux :
   refine ⟨mk u₀, ?_⟩
   apply ghostMap_injective (C_mem_nonZeroDivisors Fact.out)
   funext n
-  rw [ghostMap_apply, ghostMap_apply, map_sub, map_pow, map_mul, ghostComponent_frobenius,
-    (ghostComponent (π := π) (n := n)).commutes, ghostComponent_apply, ghostComponent_apply,
-    ghostComponent_apply, algebraMap_eq,
-    ramifiedGhost_congr fun i _ ↦ coeff_mk (π := π) (X : ℕ → MvPolynomial ℕ O) i,
-    ramifiedGhost_congr fun i _ ↦ coeff_mk (π := π) u₀ i, (hu₀ n).symm]
+  simp only [ghostMap_apply, map_sub, map_pow, map_mul, ghostComponent_frobenius,
+    AlgHom.commutes, ghostComponent_mk, algebraMap_eq, hu₀ n]
 
 /-- Universally over every `O`-algebra, `frobenius` lifts the `q`-th power map modulo `π`:
 `algebraMap O (W A) π ∣ frobenius x - x ^ q`. -/
@@ -451,7 +403,7 @@ section Torsion
 /-- When `π` maps to `0` in `A`, `frobenius` acts coordinatewise by raising to the `q`-th
 power. -/
 @[simp]
-theorem frobenius_coeff_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x : W A) (n : ℕ) :
+theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x : W A) (n : ℕ) :
     (frobenius x).coeff n = x.coeff n ^ q := by
   obtain ⟨d, hd⟩ := dvd_ramifiedFrobeniusPoly_sub_X_pow
     (Fact.out : maximalIdeal O = Ideal.span {π}) (Fact.out : π ∈ nonZeroDivisors O) n
@@ -460,10 +412,12 @@ theorem frobenius_coeff_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   rw [coeff_frobenius]
   exact h
 
-/-- When `π` maps to `0` in `A`, Witt Frobenius is the map induced by `qFrobeniusAlgHom`. -/
+/-- When `π` maps to `0` in `A`, Witt Frobenius is the map induced by
+`TauCeti.IsLocalRing.frobeniusAlgHom`. -/
 theorem frobenius_eq_map (hπ : algebraMap O A π = 0) :
     (frobenius : W A →ₐ[O] W A) =
-      map (qFrobeniusAlgHom (Fact.out : maximalIdeal O = Ideal.span {π}).le hπ) := by
+      map (TauCeti.IsLocalRing.frobeniusAlgHom
+        (Fact.out : maximalIdeal O = Ideal.span {π}).le hπ) := by
   ext x n
   simp [hπ]
 
@@ -475,11 +429,11 @@ theorem algebraMap_pi_eq_verschiebung_one (hπ : algebraMap O A π = 0) :
   rw [h]
   ext n
   rcases n with _ | _ | n
-  · simp only [frobenius_coeff_of_algebraMap_eq_zero hπ, verschiebung_coeff_zero,
+  · simp only [coeff_frobenius_of_algebraMap_eq_zero hπ, verschiebung_coeff_zero,
       zero_pow Nat.card_pos.ne']
-  · simp only [frobenius_coeff_of_algebraMap_eq_zero hπ, verschiebung_coeff_succ, one_coeff,
+  · simp only [coeff_frobenius_of_algebraMap_eq_zero hπ, verschiebung_coeff_succ, one_coeff,
       Pi.single_eq_same, one_pow]
-  · simp only [frobenius_coeff_of_algebraMap_eq_zero hπ, verschiebung_coeff_succ, one_coeff,
+  · simp only [coeff_frobenius_of_algebraMap_eq_zero hπ, verschiebung_coeff_succ, one_coeff,
       Pi.single_eq_of_ne (Nat.succ_ne_zero n), zero_pow Nat.card_pos.ne']
 
 /-- When `π` maps to `0` in `A`, Verschiebung after Frobenius is scalar multiplication by `π`. -/
@@ -503,7 +457,7 @@ theorem frobenius_injective_of_injective (hπ : algebraMap O A π = 0)
     Function.Injective (frobenius : W A → W A) := fun x y h ↦ by
   ext n
   have hn := congrArg (fun z : W A ↦ z.coeff n) h
-  rw [frobenius_coeff_of_algebraMap_eq_zero hπ, frobenius_coeff_of_algebraMap_eq_zero hπ] at hn
+  rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_frobenius_of_algebraMap_eq_zero hπ] at hn
   exact hinj hn
 
 /-- When `π` maps to `0` in `A` and `a ↦ a ^ q` is surjective on `A`, Witt Frobenius is
@@ -513,7 +467,7 @@ theorem frobenius_surjective_of_surjective (hπ : algebraMap O A π = 0)
     Function.Surjective (frobenius : W A → W A) := fun x ↦ by
   refine ⟨mk (fun n ↦ (hsurj (x.coeff n)).choose), ?_⟩
   ext n
-  rw [frobenius_coeff_of_algebraMap_eq_zero hπ, coeff_mk]
+  rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_mk]
   exact (hsurj (x.coeff n)).choose_spec
 
 /-- When `π` maps to `0` in a reduced `O`-algebra `A`, `π` is a nonzerodivisor in `W A`. -/
@@ -526,7 +480,7 @@ theorem pi_mem_nonZeroDivisors_of_isReduced [IsReduced A] (hπ : algebraMap O A 
   have hfx : frobenius x = 0 := verschiebung_injective (by simpa using hx')
   ext n
   have hn : x.coeff n ^ q = 0 := by
-    rw [← frobenius_coeff_of_algebraMap_eq_zero hπ, hfx, zero_coeff]
+    rw [← coeff_frobenius_of_algebraMap_eq_zero hπ, hfx, zero_coeff]
   exact (eq_zero_of_pow_eq_zero hn).trans (zero_coeff n).symm
 
 /-- When `π` maps to `0` in `A` and `a ↦ a ^ q` is surjective on `A`, the principal ideal `(π)`
@@ -548,8 +502,7 @@ theorem ker_ghostComponent_zero_of_surjective (hπ : algebraMap O A π = 0)
     RingHom.ker (ghostComponent (π := π) (A := A) 0) = Ideal.span {algebraMap O (W A) π} := by
   ext x
   rw [RingHom.mem_ker, ghostComponent_zero, ← mem_range_verschiebung_iff,
-    mem_span_pi_iff_exists_verschiebung hπ hsurj]
-  rfl
+    LinearMap.mem_range, mem_span_pi_iff_exists_verschiebung hπ hsurj]
 
 /-- When `π` maps to `0` in `A` and `a ↦ a ^ q` is surjective on `A`, `W A ⧸ (π)` is isomorphic
 to `A` as an `O`-algebra. -/
@@ -565,6 +518,13 @@ theorem quotientSpanPiEquiv_mk (hπ : algebraMap O A π = 0)
     quotientSpanPiEquiv hπ hsurj (Ideal.Quotient.mk _ x) = x.coeff 0 := by
   rw [quotientSpanPiEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
     Ideal.quotientKerAlgEquivOfSurjective_mk, ghostComponent_zero]
+
+/-- The inverse of `quotientSpanPiEquiv` sends `a` to the class of `teichmuller π a`. -/
+@[simp]
+theorem quotientSpanPiEquiv_symm_apply (hπ : algebraMap O A π = 0)
+    (hsurj : Function.Surjective (fun a : A ↦ a ^ q)) (a : A) :
+    (quotientSpanPiEquiv hπ hsurj).symm a = Ideal.Quotient.mk _ (teichmuller π a) :=
+  (quotientSpanPiEquiv hπ hsurj).symm_apply_eq.mpr (by simp)
 
 section Perfect
 
@@ -585,12 +545,13 @@ theorem frobeniusEquiv_apply (hπ : algebraMap O A π = 0)
 theorem coeff_frobeniusEquiv_symm (hπ : algebraMap O A π = 0)
     (hq : Function.Bijective (fun a : A ↦ a ^ q)) (x : W A) (n : ℕ) :
     ((frobeniusEquiv hπ hq).symm x).coeff n =
-      (qFrobeniusAlgEquiv (Fact.out : maximalIdeal O = Ideal.span {π}).le hπ hq).symm
-        (x.coeff n) := by
+      (TauCeti.IsLocalRing.frobeniusAlgEquiv
+        (Fact.out : maximalIdeal O = Ideal.span {π}).le hπ hq).symm (x.coeff n) := by
   apply hq.1
   have h := congrArg (fun z : W A ↦ z.coeff n) ((frobeniusEquiv hπ hq).apply_symm_apply x)
-  rw [frobeniusEquiv_apply, frobenius_coeff_of_algebraMap_eq_zero hπ] at h
-  exact h.trans ((qFrobeniusAlgEquiv _ hπ hq).apply_symm_apply (x.coeff n)).symm
+  rw [frobeniusEquiv_apply, coeff_frobenius_of_algebraMap_eq_zero hπ] at h
+  exact h.trans
+    (TauCeti.IsLocalRing.pow_frobeniusAlgEquiv_symm_apply _ hπ hq (x.coeff n)).symm
 
 /-- When `π` maps to `0` in `A` and `a ↦ a ^ q` is bijective on `A`, Verschiebung is
 `π • F⁻¹ x`. -/
