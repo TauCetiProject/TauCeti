@@ -114,8 +114,10 @@ def ofBoundedSSYT (U : BoundedSSYT N μ) : ColumnStrictFilling N μ :=
   ofFilling (fun i j h ↦ ⟨U.val i j, U.entry_lt h⟩)
     fun _ h₂ hlt ↦ Fin.mk_lt_mk.mpr (U.val.col_strict hlt h₂)
 
-/-- The column-strict filling of a semistandard tableau has the entries of the tableau. -/
-@[simp]
+/-- The column-strict filling of a semistandard tableau has the entries of the tableau.
+
+This is not a `simp` lemma: the `simp` normal form of `(ofBoundedSSYT U).filling` is
+`TauCeti.DualWeylModule.ssytFilling U`, given by `TauCeti.DualWeylModule.filling_ofBoundedSSYT`. -/
 theorem filling_ofBoundedSSYT_apply (U : BoundedSSYT N μ) (i j : ℕ) (h : (i, j) ∈ μ) :
     (ofBoundedSSYT U).filling i j h = ⟨U.val i j, U.entry_lt h⟩ := by
   -- `filling_ofFilling` leaves the column strictness of the tableau entries as a side goal.
