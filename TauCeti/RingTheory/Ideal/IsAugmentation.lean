@@ -43,6 +43,10 @@ envelopes.
   (`AlgHom.augmentationProjection_surjective`), with kernel
   `LinearMap.range (Algebra.linearMap R A)` (`AlgHom.ker_augmentationProjection`).
 * `AlgHom.augmentationProjection_mul`: product formula for `ε.augmentationProjection (a * b)`.
+* `AlgHom.apply_algebraMap_eq_of_comp_augmentation` and
+  `AlgHom.apply_eq_zero_of_mem_ker_of_comp_augmentation`: an algebra map `o : S →ₐ[V] k`
+  factoring through an augmentation `x : S →ₐ[V] V` satisfies `o (algebraMap V S (x s)) = o s`
+  and vanishes on `RingHom.ker x`.
 * `AlgHom.isAugmentation_ker`: `ker ε` is an augmentation ideal.
 * `AlgHom.equivProdKer`: the `R`-linear splitting `A ≃ₗ[R] R × ker ε`,
   `x ↦ (ε x, ε.augmentationProjection x)`.
@@ -96,6 +100,13 @@ theorem coe_augmentationProjection {R A : Type*} [CommSemiring R] [Ring A] [Alge
     (ε : A →ₐ[R] R) (x : A) :
     (ε.augmentationProjection x : A) = x - algebraMap R A (ε x) :=
   (rfl)
+
+/-- Value of `ε.augmentationProjection` at `x : A`. -/
+theorem augmentationProjection_apply {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (ε : A →ₐ[R] R) (x : A) :
+    ε.augmentationProjection x = ⟨x - algebraMap R A (ε x), ε.sub_algebraMap_apply_mem_ker x⟩ := by
+  ext
+  simp
 
 /-- The augmentation projection vanishes on `1`. -/
 @[simp]
@@ -151,6 +162,22 @@ theorem augmentationProjection_mul {R A : Type*} [CommSemiring R] [Ring A] [Alge
   rw [(Algebra.commutes (ε b) a).symm, ← map_mul (algebraMap R A), ← map_mul (algebraMap R A),
     mul_comm (ε b) (ε a)]
   abel
+
+/-- If `o : S →ₐ[V] k` factors through an augmentation `x : S →ₐ[V] V` as
+`(Algebra.ofId V k).comp x = o`, then `o (algebraMap V S (x s)) = o s` for every `s : S`. -/
+theorem apply_algebraMap_eq_of_comp_augmentation {V S k : Type*} [CommSemiring V] [Semiring S]
+    [Algebra V S] [Semiring k] [Algebra V k] (o : S →ₐ[V] k) {x : S →ₐ[V] V}
+    (ho : (Algebra.ofId V k).comp x = o) (s : S) :
+    o (algebraMap V S (x s)) = o s := by
+  rw [AlgHom.commutes, ← ho, AlgHom.comp_apply, Algebra.ofId_apply]
+
+/-- If `o : S →ₐ[V] k` factors through an augmentation `x : S →ₐ[V] V` as
+`(Algebra.ofId V k).comp x = o`, then `o` vanishes on the augmentation kernel `RingHom.ker x`. -/
+theorem apply_eq_zero_of_mem_ker_of_comp_augmentation {V S k : Type*} [CommSemiring V] [Semiring S]
+    [Algebra V S] [Semiring k] [Algebra V k] (o : S →ₐ[V] k) {x : S →ₐ[V] V}
+    (ho : (Algebra.ofId V k).comp x = o) {s : S} (hs : s ∈ RingHom.ker x) :
+    o s = 0 := by
+  rw [← o.apply_algebraMap_eq_of_comp_augmentation ho s, RingHom.mem_ker.mp hs, map_zero, map_zero]
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (ε : A →ₐ[R] R)
 

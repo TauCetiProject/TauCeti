@@ -120,9 +120,9 @@ lemma cotangentMap_mul (a b : A) :
         counit (R := R) b • cotangentMap R A a := by
   let ε := _root_.Bialgebra.counitAlgHom R A
   have hmul : (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) ∈
-      AugmentationIdeal R A ^ 2 :=
-    pow_two (AugmentationIdeal R A) ▸
-      Ideal.mul_mem_mul (ε.augmentationProjection a).prop (ε.augmentationProjection b).prop
+      AugmentationIdeal R A ^ 2 := by
+    rw [pow_two]
+    exact Ideal.mul_mem_mul (ε.augmentationProjection a).prop (ε.augmentationProjection b).prop
   have hsub : a * b - algebraMap R A (counit (R := R) (a * b)) -
       (counit (R := R) a • (b - algebraMap R A (counit (R := R) b)) +
         counit (R := R) b • (a - algebraMap R A (counit (R := R) a))) =

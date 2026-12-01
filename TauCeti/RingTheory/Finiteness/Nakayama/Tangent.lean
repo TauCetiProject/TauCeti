@@ -116,7 +116,8 @@ theorem exists_mem_colon_and_apply_ne_zero_of_tangent {V S k : Type*} [CommSemir
   have hq : (Algebra.ofId V (S ⧸ p)).comp x = q := by
     ext s
     have hdiff : algebraMap V S (x s) - s ∈ p :=
-      RingHom.mem_ker.mpr (by rw [map_sub, sub_eq_zero]; exact apply_algebraMap_eq_of_comp ho s)
+      RingHom.mem_ker.mpr
+        (by rw [map_sub, sub_eq_zero]; exact o.apply_algebraMap_eq_of_comp_augmentation ho s)
     simpa [q, Algebra.ofId_apply, Ideal.Quotient.mkₐ_eq_mk] using
       (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr hdiff
   let φ : S ⧸ p →ₐ[V] k := Ideal.kerLiftAlg o

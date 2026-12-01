@@ -65,7 +65,8 @@ theorem fg_ker_of_finiteType {R A : Type*} [CommSemiring R] [CommRing A] [Algebr
     refine le_antisymm ?_ (Ideal.span_le.mpr (Set.range_subset_iff.mpr fun s ↦ ?_))
     · exact fun s hs ↦ Ideal.subset_span ⟨s, by simp [RingHom.mem_ker.mp hs]⟩
     · simpa using x.sub_algebraMap_apply_mem_ker s
-  exact hker ▸ (AlgHom.id R A).fg_span_range_sub ((Algebra.ofId R A).comp x)
+  rw [hker]
+  exact (AlgHom.id R A).fg_span_range_sub ((Algebra.ofId R A).comp x)
 
 section FinitePresentation
 
