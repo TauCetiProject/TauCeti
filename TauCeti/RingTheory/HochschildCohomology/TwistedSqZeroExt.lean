@@ -39,7 +39,7 @@ the class of `f` in `HH²(A, M)` vanishes.
 * `TauCeti.TwistedSqZeroExt.semiring`, `TauCeti.TwistedSqZeroExt.ring`,
   `TauCeti.TwistedSqZeroExt.algebra`: for a cocycle `f`, `A ⊕_f M` is a `k`-algebra.
 * `TauCeti.TwistedSqZeroExt.fstHom`: the projection `A ⊕_f M → A` as a `k`-algebra map.
-* `TauCeti.TwistedSqZeroExt.inlHom`, `TauCeti.TwistedSqZeroExt.inrHom`: the `k`-linear maps
+* `TauCeti.TwistedSqZeroExt.inlLinearMap`, `TauCeti.TwistedSqZeroExt.inrHom`: the `k`-linear maps
   `a ↦ (a, 0)` and `m ↦ (0, m)`.
 * `TauCeti.TwistedSqZeroExt.algEquivTrivSqZeroExt`: `A ⊕_0 M ≃ TrivSqZeroExt A M`.
 * `TauCeti.TwistedSqZeroExt.shearAlgEquiv`: for `f - f' = δg`, the isomorphism
@@ -163,9 +163,9 @@ theorem inr_injective : Function.Injective (inr : M → TwistedSqZeroExt f) :=
 
 variable (f) in
 /-- The `k`-linear map `a ↦ (a, 0)`, a section of the projection `A ⊕_f M → A`
-(`TauCeti.TwistedSqZeroExt.fstHom_comp_inlHom`). It is multiplicative only up to `f`:
+(`TauCeti.TwistedSqZeroExt.fstHom_comp_inlLinearMap`). It is multiplicative only up to `f`:
 `(a, 0) (b, 0) = (a b, f(a, b))` (`TauCeti.TwistedSqZeroExt.inl_mul_inl`). -/
-def inlHom : A →ₗ[k] TwistedSqZeroExt f where
+def inlLinearMap : A →ₗ[k] TwistedSqZeroExt f where
   toFun := inl
   map_add' := inl_add
   map_smul' := inl_smul
@@ -184,16 +184,11 @@ def sndHom : TwistedSqZeroExt f →ₗ[k] M where
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-@[simp] theorem inlHom_apply (a : A) : inlHom f a = inl a := (rfl)
+@[simp] theorem inlLinearMap_apply (a : A) : inlLinearMap f a = inl a := (rfl)
 
 @[simp] theorem inrHom_apply (m : M) : inrHom f m = inr m := (rfl)
 
 @[simp] theorem sndHom_apply (x : TwistedSqZeroExt f) : sndHom f x = x.snd := (rfl)
-
-/-- Two `2`-cochains agreeing on every pair `![a, b]` are equal. -/
-private theorem cochain_two_ext {φ ψ : (Fin 2 → A) →ₘₗ[k] M} (h : ∀ a b, φ ![a, b] = ψ ![a, b]) :
-    φ = ψ :=
-  MultilinearMap.toBilinMap_injective (LinearMap.ext₂ fun a b ↦ by simpa using h a b)
 
 end Additive
 
@@ -214,6 +209,31 @@ instance : AddCommGroup (TwistedSqZeroExt f) :=
 @[simp] theorem snd_sub (x y : TwistedSqZeroExt f) : (x - y).snd = x.snd - y.snd := (rfl)
 
 end AdditiveGroup
+
+section LinearShear
+
+variable {k A M : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [AddCommGroup M]
+  [Module k M]
+
+/-- The linear shear `(a, m) ↦ (a, m + g a)` between two twisted extensions. -/
+def shearLinearEquiv {f f' : (Fin 2 → A) →ₘₗ[k] M} (g : A →ₗ[k] M) :
+    TwistedSqZeroExt f ≃ₗ[k] TwistedSqZeroExt f' where
+  toFun x := ⟨x.fst, x.snd + g x.fst⟩
+  invFun x := ⟨x.fst, x.snd - g x.fst⟩
+  left_inv x := by ext <;> simp
+  right_inv x := by ext <;> simp
+  map_add' x y := by ext <;> simp [add_add_add_comm]
+  map_smul' r x := by ext <;> simp
+
+@[simp] theorem shearLinearEquiv_apply {f f' : (Fin 2 → A) →ₘₗ[k] M} (g : A →ₗ[k] M)
+    (x : TwistedSqZeroExt f) :
+    (shearLinearEquiv (f' := f') g) x = ⟨x.fst, x.snd + g x.fst⟩ := (rfl)
+
+@[simp] theorem shearLinearEquiv_symm_apply {f f' : (Fin 2 → A) →ₘₗ[k] M} (g : A →ₗ[k] M)
+    (x : TwistedSqZeroExt f') :
+    (shearLinearEquiv (f := f) g).symm x = ⟨x.fst, x.snd - g x.fst⟩ := (rfl)
+
+end LinearShear
 
 section Mul
 
@@ -236,21 +256,15 @@ theorem inl_mul_inl (a b : A) :
 
 /-- The bimodule `M` is an ideal of square zero. -/
 theorem inr_mul_inr (m m' : M) : (inr m * inr m' : TwistedSqZeroExt f) = 0 := by
-  ext
-  · simp
-  · simp [f.map_coord_zero (m := ![0, 0]) 0 rfl]
+  ext <;> simp
 
 /-- Left multiplication on `M` is the left action of the first component. -/
 @[simp] theorem mul_inr (x : TwistedSqZeroExt f) (m : M) : x * inr m = inr (x.fst • m) := by
-  ext
-  · simp
-  · simp [f.map_coord_zero (m := ![x.fst, 0]) 1 rfl]
+  ext <;> simp
 
 /-- Right multiplication on `M` is the right action of the first component. -/
 @[simp] theorem inr_mul (m : M) (x : TwistedSqZeroExt f) : inr m * x = inr (op x.fst • m) := by
-  ext
-  · simp
-  · simp [f.map_coord_zero (m := ![0, x.fst]) 0 rfl]
+  ext <;> simp
 
 end Mul
 
@@ -301,18 +315,9 @@ instance semiring (f : hochschildBimoduleCocycles k A M 2) :
     Semiring (TwistedSqZeroExt (f : (Fin 2 → A) →ₘₗ[k] M)) where
   mul_assoc := mul_assoc_iff.2 f.property
   one_mul x := by
-    ext
-    · simp
-    · rw [snd_mul, fst_one, snd_one,
-        apply_one_left_eq_op_smul_of_mem_hochschildBimoduleCocycles_two f.property x.fst,
-        one_smul, smul_neg, neg_add_cancel_right]
+    ext <;> simp [apply_one_left_eq_op_smul_of_mem_hochschildBimoduleCocycles_two f.property x.fst]
   mul_one x := by
-    ext
-    · simp
-    · rw [snd_mul, fst_one, snd_one,
-        apply_one_right_eq_smul_of_mem_hochschildBimoduleCocycles_two f.property x.fst,
-        op_one, one_smul, smul_neg]
-      abel
+    ext <;> simp [apply_one_right_eq_smul_of_mem_hochschildBimoduleCocycles_two f.property x.fst]
   left_distrib x y z := by
     ext
     · simp [mul_add]
@@ -326,13 +331,9 @@ instance semiring (f : hochschildBimoduleCocycles k A M 2) :
         MultilinearMap.map_vecCons_add_left]
       abel
   zero_mul x := by
-    ext
-    · simp
-    · simpa using f.val.map_coord_zero (m := ![0, x.fst]) 0 rfl
+    ext <;> simp
   mul_zero x := by
-    ext
-    · simp
-    · simpa using f.val.map_coord_zero (m := ![x.fst, 0]) 1 rfl
+    ext <;> simp
 
 /-- For a Hochschild `2`-cocycle `f`, the twisted square-zero extension `A ⊕_f M` is a
 `k`-algebra. -/
@@ -373,8 +374,8 @@ def fstHom : TwistedSqZeroExt (f : (Fin 2 → A) →ₘₗ[k] M) →ₐ[k] A whe
     fstHom f x = x.fst := (rfl)
 
 /-- The map `a ↦ (a, 0)` is a `k`-linear section of the projection. -/
-theorem fstHom_comp_inlHom :
-    (fstHom f).toLinearMap ∘ₗ inlHom (f : (Fin 2 → A) →ₘₗ[k] M) = LinearMap.id :=
+theorem fstHom_comp_inlLinearMap :
+    (fstHom f).toLinearMap ∘ₗ inlLinearMap (f : (Fin 2 → A) →ₘₗ[k] M) = LinearMap.id :=
   (rfl)
 
 theorem fstHom_surjective : Function.Surjective (fstHom f) :=
@@ -387,9 +388,9 @@ theorem range_inrHom :
   ext x
   refine ⟨?_, fun hx ↦ ⟨x.snd, ?_⟩⟩
   · rintro ⟨m, rfl⟩
-    rfl
+    simp [LinearMap.mem_ker]
   · ext
-    · exact hx.symm
+    · exact (LinearMap.mem_ker.1 hx).symm
     · rfl
 
 end Algebra
@@ -427,22 +428,24 @@ def algEquivTrivSqZeroExt :
   map_mul' x y := by ext <;> simp
   map_add' x y := by ext <;> simp [add_add_add_comm]
   commutes' r := by
-    ext
-    · simp only [TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr,
-        fst_algebraMap, add_zero, TrivSqZeroExt.algebraMap_eq_inl']
-    · rw [TrivSqZeroExt.algebraMap_eq_inl', TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl,
-        TrivSqZeroExt.snd_inr, snd_algebraMap]
-      simp
+    ext <;> simp [Algebra.algebraMap_eq_smul_one]
 
-theorem fst_algEquivTrivSqZeroExt
+-- Apply projection rules before simplifying the coerced zero cocycle in the indexed type.
+@[simp↓] theorem fst_algEquivTrivSqZeroExt
     (x : TwistedSqZeroExt ((0 : hochschildBimoduleCocycles k A M 2) : (Fin 2 → A) →ₘₗ[k] M)) :
     (algEquivTrivSqZeroExt k A M x).fst = x.fst := by
   simp [algEquivTrivSqZeroExt]
 
-theorem snd_algEquivTrivSqZeroExt
+@[simp↓] theorem snd_algEquivTrivSqZeroExt
     (x : TwistedSqZeroExt ((0 : hochschildBimoduleCocycles k A M 2) : (Fin 2 → A) →ₘₗ[k] M)) :
     (algEquivTrivSqZeroExt k A M x).snd = x.snd := by
   simp [algEquivTrivSqZeroExt]
+
+@[simp↓] theorem fst_algEquivTrivSqZeroExt_symm (x : TrivSqZeroExt A M) :
+    ((algEquivTrivSqZeroExt k A M).symm x).fst = x.fst := (rfl)
+
+@[simp↓] theorem snd_algEquivTrivSqZeroExt_symm (x : TrivSqZeroExt A M) :
+    ((algEquivTrivSqZeroExt k A M).symm x).snd = x.snd := (rfl)
 
 end TrivSqZeroExt
 
@@ -451,15 +454,6 @@ section Classification
 variable {k A M : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [AddCommGroup M]
   [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
   [SMulCommClass A Aᵐᵒᵖ M] {f f' : hochschildBimoduleCocycles k A M 2}
-
-omit [SMulCommClass A Aᵐᵒᵖ M] in
-/-- The coboundary of the `1`-cochain of a linear map `g`, evaluated at `(a, b)`:
-`a g(b) - g(a b) + g(a) b`. -/
-private theorem coboundary_ofSubsingleton_apply (g : A →ₗ[k] M) (a b : A) :
-    hochschildBimoduleCoboundary k A M 1 (MultilinearMap.ofSubsingleton (RingHom.id k) A M 0 g)
-        ![a, b] = a • g b - g (a * b) + op b • g a := by
-  rw [hochschildBimoduleCoboundary_ofSubsingleton]
-  simp
 
 omit [SMulCommClass A Aᵐᵒᵖ M] in
 /-- The shear `(a, m) ↦ (a, m + g a)` from `A ⊕_f M` to `A ⊕_{f'} M` is multiplicative if and
@@ -472,13 +466,13 @@ private theorem shear_mul_iff (g : A →ₗ[k] M) :
       (f : (Fin 2 → A) →ₘₗ[k] M) - f' =
         hochschildBimoduleCoboundary k A M 1
           (MultilinearMap.ofSubsingleton (RingHom.id k) A M 0 g) := by
-  refine ⟨fun h ↦ cochain_two_ext fun a b ↦ ?_, fun h x y ↦ ?_⟩
+  refine ⟨fun h ↦ MultilinearMap.ext_vecCons₂ fun a b ↦ ?_, fun h x y ↦ ?_⟩
   · have hab := congrArg snd (h (inl a) (inl b))
     simp only [snd_mul, fst_mul, fst_inl, snd_inl, smul_zero, add_zero, zero_add] at hab
-    rw [sub_apply, coboundary_ofSubsingleton_apply]
+    rw [sub_apply, hochschildBimoduleCoboundary_ofSubsingleton_vecCons]
     linear_combination (norm := abel) hab
   · have hxy := DFunLike.congr_fun h ![x.fst, y.fst]
-    rw [sub_apply, coboundary_ofSubsingleton_apply] at hxy
+    rw [sub_apply, hochschildBimoduleCoboundary_ofSubsingleton_vecCons] at hxy
     ext
     · simp
     · simp only [snd_mul, fst_mul, smul_add]
@@ -493,22 +487,16 @@ def shearAlgEquiv (g : A →ₗ[k] M)
         (MultilinearMap.ofSubsingleton (RingHom.id k) A M 0 g)) :
     TwistedSqZeroExt (f : (Fin 2 → A) →ₘₗ[k] M) ≃ₐ[k]
       TwistedSqZeroExt (f' : (Fin 2 → A) →ₘₗ[k] M) :=
-  AlgEquiv.ofLinearEquiv
-    { toFun x := ⟨x.fst, x.snd + g x.fst⟩
-      invFun x := ⟨x.fst, x.snd - g x.fst⟩
-      left_inv x := by ext <;> simp
-      right_inv x := by ext <;> simp
-      map_add' x y := by ext <;> simp [add_add_add_comm]
-      map_smul' r x := by ext <;> simp }
+  AlgEquiv.ofLinearEquiv (shearLinearEquiv g)
     (by
       ext
       · simp
       · have h1 := congr($h ![1, 1])
-        simp only [sub_apply, coboundary_ofSubsingleton_apply, one_smul, mul_one,
-          op_one] at h1
-        simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, snd_one, fst_one]
+        simp only [sub_apply, hochschildBimoduleCoboundary_ofSubsingleton_vecCons,
+          one_smul, mul_one, op_one] at h1
+        simp only [shearLinearEquiv_apply, snd_one, fst_one]
         linear_combination (norm := abel) -h1)
-    fun x y ↦ ((shear_mul_iff g).2 h x y)
+    fun x y ↦ by simpa using (shear_mul_iff g).2 h x y
 
 @[simp] theorem fst_shearAlgEquiv (g : A →ₗ[k] M)
     (h : (f : (Fin 2 → A) →ₘₗ[k] M) - f' =
@@ -531,7 +519,7 @@ theorem sub_mem_hochschildBimoduleCoboundaries_of_algHom
       TwistedSqZeroExt (f' : (Fin 2 → A) →ₘₗ[k] M))
     (he₁ : ∀ x, (e x).fst = x.fst) (he₂ : ∀ m, e (inr m) = inr m) :
     (f : (Fin 2 → A) →ₘₗ[k] M) - f' ∈ hochschildBimoduleCoboundaries k A M 2 := by
-  set g : A →ₗ[k] M := sndHom _ ∘ₗ e.toLinearMap ∘ₗ inlHom _
+  set g : A →ₗ[k] M := sndHom _ ∘ₗ e.toLinearMap ∘ₗ inlLinearMap _
   have he : ∀ x, e x = ⟨x.fst, x.snd + g x.fst⟩ := fun x ↦ by
     conv_lhs => rw [← inl_fst_add_inr_snd x]
     ext
@@ -566,10 +554,10 @@ theorem exists_section_iff_mem_hochschildBimoduleCoboundaries :
     -- A section is `a ↦ (a, h a)`, and its multiplicativity says `f = δ(-h)`.
     refine mem_hochschildBimoduleCoboundaries_succ_iff.2
       ⟨MultilinearMap.ofSubsingleton (RingHom.id k) A M 0 (-(sndHom _ ∘ₗ s.toLinearMap)),
-        cochain_two_ext fun a b ↦ ?_⟩
+        MultilinearMap.ext_vecCons₂ fun a b ↦ ?_⟩
     have hab := congrArg snd (map_mul s a b)
     simp only [snd_mul, hs] at hab
-    rw [coboundary_ofSubsingleton_apply]
+    rw [hochschildBimoduleCoboundary_ofSubsingleton_vecCons]
     simp only [LinearMap.neg_apply, LinearMap.comp_apply, sndHom_apply, AlgHom.toLinearMap_apply,
       smul_neg]
     linear_combination (norm := abel) hab
@@ -582,8 +570,9 @@ theorem exists_section_iff_mem_hochschildBimoduleCoboundaries :
     refine ⟨(e.symm.toAlgHom.comp (algEquivTrivSqZeroExt k A M).symm.toAlgHom).comp
       (TrivSqZeroExt.inlAlgHom k A M), fun a ↦ ?_⟩
     have := he₁ (e.symm ((algEquivTrivSqZeroExt k A M).symm (TrivSqZeroExt.inl a)))
-    rw [AlgEquiv.apply_symm_apply] at this
-    exact this.symm
+    rw [AlgEquiv.apply_symm_apply, fst_algEquivTrivSqZeroExt_symm,
+      TrivSqZeroExt.fst_inl] at this
+    simpa using this.symm
 
 end Classification
 

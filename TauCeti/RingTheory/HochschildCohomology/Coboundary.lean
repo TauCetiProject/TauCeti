@@ -447,6 +447,16 @@ theorem hochschildBimoduleCoboundary_ofSubsingleton (f : A →ₗ[R] M) (a : Fin
     Fin.castSucc_zero, Fin.contractNth_apply_of_eq (0 : Fin 2) (· * ·) a 0 rfl]
   simp [sub_eq_add_neg]
 
+/-- The coboundary of a degree-one cochain evaluated on the pair `![a, b]`. -/
+-- Simplify this degree-specific formula before the general coface-sum expansion.
+@[simp↓]
+theorem hochschildBimoduleCoboundary_ofSubsingleton_vecCons (g : A →ₗ[R] M) (a b : A) :
+    hochschildBimoduleCoboundary R A M 1
+        (MultilinearMap.ofSubsingleton (RingHom.id R) A M 0 g) ![a, b] =
+      a • g b - g (a * b) + op b • g a := by
+  rw [hochschildBimoduleCoboundary_ofSubsingleton]
+  simp
+
 /-- A degree-one cochain is a cocycle exactly when it satisfies the Leibniz rule
 `f (x y) = x • f y + f x • y`, i.e. when it is a derivation into the bimodule in the sense of
 `TauCeti.BimoduleDerivation`. -/

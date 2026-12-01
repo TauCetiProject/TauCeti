@@ -104,6 +104,16 @@ section VecCons
 variable {S S' M P : Type*} [Semiring S] [Semiring S'] {σ : S →+* S'} [AddCommMonoid M]
   [Module S M] [AddCommMonoid P] [Module S' P] (m : (Fin 2 → M) →ₘₛₗ[σ] P)
 
+/-- A multilinear map in two variables vanishes when its first argument is zero. -/
+@[simp]
+theorem map_vecCons_zero_left (y : M) : m ![0, y] = 0 :=
+  m.map_coord_zero 0 rfl
+
+/-- A multilinear map in two variables vanishes when its second argument is zero. -/
+@[simp]
+theorem map_vecCons_zero_right (x : M) : m ![x, 0] = 0 :=
+  m.map_coord_zero 1 rfl
+
 /-- A multilinear map in two variables is additive in its first argument. -/
 theorem map_vecCons_add_left (x x' y : M) : m ![x + x', y] = m ![x, y] + m ![x', y] :=
   m.cons_add ![y] x x'
@@ -119,6 +129,13 @@ theorem map_vecCons_smul_left (c : S) (x y : M) : m ![c • x, y] = σ c • m !
 /-- A multilinear map in two variables is `σ`-semilinear in its second argument. -/
 theorem map_vecCons_smul_right (c : S) (x y : M) : m ![x, c • y] = σ c • m ![x, y] := by
   simpa using m.snoc_smul ![x] c y
+
+/-- Two multilinear maps in two variables are equal if they agree on every pair. -/
+theorem ext_vecCons₂ {m n : (Fin 2 → M) →ₘₛₗ[σ] P}
+    (h : ∀ x y, m ![x, y] = n ![x, y]) : m = n := by
+  ext v
+  rw [← FinVec.etaExpand_eq v]
+  exact h _ _
 
 end VecCons
 

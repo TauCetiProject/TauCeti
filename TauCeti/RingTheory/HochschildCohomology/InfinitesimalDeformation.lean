@@ -384,14 +384,6 @@ section Equivalence
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
 
-/-- The coboundary of the `1`-cochain `g`, written with tuples `![a, b]`. -/
-private theorem hochschildBimoduleCoboundary_ofSubsingleton_vecCons (g : A →ₗ[R] A) (a b : A) :
-    hochschildBimoduleCoboundary R A A 1
-        (MultilinearMap.ofSubsingleton (RingHom.id R) A A 0 g) ![a, b] =
-      a * g b - g (a * b) + g a * b := by
-  rw [hochschildBimoduleCoboundary_ofSubsingleton]
-  simp
-
 /-- The map `a + εb ↦ a + ε(b + g a)` multiplies like an infinitesimal equivalence from `φ` to
 `ψ` exactly when `φ - ψ` is the coboundary of `g`. -/
 private theorem map_mul_iff (φ ψ : (Fin 2 → A) →ₘₗ[R] A) (g : A →ₗ[R] A) :
@@ -404,7 +396,8 @@ private theorem map_mul_iff (φ ψ : (Fin 2 → A) →ₘₗ[R] A) (g : A →ₗ
   refine ⟨fun h ↦ ?_, fun h x y ↦ ?_⟩
   · ext v
     rw [show v = ![v 0, v 1] from (FinVec.etaExpand_eq v).symm,
-      hochschildBimoduleCoboundary_ofSubsingleton_vecCons, sub_apply]
+      hochschildBimoduleCoboundary_ofSubsingleton_vecCons, smul_eq_mul, op_smul_eq_mul,
+      sub_apply]
     have h₂ := congrArg Prod.snd (h (v 0, 0) (v 1, 0))
     simp only [infinitesimalDeformationMul_mk_zero_mk_zero, infinitesimalDeformationMul_snd,
       zero_add] at h₂
@@ -412,7 +405,7 @@ private theorem map_mul_iff (φ ψ : (Fin 2 → A) →ₘₗ[R] A) (g : A →ₗ
     abel
   · have h₂ := congrArg (· ![x.1, y.1]) h
     simp only [sub_apply,
-      hochschildBimoduleCoboundary_ofSubsingleton_vecCons] at h₂
+      hochschildBimoduleCoboundary_ofSubsingleton_vecCons, smul_eq_mul, op_smul_eq_mul] at h₂
     refine Prod.ext rfl ?_
     simp only [infinitesimalDeformationMul_snd, infinitesimalDeformationMul_fst, mul_add, add_mul]
     rw [sub_eq_iff_eq_add] at h₂
