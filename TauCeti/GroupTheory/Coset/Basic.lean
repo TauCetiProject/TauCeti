@@ -35,7 +35,8 @@ isomorphism of groups, and under translation:
 * `Subgroup.mk_mulEquiv_out_bijective`: an isomorphism `e : G ≃* G'` carrying `H` onto `H'` carries
   the chosen representatives of `G ⧸ H` to a transversal of `H'` in `G'`;
 * `QuotientGroup.apply_out_mk`: a function invariant under right multiplication by `H` takes the
-  same value at `g` and at the chosen representative of `g H`, and
+  same value at `g` and at the chosen representative of `g H` (and
+  `QuotientGroup.apply_out_mk_rightRel` is the analogue for right cosets `H g`), and
   `QuotientGroup.finite_support_comp_inv_mul`: a left translate of such a function supported on
   finitely many cosets is again supported on finitely many cosets;
   `QuotientGroup.sum_ite_out_inv_mul_mem`: a function vanishing off finitely many cosets is the sum
@@ -378,6 +379,17 @@ theorem apply_out_mk {X : Type*} {f : G → X} (hf : ∀ g, ∀ h ∈ H, f (g * 
     f (g : G ⧸ H).out = f g := by
   obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul H g
   rw [hh, hf g h h.property]
+
+/-- A function invariant under left multiplication by `H` takes the same value at `x` and at the
+chosen representative of the right coset `H x`. -/
+@[to_additive /-- A function invariant under left addition of `H` takes the same value at `x` and
+at the chosen representative of the right coset `H + x`. -/]
+theorem apply_out_mk_rightRel {X : Type*} {f : G → X} (hf : ∀ h ∈ H, ∀ x, f (h * x) = f x)
+    (x : G) : f (Quotient.mk'' x : Quotient (rightRel H)).out = f x := by
+  have hxy : rightRel H x (Quotient.mk'' x : Quotient _).out :=
+    Quotient.exact' (Quotient.out_eq' _).symm
+  rw [rightRel_apply] at hxy
+  rw [← hf _ hxy x, inv_mul_cancel_right]
 
 /-- A left translate `g ↦ f (x⁻¹ g)` of a right `K`-invariant `f` supported on finitely many cosets
 is again supported on finitely many cosets. -/
