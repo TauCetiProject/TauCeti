@@ -334,13 +334,17 @@ theorem inducedSchroedingerSubgroupEquiv_ne_zero_iff
   rw [inducedSchroedingerSubgroupEquiv_symm_apply, LinearEquiv.apply_symm_apply, Ne, Ne,
     (ψ.val_isUnit _).smul_eq_zero]
 
-/-- An element with `X`-coordinate `u` lies in the coset of `(0, (u, 0))` modulo `H(Y)`. -/
-theorem mk_eq_mk_section_of_right_fst_eq
+/-- An element with `X`-coordinate `u` lies in the coset of `(0, (u, 0))`, the value of the
+canonical section at `(u, 0)`, modulo `H(Y)`. -/
+theorem mk_eq_mk_canonicalSection_of_right_fst_eq
     {h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension} {u : X}
     (hu : h.right.toAdd.1 = u) :
     QuotientGroup.mk (s := B.heisenbergLagrangian) h =
-      QuotientGroup.mk (s := B.heisenbergLagrangian) ⟨1, ofAdd (u, 0)⟩ := by
-  rw [QuotientGroup.eq, mem_heisenbergLagrangian_iff, halfForm_mul_eq]
+      QuotientGroup.mk (s := B.heisenbergLagrangian)
+        ((⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.canonicalSection
+          (ofAdd (u, 0))) := by
+  rw [FactorSet.canonicalSection_apply, QuotientGroup.eq, mem_heisenbergLagrangian_iff,
+    halfForm_mul_eq]
   simp [hu]
 
 end LinearMap

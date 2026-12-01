@@ -80,15 +80,6 @@ variable {R X Y C k : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
 
 variable [TopologicalSpace X] [IsTopologicalAddGroup X] [TopologicalSpace Y] [TopologicalSpace C]
 
-omit [IsTopologicalAddGroup X] in
-/-- The section `u ↦ (0, (u, 0))` of the Heisenberg group is continuous. -/
-theorem continuous_heisenbergSection :
-    Continuous fun u : X ↦
-      (⟨1, ofAdd (u, 0)⟩ :
-        (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :=
-  FactorSet.Extension.isInducing_leftRight.continuous_iff.mpr
-    (continuous_const.prodMk (continuous_ofAdd.comp (continuous_id.prodMk continuous_const)))
-
 variable [SeparatelyContinuousMul
   (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension]
 
@@ -113,7 +104,9 @@ theorem isLocallyConstant_of_mem_smoothVectors_heisenbergLagrangian
     ext <;> simp
   rw [hφ]
   exact (Representation.isLocallyConstant_coindV_inv_of_mem_smoothVectors hf).comp_continuous
-    ((continuous_heisenbergSection B).comp continuous_neg)
+    ((((FactorSet.continuous_canonicalSection _).comp
+      (continuous_ofAdd.comp (continuous_id.prodMk continuous_const))).congr
+        fun _ ↦ FactorSet.canonicalSection_apply _ _).comp continuous_neg)
 
 variable [ContinuousAdd C] [ContinuousConstSMul R C]
 
@@ -199,15 +192,17 @@ theorem coindSupport_heisenbergLagrangian
   constructor
   · rintro ⟨g, hg, rfl⟩
     refine ⟨g.right.toAdd.1, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f g).mpr hg, ?_⟩
-    exact (mk_eq_mk_section_of_right_fst_eq B (by simp)).symm
+    have hmk := mk_eq_mk_canonicalSection_of_right_fst_eq B (h := g⁻¹)
+      (u := -g.right.toAdd.1) (by simp)
+    rw [FactorSet.canonicalSection_apply] at hmk
+    exact hmk.symm
   · rintro ⟨u, hu, rfl⟩
-    dsimp only
-    rw [← mk_eq_mk_section_of_right_fst_eq B (u := -u)
+    have hmk := mk_eq_mk_canonicalSection_of_right_fst_eq B (u := -u)
       (h := (⟨1, ofAdd (u, 0)⟩ :
         (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)⁻¹)
-      (by simp)]
-    exact ⟨_, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f _).mp (by simpa using hu),
-      rfl⟩
+      (by simp)
+    rw [FactorSet.canonicalSection_apply] at hmk
+    exact ⟨_, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f _).mp (by simpa using hu), hmk⟩
 
 omit [SeparatelyContinuousMul
   (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension]
@@ -221,7 +216,9 @@ theorem isCompact_coindSupport_heisenbergLagrangian_iff
       IsCompact (support (B.inducedSchroedingerSubgroupEquiv ψ V f)) := by
   rw [coindSupport_heisenbergLagrangian]
   refine ⟨fun h ↦ ?_, fun h ↦ h.image ((continuous_quotient_mk'.comp
-    (continuous_heisenbergSection B)).comp continuous_neg)⟩
+    (((FactorSet.continuous_canonicalSection _).comp
+      (continuous_ofAdd.comp (continuous_id.prodMk continuous_const))).congr
+        fun _ ↦ FactorSet.canonicalSection_apply _ _)).comp continuous_neg)⟩
   -- The coset `g H(Y)` determines the `X`-coordinate of `g`, continuously.
   have hπ : ∀ a b :
       (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension,
