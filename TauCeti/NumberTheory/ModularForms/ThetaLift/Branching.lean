@@ -18,8 +18,9 @@ The resulting interlacing pair has branching exponent `a - m * g`, where `a` cou
 height-one columns and `g` is the half-gap between lift weights. This exponent determines
 the power of the level generator in the restriction map.
 
-The column multiplicities and exponent are those of `New.Data.columnCount`,
-`New.Data.keptColumns` and `New.Data.branchExponent_eq` in
+The column multiplicities, weights and exponent follow `New.Data.columnCount`,
+`New.Data.keptColumns`, `New.Data.weightX_eq`, `New.Data.weightY_eq` and
+`New.Data.branchExponent_eq` in
 `grh/src/New/UpperBound/Objects/Weights.lean` of lsernau/grh-lean (`72fead1`).
 -/
 
@@ -55,21 +56,26 @@ theorem definiteColumnCount_mono {k step m a a' first first' tail tail' : ℕ}
   · split <;> assumption
   · exact le_rfl
 
-/-- Without extra height-one columns, the multiplicity at the final rank minus one is zero:
-all starting ranks are at least two below the final rank. -/
-theorem definiteColumnCount_pred_finalRank {step : ℕ} (hs : 0 < step) (k m first tail : ℕ) :
+/-- Without extra height-one columns, the multiplicity one below a positive final rank is zero.
+At zero increment the starting ranks equal the final rank; otherwise all are at least two below. -/
+@[simp] theorem definiteColumnCount_pred_finalRank {k step m : ℕ}
+    (hrank : 0 < k + (m + 1) * (2 * step)) (first tail : ℕ) :
     definiteColumnCount k step (m + 1) 0 first tail (k + (m + 1) * (2 * step) - 1) = 0 := by
-  have hrank : k + m * (2 * step) < k + (m + 1) * (2 * step) - 1 := by
+  rcases Nat.eq_zero_or_pos step with rfl | hs
+  · simp only [Nat.mul_zero, add_zero] at hrank ⊢
+    have hk : k - 1 ≠ k := by omega
+    simp [definiteColumnCount_def, hk]
+  have hlast : k + m * (2 * step) < k + (m + 1) * (2 * step) - 1 := by
     rw [Nat.add_mul m 1, one_mul, ← add_assoc]
     omega
   simp only [definiteColumnCount_def, ite_self, zero_add]
   refine sum_eq_zero fun j hj ↦ ite_eq_right ?_
   exact ne_of_gt (lt_of_le_of_lt (Nat.add_le_add_left
-    (Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (mem_range.mp hj))) _) hrank)
+    (Nat.mul_le_mul_right _ (Nat.le_of_lt_succ (mem_range.mp hj))) _) hlast)
 
 /-- Count all columns of the top weight, not their boxes. Every starting rank of a lift
 lies strictly between zero and the final rank. -/
-theorem sum_definiteColumnCount {k step : ℕ} (hk : 0 < k) (hs : 0 < step)
+@[simp] theorem sum_definiteColumnCount {k step : ℕ} (hk : 0 < k) (hs : 0 < step)
     (m a first tail : ℕ) :
     ∑ h ∈ Ioo 0 (k + (m + 1) * (2 * step)), definiteColumnCount k step (m + 1) a first tail h =
       a + first + m * tail := by
@@ -84,49 +90,85 @@ theorem sum_definiteColumnCount {k step : ℕ} (hk : 0 < k) (hs : 0 < step)
   rw [sum_congr rfl (fun j hj ↦ ite_eq_left (hmem j hj)), sum_range_succ']
   simp [add_assoc, add_comm]
 
-/-- At the top of a chain of `m + 1` theta lifts, the prescribed kept columns give an
-interlacing highest weight of rank `n`, one less than the final rank. Here `step` is half
-of the rank increment, `g` is the half-gap, and `κ₁` is the first lift weight. -/
-theorem interlaces_definiteColumnCount {k step g κ₁ : ℕ}
-    (h₁ : g - step ≤ κ₁ - (k / 2 + step)) (m a : ℕ) (e : ℤ) :
+/-- The highest weight at the top of a chain of `m + 1` definite theta lifts, with determinant
+shift `e`. Here `step` is half the rank increment, `g` is the half-gap, and `κ₁` is the first
+lift weight. -/
+def definiteTopWeight (k step m a g κ₁ : ℕ) (e : ℤ) :
+    Fin (k + (m + 1) * (2 * step) - 1 + 1) → ℤ :=
+  let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
+  fun i ↦ columnHighestWeight (k + (m + 1) * (2 * step) - 1 + 1) c e i
+
+/-- The corank-one highest weight obtained by keeping `g - step` columns at each starting
+rank and shortening the other columns by one. Its determinant shift is `e`. -/
+def definiteBottomWeight (k step m a g κ₁ : ℕ) (e : ℤ) :
+    Fin (k + (m + 1) * (2 * step) - 1) → ℤ :=
+  let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
+  let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
+  fun i ↦ columnHighestWeight (k + (m + 1) * (2 * step) - 1) (branchColumnCount c kept) e i
+
+/-- Entries of the top weight are read from the original definite column counts. -/
+theorem definiteTopWeight_apply (k step m a g κ₁ : ℕ) (e : ℤ)
+    (i : Fin (k + (m + 1) * (2 * step) - 1 + 1)) :
+    definiteTopWeight k step m a g κ₁ e i =
+      columnHighestWeight (k + (m + 1) * (2 * step) - 1 + 1)
+        (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))) e i := (rfl)
+
+/-- Entries of the bottom weight are read from the kept and shortened columns. -/
+theorem definiteBottomWeight_apply (k step m a g κ₁ : ℕ) (e : ℤ)
+    (i : Fin (k + (m + 1) * (2 * step) - 1)) :
+    let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
+    let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
+    definiteBottomWeight k step m a g κ₁ e i =
+      columnHighestWeight (k + (m + 1) * (2 * step) - 1) (branchColumnCount c kept) e i := (rfl)
+
+/-- The definite weights interlace if the prescribed kept columns fit within the top weight
+at every positive column height. -/
+theorem interlaces_definiteColumnCount (k step m a g κ₁ : ℕ) (e : ℤ) :
     let n := k + (m + 1) * (2 * step) - 1
     let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
     let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
-    Interlaces (fun i : Fin (n + 1) ↦ columnHighestWeight (n + 1) c e i)
-      (fun i : Fin n ↦ columnHighestWeight n (branchColumnCount c kept) e i) := by
-  intro n c kept
-  rcases Nat.eq_zero_or_pos n with hn | hn
-  · refine interlaces_iff.mpr fun i ↦ False.elim ?_
-    have hi := i.isLt
-    omega
-  have hkept : kept n = 0 := by
-    rcases Nat.eq_zero_or_pos step with rfl | hs
-    · have hnk : n ≠ k := by simp [n] at hn ⊢; omega
-      simp [kept, definiteColumnCount_def, hnk]
-    · exact definiteColumnCount_pred_finalRank hs k m _ _
-  exact interlaces_columnHighestWeight_branchColumnCount
-    (fun h _ ↦ definiteColumnCount_mono (Nat.zero_le _) h₁ (by omega) h) hkept e
+    (∀ h ∈ Ioo 0 (n + 1), kept h ≤ c h) →
+      Interlaces (definiteTopWeight k step m a g κ₁ e)
+        (definiteBottomWeight k step m a g κ₁ e) := by
+  intro n c kept hle
+  have hinter := interlaces_iff.mp (interlaces_columnHighestWeight_branchColumnCount hle e)
+  refine interlaces_iff.mpr fun i ↦ ?_
+  have hi := i.isLt
+  have hkept : kept n = 0 := definiteColumnCount_pred_finalRank (by omega) _ _
+  simp only [definiteTopWeight_apply, definiteBottomWeight_apply]
+  simpa only [hkept, Nat.cast_zero, add_zero] using hinter i
 
-/-- The difference of the two highest-weight sums at the top of a definite chain is
-`a - (m + 1) * g`. Use the determinant shift from the last lift in both weights. -/
+/-- The exponent of the last diagonal coordinate in definite branching: the difference of the
+sums of the two weights with the determinant shift from the last lift. -/
+def definiteBranchExponent (k step m a g κ₁ : ℕ) : ℤ :=
+  let e : ℤ := (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))
+  (∑ i, definiteTopWeight k step m a g κ₁ e i) - ∑ i, definiteBottomWeight k step m a g κ₁ e i
+
+/-- The definite branching exponent is the difference of the top and bottom weight sums. -/
+theorem definiteBranchExponent_def (k step m a g κ₁ : ℕ) :
+    let e : ℤ := (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))
+    definiteBranchExponent k step m a g κ₁ =
+      (∑ i, definiteTopWeight k step m a g κ₁ e i) -
+        ∑ i, definiteBottomWeight k step m a g κ₁ e i := (rfl)
+
+/-- The branching exponent for the last diagonal coordinate is `a - (m + 1) * g`. -/
 theorem branchExponent_eq {k step g κ₁ : ℕ} (hk : 0 < k) (hs : 0 < step)
     (hg : step ≤ g) (hκ : k / 2 + g ≤ κ₁) (m a : ℕ) :
-    let n := k + (m + 1) * (2 * step) - 1
-    let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
-    let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
-    let e : ℤ := (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))
-    (∑ i : Fin (n + 1), columnHighestWeight (n + 1) c e i) -
-      (∑ i : Fin n, columnHighestWeight n (branchColumnCount c kept) e i) =
-        (a : ℤ) - (m + 1 : ℤ) * g := by
-  intro n c kept e
+    definiteBranchExponent k step m a g κ₁ = (a : ℤ) - (m + 1 : ℤ) * g := by
+  let n := k + (m + 1) * (2 * step) - 1
+  let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
+  let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
+  let e : ℤ := (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))
   have hle (h : ℕ) : kept h ≤ c h :=
     definiteColumnCount_mono (Nat.zero_le a) (by omega) (by omega) h
-  have hn : kept n = 0 := definiteColumnCount_pred_finalRank hs k m _ _
-  have hn' : n + 1 = k + (m + 1) * (2 * step) := by
-    dsimp only [n]
-    rw [Nat.add_mul m 1, one_mul]
-    omega
-  rw [sum_columnHighestWeight_sub_sum_branchColumnCount (fun h _ ↦ hle h) hn, hn']
+  have hrank : 0 < k + (m + 1) * (2 * step) := by omega
+  have hn : kept n = 0 := definiteColumnCount_pred_finalRank hrank _ _
+  have hn' : n + 1 = k + (m + 1) * (2 * step) := by dsimp only [n]; omega
+  have hsum := sum_columnHighestWeight_sub_sum_branchColumnCount
+    (n := n) (fun h _ ↦ hle h) e
+  rw [hn, Nat.cast_zero, add_zero] at hsum
+  simp only [definiteBranchExponent_def, definiteTopWeight_apply, definiteBottomWeight_apply]
+  rw [hsum, hn']
   simp only [Nat.cast_sub (hle _), sum_sub_distrib, ← Nat.cast_sum]
   dsimp only [c, kept, e]
   rw [sum_definiteColumnCount hk hs, sum_definiteColumnCount hk hs]
