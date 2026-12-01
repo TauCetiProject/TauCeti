@@ -35,7 +35,7 @@ are coprime models together.
 
 ## Main results
 
-* `TauCeti.GaugeModuli.continuous_reverseSwap`: `reverseSwap` is continuous.
+* `TauCeti.continuous_reverseSwap`: `reverseSwap` is continuous.
 * `TauCeti.GaugeModuli.relationSetReverse_conjAct_smul`: `relationSetReverse` is equivariant for
   simultaneous `SU(r)`-conjugation.
 * `TauCeti.GaugeModuli.relationModuliReverse_mk`: `relationModuliReverse` sends the class of a
@@ -53,26 +53,26 @@ open Matrix
 
 namespace TauCeti
 
-namespace GaugeModuli
-
-/-- The reversal `(A_j, B_j)_j ↦ (B_(g+1-j), A_(g+1-j))_j` is continuous. -/
+/-- The reversal `(A_j, B_j)_j ↦ (B_(g+1-j), A_(g+1-j))_j` of a tuple of pairs in a topological
+space is continuous. -/
 @[fun_prop]
-theorem continuous_reverseSwap (r g : ℕ) :
-    Continuous (reverseSwap : (Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ ×
-      Matrix.specialUnitaryGroup (Fin r) ℂ) → _) :=
+theorem continuous_reverseSwap {X : Type*} [TopologicalSpace X] {g : ℕ} :
+    Continuous (reverseSwap : (Fin g → X × X) → _) :=
   continuous_pi fun j =>
     (continuous_swap.comp (continuous_apply j.rev)).congr fun x => (reverseSwap_apply x j).symm
+
+namespace GaugeModuli
 
 /-- **Orientation reversal of the twisted relation set.** The reversal
 `(A_j, B_j)_j ↦ (B_(g+1-j), A_(g+1-j))_j` is a homeomorphism from `relationSet r ζ g` onto
 `relationSet r ζ⁻¹ g`, for every `ζ : ℂ`. Its inverse is again the reversal. -/
 def relationSetReverse (r : ℕ) (ζ : ℂ) (g : ℕ) : relationSet r ζ g ≃ₜ relationSet r ζ⁻¹ g where
-  toFun x := ⟨reverseSwap x.val, reverseSwap_mem_relationSet x.property⟩
+  toFun x := ⟨reverseSwap x.val, reverseSwap_mem_relationSet_inv x.property⟩
   invFun y := ⟨reverseSwap y.val, reverseSwap_mem_relationSet_iff.2 y.property⟩
   left_inv x := Subtype.ext (reverseSwap_reverseSwap x.val)
   right_inv y := Subtype.ext (reverseSwap_reverseSwap y.val)
-  continuous_toFun := ((continuous_reverseSwap r g).comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := ((continuous_reverseSwap r g).comp continuous_subtypeVal).subtype_mk _
+  continuous_toFun := (continuous_reverseSwap.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_reverseSwap.comp continuous_subtypeVal).subtype_mk _
 
 @[simp]
 theorem coe_relationSetReverse_apply {r : ℕ} {ζ : ℂ} {g : ℕ} (x : relationSet r ζ g) :
