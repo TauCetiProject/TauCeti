@@ -208,9 +208,7 @@ theorem tendsto_diam_image_sphere_comp_equivRealProdCLM_nhdsGT_zero {f : ℝ × 
     (hd : Tendsto (fun z ↦ ‖z - p‖ * ‖fderiv ℝ f z‖) (𝓝[≠] p) (𝓝 0)) :
     Tendsto (fun ρ ↦ diam ((fun w ↦ f (equivRealProdCLM w)) '' sphere (equivRealProdCLM.symm p) ρ))
       (𝓝[>] 0) (𝓝 0) := by
-  have hmap : map equivRealProdCLM (𝓝[≠] (equivRealProdCLM.symm p)) = 𝓝[≠] p := by
-    simpa using equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq (equivRealProdCLM.symm p)
-  rw [← hmap] at hf hd
+  rw [← map_equivRealProdCLM_nhdsNE] at hf hd
   refine tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto
     ((eventually_map.1 hf).mono fun w hw ↦ hw.comp w equivRealProdCLM.differentiableAt) ?_
   -- `‖w - w₀‖ ≤ 2 ‖z - p‖` and `‖d(f ∘ equivRealProdCLM)(w)‖ ≤ ‖df(z)‖ ‖equivRealProdCLM‖` at the
@@ -219,9 +217,6 @@ theorem tendsto_diam_image_sphere_comp_equivRealProdCLM_nhdsGT_zero {f : ℝ × 
   have h := (tendsto_map'_iff.1 hd).const_mul (2 * C)
   rw [mul_zero] at h
   refine squeeze_zero (fun _ ↦ by positivity) (fun w ↦ ?_) h
-  have hle : ‖w - equivRealProdCLM.symm p‖ ≤ 2 * ‖equivRealProdCLM w - p‖ := by
-    simpa only [map_sub, ContinuousLinearEquiv.symm_apply_apply] using
-      norm_equivRealProdCLM_symm_le_two_mul (equivRealProdCLM w - p)
   have hfd : fderiv ℝ (fun w ↦ f (equivRealProdCLM w)) w =
       (fderiv ℝ f (equivRealProdCLM w)).comp (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) :=
     equivRealProdCLM.comp_right_fderiv
@@ -229,7 +224,8 @@ theorem tendsto_diam_image_sphere_comp_equivRealProdCLM_nhdsGT_zero {f : ℝ × 
   calc ‖w - equivRealProdCLM.symm p‖ *
         ‖(fderiv ℝ f (equivRealProdCLM w)).comp (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖
       ≤ (2 * ‖equivRealProdCLM w - p‖) * (‖fderiv ℝ f (equivRealProdCLM w)‖ * C) :=
-        mul_le_mul hle (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _) (by positivity)
+        mul_le_mul (norm_sub_equivRealProdCLM_symm_le_two_mul w p)
+          (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _) (by positivity)
     _ = 2 * C * (‖equivRealProdCLM w - p‖ * ‖fderiv ℝ f (equivRealProdCLM w)‖) := by ring
 
 /-- If `u : ℂ → E` is differentiable on the closed annulus `r₁ ≤ |z - z₀| ≤ r₂`, with
