@@ -71,8 +71,9 @@ along a map of pairs, for instance along the characteristic map of a cell, pushe
 * `TopPair.shortExact_twistedCubicalChainComplexShortComplex`: the chains of the subspace, of the
   ambient space and of the pair form a short exact sequence.
 * `TopPair.twistedCubicalChainComplexCoefficientMap_comp`,
-  `TopPair.twistedCubicalChainComplexMap_id`, `TopPair.twistedCubicalChainComplexMap_comp`:
-  functoriality of relative cubical chains in the local system and in maps of pairs.
+  `TopPair.twistedCubicalChainComplexMap_id`, `TopPair.twistedCubicalChainComplexMap_comp`,
+  `TopPair.twistedCubicalChainComplexMap_naturality`: functoriality of relative cubical chains in
+  the local system and in maps of pairs, and their compatibility.
 * `TopPair.quasiIso_twistedCubicalToSingularRel`: the relative comparison map is a
   quasi-isomorphism.
 * `TopPair.twistedCubicalToSingularRel_naturality`,
@@ -138,6 +139,7 @@ def isColimitCokernelCoforkTwistedCubicalChainComplex :
 
 /-- Two chain maps out of the relative cubical chains agree when they agree on the chains of the
 ambient space. -/
+@[ext]
 lemma twistedCubicalChainComplex_hom_ext {K : ChainComplex (ModuleCat.{max v w} R) ℕ}
     {f g : P.twistedCubicalChainComplex L ⟶ K}
     (h : P.twistedCubicalChainComplexπ L ≫ f = P.twistedCubicalChainComplexπ L ≫ g) : f = g :=
@@ -423,6 +425,18 @@ lemma twistedCubicalChainComplexπ_comp_twistedCubicalChainComplexMap :
         twistedCubicalChainComplexMap f L =
       normalizedTwistedCubicalChainComplexMap (Hom.fst f).hom L ≫ Q.twistedCubicalChainComplexπ L :=
   cokernel.π_desc _ _ _
+
+/-- Relative cubical chain maps of maps of pairs commute with a change of coefficients on the target
+pair. -/
+@[reassoc]
+lemma twistedCubicalChainComplexMap_naturality
+    {K : LocalCoefficientSystem.{u, v, max v w} R Q.fst} (η : L ⟶ K) :
+    twistedCubicalChainComplexMap f L ≫ Q.twistedCubicalChainComplexCoefficientMap η =
+      P.twistedCubicalChainComplexCoefficientMap
+          ((LocalCoefficientSystem.pullback (Hom.fst f).hom).map η) ≫
+        twistedCubicalChainComplexMap f K := by
+  ext : 1
+  simp [reassoc_of% normalizedTwistedCubicalChainComplexMap_naturality (Hom.fst f).hom η]
 
 /-- The identity map of a pair induces the change of coefficients along the identification of a
 system with its pullback along the identity. -/
