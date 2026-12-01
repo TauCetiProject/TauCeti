@@ -487,7 +487,6 @@ private theorem recentered_moved (ω : SymplecticForm V) {H : Puncture → ℝ �
         (fun z y ↦ (movedAlmostComplex J d (μ, z) y).toLinearMap.toContinuousLinearMap)
         (fun z ↦ movedHamiltonian Ks d (μ, z)) (fun z ↦ movedTimeHamiltonian ω Kt d (μ, z)) u) := by
   set R₁' := max R₁ (max R₀ 0 + 1)
-  have hR₁ : R₁ ≤ R₁' := le_max_left _ _
   have hR₀ : max R₀ 0 + 1 ≤ R₁' := le_max_right _ _
   -- Where `d(μ, ·)` vanishes at a point with its derivative, the moved data are the original data.
   have hdata {μ : ℝ} {w : ℝ × ℝ} (hdw : d (μ, w) = 0 ∧ fderiv ℝ (fun w' ↦ d (μ, w')) w = 0) :
@@ -508,18 +507,15 @@ private theorem recentered_moved (ω : SymplecticForm V) {H : Puncture → ℝ �
         movedTimeHamiltonian ω Kt d (μ, z + (c, 0)) = Kt (μ, z + (c, 0)) :=
     hdata (eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add (d := fun w ↦ d (μ, w))
       (hd₀_inf μ hμ) (by linarith [le_max_right R₀ 0]) (by linarith [le_max_left R₀ 0]))
-  refine ⟨hdata_in, hdata_inf, fun μ hμ q hq ζ hζ ↦ ?_, fun μ hμ ζ hζ ↦ ?_,
-    fun μ hμ q hq z hz hzR ↦ ?_, fun μ hμ z hzR ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_,
-    fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ ↦ ?_⟩
-  · have hpos : 0 < ζ.1 := by linarith [le_max_right R₀ 0]
-    rw [(hdata_in μ hμ q hq _ (positiveEndChart_mem_thricePuncturedSphereReal hpos)
-      (by rwa [fst_positiveEndCoord_positiveEndChart])).1, hJeq μ hμ q hq ζ (hR₁.trans hζ)]
-  · rw [(hdata_inf μ hμ _ (by rwa [fst_positiveEndCoord_positiveEndChart])).1,
-      hJeq_inf μ hμ ζ (hR₁.trans hζ)]
-  · rw [(hdata_in μ hμ q hq z hz hzR).2.1, (hdata_in μ hμ q hq z hz hzR).2.2]
-    exact hK μ hμ q hq z hz (hR₁.trans hzR)
-  · rw [(hdata_inf μ hμ z hzR).2.1, (hdata_inf μ hμ z hzR).2.2]
-    exact hK_inf μ hμ z (hR₁.trans hzR)
+  -- Beyond `R₁'` the moved data are the end data (`moved_eq_recentered_endData` at each `μ`).
+  have hend (μ : ℝ) (hμ : μ ∈ I) := moved_eq_recentered_endData ω (J := fun w ↦ J (μ, w))
+    (Ks := fun w ↦ Ks (μ, w)) (Kt := fun w ↦ Kt (μ, w)) (d := fun w ↦ d (μ, w))
+    (hJeq μ hμ) (hJeq_inf μ hμ) (hK μ hμ) (hK_inf μ hμ)
+    (fun w ↦ movedAlmostComplex_apply J d (μ, w)) (fun w ↦ movedHamiltonian_apply Ks d (μ, w))
+    (fun w ↦ ω.movedTimeHamiltonian_apply Kt d (μ, w)) (hd₀ μ hμ) (hd₀_inf μ hμ)
+  refine ⟨hdata_in, hdata_inf, fun μ hμ ↦ (hend μ hμ).1, fun μ hμ ↦ (hend μ hμ).2.1,
+    fun μ hμ ↦ (hend μ hμ).2.2.1, fun μ hμ ↦ (hend μ hμ).2.2.2, fun μ hμ z hz ↦ ?_,
+    fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ ↦ ?_⟩
   · exact contDiffAt_movedAlmostComplex (hJ μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
   · exact contDiffAt_movedHamiltonian (hKs μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
   · exact ω.contDiffAt_movedTimeHamiltonian (hKt μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
