@@ -17,7 +17,7 @@ import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Finsupp.Prod
 import TauCeti.RingTheory.MvPowerSeries.Rename
-import TauCeti.RingTheory.MvPowerSeries.Rescale
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Substituting a linear combination of copies of the variables
@@ -152,8 +152,7 @@ theorem copySubst_X (a : K → R) (x : σ) :
     copySubst a (X x : MvPowerSeries σ R) = ∑ k : K, a k • X (x, k) := by
   rw [copySubst_apply, subst_X (hasSubst_sum_smul_X a)]
 
-/-- The chain rule `pderiv_copySubst` for finitely many variables, from Mathlib's chain rule
-`pderiv_subst`. -/
+/-- The chain rule `pderiv_copySubst` for finitely many variables. -/
 private theorem pderiv_copySubst_of_finite [Finite σ] (a : K → R) (F : MvPowerSeries σ R) (x : σ)
     (k : K) : pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
   classical
@@ -275,23 +274,14 @@ theorem killCompl_prodMap_copySubst {τ : Type*} (e : τ ↪ σ) (a : K → R) (
   simpa [Function.Embedding.coe_prodMap, Function.Embedding.coe_refl] using
     coeff_embDomain_rename (e.prodMap (Function.Embedding.refl K)) (copySubst a (killCompl e F)) γ'
 
-omit [Fintype K] in
-/-- If the first coordinate of every copy `(x, k)` in `γ` lies in `s`, then `γ` is the image of an
-exponent on the copies of the variables in `s`. -/
-private theorem mem_range_embDomain_subtype_prodMap {s : Finset σ} {γ : σ × K →₀ ℕ}
-    (h : ∀ y ∈ γ.support, y.1 ∈ s) : γ ∈ Set.range (Finsupp.embDomain
-      ((Function.Embedding.subtype (· ∈ s)).prodMap (Function.Embedding.refl K))) := by
-  rw [Finsupp.mem_range_embDomain_iff, Function.Embedding.coe_prodMap, Set.range_prodMap,
-    Function.Embedding.coe_refl, Set.range_id]
-  exact fun y hy ↦ ⟨⟨⟨y.1, h y hy⟩, by simp⟩, Set.mem_univ _⟩
-
 /-- **The chain rule** for copies, for any set of variables: the derivative of `F (∑ a_l z_l)` in
-the copy `k` of the variable `x` is `a k` times `(∂_x F) (∑ a_l z_l)`. Each coefficient only
-involves the finitely many variables with a copy in its exponent, together with `x`, so it
-follows from the chain rule for finitely many variables by `killCompl_prodMap_copySubst`. -/
+the copy `k` of the variable `x` is `a k` times `(∂_x F) (∑ a_l z_l)`. -/
 theorem pderiv_copySubst (a : K → R) (F : MvPowerSeries σ R) (x : σ) (k : K) :
     pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
   classical
+  -- Each coefficient only involves the finitely many variables with a copy in its exponent,
+  -- together with `x`, so it follows from the chain rule for finitely many variables by
+  -- `killCompl_prodMap_copySubst`.
   ext γ
   -- Restrict to the variables `x` and those with a copy in `γ`.
   let s : Finset σ := insert x (γ.support.image Prod.fst)
@@ -299,7 +289,7 @@ theorem pderiv_copySubst (a : K → R) (F : MvPowerSeries σ R) (x : σ) (k : K)
   let e₂ : s × K ↪ σ × K := e.prodMap (Function.Embedding.refl K)
   let x' : s := ⟨x, mem_insert_self _ _⟩
   obtain ⟨γ', hγ'⟩ : γ ∈ Set.range (Finsupp.embDomain e₂) :=
-    mem_range_embDomain_subtype_prodMap fun y hy ↦ mem_insert_of_mem (mem_image_of_mem _ hy)
+    Finsupp.mem_range_embDomain_subtype_prodMap fun y hy ↦ mem_insert_of_mem (mem_image_of_mem _ hy)
   have h_x : e₂ (x', k) = (x, k) := by simp [e₂, e, x', Function.Embedding.coe_prodMap]
   have h_x₁ : e x' = x := by simp [e, x']
   -- Both sides restrict to the two sides of the chain rule for the finitely many variables `s`.
@@ -419,7 +409,7 @@ theorem coeff_prod_sum_smul_X_pow {S : Type*} [CommSemiring S] [DecidableEq σ] 
         h (Finsupp.embDomain_injective e (by rw [← h_fst, h₂, hd]))
       simp only [h, h₂, ↓reduceIte]
   · -- A copy of a variable outside `d.support` occurs in `γ`, so both sides vanish.
-    have h₂ : γ.mapDomain Prod.fst ≠ d := fun h₂ ↦ hγ <| mem_range_embDomain_subtype_prodMap
+    have h₂ : γ.mapDomain Prod.fst ≠ d := fun h₂ ↦ hγ <| Finsupp.mem_range_embDomain_subtype_prodMap
       fun y hy ↦ by
         rw [← h₂, Finsupp.mapDomain_support_of_subsingletonAddUnits]
         exact mem_image_of_mem _ hy
@@ -516,7 +506,7 @@ theorem _root_.Finset.coeff_prod_copySubst_rescale (s : Finset ι) (A : ι → K
   have h_factor (c : ι) : copySubst (A c) (rescale (fun _ : σ ↦ r) (F c)) =
       rescale (fun _ : σ × K ↦ r) (copySubst (A c) (F c)) :=
     (rescale_copySubst (A c) r (F c)).symm
-  rw [prod_congr rfl fun c _ ↦ h_factor c]
-  exact s.coeff_prod_rescale_const _ r γ
+  rw [prod_congr rfl fun c _ ↦ h_factor c, ← map_prod, coeff_rescale]
+  simp only [Finsupp.prod_pow_eq_pow_degree]
 
 end TauCeti

@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 import TauCeti.Analysis.Normed.MulAction
-import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Rescaling multivariate power series
@@ -23,11 +22,9 @@ coefficient norms, and restrictedness, when the weights are changed by the corre
 norms. In particular, rescaling by the inverses of multiplicative units `uᵢ` turns the weighted
 coefficient norms at the radii `‖uᵢ‖⁻¹` into plain coefficient norms. Rescaling by a family of
 units and then by their inverses is the identity. Rescaling multiplies each variable by its scalar
-(`MvPowerSeries.rescale_X`). Rescaling every factor of a finite product by the same scalar `r`
-multiplies the coefficient of `X ^ t` of the product by `r ^ t.degree`
-(`Finset.coeff_prod_rescale_const`). Rescaling by the indicator of the complement of a set of
-variables sets these variables to zero (`MvPowerSeries.coeff_rescale_indicator_compl`), and keeps
-restricted series restricted (`MvPowerSeries.IsRestricted.rescale_indicator_compl`). Substituting a
+(`MvPowerSeries.rescale_X`). Rescaling by the indicator of the complement of a set of variables
+sets these variables to zero (`MvPowerSeries.coeff_rescale_indicator_compl`), and keeps restricted
+series restricted (`MvPowerSeries.IsRestricted.rescale_indicator_compl`). Substituting a
 family into a rescaled power series is substituting the rescaled family: `f(a X)` at `X = v` is
 `f(a v)`; in particular, `s • g = f(s X)` gives `s • g(v) = f(s v)`.
 -/
@@ -152,13 +149,3 @@ theorem smul_subst_of_smul_eq_rescale {τ A : Type*} [CommRing A] {f g : MvPower
   rfl
 
 end MvPowerSeries
-
-/-- **Rescaling the factors of a product.** Scaling all variables by the same `r` in every factor
-of `∏ c ∈ s, G c` multiplies the coefficient of `X ^ t` of the product by `r ^ t.degree`, where
-`t.degree` is the total degree of `t`. -/
-theorem Finset.coeff_prod_rescale_const {σ ι A : Type*} [CommSemiring A] (s : Finset ι)
-    (G : ι → MvPowerSeries σ A) (r : A) (t : σ →₀ ℕ) :
-    MvPowerSeries.coeff t (∏ c ∈ s, MvPowerSeries.rescale (fun _ : σ ↦ r) (G c)) =
-      r ^ t.degree * MvPowerSeries.coeff t (∏ c ∈ s, G c) := by
-  rw [← map_prod]
-  simp only [MvPowerSeries.coeff_rescale, Finsupp.prod_pow_eq_pow_degree]
