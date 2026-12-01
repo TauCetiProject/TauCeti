@@ -40,17 +40,6 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra R L
 local notation "ι" => _root_.UniversalEnvelopingAlgebra.ι R (L := L)
 local notation "F" => TauCeti.Algebra.wordFiltration (SymmetricAlgebra.ι R L)
 
-omit [Algebra ℚ R] in
-/-- The preceding PBW filtration is monotone. -/
-theorem pbwFiltrationPrevious_mono {i j : ℕ} (h : i ≤ j) :
-    pbwFiltrationPrevious R L i ≤ pbwFiltrationPrevious R L j := by
-  rcases i with _ | i
-  · simp
-  · rcases j with _ | j
-    · omega
-    · rw [pbwFiltrationPrevious_succ, pbwFiltrationPrevious_succ]
-      exact pbwFiltration_mono R L (by omega)
-
 /-- **Symmetrization of a word is the ordered product up to lower degree**: on the product of the
 symmetric generators `ι x` for `x` in a list `l`, symmetrization returns the ordered product of the
 enveloping generators up to PBW degree strictly less than the length of `l`. -/
@@ -62,9 +51,7 @@ theorem pbwSymmetrizationMap_prod_map_ι_sub_mem_pbwFiltrationPrevious (l : List
   have h := pbwSymmetrization_tprod_sub_mem_pbwFiltrationPrevious R L n
     (IsUnit.natCast_factorial_of_algebra ℚ (A := R) n) x
   rw [pbwSymmetrization_tprod_rat] at h
-  rw [List.map_ofFn, List.map_ofFn, List.prod_ofFn, List.length_ofFn, Function.comp_def,
-    Function.comp_def, pbwSymmetrizationMap_prod_ι]
-  exact h
+  simpa [List.map_ofFn, List.prod_ofFn, Function.comp_def, pbwSymmetrizationMap_prod_ι] using h
 
 /-- Symmetrization of a product of two words agrees with the product of their symmetrizations up
 to lower degree. -/

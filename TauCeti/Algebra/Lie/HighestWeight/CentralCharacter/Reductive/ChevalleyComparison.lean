@@ -104,6 +104,13 @@ theorem reductiveHarishChandraChevalleyIso_apply (z : Subalgebra.center K (U L))
       H.reductiveLieChevalleyRestrictionIso.symm (reductiveHarishChandraLinearIso b z) :=
   (rfl)
 
+/-- The inverse isomorphism is the inverse of the linear Harish-Chandra isomorphism after the
+Chevalley restriction isomorphism. -/
+theorem reductiveHarishChandraChevalleyIso_symm_apply (p : lieInvariants K L L) :
+    (reductiveHarishChandraChevalleyIso b).symm p =
+      (reductiveHarishChandraLinearIso b).symm (H.reductiveLieChevalleyRestrictionIso p) :=
+  (rfl)
+
 /-- The Chevalley restriction isomorphism of the invariant attached to `z` is the linear
 Harish-Chandra isomorphism of `z`. -/
 @[simp]
@@ -200,10 +207,8 @@ theorem coe_reductiveHarishChandraChevalleyIso_symm_reductiveLieInvariantsEquiv_
           (UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K (center K L) a) *
         UniversalEnvelopingAlgebra.map K (derivedSeries K L 1).incl
           ((harishChandraChevalleyIso b).symm q : U (derivedSeries K L 1)) := by
-  rw [reductiveHarishChandraChevalleyIso, AlgEquiv.symm_trans_apply, AlgEquiv.symm_symm,
-    LieSubalgebra.reductiveLieChevalleyRestrictionIso_apply, AlgEquiv.apply_symm_apply,
-    Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul]
-  simp only [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq,
+  simp [reductiveHarishChandraChevalleyIso_symm_apply,
+    LieSubalgebra.reductiveLieChevalleyRestrictionIso_apply,
     reductiveHarishChandraLinearIso_symm_tmul, harishChandraChevalleyIso_symm_apply]
 
 /-- The pure-tensor case of the next theorem, that the inverse isomorphism is symmetrization up to
