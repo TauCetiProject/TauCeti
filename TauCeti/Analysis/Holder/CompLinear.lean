@@ -28,7 +28,9 @@ complex-valued bounded `C^{k,α}` map is a real-valued one. The same holds local
 postcomposition by `T` multiplies the Hölder constant of the top derivative by `‖T‖`
 (`ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp_left`), and this also holds on a set that
 need not be open, at each point of which the map is `Cⁿ`
-(`ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp_left_of_contDiffAt`), and for finite sums
+(`ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp_left_of_contDiffAt`), for derivatives
+within a set with unique derivatives
+(`ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_left`), and for finite sums
 `x ↦ ∑ₗ A l (g l x)` on such a set (`TauCeti.holderOnWith_iteratedFDeriv_sum_comp_left`). Bounds
 in norm and Hölder bounds of the components `g l` combine into such bounds for the sum
 (`TauCeti.norm_iteratedFDeriv_le_and_holderOnWith_sum_comp_left`), which assembles a map with
@@ -77,6 +79,21 @@ theorem ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp_left {X Y Z : Type*
     HolderOnWith (‖T‖₊ * C) α (iteratedFDeriv ℝ n fun x ↦ T (f x)) s :=
   T.holderOnWith_iteratedFDeriv_comp_left_of_contDiffAt
     (fun _ hz ↦ hf.contDiffAt (hs.mem_nhds hz)) h
+
+/-- Composing on the left with a continuous linear map `T` keeps a Hölder bound on the derivative
+field within a set `s` with unique derivatives on which `f` is `Cⁿ`, multiplying its constant by
+`‖T‖`. The set need not be open, e.g. a relative ball of a model with corners. -/
+theorem ContinuousLinearMap.holderOnWith_iteratedFDerivWithin_comp_left {X Y Z : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] (T : Y →L[ℝ] Z) {f : X → Y} {s : Set X} {n : ℕ}
+    {C α : NNReal} (hs : UniqueDiffOn ℝ s) (hf : ContDiffOn ℝ n f s)
+    (h : HolderOnWith C α (iteratedFDerivWithin ℝ n f s) s) :
+    HolderOnWith (‖T‖₊ * C) α (iteratedFDerivWithin ℝ n (fun x ↦ T (f x)) s) s := by
+  set L := compContinuousMultilinearMapL ℝ (fun _ : Fin n ↦ X) Y Z T
+  have hL : ‖L‖₊ ≤ ‖T‖₊ := NNReal.coe_le_coe.mp T.norm_compContinuousMultilinearMapL_le
+  refine ((L.lipschitzWith.comp_holderOnWith h).mono_const
+    (mul_le_mul_of_nonneg_right hL zero_le)).congr fun x hx ↦ ?_
+  exact (T.iteratedFDerivWithin_comp_left (hf x hx) hs hx le_rfl).symm
 
 namespace TauCeti
 

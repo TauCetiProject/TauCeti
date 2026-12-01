@@ -178,7 +178,7 @@ theorem natCard_glueSubgroup_le (r : RootfulNiemeierType) :
     Nat.card r.glueSubgroup ≤ r.glueOrder := by
   have hA := DynkinType.isNondegenerate_pi_glueAlphabet r.componentType
     r.isSimplyLaced_componentType
-  have hmul := FiniteBilinearModule.IsNondegenerate.card_mul_card_orthogonalComplement _ hA
+  have hmul := FiniteBilinearModule.IsNondegenerate.card_mul_card_orthogonalComplement hA
     r.glueSubgroup
   have hle := AddSubgroup.card_le_of_le
     ((FiniteBilinearModule.isIsotropic_iff_le_orthogonalComplement _ _).mp
@@ -339,7 +339,7 @@ theorem natCard_glueSubgroup (r : RootfulNiemeierType) :
 square of its order `|H|` is the order of the module of glue words. -/
 theorem isLagrangian_glueSubgroup (r : RootfulNiemeierType) :
     r.glueModule.IsLagrangian r.glueSubgroup :=
-  r.isIsotropic_glueSubgroup.isLagrangian_of_card_sq_eq _
+  r.isIsotropic_glueSubgroup.isLagrangian_of_card_sq_eq
     (DynkinType.isNondegenerate_pi_glueAlphabet _ _)
     (by rw [natCard_glueSubgroup, glueOrder_sq_eq_natCard_glueModule])
 

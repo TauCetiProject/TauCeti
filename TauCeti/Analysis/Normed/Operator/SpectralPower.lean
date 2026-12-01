@@ -8,20 +8,25 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Charpoly.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.Analysis.Matrix.SpectralPower
 import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 
 /-!
-# Geometric power bounds for real endomorphisms
+# Geometric power bounds for endomorphisms
 
 A bound on the complex characteristic roots yields geometric control of powers in any
-finite-dimensional real normed space.
+finite-dimensional real normed space. On a finite-dimensional complex normed space the same
+holds under a bound on the eigenvalues (`LinearMap.exists_norm_pow_apply_le_of_hasEigenvalue`),
+by Gelfand's formula for the spectral radius.
 -/
 
 public section
@@ -159,5 +164,34 @@ theorem exists_mul_norm_le_norm_pow_apply_of_one_lt_aroots (f : End ℝ E)
         exact (mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hr0.le hr1.le n.le_succ)
           (by positivity)).trans hn.le
     _ = ‖((e : End ℝ E) ^ (n + 1)) x‖ := one_mul _
+
+end LinearMap
+
+namespace LinearMap
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+
+/-- If every eigenvalue of an endomorphism `f` of a finite-dimensional complex normed space has
+modulus less than `r`, the powers of `f` grow at most like `rᵏ`: `‖fᵏ x‖ ≤ C rᵏ ‖x‖`. This is
+Gelfand's formula for `f` as a continuous linear map, whose spectrum is the set of eigenvalues. -/
+theorem exists_norm_pow_apply_le_of_hasEigenvalue (f : End ℂ E) {r : ℝ}
+    (hf : ∀ μ, f.HasEigenvalue μ → ‖μ‖ < r) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (k : ℕ) (x : E), ‖(f ^ k) x‖ ≤ C * r ^ k * ‖x‖ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨1, one_pos, fun k x ↦ by simp [Subsingleton.elim x 0]⟩
+  have := FiniteDimensional.completeSpace ℂ E
+  let g := LinearMap.toContinuousLinearMap f
+  obtain ⟨μ, hμ⟩ := f.exists_eigenvalue
+  lift r to NNReal using (norm_nonneg μ).trans (hf μ hμ).le
+  have hρ := spectrum.spectralRadius_lt_of_forall_lt g (r := r) fun μ hμ ↦ by
+    rw [ContinuousLinearMap.spectrum_eq, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
+    exact_mod_cast hf μ hμ
+  rw [spectrum.spectralRadius_eq_gelfandRadius,
+    ENNReal.ofReal_lt_coe_iff (gelfandRadius_nonneg g)] at hρ
+  obtain ⟨C, hC, hCk⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt g hρ
+  refine ⟨C, hC, fun k x ↦ ?_⟩
+  calc ‖(f ^ k) x‖ = ‖(g ^ k) x‖ := by simp [g, FunLike.coe_pow_eq_iterate]
+    _ ≤ ‖g ^ k‖ * ‖x‖ := (g ^ k).le_opNorm x
+    _ ≤ C * r ^ k * ‖x‖ := by gcongr; exact hCk k
 
 end LinearMap

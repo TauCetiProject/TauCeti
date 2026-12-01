@@ -32,6 +32,9 @@ When the kernel and cokernel of `F` are finite-dimensional, complex positive ele
 any two differ by a positive factor, so they define an orientation of the determinant line of `F`
 (`TauCeti.IsComplexLinearMap.complexDetLineOrientation`). For bijective `F` it is the orientation
 given by bijectivity (`TauCeti.IsComplexLinearMap.complexDetLineOrientation_of_bijective`).
+Transport along a commuting square of isomorphisms intertwining the almost complex structures
+carries the complex orientation of one map to that of the other
+(`TauCeti.IsComplexLinearMap.map_detLineCongr_complexDetLineOrientation`).
 
 For a complex-linear map between complex modules, with the almost complex structures of
 multiplication by `i`, the complex positive elements are those of the complex-linear map itself
@@ -254,5 +257,54 @@ theorem IsComplexLinearMap.complexDetLineOrientation_of_bijective (hF : IsComple
     (hF.toComplexLinearMap.isComplexPositiveDetLine_detLineEquivOfBijective_symm_one hb) _
 
 end Orientation
+
+/-! ### Transport along complex-linear isomorphisms -/
+
+section Congr
+
+variable {V' W' : Type*} [AddCommGroup V'] [Module ℝ V'] [AddCommGroup W'] [Module ℝ W']
+  {J₁ : AlmostComplexStructure V'} {J₁' : AlmostComplexStructure W'} {G : V' →ₗ[ℝ] W'}
+  (e₁ : V ≃ₗ[ℝ] V') (e₂ : W ≃ₗ[ℝ] W') (h : G ∘ₗ e₁.toLinearMap = e₂.toLinearMap ∘ₗ F)
+
+/-- **Complex positivity is natural.** Transport of determinant lines along a commuting square
+`G ∘ e₁ = e₂ ∘ F` of real isomorphisms intertwining the almost complex structures
+(`LinearMap.detLineCongr`) carries complex positive elements of the determinant line of `F` to
+complex positive elements of that of `G`. -/
+theorem IsComplexLinearMap.IsComplexPositiveDetLine.detLineCongr {hF : IsComplexLinearMap J J' F}
+    {z : F.detLine} (hz : hF.IsComplexPositiveDetLine z) (hG : IsComplexLinearMap J₁ J₁' G)
+    (he₁ : ∀ v, e₁ (J v) = J₁ (e₁ v)) (he₂ : ∀ w, e₂ (J' w) = J₁' (e₂ w)) :
+    hG.IsComplexPositiveDetLine (F.detLineCongr e₁ e₂ h z) := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J₁.complexModule
+  let := J₁'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  let := J₁.complexModule_isScalarTower
+  let := J₁'.complexModule_isScalarTower
+  rw [hF.isComplexPositiveDetLine_iff] at hz
+  rw [hG.isComplexPositiveDetLine_iff]
+  -- Multiplication by `i` is `J` in each of the four induced complex structures.
+  exact LinearMap.IsComplexPositiveDetLine.detLineCongr (f := hF.toComplexLinearMap)
+    (f' := hG.toComplexLinearMap) e₁ e₂ h hz
+    (fun v ↦ by rw [J.complexModule_I_smul, J₁.complexModule_I_smul, he₁])
+    (fun w ↦ by rw [J'.complexModule_I_smul, J₁'.complexModule_I_smul, he₂])
+
+variable [FiniteDimensional ℝ (LinearMap.ker F)] [FiniteDimensional ℝ (W ⧸ LinearMap.range F)]
+  [FiniteDimensional ℝ (LinearMap.ker G)] [FiniteDimensional ℝ (W' ⧸ LinearMap.range G)]
+
+/-- **The complex orientation is natural.** Transport along a commuting square `G ∘ e₁ = e₂ ∘ F`
+of real isomorphisms intertwining the almost complex structures carries the complex orientation
+of the determinant line of `F` to that of `G`. -/
+theorem IsComplexLinearMap.map_detLineCongr_complexDetLineOrientation
+    (hF : IsComplexLinearMap J J' F) (hG : IsComplexLinearMap J₁ J₁' G)
+    (he₁ : ∀ v, e₁ (J v) = J₁ (e₁ v)) (he₂ : ∀ w, e₂ (J' w) = J₁' (e₂ w)) :
+    Module.Ray.map (F.detLineCongr e₁ e₂ h) hF.complexDetLineOrientation =
+      hG.complexDetLineOrientation := by
+  obtain ⟨z, hz, hz0⟩ := hF.exists_isComplexPositiveDetLine
+  rw [hF.complexDetLineOrientation_eq hz hz0, Module.Ray.map_apply,
+    hG.complexDetLineOrientation_eq (hz.detLineCongr e₁ e₂ h hG he₁ he₂)]
+
+end Congr
 
 end TauCeti
