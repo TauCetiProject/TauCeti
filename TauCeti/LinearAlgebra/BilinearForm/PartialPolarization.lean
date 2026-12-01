@@ -235,7 +235,12 @@ theorem isometryEquivSymplecticNormal_symm_mk_sub_mem (hP : B.IsPartialPolarizat
     ((hP.isometryEquivSymplecticNormal hB).symm (Submodule.Quotient.mk a) : M) - a ∈ I := by
   have h := (hP.isometryEquivSymplecticNormal hB).apply_symm_apply (Submodule.Quotient.mk a)
   rw [isometryEquivSymplecticNormal_apply] at h
-  exact (Submodule.Quotient.eq (I.comap (I.orthogonalBilin B).subtype)).mp h
+  have h' := (Submodule.Quotient.eq (I.comap (I.orthogonalBilin B).subtype)).mp h
+  rw [mem_comap, subtype_apply] at h'
+  -- The difference is taken in `I.orthogonalBilin B`, whose instance arguments differ
+  -- syntactically from those of `B.orthogonal I`, so `Submodule.coe_sub` does not match it;
+  -- the remaining step `↑(w - a) = ↑w - ↑a` holds definitionally.
+  exact h'
 
 end IsPartialPolarization
 
@@ -369,15 +374,18 @@ private theorem apply_coordMap_coordMap (hP : B.IsPartialPolarization I V₀ I')
     polarizationForm_apply]
   set j := (hP.oppositeEquivDual hnd).symm y
   set j' := (hP.oppositeEquivDual hnd).symm y'
-  have h₁ : B w x' = 0 := hB.isRefl _ _ (hP.middle_le_orthogonal w.property x' x'.property)
-  have h₂ : B w j' = 0 :=
-    hB.isRefl _ _ (hP.middle_le_orthogonal_opposite w.property j' j'.property)
-  have h₃ : B x w' = 0 := hP.middle_le_orthogonal w'.property x x.property
-  have h₄ : B x x' = 0 := hP.le_orthogonal x'.property x x.property
-  have h₅ : B j w' = 0 := hP.middle_le_orthogonal_opposite w'.property j j.property
+  have h₁ : B w x' = 0 :=
+    hB.isRefl _ _ (mem_orthogonal_iff.mp (hP.middle_le_orthogonal w.property) x' x'.property)
+  have h₂ : B w j' = 0 := hB.isRefl _ _
+    (mem_orthogonal_iff.mp (hP.middle_le_orthogonal_opposite w.property) j' j'.property)
+  have h₃ : B x w' = 0 := mem_orthogonal_iff.mp (hP.middle_le_orthogonal w'.property) x x.property
+  have h₄ : B x x' = 0 := mem_orthogonal_iff.mp (hP.le_orthogonal x'.property) x x.property
+  have h₅ : B j w' = 0 :=
+    mem_orthogonal_iff.mp (hP.middle_le_orthogonal_opposite w'.property) j j.property
   have h₆ : B j x' = -y x' := by
     rw [← hB.neg_eq, apply_oppositeEquivDual_symm_apply]
-  have h₇ : B j j' = 0 := hP.opposite_le_orthogonal_opposite j'.property j j.property
+  have h₇ : B j j' = 0 :=
+    mem_orthogonal_iff.mp (hP.opposite_le_orthogonal_opposite j'.property) j j.property
   have h₈ : B x j' = y' x := apply_oppositeEquivDual_symm_apply hP hnd y' x
   simp only [map_add, LinearMap.add_apply, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈]
   ring
@@ -408,8 +416,8 @@ theorem isometryEquiv_symm_apply_snd_snd (hP : B.IsPartialPolarization I V₀ I'
     ((hP.isometryEquiv hB hnd).symm v).2.2 x = B x v := by
   obtain ⟨u, rfl⟩ := EquivLike.surjective (hP.isometryEquiv hB hnd) v
   rw [IsometryEquiv.symm_apply_apply, isometryEquiv_apply]
-  simp [hP.middle_le_orthogonal u.1.property x x.property,
-    hP.le_orthogonal u.2.1.property x x.property]
+  simp [mem_orthogonal_iff.mp (hP.middle_le_orthogonal u.1.property) x x.property,
+    mem_orthogonal_iff.mp (hP.le_orthogonal u.2.1.property) x x.property]
 
 /-- **The orthogonal of `I` in adapted coordinates.** Under the coordinate isometry of a partial
 polarization, `I^⊥` corresponds to `V₀ × (I × 0)`: a vector lies in `I^⊥` exactly when its
