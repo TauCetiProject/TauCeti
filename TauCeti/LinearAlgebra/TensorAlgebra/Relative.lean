@@ -25,126 +25,178 @@ of this cohomological grading.
 The inclusions `base` and `ι` determine algebra maps out of the relative tensor algebra
 (`hom_ext`). Given `j : S →ₐ[k] A`, a `k`-linear map `f : V →ₗ[k] A` equivariant for both
 base actions over `j` extends uniquely to a `k`-algebra homomorphism (`lift`, `existsUnique_lift`).
+Evaluate it with `lift_base` and `lift_ι_apply`. The map `ιLength` includes any tensor length,
+and `ιLength_concat` computes multiplication of two length summands. Use `ι₂` directly on
+the ordinary balanced square of the generating bimodule.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory Limits MonoidalCategory MulOpposite
+open CategoryTheory Limits MonoidalCategory MulOpposite GradedObject
 
 namespace TauCeti
 
-universe v u w
+universe v uS uV w
 
-variable (k : Type v) (S V : Type u) [CommRing k] [Ring S] [Algebra k S]
+variable (k : Type v) (S : Type uS) (V : Type uV) [CommRing k] [Ring S] [Algebra k S]
   [AddCommGroup V] [Module k V] [Module S V] [Module Sᵐᵒᵖ V]
   [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
 
-local notation "hS" => isDGAlgebra_zero (trivialGrading k S)
+/-- Lift a carrier to the common universe of two inputs to the bimodule monoidal category. -/
+abbrev RelativeTensorAlgebra.LiftTo (M : Type uS) (_ : Type uV) := ULift.{uV} M
+
+local notation "S′" => RelativeTensorAlgebra.LiftTo S V
+local notation "V′" => RelativeTensorAlgebra.LiftTo V S
+local notation "hS" => isDGAlgebra_zero (trivialGrading k S′)
+
+/-- The right action on the lifted generator, pulled back along the opposite ring equivalence
+to put the base and carriers in the same monoidal category. -/
+local instance liftedRightModule : Module S′ᵐᵒᵖ V′ :=
+  Module.compHom V′ (ULift.ringEquiv (R := S)).toRingHom.op
+
+local instance liftedRightIsScalarTower : IsScalarTower k S′ᵐᵒᵖ V′ where
+  smul_assoc r s x := ULift.ext (smul_assoc r (op s.unop.down) x.down)
+
+local instance liftedActionsCommute : SMulCommClass S′ S′ᵐᵒᵖ V′ where
+  smul_comm s t x := ULift.ext (smul_comm s.down (op t.unop.down) x.down)
 
 open DGBimoduleCat
 
 /-- The ordinary relative tensor algebra over `S`, realized as a ring and a `k`-algebra. -/
-abbrev RelativeTensorAlgebra : Type u := (tensorAlgebraObj (ofBimodule k S V)).carrier
+abbrev RelativeTensorAlgebra : Type (max uS uV) :=
+  (tensorAlgebraObj (ofBimodule k S′ S′ V′)).carrier
 
 namespace RelativeTensorAlgebra
 
-local notation "X" => ofBimodule k S V
+local notation "X" => ofBimodule k S′ S′ V′
 local notation "T" => tensorAlgebraObj X
 
 instance : Ring (RelativeTensorAlgebra k S V) := monObjRing T
 instance : Algebra k (RelativeTensorAlgebra k S V) := monObjAlgebra T
 
 /-- The structural algebra map from the base into tensor length zero. -/
-def base : S →ₐ[k] RelativeTensorAlgebra k S V := (monObjBaseHom T).toGradedAlgHom.toAlgHom
+def base : S →ₐ[k] RelativeTensorAlgebra k S V :=
+  (monObjBaseHom T).toGradedAlgHom.toAlgHom.comp ULift.algEquiv.symm.toAlgHom
 
 /-- On elements the structural map is the base map of the DG monoid realization. -/
-theorem base_apply (s : S) : base k S V s = monObjBaseHom T s := (rfl)
+theorem base_apply (s : S) : base k S V s = monObjBaseHom T (ULift.up s) := (rfl)
 
 /-- The inclusion of the generating bimodule into tensor length one. -/
-def ι : V →ₗ[k] RelativeTensorAlgebra k S V := (tensorAlgebraι X).val.toLinearMap.restrictScalars k
+def ι : V →ₗ[k] RelativeTensorAlgebra k S V :=
+  ((tensorAlgebraι X).val.toLinearMap.restrictScalars k).comp ULift.moduleEquiv.symm.toLinearMap
 
+/-- The ordinary generator evaluates by the categorical length-one inclusion. -/
+theorem ι_apply (x : V) : ι k S V x = tensorAlgebraι X (ULift.up x) := (rfl)
+
+/-- The left base action on generators becomes left multiplication by the base image. -/
 @[simp]
 theorem ι_smul (a : S) (x : V) : ι k S V (a • x) = base k S V a * ι k S V x := by
-  exact (map_smul_left (tensorAlgebraι X) a x).trans (monObjBaseHom_mul_eq_smul T a _).symm
+  exact (map_smul_left (tensorAlgebraι X) (ULift.up a) (ULift.up x)).trans
+    (monObjBaseHom_mul_eq_smul T (ULift.up a) _).symm
 
+/-- The right base action on generators becomes right multiplication by the base image. -/
 @[simp]
 theorem ι_op_smul (a : S) (x : V) : ι k S V (op a • x) = ι k S V x * base k S V a := by
-  exact (map_smul (tensorAlgebraι X) (op a) x).trans (mul_monObjBaseHom_eq_op_smul T _ a).symm
+  exact (map_smul (tensorAlgebraι X) (op (ULift.up a)) (ULift.up x)).trans
+    (mul_monObjBaseHom_eq_op_smul T _ (ULift.up a)).symm
 
-private theorem tensorPow_mem_zero (n : ℕ) (x : (tensorPow X n).carrier) :
-    x ∈ (tensorPow X n).grading 0 := by
+/-- The ordinary carrier of words of tensor length `n`. -/
+abbrev Length (n : ℕ) := (tensorPow X n).carrier
+
+/-- Include one tensor-length summand in the relative tensor algebra. -/
+def ιLength (n : ℕ) : Length k S V n →ₗ[k] RelativeTensorAlgebra k S V :=
+  (ιTotal (tensorPow X) n).val.toLinearMap.restrictScalars k
+
+/-- The length-zero word associated to a base element. -/
+def lengthZero : S →ₗ[k] Length k S V 0 :=
+  (tensorUnitEquiv hS).toLinearMap.comp ULift.moduleEquiv.symm.toLinearMap
+
+/-- The length-one word associated to a generator. -/
+def lengthOne : V →ₗ[k] Length k S V 1 :=
+  ((ρ_ X).inv.val.toLinearMap.restrictScalars k).comp ULift.moduleEquiv.symm.toLinearMap
+
+/-- Including a word of length zero gives the structural base map. -/
+theorem ιLength_lengthZero (s : S) : ιLength k S V 0 (lengthZero k S V s) = base k S V s := by
+  rw [base_apply, monObjBaseHom_apply, tensorAlgebra_one]
+  rfl
+
+/-- Including a word of length one gives the ordinary generator inclusion. -/
+theorem ιLength_lengthOne (x : V) : ιLength k S V 1 (lengthOne k S V x) = ι k S V x := by
+  rw [ι_apply, tensorAlgebraι_eq, DGBimoduleCat.comp_apply]
+  rfl
+
+/-- Concatenate two words, with the left word first. The index follows the right-nested
+tensor-power convention. -/
+def concat {m n : ℕ} (x : Length k S V m) (y : Length k S V n) : Length k S V (n + m) :=
+  (tensorPowAddIso X m n).hom (BalancedTensorProduct.tmul k S′ x y)
+
+/-- Including a concatenation multiplies the inclusions in the same order. -/
+theorem ιLength_concat {m n : ℕ} (x : Length k S V m) (y : Length k S V n) :
+    ιLength k S V (n + m) (concat k S V x y) = ιLength k S V m x * ιLength k S V n y := by
+  have h := congrArg (fun g : tensorPow X m ⊗ tensorPow X n ⟶ T ↦
+    g (BalancedTensorProduct.tmul k S′ x y)) (ιTotal_tensorAlgebraMul X m n)
+  rw [DGBimoduleCat.comp_apply, tensorHom_tmul, DGBimoduleCat.comp_apply] at h
+  rw [monObj_mul_def T, tensorAlgebra_mul]
+  exact h.symm
+
+/-- Include an ordinary balanced square of generators in the algebra, in tensor length two. -/
+def ι₂ : BalancedTensorProduct k S V V →ₗ[k] RelativeTensorAlgebra k S V :=
+  BalancedTensorProduct.lift ((LinearMap.mul k _).compl₁₂ (ι k S V) (ι k S V))
+    (fun s x y ↦ by
+      change ι k S V (op s • x) * ι k S V y = ι k S V x * ι k S V (s • y)
+      rw [ι_op_smul, ι_smul, mul_assoc])
+
+/-- The ordinary balanced square includes as concatenation of its two length-one words. -/
+theorem ι₂_tmul (x y : V) :
+    ι₂ k S V (BalancedTensorProduct.tmul k S x y) =
+      ιLength k S V (1 + 1) (concat k S V (lengthOne k S V x) (lengthOne k S V y)) := by
+  rw [ιLength_concat k S V (m := 1) (n := 1), ιLength_lengthOne, ιLength_lengthOne,
+    ι₂, BalancedTensorProduct.lift_tmul]
+  rfl
+
+private theorem tensorPow_concentrated (n : ℕ) :
+    (tensorPow X n).toDGRightModuleCat.IsConcentratedInDegreeZero := by
   induction n with
-  | zero => exact (mem_tensorUnit_grading_iff hS 0 x).2 (by simp)
+  | zero =>
+    rw [tensorPow_zero, DGBimoduleCat.tensorUnit_eq]
+    exact .of_forall_mem_grading_zero fun x ↦ (mem_tensorUnit_grading_iff hS 0 x).2 (by simp)
   | succ n ih =>
-    revert x
     rw [tensorPow_succ, DGBimoduleCat.tensorObj_eq]
-    intro x
-    induction x using BalancedTensorProduct.induction_on with
-    | ht v w =>
-      exact tmul_mem_tensorObj_grading (M := X) (N := tensorPow X n)
-        (p := 0) (q := 0) ((isConcentratedInDegreeZero_ofBimodule k S V).mem_grading_zero v) (ih w)
-    | ha x y hx hy => exact add_mem hx hy
+    exact isConcentratedInDegreeZero_tensorObj (isConcentratedInDegreeZero_ofBimodule k S′ S′ V′) ih
 
 /-- The auxiliary cohomological grading of the relative tensor algebra is concentrated in degree
 zero, so its differential vanishes. -/
 theorem isConcentratedInDegreeZero : (T).toDGRightModuleCat.IsConcentratedInDegreeZero := by
-  let F : ℕ → DGBimoduleCat.{v, u, u, u} hS hS := tensorPow X
+  let F : ℕ → DGBimoduleCat.{v, max uS uV, max uS uV, max uS uV} hS hS := tensorPow X
   have hc : HasCoproduct F := ⟨⟨directSumCofan F, directSumCofanIsColimit F⟩⟩
   let e : directSumObj F ≅ T :=
     (directSumCofanIsColimit F).coconePointUniqueUpToIso (@colimit.isColimit _ _ _ _ _ hc)
   apply DGRightModuleCat.IsConcentratedInDegreeZero.of_iso (forgetToRightModuleCat.mapIso e)
   rw [forgetToRightModuleCat_obj]
   apply isConcentratedInDegreeZero_directSumObj
-  exact fun n ↦ .of_forall_mem_grading_zero (tensorPow_mem_zero k S V n)
+  exact tensorPow_concentrated k S V
 
 section FixedUniverse
 
-variable {k S V} {A : Type u} [Ring A] [Algebra k A] (j : S →ₐ[k] A)
+variable {k S V} {A : Type (max uS uV)} [Ring A] [Algebra k A] (j : S →ₐ[k] A)
 
 open DGRightModule
 open scoped DGAlgHom
-local notation "Y" => DGAlgHom.algebraBimodule (DGAlgHom.ofTrivialGrading j)
-
-private def toTarget {P : DGBimoduleCat.{v, u, u, u} hS hS}
-    (hP : P.toDGRightModuleCat.IsConcentratedInDegreeZero) (f : P →ₗ[k] A)
-    (hl : ∀ (s : S) x, f (s • x) = j s * f x)
-    (hr : ∀ (s : S) x, f (op s • x) = f x * j s) : P ⟶ Y := by
-  let l : P →ₗ[Sᵐᵒᵖ] Y :=
-    { toFun := fun x ↦ ⟨f x⟩
-      map_add' := fun x y ↦ RestrictScalars.ext (f.map_add x y)
-      map_smul' := fun s x ↦ RestrictScalars.ext <| by
-        rw [RingHom.id_apply, RestrictScalars.val_smul_eq, DGAlgHom.ofTrivialGrading_toAlgHom]
-        exact hr s.unop x }
-  refine ⟨{ toLinearMap := l, map_mem' := ?_, map_d' := ?_ }, ?_⟩
-  · intro p x hx
-    apply (IsDGRightModule.mem_restrictScalarsGrading_iff (DGAlgHom.ofTrivialGrading j)).2
-    rcases hP.mem_grading_iff.1 hx with rfl | rfl
-    · simp
-    · simp
-  · intro x
-    apply RestrictScalars.ext
-    rw [IsDGRightModule.val_restrictScalarsDifferential, hP.differential_eq_zero]
-    simp
-  · apply (mem_dgBimoduleHomSubmodule _ _ _).2
-    intro s x
-    apply RestrictScalars.ext
-    rw [DGAlgHom.algebraBimodule_val_smul, DGAlgHom.ofTrivialGrading_apply]
-    exact hl s x
+local notation "J" => AlgHom.comp j (AlgEquiv.toAlgHom (ULift.algEquiv : S′ ≃ₐ[k] S))
+local notation "Y" => DGAlgHom.algebraBimodule (AlgHom.toTriviallyGradedDGAlgHom J)
 
 variable (f : V →ₗ[k] A)
   (hl : ∀ (s : S) x, f (s • x) = j s * f x)
   (hr : ∀ (s : S) x, f (op s • x) = f x * j s)
 
-private theorem toTarget_apply_val {P : DGBimoduleCat.{v, u, u, u} hS hS}
-    (hP : P.toDGRightModuleCat.IsConcentratedInDegreeZero) (g : P →ₗ[k] A)
-    (gl : ∀ (s : S) x, g (s • x) = j s * g x)
-    (gr : ∀ (s : S) x, g (op s • x) = g x * j s) (x : P) :
-    (toTarget j hP g gl gr x).val = g x := rfl
+private def generatorHom : X ⟶ Y :=
+  homToAlgebraBimodule J (isConcentratedInDegreeZero_ofBimodule k S′ S′ V′)
+    (f.comp ULift.moduleEquiv.toLinearMap) (fun s x ↦ hl s.down x.down)
+    (fun s x ↦ hr s.down x.down)
 
-private def liftedMonHom : Mon.mk T ⟶ Mon.mk Y :=
-  tensorAlgebraLift (toTarget j (isConcentratedInDegreeZero_ofBimodule k S V) f hl hr)
+private def liftedMonHom : Mon.mk T ⟶ Mon.mk Y := tensorAlgebraLift (generatorHom j f hl hr)
 
 private local instance : Ring (Y).carrier := monObjRing Y
 private local instance : Algebra k (Y).carrier := monObjAlgebra Y
@@ -152,84 +204,54 @@ private local instance : Algebra k (Y).carrier := monObjAlgebra Y
 private local instance : GradedAlgebra (Y).grading := monObjGradedAlgebra Y
 private local instance : GradedAlgebra (T).grading := monObjGradedAlgebra T
 
-private def targetVal : (Y) →ₐ[k] A :=
-  AlgHom.ofLinearMap (A := Y)
-    (RestrictScalars.linearEquiv (DGAlgHom.ofTrivialGrading j) A).toLinearMap
-    (by
-      rw [LinearEquiv.coe_coe, RestrictScalars.linearEquiv_apply, monObj_one_def,
-        (DGAlgHom.ofTrivialGrading j).algebraBimodule_one_apply, tensorUnitEquiv_apply]
-      exact (DGAlgHom.ofTrivialGrading_apply j 1).trans (map_one j))
-    (fun x y ↦ by
-      simp only [LinearEquiv.coe_coe, RestrictScalars.linearEquiv_apply]
-      rw [monObj_mul_def Y x y]
-      exact (DGAlgHom.ofTrivialGrading j).algebraBimodule_mul_tmul x y)
-
-@[simp] private theorem targetVal_apply (x : Y) : targetVal j x = x.val := by
-  exact RestrictScalars.linearEquiv_apply ..
-
 private def liftSmall : RelativeTensorAlgebra k S V →ₐ[k] A :=
-  (targetVal j).comp
+  (J).toTriviallyGradedDGAlgHom.algebraBimoduleVal.comp
     (monObjMap (M := T) (N := Y) (liftedMonHom j f hl hr).hom).toGradedAlgHom.toAlgHom
 
 private theorem liftSmall_apply_val (x : RelativeTensorAlgebra k S V) :
     liftSmall j f hl hr x = ((liftedMonHom j f hl hr).hom x).val := by
-  rw [liftSmall, AlgHom.comp_apply, targetVal_apply]
+  rw [liftSmall, AlgHom.comp_apply, DGAlgHom.algebraBimoduleVal_apply]
   exact congrArg RestrictScalars.val (monObjMap_apply _ x)
 
 private theorem liftSmall_ι_apply (x : V) : liftSmall j f hl hr (ι k S V x) = f x := by
   have h := tensorAlgebraι_tensorAlgebraLift_hom (A := Mon.mk Y)
-    (toTarget j (isConcentratedInDegreeZero_ofBimodule k S V) f hl hr)
-  have he := congrArg (fun (g : X ⟶ Y) ↦ (g x).val) h
+    (generatorHom j f hl hr)
+  have he := congrArg (fun (g : X ⟶ Y) ↦ (g (ULift.up x)).val) h
   rw [DGBimoduleCat.comp_apply] at he
-  rw [liftSmall_apply_val]
-  exact he
+  rw [liftSmall_apply_val, ι_apply]
+  exact he.trans (homToAlgebraBimodule_apply_val J
+    (isConcentratedInDegreeZero_ofBimodule k S′ S′ V′)
+    (f.comp ULift.moduleEquiv.toLinearMap) (fun s z ↦ hl s.down z.down)
+    (fun s z ↦ hr s.down z.down) (ULift.up x))
 
 private theorem liftSmall_base (s : S) : liftSmall j f hl hr (base k S V s) = j s := by
-  rw [liftSmall_apply_val, base_apply, apply_monObjBaseHom, monObjBaseHom_apply,
-    DGAlgHom.algebraBimodule_one_apply, tensorUnitEquiv_apply]
-  exact DGAlgHom.ofTrivialGrading_apply j s
-
-private def ofAlgHom (g : RelativeTensorAlgebra k S V →ₐ[k] A)
-    (hb : ∀ s, g (base k S V s) = j s) : Mon.mk T ⟶ Mon.mk Y := by
-  let h := isConcentratedInDegreeZero k S V
-  let l : T ⟶ Y := toTarget j h g.toLinearMap
-    (fun s x ↦ by
-      simp only [AlgHom.toLinearMap_apply, ← monObjBaseHom_mul_eq_smul T, map_mul, ← hb,
-        base_apply])
-    (fun s x ↦ by
-      simp only [AlgHom.toLinearMap_apply, ← mul_monObjBaseHom_eq_op_smul T, map_mul, ← hb,
-        base_apply])
-  have hl (x : (T).carrier) : (l x).val = g x := toTarget_apply_val ..
-  refine { hom := l, isMonHom_hom := { one_hom := ?_, mul_hom := ?_ } }
-  · apply DGBimoduleCat.hom_ext
-    intro x
-    apply RestrictScalars.ext
-    rw [DGBimoduleCat.comp_apply, hl, DGAlgHom.algebraBimodule_one_apply]
-    have hx : tensorUnitEquiv hS x.down = x :=
-      (tensorUnitEquiv_apply hS x.down).trans (ULift.up_down x)
-    simpa only [base_apply, monObjBaseHom_apply, hx, DGAlgHom.ofTrivialGrading_apply] using
-      hb x.down
-  · apply tensorObj_hom_ext
-    intro x y
-    apply RestrictScalars.ext
-    rw [DGBimoduleCat.comp_apply, hl, DGBimoduleCat.comp_apply, tensorHom_tmul,
-      DGAlgHom.algebraBimodule_mul_tmul, hl, hl]
-    exact g.map_mul x y
+  rw [liftSmall_apply_val, base_apply, apply_monObjBaseHom, DGAlgHom.algebraBimodule_base_apply_val,
+    AlgHom.toTriviallyGradedDGAlgHom_apply]
+  rfl
 
 private theorem hom_ext_small {g g' : RelativeTensorAlgebra k S V →ₐ[k] A}
     (hb : ∀ s, g (base k S V s) = g' (base k S V s))
     (hv : ∀ x, g (ι k S V x) = g' (ι k S V x)) : g = g' := by
-  let j' := g'.comp (base k S V)
-  let a := ofAlgHom j' g hb
-  let b := ofAlgHom j' g' (fun _ ↦ rfl)
+  let j' := g'.comp (monObjBaseHom T).toGradedAlgHom.toAlgHom
+  let hT := isConcentratedInDegreeZero k S V
+  let a := monHomOfAlgHom j' T hT g (fun s ↦ hb s.down)
+  let b := monHomOfAlgHom j' T hT g' (fun _ ↦ rfl)
+  have ha (x : (T).carrier) : (a.hom x).val = g x :=
+    monHomOfAlgHom_apply_val j' T hT g (fun s ↦ hb s.down) x
+  have hb' (x : (T).carrier) : (b.hom x).val = g' x :=
+    monHomOfAlgHom_apply_val j' T hT g' (fun _ ↦ rfl) x
   have h : a = b := by
     apply tensorAlgebra_hom_ext_generator
     apply DGBimoduleCat.hom_ext
     intro x
-    rw [DGBimoduleCat.comp_apply, DGBimoduleCat.comp_apply]
-    exact RestrictScalars.ext (hv x)
-  exact AlgHom.ext fun x ↦ congrArg
-    (fun m : Mon.mk T ⟶ Mon.mk (DGAlgHom.ofTrivialGrading j').algebraBimodule ↦ (m.hom x).val) h
+    apply RestrictScalars.ext
+    rw [DGBimoduleCat.comp_apply, DGBimoduleCat.comp_apply, ha, hb']
+    simpa only [ι_apply] using hv x.down
+  apply AlgHom.ext
+  intro x
+  have he := congrArg
+    (fun m : Mon.mk T ⟶ Mon.mk j'.toTriviallyGradedDGAlgHom.algebraBimodule ↦ (m.hom x).val) h
+  exact (ha x).symm.trans (he.trans (hb' x))
 
 end FixedUniverse
 
@@ -280,37 +302,54 @@ private theorem exists_lift :
   let B : Subalgebra k A :=
     { words.range.toSubsemiring with
       algebraMap_mem' := fun r ↦ j.commutes r ▸ hj (algebraMap k S r) }
-  let _ : Small.{u} B := small_of_surjective words.rangeRestrict_surjective
-  let e := Shrink.algEquiv.{u} k B
+  let _ : Small.{max uS uV} B := small_of_surjective words.rangeRestrict_surjective
+  let e := Shrink.algEquiv.{max uS uV} k B
   let j' := e.symm.toAlgHom.comp (j.codRestrict B hj)
   let fB : V →ₗ[k] B := f.codRestrict B.toSubmodule hf
   have hval (x : V) : (fB x : A) = f x := LinearMap.codRestrict_apply B.toSubmodule f x
   let f' := e.symm.toLinearMap.comp fB
+  have ef (x : V) : (e (f' x) : A) = f x := by
+    dsimp only [f', LinearMap.comp_apply, AlgEquiv.toLinearMap_apply]
+    rw [e.apply_symm_apply, hval]
+  have ej (s : S) : (e (j' s) : A) = j s := by
+    exact congrArg Subtype.val (e.apply_symm_apply ((j.codRestrict B hj) s))
   have hl' (s : S) (x : V) : f' (s • x) = j' s * f' x := by
     apply e.injective
     apply Subtype.ext
-    simpa [f', j', hval] using hl s x
+    rw [ef, map_mul, Subalgebra.coe_mul, ej, ef, hl]
   have hr' (s : S) (x : V) : f' (op s • x) = f' x * j' s := by
     apply e.injective
     apply Subtype.ext
-    simpa [f', j', hval] using hr s x
+    rw [ef, map_mul, Subalgebra.coe_mul, ef, ej, hr]
   let g := liftSmall j' f' hl' hr'
   refine ⟨B.val.comp (e.toAlgHom.comp g), ?_, ?_⟩
   · intro s
-    simp [g, liftSmall_base, j']
+    exact (congrArg (fun z ↦ (e z : A)) (liftSmall_base j' f' hl' hr' s)).trans (ej s)
   · intro x
-    simp [g, liftSmall_ι_apply, f', hval]
+    exact (congrArg (fun z ↦ (e z : A)) (liftSmall_ι_apply j' f' hl' hr' x)).trans (ef x)
 
 /-- Extend a bimodule map to an algebra map over the specified base map in any target universe. -/
 def lift : RelativeTensorAlgebra k S V →ₐ[k] A := (exists_lift j f hl hr).choose
 
+/-- Evaluation on a base element recovers the specified base algebra map. -/
 @[simp]
 theorem lift_base (s : S) : lift j f hl hr (base k S V s) = j s :=
   (exists_lift j f hl hr).choose_spec.1 s
 
+/-- Evaluation on a generator recovers the specified linear map. -/
 @[simp]
 theorem lift_ι_apply (x : V) : lift j f hl hr (ι k S V x) = f x :=
   (exists_lift j f hl hr).choose_spec.2 x
+
+/-- Restricting the extension to the base recovers the bundled base map. -/
+@[simp]
+theorem lift_comp_base : (lift j f hl hr).comp (base k S V) = j :=
+  AlgHom.ext (lift_base j f hl hr)
+
+/-- Restricting the extension to the generators recovers the bundled linear map. -/
+@[simp]
+theorem lift_comp_ι : (lift j f hl hr).toLinearMap ∘ₗ ι k S V = f :=
+  LinearMap.ext (lift_ι_apply j f hl hr)
 
 include hl hr in
 /-- Each bimodule map has a unique algebra extension commuting with the base map. -/

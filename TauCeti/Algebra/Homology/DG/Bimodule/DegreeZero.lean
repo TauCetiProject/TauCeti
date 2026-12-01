@@ -10,30 +10,31 @@ public import TauCeti.Algebra.Homology.DG.Bimodule.Category
 /-!
 # Ordinary bimodules in cohomological degree zero
 
-The original bimodule actions give a DG bimodule over the trivially graded algebra.
+The original bimodule actions give a DG bimodule over the two trivially graded algebras.
 -/
 
 public section
 
 namespace TauCeti.DGBimoduleCat
 
-universe v u w
+universe v u t w
 
-variable (k : Type v) (S : Type u) (V : Type w) [CommRing k] [Ring S] [Algebra k S]
-  [AddCommGroup V] [Module k V] [Module S V] [Module Sᵐᵒᵖ V]
-  [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
+variable (k : Type v) (S : Type u) (T : Type t) (V : Type w) [CommRing k] [Ring S] [Algebra k S]
+  [Ring T] [Algebra k T]
+  [AddCommGroup V] [Module k V] [Module S V] [Module Tᵐᵒᵖ V]
+  [IsScalarTower k S V] [IsScalarTower k Tᵐᵒᵖ V] [SMulCommClass S Tᵐᵒᵖ V]
 
 local notation "hS" => isDGAlgebra_zero (trivialGrading k S)
 
 /-- Place an ordinary bimodule, with its given left and right actions, in degree zero. -/
-abbrev ofBimodule : DGBimoduleCat.{v, u, u, w} hS hS :=
+abbrev ofBimodule : DGBimoduleCat.{v, u, t, w} hS (isDGAlgebra_zero (trivialGrading k T)) :=
   of (ℳ := trivialGrading k V) (dM := 0)
     { toIsDGLeftModule := isDGLeftModule_zero _ _
       leibniz_right := fun _ _ ↦ by simp }
 
 /-- The DG bimodule associated to an ordinary bimodule is concentrated in degree zero. -/
 theorem isConcentratedInDegreeZero_ofBimodule :
-    (ofBimodule k S V).toDGRightModuleCat.IsConcentratedInDegreeZero :=
+    (ofBimodule k S T V).toDGRightModuleCat.IsConcentratedInDegreeZero :=
   DGRightModuleCat.isConcentratedInDegreeZero_iff.2 fun _ hp ↦ trivialGrading_eq_bot k V hp
 
 end TauCeti.DGBimoduleCat
