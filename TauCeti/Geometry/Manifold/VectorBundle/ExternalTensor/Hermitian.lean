@@ -26,11 +26,10 @@ sections, the space on which products of elliptic operators on the two factors a
 
 The fibres of `V ⊠ W` already carry their module topology, through which `V ⊠ W` is a vector
 bundle. The norm installed here has this topology definitionally: the topology of the tensor
-product norm is the module topology because the fibres are finite-dimensional
-(`TauCeti.ExternalTensor.moduleTopology_eq`), and the norm structure is built with
-`MetricSpace.replaceTopology`. So the normed fibres and the vector bundle structure of `V ⊠ W` are
-compatible, and `V ⊠ W` is a vector bundle with normed fibres in the sense used by the spaces of
-`Lᵖ` sections.
+product norm is the module topology because the fibres are finite-dimensional, and the norm
+structure is built with `MetricSpace.replaceTopology`. So the normed fibres and the vector bundle
+structure of `V ⊠ W` are compatible, and `V ⊠ W` is a vector bundle with normed fibres in the
+sense used by the spaces of `Lᵖ` sections.
 
 If the fibre norms of `V` and `W` are continuous on their total spaces
 (`TauCeti.ContinuousFiberNorm`), so is the fibre norm of `V ⊠ W`
@@ -71,38 +70,28 @@ section Fibre
 
 variable [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)]
 
-variable (𝕜 V W) in
-/-- Mathlib's tensor product norm on the fibre of `V ⊠ W` at `p`, before its topology is
-replaced by the module topology of the fibre. -/
-abbrev tensorNormedAddCommGroup (p : M × N) : NormedAddCommGroup (ExternalTensor 𝕜 V W p) :=
-  TensorProduct.instNormedAddCommGroup (𝕜 := 𝕜)
-    (E := ((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
-    (F := ((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p)
-
-/-- The topology of the tensor product norm on a fibre of `V ⊠ W` is its module topology, since
-the fibre is finite-dimensional. -/
-theorem moduleTopology_eq (p : M × N) :
-    moduleTopology 𝕜 (ExternalTensor 𝕜 V W p) =
-      (tensorNormedAddCommGroup 𝕜 V W p).toUniformSpace.toTopologicalSpace := by
-  let T := tensorNormedAddCommGroup 𝕜 V W p
-  -- Install the topology of the tensor norm in place of the module topology of the fibre.
-  let _ : TopologicalSpace (ExternalTensor 𝕜 V W p) := T.toUniformSpace.toTopologicalSpace
-  have : FiniteDimensional 𝕜 (((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p) :=
-    inferInstanceAs (FiniteDimensional 𝕜 (V p.1))
-  have : FiniteDimensional 𝕜 (((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p) :=
-    inferInstanceAs (FiniteDimensional 𝕜 (W p.2))
-  exact (isModuleTopologyOfFiniteDimensional (𝕜 := 𝕜)
-    (E := ExternalTensor 𝕜 V W p)).eq_moduleTopology'.symm
-
 /-- The fibres of `V ⊠ W` carry the tensor product norm, with the module topology of the fibres
 as its topology, definitionally. -/
 instance instNormedAddCommGroup (p : M × N) :
     NormedAddCommGroup (ExternalTensor 𝕜 V W p) where
-  toNorm := (tensorNormedAddCommGroup 𝕜 V W p).toNorm
+  toNorm := TensorProduct.instNormedAddCommGroup.toNorm
   toAddCommGroup := TensorProduct.addCommGroup
-  toMetricSpace := (tensorNormedAddCommGroup 𝕜 V W p).toMetricSpace.replaceTopology
-    (moduleTopology_eq p)
-  dist_eq := (tensorNormedAddCommGroup 𝕜 V W p).dist_eq
+  toMetricSpace := (TensorProduct.instNormedAddCommGroup (𝕜 := 𝕜)
+    (E := ((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
+    (F := ((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p)).toMetricSpace.replaceTopology <| by
+      -- The topology of the tensor product norm is the module topology of the fibre, since the
+      -- fibre is finite-dimensional. Install it in place of the module topology of the fibre.
+      let _ : TopologicalSpace (ExternalTensor 𝕜 V W p) :=
+        (TensorProduct.instNormedAddCommGroup (𝕜 := 𝕜)
+          (E := ((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
+          (F := ((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p)).toUniformSpace.toTopologicalSpace
+      have : FiniteDimensional 𝕜 (((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p) :=
+        inferInstanceAs (FiniteDimensional 𝕜 (V p.1))
+      have : FiniteDimensional 𝕜 (((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p) :=
+        inferInstanceAs (FiniteDimensional 𝕜 (W p.2))
+      exact (isModuleTopologyOfFiniteDimensional (𝕜 := 𝕜)
+        (E := ExternalTensor 𝕜 V W p)).eq_moduleTopology'.symm
+  dist_eq := TensorProduct.instNormedAddCommGroup.dist_eq
 
 /-- The fibres of `V ⊠ W` carry the tensor product inner product
 `⟪v ⊗ w, v' ⊗ w'⟫ = ⟪v, v'⟫ * ⟪w, w'⟫`. -/
@@ -152,6 +141,15 @@ def tensorFrame (Φ : ∀ x, V₀ ≃ₗᵢ[𝕜] V x) (Ψ : ∀ y, W₀ ≃ₗ�
 theorem tensorFrame_tmul (Φ : ∀ x, V₀ ≃ₗᵢ[𝕜] V x) (Ψ : ∀ y, W₀ ≃ₗᵢ[𝕜] W y) (p : M × N) (v : V₀)
     (w : W₀) : tensorFrame Φ Ψ p (v ⊗ₜ[𝕜] w) = (Φ p.1 v ⊗ₜ[𝕜] Ψ p.2 w : ExternalTensor 𝕜 V W p) :=
   TensorProduct.congr_tmul ..
+
+/-- The inverse of the tensor product of two isometric frames sends `v ⊗ w` to
+`(Φ x).symm v ⊗ (Ψ y).symm w`. -/
+@[simp]
+theorem tensorFrame_symm_tmul (Φ : ∀ x, V₀ ≃ₗᵢ[𝕜] V x) (Ψ : ∀ y, W₀ ≃ₗᵢ[𝕜] W y) (p : M × N)
+    (v : V p.1) (w : W p.2) :
+    (tensorFrame Φ Ψ p).symm (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      (Φ p.1).symm v ⊗ₜ[𝕜] (Ψ p.2).symm w :=
+  TensorProduct.congr_symm_tmul ..
 
 end Fibre
 
