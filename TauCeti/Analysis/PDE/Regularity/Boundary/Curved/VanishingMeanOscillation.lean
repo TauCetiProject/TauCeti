@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The `W^{1,p}` estimate near a curved boundary portion for coefficients of small mean oscillation
@@ -239,7 +238,7 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
   have h4R : 4 * R * (1 + K) = ρ := by
     simp only [R, hc₄]
     field_simp
-  obtain ⟨h2R, hθ1, hθR⟩ := radii_of_shearAlong K (1 / 2) hρ
+  obtain ⟨h2R, hθ1, hθR⟩ := Internal.one_add_mul_two_mul_div_eq_and_min_div_sq_mul_le K (1 / 2) hρ
   rw [← hc₄] at h2R hθR
   set U' : Opens E := ⟨shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ),
     (Ω.isOpen.inter isOpen_ball).preimage (differentiable_shearAlong hγd).continuous⟩
@@ -254,8 +253,9 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
   -- norms on `t = U' ∩ B(y₀, R)`.
   set t : Set E := (U' : Set E) ∩ ball y₀ R
   obtain ⟨v, hv_val, hv_grad, hv_eq, -, hG'p, hG', hgv₂⟩ :=
-    exists_flattened_of_shearAlong hν hγd hγν hK (U' := U') rfl (t := t) inter_subset_left hp.le
-    (abs_nonneg Lam) ha.restrict (fun x _ => (hbd x).trans (le_abs_self Lam)) hu hGp
+    exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong hν hγd hγν hK (U' := U') rfl
+      (t := t) inter_subset_left hp.le (abs_nonneg Lam) ha.restrict
+      (fun x _ => (hbd x).trans (le_abs_self Lam)) hu hGp
   obtain ⟨hvp', hgp', hvn⟩ := memLp_value_gradient_and_eLpNorm_le_of_shearAlong hν hγd hγν hK
     (Ω.isOpen.measurableSet.inter measurableSet_ball) rfl inter_subset_left hv_val hv_grad hvp hgp
   -- `v` solves the flattened equation with `b`, which is the transformed coefficient on `U'`.
@@ -277,7 +277,7 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
   have hX := eLpNorm_gradient_inter_ball_le_of_shearAlong hν hγd hγν hK (U' := U') rfl
     (s := R / 2) hθ1 (hθR.trans_eq (by rw [one_div, inv_mul_eq_div])) hv_grad p
   -- The norms carried back, with the volume factor of `B(y₀, R)`.
-  exact le_mul_add_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX hmain hG' hvn hgv₂
+  exact Internal.le_mul_add_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX hmain hG' hvn hgv₂
 
 end PDE
 
