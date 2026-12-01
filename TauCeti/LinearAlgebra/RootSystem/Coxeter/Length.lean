@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.GroupTheory.Coxeter.Length
 public import TauCeti.GroupTheory.Coxeter.Bipartite
 import TauCeti.GroupTheory.Coxeter.CoxeterElement
-import TauCeti.GroupTheory.Coxeter.Parabolic
 
 /-!
 # Length and descents in the marked Weyl presentation

@@ -14,7 +14,7 @@ import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Data.List.OneDegenerateOrder
 import TauCeti.GroupTheory.Coxeter.Basic
-import TauCeti.GroupTheory.Coxeter.Parabolic
+import TauCeti.GroupTheory.Coxeter.Restriction
 
 /-!
 # Lengths and conjugacy of Coxeter elements
@@ -53,6 +53,9 @@ conjugate.
 
 ## Main results
 
+* `CoxeterSystem.isReduced_of_nodup`, `CoxeterSystem.length_wordProd_of_nodup`, and
+  `CoxeterSystem.wordProd_ne_one_of_nodup`: a word without repeated letters is reduced, so its
+  product has Coxeter length equal to the word length and is nontrivial when the word is nonempty.
 * `CoxeterSystem.length_wordProd_eq_card`, `CoxeterSystem.length_colorClassProd`,
   `CoxeterSystem.length_bipartiteCoxeterElement`, `CoxeterSystem.bipartiteCoxeterElement_ne_one`,
   and `CoxeterSystem.one_lt_orderOf_bipartiteCoxeterElement`: lengths of Coxeter words,
@@ -76,6 +79,39 @@ namespace CoxeterSystem
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 
 /-! ### Lengths of Coxeter elements and colour-class products -/
+
+/-- **Every word without repeated letters in a Coxeter system is reduced.** -/
+theorem isReduced_of_nodup {l : List B} (hl : l.Nodup) :
+    cs.IsReduced l := by
+  classical
+  obtain ⟨σ, hsub, hred, hprod⟩ := cs.exists_isReduced_sublist l
+  suffices σ = l by rwa [this] at hred
+  refine hsub.eq_of_length_le ?_
+  rw [← List.toFinset_card_of_nodup hl, ← List.toFinset_card_of_nodup (hsub.nodup hl)]
+  refine Finset.card_le_card fun i hi ↦ ?_
+  rw [List.mem_toFinset] at hi ⊢; by_contra hiσ; obtain ⟨l₁, l₂, rfl⟩ := List.append_of_mem hi
+  obtain ⟨-, hl₂', hdisj⟩ := List.nodup_append.mp hl; rw [List.nodup_cons] at hl₂'
+  let J : Set B := {j | j ≠ i}
+  have hsi : cs.simple i =
+      (cs.wordProd l₁)⁻¹ * cs.wordProd (l₁ ++ i :: l₂) * (cs.wordProd l₂)⁻¹ := by
+    simp [wordProd_append, wordProd_cons, mul_assoc]
+  exact (cs.simple_mem_parabolic_iff (J := J)).mp (by
+    rw [hsi]
+    exact mul_mem (mul_mem (inv_mem <| cs.wordProd_mem_parabolic (J := J) fun j hj hji ↦
+      hdisj j hj i List.mem_cons_self hji) (hprod ▸ cs.wordProd_mem_parabolic
+        fun j hj hji ↦ hiσ (hji ▸ hj))) (inv_mem <| cs.wordProd_mem_parabolic (J := J)
+          fun j hj hji ↦ hl₂'.1 (hji ▸ hj))) rfl
+
+/-- The Coxeter length of the product of a duplicate-free word is the length of the word. -/
+theorem length_wordProd_of_nodup {l : List B} (hl : l.Nodup) :
+    cs.length (cs.wordProd l) = l.length :=
+  (cs.isReduced_of_nodup hl).eq
+
+/-- A nonempty word without repeated letters spells a nontrivial element of the Coxeter group. -/
+theorem wordProd_ne_one_of_nodup {l : List B} (hl : l.Nodup) (hlne : l ≠ []) :
+    cs.wordProd l ≠ 1 :=
+  fun h1 ↦ hlne (List.eq_nil_of_length_eq_zero ((cs.length_wordProd_of_nodup hl).symm.trans
+    (by simp [h1])))
 
 /-- **Every Coxeter element has Coxeter length equal to the rank `Fintype.card B`.** -/
 theorem length_wordProd_eq_card [Fintype B] {l : List B} (hl : l.Nodup) (hl' : ∀ i, i ∈ l) :
