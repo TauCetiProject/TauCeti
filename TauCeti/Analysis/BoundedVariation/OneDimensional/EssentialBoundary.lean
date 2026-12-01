@@ -55,6 +55,8 @@ closure, and add the perimeters over these disjoint open sets
 * `TauCeti.Real.card_le_perimeter_of_subset_essentialBoundary`: `#F ≤ P(s; Ω)` for a finite set
   `F ⊆ ∂ᵉs ∩ Ω`.
 * `TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter`: `P(s; Ω) = #(∂ᵉs ∩ Ω)`.
+* `TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter_of_le`: `P(s; U) = #(∂ᵉs ∩ U)` for
+  an open `U ⊆ Ω` and `s` null-measurable only on `Ω`.
 * `TauCeti.Real.finite_essentialBoundary_inter_of_perimeter_ne_top`: finite perimeter in `Ω` gives
   finitely many essential boundary points in `Ω`.
 
@@ -281,6 +283,22 @@ theorem perimeter_eq_encard_essentialBoundary_inter (hs : NullMeasurableSet s) (
           rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_natCast]
           exact ENNReal.ofReal_le_ofReal (Nat.le_ceil _)
       _ ≤ perimeter volume Ω s := hcard ▸ card_le_perimeter_of_subset_essentialBoundary hs F hF
+
+/-- **The perimeter on the line counts essential boundary points, measurability on `Ω` only.**
+For `s ⊆ ℝ` null-measurable on the open set `Ω` and an open set `U ⊆ Ω`,
+`P(s; U) = #(∂ᵉs ∩ U)` in `ℝ≥0∞`. -/
+theorem perimeter_eq_encard_essentialBoundary_inter_of_le {Ω : Opens ℝ}
+    (hs : NullMeasurableSet s (volume.restrict Ω)) {U : Opens ℝ} (hU : U ≤ Ω) :
+    perimeter volume U s = (essentialBoundary volume s ∩ U).encard := by
+  have hs' : NullMeasurableSet (s ∩ Ω) :=
+    (nullMeasurableSet_restrict Ω.isOpen.measurableSet.nullMeasurableSet).1 hs
+  have hUΩ : (U : Set ℝ) ⊆ Ω := SetLike.coe_subset_coe.mpr hU
+  rw [perimeter_congr_of_inter_eq (t := s ∩ Ω) (by rw [inter_assoc, inter_eq_right.mpr hUΩ]),
+    perimeter_eq_encard_essentialBoundary_inter hs']
+  congr 2
+  ext y
+  exact and_congr_left fun hy ↦
+    mem_essentialBoundary_inter_iff_of_mem_nhds (Ω.isOpen.mem_nhds (hUΩ hy))
 
 /-- **Finite perimeter on the line, finitely many essential boundary points.** If a
 null-measurable `s ⊆ ℝ` has finite perimeter in the open set `Ω`, then only finitely many points
