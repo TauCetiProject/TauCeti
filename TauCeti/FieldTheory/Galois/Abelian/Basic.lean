@@ -7,6 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.GroupTheory.Abelianization.Defs
+public import Mathlib.GroupTheory.FiniteAbelian.Duality
+public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.GroupTheory.Abelianization.Basic
 
 /-!
@@ -26,11 +28,15 @@ A separable quadratic extension is abelian, its Galois group being cyclic of ord
 For a subgroup `H` of `Gal(L/K)` whose fixed field is abelian over `K`, the restriction of
 `σ ∈ Gal(L/K)` to that fixed field has trivial image in the abelianization exactly when `σ ∈ H`.
 
+A finite abelian extension `L/K` has exactly `[L : K]` characters `Gal(L/K) →* Mˣ` with values in
+a separably closed field `M` of characteristic zero, such as `ℂ`.
+
 ## Main results
 
 * `TauCeti.commute_of_tower`
 * `TauCeti.algEquiv_commute_of_isAbelianGalois`
 * `TauCeti.abelianization_of_restrictNormalHom_fixedField_eq_one_iff`
+* `IsAbelianGalois.card_monoidHom_units_eq_finrank`
 * `IntermediateField.isAbelianGalois_iSup`
 * `Algebra.IsQuadraticExtension.isAbelianGalois`
 -/
@@ -120,6 +126,16 @@ instance _root_.IntermediateField.isAbelianGalois_iSup {ι : Type*} (E : ι → 
 end iSup
 
 end TauCeti
+
+open scoped IsMulCommutative in
+/-- **An abelian extension `L/K` has `[L : K]` characters** with values in a separably closed
+field `M` of characteristic zero, such as `ℂ`. -/
+theorem IsAbelianGalois.card_monoidHom_units_eq_finrank {K L : Type*} [Field K] [Field L]
+    [Algebra K L] [FiniteDimensional K L] [IsAbelianGalois K L] (M : Type*) [Field M]
+    [IsSepClosed M] [CharZero M] :
+    Nat.card (Gal(L/K) →* Mˣ) = Module.finrank K L := by
+  have : NeZero (Monoid.exponent Gal(L/K)) := ⟨Monoid.exponent_ne_zero_of_finite⟩
+  rw [CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity Gal(L/K) M, IsGalois.card_aut_eq_finrank]
 
 /-- **A separable quadratic extension is abelian.** -/
 instance Algebra.IsQuadraticExtension.isAbelianGalois (F K : Type*) [Field F] [Field K]

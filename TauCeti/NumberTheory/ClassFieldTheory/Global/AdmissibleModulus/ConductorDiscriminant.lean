@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
 public import TauCeti.RingTheory.DedekindDomain.Discriminant.Basic
+import TauCeti.FieldTheory.Galois.Abelian.Basic
 import TauCeti.GroupTheory.FiniteAbelian.Duality
 import TauCeti.NumberTheory.LocalField.Discriminant.Conductor
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Discriminant
@@ -170,8 +171,7 @@ theorem relDiscr_eq_finitePart_abelianConductor_pow (hp : (Module.finrank K L).P
   have hcount : (Finset.univ.filter fun χ : Gal(L/K) →* ℂˣ ↦ χ ≠ 1).card =
       Module.finrank K L - 1 := by
     rw [Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
-      ← Nat.card_eq_fintype_card, CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity Gal(L/K) ℂ,
-      hcard]
+      ← Nat.card_eq_fintype_card, IsAbelianGalois.card_monoidHom_units_eq_finrank ℂ]
   rw [relDiscr_eq_finprod_finitePart_abelianConductor ℂ, finprod_eq_prod_of_fintype]
   simp_rw [h𝔣]
   simp [Finset.prod_ite, hcount, Ideal.top_pow]

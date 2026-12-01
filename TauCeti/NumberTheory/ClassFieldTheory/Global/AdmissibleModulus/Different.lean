@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
 public import TauCeti.NumberTheory.LocalField.Discriminant.Normalized
-import TauCeti.GroupTheory.FiniteAbelian.Duality
+import TauCeti.FieldTheory.Galois.Abelian.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.ConductorDiscriminant
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
@@ -39,13 +39,6 @@ section NumberFields
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   [IsAbelianGalois K L]
 
-/-- An abelian extension `L/K` has exactly `[L : K]` complex characters. -/
-theorem card_monoidHom_gal_units_complex :
-    Nat.card (Gal(L/K) →* ℂˣ) = Module.finrank K L := by
-  have : NeZero (Monoid.exponent Gal(L/K)) := ⟨Monoid.exponent_ne_zero_of_finite⟩
-  open scoped IsMulCommutative in
-  rw [CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity Gal(L/K) ℂ, IsGalois.card_aut_eq_finrank]
-
 /-- The normalized different at `w` is the mean of the conductor exponents at `v` of the
 subextensions cut out by the complex characters of `Gal(L/K)`. -/
 theorem localRootDiscrExp_adicCompletion_eq_mean (v : HeightOneSpectrum (𝓞 K))
@@ -75,7 +68,7 @@ theorem IsAdmissibleModulus.localRootDiscrExp_le_exponent {𝔪 : Modulus K}
   have := Fintype.ofFinite (Gal(L/K) →* ℂˣ)
   rw [localRootDiscrExp_adicCompletion_eq_mean v w, finsum_eq_sum_of_fintype,
     div_le_iff₀ (by exact_mod_cast Module.finrank_pos (R := K) (M := L)),
-    ← card_monoidHom_gal_units_complex, Nat.card_eq_fintype_card]
+    ← IsAbelianGalois.card_monoidHom_units_eq_finrank ℂ, Nat.card_eq_fintype_card]
   simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm] using
     Finset.sum_le_sum (s := Finset.univ) fun (χ : Gal(L/K) →* ℂˣ) _ ↦
       (Nat.cast_le (α := ℚ)).2 <| Modulus.exponent_mono
