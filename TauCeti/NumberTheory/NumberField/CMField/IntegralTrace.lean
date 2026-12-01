@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CMField
-public import Mathlib.RingTheory.DedekindDomain.Different
-import TauCeti.RingTheory.DedekindDomain.Different.Basic
+public import Mathlib.RingTheory.Trace.Basic
 
 /-!
-# Integral squared lengths from the relative codifferent
+# Integral squared lengths from relative traces
 
 Over an imaginary quadratic base, a sum of squared absolute values over the relative embeddings
-is a nonnegative relative trace. For a vector in the codifferent, multiplying this sum by a
-natural number in the different makes the trace a rational integer.
+is a nonnegative relative trace. If a natural multiple of this trace is integral, it is a
+rational integer.
 -/
 
 public section
@@ -42,23 +41,17 @@ theorem exists_intCast_eq_of_isIntegral_of_complexConj_eq_self {K : Type*}
     ((isIntegral_algebraMap_iff (R := ℤ)).mp hx)
   exact ⟨a, by rw [← ha, ← IsScalarTower.algebraMap_apply ℤ ℚ K]; simp⟩
 
-/-- Multiplying the sum of squared absolute values of a codifferent vector over the embeddings
-extending `K → ℂ` by a natural number in the different gives a natural number when `K` is
-imaginary quadratic. -/
-theorem exists_natCast_eq_mul_sum_norm_sq_of_mem_codifferent {K E : Type*}
+/-- Over an imaginary quadratic base, a natural multiple of a sum of squared absolute values
+is a natural number if the corresponding scaled trace pairing with the complex conjugate
+is integral. -/
+theorem exists_natCast_eq_mul_sum_norm_sq_of_isIntegral_trace {K E : Type*}
     [Field K] [NumberField K] [IsCMField K] [Field E] [NumberField E] [IsCMField E]
-    [Algebra K E] [Algebra K ℂ] (hK : Module.finrank ℚ K = 2) {x : E} {N : ℕ}
-    (hN : (N : 𝓞 E) ∈ differentIdeal (𝓞 K) (𝓞 E))
-    (hx : x ∈ Submodule.traceDual (𝓞 K) K (1 : Submodule (𝓞 E) E)) :
+    [Algebra K E] [Algebra K ℂ]
+    (hK : Module.finrank ℚ K = 2) {x : E} {N : ℕ}
+    (hz : IsIntegral ℤ (Algebra.trace K E (x * ((N : E) * complexConj E x)))) :
     ∃ a : ℕ, (a : ℝ) = N * ∑ σ : E →ₐ[K] ℂ, ‖σ x‖ ^ 2 := by
   classical
-  obtain ⟨y, hy⟩ := Submodule.mem_one.mp
-    ((TauCeti.mem_differentIdeal_iff_forall_mem_traceDual (K := K)).mp hN x hx)
-  have hy' : algebraMap (𝓞 E) E (ringOfIntegersComplexConj E y) = (N : E) * complexConj E x := by
-    simpa [mul_comm] using congrArg (complexConj E) hy
   let z := Algebra.trace K E (x * ((N : E) * complexConj E x))
-  have hz : IsIntegral ℤ z := isIntegral_trans z
-    (Submodule.mem_traceDual_iff_isIntegral.mp hx _ (Submodule.mem_one.mpr ⟨_, hy'⟩))
   have hσ (σ : E →ₐ[K] ℂ) : σ (x * ((N : E) * complexConj E x)) =
       ((N * ‖σ x‖ ^ 2 : ℝ) : ℂ) := by
     have hc := complexEmbedding_complexConj E σ.toRingHom x
