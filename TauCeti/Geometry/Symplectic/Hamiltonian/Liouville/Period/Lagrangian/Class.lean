@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.ClosedFormModPresheaf
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.LagrangianSection
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Section
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
