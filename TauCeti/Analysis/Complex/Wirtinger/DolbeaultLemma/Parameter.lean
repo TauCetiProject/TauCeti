@@ -218,18 +218,24 @@ private theorem conjWirtingerDeriv_shell_series {s : Set (P × Q)} {Ω : Set ℂ
     {m : ℕ} {x₀ : P × Q} (hx₀ : x₀ ∈ s) {z₀ : ℂ} (hz₀ : z₀ ∈ Ω) {r : ℝ} (hr : 0 < r)
     (hxD : x₀ ∈ D (m + 1)) (hball_C : ball z₀ r ⊆ interior (C (m + 1))) :
     conjWirtingerDeriv (fun w ↦ ∑' j, u j x₀ w) z₀ 1 = f x₀ z₀ := by
-  obtain ⟨hsplitOn, htail_hol⟩ :=
-    tsum_eqOn_sum_add_tail_and_differentiableOn (fun j w ↦ u j x₀ w) isOpen_ball (m + 1)
-      ((summable_nat_add_iff (m + 1)).2 summable_geometric_two)
+  have hbd (j : ℕ) {w : ℂ} (hw : w ∈ ball z₀ r) :
+      ‖u (j + (m + 1)) x₀ w‖ ≤ (1 / 2 : ℝ) ^ (j + (m + 1)) := by
+    simpa only [norm_iteratedFDeriv_zero] using hu_bd (j + (m + 1)) (by omega) 0 (Nat.zero_le _)
+      x₀ (hD_mono (Nat.le_add_left _ _) hxD) w
+      (hC_mono (Nat.le_add_left _ _) (interior_subset (hball_C hw)))
+  have hsumm : Summable fun j ↦ (1 / 2 : ℝ) ^ (j + (m + 1)) :=
+    (summable_nat_add_iff (m + 1)).2 summable_geometric_two
+  have htail_hol : DifferentiableOn ℂ (fun w ↦ ∑' j, u (j + (m + 1)) x₀ w) (ball z₀ r) :=
+    differentiableOn_tsum_of_eventually isOpen_ball hsumm
       (fun j ↦ (hu_hol (j + (m + 1)) (by omega) x₀ hx₀).mono
         (hball_C.trans (interior_mono (hC_mono (Nat.le_add_left _ _)))))
-      fun j w hw ↦ by
-        simpa only [norm_iteratedFDeriv_zero] using hu_bd (j + (m + 1)) (by omega) 0 (Nat.zero_le _)
-          x₀ (hD_mono (Nat.le_add_left _ _) hxD) w
-          (hC_mono (Nat.le_add_left _ _) (interior_subset (hball_C hw)))
+      (.of_forall fun j w hw ↦ hbd j hw)
   have hsplit : (fun w ↦ ∑' j, u j x₀ w) =ᶠ[𝓝 z₀]
       fun w ↦ (∑' j, u (j + (m + 1)) x₀ w) + ∑ j ∈ Finset.range (m + 1), u j x₀ w :=
-    Filter.eventuallyEq_of_mem (ball_mem_nhds z₀ hr) fun w hw ↦ (hsplitOn hw).trans (add_comm _ _)
+    Filter.eventuallyEq_of_mem (ball_mem_nhds z₀ hr) fun w hw ↦ by
+      have hs_w : Summable fun j ↦ u j x₀ w :=
+        (summable_nat_add_iff (m + 1)).1 (.of_norm_bounded hsumm fun j ↦ hbd j hw)
+      exact (hs_w.sum_add_tsum_nat_add (m + 1)).symm.trans (add_comm _ _)
   have hfin_diff (j : ℕ) : DifferentiableAt ℝ (u j x₀) z₀ :=
     ((hu_cd j).contDiffAt ((hs.prod hΩ).mem_nhds ⟨hx₀, hz₀⟩)).uncurry_left.differentiableAt
       (by simp)
