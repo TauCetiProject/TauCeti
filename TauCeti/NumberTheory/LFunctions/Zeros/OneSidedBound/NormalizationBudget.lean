@@ -38,6 +38,12 @@ cutoff and its Legendre symbol is not one. -/
     p ∈ smallNonsplitPrimes d X ↔ p.val < X ∧ legendreSym d p.val ≠ 1 := by
   exact (Finset.mem_subtype (a := p)).trans (by simp [Nat.mem_primesBelow, p.property])
 
+/-- A prime is outside the small nonsplit set exactly when it is at or above the cutoff
+or its Legendre symbol is one. -/
+theorem notMem_smallNonsplitPrimes {d : ℕ} [Fact d.Prime] {X : ℕ} {p : Nat.Primes} :
+    p ∉ smallNonsplitPrimes d X ↔ X ≤ p.val ∨ legendreSym d p.val = 1 := by
+  rw [mem_smallNonsplitPrimes, not_and_or, not_lt, not_ne_iff]
+
 /-- If each loss in the normalizing product is bounded by the allowed loss for the chain,
 its total contribution to the real logarithm costs at most `f * (x * b) * log b ^ 3`.
 The rounding cost is kept separate, bounded by `θ(X) + log N`, so this estimate does not

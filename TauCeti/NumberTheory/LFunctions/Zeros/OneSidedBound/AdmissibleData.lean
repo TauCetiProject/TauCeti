@@ -129,6 +129,13 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
       ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField (22 * e))) (log b)
     log (N : ℝ) ∈ Icc U (U + √(log b))
 
+/-- The square of the dyadic chain length is at most four times the initial cutoff. -/
+theorem AdmissibleData.chainLength_sq_le {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : ((2 : ℕ) ^ D.e) ^ 2 ≤ 4 * x := by
+  have h := pow_le_pow_left₀ (by positivity) D.length_mem.2 2
+  rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at h
+  exact_mod_cast h
+
 namespace Parameters
 
 /-- At the rounded cutoffs, the root discriminant of this host fits in the scale `b`.

@@ -56,9 +56,8 @@ theorem primeGain_def (p : Nat.Primes) :
 /-- Split primes and primes at or above the second cutoff give no gain. -/
 theorem primeGain_eq_zero_of_notMem_smallNonsplitPrimes {p : Nat.Primes}
     (hp : p ∉ smallNonsplitPrimes P.d D.x₁) : D.primeGain p = 0 := by
-  rw [mem_smallNonsplitPrimes, not_and_or, not_lt, not_ne_iff] at hp
   rw [D.primeGain_def]
-  rcases hp with hp | hp
+  rcases notMem_smallNonsplitPrimes.mp hp with hp | hp
   · have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
     have hdiv : D.x₁ ∣ x * D.b :=
       ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
@@ -160,12 +159,9 @@ theorem log_inverseGainFactor_le_of_le_allowedLoss (loss : Nat.Primes → ℝ)
       -(∑ p ∈ smallNonsplitPrimes P.d D.x₁, D.primeGain p * log (p : ℕ)) +
         (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * ((x : ℝ) * D.b) *
           log (D.b : ℝ) ^ 3 + D.b := by
-  have hmR := pow_le_pow_left₀ (by positivity) D.length_mem.2 2
-  rw [mul_pow, sq_sqrt (Nat.cast_nonneg x)] at hmR
-  have hm : ((2 : ℕ) ^ D.e) ^ 2 ≤ 4 * x := by exact_mod_cast hmR
   have hg := OneSidedBound.log_inverseGainFactor_le_of_le_allowedLoss P.d ⟨D.N, D.prime_N⟩
-    D.primeGain loss D.sixty_four_le_log_b D.log_x₁_pow_le hm (by simpa using D.log_levelPrime_le)
-    hloss
+    D.primeGain loss D.sixty_four_le_log_b D.log_x₁_pow_le D.chainLength_sq_le
+    (by simpa using D.log_levelPrime_le) hloss
   rw [D.inverseGainFactor_def]
   have hsum : (∑ p ∈ insert (⟨D.N, D.prime_N⟩ : Nat.Primes) (smallNonsplitPrimes P.d D.x₁),
       D.primeGain p * log (p : ℕ)) =
