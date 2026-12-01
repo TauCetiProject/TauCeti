@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Projectivization.Map
 public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.LinearAlgebra.Projectivization.Independence
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.LinearAlgebra.Pi
 
@@ -263,10 +262,8 @@ theorem markedLineSpace_inter_preimage_markedLineEval {p q : ℙ 𝕜 (Fin (n + 
         (((LinearMap.ker φ).projectivization : Set _) ×ˢ {p} ×ˢ {q}) =
       {mk 𝕜 v₀ hv₀} := by
   rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
-  have hpq' : LinearIndependent 𝕜 ![p.rep, q.rep] := by
-    rw [← independent_mk_iff_LinearIndependent p.rep_ne_zero q.rep_ne_zero, mk_rep, mk_rep]
-    exact (independent_pair_iff_ne p q).2 hpq
-  have hM := mk_mem_markedLineSpace_of_eq_markedLine hpq' hp hq hv₀ h₀
+  have hM := mk_mem_markedLineSpace_of_eq_markedLine (linearIndependent_pair_iff_ne.2 hpq) hp hq
+    hv₀ h₀
   ext x
   obtain ⟨v, hv, rfl⟩ : ∃ v, ∃ hv : v ≠ 0, mk 𝕜 v hv = x := ⟨x.rep, x.rep_ne_zero, mk_rep x⟩
   simp only [mem_inter_iff, mem_preimage, Set.mem_prod, mem_singleton_iff,
