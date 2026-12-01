@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Constructions.SumProd
 
@@ -531,6 +532,28 @@ theorem floerLinearizationCoeff_eq_zero_of_eq_base (ω : SymplecticForm V)
   ext v
   simp [floerLinearizationCoeff_apply, hJ, hKs, hKt, hamiltonianVectorField_const]
 
+/-- **Changing the Hamiltonian `K_t` in the zeroth-order part.** For the same structures and the
+same `K_s`, the zeroth-order parts of the linearized Floer operators of `K_t` and `K'_t` at `z`
+differ by at most `‖dJ(u)‖ ‖X_{K_t}(u) - X_{K'_t}(u)‖ + ‖J(u)‖ ‖dX_{K_t}(u) - dX_{K'_t}(u)‖`, with
+`J`, `X` and their derivatives taken at `z` and `u z`. -/
+theorem norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_le (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt Kt' : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖ω.floerLinearizationCoeff J Ks Kt u z - ω.floerLinearizationCoeff J Ks Kt' u z‖ ≤
+      ‖fderiv ℝ (J z) (u z)‖ *
+          ‖ω.hamiltonianVectorField (Kt z) (u z) - ω.hamiltonianVectorField (Kt' z) (u z)‖ +
+        ‖J z (u z)‖ * ‖fderiv ℝ (ω.hamiltonianVectorField (Kt z)) (u z) -
+          fderiv ℝ (ω.hamiltonianVectorField (Kt' z)) (u z)‖ := by
+  have h : ω.floerLinearizationCoeff J Ks Kt u z - ω.floerLinearizationCoeff J Ks Kt' u z =
+      (fderiv ℝ (J z) (u z)).flip
+          (ω.hamiltonianVectorField (Kt' z) (u z) - ω.hamiltonianVectorField (Kt z) (u z)) -
+        (J z (u z)).comp (fderiv ℝ (ω.hamiltonianVectorField (Kt z)) (u z) -
+          fderiv ℝ (ω.hamiltonianVectorField (Kt' z)) (u z)) := by
+    simp only [floerLinearizationCoeff, map_sub, comp_sub]
+    abel
+  rw [h]
+  refine (norm_sub_le _ _).trans (add_le_add ((le_opNorm _ _).trans_eq ?_) (opNorm_comp_le _ _))
+  rw [opNorm_flip, norm_sub_rev]
+
 /-- The linearized Floer operator is `∂s ξ + J(z, u z) ∂t ξ` plus its zeroth-order part
 `floerLinearizationCoeff`. -/
 theorem floerLinearization_eq_add (ω : SymplecticForm V)
@@ -893,7 +916,6 @@ theorem aestronglyMeasurable_floerOperator (ω : SymplecticForm V)
     {u : ℝ × ℝ → V} {μ : MeasureTheory.Measure (ℝ × ℝ)}
     (hu : MeasureTheory.AEStronglyMeasurable u μ) :
     MeasureTheory.AEStronglyMeasurable (ω.floerOperator J Ks Kt u) μ := by
-  borelize V
   have hS := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hKs).continuous
   have hT := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hKt).continuous
   have hpt : Continuous fun q : (ℝ × ℝ) × V × V × V ↦ (q.1, q.2.1) :=
@@ -904,7 +926,7 @@ theorem aestronglyMeasurable_floerOperator (ω : SymplecticForm V)
     (continuous_snd.snd.fst.sub (hS.comp hpt)).add
       ((hJ.comp hpt).clm_apply (continuous_snd.snd.snd.sub (hT.comp hpt)))
   have hd (e : ℝ × ℝ) : MeasureTheory.AEStronglyMeasurable (fun z ↦ fderiv ℝ u z e) μ :=
-    (measurable_fderiv_apply_const ℝ _ e).aestronglyMeasurable
+    aestronglyMeasurable_fderiv_apply_const ℝ u e
   rw [funext (ω.floerOperator_def J Ks Kt u)]
   exact hG.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk
     (hu.prodMk ((hd stdComplexLineReal).prodMk (hd stdComplexLineImag))))
