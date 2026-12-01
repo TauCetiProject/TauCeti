@@ -16,8 +16,9 @@ cylinders `PiNat.cylinder w n` of sequences agreeing with `w` below `n`.
 
 ## Main results
 
-* `PiNat.measurable_of_measurableSet_inter_preimage_cylinder`: a map `t : X → ℕ → ℕ` that vanishes
-  off a set `A` is measurable if `A ∩ t ⁻¹' cylinder w n` is measurable for every `w` and `n`.
+* `PiNat.measurable_of_measurableSet_inter_preimage_cylinder`: a map `t : X → ℕ → ℕ` that is
+  constant off a set `A` is measurable if `A ∩ t ⁻¹' cylinder w n` is measurable for every `w` and
+  `n`.
 -/
 
 public section
@@ -26,11 +27,11 @@ open Set
 
 namespace PiNat
 
-/-- A map `t : X → ℕ → ℕ` into Baire space is measurable if it vanishes off a set `A` and the
+/-- A map `t : X → ℕ → ℕ` into Baire space is measurable if it is constant off a set `A` and the
 points of `A` whose image lies in any given cylinder form a measurable set. -/
 theorem measurable_of_measurableSet_inter_preimage_cylinder {X : Type*} [MeasurableSpace X]
-    {A : Set X} {t : X → ℕ → ℕ} (hcyl : ∀ w n, MeasurableSet (A ∩ t ⁻¹' cylinder w n))
-    (ht0 : ∀ x ∉ A, t x = 0) : Measurable t := by
+    {A : Set X} {t : X → ℕ → ℕ} {c : ℕ → ℕ} (hcyl : ∀ w n, MeasurableSet (A ∩ t ⁻¹' cylinder w n))
+    (htc : ∀ x ∉ A, t x = c) : Measurable t := by
   -- The cylinder of length `0` is everything, so `A` itself is measurable.
   have hA : MeasurableSet A := by simpa [cylinder_zero] using hcyl 0 0
   -- Each coordinate's level sets are countable unions of such sets, together with a part of `Aᶜ`.
@@ -38,7 +39,7 @@ theorem measurable_of_measurableSet_inter_preimage_cylinder {X : Type*} [Measura
   have heq : (fun x => t x k) ⁻¹' {m} =
       (⋃ v : Fin k → ℕ,
         A ∩ t ⁻¹' cylinder (fun i => if h : i < k then v ⟨i, h⟩ else m) (k + 1)) ∪
-      (Aᶜ ∩ {_x | (0 : ℕ) = m}) := by
+      (Aᶜ ∩ {_x | c k = m}) := by
     ext x
     by_cases hx : x ∈ A
     · simp only [mem_preimage, mem_singleton_iff, mem_union, mem_iUnion, mem_inter_iff, hx,
@@ -48,7 +49,7 @@ theorem measurable_of_measurableSet_inter_preimage_cylinder {X : Type*} [Measura
       rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
       · simp [hi]
       · simp [h]
-    · simp [hx, ht0 x hx, eq_comm]
+    · simp [hx, htc x hx, eq_comm]
   rw [heq]
   exact (MeasurableSet.iUnion fun v => hcyl _ _).union
     (hA.compl.inter (MeasurableSet.const _))
