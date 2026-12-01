@@ -305,8 +305,12 @@ def projDualValueEquiv (P : (proj C).FullSubcategory) (X : C) :
 theorem projDualValueEquiv_map (P : (proj C).FullSubcategory) {X Y : C} (g : X ⟶ Y)
     (a : ((projDualFunctor C).obj (op P)).obj.obj.obj (op (op X))) :
     projDualValueEquiv P Y (((projDualFunctor C).obj (op P)).obj.obj.map g.op.op a) =
-      projDualValueEquiv P X a ≫ (yoneda C).map g :=
-  (homGroupMap_apply (𝟙 P) ((yoneda C).map g) a).trans (Category.id_comp _)
+      projDualValueEquiv P X a ≫ (yoneda C).map g := by
+  -- The lift to projectives and the double opposite hide the pointwise Hom group map.
+  let b : dualValue P X := a
+  change homGroupEquiv P _ (homGroupMap (𝟙 P) ((yoneda C).map g) b) =
+    homGroupEquiv P ((yoneda C).obj X) b ≫ (yoneda C).map g
+  rw [homGroupMap_apply, ObjectProperty.FullSubcategory.id_hom, Category.id_comp]
 
 /-- Dualizing a morphism between projectives acts by precomposition. -/
 @[simp]
@@ -354,8 +358,10 @@ private theorem tensorEvaluationPairing_apply (P : (proj C).FullSubcategory) (M 
     (X : C) (a : ((projDualFunctor C).obj (op P)).obj.obj.obj (op (op X)))
     (x : M.obj.obj (op X)) :
     homGroupEquiv P M (tensorEvaluationPairing P M X a x) =
-      projDualValueEquiv P X a ≫ yonedaHomEquiv.symm x :=
-  AddEquiv.apply_symm_apply _ _
+      projDualValueEquiv P X a ≫ yonedaHomEquiv.symm x := by
+  -- Evaluating the bilinear map hides the transport of the composite by the inverse equivalence.
+  change homGroupEquiv P M ((homGroupEquiv P M).symm _) = _
+  exact AddEquiv.apply_symm_apply _ _
 
 variable [EssentiallySmall.{v} C]
 
