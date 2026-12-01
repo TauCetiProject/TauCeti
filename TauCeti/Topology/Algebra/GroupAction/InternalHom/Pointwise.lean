@@ -51,6 +51,15 @@ instance : AddCommGroup (PointwiseHom G M N) :=
 /-- Forget the pointwise topology, retaining the additive homomorphism and its action. -/
 def toInternalHom : PointwiseHom G M N ≃+ InternalHom G M N := AddEquiv.refl _
 
+/-- Regard an additive homomorphism as an element of the pointwise Hom. -/
+def of (G) (φ : M →+ N) : PointwiseHom G M N :=
+  toInternalHom.symm (InternalHom.of G φ)
+
+/-- The constructor agrees with the corresponding internal Hom constructor. -/
+@[simp]
+theorem toInternalHom_of (φ : M →+ N) :
+    toInternalHom (of G φ) = InternalHom.of G φ := (rfl)
+
 /-- The evaluation pairing for the pointwise Hom. -/
 def evalPairing : PointwiseHom G M N →+ (M →+ N) :=
   (InternalHom.evalPairing G).comp toInternalHom.toAddMonoidHom
@@ -68,6 +77,9 @@ theorem ext {f g : PointwiseHom G M N} (h : ∀ m, f m = g m) : f = g :=
   DFunLike.ext _ _ h
 
 @[simp]
+theorem of_apply (φ : M →+ N) (m : M) : of G φ m = φ m := (rfl)
+
+@[simp]
 theorem zero_apply (m : M) : (0 : PointwiseHom G M N) m = 0 := by
   exact congrArg (fun f : M →+ N => f m) InternalHom.toAddMonoidHom_zero
 
@@ -78,6 +90,18 @@ theorem add_apply (f g : PointwiseHom G M N) (m : M) : (f + g) m = f m + g m := 
 @[simp]
 theorem neg_apply (f : PointwiseHom G M N) (m : M) : (-f) m = -f m := by
   exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_neg _)
+
+@[simp]
+theorem sub_apply (f g : PointwiseHom G M N) (m : M) : (f - g) m = f m - g m := by
+  exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_sub _ _)
+
+@[simp]
+theorem nsmul_apply (n : ℕ) (f : PointwiseHom G M N) (m : M) : (n • f) m = n • f m := by
+  exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_nsmul n _)
+
+@[simp]
+theorem zsmul_apply (z : ℤ) (f : PointwiseHom G M N) (m : M) : (z • f) m = z • f m := by
+  exact congrArg (fun f : M →+ N => f m) (InternalHom.toAddMonoidHom_zsmul z _)
 
 /-- Evaluation agrees with the underlying homomorphism of `InternalHom`. -/
 @[simp]
@@ -95,6 +119,8 @@ theorem evalPairing_apply (f : PointwiseHom G M N) (m : M) : evalPairing f m = f
 
 variable [TopologicalSpace N]
 
+/-- The topology of pointwise convergence, induced by the coercion into the product `M → N`.
+Unlike `InternalHom`, this type need not have the discrete topology. -/
 instance : TopologicalSpace (PointwiseHom G M N) :=
   TopologicalSpace.induced (fun f : PointwiseHom G M N => (f : M → N)) inferInstance
 
@@ -137,43 +163,45 @@ variable [ContinuousAdd N]
 
 /-- Forgetting continuity on a discrete source identifies continuous homomorphisms with
 the pointwise Hom as additive groups. -/
-def continuousHomEquiv : PointwiseHom G M N ≃+ (M →ₜ+ N) where
-  toFun f :=
-    { toFun := f
-      map_zero' := map_zero f
-      map_add' := map_add f
-      continuous_toFun := continuous_of_discreteTopology }
-  invFun f := toInternalHom.symm (InternalHom.of G f.toAddMonoidHom)
+def continuousAddMonoidHomEquiv : PointwiseHom G M N ≃+ (M →ₜ+ N) where
+  toFun f := (f : M →ₜ+ N)
+  invFun f := of G f.toAddMonoidHom
   left_inv f := by ext m; simp
-  right_inv f := by ext m; rfl
+  right_inv f := by
+    ext m
+    exact (congrFun (ContinuousAddMonoidHom.coe_coe (of G f.toAddMonoidHom)) m).trans
+      (of_apply _ m)
   map_add' f g := by ext m; exact add_apply f g m
 
 @[simp]
-theorem continuousHomEquiv_apply (f : PointwiseHom G M N) (m : M) :
-    continuousHomEquiv f m = f m := (rfl)
+theorem continuousAddMonoidHomEquiv_apply (f : PointwiseHom G M N) (m : M) :
+    continuousAddMonoidHomEquiv f m = f m :=
+  congrFun (ContinuousAddMonoidHom.coe_coe f) m
 
 @[simp]
-theorem continuousHomEquiv_symm_apply (f : M →ₜ+ N) (m : M) :
-    (continuousHomEquiv.symm f : PointwiseHom G M N) m = f m :=
-  toInternalHom_symm_apply _ m
+theorem continuousAddMonoidHomEquiv_symm_apply (f : M →ₜ+ N) (m : M) :
+    (continuousAddMonoidHomEquiv.symm f : PointwiseHom G M N) m = f m :=
+  of_apply _ m
 
 /-- On a discrete source, compact-open convergence of homomorphisms is pointwise convergence. -/
-def continuousHomHomeomorph : PointwiseHom G M N ≃ₜ (M →ₜ+ N) where
-  toEquiv := continuousHomEquiv.toEquiv
+def continuousAddMonoidHomHomeomorph : PointwiseHom G M N ≃ₜ (M →ₜ+ N) where
+  toEquiv := continuousAddMonoidHomEquiv.toEquiv
   continuous_toFun := ContinuousAddMonoidHom.continuous_of_continuous_uncurry _ (by
-    simpa only [Function.uncurry_def, AddEquiv.toFun_eq_coe, continuousHomEquiv_apply] using
+    simpa only [Function.uncurry_def, AddEquiv.toFun_eq_coe,
+      continuousAddMonoidHomEquiv_apply] using
       (continuous_eval (G := G) (M := M) (N := N)))
   continuous_invFun := continuous_iff.mpr fun m => by
-    simpa only [AddEquiv.invFun_eq_symm, continuousHomEquiv_symm_apply] using
+    simpa only [AddEquiv.invFun_eq_symm, continuousAddMonoidHomEquiv_symm_apply] using
       (continuous_eval_const m : Continuous fun f : M →ₜ+ N => f m)
 
 @[simp]
-theorem continuousHomHomeomorph_apply (f : PointwiseHom G M N) :
-    continuousHomHomeomorph f = continuousHomEquiv f := (rfl)
+theorem continuousAddMonoidHomHomeomorph_apply (f : PointwiseHom G M N) :
+    continuousAddMonoidHomHomeomorph f = continuousAddMonoidHomEquiv f := (rfl)
 
 @[simp]
-theorem continuousHomHomeomorph_symm_apply (f : M →ₜ+ N) :
-    (continuousHomHomeomorph.symm f : PointwiseHom G M N) = continuousHomEquiv.symm f := (rfl)
+theorem continuousAddMonoidHomHomeomorph_symm_apply (f : M →ₜ+ N) :
+    (continuousAddMonoidHomHomeomorph.symm f : PointwiseHom G M N) =
+      continuousAddMonoidHomEquiv.symm f := (rfl)
 
 end DiscreteSource
 
@@ -203,6 +231,8 @@ theorem evalPairing_equivariant (g : G) (f : PointwiseHom G M N) (m : M) :
     evalPairing (g • f) (g • m) = g • evalPairing f m := by
   simp
 
+/-- For discrete `M`, continuous actions on `M` and `N` make the conjugation action on the
+pointwise Hom jointly continuous. The group `G` only needs continuous inversion. -/
 instance [TopologicalSpace G] [ContinuousInv G] [TopologicalSpace M] [DiscreteTopology M]
     [ContinuousSMul G M] [ContinuousSMul G N] : ContinuousSMul G (PointwiseHom G M N) where
   continuous_smul := continuous_iff.mpr fun m => by
@@ -214,13 +244,11 @@ end Action
 
 section FinitelyGenerated
 
-variable {M : Type*} [AddGroup M]
-
 /-- Finite generation of the source makes pointwise convergence into a discrete group discrete. -/
-instance [AddGroup.FG M] [DiscreteTopology N] :
+instance [AddMonoid.FG M] [DiscreteTopology N] :
     DiscreteTopology (PointwiseHom G M N) := by
   classical
-  obtain ⟨s, hs⟩ := AddGroup.exists_of_isAddFG M
+  obtain ⟨s, hs⟩ := AddMonoid.exists_of_isAddFG M
   apply discreteTopology_iff_isOpen_singleton.mpr
   intro f
   have hset : ({f} : Set (PointwiseHom G M N)) =
@@ -232,24 +260,24 @@ instance [AddGroup.FG M] [DiscreteTopology N] :
       rfl
     · intro h
       exact toInternalHom.injective (InternalHom.ext
-        (AddMonoidHom.eq_of_eqOn_dense hs h))
+        (AddMonoidHom.eq_of_eqOn_denseM hs h))
   rw [hset]
   exact isOpen_biInter_finset fun m _ =>
     (isOpen_discrete {f m}).preimage (continuous_apply m)
 
 /-- For a finitely generated source, the pointwise and discrete Hom topologies agree. -/
-def internalHomHomeomorph [AddGroup.FG M] [DiscreteTopology N] :
+def internalHomHomeomorph [AddMonoid.FG M] [DiscreteTopology N] :
     PointwiseHom G M N ≃ₜ InternalHom G M N where
   toEquiv := toInternalHom.toEquiv
   continuous_toFun := continuous_of_discreteTopology
   continuous_invFun := continuous_of_discreteTopology
 
 @[simp]
-theorem internalHomHomeomorph_apply [AddGroup.FG M] [DiscreteTopology N]
+theorem internalHomHomeomorph_apply [AddMonoid.FG M] [DiscreteTopology N]
     (f : PointwiseHom G M N) : internalHomHomeomorph f = toInternalHom f := (rfl)
 
 @[simp]
-theorem internalHomHomeomorph_symm_apply [AddGroup.FG M] [DiscreteTopology N]
+theorem internalHomHomeomorph_symm_apply [AddMonoid.FG M] [DiscreteTopology N]
     (f : InternalHom G M N) :
     (internalHomHomeomorph.symm f : PointwiseHom G M N) = toInternalHom.symm f := (rfl)
 
