@@ -115,8 +115,7 @@ theorem exists_isCompl_span_singleton (hϖ : maximalIdeal R = Ideal.span {ϖ})
     have : (Ideal.quotTorsionOfEquivSpanSingleton R M x).symm ⟨x, mem_span_singleton_self x⟩ =
         Submodule.Quotient.mk 1 := by
       rw [LinearEquiv.symm_apply_eq, Ideal.quotTorsionOfEquivSpanSingleton_apply_mk, one_smul]
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, this, liftQ_apply, LinearMap.mulRight_apply,
-      one_mul]
+    simp [φ, this, -Ideal.Quotient.mk_eq_mk]
   -- the image of `φ` is the `ϖ ^ m`-torsion of `R`
   have hrange (y : R) (hy : ϖ ^ m * y = 0) : y ∈ LinearMap.range φ := by
     obtain ⟨s, rfl⟩ := (mul_pow_eq_zero_iff_dvd hϖ hn hmk).mp (by rwa [mul_comm])
@@ -173,23 +172,17 @@ theorem nonempty_linearEquiv_of_forall_length_torsionBy_eq
   induction l using Nat.strong_induction_on generalizing M N with
   | _ l ih =>
   -- `ϖ ^ i` kills `M` exactly when it kills `N`, comparing with `ϖ ^ k = 0`
-  have hkM : IsTorsionBy R M (ϖ ^ nilpotencyClass ϖ) :=
-    fun _ ↦ by rw [pow_nilpotencyClass hn, zero_smul]
-  have hkN : IsTorsionBy R N (ϖ ^ nilpotencyClass ϖ) :=
-    fun _ ↦ by rw [pow_nilpotencyClass hn, zero_smul]
   have hMN : length R M = length R N := by
-    rw [← (isTorsionBy_iff_length_torsionBy_eq (length_ne_top hϖ hn M)).mp hkM,
-      ← (isTorsionBy_iff_length_torsionBy_eq (length_ne_top hϖ hn N)).mp hkN, h]
+    rw [← (isTorsionBy_iff_length_torsionBy_eq (length_ne_top hϖ hn M)).mp
+        hn.isTorsionBy_pow_nilpotencyClass,
+      ← (isTorsionBy_iff_length_torsionBy_eq (length_ne_top hϖ hn N)).mp
+        hn.isTorsionBy_pow_nilpotencyClass, h]
   have hiff (i : ℕ) : IsTorsionBy R M (ϖ ^ i) ↔ IsTorsionBy R N (ϖ ^ i) := by
     rw [isTorsionBy_iff_length_torsionBy_eq (length_ne_top hϖ hn M),
       isTorsionBy_iff_length_torsionBy_eq (length_ne_top hϖ hn N), h, hMN]
   by_cases hM : Subsingleton M
   · have h0 : IsTorsionBy R N (ϖ ^ 0) := (hiff 0).mp fun _ ↦ Subsingleton.elim _ _
-    have : Subsingleton N := ⟨fun a b ↦ by
-      have ha := h0 (x := a)
-      have hb := h0 (x := b)
-      rw [pow_zero, one_smul] at ha hb
-      rw [ha, hb]⟩
+    have : Subsingleton N := subsingleton_of_forall_eq 0 fun a ↦ by simpa using h0 (x := a)
     exact ⟨(LinearEquiv.ofSubsingleton M N : M ≃ₗ[R] N)⟩
   rw [not_subsingleton_iff_nontrivial] at hM
   -- the exponent `m` of `M` is also that of `N`

@@ -21,6 +21,7 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.QuotSMulTop
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # General facts about the length of a module
@@ -958,10 +959,7 @@ theorem length_torsionBy_prod (a : A) :
 theorem length_torsionBy_pi {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
     [∀ i, Module A (M i)] (a : A) :
     Module.length A (torsionBy A (∀ i, M i) a) = ∑ i, Module.length A (torsionBy A (M i) a) := by
-  -- `pi univ p` is linearly equivalent to `∀ i, p i`, through `Equiv.Set.univPi`
-  let e : pi Set.univ (fun i ↦ torsionBy A (M i) a) ≃ₗ[A] ∀ i, torsionBy A (M i) a :=
-    { Equiv.Set.univPi _ with map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  rw [torsionBy_pi, e.length_eq, Module.length_pi_of_fintype]
+  rw [torsionBy_pi, (piEquiv _).length_eq, Module.length_pi_of_fintype]
 
 /-- A module of finite length is killed by `a` exactly when its `a`-torsion has the length of the
 whole module. -/
@@ -977,8 +975,7 @@ theorem _root_.LinearEquiv.length_torsionBy_eq (e : M ≃ₗ[A] N) (a : A) :
     Module.length A (torsionBy A M a) = Module.length A (torsionBy A N a) := by
   have h : (torsionBy A M a).map (e : M →ₗ[A] N) = torsionBy A N a := by
     ext y
-    rw [map_equiv_eq_comap_symm, mem_comap, mem_torsionBy_iff, mem_torsionBy_iff,
-      LinearEquiv.coe_coe, ← map_smul, LinearEquiv.map_eq_zero_iff]
+    simp [map_equiv_eq_comap_symm, ← map_smul]
   rw [(e.submoduleMap _).length_eq, h]
 
 end TorsionBy

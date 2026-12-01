@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
@@ -102,6 +103,8 @@ submodule.
   `S`-torsion, its negation, and extracting a witness from a torsion implication.
 * `Module.isTorsion'_of_zero_mem`: every module is `S`-torsion when `0 ∈ S`.
 * `Submodule.isTorsion'_quotient_iff`: elementwise characterization of `S`-torsion quotients.
+* `IsNilpotent.isTorsionBy_pow_nilpotencyClass`: a nilpotent scalar raised to its nilpotency
+  class kills every module.
 * `IsNilpotent.exists_isTorsionBy_pow_and_pow_sub_one_smul_ne_zero`: a nilpotent scalar acting on
   a nontrivial module has an exponent `m > 0`, attained at some element.
 -/
@@ -643,6 +646,12 @@ theorem isTorsion'_quotient_iff {R N : Type*} [CommRing R] [AddCommGroup N] [Mod
     exact ⟨⟨s, hs⟩, by simpa [Submonoid.mk_smul, ← Submodule.Quotient.mk_smul] using hsy⟩
 
 end Submodule
+
+/-- A nilpotent scalar `ϖ` kills every module once raised to its nilpotency class. -/
+theorem IsNilpotent.isTorsionBy_pow_nilpotencyClass {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {ϖ : R} (hn : IsNilpotent ϖ) :
+    Module.IsTorsionBy R M (ϖ ^ nilpotencyClass ϖ) :=
+  fun _ ↦ by rw [pow_nilpotencyClass hn, zero_smul]
 
 /-- **Elements of maximal order.** If a nilpotent scalar `ϖ` acts on a nontrivial module, then for
 some `m > 0` the power `ϖ ^ m` kills the module while `ϖ ^ (m - 1)` does not kill some element. -/
