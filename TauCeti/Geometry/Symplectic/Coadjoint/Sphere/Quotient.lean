@@ -230,11 +230,11 @@ private theorem bijective_coadjointOrbitSphereMap :
       (mem_stabilizer_coadjointRepresentation_specialOrthogonalThreeDualEquiv_iff.2 ?_)
     rw [mulVec_smul, ← ofLp_coe_smul_sphere, hfix]
   · -- `ν_(r y)` lies in the coadjoint orbit of `ν_(r x₀)`, the sphere of radius `|r|`.
-    have hone (x : S²) : ofLp (x : ℝ³) ⬝ᵥ ofLp (x : ℝ³) = 1 :=
-      EuclideanSpace.toLp_mem_sphere_zero_one_iff.1 (by rw [toLp_ofLp]; exact x.property)
     have hy : r • ofLp (y : ℝ³) ⬝ᵥ r • ofLp (y : ℝ³) =
         r • ofLp (x₀ : ℝ³) ⬝ᵥ r • ofLp (x₀ : ℝ³) := by
-      simp only [smul_dotProduct, dotProduct_smul, hone]
+      simp only [smul_dotProduct, dotProduct_smul,
+        EuclideanSpace.dotProduct_ofLp_self_of_mem_sphere y.property,
+        EuclideanSpace.dotProduct_ofLp_self_of_mem_sphere x₀.property]
     obtain ⟨g, hg⟩ :=
       specialOrthogonalThreeDualEquiv_mem_range_coadjointRepresentation_iff.2 hy
     dsimp only at hg
