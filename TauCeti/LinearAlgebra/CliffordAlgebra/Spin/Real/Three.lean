@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Three
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.EvenUnitary
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.ReflectionPair
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.LowRank.Hamilton
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
 # The compact three-dimensional Spin group
@@ -259,12 +260,12 @@ private noncomputable def realThreeToWeightedSumSquaresOne :
       ext i
       fin_cases i <;> rfl)
 
+@[simp]
 private theorem realThreeToWeightedSumSquaresOne_apply (v : Fin 3 → ℝ) :
     realThreeToWeightedSumSquaresOne v = v := by
   rw [realThreeToWeightedSumSquaresOne, QuadraticMap.IsometryEquiv.trans_apply,
+    _root_.QuadraticForm.weightedSumSquaresCongr_apply,
     realCliffordFormZeroIsometryWeightedSumSquares_apply]
-  -- `QuadraticForm.weightedSumSquaresCongr` has underlying linear equivalence `LinearEquiv.refl`.
-  rfl
 
 private noncomputable def realThreeTransportedEvenEquiv :
     CliffordAlgebra.even (realCliffordForm 3 0) ≃ₐ[ℝ] ℍ[ℝ] :=
@@ -285,8 +286,7 @@ private theorem realThreeTransportedEvenEquiv_eq :
     realCliffordThreeZeroEvenEquivQuaternion
       ((CliffordAlgebra.even.ι (realCliffordForm 3 0)).bilin x y)
   rw [realThreeTransportedEvenEquiv, AlgEquiv.trans_apply,
-    CliffordAlgebra.evenEquivOfIsometry_ι, realThreeToWeightedSumSquaresOne_apply,
-    realThreeToWeightedSumSquaresOne_apply,
+    CliffordAlgebra.evenEquivOfIsometry_ι,
     CliffordAlgebra.evenHamiltonEquivWeightedSumSquaresOne_ι,
     realCliffordThreeZeroEvenEquivQuaternion_ι]
   ext <;> simp [QuaternionAlgebra.mk_mul_mk] <;> ring

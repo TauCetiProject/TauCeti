@@ -151,6 +151,17 @@ theorem realSpinLieEquivSo_apply (n : ℕ)
         (realSpinContMDiffMonoidMorphismUnitsRange n)) X) := by
   simp [realSpinLieEquivSo, lieMap_comp, realCliffordSpinToSpecialOrthogonalRangeLieMap_eq_lieMap]
 
+/-- In quadratic Clifford coordinates on native compact `Spin(n)`, the coordinate differential
+recovers `realSpinLieEquivSo`. -/
+theorem realCliffordSpinToSpecialOrthogonalCoordinateLieHom_realSpinLieEquivQuadratic (n : ℕ)
+    (X : LeftInvariantDerivation 𝓘(ℝ, realSpinLieModel n) (spinGroup (realCliffordForm n 0))) :
+    realCliffordSpinToSpecialOrthogonalCoordinateLieHom n (realSpinLieEquivQuadratic n X) =
+      realSpinLieEquivSo n X := by
+  rw [realCliffordSpinToSpecialOrthogonalCoordinateLieHom_apply, realSpinLieEquivQuadratic_apply,
+    LieEquiv.symm_apply_apply, realSpinLieEquivSo, LieEquiv.trans_apply,
+    realSpinToSpecialOrthogonalLieEquiv_apply,
+    realCliffordSpinToSpecialOrthogonalRangeLieEquiv_apply]
+
 /-- Compatibility of the quadratic-Clifford and skew-matrix Lie coordinates on native compact
 `Spin(n)`. -/
 theorem realSpinLieEquivQuadratic_eq_matrixSoEquivQuadratic_realSpinLieEquivSo (n : ℕ)
@@ -161,8 +172,8 @@ theorem realSpinLieEquivQuadratic_eq_matrixSoEquivQuadratic_realSpinLieEquivSo (
   apply EquivLike.injective (matrixSoEquivQuadratic (realCliffordForm n 0)
     (nondegenerate_realCliffordForm n 0) (realCliffordFormZeroIsometryWeightedSumSquares n)).symm
   rw [LieEquiv.symm_apply_apply,
-    symm_matrixSoEquivQuadratic_realCliffordFormZeroIsometryWeightedSumSquares]
-  simp [realSpinLieEquivSo]
+    symm_matrixSoEquivQuadratic_realCliffordFormZeroIsometryWeightedSumSquares,
+    realCliffordSpinToSpecialOrthogonalCoordinateLieHom_realSpinLieEquivQuadratic]
 
 /-- Compatibility between the `SO(n)`-coordinate inverse and the quadratic-Clifford inverse on
 native compact `Spin(n)`. -/
@@ -178,7 +189,8 @@ theorem realSpinToSpecialOrthogonalLieEquiv_symm_realCliffordSpecialOrthogonalLi
       realSpinLieEquivSo n
           ((realSpinToSpecialOrthogonalLieEquiv n).symm
             ((realCliffordSpecialOrthogonalLieEquivSo n).symm A)) = A := by
-    simp [realSpinLieEquivSo]
+    rw [realSpinLieEquivSo, LieEquiv.trans_apply, LieEquiv.apply_symm_apply,
+      LieEquiv.apply_symm_apply]
   rw [h]
   apply EquivLike.injective (matrixSoEquivQuadratic (realCliffordForm n 0)
     (nondegenerate_realCliffordForm n 0) (realCliffordFormZeroIsometryWeightedSumSquares n))
