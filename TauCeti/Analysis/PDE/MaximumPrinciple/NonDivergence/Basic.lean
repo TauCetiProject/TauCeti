@@ -112,6 +112,9 @@ compares `u` with `m + (F / λ) (exp (α d) - exp (α (⟪e, ·⟫ - s)))`, wher
 * `TauCeti.PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier`:
   the same bound for zero boundary values on the closure of a bounded domain `Ω` with
   `interior (closure Ω) = Ω`, for the operator `L u + c u` with `c ≤ 0`.
+* `TauCeti.PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto_frontier`:
+  the same bound on an open `Ω` for functions that are `C²` on `Ω` and tend to `0` at `frontier Ω`,
+  with nothing assumed of them outside `Ω`.
 
 ## References
 
@@ -127,7 +130,8 @@ namespace TauCeti
 
 namespace PDE
 
-open Matrix RealInnerProductSpace
+open Filter Matrix RealInnerProductSpace
+open scoped Topology
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -859,6 +863,54 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero
     (fun _ hy ↦ by simpa only [Pi.neg_apply, neg_mul, sub_neg_eq_add] using hL (hint ▸ hy))
     (fun _ hy ↦ by rw [hbdry (frontier_closure_subset hy), abs_zero]) hx
   rwa [zero_add, mul_div_right_comm] at h
+
+/-- **The bound on `sup |u|` for functions tending to zero at the boundary.** Let `Ω` be a bounded
+open subset of `ℝⁿ = EuclideanSpace ℝ ι` that is the interior of its closure, and let `a`, `b`, `c`
+be as in `abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier`. If
+`f` is `C²` on `Ω`, tends to `0` at every frontier point of `Ω` from inside `Ω`, and
+`|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼf + bⁱ ∂ᵢf + c f| ≤ F` on `Ω`, then
+
+`|f| ≤ (exp ((β / λ + 1) diam (closure Ω)) - 1) / λ * F` on `Ω`.
+
+Nothing is assumed of `f` outside `Ω`, and no bound on `f` or its derivatives: the zero boundary
+value bound applies to `f` cut off to zero outside `Ω`, which is continuous on `closure Ω`. -/
+theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto_frontier
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩo : IsOpen Ω) (hΩ : Bornology.IsBounded Ω)
+    (hint : interior (closure Ω) = Ω) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ} {lam β F : ℝ}
+    (hlam : 0 < lam)
+    (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0) (hβ : 0 ≤ β) (hF : 0 ≤ F)
+    (hf : ContDiffOn ℝ 2 f Ω)
+    (hL : ∀ ⦃x⦄, x ∈ Ω →
+      |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) + c x * f x| ≤ F)
+    (hbdry : ∀ ⦃z⦄, z ∈ frontier Ω → Tendsto f (𝓝[Ω] z) (𝓝 0)) :
+    ∀ ⦃x⦄, x ∈ Ω →
+      |f x| ≤ (Real.exp ((β / lam + 1) * Metric.diam (closure Ω)) - 1) / lam * F := by
+  classical
+  intro x hx
+  have hfr : ∀ ⦃z⦄, z ∈ frontier Ω → z ∉ Ω := fun _ hz ↦
+    (disjoint_frontier_iff_isOpen.2 hΩo).notMem_of_mem_left hz
+  -- `f` cut off to zero outside `Ω`, which agrees with `f` near each point of `Ω`.
+  set g := Ω.piecewise f 0
+  have hgf : ∀ ⦃y⦄, y ∈ Ω → g =ᶠ[𝓝 y] f := fun y hy ↦ by
+    filter_upwards [hΩo.mem_nhds hy] with z hz using Set.piecewise_eq_of_mem _ _ _ hz
+  have hg : ContinuousOn g (closure Ω) := by
+    refine ContinuousOn.piecewise' (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+      (hf.continuousOn.mono Set.inter_subset_right) continuousOn_const
+    · rw [Set.inter_eq_right.2 subset_closure, Set.piecewise_eq_of_notMem _ _ _ (hfr hz.2)]
+      exact hbdry hz.2
+    · rw [Set.piecewise_eq_of_notMem _ _ _ (hfr hz.2)]
+      exact tendsto_const_nhds
+  have h := abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier
+    hΩ hint hlam ha hb hc hβ hF hg
+    (fun y hy ↦ (hf.contDiffAt (hΩo.mem_nhds hy)).congr_of_eventuallyEq (hgf hy))
+    (fun y hy ↦ by
+      rw [(hgf hy).fderiv.fderiv_eq, (hgf hy).fderiv_eq, (hgf hy).eq_of_nhds]
+      exact hL hy)
+    (fun _ hy ↦ Set.piecewise_eq_of_notMem _ _ _ (hfr hy)) (subset_closure hx)
+  rwa [(hgf hx).eq_of_nhds] at h
 
 end PDE
 
