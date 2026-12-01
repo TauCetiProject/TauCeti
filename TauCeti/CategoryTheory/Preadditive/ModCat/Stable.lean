@@ -106,6 +106,14 @@ def stableFPToProjectiveStable :
   (projInMod C).factorIdeal.map _ (ofFinitelyPresented C)
     (projInMod_factorIdeal_eq_comap C).le
 
+/-- The stable comparison composed with the quotient functor is the inclusion followed by the
+ambient stable quotient. -/
+@[simp]
+theorem stableFPFunctor_comp_stableFPToProjectiveStable :
+    stableFPFunctor C ⋙ stableFPToProjectiveStable C =
+      ofFinitelyPresented C ⋙ (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor :=
+  MorphismIdeal.quotientFunctor_comp_map _ _ _ _
+
 instance : (stableFPToProjectiveStable C).Additive := by
   unfold stableFPToProjectiveStable
   infer_instance
