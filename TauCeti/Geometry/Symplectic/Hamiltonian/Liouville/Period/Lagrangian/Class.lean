@@ -30,9 +30,13 @@ the Poincaré lemma allows near every point (`TauCeti.exists_primitiveCover`). T
 (`IsLagrangianTorusFibration.sectionMapGraph_sectionMapGraph`). The classes `[α j - α i]` modulo
 the period lattice form the primitive cocycle of `s^* σ` (`TauCeti.primitiveCocycle`), the torsor
 cocycle of the local Lagrangian sections `s_i`. Its class does not depend on the choice of the
-primitives (`TauCeti.toHomology_primitiveCocycle_eq`). Informally, this class is, up to sign, the
-image of the de Rham class of `s^* σ` under `H²_dR(B) ≅ H¹(B; Z¹) → H¹(B; Z¹/Λ)`; that comparison
-is not formalized here.
+primitives (`TauCeti.toHomology_primitiveCocycle_eq`). It is the image of the class of `s^* σ` in
+`H¹(U; Z¹)` under the projection `Z¹ → Z¹/Λ` (`TauCeti.homologyMap_toHomology_primitiveCocycle`),
+and it only depends on the de Rham class of `s^* σ`
+(`TauCeti.toHomology_primitiveCocycle_eq_of_sub_mem_exactForms`); the class of `s^* σ` in
+`H¹(U; Z¹)` vanishes exactly when `s^* σ` is exact
+(`TauCeti.toHomology_primitiveCocycle_bot_eq_zero_iff`). The surjectivity of
+`H²_dR(B) → H¹(U; Z¹)` is not formalized here.
 
 **The Lagrangian class is the obstruction to a Lagrangian section**
 (`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain`,
@@ -209,24 +213,9 @@ private theorem sectionMap_sub_out_eq
     h.sectionMap hσc hs (TotalSpace.mk' (F →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv (α k) y -
       (closedFormModPresheaf.val (β k) ⟨y, hk⟩).out)) =
     h.sectionMap hσc hs (TotalSpace.mk' (F →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv (α i) y -
-      (closedFormModPresheaf.val (β i) ⟨y, hi⟩).out)) := by
-  -- The period lattices, as subgroups of the cotangent spaces of `B`.
-  let Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ) := h.periodLattice hσc
-  -- The coboundary equation on `U k ∩ U i`, at `y`.
-  have hcy : QuotientAddGroup.mk (s := Λ y) (closedFormModPresheaf.val (β i) ⟨y, hi⟩).out -
-      QuotientAddGroup.mk (s := Λ y) (closedFormModPresheaf.val (β k) ⟨y, hk⟩).out =
-      QuotientAddGroup.mk (s := Λ y) (SmoothForm.degreeOneEquiv (α i - α k) y) := by
-    rw [QuotientAddGroup.out_eq', QuotientAddGroup.out_eq',
-      ← primitiveCochain_apply _ hα k i ⟨y, hk, hi⟩]
-    -- `periodLattice` is typed over `F →L[ℝ] ℝ`, so rewriting with `hβ` in this goal is not
-    -- type-correct at reducible transparency; compose the equations instead.
-    exact (closedFormModPresheaf_d₀₁_apply J _ U β k i ⟨y, hk, hi⟩).symm.trans
-      (congrArg (closedFormModPresheaf.val (V := op (U k ⊓ U i)) · ⟨y, hk, hi⟩)
-        (congrFun (congrFun hβ k) i))
-  rw [← QuotientAddGroup.mk_sub, eq_comm, QuotientAddGroup.eq_iff_sub_mem,
-    SmoothForm.degreeOneEquiv_sub_apply, ← sub_sub_sub_comm] at hcy
-  -- `(α i - r i) - (α k - r k) ∈ Λ`.
-  exact ((h.sectionMap_mk_eq_sectionMap_mk_iff hσc hs y _ _).2 hcy).symm
+      (closedFormModPresheaf.val (β i) ⟨y, hi⟩).out)) :=
+  ((h.sectionMap_mk_eq_sectionMap_mk_iff hσc hs y _ _).2
+    (sub_mem_of_d₀₁_eq_primitiveCochain hβ hi hk)).symm
 
 omit [BoundarylessManifold J B] in
 /-- Near a point `b` of `U i`, a class `β i` of `Z¹/Λ` is the class of a one-form `γ` closed near
