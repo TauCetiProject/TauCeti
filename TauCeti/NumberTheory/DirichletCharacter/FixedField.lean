@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
+import TauCeti.NumberTheory.MulChar.Kernel
 
 /-!
 # The field cut out by a Dirichlet character
@@ -43,6 +44,13 @@ theorem cyclotomicFixedField_def :
     χ.cyclotomicFixedField L =
       fixedField (χ.toUnitHom.ker.comap (galEquivZMod n L).toMonoidHom) := (rfl)
 
+/-- An element lies in the field cut out by a character exactly when every automorphism on which
+the character is trivial fixes it. -/
+@[simp] theorem mem_cyclotomicFixedField_iff (x : L) :
+    x ∈ χ.cyclotomicFixedField L ↔ ∀ σ : L ≃ₐ[ℚ] L, χ (galEquivZMod n L σ) = 1 → σ x = x := by
+  simp only [cyclotomicFixedField, mem_fixedField_iff, Subgroup.mem_comap, MonoidHom.mem_ker,
+    MulEquiv.coe_toMonoidHom, ← Units.val_eq_one, MulChar.coe_toUnitHom]
+
 /-- The automorphisms fixing the field of a character are precisely the pullback of its kernel
 under the cyclotomic Galois isomorphism. -/
 @[simp] theorem fixingSubgroup_cyclotomicFixedField :
@@ -79,8 +87,10 @@ theorem cyclotomicFixedField_changeLevel {N : ℕ} [NeZero N] {K : Type*} [Field
   ext σ
   simp only [Subgroup.mem_comap, MonoidHom.mem_ker, MulEquiv.coe_toMonoidHom,
     changeLevel_toUnitHom, MonoidHom.comp_apply]
-  rw [← galEquivZMod_restrictNormal_apply N K L h σ]
-  rfl
+  -- `IntermediateField.map_fixingSubgroup` states the condition via `restrictNormalHom`, which
+  -- is `restrictNormal` by definition; `galEquivZMod_restrictNormal_apply` uses the latter.
+  have hσ : AlgEquiv.restrictNormalHom (F := ℚ) (K₁ := K) L σ = σ.restrictNormal L := rfl
+  rw [hσ, ← galEquivZMod_restrictNormal_apply N K L h σ]
 
 /-- The degree of the field cut out by a Dirichlet character is the size of its image on units. -/
 theorem finrank_cyclotomicFixedField_eq_natCard_range :
@@ -120,24 +130,7 @@ variable {n : ℕ} [NeZero n] {R : Type*} [CommRing R] [IsDomain R]
 /-- For a domain-valued Dirichlet character, the degree of its field is its order. -/
 @[simp] theorem finrank_cyclotomicFixedField :
     Module.finrank ℚ (χ.cyclotomicFixedField L) = orderOf χ := by
-  have : Finite χ.toUnitHom.range := .of_surjective _ χ.toUnitHom.rangeRestrict_surjective
-  rw [finrank_cyclotomicFixedField_eq_natCard_range, ← IsCyclic.exponent_eq_card]
-  apply Nat.dvd_antisymm
-  · apply Monoid.exponent_dvd_of_forall_pow_eq_one
-    rintro ⟨_, u, rfl⟩
-    apply Subtype.ext
-    have hp := congrArg (MulChar.mulEquivToUnitHom (R := ZMod n) (R' := R))
-      (pow_orderOf_eq_one χ)
-    rw [map_pow, map_one] at hp
-    exact DFunLike.congr_fun hp u
-  · apply orderOf_dvd_of_pow_eq_one
-    apply MulChar.ext
-    intro u
-    have hu := Monoid.pow_exponent_eq_one (χ.toUnitHom.rangeRestrict u)
-    simpa only [MulChar.pow_apply_coe, MulChar.one_apply_coe, SubgroupClass.coe_pow,
-      MonoidHom.coe_rangeRestrict, Units.val_pow_eq_pow_val, MulChar.coe_toUnitHom,
-      OneMemClass.coe_one, Units.val_one] using
-        congrArg (fun v : χ.toUnitHom.range ↦ ((v : Rˣ) : R)) hu
+  rw [finrank_cyclotomicFixedField_eq_natCard_range, MulChar.natCard_range_toUnitHom_of_isDomain]
 
 end Degree
 
