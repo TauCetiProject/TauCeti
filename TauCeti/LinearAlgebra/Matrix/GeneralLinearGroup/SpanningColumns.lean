@@ -80,9 +80,11 @@ theorem exists_gl_forall_row_mem_of_span {s : Set (n → K)} (h_span : ⊤ ≤ s
     ∃ U : GL n K, ∀ i : n, U.val.row i ∈ s := by
   let b : Basis n K (n → K) :=
     (Basis.ofSpan h_span).reindex (Basis.indexEquiv (Basis.ofSpan h_span) (Pi.basisFun K n))
+  have hb : ∀ i, b i ∈ s := fun i ↦
+    Basis.ofSpan_subset h_span ⟨_, (Basis.reindex_apply ..).symm⟩
   refine ⟨((Matrix.linearIndependent_row_iff_isUnit (A := Matrix.of b)).mp
       b.linearIndependent).unit, fun i ↦ ?_⟩
-  simpa only [IsUnit.unit_spec, Matrix.row_of] using Basis.ofSpan_subset h_span (by simp [b])
+  simpa only [IsUnit.unit_spec, Matrix.row_of] using hb i
 
 /-- A set `s : Set (n → K)` spans `n → K` over a division ring `K` if and only if there is an
 invertible matrix `U : GL n K` whose rows all lie in `s`. -/
