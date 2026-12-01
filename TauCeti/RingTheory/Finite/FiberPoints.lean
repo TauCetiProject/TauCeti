@@ -53,6 +53,8 @@ conjugacy classes.
 * `AlgHom.Finite.finite_setOf_comp_eq`, `AlgHom.Finite.ncard_setOf_comp_eq_le`: over a field,
   a finite map has finitely many points with values in a domain over `y`, at most the dimension
   of the fiber algebra.
+* `AlgHom.Finite.exists_finrank_quotient_map_ker_le`: a uniform dimension bound on the
+  fiber algebras over rational points.
 
 ## References
 
@@ -171,6 +173,34 @@ theorem ncard_setOf_comp_eq_le {f : A →ₐ[k] B} (hf : f.Finite) (y : A →ₐ
   have := hf.finite_quotient_map_ker y
   rw [← Nat.card_coe_set_eq]
   exact (Nat.card_congr (fiberPointsEquiv f y)).trans_le (card_algHom_le_finrank k _ Ω)
+
+/-- For a finite map of `k`-algebras, the fiber dimensions over `k`-rational points
+have a uniform upper bound. -/
+theorem exists_finrank_quotient_map_ker_le {f : A →ₐ[k] B} (hf : f.Finite) :
+    ∃ N : ℕ, ∀ y : A →ₐ[k] k,
+      finrank k (B ⧸ (RingHom.ker y).map f) ≤ N := by
+  let : Algebra A B := f.toRingHom.toAlgebra
+  have : Module.Finite A B := hf
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := B)
+  refine ⟨s.card, fun y ↦ ?_⟩
+  let J : Ideal B := (RingHom.ker y).map f
+  let q := Ideal.Quotient.mkₐ k J
+  have hcomp : q.comp f = (Algebra.ofId k (B ⧸ J)).comp y :=
+    comp_eq_ofId_comp_iff_map_ker_le.mpr (Ideal.Quotient.mkₐ_ker k J).ge
+  have hq_smul (a : A) (b : B) : q (a • b) = y a • q b := by
+    have ha : q (f.toRingHom a) = algebraMap k (B ⧸ J) (y a) := DFunLike.congr_fun hcomp a
+    rw [RingHom.smul_toAlgebra f.toRingHom, map_mul, ha, Algebra.smul_def]
+  have hspan : Submodule.span k (Set.range fun i : s ↦ q i) = ⊤ := by
+    rw [eq_top_iff]
+    rintro z -
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mkₐ_surjective k J z
+    have hb : b ∈ Submodule.span A (s : Set B) := hs.symm ▸ Submodule.mem_top
+    induction hb using Submodule.span_induction with
+    | mem b hb => exact Submodule.subset_span ⟨⟨b, hb⟩, rfl⟩
+    | zero => simp
+    | add b c _ _ hb hc => exact map_add q b c ▸ Submodule.add_mem _ hb hc
+    | smul a b _ hb => exact (hq_smul a b).symm ▸ Submodule.smul_mem _ _ hb
+  simpa using finrank_le_of_span_eq_top hspan
 
 end Finite
 
