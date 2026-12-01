@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 
 /-!
 # Pulling scalar distributions back along smooth maps of manifolds
@@ -85,6 +84,8 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_iff_chartReading`,
   `TauCeti.BundleTest.IsMicrolocallySmoothAt.chartReading`: microlocal smoothness of a scalar
   distribution is microlocal smoothness of its chart readings.
+* `TauCeti.BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading`: a covector of the
+  wave front set of a chart reading is read from a covector of the wave front set.
 * `TauCeti.BundleDistribution.chartCone`: the reading `Γ_α` of a set `Γ` of covectors in the
   preferred chart at `α`, with
   `TauCeti.BundleDistribution.waveFrontSet_chartReading_subset_chartCone`: the wave front set of
@@ -202,6 +203,26 @@ theorem IsMicrolocallySmoothAt.chartReading {T : BundleDistribution J Y ℝ (Tri
         (scalarDensityChart J α y))) :=
   (BundleDistribution.isMicrolocallySmoothAt_iff_chartReading T α hy ξ).1 h
 
+/-- **Covectors of the wave front set of a reading.** If `(c_α y, η)` lies in the wave front set of
+the reading of a scalar distribution `T` in the preferred chart `c_α`, then the covector
+`⟪η, ·⟫ ∘ D c_α(y)` at `y`, which the chart reads as `η`, lies in the wave front set of `T`. -/
+theorem mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading
+    {T : BundleDistribution J Y ℝ (Trivial Y ℝ)} {α y : Y}
+    (hy : y ∈ (scalarDensityChart J α).source) {η : E'}
+    (hη : (scalarDensityChart J α y, η) ∈ (T.chartReading α).waveFrontSet) :
+    TotalSpace.mk y (toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') (scalarDensityChart J α) y) ∈
+      waveFrontSet J T := by
+  have hread := (scalarDensityChart J α).toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv
+    (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hy η
+  obtain ⟨-, hη0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hη
+  refine mem_waveFrontSet_iff.2 ⟨fun hξ ↦ hη0 ?_, fun hT ↦ hns ?_⟩
+  · -- `hξ` says that the covector of `TotalSpace.mk y _` is zero.
+    have hξ0 : toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') (scalarDensityChart J α) y = 0 := hξ
+    rw [← hread, hξ0]
+    exact (congrArg _ (zero_comp _)).trans (map_zero _)
+  · rw [← hread]
+    exact hT.chartReading hy
+
 end TauCeti.BundleTest
 
 namespace TauCeti.BundleDistribution
@@ -289,18 +310,14 @@ of the wave front set of `T` in that chart. -/
 theorem waveFrontSet_chartReading_subset_chartCone (α : Y) :
     (T.chartReading α).waveFrontSet ⊆ chartCone J (BundleTest.waveFrontSet J T) α := by
   rintro ⟨z, ζ⟩ hp
-  obtain ⟨hz, hζ0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hp
+  have hz := (Distribution.mem_waveFrontSet_iff.1 hp).1
   obtain ⟨y, hy, rfl⟩ : ∃ y ∈ (scalarDensityChart J α).source, scalarDensityChart J α y = z :=
     ⟨_, (scalarDensityChart J α).map_target hz, (scalarDensityChart J α).right_inv hz⟩
-  -- The vector `ζ` is the reading of a covector `ξ` at `y`.
-  obtain ⟨ξ, hread⟩ := exists_toDual_symm_comp_mfderiv_symm_eq hy ζ
-  refine mem_chartCone_iff.2 ⟨⟨y, ξ⟩, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hζ0 ?_,
-    fun h ↦ hns ?_⟩, hy, Prod.ext rfl hread⟩
-  · have h0' : ξ = 0 := h0
-    rw [← hread, h0']
-    exact (congrArg _ (ContinuousLinearMap.zero_comp _)).trans (map_zero _)
-  · have h' := h.chartReading hy
-    rwa [hread] at h'
+  -- The covector `⟪ζ, ·⟫ ∘ D c_α(y)` at `y`, read in `c_α` as `ζ`, lies in the wave front set.
+  exact mem_chartCone_iff.2 ⟨_,
+    BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading hy hp, hy,
+    Prod.ext rfl ((scalarDensityChart J α).toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv
+      (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hy ζ)⟩
 
 omit [T2Space X] [T2Space Y] in
 /-- A vector of the reading of `Γ` in the preferred chart at `β`, at the image of `c_α x` under
