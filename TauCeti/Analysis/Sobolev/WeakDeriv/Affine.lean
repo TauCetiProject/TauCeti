@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 -- Private: inverse-domain `MapsTo` lemma for affine equivalences is used only in the converse.
 import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 

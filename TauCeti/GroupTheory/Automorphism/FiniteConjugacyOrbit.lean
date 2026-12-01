@@ -63,7 +63,7 @@ theorem hasFiniteConjugacyOrbitUnder_iff_exists_finite :
     refine ⟨Quotient.out '' orbit H ρ.conjugacyClass, h.image _, fun φ hφ ↦ ?_⟩
     have hmem : (ρ.comp φ.toMonoidHom).conjugacyClass ∈ orbit H ρ.conjugacyClass :=
       ⟨(⟨φ, hφ⟩ : H)⁻¹, by
-        simp [Subgroup.smul_def, MulAut.inv_symm]⟩
+        simp [Subgroup.smul_def, MulAut.inv_symm, MonoidHom.mulAut_smul_def]⟩
     refine ⟨_, ⟨_, hmem, rfl⟩, conjugacyClass_eq_iff.mp ?_⟩
     exact (ConjugacyClass.out_conjugacyClass _).symm
   · rintro ⟨S, hS, hcover⟩
@@ -72,7 +72,8 @@ theorem hasFiniteConjugacyOrbitUnder_iff_exists_finite :
     obtain ⟨σ, hσ, hk⟩ := hcover ((φ⁻¹ : H) : MulAut G) (φ⁻¹ : H).property
     exact ⟨σ, hσ, (conjugacyClass_eq_iff.mpr hk).symm.trans (by
       dsimp only
-      rw [Subgroup.smul_def, ConjugacyClass.smul_conjugacyClass, Subgroup.coe_inv, MulAut.inv_def])⟩
+      rw [Subgroup.smul_def, ConjugacyClass.smul_conjugacyClass, MonoidHom.mulAut_smul_def,
+        Subgroup.coe_inv, MulAut.inv_def])⟩
 
 /-- A conjugacy class has finite pullback orbit precisely when its stabilizer has finite index. -/
 theorem hasFiniteConjugacyOrbitUnder_iff_finiteIndex :

@@ -552,14 +552,15 @@ theorem compAffineL_ofTestFunctionₗ (μ : Measure E) [μ.IsAddHaarMeasure] (B 
     (hWU : MapsTo (fun y ↦ B.symm y + -B.symm b) W U) (k : ℕ) (φ : 𝓓(W, ℝ)) :
     compAffineL μ B b hUW k (ofTestFunctionₗ (mu := ν) (p := p) k φ) =
       ofTestFunctionₗ k (φ.compOfIsProperMap (f := fun x ↦ B x + b)
-        ((B : E →L[ℝ] E').contDiff.add contDiff_const)
-        ((B.toHomeomorph.trans (Homeomorph.addRight b)).isProperMap)
+        (B.contDiff.add contDiff_const).contDiffOn
+        (B.toHomeomorph.trans (Homeomorph.addRight b)).isProperMap
         fun _ hx ↦ by simpa using hWU hx) := by
   refine (compAffineL_eq_iff μ B b hUW k _ _).2 ?_
   filter_upwards [value_ofTestFunctionₗ_ae (mu := μ) (p := p) k _,
     (Measure.quasiMeasurePreserving_continuousLinearEquiv_add_restrict μ ν B b hUW).ae
       (value_ofTestFunctionₗ_ae (mu := ν) (p := p) k φ)] with x hx hy
-  exact hx.trans ((TestFunction.compOfIsProperMap_apply _ _ _ _ x).trans hy.symm)
+  rw [hx, hy]
+  exact congrFun (TestFunction.compOfIsProperMap_apply _ _ _ _) x
 
 /-- Pulling back an embedded test function `φ` on `W` by `compAffineEquiv` gives the embedded
 composite `φ.compOfIsProperMap`. -/
@@ -567,8 +568,8 @@ theorem compAffineEquiv_ofTestFunctionₗ (μ : Measure E) [μ.IsAddHaarMeasure]
     (b : E') (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) (φ : 𝓓(W, ℝ)) :
     compAffineEquiv (ν := ν) (p := p) μ B b hUW k (ofTestFunctionₗ k φ) =
       ofTestFunctionₗ k (φ.compOfIsProperMap (f := fun x ↦ B x + b)
-        ((B : E →L[ℝ] E').contDiff.add contDiff_const)
-        ((B.toHomeomorph.trans (Homeomorph.addRight b)).isProperMap) hUW.ge) := by
+        (B.contDiff.add contDiff_const).contDiffOn
+        (B.toHomeomorph.trans (Homeomorph.addRight b)).isProperMap hUW.ge) := by
   rw [compAffineEquiv_apply]; exact compAffineL_ofTestFunctionₗ μ B b
     (hUW ▸ mapsTo_preimage _ _) (B.toLinearEquiv.mapsTo_symm_add_neg b hUW) k φ
 

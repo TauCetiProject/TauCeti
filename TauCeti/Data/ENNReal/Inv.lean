@@ -62,6 +62,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
   dual of Mathlib's `ENNReal.le_of_forall_nnreal_lt`.
+* `ENNReal.exists_pow_lt_le_pow_succ`: a finite `t > 1` lies between consecutive natural powers
+  of `N > 1`, the natural-exponent form of Mathlib's `ENNReal.exists_mem_Ioc_zpow`.
 -/
 
 public section
@@ -323,5 +325,18 @@ theorem le_of_forall_nnreal_gt {x y : ℝ≥0∞} (h : ∀ r : ℝ≥0, y < r �
   le_of_forall_gt_imp_ge_of_dense fun b hb ↦ by
     obtain ⟨r, hyr, hrb⟩ := lt_iff_exists_nnreal_btwn.1 hb
     exact (h r hyr).trans hrb.le
+
+/-- A finite `t > 1` lies between consecutive natural powers of `N > 1`:
+`Nᵏ < t ≤ N^{k+1}` for some `k : ℕ`. This is the natural-exponent form of
+`ENNReal.exists_mem_Ioc_zpow`; Mathlib's `exists_nat_pow_near` needs an Archimedean semiring. -/
+theorem exists_pow_lt_le_pow_succ {N t : ℝ≥0∞} (hN : 1 < N) (ht : 1 < t) (htop : t ≠ ∞) :
+    ∃ k : ℕ, N ^ k < t ∧ t ≤ N ^ (k + 1) := by
+  obtain ⟨n, hlt, hle⟩ := exists_mem_Ioc_zpow (zero_lt_one.trans ht).ne' htop hN
+  -- The integer exponent is nonnegative, since `N ^ (n + 1) ≥ t > 1 = N ^ 0`.
+  have hn : 0 ≤ n := by
+    by_contra! hn
+    exact (hle.trans (zpow_le_of_le hN.le (show n + 1 ≤ 0 by omega))).not_gt (by simpa using ht)
+  lift n to ℕ using hn
+  exact ⟨n, by simpa using hlt, by simpa [← zpow_natCast] using hle⟩
 
 end ENNReal
