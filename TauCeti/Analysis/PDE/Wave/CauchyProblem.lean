@@ -624,9 +624,11 @@ in `L^r` for almost every `t ∈ [0, T]` and in `L^q([0, T]; L^r_x)` for some `1
 `‖U‖_{L^q([0, T]; L^r_x)}` finite. The sums of
 `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block` and
 `ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block` are such limits,
-by their Strichartz estimates. Let `V ∈ L¹([0, T]; L^r_x)` be a weak solution of the same Cauchy
-problem `∂ₜ²V - ΔV = ∑ⱼ Gⱼ`, `V(0) = f`, `∂ₜV(0) = g` on `[0, T)`, in the sense in which `U` is
-one (`ContDiffBump.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`), tested
+by their Strichartz estimates. Let `V : ℝ → L^r` have `t ↦ ‖V(t)‖_r` integrable on `[0, T]`, with
+each pairing `t ↦ ∫ ⟪ψ(x), V(t)(x)⟫ dx` with a Schwartz function `ψ` almost everywhere strongly
+measurable there, and let `V` be a weak solution of the same Cauchy problem `∂ₜ²V - ΔV = ∑ⱼ Gⱼ`,
+`V(0) = f`, `∂ₜV(0) = g` on `[0, T)`, in the sense in which `U` is one
+(`ContDiffBump.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`), tested
 against `θ(t) ψ(x)` for every Schwartz function `ψ` and every smooth real `θ` with
 `θ(T) = θ'(T) = 0`:
 
@@ -636,13 +638,7 @@ against `θ(t) ψ(x)` for every Schwartz function `ψ` and every smooth real `θ
 Then `V(t) = U(t)` for almost every `t ∈ [0, T]`. So the Cauchy problem with Besov data and dyadic
 forcing has exactly one weak solution in `L¹([0, T]; L^r_x)`, and in each Strichartz class
 `L^q([0, T]; L^r_x)`, `q ≥ 1`, that contains it; in particular any two limits of the series agree
-almost everywhere on `[0, T]`.
-
-The proof applies the uniqueness theorem
-`TauCeti.ae_eq_of_forall_setIntegral_deriv_deriv_smul_integral_inner_sub_eq` to `V` and `U`. Its
-measurability hypotheses hold for `U` because the pairings of `U(t)` with Schwartz functions are
-almost everywhere limits of those of the partial sums, which are continuous in time with values
-in `L²` (`TauCeti.aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub`). -/
+almost everywhere on `[0, T]`. -/
 theorem ae_eq_of_hasSum_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolution_block
     {r q : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ 1) (hq : 1 ≤ q) {γ γ' : ℝ}
     (hγ : γ ≤ (Module.finrank ℝ E : ℝ) / 2) (hγ' : γ' ≤ (Module.finrank ℝ E : ℝ) / 2)
@@ -656,7 +652,9 @@ theorem ae_eq_of_hasSum_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolutio
       ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)) r volume) q
         (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0))
     (hU : eLpNorm (fun t ↦ ‖U t‖ₑ) q (volume.restrict (Set.Icc 0 T)) ≠ ⊤)
-    {V : ℝ → Lp ℂ r (volume : Measure E)} (hV : IntegrableOn V (Set.Icc 0 T))
+    {V : ℝ → Lp ℂ r (volume : Measure E)} (hV : IntegrableOn (fun t ↦ ‖V t‖) (Set.Icc 0 T))
+    (hVm : ∀ ψ : 𝓢(E, ℂ), AEStronglyMeasurable (fun t ↦ ∫ x, ⟪ψ x, V t x⟫_ℂ)
+      (volume.restrict (Set.Icc 0 T)))
     (hVsol : ∀ (ψ : 𝓢(E, ℂ)) (θ : ℝ → ℝ), ContDiff ℝ ∞ θ → θ T = 0 → deriv θ T = 0 →
       HasSum (fun j ↦ ∫ t in Set.Icc 0 T, θ t • ⟪ψ.toLp 2, G j t⟫_ℂ)
         ((∫ t in Set.Icc 0 T, deriv (deriv θ) t • ∫ x, ⟪ψ x, V t x⟫_ℂ) -
@@ -669,8 +667,6 @@ theorem ae_eq_of_hasSum_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolutio
             (SchwartzMap.conjCLM ψ))) :
     V =ᵐ[volume.restrict (Set.Icc 0 T)] U := by
   set ρ := volume.restrict (Set.Icc (0 : ℝ) T)
-  set r' : ℝ≥0∞ := (1 - r⁻¹)⁻¹
-  have hr' : r'.HolderConjugate r := (ENNReal.HolderConjugate.inv_one_sub_inv' Fact.out).symm
   -- `t ↦ ‖U t‖_r` lies in `L^q`, hence in `L¹`, on `[0, T]`.
   have hUq : MemLp (fun t ↦ ‖U t‖ₑ) q ρ := memLp_iff.2 (lt_top_iff_ne_top.2 hU)
   have hU1 : IntegrableOn (fun t ↦ ‖U t‖) (Set.Icc 0 T) := by
@@ -681,15 +677,10 @@ theorem ae_eq_of_hasSum_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSolutio
     rw [eLpNorm_one_eq_lintegral_eNorm]
     · simp
     · exact h1.aestronglyMeasurable
-  -- The pairings of `V` are measurable, since the pairing with `ψ` is continuous on `L^r`.
-  have hVm (ψ : 𝓢(E, ℂ)) : AEStronglyMeasurable (fun t ↦ ∫ x, ⟪ψ x, V t x⟫_ℂ) ρ := by
-    have := hr'
-    exact (((ψ.memLp r' volume).innerLpCLM ℂ (q' := r)).continuous.comp_aestronglyMeasurable
-      hV.aestronglyMeasurable).congr (ae_of_all _ fun t ↦ MemLp.innerLpCLM_apply _ _)
   -- The pairings of `U` are measurable, as limits of those of the partial sums.
   have hUm := φ.aestronglyMeasurable_integral_inner_of_tendsto_sum_waveDuhamelSolution_block hT hG
     hae
-  refine ae_eq_of_forall_setIntegral_deriv_deriv_smul_integral_inner_sub_eq hr hV.norm hU1 hVm hUm
+  refine ae_eq_of_forall_setIntegral_deriv_deriv_smul_integral_inner_sub_eq hr hV hU1 hVm hUm
     fun ψ θ hθ hθT hθ'T ↦ ?_
   -- `U` is a weak solution with the same data and forcing, tested against `θ` read in `ℂ`.
   have hθd : Differentiable ℝ θ := hθ.differentiable (by simp)

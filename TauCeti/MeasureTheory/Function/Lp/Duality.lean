@@ -187,6 +187,20 @@ theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub {𝕜 H β : Type*} [RCLik
   simp_rw [← inner_sub_left]
   exact enorm_integral_inner_le (u := G i - F)
 
+/-- Hölder's inequality for the difference of the pairings with `χ` of `U(b)` and of `uᵢ(b)`, at
+almost every `b`. -/
+private theorem ae_forall_enorm_integral_inner_sub_integral_inner_le {𝕜 H β ι : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {mβ : MeasurableSpace β}
+    {ρ : Measure β} {r s : ℝ≥0∞} [r.HolderConjugate s] {χ : α → H} {U : β → α → H}
+    {u : ι → β → α → H} (hχ : MemLp χ r μ) (hU : ∀ᵐ b ∂ρ, MemLp (U b) s μ)
+    (hu : ∀ᵐ b ∂ρ, ∀ i, Integrable (fun x ↦ ⟪χ x, u i b x⟫_𝕜) μ) :
+    ∀ᵐ b ∂ρ, ∀ i, ‖∫ x, ⟪χ x, U b x⟫_𝕜 ∂μ - ∫ x, ⟪χ x, u i b x⟫_𝕜 ∂μ‖ₑ ≤
+      eLpNorm χ r μ * eLpNorm (U b - u i b) s μ := by
+  filter_upwards [hU, hu] with b hb hb' i
+  rw [← integral_sub (hχ.integrable_inner_of_holderConjugate hb) (hb' i)]
+  simp_rw [← inner_sub_right]
+  exact enorm_integral_inner_le (u := χ) (v := U b - u i b)
+
 open Filter Topology in
 /-- **Pairings with a fixed function are measurable at almost everywhere limits in `Lˢ`.** Let
 `uᵢ, U : β → α → H` be families of functions such that, along a countably generated filter,
@@ -203,16 +217,14 @@ theorem aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub {𝕜 H β ι
     (hae : ∀ᵐ b ∂ρ, Tendsto (fun i ↦ eLpNorm (U b - u i b) s μ) l (𝓝 0)) :
     AEStronglyMeasurable (fun b ↦ ∫ x, ⟪χ x, U b x⟫_𝕜 ∂μ) ρ := by
   refine aestronglyMeasurable_of_tendsto_ae l hum ?_
-  filter_upwards [hU, hu, hae] with b hb hb' hb''
+  -- Hölder's inequality in `x` bounds the pairings with `U(b) - uᵢ(b)`.
+  filter_upwards [ae_forall_enorm_integral_inner_sub_integral_inner_le hχ hU hu, hae] with b hb hb'
   rw [tendsto_iff_edist_tendsto_0]
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using ENNReal.Tendsto.const_mul hb'' (Or.inr hχ.eLpNorm_ne_top)) (fun _ ↦ zero_le)
+    (by simpa using ENNReal.Tendsto.const_mul hb' (Or.inr hχ.eLpNorm_ne_top)) (fun _ ↦ zero_le)
     fun i ↦ ?_
-  -- Hölder's inequality in `x` bounds the pairings with `U(b) - uᵢ(b)`.
-  rw [edist_comm, eDist_eq_eNorm_sub, ← integral_sub (hχ.integrable_inner_of_holderConjugate hb)
-    (hb' i)]
-  simp_rw [← inner_sub_right]
-  exact enorm_integral_inner_le (u := χ) (v := U b - u i b)
+  rw [edist_comm, eDist_eq_eNorm_sub]
+  exact hb i
 
 open Filter Topology in
 /-- **Continuity of the pairings `∫ θ(b) ∫ ⟪χ, u(b)⟫` in mixed norm.** Let `uᵢ, U : β → α → H` be
@@ -240,11 +252,8 @@ theorem tendsto_integral_mul_integral_inner_of_tendsto_eLpNorm_eLpNorm_sub {𝕜
   set w : ι → β → 𝕜 := fun i b ↦ ∫ x, ⟪χ x, u i b x⟫_𝕜 ∂μ
   have hχ' : eLpNorm χ r μ ≠ ⊤ := hχ.eLpNorm_ne_top
   -- Hölder's inequality in `x` bounds the pairings with `U(b) - uᵢ(b)`.
-  have hle : ∀ᵐ b ∂ρ, ∀ i, ‖P b - w i b‖ₑ ≤ eLpNorm χ r μ * eLpNorm (U b - u i b) s μ := by
-    filter_upwards [hU, hu] with b hb hb' i
-    rw [← integral_sub (hχ.integrable_inner_of_holderConjugate hb) (hb' i)]
-    simp_rw [← inner_sub_right]
-    exact enorm_integral_inner_le (u := χ) (v := U b - u i b)
+  have hle : ∀ᵐ b ∂ρ, ∀ i, ‖P b - w i b‖ₑ ≤ eLpNorm χ r μ * eLpNorm (U b - u i b) s μ :=
+    ae_forall_enorm_integral_inner_sub_integral_inner_le hχ hU hu
   have hP : AEStronglyMeasurable P ρ :=
     aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub hχ hU hu hum hae
   -- Hölder's inequality in `b` then bounds the pairings against `θ` by the mixed norm.

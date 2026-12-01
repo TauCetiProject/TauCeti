@@ -103,12 +103,12 @@ open Laplacian in
 @[simp]
 theorem laplacian_conjCLM {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
     [FiniteDimensional ℝ W] (φ : 𝓢(W, 𝕜)) : Δ (conjCLM φ) = conjCLM (Δ φ) := by
-  ext x
-  -- Conjugation is applied as a real-linear map.
-  have h := (φ.smooth 2).contDiffAt.laplacian_CLM_comp_left
-    (l := (RCLike.conjCLE : 𝕜 ≃L[ℝ] 𝕜).toContinuousLinearMap) (x := x)
-  have hc : ⇑(conjCLM φ) = starRingEnd 𝕜 ∘ ⇑φ := funext (conjCLM_apply φ)
-  simpa [laplacian_apply, hc] using h
+  -- Conjugation is postcomposition with a real-linear map.
+  have hc (ψ : 𝓢(W, 𝕜)) :
+      conjCLM ψ = ψ.postcompCLM (RCLike.conjCLE : 𝕜 ≃L[ℝ] 𝕜).toContinuousLinearMap := by
+    ext x
+    simp
+  rw [hc, hc, laplacian_postcompCLM (𝕜 := ℝ)]
 
 /-- **Directional derivatives of Schwartz functions commute.** -/
 theorem lineDerivOp_comm (f : 𝓢(V, F)) (v w : V) : ∂_{v} (∂_{w} f) = ∂_{w} (∂_{v} f) := by

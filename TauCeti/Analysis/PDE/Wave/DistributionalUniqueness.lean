@@ -393,16 +393,6 @@ theorem ae_integral_smul_eq_zero_of_forall_setIntegral_deriv_deriv_smul_integral
   · simpa only [Lp.toTemperedDistribution_apply] using h φ
 
 open scoped ComplexInnerProductSpace in
-/-- An `Lᵖ` function paired with a Schwartz function `φ` is its pairing with the conjugate of `φ`
-in the inner product of `ℂ`. -/
-private theorem toTemperedDistribution_apply_eq_integral_inner {r : ℝ≥0∞} [Fact (1 ≤ r)]
-    (z : Lp ℂ r (volume : Measure E)) (φ : 𝓢(E, ℂ)) :
-    (z : 𝓢'(E, ℂ)) φ = ∫ x, ⟪SchwartzMap.conjCLM φ x, z x⟫ := by
-  rw [Lp.toTemperedDistribution_apply]
-  congr 1 with x
-  rw [SchwartzMap.conjCLM_apply, RCLike.inner_apply', RCLike.conj_conj, smul_eq_mul]
-
-open scoped ComplexInnerProductSpace in
 /-- **Weak solutions of the Cauchy problem for the wave equation in `L¹_t L^r_x` are unique.**
 Let `1 < r ≤ ∞` and let `u, v : ℝ → L^r(E)` have `t ↦ ‖u(t)‖_r` and `t ↦ ‖v(t)‖_r` integrable on
 `[0, T]`, with each pairing `t ↦ ∫ ⟪ψ(x), u(t)(x)⟫ dx` and `t ↦ ∫ ⟪ψ(x), v(t)(x)⟫ dx` with a
@@ -445,14 +435,14 @@ theorem ae_eq_of_forall_setIntegral_deriv_deriv_smul_integral_inner_sub_eq {r : 
       (φ : 𝓢(E, ℂ)) : IntegrableOn (fun t ↦ (z t : 𝓢'(E, ℂ)) φ) (Icc 0 T) := by
     refine Integrable.mono' (g := fun t ↦ ‖z t‖ * ‖φ.toLp r'‖) (hz.mul_const _) ?_ ?_
     · exact (hzm (SchwartzMap.conjCLM φ)).congr (ae_of_all _ fun t ↦
-        (toTemperedDistribution_apply_eq_integral_inner (z t) φ).symm)
+        (Lp.toTemperedDistribution_apply_eq_integral_inner (z t) φ).symm)
     · exact ae_of_all _ fun t ↦ Lp.norm_toTemperedDistribution_apply_le hr' (z t) φ
   -- Against `θ`, the pairing of `u - v` is the difference of the pairings.
   have hsub (φ : 𝓢(E, ℂ)) {ϑ : ℝ → ℝ} (hϑ : Continuous ϑ) :
       ∫ t in Icc 0 T, ϑ t • ((u t : 𝓢'(E, ℂ)) - (v t : 𝓢'(E, ℂ))) φ =
         (∫ t in Icc 0 T, ϑ t • ∫ x, ⟪SchwartzMap.conjCLM φ x, u t x⟫) -
           ∫ t in Icc 0 T, ϑ t • ∫ x, ⟪SchwartzMap.conjCLM φ x, v t x⟫ := by
-    simp_rw [sub_apply, smul_sub, ← toTemperedDistribution_apply_eq_integral_inner]
+    simp_rw [sub_apply, smul_sub, ← Lp.toTemperedDistribution_apply_eq_integral_inner]
     exact integral_sub ((hint hu hum φ).continuousOn_smul hϑ.continuousOn isCompact_Icc)
       ((hint hv hvm φ).continuousOn_smul hϑ.continuousOn isCompact_Icc)
   refine Lp.ae_eq_of_forall_ae_toTemperedDistribution_apply_eq hr fun φ ↦ ?_

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 public import TauCeti.MeasureTheory.Function.Lp.One
 import Mathlib.Analysis.Normed.Operator.Extend
@@ -58,6 +59,8 @@ function by a function of temperate growth multiplies the function pointwise
   growth is its tempered distribution `Function.HasTemperateGrowth.toTemperedDistribution`.
 * `MeasureTheory.Lp.toTemperedDistribution_one`: the constant one of `L^∞` is integration
   against `μ`.
+* `MeasureTheory.Lp.toTemperedDistribution_apply_eq_integral_inner`: for complex `u`, the pairing
+  `∫ φ • u` is `∫ ⟪conj φ, u⟫` in the inner product of `ℂ`.
 * `MeasureTheory.Lp.toTemperedDistribution_injective`: an `Lᵖ` function is determined by its
   tempered distribution.
 * `MeasureTheory.Lp.exists_seq_forall_toTemperedDistribution_apply_eq_zero`: for `1 < p ≤ ∞`,
@@ -156,6 +159,15 @@ theorem toTemperedDistribution_sum {ι : Type*} (t : Finset ι) (f : ι → Lp F
     ((∑ i ∈ t, f i : Lp F p μ) : 𝓢'(E, F)) = ∑ i ∈ t, (f i : 𝓢'(E, F)) :=
   map_sum (toTemperedDistributionCLM F μ p) f t
 
+open scoped InnerProductSpace in
+/-- The tempered distribution of a complex `Lᵖ` function `u` applied to a Schwartz function `φ` is
+the pairing `∫ ⟪conj φ(x), u(x)⟫ dμ` in the inner product of `ℂ`. -/
+theorem toTemperedDistribution_apply_eq_integral_inner (u : Lp ℂ p μ) (φ : 𝓢(E, ℂ)) :
+    (u : 𝓢'(E, ℂ)) φ = ∫ x, ⟪conjCLM φ x, u x⟫_ℂ ∂μ := by
+  rw [Lp.toTemperedDistribution_apply]
+  congr 1 with x
+  rw [conjCLM_apply, RCLike.inner_apply', RCLike.conj_conj, smul_eq_mul]
+
 /-- The `Lᵖ` class of a function `f` of temperate growth is, as a tempered distribution,
 integration against `f`. -/
 theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp [SecondCountableTopology E]
@@ -253,9 +265,7 @@ theorem toTemperedDistribution_add_toTemperedDistribution_eq_iff {μ : Measure E
 
 /-- **Countably many Schwartz functions determine an `Lᵖ` function**, for `1 < p ≤ ∞`: some
 sequence `φₙ` of Schwartz functions has the property that every `u ∈ Lᵖ` whose pairings
-`∫ φₙ • u` all vanish is zero. The conjugate exponent `q` of `p` is finite, so `L^q` is separable
-and the Schwartz functions contain a sequence dense among them in `L^q`; Hölder's inequality
-passes the vanishing of the pairings from the sequence to every Schwartz function. -/
+`∫ φₙ • u` all vanish is zero. -/
 theorem exists_seq_forall_toTemperedDistribution_apply_eq_zero {μ : Measure E}
     [μ.HasTemperateGrowth] {p : ENNReal} [hp : Fact (1 ≤ p)] (hp1 : p ≠ 1) :
     ∃ φ : ℕ → 𝓢(E, ℂ), ∀ u : Lp F p μ, (∀ n, (u : 𝓢'(E, F)) (φ n) = 0) → u = 0 := by
