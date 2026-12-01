@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Geometry.Manifold.Sobolev.Smooth
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.MeasureTheory.Function.Lp.ContinuousFunctions
 
@@ -34,8 +35,11 @@ The `L²(μ)` inner product `∫ ⟪u, v⟫ dμ` is the one in which formal adjo
 isomorphism lets the formal adjoint of an operator on smooth functions act on the Hilbert space
 `H⁰(M)` of the chart partition, as needed to describe the cokernel of an elliptic operator.
 For `s ≥ 0` the space `H^s(M)` is a subspace of `L²(M, μ)` (`TauCeti.chartSobolevToLp`, injective
-by `TauCeti.chartSobolevToLp_injective`), and if `Q` is a formal adjoint of `P` for `μ`, then any
-extensions of `P` and `Q` to the Sobolev scale are adjoint for the `L²` inner product
+by `TauCeti.chartSobolevToLp_injective`). These subspaces decrease as `s` grows
+(`TauCeti.range_chartSobolevToLp_subset`), and the classes of smooth functions are exactly the
+elements of all of them (`TauCeti.exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp`). If `Q` is
+a formal adjoint of `P` for `μ`, then any extensions of `P` and `Q` to the Sobolev scale are
+adjoint for the `L²` inner product
 (`TauCeti.inner_chartSobolevToLp_eq_of_forall_integral_inner_eq`).
 
 The bounds are local, and hold in every `Lᵖ` (`TauCeti.exists_eLpNorm_cutoffPushforwardSchwartz_le`,
@@ -58,7 +62,11 @@ reading `ψᵢ · (u ∘ eᵢ⁻¹)`, supported in `K`, where it is controlled b
   bounded by the chart norm of order `0`.
 * `TauCeti.chartSobolevSpaceZeroEquivLp`: the isomorphism `H⁰(M) ≃ L²(M, μ)` extending the
   identity of smooth functions (`TauCeti.chartSobolevSpaceZeroEquivLp_toChartSobolevSpace`).
-* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`.
+* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`, a compact operator
+  for `s > 0` (`TauCeti.isCompactOperator_chartSobolevToLp`).
+* `TauCeti.range_chartSobolevToLp_subset`: the images of the `H^s(M)` in `L²(M, μ)` decrease.
+* `TauCeti.exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp`: an element of `L²(M, μ)` is
+  smooth exactly when it lies in the image of every `H^s(M)`, `s ≥ 0`.
 * `TauCeti.inner_chartSobolevToLp_eq_of_forall_integral_inner_eq`: extensions of formally adjoint
   operators are adjoint in `L²(μ)`.
 
@@ -312,11 +320,60 @@ theorem chartSobolevToLp_zero :
   rw [chartSobolevToLp, chartSobolevInclusion_self, ContinuousLinearMap.one_def,
     ContinuousLinearMap.comp_id]
 
+/-- `TauCeti.chartSobolevToLp` is compatible with the inclusions: for `0 ≤ r ≤ s`, the image in
+`L²(M, μ)` of the inclusion in `H^r(M)` of `x ∈ H^s(M)` is the image of `x`. -/
+@[simp]
+theorem chartSobolevToLp_chartSobolevInclusion {r s : ℝ} (hr : 0 ≤ r) (h : r ≤ s)
+    (x : chartSobolevSpace he ψ s) :
+    chartSobolevToLp μ he ψ hμ hψ hr (chartSobolevInclusion he ψ h x) =
+      chartSobolevToLp μ he ψ hμ hψ (hr.trans h) x := by
+  rw [chartSobolevToLp_apply, chartSobolevToLp_apply,
+    chartSobolevInclusion_chartSobolevInclusion_apply]
+
 /-- For `s ≥ 0`, an element of `H^s(M)` is determined by its image in `L²(M, μ)`. -/
 theorem chartSobolevToLp_injective {s : ℝ} (hs : 0 ≤ s) :
     Function.Injective (chartSobolevToLp μ he ψ hμ hψ hs) :=
   (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).injective.comp
     (chartSobolevInclusion_injective he ψ hs)
+
+/-- **The Sobolev spaces are nested in `L²`.** For `0 ≤ s ≤ t`, the image of `H^t(M)` in
+`L²(M, μ)` is contained in that of `H^s(M)`. -/
+theorem range_chartSobolevToLp_subset {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
+    range (chartSobolevToLp μ he ψ hμ hψ (hs.trans hst)) ⊆
+      range (chartSobolevToLp μ he ψ hμ hψ hs) := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨chartSobolevInclusion he ψ hst x, chartSobolevToLp_chartSobolevInclusion ..⟩
+
+/-- Equal Sobolev orders have equal images in `L²(M, μ)`, for orders that are equal but not
+definitionally so, such as `t + 0 * m` and `t`. -/
+theorem range_chartSobolevToLp_congr {s s' : ℝ} (h : s = s') (hs : 0 ≤ s) (hs' : 0 ≤ s') :
+    range (chartSobolevToLp μ he ψ hμ hψ hs) = range (chartSobolevToLp μ he ψ hμ hψ hs') := by
+  subst h
+  rfl
+
+/-- **Smooth functions are the elements of every Sobolev space.** An element of `L²(M, μ)` is the
+class of a smooth function exactly when it lies in the image of `H^s(M)` for every `s ≥ 0`. -/
+theorem exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp (f : Lp ℂ 2 μ) :
+    (∃ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) = f) ↔
+      ∀ s (hs : 0 ≤ s), f ∈ range (chartSobolevToLp μ he ψ hμ hψ hs) := by
+  refine ⟨fun ⟨u, hu⟩ s hs ↦ ⟨toChartSobolevSpace he ψ s u, by
+    rw [chartSobolevToLp_toChartSobolevSpace, hu]⟩, fun h ↦ ?_⟩
+  -- The element `x` of `H⁰(M)` of `f` lies in the image of every `H^s(M)`, so it is smooth.
+  set x := (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm f with hx
+  obtain ⟨u, hu⟩ := (mem_range_toChartSobolevSpace_iff he ψ hψ x).2 fun s hs ↦ by
+    obtain ⟨y, hy⟩ := h s hs
+    refine ⟨y, (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).injective ?_⟩
+    rw [← chartSobolevToLp_apply, hy, hx, ContinuousLinearEquiv.apply_symm_apply]
+  refine ⟨u, ?_⟩
+  rw [← chartSobolevSpaceZeroEquivLp_toChartSobolevSpace he ψ hμ hψ, hu, hx,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **The Rellich theorem in `L²`.** For `s > 0`, the inclusion `H^s(M) ⊆ L²(M, μ)` is a compact
+operator. -/
+theorem isCompactOperator_chartSobolevToLp {s : ℝ} (hs : 0 < s) :
+    IsCompactOperator (chartSobolevToLp μ he ψ hμ hψ hs.le) :=
+  (isCompactOperator_chartSobolevInclusion he ψ hs).clm_comp _
 
 /-- **Formal adjoints are adjoint in `L²`.** Let `Q` be a formal adjoint of `P` for `μ`:
 `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for all smooth `u`, `v`. If `A : H^s(M) → H^t(M)` and

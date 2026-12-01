@@ -19,6 +19,8 @@ separately is not stated there.
 
 ## Main results
 
+* `Real.tanPartialHomeomorph_source`, `Real.tanPartialHomeomorph_target`: the source
+  `Ioo (-(π / 2)) (π / 2)` and target `univ` of Mathlib's `Real.tanPartialHomeomorph`.
 * `Real.abs_arctan_lt_pi_div_two`: `|arctan x| < π / 2`, the two bounds of `Real.arctan_mem_Ioo`
   in absolute-value form, as used to dominate integrals of `arctan`.
 * `Real.abs_arctan_sub_self_le`: `|arctan x - x| ≤ |x| ^ 3`, the cubic remainder of the first-order
@@ -39,6 +41,15 @@ open Complex Filter
 open scoped Real Topology
 
 namespace Real
+
+/-- The source of `Real.tanPartialHomeomorph` is `Ioo (-(π / 2)) (π / 2)`. -/
+@[simp] theorem tanPartialHomeomorph_source :
+    tanPartialHomeomorph.source = Set.Ioo (-(π / 2)) (π / 2) :=
+  rfl
+
+/-- The target of `Real.tanPartialHomeomorph` is `univ`. -/
+@[simp] theorem tanPartialHomeomorph_target : tanPartialHomeomorph.target = Set.univ :=
+  rfl
 
 /-- The arctangent is bounded in absolute value by `π / 2`. -/
 theorem abs_arctan_lt_pi_div_two (x : ℝ) : |arctan x| < π / 2 :=

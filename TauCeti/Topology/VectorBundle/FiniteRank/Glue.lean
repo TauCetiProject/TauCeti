@@ -70,11 +70,11 @@ variable {Φ : P ⟶ Q} (D : GluingData Φ) {i j k k' x : B}
 
 /-- Coordinates of `P` read as coordinates of `Q` by reindexing along the rank equality. -/
 def rankEquiv : (Fin P.rank → 𝕜) ≃L[𝕜] (Fin Q.rank → 𝕜) :=
-  ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ ↦ 𝕜) (finCongr D.rank_eq)
+  rankCongr 𝕜 D.rank_eq
 
 @[simp] theorem rankEquiv_apply (v : Fin P.rank → 𝕜) (l : Fin Q.rank) :
-    D.rankEquiv v l = v (Fin.cast D.rank_eq.symm l) := by
-  simp [rankEquiv, ContinuousLinearEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
+    D.rankEquiv v l = v (Fin.cast D.rank_eq.symm l) :=
+  rankCongr_apply 𝕜 D.rank_eq v l
 
 /-- Reindexing back and then forward is the identity, in the form composed with a further map. -/
 @[simp] theorem rankEquiv_symm_comp_rankEquiv_comp {m : ℕ}
