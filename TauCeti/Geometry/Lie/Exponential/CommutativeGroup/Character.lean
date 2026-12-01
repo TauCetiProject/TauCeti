@@ -384,7 +384,8 @@ Lie algebra of the circle with `ℝ`. -/
 theorem lieWeight_id_circle :
     lieWeight (I := 𝓡 1) (ContinuousMonoidHom.id Circle) = circleLieAlgebraEquiv.toLinearMap :=
   (eq_lieWeight fun X ↦ by
-    rw [coe_id, id_eq, LinearEquiv.coe_toLinearMap, ← lieExp_circle, LinearEquiv.symm_apply_apply]).symm
+    rw [coe_id, id_eq, LinearEquiv.coe_toLinearMap, ← lieExp_circle,
+        LinearEquiv.symm_apply_apply]).symm
 
 /-- **The degree of a circle endomorphism is its weight at the generator**: a continuous
 endomorphism `f` of the circle is `z ↦ z ^ n` exactly when its weight at the generator of

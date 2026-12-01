@@ -389,7 +389,7 @@ theorem planarTwoFormCoeff_apply_eq_zero_iff {U : Opens ℂ} {F : Type*}
     ext v
     rw [RoughForm.wedgeWith_ofFunction_mpullback_apply, h]
     simp
-  · simp only [planarTwoFormCoeff_apply, h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  · simp only [planarTwoFormCoeff_apply, h, FunLike.coe_zero, Pi.zero_apply]
 
 /-- Evaluating `(h dz ∧ dbar z)` at the positive coordinate frame gives `-2i • h`. -/
 @[simp]

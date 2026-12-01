@@ -366,7 +366,7 @@ theorem exteriorCovariantDerivativeTwo_curvatureForm [FiniteDimensional ℝ F] :
     exteriorTwoAlternating_apply, exteriorTwoValue, hΩ,
     ← cov.derivCurvatureTensorCLM_eq_hom covT x, derivCurvatureTensorCLM_apply,
     curvatureTensorCLM_apply, Pi.zero_apply,
-    Submodule.coe_zero, FunLike.coe_zero, zero_apply, add_apply]
+    Submodule.coe_zero, zero_apply, add_apply]
   have h := congrArg (fun A ↦ A s)
     (cov.derivCurvatureTensor_cyclic_eq_neg_torsion covT x (v 0) (v 1) (v 2))
   simp only [LinearMap.add_apply, LinearMap.neg_apply] at h

@@ -280,8 +280,8 @@ def extendByZero {U W : Opens M} (h : U ≤ W) :
       simp only [Category.assoc, compactlySupportedDeRhamComplex_d, Iso.inv_hom_id_assoc,
         Iso.inv_hom_id, Category.comp_id, compactlySupportedDeRhamComplex_d_assoc]
       ext φ : 2
-      simpa using compactlySupportedForms.mextDerivₗ_extendByZero h k
-        ((compactlySupportedDeRhamComplexXIso I k).hom φ)
+      simpa using (compactlySupportedForms.mextDerivₗ_extendByZero h k
+        ((compactlySupportedDeRhamComplexXIso I k).hom φ)).symm
 
 /-- Under the canonical identifications of the objects, the cochain map is extension by zero of
 compactly supported forms. -/

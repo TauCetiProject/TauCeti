@@ -305,7 +305,7 @@ theorem norm_liftSmooth_le {F : Type*} [SeminormedAddCommGroup F] [NormedSpace �
 private def preToLp : PreSobolevH1 I M →L[ℝ] Lp ℝ 2 (riemannianVolume I M) :=
   LinearMap.mkContinuous
     ((ContinuousMap.toLp 2 (riemannianVolume I M) ℝ).toLinearMap ∘ₗ
-      { toFun u := (ofPreSobolevH1 u : C(M, ℝ))
+      { toFun u := (ContinuousMap.ofClass (ofPreSobolevH1 u))
         map_add' _ _ := rfl
         map_smul' _ _ := rfl })
     1 fun u ↦ by
@@ -317,7 +317,7 @@ private def preToLp : PreSobolevH1 I M →L[ℝ] Lp ℝ 2 (riemannianVolume I M)
       exact le_add_of_nonneg_right (integral_nonneg fun x ↦ real_inner_self_nonneg)
 
 private theorem preToLp_toPreSobolevH1 (u : C^∞⟮I, M; ℝ⟯) :
-    preToLp (toPreSobolevH1 u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (u : C(M, ℝ)) :=
+    preToLp (toPreSobolevH1 u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass u) :=
   (rfl)
 
 /-- The **value** of an element of `H¹(M)` in `L²(M)`: the continuous extension of the inclusion
@@ -328,7 +328,7 @@ def toLp : SobolevH1 I M →L[ℝ] Lp ℝ 2 (riemannianVolume I M) :=
 /-- The value of a smooth function in `L²(M)` is its class. -/
 @[simp]
 theorem toLp_ofSmooth (u : C^∞⟮I, M; ℝ⟯) :
-    toLp (ofSmooth u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (u : C(M, ℝ)) := by
+    toLp (ofSmooth u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass u) := by
   rw [toLp, ofSmooth_apply, ContinuousLinearMap.fromCompletion_apply_coe,
     preToLp_toPreSobolevH1]
 
@@ -342,7 +342,7 @@ theorem toLp_ofSmooth_ae_eq (u : C^∞⟮I, M; ℝ⟯) :
 have the same class in `L²(M)`, hence agree, since the Riemannian volume charges every nonempty open
 set. -/
 theorem ofSmooth_injective : Function.Injective (ofSmooth (I := I) (M := M)) := fun u v huv ↦ by
-  have h : (u : C(M, ℝ)) = v := ContinuousMap.toLp_injective (p := 2) (𝕜 := ℝ)
+  have h : (ContinuousMap.ofClass u) = v := ContinuousMap.toLp_injective (p := 2) (𝕜 := ℝ)
     (riemannianVolume I M) (by simpa only [toLp_ofSmooth] using congrArg toLp huv)
   exact ContMDiffMap.ext fun x ↦ DFunLike.congr_fun h x
 

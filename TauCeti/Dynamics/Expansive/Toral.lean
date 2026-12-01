@@ -128,9 +128,9 @@ theorem exists_isExpansive_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit
   set g := (A⁻¹.map ((↑) : ℤ → ℝ)).toLin'
   -- For `det A = ±1`, the real matrices of `A` and `A⁻¹` give mutually inverse linear maps.
   have hfg : f * g = 1 := by
-    rw [Module.End.mul_eq_comp, ← Matrix.toLin'_mul]
+    rw [Module.End.mul_eq_comp, show f ∘ₗ g = _ from (Matrix.mulVecLin_mul _ _).symm]
     simp only [← Int.coe_castRingHom, ← Matrix.map_mul, A.mul_nonsing_inv hA, Matrix.map_one,
-      map_zero, map_one, Matrix.toLin'_one, Module.End.one_eq_id]
+      map_zero, map_one, Matrix.mulVecLin_one, Module.End.one_eq_id]
   obtain ⟨δ, hδ, hδA, hδB⟩ := exists_pos_mul_lt_half
     (norm_nonneg (LinearMap.toContinuousLinearMap (f ^ 1)))
     (norm_nonneg (LinearMap.toContinuousLinearMap (g ^ 1)))
@@ -156,7 +156,7 @@ theorem exists_isExpansive_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit
     (by rwa [hv])
   simp only [pow_one] at hfv hgv
   have hzero : v = 0 := LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic hfg
-    (by rwa [Matrix.charpoly_toLin']) hfv hgv
+    (by rwa [show f.charpoly = _ from Matrix.charpoly_mulVecLin _]) hfv hgv
   refine hxy (sub_eq_zero.1 ?_)
   rw [← hv, hzero]
   funext _

@@ -67,13 +67,13 @@ def deRhamIntegration : deRhamComplex I M ⟶
       ext φ
       -- The objects of the Hom complex are morphism modules; expose their precomposition
       -- differential and the degreewise linear map to compare them with Stokes.
-      change _ ≫ integrationCochain (((deRhamComplexXIso I k).hom φ).val) =
-        smoothFormIntegration I M (k + 1)
-          ((deRhamComplexXIso I (k + 1)).hom ((deRhamComplex I M).d k (k + 1) φ))
+      change smoothFormIntegration I M (k + 1)
+          ((deRhamComplexXIso I (k + 1)).hom ((deRhamComplex I M).d k (k + 1) φ)) =
+        _ ≫ integrationCochain (((deRhamComplexXIso I k).hom φ).val)
       rw [deRhamComplex_d_apply, Iso.inv_hom_id_apply, smoothFormIntegration_apply,
         mextDerivₗ_apply]
-      exact d_comp_integrationCochain
-        (((deRhamComplexXIso I k).hom φ).isSmoothForm.of_le (by simp))
+      exact (d_comp_integrationCochain
+        (((deRhamComplexXIso I k).hom φ).isSmoothForm.of_le (by simp))).symm
 
 /-- The degreewise integration map, evaluated on a form through the canonical identification
 of the de Rham complex, is its integration cochain. -/

@@ -167,7 +167,7 @@ theorem hom_eq_zero_iff_isClosed_and_nijenhuis_eq_zero
     intro v
     let w := cov.hom cov J.toEndomorphism x u v
     have h := J.two_inner_hom_eq_nijenhuis_add_mextDeriv_sub hJ ht hm x u v w
-    simp only [hc x, hn,
+    simp only [hc x, hn, Pi.zero_apply,
       zero_apply, inner_zero_left, add_zero, sub_zero] at h
     suffices inner ℝ w w = 0 by simpa only [zero_apply] using
       (inner_self_eq_zero.mp this)
