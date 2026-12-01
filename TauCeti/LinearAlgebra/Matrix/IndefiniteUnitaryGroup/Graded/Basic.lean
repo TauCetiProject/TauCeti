@@ -431,6 +431,34 @@ theorem isUnit_det_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
 
 end Gram
 
+section Degree
+
+variable [Fintype X] [DecidableEq X] [Ring R]
+
+/-- Multiplication by the graded Gram matrix converts degree raising into a vanishing
+condition symmetric in the two indices. -/
+theorem raisesDegree_iff_gradedGram_mul_apply_eq_zero {d : ℤ} {N N' : R} (hN : N' * N = 1)
+    (A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) :
+    RaisesDegree (gradedGrade X s) d A ↔ ∀ i j,
+      -d < gradedGrade X s i + gradedGrade X s j → (gradedGram X s N * A) i j = 0 := by
+  refine ⟨fun h i j hij ↦ ?_, fun h ↦ raisesDegree_iff.2 fun i j hij ↦ ?_⟩
+  · rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    by_cases hk : gradedGrade X s i + gradedGrade X s k = 0
+    · rw [h.apply_eq_zero (r := k) (s := j) (by omega), mul_zero]
+    · rw [gradedGram_apply_eq_zero_of_add_ne_zero N hk, zero_mul]
+  · by_contra hd
+    have heq : gradedGram X s N' * (gradedGram X s N * A) = A := by
+      rw [← Matrix.mul_assoc, gradedGram_mul_gradedGram hN, Matrix.one_mul]
+    apply hij
+    rw [← heq, Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    by_cases hk : gradedGrade X s i + gradedGrade X s k = 0
+    · rw [h k j (by omega), mul_zero]
+    · rw [gradedGram_apply_eq_zero_of_add_ne_zero N' hk, zero_mul]
+
+end Degree
+
 /-! ### Even strings -/
 
 section Even
