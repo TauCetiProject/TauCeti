@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.SerreWeight
 
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Zify
 import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.Basic
 
@@ -212,9 +213,10 @@ theorem addOrderOf_ratioExponent_niveauOne (hp : 2 ≤ p) {a b : ℕ} {hab : a �
   have hcast : (niveauOne a b hab hb).ratioExponent = (((b - a) * (p + 1) : ℕ) :
       ZMod (p ^ 2 - 1)) := by
     simp [Nat.cast_sub hab]
-  rw [hcast, ZMod.addOrderOf_coe _ (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow two_ne_zero hp)),
-    Nat.sq_sub_sq p 1, mul_comm (p + 1), Nat.gcd_mul_right,
-    Nat.mul_div_mul_right _ _ (Nat.succ_pos p)]
+  have hmod : p ^ 2 - 1 = (p - 1) * (p + 1) := by
+    zify [Nat.one_le_pow 2 p (by omega), (by omega : 1 ≤ p)]
+    ring
+  rw [hcast, hmod, ZMod.addOrderOf_natCast_mul _ (by omega) (by omega)]
 
 /-- On tame data of niveau two with exponents `(a, b)`, the projective image of inertia has order
 `(p + 1) / gcd(p + 1, b - a)`. -/
@@ -223,9 +225,10 @@ theorem addOrderOf_ratioExponent_niveauTwo {a b : ℕ} {hab : a < b} {hb : b ≤
   have hcast : (niveauTwo a b hab hb).ratioExponent = (((b - a) * (p - 1) : ℕ) :
       ZMod (p ^ 2 - 1)) := by
     simp [Nat.cast_sub hab.le, Nat.cast_sub (show 1 ≤ p by omega)]
-  rw [hcast, ZMod.addOrderOf_coe _ (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow two_ne_zero
-    (by omega))), Nat.sq_sub_sq p 1, Nat.gcd_mul_right,
-    Nat.mul_div_mul_right _ _ (by omega : 0 < p - 1)]
+  have hmod : p ^ 2 - 1 = (p + 1) * (p - 1) := by
+    zify [Nat.one_le_pow 2 p (by omega), (by omega : 1 ≤ p)]
+    ring
+  rw [hcast, hmod, ZMod.addOrderOf_natCast_mul _ (by omega) (by omega)]
 
 /-- On tame data of niveau one, the projective image of inertia has order two exactly when the
 exponents differ by `(p - 1) / 2`. -/

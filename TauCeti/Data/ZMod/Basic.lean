@@ -20,6 +20,8 @@ public import Mathlib.GroupTheory.Perm.Fin
   (`sign_finRotate`); the proof transports that along `ZMod.finEquiv`.
 * `ZMod.natCast_pow_eq_one`: for `0 < n`, the residue of `n` modulo `n ^ k - 1` is a `k`-th root
   of unity, a specialisation of `ZMod.natCast_self` to the modulus `n ^ k - 1`.
+* `ZMod.addOrderOf_natCast_mul`: cancelling a common factor `n` from the residue and the
+  modulus, `c * n` has additive order `m / gcd (m, c)` modulo `m * n`.
 -/
 
 public section
@@ -44,5 +46,12 @@ theorem sign_addRight_one (n : ℕ) [NeZero n] :
 theorem natCast_pow_eq_one {n : ℕ} (hn : 0 < n) (k : ℕ) : (n : ZMod (n ^ k - 1)) ^ k = 1 := by
   have h := natCast_self (n ^ k - 1)
   rwa [Nat.cast_sub (Nat.one_le_pow k n hn), Nat.cast_pow, Nat.cast_one, sub_eq_zero] at h
+
+/-- Cancelling a common factor `n` from the residue and the modulus in `ZMod.addOrderOf_coe`, the
+residue of `c * n` modulo `m * n` has additive order `m / gcd (m, c)`. -/
+theorem addOrderOf_natCast_mul (c : ℕ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    addOrderOf ((c * n : ℕ) : ZMod (m * n)) = m / m.gcd c := by
+  rw [addOrderOf_coe _ (mul_ne_zero hm hn), Nat.gcd_mul_right,
+    Nat.mul_div_mul_right _ _ (Nat.pos_of_ne_zero hn)]
 
 end ZMod
