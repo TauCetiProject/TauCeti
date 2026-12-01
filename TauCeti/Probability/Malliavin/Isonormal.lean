@@ -165,8 +165,8 @@ theorem ae_eq_add (hW : IsIsonormal W P) (a b : ℝ) (h g : H) :
       (b • (hW.memLp_two g).toLp (W g)), Lp.coeFn_smul a ((hW.memLp_two h).toLp (W h)),
     Lp.coeFn_smul b ((hW.memLp_two g).toLp (W g)), hae.eventuallyEq] with
     ω h₁ h₂ h₃ h₄ h₅ h₆ h₇
-  rw [← h₁, h₇, h₄, Pi.add_apply, h₅, h₆, Pi.smul_apply, Pi.smul_apply, h₂, h₃, smul_eq_mul,
-    smul_eq_mul]
+  rw [← h₁, h₇, h₄, Pi.add_apply, h₅, h₆]
+  simp [h₂, h₃]
 
 /-- **Independence.** `W h` and `W g` are independent exactly when `h` and `g` are orthogonal. -/
 theorem indepFun_iff (hW : IsIsonormal W P) (h g : H) :
@@ -184,9 +184,17 @@ theorem isIsonormal_inner_stdGaussian {E : Type*} [NormedAddCommGroup E] [InnerP
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     IsIsonormal (fun h x : E ↦ ⟪h, x⟫) (stdGaussian E) where
   measurable h := (continuous_const.inner continuous_id).measurable
-  isGaussianProcess := ⟨fun I ↦ IsGaussian.hasGaussianLaw_id.map
-    (ContinuousLinearMap.pi fun i : I ↦ innerSL ℝ (i : E))⟩
-  integral_eq_zero h := integral_strongDual_stdGaussian (innerSL ℝ h)
+  isGaussianProcess := ⟨fun I ↦ by
+    -- The restriction of the coordinates to `I` is the continuous linear map
+    -- `ContinuousLinearMap.pi fun i ↦ innerSL ℝ i` applied to the identity.
+    have hI : (fun x : E ↦ I.restrict fun h ↦ ⟪h, x⟫) =
+        ⇑(ContinuousLinearMap.pi fun i : I ↦ innerSL ℝ (i : E)) := by
+      ext x i
+      simp [ContinuousLinearMap.pi_apply, innerSL_apply_apply]
+    rw [hI]
+    exact IsGaussian.hasGaussianLaw_id.map _⟩
+  integral_eq_zero h := by
+    simpa [innerSL_apply_apply] using integral_strongDual_stdGaussian (innerSL ℝ h)
   integral_mul h g := by
     have h2 : MemLp id 2 (stdGaussian E) := IsGaussian.memLp_two_id
     have := covarianceBilin_apply h2 h g

@@ -97,9 +97,7 @@ theorem map_smul_add_smul_of_inner_map_map (hg : ∀ z w, ⟪g z, g w⟫ = ⟪z,
   have h : ⟪g (a • z + b • w) - a • g z - b • g w, g (a • z + b • w) - a • g z - b • g w⟫ =
       ⟪(a • z + b • w) - a • z - b • w, (a • z + b • w) - a • z - b • w⟫ := by
     simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right, hg]
-  rw [add_sub_cancel_left, sub_self, inner_zero_left, inner_self_eq_zero, sub_sub,
-    sub_eq_zero] at h
-  exact h
+  simpa [sub_sub, sub_eq_zero] using h
 
 end Linear
 
