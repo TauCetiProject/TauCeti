@@ -44,7 +44,7 @@ that also applies without discreteness. The finite sums are
 
 * `PositiveLinearMap.addContentEquiv_symm_apply_indicator`: the functional associated to a content
   `ν` takes the value `ν s` at the characteristic function of `s`.
-* `LinearMap.toAddContent_comp_compContinuousCLM` and
+* `LinearMap.toAddContent_comp_compContinuousₗ` and
   `PositiveLinearMap.addContentEquiv_symm_mapNonneg` (pointwise:
   `PositiveLinearMap.addContentEquiv_symm_mapNonneg_apply`): the correspondence is natural,
   precomposition with a map `r` of discrete spaces matching the pushforward of contents along `r`.
@@ -270,9 +270,9 @@ variable {X Y : Type*} [TopologicalSpace X] [DiscreteTopology X] [TopologicalSpa
 /-- Precomposing a functional with a map `r` of discrete spaces pushes its content forward
 along `r`. -/
 @[simp]
-theorem LinearMap.toAddContent_comp_compContinuousCLM (m : (X →ᵇ ℝ) →ₗ[ℝ] ℝ) (r : X → Y) :
-    (m ∘ₗ (BoundedContinuousFunction.compContinuousCLM ℝ ℝ
-        ⟨r, continuous_of_discreteTopology⟩).toLinearMap).toAddContent =
+theorem LinearMap.toAddContent_comp_compContinuousₗ (m : (X →ᵇ ℝ) →ₗ[ℝ] ℝ) (r : X → Y) :
+    (m ∘ₗ BoundedContinuousFunction.compContinuousₗ ℝ ℝ
+        ⟨r, continuous_of_discreteTopology⟩).toAddContent =
       m.toAddContent.map r fun _ _ => mem_univ _ := by
   ext s
   simp
@@ -317,7 +317,7 @@ theorem forall_apply_compContinuous_smul_iff_toAddContent_smul
   rw [← AddContent.forall_map_smul_eq_iff]
   refine ⟨fun h γ => ?_, fun h γ f => ?_⟩
   · -- The content of `f ↦ m (f (γ • ·))` is the pushforward along `γ • ·`.
-    rw [← LinearMap.toAddContent_comp_compContinuousCLM]
+    rw [← LinearMap.toAddContent_comp_compContinuousₗ]
     congr 1
     ext f
     simpa using h γ⁻¹ f

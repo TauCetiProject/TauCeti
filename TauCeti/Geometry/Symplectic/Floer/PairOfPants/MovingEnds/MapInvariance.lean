@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.Convex.Segment
-import TauCeti.Analysis.Fredholm.ContinuousFamily
-import TauCeti.Analysis.Fredholm.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 
 /-!
@@ -52,8 +50,9 @@ and on `Σ_2` they are jointly continuous in `(ν, z)`
 `D_{u_ν}` depend continuously on `ν` in the operator norm
 (`TauCeti.SymplecticForm.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`), and along
 a continuous family of operators with finite-dimensional kernel and closed range the Fredholm
-property and the index are constant (`Continuous.isFredholm_iff_of_preconnectedSpace`,
-`Continuous.index_eq_of_preconnectedSpace`).
+property and the index are constant
+(`isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub`, in the same
+namespace).
 
 The target is a symplectic vector space.
 
@@ -320,18 +319,13 @@ private theorem isFredholm_iff_and_index_eq_of_movingEnds_map
   -- The operators form a continuous family from `u` at `ν = 0` to `u'` at `ν = 1`, with
   -- finite-dimensional kernels and closed ranges.
   have hρ := isWeight_movingEndsWeight c
-  have hT := ω.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub
+  exact ω.isFredholm_floerConformalSobolevOperator_iff_and_index_eq_of_add_projIcc_smul_sub
     hρ.isOpen.measurableSet (isCompact_preimage_puncturedSphereTruncation c a 2)
     (fun z hz ↦ hJ z (hKU hz)) (fun z hz ↦ hKs z (hKU hz)) (fun z hz ↦ hKt z (hKU hz))
     (fun z hz ↦ hu z (hKU hz)) (fun z hz ↦ hu' z (hKU hz))
     (fun z hz ↦ hρ.continuousOn.continuousAt (hρ.isOpen.mem_nhds (hKU hz)))
-    (fun z hz ↦ hρ.pos z (hKU hz)) hu'E fun ν ↦ (hfam ν).2.2
-  have hFred := hT.isFredholm_iff_of_preconnectedSpace (fun ν ↦ (hfam ν).1) fun ν ↦ (hfam ν).2.1
-  have h0 : u + (projIcc 0 1 zero_le_one (0 : ℝ) : ℝ) • (u' - u) = u := by simp
-  have h1 : u + (projIcc 0 1 zero_le_one (1 : ℝ) : ℝ) • (u' - u) = u' := by simp
-  refine ⟨by simpa only [h0, h1] using hFred 1 0, fun h ↦ ?_⟩
-  have := hT.index_eq_of_preconnectedSpace (fun ν ↦ (hFred ν 0).2 (by rwa [h0])) 1 0
-  rwa [h0, h1] at this
+    (fun z hz ↦ hρ.pos z (hKU hz)) hu'E (fun ν ↦ (hfam ν).2.2) (fun ν ↦ (hfam ν).1)
+    fun ν ↦ (hfam ν).2.1
 
 /-- **The Fredholm property on a sphere with moving input ends does not depend on the map over the
 core.** Let the discs `‖w - c i‖ < ‖a i‖ / 2` of the input ends be pairwise disjoint and lie in the

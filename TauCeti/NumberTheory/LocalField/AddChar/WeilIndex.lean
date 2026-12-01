@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Fourier.QuadraticCharacter
 public import TauCeti.NumberTheory.LocalField.AddChar.CoordinateSpace
 public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+import TauCeti.NumberTheory.LocalField.Haar.Module
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
@@ -37,8 +39,15 @@ absolute value of `K`. It is the scalar in the Fourier transform of the oscillat
 small box, whose transform is a multiple of the indicator of a large box, recovers the formula
 above. The polar form is the full one, so for `Q x = x²` the Gram matrix is `(2)`.
 
+The integral of `ψ ∘ Q` over any compact subgroup containing a small enough box is the stable
+value (`AddChar.exists_setIntegral_eq_quadraticGaussIntegral`). For a linear automorphism `g` of
+`K^ι` the change of variables `x ↦ g x` turns the Gauss integrals of `Q ∘ g` into `|det g|⁻¹`
+times integrals of `ψ ∘ Q` over the compact subgroups `g (P ^ m)^ι`, while the Gram determinant
+of `Q ∘ g` is `det g ^ 2 det B_Q`; so isometric forms have the same Weil index
+(`AddChar.weilIndex_eq_of_isometryEquiv`).
+
 This file treats nonarchimedean `K` only. The distributional characterization above,
-`|γ_ψ(Q)| = 1`, invariance under isometries and the Gauss-sum formula are not formalized here.
+`|γ_ψ(Q)| = 1` and the Gauss-sum formula are not formalized here.
 
 ## Main definitions
 
@@ -48,7 +57,14 @@ This file treats nonarchimedean `K` only. The distributional characterization ab
 ## Main results
 
 * `AddChar.exists_quadraticGaussIntegral_eq`: the Gauss integrals are eventually constant.
+* `AddChar.exists_setIntegral_eq_quadraticGaussIntegral`: the integral of `ψ ∘ Q` over a large
+  compact subgroup is the stable Gauss integral.
 * `AddChar.exists_weilIndex_eq`: `γ_ψ(Q) = |det B_Q|^{1/2} G_m` for all small enough `m`.
+* `AddChar.weilIndex_comp_linearEquiv`, `AddChar.weilIndex_comp_funCongrLeft`: invariance under
+  linear automorphisms of `K^ι` and under reindexing the coordinates.
+* `AddChar.weilIndex_eq_of_isometryEquiv`: isometric quadratic forms have the same Weil index.
+* `AddChar.weilIndex_eq_zero_of_not_nondegenerate`: for degenerate `B_Q`, `γ_ψ(Q)` is the junk
+  value `0`.
 * `AddChar.weilIndex_of_isEmpty`: in dimension zero, `γ_ψ(Q) = 1`.
 * `AddChar.weilIndex_proj_zero_one`: the hyperbolic plane `Q (x, y) = x y` has `γ_ψ(Q) = 1`.
 
@@ -87,12 +103,15 @@ theorem quadraticGaussIntegral_def (m : ℤ) :
 
 variable {ψ Q}
 
-/-- **Stabilization of the quadratic Gauss integrals.** For a continuous nontrivial `ψ` and a
-quadratic form with nondegenerate polar form, `∫_{(P ^ m)^ι} ψ (Q x) dx` is the same for all small
-enough `m`. -/
-theorem exists_quadraticGaussIntegral_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+/-- **Stabilization of the quadratic Gauss integrals over compact subgroups.** For a continuous
+nontrivial `ψ` and a quadratic form with nondegenerate polar form, there is a box `(P ^ m₀)^ι` such
+that `∫_L ψ (Q x) dx` is the Gauss integral over that box for every compact subgroup `L` containing
+it. -/
+theorem exists_setIntegral_eq_quadraticGaussIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) :
-    ∃ m₀ : ℤ, ∀ m ≤ m₀, ψ.quadraticGaussIntegral Q m = ψ.quadraticGaussIntegral Q m₀ := by
+    ∃ m₀ : ℤ, ∀ L : AddSubgroup (ι → K), valuationBox K ι m₀ ≤ L → IsCompact (L : Set (ι → K)) →
+      ∫ x in (L : Set (ι → K)), (ψ (Q x) : ℂ) ∂Measure.pi (fun _ : ι ↦ ψ.selfDualMeasure) =
+        ψ.quadraticGaussIntegral Q m₀ := by
   classical
   have h0 := setOf_eq_one_mem_nhds_zero hψ
   have hQc := QuadraticMap.continuous Q
@@ -102,8 +121,8 @@ theorem exists_quadraticGaussIntegral_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
       Q ⁻¹' {a | ψ a = 1} ∈ 𝓝 (0 : ι → K))
   -- The annihilator of `M` is compact, hence inside a box.
   set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
-  have hA : IsUnit A.det := isUnit_iff_ne_zero.mpr <| by
-    rwa [← Matrix.nondegenerate_iff_det_ne_zero, LinearMap.BilinForm.nondegenerate_toMatrix'_iff]
+  have hA : IsUnit A.det :=
+    isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ)
   have hpolar : ∀ u w, QuadraticMap.polarBilin Q u w = u ⬝ᵥ A *ᵥ w := fun u w ↦ by
     rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
   have hann : ((valuationBox K ι k).characterAnnihilator ψ (QuadraticMap.polarBilin Q) :
@@ -117,16 +136,25 @@ theorem exists_quadraticGaussIntegral_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     exact hw' u (mem_valuationBox.mpr hu)
   obtain ⟨n, hn⟩ := ((isCompact_valuationBox (K := K) (ι := ι) _).image
     ((continuous_const (y := A⁻¹)).matrix_mulVec continuous_id)).exists_subset_valuationBox
-  refine ⟨min k n, fun m hm ↦ ?_⟩
-  rw [quadraticGaussIntegral_def, quadraticGaussIntegral_def, ← coe_valuationBox,
-    ← coe_valuationBox]
+  refine ⟨min k n, fun L hL hLc ↦ ?_⟩
+  rw [quadraticGaussIntegral_def, ← coe_valuationBox]
   exact QuadraticMap.setIntegral_char_eq_of_le ψ Q _ (isOpen_valuationBox k).measurableSet
-    (isOpen_valuationBox _).measurableSet (isOpen_valuationBox m).measurableSet
-    (valuationBox_anti (min_le_left _ _)) (valuationBox_anti hm) (fun x hx ↦ hk hx)
+    (isOpen_valuationBox _).measurableSet hLc.isClosed.measurableSet
+    (valuationBox_anti (min_le_left _ _)) hL (fun x hx ↦ hk hx)
     (fun w hw ↦ valuationBox_anti (min_le_right _ _) (hn (hann hw)))
-    ((isOpen_valuationBox k).measure_ne_zero _ ⟨0, zero_mem _⟩)
-    (isCompact_valuationBox m).measure_ne_top
+    ((isOpen_valuationBox k).measure_ne_zero _ ⟨0, zero_mem _⟩) hLc.measure_ne_top
     (continuous_subtypeVal.comp (hψ.comp hQc)).measurable
+
+/-- **Stabilization of the quadratic Gauss integrals.** For a continuous nontrivial `ψ` and a
+quadratic form with nondegenerate polar form, `∫_{(P ^ m)^ι} ψ (Q x) dx` is the same for all small
+enough `m`. -/
+theorem exists_quadraticGaussIntegral_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) :
+    ∃ m₀ : ℤ, ∀ m ≤ m₀, ψ.quadraticGaussIntegral Q m = ψ.quadraticGaussIntegral Q m₀ := by
+  obtain ⟨m₀, hm₀⟩ := exists_setIntegral_eq_quadraticGaussIntegral hψ h1 hQ
+  refine ⟨m₀, fun m hm ↦ ?_⟩
+  rw [quadraticGaussIntegral_def, ← coe_valuationBox]
+  exact hm₀ _ (valuationBox_anti hm) (isCompact_valuationBox m)
 
 variable (ψ Q) [DecidableEq ι]
 
@@ -163,6 +191,13 @@ theorem exists_weilIndex_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
   refine Tendsto.limUnder_eq (tendsto_const_nhds.congr' ?_)
   filter_upwards [eventually_ge_atTop m₀.natAbs] with n hn
   exact (hm₀ _ (by omega)).symm
+
+/-- If the polar form of `Q` is degenerate, the Weil index is the junk value `0`, because the
+factor `|det B_Q|^{1/2}` vanishes. -/
+theorem weilIndex_eq_zero_of_not_nondegenerate
+    (hQ : ¬(QuadraticMap.polarBilin Q).Nondegenerate) : ψ.weilIndex Q = 0 := by
+  have hdet := not_not.mp (mt LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mpr hQ)
+  simp [weilIndex_def, hdet]
 
 /-- In dimension zero the Weil index is `1`. -/
 @[simp]
@@ -230,8 +265,7 @@ theorem weilIndex_proj_zero_one (hψ : Continuous ψ) (h1 : ψ ≠ 1) :
   have hdet : (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det = -1 := by
     simp [hA, Matrix.det_fin_two]
   have hQ : (QuadraticMap.polarBilin Q).Nondegenerate := by
-    refine LinearMap.BilinForm.nondegenerate_toMatrix'_iff.mp
-      (Matrix.nondegenerate_iff_det_ne_zero.mpr ?_)
+    refine LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mpr ?_
     rw [hdet]
     exact neg_ne_zero.mpr one_ne_zero
   have habs : normalizedAbsoluteValue K (-1) = 1 := by simp
@@ -244,5 +278,148 @@ theorem weilIndex_proj_zero_one (hψ : Continuous ψ) (h1 : ψ ≠ 1) :
     omega
   rw [hm₀ _ (min_le_left _ _), hdet, habs, NNRat.cast_one, Real.sqrt_one, Complex.ofReal_one,
     one_mul, quadraticGaussIntegral_proj_zero_one hψ h1 hm]
+
+/-! ### Invariance under linear changes of variables -/
+
+omit [DecidableEq ι] in
+/-- The quadratic Gauss integral of `Q ∘ g` over a box is `|det g|⁻¹` times the integral of
+`ψ ∘ Q` over the image of the box under `g`. -/
+private theorem quadraticGaussIntegral_comp_linearEquiv (g : (ι → K) ≃ₗ[K] (ι → K)) (m : ℤ) :
+    ψ.quadraticGaussIntegral (Q.comp (g : (ι → K) →ₗ[K] (ι → K))) m =
+      (((normalizedAbsoluteValue K (LinearMap.det (g : (ι → K) →ₗ[K] (ι → K))) : ℝ)⁻¹ : ℝ) :
+        ℂ) * ∫ x in (valuationBox K ι m).map g.toAddMonoidHom, (ψ (Q x) : ℂ)
+          ∂Measure.pi fun _ : ι ↦ ψ.selfDualMeasure := by
+  set S : Set (ι → K) := (valuationBox K ι m : Set (ι → K))
+  have hS : MeasurableSet S := (isOpen_valuationBox m).measurableSet
+  have hgS : MeasurableSet (g '' S) := ((isCompact_valuationBox m).image
+    (IsModuleTopology.continuous_of_linearMap (R := K) g.toLinearMap)).isClosed.measurableSet
+  have himg : ((valuationBox K ι m).map g.toAddMonoidHom : Set (ι → K)) = g '' S := by
+    simp [S, AddSubgroup.coe_map]
+  have hind : (S.indicator fun x ↦ (ψ (Q.comp (g : (ι → K) →ₗ[K] (ι → K)) x) : ℂ)) =
+      fun x ↦ (g '' S).indicator (fun y ↦ (ψ (Q y) : ℂ)) (g x) := by
+    ext x
+    by_cases hx : x ∈ S
+    · rw [indicator_of_mem hx, indicator_of_mem (mem_image_of_mem g hx), QuadraticMap.comp_apply,
+        LinearEquiv.coe_coe]
+    · rw [indicator_of_notMem hx, indicator_of_notMem (by rwa [g.injective.mem_set_image])]
+  rw [quadraticGaussIntegral_def, ← coe_valuationBox, himg, ← integral_indicator hS,
+    ← integral_indicator hgS, hind,
+    Measure.integral_comp_linearEquiv_addHaar_of_isNonarchimedeanLocalField, Complex.real_smul]
+
+/-- **Invariance of the Weil index under linear changes of variables.** For a continuous nontrivial
+`ψ`, a quadratic form `Q` on `K^ι` and a linear automorphism `g` of `K^ι`, `γ_ψ(Q ∘ g) = γ_ψ(Q)`. -/
+theorem weilIndex_comp_linearEquiv (hψ : Continuous ψ) (h1 : ψ ≠ 1) (g : (ι → K) ≃ₗ[K] (ι → K)) :
+    ψ.weilIndex (Q.comp (g : (ι → K) →ₗ[K] (ι → K))) = ψ.weilIndex Q := by
+  set g' : (ι → K) →ₗ[K] (ι → K) := g.toLinearMap
+  set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
+  have hA' : LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin (Q.comp g')) =
+      (LinearMap.toMatrix' g')ᵀ * A * LinearMap.toMatrix' g' := by
+    rw [QuadraticMap.polarBilin_comp]
+    exact LinearMap.BilinForm.toMatrix'_comp _ _ _
+  have hdet : (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin (Q.comp g'))).det =
+      LinearMap.det g' ^ 2 * A.det := by
+    rw [hA', Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, LinearMap.det_toMatrix']
+    ring
+  have hnd : ∀ Q₀ : QuadraticForm K (ι → K), (QuadraticMap.polarBilin Q₀).Nondegenerate ↔
+      (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q₀)).det ≠ 0 := fun _ ↦ by
+    rw [← Matrix.nondegenerate_iff_det_ne_zero, LinearMap.BilinForm.nondegenerate_toMatrix'_iff]
+  have hg0 : LinearMap.det g' ≠ 0 := (LinearEquiv.isUnit_det' g).ne_zero
+  by_cases hQ : (QuadraticMap.polarBilin Q).Nondegenerate
+  swap
+  · -- Both Gram determinants vanish, so both Weil indices are `0`.
+    rw [hnd, not_not] at hQ
+    simp [weilIndex_def, hdet, A, hQ]
+  have hQ' : (QuadraticMap.polarBilin (Q.comp g')).Nondegenerate := by
+    rw [hnd, hdet]
+    exact mul_ne_zero (pow_ne_zero 2 hg0) ((hnd Q).mp hQ)
+  obtain ⟨m₀, hm₀⟩ := exists_setIntegral_eq_quadraticGaussIntegral hψ h1 hQ
+  obtain ⟨m₁, hm₁⟩ := exists_weilIndex_eq hψ h1 hQ
+  obtain ⟨m₂, hm₂⟩ := exists_weilIndex_eq hψ h1 hQ'
+  -- The image of a small enough box under `g` contains `(P ^ m₀)^ι`.
+  obtain ⟨n, hn⟩ := IsCompact.exists_subset_valuationBox <|
+    (isCompact_valuationBox (K := K) (ι := ι) m₀).image
+      (IsModuleTopology.continuous_of_linearMap (R := K) g.symm.toLinearMap)
+  set m := min m₂ n
+  have hbox : valuationBox K ι m₀ ≤ (valuationBox K ι m).map g.toAddMonoidHom := fun x hx ↦
+    ⟨g.symm x, valuationBox_anti (min_le_right _ _) (hn ⟨x, hx, rfl⟩), by simp⟩
+  have hcpt : IsCompact (((valuationBox K ι m).map g.toAddMonoidHom : AddSubgroup (ι → K)) :
+      Set (ι → K)) := by
+    rw [AddSubgroup.coe_map]
+    exact (isCompact_valuationBox m).image
+      (IsModuleTopology.continuous_of_linearMap (R := K) g.toLinearMap)
+  rw [hm₂ m (min_le_left _ _), quadraticGaussIntegral_comp_linearEquiv, hm₀ _ hbox hcpt,
+    hm₁ _ (min_le_right m₀ m₁), quadraticGaussIntegral_def ψ Q (min m₀ m₁), ← coe_valuationBox,
+    hm₀ _ (valuationBox_anti (min_le_left _ _)) (isCompact_valuationBox _), hdet, map_mul, map_pow]
+  have ha : (normalizedAbsoluteValue K (LinearMap.det g') : ℂ) ≠ 0 := by
+    exact_mod_cast (normalizedAbsoluteValue K).pos hg0 |>.ne'
+  simp only [g', A] at ha ⊢
+  push_cast
+  rw [Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity)]
+  push_cast
+  field_simp
+
+omit [DecidableEq ι] in
+/-- Reindexing the coordinates does not change the quadratic Gauss integrals. -/
+private theorem quadraticGaussIntegral_comp_funCongrLeft {ι' : Type*} [Fintype ι'] (σ : ι ≃ ι')
+    (Q : QuadraticForm K (ι' → K)) (m : ℤ) :
+    ψ.quadraticGaussIntegral
+        (Q.comp (LinearEquiv.funCongrLeft K K σ.symm : (ι → K) →ₗ[K] ι' → K)) m =
+      ψ.quadraticGaussIntegral Q m := by
+  set e : (ι → K) ≃ᵐ (ι' → K) := MeasurableEquiv.arrowCongr' σ (MeasurableEquiv.refl K)
+  have he : MeasurePreserving e (Measure.pi fun _ : ι ↦ ψ.selfDualMeasure)
+      (Measure.pi fun _ : ι' ↦ ψ.selfDualMeasure) :=
+    measurePreserving_arrowCongr' _ _ σ _ fun _ ↦ MeasurePreserving.id _
+  have he' : ∀ x : ι → K, e x = x ∘ σ.symm := fun x ↦ by
+    ext i
+    simp [e, MeasurableEquiv.arrowCongr', ← MeasurableEquiv.coe_toEquiv]
+  have hr : ∀ x : ι → K, LinearEquiv.funCongrLeft K K σ.symm x = e x := fun x ↦ by
+    ext i
+    simp [he']
+  have hpre : e ⁻¹' (Set.univ.pi fun _ : ι' ↦ {a : K | valuation K a ≤ uniformizer K ^ m}) =
+      Set.univ.pi fun _ : ι ↦ {a : K | valuation K a ≤ uniformizer K ^ m} := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_univ_pi, he', Function.comp_apply, Set.mem_ofPred_eq]
+    exact (σ.forall_congr_left (p := fun i ↦ valuation K (x i) ≤ uniformizer K ^ m)).symm
+  rw [quadraticGaussIntegral_def, quadraticGaussIntegral_def, ← hpre,
+    ← he.setIntegral_preimage_emb e.measurableEmbedding]
+  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe, hr]
+
+/-- **Invariance of the Weil index under reindexing.** Precomposing a quadratic form on `K^ι'` with
+the coordinate permutation `K^ι ≃ K^ι'` induced by `σ : ι ≃ ι'` does not change its Weil index. -/
+theorem weilIndex_comp_funCongrLeft {ι' : Type*} [Fintype ι'] [DecidableEq ι'] (σ : ι ≃ ι')
+    (Q : QuadraticForm K (ι' → K)) :
+    ψ.weilIndex (Q.comp (LinearEquiv.funCongrLeft K K σ.symm : (ι → K) →ₗ[K] ι' → K)) =
+      ψ.weilIndex Q := by
+  have hA : LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin
+      (Q.comp (LinearEquiv.funCongrLeft K K σ.symm : (ι → K) →ₗ[K] ι' → K))) =
+      (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).submatrix σ σ := by
+    have hs : ∀ i, (LinearEquiv.funCongrLeft K K σ.symm (Pi.single i 1 : ι → K)) =
+        (Pi.single (σ i) 1 : ι' → K) := fun i ↦ by
+      ext j
+      simp only [LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, Pi.single_apply,
+        Equiv.symm_apply_eq]
+    ext i j
+    simp only [LinearMap.BilinForm.toMatrix'_apply, QuadraticMap.polarBilin_comp,
+      LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, hs, Matrix.submatrix_apply]
+  simp only [weilIndex_def, hA, Matrix.det_submatrix_equiv_self,
+    quadraticGaussIntegral_comp_funCongrLeft]
+
+/-- **Isometric quadratic forms have equal Weil index.** For a continuous nontrivial `ψ` and an
+isometry `Q ≃ Q'` between quadratic forms on `K^ι` and `K^ι'`, `γ_ψ(Q) = γ_ψ(Q')`. -/
+theorem weilIndex_eq_of_isometryEquiv {ι' : Type*} [Fintype ι'] [DecidableEq ι']
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) {Q' : QuadraticForm K (ι' → K)} (e : Q.IsometryEquiv Q') :
+    ψ.weilIndex Q = ψ.weilIndex Q' := by
+  have hcard : Fintype.card ι = Fintype.card ι' := by
+    simpa only [Module.finrank_fintype_fun_eq_card] using e.toLinearEquiv.finrank_eq
+  set σ : ι ≃ ι' := Fintype.equivOfCardEq hcard
+  set r : (ι → K) ≃ₗ[K] (ι' → K) := LinearEquiv.funCongrLeft K K σ.symm
+  have hQr : Q'.comp (r : (ι → K) →ₗ[K] ι' → K) =
+      Q.comp ((r.trans e.symm.toLinearEquiv : (ι → K) ≃ₗ[K] (ι → K)) :
+        (ι → K) →ₗ[K] ι → K) := by
+    ext x
+    simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply]
+    exact (e.symm.map_app (r x)).symm
+  rw [← weilIndex_comp_funCongrLeft σ Q', ← weilIndex_comp_linearEquiv hψ h1
+    (r.trans e.symm.toLinearEquiv), ← hQr]
 
 end AddChar

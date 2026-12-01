@@ -73,7 +73,10 @@ odd polynomial, `p(-X) = -p` (`LinearMap.IsSkewAdjoint.aeval_of_comp_neg_X_eq_ne
   (`LinearMap.IsSkewAdjoint.charpoly_comp_neg_X`): the eigenvalues of `f` come in pairs `±μ`
   with equal geometric and algebraic multiplicities.
 
-For a **self-adjoint** endomorphism `f`, `B (f x) y = B x (f y)` (`LinearMap.IsSelfAdjoint`), of an
+For an anisotropic `B`, a vector killed by a power of an endomorphism `f` with
+`B (f x) y = c • B x (f y)` is killed by `f` (`LinearMap.apply_eq_zero_of_pow_apply_eq_zero`); this
+covers self-adjoint (`c = 1`) and skew-adjoint (`c = -1`) endomorphisms. Hence for a
+**self-adjoint** endomorphism `f`, `B (f x) y = B x (f y)` (`LinearMap.IsSelfAdjoint`), of an
 anisotropic `B`, the maximal generalized `μ`-eigenspace is the `μ`-eigenspace
 (`LinearMap.IsSelfAdjoint.maxGenEigenspace_eq_eigenspace`), over any commutative ring and with no
 finiteness hypothesis.
@@ -129,6 +132,18 @@ theorem apply_aeval_apply_eq_apply_aeval_map {R V M₂ : Type*} [CommSemiring R]
   | MC G c _ _ ih => simp [ih]
   | MX G _ ih =>
     simpa [mul_comm (G.map σ) X, adj] using ih (U' a) y
+
+/-- If `B` is anisotropic (`B v v = 0` only for `v = 0`) and `B (f v) w = c • B v (f w)` for all
+`v`, `w`, then every vector killed by a power of `f` is killed by `f`: if `f² v = 0` then
+`B (f v) (f v) = c • B v (f² v) = 0`. This applies to self-adjoint (`c = 1`) and skew-adjoint
+(`c = -1`) endomorphisms. -/
+theorem apply_eq_zero_of_pow_apply_eq_zero (hB : ∀ v, B v v = 0 → v = 0) {c : R}
+    (hf : ∀ v w, B (f v) w = c • B v (f w)) : ∀ (k : ℕ) {v : M}, (f ^ k) v = 0 → f v = 0
+  | 0, v, hv => by simp_all
+  | k + 1, v, hv => by
+    have hffv : f (f v) = 0 :=
+      apply_eq_zero_of_pow_apply_eq_zero hB hf k (by rwa [← mul_apply_eq_comp, ← pow_succ])
+    exact hB _ (by rw [hf, hffv, map_zero, smul_zero])
 
 end CommSemiring
 
@@ -430,23 +445,12 @@ endomorphism `f` self-adjoint for an anisotropic bilinear map `B` (`B v v = 0` o
 the maximal generalized `μ`-eigenspace of `f` is its `μ`-eigenspace. -/
 theorem maxGenEigenspace_eq_eigenspace (hB : ∀ v, B v v = 0 → v = 0) (hf : B.IsSelfAdjoint f)
     (μ : R) : f.maxGenEigenspace μ = f.eigenspace μ := by
-  set A := f - μ • 1
-  have hA : IsAdjointPair B B ⇑A ⇑A := IsAdjointPair.sub_smul_one hf μ
-  -- Every vector killed by a power of `A` is killed by `A`, by induction on the exponent: if
-  -- `A² v = 0` then `B (A v) (A v) = B v (A² v) = 0`, so `A v = 0`.
-  have key (k : ℕ) : ∀ v, (A ^ (k + 1)) v = 0 → A v = 0 := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      intro v hv
-      refine hB _ ?_
-      rw [hA v (A v), ih (A v) (by rwa [← mul_apply_eq_comp, ← pow_succ]), map_zero]
+  have hA : IsAdjointPair B B ⇑(f - μ • 1) ⇑(f - μ • 1) := IsAdjointPair.sub_smul_one hf μ
   refine le_antisymm (fun v hv ↦ ?_) (Module.End.eigenspace_le_maxGenEigenspace)
   obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace f μ v).1 hv
   rw [Module.End.mem_eigenspace_iff, ← sub_eq_zero]
-  cases k with
-  | zero => simp_all
-  | succ k => simpa [A] using key k v hk
+  simpa using apply_eq_zero_of_pow_apply_eq_zero hB (c := 1)
+    (fun v w ↦ (hA v w).trans (one_smul R _).symm) k hk
 
 end IsSelfAdjoint
 

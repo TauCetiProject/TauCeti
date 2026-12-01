@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Separation.Basic
+import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -1008,28 +1009,13 @@ private theorem continuousOn_of_tendstoLocallyUniformlyOn_of_tendsto_centre [Fin
     (hf : ∀ n, ContinuousOn (f n) {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c n i})
     {g : ℝ × ℝ → X} (h : TendstoLocallyUniformlyOn f g atTop s) : ContinuousOn g s := by
   intro z hz
-  obtain ⟨r, hr, hri⟩ := Pi.exists_forall_pos_add_lt (x := 0)
-    (y := fun i ↦ ‖equivRealProdCLM.symm z - c₀ i‖ / 2)
-    fun i ↦ half_pos (norm_pos_iff.2 (sub_ne_zero.2 (hsc hz i)))
-  simp only [Pi.zero_apply, zero_add] at hri
-  have hcn : ∀ᶠ n in atTop, ∀ i, ‖c n i - c₀ i‖ < r := eventually_all.2 fun i ↦ by
-    simpa [dist_eq_norm] using (hc i).eventually (Metric.ball_mem_nhds _ hr)
   -- Near `z`, the plane minus the centres `cₙ` eventually contains a neighbourhood of `z`.
-  set N := {y : ℝ × ℝ | ‖equivRealProdCLM.symm y - equivRealProdCLM.symm z‖ < r} ∩ s
-  have hN : N ∈ 𝓝 z := inter_mem ((((equivRealProdCLM.symm.continuous.sub continuous_const).norm
-    ).continuousAt.eventually_lt continuousAt_const (by simpa using hr))) (hs.mem_nhds hz)
-  have hNo : IsOpen N := (isOpen_lt (by fun_prop) continuous_const).inter hs
-  refine (((h.mono inter_subset_right).continuousOn (hcn.mono fun n hn ↦ ?_).frequently
-    ).continuousAt (hNo.mem_nhds (mem_of_mem_nhds hN))).continuousWithinAt
-  refine (hf n).mono fun y hy i hi ↦ ?_
-  have h₁ := hri i
-  have h₂ := hn i
-  have h₃ : ‖equivRealProdCLM.symm y - equivRealProdCLM.symm z‖ < r := hy.1
-  have htri := norm_sub_le_norm_sub_add_norm_sub (equivRealProdCLM.symm z)
-    (equivRealProdCLM.symm y) (c₀ i)
-  rw [hi] at h₃ htri
-  rw [norm_sub_rev] at h₃
-  linarith
+  obtain ⟨N, hN, hNc⟩ := exists_mem_nhds_eventually_subset_setOf_forall_ne
+    equivRealProdCLM.symm.continuous (tendsto_pi_nhds.2 hc) (hsc hz)
+  have hNo : IsOpen (interior N ∩ s) := isOpen_interior.inter hs
+  refine (((h.mono inter_subset_right).continuousOn (hNc.mono fun n hn ↦
+    (hf n).mono (inter_subset_left.trans (interior_subset.trans hn))).frequently
+    ).continuousAt (hNo.mem_nhds ⟨mem_interior_iff_mem_nhds.2 hN, hz⟩)).continuousWithinAt
 
 /-- **Families of spheres with moving input ends in a closed manifold converge off finitely many
 bubbling points on the whole domain.** Let `ω` be a nondegenerate two-form on a closed manifold

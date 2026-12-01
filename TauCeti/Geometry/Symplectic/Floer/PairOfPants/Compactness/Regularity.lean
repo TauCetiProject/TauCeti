@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The limit of Floer pairs of pants in a closed manifold is a Floer solution
@@ -57,8 +58,21 @@ combines the whole-domain compactness theorem for such families
 the elliptic `C¹` convergence theorem over converging parameters, through
 `contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric`.
 
-The bubbles at the points of `Z`, the breaking of Floer cylinders off the ends and the energy of
-the limit are not treated here.
+**The energy of the limit.** For these families no energy is lost off the bubbling points: along a
+further subsequence every bubbling point `z` carries a mass `m z ≥ δ`, the limit of the energies
+of small discs about `z` minus the energy of `v` on the punctured disc, with
+`∫_{S \ Z} ρ(v) + ∑ m z ≤ E`
+(`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_recentered`,
+in the same namespace). So the limit `v` is a Floer pair of pants of finite energy on `S \ Z`, as
+the convergence of a Floer pair of pants to periodic orbits along its ends and the removal of its
+punctures require. This applies the energy accounting over converging parameters in a closed
+manifold
+(`exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_and_setIntegral_add_sum_le`, in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling`), whose energy densities are nonnegative
+because the structures are tamed.
+
+The bubbles at the points of `Z` and the breaking of Floer cylinders off the ends are not treated
+here.
 
 ## References
 
@@ -308,6 +322,124 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_fderiv_subseq_off_fi
       hpt
   exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, hZ, hcard, hconc, hbd', hvC1, hconv, hpt,
     fun α ↦ hdconv α (mem_univ α), hvfl⟩
+
+/-- **The energy of the limit of a family of Floer pairs of pants with a recentred output end, and
+of its bubbling points.** Under the hypotheses of
+`exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_of_recentered`,
+there is a threshold `δ > 0` with the following property. Let `uₖ` be smooth solutions of
+`(du - X_{K_{pₖ}})^{0,1} = 0` on `S = ℂ ∖ {0, 1}` for `J_{pₖ}(z, u)`, with `pₖ ∈ C`, with
+integrable energy density and Floer energy at most `E` over `S`. Then there are a subsequence `φ`,
+a limit `p₀ ∈ C` of the parameters `p_{φ n}`, a finite set `Z ⊆ S`, a map `v` and masses `m` such
+that, along `φ`,
+
+* every disc about a point of `Z` eventually carries energy at least `δ`;
+* `v` is `C¹` on `S \ Z`, and the solutions converge to `v` on `S \ Z`, locally uniformly after
+  applying `e` and pointwise in `M`, and in `C¹` in every chart of `M`;
+* `v` solves the Floer equation `(dv - X_{K_{p₀}})^{0,1} = 0` on `S \ Z` for `J_{p₀}(z, v)`;
+* the energy density of `v` is integrable over `S \ Z`;
+* every point `z ∈ Z` carries a mass `m z ≥ δ`: for every small `ε > 0` the energy of `u_{φ n}`
+  over the disc `B_ε(z)` converges to `m z` plus the energy of `v` over the punctured disc;
+* the energy of `v` over `S \ Z` and the masses together are at most `E`.
+
+In particular the limit `v` is a Floer pair of pants of finite energy, at most `E - #Z * δ`, on the
+pair of pants punctured at the bubbling points. -/
+theorem
+    exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_recentered
+    (hω : ω.IsNondegenerate) {K : P → ℂ → M → ℂ →L[ℝ] ℝ}
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (P × (ℝ × ℝ))} {C : Set P} (hW : IsOpen W) (hC : IsCompact C)
+    (hCW : C ×ˢ thricePuncturedSphereReal ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun p z x ↦ K p (equivRealProdCLM.symm z) x 1)) (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun p z x ↦ K p (equivRealProdCLM.symm z) x Complex.I))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ z ∈ thricePuncturedSphereReal, ∀ x,
+      (hω.symplecticFormAt x).Tames (J p z x))
+    (hJc : ∀ D, IsCompact D → D ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ p ∈ C, ∀ z ∈ D,
+      ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J p z x v))
+    (hB : ∀ D, IsCompact D → D ⊆ thricePuncturedSphereReal → ∃ B, ∀ p ∈ C, ∀ z ∈ D, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ K p (equivRealProdCLM.symm z) y 1) x)‖ ≤ B ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ K p (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ B)
+    {a : P → ℝ} (ha : ContinuousOn a C)
+    {T₀ : ℝ} (hKH : ∀ p ∈ C, ∀ q, q ≠ .inf → ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hKH' : ∀ p ∈ C, ∀ w x, T₀ ≤ -(Puncture.inf.endCoord w).re →
+      K p (w + a p) x = H .inf (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+    {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ p ∈ C, ∀ q, q ≠ .inf → ∀ s t x, T₀ ≤ s →
+      J p (endChart q (q.endSign * s, t)) x = Jq q t x)
+    (hJe' : ∀ p ∈ C, ∀ s t x, T₀ ≤ s → J p (endChart .inf (-s, t) + (a p, 0)) x = Jq .inf t x)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
+    ∃ δ > 0, ∀ ⦃p : ℕ → P⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E : ℝ⦄, (∀ k, p k ∈ C) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal) →
+      (∀ k, ∀ z ∈ thricePuncturedSphereReal,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p k) z (u k z))
+          (ω.perturbedMFDeriv (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) →
+      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x Complex.I) (u k))
+        thricePuncturedSphereReal) →
+      (∀ k, ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
+        (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ E) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ C, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
+        ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), ↑Z ⊆ thricePuncturedSphereReal ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ thricePuncturedSphereReal,
+          ω.floerEnergyDensity (fun z x ↦ K (p (φ n)) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K (p (φ n)) (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ ↑Z) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
+          (thricePuncturedSphereReal \ ↑Z) ∧
+        (∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop
+          ((thricePuncturedSphereReal \ ↑Z) ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y ∈ thricePuncturedSphereReal \ ↑Z,
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p₀ y (v y))
+            (ω.perturbedMFDeriv (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x Complex.I) v y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x Complex.I) v)
+          (thricePuncturedSphereReal \ ↑Z) ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+            ω.floerEnergyDensity (fun z x ↦ K (p (φ n)) (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ K (p (φ n)) (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z},
+            ω.floerEnergyDensity (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x Complex.I) v y))) ∧
+        (∫ y in thricePuncturedSphereReal \ ↑Z,
+          ω.floerEnergyDensity (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ K p₀ (equivRealProdCLM.symm z) x Complex.I) v y) + ∑ z ∈ Z, m z ≤ E := by
+  set S := thricePuncturedSphereReal
+  have hS : IsOpen S := isOpen_thricePuncturedSphereReal
+  obtain ⟨δ, hδ, h0⟩ :=
+    hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_of_recentered hW
+      hC hCW hJ hXs hXt hJt hJc hB ha hKH hKH' hH hHs hJe hJe' he he_inj
+  refine ⟨δ, hδ, fun p u E hpC hu hfl hint hE ↦ ?_⟩
+  obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, hZ, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ :=
+    h0 hpC hu hfl hint hE
+  -- Off the bubbling points the energy densities converge, and the bubbling points carry masses.
+  obtain ⟨ψ, m, hψ, hint_v, hconcψ, hδm, hm, hmE⟩ :=
+    hω.exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_and_setIntegral_add_sum_le
+      (Ks := fun p z x ↦ K p (equivRealProdCLM.symm z) x 1)
+      (Kt := fun p z x ↦ K p (equivRealProdCLM.symm z) x Complex.I) (J := J) isCompact_univ
+      (fun α _ ↦ (hXs α).continuousOn) (fun α _ ↦ (hXt α).continuousOn)
+      he.continuous.continuousOn he_inj.injOn hS hZ hpφ
+      (fun z hz ↦ hW.mem_nhds (hCW ⟨hp₀, hz.1⟩)) (fun n z hz ↦ hJt _ (hpC (φ n)) z hz)
+      (fun n ↦ (hu (φ n)).mdifferentiableOn (by simp)) (fun _ ↦ mapsTo_univ _ _)
+      (fun n ↦ hfl (φ n)) (fun n ↦ hint (φ n)) (fun n ↦ hE (φ n)) hconc hv (mapsTo_univ _ _)
+      hconv fun α _ ↦ hdconv α
+  exact ⟨φ ∘ ψ, hφ.comp hψ, p₀, hp₀, hpφ.comp hψ.tendsto_atTop, Z, v, m, hZ, hconcψ, hv,
+    hconv.comp_tendsto hψ.tendsto_atTop, fun y hy ↦ (hpt y hy).comp hψ.tendsto_atTop,
+    fun α ↦ (hdconv α).comp_tendsto hψ.tendsto_atTop, hvfl, hint_v, hδm, hm, hmE⟩
 
 /-- **Families of Floer pairs of pants in a closed manifold converge in `C¹` off finitely many
 bubbling points, to a Floer pair of pants of the limit datum.** Under the hypotheses of
