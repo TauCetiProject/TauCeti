@@ -60,8 +60,6 @@ Lie algebra.
 * `LinearMap.BilinForm.IsAlt.hasTrivialRadical_skewAdjointLieSubalgebra`: the same for the Lie
   algebra of skew-adjoint endomorphisms of any nondegenerate alternating form.
 * `LieAlgebra.Symplectic.killingForm_apply`: `κ(X, Y) = (2 n + 2) trace (X * Y)` on `sp l K`.
-* `LieAlgebra.Symplectic.not_isCartanInvolution_refl`: for nonempty `l`, the identity is not a
-  Cartan involution of `sp l K`.
 * `LieAlgebra.Symplectic.killingForm_cartanInvolution_apply`:
   `κ(X, θ Y) = -((2 n + 2) trace (X * Yᵀ))`.
 * `LieAlgebra.Symplectic.killingForm_cartanInvolution_self_neg`: `κ(X, θ X) < 0` for nonzero `X`
@@ -245,30 +243,5 @@ theorem isCartanInvolution_cartanInvolution {K : Type*} [Field K] [LinearOrder K
     [IsStrictOrderedRing K] : (cartanInvolution l K).IsCartanInvolution :=
   LieEquiv.isCartanInvolution_iff.mpr
     ⟨cartanInvolution_cartanInvolution, fun _ ↦ killingForm_cartanInvolution_self_neg⟩
-
-/-- For nonempty `l`, the symplectic Lie algebra `sp l K` over an ordered field is noncompact: the
-identity automorphism is not a Cartan involution. -/
-theorem not_isCartanInvolution_refl [Nonempty l] {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] :
-    ¬ (LieEquiv.refl : sp l K ≃ₗ⁅K⁆ sp l K).IsCartanInvolution := by
-  intro hrefl
-  let Hmat : Matrix (l ⊕ l) (l ⊕ l) K := Matrix.fromBlocks 1 0 0 (-1)
-  have hHmem : Hmat ∈ sp l K := by
-    simp [Hmat, mem_sp, Matrix.J, Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply,
-      Matrix.fromBlocks_neg]
-  let H : sp l K := ⟨Hmat, hHmem⟩
-  have hHne : H ≠ 0 := by
-    intro h0
-    have hval := congrArg (fun M : sp l K ↦
-      (M : Matrix (l ⊕ l) (l ⊕ l) K) (Sum.inl (Classical.arbitrary l))
-        (Sum.inl (Classical.arbitrary l))) h0
-    simp [H, Hmat] at hval
-  have hHp : H ∈ (cartanInvolution l K).cartanP := by
-    simp [H, Hmat, Matrix.fromBlocks_transpose]
-  have hpos : 0 < killingForm K (sp l K) H H :=
-    isCartanInvolution_cartanInvolution.killingForm_apply_self_pos_of_mem_cartanP hHp hHne
-  have hneg : killingForm K (sp l K) H H < 0 :=
-    LieEquiv.isCartanInvolution_refl_iff.mp hrefl H hHne
-  exact lt_asymm hpos hneg
 
 end LieAlgebra.Symplectic
