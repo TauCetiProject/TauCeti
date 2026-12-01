@@ -97,20 +97,21 @@ private theorem hasDerivAt_globalFlow_lift
       TangentSpace 𝓘(ℝ, ZMod n → ℝ) y}
     (hV : ContMDiff 𝓘(ℝ, ZMod n → ℝ) 𝓘(ℝ, ZMod n → ℝ).tangent 1
       (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, ZMod n → ℝ) _)))
-    (hV' : IsCompleteVectorField (I := 𝓘(ℝ, ZMod n → ℝ))
-      (fun z : ZMod n → ℝ ↦ (V z : ZMod n → ℝ)))
+    (hVc : IsCompleteVectorField V)
     {O : Set ((ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ))}
     (hVO : letI := diagonalQuotientRiemannianBundle (ZMod n)
       ∀ y ∈ O, V y = -Manifold.mgradient 𝓘(ℝ, ZMod n → ℝ) (quotientCyclicAction hS) y)
     {q : ZMod n → ℝ} (hqO : (q : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) ∈ O)
     (hSq : ∀ i, DifferentiableAt ℝ (S i) (q i, q (i + 1))) :
     HasDerivAt (fun t ↦ globalFlow (fun z : ZMod n → ℝ ↦ (V z : ZMod n → ℝ))
-        (AddSubgroup.contMDiff_vectorField_quotientMk hV) hV' t q) (fun i ↦
+        (AddSubgroup.contMDiff_vectorField_quotientMk hV)
+        (AddSubgroup.isCompleteVectorField_quotientMk hVc) t q) (fun i ↦
       (stripGeneratingSource (S i) (q i, q (i + 1))).2 -
         (stripGeneratingTarget (S (i - 1)) (q (i - 1), q i)).2) 0 := by
   let := diagonalQuotientRiemannianBundle (ZMod n)
   set ψ := globalFlow (fun z : ZMod n → ℝ ↦ (V z : ZMod n → ℝ))
-    (AddSubgroup.contMDiff_vectorField_quotientMk hV) hV'
+    (AddSubgroup.contMDiff_vectorField_quotientMk hV)
+    (AddSubgroup.isCompleteVectorField_quotientMk hVc)
   have hv : (V (q : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) : ZMod n → ℝ) =
       fun i ↦ (stripGeneratingSource (S i) (q i, q (i + 1))).2 -
         (stripGeneratingTarget (S (i - 1)) (q (i - 1), q i)).2 := by
@@ -121,7 +122,8 @@ private theorem hasDerivAt_globalFlow_lift
   have h : HasFDerivAt (fun t ↦ ψ t q) ((1 : ℝ →L[ℝ] ℝ).smulRight
       (V (ψ 0 q : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) : ZMod n → ℝ)) 0 :=
     hasMFDerivAt_iff_hasFDerivAt.1
-      (isMIntegralCurve_globalFlow (AddSubgroup.contMDiff_vectorField_quotientMk hV) hV' q 0)
+      (isMIntegralCurve_globalFlow (AddSubgroup.contMDiff_vectorField_quotientMk hV)
+        (AddSubgroup.isCompleteVectorField_quotientMk hVc) q 0)
   rw [Flow.map_zero_apply, hv] at h
   simpa using h.hasDerivAt
 
@@ -193,7 +195,7 @@ private theorem continuousOn_exitTime_and_exitTime_eq_zero_iff
     Set.ext (coe_mem_quotientCyclicBlock_iff fun k ↦ add_mem_image_stripTwistCoord_iff
       fun ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht)
   have hV' := AddSubgroup.isCompleteVectorField_quotientMk hVc
-  have hproj := AddSubgroup.quotientMk_globalFlow hV hVc hV'
+  have hproj := AddSubgroup.quotientMk_globalFlow hV hVc
   -- the open set of configurations near the block on which the lifted field is `-grad W`
   set Uc : Set (ZMod n → ℝ) := cyclicBlock U ∩ QuotientAddGroup.mk ⁻¹' O
   have hUc : IsOpen Uc := (isOpen_cyclicBlock hU).inter (hO.preimage continuous_quotient_mk')
@@ -210,7 +212,7 @@ private theorem continuousOn_exitTime_and_exitTime_eq_zero_iff
       (V z : ZMod n → ℝ)) (AddSubgroup.contMDiff_vectorField_quotientMk hV) hV' t q) (fun i ↦
         (stripGeneratingSource (S i) (q i, q (i + 1))).2 -
           (stripGeneratingTarget (S (i - 1)) (q (i - 1), q i)).2) 0 :=
-    hasDerivAt_globalFlow_lift hS hV hV' hVO hq.2 fun i ↦
+    hasDerivAt_globalFlow_lift hS hV hVc hVO hq.2 fun i ↦
       (hSc q hq i).differentiableAt (by norm_num)
   refine ⟨Flow.continuousOn_exitTime_of_isLocalHomeomorph
     ((AddSubgroup.zmultiples (1 : ZMod n → ℝ)).isLocalDiffeomorph_quotientMk

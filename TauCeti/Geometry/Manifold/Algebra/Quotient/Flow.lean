@@ -62,28 +62,6 @@ theorem _root_.IsMIntegralCurve.quotientMk {γ : ℝ → E}
     IsMIntegralCurve (fun t ↦ (γ t : E ⧸ N)) V := fun t ↦
   (N.hasMFDerivAt_quotientMk (𝕜 := ℝ) (γ t)).comp t (hγ t)
 
-section GlobalFlow
-
-variable [CompleteSpace E]
-
-/-- **The projection carries the lifted flow to the flow.** For a complete `C¹` vector field `V` on
-`E ⧸ N` whose lift `z ↦ V (π z)` is complete, the projection `π` semiconjugates the global flow of
-the lift to that of `V`: `π (ψ t z) = ϕ t (π z)`. -/
-theorem quotientMk_globalFlow
-    (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) (E ⧸ N))))
-    (hVc : TauCeti.IsCompleteVectorField V)
-    (hV' : TauCeti.IsCompleteVectorField (I := 𝓘(ℝ, E)) (fun z : E ↦ (V z : E))) (t : ℝ)
-    (z : E) :
-    (TauCeti.globalFlow (fun z : E ↦ (V z : E)) (contMDiff_vectorField_quotientMk hV) hV' t z :
-      E ⧸ N) = TauCeti.globalFlow V hV hVc t z := by
-  have h := TauCeti.globalFlow_eq_of_isMIntegralCurve hV hVc (IsMIntegralCurve.quotientMk
-    (TauCeti.isMIntegralCurve_globalFlow (contMDiff_vectorField_quotientMk hV) hV' z)) t
-  rw [Flow.map_zero_apply] at h
-  exact h.symm
-
-end GlobalFlow
-
 /-- **The lift of a complete field is complete.** The projection `π : E → E ⧸ N` is a covering
 map and a local diffeomorphism whose differential is the identity, so it relates the lift
 `z ↦ V (π z)` to `V`, and completeness ascends along it
@@ -95,5 +73,27 @@ theorem isCompleteVectorField_quotientMk (hVc : TauCeti.IsCompleteVectorField V)
       (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1)) one_ne_zero
       -- the differential is the identity of `E`, which is every tangent space by definition
       (fun z ↦ by rw [N.mfderiv_quotientMk]; rfl) hVc
+
+section GlobalFlow
+
+variable [CompleteSpace E]
+
+/-- **The projection carries the lifted flow to the flow.** For a complete `C¹` vector field `V` on
+`E ⧸ N`, whose lift `z ↦ V (π z)` is then complete (`AddSubgroup.isCompleteVectorField_quotientMk`),
+the projection `π` semiconjugates the global flow of the lift to that of `V`:
+`π (ψ t z) = ϕ t (π z)`. -/
+theorem quotientMk_globalFlow
+    (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
+      (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) (E ⧸ N))))
+    (hVc : TauCeti.IsCompleteVectorField V) (t : ℝ) (z : E) :
+    (TauCeti.globalFlow (fun z : E ↦ (V z : E)) (contMDiff_vectorField_quotientMk hV)
+      (isCompleteVectorField_quotientMk hVc) t z : E ⧸ N) = TauCeti.globalFlow V hV hVc t z := by
+  have h := TauCeti.globalFlow_eq_of_isMIntegralCurve hV hVc (IsMIntegralCurve.quotientMk
+    (TauCeti.isMIntegralCurve_globalFlow (contMDiff_vectorField_quotientMk hV)
+      (isCompleteVectorField_quotientMk hVc) z)) t
+  rw [Flow.map_zero_apply] at h
+  exact h.symm
+
+end GlobalFlow
 
 end AddSubgroup
