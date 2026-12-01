@@ -51,7 +51,8 @@ theorem isStable_top (B : A.WeakModule M) : B.IsStable ⊤ := by
   exact Submodule.mem_top
 
 /-- A stable subspace carries a weak-module structure through the restricted fields.
-The full Jacobi identity is inherited through the injective subtype inclusion. -/
+Each field is the restriction of the ambient field, and its modes agree after inclusion
+(see `restrict_field_apply` and `coe_ncoeff_restrict_apply`). -/
 def restrict (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
     A.WeakModule p where
   field :=
@@ -68,15 +69,24 @@ def restrict (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
         p.subtype (∑ᶠ i : ℕ, f i) = ∑ᶠ i : ℕ, p.subtype (f i) :=
       p.subtype.toAddMonoidHom.map_finsum_of_injective Subtype.val_injective f
     apply Subtype.val_injective
+    -- Express the subtype inclusion as the submodule linear map so `map_sum` applies.
+    -- Their underlying functions are definitionally equal.
     change p.subtype _ = p.subtype _
     rw [map_sum, map_sum]
     simpa using B.jacobi a b (x : M) m n r
 
-/-- The restricted mode acts as the original mode after inclusion into the ambient module. -/
+/-- Each field of the restricted weak module is the restriction of its ambient field. -/
 @[simp]
+theorem restrict_field_apply (B : A.WeakModule M) (p : Submodule R M)
+    (hB : B.IsStable p) (a : V) :
+    (B.restrict p hB).field a =
+      (B.field a).restrict (p := p) ((B.isStable_iff p).1 hB a) :=
+  (rfl)
+
+/-- The restricted mode acts as the original mode after inclusion into the ambient module. -/
 theorem coe_ncoeff_restrict_apply (B : A.WeakModule M) (p : Submodule R M)
     (hB : B.IsStable p) (a : V) (n : ℤ) (x : p) :
     ((((B.restrict p hB).field a)[[n]]) x : M) = ((B.field a)[[n]]) x := by
-  simp [restrict]
+  simp only [restrict_field_apply, VertexOperator.coe_ncoeff_restrict_apply]
 
 end TauCeti.FormalVertexAxioms.WeakModule
