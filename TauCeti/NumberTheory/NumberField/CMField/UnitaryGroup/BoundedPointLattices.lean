@@ -84,22 +84,10 @@ theorem finite_setOf_le_finiteLattice_inf (W : Submodule 𝔸ᶠ[E] (ι → 𝔸
     rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
   have hinv (c : 𝔸ᶠ[E]ˣ) (y : ι → 𝔸ᶠ[E]) : (↑c⁻¹ : 𝔸ᶠ[E]) • (↑c : 𝔸ᶠ[E]) • y = y := by
     rw [smul_smul, Units.inv_mul, one_smul]
-  -- `a Λ_g` is open, as the preimage of the open set `Ôⁿ` under `y ↦ F⁻¹ (a⁻¹ y)`.
   have hU : IsOpen (((a : 𝔸ᶠ[E]) • V.finiteLattice g :
       Submodule (FiniteAdeleRing.integralAdeles (𝓞 E) E) (ι → 𝔸ᶠ[E])) : Set (ι → 𝔸ᶠ[E])) := by
-    have hpre : (((a : 𝔸ᶠ[E]) • V.finiteLattice g :
-        Submodule (FiniteAdeleRing.integralAdeles (𝓞 E) E) (ι → 𝔸ᶠ[E])) : Set (ι → 𝔸ᶠ[E])) =
-          (fun y ↦ F' *ᵥ ((↑a⁻¹ : 𝔸ᶠ[E]) • y)) ⁻¹' O := by
-      ext y
-      rw [SetLike.mem_coe, Submodule.mem_smul_pointwise_iff_exists, Set.mem_preimage,
-        Set.mem_univ_pi]
-      refine ⟨fun ⟨z, hz, hzy⟩ ↦ ?_, fun h ↦ ⟨_, (V.mem_finiteLattice_iff g _).2 h, ?_⟩⟩
-      · rw [← hzy, hinv]
-        exact (V.mem_finiteLattice_iff g z).1 hz
-      · rw [smul_smul, Units.mul_inv, one_smul]
-    rw [hpre]
-    exact (isOpen_set_pi Set.finite_univ fun _ _ ↦
-      FiniteAdeleRing.isOpen_integralAdeles _ _).preimage (by fun_prop)
+    rw [Submodule.coe_pointwise_smul]
+    exact (V.isOpen_finiteLattice g).smul a
   -- Every such `L` lies in the compact set `b⁻¹ Λ_g`, the image of `Ôⁿ` under `v ↦ b⁻¹ (F v)`.
   have hC : IsCompact ((fun v ↦ (↑b⁻¹ : 𝔸ᶠ[E]) • (F *ᵥ v)) '' O) :=
     (isCompact_univ_pi fun _ ↦

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
 import TauCeti.GroupTheory.FreeGroup.ProperPower.Basic
+import TauCeti.GroupTheory.GroupAlgGeom.CoeffExtension
 
 /-!
 # Compatible equations and lifts to the generic point
@@ -61,6 +62,17 @@ compatible with `S` and admits an `S`-lift (`isCompatible_of_V_eq_empty`,
 
 * `TauCeti.GroupAlgGeom.Lift.HasLift.isCompatible`: a system of equations with an `S`-lift is
   compatible with `S`.
+* `TauCeti.GroupAlgGeom.Lift.sumElim_comp_mem_V`,
+  `TauCeti.GroupAlgGeom.Lift.eval_sumElim_comp_ne_one`: a `G`-homomorphism `φ : H → K` carries a
+  solution `(v, w)` of `T` in `H` to the solution `(φ ∘ v, φ ∘ w)` in `K`, at which `W` stays
+  nontrivial if `φ` keeps the value of `W` at `(v, w)` nontrivial.
+* `TauCeti.GroupAlgGeom.Lift.HasLift.exists_sumElim_mem_V_of_gHom`,
+  `TauCeti.GroupAlgGeom.Lift.HasLiftNe.exists_sumElim_mem_V_of_gHom`: a `G`-homomorphism `φ` from
+  the coordinate group of `S`, injective in the case of an inequation, carries an `S`-lift to a
+  solution over the image under `φ` of the generic point.
+* `TauCeti.GroupAlgGeom.Lift.hasLift_iff_of_Rad_eq`,
+  `TauCeti.GroupAlgGeom.Lift.hasLiftNe_iff_of_Rad_eq`: lifts to the generic point of `S` depend on
+  `S` and on the group of solutions only through the radical of `S`.
 * `TauCeti.GroupAlgGeom.Lift.hasLift_of_forall_sumElim_wordMap_mem_V`,
   `TauCeti.GroupAlgGeom.Lift.hasLiftNe_of_forall_sumElim_wordMap_mem_V`: words `y(X)` solving `T`
   at every point of a family `Θ` whose ideal `I(Θ)` lies in the radical of `S` give an `S`-lift,
@@ -216,6 +228,71 @@ theorem hasLiftNe_iff :
         eval (CoordGroup.coeff ι S) (Sum.elim (CoordGroup.genericPoint ι S) w) W ≠ 1 :=
   Iff.rfl
 
+section Transport
+
+variable {K : Type*} [Group K] {κ : G →* K} {S' : Set (GX G X)}
+
+/-- A `G`-homomorphism `φ : H → K` carries a solution `(v, w)` of `T` in `H` to the solution
+`(p, φ ∘ w)` of `T` in `K`, where `p = φ ∘ v`. -/
+theorem sumElim_comp_mem_V (φ : GHom ι κ) {v : X → H} {w : Y → H} (h : Sum.elim v w ∈ V ι T)
+    {p : X → K} (hp : φ ∘ v = p) : Sum.elim p (φ ∘ w) ∈ V κ T := by
+  rw [← hp, ← Sum.comp_elim]
+  exact φ.comp_mem_V h
+
+/-- A `G`-homomorphism `φ : H → K` keeps `W` nontrivial at the point `(p, φ ∘ w)` of `K`, where
+`p = φ ∘ v`, if it keeps the value of `W` at `(v, w)` nontrivial. -/
+theorem eval_sumElim_comp_ne_one (φ : GHom ι κ) {v : X → H} {w : Y → H}
+    (h : φ (eval ι (Sum.elim v w) W) ≠ 1) {p : X → K} (hp : φ ∘ v = p) :
+    eval κ (Sum.elim p (φ ∘ w)) W ≠ 1 := by
+  rwa [← hp, ← Sum.comp_elim, ← map_eval]
+
+/-- A `G`-homomorphism `φ` from the coordinate group of `S` to `K` carries a lift of `T` to the
+generic point `μ` of `S` to a solution of `T` in `K` over the point `p = φ ∘ μ`. -/
+theorem HasLift.exists_sumElim_mem_V_of_gHom (h : HasLift ι S T)
+    (φ : GHom (CoordGroup.coeff ι S) κ) {p : X → K} (hp : φ ∘ CoordGroup.genericPoint ι S = p) :
+    ∃ w : Y → K, Sum.elim p w ∈ V κ T :=
+  let ⟨w, hw⟩ := hasLift_iff.1 h
+  ⟨φ ∘ w, sumElim_comp_mem_V φ hw hp⟩
+
+/-- An injective `G`-homomorphism `φ` from the coordinate group of `S` to `K` carries a lift of
+`T = 1 ∧ W ≠ 1` to the generic point `μ` of `S` to a solution of `T = 1 ∧ W ≠ 1` in `K` over the
+point `p = φ ∘ μ`. -/
+theorem HasLiftNe.exists_sumElim_mem_V_of_gHom (h : HasLiftNe ι S T W)
+    (φ : GHom (CoordGroup.coeff ι S) κ) (hφ : Function.Injective φ) {p : X → K}
+    (hp : φ ∘ CoordGroup.genericPoint ι S = p) :
+    ∃ w : Y → K, Sum.elim p w ∈ V κ T ∧ eval κ (Sum.elim p w) W ≠ 1 :=
+  let ⟨w, hw, hW⟩ := hasLiftNe_iff.1 h
+  ⟨φ ∘ w, sumElim_comp_mem_V φ hw hp, eval_sumElim_comp_ne_one φ ((map_ne_one_iff φ hφ).2 hW) hp⟩
+
+/-- A lift relative to `S` through `ι` is a lift relative to `S'` through `κ` when the radicals of
+`S` over `H` and of `S'` over `K` agree: the two coordinate groups are the same quotient of
+`G[X]`. -/
+private theorem HasLift.of_Rad_eq (hR : Rad ι S = Rad κ S') (h : HasLift ι S T) :
+    HasLift κ S' T :=
+  hasLift_iff.2 <| h.exists_sumElim_mem_V_of_gHom (CoordGroup.homOfRadEq hR)
+    (CoordGroup.homOfRadEq_comp_genericPoint hR)
+
+/-- A lift of `T = 1 ∧ W ≠ 1` relative to `S` through `ι` is one relative to `S'` through `κ` when
+the radicals of `S` over `H` and of `S'` over `K` agree. -/
+private theorem HasLiftNe.of_Rad_eq (hR : Rad ι S = Rad κ S') (h : HasLiftNe ι S T W) :
+    HasLiftNe κ S' T W :=
+  hasLiftNe_iff.2 <| h.exists_sumElim_mem_V_of_gHom (CoordGroup.homOfRadEq hR)
+    (CoordGroup.homOfRadEq_bijective hR).injective (CoordGroup.homOfRadEq_comp_genericPoint hR)
+
+/-- A system admits a lift to the generic point of `S` over `H` exactly when it admits one to the
+generic point of `S'` over `K`, if the radical of `S` over `H` is that of `S'` over `K`. -/
+theorem hasLift_iff_of_Rad_eq (hR : Rad ι S = Rad κ S') : HasLift ι S T ↔ HasLift κ S' T :=
+  ⟨.of_Rad_eq hR, .of_Rad_eq hR.symm⟩
+
+/-- A system with an inequation admits a lift to the generic point of `S` over `H` exactly when
+it admits one to the generic point of `S'` over `K`, if the radical of `S` over `H` is that of
+`S'` over `K`. -/
+theorem hasLiftNe_iff_of_Rad_eq (hR : Rad ι S = Rad κ S') :
+    HasLiftNe ι S T W ↔ HasLiftNe κ S' T W :=
+  ⟨.of_Rad_eq hR, .of_Rad_eq hR.symm⟩
+
+end Transport
+
 /-- Dropping the inequation preserves the existence of a lift. -/
 theorem HasLiftNe.hasLift (h : HasLiftNe ι S T W) : HasLift ι S T :=
   h.imp fun _ => And.left
@@ -230,12 +307,11 @@ theorem hasLift_empty : HasLift ι S (∅ : Set (GX G (X ⊕ Y))) :=
   ⟨fun _ => 1, by simp⟩
 
 /-- A system of equations with an `S`-lift is compatible with `S`. -/
-theorem HasLift.isCompatible (h : HasLift ι S T) : IsCompatible ι S T := by
-  obtain ⟨w, hw⟩ := h
-  intro v hv
-  -- Evaluation at `v` maps the solution at the generic point to a solution over `v`.
-  refine ⟨CoordGroup.evalGHom v hv ∘ w, ?_⟩
-  simpa [Sum.comp_elim] using (CoordGroup.evalGHom v hv).comp_mem_V hw
+theorem HasLift.isCompatible (h : HasLift ι S T) : IsCompatible ι S T :=
+  isCompatible_iff.2 fun v hv =>
+    -- Evaluation at `v` maps the solution at the generic point to a solution over `v`.
+    h.exists_sumElim_mem_V_of_gHom (CoordGroup.evalGHom v hv)
+      (CoordGroup.evalGHom_comp_genericPoint hv)
 
 /-- When the coordinate group of `S` is trivial, for instance over a trivial group, every system
 of equations admits an `S`-lift. -/
@@ -340,15 +416,12 @@ theorem IsCompatible.hasCompleteLift_of_V_eq_singleton {S : Set (GX G X)} {T : S
   have hφ : Function.Injective φ := CoordGroup.coeff_injective Function.injective_id ⟨g, hg⟩
   have hμ : φ ∘ g = CoordGroup.genericPoint (.id G) S :=
     (CoordGroup.genericPoint_eq_coeff_comp (by simp [hS])).symm
-  have key (w : Y → G) :
-      φ ∘ Sum.elim g w = Sum.elim (CoordGroup.genericPoint (.id G) S) (φ ∘ w) := by
-    rw [Sum.comp_elim, hμ]
-  refine ⟨?_, fun W hW => ?_⟩
-  · obtain ⟨w, hw⟩ := h g hg
-    exact ⟨φ ∘ w, key w ▸ φ.comp_mem_V hw⟩
-  · obtain ⟨w, hw, hne⟩ := hW g hg
-    refine ⟨φ ∘ w, key w ▸ φ.comp_mem_V hw, ?_⟩
-    rwa [← key, ← map_eval, map_ne_one_iff φ hφ]
+  refine hasCompleteLift_iff.2 ⟨?_, fun W hW => ?_⟩
+  · obtain ⟨w, hw⟩ := isCompatible_iff.1 h g hg
+    exact hasLift_iff.2 ⟨φ ∘ w, sumElim_comp_mem_V φ hw hμ⟩
+  · obtain ⟨w, hw, hne⟩ := isCompatibleNe_iff.1 hW g hg
+    exact hasLiftNe_iff.2 ⟨φ ∘ w, sumElim_comp_mem_V φ hw hμ,
+      eval_sumElim_comp_ne_one φ ((map_ne_one_iff φ hφ).2 hne) hμ⟩
 
 /-! ### Generic families of solutions -/
 

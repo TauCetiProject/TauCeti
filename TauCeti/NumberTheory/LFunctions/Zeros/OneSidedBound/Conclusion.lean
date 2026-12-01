@@ -33,7 +33,7 @@ namespace TauCeti.OneSidedBound
 witnesses of the main inequality at all sufficiently large integer cutoffs. The witnesses
 must have the indicated growth of the two larger scales, but need not exhaust the admissible
 data or share a uniform starting cutoff. -/
-theorem grh_of_eventually_exists_main_inequality
+theorem grh_of_eventually_exists_mainInequality
     (hmain : ∀ (P : Parameters) (ε : ℝ), ε ∈ Set.Ioo 0 (1 / 100) →
       ∀ᶠ x : ℕ in atTop, ∃ (vacuumBound : ℝ≥0) (D : AdmissibleData P vacuumBound x),
         (x : ℝ) ^ (ε / 6) - 1 ≤ Real.log D.x₁ ∧ Real.log D.b ≤ (x : ℝ) ^ ε + 1 ∧
@@ -42,6 +42,6 @@ theorem grh_of_eventually_exists_main_inequality
   intro N _ χ
   apply χ.dirichletGRH_iff_zeroFreeRightOf.mpr
   exact forall_zeroFreeRightOf_LFunction_of_primeRemainder_le
-    (fun P ↦ P.eventually_primeRemainder_le_rpow_of_eventually_exists_main_inequality (hmain P)) N χ
+    (fun P ↦ P.eventually_primeRemainder_le_rpow_of_eventually_exists_mainInequality (hmain P)) N χ
 
 end TauCeti.OneSidedBound

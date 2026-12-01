@@ -126,10 +126,10 @@ theorem pairCharacter_apply (γ γ' : ℤ) (p : unitaryGroup ε × unitaryGroup 
 @[simp]
 theorem norm_pairCharacter (γ γ' : ℤ) (p : unitaryGroup ε × unitaryGroup ε') :
     ‖(pairCharacter ε ε' γ γ' p : ℂ)‖ = 1 := by
-  have hr := CStarRing.norm_of_mem_unitary
-    (Matrix.det_mem_unitary_of_mem_unitaryGroupOf (isUnit_signMatrix (ε := ε)) p.1.property)
-  have hc := CStarRing.norm_of_mem_unitary
-    (Matrix.det_mem_unitary_of_mem_unitaryGroupOf (isUnit_signMatrix (ε := ε')) p.2.property)
+  have hr := Matrix.norm_det_eq_one_of_mem_unitaryGroupOf (isUnit_signMatrix (ε := ε))
+    p.1.property
+  have hc := Matrix.norm_det_eq_one_of_mem_unitaryGroupOf (isUnit_signMatrix (ε := ε'))
+    p.2.property
   simp only [pairCharacter_apply, Units.val_mul, Units.val_zpow_eq_zpow_val, norm_mul,
     norm_zpow, GeneralLinearGroup.val_det_apply, hr, hc, _root_.one_zpow, mul_one]
 

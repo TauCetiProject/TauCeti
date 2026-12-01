@@ -11,6 +11,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import Mathlib.Algebra.Ring.Regular
 import TauCeti.RingTheory.Ideal.Extended
 
 /-!
@@ -23,6 +24,9 @@ none of the further theory built on it.
 
 * `TauCeti.single_sub_one_ne_zero_iff`: over a nontrivial ring, the difference `single g 1 - 1`
   between the basis element at `g` and the unit is nonzero exactly when `g ≠ 1`.
+* `TauCeti.isSMulRegular_one_add_single`: if the monoid algebra `MonoidAlgebra R M` over a
+  nontrivial ring has no zero divisors, multiplication by `1 + single g r` is injective for
+  `g ≠ 1`.
 * `TauCeti.one_add_single_ne_zero`: over a nontrivial semiring, `1 + single g r` is nonzero for
   `g ≠ 1`.
 * This file tags Mathlib's `MonoidAlgebra.coeff_natCast_mul` and
@@ -80,6 +84,8 @@ none of the further theory built on it.
   reading coefficients of an uncurried nested monoid algebra element.
 * `MonoidAlgebra.coeff_mul_eq_sum`: the coefficients of a product in the group algebra of a finite
   group, as a convolution.
+* `MonoidAlgebra.single_one_add_single_eq_single_inv_add_single_one_iff`: in a group ring, for
+  `t² ≠ 1`, `a + t b = t⁻¹ a + b` holds only for `a = b = 0`.
 
 ## References
 
@@ -146,6 +152,13 @@ unit is nonzero exactly when `g ≠ 1`. -/
 theorem single_sub_one_ne_zero_iff [Nontrivial R] {g : G} :
     MonoidAlgebra.single g (1 : R) - 1 ≠ 0 ↔ g ≠ 1 := by
   rw [sub_ne_zero, MonoidAlgebra.one_def, (MonoidAlgebra.single_left_injective one_ne_zero).ne_iff]
+
+/-- If the monoid algebra `MonoidAlgebra R M` over a nontrivial ring has no zero divisors,
+multiplication by `1 + single g r` is injective for `g ≠ 1`. -/
+theorem isSMulRegular_one_add_single {M : Type*} [Monoid M] [Nontrivial R]
+    [NoZeroDivisors (MonoidAlgebra R M)] {g : M} (hg : g ≠ 1) (r : R) :
+    IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) :=
+  (IsRegular.of_ne_zero' (one_add_single_ne_zero hg r)).left.isSMulRegular
 
 namespace MonoidAlgebra
 
@@ -525,6 +538,24 @@ theorem coeff_mul_eq_sum {k G : Type*} [Semiring k] [Group G] [Fintype G]
     (x y : MonoidAlgebra k G) (g : G) :
     (x * y).coeff g = ∑ h, x.coeff h * y.coeff (h⁻¹ * g) := by
   rw [coeff_mul_apply_left, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
+
+/-- In the group ring `R[G]`, `a + t b = t⁻¹ a + b` forces `a = b = 0` when `t² ≠ 1`: compare the
+coefficients of `t⁻¹` and of `t`, using that `1`, `t` and `t⁻¹` are then distinct. -/
+theorem single_one_add_single_eq_single_inv_add_single_one_iff {R G : Type*} [Semiring R]
+    [Group G] {t : G} (ht : t ^ 2 ≠ 1) (a b : R) :
+    single 1 a + single t b = single t⁻¹ a + single 1 b ↔ a = 0 ∧ b = 0 := by
+  have h1 : t ≠ 1 := fun h ↦ ht (by rw [h, one_pow])
+  have h1' : t⁻¹ ≠ 1 := inv_ne_one.2 h1
+  have hinv : t ≠ t⁻¹ := fun h ↦ ht (by rw [pow_two, ← mul_inv_cancel t, ← h])
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ha, hb⟩ ↦ by simp only [ha, hb, single_zero]⟩
+  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t⁻¹) h
+    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne h1', Finsupp.single_eq_of_ne hinv.symm, add_zero] at h'
+    exact h'.symm
+  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t) h
+    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne h1, Finsupp.single_eq_of_ne hinv, zero_add, add_zero] at h'
+    exact h'
 
 /-- The basis monomials `of ℤ M m` generate the integral monoid algebra `ℤ[M]` as an additive
 group. -/

@@ -259,6 +259,19 @@ def normalIioOpensZero {ε : ℝ} (hε : 0 < ε) : normalIioOpens ε :=
 theorem coe_normalIioOpensZero {ε : ℝ} (hε : 0 < ε) :
     (normalIioOpensZero hε : EuclideanHalfSpace 1) = 0 := (rfl)
 
+/-- **Uniform depth inside an open set of normal parameters.** An open subset of the initial
+segment `normalIioOpens ε` containing the origin contains every parameter of normal coordinate
+below some positive `δ < ε`. -/
+theorem exists_forall_mem_of_normalIioOpensZero_mem {ε : ℝ} (hε : 0 < ε)
+    {O : Set (normalIioOpens ε)} (hO : IsOpen O) (h0 : normalIioOpensZero hε ∈ O) :
+    ∃ δ, 0 < δ ∧ δ < ε ∧ ∀ t : normalIioOpens ε, t.val.val 0 < δ → t ∈ O := by
+  obtain ⟨δ, hδ, hδO⟩ := exists_normalIio_subset
+    ((normalIioOpens ε).isOpen.isOpenMap_subtypeVal _ hO) ⟨_, h0, coe_normalIioOpensZero hε⟩
+  refine ⟨min δ (ε / 2), lt_min hδ (half_pos hε), (min_le_right _ _).trans_lt (half_lt_self hε),
+    fun t ht ↦ ?_⟩
+  obtain ⟨t', ht', htt⟩ := hδO (mem_normalIio.2 (ht.trans_le (min_le_left _ _)))
+  exact Subtype.ext htt ▸ ht'
+
 /-- The open initial segment `normalIioOpens ε`, read by its normal coordinate as the real
 interval `[0, ε)`. Its underlying set is `normalIio ε`, so this is `homeomorphNormalIio ε` with
 its source read as the open subspace. -/
@@ -294,6 +307,13 @@ segment. This is the form `homeomorphNormalIioOpens_symm_zero` takes at height `
 theorem homeomorphNormalIioOpens_one_symm_zero :
     (homeomorphNormalIioOpens 1).symm 0 = normalIioOpensZero one_pos :=
   homeomorphNormalIioOpens_symm_zero _
+
+/-- The open initial segment `[0, ε)` of the one-dimensional half-space model is preconnected,
+being homeomorphic to the real interval `[0, ε)`. -/
+instance (ε : ℝ) : PreconnectedSpace (normalIioOpens ε) :=
+  have := Subtype.preconnectedSpace (isPreconnected_Ico (a := (0 : ℝ)) (b := ε))
+  (homeomorphNormalIioOpens ε).symm.surjective.denseRange.preconnectedSpace
+    (homeomorphNormalIioOpens ε).symm.continuous
 
 /-- The open embedding `t ↦ eᵗ` of the real line onto the open part `(0, ∞)` of the
 one-dimensional half-space. -/

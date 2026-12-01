@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Transport
 public import TauCeti.LinearAlgebra.Determinant.Endomorphism
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -69,6 +70,8 @@ The corresponding coherence for the antiperiodic twist `ε = -1` is not proved h
   `TauCeti.detLineOrientationTransport_detLineEquivOfBijective_of_neg`: between bijective
   endpoints, transport preserves or reverses the orientations of invertibility according to the
   sign of `det (T a) * det (T b)`.
+* `ContinuousLinearMap.sameRay_detLineChartEquiv_detLineEndGenerator`: the identity charts, with
+  stabilizer the identity of `V`, read the normalized generators of all endomorphisms on one ray.
 
 ## References
 
@@ -337,3 +340,41 @@ theorem detLineOrientationTransport_detLineEquivOfBijective_of_neg
 end Transport
 
 end TauCeti
+
+/-! ### The identity charts -/
+
+namespace ContinuousLinearMap
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The identity charts read the normalized generators on one ray.** For endomorphisms `A` of a
+real finite-dimensional normed space `V`, the kernel chart with stabilizer the identity of `V` and
+coordinate `(v, w) ↦ v` (`ContinuousLinearMap.isInvertible_coprod_id_prod_fst`), in which a
+reduction to `A` is read
+(`ContinuousLinearMap.detLineChartEquiv_eq_det_smul_detLineChartEquiv_detLineCongrKerCoker`), reads
+the normalized generator `LinearMap.detLineEndGenerator` of `A` as a positive multiple of its
+reading for any other endomorphism `B`. -/
+theorem sameRay_detLineChartEquiv_detLineEndGenerator (A B : V →L[ℝ] V) :
+    SameRay ℝ
+      (detLineChartEquiv A (ContinuousLinearMap.id ℝ V) (fst ℝ V V)
+        (isInvertible_coprod_id_prod_fst A) (A : V →ₗ[ℝ] V).detLineEndGenerator)
+      (detLineChartEquiv B (ContinuousLinearMap.id ℝ V) (fst ℝ V V)
+        (isInvertible_coprod_id_prod_fst B) (B : V →ₗ[ℝ] V).detLineEndGenerator) := by
+  set c := detLineChartEquiv B (ContinuousLinearMap.id ℝ V) (fst ℝ V V)
+    (isInvertible_coprod_id_prod_fst B) (B : V →ₗ[ℝ] V).detLineEndGenerator
+  have hc : c ≠ 0 :=
+    (LinearEquiv.map_ne_zero_iff _).2 (LinearMap.detLineEndGenerator_ne_zero _)
+  -- Over the whole space of endomorphisms, the family read as the constant `c` is coherent, as are
+  -- the normalized generators, and the two agree at `B`.
+  have hw := TauCeti.isDetLineCoherentOn_of_detLineChartEquiv_eq (T := fun C : V →L[ℝ] V ↦ C)
+    (s := Set.univ) (v := fun C ↦ (detLineChartEquiv C (ContinuousLinearMap.id ℝ V) (fst ℝ V V)
+      (isInvertible_coprod_id_prod_fst C)).symm c)
+    continuousOn_id (fun C _ ↦ isFredholm_of_finiteDimensional C) hc
+    (fun C _ ↦ ⟨isInvertible_coprod_id_prod_fst C, LinearEquiv.apply_symm_apply _ _⟩)
+  have h := (TauCeti.isDetLineCoherentOn_detLineEndGenerator (fun C : V →L[ℝ] V ↦ C)
+    Set.univ).sameRay continuousOn_id convex_univ.isPreconnected hw (Set.mem_univ B)
+    (Set.mem_univ A) (by simp only [c, LinearEquiv.symm_apply_apply]; exact SameRay.rfl)
+  simpa using h.map (detLineChartEquiv A (ContinuousLinearMap.id ℝ V) (fst ℝ V V)
+    (isInvertible_coprod_id_prod_fst A)).toLinearMap
+
+end ContinuousLinearMap
