@@ -39,7 +39,8 @@ namespace TauCeti
 noncomputable def iooZeroOneOrderIsoPiHalf :
     Ioo (0 : ℝ) 1 ≃o Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
   (StrictMonoOn.orderIso (affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero)
-    (Ioo (0 : ℝ) 1) (fun _ _ _ _ h => by simp [Real.pi_pos, h])).trans <|
+    (Ioo (0 : ℝ) 1) (show StrictMonoOn (affineHomeomorph Real.pi (-(Real.pi / 2)) _) _ from
+      fun _ _ _ _ h => by simp [Real.pi_pos, h])).trans <|
     Set.orderIsoOfEq _ _ <| by
       rw [affineHomeomorph_image_Ioo (h := Real.pi_pos)]
       congr 1 <;> ring
@@ -47,11 +48,7 @@ noncomputable def iooZeroOneOrderIsoPiHalf :
 /-- The real value of `iooZeroOneOrderIsoPiHalf t` is `π(t - 1/2)`. -/
 @[simp] theorem coe_iooZeroOneOrderIsoPiHalf (x : Ioo (0 : ℝ) 1) :
     (iooZeroOneOrderIsoPiHalf x : ℝ) = Real.pi * ((x : ℝ) - 2⁻¹) := by
-  simp only [iooZeroOneOrderIsoPiHalf, OrderIso.trans_apply, Set.orderIsoOfEq_apply]
-  -- The monotonicity proof in the definition has the unfolded type of `StrictMonoOn`, so `rw` and
-  -- `simp` do not match `StrictMonoOn.orderIso_apply`; unification up to unfolding does.
-  refine (StrictMonoOn.orderIso_apply _ _ _ x).trans ?_
-  rw [affineHomeomorph_apply]
+  simp [iooZeroOneOrderIsoPiHalf]
   ring
 
 /-- The real value of `iooZeroOneOrderIsoPiHalf.symm y` is `y / π + 1/2`. -/

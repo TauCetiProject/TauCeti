@@ -15,13 +15,15 @@ public import Mathlib.Order.Hom.Set
 not rewrite on its own: a consumer that meets `(e.Iic x) y` in a goal has to unfold the
 construction to get anywhere.
 
-The two lemmas here supply the missing evaluation rules, in both directions. They hold by `rfl`,
-and stating them beside the construction rather than at any use site means no consumer needs the
-body of a composite order isomorphism exposed in order to compute with it.
+The first two lemmas here supply the missing evaluation rules for `OrderIso.Iic`, in both
+directions. All the lemmas of this file hold by `rfl`, and stating them beside the construction
+rather than at any use site means no consumer needs the body of a composite order isomorphism
+exposed in order to compute with it.
 
 The same holds for `OrderIso.Set.univ : univ ≃o α`, evaluated by `OrderIso.Set.univ_apply`, and for
 `StrictMonoOn.orderIso`, the order isomorphism `s ≃o f '' s` induced by a map `f` strictly
-monotone on `s`: `StrictMonoOn.orderIso_apply` evaluates it to `f`.
+monotone on `s`: `StrictMonoOn.orderIso_apply` evaluates it to `f`. These two lemmas evaluate the
+forward direction only.
 -/
 
 public section

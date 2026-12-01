@@ -87,15 +87,14 @@ theorem inclusion_Ioc_Icc_one : Set.inclusion Ioc_subset_Icc_self (1 : Ioc (0 : 
 /-- Orientation-reversing homeomorphism `t ↦ 1 - t` on `(0, 1)`. -/
 noncomputable def iooSymmHomeomorph : Ioo (0 : ℝ) 1 ≃ₜ Ioo (0 : ℝ) 1 :=
   (affineHomeomorph (-1 : ℝ) 1 (by norm_num)).subtype fun x => by
-    rw [affineHomeomorph_apply, neg_one_mul, neg_add_eq_sub]
-    exact Set.Ioo.mem_iff_one_sub_mem
+    convert Set.Ioo.mem_iff_one_sub_mem (t := x) using 2
+    simp [sub_eq_neg_add]
 
 /-- The real value of `TauCeti.iooSymmHomeomorph x` is `1 - x`. -/
 @[simp]
 theorem coe_iooSymmHomeomorph (x : Ioo (0 : ℝ) 1) :
     (iooSymmHomeomorph x : ℝ) = 1 - (x : ℝ) := by
-  rw [iooSymmHomeomorph, Homeomorph.subtype_apply_coe, affineHomeomorph_apply, neg_one_mul,
-    neg_add_eq_sub]
+  simp [iooSymmHomeomorph, sub_eq_neg_add]
 
 /-- `iooSymmHomeomorph` is an involution. -/
 @[simp]
