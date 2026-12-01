@@ -51,8 +51,9 @@ with the standard operations on Hamiltonian actions, as the moment polytopes are
   at `x` and of `ν` at `y` (`TauCeti.mem_localCone_prod_iff`): the isotropy algebra at `(x, y)` is
   `𝔤_x × 𝔤'_y` and the Hessian of a separated sum is block diagonal.
 
-The subgroup and product statements only use that the components of the maps are `C²`, not that
-they are moment maps. Neither compactness nor commutativity of the groups is assumed.
+The subgroup and product statements only use that the components of the maps are `C²` (and, for
+subgroups, that `𝔤` is finite-dimensional, which the extension of covectors needs), not that they
+are moment maps. Neither compactness nor commutativity of the groups is assumed.
 
 ## Main results
 
@@ -176,9 +177,9 @@ private theorem halfHessianForm_apply (hμ : ∀ ξ, ContMDiffAt I' 𝓘(ℝ) 2 
 /-- **Local cones of restricted moment maps.** Let `K` act on `M` through a homomorphism
 `φ : K →* G` that is differentiable at the identity, `k • y = φ k • y`, and let `dφ` be its
 differential at the identity, so that `y ↦ μ y ∘ dφ` is the restriction of `μ` to `K`, for instance
-to a subtorus. If the components of `μ` are `C²` at `x`, as those of a moment map are, then the
-local cone of the restriction at `x` is the image of the local cone of `μ` at `x` under restriction
-of covectors along `dφ`. -/
+to a subtorus. If `𝔤` is finite-dimensional and the components of `μ` are `C²` at `x`, as those of
+a moment map are, then the local cone of the restriction at `x` is the image of the local cone of
+`μ` at `x` under restriction of covectors along `dφ`. -/
 theorem localCone_comp_groupLieAlgebraMap [FiniteDimensional ℝ E]
     (hμ : ∀ ξ, ContMDiffAt I' 𝓘(ℝ) 2 (fun y ↦ μ y ξ) x) (φ : K →* G)
     (hφ : MDifferentiableAt J I φ 1) (hsmul : ∀ (k : K) (y : M), k • y = φ k • y) :
@@ -219,11 +220,9 @@ theorem localCone_comp_groupLieAlgebraMap [FiniteDimensional ℝ E]
       have h := congr($hν₀ (η, 0))
       simpa [hΦ, hψ'] using h
     have hν₀S (s : S) : ν₀ s = criticalHessian I' (fun y ↦ μ y s) x v v / 2 := by
-      have hν'0 : ν' (0 : GroupLieAlgebra J K) = 0 := map_zero ν'
       have h := congr($hν₀ (0, s))
-      rw [LinearMap.dualMap_apply, hΦ, hψ', hν'0, map_zero, zero_sub, map_neg, zero_add,
-        neg_inj] at h
-      exact h
+      -- `map_zero` is stated at the type `F` of `ν'`, so it is given the zero of `Lie(K)` here.
+      simpa [hΦ, hψ', show ν' (0 : GroupLieAlgebra J K) = 0 from map_zero ν'] using h
     exact ⟨LinearMap.toContinuousLinearMap ν₀, ⟨v, fun ξ hξ ↦ hν₀S ⟨ξ, hξ⟩⟩,
       ContinuousLinearMap.ext hν₀L⟩
   · rintro ⟨ν, ⟨v, hv⟩, rfl⟩
@@ -276,7 +275,8 @@ theorem mem_localCone_prod_iff
     mem_isotropy_fundamental_prod_iff (MonoidHom.fst G G') (MonoidHom.snd G G')
       mdifferentiableAt_fst mdifferentiableAt_snd hsmul
   -- The Hessian of the component of `ξ` is block diagonal.
-  have hH (ξ : GroupLieAlgebra (I.prod I₂) (G × G')) (v : E') (w : F) :
+  have hH (ξ : GroupLieAlgebra (I.prod I₂) (G × G')) (v : TangentSpace I' x)
+      (w : TangentSpace J y) :
       criticalHessian (I'.prod J)
           (fun p ↦ Lie.groupLieAlgebraDualProdDualEquivDual ℝ I G I₂ G' (μ p.1, ν p.2) ξ) (x, y)
           (v, w) (v, w) =
@@ -291,15 +291,15 @@ theorem mem_localCone_prod_iff
       (hν _).contDiffAt_comp_extChartAt_symm (v, w) (v, w)
   simp only [mem_localCone_iff]
   constructor
-  · rintro ⟨⟨v, w⟩, hu⟩
+  · -- Typing the components as tangent vectors lets `simp` evaluate the zero Hessian on them.
+    rintro ⟨⟨(v : TangentSpace I' x), (w : TangentSpace J y)⟩, hu⟩
     refine ⟨⟨v, fun ξ hξ ↦ ?_⟩, ⟨w, fun ξ hξ ↦ ?_⟩⟩
     · have hmem : dinl ξ ∈ _ := (hiso _).2 ⟨by simpa [dfst, dinl] using hξ, by simp [dsnd, dinl]⟩
-      -- The Hessian of the zero component is the zero form; `simp` leaves its evaluation on
-      -- tangent vectors of `N`, which is zero by definition.
-      exact (hu _ hmem).trans (by rw [hH]; simp [dfst, dsnd, dinl]; rfl)
+      -- The component of `dinl ξ` on `𝔤'` is zero, so its Hessian is the zero form.
+      exact (hu _ hmem).trans (by rw [hH]; simp [dfst, dsnd, dinl])
     · have hmem : dinr ξ ∈ _ := (hiso _).2 ⟨by simp [dfst, dinr], by simpa [dsnd, dinr] using hξ⟩
       -- As above, with the roles of the two factors exchanged.
-      exact (hu _ hmem).trans (by rw [hH]; simp [dfst, dsnd, dinr]; rfl)
+      exact (hu _ hmem).trans (by rw [hH]; simp [dfst, dsnd, dinr])
   · rintro ⟨⟨v, hv⟩, ⟨w, hw⟩⟩
     refine ⟨(v, w), fun ξ hξ ↦ ?_⟩
     obtain ⟨h₁, h₂⟩ := (hiso ξ).1 hξ
