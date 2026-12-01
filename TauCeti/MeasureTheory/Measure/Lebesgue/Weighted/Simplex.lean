@@ -22,13 +22,14 @@ marginals, the pushforwards by the weighted sum and by a coordinate.
 
 * **The weighted sum.** The linear form `x ↦ ∑ i, a i * x i` sends Lebesgue measure on `Δ` to the
   measure on `[0, c]` with density `s ↦ s^(n-1) / ((n-1)! ∏ i, a i)`
-  (`TauCeti.map_volume_restrict_setOf_sum_mul_le_sum_mul`). This is the restriction to `[0, c]` of
-  the law of the weighted sum on the whole orthant (`TauCeti.map_volume_restrict_pi_Ici_sum_mul`).
+  (`TauCeti.map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_sum_mul`). This is the
+  restriction to `[0, c]` of the law of the weighted sum on the whole orthant
+  (`TauCeti.map_volume_restrict_pi_Ici_sum_mul`).
 * **A coordinate.** The coordinate `x ↦ x k` sends Lebesgue measure on `Δ` to the measure on
   `[0, c / a k]` with density `s ↦ (c - a k * s)^(n-1) / ((n-1)! ∏ i ≠ k, a i)`
-  (`TauCeti.map_volume_restrict_setOf_sum_mul_le_eval`). Splitting off the coordinate `k`
-  identifies Lebesgue measure on `ℝ^ι` with the product of Lebesgue measures on `ℝ` and on
-  `ℝ^(ι ∖ {k})`, and the section of `Δ` over `x k = s` is the weighted simplex of size
+  (`TauCeti.map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_eval`). Splitting off the
+  coordinate `k` identifies Lebesgue measure on `ℝ^ι` with the product of Lebesgue measures on `ℝ`
+  and on `ℝ^(ι ∖ {k})`, and the section of `Δ` over `x k = s` is the weighted simplex of size
   `c - a k * s` in the remaining coordinates, of volume
   `(c - a k * s)^(n-1) / ((n-1)! ∏ i ≠ k, a i)`
   (`TauCeti.volume_setOf_forall_nonneg_and_sum_mul_le`).
@@ -59,7 +60,7 @@ variable {ι : Type*} [Fintype ι]
 `ι` with `n` elements, the linear form `x ↦ ∑ i, a i * x i` sends Lebesgue measure on the weighted
 simplex `{x ∈ [0, ∞)^ι | ∑ i, a i * x i ≤ c}` to the measure on `[0, c]` with density
 `s^(n-1) / ((n-1)! ∏ i, a i)`. -/
-theorem map_volume_restrict_setOf_sum_mul_le_sum_mul [Nonempty ι] {a : ι → ℝ}
+theorem map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_sum_mul [Nonempty ι] {a : ι → ℝ}
     (ha : ∀ i, 0 < a i) (c : ℝ) :
     (volume.restrict {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c}).map
         (fun x ↦ ∑ i, a i * x i) =
@@ -130,8 +131,8 @@ private theorem volume_preimage_prodMk_setOf_sum_mul_le [DecidableEq ι] {a : ι
 elements, the coordinate `x ↦ x k` sends Lebesgue measure on the weighted simplex
 `{x ∈ [0, ∞)^ι | ∑ i, a i * x i ≤ c}` to the measure on `[0, c / a k]` with density
 `(c - a k * s)^(n-1) / ((n-1)! ∏ i ≠ k, a i) = a k (c - a k * s)^(n-1) / ((n-1)! ∏ i, a i)`. -/
-theorem map_volume_restrict_setOf_sum_mul_le_eval {a : ι → ℝ} (ha : ∀ i, 0 < a i) (c : ℝ)
-    (k : ι) :
+theorem map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_eval {a : ι → ℝ}
+    (ha : ∀ i, 0 < a i) (c : ℝ) (k : ι) :
     (volume.restrict {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c}).map (fun x ↦ x k) =
       (volume.restrict (Icc 0 (c / a k))).withDensity fun s ↦ ENNReal.ofReal
         (a k * (c - a k * s) ^ (Fintype.card ι - 1) /

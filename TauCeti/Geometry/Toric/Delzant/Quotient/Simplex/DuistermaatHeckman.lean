@@ -36,9 +36,9 @@ degree bound `n - m` of the Duistermaat–Heckman theorem for a circle (`m = 1`)
 manifold of dimension `2n`. For `ℂP¹`, the two-sphere of area `2π a`, both are the constant
 density `2π` of Archimedes' theorem. The densities follow from the torus formula by pushing
 Lebesgue measure on the simplex forward by the sum of the coordinates and by a coordinate
-(`TauCeti.map_volume_restrict_setOf_sum_mul_le_sum_mul`,
-`TauCeti.map_volume_restrict_setOf_sum_mul_le_eval`), since the Duistermaat–Heckman measure of a
-composite `g ∘ μ` is the pushforward by `g` of that of `μ`
+(`TauCeti.map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_sum_mul`,
+`TauCeti.map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_eval`), since the
+Duistermaat–Heckman measure of a composite `g ∘ μ` is the pushforward by `g` of that of `μ`
 (`TauCeti.SmoothTwoForm.duistermaatHeckmanMeasure_comp`).
 
 ## References
@@ -75,8 +75,7 @@ private theorem duistermaatHeckmanMeasure_simplex_comp (ha : 0 < a)
     haveI : Fact (finrank ℝ (ProperSMul.QuotientModelSpace
         (kernelTorusLieAlgebra ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
         (Fin (Fintype.card (Option (Fin n)) + finrank ℝ (Fin n → ℝ)) → ℝ)) = 2 * n) :=
-      ⟨by rw [(isDelzant_simplex ha).finrank_delzantQuotientModelSpace
-        (isIntegralLattice_intCast n), Module.finrank_fin_fun]⟩
+      ⟨finrank_delzantQuotientModelSpace_simplex n⟩
     haveI := (isDelzant_simplex ha).isManifold_delzantQuotient (isIntegralLattice_intCast n)
     haveI := compactSpace_delzantQuotient (isDelzant_simplex (κ := Fin n) ha).isBounded
     ((isDelzant_simplex ha).delzantQuotientSymplecticForm
@@ -91,8 +90,7 @@ private theorem duistermaatHeckmanMeasure_simplex_comp (ha : 0 < a)
   have : Fact (finrank ℝ (ProperSMul.QuotientModelSpace
       (kernelTorusLieAlgebra ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
       (Fin (Fintype.card (Option (Fin n)) + finrank ℝ (Fin n → ℝ)) → ℝ)) = 2 * n) :=
-    ⟨by rw [(isDelzant_simplex ha).finrank_delzantQuotientModelSpace
-      (isIntegralLattice_intCast n), Module.finrank_fin_fun]⟩
+    ⟨finrank_delzantQuotientModelSpace_simplex n⟩
   borelize (StrongDual ℝ (Fin n → ℝ))
   let E := ((isIntegralLattice_intCast n).dualBasis (Pi.basisFun ℤ (Fin n))).equivFun
   have hmp := (isIntegralLattice_intCast n).measurePreserving_dualBasis_equivFun
@@ -138,8 +136,7 @@ theorem duistermaatHeckmanMeasure_delzantQuotientSymplecticForm_simplex (ha : 0 
     haveI : Fact (finrank ℝ (ProperSMul.QuotientModelSpace
         (kernelTorusLieAlgebra ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
         (Fin (Fintype.card (Option (Fin n)) + finrank ℝ (Fin n → ℝ)) → ℝ)) = 2 * n) :=
-      ⟨by rw [(isDelzant_simplex ha).finrank_delzantQuotientModelSpace
-        (isIntegralLattice_intCast n), Module.finrank_fin_fun]⟩
+      ⟨finrank_delzantQuotientModelSpace_simplex n⟩
     haveI := (isDelzant_simplex ha).isManifold_delzantQuotient (isIntegralLattice_intCast n)
     haveI := compactSpace_delzantQuotient (isDelzant_simplex (κ := Fin n) ha).isBounded
     ((isDelzant_simplex ha).delzantQuotientSymplecticForm
@@ -165,8 +162,7 @@ theorem
     haveI : Fact (finrank ℝ (ProperSMul.QuotientModelSpace
         (kernelTorusLieAlgebra ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
         (Fin (Fintype.card (Option (Fin n)) + finrank ℝ (Fin n → ℝ)) → ℝ)) = 2 * n) :=
-      ⟨by rw [(isDelzant_simplex ha).finrank_delzantQuotientModelSpace
-        (isIntegralLattice_intCast n), Module.finrank_fin_fun]⟩
+      ⟨finrank_delzantQuotientModelSpace_simplex n⟩
     haveI := (isDelzant_simplex ha).isManifold_delzantQuotient (isIntegralLattice_intCast n)
     haveI := compactSpace_delzantQuotient (isDelzant_simplex (κ := Fin n) ha).isBounded
     ((isDelzant_simplex ha).delzantQuotientSymplecticForm
@@ -185,8 +181,8 @@ theorem
     rw [← map_sum]
     congr 1
     simpa using (Finset.univ_sum_single (1 : Fin n → ℝ)).symm
-  have h := map_volume_restrict_setOf_sum_mul_le_sum_mul (ι := Fin n) (a := fun _ ↦ 1)
-    (fun _ ↦ one_pos) a
+  have h := map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_sum_mul (ι := Fin n)
+    (a := fun _ ↦ 1) (fun _ ↦ one_pos) a
   simp only [one_mul, Finset.prod_const_one, mul_one, Fintype.card_fin] at h
   rw [hone, duistermaatHeckmanMeasure_simplex_comp ha (by fun_prop), h]
 
@@ -205,8 +201,7 @@ theorem
     haveI : Fact (finrank ℝ (ProperSMul.QuotientModelSpace
         (kernelTorusLieAlgebra ((Int.castAddHom ℝ).compLeft (Fin n)) (simplexNormal (Fin n)))
         (Fin (Fintype.card (Option (Fin n)) + finrank ℝ (Fin n → ℝ)) → ℝ)) = 2 * n) :=
-      ⟨by rw [(isDelzant_simplex ha).finrank_delzantQuotientModelSpace
-        (isIntegralLattice_intCast n), Module.finrank_fin_fun]⟩
+      ⟨finrank_delzantQuotientModelSpace_simplex n⟩
     haveI := (isDelzant_simplex ha).isManifold_delzantQuotient (isIntegralLattice_intCast n)
     haveI := compactSpace_delzantQuotient (isDelzant_simplex (κ := Fin n) ha).isBounded
     ((isDelzant_simplex ha).delzantQuotientSymplecticForm
@@ -215,8 +210,8 @@ theorem
           (surjective_linearCombination_simplexNormal (κ := Fin n)) q (Pi.single k 1)) =
       ENNReal.ofReal (2 * π) ^ n • (volume.restrict (Icc 0 a)).withDensity
         fun s ↦ ENNReal.ofReal ((a - s) ^ (n - 1) / (n - 1).factorial) := by
-  have h := map_volume_restrict_setOf_sum_mul_le_eval (ι := Fin n) (a := fun _ ↦ 1)
-    (fun _ ↦ one_pos) a k
+  have h := map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_eval (ι := Fin n)
+    (a := fun _ ↦ 1) (fun _ ↦ one_pos) a k
   simp only [one_mul, Finset.prod_const_one, mul_one, div_one, Fintype.card_fin] at h
   rw [← h]
   exact duistermaatHeckmanMeasure_simplex_comp ha (measurable_pi_apply k)
