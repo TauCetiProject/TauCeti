@@ -37,6 +37,10 @@ transforms, and so when two charts of the same finite model give the same count.
   frame whose determinant has the same sign `s` at every zero multiplies the count by `s`
   (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul`), and an orientation-preserving
   frame does not change it (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_det_pos`).
+* **Several charts.** If finitely many charts see pairwise different solutions, each once, and
+  together exactly a finite set `S`, and the local index of each zero is the value of a sign
+  function `σ` at its solution, then the local degrees of the charts add up to `∑_{z ∈ S} σ z`
+  (`TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`).
 * **Changes of chart.** Two charts of a finite model with parameters in a finite-dimensional real
   vector space `E` are related near a zero `x` by a change of parameters `φ`, strictly
   differentiable at `x` with derivative `φ'`, and a change of frame `T`:
@@ -48,7 +52,9 @@ transforms, and so when two charts of the same finite model give the same count.
   If `φ` maps the zeros of `F₁` in `U₁` bijectively onto the zeros of `F₂` in `U₂`, so that no
   solution is omitted or counted twice, and the two changes together preserve orientations at every
   zero, `det φ' · det T > 0`, then the two charts give the same count
-  (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_bijOn`).
+  (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_bijOn`). More generally, a change of
+  chart with the same orientation sign `s` at every zero multiplies the count by `s`
+  (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul_of_bijOn`).
 
 ## Main results
 
@@ -58,7 +64,11 @@ transforms, and so when two charts of the same finite model give the same count.
   `TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul`,
   `TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_det_pos`: the local degree on an open
   set with finitely many zeros under a change of frame.
+* `TauCeti.HomologicalOrientation.sum_localDegree_restrict_eq_sum`: the total count of a finite
+  family of charts that see every solution of a finite set exactly once.
 * `TauCeti.HomologicalOrientation.localIndex_apply_eq_sign_mul_of_eventually_eq_apply`,
+  `TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul_of_bijOn`,
+  `TauCeti.HomologicalOrientation.localDegree_restrict_eq_sign_mul_of_bijOn`,
   `TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_bijOn`: local indices and local degrees
   under a change of chart.
 
@@ -161,6 +171,39 @@ theorem localDegree_restrict_eq_of_det_pos {U : Opens M} {F G' : C(M, V)} {T : M
   simpa using o.localDegree_restrict_eq_sign_mul o' hV hG (s := 1) hG' hdet hT
     (fun p hp hFp ↦ sign_pos (hpos p hp hFp)) hZ
 
+include hG hV in
+/-- **The total count of a finite family of charts.** Let finitely many charts `i` count the zeros
+of `F i : M → V` in the open sets `U i`, each zero `p` standing for the point `s i p` of a set `Z`
+of solutions. Suppose that each chart sees its solutions once (`s i` is injective on the zeros of
+`F i` in `U i`), that different charts see different solutions, and that together they see exactly
+the finite set `S`. If the local index of each zero is the value at its solution of a sign function
+`σ : Z → ℤ`, then the local degrees of the charts add up to `∑_{z ∈ S} σ z`: no solution is
+omitted or counted twice. -/
+theorem sum_localDegree_restrict_eq_sum {ι Z : Type*} [Fintype ι]
+    {U : ι → Opens M} {F : ι → C(M, V)} {s : ι → M → Z} {S : Finset Z} {σ : Z → ℤ}
+    (hZ : ∀ i, (F i ⁻¹' {0} ∩ U i).Finite) (hinj : ∀ i, InjOn (s i) (F i ⁻¹' {0} ∩ U i))
+    (hdisj : Pairwise fun i j ↦
+      Disjoint (s i '' (F i ⁻¹' {0} ∩ U i)) (s j '' (F j ⁻¹' {0} ∩ U j)))
+    (hS : ⋃ i, s i '' (F i ⁻¹' {0} ∩ U i) = S)
+    (hσ : ∀ i, ∀ p ∈ F i ⁻¹' {0} ∩ U i, o.localIndex o' (F i) p = σ (s i p)) :
+    ∑ i, (o.comap (U i).isOpenEmbedding').localDegree o' hG ((F i).restrict (U i)) 0 =
+      ∑ z ∈ S, σ z := by
+  classical
+  -- The solutions seen by the chart `i`, as a finite set.
+  set T : ι → Finset Z := fun i ↦ (hZ i).toFinset.image (s i)
+  have hT (i : ι) : (T i : Set Z) = s i '' (F i ⁻¹' {0} ∩ U i) := by simp [T]
+  have hS' : Finset.univ.biUnion T = S := by
+    rw [← Finset.coe_inj, Finset.coe_biUnion, ← hS]
+    simp [hT]
+  rw [← hS', Finset.sum_biUnion fun i _ j _ hij ↦ by
+    rw [Function.onFun, ← Finset.disjoint_coe, hT, hT]
+    exact hdisj hij]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [o.localDegree_restrict_eq_sum_localIndex o' hG hV (hZ i),
+    Finset.sum_image fun p hp q hq hpq ↦ hinj i ((Finite.mem_toFinset _).1 hp)
+      ((Finite.mem_toFinset _).1 hq) hpq]
+  exact Finset.sum_congr rfl fun p hp ↦ hσ i p ((Finite.mem_toFinset _).1 hp)
+
 end Frame
 
 section Chart
@@ -197,6 +240,41 @@ theorem localIndex_apply_eq_sign_mul_of_eventually_eq_apply {F₁ F₂ : C(E, V)
 variable (hE : finrank ℝ E = n)
 
 include hV hE in
+/-- **Two charts of a finite model give the same count, up to the orientation sign of the change
+of chart.** Let `F₁` and `F₂` have finitely many zeros in the open sets `U₁` and `U₂`, and let `φ`
+map the zeros of `F₁` in `U₁` bijectively onto those of `F₂` in `U₂`, so that no zero is omitted
+or counted twice. Suppose that near each such zero `x`, `F₂ (φ p) = T p (F₁ p)` for a family `T`
+of linear maps of `V` continuous at `x`, that `φ` is strictly differentiable at `x` with derivative
+`φ' x`, and that the change of chart has the same orientation sign `s` at every zero,
+`sign (det (φ' x) · det (T x)) = s ≠ 0`. Then the local degree of `F₂` on `U₂` at `0` is `s` times
+that of `F₁` on `U₁`. -/
+theorem localDegree_restrict_eq_sign_mul_of_bijOn {U₁ U₂ : Opens E} {F₁ F₂ : C(E, V)}
+    {φ : C(E, E)} {φ' : E → E →L[ℝ] E} {T : E → V →L[ℝ] V} {s : SignType}
+    (hZ : (F₁ ⁻¹' {0} ∩ U₁).Finite) (hφZ : BijOn φ (F₁ ⁻¹' {0} ∩ U₁) (F₂ ⁻¹' {0} ∩ U₂))
+    (hφ : ∀ x ∈ F₁ ⁻¹' {0} ∩ U₁, HasStrictFDerivAt φ (φ' x) x)
+    (hrel : ∀ x ∈ F₁ ⁻¹' {0} ∩ U₁, ∀ᶠ p in 𝓝 x, F₂ (φ p) = T p (F₁ p))
+    (hT : ∀ x ∈ F₁ ⁻¹' {0} ∩ U₁, ContinuousAt T x) (hs : s ≠ 0)
+    (hsign : ∀ x ∈ F₁ ⁻¹' {0} ∩ U₁, SignType.sign ((φ' x).det * (T x).det) = s) :
+    (o.comap U₂.isOpenEmbedding').localDegree o' hE (F₂.restrict U₂) 0 =
+      s * (o.comap U₁.isOpenEmbedding').localDegree o' hE (F₁.restrict U₁) 0 := by
+  have hZ₂ : (F₂ ⁻¹' {0} ∩ U₂).Finite := hφZ.image_eq ▸ hZ.image φ
+  rw [o.localDegree_restrict_eq_sum_localIndex o' hE hV hZ₂,
+    o.localDegree_restrict_eq_sum_localIndex o' hE hV hZ, Finset.mul_sum]
+  -- Reindex the sum over the zeros of `F₂` by the zeros of `F₁`, through `φ`.
+  refine (Finset.sum_nbij φ (fun x hx ↦ ?_) (fun x hx y hy hxy ↦ ?_) (fun y hy ↦ ?_)
+    fun x hx ↦ ?_).symm
+  · exact (Finite.mem_toFinset _).2 (hφZ.mapsTo ((Finite.mem_toFinset _).1 hx))
+  · exact hφZ.injOn ((Finite.mem_toFinset _).1 hx) ((Finite.mem_toFinset _).1 hy) hxy
+  · obtain ⟨x, hx, rfl⟩ := hφZ.surjOn ((Finite.mem_toFinset _).1 hy)
+    exact ⟨x, (Finite.mem_toFinset _).2 hx, rfl⟩
+  · rw [Finite.mem_toFinset] at hx
+    have hdet : (φ' x).det * (T x).det ≠ 0 := by
+      rw [← sign_ne_zero, hsign x hx]
+      exact hs
+    rw [o.localIndex_apply_eq_sign_mul_of_eventually_eq_apply o' hV (hφ x hx) (hrel x hx)
+      (hT x hx) hdet hx.1, hsign x hx]
+
+include hV hE in
 /-- **Two charts of a finite model give the same count.** Let `F₁` and `F₂` have finitely many
 zeros in the open sets `U₁` and `U₂`, and let `φ` map the zeros of `F₁` in `U₁` bijectively onto
 those of `F₂` in `U₂`, so that no zero is omitted or counted twice. Suppose that near each such zero
@@ -213,19 +291,8 @@ theorem localDegree_restrict_eq_of_bijOn {U₁ U₂ : Opens E} {F₁ F₂ : C(E,
     (hpos : ∀ x ∈ F₁ ⁻¹' {0} ∩ U₁, 0 < (φ' x).det * (T x).det) :
     (o.comap U₂.isOpenEmbedding').localDegree o' hE (F₂.restrict U₂) 0 =
       (o.comap U₁.isOpenEmbedding').localDegree o' hE (F₁.restrict U₁) 0 := by
-  have hZ₂ : (F₂ ⁻¹' {0} ∩ U₂).Finite := hφZ.image_eq ▸ hZ.image φ
-  rw [o.localDegree_restrict_eq_sum_localIndex o' hE hV hZ₂,
-    o.localDegree_restrict_eq_sum_localIndex o' hE hV hZ]
-  -- Reindex the sum over the zeros of `F₂` by the zeros of `F₁`, through `φ`.
-  refine (Finset.sum_nbij φ (fun x hx ↦ ?_) (fun x hx y hy hxy ↦ ?_) (fun y hy ↦ ?_)
-    fun x hx ↦ ?_).symm
-  · exact (Finite.mem_toFinset _).2 (hφZ.mapsTo ((Finite.mem_toFinset _).1 hx))
-  · exact hφZ.injOn ((Finite.mem_toFinset _).1 hx) ((Finite.mem_toFinset _).1 hy) hxy
-  · obtain ⟨x, hx, rfl⟩ := hφZ.surjOn ((Finite.mem_toFinset _).1 hy)
-    exact ⟨x, (Finite.mem_toFinset _).2 hx, rfl⟩
-  · rw [Finite.mem_toFinset] at hx
-    rw [o.localIndex_apply_eq_sign_mul_of_eventually_eq_apply o' hV (hφ x hx) (hrel x hx)
-      (hT x hx) (hpos x hx).ne' hx.1, sign_pos (hpos x hx), SignType.coe_one, one_mul]
+  simpa using o.localDegree_restrict_eq_sign_mul_of_bijOn o' hV hE hZ hφZ hφ hrel hT
+    one_ne_zero fun x hx ↦ sign_pos (hpos x hx)
 
 end Chart
 
