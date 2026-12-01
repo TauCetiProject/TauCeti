@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Rescaling multivariate power series
@@ -103,9 +104,9 @@ theorem rescale_inv_rescale {A : Type*} [CommSemiring A] (u : σ → Aˣ) (f : M
 
 /-- Rescaling all variables by the same scalar `c` multiplies the coefficient of `X ^ t` by
 `c ^ t.degree`, where `t.degree` is the total degree of `t`. -/
-theorem coeff_rescale_const {A : Type*} [CommSemiring A] (c : A) (f : MvPowerSeries σ A)
+theorem coeff_rescale_const {A : Type*} [CommSemiring A] (f : MvPowerSeries σ A) (c : A)
     (t : σ →₀ ℕ) : coeff t (rescale (fun _ : σ ↦ c) f) = c ^ t.degree * coeff t f := by
-  rw [coeff_rescale, Finsupp.prod, Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_apply]
+  rw [coeff_rescale, Finsupp.prod_pow_eq_pow_degree]
 
 open Classical in
 /-- Rescaling by the indicator of the complement of `s` sets the variables of `s` to zero. -/
