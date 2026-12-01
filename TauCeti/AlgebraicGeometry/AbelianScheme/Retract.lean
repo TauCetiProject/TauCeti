@@ -40,8 +40,7 @@ equalizer of `𝟙 A` and `e` exists in it.
 Abelian schemes are cut out of finite powers `Aⁿ` by projectors in this way. For a ring `R`
 acting on a commutative `A` and a finite projective right `R`-module `M` with a splitting
 `M ⊕ N ≅ Rⁿ`, the Serre tensor construction `M ⊗_R A` is the image of the corresponding projector
-on `Aⁿ`, the scheme-theoretic kernel of `𝟙 - e`. Complements in Poincaré's complete
-reducibility theorem also arise as images of projectors.
+on `Aⁿ`, the scheme-theoretic kernel of `𝟙 - e`.
 
 ## Main declarations
 
@@ -107,7 +106,9 @@ lemma ofRetract_toOver (A : AbelianScheme S) {G : Over S} [GrpObj G] (h : Retrac
     (ofRetract A h).toOver = G :=
   (rfl)
 
-/-- The group object underlying `ofRetract A h` is the given group object on `G`. -/
+/-- The group object underlying `ofRetract A h` is the given group object on `G`. Together with
+`toGrpFunctor_obj`, `simp` rewrites `toGrpFunctor.obj (ofRetract A h)` to `Grp.mk G`. -/
+@[simp]
 lemma grpMk_ofRetract_toOver (A : AbelianScheme S) {G : Over S} [GrpObj G]
     (h : Retract G A.toOver) : Grp.mk (ofRetract A h).toOver = Grp.mk G :=
   (rfl)
