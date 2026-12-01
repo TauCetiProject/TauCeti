@@ -145,15 +145,15 @@ the derivative `φ` of a connection form, with the curvature read as a two-vecto
 private def curvatureSymbolL : (V →L[ℝ] V [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ⋀[ℝ]^2 V :=
   haveI : FiniteDimensional ℝ (V [⋀^Fin 2]→L[ℝ] ℝ) := (alternatingFormEquiv V 2).finiteDimensional
   (LinearMap.toContinuousLinearMap ((LinearMap.id + (o.hodgeStar hkl).toLinearMap) ∘ₗ
-    (alternatingFormEquiv V 2).symm.toLinearMap)).comp
-    (-ContinuousAlternatingMap.alternatizeUncurryFinCLM ℝ V ℝ)
+    (alternatingFormEquiv V 2).symm.toLinearMap ∘ₗ (-LinearMap.id))).comp
+    (ContinuousAlternatingMap.alternatizeUncurryFinCLM ℝ V ℝ)
 
+open ContinuousAlternatingMap in
 private theorem curvatureSymbolL_apply (φ : V →L[ℝ] V [⋀^Fin 1]→L[ℝ] ℝ) :
     curvatureSymbolL o hkl φ =
-      (alternatingFormEquiv V 2).symm (-ContinuousAlternatingMap.alternatizeUncurryFin φ) +
-        o.hodgeStar hkl
-          ((alternatingFormEquiv V 2).symm (-ContinuousAlternatingMap.alternatizeUncurryFin φ)) :=
-  (rfl)
+      (alternatingFormEquiv V 2).symm (-alternatizeUncurryFin φ) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-alternatizeUncurryFin φ)) := by
+  simp [curvatureSymbolL, add_comm]
 
 end Operators
 
@@ -184,9 +184,10 @@ private theorem flatDeformationCurvature_sq_smul_eq :
     flatDeformationCurvature o ρ hkl (h ^ 2 • b') ψ ζ y =
       h ^ 2 • curvatureSymbolL o hkl (fderiv ℝ b' y) +
         (2⁻¹ : ℝ) • quadraticTwoFormPolarL o ρ hkl (ψ y) (ζ y) := by
-  rw [flatDeformationCurvature_def, extDeriv_smul, curvatureSymbolL_apply,
+  -- Mathlib states no unfolding lemma for `extDeriv`, so its definition
+  -- `extDeriv b' y = alternatizeUncurryFin (fderiv ℝ b' y)` is unfolded directly.
+  rw [flatDeformationCurvature_def, extDeriv_smul, extDeriv, curvatureSymbolL_apply,
     quadraticTwoFormPolarL_apply, ← smul_neg, map_smul, map_smul, smul_add]
-  rw [extDeriv]
 
 variable (e) in
 /-- The flat Dirac operator of a spinor field `ζ` for the connection `b` is the constant-symbol

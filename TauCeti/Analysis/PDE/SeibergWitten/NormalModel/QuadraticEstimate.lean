@@ -208,30 +208,6 @@ end Norms
 
 section Dirac
 
-variable (o ρ) in
-/-- Clifford multiplication `(β, φ) ↦ i c(β) φ` of a positive spinor by a covector, as a
-continuous real-bilinear map: the flat Dirac operator of the constant fields `β` and `φ`. -/
-def cliffordMulL :
-    (V [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] positiveHalfSpinors o ρ →L[ℝ] W :=
-  LinearMap.toContinuousBilinearMap <| LinearMap.mk₂ ℝ
-    (fun β (φ : positiveHalfSpinors o ρ) ↦ flatDirac ρ (fun _ ↦ β) (fun _ ↦ (φ : W)) 0)
-    (fun β₁ β₂ φ ↦ flatDirac_add_connection ρ (fun _ ↦ β₁) (fun _ ↦ β₂) _ 0)
-    (fun c β φ ↦ flatDirac_smul_connection_const (b := fun _ ↦ β) ρ c _)
-    (fun β φ₁ φ₂ ↦ by
-      simp only [Submodule.coe_add]
-      exact flatDirac_add ρ (differentiableAt_const _) (differentiableAt_const _))
-    (fun c β φ ↦ by
-      simp only [Submodule.coe_smul_of_tower, ← Complex.coe_smul]
-      exact flatDirac_smul ρ (c : ℂ))
-
-/-- The flat Dirac operator of a constant field `φ` for the connection `b` at `x` is the Clifford
-multiplication `i c(b x) φ`. -/
-theorem flatDirac_const_eq_cliffordMulL (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
-    (φ : positiveHalfSpinors o ρ) (x : V) :
-    flatDirac ρ b (fun _ ↦ (φ : W)) x = cliffordMulL o ρ (b x) φ := by
-  rw [cliffordMulL, LinearMap.toContinuousBilinearMap_apply, LinearMap.mk₂_apply,
-    flatDirac_const_eq_smul_ι, flatDirac_const_eq_smul_ι]
-
 variable [MeasurableSpace V] [BorelSpace V]
 
 /-- **The quadratic estimate for the Dirac remainder in the rescaled norms.** Let `k ≥ 3`. There
@@ -352,19 +328,6 @@ section Curvature
 
 variable (hkl : 2 + 2 = finrank ℝ V)
 
-variable (o ρ) in
-/-- The polarization `q'` of the quadratic two-form with values in the two-vectors, as a
-continuous real-bilinear map. -/
-def quadraticTwoFormPolarL :
-    positiveHalfSpinors o ρ →L[ℝ] positiveHalfSpinors o ρ →L[ℝ] ⋀[ℝ]^2 V :=
-  (ContinuousLinearMap.compL ℝ _ _ _ (Submodule.subtypeL _)).comp (quadraticTwoFormPolar o ρ hkl)
-
-/-- `quadraticTwoFormPolarL` is the polarization `q'` read as a two-vector. -/
-@[simp]
-theorem quadraticTwoFormPolarL_apply (ψ φ : positiveHalfSpinors o ρ) :
-    quadraticTwoFormPolarL o ρ hkl ψ φ = (quadraticTwoFormPolar o ρ hkl ψ φ : ⋀[ℝ]^2 V) :=
-  (rfl)
-
 variable [MeasurableSpace V] [BorelSpace V]
 
 /-- **The quadratic estimate for the curvature remainder in the rescaled norms.** Let `k ≥ 3`.
@@ -395,9 +358,7 @@ theorem exists_sqrt_rescaledTargetNormSq_quadraticTwoForm_sub_le {k : ℕ} (hk :
       (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V)) =
       (4⁻¹ : ℝ) • fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x) := by
     ext1 x
-    simp only [quadraticTwoFormPolarL, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.compL_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
-      Pi.smul_apply, Pi.sub_apply, Pi.add_apply,
+    simp only [quadraticTwoFormPolarL_apply, Pi.smul_apply, Pi.sub_apply, Pi.add_apply,
       quadraticTwoFormPolar_sub_add, Submodule.coe_smul, Submodule.coe_sub, smul_sub, smul_smul]
     norm_num
   obtain ⟨-, hN⟩ := hB h hh (ζ₁ - ζ₂) (ζ₁ + ζ₂) (hζ₁.sub hζ₂) (hζ₁.add hζ₂)
