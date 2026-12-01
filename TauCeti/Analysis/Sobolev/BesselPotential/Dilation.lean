@@ -51,7 +51,8 @@ normal disc of a curve at the scale of the large parameter, is measured in a fix
   its distribution (`BesselPotentialSpace.toDistr_dilate`), its value on Schwartz functions
   (`BesselPotentialSpace.dilate_toBesselPotentialSpaceCLM`), its inverse
   (`BesselPotentialSpace.dilate_symm`) and its composition law (`BesselPotentialSpace.dilate_one`,
-  `BesselPotentialSpace.dilate_dilate`).
+  `BesselPotentialSpace.dilate_dilate`); for `s ≥ 0` its `Lᵖ` function is `x ↦ u (c • x)`
+  (`BesselPotentialSpace.coeFn_inclusionLp_dilate`).
 * `BesselPotentialSpace.norm_dilate_toBesselPotentialSpaceCLM_sq`: the norm of the dilate of a
   Schwartz function on the Fourier side.
 * `BesselPotentialSpace.norm_dilate_sq_le`,
@@ -137,6 +138,13 @@ theorem dilate_dilate {d : ℝ} (hd : d ≠ 0) (u : H^{s, p}(E, F)) :
   ext x
   simp only [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.smulLeft_apply_apply,
     Units.smul_def, Units.val_mk0, smul_smul]
+
+/-- **The `Lᵖ` function of a dilate.** For `s ≥ 0`, the `Lᵖ` function of `u (c • ·)` is almost
+everywhere the `Lᵖ` function of `u` composed with `x ↦ c • x`. -/
+theorem coeFn_inclusionLp_dilate (hs : 0 ≤ s) (u : H^{s, p}(E, F)) :
+    ⇑(inclusionLp hs (dilate F hp hp_top s hc u)) =ᵐ[volume] fun x ↦ inclusionLp hs u (c • x) :=
+  (coeFn_inclusionLp_compContinuousLinearEquiv hs _ u).trans
+    (.of_forall fun x ↦ by simp [Units.smul_def])
 
 /-! ### The norm of a dilate in `H^s` -/
 
