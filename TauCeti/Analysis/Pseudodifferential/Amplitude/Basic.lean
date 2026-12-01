@@ -175,6 +175,14 @@ theorem quantizeAmplitudeValue_congr_apply_at {V₁ V₂ : Type*} [NormedAddComm
   dsimp only
   rw [funext fun y ↦ h y ((2 * π) • ζ)]
 
+/-- Quantization of an amplitude is homogeneous in the input Schwartz function. -/
+@[simp]
+theorem quantizeAmplitudeValue_smul_right {a : E × E × E → V →L[ℂ] W} {x : E}
+    (c : ℂ) (u : 𝓢(E, V)) :
+    quantizeAmplitudeValue a (c • u) x = c • quantizeAmplitudeValue a u x := by
+  simp only [quantizeAmplitudeValue_def, Real.fourier_eq, smul_apply, map_smul,
+    smul_comm _ c, integral_smul]
+
 /-- An amplitude `a(x, y, ξ) = b(x, ξ)` independent of the input position quantizes to the
 quantization of the symbol `b` (for complete `V`, with both sides vanishing when `W` is
 incomplete). -/
