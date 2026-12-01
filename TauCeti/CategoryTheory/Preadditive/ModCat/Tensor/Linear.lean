@@ -122,6 +122,7 @@ theorem linearTensorForgetIso_inv_app_app_apply (G : ModCat.{w} Cᵒᵖ) (F : Mo
 
 /-- For a fixed left module, a map of right modules acts on elements of the tensor product as
 the additive tensor map: this is the generic lift's component equation at that map. -/
+@[simp↓]
 theorem linearTensor_flip_map_hom_apply (F : ModCat.{w} C) {G G' : ModCat.{w} Cᵒᵖ}
     (α : G ⟶ G') (z : ((linearTensor R).flip.obj F).obj G) :
     (((linearTensor R).flip.obj F).map α).hom z = (tensor.map α).app F z :=

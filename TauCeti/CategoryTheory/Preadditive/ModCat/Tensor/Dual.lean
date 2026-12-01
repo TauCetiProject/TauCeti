@@ -43,13 +43,11 @@ private noncomputable def linearTensorPairing (h : (T).obj G ⟶ E) (X : C) :
 private lemma linearTensorPairing_apply (h : (T).obj G ⟶ E) (X : C)
     (x : G.obj.obj (op (op X))) (y : F.obj.obj (op X)) :
     linearTensorPairing R E h X x y = h (tmul X x y) := by
-  let b := linearTmulLinear R (G := G) (F := F) X
-  let x' : G.moduleObj R (op (op X)) := x
-  let y' : F.moduleObj R (op X) := y
-  have hc := LinearMap.comp_apply (LinearMap.compRight R h.hom) b x'
-  have hd := LinearMap.compRight_apply R h.hom (b x')
-  exact (congrArg (fun g : F.moduleObj R (op X) →ₗ[R] E ↦ g y') hc).trans
-    ((LinearMap.congr_fun hd y').trans (congrArg h (linearTmulLinear_apply R X x y)))
+  -- The module values have the same carriers as the abelian-group values. Simplification
+  -- by `LinearMap.comp_apply` does not match across these presentations of the carriers.
+  calc
+    _ = h (linearTmulLinear R X x y) := rfl
+    _ = _ := congrArg h (linearTmulLinear_apply R X x y)
 
 private noncomputable def tensorToDualApp (h : (T).obj G ⟶ E) (X : Cᵒᵖᵒᵖ) :
     G.obj.obj X ⟶ (D).obj.obj X :=
@@ -57,16 +55,19 @@ private noncomputable def tensorToDualApp (h : (T).obj G ⟶ E) (X : Cᵒᵖᵒ�
     ModuleCat.homAddEquiv.symm.toAddMonoidHom.comp <|
       (linearTensorPairing R E h X.unop.unop).toAddMonoidHom
 
+private lemma tensorToDualApp_apply_eq (h : (T).obj G ⟶ E) (X : Cᵒᵖᵒᵖ)
+    (x : G.obj.obj X) :
+    tensorToDualApp R E h X x =
+      (dualValueIso R E F X).inv (ConcreteCategory.ofHom (C := ModuleCat R)
+        (linearTensorPairing R E h X.unop.unop x)) :=
+  rfl
+
 private lemma tensorToDualApp_apply (h : (T).obj G ⟶ E) (X : Cᵒᵖᵒᵖ)
     (x : G.obj.obj X) (y : F.moduleObj R X.unop) :
     (dualValueIso R E F X).hom (tensorToDualApp R E h X x) y =
       h (tmul X.unop.unop x y) := by
-  have he := ConcreteCategory.congr_hom (dualValueIso R E F X).inv_hom_id
-    (ModuleCat.ofHom (linearTensorPairing R E h X.unop.unop x))
-  -- The inverse of the value isomorphism is applied to the bundled pairing in `tensorToDualApp`.
-  have he' : (dualValueIso R E F X).hom (tensorToDualApp R E h X x) =
-      ModuleCat.ofHom (linearTensorPairing R E h X.unop.unop x) := he
-  rw [he']
+  rw [tensorToDualApp_apply_eq, ← ConcreteCategory.comp_apply, Iso.inv_hom_id,
+    ConcreteCategory.id_apply]
   exact linearTensorPairing_apply R E h _ x y
 
 omit [EssentiallySmall.{w} C] in

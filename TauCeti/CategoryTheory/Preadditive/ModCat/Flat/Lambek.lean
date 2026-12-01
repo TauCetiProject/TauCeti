@@ -69,4 +69,9 @@ theorem flat_iff_tensor_preservesMonomorphisms :
     exact flat_of_mono_tensor_map_coyonedaSpan (fun X n Y β ↦
       (tensor.flip.obj F).map_mono (coyonedaSpan β).arrow)
 
+/-- Tensoring with a flat left module preserves monomorphisms of right modules. -/
+instance preservesMonomorphisms_tensor_flip_obj_of_flat [F.Flat] :
+    (tensor.flip.obj F).PreservesMonomorphisms :=
+  flat_iff_tensor_preservesMonomorphisms.mp inferInstance
+
 end TauCeti.ModCat
