@@ -96,18 +96,6 @@ theorem IsBoundaryDefiningFunctionOn.norm_mgradient_pos_of_comp
 omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
     (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- If `j` is a local Riemannian isometry and `ρ ∘ j` is a boundary defining function near
-`q ∈ ∂M`, then the differential of `ρ` at `j q` is nonzero. -/
-theorem IsBoundaryDefiningFunctionOn.mvfderiv_ne_zero_of_comp
-    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
-    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) : mvfderiv J ρ (j q) ≠ 0 :=
-  fun h0 ↦ norm_pos_iff.1 (hρU.norm_mgradient_pos_of_comp hj hqU hρ)
-    (Manifold.mgradient_eq_zero_iff.2 h0)
-
-omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
-    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
 /-- **The inward unit normal through a defining function in the ambient manifold.** If `j` is a
 local Riemannian isometry and `ρ ∘ j` is a boundary defining function near `q ∈ ∂M`, then
 `dj(ν_in) = grad ρ / |grad ρ|` at `j q`. -/

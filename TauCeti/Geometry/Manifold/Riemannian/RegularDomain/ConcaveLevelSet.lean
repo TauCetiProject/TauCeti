@@ -229,7 +229,8 @@ theorem IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLev
   simp only [one_mul] at h
   rw [isStrictlyConvexAt_iff, h, isStrictlyConcaveLevelSetAt_iff]
   simp only [hD, neg_ne_zero, neg_apply, neg_eq_zero, hH]
-  exact ⟨fun h' ↦ ⟨hρU.mvfderiv_ne_zero_of_comp hj hqU hρ1, h'⟩, fun h' ↦ h'.2⟩
+  exact ⟨fun h' ↦ ⟨hρU.mvfderiv_ne_zero_of_comp hqU (hj.mdifferentiableAt q) hρ1, h'⟩,
+    fun h' ↦ h'.2⟩
 
 /-- **Strict concavity of the boundary and concave level sets.** In the setting of
 `TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLevelSetAt`, the
@@ -244,7 +245,8 @@ theorem IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_isStrictlyConcaveLe
   have h := forall_pos_iff hρU hj hqU hρ (-1)
   simp only [neg_one_mul, neg_neg, neg_pos] at h
   rw [isStrictlyConcaveAt_iff, h, isStrictlyConcaveLevelSetAt_iff]
-  exact ⟨fun h' ↦ ⟨hρU.mvfderiv_ne_zero_of_comp hj hqU hρ1, h'⟩, fun h' ↦ h'.2⟩
+  exact ⟨fun h' ↦ ⟨hρU.mvfderiv_ne_zero_of_comp hqU (hj.mdifferentiableAt q) hρ1, h'⟩,
+    fun h' ↦ h'.2⟩
 
 end Isometry
 
