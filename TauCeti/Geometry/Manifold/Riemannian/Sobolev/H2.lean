@@ -76,7 +76,8 @@ order `2`
 formally self-adjoint for `dV`
 (`TauCeti.integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami`), so that its `H²`
 realization is symmetric
-(`TauCeti.isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`).
+(`TauCeti.isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`), and in fact
+self-adjoint (`TauCeti.isSelfAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`).
 
 ## References
 
@@ -224,6 +225,15 @@ theorem isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami :
   isFormalAdjoint_chartSobolevRealization _ hc ψ hψ _ _
     complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators
     complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators
+    integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
+
+/-- **The `H²` realization of the complexification of `-Δ` is self-adjoint.** -/
+theorem isSelfAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami :
+    IsSelfAdjoint (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
+      (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
+      zero_le_two) :=
+  IsClassicalElliptic.isSelfAdjoint_chartSobolevRealization _ hc ψ hψ _
+    isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami
     integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
 
 /-! ### The two realizations of the Laplacian -/
