@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.Integral
 public import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.Topology
 import TauCeti.Topology.Instances.NNReal
 
@@ -62,6 +63,8 @@ none of this assumes σ-finiteness.
   is right invariant for an inner regular Haar measure `μ`.
 * `MeasureTheory.Measure.inv_eq_withDensity_modularCharacter`: `μ.inv = μ.withDensity c` for an
   inner regular Haar measure `μ`.
+* `MeasureTheory.Measure.inv_absolutelyContinuous_of_innerRegular`: `μ.inv ≪ μ` for an inner
+  regular locally finite left-invariant measure `μ` (without `[μ.IsOpenPosMeasure]`).
 * `MeasureTheory.Measure.map_right_mul_eq_modularCharacter_smul_of_regular`:
   `map (· * g) μ = c(g) • μ` for a regular Haar measure `μ`.
 * `MeasureTheory.Measure.inv_eq_withDensity_modularCharacter_of_regular`:
@@ -422,6 +425,19 @@ theorem inv_eq_withDensity_modularCharacter [μ.InnerRegular] :
       _ = μ.inv := inv_withDensity_modularCharacter_withDensity μ
   exact le_antisymm hle hge
 
+omit [μ.IsHaarMeasure] in
+/-- Inversion maps null sets of an inner regular locally finite left-invariant measure to null
+sets: `μ.inv ≪ μ` (without `[μ.IsOpenPosMeasure]`). Compare
+`MeasureTheory.inv_absolutelyContinuous`, which assumes s-finiteness (`SFinite μ`) instead of
+inner regularity. -/
+theorem inv_absolutelyContinuous_of_innerRegular [μ.IsMulLeftInvariant]
+    [IsFiniteMeasureOnCompacts μ] [μ.InnerRegular] : μ.inv ≪ μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp [inv_def]
+  · have : μ.IsHaarMeasure := {}
+    rw [inv_eq_withDensity_modularCharacter μ]
+    exact withDensity_absolutelyContinuous _ _
+
 section Regular
 
 variable [μ.Regular]
@@ -504,11 +520,16 @@ theorem inv_eq_withDensity_modularCharacter_of_regular :
         rw [hν, withDensity_apply _ hs, withDensity_apply _ hs]
         exact lintegral_mono' (restrict_mono subset_rfl hle) le_rfl
 
-/-- Inversion maps null sets of a regular Haar measure to null sets: `μ.inv ≪ μ`. Mathlib's
-`MeasureTheory.inv_absolutelyContinuous` needs σ-finiteness instead of regularity. -/
-theorem inv_absolutelyContinuous_of_regular : μ.inv ≪ μ := by
-  rw [inv_eq_withDensity_modularCharacter_of_regular μ]
-  exact withDensity_absolutelyContinuous _ _
+omit [μ.IsHaarMeasure] in
+/-- Inversion maps null sets of a regular locally finite left-invariant measure to null sets:
+`μ.inv ≪ μ` (without `[μ.IsOpenPosMeasure]`). Mathlib's `MeasureTheory.inv_absolutelyContinuous`
+assumes s-finiteness (`SFinite μ`) instead of regularity. -/
+theorem inv_absolutelyContinuous_of_regular [μ.IsMulLeftInvariant] : μ.inv ≪ μ := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simp [inv_def]
+  · have : μ.IsHaarMeasure := {}
+    rw [inv_eq_withDensity_modularCharacter_of_regular μ]
+    exact withDensity_absolutelyContinuous _ _
 
 /-- A regular Haar measure is absolutely continuous with respect to its inverse. -/
 theorem absolutelyContinuous_inv_of_regular : μ ≪ μ.inv := by
@@ -529,12 +550,12 @@ theorem measure_inv_null_of_regular {s : Set G} : μ s⁻¹ = 0 ↔ μ s = 0 := 
 theorem quasiMeasurePreserving_inv_of_regular : QuasiMeasurePreserving Inv.inv μ μ :=
   ⟨measurable_inv.aemeasurable, inv_absolutelyContinuous_of_regular μ⟩
 
-/-- For a regular Haar measure, `y ↦ y⁻¹ * x` is quasi-measure-preserving: it is inversion
-followed by right translation by `x`. -/
+/-- For a regular Haar measure, `y ↦ y⁻¹ * x` is quasi-measure-preserving. -/
 @[fun_prop]
 theorem quasiMeasurePreserving_inv_mul_of_regular (x : G) :
     QuasiMeasurePreserving (fun y => y⁻¹ * x) μ μ :=
-  (quasiMeasurePreserving_mul_right_of_regular μ x).comp (quasiMeasurePreserving_inv_of_regular μ)
+  quasiMeasurePreserving_inv_mul_of_inv_absolutelyContinuous μ
+    (inv_absolutelyContinuous_of_regular μ) x
 
 end Regular
 

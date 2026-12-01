@@ -14,8 +14,10 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 
 For a point-norm continuous action `α` on a possibly nonunital C⋆-algebra, the twisted
 involution sends `f` to `s ↦ c(s) • α s (star (f s⁻¹))`, where `c` is Mathlib's modular
-character. It preserves continuity and compact support, is conjugate-linear, and squares
-to the identity. Its support is exactly the inverse of the original support.
+character. On arbitrary coefficient functions `G → A` this is `twistedInvolutionFun`; on
+compactly supported continuous functions `C_c(G, A)` it preserves continuity and compact support, is
+conjugate-linear, squares to the identity, and has support equal to the inverse of the original
+support (`twistedInvolution`).
 
 The operation is named rather than installed as a `Star` instance: compactly supported
 continuous maps already carry a different, pointwise star operation. These functions and
@@ -40,10 +42,59 @@ namespace TauCeti.CStarAction
 variable {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [NonUnitalCStarAlgebra A]
 
+/-- Pointwise twisted involution `(f*) s = c(s) • α s (star (f s⁻¹))` of an arbitrary coefficient
+function `f : G → A`, where `c` is `MeasureTheory.Measure.modularCharacter`. -/
+def twistedInvolutionFun (α : CStarAction G A) (f : G → A) (s : G) : A :=
+  ((Measure.modularCharacter s : ℝ) : ℂ) • α s (star (f s⁻¹))
+
+/-- Evaluation of `twistedInvolutionFun` at a group element. -/
+theorem twistedInvolutionFun_apply (α : CStarAction G A) (f : G → A) (s : G) :
+    α.twistedInvolutionFun f s = ((Measure.modularCharacter s : ℝ) : ℂ) • α s (star (f s⁻¹)) :=
+  (rfl)
+
+/-- `twistedInvolutionFun` maps `0` to `0`. -/
+@[simp]
+theorem twistedInvolutionFun_zero (α : CStarAction G A) :
+    α.twistedInvolutionFun 0 = 0 := by
+  ext s
+  simp [twistedInvolutionFun_apply]
+
+/-- `twistedInvolutionFun` is additive. -/
+@[simp]
+theorem twistedInvolutionFun_add (α : CStarAction G A) (f g : G → A) :
+    α.twistedInvolutionFun (f + g) = α.twistedInvolutionFun f + α.twistedInvolutionFun g := by
+  ext s
+  simp [twistedInvolutionFun_apply, smul_add]
+
+/-- `twistedInvolutionFun` is conjugate-linear over `ℂ`. -/
+@[simp]
+theorem twistedInvolutionFun_smul (α : CStarAction G A) (c : ℂ) (f : G → A) :
+    α.twistedInvolutionFun (c • f) = star c • α.twistedInvolutionFun f := by
+  ext s
+  simp only [twistedInvolutionFun_apply, Pi.smul_apply, star_smul, map_smul]
+  exact smul_comm _ _ _
+
+/-- Applying `twistedInvolutionFun` twice recovers the original function pointwise. -/
+@[simp]
+theorem twistedInvolutionFun_twistedInvolutionFun (α : CStarAction G A) (f : G → A) :
+    α.twistedInvolutionFun (α.twistedInvolutionFun f) = f := by
+  ext s
+  have hc' : ((Measure.modularCharacter s : ℝ) : ℂ) *
+      ((Measure.modularCharacter s⁻¹ : ℝ) : ℂ) = 1 := by
+    exact_mod_cast TauCeti.modularCharacter_mul_inv s
+  simp only [twistedInvolutionFun_apply, inv_inv, star_smul, map_star, star_star, map_smul,
+    Complex.star_def, Complex.conj_ofReal, apply_inv_apply, smul_smul, hc', one_smul]
+
+/-- The norm of `twistedInvolutionFun f s` is weighted by the modular character at `s`. -/
+@[simp]
+theorem norm_twistedInvolutionFun_apply (α : CStarAction G A) (f : G → A) (s : G) :
+    ‖α.twistedInvolutionFun f s‖ = (Measure.modularCharacter s : ℝ) * ‖f s⁻¹‖ := by
+  simp [twistedInvolutionFun_apply, norm_smul, StarAlgEquiv.norm_map]
+
 /-- The twisted, conjugate-linear involution on compactly supported coefficient functions. -/
 def twistedInvolution (α : CStarAction G A) : C_c(G, A) →ₗ⋆[ℂ] C_c(G, A) where
   toFun f :=
-    { toFun s := ((Measure.modularCharacter s : ℝ) : ℂ) • α s (star (f s⁻¹))
+    { toFun := α.twistedInvolutionFun f
       continuous_toFun :=
         (Complex.continuous_ofReal.comp (NNReal.continuous_coe.comp
           continuous_modularCharacter)).smul
@@ -53,16 +104,12 @@ def twistedInvolution (α : CStarAction G A) : C_c(G, A) →ₗ⋆[ℂ] C_c(G, A
           intro s hs
           have hz : f s⁻¹ ≠ 0 := by
             intro hz
-            exact hs (by simp [hz])
+            exact hs (by simp [twistedInvolutionFun_apply, hz])
           exact hz) }
-  map_add' f g := by
-    ext s
-    simp [map_add, smul_add]
-  map_smul' z f := by
-    ext s
-    simp only [CompactlySupportedContinuousMap.smul_apply, star_smul, map_smul,
-      starRingEnd_apply]
-    exact smul_comm _ _ _
+  map_add' f g := CompactlySupportedContinuousMap.ext fun s =>
+    congrFun (α.twistedInvolutionFun_add f g) s
+  map_smul' z f := CompactlySupportedContinuousMap.ext fun s =>
+    congrFun (α.twistedInvolutionFun_smul z f) s
 
 /-- The pointwise formula, using the inverse of Williams's modular function. -/
 @[simp]
@@ -71,25 +118,24 @@ theorem twistedInvolution_apply (α : CStarAction G A) (f : C_c(G, A)) (s : G) :
       α s (star (f s⁻¹)) :=
   (rfl)
 
+/-- On compactly supported continuous functions, `twistedInvolutionFun` agrees with
+`twistedInvolution`. -/
+@[simp]
+theorem twistedInvolutionFun_coe (α : CStarAction G A) (f : C_c(G, A)) :
+    α.twistedInvolutionFun f = α.twistedInvolution f :=
+  (rfl)
+
 /-- Applying the twisted involution twice recovers the original coefficient function. -/
 @[simp]
 theorem twistedInvolution_twistedInvolution (α : CStarAction G A) (f : C_c(G, A)) :
-    α.twistedInvolution (α.twistedInvolution f) = f := by
-  ext s
-  have hc : Measure.modularCharacter s * Measure.modularCharacter s⁻¹ = 1 := by
-    rw [← map_mul, mul_inv_cancel, map_one]
-  have hc' : ((Measure.modularCharacter s : ℝ) : ℂ) *
-      ((Measure.modularCharacter s⁻¹ : ℝ) : ℂ) = 1 := by
-    exact_mod_cast hc
-  simp only [twistedInvolution_apply, inv_inv, star_smul, map_star, star_star,
-    map_smul, Complex.star_def, Complex.conj_ofReal,
-    apply_inv_apply, smul_smul, hc', one_smul]
+    α.twistedInvolution (α.twistedInvolution f) = f :=
+  CompactlySupportedContinuousMap.ext (congrFun (α.twistedInvolutionFun_twistedInvolutionFun f))
 
 /-- The norm of an involuted coefficient includes precisely the modular weight. -/
 @[simp↓]
 theorem norm_twistedInvolution_apply (α : CStarAction G A) (f : C_c(G, A)) (s : G) :
-    ‖α.twistedInvolution f s‖ = (Measure.modularCharacter s : ℝ) * ‖f s⁻¹‖ := by
-  simp [norm_smul, StarAlgEquiv.norm_map]
+    ‖α.twistedInvolution f s‖ = (Measure.modularCharacter s : ℝ) * ‖f s⁻¹‖ :=
+  α.norm_twistedInvolutionFun_apply f s
 
 /-- Involution vanishes at `s` exactly when the original function vanishes at `s⁻¹`. -/
 @[simp↓]
