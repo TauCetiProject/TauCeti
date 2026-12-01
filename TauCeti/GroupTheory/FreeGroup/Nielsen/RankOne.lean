@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Automorphism.Int
+public import TauCeti.GroupTheory.Automorphism.InfiniteCyclic
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
 
 /-!
