@@ -34,9 +34,9 @@ is already the subgradient inequality.
   quotient, and the greatest one.
 * `TauCeti.dirDeriv_zero_eq_sub`, `TauCeti.dirDeriv_smul_of_pos`,
   `TauCeti.dirDeriv_eq_bot_of_eq_top`, `TauCeti.dirDeriv_add_const`,
-  `TauCeti.dirDeriv_const_mul_of_pos`: the zero direction, positive homogeneity in the direction,
-  the value `⊥` where `f x = ⊤`, invariance under adding a real constant, and scaling of `f` by a
-  positive real.
+  `TauCeti.dirDeriv_const_mul_of_nonneg`: the zero direction, positive homogeneity in the
+  direction, the value `⊥` where `f x = ⊤`, invariance under adding a real constant, and scaling
+  of `f` by a nonnegative real.
 * `TauCeti.monotoneOn_dirDeriv_quotient`: for a convex `f`, the difference quotient is monotone
   in `t > 0`.
 * `TauCeti.tendsto_dirDeriv`: for a convex `f`, the difference quotients tend to
@@ -87,8 +87,7 @@ theorem dirDeriv_le {t : ℝ} (ht : 0 < t) :
 /-- The directional derivative is the greatest lower bound of the difference quotients. -/
 theorem le_dirDeriv_iff {c : EReal} :
     c ≤ dirDeriv f x d ↔ ∀ t : ℝ, 0 < t → c ≤ ((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x) := by
-  rw [dirDeriv_def, le_iInf_iff, Subtype.forall]
-  rfl
+  simp only [dirDeriv_def, le_iInf_iff, Subtype.forall, Set.mem_Ioi]
 
 /-- At a point where `f x = ⊤` every difference quotient is `⊥`, and so is the directional
 derivative. -/
@@ -122,21 +121,23 @@ theorem dirDeriv_add_const (c : ℝ) : dirDeriv (fun y ↦ f y + c) x d = dirDer
 theorem dirDeriv_const_add (c : ℝ) : dirDeriv (fun y ↦ c + f y) x d = dirDeriv f x d := by
   simp only [add_comm (c : EReal), dirDeriv_add_const]
 
-/-- Scaling `f` by a positive real `c` scales its directional derivatives by `c`. -/
-theorem dirDeriv_const_mul_of_pos {c : ℝ} (hc : 0 < c) :
+/-- Scaling `f` by a nonnegative real `c` scales its directional derivatives by `c`. -/
+theorem dirDeriv_const_mul_of_nonneg {c : ℝ} (hc : 0 ≤ c) :
     dirDeriv (fun y ↦ (c : EReal) * f y) x d = c * dirDeriv f x d := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp only [EReal.coe_zero, zero_mul]
+    exact_mod_cast dirDeriv_const (E := E) (x := x) (d := d) 0
   have hq (t : ℝ) : ((t⁻¹ : ℝ) : EReal) * ((c : EReal) * f (x + t • d) - c * f x) =
       c * (((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x)) := by
     rw [← EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_nonneg.2 hc.le) (EReal.coe_ne_top c),
       mul_left_comm]
   refine le_antisymm ?_ (le_dirDeriv_iff.2 fun t ht ↦ (hq t).symm ▸
     mul_le_mul_of_nonneg_left (dirDeriv_le ht) (EReal.coe_nonneg.2 hc.le))
-  rw [← EReal.coe_mul_le_coe_mul_iff (inv_pos.2 hc), ← mul_assoc, ← EReal.coe_mul,
-    inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
+  rw [EReal.le_coe_mul_iff_coe_inv_mul_le hc]
   refine le_dirDeriv_iff.2 fun t ht ↦ (mul_le_mul_of_nonneg_left
     (dirDeriv_le (f := fun y ↦ (c : EReal) * f y) ht)
     (EReal.coe_nonneg.2 (inv_nonneg.2 hc.le))).trans_eq ?_
-  rw [hq, ← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
+  rw [hq, EReal.coe_inv_mul_coe_mul hc.ne']
 
 end Add
 
@@ -175,21 +176,16 @@ theorem dirDeriv_le_sub : dirDeriv f x d ≤ f (x + d) - f x := by
 theorem dirDeriv_smul_of_pos {c : ℝ} (hc : 0 < c) :
     dirDeriv f x (c • d) = c * dirDeriv f x d := by
   refine le_antisymm ?_ (le_dirDeriv_iff.2 fun t ht ↦ ?_)
-  · rw [← EReal.coe_mul_le_coe_mul_iff (inv_pos.2 hc), ← mul_assoc, ← EReal.coe_mul,
-      inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
+  · rw [EReal.le_coe_mul_iff_coe_inv_mul_le hc]
     refine le_dirDeriv_iff.2 fun t ht ↦ ?_
     have h := dirDeriv_le (f := f) (x := x) (d := c • d) (div_pos ht hc)
     rw [smul_smul, div_mul_cancel₀ t hc.ne'] at h
     refine (mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 (inv_nonneg.2 hc.le))).trans_eq ?_
-    rw [← mul_assoc, ← EReal.coe_mul]
-    congr 3
-    field_simp
+    rw [← mul_assoc, ← EReal.coe_mul, inv_div, div_eq_mul_inv, inv_mul_cancel_left₀ hc.ne']
   · have h := dirDeriv_le (f := f) (x := x) (d := d) (mul_pos ht hc)
     rw [← smul_smul] at h
     refine (mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 hc.le)).trans_eq ?_
-    rw [← mul_assoc, ← EReal.coe_mul]
-    congr 3
-    field_simp
+    rw [← mul_assoc, ← EReal.coe_mul, mul_inv_rev, mul_inv_cancel_left₀ hc.ne']
 
 end MulAction
 
@@ -201,7 +197,8 @@ variable [AddCommMonoid E] [Module ℝ E]
 `t > 0`. -/
 theorem monotoneOn_dirDeriv_quotient (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (x d : E) :
     MonotoneOn (fun t : ℝ ↦ ((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x)) (Ioi 0) := by
-  intro s (hs : 0 < s) t (ht : 0 < t) hst
+  intro s hs t ht hst
+  rw [Set.mem_Ioi] at hs ht
   dsimp only
   rcases eq_or_ne (f x) ⊤ with hxt | hxt
   · rw [hxt, EReal.sub_top, EReal.sub_top, EReal.coe_mul_bot_of_pos (inv_pos.2 hs)]
