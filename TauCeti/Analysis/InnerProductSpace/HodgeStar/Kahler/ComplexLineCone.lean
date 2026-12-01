@@ -32,9 +32,10 @@ through an orthonormal eigenbasis (`exists_eq_smul_sum_of_mem_positiveCone`).
 **Pairing with taming forms.** If a two-form `Ω` is nonnegative on the complex lines of `J`, it
 pairs nonnegatively with the whole cone (`inner_nonneg_of_mem_complexLineCone`). If moreover
 `Ω(v, J v) ≥ c₀ ‖v‖²` and `‖J v‖ ≤ K ‖v‖`, then `c₀ ‖κ‖ ≤ K ⟪Ω, κ⟫` for every `κ` in the cone
-(`mul_norm_le_mul_inner_of_mem_complexLineCone`), and, for every two-vector `η`,
+(`mul_norm_le_mul_inner_of_mem_complexLineCone`), and, for every two-vector `η` and every bound
+`‖Ω‖ ≤ B`,
 
-`c₀ ‖η‖ ≤ K ⟪Ω, η⟫ + (K ‖Ω‖ + c₀) dist(η, cone)`
+`c₀ ‖η‖ ≤ K ⟪Ω, η⟫ + (K B + c₀) dist(η, cone)`
 
 (`mul_norm_le_mul_inner_add_mul_infDist_complexLineCone`). No orthogonality of `J` is needed. For
 an orthogonal `J`, where `K = 1` and the cone is the positive cone, these give the norm control of
@@ -269,29 +270,33 @@ theorem eq_zero_of_forall_norm_apply_le_of_neg {K : ℝ} (hK : ∀ v, ‖J v‖ 
   have hv (v : V) : v = 0 := by
     have := (norm_nonneg _).trans (hK v)
     exact norm_eq_zero.1 (le_antisymm (by nlinarith [norm_nonneg v]) (norm_nonneg v))
-  have hη := ιMulti_span ℝ 2 V ▸ Submodule.mem_top (x := η)
-  refine Submodule.span_induction (fun _ ⟨m, hm⟩ ↦ ?_) rfl (fun _ _ _ _ h h' ↦ by rw [h, h',
-    add_zero]) (fun _ _ _ h ↦ by rw [h, smul_zero]) hη
-  rw [← hm, (ιMulti ℝ 2).map_coord_zero 0 (hv _)]
+  have : Subsingleton V := ⟨fun v w ↦ (hv v).trans (hv w).symm⟩
+  -- The empty family spans `V = 0`, so `⋀² V` is trivial.
+  have := subsingleton_of_span_eq_top_of_card_lt (R := ℝ) (Fin.elim0 : Fin 0 → V)
+    (Subsingleton.elim _ _) 2 (by simp)
+  exact Subsingleton.elim η 0
 
 /-- **Norm control by a taming form and the distance to the cone of complex lines**: if
-`Ω(v, J v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0` and `‖J v‖ ≤ K ‖v‖` for every `v`, then every two-vector `η`
-satisfies `c₀ ‖η‖ ≤ K ⟪Ω, η⟫ + (K ‖Ω‖ + c₀) dist(η, cone)`. No orthogonality of `J` is needed;
-for an orthogonal `J` one can take `K = 1`
+`Ω(v, J v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0` and `‖J v‖ ≤ K ‖v‖` for every `v`, and `‖Ω‖ ≤ B`, then every
+two-vector `η` satisfies `c₀ ‖η‖ ≤ K ⟪Ω, η⟫ + (K B + c₀) dist(η, cone)`. No orthogonality of `J`
+is needed; for an orthogonal `J` one can take `K = 1`
 (`TauCeti.AlmostComplexStructure.mul_norm_le_inner_add_mul_infDist_positiveCone`). -/
-theorem mul_norm_le_mul_inner_add_mul_infDist_complexLineCone {Ω : ⋀[ℝ]^2 V} {c₀ K : ℝ}
+theorem mul_norm_le_mul_inner_add_mul_infDist_complexLineCone {Ω : ⋀[ℝ]^2 V} {c₀ K B : ℝ}
     (hc₀ : 0 ≤ c₀) (hΩ : ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω, ιMulti ℝ 2 ![v, J v]⟫)
-    (hK : ∀ v, ‖J v‖ ≤ K * ‖v‖) (η : ⋀[ℝ]^2 V) :
+    (hK : ∀ v, ‖J v‖ ≤ K * ‖v‖) (hB : ‖Ω‖ ≤ B) (η : ⋀[ℝ]^2 V) :
     c₀ * ‖η‖ ≤ K * ⟪Ω, η⟫ +
-      (K * ‖Ω‖ + c₀) * infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V)) := by
+      (K * B + c₀) * infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V)) := by
   rcases lt_or_ge K 0 with hK₀ | hK₀
   · simp [eq_zero_of_forall_norm_apply_le_of_neg hK hK₀ η, infDist_zero_of_mem
       (s := (J.complexLineCone : Set (⋀[ℝ]^2 V))) (zero_mem _)]
-  simpa [real_inner_smul_left, norm_smul, abs_of_nonneg hK₀] using
-    TauCeti.mul_norm_le_inner_add_mul_infDist ⟨0, zero_mem J.complexLineCone⟩ hc₀
-      (y := K • Ω) (fun κ hκ ↦ by
-        rw [real_inner_smul_left]
-        exact mul_norm_le_mul_inner_of_mem_complexLineCone hc₀ hΩ hK hκ) η
+  have h := TauCeti.mul_norm_le_inner_add_mul_infDist ⟨0, zero_mem J.complexLineCone⟩ hc₀
+    (y := K • Ω) (fun κ hκ ↦ by
+      rw [real_inner_smul_left]
+      exact mul_norm_le_mul_inner_of_mem_complexLineCone hc₀ hΩ hK hκ) η
+  rw [real_inner_smul_left, norm_smul, Real.norm_of_nonneg hK₀] at h
+  have hd := infDist_nonneg (x := η) (s := (J.complexLineCone : Set (⋀[ℝ]^2 V)))
+  have hKB : K * ‖Ω‖ ≤ K * B := mul_le_mul_of_nonneg_left hB hK₀
+  nlinarith
 
 /-- **For an orthogonal almost complex structure the cone of complex lines is the cone of positive
 `(1,1)`-forms.** -/
@@ -351,7 +356,7 @@ theorem mul_norm_le_inner_add_mul_infDist_positiveCone (hJ : ∀ v w, ⟪J v, J 
     c₀ * ‖η‖ ≤ ⟪Ω, η⟫ + (‖Ω‖ + c₀) * infDist η (J.positiveCone : Set (⋀[ℝ]^2 V)) := by
   simpa [← complexLineCone_eq_positiveCone hJ] using
     mul_norm_le_mul_inner_add_mul_infDist_complexLineCone hc₀ hΩ
-      (fun v ↦ (norm_apply hJ v).trans_le (one_mul _).ge) η
+      (fun v ↦ (norm_apply hJ v).trans_le (one_mul _).ge) le_rfl η
 
 /-! ### Changing the almost complex structure -/
 

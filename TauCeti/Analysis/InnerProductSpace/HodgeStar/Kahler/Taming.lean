@@ -29,9 +29,9 @@ cone of positive `(1,1)`-forms and `K = 1`.
 In Taubes's analysis of Seiberg–Witten solutions near a pseudoholomorphic curve, the dilated
 curvature currents are approximately positive for the normal linearization `J_N` of the almost
 complex structure along the curve, which is in general not orthogonal for the fixed rescaled
-metric, and their pairing with a taming form `Ω = K π^*ω_C + dλ` of `J_N`
+metric, and their pairing with a taming form `Ω = k π^*ω_C + dλ` of `J_N`
 (`TauCeti.exists_forall_div_two_mul_norm_sq_le_normalLinearization`) is a topological quantity,
-`K m area(C)` for a current of transverse flux `m`. Its product-chart form is
+`k m area(C)` for a current of transverse flux `m`. Its product-chart form is
 `TauCeti.integral_wedge_smul_compContinuousLinearMap_fst_add_extDeriv`, and its global form over a
 σ-compact preconnected surface with trivial normal line is
 `TauCeti.integralTopForm_wedge_smul_mpullback_fst_add_mextDerivₗ`. The cone defect is bounded by a
@@ -55,7 +55,7 @@ estimates above, applied to `⋆ξ_T`, hold with the wedge pairing:
 (`mul_integral_norm_le_mul_integral_wedge_add_mul_integral_infDist_hodgeStar`, in the namespace
 `TauCeti.AlmostComplexStructure` like the other results here), and the absorbed form
 `integral_norm_le_mul_integral_wedge_add_mul_div_of_integral_infDist_hodgeStar_le`. These are the
-forms in which the integral of `T ∧ Ω` can be replaced by its topological value `K m area(C)`.
+forms in which the integral of `T ∧ Ω` can be replaced by its topological value `k m area(C)`.
 When `J` has a positively oriented unitary frame, the Hodge star moreover preserves the cone of
 positive `(1,1)`-forms (`TauCeti.AlmostComplexStructure.infDist_hodgeStar_positiveCone`), and the
 cone defect may be read on `ξ_T` itself, the representation in which the cone defect of the cutoff
@@ -116,13 +116,7 @@ theorem mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist (hc₀ 
     ← integral_add (hP.const_mul _) (hD.const_mul _)]
   refine integral_mono_ae (hξ.const_mul _) ((hP.const_mul _).add (hD.const_mul _)) ?_
   filter_upwards [hΩ, hK, hB] with x hΩx hKx hBx
-  rcases lt_or_ge K 0 with hK₀ | hK₀
-  · simp [eq_zero_of_forall_norm_apply_le_of_neg hKx hK₀ (ξ x), infDist_zero_of_mem
-      (s := ((J x).complexLineCone : Set (⋀[ℝ]^2 V))) (zero_mem _)]
-  have h := mul_norm_le_mul_inner_add_mul_infDist_complexLineCone hc₀ hΩx hKx (ξ x)
-  have hd := infDist_nonneg (x := ξ x) (s := ((J x).complexLineCone : Set (⋀[ℝ]^2 V)))
-  have hKB : K * ‖Ω x‖ ≤ K * B := mul_le_mul_of_nonneg_left hBx hK₀
-  nlinarith
+  exact mul_norm_le_mul_inner_add_mul_infDist_complexLineCone hc₀ hΩx hKx hBx (ξ x)
 
 /-- **Absorption of a small multiple of the mass.** Under the hypotheses of
 `TauCeti.AlmostComplexStructure.mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`,
@@ -209,11 +203,40 @@ theorem integral_norm_le_mul_integral_wedge_add_mul_div_of_integral_infDist_hodg
     (hδ : (K * B + c₀) * δ < c₀) :
     ∫ x, ‖(alternatingFormEquiv V 2).symm (T x)‖ ∂μ ≤
       (K * ∫ x, (T x).wedge (Ω x) b ∂μ + (K * B + c₀) * ε) / (c₀ - (K * B + c₀) * δ) := by
-  have h := mul_integral_norm_le_mul_integral_wedge_add_mul_integral_infDist_hodgeStar hkl hb hc₀
-    hΩ hK hB hT hP hD
-  have h' := mul_le_mul_of_nonneg_left hDle hA
-  rw [le_div_iff₀ (by linarith)]
-  nlinarith
+  -- Apply the two-vector absorption to `⋆ξ_T`, which pairs with the two-vector of `Ω` to `T ∧ Ω`.
+  have hnorm (x : X) : ‖o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x))‖ =
+      ‖(alternatingFormEquiv V 2).symm (T x)‖ := o.norm_hodgeStar hkl _
+  have hpair (x : X) : ⟪(alternatingFormEquiv V 2).symm (Ω x),
+      o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x))⟫ = (T x).wedge (Ω x) b :=
+    (o.wedge_apply_orthonormalBasis_eq_inner even_two hkl b hb (T x) (Ω x)).symm
+  have h := integral_norm_le_div_of_integral_infDist_le
+    (ξ := fun x ↦ o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x))) hc₀
+    (hΩ.mono fun x hx v ↦ by rw [inner_alternatingFormEquiv_symm_ιMulti]; exact hx v) hK hA hB
+    (by simpa only [hnorm] using hT) (by simpa only [hpair] using hP) hD
+    (by simpa only [hnorm] using hDle) hδ
+  simpa only [hnorm, hpair] using h
+
+omit [FiniteDimensional ℝ V] [Fact (finrank ℝ V = 4)] in
+/-- An almost complex structure with a unitary frame is orthogonal, so `K = 1` bounds it. -/
+private theorem ae_norm_apply_le_one_mul
+    (hJ : ∀ᵐ x ∂μ, ∃ e : OrthonormalBasis (Fin 4) ℝ V,
+      J x (e 0) = e 1 ∧ J x (e 2) = e 3 ∧ e.toBasis.orientation = o) :
+    ∀ᵐ x ∂μ, ∀ v, ‖J x v‖ ≤ 1 * ‖v‖ :=
+  hJ.mono fun _ ⟨_, h₀, h₂, _⟩ v ↦
+    (norm_apply (inner_apply_apply_of_orthonormalBasis h₀ h₂) v).trans_le (one_mul _).ge
+
+include hkl in
+/-- For an almost complex structure with a positively oriented unitary frame, the cone of complex
+lines is the positive cone, and the Hodge star preserves the distance to it. -/
+private theorem ae_infDist_hodgeStar_complexLineCone_eq
+    (hJ : ∀ᵐ x ∂μ, ∃ e : OrthonormalBasis (Fin 4) ℝ V,
+      J x (e 0) = e 1 ∧ J x (e 2) = e 3 ∧ e.toBasis.orientation = o) :
+    ∀ᵐ x ∂μ, infDist (o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x)))
+        ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) =
+      infDist ((alternatingFormEquiv V 2).symm (T x)) ((J x).positiveCone : Set (⋀[ℝ]^2 V)) := by
+  filter_upwards [hJ] with x ⟨e, h₀, h₂, he⟩
+  rw [complexLineCone_eq_positiveCone (inner_apply_apply_of_orthonormalBasis h₀ h₂)]
+  exact infDist_hodgeStar_positiveCone h₀ h₂ hkl he _
 
 include hkl hb in
 /-- **Mass control of a field of two-forms by its wedge pairing with a taming form, for unitary
@@ -236,20 +259,9 @@ theorem mul_integral_norm_le_integral_wedge_add_mul_integral_infDist
     c₀ * ∫ x, ‖(alternatingFormEquiv V 2).symm (T x)‖ ∂μ ≤ ∫ x, (T x).wedge (Ω x) b ∂μ +
       (B + c₀) * ∫ x, infDist ((alternatingFormEquiv V 2).symm (T x))
         ((J x).positiveCone : Set (⋀[ℝ]^2 V)) ∂μ := by
-  -- A unitary frame makes `J x` orthogonal, so `K = 1` bounds it, its cone of complex lines is
-  -- its positive cone, and the Hodge star preserves the distance to that cone.
-  have hJo : ∀ᵐ x ∂μ, ∀ v w, ⟪J x v, J x w⟫ = ⟪v, w⟫ :=
-    hJ.mono fun x ⟨e, h₀, h₂, _⟩ ↦ inner_apply_apply_of_orthonormalBasis h₀ h₂
-  have hdist : ∀ᵐ x ∂μ,
-      infDist (o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x)))
-        ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) =
-      infDist ((alternatingFormEquiv V 2).symm (T x)) ((J x).positiveCone : Set (⋀[ℝ]^2 V)) := by
-    filter_upwards [hJ] with x ⟨e, h₀, h₂, he⟩
-    rw [complexLineCone_eq_positiveCone (inner_apply_apply_of_orthonormalBasis h₀ h₂)]
-    exact infDist_hodgeStar_positiveCone h₀ h₂ hkl he _
+  have hdist := ae_infDist_hodgeStar_complexLineCone_eq hkl (T := T) hJ
   have h := mul_integral_norm_le_mul_integral_wedge_add_mul_integral_infDist_hodgeStar hkl hb hc₀
-    hΩ (hJo.mono fun x hx v ↦ (norm_apply hx v).trans_le (one_mul _).ge) hB hT hP
-    (hD.congr (hdist.mono fun _ hx ↦ hx.symm))
+    hΩ (ae_norm_apply_le_one_mul hJ) hB hT hP (hD.congr (hdist.mono fun _ hx ↦ hx.symm))
   rwa [integral_congr_ae hdist, one_mul, one_mul] at h
 
 include hkl hb in
@@ -275,11 +287,12 @@ theorem integral_norm_le_integral_wedge_add_mul_div_of_integral_infDist_le
     (hδ : (B + c₀) * δ < c₀) :
     ∫ x, ‖(alternatingFormEquiv V 2).symm (T x)‖ ∂μ ≤
       (∫ x, (T x).wedge (Ω x) b ∂μ + (B + c₀) * ε) / (c₀ - (B + c₀) * δ) := by
-  have h := mul_integral_norm_le_integral_wedge_add_mul_integral_infDist hkl hb hJ hc₀ hΩ hB hT
-    hP hD
-  have h' := mul_le_mul_of_nonneg_left hDle (add_nonneg hB₀ hc₀)
-  rw [le_div_iff₀ (by linarith)]
-  nlinarith
+  have hdist := ae_infDist_hodgeStar_complexLineCone_eq hkl (T := T) hJ
+  have h := integral_norm_le_mul_integral_wedge_add_mul_div_of_integral_infDist_hodgeStar_le hkl hb
+    hc₀ hΩ (ae_norm_apply_le_one_mul hJ) (by linarith) hB hT hP
+    (hD.congr (hdist.mono fun _ hx ↦ hx.symm)) (by rwa [integral_congr_ae hdist])
+    (by rwa [one_mul])
+  simpa only [one_mul] using h
 
 end Form
 
