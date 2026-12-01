@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartF
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 
 /-!
 # Pulling scalar distributions back along smooth maps of manifolds
@@ -61,8 +60,11 @@ Three facts make this a compatible family of real distributions.
 
 ## Main declarations
 
-* `TauCeti.BundleTest.IsMicrolocallySmoothAt.chartReading`: microlocal smoothness of a scalar
-  distribution is inherited by its chart readings.
+* `TauCeti.BundleTest.IsMicrolocallySmoothAt.chartReading`,
+  `TauCeti.BundleTest.isMicrolocallySmoothAt_iff_chartReading`: a scalar distribution is
+  microlocally smooth at a covector exactly when its reading in a preferred chart is.
+* `TauCeti.BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading`: a covector of the
+  wave front set of a chart reading is read from a covector of the wave front set.
 * `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`: the wave front
   hypothesis for `f`, read in the preferred charts.
 * `TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`: submersions satisfy the wave
@@ -115,6 +117,55 @@ theorem IsMicrolocallySmoothAt.chartReading {T : BundleDistribution J Y ℝ (Tri
   exact (isMicrolocallySmoothAt_iff T (contMDiffOn_baseSetChart _ α)
     (contMDiffOn_baseSetChart_symm _ α) (baseSetChart_source_subset _ α) hy ξ).1 h _
 
+/-- **Microlocal smoothness read in a preferred chart.** A scalar distribution `T` is microlocally
+smooth at a covector `ξ` at a point `y` of the source of the preferred chart `c_α` exactly when its
+reading in `c_α` is microlocally smooth at `c_α y` in the direction of `ξ` read in the chart. The
+model fibre of the scalar dual densities is the line `ℝ →L[ℝ] ℝ`, so every component of `T` in
+this chart is a multiple of the reading. -/
+theorem isMicrolocallySmoothAt_iff_chartReading {T : BundleDistribution J Y ℝ (Trivial Y ℝ)}
+    {α y : Y} (hy : y ∈ (scalarDensityChart J α).source) {ξ : TangentSpace J y →L[ℝ] ℝ} :
+    IsMicrolocallySmoothAt T y ξ ↔
+      (T.chartReading α).IsMicrolocallySmoothAt (scalarDensityChart J α y)
+        ((toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
+          (scalarDensityChart J α y))) := by
+  refine ⟨fun h ↦ h.chartReading hy, fun h ↦ (isMicrolocallySmoothAt_iff T
+    (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α)
+    (baseSetChart_source_subset _ α) hy ξ).2 fun v ↦ ?_⟩
+  -- The component along `v` is `v 1` times the reading, the component along `1`.
+  have hv : v = v 1 • ContinuousLinearMap.id ℝ ℝ := by
+    ext
+    simp
+  have hcomp : (trivializationAt (ℝ →L[ℝ] ℝ)
+      (fun x ↦ Trivial Y ℝ x →L[ℝ] DensityBundle J Y x) α).chartComponent
+        (scalarDensityChart J α) (contMDiffOn_baseSetChart _ α) (baseSetChart_source_subset _ α)
+        T v = (v 1 : ℂ) • T.chartReading α := by
+    rw [BundleDistribution.chartReading_eq_chartComponent, hv, Trivialization.chartComponent_def,
+      Trivialization.chartComponent_def]
+    ext φ
+    simp [Distribution.mapCLM_apply]
+  rw [hcomp]
+  exact h.smul _
+
+/-- **Covectors of the wave front set of a reading.** If `(c_α y, η)` lies in the wave front set of
+the reading of a scalar distribution `T` in the preferred chart `c_α`, then the covector
+`⟪η, ·⟫ ∘ D c_α(y)` at `y`, which the chart reads as `η`, lies in the wave front set of `T`. -/
+theorem mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading
+    {T : BundleDistribution J Y ℝ (Trivial Y ℝ)} {α y : Y}
+    (hy : y ∈ (scalarDensityChart J α).source) {η : E'}
+    (hη : (scalarDensityChart J α y, η) ∈ (T.chartReading α).waveFrontSet) :
+    TotalSpace.mk y (toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') (scalarDensityChart J α) y) ∈
+      waveFrontSet J T := by
+  have hread := (scalarDensityChart J α).toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv
+    (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hy η
+  obtain ⟨-, hη0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hη
+  refine mem_waveFrontSet_iff.2 ⟨fun hξ ↦ hη0 ?_, fun hT ↦ hns ?_⟩
+  · -- `hξ` says that the covector of `TotalSpace.mk y _` is zero.
+    have hξ0 : toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') (scalarDensityChart J α) y = 0 := hξ
+    rw [← hread, hξ0]
+    exact (congrArg _ (zero_comp _)).trans (map_zero _)
+  · rw [← hread]
+    exact hT.chartReading hy
+
 end TauCeti.BundleTest
 
 namespace TauCeti.BundleDistribution
@@ -147,24 +198,10 @@ theorem adjoint_fderiv_apply_ne_zero_chartReading
   rw [c.left_inv hx] at hfz
   have hη' : (d (f x), η) ∈ (T.chartReading α).waveFrontSet := by
     simpa only [comp_apply, c.left_inv hx] using hη
-  -- The covector `ξ = ⟪η, ·⟫ ∘ D d(f x)` at `f x` is read in `d` as `η`.
-  set ξ : TangentSpace J (f x) →L[ℝ] ℝ := toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') d (f x)
-  have hread : (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J d.symm (d (f x))) = η := by
-    have hdiff : d.MDifferentiable J 𝓘(ℝ, E') :=
-      ⟨hd.mdifferentiableOn (by simp), hds.mdifferentiableOn (by simp)⟩
-    have key := hdiff.comp_mfderiv_comp_mfderiv_symm (d.map_source hfz) (toDual ℝ E' η)
-    rw [d.left_inv hfz] at key
-    exact (congrArg (toDual ℝ E').symm key).trans ((toDual ℝ E').symm_apply_apply η)
-  -- So `(f x, ξ)` lies in the wave front set of `T`.
-  obtain ⟨-, hη0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hη'
-  have hmem : TotalSpace.mk (f x) ξ ∈ BundleTest.waveFrontSet J T := by
-    refine BundleTest.mem_waveFrontSet_iff.2 ⟨fun hξ ↦ hη0 ?_, fun hT ↦ hns ?_⟩
-    · have hξ0 : ξ = 0 := hξ
-      rw [← hread, hξ0]
-      exact (congrArg _ (zero_comp _)).trans (map_zero _)
-    · convert hT.chartReading hfz using 1
-      exact hread.symm
-  have hne := h _ hmem x rfl
+  -- The covector `⟪η, ·⟫ ∘ D d(f x)` at `f x`, read in `d` as `η`, lies in the wave front set of
+  -- `T`.
+  have hread := d.toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv hd hds hfz η
+  have hne := h _ (BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading hfz hη') x rfl
   rw [← hread, OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hx hfz
     ((hcs.contMDiffAt (c.open_target.mem_nhds (c.map_source hx))).mdifferentiableAt (by simp))
     (f.contMDiff.mdifferentiableAt (by simp))
