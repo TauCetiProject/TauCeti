@@ -93,7 +93,7 @@ private noncomputable def weberForm (u X : ℝ → E → E) (p : ℝ → E → �
 include hX hLip hu hu' hp' heq in
 private theorem continuousOn_weberForm :
     ContinuousOn (fun q : ℝ × E ↦ weberForm u X p q.1 q.2) (Icc a b ×ˢ univ) := by
-  have hcont (x : E) : ContinuousOn (u · x) (Icc a b) := fun s hs ↦ (heq s hs x).continuousWithinAt
+  have hcont (x : E) := HasDerivWithinAt.continuousOn fun s hs ↦ heq s hs x
   have hXc' := hX.continuousOn_fderiv hcont hLip hu hu'
   have huc : ContinuousOn (fun q : ℝ × E ↦ u q.1 q.2) (Icc a b ×ˢ univ) :=
     continuousOn_prod_of_continuousOn_lipschitzOnWith' (uncurry u) K
@@ -115,7 +115,7 @@ velocity `h ↦ ⟪u a x, h⟫` by the derivative of a function `Q` of the initi
 theorem exists_hasFDerivAt_innerSL_comp_fderiv_sub_innerSL (ht : t ∈ Icc a b) :
     ∃ Q : E → ℝ, ∀ x, HasFDerivAt Q
       (innerSL ℝ (u t (X t x)) ∘L fderiv ℝ (X t) x - innerSL ℝ (u a x)) x := by
-  have hcont (x : E) : ContinuousOn (u · x) (Icc a b) := fun s hs ↦ (heq s hs x).continuousWithinAt
+  have hcont (x : E) := HasDerivWithinAt.continuousOn fun s hs ↦ heq s hs x
   have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
   have hW := hX.continuousOn_weberForm hLip hu hu' hp' heq
   have htime (x : E) (s : ℝ) (hs : s ∈ Icc a b) :
@@ -143,8 +143,8 @@ theorem exists_hasFDerivAt_innerSL_comp_fderiv_sub_innerSL (ht : t ∈ Icc a b) 
       (Icc_mem_nhds hs.1 (hs.2.trans_le ht.2)))]
   · have hid : X a = id := funext hX.initial
     simp [hid]
-  · exact (hW.comp (f := fun s : ℝ ↦ (s, x)) (by fun_prop)
-      fun s hs ↦ ⟨hsub hs, mem_univ _⟩).intervalIntegrable_of_Icc ht.1
+  · exact ((hW.uncurry_right (f := weberForm u X p) x (mem_univ x)).mono
+      hsub).intervalIntegrable_of_Icc ht.1
 
 include hu hu' hp hp' heq in
 /-- **Kelvin's circulation theorem.** Let the velocity `u` and the pressure `p` satisfy
@@ -156,11 +156,11 @@ theorem curveIntegral_map_innerSL_eq (ht : t ∈ Icc a b) {x : E} (γ : Path x x
     ∫ᶜ y in γ.map (hX.lipschitzWith hLip ht).continuous, innerSL ℝ (u t y) =
       ∫ᶜ y in γ, innerSL ℝ (u a y) := by
   have ha : a ∈ Icc a b := left_mem_Icc.2 (ht.1.trans ht.2)
-  have hcont (x : E) : ContinuousOn (u · x) (Icc a b) := fun s hs ↦ (heq s hs x).continuousWithinAt
+  have hcont (x : E) := HasDerivWithinAt.continuousOn fun s hs ↦ heq s hs x
   have hXd := hX.differentiable hcont hLip hu hu' ht
   have hXc' : Continuous (fderiv ℝ (X t)) :=
-    (hX.continuousOn_fderiv hcont hLip hu hu').comp_continuous
-      (f := fun x ↦ (t, x)) (by fun_prop) fun _ ↦ ⟨ht, mem_univ _⟩
+    continuousOn_univ.1 ((hX.continuousOn_fderiv hcont hLip hu hu').uncurry_left
+      (f := fun s ↦ fderiv ℝ (X s)) t ht)
   have hγd := hγ.differentiableOn one_ne_zero
   obtain ⟨Q, hQ⟩ := hX.exists_hasFDerivAt_innerSL_comp_fderiv_sub_innerSL hLip hu hu' hp hp' heq ht
   have h₁ : CurveIntegrable (fun y ↦ innerSL ℝ (u t (X t y)) ∘L fderiv ℝ (X t) y) γ :=

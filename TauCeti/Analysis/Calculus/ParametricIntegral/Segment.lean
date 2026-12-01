@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Integrals of derivatives along segments, with a parameter
@@ -133,11 +134,7 @@ theorem exists_hasFDerivAt_intervalIntegral [CompleteSpace V] {G : ℝ → E →
     (hG' : ContinuousOn (fun p : ℝ × E ↦ G' p.1 p.2) (uIcc a b ×ˢ univ)) :
     ∃ g : E → V, ∀ y, HasFDerivAt g (∫ t in a..b, G' t y) y := by
   -- Freeze `G'` outside the interval; the normalized primitives are then continuous in `(y, t)`.
-  let clamp (t : ℝ) : ℝ := projIcc (min a b) (max a b) min_le_max t
-  have hclamp : Continuous clamp := continuous_subtypeVal.comp continuous_projIcc
-  have hmem (t : ℝ) : clamp t ∈ uIcc a b := (projIcc (min a b) (max a b) min_le_max t).property
-  have hfix {t : ℝ} (ht : t ∈ uIcc a b) : clamp t = t := by
-    simp only [clamp, projIcc_of_mem min_le_max ht]
+  obtain ⟨clamp, hclamp, hmem, hfix⟩ := exists_continuous_retraction_uIcc a b
   have hP : Continuous fun p : ℝ × E ↦ G' (clamp p.1) p.2 :=
     hG'.comp_continuous ((hclamp.comp continuous_fst).prodMk continuous_snd)
       fun p ↦ ⟨hmem p.1, mem_univ _⟩
@@ -145,7 +142,7 @@ theorem exists_hasFDerivAt_intervalIntegral [CompleteSpace V] {G : ℝ → E →
       G t y - G t 0 = ∫ τ in (0 : ℝ)..1, G' (clamp t) (lineMap 0 y τ) (y - 0) := by
     rw [hfix ht]
     exact (starConvex_univ (0 : E)).sub_eq_intervalIntegral_lineMap_apply
-      (D := G' t) (hG'.comp (f := fun z : E ↦ (t, z)) (by fun_prop) fun z _ ↦ ⟨ht, mem_univ z⟩)
+      (D := G' t) (hG'.uncurry_left (f := G') t ht)
       (fun z _ ↦ (hG t ht z).hasFDerivWithinAt) (mem_univ y)
   refine ⟨fun y ↦ ∫ t in a..b, (G t y - G t 0), fun y ↦ ?_⟩
   have hfd (t : ℝ) (ht : t ∈ uIcc a b) (z : E) :

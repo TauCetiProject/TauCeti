@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Dynamics.Flow.TimeDependent
-import Mathlib.Topology.Order.ProjIcc
 import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
 import TauCeti.Analysis.ODE.VariationalEquation
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Flows of time-dependent vector fields on a closed interval
@@ -130,13 +130,6 @@ theorem continuousOn (hφ : IsFlowOn v φ a b) (hLip : ∀ s ∈ Icc a b, Lipsch
   exact (hφ.lipschitzWith_uniform hLip ht).lipschitzOnWith
 
 end IsFlowOn
-
-/-- A continuous retraction of the time axis onto `[a, b]`. -/
-private theorem exists_continuous_retraction_Icc (hab : a ≤ b) :
-    ∃ clamp : ℝ → ℝ, Continuous clamp ∧ (∀ t, clamp t ∈ Icc a b) ∧
-      ∀ {t}, t ∈ Icc a b → clamp t = t :=
-  ⟨fun t ↦ projIcc a b hab t, continuous_subtypeVal.comp continuous_projIcc,
-    fun t ↦ (projIcc a b hab t).property, fun ht ↦ by simp only [projIcc_of_mem hab ht]⟩
 
 section Complete
 

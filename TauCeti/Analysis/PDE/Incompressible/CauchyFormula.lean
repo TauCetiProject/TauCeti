@@ -86,11 +86,11 @@ theorem adjoint_comp_vorticity_comp_fderiv (ht : t ∈ Icc a b) (x : E) :
     adjoint (fderiv ℝ (X t) x) ∘L vorticity (u t) (X t x) ∘L fderiv ℝ (X t) x =
       vorticity (u a) x := by
   have ha : a ∈ Icc a b := left_mem_Icc.2 (ht.1.trans ht.2)
-  have hcont (y : E) : ContinuousOn (u · y) (Icc a b) := fun s hs ↦ (heq s hs y).continuousWithinAt
+  have hcont (y : E) := HasDerivWithinAt.continuousOn fun s hs ↦ heq s hs y
   have hXd (y : E) := (hX.differentiable hcont hLip hu hu' ht y).hasFDerivAt
   have hXc' : ContinuousAt (fderiv ℝ (X t)) x :=
-    ((hX.continuousOn_fderiv hcont hLip hu hu').comp_continuous
-      (f := fun y ↦ (t, y)) (by fun_prop) fun _ ↦ ⟨ht, mem_univ _⟩).continuousAt
+    (continuousOn_univ.1 ((hX.continuousOn_fderiv hcont hLip hu hu').uncurry_left
+      (f := fun s ↦ fderiv ℝ (X s)) t ht)).continuousAt
   obtain ⟨Q, hQ⟩ := hX.exists_hasFDerivAt_innerSL_comp_fderiv_sub_innerSL hLip hu hu' hp hp' heq ht
   refine ContinuousLinearMap.ext fun h ↦ ext_inner_right ℝ fun k ↦ ?_
   have key := sub_eq_sub_of_hasFDerivAt_comp_sub (.of_forall hQ) (.of_forall hXd) hXc'
@@ -126,8 +126,7 @@ theorem det_fderiv_smul_eq_fderiv_apply (ht : t ∈ Icc a b) {x ω₀ ω : ℝ³
     (hω₀ : ∀ h, vorticity (u a) x h = euclideanCrossProduct ω₀ h)
     (hω : ∀ h, vorticity (u t) (X t x) h = euclideanCrossProduct ω h) :
     (fderiv ℝ (X t) x).det • ω = fderiv ℝ (X t) x ω₀ := by
-  have hcont (y : ℝ³) : ContinuousOn (u · y) (Icc a b) :=
-    fun s hs ↦ (heq s hs y).continuousWithinAt
+  have hcont (y : ℝ³) := HasDerivWithinAt.continuousOn fun s hs ↦ heq s hs y
   set M := fderiv ℝ (X t) x
   have hdet : M.det ≠ 0 := by
     rw [hX.det_fderiv hcont hLip hu hu' ht]
@@ -159,8 +158,8 @@ theorem eq_fderiv_apply_of_vorticity_eq
     (hω : ∀ h, vorticity (u t) (X t x) h = euclideanCrossProduct ω h) :
     ω = fderiv ℝ (X t) x ω₀ := by
   have h := hX.det_fderiv_smul_eq_fderiv_apply hLip hu hu' hp hp' heq ht hω₀ hω
-  rwa [hX.det_fderiv_eq_one (fun y s hs ↦ (heq s hs y).continuousWithinAt) hLip hu hu' hdiv ht,
-    one_smul] at h
+  rwa [hX.det_fderiv_eq_one (fun y ↦ HasDerivWithinAt.continuousOn fun s hs ↦ heq s hs y)
+    hLip hu hu' hdiv ht, one_smul] at h
 
 end Three
 
@@ -203,8 +202,7 @@ theorem scalarVorticity_mul_det_fderiv (ht : t ∈ Icc a b) (x : E) :
     skewAdjoint.mem_iff.2 (by rw [star_eq_adjoint, adjoint_vorticity])
   have hdet := mul_mul_star_eq_det_smul Fact.out hskew (star (fderiv ℝ (X t) x))
   have hstar : (star (fderiv ℝ (X t) x)).det = (fderiv ℝ (X t) x).det := by
-    rw [star_eq_adjoint, ContinuousLinearMap.det, ← adjoint_toLinearMap, LinearMap.det_adjoint,
-      star_trivial, ContinuousLinearMap.det]
+    rw [star_eq_adjoint, det_adjoint, star_trivial]
   rw [star_star, mul_assoc, hstar, star_eq_adjoint, mul_def, mul_def, h,
     o.vorticity_eq_scalarVorticity_smul, o.vorticity_eq_scalarVorticity_smul, smul_smul] at hdet
   rw [mul_comm]
@@ -218,8 +216,8 @@ of `u`. Then the scalar vorticity satisfies `ω_t(X_t x) = ω_a(x)`. -/
 theorem scalarVorticity_flow_eq (ht : t ∈ Icc a b) (x : E) :
     o.scalarVorticity (u t) (X t x) = o.scalarVorticity (u a) x := by
   have h := o.scalarVorticity_mul_det_fderiv hX hLip hu hu' hp hp' heq ht x
-  rwa [hX.det_fderiv_eq_one (fun y s hs ↦ (heq s hs y).continuousWithinAt) hLip hu hu' hdiv ht,
-    mul_one] at h
+  rwa [hX.det_fderiv_eq_one (fun y ↦ HasDerivWithinAt.continuousOn fun s hs ↦ heq s hs y)
+    hLip hu hu' hdiv ht, mul_one] at h
 
 /-- The scalar vorticity at the initial time is the scalar vorticity at time `t` composed with the
 time map `X t` of the flow, which is a measurable embedding and preserves volume. -/
@@ -227,7 +225,7 @@ private theorem measurePreserving_and_measurableEmbedding_and_comp_eq [Measurabl
     [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] (ht : t ∈ Icc a b) :
     MeasurePreserving (X t) μ μ ∧ MeasurableEmbedding (X t) ∧
       o.scalarVorticity (u t) ∘ X t = o.scalarVorticity (u a) := by
-  have hcont (y : E) : ContinuousOn (u · y) (Icc a b) := fun s hs ↦ (heq s hs y).continuousWithinAt
+  have hcont (y : E) := HasDerivWithinAt.continuousOn fun s hs ↦ heq s hs y
   obtain ⟨e, he, -⟩ := hX.exists_homeomorph hcont hLip ht
   exact ⟨hX.measurePreserving hcont hLip hu hu' hdiv ht μ, he ▸ e.measurableEmbedding,
     funext (o.scalarVorticity_flow_eq hX hLip hu hu' hp hp' heq hdiv ht)⟩
@@ -242,7 +240,7 @@ theorem map_scalarVorticity_eq (ht : t ∈ Icc a b) :
     hp hp' heq hdiv μ ht
   rw [← hω, ← Measure.map_map (o.continuous_scalarVorticity ?_).measurable hμ.measurable,
     hμ.map_eq]
-  exact hu'.comp_continuous (f := fun x ↦ (t, x)) (by fun_prop) fun _ ↦ ⟨ht, mem_univ _⟩
+  exact continuousOn_univ.1 (hu'.uncurry_left (f := fun s ↦ fderiv ℝ (u s)) t ht)
 
 /-- For a planar solution of the Euler equations, a function `Φ` of the scalar vorticity is
 integrable at time `t` exactly when it is integrable at the initial time. -/
@@ -274,6 +272,6 @@ theorem eLpNorm_scalarVorticity_eq (ht : t ∈ Icc a b) (q : ℝ≥0∞) :
     hp hp' heq hdiv μ ht
   rw [← hω, eLpNorm_comp_measurePreserving
     (o.continuous_scalarVorticity ?_).aestronglyMeasurable hμ]
-  exact hu'.comp_continuous (f := fun x ↦ (t, x)) (by fun_prop) fun _ ↦ ⟨ht, mem_univ _⟩
+  exact continuousOn_univ.1 (hu'.uncurry_left (f := fun s ↦ fderiv ℝ (u s)) t ht)
 
 end Orientation
