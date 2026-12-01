@@ -25,6 +25,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ZerothOrderMaximumPrinciple
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.LinearAlgebra.LinearPMap.SmulSub
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 
 /-!
 # The Laplacian on `Lᵖ` in the sense of distributions
@@ -232,19 +233,8 @@ theorem mem_domain_weakLaplacianLp_iff_forall_strongDual [FiniteDimensional ℝ 
       ∀ ℓ : StrongDual ℝ F, ℓ.compLpL p volume f ∈ (weakLaplacianLp E ℝ p).domain := by
   refine ⟨fun hf ℓ ↦ ℓ.compLpL_mem_domain_weakLaplacianLp hf, fun h ↦ ?_⟩
   -- In a basis `b` of `F`, `f` is the sum of the functions `(bᵢ* ∘ f) • bᵢ`.
-  let b := Module.finBasis ℝ F
-  let ℓ : Fin (Module.finrank ℝ F) → StrongDual ℝ F := fun i ↦ (b.coord i).toContinuousLinearMap
-  have hf : f = ∑ i, (toSpanSingleton ℝ (b i)).compLpL p volume ((ℓ i).compLpL p volume f) := by
-    refine Lp.ext ?_
-    have hi (i) := ((toSpanSingleton ℝ (b i)).coeFn_compLpL
-      ((ℓ i).compLpL p volume f)).trans (((ℓ i).coeFn_compLpL f).fun_comp _)
-    filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦
-      (toSpanSingleton ℝ (b i)).compLpL p volume ((ℓ i).compLpL p volume f),
-      ae_all_iff.2 hi] with x hx hx'
-    rw [hx, Finset.sum_apply]
-    simp [hx', ℓ]
-  rw [hf]
-  exact sum_mem fun i _ ↦ compLpL_mem_domain_weakLaplacianLp _ (h (ℓ i))
+  rw [eq_sum_basis_compLpL (Module.finBasis ℝ F) f]
+  exact sum_mem fun i _ ↦ compLpL_mem_domain_weakLaplacianLp _ (h _)
 
 end Postcomposition
 
