@@ -61,11 +61,8 @@ theorem HasHomotopyExtensionProperty.exists_retraction_homotopic
     (hA : HasHomotopyExtensionProperty A) (g : C(X, A))
     (hg : (g.comp (subtypeVal A)).Homotopic (ContinuousMap.id A)) :
     ∃ r : C(X, A), (∀ a : A, r a = a) ∧ r.Homotopic g := by
-  obtain ⟨H⟩ := hg
-  obtain ⟨G, hG₀, hG₁⟩ := hA.exists_extension g H.toContinuousMap fun a => H.apply_zero a
-  refine ⟨⟨fun x => G (1, x), by fun_prop⟩, fun a => ?_, ⟨Homotopy.symm ?_⟩⟩
-  · simpa using hG₁ 1 a
-  · exact { toContinuousMap := G, map_zero_left := hG₀, map_one_left := fun _ => rfl }
+  obtain ⟨r, hgr, hr⟩ := hA.exists_homotopic_eq_on g hg
+  exact ⟨r, fun a => by simpa using hr a, hgr.symm⟩
 
 /-- A retraction `r` of `X` onto a subset `A` with the homotopy extension property whose
 composite with the inclusion is homotopic to the identity of `X` is homotopic to the identity
