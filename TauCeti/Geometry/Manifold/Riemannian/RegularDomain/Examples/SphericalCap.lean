@@ -42,8 +42,7 @@ length `1 - cos² R = sin² R`, so length `sin R`, on the level
 The centre must be a unit vector: for `e` on the sphere, `{⟪x, 2e⟫ ≥ cos (π/3)}` is the cap
 `{⟪x, e⟫ ≥ 1/4}` of radius `arccos (1/4)` about `e`
 (`TauCeti.setOf_inner_two_smul_ge_eq_sphericalCap`), with `II = h/√15`
-(`TauCeti.boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four`), not
-`cot (π/3) · h = h/√3`.
+(`TauCeti.boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four`).
 
 ## References
 
@@ -315,14 +314,6 @@ private theorem cot_arccos_one_div_four : Real.cot (Real.arccos (1 / 4)) = (√1
   rw [Real.cot_arccos, hs]
   field_simp
 
-/-- `cot (arccos (1/4)) = 1/√15` differs from `cot (π/3) = 1/√3`. -/
-private theorem cot_arccos_one_div_four_ne_cot_pi_div_three :
-    Real.cot (Real.arccos (1 / 4)) ≠ Real.cot (Real.pi / 3) := by
-  rw [cot_arccos_one_div_four, Real.cot_eq_cos_div_sin, Real.cos_pi_div_three,
-    Real.sin_pi_div_three, show (1 / 2 : ℝ) / (√3 / 2) = (√3)⁻¹ by field_simp, ne_eq, inv_inj,
-    Real.sqrt_inj (by norm_num) (by norm_num)]
-  norm_num
-
 /-- **Check: a non-unit centre.** For a point `e` of the unit sphere, the set
 `{⟪x, 2e⟫ ≥ 1/2} = {⟪x, e⟫ ≥ 1/4}` is the cap of geodesic radius `arccos (1/4)` about `e`, not the
 cap of radius `π/3` (`cos (π/3) = 1/2`) that the formula `{⟪x, p⟫ ≥ cos R}` gives for the
@@ -338,8 +329,7 @@ theorem setOf_inner_two_smul_ge_eq_sphericalCap (e : sphere (0 : E) 1) :
 
 /-- **Check: a non-unit centre, curvature.** The cap `{⟪x, e⟫ ≥ 1/4}` of geodesic radius
 `arccos (1/4)` (between `0` and `π` by `Real.arccos_pos` and `Real.arccos_lt_pi`) has
-`II = h/√15`, not the value `cot (π/3) · h = h/√3` of the cap of radius `π/3`, as
-`cot (arccos (1/4)) ≠ cot (π/3)`. -/
+`II = h/√15`. -/
 theorem boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four
     (hR : R = Real.arccos (1 / 4))
     (q : letI := sphericalCapChartedSpace (n := n) p hR₀ hRπ
