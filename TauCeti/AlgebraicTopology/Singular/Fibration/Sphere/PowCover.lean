@@ -167,6 +167,7 @@ noncomputable def circlePoleLoop : Path circlePole circlePole where
   target' := by simp
 
 /-- The loop `TauCeti.TopCat.circlePoleLoop` at time `t`, read in the unit circle of `ℝ²`. -/
+@[simp]
 theorem coe_circlePoleLoop_apply (t : unitInterval) :
     (circlePoleLoop t : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) =
       EuclideanSpace.sphereHomeomorphCircle.symm (EuclideanSpace.sphereHomeomorphCircle
@@ -290,6 +291,70 @@ noncomputable def powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants :
     LocalCoefficientSystem.twistedHomology₀IsoCoinvariants
       (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0) circlePole
 
+/-- Under `TauCeti.TopCat.powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants`, read back in
+`H₀(S¹; H₀(F))` by `TauCeti.LocalCoefficientSystem.twistedHomology₀IsoCoinvariants`, the projection
+of the first page onto the second is the general one
+(`TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoTwistedHomology_hom`): the
+identification of `E¹_{0,0}` with the cellular chains in degree zero with coefficients in the fibre
+homology, followed by the projection onto cellular homology and the comparison of cellular with
+singular homology. -/
+@[reassoc]
+lemma homologyπ_comp_powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants_hom :
+    letI := sphereRelCWComplex (rfl : Fintype.card (Fin 2) = 1 + 1)
+    haveI : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
+      EuclideanSpace.sphereHomeomorphCircle.symm.surjective.pathConnectedSpace
+        EuclideanSpace.sphereHomeomorphCircle.symm.continuous
+    ((powCoverSerreSpectralSequence m R).page 2).homologyπ (1, -1) ≫
+        ((powCoverSerreSpectralSequence m R).iso 2 3 (1, -1) rfl le_rfl).hom ≫
+        (powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants m R).hom ≫
+        (LocalCoefficientSystem.twistedHomology₀IsoCoinvariants
+          (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0)
+          circlePole).inv ≫
+        (complexBasePair univ).twistedHomologyπ
+          (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0) 0 =
+      ((powCoverSerreSpectralSequence m R).page 2).iCycles (1, -1) ≫
+        (filteredSpaceSpectralSequenceFirstPageXIso (ModuleCat.of R R)
+          (monotone_preimageSkeleton (C := univ) (Circle.powCoverSphere m)) (1, -1) (-1) (-1 + 1)
+          rfl rfl _ rfl 0 rfl).hom ≫
+        eqToHom (congrArg (fun P : TopPair ↦ P.singularHomology (ModuleCat.of R R) 0)
+          (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (p := Circle.powCoverSphere m)
+            (C := univ) 0 (-1) (by lia))) ≫
+        (serreZeroChainsIso univ R (Circle.mem_serreFibrations_powCoverSphere m) 0).hom ≫
+        cokernel.π (twistedCellularDifferential univ
+          (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0) 0) ≫
+        (twistedCellularChainComplexHomologyZeroIso univ
+          (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0)).inv ≫
+        (twistedCellularSingularHomologyIso univ
+          (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0)
+          0).hom := by
+  let := sphereRelCWComplex (rfl : Fintype.card (Fin 2) = 1 + 1)
+  have : IsEmpty (complexBasePair (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).snd :=
+    isEmpty_coe_sort.2 (skeletonLT_zero_sphereRelCWComplex rfl)
+  have : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
+    EuclideanSpace.sphereHomeomorphCircle.symm.surjective.pathConnectedSpace
+      EuclideanSpace.sphereHomeomorphCircle.symm.continuous
+  have h : (powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants m R).hom ≫
+      (LocalCoefficientSystem.twistedHomology₀IsoCoinvariants
+        (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0)
+        circlePole).inv ≫
+      (complexBasePair univ).twistedHomologyπ
+        (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0) 0 =
+      (serreSpectralSequenceSecondPageXZeroIsoTwistedHomology univ R
+        (Circle.mem_serreFibrations_powCoverSphere m) 0 (1, -1) rfl rfl).hom := by
+    -- The isomorphism is by definition the composite through `H₀(S¹, ∅; H₀(F))` of the
+    -- identification with relative homology, the inverse of `twistedHomologyπ` and the
+    -- identification with the coinvariants. The cancellation is stated for abstract isomorphisms,
+    -- since the objects here involve proofs that are only well-typed up to unfolding.
+    have key {X Y Z W : ModuleCat R} (A : X ≅ Y) (B : Z ≅ Y) (T : Z ≅ W) :
+        (A ≪≫ B.symm ≪≫ T).hom ≫ T.inv ≫ B.hom = A.hom := by
+      simp
+    exact key _ (@asIso _ _ _ _ ((complexBasePair univ).twistedHomologyπ
+      (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0) 0)
+      (TopPair.isIso_twistedHomologyπ_of_isEmpty _ _ 0)) _
+  rw [h]
+  exact homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoTwistedHomology_hom univ R _ 0
+    (1, -1) rfl rfl
+
 /-- **The monodromy coinvariants of the fibre of the `m`-fold covering are `R`**, through the
 augmentation: the rotation of the fibre is transitive, so all the points of the fibre have the same
 coinvariant class. With the trivial action the coinvariants would be `H₀` of the fibre, the free
@@ -314,6 +379,17 @@ theorem powCoverSphereCoinvariantsLinearEquiv_mk (e : (Circle.powCoverSphere m).
         (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).inv
         ((singularHomology₀Section (ModuleCat.of R R) e).hom r))) = r :=
   serreFiberZeroCoinvariantsLinearEquiv_mk _ _ _ _ _ e r
+
+/-- The inverse of `TauCeti.TopCat.powCoverSphereCoinvariantsLinearEquiv` sends `r` to the
+coinvariant class of any point of the fibre over the pole on the coefficient `r`. -/
+theorem powCoverSphereCoinvariantsLinearEquiv_symm_apply
+    (e : (Circle.powCoverSphere m).fiber circlePole) (r : R) :
+    (powCoverSphereCoinvariantsLinearEquiv m R).symm r =
+      Representation.Coinvariants.mk _
+        ((serreFiberLocalSystemObjIso (Circle.mem_serreFibrations_powCoverSphere m)
+          (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).inv
+          ((singularHomology₀Section (ModuleCat.of R R) e).hom r)) :=
+  (LinearEquiv.symm_apply_eq _).2 (powCoverSphereCoinvariantsLinearEquiv_mk m R e r).symm
 
 end Monodromy
 
