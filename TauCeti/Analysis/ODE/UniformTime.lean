@@ -10,14 +10,16 @@ public import Mathlib.Analysis.ODE.ExistUnique
 /-!
 # A uniform time of existence for ODEs
 
-Picard–Lindelöf produces a solution of `x' = g x` through a single initial point. Extending an
-integral curve past a finite endpoint of its interval of definition needs more: a *single* time
-`ε > 0` that works for **every** initial point near a given one and every initial time, together
-with control on where the resulting solutions go. This file supplies both by shrinking Mathlib's
-Picard–Lindelöf solution space until all of its curves lie in a prescribed neighbourhood, first
-for autonomous fields and then for nonautonomous fields `V : ℝ × E → E` that are continuous and
-Lipschitz in the state, uniformly in time, near a point; no regularity in time beyond continuity
-is assumed for the latter.
+Picard–Lindelöf produces a solution through a single initial point at a single initial time.
+Extending a solution past a finite endpoint of its interval of definition needs more: a *single*
+time `ε > 0` that works for **every** initial point near a given one, together with control on
+where the resulting solutions go. This file supplies both by shrinking Mathlib's Picard–Lindelöf
+solution space until all of its curves lie in a prescribed neighbourhood.
+
+For an autonomous field `g` (in `x' = g x`), the time `ε` is uniform over all initial times. For a
+nonautonomous field `V : ℝ × E → E` (in `x' = V (t, x)`) that is continuous and Lipschitz in the
+state, uniformly in time, near `(t₀, x₀)`, the common interval is uniform over initial times
+near `t₀`; no regularity in time beyond continuity is assumed.
 
 ## Main results
 
