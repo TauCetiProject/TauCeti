@@ -92,6 +92,17 @@ of `P` to `H^s(M) → H^{s - m}(M)` is bijective for one `s`
 `A` is self-adjoint with compact resolvent and injective, without positivity
 (`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`).
 
+For `m > 0` the real powers act on the whole Sobolev scale: for real `s ≥ 0` and every real `t`,
+including negative orders, `A^{-s}` extends from smooth functions to an isomorphism
+`H^t(M) ≃ H^{t + s m}(M)`, whose inverse extends `A^s`
+(`IsClassicalElliptic.exists_continuousLinearEquiv_toChartSobolevSpace_eq_of_toLp_eq_negPow`,
+`IsClassicalElliptic.exists_continuousLinearEquiv_toChartSobolevSpace_eq_of_posPow_eq_toLp`).
+For `t ≥ 0` it is the restriction of `A^{-s}`, since `H^t(M)` is the range of `A^{-t / m}`
+(`IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp`).
+For `t < 0` it is conjugate to the case `t + k m ≥ 0` by the isomorphisms
+`P^k : H^{r + k m}(M) ≃ H^r(M)`, since `A^{-s} = P^k A^{-s} A^{-k}` on smooth functions. For
+instance, on the circle with `A = 1 - ∂²`, `A^{-1/2}` is an isomorphism `H^{-1} ≃ H^0`.
+
 The negative powers `A^{-σ}`, `0 < σ < 1`, are Balakrishnan's resolvent integrals
 `(sin (π σ) / π) ∫₀^∞ t ^ (-σ) (A + t)⁻¹ dt`, and the resolvents may be replaced by approximate
 resolvents. If `(A + t) B t = 1 + R t` for `t > 0`, with remainders `R t : L²(M, μ) → H^{s m}(M)`
@@ -147,6 +158,12 @@ bounded `L²(M, μ) → H^{s m}(M)`, uniformly in `t`, describes `A^{-σ}` modul
   `H^t(M) → H^{t - k m}(M)` for all `k` and `t`.
 * `TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`: `P^k` is an isomorphism
   `H^t(M) → H^{t - k m}(M)`, without the positivity assumption.
+* `IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp`:
+  for real `s, t ≥ 0`, `A^{-s}` restricts to an isomorphism `H^t(M) ≃ H^{t + s m}(M)`.
+* `IsClassicalElliptic.exists_continuousLinearEquiv_toChartSobolevSpace_eq_of_toLp_eq_negPow`,
+  `IsClassicalElliptic.exists_continuousLinearEquiv_toChartSobolevSpace_eq_of_posPow_eq_toLp`:
+  for real `s ≥ 0` and every real `t`, `A^{-s}` and `A^s` extend to isomorphisms
+  `H^t(M) ≃ H^{t + s m}(M)` and `H^{t + s m}(M) ≃ H^t(M)`.
 
 ## References
 
@@ -1034,5 +1051,143 @@ theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective (k : ℕ) (t : �
       exact chartSobolevExtension_bijective_of_ker_eq_bot hμ hc ψ hψ hm hA h hker) k t
 
 end RealizationPow
+
+/-! ### The powers on the whole Sobolev scale -/
+
+section SobolevScale
+
+variable (hm : 0 < m) (hA : IsSelfAdjoint (chartSobolevRealization hμ hc ψ hψ P hm.le))
+  (h : (chartSobolevRealization hμ hc ψ hψ P hm.le).HasCompactResolvent)
+  (hpos : ∀ u : (chartSobolevRealization hμ hc ψ hψ P hm.le).domain,
+    0 ≤ RCLike.re ⟪chartSobolevRealization hμ hc ψ hψ P hm.le u, (u : Lp ℂ 2 μ)⟫_ℂ)
+  (hker : (chartSobolevRealization hμ hc ψ hψ P hm.le).ker = ⊥)
+include hpos hker
+
+/-- **`A^{-s}` is an isomorphism `H^t(M) ≃ H^{t + s m}(M)` for `t ≥ 0`.** On a compact manifold,
+let `P` be an elliptic classical pseudodifferential operator of order `m > 0` whose realization `A`
+in `L²(M, μ)` is self-adjoint with compact resolvent and strictly positive. For all real `s ≥ 0`
+and `t ≥ 0`, there is an isomorphism of Banach spaces `e : H^t(M) ≃ H^{t + s m}(M)` which, read
+in `L²(M, μ)`, is the spectral power `A^{-s}`. -/
+theorem IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp
+    (hPe : IsClassicalElliptic m P) (s : ℝ≥0) {t : ℝ} (ht : 0 ≤ t) :
+    ∃ e : chartSobolevSpace hc ψ t ≃L[ℂ] chartSobolevSpace hc ψ (t + s * m), ∀ x,
+      chartSobolevToLp μ hc ψ hμ hψ (add_nonneg ht (mul_nonneg s.coe_nonneg hm.le)) (e x) =
+        (chartSobolevRealization hμ hc ψ hψ P hm.le).negPow hA h s
+          (chartSobolevToLp μ hc ψ hμ hψ ht x) := by
+  -- With `r = t / m`, `H^t(M)` is the image of `A^{-r}` and `H^{t + s m}(M)` that of
+  -- `A^{-(s + r)} = A^{-s} A^{-r}`.
+  set r : ℝ≥0 := ⟨t / m, div_nonneg ht hm.le⟩
+  suffices key : ∀ a b : ℝ, (r : ℝ) * m = a → ((s + r : ℝ≥0) : ℝ) * m = b →
+      ∀ (ha : 0 ≤ a) (hb : 0 ≤ b), ∃ e : chartSobolevSpace hc ψ a ≃L[ℂ] chartSobolevSpace hc ψ b,
+        ∀ x, chartSobolevToLp μ hc ψ hμ hψ hb (e x) =
+          (chartSobolevRealization hμ hc ψ hψ P hm.le).negPow hA h s
+            (chartSobolevToLp μ hc ψ hμ hψ ha x) from
+    key t (t + s * m) (div_mul_cancel₀ t hm.ne') (by
+      change ((s : ℝ) + t / m) * m = t + s * m
+      rw [add_mul, div_mul_cancel₀ t hm.ne', add_comm]) ht _
+  rintro a b rfl rfl ha hb
+  obtain ⟨E, hE⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker r
+  obtain ⟨E', hE'⟩ :=
+    hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker (s + r)
+  refine ⟨E.symm.trans E', fun x ↦ ?_⟩
+  rw [ContinuousLinearEquiv.trans_apply, hE', LinearPMap.negPow_add hpos,
+    mul_apply_eq_comp, ← hE, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **`A^{-s}` is an isomorphism `H^t(M) ≃ H^{t + s m}(M)` for every real `t`.** On a compact
+manifold, let `P` be an elliptic classical pseudodifferential operator of order `m > 0` whose
+realization `A` in `L²(M, μ)` is self-adjoint with compact resolvent and strictly positive. For all
+real `s ≥ 0` and every real `t`, including negative orders, there is an isomorphism of Banach spaces
+`e : H^t(M) ≃ H^{t + s m}(M)` extending the spectral power `A^{-s}` from smooth functions: if
+`u` and `v` are smooth and `A^{-s} u = v`, then `e u = v`. Its inverse extends `A^s` in the same
+way. Since smooth functions are dense in `H^t(M)`, this determines `e`.
+
+For `t ≥ 0` this is
+`IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp`.
+For `t < 0`, choose `k : ℕ` with `t + k m ≥ 0`: the extension of `P^k` is an isomorphism
+`H^{r + k m}(M) ≃ H^r(M)` for every real `r`
+(`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`), and on smooth functions
+`A^{-s} = P^k A^{-s} A^{-k}`, so `e` is the conjugate of the isomorphism
+`H^{t + k m}(M) ≃ H^{t + k m + s m}(M)` by these. -/
+theorem IsClassicalElliptic.exists_continuousLinearEquiv_toChartSobolevSpace_eq_of_toLp_eq_negPow
+    (hPe : IsClassicalElliptic m P) (s : ℝ≥0) (t : ℝ) :
+    ∃ e : chartSobolevSpace hc ψ t ≃L[ℂ] chartSobolevSpace hc ψ (t + s * m),
+      ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        ContinuousMap.toLp 2 μ ℂ (v : C(M, ℂ)) =
+            (chartSobolevRealization hμ hc ψ hψ P hm.le).negPow hA h s
+              (ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ))) →
+          e (toChartSobolevSpace hc ψ t u) = toChartSobolevSpace hc ψ (t + s * m) v := by
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  -- A smooth function is determined by its class in `L²(M, μ)`.
+  have hinj : Function.Injective fun u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ ↦
+      ContinuousMap.toLp 2 μ ℂ (u : C(M, ℂ)) := fun u v huv ↦
+    toChartSobolevSpace_injective hc ψ hψ 0 <| chartSobolevToLp_injective hc ψ hμ hψ le_rfl <| by
+      rwa [chartSobolevToLp_toChartSobolevSpace, chartSobolevToLp_toChartSobolevSpace]
+  obtain ⟨k, hk⟩ := exists_nat_ge (-t / m)
+  have hτ : 0 ≤ t + k * m := by
+    rw [div_le_iff₀ hm] at hk
+    linarith
+  obtain ⟨e₀, he₀⟩ :=
+    hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp hm hA h hpos
+      hker s hτ
+  -- The extensions of `P^k` from `H^a(M)` to `H^{a - k m}(M)` are isomorphisms.
+  have hb (a r : ℝ) (har : a - k * m = r) :
+      Function.Bijective (chartSobolevExtension hc ψ hc ψ (P ^ k) a r) := by
+    subst har
+    exact hPe.chartSobolevExtension_pow_bijective hμ hc ψ hψ hm.le hA h hker k a
+  let B (a r : ℝ) (har : a - k * m = r) := ContinuousLinearEquiv.ofBijective _
+    (LinearMap.ker_eq_bot.2 (hb a r har).1) (LinearMap.range_eq_top.2 (hb a r har).2)
+  have hB (a r : ℝ) (har : a - k * m = r) (w : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+      B a r har (toChartSobolevSpace hc ψ a w) = toChartSobolevSpace hc ψ r ((P ^ k) w) :=
+    chartSobolevExtension_toChartSobolevSpace_of_mem
+      (pow_mem_classicalPseudodifferentialOperators hP k) hψ har.ge w
+  have h₁ : t + k * m - k * m = t := by ring
+  have h₂ : t + k * m + s * m - k * m = t + s * m := by ring
+  refine ⟨(B _ _ h₁).symm.trans (e₀.trans (B _ _ h₂)), fun u v huv ↦ ?_⟩
+  -- `u = P^k w` for the smooth `w` with `w = A^{-k} u`, and `v = P^k w'` for the smooth `w'`
+  -- with `w' = A^{-s} w`.
+  obtain ⟨w, hw⟩ := hPe.exists_toLp_eq_negPow_chartSobolevRealization_toLp hm hA h hker hpos k u
+  obtain ⟨w', hw'⟩ := hPe.exists_toLp_eq_negPow_chartSobolevRealization_toLp hm hA h hker hpos s w
+  have hPw : (P ^ k) w = u := hinj <| by
+    dsimp only
+    rw [← hPe.posPow_natCast_chartSobolevRealization_toLp hA h hpos hker k w,
+      LinearPMap.posPow_apply_eq_iff hpos hker]
+    exact hw
+  have hPw' : (P ^ k) w' = v := hinj <| by
+    dsimp only
+    rw [← hPe.posPow_natCast_chartSobolevRealization_toLp hA h hpos hker k w',
+      LinearPMap.posPow_apply_eq_iff hpos hker]
+    refine hw'.trans ?_
+    rw [hw, huv, ← mul_apply_eq_comp, ← mul_apply_eq_comp, ← LinearPMap.negPow_add hpos,
+      ← LinearPMap.negPow_add hpos, add_comm]
+  have he₀w : e₀ (toChartSobolevSpace hc ψ (t + k * m) w) =
+      toChartSobolevSpace hc ψ (t + k * m + s * m) w' :=
+    chartSobolevToLp_injective hc ψ hμ hψ (add_nonneg hτ (mul_nonneg s.coe_nonneg hm.le)) <| by
+      rw [he₀, chartSobolevToLp_toChartSobolevSpace, chartSobolevToLp_toChartSobolevSpace, hw']
+  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, ← hPw, ← hB _ _ h₁,
+    ContinuousLinearEquiv.symm_apply_apply, he₀w, hB _ _ h₂, hPw']
+
+/-- **`A^s` is an isomorphism `H^{t + s m}(M) ≃ H^t(M)` for every real `t`.** On a compact
+manifold, let `P` be an elliptic classical pseudodifferential operator of order `m > 0` whose
+realization `A` in `L²(M, μ)` is self-adjoint with compact resolvent and strictly positive. For all
+real `s ≥ 0` and every real `t`, there is an isomorphism of Banach spaces
+`e : H^{t + s m}(M) ≃ H^t(M)` extending the spectral power `A^s` from smooth functions: if `u` and
+`v` are smooth and `A^s u = v`, then `e u = v`. It is the inverse of the isomorphism of
+`TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_toChartSobolevSpace_eq_of_toLp_eq_negPow`.
+-/
+theorem IsClassicalElliptic.exists_continuousLinearEquiv_toChartSobolevSpace_eq_of_posPow_eq_toLp
+    (hPe : IsClassicalElliptic m P) (s : ℝ≥0) (t : ℝ) :
+    ∃ e : chartSobolevSpace hc ψ (t + s * m) ≃L[ℂ] chartSobolevSpace hc ψ t,
+      ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        (chartSobolevRealization hμ hc ψ hψ P hm.le).posPow hA h s
+            ⟨_, hPe.toLp_mem_domain_posPow_chartSobolevRealization hA h hpos hker s u⟩ =
+          ContinuousMap.toLp 2 μ ℂ (v : C(M, ℂ)) →
+        e (toChartSobolevSpace hc ψ (t + s * m) u) = toChartSobolevSpace hc ψ t v := by
+  obtain ⟨e, he⟩ :=
+    hPe.exists_continuousLinearEquiv_toChartSobolevSpace_eq_of_toLp_eq_negPow hm hA h hpos hker s t
+  refine ⟨e.symm, fun u v huv ↦ ?_⟩
+  rw [ContinuousLinearEquiv.symm_apply_eq]
+  exact (he v u ((LinearPMap.posPow_apply_eq_iff hpos hker s _ _).1 huv)).symm
+
+end SobolevScale
 
 end TauCeti
