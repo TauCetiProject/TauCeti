@@ -189,29 +189,14 @@ theorem not_continuousOn_coverGraphCode :
 
 /-! ### The cover-graph map is Borel -/
 
-/-- **Each adjacency coordinate of the cover-graph map is the indicator of a closed set**: the
-codes in which one of `u`, `v` lies strictly below the other with no vertex strictly between. -/
-theorem isClosed_setOf_codeRel_coverGraphCode (u v : ℕ) :
+/-- Each adjacency coordinate of the cover-graph map is the indicator of a closed set of codes. -/
+example (u v : ℕ) :
     IsClosed {c : RelationalConfiguration Language.order ℕ |
-      codeRel adjSymb (coverGraphCode c) u v} := by
-  have hE (x y : ℕ) :
-      IsClopen {c : RelationalConfiguration Language.order ℕ | codeRel leSymb c x y} := by
-    simp only [codeRel_iff]
-    exact isClopen_setOf_eval _ true
-  have hlt (x y : ℕ) : IsClopen {c : RelationalConfiguration Language.order ℕ |
-      codeRel leSymb c x y ∧ ¬ codeRel leSymb c y x} :=
-    (hE x y).inter (hE y x).compl
-  have hC (x y : ℕ) : IsClosed {c : RelationalConfiguration Language.order ℕ |
-      RelCovBy (codeRel leSymb c) x y} := by
-    simp only [relCovBy_iff, Set.ofPred_and, Set.ofPred_forall]
-    exact (hlt x y).isClosed.inter
-      (isClosed_iInter fun w => ((hlt x w).inter (hlt w y)).compl.isClosed)
-  simp only [codeRel_coverGraphCode, Set.ofPred_or]
-  exact (hC u v).union (hC v u)
+      codeRel adjSymb (coverGraphCode c) u v} :=
+  isClosed_setOf_codeRel_coverGraphCode u v
 
-/-- The closed set of codes in which `0` and `1` are adjacent in the cover graph is not open: it
-contains the star, the limit of the stars with `n ≥ 2` inserted between `0` and `1`, which it
-does not contain. -/
+/-- The closed set of codes in which `0` and `1` are adjacent in the cover graph is not open. It
+contains the star but none of the stars `starInsert n`, `n ≥ 2`, converging to it. -/
 theorem not_isOpen_setOf_codeRel_coverGraphCode :
     ¬ IsOpen {c : RelationalConfiguration Language.order ℕ |
       codeRel adjSymb (coverGraphCode c) 0 1} := by
