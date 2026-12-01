@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Jacobson.TNilpotent
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Smooth.Quotient
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 
 /-!
 # Lifting residue bases of flat modules across a nilpotent ideal
@@ -118,22 +119,6 @@ theorem linearIndependent_of_isLeftTNilpotent
 end Lift
 
 end Module.Flat
-
-namespace Submodule.Quotient
-
-variable {S M ι : Type*} [CommRing S] [AddCommGroup M] [Module S M] {J : Ideal S}
-
-/-- Reducing a linear combination of `v` modulo `J M` gives the linear combination over `S ⧸ J`
-of the reductions `b` of `v`, with the coefficients reduced modulo `J`. -/
-theorem mk_linearCombination_eq_linearCombination_mapRange {v : ι → M}
-    {b : ι → M ⧸ J • (⊤ : Submodule S M)} (hv : ∀ i, Submodule.Quotient.mk (v i) = b i)
-    (c : ι →₀ S) :
-    Submodule.Quotient.mk (Finsupp.linearCombination S v c) =
-      Finsupp.linearCombination (S ⧸ J) b (c.mapRange (Ideal.Quotient.mk J) (map_zero _)) := by
-  simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, ← mkQ_apply, map_finsuppSum,
-    ← hv]
-
-end Submodule.Quotient
 
 namespace Module.Basis
 
