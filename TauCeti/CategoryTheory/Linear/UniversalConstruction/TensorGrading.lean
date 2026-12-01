@@ -18,9 +18,9 @@ is a morphism of graded modules over the full graded coefficient ring.
 
 A finite identity resolution of the first factor makes this same comparison a graded
 isomorphism. The resolution need not itself be homogeneous: a bijective degree-preserving
-map between internally graded modules has a degree-preserving inverse. The unit comparison
-is graded too, and is an isomorphism for a multiplicative normalized evaluation of degree
-zero. These constructions use the unsigned tensor product over the coefficient ring.
+map between internally graded modules has a degree-preserving inverse. The graded unit
+comparison and unit isomorphism are defined in `UniversalConstruction.Grading`.
+These constructions use the unsigned tensor product over the coefficient ring.
 
 The underlying universal construction and tensor comparison follow
 C. Blanchet, N. Habegger, G. Masbaum and P. Vogel, *Topological quantum field theories

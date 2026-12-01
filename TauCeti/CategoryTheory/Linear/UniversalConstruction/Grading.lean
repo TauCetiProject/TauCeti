@@ -21,7 +21,8 @@ this gives a functor to graded modules, compatible with forgetting the grading.
 The coefficient ring may itself be graded: its homogeneous scalars act on states in their
 original degrees. In particular, the construction retains the full coefficient action rather
 than replacing it by the degree-zero subring. No finiteness or perfect-pairing assumption is
-needed. For a multiplicative normalized evaluation of degree zero, the state space of the
+needed. The identity-filling unit comparison is graded for an evaluation of any degree.
+For a multiplicative normalized evaluation of degree zero, the state space of the
 distinguished object is the regular graded coefficient module.
 
 The underlying universal construction follows C. Blanchet, N. Habegger, G. Masbaum and
