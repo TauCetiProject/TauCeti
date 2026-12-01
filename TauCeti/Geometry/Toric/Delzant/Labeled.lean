@@ -312,6 +312,15 @@ theorem linearIndepOn_activeSet (hi : IsIntegralLattice i) {x : StrongDual ℝ V
     LinearIndepOn ℤ u (activeSet (facetPairing i u) c x) :=
   linearIndepOn_activeSet_of_ncard_eq hi hx (hΔ.ncard_activeSet x hx)
 
+/-- At a vertex of a rational simple polytope in an integral lattice, the real vectors `i (u j)`
+given by the normals of the active constraints are linearly independent over `ℝ`. -/
+theorem linearIndepOn_real_activeSet (hi : IsIntegralLattice i) {x : StrongDual ℝ V}
+    (hx : x ∈ (facetPolyhedron i u c).extremePoints ℝ) :
+    LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c x) := by
+  have := hi.finiteDimensional
+  exact (linearIndependent_comp_iff_of_liftBaseChange_injective
+    hi.isBaseChange.liftBaseChange_injective).2 (hΔ.linearIndepOn_activeSet hi hx)
+
 /-- **Finite isotropy.** At a vertex `x` of a rational simple polytope in an integral lattice, if
 the labels of the constraints active at `x` are positive, then the structure group
 `N ⧸ labeledActiveLattice i u c m x` is finite (`finite_quotient_labeledActiveLattice_of_ncard_eq`).

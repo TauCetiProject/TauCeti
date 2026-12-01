@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Toric.Delzant.Free
 public import TauCeti.Geometry.Toric.Delzant.Labeled
 
 import TauCeti.Algebra.AddCircle
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # Isotropy groups of labelled Delzant presentations
@@ -226,17 +227,6 @@ theorem natCard_ker_facetTorusHom_nsmul_inf_stabilizer (hi : IsIntegralLattice i
 
 /-! ### Isotropy at points with independent active normals -/
 
-omit [Fintype ι] in
-/-- Rescaling the normals by nonzero labels keeps their images linearly independent. -/
-private theorem linearIndepOn_nsmul (hm : ∀ j, m j ≠ 0) {s : Set ι}
-    (hs : LinearIndepOn ℝ (fun j ↦ i (u j)) s) : LinearIndepOn ℝ (fun j ↦ i (m j • u j)) s := by
-  have heq : (fun j : s ↦ i (m j • u j)) =
-      (fun j : s ↦ Units.mk0 (m j : ℝ) (by simp [hm j])) • fun j : s ↦ i (u j) := by
-    funext j
-    simp [Units.smul_def, Nat.cast_smul_eq_nsmul]
-  rw [LinearIndepOn, heq]
-  exact hs.linearIndependent.units_smul _
-
 /-- The labelled kernel torus over a set `s` of facets with independent normals has as many
 elements as the index of the sublattice spanned by the labelled normals in `s` in the saturation
 of the normals. -/
@@ -246,8 +236,8 @@ private theorem natCard_ker_facetTorusHom_nsmul_inf_pi_eq_relIndex (hi : Functio
         AddSubgroup.pi sᶜ (fun _ ↦ ⊥) : AddSubgroup (ι → AddCircle (2 * π))) =
       (Submodule.span ℤ ((fun j ↦ m j • u j) '' s)).toAddSubgroup.relIndex
         (facetSaturation i u s) := by
-  rw [natCard_ker_facetTorusHom_inf_pi_eq_relIndex (linearIndepOn_nsmul hm hs) two_pi_pos.ne'
-    hi,
+  rw [natCard_ker_facetTorusHom_inf_pi_eq_relIndex
+    (by simpa only [map_nsmul] using hs.nsmul fun j _ ↦ hm j) two_pi_pos.ne' hi,
     facetSaturation_nsmul fun j _ ↦ hm j]
 
 /-- **Isotropy as a relative index.** Let `x` be a point of the level of the labelled normals
@@ -291,6 +281,12 @@ theorem natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_span_eq_top
 
 /-! ### Facets and labels -/
 
+omit [Fintype ι] in
+/-- The image of a primitive normal is linearly independent over `ℝ`. -/
+private theorem linearIndepOn_singleton_of_isPrimitive (hi : Function.Injective i) {j : ι}
+    (hj : IsPrimitive (u j)) : LinearIndepOn ℝ (fun j ↦ i (u j)) {j} :=
+  LinearIndepOn.singleton ((map_ne_zero_iff i hi).2 hj.ne_zero)
+
 /-- **Over a facet the isotropy group has the order of its label.** If `x` lies over a point `y`
 lying on the single facet `j`, whose normal `u j` is primitive, the isotropy group of `x` in the
 labelled kernel torus has `m j` elements. -/
@@ -302,21 +298,11 @@ theorem natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_activeSet_eq_singleton
     Nat.card ((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker ⊓
         AddAction.stabilizer (ι → AddCircle (2 * π)) x : AddSubgroup (ι → AddCircle (2 * π))) =
       m j := by
-  have hA' : LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c y) := by
-    rw [hA]
-    exact LinearIndepOn.singleton ((map_ne_zero_iff i hi.injective).2 hj.ne_zero)
-  -- A primitive vector has infinite order, and its saturation is the line it spans.
-  have hord : addOrderOf (u j) = 0 := by
-    obtain ⟨f, hf⟩ := isPrimitive_def.1 hj
-    refine addOrderOf_eq_zero_iff'.2 fun k hk h ↦ ?_
-    have := congrArg f h
-    simp [hf] at this
-    omega
-  rw [natCard_ker_facetTorusHom_nsmul_inf_stabilizer_eq_relIndex hi.injective hm hy hA', hA,
-    hi.facetSaturation_singleton hj, labeledActiveLattice_def, hA, image_singleton,
-    Submodule.span_singleton_toAddSubgroup_eq_zmultiples, ← natCast_zsmul,
-    AddSubgroup.relIndex_zmultiples_zsmul, hord]
-  simp
+  -- The saturation of a primitive vector is the line it spans.
+  rw [natCard_ker_facetTorusHom_nsmul_inf_stabilizer_eq_relIndex hi.injective hm hy
+      (hA ▸ linearIndepOn_singleton_of_isPrimitive hi.injective hj),
+    hA, hi.facetSaturation_singleton hj, labeledActiveLattice_def, hA, image_singleton,
+    Submodule.span_singleton_toAddSubgroup_eq_zmultiples, hj.relIndex_zmultiples_nsmul]
 
 /-- **Over a facet the isotropy group is cyclic.** If `x` lies over a point `y` lying on the
 single facet `j`, whose normal `u j` is primitive, the isotropy group of `x` in the labelled kernel
@@ -330,8 +316,9 @@ theorem isAddCyclic_ker_facetTorusHom_nsmul_inf_stabilizer_of_activeSet_eq_singl
     IsAddCyclic ((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker ⊓
         AddAction.stabilizer (ι → AddCircle (2 * π)) x : AddSubgroup (ι → AddCircle (2 * π))) := by
   rw [stabilizer_eq_pi_of_forall_eq hy, activeSet_nsmul hm, hA]
-  have hs : LinearIndepOn ℝ (fun j ↦ i (m j • u j)) {j} :=
-    linearIndepOn_nsmul hm (LinearIndepOn.singleton ((map_ne_zero_iff i hi.injective).2 hj.ne_zero))
+  have hs : LinearIndepOn ℝ (fun j ↦ i (m j • u j)) {j} := by
+    simpa only [map_nsmul] using
+      (linearIndepOn_singleton_of_isPrimitive hi.injective hj).nsmul fun j _ ↦ hm j
   -- The isotropy group is a quotient of the saturation of `u j`, which is cyclic.
   have : IsAddCyclic (facetSaturation i (fun j ↦ m j • u j) {j}) := by
     rw [facetSaturation_nsmul fun j _ ↦ hm j, hi.facetSaturation_singleton hj]
@@ -346,6 +333,24 @@ namespace IsRationalSimple
 
 variable (hΔ : IsRationalSimple i u c)
 include hΔ
+
+/-- Over a vertex `v` of a rational simple polytope in an integral lattice, the elements of the
+labelled kernel torus supported on the facets active at `v` are as many as the elements of the
+quotient of the lattice by the labelled lattice `TauCeti.Toric.labeledActiveLattice` of `v`. -/
+private theorem natCard_ker_facetTorusHom_nsmul_inf_pi_activeSet (hi : IsIntegralLattice i)
+    (hm : ∀ j, m j ≠ 0) {v : StrongDual ℝ V} (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) :
+    Nat.card ((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker ⊓
+        AddSubgroup.pi (activeSet (facetPairing i u) c v)ᶜ (fun _ ↦ ⊥) :
+          AddSubgroup (ι → AddCircle (2 * π))) =
+      Nat.card (N ⧸ labeledActiveLattice i u c m v) := by
+  have := hi.finiteDimensional
+  rw [natCard_ker_facetTorusHom_nsmul_inf_pi_eq_relIndex hi.injective hm
+      (hΔ.linearIndepOn_real_activeSet hi hv),
+    facetSaturation_eq_top (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2,
+    AddSubgroup.relIndex_top_right, ← labeledActiveLattice_def, AddSubgroup.index]
+  -- The quotient by a submodule is the quotient by its underlying additive subgroup, as in
+  -- Mathlib's `Submodule.cardQuot_apply`.
+  rfl
 
 /-- **Isotropy over a vertex of a labelled polytope.** Let `x` be a point of the level of the
 labelled normals `m j • u j` of a rational simple polytope in an integral lattice, with moment
@@ -363,11 +368,8 @@ theorem natCard_ker_facetTorusHom_nsmul_inf_stabilizer (hi : IsIntegralLattice i
     Nat.card ((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker ⊓
         AddAction.stabilizer (ι → AddCircle (2 * π)) x : AddSubgroup (ι → AddCircle (2 * π))) =
       Nat.card (N ⧸ labeledActiveLattice i u c m y) := by
-  have := hi.finiteDimensional
-  exact natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_span_eq_top hi.injective hm hy
-    ((linearIndependent_comp_iff_of_liftBaseChange_injective
-      hi.isBaseChange.liftBaseChange_injective).2 (hΔ.linearIndepOn_activeSet hi hyv))
-    (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hyv).2
+  rw [stabilizer_eq_pi_of_forall_eq hy, activeSet_nsmul hm,
+    hΔ.natCard_ker_facetTorusHom_nsmul_inf_pi_activeSet hi hm hyv]
 
 /-- **Finite isotropy.** For a rational simple polytope in an integral lattice with positive
 labels, every point of the level of the labelled normals has a finite isotropy group in the
@@ -394,16 +396,10 @@ theorem finite_ker_facetTorusHom_nsmul_inf_stabilizer (hi : IsIntegralLattice i)
   have hfin : Finite ((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker ⊓
       AddSubgroup.pi (activeSet (facetPairing i u) c v)ᶜ (fun _ ↦ ⊥) :
         AddSubgroup (ι → AddCircle (2 * π))) := by
-    -- The quotient by a submodule is the quotient by its underlying additive subgroup.
-    have : Finite (N ⧸ (labeledActiveLattice i u c m v).toAddSubgroup) :=
-      hΔ.finite_quotient_labeledActiveLattice hi hv fun j _ ↦ hm j
+    have := hΔ.finite_quotient_labeledActiveLattice hi hv fun j _ ↦ hm j
     refine Nat.finite_of_card_ne_zero ?_
-    rw [natCard_ker_facetTorusHom_nsmul_inf_pi_eq_relIndex hi.injective hm
-      ((linearIndependent_comp_iff_of_liftBaseChange_injective
-        hi.isBaseChange.liftBaseChange_injective).2 (hΔ.linearIndepOn_activeSet hi hv)),
-      facetSaturation_eq_top (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2,
-      AddSubgroup.relIndex_top_right, ← labeledActiveLattice_def]
-    exact AddSubgroup.index_ne_zero_of_finite
+    rw [hΔ.natCard_ker_facetTorusHom_nsmul_inf_pi_activeSet hi hm hv]
+    exact Nat.card_pos.ne'
   exact Finite.of_injective _ (AddSubgroup.inclusion_injective hle)
 
 /-- **The labels of a rational simple polytope are the facet isotropy orders.** For a rational
