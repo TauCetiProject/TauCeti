@@ -348,7 +348,7 @@ theorem _root_.Antitone.sum_le_prefixSum [Preorder M] [IsOrderedAddMonoid M] {f 
     simpa [Fin.le_iff_val_le_val, e] using s.val_le_val_orderEmbOfFin rfl j
   calc ∑ i ∈ s, f i = ∑ j : Fin #s, f (e j) := by
         conv_lhs => rw [← map_orderEmbOfFin_univ s rfl, sum_map]
-        rfl
+        simp only [RelEmbedding.coe_toEmbedding, e]
     _ ≤ ∑ j : Fin #s, f (Fin.castLE hk j) := sum_le_sum fun j _ ↦ hf (hle j)
     _ = prefixSum #s f := (prefixSum_eq_sum_castLE hk f).symm
 

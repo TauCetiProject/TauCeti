@@ -293,10 +293,8 @@ theorem majorizes_const_sum_div_card {K : Type*} [Semifield K] [LinearOrder K]
   have hcard : (0 : K) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
   refine ⟨by simp [sum_const, card_univ, nsmul_eq_mul, mul_div_cancel₀ _ hcard.ne'], fun i ↦ ?_⟩
   have h := nsmul_sum_le_card_nsmul_maxSubsetSum i b
-  rw [nsmul_eq_mul, nsmul_eq_mul] at h
-  rw [maxSubsetSum_const, nsmul_eq_mul, mul_div_assoc', div_le_iff₀ hcard,
-    mul_comm (maxSubsetSum i b)]
-  exact h
+  rw [maxSubsetSum_const, nsmul_eq_mul, mul_div_assoc', div_le_iff₀ hcard]
+  simpa [nsmul_eq_mul, mul_comm] using h
 
 end Majorizes
 
