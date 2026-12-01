@@ -117,7 +117,7 @@ theorem indexSpectralSequenceFirstPageXIsoX_hom_page_two_d_morseBundle
     (((morseBundle rank n boundary hboundary transport htransport hchain
         hcomp).indexSpectralSequenceFirstPageXIsoX (boundary_morseBundle_mem hbS)
         (pushforward_morseBundle_mem htS) pushforward_morseBundle_eq_zero_of_rank_le
-        (fun C ↦ by rw [morseBundle_boundary]; exact hB C) pq' k' hk').hom.hom
+        (morseBundle_boundary_eq_zero hB) pq' k' hk').hom.hom
         (((((morseBundle rank n boundary hboundary transport htransport hchain
           hcomp).indexSpectralSequence (boundary_morseBundle_mem hbS)
           (pushforward_morseBundle_mem htS) pushforward_morseBundle_eq_zero_of_rank_le).page 2).d
@@ -127,7 +127,7 @@ theorem indexSpectralSequenceFirstPageXIsoX_hom_page_two_d_morseBundle
           ((((morseBundle rank n boundary hboundary transport htransport hchain
             hcomp).indexSpectralSequenceFirstPageXIsoX (boundary_morseBundle_mem hbS)
             (pushforward_morseBundle_mem htS) pushforward_morseBundle_eq_zero_of_rank_le
-            (fun C ↦ by rw [morseBundle_boundary]; exact hB C) pq k hk).hom.hom x).val C)
+            (morseBundle_boundary_eq_zero hB) pq k hk).hom.hom x).val C)
       else 0 := by
   rw [indexSpectralSequenceFirstPageXIsoX_hom_page_two_d _ _ _ _ _ hp hq hk hk']
   simp only [restrictProj_apply, differential_morseBundle_apply, morseBundle_rank,

@@ -198,6 +198,13 @@ theorem pushforward_morseBundle_mem {S : ∀ C, ℤ → Submodule R (N C)}
   · rw [bottDegreeShift_eq_zero_of_eq_add_one rank (htransport C D h), add_zero]
     exact hS C D j x hx
 
+variable {rank n boundary hboundary transport htransport hchain hcomp} in
+/-- The fibre chains of the pulled-back data have zero boundary when every `∂_C` vanishes, as for
+chains given by the fibre homology itself. -/
+theorem morseBundle_boundary_eq_zero (hB : ∀ C, boundary C = 0) (C : ι) :
+    (morseBundle rank n boundary hboundary transport htransport hchain hcomp).boundary C = 0 :=
+  hB C
+
 end morseBundle
 
 end Semiring
