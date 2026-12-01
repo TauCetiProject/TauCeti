@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Character
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
+public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Hamilton
+public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
 
 /-!
@@ -89,26 +91,14 @@ theorem quaternionGroupTwoMatrix_xa_three : quaternionGroupTwoMatrix (xa 3) = !!
 theorem quaternionGroupTwoMatrix_eq_toComplexMatrix (g : QuaternionGroup 2) :
     quaternionGroupTwoMatrix g = Quaternion.toComplexMatrix (quaternionGroupTwoToQuaternion g) := by
   -- Both sides are homomorphisms of `Q₈`, so it suffices to compare them on `i` and `j`.
-  set ψ : QuaternionGroup 2 →* Matrix (Fin 2) (Fin 2) ℂ :=
-    (Quaternion.toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ).comp
-      quaternionGroupTwoToQuaternion
-  have hi : quaternionGroupTwoMatrix (a 1) = ψ (a 1) := by
-    rw [quaternionGroupTwoMatrix_a_one, MonoidHom.comp_apply, quaternionGroupTwoToQuaternion_a,
-      show (1 : ZMod (2 * 2)).val = 1 by decide, pow_one]
+  refine DFunLike.congr_fun (QuaternionGroup.monoidHom_ext (f := quaternionGroupTwoMatrix)
+    (g := (Quaternion.toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ).comp
+      quaternionGroupTwoToQuaternion) ?_ ?_) g <;>
+  · have h1 : (1 : ZMod (2 * 2)).val = 1 := by decide
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Quaternion.toComplexMatrix_apply, Quaternion.coe_ofComplex, Quaternion.coeComplex]
-  have hj : quaternionGroupTwoMatrix (xa 0) = ψ (xa 0) := by
-    rw [quaternionGroupTwoMatrix_apply, SU2.binaryDihedralHom_xa, AddChar.map_zero_eq_one, map_one,
-      mul_one, SU2.coe_weylElement_inv_eq_toComplexMatrix, MonoidHom.comp_apply,
-      quaternionGroupTwoToQuaternion_xa, ZMod.val_zero, pow_zero, map_one, mul_one]
-    rfl
-  have ha (n : ℕ) : quaternionGroupTwoMatrix (a n) = ψ (a n) := by
-    rw [← a_one_pow, map_pow, map_pow, hi]
-  change quaternionGroupTwoMatrix g = ψ g
-  rcases g with i | i
-  · simpa only [ZMod.natCast_zmod_val] using ha i.val
-  · rw [← zero_add i, ← xa_mul_a, map_mul, map_mul, hj, ← ZMod.natCast_zmod_val i, ha]
+      simp [h1, Quaternion.toComplexMatrix_apply, Quaternion.coe_ofComplex, Quaternion.coeComplex,
+        quaternionGroupTwoToQuaternion_a, quaternionGroupTwoToQuaternion_xa]
 
 /-- The two-dimensional complex representation of `Q₈` on `Fin 2 → ℂ`. -/
 noncomputable def quaternionGroupTwoRep : Representation ℂ (QuaternionGroup 2) (Fin 2 → ℂ) :=
@@ -130,20 +120,15 @@ theorem exists_eq_smul_one_of_commute_quaternionGroupTwoMatrix {N : Matrix (Fin 
     (h₁ : Commute N (quaternionGroupTwoMatrix (a 1)))
     (h₂ : Commute N (quaternionGroupTwoMatrix (xa 0))) :
     ∃ c : ℂ, N = c • 1 := by
-  rw [quaternionGroupTwoMatrix_a_one] at h₁
+  rw [quaternionGroupTwoMatrix_a_one, show !![I, 0; 0, -I] = diagonal ![I, -I] by
+    simp [diagonal_fin_two]] at h₁
   rw [quaternionGroupTwoMatrix_xa_zero] at h₂
-  have h01 : -(N 0 1 * I) = I * N 0 1 := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h₁.eq 0) 1
-  have h10 : N 1 0 * I = -(I * N 1 0) := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h₁.eq 1) 0
+  -- `ρ(i)` is diagonal with distinct entries `√-1 ≠ -√-1`, so `N` is diagonal.
+  have hI : I ≠ -I := by simp [eq_neg_iff_add_eq_zero, ← two_mul, I_ne_zero]
+  have n01 : N 0 1 = 0 := apply_eq_zero_of_commute_diagonal (t := ![I, -I]) h₁.symm hI
+  have n10 : N 1 0 = 0 := apply_eq_zero_of_commute_diagonal (t := ![I, -I]) h₁.symm hI.symm
   have s01 : N 0 0 = N 1 1 := by
     simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h₂.eq 0) 1
-  have n01 : N 0 1 = 0 := by
-    have h : 2 * I * N 0 1 = 0 := by linear_combination -h01
-    simpa [I_ne_zero] using h
-  have n10 : N 1 0 = 0 := by
-    have h : 2 * I * N 1 0 = 0 := by linear_combination h10
-    simpa [I_ne_zero] using h
   refine ⟨N 0 0, ?_⟩
   ext i j
   fin_cases i <;> fin_cases j <;> simp [n01, n10, s01]

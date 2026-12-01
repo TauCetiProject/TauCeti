@@ -109,11 +109,11 @@ theorem det_inr_conjI (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[conjIGrou
     rw [Subgroup.subtype_apply, MulAut.conj_apply, ← map_mul, ← map_mul, inv_mul_cancel_right]
   obtain ⟨c, hc⟩ := exists_toMatrix'_eq_smul ρ' h conjI (hdet ▸ isUnit_one) hT
   -- `conjI² = 1`, so `(c ρ(i))² = -c² = 1`.
-  have h2 : LinearMap.toMatrix' (ρ' (inr conjI)) ^ 2 = 1 :=
-    (map_pow LinearMap.toMatrixAlgEquiv' (ρ' (inr conjI)) 2).symm.trans <| by
-      rw [← map_pow, ← map_pow, (Subtype.ext conj_a_one_sq : conjI ^ 2 = 1), map_one, map_one,
-        map_one]
-  rw [hc, smul_pow, quaternionGroupTwoMatrix_a_one] at h2
+  have h2 : ρ' (inr conjI) ^ 2 = 1 := by
+    simp [← map_pow, (Subtype.ext conj_a_one_sq : conjI ^ 2 = 1)]
+  replace h2 := congrArg LinearMap.toMatrix' h2
+  rw [sq, LinearMap.toMatrix'_mul, ← sq, LinearMap.toMatrix'_one, hc, smul_pow,
+    quaternionGroupTwoMatrix_a_one] at h2
   have hc2 : c ^ 2 = -1 := by
     have := congrFun (congrFun h2 0) 0
     simp [sq, I_mul_I] at this
@@ -149,28 +149,15 @@ theorem binaryTetrahedralOmega_inv_mul_quaternionGroupTwoMatrix (g : QuaternionG
         ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) := by
   -- It suffices to check `i ↦ j` and `j ↦ k`, as `i` and `j` generate `Q₈`; these are products
   -- of the explicit matrices of `ω⁻¹`, `i`, `j` and `k`.
-  have hij : SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
-      (quaternionGroupTwoMatrix (a 1))
-      (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (a 1))) ∧
-      SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
-        (quaternionGroupTwoMatrix (xa 0))
-        (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (xa 0))) := by
-    rw [show Automorphism.quaternionCycle (a 1) = xa 0 by decide,
-      show Automorphism.quaternionCycle (xa 0) = xa 3 by decide, SemiconjBy, SemiconjBy,
+  refine QuaternionGroup.semiconjBy_of_generators (f := quaternionGroupTwoMatrix)
+    (g := quaternionGroupTwoMatrix.comp Automorphism.quaternionCycle.toMonoidHom) ?_ ?_ g <;>
+  · simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      show Automorphism.quaternionCycle (a 1) = xa 0 by decide,
+      show Automorphism.quaternionCycle (xa 0) = xa 3 by decide, SemiconjBy,
       coe_binaryTetrahedralOmega_inv, quaternionGroupTwoMatrix_a_one,
       quaternionGroupTwoMatrix_xa_zero, quaternionGroupTwoMatrix_xa_three,
-      Quaternion.toComplexMatrix_apply]
-    constructor <;> ext i j <;> fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring_nf <;> simp only [I_sq] <;> ring
-  obtain ⟨hi, hj⟩ := hij
-  have ha (n : ℕ) : SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
-      (quaternionGroupTwoMatrix (a n))
-      (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (a n))) := by
-    simpa only [← a_one_pow, map_pow] using hi.pow_right n
-  rcases g with i | i
-  · simpa only [ZMod.natCast_zmod_val] using (ha i.val).eq
-  · simpa only [← map_mul, xa_mul_a, zero_add, ZMod.natCast_zmod_val] using
-      (hj.mul_right (ha i.val)).eq
+      Quaternion.toComplexMatrix_apply, Matrix.mul_fin_two]
+    simp [Complex.ext_iff]
 
 /-- **Gallagher's normalized extension for `Q₈ ⋊ C₃ ≅ SL(2, 3)` exists and is unique**: `|C₃| = 3`
 is coprime to `dim ρ = 2`, the commutant of `ρ` is the scalars, and `ρ` is invariant under every
@@ -212,11 +199,12 @@ theorem toMatrix'_inr_cycleGen
   have hpow : cycleGen ^ 3 = 1 := by
     rw [← Automorphism.orderOf_quaternionCycle]
     exact Subtype.ext (pow_orderOf_eq_one _)
-  have h3 : LinearMap.toMatrix' (ρ' (inr cycleGen)) ^ 3 = 1 :=
-    (map_pow LinearMap.toMatrixAlgEquiv' (ρ' (inr cycleGen)) 3).symm.trans <| by
-      rw [← map_pow, ← map_pow, hpow, map_one, map_one, map_one]
-  rw [hc, smul_pow, ← SubmonoidClass.coe_pow, inv_pow, binaryTetrahedralOmega_pow_three, inv_one,
-    OneMemClass.coe_one] at h3
+  have h3 : ρ' (inr cycleGen) ^ 3 = 1 := by
+    simp [← map_pow, hpow]
+  replace h3 := congrArg LinearMap.toMatrix' h3
+  rw [pow_succ, sq, LinearMap.toMatrix'_mul, LinearMap.toMatrix'_mul, ← sq, ← pow_succ,
+    LinearMap.toMatrix'_one, hc, smul_pow, ← SubmonoidClass.coe_pow, inv_pow,
+    binaryTetrahedralOmega_pow_three, inv_one, OneMemClass.coe_one] at h3
   have hc3 : c ^ 3 = 1 := by
     simpa using congrFun (congrFun h3 0) 0
   have hc2 : c ^ 2 = 1 := by
