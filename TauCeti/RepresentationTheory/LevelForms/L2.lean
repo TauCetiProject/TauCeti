@@ -55,7 +55,7 @@ noncomputable def levelFormsEquivL2 (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q) 
     (coe_levelFormsEquivL2_apply ρ Γ c hc ((ρ.levelFormsEquivL2 Γ c hc).symm z) q).symm
 
 /-- The inner product of evaluated forms is the unweighted sum over their classes. -/
-theorem inner_levelFormsEquivL2 {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+@[simp] theorem inner_levelFormsEquivL2 {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [Fintype (DoubleCoset.Quotient (Γ : Set G) J)]
     (π : Representation 𝕜 Jᵐᵒᵖ E) (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
     (f g : π.levelForms Γ) :

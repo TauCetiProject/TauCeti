@@ -86,8 +86,9 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
 * `TauCeti.integrable_convolution_integrand_restrict`: on a set of finite measure, the
   convolution integrand `(x, y) ↦ k(y) • f(x - y)` of an `L¹` kernel and an `Lᵖ` function is
   integrable, which justifies local Fubini arguments.
-* `TauCeti.compLpL_convolutionLp`: convolution commutes with postcomposition by a continuous
-  linear map between Banach spaces.
+* `ContinuousLinearMap.map_convolutionLp`: a bounded operator `Lᵖ → Lᵠ` that commutes with
+  translations commutes with convolutions; `TauCeti.compLpL_convolutionLp` is the case of
+  postcomposition by a continuous linear map between Banach spaces.
 * `TauCeti.tendsto_integral_comp_inv_smul_smul_translateLp`: for an integrable real or complex
   kernel `k`, the averages `∫ y, k_ε(y) • f(· - y) dμ(y)` converge to `(∫ k) • f` in `Lᵖ`.
 * `TauCeti.tendsto_convolutionLp_comp_inv_smul`: for a real kernel, `k_ε ⋆ f → (∫ k) • f` in
@@ -523,17 +524,28 @@ theorem integral_convolutionLp [CompleteSpace F] (k : E → ℝ) (f : Lp F 1 μ)
       _root_.zero_apply, integral_congr_ae (Lp.coeFn_zero F 1 μ)]
     exact integral_zero E F
 
+/-- **Bounded operators that commute with translations commute with convolutions:** if
+`T : Lᵖ → Lᵠ` satisfies `T (f(· + a)) = (T f)(· + a)` for every `a`, then `T (k ⋆ f) = k ⋆ T f`
+for every kernel `k`. Both sides vanish when `k` is not integrable. -/
+theorem _root_.ContinuousLinearMap.map_convolutionLp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [CompleteSpace F] [CompleteSpace G] {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (T : Lp F p μ →L[ℝ] Lp G q μ)
+    (hT : ∀ a f, T (μ.translateLp p a f) = μ.translateLp q a (T f)) (hp : p ≠ ∞) (hq : q ≠ ∞)
+    (k : E → ℝ) (f : Lp F p μ) :
+    T (convolutionLp hp k μ f) = convolutionLp hq k μ (T f) := by
+  by_cases hk : Integrable k μ
+  · rw [convolutionLp_apply hp hk, convolutionLp_apply hq hk,
+      ← T.integral_comp_comm (integrable_smul_translateLp hp hk f)]
+    simp only [map_smul, hT]
+  · simp only [convolutionLp_of_not_integrable _ hk, _root_.zero_apply, map_zero]
+
 /-- Convolution commutes with postcomposition by a continuous linear map between Banach spaces:
 `L ∘ (k ⋆ f) = k ⋆ (L ∘ f)`. -/
 theorem compLpL_convolutionLp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     [CompleteSpace F] [CompleteSpace G] (hp : p ≠ ∞) (k : E → ℝ) (L : F →L[ℝ] G)
     (f : Lp F p μ) :
-    L.compLpL p μ (convolutionLp hp k μ f) = convolutionLp hp k μ (L.compLpL p μ f) := by
-  by_cases hk : Integrable k μ
-  · rw [convolutionLp_apply hp hk, convolutionLp_apply hp hk,
-      ← (L.compLpL p μ).integral_comp_comm (integrable_smul_translateLp hp hk f)]
-    simp only [map_smul, ContinuousLinearMap.compLpL_translateLp]
-  · simp only [convolutionLp_of_not_integrable hp hk, _root_.zero_apply, map_zero]
+    L.compLpL p μ (convolutionLp hp k μ f) = convolutionLp hp k μ (L.compLpL p μ f) :=
+  (L.compLpL p μ).map_convolutionLp L.compLpL_translateLp hp hp k f
 
 open Filter Module
 open scoped Topology

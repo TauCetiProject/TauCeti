@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.IntegralGram
 public import TauCeti.RepresentationTheory.LevelForms.ClassSum
 public import TauCeti.RepresentationTheory.LevelForms.L2
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
 
 /-!
 # Twisted lattices from class sums of level forms
@@ -58,22 +60,21 @@ noncomputable def ofLevelForms :
   let C (t : T) := DoubleCoset.Quotient (Γ : Set G) (J t)
   letI (t : T) : Fintype (C t × I t) := inferInstanceAs (Fintype (_ × _))
   letI (t : T) : DecidableEq (C t) := inferInstanceAs (DecidableEq (DoubleCoset.Quotient _ _))
-  have hmap (t : T) : ((1 : Matrix (C t) (C t) ℚ) ⊗ₖ Q t).map (algebraMap ℚ ℂ) =
-      (1 : Matrix (C t) (C t) ℂ) ⊗ₖ (Q t).map (algebraMap ℚ ℂ) := by
-    ext ⟨q, i⟩ ⟨r, j⟩
-    by_cases h : q = r <;> simp [h]
   refine ofIntegralGram (C := fun t ↦ C t × I t)
     (fun t ↦ ((ρ t).levelFormsEquivL2 Γ (c t) (hc t)).toLinearMap.comp (lift t)) allowed
     (fun t ↦ ((ρ t).levelFormsValueCoord Γ (c t) (e t)).comp
       ((ρ t).levelFormsEquivL2 Γ (c t) (hc t)).symm.toLinearMap)
     (fun t ↦ (1 : Matrix (C t) (C t) ℚ) ⊗ₖ Q t)
-    (by rw [hmap]; exact hpos.one_kronecker) ?_ ?_
+    (by
+      rw [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _)]
+      exact hpos.one_kronecker) ?_ ?_
   · intro t x y
     obtain ⟨f, rfl⟩ := ((ρ t).levelFormsEquivL2 Γ (c t) (hc t)).surjective x
     obtain ⟨g, rfl⟩ := ((ρ t).levelFormsEquivL2 Γ (c t) (hc t)).surjective y
-    rw [inner_levelFormsEquivL2, hmap]
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
-      (ρ t).levelForms_classSum_eq_dotProduct Γ (c t) (e t) _ (hinner t) f g
+    simpa only [inner_levelFormsEquivL2, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      LinearEquiv.symm_apply_apply] using
+      (ρ t).levelForms_sum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec
+        Γ (c t) (e t) (Q t) (hinner t) f g
   · rintro t ι ht ⟨q, i⟩ ⟨r, j⟩
     by_cases h : q = r
     · simpa only [Matrix.kronecker_apply, Matrix.one_apply, ite_eq_left h, one_mul] using
@@ -85,6 +86,13 @@ noncomputable def ofLevelForms :
     (ofLevelForms Γ ρ c hc lift allowed e Q hpos hinner hQ).lift t v =
       (ρ t).levelFormsEquivL2 Γ (c t) (hc t) (lift t v) := by
   simp only [ofLevelForms, ofIntegralGram_lift, LinearMap.comp_apply, LinearEquiv.coe_coe]
+
+/-- Passing to the `ℓ²` model neither gains nor loses injectivity at any twist. -/
+@[simp] theorem ofLevelForms_lift_injective_iff (t : T) :
+    Function.Injective ((ofLevelForms Γ ρ c hc lift allowed e Q hpos hinner hQ).lift t) ↔
+      Function.Injective (lift t) := by
+  simpa only [Function.Injective, Function.comp_def, LinearEquiv.coe_toEquiv, ofLevelForms_lift]
+    using Equiv.comp_injective (lift t) ((ρ t).levelFormsEquivL2 Γ (c t) (hc t)).toEquiv
 
 /-- The allowed twists are unchanged. -/
 @[simp] theorem ofLevelForms_allowed :

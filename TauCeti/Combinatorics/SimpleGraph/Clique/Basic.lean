@@ -38,6 +38,9 @@ These are used to count the principal minors of an adjacency matrix.
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Iso.exists_isNClique_mem_iff`: a graph isomorphism maps the vertices lying in an
   `n`-clique to the vertices lying in an `n`-clique.
+* `SimpleGraph.cliqueNum_congr`: isomorphic graphs have the same clique number.
+* `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
+  `n`.
 -/
 
 public section
@@ -79,6 +82,18 @@ theorem Iso.exists_isNClique_mem_iff (ψ : G ≃g G') {n : ℕ} {v : V} :
   ⟨fun ⟨_, hs, hv⟩ ↦
       ⟨_, hs.map_copy ψ.symm.toCopy, Finset.mem_map.2 ⟨_, hv, ψ.symm_apply_apply v⟩⟩,
     fun ⟨_, hs, hv⟩ ↦ ⟨_, hs.map_copy ψ.toCopy, Finset.mem_map_of_mem _ hv⟩⟩
+
+/-- Isomorphic graphs have the same clique number. -/
+theorem cliqueNum_congr (ψ : G ≃g G') : G.cliqueNum = G'.cliqueNum := by
+  simp only [cliqueNum]
+  congr 1
+  ext n
+  exact ⟨fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.toCopy⟩, fun ⟨_, hs⟩ ↦ ⟨_, hs.map_copy ψ.symm.toCopy⟩⟩
+
+/-- A graph without `n`-cliques has clique number less than `n`. -/
+theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by
+  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
+  exact not_le.1 fun hn ↦ h.mono hn s hs
 
 /-- The range of an injective family of vertices is a clique exactly when the members of the
 family are pairwise adjacent. -/
