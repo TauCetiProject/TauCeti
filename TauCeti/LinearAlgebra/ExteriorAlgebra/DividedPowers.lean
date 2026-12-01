@@ -136,25 +136,18 @@ section DividedPowers
 
 variable [HasUniqueDiv (ExteriorAlgebra R M)]
 
-/-- Every factorial is a regular element of the even exterior algebra when `⋀ M` has no
-`ℤ`-torsion. -/
-private theorem isSMulRegular_factorial (n : ℕ) :
-    IsSMulRegular (CliffordAlgebra.even (0 : QuadraticForm R M))
-      (n ! : CliffordAlgebra.even (0 : QuadraticForm R M)) := by
-  intro x y hxy
-  refine Subtype.ext (nsmul_right_injective (factorial_ne_zero n) ?_)
-  simpa [nsmul_eq_mul] using congrArg Subtype.val hxy
-
 variable (R M) in
 /-- **Divided powers on the even exterior algebra.** When `⋀ M` has no `ℤ`-torsion, the ideal of
 elements of positive degree of its even part carries the divided powers `γₖ(u) = uᵏ / k!`
 (`TauCeti.ExteriorAlgebra.evenDividedPowers_dpow_eq_iff`), integral since the ideal is generated
 by the products of two vectors, which square to zero. -/
 noncomputable def evenDividedPowers : DividedPowers (evenAugmentationIdeal R M) :=
-  DividedPowers.ofIsSMulRegularFactorial isSMulRegular_factorial fun _ hx _ hn ↦ by
-    rw [evenAugmentationIdeal_eq_span] at hx ⊢
-    exact DividedPowers.exists_factorial_mul_eq_pow_of_mem_span_of_mul_self_eq_zero
-      (Set.forall_mem_range.2 fun p ↦ even_ι_bilin_mul_self_eq_zero p.1 p.2) hx hn
+  DividedPowers.ofIsSMulRegularFactorial
+    (fun n ↦ (isLeftRegular_natCast.2 (.nat_of_hasUniqueDiv (factorial_ne_zero n))).isSMulRegular)
+    fun _ hx _ hn ↦ by
+      rw [evenAugmentationIdeal_eq_span] at hx ⊢
+      exact exists_factorial_mul_eq_pow_of_mem_span_of_mul_self_eq_zero
+        (Set.forall_mem_range.2 fun p ↦ even_ι_bilin_mul_self_eq_zero p.1 p.2) hx hn
 
 /-- The divided powers of the even exterior algebra are characterized by `k ! γₖ(u) = uᵏ`. -/
 theorem evenDividedPowers_dpow_eq_iff {k : ℕ} {u y : CliffordAlgebra.even (0 : QuadraticForm R M)}
@@ -168,7 +161,9 @@ degree of the even exterior algebra is `TauCeti.ExteriorAlgebra.evenDividedPower
 has no `ℤ`-torsion. -/
 theorem eq_evenDividedPowers (γ : DividedPowers (evenAugmentationIdeal R M)) :
     γ = evenDividedPowers R M :=
-  DividedPowers.eq_of_isSMulRegular_factorial isSMulRegular_factorial _ _
+  DividedPowers.eq_of_isSMulRegular_factorial
+    (fun n ↦ (isLeftRegular_natCast.2 (.nat_of_hasUniqueDiv (factorial_ne_zero n))).isSMulRegular)
+    _ _
 
 /-- The divided powers `γₖ(m₁ ∧ m₂)`, `k ≥ 2`, of a product of two vectors vanish. -/
 @[simp]

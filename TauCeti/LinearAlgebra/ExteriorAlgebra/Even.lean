@@ -15,12 +15,15 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 Let `M` be a module over a commutative ring `R`. The even part of the exterior algebra `⋀ M`, the
 subalgebra `CliffordAlgebra.even 0` spanned by the products of an even number of vectors, is
 central in `⋀ M`, since elements of even exterior degree are central
-(`TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even`). It is therefore a commutative ring.
+(`TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even`). It is therefore a commutative ring. As an
+additive subgroup of `⋀ M`, it has no `ℤ`-torsion when `⋀ M` has none.
 
 ## Main definitions
 
 * `TauCeti.ExteriorAlgebra.instCommRingEven`: the even part of the exterior algebra as a
   commutative ring.
+* `TauCeti.ExteriorAlgebra.instHasUniqueDivEven`: the even part of the exterior algebra has no
+  `ℤ`-torsion when `⋀ M` has none.
 
 ## Main results
 
@@ -53,5 +56,11 @@ instance instCommRingEven : CommRing (CliffordAlgebra.even (0 : QuadraticForm R 
   __ := (inferInstance : Ring (CliffordAlgebra.even (0 : QuadraticForm R M)))
   mul_comm x y := Subtype.ext <|
     (Subalgebra.mem_center_iff.1 (even_le_center x.property) (y : ExteriorAlgebra R M)).symm
+
+/-- The even part of an exterior algebra has no `ℤ`-torsion when the exterior algebra has none. -/
+instance instHasUniqueDivEven [HasUniqueDiv (ExteriorAlgebra R M)] :
+    HasUniqueDiv (CliffordAlgebra.even (0 : QuadraticForm R M)) :=
+  Function.Injective.hasUniqueDiv (CliffordAlgebra.even (0 : QuadraticForm R M)).val.toAddMonoidHom
+    Subtype.val_injective
 
 end TauCeti.ExteriorAlgebra
