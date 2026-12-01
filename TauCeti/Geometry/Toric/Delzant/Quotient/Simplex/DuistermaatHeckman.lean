@@ -111,9 +111,8 @@ private theorem duistermaatHeckmanMeasure_simplex_comp (ha : 0 < a)
     ext y
     simp [E, mem_facetPolyhedron_simplex_iff, AddMonoidHom.compLeft_single]
   have hS : MeasurableSet {x : Fin n → ℝ | (∀ k, 0 ≤ x k) ∧ ∑ k, x k ≤ a} := by
-    simp only [ofPred_and, ofPred_forall]
-    exact (MeasurableSet.iInter fun k ↦ measurableSet_le measurable_const
-      (measurable_pi_apply k)).inter (measurableSet_le (by fun_prop) measurable_const)
+    simpa using measurableSet_setOf_forall_nonneg_and_sum_mul_le (a := fun _ : Fin n ↦ (1 : ℝ))
+      (c := a)
   rw [hE, SmoothTwoForm.duistermaatHeckmanMeasure_comp (hg.comp hmp.measurable)
       (continuous_reducedMomentMap (c := simplexSupport a)
         (surjective_linearCombination_simplexNormal (κ := Fin n))).measurable,

@@ -67,14 +67,9 @@ theorem map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_sum_mul [Nonempty
       (volume.restrict (Icc 0 c)).withDensity fun s ↦ ENNReal.ofReal
         (s ^ (Fintype.card ι - 1) / ((Fintype.card ι - 1).factorial * ∏ i, a i)) := by
   have hf : Measurable fun x : ι → ℝ ↦ ∑ i, a i * x i := by fun_prop
-  -- The simplex is the part of the orthant where the weighted sum is at most `c`.
-  have hS : {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} =
-      (fun x ↦ ∑ i, a i * x i) ⁻¹' Iic c ∩ univ.pi fun _ ↦ Ici 0 := by
-    ext x
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_Iic, mem_univ_pi, mem_Ici]
-    exact and_comm
-  rw [hS, ← Measure.restrict_restrict (hf measurableSet_Iic), ← Measure.restrict_map hf
-    measurableSet_Iic, map_volume_restrict_pi_Ici_sum_mul ha,
+  rw [setOf_forall_nonneg_and_sum_mul_le_eq_preimage_inter_pi,
+    ← Measure.restrict_restrict (hf measurableSet_Iic), ← Measure.restrict_map hf measurableSet_Iic,
+    map_volume_restrict_pi_Ici_sum_mul ha,
     restrict_withDensity measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic,
     Iic_inter_Ici]
 
@@ -144,14 +139,6 @@ theorem map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_eval {a : ι → 
     measurePreserving_piSplitAt (fun _ : ι ↦ (volume : Measure ℝ)) k
   set T := {p : ℝ × ({i // i ≠ k} → ℝ) |
     0 ≤ p.1 ∧ (∀ i, 0 ≤ p.2 i) ∧ a k * p.1 + ∑ i : {i // i ≠ k}, a i * p.2 i ≤ c}
-  have hT : MeasurableSet T := by
-    have hsum : Measurable fun p : ℝ × ({i // i ≠ k} → ℝ) ↦
-        a k * p.1 + ∑ i : {i // i ≠ k}, a i * p.2 i := by fun_prop
-    simp only [T, ofPred_and, ofPred_forall]
-    exact (measurableSet_le measurable_const measurable_fst).inter
-      ((MeasurableSet.iInter fun i ↦ measurableSet_le measurable_const
-        ((measurable_pi_apply i).comp measurable_snd)).inter
-          (measurableSet_le hsum measurable_const))
   -- In these coordinates the simplex is `T`.
   have hpre : {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} =
       MeasurableEquiv.piSplitAt k (fun _ : ι ↦ ℝ) ⁻¹' T := by
@@ -166,6 +153,9 @@ theorem map_volume_restrict_setOf_forall_nonneg_and_sum_mul_le_eval {a : ι → 
       obtain rfl | hi := eq_or_ne i k
       · exact hk
       · exact hx ⟨i, hi⟩
+  have hT : MeasurableSet T :=
+    (MeasurableEquiv.measurableSet_preimage _).1
+      (hpre ▸ measurableSet_setOf_forall_nonneg_and_sum_mul_le)
   have hfst : (fun x : ι → ℝ ↦ x k) = Prod.fst ∘ MeasurableEquiv.piSplitAt k (fun _ : ι ↦ ℝ) := by
     funext x
     simp [MeasurableEquiv.piSplitAt_apply]
