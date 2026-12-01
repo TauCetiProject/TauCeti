@@ -142,16 +142,15 @@ theorem coe_frobenius_apply (s : c.S) :
     (c.frobenius s : WittVector p (PreTilt A p)) = WittVector.frobenius (s : WittVector p _) := by
   simp [frobenius]
 
-/-- Coercing `c.frobenius^[n] s` to `W(A♭)` equals `(WittVector.frobeniusEquiv p A♭ ^ n) s`. -/
+/-- Coercing `c.frobenius^[n] s` to `W(A♭)` equals `WittVector.frobenius^[n] s`. -/
 @[simp]
 theorem coe_frobenius_iterate_apply (n : ℕ) (s : c.S) :
     (c.frobenius^[n] s : WittVector p (PreTilt A p)) =
-      (WittVector.frobeniusEquiv p (PreTilt A p) ^ n) (s : WittVector p _) := by
+      WittVector.frobenius^[n] (s : WittVector p _) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply', coe_frobenius_apply, ih, pow_succ', RingAut.mul_apply,
-      WittVector.frobeniusEquiv_apply]
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', coe_frobenius_apply, ih]
 
 /-- The Frobenius of `c.S` sends `z` to `z ^ p`. -/
 @[simp]
@@ -183,11 +182,10 @@ theorem frobE_zero : c.frobE 0 = ⟨c.E, c.E_mem_S⟩ := by
 theorem frobE_succ (n : ℕ) : c.frobE (n + 1) = c.frobenius (c.frobE n) := by
   simp only [frobE, RingHom.coe_pow, Function.iterate_succ_apply']
 
-/-- Coercing `c.frobE n` to `W(A♭)` equals `(WittVector.frobeniusEquiv p A♭ ^ n) c.E`. -/
+/-- Coercing `c.frobE n` to `W(A♭)` equals `WittVector.frobenius^[n] c.E`. -/
 @[simp]
 theorem coe_frobE (n : ℕ) :
-    (c.frobE n : WittVector p (PreTilt A p)) =
-      (WittVector.frobeniusEquiv p (PreTilt A p) ^ n) c.E := by
+    (c.frobE n : WittVector p (PreTilt A p)) = WittVector.frobenius^[n] c.E := by
   simpa only [frobE, RingHom.coe_pow] using c.coe_frobenius_iterate_apply n ⟨c.E, c.E_mem_S⟩
 
 omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
@@ -202,10 +200,10 @@ theorem coe_unitSeriesS :
     (c.unitSeriesS : WittVector p (PreTilt A p)) = c.seriesMap c.unitSeries := by
   simp [unitSeriesS]
 
-/-- Explicit formula `φⁿ(E) = z ^ (p ^ n * e) * φⁿ(A(z)) + p` in `c.S`. -/
+/-- Explicit formula `φⁿ(E) = z ^ (p ^ n * e) * φ^[n](A(z)) + p` in `c.S`. -/
 theorem frobE_eq (n : ℕ) :
     c.frobE n =
-      ⟨c.z, c.z_mem_S⟩ ^ (p ^ n * c.e) * (c.frobenius ^ n) c.unitSeriesS + p := by
+      ⟨c.z, c.z_mem_S⟩ ^ (p ^ n * c.e) * c.frobenius^[n] c.unitSeriesS + p := by
   have hE : (⟨c.E, c.E_mem_S⟩ : c.S) = ⟨c.z, c.z_mem_S⟩ ^ c.e * c.unitSeriesS + p :=
     Subtype.ext (by simp [c.E_def])
   rw [frobE, hE, map_add, map_mul, map_pow, map_natCast, RingHom.coe_pow, frobenius_iterate_z,
@@ -264,10 +262,12 @@ theorem existsUnique_frobE_dvd_sub (hpA : (p : A) ≠ 0) (n : ℕ) (s : c.S) :
     perfectRing_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
   set Λ := WittVector p (frobeniusFixedSubring (PreTilt A p) p f)
   set G : Λ⟦X⟧ := (c.seriesEquiv hpA).symm (c.frobE n) with hG_def
-  set U : Λ⟦X⟧ := (c.seriesEquiv hpA).symm ((c.frobenius ^ n) c.unitSeriesS)
-  have hU_map : IsUnit (U.map (IsLocalRing.residue Λ)) :=
-    (((c.isUnit_unitSeriesS hpA).map (c.frobenius ^ n)).map (c.seriesEquiv hpA).symm).map
-      (PowerSeries.map (IsLocalRing.residue Λ))
+  set U : Λ⟦X⟧ := (c.seriesEquiv hpA).symm (c.frobenius^[n] c.unitSeriesS)
+  have hU_map : IsUnit (U.map (IsLocalRing.residue Λ)) := by
+    have hU : IsUnit U := by
+      simpa only [U, RingHom.coe_pow] using
+        ((c.isUnit_unitSeriesS hpA).map (c.frobenius ^ n)).map (c.seriesEquiv hpA).symm
+    exact hU.map (PowerSeries.map (IsLocalRing.residue Λ))
   have hG_map : G.map (IsLocalRing.residue Λ) =
       X ^ (p ^ n * c.e) * U.map (IsLocalRing.residue Λ) := by
     have hG_eq : G = X ^ (p ^ n * c.e) * U + (p : Λ⟦X⟧) := by
