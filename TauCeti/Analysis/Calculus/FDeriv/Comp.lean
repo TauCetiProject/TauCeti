@@ -167,13 +167,13 @@ theorem exists_norm_fderiv_comp_le_mul_norm_fderiv {f : E → G} {φ : F → E} 
 
 /-- **A submersive change of coordinates distorts the differential by a locally bounded factor.**
 If `g` agrees near `x` with `f ∘ φ`, where `φ` is differentiable near `x` with derivative continuous
-at `x` and having a continuous right inverse `R` there, and `f` is differentiable at `φ y` for `y`
-near `x`, then near `x` the differential of `f` at `φ y` has norm at most a fixed multiple of that
-of `g` at `y`. This is the reverse of `TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv`. -/
+at `x` and having a continuous right inverse `R` there, then near `x` the differential of `f` at
+`φ y` has norm at most a fixed multiple of that of `g` at `y`. No differentiability of `f` is
+needed: where `f` is not differentiable at `φ y`, its differential there is `0`. This is the
+reverse of `TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv`. -/
 theorem exists_norm_fderiv_le_mul_norm_fderiv_comp {f : E → G} {φ : F → E} {g : F → G} {x : F}
     {R : E →L[𝕜] F} (hg : g =ᶠ[nhds x] f ∘ φ) (hφ : ∀ᶠ y in nhds x, DifferentiableAt 𝕜 φ y)
-    (hφ' : ContinuousAt (fderiv 𝕜 φ) x) (hR : fderiv 𝕜 φ x ∘L R = .id 𝕜 E)
-    (hf : ∀ᶠ y in nhds x, DifferentiableAt 𝕜 f (φ y)) :
+    (hφ' : ContinuousAt (fderiv 𝕜 φ) x) (hR : fderiv 𝕜 φ x ∘L R = .id 𝕜 E) :
     ∃ K > 0, ∀ᶠ y in nhds x, ‖fderiv 𝕜 f (φ y)‖ ≤ K * ‖fderiv 𝕜 g y‖ := by
   refine ⟨2 * ‖R‖ + 1, by positivity, ?_⟩
   -- Near `x`, `fderiv 𝕜 φ y` stays within `1 / (2 ‖R‖)` of `fderiv 𝕜 φ x`.
@@ -181,7 +181,11 @@ theorem exists_norm_fderiv_le_mul_norm_fderiv_comp {f : E → G} {φ : F → E} 
     have h : Filter.Tendsto (fun y ↦ ‖fderiv 𝕜 φ y - fderiv 𝕜 φ x‖ * ‖R‖) (nhds x) (nhds 0) := by
       simpa using ((hφ'.sub (continuousAt_const (y := fderiv 𝕜 φ x))).norm.tendsto.mul_const ‖R‖)
     exact h.eventually (ge_mem_nhds (by norm_num))
-  filter_upwards [hg.eventuallyEq_nhds, hφ, hf, hδ] with y hgy hφy hfy hδy
+  filter_upwards [hg.eventuallyEq_nhds, hφ, hδ] with y hgy hφy hδy
+  by_cases hfy : DifferentiableAt 𝕜 f (φ y)
+  swap
+  · rw [fderiv_zero_of_not_differentiableAt hfy, norm_zero]
+    positivity
   rw [hgy.fderiv_eq, fderiv_comp y hfy hφy]
   -- Write `A = fderiv 𝕜 f (φ y)` and `L = fderiv 𝕜 φ y`. Then `A = (A ∘ L - A ∘ (L - L₀)) ∘ R`
   -- with `L₀ = fderiv 𝕜 φ x`, so `‖A‖ ≤ (‖A ∘ L‖ + ‖A‖ / (2 ‖R‖)) ‖R‖`.

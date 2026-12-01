@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Lojasiewicz.Comparison
 import TauCeti.Analysis.Calculus.Lojasiewicz.WeightMomentNormSq
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
@@ -188,13 +187,7 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv_of_comp_eq_weightMomentMap
   obtain ⟨R, hR⟩ := (fderiv ℝ Φ 0).exists_rightInverse_of_surjective
     (hΦ0 ▸ range_prod_complexCoord_eq_top hs hQ hrange hvan)
   -- Łojasiewicz's inequality for the polynomial `p` near `Φ 0` carries over to `p ∘ Φ` near `0`.
-  have hp : Differentiable ℝ p :=
-    (contDiff_norm_sq ℝ (n := 1)).differentiable one_ne_zero |>.comp
-      (((W.subtypeL.differentiable.comp differentiable_fst).const_add _).add
-        (Differentiable.fun_sum fun k _ ↦
-          (((contDiff_norm_sq ℝ (n := 1)).differentiable one_ne_zero).comp
-            (by fun_prop : Differentiable ℝ fun x : W × (s → ℂ) ↦ x.2 k)).smul_const (w k)))
   exact exists_mul_abs_sub_rpow_le_norm_fderiv_of_eventuallyEq_comp hpΦ hΦ hR
-    (.of_forall fun v ↦ hp _) (exists_mul_abs_sub_rpow_le_norm_fderiv (T₁ (g 0)) w (Φ 0))
+    (exists_mul_abs_sub_rpow_le_norm_fderiv (T₁ (g 0)) w (Φ 0))
 
 end TauCeti

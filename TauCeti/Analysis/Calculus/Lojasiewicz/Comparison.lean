@@ -69,20 +69,20 @@ theorem exists_mul_le_sq_of_eventually_le_mul {α : Type*} {l : Filter α} {u g 
 
 /-- **A Łojasiewicz gradient inequality survives precomposition with a submersion.** Let
 `f = p ∘ Φ` near `x`, where `Φ` is `C¹` at `x` and its derivative at `x` has a continuous right
-inverse, and let `p` be differentiable at `Φ y` for `y` near `x`. If
+inverse. If
 `c |p w - p (Φ x)| ^ θ ≤ ‖Dp(w)‖` for `w` near `Φ x`, then `c' |f y - f x| ^ θ ≤ ‖Df(y)‖` for `y`
 near `x`, for some `c' > 0`. -/
 theorem exists_mul_abs_sub_rpow_le_norm_fderiv_of_eventuallyEq_comp {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {p : F → ℝ} {Φ : E → F} {f : E → ℝ} {x : E} {θ : ℝ} {R : F →L[ℝ] E}
     (hf : f =ᶠ[𝓝 x] p ∘ Φ) (hΦ : ContDiffAt ℝ 1 Φ x)
-    (hR : fderiv ℝ Φ x ∘L R = .id ℝ F) (hp : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ p (Φ y))
+    (hR : fderiv ℝ Φ x ∘L R = .id ℝ F)
     (hloj : ∃ c > 0, ∀ᶠ w in 𝓝 (Φ x), c * |p w - p (Φ x)| ^ θ ≤ ‖fderiv ℝ p w‖) :
     ∃ c > 0, ∀ᶠ y in 𝓝 x, c * |f y - f x| ^ θ ≤ ‖fderiv ℝ f y‖ := by
   obtain ⟨c, hc, hloj⟩ := hloj
   obtain ⟨K, hK, hKb⟩ := exists_norm_fderiv_le_mul_norm_fderiv_comp hf
     ((hΦ.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt one_ne_zero)
-    (hΦ.fderiv_right (m := 0) le_rfl).continuousAt hR hp
+    (hΦ.fderiv_right (m := 0) le_rfl).continuousAt hR
   refine ⟨c / K, by positivity, ?_⟩
   filter_upwards [hΦ.continuousAt.eventually hloj, hKb, hf] with y h₁ h₂ hy
   rw [div_mul_eq_mul_div, div_le_iff₀ hK, hy, hf.self_of_nhds]
