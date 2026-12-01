@@ -314,6 +314,16 @@ theorem mem_support_iff {a : CategoryAlgebra C} {p : C × C} : p ∈ a.support �
   classical
   exact DFinsupp.mem_support_iff
 
+/-- A position lies outside the support exactly when its entry is zero. -/
+theorem notMem_support_iff {a : CategoryAlgebra C} {p : C × C} : p ∉ a.support ↔ a p = 0 := by
+  classical
+  exact DFinsupp.notMem_support_iff
+
+/-- An entry vanishes when its target is not the target of any supported entry. -/
+theorem apply_eq_zero_of_notMem_support_image [DecidableEq C] (a : CategoryAlgebra C) {X Y : C}
+    (h : Y ∉ a.support.image Prod.snd) : a (X, Y) = 0 :=
+  notMem_support_iff.mp fun hp ↦ h (Finset.mem_image.mpr ⟨(X, Y), hp, rfl⟩)
+
 /-- A matrix is the sum of its nonzero entries. -/
 theorem sum_single_support (a : CategoryAlgebra C) : ∑ p ∈ a.support, single p (a p) = a := by
   classical
@@ -349,8 +359,7 @@ theorem mul_apply_eq_sum_of_notMem (a b : CategoryAlgebra C) (X Z : C) (s : Fins
   · rintro p hp hout
     obtain ⟨Y, _, rfl⟩ := Finset.mem_map.mp hp
     rw [Function.Embedding.sectR_apply] at hout ⊢
-    have hy : a (X, Y) = 0 := not_ne_iff.mp (mt mem_support_iff.mpr hout)
-    rw [hy, zero_comp]
+    rw [notMem_support_iff.mp hout, zero_comp]
   · rintro p _ hp
     obtain ⟨Y, _, rfl⟩ := Finset.mem_map.mp hp
     rw [Function.Embedding.sectR_apply, evalAddHom_apply, single_mul_apply_same]
@@ -361,8 +370,7 @@ theorem mul_apply_eq_sum_support_image (a b : CategoryAlgebra C) (X Z : C) :
     (a * b) (X, Z) = ∑ Y ∈ a.support.image Prod.snd, a (X, Y) ≫ b (Y, Z) := by
   apply mul_apply_eq_sum_of_notMem
   intro Y hY
-  have h : (X, Y) ∉ a.support := fun hp ↦ hY (Finset.mem_image.mpr ⟨(X, Y), hp, rfl⟩)
-  rw [not_ne_iff.mp (mt mem_support_iff.mpr h), zero_comp]
+  rw [apply_eq_zero_of_notMem_support_image a hY, zero_comp]
 
 /-- Product entries for a category with a finite object type. -/
 theorem mul_apply [Fintype C] (a b : CategoryAlgebra C) (X Z : C) :
@@ -569,23 +577,20 @@ theorem linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
 private theorem smul_mul_aux (r : R) (a b : CategoryAlgebra C) : r • a * b = r • (a * b) := by
   classical
   ext ⟨X, Z⟩
-  have hs : ∀ Y ∉ a.support.image Prod.snd, a (X, Y) = 0 := fun Y hY ↦
-    not_ne_iff.mp fun h ↦ hY (Finset.mem_image.mpr ⟨(X, Y), mem_support_iff.mpr h, rfl⟩)
   rw [mul_apply_eq_sum_of_notMem (r • a) b X Z (a.support.image Prod.snd)
-      (fun Y hY ↦ by rw [smul_apply, hs Y hY, smul_zero, zero_comp]),
+      (fun _ hY ↦ by
+        rw [smul_apply, apply_eq_zero_of_notMem_support_image a hY, smul_zero, zero_comp]),
     smul_apply, mul_apply_eq_sum_of_notMem a b X Z (a.support.image Prod.snd)
-      (fun Y hY ↦ by rw [hs Y hY, zero_comp]), Finset.smul_sum]
+      (fun _ hY ↦ by rw [apply_eq_zero_of_notMem_support_image a hY, zero_comp]), Finset.smul_sum]
   simp only [smul_apply, Linear.smul_comp]
 
 private theorem mul_smul_aux (r : R) (a b : CategoryAlgebra C) : a * r • b = r • (a * b) := by
   classical
   ext ⟨X, Z⟩
-  have hs : ∀ Y ∉ a.support.image Prod.snd, a (X, Y) = 0 := fun Y hY ↦
-    not_ne_iff.mp fun h ↦ hY (Finset.mem_image.mpr ⟨(X, Y), mem_support_iff.mpr h, rfl⟩)
   rw [mul_apply_eq_sum_of_notMem a (r • b) X Z (a.support.image Prod.snd)
-      (fun Y hY ↦ by rw [hs Y hY, zero_comp]),
+      (fun _ hY ↦ by rw [apply_eq_zero_of_notMem_support_image a hY, zero_comp]),
     smul_apply, mul_apply_eq_sum_of_notMem a b X Z (a.support.image Prod.snd)
-      (fun Y hY ↦ by rw [hs Y hY, zero_comp]), Finset.smul_sum]
+      (fun _ hY ↦ by rw [apply_eq_zero_of_notMem_support_image a hY, zero_comp]), Finset.smul_sum]
   simp only [smul_apply, Linear.comp_smul]
 
 /-- Scalars pull out of a left factor, giving `smul_mul_assoc` for any object type. -/
