@@ -10,14 +10,17 @@ public import Mathlib.Topology.ClusterPt
 public import TauCeti.Topology.Sets.KuratowskiLimit
 
 /-!
-# Outer and inner limits of sequences of sets
+# Outer and inner limits of families of sets
 
-For a sequence of sets `C : ℕ → Set X` in a topological space, the *outer limit* is the set of
-points every neighbourhood of which meets `C n` for infinitely many `n`, and the *inner limit* is
-the set of points every neighbourhood of which meets `C n` for all large `n`. The sequence
-converges to `D` in the Painlevé–Kuratowski sense, `TauCeti.IsKuratowskiLimit atTop C D`, exactly
-when the outer limit lies in `D` and `D` in the inner limit (`TauCeti.isKuratowskiLimit_atTop_iff`);
-since the inner limit always lies in the outer limit, both limits are then `D`.
+For a family of sets `C : ι → Set X` in a topological space, indexed along a filter `l`, the
+*outer limit* is the set of points every neighbourhood of which frequently meets `C i` along `l`,
+and the *inner limit* is the set of points every neighbourhood of which eventually meets `C i`.
+For a sequence `C : ℕ → Set X` along `atTop` these are the points every neighbourhood of which
+meets `C n` for infinitely many `n`, respectively for all large `n`. The family converges to `D`
+in the Painlevé–Kuratowski sense, `TauCeti.IsKuratowskiLimit l C D`, exactly when the outer limit
+lies in `D` and `D` in the inner limit
+(`TauCeti.isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit`); since along a
+nontrivial filter the inner limit lies in the outer limit, both limits are then `D`.
 
 This is the convergence of sets under which variational analysis takes its limits: epigraphs
 of functions (epi-convergence), graphs of set-valued maps such as subdifferentials (graphical
@@ -26,30 +29,33 @@ limits. The limits are defined through neighbourhoods, so that they make sense i
 topological space; in a space where the neighbourhoods of the point are countably generated they
 are described by sequences, which is the form in which Rockafellar and Wets define them in `ℝⁿ`.
 
-Mathlib's ω-limit `omegaLimit atTop ϕ s` of a sequence of maps is the outer limit of the images
-`ϕ n '' s` (compare `mem_omegaLimit_iff_frequently₂`); here the sets `C n` are arbitrary, possibly
+Mathlib's ω-limit `omegaLimit l ϕ s` of a family of maps is the outer limit of the images
+`ϕ i '' s` (compare `mem_omegaLimit_iff_frequently₂`); here the sets `C i` are arbitrary, possibly
 empty, and need not be images of one set.
 
 ## Main definitions
 
-* `TauCeti.outerLimit C` and `TauCeti.innerLimit C`: the outer and inner limits of `C`.
+* `TauCeti.outerLimit l C` and `TauCeti.innerLimit l C`: the outer and inner limits of `C`
+  along `l`.
 
 ## Main results
 
-* `TauCeti.outerLimit_eq_iInter_closure_iUnion`: the outer limit is
-  `⋂ N, closure (⋃ n ≥ N, C n)`.
+* `TauCeti.outerLimit_eq_iInter_closure_iUnion`,
+  `TauCeti.outerLimit_atTop_eq_iInter_closure_iUnion`: the outer limit is
+  `⋂ s ∈ l, closure (⋃ i ∈ s, C i)`, and along `atTop` it is `⋂ N, closure (⋃ n ≥ N, C n)`.
 * `TauCeti.isClosed_outerLimit`, `TauCeti.isClosed_innerLimit`: both limits are closed.
-* `TauCeti.innerLimit_subset_outerLimit`: the inner limit lies in the outer limit.
+* `TauCeti.innerLimit_subset_outerLimit`: along a nontrivial filter the inner limit lies in the
+  outer limit.
 * `TauCeti.outerLimit_closure`, `TauCeti.innerLimit_closure`: neither limit changes when every
-  `C n` is replaced by its closure.
+  `C i` is replaced by its closure.
 * `TauCeti.mem_outerLimit_iff_exists_seq`, `TauCeti.mem_innerLimit_iff_exists_seq`: when the
-  neighbourhood filter of `x` is countably generated, `x` is in the outer limit exactly when it is
-  the limit of points `u k ∈ C (φ k)` along a strictly increasing `φ`, and in the inner limit
-  exactly when it is the limit of points `u n ∈ C n` for all large `n`.
-* `TauCeti.isKuratowskiLimit_atTop_iff`, `TauCeti.IsKuratowskiLimit.outerLimit_eq`,
-  `TauCeti.IsKuratowskiLimit.innerLimit_eq`: a sequence converges to `D` in the sense of
-  Kuratowski exactly when its outer limit lies in `D` and `D` in its inner limit, and then both
-  limits equal `D`.
+  neighbourhood filter of `x` is countably generated, `x` is in the outer limit of a sequence
+  exactly when it is the limit of points `u k ∈ C (φ k)` along a strictly increasing `φ`, and in
+  the inner limit exactly when it is the limit of points `u n ∈ C n` for all large `n`.
+* `TauCeti.isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit`,
+  `TauCeti.IsKuratowskiLimit.outerLimit_eq`, `TauCeti.IsKuratowskiLimit.innerLimit_eq`: a family
+  converges to `D` in the sense of Kuratowski exactly when its outer limit lies in `D` and `D` in
+  its inner limit, and then, along a nontrivial filter, both limits equal `D`.
 * `Monotone.isKuratowskiLimit_closure_iUnion`, `Antitone.isKuratowskiLimit_iInter_closure`: an
   increasing sequence of sets converges to the closure of its union, and a decreasing one to the
   intersection of the closures.
@@ -70,72 +76,87 @@ open Filter Set Topology
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] {C C' : ℕ → Set X} {D : Set X} {x : X}
+variable {X ι κ : Type*} [TopologicalSpace X] {l : Filter ι} {C C' : ι → Set X} {D : Set X}
+  {x : X}
 
-/-- The *outer limit* of a sequence of sets: the points every neighbourhood of which meets `C n`
-for infinitely many `n`. -/
-def outerLimit (C : ℕ → Set X) : Set X :=
-  {x | ∀ U ∈ 𝓝 x, ∃ᶠ n in atTop, (C n ∩ U).Nonempty}
+/-- The *outer limit* of a family of sets along a filter `l`: the points every neighbourhood of
+which frequently meets `C i` along `l`. -/
+def outerLimit (l : Filter ι) (C : ι → Set X) : Set X :=
+  {x | ∀ U ∈ 𝓝 x, ∃ᶠ i in l, (C i ∩ U).Nonempty}
 
-/-- The *inner limit* of a sequence of sets: the points every neighbourhood of which meets `C n`
-for all large `n`. -/
-def innerLimit (C : ℕ → Set X) : Set X :=
-  {x | ∀ U ∈ 𝓝 x, ∀ᶠ n in atTop, (C n ∩ U).Nonempty}
+/-- The *inner limit* of a family of sets along a filter `l`: the points every neighbourhood of
+which eventually meets `C i` along `l`. -/
+def innerLimit (l : Filter ι) (C : ι → Set X) : Set X :=
+  {x | ∀ U ∈ 𝓝 x, ∀ᶠ i in l, (C i ∩ U).Nonempty}
 
-theorem mem_outerLimit_iff : x ∈ outerLimit C ↔ ∀ U ∈ 𝓝 x, ∃ᶠ n in atTop, (C n ∩ U).Nonempty :=
+theorem mem_outerLimit_iff : x ∈ outerLimit l C ↔ ∀ U ∈ 𝓝 x, ∃ᶠ i in l, (C i ∩ U).Nonempty :=
   Iff.rfl
 
-theorem mem_innerLimit_iff : x ∈ innerLimit C ↔ ∀ U ∈ 𝓝 x, ∀ᶠ n in atTop, (C n ∩ U).Nonempty :=
+theorem mem_innerLimit_iff : x ∈ innerLimit l C ↔ ∀ U ∈ 𝓝 x, ∀ᶠ i in l, (C i ∩ U).Nonempty :=
   Iff.rfl
 
 /-- Membership in the outer limit may be tested on any basis of the neighbourhood filter. -/
-theorem _root_.Filter.HasBasis.mem_outerLimit_iff {ι : Sort*} {p : ι → Prop} {s : ι → Set X}
+theorem _root_.Filter.HasBasis.mem_outerLimit_iff {ι' : Sort*} {p : ι' → Prop} {s : ι' → Set X}
     (h : (𝓝 x).HasBasis p s) :
-    x ∈ outerLimit C ↔ ∀ i, p i → ∃ᶠ n in atTop, (C n ∩ s i).Nonempty := by
-  refine ⟨fun hx i hi => hx _ (h.mem_of_mem hi), fun hx U hU => ?_⟩
-  obtain ⟨i, hi, hiU⟩ := h.mem_iff.1 hU
-  exact (hx i hi).mono fun _ hn => hn.mono (inter_subset_inter_right _ hiU)
+    x ∈ outerLimit l C ↔ ∀ j, p j → ∃ᶠ i in l, (C i ∩ s j).Nonempty := by
+  refine ⟨fun hx j hj => hx _ (h.mem_of_mem hj), fun hx U hU => ?_⟩
+  obtain ⟨j, hj, hjU⟩ := h.mem_iff.1 hU
+  exact (hx j hj).mono fun _ hi => hi.mono (inter_subset_inter_right _ hjU)
 
 /-- Membership in the inner limit may be tested on any basis of the neighbourhood filter. -/
-theorem _root_.Filter.HasBasis.mem_innerLimit_iff {ι : Sort*} {p : ι → Prop} {s : ι → Set X}
+theorem _root_.Filter.HasBasis.mem_innerLimit_iff {ι' : Sort*} {p : ι' → Prop} {s : ι' → Set X}
     (h : (𝓝 x).HasBasis p s) :
-    x ∈ innerLimit C ↔ ∀ i, p i → ∀ᶠ n in atTop, (C n ∩ s i).Nonempty := by
-  refine ⟨fun hx i hi => hx _ (h.mem_of_mem hi), fun hx U hU => ?_⟩
-  obtain ⟨i, hi, hiU⟩ := h.mem_iff.1 hU
-  exact (hx i hi).mono fun _ hn => hn.mono (inter_subset_inter_right _ hiU)
+    x ∈ innerLimit l C ↔ ∀ j, p j → ∀ᶠ i in l, (C i ∩ s j).Nonempty := by
+  refine ⟨fun hx j hj => hx _ (h.mem_of_mem hj), fun hx U hU => ?_⟩
+  obtain ⟨j, hj, hjU⟩ := h.mem_iff.1 hU
+  exact (hx j hj).mono fun _ hi => hi.mono (inter_subset_inter_right _ hjU)
 
-/-- The outer limit of `C` is the intersection over `N` of the closures of the tails
-`⋃ n ≥ N, C n`. -/
-theorem outerLimit_eq_iInter_closure_iUnion (C : ℕ → Set X) :
-    outerLimit C = ⋂ N, closure (⋃ n ≥ N, C n) := by
+/-- Given a basis `s` of the filter `l`, the outer limit of `C` along `l` is the intersection
+over the basis sets `s j` of the closures of `⋃ i ∈ s j, C i`. -/
+theorem _root_.Filter.HasBasis.outerLimit_eq_iInter_closure_iUnion {ι' : Sort*} {p : ι' → Prop}
+    {s : ι' → Set ι} (hl : l.HasBasis p s) (C : ι → Set X) :
+    outerLimit l C = ⋂ (j) (_ : p j), closure (⋃ i ∈ s j, C i) := by
   ext x
-  simp only [mem_outerLimit_iff, frequently_atTop, mem_iInter, mem_closure_iff_nhds,
+  simp only [mem_outerLimit_iff, hl.frequently_iff, mem_iInter, mem_closure_iff_nhds,
     inter_iUnion₂, nonempty_iUnion, inter_comm _ (C _), exists_prop]
-  exact ⟨fun h N U hU => h U hU N, fun h U hU N => h N U hU⟩
+  exact ⟨fun h j hj U hU => h U hU j hj, fun h U hU j hj => h j hj U hU⟩
 
-theorem isClosed_outerLimit (C : ℕ → Set X) : IsClosed (outerLimit C) := by
+/-- The outer limit of `C` along `l` is the intersection over `s ∈ l` of the closures of
+`⋃ i ∈ s, C i`. -/
+theorem outerLimit_eq_iInter_closure_iUnion (l : Filter ι) (C : ι → Set X) :
+    outerLimit l C = ⋂ s ∈ l, closure (⋃ i ∈ s, C i) :=
+  l.basis_sets.outerLimit_eq_iInter_closure_iUnion C
+
+/-- The outer limit of `C` along `atTop` is the intersection over `N` of the closures of the
+tails `⋃ n ≥ N, C n`. -/
+theorem outerLimit_atTop_eq_iInter_closure_iUnion [Preorder ι] [IsDirectedOrder ι] [Nonempty ι]
+    (C : ι → Set X) : outerLimit atTop C = ⋂ N, closure (⋃ n ≥ N, C n) := by
+  simp only [atTop_basis.outerLimit_eq_iInter_closure_iUnion, mem_Ici, iInter_true, ge_iff_le]
+
+theorem isClosed_outerLimit (l : Filter ι) (C : ι → Set X) : IsClosed (outerLimit l C) := by
   rw [outerLimit_eq_iInter_closure_iUnion]
-  exact isClosed_iInter fun _ => isClosed_closure
+  exact isClosed_biInter fun _ _ => isClosed_closure
 
-theorem isClosed_innerLimit (C : ℕ → Set X) : IsClosed (innerLimit C) := by
+theorem isClosed_innerLimit (l : Filter ι) (C : ι → Set X) : IsClosed (innerLimit l C) := by
   refine isClosed_of_closure_subset fun x hx U hU => ?_
   obtain ⟨V, hVU, hVo, hxV⟩ := mem_nhds_iff.1 hU
   obtain ⟨y, hyV, hy⟩ := mem_closure_iff.1 hx V hVo hxV
-  exact (hy V (hVo.mem_nhds hyV)).mono fun _ hn => hn.mono (inter_subset_inter_right _ hVU)
+  exact (hy V (hVo.mem_nhds hyV)).mono fun _ hi => hi.mono (inter_subset_inter_right _ hVU)
 
-theorem innerLimit_subset_outerLimit (C : ℕ → Set X) : innerLimit C ⊆ outerLimit C :=
+theorem innerLimit_subset_outerLimit [l.NeBot] (C : ι → Set X) :
+    innerLimit l C ⊆ outerLimit l C :=
   fun _ hx U hU => (hx U hU).frequently
 
-theorem outerLimit_mono (h : ∀ n, C n ⊆ C' n) : outerLimit C ⊆ outerLimit C' :=
-  fun _ hx U hU => (hx U hU).mono fun n hn => hn.mono (inter_subset_inter_left _ (h n))
+theorem outerLimit_mono (h : ∀ i, C i ⊆ C' i) : outerLimit l C ⊆ outerLimit l C' :=
+  fun _ hx U hU => (hx U hU).mono fun i hi => hi.mono (inter_subset_inter_left _ (h i))
 
-theorem innerLimit_mono (h : ∀ n, C n ⊆ C' n) : innerLimit C ⊆ innerLimit C' :=
-  fun _ hx U hU => (hx U hU).mono fun n hn => hn.mono (inter_subset_inter_left _ (h n))
+theorem innerLimit_mono (h : ∀ i, C i ⊆ C' i) : innerLimit l C ⊆ innerLimit l C' :=
+  fun _ hx U hU => (hx U hU).mono fun i hi => hi.mono (inter_subset_inter_left _ (h i))
 
 /-- The outer limit does not change when every set is replaced by its closure. -/
 @[simp]
-theorem outerLimit_closure (C : ℕ → Set X) :
-    outerLimit (fun n => closure (C n)) = outerLimit C := by
+theorem outerLimit_closure (l : Filter ι) (C : ι → Set X) :
+    outerLimit l (fun i => closure (C i)) = outerLimit l C := by
   ext x
   simp only [(nhds_basis_opens x).mem_outerLimit_iff, and_imp]
   exact forall₂_congr fun U _ => forall_congr' fun hU => by
@@ -143,54 +164,46 @@ theorem outerLimit_closure (C : ℕ → Set X) :
 
 /-- The inner limit does not change when every set is replaced by its closure. -/
 @[simp]
-theorem innerLimit_closure (C : ℕ → Set X) :
-    innerLimit (fun n => closure (C n)) = innerLimit C := by
+theorem innerLimit_closure (l : Filter ι) (C : ι → Set X) :
+    innerLimit l (fun i => closure (C i)) = innerLimit l C := by
   ext x
   simp only [(nhds_basis_opens x).mem_innerLimit_iff, and_imp]
   exact forall₂_congr fun U _ => forall_congr' fun hU => by
     simp only [closure_inter_open_nonempty_iff hU]
 
-/-- The outer limit of a constant sequence is the closure of its value. -/
-@[simp]
-theorem outerLimit_const (s : Set X) : outerLimit (fun _ => s) = closure s := by
-  ext x
-  simp only [mem_outerLimit_iff, frequently_const, mem_closure_iff_nhds, inter_comm s]
-
-/-- The inner limit of a constant sequence is the closure of its value. -/
-@[simp]
-theorem innerLimit_const (s : Set X) : innerLimit (fun _ => s) = closure s := by
-  ext x
-  simp only [mem_innerLimit_iff, eventually_const, mem_closure_iff_nhds, inter_comm s]
-
-/-- Passing to a subsequence can only shrink the outer limit. -/
-theorem outerLimit_comp_subset (C : ℕ → Set X) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) :
-    outerLimit (C ∘ φ) ⊆ outerLimit C :=
+/-- Reindexing along a map tending to the filter, in particular passing to a subsequence, can only
+shrink the outer limit. -/
+theorem outerLimit_comp_subset (C : ι → Set X) {l' : Filter κ} {φ : κ → ι}
+    (hφ : Tendsto φ l' l) : outerLimit l' (C ∘ φ) ⊆ outerLimit l C :=
   fun _ hx U hU => hφ.frequently (hx U hU)
 
-/-- Passing to a subsequence can only enlarge the inner limit. -/
-theorem innerLimit_subset_innerLimit_comp (C : ℕ → Set X) {φ : ℕ → ℕ}
-    (hφ : Tendsto φ atTop atTop) : innerLimit C ⊆ innerLimit (C ∘ φ) :=
+/-- Reindexing along a map tending to the filter, in particular passing to a subsequence, can only
+enlarge the inner limit. -/
+theorem innerLimit_subset_innerLimit_comp (C : ι → Set X) {l' : Filter κ} {φ : κ → ι}
+    (hφ : Tendsto φ l' l) : innerLimit l C ⊆ innerLimit l' (C ∘ φ) :=
   fun _ hx U hU => hφ.eventually (hx U hU)
 
 /-! ### Sequential description -/
 
-/-- The limit of points `u n ∈ C n`, for all large `n`, is in the inner limit of `C`. -/
-theorem mem_innerLimit_of_tendsto {u : ℕ → X} (hu : ∀ᶠ n in atTop, u n ∈ C n)
-    (hux : Tendsto u atTop (𝓝 x)) : x ∈ innerLimit C :=
-  fun _ hU => (hu.and (hux hU)).mono fun n hn => ⟨u n, hn⟩
+/-- The limit along `l` of points `u i ∈ C i`, for `i` eventually in `l`, is in the inner limit
+of `C`. -/
+theorem mem_innerLimit_of_tendsto {u : ι → X} (hu : ∀ᶠ i in l, u i ∈ C i)
+    (hux : Tendsto u l (𝓝 x)) : x ∈ innerLimit l C :=
+  fun _ hU => (hu.and (hux hU)).mono fun i hi => ⟨u i, hi⟩
 
-/-- The limit of points `u k ∈ C (φ k)`, for all large `k`, along a sequence of indices
-`φ k → ∞` is in the outer limit of `C`. -/
-theorem mem_outerLimit_of_tendsto {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) {u : ℕ → X}
-    (hu : ∀ᶠ k in atTop, u k ∈ C (φ k)) (hux : Tendsto u atTop (𝓝 x)) : x ∈ outerLimit C :=
+/-- The limit along a nontrivial filter `l'` of points `u k ∈ C (φ k)`, for `k` eventually in `l'`,
+along a reindexing `φ` tending to `l` is in the outer limit of `C` along `l`. -/
+theorem mem_outerLimit_of_tendsto {l' : Filter κ} [l'.NeBot] {φ : κ → ι} (hφ : Tendsto φ l' l)
+    {u : κ → X} (hu : ∀ᶠ k in l', u k ∈ C (φ k)) (hux : Tendsto u l' (𝓝 x)) :
+    x ∈ outerLimit l C :=
   outerLimit_comp_subset C hφ <|
     innerLimit_subset_outerLimit _ (mem_innerLimit_of_tendsto (C := C ∘ φ) hu hux)
 
 /-- **Sequential description of the outer limit.** When the neighbourhood filter of `x` is
-countably generated, `x` is in the outer limit of `C` exactly when it is the limit of points
-`u k ∈ C (φ k)` along a strictly increasing `φ`. -/
-theorem mem_outerLimit_iff_exists_seq [(𝓝 x).IsCountablyGenerated] :
-    x ∈ outerLimit C ↔ ∃ φ : ℕ → ℕ, StrictMono φ ∧
+countably generated, `x` is in the outer limit of a sequence `C` exactly when it is the limit of
+points `u k ∈ C (φ k)` along a strictly increasing `φ`. -/
+theorem mem_outerLimit_iff_exists_seq {C : ℕ → Set X} [(𝓝 x).IsCountablyGenerated] :
+    x ∈ outerLimit atTop C ↔ ∃ φ : ℕ → ℕ, StrictMono φ ∧
       ∃ u : ℕ → X, (∀ k, u k ∈ C (φ k)) ∧ Tendsto u atTop (𝓝 x) := by
   refine ⟨fun hx => ?_, fun ⟨φ, hφ, u, hu, hux⟩ =>
     mem_outerLimit_of_tendsto hφ.tendsto_atTop (.of_forall hu) hux⟩
@@ -200,10 +213,11 @@ theorem mem_outerLimit_iff_exists_seq [(𝓝 x).IsCountablyGenerated] :
   exact ⟨φ, hφ, u, fun k => (hu k).1, hU.tendsto fun k => (hu k).2⟩
 
 /-- **Sequential description of the inner limit.** When the neighbourhood filter of `x` is
-countably generated, `x` is in the inner limit of `C` exactly when it is the limit of points
-`u n ∈ C n` for all large `n`. -/
-theorem mem_innerLimit_iff_exists_seq [(𝓝 x).IsCountablyGenerated] :
-    x ∈ innerLimit C ↔ ∃ u : ℕ → X, (∀ᶠ n in atTop, u n ∈ C n) ∧ Tendsto u atTop (𝓝 x) := by
+countably generated, `x` is in the inner limit of a sequence `C` exactly when it is the limit of
+points `u n ∈ C n` for all large `n`. -/
+theorem mem_innerLimit_iff_exists_seq {C : ℕ → Set X} [(𝓝 x).IsCountablyGenerated] :
+    x ∈ innerLimit atTop C ↔
+      ∃ u : ℕ → X, (∀ᶠ n in atTop, u n ∈ C n) ∧ Tendsto u atTop (𝓝 x) := by
   refine ⟨fun hx => ?_, fun ⟨u, hu, hux⟩ => mem_innerLimit_of_tendsto hu hux⟩
   classical
   obtain ⟨U, hU⟩ := (𝓝 x).exists_antitone_basis
@@ -223,50 +237,71 @@ theorem mem_innerLimit_iff_exists_seq [(𝓝 x).IsCountablyGenerated] :
 
 /-! ### Kuratowski convergence through outer and inner limits -/
 
-/-- A Kuratowski limit of a sequence of sets is its outer limit. -/
-theorem IsKuratowskiLimit.outerLimit_eq (h : IsKuratowskiLimit atTop C D) : outerLimit C = D :=
+/-- Along a nontrivial filter, a Kuratowski limit of a family of sets is its outer limit. -/
+theorem IsKuratowskiLimit.outerLimit_eq [l.NeBot] (h : IsKuratowskiLimit l C D) :
+    outerLimit l C = D :=
   (Set.ext fun _ => h.mem_iff_frequently).symm
 
-/-- A Kuratowski limit of a sequence of sets is its inner limit. -/
-theorem IsKuratowskiLimit.innerLimit_eq (h : IsKuratowskiLimit atTop C D) : innerLimit C = D :=
+/-- Along a nontrivial filter, a Kuratowski limit of a family of sets is its inner limit. -/
+theorem IsKuratowskiLimit.innerLimit_eq [l.NeBot] (h : IsKuratowskiLimit l C D) :
+    innerLimit l C = D :=
   (Set.ext fun _ => h.mem_iff_eventually).symm
 
-/-- A sequence of sets converges to `D` in the sense of Kuratowski exactly when its outer limit is
+/-- A family of sets converges to `D` in the sense of Kuratowski exactly when its outer limit is
 contained in `D` and `D` in its inner limit. -/
-theorem isKuratowskiLimit_atTop_iff :
-    IsKuratowskiLimit atTop C D ↔ outerLimit C ⊆ D ∧ D ⊆ innerLimit C := by
-  refine ⟨fun h => ⟨h.outerLimit_eq.subset, h.innerLimit_eq.symm.subset⟩,
+theorem isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit :
+    IsKuratowskiLimit l C D ↔ outerLimit l C ⊆ D ∧ D ⊆ innerLimit l C := by
+  refine ⟨fun h => ⟨fun x hx => ?_, fun x hx => h.eventually_inter_nonempty x hx⟩,
     fun ⟨hout, hin⟩ => ⟨fun x hx => hin hx, fun x hx => ?_⟩⟩
-  obtain ⟨U, hU, hCU⟩ : ∃ U ∈ 𝓝 x, ∀ᶠ n in atTop, ¬(C n ∩ U).Nonempty := by
+  · by_contra hxD
+    obtain ⟨U, hU, hCU⟩ := h.exists_mem_nhds_eventually_disjoint x hxD
+    obtain ⟨i, hi, hi'⟩ := ((hx U hU).and_eventually hCU).exists
+    exact hi.ne_empty (disjoint_iff_inter_eq_empty.1 hi')
+  obtain ⟨U, hU, hCU⟩ : ∃ U ∈ 𝓝 x, ∀ᶠ i in l, ¬(C i ∩ U).Nonempty := by
     simpa only [mem_outerLimit_iff, not_forall, not_frequently, exists_prop] using
       mt (@hout x) hx
-  exact ⟨U, hU, hCU.mono fun _ hn => disjoint_iff_inter_eq_empty.2 (not_nonempty_iff_eq_empty.1 hn)⟩
+  exact ⟨U, hU, hCU.mono fun _ hi => disjoint_iff_inter_eq_empty.2 (not_nonempty_iff_eq_empty.1 hi)⟩
 
-/-- A sequence of sets converges to `D` exactly when its outer and inner limits are both `D`. -/
-theorem isKuratowskiLimit_atTop_iff_outerLimit_eq_and_innerLimit_eq :
-    IsKuratowskiLimit atTop C D ↔ outerLimit C = D ∧ innerLimit C = D :=
-  ⟨fun h => ⟨h.outerLimit_eq, h.innerLimit_eq⟩,
-    fun h => isKuratowskiLimit_atTop_iff.2 ⟨h.1.subset, h.2.symm.subset⟩⟩
+/-- Along a nontrivial filter, a family of sets converges to `D` exactly when its outer and inner
+limits are both `D`. -/
+theorem isKuratowskiLimit_iff_outerLimit_eq_and_innerLimit_eq [l.NeBot] :
+    IsKuratowskiLimit l C D ↔ outerLimit l C = D ∧ innerLimit l C = D :=
+  ⟨fun h => ⟨h.outerLimit_eq, h.innerLimit_eq⟩, fun h =>
+    isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.2
+      ⟨h.1.subset, h.2.symm.subset⟩⟩
 
-/-- A sequence of sets converges, necessarily to its inner limit, exactly when its outer limit is
-contained in its inner limit. -/
+/-- A family of sets converges to its inner limit exactly when its outer limit is contained in its
+inner limit. -/
 theorem isKuratowskiLimit_innerLimit_iff :
-    IsKuratowskiLimit atTop C (innerLimit C) ↔ outerLimit C ⊆ innerLimit C := by
-  simp only [isKuratowskiLimit_atTop_iff, subset_rfl, and_true]
+    IsKuratowskiLimit l C (innerLimit l C) ↔ outerLimit l C ⊆ innerLimit l C := by
+  simp only [isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit, subset_rfl, and_true]
 
-/-- Kuratowski convergence of a sequence of sets does not change when every set is replaced by
-its closure. -/
+/-- Kuratowski convergence of a family of sets does not change when every set is replaced by its
+closure. -/
 @[simp]
 theorem isKuratowskiLimit_closure_iff :
-    IsKuratowskiLimit atTop (fun n => closure (C n)) D ↔ IsKuratowskiLimit atTop C D := by
-  simp only [isKuratowskiLimit_atTop_iff, outerLimit_closure, innerLimit_closure]
+    IsKuratowskiLimit l (fun i => closure (C i)) D ↔ IsKuratowskiLimit l C D := by
+  simp only [isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit, outerLimit_closure,
+    innerLimit_closure]
+
+/-- Along a nontrivial filter, the outer limit of a constant family is the closure of its
+value. -/
+@[simp]
+theorem outerLimit_const [l.NeBot] (s : Set X) : outerLimit l (fun _ => s) = closure s :=
+  (isKuratowskiLimit_const l s).outerLimit_eq
+
+/-- Along a nontrivial filter, the inner limit of a constant family is the closure of its
+value. -/
+@[simp]
+theorem innerLimit_const [l.NeBot] (s : Set X) : innerLimit l (fun _ => s) = closure s :=
+  (isKuratowskiLimit_const l s).innerLimit_eq
 
 /-! ### Monotone sequences -/
 
 /-- An increasing sequence of sets converges to the closure of its union. -/
-theorem _root_.Monotone.isKuratowskiLimit_closure_iUnion (hC : Monotone C) :
+theorem _root_.Monotone.isKuratowskiLimit_closure_iUnion {C : ℕ → Set X} (hC : Monotone C) :
     IsKuratowskiLimit atTop C (closure (⋃ n, C n)) := by
-  refine isKuratowskiLimit_atTop_iff.2
+  refine isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.2
     ⟨fun x hx => mem_closure_iff_nhds.2 fun U hU => ?_, fun x hx U hU => ?_⟩
   · obtain ⟨n, y, hy⟩ := (hx U hU).exists
     exact ⟨y, hy.2, mem_iUnion.2 ⟨n, hy.1⟩⟩
@@ -275,10 +310,11 @@ theorem _root_.Monotone.isKuratowskiLimit_closure_iUnion (hC : Monotone C) :
     exact eventually_atTop.2 ⟨m, fun n hn => ⟨y, hC hn hm, hyU⟩⟩
 
 /-- A decreasing sequence of sets converges to the intersection of the closures of its terms. -/
-theorem _root_.Antitone.isKuratowskiLimit_iInter_closure (hC : Antitone C) :
+theorem _root_.Antitone.isKuratowskiLimit_iInter_closure {C : ℕ → Set X} (hC : Antitone C) :
     IsKuratowskiLimit atTop C (⋂ n, closure (C n)) := by
-  refine isKuratowskiLimit_atTop_iff.2 ⟨fun x hx => mem_iInter.2 fun m =>
-    mem_closure_iff_nhds.2 fun U hU => ?_, fun x hx U hU => .of_forall fun n => ?_⟩
+  refine isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.2 ⟨fun x hx =>
+    mem_iInter.2 fun m => mem_closure_iff_nhds.2 fun U hU => ?_,
+    fun x hx U hU => .of_forall fun n => ?_⟩
   · obtain ⟨n, hmn, y, hy⟩ := frequently_atTop.1 (hx U hU) m
     exact ⟨y, hy.2, hC hmn hy.1⟩
   · obtain ⟨y, hyU, hy⟩ := mem_closure_iff_nhds.1 (mem_iInter.1 hx n) U hU
