@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.UniformTime
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.ContinuousOn.NhdsWithin
 
 /-!
 # Extending solutions of nonautonomous ODEs past a finite endpoint
@@ -60,25 +62,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 namespace TauCeti
 
 variable {V : ℝ × E → E} {U : Set (ℝ × E)} {γ : ℝ → E} {a b : ℝ}
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-/-- A field continuous on an open set `U` is continuous at every point near a point of `U`. -/
-private theorem eventually_continuousAt_of_mem (hU : IsOpen U) (hVc : ContinuousOn V U)
-    {p : ℝ × E} (hp : p ∈ U) : ∀ᶠ q in 𝓝 p, ContinuousAt V q :=
-  (hU.eventually_mem hp).mono fun _ hq ↦ hVc.continuousAt (hU.mem_nhds hq)
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-/-- If the graph `t ↦ (t, γ t)` frequently meets a compact set `C` along a filter `l ≤ 𝓝 b`, then
-`C` contains a point `(b, y)` at which `γ` accumulates along `l`. -/
-private theorem exists_mem_mapClusterPt_of_frequently_prodMk_mem {l : Filter ℝ} (hl : l ≤ 𝓝 b)
-    {C : Set (ℝ × E)} (hC : IsCompact C) (h : ∃ᶠ t in l, (t, γ t) ∈ C) :
-    ∃ y, (b, y) ∈ C ∧ MapClusterPt y l γ := by
-  obtain ⟨p, hpC, hp⟩ := hC.exists_mapClusterPt_of_frequently h
-  -- The cluster point lies over `b`, since the time coordinate tends to `b`.
-  have hb : ClusterPt p.1 (𝓝 b) :=
-    (hp.continuousAt_comp continuous_fst.continuousAt).clusterPt.mono (tendsto_id.mono_left hl)
-  have hp1 : p.1 = b := by_contra fun hne ↦ hb.ne (disjoint_nhds_nhds.2 hne).eq_bot
-  exact ⟨p.2, hp1 ▸ hpC, hp.continuousAt_comp (f := Prod.snd) continuous_snd.continuousAt⟩
 
 /-- **The finite-endpoint extension criterion for nonautonomous ODEs.** Let `γ` solve
 `γ' t = V (t, γ t)` on `Ioo a b` and accumulate at `y` as `t → b⁻`. If `V` is continuous near
@@ -183,7 +166,7 @@ theorem ode_exists_gt_of_frequently_mem (hU : IsOpen U) (hVc : ContinuousOn V U)
     ∃ c > b, ∃ δ : ℝ → E, (∀ t ∈ Ioo a c, HasDerivAt δ (V (t, δ t)) t) ∧
       EqOn δ γ (Ioo a b) :=
   let ⟨y, hyK, hy⟩ := hK.exists_mapClusterPt_of_frequently hγK
-  ode_exists_gt_of_mapClusterPt (eventually_continuousAt_of_mem hU hVc (hKU y hyK))
+  ode_exists_gt_of_mapClusterPt (hVc.eventually_continuousAt hU (hKU y hyK))
     (hVL _ (hKU y hyK)) hγ hy
 
 /-- **Compact containment forces extension at the left endpoint.** Let `V` be continuous on an
@@ -199,7 +182,7 @@ theorem ode_exists_lt_of_frequently_mem (hU : IsOpen U) (hVc : ContinuousOn V U)
     ∃ c < a, ∃ δ : ℝ → E, (∀ t ∈ Ioo c b, HasDerivAt δ (V (t, δ t)) t) ∧
       EqOn δ γ (Ioo a b) :=
   let ⟨y, hyK, hy⟩ := hK.exists_mapClusterPt_of_frequently hγK
-  ode_exists_lt_of_mapClusterPt (eventually_continuousAt_of_mem hU hVc (hKU y hyK))
+  ode_exists_lt_of_mapClusterPt (hVc.eventually_continuousAt hU (hKU y hyK))
     (hVL _ (hKU y hyK)) hγ hy
 
 /-- **The escape lemma for nonautonomous ODEs.** Let `V` be continuous on an open set `U` and
@@ -215,9 +198,9 @@ theorem ode_eventually_prodMk_notMem_nhdsLT (hU : IsOpen U) (hVc : ContinuousOn 
     {C : Set (ℝ × E)} (hC : IsCompact C) (hCU : C ⊆ U) :
     ∀ᶠ t in 𝓝[<] b, (t, γ t) ∉ C := by
   refine not_frequently.1 fun h ↦ ?_
-  obtain ⟨y, hyC, hy⟩ := exists_mem_mapClusterPt_of_frequently_prodMk_mem nhdsWithin_le_nhds hC h
+  obtain ⟨y, hyC, hy⟩ := hC.exists_mem_mapClusterPt_of_frequently_prodMk_mem nhdsWithin_le_nhds h
   obtain ⟨c, hc, δ, hδ, hδγ⟩ := ode_exists_gt_of_mapClusterPt
-    (eventually_continuousAt_of_mem hU hVc (hCU hyC)) (hVL _ (hCU hyC)) hγ hy
+    (hVc.eventually_continuousAt hU (hCU hyC)) (hVL _ (hCU hyC)) hγ hy
   exact hmax c hc δ hδ hδγ
 
 /-- **The escape lemma at the left endpoint.** Let `V` be continuous on an open set `U` and
@@ -233,9 +216,9 @@ theorem ode_eventually_prodMk_notMem_nhdsGT (hU : IsOpen U) (hVc : ContinuousOn 
     {C : Set (ℝ × E)} (hC : IsCompact C) (hCU : C ⊆ U) :
     ∀ᶠ t in 𝓝[>] a, (t, γ t) ∉ C := by
   refine not_frequently.1 fun h ↦ ?_
-  obtain ⟨y, hyC, hy⟩ := exists_mem_mapClusterPt_of_frequently_prodMk_mem nhdsWithin_le_nhds hC h
+  obtain ⟨y, hyC, hy⟩ := hC.exists_mem_mapClusterPt_of_frequently_prodMk_mem nhdsWithin_le_nhds h
   obtain ⟨c, hc, δ, hδ, hδγ⟩ := ode_exists_lt_of_mapClusterPt
-    (eventually_continuousAt_of_mem hU hVc (hCU hyC)) (hVL _ (hCU hyC)) hγ hy
+    (hVc.eventually_continuousAt hU (hCU hyC)) (hVL _ (hCU hyC)) hγ hy
   exact hmax c hc δ hδ hδγ
 
 end TauCeti

@@ -15,6 +15,9 @@ back to a neighbourhood of `z` within the part of `U` lying over `s ∩ A`, for 
 (`ContinuousWithinAt.inter_preimage_inter_mem_nhdsWithin`). For the inverse of a chart, possibly
 extended through a model with corners, this lets a property of maps that is local on the domain
 of a manifold be checked in the chart domains of relative neighbourhoods.
+
+A map continuous on an open set `U` is continuous at every point near a point of `U`
+(`ContinuousOn.eventually_continuousAt`).
 -/
 
 public section
@@ -34,3 +37,8 @@ theorem ContinuousWithinAt.inter_preimage_inter_mem_nhdsWithin {f : Y → X} {U 
     hcont.tendsto_nhdsWithin (fun _ hw ↦ hw.2.1) ht
   filter_upwards [self_mem_nhdsWithin, hpre] with w hw hwt
   exact ⟨hw.1, hwt, hw.2.2⟩
+
+/-- A map continuous on an open set `U` is continuous at every point near a point of `U`. -/
+theorem ContinuousOn.eventually_continuousAt {f : Y → X} {U : Set Y} (hf : ContinuousOn f U)
+    (hU : IsOpen U) {p : Y} (hp : p ∈ U) : ∀ᶠ q in 𝓝 p, ContinuousAt f q :=
+  (hU.eventually_mem hp).mono fun _ hq ↦ hf.continuousAt (hU.mem_nhds hq)
