@@ -126,6 +126,13 @@ abbrev TopRep.forgetToTopCat (R : Type u) [Ring R] [TopologicalSpace R]
   (TopRep.toActionTopModFunc ⋙ Action.forget (TopModuleCat R) G) ⋙
     forget₂ (TopModuleCat R) TopCat
 
+/-- The map of `TopRep.forgetToTopCat` acts by the underlying linear map of `φ`. -/
+@[simp↓]
+theorem TopRep.forgetToTopCat_map_apply {R : Type u} [Ring R] [TopologicalSpace R]
+    {G : Type v} [Monoid G] {A B : TopRep.{w} R G} (φ : A ⟶ B) (x : A.V) :
+    (TopRep.forgetToTopCat R G).map φ x = φ.hom x :=
+  rfl
+
 namespace CategoryTheory.Limits.IsLimit
 
 variable {R : Type u} [Ring R] [TopologicalSpace R]
@@ -142,6 +149,8 @@ theorem continuous_action_comp {c : Cone F} (hc : IsLimit c)
   refine ht.continuous_iff_forall_continuous_comp_π.2 fun j ↦ ?_
   have hp : Continuous fun p : X × c.pt.V ↦ (p.1, (c.π.app j).hom p.2) :=
     continuous_fst.prodMk ((c.π.app j).hom.continuous.comp continuous_snd)
-  exact ((hF j).comp hp).congr fun p ↦ (TopRep.hom_comm_apply (c.π.app j) (f p.1) p.2).symm
+  refine ((hF j).comp hp).congr fun p ↦
+    (TopRep.hom_comm_apply (c.π.app j) (f p.1) p.2).symm.trans ?_
+  exact (TopRep.forgetToTopCat_map_apply (c.π.app j) (c.pt.ρ (f p.1) p.2)).symm
 
 end CategoryTheory.Limits.IsLimit

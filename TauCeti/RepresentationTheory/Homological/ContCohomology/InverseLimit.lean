@@ -33,9 +33,11 @@ states that this equivalence sends the limit coboundary to the stagewise cobound
 When the stage actions are jointly continuous, `IsLimit.continuous_action_comp` gives joint
 continuity of the limit action, so the limit coboundary is defined.
 
-The homogeneous comparison underlies the inverse-limit discussion in K. Rubin, *Euler Systems*,
-Appendix B, §2. It uses Mathlib's homogeneous cochains, constructed by iterated coinduction
-and invariants, and preservation of limits by compact-open mapping spaces.
+Both comparisons underlie the inverse-limit discussion in K. Rubin, *Euler Systems*, Appendix B,
+§2. The inhomogeneous equivalence and its coboundary rule give the cochain comparison
+`Cⁱ(G,T) = lim Cⁱ(G,Tₙ)` with stagewise differentials, using the cochains of Definition 2.1.
+The homogeneous comparison uses Mathlib's homogeneous cochains, constructed by iterated
+coinduction and invariants, and preservation of limits by compact-open mapping spaces.
 The degree functors of the coinduced resolution, packaged as `TopRep.resolutionFunctor`,
 preserve limits of diagrams whose object type is small in their carrier universe `max v w`,
 the maximum of the group and caller carrier universes, again with no restriction on the
@@ -185,21 +187,28 @@ def continuousInhomogeneousCochainsInverseLimitEquiv {c : Cone F} (hc : IsLimit 
       let V : TopCat.{w} ⥤ Type w := forget _
       let hs := isLimitOfPreserves V ht
       let e := Types.isLimitEquivSections hs
+      have hmap {A B : TopRep.{w} R G} (φ : A ⟶ B) (y : A.V) :
+          ((forget TopCat).map ((U).map φ)) y = φ.hom y := by
+        simp only [ConcreteCategory.hom_ofHom]
+        exact TopRep.forgetToTopCat_map_apply φ y
       constructor
       · intro f f' h
         ext g
         apply e.injective
-        exact Subtype.ext (funext fun j ↦ congrArg (fun s ↦ s.val j g) h)
+        refine Subtype.ext (funext fun j ↦ ?_)
+        have hsection (y : c.pt.V) : (e y).val j = (c.π.app j).hom y :=
+          (Types.isLimitEquivSections_apply hs j y).trans (hmap (c.π.app j) y)
+        rw [hsection (f g), hsection (f' g)]
+        exact congrArg (fun s ↦ s.val j g) h
       · intro s
         let x (g : Fin n → G) : ((F ⋙ U) ⋙ V).sections :=
-          ⟨fun j ↦ s.val j g, fun a ↦ s.property a g⟩
+          ⟨fun j ↦ s.val j g, fun {i _} a ↦ (hmap (F.map a) (s.val i g)).trans (s.property a g)⟩
         let lift : (Fin n → G) → c.pt.V := fun g ↦ e.symm (x g)
         have hcoord (j : J) (g : Fin n → G) : (c.π.app j).hom (lift g) = s.val j g :=
-          Types.isLimitEquivSections_symm_apply hs (x g) j
-        have hcont : Continuous lift := ht.continuous_iff_forall_continuous_comp_π.2 fun j ↦ by
-          have hcomp : (c.π.app j).hom ∘ lift = ⇑(s.val j) := funext (hcoord j)
-          have hj : Continuous ((c.π.app j).hom ∘ lift) := hcomp ▸ (s.val j).continuous
-          exact hj
+          (hmap (c.π.app j) (lift g)).symm.trans (Types.isLimitEquivSections_symm_apply hs (x g) j)
+        have hcont : Continuous lift := ht.continuous_iff_forall_continuous_comp_π.2 fun j ↦
+          (s.val j).continuous.congr fun g ↦
+            (hcoord j g).symm.trans (TopRep.forgetToTopCat_map_apply (c.π.app j) (lift g)).symm
         exact ⟨⟨lift, hcont⟩, Subtype.ext (funext fun j ↦ ContinuousMap.ext (hcoord j))⟩)
   map_add' f f' := Subtype.ext (funext fun j ↦ ContinuousMap.ext fun g ↦
     map_add (c.π.app j).hom (f g) (f' g))
