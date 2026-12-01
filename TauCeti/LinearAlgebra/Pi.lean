@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.Logic.Equiv.Pi
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.Logic.Equiv.Set
 
 /-!
@@ -90,6 +92,8 @@ weights.
   when its component maps have different source and target modules.
 * `LinearMap.det_piMap`: the determinant of a coordinatewise endomorphism `LinearMap.piMap f` of a
   finite dependent product is the product of the determinants of its components.
+* `LinearMap.det_funLeft_perm`: permuting the coordinates of `ι → M` by `σ`, for a finite free
+  module `M`, has determinant `sign σ ^ finrank M`.
 * `Module.Basis.det_pi`: the determinant of a change between product bases is the product of the
   factor change-of-basis determinants.
 * `TauCeti.finrank_linearMap_pi_eq_sum`: the finite rank of maps between finite dependent
@@ -590,6 +594,26 @@ public theorem det_piMap {R ι : Type*} [CommRing R] [Fintype ι] {M : ι → Ty
   let b (i : ι) := Module.Free.chooseBasis R (M i)
   rw [← det_toMatrix (Pi.basis b), toMatrix_piMap b b, Matrix.det_blockDiagonal']
   exact Finset.prod_congr rfl fun i _ ↦ det_toMatrix (b i) (f i)
+
+/-- **Permuting coordinates.** The map `u ↦ u ∘ σ` on `ι → M`, for a permutation `σ` of a finite
+type `ι` and a finite free module `M`, has determinant `sign σ ^ finrank M`. -/
+public theorem det_funLeft_perm {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] [Fintype ι] [DecidableEq ι] (σ : Equiv.Perm ι) :
+    (funLeft R M σ).det = (Equiv.Perm.sign σ : R) ^ Module.finrank R M := by
+  classical
+  nontriviality R
+  let b := Module.Free.chooseBasis R M
+  let κ := Module.Free.ChooseBasisIndex R M
+  -- Coordinates `(ι → M) ≃ (ι × κ → R)`, in which `funLeft σ` permutes the first coordinate.
+  let E : (ι → M) ≃ₗ[R] (ι × κ → R) :=
+    (LinearEquiv.piCongrRight fun _ : ι => b.equivFun).trans (LinearEquiv.curry R R ι κ).symm
+  let τ : Equiv.Perm (ι × κ) := Equiv.prodCongrLeft fun _ : κ => σ
+  have hconj : E.conj (funLeft R M σ) = Matrix.toLin' (τ.permMatrix R) := by
+    refine LinearMap.ext fun u => funext fun ⟨i, j⟩ => ?_
+    simp [E, τ, LinearEquiv.conj_apply, funLeft_apply, Matrix.permMatrix_mulVec,
+      Finsupp.single_apply]
+  rw [← det_conj' _ E, hconj, det_toLin', Matrix.det_permutation]
+  simp [τ, κ, Equiv.Perm.sign_prodCongrLeft, Module.finrank_eq_card_chooseBasisIndex]
 
 /-- Every factor of a product that is the image of a finite module under a linear map is finite:
 it is the image of that module under the composite with the projection. -/
