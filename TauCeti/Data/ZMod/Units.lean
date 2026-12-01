@@ -28,6 +28,9 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/Data/Int/LinearCongruence.lean`, which needs the other direction.
 * `ZMod.isUnit_intCast_natAbs_iff_isCoprime`: an integer is a unit modulo the absolute
   value of an integer exactly when those integers are coprime.
+* `ZMod.isCoprime_of_intCast_eq_unit` — an integer lifting a unit of `ZMod d` is coprime to `d`.
+  Its consumer is the comparison of the lens space region system with the straight genus-one
+  diagram in `TauCeti/LowDimTopology/Heegaard/LensSpace/StraightDiagram.lean`.
 * `ZMod.isUnit_intCast_two_pow_of_odd` — an odd integer is a unit modulo every power
   of two, including the trivial modulus at exponent zero.
 * `ZMod.natAbs_cast` — the absolute value of the integer cast of a residue is its `ZMod.val`, at
@@ -124,6 +127,10 @@ theorem ZMod.isUnit_intCast_natAbs_iff_isCoprime (n d : ℤ) :
   rw [ZMod.isUnit_intCast_iff_isCoprime, isCoprime_comm]
   simp only [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast]
 
+/-- An integer lifting a unit of `ZMod d` is coprime to `d`. -/
+theorem ZMod.isCoprime_of_intCast_eq_unit {q : (ZMod d)ˣ} {m : ℤ} (hm : (m : ZMod d) = q) :
+    IsCoprime m d :=
+  ((ZMod.isUnit_intCast_iff_isCoprime m d).1 (hm ▸ q.isUnit)).symm
 
 /-- **An integer is a unit mod `d` exactly when it is coprime to `d`.** The `Int.gcd` form is
 what consumers of `Nat.Coprime` want; `ZMod.isUnit_intCast_iff_isCoprime` states the same
