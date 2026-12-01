@@ -308,9 +308,7 @@ theorem two_pow_sub_dvd_orderOf_intCast {a : ℤ} {e n : ℕ}
     pow_dvd_iff_le_emultiplicity.mp (by exact_mod_cast (intCast_zmod_eq_zero_iff_dvd _ _).mp hz)
   have ha₂ : ¬ (2 : ℤ) ∣ a := by rwa [← even_iff_two_dvd, Int.not_even_iff_odd]
   have hval : emultiplicity (2 : ℤ) (r : ℤ) = (j : ℕ∞) := by
-    change emultiplicity ((2 : ℕ) : ℤ) (r : ℤ) = _
-    rw [Int.natCast_emultiplicity, hj,
-      emultiplicity_pow_self_of_prime (Nat.prime_iff.mp Nat.prime_two)]
+    rw [hj, Nat.cast_pow, Nat.cast_ofNat, emultiplicity_pow_self_of_prime Int.prime_two]
   rw [Int.two_pow_sub_pow' r h4 ha₂, hval] at hlow
   have hhigh := emultiplicity_lt_iff_not_dvd.mpr hnot
   obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hhigh)
