@@ -39,8 +39,8 @@ of `P`.
   root form.
 * `RootPairing.InvariantForm.comap_toInvariantForm`: the canonical invariant form pulls back to the
   canonical invariant form.
-* `RootPairing.InvariantForm.form_weightMap_pow`: an invariant form preserved by an automorphism is
-  preserved by its powers.
+* `RootPairing.Equiv.bilinForm_weightMap_pow` and `RootPairing.InvariantForm.form_weightMap_pow`: a
+  bilinear form or invariant form preserved by an automorphism is preserved by its powers.
 * `RootPairing.InvariantForm.posDef_comap`, `RootPairing.InvariantForm.posDef_comap_iff`: the
   pullback along a morphism with injective weight map of a positive-definite form is positive
   definite, and along an equivalence the converse holds.
@@ -65,6 +65,22 @@ theorem rootForm_weightMap (f : P.Hom Q) (x y : M) :
   simp only [coroot'_weightMap]
 
 end RootPairing.Hom
+
+namespace RootPairing.Equiv
+
+variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+
+/-- A bilinear form preserved by an automorphism `σ` is preserved by every power of `σ`. -/
+theorem bilinForm_weightMap_pow {σ : P.Aut} {B : LinearMap.BilinForm R M}
+    (hB : ∀ x y, B (σ.weightMap x) (σ.weightMap y) = B x y) (n : ℕ) (x y : M) :
+    B ((σ ^ n).weightMap x) ((σ ^ n).weightMap y) = B x y := by
+  rw [weightMap_pow]
+  induction n with
+  | zero => simp
+  | succ n ih => simp only [pow_succ', mul_apply_eq_comp, hB, ih]
+
+end RootPairing.Equiv
 
 namespace RootPairing.InvariantForm
 
@@ -160,11 +176,8 @@ theorem comapEquiv_symm (e : P.Equiv Q) : (comapEquiv e).symm = comapEquiv (Equi
 /-- An invariant form preserved by an automorphism `σ` is preserved by every power of `σ`. -/
 theorem form_weightMap_pow {σ : P.Aut} {B : P.InvariantForm}
     (hB : ∀ x y, B.form (σ.weightMap x) (σ.weightMap y) = B.form x y) (n : ℕ) (x y : M) :
-    B.form ((σ ^ n).weightMap x) ((σ ^ n).weightMap y) = B.form x y := by
-  rw [Equiv.weightMap_pow]
-  induction n with
-  | zero => rw [pow_zero, one_apply_eq_self, one_apply_eq_self]
-  | succ n ih => rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, hB, ih]
+    B.form ((σ ^ n).weightMap x) ((σ ^ n).weightMap y) = B.form x y :=
+  Equiv.bilinForm_weightMap_pow hB n x y
 
 section Ordered
 
