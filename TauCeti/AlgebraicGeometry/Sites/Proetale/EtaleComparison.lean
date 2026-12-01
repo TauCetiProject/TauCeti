@@ -41,7 +41,8 @@ along the inclusion and pro-étale sheafification exist.
 * `AlgebraicGeometry.Scheme.toProEt`: the inclusion `X.Etale ⥤ X.ProEt`, fully faithful
   (`AlgebraicGeometry.Scheme.toProEtFullyFaithful`), with `toProEt_comp_forget`.
 * `AlgebraicGeometry.Scheme.preservesFiniteLimits_toProEt` and
-  `AlgebraicGeometry.Scheme.isContinuous_toProEt`: the inclusion is a morphism of sites.
+  `AlgebraicGeometry.Scheme.isContinuous_toProEt`: the inclusion is a morphism of sites; it is
+  final (`AlgebraicGeometry.Scheme.final_toProEt`).
 * `AlgebraicGeometry.Scheme.proetalePushforward`, `AlgebraicGeometry.Scheme.proetalePullback`,
   `AlgebraicGeometry.Scheme.proetaleAdjunction`: the direct and inverse images of `ν`.
 * `AlgebraicGeometry.Scheme.preservesFiniteLimits_proetalePullback`: left exactness of `ν^*`
@@ -107,6 +108,11 @@ instance preservesFiniteLimits_toProEt : PreservesFiniteLimits (toProEt X) :=
 
 instance : RepresentablyFlat (toProEt X) :=
   flat_of_preservesFiniteLimits _
+
+/-- The inclusion of the small étale site into the small pro-étale site is final, as it is
+representably flat. -/
+instance final_toProEt : (toProEt X).Final :=
+  final_of_representablyFlat _
 
 /-- The small pro-étale topology is restricted from the big pro-étale topology on `X`-schemes
 along the forgetful functor. -/

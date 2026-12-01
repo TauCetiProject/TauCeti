@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
-import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
-import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
 import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 import TauCeti.Analysis.Normed.Operator.Compact.Pi
 import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Lp
@@ -36,6 +34,11 @@ This file proves compactness statements for the inclusions between these spaces.
   (`isCompactOperator_besselPotentialInclusion_comp_besselPotentialSobolevEmbedding`).
   In other words, for `p ≤ q` the inclusion of `H^{s + δ, p}` into `H^{r, q}` is compact as soon
   as the loss of order `s + δ - r` exceeds `n (1 / p - 1 / q)`.
+* **Lower exponents.** For `1 < q ≤ p < ∞` and `r < s`, the inclusion `H^{s,p} ⊆ H^{s,q}`
+  (`TauCeti.SquareChartPartition.besselPotentialExponentInclusion`) followed by the inclusion
+  `H^{s,q} ⊆ H^{r,q}` is compact
+  (`isCompactOperator_besselPotentialInclusion_comp_besselPotentialExponentInclusion`). So for
+  `q ≤ p` every loss of order `s - r > 0` gives a compact inclusion of `H^{s,p}` into `H^{r,q}`.
 
 An element of `H^{s,p}` is the tuple of the localizations `χᵢ Tᵢⱼ` of a functional `T`, and the
 localization in the `i`-th chart is supported in the compact set `A.chartSupport i`. A Schwartz
@@ -46,11 +49,8 @@ which is compact by the Euclidean Rellich theorem for a common compact support
 (`BesselPotentialSpace.isCompactOperator_inclusion_comp_smulLeftCLMOfOneLt`). A map into the finite
 product of copies of `H^{r,p}(E, ℂ)` with compact components is compact, and so is its
 corestriction to the closed subspace `H^{r,p}`. The Rellich–Kondrachov theorem follows by applying
-this at the exponent `q`, after the Sobolev embedding.
-
-The case `q < p` on a compact base, where every loss of order `s - r > 0` gives a compact map
-`H^{s,p} → H^{r,q}`, is not treated here: it needs the inclusion `H^{s,p} ⊆ H^{s,q}` for a common
-compact support, which is not available for the Euclidean spaces.
+this at the exponent `q`, after the Sobolev embedding, and the compactness for lower exponents by
+applying it at the exponent `q`, after the inclusion `H^{s,p} ⊆ H^{s,q}`.
 
 ## Main results
 
@@ -60,6 +60,8 @@ compact support, which is not available for the Euclidean spaces.
   Ehrling's inequality.
 * `isCompactOperator_besselPotentialInclusion_comp_besselPotentialSobolevEmbedding`: the
   Rellich–Kondrachov theorem `H^{s + δ, p} ⊆ H^{r, q}` for `1 < p` and `r < s`.
+* `isCompactOperator_besselPotentialInclusion_comp_besselPotentialExponentInclusion`: the compact
+  inclusion `H^{s,p} ⊆ H^{r,q}` for `1 < q ≤ p < ∞` and `r < s`.
 
 ## References
 
@@ -103,9 +105,8 @@ theorem smulLeftCLMOfOneLt_apply_of_eqOn_one {s : ℝ} {p : ℝ≥0∞}
     BesselPotentialSpace.smulLeftCLMOfOneLt hp hp_top φ (u.val (i, j)) = u.val (i, j) :=
   BesselPotentialSpace.ext <| by
     rw [BesselPotentialSpace.toDistr_smulLeftCLMOfOneLt,
-      ← A.localization_besselPotentialToDistribution u (i, j), localization_apply]
-    exact Distribution.smulLeftCLM_cutoffTempered_of_eqOn_one _ _ φ.hasTemperateGrowth
-      (hφ.mono (A.tsupport_chartCutoff_subset i))
+      ← A.localization_besselPotentialToDistribution u (i, j)]
+    exact A.smulLeftCLM_localization_of_eqOn_one φ.hasTemperateGrowth hφ j _
 
 /-- **The Rellich theorem.** For `1 < p < ∞` and real orders `r < s`, the inclusion
 `H^{s,p} ⊆ H^{r,p}` of the Bessel-potential spaces of a square chart partition is a compact
@@ -114,11 +115,7 @@ theorem isCompactOperator_besselPotentialInclusion {p : ℝ≥0∞} [Fact (1 ≤
     (hp_top : p ≠ (∞ : ℝ≥0∞)) {r s : ℝ} (h : r < s) :
     IsCompactOperator (A.besselPotentialInclusion (p := p) h.le) := by
   -- A Schwartz function `φ` equal to `1` on the finitely many compact chart supports.
-  obtain ⟨φ, -, -, hφ1⟩ :=
-    (isCompact_iUnion fun i ↦ (A.chartSupport i).isCompact).exists_schwartzMap_cutoff isOpen_univ
-      (subset_univ _)
-  have hφ (i : ι) : EqOn φ 1 (A.chartSupport i) := fun y hy ↦
-    hφ1.self_of_nhdsSet y (mem_iUnion_of_mem i hy)
+  obtain ⟨φ, hφ⟩ := A.exists_schwartzMap_eqOn_one_chartSupport
   -- In every component, the inclusion is `w ↦ φ w`, which is compact from `H^{s,p}` to
   -- `H^{r,p}`; so it is compact into the product, and then into the closed subspace.
   have hg : IsCompactOperator fun u : A.besselPotentialSpace s p ↦
@@ -172,6 +169,16 @@ theorem isCompactOperator_besselPotentialInclusion_comp_besselPotentialSobolevEm
     have : (p : ℝ) ≤ q := (inv_le_inv₀ (by linarith) (by linarith)).1 hpq'
     exact_mod_cast hp'.trans_le this
   exact (A.isCompactOperator_besselPotentialInclusion hq ENNReal.coe_ne_top h).comp_clm _
+
+/-- **Compactness for lower exponents.** For `1 < q ≤ p < ∞` and real orders `r < s`, the
+inclusion `H^{s,p} ⊆ H^{s,q}` of the Bessel-potential spaces of a square chart partition, followed
+by the inclusion `H^{s,q} ⊆ H^{r,q}`, is a compact operator. -/
+theorem isCompactOperator_besselPotentialInclusion_comp_besselPotentialExponentInclusion
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (hqp : q ≤ p) {r s : ℝ} (h : r < s) :
+    IsCompactOperator
+      (A.besselPotentialInclusion h.le ∘L A.besselPotentialExponentInclusion s hq hp_top hqp) :=
+  (A.isCompactOperator_besselPotentialInclusion hq (ne_top_of_le_ne_top hp_top hqp) h).comp_clm _
 
 end SquareChartPartition
 

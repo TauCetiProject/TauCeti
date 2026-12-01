@@ -14,6 +14,12 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 
 The stabilizer of a marked set acts on the marked points and restricts to
 homeomorphisms of their complement.
+
+## Main declarations
+
+* `TauCeti.homeomorphPreservingSet`: the subgroup of homeomorphisms preserving a marked set.
+* `TauCeti.restrictComplHomeomorph`: the restriction to the complement of the marked set.
+* `TauCeti.markedSetPerm`: the induced permutation of the marked set.
 -/
 
 public section
@@ -40,7 +46,8 @@ theorem mem_homeomorphPreservingSet {f : X ≃ₜ X} :
     f ∈ homeomorphPreservingSet P ↔ f '' P = P := by
   simp only [homeomorphPreservingSet, MulAction.mem_stabilizer_iff, Homeomorph.smul_set_eq_image]
 
-private theorem preimage_eq_of_mem_homeomorphPreservingSet (f : homeomorphPreservingSet P) :
+/-- A homeomorphism preserving the marked set pulls it back to itself. -/
+theorem preimage_eq_of_mem_homeomorphPreservingSet (f : homeomorphPreservingSet P) :
     (f.val : X → X) ⁻¹' P = P := by
   calc
     _ = f.val ⁻¹' (f.val '' P) :=
@@ -69,5 +76,12 @@ theorem coe_markedSetPerm_apply (f : homeomorphPreservingSet P) (x : P) :
     (markedSetPerm P f x : X) = (f.val : X → X) x := by
   simp only [markedSetPerm, MulAction.toPermHom_apply, MulAction.toPerm_apply,
     SMul.smul_stabilizer_def, Homeomorph.smul_def]
+
+/-- A marked homeomorphism induces the identity permutation exactly when it fixes each mark. -/
+@[simp]
+theorem markedSetPerm_eq_one_iff (f : homeomorphPreservingSet P) :
+    markedSetPerm P f = 1 ↔ ∀ x ∈ P, f.val x = x := by
+  simp only [Equiv.ext_iff, Equiv.Perm.one_apply, ← Subtype.coe_inj, coe_markedSetPerm_apply,
+    Subtype.forall]
 
 end TauCeti

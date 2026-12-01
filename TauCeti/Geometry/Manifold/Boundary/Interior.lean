@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Invariance
-public import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic

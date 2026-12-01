@@ -58,6 +58,19 @@ def chernPolynomial {R : Type*} [Semiring R] {a : ℕ} (c : Fin a → R) : Polyn
   | zero => simp
   | succ i => simp [chernPolynomial_coeff_eq_zero _ (Nat.succ_pos i), Polynomial.coeff_one]
 
+/-- A family of vanishing positive Chern classes has total Chern polynomial one. -/
+@[simp] theorem chernPolynomial_zero {R : Type*} [Semiring R] (a : ℕ) :
+    chernPolynomial (fun _ : Fin a ↦ (0 : R)) = 1 := by
+  ext n
+  cases n with
+  | zero => simp
+  | succ n =>
+    by_cases hn : n < a
+    · simp only [chernPolynomial_coeff_succ _ ⟨n, hn⟩, Polynomial.coeff_one,
+        Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte]
+    · simp only [chernPolynomial_coeff_eq_zero _ (by omega : a < n + 1),
+        Polynomial.coeff_one, Nat.add_eq_zero_iff, Nat.one_ne_zero, and_false, ↓reduceIte]
+
 /-- A total Chern polynomial has degree at most the length of its coefficient family. -/
 theorem natDegree_chernPolynomial_le {R : Type*} [Semiring R] {a : ℕ}
     (c : Fin a → R) : (chernPolynomial c).natDegree ≤ a := by

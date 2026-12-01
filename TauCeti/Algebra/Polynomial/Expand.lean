@@ -11,7 +11,10 @@ public import Mathlib.Algebra.Polynomial.HasseDeriv
 import Mathlib.Data.ZMod.Basic
 
 /-!
-# Hasse derivatives of expanded polynomials in prime characteristic
+# Support and Hasse derivatives of expanded polynomials
+
+`Polynomial.support_expand` identifies the support of a positive expansion by reindexing
+the support of the original polynomial, using Mathlib's coefficient formulas.
 
 In exponential characteristic `p`, the Hasse derivatives of `g(X^(p^e))` vanish
 at every order not divisible by `p^e`. Consequently Hasse differentiation of order below
@@ -37,6 +40,20 @@ and `Polynomial.hasseDeriv` throughout.
 public section
 
 namespace Polynomial
+
+/-- Substituting `X ^ m` for `X` with `0 < m` multiplies the support indices by `m`. -/
+theorem support_expand {R : Type*} [CommSemiring R] (P : R[X]) {m : ℕ} (hm : 0 < m) :
+    (expand R m P).support = P.support.map ⟨fun i ↦ m * i, mul_right_injective₀ hm.ne'⟩ := by
+  ext k
+  rcases em (m ∣ k) with ⟨i, rfl⟩ | hk
+  · rw [mem_support_iff, coeff_expand_mul' hm, ← mem_support_iff]
+    exact (Finset.mem_map' _).symm
+  · refine iff_of_false ?_ ?_
+    · rw [mem_support_iff, coeff_expand hm, ite_eq_right hk]
+      exact fun hne ↦ hne rfl
+    · intro hk'
+      obtain ⟨i, -, hi⟩ := Finset.mem_map.mp hk'
+      exact hk ⟨i, hi.symm⟩
 
 variable {R : Type*} [CommSemiring R] {p : ℕ} [ExpChar R p]
 

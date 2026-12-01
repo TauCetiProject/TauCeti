@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.Quiver.Reorient
+public import TauCeti.Combinatorics.Quiver.UnderlyingGraph
 public import TauCeti.Combinatorics.SimpleGraph.AdditiveFunction
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Basic
@@ -38,6 +39,8 @@ one convenient witness that every graph admits an orientation.
 * `TauCeti.DoubledQuiver.OrientedQuiver`: the quiver of the chosen darts.
 * `TauCeti.DoubledQuiver.OrientedQuiver.homEquiv`: its arrows over a pair of graph vertices are
   exactly the adjacency proofs whose dart the orientation selects.
+* `TauCeti.DoubledQuiver.OrientedQuiver.underlyingGraphIso`: the graph underlying the oriented
+  quiver is the graph itself.
 * `TauCeti.DoubledQuiver.OrientedQuiver.map`: a graph homomorphism that sends chosen darts to
   chosen darts maps one oriented quiver to the other. It is functorial (`map_id`, `map_comp`) and
   commutes with `forget` (`map_comp_forget`).
@@ -247,6 +250,34 @@ theorem exists_eq_arrow {i j : V} (e : vertex G o i ⟶ vertex G o j) :
     ∃ (h : G.Adj i j) (ho : (⟨(i, j), h⟩ : G.Dart) ∈ o), e = arrow G o h ho :=
   ⟨(homEquiv G o i j e).val, (homEquiv G o i j e).property, Subsingleton.elim _ _⟩
 
+/-- Two vertices are adjacent in the graph underlying an oriented quiver exactly when they are
+adjacent in the graph: one of the two darts over each edge is chosen. -/
+@[simp high]
+theorem underlyingGraph_adj_vertex {i j : V} :
+    (Quiver.underlyingGraph (OrientedQuiver G o)).Adj (vertex G o i) (vertex G o j) ↔
+      G.Adj i j := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Quiver.underlyingGraph_adj.mpr ⟨?_, ?_⟩⟩
+  · obtain ⟨-, e | e⟩ := Quiver.underlyingGraph_adj.mp h
+    · exact (exists_eq_arrow G o e.some).1
+    · exact (exists_eq_arrow G o e.some).1.symm
+  · simpa [← vertexEquiv_apply] using h.ne
+  · by_cases ho : (⟨(i, j), h⟩ : G.Dart) ∈ o
+    · exact .inl ⟨arrow G o h ho⟩
+    · exact .inr ⟨arrow G o h.symm ((o.symm_mem_iff_notMem _).2 ho)⟩
+
+/-- The graph underlying the oriented quiver of an orientation of `G` is `G`. -/
+def underlyingGraphIso : G ≃g Quiver.underlyingGraph (OrientedQuiver G o) where
+  toEquiv := vertexEquiv G o
+  map_rel_iff' := underlyingGraph_adj_vertex G o
+
+@[simp]
+theorem underlyingGraphIso_apply (i : V) : underlyingGraphIso G o i = vertex G o i :=
+  (rfl)
+
+@[simp]
+theorem underlyingGraphIso_symm_vertex (i : V) : (underlyingGraphIso G o).symm (vertex G o i) = i :=
+  vertexEquiv_symm_vertex G o i
+
 /-- For the linear-order orientation, there is one arrow from `i` to `j` exactly when `i < j`
 and the vertices are adjacent. -/
 -- Keep `Nat.card` so this statement does not depend on a choice of finiteness enumeration.
@@ -356,11 +387,12 @@ theorem sum_card_hom_add_card_hom_mul [Fintype V] [DecidableRel G.Adj] {S : Type
   simp only [vertexEquiv_apply, vertexEquiv_symm_vertex, hc j]
 
 /-- **A positive superadditive weight on an oriented graph excludes isolated vertices.** Let `δ`
-be a weight on the vertices of an orientation of a finite simple graph over an ordered
-semiring, positive at every vertex, with `2 δ_i ≤ ∑_j (#(i ⟶ j) + #(j ⟶ i)) δ_j` at every
-vertex of the oriented quiver. Then every vertex of the graph has a neighbour. -/
+be a weight on the vertices of an orientation of a finite simple graph, valued in a
+non-associative semiring whose addition is ordered, positive at every vertex, with
+`2 δ_i ≤ ∑_j (#(i ⟶ j) + #(j ⟶ i)) δ_j` at every vertex of the oriented quiver. Then every vertex
+of the graph has a neighbour. -/
 theorem exists_adj_of_pos_two_mul_le_sum [Finite V]
-    {S : Type*} [Semiring S] [PartialOrder S] [IsOrderedRing S]
+    {S : Type*} [NonAssocSemiring S] [PartialOrder S] [IsOrderedAddMonoid S]
     (δ : OrientedQuiver G o → S) (hδ : ∀ i, 0 < δ i)
     (hδle : ∀ i, 2 * δ i ≤
       ∑ j, ((Fintype.card (i ⟶ j) + Fintype.card (j ⟶ i) : ℕ) : S) * δ j)

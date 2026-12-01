@@ -25,6 +25,7 @@ manifold-derivative API and the derivatives of extended charts.
 * `HasMFDerivAt.iterate`: the chain rule for iterates at a fixed point, `d(f^[n])_x = (df_x) ^ n`.
 * `TauCeti.mdifferentiableAt_iterate`: if `f` is differentiable at the first `n` points of the
   orbit of `x`, then `f^[n]` is differentiable at `x`.
+* `TauCeti.surjective_mfderiv_id`: the identity map has surjective differential.
 * `TauCeti.mfderiv_injective_of_leftInverse`: a map with a left inverse differentiable along its
   image has injective derivative.
 * `TauCeti.mfderiv_apply_mfderiv_of_eventuallyEq_comp`: if `Φ ∘ Ψ = κ` near `x`, then `dΦ` takes
@@ -109,6 +110,11 @@ theorem mdifferentiableAt_iterate {f : M → M} {n : ℕ}
   | succ n ih =>
     rw [Function.iterate_succ']
     exact (hf n n.lt_succ_self).comp x (ih fun m hm ↦ hf m (hm.trans n.lt_succ_self))
+
+/-- The identity map of a manifold has surjective differential at every point. -/
+theorem surjective_mfderiv_id : Function.Surjective (mfderiv I I (@id M) x) := by
+  rw [mfderiv_id]
+  exact Function.surjective_id
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
   {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N] in

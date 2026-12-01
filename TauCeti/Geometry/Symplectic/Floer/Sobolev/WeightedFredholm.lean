@@ -331,7 +331,7 @@ private theorem isFredholm_jetOperator_firstOrderJetCoeff_of_frame {Φ : ℝ × 
     rw [h, sub_self]
     exact ContinuousLinearMap.opNorm_le_bound _ hε.le fun v ↦ by
       simpa using mul_nonneg hε.le (norm_nonneg v)
-  exact isFredholm_jetOperator_comp_subtypeL_of_isInvertible
+  exact isFredholm_jetOperator_comp_subtypeL_of_isInvertible ENNReal.ofNat_ne_top
     (Mneg := Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
       fun t : ℝ ↦ Tm t)
     (Mpos := Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)

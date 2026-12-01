@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
 public import Mathlib.Analysis.Calculus.DSlope
+import TauCeti.Analysis.Calculus.DSlope.Basic
 
 /-!
 # Dixon's `h₁` and `h₂` functions and their defining identity
@@ -79,7 +80,9 @@ private theorem dslope_integrand_eq {f : ℂ → ℂ} {γ : ℝ → ℂ} {a b : 
     (hoff : ∀ t ∈ uIcc a b, γ t ≠ w) :
     ∀ t ∈ uIcc a b, dslope f w (γ t) * deriv γ t =
       f (γ t) / (γ t - w) * deriv γ t - f w / (γ t - w) * deriv γ t := fun t ht ↦ by
-  rw [dslope_of_ne _ (hoff t ht), slope_def_field]; ring
+  have h := sub_inv_smul_eq_dslope_add_sub_inv_smul f (hoff t ht)
+  simp only [smul_eq_mul] at h
+  linear_combination (-deriv γ t) * h
 
 /-- The `f w`-weighted term of the split integrand as a constant times the index integrand. -/
 private theorem fw_div_eq (f : ℂ → ℂ) (γ : ℝ → ℂ) (w : ℂ) :

@@ -60,8 +60,8 @@ theorem henselianRing_map_iff_of_isUniversalHomeomorphism
   refine ⟨fun hR ↦ ?_, fun _ ↦ inferInstance⟩
   refine TauCeti.henselianRing_of_forall_exists_isIdempotentElem_adjoinRoot ?_ fun f hf s hs ↦ ?_
   · -- Every maximal ideal of `B` is the contraction of a maximal ideal of `R`.
-    rw [← jacobson_bot]
-    refine le_sInf fun m ⟨_, hm⟩ ↦ ?_
+    rw [Ring.jacobson_eq_sInf_isMaximal]
+    refine le_sInf fun m (hm : m.IsMaximal) ↦ ?_
     obtain ⟨q, hq⟩ := hsurj ⟨m, hm.isPrime⟩
     have hqm : q.asIdeal.comap (algebraMap B R) = m := congrArg PrimeSpectrum.asIdeal hq
     have : q.asIdeal.IsMaximal :=

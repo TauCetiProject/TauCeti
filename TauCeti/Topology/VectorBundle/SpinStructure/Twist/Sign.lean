@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.MulSign
-public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Extension.FiberProd
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist
 public import TauCeti.Topology.VectorBundle.SpinStructure.Orientation
 
@@ -89,12 +88,6 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {V : X → Type}
 /-- The cyclic group of order two, the kernel `{1, -1}` of `Spin(n) → SO(n)`. -/
 local notation "C₂" => Multiplicative (ZMod 2)
 
-/-- The vector action `Spin(n) → SO(n) ⊆ GL(ℝⁿ)` along which Spin structures lift the
-orthonormal frame bundle. -/
-local notation "ρS" => MonoidHom.comp
-  (Subgroup.subtype (QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)))
-  (spinToSpecialOrthogonal (realCliffordForm n 0))
-
 /-- The vector action of `Spin(n)` preserves the Euclidean norm of `ℝⁿ`. -/
 local notation "hn" => fun g v ↦
   CliffordAlgebra.norm_toLp_specialOrthogonalGroup_realCliffordForm_apply n
@@ -161,26 +154,6 @@ private noncomputable def untwist (x : X)
     (z : ((s.fiberProd C₂ L).fiberProd C₂ L).P x) : s.P x :=
   op ((realCliffordSpinDoubleCoverZero n).inl (division C₂ z.fst.snd z.snd)) • z.fst.fst
 
-/-- Multiplication by the central signs on the first factor lifts the double first projection
-along the vector action. -/
-private theorem comp_fst_comp_prodMap_eq :
-    (MonoidHom.comp ρS (MonoidHom.fst _ C₂)).comp
-        ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂)) =
-      (MonoidHom.comp ρS (MonoidHom.fst _ C₂)).comp (MonoidHom.fst _ C₂) :=
-  MonoidHom.ext fun g ↦ DFunLike.congr_fun
-    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) g.1
-
-/-- Multiplication by the central signs, applied twice, lifts the double first projection along
-the vector action. -/
-private theorem comp_comp_prodMap_eq :
-    MonoidHom.comp ρS ((realCliffordSpinMulSign n).comp
-        ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂))) =
-      (MonoidHom.comp ρS (MonoidHom.fst _ C₂)).comp (MonoidHom.fst _ C₂) :=
-  MonoidHom.ext fun g ↦
-    (DFunLike.congr_fun (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n)
-      ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂) g)).trans
-    (DFunLike.congr_fun (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) g.1)
-
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F V] [VectorBundle ℝ F V] in
 private theorem untwist_smul (x : X) (z : ((s.fiberProd C₂ L).fiberProd C₂ L).P x)
     (g : (realCliffordSpinGroupZero n × C₂) × C₂) :
@@ -222,23 +195,10 @@ private theorem continuous_untwist :
 `l' = l • ε` (`TauCeti.SpinStructure.twistTwistEquiv_toEquiv_inl`). It holds because every sign
 squares to one. -/
 noncomputable def twistTwistEquiv : ((s.twist L).twist L).Equiv s :=
-  (((s.fiberProd C₂ L).extendFiberProdEquiv L (realCliffordSpinMulSign n)
-      (continuous_realCliffordSpinMulSign n)
-      (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc).symm.extend
-    (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc).trans <|
-  (((s.fiberProd C₂ L).fiberProd C₂ L).extendCompEquiv
-    (ρ' := MonoidHom.comp ρS (MonoidHom.fst _ C₂))
-    ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂))
-    ((continuous_realCliffordSpinMulSign n).prodMap continuous_id)
-    comp_fst_comp_prodMap_eq (fun k v ↦ hn k.1 v) (fun v ↦ (hc v).comp continuous_fst)
-    (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc).symm.trans <|
-  ((s.fiberProd C₂ L).fiberProd C₂ L).extendEquivOfEquivariant
-    ((realCliffordSpinMulSign n).comp ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂)))
-    ((continuous_realCliffordSpinMulSign n).comp
-      ((continuous_realCliffordSpinMulSign n).prodMap continuous_id))
-    comp_comp_prodMap_eq hn hc s (untwist s) (untwist_smul s) (continuous_untwist s)
+  s.twistTwistEquivOfEquivariant (realCliffordSpinMulSign n)
+    (continuous_realCliffordSpinMulSign n)
+    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc s (untwist s)
+    (untwist_smul s) (continuous_untwist s)
     (fun x _ ↦ s.toFrame_smul_of_map_eq_one (by simp) x _)
 
 /-- The untwisting equivalence `(s.twist L).twist L ≃ s` sends `[([(p, l), 1], l'), 1]` to
@@ -251,22 +211,8 @@ theorem twistTwistEquiv_toEquiv_inl (x : X) (p : s.P x) (l l' : L x) :
           (FiberProd.mk (Extend.inl (realCliffordSpinMulSign n)
             (continuous_realCliffordSpinMulSign n) (P := (s.fiberProd C₂ L).P)
             (FiberProd.mk p l)) l')) =
-      op ((realCliffordSpinDoubleCoverZero n).inl (division C₂ l l')) • p := by
-  -- `rw` and `simp` cannot see through the fibres of the iterated twist, so the values of the
-  -- three equivalences composed in `twistTwistEquiv` are computed one at a time and chained by
-  -- `TauCeti.OrthonormalFrameLift.Equiv.trans_toEquiv_apply_of_eq` and
-  -- `TauCeti.OrthonormalFrameLift.Equiv.symm_toEquiv_apply_of_eq`.
-  unfold twistTwistEquiv
-  apply Equiv.trans_toEquiv_apply_of_eq
-  · exact (Equiv.extend_toEquiv_inl _ _ _ _ _ _ x _).trans
-      (congrArg _ (Equiv.symm_toEquiv_apply_of_eq _
-        ((s.fiberProd C₂ L).extendFiberProdEquiv_toEquiv_inl L (realCliffordSpinMulSign n)
-          (continuous_realCliffordSpinMulSign n)
-          (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc x
-          (FiberProd.mk p l) l')))
-  apply Equiv.trans_toEquiv_apply_of_eq
-  · exact Equiv.symm_toEquiv_apply_of_eq _ (extendCompEquiv_toEquiv_inl ..)
-  · exact extendEquivOfEquivariant_toEquiv_inl ..
+      op ((realCliffordSpinDoubleCoverZero n).inl (division C₂ l l')) • p :=
+  twistTwistEquivOfEquivariant_toEquiv_inl ..
 
 end SpinStructure
 

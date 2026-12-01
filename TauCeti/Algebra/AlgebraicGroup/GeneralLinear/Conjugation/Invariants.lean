@@ -68,6 +68,15 @@ namespace TauCeti.GeneralLinear
 
 universe u
 
+/-- At a point `x` of `GLₙ`, the coefficient of the characteristic polynomial of the generic matrix
+is that coefficient of the characteristic polynomial of the matrix of `x`. -/
+@[simp]
+theorem ofConv_charpoly_coeff_genericMatrix {R : Type u} [CommRing R] {n : ℕ} {A : Type*}
+    [CommRing A] [Algebra R A] (x : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) (k : ℕ) :
+    x.ofConv ((genericMatrix R n).charpoly.coeff k) =
+      ((genericMatrix R n).map x.ofConv).charpoly.coeff k := by
+  rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map, AlgHom.coe_toRingHom]
+
 variable (R : Type u) [CommRing R] (n : ℕ)
 
 /-- **The characteristic polynomial is a class function.** Every coefficient of the characteristic
@@ -77,9 +86,8 @@ theorem charpoly_coeff_genericMatrix_mem_conjugationInvariants (i : ℕ) :
       HopfAlgebra.conjugationInvariants R (coordinateHopfAlgebra R n) := by
   set H := coordinateHopfAlgebra R n
   have hcoeff (φ : H →ₐ[R] H ⊗[R] H) :
-      φ ((genericMatrix R n).charpoly.coeff i) = ((genericMatrix R n).map φ).charpoly.coeff i := by
-    have := congrArg (·.coeff i) (Matrix.charpoly_map (genericMatrix R n) φ.toRingHom)
-    simpa [Polynomial.coeff_map] using this.symm
+      φ ((genericMatrix R n).charpoly.coeff i) = ((genericMatrix R n).map φ).charpoly.coeff i :=
+    ofConv_charpoly_coeff_genericMatrix (toConv φ) i
   -- The conjugation coaction sends the generic matrix `X` to `g⁻¹ X g`, where `X` and `g` are the
   -- universal points of the left and right factors.
   let g := pointToGeneralLinear n (toConv (Algebra.TensorProduct.includeRight : H →ₐ[R] H ⊗[R] H))
@@ -118,6 +126,17 @@ theorem isUnit_charpolyCoeffInvariant_zero : IsUnit (charpolyCoeffInvariant R n 
     rw [Matrix.det_eq_sign_charpoly_coeff] at h
     exact isUnit_of_mul_isUnit_right h
   exact HopfAlgebra.isUnit_conjugationInvariants_iff.2 hu
+
+/-- **Points with the same image in `Conj_{GLₙ}` have the same characteristic polynomial.** If two
+points of `GLₙ` agree on the conjugation invariants, their matrices have the same characteristic
+polynomial, since its coefficients are invariants. -/
+theorem charpoly_eq_of_comp_val_eq {R : Type u} [CommRing R] {n : ℕ} {A : Type*} [CommRing A]
+    [Algebra R A] {x y : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)}
+    (h : x.ofConv.comp (HopfAlgebra.conjugationInvariants R (coordinateHopfAlgebra R n)).val =
+      y.ofConv.comp (HopfAlgebra.conjugationInvariants R (coordinateHopfAlgebra R n)).val) :
+    ((genericMatrix R n).map x.ofConv).charpoly = ((genericMatrix R n).map y.ofConv).charpoly := by
+  ext k
+  simpa using AlgHom.congr_fun h (charpolyCoeffInvariant R n k)
 
 variable [NeZero n]
 

@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Counting.Scattered.SentenceSplits
-public import TauCeti.ModelTheory.Counting.Scattered.Spectrum
 public import TauCeti.ModelTheory.Counting.Scattered.Vaught
 import TauCeti.ModelTheory.Counting.Scattered.AnalyticSplits
 import TauCeti.ModelTheory.RelationalConfiguration.Saturation
+import TauCeti.ModelTheory.RelationalConfiguration.Sentence.Spectrum
 
 /-!
 # Minimally uncountable sentences and the Harnik–Makkai reduction
@@ -336,9 +336,9 @@ theorem minimallyUncountable_iff {φ : L.Sentenceω} :
       ¬ Countable (Quotient (isoSetoidOn ℕ φ)) ∧
         ∀ θ : L.Sentenceω,
           Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ))) ∨
-            Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ.not))) := by
-  simp only [MinimallyUncountable, MinimallyUncountableOn, isoSetoidOn,
-    Setoid.countable_quotient_comap_val_iff, modelsOf_inf, modelsOf_not, sdiff_eq]
+            Countable (Quotient (isoSetoidOn ℕ (φ ⊓ θ.not))) :=
+  and_congr (not_congr (countable_quotient_isoSetoidOn_iff φ).symm)
+    (forall_congr' fun θ => (countable_quotient_isoSetoidOn_inf_or_inf_not_iff φ θ).symm)
 
 /-- Conjoining `infiniteSentence` does not change minimal uncountability on `ℕ`. -/
 @[simp]

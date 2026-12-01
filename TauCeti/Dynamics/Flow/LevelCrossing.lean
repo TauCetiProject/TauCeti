@@ -14,21 +14,24 @@ import Mathlib.Topology.Order.IntermediateValue
 /-!
 # Level slices of connecting orbits
 
-Let `φ` be a real flow on a topological space `X` and `f : X → ℝ` a function that is continuous
-on the connecting set `C = Wᵘ(p) ∩ Wˢ(q)` and strictly decreasing along every orbit in `C`, as a
-Morse function is along the trajectories of its negative gradient or of an adapted
-pseudo-gradient. If every orbit of `C` meets the level `{f = c}`, it meets it exactly once, at the
-time `Flow.levelCrossingTime φ f c x`, and this time depends continuously on the point of `C`.
-When `f` is continuous along the orbits and at `p` and `q`, every level strictly between `f q`
-and `f p` is met (`Flow.exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet`).
+Let `φ` be a real flow on a topological space `X`, `S` a set invariant under `φ` and `f : X → ℝ` a
+function that is continuous on `S` and strictly decreasing along every orbit in `S`, as a Morse
+function is along the trajectories of its negative gradient or of an adapted pseudo-gradient. The
+main example is the connecting set `S = Wᵘ(p) ∩ Wˢ(q)`; unions of such sets, the trajectories
+between two critical submanifolds of a Morse–Bott function, are another. If every orbit of `S`
+meets the level `{f = c}`, it meets it exactly once, at the time `Flow.levelCrossingTime φ f c x`,
+and this time depends continuously on the point of `S`. When `f` is continuous along the orbits and
+at `p` and `q`, every level strictly between `f q` and `f p` is met by the orbits of
+`Wᵘ(p) ∩ Wˢ(q)` (`Flow.exists_apply_flow_eq_of_mem_unstableSet_inter_stableSet`).
 
-The crossing time is a global time coordinate on `C`, so:
+The crossing time is a global time coordinate on `S`, so:
 
-* `C` is the product of `ℝ` with the level slice `C ∩ {f = c}`, the flow acting by translation
-  of the first factor (`Flow.connectingHomeomorphProdLevelSlice`);
-* the action of time translation on `C` is proper (`Flow.isProperMap_restrict_pair`);
-* the space of unparametrized connecting orbits, the quotient of `C` by time translation, is
-  homeomorphic to the level slice (`Flow.orbitQuotientHomeomorphLevelSlice`);
+* `S` is the product of `ℝ` with the level slice `S ∩ {f = c}`, the flow acting by translation
+  of the first factor (`Flow.homeomorphProdLevelSlice`);
+* the action of time translation on `S` is proper (`Flow.isProperMap_restrict_pair`);
+* the space of unparametrized orbits in `S`, the quotient of `S` by time translation
+  (`Flow.orbitRelOn`), is homeomorphic to the level slice
+  (`Flow.orbitQuotientHomeomorphLevelSlice`);
 * the level slices at two such levels are homeomorphic by following the flow
   (`Flow.levelSliceHomeomorph`).
 
@@ -39,17 +42,18 @@ level. They use neither smoothness nor transversality.
 ## Main definitions
 
 * `Flow.levelCrossingTime`: the time at which an orbit meets a level.
-* `Flow.connectingHomeomorphProdLevelSlice`: `C ≃ₜ ℝ × (C ∩ {f = c})`.
-* `Flow.orbitQuotientHomeomorphLevelSlice`: the orbit quotient of `C` is homeomorphic to
-  `C ∩ {f = c}`.
-* `Flow.levelSliceHomeomorph`: `C ∩ {f = c} ≃ₜ C ∩ {f = c'}`.
+* `Flow.homeomorphProdLevelSlice`: `S ≃ₜ ℝ × (S ∩ {f = c})`.
+* `Flow.orbitQuotientHomeomorphLevelSlice`: the orbit quotient of `S` is homeomorphic to
+  `S ∩ {f = c}`.
+* `Flow.levelSliceHomeomorph`: `S ∩ {f = c} ≃ₜ S ∩ {f = c'}`.
 
 ## Main results
 
-* `Flow.continuousOn_levelCrossingTime`: the crossing time is continuous on `C`.
+* `Flow.continuousOn_levelCrossingTime`: the crossing time is continuous on `S`.
+* `Flow.lt_levelCrossingTime_iff`: the orbit lies above the level exactly before the crossing time.
 * `Flow.levelCrossingTime_flow`: flowing for time `t` subtracts `t` from the crossing time.
 * `Flow.flow_levelCrossingTime_flow`: all points of one orbit cross the level at the same point.
-* `Flow.isProperMap_restrict_pair`: time translation on `C` is a proper action.
+* `Flow.isProperMap_restrict_pair`: time translation on `S` is a proper action.
 * `Flow.bijOn_flow_levelCrossingTime`: following the flow is a bijection between two level slices.
 
 ## References
@@ -123,6 +127,14 @@ theorem levelCrossingTime_eq_zero_iff (hanti : StrictAnti fun t ↦ f (φ t x))
     levelCrossingTime φ f c x = 0 ↔ f x = c := by
   rw [eq_comm, eq_levelCrossingTime_iff hanti h, φ.map_zero_apply]
 
+/-- Along an orbit on which `f` is strictly decreasing, the times before the crossing time are those
+at which the orbit lies above the level. -/
+theorem lt_levelCrossingTime_iff (hanti : StrictAnti fun t ↦ f (φ t x))
+    (h : ∃ t, f (φ t x) = c) {t : ℝ} :
+    t < levelCrossingTime φ f c x ↔ c < f (φ t x) := by
+  conv_rhs => rw [← apply_flow_levelCrossingTime h]
+  exact hanti.lt_iff_gt.symm
+
 /-- Flowing a point for time `t` subtracts `t` from its crossing time. -/
 @[simp]
 theorem levelCrossingTime_flow (hanti : StrictAnti fun t ↦ f (φ t x))
@@ -144,23 +156,21 @@ theorem flow_levelCrossingTime_flow {s : ℝ} (hanti : StrictAnti fun t ↦ f (�
   rw [levelCrossingTime_flow hanti ⟨s, hs⟩, ← (eq_levelCrossingTime_iff hanti ⟨s, hs⟩).2 hs,
     ← φ.map_add, sub_add_cancel]
 
-section Connecting
+section InvariantSet
 
-variable (hf : ContinuousOn f (unstableSet φ p ∩ stableSet φ q))
-  (hanti : ∀ x ∈ unstableSet φ p ∩ stableSet φ q, StrictAnti fun t ↦ f (φ t x))
-  (hex : ∀ x ∈ unstableSet φ p ∩ stableSet φ q, ∃ t, f (φ t x) = c)
+variable {S : Set X} (hS : IsInvariant φ S) (hf : ContinuousOn f S)
+  (hanti : ∀ x ∈ S, StrictAnti fun t ↦ f (φ t x)) (hex : ∀ x ∈ S, ∃ t, f (φ t x) = c)
 
-include hf hanti hex in
-/-- **The crossing time is continuous** on the connecting set. -/
-theorem continuousOn_levelCrossingTime :
-    ContinuousOn (levelCrossingTime φ f c) (unstableSet φ p ∩ stableSet φ q) := by
+include hS hf hanti hex in
+/-- **The crossing time is continuous** on an invariant set along whose orbits `f` is continuous and
+strictly decreasing, and each of whose orbits meets the level. -/
+theorem continuousOn_levelCrossingTime : ContinuousOn (levelCrossingTime φ f c) S := by
   rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
   intro x
-  have hvalue (u : ℝ) : Continuous fun y : ↥(unstableSet φ p ∩ stableSet φ q) ↦ f (φ u y.val) :=
+  have hvalue (u : ℝ) : Continuous fun y : ↥S ↦ f (φ u y.val) :=
     hf.comp_continuous (φ.continuous continuous_const continuous_subtypeVal)
-      fun y ↦ isInvariant_unstableSet_inter_stableSet φ p q u y.property
-  have ht (y : ↥(unstableSet φ p ∩ stableSet φ q)) :
-      f (φ (levelCrossingTime φ f c y) y.val) = c :=
+      fun y ↦ hS u y.property
+  have ht (y : ↥S) : f (φ (levelCrossingTime φ f c y) y.val) = c :=
     apply_flow_levelCrossingTime (hex y y.property)
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · -- Before the crossing time of `x` the orbit is above the level, and so are nearby orbits.
@@ -173,34 +183,30 @@ theorem continuousOn_levelCrossingTime :
     by_contra hle
     exact (ht y).symm.trans_le ((hanti y y.property).antitone (not_lt.1 hle)) |>.not_gt hy
 
-/-- The negative crossing time, a time coordinate on the connecting set. -/
-private def connectingTimeCoord (φ : _root_.Flow ℝ X) (f : X → ℝ) (p q : X) (c : ℝ)
-    (x : ↥(unstableSet φ p ∩ stableSet φ q)) : ℝ :=
+/-- The negative crossing time, a time coordinate on the invariant set `S`. -/
+private def levelTimeCoord (φ : _root_.Flow ℝ X) (f : X → ℝ) (S : Set X) (c : ℝ) (x : ↥S) : ℝ :=
   -levelCrossingTime φ f c x
 
-/- Not a `rfl` lemma, so that `simp` does not unfold `connectingTimeCoord` inside the dependent
+/- Not a `rfl` lemma, so that `simp` does not unfold `levelTimeCoord` inside the dependent
 arguments of `Flow.timeSliceHomeomorph`, which would block its projection lemmas. -/
-private theorem connectingTimeCoord_apply (x : ↥(unstableSet φ p ∩ stableSet φ q)) :
-    connectingTimeCoord φ f p q c x = -levelCrossingTime φ f c x := by
-  rw [connectingTimeCoord]
+private theorem levelTimeCoord_apply (x : ↥S) :
+    levelTimeCoord φ f S c x = -levelCrossingTime φ f c x := by
+  rw [levelTimeCoord]
 
-include hf hanti hex in
-private theorem continuous_connectingTimeCoord : Continuous (connectingTimeCoord φ f p q c) :=
-  (continuousOn_iff_continuous_domRestrict.1 (continuousOn_levelCrossingTime hf hanti hex)).neg
+include hS hf hanti hex in
+private theorem continuous_levelTimeCoord : Continuous (levelTimeCoord φ f S c) :=
+  (continuousOn_iff_continuous_domRestrict.1 (continuousOn_levelCrossingTime hS hf hanti hex)).neg
 
-include hanti hex in
-private theorem connectingTimeCoord_flow (t : ℝ) (x : ↥(unstableSet φ p ∩ stableSet φ q)) :
-    connectingTimeCoord φ f p q c
-        ((φ.restrict (isInvariant_unstableSet_inter_stableSet φ p q)) t x) =
-      t + connectingTimeCoord φ f p q c x := by
-  simp only [connectingTimeCoord, coe_restrict_apply,
+include hS hanti hex in
+private theorem levelTimeCoord_flow (t : ℝ) (x : ↥S) :
+    levelTimeCoord φ f S c ((φ.restrict hS) t x) = t + levelTimeCoord φ f S c x := by
+  simp only [levelTimeCoord, coe_restrict_apply,
     levelCrossingTime_flow (hanti _ x.property) (hex _ x.property)]
   ring
 
 /-- Identify the zero fibre of the negative crossing time with the level slice. -/
 private def zeroCrossingTimeHomeomorphLevelSlice :
-    {x : ↥(unstableSet φ p ∩ stableSet φ q) | connectingTimeCoord φ f p q c x = 0} ≃ₜ
-      ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c}) where
+    {x : ↥S | levelTimeCoord φ f S c x = 0} ≃ₜ ↥(S ∩ {x | f x = c}) where
   toFun x := ⟨x.val.val, x.val.property,
     (levelCrossingTime_eq_zero_iff (hanti _ x.val.property) (hex _ x.val.property)).1
         (neg_eq_zero.1 x.property)⟩
@@ -213,96 +219,82 @@ private def zeroCrossingTimeHomeomorphLevelSlice :
   continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
 
 private theorem coe_zeroCrossingTimeHomeomorphLevelSlice
-    (x : {x : ↥(unstableSet φ p ∩ stableSet φ q) | connectingTimeCoord φ f p q c x = 0}) :
+    (x : {x : ↥S | levelTimeCoord φ f S c x = 0}) :
     (zeroCrossingTimeHomeomorphLevelSlice hanti hex x : X) = x.val.val :=
   rfl
 
-/-- **The connecting set is the product of time with a level slice.** The first coordinate is the
+/-- **An invariant set is the product of time with a level slice.** The first coordinate is the
 negative crossing time, and the inverse flows a point of the slice for the given time. -/
-def connectingHomeomorphProdLevelSlice :
-    ↥(unstableSet φ p ∩ stableSet φ q) ≃ₜ
-      ℝ × ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c}) :=
-  ((φ.restrict (isInvariant_unstableSet_inter_stableSet φ p q)).timeSliceHomeomorph
-    (connectingTimeCoord φ f p q c) (continuous_connectingTimeCoord hf hanti hex)
-    (connectingTimeCoord_flow hanti hex)).trans
+def homeomorphProdLevelSlice : ↥S ≃ₜ ℝ × ↥(S ∩ {x | f x = c}) :=
+  ((φ.restrict hS).timeSliceHomeomorph
+    (levelTimeCoord φ f S c) (continuous_levelTimeCoord hS hf hanti hex)
+    (levelTimeCoord_flow hS hanti hex)).trans
     ((Homeomorph.refl ℝ).prodCongr (zeroCrossingTimeHomeomorphLevelSlice hanti hex))
 
 @[simp]
-theorem connectingHomeomorphProdLevelSlice_fst (x : ↥(unstableSet φ p ∩ stableSet φ q)) :
-    (connectingHomeomorphProdLevelSlice hf hanti hex x).1 = -levelCrossingTime φ f c x := by
-  simp [connectingHomeomorphProdLevelSlice, Homeomorph.trans_apply, Homeomorph.coe_prodCongr,
-    connectingTimeCoord_apply]
+theorem homeomorphProdLevelSlice_fst (x : ↥S) :
+    (homeomorphProdLevelSlice hS hf hanti hex x).1 = -levelCrossingTime φ f c x := by
+  simp [homeomorphProdLevelSlice, Homeomorph.trans_apply, Homeomorph.coe_prodCongr,
+    levelTimeCoord_apply]
 
 @[simp]
-theorem connectingHomeomorphProdLevelSlice_snd_coe (x : ↥(unstableSet φ p ∩ stableSet φ q)) :
-    ((connectingHomeomorphProdLevelSlice hf hanti hex x).2 : X) =
+theorem homeomorphProdLevelSlice_snd_coe (x : ↥S) :
+    ((homeomorphProdLevelSlice hS hf hanti hex x).2 : X) =
       φ (levelCrossingTime φ f c x) x := by
-  simp [connectingHomeomorphProdLevelSlice, Homeomorph.trans_apply, Homeomorph.coe_prodCongr,
-    coe_zeroCrossingTimeHomeomorphLevelSlice, connectingTimeCoord_apply]
+  simp [homeomorphProdLevelSlice, Homeomorph.trans_apply, Homeomorph.coe_prodCongr,
+    coe_zeroCrossingTimeHomeomorphLevelSlice, levelTimeCoord_apply]
 
 @[simp]
-theorem connectingHomeomorphProdLevelSlice_symm_apply
-    (tx : ℝ × ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c})) :
-    ((connectingHomeomorphProdLevelSlice hf hanti hex).symm tx : X) = φ tx.1 tx.2.val := by
-  simp [connectingHomeomorphProdLevelSlice, zeroCrossingTimeHomeomorphLevelSlice]
+theorem homeomorphProdLevelSlice_symm_apply (tx : ℝ × ↥(S ∩ {x | f x = c})) :
+    ((homeomorphProdLevelSlice hS hf hanti hex).symm tx : X) = φ tx.1 tx.2.val := by
+  simp [homeomorphProdLevelSlice, zeroCrossingTimeHomeomorphLevelSlice]
 
 /-- In product coordinates time translation changes only the real coordinate. -/
 @[simp]
-theorem connectingHomeomorphProdLevelSlice_flow (t : ℝ)
-    (x : ↥(unstableSet φ p ∩ stableSet φ q)) :
-    connectingHomeomorphProdLevelSlice hf hanti hex
-        ((φ.restrict (isInvariant_unstableSet_inter_stableSet φ p q)) t x) =
-      (t + (connectingHomeomorphProdLevelSlice hf hanti hex x).1,
-        (connectingHomeomorphProdLevelSlice hf hanti hex x).2) := by
+theorem homeomorphProdLevelSlice_flow (t : ℝ) (x : ↥S) :
+    homeomorphProdLevelSlice hS hf hanti hex ((φ.restrict hS) t x) =
+      (t + (homeomorphProdLevelSlice hS hf hanti hex x).1,
+        (homeomorphProdLevelSlice hS hf hanti hex x).2) := by
   have h := levelCrossingTime_flow (hanti _ x.property) (hex _ x.property) t
   refine Prod.ext ?_ (Subtype.ext ?_)
-  · simp only [connectingHomeomorphProdLevelSlice_fst, coe_restrict_apply, h]
+  · simp only [homeomorphProdLevelSlice_fst, coe_restrict_apply, h]
     ring
-  · simp only [connectingHomeomorphProdLevelSlice_snd_coe, coe_restrict_apply, h, ← φ.map_add,
+  · simp only [homeomorphProdLevelSlice_snd_coe, coe_restrict_apply, h, ← φ.map_add,
       sub_add_cancel]
 
-include hf hanti hex in
-/-- **Time translation on the connecting set is proper.** This is properness of the action map
-`(t, x) ↦ (φ t x, x)` for the subspace topology of `Wᵘ(p) ∩ Wˢ(q)`, not properness of an
-individual trajectory in `X`. -/
+include hS hf hanti hex in
+/-- **Time translation on the invariant set is proper.** This is properness of the action map
+`(t, x) ↦ (φ t x, x)` for the subspace topology of `S`, such as the connecting set
+`Wᵘ(p) ∩ Wˢ(q)`, not properness of an individual trajectory in `X`. -/
 theorem isProperMap_restrict_pair [T2Space X] :
-    IsProperMap fun tx : ℝ × ↥(unstableSet φ p ∩ stableSet φ q) ↦
-      ((φ.restrict (isInvariant_unstableSet_inter_stableSet φ p q)) tx.1 tx.2, tx.2) :=
-  isProperMap_flow_pair_of_timeCoordinate _ _ (continuous_connectingTimeCoord hf hanti hex)
-    (connectingTimeCoord_flow hanti hex)
+    IsProperMap fun tx : ℝ × ↥S ↦ ((φ.restrict hS) tx.1 tx.2, tx.2) :=
+  isProperMap_flow_pair_of_timeCoordinate _ _ (continuous_levelTimeCoord hS hf hanti hex)
+    (levelTimeCoord_flow hS hanti hex)
 
-include hf hanti hex in
+include hS hf hanti hex in
 private theorem exists_homeomorph_levelSlice :
-    ∃ e : Quotient (connectingOrbitSetoid φ p q) ≃ₜ
-        ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c}),
+    ∃ e : Quotient (orbitRelOn φ S) ≃ₜ ↥(S ∩ {x | f x = c}),
       ∀ x, e.symm x = Quotient.mk _ ⟨x.val, x.property.1⟩ := by
-  let i : C(↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c}),
-      ↥(unstableSet φ p ∩ stableSet φ q)) :=
+  let i : C(↥(S ∩ {x | f x = c}), ↥S) :=
     ⟨fun x ↦ ⟨x.val, x.property.1⟩, continuous_subtypeVal.subtype_mk _⟩
   -- The retraction onto the slice is the second coordinate of the product homeomorphism.
-  let s : C(↥(unstableSet φ p ∩ stableSet φ q),
-      ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c})) :=
-    ⟨fun x ↦ (connectingHomeomorphProdLevelSlice hf hanti hex x).2,
-      continuous_snd.comp (connectingHomeomorphProdLevelSlice hf hanti hex).continuous⟩
-  have hs (x : ↥(unstableSet φ p ∩ stableSet φ q)) :
-      (s x : X) = φ (levelCrossingTime φ f c x) x :=
-    connectingHomeomorphProdLevelSlice_snd_coe hf hanti hex x
-  have hzero (x : ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c})) :
-      levelCrossingTime φ f c (i x) = 0 :=
+  let s : C(↥S, ↥(S ∩ {x | f x = c})) :=
+    ⟨fun x ↦ (homeomorphProdLevelSlice hS hf hanti hex x).2,
+      continuous_snd.comp (homeomorphProdLevelSlice hS hf hanti hex).continuous⟩
+  have hs (x : ↥S) : (s x : X) = φ (levelCrossingTime φ f c x) x :=
+    homeomorphProdLevelSlice_snd_coe hS hf hanti hex x
+  have hzero (x : ↥(S ∩ {x | f x = c})) : levelCrossingTime φ f c (i x) = 0 :=
     (levelCrossingTime_eq_zero_iff (hanti _ x.property.1) (hex _ x.property.1)).2 x.property.2
   have hright : Function.RightInverse i s := fun x ↦ Subtype.ext <| by
     rw [hs, hzero, φ.map_zero_apply]
     rfl
-  have hrel (x y : ↥(unstableSet φ p ∩ stableSet φ q)) :
-      connectingOrbitSetoid φ p q x y ↔ Setoid.ker s x y := by
-    rw [Setoid.ker_def, connectingOrbitSetoid_apply, ← Subtype.coe_inj, hs, hs]
+  have hrel (x y : ↥S) : orbitRelOn φ S x y ↔ Setoid.ker s x y := by
+    rw [Setoid.ker_def, orbitRelOn_apply, ← Subtype.coe_inj, hs, hs]
     constructor
     · rintro ⟨t, ht⟩
-      have hxy : x = (φ.restrict (isInvariant_unstableSet_inter_stableSet φ p q)) t y :=
-        Subtype.ext ht.symm
+      have hxy : x = (φ.restrict hS) t y := Subtype.ext ht.symm
       rw [hxy, coe_restrict_apply, levelCrossingTime_flow (hanti _ y.property) (hex _ y.property),
-          ← φ.map_add,
-        sub_add_cancel]
+        ← φ.map_add, sub_add_cancel]
     · intro h
       refine ⟨levelCrossingTime φ f c y - levelCrossingTime φ f c x, ?_⟩
       rw [sub_eq_neg_add, φ.map_add, ← h, ← φ.map_add, neg_add_cancel, φ.map_zero_apply]
@@ -311,78 +303,69 @@ private theorem exists_homeomorph_levelSlice :
   -- inverse of `Homeomorph.Quotient.congrRight` preserves representatives.
   rfl
 
-/-- **Unparametrized connecting orbits are a level slice.** The quotient of the connecting set by
-time translation is homeomorphic to the level slice; the inverse sends a point of the slice to its
-orbit class. -/
-def orbitQuotientHomeomorphLevelSlice :
-    Quotient (connectingOrbitSetoid φ p q) ≃ₜ
-      ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c}) :=
-  Classical.choose (exists_homeomorph_levelSlice hf hanti hex)
+/-- **Unparametrized orbits are a level slice.** The quotient of the invariant set `S` by time
+translation is homeomorphic to its level slice; the inverse sends a point of the slice to its orbit
+class. For the connecting set `S = Wᵘ(p) ∩ Wˢ(q)` the quotient is the space of unparametrized
+orbits from `p` to `q`. -/
+def orbitQuotientHomeomorphLevelSlice : Quotient (orbitRelOn φ S) ≃ₜ ↥(S ∩ {x | f x = c}) :=
+  Classical.choose (exists_homeomorph_levelSlice hS hf hanti hex)
 
-/-- The inverse sends a point of the slice to its connecting orbit class. -/
+/-- The inverse sends a point of the slice to its orbit class. -/
 @[simp]
-theorem orbitQuotientHomeomorphLevelSlice_symm_apply
-    (x : ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c})) :
-    (orbitQuotientHomeomorphLevelSlice hf hanti hex).symm x = Quotient.mk _ ⟨x.val, x.property.1⟩ :=
-  Classical.choose_spec (exists_homeomorph_levelSlice hf hanti hex) x
+theorem orbitQuotientHomeomorphLevelSlice_symm_apply (x : ↥(S ∩ {x | f x = c})) :
+    (orbitQuotientHomeomorphLevelSlice hS hf hanti hex).symm x =
+      Quotient.mk _ ⟨x.val, x.property.1⟩ :=
+  Classical.choose_spec (exists_homeomorph_levelSlice hS hf hanti hex) x
 
-/-- The image of a connecting orbit class is the point of that orbit on the slice. -/
-theorem orbitQuotientHomeomorphLevelSlice_mk_eq_iff (x : ↥(unstableSet φ p ∩ stableSet φ q))
-    (y : ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c})) :
-    orbitQuotientHomeomorphLevelSlice hf hanti hex (Quotient.mk _ x) = y ↔
+/-- The image of an orbit class is the point of that orbit on the slice. -/
+theorem orbitQuotientHomeomorphLevelSlice_mk_eq_iff (x : ↥S) (y : ↥(S ∩ {x | f x = c})) :
+    orbitQuotientHomeomorphLevelSlice hS hf hanti hex (Quotient.mk _ x) = y ↔
       ∃ t : ℝ, φ t y.val = x.val := by
   rw [← Homeomorph.eq_symm_apply, orbitQuotientHomeomorphLevelSlice_symm_apply, Quotient.eq]
-  exact connectingOrbitSetoid_apply _ _
+  exact orbitRelOn_apply _ _
 
-/-- The image of a connecting orbit class is the point of the orbit at its crossing time. -/
+/-- The image of an orbit class is the point of the orbit at its crossing time. -/
 @[simp]
-theorem coe_orbitQuotientHomeomorphLevelSlice_mk (x : ↥(unstableSet φ p ∩ stableSet φ q)) :
-    (orbitQuotientHomeomorphLevelSlice hf hanti hex (Quotient.mk _ x) : X) =
+theorem coe_orbitQuotientHomeomorphLevelSlice_mk (x : ↥S) :
+    (orbitQuotientHomeomorphLevelSlice hS hf hanti hex (Quotient.mk _ x) : X) =
       φ (levelCrossingTime φ f c x) x := by
-  have hy : φ (levelCrossingTime φ f c x) x.val ∈ (unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c}
-      :=
-    ⟨isInvariant_unstableSet_inter_stableSet φ p q _ x.property, apply_flow_levelCrossingTime
-        (hex x x.property)⟩
-  rw [(orbitQuotientHomeomorphLevelSlice_mk_eq_iff hf hanti hex x ⟨_, hy⟩).2
+  have hy : φ (levelCrossingTime φ f c x) x.val ∈ S ∩ {x | f x = c} :=
+    ⟨hS _ x.property, apply_flow_levelCrossingTime (hex x x.property)⟩
+  rw [(orbitQuotientHomeomorphLevelSlice_mk_eq_iff hS hf hanti hex x ⟨_, hy⟩).2
     ⟨-levelCrossingTime φ f c x, by rw [← φ.map_add, neg_add_cancel, φ.map_zero_apply]⟩]
 
-/-- **Level slices do not depend on the level.** Two level slices of the connecting set, each met
-by every connecting orbit, are homeomorphic by following the flow: a point of the first slice is
-sent to the point of its orbit on the second. -/
-def levelSliceHomeomorph (hex' : ∀ x ∈ unstableSet φ p ∩ stableSet φ q, ∃ t, f (φ t x) = c') :
-    ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c}) ≃ₜ
-      ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c'}) :=
-  (orbitQuotientHomeomorphLevelSlice hf hanti hex).symm.trans
-    (orbitQuotientHomeomorphLevelSlice hf hanti hex')
+/-- **Level slices do not depend on the level.** Two level slices of the invariant set `S`, each met
+by every orbit in `S`, are homeomorphic by following the flow: a point of the first slice is sent to
+the point of its orbit on the second. -/
+def levelSliceHomeomorph (hex' : ∀ x ∈ S, ∃ t, f (φ t x) = c') :
+    ↥(S ∩ {x | f x = c}) ≃ₜ ↥(S ∩ {x | f x = c'}) :=
+  (orbitQuotientHomeomorphLevelSlice hS hf hanti hex).symm.trans
+    (orbitQuotientHomeomorphLevelSlice hS hf hanti hex')
 
 @[simp]
-theorem coe_levelSliceHomeomorph
-    (hex' : ∀ x ∈ unstableSet φ p ∩ stableSet φ q, ∃ t, f (φ t x) = c')
-    (x : ↥((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c})) :
-    (levelSliceHomeomorph hf hanti hex hex' x : X) = φ (levelCrossingTime φ f c' x) x := by
+theorem coe_levelSliceHomeomorph (hex' : ∀ x ∈ S, ∃ t, f (φ t x) = c')
+    (x : ↥(S ∩ {x | f x = c})) :
+    (levelSliceHomeomorph hS hf hanti hex hex' x : X) = φ (levelCrossingTime φ f c' x) x := by
   simp [levelSliceHomeomorph]
 
 /-- Following the flow back from the second slice to the first inverts `Flow.levelSliceHomeomorph`.
 -/
 @[simp]
-theorem levelSliceHomeomorph_symm
-    (hex' : ∀ x ∈ unstableSet φ p ∩ stableSet φ q, ∃ t, f (φ t x) = c') :
-    (levelSliceHomeomorph hf hanti hex hex').symm = levelSliceHomeomorph hf hanti hex' hex := by
+theorem levelSliceHomeomorph_symm (hex' : ∀ x ∈ S, ∃ t, f (φ t x) = c') :
+    (levelSliceHomeomorph hS hf hanti hex hex').symm =
+      levelSliceHomeomorph hS hf hanti hex' hex := by
   ext x
   simp only [levelSliceHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_symm,
     Homeomorph.trans_apply]
 
-include hanti hex in
+include hS hanti hex in
 /-- **Following the flow is a bijection between level slices.** Sending a point of the slice
-`C ∩ {f = c}` to the point of its orbit on the level `c'` is a bijection onto `C ∩ {f = c'}`;
+`S ∩ {f = c}` to the point of its orbit on the level `c'` is a bijection onto `S ∩ {f = c'}`;
 no continuity of `f` is needed. -/
-theorem bijOn_flow_levelCrossingTime
-    (hex' : ∀ x ∈ unstableSet φ p ∩ stableSet φ q, ∃ t, f (φ t x) = c') :
-    BijOn (fun x ↦ φ (levelCrossingTime φ f c' x) x)
-      ((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c})
-      ((unstableSet φ p ∩ stableSet φ q) ∩ {x | f x = c'}) := by
-  refine ⟨fun x hx ↦ ⟨isInvariant_unstableSet_inter_stableSet φ p q _ hx.1,
-      apply_flow_levelCrossingTime (hex' x hx.1)⟩, fun x hx x' hx' h ↦ ?_, fun y hy ↦ ?_⟩
+theorem bijOn_flow_levelCrossingTime (hex' : ∀ x ∈ S, ∃ t, f (φ t x) = c') :
+    BijOn (fun x ↦ φ (levelCrossingTime φ f c' x) x) (S ∩ {x | f x = c}) (S ∩ {x | f x = c'}) := by
+  refine ⟨fun x hx ↦ ⟨hS _ hx.1, apply_flow_levelCrossingTime (hex' x hx.1)⟩,
+    fun x hx x' hx' h ↦ ?_, fun y hy ↦ ?_⟩
   · have h' := congrArg (φ (-levelCrossingTime φ f c' x')) h
     simp only [← φ.map_add, neg_add_cancel, φ.map_zero_apply] at h'
     have hs : -levelCrossingTime φ f c' x' + levelCrossingTime φ f c' x = 0 :=
@@ -390,10 +373,10 @@ theorem bijOn_flow_levelCrossingTime
     rw [hs, φ.map_zero_apply] at h'
     exact h'
   · obtain ⟨t, ht⟩ := hex y hy.1
-    refine ⟨φ t y, ⟨isInvariant_unstableSet_inter_stableSet φ p q _ hy.1, ht⟩, ?_⟩
+    refine ⟨φ t y, ⟨hS _ hy.1, ht⟩, ?_⟩
     exact (flow_levelCrossingTime_flow (hanti y hy.1) (s := 0)
       (by rw [φ.map_zero_apply]; exact hy.2) t).trans (φ.map_zero_apply y)
 
-end Connecting
+end InvariantSet
 
 end Flow

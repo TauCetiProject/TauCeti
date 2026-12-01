@@ -33,6 +33,8 @@ rational solutions `ξ`.
 * `TauCeti.thueC₂_def`: the explicit formula for `C₂`.
 * `TauCeti.thue_gap_principle`: Thue's gap principle with explicit constants, for complex
   algebraic `α`.
+* `TauCeti.thue_gap_principle_evertse`: Evertse's choice of `ε`, height threshold
+  and gap exponent, using `Algebra.natDenominator` and `thue_gap_principle`.
 * `TauCeti.thue_approximation`: Thue's approximation theorem, for complex algebraic `α`.
 * `TauCeti.thue_approximation_real`: Thue's approximation theorem for real algebraic `α`.
 
@@ -316,6 +318,38 @@ theorem thue_gap_principle {α : ℂ} (hd : 2 ≤ (minpoly ℚ α).natDegree) {�
   rw [← log_le_log_iff (mulHeight₁_pos ξ) (by positivity), log_rpow (by linarith)]
   rwa [div_le_iff₀ hℓ₁] at ht
 
+/-- **Thue's gap principle with Evertse's choice of constants** (Theorem 6.14).
+For `α` of degree `d ≥ 2` and `κ > d / 2 + 1`, take
+`ε = (κ - 1 - d / 2) / ((2 κ + 2) d)` and
+`C₂ = thueC₂ α (Algebra.natDenominator α) ε`. If both rationals approximate `α` with
+error at most their height to the power `-κ`, and `H(ξ₁) ≥ max(e, (2 C₂) ^ (2 / (ε d)))`,
+then `H(ξ) ≤ H(ξ₁) ^ (1 + 2 (1 + κ d) / (d ε))`. -/
+theorem thue_gap_principle_evertse {α : ℂ} (hd : 2 ≤ (minpoly ℚ α).natDegree)
+    {κ : ℝ} (hκ : (minpoly ℚ α).natDegree / 2 + 1 < κ)
+    {ξ₁ ξ : ℚ} (h₁ : ‖(ξ₁ : ℂ) - α‖ ≤ mulHeight₁ ξ₁ ^ (-κ))
+    (hC : max (exp 1) ((2 * thueC₂ α (Algebra.natDenominator α)
+      ((κ - 1 - (minpoly ℚ α).natDegree / 2) / ((2 * κ + 2) * (minpoly ℚ α).natDegree))) ^
+      (2 / (((κ - 1 - (minpoly ℚ α).natDegree / 2) / ((2 * κ + 2) * (minpoly ℚ α).natDegree)) *
+        (minpoly ℚ α).natDegree))) ≤ mulHeight₁ ξ₁)
+    (h : ‖(ξ : ℂ) - α‖ ≤ mulHeight₁ ξ ^ (-κ)) :
+    mulHeight₁ ξ ≤ mulHeight₁ ξ₁ ^ (1 + 2 * (1 + κ * (minpoly ℚ α).natDegree) /
+      ((minpoly ℚ α).natDegree *
+        ((κ - 1 - (minpoly ℚ α).natDegree / 2) / ((2 * κ + 2) * (minpoly ℚ α).natDegree)))) := by
+  have hα : IsIntegral ℚ α := by
+    by_contra hα
+    rw [minpoly.eq_zero hα, natDegree_zero] at hd
+    omega
+  have hb : 0 < Algebra.natDenominator α :=
+    Nat.pos_of_ne_zero (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hα.isAlgebraic)
+  have hbα : IsIntegral ℤ ((Algebra.natDenominator α : ℂ) * α) := by
+    simpa only [nsmul_eq_mul] using Algebra.isIntegral_natDenominator_smul α
+  have hd₂ : (2 : ℝ) ≤ (minpoly ℚ α).natDegree := by exact_mod_cast hd
+  have hε : 0 < (κ - 1 - (minpoly ℚ α).natDegree / 2) /
+      ((2 * κ + 2) * (minpoly ℚ α).natDegree) :=
+    div_pos (by linarith) (mul_pos (by linarith) (by linarith))
+  rw [mul_comm ((minpoly ℚ α).natDegree : ℝ)]
+  exact thue_gap_principle hd hκ hb hbα hε le_rfl h₁ ((le_max_right _ _).trans hC) h
+
 /-- **Thue's approximation theorem**, for complex `α`. Let `α` be a complex algebraic number of
 degree `d ≥ 2` and let `κ > d / 2 + 1`. Then only finitely many rationals `ξ` satisfy
 `|ξ - α| ≤ H(ξ) ^ (-κ)`. This is a variant of Evertse, Theorem 6.9, rather than that statement
@@ -323,21 +357,10 @@ verbatim: here `α` may be complex and every degree `d ≥ 2` is allowed. -/
 theorem thue_approximation {α : ℂ} (hd : 2 ≤ (minpoly ℚ α).natDegree) {κ : ℝ}
     (hκ : (minpoly ℚ α).natDegree / 2 + 1 < κ) :
     {ξ : ℚ | ‖(ξ : ℂ) - α‖ ≤ mulHeight₁ ξ ^ (-κ)}.Finite := by
-  have hα : IsIntegral ℚ α := by
-    by_contra h
-    rw [minpoly.eq_zero h, natDegree_zero] at hd
-    omega
-  have hb : 0 < Algebra.natDenominator α :=
-    Nat.pos_of_ne_zero (Algebra.natDenominator_ne_zero_of_isAlgebraic_rat hα.isAlgebraic)
-  have hbα : IsIntegral ℤ ((Algebra.natDenominator α : ℂ) * α) := by
-    simpa [nsmul_eq_mul] using Algebra.isIntegral_natDenominator_smul α
-  have hd₀ : (0 : ℝ) < (minpoly ℚ α).natDegree := by exact_mod_cast (by omega : 0 < _)
-  -- Evertse's choice of `ε` yields a height threshold `C` and an exponent `λ`.
   obtain ⟨C, lam, hgap⟩ : ∃ C lam : ℝ, ∀ ξ₁ ξ : ℚ, ‖(ξ₁ : ℂ) - α‖ ≤ mulHeight₁ ξ₁ ^ (-κ) →
       C ≤ mulHeight₁ ξ₁ → ‖(ξ : ℂ) - α‖ ≤ mulHeight₁ ξ ^ (-κ) →
         mulHeight₁ ξ ≤ mulHeight₁ ξ₁ ^ lam :=
-    ⟨_, _, fun ξ₁ ξ h₁ hC h ↦ thue_gap_principle hd hκ hb hbα
-      (div_pos (by linarith) (by nlinarith)) le_rfl h₁ hC h⟩
+    ⟨_, _, fun _ _ ↦ thue_gap_principle_evertse hd hκ⟩
   by_cases h : ∃ ξ₁ : ℚ, ‖(ξ₁ : ℂ) - α‖ ≤ mulHeight₁ ξ₁ ^ (-κ) ∧ C ≤ mulHeight₁ ξ₁
   · -- One solution of height at least `C` bounds the heights of all others.
     obtain ⟨ξ₁, h₁, hC⟩ := h

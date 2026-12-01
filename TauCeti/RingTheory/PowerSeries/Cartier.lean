@@ -17,9 +17,11 @@ import TauCeti.RingTheory.PowerSeries.Expand
 The Cartier operator of modulus `q` and index `r` selects coefficients at the indices
 `q * n + r`. It is linear in the series. For an actual residue `r < q`, it commutes with
 multiplication by an expanded series, and the expanded Cartier components reconstruct the
-original series. The Cartier components of a product are sums of products of components whose
-residues add up to the given residue, shifted by `X` when the residues carry; for modulus `2`
-this is the product formula for even and odd parts. Rescaling the variable by `a` rescales each
+original series. Substituting `X * V(X^q)` transforms each compressed component by substitution
+of `X * V^q` and multiplication by `V^r`. The Cartier components of a product are sums of
+products of components whose residues add up to the given residue, shifted by `X` when the
+residues carry; for modulus `2` this is the product formula for even and odd parts. Rescaling
+the variable by `a` rescales each
 Cartier component, so the odd part of `F(-X) F(X)` vanishes. Over a finite field, expansion by its
 cardinality is the Frobenius power, so these identities give the usual Cartier identities used
 in residue averaging. Since the `j`-th iterate of that expansion is the `q ^ j`-th power map
@@ -69,6 +71,14 @@ theorem coeff_cartier (q r n : ℕ) (F : PowerSeries R) :
 theorem constantCoeff_cartier (q r : ℕ) (F : PowerSeries R) :
     constantCoeff (cartier R q r F) = F.coeff r := by
   simp [← coeff_zero_eq_constantCoeff_apply]
+
+/-- Mapping the coefficients of a Cartier component is the same as extracting the component
+from the mapped series. -/
+@[simp]
+theorem map_cartier {A : Type*} [Semiring A] (f : A →+* R) (q r : ℕ) (F : A⟦X⟧) :
+    map f (cartier A q r F) = cartier R q r (map f F) := by
+  ext n
+  simp [coeff_map]
 
 /-- The residue-zero Cartier operator of modulus one is the identity. -/
 @[simp]
@@ -273,6 +283,32 @@ theorem sum_X_pow_mul_expand_cartier (q : ℕ) (hq : q ≠ 0) (F : PowerSeries R
     · rfl
   · intro hnot
     exact (hnot (Finset.mem_range.mpr (Nat.mod_lt n hq'))).elim
+
+/-- Compressing degrees in the residue class `r` after substituting `X * V(X^q)` gives
+`V^r` times the `r`-th Cartier component composed with `X * V^q`. -/
+theorem cartier_subst_X_mul_expand {q r : ℕ} (hr : r < q) (F V : R⟦X⟧) :
+    cartier R q r (F.subst (X * expand q (by omega) V)) =
+      V ^ r * (cartier R q r F).subst (X * V ^ q) := by
+  classical
+  have hq : q ≠ 0 := by omega
+  let T : R⟦X⟧ := X * expand q hq V
+  have hT : HasSubst T := .of_constantCoeff_zero' (by simp [T])
+  have hcomp {i : ℕ} (hi : i < q) :
+      cartier R q r ((X ^ i * expand q hq (cartier R q i F)).subst T) =
+        if i = r then V ^ i * (cartier R q i F).subst (X * V ^ q) else 0 := by
+    rw [subst_X_pow_mul_expand, mul_comm, cartier_expand_mul q r hq hr, X_pow_eq,
+      cartier_monomial _ _ _ hr, Nat.mod_eq_of_lt hi, Nat.div_eq_of_lt hi]
+    split_ifs <;> simp
+  calc
+    cartier R q r (F.subst T) =
+        ∑ i ∈ Finset.range q, cartier R q r ((X ^ i * expand q hq (cartier R q i F)).subst T) := by
+      conv_lhs => rw [sum_X_pow_mul_expand_cartier q hq F]
+      rw [← coe_substAlgHom hT, map_sum, map_sum]
+    _ = _ := by
+      rw [Finset.sum_eq_single_of_mem r (Finset.mem_range.mpr hr)]
+      · rw [hcomp hr, ite_eq_left rfl]
+      · intro i hi hir
+        rw [hcomp (Finset.mem_range.mp hi), ite_eq_right hir]
 
 /-- The even part of `F(-X)` is the even part of `F`, evaluated at `X`. -/
 @[simp]

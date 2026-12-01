@@ -108,4 +108,52 @@ theorem _root_.LipschitzWith.lipschitzSimplexVolume_map_le {K : ℝ≥0} {g : Y 
   rw [h, TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
   exact hg.lintegral_toENNReal_encard_fiber_comp_le ((of Y).toSSetObjEquiv _ σ.val).continuous n
 
+/-- The extended number of preimages of a point under a Lipschitz simplex. -/
+def lipschitzSimplexMultiplicity (σ : LipschitzSingularSimplex Y n) (y : Y) : ℝ≥0∞ :=
+  ((_root_.TopCat.of Y).toSSetObjEquiv _ σ.val ⁻¹' {y}).encard
+
+omit [MeasurableSpace Y] [BorelSpace Y] in
+/-- Multiplicity is the extended cardinality of the fiber. -/
+theorem lipschitzSimplexMultiplicity_def (σ : LipschitzSingularSimplex Y n) (y : Y) :
+    lipschitzSimplexMultiplicity σ y =
+      (((_root_.TopCat.of Y).toSSetObjEquiv _ σ.val ⁻¹' {y}).encard : ℝ≥0∞) := (rfl)
+
+/-- Normalized Hausdorff measure counted with the multiplicity of a simplex. -/
+def lipschitzSimplexVolumeMeasure (σ : LipschitzSingularSimplex Y n) : Measure Y :=
+  μHE[n].withDensity (lipschitzSimplexMultiplicity σ)
+
+/-- The volume measure weights Hausdorff measure by the simplex multiplicity. -/
+theorem lipschitzSimplexVolumeMeasure_def (σ : LipschitzSingularSimplex Y n) :
+    lipschitzSimplexVolumeMeasure σ =
+      μHE[n].withDensity (lipschitzSimplexMultiplicity σ) := (rfl)
+
+/-- On a Borel set, simplex volume measure integrates the multiplicity over the set. -/
+theorem lipschitzSimplexVolumeMeasure_apply (σ : LipschitzSingularSimplex Y n)
+    {s : Set Y} (hs : MeasurableSet s) :
+    lipschitzSimplexVolumeMeasure σ s =
+      ∫⁻ y in s, lipschitzSimplexMultiplicity σ y ∂μHE[n] := by
+  rw [lipschitzSimplexVolumeMeasure_def, withDensity_apply _ hs]
+
+/-- The total volume measure of a simplex is its normalized volume with multiplicity. -/
+@[simp]
+theorem lipschitzSimplexVolumeMeasure_univ (σ : LipschitzSingularSimplex Y n) :
+    lipschitzSimplexVolumeMeasure σ univ = lipschitzSimplexVolume σ := by
+  rw [lipschitzSimplexVolumeMeasure, withDensity_apply _ MeasurableSet.univ,
+    Measure.restrict_univ, lipschitzSimplexVolume_def]
+  rfl
+
+instance (σ : LipschitzSingularSimplex Y n) : IsFiniteMeasure (lipschitzSimplexVolumeMeasure σ) :=
+  ⟨(lipschitzSimplexVolumeMeasure_univ σ).trans_lt (lipschitzSimplexVolume_lt_top σ)⟩
+
+/-- The multiplicity is finite almost everywhere for normalized Hausdorff measure. -/
+theorem ae_lipschitzSimplexMultiplicity_lt_top (σ : LipschitzSingularSimplex Y n) :
+    ∀ᵐ y ∂μHE[n], lipschitzSimplexMultiplicity σ y < ⊤ := by
+  have hmeas : Measurable (lipschitzSimplexMultiplicity σ) :=
+    measurable_lipschitzSimplex_multiplicity σ
+  apply ae_lt_top hmeas
+  have h : (∫⁻ y, lipschitzSimplexMultiplicity σ y ∂μHE[n]) = lipschitzSimplexVolume σ :=
+    (lipschitzSimplexVolume_def σ).symm
+  rw [h]
+  exact (lipschitzSimplexVolume_lt_top σ).ne
+
 end TauCeti.TopCat

@@ -267,6 +267,27 @@ theorem singularHomologyComplSingletonIsoOfChart_transHomeomorph_hom
     OpenPartialHomeomorph.transHomeomorph_apply]
   rfl
 
+variable {R} in
+/-- The excision of a chart, `Hₖ(M, M ∖ {x}) ≅ Hₖ(E, E ∖ {φ x})`, is natural in the
+coefficients. -/
+@[reassoc]
+lemma singularHomologyComplSingletonIsoOfChart_hom_coefficient_naturality {R' : A}
+    (ψ : R ⟶ R') (k : ℕ) :
+    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ k ≫
+        (singularHomologyComplSingletonIsoOfChart R' φ hx k).hom =
+      (singularHomologyComplSingletonIsoOfChart R φ hx k).hom ≫
+        (TopPair.ofSubset ({φ x}ᶜ : Set (TopCat.of E))).singularHomologyCoefficientMap ψ k := by
+  -- Both sides are determined on the image of the excision `Hₖ(U, U ∖ {x}) ⟶ Hₖ(M, M ∖ {x})`.
+  have := TopPair.isIso_singularHomologyMap_excisionMap_of_isClosed_subset R
+    (X := TopCat.of M) φ.open_source isClosed_singleton (Set.singleton_subset_iff.2 hx) k
+  rw [← cancel_epi (TopPair.singularHomologyMap
+      (TopPair.excisionMap (X := TopCat.of M) φ.source {x}ᶜ) R k),
+    TopPair.singularHomologyMap_singularHomologyCoefficientMap_assoc,
+    singularHomologyMap_excisionMap_comp_singularHomologyComplSingletonIsoOfChart_hom,
+    singularHomologyMap_excisionMap_comp_singularHomologyComplSingletonIsoOfChart_hom_assoc]
+  simp only [TopPair.singularHomologyMap_singularHomologyCoefficientMap_assoc,
+    TopPair.singularHomologyMap_singularHomologyCoefficientMap]
+
 end Chart
 
 variable {M : Type w} [TopologicalSpace M] [T1Space M] {E : Type w} [NormedAddCommGroup E]
@@ -329,6 +350,24 @@ lemma singularHomologyComplSingletonIso_inv (k : ℕ) :
     (asIso_inv
       ((TopPair.ofSubset ({φ x}ᶜ : Set (TopCat.of E))).reducedSingularHomologyδ R k))))).trans
     (Category.assoc _ _ _)
+
+variable {R} in
+/-- The identification `Hₖ₊₁(M, M ∖ {x}) ≅ H~ₖ(S)` of the local homology at a point of a chart
+with the reduced homology of the unit sphere `S` of `E` is natural in the coefficients. -/
+@[reassoc]
+lemma singularHomologyComplSingletonIso_hom_coefficient_naturality {R' : A}
+    (ψ : R ⟶ R') (k : ℕ) :
+    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ (k + 1) ≫
+        (singularHomologyComplSingletonIso R' φ hx k).hom =
+      (singularHomologyComplSingletonIso R φ hx k).hom ≫
+        (reducedSingularHomologyCoefficientMap ψ k).app (TopCat.of (sphere (0 : E) 1)) := by
+  -- The radial projection, with source the subspace of the pair `(E, E ∖ {φ x})`.
+  have h := (reducedSingularHomologyCoefficientMap ψ k).naturality
+    (X := (TopPair.ofSubset ({φ x}ᶜ : Set (TopCat.of E))).snd)
+    (TopCat.ofHom (complSingletonHomotopyEquivSphere (φ x)).toFun)
+  simp only [singularHomologyComplSingletonIso_hom, Category.assoc,
+    singularHomologyComplSingletonIsoOfChart_hom_coefficient_naturality_assoc]
+  rw [h, TopPair.reducedSingularHomologyδ_coefficient_naturality_assoc]
 
 include hx in
 /-- **Local homology vanishes in degree zero** at a point with a chart to a nonzero real normed

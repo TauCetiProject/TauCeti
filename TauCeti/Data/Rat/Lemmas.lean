@@ -17,7 +17,9 @@ This module records elementary rational-number lemmas complementing `Mathlib.Dat
 the numerator formula `Rat.add_intCast_num` for shifting a rational by an integer (the numerator
 counterpart to Mathlib's `Rat.add_intCast_den`), and the height-one characterization
 `Rat.abs_num_le_one_and_den_le_one_iff`, and the integrality criterion
-`Rat.intCast_div_intCast_mem_range_iff`.
+`Rat.intCast_div_intCast_mem_range_iff`. It also records that the sum of two denominators is
+positive in `ℚ` (`Rat.den_add_den_pos`), the nonvanishing used when two fractions are combined over
+the sum of their denominators.
 -/
 
 public section
@@ -46,5 +48,9 @@ theorem intCast_div_intCast_mem_range_iff {m : ℤ} (hm : m ≠ 0) (n : ℤ) :
     (n : ℚ) / m ∈ Set.range ((↑) : ℤ → ℚ) ↔ m ∣ n := by
   rw [← den_div_intCast_eq_one_iff n m hm, den_eq_one_iff]
   exact ⟨fun ⟨k, hk⟩ ↦ by simp [← hk], fun h ↦ ⟨_, h⟩⟩
+
+/-- The sum of the denominators of two rational numbers, cast to `ℚ`, is positive. -/
+theorem den_add_den_pos (x y : ℚ) : (0 : ℚ) < (x.den : ℚ) + y.den :=
+  add_pos (Nat.cast_pos.2 x.den_pos) (Nat.cast_pos.2 y.den_pos)
 
 end Rat

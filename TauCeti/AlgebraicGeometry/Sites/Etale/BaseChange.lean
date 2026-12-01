@@ -33,7 +33,8 @@ Grothendieck topology on `Y.Etale`; if `f` is also a monomorphism (for instance 
 `f.smallEtaleBaseChange` is isomorphic to the constant functor at `Etale.mk (𝟙 X)`.
 
 We also give projection lemmas for `smallEtaleBaseChangeCongr` and for `smallEtaleBaseChangeComp`
-along an arbitrary factorization `fg = f ≫ g`, and the induced equivalence
+along an arbitrary factorization `fg = f ≫ g`, the action of `smallEtaleBaseChangeComp` on lifts
+into pullbacks, and the induced equivalence
 `f.smallEtaleEquivOfIsIso` along an isomorphism. The pseudofunctorial coherence laws,
 commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
 `TauCeti/AlgebraicGeometry/Sites/Etale/Pseudofunctor.lean`.
@@ -477,6 +478,25 @@ theorem smallEtaleBaseChangeComp_inv_app_left_snd {X Y Z : Scheme.{u}} (f : X �
     dsimp% ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V).left ≫ pullback.snd V.hom fg =
       pullback.snd (pullback.snd V.hom g) f :=
   MorphismProperty.Over.w ((f.smallEtaleBaseChangeComp g fg hfg).inv.app V)
+
+/-- The forward component of `f.smallEtaleBaseChangeComp g` at `V : Z.Etale` sends the lift
+`(v, x)` into the single pullback `V ×_Z X` to the lift `(z, x)` into the iterated pullback
+`(V ×_Z Y) ×_Y X`, for any `z` with projections `v` and `x ≫ f`. -/
+theorem pullback_lift_smallEtaleBaseChangeComp_hom_app_left {W X Y Z : Scheme.{u}} (f : X ⟶ Y)
+    (g : Y ⟶ Z) (V : Z.Etale) (v : W ⟶ V.left) (x : W ⟶ X) (z : W ⟶ pullback V.hom g)
+    (hz₁ : z ≫ pullback.fst V.hom g = v) (hz₂ : z ≫ pullback.snd V.hom g = x ≫ f)
+    (hv : v ≫ V.hom = x ≫ (f ≫ g)) :
+    pullback.lift v x hv ≫ ((f.smallEtaleBaseChangeComp g).hom.app V).left =
+      pullback.lift z x hz₂ := by
+  -- Name the component with plain pullbacks as source and target, so that `simp` can
+  -- reassociate it with the pullback projections.
+  let φ : pullback V.hom (f ≫ g) ⟶ pullback (pullback.snd V.hom g) f :=
+    ((f.smallEtaleBaseChangeComp g).hom.app V).left
+  have hφ : φ = (pullbackLeftPullbackSndIso V.hom g f).inv :=
+    smallEtaleBaseChangeComp_hom_app_left f g V
+  change _ ≫ φ = _
+  rw [hφ]
+  refine pullback.hom_ext (pullback.hom_ext ?_ ?_) ?_ <;> simp [hz₁, hz₂]
 
 -- Exposed so that `f.smallEtaleEquivOfIsIso.functor` and `.inverse` unfold to
 -- `f.smallEtaleBaseChange` and `(inv f).smallEtaleBaseChange` in the dependent types of

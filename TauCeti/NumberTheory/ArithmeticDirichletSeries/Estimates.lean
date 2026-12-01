@@ -247,8 +247,8 @@ theorem card_primePowersLE_isBigO (K : Type*) [Field K] [NumberField K] :
 /-- The trivial ideal weight has norm coefficient the number of nonzero integral ideals of the
 given absolute norm, so its absolute value is that count. -/
 theorem norm_normCoeff_one (n : ℕ) :
-    ‖normCoeff K (1 : IdealArithmeticFunction K) n‖ = (normFiber K n).card := by
-  rw [normCoeff_eq_sum_normFiber]
+    ‖normCoeff K (1 : IdealArithmeticFunction K) n‖ = (Ideal.absNormFiber (𝓞 K) n).card := by
+  rw [normCoeff_eq_sum_absNormFiber]
   simp
 
 /-- The norm coefficients of a unitary weight are bounded in modulus by those of the trivial
@@ -256,9 +256,10 @@ weight, which count the ideals of each norm. -/
 theorem UnitaryIdealWeight.norm_normCoeff_le_norm_normCoeff_one (χ : UnitaryIdealWeight K) (n : ℕ) :
     ‖normCoeff K χ.toIdealArithmeticFunction n‖ ≤
       ‖normCoeff K (1 : IdealArithmeticFunction K) n‖ := by
-  rw [norm_normCoeff_one, normCoeff_eq_sum_normFiber]
+  rw [norm_normCoeff_one, normCoeff_eq_sum_absNormFiber]
   refine (norm_sum_le _ _).trans ?_
-  simpa using Finset.sum_le_sum fun I (_ : I ∈ normFiber K n) ↦ χ.norm_le_one (I : Ideal (𝓞 K))
+  simpa using Finset.sum_le_sum fun I (_ : I ∈ Ideal.absNormFiber (𝓞 K) n) ↦
+    χ.norm_le_one (I : Ideal (𝓞 K))
 
 /-- **The partial sums of the trivial norm coefficients are the ideal counts.** Summing the norm
 coefficients of the trivial ideal weight over `1 ≤ k ≤ n` counts the nonzero integral ideals of
@@ -268,7 +269,7 @@ theorem sum_norm_normCoeff_one (n : ℕ) :
       = Nat.card {I : (Ideal (𝓞 K))⁰ // (Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) ≤ (n : ℝ)} := by
   classical
   have hfin := finite_setOf_absNorm_real_le K (n : ℝ)
-  have key : hfin.toFinset.card = ∑ k ∈ Finset.Icc 1 n, (normFiber K k).card := by
+  have key : hfin.toFinset.card = ∑ k ∈ Finset.Icc 1 n, (Ideal.absNormFiber (𝓞 K) k).card := by
     refine Finset.card_eq_sum_card_fiberwise
       (f := fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K)))
       (t := Finset.Icc 1 n) (fun I hI ↦ ?_) |>.trans (Finset.sum_congr rfl fun k hk ↦ ?_)
@@ -278,7 +279,7 @@ theorem sum_norm_normCoeff_one (n : ℕ) :
       exact_mod_cast hI
     · congr 1
       ext I
-      rw [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, mem_normFiber]
+      rw [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Ideal.mem_absNormFiber]
       refine ⟨fun h ↦ h.2, fun h ↦ ⟨?_, h⟩⟩
       rw [h]
       exact_mod_cast (Finset.mem_Icc.mp hk).2

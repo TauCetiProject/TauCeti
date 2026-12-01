@@ -53,6 +53,8 @@ adjoints and eigenvalues assume `E` finite-dimensional.
 * `TauCeti.frameOperator`, `TauCeti.gramOperator`: the frame and Gram operators.
 * `TauCeti.gramOperator_eq_toEuclideanLin_gram`: the Gram operator is the Gram matrix acting on
   coefficient space.
+* `Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator`: `A * Aᴴ` represents the frame
+  operator of the columns of `A`.
 * `TauCeti.overlapOperator`: the overlap operator `a ↦ (⟪uᵢ, ∑ⱼ aⱼ vⱼ⟫)ᵢ` of two families,
   with matrix `(⟪uᵢ, vⱼ⟫)ᵢⱼ` (`TauCeti.overlapOperator_eq_toEuclideanLin`); swapping the families
   gives the adjoint (`TauCeti.adjoint_overlapOperator`), and it is `S_u† S_v`
@@ -194,6 +196,19 @@ theorem frameOperator_apply (v : ι → E) (x : E) :
     frameOperator 𝕜 v x = ∑ i, ⟪v i, x⟫_𝕜 • v i := by
   simp [frameOperator_def]
 
+/-- The frame operator of the concatenation is the sum of the two frame operators. -/
+@[simp] theorem frameOperator_sum_elim {κ : Type*} [Fintype κ] (u : ι → E) (v : κ → E) :
+    frameOperator 𝕜 (Sum.elim u v) = frameOperator 𝕜 u + frameOperator 𝕜 v := by
+  ext x
+  simp [Fintype.sum_sum_type]
+
+/-- Indexing each vector by a second, independent index repeats its contribution to the
+frame operator once per element of that index type. -/
+@[simp] theorem frameOperator_comp_snd (u : ι → E) (κ : Type*) [Fintype κ] :
+    frameOperator 𝕜 (u ∘ (Prod.snd : κ × ι → ι)) = Fintype.card κ • frameOperator 𝕜 u := by
+  ext x
+  simp [Fintype.sum_prod_type, Finset.smul_sum, smul_comm (Fintype.card κ)]
+
 @[simp]
 theorem gramOperator_apply (v : ι → E) (a : EuclideanSpace 𝕜 ι) (i : ι) :
     gramOperator 𝕜 v a i = ∑ j, ⟪v i, v j⟫_𝕜 * a j := by
@@ -204,6 +219,20 @@ theorem gramOperator_eq_toEuclideanLin_gram [DecidableEq ι] (v : ι → E) :
     gramOperator 𝕜 v = Matrix.toEuclideanLin (Matrix.gram 𝕜 v) := by
   ext a i
   simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Matrix.gram_apply]
+
+open scoped Matrix in
+/-- The frame operator of the columns of `A` is represented by `A * Aᴴ` in the standard
+orthonormal basis. -/
+theorem _root_.Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator {𝕜 m n : Type*} [RCLike 𝕜]
+    [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix m n 𝕜) :
+    (A * Aᴴ).toEuclideanLin = frameOperator 𝕜 (fun j ↦ WithLp.toLp 2 (A.col j)) := by
+  ext x i
+  simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
+    Matrix.conjTranspose_apply, frameOperator_apply, PiLp.inner_apply, RCLike.inner_apply',
+    RCLike.star_def, WithLp.ofLp_sum, WithLp.ofLp_smul, PiLp.toLp_apply, Finset.sum_apply,
+    Pi.smul_apply, Matrix.col_apply, smul_eq_mul, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  simp only [mul_assoc, mul_comm (A i _)]
 
 /-- The sesquilinear form of the frame operator is the inner product of analysis
 coefficients. -/

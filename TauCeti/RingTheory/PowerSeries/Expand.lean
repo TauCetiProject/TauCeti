@@ -30,6 +30,8 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
 * `PowerSeries.expand_injective`: expansion `f ↦ f (X ^ p)` is injective.
 * `PowerSeries.rescale_expand`: rescaling `f (X ^ p)` by `a` rescales `f` by `a ^ p`.
 * `PowerSeries.subst_expand`: substituting into `f(X ^ p)` substitutes the `p`-th power.
+* `PowerSeries.subst_X_pow_mul_expand`: substitution of `X * V(X ^ q)` preserves the shift
+  of `X ^ i * H(X ^ q)` and transforms its expanded factor.
 * `PowerSeries.toMvPowerSeries_expand`: embedding in one coordinate commutes with expansion.
 * `PowerSeries.expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one`: the geometric series `∑ aⁿ Xᵖⁿ`
   inverts `1 - a Xᵖ`.
@@ -94,6 +96,22 @@ theorem subst_expand {σ : Type*} (p : ℕ) (hp : p ≠ 0) {a : MvPowerSeries σ
     subst a (expand p hp f) = subst (a ^ p) f := by
   rw [expand_apply, subst_comp_subst_apply (HasSubst.X_pow hp) ha, subst_pow ha,
     subst_X ha]
+
+/-- Substituting `X * V(X^q)` into a shifted expanded series preserves its shift, while
+composing its unexpanded factor with `X * V^q` and multiplying it by `V^i`. -/
+theorem subst_X_pow_mul_expand {q : ℕ} (hq : q ≠ 0) (i : ℕ) (H V : R⟦X⟧) :
+    (X ^ i * expand q hq H).subst (X * expand q hq V) =
+      X ^ i * expand q hq (V ^ i * H.subst (X * V ^ q)) := by
+  let T : R⟦X⟧ := X * expand q hq V
+  let U : R⟦X⟧ := X * V ^ q
+  have hT : HasSubst T := .of_constantCoeff_zero' (by simp [T])
+  have hU : HasSubst U := .of_constantCoeff_zero' (by simp [U])
+  have hpow : T ^ q = expand q hq U := by simp [T, U, mul_pow]
+  have hcomp : (expand q hq H).subst T = expand q hq (H.subst U) := by
+    rw [subst_expand q hq hT, hpow]
+    exact (expand_subst q hq hU H).symm
+  rw [subst_mul hT, subst_pow hT, subst_X hT, hcomp]
+  simp [T, U, mul_pow, mul_assoc]
 
 /-- Embedding a series in one coordinate commutes with expansion. -/
 theorem toMvPowerSeries_expand {σ : Type*} (p : ℕ) (hp : p ≠ 0) (i : σ) (f : R⟦X⟧) :

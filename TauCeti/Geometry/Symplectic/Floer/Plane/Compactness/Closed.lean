@@ -161,13 +161,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
       hHs₁ hB ((hu 0).of_le (by norm_num)) (fun z ↦ hJt z _) (hfl 0) (ha 0)]
   -- The Hamiltonian vector fields of the two components are continuous, so the energy densities
   -- are integrable over `Ω`, with integral at most `A + B`.
-  have hX (w : ℂ) : ContinuousOn (fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
-      (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2⟩ : TangentBundle I M))
-      (univ ×ˢ univ) :=
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      ((hK w).of_le (by norm_num))).continuous.continuousOn
+  have hX (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs₁ w
   have h (k : ℕ) := ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ
-    hΩ.measurableSet (subset_univ Ω) ((hu k).of_le (by norm_num)).contMDiffOn (hX 1) (hX Complex.I)
+    hΩ.measurableSet (subset_univ Ω) ((hu k).of_le (by norm_num)).contMDiffOn
+    (hX 1).continuousOn (hX Complex.I).continuousOn
     (fun z _ ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl k z)) hE0
     ((setLIntegral_univ _).trans_le
       ((hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs₁ hB

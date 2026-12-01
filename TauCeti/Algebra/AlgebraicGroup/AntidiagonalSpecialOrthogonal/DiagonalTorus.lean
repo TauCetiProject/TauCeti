@@ -150,6 +150,29 @@ theorem span_range_diagonalTorusWeight_eq_top :
   exact ⟨Fin.castLE (Nat.div_le_self l 2) k.down, by
     rw [diagonalTorusWeight_castLE, Pi.basisFun_apply]⟩
 
+/-- Mirror-image diagonal entries of a diagonal-torus point are inverse to each other. -/
+theorem torusCharacter_diagonalTorusWeight_mul_rev {A : Type w} [CommRing A]
+    (s : ULift.{u} (Fin (l / 2)) → Aˣ) (i : Fin l) :
+    (torusCharacter s (diagonalTorusWeight.{u} l i) : A) *
+        torusCharacter s (diagonalTorusWeight.{u} l (Fin.rev i)) = 1 := by
+  rw [diagonalTorusWeight_rev, torusCharacter_neg, Units.mul_inv]
+
+/-- The diagonal entries of a diagonal-torus point multiply to `1`. -/
+theorem prod_torusCharacter_diagonalTorusWeight {A : Type w} [CommRing A]
+    (s : ULift.{u} (Fin (l / 2)) → Aˣ) :
+    ∏ i, (torusCharacter s (diagonalTorusWeight.{u} l i) : A) = 1 := by
+  rw [← Units.coe_prod, ← torusCharacter_sum, sum_diagonalTorusWeight_eq_zero, torusCharacter_zero,
+    Units.val_one]
+
+/-- The diagonal matrix of a diagonal-torus point preserves `J_l`. -/
+theorem diagonal_torusCharacter_mul_formMatrix_mul_transpose {A : Type w} [CommRing A]
+    (s : ULift.{u} (Fin (l / 2)) → Aˣ) :
+    diagonal (fun i ↦ (torusCharacter s (diagonalTorusWeight.{u} l i) : A)) * formMatrix A l *
+        (diagonal fun i ↦ (torusCharacter s (diagonalTorusWeight.{u} l i) : A))ᵀ =
+      formMatrix A l :=
+  (diagonal_mul_formMatrix_mul_transpose_diagonal_eq_iff _).mpr
+    (torusCharacter_diagonalTorusWeight_mul_rev s)
+
 end Weights
 
 /-! ### The coordinate morphism -/

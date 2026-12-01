@@ -35,6 +35,10 @@ self-adjoint.
 
 ## Main results
 
+* `LieEquiv.disjoint_fixedSubalgebra_cartanP`: `𝔨 ∩ 𝔭 = 0` for any automorphism when `2` is a
+  unit.
+* `LieEquiv.add_apply_mem_fixedSubalgebra`, `LieEquiv.sub_apply_mem_cartanP`: for an involution,
+  `x + θ x ∈ 𝔨` and `x - θ x ∈ 𝔭`.
 * `LieEquiv.cartanP_refl`, `LieEquiv.map_cartanP`: the `-1`-eigenspace of the identity and
   transport along intertwining Lie equivalences.
 * `LieEquiv.isCompl_fixedSubalgebra_cartanP`: `L = 𝔨 ⊕ 𝔭` for an involution when `2` is a unit.
@@ -115,6 +119,24 @@ theorem cartanP_symm : θ.symm.cartanP = θ.cartanP := by
   rw [mem_cartanP, mem_cartanP, θ.symm_apply_eq, map_neg, ← neg_eq_iff_eq_neg, eq_comm]
 
 variable (θ) in
+/-- `𝔨 ∩ 𝔭 = 0` for any automorphism `θ`, when `2` is a unit. -/
+theorem disjoint_fixedSubalgebra_cartanP (h2 : IsUnit (2 : R)) :
+    Disjoint θ.toLieHom.fixedSubalgebra.toSubmodule θ.cartanP := by
+  refine Submodule.disjoint_def.mpr fun x hk hp ↦ ?_
+  have hk' : θ x = x := by simpa using hk
+  rw [mem_cartanP, hk', eq_neg_iff_add_eq_zero, ← two_smul R] at hp
+  exact h2.smul_eq_zero.mp hp
+
+/-- For an involution, `x + θ x ∈ 𝔨`. -/
+theorem add_apply_mem_fixedSubalgebra (hθ : Function.Involutive θ) (x : L) :
+    x + θ x ∈ θ.toLieHom.fixedSubalgebra := by
+  rw [LieHom.mem_fixedSubalgebra, coe_toLieHom, map_add, hθ x, add_comm]
+
+/-- For an involution, `x - θ x ∈ 𝔭`. -/
+theorem sub_apply_mem_cartanP (hθ : Function.Involutive θ) (x : L) : x - θ x ∈ θ.cartanP := by
+  rw [mem_cartanP, map_sub, hθ x, neg_sub]
+
+variable (θ) in
 /-- For an involution of a Lie algebra over a ring in which `2` is a unit, the fixed subalgebra
 `𝔨` and the `-1`-eigenspace `𝔭` are complementary: `L = 𝔨 ⊕ 𝔭`. -/
 theorem isCompl_fixedSubalgebra_cartanP (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ) :
@@ -143,12 +165,9 @@ theorem lie_mem_fixedSubalgebra_of_mem_cartanP {x y : L} (hx : x ∈ θ.cartanP)
 theorem isLieAbelian_of_le_cartanP (h2 : IsUnit (2 : R)) {𝔞 : LieSubalgebra R L}
     (h𝔞 : 𝔞.toSubmodule ≤ θ.cartanP) : IsLieAbelian 𝔞 := by
   refine ⟨fun x y ↦ Subtype.ext ?_⟩
-  have hk := lie_mem_fixedSubalgebra_of_mem_cartanP (h𝔞 x.property) (h𝔞 y.property)
-  have hp := mem_cartanP.mp (h𝔞 (⁅x, y⁆ : 𝔞).property)
-  rw [LieHom.mem_fixedSubalgebra, coe_toLieHom] at hk
-  rw [LieSubalgebra.coe_bracket] at hp ⊢
-  rw [hk, eq_neg_iff_add_eq_zero, ← two_smul R] at hp
-  exact h2.smul_eq_zero.mp hp
+  exact Submodule.disjoint_def.mp (θ.disjoint_fixedSubalgebra_cartanP h2) _
+    (lie_mem_fixedSubalgebra_of_mem_cartanP (h𝔞 x.property) (h𝔞 y.property))
+    (h𝔞 (⁅x, y⁆ : 𝔞).property)
 
 /-- `𝔨` and `𝔭` are orthogonal for the Killing form, over a base ring without additive
 torsion. -/

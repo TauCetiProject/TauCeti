@@ -37,6 +37,19 @@ open Bicategory
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C] (F : B ⥤ᵖ C)
 
+/-- Pseudofunctors preserve conjugate pairs for the full mapped adjunctions. -/
+@[simp]
+theorem conjugateEquiv_map₂ {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}
+    (adj₁ : l₁ ⊣ r₁) (adj₂ : l₂ ⊣ r₂) (α : l₂ ⟶ l₁) :
+    conjugateEquiv (F.mapAdjunction adj₁) (F.mapAdjunction adj₂) (F.map₂ α) =
+      F.map₂ (conjugateEquiv adj₁ adj₂ α) := by
+  apply (Adjunction.conjugateEquiv_eq_iff _ _ _ _).2
+  have h := congrArg F.map₂
+    ((Adjunction.conjugateEquiv_eq_iff adj₁ adj₂ α
+      (conjugateEquiv adj₁ adj₂ α)).1 rfl)
+  simpa [mapAdjunction_unit, Category.assoc] using
+    congrArg (fun θ ↦ (F.mapId a).inv ≫ θ ≫ (F.mapComp l₁ r₂).hom) h
+
 /-- The mapped identity unit agrees with the identity unit after changing both adjoints
 by the identity comparison. -/
 theorem mapAdjunction_id_unit (a : B) :

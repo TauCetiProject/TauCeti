@@ -5,6 +5,7 @@ Authors: Tau Ceti
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.ChartCompression
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.LocallyFiniteSum
@@ -69,6 +70,8 @@ values on compactly supported functions, and hence by its chart compressions.
 * `TauCeti.classicalPseudodifferentialOperators m`: the properly supported operators all of whose
   chart compressions are quantizations of classical symbols of order `m`, a complex submodule of
   the operators on `C^∞(M, ℂ)`.
+* `TauCeti.exists_hasNearDiagonalKernel_of_eq_complexChartCompression`: the symbol of a chart
+  compression has its kernel supported within a bounded distance of the diagonal.
 * `TauCeti.classicalPseudodifferentialOperators_le`: an operator of order `m - k`, `k ∈ ℕ`, has
   order `m`.
 * `TauCeti.mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem`: the class is
@@ -491,6 +494,42 @@ theorem hasCompactSpatialSupport_of_eq_complexChartCompression {m : ℝ}
       P (e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤))) (e.symm y) from
     funext fun y ↦ by rw [hb, OpenPartialHomeomorph.complexChartCompression_apply]]
   exact tsupport_smul_subset_left _ _
+
+/-- **The symbol of a chart compression has kernel near the diagonal.** The chart compression of an
+operator on `M` by cutoffs `φ` and `ψ` only sees its input on the compact support of `ψ` and is
+supported in the compact support of `φ`, so the kernel of its symbol is supported within a bounded
+distance of the diagonal. -/
+theorem exists_hasNearDiagonalKernel_of_eq_complexChartCompression {m : ℝ}
+    {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {b : ClassicalSymbol n ℂ ℂ m}
+    (hb : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue b.toSymbol.coefficient u y =
+        e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) :
+    ∃ R, b.toSymbol.HasNearDiagonalKernel R := by
+  obtain ⟨C, hC⟩ := Metric.isBounded_iff.1
+    (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact).isBounded
+  refine ⟨C + 1, Symbol.hasNearDiagonalKernel_iff.2 fun u y hu ↦ ?_⟩
+  rw [hb, OpenPartialHomeomorph.complexChartCompression_apply]
+  by_cases hy : y ∈ tsupport φ
+  · -- The input `u` vanishes on the support of `ψ`, which lies within distance `C` of `y`.
+    have h0 : e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) = 0 := by
+      refine ContMDiffMap.ext fun p ↦ ?_
+      by_cases hp : p ∈ e.source
+      · rw [OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hp,
+          ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_zero, Pi.zero_apply]
+        by_cases hψ : e p ∈ tsupport ψ
+        · have hd : dist (e p) y < C + 1 := by
+            rw [dist_comm]
+            exact (hC (Or.inl hy) (Or.inr hψ)).trans_lt (lt_add_one C)
+          rw [hu _ (Metric.mem_ball.2 hd), smul_zero]
+        · rw [image_eq_zero_of_notMem_tsupport hψ, zero_smul]
+      · rw [OpenPartialHomeomorph.complexCutoffPullback_apply_of_notMem he _ _ hp,
+          ContMDiffMap.coe_zero, Pi.zero_apply]
+    rw [h0, map_zero, ContMDiffMap.coe_zero, Pi.zero_apply, smul_zero]
+  · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
 
 /-- **Inclusion of orders.** A classical pseudodifferential operator of order `m' = m - k`,
 `k ∈ ℕ`, has order `m`. As for classical symbols (`TauCeti.ClassicalSymbol.inclusion`), orders

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Injective.Bidual
+public import TauCeti.RingTheory.Artinian.LinearMap
 public import TauCeti.RingTheory.MatlisDuality.Artinian
 public import TauCeti.RingTheory.MatlisDuality.Endomorphism
 import TauCeti.Algebra.Module.Dual.Bidual
@@ -15,15 +16,18 @@ import TauCeti.Algebra.Module.Dual.Bidual
 
 Let `R` be a Noetherian local ring and `E` an injective hull of its residue field.
 The hull and the Matlis dual `Hom_R(M, E)` of every finitely generated `R`-module `M`
-are Artinian. If `R` is complete, evaluation identifies `M` with its double Matlis dual,
-and `Hom_R(-, E)` is bijective on morphisms into `M`.
+are Artinian, and conversely an `R`-module is finitely generated if and only if `Hom_R(M, E)` is
+Artinian (`TauCeti.IsInjectiveEnvelope.finite_iff_isArtinian_linearMap`), without completeness.
+If `R` is complete, evaluation identifies `M` with its double Matlis dual, and `Hom_R(-, E)` is
+bijective on morphisms into `M`.
 The residue field may be infinite.
 
 Completeness identifies the existing endomorphism algebra `End_R(E) ≅ R̂` with `R`.
 Surjectivity of evaluation then follows from finite free covers and injectivity of `E`;
 injectivity follows from the cogenerator property. Artinianness of the hull follows from
 the annihilator embedding and Noetherianity of its endomorphisms over the completion;
-the dual of a finite module embeds in a finite power of the hull.
+the dual of a finite module embeds in a finite power of the hull, while an Artinian dual forces
+the module to be Noetherian by the annihilator embedding and hence finitely generated.
 
 ## References
 
@@ -54,13 +58,19 @@ theorem isArtinian : IsArtinian R E :=
 /-- The Matlis dual of a finitely generated module over a Noetherian local ring is Artinian.
 Completeness and finiteness of the residue field are unnecessary. -/
 theorem isArtinian_linearMap_of_finite (M : Type w) [AddCommGroup M] [Module R M]
-    [Module.Finite R M] : IsArtinian R (M →ₗ[R] E) := by
-  classical
+    [Module.Finite R M] : IsArtinian R (M →ₗ[R] E) :=
   have := hι.isArtinian
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
-  let e := LinearEquiv.piRing R E (Fin n) R
-  exact isArtinian_of_injective (e.toLinearMap.comp (f.lcomp R E))
-    (e.injective.comp (LinearMap.lcomp_injective_of_surjective f hf))
+  TauCeti.isArtinian_linearMap_of_finite M
+
+/-- Over a Noetherian local ring, an `R`-module is finitely generated if and only if its Matlis
+dual is Artinian. Completeness of `R` is not required. -/
+theorem finite_iff_isArtinian_linearMap (M : Type w) [AddCommGroup M] [Module R M] :
+    Module.Finite R M ↔ IsArtinian R (M →ₗ[R] E) := by
+  refine ⟨fun _ ↦ hι.isArtinian_linearMap_of_finite M, fun _ ↦ ?_⟩
+  have := hι.moduleInjective
+  have : IsNoetherian R M := isNoetherian_of_isArtinian_linearMap_of_forall_isMaximal
+    (nontrivial_quotient_linearMap_of_injective hι.injective) R
+  infer_instance
 
 section Complete
 

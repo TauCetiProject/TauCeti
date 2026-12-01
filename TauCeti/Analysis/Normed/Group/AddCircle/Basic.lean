@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.Normed.Group.Constructions
+import TauCeti.Analysis.Normed.Group.AddCircle
 
 /-!
 # Metric bounds and circular packing on `UnitAddCircle`
@@ -16,6 +17,9 @@ This file records elementary metric and geometric estimates on the unit additive
 
 * `Real.norm_unitAddCircle_sub_le_abs_sub_round`: circle norm of `a - b` is at most the distance
   between centered rounded representatives `(a - round a) - (b - round b)`.
+* `UnitAddTorus.norm_coe_pi_of_abs_le`: on vectors with coordinates in `[-1/2, 1/2]`, the
+  quotient map to the torus `UnitAddTorus ι = (ℝ / ℤ)^ι` preserves the sup norm, and
+  `UnitAddTorus.exists_coe_pi_eq`: every point of the torus lifts to such a vector.
 * `TauCeti.card_filter_floor_norm_unitAddCircle_div_le_two`: circular radial bin-packing bound
   showing that at most two points of a `δ`-separated finite family lie in each shell
   `m δ ≤ ‖(c - x j : UnitAddCircle)‖ < (m + 1) δ`.
@@ -46,6 +50,34 @@ theorem norm_unitAddCircle_sub_le_abs_sub_round (a b : ℝ) :
   simpa using round_le ((a - round a) - (b - round b)) 0
 
 end Real
+
+namespace UnitAddTorus
+
+variable {ι : Type*} [Fintype ι]
+
+/-- On vectors with coordinates in `[-1/2, 1/2]`, the quotient map `ℝ^ι → (ℝ / ℤ)^ι` preserves
+the sup norm. -/
+theorem norm_coe_pi_of_abs_le {t : ι → ℝ} (ht : ∀ i, |t i| ≤ 1 / 2) :
+    ‖(fun i ↦ (t i : UnitAddCircle) : UnitAddTorus ι)‖ = ‖t‖ := by
+  have hi (i : ι) : ‖(t i : UnitAddCircle)‖ = ‖t i‖ := by
+    rw [Real.norm_eq_abs]
+    exact (AddCircle.norm_coe_eq_abs_iff 1 one_ne_zero).2 (by simpa using ht i)
+  refine le_antisymm ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_)
+    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_)
+  · exact (hi i).trans_le (norm_le_pi_norm t i)
+  · exact (hi i).symm.trans_le (norm_le_pi_norm (fun i ↦ (t i : UnitAddCircle)) i)
+
+/-- Every point of the torus `(ℝ / ℤ)^ι` is the image of a vector with coordinates in
+`[-1/2, 1/2]` and the same sup norm. -/
+theorem exists_coe_pi_eq (d : UnitAddTorus ι) :
+    ∃ t : ι → ℝ, (fun i ↦ (t i : UnitAddCircle)) = d ∧ (∀ i, |t i| ≤ 1 / 2) ∧ ‖t‖ = ‖d‖ := by
+  choose t ht hn using fun i ↦ (d i).exists_coe_eq_and_abs_eq_norm
+  have habs (i : ι) : |t i| ≤ 1 / 2 := by
+    simpa [hn i] using AddCircle.norm_le_half_period (p := (1 : ℝ)) one_ne_zero (x := d i)
+  have hcoe : (fun i ↦ (t i : UnitAddCircle)) = d := funext ht
+  exact ⟨t, hcoe, habs, by rw [← norm_coe_pi_of_abs_le habs, hcoe]⟩
+
+end UnitAddTorus
 
 namespace TauCeti
 

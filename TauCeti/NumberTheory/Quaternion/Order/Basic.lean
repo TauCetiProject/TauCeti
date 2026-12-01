@@ -74,14 +74,18 @@ variable {R F : Type*} [CommRing R] [Field F] [Algebra R F] {c₁ c₂ c₃ : F}
 
 section IsOrder
 
-variable [IsFractionRing R F] [IsIntegrallyClosed R] {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
+variable [IsFractionRing R F] [IsIntegrallyClosed R]
 
 /-- **Orders are stable under conjugation.** Let `R` be integrally closed with fraction field `F`.
-If `x` lies in an `R`-subalgebra `Λ` of `ℍ[F,c₁,c₂,c₃]` and is integral over `R`, then so does
-`star x = trd(x) - x`, as the reduced trace of `x` lies in `R`. In particular every `R`-order is
-stable under conjugation, since its elements are integral
+For an `R`-algebra structure compatible with `F`, if `x` lies in an `R`-subalgebra `Λ` of
+`ℍ[F,c₁,c₂,c₃]` and is integral over `R`, then so does `star x = trd(x) - x`, as the reduced
+trace of `x` lies in `R`. In particular every `R`-order is stable under conjugation, since its
+elements are integral
 (`TauCeti.IntegralOrder.IsOrder.star_mem`). -/
-theorem star_mem_of_isIntegral {x : ℍ[F,c₁,c₂,c₃]} (hint : IsIntegral R x) (hx : x ∈ Λ) :
+theorem star_mem_of_isIntegral [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
+    [tower : @IsScalarTower R F ℍ[F,c₁,c₂,c₃] _ _ alg.toSMul]
+    {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]} {x : ℍ[F,c₁,c₂,c₃]}
+    (hint : IsIntegral R x) (hx : x ∈ Λ) :
     star x ∈ Λ := by
   obtain ⟨⟨t, ht⟩, -⟩ := isIntegral_iff_mem_range.1 hint
   have hstar : star x = algebraMap R ℍ[F,c₁,c₂,c₃] t - x := by
@@ -97,12 +101,17 @@ end TauCeti.QuaternionAlgebra
 namespace TauCeti.IntegralOrder.IsOrder
 
 variable {R F : Type*} [CommRing R] [Field F] [Algebra R F] {c₁ c₂ c₃ : F}
-  [IsFractionRing R F] [IsIntegrallyClosed R] {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
+  [IsFractionRing R F] [IsIntegrallyClosed R]
 
 /-- **Orders are stable under conjugation.** If `R` is integrally closed with fraction field `F`,
 every `R`-order in `ℍ[F,c₁,c₂,c₃]` contains the conjugates of its elements. -/
-theorem star_mem (h : IsOrder F Λ) {x : ℍ[F,c₁,c₂,c₃]} (hx : x ∈ Λ) : star x ∈ Λ :=
-  TauCeti.QuaternionAlgebra.star_mem_of_isIntegral (h.isIntegral hx) hx
+theorem star_mem [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
+    [tower : @IsScalarTower R F ℍ[F,c₁,c₂,c₃] _ _ alg.toSMul]
+    {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]} (h : IsOrder F Λ) {x : ℍ[F,c₁,c₂,c₃]}
+    (hx : x ∈ Λ) : star x ∈ Λ :=
+  TauCeti.QuaternionAlgebra.star_mem_of_isIntegral (tower := tower) (h.isIntegral hx) hx
+
+variable {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
 
 /-- If `R` is integrally closed with fraction field `F`, every element of an `R`-order in
 `ℍ[F,c₁,c₂,c₃]` has reduced trace `2 x.re + c₂ x.imI` in `R`. -/

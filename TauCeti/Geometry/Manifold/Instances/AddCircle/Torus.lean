@@ -55,6 +55,8 @@ and the linear translation orbit `s ↦ x + [s v]` has velocity `v`
   `ι → AddCircle p` by additive maps.
 * `AddCircle.instContinuousConstSMulGeneralLinearGroup`,
   `AddCircle.instContMDiffConstSMulGeneralLinearGroup`: it acts by continuous and by smooth maps.
+* `AddCircle.continuousMap_eq_smulVecHom`: a continuous map acting by `y ↦ A • y` is
+  `Matrix.smulVecHom A (AddCircle p)`.
 * `AddCircle.contMDiff_coe_pi`: the covering map `(ι → ℝ) → ∀ i, AddCircle (p i)` is smooth.
 * `AddCircle.hasMFDerivAt_coe_pi`, `AddCircle.mfderiv_coe_pi`: the covering map
   `(ι → ℝ) → ∀ i, AddCircle (p i)` has derivative the identity.
@@ -233,6 +235,14 @@ instance instDistribMulActionGeneralLinearGroup : DistribMulAction (GL ι ℤ) (
 theorem generalLinearGroup_smul_eq_smulVecHom (A : GL ι ℤ) (x : ι → AddCircle p) :
     A • x = (A : Matrix ι ι ℤ).smulVecHom (AddCircle p) x :=
   funext fun i ↦ by rw [generalLinearGroup_smul_apply, smulVecHom_apply]
+
+variable {p} in
+/-- A continuous map of the torus acting by `y ↦ A • y`, such as a diffeomorphism of the torus, is
+the map `Matrix.smulVecHom A (AddCircle p)` induced by the integer matrix `A`. -/
+theorem continuousMap_eq_smulVecHom {A : GL ι ℤ} {f : C(ι → AddCircle p, ι → AddCircle p)}
+    (hf : ⇑f = fun y ↦ A • y) :
+    f = ((A : Matrix ι ι ℤ).smulVecHom (AddCircle p) : C(ι → AddCircle p, ι → AddCircle p)) :=
+  ContinuousMap.ext fun y ↦ (congrFun hf y).trans (generalLinearGroup_smul_eq_smulVecHom p A y)
 
 /-- Invertible integer matrices act on the torus `ι → AddCircle p` by continuous maps, the maps
 `Matrix.smulVecHom A (AddCircle p)`. -/

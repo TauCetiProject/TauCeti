@@ -24,6 +24,8 @@ morphism `f : U ⟶ X` which has a point `u` over `x` with `κ(x) ≅ κ(u)`.
   residue field.
 * `CommRingCat.existsUnique_lift_localClosedPoint`: unique sections through a given
   residue-field point of an étale morphism over a henselian local ring.
+* `CommRingCat.existsUnique_lift_localClosedPoint_comp`: unique lifts of a morphism from a
+  henselian local spectrum through an étale morphism at a given residue-field point.
 
 ## References
 
@@ -194,6 +196,23 @@ theorem existsUnique_lift_localClosedPoint (R : CommRingCat.{u}) [HenselianLocal
   have ht'₂ : localClosedPoint R ≫ t' = s' := by
     rw [← cancel_mono j, Category.assoc, ht', hs', ht₂]
   rw [← ht', hg_unique t' ⟨ht'₁, ht'₂⟩]
+
+/-- A morphism `j : Spec R ⟶ Y` from a henselian local spectrum lifts uniquely through an étale
+`u : V ⟶ Y` along any point `t` of `V` over `localClosedPoint R ≫ j`: base change `u` along `j`
+and take the section through the induced residue-field point. -/
+theorem existsUnique_lift_localClosedPoint_comp (R : CommRingCat.{u}) [HenselianLocalRing R]
+    {Y V : Scheme.{u}} (j : Spec R ⟶ Y) (u : V ⟶ Y) [Etale u]
+    (t : Spec (.of (ResidueField R)) ⟶ V) (ht : t ≫ u = localClosedPoint R ≫ j) :
+    ∃! g : Spec R ⟶ V, g ≫ u = j ∧ localClosedPoint R ≫ g = t := by
+  obtain ⟨g, ⟨hg₁, hg₂⟩, hg_unique⟩ := R.existsUnique_lift_localClosedPoint
+    (Limits.pullback.snd u j) (Limits.pullback.lift t (localClosedPoint R) ht)
+    (Limits.pullback.lift_snd ..)
+  refine ⟨g ≫ Limits.pullback.fst _ _, ⟨?_, ?_⟩, fun f ⟨hf₁, hf₂⟩ ↦ ?_⟩
+  · rw [Category.assoc, Limits.pullback.condition, reassoc_of% hg₁]
+  · rw [reassoc_of% hg₂, Limits.pullback.lift_fst]
+  · have h := hg_unique (Limits.pullback.lift f (𝟙 _) (by rw [hf₁, Category.id_comp]))
+      ⟨Limits.pullback.lift_snd _ _ _, Limits.pullback.hom_ext (by simp [hf₂]) (by simp)⟩
+    rw [← h, Limits.pullback.lift_fst]
 
 end Lifting
 

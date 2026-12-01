@@ -42,7 +42,9 @@ and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
-on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`).
+on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
+the preimage of `s : Set α` under `Prod.fst` has `Nat.card β * s.ncard` elements
+(`Set.ncard_preimage_fst`).
 
 Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other than
 `k` (`Set.ncard_preimage_succAbove`).
@@ -445,6 +447,12 @@ theorem ncard_setOf_fst {α β : Type*} (P : α → Prop) :
     {p : α × β | P p.1}.ncard = Nat.card β * {a | P a}.ncard := by
   rw [show {p : α × β | P p.1} = {a | P a} ×ˢ (univ : Set β) by ext; simp, ncard_prod,
     ncard_univ, mul_comm]
+
+/-- The preimage of `s : Set α` under `Prod.fst : α × β → α` has `Nat.card β` times as many
+elements as `s`. Both sides are `0` when `β` or `s` is infinite. -/
+theorem ncard_preimage_fst {α β : Type*} (s : Set α) :
+    (Prod.fst ⁻¹' s : Set (α × β)).ncard = Nat.card β * s.ncard :=
+  ncard_setOf_fst (· ∈ s)
 
 /-- Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other
 than `k`. -/

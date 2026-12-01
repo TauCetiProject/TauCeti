@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
 import Mathlib.Algebra.BigOperators.Finprod
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
+import TauCeti.Topology.Circle.Arc
 
 /-!
 # Pontryagin dual of a restricted product
@@ -60,7 +61,7 @@ theorem eventually_restrictMulSingle_mem_pontryaginAnnihilator
   have hU : (χ ∘ f) ⁻¹' U ∈ 𝓝 (1 : ∀ i, B i) :=
     ((Circle.isOpen_centeredArc _).preimage hf).mem_nhds <| by
       rw [Set.mem_preimage, Function.comp_apply, h1]
-      exact ⟨0, by simp [Real.pi_pos], Circle.exp_zero⟩
+      exact Circle.one_mem_centeredArc (by positivity)
   -- The arc condition on a product neighbourhood constrains only finitely many coordinates.
   rw [nhds_pi, Filter.mem_pi'] at hU
   obtain ⟨S, V, hV, hSV⟩ := hU
@@ -160,5 +161,18 @@ product of the local values. -/
 theorem restrictedProductMulEquiv_symm_apply_apply
     (ψ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]) (x : Πʳ i, [G i, B i]) :
     (restrictedProductMulEquiv B).symm ψ x = ∏ᶠ i, ψ i (x i) := (rfl)
+
+/-- If every coordinate of `x` lies in `B i` outside a finite set `S` and every local character
+`ψ i` is trivial on `B i` outside `S`, the assembled character takes at `x` the finite product of
+the local values over `S`. -/
+theorem restrictedProductMulEquiv_symm_apply_eq_prod {S : Finset ι}
+    {ψ : Πʳ i, [PontryaginDual (G i), (B i).pontryaginAnnihilator]}
+    (hψ : ∀ i ∉ S, ψ i ∈ (B i).pontryaginAnnihilator) {x : Πʳ i, [G i, B i]}
+    (hx : ∀ i ∉ S, x i ∈ B i) :
+    (restrictedProductMulEquiv B).symm ψ x = ∏ i ∈ S, ψ i (x i) := by
+  rw [restrictedProductMulEquiv_symm_apply_apply]
+  refine finprod_eq_prod_of_mulSupport_subset _ fun i hi ↦ ?_
+  by_contra hiS
+  exact hi (Subgroup.mem_pontryaginAnnihilator.mp (hψ i hiS) _ (hx i hiS))
 
 end PontryaginDual

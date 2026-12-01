@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Defs
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Data.Rat.Lemmas
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
@@ -35,6 +36,7 @@ denominator clearing across a `Finset` of nonnegative rationals
 * `Rat.den_dvd_iff_exists_eq_intCast_div`: for `n ≠ 0`, `r.den ∣ n` exactly when `r = k / n` for
   an integer `k`.
 * `Rat.den_dvd_iff_exists_mul_intCast_eq`: `r.den ∣ a` exactly when `r * a` is an integer.
+* `Rat.exists_mul_factorial_eq_intCast`: `q * n !` is an integer when `q.den ≤ n`.
 * `Rat.den_dvd_iff_exists_mul_natCast_eq`: for `0 ≤ r`, `r.den ∣ n` exactly when `r * n` is a
   natural number.
 * `Finset.exists_nat_mul_eq_natCast`: nonnegative rational families on a `Finset` clear
@@ -90,6 +92,13 @@ theorem den_dvd_iff_exists_mul_intCast_eq (r : ℚ) (a : ℤ) :
     (r.den : ℤ) ∣ a ↔ ∃ z : ℤ, r * a = z := by
   refine ⟨fun ⟨c, hc⟩ ↦ ⟨r.num * c, ?_⟩, fun ⟨z, hz⟩ ↦ den_dvd_of_intCast_eq_mul_intCast r hz.symm⟩
   rw [hc, Int.cast_mul, Int.cast_natCast, ← mul_assoc, mul_den_eq_num, Int.cast_mul]
+
+/-- A rational `q` becomes an integer after multiplication by `n !` as soon as `q.den ≤ n`: the
+factorial case of `Rat.den_dvd_iff_exists_mul_intCast_eq`. -/
+theorem exists_mul_factorial_eq_intCast (q : ℚ) {n : ℕ} (hn : q.den ≤ n) :
+    ∃ a : ℤ, q * n.factorial = a := by
+  simpa only [Int.cast_natCast] using (den_dvd_iff_exists_mul_intCast_eq q (n.factorial : ℕ)).1
+    (Int.natCast_dvd_natCast.2 (Nat.dvd_factorial q.den_pos hn))
 
 /-- **A nonnegative rational multiple of a natural number is a natural number exactly when the
 denominator divides it**: for `0 ≤ r`, `r.den ∣ n` if and only if `r * n` is a natural number. -/
