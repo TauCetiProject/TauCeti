@@ -346,9 +346,9 @@ noncomputable def serreFiberZeroCoinvariantsLinearEquiv {b : C} (e₀ : p.fiber 
       (singularHomology₀ε_comp_monodromyRepresentation_serreFiberLocalSystemOn C R hp))
     (Representation.Coinvariants.mk _ ∘ₗ (singularHomology₀Section (ModuleCat.of R R) e₀ ≫
       (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv).hom)
-    -- `Representation.Coinvariants.lift` evaluates on `Representation.Coinvariants.mk` by
-    -- definition (`Representation.Coinvariants.lift_mk`).
-    (LinearMap.ext_ring (serreFiberLocalSystemObjIso_hom_singularHomology₀ε_inv_apply R hp e₀ 1))
+    (LinearMap.ext_ring ((Representation.Coinvariants.lift_mk _ _
+      (singularHomology₀ε_comp_monodromyRepresentation_serreFiberLocalSystemOn C R hp) _).trans
+      (serreFiberLocalSystemObjIso_hom_singularHomology₀ε_inv_apply R hp e₀ 1)))
     (by
       refine Representation.Coinvariants.hom_ext ?_
       -- On the class of a point `e`, both sides give the coinvariant class of `e₀`.
@@ -378,10 +378,10 @@ theorem serreFiberZeroCoinvariantsLinearEquiv_mk {b : C} (e₀ : p.fiber b)
     (h : ∀ e : p.fiber b, JoinedIn (p ⁻¹' C) e₀.val e.val) (e : p.fiber b) (r : R) :
     serreFiberZeroCoinvariantsLinearEquiv C R hp e₀ h (Representation.Coinvariants.mk _
       ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
-        ((singularHomology₀Section (ModuleCat.of R R) e).hom r))) = r :=
-  -- The equivalence is `Representation.Coinvariants.lift` of the augmentation, which evaluates on
-  -- `Representation.Coinvariants.mk` by definition (`Representation.Coinvariants.lift_mk`).
-  serreFiberLocalSystemObjIso_hom_singularHomology₀ε_inv_apply R hp e r
+        ((singularHomology₀Section (ModuleCat.of R R) e).hom r))) = r := by
+  rw [serreFiberZeroCoinvariantsLinearEquiv, LinearEquiv.coe_ofLinearMap]
+  exact (Representation.Coinvariants.lift_mk _ _ _ _).trans
+    (serreFiberLocalSystemObjIso_hom_singularHomology₀ε_inv_apply R hp e r)
 
 /-- The inverse of `TauCeti.TopCat.serreFiberZeroCoinvariantsLinearEquiv` sends `r` to the
 coinvariant class of `e₀` on the coefficient `r`. -/

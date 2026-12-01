@@ -151,6 +151,17 @@ end PowCover
 
 section Monodromy
 
+/-- The unit circle of `ℝ²` is path-connected, as the image of `Circle`. -/
+local instance : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
+  EuclideanSpace.sphereHomeomorphCircle.symm.surjective.pathConnectedSpace
+    EuclideanSpace.sphereHomeomorphCircle.symm.continuous
+
+/-- The CW structure of the unit circle of `ℝ²` is relative to an empty base. -/
+private theorem isEmpty_complexBasePair_univ_snd :
+    letI := sphereRelCWComplex (rfl : Fintype.card (Fin 2) = 1 + 1)
+    IsEmpty (complexBasePair (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).snd :=
+  isEmpty_coe_sort.2 (skeletonLT_zero_sphereRelCWComplex rfl)
+
 /-- The pole of the CW structure of the unit circle of `ℝ²`, the base point of its `1`-cell, as a
 point of the CW complex `univ`. -/
 noncomputable abbrev circlePole : (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1)) :=
@@ -277,11 +288,7 @@ noncomputable def powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants :
         (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0)
           circlePole).Coinvariants :=
   letI := sphereRelCWComplex (rfl : Fintype.card (Fin 2) = 1 + 1)
-  haveI : IsEmpty (complexBasePair (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).snd :=
-    isEmpty_coe_sort.2 (skeletonLT_zero_sphereRelCWComplex rfl)
-  haveI : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
-    EuclideanSpace.sphereHomeomorphCircle.symm.surjective.pathConnectedSpace
-      EuclideanSpace.sphereHomeomorphCircle.symm.continuous
+  haveI := isEmpty_complexBasePair_univ_snd
   -- The CW structure of the circle is relative to an empty base, which has no homology.
   serreSpectralSequenceSecondPageXZeroIsoTwistedHomology univ R
       (Circle.mem_serreFibrations_powCoverSphere m) 0 (1, -1) rfl rfl ≪≫
@@ -301,9 +308,6 @@ singular homology. -/
 @[reassoc]
 lemma homologyπ_comp_powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants_hom :
     letI := sphereRelCWComplex (rfl : Fintype.card (Fin 2) = 1 + 1)
-    haveI : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
-      EuclideanSpace.sphereHomeomorphCircle.symm.surjective.pathConnectedSpace
-        EuclideanSpace.sphereHomeomorphCircle.symm.continuous
     ((powCoverSerreSpectralSequence m R).page 2).homologyπ (1, -1) ≫
         ((powCoverSerreSpectralSequence m R).iso 2 3 (1, -1) rfl le_rfl).hom ≫
         (powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants m R).hom ≫
@@ -328,11 +332,7 @@ lemma homologyπ_comp_powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants_ho
           (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0)
           0).hom := by
   let := sphereRelCWComplex (rfl : Fintype.card (Fin 2) = 1 + 1)
-  have : IsEmpty (complexBasePair (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).snd :=
-    isEmpty_coe_sort.2 (skeletonLT_zero_sphereRelCWComplex rfl)
-  have : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
-    EuclideanSpace.sphereHomeomorphCircle.symm.surjective.pathConnectedSpace
-      EuclideanSpace.sphereHomeomorphCircle.symm.continuous
+  have := isEmpty_complexBasePair_univ_snd
   have h : (powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants m R).hom ≫
       (LocalCoefficientSystem.twistedHomology₀IsoCoinvariants
         (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0)
@@ -377,8 +377,9 @@ theorem powCoverSphereCoinvariantsLinearEquiv_mk (e : (Circle.powCoverSphere m).
     powCoverSphereCoinvariantsLinearEquiv m R (Representation.Coinvariants.mk _
       ((serreFiberLocalSystemObjIso (Circle.mem_serreFibrations_powCoverSphere m)
         (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).inv
-        ((singularHomology₀Section (ModuleCat.of R R) e).hom r))) = r :=
-  serreFiberZeroCoinvariantsLinearEquiv_mk _ _ _ _ _ e r
+        ((singularHomology₀Section (ModuleCat.of R R) e).hom r))) = r := by
+  rw [powCoverSphereCoinvariantsLinearEquiv]
+  exact serreFiberZeroCoinvariantsLinearEquiv_mk _ _ _ _ _ e r
 
 /-- The inverse of `TauCeti.TopCat.powCoverSphereCoinvariantsLinearEquiv` sends `r` to the
 coinvariant class of any point of the fibre over the pole on the coefficient `r`. -/
