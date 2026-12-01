@@ -39,6 +39,8 @@ take energies with values in `(-∞, ∞]`; here `φ` may take the value `⊥`, 
 
 ## Main results
 
+* `TauCeti.moreauYosida_ne_top_of_ne_top`: `φ_τ(x) ≠ ⊤` whenever `τ > 0` and `φ y ≠ ⊤` at some
+  point `y` at finite distance from `x`.
 * `TauCeti.moreauYosida_eq_top_of_forall_eq_top` and
   `TauCeti.self_mem_moreauYosidaResolvent_of_eq_top`: when `φ = ⊤` at finite distance from `x`,
   `φ_τ(x) = ⊤` and `x ∈ J_τ x`.
@@ -54,6 +56,9 @@ take energies with values in `(-∞, ∞]`; here `φ` may take the value `⊥`, 
   `|∂φ|(y) ≤ d(x, y) / τ` for `y ∈ J_τ x`.
 * `TauCeti.apply_add_sum_le_of_forall_mem_moreauYosidaResolvent`: the discrete energy estimate
   `φ (u N) + ∑_{n < N} d(u n, u (n + 1))² / (2τ) ≤ φ (u 0)` along a minimizing movement sequence.
+* `TauCeti.antitone_comp_of_forall_mem_moreauYosidaResolvent` and
+  `TauCeti.antitone_of_forall_mem_moreauYosidaResolvent`: energies along a minimizing movement
+  sequence are nonincreasing.
 * `TauCeti.moreauYosida_eq_iInf` and `TauCeti.mem_moreauYosidaResolvent_iff_isMinOn`: on a
   pseudometric space, `φ_τ(x)` is the infimum of the penalized energy over all points and `J_τ x`
   is its set of global minimizers; `TauCeti.apply_add_le_apply_add_of_mem_moreauYosidaResolvent`
@@ -103,6 +108,14 @@ theorem moreauYosida_le (φ : X → EReal) (τ : ℝ≥0) {x y : X} (h : edist x
 at finite distance from `x`: a coercive energy never takes the value `⊥` there. -/
 theorem apply_ne_bot_of_moreauYosida_ne_bot (h : edist x y ≠ ⊤) (h₀ : moreauYosida φ τ x ≠ ⊥) :
     φ y ≠ ⊥ := fun hy ↦ h₀ (le_bot_iff.1 (by simpa [hy] using moreauYosida_le φ τ h))
+
+/-- If `φ y ≠ ⊤` at some point `y` at finite distance from `x` and `τ > 0`, then `φ_τ(x) ≠ ⊤`. -/
+theorem moreauYosida_ne_top_of_ne_top (hτ : 0 < τ) (h : edist x y ≠ ⊤) (hy : φ y ≠ ⊤) :
+    moreauYosida φ τ x ≠ ⊤ :=
+  ne_top_of_le_ne_top
+    (EReal.add_ne_top hy (EReal.coe_ennreal_eq_top_iff.not.2
+      (ENNReal.div_ne_top (ENNReal.pow_ne_top h) (by simp [hτ.ne']))))
+    (moreauYosida_le φ τ h)
 
 /-- A lower bound for the Moreau–Yosida approximation is a lower bound for the penalized energy
 at every point at finite distance from `x`. -/
@@ -182,6 +195,20 @@ theorem apply_ne_top_of_mem_moreauYosidaResolvent (hy : y ∈ moreauYosidaResolv
   rw [← (mem_moreauYosidaResolvent_iff_eq_moreauYosida.1 hy).2, h, EReal.top_add_of_ne_bot
     (EReal.coe_ennreal_ne_bot _)] at hx
   exact hx rfl
+
+/-- A resolvent step `y ∈ J_τ x` with time step `τ > 0` has energy strictly below `⊤` (`φ y ≠ ⊤`;
+energy `⊥` is allowed) whenever some point `v` at finite distance from `x` has `φ v ≠ ⊤`. -/
+theorem apply_ne_top_of_mem_moreauYosidaResolvent_of_ne_top (hτ : 0 < τ)
+    (hy : y ∈ moreauYosidaResolvent φ τ x) {v : X} (hxv : edist x v ≠ ⊤) (hv : φ v ≠ ⊤) :
+    φ y ≠ ⊤ :=
+  apply_ne_top_of_mem_moreauYosidaResolvent hy (moreauYosida_ne_top_of_ne_top hτ hxv hv)
+
+/-- Converts `φ y` to `((φ y).toReal : EReal)` for a resolvent step `y ∈ J_τ x` with time step
+`τ > 0` when `φ y ≠ ⊥` and some point `v` at finite distance from `x` has `φ v ≠ ⊤`. -/
+theorem apply_eq_toReal_of_mem_moreauYosidaResolvent (hτ : 0 < τ) (hy_bot : φ y ≠ ⊥)
+    (hy : y ∈ moreauYosidaResolvent φ τ x) {v : X} (hxv : edist x v ≠ ⊤) (hv : φ v ≠ ⊤) :
+    φ y = ((φ y).toReal : EReal) :=
+  (EReal.coe_toReal (apply_ne_top_of_mem_moreauYosidaResolvent_of_ne_top hτ hy hxv hv) hy_bot).symm
 
 /-- **Resolvent steps stay in the finite-distance component.** A resolvent step `y ∈ J_τ x` has
 finite length. -/
@@ -301,6 +328,13 @@ theorem antitone_comp_of_forall_mem_moreauYosidaResolvent {u : ℕ → X}
     (hu : ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n)) : Antitone (φ ∘ u) :=
   antitone_nat_of_succ_le fun n ↦ (apply_le_of_mem_moreauYosidaResolvent (hu n) :)
 
+/-- Along a minimizing movement sequence with real energies, the real energy sequence is
+nonincreasing. -/
+theorem antitone_of_forall_mem_moreauYosidaResolvent {u : ℕ → X}
+    (hu : ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n)) {e : ℕ → ℝ}
+    (he : ∀ n, φ (u n) = e n) : Antitone e := fun i j hij ↦
+  EReal.coe_le_coe_iff.1 (he j ▸ he i ▸ antitone_comp_of_forall_mem_moreauYosidaResolvent hu hij)
+
 /-- **Local decrease estimate for resolvent steps.** If `y ∈ J_τ x` is a resolvent step with time
 step `τ > 0`, then for every `z` the decrease `(φ y - φ z)⁺` is at most
 `(d(x, y) / τ + d(y, z) / (2τ)) d(y, z)`. With `d = d(x, y)`, `e = d(x, z)` and `r = d(y, z)`,
@@ -380,6 +414,48 @@ theorem apply_add_le_apply_add_of_mem_moreauYosidaResolvent (hτ : 0 < τ)
       φ z + ((dist x z ^ 2 / (2 * τ) : ℝ) : EReal) := by
   rw [mem_moreauYosidaResolvent_iff_isMinOn, isMinOn_univ_iff] at hy
   simpa only [coe_edist_sq_div_eq_coe_dist_sq_div hτ] using hy z
+
+/-- One-step energy comparison in real numbers for a resolvent step `y ∈ J_τ x` (`τ > 0`) with
+`φ y ≠ ⊥` against any point `v` with finite real energy (`φ v ≠ ⊥` and `φ v ≠ ⊤`). -/
+theorem toReal_apply_add_le_of_mem_moreauYosidaResolvent (hτ : 0 < τ) (hy_bot : φ y ≠ ⊥)
+    {v : X} (hv_bot : φ v ≠ ⊥) (hy : y ∈ moreauYosidaResolvent φ τ x) (hv : φ v ≠ ⊤) :
+    (φ y).toReal + dist x y ^ 2 / (2 * τ) ≤ (φ v).toReal + dist x v ^ 2 / (2 * τ) := by
+  simpa only [dist_edist] using add_toReal_sq_div_le_of_mem_moreauYosidaResolvent hτ hy
+    (edist_ne_top x v) (apply_eq_toReal_of_mem_moreauYosidaResolvent hτ hy_bot hy
+      (edist_ne_top x v) hv) (EReal.coe_toReal hv hv_bot).symm
+
+/-- One-step distance comparison for a resolvent step `y ∈ J_τ x` (`τ > 0`) against any point `v`
+with `φ v ≠ ⊤`, under a coercive reference step `φ_{τ₀}(x₁) = A₀` with `4 * τ ≤ τ₀`. -/
+theorem dist_sq_le_of_mem_moreauYosidaResolvent {τ₀ : ℝ≥0} (hτ : 0 < τ) (h4 : 4 * τ ≤ τ₀)
+    {x₁ : X} {A₀ : ℝ} (hA₀ : moreauYosida φ τ₀ x₁ = A₀) {v : X}
+    (hy : y ∈ moreauYosidaResolvent φ τ x) (hv : φ v ≠ ⊤) :
+    dist x y ^ 2 ≤ 4 * τ * ((φ v).toReal - A₀ + dist x₁ x ^ 2 / τ₀) + 2 * dist x v ^ 2 := by
+  have hτ₀ : 0 < τ₀ := (mul_pos four_pos hτ).trans_le h4
+  have hbot : ∀ z, φ z ≠ ⊥ := fun z ↦
+    apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ z) (hA₀ ▸ EReal.coe_ne_bot A₀)
+  have hy_eq := apply_eq_toReal_of_mem_moreauYosidaResolvent hτ (hbot y) hy (edist_ne_top x v) hv
+  have hmin := toReal_apply_add_le_of_mem_moreauYosidaResolvent hτ (hbot y) (hbot v) hy hv
+  have hlow := (moreauYosida_le φ τ₀ (edist_ne_top x₁ y)).trans_eq
+    (congr_arg (φ y + ·) (coe_edist_sq_div_eq_coe_dist_sq_div hτ₀ x₁ y))
+  rw [hA₀, hy_eq] at hlow; norm_cast at hlow; push_cast at hlow
+  have htri : dist x₁ y ^ 2 ≤ 2 * dist x₁ x ^ 2 + 2 * dist x y ^ 2 := by
+    nlinarith [dist_triangle x₁ x y, dist_nonneg (x := x₁) (y := y),
+      sq_nonneg (dist x₁ x - dist x y)]
+  have hsplit : (2 * dist x₁ x ^ 2 + 2 * dist x y ^ 2) / (2 * (τ₀ : ℝ)) =
+      dist x₁ x ^ 2 / τ₀ + dist x y ^ 2 / τ₀ := by ring
+  have hlow' : A₀ - dist x₁ x ^ 2 / τ₀ ≤ (φ y).toReal + dist x y ^ 2 / τ₀ := by
+    linarith [div_le_div_of_nonneg_right htri (by positivity : (0 : ℝ) ≤ 2 * τ₀)]
+  have hinv_eq : (2 * (τ : ℝ))⁻¹ = 2 * (4 * (τ : ℝ))⁻¹ := by ring
+  have hinv : (4 * (τ : ℝ))⁻¹ ≤ (2 * (τ : ℝ))⁻¹ - (τ₀ : ℝ)⁻¹ := by
+    linarith [inv_anti₀ (by positivity : (0 : ℝ) < 4 * τ) (by exact_mod_cast h4 : (4 : ℝ) * τ ≤ τ₀)]
+  have hres : dist x y ^ 2 / (4 * τ) ≤
+      (φ v).toReal - A₀ + dist x₁ x ^ 2 / τ₀ + dist x v ^ 2 / (2 * τ) := by
+    have := mul_le_mul_of_nonneg_left hinv (sq_nonneg (dist x y))
+    rw [← div_eq_mul_inv, mul_sub, ← div_eq_mul_inv, ← div_eq_mul_inv] at this; linarith
+  rw [div_le_iff₀ (by positivity : (0 : ℝ) < 4 * τ)] at hres
+  have hne : (τ : ℝ) ≠ 0 := (NNReal.coe_pos.2 hτ).ne'
+  have hmul_eq : dist x v ^ 2 / (2 * (τ : ℝ)) * (4 * τ) = 2 * dist x v ^ 2 := by field_simp; ring
+  linarith
 
 end PseudoMetricSpace
 

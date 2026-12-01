@@ -46,9 +46,11 @@ limit of a subsequence is a resolvent step.
 
 * `TauCeti.moreauYosida_le_moreauYosida_add`: the bound
   `φ_{τ₀}(x₀) ≤ φ_τ(x) + d(x, x₀)² / (2 (τ₀ - τ))` for `τ < τ₀` and `d(x, x₀) < ∞`, and
-  `TauCeti.moreauYosida_ne_bot_of_lt`,
-  `TauCeti.moreauYosida_ne_bot_of_forall_one_add_mul_pos`: propagation of coercivity to smaller
-  time steps and across `1 + m τ > 0` to points at finite extended distance from `x₀`.
+* `TauCeti.moreauYosida_ne_bot_of_lt`,
+  `TauCeti.moreauYosida_ne_bot_of_forall_one_add_mul_pos`, and
+  `TauCeti.moreauYosida_and_apply_eq_toReal`: propagation of coercivity to smaller
+  time steps, across `1 + m τ > 0`, and finiteness of `φ_{τ'}(x)` and `φ x` at points at finite
+  distance from `x₀`.
 * `TauCeti.le_liminf_apply_add_edist_sq_div`: the penalized energy `φ + d(x, ·)² / (2τ)` is
   lower semicontinuous along any convergence for which `φ` and `d(x, ·)` are.
 * `TauCeti.moreauYosidaResolvent_nonempty`: under the hypotheses above, the resolvent `J_τ x` is
@@ -59,6 +61,12 @@ limit of a subsequence is a resolvent step.
 * `TauCeti.exists_forall_mem_moreauYosidaResolvent`: under the same hypotheses, every point at
   finite distance from `x₀` starts a minimizing movement sequence, in which each term is a
   resolvent step from the previous one.
+* `TauCeti.tendsto_moreauYosidaResolvent_and_mul_apply_of_mem_closure`: when `φ_{τ₀}(x₁) ≠ ⊥` for
+  a positive reference step `τ₀ > 0`, base points converge to `x₀ ∈ closure {x | φ x ≠ ⊤}`,
+  approximating steps `τ j` are eventually positive with `τ j → 0`, and eventually
+  `y j ∈ J_{τ j} (x j)`, the resolvent steps `y j` converge to `x₀`, enjoy a uniform lower bound
+  `(A : EReal) ≤ φ_{τ₀ / 2}(y j)` (and `φ (y j) ≠ ⊤`) eventually along the filter, and satisfy
+  `τ j * ((φ (y j)).toReal - A) → 0`.
 
 ## Implementation notes
 
@@ -208,6 +216,16 @@ theorem moreauYosida_ne_bot_of_lt (hττ₀ : τ < τ₀) (hx : edist x x₀ ≠
   have := moreauYosida_le_moreauYosida_add (φ := φ) hττ₀ hx
   rw [h, EReal.bot_add, le_bot_iff] at this
   exact h₀ this
+
+/-- For `τ' < τ₀`, if `φ_{τ₀}(x₀) ≠ ⊥`, `φ x ≠ ⊤`, and `d(x, x₀) < ∞`, then both `φ_{τ'}(x)` and
+`φ x` are real numbers. -/
+theorem moreauYosida_and_apply_eq_toReal (hτ'τ₀ : τ' < τ₀) (hx : edist x x₀ ≠ ⊤)
+    (h₀ : moreauYosida φ τ₀ x₀ ≠ ⊥) (hxtop : φ x ≠ ⊤) :
+    moreauYosida φ τ' x = ((moreauYosida φ τ' x).toReal : EReal) ∧
+      φ x = ((φ x).toReal : EReal) :=
+  ⟨(EReal.coe_toReal (ne_top_of_le_ne_top hxtop (moreauYosida_le_self φ τ' x))
+      (moreauYosida_ne_bot_of_lt hτ'τ₀ hx h₀)).symm,
+    (EReal.coe_toReal hxtop (apply_ne_bot_of_moreauYosida_ne_bot (edist_comm x x₀ ▸ hx) h₀)).symm⟩
 
 /-- **Propagation of coercivity across `1 + m τ > 0`.** If `φ_σ(x₀) ≠ ⊥` holds for every time step
 `σ > 0` satisfying `1 + m σ > 0`, then `φ_τ(x) ≠ ⊥` holds for every time step `τ ≥ 0` with
@@ -416,5 +434,104 @@ theorem moreauYosidaResolvent_nonempty_of_lowerSemicontinuous {X : Type*} [Pseud
         fun n ↦ mem_range_self n
       ⟨a, ψ, hψ, h⟩)
     hττ₀ (edist_ne_top x x₀) h₀
+
+section SmallStep
+
+variable {X : Type*} [PseudoMetricSpace X] {φ : X → EReal} {τ₀ : ℝ≥0} {x₁ x₀ : X}
+
+private lemma tendsto_moreauYosidaResolvent_of_mem_closure (hτ₀ : 0 < τ₀)
+    (hA₀ : moreauYosida φ τ₀ x₁ = ((moreauYosida φ τ₀ x₁).toReal : EReal))
+    (hx₀ : x₀ ∈ closure {x | φ x ≠ ⊤}) {ι : Type*} {l : Filter ι}
+    {τ : ι → ℝ≥0} {x y : ι → X} (hτ : ∀ᶠ j in l, 0 < τ j) (hτ0 : Tendsto τ l (𝓝 0))
+    (hx : Tendsto x l (𝓝 x₀)) (hy : ∀ᶠ j in l, y j ∈ moreauYosidaResolvent φ (τ j) (x j)) :
+    Tendsto y l (𝓝 x₀) := by
+  rw [Metric.tendsto_nhds]; intro ε hε
+  obtain ⟨v, hv, hv_d⟩ := Metric.mem_closure_iff.1 hx₀ (ε / 6) (by positivity)
+  have hτ_ev : ∀ᶠ j in l, 4 * (τ j : ℝ) * ((φ v).toReal -
+      (moreauYosida φ τ₀ x₁).toReal + dist x₁ (x j) ^ 2 / τ₀) < (ε / 6) ^ 2 :=
+    (((NNReal.tendsto_coe.2 hτ0).const_mul 4).mul ((tendsto_const_nhds.sub tendsto_const_nhds).add
+      (((tendsto_const_nhds.dist hx).pow 2).div_const _))).eventually <| by
+        simpa using gt_mem_nhds (sq_pos_of_pos (by positivity : 0 < ε / 6))
+  have h4_ev : ∀ᶠ j in l, 4 * τ j ≤ τ₀ :=
+    (hτ0.const_mul 4).eventually (ge_mem_nhds ((mul_zero (4 : ℝ≥0)).symm ▸ hτ₀))
+  filter_upwards [hτ, hy, h4_ev,
+    hx.eventually (Metric.ball_mem_nhds x₀ (by positivity : 0 < ε / 6)), hτ_ev] with
+    j hjτ hj1 hj4 hj0 hjτ_ev
+  have hdv_sq : dist (x j) v ^ 2 < (ε / 3) ^ 2 := pow_lt_pow_left₀
+    ((dist_triangle (x j) x₀ v).trans_lt (by linarith [Metric.mem_ball.1 hj0, hv_d]))
+    dist_nonneg two_ne_zero
+  have hd1 : dist (x j) (y j) < ε / 2 :=
+    (pow_lt_pow_iff_left₀ dist_nonneg (by positivity) two_ne_zero).1 <|
+      (dist_sq_le_of_mem_moreauYosidaResolvent hjτ hj4 hA₀ hj1 hv).trans_lt (by linarith)
+  exact (dist_triangle (y j) (x j) x₀).trans_lt <|
+    by rw [dist_comm (y j) (x j)]; linarith [Metric.mem_ball.1 hj0]
+
+private lemma tendsto_mul_apply_sub_of_mem_closure (hx₀ : x₀ ∈ closure {x | φ x ≠ ⊤})
+    {ι : Type*} {l : Filter ι} {τ : ι → ℝ≥0} {x y : ι → X}
+    (hτ : ∀ᶠ j in l, 0 < τ j) (hτ0 : Tendsto τ l (𝓝 0))
+    (hx : Tendsto x l (𝓝 x₀)) (hy : ∀ᶠ j in l, y j ∈ moreauYosidaResolvent φ (τ j) (x j))
+    {A : ℝ} (hA_ev : ∀ᶠ j in l, (A : EReal) ≤ moreauYosida φ (τ₀ / 2) (y j)) :
+    Tendsto (fun j ↦ (τ j : ℝ) * ((φ (y j)).toReal - A)) l (𝓝 0) := by
+  rw [Metric.tendsto_nhds]; intro ε hε
+  obtain ⟨v, hv, hv_d⟩ := Metric.mem_closure_iff.1 hx₀ (Real.sqrt (ε / 2) / 2) (by positivity)
+  have hτ_ev : ∀ᶠ j in l, (τ j : ℝ) * ((φ v).toReal - A) < ε / 2 :=
+    (zero_mul ((φ v).toReal - A) ▸ (NNReal.tendsto_coe.2 hτ0).mul_const _).eventually
+      (gt_mem_nhds (by positivity : 0 < ε / 2))
+  filter_upwards [hτ, hy, hA_ev,
+    hx.eventually (Metric.ball_mem_nhds x₀ (by positivity : 0 < Real.sqrt (ε / 2) / 2)),
+    hτ_ev] with j hjτ hj1 hAj hj0 hjτ_ev
+  have hmy_bot : moreauYosida φ (τ₀ / 2) (y j) ≠ ⊥ :=
+    ne_bot_of_le_ne_bot (EReal.coe_ne_bot A) hAj
+  have hy_bot : φ (y j) ≠ ⊥ :=
+    ne_bot_of_le_ne_bot hmy_bot (moreauYosida_le_self φ (τ₀ / 2) (y j))
+  have hv_bot : φ v ≠ ⊥ :=
+    apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top (y j) v) hmy_bot
+  have h0 : A ≤ (φ (y j)).toReal := EReal.coe_le_coe_iff.1 <|
+    (hAj.trans (moreauYosida_le_self φ (τ₀ / 2) (y j))).trans_eq
+      (apply_eq_toReal_of_mem_moreauYosidaResolvent hjτ hy_bot hj1 (edist_ne_top _ _) hv)
+  have hdv : dist (x j) v < Real.sqrt (ε / 2) :=
+    (dist_triangle (x j) x₀ v).trans_lt (by linarith [Metric.mem_ball.1 hj0, hv_d])
+  have hdv_sq : dist (x j) v ^ 2 < ε / 2 :=
+    Real.sq_sqrt (by positivity : 0 ≤ ε / 2) ▸ pow_lt_pow_left₀ hdv dist_nonneg two_ne_zero
+  have h1 := toReal_apply_add_le_of_mem_moreauYosidaResolvent hjτ hy_bot hv_bot hj1 hv
+  have h1' : (φ (y j)).toReal ≤ (φ v).toReal + dist (x j) v ^ 2 / (2 * τ j) := by
+    linarith [(by positivity : 0 ≤ dist (x j) (y j) ^ 2 / (2 * (τ j : ℝ)))]
+  have hne : (τ j : ℝ) ≠ 0 := (NNReal.coe_pos.2 hjτ).ne'
+  have h2 : (τ j : ℝ) * ((φ (y j)).toReal - A) ≤
+      (τ j : ℝ) * ((φ v).toReal - A) + dist (x j) v ^ 2 / 2 :=
+    (mul_le_mul_of_nonneg_left (sub_le_sub_right h1' A) (NNReal.coe_nonneg _)).trans_eq
+      (by rw [add_sub_right_comm, mul_add]; congr 1; field_simp)
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (NNReal.coe_nonneg _) (sub_nonneg.2 h0))]
+  linarith
+
+/-- When `φ_{τ₀}(x₁) ≠ ⊥` for a positive reference step `τ₀ > 0`, base points
+`x j → x₀ ∈ closure {z | φ z ≠ ⊤}`, time steps `τ j` are eventually positive with `τ j → 0`,
+and eventually `y j ∈ J_{τ j} (x j)`, the resolvent steps `y j` converge to `x₀`, satisfy an
+eventual uniform coercivity lower bound `(A : EReal) ≤ φ_{τ₀ / 2}(y j)` together with
+`φ (y j) ≠ ⊤` eventually along `l`, and satisfy `τ j * ((φ (y j)).toReal - A) → 0`. -/
+theorem tendsto_moreauYosidaResolvent_and_mul_apply_of_mem_closure (hτ₀ : 0 < τ₀)
+    (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) (hx₀ : x₀ ∈ closure {x | φ x ≠ ⊤}) {ι : Type*}
+    {l : Filter ι} {τ : ι → ℝ≥0} {x y : ι → X} (hτ : ∀ᶠ j in l, 0 < τ j)
+    (hτ0 : Tendsto τ l (𝓝 0)) (hx : Tendsto x l (𝓝 x₀))
+    (hy : ∀ᶠ j in l, y j ∈ moreauYosidaResolvent φ (τ j) (x j)) :
+    ∃ A : ℝ, Tendsto y l (𝓝 x₀) ∧
+      (∀ᶠ j in l, (A : EReal) ≤ moreauYosida φ (τ₀ / 2) (y j) ∧ φ (y j) ≠ ⊤) ∧
+      Tendsto (fun j ↦ (τ j : ℝ) * ((φ (y j)).toReal - A)) l (𝓝 0) := by
+  obtain ⟨w, hw, -⟩ := Metric.mem_closure_iff.1 hx₀ 1 one_pos
+  have hA₀ : moreauYosida φ τ₀ x₁ = ((moreauYosida φ τ₀ x₁).toReal : EReal) :=
+    (EReal.coe_toReal (moreauYosida_ne_top_of_ne_top hτ₀ (edist_ne_top x₁ w) hw) h₀).symm
+  have hy_tend := tendsto_moreauYosidaResolvent_of_mem_closure hτ₀ hA₀ hx₀ hτ hτ0 hx hy
+  set A : ℝ := (moreauYosida φ τ₀ x₁).toReal - (dist x₀ x₁ + 1) ^ 2 / (2 * (τ₀ - (τ₀ / 2 : ℝ≥0)))
+  have hA_ev : ∀ᶠ j in l, (A : EReal) ≤ moreauYosida φ (τ₀ / 2) (y j) ∧ φ (y j) ≠ ⊤ := by
+    filter_upwards [hτ, hy, hy_tend.eventually (Metric.ball_mem_nhds x₀ one_pos)] with
+      j hjτ hj1 hj
+    refine ⟨coe_sub_div_le_moreauYosida (half_lt_self hτ₀) hA₀ (by positivity) ?_,
+      apply_ne_top_of_mem_moreauYosidaResolvent_of_ne_top hjτ hj1 (edist_ne_top _ _) hw⟩
+    rw [edist_dist]; exact ENNReal.ofReal_le_ofReal
+      ((dist_triangle (y j) x₀ x₁).trans (by linarith [Metric.mem_ball.1 hj]))
+  exact ⟨A, hy_tend, hA_ev,
+    tendsto_mul_apply_sub_of_mem_closure hx₀ hτ hτ0 hx hy (hA_ev.mono fun _ h ↦ h.1)⟩
+
+end SmallStep
 
 end TauCeti

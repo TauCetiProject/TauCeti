@@ -119,18 +119,53 @@ theorem mono (h : IsEVISolution lam φ u) (hlam : lam' ≤ lam) : IsEVISolution 
   limsup_slope_add_le hy _ ht := (add_le_add_right (EReal.coe_le_coe_iff.2 <|
     mul_le_mul_of_nonneg_right hlam (by positivity)) _).trans (h.limsup_slope_add_le hy ht)
 
+/-- Transfers the `EVI_λ` differential inequality from `u` to `v` at a positive time `t` and a
+point `y` with `φ y ≠ ⊤`, given `EqOn` of the squared distances to `y` on `[0, ∞)` and the energy
+inequality `φ (v t) ≤ φ (u t)`. -/
+theorem limsup_slope_add_le_of_eqOn (h : IsEVISolution lam φ u)
+    (hdist : EqOn (fun r ↦ dist (v r) y ^ 2) (fun r ↦ dist (u r) y ^ 2) (Ici 0))
+    (hφ : φ (v t) ≤ φ (u t)) (hy : φ y ≠ ⊤) (ht : 0 < t) :
+    limsup (fun s ↦ ((slope (fun r ↦ dist (v r) y ^ 2 / 2) t s : ℝ) : EReal)) (𝓝[>] t) +
+      ((lam * (dist (v t) y ^ 2 / 2) : ℝ) : EReal) ≤ φ y - φ (v t) := by
+  have hev : (fun s ↦ ((slope (fun r ↦ dist (v r) y ^ 2 / 2) t s : ℝ) : EReal)) =ᶠ[𝓝[>] t]
+      fun s ↦ ((slope (fun r ↦ dist (u r) y ^ 2 / 2) t s : ℝ) : EReal) := by
+    filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
+    simp only [slope_def_field, hdist (mem_Ici.2 ht.le), hdist (mem_Ici.2 (ht.trans hs).le)]
+  have hdt := hdist (mem_Ici.2 ht.le)
+  dsimp only at hdt
+  rw [limsup_congr hev, hdt]
+  exact (h.limsup_slope_add_le hy ht).trans (EReal.sub_le_sub le_rfl hφ)
+
 /-- Being an `EVI_λ` solution depends only on the values of the curve at nonnegative times. -/
 theorem congr (h : IsEVISolution lam φ u) (huv : EqOn u v (Ici 0)) : IsEVISolution lam φ v where
   continuousOn := h.continuousOn.congr huv.symm
   apply_ne_top ht := huv (mem_Ici.2 ht.le) ▸ h.apply_ne_top ht
   apply_ne_bot ht := huv (mem_Ici.2 ht.le) ▸ h.apply_ne_bot ht
-  limsup_slope_add_le {y} hy {t} ht := by
-    have hev : (fun s ↦ ((slope (fun r ↦ dist (v r) y ^ 2 / 2) t s : ℝ) : EReal)) =ᶠ[𝓝[>] t]
-        fun s ↦ ((slope (fun r ↦ dist (u r) y ^ 2 / 2) t s : ℝ) : EReal) := by
-      filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
-      simp only [slope_def_field, huv (mem_Ici.2 ht.le), huv (mem_Ici.2 (ht.trans hs).le)]
-    rw [limsup_congr hev, ← huv (mem_Ici.2 ht.le)]
-    exact h.limsup_slope_add_le hy ht
+  limsup_slope_add_le {y} hy {_} ht :=
+    h.limsup_slope_add_le_of_eqOn (fun _ hr ↦ congrArg (dist · y ^ 2) (huv hr).symm)
+      (huv (mem_Ici.2 ht.le) ▸ le_rfl) hy ht
+
+/-- On a pseudometric space, a curve at extended distance `0` everywhere on `[0, ∞)` from an
+`EVI_λ` solution of a lower semicontinuous energy is itself an `EVI_λ` solution. -/
+theorem of_edist_eq_zero (h : IsEVISolution lam φ u) (hφ : LowerSemicontinuous φ)
+    (huv : ∀ t ∈ Ici (0 : ℝ), edist (u t) (v t) = 0) : IsEVISolution lam φ v := by
+  have hd (t : ℝ) (ht : 0 ≤ t) : dist (v t) (u t) = 0 := by
+    rw [dist_comm, dist_edist, huv t ht, ENNReal.toReal_zero]
+  have hnhds (t : ℝ) (ht : 0 ≤ t) : 𝓝 (v t) = 𝓝 (u t) :=
+    (EMetric.inseparable_iff.2 (huv t ht)).symm.nhds_eq
+  have hle {a b : X} (hab : 𝓝 a = 𝓝 b) : φ a ≤ φ b :=
+    not_lt.1 fun h ↦ lt_irrefl _ (mem_of_mem_nhds (hab ▸ hφ a (φ b) h) : φ b < φ b)
+  have hφeq (t : ℝ) (ht : 0 ≤ t) : φ (v t) = φ (u t) :=
+    le_antisymm (hle (hnhds t ht)) (hle (hnhds t ht).symm)
+  refine ⟨Metric.continuousOn_iff.2 fun t ht ε hε ↦ ?_,
+    fun {t} ht ↦ hφeq t ht.le ▸ h.apply_ne_top ht,
+    fun {t} ht ↦ hφeq t ht.le ▸ h.apply_ne_bot ht, fun {y} hy {t} ht ↦ ?_⟩
+  · obtain ⟨δ, hδ, hu_cont⟩ := Metric.continuousOn_iff.1 h.continuousOn t ht ε hε
+    refine ⟨δ, hδ, fun s hs hst ↦ ?_⟩
+    rw [dist_congr (hd s hs) (hd t ht)]
+    exact hu_cont s hs hst
+  · exact h.limsup_slope_add_le_of_eqOn
+      (fun r hr ↦ by dsimp only; rw [dist_congr_right (hd r hr)]) (hφeq t ht.le).le hy ht
 
 /-- **Time translation.** For `s ≥ 0`, the curve `t ↦ u (t + s)` started at time `s` along an
 `EVI_λ` solution `u` is again an `EVI_λ` solution. -/

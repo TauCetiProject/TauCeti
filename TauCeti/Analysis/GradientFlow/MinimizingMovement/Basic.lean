@@ -67,6 +67,8 @@ definition here allows approximating initial data, but not nonuniform partitions
 
 * `TauCeti.IsGeneralizedMinimizingMovement l φ x₀ u`: `u` is a generalized minimizing movement
   for `φ` starting at `x₀`.
+* `TauCeti.energyDropFactor τ' T`: uniform energy-drop factor appearing in the a priori
+  energy-drop bound up to time `T`.
 
 ## Main results
 
@@ -77,6 +79,9 @@ definition here allows approximating initial data, but not nonuniform partitions
   from the start and on the energy.
 * `TauCeti.edist_ceil_sq_le_of_forall_mem_moreauYosidaResolvent`: the Hölder estimate for the
   piecewise constant interpolant.
+* `TauCeti.le_apply_and_edist_le_of_forall_mem_moreauYosidaResolvent` and
+  `TauCeti.exists_toReal_apply_and_sub_le`: uniform a priori bounds and real energy-drop bounds
+  for a single minimizing movement sequence.
 * `TauCeti.tendsto_subseq_of_forall_mem_moreauYosidaResolvent`: compactness of the piecewise
   constant interpolants as the time step tends to `0`.
 * `TauCeti.IsGeneralizedMinimizingMovement.apply_zero`: a generalized minimizing movement starts
@@ -384,6 +389,59 @@ theorem le_apply_and_edist_le_of_forall_mem_moreauYosidaResolvent
     have : 0 ≤ 2 * (τ' : ℝ) := by positivity
     nlinarith
 
+/-- Uniform energy-drop factor `1 + exp (8 * (T + 1 + τ') / τ')` appearing in the a priori
+energy-drop bound for minimizing movements. -/
+def energyDropFactor (τ' T : ℝ) : ℝ :=
+  1 + Real.exp (8 * (T + 1 + τ') / τ')
+
+/-- Defining equation of `TauCeti.energyDropFactor`. -/
+theorem energyDropFactor_def (τ' T : ℝ) :
+    energyDropFactor τ' T = 1 + Real.exp (8 * (T + 1 + τ') / τ') := (rfl)
+
+/-- Extracts real energy values along a minimizing movement sequence and bounds the energy drop
+`e 0 - e (⌊t / δ⌋₊ + 1)` when `A ≤ φ_{τ'}(W 0)`, `φ (W 0) ≤ E`, `4 * δ ≤ τ'`, and `t ≤ T` with
+`0 ≤ T`. -/
+theorem exists_toReal_apply_and_sub_le
+    {τ' δ : ℝ≥0} (hδ : 0 < δ) (h4 : 4 * δ ≤ τ') {W : ℕ → X}
+    (hW : ∀ n, W (n + 1) ∈ moreauYosidaResolvent φ δ (W n)) {A E t T : ℝ}
+    (hA : (A : EReal) ≤ moreauYosida φ τ' (W 0)) (hE : φ (W 0) ≤ E)
+    (hT : 0 ≤ T) (htT : t ≤ T) :
+    ∃ e : ℕ → ℝ, (∀ n, φ (W n) = e n) ∧
+      0 ≤ e 0 - e (⌊t / δ⌋₊ + 1) ∧
+      e 0 - e (⌊t / δ⌋₊ + 1) ≤ (E - A) * energyDropFactor τ' T := by
+  have hδ_lt : δ < τ' := (lt_mul_left hδ (by norm_num)).trans_le h4
+  have hA_bot : moreauYosida φ τ' (W 0) ≠ ⊥ := ne_bot_of_le_ne_bot (EReal.coe_ne_bot A) hA
+  have hT0 : 0 < T + 1 := by linarith
+  have hL := (le_apply_and_edist_le_of_forall_mem_moreauYosidaResolvent hW hδ h4 hA hE (T := T + 1)
+    (n := ⌊t / δ⌋₊ + 1) hT0.le
+    (floor_div_add_one_le_ceil_div (NNReal.coe_pos.2 hδ) (by linarith) hT0)).1
+  have hfin : ∀ n, edist (W n) (W 0) ≠ ⊤ := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [edist_comm]
+      exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2
+        ⟨edist_comm (W n) (W 0) ▸ ih, edist_ne_top_of_mem_moreauYosidaResolvent (hW n)⟩)
+        (edist_triangle _ _ _)
+  have he (n : ℕ) : φ (W n) = ((φ (W n)).toReal : EReal) := (EReal.coe_toReal
+    (ne_top_of_le_ne_top (EReal.coe_ne_top E)
+      ((antitone_comp_of_forall_mem_moreauYosidaResolvent hW (Nat.zero_le n)).trans hE))
+    (ne_bot_of_le_ne_bot (moreauYosida_ne_bot_of_lt hδ_lt (hfin n) hA_bot)
+      (moreauYosida_le_self φ δ (W n)))).symm
+  have hanti := antitone_of_forall_mem_moreauYosidaResolvent hW he
+  have ha0 : 0 ≤ (φ (W 0)).toReal - (φ (W (⌊t / δ⌋₊ + 1))).toReal :=
+    sub_nonneg.2 (hanti (Nat.zero_le _))
+  have hLt : A - (E - A) * Real.exp (8 * (T + 1 + τ') / τ') ≤ (φ (W (⌊t / δ⌋₊ + 1))).toReal :=
+    EReal.coe_le_coe_iff.1 (he _ ▸ hL)
+  have hsub : (φ (W 0)).toReal - (φ (W (⌊t / δ⌋₊ + 1))).toReal ≤
+      (E - A) * energyDropFactor τ' T := by
+    calc (φ (W 0)).toReal - (φ (W (⌊t / δ⌋₊ + 1))).toReal
+        ≤ E - (A - (E - A) * Real.exp (8 * (T + 1 + τ') / τ')) :=
+          sub_le_sub (EReal.coe_le_coe_iff.1 (he 0 ▸ hE)) hLt
+      _ = (E - A) * energyDropFactor τ' T := by rw [energyDropFactor]; ring
+  exact ⟨fun n ↦ (φ (W n)).toReal, he, ha0, hsub⟩
+
 /-- **Uniform a priori bounds for minimizing movements.** Let `φ` be coercive, `φ_{τ₀}(x₁) > -∞`,
 and let `U k` be minimizing movement sequences with time steps `τ k → 0`, whose initial points tend
 to a point `x₀` at finite distance from `x₁` with energies at most a real number `S`. Then for all
@@ -404,16 +462,15 @@ theorem exists_eventually_forall_le_apply_and_edist_le_of_forall_mem_moreauYosid
   set D : ℝ := (edist x₀ x₁).toReal + 1
   have hev : ∀ᶠ k in atTop,
       edist (U k 0) x₀ ≤ 1 ∧ edist (U k 0) x₁ ≤ ENNReal.ofReal D ∧ 4 * τ k ≤ τ' := by
-    filter_upwards [hU0.eventually (Metric.eball_mem_nhds x₀ one_pos),
-      hτ0.eventually (ge_mem_nhds (by positivity : (0 : ℝ≥0) < τ' / 4))] with k hk hτk
-    refine ⟨(Metric.mem_eball.1 hk).le, ?_, ?_⟩
+    have h4 : ∀ᶠ k in atTop, 4 * τ k ≤ τ' :=
+      (hτ0.const_mul 4).eventually (ge_mem_nhds ((mul_zero (4 : ℝ≥0)).symm ▸ half_pos hτ₀))
+    filter_upwards [hU0.eventually (Metric.eball_mem_nhds x₀ one_pos), h4] with k hk hτk
+    refine ⟨(Metric.mem_eball.1 hk).le, ?_, hτk⟩
     · calc edist (U k 0) x₁ ≤ edist (U k 0) x₀ + edist x₀ x₁ := edist_triangle _ _ _
         _ ≤ 1 + edist x₀ x₁ := by gcongr
         _ = ENNReal.ofReal D := by
           rw [ENNReal.ofReal_add ENNReal.toReal_nonneg zero_le_one, ENNReal.ofReal_toReal hx₀,
             ENNReal.ofReal_one, add_comm]
-    · calc 4 * τ k ≤ 4 * (τ' / 4) := by gcongr
-        _ = τ' := mul_div_cancel₀ _ (by norm_num)
   -- The value `m = φ_{τ₀}(x₁)` is finite.
   obtain ⟨k₀, hk₀⟩ := hev.exists
   have hm_top : moreauYosida φ τ₀ x₁ ≠ ⊤ := by

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Convex
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.GeneralizedGeodesic.Basic
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Complete
 
@@ -78,8 +79,10 @@ satisfy the discrete variational inequality of `TauCeti.Analysis.GradientFlow.Mo
   `TauCeti.GeneralizedGeodesicallyConvex.existsUnique_mem_moreauYosidaResolvent`, and
   `TauCeti.exists_forall_mem_moreauYosidaResolvent_of_generalizedGeodesicallyConvex`: coercivity,
   single-step existence and uniqueness, and JKO sequence existence without compactness.
-* `TauCeti.penalizedConvex_of_generalizedGeodesicallyConvex`: convexity along generalized geodesics
-  based at every law implies `TauCeti.PenalizedConvex`.
+* `TauCeti.penalizedConvex_of_generalizedGeodesicallyConvex` and
+  `TauCeti.exists_moreauYosida_ne_bot_and_penalizedConvex`: convexity along generalized geodesics
+  based at every law implies `TauCeti.PenalizedConvex` and yields a positive reference scale for
+  coercivity and penalized convexity from a point of finite real energy.
 
 ## Implementation notes
 
@@ -441,6 +444,24 @@ theorem exists_forall_mem_moreauYosidaResolvent_of_generalizedGeodesicallyConvex
       u 0 = μ ∧ ∀ n, u (n + 1) ∈ moreauYosidaResolvent φ τ (u n) := by
   choose f hf using fun z ↦ (hconv z).moreauYosidaResolvent_nonempty hφ hτ hmτ hbot
   exact ⟨fun n ↦ f^[n] μ, rfl, fun n ↦ by simpa only [Function.iterate_succ_apply'] using hf _⟩
+
+/-- For a lower semicontinuous energy `φ` on `P₂(E)` that is `m`-convex along generalized
+geodesics based at every law, any point `μ₀` of finite real energy (`φ μ₀ ≠ ⊤` and `φ μ₀ ≠ ⊥`)
+provides a positive time scale `τ₀ > 0` with coercivity `φ_{τ₀}(μ₀) ≠ ⊥` and
+`TauCeti.PenalizedConvex m τ φ` for every `0 < τ < τ₀`. -/
+theorem exists_moreauYosida_ne_bot_and_penalizedConvex
+    (hφ : LowerSemicontinuous φ) (hconv : ∀ ν, GeneralizedGeodesicallyConvex m φ ν)
+    {μ₀ : WassersteinSpace 2 E} (hμ₀ : φ μ₀ ≠ ⊤) (hμ₀bot : φ μ₀ ≠ ⊥) :
+    ∃ τ₀ : ℝ≥0, 0 < τ₀ ∧ moreauYosida φ τ₀ μ₀ ≠ ⊥ ∧
+      ∀ τ : ℝ≥0, 0 < τ → τ < τ₀ → PenalizedConvex m τ φ := by
+  obtain ⟨τ₀, hτ₀, hm⟩ := exists_pos_forall_one_add_mul_pos m
+  let t₀ : ℝ≥0 := τ₀.toNNReal
+  have ht₀ : (t₀ : ℝ) = τ₀ := Real.coe_toNNReal τ₀ hτ₀.le
+  exact ⟨t₀, Real.toNNReal_pos.2 hτ₀,
+    (hconv μ₀).moreauYosida_ne_bot (hφ.lowerSemicontinuousAt μ₀) hμ₀ hμ₀bot
+      (by rw [ht₀]; exact hm hτ₀.le le_rfl) μ₀,
+    fun τ hτ hττ₀ ↦ penalizedConvex_of_generalizedGeodesicallyConvex hconv hτ
+      (hm (NNReal.coe_nonneg τ) ((NNReal.coe_le_coe.2 hττ₀.le).trans_eq ht₀)).le⟩
 
 end Hilbert
 

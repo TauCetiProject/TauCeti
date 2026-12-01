@@ -16,23 +16,39 @@ import TauCeti.Topology.Instances.EReal
 The predicate `TauCeti.ConvexAlong` expresses the quadratic convexity inequality for
 extended-real energies along arbitrary curves in pseudometric spaces. It is stable under
 sums, nonnegative multiples, suprema and pointwise limits whose endpoint values are below `⊤`.
+`TauCeti.ConvexWithDistSq` collects pointwise `m`-convexity of an energy together with
+`2`-convexity of `d(·, w)²` along a shared interpolating map (a pointwise relaxation implied by
+Ambrosio–Gigli Assumption 3.24).
+
+## Main definitions
+
+* `TauCeti.ConvexAlong m φ γ`: `φ` is `m`-convex along `γ` on `[0, 1]`.
+* `TauCeti.ConvexWithDistSq m φ`: for every base point `w` and any two points of `{z | φ z ≠ ⊤}`,
+  there is an interpolating map along which `φ` is `m`-convex and `d(·, w)²` is `2`-convex.
 
 ## Main results
 
-* `TauCeti.convexAlong_def`: the characteristic inequality for introduction and elimination.
+* `TauCeti.convexAlong_def`, `TauCeti.convexWithDistSq_def`: the characteristic inequalities for
+  introduction and elimination.
 * `TauCeti.convexAlong_zero`: the zero energy is convex with modulus zero along every curve.
-* `TauCeti.ConvexAlong.mono`: convexity persists when its modulus decreases.
+* `TauCeti.ConvexAlong.mono`, `TauCeti.ConvexWithDistSq.mono`: convexity persists when its modulus
+  decreases.
 * `TauCeti.ConvexAlong.apply_ne_top`: the effective domain is convex along a curve of convexity.
 * `TauCeti.ConvexAlong.reverse`: convexity is preserved when the curve is reversed.
+* `TauCeti.ConvexAlong.dist_le_mul`: distance bound along a curve when `d(·, γ 0)²` is
+  `2`-convex.
 * `TauCeti.ConvexAlong.add`, `TauCeti.ConvexAlong.const_mul`, `TauCeti.ConvexAlong.iSup` and
   `TauCeti.ConvexAlong.of_tendsto`: stability under operations on energies.
 * `TauCeti.ConvexAlong.apply_add_le_of_forall_le`: a quadratic lower bound at the endpoint
   from a minimum on a curve.
 * `TauCeti.ConvexAlong.mul_dist_sq_div_four_le_sub`: the midpoint penalty bound.
 
-The endpoint and midpoint estimates are used for minimizing sequences, as in Ambrosio, Gigli
-and Savaré, *Gradient Flows in Metric Spaces and in the Space of Probability Measures*,
-2nd ed., Section 2.4, Lemma 4.1.1 and Theorem 4.1.2.
+## References
+
+* L. Ambrosio, N. Gigli, G. Savaré, *Gradient Flows in Metric Spaces and in the Space of
+  Probability Measures*, 2nd ed., Birkhäuser 2008, Section 2.4, Lemma 4.1.1 and Theorem 4.1.2.
+* L. Ambrosio, N. Gigli, *A user's guide to optimal transport*, Lecture Notes in Math. 2062,
+  Springer 2013, Assumption 3.24.
 -/
 
 public section
@@ -84,6 +100,19 @@ theorem ConvexAlong.reverse (h : ConvexAlong m φ γ) : ConvexAlong m φ fun t �
   simp only [sub_zero, sub_self]
   rw [add_comm, dist_comm, mul_right_comm (m / 2) t]
   exact h'
+
+/-- If `z ↦ d(z, γ 0)²` is `2`-convex along `γ`, then `d(γ 0, γ t) ≤ t d(γ 0, γ 1)` for every
+`t ∈ [0, 1]`. -/
+theorem ConvexAlong.dist_le_mul
+    (h : ConvexAlong 2 (fun z ↦ ((dist z (γ 0) ^ 2 : ℝ) : EReal)) γ) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : dist (γ 0) (γ t) ≤ t * dist (γ 0) (γ 1) := by
+  have hd := convexAlong_def.1 h t ht
+  simp only [dist_self] at hd
+  norm_cast at hd
+  rw [dist_comm (γ 1) (γ 0)] at hd
+  have hsq : dist (γ 0) (γ t) ^ 2 ≤ (t * dist (γ 0) (γ 1)) ^ 2 := by
+    rw [dist_comm (γ 0) (γ t)]; nlinarith [hd]
+  exact (pow_le_pow_iff_left₀ dist_nonneg (mul_nonneg ht.1 dist_nonneg) two_ne_zero).1 hsq
 
 /-- **Sum of convex energies.** If `φ` is `m`-convex and `ψ` is `m'`-convex along the same curve,
 then `φ + ψ` is `(m + m')`-convex along it. -/
@@ -175,5 +204,27 @@ theorem ConvexAlong.mul_dist_sq_div_four_le_sub (h : ConvexAlong m φ γ)
       m / 2 * (1 / 2) * (1 - 1 / 2) * dist (γ 0) (γ 1) ^ 2 := by
     exact_mod_cast hmid
   linarith
+
+/-- An energy `φ : X → EReal` satisfies `ConvexWithDistSq m φ` if for every base point `w` and
+any two points `v₀`, `v₁` of `{z | φ z ≠ ⊤}` (energy `⊥` is allowed) there is an interpolating map
+`γ : ℝ → X` with `γ 0 = v₀` and `γ 1 = v₁` along which `φ` is `m`-convex and `z ↦ d(z, w)²` is
+`2`-convex. This is a pointwise relaxation implied by Ambrosio–Gigli Assumption 3.24 (which asks
+for connecting curves): it neither requires nor supplies continuity of `γ`. -/
+def ConvexWithDistSq (m : ℝ) (φ : X → EReal) : Prop :=
+  ∀ (w : X) ⦃v₀ v₁ : X⦄, φ v₀ ≠ ⊤ → φ v₁ ≠ ⊤ → ∃ γ : ℝ → X, γ 0 = v₀ ∧ γ 1 = v₁ ∧
+    ConvexAlong m φ γ ∧ ConvexAlong 2 (fun z ↦ ((dist z w ^ 2 : ℝ) : EReal)) γ
+
+/-- The defining pointwise interpolation condition of `ConvexWithDistSq` (no continuity of `γ` is
+required). -/
+theorem convexWithDistSq_def :
+    ConvexWithDistSq m φ ↔ ∀ (w : X) ⦃v₀ v₁ : X⦄, φ v₀ ≠ ⊤ → φ v₁ ≠ ⊤ →
+      ∃ γ : ℝ → X, γ 0 = v₀ ∧ γ 1 = v₁ ∧
+        ConvexAlong m φ γ ∧ ConvexAlong 2 (fun z ↦ ((dist z w ^ 2 : ℝ) : EReal)) γ :=
+  Iff.rfl
+
+/-- `ConvexWithDistSq` with a parameter `m` implies it for every smaller parameter. -/
+theorem ConvexWithDistSq.mono (h : ConvexWithDistSq m φ) (hm : m' ≤ m) :
+    ConvexWithDistSq m' φ := fun w _ _ h₀ h₁ ↦
+  (h w h₀ h₁).imp fun _ hγ ↦ ⟨hγ.1, hγ.2.1, hγ.2.2.1.mono hm, hγ.2.2.2⟩
 
 end TauCeti

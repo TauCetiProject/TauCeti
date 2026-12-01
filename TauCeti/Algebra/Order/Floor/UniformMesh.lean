@@ -23,6 +23,8 @@ even after shifting one of them by an integer multiple of the period. On each ha
 * `TauCeti.add_mul_add_h_le_or_le_of_ne`: the shifted interval `[j h + m n h, j h + m n h + h]` lies
   on one side of `[k h, k h + h]`.
 * `TauCeti.floor_div_eq_of_mem_Ico`: `⌊t / h⌋₊ = n` on `[n * h, (n + 1) * h)`.
+* `TauCeti.mem_Ico_floor_div_mul`: `t ∈ [⌊t / τ⌋₊ τ, (⌊t / τ⌋₊ + 1) τ)` for `τ > 0` and `t ≥ 0`.
+* `TauCeti.iUnion_Icc_natCast_mul`: `(⋃ n : ℕ, [n τ, (n + 1) τ]) = [0, ∞)` for `τ > 0`.
 -/
 
 public section
@@ -48,14 +50,34 @@ theorem add_mul_add_h_le_or_le_of_ne {n j k : ℕ} (hj : j < n) (hk : k < n) (hj
       mul_le_mul_of_nonneg_right (by exact_mod_cast hlt) hh.le
     linarith
 
+section
+
+variable {K : Type*} [DivisionSemiring K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
+
 /-- On the half-open cell `[n * h, (n + 1) * h)` of a uniform mesh of step `h > 0`, the floor of
 `t / h` equals `n`. -/
-theorem floor_div_eq_of_mem_Ico {K : Type*} [DivisionSemiring K] [LinearOrder K]
-    [IsStrictOrderedRing K] [FloorSemiring K] {h : K} (hh : 0 < h) {n : ℕ} {t : K}
+theorem floor_div_eq_of_mem_Ico {h : K} (hh : 0 < h) {n : ℕ} {t : K}
     (ht : t ∈ Set.Ico ((n : K) * h) (((n + 1 : ℕ) : K) * h)) : ⌊t / h⌋₊ = n := by
   have h1 : (n : K) ≤ t / h := (le_div_iff₀ hh).mpr ht.1
   have h2 : t / h < (n : K) + 1 :=
     (div_lt_iff₀ hh).mpr (by simpa only [Nat.cast_add, Nat.cast_one] using ht.2)
   exact Nat.floor_eq_on_Ico n (t / h) ⟨h1, h2⟩
+
+/-- For a step `τ > 0` and `t ≥ 0`, `t` lies in the step interval
+`[⌊t / τ⌋₊ τ, (⌊t / τ⌋₊ + 1) τ)`. -/
+theorem mem_Ico_floor_div_mul {τ t : K} (hτ : 0 < τ) (ht : 0 ≤ t) :
+    t ∈ Set.Ico ((⌊t / τ⌋₊ : K) * τ) (((⌊t / τ⌋₊ : K) + 1) * τ) :=
+  ⟨(le_div_iff₀ hτ).1 (Nat.floor_le (div_nonneg ht hτ.le)),
+    (div_lt_iff₀ hτ).1 (Nat.lt_floor_add_one _)⟩
+
+/-- For a step `τ > 0`, the closed intervals `[n τ, (n + 1) τ]` (`n : ℕ`) cover `[0, ∞)`. -/
+theorem iUnion_Icc_natCast_mul {τ : K} (hτ : 0 < τ) :
+    (⋃ n : ℕ, Set.Icc ((n : K) * τ) (((n : K) + 1) * τ)) = Set.Ici 0 := by
+  ext t
+  simp only [Set.mem_iUnion, Set.mem_Icc, Set.mem_Ici]
+  exact ⟨fun ⟨n, h1, _⟩ ↦ (mul_nonneg n.cast_nonneg hτ.le).trans h1,
+    fun ht ↦ ⟨⌊t / τ⌋₊, Set.Ico_subset_Icc_self (mem_Ico_floor_div_mul hτ ht)⟩⟩
+
+end
 
 end TauCeti
