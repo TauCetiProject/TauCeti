@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.Fourier
 public import TauCeti.Analysis.Sobolev.Homogeneous
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Space-time estimates for the heat flow in homogeneous Sobolev seminorms
@@ -167,42 +167,26 @@ theorem eHomogeneousSobolevNorm_heatSemigroup_pow_four_le {s : ℝ} (hs : 0 ≤ 
       Lp.eHomogeneousSobolevNorm f s ^ 2 *
         Lp.eHomogeneousSobolevNorm
           (heatSemigroup (p := 2) ENNReal.ofNat_ne_top (2 * t) f) (s + 1) ^ 2 := by
-  have hsq (x : ℝ≥0∞) : (x ^ (1 / 2 : ℝ)) ^ 2 = x := by
-    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-    norm_num
-  have hhalf : (0 : ℝ) ≤ 1 / 2 := by norm_num
-  -- Cauchy–Schwarz for the measure `‖𝓕 f(ξ)‖² dξ`, splitting the weight of the left side as
-  -- `(2π‖ξ‖)^{2s+1} exp(-8π²t‖ξ‖²) = (2π‖ξ‖)^s · (2π‖ξ‖)^{s+1} exp(-8π²t‖ξ‖²)`.
   have h4 (x : ℝ≥0∞) : x ^ 4 = (x ^ 2) ^ 2 := by ring
   rw [h4, eHomogeneousSobolevNorm_heatSemigroup_sq (by positivity),
-    eHomogeneousSobolevNorm_heatSemigroup_sq (by positivity), Lp.eHomogeneousSobolevNorm_sq hs,
-    ← hsq ((∫⁻ ξ, _) * _), ENNReal.mul_rpow_of_nonneg _ _ hhalf]
-  gcongr
-  refine le_of_eq_of_le (lintegral_congr fun ξ ↦ ?_)
-    (ENNReal.lintegral_mul_norm_pow_le (by fun_prop) (by fun_prop) hhalf hhalf (by norm_num))
-  have he : ENNReal.ofReal (exp (-(8 * π ^ 2 * ((2 * t : ℝ≥0) : ℝ) * ‖ξ‖ ^ 2))) ^ (1 / 2 : ℝ) =
-      ENNReal.ofReal (exp (-(8 * π ^ 2 * t * ‖ξ‖ ^ 2))) := by
-    rw [ENNReal.ofReal_rpow_of_nonneg (exp_pos _).le hhalf, ← exp_mul]
+    eHomogeneousSobolevNorm_heatSemigroup_sq (by positivity), Lp.eHomogeneousSobolevNorm_sq hs]
+  refine MeasureTheory.sq_lintegral_le (by fun_prop) (by fun_prop)
+    (Filter.Eventually.of_forall fun ξ ↦ ?_)
+  have he : ENNReal.ofReal (exp (-(8 * π ^ 2 * t * ‖ξ‖ ^ 2))) ^ 2 =
+      ENNReal.ofReal (exp (-(8 * π ^ 2 * ((2 * t : ℝ≥0) : ℝ) * ‖ξ‖ ^ 2))) := by
+    rw [← ENNReal.ofReal_pow (exp_pos _).le, ← exp_natCast_mul]
     congr 2
     push_cast
     ring
-  have hw : ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * s * (1 / 2)) *
-      ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * (s + 1) * (1 / 2)) =
-        ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * (s + 1 / 2)) := by
-    rw [← ENNReal.rpow_add_of_nonneg _ _ (by positivity) (by positivity)]
-    ring_nf
-  have ha (x : ℝ≥0∞) : x ^ (1 / 2 : ℝ) * x ^ (1 / 2 : ℝ) = x := by
-    rw [← ENNReal.rpow_add_of_nonneg _ _ hhalf hhalf]
-    norm_num
-  set w := ENNReal.ofReal (2 * π * ‖ξ‖)
-  set x := ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hhalf, ENNReal.mul_rpow_of_nonneg _ _ hhalf,
-    ENNReal.mul_rpow_of_nonneg _ _ hhalf, he, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
-  calc _ = (w ^ (2 * s * (1 / 2)) * w ^ (2 * (s + 1) * (1 / 2))) *
-        ENNReal.ofReal (exp (-(8 * π ^ 2 * t * ‖ξ‖ ^ 2))) *
-          (x ^ (1 / 2 : ℝ) * x ^ (1 / 2 : ℝ)) := by
-        rw [hw, ha]
-    _ = _ := by ring
+  have hw : (ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * (s + 1 / 2))) ^ 2 =
+      ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * s) *
+        ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * (s + 1)) := by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
+      ← ENNReal.rpow_add_of_nonneg _ _ (by positivity) (by positivity)]
+    congr 1
+    ring
+  rw [mul_pow, mul_pow, he, hw]
+  exact le_of_eq (by ring)
 
 /-- **The `L⁴`-in-time estimate for the heat flow in homogeneous seminorms.** For `ν > 0`, `s ≥ 0`
 and `f ∈ L²(E; F)`, `∫₀^∞ |e^{νtΔ} f|⁴_{\dot H^{s+1/2}} dt ≤ |f|⁴_{\dot H^s} / (4ν)`. At `s = 1/2`

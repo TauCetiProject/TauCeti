@@ -19,7 +19,9 @@ agree on whether they are the orientation of a fixed basis
 (`Module.Basis.eq_iff_eq_orientation_iff`). In a line, the basis `(-v)` gives the orientation
 opposite to that of `(v)` (`TauCeti.orientation_basisSingleton_neg`), and two one-vector bases
 define the same orientation exactly when their vectors lie on the same ray
-(`Module.Basis.orientation_eq_iff_sameRay`).
+(`Module.Basis.orientation_eq_iff_sameRay`). A basis `(t)` of the line `R` itself gives `u` times
+the standard orientation exactly when `u t > 0`
+(`Module.Basis.orientation_eq_units_smul_singleton_iff`).
 -/
 
 public section
@@ -249,3 +251,20 @@ theorem TauCeti.orientation_basisSingleton_smul_of_pos {R V ι : Type*} [Field R
       simp only [FiniteDimensional.basisSingleton_apply, Module.Basis.isUnitSMul_apply]
   rw [hβ, Module.Basis.isUnitSMul, Module.Basis.orientation_unitsSMul, Fintype.prod_unique]
   exact Module.Ray.units_smul_of_pos _ (by simpa using hc) _
+
+/-- **Orientations of the line `R`.** A basis `(t)` of `R` gives `u` times the orientation of the
+standard basis `(1)` exactly when `u t > 0`. -/
+theorem Module.Basis.orientation_eq_units_smul_singleton_iff {R ι : Type*} [Field R]
+    [LinearOrder R] [IsStrictOrderedRing R] [Unique ι] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι R R) (u : Rˣ) :
+    b.orientation = u • (Module.Basis.singleton ι R).orientation ↔
+      0 < (u : R) * b default := by
+  -- The basis `(t)` is the standard basis `(1)` rescaled by the unit `t`.
+  have ht : b default ≠ 0 := b.ne_zero default
+  have hb : b = (Module.Basis.singleton ι R).unitsSMul fun _ ↦ Units.mk0 _ ht :=
+    Module.Basis.eq_of_apply_eq fun i ↦ by
+      simp [Unique.eq_default i, Module.Basis.unitsSMul_apply, Module.Basis.singleton_apply]
+  -- So its orientation is `t⁻¹` times the standard one, which is `u` times it iff `u t > 0`.
+  conv_lhs => rw [hb, Module.Basis.orientation_unitsSMul, Fintype.prod_unique, inv_smul_eq_iff,
+    smul_smul, eq_comm, units_smul_eq_self_iff]
+  simp [mul_comm]
