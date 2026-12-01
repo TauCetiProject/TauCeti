@@ -19,6 +19,7 @@ semicontinuity lemmas for `EReal`-valued families:
   (allowing endpoint limits equal to `⊥`).
 * `EReal.limsup_mul_eq_of_tendsto_one`: multiplying an `EReal`-valued family by factors converging
   to `1` preserves its `limsup`.
+* `EReal.coe_max_mul_div`: `(max a (c * r) / r : EReal) = max (a / r : EReal) c` for `r > 0`.
 * `EReal.limsup_mul_add_eq_of_tendsto` and `EReal.liminf_mul_add_eq_of_tendsto`: scaling by factors
   converging to `1` and adding terms converging to `0` preserves `limsup` and `liminf`.
 * `EReal.tendsto_natCeil_mul_div_atTop`: `⌈a * n⌉₊ / n → a` in `EReal` for real `a ≥ 0`, the
@@ -105,6 +106,12 @@ theorem limsup_mul_eq_of_tendsto_one {ι : Type*} {l : Filter ι} {u b : ι → 
       have hneg : b * (-u) = -(u * b) := by ext n; simp [mul_neg, mul_comm]
       rwa [hb.limsup_eq, one_mul, hneg, EReal.liminf_neg, EReal.liminf_neg,
         EReal.neg_le_neg_iff] at h2
+
+/-- For `0 < r`, coercing `max a (c * r) / r` to `EReal` equals `max (a / r : EReal) c`. -/
+theorem coe_max_mul_div (a c : ℝ) {r : ℝ} (hr : 0 < r) :
+    ((max a (c * r) / r : ℝ) : EReal) = max ((a / r : ℝ) : EReal) (c : EReal) := by
+  rw [← max_div_div_right hr.le, mul_div_cancel_right₀ _ hr.ne',
+    EReal.coe_strictMono.monotone.map_max]
 
 /-- Multiplying an `EReal`-valued family by factors converging to `1` and adding a perturbation
 converging to `0` preserves its `limsup`. -/

@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Dynamics.BirkhoffSum.Integrable
 import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.Subadditive
-import TauCeti.Dynamics.BirkhoffSum.Integrable
 
 /-!
 # Subadditive processes
@@ -29,10 +28,10 @@ the expectation growth theorem via Fekete's lemma in `EReal`.
 
 ## Main results
 
-* `TauCeti.subadditiveRate_le_div`, `TauCeti.le_subadditiveRate_iff`,
-  `TauCeti.subadditiveRate_lt_top`, `TauCeti.subadditiveRate_ne_top`, and
-  `TauCeti.coe_toReal_subadditiveRate`: basic order and finiteness characterization of
-  `subadditiveRate`.
+* `TauCeti.subadditiveRate_def`, `TauCeti.subadditiveRate_le_div`,
+  `TauCeti.le_subadditiveRate_iff`, `TauCeti.subadditiveRate_lt_top`,
+  `TauCeti.subadditiveRate_ne_top`, and `TauCeti.coe_toReal_subadditiveRate`: basic unfolding,
+  order, and finiteness characterization of `subadditiveRate`.
 * `TauCeti.isSubadditiveProcess_birkhoffSum`: Birkhoff sums form a subadditive process.
 * `TauCeti.IsSubadditiveProcess.add` and `TauCeti.IsSubadditiveProcess.max_const_mul`: closure of
   subadditive processes under addition and lower truncation `max (f n) (c * n)`.
@@ -43,7 +42,7 @@ the expectation growth theorem via Fekete's lemma in `EReal`.
   `EReal`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -67,6 +66,11 @@ structure IsSubadditiveProcess (μ : Measure Ω) (T : Ω → Ω) (f : ℕ → Ω
 def subadditiveRate (μ : Measure Ω) (f : ℕ → Ω → ℝ) : EReal :=
   ⨅ (n : ℕ) (_ : 0 < n), (((∫ x, f n x ∂μ) / n : ℝ) : EReal)
 
+/-- Unfolding lemma for `subadditiveRate`. -/
+theorem subadditiveRate_def (μ : Measure Ω) (f : ℕ → Ω → ℝ) :
+    subadditiveRate μ f = ⨅ (n : ℕ) (_ : 0 < n), (((∫ x, f n x ∂μ) / n : ℝ) : EReal) := by
+  rfl
+
 /-- For every `n > 0`, `subadditiveRate μ f` is at most `(∫ x, f n x ∂μ) / n`. -/
 theorem subadditiveRate_le_div {f : ℕ → Ω → ℝ} {n : ℕ} (hn : 0 < n) :
     subadditiveRate μ f ≤ (((∫ x, f n x ∂μ) / n : ℝ) : EReal) :=
@@ -79,10 +83,12 @@ theorem le_subadditiveRate_iff {f : ℕ → Ω → ℝ} {a : EReal} :
   le_iInf₂_iff
 
 /-- `subadditiveRate μ f` is never `⊤`. -/
+@[simp]
 theorem subadditiveRate_lt_top (μ : Measure Ω) (f : ℕ → Ω → ℝ) : subadditiveRate μ f < ⊤ :=
   (subadditiveRate_le_div one_pos).trans_lt (EReal.coe_lt_top _)
 
 /-- `subadditiveRate μ f` is not equal to `⊤`. -/
+@[simp]
 theorem subadditiveRate_ne_top (μ : Measure Ω) (f : ℕ → Ω → ℝ) : subadditiveRate μ f ≠ ⊤ :=
   (subadditiveRate_lt_top μ f).ne
 
@@ -158,7 +164,7 @@ theorem IsSubadditiveProcess.tendsto_integral_div (hT : MeasurePreserving T μ �
       integral_add (hint m hm0) hcomp
     rw [hadd, (hT.iterate m).hasLaw.integral_comp (hint n hn0).aestronglyMeasurable] at hle
     simpa [u, hm, hn, Nat.add_eq_zero_iff] using hle
-  have ht := hu.tendsto_div_ereal
+  have ht := tendsto_div_ereal_of_subadditive hu
   have hrate : (⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)) = subadditiveRate μ f :=
     iInf_congr fun n ↦ iInf_congr fun hn ↦ by simp [u, hn.ne']
   rw [hrate] at ht

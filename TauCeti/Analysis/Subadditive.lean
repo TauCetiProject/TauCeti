@@ -26,7 +26,7 @@ This file provides two extensions of Mathlib's Fekete lemma (`Subadditive.tendst
 
 ## Main results
 
-* `Subadditive.tendsto_div_ereal`: Fekete's lemma in `EReal` without a lower bound.
+* `TauCeti.tendsto_div_ereal_of_subadditive`: Fekete's lemma in `EReal` without a lower bound.
 * `TauCeti.tendsto_div_ereal_of_superadditive`: superadditive dual in `EReal` without an upper
   bound.
 * `TauCeti.tendsto_div_of_superadditive_error`: if `a n / n` is bounded above, it converges.
@@ -321,7 +321,7 @@ private lemma tendsto_div_ereal_bot_of_subadditive {u : ℕ → ℝ} (hu : Subad
 /-- **Fekete's lemma** without a lower bound: for a subadditive real sequence `u`, `u n / n`
 converges in `EReal` to the infimum `⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`, which may
 be `⊥`. -/
-theorem _root_.Subadditive.tendsto_div_ereal {u : ℕ → ℝ} (hu : Subadditive u) :
+theorem tendsto_div_ereal_of_subadditive {u : ℕ → ℝ} (hu : Subadditive u) :
     Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
       (𝓝 (⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
   set L : EReal := ⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal) with hL
@@ -354,7 +354,7 @@ theorem tendsto_div_ereal_of_superadditive {u : ℕ → ℝ} (hu : ∀ m n, u m 
     Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
       (𝓝 (⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
   have hsub : Subadditive (fun n ↦ -u n) := fun m n ↦ (neg_le_neg (hu m n)).trans_eq (neg_add _ _)
-  have ht := (continuous_neg.tendsto _).comp hsub.tendsto_div_ereal
+  have ht := (continuous_neg.tendsto _).comp (tendsto_div_ereal_of_subadditive hsub)
   have hsup : -(⨅ (n : ℕ) (_ : 0 < n), ((-u n / n : ℝ) : EReal)) =
       ⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal) := by
     refine le_antisymm ?_ ?_

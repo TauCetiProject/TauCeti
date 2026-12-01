@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.Order.Floor.Semifield
 
 /-!
 # Specific limits for real sequences
@@ -109,21 +110,8 @@ theorem eventually_mul_inv_pow_le_inv_add_one_pow {θ : ℝ} (hθ : θ < 1) (m :
 `n → ∞` (using `0 / 0 = 0` and `1 / 0 = 0` when `m = 0`). -/
 theorem tendsto_natDiv_div_atTop (m : ℕ) :
     Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n) atTop (nhds (1 / (m : ℝ))) := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
-  have hm0 : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  have hmod : Tendsto (fun n : ℕ ↦ ((n % m : ℕ) : ℝ) / n) atTop (nhds 0) :=
-    squeeze_zero (fun _ ↦ by positivity) (fun n ↦ div_le_div_of_nonneg_right
-      (Nat.cast_le.mpr (Nat.mod_lt n hm).le) (Nat.cast_nonneg n))
-      (tendsto_const_div_atTop_nhds_zero_nat (m : ℝ))
-  have ht := ((tendsto_const_nhds (x := (1 : ℝ))).sub hmod).div_const (m : ℝ)
-  rw [sub_zero] at ht
-  refine ht.congr' ((eventually_gt_atTop 0).mono fun n hn ↦ ?_)
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  have hdm : ((n / m : ℕ) : ℝ) * m + (n % m : ℕ) = n := by exact_mod_cast Nat.div_add_mod' n m
-  dsimp only
-  rw [div_eq_div_iff hm0 hn0]
-  field_simp [hn0]
-  linarith
+  simpa [Function.comp_def, one_div, inv_mul_eq_div, Nat.floor_div_eq_div] using
+    (tendsto_nat_floor_mul_div_atTop (a := (m : ℝ)⁻¹) (by positivity)).comp
+      tendsto_natCast_atTop_atTop
 
 end TauCeti
