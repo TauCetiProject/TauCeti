@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.PowerDecay
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.PreciseRepresentative
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Sobolev
 import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.Harnack
 import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.Holder
