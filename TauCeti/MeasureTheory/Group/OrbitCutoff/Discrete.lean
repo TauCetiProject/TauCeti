@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 public import TauCeti.MeasureTheory.Measure.Count.Topology
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.MeasureTheory.Group.Action
 
 /-!
 # Orbit cutoffs of proper actions and of discrete subgroups
@@ -158,14 +159,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   (Γ : Subgroup G) [DiscreteTopology Γ] {μ : Measure G} [μ.IsHaarMeasure]
 
 omit [LocallyCompactSpace G] [SecondCountableTopology G] in
-private lemma countable_measurableSMul₂ [SigmaCompactSpace G] :
-    Countable Γ ∧ MeasurableSMul₂ Γ G := by
-  have : SigmaCompactSpace Γ := Γ.isClosed_of_discreteTopology.sigmaCompactSpace
-  have : Countable Γ := countable_of_Lindelof_of_discrete
-  exact ⟨this,
-    ⟨measurable_from_prod_countable_right fun γ : Γ ↦ (continuous_const_mul (γ : G)).measurable⟩⟩
-
-omit [LocallyCompactSpace G] [SecondCountableTopology G] in
 /-- **Unfolding over a discrete subgroup** (Weil's formula): for `f` integrable for a left Haar
 measure `μ`, `g ↦ ∑ γ, f (γ g)` is integrable over `Γ \ G` and its integral is `∫ f dμ`. -/
 theorem integral_cutoffMeasure_tsum [SigmaCompactSpace G]
@@ -173,7 +166,8 @@ theorem integral_cutoffMeasure_tsum [SigmaCompactSpace G]
     [CompleteSpace E] {f : G → E} (hf : Integrable f μ) :
     Integrable (fun g ↦ ∑' γ : Γ, f (γ * g)) (Γ.cutoffMeasure μ) ∧
       ∫ g, ∑' γ : Γ, f (γ * g) ∂Γ.cutoffMeasure μ = ∫ g, f g ∂μ := by
-  obtain ⟨_, _⟩ := countable_measurableSMul₂ Γ
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
   exact (measurePreserving_cutoffMeasure (ν := (count : Measure Γ))).integral_tsum hf
 
 omit [LocallyCompactSpace G] [SecondCountableTopology G] in
@@ -190,7 +184,8 @@ theorem integral_cutoffMeasure_tsum_param [SigmaCompactSpace G]
     Integrable (fun p : G × Y ↦ ∑' γ : Γ, f (p.2, ψ (γ * p.1))) ((Γ.cutoffMeasure μ).prod m) ∧
       ∫ p : G × Y, ∑' γ : Γ, f (p.2, ψ (γ * p.1)) ∂((Γ.cutoffMeasure μ).prod m) =
         ∫ q : Y × Z, f q ∂(m.prod ζ) := by
-  obtain ⟨_, _⟩ := countable_measurableSMul₂ Γ
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
   exact (hψ.comp
     (measurePreserving_cutoffMeasure (ν := (count : Measure Γ)))).integral_tsum_param m hf
 

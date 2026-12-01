@@ -148,7 +148,9 @@ theorem MeasurePreserving.integral_tsum_param
 
 /-- **Parameterized `tsum` unfolding along a product splitting.** Corollary of
 `MeasureTheory.MeasurePreserving.integral_tsum_param` for `ζ = ζ₁.prod ζ₂` and a factored integrand
-`(y, (z₁, z₂)) ↦ H z₂ • F (y, z₁)` with integrable `F : Y × Z₁ → E` and `H : Z₂ → 𝕜`. -/
+`(y, (z₁, z₂)) ↦ H z₂ • F (y, z₁)` with integrable `F : Y × Z₁ → E` and `H : Z₂ → 𝕜`: the unfolded
+series `(x, y) ↦ ∑' γ : Γ, H (φ (x, γ)).2 • F (y, (φ (x, γ)).1)` is integrable on
+`(X × Y, μ.prod m)` and integrates to `(∫ z : Z₂, H z ∂ζ₂) • ∫ q : Y × Z₁, F q ∂(m.prod ζ₁)`. -/
 theorem MeasurePreserving.integral_tsum_smul_of_prod
     {X Y Γ Z₁ Z₂ 𝕜 E : Type*} [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace Γ]
     [MeasurableSpace Z₁] [MeasurableSpace Z₂] [SFinite (Measure.count : Measure Γ)]
