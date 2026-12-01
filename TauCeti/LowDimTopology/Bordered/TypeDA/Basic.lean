@@ -890,10 +890,15 @@ variable {d : A →ₗ[R] A} {ι : S → A}
 
 variable (ι) in
 /-- The map `a ↦ (ι s * a * ι t)_{s, t}` cutting an element of `A` into its idempotent blocks. -/
-private noncomputable def blockLinear : A →ₗ[R] Matrix S S A where
+noncomputable def blockLinear : A →ₗ[R] Matrix S S A where
   toFun a := Matrix.of fun s t => ι s * a * ι t
   map_add' a b := by ext; simp [mul_add, add_mul]
   map_smul' r a := by ext; simp
+
+variable (ι) in
+@[simp]
+theorem blockLinear_apply (a : A) (s t : S) : blockLinear (R := R) ι a s t = ι s * a * ι t :=
+  (rfl)
 
 variable (ι) in
 /-- The operations of the identity bimodule: `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`, all others
