@@ -34,6 +34,8 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 * `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent`: through a
   left-separating form, the pairings with two linearly independent vectors can be prescribed
   independently.
+* `LinearMap.eq_sum_dualBasis`: for an involution `σ` and a form separating in its first
+  variable, every vector expands in a dual basis of a finite basis.
 -/
 
 public section
@@ -131,5 +133,26 @@ theorem SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent {K V W 
     exact hf₀ (LinearMap.prod_ext (LinearMap.ext_ring ha) (LinearMap.ext_ring hb))
   obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hφ (a, b)
   exact ⟨w, congrArg Prod.fst hw, congrArg Prod.snd hw⟩
+
+section DualBasis
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
+  (B : V →ₛₗ[σ] V →ₗ[K] K)
+
+/-- **Expansion in a dual basis.** For an involution `σ`, a form `B` separating in its first
+variable, a finite basis `b` and a dual basis `e` for `B`, every vector is
+`x = ∑ j, σ (B x (b j)) • e j`. -/
+theorem eq_sum_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι K V) {e : ι → V}
+    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) (x : V) :
+    x = ∑ j, σ (B x (b j)) • e j := by
+  rw [← sub_eq_zero]
+  refine hB _ fun y ↦ ?_
+  have : B (x - ∑ j, σ (B x (b j)) • e j) = 0 := by
+    refine b.ext fun k ↦ ?_
+    simp [map_sub, map_sum, map_smulₛₗ, hσ₂, he]
+  rw [this, LinearMap.zero_apply]
+
+end DualBasis
 
 end LinearMap
