@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Preadditive.LeftExact
 
 /-!
@@ -19,6 +20,11 @@ closed under kernels (or under cokernels), then `P` is closed under isomorphisms
 (`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isClosedUnderKernels`,
 `CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isClosedUnderCokernels`), since any
 isomorphic object is a kernel (resp. cokernel) of a zero morphism.
+
+In any preadditive category, a retract `X` of `Y` is the kernel of the idempotent
+`𝟙 Y - r.r ≫ r.i` (via `CategoryTheory.Limits.isSplitMonoEqualizes` and
+`CategoryTheory.Preadditive.isLimitKernelForkOfFork`), so any object property closed under kernels
+is automatically stable under retracts (`isStableUnderRetracts_of_isClosedUnderKernels`).
 
 When `C` is preadditive with a zero object and finite products and `P` contains zero and is closed
 under finite products, closure under kernels implies that `P.ι : P.FullSubcategory ⥤ C` preserves
@@ -65,6 +71,19 @@ instance (priority := 100) isClosedUnderIsomorphisms_of_isClosedUnderCokernels
       hX hX
 
 end IsClosedUnderIsomorphisms
+
+section IsStableUnderRetracts
+
+/-- A property of objects in a preadditive category that is closed under kernels is stable under
+retracts: a retract `X` of `Y` is the kernel of the idempotent `𝟙 Y - r.r ≫ r.i`. -/
+instance (priority := 100) isStableUnderRetracts_of_isClosedUnderKernels {C : Type*}
+    [Category* C] [Preadditive C] (P : ObjectProperty C) [P.IsClosedUnderKernels] :
+    P.IsStableUnderRetracts where
+  of_retract r hY :=
+    P.prop_of_isLimit_kernelFork
+      (Preadditive.isLimitKernelForkOfFork (isSplitMonoEqualizes r.i)) hY hY
+
+end IsStableUnderRetracts
 
 section ExactInclusion
 

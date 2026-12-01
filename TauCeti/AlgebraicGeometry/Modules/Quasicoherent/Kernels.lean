@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
-public import Mathlib.CategoryTheory.ObjectProperty.Kernels
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
 # Kernels of quasicoherent sheaves
@@ -90,6 +90,19 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_isClosedUnderKe
     have := hN
     exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
       (limit.isoLimitCone ⟨k, hk⟩) (Scheme.Modules.isQuasicoherent_kernel f)
+
+/-- Quasi-coherence of `𝒪_X`-modules is stable under retracts, as a consequence of closure under
+ambient kernels. -/
+instance _root_.AlgebraicGeometry.Scheme.Modules.isStableUnderRetracts_isQuasicoherent
+    (X : Scheme.{u}) :
+    (SheafOfModules.isQuasicoherent X.ringCatSheaf).IsStableUnderRetracts :=
+  inferInstance
+
+/-- A retract of a quasi-coherent `𝒪_X`-module is quasi-coherent. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_of_retract
+    {X : Scheme.{u}} {M N : X.Modules} (r : Retract M N) [N.IsQuasicoherent] :
+    M.IsQuasicoherent :=
+  (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_retract r inferInstance
 
 namespace QuasicoherentSheaf
 
