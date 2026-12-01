@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GammaOneThreeForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TateNormalForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
+public import TauCeti.AlgebraicGeometry.EllipticCurve.DeuringNormalForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Torsion.WorkedExamples
 
 /-!
@@ -137,12 +138,6 @@ end DecidableEq
 
 end Seven
 
-/-- `Y² + Y = X³` is an elliptic curve over `ℚ`: its discriminant is `-27`. -/
-private theorem isElliptic_gammaOneThreeForm_zero_one :
-    (gammaOneThreeForm (0 : ℚ) 1).IsElliptic := by
-  rw [isElliptic_iff, gammaOneThreeForm_Δ, isUnit_iff_ne_zero]
-  norm_num
-
 /-- **The prime orders `2`, `3`, `5` and `7` occur.** For each of these primes `P` there is an
 elliptic curve over `ℚ` with a rational point of exact order `P`. By Mazur's theorem these are the
 only prime orders of rational torsion points. -/
@@ -150,8 +145,9 @@ theorem exists_isElliptic_point_addOrderOf_eq (P : ℕ) (hP : P = 2 ∨ P = 3 �
     ∃ W : WeierstrassCurve ℚ, W.IsElliptic ∧ ∃ Q : W.toAffine.Point, addOrderOf Q = P := by
   rcases hP with rfl | rfl | rfl | rfl
   · exact ⟨CurveX3SubX.curve ℚ, inferInstance, _, CurveX3SubX.addOrderOf_pointZero⟩
-  · exact ⟨_, isElliptic_gammaOneThreeForm_zero_one, _,
-      addOrderOf_gammaOneThreeForm_zero 0 one_ne_zero⟩
+  · refine ⟨gammaOneThreeForm 0 1, ?_, _, addOrderOf_gammaOneThreeForm_zero 0 one_ne_zero⟩
+    rw [← deuringNormalForm_eq_gammaOneThreeForm, isElliptic_deuringNormalForm_iff]
+    norm_num
   · exact ⟨_, inferInstance, _, WorkedExamples.addOrderOf_curve11a3Point⟩
   · obtain ⟨_, hX⟩ := PointedWeierstrassCurve.mem_tateNormalFormExactOrder_iff.mp
       (PointedWeierstrassCurve.neg_one_neg_four_mem_tateNormalFormExactOrder_seven (F := ℚ))
