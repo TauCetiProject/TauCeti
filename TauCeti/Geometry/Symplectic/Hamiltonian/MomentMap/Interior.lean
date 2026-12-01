@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson.Semidefinite
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Convex.Separation
+import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 
 /-!
 # The torus acts freely over the interior of the moment polytope
@@ -349,16 +350,10 @@ theorem isotropy_ne_bot_of_notMem_interior_convexHull_range
   obtain ⟨l, hl0, hl⟩ := Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior
     (convex_convexHull ℝ _) ⟨_, subset_convexHull ℝ _ (mem_range_self x)⟩ hx
   -- Since `𝔤` is finite-dimensional, the functional `l` on `𝔤*` is evaluation at some `ξ ∈ 𝔤`.
-  set L : Module.Dual ℝ (Module.Dual ℝ E) :=
-    l.toLinearMap ∘ₗ (LinearMap.toContinuousLinearMap : Module.Dual ℝ E ≃ₗ[ℝ] StrongDual ℝ E)
-  set ξ : GroupLieAlgebra I G := (Module.evalEquiv ℝ E).symm L
-  have hξ (ν : StrongDual ℝ E) : l ν = ν ξ := by
-    refine Eq.trans ?_ (Module.apply_evalEquiv_symm_apply ℝ E ν.toLinearMap L).symm
-    exact congrArg l (ContinuousLinearMap.ext fun w ↦
-      (congrFun (LinearMap.coe_toContinuousLinearMap' ν.toLinearMap) w).symm)
-  have hξ0 : ξ ≠ 0 := fun h0 ↦ hl0 (ContinuousLinearMap.ext fun ν ↦ by
-    rw [hξ, h0, zero_apply]
-    exact map_zero ν)
+  set ξ : GroupLieAlgebra I G := (TauCeti.inclusionInDoubleDualEquiv ℝ E).symm l
+  have hξ (ν : StrongDual ℝ E) : l ν = ν ξ :=
+    (TauCeti.apply_inclusionInDoubleDualEquiv_symm l ν).symm
+  have hξ0 : ξ ≠ 0 := (TauCeti.inclusionInDoubleDualEquiv ℝ E).symm.map_ne_zero_iff.2 hl0
   -- The component `μ^ξ` attains its maximum at `x`, so `x` is a critical point of it.
   have hmax : IsLocalMax (fun y ↦ μ y ξ) x := Filter.Eventually.of_forall fun y ↦ by
     have := hl _ (subset_convexHull ℝ _ (mem_range_self y))

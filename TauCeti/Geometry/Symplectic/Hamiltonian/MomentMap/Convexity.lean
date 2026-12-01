@@ -75,7 +75,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   commutative Lie group.
 * `convex_range`, `isPreconnected_preimage_singleton`: the image of the moment map on a compact
   connected manifold is convex and its fibres are connected; `convex_range_toContinuousLinearMap`
-  is the convexity of the image read in the continuous dual.
+  and `isPreconnected_preimage_singleton_toContinuousLinearMap` are the same facts read in the
+  continuous dual.
 * `isConnected_preimage_of_isClosed`: the preimage of a closed connected subset of the image is
   connected.
 * `isMinOn_of_isLocalMin_of_commGroup`: a local minimum of a component `μ^ξ` of the moment map is
@@ -400,6 +401,20 @@ theorem convex_range (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I'
       (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).symm.toLinearMap
   exact key μ hc
 
+/-- **Connectedness of the fibres of torus moment maps, in the continuous dual.** Let a compact
+commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without
+boundary, preserving `σ`, with moment map `μ`. Then every fibre of `μ`, read in the continuous
+dual `𝔤*`, is preconnected. -/
+theorem isPreconnected_preimage_singleton_toContinuousLinearMap
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (ν : StrongDual ℝ E) :
+    IsPreconnected
+      ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' {ν}) :=
+  h.contMDiff_toContinuousLinearMap.continuous.isProperMap
+    |>.isPreconnected_preimage_singleton_of_isConvexChart (h.exists_isConvexChart hσ hG) ν
+
 /-- **Connectedness of the fibres of torus moment maps.** Let a compact commutative Lie group `G`
 act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary, preserving
 `σ`, with moment map `μ`. Then every fibre of `μ` is preconnected, so connected when nonempty. -/
@@ -409,10 +424,8 @@ theorem isPreconnected_preimage_singleton
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
     IsPreconnected (μ ⁻¹' {ν}) := by
-  have hc := h.contMDiff_toContinuousLinearMap.continuous.isProperMap
-    |>.isPreconnected_preimage_singleton_of_isConvexChart (h.exists_isConvexChart hσ hG)
-      (LinearMap.toContinuousLinearMap ν)
-  convert hc using 1
+  convert h.isPreconnected_preimage_singleton_toContinuousLinearMap hσ hG
+    (LinearMap.toContinuousLinearMap ν) using 1
   ext x
   exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
 
@@ -438,10 +451,9 @@ theorem isConnected_preimage_of_isClosed
   have hfib (t : range f) : IsConnected (q ⁻¹' {t}) := by
     obtain ⟨_, x, rfl⟩ := t
     refine ⟨⟨x, rfl⟩, ?_⟩
-    convert h.isPreconnected_preimage_singleton hσ hG (μ x) using 1
+    convert h.isPreconnected_preimage_singleton_toContinuousLinearMap hσ hG (f x) using 1
     ext y
     simp only [mem_preimage, mem_singleton_iff, q, Subtype.ext_iff, f]
-    exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff
   -- Read in `μ(M)`, the set `s` is closed and connected.
   have hst : IsConnected ((↑) ⁻¹' s : Set (range f)) := by
     rw [← Topology.IsInducing.subtypeVal.isConnected_image, Subtype.image_preimage_coe,

@@ -101,32 +101,34 @@ namespace HamiltonianTorusData
 
 variable [ConnectedSpace M]
 
-/-- The moment map, corestricted to the moment polytope `conv μ(M)`, is a quotient map whose
-fibres are the orbits. -/
-private theorem isQuotientMap_and_forall_iff (h : σ.HamiltonianTorusData μ)
-    (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E) :
-    IsQuotientMap (fun y : M ↦ (⟨LinearMap.toContinuousLinearMap (μ y),
-        subset_convexHull ℝ _ (mem_range_self y)⟩ : convexHull ℝ
-          (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) ∧
-      ∀ x y : M, (⟨LinearMap.toContinuousLinearMap (μ x),
-        subset_convexHull ℝ _ (mem_range_self x)⟩ : convexHull ℝ
-          (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))) =
-          ⟨LinearMap.toContinuousLinearMap (μ y), subset_convexHull ℝ _ (mem_range_self y)⟩ ↔
-        x ∈ MulAction.orbit G y := by
-  have hq : Continuous fun y : M ↦ (⟨LinearMap.toContinuousLinearMap (μ y),
-      subset_convexHull ℝ _ (mem_range_self y)⟩ : convexHull ℝ
-        (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E))) :=
+variable (μ) in
+/-- The moment map, read in the continuous dual `𝔤*` and corestricted to the moment polytope
+`conv μ(M)`. -/
+private def toMomentPolytope (y : M) :
+    convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :=
+  ⟨LinearMap.toContinuousLinearMap (μ y), subset_convexHull ℝ _ (mem_range_self y)⟩
+
+omit [FaithfulSMul G M] in
+/-- The moment map, corestricted to the moment polytope, is a quotient map: it is a continuous
+closed map, onto because the image of `μ` is convex. -/
+private theorem isQuotientMap_toMomentPolytope (h : σ.HamiltonianTorusData μ)
+    (hσ : σ.IsSymplectic) : IsQuotientMap (toMomentPolytope μ) := by
+  have hq : Continuous (toMomentPolytope μ) :=
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.subtype_mk _
-  refine ⟨hq.isClosedMap.isQuotientMap hq fun ⟨ν, hν⟩ ↦ ?_, fun x y ↦ ?_⟩
-  · -- The image of `μ` is convex, so it is the whole moment polytope.
-    rw [(h.toIsMomentMap.convex_range_toContinuousLinearMap hσ h.mpullback_smul).convexHull_eq]
-      at hν
-    obtain ⟨y, rfl⟩ := hν
-    exact ⟨y, rfl⟩
-  · rw [Subtype.mk.injEq]
-    refine (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.trans ?_
-    exact eq_comm.trans
-      ((h.apply_eq_apply_iff_exists_smul_eq hσ hdim y x).trans MulAction.mem_orbit_iff.symm)
+  refine hq.isClosedMap.isQuotientMap hq fun ⟨ν, hν⟩ ↦ ?_
+  rw [(h.toIsMomentMap.convex_range_toContinuousLinearMap hσ h.mpullback_smul).convexHull_eq]
+    at hν
+  obtain ⟨y, rfl⟩ := hν
+  exact ⟨y, rfl⟩
+
+/-- The fibres of the moment map, corestricted to the moment polytope, are the orbits. -/
+private theorem toMomentPolytope_eq_iff (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
+    (hdim : finrank ℝ E' = 2 * finrank ℝ E) (x y : M) :
+    toMomentPolytope μ x = toMomentPolytope μ y ↔ x ∈ MulAction.orbit G y := by
+  rw [toMomentPolytope, toMomentPolytope, Subtype.mk.injEq]
+  refine (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.trans ?_
+  exact eq_comm.trans
+    ((h.apply_eq_apply_iff_exists_smul_eq hσ hdim y x).trans MulAction.mem_orbit_iff.symm)
 
 /-- **The orbit space of a symplectic toric manifold is its moment polytope.** Let a compact
 commutative Lie group `G` act smoothly and effectively on a compact connected symplectic manifold
@@ -137,8 +139,8 @@ def orbitRelQuotientHomeomorph (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymp
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) :
     MulAction.orbitRel.Quotient G M ≃ₜ
       convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :=
-  (h.isQuotientMap_and_forall_iff hσ hdim).1.orbitRelQuotientHomeomorph
-    (h.isQuotientMap_and_forall_iff hσ hdim).2
+  (h.isQuotientMap_toMomentPolytope hσ).orbitRelQuotientHomeomorph
+    (h.toMomentPolytope_eq_iff hσ hdim)
 
 /-- The orbit space homeomorphism sends the orbit of `x` to `μ(x)`. -/
 @[simp]
