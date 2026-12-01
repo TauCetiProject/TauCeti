@@ -42,18 +42,39 @@ continuous family of surjections `B y = ψ(y)⁻¹ ∘ dπ ∘ φ(y) : ℂⁿ �
 Lagrangian subspaces `φ(y)⁻¹(ker dπ)`. A continuous family of linear symplectic isomorphisms
 `ℝⁿ × ℝⁿ ≃ ℂⁿ` carries `0 × ℝⁿ` onto these kernels
 (`TauCeti.exists_continuous_map_range_inr_eq_ker_of_isLagrangian`), and Witt's theorem moves
-`(ℝⁿ × ℝⁿ, 0 × ℝⁿ)` to `(W, L₀)`.
+`(ℝⁿ × ℝⁿ, 0 × ℝⁿ)` to `(W, L₀)`. These isomorphisms are chosen once for all surjections with
+Lagrangian kernel, so the resulting frame at `y` only depends on `f y`, `φ y` and `ψ y`.
+
+Along a loop `γ` in `T*M` the same construction gives periodic vertical frames as soon as `TM` has a
+periodic frame `ψ` along the projected loop `π ∘ γ`
+(`TauCeti.CotangentBundle.exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj`): `T(T*M)` has a
+periodic symplectic frame `φ` along every loop
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame_loop`), and then the frame built
+from `φ` and `ψ` closes up. No cap is needed, so this covers the loops that are not contractible. A
+periodic frame of `TM` along `π ∘ γ` is a trivialization of the pullback of `TM` to the circle; over
+the circle such a trivialization exists exactly when the pullback is orientable, an equivalence not
+proved here. It is also necessary: a periodic vertical frame
+trivializes the vertical tangent spaces along `γ`, the fibres of `T*M` along `π ∘ γ`.
+
+On such loops the Conley–Zehnder index read in periodic vertical frames is the **canonical grading**
+`TauCeti.CotangentBundle.verticalConleyZehnderIndex`: it is the index read in a chosen periodic
+vertical frame with model `(ℝⁿ × ℝⁿ, ω_std, 0 × ℝⁿ)`, and the index read in every other periodic
+vertical frame, whatever its model (`TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq`).
 
 Over a cap `u : Y → T*M` of a contractible loop `γ = u ∘ β`, such a frame along `u`, restricted to
 `β`, is at once a periodic vertical frame along `γ` and a frame over the cap. So the Conley–Zehnder
 index read in any periodic vertical frame along `γ` is the one read in any symplectic frame over the
 cap (`TauCeti.CotangentBundle.frameConleyZehnderIndex_eq_comp_of_map_eq_ker_mfderiv_proj`): on
-contractible orbits, the canonical grading by vertical frames agrees with the grading by caps.
+contractible orbits, the canonical grading by vertical frames agrees with the grading by caps
+(`TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq_comp`).
 
-A periodic vertical frame along a loop `γ` trivializes the vertical tangent spaces along `γ`, the
-fibres of `T*M` along `π ∘ γ`, so it exists only when the pullback of `TM` along `π ∘ γ` is
-orientable. Periodic vertical frames along loops that bound no cap, and the twisted frames needed
-along loops whose pulled-back tangent bundle is not orientable, are not constructed here.
+The twisted frames needed along loops whose pulled-back tangent bundle is not orientable are not
+constructed here.
+
+## Main definitions
+
+* `TauCeti.CotangentBundle.verticalConleyZehnderIndex`: the canonical grading, the Conley–Zehnder
+  index in periodic vertical frames along a loop whose projection carries a periodic frame of `TM`.
 
 ## Main results
 
@@ -61,9 +82,14 @@ along loops whose pulled-back tangent bundle is not orientable, are not construc
   frames whose change of frame is a loop give the same Conley–Zehnder index.
 * `TauCeti.CotangentBundle.exists_isSymplecticFrame_map_eq_ker_mfderiv_proj`: vertical frames
   exist along maps from contractible paracompact R₁ spaces.
+* `TauCeti.CotangentBundle.exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj`: periodic
+  vertical frames exist along loops whose projection carries a periodic frame of `TM`.
 * `TauCeti.CotangentBundle.frameConleyZehnderIndex_eq_comp_of_map_eq_ker_mfderiv_proj`: along a
   capped loop, the Conley–Zehnder index in a periodic vertical frame is the one in a frame over the
   cap.
+* `TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq`: the canonical grading is the index in
+  every periodic vertical frame, and `TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq_comp`:
+  on a capped loop it is the cap grading.
 
 ## References
 
@@ -128,22 +154,30 @@ theorem frameConleyZehnderIndex_eq_of_map_eq_ker_mfderiv_proj
 
 section Existence
 
+/-- The model `ℂⁿ` of symplectic frames of `T*M`, `n = dim M`, has the real dimension of the model
+`E × E*` of `T*M`. -/
+private theorem finrank_euclideanSpace_complex_eq_finrank_prod :
+    finrank ℝ (EuclideanSpace ℂ (Fin (finrank ℝ E))) = finrank ℝ (E × (E →L[ℝ] ℝ)) := by
+  rw [finrank_real_of_complex, finrank_euclideanSpace_fin, Module.finrank_prod,
+    ContinuousLinearMap.dual_finrank_eq]
+  ring
+
 /-- The differential of the projection `T*M → M`, read in a frame `φ` of `T(T*M)` along a map `f`
-from a contractible paracompact R₁ space and in a frame of `TM` along `π ∘ f`, is a continuous
-family of surjections `G → ℝⁿ` whose kernels are the preimages of the vertical tangent spaces. -/
+and in a frame `ψ` of `TM` along `π ∘ f`, is a continuous family of surjections `G → ℝⁿ` whose
+kernels are the preimages of the vertical tangent spaces, and whose value at `y` only depends on
+`f y`, `φ y` and `ψ y`. -/
 private theorem exists_continuous_ker_eq_comap_ker_mfderiv_proj {Y : Type*} [TopologicalSpace Y]
-    [R1Space Y] [ParacompactSpace Y] [ContractibleSpace Y] {f : Y → CotangentBundle I M}
-    (hf : Continuous f) {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {f : Y → CotangentBundle I M} {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     [FiniteDimensional ℝ G] {φ : ∀ y, G ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)}
     (hφ : Continuous fun q : Y × G ↦
-      (⟨f q.1, φ q.1 q.2⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M))) :
+      (⟨f q.1, φ q.1 q.2⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)))
+    {ψ : ∀ y, E ≃L[ℝ] TangentSpace I (f y).proj}
+    (hψ : Continuous fun q : Y × E ↦ TotalSpace.mk' E (f q.1).proj (ψ q.1 q.2)) :
     ∃ B : Y → G →L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)), Continuous B ∧
       (∀ y, Function.Surjective (B y)) ∧
-      ∀ y, (B y).ker = (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
-        (TotalSpace.proj : CotangentBundle I M → M) (f y)).ker.comap (φ y : G →ₗ[ℝ] _) := by
-  -- A frame `ψ` of `TM` along `π ∘ f`, with model `ℝⁿ` through `eF : ℝⁿ ≃ E`.
-  obtain ⟨ψ, hψ⟩ := exists_continuous_frame (𝕜 := ℝ) (F := E) (E := TangentSpace I)
-    (f := fun y ↦ (f y).proj) ((FiberBundle.continuous_proj (E →L[ℝ] ℝ) _).comp hf)
+      (∀ y, (B y).ker = (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+        (TotalSpace.proj : CotangentBundle I M → M) (f y)).ker.comap (φ y : G →ₗ[ℝ] _)) ∧
+      ∀ y y', f y = f y' → (∀ v, φ y v = φ y' v) → (∀ v, ψ y v = ψ y' v) → B y = B y' := by
   let eF : EuclideanSpace ℝ (Fin (finrank ℝ E)) ≃L[ℝ] E :=
     ContinuousLinearEquiv.ofFinrankEq (by simp)
   let dπ := fun y ↦ mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
@@ -151,7 +185,7 @@ private theorem exists_continuous_ker_eq_comap_ker_mfderiv_proj {Y : Type*} [Top
   refine ⟨fun y ↦ (eF.symm : E →L[ℝ] _).comp
     (((ψ y).symm : TangentSpace I (f y).proj →L[ℝ] E).comp
       ((dπ y).comp (φ y : G →L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)))), ?_,
-    fun y ↦ ?_, fun y ↦ ?_⟩
+    fun y ↦ ?_, fun y ↦ ?_, fun y y' hf hφy hψy ↦ ?_⟩
   · refine continuous_clm_apply.2 fun v ↦ eF.symm.continuous.comp ?_
     refine continuous_symm_apply_of_continuous_frame hψ ?_
     -- The vectors `dπ (φ y v)` are the tangent map of the projection applied to `φ y v`.
@@ -163,6 +197,86 @@ private theorem exists_continuous_ker_eq_comap_ker_mfderiv_proj {Y : Type*} [Top
       ((Bundle.mfderiv_proj_surjective (IB := I) (f y)).comp (φ y).surjective))
   · ext v
     simp [dπ]
+  · -- The inverses of `ψ y` and `ψ y'`, and the differentials at `f y = f y'`, agree; their
+    -- domains are the same model space only definitionally, so they are compared by terms.
+    have hψs (x : E) : (ψ y).symm x = (ψ y').symm x := (ψ y').injective <|
+      ((hψy _).symm.trans ((ψ y).apply_symm_apply x)).trans ((ψ y').apply_symm_apply x).symm
+    have hdπ (u : E × (E →L[ℝ] ℝ)) : dπ y u = dπ y' u :=
+      congrArg (fun z ↦ mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+        (TotalSpace.proj : CotangentBundle I M → M) z u) hf
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hφy]
+    exact congrArg eF.symm ((congrArg (ψ y).symm (hdπ _)).trans (hψs _))
+
+/-- **Vertical frames from frames of `T(T*M)` and of `TM`.** Let `φ` be a symplectic frame of
+`T(T*M)` along a map `f`, with model `ℂⁿ` and its form `Im ⟪·, ·⟫_ℂ`, and `ψ` a frame of `TM` along
+`π ∘ f`. Then there is a symplectic frame `χ` along `f`, with any model `(W, ω₀)` of the right
+dimension, carrying `L₀` onto the vertical tangent spaces, whose value at `y` only depends on `f y`,
+`φ y` and `ψ y`. -/
+private theorem exists_isSymplecticFrame_map_eq_ker_mfderiv_proj_of_frame {Y : Type*}
+    [TopologicalSpace Y] {f : Y → CotangentBundle I M}
+    {φ : ∀ y, EuclideanSpace ℂ (Fin (finrank ℝ E)) ≃L[ℝ]
+      TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)}
+    (hφ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) (imInnerSymplecticForm _) f φ)
+    {ψ : ∀ y, E ≃L[ℝ] TangentSpace I (f y).proj}
+    (hψ : Continuous fun q : Y × E ↦ TotalSpace.mk' E (f q.1).proj (ψ q.1 q.2))
+    (hL₀ : ω₀.IsLagrangian L₀) (hW : finrank ℝ W = 2 * finrank ℝ E) :
+    ∃ χ : ∀ y, W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y),
+      SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀ f χ ∧
+      (∀ y, L₀.map (χ y : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)) =
+        (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+          (f y)).ker) ∧
+      ∀ y y', f y = f y' → (∀ v, φ y v = φ y' v) → (∀ v, ψ y v = ψ y' v) →
+        ∀ w, χ y w = χ y' w := by
+  have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
+  let G := EuclideanSpace ℂ (Fin (finrank ℝ E))
+  let F := EuclideanSpace ℝ (Fin (finrank ℝ E))
+  -- Read in `φ` and `ψ`, the differential of the projection is a family of surjections `B y`,
+  -- whose kernels are the preimages of the vertical tangent spaces, hence Lagrangian.
+  obtain ⟨B, hB, hsurj, hkerB, hBloc⟩ :=
+    exists_continuous_ker_eq_comap_ker_mfderiv_proj hφ.continuous hψ
+  have hker (y : Y) : (imInnerSymplecticForm G).IsLagrangian (B y).ker := by
+    rw [hkerB]
+    refine (hφ.isLagrangian_map_iff hσ y).1 ?_
+    rw [Submodule.map_comap_eq_of_surjective (φ y).surjective]
+    exact isLagrangian_ker_mfderiv_proj (f y)
+  -- Choose, once for all surjections with Lagrangian kernel, symplectic isomorphisms
+  -- `(F × F, ω_std) ≃ (G, Im ⟪·, ·⟫_ℂ)` carrying `0 × F` onto the kernel; along `f` they only
+  -- depend on `B y`.
+  obtain ⟨A, hA, hAω, hAL⟩ := exists_continuous_map_range_inr_eq_ker_of_isLagrangian
+    (Y := {b : G →L[ℝ] F // Function.Surjective b ∧ (imInnerSymplecticForm G).IsLagrangian b.ker})
+    (B := Subtype.val) continuous_subtypeVal (fun b ↦ b.property.1) fun b ↦ b.property.2
+  let A' : Y → (F × F) ≃L[ℝ] G := fun y ↦ A ⟨B y, hsurj y, hker y⟩
+  have hA' : Continuous fun y ↦ (A' y : F × F →L[ℝ] G) :=
+    hA.comp (hB.subtype_mk fun y ↦ ⟨hsurj y, hker y⟩)
+  -- Move the model `(F × F, ω_std, 0 × F)` to `(W, ω₀, L₀)` by Witt's theorem.
+  have hstd :
+      (stdSymplecticForm (V := F)).IsLagrangian (LinearMap.range (LinearMap.inr ℝ F F)) := by
+    have h0F : LinearMap.range (LinearMap.inr ℝ F F) = (⊥ : Submodule ℝ F).prod ⊤ := by
+      ext ⟨a, b⟩
+      simp [eq_comm]
+    rw [h0F]
+    exact SymplecticForm.isLagrangian_prod_bot_top
+  have hdimW : finrank ℝ W = finrank ℝ (F × F) := by
+    rw [hW, Module.finrank_prod, finrank_euclideanSpace_fin]
+    ring
+  obtain ⟨s, hs, hsL⟩ := SymplecticForm.exists_isSymplectomorphism_map_eq ω₀ stdSymplecticForm
+    hdimW hL₀ hstd
+  refine ⟨fun y ↦ (s.toContinuousLinearEquiv.trans (A' y)).trans (φ y),
+    hφ.trans_of_continuous (A := fun y ↦ s.toContinuousLinearEquiv.trans (A' y))
+      ((hA'.clm_comp (continuous_const (y := (s.toContinuousLinearEquiv : W →L[ℝ] F × F)))).congr
+        fun _ ↦ ContinuousLinearEquiv.comp_coe _ _) fun y v w ↦ (hAω _ _ _).trans (hs.apply v w),
+    fun y ↦ ?_, fun y y' hf hφy hψy w ↦ ?_⟩
+  · -- `χ y` carries `L₀` to `0 × F`, then onto `ker B y`, then onto the vertical tangent space.
+    have hχ : ((s.toContinuousLinearEquiv.trans (A' y)).trans (φ y) :
+        W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)) =
+        (φ y : G →ₗ[ℝ] _) ∘ₗ (A' y : F × F →ₗ[ℝ] G) ∘ₗ (s : W →ₗ[ℝ] F × F) :=
+      LinearMap.ext fun _ ↦ by simp
+    rw [hχ, Submodule.map_comp, Submodule.map_comp, hsL, hAL, hkerB,
+      Submodule.map_comap_eq_of_surjective (φ y).surjective]
+  · have hA'y : A' y = A' y' := congrArg A (Subtype.ext (hBloc y y' hf hφy hψy))
+    simp only [ContinuousLinearEquiv.trans_apply, hA'y]
+    exact hφy _
 
 variable [T2Space M] [SigmaCompactSpace M]
 
@@ -179,49 +293,44 @@ theorem exists_isSymplecticFrame_map_eq_ker_mfderiv_proj {Y : Type*} [Topologica
       ∀ y, L₀.map (χ y : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)) =
         (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
           (f y)).ker := by
+  -- A symplectic frame `φ` along `f` with model `ℂⁿ` and a frame `ψ` of `TM` along `π ∘ f`.
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
-  -- A symplectic frame `φ` along `f` with model `G = ℂⁿ` and its form `Im ⟪·, ·⟫_ℂ`.
-  let G := EuclideanSpace ℂ (Fin (finrank ℝ E))
-  let F := EuclideanSpace ℝ (Fin (finrank ℝ E))
-  have hG : finrank ℝ G = finrank ℝ (E × (E →L[ℝ] ℝ)) := by
-    rw [finrank_real_of_complex, finrank_euclideanSpace_fin, Module.finrank_prod,
-      ContinuousLinearMap.dual_finrank_eq]
-    ring
-  obtain ⟨φ, hφ⟩ := hσ.exists_isSymplecticFrame (ω₀ := imInnerSymplecticForm G) hG hf
-  -- Read in `φ`, the vertical tangent spaces are the Lagrangian kernels of `B y : G → ℝⁿ`.
-  obtain ⟨B, hB, hsurj, hkerB⟩ := exists_continuous_ker_eq_comap_ker_mfderiv_proj hf hφ.continuous
-  have hker (y : Y) : (imInnerSymplecticForm G).IsLagrangian (B y).ker := by
-    rw [hkerB]
-    refine (hφ.isLagrangian_map_iff hσ y).1 ?_
-    rw [Submodule.map_comap_eq_of_surjective (φ y).surjective]
-    exact isLagrangian_ker_mfderiv_proj (f y)
-  obtain ⟨A, hA, hAω, hAL⟩ := exists_continuous_map_range_inr_eq_ker_of_isLagrangian hB hsurj hker
-  -- Move the model `(F × F, ω_std, 0 × F)` to `(W, ω₀, L₀)` by Witt's theorem.
-  have hstd :
-      (stdSymplecticForm (V := F)).IsLagrangian (LinearMap.range (LinearMap.inr ℝ F F)) := by
-    have h0F : LinearMap.range (LinearMap.inr ℝ F F) = (⊥ : Submodule ℝ F).prod ⊤ := by
-      ext ⟨a, b⟩
-      simp [eq_comm]
-    rw [h0F]
-    exact SymplecticForm.isLagrangian_prod_bot_top
-  have hdimW : finrank ℝ W = finrank ℝ (F × F) := by
-    rw [hW, Module.finrank_prod, finrank_euclideanSpace_fin]
-    ring
-  obtain ⟨s, hs, hsL⟩ := SymplecticForm.exists_isSymplectomorphism_map_eq ω₀ stdSymplecticForm
-    hdimW hL₀ hstd
-  refine ⟨fun y ↦ (s.toContinuousLinearEquiv.trans (A y)).trans (φ y),
-    hφ.trans_of_continuous (A := fun y ↦ s.toContinuousLinearEquiv.trans (A y))
-      ((hA.clm_comp (continuous_const (y := (s.toContinuousLinearEquiv : W →L[ℝ] F × F)))).congr
-        fun _ ↦ ContinuousLinearEquiv.comp_coe _ _) fun y v w ↦ ?_, fun y ↦ ?_⟩
-  · simp only [ContinuousLinearEquiv.trans_apply, LinearEquiv.coe_toContinuousLinearEquiv', hAω]
-    exact hs.apply v w
-  · -- `χ y` carries `L₀` to `0 × F`, then onto `ker B y`, then onto the vertical tangent space.
-    have hχ : ((s.toContinuousLinearEquiv.trans (A y)).trans (φ y) :
-        W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)) =
-        (φ y : G →ₗ[ℝ] _) ∘ₗ (A y : F × F →ₗ[ℝ] G) ∘ₗ (s : W →ₗ[ℝ] F × F) :=
-      LinearMap.ext fun _ ↦ by simp
-    rw [hχ, Submodule.map_comp, Submodule.map_comp, hsL, hAL, hkerB,
-      Submodule.map_comap_eq_of_surjective (φ y).surjective]
+  obtain ⟨φ, hφ⟩ := hσ.exists_isSymplecticFrame
+    (ω₀ := imInnerSymplecticForm (EuclideanSpace ℂ (Fin (finrank ℝ E))))
+    finrank_euclideanSpace_complex_eq_finrank_prod hf
+  obtain ⟨ψ, hψ⟩ := exists_continuous_frame (𝕜 := ℝ) (F := E) (E := TangentSpace I)
+    (f := fun y ↦ (f y).proj) ((FiberBundle.continuous_proj (E →L[ℝ] ℝ) _).comp hf)
+  obtain ⟨χ, hχ, hχL, -⟩ := exists_isSymplecticFrame_map_eq_ker_mfderiv_proj_of_frame hφ hψ hL₀ hW
+  exact ⟨χ, hχ, hχL⟩
+
+/-- **Periodic vertical frames along loops.** Let `γ` be a continuous loop in `T*M`,
+`γ 0 = γ 1`, along whose projection `π ∘ γ` the tangent bundle of `M` has a periodic frame `ψ`, and
+let `L₀` be a Lagrangian subspace of a symplectic vector space `(W, ω₀)` of the dimension of `T*M`.
+Then there is a periodic symplectic frame `χ` of `T(T*M)` along `γ`, with model `(W, ω₀)`,
+carrying `L₀` onto the vertical tangent spaces `ker dπ` at every point.
+
+A periodic frame of `TM` along `π ∘ γ` is a trivialization of the pullback of `TM` to the circle,
+and the vertical tangent spaces along `γ` are the fibres of `T*M` along `π ∘ γ`, so a periodic
+vertical frame trivializes the pullback of `T*M`: the hypothesis cannot be dropped. -/
+theorem exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj
+    {γ : unitInterval → CotangentBundle I M} (hγ : Continuous γ) (hγ₀₁ : γ 0 = γ 1)
+    {ψ : ∀ t, E ≃L[ℝ] TangentSpace I (γ t).proj}
+    (hψ : Continuous fun q : unitInterval × E ↦ TotalSpace.mk' E (γ q.1).proj (ψ q.1 q.2))
+    (hψ₀₁ : ∀ v, ψ 0 v = ψ 1 v) (hL₀ : ω₀.IsLagrangian L₀)
+    (hW : finrank ℝ W = 2 * finrank ℝ E) :
+    ∃ χ : ∀ t, W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t),
+      SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀ γ χ ∧ (∀ v, χ 0 v = χ 1 v) ∧
+      ∀ t, L₀.map (χ t : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
+        (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+          (γ t)).ker := by
+  -- A periodic symplectic frame `φ` along `γ` with model `ℂⁿ`.
+  have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
+  obtain ⟨φ, hφ, hφ₀₁⟩ := hσ.exists_isSymplecticFrame_loop
+    (ω₀ := imInnerSymplecticForm (EuclideanSpace ℂ (Fin (finrank ℝ E))))
+    finrank_euclideanSpace_complex_eq_finrank_prod hγ hγ₀₁
+  obtain ⟨χ, hχ, hχL, hχloc⟩ :=
+    exists_isSymplecticFrame_map_eq_ker_mfderiv_proj_of_frame hφ hψ hL₀ hW
+  exact ⟨χ, hχ, hχloc 0 1 hγ₀₁ hφ₀₁ hψ₀₁, hχL⟩
 
 /-- **The canonical grading of a contractible orbit is its cap grading.** Let `u : Y → T*M` be a
 cap, a continuous map from a contractible paracompact R₁ space such as a disc, and `β` a loop in
@@ -277,5 +386,102 @@ theorem frameConleyZehnderIndex_eq_comp_of_map_eq_ker_mfderiv_proj {Y : Type*}
   exact (SmoothTwoForm.frameConleyZehnderIndex_comp_eq hψ hφ β hΦ hΦσ).symm
 
 end Existence
+
+/-! ### The canonical grading -/
+
+section Grading
+
+variable [T2Space M] [SigmaCompactSpace M] {γ : unitInterval → CotangentBundle I M}
+  {Φ : ∀ t, TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ 0) ≃L[ℝ]
+    TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)}
+
+/-- Periodic vertical frames along a loop with a periodic frame of the base, with model
+`(ℝⁿ × ℝⁿ, ω_std)` and vertical model `0 × ℝⁿ`: the frames in which the canonical grading is
+read. -/
+private theorem exists_isSymplecticFrame_loop_std (hγ : Continuous γ) (hγ₀₁ : γ 0 = γ 1)
+    (hT : ∃ ψ : ∀ t, E ≃L[ℝ] TangentSpace I (γ t).proj,
+      (Continuous fun q : unitInterval × E ↦ TotalSpace.mk' E (γ q.1).proj (ψ q.1 q.2)) ∧
+        ∀ v, ψ 0 v = ψ 1 v) :
+    ∃ χ : ∀ t,
+        (EuclideanSpace ℝ (Fin (finrank ℝ E)) × EuclideanSpace ℝ (Fin (finrank ℝ E))) ≃L[ℝ]
+          TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t),
+      SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) stdSymplecticForm γ χ ∧
+        (∀ v, χ 0 v = χ 1 v) ∧
+        ∀ t, ((⊥ : Submodule ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E)))).prod ⊤).map
+          (χ t : EuclideanSpace ℝ (Fin (finrank ℝ E)) × EuclideanSpace ℝ (Fin (finrank ℝ E)) →ₗ[ℝ]
+            TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
+          (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+            (γ t)).ker :=
+  exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj hγ hγ₀₁ hT.choose_spec.1
+    hT.choose_spec.2 SymplecticForm.isLagrangian_prod_bot_top
+    (by rw [Module.finrank_prod, finrank_euclideanSpace_fin]; ring)
+
+/-- **The canonical grading in a cotangent bundle.** Let `γ` be a continuous loop in `T*M` along
+whose projection `π ∘ γ` the tangent bundle of `M` has a periodic frame, and let `Φ` be a continuous
+family of linear maps along `γ` preserving the canonical symplectic form, such as the linearized
+flow of a Hamiltonian along a one-periodic orbit. This is the Conley–Zehnder index of `Φ` read in a
+periodic vertical frame along `γ` with model `(ℝⁿ × ℝⁿ, ω_std)` and vertical model `0 × ℝⁿ`. It is
+the index read in every periodic vertical frame, whatever its model
+(`TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq`), and on a capped loop it is the index
+read in a frame over the cap (`TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq_comp`). -/
+def verticalConleyZehnderIndex (hγ : Continuous γ) (hγ₀₁ : γ 0 = γ 1)
+    (hT : ∃ ψ : ∀ t, E ≃L[ℝ] TangentSpace I (γ t).proj,
+      (Continuous fun q : unitInterval × E ↦ TotalSpace.mk' E (γ q.1).proj (ψ q.1 q.2)) ∧
+        ∀ v, ψ 0 v = ψ 1 v)
+    (hΦ : Continuous fun q : unitInterval × TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)))
+    (hΦσ : ∀ t u v, (symplecticForm I M).eval₂ (γ t) (Φ t u) (Φ t v) =
+      (symplecticForm I M).eval₂ (γ 0) u v) : ℝ :=
+  SmoothTwoForm.frameConleyZehnderIndex
+    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin (finrank ℝ E))))
+    (exists_isSymplecticFrame_loop_std hγ hγ₀₁ hT).choose_spec.1 hΦ hΦσ
+
+/-- **The canonical grading in any periodic vertical frame.** The canonical grading of `Φ` along
+the loop `γ` is the Conley–Zehnder index of `Φ` read in any periodic symplectic frame along `γ`,
+with any model `(W, ω₀)`, that carries a subspace `L₀` of `W` onto the vertical tangent spaces. -/
+theorem verticalConleyZehnderIndex_eq (hγ : Continuous γ) (hγ₀₁ : γ 0 = γ 1)
+    (hT : ∃ ψ : ∀ t, E ≃L[ℝ] TangentSpace I (γ t).proj,
+      (Continuous fun q : unitInterval × E ↦ TotalSpace.mk' E (γ q.1).proj (ψ q.1 q.2)) ∧
+        ∀ v, ψ 0 v = ψ 1 v)
+    {χ : ∀ t, W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)}
+    (hχ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀ γ χ)
+    (hχ₀₁ : ∀ v, χ 0 v = χ 1 v)
+    (hL : ∀ t, L₀.map (χ t : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
+      (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+        (γ t)).ker)
+    (hΦ : Continuous fun q : unitInterval × TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)))
+    (hΦσ : ∀ t u v, (symplecticForm I M).eval₂ (γ t) (Φ t u) (Φ t v) =
+      (symplecticForm I M).eval₂ (γ 0) u v) :
+    verticalConleyZehnderIndex hγ hγ₀₁ hT hΦ hΦσ =
+      SmoothTwoForm.frameConleyZehnderIndex ω₀ hχ hΦ hΦσ := by
+  obtain ⟨hχ', hχ'₀₁, hL'⟩ := (exists_isSymplecticFrame_loop_std hγ hγ₀₁ hT).choose_spec
+  exact frameConleyZehnderIndex_eq_of_map_eq_ker_mfderiv_proj hχ hχ'
+    (SmoothTwoForm.trans_symm_zero_eq_trans_symm_one hχ₀₁ hχ'₀₁) hL hL' hΦ hΦσ
+
+/-- **The canonical grading of a capped loop is its cap grading.** Let `u : Y → T*M` be a cap, a
+continuous map from a contractible paracompact R₁ space such as a disc, and `β` a loop in `Y`, so
+that `γ = u ∘ β` is a contractible loop in `T*M`. Then the canonical grading of `Φ` along `γ` is the
+Conley–Zehnder index of `Φ` read in any symplectic frame along the cap. -/
+theorem verticalConleyZehnderIndex_eq_comp {Y : Type*} [TopologicalSpace Y] [R1Space Y]
+    [ParacompactSpace Y] [ContractibleSpace Y] {u : Y → CotangentBundle I M} {y₀ : Y}
+    (β : Path y₀ y₀) (hγ : Continuous (u ∘ β)) (hγ₀₁ : (u ∘ β) 0 = (u ∘ β) 1)
+    (hT : ∃ ψ : ∀ t, E ≃L[ℝ] TangentSpace I (u (β t)).proj,
+      (Continuous fun q : unitInterval × E ↦ TotalSpace.mk' E (u (β q.1)).proj (ψ q.1 q.2)) ∧
+        ∀ v, ψ 0 v = ψ 1 v)
+    {φ : ∀ y, W' ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u y)}
+    (hφ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω' u φ)
+    {Φ : ∀ t, TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u (β 0)) ≃L[ℝ]
+      TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u (β t))}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u (β 0)) ↦
+      (⟨u (β q.1), Φ q.1 q.2⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)))
+    (hΦσ : ∀ t v w, (symplecticForm I M).eval₂ (u (β t)) (Φ t v) (Φ t w) =
+      (symplecticForm I M).eval₂ (u (β 0)) v w) :
+    verticalConleyZehnderIndex hγ hγ₀₁ hT hΦ hΦσ =
+      SmoothTwoForm.frameConleyZehnderIndex ω' (hφ.comp β.continuous) hΦ hΦσ := by
+  obtain ⟨hχ, hχ₀₁, hL⟩ := (exists_isSymplecticFrame_loop_std hγ hγ₀₁ hT).choose_spec
+  exact frameConleyZehnderIndex_eq_comp_of_map_eq_ker_mfderiv_proj β hφ hχ hχ₀₁ hL hΦ hΦσ
+
+end Grading
 
 end TauCeti.CotangentBundle

@@ -35,7 +35,8 @@ decoded structure.
 A set of configurations is *isomorphism invariant* when it contains every configuration
 isomorphic to one of its members. Equivalently, every permutation of the carrier maps it into
 itself (Mathlib's `MulAction.IsInvariantBlock` for the logic action), or it equals its saturation
-`Quotient.mk _ ⁻¹' (Quotient.mk _ '' A)` under isomorphism.
+`Quotient.mk _ ⁻¹' (Quotient.mk _ '' A)` under isomorphism. The range of every map into
+configurations that is equivariant for the logic action is isomorphism invariant.
 
 ## Main definitions
 
@@ -315,6 +316,17 @@ theorem isomorphismInvariant_iUnion_smul (A : Set (RelationalConfiguration L V))
     IsomorphismInvariant (⋃ σ : Equiv.Perm V, σ • A) := by
   rw [← preimage_image_quotientMk_eq_iUnion_smul]
   exact isomorphismInvariant_preimage_quotientMk _
+
+/-- The range of a map into configurations that is equivariant for the logic action is
+isomorphism invariant. -/
+theorem isomorphismInvariant_range {Y F : Type*} [MulAction (Equiv.Perm V) Y]
+    [FunLike F Y (RelationalConfiguration L V)]
+    [MulActionHomClass F (Equiv.Perm V) Y (RelationalConfiguration L V)] (f : F) :
+    IsomorphismInvariant (range f) := by
+  rw [isomorphismInvariant_iff]
+  rintro c d hcd ⟨x, rfl⟩
+  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 hcd
+  exact ⟨σ • x, map_smul f σ x⟩
 
 /-- The empty set is isomorphism invariant. -/
 @[simp]
