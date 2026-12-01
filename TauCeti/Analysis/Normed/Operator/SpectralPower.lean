@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Charpoly.Basic
+import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Dimension.Finite
@@ -63,6 +64,22 @@ theorem exists_norm_pow_apply_le_of_aroots (f : End ℝ E) {r : ℝ} (hr : 0 < r
       exact mul_le_mul_of_nonneg_left ((hb k (e x)).trans (by gcongr; exact hnorm x)) hB.le
     _ = _ := by ring
 
+/-- If all the complex characteristic roots are contracting, the powers decay geometrically:
+`‖fᵏ x‖ ≤ C rᵏ ‖x‖` for some `r < 1`. -/
+theorem exists_norm_pow_apply_le_mul_pow_of_aroots_lt_one (f : End ℝ E)
+    (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ < 1) :
+    ∃ C r : ℝ, 0 < C ∧ 0 < r ∧ r < 1 ∧ ∀ (k : ℕ) (x : E), ‖(f ^ k) x‖ ≤ C * r ^ k * ‖x‖ := by
+  -- The finitely many roots lie in a disc of some radius `0 < r < 1`.
+  obtain ⟨r, hr, hr1⟩ := Finset.exists_between'
+    (insert 0 ((f.charpoly.aroots ℂ).toFinset.image (‖·‖))) {1} <| by
+      simpa only [Finset.forall_mem_insert, Finset.forall_mem_image, Multiset.mem_toFinset,
+        Finset.mem_singleton, forall_eq] using ⟨one_pos, hf⟩
+  simp only [Finset.forall_mem_insert, Finset.forall_mem_image, Multiset.mem_toFinset,
+    Finset.mem_singleton, forall_eq] at hr hr1
+  obtain ⟨hr0, hr⟩ := hr
+  obtain ⟨C, hC, h⟩ := f.exists_norm_pow_apply_le_of_aroots hr0 hr
+  exact ⟨C, r, hC, hr0, hr1, h⟩
+
 /-- If all the complex characteristic roots are expanding, the map is invertible and its inverse
 powers decay geometrically: `‖f⁻ᵏ x‖ ≤ C rᵏ ‖x‖` for some `r < 1`. -/
 theorem exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots (f : End ℝ E)
@@ -104,19 +121,9 @@ theorem exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots (f : End ℝ
     have hh := hf z⁻¹ ((Module.End.hasEigenvalue_baseChange_iff f).1 hi)
     rw [norm_inv] at hh
     exact (one_lt_inv₀ (norm_pos_iff.2 hz0)).1 hh
-  -- The finitely many inverse roots lie in a disc of radius `m < 1`.
-  set m : NNReal := ((e.symm : End ℝ E).charpoly.aroots ℂ).toFinset.sup (‖·‖₊)
-  have hm : m < 1 := (Finset.sup_lt_iff zero_lt_one).2 fun z hz ↦ by
-    rw [← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one]
-    exact hroots z (Multiset.mem_toFinset.1 hz)
-  have hm' : (m : ℝ) < 1 := by exact_mod_cast hm
-  have hr : ∀ z ∈ (e.symm : End ℝ E).charpoly.aroots ℂ, ‖z‖ < (1 + m) / 2 := fun z hz ↦ by
-    have : ‖z‖₊ ≤ m := Finset.le_sup (f := (‖·‖₊)) (Multiset.mem_toFinset.2 hz)
-    have : ‖z‖ ≤ m := by exact_mod_cast this
-    linarith
-  have hr0 : 0 < (1 + (m : ℝ)) / 2 := by positivity
-  obtain ⟨C, hC, h⟩ := (e.symm : End ℝ E).exists_norm_pow_apply_le_of_aroots hr0 hr
-  exact ⟨e, hcoe, C, (1 + m) / 2, hC, hr0, by linarith, h⟩
+  obtain ⟨C, r, hC, hr0, hr1, h⟩ :=
+    (e.symm : End ℝ E).exists_norm_pow_apply_le_mul_pow_of_aroots_lt_one hroots
+  exact ⟨e, hcoe, C, r, hC, hr0, hr1, h⟩
 
 /-- If all the complex characteristic roots are expanding, the map is invertible and its inverse
 powers are uniformly bounded. -/
