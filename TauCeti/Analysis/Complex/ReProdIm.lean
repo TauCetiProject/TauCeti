@@ -17,6 +17,9 @@ periodic under `z ↦ z + 1` or `z ↦ z + i`.
 * `Complex.reProdIm_union_right`: `s ×ℂ (t ∪ t') = s ×ℂ t ∪ s ×ℂ t'`.
 * `Complex.sub_floor_mem_reProdIm`: subtracting the lattice vector `⌊z.re⌋ + ⌊z.im⌋ i` moves `z`
   into the unit square `[0, 1) ×ℂ [0, 1)`.
+* `Function.Periodic.exists_re_eq_and_im_mem_Ico_and_apply_eq`: a map periodic under
+  `z ↦ z + i` takes each of its values at a point with the same real part and imaginary part in
+  `[0, 1)`.
 * `Function.Periodic.exists_bound_of_continuousOn_reProdIm_univ`: a function periodic under
   `z ↦ z + i` and continuous on a vertical band `s ×ℂ univ` over a compact `s` is bounded there.
 -/
@@ -45,6 +48,15 @@ end Complex
 namespace Function
 
 open Complex
+
+/-- A map periodic under `z ↦ z + i` takes each of its values at a point with the same real part
+and imaginary part in `[0, 1)`. -/
+theorem Periodic.exists_re_eq_and_im_mem_Ico_and_apply_eq {X : Type*} {g : ℂ → X}
+    (hg : Periodic g I) (z : ℂ) : ∃ w : ℂ, w.re = z.re ∧ w.im ∈ Ico 0 1 ∧ g w = g z := by
+  refine ⟨z - ⌊z.im⌋ * I, by simp, ?_, hg.sub_int_mul_eq _⟩
+  simp only [sub_im, mul_im, intCast_re, I_im, mul_one, intCast_im, I_re, mul_zero, add_zero,
+    mem_Ico, sub_nonneg]
+  exact ⟨Int.floor_le _, by linarith [Int.lt_floor_add_one z.im]⟩
 
 /-- A function periodic under `z ↦ z + i` and continuous on the vertical band `s ×ℂ univ` over a
 compact set `s` is bounded on that band. -/
