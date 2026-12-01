@@ -54,6 +54,8 @@ of `u`.
   `a ^ n ∣ b ^ n ↔ a ∣ b` in `R`.
 * `IsIntegrallyClosedIn.exists_algebraMap_eq_of_pow_eq_algebraMap`: an element of `A` some nonzero
   power of which is the image of a unit of `R` is itself the image of a unit of `R`.
+* `IsIntegrallyClosedIn.exists_units_map_eq_of_zpow_eq`: the same for unit groups and integer
+  exponents, i.e. `Rˣ` is saturated in `Aˣ`.
 * `IsIntegrallyClosedIn.of_ringEquiv`: transport along a semilinear ring isomorphism.
 * `IsIntegrallyClosedIn.of_isLocalization_of_le_powers`: `R` is integrally closed in its
   localization at any submonoid of the powers of a nonzerodivisor `x` with `R ⧸ (x)` reduced.
@@ -135,6 +137,22 @@ theorem exists_algebraMap_eq_of_pow_eq_algebraMap {n : ℕ} (hn : n ≠ 0) {x : 
     (h ▸ isIntegral_algebraMap)
   have ha : a ^ n = w := IsIntegralClosure.algebraMap_injective R R A (by rw [map_pow, h])
   exact ⟨((isUnit_pow_iff hn).mp (ha ▸ w.isUnit)).unit, rfl⟩
+
+/-- If `R` is integrally closed in `A`, a unit of `A` some nonzero integer power of which comes from
+`Rˣ` itself comes from `Rˣ`: the image of `Rˣ` in `Aˣ` is saturated. This is the unit-group,
+integer-exponent form of `exists_algebraMap_eq_of_pow_eq_algebraMap`. -/
+theorem exists_units_map_eq_of_zpow_eq {n : ℤ} (hn : n ≠ 0) {y : Aˣ} {w : Rˣ}
+    (h : y ^ n = Units.map (algebraMap R A : R →* A) w) :
+    ∃ v : Rˣ, Units.map (algebraMap R A : R →* A) v = y := by
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
+  · have hm : m ≠ 0 := by rintro rfl; exact hn rfl
+    obtain ⟨v, hv⟩ := exists_algebraMap_eq_of_pow_eq_algebraMap hm (w := w)
+      (x := (y : A)) (by simpa using congr(($h : A)))
+    exact ⟨v, Units.ext (by simpa using hv)⟩
+  · have hm : m ≠ 0 := by rintro rfl; exact hn rfl
+    obtain ⟨v, hv⟩ := exists_algebraMap_eq_of_pow_eq_algebraMap hm (w := w⁻¹)
+      (x := (y : A)) (by simpa using congr(((($h)⁻¹ : Aˣ) : A)))
+    exact ⟨v, Units.ext (by simpa using hv)⟩
 
 /-- If `k` is integrally closed in `A`, an element of `A` outside the line `k ∙ 1` is
 transcendental over `k`. -/

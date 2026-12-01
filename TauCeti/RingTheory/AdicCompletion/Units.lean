@@ -19,7 +19,7 @@ into that of `Aˣ` (`IsIntegrallyClosedIn.adicCompletion_map_units_injective`).
 
 The reason is that `Rˣ` is saturated in `Aˣ`: an element of `Aˣ` with a nonzero power in `Rˣ` is
 integral over `R`, so it lies in `R`, and it is a unit of `R` because a power of it is
-(`IsIntegrallyClosedIn.exists_algebraMap_eq_of_pow_eq_algebraMap`). Integral closedness is needed:
+(`IsIntegrallyClosedIn.exists_units_map_eq_of_zpow_eq`). Integral closedness is needed:
 `ℤˣ = {±1}` has `2`-adic completion `ℤ/2`, while `-1` is a `2^m`-th power in `ℂˣ` for every `m`,
 so the map from the completion of `ℤˣ` to that of `ℂˣ` is zero. Hence
 `Rˣ ∩ (Aˣ)^(p^m) = (Rˣ)^(p^m)` for every `m`, and
@@ -55,17 +55,13 @@ theorem adicCompletion_map_units_injective (I : Ideal ℤ) :
     Function.Injective (AdicCompletion.map I
       (MonoidHom.toAdditive (Units.map (algebraMap R A : R →* A))).toIntLinearMap) := by
   refine AdicCompletion.map_injective_of_smul_mem_range I
-    (fun x y h ↦ Units.ext (IsIntegralClosure.algebraMap_injective R R A congr(($h).toMul.val)))
+    (fun x y h ↦ Additive.toMul.injective <|
+      Units.map_injective (IsIntegralClosure.algebraMap_injective R R A)
+        (by simpa using congr(($h).toMul)))
     fun a ha y ⟨x, hx⟩ ↦ ?_
-  -- `a • y = x` reads `y ^ a = x` in `Aˣ`; rewrite it with a natural exponent `n ≠ 0`.
-  obtain ⟨n, hn, w, hw⟩ : ∃ n : ℕ, n ≠ 0 ∧ ∃ w : Rˣ,
-      ((Additive.toMul y : Aˣ) : A) ^ n = algebraMap R A (w : R) := by
-    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg a
-    · exact ⟨n, by rintro rfl; exact ha rfl, x.toMul,
-        by simpa using congr(((Additive.toMul $hx : Aˣ) : A)).symm⟩
-    · exact ⟨n, by rintro rfl; exact ha rfl, x.toMul⁻¹,
-        by simpa using congr((((Additive.toMul $hx)⁻¹ : Aˣ) : A)).symm⟩
-  obtain ⟨v, hv⟩ := exists_algebraMap_eq_of_pow_eq_algebraMap hn hw
-  exact ⟨Additive.ofMul v, Additive.toMul.injective (Units.ext (by simpa using hv))⟩
+  -- `a • y = x` reads `y ^ a = x` in `Aˣ`, so `y` comes from `Rˣ` by saturation.
+  obtain ⟨v, hv⟩ := exists_units_map_eq_of_zpow_eq ha (y := y.toMul) (w := x.toMul)
+    (by simpa using congr(($hx).toMul).symm)
+  exact ⟨Additive.ofMul v, by simp [hv]⟩
 
 end IsIntegrallyClosedIn

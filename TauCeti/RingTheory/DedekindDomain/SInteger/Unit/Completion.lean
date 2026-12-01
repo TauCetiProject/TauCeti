@@ -53,11 +53,12 @@ theorem adicCompletion_map_unit_injective (I : Ideal ℤ) :
     Function.Injective (AdicCompletion.map I
       (MonoidHom.toAdditive (S.unit K).subtype).toIntLinearMap) :=
   AdicCompletion.map_injective_of_smul_mem_range I
-    (fun _ _ h ↦ Additive.toMul.injective (Subtype.ext congr(($h).toMul)))
+    (fun _ _ h ↦ Additive.toMul.injective (Subtype.ext (by simpa using congr(($h).toMul))))
     fun a ha y ⟨x, hx⟩ ↦ by
-      have hy : Additive.toMul y ^ a ∈ S.unit K := by
+      have hy : Additive.toMul y ^ a = x.toMul := by
         rw [← toMul_zsmul, ← hx]
-        exact x.toMul.property
-      exact ⟨Additive.ofMul ⟨y.toMul, (zpow_mem_unit_iff S K ha).mp hy⟩, rfl⟩
+        simp
+      exact ⟨Additive.ofMul ⟨y.toMul, (zpow_mem_unit_iff S K ha).mp (hy ▸ x.toMul.property)⟩,
+        by simp⟩
 
 end Set
