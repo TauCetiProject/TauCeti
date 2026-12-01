@@ -49,15 +49,12 @@ operations of determinant one:
   integer matrix is determined up to `SL₂(ℤ)`-equivalence by its determinant and the common
   divisors of its entries.
 
-`Matrix.exists_mul_mul_eq_diagonal` in
-`TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Diagonal` diagonalises over a PID with transformations
-of unit determinant, allowing singular matrices; this file refines its nonsingular case over `ℤ`
-in three ways that the general result does not
-give: the transforming matrices have determinant `1` (not merely unit
-determinant), the diagonal entries are positive, and successive entries divide each other
-(the invariant-factor chain).  The proof first diagonalises using the general theorem,
-corrects signs, and then establishes the divisibility chain by repeated Bézout pivot steps
-on `2 × 2` blocks.
+`Matrix.exists_mul_mul_eq_diagonal` and `Matrix.exists_SL_diagonal_dvd_of_ne_zero` in
+`TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Diagonal` diagonalise any square matrix over a PID
+with transformations of unit determinant and, when all diagonal entries are nonzero, arrange the
+diagonal entries into a divisibility chain using `SL_n` transformations. For nonsingular matrices
+over `ℤ`, this file upgrades the transformations to determinant `1` (by sign correction) and keeps
+every diagonal entry positive before invoking `Matrix.exists_SL_diagonal_dvd_of_ne_zero`.
 
 This is the elementary divisor theorem in the form needed for the theory of Hecke rings of
 `GL_n`: it produces the diagonal double coset representatives of Shimura, chapter 3.

@@ -24,22 +24,24 @@ product, and any two nonzero ideals in the same ideal class are isomorphic as `R
 Consequently, two finite flat `R`-modules are isomorphic if and only if they have the same
 rank and the same Steinitz class
 (`Module.nonempty_linearEquiv_iff_finrank_and_steinitzClass`), and a finite flat `R`-module is free
-if and only if its Steinitz class is trivial (`Module.free_iff_steinitzClass_eq_one`). The
-corresponding statements for full lattices in a finite-dimensional vector space over the fraction
-field `K` follow as specializations.
+if and only if its Steinitz class is trivial (`Module.free_iff_steinitzClass_eq_one`). For full
+lattices in a finite-dimensional `K`-vector space, the canonical form `Rⁿ⁻¹ × 𝔞` is restated
+(`Submodule.nonempty_linearEquiv_fin_prod_fractionalIdeal`,
+`Submodule.exists_linearEquiv_fin_prod_fractionalIdeal_of_fg`).
 
 ## Main results
 
-* `FractionalIdeal.nonempty_linearEquiv_of_classGroup_mk_eq`: invertible fractional ideals in the
-  same ideal class are `R`-linearly isomorphic.
-* `Ideal.nonempty_linearEquiv_of_classGroup_mk0_eq`: nonzero ideals in the same ideal class are
-  `R`-linearly isomorphic.
 * `Module.nonempty_linearEquiv_fin_prod_ideal`: a finite flat `R`-module of positive rank `n` is
   isomorphic to `(Fin (n - 1) → R) × I` for any ideal `I` in its Steinitz class.
 * `Module.nonempty_linearEquiv_iff_finrank_and_steinitzClass`: classification of finite flat
   `R`-modules by rank and Steinitz class.
 * `Module.free_iff_steinitzClass_eq_one`: a finite flat `R`-module is free iff its Steinitz class
   is `1`.
+* `Submodule.nonempty_linearEquiv_fin_prod_fractionalIdeal`: a finite full `R`-lattice of positive
+  rank `n` is isomorphic to `(Fin (n - 1) → R) × 𝔞` for any fractional ideal `𝔞` in its
+  Steinitz class.
+* `Submodule.exists_linearEquiv_fin_prod_fractionalIdeal_of_fg`: a finitely generated full
+  `R`-lattice of positive rank `n` is isomorphic to `(Fin (n - 1) → R) × 𝔞` for some `𝔞`.
 
 ## References
 
@@ -54,51 +56,57 @@ public section
 open Module Submodule
 open scoped nonZeroDivisors TensorProduct
 
-section IdealEquiv
-
-variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
-
-/-- Invertible fractional ideals in the same ideal class are `R`-linearly isomorphic. -/
-theorem FractionalIdeal.nonempty_linearEquiv_of_classGroup_mk_eq [IsDomain R]
-    {I J : (FractionalIdeal R⁰ K)ˣ} (h : ClassGroup.mk K I = ClassGroup.mk K J) :
-    Nonempty ((I : FractionalIdeal R⁰ K) ≃ₗ[R] (J : FractionalIdeal R⁰ K)) := by
-  have h1 : ClassGroup.mk K (J * I⁻¹) = 1 := by
-    rw [map_mul, map_inv, h, mul_inv_cancel]
-  have hprin : ((J * I⁻¹ : (FractionalIdeal R⁰ K)ˣ) : Submodule R K).IsPrincipal :=
-    ClassGroup.mk_eq_one_iff.mp h1
-  let x : K := Submodule.IsPrincipal.generator ((J * I⁻¹ : (FractionalIdeal R⁰ K)ˣ) : Submodule R K)
-  have hx : ((J * I⁻¹ : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) =
-      FractionalIdeal.spanSingleton R⁰ x :=
-    FractionalIdeal.eq_spanSingleton_of_principal _
-  have hx0 : x ≠ 0 := by
-    intro h0
-    apply (J * I⁻¹).ne_zero
-    rw [hx, h0, map_zero]
-  have heq : FractionalIdeal.spanSingleton R⁰ x * (I : FractionalIdeal R⁰ K) =
-      (J : FractionalIdeal R⁰ K) := by
-    rw [← hx, ← Units.val_mul, mul_assoc, inv_mul_cancel, mul_one]
-  exact ⟨(spanSingletonMulEquiv (R := R) (IsRegular.of_ne_zero hx0).left
-    (I : FractionalIdeal R⁰ K)).trans
-    (LinearEquiv.ofEq _ _ (congrArg coeToSubmodule heq))⟩
-
-/-- Nonzero integral ideals of a Dedekind domain in the same ideal class are `R`-linearly
-isomorphic. -/
-theorem Ideal.nonempty_linearEquiv_of_classGroup_mk0_eq [IsDedekindDomain R]
-    {I J : (Ideal R)⁰} (h : ClassGroup.mk0 I = ClassGroup.mk0 J) :
-    Nonempty ((I : Ideal R) ≃ₗ[R] (J : Ideal R)) := by
-  have hK : ClassGroup.mk (FractionRing R) (FractionalIdeal.mk0 (FractionRing R) I) =
-      ClassGroup.mk (FractionRing R) (FractionalIdeal.mk0 (FractionRing R) J) := by
-    simpa [ClassGroup.mk_mk0] using h
-  obtain ⟨e⟩ := FractionalIdeal.nonempty_linearEquiv_of_classGroup_mk_eq hK
-  exact ⟨(FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) (I : Ideal R)).symm.trans
-    e |>.trans (FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) (J : Ideal R))⟩
-
-end IdealEquiv
-
 namespace Module
 
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K]
+section
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+
+private theorem pi_ideal_succ_merge {n : ℕ} (J : Fin (n + 2) → (Ideal R)⁰)
+    (e_tail : ((i : Fin (n + 1)) → (J i.succ : Ideal R)) ≃ₗ[R]
+      (Fin n → R) × ((∏ i : Fin (n + 1), J i.succ : (Ideal R)⁰) : Ideal R)) :
+    Nonempty (((i : Fin (n + 2)) → (J i : Ideal R)) ≃ₗ[R]
+      (Fin (n + 1) → R) × ((∏ i, J i : (Ideal R)⁰) : Ideal R)) := by
+  let P := ∏ i : Fin (n + 1), J i.succ
+  have hJ0 : IsUnit ((J 0 : Ideal R) : FractionalIdeal R⁰ (FractionRing R)) := by
+    refine Ne.isUnit ?_
+    rw [ne_eq, FractionalIdeal.coeIdeal_eq_zero]
+    exact mem_nonZeroDivisors_iff_ne_zero.mp (J 0).property
+  have hP0 : ((P : Ideal R) : FractionalIdeal R⁰ (FractionRing R)) ≠ 0 := by
+    rw [ne_eq, FractionalIdeal.coeIdeal_eq_zero]
+    exact mem_nonZeroDivisors_iff_ne_zero.mp P.property
+  obtain ⟨e_prod⟩ := FractionalIdeal.nonempty_prod_linearEquiv_prod_mul hJ0 hP0
+  let e0 := (FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) (J 0 : Ideal R)).symm
+  let eP := (FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) (P : Ideal R)).symm
+  have hprod_eq : ((J 0 : Ideal R) : FractionalIdeal R⁰ (FractionRing R)) *
+      ((P : Ideal R) : FractionalIdeal R⁰ (FractionRing R)) =
+      (((∏ i : Fin (n + 2), J i : (Ideal R)⁰) : Ideal R) :
+        FractionalIdeal R⁰ (FractionRing R)) := by
+    rw [← FractionalIdeal.coeIdeal_mul]
+    congr 1
+    rw [Fin.prod_univ_succ]
+    rfl
+  let eJP := FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R)
+    ((∏ i : Fin (n + 2), J i : (Ideal R)⁰) : Ideal R)
+  let e_merge : ((J 0 : Ideal R) × (P : Ideal R)) ≃ₗ[R]
+      R × ((∏ i : Fin (n + 2), J i : (Ideal R)⁰) : Ideal R) :=
+    (e0.prodCongr eP).trans e_prod |>.trans
+      ((LinearEquiv.refl R R).prodCongr
+        ((LinearEquiv.ofEq _ _ (congrArg FractionalIdeal.coeToSubmodule hprod_eq)).trans eJP))
+  let e_split : ((i : Fin (n + 2)) → (J i : Ideal R)) ≃ₗ[R]
+      (Fin n → R) × ((J 0 : Ideal R) × (P : Ideal R)) :=
+    (Fin.consLinearEquiv R (fun i ↦ (J i : Ideal R))).symm.trans
+      ((LinearEquiv.refl R _).prodCongr e_tail) |>.trans
+      (LinearEquiv.prodAssoc R (J 0 : Ideal R) (Fin n → R) (P : Ideal R)).symm |>.trans
+      ((LinearEquiv.prodComm R (J 0 : Ideal R) (Fin n → R)).prodCongr
+        (LinearEquiv.refl R _)) |>.trans
+      (LinearEquiv.prodAssoc R (Fin n → R) (J 0 : Ideal R) (P : Ideal R))
+  let e_fin : ((Fin n → R) × R) ≃ₗ[R] (Fin (n + 1) → R) :=
+    (LinearEquiv.prodComm R (Fin n → R) R).trans
+      (Fin.consLinearEquiv R (fun _ : Fin (n + 1) ↦ R))
+  exact ⟨e_split.trans ((LinearEquiv.refl R (Fin n → R)).prodCongr e_merge) |>.trans
+    (LinearEquiv.prodAssoc R (Fin n → R) R _).symm |>.trans
+    (e_fin.prodCongr (LinearEquiv.refl R _))⟩
 
 /-- Collapsing a finite product of `n + 1` nonzero ideals of a Dedekind domain into `Rⁿ × ∏ Iᵢ`
 via Steinitz's product identity. -/
@@ -118,48 +126,11 @@ theorem nonempty_pi_ideal_linearEquiv_fin_prod_ideal :
         (M₂ := Fin 0 → R)).symm.trans (LinearEquiv.prodComm R _ _))⟩
   | n + 1, J => by
     obtain ⟨e_tail⟩ := nonempty_pi_ideal_linearEquiv_fin_prod_ideal (fun i : Fin (n + 1) ↦ J i.succ)
-    let P := ∏ i : Fin (n + 1), J i.succ
-    have hJ0 : IsUnit ((J 0 : Ideal R) : FractionalIdeal R⁰ (FractionRing R)) := by
-      refine Ne.isUnit ?_
-      rw [ne_eq, FractionalIdeal.coeIdeal_eq_zero]
-      exact mem_nonZeroDivisors_iff_ne_zero.mp (J 0).property
-    have hP0 : ((P : Ideal R) : FractionalIdeal R⁰ (FractionRing R)) ≠ 0 := by
-      rw [ne_eq, FractionalIdeal.coeIdeal_eq_zero]
-      exact mem_nonZeroDivisors_iff_ne_zero.mp P.property
-    obtain ⟨e_prod⟩ := FractionalIdeal.nonempty_prod_linearEquiv_prod_mul hJ0 hP0
-    let e0 := (FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) (J 0 : Ideal R)).symm
-    let eP := (FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) (P : Ideal R)).symm
-    have hprod_eq : ((J 0 : Ideal R) : FractionalIdeal R⁰ (FractionRing R)) *
-        ((P : Ideal R) : FractionalIdeal R⁰ (FractionRing R)) =
-        (((∏ i : Fin (n + 2), J i : (Ideal R)⁰) : Ideal R) :
-          FractionalIdeal R⁰ (FractionRing R)) := by
-      rw [← FractionalIdeal.coeIdeal_mul]
-      congr 1
-      rw [Fin.prod_univ_succ]
-      rfl
-    let eJP := FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R)
-      ((∏ i : Fin (n + 2), J i : (Ideal R)⁰) : Ideal R)
-    let e_merge : ((J 0 : Ideal R) × (P : Ideal R)) ≃ₗ[R]
-        R × ((∏ i : Fin (n + 2), J i : (Ideal R)⁰) : Ideal R) :=
-      (e0.prodCongr eP).trans e_prod |>.trans
-        ((LinearEquiv.refl R R).prodCongr
-          ((LinearEquiv.ofEq _ _ (congrArg FractionalIdeal.coeToSubmodule hprod_eq)).trans eJP))
-    let e_split : ((i : Fin (n + 2)) → (J i : Ideal R)) ≃ₗ[R]
-        (Fin n → R) × ((J 0 : Ideal R) × (P : Ideal R)) :=
-      (Fin.consLinearEquiv R (fun i ↦ (J i : Ideal R))).symm.trans
-        ((LinearEquiv.refl R _).prodCongr e_tail) |>.trans
-        (LinearEquiv.prodAssoc R (J 0 : Ideal R) (Fin n → R) (P : Ideal R)).symm |>.trans
-        ((LinearEquiv.prodComm R (J 0 : Ideal R) (Fin n → R)).prodCongr
-          (LinearEquiv.refl R _)) |>.trans
-        (LinearEquiv.prodAssoc R (Fin n → R) (J 0 : Ideal R) (P : Ideal R))
-    let e_fin : ((Fin n → R) × R) ≃ₗ[R] (Fin (n + 1) → R) :=
-      (LinearEquiv.prodComm R (Fin n → R) R).trans
-        (Fin.consLinearEquiv R (fun _ : Fin (n + 1) ↦ R))
-    exact ⟨e_split.trans ((LinearEquiv.refl R (Fin n → R)).prodCongr e_merge) |>.trans
-      (LinearEquiv.prodAssoc R (Fin n → R) R _).symm |>.trans
-      (e_fin.prodCongr (LinearEquiv.refl R _))⟩
+    exact pi_ideal_succ_merge J e_tail
 
-variable (R)
+section FractionField
+
+variable (R) {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
 /-- A finite flat `R`-module of positive rank `n` is isomorphic to `Rⁿ⁻¹ × I` for any nonzero
 integral ideal `I` representing its Steinitz class. -/
@@ -222,6 +193,10 @@ theorem nonempty_linearEquiv_prod_fractionalIdeal_of_finrank_eq_two (M : Type*) 
       (LinearEquiv.funUnique (Fin 1) R R)
   exact ⟨e.trans (e1.prodCongr (LinearEquiv.refl R _))⟩
 
+end FractionField
+
+variable (R)
+
 /-- **Classification of finite flat modules over a Dedekind domain.** Two finite flat modules are
 isomorphic if and only if they have the same rank and the same Steinitz class. -/
 theorem nonempty_linearEquiv_iff_finrank_and_steinitzClass (M N : Type*)
@@ -270,6 +245,8 @@ theorem free_iff_steinitzClass_eq_one (M : Type*) [AddCommGroup M] [Module R M]
       (LinearEquiv.ofEq _ _ (by simp [Ideal.one_eq_top])).trans Submodule.topEquiv
     exact Module.Free.of_equiv (e.trans ((LinearEquiv.refl R _).prodCongr eTop)).symm
 
+end
+
 end Module
 
 namespace Submodule
@@ -277,15 +254,9 @@ namespace Submodule
 variable {R K V : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
 
-/-- Every `R`-submodule of a vector space over the fraction field `K` is flat. -/
-theorem flat_of_isFractionRing (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
-    [Module K V] [IsScalarTower R K V] (L : Submodule R V) : Module.Flat R L := by
-  have : Module.IsTorsionFree R V := .trans_faithfulSMul R K V
-  infer_instance
-
-/-- A full `R`-lattice in a `K`-vector space of positive dimension `n` is isomorphic to
+/-- A finite full `R`-lattice in a `K`-vector space of positive dimension `n` is isomorphic to
 `Rⁿ⁻¹ × 𝔞` for any invertible fractional ideal `𝔞` representing its Steinitz class. -/
-theorem nonempty_linearEquiv_fin_prod_fractionalIdeal_of_fg (L : Submodule R V)
+theorem nonempty_linearEquiv_fin_prod_fractionalIdeal (L : Submodule R V)
     (hspan : span K (L : Set V) = ⊤) (hn : 0 < Module.finrank K V)
     [Module.Finite R L] [Module.Flat R L] {𝔞 : (FractionalIdeal R⁰ K)ˣ}
     (h𝔞 : ClassGroup.mk K 𝔞 = Module.steinitzClass R L) :
@@ -298,17 +269,17 @@ theorem nonempty_linearEquiv_fin_prod_fractionalIdeal_of_fg (L : Submodule R V)
     LinearEquiv.funCongrLeft R R (Equiv.cast (congrArg (fun m ↦ Fin (m - 1)) hfin.symm))
   exact ⟨e.trans (e_fin.prodCongr (LinearEquiv.refl R _))⟩
 
-/-- A full `R`-lattice in a `K`-vector space of positive dimension `n` is isomorphic to `Rⁿ⁻¹ × 𝔞`
-for some invertible fractional ideal `𝔞`. -/
+/-- A finitely generated full `R`-lattice in a `K`-vector space of positive dimension `n` is
+isomorphic to `Rⁿ⁻¹ × 𝔞` for some invertible fractional ideal `𝔞`. -/
 theorem exists_linearEquiv_fin_prod_fractionalIdeal_of_fg (L : Submodule R V) (hL : L.FG)
     (hspan : span K (L : Set V) = ⊤) (hn : 0 < Module.finrank K V) :
     ∃ 𝔞 : (FractionalIdeal R⁰ K)ˣ,
       Nonempty (L ≃ₗ[R] (Fin (Module.finrank K V - 1) → R) × (𝔞 : FractionalIdeal R⁰ K)) := by
   have : Module.Finite R L := Module.Finite.of_fg hL
-  have : Module.Flat R L := flat_of_isFractionRing K L
+  have : Module.IsTorsionFree R V := .trans_faithfulSMul R K V
   obtain ⟨I, hI⟩ := ClassGroup.mk0_surjective (Module.steinitzClass R (↥L))
   refine ⟨FractionalIdeal.mk0 K I,
-    nonempty_linearEquiv_fin_prod_fractionalIdeal_of_fg (K := K) L hspan hn ?_⟩
+    nonempty_linearEquiv_fin_prod_fractionalIdeal L hspan hn ?_⟩
   rw [ClassGroup.mk_mk0, hI]
 
 end Submodule

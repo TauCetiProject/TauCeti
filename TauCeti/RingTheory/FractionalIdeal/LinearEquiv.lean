@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.FractionalIdeal.CoprimeRepresentative
@@ -51,6 +52,10 @@ to an integral ideal `I'` coprime to `J'`
 * `FractionalIdeal.nonempty_prod_linearEquiv_prod_mul`: **the product identity**. For an invertible
   fractional ideal `I` and a nonzero fractional ideal `J` of a Noetherian domain of dimension at
   most one, for instance a Dedekind domain, `I × J ≃ R × IJ`.
+* `FractionalIdeal.nonempty_linearEquiv_of_classGroup_mk_eq`: invertible fractional ideals in the
+  same ideal class are `R`-linearly isomorphic.
+* `Ideal.nonempty_linearEquiv_of_classGroup_mk0_eq`: nonzero integral ideals of a Dedekind domain in
+  the same ideal class are `R`-linearly isomorphic.
 
 ## References
 
@@ -197,3 +202,44 @@ theorem nonempty_prod_linearEquiv_prod_mul {I J : FractionalIdeal R⁰ K} (hI : 
     (LinearEquiv.refl R R).prodCongr eIJ⟩
 
 end FractionalIdeal
+
+section ClassGroupEquiv
+
+variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- Invertible fractional ideals in the same ideal class are `R`-linearly isomorphic. -/
+theorem FractionalIdeal.nonempty_linearEquiv_of_classGroup_mk_eq [IsDomain R]
+    {I J : (FractionalIdeal R⁰ K)ˣ} (h : ClassGroup.mk K I = ClassGroup.mk K J) :
+    Nonempty ((I : FractionalIdeal R⁰ K) ≃ₗ[R] (J : FractionalIdeal R⁰ K)) := by
+  have h1 : ClassGroup.mk K (J * I⁻¹) = 1 := by
+    rw [map_mul, map_inv, h, mul_inv_cancel]
+  have hprin : ((J * I⁻¹ : (FractionalIdeal R⁰ K)ˣ) : Submodule R K).IsPrincipal :=
+    ClassGroup.mk_eq_one_iff.mp h1
+  let x : K := Submodule.IsPrincipal.generator ((J * I⁻¹ : (FractionalIdeal R⁰ K)ˣ) : Submodule R K)
+  have hx : ((J * I⁻¹ : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) =
+      FractionalIdeal.spanSingleton R⁰ x :=
+    FractionalIdeal.eq_spanSingleton_of_principal _
+  have hx0 : x ≠ 0 := by
+    intro h0
+    apply (J * I⁻¹).ne_zero
+    rw [hx, h0, map_zero]
+  have heq : FractionalIdeal.spanSingleton R⁰ x * (I : FractionalIdeal R⁰ K) =
+      (J : FractionalIdeal R⁰ K) := by
+    rw [← hx, ← Units.val_mul, mul_assoc, inv_mul_cancel, mul_one]
+  exact ⟨(spanSingletonMulEquiv (R := R) (IsRegular.of_ne_zero hx0).left
+    (I : FractionalIdeal R⁰ K)).trans
+    (LinearEquiv.ofEq _ _ (congrArg coeToSubmodule heq))⟩
+
+/-- Nonzero integral ideals of a Dedekind domain in the same ideal class are `R`-linearly
+isomorphic. -/
+theorem Ideal.nonempty_linearEquiv_of_classGroup_mk0_eq [IsDedekindDomain R]
+    {I J : (Ideal R)⁰} (h : ClassGroup.mk0 I = ClassGroup.mk0 J) :
+    Nonempty ((I : Ideal R) ≃ₗ[R] (J : Ideal R)) := by
+  have hK : ClassGroup.mk (FractionRing R) (FractionalIdeal.mk0 (FractionRing R) I) =
+      ClassGroup.mk (FractionRing R) (FractionalIdeal.mk0 (FractionRing R) J) := by
+    simpa [ClassGroup.mk_mk0] using h
+  obtain ⟨e⟩ := FractionalIdeal.nonempty_linearEquiv_of_classGroup_mk_eq hK
+  exact ⟨(FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) (I : Ideal R)).symm.trans
+    e |>.trans (FractionalIdeal.coeIdealEquiv (S := R⁰) (P := FractionRing R) (J : Ideal R))⟩
+
+end ClassGroupEquiv

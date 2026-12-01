@@ -70,6 +70,10 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
   has valuation at most `exp (-count K v I)` at `v`.
 * `FractionalIdeal.valuation_le_one_of_mem_of_count_nonneg`: nonnegative multiplicity makes
   every element of a fractional ideal integral at that prime.
+* `FractionalIdeal.le_iff_forall_count_ge`, `FractionalIdeal.eq_iff_forall_count_eq`,
+  `Ideal.dvd_iff_forall_count_le`: inclusion and equality of nonzero fractional ideals, and
+  divisibility of nonzero integral ideals, are characterized pointwise by `FractionalIdeal.count` at
+  all height-one primes.
 
 `le_count_associates_iff_le_pow` is adapted from Michael Stoll's elliptic-curves formalization
 (`github.com/MichaelStollBayreuth/EllipticCurves`, `EllipticCurves/Mathlib/Basic.lean:381` at
@@ -376,5 +380,55 @@ theorem hasFiniteMulSupport_zpow_neg_log_valuation {G : Type*} [DivInvMonoid G] 
   exact FractionalIdeal.hasFiniteMulSupport_zpow_count (FractionalIdeal.spanSingleton R⁰ a) f
 
 end IsDedekindDomain.HeightOneSpectrum
+
+section CountComparison
+
+variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K]
+
+open IsDedekindDomain
+open scoped nonZeroDivisors
+
+/-- Inclusion of nonzero fractional ideals is equivalent to pointwise reverse comparison of
+multiplicities at all height-one primes. -/
+theorem FractionalIdeal.le_iff_forall_count_ge {I J : FractionalIdeal R⁰ K} (hI : I ≠ 0)
+    (hJ : J ≠ 0) :
+    J ≤ I ↔ ∀ v : HeightOneSpectrum R,
+      FractionalIdeal.count K v I ≤ FractionalIdeal.count K v J := by
+  refine ⟨fun hJI v ↦ FractionalIdeal.count_mono K v hJ hJI, fun hle ↦ ?_⟩
+  have hJI1 : J / I ≤ 1 := by
+    intro x hx
+    refine (FractionalIdeal.mem_one_iff R⁰).mpr
+      (HeightOneSpectrum.mem_integers_of_valuation_le_one K x fun v ↦ ?_)
+    have hnn : 0 ≤ FractionalIdeal.count K v (J / I) := by
+      rw [FractionalIdeal.count_div K v hJ hI]
+      exact sub_nonneg.mpr (hle v)
+    exact FractionalIdeal.valuation_le_one_of_mem_of_count_nonneg (J / I) v hnn hx
+  calc J = (J / I) * I := (div_mul_cancel₀ J hI).symm
+    _ ≤ 1 * I := mul_le_mul_left hJI1 I
+    _ = I := one_mul I
+
+/-- Equality of nonzero fractional ideals is equivalent to equality of multiplicities at all
+height-one primes. -/
+theorem FractionalIdeal.eq_iff_forall_count_eq {I J : FractionalIdeal R⁰ K} (hI : I ≠ 0)
+    (hJ : J ≠ 0) :
+    I = J ↔ ∀ v : HeightOneSpectrum R,
+      FractionalIdeal.count K v I = FractionalIdeal.count K v J :=
+  ⟨fun h v ↦ by rw [h], fun h ↦
+    Units.ext_iff.mp
+      (FractionalIdeal.units_ext_count (I := (Ne.isUnit hI).unit) (J := (Ne.isUnit hJ).unit) h)⟩
+
+/-- Divisibility of nonzero integral ideals in a Dedekind domain is equivalent to pointwise
+inequality of multiplicities at all height-one primes. -/
+theorem Ideal.dvd_iff_forall_count_le (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
+    {I J : Ideal R} (hI : I ≠ ⊥) (hJ : J ≠ ⊥) :
+    I ∣ J ↔ ∀ v : HeightOneSpectrum R,
+      FractionalIdeal.count K v (I : FractionalIdeal R⁰ K) ≤
+        FractionalIdeal.count K v (J : FractionalIdeal R⁰ K) := by
+  rw [Ideal.dvd_iff_le, ← FractionalIdeal.coeIdeal_le_coeIdeal K]
+  exact FractionalIdeal.le_iff_forall_count_ge
+    (FractionalIdeal.coeIdeal_ne_zero.mpr hI) (FractionalIdeal.coeIdeal_ne_zero.mpr hJ)
+
+end CountComparison
 
 end

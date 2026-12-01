@@ -97,6 +97,8 @@ of `L`.
   `L` exactly when its matrix in the extended basis comes from `GL ι R`.
 * `TensorProduct.rationalizationEquiv_baseChange_unitTmulEquiv`: rationalizing that
   unit-tensor lattice returns the scalar extension one started from.
+* `Submodule.mem_map_lsmul_iff`: scaling a lattice by a nonzero element of `R` corresponds to
+  inverse scaling on elements.
 
 ## References
 
@@ -953,3 +955,21 @@ theorem _root_.Submodule.IsFullLattice.of_maximalIdeal_smul_le {L M : Submodule 
 end Pointwise
 
 end Submodule.IsLattice
+
+namespace Submodule
+
+/-- Membership in the `c`-scaled image `N.map (Algebra.lsmul R R V c)` is equivalent to
+membership of `(algebraMap R K c)⁻¹ • x` in `N`. -/
+theorem mem_map_lsmul_iff {R K V : Type*} [CommRing R] [Field K] [Algebra R K] [AddCommGroup V]
+    [Module R V] [Module K V] [IsScalarTower R K V] {c : R} (hc : algebraMap R K c ≠ 0)
+    (N : Submodule R V) (x : V) :
+    x ∈ N.map (Algebra.lsmul R R V c) ↔ (algebraMap R K c)⁻¹ • x ∈ N := by
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    rw [Algebra.lsmul_apply, ← algebraMap_smul K c, smul_smul, inv_mul_cancel₀ hc, one_smul]
+    exact hy
+  · intro hx
+    refine ⟨(algebraMap R K c)⁻¹ • x, hx, ?_⟩
+    rw [Algebra.lsmul_apply, ← algebraMap_smul K c, smul_smul, mul_inv_cancel₀ hc, one_smul]
+
+end Submodule

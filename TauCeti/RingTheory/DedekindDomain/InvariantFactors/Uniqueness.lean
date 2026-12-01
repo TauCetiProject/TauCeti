@@ -13,10 +13,9 @@ import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.DedekindDomain.InvariantFactors.Local
-import TauCeti.RingTheory.DedekindDomain.InvariantFactors.Semilocal
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
+import TauCeti.RingTheory.DedekindDomain.PseudoBasis
 import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
-import TauCeti.RingTheory.FractionalIdeal.Operations
 import TauCeti.RingTheory.Localization.AsSubring
 
 /-!
@@ -58,6 +57,76 @@ section Uniqueness
 variable {R K V : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
 
+private theorem clearedIdeal_of_antitone {n : ℕ} (N : Submodule R V)
+    {c : R} (hcK0 : algebraMap R K c ≠ 0) (b : Basis (Fin n) K V)
+    (𝔞 𝔟 : Fin n → FractionalIdeal R⁰ K) (h𝔞0 : ∀ i, 𝔞 i ≠ 0) (h𝔟0 : ∀ i, 𝔟 i ≠ 0)
+    (hanti : Antitone fun i ↦ 𝔟 i * (𝔞 i)⁻¹)
+    (hN : ∀ x, x ∈ N ↔ ∀ i, b.repr x i ∈ 𝔟 i)
+    (hle : ∀ i, FractionalIdeal.spanSingleton R⁰ (algebraMap R K c) * (𝔟 i * (𝔞 i)⁻¹) ≤ 1) :
+    let cI := FractionalIdeal.spanSingleton R⁰ (algebraMap R K c)
+    ∃ 𝔡 : Fin n → Ideal R,
+      (∀ i, (𝔡 i : FractionalIdeal R⁰ K) = cI * (𝔟 i * (𝔞 i)⁻¹)) ∧
+      (∀ i, 𝔡 i ≠ ⊥) ∧ (∀ ⦃i j : Fin n⦄, i ≤ j → 𝔡 i ∣ 𝔡 j) ∧
+      (∀ x, x ∈ N.map (Algebra.lsmul R R V c) ↔
+        ∀ i, b.repr x i ∈ (𝔡 i : FractionalIdeal R⁰ K) * 𝔞 i) := by
+  intro cI
+  have hcI0 : cI ≠ 0 := FractionalIdeal.spanSingleton_ne_zero_iff.mpr hcK0
+  choose 𝔡 h𝔡 using fun i ↦ FractionalIdeal.le_one_iff_exists_coeIdeal.mp (hle i)
+  have h𝔡0 (i : Fin n) : 𝔡 i ≠ ⊥ := fun h0 ↦ by
+    have hmul0 : cI * (𝔟 i * (𝔞 i)⁻¹) = 0 := by rw [← h𝔡 i, h0, FractionalIdeal.coeIdeal_bot]
+    rcases mul_eq_zero.mp hmul0 with h1 | h2
+    · exact hcI0 h1
+    · rcases mul_eq_zero.mp h2 with h3 | h4
+      · exact h𝔟0 i h3
+      · exact inv_ne_zero (h𝔞0 i) h4
+  have h𝔡chain : ∀ ⦃i j : Fin n⦄, i ≤ j → 𝔡 i ∣ 𝔡 j := fun i j hij ↦ by
+    rw [Ideal.dvd_iff_le, ← FractionalIdeal.coeIdeal_le_coeIdeal K, h𝔡 i, h𝔡 j]
+    exact mul_le_mul_right (hanti hij) cI
+  have hcN (x : V) : x ∈ N.map (Algebra.lsmul R R V c) ↔
+      ∀ i, b.repr x i ∈ (𝔡 i : FractionalIdeal R⁰ K) * 𝔞 i := by
+    have hmul (i : Fin n) : (𝔡 i : FractionalIdeal R⁰ K) * 𝔞 i =
+        FractionalIdeal.spanSingleton R⁰ (algebraMap R K c) * 𝔟 i := by
+      rw [h𝔡 i]; simp only [mul_assoc, inv_mul_cancel₀ (h𝔞0 i), mul_one]
+    simpa only [hmul] using Submodule.mem_map_lsmul_iff_forall_repr_mem hcK0 N b 𝔟 hN x
+  exact ⟨𝔡, h𝔡, h𝔡0, h𝔡chain, hcN⟩
+
+omit [IsScalarTower R K V] in
+private theorem count_clearedIdeal_eq_atPrime {n : ℕ} (M cN : Submodule R V)
+    (b b' : Basis (Fin n) K V) (𝔞 𝔞' : Fin n → FractionalIdeal R⁰ K) (𝔡 𝔡' : Fin n → Ideal R)
+    (h𝔞0 : ∀ i, 𝔞 i ≠ 0) (h𝔡0 : ∀ i, 𝔡 i ≠ ⊥) (h𝔡chain : ∀ ⦃i j : Fin n⦄, i ≤ j → 𝔡 i ∣ 𝔡 j)
+    (hM : ∀ x, x ∈ M ↔ ∀ i, b.repr x i ∈ 𝔞 i)
+    (hcN : ∀ x, x ∈ cN ↔ ∀ i, b.repr x i ∈ (𝔡 i : FractionalIdeal R⁰ K) * 𝔞 i)
+    (h𝔞'0 : ∀ i, 𝔞' i ≠ 0) (h𝔡'0 : ∀ i, 𝔡' i ≠ ⊥)
+    (h𝔡'chain : ∀ ⦃i j : Fin n⦄, i ≤ j → 𝔡' i ∣ 𝔡' j)
+    (hM' : ∀ x, x ∈ M ↔ ∀ i, b'.repr x i ∈ 𝔞' i)
+    (hcN' : ∀ x, x ∈ cN ↔ ∀ i, b'.repr x i ∈ (𝔡' i : FractionalIdeal R⁰ K) * 𝔞' i)
+    (i : Fin n) (v : HeightOneSpectrum R) :
+    FractionalIdeal.count K v (𝔡 i : FractionalIdeal R⁰ K) =
+      FractionalIdeal.count K v (𝔡' i : FractionalIdeal R⁰ K) := by
+  let O := Localization.subalgebra.ofField K v.asIdeal.primeCompl
+    (Ideal.primeCompl_le_nonZeroDivisors_of_isFractionRing K v.asIdeal)
+  have : IsDiscreteValuationRing O :=
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain R v.ne_bot O
+  have : IsFractionRing O K := Localization.subalgebra.isFractionRing_ofField K _ _
+  obtain ⟨ub, d_O, hdO0, hdO_chain, hMO, hcNO, hspan_d⟩ :=
+    exists_localSpan_eq_of_pseudoBasis_pair v M cN b 𝔞 𝔡 h𝔞0 h𝔡0 h𝔡chain hM hcN
+  obtain ⟨ub', d'_O, hd'O0, hd'O_chain, hMO', hcNO', hspan_d'⟩ :=
+    exists_localSpan_eq_of_pseudoBasis_pair v M cN b' 𝔞' 𝔡' h𝔞'0 h𝔡'0 h𝔡'chain hM' hcN'
+  obtain ⟨u, hu⟩ := associated_of_span_eq_of_isDiscreteValuationRing ub ub' d_O d'_O
+    hdO0 hd'O0 hdO_chain hd'O_chain (hMO.symm.trans hMO') (hcNO.symm.trans hcNO') i
+  have hcnt₁ := v.count_eq_count_spanSingleton_of_span_atPrime_eq
+    (FractionalIdeal.coeIdeal_ne_zero.mpr (h𝔡0 i))
+    ((map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr (hdO0 i)) (hspan_d i)
+  have hcnt₂ := v.count_eq_count_spanSingleton_of_span_atPrime_eq
+    (FractionalIdeal.coeIdeal_ne_zero.mpr (h𝔡'0 i))
+    ((map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr (hd'O0 i)) (hspan_d' i)
+  rw [hcnt₁, hcnt₂, FractionalIdeal.count_spanSingleton_eq_neg_log_valuation,
+    FractionalIdeal.count_spanSingleton_eq_neg_log_valuation]
+  have hint : (v.valuation K).Integers O := v.integers_valuation_of_isLocalizationAtPrime O
+  have hval : v.valuation K (algebraMap O K (d'_O i)) = v.valuation K (algebraMap O K (d_O i)) := by
+    rw [← hu, map_mul, map_mul, hint.valuation_unit u, mul_one]
+  rw [hval]
+
 /-- **Uniqueness of invariant factors of a simultaneous pseudo-basis.** Any two simultaneous
 pseudo-bases of `(M, N)` with antitone fractional invariant factors `𝔟 i * (𝔞 i)⁻¹` and
 `𝔟' i * (𝔞' i)⁻¹` have the same invariant factors. -/
@@ -81,7 +150,6 @@ theorem invariantFactor_eq_of_pseudoBasis_pair {n : ℕ} (M N : Submodule R V)
     mul_ne_zero (nonZeroDivisors.ne_zero (hc₁_mem i)) (nonZeroDivisors.ne_zero (hc₂_mem i))
   have hcK0 : algebraMap R K c ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hc0
   let cI : FractionalIdeal R⁰ K := FractionalIdeal.spanSingleton R⁰ (algebraMap R K c)
-  have hcI0 : cI ≠ 0 := FractionalIdeal.spanSingleton_ne_zero_iff.mpr hcK0
   have hle_c (I : FractionalIdeal R⁰ K) {d : R}
       (hd : ∀ x ∈ I, IsLocalization.IsInteger R (d • x)) (hdc : d ∣ c) : cI * I ≤ 1 := by
     rw [FractionalIdeal.spanSingleton_mul_le_iff]
@@ -89,150 +157,26 @@ theorem invariantFactor_eq_of_pseudoBasis_pair {n : ℕ} (M N : Submodule R V)
     obtain ⟨q, hq⟩ := hdc
     obtain ⟨r, hr⟩ := hd x hx
     refine (FractionalIdeal.mem_one_iff R⁰).mpr ⟨q * r, ?_⟩
-    rw [map_mul, hr, Algebra.smul_def, hq, map_mul]
-    ring
-  have hle₁ (i : Fin n) : cI * (𝔟 i * (𝔞 i)⁻¹) ≤ 1 :=
-    hle_c _ (hc₁ i) ((dvd_mul_right _ _).trans
+    rw [map_mul, hr, Algebra.smul_def, hq, map_mul]; ring
+  obtain ⟨𝔡, h𝔡, h𝔡0, h𝔡chain, hcN_b⟩ := clearedIdeal_of_antitone N hcK0 b 𝔞 𝔟 h𝔞0 h𝔟0
+    hanti hN fun i ↦ hle_c _ (hc₁ i) ((dvd_mul_right _ _).trans
       (Finset.dvd_prod_of_mem _ (Finset.mem_univ i)))
-  have hle₂ (i : Fin n) : cI * (𝔟' i * (𝔞' i)⁻¹) ≤ 1 :=
-    hle_c _ (hc₂ i) ((dvd_mul_left _ _).trans
+  obtain ⟨𝔡', h𝔡', h𝔡'0, h𝔡'chain, hcN_b'⟩ := clearedIdeal_of_antitone N hcK0 b' 𝔞' 𝔟' h𝔞'0
+    h𝔟'0 hanti' hN' fun i ↦ hle_c _ (hc₂ i) ((dvd_mul_left _ _).trans
       (Finset.dvd_prod_of_mem _ (Finset.mem_univ i)))
-  choose 𝔡 h𝔡 using fun i ↦ FractionalIdeal.le_one_iff_exists_coeIdeal.mp (hle₁ i)
-  choose 𝔡' h𝔡' using fun i ↦ FractionalIdeal.le_one_iff_exists_coeIdeal.mp (hle₂ i)
-  have h𝔡0 (i : Fin n) : 𝔡 i ≠ ⊥ := fun h0 ↦ by
-    have hmul0 : cI * (𝔟 i * (𝔞 i)⁻¹) = 0 := by rw [← h𝔡 i, h0, FractionalIdeal.coeIdeal_bot]
-    rcases mul_eq_zero.mp hmul0 with h1 | h2
-    · exact hcI0 h1
-    · rcases mul_eq_zero.mp h2 with h3 | h4
-      · exact h𝔟0 i h3
-      · exact inv_ne_zero (h𝔞0 i) h4
-  have h𝔡'0 (i : Fin n) : 𝔡' i ≠ ⊥ := fun h0 ↦ by
-    have hmul0 : cI * (𝔟' i * (𝔞' i)⁻¹) = 0 := by rw [← h𝔡' i, h0, FractionalIdeal.coeIdeal_bot]
-    rcases mul_eq_zero.mp hmul0 with h1 | h2
-    · exact hcI0 h1
-    · rcases mul_eq_zero.mp h2 with h3 | h4
-      · exact h𝔟'0 i h3
-      · exact inv_ne_zero (h𝔞'0 i) h4
-  have h𝔡chain : ∀ ⦃i j : Fin n⦄, i ≤ j → 𝔡 i ∣ 𝔡 j := fun i j hij ↦ by
-    rw [Ideal.dvd_iff_le, ← FractionalIdeal.coeIdeal_le_coeIdeal K, h𝔡 i, h𝔡 j]
-    exact mul_le_mul_right (hanti hij) cI
-  have h𝔡'chain : ∀ ⦃i j : Fin n⦄, i ≤ j → 𝔡' i ∣ 𝔡' j := fun i j hij ↦ by
-    rw [Ideal.dvd_iff_le, ← FractionalIdeal.coeIdeal_le_coeIdeal K, h𝔡' i, h𝔡' j]
-    exact mul_le_mul_right (hanti' hij) cI
-  let cN : Submodule R V := N.map (Algebra.lsmul R R V c)
-  have hcN_b (x : V) : x ∈ cN ↔ ∀ i, b.repr x i ∈ (𝔡 i : FractionalIdeal R⁰ K) * 𝔞 i := by
-    have hmul (i : Fin n) : (𝔡 i : FractionalIdeal R⁰ K) * 𝔞 i = cI * 𝔟 i := by
-      rw [h𝔡 i]
-      simp only [mul_assoc, inv_mul_cancel₀ (h𝔞0 i), mul_one]
-    simpa only [hmul] using Submodule.mem_map_lsmul_iff_forall_repr_mem hcK0 N b 𝔟 hN x
-  have hcN_b' (x : V) : x ∈ cN ↔ ∀ i, b'.repr x i ∈ (𝔡' i : FractionalIdeal R⁰ K) * 𝔞' i := by
-    have hmul (i : Fin n) : (𝔡' i : FractionalIdeal R⁰ K) * 𝔞' i = cI * 𝔟' i := by
-      rw [h𝔡' i]
-      simp only [mul_assoc, inv_mul_cancel₀ (h𝔞'0 i), mul_one]
-    simpa only [hmul] using Submodule.mem_map_lsmul_iff_forall_repr_mem hcK0 N b' 𝔟' hN' x
   have hd_eq (i : Fin n) : 𝔡 i = 𝔡' i := by
     apply FractionalIdeal.coeIdeal_injective' (P := K) le_rfl
     rw [FractionalIdeal.eq_iff_forall_count_eq
       (FractionalIdeal.coeIdeal_ne_zero.mpr (h𝔡0 i))
       (FractionalIdeal.coeIdeal_ne_zero.mpr (h𝔡'0 i))]
-    intro v
-    let O := Localization.subalgebra.ofField K v.asIdeal.primeCompl
-      (Ideal.primeCompl_le_nonZeroDivisors_of_isFractionRing K v.asIdeal)
-    have : IsDiscreteValuationRing O :=
-      IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain R v.ne_bot O
-    have : IsFractionRing O K := Localization.subalgebra.isFractionRing_ofField K _ _
-    choose a ha0 hspan_a using fun j ↦ v.exists_span_atPrime_eq_span_singleton (𝔞 j) (h𝔞0 j)
-    choose a' ha'0 hspan_a' using fun j ↦ v.exists_span_atPrime_eq_span_singleton (𝔞' j) (h𝔞'0 j)
-    choose d_O hdO0 hspan_d using fun j ↦
-      v.exists_span_coeIdeal_atPrime_eq_span_singleton K (𝔡 j) (h𝔡0 j)
-    choose d'_O hd'O0 hspan_d' using fun j ↦
-      v.exists_span_coeIdeal_atPrime_eq_span_singleton K (𝔡' j) (h𝔡'0 j)
-    let ub : Basis (Fin n) K V := b.unitsSMul fun j ↦ Units.mk0 (a j) (ha0 j)
-    let ub' : Basis (Fin n) K V := b'.unitsSMul fun j ↦ Units.mk0 (a' j) (ha'0 j)
-    have hub (j : Fin n) : ub j = a j • b j := by
-      dsimp only [ub]
-      rw [Basis.unitsSMul_apply, Units.smul_def, Units.val_mk0]
-    have hub' (j : Fin n) : ub' j = a' j • b' j := by
-      dsimp only [ub']
-      rw [Basis.unitsSMul_apply, Units.smul_def, Units.val_mk0]
-    have hM_O : Submodule.span O (Set.range ub) = Submodule.span O (Set.range ub') := by
-      have h1 := span_subalgebra_eq_span_range O M b 𝔞 hM a hspan_a
-      have h2 := span_subalgebra_eq_span_range O M b' 𝔞' hM' a' hspan_a'
-      simpa [← hub, ← hub'] using h1.symm.trans h2
-    have hcN_O : Submodule.span O (Set.range fun j ↦ d_O j • ub j) =
-        Submodule.span O (Set.range fun j ↦ d'_O j • ub' j) := by
-      have hmul₁ (j : Fin n) :
-          Submodule.span O (((𝔡 j : FractionalIdeal R⁰ K) * 𝔞 j : FractionalIdeal R⁰ K) : Set K) =
-            Submodule.span O {algebraMap O K (d_O j) * a j} :=
-        FractionalIdeal.span_mul_eq_span_singleton O (𝔡 j : FractionalIdeal R⁰ K) (𝔞 j)
-          (hspan_d j) (hspan_a j)
-      have hmul₂ (j : Fin n) :
-          Submodule.span O
-              (((𝔡' j : FractionalIdeal R⁰ K) * 𝔞' j : FractionalIdeal R⁰ K) : Set K) =
-            Submodule.span O {algebraMap O K (d'_O j) * a' j} :=
-        FractionalIdeal.span_mul_eq_span_singleton O (𝔡' j : FractionalIdeal R⁰ K) (𝔞' j)
-          (hspan_d' j) (hspan_a' j)
-      have h1 := span_subalgebra_eq_span_range O cN b
-        (fun j ↦ (𝔡 j : FractionalIdeal R⁰ K) * 𝔞 j) hcN_b
-        (fun j ↦ algebraMap O K (d_O j) * a j) hmul₁
-      have h2 := span_subalgebra_eq_span_range O cN b'
-        (fun j ↦ (𝔡' j : FractionalIdeal R⁰ K) * 𝔞' j) hcN_b'
-        (fun j ↦ algebraMap O K (d'_O j) * a' j) hmul₂
-      have hrange₁ : (Set.range fun j ↦ (algebraMap O K (d_O j) * a j) • b j) =
-          Set.range fun j ↦ d_O j • ub j := by
-        refine congrArg Set.range (funext fun j ↦ ?_)
-        rw [hub, Subalgebra.smul_def, smul_smul]
-        rfl
-      have hrange₂ : (Set.range fun j ↦ (algebraMap O K (d'_O j) * a' j) • b' j) =
-          Set.range fun j ↦ d'_O j • ub' j := by
-        refine congrArg Set.range (funext fun j ↦ ?_)
-        rw [hub', Subalgebra.smul_def, smul_smul]
-        rfl
-      rw [hrange₁] at h1
-      rw [hrange₂] at h2
-      exact h1.symm.trans h2
-    have hdO_chain : ∀ ⦃j k : Fin n⦄, j ≤ k → d_O j ∣ d_O k := fun j k hjk ↦ by
-      have hle : (𝔡 k : FractionalIdeal R⁰ K) ≤ (𝔡 j : FractionalIdeal R⁰ K) :=
-        (FractionalIdeal.coeIdeal_le_coeIdeal K).mpr (Ideal.dvd_iff_le.mp (h𝔡chain hjk))
-      have hk_mem : algebraMap O K (d_O k) ∈ Submodule.span O {algebraMap O K (d_O j)} := by
-        rw [← hspan_d j]
-        exact span_mono hle (hspan_d k ▸ subset_span (Set.mem_singleton _))
-      obtain ⟨q, hq⟩ := Submodule.mem_span_singleton.mp hk_mem
-      exact ⟨q, IsFractionRing.injective O K (by rw [← hq, Algebra.smul_def, map_mul, mul_comm])⟩
-    have hd'O_chain : ∀ ⦃j k : Fin n⦄, j ≤ k → d'_O j ∣ d'_O k := fun j k hjk ↦ by
-      have hle : (𝔡' k : FractionalIdeal R⁰ K) ≤ (𝔡' j : FractionalIdeal R⁰ K) :=
-        (FractionalIdeal.coeIdeal_le_coeIdeal K).mpr (Ideal.dvd_iff_le.mp (h𝔡'chain hjk))
-      have hk_mem : algebraMap O K (d'_O k) ∈ Submodule.span O {algebraMap O K (d'_O j)} := by
-        rw [← hspan_d' j]
-        exact span_mono hle (hspan_d' k ▸ subset_span (Set.mem_singleton _))
-      obtain ⟨q, hq⟩ := Submodule.mem_span_singleton.mp hk_mem
-      exact ⟨q, IsFractionRing.injective O K (by rw [← hq, Algebra.smul_def, map_mul, mul_comm])⟩
-    have hassoc := associated_of_span_eq_of_isDiscreteValuationRing ub ub' d_O d'_O hdO0 hd'O0
-      hdO_chain hd'O_chain hM_O hcN_O i
-    obtain ⟨u, hu⟩ := hassoc
-    have hcnt₁ := v.count_eq_count_spanSingleton_of_span_atPrime_eq
-      (FractionalIdeal.coeIdeal_ne_zero.mpr (h𝔡0 i))
-      ((map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr (hdO0 i)) (hspan_d i)
-    have hcnt₂ := v.count_eq_count_spanSingleton_of_span_atPrime_eq
-      (FractionalIdeal.coeIdeal_ne_zero.mpr (h𝔡'0 i))
-      ((map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr (hd'O0 i)) (hspan_d' i)
-    rw [hcnt₁, hcnt₂, FractionalIdeal.count_spanSingleton_eq_neg_log_valuation,
-      FractionalIdeal.count_spanSingleton_eq_neg_log_valuation]
-    have hint : (v.valuation K).Integers O := v.integers_valuation_of_isLocalizationAtPrime O
-    have hval :
-        v.valuation K (algebraMap O K (d'_O i)) = v.valuation K (algebraMap O K (d_O i)) := by
-      rw [← hu, map_mul, map_mul, hint.valuation_unit u, mul_one]
-    rw [hval]
+    exact count_clearedIdeal_eq_atPrime M (N.map (Algebra.lsmul R R V c)) b b' 𝔞 𝔞' 𝔡 𝔡'
+      h𝔞0 h𝔡0 h𝔡chain hM hcN_b h𝔞'0 h𝔡'0 h𝔡'chain hM' hcN_b' i
   intro i
   have hci : cI * (𝔟 i * (𝔞 i)⁻¹) = cI * (𝔟' i * (𝔞' i)⁻¹) := by
     rw [← h𝔡 i, ← h𝔡' i, hd_eq i]
-  let uc : Kˣ := Units.mk0 (algebraMap R K c) hcK0
-  have hmul := congrArg (fun x ↦ FractionalIdeal.spanSingleton R⁰ ((uc⁻¹ : Kˣ) : K) * x) hci
-  change FractionalIdeal.spanSingleton R⁰ ((uc⁻¹ : Kˣ) : K) *
-      (FractionalIdeal.spanSingleton R⁰ (uc : K) * (𝔟 i * (𝔞 i)⁻¹)) =
-    FractionalIdeal.spanSingleton R⁰ ((uc⁻¹ : Kˣ) : K) *
-      (FractionalIdeal.spanSingleton R⁰ (uc : K) * (𝔟' i * (𝔞' i)⁻¹)) at hmul
-  simpa only [FractionalIdeal.spanSingleton_inv_mul_cancel_left] using hmul
+  have hcI0 : cI ≠ 0 := FractionalIdeal.spanSingleton_ne_zero_iff.mpr hcK0
+  have hmul := congrArg (fun x ↦ cI⁻¹ * x) hci
+  simpa only [inv_mul_cancel_left₀ hcI0] using hmul
 
 /-- **Uniqueness of integral invariant factors.** For `N ≤ M`, any two simultaneous pseudo-bases
 with divisibility chains `𝔡 0 ∣ ⋯ ∣ 𝔡 (n - 1)` and `𝔡' 0 ∣ ⋯ ∣ 𝔡' (n - 1)` determine the same
@@ -263,6 +207,51 @@ theorem invariantFactor_ideal_eq_of_pseudoBasis_pair {n : ℕ} (M N : Submodule 
   simp only [mul_assoc, mul_inv_cancel₀ (h𝔞0 i), mul_inv_cancel₀ (h𝔞'0 i), mul_one] at hi
   exact FractionalIdeal.coeIdeal_injective' (P := K) le_rfl hi
 
+omit [IsDedekindDomain R] [IsFractionRing R K] in
+private noncomputable def basisFunEquiv {κ : Type*} [Fintype κ] (M : Submodule R V)
+    (b : Basis κ K V) (𝔞 : κ → FractionalIdeal R⁰ K)
+    (hM : ∀ x, x ∈ M ↔ ∀ i, b.repr x i ∈ 𝔞 i) :
+    M ≃ₗ[R] ((i : κ) → (𝔞 i : Submodule R K)) :=
+  { toFun := fun x i ↦ ⟨b.repr (x : V) i, (hM (x : V)).mp x.property i⟩
+    invFun := fun f ↦ ⟨∑ i : κ, (f i : K) • b i, (hM _).mpr fun j ↦ by
+      rw [b.repr_sum_self]; exact (f j).property⟩
+    map_add' := fun x y ↦ funext fun i ↦ Subtype.ext (by simp)
+    map_smul' := fun r x ↦ funext fun i ↦ Subtype.ext (by
+      dsimp only [RingHom.id_apply]
+      rw [SetLike.val_smul, Pi.smul_apply, SetLike.val_smul,
+        ← algebraMap_smul K r (x : V), map_smul, Finsupp.smul_apply, algebraMap_smul])
+    left_inv := fun x ↦ Subtype.ext (b.sum_repr (x : V))
+    right_inv := fun f ↦ funext fun i ↦
+      Subtype.ext (congrFun (b.repr_sum_self fun j ↦ (f j : K)) i) }
+
+omit [IsDedekindDomain R] in
+private noncomputable def fractionalQuotientIdealEquiv (𝔞 : FractionalIdeal R⁰ K) (𝔡 : Ideal R)
+    (h𝔞0 : 𝔞 ≠ 0) (h𝔡0 : 𝔡 ≠ ⊥) :
+    ((𝔞 : Submodule R K) ⧸
+      ((𝔡 : FractionalIdeal R⁰ K) * 𝔞 : FractionalIdeal R⁰ K).coeToSubmodule.submoduleOf
+        (𝔞 : Submodule R K)) ≃ₗ[R] (R ⧸ 𝔡) := by
+  let e_quot := FractionalIdeal.quotientEquiv (R := R) (K := K) 𝔞
+    ((𝔡 : FractionalIdeal R⁰ K) * 𝔞) 1 (𝔡 : FractionalIdeal R⁰ K)
+    (by rw [one_mul, mul_comm])
+    (calc (𝔡 : FractionalIdeal R⁰ K) * 𝔞 ≤ 1 * 𝔞 :=
+        mul_le_mul_left FractionalIdeal.coeIdeal_le_one _
+      _ = 𝔞 := one_mul _)
+    FractionalIdeal.coeIdeal_le_one (FractionalIdeal.coeIdeal_ne_zero.mpr h𝔡0) h𝔞0
+  let e1 : R ≃ₗ[R] (1 : FractionalIdeal R⁰ K) := FractionalIdeal.linearEquivOne R⁰ K
+  have hmap_d : Submodule.map (e1 : R →ₗ[R] (1 : FractionalIdeal R⁰ K)) 𝔡 =
+      ((𝔡 : FractionalIdeal R⁰ K) : Submodule R K).submoduleOf (1 : FractionalIdeal R⁰ K) := by
+    ext y
+    simp only [Submodule.mem_map, LinearEquiv.coe_coe, Submodule.submoduleOf,
+      Submodule.mem_comap, Submodule.coe_subtype, FractionalIdeal.mem_coeToSubmodule,
+      FractionalIdeal.mem_coeIdeal]
+    constructor
+    · rintro ⟨r, hr, rfl⟩
+      exact ⟨r, hr, by rw [FractionalIdeal.coe_linearEquivOne_apply]⟩
+    · rintro ⟨r, hr, hry⟩
+      refine ⟨r, hr, Subtype.ext ?_⟩
+      rw [FractionalIdeal.coe_linearEquivOne_apply, hry]
+  exact e_quot.trans (Submodule.Quotient.equiv 𝔡 _ e1 hmap_d).symm
+
 /-- **Quotient decomposition from a simultaneous pseudo-basis.** If `M = ⊕ i, 𝔞 i • b i` and
 `N = ⊕ i, 𝔡 i • 𝔞 i • b i` for nonzero fractional ideals `𝔞 i` and nonzero integral ideals
 `𝔡 i`, then `M ⧸ N` is `R`-linearly isomorphic to `∏ i, (R ⧸ 𝔡 i)`. -/
@@ -274,28 +263,7 @@ theorem nonempty_quotient_linearEquiv_pi_quotient {κ : Type*} [Finite κ]
     Nonempty ((M ⧸ N.submoduleOf M) ≃ₗ[R] (i : κ) → (R ⧸ 𝔡 i)) := by
   classical
   let _ : Fintype κ := Fintype.ofFinite κ
-  let eM : M ≃ₗ[R] ((i : κ) → (𝔞 i : Submodule R K)) :=
-    { toFun := fun x i ↦ ⟨b.repr (x : V) i, (hM (x : V)).mp x.property i⟩
-      invFun := fun f ↦ ⟨∑ i : κ, (f i : K) • b i, (hM _).mpr fun j ↦ by
-        rw [← b.coord_apply, map_sum]
-        have hterm (i : κ) : b.coord j ((f i : K) • b i) = if i = j then (f i : K) else 0 := by
-          rw [map_smul, Basis.coord_apply, b.repr_self, Finsupp.single_apply, smul_eq_mul]
-          by_cases h : i = j <;> simp [h]
-        simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-        exact (f j).property⟩
-      map_add' := fun x y ↦ funext fun i ↦ Subtype.ext (by simp)
-      map_smul' := fun r x ↦ funext fun i ↦ Subtype.ext (by
-        dsimp only [RingHom.id_apply]
-        rw [SetLike.val_smul, Pi.smul_apply, SetLike.val_smul,
-          ← algebraMap_smul K r (x : V), map_smul, Finsupp.smul_apply, algebraMap_smul])
-      left_inv := fun x ↦ Subtype.ext (b.sum_repr (x : V))
-      right_inv := fun f ↦ funext fun i ↦ Subtype.ext (by
-        dsimp only
-        rw [← b.coord_apply, map_sum]
-        have hterm (j : κ) : b.coord i ((f j : K) • b j) = if j = i then (f j : K) else 0 := by
-          rw [map_smul, Basis.coord_apply, b.repr_self, Finsupp.single_apply, smul_eq_mul]
-          by_cases h : j = i <;> simp [h]
-        simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]) }
+  let eM := basisFunEquiv M b 𝔞 hM
   let L : ∀ i : κ, Submodule R (𝔞 i : Submodule R K) :=
     fun i ↦ ((𝔡 i : FractionalIdeal R⁰ K) * 𝔞 i : FractionalIdeal R⁰ K).coeToSubmodule.submoduleOf
       (𝔞 i : Submodule R K)
@@ -309,35 +277,13 @@ theorem nonempty_quotient_linearEquiv_pi_quotient {κ : Type*} [Finite κ]
       exact (hN (x : V)).mp hxN i
     · intro hf
       refine ⟨eM.symm f, (hN _).mpr fun i ↦ ?_, eM.apply_symm_apply f⟩
-      have hfi : eM (eM.symm f) i = f i := congrFun (eM.apply_symm_apply f) i
-      change ((eM (eM.symm f) i : (𝔞 i : Submodule R K)) : K) ∈ _
+      have hfi : b.repr (eM.symm f : V) i = (f i : K) :=
+        congrArg Subtype.val (congrFun (eM.apply_symm_apply f) i)
       rw [hfi]
       exact hf i
   let q_pi := Submodule.quotientPi L
-  let eq_i (i : κ) : ((𝔞 i : Submodule R K) ⧸ L i) ≃ₗ[R] (R ⧸ 𝔡 i) := by
-    let e_quot := FractionalIdeal.quotientEquiv (R := R) (K := K) (𝔞 i)
-      ((𝔡 i : FractionalIdeal R⁰ K) * 𝔞 i) 1 (𝔡 i : FractionalIdeal R⁰ K)
-      (by rw [one_mul, mul_comm])
-      (calc (𝔡 i : FractionalIdeal R⁰ K) * 𝔞 i ≤ 1 * 𝔞 i :=
-          mul_le_mul_left FractionalIdeal.coeIdeal_le_one _
-        _ = 𝔞 i := one_mul _)
-      FractionalIdeal.coeIdeal_le_one (FractionalIdeal.coeIdeal_ne_zero.mpr (h𝔡0 i)) (h𝔞0 i)
-    let e1 : R ≃ₗ[R] (1 : FractionalIdeal R⁰ K) := FractionalIdeal.linearEquivOne R⁰ K
-    have hmap_d : Submodule.map (e1 : R →ₗ[R] (1 : FractionalIdeal R⁰ K)) (𝔡 i) =
-        ((𝔡 i : FractionalIdeal R⁰ K) : Submodule R K).submoduleOf (1 : FractionalIdeal R⁰ K) := by
-      ext y
-      simp only [Submodule.mem_map, LinearEquiv.coe_coe, Submodule.submoduleOf,
-        Submodule.mem_comap, Submodule.coe_subtype, FractionalIdeal.mem_coeToSubmodule,
-        FractionalIdeal.mem_coeIdeal]
-      constructor
-      · rintro ⟨r, hr, rfl⟩
-        exact ⟨r, hr, by rw [FractionalIdeal.coe_linearEquivOne_apply]⟩
-      · rintro ⟨r, hr, hry⟩
-        refine ⟨r, hr, Subtype.ext ?_⟩
-        rw [FractionalIdeal.coe_linearEquivOne_apply, hry]
-    exact e_quot.trans (Submodule.Quotient.equiv (𝔡 i) _ e1 hmap_d).symm
   let q_prod : ((i : κ) → ((𝔞 i : Submodule R K) ⧸ L i)) ≃ₗ[R] ((i : κ) → (R ⧸ 𝔡 i)) :=
-    LinearEquiv.piCongrRight eq_i
+    LinearEquiv.piCongrRight fun i ↦ fractionalQuotientIdealEquiv (𝔞 i) (𝔡 i) (h𝔞0 i) (h𝔡0 i)
   let q_map : (M ⧸ N.submoduleOf M) ≃ₗ[R]
       (((i : κ) → (𝔞 i : Submodule R K)) ⧸ Submodule.pi Set.univ L) :=
     Submodule.Quotient.equiv (N.submoduleOf M) (Submodule.pi Set.univ L) eM hmapN

@@ -5,30 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.PID
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Basic
 public import Mathlib.RingTheory.DedekindDomain.PID
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import Mathlib.RingTheory.Localization.AsSubring
-import Mathlib.LinearAlgebra.Matrix.Basis
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.Localization.Ideal
-import TauCeti.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Diagonal
 import TauCeti.RingTheory.DedekindDomain.PseudoBasis
 import TauCeti.RingTheory.Localization.AsSubring
 
 /-!
-# Semilocalizations of Dedekind domains and Smith normal form over PIDs
+# Semilocalizations of Dedekind domains
 
 Given a Dedekind domain `R` and a finite set `S` of height-one prime ideals of `R`, inverting
 the nonzero elements of `R` that lie in no prime of `S` yields a semilocal Dedekind domain
-with finitely many prime ideals, hence a principal ideal domain (`IsPrincipalIdealRing`). Over any
-principal ideal domain, a finite-rank submodule of equal rank in a finite free module admits a
-simultaneous diagonal basis whose coefficients form a divisibility chain.
+with finitely many prime ideals, hence a principal ideal domain (`IsPrincipalIdealRing`).
+This file also collects semilocal span and intersection lemmas for full lattices.
 
 ## Main definitions
 
@@ -39,9 +33,6 @@ simultaneous diagonal basis whose coefficients form a divisibility chain.
 
 * `IsDedekindDomain.HeightOneSpectrum.isPrincipalIdealRing_of_isLocalization_semilocalSubmonoid`:
   localizing a Dedekind domain at `semilocalSubmonoid S` gives a principal ideal domain.
-* `Submodule.exists_basis_dvd_of_isPrincipalIdealRing`: over a principal ideal domain, a full
-  submodule of a finite free module has an aligned basis with a divisibility chain of nonzero
-  invariant factors.
 * `Submodule.span_subalgebra_eq_span_range`: an `A`-span of a pseudo-basis lattice equals the
   `A`-span of the rescaled `K`-basis.
 * `Submodule.mem_of_mem_span_semilocal`: intersection criterion `M ∩ A • N ≤ N` for the
@@ -127,53 +118,6 @@ end IsDedekindDomain.HeightOneSpectrum
 
 namespace Submodule
 
-section DivChainPID
-
-variable {A : Type*} [CommRing A] [IsDomain A] [IsPrincipalIdealRing A]
-
-/-- **Divisibility-chain Smith normal form over a PID.** If `N ≤ M` is a submodule of equal rank
-in a finite free module over a principal ideal domain, there exist bases of `M` and `N` such that
-each basis vector of `N` is a scalar multiple `d i • b i` with nonzero `d 0 ∣ d 1 ∣ ⋯ ∣ d (n-1)`. -/
-theorem exists_basis_dvd_of_isPrincipalIdealRing
-    {n : ℕ} {M : Type*} [AddCommGroup M] [Module A M] (N : Submodule A M)
-    (b₀ : Basis (Fin n) A M) (h : Module.finrank A N = Module.finrank A M) :
-    ∃ (b : Basis (Fin n) A M) (d : Fin n → A) (bN : Basis (Fin n) A N),
-      (∀ i, d i ≠ 0) ∧ (∀ ⦃i j : Fin n⦄, i ≤ j → d i ∣ d j) ∧ ∀ i, (bN i : M) = d i • b i := by
-  classical
-  let snf := N.smithNormalFormOfRankEq b₀ h
-  let e : Fin (Fintype.card (Fin n)) ≃ Fin n :=
-    Equiv.ofBijective snf.f
-      ((Fintype.bijective_iff_injective_and_card snf.f).mpr ⟨snf.f.injective, Fintype.card_fin _⟩)
-  let b₁ := snf.bM
-  let a : Fin n → A := snf.a ∘ e.symm
-  let bN₁ : Basis (Fin n) A N := snf.bN.reindex e
-  have hdef (i : Fin n) : (bN₁ i : M) = a i • b₁ i := by
-    have hf : snf.f (e.symm i) = i := e.apply_symm_apply i
-    have hsnf := snf.snf (e.symm i)
-    rw [hf] at hsnf
-    simpa [bN₁, a] using hsnf
-  have ha (i : Fin n) : a i ≠ 0 := fun hi ↦
-    bN₁.ne_zero i (Subtype.ext (by simp [hdef i, hi]))
-  obtain ⟨L, R, d, hd0, hdchain, hLR⟩ := Matrix.exists_SL_diagonal_dvd_of_ne_zero a ha
-  have hL : IsUnit (L : Matrix (Fin n) (Fin n) A).det := by rw [L.prop]; exact isUnit_one
-  have hR : IsUnit (R : Matrix (Fin n) (Fin n) A).det := by rw [R.prop]; exact isUnit_one
-  let b := b₁.map
-    (Matrix.toLinearEquiv b₁ (L : Matrix _ _ A)⁻¹ (Matrix.isUnit_nonsing_inv_det _ hL))
-  let bN := bN₁.map (Matrix.toLinearEquiv bN₁ (R : Matrix _ _ A) hR)
-  have hbb₁ : b.toMatrix b₁ = (L : Matrix _ _ A) := by
-    have hb₁b : b₁.toMatrix b = (L : Matrix _ _ A)⁻¹ := by
-      ext i j; simp [b, Basis.toMatrix_apply, Matrix.toLin_self, Finsupp.single_apply]
-    rw [← Matrix.mul_nonsing_inv_cancel_left (A := (L : Matrix _ _ A)) (b.toMatrix b₁) hL,
-      ← hb₁b, b₁.toMatrix_mul_toMatrix_flip, Matrix.mul_one]
-  have hbNbN₁ : bN₁.toMatrix bN = (R : Matrix _ _ A) := by
-    ext i j; simp [bN, Basis.toMatrix_apply, Matrix.toLin_self, Finsupp.single_apply]
-  refine ⟨b, d, bN, hd0, hdchain, (Module.Basis.toMatrix_eq_diagonal_iff bN b N.subtype d).mp ?_⟩
-  rw [← basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix
-      (b := bN) (b' := bN₁) (c := b) (c' := b₁) (f := N.subtype),
-    hbb₁, hbNbN₁, (Module.Basis.toMatrix_eq_diagonal_iff bN₁ b₁ N.subtype a).mpr hdef, hLR]
-
-end DivChainPID
-
 section SemilocalSpan
 
 open IsDedekindDomain
@@ -204,14 +148,13 @@ theorem span_subalgebra_eq_span_range {n : ℕ} (A : Subalgebra R K) (M : Submod
         add_mem' := fun hx hy ↦ by simpa [add_smul] using add_mem hx hy
         zero_mem' := by simp
         smul_mem' := fun c t ht ↦ by
-          change (c • t) • b i ∈ Submodule.span A (M : Set V)
+          rw [Set.mem_ofPred_eq] at ht ⊢
           rw [smul_assoc]
           exact Submodule.smul_mem _ c ht }
     have hai : a i ∈ Submodule.span A (𝔞 i : Set K) :=
       (hspan i).symm ▸ subset_span (Set.mem_singleton (a i))
-    change a i ∈ L
-    refine (Submodule.span_le (p := L)).mpr (fun t ht ↦ ?_) hai
-    exact subset_span ((hM _).mpr (b.repr_smul_self_mem (fun j ↦ (𝔞 j : Submodule R K)) ht))
+    exact (Submodule.span_le (p := L)).mpr (fun t ht ↦
+      subset_span ((hM _).mpr (b.repr_smul_self_mem (fun j ↦ (𝔞 j : Submodule R K)) ht))) hai
 
 /-- Over a Dedekind domain `R`, if `c` maps `M` into `N` and `S` contains all primes dividing
 `(c)`, then `M ∩ A • N ≤ N` where `A` localizes outside `S`. -/

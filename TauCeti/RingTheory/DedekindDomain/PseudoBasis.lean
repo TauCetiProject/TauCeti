@@ -7,7 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Basic
+public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.Algebra.Module.Lattice
+import TauCeti.RingTheory.FractionalIdeal.Operations
 
 /-!
 # Pseudo-bases of lattices over a Dedekind domain
@@ -25,6 +28,8 @@ onto the product of the ideals `J i`.
 
 * `Module.Basis.repr_smul_self_mem`: scaling the `k`-th basis vector `b k` by a scalar in `J k`
   gives a vector whose `b`-coordinates lie in `J k'` for every `k'`.
+* `Submodule.mem_map_lsmul_iff_forall_repr_mem`: coordinate membership in a scaled lattice scales
+  its fractional-ideal coefficient bounds.
 * `Submodule.exists_apply_eq_one_forall_smul_mem`: an `R`-submodule `Λ` splits off its image
   `I` under a `K`-linear functional `f` when `I` is finitely generated and nonzero: some `v`
   has `f v = 1` and `x • v ∈ Λ` for all `x ∈ I`.
@@ -201,3 +206,26 @@ theorem exists_pseudoBasis {ι : Type*} [Finite ι] (Λ : Submodule R V) (hΛ : 
   exact e.surjective.forall
 
 end Submodule
+
+/-- Coordinate membership in a scaled lattice `N.map (Algebra.lsmul R R V c)` scales the
+fractional-ideal coefficient bounds by `(algebraMap R K c)`. -/
+theorem Submodule.mem_map_lsmul_iff_forall_repr_mem {R K ι V : Type*} [CommRing R] [Field K]
+    [Algebra R K] [IsFractionRing R K] [AddCommGroup V] [Module R V] [Module K V]
+    [IsScalarTower R K V] {c : R} (hc : algebraMap R K c ≠ 0) (N : Submodule R V)
+    (b : Basis ι K V) (𝔟 : ι → FractionalIdeal R⁰ K)
+    (hN : ∀ x, x ∈ N ↔ ∀ i, b.repr x i ∈ 𝔟 i) (x : V) :
+    x ∈ N.map (Algebra.lsmul R R V c) ↔
+      ∀ i, b.repr x i ∈ FractionalIdeal.spanSingleton R⁰ (algebraMap R K c) * 𝔟 i := by
+  rw [Submodule.mem_map_lsmul_iff (K := K) hc, hN]
+  refine forall_congr' fun i ↦ ?_
+  have hrep : b.repr ((algebraMap R K c)⁻¹ • x) i = (algebraMap R K c)⁻¹ * b.repr x i := by
+    rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+  let u : Kˣ := Units.mk0 (algebraMap R K c) hc
+  have hcancel : FractionalIdeal.spanSingleton R⁰ (algebraMap R K c)⁻¹ *
+      (FractionalIdeal.spanSingleton R⁰ (algebraMap R K c) * 𝔟 i) = 𝔟 i := by
+    simpa [u] using FractionalIdeal.spanSingleton_inv_mul_cancel_left u (𝔟 i)
+  have heq := FractionalIdeal.mul_mem_spanSingleton_mul_iff (P := K) (inv_ne_zero hc)
+    (FractionalIdeal.spanSingleton R⁰ (algebraMap R K c) * 𝔟 i) (b.repr x i)
+  rw [hcancel] at heq
+  rw [hrep]
+  exact heq
