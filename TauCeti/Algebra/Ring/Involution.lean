@@ -19,8 +19,8 @@ is the elementary form of Hilbert's Theorem 90 for a quadratic extension, with e
 
 ## Main results
 
-* `TauCeti.exists_add_mul_apply_ne_zero`: if `τ` moves some element `d`, then for every `x` there
-  exists `z` with `z + x * τ z ≠ 0`.
+* `TauCeti.exists_add_mul_apply_ne_zero`: if a map `τ : R → R` fixes `1` and moves some element
+  `d`, then for every `x` there exists `z` with `z + x * τ z ≠ 0`.
 * `TauCeti.exists_ne_zero_mul_apply_eq_of_apply_mul_self_eq_one`: if `τ x * x = 1`, then
   `x * τ y = y` for some `y ≠ 0`.
 

@@ -35,6 +35,8 @@ the involution is the identity every element is self-adjoint, and otherwise, for
 
 Preservation of self-adjoint squares by an additive homomorphism also implies preservation
 of anticommutators on the self-adjoint part when the codomain has cancellative addition.
+Finally, in a star module over a star division ring `L` with nontrivial involution, any element `w`
+satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scaling by a unit `y : Lˣ`.
 
 ## Main results
 
@@ -54,9 +56,9 @@ of anticommutators on the self-adjoint part when the codomain has cancellative a
   that is both self-adjoint and skew-adjoint is zero.
 * `Units.inv_mem_skewAdjoint`: the inverse of a skew-adjoint unit is skew-adjoint.
 * `Units.star_coe_map_eq_neg`: a star-preserving ring map preserves skew-adjoint units.
-* `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star field with nontrivial
-  involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling by a unit
-  `y : Lˣ`.
+* `TauCeti.exists_isSelfAdjoint_unit_smul`: in a star module over a star division ring `L` with
+  nontrivial involution, any element `w` with `w = x • star w` becomes self-adjoint after scaling
+  by a unit `y : Lˣ`.
 * `IsSelfAdjoint.eq_zero_of_add_smul_eq_zero`: if `2` is invertible in the scalars, `p` and `q`
   are self-adjoint and `t` is a skew-adjoint unit, then `p + t • q = 0` forces `p = q = 0`.
 * `IsSelfAdjoint.eq_of_mul_eq_right`: uniqueness from mutual multiplication identities.
