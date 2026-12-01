@@ -50,8 +50,8 @@ copy `x ↦ (x, y₀ + 1/2)` of the core is homotopic to it and misses it, so `i
 the homology of `N`, and in particular `a = i_*[S¹]` (`TauCeti.shriek_map_torusCore`, an instance of
 `TauCeti.IsFramedTube.shriek_map_eq_zero_of_homotopic`). The fibre circle `y ↦ (x₀, y)`
 (`TauCeti.torusFiberCircle`) crosses the tube once, in the direction of `o`, so `i_! b = [x₀]` for
-its class `b = [pt × S¹]` (`TauCeti.shriek_torusFiberCircle`): exchanging the factors of the torus
-carries the tube onto the product of the fibre chart with the identity, the
+its class `b = [pt × S¹]` (`TauCeti.shriek_map_torusFiberCircle`): exchanging the factors of the
+torus carries the tube onto the product of the fibre chart with the identity, the
 relative cross product of the image of `[S¹]` with the class of a point is the image of their
 absolute cross product (`TopCat.singularHomologyCross_comp_singularHomologyπ`), and that is the
 image of `[S¹]` under the inclusion of a slice
@@ -79,7 +79,7 @@ here, rather than the `ℤ`-linear structure of a preadditive category.
 * `TauCeti.singularCap_pontryaginThomCollapse_torusTube`: `[T²] ⌢ c^* u = -⟨u, o⟩ • i_*[S¹]`.
 * `TauCeti.shriek_torusFundamentalClass`: `i_![T²] = -[S¹]`.
 * `TauCeti.shriek_map_torusCore`: `i_!` vanishes on the image of `i_*`, so `i_! a = 0`.
-* `TauCeti.shriek_torusFiberCircle`: `i_! b = [x₀]`.
+* `TauCeti.shriek_map_torusFiberCircle`: `i_! b = [x₀]`.
 
 ## References
 
@@ -601,7 +601,7 @@ private lemma singularHomologyMap_tubePairMap_singularHomologyCrossRel (y₀ : �
 /-- **The shriek map on the fibre circle**: `i_! b = [x₀]` for the class `b = [pt × S¹]` of the
 fibre circle `y ↦ (x₀, y)`, which crosses the tube once, in the direction of the orientation of the
 fibre. -/
-theorem shriek_torusFiberCircle (y₀ : ℝ) (x₀ : 𝕋) :
+theorem shriek_map_torusFiberCircle (y₀ : ℝ) (x₀ : 𝕋) :
     (isFramedTube_torusTube y₀).shriek (𝟙_ (ModuleCat.{0} ℤ))
         (isFramedTube_torusTube y₀).isClosed_range (Module.finrank_self ℝ)
         (torusFiberClass y₀) (span_torusFiberClass_eq_top y₀) 0 1 rfl
