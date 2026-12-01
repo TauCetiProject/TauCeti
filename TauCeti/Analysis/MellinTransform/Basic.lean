@@ -86,9 +86,10 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   compact interval `[a, b]` with `0 < a`, convergence at one exponent gives convergence at every
   exponent.
 * `MeasureTheory.LocallyIntegrableOn.mellinConvergent_of_isCompact_tsupport_inter_Ioi`,
-  `MeasureTheory.LocallyIntegrableOn.differentiable_mellin_of_isCompact_tsupport_inter_Ioi`: a
-  function locally integrable on `(0, ∞)` with compact positive closed support
-  `tsupport f ∩ Ioi 0` is Mellin convergent at every exponent, and its Mellin transform is entire.
+  `TauCeti.differentiable_mellin_of_isCompact_tsupport_inter_Ioi`: a function locally integrable on
+  `(0, ∞)` with compact positive closed support `tsupport f ∩ Ioi 0` is Mellin convergent at every
+  exponent, and the Mellin transform of any function with compact positive closed support is
+  entire.
 * `TauCeti.mellinConvergent_ofReal_of_support_inter_Ioi_subset_Icc`: a real function vanishing on
   `(0, ∞)` off a compact interval `[a, b]` with `0 < a`, with `x ↦ f x / x` integrable on
   `(0, ∞)`, converges at every exponent.
@@ -655,17 +656,31 @@ theorem MeasureTheory.LocallyIntegrableOn.mellinConvergent_of_isCompact_tsupport
     (hc.eventuallyEq_zero_nhdsGT_of_tsupport_inter_Ioi.trans_isBigO
       (Asymptotics.isBigO_zero _ _)) (by linarith)
 
-/-- The Mellin transform of a function locally integrable on `(0, ∞)` with compact positive closed
-support is entire. -/
-theorem MeasureTheory.LocallyIntegrableOn.differentiable_mellin_of_isCompact_tsupport_inter_Ioi
+/-- The Mellin transform of a function with compact positive closed support is entire. If `f` is not
+locally integrable on `(0, ∞)`, then no `t ↦ t ^ (s - 1) • f t` is integrable there, so the Mellin
+transform is the zero function. -/
+theorem TauCeti.differentiable_mellin_of_isCompact_tsupport_inter_Ioi
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E}
-    (hf : LocallyIntegrableOn f (Ioi 0)) (hc : IsCompact (tsupport f ∩ Ioi 0)) :
-    Differentiable ℂ (mellin f) := fun s ↦
-  mellin_differentiableAt_of_isBigO_rpow (a := s.re + 1) (b := s.re - 1) hf
-    (hc.eventuallyEq_zero_atTop_of_tsupport_inter_Ioi.trans_isBigO
-      (Asymptotics.isBigO_zero _ _)) (by linarith)
-    (hc.eventuallyEq_zero_nhdsGT_of_tsupport_inter_Ioi.trans_isBigO
-      (Asymptotics.isBigO_zero _ _)) (by linarith)
+    (hc : IsCompact (tsupport f ∩ Ioi 0)) : Differentiable ℂ (mellin f) := by
+  by_cases hf : LocallyIntegrableOn f (Ioi 0)
+  · exact fun s ↦
+      mellin_differentiableAt_of_isBigO_rpow (a := s.re + 1) (b := s.re - 1) hf
+        (hc.eventuallyEq_zero_atTop_of_tsupport_inter_Ioi.trans_isBigO
+          (Asymptotics.isBigO_zero _ _)) (by linarith)
+        (hc.eventuallyEq_zero_nhdsGT_of_tsupport_inter_Ioi.trans_isBigO
+          (Asymptotics.isBigO_zero _ _)) (by linarith)
+  · have h0 : mellin f = 0 := funext fun s ↦ integral_undef fun hint ↦ hf <| by
+      refine (locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed).2 fun K hK hKc ↦ ?_
+      have hI : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (s - 1) • f t) K :=
+        hint.mono_measure (Measure.restrict_mono hK le_rfl)
+      have hcont : ContinuousOn (fun t : ℝ ↦ (t : ℂ) ^ (1 - s)) K := fun t ht ↦
+        (Complex.continuousAt_ofReal_cpow_const _ _ (Or.inr (hK ht).ne')).continuousWithinAt
+      refine (hI.continuousOn_smul hcont hKc).congr_fun (fun t ht ↦ ?_) hKc.measurableSet
+      have : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (hK ht).ne'
+      simp only [← mul_smul, ← Complex.cpow_add _ _ this]
+      simp
+    rw [h0]
+    exact differentiable_const 0
 
 namespace TauCeti
 
