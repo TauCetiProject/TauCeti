@@ -12,6 +12,7 @@ public import TauCeti.Condensed.Light.Solid.Abelian
 
 import Mathlib.CategoryTheory.Presentable.OrthogonalReflection
 import Mathlib.CategoryTheory.Presentable.Retracts
+import TauCeti.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 
 /-!
@@ -101,19 +102,11 @@ instance isLightSolid_isRightAdjoint : (IsLightSolid (R := R)).ι.IsRightAdjoint
   exact (smallNullSeqTest R).isRightAdjoint_ι_isLocal (Cardinal.aleph0 : Cardinal.{u})
     (fun _ _ _ hf ↦ nullSeqTest_isFinitelyPresentable R (smallNullSeqTest_le R _ hf))
 
-/-- Solid objects are exactly the objects in the range of their inclusion. -/
-private lemma isLightSolid_eq_range : IsLightSolid (R := R) =
-    (fun X ↦ X ∈ Set.range (IsLightSolid (R := R)).ι.obj) := by
-  ext X
-  exact ⟨fun h ↦ ⟨⟨X, h⟩, rfl⟩, fun ⟨Y, h⟩ ↦ h ▸ Y.property⟩
-
 /-- Solidification is localization at the maps inducing bijections into all solid objects. -/
 instance isLightSolid_leftAdjoint_isLocalization :
     (IsLightSolid (R := R)).ι.leftAdjoint.IsLocalization
-      (IsLightSolid (R := R)).isLocal := by
-  rw [congrArg ObjectProperty.isLocal (isLightSolid_eq_range R)]
-  exact ObjectProperty.isLocalization_isLocal
-    (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι)
+      (IsLightSolid (R := R)).isLocal :=
+  (IsLightSolid (R := R)).isLocalization_leftAdjoint_isLocal
 
 /-- Light solid modules are closed under filtered colimits in light condensed modules. -/
 private lemma isLightSolid_isClosedUnderFilteredColimits (J : Type u) [SmallCategory J]
