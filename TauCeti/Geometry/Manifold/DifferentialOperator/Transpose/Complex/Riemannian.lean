@@ -92,7 +92,7 @@ theorem integral_inner_complexify_vectorFieldDerivation
     (tsupport_differentialOperators_apply_subset hX)
     (tsupport_differentialOperators_apply_subset (sub_mem (neg_mem hX) hm)) huv
   calc _ = ∫ x, ⟪ContMDiffMap.complexifyLinearMap (vectorFieldDerivation X).toLinearMap u x,
-          v x⟫_ℂ ∂riemannianVolume I M := by simp
+          v x⟫_ℂ ∂riemannianVolume I M := by rw [Derivation.coe_complexify]
     _ = _ := h
     _ = _ := by
       rw [← integral_neg]
@@ -117,12 +117,9 @@ theorem integral_inner_mul_complexify_vectorFieldDerivation_add_mul
   set δ := Derivation.complexify (vectorFieldDerivation X)
   set w := ContMDiffMap.conj a * v
   -- Differentiation along `X` does not enlarge supports.
-  have hδ (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hf : HasCompactSupport f) : HasCompactSupport (δ f) := by
-    have h : δ f = ContMDiffMap.complexifyLinearMap (vectorFieldDerivation X).toLinearMap f := by
-      simp [δ]
-    rw [h]
-    exact hf.mono' ((subset_tsupport _).trans
-      (ContMDiffMap.tsupport_complexifyLinearMap_apply_subset
+  have hδ (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hf : HasCompactSupport f) : HasCompactSupport (δ f) :=
+    hf.mono' ((subset_tsupport _).trans
+      (Derivation.tsupport_complexify_apply_subset
         (tsupport_vectorFieldDerivation_apply_subset X) f))
   -- Move `a` and `c` to the right as `conj a` and `conj c`.
   have hw : HasCompactSupport v → HasCompactSupport w := fun hv ↦ hv.mul_left
@@ -180,11 +177,9 @@ theorem integral_inner_mul_deriv (a : C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ, ℂ), �
   have ha (x : ℝ) : deriv (ContMDiffMap.conj a) x = conj (deriv a x) := by
     rw [funext (ContMDiffMap.conj_apply a), deriv.star, Complex.star_def]
   -- Drop the vanishing terms from `c = 0` and `div ∂ₓ = 0`.
-  simp only [riemannianVolume_eq_volume, hdiv, ha,
-    complexify_vectorFieldDerivation_constVectorFieldSection_one_apply, ContMDiffMap.coe_zero,
-    Pi.zero_apply, zero_mul, add_zero, map_zero, Complex.ofReal_zero, mul_zero, sub_zero, zero_sub,
-    neg_mul, ← sub_eq_add_neg] at h
-  exact h
+  simp only [complexify_vectorFieldDerivation_constVectorFieldSection_one_apply, ha, hdiv,
+    riemannianVolume_eq_volume] at h
+  simpa [sub_eq_add_neg] using h
 
 /-- **The formal adjoint of `x ∂ₓ` on the real line** is `-x ∂ₓ - 1`: for complex-valued smooth
 functions `u` and `v` on `ℝ`, one of which has compact support,
@@ -197,8 +192,7 @@ theorem integral_inner_ofReal_mul_deriv {u v : C^∞⟮𝓘(ℝ), ℝ; 𝓘(ℝ,
   have h := integral_inner_mul_deriv a huv
   have ha (x : ℝ) : a x = x := rfl
   have ha' (x : ℝ) : deriv a x = 1 := ((hasDerivAt_id x).ofReal_comp).deriv
-  simp only [ha, ha', Complex.conj_ofReal, map_one, one_mul] at h
-  exact h
+  simpa [ha, ha'] using h
 
 end Line
 
