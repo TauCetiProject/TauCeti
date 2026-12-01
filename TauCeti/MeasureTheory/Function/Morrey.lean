@@ -137,7 +137,7 @@ theorem morreyNormPow_congr_ae (h : f =ᵐ[μ.restrict Ω] g) :
   rw [hy]
 
 /-- **Monotonicity.** For `p ≥ 0`, the Morrey norm is monotone in the pointwise norm: if
-`‖f‖ ≤ ‖g‖` almost everywhere on `Ω`, then `‖f‖_{L^{p,λ}(Ω)} ≤ ‖g‖_{L^{p,λ}(Ω)}`. The two functions
+`‖f‖ ≤ ‖h‖` almost everywhere on `Ω`, then `‖f‖_{L^{p,λ}(Ω)} ≤ ‖h‖_{L^{p,λ}(Ω)}`. The two functions
 may take values in different normed groups. -/
 theorem morreyNormPow_mono_ae {G : Type*} [NormedAddCommGroup G] {h : X → G} (hp : 0 ≤ p)
     (hfh : ∀ᵐ y ∂μ.restrict Ω, ‖f y‖ ≤ ‖h y‖) :
