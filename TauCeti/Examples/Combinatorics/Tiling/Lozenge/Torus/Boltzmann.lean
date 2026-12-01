@@ -91,7 +91,8 @@ theorem torusColumn_eq_columnTwoTwo (u : Fin 2 × Fin 2) (k : Fin 3) :
 
 /-- The choices `f` making `u ↦ torusColumn u (f u)` bijective, with a property `P`, counted with
 the written-out columns. -/
-theorem card_bijective_torusColumn_two_two (P : (Fin 2 × Fin 2 → Fin 3) → Prop) :
+theorem card_bijective_torusColumn_two_two_eq_card_bijective_columnTwoTwo
+    (P : (Fin 2 × Fin 2 → Fin 3) → Prop) :
     Nat.card {f : Fin 2 × Fin 2 → Fin 3 //
         Function.Bijective (fun u => torusColumn u (f u)) ∧ P f} =
       Nat.card {f : Fin 2 × Fin 2 → Fin 3 //
@@ -101,7 +102,7 @@ theorem card_bijective_torusColumn_two_two (P : (Fin 2 × Fin 2 → Fin 3) → P
 /-- **The `2 × 2` torus has nine torus tilings**, counted by their direction choices. -/
 theorem ncard_setOf_isTorusTiling_two_two :
     {M : Set TriEdge | IsTorusTiling 2 2 M}.ncard = 9 := by
-  have h := card_bijective_torusColumn_two_two fun _ => True
+  have h := card_bijective_torusColumn_two_two_eq_card_bijective_columnTwoTwo fun _ => True
   simp only [and_true] at h
   rw [ncard_setOf_isTorusTiling, ← Nat.card_eq_fintype_card, h, Nat.card_eq_fintype_card]
   decide
@@ -113,14 +114,14 @@ theorem card_bijective_torusColumn_two_two_eq_nine :
   rw [Nat.card_eq_fintype_card, ← ncard_setOf_isTorusTiling, ncard_setOf_isTorusTiling_two_two]
 
 /-- Three of the nine `2 × 2` direction choices pick direction `0` at `(0, 0)`. -/
-theorem card_bijective_columnTwoTwo_zero :
+theorem card_bijective_columnTwoTwo_and_apply_zero_zero_eq_three :
     Nat.card {f : Fin 2 × Fin 2 → Fin 3 //
       Function.Bijective (fun u => columnTwoTwo u (f u)) ∧ (0 : Fin 3) = f (0, 0)} = 3 := by
   rw [Nat.card_eq_fintype_card]
   decide
 
 /-- Three of the nine `2 × 2` direction choices pick direction `1` at `(1, 0)`. -/
-theorem card_bijective_columnTwoTwo_one :
+theorem card_bijective_columnTwoTwo_and_apply_one_zero_eq_three :
     Nat.card {f : Fin 2 × Fin 2 → Fin 3 //
       Function.Bijective (fun u => columnTwoTwo u (f u)) ∧ (1 : Fin 3) = f (1, 0)} = 3 := by
   rw [Nat.card_eq_fintype_card]

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.TorusSlope
 public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Torus.Boltzmann
-import TauCeti.Probability.UniformSampling
 
 /-!
 # Checks for the slopes of the torus measures
@@ -50,7 +49,7 @@ theorem lozengeSlope_torusMeasure_zero_zero {n : ℕ} (hn : 0 < n) :
 
 /-! ### The `2 × 2` torus Boltzmann measure at unit weights -/
 
-open _root_.MeasureTheory TauCeti.Examples.TorusBoltzmannChecks
+open TauCeti.Examples.TorusBoltzmannChecks
 
 /-- Under the unit-weight `2 × 2` torus Boltzmann measure, an edge `e` is present with probability
 the proportion of the choices `f` picking the direction of `e` at the class of its white face. -/
@@ -58,19 +57,8 @@ theorem torusBoltzmannMeasure_two_two_one_real_edge (e : TriEdge) :
     (torusBoltzmannMeasure 2 2 fun _ => 1).real {ω | ω e = true} =
       (Nat.card {f : Fin 2 × Fin 2 → Fin 3 // Function.Bijective (fun u => columnTwoTwo u (f u)) ∧
         e.k = f (torusIndex 2 2 e.whiteFace.v)} : ℝ) / 9 := by
-  have hset : torusTilingConfigurations 2 2 ∩ {ω | ω e = true} =
-      {ω | ω ∈ torusTilingConfigurations 2 2 ∧
-        e.k = torusChoice 2 2 {e | ω e = true} (torusIndex 2 2 e.whiteFace.v)} := by
-    ext ω
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
-    exact and_congr_right fun hω =>
-      (mem_torusTilingConfigurations.1 hω).mem_iff_k_eq_torusChoice (e := e)
-  have hP := ncard_setOf_torusTilingConfigurations (n₁ := 2) (n₂ := 2)
-    fun f => e.k = f (torusIndex 2 2 e.whiteFace.v)
-  have hT := ncard_setOf_torusTilingConfigurations (n₁ := 2) (n₂ := 2) fun _ => True
-  simp only [and_true, Set.ofPred_mem_eq] at hT
-  rw [measureReal_def, torusBoltzmannMeasure_one, Probability.uniformOn_toReal,
-    Nat.card_coe_set_eq, Nat.card_coe_set_eq, hset, hP, card_bijective_torusColumn_two_two, hT,
+  rw [torusBoltzmannMeasure_one_real_setOf_apply,
+    card_bijective_torusColumn_two_two_eq_card_bijective_columnTwoTwo,
     card_bijective_torusColumn_two_two_eq_nine]
   norm_num
 
@@ -83,10 +71,10 @@ theorem lozengeSlope_torusBoltzmannMeasure_two_two_one :
   have h₀ : torusIndex 2 2 (TriEdge.whiteFace ⟨0, 0⟩).v = (0, 0) := by
     simp [torusIndex_def]
   have h₁ : torusIndex 2 2 (TriEdge.whiteFace ⟨0, 1⟩).v = (1, 0) := by
-    simp [torusIndex_def]
-    rfl
+    simpa [torusIndex_def] using (by decide : (-1 : Fin 2) = 1)
   rw [h₀, h₁]
-  rw [card_bijective_columnTwoTwo_zero, card_bijective_columnTwoTwo_one]
+  rw [card_bijective_columnTwoTwo_and_apply_zero_zero_eq_three,
+    card_bijective_columnTwoTwo_and_apply_one_zero_eq_three]
   norm_num
 
 end TauCeti.Examples.LozengeTorusSlope

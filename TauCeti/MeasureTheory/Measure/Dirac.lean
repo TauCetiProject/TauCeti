@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Support
+public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
 
 /-!
@@ -70,6 +71,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   probability measure when `0 < ∑ m`, and it is carried by `S`.
 * `TauCeti.exists_finset_prod_natWeights_eq` — such a measure on values of a family `u` is indexed
   by a finite set of pairs `(i, k)`, `k` being the multiplicity of the value `u i`.
+* `TauCeti.finiteBoltzmannMeasure_const`, `TauCeti.finiteBoltzmannMeasure_const_eq_uniformOn` —
+  for a positive constant weight the finite Boltzmann measure is the uniform measure on `S`.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
   `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl_eq_zero` —
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
@@ -349,6 +352,16 @@ theorem isProbabilityMeasure_finiteBoltzmannMeasure {S : Set α} (hS : S.Finite)
   rw [← ENNReal.ofReal_sum_of_nonneg fun ω hω => div_nonneg (hf ω (hS.mem_toFinset.1 hω)) hZ.le,
     ← Finset.sum_div, div_self hZ.ne', ENNReal.ofReal_one]
 
+/-- **For a positive constant weight the finite Boltzmann measure is uniform** on `S`: it is the
+sum of the Dirac measures at the points of `S`, scaled by `1 / #S`. -/
+theorem finiteBoltzmannMeasure_const {S : Set α} (hS : S.Finite) {c : ℝ} (hc : 0 < c) :
+    finiteBoltzmannMeasure hS (fun _ => c) =
+      (hS.toFinset.card : ℝ≥0∞)⁻¹ • ∑ ω ∈ hS.toFinset, Measure.dirac ω := by
+  rw [finiteBoltzmannMeasure_def, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun ω hω => ?_
+  rw [Finset.sum_const, nsmul_eq_mul, div_mul_cancel_right₀ hc.ne',
+    ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 (Finset.card_pos.2 ⟨ω, hω⟩)), ENNReal.ofReal_natCast]
+
 /-- The mass of a measurable set `A` under the finite Boltzmann measure is the sum of the masses
 of the points of `S` in `A`. See `TauCeti.finiteBoltzmannMeasure_apply` for any set `A` when
 singletons are measurable. -/
@@ -380,6 +393,23 @@ theorem finiteBoltzmannMeasure_singleton {S : Set α} (hS : S.Finite) (f : α �
   rw [finiteBoltzmannMeasure_apply, Finset.sum_eq_single_of_mem ω (hS.mem_toFinset.2 hω)
     fun ω' _ hne => Set.indicator_of_notMem (Set.mem_singleton_iff.not.2 hne) _]
   exact Set.indicator_of_mem rfl _
+
+/-- **For a positive constant weight the finite Boltzmann measure is the uniform measure** on
+`S`. -/
+theorem finiteBoltzmannMeasure_const_eq_uniformOn {S : Set α} (hS : S.Finite) {c : ℝ}
+    (hc : 0 < c) : finiteBoltzmannMeasure hS (fun _ => c) = ProbabilityTheory.uniformOn S := by
+  classical
+  ext A -
+  have hA : S ∩ A = ↑(hS.toFinset.filter (· ∈ A)) := by
+    ext ω
+    simp
+  rw [← ProbabilityTheory.uniformOn_inter_self hS, hA,
+    show ProbabilityTheory.uniformOn S = ProbabilityTheory.uniformOn (hS.toFinset : Set α) by
+      rw [hS.coe_toFinset],
+    ProbabilityTheory.uniformOn_apply_finset, Finset.inter_eq_right.2 (Finset.filter_subset _ _),
+    finiteBoltzmannMeasure_const hS hc, _root_.smul_apply, FunLike.coe_sum, Finset.sum_apply,
+    smul_eq_mul, ENNReal.div_eq_inv_mul]
+  simp [Measure.dirac_apply, Set.indicator_apply, Finset.sum_boole]
 
 /-- The finite Boltzmann measure of `S` is carried by `S`. -/
 theorem finiteBoltzmannMeasure_compl_eq_zero {S : Set α} (hS : S.Finite) (f : α → ℝ) :

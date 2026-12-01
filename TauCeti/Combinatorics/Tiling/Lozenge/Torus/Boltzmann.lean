@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Dirac
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Probability.UniformOn
+import TauCeti.Probability.UniformSampling
 
 /-!
 # Boltzmann measures on torus tilings
@@ -45,6 +46,8 @@ the Boltzmann measure are invariant under all of `ℤ²`.
   `u ↦ torusColumn u (f u)` bijective.
 * `TauCeti.torusBoltzmannMeasure_one`: at unit weights it is the uniform measure on the torus
   tiling configurations.
+* `TauCeti.torusBoltzmannMeasure_one_real_setOf_apply`: at unit weights an edge is present with
+  probability the proportion of the direction choices picking its direction.
 * `TauCeti.isProbabilityMeasure_torusBoltzmannMeasure`: for nonnegative weights with positive
   partition function it is a probability measure.
 * `TauCeti.vaddInvariantMeasure_torusBoltzmannMeasure`,
@@ -97,22 +100,12 @@ theorem ncard_setOf_torusTilingConfigurations [NeZero n₁] [NeZero n₂]
     {ω | ω ∈ torusTilingConfigurations n₁ n₂ ∧ P (torusChoice n₁ n₂ {e | ω e = true})}.ncard =
       Nat.card {f : Fin n₁ × Fin n₂ → Fin 3 //
         Function.Bijective (fun u => torusColumn u (f u)) ∧ P f} := by
-  classical
   rw [← Nat.card_coe_set_eq]
-  refine Nat.card_congr (Equiv.trans
-    (β := {M : {M : Set TriEdge // IsTorusTiling n₁ n₂ M} // P (torusChoice n₁ n₂ M.val)}) ?_
-    ((torusTilingEquivChoice n₁ n₂).subtypeEquiv fun M => by
-      rw [coe_torusTilingEquivChoice_apply]) |>.trans
-    (Equiv.subtypeSubtypeEquivSubtypeInter _ P))
-  exact {
-    toFun ω := ⟨⟨{e | ω.val e = true}, ω.property.1⟩, ω.property.2⟩
-    invFun M := ⟨fun e => decide (e ∈ M.val.val), by
-      simpa only [Set.mem_ofPred_eq, mem_torusTilingConfigurations, setOf_decide_mem_eq] using
-        ⟨M.val.property, M.property⟩⟩
-    left_inv ω := Subtype.ext (funext fun e => by simp)
-    right_inv M := by
-      ext : 2
-      exact setOf_decide_mem_eq _ }
+  exact Nat.card_congr <|
+    (equivSetOfEqTrue fun M => IsTorusTiling n₁ n₂ M ∧ P (torusChoice n₁ n₂ M)).trans <|
+      (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans <|
+        ((torusTilingEquivChoice n₁ n₂).subtypeEquiv fun M => by
+          rw [coe_torusTilingEquivChoice_apply]).trans (Equiv.subtypeSubtypeEquivSubtypeInter _ P)
 
 /-- The weight of a configuration on the `n₁ × n₂` torus: the product of `w` over its edges with
 initial vertex in the fundamental domain `[0, n₁) × [0, n₂)`. -/
@@ -225,24 +218,33 @@ theorem isProbabilityMeasure_torusBoltzmannMeasure {w : TriEdge → ℝ} (hw : �
 configurations. -/
 theorem torusBoltzmannMeasure_one :
     torusBoltzmannMeasure n₁ n₂ (fun _ => 1) = uniformOn (torusTilingConfigurations n₁ n₂) := by
-  classical
-  have hT := finite_torusTilingConfigurations (NeZero.pos n₁) (NeZero.pos n₂)
-  have hw (ω : TriEdge → Bool) : torusTilingWeight n₁ n₂ (fun _ => 1) ω = 1 := by
-    simp [torusTilingWeight_def]
-  have hZ : torusPartitionFunction n₁ n₂ (fun _ => 1) = hT.toFinset.card := by
-    simp [torusPartitionFunction_eq_sum_torusTilingWeight (NeZero.pos n₁) (NeZero.pos n₂), hw]
-  have hpos : 0 < hT.toFinset.card := by
-    exact_mod_cast hZ ▸ torusPartitionFunction_pos (NeZero.pos n₁) (NeZero.pos n₂) fun _ => one_pos
-  ext A -
-  have hset : torusTilingConfigurations n₁ n₂ ∩ A = ↑(hT.toFinset.filter (· ∈ A)) := by
+  have hw : torusTilingWeight n₁ n₂ (fun _ => 1) = fun _ => 1 :=
+    funext fun ω => by simp [torusTilingWeight_def]
+  rw [torusBoltzmannMeasure_def, hw]
+  exact finiteBoltzmannMeasure_const_eq_uniformOn _ one_pos
+
+/-- **Edge probabilities at unit weights.** Under the unit-weight torus Boltzmann measure an edge
+`e` is present with probability the proportion of the direction choices `f` making
+`u ↦ torusColumn u (f u)` bijective that pick the direction of `e` at the class of its white
+face. -/
+theorem torusBoltzmannMeasure_one_real_setOf_apply (e : TriEdge) :
+    (torusBoltzmannMeasure n₁ n₂ fun _ => 1).real {ω | ω e = true} =
+      Nat.card {f : Fin n₁ × Fin n₂ → Fin 3 // Function.Bijective (fun u => torusColumn u (f u)) ∧
+          e.k = f (torusIndex n₁ n₂ e.whiteFace.v)} /
+        Nat.card {f : Fin n₁ × Fin n₂ → Fin 3 //
+          Function.Bijective fun u => torusColumn u (f u)} := by
+  have hset : torusTilingConfigurations n₁ n₂ ∩ {ω | ω e = true} =
+      {ω | ω ∈ torusTilingConfigurations n₁ n₂ ∧
+        e.k = torusChoice n₁ n₂ {e | ω e = true} (torusIndex n₁ n₂ e.whiteFace.v)} := by
     ext ω
-    simp
-  rw [torusBoltzmannMeasure_apply, ← uniformOn_inter_self hT, hset]
-  rw [show uniformOn (torusTilingConfigurations n₁ n₂) = uniformOn (hT.toFinset : Set _) by
-    rw [hT.coe_toFinset], uniformOn_apply_finset,
-    Finset.inter_eq_right.2 (Finset.filter_subset _ _)]
-  rw [Finset.sum_indicator_eq_sum_filter]
-  simp [hw, hZ, ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 hpos), div_eq_mul_inv]
+    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
+    exact and_congr_right fun hω =>
+      (mem_torusTilingConfigurations.1 hω).mem_iff_k_eq_torusChoice (e := e)
+  have hT := ncard_setOf_torusTilingConfigurations (n₁ := n₁) (n₂ := n₂) fun _ => True
+  simp only [and_true, Set.ofPred_mem_eq] at hT
+  rw [measureReal_def, torusBoltzmannMeasure_one, Probability.uniformOn_toReal, Nat.card_coe_set_eq,
+    Nat.card_coe_set_eq, hset,
+    ncard_setOf_torusTilingConfigurations fun f => e.k = f (torusIndex n₁ n₂ e.whiteFace.v), hT]
 
 /-- **For type weights the torus Boltzmann measure is invariant under all of `ℤ²`**: this holds
 for every weight `w` with `w e = t e.k` for all edges `e`, such as the unit weight `fun _ => 1`. -/
