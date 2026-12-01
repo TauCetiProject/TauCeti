@@ -129,13 +129,8 @@ theorem tendsto_kolmogorovDist_of_tendsto_boundedLipschitzDist {ι : Type*} {l :
     {μs : ι → ProbabilityMeasure ℝ} {μ : ProbabilityMeasure ℝ}
     (hμ : Continuous (cdf (μ : Measure ℝ)))
     (h : Tendsto (fun i ↦ boundedLipschitzDist (μs i : Measure ℝ) μ) l (𝓝 0)) :
-    Tendsto (fun i ↦ kolmogorovDist (μs i) μ) l (𝓝 0) := by
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hQ⟩ :=
-    exists_pos_forall_boundedLipschitzDist_lt_kolmogorovDist_lt (μ : Measure ℝ) hμ hε
-  filter_upwards [h.eventually (gt_mem_nhds hδ)] with i hi
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (kolmogorovDist_nonneg _ _)]
-  exact hQ _ hi
+    Tendsto (fun i ↦ kolmogorovDist (μs i) μ) l (𝓝 0) :=
+  tendsto_kolmogorovDist_of_tendsto hμ (tendsto_boundedLipschitzDist_iff_tendsto.1 h)
 
 /-- For probability measures on `ℝ` converging to a law with continuous distribution function,
 along any filter, convergence in the Kolmogorov distance is convergence in the bounded Lipschitz

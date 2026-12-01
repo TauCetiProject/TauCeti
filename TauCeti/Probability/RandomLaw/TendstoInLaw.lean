@@ -39,8 +39,6 @@ is not claimed: outer measure is not continuous along decreasing sequences of no
 
 * `TauCeti.TendstoInLawAlmostSurely.tendstoInLawInProbability`: for a finite measure and almost
   everywhere measurable distances, the almost sure mode implies the mode in outer probability.
-* `TauCeti.tendsto_measure_lt_of_le_add`: convergence to `0` in outer probability passes to a
-  function dominated by another one plus a deterministic term tending to `0`.
 
 ## References
 
@@ -58,26 +56,6 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 variable {Ω Y : Type*} [MeasurableSpace Ω]
-
-section OuterProbability
-
-variable {ι : Type*} {l : Filter ι}
-
-/-- Convergence to `0` in outer probability is stable under deterministic perturbations that tend
-to `0`: if `d i ω ≤ e i ω + c i` with `c i → 0`, and `μ {ω | ε < e i ω} → 0` for every `ε > 0`,
-then `μ {ω | ε < d i ω} → 0` for every `ε > 0`. No measurability is needed. -/
-theorem tendsto_measure_lt_of_le_add (μ : Measure Ω) {d e : ι → Ω → ℝ} {c : ι → ℝ}
-    (hc : Tendsto c l (𝓝 0)) (hle : ∀ i ω, d i ω ≤ e i ω + c i)
-    (he : ∀ ε > 0, Tendsto (fun i ↦ μ {ω | ε < e i ω}) l (𝓝 0)) :
-    ∀ ε > 0, Tendsto (fun i ↦ μ {ω | ε < d i ω}) l (𝓝 0) := by
-  intro ε hε
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds (he (ε / 2) (half_pos hε))
-    (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hc.eventually (gt_mem_nhds (half_pos hε))] with i hi
-  refine measure_mono fun ω (hω : ε < d i ω) ↦ (?_ : ε / 2 < e i ω)
-  linarith [hle i ω]
-
-end OuterProbability
 
 variable [MeasurableSpace Y] [PseudoEMetricSpace Y]
 

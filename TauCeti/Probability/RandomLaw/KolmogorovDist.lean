@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Cdf.BoundedLipschitzDist
 public import TauCeti.Probability.RandomLaw.TendstoInLaw
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Conditional convergence in law on the real line and the Kolmogorov distance
