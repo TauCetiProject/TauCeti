@@ -38,10 +38,10 @@ The form is a property of the path of subspaces, not of the frame:
 * **Change of frame.** Two frames of the same path differ by a path of linear equivalences:
   `Z₂ = Z₁ ∘ g`, with velocity `Z₂' = Z₁' ∘ g + Z₁ ∘ g'` by the product rule. Then `g` is an
   isometry from the crossing form of `Z₂` to that of `Z₁`
-  (`TauCeti.SymplecticForm.lagrangianCrossingFormFrameChange`), and the same holds for
-  differentiable paths of frames related by a differentiable path of continuous linear
-  equivalences
-  (`TauCeti.SymplecticForm.lagrangianCrossingForm_equivalent_of_hasDerivAt`). In particular
+  (`TauCeti.SymplecticForm.lagrangianCrossingFormFrameChangeIsometryEquiv`), and the same holds
+  for differentiable paths of frames related by a differentiable path of continuous linear
+  equivalences, with derivatives taken within any set of unique differentiability such as `[0, 1]`
+  (`TauCeti.SymplecticForm.lagrangianCrossingForm_equivalent_of_hasDerivWithinAt`). In particular
   the signature of the crossing form does not depend on the frame.
 
 It is also natural under linear symplectic maps
@@ -64,8 +64,8 @@ symplectic maps relative to the diagonal it is the crossing form of the Conley�
 
 * `TauCeti.SymplecticForm.lagrangianCrossingForm`: the crossing form `u ↦ ω (Z u, Z' u)` of a
   frame `Z` with velocity `Z'`, relative to a subspace `Λ₀`.
-* `TauCeti.SymplecticForm.lagrangianCrossingFormFrameChange`: the isometry of crossing forms
-  induced by a change of frame.
+* `TauCeti.SymplecticForm.lagrangianCrossingFormFrameChangeIsometryEquiv`: the isometry of
+  crossing forms induced by a change of frame.
 * `TauCeti.SymplecticForm.lagrangianCrossingFormMapIsometryEquiv`: naturality under linear
   symplectic maps.
 * `TauCeti.SymplecticForm.lagrangianCrossingFormProdIsometryEquiv`: the crossing form of a product
@@ -75,8 +75,10 @@ symplectic maps relative to the diagonal it is the crossing form of the Conley�
 
 * `TauCeti.SymplecticForm.lagrangianCrossingForm_congr_velocity`: the velocity of an isotropic
   frame only counts modulo its image.
-* `TauCeti.SymplecticForm.lagrangianCrossingForm_equivalent_of_hasDerivAt`: two differentiable
-  frames of the same path of isotropic subspaces have equivalent crossing forms.
+* `TauCeti.SymplecticForm.lagrangianCrossingForm_equivalent_of_hasDerivWithinAt`: for a path of
+  frames `Z` with `Z t` of isotropic image and a path `g` of continuous linear equivalences, both
+  differentiable at `t` within a set of unique differentiability, the frames `Z` and `Z ∘ g` have
+  equivalent crossing forms at `t`.
 
 ## References
 
@@ -120,7 +122,7 @@ theorem lagrangianCrossingForm_congr_velocity {Λ₀ : Submodule ℝ V} {Z Z₁'
   have h₀ : ω.toBilinForm (Z u) (Z₁' u - Z₂' u) = 0 :=
     (ω.isIsotropic_iff.1 hZ) (Z u) (LinearMap.mem_range_self Z u) _ (h u)
   rw [map_sub, sub_eq_zero] at h₀
-  exact h₀
+  simpa only [lagrangianCrossingForm_apply] using h₀
 
 /-- Adding to the velocity of an isotropic frame `Z` a velocity `Z ∘ G` tangent to its image does
 not change the crossing form. -/
@@ -152,7 +154,7 @@ theorem coe_lagrangianCrossingFormCompIsometryEquiv_apply (Λ₀ : Submodule ℝ
 `g : E₂ ≃ E` a linear equivalence with velocity `g'`. The frame `Z ∘ g` has velocity
 `Z' ∘ g + Z ∘ g'` by the product rule, and `g` is an isometry from its crossing form to that of
 `Z`. -/
-def lagrangianCrossingFormFrameChange {Λ₀ : Submodule ℝ V} {Z : E →ₗ[ℝ] V}
+def lagrangianCrossingFormFrameChangeIsometryEquiv {Λ₀ : Submodule ℝ V} {Z : E →ₗ[ℝ] V}
     (hZ : ω.IsIsotropic (LinearMap.range Z)) (Z' : E →ₗ[ℝ] V) (g : E₂ ≃ₗ[ℝ] E)
     (g' : E₂ →ₗ[ℝ] E) :
     (ω.lagrangianCrossingForm Λ₀ (Z ∘ₗ g.toLinearMap)
@@ -167,10 +169,10 @@ def lagrangianCrossingFormFrameChange {Λ₀ : Submodule ℝ V} {Z : E →ₗ[�
         fun u ↦ ⟨g.symm (g' u), by simp⟩) u).symm
 
 @[simp]
-theorem coe_lagrangianCrossingFormFrameChange_apply {Λ₀ : Submodule ℝ V} {Z : E →ₗ[ℝ] V}
-    (hZ : ω.IsIsotropic (LinearMap.range Z)) (Z' : E →ₗ[ℝ] V) (g : E₂ ≃ₗ[ℝ] E)
+theorem coe_lagrangianCrossingFormFrameChangeIsometryEquiv_apply {Λ₀ : Submodule ℝ V}
+    {Z : E →ₗ[ℝ] V} (hZ : ω.IsIsotropic (LinearMap.range Z)) (Z' : E →ₗ[ℝ] V) (g : E₂ ≃ₗ[ℝ] E)
     (g' : E₂ →ₗ[ℝ] E) (u : Λ₀.comap (Z ∘ₗ g.toLinearMap)) :
-    (ω.lagrangianCrossingFormFrameChange hZ Z' g g' u : E) = g u :=
+    (ω.lagrangianCrossingFormFrameChangeIsometryEquiv hZ Z' g g' u : E) = g u :=
   (rfl)
 
 /-- A change of frame keeps the positive index of inertia of the crossing form. -/
@@ -179,7 +181,8 @@ theorem sigPos_lagrangianCrossingForm_frameChange {Λ₀ : Submodule ℝ V} {Z :
     (g' : E₂ →ₗ[ℝ] E) :
     sigPos (ω.lagrangianCrossingForm Λ₀ (Z ∘ₗ g.toLinearMap) (Z' ∘ₗ g.toLinearMap + Z ∘ₗ g')) =
       sigPos (ω.lagrangianCrossingForm Λ₀ Z Z') :=
-  QuadraticMap.Equivalent.sigPos_eq ⟨ω.lagrangianCrossingFormFrameChange hZ Z' g g'⟩
+  QuadraticMap.Equivalent.sigPos_eq
+    ⟨ω.lagrangianCrossingFormFrameChangeIsometryEquiv hZ Z' g g'⟩
 
 /-- A change of frame keeps the negative index of inertia of the crossing form. -/
 theorem sigNeg_lagrangianCrossingForm_frameChange {Λ₀ : Submodule ℝ V} {Z : E →ₗ[ℝ] V}
@@ -187,7 +190,8 @@ theorem sigNeg_lagrangianCrossingForm_frameChange {Λ₀ : Submodule ℝ V} {Z :
     (g' : E₂ →ₗ[ℝ] E) :
     sigNeg (ω.lagrangianCrossingForm Λ₀ (Z ∘ₗ g.toLinearMap) (Z' ∘ₗ g.toLinearMap + Z ∘ₗ g')) =
       sigNeg (ω.lagrangianCrossingForm Λ₀ Z Z') :=
-  QuadraticMap.Equivalent.sigNeg_eq ⟨ω.lagrangianCrossingFormFrameChange hZ Z' g g'⟩
+  QuadraticMap.Equivalent.sigNeg_eq
+    ⟨ω.lagrangianCrossingFormFrameChangeIsometryEquiv hZ Z' g g'⟩
 
 /-! ### Naturality and direct sums -/
 
@@ -261,22 +265,25 @@ variable {V E E₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAd
 
 /-- **The crossing form does not depend on the frame.** Let `Z` be a path of frames with isotropic
 image at the time `t` and derivative `Z'` there, and `g` a path of linear equivalences with
-derivative `g'` at `t`. The second frame `s ↦ Z s ∘ g s` of the same path of subspaces, with
-derivative `Z₂'` at `t`, has a crossing form equivalent to that of `Z`, relative to every
-subspace `Λ₀`. -/
-theorem lagrangianCrossingForm_equivalent_of_hasDerivAt (Λ₀ : Submodule ℝ V)
+derivative `g'` at `t`, both derivatives taken within a set `s` of unique differentiability at `t`
+(such as `[0, 1]`, so that the endpoint crossings are covered). The second frame `r ↦ Z r ∘ g r` of
+the same path of subspaces, with derivative `Z₂'` at `t` within `s`, has a crossing form
+equivalent to that of `Z`, relative to every subspace `Λ₀`. -/
+theorem lagrangianCrossingForm_equivalent_of_hasDerivWithinAt (Λ₀ : Submodule ℝ V)
     {Z : ℝ → E →L[ℝ] V} {g : ℝ → E₂ ≃L[ℝ] E} {Z' : E →L[ℝ] V} {g' : E₂ →L[ℝ] E}
-    {Z₂' : E₂ →L[ℝ] V} {t : ℝ} (hZt : ω.IsIsotropic (LinearMap.range (Z t : E →ₗ[ℝ] V)))
-    (hZ : HasDerivAt Z Z' t) (hg : HasDerivAt (fun s ↦ (g s : E₂ →L[ℝ] E)) g' t)
-    (hZ₂ : HasDerivAt (fun s ↦ (Z s).comp (g s : E₂ →L[ℝ] E)) Z₂' t) :
+    {Z₂' : E₂ →L[ℝ] V} {s : Set ℝ} {t : ℝ} (hs : UniqueDiffWithinAt ℝ s t)
+    (hZt : ω.IsIsotropic (LinearMap.range (Z t : E →ₗ[ℝ] V))) (hZ : HasDerivWithinAt Z Z' s t)
+    (hg : HasDerivWithinAt (fun r ↦ (g r : E₂ →L[ℝ] E)) g' s t)
+    (hZ₂ : HasDerivWithinAt (fun r ↦ (Z r).comp (g r : E₂ →L[ℝ] E)) Z₂' s t) :
     (ω.lagrangianCrossingForm Λ₀ ((Z t).comp (g t : E₂ →L[ℝ] E) : E₂ →ₗ[ℝ] V)
       (Z₂' : E₂ →ₗ[ℝ] V)).Equivalent
       (ω.lagrangianCrossingForm Λ₀ (Z t : E →ₗ[ℝ] V) (Z' : E →ₗ[ℝ] V)) := by
   -- By the product rule the second frame has derivative `Z' ∘ g t + Z t ∘ g'`.
-  obtain rfl : Z₂' = Z'.comp (g t : E₂ →L[ℝ] E) + (Z t).comp g' := hZ₂.unique (hZ.clm_comp hg)
+  obtain rfl : Z₂' = Z'.comp (g t : E₂ →L[ℝ] E) + (Z t).comp g' :=
+    hs.eq_deriv s hZ₂ (hZ.clm_comp hg)
   simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_comp,
     ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
-  exact ⟨ω.lagrangianCrossingFormFrameChange hZt Z' (g t).toLinearEquiv g'⟩
+  exact ⟨ω.lagrangianCrossingFormFrameChangeIsometryEquiv hZt Z' (g t).toLinearEquiv g'⟩
 
 end Path
 

@@ -48,8 +48,6 @@ formula reads `CZ(Ψ) = -μ(Gr Ψ, Δ)` in their notation.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.isIsotropic_range_id_prod`: the frame `u ↦ (u, Ψ u)` of the graph of a
-  linear symplectic map has isotropic image, so its crossing forms do not depend on the frame.
 * `TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_lagrangianCrossingForm_graph_add_finsum`:
   the Conley–Zehnder index is minus the crossing count of the graph relative to the diagonal.
 
@@ -71,14 +69,6 @@ namespace TauCeti.SymplecticForm
 section Algebra
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] (ω : SymplecticForm V)
-
-/-- The image of the frame `u ↦ (u, Ψ u)` of the graph of a linear map `Ψ` preserving `ω` is
-isotropic for the twisted product `ω ⊖ ω`, so the crossing forms of the graph do not depend on the
-frame (`TauCeti.SymplecticForm.lagrangianCrossingFormFrameChange`). -/
-theorem isIsotropic_range_id_prod {Ψ : V →ₗ[ℝ] V} (hΨ : ∀ u v, ω (Ψ u) (Ψ v) = ω u v) :
-    (twistedProd ω ω).IsIsotropic (LinearMap.range (LinearMap.id.prod Ψ)) := by
-  rw [← LinearMap.graph_eq_range_prod, isIsotropic_graph_iff]
-  exact hΨ
 
 /-- **The crossing form of the graph.** In the twisted product `(V × V, ω ⊖ ω)`, the crossing form
 of the frame `u ↦ (u, Ψ u)` with velocity `u ↦ (0, Ψ' u)`, relative to the diagonal, is the

@@ -22,7 +22,8 @@ crossing form `TauCeti.SymplecticForm.lagrangianCrossingForm` of Robbin and Sala
 
 `u ↦ Im ⟪X u + i Y u, X' u + i Y' u⟫ = ⟨X u, Y' u⟩ - ⟨Y u, X' u⟩`
 
-(`Matrix.imInnerSymplecticForm_complexFrame`), their formula for the crossing form in a frame.
+(`Matrix.im_inner_complexFrame`, with `ω = Im ⟪·, ·⟫` unfolded by
+`TauCeti.imInnerSymplecticForm_apply`), their formula for the crossing form in a frame.
 
 For the graph `{x + i A x}` of a real matrix `A`, framed by `x ↦ x + i A x` with velocity
 `x ↦ i A' x`, the frame sends exactly the kernel of `A` into the real subspace `ℝⁿ`
@@ -37,14 +38,11 @@ crossing form `ω (Z u, Z' u)`, with the position first, computes the Maslov ind
 
 ## Main definitions
 
-* `Matrix.complexFrame`: the real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ`.
 * `Matrix.lagrangianCrossingFormComplexFrameIsometryEquiv`: the crossing form of the graph
   `{x + i A x}` relative to `ℝⁿ` is the crossing form of the matrices `A` and `A'`.
 
 ## Main results
 
-* `Matrix.imInnerSymplecticForm_complexFrame`: the symplectic form `Im ⟪·, ·⟫` on two vectors
-  `X u + i Y u` and `X' u' + i Y' u'`.
 * `Matrix.UnitaryGroup.maslovIndex_eq_lagrangianCrossingForm_add_finsum_of_souriau_eq_cayley`:
   the Maslov index of a path of graphs is the crossing count of the path of Lagrangian subspaces.
 
@@ -64,40 +62,7 @@ open scoped unitInterval
 
 namespace Matrix
 
-variable {n : Type*} [Fintype n]
-
-/-- The real linear map `x ↦ X x + i Y x` from `ℝⁿ` to `ℂⁿ` given by two real matrices: a frame
-of the real subspace it spans, read in real and imaginary parts. -/
-def complexFrame (X Y : Matrix n n ℝ) : (n → ℝ) →ₗ[ℝ] EuclideanSpace ℂ n where
-  toFun x := WithLp.toLp 2 fun i ↦ ⟨(X *ᵥ x) i, (Y *ᵥ x) i⟩
-  map_add' x y := PiLp.ext fun i ↦ Complex.ext (by simp [mulVec_add]) (by simp [mulVec_add])
-  map_smul' c x := PiLp.ext fun i ↦ Complex.ext (by simp [mulVec_smul]) (by simp [mulVec_smul])
-
-/-- The coordinates of `X x + i Y x`. -/
-@[simp]
-theorem complexFrame_apply (X Y : Matrix n n ℝ) (x : n → ℝ) (i : n) :
-    complexFrame X Y x i = ⟨(X *ᵥ x) i, (Y *ᵥ x) i⟩ :=
-  (rfl)
-
-/-- **The symplectic form in frames.** For `ω = Im ⟪·, ·⟫` on `ℂⁿ`,
-`ω (X u + i Y u, X' u' + i Y' u') = ⟨X u, Y' u'⟩ - ⟨Y u, X' u'⟩`. -/
-theorem imInnerSymplecticForm_complexFrame (X Y X' Y' : Matrix n n ℝ) (u u' : n → ℝ) :
-    imInnerSymplecticForm (EuclideanSpace ℂ n) (complexFrame X Y u) (complexFrame X' Y' u') =
-      X *ᵥ u ⬝ᵥ Y' *ᵥ u' - Y *ᵥ u ⬝ᵥ X' *ᵥ u' := by
-  simp only [imInnerSymplecticForm_apply, PiLp.inner_apply, Complex.im_sum, dotProduct,
-    ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp [Complex.mul_im]
-  ring
-
-variable [DecidableEq n]
-
-/-- The frame `x ↦ x + i A x` of the graph of `A` sends exactly the kernel of `A` into the real
-subspace `ℝⁿ`. -/
-theorem comap_complexFrame_one_realSubspace (A : Matrix n n ℝ) :
-    (realSubspace n).comap (complexFrame 1 A) = LinearMap.ker A.mulVecLin := by
-  ext x
-  simp [mem_realSubspace, funext_iff]
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- **The crossing form of a path of graphs.** For `ω = Im ⟪·, ·⟫` on `ℂⁿ`, the crossing form of
 the frame `x ↦ x + i A x` with velocity `x ↦ i A' x`, relative to the real subspace `ℝⁿ`, is the
@@ -107,7 +72,8 @@ def lagrangianCrossingFormComplexFrameIsometryEquiv (A A' : Matrix n n ℝ) :
       (complexFrame 1 A) (complexFrame 0 A')).IsometryEquiv (crossingForm A A') where
   toLinearEquiv := LinearEquiv.ofEq _ _ (comap_complexFrame_one_realSubspace A)
   map_app' u := by
-    simp only [SymplecticForm.lagrangianCrossingForm_apply, imInnerSymplecticForm_complexFrame]
+    simp only [SymplecticForm.lagrangianCrossingForm_apply, imInnerSymplecticForm_apply,
+      im_inner_complexFrame]
     simp
 
 @[simp]
