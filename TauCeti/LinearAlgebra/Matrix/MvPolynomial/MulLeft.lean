@@ -10,7 +10,7 @@ public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 
-import TauCeti.LinearAlgebra.Matrix.Compound
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # Substituting `z * X` for a rectangular generic matrix

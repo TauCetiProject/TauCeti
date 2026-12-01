@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -71,6 +72,10 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 * `TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`: bideterminants are members.
 * `TauCeti.DualWeylModule.rename_bideterminant`: bideterminants do not depend on the number of
   columns of the matrix of variables.
+* `TauCeti.DualWeylModule.bideterminant_filling` and
+  `TauCeti.DualWeylModule.eval_bideterminant_filling`: the bideterminant of a column-strict filling
+  (`TauCeti.ColumnStrictFilling`) is the product over the columns of the minors on its column sets,
+  and its value at a matrix is the product of the corresponding minors of that matrix.
 
 ## References
 
@@ -500,6 +505,28 @@ theorem rename_bideterminant (μ : YoungDiagram) {k : ℕ} (hμ : μ.colLen 0 �
   refine Finset.prod_congr rfl fun j _ => congrArg Matrix.det ?_
   ext a b
   simp [Matrix.mvPolynomialX_apply]
+
+variable {R} in
+/-- The bideterminant of a column-strict filling is the product over the columns `j` of `μ` of the
+minors of the matrix of variables on the rows `S j` and the first `μ.colLen j` columns. -/
+theorem bideterminant_filling {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
+    (S : ColumnStrictFilling N μ) :
+    bideterminant R μ hμ S.filling = ∏ j : Fin (μ.rowLen 0),
+      Matrix.mvPolynomialMinor R (Set.powersetCard.ofFinEmbEquiv.symm (S j))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ)) := by
+  rw [bideterminant_eq_prod_range R μ hμ _ le_rfl, Finset.prod_range]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  simp only [columnMinor_def, ColumnStrictFilling.filling_apply]
+
+variable {R} in
+/-- The value of the bideterminant of a column-strict filling at a matrix `x`: the product over the
+columns `j` of `μ` of the minors of `x` on the rows `S j` and the first `μ.colLen j` columns. -/
+theorem eval_bideterminant_filling {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
+    (S : ColumnStrictFilling N μ) (x : Matrix (Fin N) (Fin n) R) :
+    eval (fun p ↦ x p.1 p.2) (bideterminant R μ hμ S.filling) = ∏ j : Fin (μ.rowLen 0),
+      (x.submatrix (Set.powersetCard.ofFinEmbEquiv.symm (S j))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
+  simp [bideterminant_filling, ← coe_aeval_eq_eval]
 
 end Minor
 

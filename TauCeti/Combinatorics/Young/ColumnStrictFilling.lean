@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Hom.PowersetCard
-public import TauCeti.Combinatorics.Young.Kostka
+public import TauCeti.Combinatorics.Young.SemistandardTableau
 
 /-!
 # Column-strict fillings of a Young diagram
@@ -109,22 +109,18 @@ theorem ofFilling_filling (S : ColumnStrictFilling N μ) :
     ofFilling S.filling S.filling_col_strict = S :=
   ext (filling_ofFilling _ _)
 
-/-- The entries of a semistandard tableau, read as letters, increase strictly down each column. -/
-private theorem boundedSSYT_col_strict (U : BoundedSSYT N μ) {i₁ i₂ j : ℕ} (h₁ : (i₁, j) ∈ μ)
-    (h₂ : (i₂, j) ∈ μ) (hlt : i₁ < i₂) :
-    (⟨U.val i₁ j, U.entry_lt h₁⟩ : Fin N) < ⟨U.val i₂ j, U.entry_lt h₂⟩ :=
-  Fin.mk_lt_mk.mpr (U.val.col_strict hlt h₂)
-
 /-- The column-strict filling of a semistandard tableau, whose columns increase strictly. -/
 def ofBoundedSSYT (U : BoundedSSYT N μ) : ColumnStrictFilling N μ :=
-  ofFilling (fun i j h ↦ ⟨U.val i j, U.entry_lt h⟩) (boundedSSYT_col_strict U)
+  ofFilling (fun i j h ↦ ⟨U.val i j, U.entry_lt h⟩)
+    fun _ h₂ hlt ↦ Fin.mk_lt_mk.mpr (U.val.col_strict hlt h₂)
 
 /-- The column-strict filling of a semistandard tableau has the entries of the tableau. -/
 @[simp]
 theorem filling_ofBoundedSSYT_apply (U : BoundedSSYT N μ) (i j : ℕ) (h : (i, j) ∈ μ) :
     (ofBoundedSSYT U).filling i j h = ⟨U.val i j, U.entry_lt h⟩ := by
-  rw [ofBoundedSSYT]
-  exact filling_ofFilling _ (boundedSSYT_col_strict U) i j h
+  -- `filling_ofFilling` leaves the column strictness of the tableau entries as a side goal.
+  rw [ofBoundedSSYT, filling_ofFilling]
+  exact fun _ h₂ hlt ↦ Fin.mk_lt_mk.mpr (U.val.col_strict hlt h₂)
 
 end ColumnStrictFilling
 

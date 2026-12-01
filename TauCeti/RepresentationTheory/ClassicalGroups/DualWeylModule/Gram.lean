@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -44,12 +45,15 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 ## Main results
 
 * `TauCeti.DualWeylModule.weylKernel_eq_sum`: the Cauchy–Binet expansion of the Weyl kernel.
+* `TauCeti.DualWeylModule.weylKernel_map`: the Weyl kernel commutes with base change.
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel, and is the
   only matrix that does over an infinite integral domain.
-* `TauCeti.DualWeylModule.gramMatrix_map` and `TauCeti.DualWeylModule.posDef_gramMatrix`: the
-  Gram matrix is integral and positive definite. It is symmetric by
+* `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral. It is symmetric by
   `Matrix.isSymm_transpose_mul_self`.
+* `TauCeti.DualWeylModule.posDef_gramMatrix`: the Gram matrix is positive definite over every
+  commutative star ring with a translation-invariant partial order in which `0 < star x * x` for
+  every nonzero `x`, for instance `ℤ`, `ℚ`, `ℝ` and `ℂ`.
 * `TauCeti.DualWeylModule.gramMatrix_mul_schurMatrix`: `G * S(g) = S(gᵀ)ᵀ * G`.
 
 ## References
@@ -91,6 +95,14 @@ theorem weylKernel_def (hμ : μ.colLen 0 ≤ n) (x y : Matrix (Fin N) (Fin n) R
       (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))
       (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det :=
   (rfl)
+
+/-- **Base change.** The Weyl kernel commutes with every homomorphism of commutative rings
+`φ : R → S`, applied entrywise to both matrices. -/
+theorem weylKernel_map {S : Type*} [CommRing S] (φ : R →+* S) (hμ : μ.colLen 0 ≤ n)
+    (x y : Matrix (Fin N) (Fin n) R) :
+    weylKernel μ hμ (x.map φ) (y.map φ) = φ (weylKernel μ hμ x y) := by
+  simp only [weylKernel_def, map_prod, RingHom.map_det, RingHom.mapMatrix_apply, ← transpose_map,
+    ← Matrix.map_mul, submatrix_map]
 
 /-- **The Cauchy–Binet expansion of the Weyl kernel**: `K(x, y) = ∑ S, Π_S(x) * Π_S(y)`, the sum
 over the column-strict fillings of `μ`. -/

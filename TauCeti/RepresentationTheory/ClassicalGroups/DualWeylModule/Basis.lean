@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Interlacing
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.LeadingTerm
 import TauCeti.Combinatorics.Young.Diagram
@@ -54,8 +53,6 @@ span. Every subtraction keeps the coefficients in `R`, which is the saturation o
 * `TauCeti.DualWeylModule.span_range_bideterminant_eq` and
   `TauCeti.DualWeylModule.span_range_bideterminant_filling`: the bideterminants of all fillings,
   and those of the column-strict fillings, span the dual Weyl module.
-* `TauCeti.DualWeylModule.bideterminant_filling`: the bideterminant of a column-strict filling is
-  the product over the columns of the minors on its column sets.
 * `TauCeti.DualWeylModule.finrank_dualWeylModule`: its rank is the number of semistandard
   tableaux.
 * `TauCeti.DualWeylModule.span_map_dualWeylModule`: base change, `∇_S` is the `S`-span of the
@@ -170,29 +167,11 @@ theorem val_ssytFilling (T : BoundedSSYT N μ) (i j : ℕ) (h : (i, j) ∈ μ) :
 
 /-- The column-strict filling of a semistandard tableau, read as a filling by rows, is the tableau
 itself. -/
+@[simp]
 theorem filling_ofBoundedSSYT (U : BoundedSSYT N μ) :
     (ColumnStrictFilling.ofBoundedSSYT U).filling = ssytFilling U := by
   funext i j h
   rw [ColumnStrictFilling.filling_ofBoundedSSYT_apply, ssytFilling]
-
-/-- The bideterminant of a column-strict filling is the product over the columns `j` of `μ` of the
-minors of the matrix of variables on the rows `S j` and the first `μ.colLen j` columns. -/
-theorem bideterminant_filling (hμ : μ.colLen 0 ≤ n) (S : ColumnStrictFilling N μ) :
-    bideterminant R μ hμ S.filling = ∏ j : Fin (μ.rowLen 0),
-      Matrix.mvPolynomialMinor R (Set.powersetCard.ofFinEmbEquiv.symm (S j))
-        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ)) := by
-  rw [bideterminant_eq_prod_range R μ hμ _ le_rfl, Finset.prod_range]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  simp only [columnMinor_def, ColumnStrictFilling.filling_apply]
-
-/-- The value of the bideterminant of a column-strict filling at a matrix `x`: the product over the
-columns `j` of `μ` of the minors of `x` on the rows `S j` and the first `μ.colLen j` columns. -/
-theorem eval_bideterminant_filling (hμ : μ.colLen 0 ≤ n) (S : ColumnStrictFilling N μ)
-    (x : Matrix (Fin N) (Fin n) R) :
-    eval (fun p ↦ x p.1 p.2) (bideterminant R μ hμ S.filling) = ∏ j : Fin (μ.rowLen 0),
-      (x.submatrix (Set.powersetCard.ofFinEmbEquiv.symm (S j))
-        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
-  simp [bideterminant_filling, ← coe_aeval_eq_eval]
 
 /-- The exponent of the last row contributed by the column `j` of a tableau of shape `μ` whose
 top letter fills `μ / ν`: the variable `y_k`, `k = ν.colLen j`, if the column `j` of `μ / ν` holds

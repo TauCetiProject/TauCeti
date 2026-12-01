@@ -51,6 +51,7 @@ matrices (`TauCeti.DualWeylModule.tensorCompound μ g`), and the Cauchy–Binet 
   tableaux form the identity matrix, so the embedding is injective.
 * `TauCeti.DualWeylModule.tensorCompound_one` and `TauCeti.DualWeylModule.tensorCompound_mul`:
   `Λ(1) = 1` and `Λ(g * h) = Λ(g) * Λ(h)`.
+* `TauCeti.DualWeylModule.tensorCompound_map`: the action on tensors commutes with base change.
 * `TauCeti.DualWeylModule.tensorEmbedding_mul_schurMatrix`: `ι * S(g) = Λ(g) * ι`.
 
 ## References
@@ -181,6 +182,13 @@ theorem tensorCompound_apply (g : Matrix (Fin N') (Fin N) R) (S : ColumnStrictFi
     (T : ColumnStrictFilling N μ) :
     tensorCompound μ g S T = ∏ j : Fin (μ.rowLen 0), g.compound (μ.colLen j) (S j) (T j) :=
   (rfl)
+
+/-- **Base change.** The action on tensors commutes with every homomorphism of commutative rings
+`φ : R → S`, applied entrywise. -/
+theorem tensorCompound_map {S : Type*} [CommRing S] (φ : R →+* S) (g : Matrix (Fin N') (Fin N) R) :
+    tensorCompound μ (g.map φ) = (tensorCompound μ g).map φ := by
+  ext T U
+  simp only [tensorCompound_apply, compound_map, Matrix.map_apply, map_prod]
 
 /-- The identity matrix acts on the tensors as the identity. -/
 @[simp]
