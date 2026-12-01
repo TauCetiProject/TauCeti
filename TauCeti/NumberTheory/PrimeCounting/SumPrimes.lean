@@ -62,6 +62,40 @@ theorem tendsto_sum_primesLE_mul_log_div_sq :
   rw [inv_mul_eq_div, Nat.primesLE_eq_filter_Icc_one, sum_filter]
   simp [c, mul_ite]
 
+/-- Splitting the primes at `y > 1`: those `p ≤ y` contribute at most `(y + 1) y`, and every
+other prime is at most `p log p / log y`. -/
+private theorem sum_primesLE_le_add_div_log {y : ℝ} (hy : 1 < y) (n : ℕ) :
+    ∑ p ∈ Nat.primesLE n, (p : ℝ) ≤
+      (y + 1) * y + (∑ p ∈ Nat.primesLE n, (p : ℝ) * Real.log p) / Real.log y := by
+  have hlogy0 : 0 < Real.log y := Real.log_pos hy
+  have hterm (p : ℕ) (hp : p.Prime) :
+      (p : ℝ) ≤ (if (p : ℝ) ≤ y then y else 0) + p * Real.log p / Real.log y := by
+    have hp0 : (0 : ℝ) < p := mod_cast hp.pos
+    split_ifs with hpy
+    · have : 0 ≤ p * Real.log p / Real.log y :=
+        div_nonneg (mul_nonneg hp0.le (Real.log_nonneg (mod_cast hp.one_lt.le))) hlogy0.le
+      linarith
+    · rw [zero_add, le_div_iff₀ hlogy0]
+      exact mul_le_mul_of_nonneg_left
+        (Real.log_le_log (by linarith) (not_le.mp hpy).le) hp0.le
+  have hcard : (#((Nat.primesLE n).filter fun p : ℕ ↦ (p : ℝ) ≤ y) : ℝ) ≤ y + 1 := by
+    have h := card_le_card (s := (Nat.primesLE n).filter (fun p : ℕ ↦ (p : ℝ) ≤ y))
+      (t := range (⌊y⌋₊ + 1)) fun p hp ↦ by
+        rw [mem_filter] at hp
+        exact mem_range.mpr (Nat.lt_succ_of_le (Nat.le_floor hp.2))
+    rw [card_range] at h
+    have := Nat.floor_le (by linarith : 0 ≤ y)
+    exact (Nat.cast_le.mpr h).trans (by push_cast; linarith)
+  calc ∑ p ∈ Nat.primesLE n, (p : ℝ)
+      ≤ ∑ p ∈ Nat.primesLE n,
+          ((if (p : ℝ) ≤ y then y else 0) + p * Real.log p / Real.log y) :=
+        sum_le_sum fun p hp ↦ hterm p (Nat.mem_primesLE.mp hp).2
+    _ = #((Nat.primesLE n).filter fun p : ℕ ↦ (p : ℝ) ≤ y) * y +
+          (∑ p ∈ Nat.primesLE n, (p : ℝ) * Real.log p) / Real.log y := by
+        rw [sum_add_distrib, ← sum_filter, sum_const, nsmul_eq_mul, sum_div]
+    _ ≤ (y + 1) * y + (∑ p ∈ Nat.primesLE n, (p : ℝ) * Real.log p) / Real.log y := by
+        gcongr
+
 /-- **The sum of the primes up to `x`**, in quotient form:
 `(∑_{p ≤ x} p) / (x ^ 2 / log x) → 1 / 2`. -/
 theorem tendsto_sum_primesLE_div :
@@ -94,36 +128,7 @@ theorem tendsto_sum_primesLE_div :
       linarith [Real.log_le_sub_one_of_pos (by linarith : 0 < x)]
     have hlogy : Real.log y = L - Real.log L := Real.log_div (by linarith) hL.ne'
     have hlogy0 : 0 < Real.log y := Real.log_pos hy
-    -- Every prime `p ≤ x` is at most `y` or at most `p log p / log y`.
-    have hkey : ∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ) ≤
-        (y + 1) * y + (∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ) * Real.log p) / Real.log y := by
-      have hterm (p : ℕ) (hp : p.Prime) :
-          (p : ℝ) ≤ (if (p : ℝ) ≤ y then y else 0) + p * Real.log p / Real.log y := by
-        have hp0 : (0 : ℝ) < p := mod_cast hp.pos
-        split_ifs with hpy
-        · have : 0 ≤ p * Real.log p / Real.log y :=
-            div_nonneg (mul_nonneg hp0.le (Real.log_nonneg (mod_cast hp.one_lt.le))) hlogy0.le
-          linarith
-        · rw [zero_add, le_div_iff₀ hlogy0]
-          exact mul_le_mul_of_nonneg_left
-            (Real.log_le_log (by linarith) (not_le.mp hpy).le) hp0.le
-      have hcard : (#((Nat.primesLE ⌊x⌋₊).filter fun p : ℕ ↦ (p : ℝ) ≤ y) : ℝ) ≤ y + 1 := by
-        have h := card_le_card (s := (Nat.primesLE ⌊x⌋₊).filter (fun p : ℕ ↦ (p : ℝ) ≤ y))
-          (t := range (⌊y⌋₊ + 1)) fun p hp ↦ by
-            rw [mem_filter] at hp
-            exact mem_range.mpr (Nat.lt_succ_of_le (Nat.le_floor hp.2))
-        rw [card_range] at h
-        have := Nat.floor_le (by linarith : 0 ≤ y)
-        exact (Nat.cast_le.mpr h).trans (by push_cast; linarith)
-      calc ∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ)
-          ≤ ∑ p ∈ Nat.primesLE ⌊x⌋₊,
-              ((if (p : ℝ) ≤ y then y else 0) + p * Real.log p / Real.log y) :=
-            sum_le_sum fun p hp ↦ hterm p (Nat.mem_primesLE.mp hp).2
-        _ = #((Nat.primesLE ⌊x⌋₊).filter fun p : ℕ ↦ (p : ℝ) ≤ y) * y +
-              (∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ) * Real.log p) / Real.log y := by
-            rw [sum_add_distrib, ← sum_filter, sum_const, nsmul_eq_mul, sum_div]
-        _ ≤ (y + 1) * y + (∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ) * Real.log p) / Real.log y := by
-            gcongr
+    have hkey := sum_primesLE_le_add_div_log hy ⌊x⌋₊
     calc (∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ)) / (x ^ 2 / L)
         ≤ ((y + 1) * y + (∑ p ∈ Nat.primesLE ⌊x⌋₊, (p : ℝ) * Real.log p) / Real.log y) /
             (x ^ 2 / L) := by gcongr
