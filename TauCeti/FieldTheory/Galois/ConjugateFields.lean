@@ -218,23 +218,16 @@ Galois group other than `⊥` and `⊤`. -/
 theorem card_subfieldMultiset_of_isGalois [FiniteDimensional K L] :
     Multiset.card (subfieldMultiset K L) =
       {H : Subgroup (L ≃ₐ[K] L) | H ≠ ⊥ ∧ H ≠ ⊤}.ncard := by
-  let e := IsGalois.intermediateFieldEquivSubgroup (F := K) (E := L)
-  have hbot (E : IntermediateField K L) : E.fixingSubgroup = ⊤ ↔ E = ⊥ := by
-    rw [← map_eq_bot_iff e]
-    simp only [e, IsGalois.intermediateFieldEquivSubgroup_apply, OrderDual.toDual_eq_bot]
-  have htop (E : IntermediateField K L) : E.fixingSubgroup = ⊥ ↔ E = ⊤ := by
-    rw [← map_eq_top_iff e]
-    simp only [e, IsGalois.intermediateFieldEquivSubgroup_apply, OrderDual.toDual_eq_top]
   rw [card_subfieldMultiset]
   refine Set.ncard_congr (fun E _ ↦ E.fixingSubgroup) (fun E hE ↦ ?_) (fun E F _ _ h ↦ ?_)
     (fun H hH ↦ ?_)
-  · exact ⟨(htop E).not.2 hE.2, (hbot E).not.2 hE.1⟩
+  · exact ⟨fixingSubgroup_eq_bot_iff.not.2 hE.2, fixingSubgroup_eq_top_iff.not.2 hE.1⟩
   · rw [← IsGalois.fixedField_fixingSubgroup E, h, IsGalois.fixedField_fixingSubgroup]
   · have hH' := fixingSubgroup_fixedField H
     refine ⟨fixedField H, ⟨?_, ?_⟩, hH'⟩
-    · rw [Ne, ← hbot, hH']
+    · rw [Ne, ← fixingSubgroup_eq_top_iff, hH']
       exact hH.2
-    · rw [Ne, ← htop, hH']
+    · rw [Ne, ← fixingSubgroup_eq_bot_iff, hH']
       exact hH.1
 
 end Galois
