@@ -53,8 +53,8 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
 * `morreyNormPow_mono_set`, `morreyNormPow_smul`, `morreyNormPow_add_rpow_le`: monotonicity in the
   set, homogeneity, and for `p ≥ 1` the triangle inequality for the Morrey norm itself.
 * `morreyNormPow_le_ofReal_rpow_mul_of_le`: on a set of diameter at most `d`, lowering the exponent
-  from `λ` to `0 ≤ λ' ≤ λ` costs at most the factor `d^(λ - λ')`, so `L^{p,λ} ⊆ L^{p,λ'}` on bounded
-  sets.
+  from `λ` to `0 ≤ λ' ≤ λ` multiplies the `p`-th power of the Morrey norm (`morreyNormPow`) by at
+  most `d^(λ - λ')`, so `L^{p,λ} ⊆ L^{p,λ'}` on bounded sets.
 * `morreyNormPow_le_eLpNorm_rpow_mul`: **Hölder's inequality** `L^q ⊆ L^{p, n (1 - p / q)}` for
   `0 < p ≤ q < ∞` on a finite-dimensional space with a Haar measure, with an explicit constant. For
   `p = 1` and `q > n` this is `L^q ⊆ L^{1, n - 1 + α}` with `α = 1 - n / q`.
@@ -244,8 +244,8 @@ theorem morreyNormPow_mono_set (h : Ω' ⊆ Ω) :
     _ ≤ _ := le_morreyNormPow (h hx) hr
 
 /-- **Lowering the exponent on a bounded set.** On a set `Ω` of diameter at most `d > 0`, the
-Morrey norm with an exponent `0 ≤ λ' ≤ λ` is at most `d^(λ - λ')` times the Morrey norm with
-exponent `λ`. So on bounded sets `L^{p,λ}(Ω) ⊆ L^{p,λ'}(Ω)`. -/
+`p`-th power of the Morrey norm (`morreyNormPow`) with an exponent `0 ≤ λ' ≤ λ` is at most
+`d^(λ - λ')` times that with exponent `λ`. So on bounded sets `L^{p,λ}(Ω) ⊆ L^{p,λ'}(Ω)`. -/
 theorem morreyNormPow_le_ofReal_rpow_mul_of_le [OpensMeasurableSpace X] {lam' d : ℝ}
     (hΩ : Bornology.IsBounded Ω) (hd : diam Ω ≤ d) (hd0 : 0 < d) (hlam' : 0 ≤ lam')
     (hle : lam' ≤ lam) :

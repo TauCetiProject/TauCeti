@@ -109,9 +109,11 @@ private theorem closure_unitAnnulus_subset :
     closure (unitAnnulus (n := n) : Set E) ⊆ closedBall 0 1 :=
   (closure_mono unitAnnulus_subset_ball).trans closure_ball_subset_closedBall
 
+private theorem volume_unitAnnulus_ne_top : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ :=
+  measure_ne_top_of_subset unitAnnulus_subset_ball measure_ball_lt_top.ne
+
 private instance : IsFiniteMeasure (volume.restrict (unitAnnulus (n := n) : Set E)) :=
-  isFiniteMeasure_restrict.2 (measure_ne_top_of_subset unitAnnulus_subset_ball
-    measure_ball_lt_top.ne)
+  isFiniteMeasure_restrict.2 volume_unitAnnulus_ne_top
 
 private theorem aestronglyMeasurable_restrict_unitAnnulus
     {b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hbc : ContinuousOn b (closedBall 0 1)) :
@@ -120,9 +122,10 @@ private theorem aestronglyMeasurable_restrict_unitAnnulus
 
 /-! ### The Gaussian barrier on the annulus -/
 
-/-- The Gaussian barrier `exp (-κ ‖z‖²) - exp (-κ)`, which vanishes on the unit sphere. For large
-`κ` it is a strict subsolution on the annulus `unitAnnulus` of every constant-coefficient
-operator `div (A ∇·)` with `A` elliptic. -/
+/-- The Gaussian barrier `exp (-κ ‖z‖²) - exp (-κ)`, which vanishes on the unit sphere. For each
+constant matrix `A` elliptic with constant `λ > 0` and trace at most `T`, it is a strict
+subsolution of `div (A ∇·)` on the annulus `unitAnnulus` once `κ ≥ 1` and
+`2 |T| + λ ≤ λ κ`; so the required `κ` depends on `λ` and `T`. -/
 def gaussBarrier (κ : ℝ) (z : E) : ℝ :=
   Real.exp (-κ * ‖z‖ ^ 2) - Real.exp (-κ)
 
@@ -330,7 +333,7 @@ private theorem exists_correction_of_uniformlyEllipticOn
     hH.memLp_restrict_of_subset_isCompact (isCompact_closedBall 0 1)
       unitAnnulus.isOpen.measurableSet unitAnnulus_subset_closedBall 2
   obtain ⟨ψ, hψ⟩ := hbD.exists_forall_energyFormH1_eq_divergence_of_measure_ne_top hm
-    (measure_ne_top_of_subset unitAnnulus_subset_ball measure_ball_lt_top.ne) hHL
+    volume_unitAnnulus_ne_top hHL
   refine ⟨ψ, hψ, fun M hM hHM => ?_⟩
   have := hb.pos
   -- The `L²` norm of the field is at most `V M`; the energy estimate then gives
@@ -506,6 +509,12 @@ private theorem half_exponent {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n : ℝ) + 
     push_cast
     exact mul_two_sub_lt_two_mul_of_lt_two_mul (by positivity) (by linarith) (by linarith)
 
+/-- The cast form `card (Fin (n + 1)) < q` of `n + 1 < q`, as the comparison principle and the
+Sobolev embedding state it. -/
+private theorem card_fin_lt_toReal {q : ℝ≥0∞} (hqn : (n : ℝ) + 1 < q.toReal) :
+    ((Fintype.card (Fin (n + 1)) : ℕ) : ℝ) < q.toReal := by
+  rw [Fintype.card_fin]; push_cast; exact hqn
+
 /-- For `c ∈ L^{q/2}` of the annulus, `q > max 2 (n + 1)`, an essentially bounded `u` and
 `v ∈ H¹₀` of the annulus, the mass pairing `c u v` is integrable. -/
 private theorem integrable_mul_mul_value {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n : ℝ) + 1 < q.toReal)
@@ -519,8 +528,7 @@ private theorem integrable_mul_mul_value {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (
       (volume.restrict (unitAnnulus (n := n) : Set E)) := by
     rw [hr]
     exact hc.fun_mul hu
-  exact W1p0.integrable_mul_value_of_memLp
-    (measure_ne_top_of_subset unitAnnulus_subset_ball measure_ball_lt_top.ne) hr1 hrn hcu v
+  exact W1p0.integrable_mul_value_of_memLp volume_unitAnnulus_ne_top hr1 hrn hcu v
 
 /-- On the annulus, for `q > max 2 (n + 1)`, there is `V ≥ 0` with
 `‖f + h‖_{L^{q/2}} ≤ V ‖f‖_{L^q} + ‖h‖_{L^{q/2}}` for all `f ∈ L^q` and `h ∈ L^{q/2}`. -/
@@ -585,8 +593,7 @@ private theorem exists_nonpos_solution {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n 
         ‖χ‖ ≤ C * ((eLpNorm f q (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
           (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal) := by
   obtain ⟨hr, hr1, hrn⟩ := half_exponent hq2 hqn
-  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ :=
-    measure_ne_top_of_subset unitAnnulus_subset_ball measure_ball_lt_top.ne
+  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
   obtain ⟨CP, hCP, HP⟩ := W1p0.exists_norm_setIntegral_mul_value_le hfin hr1 hrn
   obtain ⟨V, hV, HV⟩ := exists_toReal_eLpNorm_add_le (n := n) hq2 hqn
   refine ⟨10 / lam * CP * (V + 1), by positivity, fun {b f h} hb hbc hf hf0 hh hh0 => ?_⟩
@@ -697,8 +704,7 @@ private theorem exists_drift_correction (ν : E) (hν : ‖ν‖ = 1) {α : ℝ�
         exists_affineIsometryEquiv_graph_of_mem_frontier_annulus (by norm_num) (by norm_num) hx
           hα1.le) lam Lam 1
   obtain ⟨hr, hr1, hrn⟩ := half_exponent hq2 hqn
-  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ :=
-    measure_ne_top_of_subset unitAnnulus_subset_ball measure_ball_lt_top.ne
+  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
   obtain ⟨C₀, hC₀, H₀⟩ := exists_nonpos_solution (n := n) hq2 hqn hlam Lam
   set C₁ := κ' * (1 + C₀)
   refine ⟨C₁, by positivity, fun {b Kb Kh f h} hb hbh hKb hf hf0 hh hh0 hhM => ?_⟩
@@ -796,23 +802,26 @@ private theorem exists_drift_mass_correction (ν : E) (hν : ‖ν‖ = 1) {α :
   set Nc := (eLpNorm c (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
   -- The weight has `L^q`, `L^{q/2}` and Morrey norms `(B + 2) ‖β‖_{L^q}`, `2 ‖c‖_{L^{q/2}}` and at
   -- most `2 K_c`.
+  have hsmul : (fun z => 2 * c z) = (2 : ℝ) • c := funext fun z => (smul_eq_mul _ _).symm
+  have hNβ : (eLpNorm (fun z => (B + 2) * ‖β z‖) q
+      (volume.restrict (unitAnnulus (n := n) : Set E))).toReal = (B + 2) * Nβ := by
+    rw [show (fun z => (B + 2) * ‖β z‖) = (B + 2) • fun z => ‖β z‖ from rfl, eLpNorm_const_smul,
+      eLpNorm_norm _ hβ.aestronglyMeasurable, ENNReal.toReal_mul,
+      toReal_eNorm, Real.norm_of_nonneg (by positivity)]
+  have hNc : (eLpNorm (fun z => 2 * c z) (q / 2)
+      (volume.restrict (unitAnnulus (n := n) : Set E))).toReal = 2 * Nc := by
+    rw [hsmul, eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm,
+      Real.norm_of_nonneg zero_le_two]
   have hfn : C₂ * ((eLpNorm (fun z => (B + 2) * ‖β z‖) q
       (volume.restrict (unitAnnulus (n := n) : Set E))).toReal + (eLpNorm (fun z => 2 * c z)
         (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal +
         ((2 * Kc : ℝ≥0) : ℝ)) ≤ C₂ * (B + 2) * (Nβ + Nc + Kc) := by
-    have hsmul₁ : (fun z => (B + 2) * ‖β z‖) = (B + 2) • fun z => ‖β z‖ :=
-      funext fun z => (smul_eq_mul _ _).symm
-    have hsmul₂ : (fun z => 2 * c z) = (2 : ℝ) • c := funext fun z => (smul_eq_mul _ _).symm
-    rw [hsmul₁, hsmul₂, eLpNorm_const_smul, eLpNorm_const_smul,
-      eLpNorm_norm _ hβ.aestronglyMeasurable, ENNReal.toReal_mul, ENNReal.toReal_mul,
-      toReal_eNorm, toReal_eNorm, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ B + 2),
-      Real.norm_of_nonneg zero_le_two, NNReal.coe_mul, NNReal.coe_two, mul_assoc]
-    have hNc : 0 ≤ Nc := ENNReal.toReal_nonneg
+    rw [hNβ, hNc, NNReal.coe_mul, NNReal.coe_two, mul_assoc]
+    have hNc0 : 0 ≤ Nc := ENNReal.toReal_nonneg
     gcongr C₂ * ?_
-    nlinarith [mul_nonneg hB0 hNc, mul_nonneg hB0 Kc.coe_nonneg, Kc.coe_nonneg]
+    nlinarith [mul_nonneg hB0 hNc0, mul_nonneg hB0 Kc.coe_nonneg, Kc.coe_nonneg]
   have hM : morreyNormPow volume (unitAnnulus (n := n) : Set E) 1 (n + α) (fun z => 2 * c z) ≤
       ((2 * Kc : ℝ≥0) : ℝ≥0∞) := by
-    have hsmul : (fun z => 2 * c z) = (2 : ℝ) • c := funext fun z => (smul_eq_mul _ _).symm
     rw [hsmul, morreyNormPow_smul zero_le_one, ENNReal.rpow_one, ENNReal.coe_mul]
     gcongr
     rw [Real.eNorm_eq_ofReal zero_le_two, ENNReal.ofReal_ofNat, ENNReal.coe_ofNat]
@@ -1149,10 +1158,8 @@ private theorem energyFormH1_eq_split {b : E → Matrix (Fin (n + 1)) (Fin (n + 
         ∫ z in (unitAnnulus (n := n) : Set E),
           c z * W1p.value u z * W1p.value (φ : W1p volume (unitAnnulus (n := n)) 2) z =
       energyFormH1 b β c u (φ : W1p volume (unitAnnulus (n := n)) 2) := by
-  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ :=
-    measure_ne_top_of_subset unitAnnulus_subset_ball measure_ball_lt_top.ne
-  have hcard : ((Fintype.card (Fin (n + 1)) : ℕ) : ℝ) < q.toReal := by
-    rw [Fintype.card_fin]; push_cast; exact hqn
+  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
+  have hcard := card_fin_lt_toReal hqn
   obtain ⟨qs, hpq, S, hsob⟩ :=
     exists_inv_add_inv_eq_and_forall_eLpNorm_value_le_of_measure_ne_top (mu := volume)
       (Omega := unitAnnulus (n := n)) hfin hq2 hcard
@@ -1269,10 +1276,8 @@ private theorem ae_add_mul_le_of_supersolution {b : E → Matrix (Fin (n + 1)) (
   have hbD := hb.mono_set unitAnnulus_subset_closedBall
   have hm := aestronglyMeasurable_restrict_unitAnnulus hbc
   have hcb := hbD.memLp_energyIntegrand_zero_zero hm
-  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ :=
-    measure_ne_top_of_subset unitAnnulus_subset_ball measure_ball_lt_top.ne
-  have hcard : ((Fintype.card (Fin (n + 1)) : ℕ) : ℝ) < q.toReal := by
-    rw [Fintype.card_fin]; push_cast; exact hqn
+  have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
+  have hcard := card_fin_lt_toReal hqn
   obtain ⟨Vf, hVf⟩ : ∃ Vf : W1p volume (unitAnnulus (n := n)) 2, Vf = θ • (W +
       (ψ : W1p volume (unitAnnulus (n := n)) 2) + (χ : W1p volume (unitAnnulus (n := n)) 2)) +
         W1p.const s₀ :=
