@@ -18,8 +18,10 @@ the left-right symmetry of the Jacobson radical.
 Mathlib records the spectral statement as `spectrum.unit_mem_mul_comm`. The elementwise form is
 that statement for the base ring `ℤ`, read at the unit `1`, and that is how it is obtained here.
 
-The file also records that, in a ring without zero divisors, a unit `u` other than `±1` is not
-its own inverse in the form `u - u⁻¹ ≠ 0`, as used for quantum integers at `δ = u + u⁻¹`.
+The file also records that a unit `u` differs from `-u` as soon as `2 ≠ 0`, since `u = -u` makes
+`2 * u = 0` and `u` can be cancelled, and that, in a ring without zero divisors, a unit `u` other
+than `±1` is not its own inverse in the form `u - u⁻¹ ≠ 0`, as used for quantum integers at
+`δ = u + u⁻¹`.
 It finally records that a pair of units `r + s = 1` gives the pair `r⁻¹ + (-(s r⁻¹)) = 1`, the
 step reducing the Steinberg relation for the tame symbol from negative to positive order.
 If the commutator of `p` with a unit `u` is `u`, then that of `p` with `u⁻¹` is `-u⁻¹`.
@@ -31,6 +33,7 @@ product into its two factors.
 
 * `TauCeti.isUnit_one_sub_mul_comm`: `IsUnit (1 - a * b) ↔ IsUnit (1 - b * a)`.
 * `TauCeti.isUnit_one_add_mul_comm`: `IsUnit (1 + a * b) ↔ IsUnit (1 + b * a)`.
+* `Units.ne_neg_self_of_two_ne_zero`: when `2 ≠ 0` in a ring, no unit equals its negative.
 * `Units.val_sub_val_inv_ne_zero`: in a ring without zero divisors, a unit `u ≠ ±1` satisfies
   `u - u⁻¹ ≠ 0`.
 * `Units.val_mul_val_add_val_inv`: for any unit `q` in a ring, `q * (q + q⁻¹) = 1 + q ^ 2`.
@@ -98,6 +101,12 @@ theorem mul_inv_eq_inv_mul_sub_inv {p : R} {u : Rˣ} (h : p * u = u * p + u) :
   have h' := congr(↑u⁻¹ * $h * ↑u⁻¹)
   simp only [mul_add, add_mul, mul_assoc, Units.mul_inv, mul_one, Units.inv_mul_cancel_left] at h'
   rw [h', add_sub_cancel_right]
+
+/-- When `2 ≠ 0` in a ring, no unit equals its negative: `u = -u` would give `2 * u = 0`. -/
+theorem ne_neg_self_of_two_ne_zero (h : (2 : R) ≠ 0) (u : Rˣ) : u ≠ -u := by
+  intro hu
+  apply h
+  simpa [Units.ext_iff, eq_neg_iff_add_eq_zero, ← two_mul] using hu
 
 variable [NoZeroDivisors R]
 
