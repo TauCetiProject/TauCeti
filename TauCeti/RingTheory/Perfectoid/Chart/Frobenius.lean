@@ -22,8 +22,9 @@ and `c : TauCeti.Perfectoid.Chart p A f` a chart in `A_inf = W(A♭)` with const
 `Λ = W(frobeniusFixedSubring A♭ p f)`, Teichmüller coordinate `z = [ϖ♭]`, distinguished element
 `E = z ^ e A(z) + p`, and chart ring `S = range c.seriesMap ⊆ A_inf`.
 
-When `W(A♭)` is `z`-adically separated (for instance when `A♭` is `ϖ♭`-adically separated, by
-`WittVector.isHausdorff_span_p_teichmuller`), the Witt-vector Frobenius `φ` of `W(A♭)` satisfies
+When `W(A♭)` is `z`-adically separated (for instance when `A♭` is `ϖ♭`-adically separated,
+`WittVector.isHausdorff_span_p_teichmuller` gives `(p, [ϖ♭])`-adic separatedness, which implies
+`z`-adic separatedness since `(z) ≤ (p, z)`), the Witt-vector Frobenius `φ` of `W(A♭)` satisfies
 `φ(c.seriesMap F) = c.seriesMap (PowerSeries.map φ (PowerSeries.expand p F))` for every power
 series `F ∈ Λ⟦X⟧`: the difference is divisible by `z ^ n` for every `n`, by induction on `n` using
 `F = C a + X * G`, `φ([ϖ♭]) = [ϖ♭] ^ p`, and `WittVector.map_frobenius`. In particular `φ` preserves
@@ -148,8 +149,8 @@ theorem coe_frobenius_pow_apply (n : ℕ) (s : c.S) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, coe_frobenius_apply, ih]
-    simp [pow_succ', RingAut.mul_apply, WittVector.frobeniusEquiv_apply]
+    simp only [RingHom.coe_pow, Function.iterate_succ_apply'] at ih ⊢
+    rw [coe_frobenius_apply, ih, pow_succ', RingAut.mul_apply, WittVector.frobeniusEquiv_apply]
 
 /-- The Frobenius of `c.S` sends `z` to `z ^ p`. -/
 @[simp]
@@ -165,8 +166,8 @@ theorem frobenius_pow_z (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, ih, map_pow, frobenius_z]
-    rw [← pow_mul, mul_comm, ← pow_succ]
+    simp only [RingHom.coe_pow, Function.iterate_succ_apply'] at ih ⊢
+    rw [ih, map_pow, frobenius_z, ← pow_mul, mul_comm, ← pow_succ]
 
 /-- The element `φⁿ(E)` of the chart ring `c.S`. -/
 noncomputable def frobE (n : ℕ) : c.S :=
@@ -178,9 +179,8 @@ theorem frobE_zero : c.frobE 0 = ⟨c.E, c.E_mem_S⟩ := by
   simp [frobE]
 
 /-- `c.frobE (n + 1)` is `c.frobenius (c.frobE n)`. -/
-@[simp]
 theorem frobE_succ (n : ℕ) : c.frobE (n + 1) = c.frobenius (c.frobE n) := by
-  rw [frobE, pow_succ', RingHom.mul_def, RingHom.comp_apply, frobE]
+  simp only [frobE, RingHom.coe_pow, Function.iterate_succ_apply']
 
 /-- Coercing `c.frobE n` to `W(A♭)` equals `(WittVector.frobeniusEquiv p A♭ ^ n) c.E`. -/
 @[simp]
@@ -233,18 +233,19 @@ theorem existsUnique_frobE_dvd_sub (hpA : (p : A) ≠ 0) (n : ℕ) (s : c.S) :
   let : Field (frobeniusFixedSubring (PreTilt A p) p f) :=
     (isField_frobeniusFixedSubring (A := PreTilt A p) (p := p) c.f_ne_zero).toField
   let : PerfectRing (frobeniusFixedSubring (PreTilt A p) p f) p :=
-    PerfectRing.ofSurjective _ p fun x ↦ ⟨x ^ p ^ (f - 1), by
-      rw [frobenius_def, ← pow_mul, ← pow_succ, Nat.sub_add_cancel (Nat.pos_of_ne_zero c.f_ne_zero)]
-      exact Subtype.ext (by rw [Subring.coe_pow]; exact mem_frobeniusFixedSubring.mp x.property)⟩
+    perfectRing_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
   set Λ := WittVector p (frobeniusFixedSubring (PreTilt A p) p f)
   set G : Λ⟦X⟧ := (c.seriesEquiv hpA).symm (c.frobE n)
   set U : Λ⟦X⟧ :=
     (c.seriesEquiv hpA).symm ((c.frobenius ^ n) ⟨c.seriesMap c.unitSeries, c.seriesMap_mem_S _⟩)
-  have hU_map : IsUnit (U.map (IsLocalRing.residue Λ)) :=
-    have heq : (⟨c.seriesMap c.unitSeries, c.seriesMap_mem_S _⟩ : c.S) =
-        c.seriesEquiv hpA c.unitSeries := Subtype.ext (c.coe_seriesEquiv_apply hpA _).symm
-    (((heq ▸ c.unitSeries.isUnit.map (c.seriesEquiv hpA)).map
-      (c.frobenius ^ n)).map (c.seriesEquiv hpA).symm).map (PowerSeries.map _)
+  have hU_map : IsUnit (U.map (IsLocalRing.residue Λ)) := by
+    have hu : IsUnit (⟨c.seriesMap c.unitSeries, c.seriesMap_mem_S _⟩ : c.S) := by
+      have heq : (⟨c.seriesMap c.unitSeries, c.seriesMap_mem_S _⟩ : c.S) =
+          c.seriesEquiv hpA c.unitSeries := Subtype.ext (c.coe_seriesEquiv_apply hpA _).symm
+      rw [heq]
+      exact c.unitSeries.isUnit.map (c.seriesEquiv hpA)
+    have hU : IsUnit U := (hu.map (c.frobenius ^ n)).map (c.seriesEquiv hpA).symm
+    exact hU.map (PowerSeries.map (IsLocalRing.residue Λ))
   have hG_map : G.map (IsLocalRing.residue Λ) =
       X ^ (p ^ n * c.e) * U.map (IsLocalRing.residue Λ) := by
     have hG_eq : G = X ^ (p ^ n * c.e) * U + (p : Λ⟦X⟧) := by
