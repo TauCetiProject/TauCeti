@@ -9,7 +9,10 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
-# Kernel, range and cokernel of a coordinatewise linear map
+# Coordinatewise linear and semilinear maps
+
+A semilinear map `f : M →ₛₗ[σ] N` acts on function spaces by applying `f` at each coordinate
+(`LinearMap.compLeftSemilinear`).
 
 For a family of linear maps `f i : M i → N i`, the coordinatewise map
 `LinearMap.piMap f : (∀ i, M i) → (∀ i, N i)` acts on each coordinate separately. Its kernel and
@@ -24,11 +27,40 @@ coordinatewise map with finite kernel and cokernel, and when these are free thei
 These are the finite-family analogues of the kernel and cokernel of a direct sum
 `LinearMap.prodMap`, and they compute the determinant line of a coordinatewise map of Fredholm
 operators.
+
+For a subalgebra `S` of `A`, the range of the coordinatewise inclusion `S^κ → A^κ` consists of the
+vectors with entries in `S` (`Subalgebra.mem_range_compLeft_algebraLinearMap_iff`).
 -/
 
 public section
 
+/-- The vectors in `A^κ` with entries in a subalgebra `S` are the image of `S^κ` under the
+coordinatewise inclusion. -/
+theorem Subalgebra.mem_range_compLeft_algebraLinearMap_iff {R A : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] {S : Subalgebra R A} {κ : Type*} {v : κ → A} :
+    v ∈ LinearMap.range ((Algebra.linearMap S A).compLeft κ) ↔ ∀ i, v i ∈ S := by
+  simp [LinearMap.range_compLeft, Submodule.mem_pi, Algebra.linearMap_apply,
+    Subalgebra.algebraMap_apply]
+
 namespace LinearMap
+
+/-- Apply a semilinear map at each coordinate of a function, as in `LinearMap.compLeft`
+for linear maps. -/
+def compLeftSemilinear {R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N] {σ : R →+* S}
+    (f : M →ₛₗ[σ] N) (ι : Type*) : (ι → M) →ₛₗ[σ] (ι → N) where
+  __ := f.toAddMonoidHom.compLeft ι
+  toFun x i := f (x i)
+  map_smul' a x := by
+    funext i
+    rw [Pi.smul_apply, Pi.smul_apply, f.map_smulₛₗ]
+
+/-- The coordinatewise semilinear map applies the original map to the selected coordinate. -/
+@[simp]
+theorem compLeftSemilinear_apply {R S M N ι : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N] {σ : R →+* S}
+    (f : M →ₛₗ[σ] N) (x : ι → M) (i : ι) :
+    f.compLeftSemilinear ι x i = f (x i) := (rfl)
 
 section Semiring
 

@@ -239,9 +239,7 @@ theorem transferOfInjective_eq_prod_quotient_orbitRel_zpowers_quot
 /-- For the inclusion of a finite-index subgroup `S ≤ G`, `transferOfInjective` is `transfer S`. -/
 @[simp]
 theorem transferOfInjective_subtype (S : Subgroup G) [S.FiniteIndex] :
-    haveI : S.subtype.range.FiniteIndex := (Subgroup.range_subtype S).symm ▸ inferInstance
     transferOfInjective S.subtype_injective = transfer S := by
-  have : S.subtype.range.FiniteIndex := (Subgroup.range_subtype S).symm ▸ inferInstance
   refine hom_ext _ _ (MonoidHom.ext fun g ↦ ?_)
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, transferOfInjective_of, transfer_of]
   let e : G ≃* G := MulEquiv.refl G
