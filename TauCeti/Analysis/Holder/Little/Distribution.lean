@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Holder.Little.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Holder.Little.Cutoff
-import TauCeti.Analysis.Holder.Localization
 import TauCeti.Analysis.Holder.Zygmund.Little
 import TauCeti.Topology.MetricSpace.Holder
 
