@@ -60,21 +60,15 @@ theorem notMem_maxUnramifiedOutside_two_of_sq_eq_three (hx : x ^ 2 = 3) :
       hd, fundamentalDiscriminant_of_mod_four_ne_one (by decide)]
     norm_num
   refine hram fun P hP hPl ↦ ?_
-  -- The prime of `𝓞 ℚ` below `P` contains `3`, so not `2`.
-  have h3 : (3 : 𝓞 ℚ) ∈ P.comap (algebraMap (𝓞 ℚ) (𝓞 ℚ⟮x⟯)) := by
-    rw [Ideal.mem_comap, map_ofNat]
-    have := (Ideal.mem_of_liesOver P (Ideal.span {(3 : ℤ)}) 3).1 (Ideal.mem_span_singleton_self 3)
-    simpa using this
-  let v : HeightOneSpectrum (𝓞 ℚ) :=
-    ⟨P.comap (algebraMap (𝓞 ℚ) (𝓞 ℚ⟮x⟯)), Ideal.comap_isPrime _ _, fun h0 ↦ by
-      rw [h0, Ideal.mem_bot] at h3
-      exact absurd (congrArg ((↑) : 𝓞 ℚ → ℚ) h3) (by norm_num)⟩
-  have hv : v ∉ {v : HeightOneSpectrum (𝓞 ℚ) | (2 : 𝓞 ℚ) ∈ v.asIdeal} := fun h2 ↦
-    v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (by
-      have := v.asIdeal.sub_mem h3 (h2 : (2 : 𝓞 ℚ) ∈ v.asIdeal)
-      norm_num at this
-      exact this))
-  have := hur v hv P hP ⟨rfl⟩
+  -- `P` lies over the prime `v` of `𝓞 ℚ` above `3`, which does not contain `2`.
+  obtain ⟨v, hv3⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq Nat.prime_three
+  have : P.LiesOver (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}) := by
+    rwa [hv3, Nat.cast_ofNat]
+  have hv : v ∉ {v : HeightOneSpectrum (𝓞 ℚ) | (2 : 𝓞 ℚ) ∈ v.asIdeal} := fun h2 ↦ by
+    have := (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v (n := 2)).1
+      (by exact_mod_cast h2)
+    norm_num [hv3] at this
+  have := hur v hv P hP (Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v P)
   exact Algebra.FormallyUnramified.comp ℤ (𝓞 ℚ) (Localization.AtPrime P)
 
 end TauCeti.Examples.RestrictedRamification
