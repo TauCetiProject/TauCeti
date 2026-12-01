@@ -479,25 +479,37 @@ theorem abs_integral_div_mul_log_sq_le_mul {f : ℝ → ℝ} {a b c : ℝ} (ha :
 /-- **Linear bounds on a partition.**  Let `s 0 ≤ s 1 ≤ ⋯ ≤ s N` with `1 < s 0`, and suppose
 `|f t| ≤ c i * t` on each piece `[s i, s (i + 1)]`. Then `|∫ t in s 0..s N, f t / (t log² t)|` is
 at most the sum over the pieces of `c i` times the increment of `x ↦ Li x - x / log x` across the
-piece.
+piece. No integrability of `f` is assumed: if it fails on a piece, the integral is `0`.
 
 This is Lemma 19 of Fiori, Kadiri and Swidinsky. -/
 theorem abs_integral_div_mul_log_sq_le_sum {f : ℝ → ℝ} {s c : ℕ → ℝ} {N : ℕ} (hs₀ : 1 < s 0)
-    (hs : ∀ i < N, s i ≤ s (i + 1)) (hf : ∀ i < N, IntervalIntegrable f volume (s i) (s (i + 1)))
+    (hs : ∀ i < N, s i ≤ s (i + 1))
     (h : ∀ i < N, ∀ t ∈ Icc (s i) (s (i + 1)), |f t| ≤ c i * t) :
     |∫ t in s 0..s N, f t / (t * Real.log t ^ 2)| ≤
       ∑ i ∈ Finset.range N, c i * (logIntegral (s (i + 1)) - s (i + 1) / Real.log (s (i + 1)) -
         (logIntegral (s i) - s i / Real.log (s i))) := by
-  have hs₁ : ∀ i ≤ N, 1 < s i := by
-    intro i hi
-    induction i with
-    | zero => exact hs₀
-    | succ i ih => exact (ih (by omega)).trans_le (hs i (by omega))
-  rw [← intervalIntegral.sum_integral_adjacent_intervals fun i hi ↦
-    intervalIntegrable_div_mul_log_sq (hs₁ i hi.le) (hs₁ (i + 1) hi) (hf i hi)]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
-  rw [Finset.mem_range] at hi
-  exact abs_integral_div_mul_log_sq_le_mul (hs₁ i hi.le) (hs i hi) (h i hi)
+  have hmono : ∀ i j, i ≤ j → j ≤ N → s i ≤ s j := fun i j hij ↦ by
+    induction j, hij using Nat.le_induction with
+    | base => exact fun _ ↦ le_rfl
+    | succ j _ ih => exact fun hj ↦ (ih (by omega)).trans (hs j (by omega))
+  have hs₁ : ∀ i ≤ N, 1 < s i := fun i hi ↦ hs₀.trans_le (hmono 0 i (by omega) hi)
+  by_cases hf : ∀ i < N, IntervalIntegrable f volume (s i) (s (i + 1))
+  · rw [← intervalIntegral.sum_integral_adjacent_intervals fun i hi ↦
+      intervalIntegrable_div_mul_log_sq (hs₁ i hi.le) (hs₁ (i + 1) hi) (hf i hi)]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
+    rw [Finset.mem_range] at hi
+    exact abs_integral_div_mul_log_sq_le_mul (hs₁ i hi.le) (hs i hi) (h i hi)
+  · -- If `f` is not integrable on a piece, the whole integral is `0`, and the right side is `≥ 0`.
+    push Not at hf
+    obtain ⟨i, hi, hnot⟩ := hf
+    rw [intervalIntegral.integral_undef fun hg ↦ hnot
+      (intervalIntegrable_of_div_mul_log_sq (hs₁ i hi.le) (hs₁ (i + 1) hi) (hg.mono_set (by
+        rw [uIcc_of_le (hs i hi), uIcc_of_le (hmono 0 N (Nat.zero_le N) le_rfl)]
+        exact Icc_subset_Icc (hmono 0 i (Nat.zero_le i) hi.le) (hmono _ N hi le_rfl)))), abs_zero]
+    exact Finset.sum_nonneg fun i hi ↦ by
+      rw [Finset.mem_range] at hi
+      exact (abs_nonneg _).trans
+        (abs_integral_div_mul_log_sq_le_mul (hs₁ i hi.le) (hs i hi) (h i hi))
 
 /-! ### Offset asymptotic expansion and elementary bounds for `Li x - x / log x` -/
 
