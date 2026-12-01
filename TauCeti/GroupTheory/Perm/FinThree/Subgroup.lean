@@ -93,7 +93,7 @@ theorem eq_top_of_swap_zero_one_mem_of_swap_one_two_mem {H : Subgroup (Equiv.Per
       Equiv.swap i.castSucc i.succ) ≤ H.toSubmonoid := by
     refine Submonoid.closure_le.mpr ?_
     rintro _ ⟨i, rfl⟩
-    rcases Fin.exists_fin_two.mp ⟨i, rfl⟩ with rfl | rfl
+    fin_cases i
     · exact h01
     · exact h12
   rw [Equiv.Perm.mclosure_swap_castSucc_succ 2] at hmon

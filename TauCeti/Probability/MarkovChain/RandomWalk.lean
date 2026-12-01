@@ -144,8 +144,8 @@ section Group
 variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
 
 /-- The one-step transition mass from `x` to `y` under `multiplicativeWalk μ` is `μ {x⁻¹ * y}`. -/
-@[to_additive additiveWalk_apply_singleton_of_addGroup /-- The one-step transition mass from `x`
-to `y` under `additiveWalk μ` is `μ {-x + y}`. -/]
+@[to_additive additiveWalk_apply_singleton /-- The one-step transition mass from `x` to `y`
+under `additiveWalk μ` is `μ {-x + y}`. -/]
 theorem multiplicativeWalk_apply_singleton (μ : Measure G) [SFinite μ] (x y : G) :
     μ.multiplicativeWalk x {y} = μ {x⁻¹ * y} := by
   rw [multiplicativeWalk_apply, (measurableEmbedding_mulLeft x).map_apply,
@@ -163,7 +163,7 @@ end Group
 
 /-- A walk with natural-valued increments cannot decrease its state; its singleton
 transition weights are shifted increment masses. -/
-theorem additiveWalk_apply_singleton (μ : Measure ℕ) [SFinite μ] (i j : ℕ) :
+theorem additiveWalk_apply_singleton_nat (μ : Measure ℕ) [SFinite μ] (i j : ℕ) :
     additiveWalk μ i {j} = if i ≤ j then μ {j - i} else 0 := by
   rw [additiveWalk_apply' _ _ (measurableSet_singleton _)]
   by_cases hij : i ≤ j

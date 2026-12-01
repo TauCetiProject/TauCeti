@@ -89,9 +89,8 @@ uniform law on a finite group is `1 - |G|⁻¹` at every time. -/
 theorem tvDist_mconvPow_dirac_uniformOfFinset_div_two (σ : G) (t : ℕ) :
     tvDist ((Measure.dirac σ).mconvPow t) (Measure.uniformOfFinset (Finset.univ : Finset G)) / 2 =
       1 - (Fintype.card G : ℝ)⁻¹ := by
-  rw [mconvPow_dirac, tvDist_dirac_left, mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0),
-    measureReal_def, Measure.uniformOfFinset_apply_singleton_of_mem (Finset.mem_univ _),
-    Finset.card_univ, ENNReal.toReal_inv, ENNReal.toReal_natCast]
+  rw [mconvPow_dirac, tvDist_dirac_left]
+  simp [measureReal_def, Measure.uniformOfFinset_apply_singleton_of_mem (Finset.mem_univ _)]
 
 /-- A convolution power of a point mass equals the uniform law in total variation if and only if
 the group is trivial. -/

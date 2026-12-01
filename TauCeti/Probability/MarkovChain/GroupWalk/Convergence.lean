@@ -9,6 +9,7 @@ public import TauCeti.Probability.MarkovChain.Equilibrium
 public import TauCeti.Probability.MarkovChain.GroupWalk.Basic
 public import TauCeti.Probability.MarkovChain.GroupWalk.Reachability
 import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.GroupTheory.Subgroup.Pointwise
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 
 /-!
@@ -57,13 +58,6 @@ private theorem period_dvd_of_mconvPow_apply_one_pos (μ : Measure G) {k : ℕ}
   · exact Kernel.period_dvd_of_mem_returnLengths (Kernel.mem_returnLengths.mpr
       ⟨hkpos, by simpa [multiplicativeWalk_pow_apply_singleton] using hk⟩)
 
-private theorem exists_pos_mconvPow_apply_singleton_of_closure_eq_top (μ : Measure G)
-    (hgen : Subgroup.closure μ.positiveSingletons = ⊤) (x : G) :
-    ∃ k : ℕ, 0 < (μ.mconvPow k) {x} := by
-  rw [exists_pos_mconvPow_apply_singleton_iff, ← Subgroup.closure_toSubmonoid_of_finite,
-    Subgroup.mem_toSubmonoid, hgen]
-  exact Subgroup.mem_top x
-
 /-- Elements reached at times divisible by the period of `1` form a subgroup of `G`. -/
 private def returnDivisibleSubgroup (μ : Measure G) : Subgroup G :=
   let S : Set G :=
@@ -78,10 +72,16 @@ private def returnDivisibleSubgroup (μ : Measure G) : Subgroup G :=
 private theorem returnDivisibleSubgroup_normal (μ : Measure G)
     (hgen : Subgroup.closure μ.positiveSingletons = ⊤) :
     (returnDivisibleSubgroup μ).Normal := by
+  have : μ.multiplicativeWalk.IsIrreducible Measure.count :=
+    (isIrreducible_multiplicativeWalk_iff μ).mpr hgen
   refine ⟨fun x hx a ↦ ?_⟩
   obtain ⟨k, hk_dvd, hk⟩ := hx
-  obtain ⟨m, hm⟩ := exists_pos_mconvPow_apply_singleton_of_closure_eq_top μ hgen a
-  obtain ⟨n, hn⟩ := exists_pos_mconvPow_apply_singleton_of_closure_eq_top μ hgen a⁻¹
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, 0 < (μ.mconvPow m) {a} := by
+    simpa [multiplicativeWalk_pow_apply_singleton] using
+      Kernel.exists_pos_pow_apply_singleton (κ := μ.multiplicativeWalk) 1 a
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, 0 < (μ.mconvPow n) {a⁻¹} := by
+    simpa [multiplicativeWalk_pow_apply_singleton] using
+      Kernel.exists_pos_pow_apply_singleton (κ := μ.multiplicativeWalk) 1 a⁻¹
   have hd_mn : μ.multiplicativeWalk.period (1 : G) ∣ m + n :=
     period_dvd_of_mconvPow_apply_one_pos μ <|
       mul_inv_cancel a ▸ mconvPow_add_apply_singleton_pos hm hn
@@ -94,29 +94,20 @@ private theorem exists_pos_support_subset_smul_returnDivisibleSubgroup (μ : Mea
     [NeZero μ] (hgen : Subgroup.closure μ.positiveSingletons = ⊤) :
     ∃ g₀ : G, 0 < μ {g₀} ∧
       μ.positiveSingletons ⊆ g₀ • (returnDivisibleSubgroup μ : Set G) := by
+  have : μ.multiplicativeWalk.IsIrreducible Measure.count :=
+    (isIrreducible_multiplicativeWalk_iff μ).mpr hgen
   obtain ⟨g₀, hg₀⟩ : ∃ g₀ : G, 0 < μ {g₀} := by
     by_contra! h
     exact NeZero.ne μ (Measure.ext_of_singleton fun g ↦ nonpos_iff_eq_zero.mp (h g))
-  obtain ⟨m₀, hm₀⟩ :=
-    exists_pos_mconvPow_apply_singleton_of_closure_eq_top μ hgen g₀⁻¹
+  obtain ⟨m₀, hm₀⟩ : ∃ m₀ : ℕ, 0 < (μ.mconvPow m₀) {g₀⁻¹} := by
+    simpa [multiplicativeWalk_pow_apply_singleton] using
+      Kernel.exists_pos_pow_apply_singleton (κ := μ.multiplicativeWalk) 1 g₀⁻¹
   have hd_m₀1 : μ.multiplicativeWalk.period (1 : G) ∣ m₀ + 1 :=
     period_dvd_of_mconvPow_apply_one_pos μ <|
       inv_mul_cancel g₀ ▸ mconvPow_succ_apply_singleton_pos hm₀ hg₀
   refine ⟨g₀, hg₀, fun x hx ↦ ⟨g₀⁻¹ * x, ?_, mul_inv_cancel_left g₀ x⟩⟩
   exact ⟨m₀ + 1, hd_m₀1, mconvPow_succ_apply_singleton_pos hm₀
     (pos_iff_ne_zero.mpr ((mem_positiveSingletons_iff μ x).1 hx))⟩
-
-omit [Finite G] [MeasurableSpace G] [MeasurableSingletonClass G] in
-private theorem mem_of_mem_smul {N : Subgroup G} {g x : G} (hx : x ∈ N)
-    (hxg : x ∈ g • (N : Set G)) : g ∈ N := by
-  have hgx : g⁻¹ * x ∈ N := (mem_leftCoset_iff g).mp hxg
-  simpa using N.mul_mem hx (N.inv_mem hgx)
-
-omit [Finite G] [MeasurableSpace G] [MeasurableSingletonClass G] in
-private theorem eq_top_of_closure_eq_top_of_subset_smul_of_mem {S : Set G} {N : Subgroup G}
-    {g : G} (hgen : Subgroup.closure S = ⊤) (hsub : S ⊆ g • (N : Set G)) (hg : g ∈ N) :
-    N = ⊤ :=
-  eq_top_iff.mpr (hgen ▸ (Subgroup.closure_le N).mpr (smul_coe_set hg ▸ hsub))
 
 /-- Suppose `μ.positiveSingletons` generates `G` and lies in no coset of a proper normal subgroup.
 Then the multiplicative random walk driven by `μ` is aperiodic. -/
@@ -156,7 +147,7 @@ theorem isAperiodic_multiplicativeWalk_iff (μ : Measure G) [NeZero μ]
     have h1 : (1 : G) ∈ g ^ t • (N : Set G) := by
       by_contra hnot
       exact ht.ne' (measure_mono_null (Set.singleton_subset_iff.mpr hnot) (ae_iff.mp hae))
-    exact mem_of_mem_smul N.one_mem h1
+    exact Subgroup.mem_of_mem_of_mem_smul N.one_mem h1
   have hK0 : g ^ K ∈ N :=
     hmem_pow K (by simpa [multiplicativeWalk_pow_apply_singleton] using hK K le_rfl)
   have hK1 : g ^ (K + 1) ∈ N :=
@@ -165,7 +156,7 @@ theorem isAperiodic_multiplicativeWalk_iff (μ : Measure G) [NeZero μ]
   have hg : g ∈ N := by
     rw [show g = (g ^ K)⁻¹ * g ^ (K + 1) by rw [pow_succ]; group]
     exact N.mul_mem (N.inv_mem hK0) hK1
-  exact hne (eq_top_of_closure_eq_top_of_subset_smul_of_mem hgen hsub hg)
+  exact hne (Subgroup.eq_top_of_closure_eq_top_of_subset_smul_of_mem hgen hsub hg)
 
 end FiniteGroup
 
@@ -257,8 +248,9 @@ theorem tendsto_tvDist_mconvPow_of_apply_one_ne_zero (μ : Measure G)
     Tendsto (fun t ↦ tvDist (μ.mconvPow t) (Measure.uniformOfFinset Finset.univ) / 2)
       atTop (𝓝 0) :=
   (tendsto_tvDist_mconvPow_iff μ).mpr ⟨hgen, fun _ _ hne _ hsub ↦
-    hne (eq_top_of_closure_eq_top_of_subset_smul_of_mem hgen hsub
-      (mem_of_mem_smul (Subgroup.one_mem _) (hsub ((mem_positiveSingletons_iff μ 1).2 h1))))⟩
+    hne (Subgroup.eq_top_of_closure_eq_top_of_subset_smul_of_mem hgen hsub
+      (Subgroup.mem_of_mem_of_mem_smul (Subgroup.one_mem _)
+        (hsub ((mem_positiveSingletons_iff μ 1).2 h1))))⟩
 
 omit [MeasurableSingletonClass G] in
 /-- On the trivial group, `μ.mconvPow t` converges trivially to the uniform law. -/

@@ -129,9 +129,7 @@ theorem uniformOfFinset_univ_real_smul_coe_le_half {G : Type*} [Group G] [Fintyp
     [MeasurableSpace G] [MeasurableSingletonClass G] (K : Subgroup G) (hK : K ≠ ⊤) (g : G) :
     (Measure.uniformOfFinset (Finset.univ : Finset G)).real (g • (K : Set G)) ≤ 1 / 2 := by
   rw [measureReal_def, MeasureTheory.measure_smul _ g (K : Set G),
-    K.measure_eq_inv_index (Set.to_countable _).measurableSet,
-    ENNReal.toReal_inv, ENNReal.toReal_natCast, inv_eq_one_div]
-  have hidx : (2 : ℝ) ≤ K.index := by exact_mod_cast Subgroup.one_lt_index_of_ne_top hK
-  exact one_div_le_one_div_of_le (by norm_num) hidx
+    K.measure_eq_inv_index (Set.to_countable _).measurableSet]
+  simpa using inv_anti₀ (by norm_num) (by exact_mod_cast Subgroup.one_lt_index_of_ne_top hK)
 
 end Subgroup

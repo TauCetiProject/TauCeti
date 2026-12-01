@@ -25,8 +25,8 @@ convergence criterion `MeasureTheory.Measure.tendsto_tvDist_mconvPow_iff`:
 * `TauCeti.Probability.swapCycleFinThree`: the uniform distribution on `{(0 1), (0 1 2)}`. Its
   positive-mass singletons lie in the coset `(0 1) • H` of the subgroup
   `H = Subgroup.closure {(1 2)}`, which equals the non-normal proper point stabilizer
-  `MulAction.stabilizer (Equiv.Perm (Fin 3)) 0` (`closure_swap_one_two_eq_stabilizer_zero`), yet its
-  convolution powers still converge to the uniform law
+  `MulAction.stabilizer (Equiv.Perm (Fin 3)) 0` (`TauCeti.closure_swap_one_two_eq_stabilizer_zero`),
+  yet its convolution powers still converge to the uniform law
   (`tendsto_tvDist_mconvPow_swapCycleFinThree`), demonstrating that normality cannot be omitted
   from the coset condition.
 
@@ -45,15 +45,21 @@ open scoped ENNReal Pointwise
 
 namespace TauCeti.Probability
 
-/-- The subgroup `Subgroup.closure {(1 2)}` of `Equiv.Perm (Fin 3)` equals the point stabilizer of
-`0`, which is proper and not normal by `TauCeti.not_normal_stabilizer_perm_fin_three`. -/
-theorem closure_swap_one_two_eq_stabilizer_zero :
-    Subgroup.closure {Equiv.swap (1 : Fin 3) 2} =
-      MulAction.stabilizer (Equiv.Perm (Fin 3)) (0 : Fin 3) := by
-  simpa [Subgroup.zpowers_eq_closure] using
-    (TauCeti.stabilizer_perm_fin_three_eq_zpowers 0).symm
-
 section Measures
+
+private theorem card_transpositionsFinThree :
+    ({Equiv.swap (0 : Fin 3) 1, Equiv.swap 0 2, Equiv.swap 1 2} :
+      Finset (Equiv.Perm (Fin 3))).card = 3 := by
+  rw [Finset.card_insert_of_notMem (by decide), Finset.card_pair (by decide)]
+
+@[local simp]
+private theorem sign_fin_three_terms :
+    Equiv.Perm.sign (Equiv.swap (0 : Fin 3) 1) = -1 ∧
+      Equiv.Perm.sign (Equiv.swap (1 : Fin 3) 2) = -1 ∧
+      Equiv.Perm.sign (Equiv.swap (0 : Fin 3) 2) = -1 ∧
+      Equiv.Perm.sign (finRotate 3) = 1 ∧
+      Equiv.Perm.sign (finRotate 3)⁻¹ = 1 := by
+  decide
 
 /-- The uniform probability measure on the three transpositions of `Equiv.Perm (Fin 3)`. -/
 def transpositionFinThree : Measure (Equiv.Perm (Fin 3)) :=
@@ -62,11 +68,8 @@ def transpositionFinThree : Measure (Equiv.Perm (Fin 3)) :=
 instance isProbabilityMeasure_transpositionFinThree :
     IsProbabilityMeasure (transpositionFinThree : Measure (Equiv.Perm (Fin 3))) := by
   refine ⟨?_⟩
-  have hcard : ({Equiv.swap (0 : Fin 3) 1, Equiv.swap 0 2, Equiv.swap 1 2} :
-      Finset (Equiv.Perm (Fin 3))).card = 3 := by
-    rw [Finset.card_insert_of_notMem (by decide), Finset.card_pair (by decide)]
   rw [transpositionFinThree, Measure.uniformOfFinset_apply]
-  simp [hcard, ENNReal.div_self]
+  simp [card_transpositionsFinThree, ENNReal.div_self]
 
 /-- The real singleton mass of `transpositionFinThree` is `1 / 3` on `(0 1)`, `(0 2)`, and
 `(1 2)`, and `0` elsewhere. -/
@@ -74,10 +77,8 @@ theorem transpositionFinThree_real_singleton (σ : Equiv.Perm (Fin 3)) :
     transpositionFinThree.real {σ} =
       if σ = Equiv.swap 0 1 ∨ σ = Equiv.swap 0 2 ∨ σ = Equiv.swap 1 2 then (1 / 3 : ℝ)
       else 0 := by
-  have hcard : ({Equiv.swap (0 : Fin 3) 1, Equiv.swap 0 2, Equiv.swap 1 2} :
-      Finset (Equiv.Perm (Fin 3))).card = 3 := by
-    rw [Finset.card_insert_of_notMem (by decide), Finset.card_pair (by decide)]
-  rw [transpositionFinThree, measureReal_def, Measure.uniformOfFinset_apply_singleton, hcard]
+  rw [transpositionFinThree, measureReal_def, Measure.uniformOfFinset_apply_singleton,
+    card_transpositionsFinThree]
   simp only [Finset.mem_insert, Finset.mem_singleton]
   split_ifs <;> simp [ENNReal.toReal_inv, one_div]
 
@@ -104,11 +105,8 @@ theorem closure_positiveSingletons_transpositionFinThree_eq_top_and_subset_coset
       (Subgroup.subset_closure (by simp)) (Subgroup.subset_closure (by simp))
   · intro σ hσ
     refine ⟨(Equiv.swap (0 : Fin 3) 1)⁻¹ * σ, ?_, mul_inv_cancel_left _ σ⟩
-    rw [SetLike.mem_coe, Equiv.Perm.mem_alternatingGroup, map_mul, map_inv,
-      Equiv.Perm.sign_swap (by decide : (0 : Fin 3) ≠ 1)]
-    rcases hσ with rfl | rfl | rfl <;>
-      simp [Equiv.Perm.sign_swap (by decide : (0 : Fin 3) ≠ 2),
-        Equiv.Perm.sign_swap (by decide : (1 : Fin 3) ≠ 2)]
+    rw [SetLike.mem_coe, Equiv.Perm.mem_alternatingGroup, map_mul, map_inv]
+    rcases hσ with rfl | rfl | rfl <;> simp
 
 /-- At positive times `t`, the `t`-th convolution power of `transpositionFinThree` is uniform on
 the odd permutations for odd `t` and uniform on the even permutations for even `t`. -/
@@ -142,11 +140,11 @@ theorem transpositionFinThree_mconvPow_real_singleton {t : ℕ} (ht : 1 ≤ t)
         · exact absurd h1 (by decide)
         · exact zero_mul _
       rw [heven 1 (map_one _),
-        hodd (Equiv.swap 0 1) (Equiv.Perm.sign_swap (by decide)),
-        hodd (Equiv.swap 1 2) (Equiv.Perm.sign_swap (by decide)),
-        hodd (Equiv.swap 0 2) (Equiv.Perm.sign_swap (by decide)),
-        heven (finRotate 3) (by simp [sign_finRotate]),
-        heven (finRotate 3)⁻¹ (by simp [sign_finRotate])]
+        hodd (Equiv.swap 0 1) (by simp),
+        hodd (Equiv.swap 1 2) (by simp),
+        hodd (Equiv.swap 0 2) (by simp),
+        heven (finRotate 3) (by simp),
+        heven (finRotate 3)⁻¹ (by simp)]
       split_ifs <;> ring
 
 /-- At every positive time `t`, the transposition walk on `Equiv.Perm (Fin 3)` stays at normalized
@@ -162,24 +160,11 @@ theorem tvDist_mconvPow_transpositionFinThree_div_two {t : ℕ} (ht : 1 ≤ t) :
       Finset.card_univ, Fintype.card_perm]
     norm_num
   have h1ne : (1 : ℤˣ) ≠ -1 := by decide
-  have hs1 : Equiv.Perm.sign (1 : Equiv.Perm (Fin 3)) = 1 := map_one _
-  have hs01 : Equiv.Perm.sign (Equiv.swap (0 : Fin 3) 1) = -1 := Equiv.Perm.sign_swap (by decide)
-  have hs12 : Equiv.Perm.sign (Equiv.swap (1 : Fin 3) 2) = -1 := Equiv.Perm.sign_swap (by decide)
-  have hs02 : Equiv.Perm.sign (Equiv.swap (0 : Fin 3) 2) = -1 := Equiv.Perm.sign_swap (by decide)
-  have hsrot : Equiv.Perm.sign (finRotate 3) = 1 := by simp [sign_finRotate]
-  have hsrot_inv : Equiv.Perm.sign (finRotate 3)⁻¹ = 1 := by simp [sign_finRotate]
-  simp only [transpositionFinThree_mconvPow_real_singleton ht, hU, hs1, hs01, hs12, hs02,
-    hsrot, hsrot_inv]
-  rcases Nat.even_or_odd t with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · have hpow : ((-1 : ℤˣ) ^ (k + k)) = 1 := by
-      rw [← two_mul, pow_mul]
-      simp
-    simp only [hpow, h1ne.symm, ↓reduceIte]
+  simp only [transpositionFinThree_mconvPow_real_singleton ht, hU, map_one, sign_fin_three_terms]
+  rcases Nat.even_or_odd t with ht_even | ht_odd
+  · simp only [ht_even.neg_one_pow, h1ne.symm, ↓reduceIte]
     norm_num
-  · have hpow : ((-1 : ℤˣ) ^ (2 * k + 1)) = -1 := by
-      rw [pow_add, pow_mul]
-      simp
-    simp only [hpow, h1ne, ↓reduceIte]
+  · simp only [ht_odd.neg_one_pow, h1ne, ↓reduceIte]
     norm_num
 
 /-- The transposition walk on `Equiv.Perm (Fin 3)` does not converge to the uniform law. -/
@@ -221,7 +206,7 @@ theorem positiveSingletons_swapCycleFinThree :
   split_ifs with h <;> simp [h]
 
 /-- `swapCycleFinThree.positiveSingletons` lies in the coset `(0 1) • H` of the subgroup
-`H = Subgroup.closure {(1 2)}`; compare `closure_swap_one_two_eq_stabilizer_zero`,
+`H = Subgroup.closure {(1 2)}`; compare `TauCeti.closure_swap_one_two_eq_stabilizer_zero`,
 `TauCeti.not_normal_stabilizer_perm_fin_three`, and `tendsto_tvDist_mconvPow_swapCycleFinThree`. -/
 theorem positiveSingletons_swapCycleFinThree_subset_coset :
     swapCycleFinThree.positiveSingletons ⊆
