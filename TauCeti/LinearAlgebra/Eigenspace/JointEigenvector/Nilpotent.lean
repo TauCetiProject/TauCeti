@@ -26,6 +26,26 @@ public section
 
 open Module
 
+open MvPolynomial in
+/-- If each variable acts on a vector by a scalar, each polynomial acts on that vector by its
+value at those scalars. -/
+theorem MvPolynomial.algHom_apply_eq_aeval_smul_of_jointEigenvector
+    {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (ρ : MvPolynomial ι R →ₐ[R] End R M) {χ : ι → R} {v : M}
+    (hχ : ∀ i, ρ (X i) v = χ i • v) (P : MvPolynomial ι R) :
+    ρ P v = aeval χ P • v := by
+  induction P using MvPolynomial.induction_on with
+  | C c => simp [-algebraMap_eq, C_eq_algebraMap, Module.algebraMap_end_apply]
+  | add p q hp hq => simp [hp, hq, add_smul]
+  | mul_X p i hp => simp [hχ, hp, smul_smul, mul_comm]
+
+private theorem eq_zero_of_pow_eq_zero_of_apply_eq_smul
+    {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] [IsTorsionFree R M]
+    {f : End R M} {n : ℕ} {c : R} {v : M} (hf : f ^ n = 0) (hv : v ≠ 0) (h : f v = c • v) :
+    c = 0 :=
+  (End.HasEigenvalue.isNilpotent_of_isNilpotent ⟨n, hf⟩
+    (End.hasEigenvalue_of_hasEigenvector ⟨End.mem_eigenspace_iff.mpr h, hv⟩)).eq_zero
+
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
 /-- A commuting endomorphism that kills all joint eigenvectors of a commuting triangularizable
@@ -54,8 +74,7 @@ theorem AlgHom.pow_finrank_eq_zero_iff_forall_apply_eq_zero_of_jointEigenvector
       (∃ v : V, v ≠ 0 ∧ ∀ b, ρ b v = χ b • v) → χ a = 0 := by
   constructor
   · rintro hp χ ⟨v, hv, hχ⟩
-    exact (End.HasEigenvalue.isNilpotent_of_isNilpotent ⟨_, hp⟩
-      (End.hasEigenvalue_of_hasEigenvector ⟨End.mem_eigenspace_iff.mpr (hχ a), hv⟩)).eq_zero
+    exact eq_zero_of_pow_eq_zero_of_apply_eq_smul hp hv (hχ a)
   · intro h
     apply TauCeti.pow_finrank_eq_zero_of_forall_jointEigenvector_apply_eq_zero (A := fun b ↦ ρ b)
       (fun i j _ ↦ (Commute.all i j).map ρ) htri
@@ -74,22 +93,13 @@ theorem MvPolynomial.pow_finrank_eq_zero_iff_forall_aeval_eq_zero_of_jointEigenv
     (htri : ∀ i, ⨆ μ : K, (ρ (X i)).maxGenEigenspace μ = ⊤) (P : MvPolynomial ι K) :
     ρ P ^ finrank K V = 0 ↔ ∀ χ : ι → K,
       (∃ v : V, v ≠ 0 ∧ ∀ i, ρ (X i) v = χ i • v) → aeval χ P = 0 := by
-  have hpoly (χ : ι → K) (v : V) (hχ : ∀ i, ρ (X i) v = χ i • v) (Q : MvPolynomial ι K) :
-      ρ Q v = aeval χ Q • v := by
-    induction Q using MvPolynomial.induction_on with
-    | C c =>
-      rw [aeval_C, C_eq_algebraMap, ρ.commutes, Module.algebraMap_end_apply,
-        Algebra.algebraMap_self, RingHom.id_apply]
-    | add p q hp hq => simp [hp, hq, add_smul]
-    | mul_X p i hp => simp [hχ, hp, smul_smul, mul_comm]
   constructor
   · rintro hp χ ⟨v, hv, hχ⟩
-    exact (End.HasEigenvalue.isNilpotent_of_isNilpotent ⟨_, hp⟩
-      (End.hasEigenvalue_of_hasEigenvector
-        ⟨End.mem_eigenspace_iff.mpr (hpoly χ v hχ P), hv⟩)).eq_zero
+    exact eq_zero_of_pow_eq_zero_of_apply_eq_smul hp hv
+      (algHom_apply_eq_aeval_smul_of_jointEigenvector ρ hχ P)
   · intro h
     apply TauCeti.pow_finrank_eq_zero_of_forall_jointEigenvector_apply_eq_zero
       (A := fun i ↦ ρ (X i)) (fun i j _ ↦ (Commute.all (X i) (X j)).map ρ) htri
       (fun i ↦ (Commute.all P (X i)).map ρ)
     intro χ v hv hχ
-    rw [hpoly χ v hχ, h χ ⟨v, hv, hχ⟩, zero_smul]
+    rw [algHom_apply_eq_aeval_smul_of_jointEigenvector ρ hχ, h χ ⟨v, hv, hχ⟩, zero_smul]
