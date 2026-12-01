@@ -47,7 +47,9 @@ In degree zero, a cochain is a function `X → M`, locally zero only when it is 
 coboundary `(x₀, x₁) ↦ ψ(x₁) - ψ(x₀)` is locally zero exactly when `ψ` is locally constant. So
 `H⁰(X; M)` is the module of locally constant functions `X → M`
 (`TauCeti.AlexanderSpanier.cohomologyZeroIso`), naturally in `X`
-(`TauCeti.AlexanderSpanier.cohomologyMap_zero_comp_cohomologyZeroIso_hom`). Locally constant
+(`TauCeti.AlexanderSpanier.cohomologyMap_zero_comp_cohomologyZeroIso_hom`, and
+`TauCeti.AlexanderSpanier.cohomologyMap_cohomologyZeroIso_inv_apply` for the class of a locally
+constant function). Locally constant
 functions are constant on connected components, whereas the degree-zero singular cohomology
 consists of the functions constant on path components.
 
@@ -392,6 +394,14 @@ lemma cohomologyMap_comp_apply (f : C(Y, X)) (g : C(Z, Y)) (n : ℕ) (c : cohomo
       (cohomologyMap R M g n).hom ((cohomologyMap R M f n).hom c) := by
   rw [cohomologyMap_comp, ConcreteCategory.comp_apply]
 
+variable {R M} in
+/-- Pullback along a continuous map `f : Y → X` with a continuous right inverse `g` is injective in
+cohomology: pulling back along `g` recovers every class of `H^n(X; M)`. -/
+theorem injective_cohomologyMap_of_comp_eq_id {f : C(Y, X)} {g : C(X, Y)}
+    (h : f.comp g = ContinuousMap.id X) (n : ℕ) : Function.Injective (cohomologyMap R M f n).hom :=
+  Function.LeftInverse.injective (g := (cohomologyMap R M g n).hom) fun c ↦ by
+    rw [← cohomologyMap_comp_apply, h, cohomologyMap_id, ConcreteCategory.id_apply]
+
 /-- A class of `H^n(X; M)` that restricts to zero on a subspace `U` restricts to zero on every
 subspace `N ⊆ U`. -/
 theorem cohomologyMap_subtypeVal_apply_eq_zero_of_subset {N U : Set X} (hNU : N ⊆ U) {n : ℕ}
@@ -404,15 +414,10 @@ theorem cohomologyMap_subtypeVal_apply_eq_zero_of_subset {N U : Set X} (hNU : N 
 `Set.univ` exactly when it is zero. -/
 @[simp]
 theorem cohomologyMap_subtypeVal_univ_apply_eq_zero_iff {n : ℕ} {c : cohomology R X M n} :
-    (cohomologyMap R M (ContinuousMap.subtypeVal (Set.univ : Set X)) n).hom c = 0 ↔ c = 0 := by
-  refine ⟨fun hc ↦ ?_, fun hc ↦ by rw [hc, map_zero]⟩
+    (cohomologyMap R M (ContinuousMap.subtypeVal (Set.univ : Set X)) n).hom c = 0 ↔ c = 0 :=
   -- The inclusion of `Set.univ` has the continuous inverse `(Homeomorph.Set.univ X).symm`.
-  let e : C(X, (Set.univ : Set X)) := (Homeomorph.Set.univ X).symm
-  have hid : (ContinuousMap.subtypeVal Set.univ).comp e = ContinuousMap.id X :=
-    ContinuousMap.ext fun _ ↦ rfl
-  have hc' := congrArg (cohomologyMap R M e n).hom hc
-  rwa [← cohomologyMap_comp_apply, hid, cohomologyMap_id, map_zero, ConcreteCategory.id_apply]
-    at hc'
+  map_eq_zero_iff _ (injective_cohomologyMap_of_comp_eq_id
+    (g := (Homeomorph.Set.univ X).symm) (ContinuousMap.ext fun _ ↦ rfl) n)
 
 variable {R M} in
 /-- If the cocycle `z` is represented by `φ`, then its pullback along `f` is represented by
@@ -573,6 +578,20 @@ lemma cohomologyMap_zero_comp_cohomologyZeroIso_hom {Y : Type u} [TopologicalSpa
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
   simp only [cohomologyZeroIso_inv, Category.assoc, HomologicalComplex.homologyπ_naturality,
     reassoc_of% h]
+
+variable {R X M} in
+/-- Pulling back along a continuous map `f` the class in `H⁰(X; M)` of a locally constant function
+`ψ` gives the class of `ψ ∘ f`. -/
+@[simp]
+lemma cohomologyMap_cohomologyZeroIso_inv_apply {Y : Type u} [TopologicalSpace Y] (f : C(Y, X))
+    (ψ : LocallyConstant X M) :
+    (cohomologyMap R M f 0).hom ((cohomologyZeroIso R X M).inv.hom ψ) =
+      (cohomologyZeroIso R Y M).inv.hom (ψ.comap f) := by
+  apply (ModuleCat.mono_iff_injective (cohomologyZeroIso R Y M).hom).1 inferInstance
+  rw [← ConcreteCategory.comp_apply, cohomologyMap_zero_comp_cohomologyZeroIso_hom,
+    ConcreteCategory.comp_apply, Iso.inv_hom_id_apply, Iso.inv_hom_id_apply, ModuleCat.ofHom_apply]
+  ext x
+  rw [LocallyConstant.comapₗ_apply_apply, LocallyConstant.coe_comap_apply]
 
 end DegreeZero
 

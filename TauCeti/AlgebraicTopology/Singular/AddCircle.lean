@@ -22,20 +22,22 @@ homology of `AddCircle p`. For every period `p`, a loop winding `n` times repres
 this class. Reduction from a circle of length `k * p` to one of length `p` therefore multiplies
 the circuit class by `k`. This keeps track of traversal multiplicity when closed curves are
 parametrized by circles of different lengths. Likewise, the map `θ ↦ n • θ` of a circle
-multiplies the circuit class by `n`, and the rescaling homeomorphism between circles of
-nonzero periods `p` and `q` sends one circuit class to the other. Rotations of a circle are
-homotopic to the identity, so they act trivially on its singular homology; in particular the
-circuit class does not depend on the starting point of the circuit.
+multiplies the circuit class by `n`, so negation reverses it, and the rescaling homeomorphism
+between circles of nonzero periods `p` and `q` sends one circuit class to the other. Rotations of
+a circle are homotopic to the identity, so they act trivially on its singular homology; in
+particular the circuit class does not depend on the starting point of the circuit.
 
 For `p > 0` the circuit class generates `H₁(ℝ / pℤ; ℤ) ≅ ℤ`: the Hurewicz map and the winding
 number of loops give an equivalence `AddCircle.firstHomologyAddEquiv p` sending the circuit class to
 `1`, so every class is its winding number times the circuit class
-(`AddCircle.eq_firstHomologyAddEquiv_zsmul_fundamentalClass`).
+(`AddCircle.eq_firstHomologyAddEquiv_zsmul_fundamentalClass`), and every surjective additive map
+`H₁(ℝ / pℤ; ℤ) → ℤ` sends it to `±1` (`AddCircle.isUnit_apply_fundamentalClass`).
 
 We use Mathlib's `AddCircle.zsmulLoop` and winding-number isomorphism, and the degree-one
 Hurewicz map. The homological convention is the class of the loop itself. The ordered cross
 product of two circuit classes gives the class of a product of period quotients; for positive
-periods this is the positively oriented parameter torus.
+periods this is the positively oriented parameter torus. Reversing its first circle negates it
+(`TauCeti.singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass`).
 
 The circuit class is the class of the singular `1`-simplex of the circuit
 (`AddCircle.circuitSimplex`, `AddCircle.fundamentalClass_eq_homologyπ`). The class of the
@@ -213,6 +215,16 @@ theorem singularHomologyMap_zsmul_fundamentalClass (n : ℤ) :
   rw [Path.map_coe, Function.comp_apply, zsmulLoop_apply, zsmulLoop_apply]
   simp
 
+/-- Negation of a circle reverses its circuit class. -/
+@[simp]
+theorem singularHomologyMap_neg_fundamentalClass :
+    ContinuousMap.singularHomologyMap ℤ 1 (Homeomorph.neg (AddCircle p) : C(_, _))
+      (fundamentalClass p) = -fundamentalClass p := by
+  have h : (Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)) =
+      ⟨fun θ ↦ (-1 : ℤ) • θ, continuous_zsmul (-1)⟩ :=
+    ContinuousMap.ext fun θ ↦ (neg_one_zsmul θ).symm
+  rw [h, singularHomologyMap_zsmul_fundamentalClass, neg_one_zsmul]
+
 /-- The rescaling homeomorphism `ℝ / pℤ ≃ ℝ / qℤ`, `[t] ↦ [t q / p]`, sends the circuit class of
 `AddCircle p` to that of `AddCircle q`. -/
 @[simp]
@@ -264,6 +276,16 @@ theorem eq_firstHomologyAddEquiv_zsmul_fundamentalClass
     c = firstHomologyAddEquiv p c • fundamentalClass p := by
   rw [← firstHomologyAddEquiv_symm_apply, AddEquiv.symm_apply_apply]
 
+/-- **A surjective additive map `H₁(ℝ / pℤ; ℤ) → ℤ` sends the circuit class to `±1`**: the circuit
+class generates, so its image generates `ℤ`. -/
+theorem isUnit_apply_fundamentalClass {F : Type*}
+    [FunLike F (((singularChains ℤ).obj (TopCat.of (AddCircle p))).homology 1) ℤ]
+    [AddMonoidHomClass F (((singularChains ℤ).obj (TopCat.of (AddCircle p))).homology 1) ℤ]
+    (f : F) (hf : Function.Surjective f) : IsUnit (f (fundamentalClass p)) := by
+  obtain ⟨c, hc⟩ := hf 1
+  rw [eq_firstHomologyAddEquiv_zsmul_fundamentalClass p c, map_zsmul, smul_eq_mul] at hc
+  exact IsUnit.of_mul_eq_one_right _ hc
+
 end WindingNumber
 
 end AddCircle
@@ -282,6 +304,23 @@ theorem addCircleProdFundamentalClass_def (p q : ℝ) :
     addCircleProdFundamentalClass p q =
       TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle p)) (TopCat.of (AddCircle q))
         1 1 2 rfl (AddCircle.fundamentalClass p) (AddCircle.fundamentalClass q) := (rfl)
+
+/-- **Reversing the first circle of the parameter torus negates its class**: the map
+`(θ, η) ↦ (-θ, η)` of `AddCircle p × AddCircle q` sends the class of the parameter torus to its
+negative. -/
+@[simp]
+theorem singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass (p q : ℝ) :
+    ContinuousMap.singularHomologyMap ℤ 2
+        ((Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)).prodMap
+          (ContinuousMap.id (AddCircle q)))
+        (addCircleProdFundamentalClass p q) = -addCircleProdFundamentalClass p q := by
+  have h := TopCat.singularHomologyCrossBilinear_naturality ℤ
+    (TopCat.ofHom (Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)))
+    (𝟙 (TopCat.of (AddCircle q))) 1 1 2
+    rfl (AddCircle.fundamentalClass p) (AddCircle.fundamentalClass q)
+  rw [TopCat.hom_ofHom, TopCat.hom_id, AddCircle.singularHomologyMap_neg_fundamentalClass,
+    ContinuousMap.singularHomologyMap_id, map_neg, LinearMap.neg_apply] at h
+  rw [addCircleProdFundamentalClass_def, h]
 
 /-- The shuffle product of the circuit simplices of `AddCircle p` and `AddCircle q` is a cycle of
 the torus `AddCircle p × AddCircle q`. -/
