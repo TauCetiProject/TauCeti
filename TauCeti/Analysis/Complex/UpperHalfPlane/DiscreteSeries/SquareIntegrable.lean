@@ -21,8 +21,11 @@ stabilizer of `i`), the matrix coefficient `g ↦ ⟪K_i, π_n(g) u⟫` is squar
 
 `∫ |⟪K_i, π_n(g) u⟫|² dg = ‖u‖²`
 
-for every `u ∈ A²_n` (`TauCeti.eLpNorm_inner_discreteSeriesKernelI`). So `π_n` is
-square integrable, and the coefficient map `u ↦ ⟪K_i, π_n(·) u⟫` is an isometry into `L²`.
+for every `u ∈ A²_n` (`TauCeti.eLpNorm_inner_discreteSeriesKernelI`). So the matrix
+coefficients of `π_n` against `K_i` are square integrable, and the coefficient map
+`u ↦ ⟪K_i, π_n(·) u⟫` is an isometry into `L²`. For `n ≤ 1` the space `A²_n` is zero, so the
+statement is empty there; nonvanishing of `A²_n` and irreducibility of `π_n` for `n ≥ 2`, and
+square integrability of the general coefficients `⟪v, π_n(·) u⟫`, are not proved here.
 
 The proof is a change of variables. Since `Im(g • i) = |j(g, i)| ^ (-2)`, the value
 `(π_n(g⁻¹) u)(i) = j(g, i) ^ (-n) u(g • i)` satisfies
@@ -82,12 +85,18 @@ theorem lintegral_enorm_discreteSeriesFun_inv_I_sq {f : ℂ → ℂ}
 def discreteSeriesKernelI (n : ℕ) : discreteSeriesSpace n :=
   RKHS.kerFun (discreteSeriesSpace n) ⟨Complex.I, mem_upperHalfPlaneOpens.2 (by simp)⟩ 1
 
+/-- Unfolding lemma for `TauCeti.discreteSeriesKernelI`. -/
+theorem discreteSeriesKernelI_def (n : ℕ) :
+    discreteSeriesKernelI n =
+      RKHS.kerFun (discreteSeriesSpace n) ⟨Complex.I, mem_upperHalfPlaneOpens.2 (by simp)⟩ 1 :=
+  (rfl)
+
 /-- The reproducing property of `K_i`: `⟪K_i, u⟫ = u(i)`. -/
 theorem inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
     ⟪discreteSeriesKernelI n, u⟫_ℂ = WeightedBergmanSpace.representative u Complex.I :=
   WeightedBergmanSpace.kerFun_one_inner _ u
 
-/-- **Square integrability of the holomorphic discrete series**, integral form: for the kernel
+/-- **Square integrability of the `K_i` matrix coefficients**, integral form: for the kernel
 vector `K_i` of the point `i`, `∫ |⟪K_i, π_n(g) u⟫|² dg = ∫ |u|² y ^ (n - 2) dx dy`. -/
 theorem lintegral_enorm_inner_discreteSeriesKernelI_sq (u : discreteSeriesSpace n) :
     ∫⁻ g : SL(2, ℝ),
@@ -125,10 +134,11 @@ private theorem continuous_inner_discreteSeriesKernelI (u : discreteSeriesSpace 
     |>.comp_continuous (UpperHalfPlane.continuous_coe.comp hsmul)
       fun g ↦ (g⁻¹ • UpperHalfPlane.I).im_pos
 
-/-- **Square integrability of the holomorphic discrete series**: for the kernel vector `K_i` of the
+/-- **Square integrability of the `K_i` matrix coefficients**: for the kernel vector `K_i` of the
 point `i`, the matrix coefficient `g ↦ ⟪K_i, π_n(g) u⟫` has `L²` norm `‖u‖` for the Haar measure of
 `SL(2, ℝ)` normalized by the hyperbolic area of `ℍ` and mass one on the stabilizer of `i`. So the
-coefficient map `u ↦ ⟪K_i, π_n(·) u⟫` is an isometry of `A²_n` into `L²(SL(2, ℝ))`. -/
+coefficient map `u ↦ ⟪K_i, π_n(·) u⟫` is an isometry of `A²_n` into `L²(SL(2, ℝ))`; this is
+trivial when `A²_n = 0`, and nonvanishing of `A²_n` is not proved here. -/
 theorem eLpNorm_inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
     eLpNorm (fun g : SL(2, ℝ) ↦
         ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ) 2
@@ -136,9 +146,8 @@ theorem eLpNorm_inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
     (continuous_inner_discreteSeriesKernelI u).aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
-  rw [lintegral_enorm_inner_discreteSeriesKernelI_sq, ← Submodule.norm_coe,
-    Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _),
-    eLpNorm_congr_ae (WeightedBergmanSpace.coeFn_ae_eq_representative u),
+  rw [lintegral_enorm_inner_discreteSeriesKernelI_sq,
+    ← WeightedBergmanSpace.eLpNorm_representative,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
       (aestronglyMeasurable_upperHalfPlaneWeightedMeasure
         (WeightedBergmanSpace.differentiableOn_representative_upperHalfPlane u).continuousOn)]
