@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.HiddenMarkovModel.Forward
+public import TauCeti.Probability.HiddenMarkovModel.RecordLaw
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import Mathlib.Tactic.NormNum
 
@@ -52,5 +52,46 @@ theorem forward_likelihood_two_state :
   norm_num [HMM.likelihood_eq_tsum_forward, HMM.forward_succ, tsum_fintype, Fin.sum_univ_two,
     model, obs,
     fair, noisy, PMF.ofFintype_apply, ← ENNReal.ofReal_mul, ← ENNReal.ofReal_add]
+
+open MeasureTheory
+
+private instance : SigmaFinite model.ref := by
+  rw [model, HMM.ofPMF_ref]
+  infer_instance
+
+/-- In the noisy example the all-zero hidden record and observed (0,0,1) have mass 81/2048.
+Summing out the hidden record gives observed mass 15/128. -/
+theorem finiteRecordLaw_two_state :
+    model.finiteRecordLaw 2 ({fun _ : Fin 3 ↦ (0 : Fin 2)} ×ˢ {fun i : Fin 3 ↦ obs i}) =
+      ENNReal.ofReal (81 / 2048) ∧
+    (model.finiteRecordLaw 2).map Prod.snd {fun i : Fin 3 ↦ obs i} =
+      ENNReal.ofReal (15 / 128) := by
+  constructor
+  · rw [HMM.finiteRecordLaw_singleton_prod _ _ (measurableSet_singleton _), lintegral_singleton]
+    norm_num [HMM.jointDensity_succ, model, obs, fair, noisy, PMF.ofFintype_apply, Fin.clamp,
+      ← ENNReal.ofReal_mul]
+  · rw [HMM.finiteRecordLaw_map_snd, withDensity_apply _ (measurableSet_singleton _),
+      lintegral_singleton]
+    norm_num [HMM.likelihood_eq_tsum_forward, HMM.forward_succ, tsum_fintype, Fin.sum_univ_two,
+      model, obs, fair, noisy, PMF.ofFintype_apply, Fin.clamp, ← ENNReal.ofReal_mul,
+      ← ENNReal.ofReal_add]
+
+/-- A deterministic model that always starts at zero and reports its unchanged state. -/
+def frozen := HMM.ofPMF (PMF.pure (0 : Fin 2)) PMF.pure PMF.pure
+
+private instance : SigmaFinite frozen.ref := by
+  rw [frozen, HMM.ofPMF_ref]
+  infer_instance
+
+/-- At time zero an impossible emission has zero mass. A later hidden-state change has
+zero mass even when all observations match their hidden states. -/
+theorem finiteRecordLaw_zero_cases :
+    frozen.finiteRecordLaw 0 ({fun _ : Fin 1 ↦ (0 : Fin 2)} ×ˢ {fun _ : Fin 1 ↦ (1 : Fin 2)}) =
+      0 ∧
+    frozen.finiteRecordLaw 1 ({(id : Fin 2 → Fin 2)} ×ˢ {(id : Fin 2 → Fin 2)}) = 0 := by
+  constructor <;>
+    rw [HMM.finiteRecordLaw_singleton_prod _ _ (measurableSet_singleton _), lintegral_singleton]
+  · simp [frozen, PMF.pure_apply]
+  · norm_num [HMM.jointDensity_succ, frozen, PMF.pure_apply, Fin.clamp]
 
 end TauCeti.Examples.HMMForward
