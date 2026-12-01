@@ -117,8 +117,8 @@ theorem residueExt1Equiv_mk (r : R) :
     letI := IsLocalRing.isNoetherianRing_of_mul_self_eq_zero hm hε
     residueExt1Equiv hm hε hε₀ (Ideal.Quotient.mk _ r) =
       r • Ext1.mk (residueExtension hm hε hε₀) := by
-  have hr : Ideal.Quotient.mk (maximalIdeal R) r = r • (1 : R ⧸ maximalIdeal R) := by
-    rw [Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq]
+  have hr : Ideal.Quotient.mk (maximalIdeal R) r = r • (1 : R ⧸ maximalIdeal R) :=
+    Ideal.Quotient.algebraMap_eq (maximalIdeal R) ▸ Algebra.algebraMap_eq_smul_one r
   rw [hr, map_smul, residueExt1Equiv_one]
 
 /-- A scalar kills the class of the residue sequence exactly when it lies in the maximal

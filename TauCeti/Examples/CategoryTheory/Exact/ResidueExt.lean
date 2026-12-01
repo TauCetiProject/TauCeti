@@ -32,38 +32,50 @@ namespace TauCeti
 
 open CategoryTheory ExactStructure _root_.IsLocalRing
 
+/-- In `ℤ/p²ℤ` for prime `p`, the generator `p` of the maximal ideal is nonzero of square zero. -/
+private theorem natCast_mul_self_eq_zero_and_ne_zero (p : ℕ) [Fact p.Prime] :
+    (p : ZMod (p ^ 2)) * p = 0 ∧ (p : ZMod (p ^ 2)) ≠ 0 :=
+  ⟨by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl,
+    ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two⟩
+
+/-- The residue sequence `0 ⟶ ℤ/pℤ ⟶ ℤ/p²ℤ ⟶ ℤ/pℤ ⟶ 0` of `ℤ/p²ℤ`, with inflation multiplication by
+`p`, as a Yoneda extension. -/
+noncomputable def zmodResidueExtension (p : ℕ) [Fact p.Prime] :
+    (ExactStructure.abelian (FGModuleCat (ZMod (p ^ 2)))).Extension
+      (residueFG (ZMod (p ^ 2))) (residueFG (ZMod (p ^ 2))) :=
+  residueExtension (ZMod.maximalIdeal_prime_pow_eq_span p 2)
+    (natCast_mul_self_eq_zero_and_ne_zero p).1 (natCast_mul_self_eq_zero_and_ne_zero p).2
+
+/-- Reduction modulo `p` identifies the residue field of `ℤ/p²ℤ` with `ℤ/pℤ`. -/
+private noncomputable def zmodResidueFieldEquiv (p : ℕ) [Fact p.Prime] :=
+  (residueFieldAlgEquivOfSurjective
+    (ψ := (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)).toIntAlgHom)
+    (ZMod.castHom_surjective (dvd_pow_self p two_ne_zero))).symm
+
 /-- For prime `p`, the Yoneda self-extension group of the residue field of `ℤ/p²ℤ` is additively
 isomorphic to `ℤ/pℤ`. -/
 noncomputable def zmodResidueExt1AddEquiv (p : ℕ) [Fact p.Prime] :
     ZMod p ≃+ (ExactStructure.abelian (FGModuleCat (ZMod (p ^ 2)))).Ext1
       (residueFG (ZMod (p ^ 2))) (residueFG (ZMod (p ^ 2))) :=
-  (residueFieldAlgEquivOfSurjective
-      (ψ := (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)).toIntAlgHom)
-      (ZMod.castHom_surjective (dvd_pow_self p two_ne_zero))).symm.toAddEquiv.trans
+  (zmodResidueFieldEquiv p).toAddEquiv.trans
     (residueExt1Equiv (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
-      (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)).toAddEquiv
+      (natCast_mul_self_eq_zero_and_ne_zero p).1
+      (natCast_mul_self_eq_zero_and_ne_zero p).2).toAddEquiv
 
 /-- The image of `1` is the class of the almost-split residue sequence. -/
 @[simp]
 theorem zmodResidueExt1AddEquiv_one (p : ℕ) [Fact p.Prime] :
-    zmodResidueExt1AddEquiv p 1 = Ext1.mk (residueExtension
-      (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
-      (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)) :=
-  (congrArg (residueExt1Equiv _ _ _) (map_one (residueFieldAlgEquivOfSurjective
-    (ψ := (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)).toIntAlgHom)
-    (ZMod.castHom_surjective (dvd_pow_self p two_ne_zero))).symm)).trans
+    zmodResidueExt1AddEquiv p 1 = Ext1.mk (zmodResidueExtension p) := by
+  -- The composite passes through `IsLocalRing.ResidueField`, which is `R ⧸ 𝔪` only by
+  -- definition, so `AddEquiv.trans_apply` does not match; apply the two factors directly.
+  exact (congrArg (residueExt1Equiv _ _ _) (map_one (zmodResidueFieldEquiv p))).trans
     (residueExt1Equiv_one _ _ _)
 
 /-- The image of the class of a natural number `n` is `n` times the class of the almost-split
 residue sequence. -/
 @[simp]
 theorem zmodResidueExt1AddEquiv_natCast (p : ℕ) [Fact p.Prime] (n : ℕ) :
-    zmodResidueExt1AddEquiv p n = n • Ext1.mk (residueExtension
-      (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
-      (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)) := by
+    zmodResidueExt1AddEquiv p n = n • Ext1.mk (zmodResidueExtension p) := by
   rw [← nsmul_one, map_nsmul, zmodResidueExt1AddEquiv_one]
 
 end TauCeti
