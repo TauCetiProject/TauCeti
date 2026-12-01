@@ -70,9 +70,9 @@ theorem exists_forall_strongDual_apply_eq_integral_of_surjective_inclusionInDoub
   -- Dunford's lemma: `x' ↦ ∫ s, x' (f s) ∂μ` is a bounded functional on `X⋆`, which reflexivity
   -- represents by a vector of `X`.
   obtain ⟨A, hA⟩ := ContinuousLinearMap.exists_apply_eq_integral
-    (F := fun s ↦ inclusionInDoubleDual 𝕜 X (f s)) hf
+    (F := fun s ↦ inclusionInDoubleDual 𝕜 X (f s)) fun x' ↦ by simpa only [dual_def] using hf x'
   obtain ⟨x, rfl⟩ := hX A
-  exact ⟨x, hA⟩
+  exact ⟨x, fun x' ↦ by simpa only [dual_def] using hA x'⟩
 
 /-- **Pettis integrability in reflexive spaces.** If `X` is reflexive, every function
 `f : S → X` whose scalar tests `s ↦ x' (f s)` are all integrable has a weak set integral in `X`
