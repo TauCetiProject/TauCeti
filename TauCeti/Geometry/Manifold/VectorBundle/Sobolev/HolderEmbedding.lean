@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Inclusion
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Embedding
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Analysis.Holder.CompLinear
+import TauCeti.Analysis.Holder.LocalSpace
 import TauCeti.Analysis.Sobolev.Morrey.Exponent
 import TauCeti.Analysis.Sobolev.Wkp.InteriorMorrey
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
@@ -75,9 +76,11 @@ interior Morrey embedding of every order
 (`TauCeti.Wkp.contDiffOn_preciseRepresentative`,
 `TauCeti.Wkp.exists_holderOnWith_iteratedFDeriv_preciseRepresentative_of_isCompact`). Combined with
 the basis vectors they give the reading of the continuous representative, which is therefore of
-class `C^{j,1-n/q}` on a ball around each point, and `C^{j,α}` regularity is local: every point
-of the compact closure of a chart image of another atlas is covered, after a smooth change of chart
-and frame, by such a ball (`TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_exists_opens`).
+class `C^{j,1-n/q}` on an open neighbourhood of each point
+(`TauCeti.CkHolderSpaceLoc.ofContDiffOn`), and `C^{j,α}` regularity is local: every point of the
+compact closure of a chart image of another atlas is covered, after a smooth change of chart and
+frame, by such a neighbourhood
+(`TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_exists_opens`).
 In dimension `0` every section is of class `C^{j,β}`
 (`TauCeti.FiniteBundleAtlas.memHolderSection_of_subsingleton`).
 The operator into `C^{j,α}(V)` is bounded by the closed graph theorem: the readings at a point of
@@ -345,38 +348,26 @@ theorem memHolderSection_toSection_of_finrank_lt (hp : (finrank ℝ E : ℝ≥0�
     ((ENNReal.toNNReal_mono ENNReal.one_ne_top tsub_le_self).trans_eq ENNReal.toNNReal_one)
     (by simp) fun x ↦ ?_
   obtain ⟨i, hi⟩ := A.exists_mem_dom x
-  obtain ⟨r, hr, hri⟩ := Metric.isOpen_iff.1 (A.image i).isOpen _ (A.mem_image.2 ⟨x, hi, rfl⟩)
-  -- On the ball `U` of radius `r / 2`, whose closure lies in the chart image, the reading is the
-  -- combination `g` of the precise representatives of the components of `w`.
-  set c := A.chart i x
-  have hK : Metric.closedBall c (r / 2) ⊆ A.image i :=
-    (Metric.closedBall_subset_ball (half_lt_self hr)).trans hri
-  let U : TopologicalSpace.Opens E := ⟨Metric.ball c (r / 2), Metric.isOpen_ball⟩
-  have hUK : (U : Set E) ⊆ Metric.closedBall c (r / 2) := Metric.ball_subset_closedBall
+  -- On the chart image, the reading is the combination `g` of the precise representatives of the
+  -- components of `w`, which is `C^{k,α}` on a neighbourhood of every compact subset.
   set G : Fin (finrank ℝ F) → E → ℝ := fun l ↦ preciseRepresentative μ
     (Wkp.value (k + 1) ((w : A.sectionChartData.SobolevData μ p (k + 1)) i l))
   have hG (l : Fin (finrank ℝ F)) : ContDiffOn ℝ k (G l) (A.image i) :=
     Wkp.contDiffOn_preciseRepresentative hp k _
   set g : E → F := fun y ↦ ∑ l, G l y • finBasis ℝ F l
   have hg : ContDiffOn ℝ k g (A.image i) := ContDiffOn.sum fun l _ ↦ (hG l).smul contDiffOn_const
-  choose C hC using fun l ↦
-    Wkp.exists_holderOnWith_iteratedFDeriv_preciseRepresentative_of_isCompact hp k
-      ((w : A.sectionChartData.SobolevData μ p (k + 1)) i l) (isCompact_closedBall c (r / 2)) hK
-  have hH := holderOnWith_iteratedFDeriv_sum_comp_left
-    (fun l ↦ ContinuousLinearMap.toSpanSingleton ℝ (finBasis ℝ F l))
-    (fun l z hz ↦ (hG l).contDiffAt ((A.image i).isOpen.mem_nhds (hK hz))) hC
-  simp only [ContinuousLinearMap.toSpanSingleton_apply] at hH
-  -- The derivatives of `g` through order `k` are continuous, hence bounded on the closed ball.
-  have hbdd (m : ℕ) (hm : m ≤ k) : ∃ C, ∀ y : U, ‖iteratedFDeriv ℝ m g y‖ ≤ C := by
-    obtain ⟨C, hC⟩ := (isCompact_closedBall c (r / 2)).exists_bound_of_continuousOn
-      ((ContinuousOn.continuousOn_iteratedFDeriv hg (A.image i).isOpen
-        (by exact_mod_cast hm)).mono hK)
-    exact ⟨C, fun y ↦ hC y (hUK y.property)⟩
-  refine ⟨i, hi, U, Metric.mem_ball_self (half_pos hr),
-    CkHolderSpaceOn.ofContDiffOn g (hg.mono (hUK.trans hK)) hbdd
-      ⟨_, fun y z ↦ (hH.mono hUK) y y.property z z.property⟩, fun y ↦ ?_⟩
-  exact (CkHolderSpaceOn.ofContDiffOn_apply _ _ _ _ y).trans
-    (eqOn_coord_toSection_sum_preciseRepresentative hp k w i (hK (hUK y.property))).symm
+  obtain ⟨U, hxU, hU, f, hf⟩ := (CkHolderSpaceLoc.ofContDiffOn
+    (α := ((1 : ℝ≥0∞) - finrank ℝ E / p).toNNReal) g hg fun K hKi hK ↦ by
+      choose C hC using fun l ↦
+        Wkp.exists_holderOnWith_iteratedFDeriv_preciseRepresentative_of_isCompact hp k
+          ((w : A.sectionChartData.SobolevData μ p (k + 1)) i l) hK hKi
+      exact ⟨_, holderOnWith_iteratedFDeriv_sum_smul_const (fun l ↦ finBasis ℝ F l)
+        (fun l z hz ↦ (hG l).contDiffAt ((A.image i).isOpen.mem_nhds (hKi hz))) hC⟩)
+    |>.exists_ckHolderSpaceOn (singleton_subset_iff.2 (A.mem_image.2 ⟨x, hi, rfl⟩))
+      isCompact_singleton
+  refine ⟨i, hi, U, singleton_subset_iff.1 hxU, f, fun y ↦ ?_⟩
+  rw [hf, CkHolderSpaceLoc.ofContDiffOn_apply]
+  exact (eqOn_coord_toSection_sum_preciseRepresentative hp k w i (hU y.property)).symm
 
 omit [T2Space M] in
 /-- **`W^{k+1,∞}` sections are `C^{k,1}`.** The continuous representative of every element of

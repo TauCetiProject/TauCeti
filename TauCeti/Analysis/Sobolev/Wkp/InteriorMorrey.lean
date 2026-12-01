@@ -69,8 +69,9 @@ basis themselves: their precise representatives are continuous weak derivatives 
 function `u*`, so `u*` is `C¹` (`TauCeti.contDiffOn_succ_of_forall_hasWeakLineDerivOn`), and its
 derivative is the sum of their `(1 - n / p)`-Hölder continuous coordinates. For `u ∈ W^{k+1,p}(Ω)`
 the same argument applies by induction on `k`, the derivatives `∂ᵢu` lying in `W^{k,p}(Ω)`: the
-`k`-th derivative of `u*` is that of the sum `∑ᵢ (∂ᵢu)* ⟪bᵢ, ·⟫`, Hölder continuous by
-`TauCeti.holderOnWith_iteratedFDeriv_sum_comp_left`.
+derivative of `u*` is the sum `∑ᵢ (∂ᵢu)* ⟪bᵢ, ·⟫`, whose `(k - 1)`-th derivative, Hölder
+continuous by `TauCeti.holderOnWith_iteratedFDeriv_sum_smul_const`, is the `k`-th derivative of
+`u*`.
 
 ## Main declarations
 
@@ -323,10 +324,8 @@ private theorem Wkp.contDiffOn_preciseRepresentative_and_holderOnWith
     refine ⟨by exact_mod_cast hvD.contDiffOn_succ hu hD, fun K hK hKΩ ↦ ?_⟩
     choose C hC using fun l ↦ (ih l).2 K hK hKΩ
     -- The `k`-th derivative of `∑ₗ G l • ⟪b l, ·⟫` is Hölder on `K`.
-    have hH := holderOnWith_iteratedFDeriv_sum_comp_left
-      (fun l ↦ ContinuousLinearMap.toSpanSingleton ℝ (innerSL ℝ (b l)))
+    have hH := holderOnWith_iteratedFDeriv_sum_smul_const (fun l ↦ innerSL ℝ (b l))
       (fun l z hz ↦ (ih l).1.contDiffAt (Omega.isOpen.mem_nhds (hKΩ hz))) hC
-    simp only [ContinuousLinearMap.toSpanSingleton_apply] at hH
     -- On `Ω` the derivative of the precise representative of `u` is `∑ₗ G l • ⟪b l, ·⟫`.
     refine ⟨_, holderOnWith_iteratedFDeriv_succ_iff.2 (hH.congr fun x hx ↦
       ((Filter.EventuallyEq.iteratedFDeriv ℝ (Filter.eventually_of_mem
