@@ -22,13 +22,17 @@ of the primes. The rounding and sandwich bounds combine into one weighted budget
 loss dominated by an extra cost per top, the rounded cost per top, and the floor cost per lift
 (`TauCeti.sum_two_log_mul_thetaChainLocalLoss_le`).
 
-Both sources are in L. Alpöge's Lean formalization of the Riemann hypothesis for Dirichlet
+All sources are in L. Alpöge's Lean formalization of the Riemann hypothesis for Dirichlet
 L-functions. The rounding and sandwich estimates bound the two served-prime sums of his
 `Formalism.MainNotions.AuxBlock8.WeightedPrimeSumBound` in [`SmallOrderPrimes.lean`][small-order].
 The decomposition of the losses below the intermediate cutoff, with the `log 4 * P` and
 `log 4 * X` budgets, follows his `Formalism.MainNotions.AuxBlock8.Pf.G5.PrimeSumNumericFacts` in
-[`SecondConstantNonneg.lean`][second-constant].
+[`SecondConstantNonneg.lean`][second-constant]. The combined local-loss decomposition of
+`TauCeti.sum_two_log_mul_thetaChainLocalLoss_le` follows his
+`Formalism.RankGapBounds.WeightedMeanData.Data.LoP` in
+[`MeanBoundSecondForm.lean`][mean-bound].
 
+[mean-bound]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/RankGapBounds/MeanBoundSecondForm.lean
 [second-constant]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SharpRestriction/GrowthBounds/LogarithmicSums/SecondConstantNonneg.lean
 [small-order]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SharpRestriction/GrowthBounds/SmallOrderPrimes.lean
 -/
