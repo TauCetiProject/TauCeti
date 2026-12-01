@@ -74,15 +74,15 @@ locally compact space: `(t, x) ↦ γ t x`, whose total map has the continuous i
 `(t, x) ↦ (t, (γ t)⁻¹ x)` by the exponential law. -/
 def ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) : AmbientIsotopy X where
   toFun p := γ p.1 p.2
-  continuous_toFun := continuous_uncurry_homeomorph γ.continuous
+  continuous_toFun := (γ.continuous.comp continuous_fst).eval continuous_snd
   isHomeomorph_total' := Homeomorph.isHomeomorph <| .mk
     { toFun := fun p : I × X ↦ (p.1, γ p.1 p.2)
       invFun := fun p ↦ (p.1, (γ p.1).symm p.2)
       left_inv := fun p ↦ by simp
       right_inv := fun p ↦ by simp }
-    (continuous_fst.prodMk (continuous_uncurry_homeomorph γ.continuous))
+    (continuous_fst.prodMk ((γ.continuous.comp continuous_fst).eval continuous_snd))
     (continuous_fst.prodMk
-      (continuous_uncurry_homeomorph (continuous_homeomorph_symm.comp γ.continuous)))
+      ((continuous_homeomorph_symm.comp (γ.continuous.comp continuous_fst)).eval continuous_snd))
   map_zero_left' y := by simp
 
 @[simp]

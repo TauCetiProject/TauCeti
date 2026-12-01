@@ -29,9 +29,10 @@ So for locally compact `X` the homeomorphism group `X ≃ₜ X` is a topological
 * `TauCeti.continuous_homeomorph_symm`, `TauCeti.continuous_homeomorph_trans`: inversion, and
   composition through a locally compact space, are continuous; `Continuous.homeomorph_trans` is
   the pointwise form, for `fun_prop`.
-* `TauCeti.continuous_uncurry_homeomorph`: the exponential law, a continuous family of
-  homeomorphisms of a locally compact space is jointly continuous; `Continuous.homeomorph_apply`
-  is the pointwise form, for `fun_prop`.
+* `TauCeti.instContinuousEvalHomeomorph`: the exponential law, evaluation
+  `(X ≃ₜ Y) × X → Y` is jointly continuous for locally compact `X`, so Mathlib's
+  `Continuous.eval` applies to families of homeomorphisms;
+  `TauCeti.instContinuousEvalConstHomeomorph` is its hypothesis-free version at a fixed point.
 * `TauCeti.instIsTopologicalGroupHomeomorph`: for locally compact `X`, `X ≃ₜ X` is a topological
   group.
 
@@ -102,18 +103,15 @@ theorem continuous_homeomorph_trans [LocallyCompactPair Y Z] [LocallyCompactPair
     Continuous fun p : (X ≃ₜ Y) × (Y ≃ₜ Z) ↦ p.1.trans p.2 :=
   continuous_fst.homeomorph_trans continuous_snd
 
-/-- **Exponential law**, pointwise: for a continuous family `g` of homeomorphisms `X ≃ₜ Y` with
-`X` locally compact and a continuous `x`, the map `z ↦ g z (x z)` is continuous. -/
-@[fun_prop]
-theorem _root_.Continuous.homeomorph_apply [LocallyCompactPair X Y] {g : Z → X ≃ₜ Y}
-    {x : Z → X} (hg : Continuous g) (hx : Continuous x) : Continuous fun z ↦ g z (x z) :=
-  (continuous_homeomorph_toContinuousMap.comp hg).eval hx
+/-- Evaluation `X ≃ₜ Y → Y` at a fixed point is continuous, as it factors through `C(X, Y)`. -/
+instance instContinuousEvalConstHomeomorph : ContinuousEvalConst (X ≃ₜ Y) X Y :=
+  .of_continuous_forget continuous_homeomorph_toContinuousMap
 
-/-- **Exponential law**: a continuous family `g` of homeomorphisms of a locally compact space `X`
-is jointly continuous as a map `(z, x) ↦ g z x`. -/
-theorem continuous_uncurry_homeomorph [LocallyCompactPair X Y] {g : Z → X ≃ₜ Y}
-    (hg : Continuous g) : Continuous fun p : Z × X ↦ g p.1 p.2 :=
-  (hg.comp continuous_fst).homeomorph_apply continuous_snd
+/-- **Exponential law**: for `X` locally compact (relative to `Y`), evaluation
+`(X ≃ₜ Y) × X → Y` is jointly continuous, as it factors through `C(X, Y)`. This gives
+`Continuous.eval` (for `fun_prop`) on families of homeomorphisms. -/
+instance instContinuousEvalHomeomorph [LocallyCompactPair X Y] : ContinuousEval (X ≃ₜ Y) X Y :=
+  .of_continuous_forget continuous_homeomorph_toContinuousMap
 
 /-- **The homeomorphism group of a locally compact space is a topological group** for the
 compact-open topology of `f ↦ (f, f⁻¹)`. -/
