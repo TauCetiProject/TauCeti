@@ -23,7 +23,10 @@ Started at `x`, the path law is the point mass on the periodic trajectory `k ↦
 Consequently the first entrance time to `y` is almost surely `(y - x).val` (in particular `0`
 when `y = x`), while the first positive return time to `x` is almost surely `n` (and the first
 positive passage time to `y ≠ x` is `(y - x).val`). At `n = 1`, the recurrent one-state chain
-therefore has entrance time `0` and first positive return time `1`. Every state has mean return
+therefore has entrance time `0` and first positive return time `1`. More generally, almost surely
+the visit to `y` indexed by `j` occurs at time `(y - x).val + n * j`, every return gap to `y` is
+`n`, and every excursion from `y` is the word `y + 1, …, y + (n - 1)`: the return gap is the
+excursion length plus one, not the excursion length. Every state has mean return
 time `n`, is positive recurrent (hence recurrent and not transient), and has infinite Green
 function. Its cycle occupation measure is counting measure on `Fin n`, whose normalization by
 `1 / n` recovers the uniform invariant probability.
@@ -233,6 +236,36 @@ theorem hasLaw_hittingAfter_one_cycleKernel (x y : Fin n) :
       (markovChainLaw (Measure.dirac x) (cycleKernel n)) :=
   hasLaw_dirac_of_ae_eq (ae_hittingAfter_one_cycleKernel n x y)
 
+/-! ### Successive visits, return gaps, and excursions -/
+
+/-- Started at `x`, almost surely every visit to `y` occurs on schedule: the visit indexed by `j`
+(visit zero being the first entrance) occurs at time `(y - x).val + n * j`. -/
+theorem ae_successiveVisit_cycleKernel (x y : Fin n) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
+      ∀ j : ℕ, successiveVisit (fun k ω => ω k) y j ω =
+        (((y - x).val + n * j : ℕ) : WithTop ℕ) := by
+  simp
+
+/-- Started at `x`, almost surely every return gap to `y` is the cycle length `n`. -/
+theorem ae_returnGap_cycleKernel (x y : Fin n) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
+      ∀ j : ℕ, returnGap (fun k ω => ω k) y j ω = n := by
+  simp
+
+/-- Started at `x`, each return gap to `y` has the point-mass law at `n`. For `y = x` this is the
+law of the first positive return time (`hasLaw_hittingAfter_one_cycleKernel`). -/
+theorem hasLaw_returnGap_cycleKernel (x y : Fin n) (j : ℕ) :
+    HasLaw (returnGap (fun k (ω : ℕ → Fin n) => ω k) y j) (Measure.dirac n)
+      (markovChainLaw (Measure.dirac x) (cycleKernel n)) :=
+  hasLaw_dirac_of_ae_eq ((ae_returnGap_cycleKernel n x y).mono fun _ h => h j)
+
+/-- Started at `x`, almost surely every excursion from `y` is the word `y + 1, …, y + (n - 1)`,
+of length `n - 1`. -/
+theorem ae_excursion_cycleKernel (x y : Fin n) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) (cycleKernel n),
+      ∀ j : ℕ, excursion ω y j = (List.Ico 1 n).map fun i : ℕ => y + (i : Fin n) := by
+  simp
+
 /-! ### Positive recurrence, cycle occupation, and empirical occupation limits -/
 
 /-- Every state of `cycleKernel n` has mean return time `n`. -/
@@ -404,6 +437,42 @@ theorem lintegral_hittingAfter_one_cycleKernel
     (f := fun t : WithTop ℕ => ENat.toENNReal t) aemeasurable_dirac,
     lintegral_dirac (f := fun t : WithTop ℕ => ENat.toENNReal t)]
   split_ifs <;> exact ENat.toENNReal_coe _
+
+/-- Every realization of the finite cycle started at `x` visits `y` on schedule almost surely: the
+visit indexed by `j` occurs at time `(y - x).val + n * j`. -/
+theorem ae_successiveVisit_cycleKernel
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
+    ∀ᵐ ω ∂P, ∀ j : ℕ, successiveVisit (fun k ω => X ω k) y j ω =
+      (((y - x).val + n * j : ℕ) : WithTop ℕ) := by
+  have h := TauCeti.Probability.ae_successiveVisit_cycleKernel n x y
+  rw [← hX.map_eq] at h
+  simpa only [successiveVisit_def, hittingAfter_def] using ae_of_ae_map hX.aemeasurable h
+
+/-- Every realization of the finite cycle started at `x` has all return gaps to `y` equal to `n`
+almost surely. -/
+theorem ae_returnGap_cycleKernel
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
+    ∀ᵐ ω ∂P, ∀ j : ℕ, returnGap (fun k ω => X ω k) y j ω = n := by
+  have h := TauCeti.Probability.ae_returnGap_cycleKernel n x y
+  rw [← hX.map_eq] at h
+  simpa only [returnGap_def] using ae_of_ae_map hX.aemeasurable h
+
+/-- Transfer the point-mass law at `n` of each return gap of `cycleKernel n` to any realization of
+its path law. -/
+theorem returnGap_cycleKernel
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) (j : ℕ) :
+    HasLaw (returnGap (fun k ω => X ω k) y j) (Measure.dirac n) P :=
+  ((hasLaw_returnGap_cycleKernel n x y j).fun_comp hX).congr
+    (ae_of_all P fun ω => by simp only [returnGap_def])
+
+/-- Every realization of the finite cycle started at `x` has, almost surely, every excursion from
+`y` equal to the word `y + 1, …, y + (n - 1)`. -/
+theorem ae_excursion_cycleKernel
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P) (y : Fin n) :
+    ∀ᵐ ω ∂P, ∀ j : ℕ, excursion (X ω) y j = (List.Ico 1 n).map fun i : ℕ => y + (i : Fin n) := by
+  have h := TauCeti.Probability.ae_excursion_cycleKernel n x y
+  rw [← hX.map_eq] at h
+  exact ae_of_ae_map hX.aemeasurable h
 
 /-- Almost-sure empirical occupation convergence to `1 / n` transfers to any realization of
 `cycleKernel n` on an arbitrary measurable sample space. -/
