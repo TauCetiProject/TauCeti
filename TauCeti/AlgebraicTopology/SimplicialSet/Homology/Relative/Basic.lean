@@ -78,6 +78,39 @@ lemma chainComplexShortComplexMap_τ₃ {P P' : SSetPair.{w}} (f : P ⟶ P') (R 
     (chainComplexShortComplexMap f R).τ₃ = chainComplexMap f R := by
   rw [chainComplexShortComplexMap.eq_def]
 
+section CoefficientNaturality
+
+variable {R R' : C} (φ : R ⟶ R') (P : SSetPair.{w})
+
+/-- The morphism of short exact sequences `0 ⟶ C(X) ⟶ C(Y) ⟶ C(Y, X) ⟶ 0` of chain complexes of a
+pair of simplicial sets induced by a morphism of coefficients. -/
+def chainComplexShortComplexCoefficientMap :
+    P.chainComplexShortComplex R ⟶ P.chainComplexShortComplex R' where
+  τ₁ := ((SSet.chainComplexFunctor C).map φ).app P.left
+  τ₂ := ((SSet.chainComplexFunctor C).map φ).app P.right
+  τ₃ := ((chainComplexFunctor C).map φ).app P
+  comm₁₂ := (((SSet.chainComplexFunctor C).map φ).naturality P.hom).symm
+  comm₂₃ := congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ C).naturality φ)
+
+@[simp]
+lemma chainComplexShortComplexCoefficientMap_τ₁ :
+    (chainComplexShortComplexCoefficientMap φ P).τ₁ =
+      ((SSet.chainComplexFunctor C).map φ).app P.left := by
+  rw [chainComplexShortComplexCoefficientMap.eq_def]
+
+@[simp]
+lemma chainComplexShortComplexCoefficientMap_τ₂ :
+    (chainComplexShortComplexCoefficientMap φ P).τ₂ =
+      ((SSet.chainComplexFunctor C).map φ).app P.right := by
+  rw [chainComplexShortComplexCoefficientMap.eq_def]
+
+@[simp]
+lemma chainComplexShortComplexCoefficientMap_τ₃ :
+    (chainComplexShortComplexCoefficientMap φ P).τ₃ = ((chainComplexFunctor C).map φ).app P := by
+  rw [chainComplexShortComplexCoefficientMap.eq_def]
+
+end CoefficientNaturality
+
 /-- The chain maps induced by a morphism of pairs on the chains of the subobjects and of the ambient
 simplicial sets commute with the inclusions of subobject chains into ambient chains. -/
 @[reassoc]
@@ -169,33 +202,6 @@ lemma homologyδNatTrans_app (R : A) (n m : ℕ) (h : m + 1 = n) (P : SSetPair.{
 section CoefficientNaturality
 
 variable {R R' : A} (φ : R ⟶ R') (P : SSetPair.{w})
-
-/-- The morphism of short exact sequences `0 ⟶ C(X) ⟶ C(Y) ⟶ C(Y, X) ⟶ 0` of chain complexes of a
-pair of simplicial sets induced by a morphism of coefficients. -/
-def chainComplexShortComplexCoefficientMap :
-    P.chainComplexShortComplex R ⟶ P.chainComplexShortComplex R' where
-  τ₁ := ((SSet.chainComplexFunctor A).map φ).app P.left
-  τ₂ := ((SSet.chainComplexFunctor A).map φ).app P.right
-  τ₃ := ((chainComplexFunctor A).map φ).app P
-  comm₁₂ := (((SSet.chainComplexFunctor A).map φ).naturality P.hom).symm
-  comm₂₃ := congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ A).naturality φ)
-
-@[simp]
-lemma chainComplexShortComplexCoefficientMap_τ₁ :
-    (chainComplexShortComplexCoefficientMap φ P).τ₁ =
-      ((SSet.chainComplexFunctor A).map φ).app P.left := by
-  rw [chainComplexShortComplexCoefficientMap.eq_def]
-
-@[simp]
-lemma chainComplexShortComplexCoefficientMap_τ₂ :
-    (chainComplexShortComplexCoefficientMap φ P).τ₂ =
-      ((SSet.chainComplexFunctor A).map φ).app P.right := by
-  rw [chainComplexShortComplexCoefficientMap.eq_def]
-
-@[simp]
-lemma chainComplexShortComplexCoefficientMap_τ₃ :
-    (chainComplexShortComplexCoefficientMap φ P).τ₃ = ((chainComplexFunctor A).map φ).app P := by
-  rw [chainComplexShortComplexCoefficientMap.eq_def]
 
 /-- **The connecting morphism of a pair of simplicial sets is natural in the coefficients.** -/
 @[reassoc]

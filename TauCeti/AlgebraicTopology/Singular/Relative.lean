@@ -887,18 +887,17 @@ end LongExactSequence
 
 section CoefficientMap
 
-variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] {R R' : A}
-  (φ : R ⟶ R')
+variable [CategoryWithHomology C] {R} {R' : C} (φ : R ⟶ R')
 
 /-- The map `Hₙ(X, A; R) ⟶ Hₙ(X, A; R')` of relative singular homology induced by a morphism of
 coefficients `φ : R ⟶ R'`. -/
 def singularHomologyCoefficientMap (P : TopPair.{w}) (n : ℕ) :
     P.singularHomology R n ⟶ P.singularHomology R' n :=
-  HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor A).map φ).app (toSSetPair.obj P)) n
+  HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor C).map φ).app (toSSetPair.obj P)) n
 
 lemma singularHomologyCoefficientMap_def (P : TopPair.{w}) (n : ℕ) :
     P.singularHomologyCoefficientMap φ n = HomologicalComplex.homologyMap
-      (((SSetPair.chainComplexFunctor A).map φ).app (toSSetPair.obj P)) n :=
+      (((SSetPair.chainComplexFunctor C).map φ).app (toSSetPair.obj P)) n :=
   (rfl)
 
 @[simp]
@@ -907,7 +906,7 @@ lemma singularHomologyCoefficientMap_id (P : TopPair.{w}) (n : ℕ) :
   simp [singularHomologyCoefficientMap]
 
 @[reassoc]
-lemma singularHomologyCoefficientMap_comp {R'' : A} (φ' : R' ⟶ R'') (P : TopPair.{w}) (n : ℕ) :
+lemma singularHomologyCoefficientMap_comp {R'' : C} (φ' : R' ⟶ R'') (P : TopPair.{w}) (n : ℕ) :
     P.singularHomologyCoefficientMap (φ ≫ φ') n =
       P.singularHomologyCoefficientMap φ n ≫ P.singularHomologyCoefficientMap φ' n := by
   simp [singularHomologyCoefficientMap, HomologicalComplex.homologyMap_comp]
@@ -921,7 +920,12 @@ lemma singularHomologyMap_singularHomologyCoefficientMap {P P' : TopPair.{w}} (f
       P.singularHomologyCoefficientMap φ n ≫ TopPair.singularHomologyMap f R' n := by
   simp only [singularHomologyCoefficientMap, ← HomologicalComplex.homologyMap_comp]
   exact congrArg (HomologicalComplex.homologyMap · n)
-    (((SSetPair.chainComplexFunctor A).map φ).naturality (toSSetPair.map f))
+    (((SSetPair.chainComplexFunctor C).map φ).naturality (toSSetPair.map f))
+
+section Abelian
+
+variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] {R R' : A}
+  (φ : R ⟶ R')
 
 /-- **The connecting morphism `Hₙ(X, A) ⟶ Hₘ(A)` of a topological pair is natural in the
 coefficients.** -/
@@ -931,6 +935,8 @@ lemma singularHomologyδ_coefficient_naturality (P : TopPair.{w}) (n m : ℕ) (h
         ((AlgebraicTopology.singularHomologyFunctor A m).map φ).app P.snd =
       P.singularHomologyCoefficientMap φ n ≫ P.singularHomologyδ R' n m h :=
   SSetPair.homologyδ_coefficient_naturality φ (toSSetPair.obj P) n m h
+
+end Abelian
 
 end CoefficientMap
 
