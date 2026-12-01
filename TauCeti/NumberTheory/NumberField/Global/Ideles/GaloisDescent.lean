@@ -40,7 +40,7 @@ public section
 
 noncomputable section
 
-open NumberField
+open IsDedekindDomain NumberField
 
 namespace TauCeti.GlobalNumberFields
 
@@ -50,6 +50,23 @@ variable (K L : Type*) [Field K] [NumberField K] [Field L] [NumberField L] [Alge
 theorem ideleExtension_injective : Function.Injective (ideleExtension K L) := fun a b h ↦
   Units.ext <| adeleExtension_injective K L <| by
     rw [← coe_ideleExtension, ← coe_ideleExtension, h]
+
+/-- An idele has trivial finite part if and only if its extension does. -/
+theorem toFiniteIdele_ideleExtension_eq_one_iff (x : IdeleGroup (𝓞 K) K) :
+    IdeleGroup.toFiniteIdele (𝓞 L) L (ideleExtension K L x) = 1 ↔
+      IdeleGroup.toFiniteIdele (𝓞 K) K x = 1 := by
+  constructor
+  · intro h
+    rw [toFiniteIdele_ideleExtension, ← Units.val_eq_one, Units.coe_map,
+      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] at h
+    have he : adeleExtension (𝓞 K) K (𝓞 L) L (0, ↑(IdeleGroup.toFiniteIdele (𝓞 K) K x)) =
+        adeleExtension (𝓞 K) K (𝓞 L) L (0, 1) := by
+      apply Prod.ext
+      · simp [adeleExtension_fst]
+      · simpa only [adeleExtension_snd, map_one] using h
+    exact Units.ext (congrArg Prod.snd (adeleExtension_injective K L he))
+  · intro h
+    rw [toFiniteIdele_ideleExtension, h, map_one]
 
 /-- **Galois descent for ideles**: for a Galois extension `L/K`, an idele of `L` is extended from
 an idele of `K` exactly when it is fixed by every element of `Gal(L/K)`. -/

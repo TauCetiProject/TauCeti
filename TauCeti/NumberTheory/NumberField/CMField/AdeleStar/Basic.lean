@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
+import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 
 /-!
 # Complex conjugation as a star structure on the adeles of a CM field
@@ -288,6 +289,13 @@ theorem algebraMap_complexConj (x : E) :
     algebraMap E 𝔸ᶠ[E] (complexConj E x) = star (algebraMap E 𝔸ᶠ[E] x) := by
   rw [← finiteAdeleConj_apply, finiteAdeleConj_algebraMap]
 
+/-- Conjugating a principal finite idele gives the principal finite idele of the conjugate. -/
+theorem star_unitEmbedding (a : Eˣ) :
+    star (unitEmbedding (𝓞 E) E a) =
+      unitEmbedding (𝓞 E) E (Units.map (complexConj E).toMonoidHom a) := by
+  apply Units.ext
+  simp
+
 /-- **Conjugating the indicator of a set of places.** The conjugate of the indicator of a set `S`
 of finite places is the indicator of the set of places whose conjugate lies in `S`; in particular
 the indicator of a set stable under conjugation is self-adjoint. This is the case of complex
@@ -390,6 +398,38 @@ theorem Matrix.map_conjTranspose_integralCompletionProj {E : Type*} [Field E] [N
 
 
 end Matrices
+
+namespace TauCeti.NumberField.IsCMField
+
+open FiniteAdeleRing
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- If the finite principal-times-norm product `a · z · conj z` is an integral unit, the
+principal conjugate quotient `a / conj a` has finite multiplicative order. -/
+theorem isOfFinOrder_div_complexConj_of_principal_mul_norm_mem_integralUnits
+    (a : Eˣ) (z : 𝔸ᶠ[E]ˣ)
+    (hu : unitEmbedding (𝓞 E) E a * (z * star z) ∈ integralUnits (𝓞 E) E) :
+    IsOfFinOrder ((a : E) / complexConj E (a : E)) := by
+  let u := unitEmbedding (𝓞 E) E a * (z * star z)
+  have hc : star u ∈ integralUnits (𝓞 E) E := star_mem_integralUnits_iff.mpr hu
+  have he : u / star u = unitEmbedding (𝓞 E) E (a / Units.map (complexConj E).toMonoidHom a) := by
+    dsimp only [u]
+    rw [star_mul, star_mul, star_star, star_unitEmbedding, mul_comm (z * star z),
+      mul_div_mul_right_eq_div, map_div]
+  have hint := (mem_integralUnits_iff_val_mem_and_inv_mem.mp
+    ((integralUnits (𝓞 E) E).div_mem hu hc)).1
+  have hcast : ((u / star u : 𝔸ᶠ[E]ˣ) : 𝔸ᶠ[E]) =
+      algebraMap E 𝔸ᶠ[E] ((a : E) / complexConj E (a : E)) := by
+    rw [he, unitEmbedding_apply, Units.val_div_eq_div_val, Units.coe_map, MulEquiv.coe_toMonoidHom]
+    rfl
+  rw [hcast] at hint
+  obtain ⟨c, hc⟩ := (algebraMap_mem_integralAdeles_iff _).mp hint
+  exact NumberField.IsCMField.isOfFinOrder_iff_isIntegral_and_mul_complexConj_eq_one.mpr
+    ⟨hc ▸ RingOfIntegers.isIntegral_coe c,
+      div_complexConj_mul_complexConj_div_complexConj_eq_one a⟩
+
+end TauCeti.NumberField.IsCMField
 
 /-! ### The infinite adeles -/
 

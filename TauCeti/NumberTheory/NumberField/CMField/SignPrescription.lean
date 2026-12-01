@@ -13,8 +13,10 @@ import TauCeti.Data.SignType.Parity
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
+import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
 import TauCeti.NumberTheory.QuadraticForm.Global.SignPrescription
 
 /-!
@@ -70,7 +72,8 @@ part `z` of `y` satisfies `a · z · conj z = 1`. The norm index theorem is avai
 * J. Neukirch, *Algebraic Number Theory*, Chapter VI, §§1–2.
 * The folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, file `Lib/ClassField/Global/CMSplittingCharacters.lean`
-  (`New.Cohomology.exists_sign_principalIdele_mul_norm_eq_one`), for the statement.
+  (`New.Cohomology.exists_sign_principalIdele_mul_norm_eq_one` and
+  `New.Cohomology.prod_Φ_pos_of_principalIdele_mul_norm_eq_one`), for the statements.
 -/
 
 public section
@@ -81,8 +84,9 @@ open IsDedekindDomain NumberField NumberField.InfinitePlace NumberField.IsCMFiel
   TauCeti.GlobalNumberFields TauCeti.NumberField.QuadraticForm
 open TauCeti (hilbertSymbol hilbertSymbol_completion_eq_unitAtRealPlace
   hilbertSymbol_completion_neg_one_left_eq_neg_one hilbertSymbol_completion_one_left
-  hilbertSymbol_unitAtRealPlace_eq_neg_one_iff)
-open scoped ComplexConjugate AdeleGaloisAction
+  hilbertSymbol_unitAtRealPlace_eq_neg_one_iff hilbertSymbol_unitAtRealPlace_eq_one_iff
+  hilbertSymbol_one_left hilbertSymbol_productFormula)
+open scoped ComplexConjugate AdeleGaloisAction NumberField NumberField.AdeleRing
 
 namespace TauCeti.NumberField.IsCMField
 
@@ -100,13 +104,8 @@ private theorem algebraMap_mul_mul_star_eq_one {a : Kˣ} {y : IdeleGroup (𝓞 L
     algebraMap L (FiniteAdeleRing (𝓞 L) L) (algebraMap K L a) *
         (IdeleGroup.toFiniteIdele (𝓞 L) L y : FiniteAdeleRing (𝓞 L) L) *
         star (IdeleGroup.toFiniteIdele (𝓞 L) L y : FiniteAdeleRing (𝓞 L) L) = 1 := by
-  have h := congrArg (fun t ↦ (IdeleGroup.toFiniteIdele (𝓞 L) L (ideleExtension K L t) :
-    FiniteAdeleRing (𝓞 L) L)) hxy
-  simp only [map_mul, Units.val_mul] at h
-  rw [IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap, ideleExtension_unitEmbedding,
-    toFiniteIdele_ideleExtension, hx, map_one, Units.val_one] at h
-  rw [mul_assoc, ← h]
-  simp
+  rw [mul_assoc, ← IdeleGroup.coe_toFiniteIdele_ideleExtension_principal_mul_norm,
+    hxy, toFiniteIdele_ideleExtension, hx, map_one, Units.val_one]
 
 omit [IsCMField L] in
 open scoped Classical in
@@ -250,3 +249,79 @@ theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective
   simpa only [s, hinj.extend_apply] using ha (ψ i)
 
 end TauCeti.NumberField.IsCMField
+
+namespace TauCeti.CMType
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+local notation "F" => maximalRealSubfield E
+
+/-- At a real place of the base, the phase of a principal factor is its local quadratic
+symbol against a negative element. -/
+private theorem phase_algebraMap_eq_hilbertSymbol (Φ : CMType E) (a b : Fˣ)
+    (w : InfinitePlace E)
+    (hneg : embedding_of_isReal (IsTotallyReal.isReal (IsCMField.equivInfinitePlace E w))
+      (b : F) < 0) :
+    Φ.embedding w (algebraMap F E (a : F)) / ‖Φ.embedding w (algebraMap F E (a : F))‖ =
+      ((hilbertSymbol ((IsCMField.equivInfinitePlace E w).ideleInfiniteCoord
+        (IdeleGroup.unitEmbedding (𝓞 F) F a))
+        (Units.map (algebraMap F (IsCMField.equivInfinitePlace E w).Completion).toMonoidHom b) :
+          ℤ) : ℂ) := by
+  let v := IsCMField.equivInfinitePlace E w
+  have hvreal : v.IsReal := IsTotallyReal.isReal v
+  let t := embedding_of_isReal hvreal (a : F)
+  have he : Φ.embedding w (algebraMap F E (a : F)) = (t : ℂ) := by
+    have hv : InfinitePlace.mk ((Φ.embedding w).comp (algebraMap F E)) = v := by
+      simpa only [← comap_mk, Φ.mk_embedding] using (IsCMField.equivInfinitePlace_apply E w).symm
+    rw [embedding_of_isReal_apply, ← hv,
+      embedding_mk_eq_of_isReal (isReal_of_mk_isReal (hv ▸ hvreal)), RingHom.comp_apply]
+  rw [he, Complex.norm_real, ← Complex.ofReal_div, ideleInfiniteCoord_unitEmbedding,
+    hilbertSymbol_completion_eq_unitAtRealPlace ⟨v, hvreal⟩]
+  have ht : t ≠ 0 := (map_ne_zero (embedding_of_isReal hvreal)).2 a.ne_zero
+  rcases lt_or_gt_of_ne ht with ht' | ht'
+  · rw [(hilbertSymbol_unitAtRealPlace_eq_neg_one_iff ⟨v, hvreal⟩ a b).2
+      ⟨ht', hneg⟩, Real.norm_eq_abs, abs_of_neg ht']
+    simp [ht]
+  · rw [(hilbertSymbol_unitAtRealPlace_eq_one_iff ⟨v, hvreal⟩ a b).2 (Or.inl ht'),
+      Real.norm_eq_abs, abs_of_pos ht', div_self ht]
+    norm_num
+
+/-- If the finite principal idele of `a ∈ E⁺ˣ` is the inverse of a finite CM idele norm,
+the product of the phases of `a` at any CM type of `E` is one. This is the phase form of
+`New.Cohomology.prod_Φ_pos_of_principalIdele_mul_norm_eq_one` in grh-lean (see references above). -/
+theorem prod_phase_eq_one_of_finite_norm (Φ : CMType E) (a : Fˣ) (z : 𝔸ᶠ[E]ˣ)
+    (hz : algebraMap E 𝔸ᶠ[E] (algebraMap F E (a : F)) * (z : 𝔸ᶠ[E]) * star (z : 𝔸ᶠ[E]) = 1) :
+    ∏ w : InfinitePlace E, Φ.embedding w (algebraMap F E (a : F)) /
+      ‖Φ.embedding w (algebraMap F E (a : F))‖ = 1 := by
+  classical
+  obtain ⟨b, hsq, hneg⟩ := TauCeti.NumberField.IsCMField.exists_isSquare_algebraMap_and_neg (K := E)
+  let y := IdeleGroup.ofFiniteIdele (𝓞 E) E z
+  let x := IdeleGroup.unitEmbedding (𝓞 F) F a * ideleNormMap F E y
+  have hx : IdeleGroup.toFiniteIdele (𝓞 F) F x = 1 := by
+    apply (toFiniteIdele_ideleExtension_eq_one_iff F E x).mp
+    dsimp only [x]
+    rw [← Units.val_eq_one, IdeleGroup.coe_toFiniteIdele_ideleExtension_principal_mul_norm]
+    simpa only [y, IdeleGroup.toFiniteIdele_ofFiniteIdele, mul_assoc] using hz
+  have hc (v : HeightOneSpectrum (𝓞 F)) : v.ideleFiniteCoord x = 1 := by
+    rw [← Units.val_eq_one, HeightOneSpectrum.coe_ideleFiniteCoord, ← IdeleGroup.coe_toFiniteIdele,
+      hx, Units.val_one, FiniteAdeleRing.one_apply]
+  have hchar : ideleHilbertCharacter b x = 1 := by
+    simp [x, ideleHilbertCharacter_unitEmbedding, hilbertSymbol_productFormula,
+      ideleHilbertCharacter_ideleNormMap hsq]
+  let χ (v : InfinitePlace F) : ℤˣ := hilbertSymbol
+    (v.ideleInfiniteCoord (IdeleGroup.unitEmbedding (𝓞 F) F a))
+    (Units.map (algebraMap F v.Completion).toMonoidHom b)
+  rw [ideleHilbertCharacter_apply] at hchar
+  simp only [hc, hilbertSymbol_one_left, finprod_one, mul_one] at hchar
+  have hprod : ∏ v : InfinitePlace F, χ v = 1 := by
+    simpa only [χ, x, hilbertSymbol_ideleInfiniteCoord_unitEmbedding_mul_ideleNormMap hsq,
+      ideleInfiniteCoord_unitEmbedding] using hchar
+  let f := (Int.castRingHom ℂ).toMonoidHom.comp (Units.coeHom ℤ)
+  calc
+    _ = ∏ w : InfinitePlace E, f (χ (IsCMField.equivInfinitePlace E w)) :=
+      Finset.prod_congr rfl fun w _ ↦
+        Φ.phase_algebraMap_eq_hilbertSymbol a b w (hneg ⟨_, IsTotallyReal.isReal _⟩)
+    _ = ∏ v : InfinitePlace F, f (χ v) := (IsCMField.equivInfinitePlace E).prod_comp (f ∘ χ)
+    _ = 1 := by rw [← map_prod, hprod, map_one]
+
+end TauCeti.CMType

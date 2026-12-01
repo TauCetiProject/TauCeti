@@ -40,7 +40,7 @@ statement that norm-one ideles have module `1` is `New.ideleAbs_eq_one_of_mem_un
 public section
 
 open IsDedekindDomain NumberField NumberField.IsCMField
-open scoped AdeleGaloisAction
+open scoped AdeleGaloisAction NumberField.AdeleRing
 
 namespace TauCeti.GlobalNumberFields
 
@@ -86,6 +86,17 @@ theorem ideleNorm_eq_one_of_mul_complexConj_smul_eq_one {x : IdeleGroup (𝓞 E)
     mem_cmNormOneIdeles_iff_ideleNormMap_eq_one.mp (mem_cmNormOneIdeles_iff.mpr hx)
   rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E), h, map_one]
 
+/-- The CM idele norm, extended back to the CM field, is the product with the conjugate idele. -/
+theorem ideleExtension_ideleNormMap_eq_mul_complexConj_smul
+    {L : Type*} [Field L] [NumberField L] [IsCMField L] (y : IdeleGroup (𝓞 L) L) :
+    ideleExtension (maximalRealSubfield L) L (ideleNormMap (maximalRealSubfield L) L y) =
+      y * (complexConj L • y) := by
+  classical
+  have hc := complexConj_ne_one L
+  rw [ideleExtension_ideleNormMap,
+    Algebra.IsQuadraticExtension.univ_eq_pair (maximalRealSubfield L) L hc,
+    Finset.prod_pair hc.symm, ← idele_smul_def, ← idele_smul_def, one_smul]
+
 /-- **The finite part of a CM idele norm.** For an idele `y` of a CM field `L`, the finite part of
 the idele norm `N_{L/L⁺}(y)`, extended to `L`, is `y_f · conj y_f`: the Galois group of `L / L⁺` is
 `{1, conj}`. -/
@@ -96,13 +107,25 @@ theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNorm
         FiniteAdeleRing (𝓞 L) L) =
       IdeleGroup.toFiniteIdele (𝓞 L) L y *
         star (IdeleGroup.toFiniteIdele (𝓞 L) L y : FiniteAdeleRing (𝓞 L) L) := by
-  classical
-  have hc := complexConj_ne_one L
-  rw [ideleExtension_ideleNormMap,
-    Algebra.IsQuadraticExtension.univ_eq_pair (maximalRealSubfield L) L hc,
-    Finset.prod_pair hc.symm, ← idele_smul_def, ← idele_smul_def, one_smul, map_mul,
-    toFiniteIdele_smul, Units.val_mul, Units.coe_map]
+  rw [ideleExtension_ideleNormMap_eq_mul_complexConj_smul, map_mul, toFiniteIdele_smul,
+    Units.val_mul, Units.coe_map]
   simp [finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def]
+
+/-- The finite part of a principal idele times a CM norm, after extension back to `L`. -/
+theorem _root_.NumberField.IdeleGroup.coe_toFiniteIdele_ideleExtension_principal_mul_norm
+    {L : Type*} [Field L] [NumberField L] [IsCMField L]
+    (a : (maximalRealSubfield L)ˣ) (y : IdeleGroup (𝓞 L) L) :
+    (IdeleGroup.toFiniteIdele (𝓞 L) L
+      (ideleExtension (maximalRealSubfield L) L
+        (IdeleGroup.unitEmbedding (𝓞 (maximalRealSubfield L)) (maximalRealSubfield L) a *
+          ideleNormMap (maximalRealSubfield L) L y)) : 𝔸ᶠ[L]) =
+      algebraMap L 𝔸ᶠ[L] (algebraMap (maximalRealSubfield L) L a) *
+        (IdeleGroup.toFiniteIdele (𝓞 L) L y *
+          star (IdeleGroup.toFiniteIdele (𝓞 L) L y : 𝔸ᶠ[L])) := by
+  rw [map_mul, map_mul, Units.val_mul, IdeleGroup.coe_toFiniteIdele_ideleExtension_ideleNormMap,
+    ideleExtension_unitEmbedding, IdeleGroup.toFiniteIdele_unitEmbedding,
+    FiniteAdeleRing.unitEmbedding_apply, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass]
 
 /-- Division by the complex conjugate, as a continuous homomorphism from the ideles of a CM
 field to the adelic points of its norm-one torus. -/
