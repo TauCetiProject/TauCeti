@@ -485,6 +485,12 @@ theorem chart_ofBaseSet (i : Fin A.n) : (A.ofBaseSet h).chart i = A.chart i :=
 theorem image_ofBaseSet (i : Fin A.n) : (A.ofBaseSet h).image i = A.image i :=
   SetLike.ext fun _ ↦ (mem_image (A := A.ofBaseSet h) (i := i)).trans (mem_image (A := A)).symm
 
+variable (A h) in
+/-- The chart images of `A`, as an atlas of another bundle, lie in those of `A`. -/
+theorem image_ofBaseSet_subset (i : Fin A.n) :
+    ((A.ofBaseSet h).image i : Set E) ⊆ A.image i :=
+  SetLike.coe_subset_coe.2 (image_ofBaseSet i).le
+
 @[simp]
 theorem overlap_ofBaseSet (i i' : Fin A.n) : (A.ofBaseSet h).overlap i i' = A.overlap i i' :=
   Set.ext fun _ ↦ (mem_overlap (A := A.ofBaseSet h) (i := i) (i' := i')).trans
