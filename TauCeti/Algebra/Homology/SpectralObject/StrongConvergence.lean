@@ -27,20 +27,6 @@ namespace CategoryTheory.Abelian.SpectralObject
 
 variable {C : Type*} [Category* C] [Abelian C] {X Y : SpectralObject C EInt}
 
-open ComposableArrows in
-/-- `EMap φ` on `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)` commutes with the identifications along `q = q'`. -/
-@[reassoc]
-private lemma EMap_comp_eqToHom (φ : X ⟶ Y) (n q q' : ℤ) (e : q = q') :
-    EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (coe_le_coe_add_one q))
-        (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤)) (n - 1) n (n + 1) (sub_add_cancel n 1)
-        rfl ≫ eqToHom (congrArg (fun q ↦ Y.EInfty q n) e) =
-      eqToHom (congrArg (fun q ↦ X.EInfty q n) e) ≫
-        EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ q')) (homOfLE (coe_le_coe_add_one q'))
-          (homOfLE (le_top : ((q' + 1 : ℤ) : EInt) ≤ ⊤)) (n - 1) n (n + 1)
-          (sub_add_cancel n 1) rfl := by
-  subst e
-  simp
-
 namespace HasConvergenceBounds
 
 variable {n a b : ℤ}
@@ -152,7 +138,10 @@ theorem limitPageMap_comp_limitPageIsoGr_hom (φ : X ⟶ Y)
     eqToIso.hom]
   rw [spectralSequencePageXToEInfty_naturality_assoc φ r hr pq n hn
       (hX.isZero_H_add_one _ (by omega)) (hY.isZero_H_add_one _ (by omega)),
-    EMap_comp_eqToHom_assoc φ n pq.2 (n - pq.1) (by omega), EInftyIsoGr_hom_naturality]
+    eqToHom_naturality_assoc (fun q : ℤ ↦ EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ q))
+      (homOfLE (coe_le_coe_add_one q)) (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤))
+      (n - 1) n (n + 1) (sub_add_cancel n 1) rfl) (show pq.2 = n - pq.1 by omega),
+    EInftyIsoGr_hom_naturality]
 
 end HasConvergenceBounds
 
