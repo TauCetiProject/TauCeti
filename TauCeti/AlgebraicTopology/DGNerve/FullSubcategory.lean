@@ -19,10 +19,13 @@ on `P` with the full enhanced subcategory of the ambient nerve on the vertices s
 dg inclusion is fully faithful on mapping spaces, not merely on homotopy categories.
 
 A simplex lifts precisely when all its objects satisfy `P`: its coherences and their
-identities are unchanged. This applies, for example, to the full dg subcategory of
-K-injective complexes inside all cochain complexes. Recognizing its nerve as a full
-subcategory allows limits and colimits constructed in the ambient enhancement to be
-restricted once closure of the chosen objects has been established.
+identities are unchanged. More generally, a map of simplicial sets into the ambient nerve
+whose vertices all satisfy `P` lifts along the inclusion
+(`TauCeti.DGFullSubcategory.liftDGNerve`), and the inclusion is a monomorphism, so the lift is
+unique. This applies, for example, to the full dg subcategory of K-injective complexes inside
+all cochain complexes. Recognizing its nerve as a full subcategory allows limits and colimits
+constructed in the ambient enhancement to be restricted once closure of the chosen objects has
+been established.
 
 ## References
 
@@ -118,6 +121,14 @@ lemma mem_fullEnhancedSubcategory_obj_iff_forall_fin {n : ℕ} (x : (dgNerve R C
   -- The object map of a simplex restricts by composition; the constant operator evaluates to i.
   rfl
 
+/-- The map classifying a dg simplex lands in the full enhanced subcategory on `P` exactly
+when all objects of the simplex satisfy `P`. -/
+lemma range_yonedaEquiv_symm_le_fullEnhancedSubcategory_iff {n : ℕ} (x : (dgNerve R C) _⦋n⦌) :
+    SSet.Subcomplex.range (SSet.yonedaEquiv.symm x) ≤
+        (dgNerve R C).fullEnhancedSubcategory (fun v ↦ P (v.obj 0)) ↔ ∀ i, P (x.obj i) := by
+  rw [SSet.Subcomplex.range_eq_ofSimplex, Equiv.apply_symm_apply,
+    SSet.Subcomplex.ofSimplex_le_iff, mem_fullEnhancedSubcategory_obj_iff_forall_fin]
+
 end dgNerve
 
 namespace DGFullSubcategory
@@ -192,6 +203,27 @@ lemma dgNerveIso_inv_app (n : SimplexCategoryᵒᵖ)
       x.val.liftDGFullSubcategory
         ((dgNerve.mem_fullEnhancedSubcategory_obj_iff_forall_fin x.val).1 x.property) :=
   (rfl)
+
+/-- The nerve of a full dg inclusion is a monomorphism of simplicial sets. -/
+instance mono_mapDGNerve_inclusion : Mono (inclusion (R := R) (P := P)).mapDGNerve := by
+  rw [← dgNerveIso_hom_ι R P]
+  infer_instance
+
+variable {R P} in
+/-- Lift a map into the dg nerve whose vertices all satisfy `P` to the dg nerve of the full
+dg subcategory on `P`. -/
+def liftDGNerve {A : SSet.{max u v}} (F : A ⟶ dgNerve R C)
+    (hF : ∀ a : A _⦋0⦌, P ((F.app _ a).obj 0)) : A ⟶ dgNerve R (DGFullSubcategory P) :=
+  SSet.Subcomplex.lift F ((SSet.range_le_fullEnhancedSubcategory_iff _ F).2 hF) ≫
+    (dgNerveIso R P).inv
+
+variable {R P} in
+/-- Forgetting a lift to the full dg subcategory recovers the original map. -/
+@[reassoc (attr := simp)]
+lemma liftDGNerve_comp_mapDGNerve {A : SSet.{max u v}} (F : A ⟶ dgNerve R C)
+    (hF : ∀ a : A _⦋0⦌, P ((F.app _ a).obj 0)) :
+    liftDGNerve F hF ≫ (inclusion (R := R) (P := P)).mapDGNerve = F := by
+  rw [liftDGNerve, Category.assoc, dgNerveIso_inv_mapDGNerve, SSet.Subcomplex.lift_ι]
 
 /-- The nerve of a full dg inclusion is fully faithful on right mapping spaces. -/
 instance isFullyFaithful_mapDGNerve_inclusion :

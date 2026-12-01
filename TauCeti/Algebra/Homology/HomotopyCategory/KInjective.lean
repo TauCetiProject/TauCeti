@@ -22,7 +22,7 @@ exact preserves K-injective complexes (`CochainComplex.isKInjective_map_of_adjun
 closure properties of this class:
 
 * zero complexes, mapping cones and mapping cocones of maps between K-injective complexes
-  are K-injective (`CochainComplex.isKInjective_of_isZero`,
+  are K-injective (`CochainComplex.isKInjective_of_isZero`, `CochainComplex.isKInjective_zero`,
   `CochainComplex.isKInjective_mappingCone`, `CochainComplex.isKInjective_mappingCocone`);
 
 * a product of K-injective complexes is K-injective (`CochainComplex.isKInjective_of_isLimit_fan`);
@@ -49,8 +49,9 @@ coboundary criterion for K-injective targets.
 * N. Spaltenstein, *Resolutions of unbounded complexes*, Compositio Math. 65 (1988), 121–154,
   Definition 1.1.
 * Stacks Project, *Derived Categories*, the section on K-injective complexes.
-* Joël Riou's `CochainComplex.IsKInjective`, `IsKInjective.eq_δ_of_cocycle`, and
-  `HomComplex.homologyAddEquiv` in Mathlib.
+* Joël Riou's `CochainComplex.IsKInjective`, `IsKInjective.eq_δ_of_cocycle`,
+  `HomComplex.homologyAddEquiv`, `CochainComplex.isKInjective_iff_rightOrthogonal`, and
+  `HomotopyCategory.mappingCone_triangleh_distinguished` in Mathlib.
 -/
 
 public section
@@ -70,6 +71,11 @@ theorem isKInjective_of_homotopy_id_zero {L : CochainComplex C ℤ} (h : Homotop
 /-- A zero complex is K-injective. -/
 theorem isKInjective_of_isZero {L : CochainComplex C ℤ} (hL : IsZero L) : L.IsKInjective :=
   isKInjective_of_homotopy_id_zero (.ofEq (hL.eq_of_src _ _))
+
+open ZeroObject in
+/-- The chosen zero complex is K-injective. -/
+instance isKInjective_zero : (0 : CochainComplex C ℤ).IsKInjective :=
+  isKInjective_of_isZero (isZero_zero _)
 
 /-- The mapping cone of a map between K-injective complexes is K-injective. -/
 instance isKInjective_mappingCone {K L : CochainComplex C ℤ} (f : K ⟶ L)

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.One
-public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
 
-import Mathlib.Tactic.FinCases
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
 /-!
@@ -20,7 +18,10 @@ common diagonal. Consequently a square in any simplicial set is specified by two
 to be assembled into one coherent square.
 
 The triangulation and its side formulas are those of `SSet.prodStdSimplex₁.ι`, built
-from Joël Riou's enumeration of the nondegenerate simplices of a prism in Mathlib.
+from Joël Riou's enumeration of the nondegenerate simplices of a prism in Mathlib. The two
+triangles cover the square by Mathlib's `SSet.prodStdSimplex₁.filtration_last`, and the
+pushout is obtained from Joël Riou's theorem `SSet.Subcomplex.BicartSq.isPushout` that a
+bicartesian square of subcomplexes is a pushout.
 -/
 
 public section
@@ -34,47 +35,20 @@ namespace SSet.prodStdSimplex₁
 /-- The upper triangle consists of chains whose first coordinate is at most the second. -/
 lemma mem_range_ι_zero_iff {n : ℕ} (x : (Δ[1] ⊗ Δ[1] : SSet.{u}) _⦋n⦌) :
     x ∈ (Subcomplex.range (ι (p := 1) 0)).obj _ ↔ ∀ i, x.1 i ≤ x.2 i := by
-  rw [Subcomplex.range_eq_ofSimplex, ← Subcomplex.ofSimplex_le_iff,
-    prodStdSimplex.ofSimplex_le_ofSimplex_iff]
-  simp only [Set.range_subset_iff, Set.mem_range, yonedaEquiv_ι]
-  apply forall_congr'
-  intro i
-  -- Expose coordinate evaluation hidden by the product presheaf.
-  change (∃ j, prodStdSimplex.objEquiv
-    (nonDegenerateEquiv.{u} (p := 1) 0).val j = (x.1 i, x.2 i)) ↔ x.1 i ≤ x.2 i
-  have h (j : Fin 3) : prodStdSimplex.objEquiv
-      (nonDegenerateEquiv.{u} (p := 1) 0).val j = ![(0, 0), (0, 1), (1, 1)] j := by
-    fin_cases j <;> rfl
-  simp only [h]
-  simp [Fin.exists_fin_succ]
-  omega
+  rw [mem_range_ι_iff]
+  refine forall_congr' fun i ↦ ?_
+  generalize x.1 i = a
+  generalize x.2 i = b
+  fin_cases a <;> fin_cases b <;> decide
 
 /-- The lower triangle consists of chains whose second coordinate is at most the first. -/
 lemma mem_range_ι_one_iff {n : ℕ} (x : (Δ[1] ⊗ Δ[1] : SSet.{u}) _⦋n⦌) :
     x ∈ (Subcomplex.range (ι (p := 1) 1)).obj _ ↔ ∀ i, x.2 i ≤ x.1 i := by
-  rw [Subcomplex.range_eq_ofSimplex, ← Subcomplex.ofSimplex_le_iff,
-    prodStdSimplex.ofSimplex_le_ofSimplex_iff]
-  simp only [Set.range_subset_iff, Set.mem_range, yonedaEquiv_ι]
-  apply forall_congr'
-  intro i
-  -- Expose coordinate evaluation hidden by the product presheaf.
-  change (∃ j, prodStdSimplex.objEquiv
-    (nonDegenerateEquiv.{u} (p := 1) 1).val j = (x.1 i, x.2 i)) ↔ x.2 i ≤ x.1 i
-  have h (j : Fin 3) : prodStdSimplex.objEquiv
-      (nonDegenerateEquiv.{u} (p := 1) 1).val j = ![(0, 0), (1, 0), (1, 1)] j := by
-    fin_cases j <;> rfl
-  simp only [h]
-  simp [Fin.exists_fin_succ]
-  omega
-
-/-- The common long edge of the two triangles is the diagonal of the square. -/
-lemma δ_one_ι_zero_eq_lift :
-    stdSimplex.δ 1 ≫ ι.{u} (p := 1) 0 = lift (𝟙 _) (𝟙 _) := by
-  apply yonedaEquiv.injective
-  rw [stdSimplex.yonedaEquiv_δ_comp, yonedaEquiv_ι]
-  apply prodStdSimplex.objEquiv.injective
-  ext i : 2
-  fin_cases i <;> rfl
+  rw [mem_range_ι_iff]
+  refine forall_congr' fun i ↦ ?_
+  generalize x.1 i = a
+  generalize x.2 i = b
+  fin_cases a <;> fin_cases b <;> decide
 
 /-- The intersection of the two triangles is their common diagonal. -/
 lemma range_ι_zero_inf_range_ι_one :
@@ -96,22 +70,12 @@ lemma range_ι_zero_inf_range_ι_one :
 /-- The two nondegenerate triangles cover the square. -/
 lemma range_ι_zero_sup_range_ι_one :
     Subcomplex.range (ι.{u} (p := 1) 0) ⊔ Subcomplex.range (ι 1) = ⊤ := by
-  ext n x
-  obtain ⟨⟨n⟩⟩ := n
-  simp only [Subfunctor.max_obj, Set.mem_union, mem_range_ι_zero_iff,
-    mem_range_ι_one_iff, Subfunctor.top_obj, Set.mem_univ, iff_true]
-  by_cases h : ∀ i, x.1 i ≤ x.2 i
-  · exact Or.inl h
-  · obtain ⟨i, hi⟩ := not_forall.mp h
-    right
-    intro j
-    rcases le_total i j with hij | hji
-    · have hm := (prodStdSimplex.objEquiv x).monotone hij
-      have hm₁ : x.1 i ≤ x.1 j := hm.1
-      omega
-    · have hm := (prodStdSimplex.objEquiv x).monotone hji
-      have hm₂ : x.2 j ≤ x.2 i := hm.2
-      omega
+  refine le_antisymm le_top ?_
+  rw [← filtration_last.{u} 1, filtration, iSup_le_iff]
+  rintro ⟨i, -⟩
+  rw [← yonedaEquiv_ι, ← Subcomplex.range_eq_ofSimplex]
+  fin_cases i
+  exacts [le_sup_left, le_sup_right]
 
 /-- The square is the pushout of its two triangles along the diagonal. -/
 theorem isPushout_square :
@@ -166,6 +130,14 @@ lemma ι_one_squareDesc (a b : Δ[2] ⟶ X)
 lemma square_hom_ext {a b : Δ[1] ⊗ Δ[1] ⟶ X}
     (h₀ : ι 0 ≫ a = ι 0 ≫ b) (h₁ : ι 1 ≫ a = ι 1 ≫ b) : a = b :=
   isPushout_square.hom_ext h₀ h₁
+
+/-- A square lands in a subcomplex exactly when both of its triangles do. -/
+lemma range_le_iff (a : Δ[1] ⊗ Δ[1] ⟶ X) (B : X.Subcomplex) :
+    Subcomplex.range a ≤ B ↔
+      Subcomplex.range (ι 0 ≫ a) ≤ B ∧ Subcomplex.range (ι 1 ≫ a) ≤ B := by
+  rw [Subcomplex.range_comp, Subcomplex.range_comp, Subcomplex.image_le_iff,
+    Subcomplex.image_le_iff, ← sup_le_iff, range_ι_zero_sup_range_ι_one, ← Subcomplex.image_le_iff,
+    Subcomplex.image_top]
 
 /-- Gluing the restrictions of a square gives back the square. -/
 @[simp]

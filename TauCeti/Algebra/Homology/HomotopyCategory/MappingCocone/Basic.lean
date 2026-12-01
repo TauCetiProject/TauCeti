@@ -134,16 +134,18 @@ lemma d_snd_v {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f] 
   rfl
 
 omit [HasBinaryBiproducts C] in
-/-- The differential of the negative second projection is the composite `Cocone(f) → X → Y`. -/
-lemma δ_neg_snd {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f] :
-    δ (-1) 0 (-mappingCocone.snd f) = Cochain.ofHom (mappingCocone.fst f ≫ f) := by
+/-- The differential of the second projection is minus the composite `Cocone(f) → X → Y`. -/
+@[simp]
+lemma δ_snd {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f] :
+    δ (-1) 0 (mappingCocone.snd f) = -Cochain.ofHom (mappingCocone.fst f ≫ f) := by
+  -- `snd f` is a left shift of `mappingCone.snd f`, but its source `mappingCocone f` is not
+  -- syntactically `(mappingCone f)⟦-1⟧`, so `Cochain.δ_leftShift` does not apply; we compute
+  -- componentwise with `d_snd_v`.
   ext p
-  rw [δ_neg, Cochain.neg_v, δ_v (-1) 0 (by omega) _ p p (by omega)
-    (p + -1) (p + 1) (by omega) (by omega)]
-  simp only [Int.negOnePow_zero, one_smul, Cochain.ofHom_v,
-    HomologicalComplex.comp_f]
-  have h := mappingCocone.d_snd_v f p
-  rw [h]
+  rw [δ_v (-1) 0 (by omega) _ p p (by omega) (p + -1) (p + 1) (by omega) (by omega)]
+  simp only [Int.negOnePow_zero, one_smul, Cochain.ofHom_v, HomologicalComplex.comp_f,
+    Cochain.neg_v]
+  rw [d_snd_v f p]
   simp [sub_eq_add_neg]
 
 /-- The second projection of the mapping cocone is natural in commutative squares. -/
