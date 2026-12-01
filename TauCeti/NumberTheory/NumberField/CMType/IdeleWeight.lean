@@ -24,7 +24,22 @@ namespace TauCeti.CMType
 
 open GlobalNumberFields
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+variable {E : Type*} [Field E]
+
+/-- Convert weights from the CM type `Φ` to the default infinite-place embeddings, negating
+exactly the coordinates for which `Φ` chooses the conjugate embedding. -/
+noncomputable def weightToDefault (Φ : CMType E) :
+    (InfinitePlace E → ℤ) ≃+ (InfinitePlace E → ℤ) :=
+  open scoped Classical in
+  AddEquiv.piCongrRight fun w ↦ if w.embedding ∈ Φ then AddEquiv.refl ℤ else AddEquiv.neg ℤ
+
+open scoped Classical in
+/-- In a coordinate read through the conjugate embedding, the default exponent is negated. -/
+theorem weightToDefault_apply (Φ : CMType E) (e : InfinitePlace E → ℤ) (w : InfinitePlace E) :
+    Φ.weightToDefault e w = if w.embedding ∈ Φ then e w else -e w := by
+  by_cases hw : w.embedding ∈ Φ <;> simp [weightToDefault, hw]
+
+variable [NumberField E] [IsCMField E]
 
 local notation "U" => MonoidHom.ker
   (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E))
@@ -32,24 +47,32 @@ local notation "U" => MonoidHom.ker
 /-- The weight character using the embeddings of `Φ` rather than the default representatives
 of the infinite places. Conjugation on a circle coordinate negates its exponent. -/
 noncomputable def normOneWeightCharacter (Φ : CMType E) (e : InfinitePlace E → ℤ) : U →ₜ* Circle :=
-  open scoped Classical in
-  GlobalNumberFields.normOneWeightCharacter (fun w ↦ if w.embedding ∈ Φ then e w else -e w)
+  GlobalNumberFields.normOneWeightCharacter (Φ.weightToDefault e)
+
+/-- A CM-type weight character is the default weight character with signs adjusted by
+`Φ.weightToDefault`. -/
+theorem normOneWeightCharacter_def (Φ : CMType E) (e : InfinitePlace E → ℤ) :
+    Φ.normOneWeightCharacter e = GlobalNumberFields.normOneWeightCharacter (Φ.weightToDefault e) :=
+  (rfl)
 
 /-- Weight zero gives the trivial character for any CM type. -/
 @[simp] theorem normOneWeightCharacter_zero (Φ : CMType E) : Φ.normOneWeightCharacter 0 = 1 := by
-  unfold normOneWeightCharacter
-  convert GlobalNumberFields.normOneWeightCharacter_zero (E := E) using 2
-  funext w
-  simp
+  simp only [normOneWeightCharacter_def, map_zero, GlobalNumberFields.normOneWeightCharacter_zero]
 
 /-- Addition of weights multiplies the corresponding characters for a fixed CM type. -/
 @[simp] theorem normOneWeightCharacter_add (Φ : CMType E) (e f : InfinitePlace E → ℤ) :
     Φ.normOneWeightCharacter (e + f) = Φ.normOneWeightCharacter e * Φ.normOneWeightCharacter f := by
-  unfold normOneWeightCharacter
-  rw [← GlobalNumberFields.normOneWeightCharacter_add]
-  congr 1
-  funext w
-  by_cases hw : w.embedding ∈ Φ <;> simp [hw, add_comm]
+  simp only [normOneWeightCharacter_def, map_add, GlobalNumberFields.normOneWeightCharacter_add]
+
+/-- Negating a weight inverts its character for a fixed CM type. -/
+@[simp] theorem normOneWeightCharacter_neg (Φ : CMType E) (e : InfinitePlace E → ℤ) :
+    Φ.normOneWeightCharacter (-e) = (Φ.normOneWeightCharacter e)⁻¹ := by
+  simp only [normOneWeightCharacter_def, map_neg, GlobalNumberFields.normOneWeightCharacter_neg]
+
+/-- Subtracting weights divides their characters for a fixed CM type. -/
+@[simp] theorem normOneWeightCharacter_sub (Φ : CMType E) (e f : InfinitePlace E → ℤ) :
+    Φ.normOneWeightCharacter (e - f) = Φ.normOneWeightCharacter e / Φ.normOneWeightCharacter f := by
+  simp only [normOneWeightCharacter_def, map_sub, GlobalNumberFields.normOneWeightCharacter_sub]
 
 /-- The complex value of the weight character is the product of the powers of the coordinates
 read through the completion embeddings of the CM type. -/
@@ -57,22 +80,21 @@ theorem coe_normOneWeightCharacter_apply (Φ : CMType E) (e : InfinitePlace E �
     (Φ.normOneWeightCharacter e x : ℂ) =
       ∏ w, Φ.completionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion) ^ e w := by
   classical
-  unfold normOneWeightCharacter
-  rw [GlobalNumberFields.normOneWeightCharacter_apply]
+  rw [normOneWeightCharacter_def, GlobalNumberFields.normOneWeightCharacter_apply]
   calc
-    _ = ∏ w, (↑(w.normOneCircleCoord x ^ (if w.embedding ∈ Φ then e w else -e w)) : ℂ) := by
-      exact map_prod Circle.coeHom _ _
+    _ = ∏ w, (↑(w.normOneCircleCoord x ^ Φ.weightToDefault e w) : ℂ) :=
+      map_prod Circle.coeHom _ _
     _ = _ := by
       refine Finset.prod_congr rfl fun w _ ↦ ?_
-      rw [Φ.completionEmbedding_def]
       by_cases hw : w.embedding ∈ Φ
-      · rw [ite_eq_left hw, ite_eq_left hw, Circle.coe_zpow, coe_normOneCircleCoord]
-      · rw [ite_eq_right hw, ite_eq_right hw, RingHom.comp_apply, zpow_neg, ← inv_zpow,
-          Circle.coe_zpow]
-        have hcoord : (↑(w.normOneCircleCoord x)⁻¹ : ℂ) =
+      · simp only [weightToDefault_apply, Φ.completionEmbedding_def, ite_eq_left hw,
+          Circle.coe_zpow, coe_normOneCircleCoord]
+      · have hcoord : (w.normOneCircleCoord x : ℂ)⁻¹ =
             (starRingEnd ℂ) (extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion)) := by
-          rw [Circle.coe_inv_eq_conj, coe_normOneCircleCoord]
-        rw [hcoord]
+          rw [← Circle.coe_inv, Circle.coe_inv_eq_conj, coe_normOneCircleCoord]
+        simp only [weightToDefault_apply, Φ.completionEmbedding_def, ite_eq_right hw,
+          RingHom.comp_apply, Circle.coe_zpow, ← inv_zpow']
+        exact congrArg (· ^ e w) hcoord
 
 /-- For a fixed CM type, equality on the ideles with trivial finite part implies equality of
 weights. -/
@@ -80,9 +102,8 @@ theorem eq_of_normOneWeightCharacter_eq_on_trivialFinite (Φ : CMType E)
     {e f : InfinitePlace E → ℤ} (h : ∀ x : U,
       IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
         Φ.normOneWeightCharacter e x = Φ.normOneWeightCharacter f x) : e = f := by
-  unfold normOneWeightCharacter at h
-  have hw := GlobalNumberFields.eq_of_normOneWeightCharacter_eq_on_trivialFinite h
-  funext w
-  by_cases hm : w.embedding ∈ Φ <;> simpa [hm] using congrFun hw w
+  simp only [normOneWeightCharacter_def] at h
+  exact Φ.weightToDefault.injective
+    (GlobalNumberFields.eq_of_normOneWeightCharacter_eq_on_trivialFinite h)
 
 end TauCeti.CMType

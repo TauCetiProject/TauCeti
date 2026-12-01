@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # Hecke characters from the CM norm-one torus
@@ -49,6 +51,30 @@ def ofNormOne (χ : cmNormOneIdeles E →ₜ* ℂˣ)
 @[simp] theorem ofNormOne_apply_mk (χ : cmNormOneIdeles E →ₜ* ℂˣ) (hχ)
     (x : IdeleGroup (𝓞 E) E) :
     ofNormOne χ hχ (QuotientGroup.mk x) = χ (ideleDivConj x) := (rfl)
+
+local notation "U" => MonoidHom.ker
+  (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E))
+
+/-- Base change of a circle-valued automorphic character on the relative norm kernel, using
+`Circle.toUnits` to view its values as complex units. -/
+def ofNormOneCircle (χ : U →ₜ* Circle)
+    (hχ : ∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) : HeckeCharacter E :=
+  let toKer : cmNormOneIdeles E →ₜ* U :=
+    ⟨Subgroup.inclusion (fun _ hx ↦ mem_cmNormOneIdeles_iff_ideleNormMap_eq_one.mp hx),
+      continuous_subtypeVal.subtype_mk _⟩
+  let toUnits : Circle →ₜ* ℂˣ := ⟨Circle.toUnits, Circle.continuous_toUnits⟩
+  ofNormOne (toUnits.comp (χ.comp toKer)) fun x hx ↦ by
+    change Circle.toUnits (χ (toKer x)) = 1
+    rw [hχ (toKer x) hx, map_one]
+
+/-- The base-changed character on an idele representative is obtained by evaluating the
+circle-valued character at the quotient by its conjugate and including the value in `ℂˣ`. -/
+@[simp] theorem ofNormOneCircle_apply_mk (χ : U →ₜ* Circle) (hχ) (x : IdeleGroup (𝓞 E) E) :
+    ofNormOneCircle χ hχ (QuotientGroup.mk x) =
+      Circle.toUnits (χ ⟨(ideleDivConj x).val,
+        mem_cmNormOneIdeles_iff_ideleNormMap_eq_one.mp (ideleDivConj x).prop⟩) := by
+  rw [ofNormOneCircle, ofNormOne_apply_mk]
+  rfl
 
 /-- Suppose the restriction of a norm-one character to integral finite ideles is trivial
 whenever its reductions at the places of `Q` are all trivial. Then its Hecke pullback is

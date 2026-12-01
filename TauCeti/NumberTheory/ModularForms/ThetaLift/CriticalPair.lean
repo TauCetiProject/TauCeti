@@ -35,9 +35,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 local notation "U" => MonoidHom.ker
   (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E))
 
-/-- A critical point `z` for an automorphic character of weight `-c` and tame part supported on
-`Q`, with `1 ≤ z ≤ t` and `z ≤ c(w) ≤ B` at every infinite place. The exponents are read in
-the embeddings chosen by the CM type `Φ`. -/
+/-- A pair consisting of an automorphic character of weight `-c` with tame part supported on
+`Q` and a critical point `z`, with `1 ≤ z ≤ t` and `z ≤ c(w) ≤ B` at every infinite place.
+The exponents are read in the embeddings chosen by the CM type `Φ`. -/
 @[ext]
 structure CriticalPair (Φ : CMType E) (Q : Finset (HeightOneSpectrum (𝓞 E))) (t B : ℕ) where
   /-- The continuous character on the relative norm-one ideles. -/
@@ -81,8 +81,8 @@ theorem exists_residueCharacter (p : CriticalPair Φ Q t B) : ∃
   obtain ⟨ψ, -, hψ⟩ := p.exists_presentation.choose_spec
   exact ⟨ψ, hψ⟩
 
-/-- On integral finite ideles with trivial reductions at the tame support, only the weight
-contributes to the character. -/
+/-- On norm-one ideles whose finite part is integral and reduces to one at every place in `Q`,
+the character equals its archimedean weight character. -/
 theorem character_apply_of_integralUnitsReduction_eq_one (p : CriticalPair Φ Q t B) (x : U)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E)
     (hred : ∀ v : Q,
@@ -102,20 +102,18 @@ theorem character_apply_of_toFiniteIdele_eq_one (p : CriticalPair Φ Q t B) (x :
     Subtype.ext hx
   exact p.character_apply_of_integralUnitsReduction_eq_one x hx' fun v ↦ by simp [hone]
 
-/-- The intrinsic negative weight is characterized by agreement with the weight character on
-ideles with trivial finite part. -/
-theorem negWeight_eq_iff (p : CriticalPair Φ Q t B) (c : InfinitePlace E → ℕ) :
-    p.negWeight = c ↔ ∀ x : U, IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
-      p.character x = Φ.normOneWeightCharacter (fun w ↦ -(c w : ℤ)) x := by
+/-- A signed weight is the weight of the pair exactly when its weight character agrees with the
+pair's character on norm-one ideles with trivial finite part. -/
+theorem weight_eq_iff (p : CriticalPair Φ Q t B) (e : InfinitePlace E → ℤ) :
+    (fun w ↦ -(p.negWeight w : ℤ)) = e ↔
+      ∀ x : U, IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
+        p.character x = Φ.normOneWeightCharacter e x := by
   constructor
   · rintro rfl
     exact p.character_apply_of_toFiniteIdele_eq_one
   · intro h
-    have hw : (fun w ↦ -(p.negWeight w : ℤ)) = (fun w ↦ -(c w : ℤ)) :=
-      Φ.eq_of_normOneWeightCharacter_eq_on_trivialFinite fun x hx ↦
-        (p.character_apply_of_toFiniteIdele_eq_one x hx).symm.trans (h x hx)
-    funext w
-    exact_mod_cast neg_injective (congrFun hw w)
+    exact Φ.eq_of_normOneWeightCharacter_eq_on_trivialFinite fun x hx ↦
+      (p.character_apply_of_toFiniteIdele_eq_one x hx).symm.trans (h x hx)
 
 /-- The negative weight is determined by the restriction of the character to ideles with
 trivial finite part, even for pairs with different tame supports and bounds. -/
@@ -123,9 +121,11 @@ theorem negWeight_eq_of_character_eq_on_trivialFinite
     {Q' : Finset (HeightOneSpectrum (𝓞 E))} {t' B' : ℕ}
     (p : CriticalPair Φ Q t B) (p' : CriticalPair Φ Q' t' B')
     (h : ∀ x : U, IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 → p.character x = p'.character x) :
-    p.negWeight = p'.negWeight :=
-  (p.negWeight_eq_iff p'.negWeight).2 fun x hx ↦
+    p.negWeight = p'.negWeight := by
+  have hw := (p.weight_eq_iff (fun w ↦ -(p'.negWeight w : ℤ))).2 fun x hx ↦
     (h x hx).trans (p'.character_apply_of_toFiniteIdele_eq_one x hx)
+  funext w
+  exact_mod_cast neg_injective (congrFun hw w)
 
 /-- A critical point can be lowered to any positive integer at most the original point. -/
 def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p.point) :

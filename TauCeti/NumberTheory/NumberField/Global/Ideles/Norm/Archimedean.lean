@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.ZpowInjective
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
 
 /-!
@@ -156,6 +157,17 @@ theorem normOneWeightCharacter_apply (e : InfinitePlace E → ℤ) (x : U) :
   rw [normOneWeightCharacter_apply (0 : InfinitePlace E → ℤ) x]
   simp
 
+/-- Negating a weight inverts its archimedean character. -/
+@[simp] theorem normOneWeightCharacter_neg (e : InfinitePlace E → ℤ) :
+    normOneWeightCharacter (-e) = (normOneWeightCharacter e)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_right
+  rw [← normOneWeightCharacter_add, add_neg_cancel, normOneWeightCharacter_zero]
+
+/-- Subtracting weights divides their archimedean characters. -/
+@[simp] theorem normOneWeightCharacter_sub (e f : InfinitePlace E → ℤ) :
+    normOneWeightCharacter (e - f) = normOneWeightCharacter e / normOneWeightCharacter f := by
+  simp only [sub_eq_add_neg, normOneWeightCharacter_add, normOneWeightCharacter_neg, div_eq_mul_inv]
+
 /-- Two weights that give the same character on the norm-one ideles with trivial finite
 part are equal. -/
 theorem eq_of_normOneWeightCharacter_eq_on_trivialFinite {e f : InfinitePlace E → ℤ}
@@ -163,20 +175,17 @@ theorem eq_of_normOneWeightCharacter_eq_on_trivialFinite {e f : InfinitePlace E 
       normOneWeightCharacter e x = normOneWeightCharacter f x) : e = f := by
   classical
   funext w
-  by_contra hne
-  let d : ℤ := e w - f w
-  have hd : (d : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.mpr hne
-  let z := Circle.exp (Real.pi / (d : ℝ))
-  obtain ⟨x, hx, hc⟩ := exists_normOneCircleCoord_eq (Pi.mulSingle w z)
+  obtain ⟨x, hx, hc⟩ := exists_normOneCircleCoord_eq (Pi.mulSingle w (Circle.exp 1))
   have heq := h x hx
-  simp only [normOneWeightCharacter_apply, hc, Pi.mulSingle_apply] at heq
-  have hw : z ^ e w = z ^ f w := by simpa using heq
-  apply Circle.exp_pi_ne_one
-  calc
-    Circle.exp Real.pi = Circle.exp ((d : ℝ) * (Real.pi / (d : ℝ))) := by
-      rw [mul_div_cancel₀ _ hd]
-    _ = z ^ d := Circle.exp_intCast_mul _ _
-    _ = 1 := by simp [d, zpow_sub, hw]
+  simp only [normOneWeightCharacter_apply, hc] at heq
+  have hprod (g : InfinitePlace E → ℤ) :
+      (∏ v, Pi.mulSingle w (Circle.exp 1) v ^ g v) = Circle.exp 1 ^ g w := by
+    rw [Fintype.prod_eq_single w (fun v hv ↦ by simp [hv])]
+    rw [Pi.mulSingle_eq_same]
+  rw [hprod e, hprod f] at heq
+  apply Complex.exp_I_zpow_injective
+  simpa only [Circle.coe_zpow, Circle.coe_exp, Complex.ofReal_one, one_mul] using
+    congrArg (fun z : Circle ↦ (z : ℂ)) heq
 
 /-- At a rational norm-one point the archimedean character is the product of the powers
 of the corresponding field embeddings. This is the infinite factor of the compatibility
