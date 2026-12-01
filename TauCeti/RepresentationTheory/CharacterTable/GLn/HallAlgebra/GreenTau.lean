@@ -140,9 +140,7 @@ theorem rankPart_greenCuspidal_thetaChar_pow (T : MulChar K ℂ) {n : ℕ} (hn :
         simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card, hc] using hz_fix
       have hz_pow : z ^ (Nat.card k ^ n - 1) = 1 :=
         pow_sub_one_eq_one_of_pow_eq_self hz hz_fix'
-      have h_theta := T.thetaChar_eq_apply_norm_pow hQ one_ne_zero a hx (by simpa using hz_pow)
-      simp only [pow_one, Finset.range_one, Finset.sum_singleton, pow_zero] at h_theta
-      rw [one_mul, h_theta, ← map_pow]
+      rw [one_mul, T.thetaChar_pow_apply_eq_apply_pow (Nat.sub_ne_zero_of_lt hQ) hx hz_pow a]
   · simp only [hc, ↓reduceIte]
 
 /-- For an irreducible polynomial `P ∈ k[X]`, any root `x ∈ K` of `P` may replace the chosen root
@@ -189,11 +187,6 @@ variable {T : MulChar K ℂ} {P : k[X]}
 
 variable [Fintype k] [DecidableEq k]
 
-/-- For irreducible `P`, the field `k[X] / (P)` is finite, being a finite extension of `k`. -/
-private instance finite_adjoinRoot [Fact (Irreducible P)] : Finite (AdjoinRoot P) :=
-  have := (AdjoinRoot.powerBasis (Fact.out : Irreducible P).ne_zero).finite
-  Module.finite_of_finite k
-
 /-- For a finite extension `L` of `k` of degree `d = deg P` embedded in `K`, the inner product of
 `τ_P` and `τ_S` with `deg S = d` counts the conjugates `y ^ |k| ^ i`, `i < d`, of a root `y` of `S`
 that are equal to a root `x` of `P`. -/
@@ -205,17 +198,14 @@ private theorem rankInner_greenTau_eq_sum [DecidableEq K] {L : Type*} [Field L] 
     rankInner P.natDegree (greenTau T P) (greenTau T S) =
       ∑ i ∈ Finset.range P.natDegree, if x = y ^ Nat.card k ^ i then 1 else 0 := by
   -- `x` and `y` are `n`-th roots of unity, `n = |k| ^ deg P - 1`.
-  have hx1 := TauCeti.FiniteField.pow_card_pow_natDegree_sub_one_eq_one hP hx hP0
-  have hy1 := TauCeti.FiniteField.pow_card_pow_natDegree_sub_one_eq_one hS hy hS0
-  rw [hdeg, ← Nat.card_eq_fintype_card] at hy1
-  rw [← Nat.card_eq_fintype_card] at hx1
+  have hx1 := hP.pow_card_pow_natDegree_sub_one_eq_one hx hP0
+  have hy1 := hS.pow_card_pow_natDegree_sub_one_eq_one hy hS0
+  rw [hdeg] at hy1
   -- Pass to `⟨C_{θ_x}, C_{θ_y}⟩` in rank `[L : k]`, where the two signs `(-1) ^ deg P` cancel.
-  have h_sign : conj ((-1 : ℂ) ^ P.natDegree) * (-1) ^ P.natDegree = 1 := by
-    rw [map_pow, map_neg, map_one, ← mul_pow]
-    simp
-  rw [greenTau_eq T hP hx, greenTau_eq T hS hy, hdeg, rankInner_smul_left,
-    rankInner_smul_right, rankInner_rankPart_left, ite_eq_left rfl, rankInner_rankPart_right,
-    ite_eq_left rfl, ← mul_assoc, h_sign, one_mul]
+  rw [greenTau_eq T hP hx, greenTau_eq T hS hy, hdeg]
+  simp only [rankInner_smul_left, rankInner_smul_right, rankInner_rankPart_left,
+    rankInner_rankPart_right, ↓reduceIte, ← mul_assoc, map_pow, map_neg, map_one, ← mul_pow,
+    neg_mul_neg, mul_one, one_pow, one_mul]
   rw [← hL] at hT hx1 hy1 ⊢
   rw [rankInner_greenCuspidal_greenCuspidal _ φ]
   rw [← Module.natCard_eq_pow_finrank (K := k)] at hT hx1 hy1 ⊢
@@ -229,9 +219,9 @@ private theorem rankInner_greenTau_eq_sum [DecidableEq K] {L : Type*} [Field L] 
   have h_conj (z : Lˣ) : T.thetaChar (Nat.card L - 1) y (φ z ^ Nat.card k ^ i) =
       T.thetaChar (Nat.card L - 1) (y ^ Nat.card k ^ i) (φ z) := by
     have hz : φ z ^ (Nat.card L - 1) = 1 := by
-      rw [← map_pow, ← Units.val_pow_eq_pow_val, ← Nat.card_units, pow_card_eq_one',
-        Units.val_one, map_one]
-    rw [map_pow, T.thetaChar_comm hn0 hyi hz, map_pow, T.thetaChar_comm hn0 hz hy1]
+      rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card_sub_one_eq_one _ z.ne_zero,
+        map_one]
+    exact (T.thetaChar_pow_apply_eq_apply_pow hn0 hy1 hz _).symm
   simp_rw [h_conj]
   exact T.expect_units_conj_thetaChar_mul_thetaChar (φ : L →* K) φ.injective hT hx1 hyi
 
@@ -249,11 +239,13 @@ theorem rankInner_greenTau (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree 
   by_cases hdeg : S.natDegree = P.natDegree
   swap
   · have hPS : P ≠ S := by rintro rfl; exact hdeg rfl
-    rw [← rankPart_greenTau_self T S, rankInner_rankPart_right, ite_eq_right (Ne.symm hdeg),
-      ite_eq_right hPS]
+    rw [ite_eq_right hPS]
+    exact rankInner_eq_zero_of_right _ fun c hc ↦
+      greenTau_eq_zero_of_dim_ne T S (hc.trans_ne (Ne.symm hdeg))
   -- Compute with `L = k[X] / (P)`, embedded in `K` by a root `x` of `P`. As `S` has degree
   -- `[L : k]`, it has a root `y'` in `L`, which gives a root `y` of `S` in `K`.
   have := Fact.mk hP
+  have := AdjoinRoot.finite_of_ne_zero hP.ne_zero
   obtain ⟨x, hx⟩ := hPK
   set φ := AdjoinRoot.liftAlgHom P (Algebra.ofId k K) x hx
   have hL : finrank k (AdjoinRoot P) = P.natDegree := finrank_quotient_span_eq_natDegree
@@ -276,8 +268,8 @@ theorem rankInner_greenTau (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree 
   -- The indicator sum is the multiplicity of `x` in the multiset of conjugates `y ^ q ^ i`.
   have h_sum : (∑ i ∈ Finset.range S.natDegree, if x = φ y' ^ Nat.card k ^ i then 1 else 0 : ℂ) =
       ((Multiset.range S.natDegree).map fun i ↦ φ y' ^ Fintype.card k ^ i).count x := by
-    rw [Finset.sum_boole, Multiset.count_map, ← Finset.range_val, ← Finset.filter_val,
-      Finset.card_val, Nat.card_eq_fintype_card]
+    simp only [Finset.sum_boole, Finset.card_def, Finset.filter_val, Finset.range_val,
+      Multiset.count_map, Nat.card_eq_fintype_card]
   rw [← h_count, TauCeti.FiniteField.aroots_eq_map_pow_card_pow hS hy, ← h_sum, hdeg]
 
 /-- Let `K` be an extension of the finite field `k` and `T` a multiplicative character of `K`,
@@ -291,17 +283,17 @@ theorem mulAdjoint_greenTau_constOne_eq_zero
   classical
   -- Compute with `L = k[X] / (P)`, embedded in `K` by a root `x` of `P`; `x ≠ 1` as `P(1) ≠ 0`.
   have := Fact.mk hP
+  have := AdjoinRoot.finite_of_ne_zero hP.ne_zero
   obtain ⟨x, hx⟩ := hPK
   set φ := AdjoinRoot.liftAlgHom P (Algebra.ofId k K) x hx
   have hL : finrank k (AdjoinRoot P) = P.natDegree := finrank_quotient_span_eq_natDegree
-  have hx1 := TauCeti.FiniteField.pow_card_pow_natDegree_sub_one_eq_one hP hx hP0
-  rw [← Nat.card_eq_fintype_card] at hx1
+  have hx1 := hP.pow_card_pow_natDegree_sub_one_eq_one hx hP0
   have hx_ne : x ≠ 1 := by
     rintro rfl
     exact hP1 ((algebraMap k K).injective (by simpa [aeval_def, eval₂_at_one] using hx))
-  rw [mulAdjoint_constOne_eq_zero_iff, greenTau_eq T hP hx, rankInner_smul_left,
-    rankInner_rankPart_left, ite_eq_left rfl, mul_eq_zero, map_eq_zero]
-  refine .inr ?_
+  rw [mulAdjoint_constOne_eq_zero_iff, greenTau_eq T hP hx]
+  simp only [rankInner_smul_left, rankInner_rankPart_left, ↓reduceIte, mul_eq_zero, map_eq_zero,
+    pow_eq_zero_iff', neg_eq_zero, one_ne_zero, false_and, false_or]
   rw [← hL, ← Module.natCard_eq_pow_finrank (K := k)] at hT hx1 ⊢
   -- `⟨C_{θ_x}, 𝟙⟩ = -𝔼 conj θ_x`, the pairing of `θ_x` with the trivial character `θ_1`.
   have hn0 : Nat.card (AdjoinRoot P) - 1 ≠ 0 := (Nat.sub_pos_of_lt Finite.one_lt_card).ne'
@@ -309,8 +301,10 @@ theorem mulAdjoint_greenTau_constOne_eq_zero
     hT hx1 (one_pow _)
   simp_rw [MonoidHom.coe_ofClass, T.thetaChar_one hn0, MulChar.one_apply ((Units.isUnit _).map _),
     mul_one, ite_eq_right hx_ne] at h_orth
-  rw [rankInner_greenCuspidal_constOne _ φ, neg_eq_zero]
-  convert h_orth
+  rw [rankInner_greenCuspidal_constOne _ φ, neg_eq_zero, ← h_orth]
+  -- The two means differ only in their `Fintype (AdjoinRoot P)ˣ` instances, one from `classical`
+  -- and one from `Fintype.ofFinite`; `Fintype (AdjoinRoot P)ˣ` is a subsingleton.
+  exact congrArg (Finset.expect · _) (congrArg (@Finset.univ _) (Subsingleton.elim _ _))
 
 end Orthonormality
 

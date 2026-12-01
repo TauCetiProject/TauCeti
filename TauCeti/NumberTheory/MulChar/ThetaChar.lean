@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 
@@ -33,6 +32,8 @@ polynomials `P` (with `n = Q - 1`).
 * `MulChar.thetaChar_mul`: multiplicativity in the indexing root `x`.
 * `MulChar.thetaChar_eq_apply_norm_pow`: base-change formula relating `Q - 1` and `Q ^ r - 1`
   via the norm exponent `∑ i ∈ Finset.range r, Q ^ i`.
+* `MulChar.thetaChar_pow_apply_eq_apply_pow`: `θ_{x ^ a} z = θ_x (z ^ a)` for `n`-th roots of
+  unity `x` and `z`.
 * `MulChar.eq_of_forall_thetaChar_apply_eq`: if `T` is injective on the `n`-th roots of unity,
   then `θ_x` determines `x` already on a group of `n`-th roots of unity of order `n`, such as the
   units of a finite field with `n + 1` elements.
@@ -176,6 +177,13 @@ theorem thetaChar_eq_apply_norm_pow (hQ : 2 ≤ Q) {r : ℕ} (hr : r ≠ 0) (a :
   rw [T.thetaChar_comm hQr_sub hxa hz, thetaChar_def,
     T.thetaChar_apply_pow hx hQr_sub h_geom hTz, map_pow]
 
+/-- Powering the indexing root of `MulChar.thetaChar` is powering its argument: for `n ≠ 0` and
+`n`-th roots of unity `x, z ∈ K`, `T.thetaChar n (x ^ a) z = T.thetaChar n x (z ^ a)`. -/
+theorem thetaChar_pow_apply_eq_apply_pow (hn : n ≠ 0) (hx : x ^ n = 1) (hz : z ^ n = 1) (a : ℕ) :
+    T.thetaChar n (x ^ a) z = T.thetaChar n x (z ^ a) := by
+  have hxa : (x ^ a) ^ n = 1 := by rw [pow_right_comm, hx, one_pow]
+  rw [T.thetaChar_comm hn hxa hz, map_pow, T.thetaChar_comm hn hz hx, map_pow]
+
 section Cyclic
 
 open ComplexConjugate
@@ -194,14 +202,13 @@ theorem eq_of_forall_thetaChar_apply_eq [Finite G] (hφ : Function.Injective φ)
     x = y := by
   have hn : Nat.card G ≠ 0 := Nat.card_pos.ne'
   -- `T ∘ φ` is injective, as `φ` takes values in the `n`-th roots of unity. So `G` is cyclic, and
-  -- `T (φ g)` has order `n` for a generator `g`.
+  -- `T (φ g)` has order `n` for an element `g` of order `n`.
   have h_root (a : G) : φ a ^ Nat.card G = 1 := by rw [← map_pow, pow_card_eq_one', map_one]
   have h_inj : Function.Injective (T.toMonoidHom.comp φ) :=
     fun a b hab ↦ hφ (hT (h_root a) (h_root b) hab)
   have := isCyclic_of_injective_ringHom _ h_inj
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
-  have h_order : orderOf (T (φ g)) = Nat.card G :=
-    (orderOf_injective _ h_inj g).trans (orderOf_eq_card_of_forall_mem_zpowers hg)
+  obtain ⟨g, hg⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := G)
+  have h_order : orderOf (T (φ g)) = Nat.card G := (orderOf_injective _ h_inj g).trans hg
   -- `θ_x (φ g) = T (φ g) ^ e(x)` with `e(x) < n`, so the exponents of `x` and `y` agree.
   have hu : IsUnit (φ g) := (Group.isUnit g).map φ
   have h_pow := h g
