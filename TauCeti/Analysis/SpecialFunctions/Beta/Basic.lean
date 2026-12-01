@@ -48,7 +48,9 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `ProbabilityTheory.continuous_one_div_beta` — `1 / Β(a, b)` is continuous in the two positive
   shapes;
 * `TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow` — interval integrability of the beta
-  integrand between any two points of `[0, 1]`;
+  integrand between any two points of `[0, 1]`, and
+  `TauCeti.intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg` — the same on `[0, 1]` for the
+  weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1`;
 * `TauCeti.intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow` — interval integrability of a product
   of two power singularities `|x - p| ^ α * |x - q| ^ β` with exponents greater than `-1`;
 * `TauCeti.integrableOn_rpow_mul_one_sub_rpow_iff` — the sharp integrability criterion at both
@@ -178,6 +180,13 @@ theorem intervalIntegrable_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) {u v 
   refine key.mono_set (uIcc_subset_uIcc ?_ ?_) <;>
     rw [uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
   exacts [hu, hv]
+
+/-- The weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1` is integrable on
+`[0, 1]`. It is the beta integrand with parameters `1 - b` and `1 - a`. -/
+theorem intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg (ha : a < 1) (hb : b < 1) :
+    IntervalIntegrable (fun t : ℝ => t ^ (-b) * (1 - t) ^ (-a)) volume 0 1 := by
+  simpa only [sub_sub_cancel_left] using intervalIntegrable_rpow_mul_one_sub_rpow
+    (sub_pos.2 hb) (sub_pos.2 ha) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
 
 /-- The product of two power singularities `|x - p| ^ α * |x - q| ^ β` is interval integrable
 between `p < q` when both exponents are greater than `-1`. This reduces to Euler's beta integral. -/

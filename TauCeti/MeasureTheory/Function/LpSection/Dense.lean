@@ -66,6 +66,9 @@ piece is at most a constant times the distance from `g` to `g'`.
   measure, the complex-linear map sending a smooth section to its class in `Lᵖ(E, μ)`, with dense
   range for `1 ≤ p < ∞` (`ContMDiffSection.denseRange_toLp`) and, for `p = 2`, the inner product
   `ContMDiffSection.inner_toLp`.
+* `ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq`: if `Q` is a formal adjoint
+  of an operator `P` on smooth sections of bundles with Hermitian fibres, then `P` is a formal
+  adjoint of `Q`.
 
 ## References
 
@@ -444,5 +447,31 @@ is the integral of their fibre inner product. -/
 theorem inner_toLp (u v : Cₛ^∞⟮I; F, E⟯) :
     ⟪toLp 2 μ u, toLp 2 μ v⟫_ℂ = ∫ x, ⟪u x, v x⟫_ℂ ∂μ :=
   TauCeti.LpSection.inner_ofCompactlySupported _ _
+
+end ContMDiffSection
+
+/-! ### Formal adjoints of operators on smooth sections -/
+
+namespace ContMDiffSection
+
+variable {EB HB B F F' : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+  {I : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B] [MeasurableSpace B]
+  {μ : Measure B} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedAddCommGroup F']
+  [NormedSpace ℂ F'] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E]
+  [VectorBundle ℝ F E] [VectorBundle ℂ F E] {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')]
+  [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℂ (E' x)] [FiberBundle F' E']
+  [VectorBundle ℝ F' E'] [VectorBundle ℂ F' E']
+
+/-- **Symmetry of the formal adjoint of sections.** If `Q : Γ(E') → Γ(E)` is a formal adjoint of
+`P : Γ(E) → Γ(E')` for `μ` and the Hermitian metrics, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, then `P` is
+a formal adjoint of `Q`: conjugating the identity swaps the two factors of each inner product.
+This is the bundle counterpart of `TauCeti.integral_inner_symm_of_forall_integral_inner_eq`. -/
+theorem integral_inner_symm_of_forall_integral_inner_eq
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {Q : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) (v u) :
+    ∫ x, ⟪Q v x, u x⟫_ℂ ∂μ = ∫ x, ⟪v x, P u x⟫_ℂ ∂μ := by
+  -- The fibres `E x` and `E' x` vary with `x`, so conjugate under the integral pointwise.
+  simpa only [← integral_conj, inner_conj_symm] using congr_arg (starRingEnd ℂ) (hPQ u v).symm
 
 end ContMDiffSection
