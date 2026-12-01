@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Analysis.Complex.Basic
 import TauCeti.Algebra.MonoidAlgebra.Star
+import TauCeti.Algebra.Star.Subring
 import TauCeti.Analysis.RCLike.Basic
 
 /-!
@@ -158,13 +159,8 @@ theorem IsIntegralMeasure.star {R : Subring ℂ} {G : Type*} [Group G]
     {S : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ}
     (hR : ∀ z ∈ R, Star.star z ∈ R) (hS : ∀ ϑ ∈ S, ∀ u, ‖(ϑ u : ℂ)‖ = 1)
     (hF : IsIntegralMeasure R S F) : IsIntegralMeasure R S (Star.star F) := by
-  let : Star R := ⟨fun r ↦ ⟨Star.star (r : ℂ), hR r r.property⟩⟩
-  let : StarRing R := Function.Injective.starRing R.subtype Subtype.val_injective
-    (fun _ ↦ rfl) (map_add R.subtype) (map_mul R.subtype)
-  let : StarModule R ℂ := ⟨fun r z ↦ by
-    -- The star on the subring was restricted from `ℂ`. Scalars act by multiplication there.
-    have hcoe : ((Star.star r : R) : ℂ) = Star.star (r : ℂ) := rfl
-    simpa only [Subring.smul_def, smul_eq_mul, hcoe] using star_mul' (r : ℂ) z⟩
+  let : StarRing R := (R.toStarSubsemiring hR).starRing
+  let : StarModule R ℂ := R.starModuleOfStarMem hR
   obtain ⟨μ, hμ⟩ := hF
   refine ⟨Star.star μ, fun ϑ hϑ ↦ ?_⟩
   let χ := (Units.coeHom ℂ).comp ϑ
@@ -175,7 +171,8 @@ theorem IsIntegralMeasure.star {R : Subring ℂ} {G : Type*} [Group G]
     apply MonoidAlgebra.algHom_ext
     · intro g
       simp [χu, MonoidAlgebra.lift_single]
-    · exact Subsingleton.elim _ _
+    · -- Every `R`-algebra homomorphism from `R` to `ℂ` is the structural map.
+      exact Subsingleton.elim _ _
   rw [Pi.star_apply, hμ ϑ hϑ]
   simpa only [← StarAlgHom.coe_toAlgHom, heval] using
     (map_star (MonoidAlgebra.starLift R G ℂ χu) μ).symm
