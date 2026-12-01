@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine.Scaling
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
+import TauCeti.Data.Set.Function
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -235,14 +236,8 @@ theorem Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff {E' : Type*}
     (B.toLinearEquiv.eq_preimage_symm_add_neg b hUV) hu
   have hpre : (fun y => B.symm y + -B.symm b) ⁻¹' ((fun x => B x + b) ⁻¹' Γ) = Γ :=
     (B.toLinearEquiv.eq_preimage_symm_add_neg b rfl).symm
-  have h' : ((Wkp.compAffineEquiv (ν := nu) (p := p) mu B b hUV 1).symm
-      (Wkp.compAffineEquiv mu B b hUV 1 u) : W1p nu V p) ∈ w1pVanishingOnSubmodule nu V p Γ := by
-    rw [Wkp.compAffineEquiv_symm mu B b hUV 1]
-    rwa [← hpre]
-  have hu' : ((Wkp.compAffineEquiv (ν := nu) (p := p) mu B b hUV 1).symm
-      (Wkp.compAffineEquiv mu B b hUV 1 u) : W1p nu V p) = u :=
-    (Wkp.compAffineEquiv (ν := nu) (p := p) mu B b hUV 1).symm_apply_apply u
-  exact hu' ▸ h'
+  erw [← Wkp.compAffineEquiv_symm mu B b hUV 1, ContinuousLinearEquiv.symm_apply_apply, hpre] at h
+  exact h
 
 /-! ### Poincaré–Friedrichs constants under linear changes of variables -/
 
@@ -267,19 +262,19 @@ theorem W1p.norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_co
     ‖W1p.value u‖ ≤ ‖(e : E →L[ℝ] E)‖ * C * ‖W1p.gradient u‖ := by
   -- With `w = u ∘ e` and `K = |det e| ^ (-1/p)`: `‖w‖ = K ‖u‖` and `‖∇w‖ ≤ ‖e‖ K ‖∇u‖`.
   -- Note that `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`.
-  set w : W1p mu U p := Wkp.compAffineEquiv mu e 0 (by simpa using hUV) 1 u
+  let hUV' := eq_preimage_add_zero hUV
+  set w : W1p mu U p := Wkp.compAffineEquiv mu e 0 hUV' 1 u
   have hval : ‖W1p.value w‖ =
       |LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ ^ (1 / p).toReal * ‖W1p.value u‖ := by
     simpa [w, Wkp.value_one u, Wkp.value_one w] using
-      Wkp.norm_value_compAffineEquiv e 0 (by simpa using hUV) 1 u
+      Wkp.norm_value_compAffineEquiv e 0 hUV' 1 u
   have hgrad : ‖W1p.gradient w‖ ≤ ‖(e : E →L[ℝ] E)‖ *
       (|LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ ^ (1 / p).toReal * ‖W1p.gradient u‖) := by
     simpa [w, Wkp.iteratedGradient_zero u, Wkp.iteratedGradient_zero w, pow_one, mul_assoc] using
-      Wkp.norm_iteratedGradient_compAffineEquiv_le e 0 (by simpa using hUV) 0 u
-  have hw : w ∈ w1pVanishingOnSubmodule mu U p (e ⁻¹' Γ) := by
-    have hmem : w ∈ w1pVanishingOnSubmodule mu U p ((fun x => e x + 0) ⁻¹' Γ) :=
-      Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule (nu := mu) mu e 0 (by simpa using hUV) hu
-    simpa only [add_zero] using hmem
+      Wkp.norm_iteratedGradient_compAffineEquiv_le e 0 hUV' 0 u
+  have hw : w ∈ w1pVanishingOnSubmodule mu U p (e ⁻¹' Γ) :=
+    preimage_add_zero (e : E → E) Γ ▸
+      Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule (nu := mu) mu e 0 hUV' hu
   have h := hC w hw
   rw [hval] at h
   set K := |LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ ^ (1 / p).toReal

@@ -347,6 +347,14 @@ theorem quasiMeasurePreserving_continuousLinearEquiv_add_restrict (μ : Measure 
     QuasiMeasurePreserving (fun x ↦ B x + b) (μ.restrict s) (ν.restrict t) :=
   (quasiMeasurePreserving_continuousLinearEquiv_add μ ν B b).restrict hst
 
+omit [NormedSpace ℝ E] in
+private theorem addHaarScalarFactor_congr_left {μ₁ μ₂ ν : Measure E}
+    [μ₁.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ₁]
+    [μ₂.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ₂] [ν.IsAddHaarMeasure]
+    (h : μ₁ = μ₂) :
+    addHaarScalarFactor μ₁ ν = addHaarScalarFactor μ₂ ν := by
+  subst h; rfl
+
 /-- The Haar pushforward factor along `B.symm` from `ν` to `μ` is the reciprocal of the Haar
 pushforward factor along `B` from `μ` to `ν`. -/
 theorem addHaarScalarFactor_map_continuousLinearEquiv_symm [LocallyCompactSpace E]
@@ -367,10 +375,7 @@ theorem addHaarScalarFactor_map_continuousLinearEquiv_symm [LocallyCompactSpace 
       Measure.map_smul, h2, smul_smul, ← ENNReal.coe_mul, Measure.coe_nnreal_smul] at h1'
     · exact h1'
     · exact B.symm.continuous.measurable.aemeasurable
-  have hfac : addHaarScalarFactor μ μ =
-      addHaarScalarFactor
-        ((addHaarScalarFactor (μ.map B) ν * addHaarScalarFactor (ν.map B.symm) μ) • μ) μ := by
-    congr 1
+  have hfac := addHaarScalarFactor_congr_left (ν := μ) hmap
   rw [addHaarScalarFactor_self, addHaarScalarFactor_smul, addHaarScalarFactor_self,
     smul_eq_mul, mul_one] at hfac
   exact eq_inv_of_mul_eq_one_right hfac.symm
@@ -389,8 +394,7 @@ theorem addHaarScalarFactor_map_continuousLinearEquiv [FiniteDimensional ℝ E]
   have hmap : μ.map B = c • μ := by
     rw [← Measure.coe_nnreal_smul, hc]
     exact map_linearMap_addHaar_eq_smul_addHaar μ hdet
-  have hfac : addHaarScalarFactor (μ.map B) μ = addHaarScalarFactor (c • μ) μ := by
-    congr 1
+  have hfac := addHaarScalarFactor_congr_left (ν := μ) hmap
   rw [addHaarScalarFactor_smul, addHaarScalarFactor_self, smul_eq_mul, mul_one] at hfac
   rw [hfac]
   exact abs_inv _

@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.PDE.Regularity.Hessian.VariableCoefficient
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
 import TauCeti.Analysis.Sobolev.Wkp.Laplacian
+import TauCeti.Data.Set.Function
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -356,9 +357,10 @@ theorem exists_norm_iteratedGradient_le_mul_norm_of_traceCLM_comp_eq_of_normalHa
   -- A linear change of variables `e` with `e e† = (A + A†) / 2` maps the half-space
   -- `{a / c < x.fst}` onto `{a < x.fst}` and turns the equation into Poisson's equation.
   obtain ⟨e, c, hee, he, hH⟩ := exists_continuousLinearEquiv_preimage_normalHalfSpace hlam hA
-  set v := Wkp.compAffineEquiv volume e 0 (by simpa using hH a) 2 u
-  have hD := Wkp.iteratedGradient_one_compAffineEquiv_zero_ae volume e (by simpa using hH a) u
-  have h0 := Wkp.firstOrder_compAffineEquiv_mem_w1p0Submodule volume e 0 (by simpa using hH a) 1 hu
+  let hH' := eq_preimage_add_zero (hH a)
+  set v := Wkp.compAffineEquiv volume e 0 hH' 2 u
+  have hD := Wkp.iteratedGradient_one_compAffineEquiv_zero_ae volume e hH' u
+  have h0 := Wkp.firstOrder_compAffineEquiv_mem_w1p0Submodule volume e 0 hH' 1 hu
   refine Wkp.norm_iteratedGradient_le_of_ae_eq_adjoint_comp_comp e hee he (hH a) hD ?_
     fun g hg => hC (a / c) v g h0 hg
   filter_upwards [hf, Wkp.adjoint_iteratedGradient_one_ae_eq u] with x h1 h2

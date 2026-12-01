@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Dilation
 import TauCeti.Algebra.GroupWithZero.Action.Basic
+import TauCeti.Data.Set.Function
 
 /-!
 # Dilation scaling of the Poincaré constants
@@ -76,13 +77,10 @@ theorem W1p.forall_norm_value_le_mul_norm_gradient_of_preimage_smul (hc : c ≠ 
     ∀ u ∈ w1pVanishingOnSubmodule mu V p Γ, ‖W1p.value u‖ ≤ |c| * C * ‖W1p.gradient u‖ := by
   -- Test the inequality on `U` with the dilate `u (c • ·)`.
   set B : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)
-  have hUV' : (U : Set E) = (fun x ↦ B x + 0) ⁻¹' V := by simpa [B] using hUV
+  have hUV' : (U : Set E) = (fun x ↦ B x + 0) ⁻¹' V := eq_preimage_add_zero hUV
   intro u hu
-  have hu' : (Wkp.compAffineEquiv mu B 0 hUV' 1 u : W1p mu U p) ∈
-      w1pVanishingOnSubmodule mu U p ((fun x ↦ B x + 0) ⁻¹' Γ) :=
-    (Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff mu B 0 hUV').2 hu
-  have hpre : (fun x ↦ B x + 0) ⁻¹' Γ = (c • ·) ⁻¹' Γ := by ext x; simp [B]
-  have h' := h _ (hpre ▸ hu')
+  have hu' := (Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff mu B 0 hUV').2 hu
+  have h' := h _ (preimage_add_zero (c • ·) Γ ▸ hu')
   rw [W1p.norm_value_compAffineEquiv_smulLeft hc 0 hUV' u,
     W1p.norm_gradient_compAffineEquiv_smulLeft hc 0 hUV' u] at h'
   refine le_of_mul_le_mul_left ?_ (by positivity : 0 < |c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal))
@@ -118,14 +116,13 @@ theorem W1p.forall_eLpNorm_value_sub_setAverage_le_of_preimage_smul (hc : c ≠ 
         ENNReal.ofReal (|c| * C) * ‖W1p.gradient u‖ₑ := by
   -- Test the inequality on `U` with the dilate `u (c • ·)`.
   set B : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)
-  have hUV' : (U : Set E) = (fun x ↦ B x + 0) ⁻¹' V := by simpa [B] using hUV
+  have hUV' : (U : Set E) = (fun x ↦ B x + 0) ⁻¹' V := eq_preimage_add_zero hUV
   intro u
   have h' := h (Wkp.compAffineEquiv mu B 0 hUV' 1 u)
-  have hS' : (fun x ↦ c • x + 0) ⁻¹' S = (c • ·) ⁻¹' S := by simp
   have havg : ⨍ y in (c • ·) ⁻¹' S,
       W1p.value (Wkp.compAffineEquiv mu B 0 hUV' 1 u : W1p mu U p) y ∂mu =
       ⨍ y in S, W1p.value u y ∂mu := by
-    rw [← hS']
+    rw [← preimage_add_zero (c • ·) S]
     exact W1p.setAverage_value_compAffineEquiv_smulLeft hc 0 hUV' hS u
   have hgrad : ‖W1p.gradient (Wkp.compAffineEquiv mu B 0 hUV' 1 u : W1p mu U p)‖ₑ =
       ENNReal.ofReal |c| * ENNReal.ofReal (|c|⁻¹ ^ ((finrank ℝ E : ℝ) / p.toReal)) *

@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
+import TauCeti.Data.Set.Function
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
@@ -838,11 +839,9 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
     ext x
     simp only [mem_preimage, SetLike.mem_coe, hH, transvectionEquivL_apply]
     rw [real_inner_comm ν (transvectionL ν s x), inner_transvectionL hs, real_inner_comm x ν]
-  have hHH' : (H : Set (EuclideanSpace ℝ ι)) = (fun x => transvectionEquivL hs x + 0) ⁻¹' H := by
-    simpa only [add_zero] using hHH
+  let hHH' := eq_preimage_add_zero hHH
   set w := Wkp.compAffineEquiv volume (transvectionEquivL hs) 0 hHH' 2 u
-  have hwD := Wkp.iteratedGradient_one_compAffineEquiv_zero_ae volume (transvectionEquivL hs)
-    hHH' u
+  have hwD := Wkp.iteratedGradient_one_compAffineEquiv_zero_ae volume (transvectionEquivL hs) hHH' u
   have hw0 := Wkp.firstOrder_compAffineEquiv_mem_w1p0Submodule volume (transvectionEquivL hs) 0
     hHH' 1 hu0
   have hD : ∀ᵐ y ∂volume.restrict H, Wkp.iteratedGradient 1 w y =

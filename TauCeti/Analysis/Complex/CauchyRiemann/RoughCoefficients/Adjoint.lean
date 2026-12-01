@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Affine
 
 /-!
 # The formal adjoint of a real Cauchy–Riemann operator as a Cauchy–Riemann operator
@@ -269,7 +270,7 @@ theorem HasWeakFDerivOn.crReflectedAdjoint (hJ : HasWeakFDerivOn volume Ω J DJ)
     (hΩ : MapsTo (fun z : ℂ => -conj z) Ω' Ω) :
     HasWeakFDerivOn volume Ω' (crReflectedAdjointCoeff J) (crReflectedAdjointDeriv DJ) := by
   rw [crReflectedAdjointCoeff_eq_comp, crReflectedAdjointDeriv_eq_comp]
-  simpa using (hJ.comp_continuousLinearEquiv_add ρ 0
+  simpa using (hJ.comp_continuousLinearEquiv_add_of_isAddHaarMeasure volume ρ 0
     (by simpa using hΩ)).clm_comp
     (-(adjointCLE (V := V) : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V))
 

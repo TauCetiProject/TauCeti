@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.Chain
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
+import TauCeti.Data.Set.Function
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -337,13 +338,14 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_norm_sub_le_of_normalHalfS
       (e.symm : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)) = ContinuousLinearMap.id ℝ _ := by
     ext x; simp
   -- `w = u ∘ e ∈ W^{2,p}(H')` has zero boundary values and weak Hessian `e† D²u(e ·) e`.
-  set w := Wkp.compAffineEquiv volume e 0 (by simpa using hH a) 2 u
+  let hH' := eq_preimage_add_zero (hH a)
+  set w := Wkp.compAffineEquiv volume e 0 hH' 2 u
   have hwv : (Wkp.value 2 w : WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[(volume : Measure (WithLp 2 (ℝ × E))).restrict (normalHalfSpace (E := E) (a / c))]
       fun x => Wkp.value 2 u (e x) := by
-    simpa using Wkp.value_compAffineEquiv_ae volume e 0 (by simpa using hH a) 2 u
-  have hwD := Wkp.iteratedGradient_one_compAffineEquiv_zero_ae volume e (by simpa using hH a) u
-  have hw0 := Wkp.firstOrder_compAffineEquiv_mem_w1p0Submodule volume e 0 (by simpa using hH a) 1 hu
+    simpa using Wkp.value_compAffineEquiv_ae volume e 0 hH' 2 u
+  have hwD := Wkp.iteratedGradient_one_compAffineEquiv_zero_ae volume e hH' u
+  have hw0 := Wkp.firstOrder_compAffineEquiv_mem_w1p0Submodule volume e 0 hH' 1 hu
   -- It solves `tr (B D²w) = f ∘ e` with `B(y) = e⁻¹ ((b + b†) / 2)(e y) e⁻†` close to `1`.
   obtain ⟨v', hv', -⟩ := hid (a / c)
     (b := fun y => (e.symm : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)) ∘L
@@ -361,12 +363,11 @@ theorem exists_wkp_value_ae_eq_of_traceCLM_comp_eq_of_norm_sub_le_of_normalHalfS
         with y h₁ h₂ h₃
       rw [h₁, ContinuousLinearMap.traceCLM_conj_symmPart_comp_of_comp_eq_id hMN _ _ h₂, h₃])
   -- Composing back with `e⁻¹` returns to `u`.
-  set v := (Wkp.compAffineEquiv (ν := volume) (p := r) volume e 0
-    (by simpa using hH a) 2).symm v'
+  set v := (Wkp.compAffineEquiv (ν := volume) (p := r) volume e 0 hH' 2).symm v'
   have hvu : (Wkp.value 2 v : WithLp 2 (ℝ × E) → ℝ)
       =ᵐ[(volume : Measure (WithLp 2 (ℝ × E))).restrict (normalHalfSpace (E := E) a)]
       Wkp.value 2 u :=
-    Wkp.value_compAffineEquiv_symm_ae_of_ae_eq volume e 0 (by simpa using hH a) 2
+    Wkp.value_compAffineEquiv_symm_ae_of_ae_eq volume e 0 hH' 2
       (by simpa only [add_zero] using hv'.trans hwv)
   exact ⟨v, hvu, Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hvu⟩
 
