@@ -53,6 +53,14 @@ The analogous characters of a number field, built from its complex embeddings, a
 * `TauCeti.algebraicCharacter_self`, `TauCeti.mem_algebraicCharacters_self_iff`: the algebraic
   characters of `Fˣ` are the integer powers of the structure map.
 
+## Implementation notes
+
+Division of characters `Kˣ →* Eˣ` elaborates through the pointwise division `MonoidHom.instDiv`,
+which does not unify at instance transparency with the division of the group structure
+`MonoidHom.commGroup`. So `rw` and `simp` cannot use generic group lemmas about `/`, such as
+`div_eq_mul_inv`, on these characters; such lemmas are applied explicitly, with their arguments,
+instead.
+
 ## References
 
 * K. S. Kedlaya, J. Pottharst and L. Xiao, *Cohomology of arithmetic families of
@@ -110,6 +118,7 @@ theorem algebraicCharacter_neg (k : (K →ₐ[F] E) → ℤ) :
 theorem algebraicCharacter_sub (k l : (K →ₐ[F] E) → ℤ) :
     algebraicCharacter F K E (k - l) = algebraicCharacter F K E k / algebraicCharacter F K E l := by
   rw [sub_eq_add_neg, algebraicCharacter_add, algebraicCharacter_neg]
+  -- `rw [div_eq_mul_inv]` does not fire on `Kˣ →* Eˣ`; see the implementation notes.
   exact (div_eq_mul_inv (algebraicCharacter F K E k) (algebraicCharacter F K E l)).symm
 
 /-- The exponent `m` at the single embedding `σ` gives the character `x_σ ^ m`. -/
@@ -118,8 +127,7 @@ theorem algebraicCharacter_single [DecidableEq (K →ₐ[F] E)] (σ : K →ₐ[F
     algebraicCharacter F K E (Pi.single σ m) = Units.map (σ : K →* E) ^ m := by
   refine MonoidHom.ext fun x ↦ ?_
   rw [algebraicCharacter_apply, Finset.prod_eq_single σ (fun τ _ hτ ↦ by
-    rw [Pi.single_eq_of_ne hτ, zpow_zero]) (by simp), Pi.single_eq_same]
-  exact (MonoidHom.zpow_apply _ _ _).symm
+    rw [Pi.single_eq_of_ne hτ, zpow_zero]) (by simp), Pi.single_eq_same, MonoidHom.zpow_apply]
 
 variable (F K E) in
 /-- The **algebraic characters** of `Kˣ` with values in `Eˣ`: the characters
@@ -181,7 +189,8 @@ theorem algebraicCharacter_self (k : (F →ₐ[F] E) → ℤ) :
     algebraicCharacter F F E k =
       Units.map (algebraMap F E : F →* E) ^ k (Algebra.ofId F E) := by
   rw [algebraicCharacter, Fintype.prod_subsingleton _ (Algebra.ofId F E)]
-  rfl
+  -- The structure map, read as an `F`-algebra map, is `algebraMap F E`.
+  exact congrArg (Units.map · ^ _) (MonoidHom.ext fun x ↦ Algebra.ofId_apply E x)
 
 /-- **Algebraic characters of `Fˣ`.** The algebraic characters of `Fˣ` are the integer powers of
 the structure map. -/

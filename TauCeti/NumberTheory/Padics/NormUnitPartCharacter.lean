@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.Padics.UnitsCharacter
+public import TauCeti.RingTheory.Norm.Units
 
 /-!
 # The character `N_{K/ℚ_p} |N_{K/ℚ_p}|`
 
 Let `K` be a finite extension of `ℚ_p` and `E` a `ℚ_p`-algebra of coefficients. Composing the norm
-`N_{K/ℚ_p} : Kˣ → ℚ_pˣ` with Colmez's character `x ↦ x |x|` of `ℚ_pˣ`
+`N_{K/ℚ_p} : Kˣ → ℚ_pˣ` (`TauCeti.Algebra.normUnits`) with Colmez's character `x ↦ x |x|` of `ℚ_pˣ`
 (`TauCeti.padicUnitPart`) gives the character
 
 ```text
@@ -38,7 +38,8 @@ identity on `ℤ_pˣ`.
 * `TauCeti.coe_normUnitPartCharacter_apply`: `ε(x) = N(x) p ^ (-v(N(x)))`.
 * `TauCeti.normUnitPartCharacter_self`: over `ℚ_p`, `ε` is `x|x|` followed by `ℤ_pˣ → Eˣ`.
 * `TauCeti.normUnitPartCharacter_self_padicPrimeUnit`,
-  `TauCeti.coe_normUnitPartCharacter_self_padicIntUnitsInclusion`: over `ℚ_p`, `ε(p) = 1` and
+  `TauCeti.coe_normUnitPartCharacter_self_padicIntUnitsInclusion`,
+  `TauCeti.normUnitPartCharacter_self_padicIntUnitsInclusion`: over `ℚ_p`, `ε(p) = 1` and
   `ε(u) = u` for `u ∈ ℤ_pˣ`.
 
 ## References
@@ -63,7 +64,7 @@ character `x ↦ x |x|` of `ℚ_pˣ` composed with the norm of `K` over `ℚ_p`.
 def normUnitPartCharacter : Kˣ →* Eˣ :=
   (Units.map (algebraMap ℚ_[p] E : ℚ_[p] →* E)).comp
     ((((padicIntUnitsInclusion p).comp (padicUnitPart p) : ℚ_[p]ˣ →ₜ* ℚ_[p]ˣ) :
-      ℚ_[p]ˣ →* ℚ_[p]ˣ).comp (Units.map (Algebra.norm ℚ_[p] : K →* ℚ_[p])))
+      ℚ_[p]ˣ →* ℚ_[p]ˣ).comp (Algebra.normUnits ℚ_[p]))
 
 variable {p K E}
 
@@ -83,7 +84,8 @@ theorem normUnitPartCharacter_self :
         (((padicIntUnitsInclusion p).comp (padicUnitPart p) : ℚ_[p]ˣ →ₜ* ℚ_[p]ˣ) :
           ℚ_[p]ˣ →* ℚ_[p]ˣ) := by
   refine MonoidHom.ext fun x ↦ ?_
-  simp [normUnitPartCharacter, Algebra.norm_self]
+  have hx : Algebra.normUnits ℚ_[p] x = x := Units.ext (by simp [Algebra.norm_self])
+  simp [normUnitPartCharacter, hx]
 
 variable (p E) in
 /-- Over `ℚ_p`, `ε(p) = 1`. -/
@@ -98,5 +100,12 @@ theorem coe_normUnitPartCharacter_self_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
     (normUnitPartCharacter p ℚ_[p] E (padicIntUnitsInclusion p u) : E) =
       algebraMap ℚ_[p] E ((u : ℤ_[p]) : ℚ_[p]) := by
   simp [normUnitPartCharacter_self]
+
+/-- Over `K = E = ℚ_p`, `ε(u) = u` in `ℚ_pˣ` for every `u ∈ ℤ_pˣ`. -/
+@[simp]
+theorem normUnitPartCharacter_self_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
+    normUnitPartCharacter p ℚ_[p] ℚ_[p] (padicIntUnitsInclusion p u) =
+      padicIntUnitsInclusion p u :=
+  Units.ext (by simp)
 
 end TauCeti

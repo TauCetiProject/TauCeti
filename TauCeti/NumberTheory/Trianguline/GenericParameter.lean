@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.NormUnitPartCharacter
 public import TauCeti.RingTheory.AlgebraicCharacter
-import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
+import TauCeti.NumberTheory.Padics.AlgebraicCharacter
 
 /-!
 # Generic and regular parameters of trianguline representations
@@ -50,6 +50,9 @@ invariant under permutation of the indices.
 ## Main results
 
 * `TauCeti.IsGenericParameter.isRegularParameter`: `T₀ⁿ ⊆ T_regⁿ`.
+* `TauCeti.IsRegularParameter.ne_normUnitPartCharacter_mul`,
+  `TauCeti.IsGenericParameter.ne_normUnitPartCharacter_mul`: in a regular, in particular a generic,
+  parameter no entry is `ε` times another.
 * `TauCeti.isGenericParameter_comp_equiv`, `TauCeti.isRegularParameter_comp_equiv`: both
   conditions are invariant under reindexing, in particular under permutations.
 * `TauCeti.isGenericParameter_mul_right_iff`, `TauCeti.isRegularParameter_mul_right_iff`: both
@@ -59,6 +62,14 @@ invariant under permutation of the indices.
 * `TauCeti.isGenericParameter_unramifiedCharacter_one_iff`,
   `TauCeti.isRegularParameter_unramifiedCharacter_one_iff`: over `ℚ_p`, the pair `(μ_a, 1)` is
   generic exactly when `a ∉ {1, p, p⁻¹}` and regular exactly when `a ≠ 1`.
+
+## Implementation notes
+
+Division of characters `Kˣ →* Eˣ` elaborates through the pointwise division `MonoidHom.instDiv`,
+which does not unify at instance transparency with the division of the group structure
+`MonoidHom.commGroup`. So `rw` and `simp` cannot use generic group lemmas about `/`, such as
+`mul_div_mul_right_eq_div`, on these characters; the proofs apply such lemmas explicitly, with
+their arguments, instead.
 
 ## References
 
@@ -102,17 +113,20 @@ section Basic
 
 variable {δ : ι → Kˣ →* Eˣ}
 
+/-- `x / y = ε χ` gives `ε y / x = ε / (x / y) = χ⁻¹`. The group lemmas are applied explicitly
+because `rw` cannot use them on `Kˣ →* Eˣ` (see the implementation notes). -/
+private theorem mul_div_eq_inv_of_div_eq_mul {ε x y χ : Kˣ →* Eˣ} (h : x / y = ε * χ) :
+    ε * y / x = χ⁻¹ :=
+  (div_div_eq_mul_div ε x y).symm.trans ((congrArg (ε / ·) h).trans (div_mul_cancel_left ε χ))
+
 /-- **`T₀ⁿ ⊆ T_regⁿ`.** A generic parameter is regular: the regular exceptional ratios
 `∏_σ x_σ ^ (-a_σ)` and `ε ∏_σ x_σ ^ a_σ` are among the algebraic characters and their products
 with `ε`. -/
 theorem IsGenericParameter.isRegularParameter (h : IsGenericParameter p δ) :
-    IsRegularParameter p δ := fun i j hij a ↦
+    IsRegularParameter p δ := fun _ _ hij _ ↦
   ⟨fun he ↦ (h hij).1 (he ▸ algebraicCharacter_mem_algebraicCharacters _), fun he ↦ (h hij).2 <|
-    -- `δ_i / δ_j = ε χ` gives `ε δ_j / δ_i = ε / (δ_i / δ_j) = χ⁻¹`.
-    ((div_div_eq_mul_div (normUnitPartCharacter p K E) (δ i) (δ j)).symm.trans
-      ((congrArg (normUnitPartCharacter p K E / ·) he).trans (div_mul_cancel_left
-        (normUnitPartCharacter p K E) (algebraicCharacter ℚ_[p] K E fun σ ↦ (a σ : ℤ))))).symm ▸
-        inv_mem (algebraicCharacter_mem_algebraicCharacters _)⟩
+    -- `δ_i / δ_j = ε χ` gives `ε δ_j / δ_i = χ⁻¹`.
+    (mul_div_eq_inv_of_div_eq_mul he).symm ▸ inv_mem (algebraicCharacter_mem_algebraicCharacters _)⟩
 
 /-- The characters of a regular parameter are pairwise distinct. -/
 theorem IsRegularParameter.injective (h : IsRegularParameter p δ) : Function.Injective δ := by
@@ -120,7 +134,27 @@ theorem IsRegularParameter.injective (h : IsRegularParameter p δ) : Function.In
   by_contra hij
   refine (h hij 0).1 ?_
   rw [hδ]
+  -- `rw [div_self']` does not fire on `Kˣ →* Eˣ`; see the implementation notes.
   exact (div_self' (δ j)).trans (algebraicCharacter_zero ℚ_[p] K E).symm
+
+/-- **No entry of a regular parameter is `ε` times another**: for `i ≠ j` the ratio `δ_i / δ_j` is
+not `ε`. -/
+theorem IsRegularParameter.ne_normUnitPartCharacter_mul (h : IsRegularParameter p δ) {i j : ι}
+    (hij : i ≠ j) : δ i ≠ normUnitPartCharacter p K E * δ j := by
+  intro he
+  refine (h hij 0).2 ?_
+  have h0 : algebraicCharacter ℚ_[p] K E (fun σ ↦ ((0 : (K →ₐ[ℚ_[p]] E) → ℕ) σ : ℤ)) = 1 :=
+    algebraicCharacter_zero ℚ_[p] K E
+  rw [he, h0]
+  -- `rw [mul_div_cancel_right]` does not fire on `Kˣ →* Eˣ`; see the implementation notes.
+  exact (mul_div_cancel_right (normUnitPartCharacter p K E) (δ j)).trans
+    (mul_one (normUnitPartCharacter p K E)).symm
+
+/-- **No entry of a generic parameter is `ε` times another**: for `i ≠ j` the ratio `δ_i / δ_j` is
+not `ε`. -/
+theorem IsGenericParameter.ne_normUnitPartCharacter_mul (h : IsGenericParameter p δ) {i j : ι}
+    (hij : i ≠ j) : δ i ≠ normUnitPartCharacter p K E * δ j :=
+  h.isRegularParameter.ne_normUnitPartCharacter_mul hij
 
 /-- The characters of a generic parameter are pairwise distinct. -/
 theorem IsGenericParameter.injective (h : IsGenericParameter p δ) : Function.Injective δ :=
@@ -174,6 +208,7 @@ theorem isGenericParameter_mul_right_iff (χ : Kˣ →* Eˣ) :
     mul_div_mul_right_eq_div (δ i) (δ j) χ
   have h₂ (i j : ι) : normUnitPartCharacter p K E * (δ j * χ) / (δ i * χ) =
       normUnitPartCharacter p K E * δ j / δ i :=
+    -- `rw`/`simp` cannot use `mul_div_mul_right_eq_div` here; see the implementation notes.
     (congrArg (· / (δ i * χ)) (mul_assoc (normUnitPartCharacter p K E) (δ j) χ).symm).trans
       (mul_div_mul_right_eq_div (normUnitPartCharacter p K E * δ j) (δ i) χ)
   simp only [IsGenericParameter, h₁, h₂]
@@ -234,12 +269,8 @@ theorem not_isGenericParameter_pair_of_div_mem {δ₁ δ₂ : Kˣ →* Eˣ}
 
 /-- A pair whose ratio is `ε` is not regular. -/
 theorem not_isRegularParameter_pair_normUnitPartCharacter_mul (δ : Kˣ →* Eˣ) :
-    ¬IsRegularParameter p ![normUnitPartCharacter p K E * δ, δ] := by
-  rw [isRegularParameter_pair_iff]
-  have h0 : algebraicCharacter ℚ_[p] K E (fun σ ↦ ((0 : (K →ₐ[ℚ_[p]] E) → ℕ) σ : ℤ)) = 1 :=
-    algebraicCharacter_zero ℚ_[p] K E
-  exact fun h ↦ (h 0).1.2 (((mul_div_cancel_right (normUnitPartCharacter p K E) δ).trans
-    (mul_one (normUnitPartCharacter p K E)).symm).trans (congrArg _ h0.symm))
+    ¬IsRegularParameter p ![normUnitPartCharacter p K E * δ, δ] :=
+  fun h ↦ h.ne_normUnitPartCharacter_mul (i := 0) (j := 1) zero_ne_one (by simp)
 
 /-- A pair whose ratio is `ε` is not generic. -/
 theorem not_isGenericParameter_pair_normUnitPartCharacter_mul (δ : Kˣ →* Eˣ) :
@@ -253,113 +284,88 @@ section Padic
 /-! ### Unramified pairs over `ℚ_p`
 
 Over `K = E = ℚ_p` the algebraic characters are the powers `x ↦ x ^ m`. A character of `ℚ_pˣ`
-sending `p` to `c` and every `u ∈ ℤ_pˣ` to `u ^ n` is algebraic exactly when `c = p ^ n`. This
-decides the genericity and regularity of the pairs `(μ_a, 1)`, where `μ_a` is the unramified
-character sending `p` to `a`. -/
+sending `p` to `c` and every `u ∈ ℤ_pˣ` to `u ^ n` is algebraic exactly when `c = p ^ n`
+(`TauCeti.mem_algebraicCharacters_padic_iff`). This decides the genericity and regularity of the
+pairs `(μ_a, 1)`, where `μ_a` is the unramified character sending `p` to `a`. The values at `p`
+and on `ℤ_pˣ` of the four ratios involved are recorded once below; on `ℤ_pˣ` the unramified
+character is kept folded, so that `TauCeti.unramifiedCharacter_padicIntUnitsInclusion` applies. -/
 
-/-- A character `δ` of `ℚ_pˣ` with `δ(p) = c` and `δ(u) = u ^ n` for `u ∈ ℤ_pˣ` is the algebraic
-character `x ↦ x ^ k` exactly when `k = n` and `c = p ^ n`. -/
-private theorem eq_algebraicCharacter_padic_iff {δ : ℚ_[p]ˣ →* ℚ_[p]ˣ} {c : ℚ_[p]ˣ} {n : ℤ}
-    (hp : δ (padicPrimeUnit p) = c)
-    (hu : ∀ u : ℤ_[p]ˣ, δ (padicIntUnitsInclusion p u) = padicIntUnitsInclusion p u ^ n)
-    (k : (ℚ_[p] →ₐ[ℚ_[p]] ℚ_[p]) → ℤ) :
-    δ = algebraicCharacter ℚ_[p] ℚ_[p] ℚ_[p] k ↔
-      k (Algebra.ofId ℚ_[p] ℚ_[p]) = n ∧ c = padicPrimeUnit p ^ n := by
-  have hk (x : ℚ_[p]ˣ) : algebraicCharacter ℚ_[p] ℚ_[p] ℚ_[p] k x =
-      x ^ k (Algebra.ofId ℚ_[p] ℚ_[p]) := by
-    rw [algebraicCharacter_self, MonoidHom.zpow_apply]
-    exact congrArg (· ^ _) (Units.ext (by simp))
-  constructor
-  · intro hδ
-    -- Compare the values at the topological generator `γ` of `1 + qℤ_p`, of infinite order.
-    have hγ := DFunLike.congr_fun hδ (padicIntUnitsInclusion p (padicUnitsGenerator p))
-    rw [hk, hu, ← map_zpow, ← map_zpow] at hγ
-    have hkn : k (Algebra.ofId ℚ_[p] ℚ_[p]) = n := (injective_zpow_iff_not_isOfFinOrder.2
-      (not_isOfFinOrder_padicUnitsGenerator (p := p))
-      (by simpa using congrArg (fun x : ℚ_[p]ˣ ↦ padicUnitPart p x) hγ)).symm
-    exact ⟨hkn, by rw [← hp, hδ, hk, hkn]⟩
-  · rintro ⟨hkn, rfl⟩
-    exact padicUnits_hom_ext (by rw [hp, hk, hkn]) fun u ↦ by rw [hu, hk, hkn]
+/-- `μ_a / 1` sends `p` to `a` and is trivial on `ℤ_pˣ`. -/
+private theorem unramifiedCharacter_div_one_values (a : ℚ_[p]ˣ) :
+    ((unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ) / 1) (padicPrimeUnit p) = a ∧
+      ∀ u : ℤ_[p]ˣ, ((unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ) / 1)
+        (padicIntUnitsInclusion p u) = padicIntUnitsInclusion p u ^ (0 : ℤ) :=
+  ⟨by simp, fun u ↦ by
+    simp [-unramifiedCharacter_apply, unramifiedCharacter_padicIntUnitsInclusion]⟩
 
-/-- A character `δ` of `ℚ_pˣ` with `δ(p) = c` and `δ(u) = u ^ n` for `u ∈ ℤ_pˣ` is an algebraic
-character exactly when `c = p ^ n`. -/
-private theorem mem_algebraicCharacters_padic_iff {δ : ℚ_[p]ˣ →* ℚ_[p]ˣ} {c : ℚ_[p]ˣ} {n : ℤ}
-    (hp : δ (padicPrimeUnit p) = c)
-    (hu : ∀ u : ℤ_[p]ˣ, δ (padicIntUnitsInclusion p u) = padicIntUnitsInclusion p u ^ n) :
-    δ ∈ algebraicCharacters ℚ_[p] ℚ_[p] ℚ_[p] ↔ c = padicPrimeUnit p ^ n := by
-  rw [mem_algebraicCharacters]
-  exact ⟨fun ⟨k, hk⟩ ↦ ((eq_algebraicCharacter_padic_iff hp hu k).1 hk.symm).2,
-    fun hc ↦ ⟨fun _ ↦ n, ((eq_algebraicCharacter_padic_iff hp hu _).2 ⟨rfl, hc⟩).symm⟩⟩
+/-- `1 / μ_a` sends `p` to `a⁻¹` and is trivial on `ℤ_pˣ`. -/
+private theorem one_div_unramifiedCharacter_values (a : ℚ_[p]ˣ) :
+    (1 / (unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ)) (padicPrimeUnit p) = a⁻¹ ∧
+      ∀ u : ℤ_[p]ˣ, (1 / (unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ))
+        (padicIntUnitsInclusion p u) = padicIntUnitsInclusion p u ^ (0 : ℤ) :=
+  ⟨by simp, fun u ↦ by
+    simp [-unramifiedCharacter_apply, unramifiedCharacter_padicIntUnitsInclusion]⟩
 
-private theorem unramifiedCharacter_padicIntUnitsInclusion (a : ℚ_[p]ˣ) (u : ℤ_[p]ˣ) :
-    (unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ) (padicIntUnitsInclusion p u) = 1 := by
-  simp [PadicInt.valuation_eq_zero_of_isUnit u.isUnit]
+/-- `ε · 1 / μ_a` sends `p` to `a⁻¹` and is the identity on `ℤ_pˣ`. -/
+private theorem normUnitPartCharacter_mul_one_div_unramifiedCharacter_values (a : ℚ_[p]ˣ) :
+    (normUnitPartCharacter p ℚ_[p] ℚ_[p] * 1 / (unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ))
+        (padicPrimeUnit p) = a⁻¹ ∧
+      ∀ u : ℤ_[p]ˣ, (normUnitPartCharacter p ℚ_[p] ℚ_[p] * 1 /
+        (unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ)) (padicIntUnitsInclusion p u) =
+          padicIntUnitsInclusion p u ^ (1 : ℤ) :=
+  ⟨by simp, fun u ↦ by
+    simp [-unramifiedCharacter_apply, unramifiedCharacter_padicIntUnitsInclusion]⟩
 
-private theorem normUnitPartCharacter_self_padicIntUnitsInclusion (u : ℤ_[p]ˣ) :
-    normUnitPartCharacter p ℚ_[p] ℚ_[p] (padicIntUnitsInclusion p u) =
-      padicIntUnitsInclusion p u :=
-  Units.ext (by simp)
+/-- `ε μ_a / 1` sends `p` to `a` and is the identity on `ℤ_pˣ`. -/
+private theorem normUnitPartCharacter_mul_unramifiedCharacter_div_one_values (a : ℚ_[p]ˣ) :
+    (normUnitPartCharacter p ℚ_[p] ℚ_[p] * (unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ) / 1)
+        (padicPrimeUnit p) = a ∧
+      ∀ u : ℤ_[p]ˣ, (normUnitPartCharacter p ℚ_[p] ℚ_[p] *
+        (unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ) / 1) (padicIntUnitsInclusion p u) =
+          padicIntUnitsInclusion p u ^ (1 : ℤ) :=
+  ⟨by simp, fun u ↦ by
+    simp [-unramifiedCharacter_apply, unramifiedCharacter_padicIntUnitsInclusion]⟩
 
 /-- **Generic unramified pairs over `ℚ_p`.** The pair `(μ_a, 1)`, where `μ_a` is the unramified
 character `x ↦ a ^ v(x)` of `ℚ_pˣ`, is generic exactly when `a` is none of `1`, `p` and `p⁻¹`. -/
 theorem isGenericParameter_unramifiedCharacter_one_iff (a : ℚ_[p]ˣ) :
     IsGenericParameter p ![(unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ), 1] ↔
       a ≠ 1 ∧ a ≠ padicPrimeUnit p ∧ a ≠ (padicPrimeUnit p)⁻¹ := by
-  set μ := (unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ)
-  set ε := normUnitPartCharacter p ℚ_[p] ℚ_[p]
-  have h₁ : μ / 1 ∈ algebraicCharacters ℚ_[p] ℚ_[p] ℚ_[p] ↔ a = 1 := by
-    rw [mem_algebraicCharacters_padic_iff (c := a) (n := 0) (by simp [μ]) fun u ↦ by
-      simp [μ, unramifiedCharacter_padicIntUnitsInclusion], zpow_zero]
-  have h₂ : ε * 1 / μ ∈ algebraicCharacters ℚ_[p] ℚ_[p] ℚ_[p] ↔ a = (padicPrimeUnit p)⁻¹ := by
-    rw [mem_algebraicCharacters_padic_iff (c := a⁻¹) (n := 1) (by simp [μ, ε]) fun u ↦ by
-      simp [μ, ε, unramifiedCharacter_padicIntUnitsInclusion,
-        normUnitPartCharacter_self_padicIntUnitsInclusion], zpow_one, inv_eq_iff_eq_inv]
-  have h₃ : ε * μ / 1 ∈ algebraicCharacters ℚ_[p] ℚ_[p] ℚ_[p] ↔ a = padicPrimeUnit p := by
-    rw [mem_algebraicCharacters_padic_iff (c := a) (n := 1) (by simp [μ, ε]) fun u ↦ by
-      simp [μ, ε, unramifiedCharacter_padicIntUnitsInclusion,
-        normUnitPartCharacter_self_padicIntUnitsInclusion], zpow_one]
-  rw [isGenericParameter_pair_iff, h₁, h₂, h₃]
+  have h₁ := unramifiedCharacter_div_one_values a
+  have h₂ := normUnitPartCharacter_mul_one_div_unramifiedCharacter_values a
+  have h₃ := normUnitPartCharacter_mul_unramifiedCharacter_div_one_values a
+  rw [isGenericParameter_pair_iff, mem_algebraicCharacters_padic_iff h₁.1 h₁.2,
+    mem_algebraicCharacters_padic_iff h₂.1 h₂.2, mem_algebraicCharacters_padic_iff h₃.1 h₃.2,
+    zpow_zero, zpow_one, inv_eq_iff_eq_inv]
   tauto
 
 /-- **Regular unramified pairs over `ℚ_p`.** The pair `(μ_a, 1)`, where `μ_a` is the unramified
 character `x ↦ a ^ v(x)` of `ℚ_pˣ`, is regular exactly when `a ≠ 1`. -/
 theorem isRegularParameter_unramifiedCharacter_one_iff (a : ℚ_[p]ˣ) :
     IsRegularParameter p ![(unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ), 1] ↔ a ≠ 1 := by
-  set μ := (unramifiedCharacter ℚ_[p] a : ℚ_[p]ˣ →* ℚ_[p]ˣ)
-  set ε := normUnitPartCharacter p ℚ_[p] ℚ_[p]
-  refine ⟨fun h ha ↦ zero_ne_one (h.injective ?_), fun ha ↦ ?_⟩
-  · simp only [μ, ha, unramifiedCharacter_one, Fin.isValue, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    rfl
-  -- `x / y = ε χ` gives `ε y / x = ε / (x / y) = χ⁻¹`.
-  have hε {x y χ : ℚ_[p]ˣ →* ℚ_[p]ˣ} (he : x / y = ε * χ) : ε * y / x = χ⁻¹ :=
-    (div_div_eq_mul_div ε x y).symm.trans ((congrArg (ε / ·) he).trans (div_mul_cancel_left ε χ))
+  refine ⟨fun h ha ↦ zero_ne_one (h.injective (MonoidHom.ext fun x ↦ by simp [ha])), fun ha ↦ ?_⟩
+  have h₁ := unramifiedCharacter_div_one_values a
+  have h₂ := normUnitPartCharacter_mul_one_div_unramifiedCharacter_values a
+  have h₃ := one_div_unramifiedCharacter_values a
+  have h₄ := normUnitPartCharacter_mul_unramifiedCharacter_div_one_values a
   rw [isRegularParameter_pair_iff]
   intro m
   -- Each exceptional ratio would force the exponent `k = m (ofId)` of `x` to be `0` or `-1`.
   refine ⟨⟨fun he ↦ ha ?_, fun he ↦ ?_⟩, ⟨fun he ↦ ha ?_, fun he ↦ ?_⟩⟩
   · -- `μ_a = x ^ (-k)` forces `k = 0` and `a = 1`.
-    have := (eq_algebraicCharacter_padic_iff (c := a) (n := 0) (by simp [μ]) (fun u ↦ by
-      simp [μ, unramifiedCharacter_padicIntUnitsInclusion]) _).1 he
-    simpa using this.2
+    simpa using ((eq_algebraicCharacter_padic_iff h₁.1 h₁.2 _).1 he).2
   · -- `μ_a = ε x ^ k` would give `ε μ_a⁻¹ = x ^ (-k)`, of exponent `1`.
-    have he' := hε he
+    have he' := mul_div_eq_inv_of_div_eq_mul he
     rw [← algebraicCharacter_neg] at he'
-    have := (eq_algebraicCharacter_padic_iff (c := a⁻¹) (n := 1) (by simp [μ, ε]) (fun u ↦ by
-      simp [μ, ε, unramifiedCharacter_padicIntUnitsInclusion,
-        normUnitPartCharacter_self_padicIntUnitsInclusion]) _).1 he'
+    have := ((eq_algebraicCharacter_padic_iff h₂.1 h₂.2 _).1 he').1
     simp only [Pi.neg_apply] at this
     omega
   · -- `μ_a⁻¹ = x ^ (-k)` forces `k = 0` and `a⁻¹ = 1`.
-    have := (eq_algebraicCharacter_padic_iff (c := a⁻¹) (n := 0) (by simp [μ]) (fun u ↦ by
-      simp [μ, unramifiedCharacter_padicIntUnitsInclusion]) _).1 he
-    simpa using this.2
+    simpa using ((eq_algebraicCharacter_padic_iff h₃.1 h₃.2 _).1 he).2
   · -- `μ_a⁻¹ = ε x ^ k` would give `ε μ_a = x ^ (-k)`, of exponent `1`.
-    have he' := hε he
+    have he' := mul_div_eq_inv_of_div_eq_mul he
     rw [← algebraicCharacter_neg] at he'
-    have := (eq_algebraicCharacter_padic_iff (c := a) (n := 1) (by simp [μ, ε]) (fun u ↦ by
-      simp [μ, ε, unramifiedCharacter_padicIntUnitsInclusion,
-        normUnitPartCharacter_self_padicIntUnitsInclusion]) _).1 he'
+    have := ((eq_algebraicCharacter_padic_iff h₄.1 h₄.2 _).1 he').1
     simp only [Pi.neg_apply] at this
     omega
 
