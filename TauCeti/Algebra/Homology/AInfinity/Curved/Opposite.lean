@@ -221,14 +221,8 @@ theorem op_op : 𝒜.op.op = 𝒜 := by
   refine ext rfl (funext fun n ↦ ?_)
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rw [op_m_zero, op_m_zero, neg_neg]
-  refine InternalGrading.multilinearMap_ext_nat 𝒜.grading fun d x hx ↦ ?_
-  have hrev : ∀ i : Fin n, x i.rev ∈ 𝒜.grading.piece (d (n - 1 - i)) := fun i ↦ by
-    have hi : n - (i + 1) = n - 1 - i := by omega
-    simpa [Fin.val_rev, hi] using hx i.rev
-  rw [op_m_apply 𝒜.op hn.ne' d x (by simpa using hx),
-    op_m_apply 𝒜 hn.ne' (fun i ↦ d (n - 1 - i)) _ hrev, AInfinity.opExp_reverse, smul_smul,
-    ← negOnePowCast_add, ← two_mul, negOnePowCast_two_mul, one_smul]
-  simp
+  rw [op_m_of_ne_zero _ hn.ne', AInfinity.opOperation_congr (op_m_of_ne_zero 𝒜 hn.ne'),
+    op_grading, AInfinity.opOperation_opOperation]
 
 /-- Passing to the opposite is an involution. -/
 theorem op_involutive : Function.Involutive (op (R := R) (A := A)) :=
@@ -248,22 +242,14 @@ In particular the opposite of a curved `A∞` algebra with vanishing higher oper
 vanishing higher operations. -/
 @[simp]
 theorem op_m_eq_zero_iff (n : ℕ) : 𝒜.op.m n = 0 ↔ 𝒜.m n = 0 := by
-  have key (ℬ : CurvedAInfinityAlgebra R A) (h : ℬ.m n = 0) : ℬ.op.m n = 0 := by
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · rw [op_m_zero, h, neg_zero]
-    exact InternalGrading.multilinearMap_ext_nat ℬ.grading fun d x hx ↦ by
-      simp [op_m_apply ℬ hn.ne' d x hx, h]
-  refine ⟨fun h ↦ ?_, key 𝒜⟩
-  simpa using key 𝒜.op h
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [op_m_zero, neg_eq_zero]
+  · rw [op_m_of_ne_zero 𝒜 hn.ne', AInfinity.opOperation_eq_zero_iff]
 
 /-- The unary operation of the opposite is the original unary operation. -/
 @[simp]
 theorem op_m_one : 𝒜.op.m 1 = 𝒜.m 1 := by
-  refine InternalGrading.multilinearMap_ext_nat 𝒜.grading fun d x hx ↦ ?_
-  rw [op_m_apply 𝒜 one_ne_zero d x hx, AInfinity.opExp_one, negOnePowCast_zero, one_smul]
-  congr 1
-  funext i
-  rw [Subsingleton.elim i.rev i]
+  rw [op_m_of_ne_zero 𝒜 one_ne_zero, AInfinity.opOperation_one]
 
 /-- The opposite has the same differential. -/
 @[simp]
@@ -276,28 +262,19 @@ theorem differential_op : 𝒜.op.differential = 𝒜.differential := by
 theorem op_m_two_apply {p q : ℤ} {x y : A} (hx : x ∈ 𝒜.grading.piece p)
     (hy : y ∈ 𝒜.grading.piece q) :
     𝒜.op.m 2 ![x, y] = negOnePowCast R (p * q) • 𝒜.m 2 ![y, x] := by
-  rw [op_m_apply 𝒜 two_ne_zero (fun i ↦ if i = 0 then p else q) ![x, y]
-    (fun i ↦ by fin_cases i <;> simpa), AInfinity.opExp_two]
-  congr 2
-  funext i
-  fin_cases i <;> rfl
+  rw [op_m_of_ne_zero 𝒜 two_ne_zero]
+  exact AInfinity.opOperation_two_apply hx hy
 
 /-- A strict unit of a curved `A∞` algebra is a strict unit of its opposite. -/
 theorem StrictUnit.op {𝒜 : CurvedAInfinityAlgebra R A} {e : A} (h : 𝒜.StrictUnit e) :
     𝒜.op.StrictUnit e where
   degree_zero := by simpa using h.degree_zero
   binary_left x := by
-    have hu (y : A) : Function.update ![e, 0] 1 y = ![e, y] := by ext i; fin_cases i <;> rfl
-    have hL : (𝒜.op.m 2).toLinearMap ![e, 0] 1 = LinearMap.id :=
-      𝒜.grading.linearMap_ext fun q y hy ↦ by
-        simp [hu, op_m_two_apply 𝒜 h.degree_zero hy, h.binary_right]
-    simpa [hu] using LinearMap.congr_fun hL x
+    rw [op_m_of_ne_zero 𝒜 two_ne_zero]
+    exact AInfinity.opOperation_two_apply_left_unit h.degree_zero h.binary_right x
   binary_right x := by
-    have hu (y : A) : Function.update ![0, e] 0 y = ![y, e] := Fin.update_cons_zero ..
-    have hL : (𝒜.op.m 2).toLinearMap ![0, e] 0 = LinearMap.id :=
-      𝒜.grading.linearMap_ext fun q y hy ↦ by
-        simp [hu, op_m_two_apply 𝒜 hy h.degree_zero, h.binary_left]
-    simpa [hu] using LinearMap.congr_fun hL x
+    rw [op_m_of_ne_zero 𝒜 two_ne_zero]
+    exact AInfinity.opOperation_two_apply_right_unit h.degree_zero h.binary_left x
   higher n hn x hx := by
     obtain ⟨i, hi⟩ := hx
     rw [op_m_of_ne_zero 𝒜 i.pos.ne']

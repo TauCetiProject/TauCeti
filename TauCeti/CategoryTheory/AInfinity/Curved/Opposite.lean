@@ -198,16 +198,8 @@ theorem op_m_apply {n : ℕ} (d : ℕ → ℤ) (x : Fin n → TotalHom R Cᵒᵖ
 of morphisms. -/
 theorem op_m_one_apply (x : Fin 1 → TotalHom R Cᵒᵖ) :
     𝒞.op.m 1 x = opTotalHomEquiv R C (𝒞.m 1 fun i ↦ (opTotalHomEquiv R C).symm (x i)) := by
-  refine MultilinearMap.congr_fun (InternalGrading.multilinearMap_ext_nat (totalGrading R Cᵒᵖ)
-    (g := (opTotalHomEquiv R C).toLinearMap.compMultilinearMap
-      ((𝒞.m 1).compLinearMap fun _ ↦ (opTotalHomEquiv R C).symm.toLinearMap))
-    fun d y hy ↦ ?_) x
-  rw [op_m_apply 𝒞 d y hy, opExp_one, negOnePowCast_zero, one_smul]
-  simp only [LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply,
-    LinearEquiv.coe_coe]
-  congr 2
-  funext i
-  rw [Subsingleton.elim i.rev i]
+  rw [← (opTotalHomEquiv R C).symm.injective.eq_iff, LinearEquiv.symm_apply_apply]
+  exact (𝒞.symm_opOperation_apply x).trans (by rw [AInfinity.opOperation_one])
 
 /-- The endomorphism algebra of `op X` in the opposite is the opposite of the endomorphism algebra
 of `X`: the morphisms `op X ⟶ op X` are the morphisms `X ⟶ X`. -/

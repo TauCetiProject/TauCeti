@@ -50,6 +50,9 @@ morphism.
   inserting an element of degree two, as in the curvature terms of curved Stasheff identities.
 * `TauCeti.AInfinity.stasheffSum_opOperation`: the Stasheff sums of the opposite operations are,
   up to sign, those of the original operations on the reversed word.
+* `TauCeti.AInfinity.opOperation_opOperation`, `TauCeti.AInfinity.opOperation_one` and
+  `TauCeti.AInfinity.opOperation_two_apply`: the opposite operations of any family are involutive,
+  unchanged in arity one and Koszul-signed reversed in arity two.
 * `TauCeti.AInfinityAlgebra.op_m_apply`: the opposite operations on homogeneous inputs.
 * `TauCeti.AInfinityAlgebra.op_op`: passing to the opposite is an involution.
 * `TauCeti.AInfinityAlgebra.op_m_one` and `TauCeti.AInfinityAlgebra.op_m_two_apply`: the unary
@@ -128,6 +131,21 @@ theorem opExp_reverse (k : ℕ) (d : ℕ → ℤ) : opExp k (fun i ↦ d (k - 1 
   rw [two_mul_opExp, two_mul_opExp, Finset.sum_range_reflect d k,
     Finset.sum_range_reflect (fun i ↦ d i ^ 2) k]
 
+/-- Sums of a function of the degrees after a block of length `s` at position `p` has been
+collapsed, split into the prefix, the degree of the collapsed block, and the suffix. -/
+private theorem sum_range_replaceDeg (f : ℤ → ℤ) (d : ℕ → ℤ) (p s t : ℕ) :
+    ∑ i ∈ Finset.range (p + 1 + t), f (replaceDeg d p s i) =
+      ∑ i ∈ Finset.range p, f (d i) + f (blockDeg d p s) +
+        ∑ j ∈ Finset.range t, f (d (p + s + j)) := by
+  rw [Finset.sum_range_add, Finset.sum_range_succ]
+  refine congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ (by rw [replaceDeg_self]))
+    (Finset.sum_congr rfl fun j _ ↦ ?_)
+  · exact Finset.sum_congr rfl fun i hi ↦ by
+      rw [replaceDeg_of_lt _ _ _ (Finset.mem_range.1 hi)]
+  · rw [replaceDeg_of_gt _ _ _ (by omega)]
+    congr 2
+    omega
+
 /-- **The sign identity behind the opposite Stasheff identities.**  Collapsing the block of
 length `s` at position `p` of an arity `p + s + t` word and passing to the opposite operations
 reverses the decomposition to `t + s + p`.  The two exponents collected on the two sides of
@@ -143,17 +161,7 @@ theorem opExp_replaceDeg (d : ℕ → ℤ) (p s t : ℕ) (hs : 1 ≤ s) :
         2 * ((2 - s) * ∑ i ∈ Finset.range p, d i - p * (s - 1)) := by
   obtain ⟨s, rfl⟩ : ∃ s', s = s' + 1 := ⟨s - 1, by omega⟩
   -- Sums of a function of the degrees after the block has been collapsed.
-  have hD (f : ℤ → ℤ) : ∑ i ∈ Finset.range (p + 1 + t), f (replaceDeg d p (s + 1) i) =
-      ∑ i ∈ Finset.range p, f (d i) + f (blockDeg d p (s + 1)) +
-        ∑ j ∈ Finset.range t, f (d (p + (s + 1) + j)) := by
-    rw [Finset.sum_range_add, Finset.sum_range_succ]
-    refine congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ (by rw [replaceDeg_self]))
-      (Finset.sum_congr rfl fun j _ ↦ ?_)
-    · exact Finset.sum_congr rfl fun i hi ↦ by
-        rw [replaceDeg_of_lt _ _ _ (Finset.mem_range.1 hi)]
-    · rw [replaceDeg_of_gt _ _ _ (by omega)]
-      congr 2
-      omega
+  have hD (f : ℤ → ℤ) := sum_range_replaceDeg f d p (s + 1) t
   -- Sums of a function of the original degrees, split into prefix, block, and suffix.
   have hd (f : ℤ → ℤ) : ∑ i ∈ Finset.range (p + (s + 1) + t), f (d i) =
       ∑ i ∈ Finset.range p, f (d i) + ∑ j ∈ Finset.range (s + 1), f (d (p + j)) +
@@ -201,18 +209,9 @@ theorem opExp_replaceDeg_zero (d : ℕ → ℤ) {n p : ℕ} (hn : 0 < n) (hp : p
   -- Sums of a function of the degrees after the insertion.
   have hD (f : ℤ → ℤ) : ∑ i ∈ Finset.range (p + t + 1), f (replaceDeg d p 0 i) =
       ∑ i ∈ Finset.range (p + t), f (d i) + f 2 := by
-    rw [show p + t + 1 = p + 1 + t by omega, Finset.sum_range_add, Finset.sum_range_succ,
-      Finset.sum_range_add, replaceDeg_self, blockDeg_def]
-    have h₁ : ∑ i ∈ Finset.range p, f (replaceDeg d p 0 i) = ∑ i ∈ Finset.range p, f (d i) :=
-      Finset.sum_congr rfl fun i hi ↦ by rw [replaceDeg_of_lt _ _ _ (Finset.mem_range.1 hi)]
-    have h₂ : ∑ j ∈ Finset.range t, f (replaceDeg d p 0 (p + 1 + j)) =
-        ∑ j ∈ Finset.range t, f (d (p + j)) :=
-      Finset.sum_congr rfl fun j _ ↦ by
-        rw [replaceDeg_of_gt _ _ _ (by omega)]
-        congr 2
-        omega
-    rw [h₁, h₂]
-    simp only [Finset.range_zero, Finset.sum_empty, zero_add, Nat.cast_zero, sub_zero]
+    rw [show p + t + 1 = p + 1 + t by omega, sum_range_replaceDeg, blockDeg_def,
+      Finset.sum_range_add]
+    simp only [add_zero, Finset.range_zero, Finset.sum_empty, zero_add, Nat.cast_zero, sub_zero]
     abel
   obtain ⟨k, hk⟩ : ∃ k, p + t = k + 1 := ⟨p + t - 1, by omega⟩
   have h₁ := two_mul_opExp (p + t + 1) (replaceDeg d p 0)
@@ -278,6 +277,70 @@ theorem opOperation_zero : opOperation G m 0 = m 0 := by
   intro d x _
   rw [opOperation_apply (fun _ ↦ 0) x fun i ↦ i.elim0, opExp_zero, negOnePowCast_zero, one_smul]
   exact congrArg (m 0) (funext fun i ↦ i.elim0)
+
+/-- The opposite operation of arity `n` only depends on the original operation of arity `n`. -/
+theorem opOperation_congr {m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) A}
+    {n : ℕ} (h : m n = m' n) : opOperation G m n = opOperation G m' n :=
+  InternalGrading.multilinearMap_ext_nat G fun d x hx ↦ by
+    rw [opOperation_apply d x hx, opOperation_apply d x hx, h]
+
+/-- The opposite operation of arity one is the original one. -/
+@[simp]
+theorem opOperation_one : opOperation G m 1 = m 1 := by
+  refine InternalGrading.multilinearMap_ext_nat G fun d x hx ↦ ?_
+  rw [opOperation_apply d x hx, opExp_one, negOnePowCast_zero, one_smul]
+  congr 1
+  funext i
+  rw [Subsingleton.elim i.rev i]
+
+/-- **The opposite binary operation** is the Koszul-signed reversed operation
+`m₂ᵒᵖ(x, y) = (-1) ^ (p * q) • m₂(y, x)` for `x` of degree `p` and `y` of degree `q`. -/
+theorem opOperation_two_apply {p q : ℤ} {x y : A} (hx : x ∈ G.piece p) (hy : y ∈ G.piece q) :
+    opOperation G m 2 ![x, y] = negOnePowCast R (p * q) • m 2 ![y, x] := by
+  rw [opOperation_apply (fun i ↦ if i = 0 then p else q) ![x, y]
+    (fun i ↦ by fin_cases i <;> simpa), opExp_two]
+  congr 2
+  funext i
+  fin_cases i <;> rfl
+
+/-- A right unit `e` of degree zero for the original binary operation is a left unit for the
+opposite one. -/
+theorem opOperation_two_apply_left_unit {e : A} (he : e ∈ G.piece 0)
+    (h : ∀ x, m 2 ![x, e] = x) (x : A) : opOperation G m 2 ![e, x] = x := by
+  have hu (y : A) : Function.update ![e, 0] 1 y = ![e, y] := by ext i; fin_cases i <;> rfl
+  have hL : (opOperation G m 2).toLinearMap ![e, 0] 1 = LinearMap.id :=
+    G.linearMap_ext fun q y hy ↦ by simp [hu, opOperation_two_apply he hy, h]
+  simpa [hu] using LinearMap.congr_fun hL x
+
+/-- A left unit `e` of degree zero for the original binary operation is a right unit for the
+opposite one. -/
+theorem opOperation_two_apply_right_unit {e : A} (he : e ∈ G.piece 0)
+    (h : ∀ x, m 2 ![e, x] = x) (x : A) : opOperation G m 2 ![x, e] = x := by
+  have hu (y : A) : Function.update ![0, e] 0 y = ![y, e] := Fin.update_cons_zero ..
+  have hL : (opOperation G m 2).toLinearMap ![0, e] 0 = LinearMap.id :=
+    G.linearMap_ext fun q y hy ↦ by simp [hu, opOperation_two_apply hy he, h]
+  simpa [hu] using LinearMap.congr_fun hL x
+
+/-- **Passing to the opposite operations is an involution.** -/
+@[simp]
+theorem opOperation_opOperation : opOperation G (opOperation G m) = m := by
+  funext n
+  refine InternalGrading.multilinearMap_ext_nat G fun d x hx ↦ ?_
+  have hrev : ∀ i : Fin n, x i.rev ∈ G.piece (d (n - 1 - i)) := fun i ↦ by
+    have hi : n - (i + 1) = n - 1 - i := by omega
+    simpa [Fin.val_rev, hi] using hx i.rev
+  rw [opOperation_apply d x hx, opOperation_apply (fun i ↦ d (n - 1 - i)) _ hrev, opExp_reverse,
+    smul_smul, ← negOnePowCast_add, ← two_mul, negOnePowCast_two_mul, one_smul]
+  simp
+
+/-- An opposite operation vanishes exactly when the original one does. -/
+@[simp]
+theorem opOperation_eq_zero_iff {n : ℕ} : opOperation G m n = 0 ↔ m n = 0 := by
+  have key (m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ A) A) (h : m' n = 0) :
+      opOperation G m' n = 0 :=
+    InternalGrading.multilinearMap_ext_nat G fun d x hx ↦ by simp [opOperation_apply d x hx, h]
+  refine ⟨fun h ↦ ?_, key m⟩
+  simpa using key (opOperation G m) h
 
 /-- The opposite operation of arity `n` has the degree of the original one, such as `2 - n` for
 the operations of an `A∞` algebra. -/
@@ -432,16 +495,9 @@ theorem op_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} (d : ℕ → ℤ) (x 
 
 /-- **The opposite is an involution.** -/
 @[simp]
-theorem op_op (𝒜 : AInfinityAlgebra R A) : 𝒜.op.op = 𝒜 := by
-  refine ext (by rw [op_grading, op_grading]) (funext fun n ↦
-    InternalGrading.multilinearMap_ext_nat 𝒜.grading fun d x hx ↦ ?_)
-  have hrev : ∀ i : Fin n, x i.rev ∈ 𝒜.grading.piece (d (n - 1 - i)) := fun i ↦ by
-    have hi : n - (i + 1) = n - 1 - i := by omega
-    simpa [Fin.val_rev, hi] using hx i.rev
-  rw [op_m_apply 𝒜.op d x (by simpa using hx), op_m_apply 𝒜 (fun i ↦ d (n - 1 - i)) _ hrev,
-    AInfinity.opExp_reverse, smul_smul, ← negOnePowCast_add, ← two_mul, negOnePowCast_two_mul,
-    one_smul]
-  simp
+theorem op_op (𝒜 : AInfinityAlgebra R A) : 𝒜.op.op = 𝒜 :=
+  ext (by rw [op_grading, op_grading])
+    (by rw [op_m, op_m, op_grading, AInfinity.opOperation_opOperation])
 
 /-- Passing to the opposite is an involution. -/
 theorem op_involutive : Function.Involutive (op (R := R) (A := A)) :=
@@ -461,19 +517,12 @@ In particular the opposite of an `A∞` algebra with vanishing higher operations
 higher operations. -/
 @[simp]
 theorem op_m_eq_zero_iff (𝒜 : AInfinityAlgebra R A) (n : ℕ) : 𝒜.op.m n = 0 ↔ 𝒜.m n = 0 := by
-  have key (ℬ : AInfinityAlgebra R A) (h : ℬ.m n = 0) : ℬ.op.m n = 0 :=
-    InternalGrading.multilinearMap_ext_nat ℬ.grading fun d x hx ↦ by simp [op_m_apply ℬ d x hx, h]
-  refine ⟨fun h ↦ ?_, key 𝒜⟩
-  simpa using key 𝒜.op h
+  rw [op_m, AInfinity.opOperation_eq_zero_iff]
 
 /-- The unary operation of the opposite is the original unary operation. -/
 @[simp]
 theorem op_m_one (𝒜 : AInfinityAlgebra R A) : 𝒜.op.m 1 = 𝒜.m 1 := by
-  refine InternalGrading.multilinearMap_ext_nat 𝒜.grading fun d x hx ↦ ?_
-  rw [op_m_apply 𝒜 d x hx, AInfinity.opExp_one, negOnePowCast_zero, one_smul]
-  congr 1
-  funext i
-  rw [Subsingleton.elim i.rev i]
+  rw [op_m, AInfinity.opOperation_one]
 
 /-- The opposite has the same differential. -/
 @[simp]
@@ -486,11 +535,8 @@ theorem differential_op (𝒜 : AInfinityAlgebra R A) : 𝒜.op.differential = �
 theorem op_m_two_apply (𝒜 : AInfinityAlgebra R A) {p q : ℤ} {x y : A}
     (hx : x ∈ 𝒜.grading.piece p) (hy : y ∈ 𝒜.grading.piece q) :
     𝒜.op.m 2 ![x, y] = negOnePowCast R (p * q) • 𝒜.m 2 ![y, x] := by
-  rw [op_m_apply 𝒜 (fun i ↦ if i = 0 then p else q) ![x, y]
-    (fun i ↦ by fin_cases i <;> simpa), AInfinity.opExp_two]
-  congr 2
-  funext i
-  fin_cases i <;> rfl
+  rw [op_m]
+  exact AInfinity.opOperation_two_apply hx hy
 
 /-- The binary product of the opposite, as a bilinear map. -/
 theorem op_mul_apply (𝒜 : AInfinityAlgebra R A) {p q : ℤ} {x y : A}
@@ -503,15 +549,11 @@ theorem StrictUnit.op {𝒜 : AInfinityAlgebra R A} {e : A} (h : 𝒜.StrictUnit
     𝒜.op.StrictUnit e where
   degree_zero := by simpa using h.degree_zero
   binary_left x := by
-    have hL : 𝒜.op.mul e = LinearMap.id :=
-      𝒜.grading.linearMap_ext fun q y hy ↦ by
-        simp [op_mul_apply 𝒜 h.degree_zero hy, h.binary_right]
-    simpa using LinearMap.congr_fun hL x
+    rw [op_m]
+    exact AInfinity.opOperation_two_apply_left_unit h.degree_zero h.binary_right x
   binary_right x := by
-    have hL : 𝒜.op.mul.flip e = LinearMap.id :=
-      𝒜.grading.linearMap_ext fun q y hy ↦ by
-        simp [op_mul_apply 𝒜 hy h.degree_zero, h.binary_left]
-    simpa using LinearMap.congr_fun hL x
+    rw [op_m]
+    exact AInfinity.opOperation_two_apply_right_unit h.degree_zero h.binary_left x
   higher n hn x hx := by
     rw [op_m]
     exact AInfinity.opOperation_eq_zero_of_exists_eq h.degree_zero (h.higher n hn) x hx
