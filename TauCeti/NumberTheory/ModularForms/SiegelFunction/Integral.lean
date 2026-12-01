@@ -108,12 +108,11 @@ private theorem laurentQExpansion_siegelPolyCoeff_mem_range_intCast {N : ℕ} [N
       mapRingHom_aeval_exp_pow_siegelPowerLaurentSeries]
   have hmap1 : Ω.map (HahnSeries.mapRingHom (Polynomial.aeval ζ).toRingHom) =
       (siegelPowerPoly N).map (laurentQExpansionRingHom N) := by
-    have h := hmap 1
-    simp only [pow_one, Nat.cast_one, one_mul] at h
-    rw [h, siegelPowerPoly, Polynomial.map_prod]
-    exact Finset.prod_congr rfl fun v _ ↦ by
-      have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
-      simp only [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C, hv]
+    simp only [Ω, siegelPowerPoly, Polynomial.map_prod, Polynomial.map_sub, Polynomial.map_X,
+      Polynomial.map_C]
+    refine Finset.prod_congr rfl fun v _ ↦ ?_
+    rw [mapRingHom_aeval_exp_siegelPowerLaurentSeries, laurentQExpansionRingHom_apply,
+      siegelPowerMem_coe]
   have heq : (laurentQExpansion N (((siegelPowerPoly N).coeff k).val)).coeff m =
       Polynomial.aeval ζ ((Ω.coeff k).coeff m) := by
     rw [← laurentQExpansionRingHom_apply, ← Polynomial.coeff_map, ← hmap1,
@@ -284,13 +283,13 @@ variable {R : Type*} [CommRing R] [Algebra R ℂ]
 is an algebraic integer. -/
 theorem isIntegral_siegelFunction_div_apply (N : ℕ) (a : Fin 2 → ℤ) (τ : ℍ)
     (hj : IsIntegral R (j τ)) : IsIntegral R (siegelFunction (fun i ↦ (a i : ℝ) / N) τ) :=
-  (isIntegral_siegelFunction_div N a isIntegral_adjoin_j).eval_of_adjoin_j τ hj
+  (isIntegral_siegelFunction_div N a isIntegral_j_over_adjoin).eval_of_adjoin_j τ hj
 
 /-- **Pointwise integrality of `g_r(τ)` for `r ∈ ℚ²`**: if `j(τ)` is integral over `R`, then so is
 `g_r(τ)`. -/
 theorem isIntegral_siegelFunction_ratCast_apply (r : Fin 2 → ℚ) (τ : ℍ) (hj : IsIntegral R (j τ)) :
     IsIntegral R (siegelFunction (fun i ↦ (r i : ℝ)) τ) :=
-  (isIntegral_siegelFunction_ratCast r isIntegral_adjoin_j).eval_of_adjoin_j τ hj
+  (isIntegral_siegelFunction_ratCast r isIntegral_j_over_adjoin).eval_of_adjoin_j τ hj
 
 /-- **Pointwise integrality of `N / g_{a/N}(τ)`**: if `j(τ)` is integral over `R`, then so is
 `N / g_{a/N}(τ)`. In particular, when `j(τ)` is an algebraic integer and `a ∉ N ℤ²`, `g_{a/N}(τ)`
@@ -298,7 +297,7 @@ divides `N` in the ring of algebraic integers. -/
 theorem isIntegral_natCast_div_siegelFunction_div_apply (N : ℕ) (a : Fin 2 → ℤ) (τ : ℍ)
     (hj : IsIntegral R (j τ)) :
     IsIntegral R ((N : ℂ) / siegelFunction (fun i ↦ (a i : ℝ) / N) τ) :=
-  (isIntegral_natCast_div_siegelFunction_div N a isIntegral_adjoin_j).eval_of_adjoin_j τ hj
+  (isIntegral_natCast_div_siegelFunction_div N a isIntegral_j_over_adjoin).eval_of_adjoin_j τ hj
 
 end GeneralValues
 

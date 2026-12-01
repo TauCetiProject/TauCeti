@@ -56,7 +56,7 @@ For modular units one additionally excludes integral parameters.
   on `g_{a/N}^{12 k}`, `g_{v/N}^{12 k}`, and products over `(ℤ/Nℤ)² \ {0}` for `N ∣ 6 * k`.
 * `TauCeti.ModularForm.siegelFunction_div_eq_zero_iff`,
   `TauCeti.ModularForm.siegelFunction_div_ne_zero`,
-  `TauCeti.ModularForm.mdifferentiable_prod_siegelFunction`: for `0 < N`,
+  `TauCeti.ModularForm.mdifferentiable_prod_siegelFunction_div_zpow`: for `0 < N`,
   `g_{a/N}(τ) = 0 ↔ a ∈ N ℤ²`, its nonvanishing form, and holomorphy of products
   `∏ g_{aᵢ/N}^{mᵢ}` with `aᵢ ≢ 0 (mod N)`.
 * `TauCeti.ModularForm.prod_siegelFunction_div_zpow_smul_eq_zpow_mul`: under the quadratic
@@ -246,7 +246,7 @@ theorem siegelFunction_div_ne_zero {N : ℕ} [NeZero N] {a : Fin 2 → ℤ}
 
 /-- For `[NeZero N]`, a product `∏ g_{aᵢ/N}^{mᵢ}` with no `aᵢ ≡ 0 (mod N)` is holomorphic on the
 upper half-plane. -/
-theorem mdifferentiable_prod_siegelFunction {N : ℕ} [NeZero N] {ι : Type*} (s : Finset ι)
+theorem mdifferentiable_prod_siegelFunction_div_zpow {N : ℕ} [NeZero N] {ι : Type*} (s : Finset ι)
     (a : ι → Fin 2 → ℤ) (m : ι → ℤ) (ha : ∀ i ∈ s, (fun j ↦ (a i j : ZMod N)) ≠ 0) :
     MDiff fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i := by
   rw [UpperHalfPlane.mdifferentiable_iff]

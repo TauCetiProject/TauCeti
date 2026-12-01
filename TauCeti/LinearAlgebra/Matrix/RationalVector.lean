@@ -44,11 +44,15 @@ theorem vecMul_div_map_intCast {ι κ K : Type*} [Fintype ι] [DivisionRing K]
     (M : Matrix ι κ ℤ) (N : ℕ) (a : ι → ℤ) :
     (fun i ↦ (a i : K) / N) ᵥ* M.map (Int.castRingHom K) =
       fun j ↦ (((a ᵥ* M) j : ℤ) : K) / N := by
-  ext j
-  simp only [vecMul, dotProduct, Matrix.map_apply, eq_intCast, Int.cast_sum, Int.cast_mul,
-    div_eq_mul_inv, Finset.sum_mul, mul_assoc]
-  exact Finset.sum_congr rfl fun i _ ↦
-    congrArg _ (Nat.commute_cast (M i j : K) N).inv_right₀.symm.eq
+  have hdiv (x : K) : x / N = (N : K)⁻¹ * x :=
+    div_eq_mul_inv x N ▸ (Nat.commute_cast x N).inv_right₀.eq
+  have hlhs : (fun i ↦ (a i : K) / N) = (N : K)⁻¹ • (Int.castRingHom K ∘ a) := by
+    ext i; simp [hdiv]
+  have hrhs : (fun j ↦ (((a ᵥ* M) j : ℤ) : K) / N) =
+      (N : K)⁻¹ • (fun j ↦ (Int.castRingHom K) ((a ᵥ* M) j)) := by
+    ext j; simp [hdiv]
+  rw [hlhs, hrhs, smul_vecMul]
+  exact congrArg ((N : K)⁻¹ • ·) (funext ((Int.castRingHom K).map_vecMul M a)).symm
 
 /-- The matrix `1 + N • B` carries `a / N` to `a / N + a B`, an explicit integral translation,
 whenever `N` does not cast to zero. -/

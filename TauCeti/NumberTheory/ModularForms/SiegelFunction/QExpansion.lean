@@ -40,10 +40,12 @@ product `∏ᵢ g_{aᵢ/N}^{mᵢ}` is meromorphic at every cusp `γ • ∞`, an
   `mapRingHom_aeval_exp_siegelPowerLaurentSeries`,
   `laurentQExpansion_siegelFunction_div_pow_twelve_mul_coeff_mem_adjoin`,
   `laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_siegelPowerCuspExponent`,
+  `laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_eq_zero_of_lt`,
+  `laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_siegelPowerCuspExponent_ne_zero`,
   `leadingCoeff_laurentQExpansion_siegelFunction_zmod_pow_twelve_mul`: universal
   `HahnSeries ℤ ℤ[X]` lift (for `0 < N`), its zero case, defining product formula, order and
-  leading coefficient, diagonal `ζ_N ↦ ζ_N^d` action, `ℤ[ζ_N]`-integrality, and leading
-  coefficient (nonzero iff `v ≠ 0`, `0` at `v = 0`).
+  leading coefficient, diagonal `ζ_N ↦ ζ_N^d` action, `ℤ[ζ_N]`-integrality, vanishing below and
+  nonvanishing at the cusp exponent, and leading coefficient (nonzero iff `v ≠ 0`, `0` at `v = 0`).
 * `TauCeti.ModularForm.meromorphicAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul`,
   `meromorphicAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul_smul`,
   `meromorphicAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul`,
@@ -418,7 +420,9 @@ theorem laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_siegelPowerCu
   simp only [map_mul, map_pow, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_X]
   split_ifs <;> simp
 
-private theorem laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_eq_zero_of_lt
+/-- For `0 < N`, the Laurent `q_N`-coefficients of `g_{v/N}^{12 N}` vanish strictly below
+`siegelPowerCuspExponent N v`. -/
+theorem laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_eq_zero_of_lt
     {N : ℕ} [NeZero N] (v : Fin 2 → ZMod N) {n : ℤ}
     (hn : n < siegelPowerCuspExponent N v) :
     (laurentQExpansion N (fun τ : ℍ ↦
@@ -426,7 +430,9 @@ private theorem laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_eq_ze
   rw [← mapRingHom_aeval_exp_siegelPowerLaurentSeries v, HahnSeries.coeff_mapRingHom,
     coeff_siegelPowerLaurentSeries_eq_zero_of_lt N v hn, map_zero]
 
-private theorem
+/-- For `0 < N` and `v ≠ 0`, the Laurent `q_N`-coefficient of `g_{v/N}^{12 N}` at
+`siegelPowerCuspExponent N v` is nonzero. -/
+theorem
     laurentQExpansion_siegelFunction_zmod_pow_twelve_mul_coeff_siegelPowerCuspExponent_ne_zero
     {N : ℕ} [NeZero N] {v : Fin 2 → ZMod N} (hv : v ≠ 0) :
     (laurentQExpansion N (fun τ : ℍ ↦
@@ -590,7 +596,7 @@ private theorem meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul_of_
     MeromorphicAt (cuspFunction N fun τ : ℍ ↦
       ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) 0 := by
   set F : ℍ → ℂ := fun τ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i
-  have hF_mdiff : MDiff F := mdifferentiable_prod_siegelFunction s a m ha
+  have hF_mdiff : MDiff F := mdifferentiable_prod_siegelFunction_div_zpow s a m ha
   have hper : Function.Periodic ((fun τ : ℍ ↦ F (γ • τ)) ∘ ofComplex) N :=
     TauCeti.periodic_smul_comp_ofComplex_of_Gamma_invariant (fun _ hδ τ ↦ hinv hδ τ) γ
   refine meromorphicAt_cuspFunction_of_pow (Nat.cast_pos.mpr (NeZero.pos N))

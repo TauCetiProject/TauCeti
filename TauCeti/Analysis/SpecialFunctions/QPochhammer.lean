@@ -1019,18 +1019,12 @@ theorem shiftedQPochhammerFun_eq_prod_range_mul {𝕜 : Type*} [NormedField 𝕜
     shiftedQPochhammerFun N c w z =
       (∏ n ∈ Finset.range m, (1 - w * z ^ (N * n + c))) *
         shiftedQPochhammerFun N (N * m + c) w z := by
-  have hq : ‖z ^ N‖ < 1 := by simpa [norm_pow] using norm_pow_lt_one hz hN.ne'
-  have h := tprod_one_sub_mul_pow_eq_qPochhammer_mul hq (w * z ^ c) m
-  rw [qPochhammer_def] at h
-  rw [shiftedQPochhammerFun_def, shiftedQPochhammerFun_def]
-  convert h using 1
-  · exact tprod_congr fun n ↦ by rw [pow_mul_mul_pow_add]
-  · congr 1
-    · exact Finset.prod_congr rfl fun n _ ↦ by rw [pow_mul_mul_pow_add]
-    · exact tprod_congr fun n ↦ by
-        congr 1
-        rw [← pow_mul, ← pow_mul, mul_assoc, mul_assoc, ← pow_add, ← pow_add]
-        exact congrArg (fun k ↦ w * z ^ k) (by ring)
+  have htail : Multipliable (fun n : ℕ ↦ 1 - w * z ^ (N * (n + m) + c)) :=
+    (multipliable_one_sub_mul_pow_mul_add hN (N * m + c) w hz).congr fun n ↦ by
+      rw [Nat.mul_add, Nat.add_assoc]
+  rw [shiftedQPochhammerFun_def, shiftedQPochhammerFun_def,
+    ← htail.prod_mul_tprod_nat_mul' (k := m)]
+  exact congrArg (_ * ·) (tprod_congr fun n ↦ by rw [Nat.mul_add, Nat.add_assoc])
 
 /-- **Shift identity for `shiftedQPochhammerFun`**: for `0 < N` and `‖z‖ < 1`,
 `shiftedQPochhammerFun N c w z = (1 - w z^c) * shiftedQPochhammerFun N (N + c) w z`. -/

@@ -18,7 +18,7 @@ In particular, when `j τ` is an algebraic integer (`R = ℤ`), so is `F τ`.
 
 ## Main results
 
-* `TauCeti.ModularForm.isIntegral_adjoin_j`: `j` is integral over `ℤ[j]`.
+* `TauCeti.ModularForm.isIntegral_j_over_adjoin`: `j` is integral over `ℤ[j]`.
 * `IsIntegral.eval_of_adjoin_j`: function-level integrality over `ℤ[j]` specializes pointwise to
   integrality over any ring over which `j τ` is integral.
 -/
@@ -30,7 +30,7 @@ open UpperHalfPlane
 namespace TauCeti.ModularForm
 
 /-- The modular invariant `j` is integral over `ℤ[j]`. -/
-theorem isIntegral_adjoin_j : IsIntegral (Algebra.adjoin ℤ ({j} : Set (ℍ → ℂ))) j :=
+theorem isIntegral_j_over_adjoin : IsIntegral (Algebra.adjoin ℤ ({j} : Set (ℍ → ℂ))) j :=
   isIntegral_algebraMap
     (x := (⟨j, Algebra.subset_adjoin rfl⟩ : Algebra.adjoin ℤ ({j} : Set (ℍ → ℂ))))
 
