@@ -88,9 +88,13 @@ differential forms on an almost complex manifold.
   `ContinuousAlternatingMap.IsOfType.curryLeftTopological_zero_left`: inserting any vector into a
   form of pure type `(n+1,0)` or `(0,n+1)` lowers the degree by one.
 * `ContinuousAlternatingMap.IsOfType.apply_update_eq_I_smul`,
-  `ContinuousAlternatingMap.IsOfType.apply_update_eq_neg_I_smul` and
-  `ContinuousAlternatingMap.IsOfType.map_update_smul_conj`: forms of pure type `(k,0)` and
-  `(0,k)` are complex-linear, respectively conjugate-linear, in each argument.
+  `ContinuousAlternatingMap.IsOfType.apply_update_eq_neg_I_smul`,
+  `ContinuousAlternatingMap.IsOfType.map_update_smul_complex`,
+  `ContinuousAlternatingMap.IsOfType.map_update_smul_conj`,
+  `ContinuousAlternatingMap.IsOfType.map_smul_univ_complex` and
+  `ContinuousAlternatingMap.IsOfType.map_smul_univ_conj`: forms of pure type `(k,0)` and
+  `(0,k)` are complex-linear, respectively conjugate-linear, in each argument and in all
+  arguments at once.
 * `ContinuousAlternatingMap.IsOfType.apply_eq_sum_prod_conj_smul` and
   `ContinuousAlternatingMap.IsOfType.eq_zero_of_forall_apply_orderEmbOfFin`: forms of type `(0,k)`
   on `ι → ℂ` are determined by their values on increasing families of coordinate vectors.
@@ -960,6 +964,31 @@ section ComplexSpace
 
 variable {U : Type*} [AddCommGroup U] [Module ℂ U] [Module ℝ U] [IsScalarTower ℝ ℂ U]
   [TopologicalSpace U] [ContinuousConstSMul ℂ U] {ω : U [⋀^Fin k]→L[ℝ] F}
+
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is
+complex-linear in each argument. -/
+theorem IsOfType.map_update_smul_complex (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (v : Fin k → U) (i : Fin k) (c : ℂ) :
+    ω (Function.update v i (c • v i)) = c • ω v := by
+  have hI : ω (Function.update v i (I • v i)) = I • ω v := by
+    simpa using h.apply_update_eq_I_smul (fun w ↦ by simp [smul_smul]) v i
+  rw [← Complex.re_smul_add_im_smul c (v i), ω.map_update_add, ω.map_update_smul,
+    ω.map_update_smul, hI, Function.update_eq_self, ← Complex.re_smul_add_im_smul c (ω v)]
+
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is
+complex-linear in all arguments at once. -/
+theorem IsOfType.map_smul_univ_complex (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (c : Fin k → ℂ) (v : Fin k → U) :
+    ω (fun a ↦ c a • v a) = (∏ a, c a) • ω v := by
+  classical
+  have key (s : Finset (Fin k)) :
+      ω (s.piecewise (fun a ↦ c a • v a) v) = (∏ a ∈ s, c a) • ω v := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      rw [Finset.piecewise_insert, Finset.prod_insert ha, mul_smul, ← ih,
+        ← Finset.piecewise_eq_of_notMem s (fun a ↦ c a • v a) v ha, h.map_update_smul_complex]
+  simpa using key Finset.univ
 
 /-- On a complex vector space, a form of type `(0,k)` for multiplication by `i` is
 conjugate-linear in each argument. -/
