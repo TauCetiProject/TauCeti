@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.SerreWeight
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.GCD
+import TauCeti.Data.ZMod.Basic
 
 /-!
 # The projective image of inertia and the bad-dihedral weights
@@ -34,8 +35,8 @@ characters by `χ`, so it changes `r` at most by a sign, and the order is twist 
 A residual representation of `G_ℚ` which is induced from `ℚ(√p*)`, `p* = (-1) ^ ((p - 1) / 2) p`,
 and irreducible (a *bad-dihedral* representation in the sense of Khare and Wintenberger) has tame
 inertia at `p` whose projective image has order exactly two. On data normalised by a cyclotomic
-twist so that `2 ≤ k(ρ) ≤ p + 1`, this forces `k = (p + 1) / 2` in niveau one and
-`k = (p + 3) / 2` in niveau two: this is the arithmetic of Khare–Wintenberger Lemma 6.2(ii),
+twist so that `2 ≤ k(ρ) ≤ p + 1`, this forces `2 k = p + 1` or `2 k = p + 3`; only this
+disjunction is stated here. This is the arithmetic of Khare–Wintenberger Lemma 6.2(ii),
 used by Dieulefait and Pacetti (Lemma 1.14) to show that their auxiliary members of weight `k`
 at primes `p > 2 k` are not bad dihedral.
 
@@ -63,7 +64,7 @@ inertial projective images of order two, are not done here.
   weight `k` with `2 k < p + 1` do not have projective inertia of order two.
 * `TauCeti.SerreWeightData.exists_two_mul_weight_twist_iterate_eq_add_one_or_add_three`: for
   `p > 2`, some cyclotomic twist of tame data with projective inertia of order two has weight
-  `(p + 1) / 2` or `(p + 3) / 2`.
+  in `[2, p + 1]`, equal to `(p + 1) / 2` or `(p + 3) / 2`.
 
 ## References
 
@@ -112,25 +113,8 @@ lemma ratioExponent_wild {α β : ℕ} {hα : α ≤ p - 2} {hβ : 1 ≤ β} {h�
 lemma ratioExponent_unramified : (unramified p).ratioExponent = 0 := by
   simp [unramified_def]
 
-/-- `p ^ 2 - 1` vanishes in `ZMod (p ^ 2 - 1)`, written through the cast of `p`. -/
-private lemma natCast_sq_sub_one (hp : 0 < p) : (p : ZMod (p ^ 2 - 1)) ^ 2 - 1 = 0 := by
-  have h0 := ZMod.natCast_self (p ^ 2 - 1)
-  push_cast [Nat.cast_sub (Nat.one_le_pow 2 p hp)] at h0
-  exact h0
-
-/-- The factorisation `p ^ 2 - 1 = (p - 1) * (p + 1)` in `ℕ`. -/
-private lemma sq_sub_one_eq (p : ℕ) : p ^ 2 - 1 = (p - 1) * (p + 1) := by
-  rcases p with _ | p
-  · rfl
-  · simp only [Nat.add_sub_cancel]
-    exact Nat.sub_eq_of_eq_add (by ring)
-
-private lemma sq_sub_one_ne_zero (hp : 2 ≤ p) : p ^ 2 - 1 ≠ 0 := by
-  rw [sq_sub_one_eq]
-  exact Nat.mul_ne_zero (by omega) (by omega)
-
 -- In the three cases below, the ratio changes by a multiple of `p ^ 2 - 1 = 0` once a wrapped
--- exponent is expressed through `p`.
+-- exponent is expressed through `p`; `ZMod.natCast_pow_eq_one` supplies `p ^ 2 = 1`.
 
 private lemma ratioExponent_twist_niveauOne {a b : ℕ} {hab : a ≤ b} {hb : b ≤ p - 2} :
     (niveauOne a b hab hb).twist.ratioExponent = (niveauOne a b hab hb).ratioExponent ∨
@@ -142,7 +126,7 @@ private lemma ratioExponent_twist_niveauOne {a b : ℕ} {hab : a ≤ b} {hb : b 
     push_cast
     ring
   · right
-    have h0 := natCast_sq_sub_one (p := p) (by omega)
+    have h0 := ZMod.natCast_pow_eq_one (n := p) (by omega) 2
     have hbp := congrArg (Nat.cast (R := ZMod (p ^ 2 - 1))) (show b + 2 = p by omega)
     simp only [ratioExponent_niveauOne]
     push_cast at hbp ⊢
@@ -155,7 +139,7 @@ private lemma ratioExponent_twist_niveauTwo {a b : ℕ} {hab : a < b} {hb : b �
     (niveauTwo a b hab hb).twist.ratioExponent = (niveauTwo a b hab hb).ratioExponent ∨
       (niveauTwo a b hab hb).twist.ratioExponent = -(niveauTwo a b hab hb).ratioExponent := by
   simp only [twist_niveauTwo]
-  have h0 := natCast_sq_sub_one (p := p) (by omega)
+  have h0 := ZMod.natCast_pow_eq_one (n := p) (by omega) 2
   split_ifs with h h'
   · left
     simp only [ratioExponent_niveauTwo]
@@ -177,7 +161,7 @@ private lemma ratioExponent_twist_wild {α β : ℕ} {hα : α ≤ p - 2} {hβ :
     {hβp : β ≤ p - 1} {tres : Bool} {htres : tres = true → β = α + 1} :
     (wild α β hα hβ hβp tres htres).twist.ratioExponent =
       (wild α β hα hβ hβp tres htres).ratioExponent := by
-  have h0 := natCast_sq_sub_one (p := p) (by omega)
+  have h0 := ZMod.natCast_pow_eq_one (n := p) (by omega) 2
   simp only [twist_wild, ratioExponent_wild]
   split_ifs
   · push_cast
@@ -228,7 +212,8 @@ theorem addOrderOf_ratioExponent_niveauOne (hp : 2 ≤ p) {a b : ℕ} {hab : a �
   have hcast : (niveauOne a b hab hb).ratioExponent = (((b - a) * (p + 1) : ℕ) :
       ZMod (p ^ 2 - 1)) := by
     simp [Nat.cast_sub hab]
-  rw [hcast, ZMod.addOrderOf_coe _ (sq_sub_one_ne_zero hp), sq_sub_one_eq, Nat.gcd_mul_right,
+  rw [hcast, ZMod.addOrderOf_coe _ (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow two_ne_zero hp)),
+    Nat.sq_sub_sq p 1, mul_comm (p + 1), Nat.gcd_mul_right,
     Nat.mul_div_mul_right _ _ (Nat.succ_pos p)]
 
 /-- On tame data of niveau two with exponents `(a, b)`, the projective image of inertia has order
@@ -238,8 +223,9 @@ theorem addOrderOf_ratioExponent_niveauTwo {a b : ℕ} {hab : a < b} {hb : b ≤
   have hcast : (niveauTwo a b hab hb).ratioExponent = (((b - a) * (p - 1) : ℕ) :
       ZMod (p ^ 2 - 1)) := by
     simp [Nat.cast_sub hab.le, Nat.cast_sub (show 1 ≤ p by omega)]
-  rw [hcast, ZMod.addOrderOf_coe _ (sq_sub_one_ne_zero (by omega)), sq_sub_one_eq,
-    mul_comm (p - 1), Nat.gcd_mul_right, Nat.mul_div_mul_right _ _ (by omega : 0 < p - 1)]
+  rw [hcast, ZMod.addOrderOf_coe _ (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow two_ne_zero
+    (by omega))), Nat.sq_sub_sq p 1, Nat.gcd_mul_right,
+    Nat.mul_div_mul_right _ _ (by omega : 0 < p - 1)]
 
 /-- On tame data of niveau one, the projective image of inertia has order two exactly when the
 exponents differ by `(p - 1) / 2`. -/
@@ -257,13 +243,16 @@ theorem addOrderOf_ratioExponent_niveauTwo_eq_two_iff {a b : ℕ} {hab : a < b} 
 /-! ### The bad-dihedral weights -/
 
 /-- **The normalised bad-dihedral constraint.** Tame data of weight `k ≤ p + 1` whose projective
-image of inertia has order two have `2 k = p + 1` or `2 k = p + 3`. The statement does not record
-the niveau; the proof shows that the first case comes from niveau one and the second from niveau
-two. -/
+image of inertia has order two have `2 k = p + 1` or `2 k = p + 3`. -/
 theorem two_mul_weight_eq_add_one_or_add_three {d : SerreWeightData p}
     (hd : d.wildExponents = none) (hr : addOrderOf d.ratioExponent = 2)
     (hk : d.weight ≤ p + 1) :
     2 * d.weight = p + 1 ∨ 2 * d.weight = p + 3 := by
+  -- In both tame cases the weight is `1 + p * a + b` with `1 ≤ b`, so `k ≤ p + 1` forces `a = 0`.
+  have ha {a b : ℕ} (hb : 1 ≤ b) (h : 1 + p * a + b ≤ p + 1) : a = 0 := by
+    by_contra ha
+    have := Nat.mul_le_mul_left p (Nat.one_le_iff_ne_zero.2 ha)
+    omega
   cases d with
   | niveauOne a b hab hb =>
     -- For `p < 2` the only datum is unramified, whose ratio is trivial.
@@ -272,11 +261,7 @@ theorem two_mul_weight_eq_add_one_or_add_three {d : SerreWeightData p}
       left
       have hb0 : b ≠ 0 := by omega
       simp only [weight_niveauOne, hb0, ↓reduceIte] at hk ⊢
-      have : a = 0 := by
-        by_contra ha
-        have := Nat.mul_le_mul_left p (Nat.one_le_iff_ne_zero.2 ha)
-        omega
-      subst this
+      obtain rfl := ha (by omega) hk
       omega
     · obtain rfl : b = 0 := by omega
       obtain rfl : a = 0 := by omega
@@ -285,11 +270,7 @@ theorem two_mul_weight_eq_add_one_or_add_three {d : SerreWeightData p}
     rw [addOrderOf_ratioExponent_niveauTwo_eq_two_iff] at hr
     right
     rw [weight_niveauTwo] at hk ⊢
-    have : a = 0 := by
-      by_contra ha
-      have := Nat.mul_le_mul_left p (Nat.one_le_iff_ne_zero.2 ha)
-      omega
-    subst this
+    obtain rfl := ha (by omega) hk
     omega
   | wild => simp at hd
 
@@ -304,14 +285,15 @@ theorem addOrderOf_ratioExponent_ne_two_of_two_mul_weight_lt {d : SerreWeightDat
   omega
 
 /-- For `p > 2`, tame data whose projective image of inertia has order two have a cyclotomic
-twist of weight `(p + 1) / 2` or `(p + 3) / 2`, namely the twist normalised into `[2, p + 1]`. -/
+twist with weight in `[2, p + 1]`, and that weight is `(p + 1) / 2` or `(p + 3) / 2`. -/
 theorem exists_two_mul_weight_twist_iterate_eq_add_one_or_add_three (hp : 2 < p)
     {d : SerreWeightData p} (hd : d.wildExponents = none) (hr : addOrderOf d.ratioExponent = 2) :
-    ∃ n, 2 * (twist^[n] d).weight = p + 1 ∨ 2 * (twist^[n] d).weight = p + 3 := by
-  obtain ⟨n, -, hn⟩ := exists_weight_twist_iterate_mem_Icc hp d
-  exact ⟨n, two_mul_weight_eq_add_one_or_add_three
+    ∃ n, (twist^[n] d).weight ∈ Set.Icc 2 (p + 1) ∧
+      (2 * (twist^[n] d).weight = p + 1 ∨ 2 * (twist^[n] d).weight = p + 3) := by
+  obtain ⟨n, hn⟩ := exists_weight_twist_iterate_mem_Icc hp d
+  exact ⟨n, hn, two_mul_weight_eq_add_one_or_add_three
     ((wildExponents_twist_iterate_eq_none_iff n d).2 hd)
-    ((addOrderOf_ratioExponent_twist_iterate n d).trans hr) hn⟩
+    ((addOrderOf_ratioExponent_twist_iterate n d).trans hr) hn.2⟩
 
 end SerreWeightData
 

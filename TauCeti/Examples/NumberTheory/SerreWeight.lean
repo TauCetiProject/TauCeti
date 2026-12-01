@@ -172,7 +172,7 @@ example : addOrderOf (wild 0 1 (by decide) le_rfl (by decide) true (fun _ => rfl
       SerreWeightData 3).weight = 4 := by
   refine ⟨?_, by simp⟩
   have : (wild 0 1 (by decide) le_rfl (by decide) true (fun _ => rfl) :
-      SerreWeightData 3).ratioExponent = ((4 : ℕ) : ZMod 8) := by
+      SerreWeightData 3).ratioExponent = ((4 : ℕ) : ZMod (3 ^ 2 - 1)) := by
     rw [ratioExponent_wild]
     decide
   rw [this, ZMod.addOrderOf_coe _ (by decide)]
