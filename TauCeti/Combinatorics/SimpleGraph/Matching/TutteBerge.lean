@@ -215,6 +215,7 @@ private lemma not_isTutteViolator_joinTop [Finite V] [Finite W]
     have hpre : H.Preconnected := fun a b ↦ (hc a).trans (hc b).symm
     have hle : (G.joinTop W).numOddComponents S ≤ 1 := by
       have := hpre.subsingleton_connectedComponent
+      rw [numOddComponents_def]
       exact ncard_le_one_of_subsingleton _
     have hev := (G.joinTop W).even_card_add_ncard_add_numOddComponents S
     rw [Nat.card_sum] at hev
