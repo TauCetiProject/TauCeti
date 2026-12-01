@@ -7,7 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
+public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
+import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Projective
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -64,6 +67,29 @@ theorem projectiveDimension_le_projectiveDimension_iff {D : Type*} [Category* D]
       refine sInf_le_sInf fun d hd ↦ ?_
       simp only [Set.mem_ofPred_eq] at hd ⊢
       exact fun i hi ↦ h i (hd i hi)⟩
+
+/-- A fully faithful exact functor preserving projectives preserves and reflects strict
+projective-dimension bounds if the source has enough projectives. -/
+theorem Functor.hasProjectiveDimensionLT_obj_iff {D : Type*} [Category* D] [Abelian D]
+    [EnoughProjectives C] (F : C ⥤ D) [F.Full] [F.Faithful] [F.Additive]
+    [PreservesFiniteLimits F] [PreservesFiniteColimits F] [F.PreservesProjectiveObjects]
+    (X : C) (n : ℕ) :
+    HasProjectiveDimensionLT (F.obj X) n ↔ HasProjectiveDimensionLT X n := by
+  cases n with
+  | zero =>
+    simp only [hasProjectiveDimensionLT_zero_iff_isZero]
+    exact ⟨IsZero.of_full_of_faithful_of_isZero F X, F.map_isZero⟩
+  | succ n =>
+    let := HasExt.standard C
+    let := HasExt.standard D
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · rw [hasProjectiveDimensionLT_iff] at h ⊢
+      intro i hi Y e
+      exact (F.mapExt_bijective_of_preservesProjectiveObjects X Y i).injective
+        ((h i hi (F.mapExtAddHom X Y i e)).trans (map_zero _).symm)
+    · have hX := ObjectProperty.hasFiniteResolutionOfLength.iff_hasProjectiveDimensionLE.2 h
+      exact (ObjectProperty.hasFiniteResolutionOfLength.map_exactFunctor F
+        (fun _ hP ↦ F.projective_obj_of_projective hP) X hX).hasProjectiveDimensionLE
 
 /-- If `g : X ⟶ Y` has projective kernel and projective target, and its cokernel has projective
 dimension at most one (for instance in an abelian category of projective dimension at most one),

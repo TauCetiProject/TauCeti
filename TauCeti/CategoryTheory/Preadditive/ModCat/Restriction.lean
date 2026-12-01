@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EssentiallySmall
-public import Mathlib.CategoryTheory.Preadditive.Transfer
+public import Mathlib.CategoryTheory.Abelian.Transfer
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.Opposite
+public import TauCeti.CategoryTheory.Preadditive.SmallModel
 
 /-!
 # Restricting modules along an additive equivalence
@@ -17,6 +17,11 @@ An additive equivalence `e : S ≌ C` of preadditive categories induces an equiv
 `CategoryTheory.Equivalence.restrictModCat` from left `C`-modules to left `S`-modules
 by precomposition with `e.op.functor`. Apply the same construction to `e.op` to restrict
 right modules.
+
+`TauCeti.ModCat.restrictAsSmall` applies this equivalence to `AsSmall.down`.
+For an essentially small source, `TauCeti.ModCat.restrictSmallModel` restricts modules to its
+small model. Both constructions allow an independent module-value universe. Use
+`open scoped SmallModel` for the transported preadditive structure on the small model.
 -/
 
 public section
@@ -63,30 +68,21 @@ end CategoryTheory.Equivalence
 
 namespace TauCeti.ModCat
 
-section SmallModel
-
-variable (C : Type u) [Category.{v} C] [Preadditive C] [EssentiallySmall.{s} C]
-
-namespace SmallModel
-
-/-- The small model inherits its preadditive structure along the equivalence to `C`. -/
-noncomputable scoped instance : Preadditive (CategoryTheory.SmallModel.{s} C) :=
-  Preadditive.ofFullyFaithful (equivSmallModel.{s} C).fullyFaithfulInverse
-
-/-- The equivalence from the small model to `C` is additive for the transported structure. -/
-scoped instance : (equivSmallModel.{s} C).symm.functor.Additive :=
-  (equivSmallModel.{s} C).symm.fullyFaithfulFunctor.additive_ofFullyFaithful
-
-end SmallModel
+/-- Restrict modules along `AsSmall.down`, leaving their value universe unchanged. -/
+noncomputable abbrev restrictAsSmall {C : Type u} [Category.{v} C] [Preadditive C] :
+    ModCat.{w} C ≌ ModCat.{w} (AsSmall.{s} C) :=
+  let e : AsSmall.{s} C ≌ C := AsSmall.equiv.symm
+  have : e.functor.Additive := inferInstanceAs (AsSmall.down (C := C)).Additive
+  e.restrictModCat
 
 open scoped SmallModel
+
+variable (C : Type u) [Category.{v} C] [Preadditive C] [EssentiallySmall.{s} C]
 
 /-- Restrict modules to an essentially small category's small model. The model universe
 and the module-value universe may be chosen independently. -/
 noncomputable abbrev restrictSmallModel :
     ModCat.{w} C ≌ ModCat.{w} (CategoryTheory.SmallModel.{s} C) :=
   (equivSmallModel.{s} C).symm.restrictModCat
-
-end SmallModel
 
 end TauCeti.ModCat

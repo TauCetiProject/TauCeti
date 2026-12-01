@@ -97,6 +97,45 @@ theorem globalDimension_eq_bot_iff [Small.{v} R] :
   exact ⟨fun h ↦ (equivShrink.{v} R).subsingleton_congr.mpr (h (ModuleCat.of R (Shrink.{v} R))),
     fun _ M ↦ Module.subsingleton R M⟩
 
+/-- **Auslander's theorem: the global dimension is the supremum over cyclic modules.** The global
+dimension of `R` is the supremum of the projective dimensions of the cyclic modules `R ⧸ I`, for
+`I` a left ideal. M. Auslander, *On the dimension of modules and algebras III*, Theorem 1. -/
+theorem globalDimension_eq_iSup_cyclic [Small.{v} R] :
+    globalDimension.{v} R =
+      ⨆ I : Ideal R, projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ I))) := by
+  refine le_antisymm ?_ (iSup_le fun I ↦ Abelian.projectiveDimension_le_globalDimension _)
+  let S := Shrink.{v} R
+  let E : ModuleCat.{v} S ≌ ModuleCat.{v} R :=
+    ModuleCat.restrictScalarsEquivalenceOfRingEquiv (Shrink.ringEquiv.{v} R).symm
+  let F := moduleCatEquivModCat.{v} S
+  unfold globalDimension
+  rw [← E.globalDimension_eq, globalDimension_moduleCat_eq_singleObj,
+    ModCat.globalDimension_eq_iSup_cyclic]
+  refine iSup₂_le fun X I ↦ ?_
+  obtain rfl : X = SingleObj.star Sᵐᵒᵖ := Subsingleton.elim _ _
+  -- Transport the quotient map of the representable to a surjection from the regular module.
+  let q : ModuleCat.of S S ⟶ F.inverse.obj (Limits.cokernel I.arrow) :=
+    F.unitIso.hom.app _ ≫ F.inverse.map
+      ((moduleCatEquivModCatSelfIso S).hom ≫ Limits.cokernel.π I.arrow)
+  have : Epi q := by dsimp [q]; infer_instance
+  obtain ⟨J, ⟨j⟩⟩ := (Shrink.ringEquiv.{v} R).symm.toRingHom
+    |>.exists_restrictScalars_linearEquiv_quotient (Shrink.ringEquiv.{v} R).symm.surjective
+      q.hom ((ModuleCat.epi_iff_surjective q).mp this)
+  have e : ModuleCat.of R (Shrink.{v} (R ⧸ J)) ≅
+      E.functor.obj (F.inverse.obj (Limits.cokernel I.arrow)) := by
+    dsimp only [E, ModuleCat.restrictScalarsEquivalenceOfRingEquiv_functor]
+    exact ((Shrink.linearEquiv.{v} R (R ⧸ J)).trans j).toModuleIso
+  calc
+    projectiveDimension (Limits.cokernel I.arrow) =
+        projectiveDimension (F.inverse.obj (Limits.cokernel I.arrow)) :=
+      (F.symm.projectiveDimension_functor_obj _).symm
+    _ = projectiveDimension (E.functor.obj (F.inverse.obj (Limits.cokernel I.arrow))) :=
+      (E.projectiveDimension_functor_obj _).symm
+    _ = projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ J))) :=
+      (projectiveDimension_eq_of_iso e).symm
+    _ ≤ _ := le_iSup (fun I : Ideal R ↦ projectiveDimension
+      (ModuleCat.of R (Shrink.{v} (R ⧸ I)))) J
+
 variable {R} in
 /-- **Global dimension is detected by cyclic modules.** Let `v` be a module universe in which `R`
 is small. If for every left ideal `I` the cyclic module `R ⧸ I` has projective dimension at most
@@ -106,29 +145,10 @@ opposite ring. Stacks, Lemma 10.109.12 (065T). -/
 theorem _root_.ModuleCat.hasProjectiveDimensionLE_of_quotients [Small.{v} R] (n : ℕ)
     (h : ∀ I : Ideal R, HasProjectiveDimensionLE (ModuleCat.of R (Shrink.{v} (R ⧸ I))) n)
     (M : ModuleCat.{v} R) : HasProjectiveDimensionLE M n := by
-  let S := Shrink.{v} R
-  let E : ModuleCat.{v} S ≌ ModuleCat.{v} R :=
-    ModuleCat.restrictScalarsEquivalenceOfRingEquiv (Shrink.ringEquiv.{v} R).symm
-  let F := moduleCatEquivModCat.{v} S
   refine (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ n).mp ?_ M
-  rw [← E.globalDimension_eq, globalDimension_moduleCat_eq_singleObj]
-  refine (ModCat.globalDimension_le_iff_cyclic _ n).mpr fun X I ↦ ?_
-  obtain rfl : X = SingleObj.star Sᵐᵒᵖ := Subsingleton.elim _ _
-  -- Transport the quotient map of the representable to a surjection from the regular module.
-  let q : ModuleCat.of S S ⟶ F.inverse.obj (Limits.cokernel I.arrow) :=
-    F.unitIso.hom.app _ ≫ F.inverse.map
-      ((moduleCatEquivModCatSelfIso S).hom ≫ Limits.cokernel.π I.arrow)
-  have : Epi q := by dsimp [q]; infer_instance
-  obtain ⟨I', ⟨j⟩⟩ := (Shrink.ringEquiv.{v} R).symm.toRingHom
-    |>.exists_restrictScalars_linearEquiv_quotient (Shrink.ringEquiv.{v} R).symm.surjective
-      q.hom ((ModuleCat.epi_iff_surjective q).mp this)
-  have := h I'
-  -- Transport along `F.symm`, then along `E`, whose functor is restriction of scalars.
-  refine (F.symm.hasProjectiveDimensionLT_functor_obj_iff _ (n + 1)).mp
-    ((E.hasProjectiveDimensionLT_functor_obj_iff _ (n + 1)).mp ?_)
-  rw [Equivalence.symm_functor, ModuleCat.restrictScalarsEquivalenceOfRingEquiv_functor]
-  exact hasProjectiveDimensionLT_of_iso
-    ((Shrink.linearEquiv.{v} R (R ⧸ I')).trans j).toModuleIso (n + 1)
+  change globalDimension.{v} R ≤ n
+  rw [globalDimension_eq_iSup_cyclic]
+  exact iSup_le fun I ↦ (projectiveDimension_le_iff _ n).2 (h I)
 
 /-- **The global dimension is detected on finite and on cyclic modules.** For a natural number
 `n`, the following are equivalent: the global dimension of `R` is at most `n`; every finite
@@ -147,30 +167,6 @@ theorem globalDimension_le_tfae [Small.{v} R] (n : ℕ) :
     (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE (ModuleCat R) n).mpr
       (ModuleCat.hasProjectiveDimensionLE_of_quotients n h)
   tfae_finish
-
-/-- **Auslander's theorem: the global dimension is the supremum over cyclic modules.** The global
-dimension of `R` is the supremum of the projective dimensions of the cyclic modules `R ⧸ I`, for
-`I` a left ideal. M. Auslander, *On the dimension of modules and algebras III*, Theorem 1. -/
-theorem globalDimension_eq_iSup_cyclic [Small.{v} R] :
-    globalDimension.{v} R =
-      ⨆ I : Ideal R, projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ I))) := by
-  refine le_antisymm ?_ (iSup_le fun I ↦ Abelian.projectiveDimension_le_globalDimension _)
-  induction h : ⨆ I : Ideal R, projectiveDimension (ModuleCat.of R (Shrink.{v} (R ⧸ I)))
-    using WithBot.recBotCoe with
-  | bot =>
-    -- The module `R ⧸ ⊥ ≃ R` is zero, so `R` is the zero ring.
-    have hR : Limits.IsZero (ModuleCat.of R (Shrink.{v} (R ⧸ (⊥ : Ideal R)))) :=
-      (projectiveDimension_eq_bot_iff _).mp (iSup_eq_bot.mp h ⊥)
-    rw [ModuleCat.isZero_iff_subsingleton] at hR
-    have : Subsingleton R := ((Shrink.linearEquiv R _).trans
-      (Submodule.quotEquivOfEqBot ⊥ rfl)).toEquiv.symm.subsingleton
-    exact ((globalDimension_eq_bot_iff R).mpr this).le
-  | coe d =>
-    induction d with
-    | top => exact le_top
-    | coe n =>
-      exact ((globalDimension_le_tfae.{v} R n).out 3 1).mp fun I ↦
-        (projectiveDimension_le_iff _ n).mp (h ▸ le_iSup _ I)
 
 /-- **The global dimension is the supremum over finite modules.** The global dimension of `R` is
 the supremum of the projective dimensions of the finite `R`-modules: this supremum lies between the

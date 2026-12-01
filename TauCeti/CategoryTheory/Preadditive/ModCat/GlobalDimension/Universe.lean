@@ -39,44 +39,36 @@ section Small
 
 variable {C : Type v} [SmallCategory C] [Preadditive C]
 
-private abbrev valueLift : ModCat.{v} C ⥤ ModCat.{max w v} C :=
-  uliftFunctor.{v, v, v, w}
-
 private theorem cyclic_mem_essImage (X : AsSmall.{w} C)
     (I : Subobject ((yoneda (AsSmall.{w} C)).obj X)) :
-    (valueLift.{v, w} (C := C)).essImage (restrictAsSmall.inverse.obj (cokernel I.arrow)) := by
-  let p := restrictAsSmall.inverse.map
-    ((uliftFunctorYonedaRestrictAsSmallIso X).hom ≫ cokernel.π I.arrow)
-  let R := valueLift.{v, w}.obj ((yoneda C).obj (AsSmall.down.obj X))
-  let q : R ⟶ _ := (restrictAsSmall.unitIso.app R).hom ≫ p
-  have : Epi p := restrictAsSmall.inverse.map_epi _
+    (uliftFunctor.{v, v, v, max v w} (C := C)).essImage
+      (restrictAsSmall.inverse.obj (cokernel I.arrow)) := by
+  let E := restrictAsSmall.{max v w, v, v, w} (C := C)
+  let L := uliftFunctor.{v, v, v, max v w} (C := C)
+  let M := (yoneda C).obj (AsSmall.down.obj X)
+  let p := E.inverse.map (X.restrictUliftYonedaIso.hom ≫ cokernel.π I.arrow)
+  let q : L.obj M ⟶ _ := (E.unitIso.app (L.obj M)).hom ≫ p
+  have : Epi p := E.inverse.map_epi _
   have : Epi q := epi_comp _ _
-  refine (uliftFunctor_mem_essImage_iff _).2 fun Y ↦ ?_
-  have hq : Epi q.hom := (additiveFunctor _ _).ι.map_epi q
-  have hqY := (NatTrans.epi_iff_epi_app _).1 hq Y
-  have : Small.{v} (R.obj.obj Y) := by
-    dsimp only [R, valueLift]
-    rw [uliftFunctor_obj_obj, Functor.comp_obj]
-    exact inferInstanceAs (Small.{v} (ULift.{w} (Y.unop ⟶ AsSmall.down.obj X)))
-  exact small_of_surjective (f := q.hom.app Y) ((AddCommGrpCat.epi_iff_surjective _).1 hqY)
+  exact L.essImage.prop_of_epi q (L.obj_mem_essImage M)
 
 /-- The global dimension over a small source is unchanged when the value universe is raised. -/
 private theorem globalDimension_ulift :
     Abelian.globalDimension (ModCat.{v} C) =
       Abelian.globalDimension (ModCat.{max v w} C) := by
   refine le_antisymm ((Abelian.globalDimension_le_iff _ _).2 fun M ↦ ?_) ?_
-  · rw [← projectiveDimension_uliftFunctor_obj.{v, v, v, w} M]
+  · rw [← projectiveDimension_uliftFunctor_obj.{v, v, v, max v w} M]
     exact Abelian.projectiveDimension_le_globalDimension _
-  · rw [restrictAsSmall.{v, w}.globalDimension_eq, globalDimension_eq_iSup_cyclic]
+  · rw [restrictAsSmall.{max v w, v, v, w}.globalDimension_eq, globalDimension_eq_iSup_cyclic]
     refine iSup₂_le fun X I ↦ ?_
     obtain ⟨M, ⟨e⟩⟩ := cyclic_mem_essImage X I
     calc
       projectiveDimension (cokernel I.arrow) =
-          projectiveDimension (restrictAsSmall.{v, w}.inverse.obj (cokernel I.arrow)) :=
-        ((restrictAsSmall.{v, w} (C := C)).symm.projectiveDimension_functor_obj _).symm
-      _ = projectiveDimension (uliftFunctor.{v, v, v, w}.obj M) :=
+          projectiveDimension (restrictAsSmall.{max v w, v, v, w}.inverse.obj (cokernel I.arrow)) :=
+        ((restrictAsSmall.{max v w, v, v, w} (C := C)).symm.projectiveDimension_functor_obj _).symm
+      _ = projectiveDimension (uliftFunctor.{v, v, v, max v w}.obj M) :=
         (projectiveDimension_eq_of_iso e).symm
-      _ = projectiveDimension M := projectiveDimension_uliftFunctor_obj.{v, v, v, w} M
+      _ = projectiveDimension M := projectiveDimension_uliftFunctor_obj.{v, v, v, max v w} M
       _ ≤ _ := Abelian.projectiveDimension_le_globalDimension M
 
 end Small
