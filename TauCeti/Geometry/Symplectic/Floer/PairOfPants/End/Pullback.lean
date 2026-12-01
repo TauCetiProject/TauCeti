@@ -65,6 +65,9 @@ the two inputs of compactness along the ends, where the heights `R` tend to infi
 These are used in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold` to obtain the
 orbits at the ends of a pair of pants in a manifold, and, for a constant form, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit` for a symplectic vector space.
+`TendstoUniformly.endChart_of_positiveEndChart` and
+`TendstoUniformly.positiveEndChart_of_endChart` transport uniform convergence of end loops between
+`φ'_q` and `φ_q`.
 
 ## References
 
@@ -577,5 +580,25 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le (q : Punctu
     R hs hst
 
 end SmoothTwoForm
+
+open Floer in
+/-- Uniform convergence of `t ↦ u(φ'_q(r i, t))` to `x` transports to
+`u(φ_q(±r i, ·))` converging uniformly to `t ↦ x (q.endSign * t)`. -/
+theorem _root_.TendstoUniformly.endChart_of_positiveEndChart {α ι : Type*} [UniformSpace α]
+    {l : Filter ι} {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {x : ℝ → α}
+    (h : TendstoUniformly (fun i t ↦ u (positiveEndChart q (r i, t))) x l) :
+    TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t)))
+      (fun t ↦ x (q.endSign * t)) l := by
+  simpa only [Function.comp_def, endChart_eq_positiveEndChart] using h.comp (q.endSign * ·)
+
+open Floer in
+/-- Uniform convergence of `t ↦ u(φ_q(±r i, t))` to `y` transports to
+`(u ∘ φ'_q)(r i, ·)` converging uniformly to `t ↦ y (q.endSign * t)`. -/
+theorem _root_.TendstoUniformly.positiveEndChart_of_endChart {α ι : Type*} [UniformSpace α]
+    {l : Filter ι} {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {y : ℝ → α}
+    (h : TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t))) y l) :
+    TendstoUniformly (fun i t ↦ (u ∘ positiveEndChart q) (r i, t))
+      (fun t ↦ y (q.endSign * t)) l := by
+  simpa [Function.comp_def, endChart_eq_positiveEndChart] using h.comp (q.endSign * ·)
 
 end TauCeti

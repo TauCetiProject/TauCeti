@@ -241,15 +241,16 @@ namespace IsNondegenerate
 
 /-- **A finite-energy Floer solution breaks off an orbit along an end of the pair of pants.** Let
 `ω` be a nondegenerate two-form on a manifold `M`, let `K` be equal to `H_q(t) dt` beyond `T₀` on
-an end `q`, for a `1`-periodic `C¹` Hamiltonian `H_q`, and let `u` be `C¹` on an open set `U`,
-with image in a compact set `B`, solving the Floer equation `(du - X_K)^{0,1} = 0` on
-`φ'_q((bf, ∞) × [0, 1])`. Let `e : M → F` be a `C¹` map into a finite-dimensional normed space,
-injective on `B` and with injective differential at the points of `B`, and suppose that the almost
-complex structures are uniformly tame with respect to `e` on `U`: `c ‖d e v‖² ≤ ω(v, J z v)` with
-`c > 0`. If the energy of `u` over `U` is finite and `U` contains the part `±s > a` of the end `q`,
-then there are a `1`-periodic orbit `y` of the Hamiltonian vector field of `H_q` in `B` and
-`s_n → ∞` such that the loops `t ↦ u(φ_q(±s_n, t))`, with the sign of the end, converge to `y`,
-pointwise in `M` and uniformly after applying `e`.
+an end `q`, for a `1`-periodic `C¹` Hamiltonian `H_q`, and let `u` be `C¹` on an open set `U`
+containing the part `±s > a` of the end `q`, mapping `φ'_q((a, ∞) × ℝ)` into a compact set `B`, and
+solving the Floer equation `(du - X_K)^{0,1} = 0` on `φ'_q((bf, ∞) × [0, 1])`. Let `e : M → F` be
+a `C¹` map into a finite-dimensional normed space, injective on `B` and with injective differential
+at the points of `B`, and suppose that on `(b, ∞) × [0, 1]` in the positive end chart `φ'_q` the
+almost complex structures are uniformly tame with respect to `e`:
+`c ‖d e v‖² ≤ ω(v, J (φ'_q z) v)` with `c > 0`. If the energy of `u` over `U` is finite, then
+there are a `1`-periodic orbit `y` of the Hamiltonian vector field of `H_q` in `B` and `s_n → ∞`
+such that the loops `t ↦ u(φ_q(±s_n, t))`, with the sign of the end, converge to `y`, pointwise
+in `M` and uniformly after applying `e`.
 
 Only the part of `U` along the end matters, so `u` need not be defined on the whole pair of pants:
 this applies to the ends of domains that contain an end of `S`, such as the ends of a plumbed
@@ -261,9 +262,13 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpe
     (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) {B : Set M} (hB : IsCompact B) (he_inj : InjOn e B)
     (hde : ∀ p ∈ B, Injective (mvfderiv I e p)) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) (huB : ∀ z ∈ U, u z ∈ B)
-    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ z ∈ U, ∀ v, c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z v))
+    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    {a : ℝ} (haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U)
+    (huB : ∀ ζ : ℝ × ℝ, a < ζ.1 → u (positiveEndChart q ζ) ∈ B)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))) {b c : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ Ioi b ×ˢ Icc 0 1, ∀ v,
+      c * ‖mvfderiv I e (u (positiveEndChart q z)) v‖ ^ 2 ≤
+        hω.symplecticFormAt (u (positiveEndChart q z)) v (J (positiveEndChart q z) v))
     {bf : ℝ} (hfloer : ∀ z ∈ Ioi bf ×ˢ Icc 0 1,
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (positiveEndChart q z))
         (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
@@ -271,30 +276,32 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpe
           u (positiveEndChart q z)).toLinearMap)
     (hE : ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
-    {a : ℝ} (haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U) :
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤) :
     ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1, (∀ t, y t ∈ B) ∧
       ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
         TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop ∧
         ∀ t, Tendsto (fun n ↦ u (endChart q (q.endSign * σ n, t))) atTop (𝓝 (y t)) := by
   have hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t) := fun t ↦
     (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  set a' := max T₀ (max a bf)
+  set a' := max T₀ (max a (max b bf))
   have ha'U : ∀ ζ : ℝ × ℝ, a' < ζ.1 → positiveEndChart q ζ ∈ U := fun ζ hζ ↦
-    haU ζ (((le_max_left a bf).trans (le_max_right T₀ _)).trans_lt hζ)
+    haU ζ (((le_max_left a (max b bf)).trans (le_max_right T₀ _)).trans_lt hζ)
   obtain ⟨hu', hfloer', hE'⟩ :=
     ω.floer_halfCylinder_comp_positiveEndChart_of_isOpen q hKH hH hHd hU hu one_ne_zero
       (le_max_left T₀ _) ha'U (J' := fun z ↦ J (positiveEndChart q z))
       (fun z hz ↦ hfloer z
-        ⟨((le_max_right a bf).trans (le_max_right T₀ _)).trans_lt hz.1, hz.2⟩) hE
+        ⟨((le_max_right b bf).trans ((le_max_right a _).trans (le_max_right T₀ _))).trans_lt hz.1,
+          hz.2⟩) hE
   obtain ⟨x, hx, hxB, σ, -, hσ, hconv, hpt, -⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_of_floer_of_isCompact
       (contMDiff_uncurry_positiveEndHamiltonian hHs)
       (periodic_positiveEndHamiltonian hH) he hB he_inj hde hu'
       (fun _ _ _ ↦ by simp only [comp_apply, positiveEndChart_add_one])
-      (fun s hs t ↦ huB _ (ha'U (s, t) hs))
+      (fun s hs t ↦ huB (s, t) (((le_max_left a (max b bf)).trans (le_max_right T₀ _)).trans_lt hs))
       (fun z ↦ J (positiveEndChart q z)) hc
-      (fun z hz v ↦ hJc _ (ha'U z hz.1) v) hfloer' hE'
+      (fun z hz v ↦ hJc z
+        ⟨((le_max_left b bf).trans ((le_max_right a _).trans (le_max_right T₀ _))).trans_lt hz.1,
+          hz.2⟩ v) hfloer' hE'
   obtain ⟨hy, hyB, hconv', hpt'⟩ :=
     mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart hx hxB hconv hpt
   exact ⟨_, hy, hyB, σ, hσ, hconv', hpt'⟩
@@ -334,23 +341,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isCom
     ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1, (∀ t, y t ∈ B) ∧
       ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
         TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop ∧
-        ∀ t, Tendsto (fun n ↦ u (endChart q (q.endSign * σ n, t))) atTop (𝓝 (y t)) := by
-  set a := max b 0
-  set U : Set (ℝ × ℝ) := positiveEndChart q '' (Ioi a ×ˢ univ)
-  have hU : IsOpen U := (isOpenMap_positiveEndChart q) _ (isOpen_Ioi.prod isOpen_univ)
-  have hUS : U ⊆ thricePuncturedSphereReal := by
-    rintro _ ⟨ζ, hζ, rfl⟩
-    exact positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right b 0).trans_lt hζ.1)
-  have hJcU : ∀ z ∈ U, ∀ v,
-      c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z v) := by
-    rintro _ ⟨ζ, hζ, rfl⟩ v
-    obtain ⟨t', ht', ht⟩ := Periodic.exists_mem_Ico₀ (f := fun t ↦ positiveEndChart q (ζ.1, t))
-      (positiveEndChart_add_one q ζ.1) zero_lt_one ζ.2
-    exact ht ▸ hJc (ζ.1, t') ⟨(le_max_left b 0).trans_lt hζ.1, Ico_subset_Icc_self ht'⟩ v
-  exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen q hKH hH hHs
-    he hB he_inj hde hU (hu.mono hUS) (fun z hz ↦ huB z (hUS hz)) J hc hJcU hfloer
-    (ne_top_of_le_ne_top hE (lintegral_mono_set hUS))
-    (a := a) fun ζ hζ ↦ ⟨ζ, ⟨hζ, mem_univ _⟩, rfl⟩
+        ∀ t, Tendsto (fun n ↦ u (endChart q (q.endSign * σ n, t))) atTop (𝓝 (y t)) :=
+  hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen q hKH hH hHs
+    he hB he_inj hde isOpen_thricePuncturedSphereReal hu (a := 0)
+    (fun _ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal hζ)
+    (fun _ hζ ↦ huB _ (positiveEndChart_mem_thricePuncturedSphereReal hζ)) J hc hJc hfloer hE
 
 /-- **A finite-energy Floer pair of pants in a closed manifold breaks off an orbit at each end.**
 Let `ω` be a nondegenerate two-form on a compact manifold `M`, let `K` be equal to `H_q(t) dt`

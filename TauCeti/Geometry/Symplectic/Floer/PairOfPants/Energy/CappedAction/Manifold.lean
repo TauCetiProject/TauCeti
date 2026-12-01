@@ -148,7 +148,7 @@ supply null-homotopy so nondegeneracy is needed only in `contractiblePeriodicSol
 convergence, and the limit concerns the signed sum of truncated capped actions at height `R` (two
 input actions minus the glued output action `D_∞^R`) rather than individual limiting-orbit
 actions. -/
-theorem exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation_of_isCompact
+theorem exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPants_of_isCompact
     [T2Space M] [BoundarylessManifold I M]
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (H q)))
     (hnd : ∀ q,
@@ -192,7 +192,7 @@ theorem exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPertur
             ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t))) := by
   have hnull := forall_exists_nullhomotopic_endChart_of_isLoopCylinder hu hD₀ hD₁ h₀₁ h₁₀
   obtain ⟨y, hy, _, hid⟩ :=
-    exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact_of_nullhomotopic
+    exists_integral_floerEnergyDensity_pairOfPants_of_isCompact_of_nullhomotopic
       hω hH he hB he_inj hde (hu.of_le one_le_two) huB J hJc hA hC hfloer he₀ hHs hnd hnull
   exact ⟨y, hy, hid,
     ω.tendsto_signedSum_cappedLoopAction_endChart_of_tendsto H
@@ -202,12 +202,12 @@ theorem exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPertur
 end Compact
 
 /-- Closed-manifold specialization of
-`exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation_of_isCompact`:
+`exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPants_of_isCompact`:
 input caps `D₀`, `D₁` supply null-homotopy, nondegeneracy in `contractiblePeriodicSolutions` gives
 convergence, and the signed sum of truncated capped actions at height `R` (two input actions minus
 the glued output action `D_∞^R`) converges as `R → ∞` to
 `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, y_q(t)) dt`. -/
-theorem exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation
+theorem exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPants
     [CompactSpace M] [T2Space M] [BoundarylessManifold I M] (hω : ω.IsNondegenerate)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (H q)))
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p))
@@ -268,7 +268,7 @@ theorem exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPertur
               (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
             ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t))) :=
   let ⟨y, hy, hid, hcap⟩ :=
-    exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation_of_isCompact
+    exists_integral_and_tendsto_signedSum_cappedLoopAction_pairOfPants_of_isCompact
       hω hH he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu (fun _ _ ↦ mem_univ _) J hJc hA
       hC hfloer he₀ hHs (fun q y hy _ ↦ hnd q y hy) hD₀ hD₁ h₀₁ h₁₀
   ⟨y, fun q ↦ ⟨(hy q).1, (hy q).2.2⟩, hid, hcap⟩

@@ -62,7 +62,7 @@ end loops can be glued.
   `u` composed with the output chart
   (`TauCeti.Floer.setIntegral_truncation_eq_rectangleIntegral`): the pieces meet only along circles,
   which are null sets. Moreover, since the truncations `S_R` increase with `R` and exhaust `S`,
-  integrals over `S` are limits of integrals over `S_R` as `R → ∞`
+  integrals over `S` of functions integrable on `S` are limits of integrals over `S_R` as `R → ∞`
   (`TauCeti.Floer.tendsto_setIntegral_truncation`).
 
 ## References
@@ -792,7 +792,8 @@ theorem setIntegral_truncation_eq_rectangleIntegral {φ : RoughForm I M F 2}
   rw [mem_thricePuncturedSphereReal_iff, ContinuousLinearEquiv.symm_apply_apply]
   exact truncation_subset R hw
 
-/-- Integrals over `S` are the limits of the integrals over its truncations `S_R` as `R → ∞`. -/
+/-- Integrals over `S` of functions `f` integrable on `S` are the limits of the integrals over its
+truncations `S_R` as `R → ∞`. -/
 theorem tendsto_setIntegral_truncation {f : ℝ × ℝ → ℝ}
     (hf : IntegrableOn f thricePuncturedSphereReal) :
     Filter.Tendsto (fun R : ℝ => ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, f z)

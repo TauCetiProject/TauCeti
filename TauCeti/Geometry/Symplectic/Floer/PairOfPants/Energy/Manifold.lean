@@ -263,7 +263,7 @@ include hHs
 
 /-- **The manifold pair-of-pants energy identity at nondegenerate asymptotic periodic orbits.**
 Corollary for `C²` Hamiltonians `H_q` on a Hausdorff boundaryless manifold. -/
-theorem exists_integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact
+theorem exists_integral_floerEnergyDensity_of_cylindricalEnds_of_isCompact
     (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
       (∀ t, y t ∈ B) → IsNondegenerateFixedPt I
         (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H q t)) 0 1) (y 0)) :
@@ -296,7 +296,7 @@ theorem exists_integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompac
 /-- **The manifold pair-of-pants energy identity at nondegenerate contractible asymptotic orbits.**
 Corollary for `C²` `H_q` assuming nondegeneracy only on `contractiblePeriodicSolutions`. -/
 theorem
-    exists_integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact_of_nullhomotopic
+    exists_integral_floerEnergyDensity_of_cylindricalEnds_of_isCompact_of_nullhomotopic
     (hnull : ∀ q, ∃ s > (0 : ℝ), ∃ g : C(AddCircle (1 : ℝ), M),
       g.Nullhomotopic ∧ ∀ t : ℝ, g t = u (endChart q (q.endSign * s, t)))
     (hnd : ∀ q,
@@ -428,7 +428,7 @@ variable [T2Space M] [BoundarylessManifold I M]
 include hHs hnd
 
 /-- Specialization of the general `C²` energy identity to `pairOfPantsPerturbation H`. -/
-theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact :
+theorem exists_integral_floerEnergyDensity_pairOfPants_of_isCompact :
     ∃ y : Puncture → ℝ → M,
       (∀ q, y q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ∧
         (∀ t, y q t ∈ B) ∧
@@ -451,7 +451,7 @@ theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact 
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             z (u z) :=
-  exists_integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact
+  exists_integral_floerEnergyDensity_of_cylindricalEnds_of_isCompact
     (K := pairOfPantsPerturbation H) (T₀ := 2) hω hH he hB he_inj hde hu huB J hJc hA hC
     (fun w x ↦ contMDiffAt_pairOfPantsPerturbation hH (fun q ↦ (hHs q).of_le one_le_two) w x)
     (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hfloer he₀
@@ -460,7 +460,7 @@ theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact 
     hHs hnd
 
 /-- Lower bound on topological energy at nondegenerate asymptotic orbits for `|H_q| ≤ M_H q`. -/
-theorem exists_neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_isCompact
+theorem exists_neg_sum_le_integral_add_sum_of_pairOfPants_of_isCompact
     {M_H : Puncture → ℝ} (hMH : ∀ q t, ∀ x ∈ B, |H q t x| ≤ M_H q) :
     ∃ y : Puncture → ℝ → M,
       (∀ q, y q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ∧
@@ -474,7 +474,7 @@ theorem exists_neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_isCompa
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t) :=
-  let ⟨y, hy, _, hid⟩ := exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact
+  let ⟨y, hy, _, hid⟩ := exists_integral_floerEnergyDensity_pairOfPants_of_isCompact
     hω hH he hB he_inj hde hu huB J hJc hA hC hfloer he₀ hHs hnd
   ⟨y, hy, ω.neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_mapsTo hH
     (fun q ↦ (hHs q).of_le one_le_two) hMH huB
@@ -571,7 +571,7 @@ variable [T2Space M] [BoundarylessManifold I M]
 include hHs hnd hnull
 
 /-- Specialization of the contractible `C²` energy identity to `pairOfPantsPerturbation H`. -/
-theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact_of_nullhomotopic :
+theorem exists_integral_floerEnergyDensity_pairOfPants_of_isCompact_of_nullhomotopic :
     ∃ y : Puncture → ℝ → M,
       (∀ q, y q ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ∧
         (∀ t, y q t ∈ B) ∧
@@ -594,7 +594,7 @@ theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact_
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             z (u z) :=
-  exists_integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact_of_nullhomotopic
+  exists_integral_floerEnergyDensity_of_cylindricalEnds_of_isCompact_of_nullhomotopic
     (K := pairOfPantsPerturbation H) (T₀ := 2) hω hH he hB he_inj hde hu huB J hJc hA hC
     (fun w x ↦ contMDiffAt_pairOfPantsPerturbation hH (fun q ↦ (hHs q).of_le one_le_two) w x)
     (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hfloer he₀
@@ -604,7 +604,7 @@ theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact_
 
 /-- Lower bound on topological energy at nondegenerate contractible asymptotic orbits. -/
 theorem
-    exists_neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_isCompact_of_nullhomotopic
+    exists_neg_sum_le_integral_add_sum_of_pairOfPants_of_isCompact_of_nullhomotopic
     {M_H : Puncture → ℝ} (hMH : ∀ q t, ∀ x ∈ B, |H q t x| ≤ M_H q) :
     ∃ y : Puncture → ℝ → M,
       (∀ q, y q ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ∧
@@ -619,7 +619,7 @@ theorem
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t) :=
   let ⟨y, hy, _, hid⟩ :=
-    exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact_of_nullhomotopic
+    exists_integral_floerEnergyDensity_pairOfPants_of_isCompact_of_nullhomotopic
       hω hH he hB he_inj hde hu huB J hJc hA hC hfloer he₀ hHs hnd hnull
   ⟨y, hy, ω.neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_mapsTo hH
     (fun q ↦ (hHs q).of_le one_le_two) hMH huB
@@ -666,7 +666,7 @@ variable (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVect
 include hnd
 
 /-- Closed-manifold specialization of the `pairOfPantsPerturbation H` energy identity. -/
-theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation :
+theorem exists_integral_floerEnergyDensity_pairOfPants :
     ∃ y : Puncture → ℝ → M,
       (∀ q, y q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ∧
         TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y q) atTop ∧
@@ -688,13 +688,13 @@ theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation :
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             z (u z) :=
-  let ⟨y, hy, hEint, hid⟩ := exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact
+  let ⟨y, hy, hEint, hid⟩ := exists_integral_floerEnergyDensity_pairOfPants_of_isCompact
     hω hH he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu (fun _ _ ↦ mem_univ _) J hJc hA hC
     hfloer he₀ hHs fun q y hy _ ↦ hnd q y hy
   ⟨y, fun q ↦ ⟨(hy q).1, (hy q).2.2⟩, hEint, hid⟩
 
 /-- Closed-manifold specialization of the topological energy lower bound. -/
-theorem exists_neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation
+theorem exists_neg_sum_le_integral_add_sum_of_pairOfPants
     {M_H : Puncture → ℝ} (hMH : ∀ q t x, |H q t x| ≤ M_H q) :
     ∃ y : Puncture → ℝ → M,
       (∀ q, y q ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ∧
@@ -707,7 +707,7 @@ theorem exists_neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t) :=
-  let ⟨y, hy, hle⟩ := exists_neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_isCompact hω
+  let ⟨y, hy, hle⟩ := exists_neg_sum_le_integral_add_sum_of_pairOfPants_of_isCompact hω
     hH he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu (fun _ _ ↦ mem_univ _) J hJc hA hC
     hfloer he₀ hHs (fun q y hy _ ↦ hnd q y hy) (fun q t x _ ↦ hMH q t x)
   ⟨y, fun q ↦ ⟨(hy q).1, (hy q).2.2⟩, hle⟩
@@ -726,7 +726,7 @@ variable (hnd : ∀ q,
 include hnd hnull
 
 /-- Closed-manifold specialization of the contractible `pairOfPantsPerturbation H` identity. -/
-theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_nullhomotopic :
+theorem exists_integral_floerEnergyDensity_pairOfPants_of_nullhomotopic :
     ∃ y : Puncture → ℝ → M,
       (∀ q, y q ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ∧
         TendstoUniformly (fun s t ↦ e (u (endChart q (q.endSign * s, t)))) (e ∘ y q) atTop ∧
@@ -749,13 +749,13 @@ theorem exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_nullhomoto
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             z (u z) :=
   let ⟨y, hy, hEint, hid⟩ :=
-    exists_integral_floerEnergyDensity_pairOfPantsPerturbation_of_isCompact_of_nullhomotopic hω hH
+    exists_integral_floerEnergyDensity_pairOfPants_of_isCompact_of_nullhomotopic hω hH
       he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu (fun _ _ ↦ mem_univ _) J hJc hA hC
       hfloer he₀ hHs (fun q y hy _ ↦ hnd q y hy) hnull
   ⟨y, fun q ↦ ⟨(hy q).1, (hy q).2.2⟩, hEint, hid⟩
 
 /-- Closed-manifold specialization of the contractible topological energy lower bound. -/
-theorem exists_neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_nullhomotopic
+theorem exists_neg_sum_le_integral_add_sum_of_pairOfPants_of_nullhomotopic
     {M_H : Puncture → ℝ} (hMH : ∀ q t x, |H q t x| ≤ M_H q) :
     ∃ y : Puncture → ℝ → M,
       (∀ q, y q ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 ∧
@@ -769,7 +769,7 @@ theorem exists_neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_nullhom
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (y q t) :=
   let ⟨y, hy, hle⟩ :=
-    exists_neg_sum_le_integral_add_sum_of_pairOfPantsPerturbation_of_isCompact_of_nullhomotopic hω
+    exists_neg_sum_le_integral_add_sum_of_pairOfPants_of_isCompact_of_nullhomotopic hω
       hH he isCompact_univ he_inj.injOn (fun p _ ↦ hde p) hu (fun _ _ ↦ mem_univ _) J hJc hA hC
       hfloer he₀ hHs (fun q y hy _ ↦ hnd q y hy) hnull (fun q t x _ ↦ hMH q t x)
   ⟨y, fun q ↦ ⟨(hy q).1, (hy q).2.2⟩, hle⟩

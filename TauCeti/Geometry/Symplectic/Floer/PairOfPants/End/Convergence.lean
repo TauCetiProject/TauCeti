@@ -96,6 +96,7 @@ theorem exists_pos_forall_eq_of_isNondegenerateFixedPt_positiveEndHamiltonian
     exact ω.exists_pos_forall_eq_of_isNondegenerateFixedPt hL hx hnd
   · rw [positiveEndHamiltonian_of_endSign_eq_neg_one H h] at hx ⊢
     exact ω.exists_pos_forall_eq_of_isNondegenerateFixedPt_reverse hL hx hnd
+
 /-- **The ends of a Floer pair of pants converge to nondegenerate orbits.** Let `K` be equal to
 `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic `C¹` Hamiltonians `H_q`, and let `u` be
 `C¹` on `S`, with image in a compact set `B`, solving the Floer equation `(du - X_K)^{0,1} = 0` on

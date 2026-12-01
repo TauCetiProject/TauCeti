@@ -126,9 +126,7 @@ apply to all three ends.
   `TauCeti.Floer.det_fderiv_positiveEndChart_pos`, `TauCeti.Floer.injOn_positiveEndChart`,
   `TauCeti.Floer.positiveEndChart_add_one`: the positive end chart is holomorphic, orientation
   preserving, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in `t`, so loops read
-  far out in it have period one (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`),
-  and `TendstoUniformly.endChart_of_positiveEndChart` / `.positiveEndChart_of_endChart` transport
-  uniform convergence between `φ'_q` and `φ_q`.
+  far out in it have period one (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
 * `TauCeti.Floer.positiveEndChart_endSign_mul_endCoord`,
   `TauCeti.Floer.exists_endCoord_positiveEndChart`: the signed end coordinates `(±Re ζ_q, ±Im ζ_q)`
   invert the positive end chart, up to an integer shift of the angular coordinate.
@@ -460,11 +458,13 @@ theorem setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation {E : Typ
 /-- Almost every point of the plane lies in the pair of pants: the two punctures form a null set. -/
 theorem ae_mem_thricePuncturedSphereReal : ∀ᵐ z : ℝ × ℝ, z ∈ thricePuncturedSphereReal := by
   refine measure_mono_null (t := {Complex.equivRealProdCLM 0, Complex.equivRealProdCLM 1})
-    (fun z hz ↦ ?_) (by rw [Measure.volume_eq_prod]; exact (Set.toFinite _).measure_zero _)
-  rcases not_and_or.1 (mem_thricePuncturedSphereReal_iff.not.1 hz) with h | h
-  · exact Or.inl (by rw [← not_not.1 h, ContinuousLinearEquiv.apply_symm_apply])
-  · exact Or.inr
-      (by rw [Set.mem_singleton_iff, ← not_not.1 h, ContinuousLinearEquiv.apply_symm_apply])
+    (fun z hz ↦ ?_) ?_
+  · rcases not_and_or.1 (mem_thricePuncturedSphereReal_iff.not.1 hz) with h | h
+    · exact Or.inl (by rw [← not_not.1 h, ContinuousLinearEquiv.apply_symm_apply])
+    · exact Or.inr (by
+        rw [Set.mem_singleton_iff, ← not_not.1 h, ContinuousLinearEquiv.apply_symm_apply])
+  · rw [Measure.volume_eq_prod]
+    exact (Set.toFinite _).measure_zero _
 
 /-- Restricting Lebesgue measure on `ℝ × ℝ` to `thricePuncturedSphereReal` leaves it unchanged. -/
 @[simp] theorem volume_restrict_thricePuncturedSphereReal :
@@ -490,8 +490,9 @@ theorem contDiffOn_uncurry_pairOfPantsPerturbation {n : ℕ∞} (hH : ∀ q, Per
     (hHs : ∀ q, ContDiff ℝ n (uncurry (H q))) (v : ℂ) :
     ContDiffOn ℝ n
       (uncurry fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x v)
-      (thricePuncturedSphereReal ×ˢ univ) :=
-  fun p hp ↦ (contDiffAt_uncurry_pairOfPantsPerturbation hH hHs hp.1 p.2 v).contDiffWithinAt
+      (thricePuncturedSphereReal ×ˢ univ) := by
+  rintro ⟨z, x⟩ ⟨hz, -⟩
+  exact (contDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x v).contDiffWithinAt
 
 /-- In the real coordinates of `S`, the components of the pair-of-pants perturbation are
 differentiable in the target point, for `C¹` Hamiltonians. -/
@@ -1239,7 +1240,8 @@ theorem exists_positiveEndCoord_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ
     rw [positiveEndCoord_apply, positiveEndChart_apply, equivRealProdCLM_symm_endChart, hk]
     ext <;> simp [Complex.equivRealProdCLM_symm_apply, mul_add, ← mul_assoc]
   rcases q.endSign_eq_one_or_eq_neg_one with hσ | hσ
-  exacts [⟨k, by rw [h, hσ, one_mul]⟩, ⟨-k, by rw [h, hσ]; push_cast; ring_nf⟩]
+  · exact ⟨k, by rw [h, hσ, one_mul]⟩
+  · exact ⟨-k, by rw [h, hσ]; push_cast; ring_nf⟩
 
 /-- The positive end coordinates recover the longitudinal coordinate of a point of the cylinder
 from its image under the positive end chart. -/
@@ -1300,7 +1302,9 @@ theorem endBandCoord_positiveEndChart (q : Puncture) {ζ : ℝ × ℝ} (hζ : ζ
     endBandCoord q (positiveEndChart q ζ) = ζ := by
   obtain ⟨k, hk⟩ := exists_positiveEndCoord_positiveEndChart q ζ
   rw [endBandCoord_apply, hk]
-  ext <;> simp [Int.fract_eq_self.2 hζ]
+  ext
+  · simp
+  · simp [Int.fract_eq_self.2 hζ]
 
 /-- The image of the band `ℝ × [0, 1)` under the positive end chart is the plane with the center
 of the end removed. -/
@@ -1308,9 +1312,11 @@ theorem image_positiveEndChart_univ_prod_Ico (q : Puncture) :
     positiveEndChart q '' ((univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1) =
       {z | Complex.equivRealProdCLM.symm z ≠ q.endCenter} := by
   ext z
-  refine ⟨?_, fun hz ↦ ⟨_, endBandCoord_mem q z, positiveEndChart_endBandCoord q hz⟩⟩
-  rintro ⟨ζ, -, rfl⟩
-  exact equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ
+  constructor
+  · rintro ⟨ζ, -, rfl⟩
+    exact equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ
+  · intro hz
+    exact ⟨_, endBandCoord_mem q z, positiveEndChart_endBandCoord q hz⟩
 
 /-- Every point of `S` lies in the truncation `S_T` or, for some end `q`, in the image under the
 positive end chart `φ'_q` of the band `(T, ∞) × [0, 1)`. -/
@@ -1471,27 +1477,12 @@ components of `K` at the point `φ'_q(ζ)` of the end are differentiable in the 
 theorem differentiableAt_perturbation_positiveEndChart {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
     {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hHd : ∀ t, Differentiable ℝ (H q t)) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) (v : ℂ) (y : V) :
-    DifferentiableAt ℝ (fun x ↦ K (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x v) y :=
-  by simp only [perturbation_positiveEndChart_eq_mul_of_le hKH hζ]; exact ((hHd _) y).const_mul _
-
-/-- Uniform convergence of `t ↦ u(φ'_q(r i, t))` to `x` transports to
-`u(φ_q(±r i, ·))` converging uniformly to `t ↦ x (q.endSign * t)`. -/
-theorem _root_.TendstoUniformly.endChart_of_positiveEndChart {α ι : Type*} [UniformSpace α]
-    {l : Filter ι} {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {x : ℝ → α}
-    (h : TendstoUniformly (fun i t ↦ u (positiveEndChart q (r i, t))) x l) :
-    TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t)))
-      (fun t ↦ x (q.endSign * t)) l :=
-  by simpa only [Function.comp_def, endChart_eq_positiveEndChart] using h.comp (q.endSign * ·)
-
-/-- Uniform convergence of `t ↦ u(φ_q(±r i, t))` to `y` transports to
-`(u ∘ φ'_q)(r i, ·)` converging uniformly to `t ↦ y (q.endSign * t)`. -/
-theorem _root_.TendstoUniformly.positiveEndChart_of_endChart {α ι : Type*} [UniformSpace α]
-    {l : Filter ι} {u : ℝ × ℝ → α} {q : Puncture} {r : ι → ℝ} {y : ℝ → α}
-    (h : TendstoUniformly (fun i t ↦ u (endChart q (q.endSign * r i, t))) y l) :
-    TendstoUniformly (fun i t ↦ (u ∘ positiveEndChart q) (r i, t))
-      (fun t ↦ y (q.endSign * t)) l :=
-  by simpa [Function.comp_def, endChart_eq_positiveEndChart] using h.comp (q.endSign * ·)
+    (hHd : ∀ t, Differentiable ℝ (H q t)) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) (v : ℂ)
+    (y : V) :
+    DifferentiableAt ℝ (fun x ↦ K (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x v)
+      y := by
+  simp only [perturbation_positiveEndChart_eq_mul_of_le hKH hζ]
+  exact ((hHd _) y).const_mul _
 
 end Floer
 

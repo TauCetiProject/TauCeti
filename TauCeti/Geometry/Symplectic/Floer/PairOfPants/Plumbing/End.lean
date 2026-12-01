@@ -171,20 +171,21 @@ theorem
     have hzL : q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re < L / 2 := hz.2
     rw [endSign_eq_one hq, one_mul] at hzL
     rw [plumbedPerturbation_of_re_endCoord_le hq hab (by linarith) x]
+  have hmem : ∀ {ζ : ℝ × ℝ}, 0 < ζ.1 → positiveEndChart r ζ ∈ U := fun hζ ↦
+    positiveEndChart_mem_endSign_mul_re_endCoord_lt hr (by linarith) hζ
   refine hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen r
     (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (H := Hb) hw x) (hHb r) (hHbs r)
-    he hB he_inj hde (isOpen_endSign_mul_re_endCoord_lt q (L / 2)) (hu.mono hUP)
-    (fun z hz ↦ huB z (hUP z hz)) J hc (fun z hz ↦ hJc z (hUP z hz)) (bf := 0) (fun z hz ↦ ?_)
-    (ne_top_of_le_ne_top hE ?_) (a := 0)
-    fun ζ hζ ↦ positiveEndChart_mem_endSign_mul_re_endCoord_lt hr (by linarith) hζ
-  · have hmem := positiveEndChart_mem_endSign_mul_re_endCoord_lt (L := L) hr (by linarith) hz.1
-    rw [← ω.perturbedMFDeriv_congr_perturbation u
+    he hB he_inj hde (isOpen_endSign_mul_re_endCoord_lt q (L / 2)) (hu.mono hUP) (a := 0)
+    (fun _ hζ ↦ hmem hζ) (fun _ hζ ↦ huB _ (hUP _ (hmem hζ))) J (b := 0) hc
+    (fun z hz ↦ hJc _ (hUP _ (hmem hz.1))) (bf := 0) (fun z hz ↦ ?_)
+    (ne_top_of_le_ne_top hE ?_)
+  · rw [← ω.perturbedMFDeriv_congr_perturbation u
       (Ks := fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
       (Kt := fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
       (Ks' := fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
       (Kt' := fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (hK _ hmem 1) (hK _ hmem Complex.I)]
-    exact hfloer _ (hUP _ hmem)
+      (hK _ (hmem hz.1) 1) (hK _ (hmem hz.1) Complex.I)]
+    exact hfloer _ (hUP _ (hmem hz.1))
   · -- The energy over `U` is the energy for the plumbed perturbation, which is at most that over
     -- `P`.
     refine le_of_eq_of_le (setLIntegral_congr_fun
@@ -259,19 +260,21 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_plumbingMap_endChart_of_fl
   have hud : ∀ z ∈ U, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (ψ z) := fun z hz ↦
     (hu.contMDiffAt ((isOpen_plumbedSphere q L).mem_nhds (hψ z hz))).mdifferentiableAt
       one_ne_zero
+  have hmem : ∀ {ζ : ℝ × ℝ}, 0 < ζ.1 → positiveEndChart r ζ ∈ U := fun hζ ↦
+    positiveEndChart_mem_endSign_mul_re_endCoord_lt hr (by linarith) hζ
   refine hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen r
     (K := pairOfPantsPerturbation Ha)
     (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm (H := Ha) hw x) (hHa r) (hHas r)
     he hB he_inj hde hUo (u := u ∘ ψ)
-    (hu.comp (contDiff_realChart_plumbingMap q L).contMDiff.contMDiffOn hψ)
-    (fun z hz ↦ huB _ (hψ z hz)) (fun z ↦ J (ψ z)) hc (fun z hz ↦ hJc _ (hψ z hz)) (bf := 0)
+    (hu.comp (contDiff_realChart_plumbingMap q L).contMDiff.contMDiffOn hψ) (a := 0)
+    (fun _ hζ ↦ hmem hζ) (fun _ hζ ↦ huB _ (hψ _ (hmem hζ))) (fun z ↦ J (ψ z)) (b := 0) hc
+    (fun z hz ↦ hJc _ (hψ _ (hmem hz.1))) (bf := 0)
     (fun z hz ↦
-      have hmem := positiveEndChart_mem_endSign_mul_re_endCoord_lt (L := L) hr (by linarith) hz.1
       ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap hq hHa hHb hHas
-        hHbs hab hL (mem_thricePuncturedSphereReal_iff.1 hmem.1) (hmem.2.le.trans (by linarith))
-        (hud _ hmem) (hfloer _ (hψ _ hmem)))
-    (ne_top_of_le_ne_top hE ?_) (a := 0)
-    (fun ζ hζ ↦ positiveEndChart_mem_endSign_mul_re_endCoord_lt hr (by linarith) hζ) |>.imp
+        hHbs hab hL (mem_thricePuncturedSphereReal_iff.1 (hmem hz.1).1)
+        ((hmem hz.1).2.le.trans (by linarith)) (hud _ (hmem hz.1))
+        (hfloer _ (hψ _ (hmem hz.1))))
+    (ne_top_of_le_ne_top hE ?_) |>.imp
       fun y ⟨hy, hyB, σ, hσ, hconv, hpt⟩ ↦ ⟨hy, hyB, σ, hσ, ?_, ?_⟩
   · -- The energy of `u ∘ ψ` over `U` is the energy of `u` over `ψ '' U ⊆ P`.
     rw [← lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul hUo.measurableSet
