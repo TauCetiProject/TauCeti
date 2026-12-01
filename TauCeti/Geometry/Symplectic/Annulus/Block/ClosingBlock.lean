@@ -461,9 +461,8 @@ theorem annulusQuotientCyclicBlockProj_apply
     (c : quotientCyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) :
     annulusQuotientCyclicBlockProj P hc hF hinj c =
       ((annulusClosingBlockHomeomorph P hc hF hinj).symm c).val.1 := by
-  rw [annulusQuotientCyclicBlockProj, ContinuousMap.comp_apply, cubeLevelSetProj_apply]
-  -- The coercion of the inverse homeomorphism to a continuous map applies it.
-  rfl
+  rw [annulusQuotientCyclicBlockProj, ContinuousMap.comp_apply, cubeLevelSetProj_apply,
+    ContinuousMap.coe_ofClass]
 
 /-- The projection of the class of a block configuration with momenta `y` is its starting point
 `q_0 mod 1` together with the momenta of the negative factors. -/
@@ -549,9 +548,8 @@ theorem annulusQuotientCyclicBlockFiberHomotopyEquiv_invFun_apply
         (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN)
         ((annulusClosingBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).invFun b) := by
   rw [annulusQuotientCyclicBlockFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
-    FiberHomotopyEquiv.ofHomeomorph_invFun]
-  -- `ContinuousMap.comp_apply` and the coercion of the homeomorphism to a continuous map.
-  rfl
+    FiberHomotopyEquiv.ofHomeomorph_invFun, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
+    Homeomorph.symm_symm]
 
 end Deformation
 
