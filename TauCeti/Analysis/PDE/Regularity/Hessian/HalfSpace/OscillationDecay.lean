@@ -265,20 +265,6 @@ private theorem ae_sum_mul_inner_reflField_eq {B : Matrix ι ι ℝ}
       indicator_of_notMem (s := (H : Set (EuclideanSpace ℝ ι))) hρx]
     simp
 
-/-- **The reflected field solves the homogeneous equation**, the case `f = 0` of
-`ae_sum_mul_inner_reflField_eq`. -/
-private theorem ae_sum_mul_inner_reflField_eq_zero {B : Matrix ι ι ℝ}
-    (hBR : ∀ ξ η : EuclideanSpace ℝ ι, matrixBilinearForm B ((ℝ ∙ ν)ᗮ.reflection ξ)
-      ((ℝ ∙ ν)ᗮ.reflection η) = matrixBilinearForm B ξ η)
-    (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀)
-    {D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
-    (heq : ∀ᵐ x ∂volume.restrict (ball z R ∩ H), ∑ i, ∑ j, B i j *
-      ⟪D x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ = 0) :
-    ∀ᵐ x ∂volume.restrict (ball z R), ∑ i, ∑ j, B i j *
-      ⟪reflField ν c₀ H D x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ = 0 :=
-  (ae_sum_mul_inner_reflField_eq hBR hν hH hz (f := fun _ => 0) heq).mono fun x hx => by
-    simpa using hx
-
 omit [DecidableEq ι] in
 /-- **The reflected field is in `L^q`.** If `D` lies in `L^q` on the half-ball `B(z, r) ∩ H`
 centred on the hyperplane, then the odd reflection of `D` lies in `L^q` on the whole ball. -/
@@ -363,7 +349,7 @@ omit [DecidableEq ι] [Fact (1 ≤ p)] in
 /-- The ball average of `‖G‖^γ` for a field `G` whose norm is invariant under the reflection, and
 which agrees with `D` on `H`, is the half-ball average of `‖D‖^γ`. -/
 private theorem setAverage_ball_norm_rpow_eq (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
-    (hz : ⟪z, ν⟫_ℝ = c₀) {G D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
+    (hz : ⟪z, ν⟫_ℝ = c₀) {E : Type*} [NormedAddCommGroup E] {G D : EuclideanSpace ℝ ι → E}
     (hnorm : ∀ x, ‖G (hyperplaneReflection ν c₀ x)‖ = ‖G x‖)
     (hmemH : ∀ x ∈ (H : Set (EuclideanSpace ℝ ι)), G x = D x)
     (hGint : IntegrableOn (fun x => ‖G x‖ ^ γ) (ball z R)) :
@@ -436,16 +422,13 @@ private theorem setAverage_ball_norm_indicator_sub_indicator_rpow_eq (hν : ν �
       (H : Set (EuclideanSpace ℝ ι)).indicator f (hyperplaneReflection ν c₀ x)‖ ^ γ) (ball z R)) :
     ⨍ x in ball z R, ‖(H : Set (EuclideanSpace ℝ ι)).indicator f x -
         (H : Set (EuclideanSpace ℝ ι)).indicator f (hyperplaneReflection ν c₀ x)‖ ^ γ =
-      ⨍ x in ball z R ∩ H, ‖f x‖ ^ γ := by
-  rw [setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball hν hz (fun y => ?_) hint,
-    ← ball_inter_eq_setOf_lt_inner_inter_ball hH]
-  · refine setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
-      (ae_of_all _ fun x hx => ?_)
-    simp only [indicator_of_mem hx.2,
-      indicator_of_notMem (hyperplaneReflection_notMem_of_mem (H := (H : Set _)) hν hH hx.2),
-      sub_zero]
-  · simp only [hyperplaneReflection_hyperplaneReflection]
-    rw [← norm_neg, neg_sub]
+      ⨍ x in ball z R ∩ H, ‖f x‖ ^ γ :=
+  setAverage_ball_norm_rpow_eq hν hH hz
+    (fun y => by simp only [hyperplaneReflection_hyperplaneReflection]; rw [← norm_neg, neg_sub])
+    (fun x hx => by
+      simp [indicator_of_mem hx,
+        indicator_of_notMem (hyperplaneReflection_notMem_of_mem (H := (H : Set _)) hν hH hx)])
+    hint
 
 /-- **Decay at a flat boundary for coefficients compatible with the reflection.** If the form of
 `B` is invariant under the reflection in `ν⊥`, the decay of the `L^γ` mean oscillation of the
@@ -475,9 +458,10 @@ private theorem exists_setAverage_ball_inter_le_of_reflection {B : Matrix ι ι 
   have heqV : ∀ᵐ x ∂volume.restrict (ball z R), ∑ i, ∑ j, B i j *
       ⟪Wkp.iteratedGradient 1 V x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
         0 := by
-    filter_upwards [ae_restrict_of_ae hVG, ae_sum_mul_inner_reflField_eq_zero hBR hν hH hz heq]
-      with x hx h
-    rwa [hx]
+    filter_upwards [ae_restrict_of_ae hVG,
+      ae_sum_mul_inner_reflField_eq hBR hν hH hz (f := fun _ => 0) heq] with x hx h
+    rw [hx]
+    simpa using h
   have hdec := setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_of_sum_mul_inner_eq_zero
     (mu := volume) (Omega := ⊤) (A := B) (c := 0) hlB hB hB' V (subset_univ _) heqV hγ
     (by simpa only [sub_zero] using hintV) hs hsR
@@ -629,20 +613,6 @@ private theorem ae_sum_pullbackPrincipal_mul_inner_eq {S : Matrix ι ι ℝ}
   simp only [hB]
   rw [← sum_mul_inner_adjoint_comp_comp_apply_single, hconj]
   exact h1
-
-/-- **The homogeneous equation in sheared coordinates**, the case `f = 0` of
-`ae_sum_pullbackPrincipal_mul_inner_eq`. -/
-private theorem ae_sum_pullbackPrincipal_mul_inner_eq_zero {S : Matrix ι ι ℝ}
-    (hs : ⟪ν, s⟫_ℝ = 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hκ : 0 < κ)
-    (hL : ‖transvectionL ν s‖ ≤ κ) {r : ℝ}
-    (hD : ∀ᵐ y ∂volume.restrict H,
-      Dw y = transvectionL s ν ∘L Du (transvectionL ν s y) ∘L transvectionL ν s)
-    (heq : ∀ᵐ x ∂volume.restrict (ball (transvectionL ν s z') r ∩ H), ∑ i, ∑ j, S i j *
-      ⟪Du x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ = 0) :
-    ∀ᵐ y ∂volume.restrict (ball z' (r / κ) ∩ H), ∑ k, ∑ l,
-      pullbackPrincipal (transvectionL ν s) (fun _ => S) 0 k l *
-        ⟪Dw y (EuclideanSpace.single k 1), EuclideanSpace.single l 1⟫_ℝ = 0 :=
-  ae_sum_pullbackPrincipal_mul_inner_eq hs hH hκ hL (f := fun _ => 0) hD heq
 
 omit [DecidableEq ι] in
 /-- **Back to the original coordinates.** If `Dw y = L† ∘ Du (L y) ∘ L` on `H` for the shear
@@ -1194,7 +1164,7 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
     (Lp.aestronglyMeasurable _) (zero_le_one.trans hγ) (by rwa [hzz])
   obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_le_of_reflection (by positivity)
     (hBu.lower_bound (mem_univ 0)) (hBu.toQuadraticForm'_le (mem_univ 0)) hBR hν hH hz' hτ
-    (hw0 hu0) (ae_sum_pullbackPrincipal_mul_inner_eq_zero hs hH hκ hL hD heq) hγ hintw
+    (hw0 hu0) (ae_sum_pullbackPrincipal_mul_inner_eq hs hH hκ hL (f := fun _ => 0) hD heq) hγ hintw
     (by positivity) hκρ
   exact ⟨t, setAverage_ball_inter_le_of_transvectionL hν hH hz hz' hτ hs hκ1 (by positivity) hL hLi
     hLt hM hzz hD (Lp.aestronglyMeasurable _) hγ hρ hκρ hint ht⟩
