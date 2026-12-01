@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 public import TauCeti.NoncommutativeGeometry.FredholmModule.IndexPairing
 
 /-!
-# Direct sums and degenerate Fredholm modules
+# Direct sums of Fredholm modules
 
 Fredholm modules over a `*`-algebra `A` add: for Fredholm modules `(H, π, F)` and
 `(H', π', F')` over `A`, the representation `π ⊕ π'` and the block operator `F ⊕ F'` on the
@@ -23,12 +23,6 @@ under block sums, so `⟨[e], M ⊕ M'⟩ = ⟨[e], M⟩ + ⟨[e], M'⟩` for ev
 (`EvenFredholmModule.indexPairing_prod`) and `⟨[u], M ⊕ M'⟩ = ⟨[u], M⟩ + ⟨[u], M'⟩` for every unit
 `u` (`FredholmModule.oddIndexPairing_prod`).
 
-A module is *degenerate* when `F` commutes exactly with the representation and `F² = 1` on its
-range. Degenerate modules pair trivially with K-theory: the compressions of `F` are then
-invertible, so their indices vanish (`EvenFredholmModule.indexPairing_eq_zero_of_commute`,
-`FredholmModule.oddIndexPairing_eq_zero_of_commute`). Only the idempotent or unit being paired is
-involved, so the statements assume the commutation at that element alone.
-
 ## Main definitions
 
 * `TauCeti.FredholmModule.prod`: the direct sum `(H ⊕ H', π ⊕ π', F ⊕ F')`.
@@ -36,10 +30,11 @@ involved, so the statements assume the commutation at that element alone.
 
 ## Main results
 
+* `TauCeti.EvenFredholmModule.prod_rep_mul_halfOneAdd_grading`,
+  `TauCeti.EvenFredholmModule.prod_rep_mul_halfOneAdd_neg_grading`: the projections cutting out
+  the even compression of a direct sum are the block sums of those of the summands.
 * `TauCeti.EvenFredholmModule.indexPairing_prod`, `TauCeti.FredholmModule.oddIndexPairing_prod`:
   additivity of the index pairings.
-* `TauCeti.EvenFredholmModule.indexPairing_eq_zero_of_commute`,
-  `TauCeti.FredholmModule.oddIndexPairing_eq_zero_of_commute`: degenerate modules pair to zero.
 
 ## References
 
@@ -136,18 +131,33 @@ theorem prod_toFredholmModule :
 theorem prod_grading : (M.prod M').grading = M.grading.withLpProdMap 2 M'.grading :=
   (rfl)
 
+/-- The projection `π(e) (1 + γ) / 2` of a direct sum, the domain of its even compression, is the
+block sum of those of the summands. -/
+theorem prod_rep_mul_halfOneAdd_grading (e : A) :
+    (M.prod M').rep e * halfOneAdd ℂ (M.prod M').grading =
+      (M.rep e * halfOneAdd ℂ M.grading).withLpProdMap 2 (M'.rep e * halfOneAdd ℂ M'.grading) := by
+  rw [prod_toFredholmModule, FredholmModule.prod_rep_apply, prod_grading, halfOneAdd_withLpProdMap,
+    withLpProdMap_mul]
+
+/-- The projection `π(e) (1 - γ) / 2` of a direct sum, the codomain of its even compression, is
+the block sum of those of the summands. -/
+theorem prod_rep_mul_halfOneAdd_neg_grading (e : A) :
+    (M.prod M').rep e * halfOneAdd ℂ (-(M.prod M').grading) =
+      (M.rep e * halfOneAdd ℂ (-M.grading)).withLpProdMap 2
+        (M'.rep e * halfOneAdd ℂ (-M'.grading)) := by
+  rw [prod_toFredholmModule, FredholmModule.prod_rep_apply, prod_grading, ← withLpProdMap_neg,
+    halfOneAdd_withLpProdMap, withLpProdMap_mul]
+
 /-- **Additivity of the even index pairing.** The index pairing of a direct sum of even Fredholm
 modules with an idempotent is the sum of the index pairings of the summands. -/
 theorem indexPairing_prod {e : A} (he : IsIdempotentElem e) :
     (M.prod M').indexPairing e = M.indexPairing e + M'.indexPairing e := by
   have h := M.isFredholm_indexCompression he
   have h' := M'.isFredholm_indexCompression he
-  rw [indexCompression_eq_compress] at h h'
-  rw [indexPairing_eq_index, indexCompression_eq_compress, prod_grading, prod_toFredholmModule,
-    FredholmModule.prod_rep_apply, FredholmModule.prod_operator, ← withLpProdMap_neg,
-    halfOneAdd_withLpProdMap, halfOneAdd_withLpProdMap, ← withLpProdMap_mul, ← withLpProdMap_mul,
-    index_compress_withLpProdMap 2 h h', indexPairing_eq_index, indexPairing_eq_index,
-    indexCompression_eq_compress, indexCompression_eq_compress]
+  simp only [indexPairing_eq_index, indexCompression_eq_compress] at h h' ⊢
+  rw [prod_rep_mul_halfOneAdd_grading, prod_rep_mul_halfOneAdd_neg_grading, prod_toFredholmModule,
+    FredholmModule.prod_operator]
+  exact index_compress_withLpProdMap 2 h h'
 
 end Prod
 
@@ -159,7 +169,7 @@ variable [Semiring A] [Module ℂ A] [Star A] (M : FredholmModule A H) (M' : Fre
 
 /-- The unitized representation of a direct sum is the block sum of the unitized
 representations. -/
-theorem prod_unitizedRep (a : A) :
+theorem prod_unitizedRep_apply (a : A) :
     (M.prod M').unitizedRep a = (M.unitizedRep a).withLpProdMap 2 (M'.unitizedRep a) := by
   rw [unitizedRep_apply, unitizedRep_apply, unitizedRep_apply, prod_rep_apply, prod_rep_apply,
     ← withLpProdMap_one, ← withLpProdMap_sub, ← withLpProdMap_add]
@@ -171,77 +181,9 @@ theorem oddIndexPairing_prod (hF : M.operator * M.operator = 1)
     (M.prod M').oddIndexPairing u = M.oddIndexPairing u + M'.oddIndexPairing u := by
   have h := M.isFredholm_oddIndexCompression hF u
   have h' := M'.isFredholm_oddIndexCompression hF' u
-  rw [oddIndexCompression_eq_compress] at h h'
-  rw [oddIndexPairing_eq_index, oddIndexCompression_eq_compress, prod_unitizedRep, prod_operator,
-    halfOneAdd_withLpProdMap, index_compress_withLpProdMap 2 h h', oddIndexPairing_eq_index,
-    oddIndexPairing_eq_index, oddIndexCompression_eq_compress, oddIndexCompression_eq_compress]
-
-end FredholmModule
-
-/-! ### Degenerate Fredholm modules -/
-
-/-- Let `E` and `P` be commuting idempotents and let `F` commute with `E`, with `F² E = E`. If `F`
-carries the range of `P` to that of `Q`, in the form `F Q = P F`, then `F (E Q) F (E P) = E P`. -/
-private theorem mul_mul_mul_mul_eq {R : Type*} [Ring R] {E F P Q : R} (hE : IsIdempotentElem E)
-    (hP : IsIdempotentElem P) (hEP : Commute E P) (hFE : Commute F E) (hFF : F * F * E = E)
-    (hFQ : F * Q = P * F) : F * (E * Q) * F * (E * P) = E * P :=
-  calc F * (E * Q) * F * (E * P) = E * (F * Q) * F * E * P := by
-        rw [← mul_assoc F E Q, hFE.eq]
-        simp only [mul_assoc]
-    _ = E * P * (F * F * E) * P := by
-        rw [hFQ]
-        simp only [mul_assoc]
-    _ = E * P := by
-        rw [hFF, mul_assoc E P E, ← hEP.eq, ← mul_assoc, hE.eq, mul_assoc, hP.eq]
-
-namespace EvenFredholmModule
-
-variable [NonUnitalNonAssocSemiring A] [Module ℂ A] [Star A] (M : EvenFredholmModule A H)
-
-/-- **Degenerate even modules pair to zero.** If the operator `F` of an even Fredholm module
-commutes with `π(e)` and `F² π(e) = π(e)`, then the compression
-`π(e) F π(e) : π(e) H⁺ → π(e) H⁻` is invertible, so the index pairing with the idempotent `e`
-vanishes. -/
-theorem indexPairing_eq_zero_of_commute {e : A} (he : IsIdempotentElem e)
-    (hc : Commute M.operator (M.rep e)) (hF : M.operator * M.operator * M.rep e = M.rep e) :
-    M.indexPairing e = 0 := by
-  have hE := he.map M.rep
-  rw [indexPairing_eq_index, indexCompression_eq_compress]
-  exact index_compress_eq_zero (S := M.operator) (M.isIdempotentElem_rep_mul_halfOneAdd_grading he)
-    (M.isIdempotentElem_rep_mul_halfOneAdd_neg_grading he)
-    (mul_mul_mul_mul_eq hE (isIdempotentElem_halfOneAdd ℂ M.grading_mul_grading)
-      (commute_halfOneAdd ℂ (M.commute_grading_rep e)).symm hc hF
-      M.operator_mul_halfOneAdd_neg_grading)
-    (mul_mul_mul_mul_eq hE (isIdempotentElem_halfOneAdd_neg ℂ M.grading_mul_grading)
-      (commute_halfOneAdd ℂ (M.commute_grading_rep e).neg_left).symm hc hF
-      M.operator_mul_halfOneAdd_grading)
-
-end EvenFredholmModule
-
-namespace FredholmModule
-
-variable [Semiring A] [Module ℂ A] [Star A] (M : FredholmModule A H)
-
-/-- **Degenerate modules pair to zero.** If the operator `F` of a Fredholm module squares to `1`
-and commutes with `π(u)` and with `π(1)`, then the compression `P (π(u) + 1 - π(1)) P` is
-invertible, so the odd index pairing with the unit `u` vanishes. -/
-theorem oddIndexPairing_eq_zero_of_commute (hF : M.operator * M.operator = 1) {u : Aˣ}
-    (hu : Commute M.operator (M.rep u)) (h₁ : Commute M.operator (M.rep 1)) :
-    M.oddIndexPairing u = 0 := by
-  have hP : IsIdempotentElem (halfOneAdd ℂ M.operator) := isIdempotentElem_halfOneAdd ℂ hF
-  -- `P = (1 + F) / 2` commutes with `U = π(u) + 1 - π(1)`, hence with its inverse.
-  have hPU : Commute (halfOneAdd ℂ M.operator) (M.unitizedRep u) := by
-    refine commute_halfOneAdd ℂ ?_
-    rw [unitizedRep_apply]
-    exact hu.add_right ((Commute.one_right _).sub_right h₁)
-  have hPV : Commute (halfOneAdd ℂ M.operator) (M.unitizedRep ↑u⁻¹) := by
-    simpa using Commute.units_inv_right (u := Units.map M.unitizedRep u) hPU
-  rw [oddIndexPairing_eq_index, oddIndexCompression_eq_compress]
-  refine index_compress_eq_zero (S := M.unitizedRep ↑u⁻¹) hP hP ?_ ?_
-  · rw [mul_assoc _ _ (M.unitizedRep u), hPU.eq, ← mul_assoc, ← map_mul, Units.inv_mul,
-      map_one, one_mul, hP.eq]
-  · rw [mul_assoc _ _ (M.unitizedRep ↑u⁻¹), hPV.eq, ← mul_assoc, ← map_mul, Units.mul_inv,
-      map_one, one_mul, hP.eq]
+  simp only [oddIndexPairing_eq_index, oddIndexCompression_eq_compress] at h h' ⊢
+  rw [prod_unitizedRep_apply, prod_operator, halfOneAdd_withLpProdMap]
+  exact index_compress_withLpProdMap 2 h h'
 
 end FredholmModule
 

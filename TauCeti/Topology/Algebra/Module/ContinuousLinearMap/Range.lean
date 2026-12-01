@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
-public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
+public import TauCeti.Topology.Algebra.Module.Submodule
 
 /-!
 # Restricting operators to a range
@@ -53,13 +54,9 @@ variable {R M₁ M₂ N₁ N₂ : Type*} [Semiring R]
 /-- The range of the product `f × g` of two continuous linear maps is the product of their
 ranges. -/
 def rangeProdMapEquiv (f : M₁ →L[R] N₁) (g : M₂ →L[R] N₂) :
-    (f.prodMap g).range ≃L[R] f.range × g.range where
-  toLinearEquiv := (LinearEquiv.ofEq _ _ (by rw [coe_prodMap, LinearMap.range_prodMap])).trans
-    (Submodule.prodEquiv _ _)
-  continuous_toFun := ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
-    ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
-  continuous_invFun := ((continuous_subtypeVal.comp continuous_fst).prodMk
-    (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
+    (f.prodMap g).range ≃L[R] f.range × g.range :=
+  (ContinuousLinearEquiv.ofEq _ _ (by rw [coe_prodMap, LinearMap.range_prodMap])).trans
+    (Submodule.prodContEquiv f.range g.range)
 
 -- The three lemmas below are not `simp` lemmas: their left-hand sides mention the range of
 -- `f.prodMap g`, which `simp` rewrites through `ContinuousLinearMap.coe_prodMap`.
@@ -67,18 +64,18 @@ def rangeProdMapEquiv (f : M₁ →L[R] N₁) (g : M₂ →L[R] N₂) :
 /-- The first component of `rangeProdMapEquiv f g x` is the first coordinate of `x`. -/
 theorem coe_rangeProdMapEquiv_apply_fst (f : M₁ →L[R] N₁) (g : M₂ →L[R] N₂)
     (x : (f.prodMap g).range) : ((rangeProdMapEquiv f g x).1 : N₁) = (x : N₁ × N₂).1 :=
-  (rfl)
+  Submodule.coe_prodContEquiv_apply_fst _ _ _
 
 /-- The second component of `rangeProdMapEquiv f g x` is the second coordinate of `x`. -/
 theorem coe_rangeProdMapEquiv_apply_snd (f : M₁ →L[R] N₁) (g : M₂ →L[R] N₂)
     (x : (f.prodMap g).range) : ((rangeProdMapEquiv f g x).2 : N₂) = (x : N₁ × N₂).2 :=
-  (rfl)
+  Submodule.coe_prodContEquiv_apply_snd _ _ _
 
 /-- The inverse of `rangeProdMapEquiv f g` pairs the two components. -/
 theorem coe_rangeProdMapEquiv_symm_apply (f : M₁ →L[R] N₁) (g : M₂ →L[R] N₂)
     (x : f.range × g.range) :
     ((rangeProdMapEquiv f g).symm x : N₁ × N₂) = ((x.1 : N₁), (x.2 : N₂)) :=
-  (rfl)
+  Submodule.coe_prodContEquiv_symm_apply _ _ _
 
 end Prod
 
