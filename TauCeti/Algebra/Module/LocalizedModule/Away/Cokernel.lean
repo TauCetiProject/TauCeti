@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.PID
-public import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
+public import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.Quotient.Prod
@@ -79,8 +79,8 @@ theorem surjective_of_isTorsionBy_pow_mul (f : M →ₗ[R] L)
   refine ⟨v • x, IsLocalizedModule.smul_injective f ⟨p ^ j, hpow j⟩ ?_⟩
   -- Here `pʲ v x = x - u b x`, and `f (u b x) = 0`.
   simp only [Submonoid.smul_def, hx, ← map_smul, smul_smul]
-  rw [show p ^ j * v = 1 - u * b by rw [← huv]; ring, sub_smul, one_smul, map_sub, mul_smul,
-    map_smul, hbx, smul_zero, sub_zero]
+  rw [show p ^ j * v = 1 - u * b by rw [← huv]; ring]
+  simp [sub_smul, mul_smul, hbx]
 
 /-- Over a principal ideal domain, a localization of a finitely generated torsion module at the
 powers of an irreducible element `p` is onto. -/
@@ -106,10 +106,8 @@ theorem nonempty_quotient_range_linearEquiv_pi [IsDomain R] [IsPrincipalIdealRin
   set S := Submonoid.powers p
   set N := torsion R M
   -- The torsion-free quotient `M ⧸ N` is free, of the same rank as `M`.
-  have hrank : Module.finrank R M = Module.finrank R (M ⧸ N) := by
-    refine Module.finrank_eq_of_rank_eq ?_
-    rw [← N.rank_quotient_add_rank, (torsion_isTorsion (R := R) (M := M)).rank_eq_zero, add_zero,
-      Module.finrank_eq_rank]
+  have hrank : Module.finrank R M = Module.finrank R (M ⧸ N) :=
+    (finrank_quotient_eq_of_le_torsion le_rfl).symm
   rw [hrank]
   set r := Module.finrank R (M ⧸ N)
   -- Split `M` as `N × Rʳ`, through a section of `M → M ⧸ N` and a basis of `M ⧸ N`.
