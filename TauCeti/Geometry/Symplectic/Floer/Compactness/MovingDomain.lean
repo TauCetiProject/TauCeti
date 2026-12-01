@@ -36,8 +36,8 @@ applies.
 ## Main results
 
 * In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-  `exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_of_eventually_subset`: the energy
-  of the limit and of the bubbling points, for solutions on varying domains.
+  `exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset`: the
+  energy of the limit and of the bubbling points, for solutions on varying domains.
 
 ## References
 
@@ -62,10 +62,10 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 omit [FiniteDimensional ℝ E] [NormedSpace ℝ F] in
 /-- **The energy densities of solutions on varying domains converge.** Under the hypotheses of
 the energy accounting on varying domains,
-`exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_of_eventually_subset`, the energy
-densities of the `uₙ` for `K_{pₙ}`, extended by zero off the domains `Ωₙ`, converge to that of `v`
-for `K_{p₀}` locally uniformly on `S`: on a disc about each point of `S` contained in the domains
-of the tail of the sequence, this is
+`exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset`, the
+energy densities of the `uₙ` for `K_{pₙ}`, extended by zero off the domains `Ωₙ`, converge to that
+of `v` for `K_{p₀}` locally uniformly on `S`: on a disc about each point of `S` contained in the
+domains of the tail of the sequence, this is
 `tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric` for the tail. -/
 private theorem tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset
     {P : Type*} [UniformSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))}
@@ -134,7 +134,7 @@ The proof extends the energy densities by zero off the domains. These extensions
 their integrals over `S` are at most `A`, they converge locally uniformly on `S \ Z`
 (`tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset`), and, `Ωₙ \ S` being
 null, their integrals over a disc meeting `S` are the energies over the disc in `Ωₙ`. -/
-theorem exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_of_eventually_subset
+theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset
     (hω : ω.IsNondegenerate) {P : Type*} [UniformSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ}
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {W : Set (P × (ℝ × ℝ))} (hK : IsCompact K)

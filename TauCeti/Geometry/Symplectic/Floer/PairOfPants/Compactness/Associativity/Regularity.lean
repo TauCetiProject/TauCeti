@@ -46,15 +46,15 @@ smoothness of the family off the punctures, jointly in the parameter, the domain
 target point (`TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply`), makes the
 Hamiltonian vector fields `C²` in every chart.
 
-**The energy of the limit.** No energy is lost off the bubbling points: along a further subsequence
-every bubbling point `z` carries a mass `m z ≥ δ`, the limit of the energies of small discs about
-`z` minus the energy of `v` on the punctured disc, and the energy of `v` off `Z` and the punctures
-of `τ₀`, together with the masses, is at most the bound `A + ∑ i, B i + Bout + 2 (BG + BG')` that
-the energy identity of the family gives every solution. In the same namespace, this is
-`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_associativityPerturbation`. The domains
-of the sequence differ from that of the limit by finitely many points, a null set, so the energy
-accounting on varying domains
-(`exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_of_eventually_subset`, in
+**The energy of the limit.** No energy is created in the limit: along a further subsequence every
+bubbling point `z` carries a mass `m z ≥ δ`, the limit of the energies of small discs about `z`
+minus the energy of `v` on the punctured disc, and the energy of `v` off `Z` and the punctures of
+`τ₀`, together with the masses, is at most the bound `A + ∑ i, B i + Bout + 2 (BG + BG')` that the
+energy identity of the family gives every solution. In the same namespace, this is
+`exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associativityPerturbation`. The
+domains of the sequence differ from that of the limit by finitely many points, a null set, so the
+energy accounting on varying domains
+(`exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset`, in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.MovingDomain`) applies. So the limit is a solution
 of the limit datum of finite energy, as the convergence of its ends to periodic orbits and the
 removal of its punctures require.
@@ -68,9 +68,9 @@ ends `L → ∞` are not treated here.
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: solutions along the associativity family in a
   closed manifold converge in `C¹` off finitely many bubbling points to a Floer solution of the
   limit datum.
-* `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_associativityPerturbation`, in the same
-  namespace: the energy of the limit is finite, and with the masses of the bubbling points it is
-  at most the energy bound of the solutions.
+* `exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associativityPerturbation`, in
+  the same namespace: the energy of the limit is finite, and with the masses of the bubbling points
+  it is at most the energy bound of the solutions.
 
 ## References
 
@@ -292,12 +292,12 @@ along `φ`,
   energy identity of the family
   (`abs_integral_floerEnergyDensity_associativityPerturbation_sub_le`).
 
-So no energy is lost off the bubbling points: the limit is a solution of the limit datum of finite
-energy on `S₀ \ Z`. The domains `Sₖ` move with `k`, but they differ from `S₀` by finitely many
+So no energy is created in the limit: the limit is a solution of the limit datum of finite energy
+on `S₀ \ Z`. The domains `Sₖ` move with `k`, but they differ from `S₀` by finitely many
 points, a null set, so the energy accounting on varying domains
-(`exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_of_eventually_subset`)
+(`exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset`)
 applies. -/
-theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_associativityPerturbation
+theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associativityPerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hout)) (hG : Periodic G 1)
@@ -442,7 +442,7 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_associativityPe
     obtain ⟨i, hi⟩ := not_forall_not.1 hz.2
     exact ⟨i, (congrArg equivRealProdCLM hi).symm.trans (equivRealProdCLM.apply_symm_apply z)⟩
   obtain ⟨ψ, m, hψ, hint_v, hconcψ, hδm, hm, hmE⟩ :=
-    hω.exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_of_eventually_subset
+    hω.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset
       (Ks := fun τ z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
       (Kt := fun τ z x ↦
         associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x Complex.I)
