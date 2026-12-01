@@ -53,11 +53,7 @@ theorem gridNormSq_fwdQuot_δ₀ (h : ℝ) :
     have h1 : k + Pi.single 0 1 ≠ 0 := fun h0 ↦ hk'.right (eq_neg_of_add_eq_zero_left h0)
     simp [δ₀, Ne.symm hk'.left, Ne.symm h1]
   rw [gridNormSq_eq_sum_of_subset h _ hsub, Finset.sum_pair hne]
-  simp only [pow_one, dotProduct, Finset.univ_unique, Fin.default_eq_zero, Fin.isValue, δ₀,
-    fwdQuot_apply, zero_add, ne_eq, Pi.single_eq_zero_iff, one_ne_zero, not_false_eq_true,
-    Finsupp.single_eq_of_ne, Finsupp.single_eq_same, zero_sub, Pi.smul_apply, Pi.neg_apply,
-    smul_eq_mul, mul_neg, mul_one, neg_mul, neg_neg, Finset.sum_const, Finset.card_singleton,
-    one_smul, neg_add_cancel, hne.symm, sub_zero]
+  suffices h * (h⁻¹ * h⁻¹ + h⁻¹ * h⁻¹) = 2 / h by simpa [δ₀, dotProduct, hne.symm]
   rcases eq_or_ne h 0 with rfl | hh
   · simp
   · field_simp

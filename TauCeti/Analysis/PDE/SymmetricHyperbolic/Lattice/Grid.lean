@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.ForwardDiff
+public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Basic.Real.Basic
@@ -23,7 +25,10 @@ an arbitrary lattice function. A translation of a finitely supported state is an
 additive equivalence, and reindexing this pairing gives the signed adjoint rules. Shifts
 compose additively and commute with the forward and backward difference quotients, and these
 quotients commute with each other in any two directions; the backward quotient is the forward
-one after the opposite shift, and the centered quotient is their average.
+one after the opposite shift, and the centered quotient is their average. For a multi-index
+`α : Fin n → ℕ`, `fwdQuotPow h α` is the iterated forward quotient `D₊^α = ∏ᵢ D₊ᵢ^{αᵢ}` in the
+coordinate directions, a linear endomorphism of states with `D₊^{α + β} = D₊^α D₊^β`
+(`fwdQuotPow_add`) that commutes with shifts (`shift_fwdQuotPow`).
 
 If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its forward and backward
 difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. A lattice matrix
@@ -245,6 +250,97 @@ theorem fwdQuot_bwdQuot_comm (h : ℝ) (d d' : Fin n → ℤ) (v : State n N) :
   ext j : 1
   simp only [fwdQuot_apply, bwdQuot_apply, add_sub_right_comm j d d']
   module
+
+/-! ### Iterated forward difference quotients -/
+
+/-- The forward difference quotient in direction `d` as a linear endomorphism of states. -/
+noncomputable def fwdQuotₗ (h : ℝ) (d : Fin n → ℤ) : Module.End ℝ (State n N) where
+  toFun := fwdQuot h d
+  map_add' v w := by
+    ext j : 1
+    simp only [fwdQuot_apply, Finsupp.add_apply]
+    module
+  map_smul' c v := by
+    ext j : 1
+    simp only [fwdQuot_apply, Finsupp.smul_apply, RingHom.id_apply]
+    module
+
+/-- Applying `fwdQuotₗ` is taking the forward difference quotient. -/
+@[simp] theorem fwdQuotₗ_apply (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    fwdQuotₗ h d v = fwdQuot h d v := by
+  rw [fwdQuotₗ, LinearMap.coe_mk, AddHom.coe_mk]
+
+/-- Forward difference quotients in two directions commute as endomorphisms. -/
+theorem commute_fwdQuotₗ (h : ℝ) (d d' : Fin n → ℤ) :
+    Commute (fwdQuotₗ (N := N) h d) (fwdQuotₗ h d') :=
+  LinearMap.ext fun v ↦ by
+    rw [Module.End.mul_eq_comp, Module.End.mul_eq_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+      fwdQuotₗ_apply, fwdQuotₗ_apply, fwdQuotₗ_apply, fwdQuotₗ_apply, fwdQuot_comm]
+
+/-- Powers of the coordinate forward quotients commute pairwise. -/
+theorem pairwise_commute_fwdQuotₗ_pow (h : ℝ) (α : Fin n → ℕ) (s : Set (Fin n)) :
+    s.Pairwise
+      (Function.onFun Commute fun i ↦ fwdQuotₗ (N := N) h (Pi.single i 1) ^ α i) :=
+  fun _ _ _ _ _ ↦ (commute_fwdQuotₗ h _ _).pow_pow _ _
+
+/-- The iterated forward difference quotient `D₊^α = ∏ᵢ D₊ᵢ^{αᵢ}` for a multi-index `α`, where
+`D₊ᵢ = fwdQuot h (Pi.single i 1)` is the forward quotient in the `i`th coordinate direction, as a
+linear endomorphism of states. -/
+noncomputable def fwdQuotPow (h : ℝ) (α : Fin n → ℕ) : Module.End ℝ (State n N) :=
+  Finset.univ.noncommProd (fun i ↦ fwdQuotₗ h (Pi.single i 1) ^ α i)
+    (pairwise_commute_fwdQuotₗ_pow h α _)
+
+/-- The iterated quotient is the product over the coordinates of the powers of `D₊ᵢ`. -/
+theorem fwdQuotPow_def (h : ℝ) (α : Fin n → ℕ) (v : State n N) :
+    fwdQuotPow h α v = Finset.univ.noncommProd (fun i ↦ fwdQuotₗ h (Pi.single i 1) ^ α i)
+      (pairwise_commute_fwdQuotₗ_pow h α _) v := by
+  rw [fwdQuotPow]
+
+/-- The iterated quotient of order zero is the identity. -/
+@[simp] theorem fwdQuotPow_zero (h : ℝ) (v : State n N) : fwdQuotPow h 0 v = v := by
+  rw [fwdQuotPow_def, Finset.noncommProd_eq_pow_card _ _ _ 1 fun i _ ↦ by simp, one_pow,
+    one_apply_eq_self]
+
+/-- Iterated quotients compose by adding multi-indices: `D₊^{α + β} = D₊^α D₊^β`. -/
+theorem fwdQuotPow_add (h : ℝ) (α β : Fin n → ℕ) (v : State n N) :
+    fwdQuotPow h (α + β) v = fwdQuotPow h α (fwdQuotPow h β v) := by
+  rw [fwdQuotPow_def, fwdQuotPow_def, fwdQuotPow_def, ← mul_apply_eq_comp,
+    ← Finset.noncommProd_mul_distrib _ _ _ _
+      fun _ _ _ _ _ ↦ (commute_fwdQuotₗ h _ _).pow_pow _ _]
+  congr 1
+  exact Finset.noncommProd_congr rfl (fun i _ ↦ by simp [pow_add]) _
+
+/-- The iterated quotient for the unit multi-index at `i` is the forward quotient `D₊ᵢ`. -/
+@[simp] theorem fwdQuotPow_single (h : ℝ) (i : Fin n) (v : State n N) :
+    fwdQuotPow h (Pi.single i 1) v = fwdQuot h (Pi.single i 1) v := by
+  classical
+  rw [fwdQuotPow_def, ← Finset.mul_noncommProd_erase _ (Finset.mem_univ i) _ _
+      (pairwise_commute_fwdQuotₗ_pow h _ _),
+    Finset.noncommProd_eq_pow_card _ _ _ 1 fun l hl ↦ by
+      simp [Finset.ne_of_mem_erase hl], one_pow, mul_one]
+  simp
+
+/-- Adding the unit multi-index at `i` applies one more forward quotient in direction `i`. -/
+theorem fwdQuotPow_add_single (h : ℝ) (α : Fin n → ℕ) (i : Fin n) (v : State n N) :
+    fwdQuotPow h (α + Pi.single i 1) v = fwdQuot h (Pi.single i 1) (fwdQuotPow h α v) := by
+  rw [add_comm, fwdQuotPow_add, fwdQuotPow_single]
+
+/-- Shifts commute with iterated forward difference quotients. -/
+theorem shift_fwdQuotPow (h : ℝ) (d : Fin n → ℤ) (α : Fin n → ℕ) (v : State n N) :
+    shift d (fwdQuotPow h α v) = fwdQuotPow h α (shift d v) := by
+  let S : Module.End ℝ (State n N) :=
+    { toFun := shift d
+      map_add' := map_add (shift d)
+      map_smul' := fun c w ↦ by
+        ext j : 1
+        simp }
+  have hS : ∀ T : Module.End ℝ (State n N), (∀ w, S (T w) = T (S w)) → Commute S T :=
+    fun T hT ↦ LinearMap.ext hT
+  have hcomm : Commute S (fwdQuotPow h α) := by
+    rw [fwdQuotPow]
+    exact Finset.noncommProd_commute _ _ _ _ fun i _ ↦
+      (hS _ fun w ↦ by simp [S, shift_fwdQuot]).pow_right _
+  simpa [S] using LinearMap.congr_fun hcomm v
 
 /-! ### Supports -/
 
