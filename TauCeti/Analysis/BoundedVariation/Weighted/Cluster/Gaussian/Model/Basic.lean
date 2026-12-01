@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Euclidean.SimplexTangent
 import TauCeti.Analysis.BoundedVariation.Weighted.Frontier
 import TauCeti.Analysis.Convex.Halfspace
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Single
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Topology.Order.OrderClosed
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -22,8 +23,12 @@ On the tangent space `simplexTangent (Fin q)` of the probability simplex, the ca
 Its translate `x + Ω^i` with apex `x` (`TauCeti.translatedModelCell`, equal to the pointwise
 translate `x +ᵥ modelCell q i` by `TauCeti.translatedModelCell_eq_vadd`) is an open convex
 polyhedral cone, cut out by the half-spaces with normals `e_j - e_i`
-(`TauCeti.modelCellNormal`). For a fixed apex the translates are pairwise disjoint and cover
-the space up to the null set of ties. For `2 ≤ q` each translate has finite Gaussian perimeter
+(`TauCeti.modelCellNormal`). Near a point `z` where coordinates `i` and `j` are the only
+maximal coordinates of `z - x`, the translate `x + Ω^i` agrees with the open half-space
+`{y | ⟪y, e_j - e_i⟫ < ⟪x, e_j - e_i⟫}`
+(`TauCeti.translatedModelCell_eventuallyEq_halfSpace_of_simple_tie`). For a fixed apex the
+translates are pairwise disjoint and cover the space up to the null set of ties. For `2 ≤ q` each
+translate has finite Gaussian perimeter
 (`TauCeti.gaussianPerimeter_translatedModelCell_lt_top`). Together they form the Gaussian
 cluster `TauCeti.modelCluster`; the cells themselves are plain cones, and the Gaussian enters
 only through the weight of the cluster.
@@ -125,10 +130,25 @@ theorem neg_modelCellNormal {q : ℕ} (i j : Fin q) : -modelCellNormal i j = mod
 
 /-- The difference of two distinct coordinate unit vectors has length `√2`. -/
 theorem norm_modelCellNormal {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
-    ‖modelCellNormal i j‖ = Real.sqrt 2 := by
-  apply (sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).1
-  rw [Real.sq_sqrt (by norm_num), ← real_inner_self_eq_norm_sq, inner_modelCellNormal]
-  norm_num [modelCellNormal_apply, hij, hij.symm]
+    ‖modelCellNormal i j‖ = Real.sqrt 2 :=
+  EuclideanSpace.norm_single_one_sub_single_one hij
+
+/-- For three distinct labels, the normals from cell `i` toward cells `j` and `k` are linearly
+independent. -/
+theorem linearIndependent_modelCellNormal_pair {q : ℕ} {i j k : Fin q} (hij : i ≠ j)
+    (hik : i ≠ k) (hjk : j ≠ k) :
+    LinearIndependent ℝ ![modelCellNormal i j, modelCellNormal i k] := by
+  refine LinearIndependent.pair_iff.2 fun s t hst ↦ ?_
+  have hcoord (l : Fin q) :
+      s * (modelCellNormal i j).val l + t * (modelCellNormal i k).val l = 0 := by
+    simpa only [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_zero, PiLp.add_apply,
+      PiLp.smul_apply, PiLp.zero_apply, smul_eq_mul] using
+      congrArg (fun z : simplexTangent (Fin q) ↦ z.val l) hst
+  have hj := hcoord j
+  have hk := hcoord k
+  simp only [modelCellNormal_apply, hij.symm, hjk, hik.symm, hjk.symm, ↓reduceIte, sub_zero,
+    sub_self, mul_one, mul_zero, add_zero, zero_add] at hj hk
+  exact ⟨hj, hk⟩
 
 /-- The closure of a model cell is the region where its own coordinate attains the maximum. -/
 theorem closure_modelCell {q : ℕ} (i : Fin q) :
@@ -172,6 +192,43 @@ theorem translatedModelCell_eq_iInter {q : ℕ} (x : simplexTangent (Fin q)) (i 
       sub_neg]
   rw [translatedModelCell_eq_vadd, h0, vadd_set_iInter]
   simp_rw [vadd_setOf_inner_lt, zero_add]
+
+/-- Near a point where coordinates `i` and `j` are the only maximal coordinates, model cell `i`
+agrees with the open half-space on its side of the equality hyperplane of `i` and `j`. -/
+theorem modelCell_eventuallyEq_halfSpace_of_simple_tie {q : ℕ} {i j : Fin q}
+    {z : simplexTangent (Fin q)} (hij : j ≠ i)
+    (hz : ∀ k, k ≠ i → k ≠ j → z.val k < z.val i) :
+    modelCell q i =ᶠ[nhds z] {y | ⟪y, modelCellNormal i j⟫ < 0} := by
+  let U (k : {k : Fin q // k ≠ i ∧ k ≠ j}) : Set (simplexTangent (Fin q)) :=
+    {y | ⟪y, modelCellNormal i k.val⟫ < 0}
+  have hU (k : {k : Fin q // k ≠ i ∧ k ≠ j}) : IsOpen (U k) :=
+    isOpen_lt (by fun_prop) continuous_const
+  have hzU : z ∈ ⋂ k, U k := by
+    refine mem_iInter.2 fun k ↦ ?_
+    dsimp only [U, mem_ofPred_eq]
+    rw [inner_modelCellNormal, sub_neg]
+    exact hz k.val k.property.1 k.property.2
+  filter_upwards [(isOpen_iInter_of_finite hU).mem_nhds hzU] with y hy
+  rw [mem_modelCell, inner_modelCellNormal, sub_neg]
+  refine ⟨fun h ↦ h j hij, fun h k hki ↦ ?_⟩
+  by_cases hkj : k = j
+  · exact hkj ▸ h
+  · have hk := mem_iInter.mp hy ⟨k, hki, hkj⟩
+    dsimp only [U, mem_ofPred_eq] at hk
+    rwa [inner_modelCellNormal, sub_neg] at hk
+
+/-- Near a point where coordinates `i` and `j` of `z - x` are the only maximal coordinates, the
+translated cell `i` agrees with an open affine half-space. -/
+theorem translatedModelCell_eventuallyEq_halfSpace_of_simple_tie {q : ℕ} {i j : Fin q}
+    {x z : simplexTangent (Fin q)} (hij : j ≠ i)
+    (hz : ∀ k, k ≠ i → k ≠ j → (z - x).val k < (z - x).val i) :
+    translatedModelCell x i =ᶠ[nhds z]
+      {y | ⟪y, modelCellNormal i j⟫ < ⟪x, modelCellNormal i j⟫} := by
+  have hT : Filter.Tendsto (fun y : simplexTangent (Fin q) ↦ y - x) (nhds z) (nhds (z - x)) :=
+    (continuous_id.sub continuous_const).continuousAt
+  filter_upwards [hT.eventually (modelCell_eventuallyEq_halfSpace_of_simple_tie hij hz)] with y hy
+  rw [mem_translatedModelCell]
+  exact hy.trans (by simp only [inner_sub_left, sub_neg])
 
 /-- Translated model cells are open. -/
 theorem isOpen_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
