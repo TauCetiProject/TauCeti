@@ -40,7 +40,8 @@ topologies; the description used here needs no choice.
   `W_K` with this property.
 * `TauCeti.ClassFieldTheory.continuous_weilToAbsolute`,
   `TauCeti.ClassFieldTheory.denseRange_weilToAbsolute`: the inclusion `W_K → G_K` is a continuous
-  injection with dense image.
+  injection with dense image, so continuous characters of `G_K` into a Hausdorff monoid are
+  determined on `W_K` (`TauCeti.ClassFieldTheory.galoisCharacter_eq_of_weilToAbsolute_eq`).
 * `TauCeti.ClassFieldTheory.continuous_weilDegree`: the degree `W_K → ℤ` is continuous, so the exact
   sequence `1 → I_K → W_K → ℤ → 1` is one of topological groups.
 * `W_K` is a locally compact, totally disconnected Hausdorff group
@@ -104,6 +105,21 @@ theorem continuous_weilDegree : Continuous (weilDegree K) :=
 theorem denseRange_weilToAbsolute : DenseRange (weilToAbsolute K) := by
   rw [DenseRange, ← MonoidHom.coe_range, range_weilToAbsolute]
   exact dense_localWeilGroup K
+
+section
+
+variable {K}
+
+/-- **Uniqueness of continuous Galois extensions.** Because `W_K` is dense in `G_K`, two
+continuous characters `G_K →ₜ* M` into a Hausdorff monoid that agree on `W_K` are equal. -/
+theorem galoisCharacter_eq_of_weilToAbsolute_eq {M : Type*} [Monoid M] [TopologicalSpace M]
+    [T2Space M] {χ₁ χ₂ : Field.absoluteGaloisGroup K →ₜ* M}
+    (h : ∀ w : WeilGroup K, χ₁ (weilToAbsolute K w) = χ₂ (weilToAbsolute K w)) :
+    χ₁ = χ₂ :=
+  ContinuousMonoidHom.ext <|
+    congrFun ((denseRange_weilToAbsolute K).equalizer χ₁.continuous χ₂.continuous (funext h))
+
+end
 
 /-- The Weil topology is Hausdorff. -/
 instance instT2SpaceWeilGroup : T2Space (WeilGroup K) :=

@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.IntegralLattice.LocalDensity.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.NumberTheory.IntegralLattice.LocalDensity.FromBlocks
-import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
 # The local density at an odd prime from a diagonal Jordan form

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
+import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.UnramifiedCharacter
 import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!

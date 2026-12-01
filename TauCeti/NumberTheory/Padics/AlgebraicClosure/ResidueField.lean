@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Henselian
 public import TauCeti.Topology.Algebra.Valued.ResidueField
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.Topology.Algebra.Valued.Integer
 
@@ -97,14 +98,9 @@ noncomputable instance _root_.PadicAlgCl.instAlgebraZModResidueField :
 @[simp]
 theorem residue_padicIntToInteger (x : ℤ_[p]) :
     residue 𝒪[PadicAlgCl p] (padicIntToInteger p x) =
-      algebraMap (ZMod p) 𝓀[PadicAlgCl p] (PadicInt.toZMod x) := by
-  obtain ⟨y, hy⟩ : ∃ y, x - (ZMod.cast (PadicInt.toZMod x) : ℤ_[p]) = p * y := by
-    have := PadicInt.toZMod_spec x
-    rwa [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton] at this
-  set z := PadicInt.toZMod x
-  rw [sub_eq_iff_eq_add, ZMod.cast_eq_val] at hy
-  conv_rhs => rw [← ZMod.natCast_zmod_val z, map_natCast]
-  simp only [hy, map_add, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul, zero_add]
+      algebraMap (ZMod p) 𝓀[PadicAlgCl p] (PadicInt.toZMod x) :=
+  DFunLike.congr_fun
+    ((residue 𝒪[PadicAlgCl p]).comp (padicIntToInteger p)).eq_castHom_comp_toZMod x
 
 /-- The valuation ring `𝒪[PadicAlgCl p]` is integral over `ℤ_p`: the minimal polynomial over `ℚ_p`
 of an element of norm at most `1` has coefficients in `ℤ_p`. -/

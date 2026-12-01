@@ -60,6 +60,8 @@ is all of `ℤ_2ˣ`, so every subgroup of `ℤ_2ˣ` is pro-`2`.
   `TauCeti.unitsPrincipal_antitone`, `TauCeti.iInf_unitsPrincipal_eq_bot`,
   `TauCeti.hasBasis_nhds_one_unitsPrincipal`: the topology of the filtration;
   `TauCeti.exists_unitsPrincipal_le_of_isOpen`: every open subgroup contains some `U^(f)`.
+* `TauCeti.ker_unitsToZMod`, `TauCeti.unitsToZMod_eq_one_iff`: `U^(1)` is the kernel of
+  reduction modulo `p` (`PadicInt.unitsToZMod`).
 * `TauCeti.ker_unitsToZModPow`, `TauCeti.unitsToZModPow_eq_one_iff`: `U^(f)` is the kernel of
   the truncation `PadicInt.unitsToZModPow f`.
 * `TauCeti.index_unitsPrincipal`: `[ℤ_pˣ : U^(f)] = φ(p ^ f)`, so `p ^ (f - 1) * (p - 1)`
@@ -260,6 +262,20 @@ theorem exists_unitsPrincipal_le_of_isOpen {H : Subgroup ℤ_[p]ˣ}
     (hH : IsOpen (H : Set ℤ_[p]ˣ)) : ∃ f, unitsPrincipal p f ≤ H := by
   obtain ⟨f, -, hf⟩ := (hasBasis_nhds_one_unitsPrincipal p).mem_iff.mp (hH.mem_nhds H.one_mem)
   exact ⟨f, hf⟩
+
+variable (p) in
+/-- `U^(1)` is the kernel of reduction modulo `p` on units. -/
+theorem ker_unitsToZMod :
+    (PadicInt.unitsToZMod (p := p)).toMonoidHom.ker = unitsPrincipal p 1 := by
+  ext u
+  rw [mem_unitsPrincipal_one_iff_toZMod]
+  simp [Units.ext_iff]
+
+/-- A unit reduces to `1` modulo `p` exactly when it lies in `U^(1)`. -/
+@[simp]
+theorem unitsToZMod_eq_one_iff {u : ℤ_[p]ˣ} :
+    PadicInt.unitsToZMod u = 1 ↔ u ∈ unitsPrincipal p 1 := by
+  simp [← ker_unitsToZMod]
 
 variable (p) in
 /-- `U^(f)` is the kernel of truncation modulo `p ^ f` on units. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.Algebra.Group.ContinuousInv
 public import Mathlib.Topology.Constructions
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Algebra.Group.ULift
@@ -52,6 +53,13 @@ universe be applied to a group in a smaller one.
   and `multiplicativeAdditive_symm_apply`.
 * `TauCeti.ContinuousMulEquiv.ulift`: the topological isomorphism `ULift M ≃ₜ* M`, with its
   evaluation lemmas `ulift_apply` and `ulift_symm_apply`.
+* `ContinuousMulEquiv.inv`: inversion on a commutative topological group (or `DivisionCommMonoid`
+  with continuous inversion) as a `ContinuousMulEquiv` (with additive version
+  `ContinuousAddEquiv.neg`), with `inv_apply` and `inv_symm`.
+
+## Main results
+
+* `ContinuousMulEquiv.refl_symm`, `ContinuousAddEquiv.refl_symm`: `(refl M).symm = refl M`.
 -/
 
 public section
@@ -245,5 +253,47 @@ theorem ContinuousMulEquiv.ulift_symm_apply (x : M) :
   (rfl)
 
 end ULift
+
+section Inv
+
+variable (G : Type*) [DivisionMonoid G] [IsMulCommutative G] [TopologicalSpace G]
+  [ContinuousInv G]
+
+/-- Inversion on a commutative topological group (or `DivisionMonoid` with `IsMulCommutative` and
+continuous inversion) as a `ContinuousMulEquiv`. This is `MulEquiv.inv` upgraded to a
+`ContinuousMulEquiv`. -/
+@[to_additive
+  /-- Negation on a commutative additive topological group (or `SubtractionMonoid` with
+  `IsAddCommutative` and continuous negation) as a `ContinuousAddEquiv`. This is `AddEquiv.neg`
+  upgraded to a `ContinuousAddEquiv`. -/]
+def _root_.ContinuousMulEquiv.inv : G ≃ₜ* G :=
+  ContinuousMulEquiv.mk' (Homeomorph.inv G) fun a b ↦
+    (mul_inv_rev a b).trans (IsMulCommutative.is_comm.comm _ _)
+
+variable {G}
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.inv_apply (x : G) :
+    ContinuousMulEquiv.inv G x = x⁻¹ :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.inv_symm (G : Type*) [DivisionMonoid G] [IsMulCommutative G]
+    [TopologicalSpace G] [ContinuousInv G] :
+    (ContinuousMulEquiv.inv G).symm = ContinuousMulEquiv.inv G :=
+  DFunLike.ext _ _ fun x ↦ (ContinuousMulEquiv.inv G).symm_apply_eq.mpr (inv_inv x).symm
+
+end Inv
+
+section Refl
+
+/-- The inverse of `ContinuousMulEquiv.refl M` is `ContinuousMulEquiv.refl M`. -/
+@[to_additive (attr := simp)
+  /-- The inverse of `ContinuousAddEquiv.refl M` is `ContinuousAddEquiv.refl M`. -/]
+theorem _root_.ContinuousMulEquiv.refl_symm (M : Type*) [Mul M] [TopologicalSpace M] :
+    (ContinuousMulEquiv.refl M).symm = ContinuousMulEquiv.refl M :=
+  rfl
+
+end Refl
 
 end TauCeti

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Teichmuller
@@ -36,8 +35,6 @@ such as the count of its power classes, to the group of principal units `U(K,1)`
 
 ## Main results
 
-* `TauCeti.ker_normalizedValuation` and `TauCeti.continuous_normalizedValuation`: the normalized
-  valuation is a continuous homomorphism with kernel `U(K,0)`.
 * `TauCeti.normalizedValuation_comp_zpowersHom`: a uniformizer splits the normalized valuation.
 * `TauCeti.instSigmaCompactSpaceUnits`: `Kˣ` is σ-compact.
 * `TauCeti.existsUnique_eq_zpow_mul`: every `x : Kˣ` is uniquely `ϖ ^ n * u` with `u ∈ U(K,0)`.
@@ -76,30 +73,6 @@ namespace TauCeti
 
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-
-section NormalizedValuation
-
-/-- The kernel of the normalized valuation is the depth-zero step `U(K,0) = 𝒪[K]ˣ` of the unit
-filtration. -/
-theorem ker_normalizedValuation : (normalizedValuation K).ker = unitFiltration K 0 :=
-  Subgroup.ext fun x ↦ by
-    rw [MonoidHom.mem_ker, normalizedValuation_eq_one_iff, mem_unitFiltration_zero]
-
-/-- The normalized valuation is continuous for the discrete topology on `ℤ`: it is constant on the
-cosets of the open subgroup `U(K,0)`. -/
-theorem continuous_normalizedValuation : Continuous (normalizedValuation K) :=
-  continuous_of_continuousAt_one _ <| continuousAt_const.congr <|
-    mem_of_superset (unitFiltration_mem_nhds_one 0) fun x hx ↦
-      (((ker_normalizedValuation K).ge hx : x ∈ (normalizedValuation K).ker).trans
-        (normalizedValuation K).map_one.symm).symm
-
-/-- The normalized valuation vanishes on `U(K,0)`. -/
-@[simp]
-theorem normalizedValuation_coe_unitFiltration_zero (u : unitFiltration K 0) :
-    normalizedValuation K u = 1 :=
-  ((ker_normalizedValuation K).ge u.property : _)
-
-end NormalizedValuation
 
 section Uniformizer
 
@@ -181,8 +154,6 @@ variable (K) in
 identifies it with `ℤ × U(K,0)`, a countable discrete group times a compact one. -/
 instance instSigmaCompactSpaceUnits : SigmaCompactSpace Kˣ := by
   obtain ⟨ϖ, hϖ⟩ := normalizedValuation_surjective (K := K) (.ofAdd 1)
-  have : CompactSpace (unitFiltration K 0) :=
-    isCompact_iff_compactSpace.1 (isCompact_unitFiltration 0)
   exact isSigmaCompact_univ_iff.1 <| by
     simpa using isSigmaCompact_range (unitsEquivIntProd K ϖ hϖ).symm.continuous
 
