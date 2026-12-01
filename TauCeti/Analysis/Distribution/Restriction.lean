@@ -28,6 +28,8 @@ property is `Distribution.existsUnique_gluing`.
 * `Distribution.complexPairing_restrictCLM`: the pairing of `T|_{Ω'}` with a complex test function.
 * `Distribution.exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport`: a distribution
   restricts to zero on a neighbourhood of each point outside its support.
+* `Distribution.restrictCLM_ofFun`: the restriction of the regular distribution of a locally
+  integrable function is its regular distribution on the smaller set.
 
 ## References
 
@@ -123,5 +125,15 @@ theorem exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport {T : 𝓓'^{n
   refine hTU _ ?_
   rw [TestFunction.coe_monoCLM_of_le le_rfl inf_le_right]
   exact φ.tsupport_subset.trans inf_le_left
+
+/-- Restricting the regular distribution of a function locally integrable on `Ω` to an open set
+`Ω' ≤ Ω` gives the regular distribution of the function on `Ω'`. -/
+theorem restrictCLM_ofFun [MeasurableSpace E] [OpensMeasurableSpace E] {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (h : Ω' ≤ Ω) {g : E → G} {μ : MeasureTheory.Measure E}
+    (hg : MeasureTheory.LocallyIntegrableOn g Ω μ) :
+    (restrictCLM (ofFun Ω g μ n) : 𝓓'^{n}(Ω', G)) = ofFun Ω' g μ n := by
+  ext φ
+  rw [restrictCLM_apply, ofFun_apply hg, ofFun_apply (hg.mono_set h),
+    TestFunction.coe_monoCLM_of_le le_rfl h]
 
 end Distribution

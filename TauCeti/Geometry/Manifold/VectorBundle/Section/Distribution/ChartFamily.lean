@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 
 /-!
 # Scalar distributions on a manifold as compatible families of chart distributions
@@ -64,9 +66,13 @@ where the cutoffs are `1`.
   `TauCeti.exists_chartDensityCLM_eq` (test densities supported in a chart come from the chart).
 * `TauCeti.BundleDistribution.chartReading`: the reading of a scalar distribution in the preferred
   chart at a point.
+* `TauCeti.BundleDistribution.chartReading_ofSection`: the reading of a locally integrable function
+  `u` is the distribution of `u` read in the chart, for the Haar measure normalizing the density
+  line.
 * `TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph`: the
   readings transform by pullback along the chart transitions, so they form a compatible family
-  (`TauCeti.BundleDistribution.IsCompatibleChartFamily`).
+  (`TauCeti.BundleDistribution.IsCompatibleChartFamily`, characterized by
+  `TauCeti.BundleDistribution.isCompatibleChartFamily_iff`).
 * `TauCeti.BundleDistribution.ext_restrictCLM_chartReading`: a scalar distribution is determined by
   its readings near each point.
 * `TauCeti.BundleDistribution.existsUnique_restrictCLM_chartReading_eq`,
@@ -207,6 +213,33 @@ theorem mapsTo_scalarDensityChart_symm_trans (α β : M) :
       ((scalarDensityChart I β).symm.trans (scalarDensityChart I α)).source
       (⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩ : Opens E) :=
   fun _ hy ↦ (((scalarDensityChart I β).symm.trans (scalarDensityChart I α)).map_source hy).1
+
+section MapReading
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
+  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] {f : M → N}
+
+/-- A smooth map `f` read in the preferred charts `c_α` and `c_β`, as `c_β ∘ f ∘ c_α⁻¹`, is smooth
+on the part of the target of `c_α` that it maps into the source of `c_β`. -/
+theorem contDiffOn_scalarDensityChart_comp_comp_symm (hf : ContMDiff I J ∞ f) (α : M) (β : N) :
+    ContDiffOn ℝ ∞ (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
+      ((scalarDensityChart I α).target ∩
+        (scalarDensityChart I α).symm ⁻¹' (f ⁻¹' (scalarDensityChart J β).source)) := by
+  rw [← contMDiffOn_iff_contDiffOn]
+  exact (contMDiffOn_baseSetChart _ β).comp ((hf.contMDiffOn (s := univ)).comp
+    ((contMDiffOn_baseSetChart_symm _ α).mono inter_subset_left) fun _ _ ↦ mem_univ _)
+    fun _ hy ↦ hy.2
+
+/-- A map read in the preferred charts `c_α` and `c_β` takes its values in the target of `c_β`. -/
+theorem mapsTo_scalarDensityChart_comp_comp_symm (α : M) (β : N) :
+    MapsTo (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
+      ((scalarDensityChart I α).target ∩
+        (scalarDensityChart I α).symm ⁻¹' (f ⁻¹' (scalarDensityChart J β).source))
+      (⟨(scalarDensityChart J β).target, (scalarDensityChart J β).open_target⟩ : Opens E') :=
+  fun _ hy ↦ (scalarDensityChart J β).map_source hy.2
+
+end MapReading
 
 /-! ### Test densities supported in a preferred chart -/
 
@@ -378,6 +411,19 @@ theorem chartReading_apply (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α 
         (TestFunction.postcompCLM (toSpanSingleton ℝ (.id ℝ ℝ)) φ)) : ℂ) :=
   Trivialization.chartComponent_apply _ _ _ _ T _ φ
 
+/-- The reading of a sum of scalar distributions is the sum of their readings. -/
+@[simp]
+theorem chartReading_add (S T : BundleDistribution I M ℝ (Trivial M ℝ)) (α : M) :
+    (S + T).chartReading α = S.chartReading α + T.chartReading α :=
+  Trivialization.chartComponent_add _ _ _ _ S T _
+
+/-- The reading of a real multiple of a scalar distribution is the multiple of its reading. -/
+@[simp]
+theorem chartReading_smul (a : ℝ) (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α : M) :
+    (a • T).chartReading α = a • T.chartReading α :=
+  (Trivialization.chartComponent_smul _ _ _ _ a T _).trans
+    (Complex.coe_smul (E := 𝓓'(_, ℂ)) _ _)
+
 /-- The readings of a scalar distribution are real distributions: complex conjugation fixes
 them. -/
 @[simp]
@@ -410,6 +456,29 @@ theorem restrictCLM_chartReading_apply (T : BundleDistribution I M ℝ (Trivial 
       (T (chartDensityCLM I W α φ) : ℂ) := by
   rw [Distribution.restrictCLM_apply, chartReading_apply, chartDensityCLM_apply]
 
+open MeasureTheory in
+/-- **The reading of a locally integrable function.** The reading in the preferred chart `c_α` of
+the distribution of a locally integrable function `u` is the distribution of `u ∘ c_α⁻¹` for the
+Haar measure of the basis `Module.finBasis ℝ E`, which normalizes the density line. Equivalently,
+it is `c_E` times the distribution of `u ∘ c_α⁻¹` for `volume`, where
+`c_E = Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume`. -/
+theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactSpace M]
+    {u : M → ℝ} (hu : LocallyIntegrableSection I ℝ (W := Trivial M ℝ) u)
+    (α : M) :
+    (ofSection I ℝ (W := Trivial M ℝ) u).chartReading α =
+      (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) •
+        ofFun _ (fun y ↦ (u ((scalarDensityChart I α).symm y) : ℂ)) volume ⊤ := by
+  set c := Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar (volume : Measure E)
+  have hμ : (Module.finBasis ℝ E).addHaar = c • volume := Measure.isAddLeftInvariant_eq_smul _ _
+  rw [chartReading, chartComponent_ofSection _ _ _ (eqOn_baseSetChart_extChartAt _ α) hu,
+    hμ, ENNReal.smul_def, ofFun_smul_measure]
+  congr 1
+  refine ofFun_congr_ae (ae_restrict_of_forall_mem
+    (scalarDensityChart I α).open_target.measurableSet fun y hy ↦ ?_)
+  dsimp only
+  rw [FirstJetBundle.localRep_apply, extChartAt_symm_eq_baseSetChart_symm _ α hy]
+  simp
+
 /-! ### Gluing compatible chart distributions -/
 
 variable (I) in
@@ -428,6 +497,21 @@ def IsCompatibleChartFamily (W : M → Opens E) (S : ∀ α, 𝓓'(W α, ℂ)) :
           ((scalarDensityChart I β).symm.trans (scalarDensityChart I α))
           (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).1
           (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).2 hB hBα (S α)
+
+omit [T2Space M] in
+/-- A family of chart distributions is compatible exactly when, wherever two of them are defined,
+`S β` is the pullback `κ^* S α` along the chart transition `κ = c_α ∘ c_β⁻¹`. -/
+theorem isCompatibleChartFamily_iff {W : M → Opens E} {S : ∀ α, 𝓓'(W α, ℂ)} :
+    IsCompatibleChartFamily I W S ↔ ∀ α β (B : Opens E)
+      (hB : (B : Set E) ⊆ ((scalarDensityChart I β).symm.trans (scalarDensityChart I α)).source),
+      B ≤ W β →
+        ∀ hBα : MapsTo ((scalarDensityChart I β).symm.trans (scalarDensityChart I α)) B (W α),
+          (Distribution.restrictCLM (S β) : 𝓓'(B, ℂ)) =
+            compCLMOfOpenPartialHomeomorph
+              ((scalarDensityChart I β).symm.trans (scalarDensityChart I α))
+              (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).1
+              (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).2 hB hBα (S α) :=
+  Iff.rfl
 
 /-- The readings of a scalar distribution in the preferred charts form a compatible family. -/
 theorem isCompatibleChartFamily_chartReading (T : BundleDistribution I M ℝ (Trivial M ℝ)) :
