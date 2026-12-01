@@ -7,16 +7,15 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Hilbert90.TameLevel
-import Mathlib.Data.Fintype.Perm
 
 /-!
 # Tameness of the coefficient action on `AdjoinRoot`
 
 Let a group `G` act on a field `L` by ring automorphisms, and let `f : L[X]` be fixed by `σ : G`.
-Then `σ` acts on `AdjoinRoot f` through the coefficients. When `L` is finite and the order of `σ`
-is the order of the permutation of `L` by which it acts, this action is tame at level `1` with
-exponent `orderOf σ` (`TauCeti.TameHilbert90.IsTameAtLevel`), so Hilbert's Theorem 90 applies to
-it.
+Then `σ` acts on `AdjoinRoot f` through the coefficients. When `σ` has finite order and this
+order is the order of the permutation of `L` by which `σ` acts, this action is tame at level `1`
+with exponent `orderOf σ` (`TauCeti.TameHilbert90.IsTameAtLevel`), so Hilbert's Theorem 90
+applies to it.
 
 ## Main results
 
@@ -32,10 +31,10 @@ namespace TauCeti.TameHilbert90
 
 variable {L G : Type*} [Field L] [Group G] [MulSemiringAction G L]
 
-/-- Let `σ : G` act on a finite field `L` by a permutation of order `orderOf σ`, and let `f : L[X]`
-be fixed by `σ`. Then the action of `σ` on the coefficients of `AdjoinRoot f` is tame at level `1`
-with exponent `orderOf σ`. -/
-theorem isTameAtLevel_adjoinRootMap [Finite L] {σ : G}
+/-- Let `σ : G` have finite order and act on a field `L` by a permutation of order `orderOf σ`, and
+let `f : L[X]` be fixed by `σ`. Then the action of `σ` on the coefficients of `AdjoinRoot f` is
+tame at level `1` with exponent `orderOf σ`. -/
+theorem isTameAtLevel_adjoinRootMap {σ : G} (hσfin : IsOfFinOrder σ)
     (hσ : orderOf (MulAction.toPermHom G L σ) = orderOf σ) {f : L[X]}
     (hf : f.map (MulSemiringAction.toRingHom G L σ) = f) :
     IsTameAtLevel (AdjoinRoot.map (MulSemiringAction.toRingHom G L σ) f f (dvd_of_eq hf.symm))
@@ -58,9 +57,7 @@ theorem isTameAtLevel_adjoinRootMap [Finite L] {σ : G}
           rw [RingHom.comp_apply, RingHom.comp_apply, hof, pow_orderOf_eq_one, one_smul,
             RingHom.one_def, RingHom.id_apply])
         (by rw [hroot, RingHom.one_def, RingHom.id_apply])
-      pos := by
-        rw [← hσ]
-        exact orderOf_pos _
+      pos := hσfin.orderOf_pos
       mem_of_forall_sub_mem i hi P _ hP := by
         have hne : MulAction.toPermHom G L σ ^ i ≠ 1 :=
           pow_ne_one_of_lt_orderOf hi.1.ne' (by rw [hσ]; exact hi.2)

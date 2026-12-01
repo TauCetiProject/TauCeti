@@ -107,20 +107,20 @@ private theorem evalAt_mul_mul_inv (x g : GL n L) (w : AdjoinRoot (cyclePoly n L
 /-- For `γ` with entries fixed by `σ`, evaluation at `γ` intertwines the actions of `σ`. -/
 private theorem evalAt_coeffMap {σ : G} {γ : GL n L} (hγ : glMapMulAut n L G σ γ = γ)
     (w : AdjoinRoot (cyclePoly n L)) :
-    evalAt γ (coeffMap n σ w) = (evalAt γ w).map (σ • ·) := by
+    evalAt γ (coeffMap n σ w) = (evalAt γ w).map (MulSemiringAction.toRingHom G L σ) := by
   have h : (evalAt γ : AdjoinRoot (cyclePoly n L) →+* Matrix n n L).comp (coeffMap n σ) =
       (MulSemiringAction.toRingHom G L σ).mapMatrix.comp (evalAt γ) := by
     refine AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ ?_) ?_
     · simp only [RingHom.comp_apply, RingHom.coe_coe, coeffMap, AdjoinRoot.map_of]
       simp only [← AdjoinRoot.algebraMap_eq, AlgHom.commutes, RingHom.mapMatrix_apply,
-        Matrix.algebraMap_eq_diagonal, Matrix.diagonal_map (map_zero _)]
-      rfl
+        Matrix.algebraMap_eq_diagonal, Matrix.diagonal_map (map_zero _),
+        MulSemiringAction.toRingHom_apply, Pi.algebraMap_def, Algebra.algebraMap_self,
+        RingHom.id_apply]
     · ext i j
       simp only [RingHom.comp_apply, RingHom.coe_coe, coeffMap, AdjoinRoot.map_root, evalAt_root,
         RingHom.mapMatrix_apply, Matrix.map_apply, MulSemiringAction.toRingHom_apply]
       rw [← coe_glMapMulAut_apply, hγ]
-  have hw := RingHom.congr_fun h w
-  rwa [RingHom.comp_apply, RingHom.comp_apply, RingHom.mapMatrix_apply, RingHom.coe_coe] at hw
+  simpa using RingHom.congr_fun h w
 
 /-- **Existence of twisted roots.** Let a group `G` act on a finite field `L` by ring
 automorphisms, and let `σ : G` act on `L` by a permutation of order `orderOf σ`. Then there is a
@@ -133,42 +133,42 @@ theorem exists_isTwistedRoot_glMapMulAut [Finite L] (σ : G)
       (glMapMulAut n L G).IsTwistedRoot σ ρ ∧
         ∀ γ : fixedSubgroup (glMapMulAut n L G σ).toMonoidHom,
           (ρ γ : Matrix n n L) ∈ Algebra.adjoin L {((γ : GL n L) : Matrix n n L)} := by
-  set R := AdjoinRoot (cyclePoly n L)
   have hN : Nat.card (GL n L) ≠ 0 := Nat.card_pos.ne'
   have hmonic : (cyclePoly n L).Monic := by
     rw [cyclePoly, ← C_1]
     exact monic_X_pow_sub_C 1 hN
-  have : Module.Finite L R := hmonic.finite_adjoinRoot
-  have : Finite R := Module.finite_of_finite L
+  have : Module.Finite L (AdjoinRoot (cyclePoly n L)) := hmonic.finite_adjoinRoot
+  have : Finite (AdjoinRoot (cyclePoly n L)) := Module.finite_of_finite L
   -- The class `c` of `X`, a unit of `R` fixed by `σ`, is a twisted norm `z * σ z * ⋯`.
-  let c : Rˣ := Units.ofPowEqOne _ _ (AdjoinRoot.root_X_pow_sub_one_pow (R := L) _) hN
+  let c : (AdjoinRoot (cyclePoly n L))ˣ :=
+    Units.ofPowEqOne (AdjoinRoot.root (cyclePoly n L)) _ (AdjoinRoot.root_X_pow_sub_one_pow _) hN
+  have hc : (c : AdjoinRoot (cyclePoly n L)) = AdjoinRoot.root (cyclePoly n L) :=
+    Units.val_ofPowEqOne _ _ _ _
   obtain ⟨z, -, -, hz⟩ :=
-    (isTameAtLevel_adjoinRootMap hσ (map_cyclePoly _)).exists_prod_range_pow_eq_of_finite
+    (isTameAtLevel_adjoinRootMap (orderOf_pos_iff.mp (hσ ▸ orderOf_pos _)) hσ
+      (map_cyclePoly _)).exists_prod_range_pow_eq_of_finite
       (x := c) (AdjoinRoot.map_root _ _ _ _) (one_dvd _)
-  refine ⟨fun γ ↦ Units.map (evalAt (γ : GL n L) : R →* Matrix n n L) z,
+  refine ⟨fun γ ↦ Units.map (evalAt (γ : GL n L)).toMonoidHom z,
     ⟨fun {x γ δ} hxγ ↦ ?_, fun γ ↦ ?_⟩, fun γ ↦ ?_⟩
   · ext : 1
-    rw [Units.val_mul, Units.val_mul, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass,
-      MonoidHom.coe_ofClass, ← hxγ, evalAt_mul_mul_inv]
+    simp [← hxγ, evalAt_mul_mul_inv]
   -- Evaluation at `γ` carries the action of `σ` on `Rˣ` to its action on `GL n L`, so it carries
   -- the twisted norm of `z`, which is `c`, to the twisted norm of `ρ γ`.
   · have hγ : glMapMulAut n L G σ γ = γ := mem_fixedSubgroup.mp γ.property
-    let ψ : Rˣ →* GL n L := Units.map (evalAt (γ : GL n L) : R →* Matrix n n L)
-    let τ : Rˣ →* Rˣ := Units.map (coeffMap n σ (L := L) : R →* R)
-    have hψ (u : Rˣ) : ψ (τ u) = (glMapMulAut n L G σ).toMonoidHom (ψ u) := by
+    let ψ := Units.map (evalAt (γ : GL n L)).toMonoidHom
+    let τ := Units.map (coeffMap n σ (L := L)).toMonoidHom
+    have hψ (u : (AdjoinRoot (cyclePoly n L))ˣ) :
+        ψ (τ u) = (glMapMulAut n L G σ).toMonoidHom (ψ u) := by
       ext i j
       simp [ψ, τ, evalAt_coeffMap hγ]
     have hτ : τ.twistedNorm (orderOf σ) z = c := by
-      ext
-      rw [← Units.coeHom_apply, MonoidHom.map_twistedNorm _ (τ' := (coeffMap n σ (L := L) : R →* R))
-        (fun u ↦ by rw [Units.coeHom_apply, Units.coeHom_apply, Units.coe_map]),
-        MonoidHom.twistedNorm_ringHom_eq_prod_pow, Units.coeHom_apply]
-      exact hz
+      have h := (Units.coeHom _).map_twistedNorm (τ := τ) (τ' := (coeffMap n σ (L := L) : _ →* _))
+        (fun u ↦ by simp [τ]) (orderOf σ) z
+      rw [Units.coeHom_apply, Units.coeHom_apply, MonoidHom.twistedNorm_ringHom_eq_prod_pow] at h
+      exact Units.ext (h.trans hz)
     rw [← MonoidHom.map_twistedNorm ψ hψ, hτ]
     ext : 1
-    rw [Units.coe_map, MonoidHom.coe_ofClass,
-      show (c : R) = AdjoinRoot.root (cyclePoly n L) from Units.val_ofPowEqOne _ _ _ _, evalAt_root]
-  · rw [Units.coe_map, MonoidHom.coe_ofClass]
-    exact evalAt_mem_adjoin _ _
+    simp [ψ, hc, evalAt_root]
+  · simpa using evalAt_mem_adjoin _ _
 
 end TauCeti

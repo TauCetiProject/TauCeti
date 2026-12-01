@@ -189,8 +189,8 @@ private theorem image_twist_eq_univ [DecidableEq N] (h : φ.IsTwistedRoot σ ρ)
   exact eq_univ_of_card _ (Nat.eq_of_mul_eq_mul_right Fintype.card_pos hcard).symm
 
 /-- **Sums over the coset of `σ`.** For finite `N` and a function `f` on `N`, invariant under the
-twisted conjugation `a ↦ x * a * (φ σ x)⁻¹` (equivalently, `a ↦ f (inl a * inr σ)` is a function
-on the coset of `σ` invariant under conjugation by `N`),
+twisted conjugation `a ↦ x * a * (φ σ x)⁻¹` (equivalently, `inl a * inr σ ↦ f a` is a function
+on the coset of `σ` invariant under conjugation by `inl x`, `x : N`),
 `#N^σ • ∑ a, f a = #N • ∑ γ : N^σ, f (ρ γ)`. -/
 theorem card_smul_sum_eq (h : φ.IsTwistedRoot σ ρ) {M : Type*} [AddCommMonoid M] (f : N → M)
     (hf : ∀ x a : N, f (x * a * (φ σ x)⁻¹) = f a) :
