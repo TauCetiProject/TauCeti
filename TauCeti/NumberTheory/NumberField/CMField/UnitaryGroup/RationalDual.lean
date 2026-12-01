@@ -70,8 +70,7 @@ theorem one_le_mul_norm_traceCoords_sq_of_mem_dual
     obtain ⟨y, hy, hbad⟩ := he.exists_mem_open ((W.isOpen_finiteLattice 1).inter hopen)
       ⟨z, hz, hn⟩
     have hy' := (W.mem_finiteLattice_one_iff y).mp hy
-    change W.finiteForm (e ((N : E) • x)) (e y) ∉ O at hbad
-    simp only [e, O, W.finiteForm_algebraMap, ← hB,
+    simp only [Set.mem_ofPred_eq, e, O, W.finiteForm_algebraMap, ← hB,
       FiniteAdeleRing.algebraMap_mem_integralAdeles_iff] at hbad
     exact hbad (Submodule.mem_one.mp (LinearMap.mem_dualSubmodule.mp hd y hy'))
   obtain ⟨k, hk⟩ := ZLattice.mem_dual.mp hx (W.traceCoords ((N : E) • x))
