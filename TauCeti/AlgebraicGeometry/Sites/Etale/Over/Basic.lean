@@ -58,6 +58,26 @@ lemma smallEtaleMap_obj_left (W : X.Etale) : (j.smallEtaleMap.obj W).left = W.le
 @[simp]
 lemma smallEtaleMap_obj_hom (W : X.Etale) : (j.smallEtaleMap.obj W).hom = W.hom ≫ j := (rfl)
 
+/-- Postcomposition along an étale morphism sends the identity neighbourhood of its
+source to the object represented by that morphism in the target's small étale site. -/
+noncomputable def smallEtaleMapObjIdIso :
+    j.smallEtaleMap.obj (Etale.mk (𝟙 X)) ≅ Etale.mk j :=
+  MorphismProperty.Over.isoMk (Iso.refl X) (by
+    simp only [Iso.refl_hom, smallEtaleMap_obj_hom]
+    rfl)
+
+/-- The comparison acts by the identity on the underlying scheme. -/
+@[simp]
+theorem smallEtaleMapObjIdIso_hom_left : j.smallEtaleMapObjIdIso.hom.left = 𝟙 X := by
+  unfold smallEtaleMapObjIdIso
+  rfl
+
+/-- The inverse comparison acts by the identity on the underlying scheme. -/
+@[simp]
+theorem smallEtaleMapObjIdIso_inv_left : j.smallEtaleMapObjIdIso.inv.left = 𝟙 X := by
+  unfold smallEtaleMapObjIdIso
+  rfl
+
 @[simp]
 lemma smallEtaleMap_map_left {V W : X.Etale} (g : V ⟶ W) :
     (j.smallEtaleMap.map g).left = g.left := (rfl)

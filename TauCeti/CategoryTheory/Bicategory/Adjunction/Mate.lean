@@ -87,6 +87,17 @@ theorem mateEquiv_symm_adjunction_id {a b : B} {S T : a ⟶ b} (σ : S ⟶ T) :
 
 namespace Adjunction
 
+/-- Two 2-cells are conjugate exactly when they intertwine the specified units. -/
+theorem conjugateEquiv_eq_iff {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}
+    (adj₁ : l₁ ⊣ r₁) (adj₂ : l₂ ⊣ r₂) (α : l₂ ⟶ l₁) (β : r₁ ⟶ r₂) :
+    conjugateEquiv adj₁ adj₂ α = β ↔
+      adj₂.unit ≫ α ▷ r₂ = adj₁.unit ≫ l₁ ◁ β := by
+  simp only [conjugateEquiv_apply, ← cancel_epi (ρ_ r₁).hom, Iso.hom_inv_id_assoc,
+    ← cancel_mono (λ_ r₂).inv, Category.assoc, Iso.hom_inv_id, Category.comp_id,
+    mateEquiv_eq_iff, homEquiv₁_symm_apply, homEquiv₂_apply]
+  simp
+  simp only [← Category.assoc, cancel_mono, eq_comm]
+
 section Naturality
 
 variable {a b c d : B} {l₁ : a ⟶ b} {r₁ : b ⟶ a} {l₂ : c ⟶ d} {r₂ : d ⟶ c}

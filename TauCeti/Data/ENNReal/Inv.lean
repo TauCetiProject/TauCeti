@@ -57,6 +57,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul`: the cancellation
   `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` finite and
   nonzero.
+* `ENNReal.inv_four_add_inv_four`: the Hölder exponent identity `1/4 + 1/4 = 1/2`.
 * `ENNReal.inv_mul_inv_mul_cancel`: the Hölder exponent `(c * (p * c)⁻¹)⁻¹` of `c` factors in
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
@@ -301,6 +302,12 @@ theorem ofReal_pow_div_natCast_div_mul_ofReal_natCast_mul {n : ℕ} {d a : ℝ} 
   rw [← ENNReal.ofReal_div_of_pos hmpos, ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   field_simp
+
+/-- Two reciprocal exponents `1/4` add up to `1/2`: the Hölder exponents of a product of two `L⁴`
+functions in `L²`. Compare Mathlib's `ENNReal.inv_two_add_inv_two`. -/
+theorem inv_four_add_inv_four : (4 : ℝ≥0∞)⁻¹ + 4⁻¹ = 2⁻¹ := by
+  rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp) (by simp)]
+  norm_num
 
 /-- **Equal Hölder exponents.** For `c` finite and nonzero, `c` reciprocal exponents
 `(p * c)⁻¹` add up to the reciprocal exponent `p⁻¹`. -/

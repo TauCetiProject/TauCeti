@@ -43,6 +43,12 @@ has **normal form** `HasNormalForm p S pr ϖ l F` if
   coefficients of `Ξ' - Ξ` of norm at most `r`, where `‖ϖ ^ (p + 1) / p‖ * r ≤ p ^ (-(p - 1)⁻¹)`,
   then `F` has the normal form with exponent `Ξ`.
 
+* `MvPowerSeries.HasNormalForm.mul_prod_subst_pow_of_norm_coeff_sub_le`: assemble powers of
+  a rescaled one-variable factorization with an integral prefactor and an integral rescaled
+  multiplier, substituting integral linear series. If the weighted exponent meets the bound of
+  `HasNormalForm.of_norm_coeff_sub_le`, the product has normal form. This uses the exponential
+  substitution and product formulas and `MvPowerSeries.norm_coeff_mul_prod_pow_le_one`.
+
 ## References
 
 * L. Alpöge, `New.coupling`, `New.couplingSum`, and `New.HasNormalForm` in
@@ -447,6 +453,67 @@ theorem HasNormalForm.of_norm_coeff_sub_le {r : ℝ}
   refine ⟨_, fun d ↦ ?_, by rw [hF, h_exp, mul_assoc]⟩
   simpa using norm_coeff_mul_le_mul hW (fun t ↦ PowerSeries.norm_coeff_subst_exp_smul_le_one hr hG
     (B := t.degree) (fun d _ ↦ h_sub d) le_rfl) d
+
+open scoped PowerSeries in
+/-- Pull a one-variable exponential factorization back along integral linear series `L i`.
+If the multiplicity-weighted sum of the pulled-back exponents is within `r` coefficientwise
+of the coupling series, and the scaled error meets the exponential integrality threshold,
+the product has coupling normal form. The exponent `G` has zero constant coefficient by its
+type. The rescaled one-variable factorization must have an integral prefactor `W`, and the
+additional multiplier `H` must be integral after rescaling.
+
+This is the product assembly of `New.CMLattice.rescale_thetaProd_eq_mul_expSubst` and
+`New.Parameters.exists_hasNormalForm` in `New/Derivatives/FormalGroup/ThetaProducts.lean`
+of grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic, PBC,
+commit `72fead1`). -/
+theorem HasNormalForm.mul_prod_subst_pow_of_norm_coeff_sub_le {ι : Type*}
+    {s : Finset ι} {m : ι → ℕ}
+    {r : ℝ} {H : MvPowerSeries (Φ × c) K} {L : ι → MvPowerSeries (Φ × c) K}
+    {θ W : K⟦X⟧} {G : RingHom.ker (PowerSeries.constantCoeff : K⟦X⟧ →+* K)}
+    (hθ : θ.rescale ϖ = W * (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • (G : K⟦X⟧)))
+    (hW : ∀ n, ‖PowerSeries.coeff n W‖ ≤ 1)
+    (hL : ∀ i ∈ s, ∀ d ∈ Function.support (L i), d.degree = 1)
+    (hLint : ∀ i ∈ s, ∀ d, ‖coeff d (L i)‖ ≤ 1)
+    (hH : ∀ d, ‖coeff d (H.rescale (fun _ ↦ ϖ))‖ ≤ 1)
+    (hr : ‖ϖ ^ (p + 1) / p‖ * r ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
+    (hsub : ∀ d,
+      ‖coeff d ((∑ i ∈ s, m i • (G : K⟦X⟧).subst (L i)) - couplingSum p S pr l)‖ ≤ r) :
+    HasNormalForm p S pr ϖ l (H * ∏ i ∈ s, θ.subst (L i) ^ m i) := by
+  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
+  have hG : PowerSeries.constantCoeff (G : K⟦X⟧) = 0 := RingHom.mem_ker.mp G.property
+  have hL₀ (i : ι) (hi : i ∈ s) : constantCoeff (L i) = 0 :=
+    (L i).constantCoeff_eq_zero_of_degree_ne_zero fun d hd ↦ by simp [hL i hi d hd]
+  have hLs (i : ι) (hi : i ∈ s) : PowerSeries.HasSubst (L i) :=
+    .of_constantCoeff_zero (hL₀ i hi)
+  have hGsub (i : ι) (hi : i ∈ s) : constantCoeff ((G : K⟦X⟧).subst (L i)) = 0 :=
+    PowerSeries.constantCoeff_subst_eq_zero (hL₀ i hi) _ hG
+  have hGsum : constantCoeff (∑ i ∈ s, m i • (G : K⟦X⟧).subst (L i)) = 0 := by
+    rw [map_sum]
+    exact Finset.sum_eq_zero fun i hi ↦ by
+      simp only [map_nsmul, hGsub i hi, nsmul_zero]
+  have hWsub (i : ι) (hi : i ∈ s) (d : (Φ × c) →₀ ℕ) :
+      ‖coeff d (W.subst (L i))‖ ≤ 1 := by
+    simpa [Finsupp.prod] using PowerSeries.norm_coeff_subst_mul_prod_le
+      (c := fun _ ↦ (1 : ℝ)) (fun _ ↦ zero_le_one) (hLs i hi) (n := d) (ρ := 1)
+      (fun e _ ↦ by simpa [Finsupp.prod] using hLint i hi e)
+      (fun n ↦ by simpa only [one_pow, mul_one] using hW n)
+  have hfactor (i : ι) (hi : i ∈ s) :
+      (θ.subst (L i)).rescale (fun _ ↦ ϖ) = W.subst (L i) *
+        (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • (G : K⟦X⟧).subst (L i)) := by
+    have hexp : PowerSeries.HasSubst ((ϖ ^ (p + 1) / p) • (G : K⟦X⟧)) :=
+      (PowerSeries.HasSubst.of_constantCoeff_zero hG).smul' _
+    simpa only [Function.const_def, PowerSeries.subst_smul (hLs i hi)] using
+      θ.rescale_subst_eq_mul_subst_exp_of_rescale_eq (hL i hi) hexp hθ
+  have hprod := H.rescale_mul_prod_pow_eq_mul_subst_exp (m := m)
+    (E := fun i ↦ (ϖ ^ (p + 1) / p) • (G : K⟦X⟧).subst (L i))
+    (fun i hi ↦ (PowerSeries.HasSubst.of_constantCoeff_zero (hGsub i hi)).smul' _) hfactor
+  have hsum : (∑ i ∈ s, m i • ((ϖ ^ (p + 1) / p) • (G : K⟦X⟧).subst (L i))) =
+      (ϖ ^ (p + 1) / p) • ∑ i ∈ s, m i • (G : K⟦X⟧).subst (L i) := by
+    rw [Finset.smul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ smul_comm (m i) (ϖ ^ (p + 1) / p) _
+  rw [hsum] at hprod
+  exact HasNormalForm.of_norm_coeff_sub_le hr
+    ((H.rescale fun _ ↦ ϖ).norm_coeff_mul_prod_pow_le_one m hH hWsub) hGsum hsub hprod
 
 end NormalForm
 

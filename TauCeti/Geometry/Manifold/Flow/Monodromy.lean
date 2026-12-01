@@ -335,22 +335,20 @@ theorem returnDerivative_eq_smul_of_eqOn_compl {w : (x : M) → TangentSpace I x
   have hσdom := hdom σ ⟨hσ, hσT⟩
   set q := flowOf v σ p
   -- After time `σ`, the trajectory runs where `w = v`, back to `p` at time `T₀`.
-  have hleg : (T₀ - σ, q) ∈ flowDomain v := by
-    rw [mem_flowDomain_flowOf_iff hv hσdom, add_sub_cancel]
-    exact hP
+  have hsplit {s : ℝ} (hs : s ∈ uIcc 0 (T₀ - σ)) :=
+    mem_flowDomain_flowOf_and_flowOf_eq_add hv hP hσ hσT hs
+  have hleg : (T₀ - σ, q) ∈ flowDomain v := (hsplit right_mem_uIcc).1
   have hlegS : MapsTo (fun s ↦ flowOf v s q) (uIcc 0 (T₀ - σ)) Sᶜ := by
     intro s hs
-    rw [uIcc_of_le (by linarith)] at hs
-    have hσs : σ + s ∈ Icc σ T₀ := ⟨by linarith [hs.1], by linarith [hs.2]⟩
     dsimp only [q]
-    rw [(flowOf_add hv hσdom ((mem_flowDomain_flowOf_iff hv hσdom).2
-      (hdom _ ⟨hσ.trans hσs.1, hσs.2⟩))).2]
-    exact hSv _ hσs
+    rw [(hsplit hs).2]
+    rw [uIcc_of_le (by linarith)] at hs
+    exact hSv _ ⟨by linarith [hs.1], by linarith [hs.2]⟩
   obtain ⟨hdomw, hvalw, hderw⟩ :=
     mfderiv_flowOf_add_eq_of_eqOn hv hw hS.isOpen_compl hwv hσw hσvw hleg hlegS
   rw [add_sub_cancel] at hdomw hvalw hderw
   have hvalv : flowOf v (T₀ - σ) q = p := by
-    rw [(flowOf_add hv hσdom hleg).2, add_sub_cancel, hp]
+    rw [(hsplit right_mem_uIcc).2, add_sub_cancel, hp]
   refine ⟨hdomw, hvalw.trans hvalv, fun g hg hgv ↦
     returnDerivative_eq_smul_of_mfderiv_flowOf_eq hv hP hp hg hgv hw hdomw (hvalw.trans hvalv)
       hw0 hD fun ξ ↦ ?_⟩

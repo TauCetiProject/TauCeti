@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.NormalBundle
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Bundle
 public import TauCeti.Topology.VectorBundle.SphereBundle.Orientation
 public import TauCeti.Topology.VectorBundle.SphereBundle.OddSections
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection

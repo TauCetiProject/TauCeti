@@ -391,7 +391,7 @@ theorem trace_piTensorProduct_map_two {R : Type} {M : Type*}
       = (SymmetricPower.map (ι := Fin 2) f) ∘ₗ (SymmetricPower.mk R (Fin 2) M) :=
     ext fun x ↦ (SymmetricPower.map_mk f x).symm
   have h := trace_eq_add_of_exact
-    exteriorPower.toTensorPower_injective_of_free
+    exteriorPower.toTensorPower_injective_of_projective
     (range_eq_top.mp (SymmetricPower.range_mk R (Fin 2) M))
     exteriorPower.exact_toTensorPower_two_symmetricPower_mk
     (exteriorPower.toTensorPower_comp_map 2 f).symm hq
@@ -421,7 +421,7 @@ theorem trace_symmetricPower_sub_trace_exteriorPower {R : Type} {M : Type*}
         = (SymmetricPower.map (ι := Fin 2) f).comp (SymmetricPower.mk R (Fin 2) M) := by
     exact ext fun x ↦ by simp [← SymmetricPower.map_mk]
   have h := trace_eq_add_of_exact
-    exteriorPower.toTensorPower_injective_of_free
+    exteriorPower.toTensorPower_injective_of_projective
     (range_eq_top.mp (SymmetricPower.range_mk R (Fin 2) M))
     exteriorPower.exact_toTensorPower_two_symmetricPower_mk
     hfi hfq

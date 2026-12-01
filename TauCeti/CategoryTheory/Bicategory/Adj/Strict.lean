@@ -1,0 +1,97 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Bicategory.Adj.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+
+/-!
+# Strictness of the bicategory of specified adjunctions
+
+When a bicategory is strict, composition of its specified adjunctions is strictly
+associative and unital, including the units and counits. Consequently its bicategory
+of adjunctions is strict as well. This permits specified adjunctions to serve as
+vertical arrows in strict double categories.
+
+The bicategory of adjunctions and its coherence maps are Mathlib's `Bicategory.Adj`.
+-/
+
+public section
+
+universe w v u
+
+namespace CategoryTheory.Bicategory.Adj
+
+open scoped Bicategory
+
+variable {B : Type u} [Bicategory.{w, v} B]
+
+variable [Bicategory.Strict B] {a b c d : Adj B}
+
+/-- Composing a specified adjunction with the identity on its source recovers all its data. -/
+theorem id_comp (f : a ⟶ b) : 𝟙 a ≫ f = f := by
+  apply Hom.ext (Bicategory.Strict.id_comp f.l) (Bicategory.Strict.comp_id f.r)
+  · simp only [comp_adj, Adjunction.comp, Adjunction.compUnit_eq, id_adj, id_l, id_r, Adjunction.id]
+    simp [Bicategory.Strict.leftUnitor_eqToIso, Bicategory.Strict.rightUnitor_eqToIso,
+      Bicategory.Strict.associator_eqToIso, id_whiskerLeft, whiskerRight_id]
+  · simp only [comp_adj, Adjunction.comp, Adjunction.compCounit_eq, id_adj, id_l, id_r,
+      Adjunction.id]
+    simp [Bicategory.Strict.rightUnitor_eqToIso, Bicategory.Strict.associator_eqToIso]
+
+/-- Composing a specified adjunction with the identity on its target recovers all its data. -/
+theorem comp_id (f : a ⟶ b) : f ≫ 𝟙 b = f := by
+  apply Hom.ext (Bicategory.Strict.comp_id f.l) (Bicategory.Strict.id_comp f.r)
+  · simp only [comp_adj, Adjunction.comp, Adjunction.compUnit_eq, id_adj, id_l, id_r,
+      Adjunction.id]
+    simp [Bicategory.Strict.rightUnitor_eqToIso, Bicategory.Strict.associator_eqToIso]
+  · simp only [comp_adj, Adjunction.comp, Adjunction.compCounit_eq, id_adj, id_l, id_r,
+      Adjunction.id]
+    simp [Bicategory.Strict.leftUnitor_eqToIso, Bicategory.Strict.rightUnitor_eqToIso,
+      Bicategory.Strict.associator_eqToIso, id_whiskerLeft, whiskerRight_id]
+
+/-- Reassociation of specified adjunctions preserves their units and counits as well as
+both adjoints. The right adjoints compose in reverse order. -/
+theorem assoc (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) : (f ≫ g) ≫ h = f ≫ g ≫ h := by
+  apply Hom.ext (Bicategory.Strict.assoc f.l g.l h.l)
+    (Bicategory.Strict.assoc h.r g.r f.r).symm
+  · simp only [comp_adj, Adjunction.comp, Adjunction.compUnit_eq, comp_l, comp_r]
+    simp only [Bicategory.Strict.rightUnitor_eqToIso, Bicategory.Strict.associator_eqToIso,
+      comp_whiskerLeft, whiskerRight_comp, whisker_assoc, comp_whiskerRight, whiskerLeft_comp,
+      Category.assoc, eqToIso.hom, eqToIso.inv, eqToHom_whiskerRight, whiskerLeft_eqToHom,
+      eqToHom_trans, eqToHom_trans_assoc]
+    -- Match the nonstructural factors; the remaining boundary transports are identities.
+    repeat' apply heq_comp
+    all_goals try rfl
+    all_goals first
+      | exact (eqToHom_heq_id_dom _ _ _).trans (eqToHom_heq_id_dom _ _ _).symm
+      | simp only [Bicategory.Strict.assoc]
+  · simp only [comp_adj, Adjunction.comp, Adjunction.compCounit_eq, comp_l, comp_r]
+    simp [Bicategory.Strict.rightUnitor_eqToIso, Bicategory.Strict.associator_eqToIso,
+      comp_whiskerLeft, whiskerRight_comp, whisker_assoc, whiskerLeft_comp, Category.assoc]
+
+/-- The bicategory of specified adjunctions in a strict bicategory is strict. In particular,
+its coherence maps are equality isomorphisms on the full adjunction structures. -/
+instance instStrict : Bicategory.Strict (Adj B) where
+  id_comp := id_comp
+  comp_id := comp_id
+  assoc := assoc
+  leftUnitor_eqToIso f := by
+    apply Iso.ext
+    apply hom₂_ext
+    simp only [leftUnitor_hom_τl, Bicategory.Strict.leftUnitor_eqToIso, eqToIso.hom]
+    exact (forget₁.map₂_eqToHom _ _ (id_comp f)).symm
+  rightUnitor_eqToIso f := by
+    apply Iso.ext
+    apply hom₂_ext
+    simp only [rightUnitor_hom_τl, Bicategory.Strict.rightUnitor_eqToIso, eqToIso.hom]
+    exact (forget₁.map₂_eqToHom _ _ (comp_id f)).symm
+  associator_eqToIso f g h := by
+    apply Iso.ext
+    apply hom₂_ext
+    simp only [associator_hom_τl, Bicategory.Strict.associator_eqToIso, eqToIso.hom]
+    exact (forget₁.map₂_eqToHom _ _ (assoc f g h)).symm
+
+end CategoryTheory.Bicategory.Adj

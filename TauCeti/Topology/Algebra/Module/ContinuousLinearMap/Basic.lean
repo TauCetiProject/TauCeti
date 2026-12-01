@@ -49,6 +49,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   continuous linear endomorphisms is `A ∘ A = -id`.
 * `ContinuousLinearMap.rightInverse_sub_comp`: subtracting `π ∘L R` from a right inverse `R` of
   `T` preserves right-inverseness whenever `π` takes values in `ker T`.
+* `ContinuousLinearMap.ker_equiv_comp_comp_symm`: the kernel of a conjugate `e ∘ T ∘ f⁻¹` by
+  continuous linear equivalences is the image of the kernel of `T` under `f`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
   `((ContinuousLinearMap.coeLMₛₗ σ₂₃).comp μ).flip y x = μ x y`.
 -/
@@ -139,6 +141,19 @@ theorem rightInverse_sub_comp {𝕜 E F : Type*} [Ring 𝕜] [TopologicalSpace E
     Function.RightInverse (R - π ∘L R) T := fun y ↦ by
   have h0 : T (π (R y)) = 0 := LinearMap.mem_ker.1 (hmem (R y))
   simp [hR y, h0]
+
+/-- The kernel of a conjugate `e ∘ T ∘ f⁻¹` by continuous linear equivalences `e` and `f` is the
+image of the kernel of `T` under `f`. -/
+theorem ker_equiv_comp_comp_symm {R E F E' F' : Type*} [Semiring R] [TopologicalSpace E]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace F] [AddCommMonoid F] [Module R F]
+    [TopologicalSpace E'] [AddCommMonoid E'] [Module R E'] [TopologicalSpace F']
+    [AddCommMonoid F'] [Module R F'] (e : F ≃L[R] F') (T : E →L[R] F) (f : E ≃L[R] E') :
+    LinearMap.ker ((e : F →L[R] F') ∘L T ∘L (f.symm : E' →L[R] E)).toLinearMap =
+      (LinearMap.ker T.toLinearMap).map (f : E →L[R] E').toLinearMap := by
+  rw [toLinearMap_comp, toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap,
+    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap, LinearEquiv.ker_comp,
+    LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, ContinuousLinearEquiv.toLinearEquiv_symm,
+    LinearEquiv.symm_symm, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
 
 end ContinuousLinearMap
 

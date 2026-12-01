@@ -113,7 +113,7 @@ theorem comp_bijective [Algebra.Etale R S] :
       ((Algebra.ofId R (ResidueField R)).comp : (S →ₐ[R] R) → S →ₐ[R] ResidueField R) := by
   -- Uniqueness holds for unramified algebras, as the maximal ideal is the Jacobson radical.
   refine ⟨fun φ₁ φ₂ h ↦ Algebra.FormallyUnramified.ext_of_quotient_eq R S
-    (maximalIdeal R) (maximalIdeal_le_jacobson ⊥) (AlgHom.ext fun s ↦ ?_), fun ψ ↦ ?_⟩
+    (maximalIdeal R) (ringJacobson_eq_maximalIdeal R).ge (AlgHom.ext fun s ↦ ?_), fun ψ ↦ ?_⟩
   · simpa [Ideal.Quotient.eq, ← residue_ne_zero_iff_isUnit, sub_eq_zero] using AlgHom.congr_fun h s
   -- Invert some `g ∉ ker ψ` to make `S` standard étale, and extend `ψ` to `S[1/g]`.
   have : (RingHom.ker ψ).IsPrime := RingHom.ker_isPrime ψ

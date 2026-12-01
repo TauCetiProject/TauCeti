@@ -40,8 +40,9 @@ Each `b_k` is a polynomial in `M₁, …, M_k`, so it depends continuously on `M
 ## Main results
 
 * `TauCeti.mul_newtonCoeff_eq_sum`: the defining recursion, in the form of
-  `Multiset.mul_esymm_eq_sum`; `TauCeti.newtonCoeff_one` and `TauCeti.two_mul_newtonCoeff_two`
-  are its first two steps.
+  `Multiset.mul_esymm_eq_sum`, and `TauCeti.mul_newtonCoeff_eq_sum_Icc` the same recursion
+  indexed by the power sums; `TauCeti.newtonCoeff_one` and `TauCeti.two_mul_newtonCoeff_two` are
+  its first two steps.
 * `TauCeti.newtonCoeff_sum_map_pow`: the Newton coefficients of the power sums of a multiset are
   its elementary symmetric functions.
 * `TauCeti.continuous_newtonCoeff`: `b_k` depends continuously on `M`.
@@ -156,6 +157,33 @@ theorem mul_newtonCoeff_eq_sum (M : ℕ → K) (k : ℕ) :
   rcases eq_or_ne k 0 with rfl | hk
   · simp
   rw [newtonCoeff_of_ne_zero M hk, ← mul_assoc, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hk), one_mul]
+
+/-- The defining recursion of the Newton coefficients, indexed by the power sums:
+`k b_k = ∑_{j=1}^{k} (-1)^(j-1) b_{k-j} M_j`. -/
+theorem mul_newtonCoeff_eq_sum_Icc (M : ℕ → K) (k : ℕ) :
+    k * newtonCoeff M k = ∑ j ∈ Icc 1 k, (-1) ^ (j - 1) * newtonCoeff M (k - j) * M j := by
+  rw [mul_newtonCoeff_eq_sum, mul_sum]
+  symm
+  refine sum_nbij' (fun j ↦ (k - j, j)) Prod.snd (fun j hj ↦ ?_) (fun a ha ↦ ?_) (fun j _ ↦ rfl)
+    (fun a ha ↦ ?_) fun j hj ↦ ?_
+  · simp only [mem_Icc] at hj
+    simp only [mem_filter, mem_antidiagonal]
+    omega
+  · simp only [mem_filter, mem_antidiagonal] at ha
+    simp only [mem_Icc]
+    omega
+  · simp only [mem_filter, mem_antidiagonal] at ha
+    exact Prod.ext (by dsimp only; omega) rfl
+  · -- The signs agree: `(-1)^(k+1) (-1)^(k-j) = (-1)^(j-1)` for `1 ≤ j ≤ k`.
+    simp only [mem_Icc] at hj
+    have hs : (-1 : K) ^ (k + 1) * (-1) ^ (k - j) = (-1) ^ (j - 1) := by
+      obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hj.2
+      obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj.1
+      rw [Nat.add_sub_cancel_left, Nat.add_sub_cancel, ← pow_add,
+        show i + 1 + d + 1 + d = i + 2 * (d + 1) by ring, pow_add, pow_mul]
+      simp
+    rw [← hs]
+    ring
 
 /-- Newton's recursion at `k = 2`: `2 b₂ = b₁ M₁ - M₂`. -/
 theorem two_mul_newtonCoeff_two (M : ℕ → K) :
