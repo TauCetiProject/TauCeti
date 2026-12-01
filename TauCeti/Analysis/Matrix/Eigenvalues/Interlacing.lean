@@ -112,20 +112,6 @@ theorem interlaces_eigenvalues₀_submatrix (hA : A.IsHermitian) (f : m ↪ n) :
 
 variable {S : Matrix n m 𝕜}
 
-/-- A matrix with orthonormal columns is a linear isometry of Euclidean spaces, along which the
-quadratic form of `A` pulls back to that of the compression `Sᴴ * A * S`. -/
-private theorem exists_linearIsometry_of_conjTranspose_mul_self_eq_one (hS : Sᴴ * S = 1) :
-    ∃ ι : EuclideanSpace 𝕜 m →ₗᵢ[𝕜] EuclideanSpace 𝕜 n, ⇑ι = S.toEuclideanLin ∧
-      ∀ x, ⟪(Sᴴ * A * S).toEuclideanLin x, x⟫_𝕜 =
-        ⟪A.toEuclideanLin (ι x), ι x⟫_𝕜 := by
-  refine ⟨S.toEuclideanLin.isometryOfInner fun x y ↦ ?_, LinearMap.coe_isometryOfInner _ _,
-    fun x ↦ ?_⟩
-  · rw [← LinearMap.adjoint_inner_right, ← LinearMap.comp_apply,
-      ← toEuclideanLin_conjTranspose_mul, hS]
-    simp [toEuclideanLin]
-  · rw [LinearMap.coe_isometryOfInner, ← inner_conj_symm,
-      ← inner_toEuclideanLin_toEuclideanLin, inner_conj_symm]
-
 /-- **Cauchy interlacing for a compression.** If `S` has orthonormal columns, `Sᴴ * S = 1`, the
 sorted eigenvalues of the compression `Sᴴ * A * S` of a Hermitian matrix `A` interlace those of
 `A`. -/
@@ -133,7 +119,10 @@ theorem interlaces_eigenvalues₀_conjTranspose_mul_mul (hA : A.IsHermitian) (hS
     TauCeti.Interlaces (isHermitian_conjTranspose_mul_mul S hA).eigenvalues₀
       hA.eigenvalues₀ := by
   have hB := isHermitian_conjTranspose_mul_mul S hA
-  obtain ⟨ι, -, hST⟩ := exists_linearIsometry_of_conjTranspose_mul_self_eq_one (A := A) hS
+  set ι := toEuclideanLinearIsometry hS
+  have hST x : ⟪(Sᴴ * A * S).toEuclideanLin x, x⟫_𝕜 = ⟪A.toEuclideanLin (ι x), ι x⟫_𝕜 := by
+    rw [coe_toEuclideanLinearIsometry, ← inner_conj_symm, ← inner_toEuclideanLin_toEuclideanLin,
+      inner_conj_symm]
   have hT := isSymmetric_toEuclideanLin_iff.mpr hA
   have hTB := isSymmetric_toEuclideanLin_iff.mpr hB
   have hmn : Fintype.card m ≤ Fintype.card n := by
@@ -157,13 +146,16 @@ theorem mul_eq_of_isTightInterlacing (hA : A.IsHermitian) (hS : Sᴴ * S = 1)
       hA.eigenvalues₀) :
     A * S = S * (Sᴴ * A * S) := by
   have hB := isHermitian_conjTranspose_mul_mul S hA
-  obtain ⟨ι, hι, hST⟩ := exists_linearIsometry_of_conjTranspose_mul_self_eq_one (A := A) hS
+  set ι := toEuclideanLinearIsometry hS
+  have hST x : ⟪(Sᴴ * A * S).toEuclideanLin x, x⟫_𝕜 = ⟪A.toEuclideanLin (ι x), ι x⟫_𝕜 := by
+    rw [coe_toEuclideanLinearIsometry, ← inner_conj_symm, ← inner_toEuclideanLin_toEuclideanLin,
+      inner_conj_symm]
   obtain ⟨-, k, -, hup, hlow⟩ := TauCeti.isTightInterlacing_iff.mp h
   rw [hA.eigenvalues₀_eq_eigenvalues, hB.eigenvalues₀_eq_eigenvalues] at hup hlow
   have key := (isSymmetric_toEuclideanLin_iff.mpr hA).apply_isometry_eq_of_eigenvalues_eq
     (isSymmetric_toEuclideanLin_iff.mpr hB) finrank_euclideanSpace finrank_euclideanSpace ι hST
     k hup hlow
   refine toEuclideanLin.injective (LinearMap.ext fun x ↦ ?_)
-  simpa [toEuclideanLin, toLpLin_mul_same, hι] using key x
+  simpa [ι, toEuclideanLin, toLpLin_mul_same] using key x
 
 end Matrix.IsHermitian
