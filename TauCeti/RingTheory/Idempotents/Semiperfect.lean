@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Idempotents.Projective
 public import TauCeti.Algebra.Module.Projective.Local
 public import TauCeti.RingTheory.Idempotents.Conjugate
 public import TauCeti.Algebra.Group.Idempotent
-import TauCeti.RingTheory.Idempotents.Corner.Opposite
 
 /-!
 # Semiperfect rings and local idempotents
@@ -329,16 +328,3 @@ theorem RingEquiv.isSemiperfectRing {A B : Type*} [Ring A] [Ring B]
   refine TauCeti.IsSemiperfectRing.of_isLocalRing_corner (hf.map e) fun i ↦ ?_
   have := hloc i
   exact ((hf.idem i).cornerEquiv e).isLocalRing
-
-namespace TauCeti
-
-/-- The opposite of a semiperfect ring is semiperfect. -/
-instance IsSemiperfectRing.mulOpposite (A : Type*) [Ring A] [IsSemiperfectRing A] :
-    IsSemiperfectRing Aᵐᵒᵖ := by
-  obtain ⟨n, f, hf, hloc⟩ :=
-    IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := A)
-  refine IsSemiperfectRing.of_isLocalRing_corner hf.op fun i ↦ ?_
-  have := hloc i
-  exact ((hf.idem i).cornerOpAlgEquiv ℤ (hf.op.idem i)).symm.toRingEquiv.isLocalRing
-
-end TauCeti

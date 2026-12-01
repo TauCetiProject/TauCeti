@@ -21,8 +21,9 @@ whose endomorphism rings are semiperfect. The result uses the module-value unive
 
 ## References
 
-* D. Simson, *On pure global dimension of locally finitely presented Grothendieck categories*,
-  Fund. Math. 96 (1977), 91–116, Theorem 5.6.
+* H. Krause, *Krull-Schmidt categories and projective covers*, Expo. Math. 33 (2015),
+  535–549, Lemma 3.6 and Proposition 4.1, (2) implies (3). The construction here uses
+  a representable in place of the regular module.
 -/
 
 public section

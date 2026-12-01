@@ -50,6 +50,8 @@ makes its section an epimorphism as well (`CategoryTheory.IsIso.of_epi_section`)
 
 ## Main results
 
+* `TauCeti.isEssentialEpi_iff_right_minimal`: an epimorphism from a projective object is
+  essential precisely when every endomorphism of its source fixing it is invertible.
 * `TauCeti.IsEssentialEpi.isIso_of_isSplitEpi`: an essential epimorphism that splits is an
   isomorphism; hence `TauCeti.IsEssentialEpi.isIso_of_projective_target`, a projective object is
   its own projective cover.
@@ -82,6 +84,8 @@ same reason.
   Algebras, Vol. 1*, LMS Student Texts 65, CUP (2006), I.5.
 * F. W. Anderson, K. R. Fuller, *Rings and Categories of Modules*, 2nd ed., Springer GTM 13
   (1992), §17.
+* H. Krause, *Krull-Schmidt categories and projective covers*, Expo. Math. 33 (2015),
+  535–549, Lemma 3.4.
 -/
 
 public section
