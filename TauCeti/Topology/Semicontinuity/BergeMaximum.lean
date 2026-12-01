@@ -345,8 +345,9 @@ theorem UpperHemicontinuousAt.argmaxCorr_of_lowerSemicontinuousAt_sSup
       rw [TauCeti.argmaxCorr_eq_sep_sSup_of_bddAbove hbdd₀]
       exact ⟨hyφ, heq⟩
     have hVf : ∀ c < sSup (f x₀ '' φ x₀),
-        {p : α × β | c < sSup (f p.1 '' φ p.1)} ∈ 𝓝[{p : α × β | p.2 ∈ φ p.1}] (x₀, y) :=
-      fun c hc ↦ nhdsWithin_le_nhds (continuous_fst.continuousAt (x := (x₀, y)) (hV c hc))
+        ∀ᶠ p in 𝓝[{p : α × β | p.2 ∈ φ p.1}] (x₀, y), c < sSup (f p.1 '' φ p.1) :=
+      fun c hc ↦ ((continuous_fst.continuousAt (x := (x₀, y))).eventually (hV c hc)).filter_mono
+        nhdsWithin_le_nhds
     obtain ⟨c, hcV, hfc⟩ := exists_lt_eventually_le_of_forall_lt (S := fun p ↦ {f p.1 p.2}) hlt
       fun c hyc ↦ (hf (x₀, y) hyφ c hyc).mono fun _ h _ hz ↦ hz.symm ▸ h
     filter_upwards [hfc, hVf c hcV] with p hfc' hcV'
