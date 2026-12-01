@@ -156,12 +156,12 @@ theorem mvfderiv_eq_zero {g : M → F} (hg : IsLocallyConstant g) (x : M) : mvfd
 
 end IsLocallyConstant
 
-namespace TauCeti
+namespace Convex
 
 /-- Extends constancy of a continuous curve in a charted space over a `T2` model from
 `interior s` to `s` when `s` is convex with nonempty interior, using chart injectivity rather
 than `T2Space M`. -/
-theorem eq_of_eqOn_interior_of_convex {H M : Type*} [TopologicalSpace H] [T2Space H]
+theorem eq_of_forall_mem_interior_eq {H M : Type*} [TopologicalSpace H] [T2Space H]
     [TopologicalSpace M] [ChartedSpace H M] {γ : ℝ → M} {s : Set ℝ} (hconv_s : Convex ℝ s)
     (hcont : ContinuousOn γ s) {t : ℝ} (ht : t ∈ interior s)
     (hconst_int : ∀ r ∈ interior s, γ r = γ t) {z : ℝ} (hz : z ∈ s) :
@@ -188,4 +188,4 @@ theorem eq_of_eqOn_interior_of_convex {H M : Type*} [TopologicalSpace H] [T2Spac
   exact (e.injOn hγt_e (mem_chart_source H (γ z))
     (tendsto_nhds_unique tendsto_const_nhds htend_const)).symm
 
-end TauCeti
+end Convex

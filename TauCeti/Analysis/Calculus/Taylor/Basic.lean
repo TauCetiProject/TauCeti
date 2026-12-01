@@ -139,7 +139,8 @@ theorem isBigO_sub_taylorWithinEval_of_contDiffAt {E : Type*} [NormedAddCommGrou
   have h2 : (fun x ↦ (x - x₀) ^ (n + 1) • c) =O[𝓝 x₀] fun x ↦ (x - x₀) ^ (n + 1) :=
     Asymptotics.isBigO_smul_const_self _ c (norm_smul_le · c)
   refine (h1.add h2).congr_left fun x ↦ ?_
-  rw [taylorWithinEval_succ, iteratedDerivWithin_univ, mul_comm, mul_smul]
+  rw [taylorWithinEval_succ, iteratedDerivWithin_univ,
+    mul_comm ((n + 1 : ℝ) * n !)⁻¹, mul_smul]
   dsimp [c]
   abel
 

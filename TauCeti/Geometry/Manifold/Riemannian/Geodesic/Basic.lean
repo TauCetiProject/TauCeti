@@ -179,6 +179,15 @@ theorem IsGeodesicCurveOnFrom.hasMFDerivAt_zero (h : IsGeodesicCurveOnFrom I γ 
   rw [hv] at hvel
   exact hvel.hasMFDerivAt hs
 
+/-- Along a geodesic starting at `p` on a neighbourhood of `0`, the composition `ρ ∘ γ` with a
+`C²` map at `p` is `C²` at `0`. -/
+theorem IsGeodesicCurveOnFrom.contDiffAt_comp_zero {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {ρ : M → F'} (hρ : ContMDiffAt I 𝓘(ℝ, F') 2 ρ p)
+    (hγ : IsGeodesicCurveOnFrom I γ s p v) (hs : s ∈ 𝓝 (0 : ℝ)) :
+    ContDiffAt ℝ 2 (ρ ∘ γ) 0 := by
+  rw [← contMDiffAt_iff_contDiffAt]
+  exact (hγ.base_eq ▸ hρ).comp 0 (hγ.isGeodesicCurveOn.contMDiffOn.contMDiffAt hs)
+
 /-- A geodesic on a parameter set containing `0` is a geodesic with the initial data it has
 there. -/
 theorem IsGeodesicCurveOn.isGeodesicCurveOnFrom (h : IsGeodesicCurveOn I γ s) (h0 : (0 : ℝ) ∈ s) :

@@ -278,7 +278,7 @@ private theorem false_of_curveVelocityWithin_empty {q : (𝓡∂ (n + 1)).bounda
 
 /-- Normal-coordinate contradiction when a geodesic on `[t₀, t₀ + ε)` with `ε > 0` already maps
 into the chart domain around `q`. -/
-private theorem not_isGeodesicCurveOn_Ico_of_mapsTo_chart {q : (𝓡∂ (n + 1)).boundary M}
+private theorem false_of_isGeodesicCurveOn_Ico_of_mapsTo_chart {q : (𝓡∂ (n + 1)).boundary M}
     (hq : IsStrictlyConvexAt q) {v : boundaryTangentSpace q} (hv : v ≠ 0) {t₀ ε : ℝ} (hε : 0 < ε)
     {γ : ℝ → M} (hγ : Manifold.IsGeodesicCurveOn (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)))
     (hmaps : MapsTo γ (Ico t₀ (t₀ + ε)) (chartAt (EuclideanHalfSpace (n + 1)) (q : M)).source)
@@ -331,7 +331,7 @@ private theorem not_isGeodesicCurveOn_Ico_of_mapsTo_chart {q : (𝓡∂ (n + 1))
 /-- Core normal-coordinate obstruction: no geodesic of `(M, g)` on `[t₀, t₀ + ε)` passes through
 a strictly convex boundary point `q` at `t₀` with nonzero tangent velocity `v`. Holds without
 `T2Space` or `SecondCountableTopology`. -/
-theorem not_isGeodesicCurveOn_Ico_of_isStrictlyConvexAt {q : (𝓡∂ (n + 1)).boundary M}
+theorem false_of_isGeodesicCurveOn_Ico_of_isStrictlyConvexAt {q : (𝓡∂ (n + 1)).boundary M}
     (hq : IsStrictlyConvexAt q) {v : boundaryTangentSpace q} (hv : v ≠ 0) {t₀ ε : ℝ}
     {γ : ℝ → M} (hγ : Manifold.IsGeodesicCurveOn (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)))
     (hγ0 : γ t₀ = q)
@@ -362,7 +362,7 @@ theorem not_isGeodesicCurveOn_Ico_of_isStrictlyConvexAt {q : (𝓡∂ (n + 1)).b
       rw [Manifold.curveVelocityWithin_subset hIco_sub
         (uniqueDiffOn_Ico (a := t₀) (t₀ + ε') t₀ ht₀') (hγ.mdifferentiableOn t₀ ht₀)]
       exact hv0
-    exact not_isGeodesicCurveOn_Ico_of_mapsTo_chart hq hv hε'pos hγ' hmaps hγ0 hv0'
+    exact false_of_isGeodesicCurveOn_Ico_of_mapsTo_chart hq hv hε'pos hγ' hmaps hγ0 hv0'
 
 /-- **Tangent geodesics leave a strictly convex boundary.** If `∂M` is strictly convex at `q`, no
 geodesic of `(M, g)` on `[0, ε)` starts at `q` with a nonzero velocity tangent to `∂M`. Holds
@@ -373,7 +373,7 @@ theorem not_exists_isGeodesicCurveOnFrom_of_isStrictlyConvexAt {q : (𝓡∂ (n 
       Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ (Ico 0 ε) q
         (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) := by
   rintro ⟨γ, hγ⟩
-  exact not_isGeodesicCurveOn_Ico_of_isStrictlyConvexAt hq hv
+  exact false_of_isGeodesicCurveOn_Ico_of_isStrictlyConvexAt hq hv
     (by simpa only [zero_add] using hγ.isGeodesicCurveOn) hγ.base_eq
     (by simpa only [zero_add] using hγ.curveVelocityWithin_eq)
 
@@ -473,10 +473,10 @@ theorem IsStrictlyConvexBoundary.mem_interior_of_isGeodesicCurveOn
         isOpen_interior hs.convex.interior.isPreconnected hmf0 hr ht
     obtain ⟨r₁, hr₁, r₂, hr₂, hne⟩ := hnc
     exact hne
-      ((eq_of_eqOn_interior_of_convex (H := EuclideanHalfSpace (n + 1))
-          hs.convex hγ.continuousOn ht hconst_int hr₁).trans
-        (eq_of_eqOn_interior_of_convex (H := EuclideanHalfSpace (n + 1))
-          hs.convex hγ.continuousOn ht hconst_int hr₂).symm)
+      ((hs.convex.eq_of_forall_mem_interior_eq (H := EuclideanHalfSpace (n + 1))
+          hγ.continuousOn ht hconst_int hr₁).trans
+        (hs.convex.eq_of_forall_mem_interior_eq (H := EuclideanHalfSpace (n + 1))
+          hγ.continuousOn ht hconst_int hr₂).symm)
 
 /-- **No interior tangency.** If `∂M` is strictly convex, a nonconstant geodesic of `(M, g)` on
 `[a, b]` lies in the interior of `M` at every time strictly between `a` and `b`. Holds without
