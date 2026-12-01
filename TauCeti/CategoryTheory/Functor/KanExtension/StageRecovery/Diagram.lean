@@ -165,7 +165,9 @@ variable (L : I → C ⥤ A) (η : ∀ i, P i ⟶ u i ⋙ L i)
 variable [∀ i, (L i).IsLeftKanExtension (η i)]
 
 /-- A coherent system of presheaves on varying stages induces a diagram of their
-left Kan extensions on the common target site. -/
+left Kan extensions on the common target site. Its object at each stage is
+definitionally the supplied extension. -/
+@[expose]
 def varyingStageKanDiagram : I ⥤ C ⥤ A where
   obj := L
   map a := (L _).descOfIsLeftKanExtension (η _) (L _) (varyingStageMap u T e P p a (η _))
@@ -190,15 +192,11 @@ theorem varyingStageKanDiagram_obj (i : I) :
 transition of presheaves on the Kan extension generators. -/
 @[reassoc]
 theorem varyingStageKanDiagram_unit_map_app {i j : I} (a : i ⟶ j) (V : D i) :
-    (η i).app V ≫ eqToHom (congrArg (fun F : C ⥤ A ↦ F.obj ((u i).obj V))
-        (varyingStageKanDiagram_obj u T e P p idIso compIso hId hComp hPId hPComp L η i).symm) ≫
+    (η i).app V ≫
       ((varyingStageKanDiagram u T e P p idIso compIso hId hComp hPId hPComp L η).map a).app
-        ((u i).obj V) ≫ eqToHom (congrArg (fun F : C ⥤ A ↦ F.obj ((u i).obj V))
-          (varyingStageKanDiagram_obj u T e P p idIso compIso hId hComp hPId hPComp L η j)) =
-    (p a).app V ≫ (η j).app ((T a).obj V) ≫ (L j).map ((e a).hom.app V) := by
-  unfold varyingStageKanDiagram
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-  exact ((L i).descOfIsLeftKanExtension_fac_app (η i) (L j)
+        ((u i).obj V) =
+    (p a).app V ≫ (η j).app ((T a).obj V) ≫ (L j).map ((e a).hom.app V) :=
+  ((L i).descOfIsLeftKanExtension_fac_app (η i) (L j)
     (varyingStageMap u T e P p a (η j)) V).trans
     (varyingStageMap_app u T e P p a (η j) V)
 
@@ -292,9 +290,12 @@ theorem stageRestrictionDiagram_unit_map_app {i j : I} (a : i ⟶ j) (V : D i) :
       ((S).map a).app ((u i).obj V) ≫ eqToHom (congrArg (fun F : C ⥤ A ↦ F.obj ((u i).obj V))
         (stageRestrictionDiagram_obj u T e P L η idIso compIso hId hComp j)) =
     P.map ((e a).inv.app V) ≫ (η j).app ((T a).obj V) ≫ (L j).map ((e a).hom.app V) := by
-  unfold stageRestrictionDiagram
-  rw [← stageRestrictionTransition_app u T e P]
-  apply varyingStageKanDiagram_unit_map_app
+  have h := varyingStageKanDiagram_unit_map_app u T e (fun i ↦ u i ⋙ P) p idIso compIso hId
+    hComp (stageRestrictionTransition_id u T e P idIso hId)
+    (fun {_ _ _} a b ↦ stageRestrictionTransition_comp u T e P compIso hComp a b) L η a V
+  unfold stageRestrictionDiagram varyingStageKanDiagram at *
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  rwa [stageRestrictionTransition_app] at h
 
 /-- The presheaf receives a counit from the left Kan extension at every stage. -/
 def stageRestrictionCocone : Cocone S where

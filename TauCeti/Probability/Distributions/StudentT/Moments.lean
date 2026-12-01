@@ -14,8 +14,8 @@ import TauCeti.Probability.Distributions.StudentT.WeightedIntegral
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.HasLaw
-import TauCeti.Probability.Moments.Basic
 
 /-!
 # Moments of Student's t law

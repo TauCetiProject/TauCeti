@@ -28,10 +28,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   `0` is finite.
 * `ProbabilityTheory.mem_integrableExpSet_iff`: membership in the exponential-integrability
   domain is equivalent to integrability of the corresponding exponential.
-* `ProbabilityTheory.HasLaw.integrableExpSet_comp`,
-  `ProbabilityTheory.HasLaw.integrableExpSet_eq`, and `ProbabilityTheory.HasLaw.mgf_eq`:
-  exponential-integrability domains and moment-generating functions can be computed on the law of
-  a random variable.
+* `ProbabilityTheory.HasLaw.mgf_eq`: a moment-generating function can be computed on the law of a
+  random variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
 * `TauCeti.mgf_lt_one_of_nonneg_of_neg`: under a probability measure, the moment-generating
@@ -77,26 +75,6 @@ corresponding exponential. -/
 @[simp] theorem _root_.ProbabilityTheory.mem_integrableExpSet_iff {t : ℝ} :
     t ∈ integrableExpSet X μ ↔ Integrable (fun ω ↦ Real.exp (t * X ω)) μ :=
   Iff.rfl
-
-/-- The exponential-integrability domain of an observable depends only on the law of the random
-variable. -/
-theorem _root_.ProbabilityTheory.HasLaw.integrableExpSet_comp
-    {α : Type*} [MeasurableSpace α] {ν : Measure α} {Y : Ω → α} {f : α → ℝ}
-    (hY : HasLaw Y ν μ) (hf : AEMeasurable f ν) :
-    integrableExpSet (f ∘ Y) μ = integrableExpSet f ν := by
-  ext t
-  have htf : AEMeasurable (fun x ↦ Real.exp (t * f x)) ν := (hf.const_mul t).exp
-  rw [← hY.map_eq] at htf
-  have hmap := (integrable_map_measure htf.aestronglyMeasurable hY.aemeasurable).symm
-  rw [hY.map_eq] at hmap
-  simpa only [integrableExpSet, Set.mem_ofPred_eq, Function.comp_def] using hmap
-
-/-- Random variables with a given law have the same exponential-integrability domain as that
-law. -/
-theorem _root_.ProbabilityTheory.HasLaw.integrableExpSet_eq {ν : Measure ℝ}
-    (hX : HasLaw X ν μ) :
-    integrableExpSet X μ = integrableExpSet id ν := by
-  simpa only [Function.id_comp] using hX.integrableExpSet_comp (f := id) aemeasurable_id
 
 /-- A random variable with a given law has the same moment-generating function as that law. -/
 theorem _root_.ProbabilityTheory.HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :

@@ -9,7 +9,7 @@ public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.GeneratingFunction
-public import TauCeti.Probability.Moments.Basic
+public import TauCeti.Probability.Moments.IntegrableExpMul
 
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.Data.Nat.Factorial.Basic

@@ -9,7 +9,7 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 public import TauCeti.Probability.GeneratingFunction
-public import TauCeti.Probability.Moments.Basic
+public import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Moments and generating functions of the Poisson distribution

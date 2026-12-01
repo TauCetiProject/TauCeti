@@ -10,7 +10,6 @@ public import Mathlib.Probability.Moments.Variance
 
 import TauCeti.Probability.GeneratingFunction
 import TauCeti.Probability.HasLaw
-import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
