@@ -15,13 +15,10 @@ The chain gain combines the local sums at the long rows with `k` copies of the l
 at the direction weights, for each of `m` lifts. Multiplication by `2 log p` restores the
 weight `primeWeight d 1` on powers of `p`. Summing over primes cancels these weighted sums
 from the direction jet costs and the long-row contribution to the exponent.
-The finite prime-power cutoff makes `placeLocalPrimeSum_monotone` valid at each prime,
-and `sum_placeLocalPrimeSum_monotone` extends this to the sum over primes.
 
 The normalization and identities are those of `New.Data.gain`,
 `New.Data.two_mul_sum_gain_mul_log` and `New.Data.mainAmount_sub_add_two_mul_sum_gain` in
-grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
-commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
+lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
@@ -52,25 +49,6 @@ theorem placeLocalPrimeSum_nonneg (p : ℕ) : 0 ≤ placeLocalPrimeSum d A κ ne
   rw [placeLocalPrimeSum_def]
   exact localPrimeSum_nonneg fun _ _ ↦ ite_nonneg (le_max_right _ _) le_rfl
 
-/-- The local contribution at `p` and `σ` is monotone in the order, with cutoff `A` and
-caps `κ` fixed. -/
-theorem placeLocalPrimeSum_monotone (A : ℕ) (κ : ι → ℝ) (next : ℕ → ι → ι)
-    (σ : ι) (p : ℕ) : Monotone (fun y ↦ placeLocalPrimeSum d A κ next y σ p) := by
-  intro y z hyz
-  simp only [placeLocalPrimeSum_def]
-  refine localPrimeSum_le_localPrimeSum_of_cutoff p A (fun _ _ _ ↦ ?_)
-  gcongr
-
-/-- A nonnegatively weighted sum of local contributions at `σ` over primes up to `A` is
-monotone in the order. The weights `1` give the unweighted total, and `2 * Real.log p`
-recovers the prime decomposition of the Legendre-weighted von Mangoldt sum. -/
-theorem sum_placeLocalPrimeSum_monotone (A : ℕ) (κ : ι → ℝ) (next : ℕ → ι → ι)
-    (σ : ι) {w : ℕ → ℝ} (hw : ∀ p ∈ Nat.primesLE A, 0 ≤ w p) :
-    Monotone (fun y ↦ ∑ p ∈ Nat.primesLE A, w p * placeLocalPrimeSum d A κ next y σ p) := by
-  intro y z hyz
-  exact sum_le_sum fun p hp ↦
-    mul_le_mul_of_nonneg_left (placeLocalPrimeSum_monotone d A κ next σ p hyz) (hw p hp)
-
 /-- The local sum at a place is zero when the Legendre symbol at `p` is `1`. -/
 @[simp] theorem placeLocalPrimeSum_eq_zero_of_legendreSym_eq_one {p : ℕ}
     (hp : legendreSym d p = 1) : placeLocalPrimeSum d A κ next y σ p = 0 := by
@@ -98,6 +76,43 @@ theorem sum_primeWeight_mul_max_eq_sum_placeLocalPrimeSum :
   rw [← sum_vonMangoldt_mul_one_sub_legendreSym_eq_sum_localPrimeSum d (N := A) (A := A)
     le_rfl (fun n hn _ ↦ ite_eq_right (not_le.mpr hn))]
   exact sum_congr rfl fun n hn ↦ by rw [ite_eq_left (mem_Icc.mp hn).2, primeWeight_one]
+
+/-- Only primes below `U` are needed in the prime decomposition at a place when the order
+is at most `U * W` and the caps at indices from `U` to `A` are at least `W ≥ 0`.
+This is the cutoff step in `New.Data.primeSum_eq_sum_localPrimeSum` in grh-lean. -/
+theorem sum_primeWeight_mul_max_eq_sum_primesBelow_placeLocalPrimeSum {U : ℕ} {W : ℝ}
+    (hW : 0 ≤ W) (hy : y ≤ U * W) (hκ : ∀ n ∈ Icc U A, W ≤ κ (next n σ)) :
+    ∑ n ∈ Icc 1 A, primeWeight d 1 n * max (y / n - κ (next n σ)) 0 =
+      ∑ p ∈ Nat.primesBelow U, (2 * Real.log p) * placeLocalPrimeSum d A κ next y σ p := by
+  rw [sum_primeWeight_mul_max_eq_sum_placeLocalPrimeSum]
+  let S := (Nat.primesLE A).filter (· < U)
+  have hzero (p : ℕ) (hp : p.Prime) (hout : U ≤ p ∨ A < p) :
+      placeLocalPrimeSum d A κ next y σ p = 0 := by
+    rw [placeLocalPrimeSum_def]
+    refine localPrimeSum_eq_zero_of_lt_prime (N := 0) hp.pos fun e he _ ↦ ?_
+    have hpe : p ≤ p ^ e := Nat.le_self_pow he.ne' p
+    by_cases hA : p ^ e ≤ A
+    · have hU : U ≤ p ^ e := (hout.resolve_right fun h ↦ (h.trans_le hpe).not_ge hA).trans hpe
+      have hpos : (0 : ℝ) < (p ^ e : ℕ) := Nat.cast_pos.mpr (hp.pos.trans_le hpe)
+      have hdiv : y / (p ^ e : ℕ) ≤ W := by
+        rw [div_le_iff₀ hpos, mul_comm W]
+        exact hy.trans (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hU) hW)
+      rw [ite_eq_left hA, max_eq_right (sub_nonpos.mpr (hdiv.trans (hκ _ (mem_Icc.mpr ⟨hU, hA⟩))))]
+    · exact ite_eq_right hA
+  calc
+    _ = ∑ p ∈ S, (2 * Real.log p) * placeLocalPrimeSum d A κ next y σ p := by
+      symm
+      refine sum_subset (filter_subset _ _) fun p hp hpS ↦ ?_
+      have hU : U ≤ p := le_of_not_gt fun h ↦ hpS (mem_filter.mpr ⟨hp, h⟩)
+      rw [hzero p (Nat.prime_of_mem_primesLE hp) (Or.inl hU), mul_zero]
+    _ = _ := by
+      refine sum_subset (fun p hp ↦ ?_) fun p hp hpS ↦ ?_
+      · exact Nat.mem_primesBelow.mpr
+          ⟨(mem_filter.mp hp).2, Nat.prime_of_mem_primesLE (mem_filter.mp hp).1⟩
+      · obtain ⟨hlt, hprime⟩ := Nat.mem_primesBelow.mp hp
+        have hA : A < p := lt_of_not_ge fun h ↦ hpS
+          (mem_filter.mpr ⟨Nat.mem_primesLE.mpr ⟨h, hprime⟩, hlt⟩)
+        rw [hzero p hprime (Or.inr hA), mul_zero]
 
 variable [Fintype ι]
 
