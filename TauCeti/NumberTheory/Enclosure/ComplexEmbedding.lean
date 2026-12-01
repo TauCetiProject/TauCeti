@@ -134,9 +134,11 @@ theorem box_def : c.box = (RationalRegion.box c.re c.im).toSet :=
 noncomputable def root : ℂ :=
   c.existsUnique_root.exists.choose
 
+/-- The root of a datum lies in its rectangle `c.box`. -/
 theorem root_mem_box : c.root ∈ c.box :=
   c.existsUnique_root.exists.choose_spec.1
 
+/-- The root of a datum is a root of the minimal polynomial `minpoly ℚ pb.gen`. -/
 @[simp]
 theorem aeval_root : aeval c.root (minpoly ℚ pb.gen) = 0 :=
   c.existsUnique_root.exists.choose_spec.2
@@ -151,6 +153,7 @@ homomorphism sending `pb.gen` to the root of the datum. -/
 noncomputable def embedding : K →+* ℂ :=
   (pb.lift c.root c.aeval_root).toRingHom
 
+/-- The embedding of a datum sends the power-basis generator `pb.gen` to the root of the datum. -/
 @[simp]
 theorem embedding_gen : c.embedding pb.gen = c.root :=
   pb.lift_gen _ _
