@@ -148,7 +148,6 @@ local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 section Shear
 
 variable {γ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {ν : EuclideanSpace ℝ (Fin (n + 1))} {K : ℝ≥0}
-  {F F' : Type*} [NormedAddCommGroup F] [NormedAddCommGroup F']
 
 /-- The principal coefficient transformed by the shear `Φ = shearAlong γ ν` is measurable on the
 half-space `H = Φ⁻¹(Ω)` when the coefficient is measurable on `Ω`. -/
@@ -394,45 +393,6 @@ private theorem norm_gradient_comp_shearAlong_le (hν : ‖ν‖ = 1) (hγ : Dif
         exact ContinuousLinearMap.le_of_opNorm_le _ ((LinearIsometryEquiv.norm_map _ _).trans_le
           (norm_fderiv_shearAlong_neg_le hν.le (hγ _) (hK _))) _
 
-/-- The adjoint of the derivative of the shear `Φ = shearAlong γ ν` by a function with
-`‖Dγ‖ ≤ K` increases norms by at most the factor `1 + K`. -/
-theorem norm_adjoint_fderiv_shearAlong_apply_le (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
-    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) (y w : E) :
-    ‖(fderiv ℝ (shearAlong γ ν) y).adjoint w‖ ≤ (1 + K) * ‖w‖ :=
-  ContinuousLinearMap.le_of_opNorm_le _ ((LinearIsometryEquiv.norm_map _ _).trans_le
-    (norm_fderiv_shearAlong_le hν.le (hγ y) (hK y))) _
-
-/-- **Norms through the shear, from the curved side.** If `‖f (Φ y)‖ ≤ c ‖g y‖` almost everywhere
-on a set `t` containing `Φ⁻¹(S)`, for the shear `Φ = shearAlong γ ν`, then
-`‖f‖_{L^q(S)} ≤ c ‖g‖_{L^q(t)}`, since `Φ` preserves volume. -/
-private theorem eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le (hγ : Measurable γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {f : E → F} {g : E → F'} {S t : Set E}
-    (hS : MeasurableSet S) (hSt : shearAlong γ ν ⁻¹' S ⊆ t)
-    (hf : AEStronglyMeasurable f (volume.restrict S)) {c : ℝ}
-    (hfg : ∀ᵐ y ∂volume.restrict t, ‖f (shearAlong γ ν y)‖ ≤ c * ‖g y‖) (q : ℝ≥0∞) :
-    eLpNorm f q (volume.restrict S) ≤ ENNReal.ofReal c * eLpNorm g q (volume.restrict t) := by
-  have hmp := (measurePreserving_shearAlong volume hγ hγν).restrict_preimage hS
-  rw [← eLpNorm_comp_measurePreserving hf hmp]
-  exact (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hf.comp_measurePreserving hmp)
-    (ae_restrict_of_ae_restrict_of_subset hSt hfg) q).trans
-      (mul_le_mul_right (eLpNorm_mono_measure _ (Measure.restrict_mono hSt le_rfl)) _)
-
-/-- **Norms through the shear, from the flat side.** If `‖g y‖ ≤ c ‖f (Φ y)‖` almost everywhere
-on a set `t` contained in `Φ⁻¹(S)`, for the shear `Φ = shearAlong γ ν`, and `f ∈ L^q(S)`, then
-`g ∈ L^q(t)` and `‖g‖_{L^q(t)} ≤ c ‖f‖_{L^q(S)}`, since `Φ` preserves volume. -/
-theorem memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong
-    (hγ : Measurable γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {f : E → F} {g : E → F'}
-    {S t : Set E} (hS : MeasurableSet S) (htS : t ⊆ shearAlong γ ν ⁻¹' S) {q : ℝ≥0∞}
-    (hf : MemLp f q (volume.restrict S)) (hg : AEStronglyMeasurable g (volume.restrict t)) {c : ℝ}
-    (hgf : ∀ᵐ y ∂volume.restrict t, ‖g y‖ ≤ c * ‖f (shearAlong γ ν y)‖) :
-    MemLp g q (volume.restrict t) ∧
-      eLpNorm g q (volume.restrict t) ≤ ENNReal.ofReal c * eLpNorm f q (volume.restrict S) := by
-  have hmp := measurePreserving_shearAlong volume hγ hγν
-  exact ⟨((hf.comp_measurePreserving (hmp.restrict_preimage hS)).mono_measure
-      (Measure.restrict_mono htS le_rfl)).of_le_mul hg hgf,
-    (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hg hgf q).trans
-      (mul_le_mul_right (hmp.eLpNorm_comp_restrict_le_of_mapsTo hS htS f q) _)⟩
-
 /-- **Gradients in `Lᵖ` under the shear.** If `h = DΦ* (g ∘ Φ)` for the shear `Φ = shearAlong γ ν`
 and `g ∈ Lᵖ`, then `h ∈ Lᵖ` and `‖g‖_{Lᵖ} ≤ (1 + K) ‖h‖_{Lᵖ}`, since `Φ` preserves volume. -/
 private theorem memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong (hν : ‖ν‖ = 1)
@@ -445,7 +405,7 @@ private theorem memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong (hν : ‖ν‖ = 
     hγν MeasurableSet.univ (subset_univ _) (hg.restrict univ) (hh.restrict (s := univ))
     (ae_restrict_of_ae (hgh.mono fun y hy => by
       rw [hy]
-      exact norm_adjoint_fderiv_shearAlong_apply_le hν hγ hK y _))
+      exact norm_adjoint_fderiv_shearAlong_apply_le hν.le (hγ y) (hK y) _))
   have h₂ := eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le hγ.continuous.measurable hγν
     MeasurableSet.univ (subset_univ _) (hg.aestronglyMeasurable.restrict (s := univ))
     (ae_restrict_of_ae (hgh.mono fun y hy => norm_gradient_comp_shearAlong_le hν hγ hγν hK hy)) p
@@ -718,7 +678,7 @@ open Metric in
 of every constant `A` with `‖A‖ ≤ M` transformed at `z₀`, then `b` has mean deviation at most
 `2 (1 + K)^(n+3) δ + 2 |Λ| (1 + K) ε` on `B(c, r) ∩ H` from the transform of `A` at `z₀`, which is
 uniformly elliptic with constants `λ / (1 + K)²` and `(1 + K)^(n+3) Λ`. -/
-theorem exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong (hν : ‖ν‖ = 1)
+theorem uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
     (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hpre : shearAlong γ ν ⁻¹' Ω = H)
     (hΩ : MeasurableSet Ω) {a b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -901,8 +861,8 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_graph {p : ℝ≥0�
     -- Freeze `a` on the ball about the image of the centre, which lies in `{γ ≤ ⟪·, ν⟫}`.
     obtain ⟨A, hA, havgA⟩ := hosc (shearAlong γ ν c) ((1 + K) * r)
       (by linarith [real_inner_shearAlong_sub hν hγν c]) (by positivity)
-    obtain ⟨hA', havg⟩ := exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong hν hγd hγν hK
-      (H := (H : Set E)) hpre Ω.isOpen.measurableSet ha hbd hbA hr
+    obtain ⟨hA', havg⟩ := uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong hν
+      hγd hγν hK (H := (H : Set E)) hpre Ω.isOpen.measurableSet ha hbd hbA hr
       (volume.addHaar_real_ball_le_two_mul_addHaar_real_ball_inter_setOf_lt_inner
         (fun h => by simp [h] at hν) hc) hA havgA
     refine ⟨_, hA', havg.trans_eq ?_⟩
@@ -1079,6 +1039,27 @@ theorem eLpNorm_gradient_inter_ball_le_of_shearAlong (hν : ‖ν‖ = 1)
     (ae_restrict_of_ae_restrict_of_subset inter_subset_left
       (hv.mono fun _ hy => norm_gradient_comp_shearAlong_le hν hγ hγν hK hy)) q
 
+/-- **The flattened gradient in `L^q`.** If `v ∈ H¹(U')` has gradient `DΦ* (∇u ∘ Φ)` on `U'`,
+for the shear `Φ = shearAlong γ ν` by a function with `‖Dγ‖ ≤ K`, and `∇u ∈ L^q(S)`, then
+`∇v ∈ L^q(t)` and `‖∇v‖_{L^q(t)} ≤ (1 + K) ‖∇u‖_{L^q(S)}` for every `t ⊆ U' ∩ Φ⁻¹(S)`, since
+`‖DΦ*‖ ≤ 1 + K` and `Φ` preserves volume. -/
+theorem memLp_gradient_and_eLpNorm_le_of_shearAlong (hν : ‖ν‖ ≤ 1) (hγ : Differentiable ℝ γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω U' : Opens E}
+    {S t : Set E} (hS : MeasurableSet S) (htU' : t ⊆ U') (htS : t ⊆ shearAlong γ ν ⁻¹' S)
+    {u : W1p volume Ω 2} {v : W1p volume U' 2}
+    (hv : ∀ᵐ y ∂volume.restrict U', W1p.gradient v y =
+      (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient u (shearAlong γ ν y))) {q : ℝ≥0∞}
+    (hu : MemLp (W1p.gradient u) q (volume.restrict S)) :
+    MemLp (W1p.gradient v) q (volume.restrict t) ∧
+      eLpNorm (W1p.gradient v) q (volume.restrict t) ≤
+        ENNReal.ofReal (1 + K) * eLpNorm (W1p.gradient u) q (volume.restrict S) :=
+  memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong hγ.continuous.measurable hγν hS htS
+    hu ((Lp.aestronglyMeasurable (W1p.gradient v)).mono_measure
+      (Measure.restrict_mono htU' le_rfl)) (by
+      filter_upwards [ae_restrict_of_ae_restrict_of_subset htU' hv] with y hy
+      rw [hy]
+      exact norm_adjoint_fderiv_shearAlong_apply_le hν (hγ y) (hK y) _)
+
 /-- **The flattened local data.** Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`,
 tested against test functions, with `a` bounded on `S = Ω ∩ B(x₀, ρ)` and `G` in `Lᵖ(S)`, `p ≥ 2`.
 For the shear `Φ = shearAlong γ ν` and `t ⊆ U' = Φ⁻¹(S)`, the flattened solution `v ∈ H¹(U')` of
@@ -1119,17 +1100,9 @@ theorem exists_flattened_of_shearAlong (hν : ‖ν‖ = 1) (hγ : Differentiabl
       U.isOpen.measurableSet
   have hS : MeasurableSet ((Ω : Set E) ∩ ball x₀ ρ) := U.isOpen.measurableSet
   have hmono : volume.restrict t ≤ volume.restrict U' := Measure.restrict_mono ht le_rfl
-  have htS : t ⊆ shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ) := hU' ▸ ht
-  -- `‖∇v‖ ≤ (1 + K) ‖∇u ∘ Φ‖`, since `‖DΦ‖ ≤ 1 + K`.
-  have hgrad_le : ∀ᵐ y ∂volume.restrict t, ‖W1p.gradient v y‖ ≤
-      (1 + K) * ‖W1p.gradient u (shearAlong γ ν y)‖ := by
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset ht hv_grad] with y hy
-    rw [hy]
-    exact norm_adjoint_fderiv_shearAlong_apply_le hν hγ hK y _
-  have hgv := memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong hγ.continuous.measurable
-    hγν hS htS
+  -- `‖∇v‖_{L²(t)} ≤ (1 + K) ‖∇u‖_{L²(S)}`, since `‖DΦ‖ ≤ 1 + K`.
+  have hgv := memLp_gradient_and_eLpNorm_le_of_shearAlong hν.le hγ hγν hK hS ht (hU' ▸ ht) hv_grad
     ((Lp.memLp (W1p.gradient u)).mono_measure (Measure.restrict_mono inter_subset_left le_rfl))
-    ((Lp.aestronglyMeasurable (W1p.gradient v)).mono_measure hmono) hgrad_le
   obtain ⟨hG'p, hG'⟩ := memLp_pullbackDrift_shearAlong_and_eLpNorm_le hν hγ hγν hK
     (Ω := U) (H := U') hU'.symm hmp hGp
   exact ⟨v, hv_val, hv_grad, hv_eq,
@@ -1139,7 +1112,7 @@ theorem exists_flattened_of_shearAlong (hν : ‖ν‖ = 1) (hγ : Differentiabl
 /-- The radii of the local estimate near a curved boundary portion: for `R = ρ / (4 (1 + K))` and
 `θ = min θ₀ 1 / (4 (1 + K)²)`, the shear by a function with `‖Dγ‖ ≤ K` maps `B(Ψ x₀, 2R)` into
 `B(x₀, ρ / 2)`, and its inverse maps `B(x₀, θρ) ⊆ B(x₀, ρ)` into `B(Ψ x₀, θ₀R)`. -/
-private theorem radii_of_shearAlong (K : ℝ≥0) (θ₀ : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
+theorem radii_of_shearAlong (K : ℝ≥0) (θ₀ : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
     (1 + (K : ℝ)) * (2 * (ρ / (4 * (1 + K)))) = ρ / 2 ∧
       min θ₀ 1 / (4 * (1 + K) ^ 2) * ρ ≤ ρ ∧
       (1 + K) * (min θ₀ 1 / (4 * (1 + K) ^ 2) * ρ) ≤ θ₀ * (ρ / (4 * (1 + K))) := by
@@ -1152,14 +1125,47 @@ private theorem radii_of_shearAlong (K : ℝ≥0) (θ₀ : ℝ) {ρ : ℝ} (hρ 
         exact min_le_left _ _
 
 /-- The arithmetic combining the flat estimate with the changes of norms under the shear. -/
-private theorem le_mul_add_mul_of_le {X Y g g' W V w w' L C₀ c : ℝ≥0∞} (hc : 1 ≤ c)
-    (hX : X ≤ L * Y) (hY : Y ≤ C₀ * (g' + W * w')) (hg : g' ≤ L * g) (hW : W ≤ c * V)
-    (hw : w' ≤ L * w) : X ≤ L ^ 2 * C₀ * c * (g + V * w) := by
-  calc X ≤ L * (C₀ * (c * (L * g) + c * V * (L * w))) := by
-        refine hX.trans (mul_le_mul_right (hY.trans (mul_le_mul_right ?_ _)) _)
-        gcongr
-        exact hg.trans (le_mul_of_one_le_left zero_le hc)
-    _ = L ^ 2 * C₀ * c * (g + V * w) := by ring
+private theorem le_mul_add_add_mul_of_le {X Y g g' z z' W V w w' L C₀ c : ℝ≥0∞} (hL : 1 ≤ L)
+    (hc : 1 ≤ c) (hX : X ≤ L * Y) (hY : Y ≤ C₀ * (g' + z' + W * w')) (hg : g' ≤ L * g)
+    (hz : z' ≤ c * z) (hW : W ≤ c * V) (hw : w' ≤ L * w) :
+    X ≤ L ^ 2 * C₀ * c * (g + z + V * w) := by
+  have hsum : L * g + c * z + c * V * (L * w) ≤ L * c * (g + z + V * w) := by
+    rw [mul_add, mul_add]
+    refine add_le_add (add_le_add ?_ ?_) (le_of_eq (by ring))
+    · calc L * g = L * 1 * g := by rw [mul_one]
+        _ ≤ L * c * g := by gcongr
+    · calc c * z = 1 * c * z := by rw [one_mul]
+        _ ≤ L * c * z := by gcongr
+  calc X ≤ L * (C₀ * (L * g + c * z + c * V * (L * w))) :=
+        hX.trans (mul_le_mul_right (hY.trans (mul_le_mul_right
+          (add_le_add (add_le_add hg hz) (mul_le_mul' hW hw)) _)) _)
+    _ ≤ L * (C₀ * (L * c * (g + z + V * w))) := by gcongr
+    _ = L ^ 2 * C₀ * c * (g + z + V * w) := by ring
+
+/-- **Carrying a flat bound back through the shear.** For `R = ρ / c`, `c ≥ 1`, and `L = 1 + K`:
+if `X ≤ L Y` and `Y ≤ C₀ (g' + R⁻¹ z' + |B(y₀, R)|^(1/p - 1/2) w')` with `g' ≤ L g`, `z' ≤ z` and
+`w' ≤ L w`, then `X ≤ L² C₀ c^(n+1) (g + ρ⁻¹ z + |B(x₀, ρ)|^(1/p - 1/2) w)`. -/
+theorem le_mul_add_add_mul_of_le_ball_div {K c C₀ : ℝ≥0} (hc : 1 ≤ c) {ρ : ℝ}
+    (hρ : 0 < ρ) (x₀ y₀ : E) {p : ℝ≥0∞} {X Y g g' z z' w w' : ℝ≥0∞}
+    (hX : X ≤ ENNReal.ofReal (1 + K) * Y)
+    (hY : Y ≤ C₀ * (g' + ENNReal.ofReal (ρ / c)⁻¹ * z' +
+      volume (ball y₀ (ρ / c)) ^ (p.toReal⁻¹ - 2⁻¹) * w'))
+    (hg : g' ≤ ENNReal.ofReal (1 + K) * g) (hz : z' ≤ z) (hw : w' ≤ ENNReal.ofReal (1 + K) * w) :
+    X ≤ ((1 + K) ^ 2 * C₀ * c ^ (n + 1) : ℝ≥0) *
+      (g + ENNReal.ofReal ρ⁻¹ * z + volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) * w) := by
+  have hW := Measure.addHaar_ball_div_rpow_le volume x₀ y₀ hρ (κ := c) (by exact_mod_cast hc)
+    (e := p.toReal⁻¹ - 2⁻¹) (by linarith [inv_nonneg.2 (ENNReal.toReal_nonneg (a := p))])
+  rw [finrank_euclideanSpace_fin, ENNReal.ofReal_coe_nnreal] at hW
+  have hz' : ENNReal.ofReal (ρ / c)⁻¹ * z' ≤ (c : ℝ≥0∞) ^ (n + 1) * (ENNReal.ofReal ρ⁻¹ * z) := by
+    rw [inv_div, div_eq_mul_inv, ENNReal.ofReal_mul (NNReal.coe_nonneg c),
+      ENNReal.ofReal_coe_nnreal, mul_assoc]
+    exact mul_le_mul' (le_self_pow₀ (by exact_mod_cast hc) n.succ_ne_zero) (mul_le_mul_right hz _)
+  have hL1 : 1 ≤ ENNReal.ofReal (1 + K) := by
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right K.coe_nonneg)
+  refine (le_mul_add_add_mul_of_le hL1 (one_le_pow₀ (by exact_mod_cast hc)) hX hY hg hz' hW
+    hw).trans_eq ?_
+  simp [ENNReal.ofReal_add, ENNReal.ofReal_coe_nnreal]
 
 /-- **Local `W^{1,p}` regularity near a curved boundary portion.** Let `2 < p < ∞`,
 `0 < λ ≤ Λ` and `K ≥ 0`. There are constants `C`, `δ > 0` and `θ > 0`, depending only on `n`, `p`,
@@ -1255,15 +1261,12 @@ theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_graph 
   -- Back to `Ω`, on `B(x₀, θρ)` with `(1 + K) θρ ≤ θ₀R`.
   have hX := eLpNorm_gradient_inter_ball_le_of_shearAlong hν hγd hγν hK (U' := U') rfl hθ1 hθρ
     hv_grad p
-  -- The volume factor of `B(y₀, R)` and the arithmetic.
+  -- `∇u ∈ Lᵖ` since `∇v ∈ Lᵖ` on the flat side; the norms carried back, with the volume factor
+  -- of `B(y₀, R)`.
   have hc₄1 : 1 ≤ c₄ := one_le_mul_of_one_le_of_one_le (by norm_num) le_self_add
-  have hW := Measure.addHaar_ball_div_rpow_le volume x₀ y₀ hρ (κ := c₄) (by exact_mod_cast hc₄1)
-    (e := p.toReal⁻¹ - 2⁻¹) (by linarith [inv_nonneg.2 (ENNReal.toReal_nonneg (a := p))])
-  rw [finrank_euclideanSpace_fin, ENNReal.ofReal_coe_nnreal] at hW
-  -- `∇u ∈ Lᵖ` since `∇v ∈ Lᵖ` on the flat side.
   refine ⟨memLp_iff.2 (hX.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memLp_iff.1 hmem))),
-    (le_mul_add_mul_of_le (one_le_pow₀ (by exact_mod_cast hc₄1)) hX hmain hG' hW hgv₂).trans_eq ?_⟩
-  simp [c₄, ENNReal.ofReal_add, ENNReal.ofReal_coe_nnreal]
+    (le_mul_add_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX (z := 0) (z' := 0)
+      (by rwa [mul_zero, add_zero]) hG' le_rfl hgv₂).trans_eq (by rw [mul_zero, add_zero])⟩
 
 end Local
 

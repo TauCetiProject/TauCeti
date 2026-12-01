@@ -57,10 +57,10 @@ kept on `Φ⁻¹(B(x₀, ρ))`, which contains `U'`, and replaced elsewhere by `
 `DΨ` frozen at `x₀` (`TauCeti.PDE.exists_eqOn_pullbackPrincipal_and_norm_sub_le`). On a ball
 `B(c, r)` this field deviates in mean from `DΨ(x₀) A DΨ(x₀)ᵀ`, for the matrix `A` frozen on
 `B(Φ c, (1 + K) r)`, by a multiple of the tolerance
-(`TauCeti.PDE.exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong`), since `Φ` maps
-`B(c, r)` into `B(Φ c, (1 + K) r)` and preserves volume. Its mean oscillation is therefore small
-below the radius `r₀ / (1 + K)`, which is at least `4R`. The flat estimate on `B(Ψ x₀, R)` then
-applies to `v`, and the norms are carried back by the shear, with `B(x₀, θρ)` mapped into
+(`TauCeti.PDE.uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong`), since
+`Φ` maps `B(c, r)` into `B(Φ c, (1 + K) r)` and preserves volume. Its mean oscillation is therefore
+small below the radius `r₀ / (1 + K)`, which is at least `4R`. The flat estimate on `B(Ψ x₀, R)`
+then applies to `v`, and the norms are carried back by the shear, with `B(x₀, θρ)` mapped into
 `B(Ψ x₀, R / 2)`.
 
 ## Main declarations
@@ -90,49 +90,6 @@ namespace PDE
 variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
-
-/-- The arithmetic combining the flat estimate with the changes of norms under the shear. -/
-private theorem le_mul_add_add_mul_of_le {X Y g g' z z' W V w w' L C₀ c : ℝ≥0∞} (hL : 1 ≤ L)
-    (hc : 1 ≤ c) (hX : X ≤ L * Y) (hY : Y ≤ C₀ * (g' + z' + W * w')) (hg : g' ≤ L * g)
-    (hz : z' ≤ c * z) (hW : W ≤ c * V) (hw : w' ≤ L * w) :
-    X ≤ L ^ 2 * C₀ * c * (g + z + V * w) := by
-  have hsum : L * g + c * z + c * V * (L * w) ≤ L * c * (g + z + V * w) := by
-    rw [mul_add, mul_add]
-    refine add_le_add (add_le_add ?_ ?_) (le_of_eq (by ring))
-    · calc L * g = L * 1 * g := by rw [mul_one]
-        _ ≤ L * c * g := by gcongr
-    · calc c * z = 1 * c * z := by rw [one_mul]
-        _ ≤ L * c * z := by gcongr
-  calc X ≤ L * (C₀ * (L * g + c * z + c * V * (L * w))) :=
-        hX.trans (mul_le_mul_right (hY.trans (mul_le_mul_right
-          (add_le_add (add_le_add hg hz) (mul_le_mul' hW hw)) _)) _)
-    _ ≤ L * (C₀ * (L * c * (g + z + V * w))) := by gcongr
-    _ = L ^ 2 * C₀ * c * (g + z + V * w) := by ring
-
-/-- **Carrying the flat bound back.** For `R = ρ / c`, `c ≥ 1`, and `L = 1 + K`: if `X ≤ L Y` and
-`Y ≤ C₀ (g' + R⁻¹ z' + |B(y₀, R)|^(1/p - 1/2) w')` with `g' ≤ L g`, `z' ≤ z` and `w' ≤ L w`, then
-`X ≤ L² C₀ c^(n+1) (g + ρ⁻¹ z + |B(x₀, ρ)|^(1/p - 1/2) w)`. -/
-private theorem le_mul_add_add_mul_of_le_ball_div {K c C₀ : ℝ≥0} (hc : 1 ≤ c) {ρ : ℝ}
-    (hρ : 0 < ρ) (x₀ y₀ : E) {p : ℝ≥0∞} {X Y g g' z z' w w' : ℝ≥0∞}
-    (hX : X ≤ ENNReal.ofReal (1 + K) * Y)
-    (hY : Y ≤ C₀ * (g' + ENNReal.ofReal (ρ / c)⁻¹ * z' +
-      volume (ball y₀ (ρ / c)) ^ (p.toReal⁻¹ - 2⁻¹) * w'))
-    (hg : g' ≤ ENNReal.ofReal (1 + K) * g) (hz : z' ≤ z) (hw : w' ≤ ENNReal.ofReal (1 + K) * w) :
-    X ≤ ((1 + K) ^ 2 * C₀ * c ^ (n + 1) : ℝ≥0) *
-      (g + ENNReal.ofReal ρ⁻¹ * z + volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) * w) := by
-  have hW := Measure.addHaar_ball_div_rpow_le volume x₀ y₀ hρ (κ := c) (by exact_mod_cast hc)
-    (e := p.toReal⁻¹ - 2⁻¹) (by linarith [inv_nonneg.2 (ENNReal.toReal_nonneg (a := p))])
-  rw [finrank_euclideanSpace_fin, ENNReal.ofReal_coe_nnreal] at hW
-  have hz' : ENNReal.ofReal (ρ / c)⁻¹ * z' ≤ (c : ℝ≥0∞) ^ (n + 1) * (ENNReal.ofReal ρ⁻¹ * z) := by
-    rw [inv_div, div_eq_mul_inv, ENNReal.ofReal_mul (NNReal.coe_nonneg c),
-      ENNReal.ofReal_coe_nnreal, mul_assoc]
-    exact mul_le_mul' (le_self_pow₀ (by exact_mod_cast hc) n.succ_ne_zero) (mul_le_mul_right hz _)
-  have hL1 : 1 ≤ ENNReal.ofReal (1 + K) := by
-    rw [← ENNReal.ofReal_one]
-    exact ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right K.coe_nonneg)
-  refine (le_mul_add_add_mul_of_le hL1 (one_le_pow₀ (by exact_mod_cast hc)) hX hY hg hz' hW
-    hw).trans_eq ?_
-  simp [ENNReal.ofReal_add, ENNReal.ofReal_coe_nnreal]
 
 section Shear
 
@@ -176,8 +133,8 @@ private theorem exists_eqOn_pullbackPrincipal_and_forall_setAverage_le (hν : �
   -- Freeze `a` on the ball about `Φ c` of radius `(1 + K) r ≤ r₀`, which contains `Φ(B(c, r))`.
   obtain ⟨A, hA, havg⟩ := hosc (shearAlong γ ν c) ((1 + K) * r) (by positivity)
     (by rwa [le_div_iff₀ hK1, mul_comm] at hrr₀)
-  obtain ⟨hA', havg'⟩ := exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong hν hγ hγν hK
-    (Ω := univ) (H := univ) (δ := δ) preimage_univ MeasurableSet.univ ha.restrict
+  obtain ⟨hA', havg'⟩ := uniformlyEllipticOn_pullbackPrincipal_and_setAverage_le_of_shearAlong hν
+    hγ hγν hK (Ω := univ) (H := univ) (δ := δ) preimage_univ MeasurableSet.univ ha.restrict
     (fun x _ => hbd x) hbA hr
     (by rw [inter_univ]; linarith [measureReal_nonneg (μ := volume) (s := ball c r)]) hA
     (by rw [inter_univ]; exact havg)
@@ -208,29 +165,11 @@ private theorem memLp_value_gradient_and_eLpNorm_le_of_shearAlong (hν : ‖ν�
     (by
       filter_upwards [ae_restrict_of_ae_restrict_of_subset ht hv_val] with y hy
       rw [hy, one_mul])
-  obtain ⟨hgp', -⟩ := memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong
-    hγ.continuous.measurable hγν hS htS hgp
-    ((Lp.aestronglyMeasurable (W1p.gradient v)).mono_measure htU') (c := 1 + K)
-    (by
-      filter_upwards [ae_restrict_of_ae_restrict_of_subset ht hv_grad] with y hy
-      rw [hy]
-      exact norm_adjoint_fderiv_shearAlong_apply_le hν hγ hK y _)
+  obtain ⟨hgp', -⟩ := memLp_gradient_and_eLpNorm_le_of_shearAlong hν.le hγ hγν hK hS ht htS hv_grad
+    hgp
   exact ⟨hvp', hgp', by simpa using hvn⟩
 
 end Shear
-
-/-- The radii of the flattened estimate: for `R = ρ / (4 (1 + K))`, the ball of radius `2R` is
-mapped by a `(1 + K)`-Lipschitz shear into one of radius `ρ / 2`, the flat estimate is applied
-below the radius `4R = ρ / (1 + K)`, and `θρ = ρ / (8 (1 + K)²) ≤ ρ` is mapped into radius
-`R / 2`. -/
-private theorem radii_of_shearAlong_of_setAverage (K : ℝ≥0) {ρ : ℝ} (hρ : 0 < ρ) :
-    0 < ρ / (4 * (1 + K)) ∧ (1 + (K : ℝ)) * (2 * (ρ / (4 * (1 + K)))) = ρ / 2 ∧
-      4 * (ρ / (4 * (1 + K))) * (1 + K) = ρ ∧ 1 / (8 * (1 + (K : ℝ)) ^ 2) * ρ ≤ ρ ∧
-      (1 + (K : ℝ)) * (1 / (8 * (1 + K) ^ 2) * ρ) = ρ / (4 * (1 + K)) / 2 := by
-  have hK : (0 : ℝ) < 1 + K := by positivity
-  refine ⟨by positivity, by field_simp; ring, by field_simp,
-    mul_le_of_le_one_left hρ.le (div_le_one_of_le₀ (by nlinarith [K.coe_nonneg]) (by positivity)),
-    by field_simp; ring⟩
 
 /-- **The `W^{1,p}` estimate near a curved boundary portion for coefficients of small mean
 oscillation below a radius.** Let `2 < p < ∞`, `0 < λ ≤ Λ` and `K ≥ 0`. There are constants `C`,
@@ -288,16 +227,20 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
   set c₄ : ℝ≥0 := 4 * (1 + K)
   have hc₄ : (c₄ : ℝ) = 4 * (1 + K) := by simp [c₄]
   have hc₄1 : 1 ≤ c₄ := one_le_mul_of_one_le_of_one_le (by norm_num) le_self_add
-  refine ⟨(1 + K) ^ 2 * C₀ * c₄ ^ (n + 1), δ₀ / D, 1 / (8 * (1 + K) ^ 2), div_pos hδ₀ hD,
-    by positivity, ?_⟩
+  refine ⟨(1 + K) ^ 2 * C₀ * c₄ ^ (n + 1), δ₀ / D, min (1 / 2) 1 / (4 * (1 + K) ^ 2),
+    div_pos hδ₀ hD, by positivity, ?_⟩
   intro a r₀ ha hbd hosc Ω ν x₀ γ ρ hν hγd hγν hK hx₀ hρ hρr₀ hΩ hγs u G hu hu0 hvp hgp hGp
   have hK1 : (0 : ℝ) < 1 + K := by positivity
   -- The flat side: `y₀ = Ψ x₀` on the hyperplane `{⟪y, ν⟫ = 0}`, the radius `R = ρ / (4 (1 + K))`,
   -- and `U' = Φ⁻¹(Ω ∩ B(x₀, ρ))`, which is the half-space `H` inside `B(y₀, 2R)`.
   set y₀ := shearAlong (-γ) ν x₀
   set R : ℝ := ρ / c₄
-  obtain ⟨hR, h2R, h4R, hθ1, hθR⟩ := radii_of_shearAlong_of_setAverage K hρ
-  rw [← hc₄] at hR h2R h4R hθR
+  have hR : 0 < R := by positivity
+  have h4R : 4 * R * (1 + K) = ρ := by
+    simp only [R, hc₄]
+    field_simp
+  obtain ⟨h2R, hθ1, hθR⟩ := radii_of_shearAlong K (1 / 2) hρ
+  rw [← hc₄] at h2R hθR
   set U' : Opens E := ⟨shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ),
     (Ω.isOpen.inter isOpen_ball).preimage (differentiable_shearAlong hγd).continuous⟩
   let H : Opens E := ⟨{y | 0 < ⟪y, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
@@ -332,7 +275,7 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
       h2R.le hχ hχc hχs) hvp' hgp' hG'p
   -- Back to `Ω`, on `B(x₀, θρ)` with `(1 + K) θρ = R / 2`.
   have hX := eLpNorm_gradient_inter_ball_le_of_shearAlong hν hγd hγν hK (U' := U') rfl
-    (r := 1 / (8 * (1 + K) ^ 2) * ρ) (s := R / 2) hθ1 hθR.le hv_grad p
+    (s := R / 2) hθ1 (hθR.trans_eq (by rw [one_div, inv_mul_eq_div])) hv_grad p
   -- The norms carried back, with the volume factor of `B(y₀, R)`.
   exact le_mul_add_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX hmain hG' hvn hgv₂
 
