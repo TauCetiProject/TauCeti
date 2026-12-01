@@ -38,8 +38,8 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 * `Subring.exists_notMem_and_inv_notMem_of_not_isUnit`: if neither `b` nor `1 - b` is a unit in a
   subring `S` of a field `K`, then `t = 1 - b⁻¹` satisfies `t ∉ S`, `t⁻¹ ∉ S`, and
   `b * (1 - t) = 1`.
-* `Subring.exists_inclusion_eq_and_inclusion_eq`: if `S₁ ⊓ S₂ ≤ S`, a pair in `S₁ × S₂` agreeing
-  in `T` lifts to `S`.
+* `Subring.exists_inclusion_eq_and_inclusion_eq`: if `S₁ ⊓ S₂ ≤ S`, a pair in `S₁ × S₂` whose
+  components agree in `K` lifts to `S`.
 * `Subring.map_equiv_eq_of_le_comap`: a ring equivalence `e` maps `S` onto `S'` when `e(S) ⊆ S'`
   and `e⁻¹(S') ⊆ S`.
 * `Subring.coe_algebraMap_algebraOfMem`, `Subring.coe_smul_algebraOfMem`: the algebra map and
