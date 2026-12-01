@@ -172,7 +172,7 @@ theorem cyclicallyReducedCount_two : G.cyclicallyReducedCount 2 = 0 := by
   exact Nat.card_of_isEmpty
 
 /-- The number `P_m` of primitive cyclically reduced sequences of length `m`: those fixed by no
-nontrivial rotation. It equals `m` times the number of prime cycles of length `m`. -/
+nontrivial rotation. For `0 < m`, it equals `m` times the number of prime cycles of length `m`. -/
 noncomputable def primitiveCount (m : ℕ) : ℕ :=
   Nat.card {a : Fin m → V // G.IsCyclicallyReduced m a ∧
     ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a}
@@ -205,61 +205,69 @@ theorem primitiveCount_two : G.primitiveCount 2 = 0 := by
   exact Nat.card_of_isEmpty
 
 /-- The equivalence relation of cyclic rotation on primitive cyclically reduced sequences of
-length `m`. -/
+positive length `m`. -/
 private def primeCycleSetoid (m : ℕ) :
-    Setoid {a : Fin m → V // G.IsCyclicallyReduced m a ∧
+    Setoid {a : Fin m → V // 0 < m ∧ G.IsCyclicallyReduced m a ∧
       ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a} where
   r a b := ∃ k, a.val ∘ (finRotate m)^[k] = b.val
   iseqv :=
     { refl a := ⟨0, rfl⟩
       symm := by
         rintro a b ⟨k, hk⟩
-        cases m with
-        | zero => exact ⟨0, Subsingleton.elim _ _⟩
-        | succ m =>
-          have hself : (finRotate (m + 1))^[m + 1] = id := by
-            ext i
-            have hcyc : (finRotate (m + 1))^[m] i = i + Fin.last m := by
-              simpa [finCycle_apply] using
-                (congrFun (finCycle_eq_finRotate_iterate (k := Fin.last m)) i).symm
-            have hlast : Fin.last m + (1 : Fin (m + 1)) = 0 := by ext; simp [Fin.add_def]
-            rw [Function.iterate_succ_apply', hcyc, finRotate_apply, add_assoc, hlast, add_zero,
-              id_eq]
-          refine ⟨(m + 1) - k % (m + 1), ?_⟩
+        obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero a.property.1.ne'
+        have hself : (finRotate (m + 1))^[m + 1] = id := by
           ext i
-          rw [← hk, Function.comp_apply, Function.comp_apply, ← Function.iterate_add_apply]
-          have hdiv := Nat.div_add_mod k (m + 1)
-          have hmod := Nat.mod_lt k (Nat.succ_pos m)
-          rw [Nat.succ_eq_add_one] at hmod
-          have hsum : k + ((m + 1) - k % (m + 1)) = (k / (m + 1) + 1) * (m + 1) := by
-            rw [add_mul, one_mul, mul_comm (k / (m + 1))]
-            omega
-          rw [hsum, mul_comm _ (m + 1), Function.iterate_mul, hself, Function.iterate_id, id_eq]
+          have hcyc : (finRotate (m + 1))^[m] i = i + Fin.last m := by
+            simpa [finCycle_apply] using
+              (congrFun (finCycle_eq_finRotate_iterate (k := Fin.last m)) i).symm
+          have hlast : Fin.last m + (1 : Fin (m + 1)) = 0 := by ext; simp [Fin.add_def]
+          rw [Function.iterate_succ_apply', hcyc, finRotate_apply, add_assoc, hlast, add_zero,
+            id_eq]
+        refine ⟨(m + 1) - k % (m + 1), ?_⟩
+        ext i
+        rw [← hk, Function.comp_apply, Function.comp_apply, ← Function.iterate_add_apply]
+        have hdiv := Nat.div_add_mod k (m + 1)
+        have hmod := Nat.mod_lt k (Nat.succ_pos m)
+        rw [Nat.succ_eq_add_one] at hmod
+        have hsum : k + ((m + 1) - k % (m + 1)) = (k / (m + 1) + 1) * (m + 1) := by
+          rw [add_mul, one_mul, mul_comm (k / (m + 1))]
+          omega
+        rw [hsum, mul_comm _ (m + 1), Function.iterate_mul, hself, Function.iterate_id, id_eq]
       trans := by
         rintro a b c ⟨k₁, hk₁⟩ ⟨k₂, hk₂⟩
         refine ⟨k₁ + k₂, ?_⟩
         rw [← hk₂, ← hk₁, Function.comp_assoc, Function.iterate_add] }
 
 /-- A *prime cycle* of length `m` in `G`: a rotation class of primitive cyclically reduced
-sequences of length `m`. -/
+sequences of positive length `m`. -/
 def PrimeCycle (m : ℕ) : Type _ :=
   Quotient (primeCycleSetoid G m)
 
-/-- The prime cycle represented by a primitive cyclically reduced sequence. -/
-def PrimeCycle.mk {m : ℕ}
+/-- The prime cycle represented by a primitive cyclically reduced sequence of positive length
+`0 < m`. -/
+def PrimeCycle.mk {m : ℕ} (hm : 0 < m)
     (a : {a : Fin m → V // G.IsCyclicallyReduced m a ∧
       ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a}) : G.PrimeCycle m :=
-  Quotient.mk (primeCycleSetoid G m) a
+  Quotient.mk (primeCycleSetoid G m) ⟨a.val, hm, a.property⟩
+
+instance : IsEmpty (G.PrimeCycle 0) :=
+  ⟨fun c => Quotient.inductionOn c fun a => (Nat.lt_irrefl 0) a.property.1⟩
+
+theorem card_primeCycle_zero : Nat.card (G.PrimeCycle 0) = 0 :=
+  Nat.card_of_isEmpty
 
 @[simp]
-theorem PrimeCycle.mk_eq_mk_iff {m : ℕ}
+theorem PrimeCycle.mk_eq_mk_iff {m : ℕ} (hm : 0 < m)
     (a b : {a : Fin m → V // G.IsCyclicallyReduced m a ∧
       ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a}) :
-    PrimeCycle.mk G a = PrimeCycle.mk G b ↔ ∃ k, a.val ∘ (finRotate m)^[k] = b.val :=
+    PrimeCycle.mk G hm a = PrimeCycle.mk G hm b ↔ ∃ k, a.val ∘ (finRotate m)^[k] = b.val :=
   Quotient.eq
 
-theorem PrimeCycle.mk_surjective {m : ℕ} : Function.Surjective (PrimeCycle.mk G (m := m)) :=
-  Quotient.mk_surjective
+theorem PrimeCycle.mk_surjective {m : ℕ} (hm : 0 < m) :
+    Function.Surjective (PrimeCycle.mk G hm) := by
+  intro c
+  obtain ⟨a, rfl⟩ := Quotient.exists_rep c
+  exact ⟨⟨a.val, a.property.2⟩, rfl⟩
 
 /-! ### Bijection with closed non-backtracking walks -/
 
@@ -436,163 +444,12 @@ noncomputable def cyclicallyReducedEquivNonBacktrackingCycle {m : ℕ} (hm : 0 <
       have hk' : k < m := by rw [p.length_darts, hp] at hk₂; exact hk₂
       exact Dart.ext _ _ (Prod.ext rfl (getVert_eq_of_closed_walk hp ⟨k, hk'⟩))
 
-variable {G}
-
-private theorem nonBacktrackingDartAdj_of_nonBacktrackingDartSeq {m : ℕ} (hm : 0 < m)
-    {d₀ : G.Dart} {s : G.NonBacktrackingDartSeq m d₀ d₀} (i : Fin m) :
-    G.NonBacktrackingDartAdj
-      ((d₀ :: s.val)[i.val]'(by simp [s.property.1]))
-      ((d₀ :: s.val)[(finRotate m i).val]'(by simp [s.property.1])) := by
-  rcases s with ⟨l, hl, hc, hb⟩
-  by_cases hlt : i.val + 1 < m
-  · obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-    have hrot : finRotate m'.succ i = ⟨i.val + 1, hlt⟩ := finRotate_of_lt (by omega)
-    simp only [hrot]
-    exact (List.isChain_iff_getElem.mp hc) i.val (by simp [hl]; omega)
-  · obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-    have hi : i = Fin.last m' := Fin.ext (by rw [Fin.val_last]; omega)
-    have hstep := (List.isChain_iff_getElem.mp hc) m' (by simp [hl])
-    have hlast : (d₀ :: l)[m'.succ]'(by simp [hl]) = (d₀ :: l)[0]'(by simp) := by
-      have hg : (d₀ :: l)[(d₀ :: l).length - 1] = d₀ := by
-        rw [← List.getLast_eq_getElem]
-        exact hb
-      simpa [hl] using hg
-    simpa [hi, finRotate_last, hlast] using hstep
-
-private def dartSeqOfCyclicallyReduced {m : ℕ} (hm : 0 < m)
-    (a : {a : Fin m → V // G.IsCyclicallyReduced m a}) :
-    Σ d : G.Dart, G.NonBacktrackingDartSeq m d d :=
-  let dartAt (i : Fin m) : G.Dart := ⟨(a.val i, a.val (finRotate m i)), a.property.adj i⟩
-  let d₀ : G.Dart := dartAt ⟨0, hm⟩
-  let l : List G.Dart := List.ofFn fun i : Fin m => dartAt (finRotate m i)
-  have hself : (finRotate m)^[m] = id := by
-    obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-    ext i
-    have hcyc : (finRotate m'.succ)^[m'] i = i + Fin.last m' := by
-      simpa [finCycle_apply] using
-        (congrFun (finCycle_eq_finRotate_iterate (k := Fin.last m')) i).symm
-    have hlast : Fin.last m' + (1 : Fin m'.succ) = 0 := by ext; simp [Fin.add_def]
-    rw [Function.iterate_succ_apply', hcyc, finRotate_apply, add_assoc, hlast, add_zero, id_eq]
-  have hnth (k : ℕ) (hk : k < m + 1) :
-      (d₀ :: l)[k]'(by simp [l]; omega) = dartAt ((finRotate m)^[k] ⟨0, hm⟩) := by
-    cases k with
-    | zero => rfl
-    | succ j =>
-      have : NeZero m := ⟨hm.ne'⟩
-      have hj : j < m := Nat.lt_of_succ_lt_succ hk
-      have hrot : (finRotate m)^[j] ⟨0, hm⟩ = ⟨j, hj⟩ := by
-        have hcyc := congrFun (finCycle_eq_finRotate_iterate (k := (⟨j, hj⟩ : Fin m))) ⟨0, hm⟩
-        simpa [finCycle_apply] using hcyc.symm
-      rw [List.getElem_cons_succ, List.getElem_ofFn, Function.iterate_succ_apply', hrot]
-  have hc : (d₀ :: l).IsChain G.NonBacktrackingDartAdj := by
-    rw [List.isChain_iff_getElem]
-    intro k hk
-    simp only [List.length_cons, List.length_ofFn, l] at hk
-    rw [hnth k (by omega), hnth (k + 1) (by omega), Function.iterate_succ_apply']
-    exact ⟨rfl, fun heq => a.property.ne_two_step _ (congrArg (·.snd) heq).symm⟩
-  have hb : (d₀ :: l).getLast (List.cons_ne_nil d₀ l) = d₀ := by
-    rw [List.getLast_eq_getElem]
-    simp only [List.length_cons, List.length_ofFn, Nat.add_sub_cancel, l]
-    rw [hnth m (Nat.lt_succ_self m), hself, id_eq]
-  ⟨d₀, l, List.length_ofFn, hc, hb⟩
-
-private def cyclicallyReducedOfDartSeq {m : ℕ} (hm : 0 < m)
-    (s : Σ d : G.Dart, G.NonBacktrackingDartSeq m d d) :
-    {a : Fin m → V // G.IsCyclicallyReduced m a} :=
-  ⟨fun i => ((s.fst :: s.snd.val)[i.val]'(by simp [s.snd.property.1])).fst, by
-    intro i
-    have hadj := nonBacktrackingDartAdj_of_nonBacktrackingDartSeq hm (s := s.snd) i
-    have hsnd := nonBacktrackingDartAdj_of_nonBacktrackingDartSeq hm (s := s.snd) (finRotate m i)
-    refine ⟨?_, fun heq => ?_⟩
-    · dsimp only
-      rw [← hadj.1]
-      exact ((s.fst :: s.snd.val)[i.val]'(by simp [s.snd.property.1])).adj
-    · apply hadj.2
-      apply Dart.ext
-      exact Prod.ext hadj.1.symm (hsnd.1.trans heq.symm)⟩
-
-private theorem cyclicallyReducedOfDartSeq_dartSeqOfCyclicallyReduced {m : ℕ} (hm : 0 < m)
-    (a : {a : Fin m → V // G.IsCyclicallyReduced m a}) :
-    cyclicallyReducedOfDartSeq hm (dartSeqOfCyclicallyReduced hm a) = a := by
-  ext i
-  rcases i with ⟨_ | j, hj⟩
-  · rfl
-  · have : NeZero m := ⟨hm.ne'⟩
-    have hji : (finRotate m)^[j + 1] ⟨0, hm⟩ = ⟨j + 1, hj⟩ := by
-      have hcyc := congrFun (finCycle_eq_finRotate_iterate (k := (⟨j + 1, hj⟩ : Fin m))) ⟨0, hm⟩
-      simpa [finCycle_apply] using hcyc.symm
-    have hcyc : (finRotate m)^[j] ⟨0, hm⟩ = ⟨j, by omega⟩ := by
-      have h := congrFun (finCycle_eq_finRotate_iterate (k := (⟨j, by omega⟩ : Fin m))) ⟨0, hm⟩
-      simpa [finCycle_apply] using h.symm
-    have hrot : finRotate m ⟨j, by omega⟩ = ⟨j + 1, hj⟩ := by
-      rw [← hji, Function.iterate_succ_apply', hcyc]
-    simp only [cyclicallyReducedOfDartSeq, dartSeqOfCyclicallyReduced,
-      List.getElem_cons_succ, List.getElem_ofFn, hrot]
-
-private theorem dartSeqOfCyclicallyReduced_cyclicallyReducedOfDartSeq {m : ℕ} (hm : 0 < m)
-    (s : Σ d : G.Dart, G.NonBacktrackingDartSeq m d d) :
-    dartSeqOfCyclicallyReduced hm (cyclicallyReducedOfDartSeq hm s) = s := by
-  rcases s with ⟨d₀, l, hl, hc, hb⟩
-  have h_at (k : Fin m) :
-      ((d₀ :: l)[k.val]'(by simp [hl])).snd =
-        ((d₀ :: l)[(finRotate m k).val]'(by simp [hl])).fst :=
-    (nonBacktrackingDartAdj_of_nonBacktrackingDartSeq hm (s := ⟨l, hl, hc, hb⟩) k).1
-  have hd₀ : d₀ = ⟨((d₀ :: l)[0].fst,
-      ((d₀ :: l)[(finRotate m ⟨0, hm⟩).val]'(by simp [hl])).fst),
-      by rw [← h_at ⟨0, hm⟩]; exact d₀.adj⟩ :=
-    Dart.ext _ _ (Prod.ext rfl (h_at ⟨0, hm⟩))
-  have heq_sigma : ∀ {d₁ d₂ : G.Dart}, d₁ = d₂ →
-      ∀ (x : G.NonBacktrackingDartSeq m d₁ d₁) (y : G.NonBacktrackingDartSeq m d₂ d₂),
-      x.val = y.val → (⟨d₁, x⟩ : Σ d : G.Dart, G.NonBacktrackingDartSeq m d d) = ⟨d₂, y⟩ := by
-    rintro d₁ d₂ rfl x y hxy
-    exact congrArg (Sigma.mk d₁) (Subtype.ext hxy)
-  refine heq_sigma hd₀.symm _ _ (List.ext_getElem (by simp [hl]) fun k hk₁ hk₂ => ?_)
-  simp only [cyclicallyReducedOfDartSeq, List.getElem_ofFn]
-  have hk_lt : k < m := by rw [hl] at hk₂; exact hk₂
-  have hget : l[k]'hk₂ = (d₀ :: l)[k + 1]'(by rw [List.length_cons, hl]; omega) := rfl
-  have hrot : (d₀ :: l)[(finRotate m ⟨k, hk_lt⟩).val]'(by simp [hl]) =
-      (d₀ :: l)[k + 1]'(by rw [List.length_cons, hl]; omega) := by
-    by_cases hlt : k + 1 < m
-    · obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-      simp [finRotate_of_lt (by omega : k < m')]
-    · obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
-      have hkm : k = m' := by omega
-      have hlast : (d₀ :: l)[m'.succ]'(by rw [List.length_cons, hl]; exact Nat.lt_succ_self _) =
-          (d₀ :: l)[0]'(by simp) := by
-        have hg : (d₀ :: l)[(d₀ :: l).length - 1] = d₀ := by
-          rw [← List.getLast_eq_getElem]
-          exact hb
-        simpa [hl] using hg
-      have hrot_last : finRotate m'.succ ⟨k, hk_lt⟩ = 0 := by
-        have : (⟨k, hk_lt⟩ : Fin m'.succ) = Fin.last m' := Fin.ext hkm
-        rw [this, finRotate_last]
-      simp only [hrot_last, Fin.val_zero]
-      simpa [hkm] using hlast.symm
-  rw [hget, ← hrot]
-  exact Dart.ext _ _ (Prod.ext rfl (h_at (finRotate m ⟨k, hk_lt⟩)).symm)
-
-private def cyclicallyReducedEquivNonBacktrackingDartSeq {m : ℕ} (hm : 0 < m) :
-    {a : Fin m → V // G.IsCyclicallyReduced m a} ≃
-      Σ d : G.Dart, G.NonBacktrackingDartSeq m d d where
-  toFun := dartSeqOfCyclicallyReduced hm
-  invFun := cyclicallyReducedOfDartSeq hm
-  left_inv := cyclicallyReducedOfDartSeq_dartSeqOfCyclicallyReduced hm
-  right_inv := dartSeqOfCyclicallyReduced_cyclicallyReducedOfDartSeq hm
-
-variable (G)
-
-/-- For `m ≥ 1` on a finite vertex type, the number of cyclically reduced sequences of length `m`
-equals the number `N_m` of closed non-backtracking walks of length `m`
-(`SimpleGraph.closedNonBacktrackingCount`). -/
-theorem cyclicallyReducedCount_eq [Finite V] {m : ℕ} (hm : 0 < m) :
+/-- For `m ≥ 1`, the number of cyclically reduced sequences of length `m` equals the number `N_m`
+of closed non-backtracking walks of length `m` (`SimpleGraph.closedNonBacktrackingCount`). -/
+theorem cyclicallyReducedCount_eq {m : ℕ} (hm : 0 < m) :
     G.cyclicallyReducedCount m = G.closedNonBacktrackingCount m := by
-  classical
-  have : Fintype V := Fintype.ofFinite V
-  have htr := G.trace_hashimotoMatrix_pow (R := ℕ) hm.ne'
-  rw [Nat.cast_id] at htr
-  rw [cyclicallyReducedCount_def, Nat.card_congr (cyclicallyReducedEquivNonBacktrackingDartSeq hm),
-    Nat.card_sigma, ← htr, Matrix.trace]
-  simp_rw [Matrix.diag_apply, hashimotoMatrix_pow_apply, Nat.cast_id]
+  rw [cyclicallyReducedCount_def, closedNonBacktrackingCount_def]
+  exact Nat.card_congr (G.cyclicallyReducedEquivNonBacktrackingCycle hm)
 
 /-- For `m ≠ 0`, the trace of `B ^ m` equals the number of cyclically reduced sequences of
 length `m`. -/
@@ -836,17 +693,18 @@ private theorem isCyclicallyReduced_primitive_comp_finRotate_iterate {m : ℕ} (
 
 private theorem card_primeCycle_fiber {m : ℕ} (hm : 0 < m) (c : G.PrimeCycle m) :
     Nat.card {x : {a : Fin m → V // G.IsCyclicallyReduced m a ∧
-      ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a} // PrimeCycle.mk G x = c} = m := by
+      ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a} // PrimeCycle.mk G hm x = c} = m := by
   let S := {a : Fin m → V // G.IsCyclicallyReduced m a ∧
     ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a}
   let rot (x : Fin m → V) : Fin m → V := x ∘ finRotate m
-  let a₀ : S := Quotient.out c
-  have ha₀ : PrimeCycle.mk G a₀ = c := Quotient.out_eq c
+  let q := Quotient.out c
+  let a₀ : S := ⟨q.val, q.property.2⟩
+  have ha₀ : PrimeCycle.mk G hm a₀ = c := Quotient.out_eq c
   have hper_a₀ : Function.IsPeriodicPt rot m a₀.val :=
     isCyclicallyReduced_isPeriodicPt_length ⟨a₀.val, a₀.property.1⟩
   have hmin_a₀ : Function.minimalPeriod rot a₀.val = m :=
     isCyclicallyReduced_minimalPeriod_eq hm a₀
-  let φ : Fin m → {x : S // PrimeCycle.mk G x = c} := fun k =>
+  let φ : Fin m → {x : S // PrimeCycle.mk G hm x = c} := fun k =>
     ⟨⟨a₀.val ∘ (finRotate m)^[k.val], a₀.property.1.comp_finRotate_iterate k.val,
       isCyclicallyReduced_primitive_comp_finRotate_iterate G hm a₀ k.val⟩,
       (Quotient.sound ((primeCycleSetoid G m).symm ⟨k.val, rfl⟩)).trans ha₀⟩
@@ -861,7 +719,7 @@ private theorem card_primeCycle_fiber {m : ℕ} (hm : 0 < m) (c : G.PrimeCycle m
       have hk₂ : k₂.val < Function.minimalPeriod rot a₀.val := by rw [hmin_a₀]; exact k₂.isLt
       exact Fin.ext ((Function.iterate_eq_iterate_iff_of_lt_minimalPeriod hk₁ hk₂).mp heq)
     · rintro ⟨x, hx⟩
-      obtain ⟨k, hk⟩ := (PrimeCycle.mk_eq_mk_iff G a₀ x).mp (ha₀.trans hx.symm)
+      obtain ⟨k, hk⟩ := (PrimeCycle.mk_eq_mk_iff G hm a₀ x).mp (ha₀.trans hx.symm)
       refine ⟨⟨k % m, Nat.mod_lt k hm⟩, Subtype.ext (Subtype.ext ?_)⟩
       have hrot_mod : a₀.val ∘ (finRotate m)^[k % m] = a₀.val ∘ (finRotate m)^[k] := by
         rw [← isCyclicallyReduced_rot_iterate _ ⟨a₀.val, a₀.property.1⟩,
@@ -878,16 +736,17 @@ theorem primitiveCount_eq_mul_card_primeCycle {m : ℕ} (hm : 0 < m) :
     ∀ d, 0 < d → d < m → a ∘ (finRotate m)^[d] ≠ a}
   by_cases hfin : Finite (G.PrimeCycle m)
   · have : Fintype (G.PrimeCycle m) := Fintype.ofFinite _
-    have (c : G.PrimeCycle m) : Finite {x : S // PrimeCycle.mk G x = c} :=
+    have (c : G.PrimeCycle m) : Finite {x : S // PrimeCycle.mk G hm x = c} :=
       Nat.finite_of_card_ne_zero (by rw [card_primeCycle_fiber G hm c]; exact hm.ne')
-    have : Finite S := Finite.of_equiv _ (Equiv.sigmaFiberEquiv (PrimeCycle.mk G))
-    have hcard : Nat.card S = ∑ c : G.PrimeCycle m, Nat.card {x : S // PrimeCycle.mk G x = c} := by
+    have : Finite S := Finite.of_equiv _ (Equiv.sigmaFiberEquiv (PrimeCycle.mk G hm))
+    have hcard : Nat.card S =
+        ∑ c : G.PrimeCycle m, Nat.card {x : S // PrimeCycle.mk G hm x = c} := by
       rw [← Nat.card_sigma]
-      exact Nat.card_congr (Equiv.sigmaFiberEquiv (PrimeCycle.mk G)).symm
+      exact Nat.card_congr (Equiv.sigmaFiberEquiv (PrimeCycle.mk G hm)).symm
     rw [primitiveCount_def, hcard, Finset.sum_congr rfl fun c _ => card_primeCycle_fiber G hm c,
       Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card, mul_comm]
   · have : Infinite (G.PrimeCycle m) := not_finite_iff_infinite.mp hfin
-    have : Infinite S := Infinite.of_surjective _ (PrimeCycle.mk_surjective G)
+    have : Infinite S := Infinite.of_surjective _ (PrimeCycle.mk_surjective G hm)
     rw [primitiveCount_def, Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, mul_zero]
 
 /-- The number of prime cycles of length `m ≥ 1` is `P_m / m`. -/
@@ -958,8 +817,8 @@ theorem IsAcyclic.primitiveCount_eq_zero (hG : G.IsAcyclic) {m : ℕ} (hm : 0 < 
   rw [primitiveCount_def]
   exact Nat.card_of_isEmpty
 
-/-- The Ihara zeta function of an acyclic finite graph is `1`. -/
-theorem IsAcyclic.iharaZeta_eq_one [Finite V] (hG : G.IsAcyclic) : G.iharaZeta = 1 := by
+/-- The Ihara zeta function of an acyclic graph is `1`. -/
+theorem IsAcyclic.iharaZeta_eq_one (hG : G.IsAcyclic) : G.iharaZeta = 1 := by
   rw [iharaZeta_def]
   have hmk : (PowerSeries.mk fun m ↦ (G.closedNonBacktrackingCount m : ℚ) / m) = 0 := by
     ext m
@@ -1070,7 +929,7 @@ theorem trunc_iharaZeta (M : ℕ) :
     trunc_logOf_iharaZeta_eq G M, coeff_trunc_comp_trunc (exp ℚ) (constantCoeff_logOf hP0) hk hk]
 
 /-- Modulo `u ^ (M + 1)`, the Ihara zeta function equals the Euler product over the prime cycles
-of length at most `M`. -/
+of positive length at most `M` (`1 ≤ d ≤ M`). -/
 theorem trunc_iharaZeta_eq_prod_primeCycle (M : ℕ) :
     PowerSeries.trunc (M + 1) G.iharaZeta =
       PowerSeries.trunc (M + 1) (∏ d ∈ Finset.Icc 1 M,
