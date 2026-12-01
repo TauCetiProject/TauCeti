@@ -72,15 +72,6 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-omit [FiniteDimensional ℝ V] in
-/-- The pre-glued pair of pants is the pre-glued map of the positive end chart. -/
-private theorem preglueEnd_eq_preglueEndChart (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V)
-    (R : ℝ) :
-    preglueEnd q x u v R = preglueEndChart (positiveEndChart q)
-      (fun z ↦ (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re,
-        q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)) x u v R :=
-  funext fun z ↦ by rw [preglueEnd_def, preglueEndChart_def]
-
 /-- The formal adjoint along the pre-glued pair of pants, for the pair-of-pants data, on a `C²`
 covector field supported beyond the height `R₁` of the end `q`, is continuous when `J` is `C¹` on
 `S × V`, `u` is `C²` there and `x`, `v` are `C²` and of period one. -/

@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 
-import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.Adjoint
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
@@ -81,14 +80,6 @@ namespace TauCeti.Floer.PSSPlane
 open SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-omit [FiniteDimensional ℝ V] in
-/-- The pre-glued plane is the pre-glued map of the end lift of the positive plane. -/
-private theorem preglueEnd_eq_preglueEndChart (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) :
-    preglueEnd x u v R = preglueEndChart (realChart positive.cylindricalEndLift)
-      (fun z ↦ ((positive.endCoord (Complex.equivRealProdCLM.symm z)).re,
-        (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)) x u v R :=
-  funext fun z ↦ by rw [preglueEnd_def, preglueEndChart_def]
 
 /-- On covector fields supported in the part `‖w‖ > exp (2π (R / 2))` of the plane, for `R ≥ 1`
 and `R / 2 > r`, the formal adjoint along the pre-glued plane is continuous: there `J` is the `C²`

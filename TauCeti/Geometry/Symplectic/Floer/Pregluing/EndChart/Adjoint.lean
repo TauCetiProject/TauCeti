@@ -205,19 +205,6 @@ private theorem floerLinearizationAdjoint_preglueEndChart_comp (ω : SymplecticF
 
 /-! ### The change of coordinates along the pre-glued map -/
 
-/-- Inverting `a - b J`, as for the complex derivative `a + i b` of a holomorphic chart:
-`|b| ‖v‖ ≤ (1 + ‖J‖) ‖a v - b J v‖`, since `|b| ≤ √(a² + b²)`. -/
-private theorem abs_mul_norm_le_mul_norm_smul_sub_smul (a b : ℝ) (J : AlmostComplexStructure V)
-    (v : V) :
-    |b| * ‖v‖ ≤ (1 + ‖J.toLinearMap.toContinuousLinearMap‖) * ‖a • v - b • J v‖ := by
-  rcases eq_or_lt_of_le (add_nonneg (sq_nonneg a) (sq_nonneg b)) with h | hpos
-  · -- A vanishing derivative leaves nothing to invert.
-    have hb : b = 0 := pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith [sq_nonneg a, sq_nonneg b])
-    rw [hb, abs_zero, zero_mul]
-    positivity
-  · exact (mul_le_mul_of_nonneg_right (Real.abs_le_sqrt (by nlinarith)) (norm_nonneg v)).trans
-      (J.mul_norm_le_mul_norm_smul_sub_smul (Real.sq_sqrt hpos.le).symm (Real.sqrt_pos.2 hpos) v)
-
 /-- **The defect of the change of coordinates.** Far out on the end, beyond the height `R₁` where
 `J` is the end structure `J_e(t)` and the pulled-back perturbation is `H_e(t) dt`, the formal
 adjoint of the end data along `w ∘ ψ` on `η' = η (ψ ·) ∘ (a + b J)` is at most the Jacobian of `ψ`
@@ -257,7 +244,7 @@ private theorem norm_floerLinearizationAdjoint_covectorPullback_le (ω : Symplec
   -- `|b| ‖F‖` is controlled by the Floer operator in the chart.
   have hbF : |b| * ‖F‖ ≤ (1 + B) *
       ‖(fderiv ℝ ψ ζ stdComplexLineReal).1 • F - b • J (ψ ζ) (w (ψ ζ)) F‖ :=
-    (abs_mul_norm_le_mul_norm_smul_sub_smul _ b _ F).trans (by gcongr)
+    (AlmostComplexStructure.abs_mul_norm_le_mul_norm_smul_sub_smul _ _ b F).trans (by gcongr)
   have hM₀ : 0 ≤ M := (norm_nonneg _).trans hM
   refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
   · have hdet : 0 ≤ (fderiv ℝ ψ ζ).det := by
