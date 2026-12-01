@@ -36,14 +36,6 @@ public section
 
 namespace TauCeti
 
-private theorem add_one_sub_mul_pos {x s : ℝ} (hx : 0 < x) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    0 < x + (1 - x) * s := by
-  rcases hs.1.eq_or_lt with rfl | hs0
-  · simpa using hx
-  · have hsum : x + (1 - x) * s = s + x * (1 - s) := by ring
-    rw [hsum]
-    linarith [mul_nonneg hx.le (sub_nonneg.mpr hs.2)]
-
 /-- For every `a : ℝ` and `x ∈ (0, 1)`, substituting `w = (1 - x) s / (x + (1 - x) s)` on `[0, 1]`
 equates the totalized interval integrals
 `(1 - x) ^ a * ∫ s in (0 : ℝ)..1, s ^ (a - 1) * (x + (1 - x) * s) ^ (-a) =`

@@ -19,6 +19,8 @@ and the zero-balanced hypergeometric connection formula.
 
 ## Main declarations
 
+* `TauCeti.add_one_sub_mul_pos`: positivity of the Euler-kernel denominator `x + (1 - x) * s`
+  for `0 < x` and `s ∈ [0, 1]`.
 * `TauCeti.intervalIntegrable_rpow_mul_add_mul_rpow`,
   `TauCeti.intervalIntegrable_one_sub_rpow_mul_rpow_mul_add_mul_rpow`, and
   `TauCeti.intervalIntegrable_one_sub_rpow_sub_one_mul_rpow_mul_add_mul_rpow`: interval
@@ -31,7 +33,8 @@ public section
 
 namespace TauCeti
 
-private theorem add_one_sub_mul_pos {x s : ℝ} (hx : 0 < x) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+/-- For `0 < x` and `s ∈ [0, 1]`, the Euler-kernel denominator `x + (1 - x) * s` is positive. -/
+theorem add_one_sub_mul_pos {x s : ℝ} (hx : 0 < x) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
     0 < x + (1 - x) * s := by
   rcases hs.1.eq_or_lt with rfl | hs0
   · simpa using hx
