@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving
 public import Mathlib.CategoryTheory.Products.Basic
 
@@ -38,51 +39,6 @@ vertices, corresponding to that many repetitions of the left-right loop.
 public section
 
 open CategoryTheory Simplicial
-
-namespace SimplexCategory
-
-/-- The inclusion of the first ordinal into their endpoint gluing. -/
-def gluingInl (X : SimplexCategory) (Y : SimplexCategory) :
-    X ⟶ ⦋X.len + Y.len⦌ :=
-  Hom.mk ⟨fun i ↦ ⟨i.val, by dsimp; omega⟩, fun _ _ h ↦ h⟩
-
-/-- The inclusion of the second ordinal into their endpoint gluing. -/
-def gluingInr (X : SimplexCategory) (Y : SimplexCategory) :
-    Y ⟶ ⦋X.len + Y.len⦌ :=
-  Hom.mk ⟨fun i ↦ ⟨X.len + i.val, by dsimp; omega⟩, fun _ _ h ↦ Nat.add_le_add_left h _⟩
-
-@[simp]
-theorem gluingInl_apply (X : SimplexCategory) (Y : SimplexCategory) (i : Fin (X.len + 1)) :
-    (gluingInl X Y).toOrderHom i = ⟨i.val, by dsimp; omega⟩ := (rfl)
-
-@[simp]
-theorem gluingInr_apply (X : SimplexCategory) (Y : SimplexCategory) (i : Fin (Y.len + 1)) :
-    (gluingInr X Y).toOrderHom i = ⟨X.len + i.val, by dsimp; omega⟩ := (rfl)
-
-/-- The last vertex of the first factor is the first vertex of the second. -/
-theorem gluingInl_last_eq_gluingInr_zero (X : SimplexCategory) (Y : SimplexCategory) :
-    (gluingInl X Y).toOrderHom (Fin.last _) = (gluingInr X Y).toOrderHom 0 := by
-  ext
-  simp
-
-/-- Maps out of the glued ordinal are determined by their two restrictions. -/
-theorem gluing_hom_ext {X : SimplexCategory} {Y : SimplexCategory} {Z : SimplexCategory}
-    {f g : ⦋X.len + Y.len⦌ ⟶ Z}
-    (hl : gluingInl X Y ≫ f = gluingInl X Y ≫ g)
-    (hr : gluingInr X Y ≫ f = gluingInr X Y ≫ g) : f = g := by
-  apply Hom.ext
-  apply DFunLike.ext
-  intro i
-  by_cases hi : i.val ≤ X.len
-  · have h := congrArg (fun k ↦ k.toOrderHom ⟨i.val, by omega⟩) hl
-    simpa using h
-  · have hi' := i.isLt
-    simp only [len_mk] at hi'
-    have h := congrArg (fun k ↦ k.toOrderHom ⟨i.val - X.len, by omega⟩) hr
-    have he : X.len + (i.val - X.len) = i.val := by omega
-    simpa [he] using h
-
-end SimplexCategory
 
 namespace TauCeti.SimplexCategory.EndpointGluing
 
