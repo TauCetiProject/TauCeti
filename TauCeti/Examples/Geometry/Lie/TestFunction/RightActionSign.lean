@@ -138,7 +138,7 @@ theorem rightActionId_leftDeriv (a : LieTestFunction 𝓘(ℝ) (Multiplicative �
       (.of_forall fun y ↦ by simp [V, mul_comm]))
   simpa [mul_comm] using h
 
-/-- The right action `R(b) f` is linear in `b`; in particular `R(-b) f = -R(b) f`. -/
+/-- `R(-b) f = -R(b) f`: negating the test function `b` negates the right action on `f(g) = g`. -/
 theorem rightActionId_neg (b : LieTestFunction 𝓘(ℝ) (Multiplicative ℝ)) (t : ℝ) :
     rightActionId (-b) t = -rightActionId b t := by
   simp_rw [rightActionId, neg_apply, neg_mul, integral_neg]
