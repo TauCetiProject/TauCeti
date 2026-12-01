@@ -59,8 +59,6 @@ how membership in the big cell is read off a Bruhat normal form.
   a block lower unitriangular matrix is unchanged once the product is block upper triangular.
 * `Matrix.det_toSquareBlockProp_blockLDU`: the leading block minors of `L * D * U` are those of
   `D`.
-* `Matrix.BlockTriangular.conjTranspose` and `Matrix.BlockTriangular.conjTranspose_of_toDual`:
-  conjugate transposition reverses the ranking of a block triangular matrix.
 * `Matrix.IsHermitian.exists_blockLDU`: a Hermitian matrix whose leading block minors are units
   admits a symmetric block `LDU` factorization `G = Uᴴ * D * U` with `D` Hermitian block diagonal
   and `U` block upper unitriangular.
@@ -167,20 +165,6 @@ theorem blockUnitriangular_transpose_iff :
 end Defs
 
 section Star
-
-omit [DecidableEq m] in
-/-- The conjugate transpose of a block triangular matrix is block triangular for the reversed
-ranking. -/
-theorem BlockTriangular.conjTranspose [AddMonoid R] [StarAddMonoid R] [LT α] {M : Matrix m m R}
-    {b : m → α} (h : M.BlockTriangular b) : Mᴴ.BlockTriangular (toDual ∘ b) :=
-  fun _ _ hij ↦ by rw [conjTranspose_apply, h (toDual_lt_toDual.mp hij), star_zero]
-
-omit [DecidableEq m] in
-/-- The conjugate transpose of a block lower triangular matrix is block upper triangular. -/
-theorem BlockTriangular.conjTranspose_of_toDual [AddMonoid R] [StarAddMonoid R] [LT α]
-    {M : Matrix m m R} {b : m → α} (h : M.BlockTriangular (toDual ∘ b)) :
-    Mᴴ.BlockTriangular b :=
-  fun _ _ hij ↦ by rw [conjTranspose_apply, h (toDual_lt_toDual.mpr hij), star_zero]
 
 variable [NonAssocSemiring R] [StarRing R] [LT α] {M : Matrix m m R} {b : m → α}
 

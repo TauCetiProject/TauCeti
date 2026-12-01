@@ -70,6 +70,8 @@ identity matrices.
 * `Matrix.submatrix_blockDiagonal_mul_mul_blockDiagonal`: the blocks of
   `blockDiagonal d * X * blockDiagonal d'`.
 * `Matrix.BlockTriangular.smul`: `c • M` is block triangular when `M` is.
+* `Matrix.BlockTriangular.conjTranspose` and `Matrix.BlockTriangular.conjTranspose_of_toDual`:
+  conjugate transposition reverses the ranking of a block triangular matrix.
 * `Matrix.BlockTriangular.toSquareBlock_mul`: on a diagonal block, the product of block
   triangular matrices is the product of their blocks.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
@@ -239,6 +241,18 @@ public protected theorem BlockTriangular.smul {m R S α : Type*} [Zero R] [SMulZ
     [LT α] {b : m → α} {M : Matrix m m R} (hM : M.BlockTriangular b) (c : S) :
     (c • M).BlockTriangular b :=
   fun _ _ h ↦ by rw [Matrix.smul_apply, hM h, smul_zero]
+
+/-- The conjugate transpose of a block triangular matrix is block triangular for the reversed
+ranking. -/
+public theorem BlockTriangular.conjTranspose {m R α : Type*} [AddMonoid R] [StarAddMonoid R] [LT α]
+    {M : Matrix m m R} {b : m → α} (h : M.BlockTriangular b) : Mᴴ.BlockTriangular (toDual ∘ b) :=
+  fun _ _ hij ↦ by rw [conjTranspose_apply, h (toDual_lt_toDual.mp hij), star_zero]
+
+/-- The conjugate transpose of a block lower triangular matrix is block upper triangular. -/
+public theorem BlockTriangular.conjTranspose_of_toDual {m R α : Type*} [AddMonoid R]
+    [StarAddMonoid R] [LT α] {M : Matrix m m R} {b : m → α}
+    (h : M.BlockTriangular (toDual ∘ b)) : Mᴴ.BlockTriangular b :=
+  fun _ _ hij ↦ by rw [conjTranspose_apply, h (toDual_lt_toDual.mpr hij), star_zero]
 
 /-! ### Indecomposability -/
 

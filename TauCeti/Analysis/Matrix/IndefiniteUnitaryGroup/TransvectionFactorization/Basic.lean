@@ -66,6 +66,16 @@ parameter `z : ℍ`, while congruence invariance supplies periodicity for the cu
   diagonal character upper bound `‖∏ k, b k k ^ u k‖ ≤ Real.exp (2 * B * η) / √y` for a
   positive-first ordering and gap-`1` weight.
 
+## References
+
+* P. E. Gill, G. H. Golub, W. Murray, and M. A. Saunders, *Methods for modifying matrix
+  factorizations*, Math. Comp. 28 (1974), 505–535 (rank-one modified `LDLᴴ` / completing-squares
+  factorization).
+* C. Poor and D. S. Yuen, *Linear dependence among Siegel modular forms*, Math. Ann. 318 (2000),
+  205–234, Theorem 1.3 (Siegel's argument for peaks lying away from cusps).
+* M. Eichler, *Über die Anzahl der linear unabhängigen Siegelschen Modulformen von gegebenem
+  Gewicht*, Math. Ann. 213 (1975), 281–291.
+
 ## Provenance
 
 Adapted from `New.Rows.exists_unitary_mul_triangular_of_pos` and
