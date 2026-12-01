@@ -14,10 +14,10 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Basic
 
 This file applies `ContMDiff.smoothSingularChainHomotopyEquivOfRetract` to the inward domination of
 the closed half-line `EuclideanHalfSpace 1` (`[0, ∞)`) by the open half-line `(0, ∞)`
-(`TauCeti.Geometry.Manifold.Instances.HalfLine`), along the inward translation
-`EuclideanHalfSpace.halfLineInwardTranslation : x ↦ x + 1` and the global smooth inward deformation
-`TauCeti.halfLineInwardDeformation : (t, x) ↦ x + (1 - t)²` from `j ∘ r` to `id`. This transfers
-the star-convex chain homotopy equivalence of `(0, ∞)` to `[0, ∞)`
+(`TauCeti.openHalfLineInclusion` in `TauCeti.Geometry.Manifold.Instances.HalfLine`), along the
+inward translation `EuclideanHalfSpace.halfLineInwardTranslation : x ↦ x + 1` and the global smooth
+inward deformation `TauCeti.halfLineInwardDeformation : (t, x) ↦ x + (1 - t)²` from `j ∘ r` to
+`id`. This transfers the star-convex chain homotopy equivalence of `(0, ∞)` to `[0, ∞)`
 (`TauCeti.smoothSingularChainHomotopyEquivHalfLine`).
 
 On `0`-simplices, the transferred homotopy inverse sends every singular `0`-simplex (and in
@@ -29,6 +29,14 @@ the boundary of the smooth curve `t ↦ t²` (`TauCeti.halfLineBridge`,
 
 ## Main definitions and results
 
+* `EuclideanHalfSpace.halfLineInwardTranslation`,
+  `EuclideanHalfSpace.contMDiff_halfLineInwardTranslation`: the smooth inward translation
+  `x ↦ x + 1` from `EuclideanHalfSpace 1` into `(0, ∞)`.
+* `TauCeti.halfLineInwardDeformation`, `TauCeti.contMDiff_halfLineInwardDeformation`,
+  `TauCeti.halfLineInwardDeformation_zero`, `TauCeti.halfLineInwardDeformation_one`: the global
+  smooth inward deformation `(t, x) ↦ x + (1 - t)²` on `ℝ × [0, ∞)` from `j ∘ r` to `id`.
+* `TauCeti.starConvex_openHalfLine`: the open positive half-line `(0, ∞)` is star-convex about
+  `1`.
 * `TauCeti.smoothSingularChainHomotopyEquivHalfLine`,
   `TauCeti.smoothSingularChainHomotopyEquivHalfLine_hom`,
   `TauCeti.smoothSingularChainHomotopyEquivHalfLine_inv`: concrete inward-translation transfer
@@ -46,7 +54,86 @@ noncomputable section
 open CategoryTheory Limits Opposite Set Simplicial Topology
 open scoped Manifold ContDiff
 
+namespace EuclideanHalfSpace
+
+open TauCeti
+
+/-- Smooth inward translation `r(x) = x + 1` from the closed half-line `[0, ∞)` into its open
+interior `(0, ∞)`. -/
+def halfLineInwardTranslation (x : EuclideanHalfSpace 1) :
+    (⟨Ioi 0, isOpen_Ioi⟩ : TopologicalSpace.Opens ℝ) :=
+  ⟨x.val 0 + 1, Set.mem_Ioi.mpr (add_pos_of_nonneg_of_pos x.property zero_lt_one)⟩
+
+/-- The underlying real value of `halfLineInwardTranslation x` is `x.val 0 + 1`. -/
+@[simp]
+theorem coe_halfLineInwardTranslation (x : EuclideanHalfSpace 1) :
+    (x.halfLineInwardTranslation : ℝ) = x.val 0 + 1 :=
+  (rfl)
+
+/-- The inward translation `r(x) = x + 1` is smooth from `EuclideanHalfSpace 1` to `(0, ∞)`. -/
+theorem contMDiff_halfLineInwardTranslation :
+    ContMDiff (𝓡∂ 1) 𝓘(ℝ, ℝ) ∞ halfLineInwardTranslation := by
+  rw [← ContMDiff.subtypeVal_comp_iff]
+  exact ((contDiff_id.add contDiff_const).contMDiff.comp
+    TauCeti.EuclideanHalfSpace.contMDiff_val_zero).congr fun x ↦
+      (coe_halfLineInwardTranslation x).symm
+
+end EuclideanHalfSpace
+
 namespace TauCeti
+
+/-- The inward deformation `Φ(t, x) = x + (1 - t)²` on `ℝ × [0, ∞)`: because `(1 - t)² ≥ 0` for all
+`t ∈ ℝ`, it stays in `[0, ∞)` globally in `t`, starts at `j(r(x)) = x + 1` at `t = 0`, and reaches
+`x` at `t = 1`. -/
+def halfLineInwardDeformation (p : ℝ × EuclideanHalfSpace 1) : EuclideanHalfSpace 1 :=
+  EuclideanHalfSpace.normalRay (p.2.val 0 + (1 - p.1) ^ 2)
+
+/-- The `0`-th coordinate of `halfLineInwardDeformation (t, x)` is `x + (1 - t)²`. -/
+@[simp]
+theorem coe_halfLineInwardDeformation_apply (p : ℝ × EuclideanHalfSpace 1) :
+    (halfLineInwardDeformation p).val 0 = p.2.val 0 + (1 - p.1) ^ 2 := by
+  rw [halfLineInwardDeformation, EuclideanHalfSpace.normalRay_coe_apply,
+    max_eq_left (add_nonneg p.2.property (sq_nonneg (1 - p.1)))]
+
+/-- The inward deformation `Φ(t, x) = x + (1 - t)²` preserves the open interior `(0, ∞)` at every
+time `t ∈ ℝ`. -/
+theorem halfLineInwardDeformation_pos {t : ℝ} {x : EuclideanHalfSpace 1} (hx : 0 < x.val 0) :
+    0 < (halfLineInwardDeformation (t, x)).val 0 := by
+  rw [coe_halfLineInwardDeformation_apply]
+  nlinarith [sq_nonneg (1 - t)]
+
+/-- The inward deformation `Φ(t, x) = x + (1 - t)²` is jointly smooth on `ℝ × [0, ∞)`. -/
+theorem contMDiff_halfLineInwardDeformation :
+    ContMDiff (𝓘(ℝ).prod (𝓡∂ 1)) (𝓡∂ 1) ∞ halfLineInwardDeformation := by
+  have hx : ContMDiff (𝓘(ℝ).prod (𝓡∂ 1)) 𝓘(ℝ, ℝ) ∞
+      (fun p : ℝ × EuclideanHalfSpace 1 ↦ p.2.val 0) :=
+    EuclideanHalfSpace.contMDiff_val_zero.comp contMDiff_snd
+  have hg : ContDiff ℝ ∞ (fun q : ℝ × ℝ ↦ q.2 + (1 - q.1) ^ 2) := by fun_prop
+  exact (hg.contMDiff.comp (contMDiff_fst.prodMk_space hx)).normalRay
+    fun p ↦ add_nonneg p.2.property (sq_nonneg (1 - p.1))
+
+/-- At `t = 0`, `halfLineInwardDeformation` agrees with `j ∘ r`. -/
+@[simp]
+theorem halfLineInwardDeformation_zero (x : EuclideanHalfSpace 1) :
+    halfLineInwardDeformation (0, x) = openHalfLineInclusion x.halfLineInwardTranslation := by
+  ext i
+  rw [Subsingleton.elim i 0, coe_halfLineInwardDeformation_apply, coe_openHalfLineInclusion_apply,
+    EuclideanHalfSpace.coe_halfLineInwardTranslation]
+  ring
+
+/-- At `t = 1`, `halfLineInwardDeformation` is the identity on `[0, ∞)`. -/
+@[simp]
+theorem halfLineInwardDeformation_one (x : EuclideanHalfSpace 1) :
+    halfLineInwardDeformation (1, x) = x := by
+  ext i
+  rw [Subsingleton.elim i 0, coe_halfLineInwardDeformation_apply]
+  ring
+
+/-- The open positive half-line `(0, ∞)` is star-convex about `1`. -/
+theorem starConvex_openHalfLine :
+    StarConvex ℝ (1 : ℝ)
+      (𝓘(ℝ) '' ((⟨Ioi 0, isOpen_Ioi⟩ : TopologicalSpace.Opens ℝ) : Set ℝ)) := by
+  simpa using (convex_Ioi (0 : ℝ)).starConvex (zero_lt_one : (1 : ℝ) ∈ Ioi 0)
 
 /-- **Smooth-chain homotopy equivalence on `[0, ∞)` transferred from `(0, ∞)`.** Combining the
 star-convex equivalence on `(0, ∞)` (centred at `1`) with

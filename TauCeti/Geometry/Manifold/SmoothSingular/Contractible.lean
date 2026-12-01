@@ -118,18 +118,14 @@ theorem isZero_homology_smoothSingularSubcomplex_of_contMDiff [CategoryWithHomol
   let pt : TopCat.{u} := TopCat.of PUnit
   -- The constant map factors through the singular simplicial set of a point.
   let a : TopCat.of M ⟶ pt := TopCat.ofHom (ContinuousMap.const M PUnit.unit)
-  have hab : a ≫ TopCat.ofHom (ContinuousMap.const pt c) =
-      TopCat.ofHom ⟨fun _ ↦ c, continuous_const⟩ := by
-    ext
-    rfl
   let p : (smoothSingularSubcomplex I M : SSet) ⟶ TopCat.toSSet.obj pt :=
     (smoothSingularSubcomplex I M).ι ≫ TopCat.toSSet.map a
   let s := constToSmoothSingularSubcomplex I pt c
   have hps : smoothSingularSubcomplexMap (fun _ ↦ c) (contMDiff_const : ContMDiff I I ∞ _) =
       p ≫ s := by
-    rw [← cancel_mono (smoothSingularSubcomplex I M).ι, smoothSingularSubcomplexMap_ι,
-      Category.assoc, constToSmoothSingularSubcomplex_ι, Category.assoc, ← Functor.map_comp,
-      hab]
+    dsimp only [p, s]
+    rw [Category.assoc, map_comp_constToSmoothSingularSubcomplex,
+      ι_comp_constToSmoothSingularSubcomplex]
   have hpt : IsZero ((TopCat.toSSet.obj pt).homology R n) :=
     AlgebraicTopology.isZero_singularHomologyFunctor_of_totallyDisconnectedSpace C n R pt hn
   have hid : SSet.homologyMap (smoothSingularSubcomplexMap id (contMDiff_id (I := I))) R n =

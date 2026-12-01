@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothSingular.Homotopy
 
-import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.Geometry.Manifold.SmoothSingular.ChainMap
 
@@ -32,19 +31,23 @@ homotopy `Φ (t, x) = x` for `smoothSingularChainHomotopyEquivOfRetract`). No ho
 `r ∘ j` and `id_N` is used: `N` need only dominate `M`, as happens when `N` is the boundaryless
 interior of a manifold with boundary or corners deformed inward along an inward semiflow.
 
-Because any two homotopy inverses of the same chain map are chain homotopic
-(`HomotopyEquiv.homotopyInv`) and induce the same homology isomorphism
-(`HomotopyEquiv.toHomologyIso_eq_of_homotopy`), the transferred homotopy inverse is independent up
-to chain homotopy of the auxiliary manifold `N`, the maps `j` and `r`, the homotopies, and the
-inverse `eN.inv`, and the resulting homology isomorphism is natural with respect to smooth maps
-(`HomotopyEquiv.homologyMap_comp_toHomologyIso_inv` and
+The chain transfer itself requires only a preadditive coefficient category with coproducts
+(`[Preadditive C]`, `[HasCoproducts.{u} C]`). In degrees `n` where the relevant complexes have
+homology (`HasHomology n`, for instance under `[CategoryWithHomology C]`), any two homotopy inverses
+of the same chain map are chain homotopic (`HomotopyEquiv.homotopyInv`) and induce the same homology
+isomorphism (`HomotopyEquiv.toHomologyIso_eq_of_homotopy`), so the transferred homotopy inverse is
+independent up to chain homotopy of the auxiliary manifold `N`, the maps `j` and `r`, the
+homotopies, and the inverse `eN.inv`, and the resulting homology isomorphism is natural with respect
+to smooth maps (`HomotopyEquiv.homologyMap_comp_toHomologyIso_inv` and
 `TauCeti.chainComplexMap_smoothSingularSubcomplexMap_ι`).
 
-Dual cochain transfer is obtained by applying `HomotopyEquiv.linearYonedaFunctorMap`, concrete
+When the coefficient category is `k`-linear (`[Linear k C]`), dual cochain transfer for
+`Hom(-, Y)` is obtained by applying `HomotopyEquiv.linearYonedaFunctorMap`. Concrete
 inward-domination transfer on the closed half-line `[0, ∞)` is in
 `TauCeti.Geometry.Manifold.SmoothSingular.Transfer.HalfLine`, and the obstruction showing that
 without `j ∘ r ~ id_M` the transferred-inverse formula `r_* ≫ s ≫ j_*` can fail is in
-`TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Obstruction`.
+`TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Obstruction` (with the circle counterexample in
+`TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Circle`).
 
 ## Main definitions and results
 
@@ -96,10 +99,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {J : ModelWithCorners ℝ E' H'} {N : Type u} [TopologicalSpace N] [ChartedSpace H' N]
   {C : Type*} [Category* C] [Preadditive C] [HasCoproducts.{u} C]
 
-private def stationaryTopHomotopy (M : Type u) [TopologicalSpace M] :
-    TopCat.Homotopy (𝟙 (TopCat.of M)) (𝟙 (TopCat.of M)) :=
-  ContinuousMap.Homotopy.refl (TopCat.Hom.hom (𝟙 (TopCat.of M)))
-
 /-- **Core transfer of smooth-chain homotopy equivalences along a domination.** Given smooth maps
 `j : N → M` and `r : M → N`, a smooth-chain homotopy `hsm : r_* ≫ j_* ~ 𝟙`, and a topological
 homotopy `htop : j ∘ r ~ 𝟙`, any chain homotopy equivalence `eN` from smooth to continuous singular
@@ -124,7 +123,8 @@ def smoothSingularChainHomotopyEquivOfHomotopyRetract {j : N → M} (hj : ContMD
     hsm
     ((Homotopy.ofEq (by rw [← Functor.map_comp, ← Functor.map_comp])).trans
       (((htop.toSSet.chainComplexMap R).trans
-        ((stationaryTopHomotopy M).toSSet.chainComplexMap R).symm).trans
+        ((TopCat.Homotopy.toSSet (TopCat.Homotopy.refl (𝟙 (TopCat.of M)))).chainComplexMap
+          R).symm).trans
         (Homotopy.ofEq (by
           rw [TopCat.toSSet.map_id]
           exact ((SSet.chainComplexFunctor C).obj R).map_id _))))
@@ -208,10 +208,9 @@ theorem smoothSingularChainHomotopyEquivOfHomotopyRetract_homotopyInvHomId_hom {
           eN.homotopyInvHomId.hom p q ≫
           (SSet.chainComplexMap (TopCat.toSSet.map (TopCat.ofHom ⟨j, hj.continuous⟩)) R).f q +
         ((htop.toSSet.chainComplexMap R).hom p q -
-          ((TopCat.Homotopy.toSSet
-            (ContinuousMap.Homotopy.refl (TopCat.Hom.hom (𝟙 (TopCat.of M))))).chainComplexMap
+          ((TopCat.Homotopy.toSSet (TopCat.Homotopy.refl (𝟙 (TopCat.of M)))).chainComplexMap
             R).hom p q) := by
-  simp [smoothSingularChainHomotopyEquivOfHomotopyRetract, stationaryTopHomotopy, sub_eq_add_neg]
+  simp [smoothSingularChainHomotopyEquivOfHomotopyRetract, sub_eq_add_neg]
 
 /-- On the identity retract (`j = id`, `r = id`), if `hsm` has zero homotopy components, the
 `hom ≫ inv ~ 𝟙` homotopy of `smoothSingularChainHomotopyEquivOfHomotopyRetract` agrees
@@ -255,8 +254,8 @@ theorem smoothSingularChainHomotopyEquivOfHomotopyRetract_id_homotopyInvHomId_ho
       𝟙 (TopCat.of M) :=
     Category.id_comp _
   have hhom := TopCat.Homotopy.toSSet_chainComplexMap_hom_eq R hid rfl htop
-    (stationaryTopHomotopy M) hhtop
-  simp [hr_id, hhom, stationaryTopHomotopy]
+    (TopCat.Homotopy.refl (𝟙 (TopCat.of M))) hhtop
+  simp [hr_id, hhom]
 
 private def homotopySmoothDomination {j : N → M} (hj : ContMDiff J I ∞ j)
     {r : M → N} (hr : ContMDiff I J ∞ r) {Φ : ℝ × M → M}
@@ -374,8 +373,7 @@ theorem smoothSingularChainHomotopyEquivOfRetract_homotopyInvHomId_hom {j : N �
                 (TopCat.ofHom ⟨r, hr.continuous⟩ ≫ TopCat.ofHom ⟨j, hj.continuous⟩))
               (g := TopCat.Hom.hom (𝟙 (TopCat.of M))) hΦ.continuous hΦ₀ hΦ₁)).chainComplexMap
             R).hom p q -
-          ((TopCat.Homotopy.toSSet
-            (ContinuousMap.Homotopy.refl (TopCat.Hom.hom (𝟙 (TopCat.of M))))).chainComplexMap
+          ((TopCat.Homotopy.toSSet (TopCat.Homotopy.refl (𝟙 (TopCat.of M)))).chainComplexMap
             R).hom p q) := by
   simp [smoothSingularChainHomotopyEquivOfRetract, sub_eq_add_neg]
 

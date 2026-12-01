@@ -235,6 +235,20 @@ def smoothSingularChainHomotopyOfRealProd {C : Type*} [Category C] [Preadditive 
     (TauCeti.homotopyOfRealProd hF.continuous h₀ h₁)
     hF (fun p ↦ (TauCeti.homotopyOfRealProd_apply hF.continuous h₀ h₁ p).symm) R
 
+/-- The components of `ContMDiff.smoothSingularChainHomotopyOfRealProd` are those of
+`TauCeti.smoothSingularChainHomotopy` applied to the restricted homotopy
+`TauCeti.homotopyOfRealProd`. -/
+theorem smoothSingularChainHomotopyOfRealProd_hom {C : Type*} [Category C] [Preadditive C]
+    [HasCoproducts.{u} C] (hF : ContMDiff (𝓘(ℝ).prod I) J ∞ F) (h₀ : ∀ x, F (0, x) = f x)
+    (h₁ : ∀ x, F (1, x) = g x) (R : C) (p q : ℕ) :
+    (hF.smoothSingularChainHomotopyOfRealProd h₀ h₁ R).hom p q =
+      (TauCeti.smoothSingularChainHomotopy
+        ((hF.comp (contMDiff_const.prodMk contMDiff_id)).congr fun x ↦ (h₀ x).symm)
+        ((hF.comp (contMDiff_const.prodMk contMDiff_id)).congr fun x ↦ (h₁ x).symm)
+        (TauCeti.homotopyOfRealProd hF.continuous h₀ h₁)
+        hF (fun r ↦ (TauCeti.homotopyOfRealProd_apply hF.continuous h₀ h₁ r).symm) R).hom p q :=
+  (rfl)
+
 end ContMDiff
 
 namespace TauCeti
