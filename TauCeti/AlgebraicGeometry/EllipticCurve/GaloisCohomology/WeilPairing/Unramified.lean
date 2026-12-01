@@ -78,7 +78,7 @@ theorem mem_unramifiedTorsionCohomology_iff_forall_localTateWeilPairing_eq_zero
   have hm : IsUnit (m : K) := FinitePadicExtension.isUnit_natCast_of_not_dvd p hpm
   have : NeZero m := hm.neZero_natCast
   have hM (P : W.TorsionCoeff m) : m • P = 0 := AddSubgroup.torsionBy.nsmul P
-  have hpM := AddCommGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpm hM
+  have hpM := AddGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpm hM
   simp only [unramifiedTorsionCohomology_eq_unramifiedH1]
   exact mem_unramifiedH1_iff_forall_pairing_eq_zero p hpM hM
     (W.torsionCoeffWeilDual m hm) (W.torsionCoeffWeilDual_bijective m hm)
@@ -128,7 +128,7 @@ theorem mem_unramifiedKerCohomology_iff_forall_localTateKerWeilPairing_eq_zero
   have hn : IsUnit (φ.degree : K) := FinitePadicExtension.isUnit_natCast_of_not_dvd p hpn
   have : NeZero φ.degree := hn.neZero_natCast
   have hM := φ.degree_nsmul_kerCoeff_eq_zero
-  have hpM := AddCommGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM
+  have hpM := AddGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM
   simp only [unramifiedKerCohomology_eq_unramifiedH1]
   exact mem_unramifiedH1_iff_forall_pairing_eq_zero p hpM hM
     (φ.kerCoeffWeilDual hn) (φ.kerCoeffWeilDual_bijective hn)
@@ -160,7 +160,7 @@ theorem mem_unramifiedKerCohomology_dual_iff_forall_localTateKerWeilPairing_eq_z
   have hn : IsUnit (φ.degree : K) := FinitePadicExtension.isUnit_natCast_of_not_dvd p hpn
   have : NeZero φ.degree := hn.neZero_natCast
   have hM := φ.degree_nsmul_kerCoeff_eq_zero
-  have hpM := AddCommGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM
+  have hpM := AddGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM
   simp only [unramifiedKerCohomology_eq_unramifiedH1]
   exact mem_unramifiedH1_right_iff_forall_pairing_eq_zero p hpM hM
     (φ.kerCoeffWeilDual hn) (φ.kerCoeffWeilDual_bijective hn)

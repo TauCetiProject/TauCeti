@@ -149,14 +149,15 @@ theorem natCard_eq_of_natCard_primaryComponent_eq {G H : Type*} [AddCommGroup G]
   Nat.dvd_antisymm (natCard_dvd_of_natCard_primaryComponent_dvd fun p hp ↦ (h p hp).dvd)
     (natCard_dvd_of_natCard_primaryComponent_dvd fun p hp ↦ (h p hp).symm.dvd)
 
-/-- **A prime not dividing the exponent does not divide the order.** If a finite group `M` is
-killed by `n` and the prime `p` does not divide `n`, then `p` does not divide `#M` (Cauchy). -/
-theorem not_dvd_natCard_of_nsmul_eq_zero {M : Type*} [AddGroup M] [Finite M] {p n : ℕ}
-    (hp : p.Prime) (hpn : ¬ p ∣ n) (hM : ∀ x : M, n • x = 0) : ¬ p ∣ Nat.card M := fun h ↦ by
-  have := Fact.mk hp
-  obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card' p h
-  exact hpn (hx ▸ addOrderOf_dvd_of_nsmul_eq_zero (hM x))
-
 end AddCommGroup
+
+/-- **A prime not dividing the exponent does not divide the order.** If a finite group `G` is
+killed by `n` and the prime `p` does not divide `n`, then `p` does not divide `#G` (Cauchy). -/
+@[to_additive]
+theorem _root_.Group.not_dvd_natCard_of_pow_eq_one {G : Type*} [Group G] [Finite G] {p n : ℕ}
+    (hp : p.Prime) (hpn : ¬ p ∣ n) (hG : ∀ x : G, x ^ n = 1) : ¬ p ∣ Nat.card G := fun h ↦ by
+  have := Fact.mk hp
+  obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' p h
+  exact hpn (hx ▸ orderOf_dvd_of_pow_eq_one (hG x))
 
 end TauCeti

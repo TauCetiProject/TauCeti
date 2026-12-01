@@ -164,7 +164,7 @@ theorem natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd_of_nsmul_eq_zero
     Nat.card (H1 (AbsoluteGaloisGroup K) M) =
       Nat.card (H0 (AbsoluteGaloisGroup K) M) * Nat.card (H2 (AbsoluteGaloisGroup K) M) := by
   exact natCard_H1_eq_natCard_H0_mul_natCard_H2_of_not_dvd p M
-    (AddCommGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM)
+    (AddGroup.not_dvd_natCard_of_nsmul_eq_zero (Fact.out : p.Prime) hpn hM)
 
 end ExplicitPrimeToP
 
