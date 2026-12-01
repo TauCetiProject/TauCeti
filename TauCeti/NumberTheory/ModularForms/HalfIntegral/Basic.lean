@@ -64,7 +64,7 @@ in weight `1` (`ZLattice.IsEven.isBoundedAtImInfty_thetaSeries_slash`).
 public section
 
 open Complex Filter UpperHalfPlane
-open scoped Manifold MatrixGroups
+open scoped Manifold MatrixGroups ModularForm Pointwise
 
 namespace TauCeti
 
@@ -123,26 +123,28 @@ theorem BoundedAtCusps.pow (hf : BoundedAtCusps 0 f) (k : ℕ) :
   rw [IsBoundedAtImInfty, hq]
   exact (boundedFilterSubalgebra ℝ atImInfty).pow_mem (hf A) _
 
+/-- The weight-`1` slash of `θ²`, the theta series of `√2 ℤ²`, by `A = (a b; c d)` has norm
+`|θ(A z)|² / |c z + d|`. -/
+private theorem norm_thetaSeries_sqrt_two_slash (A : SL(2, ℤ)) (z : ℍ) :
+    ‖(ZLattice.thetaSeries (√2 • Submodule.span ℤ
+        (Set.range (EuclideanSpace.basisFun (Fin 2) ℝ))) ∣[(1 : ℤ)] A) z‖ =
+      ‖jacobiTheta (2 * ((A • z : ℍ) : ℂ))‖ ^ 2 / ‖denom A z‖ := by
+  simp [ModularForm.SL_slash_apply, ZLattice.thetaSeries_smul_span_orthonormalBasis _
+    (Real.sqrt_ne_zero'.mpr two_pos), div_eq_mul_inv]
+
 /-- **The cusp condition for `θ`.** The function `θ(z) = jacobiTheta (2 * z)` satisfies the cusp
 condition in weight `1/2`. Its square `θ²` is the theta series of the even lattice `√2 ℤ²` of rank
 `2`, every `SL(2, ℤ)`-slash of which is bounded at infinity in weight `1`. -/
 theorem boundedAtCusps_jacobiTheta_two_mul :
     BoundedAtCusps 0 fun z : ℍ ↦ jacobiTheta (2 * (z : ℂ)) := fun A ↦ by
   have : NeZero √(2 : ℝ) := ⟨Real.sqrt_ne_zero'.mpr two_pos⟩
-  let b := EuclideanSpace.basisFun (Fin 2) ℝ
-  have hb := ZLattice.IsEven.isBoundedAtImInfty_thetaSeries_slash
-    (ZLattice.isEven_sqrt_two_smul_span_orthonormalBasis b) (k := 1) (by simp) A
-  obtain ⟨M, y, hM⟩ := isBoundedAtImInfty_iff.mp hb
-  refine isBoundedAtImInfty_iff.mpr ⟨√M, y, fun z hz ↦ ?_⟩
-  have hz := hM z hz
-  rw [ModularForm.SL_slash_apply, ZLattice.thetaSeries_smul_span_orthonormalBasis b
-    (Real.sqrt_ne_zero'.mpr two_pos), Real.sq_sqrt zero_le_two, Fintype.card_fin, norm_mul,
-    norm_pow, norm_zpow, Nat.cast_one, zpow_neg_one, ofReal_ofNat] at hz
-  dsimp only
-  rw [Real.norm_eq_abs]
-  refine Real.abs_le_sqrt ?_
-  rwa [Nat.cast_zero, mul_zero, zero_add, ← Real.sqrt_eq_rpow, div_pow,
-    Real.sq_sqrt (norm_nonneg _), div_eq_mul_inv]
+  obtain ⟨M, y, hM⟩ := isBoundedAtImInfty_iff.mp <|
+    ZLattice.IsEven.isBoundedAtImInfty_thetaSeries_slash
+      (ZLattice.isEven_sqrt_two_smul_span_orthonormalBasis (EuclideanSpace.basisFun (Fin 2) ℝ))
+      (k := 1) (by simp) A
+  refine isBoundedAtImInfty_iff.mpr ⟨√M, y, fun z hz ↦ Real.abs_le_sqrt ?_⟩
+  rw [Nat.cast_zero, mul_zero, zero_add, ← Real.sqrt_eq_rpow]
+  simpa [norm_thetaSeries_sqrt_two_slash, div_pow] using hM z hz
 
 end HalfIntegralForm
 
@@ -177,6 +179,7 @@ theorem coe_mk (f : ℍ → ℂ) (holo law bdd) :
   rfl
 
 /-- The `toFun` field is the coercion to a function. -/
+@[simp]
 theorem toFun_eq_coe (f : HalfIntegralForm k Γ) : f.toFun = ⇑f :=
   rfl
 
