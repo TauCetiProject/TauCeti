@@ -54,7 +54,7 @@ theorem bottProjection_def (z : ℂ) : bottProjection z = rankOneHermitianProjec
   (rfl)
 
 /-- The Bott projection in coordinates. -/
-theorem bottProjection_eq_fin_two (z : ℂ) :
+theorem bottProjection_fin_two (z : ℂ) :
     bottProjection z =
       ((1 + ‖z‖ ^ 2 : ℝ) : ℂ)⁻¹ • !![(‖z‖ ^ 2 : ℂ), z; starRingEnd ℂ z, 1] := by
   rw [bottProjection_def, rankOneHermitianProjector_def, star_vec2_one_dotProduct_self,
@@ -95,7 +95,7 @@ theorem range_toLin'_bottProjection (z : ℂ) :
 @[simp]
 theorem bottProjection_zero : bottProjection 0 = !![0, 0; 0, 1] := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [bottProjection_eq_fin_two]
+  fin_cases i <;> fin_cases j <;> simp [bottProjection_fin_two]
 
 /-- The Bott projection at `z` is the Hermitian projector of the point `[z : 1]` of the
 projective line, the image of `z` under `OnePoint.equivProjectivization`. -/
