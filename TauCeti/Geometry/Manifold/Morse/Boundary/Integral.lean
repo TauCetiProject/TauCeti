@@ -68,6 +68,8 @@ spaces of index-two trajectories, is not proved here; the mod-two statement is
 ## Main results
 
 * `TauCeti.IsAdaptedPseudoGradient.nonempty_morseOrientation`: orientation data exist.
+* `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_finsum_mem`: the boundary
+  coefficient as a sum of trajectory signs over the trajectory slice.
 * `TauCeti.IsAdaptedPseudoGradient.morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero`:
   the boundary lowers the index by one.
 * `TauCeti.IsAdaptedPseudoGradient.value_lt_of_signedMorseBoundaryCoeff_ne_zero`: the boundary
@@ -219,6 +221,19 @@ theorem signedMorseBoundaryCoeff_of_morseIndex_eq_add_one {p q : criticalPoints 
       hX.signedTrajectoryCount (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq :=
   dite_eq_left hpq
 
+/-- For critical points of consecutive index, the boundary coefficient is the sum of the signs over
+the trajectory slice, written with the index condition inside. This is the shape in which signed
+counts of broken trajectories split as sums over intermediate critical points. -/
+theorem signedMorseBoundaryCoeff_eq_finsum_mem {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) :
+    hX.signedMorseBoundaryCoeff 𝔬 p q =
+      ∑ᶠ z ∈ hX.morseTrajectorySlice p q,
+        if h : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 then
+          hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) h z
+        else 0 := by
+  rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def]
+  exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left hpq]
+
 /-- The boundary coefficient vanishes between critical points whose indices do not differ by
 one. -/
 @[simp]
@@ -304,6 +319,21 @@ theorem signedMorseBoundary_single_apply (p q : criticalPoints 𝓘(ℝ, E) f) (
       a * (hX.signedMorseBoundaryCoeff 𝔬 p q : R) :=
   haveI := hf.finite_criticalPoints.to_subtype
   Finsupp.intMatrixMap_single_apply _ p a q
+
+/-- **`∂² = 0` on the boundary coefficients.** If the integral Morse boundary squares to zero, then
+for all critical points `r` and `q` the products of the boundary coefficients from `r` to `p` and
+from `p` to `q` sum to zero over `p`: this sum is the coefficient of `q` in `∂ ∂ r`. -/
+theorem finsum_signedMorseBoundaryCoeff_mul_eq_zero
+    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
+    (r q : criticalPoints 𝓘(ℝ, E) f) :
+    ∑ᶠ p, hX.signedMorseBoundaryCoeff 𝔬 r p * hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
+  have := hf.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f)
+  have h := DFunLike.congr_fun (LinearMap.congr_fun hsq (Finsupp.single r 1)) q
+  rw [LinearMap.comp_apply, LinearMap.zero_apply, signedMorseBoundary_apply,
+    Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _] at h
+  rw [finsum_eq_sum_of_fintype]
+  simpa [signedMorseBoundary_single_apply] using h
 
 /-- The integral Morse boundary of a critical point of index `0` vanishes: no critical point has
 index one less. -/

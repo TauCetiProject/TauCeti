@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.ProdLp
+public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Snowflaking
 
 /-!
@@ -37,6 +38,9 @@ distances. The topology is the ordinary product topology on `E × ℝ`.
 * `TauCeti.ParabolicSpaceTime.slab`: the closed time slab `E × [a, b]`.
 * `TauCeti.ParabolicSpaceTime.spatialSlice`, `TauCeti.ParabolicSpaceTime.timeSlice`: the
   continuous inclusions of a fixed-time spatial slice and of a fixed-position time slice.
+* `TauCeti.ParabolicSpaceTime.holderWith_slabTime` and
+  `TauCeti.ParabolicSpaceTime.holderWith_timeSlice`: the slab time coordinate is `2`-Hölder and
+  each time slice is `(1 / 2)`-Hölder with constant `1`.
 * `TauCeti.ParabolicSpaceTime.iccTimeReverse` and `TauCeti.ParabolicSpaceTime.slabTimeReverse`:
   the time reversal `t ↦ T - t`, as an isometry from the interval `[T - b, T - a]` onto `[a, b]`
   and from the slab `E × [T - b, T - a]` onto `E × [a, b]`.
@@ -290,13 +294,10 @@ theorem sqrt_abs_time_sub_le_dist (p q : ParabolicSpaceTime E) :
   rw [dist_eq]
   exact le_add_of_nonneg_left dist_nonneg
 
-/-- At parabolic distance at most one, the time-coordinate difference is bounded by the
-parabolic distance. -/
-theorem abs_time_sub_le_dist_of_dist_le_one (p q : ParabolicSpaceTime E)
-    (h : dist p q ≤ 1) : |p.time - q.time| ≤ dist p q := by
-  have hs := sqrt_abs_time_sub_le_dist p q
-  have hsq := Real.sq_sqrt (abs_nonneg (p.time - q.time))
-  nlinarith [Real.sqrt_nonneg |p.time - q.time|]
+/-- The time-coordinate difference is bounded by the square of the parabolic distance. -/
+theorem abs_time_sub_le_dist_sq (p q : ParabolicSpaceTime E) :
+    |p.time - q.time| ≤ dist p q ^ 2 :=
+  (Real.sqrt_le_left dist_nonneg).1 (sqrt_abs_time_sub_le_dist p q)
 
 /-- At a common time, the parabolic distance is the spatial distance. -/
 @[simp]
@@ -317,9 +318,9 @@ theorem ball_ofCoords_subset_preimage_ball_inter_preimage_Ioo (x : E) (t r : ℝ
     ball (ofCoords x t) r ⊆ space ⁻¹' ball x r ∩ time ⁻¹' Ioo (t - r ^ 2) (t + r ^ 2) := by
   intro p hp
   rw [mem_ball] at hp
-  have hsqrt : √|p.time - t| < r := by
-    simpa only [time_ofCoords] using (sqrt_abs_time_sub_le_dist p _).trans_lt hp
-  have habs := (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hsqrt)).1 hsqrt
+  have habs : |p.time - t| < r ^ 2 := by
+    simpa only [time_ofCoords] using
+      (abs_time_sub_le_dist_sq p _).trans_lt (pow_lt_pow_left₀ hp dist_nonneg two_ne_zero)
   refine ⟨mem_ball.2 (by simpa only [space_ofCoords] using (dist_space_le p _).trans_lt hp), ?_⟩
   rw [mem_preimage, mem_Ioo]
   constructor <;> linarith [abs_lt.1 habs]
@@ -405,6 +406,29 @@ theorem isClosed_slab (a b : ℝ) : IsClosed (slab (E := E) a b) :=
   isClosed_Icc.preimage continuous_time
 
 end TopologicalSpace
+
+section PseudoEMetricSpaceMaps
+
+variable [PseudoEMetricSpace E]
+
+/-- The slab time projection is `2`-Hölder with constant `1`. -/
+theorem holderWith_slabTime {a b : ℝ} :
+    HolderWith 1 2 (slabTime : slab (E := E) a b → Icc a b) := by
+  intro p q
+  rw [ENNReal.coe_one, one_mul, Subtype.edist_eq, coe_slabTime, coe_slabTime, NNReal.coe_ofNat]
+  calc edist (p : ParabolicSpaceTime E).time (q : ParabolicSpaceTime E).time
+      = (edist (p : ParabolicSpaceTime E).time (q : ParabolicSpaceTime E).time ^ (1 / 2 : ℝ)) ^
+          (2 : ℝ) := by
+        rw [← ENNReal.rpow_mul, one_div_mul_cancel two_ne_zero, ENNReal.rpow_one]
+    _ ≤ edist p q ^ (2 : ℝ) :=
+        ENNReal.rpow_le_rpow (edist_time_rpow_le (p : ParabolicSpaceTime E) q) two_pos.le
+
+/-- Every fixed-space time slice `t ↦ (x, t)` of a slab is `(1 / 2)`-Hölder with constant `1`. -/
+theorem holderWith_timeSlice {a b : ℝ} (x : E) :
+    HolderWith 1 (1 / 2) (timeSlice (E := E) (a := a) (b := b) x) := fun t s ↦ by
+  simpa [timeSlice_apply] using (edist_slabMk_same_space_rpow x t s 1).le
+
+end PseudoEMetricSpaceMaps
 
 /-! ### Time reversal -/
 

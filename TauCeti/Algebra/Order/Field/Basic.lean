@@ -40,10 +40,11 @@ It also records a perturbation bound for quotients, `|x / a - y / b| ≤ 2 (e + 
 `(1 - δ) b ≤ a ≤ b`, `δ ≤ 1 / 2` and `|x - y| ≤ e`, the comparison
 `2 t / (t² + ρ²) ≤ (2 t / r) (2 r / (r² + ρ²))` for `0 < t`, `0 < r ≤ ρ`, which compares the
 profiles `2 t / (t² + ρ²)` of two scales `t` and `r` outside the radius `r`, and the clearing
-bound `a * b ≤ 1` from `a ≤ (1 + b)⁻¹` for `0 ≤ b`, and an error-budget bound: if `0 ≤ ε`, `0 < K`
-and `K` dominates `a + b` then `ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2`. It also records the
-absorption bound `C (K₀ + N) ≤ 2 C (1 + γ) (K + N)` from `K₀ + N = K + γ N + 2 β e H`,
-`H ≤ C (K₀ + N)` and `2 C β e H ≤ H / 2`, together with the bookkeeping bound
+bound `a * b ≤ 1` from `a ≤ (1 + b)⁻¹` for `0 ≤ b`, the identity `min 1 y * max 1 y⁻¹ = 1` for
+`0 < y`, and an error-budget bound: if `0 ≤ ε`, `0 < K` and `K` dominates `a + b` then
+`ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2`. It also records the absorption bound
+`C (K₀ + N) ≤ 2 C (1 + γ) (K + N)` from `K₀ + N = K + γ N + 2 β e H`, `H ≤ C (K₀ + N)` and
+`2 C β e H ≤ H / 2`, together with the bookkeeping bound
 `C (M + N P + N) ≤ C (1 + P) (M + N)` for nonnegative `C`, `M` and `P`.
 
 It records that `(b - a)⁻¹ ≤ 2 / b` for `0 < b` and `2 a < b`, and that
@@ -69,7 +70,8 @@ elements the sum `1 + ∑ i ∈ s, (x i)⁻¹` is positive and bounds each recip
 Finally, a nonnegative quantity bounded by `A / t ^ k` with `0 < t` forces `0 ≤ A`, and for
 nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t ↦ t / (1 + t)` is
 nonnegative, strictly below `1`, monotone, subadditive, subhomogeneous under factors `≥ 1`, and
-zero only at `0`.
+zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0` and `w` when
+`0 ≤ ε`, and below `1 / ε` when `0 < ε`.
 
 ## Main results
 
@@ -94,6 +96,7 @@ zero only at `0`.
   `(1 - δ) b ≤ a ≤ b` of the denominator with `δ ≤ 1 / 2` and `|x - y| ≤ e`.
 * `TauCeti.two_mul_div_add_sq_le_mul`: `2 t / (t² + ρ²) ≤ (2 t / r) (2 r / (r² + ρ²))` for
   `0 < t` and `0 < r ≤ ρ`.
+* `TauCeti.min_one_mul_max_one_inv`: `min 1 y * max 1 y⁻¹ = 1` for `0 < y`.
 * `TauCeti.mul_le_one_of_le_inv_one_add`: `a * b ≤ 1` for `0 ≤ b` and `a ≤ (1 + b)⁻¹`.
 * `TauCeti.pow_five_lt_of_mul_div_le`: `ε ^ 5 < g` from `0 < ε`, `ε * n ^ 2 < M`,
   `0 < D ≤ n ^ 2` and `ε ^ 2 * ε ^ 2 * (M / D) ≤ g`.
@@ -121,7 +124,17 @@ zero only at `0`.
   `TauCeti.div_one_add_mono`, `TauCeti.div_one_add_add_le`, `TauCeti.mul_div_one_add_mul_le`,
   `TauCeti.div_one_add_eq_zero_iff`: nonnegativity, unit bound, monotonicity, subadditivity,
   scaling bound, and zero characterization of the gauge `t / (1 + t)` for `0 ≤ t`.
+* `TauCeti.div_one_add_mul_nonneg`, `TauCeti.div_one_add_mul_le_self`,
+  `TauCeti.div_one_add_mul_le_one_div`: for `0 ≤ w`, the truncation `w / (1 + ε w)` lies between
+  `0` and `w` when `0 ≤ ε`, and is at most `1 / ε` when `0 < ε`.
 * `TauCeti.two_mul_sq_inv_mul_lt_one_iff`: `2 * (r ^ 2)⁻¹ * t < 1` iff `t < r ^ 2 / 2` for `r ≠ 0`.
+* `TauCeti.exists_mem_Ioo_zero_one_sub_ne_intCast`: every element `r` of a linearly ordered field
+  admits `δ ∈ (0, 1)` such that `r - δ` is not an integer.
+* `TauCeti.ne_intCast_of_mem_Ioo_zero_one`, `TauCeti.neg_ne_intCast_of_mem_Ioo_zero_one`: neither
+  an element of `(0, 1)` nor its negation is an integer.
+* `TauCeti.add_mul_div_le_add`: `t + m * M / t ≤ m + M` for `0 < t` and `m ≤ t ≤ M`.
+* `TauCeti.mul_le_sq_div_of_add_mul_le`: `a * b ≤ c ^ 2 / (4 * k)` for `0 < k` and
+  `0 ≤ a + k * b ≤ c`.
 -/
 
 public section
@@ -285,6 +298,13 @@ theorem two_mul_div_add_sq_le_mul {α : Type*} [Field α] [LinearOrder α] [IsSt
   rw [div_mul_div_comm, mul_comm r, ← mul_assoc, mul_div_mul_right _ _ hr.ne',
     div_le_div_iff₀ (by positivity) (by positivity)]
   nlinarith [mul_le_mul hρ hρ hr.le (hr.le.trans hρ)]
+
+/-- For `0 < y`, the factors `min 1 y` and `max 1 y⁻¹` are inverse to each other. -/
+theorem min_one_mul_max_one_inv {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {y : α} (hy : 0 < y) : min 1 y * max 1 y⁻¹ = 1 := by
+  rcases le_total y 1 with h | h
+  · rw [min_eq_right h, max_eq_right ((one_le_inv₀ hy).2 h), mul_inv_cancel₀ hy.ne']
+  · rw [min_eq_left h, max_eq_left (inv_le_one_of_one_le₀ h), one_mul]
 
 /-- If `0 ≤ b` and `a ≤ (1 + b)⁻¹`, then `a * b ≤ 1`. -/
 theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α]
@@ -528,6 +548,66 @@ theorem mul_div_one_add_mul_le {α : Type*} [Semifield α] [LinearOrder α]
 theorem div_one_add_eq_zero_iff {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
     {t : α} (ht : 0 ≤ t) : t / (1 + t) = 0 ↔ t = 0 :=
   div_eq_zero_iff.trans (or_iff_left (add_pos_of_pos_of_nonneg zero_lt_one ht).ne')
+
+/-- An element of `(0, 1)` is never an integer. -/
+theorem ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
+    (m : ℤ) : δ ≠ m := fun hm ↦ by
+  have h1 : 0 < m := Int.cast_pos.mp (hm ▸ hδ.1)
+  have h2 : m < (1 : ℤ) := Int.cast_lt (R := R).mp (by rw [Int.cast_one, ← hm]; exact hδ.2)
+  omega
+
+/-- The negation of an element of `(0, 1)` is never an integer. -/
+theorem neg_ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
+    (m : ℤ) : -δ ≠ m := fun hm ↦
+  ne_intCast_of_mem_Ioo_zero_one hδ (-m) (by rw [Int.cast_neg, ← hm, neg_neg])
+
+/-- For any element `r` of a linearly ordered field, there exists `δ ∈ (0, 1)` such that
+`r - δ` is not an integer. -/
+theorem exists_mem_Ioo_zero_one_sub_ne_intCast {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (r : K) :
+    ∃ δ ∈ Set.Ioo (0 : K) 1, ∀ m : ℤ, r - δ ≠ m := by
+  by_cases h : ∃ m : ℤ, r = (m : K) + 1 / 2
+  · obtain ⟨m₀, hm₀⟩ := h
+    have h14 : (1 / 4 : K) < 1 := by linarith [zero_lt_one' K]
+    refine ⟨1 / 4, ⟨by positivity, h14⟩, fun m hm ↦ ?_⟩
+    exact ne_intCast_of_mem_Ioo_zero_one ⟨by positivity, h14⟩ (m - m₀) (by push_cast; linarith)
+  · have h12 : (1 / 2 : K) < 1 := by linarith [zero_lt_one' K]
+    exact ⟨1 / 2, ⟨by positivity, h12⟩, fun m hm ↦ h ⟨m, by linarith⟩⟩
+
+/-- For `0 < t` with `m ≤ t ≤ M`, `t + m * M / t ≤ m + M`: this is `(t - m) * (t - M) ≤ 0`
+divided by `t`. -/
+theorem add_mul_div_le_add {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {t m M : K} (ht : 0 < t) (hmt : m ≤ t) (htM : t ≤ M) : t + m * M / t ≤ m + M := by
+  have key : m + M - (t + m * M / t) = (M - t) * (t - m) / t := by field_simp; ring
+  rw [← sub_nonneg, key]
+  exact div_nonneg (mul_nonneg (sub_nonneg.2 htM) (sub_nonneg.2 hmt)) ht.le
+
+/-- If `0 < k` and `0 ≤ a + k * b ≤ c`, then `a * b ≤ c ^ 2 / (4 * k)`: the inequality of
+arithmetic and geometric means for `a` and `k * b`. -/
+theorem mul_le_sq_div_of_add_mul_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b c k : K} (hk : 0 < k) (h₀ : 0 ≤ a + k * b)
+    (h : a + k * b ≤ c) : a * b ≤ c ^ 2 / (4 * k) := by
+  rw [le_div_iff₀ (by positivity)]
+  nlinarith [sq_nonneg (a - k * b), mul_self_le_mul_self h₀ h]
+
+/-- The truncation `w / (1 + ε w)` of `w ≥ 0`, `ε ≥ 0`, is nonnegative. -/
+theorem div_one_add_mul_nonneg {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {w ε : α} (hw : 0 ≤ w) (hε : 0 ≤ ε) : 0 ≤ w / (1 + ε * w) :=
+  div_nonneg hw (add_nonneg zero_le_one (mul_nonneg hε hw))
+
+/-- The truncation `w / (1 + ε w)` of `w ≥ 0`, `ε ≥ 0`, is at most `w`. -/
+theorem div_one_add_mul_le_self {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {w ε : α} (hw : 0 ≤ w) (hε : 0 ≤ ε) : w / (1 + ε * w) ≤ w :=
+  div_le_self hw (le_add_of_nonneg_right (mul_nonneg hε hw))
+
+/-- The truncation `w / (1 + ε w)` of `w ≥ 0`, `ε > 0`, is at most `1 / ε`. -/
+theorem div_one_add_mul_le_one_div {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] {w ε : α} (hw : 0 ≤ w) (hε : 0 < ε) : w / (1 + ε * w) ≤ 1 / ε := by
+  rw [div_le_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hε.le hw)) hε, one_mul,
+    mul_comm]
+  exact le_add_of_nonneg_left zero_le_one
 
 end TauCeti
 

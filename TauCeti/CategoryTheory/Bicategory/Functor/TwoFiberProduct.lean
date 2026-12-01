@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Equivalence
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Pasting
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Symmetry
 
 /-!
 # The 2-fiber product of pseudofunctors
@@ -66,6 +67,7 @@ values in `Cat.{v', max u' v'}`. For pseudofunctors with values in `Cat.{u, u + 
 * `TauCeti.Stack.twoFiberProduct.isEquivalence_snd_app`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_fst_app`: equivalences are stable under 2-base
   change.
+* `TauCeti.Stack.twoFiberProduct.swap`: the symmetry comparison with the factors interchanged.
 * `TauCeti.Stack.twoFiberProduct.pullbackRightPullbackFst`,
   `TauCeti.Stack.twoFiberProduct.isEquivalence_pullbackRightPullbackFst_app`: the pasting law
   `twoFiberProduct γ (fst α β) ⟶ twoFiberProduct (γ ≫ α) β`, whose components are equivalences.
@@ -928,6 +930,35 @@ instance isEquivalence_pullbackRightPullbackFst_app (X : LocallyDiscrete Cᵒᵖ
       (β.app X).toFunctor (γ.app X).toFunctor).isEquivalence_functor
 
 end pasting
+
+/-- Interchange the factors of a 2-fibre product, inverting the comparison between their
+images in the common target. -/
+def swap : twoFiberProduct α β ⟶ twoFiberProduct β α :=
+  lift β α (snd α β) (fst α β) (iso α β).symm
+
+/-- The first projection from the swapped 2-fibre product is the second projection of the
+original 2-fibre product. -/
+def swapCompFst : swap α β ≫ fst β α ≅ snd α β :=
+  liftCompFst β α (snd α β) (fst α β) (iso α β).symm
+
+/-- The second projection from the swapped 2-fibre product is the first projection of the
+original 2-fibre product. -/
+def swapCompSnd : swap α β ≫ snd β α ≅ fst α β :=
+  liftCompSnd β α (snd α β) (fst α β) (iso α β).symm
+
+/-- The component of the swap is the swap of the categorical pullback of the components. -/
+@[simp]
+lemma swap_app_toFunctor (X : LocallyDiscrete Cᵒᵖ) :
+    ((swap α β).app X).toFunctor =
+      CategoricalPullback.swap (α.app X).toFunctor (β.app X).toFunctor := by
+  refine Functor.hext (fun x ↦ ?_) (fun x y f ↦ ?_)
+  · exact (CategoricalPullback.swap_obj (α.app X).toFunctor (β.app X).toFunctor x).symm
+  · exact (CategoricalPullback.swap_map_heq (α.app X).toFunctor (β.app X).toFunctor f).symm
+
+instance isEquivalence_swap_app (X : LocallyDiscrete Cᵒᵖ) :
+    ((swap α β).app X).toFunctor.IsEquivalence := by
+  rw [swap_app_toFunctor]
+  exact CategoricalPullback.isEquivalence_swap (α.app X).toFunctor (β.app X).toFunctor
 
 end twoFiberProduct
 

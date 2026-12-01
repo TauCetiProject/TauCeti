@@ -9,10 +9,13 @@ public import Mathlib.Algebra.Homology.LocalCohomology
 public import Mathlib.RingTheory.Depth.Basic
 import TauCeti.Algebra.Homology.Ext.LeftDerived
 import TauCeti.Algebra.Homology.LocalCohomology.Basic
+import TauCeti.Algebra.Homology.LocalCohomology.DegreeZero
+import TauCeti.Algebra.Module.Torsion.PrimaryComponent
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.RingTheory.Depth.Basic
 
 /-!
-# Local cohomology vanishes below the depth
+# Local cohomology and depth
 
 Let `R` be a Noetherian ring, `I` an ideal of `R` and `M` a finite `R`-module. The local cohomology
 module `H^i_I(M) = (localCohomology I i).obj M` vanishes for every `i` smaller than the depth
@@ -32,9 +35,14 @@ module `N` supported in `V(I)`. Equivalently, `I.depth M ≤ N.depth M` for such
 (`ModuleCat.depth_le_depth_of_support_subset` in `TauCeti.RingTheory.Depth.Basic`), which also
 holds when `I M = M`, as then `N` and `M` have comaximal annihilators.
 
+In degree zero the converse holds over any commutative ring. A nonzero element killed by a
+power of `I` yields a nonzero element killed by `I` itself, and the latter identifies with a
+nonzero linear map from `R ⧸ I`. Thus `H^0_I(M) ≠ 0` exactly when `I.depth M = 0`.
+
 ## Main results
 
 * `localCohomology.isZero_obj_of_lt_depth`: `H^i_I(M) = 0` for `i < I.depth M`.
+* `localCohomology.not_isZero_obj_zero_iff_depth_eq_zero`: `H^0_I(M) ≠ 0` exactly at depth zero.
 
 ## References
 
@@ -69,5 +77,21 @@ theorem isZero_obj_of_lt_depth [IsNoetherianRing R] (I : Ideal R) (M : ModuleCat
     exact Ideal.IsPrime.le_of_pow_le hp
   -- `H^i_I(M)` is the colimit over `n` of the groups `Extⁱ(R ⧸ Iⁿ, M)`, all of which vanish.
   exact isZero_obj_of_forall_isZero_ext I M hExt
+
+/-- Degree-zero local cohomology is nonzero exactly at depth zero. The equivalence holds for
+arbitrary modules and ideals over a commutative ring. -/
+theorem not_isZero_obj_zero_iff_depth_eq_zero (I : Ideal R) (M : ModuleCat.{u} R) :
+    ¬ IsZero ((localCohomology I 0).obj M) ↔ I.depth M = 0 := by
+  rw [isZero_obj_zero_iff, Ideal.primaryComponent_eq_bot_iff_torsionBySet_eq_bot,
+    ← Submodule.subsingleton_iff_eq_bot, not_subsingleton_iff_nontrivial,
+    Ideal.depth, ModuleCat.depth_eq_zero_iff_nontrivial_linearMap]
+  exact ((Shrink.linearEquiv R (R ⧸ I)).arrowCongr (LinearEquiv.refl R M) ≪≫ₗ
+    I.quotientLinearMapEquivTorsionBySet M).symm.nontrivial_congr
+
+/-- Degree-zero local cohomology vanishes exactly when the depth is positive. -/
+theorem isZero_obj_zero_iff_depth_pos (I : Ideal R) (M : ModuleCat.{u} R) :
+    IsZero ((localCohomology I 0).obj M) ↔ 0 < I.depth M := by
+  rw [pos_iff_ne_zero]
+  exact not_not.symm.trans (not_isZero_obj_zero_iff_depth_eq_zero I M).not
 
 end localCohomology

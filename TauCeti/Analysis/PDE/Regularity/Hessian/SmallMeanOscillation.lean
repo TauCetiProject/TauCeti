@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Ball
 import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
@@ -348,7 +349,8 @@ private theorem setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add {γ : ℝ} (
             _ ≤ _ := norm_add_le _ _
         exact (Real.rpow_le_rpow (norm_nonneg _) htri hγ0.le).trans
           (Real.rpow_add_le_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hγ))
-  have hC1 := setAverage_ball_le (μ := volume) hρ hρsub (hrp hHw) fun x _ => by positivity
+  have hC1 := setAverage_ball_le (μ := volume) hρ hρsub (hrp hHw)
+    (ae_of_all _ fun x => by positivity)
   rw [finrank_euclideanSpace_fin] at hC1
   refine ⟨hA1.trans (by gcongr; exact hB1.trans (by gcongr)),
     setAverage_le_mul_add_of_ae_le (hrp hH) (hrp hHw) (ae_of_all _ fun x => by positivity) ?_⟩
@@ -485,8 +487,8 @@ private theorem setAverage_norm_iteratedGradient_sub_rpow_le
   -- The frozen right-hand side, with `‖a - A‖ ≤ 2Λ` on `B_r`.
   have hLam : 0 ≤ Lam := (norm_nonneg (matrixBilinearForm (a c))).trans (hbd c)
   have hF := setAverage_abs_contraction_rpow_le ha.restrict (K := 2 * Lam)
-    (fun x _ => (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm A)).trans (by
-      linarith [hbd x, hAΛ])) (ae_restrict_of_ae hu) hγ.le hq ((hHp.restrict _).mono_exponent hqp)
+    (fun x _ => hA.norm_matrixBilinearForm_sub_le_two_mul (mem_ball_self hr) (hbd x))
+    (ae_restrict_of_ae hu) hγ.le hq ((hHp.restrict _).mono_exponent hqp)
     ((hfp.restrict _).mono_exponent hγp) (by positivity) hδ
   exact le_decayConstRpow_add_forcingConstRpow hγ0 hκ hC0 (average_nonneg fun y => by positivity)
     hT1 hdec hT2 hw hF
