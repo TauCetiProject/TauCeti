@@ -230,17 +230,15 @@ theorem normalHessian_verticalLinearization (h : i.IsCriticalSubmanifold f)
   have hs : s ∈ e.baseSet := mem_baseSet_trivializationAt P _ s
   -- Some nonzero multiple `a • u` lies in `W`.
   have hev : ∀ᶠ a : ℝ in 𝓝[≠] 0, (⟨s, a • u⟩ : TotalSpace P _) ∈ W := by
-    have hσ : Continuous fun a : ℝ ↦ (⟨s, e.symm s (a • (e ⟨s, u⟩).2)⟩ : TotalSpace P _) :=
-      (e.continuousOn_symm.comp_continuous (f := fun a : ℝ ↦ (s, a • (e ⟨s, u⟩).2))
-        (continuous_const.prodMk (continuous_id.smul continuous_const))
-          fun _ ↦ ⟨hs, mem_univ _⟩).congr fun _ ↦ rfl
+    have hσ : ContinuousAt (fun a : ℝ ↦ (⟨s, e.symm s (a • (e ⟨s, u⟩).2)⟩ :
+        TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)) 0 :=
+      (e.continuousAt_mk_symm hs ((0 : ℝ) • (e ⟨s, u⟩).2)).comp
+        (f := fun a : ℝ ↦ (s, a • (e ⟨s, u⟩).2)) (by fun_prop)
     have h0 : (⟨s, e.symm s ((0 : ℝ) • (e ⟨s, u⟩).2)⟩ : TotalSpace P _) ∈ W := by
-      rw [zero_smul, ← e.symmL_apply (R := ℝ) hs, map_zero]
+      rw [zero_smul, e.mk_symm_zero ℝ hs]
       exact hzW s
-    filter_upwards [nhdsWithin_le_nhds (hσ.continuousAt.preimage_mem_nhds (hWo.mem_nhds h0))]
-      with a ha
-    rwa [mem_preimage, ← e.symmL_apply (R := ℝ) hs, map_smul, e.symmL_apply hs,
-      e.symm_apply_apply_mk hs] at ha
+    filter_upwards [nhdsWithin_le_nhds (hσ.preimage_mem_nhds (hWo.mem_nhds h0))] with a ha
+    rwa [mem_preimage, e.symm_apply_smul hs, e.symm_apply_apply_mk hs] at ha
   obtain ⟨a, ha, ha0⟩ := (hev.and self_mem_nhdsWithin).exists
   have h₀ := (hWm _ ha 0 ⟨le_rfl, zero_le_one⟩)
   rw [verticalRescale_zero] at h₀

@@ -43,7 +43,8 @@ application, nonvanishing, identity and cocycle laws follow from the native line
 
 The fibre coordinate of a continuous section in any trivialization is continuous on its base set
 (`Bundle.Trivialization.continuousOn_snd_apply_mk`). A vector in the source of a trivialization is
-recovered from its image (`Bundle.Trivialization.mk_symm_apply_self`), and over the base set a
+recovered from its image (`Bundle.Trivialization.mk_symm_apply_self`), it depends continuously on
+its coordinates over the base set (`Bundle.Trivialization.continuousAt_mk_symm`), and there a
 linear trivialization sends the zero coordinate to the zero vector
 (`Bundle.Trivialization.mk_symm_zero`).
 
@@ -224,6 +225,12 @@ whose fibre coordinate is the fibre coordinate of its image. -/
 theorem mk_symm_apply_self [∀ b, Zero (E b)] {v : TotalSpace F E} (hv : v ∈ e.source) :
     (⟨(e v).1, e.symm (e v).1 (e v).2⟩ : TotalSpace F E) = v := by
   rw [e.coe_fst hv, e.symm_apply_apply_mk (e.mem_source.1 hv)]
+
+/-- The vector of coordinates `(x, w)` in a trivialization depends continuously on `(x, w)` near
+every point over the base set. -/
+theorem continuousAt_mk_symm [∀ b, Zero (E b)] {b : B} (hb : b ∈ e.baseSet) (w : F) :
+    ContinuousAt (fun z : B × F ↦ (⟨z.1, e.symm z.1 z.2⟩ : TotalSpace F E)) (b, w) :=
+  e.continuousOn_symm.continuousAt ((e.open_baseSet.prod isOpen_univ).mem_nhds ⟨hb, trivial⟩)
 
 section Linear
 
