@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Data.Set.Function
 
 /-!
 # Scaling the unit half-open interval
@@ -98,10 +99,8 @@ theorem mem_closure_of_homeomorph_Ico_of_subset_insert {X Y : Type*} [Topologica
     (hN : N ⊆ insert (c, y) {w | w.2 ∈ P ∧ R w}) : y ∈ closure P := by
   -- Away from `0`, the arc lies in `P`, and it starts at `y`.
   have hmem := mem_closure_of_forall_ne_zero hδ
-    (continuous_snd.comp (continuous_subtypeVal.comp e.continuous)) (P := P) fun s hs ↦ by
-      rcases hN (e s).property with h0 | hR
-      · exact absurd (congrArg Subtype.val (e.injective (Subtype.ext (h0.trans he.symm)))) hs
-      · exact hR.1
+    (continuous_snd.comp (continuous_subtypeVal.comp e.continuous)) (P := P) fun s hs ↦
+      (e.injective.val_mem_of_subset_insert hN he fun h ↦ hs (congrArg Subtype.val h)).1
   simpa [he] using hmem
 
 end TauCeti
