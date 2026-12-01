@@ -40,7 +40,9 @@ alone. The first of these consequences, expansivity, is proved here.
 ## Main results
 
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_isExpansive`: a homeomorphism with
-  hyperbolic local product structure is expansive.
+  hyperbolic local product structure is expansive. More precisely,
+  `Homeomorph.isExpansive_toEquiv_of_contraction` makes it expansive with the scale `δ*` of (A3)
+  as constant.
 * `existsUnique_mem_localStableSet_inter_localUnstableSet`, in the namespace
   `Homeomorph.HasHyperbolicLocalProductStructure`: at small scales `δ`, the intersection
   `W^s_δ(x) ∩ W^u_δ(z)` of close points is a single point, the bracket `[x, z]`;
@@ -387,7 +389,7 @@ theorem IsExpansive.apply_eq_of_mem_localStableSet_inter_localUnstableSet
 
 end TauCeti
 
-namespace Homeomorph.HasHyperbolicLocalProductStructure
+namespace Homeomorph
 
 open TauCeti
 
@@ -417,15 +419,34 @@ private theorem eq_of_mem_localStableSet_inter_localUnstableSet {δ ρ c : ℝ} 
     simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hρ₀ hρ₁).const_mul c).mul_const δ
   exact dist_le_zero.1 (ge_of_tendsto' hlim hle)
 
+/-- A homeomorphism whose local unstable sets of radius `δ` contract exponentially in backward
+time is expansive with constant `δ`. Applied to the backward estimate of the contraction axiom
+(A3), a homeomorphism with hyperbolic local product structure is expansive with the (A3) scale `δ*`
+as constant. -/
+theorem isExpansive_toEquiv_of_contraction {δ ρ c : ℝ} (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ < 1) (hc : 0 ≤ c)
+    (hcon : ∀ ⦃x y : X⦄, y ∈ f.localUnstableSet x δ →
+      ∀ n : ℕ, dist (f.symm^[n] x) (f.symm^[n] y) ≤ c * ρ ^ n * dist x y) :
+    IsExpansive f.toEquiv δ := by
+  refine isExpansive_toEquiv_iff.2 fun x y hxy ↦ ?_
+  by_contra! h
+  exact hxy (eq_of_mem_localStableSet_inter_localUnstableSet hρ₀ hρ₁ hc hcon
+    (mem_localStableSet_inter_localUnstableSet_iff.2 h))
+
+end Homeomorph
+
+namespace Homeomorph.HasHyperbolicLocalProductStructure
+
+open TauCeti
+
+variable {X : Type*} [MetricSpace X] {f : X ≃ₜ X}
+
 /-- A homeomorphism with hyperbolic local product structure is expansive: for some `δ > 0`, two
-points whose orbits stay `δ`-close at all integer times coincide. -/
+points whose orbits stay `δ`-close at all integer times coincide. The constant can be taken to be
+the scale of the contraction axiom (A3), see `Homeomorph.isExpansive_toEquiv_of_contraction`. -/
 theorem exists_isExpansive (hf : f.HasHyperbolicLocalProductStructure) :
     ∃ δ > 0, IsExpansive f.toEquiv δ := by
   obtain ⟨δ, hδ, ρ, ⟨hρ₀, hρ₁⟩, c, hc, -, hu⟩ := hf.contraction
-  refine ⟨δ, hδ, isExpansive_toEquiv_iff.2 fun x y hxy ↦ ?_⟩
-  by_contra! h
-  exact hxy (eq_of_mem_localStableSet_inter_localUnstableSet hρ₀.le hρ₁ (by linarith) hu
-    (mem_localStableSet_inter_localUnstableSet_iff.2 h))
+  exact ⟨δ, hδ, isExpansive_toEquiv_of_contraction hρ₀.le hρ₁ (by linarith) hu⟩
 
 /-- At every sufficiently small scale `δ`, close points `x` and `z` have local stable and unstable
 sets `W^s_δ(x)` and `W^u_δ(z)` meeting in exactly one point, the bracket `[x, z]`. -/
