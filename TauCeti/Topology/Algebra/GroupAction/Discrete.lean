@@ -252,8 +252,9 @@ theorem FiniteStabilizerOrbits.of_isCompact_of_isOpen {G S : Type*} [Group G] [M
   finite_orbit x y := by
     let K := stabilizer G x
     have : CompactSpace K := isCompact_iff_compactSpace.mp (hc x)
-    have hopen : IsOpen (stabilizer K y : Set K) :=
-      stabilizer_subgroupOf K y ▸ K.subgroupOf_isOpen _ (ho y)
+    have hopen : IsOpen (stabilizer K y : Set K) := by
+      rw [SetLike.coe_set_eq.mpr (stabilizer_subgroupOf K y).symm]
+      exact K.subgroupOf_isOpen _ (ho y)
     exact Set.finite_coe_iff.mp (finite_orbit_of_isOpen_stabilizer hopen)
 
 end StabilizerOrbits

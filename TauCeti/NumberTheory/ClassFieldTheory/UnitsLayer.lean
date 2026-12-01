@@ -229,8 +229,9 @@ theorem levelNorm_unitsLevelEquiv (ι : E →ₐ[K] SeparableClosure K)
         (Additive.ofMul (Algebra.normUnits K y.toMul)) := by
   obtain rfl : W₀ = ⊤ := eq_top_of_fixedField_toSubgroup_eq hW₀
   -- `E` is finite over `K`: it is isomorphic to the fixed field of the open subgroup `W`.
-  have hfin : FiniteDimensional K ι.fieldRange :=
-    hW ▸ OpenSubgroup.finiteDimensional_fixedField W
+  have hfin : FiniteDimensional K ι.fieldRange := by
+    rw [← hW]
+    exact OpenSubgroup.finiteDimensional_fixedField W
   have : FiniteDimensional K E :=
     have : Module.Finite K ι.range := hfin
     Module.Finite.equiv (AlgEquiv.ofInjectiveField ι).symm.toLinearEquiv

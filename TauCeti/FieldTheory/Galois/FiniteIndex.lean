@@ -64,9 +64,8 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 * `IsGaloisGroup.isGalois_of_isAlgebraic`: an algebraic extension with a Galois group action is
   Galois.
 * `Subgroup.finiteDimensional_fixedPoints_of_finiteIndex`,
-  `Subgroup.finiteDimensional_fixedPoints_of_isOpen`, `OpenSubgroup.finiteDimensional_fixedPoints`,
-  `OpenSubgroup.finiteDimensional_fixedField`: the fixed field of a finite-index or open
-  subgroup is finite-dimensional over the base field.
+  `OpenSubgroup.finiteDimensional_fixedPoints`, `OpenSubgroup.finiteDimensional_fixedField`:
+  the fixed field of a finite-index or open subgroup is finite-dimensional over the base field.
 
 ## References
 
@@ -413,23 +412,17 @@ theorem finiteDimensional_fixedPoints_of_finiteIndex {Γ K Ω : Type*} [Group Γ
       (IntermediateField.extendScalars (IntermediateField.fixedField_le hVH)) :=
     IntermediateField.finiteDimensional_fixedField_of_relIndex_ne_zero hVH hrel
   have hbot : IntermediateField.fixedField H = ⊥ := IsGaloisGroup.fixedField_range_toAlgAut Γ K Ω
-  have : FiniteDimensional K (IntermediateField.fixedField H) := hbot ▸ inferInstance
+  have : FiniteDimensional K (IntermediateField.fixedField H) := by
+    rw [hbot]
+    infer_instance
   have hfin : FiniteDimensional K
       (IntermediateField.extendScalars (IntermediateField.fixedField_le hVH)) :=
     Module.Finite.trans (IntermediateField.fixedField H) _
   have hVU : IntermediateField.fixedField V = FixedPoints.intermediateField (F := K) U := by
     ext x
     simp [IntermediateField.mem_fixedField_iff, FixedPoints.mem_intermediateField_iff, V]
-  exact hVU ▸ hfin
-
-/-- The fixed field of an open subgroup of a compact Galois group `Γ` of `Ω / K` is finite over
-`K`. -/
-theorem finiteDimensional_fixedPoints_of_isOpen {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ]
-    [CompactSpace Γ] [SeparatelyContinuousMul Γ] [Field K] [Field Ω] [Algebra K Ω]
-    [MulSemiringAction Γ Ω] [IsGaloisGroup Γ K Ω] {U : Subgroup Γ} (hU : IsOpen (U : Set Γ)) :
-    FiniteDimensional K (FixedPoints.intermediateField (F := K) U : IntermediateField K Ω) :=
-  have := (⟨U, hU⟩ : OpenSubgroup Γ).finiteIndex_toSubgroup
-  U.finiteDimensional_fixedPoints_of_finiteIndex
+  rw [← hVU]
+  exact hfin
 
 end Subgroup
 

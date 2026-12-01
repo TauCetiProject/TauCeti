@@ -220,34 +220,42 @@ variable {G H : Type*} [Group G] [Group H] [TopologicalSpace G] [TopologicalSpac
 
 /-- A topological group isomorphism transports open subgroups, preserving inclusion. -/
 def openSubgroupOrderIso (e : G ≃ₜ* H) : OpenSubgroup G ≃o OpenSubgroup H where
-  toFun U :=
-    { toSubgroup := e.toMulEquiv.mapSubgroup U.toSubgroup
-      isOpen' := by
-        -- The carrier of `Subgroup.map` is stored as an existential rather than an image.
-        change IsOpen (e '' (U : Set G))
-        exact e.toHomeomorph.isOpen_image.mpr U.isOpen }
-  invFun V :=
-    { toSubgroup := e.toMulEquiv.mapSubgroup.symm V.toSubgroup
-      isOpen' := by
-        -- The carrier of `Subgroup.map` is stored as an existential rather than an image.
-        change IsOpen (e.symm '' (V : Set H))
-        exact e.symm.toHomeomorph.isOpen_image.mpr V.isOpen }
-  left_inv U := OpenSubgroup.toSubgroup_injective (e.toMulEquiv.mapSubgroup.left_inv U.toSubgroup)
-  right_inv V := OpenSubgroup.toSubgroup_injective (e.toMulEquiv.mapSubgroup.right_inv V.toSubgroup)
-  map_rel_iff' := e.toMulEquiv.mapSubgroup.map_rel_iff
+  toFun U := U.comap e.symm e.symm.continuous
+  invFun V := V.comap e e.continuous
+  left_inv U := OpenSubgroup.toSubgroup_injective <| by ext g; simp
+  right_inv V := OpenSubgroup.toSubgroup_injective <| by ext h; simp
+  map_rel_iff' {U₁ U₂} :=
+    ⟨fun h g hg ↦ by
+      have h' : e g ∈ U₁.comap e.symm e.symm.continuous := by simpa using hg
+      simpa using h h',
+     fun h _ hx ↦ h hx⟩
+
+/-- Transporting an open subgroup along `e : G ≃ₜ* H` takes `U` to its preimage under
+`e.symm`. This is not marked `@[simp]` so that `simp` reaches `.toSubgroup` and membership
+lemmas directly. -/
+theorem openSubgroupOrderIso_apply (e : G ≃ₜ* H) (U : OpenSubgroup G) :
+    e.openSubgroupOrderIso U = U.comap e.symm e.symm.continuous := by
+  rfl
+
+/-- The inverse of `ContinuousMulEquiv.openSubgroupOrderIso` takes `V` to its preimage under
+`e`. This is not marked `@[simp]` so that `simp` reaches `.toSubgroup` and membership lemmas
+directly. -/
+theorem openSubgroupOrderIso_symm_apply (e : G ≃ₜ* H) (V : OpenSubgroup H) :
+    e.openSubgroupOrderIso.symm V = V.comap e e.continuous := by
+  rfl
 
 /-- The underlying subgroup transported by `ContinuousMulEquiv.openSubgroupOrderIso` is the
-image of the original subgroup. -/
+preimage of the original subgroup under the inverse isomorphism. -/
 @[simp]
 theorem openSubgroupOrderIso_apply_toSubgroup (e : G ≃ₜ* H) (U : OpenSubgroup G) :
-    (e.openSubgroupOrderIso U).toSubgroup = U.toSubgroup.map e.toMulEquiv.toMonoidHom :=
+    (e.openSubgroupOrderIso U).toSubgroup = U.toSubgroup.comap e.symm.toMonoidHom :=
   (rfl)
 
-/-- The inverse transport of an open subgroup is its image under the inverse topological group
+/-- The inverse transport of an open subgroup is its preimage under the topological group
 isomorphism. -/
 @[simp]
 theorem openSubgroupOrderIso_symm_apply_toSubgroup (e : G ≃ₜ* H) (V : OpenSubgroup H) :
-    (e.openSubgroupOrderIso.symm V).toSubgroup = V.toSubgroup.map e.symm.toMulEquiv.toMonoidHom :=
+    (e.openSubgroupOrderIso.symm V).toSubgroup = V.toSubgroup.comap e.toMonoidHom :=
   (rfl)
 
 /-- An element lies in a transported open subgroup exactly when its inverse image lies in the
@@ -255,14 +263,14 @@ original one. -/
 @[simp]
 theorem mem_openSubgroupOrderIso (e : G ≃ₜ* H) (U : OpenSubgroup G) {h : H} :
     h ∈ e.openSubgroupOrderIso U ↔ e.symm h ∈ U :=
-  Subgroup.mem_map_equiv
+  Iff.rfl
 
 /-- An element lies in an inversely transported open subgroup exactly when its image lies in the
 original one. -/
 @[simp]
 theorem mem_openSubgroupOrderIso_symm (e : G ≃ₜ* H) (V : OpenSubgroup H) {g : G} :
     g ∈ e.openSubgroupOrderIso.symm V ↔ e g ∈ V :=
-  Subgroup.mem_map_equiv
+  Iff.rfl
 
 end Transport
 
