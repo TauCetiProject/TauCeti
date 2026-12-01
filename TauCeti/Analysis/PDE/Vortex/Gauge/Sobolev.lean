@@ -350,22 +350,28 @@ theorem contDiff_sobolevGaugeDirection (hk : 1 ≤ k) :
   · exact ((contDiff_fieldMulOrderPreservingCLM hk 3).clm_comp contDiff_const).neg
   · exact (contDiff_fieldMulOrderPreservingCLM hk 2).clm_comp contDiff_const
 
-/-- **The adjoint gauge action depends analytically on the field.** -/
-theorem contDiff_sobolevGaugeAdjoint (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevGaugeAdjoint f m hk) := by
+/-- **The gauge-fixing row at coupling `c` depends analytically on the field.** -/
+theorem contDiff_sobolevCoupledGaugeAdjoint (c : ℝ) (hk : 1 ≤ k) :
+    ContDiff ℂ ω (sobolevCoupledGaugeAdjoint f m c hk) := by
   let D (v : ℂ) (b : Fin 4) : (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v).comp (proj b)
   let X (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) (a b : Fin 4) :
       (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     (fieldMulCLM f m hk y a).comp (proj b)
   -- The derivative terms do not depend on the field; the multiplication terms do.
-  have hA : sobolevGaugeAdjoint f m hk = fun y ↦ D 1 0 + D I 1 + X y 2 3 - X y 3 2 := by
+  have hA : sobolevCoupledGaugeAdjoint f m c hk =
+      fun y ↦ D 1 0 + D I 1 + (c : ℂ) • (X y 2 3 - X y 3 2) := by
     funext y
     ext h
     simp [D, X]
   have hX (a b : Fin 4) : ContDiff ℂ ω fun y ↦ X y a b :=
     (contDiff_fieldMulCLM hk a).clm_comp contDiff_const
   rw [hA]
-  exact ((contDiff_const.add contDiff_const).add (hX 2 3)).sub (hX 3 2)
+  exact (contDiff_const.add contDiff_const).add (((hX 2 3).sub (hX 3 2)).const_smul _)
+
+/-- **The adjoint gauge action depends analytically on the field.** -/
+theorem contDiff_sobolevGaugeAdjoint (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevGaugeAdjoint f m hk) :=
+  contDiff_sobolevCoupledGaugeAdjoint 1 hk
 
 /-- **The gauge-fixed operator depends analytically on the field.** As a map from the
 coordinates `y ∈ H^(k+1)(ℂ)⁴` of `x_m + y` to the bounded operators `H^(k+1)(ℂ)⁴ → H^k(ℂ)⁴`,
