@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Quaternion.Fuchsian.NormOneImage
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic.FinCases
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
 
