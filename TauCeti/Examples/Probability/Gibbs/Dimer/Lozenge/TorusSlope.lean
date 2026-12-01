@@ -71,7 +71,7 @@ theorem lozengeSlope_torusBoltzmannMeasure_two_two_one :
   have h₀ : torusIndex 2 2 (TriEdge.whiteFace ⟨0, 0⟩).v = (0, 0) := by
     simp [torusIndex_def]
   have h₁ : torusIndex 2 2 (TriEdge.whiteFace ⟨0, 1⟩).v = (1, 0) := by
-    simpa [torusIndex_def] using (by decide : (-1 : Fin 2) = 1)
+    simp [torusIndex_def, Fin.ext_iff]
   rw [h₀, h₁]
   rw [card_bijective_columnTwoTwo_and_apply_zero_zero_eq_three,
     card_bijective_columnTwoTwo_and_apply_one_zero_eq_three]

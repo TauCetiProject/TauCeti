@@ -217,7 +217,7 @@ theorem dimerBoltzmann_one (F : Finset G.edgeSet) (ω : G.edgeSet → Bool) :
     G.dimerBoltzmann 1 F ω = ((G.finite_dimerCompletionSet F ω).toFinset.card : ℝ≥0∞)⁻¹ •
       ∑ ω' ∈ (G.finite_dimerCompletionSet F ω).toFinset, Measure.dirac ω' := by
   rw [dimerBoltzmann_def, show G.dimerWeight 1 F = fun _ => 1 from funext (dimerWeight_one F)]
-  exact finiteBoltzmannMeasure_const _ one_pos
+  exact finiteBoltzmannMeasure_const _ one_ne_zero
 
 /-! ### Sums over configurations on `F` -/
 

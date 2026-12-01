@@ -221,7 +221,7 @@ theorem torusBoltzmannMeasure_one :
   have hw : torusTilingWeight n₁ n₂ (fun _ => 1) = fun _ => 1 :=
     funext fun ω => by simp [torusTilingWeight_def]
   rw [torusBoltzmannMeasure_def, hw]
-  exact finiteBoltzmannMeasure_const_eq_uniformOn _ one_pos
+  exact finiteBoltzmannMeasure_const_eq_uniformOn _ one_ne_zero
 
 /-- **Edge probabilities at unit weights.** Under the unit-weight torus Boltzmann measure an edge
 `e` is present with probability the proportion of the direction choices `f` making
@@ -240,11 +240,20 @@ theorem torusBoltzmannMeasure_one_real_setOf_apply (e : TriEdge) :
     simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
     exact and_congr_right fun hω =>
       (mem_torusTilingConfigurations.1 hω).mem_iff_k_eq_torusChoice (e := e)
-  have hT := ncard_setOf_torusTilingConfigurations (n₁ := n₁) (n₂ := n₂) fun _ => True
-  simp only [and_true, Set.ofPred_mem_eq] at hT
-  rw [measureReal_def, torusBoltzmannMeasure_one, Probability.uniformOn_toReal, Nat.card_coe_set_eq,
-    Nat.card_coe_set_eq, hset,
-    ncard_setOf_torusTilingConfigurations fun f => e.k = f (torusIndex n₁ n₂ e.whiteFace.v), hT]
+  -- the numerator: configurations containing `e`
+  have hA : (torusTilingConfigurations n₁ n₂ ∩ {ω | ω e = true}).ncard =
+      Nat.card {f : Fin n₁ × Fin n₂ → Fin 3 // Function.Bijective (fun u => torusColumn u (f u)) ∧
+          e.k = f (torusIndex n₁ n₂ e.whiteFace.v)} := by
+    rw [hset]
+    exact ncard_setOf_torusTilingConfigurations fun f => e.k = f (torusIndex n₁ n₂ e.whiteFace.v)
+  -- the denominator: all configurations
+  have hT : (torusTilingConfigurations n₁ n₂).ncard =
+      Nat.card {f : Fin n₁ × Fin n₂ → Fin 3 //
+        Function.Bijective fun u => torusColumn u (f u)} := by
+    simpa only [and_true, Set.ofPred_mem_eq] using
+      ncard_setOf_torusTilingConfigurations (n₁ := n₁) (n₂ := n₂) fun _ => True
+  rw [measureReal_def, torusBoltzmannMeasure_one, Probability.uniformOn_toReal]
+  simp only [Nat.card_coe_set_eq, hA, hT]
 
 /-- **For type weights the torus Boltzmann measure is invariant under all of `ℤ²`**: this holds
 for every weight `w` with `w e = t e.k` for all edges `e`, such as the unit weight `fun _ => 1`. -/
