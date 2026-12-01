@@ -85,12 +85,14 @@ theorem moduleTopology_eq (p : M × N) :
     moduleTopology 𝕜 (ExternalTensor 𝕜 V W p) =
       (tensorNormedAddCommGroup 𝕜 V W p).toUniformSpace.toTopologicalSpace := by
   let T := tensorNormedAddCommGroup 𝕜 V W p
+  -- Install the topology of the tensor norm in place of the module topology of the fibre.
+  let _ : TopologicalSpace (ExternalTensor 𝕜 V W p) := T.toUniformSpace.toTopologicalSpace
   have : FiniteDimensional 𝕜 (((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p) :=
     inferInstanceAs (FiniteDimensional 𝕜 (V p.1))
   have : FiniteDimensional 𝕜 (((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p) :=
     inferInstanceAs (FiniteDimensional 𝕜 (W p.2))
-  exact (@isModuleTopologyOfFiniteDimensional 𝕜 _ (ExternalTensor 𝕜 V W p) _ _
-    T.toUniformSpace.toTopologicalSpace _ _ _ _ _).eq_moduleTopology'.symm
+  exact (isModuleTopologyOfFiniteDimensional (𝕜 := 𝕜)
+    (E := ExternalTensor 𝕜 V W p)).eq_moduleTopology'.symm
 
 /-- The fibres of `V ⊠ W` carry the tensor product norm, with the module topology of the fibres
 as its topology, definitionally. -/
@@ -190,9 +192,11 @@ instance instContinuousFiberNorm :
   have heq : ∀ z ∈ e.source,
       ‖z.snd‖ = √(RCLike.re (∑ k, ∑ l, conj (a z k) * a z l * g z k l)) := fun z hz ↦ by
     rw [norm_eq_sqrt_re_inner (𝕜 := 𝕜), snd_eq_sum_smul_tmul t t' b c (hbase hz), sum_inner]
-    simp only [inner_sum, inner_smul_left, inner_smul_right, inner_tmul, a, g, e, mul_assoc,
-      t.symmL_apply (R := 𝕜) (hbase hz).1, t'.symmL_apply (R := 𝕜) (hbase hz).2,
-      mul_left_comm (a := (ProjectiveTensor.basis b c).repr _ _)]
+    simp only [inner_sum, inner_smul_left, inner_smul_right, inner_tmul, a, g, e,
+      t.symmL_apply (R := 𝕜) (hbase hz).1, t'.symmL_apply (R := 𝕜) (hbase hz).2]
+    -- Each summand is a rearrangement of the same product.
+    congr 2
+    exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
   have hp := FiberBundle.continuous_proj (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W)
   have h₁ (v : F) := (t.continuousOn_mk_symmL (𝕜 := 𝕜) v).comp
     (continuous_fst.comp hp).continuousOn fun z hz ↦ (hbase hz).1
