@@ -26,12 +26,12 @@ This file defines the convolution `MvPowerSeries.convSMul` and proves the laws i
 the scalar multiplication: it is additive in both arguments, convolution with a constant series
 is scalar multiplication by its constant, convolution with `1` is the identity, and it is
 compatible with multiplication of series. Each law assumes only the properties of the scalar
-multiplication that it uses, from `SMulZeroClass`, `SMulWithZero`, `DistribSMul` and
-`MulActionWithZero` up to explicit distributivity and associativity hypotheses, so all of them
-hold when `E` is an `R`-module. For `E = R` the convolution is the coefficient family of the
-product (`MvPowerSeries.convSMul_coeff`, and for an `R`-algebra `S`,
-`MvPowerSeries.convSMul_coeff_map`), and additive `R`-equivariant maps, such as linear maps,
-commute with it (`MvPowerSeries.convSMul_comp`). When `E` is an `R`-torsion-free module over a
+multiplication that it uses, from `SMulZeroClass`, `SMulWithZero` and `DistribSMul` up to
+explicit unit, distributivity and associativity hypotheses, so all of them hold when `E` is an
+`R`-module. For `E = R` the convolution is the coefficient family of the product
+(`MvPowerSeries.convSMul_coeff`, and for an `R`-algebra `S`, `MvPowerSeries.convSMul_coeff_map`),
+and additive `R`-equivariant maps, such as linear maps, commute with it
+(`MvPowerSeries.convSMul_comp`). When `E` is an `R`-torsion-free module over a
 cancellative `R`, nonzero power series act faithfully on nonzero coefficient families
 (`MvPowerSeries.convSMul_eq_zero`), which implies coefficientwise descent along submodules
 (`MvPowerSeries.coeff_mem_of_coeff_map_mul_mem`). No norm or topology is needed.
@@ -40,9 +40,11 @@ cancellative `R`, nonzero power series act faithfully on nonzero coefficient fam
 
 The typeclass levels of the laws follow Mathlib's convolution action of Hahn series on
 `HahnModule` (`Mathlib.RingTheory.HahnSeries.Multiplication`): `HahnModule.smul_add` assumes
-`DistribSMul`, `HahnModule.zero_smul'` assumes `SMulWithZero`, `HahnModule.one_smul'` assumes
-`MulActionWithZero`, and `HahnModule.add_smul` takes right distributivity as an explicit
-hypothesis, as `MvPowerSeries.add_convSMul` and `MvPowerSeries.mul_convSMul` do here.
+`DistribSMul`, `HahnModule.zero_smul'` assumes `SMulWithZero`, and `HahnModule.add_smul` takes
+right distributivity as an explicit hypothesis, as `MvPowerSeries.add_convSMul` and
+`MvPowerSeries.mul_convSMul` do here. `HahnModule.one_smul'` assumes `MulActionWithZero`, whose
+`mul_smul` field it does not use; `MvPowerSeries.one_convSMul` instead assumes `SMulWithZero` and
+takes `1 • x = x` as an explicit hypothesis, since Mathlib has no class with `one_smul` alone.
 
 The reindexing bijection in `MvPowerSeries.mul_convSMul` is the one Mathlib uses to prove
 associativity of multiplication, `MvPowerSeries.mul_assoc`, and that `HahnModule` uses for its
@@ -111,10 +113,13 @@ theorem C_convSMul [SMulWithZero R E] (r : R) (a : (σ →₀ ℕ) → E) :
       exact hne (by simpa using hpq)
     simp [coeff_C, hp]
 
+/-- Convolution with `1` is the identity when `1` acts trivially, for instance
+`one_convSMul a (one_smul R)` for a module. -/
 @[simp]
-theorem one_convSMul [MulActionWithZero R E] (a : (σ →₀ ℕ) → E) :
+theorem one_convSMul [SMulWithZero R E] (a : (σ →₀ ℕ) → E) (hone : ∀ x : E, (1 : R) • x = x) :
     convSMul (1 : MvPowerSeries σ R) a = a := by
-  simpa using C_convSMul (σ := σ) (1 : R) a
+  rw [← map_one C, C_convSMul]
+  exact funext fun t ↦ hone (a t)
 
 /-- Convolution is compatible with multiplication of series when the scalar multiplication is
 right distributive and associative, for instance `mul_convSMul f g a add_smul mul_smul` for a
