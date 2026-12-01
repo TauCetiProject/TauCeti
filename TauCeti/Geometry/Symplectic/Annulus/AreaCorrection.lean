@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.MeasureTheory.Group.FundamentalDomain
+import TauCeti.Topology.Instances.AddCircle.Annulus
 
 /-!
 # Area-preserving correction of an isotopy of the annulus strip
@@ -75,31 +76,6 @@ section TotalArea
 
 variable {h : ℝ × ℝ → ℝ × ℝ}
 
-/-- A map of the strip commuting with the deck translation commutes with its integer powers. -/
-private theorem add_intCast_of_add_one
-    (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, h (p + (1, 0)) = h p + (1, 0)) {p : ℝ × ℝ}
-    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) (n : ℤ) : h (p + ((n : ℝ), 0)) = h p + ((n : ℝ), 0) := by
-  have hmem (q : ℝ × ℝ) (c : ℝ) : q + (c, 0) ∈ univ ×ˢ Icc (0 : ℝ) 1 ↔
-      q ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
-    simp
-  induction n using Int.induction_on with
-  | zero => simp only [Int.cast_zero, Prod.mk_zero_zero, add_zero]
-  | succ k ih =>
-    rw [show p + (((k + 1 : ℤ) : ℝ), (0 : ℝ)) = p + (((k : ℤ) : ℝ), 0) + (1, 0) by
-      ext <;> simp [add_assoc], hdeck _ ((hmem p ((k : ℤ) : ℝ)).2 hp), ih]
-    ext <;> simp [add_assoc]
-  | pred k ih =>
-    have hq := hdeck _ ((hmem p ((-k - 1 : ℤ) : ℝ)).2 hp)
-    have hk : p + (((-k - 1 : ℤ) : ℝ), (0 : ℝ)) + (1, 0) = p + (((-k : ℤ) : ℝ), 0) := by
-      ext
-      · simp only [Prod.fst_add]
-        push_cast
-        ring
-      · simp
-    rw [hk, ih] at hq
-    rw [eq_sub_of_add_eq hq.symm]
-    ext <;> simp [sub_eq_add_neg, add_assoc]
-
 /-- Every real number has exactly one integer translate in `[0, 1)`. -/
 private theorem existsUnique_add_intCast_mem_Ico (a : ℝ) : ∃! n : ℤ, a + n ∈ Ico (0 : ℝ) 1 := by
   simpa using existsUnique_add_zsmul_mem_Ico zero_lt_one a 0
@@ -123,7 +99,13 @@ private theorem existsUnique_add_mem_image_union
     obtain ⟨q, hq, rfl⟩ := hbij.surjOn hp
     refine ⟨q.1, fun n ↦ ?_⟩
     have hqn : q + ((n : ℝ), 0) ∈ univ ×ˢ Icc (0 : ℝ) 1 := by simpa using hq
-    rw [← add_intCast_of_add_one hdeck hq n]
+    have hqn' : h (q + ((n : ℝ), 0)) = h q + ((n : ℝ), 0) := by
+      have := apply_add_int_mul_of_apply_add_on_line (ℓ := 1) (y := q.2)
+        (fun x ↦ by simpa [Prod.ext_iff] using hdeck (x, q.2) (by simpa using hq.2)) n q.1
+      rw [mul_one] at this
+      rw [show q + ((n : ℝ), 0) = (q.1 + n, q.2) by ext <;> simp, this]
+      ext <;> simp
+    rw [← hqn']
     constructor
     · rintro (⟨d, hd, hdq⟩ | ⟨-, hy⟩)
       · rw [hbij.injOn (hDS hd) hqn hdq] at hd
