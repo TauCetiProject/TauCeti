@@ -21,21 +21,28 @@ import TauCeti.Topology.MetricSpace.Holder
 Let `0 < α < 1`, let `Ω ⊆ ℝⁿ⁺¹` be a bounded open set with `C^{2,α}` boundary
 (`Set.HasC2HolderBoundary`), and consider the quasilinear Dirichlet problem
 
-`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f` in `Ω`, `u = 0` on `∂Ω`,
+`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = 0` on `∂Ω`,
 
 whose coefficient matrix depends on the solution. Suppose that on `closure Ω` every `A(·, s)` is
 uniformly elliptic with constants `λ, Λ`, `α`-Hölder in `x` uniformly in `s` and Lipschitz in `s`
 uniformly in `x`; that the entries of `A` are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives that are
-`α`-Hölder on `Ω × [-M, M]` for every `M`; and that `f` is `α`-Hölder on `Ω`. This file proves that
-every weak solution `u ∈ H¹₀(Ω)` agrees almost everywhere on `Ω` with an element of `C^{2,α}(Ω)`
-vanishing on `∂Ω`
+`α`-Hölder on `Ω × [-M, M]` for every `M`; that `f` is `α`-Hölder on `Ω`; and that the vector field
+`G` has a weak divergence which is `α`-Hölder on `Ω`, as every `G` of class `C^{1,α}` on `Ω` does.
+This file proves that every weak solution `u ∈ H¹₀(Ω)` agrees almost everywhere on `Ω` with an
+element of `C^{2,α}(Ω)` vanishing on `∂Ω`
 (`TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq`): a
 function which is `C²` on `Ω`, with derivatives through order two bounded on `Ω`, second
 derivative `α`-Hölder on `Ω`, and limit `0` at `∂Ω`. Together with the existence of weak solutions
-(`TauCeti.PDE.exists_forall_energyFormH1_quasilinear_eq_and_holderOnWith_gradient_closure`), the
-problem has a solution in `C^{2,α}(Ω)`. No uniqueness is claimed.
+(`TauCeti.PDE.exists_forall_energyFormH1_quasilinear_eq_and_holderOnWith_gradient_closure`, for
+`G` that is moreover `α`-Hölder on `closure Ω`), the problem has a solution in `C^{2,α}(Ω)`. No
+uniqueness is claimed.
 
 ## The bootstrap
+
+* **The divergence datum.** If `G` has weak divergence `g`, then
+  `∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ = ∫_Ω (f - g) φ` for every test function `φ`
+  (`TauCeti.HasWeakDivergenceOn.setIntegral_inner_gradient_add_setIntegral_mul_eq`), so `u` is a
+  weak solution with the single `α`-Hölder datum `f - g` in place of `f - div G`.
 
 * **`C^{1,α}` up to the boundary.** A `C^{2,α}` boundary has graph charts of class `C^{1,α}`
   (`Set.HasC2HolderBoundary.exists_chart_of_mem_frontier`), so the global estimates for
@@ -156,12 +163,16 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
 which, on `closure Ω`, is uniformly elliptic with constants `λ, Λ` in `x` for every `s`, `α`-Hölder
 in `x` with a constant independent of `s`, and Lipschitz in `s` with a constant independent of `x`.
 Suppose that the entries of `A` are `C¹` in `(x, s)` on `Ω × ℝ`, with derivatives `α`-Hölder on
-`Ω × [-M, M]` for every `M`, and let `f` be `α`-Hölder on `Ω`. If `u ∈ H¹₀(Ω)` is a weak solution of
+`Ω × [-M, M]` for every `M`, let `f` be `α`-Hölder on `Ω`, and let the vector field `G` have a weak
+divergence `g` on `Ω` which is `α`-Hölder on `Ω`. If `u ∈ H¹₀(Ω)` is a weak solution of
 
-`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f` in `Ω`, `u = 0` on `∂Ω`,
+`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = 0` on `∂Ω`,
 
-that is `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω f φ` for every test function `φ`, then `u` agrees almost
-everywhere on `Ω` with an element of `C^{2,α}(Ω)` vanishing on `∂Ω`. -/
+that is `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ` for every test function `φ`, then `u`
+agrees almost everywhere on `Ω` with an element of `C^{2,α}(Ω)` vanishing on `∂Ω`. Every `G` of
+class `C^{1,α}` on `Ω` qualifies: its weak divergence is its classical divergence `tr DG`
+(`ContDiffOn.hasWeakDivergenceOn`), which is `α`-Hölder on `Ω` when `DG` is. For `G = 0` the
+equation is `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f`. -/
 theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC2HolderBoundary α) (hα : 0 < α)
@@ -178,15 +189,26 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinea
       (fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j)
       ((Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ×ˢ Icc (-M) M))
     {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kf : ℝ≥0} (hf : HolderOnWith Kf α f Ω)
-    {u : W1p0 volume Ω 2}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    {g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {Kg : ℝ≥0} (hG : HasWeakDivergenceOn volume Ω G g)
+    (hg : HolderOnWith Kg α g Ω) {u : W1p0 volume Ω 2}
     (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value (u : W1p volume Ω 2) x)) 0 0
-      (u : W1p volume Ω 2) (W1p.ofTestFunctionₗ volume Ω 2 φ) = ∫ x in Ω, f x * φ x) :
+      (u : W1p volume Ω 2) (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+          ∫ x in Ω, f x * φ x) :
     ∃ v ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ,
       W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] v.extend := by
   have hΩΩ : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ closure Ω := subset_closure
+  -- The divergence datum is absorbed into the zeroth-order datum `F = f - g`, `α`-Hölder on `Ω`.
+  obtain ⟨F, hF, hFu⟩ : ∃ F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ, HolderOnWith (Kf + Kg) α F Ω ∧
+      ∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value (u : W1p volume Ω 2) x)) 0 0
+        (u : W1p volume Ω 2) (W1p.ofTestFunctionₗ volume Ω 2 φ) = ∫ x in Ω, F x * φ x :=
+    ⟨fun x => f x - g x, hf.sub hg, fun φ => by
+      rw [hu φ, hG.setIntegral_inner_gradient_add_setIntegral_mul_eq
+        ((hf.continuousOn hα).locallyIntegrableOn Ω.isOpen.measurableSet) φ]⟩
   -- **`C^{1,α}` up to the boundary**: a bounded, Lipschitz, `C¹` representative `ū`.
-  obtain ⟨ub, g, M, Kv, Kg, huub, hubC, hder, hubM, hubL, hgH⟩ :=
-    exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt hb hbdry hα hα1 hA hAx hAs hf hu
+  obtain ⟨ub, gu, M, Kv, Kgu, huub, hubC, hder, hubM, hubL, hgH⟩ :=
+    exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt hb hbdry hα hα1 hA hAx hAs hF hFu
   -- **The frozen coefficient** `x ↦ A(x, ū(x))` is `C^{1,α}` on `Ω`.
   obtain ⟨K, hK⟩ := hdA M
   obtain ⟨Ka, hKa⟩ := exists_holderOnWith_fderiv_comp hAC hb subset_rfl hK
@@ -194,9 +216,10 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinea
   -- **Linear `C^{2,α}` regularity** for the equation with the frozen coefficient.
   refine exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn hb hbdry hα hα1
     ((UniformlyEllipticOn.apply_of_forall hA ub).mono_set hΩΩ)
-    (fun i j => (hAC i j).comp (contDiffOn_id.prodMk hubC) fun _ hx => ⟨hx, trivial⟩) hKa hf
-    fun φ => ?_
-  rw [← hu φ]
+    (fun i j => (hAC i j).comp (contDiffOn_id.prodMk hubC) fun _ hx => ⟨hx, trivial⟩) hKa hF
+    HasWeakDivergenceOn.zero ((HolderWith.zero (C := 0)).holderOnWith _) fun φ => ?_
+  simp only [Pi.zero_apply, inner_zero_left, integral_zero, zero_add]
+  rw [← hFu φ]
   exact energyFormH1_congr_ae (huub.mono fun x hx => by simp only [hx]) .rfl .rfl _ _
 
 end PDE
