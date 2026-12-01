@@ -29,7 +29,7 @@ bijection `TauCeti.lrTableauEquivYamanouchi`; for taller `ν` the Schur polynomi
 So the coefficients may equally be taken to be the Littlewood–Richardson coefficients
 (`TauCeti.diagramSchurPoly_mul_diagramSchurPoly_eq_sum_natCard_lrTableau`). Comparing the two
 `ℤ`-polynomial expansions of `s_λ · s_μ = s_μ · s_λ` in `|λ| + |μ|` variables via uniqueness of
-their natural-number coefficients (`TauCeti.eq_of_sum_nsmul_diagramSchurPoly_eq`) immediately gives
+their natural-number coefficients (`TauCeti.eq_of_sum_nsmul_schurPoly_eq`) immediately gives
 the symmetry `c^ν_{λ μ} = c^ν_{μ λ}` (`TauCeti.natCard_lrTableau_comm`).
 
 ## Stembridge's proof
@@ -341,8 +341,9 @@ theorem natCard_lrTableau_comm (lam outer μ : YoungDiagram) :
       exact congrArg (fun m => ∑ ν : m.Partition,
         Nat.card (LRTableau μ (ofPartition ν) lam) • diagramSchurPoly d ℤ (ofPartition ν))
         (add_comm μ.card lam.card)
+    simp_rw [← schurPoly_fin_eq_diagramSchurPoly] at heq_diag
     simpa only [YoungDiagram.ofPartition_toPartition] using
-      congrFun (eq_of_sum_nsmul_diagramSchurPoly_eq le_rfl heq_diag)
+      congrFun (eq_of_sum_nsmul_schurPoly_eq (by simp [Fintype.card_fin]) heq_diag)
         (YoungDiagram.toPartition outer hcard)
   · have hcard' : outer.card ≠ μ.card + lam.card := by omega
     rw [@Nat.card_of_isEmpty _ (isEmpty_lrTableau_of_card_ne hcard),

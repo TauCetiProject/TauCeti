@@ -646,30 +646,26 @@ theorem sum_natCard_lrTableau_shift_eq_hiveCount {n : ℕ} (lam μ γ : Dominant
         have h' : weightOfShape n (YoungDiagram.ofPartition ν.val) = γ' := by
           rw [← h, weightOfShape_shape hγ']
         simp [h', γ']⟩
-    have hsummand (ν : Sub) :
-        (if γ = (weightOfShape n (YoungDiagram.ofPartition ν.val)).shift
-            (lam.detShift + μ.detShift) then
-          Nat.card (LRTableau lam.detShiftShape (YoungDiagram.ofPartition ν.val) μ.detShiftShape)
-        else 0) =
-          if γ'.shape = YoungDiagram.ofPartition ν.val then
-            Nat.card (LRTableau lam.detShiftShape (YoungDiagram.ofPartition ν.val) μ.detShiftShape)
-          else 0 :=
-      if_congr (heq_iff ν) rfl rfl
-    rw [Finset.sum_congr rfl fun ν _ => hsummand ν]
-    by_cases hcard : γ'.shape.card = lam.detShiftShape.card + μ.detShiftShape.card
-    · let ν₀ : Sub := ⟨γ'.shape.toPartition hcard, by
-        rw [YoungDiagram.ofPartition_toPartition]
-        exact DominantWeight.colLen_zero_shape_le γ'⟩
-      have hν₀ (ν : Sub) : γ'.shape = YoungDiagram.ofPartition ν.val ↔ ν = ν₀ :=
-        ⟨fun h => Subtype.ext <| YoungDiagram.ofPartition_injective <| by
-          rw [← h, YoungDiagram.ofPartition_toPartition],
-        fun h => by rw [h, YoungDiagram.ofPartition_toPartition]⟩
-      rw [Finset.sum_congr rfl fun ν _ => if_congr (hν₀ ν) rfl rfl,
-        Finset.sum_ite_eq' Finset.univ ν₀]
-      simp [ν₀]
-    · have hne (ν : Sub) : γ'.shape ≠ YoungDiagram.ofPartition ν.val := fun h =>
-        hcard (by rw [h, YoungDiagram.card_ofPartition])
-      simp [hne, isEmpty_lrTableau_of_card_ne hcard]
+    rw [Finset.sum_congr rfl (fun ν _ =>
+        if_ctx_congr (heq_iff ν)
+          (fun h => congrArg (fun d => Nat.card (LRTableau lam.detShiftShape d μ.detShiftShape))
+            h.symm)
+          fun _ => rfl),
+      Fintype.sum_ite_eq_ite_exists
+        (fun ν : Sub => γ'.shape = YoungDiagram.ofPartition ν.val)
+        (fun _ _ h₁ h₂ => Subtype.ext <| YoungDiagram.ofPartition_injective <| h₁.symm.trans h₂)]
+    have hexists :
+        (∃ ν : Sub, γ'.shape = YoungDiagram.ofPartition ν.val) ↔
+          γ'.shape.card = lam.detShiftShape.card + μ.detShiftShape.card :=
+      ⟨fun ⟨ν, hν⟩ => by rw [hν, YoungDiagram.card_ofPartition],
+       fun hcard => ⟨⟨γ'.shape.toPartition hcard, by
+         rw [YoungDiagram.ofPartition_toPartition]
+         exact DominantWeight.colLen_zero_shape_le γ'⟩, by
+         rw [YoungDiagram.ofPartition_toPartition]⟩⟩
+    split_ifs with h
+    · rfl
+    · have := isEmpty_lrTableau_of_card_ne (mt hexists.mpr h)
+      simp
   · have hne (ν : Sub) :
         γ ≠ (weightOfShape n (YoungDiagram.ofPartition ν.val)).shift
           (lam.detShift + μ.detShift) := fun h =>

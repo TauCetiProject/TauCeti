@@ -14,8 +14,9 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 
 This file proves that the Schur polynomials of shapes with at most as many rows (or parts) as
 alphabet letters are linearly independent over any additively cancellative commutative semiring `R`
-(`[CommSemiring R] [IsCancelAdd R]`), and derives `ℕ`-coefficient uniqueness for those bounded-row
-Schur polynomials over any characteristic-zero commutative semiring (`[CharZero R]`).
+(`[CommSemiring R] [IsCancelAdd R]`), and derives fixed-degree `ℕ`-coefficient uniqueness for
+those bounded-part Schur polynomials over any characteristic-zero commutative semiring
+(`[CharZero R]`).
 
 Unlike the basis construction in `TauCeti/RingTheory/MvPolynomial/Symmetric/Schur/Basis.lean`
 (which inverts the unitriangular Kostka matrix and therefore requires a commutative ring), linear
@@ -24,20 +25,19 @@ unless `μ` dominates `ν`) and `K_{μμ} = 1`, together with additive cancellat
 
 ## Main results
 
-* `TauCeti.linearIndependent_schurPoly_of_card_le`: in an alphabet `σ`, the Schur polynomials of
-  the partitions of `n` with at most `Fintype.card σ` parts are linearly independent over any
+* `TauCeti.linearIndependent_schurPoly_subtype_card_le`: in an alphabet `σ`, the Schur polynomials
+  of the partitions of `n` with at most `Fintype.card σ` parts are linearly independent over any
   additively cancellative commutative semiring.
 * `TauCeti.linearIndependent_schurPoly`: in an alphabet with at least `n` letters, the Schur
   polynomials of all partitions of `n` are linearly independent over any additively cancellative
   commutative semiring.
-* `TauCeti.linearIndependent_diagramSchurPoly_of_colLen_le`: in `N` variables, the diagram Schur
-  polynomials of the partitions of `n` with at most `N` rows are linearly independent over any
+* `TauCeti.linearIndependent_diagramSchurPoly_subtype_colLen_le`: in `N` variables, the diagram
+  Schur polynomials of the partitions of `n` with at most `N` rows are linearly independent over any
   additively cancellative commutative semiring.
-* `TauCeti.eq_of_sum_nsmul_schurPoly_eq_of_card_le` and `TauCeti.eq_of_sum_nsmul_schurPoly_eq`:
-  uniqueness of `ℕ`-coefficients in a bounded-part Schur expansion over any finite alphabet `σ` and
-  any characteristic-zero commutative semiring.
-* `TauCeti.eq_of_sum_nsmul_diagramSchurPoly_eq`: uniqueness of `ℕ`-coefficients in a diagram
-  Schur expansion in `N ≥ n` variables over any characteristic-zero commutative semiring.
+* `TauCeti.eq_of_sum_nsmul_schurPoly_subtype_card_le_eq` and
+  `TauCeti.eq_of_sum_nsmul_schurPoly_eq`: uniqueness of `ℕ`-coefficients in a fixed-degree (`n`)
+  bounded-part Schur expansion over any finite alphabet `σ` and any characteristic-zero commutative
+  semiring.
 * `TauCeti.linearIndependent_diagramSchurPoly`: in `N` variables, the Schur polynomials of all
   Young diagrams with at most `N` rows, of every degree, are linearly independent over any
   additively cancellative commutative semiring.
@@ -62,7 +62,7 @@ variable {R : Type*} [CommSemiring R] {n : ℕ}
 open scoped PartitionLex in
 /-- The Schur polynomials of the partitions of `n` with at most `Fintype.card σ` parts are
 linearly independent over any additively cancellative commutative semiring `R`. -/
-theorem linearIndependent_schurPoly_of_card_le {σ : Type*} [Fintype σ] [IsCancelAdd R] :
+theorem linearIndependent_schurPoly_subtype_card_le {σ : Type*} [Fintype σ] [IsCancelAdd R] :
     LinearIndependent R
       (fun ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ} => schurPoly σ R ν.val) := by
   classical
@@ -100,14 +100,14 @@ the Schur polynomials of all partitions of `n` are linearly independent. -/
 theorem linearIndependent_schurPoly {σ : Type*} [Fintype σ] [IsCancelAdd R]
     (h : n ≤ Fintype.card σ) :
     LinearIndependent R (schurPoly σ R : n.Partition → MvPolynomial σ R) :=
-  linearIndependent_schurPoly_of_card_le.comp
+  linearIndependent_schurPoly_subtype_card_le.comp
     (fun μ : n.Partition => ⟨μ, μ.card_parts_le.trans h⟩)
     fun _ _ hμ => congrArg Subtype.val hμ
 
 /-- Over an additively cancellative commutative semiring, in `N` variables, the diagram-indexed
 Schur polynomials `s_ν` of the partitions `ν` of `n` with at most `N` rows are linearly
 independent. -/
-theorem linearIndependent_diagramSchurPoly_of_colLen_le [IsCancelAdd R] {N : ℕ} :
+theorem linearIndependent_diagramSchurPoly_subtype_colLen_le [IsCancelAdd R] {N : ℕ} :
     LinearIndependent R
       (fun ν : {ν : n.Partition // (YoungDiagram.ofPartition ν).colLen 0 ≤ N} =>
         diagramSchurPoly N R (YoungDiagram.ofPartition ν.val)) := by
@@ -124,13 +124,13 @@ theorem linearIndependent_diagramSchurPoly_of_colLen_le [IsCancelAdd R] {N : ℕ
     simp only [Function.comp_apply, e, Equiv.subtypeEquivRight_apply,
       schurPoly_fin_eq_diagramSchurPoly]
   rw [heq]
-  exact (linearIndependent_schurPoly_of_card_le (σ := Fin N) (R := R) (n := n)).comp e
+  exact (linearIndependent_schurPoly_subtype_card_le (σ := Fin N) (R := R) (n := n)).comp e
     e.injective
 
 /-- Over a characteristic-zero commutative semiring, a natural-number linear combination of the
 Schur polynomials of the partitions of `n` with at most `Fintype.card σ` parts in the alphabet `σ`
 determines its coefficients uniquely. -/
-theorem eq_of_sum_nsmul_schurPoly_eq_of_card_le {σ : Type*} [Fintype σ] [CharZero R]
+theorem eq_of_sum_nsmul_schurPoly_subtype_card_le_eq {σ : Type*} [Fintype σ] [CharZero R]
     {c c' : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ} → ℕ}
     (heq :
       ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}, c ν • schurPoly σ R ν.val =
@@ -142,7 +142,7 @@ theorem eq_of_sum_nsmul_schurPoly_eq_of_card_le {σ : Type*} [Fintype σ] [CharZ
     MvPolynomial.map_injective (Nat.castRingHom R) Nat.cast_injective <| by
       simpa only [map_sum, map_nsmul, map_schurPoly] using heq
   exact funext (Fintype.linearIndependent_iffₛ.mp
-    (linearIndependent_schurPoly_of_card_le (R := ℕ)) c c' hℕ)
+    (linearIndependent_schurPoly_subtype_card_le (R := ℕ)) c c' hℕ)
 
 /-- Over a characteristic-zero commutative semiring, a natural-number linear combination of the
 Schur polynomials of the partitions of `n` in an alphabet `σ` with at least `n` letters determines
@@ -155,18 +155,7 @@ theorem eq_of_sum_nsmul_schurPoly_eq {σ : Type*} [Fintype σ] [CharZero R]
   rw [sum_smul_schurPoly_eq_sum_card_le le_rfl,
     sum_smul_schurPoly_eq_sum_card_le le_rfl] at heq
   funext ν
-  exact congrFun (eq_of_sum_nsmul_schurPoly_eq_of_card_le heq) ⟨ν, ν.card_parts_le.trans h⟩
-
-/-- Over a characteristic-zero commutative semiring, a natural-number linear combination of the
-diagram Schur polynomials of the partitions of `n` in `N ≥ n` variables determines its
-coefficients uniquely. -/
-theorem eq_of_sum_nsmul_diagramSchurPoly_eq [CharZero R] {N : ℕ} (h : n ≤ N)
-    {c c' : n.Partition → ℕ}
-    (heq : ∑ ν : n.Partition, c ν • diagramSchurPoly N R (YoungDiagram.ofPartition ν) =
-      ∑ ν : n.Partition, c' ν • diagramSchurPoly N R (YoungDiagram.ofPartition ν)) :
-    c = c' := by
-  simp_rw [← schurPoly_fin_eq_diagramSchurPoly] at heq
-  exact eq_of_sum_nsmul_schurPoly_eq (by simpa [Fintype.card_fin] using h) heq
+  exact congrFun (eq_of_sum_nsmul_schurPoly_subtype_card_le_eq heq) ⟨ν, ν.card_parts_le.trans h⟩
 
 /-- **The Schur polynomials are linearly independent**: in `N` variables, the Schur polynomials of
 the Young diagrams with at most `N` rows are linearly independent over every additively
@@ -206,7 +195,7 @@ theorem linearIndependent_diagramSchurPoly [IsCancelAdd R] {N : ℕ} :
       rw [hfiber]
     have hli : LinearIndependent R ((V n).subtype ∘ f n) := by
       rw [hcomp]
-      exact (linearIndependent_diagramSchurPoly_of_colLen_le
+      exact (linearIndependent_diagramSchurPoly_subtype_colLen_le
         (R := R) (n := n) (N := N)).comp (fiberEquiv n) (fiberEquiv n).injective
     exact hli.of_comp (V n).subtype
   have hsingle : LinearIndependent R fun ix :
