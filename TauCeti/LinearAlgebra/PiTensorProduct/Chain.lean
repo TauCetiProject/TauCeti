@@ -33,9 +33,9 @@ specializes this to the ordinary composite of the evaluated double steps `liftIn
 
 * `TauCeti.TensorChain.liftₗ`, `TauCeti.TensorChain.lift`: the linear extension of
   `TauCeti.MultilinearMap.compUpTo` to `⨂[R] i : Fin j, S i` (linear in the starting vector
-  `x : M 0`), with `lift_tprod`, `lift_tprod_nat`, `lift_zero_apply`, `lift_zero_left`,
-  `lift_add_left`, `lift_smul_left`, `lift_sub_left`, `lift_finSnoc`, `lift_finSnoc_id`,
-  `lift_comp_map`, `map_eq_lift_finSnoc`, and stagewise equivariance `lift_intertwine`.
+  `x : M 0`), with `lift_tprod`, `lift_tprod_nat`, `lift_zero_apply`, `lift_finSnoc`,
+  `lift_finSnoc_id`, `lift_comp_map`, `map_eq_lift_finSnoc`, and stagewise equivariance
+  `lift_intertwine`.
 * `TauCeti.TensorChain.liftInPairs`, `TauCeti.TensorChain.liftInPairs_tmul`,
   `TauCeti.TensorChain.liftInPairs_comp_map`: composing adjacent steps `b (2 * i)` and
   `b (2 * i + 1)` into a double step on `S (2 * i) ⊗[R] S (2 * i + 1)`.
@@ -122,27 +122,6 @@ theorem lift_zero_apply (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     simp
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.toSpanSingleton_apply] using LinearMap.congr_fun h z
-
-/-- `lift` vanishes when the starting vector is `0`. -/
-@[simp]
-theorem lift_zero_left (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (j : ℕ)
-    (z : ⨂[R] i : Fin j, S i) :
-    lift b (0 : M 0) j z = 0 := by
-  rw [← liftₗ_apply, map_zero, LinearMap.zero_apply]
-
-/-- `lift` is additive in the starting vector `x`. -/
-@[simp]
-theorem lift_add_left (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x y : M 0) (j : ℕ)
-    (z : ⨂[R] i : Fin j, S i) :
-    lift b (x + y) j z = lift b x j z + lift b y j z := by
-  rw [← liftₗ_apply, map_add, LinearMap.add_apply, liftₗ_apply, liftₗ_apply]
-
-/-- `lift` is `R`-homogeneous in the starting vector `x`. -/
-@[simp]
-theorem lift_smul_left (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (c : R) (x : M 0) (j : ℕ)
-    (z : ⨂[R] i : Fin j, S i) :
-    lift b (c • x) j z = c • lift b x j z := by
-  rw [← liftₗ_apply, map_smul, LinearMap.smul_apply, liftₗ_apply]
 
 /-- Evaluating `lift b x (j + 1)` on `PiTensorProduct.finSnoc R _ s z` applies `b j s` to
 `lift b x j z`. -/
@@ -317,20 +296,5 @@ theorem compUpTo_liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] 
     (lift_ofPairs b (fun i ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) p x).symm
 
 end CommSemiring
-
-section AddCommGroup
-
-variable {R : Type*} [CommSemiring R]
-  {S : ℕ → Type*} [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)]
-  {M : ℕ → Type*} [∀ j, AddCommGroup (M j)] [∀ j, Module R (M j)]
-
-/-- `lift` preserves subtraction in the starting vector `x`. -/
-@[simp]
-theorem lift_sub_left (b : ∀ k : ℕ, S k →ₗ[R] M k →ₗ[R] M (k + 1)) (j : ℕ)
-    (x y : M 0) (z : ⨂[R] i : Fin j, S i) :
-    lift b (x - y) j z = lift b x j z - lift b y j z := by
-  rw [← liftₗ_apply, map_sub, LinearMap.sub_apply, liftₗ_apply, liftₗ_apply]
-
-end AddCommGroup
 
 end TauCeti.TensorChain

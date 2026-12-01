@@ -155,12 +155,4 @@ theorem compUpTo_succ_apply (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (j : ℕ)
     compUpTo L (j + 1) x = L j (compUpTo L j x) := by
   rw [compUpTo_succ, comp_apply]
 
-/-- Composing `2 * (p + 1)` steps extends the `2 * p`-step composite by steps `2 * p` and
-`2 * p + 1`. -/
-theorem compUpTo_two_mul_succ_apply (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (p : ℕ) (x : M 0) :
-    compUpTo L (2 * (p + 1)) x = L (2 * p + 1) (L (2 * p) (compUpTo L (2 * p) x)) :=
-  -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`, so `compUpTo_succ_apply` applies twice.
-  (compUpTo_succ_apply L (2 * p + 1) x).trans
-    (congrArg (L (2 * p + 1)) (compUpTo_succ_apply L (2 * p) x))
-
 end LinearMap
