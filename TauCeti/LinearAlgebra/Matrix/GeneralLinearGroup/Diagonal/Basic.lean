@@ -61,7 +61,7 @@ element (`TauCeti.diagGL_const`).
 ## Main statements
 
 * `TauCeti.diagGL_mul_mul_inv_apply`: conjugation by `diagGL t` acts on the `(i, j)` entry by
-  `x ↦ tᵢ x tⱼ⁻¹`.
+  `x ↦ tᵢ x tⱼ⁻¹`, and `TauCeti.inv_diagGL_mul_mul_diagGL_apply` conjugation by its inverse.
 * `TauCeti.isUnit_apply_of_isDiag`: the diagonal entries of an invertible diagonal matrix are
   units.
 * `TauCeti.coe_inv_of_coe_eq_diagonal`: over a division ring, the inverse of an invertible
@@ -135,6 +135,13 @@ theorem diagGL_mul_mul_inv_apply (t : ι → kˣ) (g : GL ι k) (i j : ι) :
     rw [← map_inv diagGL t, diagGL_coe]
     simp
   simp only [Units.val_mul, diagGL_coe, hval, Matrix.diagonal_mul, Matrix.mul_diagonal]
+
+/-- Conjugation by the inverse of a diagonal matrix `t` acts on the `(i, j)` entry of a matrix by
+`x ↦ tᵢ⁻¹ x tⱼ`. -/
+theorem inv_diagGL_mul_mul_diagGL_apply (t : ι → kˣ) (g : GL ι k) (i j : ι) :
+    (((diagGL t)⁻¹ * g * diagGL t : GL ι k) : Matrix ι ι k) i j =
+      (((t i)⁻¹ : kˣ) : k) * ((g : GL ι k) : Matrix ι ι k) i j * ((t j : kˣ) : k) := by
+  simpa [map_inv] using diagGL_mul_mul_inv_apply t⁻¹ g i j
 
 /-- The trace of a diagonal element of the general linear group is the sum of its diagonal
 entries. -/

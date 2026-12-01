@@ -715,6 +715,19 @@ theorem IsUpperUnitriangular.mul_apply_of_lt {T p : Type*} [NonAssocSemiring T] 
     · have hjk : j < k := lt_of_not_ge fun hkj ↦ hk (Finset.mem_Icc.2 ⟨hik.le, hkj⟩)
       rw [hN.isUpperTriangular hjk, mul_zero]
 
+/-- Multiplying on the left by an upper-unitriangular matrix does not change the entry `(i, j)` of
+a matrix whose column `j` vanishes strictly below row `i`: `(M * N) i j = N i j`. -/
+theorem IsUpperUnitriangular.mul_apply_of_forall_lt_eq_zero {T p : Type*} [NonAssocSemiring T]
+    [Fintype p] [LinearOrder p] {M : Matrix p p T} (hM : M.IsUpperUnitriangular)
+    (N : Matrix p p T) {i j : p} (hN : ∀ a, i < a → N a j = 0) : (M * N) i j = N i j := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single i]
+  · rw [hM.apply_diag, one_mul]
+  · intro a _ hai
+    rcases hai.lt_or_gt with hai | hia
+    · rw [hM.isUpperTriangular hai, zero_mul]
+    · rw [hN a hia, mul_zero]
+  · exact fun h ↦ absurd (Finset.mem_univ i) h
+
 /-- The corner matrix unit `c E₀ₙ` is absorbed by multiplication on the right with an
 upper-unitriangular matrix: its first column is that of the identity. -/
 theorem IsUpperUnitriangular.mul_single_zero_last {T : Type*} [NonAssocSemiring T] {n : ℕ}
