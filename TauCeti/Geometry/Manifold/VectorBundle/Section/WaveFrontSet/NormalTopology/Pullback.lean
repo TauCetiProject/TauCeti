@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.NormalTopology.SmoothMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
 # Continuity of the pullback of scalar distributions in the normal topology
@@ -53,9 +52,8 @@ hypothesis on `f` read in charts, and it lands in the reading of `f^* Γ` by the
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_of_mem_chartCone`,
-  `TauCeti.BundleDistribution.covectorPullback_chartCone_subset_chartCone_covectorPullback`: the
-  normal-set condition and the cone `f^* Γ`, read in charts.
+* `TauCeti.BundleDistribution.covectorPullback_chartCone_subset_chartCone_covectorPullback`: the
+  cone `f^* Γ`, read in charts.
 * `TauCeti.BundleDistribution.exists_restrictCLM_chartReading_pullback`: near each point of each
   chart, the reading of `f^* T` is a Euclidean pullback of a reading of `T`.
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`: the pullback
@@ -90,43 +88,6 @@ variable {E H X E' H' Y : Type*}
 namespace TauCeti.BundleDistribution
 
 variable {f : C^∞⟮I, X; J, Y⟯}
-
-omit [T2Space X] [T2Space Y] in
-/-- A vector of the reading of `Γ` in the preferred chart at `β`, at the image of `c_α x` under
-the coordinate expression `c_β ∘ f ∘ c_α⁻¹`, is the reading of a covector of `Γ` at `f x`. -/
-private theorem exists_of_mem_chartCone {Γ : Set (CotangentBundle J Y)} {α : X} {β : Y} {x : X}
-    (hx : x ∈ (scalarDensityChart I α).source) (hfx : f x ∈ (scalarDensityChart J β).source)
-    {η : E'} (hη : ((scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
-      (scalarDensityChart I α x), η) ∈ chartCone J Γ β) :
-    ∃ ξ : TangentSpace J (f x) →L[ℝ] ℝ, TotalSpace.mk (f x) ξ ∈ Γ ∧
-      (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J β).symm
-        (scalarDensityChart J β (f x))) = η := by
-  obtain ⟨⟨y, ξ⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 hη
-  have hy : y = f x := (scalarDensityChart J β).injOn hys hfx (by
-    simpa [(scalarDensityChart I α).left_inv hx] using congrArg Prod.fst hpq)
-  subst hy
-  exact ⟨ξ, hp, congrArg Prod.snd hpq⟩
-
-omit [T2Space X] [T2Space Y] in
-/-- **The normal-set condition in charts.** If no covector of `Γ` lies in the normal set of `f`,
-then no vector of the reading of `Γ` in the preferred chart at `β` lies in the normal set of the
-coordinate expression `c_β ∘ f ∘ c_α⁻¹` of `f`. -/
-theorem adjoint_fderiv_apply_ne_zero_of_mem_chartCone {Γ : Set (CotangentBundle J Y)}
-    (hN : ∀ p ∈ Γ, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) (α : X) (β : Y) :
-    ∀ z ∈ f.chartPreimage (scalarDensityChart I α) (scalarDensityChart J β), ∀ η,
-      ((scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm) z, η) ∈ chartCone J Γ β →
-        (fderiv ℝ (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm) z).adjoint η ≠
-          0 := by
-  intro z hz η hη
-  obtain ⟨hzc, hfz⟩ := f.mem_chartPreimage.1 hz
-  -- Write `z = c_α x`.
-  obtain ⟨x, hx, rfl⟩ : ∃ x ∈ (scalarDensityChart I α).source, scalarDensityChart I α x = z :=
-    ⟨_, (scalarDensityChart I α).map_target hzc, (scalarDensityChart I α).right_inv hzc⟩
-  rw [(scalarDensityChart I α).left_inv hx] at hfz
-  obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone hx hfz hη
-  rw [adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz]
-  exact mt ((scalarDensityChart I α).toDual_symm_comp_mfderiv_symm_eq_zero_iff
-    (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hx).1 (hN _ hξ x rfl)
 
 omit [T2Space X] [T2Space Y] in
 /-- **The pulled-back cone in charts.** On the domain `B` of the coordinate expression

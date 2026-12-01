@@ -85,8 +85,13 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_iff_chartReading`,
   `TauCeti.BundleTest.IsMicrolocallySmoothAt.chartReading`: microlocal smoothness of a scalar
   distribution is microlocal smoothness of its chart readings.
-* `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`: the wave front
-  hypothesis for `f`, read in the preferred charts.
+* `TauCeti.BundleDistribution.chartCone`: the reading `Γ_α` of a set `Γ` of covectors in the
+  preferred chart at `α`, with
+  `TauCeti.BundleDistribution.waveFrontSet_chartReading_subset_chartCone`: the wave front set of
+  the reading of `T` lies in the reading of the wave front set of `T`.
+* `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_of_mem_chartCone`,
+  `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`: the normal-set condition
+  for `f`, and the wave front hypothesis for `f`, read in the preferred charts.
 * `TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`: submersions satisfy the wave
   front hypothesis for every scalar distribution.
 * `TauCeti.BundleDistribution.pullback`: the pullback `f^* T`.
@@ -203,57 +208,6 @@ namespace TauCeti.BundleDistribution
 
 variable {T : BundleDistribution J Y ℝ (Trivial Y ℝ)} {f : C^∞⟮I, X; J, Y⟯}
 
-omit [T2Space X] in
-/-- **The wave front hypothesis in charts.** If no covector of the wave front set of `T` lies in
-the normal set of `f`, then no covector of the wave front set of the reading of `T` in the
-preferred chart at `α` lies in the normal set of the coordinate expression
-`c_α ∘ f ∘ c_β⁻¹` of `f` in the preferred charts at `β` and `α`. -/
-theorem adjoint_fderiv_apply_ne_zero_chartReading
-    (h : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
-    (β : X) (α : Y) :
-    ∀ z ∈ f.chartPreimage (scalarDensityChart I β) (scalarDensityChart J α), ∀ η,
-      ((scalarDensityChart J α ∘ f ∘ (scalarDensityChart I β).symm) z, η) ∈
-          (T.chartReading α).waveFrontSet →
-        (fderiv ℝ (scalarDensityChart J α ∘ f ∘ (scalarDensityChart I β).symm) z).adjoint η ≠
-          0 := by
-  intro z hz η hη
-  obtain ⟨hzc, hfz⟩ := f.mem_chartPreimage.1 hz
-  set c := scalarDensityChart I β
-  set d := scalarDensityChart J α
-  have hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source := contMDiffOn_baseSetChart _ β
-  have hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target := contMDiffOn_baseSetChart_symm _ β
-  have hd : ContMDiffOn J 𝓘(ℝ, E') ∞ d d.source := contMDiffOn_baseSetChart _ α
-  have hds : ContMDiffOn 𝓘(ℝ, E') J ∞ d.symm d.target := contMDiffOn_baseSetChart_symm _ α
-  -- Write `z = c x`.
-  obtain ⟨x, hx, rfl⟩ : ∃ x ∈ c.source, c x = z := ⟨c.symm z, c.map_target hzc, c.right_inv hzc⟩
-  rw [c.left_inv hx] at hfz
-  have hη' : (d (f x), η) ∈ (T.chartReading α).waveFrontSet := by
-    simpa only [comp_apply, c.left_inv hx] using hη
-  -- The covector `ξ = ⟪η, ·⟫ ∘ D d(f x)` at `f x` is read in `d` as `η`.
-  set ξ : TangentSpace J (f x) →L[ℝ] ℝ := toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') d (f x)
-  have hread : (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J d.symm (d (f x))) = η := by
-    have hdiff : d.MDifferentiable J 𝓘(ℝ, E') :=
-      ⟨hd.mdifferentiableOn (by simp), hds.mdifferentiableOn (by simp)⟩
-    have key := hdiff.comp_mfderiv_comp_mfderiv_symm (d.map_source hfz) (toDual ℝ E' η)
-    rw [d.left_inv hfz] at key
-    exact (congrArg (toDual ℝ E').symm key).trans ((toDual ℝ E').symm_apply_apply η)
-  -- So `(f x, ξ)` lies in the wave front set of `T`.
-  obtain ⟨-, hη0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hη'
-  have hmem : TotalSpace.mk (f x) ξ ∈ BundleTest.waveFrontSet J T := by
-    refine BundleTest.mem_waveFrontSet_iff.2 ⟨fun hξ ↦ hη0 ?_, fun hT ↦ hns ?_⟩
-    · have hξ0 : ξ = 0 := hξ
-      rw [← hread, hξ0]
-      exact (congrArg _ (zero_comp _)).trans (map_zero _)
-    · convert hT.chartReading hfz using 1
-      exact hread.symm
-  have hne := h _ hmem x rfl
-  rw [← hread, OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hx hfz
-    ((hcs.contMDiffAt (c.open_target.mem_nhds (c.map_source hx))).mdifferentiableAt (by simp))
-    (f.contMDiff.mdifferentiableAt (by simp))
-    ((hd.contMDiffAt (d.open_source.mem_nhds hfz)).mdifferentiableAt (by simp))
-    ((hds.contMDiffAt (d.open_target.mem_nhds (d.map_source hfz))).mdifferentiableAt (by simp))]
-  exact mt (c.toDual_symm_comp_mfderiv_symm_eq_zero_iff hc hcs hx).1 hne
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X] [J.Boundaryless] in
 /-- **Submersions pull back every scalar distribution.** If the differential of `f` is surjective
 at every point, the normal set of `f` is empty, so no covector of the wave front set of `T` lies in
@@ -289,13 +243,117 @@ theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X} {β : Y}
 omit [T2Space Y] in
 /-- At a point `y` of the source of the preferred chart `c_β` at `β`, every vector `ζ`, viewed as a
 covector in the chart, is the reading of a covector `η` at `y`. -/
-private theorem exists_toDual_symm_comp_mfderiv_symm_eq {β y : Y}
+theorem exists_toDual_symm_comp_mfderiv_symm_eq {β y : Y}
     (hy : y ∈ (scalarDensityChart J β).source) (ζ : E') :
     ∃ η : TangentSpace J y →L[ℝ] ℝ, (toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J
       (scalarDensityChart J β).symm (scalarDensityChart J β y)) = ζ := by
   obtain ⟨η, hη⟩ :=
     ((mdifferentiable_scalarDensityChart β).comp_mfderiv_symm_bijective hy).2 (toDual ℝ E' ζ)
   exact ⟨η, (congrArg (toDual ℝ E').symm hη).trans ((toDual ℝ E').symm_apply_apply ζ)⟩
+
+/-! ### Covectors read in a chart -/
+
+section ChartCone
+
+variable (J) in
+/-- The **reading of a set `Γ` of covectors in the preferred chart** `c_α` at `α`: the pairs
+`(c_α y, ξ ∘ D(c_α⁻¹)(c_α y))` for the covectors `ξ ∈ Γ` at the points `y` of the source of `c_α`,
+the covector `ξ ∘ D(c_α⁻¹)(c_α y)` of `E'` being identified with a vector through the inner
+product. This is how wave front sets are read in the chart
+(`TauCeti.BundleDistribution.waveFrontSet_chartReading_subset_chartCone`). -/
+def chartCone (Γ : Set (CotangentBundle J Y)) (α : Y) : Set (E' × E') :=
+  (fun p : CotangentBundle J Y ↦ (scalarDensityChart J α p.proj,
+      (toDual ℝ E').symm (p.snd ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
+        (scalarDensityChart J α p.proj)))) ''
+    {p ∈ Γ | p.proj ∈ (scalarDensityChart J α).source}
+
+omit [T2Space Y] in
+theorem mem_chartCone_iff {Γ : Set (CotangentBundle J Y)} {α : Y} {q : E' × E'} :
+    q ∈ chartCone J Γ α ↔ ∃ p ∈ Γ, p.proj ∈ (scalarDensityChart J α).source ∧
+      (scalarDensityChart J α p.proj, (toDual ℝ E').symm (p.snd ∘L mfderiv 𝓘(ℝ, E') J
+        (scalarDensityChart J α).symm (scalarDensityChart J α p.proj))) = q := by
+  simp [chartCone, and_assoc]
+
+omit [T2Space Y] in
+/-- Reading covectors in a chart is monotone in the set of covectors. -/
+theorem chartCone_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') (α : Y) :
+    chartCone J Γ α ⊆ chartCone J Γ' α :=
+  image_mono fun _ hp ↦ ⟨h hp.1, hp.2⟩
+
+end ChartCone
+
+variable (T) in
+/-- **The wave front set of a reading lies in the reading of the wave front set.** The wave front
+set of the reading of a scalar distribution `T` in the preferred chart at `α` lies in the reading
+of the wave front set of `T` in that chart. -/
+theorem waveFrontSet_chartReading_subset_chartCone (α : Y) :
+    (T.chartReading α).waveFrontSet ⊆ chartCone J (BundleTest.waveFrontSet J T) α := by
+  rintro ⟨z, ζ⟩ hp
+  obtain ⟨hz, hζ0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hp
+  obtain ⟨y, hy, rfl⟩ : ∃ y ∈ (scalarDensityChart J α).source, scalarDensityChart J α y = z :=
+    ⟨_, (scalarDensityChart J α).map_target hz, (scalarDensityChart J α).right_inv hz⟩
+  -- The vector `ζ` is the reading of a covector `ξ` at `y`.
+  obtain ⟨ξ, hread⟩ := exists_toDual_symm_comp_mfderiv_symm_eq hy ζ
+  refine mem_chartCone_iff.2 ⟨⟨y, ξ⟩, BundleTest.mem_waveFrontSet_iff.2 ⟨fun h0 ↦ hζ0 ?_,
+    fun h ↦ hns ?_⟩, hy, Prod.ext rfl hread⟩
+  · have h0' : ξ = 0 := h0
+    rw [← hread, h0']
+    exact (congrArg _ (ContinuousLinearMap.zero_comp _)).trans (map_zero _)
+  · have h' := h.chartReading hy
+    rwa [hread] at h'
+
+omit [T2Space X] [T2Space Y] in
+/-- A vector of the reading of `Γ` in the preferred chart at `β`, at the image of `c_α x` under
+the coordinate expression `c_β ∘ f ∘ c_α⁻¹`, is the reading of a covector of `Γ` at `f x`. -/
+theorem exists_of_mem_chartCone {Γ : Set (CotangentBundle J Y)} {α : X} {β : Y} {x : X}
+    (hx : x ∈ (scalarDensityChart I α).source) (hfx : f x ∈ (scalarDensityChart J β).source)
+    {η : E'} (hη : ((scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
+      (scalarDensityChart I α x), η) ∈ chartCone J Γ β) :
+    ∃ ξ : TangentSpace J (f x) →L[ℝ] ℝ, TotalSpace.mk (f x) ξ ∈ Γ ∧
+      (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J β).symm
+        (scalarDensityChart J β (f x))) = η := by
+  obtain ⟨⟨y, ξ⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 hη
+  have hy : y = f x := (scalarDensityChart J β).injOn hys hfx (by
+    simpa [(scalarDensityChart I α).left_inv hx] using congrArg Prod.fst hpq)
+  subst hy
+  exact ⟨ξ, hp, congrArg Prod.snd hpq⟩
+
+omit [T2Space X] [T2Space Y] in
+/-- **The normal-set condition in charts.** If no covector of `Γ` lies in the normal set of `f`,
+then no vector of the reading of `Γ` in the preferred chart at `β` lies in the normal set of the
+coordinate expression `c_β ∘ f ∘ c_α⁻¹` of `f`. -/
+theorem adjoint_fderiv_apply_ne_zero_of_mem_chartCone {Γ : Set (CotangentBundle J Y)}
+    (hN : ∀ p ∈ Γ, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) (α : X) (β : Y) :
+    ∀ z ∈ f.chartPreimage (scalarDensityChart I α) (scalarDensityChart J β), ∀ η,
+      ((scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm) z, η) ∈ chartCone J Γ β →
+        (fderiv ℝ (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm) z).adjoint η ≠
+          0 := by
+  intro z hz η hη
+  obtain ⟨hzc, hfz⟩ := f.mem_chartPreimage.1 hz
+  -- Write `z = c_α x`.
+  obtain ⟨x, hx, rfl⟩ : ∃ x ∈ (scalarDensityChart I α).source, scalarDensityChart I α x = z :=
+    ⟨_, (scalarDensityChart I α).map_target hzc, (scalarDensityChart I α).right_inv hzc⟩
+  rw [(scalarDensityChart I α).left_inv hx] at hfz
+  obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone hx hfz hη
+  rw [adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz]
+  exact mt ((scalarDensityChart I α).toDual_symm_comp_mfderiv_symm_eq_zero_iff
+    (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hx).1 (hN _ hξ x rfl)
+
+omit [T2Space X] in
+/-- **The wave front hypothesis in charts.** If no covector of the wave front set of `T` lies in
+the normal set of `f`, then no covector of the wave front set of the reading of `T` in the
+preferred chart at `α` lies in the normal set of the coordinate expression
+`c_α ∘ f ∘ c_β⁻¹` of `f` in the preferred charts at `β` and `α`. -/
+theorem adjoint_fderiv_apply_ne_zero_chartReading
+    (h : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
+    (β : X) (α : Y) :
+    ∀ z ∈ f.chartPreimage (scalarDensityChart I β) (scalarDensityChart J α), ∀ η,
+      ((scalarDensityChart J α ∘ f ∘ (scalarDensityChart I β).symm) z, η) ∈
+          (T.chartReading α).waveFrontSet →
+        (fderiv ℝ (scalarDensityChart J α ∘ f ∘ (scalarDensityChart I β).symm) z).adjoint η ≠
+          0 :=
+  fun z hz η hη ↦ adjoint_fderiv_apply_ne_zero_of_mem_chartCone h β α z hz η
+    (waveFrontSet_chartReading_subset_chartCone T α hη)
 
 section Pullback
 
