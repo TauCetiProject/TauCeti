@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Weingarten.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
+import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 
@@ -20,7 +22,7 @@ Let `E` be a real inner product space of dimension `n + 1` with its flat metric,
 half-space atlas `TauCeti.closedBallSublevelChartedSpace` and the metric
 `TauCeti.closedBallSublevelRiemannianBundle` pulled back along the inclusion `j : D(c, R) → E`.
 The function `x ↦ ‖x - c‖²` has derivative `v ↦ 2 ⟪x - c, v⟫`
-(`TauCeti.hasFDerivAt_norm_sub_sq`), gradient `2 (x - c)`
+(`TauCeti.hasFDerivAt_norm_sq_sub`), gradient `2 (x - c)`
 (`TauCeti.Manifold.fromTangentSpace_mgradient_norm_sub_sq_model_space`) and Hessian `2 g`
 (`TauCeti.Manifold.hessian_norm_sub_sq_model_space`). At a boundary point `x`, where
 `‖x - c‖ = R` (`TauCeti.norm_sub_eq_of_mem_boundary_closedBallSublevel`), this gives, as in
@@ -58,21 +60,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-! ### Calculus of `x ↦ ‖x - c‖²` -/
 
-/-- The squared distance to `c` has derivative `v ↦ 2 ⟪x - c, v⟫`. -/
-theorem hasFDerivAt_norm_sub_sq (c x : E) :
-    HasFDerivAt (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) ((2 : ℝ) • innerSL ℝ (x - c)) x := by
-  convert ((hasFDerivAt_id x).sub_const c).norm_sq using 1
-  · rfl
-  · rw [ContinuousLinearMap.comp_id, two_smul, two_smul, id_eq]
-
-/-- The squared distance to `c` has gradient `2 (x - c)`. -/
-theorem hasGradientAt_norm_sub_sq [CompleteSpace E] (c x : E) :
-    HasGradientAt (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) ((2 : ℝ) • (x - c)) x := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  convert hasFDerivAt_norm_sub_sq c x using 1
-  ext v
-  simp
-
 /-- The squared distance to `c` is smooth. -/
 theorem contMDiff_norm_sub_sq (c : E) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun x : E ↦ ‖x - c‖ ^ (2 : ℕ)) :=
@@ -85,12 +72,12 @@ theorem isRegularValue_norm_sub_sq (c : E) {a : ℝ} (ha : a ≠ 0) :
   rw [isRegularValue_iff]
   intro x hx
   have hx2 : ‖x - c‖ ^ 2 ≠ 0 := fun h ↦ ha (hx.symm.trans h)
-  rw [isRegularPoint_iff_surjective_fderiv, (hasFDerivAt_norm_sub_sq c x).fderiv]
+  rw [isRegularPoint_iff_surjective_fderiv, (hasFDerivAt_norm_sq_sub c x).fderiv]
   intro t
   refine ⟨(t / (2 * ‖x - c‖ ^ 2)) • (x - c), ?_⟩
   have hx1 : ‖x - c‖ ≠ 0 := fun h ↦ hx2 (by rw [h]; ring)
   simp only [FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply, inner_smul_right,
-    real_inner_self_eq_norm_sq, smul_eq_mul]
+    real_inner_self_eq_norm_sq, nsmul_eq_mul, Nat.cast_ofNat]
   field_simp
 
 namespace Manifold
@@ -102,7 +89,7 @@ variable [FiniteDimensional ℝ E]
 theorem fromTangentSpace_mgradient_norm_sub_sq_model_space (c x : E) :
     NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, E) (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) x) =
       (2 : ℝ) • (x - c) := by
-  rw [mgradient_eq_gradient_of_eq rfl, (hasGradientAt_norm_sub_sq c x).gradient]
+  rw [mgradient_eq_gradient_of_eq rfl, gradient_norm_sq_sub]
   exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- In the standard flat metric, the gradient of the squared distance to `c` has length
@@ -118,11 +105,11 @@ theorem hessian_norm_sub_sq_model_space (c x : E) (v w : TangentSpace 𝓘(ℝ, 
     hessian 𝓘(ℝ, E) (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) x v w =
       2 * ⟪NormedSpace.fromTangentSpace x v, NormedSpace.fromTangentSpace x w⟫ := by
   have hgrad : gradient (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) = fun y ↦ (2 : ℝ) • (y - c) :=
-    funext fun y ↦ (hasGradientAt_norm_sub_sq c y).gradient
+    funext (gradient_norm_sq_sub c)
   have hd : fderiv ℝ (fun y : E ↦ ‖y - c‖ ^ (2 : ℕ)) =
       fun y ↦ (2 : ℝ) • innerSL ℝ y - (2 : ℝ) • innerSL ℝ c := by
     funext y
-    rw [(hasFDerivAt_norm_sub_sq c y).fderiv, map_sub, smul_sub]
+    rw [(hasFDerivAt_norm_sq_sub c y).fderiv, ← ofNat_smul_eq_nsmul (R := ℝ), map_sub, smul_sub]
   have hdd : HasFDerivAt (fun y : E ↦ (2 : ℝ) • innerSL ℝ y - (2 : ℝ) • innerSL ℝ c)
       ((2 : ℝ) • innerSL ℝ) x :=
     ((innerSL ℝ).hasFDerivAt.const_smul (2 : ℝ)).sub_const _
