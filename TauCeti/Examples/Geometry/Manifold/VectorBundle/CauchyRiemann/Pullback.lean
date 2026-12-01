@@ -18,6 +18,8 @@ on the pullback of the trivial complex line. The pullback of the imaginary coord
 covector evaluates to one on the tangent direction `i`.
 -/
 
+public section
+
 noncomputable section
 
 open Bundle Set TauCeti
@@ -26,11 +28,7 @@ open scoped ContDiff Manifold TauCeti.ComplexManifold
 namespace TauCeti.Examples.CauchyRiemannPullback
 
 /-- The smooth identification of the complex line with its underlying real plane. -/
-public def complexToPlane :
-    ℂ ≃ₘ^∞⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ) where
-  toEquiv := Complex.equivRealProdCLM.toEquiv
-  contMDiff_toFun := (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ).contMDiff
-  contMDiff_invFun := (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).contMDiff
+private abbrev complexToPlane := Complex.equivRealProdCLM.toDiffeomorph
 
 private abbrev planeJ := SmoothAlmostComplexStructure.product ℝ
 private abbrev complexJ := SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ
@@ -41,17 +39,19 @@ private theorem complexToPlane_pseudoholomorphic :
     IsPseudoholomorphic complexJ planeJ complexToPlane :=
   isPseudoholomorphic_equivRealProdCLM
 
-private def secondCoordinate (y : ℝ × ℝ) : TangentSpace 𝓘(ℝ, ℝ × ℝ) y →L[ℝ] line y :=
+/-- The constant form on the plane reading the second real coordinate as a complex number. -/
+def secondCoordinate (y : ℝ × ℝ) :
+    TangentSpace 𝓘(ℝ, ℝ × ℝ) y →L[ℝ] Bundle.Trivial (ℝ × ℝ) ℂ y :=
   Complex.ofRealCLM.comp (ContinuousLinearMap.snd ℝ ℝ ℝ)
 
 example (x : ℂ) :
-    complexToPlane.formPullback secondCoordinate x Complex.I = (1 : ℂ) := by
+    formPullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℝ × ℝ) complexToPlane secondCoordinate x Complex.I = (1 : ℂ) := by
   have hderiv : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℝ × ℝ) complexToPlane x =
       (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) :=
     ((Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ).hasMFDerivAt (x := x)).mfderiv
   have hi : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℝ × ℝ) complexToPlane x Complex.I = (0, 1) :=
     congrArg (fun A : ℂ →L[ℝ] ℝ × ℝ ↦ A Complex.I) hderiv
-  refine (complexToPlane.formPullback_apply secondCoordinate x Complex.I).trans ?_
+  refine (formPullback_apply secondCoordinate x Complex.I).trans ?_
   rw [hi]
   -- `secondCoordinate` reads the second real coordinate of the plane tangent vector.
   exact (by simp : (Complex.ofRealCLM.comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) ((0 : ℝ), (1 : ℝ)) = 1)
@@ -67,7 +67,8 @@ example :
       complexToPlane_pseudoholomorphic planeJ.isRealCauchyRiemannOperator_dbarFunction,
     complexToPlane.isComplexLinearOperator_operatorPullback
       planeJ.isComplexLinearOperator_dbarFunction,
-    ⟨complexToPlane.contMDiffCovariantDerivativeOn_operatorPullback (by simp)
-      (planeJ.contMDiffCovariantDerivativeOn_dbarFunction le_rfl)⟩⟩
+    ⟨preimage_univ (f := complexToPlane) ▸
+      complexToPlane.contMDiffCovariantDerivativeOn_operatorPullback (by simp) isOpen_univ
+        (planeJ.contMDiffCovariantDerivativeOn_dbarFunction le_rfl)⟩⟩
 
 end TauCeti.Examples.CauchyRiemannPullback

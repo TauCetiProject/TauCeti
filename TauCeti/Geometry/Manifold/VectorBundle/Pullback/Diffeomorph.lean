@@ -17,10 +17,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 # Pullback of sections and tangent forms along a diffeomorphism
 
 An equivalence `e : M ≃ N` identifies dependent sections of a family `V` over `N` with those of
-its pullback `e *ᵖ V` (`Equiv.sectionPullbackEquiv`), linearly over any scalar ring. Along a
-smooth diffeomorphism this identification preserves regularity of sections, and tangent forms
-pull back by precomposition with the tangent derivative. Pullback gives real-linear equivalences
-of smooth sections, of tangent form fields and of their smooth sections.
+its pullback `e *ᵖ V` (`Equiv.sectionPullbackEquiv`), linearly over any scalar ring. Along any
+map `f : M → N`, tangent forms pull back by precomposition with the derivative
+(`TauCeti.formPullback`). Along a smooth diffeomorphism these identifications preserve regularity
+of sections and forms, also on a set and at a point, and give real-linear equivalences of smooth
+sections, of tangent form fields and of their smooth sections.
 -/
 
 public noncomputable section
@@ -93,6 +94,66 @@ theorem sectionPullbackEquiv_symm_smul {R : Type*} [Semiring R] [∀ y, AddCommM
 
 end Equiv
 
+namespace TauCeti
+
+section FormPullback
+
+variable {E E' H H' M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H] [TopologicalSpace H']
+  (I : ModelWithCorners ℝ E H) (J : ModelWithCorners ℝ E' H')
+  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
+  {V : N → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)] [∀ y, TopologicalSpace (V y)]
+  (f : M → N)
+
+/-- The field of tangent forms pulls back along any map by composing at each point with its
+differential. The coefficient fibre of the pullback family at `x` is `V (f x)`. -/
+def formPullback (η : ∀ y, TangentSpace J y →L[ℝ] V y) (x : M) :
+    TangentSpace I x →L[ℝ] (f *ᵖ V) x :=
+  (η (f x)).comp (mfderiv I J f x)
+
+variable {I J f}
+
+@[simp]
+theorem formPullback_apply (η : ∀ y, TangentSpace J y →L[ℝ] V y) (x : M)
+    (v : TangentSpace I x) :
+    formPullback I J f η x v = η (f x) (mfderiv I J f x v) :=
+  (rfl)
+
+/-- The pullback of a tangent form field at `x` depends only on the form at `f x`. -/
+theorem formPullback_congr_apply {η θ : ∀ y, TangentSpace J y →L[ℝ] V y} {x : M}
+    (h : η (f x) = θ (f x)) : formPullback I J f η x = formPullback I J f θ x :=
+  congrArg (fun A ↦ A.comp (mfderiv I J f x)) h
+
+/-- The zero tangent form pulls back to zero. -/
+@[simp]
+theorem formPullback_zero : formPullback I J f (0 : ∀ y, TangentSpace J y →L[ℝ] V y) = 0 := by
+  ext x v
+  -- Both sides are zero in the fibre `V (f x)`.
+  rfl
+
+/-- Pullback commutes with addition of tangent forms. -/
+@[simp]
+theorem formPullback_add [∀ y, IsTopologicalAddGroup (V y)]
+    (η θ : ∀ y, TangentSpace J y →L[ℝ] V y) :
+    formPullback I J f (η + θ) = formPullback I J f η + formPullback I J f θ := by
+  ext x v
+  -- The addition on the pullback fibre at `x` is the one on `V (f x)`.
+  rfl
+
+/-- Pullback commutes with multiplication of tangent forms by a constant scalar. -/
+@[simp]
+theorem formPullback_const_smul {R : Type*} [CommSemiring R] [Algebra ℝ R] [TopologicalSpace R]
+    [∀ y, Module R (V y)] [∀ y, IsScalarTower ℝ R (V y)] [∀ y, ContinuousSMul R (V y)]
+    (c : R) (η : ∀ y, TangentSpace J y →L[ℝ] V y) :
+    formPullback I J f (c • η) = c • formPullback I J f η := by
+  ext x v
+  -- The scalar action on the pullback fibre at `x` is the one on `V (f x)`.
+  rfl
+
+end FormPullback
+
+end TauCeti
+
 namespace Diffeomorph
 
 variable {E E' H H' M N F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -113,14 +174,31 @@ section Sections
 variable {n : ℕ∞ω}
 
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, AddCommGroup (V y)]
+  [∀ y, Module ℝ (V y)] [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ y, Nonempty (V y)]
+  [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] in
+/-- The total-space lift of a pulled-back section is the original section read through `φ`. -/
+theorem lift_comp_sectionPullbackEquiv (σ : ∀ y, V y) :
+    Pullback.lift φ ∘ (fun x ↦ TotalSpace.mk' F (E := PB) x (φ.toEquiv.sectionPullbackEquiv σ x)) =
+      T% σ ∘ φ :=
+  funext fun x ↦ Pullback.lift_mk (F := F) (E := V) φ x (σ (φ x))
+
+omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, AddCommGroup (V y)]
   [∀ y, Module ℝ (V y)] in
-/-- Smoothness of sections is equivalent to smoothness of their pullback by the diffeomorphism. -/
-theorem contMDiff_sectionPullbackEquiv_iff (hn : n ≤ ∞) (σ : ∀ y, V y) :
-    ContMDiff I (I.prod 𝓘(ℝ, F)) n
-        (fun x ↦ TotalSpace.mk' F (E := PB) x (φ.toEquiv.sectionPullbackEquiv σ x)) ↔
-      ContMDiff J (J.prod 𝓘(ℝ, F)) n (T% σ) :=
-  (IsLocalDiffeomorph.contMDiff_section_iff_pullback (f := φ)
-    φ.isLocalDiffeomorph φ.surjective hn).symm
+/-- A section is of class `Cⁿ` on a set exactly when its pullback is of class `Cⁿ` on the preimage
+of that set. -/
+theorem contMDiffOn_sectionPullbackEquiv_iff (hn : n ≤ ∞) (σ : ∀ y, V y) {s : Set N} :
+    ContMDiffOn I (I.prod 𝓘(ℝ, F)) n
+        (fun x ↦ TotalSpace.mk' F (E := PB) x (φ.toEquiv.sectionPullbackEquiv σ x)) (φ ⁻¹' s) ↔
+      ContMDiffOn J (J.prod 𝓘(ℝ, F)) n (T% σ) s := by
+  have hφ := φ.contMDiff.of_le hn
+  have hcomp : ContMDiffOn I (J.prod 𝓘(ℝ, F)) n (T% σ ∘ φ) (φ ⁻¹' s) ↔
+      ContMDiffOn J (J.prod 𝓘(ℝ, F)) n (T% σ) s := by
+    have hid : (φ : M → N) ∘ φ.symm = id := funext φ.apply_symm_apply
+    rw [φ.contMDiffOn_comp_diffeomorph_iff hn, ← Set.preimage_comp, hid, Set.preimage_id]
+  rw [← hcomp, ← φ.lift_comp_sectionPullbackEquiv]
+  refine forall₂_congr fun x _ ↦ ?_
+  rw [Pullback.contMDiffWithinAt_iff φ (hφ x)]
+  exact and_iff_right contMDiffWithinAt_id
 
 section SmoothSections
 
@@ -131,10 +209,11 @@ the smooth sections of the pullback bundle. -/
 def smoothSectionPullbackEquiv :
     Cₛ^∞⟮J; F, V⟯ ≃ₗ[ℝ] Cₛ^∞⟮I; F, PB⟯ where
   toFun σ := ⟨φ.toEquiv.sectionPullbackEquiv σ,
-    (φ.contMDiff_sectionPullbackEquiv_iff le_rfl _).2 σ.contMDiff⟩
+    (φ.isLocalDiffeomorph.contMDiff_section_iff_pullback φ.surjective le_rfl).1 σ.contMDiff⟩
   invFun σ := ⟨φ.toEquiv.sectionPullbackEquiv.symm σ,
-    (φ.contMDiff_sectionPullbackEquiv_iff le_rfl _).1
-      (by simpa only [Equiv.apply_symm_apply] using σ.contMDiff)⟩
+    (φ.isLocalDiffeomorph.contMDiff_section_iff_pullback φ.surjective le_rfl).2
+      (by simpa only [← Diffeomorph.coe_toEquiv, Equiv.sectionPullbackEquiv_symm_apply_image]
+        using σ.contMDiff)⟩
   left_inv σ := ContMDiffSection.ext fun y ↦
     congrFun (φ.toEquiv.sectionPullbackEquiv.symm_apply_apply _) y
   right_inv σ := ContMDiffSection.ext fun x ↦
@@ -164,6 +243,7 @@ theorem mdifferentiableAt_of_sectionPullbackEquiv {σ : ∀ y, V y} {x : M}
     MDifferentiableAt J (J.prod 𝓘(ℝ, F)) (T% σ) (φ x) := by
   have hl := (Pullback.contMDiff_lift (F := F) (E := V) φ φ.contMDiff).mdifferentiable (by simp)
   have h := (hl _).comp x hσ
+  rw [φ.lift_comp_sectionPullbackEquiv] at h
   exact (φ.mdifferentiableAt_comp_diffeomorph_iff (by simp)).1 h
 
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, AddCommGroup (V y)]
@@ -176,33 +256,12 @@ theorem mdifferentiableAt_sectionPullbackEquiv_symm {σ : ∀ x, PB x} {x : M}
     MDifferentiableAt J (J.prod 𝓘(ℝ, F)) (T% (φ.toEquiv.sectionPullbackEquiv.symm σ)) (φ x) :=
   φ.mdifferentiableAt_of_sectionPullbackEquiv (by simpa only [Equiv.apply_symm_apply] using hσ)
 
-
 end Sections
 
 section Forms
 
 variable [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
   [VectorBundle ℝ F V]
-
-/-- The field of tangent forms pulls back by composing at each point with the differential.
-The coefficient fibre of the pullback bundle at `x` is `V (φ x)`. -/
-def formPullback (η : ∀ y, TangentSpace J y →L[ℝ] V y) (x : M) : TangentSpace I x →L[ℝ] PB x :=
-  (η (φ x)).comp (mfderiv I J φ x)
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)]
-  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
-@[simp]
-theorem formPullback_apply (η : ∀ y, TangentSpace J y →L[ℝ] V y) (x : M)
-    (v : TangentSpace I x) :
-    φ.formPullback η x v = η (φ x) (mfderiv I J φ x v) :=
-  (rfl)
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)]
-  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
-/-- The pullback of a tangent form field at `x` depends only on the form at `φ x`. -/
-theorem formPullback_congr_apply {η θ : ∀ y, TangentSpace J y →L[ℝ] V y} {x : M}
-    (h : η (φ x) = θ (φ x)) : φ.formPullback η x = φ.formPullback θ x :=
-  congrArg (fun A ↦ A.comp (mfderiv I J φ x)) h
 
 private def tangentPrecompEquiv (x : M) :
     (TangentSpace J (φ x) →L[ℝ] V (φ x)) ≃ₗ[ℝ] (TangentSpace I x →L[ℝ] PB x) :=
@@ -219,7 +278,7 @@ def formPullbackEquiv :
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] in
 @[simp]
 theorem formPullbackEquiv_apply (η : ∀ y, TangentSpace J y →L[ℝ] V y) :
-    φ.formPullbackEquiv η = φ.formPullback η := by
+    φ.formPullbackEquiv η = formPullback I J φ η := by
   funext x
   ext v
   -- Reindex to the fibre over `φ x`, then apply the precomposition equivalence.
@@ -242,70 +301,65 @@ theorem formPullbackEquiv_symm_apply_image (η : ∀ x, TangentSpace I x →L[�
   rfl
 
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] in
-/-- The zero tangent form pulls back to zero. -/
-@[simp]
-theorem formPullback_zero : φ.formPullback (0 : ∀ y, TangentSpace J y →L[ℝ] V y) = 0 := by
-  simpa only [formPullbackEquiv_apply] using (φ.formPullbackEquiv (V := V)).map_zero
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] in
-/-- Pullback commutes with addition of tangent forms. -/
-@[simp]
-theorem formPullback_add (η θ : ∀ y, TangentSpace J y →L[ℝ] V y) :
-    φ.formPullback (η + θ) = φ.formPullback η + φ.formPullback θ := by
-  simpa only [formPullbackEquiv_apply] using (φ.formPullbackEquiv (V := V)).map_add η θ
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] in
-/-- Pullback commutes with real scalar multiplication of tangent forms. -/
-@[simp]
-theorem formPullback_smul (c : ℝ) (η : ∀ y, TangentSpace J y →L[ℝ] V y) :
-    φ.formPullback (c • η) = c • φ.formPullback η := by
-  simpa only [formPullbackEquiv_apply] using (φ.formPullbackEquiv (V := V)).map_smul c η
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] in
-/-- A tangent form field is zero exactly when its pullback is zero. -/
+/-- A tangent form field is zero exactly when its pullback by a diffeomorphism is zero. -/
 @[simp]
 theorem formPullback_eq_zero_iff (η : ∀ y, TangentSpace J y →L[ℝ] V y) :
-    φ.formPullback η = 0 ↔ η = 0 := by
+    formPullback I J φ η = 0 ↔ η = 0 := by
   simpa only [formPullbackEquiv_apply] using (φ.formPullbackEquiv (V := V)).map_eq_zero_iff (x := η)
 
 section SmoothForms
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] {n : ℕ∞ω}
 
-/-- A tangent form field is of class `Cⁿ` exactly when its pullback is, for any `n` with
-`n + 1 ≤ ∞`. -/
-theorem contMDiff_formPullback_iff (hn : n + 1 ≤ ∞)
-    (η : ∀ y, TangentSpace J y →L[ℝ] V y) :
-    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n
-        (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (φ.formPullback η x)) ↔
-      ContMDiff J (J.prod 𝓘(ℝ, E' →L[ℝ] F)) n
-        (fun y ↦ TotalSpace.mk' (E' →L[ℝ] F) y (η y)) := by
+/-- A tangent form field is of class `Cⁿ` at `φ x` exactly when its pullback is of class `Cⁿ` at
+`x`, for any `n` with `n + 1 ≤ ∞`. -/
+theorem contMDiffAt_formPullback_iff (hn : n + 1 ≤ ∞)
+    (η : ∀ y, TangentSpace J y →L[ℝ] V y) (x : M) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n
+        (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (formPullback I J φ η x)) x ↔
+      ContMDiffAt J (J.prod 𝓘(ℝ, E' →L[ℝ] F)) n
+        (fun y ↦ TotalSpace.mk' (E' →L[ℝ] F) y (η y)) (φ x) := by
   let eval (p : TangentBundle J N) : TotalSpace F V := ⟨p.proj, η p.proj p.snd⟩
   let evalPB (p : TangentBundle I M) : TotalSpace F PB :=
-    ⟨p.proj, φ.formPullback η p.proj p.snd⟩
+    ⟨p.proj, formPullback I J φ η p.proj p.snd⟩
   have hEval : Pullback.lift φ ∘ evalPB = eval ∘ tangentMap I J φ := by
     funext p
     -- The lift keeps the evaluated fibre value and replaces its base point by `φ p.proj`.
-    change (⟨φ p.proj, φ.formPullback η p.proj p.snd⟩ : TotalSpace F V) =
+    change (⟨φ p.proj, formPullback I J φ η p.proj p.snd⟩ : TotalSpace F V) =
       ⟨φ p.proj, η (φ p.proj) (mfderiv I J φ p.proj p.snd)⟩
-    exact congrArg (TotalSpace.mk' F (φ p.proj)) (φ.formPullback_apply η p.proj p.snd)
+    exact congrArg (TotalSpace.mk' F (φ p.proj)) (formPullback_apply η p.proj p.snd)
   have hφn := φ.contMDiff.of_le (le_self_add.trans hn)
   have ht := φ.contMDiff.contMDiff_tangentMap hn
   have hts := φ.symm.contMDiff.contMDiff_tangentMap hn
   have htInv : tangentMap I J φ ∘ tangentMap J I φ.symm = id :=
     funext fun z ↦ φ.tangentMap_apply_symm (by simp) z
-  rw [contMDiff_hom_bundle_iff, contMDiff_hom_bundle_iff]
-  -- The Hom regularity criteria use the total-space evaluation maps defined above.
-  change ContMDiff I.tangent (I.prod 𝓘(ℝ, F)) n evalPB ↔
-    ContMDiff J.tangent (J.prod 𝓘(ℝ, F)) n eval
-  rw [Pullback.contMDiff_iff φ hφn]
-  -- The two pullback components are the tangent projection and the lifted evaluation.
-  change (ContMDiff I.tangent I n (fun p : TangentBundle I M ↦ p.proj) ∧
-    ContMDiff I.tangent (J.prod 𝓘(ℝ, F)) n (Pullback.lift φ ∘ evalPB)) ↔ _
-  rw [hEval, and_iff_right (Bundle.contMDiff_proj (TangentSpace I : M → Type _))]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.comp ht⟩
-  have h' := h.comp hts
-  rwa [Function.comp_assoc, htInv, Function.comp_id] at h'
+  have htInv' (p : TangentBundle I M) : tangentMap J I φ.symm (tangentMap I J φ p) = p :=
+    φ.symm.tangentMap_apply_symm (by simp) p
+  -- At each tangent vector, the evaluation of the pullback is the original evaluation read
+  -- through the tangent map of `φ`.
+  have key (p : TangentBundle I M) : ContMDiffAt I.tangent (I.prod 𝓘(ℝ, F)) n evalPB p ↔
+      ContMDiffAt J.tangent (J.prod 𝓘(ℝ, F)) n eval (tangentMap I J φ p) := by
+    rw [Pullback.contMDiffAt_iff φ (hφn _), and_iff_right
+      ((Bundle.contMDiff_proj (TangentSpace I : M → Type _)).contMDiffAt)]
+    change ContMDiffAt I.tangent (J.prod 𝓘(ℝ, F)) n (Pullback.lift φ ∘ evalPB) p ↔ _
+    rw [hEval]
+    refine ⟨fun h ↦ ?_, fun h ↦ h.comp p (ht p)⟩
+    have h' := (h.comp_of_eq (hts _) (htInv' p))
+    rwa [Function.comp_assoc, htInv, Function.comp_id] at h'
+  rw [contMDiffAt_hom_bundle_iff, contMDiffAt_hom_bundle_iff]
+  refine ⟨fun h w ↦ ?_, fun h v ↦ (key ⟨x, v⟩).2 (h _)⟩
+  obtain ⟨v, rfl⟩ := (φ.isInvertible_mfderiv (x := x) (by simp)).surjective w
+  exact (key ⟨x, v⟩).1 (h v)
+
+/-- A tangent form field is of class `Cⁿ` exactly when its pullback is, for any `n` with
+`n + 1 ≤ ∞`. -/
+theorem contMDiff_formPullback_iff (hn : n + 1 ≤ ∞)
+    (η : ∀ y, TangentSpace J y →L[ℝ] V y) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n
+        (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (formPullback I J φ η x)) ↔
+      ContMDiff J (J.prod 𝓘(ℝ, E' →L[ℝ] F)) n
+        (fun y ↦ TotalSpace.mk' (E' →L[ℝ] F) y (η y)) :=
+  (forall_congr' fun x ↦ φ.contMDiffAt_formPullback_iff hn η x).trans φ.surjective.forall.symm
 
 /-- The pullback equivalence of tangent forms restricts to a real-linear equivalence of
 smooth sections of the native Hom bundles. -/
@@ -326,7 +380,7 @@ omit [∀ y, Nonempty (V y)] in
 @[simp]
 theorem smoothFormPullbackEquiv_apply
     (η : Cₛ^∞⟮J; E' →L[ℝ] F, fun y ↦ TangentSpace J y →L[ℝ] V y⟯) (x : M) :
-    φ.smoothFormPullbackEquiv η x = φ.formPullback η x :=
+    φ.smoothFormPullbackEquiv η x = formPullback I J φ η x :=
   congrFun (φ.formPullbackEquiv_apply η) x
 
 @[simp]
