@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Spectrum
-public import Mathlib.Analysis.CStarAlgebra.Unitization
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import Mathlib.Analysis.CStarAlgebra.Unitization
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
 import TauCeti.Analysis.CStarAlgebra.State.Extension
@@ -54,8 +54,6 @@ and `star a * a` results directly:
 * `TauCeti.exists_mem_stateSpace_apply_star_mul_self_eq_norm_sq` and
   `TauCeti.exists_mem_stateSpace_apply_star_mul_self_eq_norm_sq_of_ne_zero`: assuming
   `[Nontrivial A]` (or `a ≠ 0`), a state takes the value `‖a‖ ^ 2` at `star a * a`.
-* `TauCeti.exists_mem_stateSpace_compress_eq_norm_sq`: for self-adjoint `u` and any `a`, a state on
-  `A⁺¹` attains `‖a - u * a‖ ^ 2` at `(1 - u) * (a * star a) * (1 - u)`.
 * `TauCeti.norm_eq_iSup_norm_apply_stateSpace_of_isStarNormal`: for normal `a` (without
   `[Nontrivial A]`), `‖a‖ = ⨆ φ : stateSpace A, ‖φ.1 a‖`.
 * `TauCeti.nonneg_iff_forall_mem_stateSpace`: an element `a` of a possibly nonunital C⋆-algebra is
@@ -316,28 +314,6 @@ theorem exists_mem_stateSpace_apply_star_mul_self_eq_norm_sq_of_ne_zero {a : A} 
     ∃ φ ∈ stateSpace A, φ (star a * a) = ‖a‖ ^ 2 :=
   have : Nontrivial A := ⟨a, 0, ha⟩
   exists_mem_stateSpace_apply_star_mul_self_eq_norm_sq a
-
-/-- For a self-adjoint element `u` and any `a` in a nonunital C⋆-algebra `A`, there is a state
-`ω ∈ stateSpace A⁺¹` satisfying
-`ω ((1 - (u : A⁺¹)) * ((a * star a : A) : A⁺¹) * (1 - (u : A⁺¹))) = ‖a - u * a‖ ^ 2`. -/
-theorem exists_mem_stateSpace_compress_eq_norm_sq {u : A} (hu : IsSelfAdjoint u) (a : A) :
-    ∃ ω ∈ stateSpace A⁺¹,
-      ω ((1 - (u : A⁺¹)) * ((a * star a : A) : A⁺¹) * (1 - (u : A⁺¹))) =
-        ((‖a - u * a‖ ^ 2 : ℝ) : ℂ) := by
-  obtain ⟨ω, hω, hω_eq⟩ := exists_mem_stateSpace_apply_star_mul_self_eq_norm_sq
-    (A := A⁺¹) (star (a : A⁺¹) * (1 - (u : A⁺¹)))
-  have hustar : star (u : A⁺¹) = (u : A⁺¹) := by rw [← Unitization.inr_star, hu.star_eq]
-  have h1u : star (1 - (u : A⁺¹)) = 1 - (u : A⁺¹) := by simp [hustar]
-  have hmul : (1 - (u : A⁺¹)) * (a : A⁺¹) = ((a - u * a : A) : A⁺¹) := by
-    rw [sub_mul, one_mul, Unitization.inr_sub, Unitization.inr_mul]
-  have hnorm : ‖star (a : A⁺¹) * (1 - (u : A⁺¹))‖ = ‖a - u * a‖ := by
-    calc ‖star (a : A⁺¹) * (1 - (u : A⁺¹))‖
-        = ‖star ((1 - (u : A⁺¹)) * (a : A⁺¹))‖ := by simp only [star_mul, h1u]
-      _ = ‖((a - u * a : A) : A⁺¹)‖ := by rw [norm_star, hmul]
-      _ = ‖a - u * a‖ := Unitization.norm_inr _
-  rw [star_mul, star_star, h1u, mul_assoc, ← mul_assoc (a : A⁺¹), ← Unitization.inr_star,
-    ← Unitization.inr_mul, ← mul_assoc, Unitization.inr_star, hnorm] at hω_eq
-  exact ⟨ω, hω, by simpa using hω_eq⟩
 
 /-- **Norm attainment on normal elements.** For any nonzero normal element `a` of a possibly
 nonunital C⋆-algebra `A`, there is a state `φ ∈ stateSpace A` with `‖φ a‖ = ‖a‖`. -/
