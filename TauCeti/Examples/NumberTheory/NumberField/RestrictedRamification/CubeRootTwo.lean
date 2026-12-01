@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 import Mathlib.NumberTheory.RamificationInertia.Unramified
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Roots
 
 /-!
@@ -47,9 +46,8 @@ theorem mem_maxUnramifiedOutside_two_three_of_pow_three_eq_two (hx : x ^ 3 = 2) 
   · exact fun h ↦ hv (Or.inr (by exact_mod_cast h))
   · exact (HeightOneSpectrum.valuation_eq_one_iff_notMem v).2 fun h ↦ hv (Or.inl h)
 
-/-- **`3` ramifies in `ℚ(∛2)`.** If `x³ = 2` in a field extension `L` of `ℚ`, then `3` is
-ramified in the ring of integers of `L`: `3 = (x + 1)³ (x - 1)` there, with `x - 1` a unit, so
-every prime above `3` contains `x + 1` and has ramification index at least `2`. -/
+/-- **`3` ramifies in `ℚ(∛2)`.** If a number field `L` contains `y` with `y³ = 2`, then `(3)` is
+not unramified in `𝓞 L`. -/
 theorem not_isUnramifiedIn_three_of_pow_three_eq_two {L : Type*} [Field L] [NumberField L]
     {y : L} (hy : y ^ 3 = 2) : ¬ Algebra.IsUnramifiedIn (𝓞 L) (Ideal.span {(3 : ℤ)}) := by
   intro hun
@@ -89,31 +87,15 @@ theorem not_isUnramifiedIn_three_of_pow_three_eq_two {L : Type*} [Field L] [Numb
 places above `2`, since `3` ramifies in `ℚ(x)`. -/
 theorem notMem_maxUnramifiedOutside_two_of_pow_three_eq_two (hx : x ^ 3 = 2) :
     x ∉ maxUnramifiedOutside ℚ Ω {v | (2 : 𝓞 ℚ) ∈ v.asIdeal} := by
-  -- The `ℚ`-algebra structure on `Ω` is unique; use the canonical one of a characteristic-zero
-  -- field.
-  have := algebraRat.charZero Ω
-  obtain rfl : ‹Algebra ℚ Ω› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
-  intro h
+  refine notMem_maxUnramifiedOutside_of_not_isUnramifiedIn Nat.prime_three
+    (fun v h2 h3 ↦ v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 ?_)) ?_
+  · convert sub_mem h3 h2 using 1
+    norm_num
   have h2 : IsIntegral ℚ (2 : Ω) := by simpa using isIntegral_algebraMap (R := ℚ) (A := Ω) (x := 2)
-  have hint : IsIntegral ℚ x := IsIntegral.of_pow three_pos (hx ▸ h2)
-  have hfin := adjoin.finiteDimensional hint
-  have : NumberField ℚ⟮x⟯ := { to_finiteDimensional := hfin }
-  have hur := le_maxUnramifiedOutside_iff.1 (adjoin_simple_le_iff.2 h)
-  -- Use the intermediate-field algebra, in which `K_S` is stated, for the algebra `𝓞 ℚ → 𝓞 ℚ(x)`.
+  have := adjoin.finiteDimensional (IsIntegral.of_pow three_pos (hx ▸ h2))
   let : Algebra ℚ ℚ⟮x⟯ := ℚ⟮x⟯.algebra'
-  have hram := not_isUnramifiedIn_three_of_pow_three_eq_two (L := ℚ⟮x⟯)
-    (y := AdjoinSimple.gen ℚ x)
+  have : NumberField ℚ⟮x⟯ := NumberField.of_module_finite ℚ ℚ⟮x⟯
+  exact not_isUnramifiedIn_three_of_pow_three_eq_two (y := AdjoinSimple.gen ℚ x)
     (Subtype.ext <| by rw [SubmonoidClass.coe_pow, AdjoinSimple.coe_gen, hx]; norm_cast)
-  refine hram fun P hP hPl ↦ ?_
-  -- `P` lies over the prime `v` of `𝓞 ℚ` above `3`, which does not contain `2`.
-  obtain ⟨v, hv3⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq Nat.prime_three
-  have : P.LiesOver (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}) := by
-    rwa [hv3, Nat.cast_ofNat]
-  have hv : v ∉ {v : HeightOneSpectrum (𝓞 ℚ) | (2 : 𝓞 ℚ) ∈ v.asIdeal} := fun h2 ↦ by
-    have := (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v (n := 2)).1
-      (by exact_mod_cast h2)
-    norm_num [hv3] at this
-  have := hur v hv P hP (Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v P)
-  exact Algebra.FormallyUnramified.comp ℤ (𝓞 ℚ) (Localization.AtPrime P)
 
 end TauCeti.Examples.RestrictedRamification
