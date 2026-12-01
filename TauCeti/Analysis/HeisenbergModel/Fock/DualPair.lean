@@ -56,27 +56,18 @@ variable [Fintype R] [Fintype C]
 
 /-- The action of a unitary pair on matrix entries: `x ↦ h x g⁻¹`. -/
 def pairHom : unitaryGroup ε × unitaryGroup ε' →* unitaryGroup (pairSigns ε ε') :=
-  (GeneralLinearGroup.kroneckerHom.comp
-    ((unitaryGroup ε).subtype.prodMap
-      (GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
-        (unitaryGroup ε').subtype))).codRestrict
-    _ fun p ↦ by
-      have hT : (signMatrix ε')ᵀ = signMatrix ε' := by
-        rw [signMatrix_eq_diagonal, diagonal_transpose]
-      have h := Matrix.kroneckerHom_mem_unitaryGroupOf p.1.property
-        (Matrix.inverseTranspose_mem_unitaryGroupOf
-          (signMatrix_mul_signMatrix (ε := ε')) p.2.property)
-      rw [hT, ← signMatrix_pairSigns] at h
-      exact h
+  (MulEquiv.subgroupCongr (congrArg Matrix.unitaryGroupOf (by
+    rw [signMatrix_pairSigns, signMatrix_eq_diagonal ε', diagonal_transpose]))).toMonoidHom.comp
+    ((Matrix.unitaryGroupOf.dualPairHom (T := signMatrix ε)
+      (signMatrix_mul_signMatrix (ε := ε'))).comp
+      (MulEquiv.prodComm (M := unitaryGroup ε) (N := unitaryGroup ε')).toMonoidHom)
 
 @[simp]
 theorem pairHom_val (p : unitaryGroup ε × unitaryGroup ε') :
     ((pairHom ε ε' p : GL (R × C) ℂ) : Matrix (R × C) (R × C) ℂ) =
-      ((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ := by
-  have h : (pairHom ε ε' p : GL (R × C) ℂ) =
-      GeneralLinearGroup.kroneckerHom (p.1.val, GeneralLinearGroup.inverseTranspose p.2.val) :=
-    rfl
-  rw [h, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
+      ((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ :=
+  Matrix.unitaryGroupOf.coe_val_dualPairHom (T := signMatrix ε)
+    (signMatrix_mul_signMatrix (ε := ε')) (p.2, p.1)
 
 /-- Entry formula for the action of a unitary pair. -/
 @[simp]
