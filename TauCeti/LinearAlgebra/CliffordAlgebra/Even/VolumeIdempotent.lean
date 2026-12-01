@@ -32,7 +32,7 @@ variable {Q : QuadraticForm R M} {l : List M}
 is central in the even Clifford algebra. -/
 theorem halfOneAdd_evenVectorProduct_mem_center_even (hl : Even l.length)
     (horth : l.Pairwise Q.IsOrtho) (hspan : Submodule.span R {v | v ∈ l} = ⊤) :
-    TauCeti.halfOneAdd R (Q.evenVectorProduct l hl) ∈ Subalgebra.center R (even Q) := by
+    TauCeti.halfOneAdd R (evenVectorProduct Q l hl) ∈ Subalgebra.center R (even Q) := by
   rw [TauCeti.halfOneAdd_def]
   exact Subalgebra.smul_mem _ (Subalgebra.add_mem _ (Subalgebra.one_mem _)
     (evenVectorProduct_mem_center_even horth hl hspan)) _
@@ -41,10 +41,10 @@ theorem halfOneAdd_evenVectorProduct_mem_center_even (hl : Even l.length)
 idempotent if the signed product of its quadratic values is `1`. -/
 theorem isIdempotentElem_halfOneAdd_evenVectorProduct (hl : Even l.length)
     (horth : l.Pairwise Q.IsOrtho) (hval : (-1 : R) ^ l.length.choose 2 * (l.map Q).prod = 1) :
-    IsIdempotentElem (TauCeti.halfOneAdd R (Q.evenVectorProduct l hl)) := by
+    IsIdempotentElem (TauCeti.halfOneAdd R (evenVectorProduct Q l hl)) := by
   apply TauCeti.isIdempotentElem_halfOneAdd
   apply Subtype.ext
-  simpa only [Subalgebra.coe_mul, QuadraticForm.coe_evenVectorProduct, Subalgebra.coe_one,
+  simpa only [Subalgebra.coe_mul, coe_evenVectorProduct, Subalgebra.coe_one,
     hval, map_one] using prod_map_ι_sq_scalar horth
 
 end CliffordAlgebra

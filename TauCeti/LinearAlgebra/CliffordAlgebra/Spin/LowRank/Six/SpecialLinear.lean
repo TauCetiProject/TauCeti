@@ -507,16 +507,6 @@ private theorem annihilationPart_neg (v : V) :
     annihilationPart P (-v) = -annihilationPart P v := by
   simp [annihilationPart]
 
-variable (Q) in
-/-- The even Clifford element `ι u * ι v`. -/
-private def vectorPair (u v : V) : even Q :=
-  Q.evenVectorProduct [u, v] even_two
-
-private theorem coe_vectorPair (u v : V) :
-    (vectorPair Q u v : CliffordAlgebra Q) = ι Q u * ι Q v := by
-  rw [vectorPair, QuadraticForm.coe_evenVectorProduct]
-  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
-
 /-- The vector `v₀ = e₀ + f₀`, of norm one. -/
 private noncomputable def baseVector : V := (b 0 : V) + (P.dualVector b 0 : V)
 
@@ -563,30 +553,32 @@ private theorem quadraticForm_baseVector : Q (baseVector P b) = 1 := by
   simp
 
 private theorem vectorPair_eq_mul (u v : V) :
-    vectorPair Q u v = vectorPair Q u (baseVector P b) * vectorPair Q (baseVector P b) v := by
-  apply Subtype.ext
-  simp only [coe_vectorPair, Subalgebra.coe_mul]
-  rw [mul_assoc, ← mul_assoc (ι Q (baseVector P b)), ι_sq_scalar,
-    quadraticForm_baseVector P hline, map_one, one_mul]
+    (even.ι Q).bilin u v =
+      (even.ι Q).bilin u (baseVector P b) * (even.ι Q).bilin (baseVector P b) v := by
+  rw [(even.ι Q).contract_mid, quadraticForm_baseVector P hline, one_smul]
 
 private theorem toMatrix_vectorPair_baseVector_left (v : V) :
     LinearMap.toMatrix (b.spinSixEvenMonomialBasis (spinPlus_def P))
         (b.spinSixEvenMonomialBasis (spinPlus_def P))
-        (spinPlusAction Q P hline (vectorPair Q (baseVector P b) v)) =
+        (spinPlusAction Q P hline ((even.ι Q).bilin (baseVector P b) v)) =
       baseAfterMatrix (b.repr (creationPart P v)) (fun i ↦ annihilationPart P v (b i)) := by
   refine toMatrix_eq_baseAfterMatrix b (spinPlus_def P) _ _ _ fun s ↦ ?_
-  rw [coe_spinPlusAction_apply, coe_vectorPair, map_mul, _root_.mul_apply_eq_comp,
-    spinAction_ι_eq_fockAction P hline, spinAction_ι_eq_fockAction P hline,
+  have hcoe : ((even.ι Q).bilin (baseVector P b) v : CliffordAlgebra Q) =
+      ι Q (baseVector P b) * ι Q v := rfl
+  rw [coe_spinPlusAction_apply, hcoe, map_mul, _root_.mul_apply_eq_comp]
+  rw [spinAction_ι_eq_fockAction P hline, spinAction_ι_eq_fockAction P hline,
     creationPart_baseVector, annihilationPart_baseVector]
 
 private theorem toMatrix_vectorPair_baseVector_right (v : V) :
     LinearMap.toMatrix (b.spinSixEvenMonomialBasis (spinPlus_def P))
         (b.spinSixEvenMonomialBasis (spinPlus_def P))
-        (spinPlusAction Q P hline (vectorPair Q v (baseVector P b))) =
+        (spinPlusAction Q P hline ((even.ι Q).bilin v (baseVector P b))) =
       baseBeforeMatrix (b.repr (creationPart P v)) (fun i ↦ annihilationPart P v (b i)) := by
   refine toMatrix_eq_baseBeforeMatrix b (spinPlus_def P) _ _ _ fun s ↦ ?_
-  rw [coe_spinPlusAction_apply, coe_vectorPair, map_mul, _root_.mul_apply_eq_comp,
-    spinAction_ι_eq_fockAction P hline, spinAction_ι_eq_fockAction P hline,
+  have hcoe : ((even.ι Q).bilin v (baseVector P b) : CliffordAlgebra Q) =
+      ι Q v * ι Q (baseVector P b) := rfl
+  rw [coe_spinPlusAction_apply, hcoe, map_mul, _root_.mul_apply_eq_comp]
+  rw [spinAction_ι_eq_fockAction P hline, spinAction_ι_eq_fockAction P hline,
     creationPart_baseVector, annihilationPart_baseVector]
 
 section BasisDeterminant
@@ -596,7 +588,7 @@ include b
 /-- **The half-spin determinant of a product of two vectors**: `ι u * ι v` acts on `S⁺` with
 determinant `(Q u) ^ 2 * (Q v) ^ 2`. -/
 private theorem det_spinPlusAction_vectorPair (u v : V) :
-    LinearMap.det (spinPlusAction Q P hline (vectorPair Q u v)) = Q u ^ 2 * Q v ^ 2 := by
+    LinearMap.det (spinPlusAction Q P hline ((even.ι Q).bilin u v)) = Q u ^ 2 * Q v ^ 2 := by
   rw [vectorPair_eq_mul P hline b, map_mul, map_mul LinearMap.det,
     ← LinearMap.det_toMatrix (b.spinSixEvenMonomialBasis (spinPlus_def P)),
     ← LinearMap.det_toMatrix (b.spinSixEvenMonomialBasis (spinPlus_def P)),
@@ -607,7 +599,7 @@ private theorem det_spinPlusAction_vectorPair (u v : V) :
 
 private theorem det_spinPlusAction_evenVectorProduct (n : ℕ) :
     ∀ (l : List V) (hl : l.length = 2 * n),
-      LinearMap.det (spinPlusAction Q P hline (Q.evenVectorProduct l (hl.symm ▸ even_two_mul n))) =
+      LinearMap.det (spinPlusAction Q P hline (evenVectorProduct Q l (hl.symm ▸ even_two_mul n))) =
         (l.map Q).prod ^ 2 := by
   induction n with
   | zero =>
@@ -619,11 +611,11 @@ private theorem det_spinPlusAction_evenVectorProduct (n : ℕ) :
     match l, hl with
     | a :: c :: l', hl =>
       have h' : l'.length = 2 * n := by simp at hl; omega
-      have heq : Q.evenVectorProduct (a :: c :: l') (hl.symm ▸ even_two_mul (n + 1)) =
-          vectorPair Q a c * Q.evenVectorProduct l' (h'.symm ▸ even_two_mul n) := by
+      have heq : evenVectorProduct Q (a :: c :: l') (hl.symm ▸ even_two_mul (n + 1)) =
+          (even.ι Q).bilin a c * evenVectorProduct Q l' (h'.symm ▸ even_two_mul n) := by
         apply Subtype.ext
-        simp only [QuadraticForm.coe_evenVectorProduct, Subalgebra.coe_mul, coe_vectorPair,
-          List.map_cons, List.prod_cons, mul_assoc]
+        simp only [coe_evenVectorProduct, Subalgebra.coe_mul, List.map_cons, List.prod_cons]
+        exact (mul_assoc (ι Q a) (ι Q c) _).symm
       rw [heq, map_mul, map_mul LinearMap.det, det_spinPlusAction_vectorPair P hline b,
         ih l' h']
       simp only [List.map_cons, List.prod_cons]
@@ -652,9 +644,9 @@ private theorem det_spinPlusAction_spinGroupToEven_of_basis (s : spinGroup Q) :
       simpa using (evenOdd_isCompl Q).disjoint.le_bot ⟨hseven, hsodd⟩
     rw [hzero, mul_zero] at hstar
     simp at hstar
-  have heq : spinGroupToEven Q s = Q.evenVectorProduct l hlen :=
+  have heq : spinGroupToEven Q s = evenVectorProduct Q l hlen :=
     Subtype.ext ((coe_spinGroupToEven_apply Q s).trans
-      (hl.trans (Q.coe_evenVectorProduct l hlen).symm))
+      (hl.trans (coe_evenVectorProduct Q l hlen).symm))
   obtain ⟨n, hn⟩ := hlen
   -- Its reverse norm is the product of the norms of the vectors, and Spin elements have norm one.
   have hnorm : (l.map Q).prod = 1 := by
@@ -684,8 +676,11 @@ private theorem toMatrix_spinTransvection {u w : V} (hQ : Q.Nondegenerate) (hu :
         (spinPlusAction Q P hline (spinGroupToEven Q (spinTransvection hQ hu huw))) =
       1 + baseBeforeMatrix (b.repr (creationPart P w)) (fun i ↦ annihilationPart P w (b i)) *
         baseAfterMatrix (b.repr (creationPart P u)) (fun i ↦ annihilationPart P u (b i)) := by
-  have heven : spinGroupToEven Q (spinTransvection hQ hu huw) = 1 + vectorPair Q w u :=
-    Subtype.ext (by simp [coe_vectorPair])
+  have heven : spinGroupToEven Q (spinTransvection hQ hu huw) = 1 + (even.ι Q).bilin w u :=
+    Subtype.ext (by
+      simp only [coe_spinGroupToEven_apply, coe_spinTransvection, Subalgebra.coe_add,
+        Subalgebra.coe_one]
+      rfl)
   rw [heven, map_add, map_one, map_add, LinearMap.toMatrix_one, vectorPair_eq_mul P hline b,
     map_mul, LinearMap.toMatrix_mul, toMatrix_vectorPair_baseVector_right P hline,
     toMatrix_vectorPair_baseVector_left P hline]
