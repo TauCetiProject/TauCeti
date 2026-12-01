@@ -79,7 +79,9 @@ the seminorm topology, since the inner product is continuous in each variable.
   `TauCeti.lowerSemicontinuous_fenchelConjugate` — a conjugate is lower semicontinuous for any
   topology on `F` making every functional `B x` continuous, such as the weak topology of the
   pairing, and `TauCeti.lowerSemicontinuous_fenchelConjugate_innerₗ` — for the inner product
-  pairing of a real seminormed inner product space, every conjugate is lower semicontinuous.
+  pairing of a real seminormed inner product space, every conjugate is lower semicontinuous;
+* `TauCeti.continuous_innerₗ_apply` and `TauCeti.continuous_innerₗ_apply_left` — the inner
+  product pairing is continuous in each argument.
 
 ## Implementation notes
 
@@ -293,12 +295,21 @@ section InnerProduct
 
 variable {G : Type*} [SeminormedAddCommGroup G] [InnerProductSpace ℝ G]
 
+/-- The inner product pairing is continuous in its right argument: each functional
+`y ↦ ⟪x, y⟫` is continuous. -/
+theorem continuous_innerₗ_apply (x : G) : Continuous (innerₗ G x) :=
+  (continuous_const.inner continuous_id).congr fun y => (innerₗ_apply_apply x y).symm
+
+/-- The inner product pairing is continuous in its left argument: each functional
+`x ↦ ⟪x, y⟫` is continuous. -/
+theorem continuous_innerₗ_apply_left (y : G) : Continuous fun x => innerₗ G x y :=
+  (continuous_id.inner continuous_const).congr fun x => (innerₗ_apply_apply x y).symm
+
 /-- The Legendre–Fenchel conjugate for the pairing of a real seminormed inner product space is
 lower semicontinuous, the inner product being continuous in each variable. -/
 theorem lowerSemicontinuous_fenchelConjugate_innerₗ (f : G → EReal) :
     LowerSemicontinuous (fenchelConjugate (innerₗ G) f) :=
-  lowerSemicontinuous_fenchelConjugate (innerₗ G)
-    (fun x => (continuous_const.inner continuous_id).congr fun y => (innerₗ_apply_apply x y).symm) f
+  lowerSemicontinuous_fenchelConjugate (innerₗ G) continuous_innerₗ_apply f
 
 end InnerProduct
 
