@@ -207,7 +207,7 @@ theorem permAut_mul_nielsenMul_mul_inv (σ : Equiv.Perm α) {a b : α} (hab : a 
 is the conjugate of the transvection `x_a ↦ x_a x_b ^ n` by the inversion of all basis
 elements. -/
 noncomputable def nielsenMulLeft (a b : α) (hab : a ≠ b) (n : ℤ) : MulAut (FreeGroup α) :=
-  generatorInversion.symm.trans ((nielsenMul a b hab n).trans generatorInversion)
+  MulAut.conj (generatorInversion : MulAut (FreeGroup α)) (nielsenMul a b hab n)
 
 /-- The left multiplication multiplies `x_a` on the left by `x_b ^ n`. -/
 @[simp]
@@ -225,12 +225,8 @@ theorem nielsenMulLeft_of_ne (a b c : α) (hab : a ≠ b) (n : ℤ) (hc : c ≠ 
 @[simp]
 theorem nielsenMulLeft_symm (a b : α) (hab : a ≠ b) (n : ℤ) :
     (nielsenMulLeft a b hab n).symm = nielsenMulLeft a b hab (-n) := by
-  ext c
-  rw [MulEquiv.symm_apply_eq]
-  by_cases hc : c = a
-  · subst hc
-    simp [hab.symm, zpow_neg]
-  · simp [hc]
+  rw [nielsenMulLeft, nielsenMulLeft, ← nielsenMul_symm, ← MulAut.inv_def, ← MulAut.inv_def,
+    _root_.map_inv]
 
 /-- The inverse of the left multiplication multiplies `x_a` on the left by `x_b ^ (-n)`. -/
 theorem nielsenMulLeft_symm_of_left (a b : α) (hab : a ≠ b) (n : ℤ) :
@@ -245,30 +241,18 @@ theorem nielsenMulLeft_symm_of_ne (a b c : α) (hab : a ≠ b) (n : ℤ) (hc : c
 /-- The left multiplication with exponent zero is the identity. -/
 @[simp]
 theorem nielsenMulLeft_zero {a b : α} (hab : a ≠ b) : nielsenMulLeft a b hab 0 = 1 := by
-  ext c
-  by_cases hc : c = a
-  · subst hc
-    simp
-  · simp [hc]
+  rw [nielsenMulLeft, nielsenMul_zero, _root_.map_one]
 
 /-- Left multiplications along the same pair of basis elements add their exponents. -/
 theorem nielsenMulLeft_add {a b : α} (hab : a ≠ b) (m k : ℤ) :
     nielsenMulLeft a b hab (m + k) = nielsenMulLeft a b hab m * nielsenMulLeft a b hab k := by
-  ext c
-  by_cases hc : c = a
-  · subst hc
-    simp [hab.symm, ← mul_assoc, ← zpow_add, add_comm]
-  · simp [hc]
+  rw [nielsenMulLeft, nielsenMulLeft, nielsenMulLeft, nielsenMul_add, _root_.map_mul]
 
 /-- A left multiplication with exponent `n` is the `n`-th power of the left multiplication with
 exponent one. -/
 theorem nielsenMulLeft_eq_zpow {a b : α} (hab : a ≠ b) (n : ℤ) :
     nielsenMulLeft a b hab n = nielsenMulLeft a b hab 1 ^ n := by
-  induction n using Int.induction_on with
-  | zero => rw [nielsenMulLeft_zero, zpow_zero]
-  | succ k ih => rw [nielsenMulLeft_add, ih, zpow_add_one]
-  | pred k ih =>
-    rw [zpow_sub_one, ← ih, eq_mul_inv_iff_mul_eq, ← nielsenMulLeft_add, sub_add_cancel]
+  rw [nielsenMulLeft, nielsenMulLeft, nielsenMul_eq_zpow, _root_.map_zpow]
 
 section Invert
 
