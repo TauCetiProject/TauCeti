@@ -120,19 +120,6 @@ theorem finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range
     simp only [finrank, ← hker, Cardinal.toNat_add hlt.1 hlt.2]
   lia
 
-/-- In a degree `j` with `i = c.prev j` and `l = c.next j`, the dimension of a finite-dimensional
-term `Cⱼ` of a complex of vector spaces is the sum of the dimensions of the boundaries `Bⱼ` (the
-image of `Cᵢ` in `Cⱼ`), of the homology `Hⱼ` and of the image of `Cⱼ` in `Cₗ`. -/
-theorem finrank_X_eq_finrank_range_add_finrank_homology_add {k : Type*} [DivisionRing k]
-    {ι : Type*} {c : ComplexShape ι} (C : HomologicalComplex (ModuleCat k) c) {i j l : ι}
-    (hi : c.prev j = i) (hl : c.next j = l) [Module.Finite k (C.X j)] :
-    finrank k (C.X j) = finrank k (LinearMap.range (C.d i j).hom) + finrank k (C.homology j) +
-      finrank k (LinearMap.range (C.d j l).hom) := by
-  subst hi hl
-  have h := C.finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range j
-    (Module.rank_lt_aleph0 _ _)
-  omega
-
 /-- For an index `i`, if the incoming differential from `c.prev i` vanishes whenever
 `c.prev i ∉ s`, then the rank of `im (K.d (c.prev i) i)` equals the sum over `j ∈ s` of the ranks
 of `im (K.d j i)`. -/
@@ -267,8 +254,10 @@ theorem finrank_homology_eq_of_toMatrix_eq
     finrank K (D.homology j) = finrank F (C.homology j) := by
   have : Module.Finite F (C.X j) := .of_basis (c j)
   have : Module.Finite K (D.X j) := .of_basis (e j)
-  have hC := C.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := j)
-  have hD := D.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := j)
+  have hC := C.finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range j
+    (Module.rank_lt_aleph0 _ _)
+  have hD := D.finrank_X_eq_finrank_homology_add_finrank_range_add_finrank_range j
+    (Module.rank_lt_aleph0 _ _)
   rw [finrank_eq_card_basis (c j)] at hC
   rw [finrank_eq_card_basis (e j), finrank_range_d_eq_of_forall_toMatrix_eq φ hd,
     finrank_range_d_eq_of_forall_toMatrix_eq φ hd] at hD

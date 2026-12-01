@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Homology.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.EulerCharacteristic
 public import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
-import TauCeti.Algebra.Homology.ModuleCat.Noetherian
 import TauCeti.Data.Finsupp.MapDomain
 
 /-!
@@ -275,8 +274,8 @@ theorem isZero_morseComplex_X_of_finrank_lt {n : ℕ} (hn : finrank ℝ E < n) :
 /-- The mod-two Morse homology is finite-dimensional. -/
 instance finite_homology_morseComplex (n : ℕ) :
     Module.Finite (ZMod 2) ((h.morseComplex hf).homology n) :=
-  have := h.finite_morseComplex_X hf n
-  inferInstance
+  have : Module.Finite (ZMod 2) ((h.morseComplex hf).sc n).X₂ := h.finite_morseComplex_X hf n
+  ((h.morseComplex hf).sc n).finite_homology
 
 /-- **The weak Morse inequality for Morse homology.** The mod-two Morse homology in degree `n` has
 dimension at most the number of critical points of index `n`. -/

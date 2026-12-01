@@ -20,17 +20,14 @@ Applying the Serre spectral sequence finiteness and Euler characteristic theorem
 `TauCeti.AlgebraicTopology.Singular.Fibration.EulerCharacteristic` therefore gives, over any
 (possibly disconnected and non-paracompact) base `B` of finite CW type:
 
-* **Homological finiteness for locally trivial maps and fibre bundles.** For a locally trivial map,
-  if `H_*(F; R)` vanishes in large degrees then so does `H_*(E; R)` over any ring `R`
-  (`TauCeti.eventually_isZero_singularHomology_of_exists_trivialization_of_eventually_isZero`), and
-  if `R` is Noetherian and `H_q(F; R)` is finitely generated for all `q ≤ n`, then `H_n(E; R)`
-  is finitely generated
-  (`TauCeti.finite_singularHomology_of_exists_trivialization_of_finite`). In particular, when `F`
-  also has finite CW type (`[FiniteCWType F]`), both properties hold for locally trivial maps and
-  for fibre bundles (`TauCeti.eventually_isZero_singularHomology_of_exists_trivialization`,
-  `TauCeti.eventually_isZero_singularHomology_fiberBundle`,
-  `TauCeti.finite_singularHomology_of_exists_trivialization`,
-  `TauCeti.finite_singularHomology_fiberBundle`).
+* **Homological vanishing in large degrees for locally trivial maps and fibre bundles.** For a
+  locally trivial map, if `H_*(F; R)` vanishes in large degrees then so does `H_*(E; R)` over any
+  ring `R`
+  (`TauCeti.eventually_isZero_singularHomology_of_exists_trivialization_of_eventually_isZero`).
+  In particular, when `F` also has finite CW type (`[FiniteCWType F]`), this holds for locally
+  trivial maps and for fibre bundles
+  (`TauCeti.eventually_isZero_singularHomology_of_exists_trivialization`,
+  `TauCeti.eventually_isZero_singularHomology_fiberBundle`).
 * **Multiplicativity of the homological Euler characteristic.** Over any ring `R` satisfying
   rank--nullity (`[HasRankNullity.{u} R]`, covering division rings and commutative domains such as
   `ℤ`), whenever `F` has singular homology of finite rank (`Module.rank R _ < Cardinal.aleph0`)
@@ -101,19 +98,6 @@ theorem eventually_isZero_singularHomology_of_exists_trivialization_of_eventuall
     (fun b ↦ Filter.Eventually.of_forall fun q ↦ ⟨locallyTrivialFiberSingularHomologyIso h R b q⟩)
     hF
 
-/-- Over a Noetherian ring `R`, if `p : E → B` is locally trivial with model fibre `F` over a space
-`B` of finite CW type and `H_q(F; R)` is finitely generated in all degrees `q ≤ n`, then
-`H_n(E; R)` is finitely generated. -/
-theorem finite_singularHomology_of_exists_trivialization_of_finite
-    (R : Type u) [Ring R] [IsNoetherianRing R] (n : ℕ)
-    (hF : ∀ q ≤ n, Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (TopCat.of F))) :
-    Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj (TopCat.of E)) :=
-  TopCat.finite_singularHomology_of_mem_serreFibrations_of_iso
-    (TopCat.mem_serreFibrations_of_exists_trivialization (p := locallyTrivialHom h) h) R n
-    (fun b q _ ↦ locallyTrivialFiberSingularHomologyIso h R b q) hF
-
 /-- Over a ring `R` satisfying rank--nullity (such as a division ring or a commutative domain), if
 `p : E → B` is locally trivial with model fibre `F` over a space `B` of finite CW type and `F` has
 singular homology of finite rank (`Module.rank R _ < Cardinal.aleph0`) vanishing in large degrees,
@@ -145,15 +129,6 @@ theorem eventually_isZero_singularHomology_of_exists_trivialization [FiniteCWTyp
         (TopCat.of E)) :=
   eventually_isZero_singularHomology_of_exists_trivialization_of_eventually_isZero h R
     (eventually_isZero_singularHomology_of_finiteCWType F (ModuleCat.of R R))
-
-/-- Over a Noetherian ring `R`, if `p : E → B` is locally trivial with model fibre `F` and both `B`
-and `F` have finite CW type, then `H_n(E; R)` is finitely generated in every degree `n`. -/
-theorem finite_singularHomology_of_exists_trivialization [FiniteCWType F]
-    (R : Type u) [Ring R] [IsNoetherianRing R] (n : ℕ) :
-    Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj (TopCat.of E)) :=
-  finite_singularHomology_of_exists_trivialization_of_finite h R n fun q _ ↦
-    finite_singularHomology_of_finiteCWType F (ModuleCat.of R R) q
 
 /-- **Multiplicativity of the Euler characteristic for a locally trivial map.** Over any ring `R`
 satisfying the strong rank condition and rank--nullity, if `p : E → B` is locally trivial with
@@ -193,17 +168,6 @@ theorem eventually_isZero_singularHomology_fiberBundle (R : Type u) [Ring R]
   eventually_isZero_singularHomology_of_exists_trivialization
     (FiberBundle.exists_trivialization_mem_baseSet F E) R
 
-/-- Over a Noetherian ring `R`, for a fibre bundle with base `B` and model fibre `F` of finite CW
-type, the singular homology of the total space is finitely generated in every degree `n`. -/
-theorem finite_singularHomology_fiberBundle (R : Type u) [Ring R] [IsNoetherianRing R]
-    {B F : Type u} [TopologicalSpace B] [TopologicalSpace F] (E : B → Type u)
-    [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
-    [FiniteCWType B] [FiniteCWType F] (n : ℕ) :
-    Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj
-        (TopCat.of (TotalSpace F E))) :=
-  finite_singularHomology_of_exists_trivialization
-    (FiberBundle.exists_trivialization_mem_baseSet F E) R n
 
 /-- **Multiplicativity of the Euler characteristic in a fibre bundle.** Let `E` be a fibre bundle
 with model fibre `F` over a base `B`, where `B` and `F` have finite CW type (with no connectedness

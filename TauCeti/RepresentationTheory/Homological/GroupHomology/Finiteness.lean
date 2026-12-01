@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FiniteAbelian.Basic
+public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Transfer.Basic
-import TauCeti.Algebra.Homology.ModuleCat.Noetherian
 
 /-!
 # Finiteness of the homology of a finite group
@@ -44,12 +44,11 @@ namespace groupHomology
 /-- The homology of a finite group with coefficients in a finitely generated representation over
 a noetherian ring is a finitely generated module in every degree. -/
 instance moduleFinite {k G : Type u} [CommRing k] [IsNoetherianRing k] [Group G] [Finite G]
-    (A : Rep k G) [Module.Finite k A] (n : ℕ) : Module.Finite k (groupHomology A n) := by
-  have : IsNoetherian k ((inhomogeneousChains A).X n) := by
-    simp only [ChainComplex.of_X]
-    infer_instance
-  rw [groupHomology]
-  infer_instance
+    (A : Rep k G) [Module.Finite k A] (n : ℕ) : Module.Finite k (groupHomology A n) :=
+  -- The `n`-chains `Gⁿ →₀ A` are the middle term of the short complex computing `Hₙ(G, A)`.
+  have : IsNoetherian k ((inhomogeneousChains A).sc n).X₂ :=
+    inferInstanceAs (IsNoetherian k ((Fin n → G) →₀ A))
+  ((inhomogeneousChains A).sc n).finite_homology
 
 /-- The positive-degree homology of a finite group with coefficients in a finitely generated
 integral representation is finite. In particular `Hₙ₊₁(G, ℤ)` with trivial coefficients is finite;

@@ -5,18 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SpectralObject.ModuleCat
 public import TauCeti.Algebra.Homology.SpectralSequence.EulerCharacteristic.Basic
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ArbitraryBase
-import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Algebra.Homology.SpectralObject.Finrank
 import TauCeti.Algebra.Homology.SpectralSequence.ModuleCat
 import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
 import TauCeti.Topology.CWComplex.Comparison
 
 /-!
-# Homology finiteness and Euler characteristic of Serre fibrations
+# Homology vanishing and Euler characteristic of Serre fibrations
 
 Let `p : E ⟶ B` be a Serre fibration over a space `B` of finite CW type. Pulling `p` back along a
 homotopy equivalence `g : Z ⟶ B` from a finite CW complex `Z` yields a Serre spectral sequence
@@ -27,35 +25,27 @@ objects `⨁_{j ∈ cell Z k} H_q(p⁻¹(g(χⱼ(0))); R)`
 
 Combining this spectral sequence with Euler characteristic invariance across pages
 (`CategoryTheory.SpectralSequence.eulerChar_page_eq_eulerChar_page_of_le_of_rank_lt_aleph0`) and
-additivity of rank across the
-abutment filtration (`CategoryTheory.Abelian.SpectralObject.finrank_abutment_eq_sum_Ico`) yields
-Serre's homological finiteness and Euler characteristic multiplicativity theorems (Serre (1951),
-Chapter II, Section 4, Proposition 3; see also Klein--Malkiewich--Ramzi, Introduction, pp. 1--2):
+additivity of rank across the abutment filtration
+(`CategoryTheory.Abelian.SpectralObject.finrank_abutment_eq_sum_Ico`) yields Serre's homological
+vanishing and Euler characteristic multiplicativity theorems (Serre (1951), Chapter II, Section 4,
+Proposition 3; see also Klein--Malkiewich--Ramzi, Introduction, pp. 1--2):
 
 * **Invariance of the fibre Euler characteristic along paths.** By path transport on fibre
   singular homology (`TauCeti.TopCat.fiberHomologyTransport`), fibres over points in the
   same path component have the same Euler characteristic whenever both have finite CW type
   (`TauCeti.TopCat.eulerChar_fiber_eq_of_joined`).
-* **Vanishing in large degrees and finite generation.** If `B` has a CW model with cells only
-  in dimensions `< K` whose fibre singular homologies over cell centres vanish in degrees `≥ Q`,
-  then `H_n(E; R)` vanishes for `n ≥ K + Q` over any ring `R`
+* **Vanishing in large degrees.** If `B` has a CW model with cells only in dimensions `< K` whose
+  fibre singular homologies over cell centres vanish in degrees `≥ Q`, then `H_n(E; R)` vanishes
+  for `n ≥ K + Q` over any ring `R`
   (`isZero_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivalence_of_le`),
   and in particular over a base `B` of finite CW type, if the singular homology of each fibre
   vanishes in large degrees, then so does `H_*(E; R)`
-  (`eventually_isZero_singularHomology_of_mem_serreFibrations_of_forall_eventually_isZero`);
-  over a Noetherian ring `R`, if `B` has a CW model with finitely many `k`-cells for every
-  `k ≤ n` and `H_q(p⁻¹(g(χⱼ(0))); R)` is finitely generated for every `k`-cell `j` with `k + q = n`
-  (or in particular if `B` has finite CW type and `H_q(p⁻¹(b); R)` is finitely generated for every
-  `b` and every `q ≤ n`, with no boundedness assumption on fibre homology), then `H_n(E; R)` is
-  finitely generated
-  (`TauCeti.TopCat.finite_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivalence`,
-  `TauCeti.TopCat.finite_singularHomology_of_mem_serreFibrations_of_forall_finite`). When all
-  fibres have singular homology isomorphic to a fixed graded module `M`
-  (`TauCeti.TopCat.eventually_isZero_singularHomology_of_mem_serreFibrations_of_iso`,
-  `TauCeti.TopCat.finite_singularHomology_of_mem_serreFibrations_of_iso`), or in particular over a
-  path-connected base `B`, hypotheses on a single fibre `p.fiber b` suffice
-  (the `_of_pathConnectedSpace_of_eventually_isZero` counterpart and
-  `TauCeti.TopCat.finite_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finite`).
+  (`eventually_isZero_singularHomology_of_mem_serreFibrations_of_forall_eventually_isZero`). When
+  all fibres have singular homology eventually isomorphic to a fixed graded module `M`
+  (`TauCeti.TopCat.eventually_isZero_singularHomology_of_mem_serreFibrations_of_iso`), or in
+  particular over a path-connected base `B`, hypotheses on a single fibre `p.fiber b` suffice
+  (the `_of_pathConnectedSpace_of_eventually_isZero` and
+  `_of_pathConnectedSpace_of_finiteCWType` counterparts).
 * **Multiplicativity of the Euler characteristic.** Over any ring `R` satisfying rank--nullity
   (`[HasRankNullity.{u} R]`, covering division rings and commutative domains such as `ℤ`), if each
   fibre has singular homology of finite rank (`Module.rank R _ < Cardinal.aleph0`) in each degree
@@ -195,27 +185,6 @@ private lemma isZero_serreFirstPagePos {k q : ℕ}
       (serreFirstPagePos k q)) :=
   ((colimit.isColimit _).isZero_pt (Functor.isZero _ fun ⟨j⟩ ↦ hzero j)).of_iso
     (serreFirstPageXIsoSigma hp C g R k q)
-
-/-- Over a CW complex `C` with finitely many cells in dimension `k` when
-`pq = serreFirstPagePos k q`, the object at position `pq` on page `2` of the pullback Serre
-spectral sequence is finitely generated whenever the fibres over the cell centres of `C` in
-dimension `k` have finitely generated singular homology in degree `q`. -/
-private lemma finite_serreSpectralSequence_page_two_X (pq : ℤ × ℤ)
-    (h : ∀ (k q : ℕ), pq = serreFirstPagePos k q → _root_.Finite (cell C k) ∧
-      ∀ j : cell C k, Module.Finite R
-        (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
-          (p.fiber (g (map k j 0))))) :
-    Module.Finite R
-      (((serreSpectralSequence C (_root_.TopCat.pullbackFst g p) R).page 2).X pq) := by
-  classical
-  rcases isZero_or_eq_serreFirstPagePos hp C g R pq with hz | ⟨k, q, hpq⟩
-  · have := ModuleCat.subsingleton_of_isZero hz
-    infer_instance
-  · subst hpq
-    obtain ⟨hcell, hfin⟩ := h k q rfl
-    exact Module.Finite.equiv
-      ((serreFirstPageXIsoSigma hp C g R k q ≪≫
-        ModuleCat.coprodIsoDirectSum _).toLinearEquiv).symm
 
 /-- Over a CW complex `C` with finitely many cells in dimension `k` when
 `pq = serreFirstPagePos k q` and a ring `R` satisfying `[HasRankNullity.{u} R]`, the object at
@@ -429,44 +398,6 @@ theorem isZero_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivale
     hp C g hg hC R n fun k q hkq j ↦
       if hk : k < K then hQ k hk j q (by lia) else ((hK k (by lia)).false j).elim
 
-/-- **Finite generation of singular homology for a Serre fibration over a CW model.** Let
-`p : E ⟶ B` be a Serre fibration, let `g : B' ⟶ B` be a weak homotopy equivalence from a space
-with a CW complex `C ⊆ B'` covering the projection of the base change `B' ×_B E` (for instance
-`C = univ`), and let `R` be a Noetherian ring. If `C` has finitely many `k`-cells for every
-`k ≤ n` and `H_q(p⁻¹(g(χⱼ(0))); R)` is finitely generated for every `k, q` with `k + q = n` and
-every `k`-cell `j` of `C`, then `H_n(E; R)` is finitely generated. -/
-theorem finite_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivalence
-    {E B B' : _root_.TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p)
-    [T2Space B'] (C : Set B') [CWComplex C] (g : B' ⟶ B) (hg : g.hom.IsWeakHomotopyEquivalence)
-    (hC : range (_root_.TopCat.pullbackFst g p) ⊆ C)
-    (R : Type u) [Ring R] [IsNoetherianRing R] (n : ℕ)
-    (hcell : ∀ k ≤ n, _root_.Finite (cell C k))
-    (hfin : ∀ k q : ℕ, k + q = n → ∀ j : cell C k, Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj
-        (p.fiber (g (map k j 0))))) :
-    Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) := by
-  let p' := _root_.TopCat.pullbackFst g p
-  let S := serreSpectralSequence C p' R
-  let O := serreSpectralObject C p' R
-  have : IsIso (O.abutmentFiltrationι (n : ℤ) (-n)) :=
-    isIso_serreSpectralObject_abutmentFiltrationι
-      (mem_serreFibrations_pullbackFst hp g) R C hC n le_rfl
-  have hcok (b : ℤ) (hb : b ∈ Finset.Ico (-1 : ℤ) (n : ℤ)) :
-      Module.Finite R ↑(cokernel (O.abutmentFiltrationMap b (-n))) := by
-    have : Module.Finite R ((S.page 2).X (serrePagePos n b)) :=
-      finite_serreSpectralSequence_page_two_X hp C g R _ fun k q hpq ↦ by
-        rw [serrePagePos_eq_serreFirstPagePos_iff] at hpq
-        exact ⟨hcell k (by lia), fun j ↦ hfin k q (by lia) j⟩
-    have : Module.Finite R ((S.page ((n : ℤ) + 3) (by lia)).X (serrePagePos n b)) :=
-      S.finite_page_X_of_le (le_rfl : (2 : ℤ) ≤ 2) ‹_› ((n : ℤ) + 3) (by lia)
-    exact Module.Finite.equiv
-      (serreSpectralSequencePageXIsoCokernel hp C g R hC le_rfl hb).toLinearEquiv
-  have := O.finite_abutment_of_finite_cokernel
-    (isZero_serreSpectralObject_abutmentFiltration p' R C (by lia : (-1 : ℤ) < 0) (-n)) hcok
-  exact Module.Finite.equiv
-    (serreSpectralObjectPullbackAbutmentIso hp R C hg n).toLinearEquiv
-
 /-- Over a ring `R` satisfying `[HasRankNullity.{u} R]` and an exhaustive CW complex `C` of finite
 type (`[FiniteType C]`), when every fibre of `p` has singular homology of finite rank in every
 degree (`hrank`), `C` has no cells in dimensions `≥ K` (`hK`), the fibres over cell centres in
@@ -561,21 +492,6 @@ theorem eventually_isZero_singularHomology_of_mem_serreFibrations_of_forall_even
     isZero_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivalence_of_le
       hp univ g e.symm.isWeakHomotopyEquivalence (subset_univ _) R hK hQ hn⟩
 
-/-- **Finite generation of singular homology for a Serre fibration.** Let `p : E ⟶ B` be a Serre
-fibration over a space `B` of finite CW type, and let `R` be a Noetherian ring. If `H_q(p⁻¹(b); R)`
-is finitely generated for every `b : B` and every `q ≤ n` (with no boundedness assumption on fibre
-homology), then `H_n(E; R)` is finitely generated. -/
-theorem finite_singularHomology_of_mem_serreFibrations_of_forall_finite
-    (R : Type u) [Ring R] [IsNoetherianRing R] (n : ℕ)
-    (hfin : ∀ b : B, ∀ q ≤ n, Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b))) :
-    Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) := by
-  obtain ⟨Z, _, _, _, _, ⟨e⟩⟩ := FiniteCWType.exists_homotopyEquiv_univ B
-  exact finite_singularHomology_of_mem_serreFibrations_of_isWeakHomotopyEquivalence hp univ
-    (_root_.TopCat.ofHom e.symm.toFun) e.symm.isWeakHomotopyEquivalence (subset_univ _) R n
-    (fun k _ ↦ FiniteType.finite_cell k) fun _ q hq _ ↦ hfin _ q (by lia)
-
 /-- **Euler characteristic of a Serre fibration with finite-rank fibre homology.** Let
 `p : E ⟶ B` be a Serre fibration over a space `B` of finite CW type, and let `R` be a ring
 satisfying rank--nullity (such as a division ring or a commutative domain). If every fibre
@@ -630,20 +546,6 @@ theorem eventually_isZero_singularHomology_of_mem_serreFibrations_of_iso
   eventually_isZero_singularHomology_of_mem_serreFibrations_of_forall_eventually_isZero hp R
     fun b ↦ ((e b).and hvanish).mono fun _ ⟨⟨iso⟩, hq⟩ ↦ hq.of_iso iso
 
-/-- Over a base `B` of finite CW type and a Noetherian ring `R`, if the singular homology of every
-fibre `p.fiber b` of a Serre fibration `p : E ⟶ B` in degrees `q ≤ n` is isomorphic to a finitely
-generated module `M q`, then `H_n(E; R)` is finitely generated. -/
-theorem finite_singularHomology_of_mem_serreFibrations_of_iso
-    (R : Type u) [Ring R] [IsNoetherianRing R] (n : ℕ) {M : ℕ → ModuleCat.{u} R}
-    (e : ∀ (b : B), ∀ q ≤ n,
-      ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b) ≅ M q)
-    (hfin : ∀ q ≤ n, Module.Finite R (M q)) :
-    Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) :=
-  finite_singularHomology_of_mem_serreFibrations_of_forall_finite hp R n fun b q hq ↦
-    have := hfin q hq
-    Module.Finite.equiv (e b q hq).symm.toLinearEquiv
-
 /-- Over a base `B` of finite CW type and a ring `R` satisfying rank--nullity, if the singular
 homology of every fibre `p.fiber b` of a Serre fibration `p : E ⟶ B` is isomorphic to a fixed
 graded module `M` of finite rank (`Module.rank R (M q) < Cardinal.aleph0`) in every degree that
@@ -679,21 +581,6 @@ eventually_isZero_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_
       ⟨(asIso (fiberHomologyTransport hp (ModuleCat.of R R) q
         (PathConnectedSpace.somePath b b'))).symm⟩)
     hvanish
-
-/-- Over a path-connected base `B` of finite CW type and a Noetherian ring `R`, if a single fibre
-`p.fiber b` of a Serre fibration `p : E ⟶ B` has finitely generated singular homology in all
-degrees `q ≤ n`, then `H_n(E; R)` is finitely generated. -/
-theorem finite_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finite
-    [PathConnectedSpace B] (b : B) (R : Type u) [Ring R] [IsNoetherianRing R] (n : ℕ)
-    (hfin : ∀ q ≤ n, Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj (p.fiber b))) :
-    Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) :=
-  finite_singularHomology_of_mem_serreFibrations_of_iso hp R n
-    (fun b' q _ ↦
-      (asIso (fiberHomologyTransport hp (ModuleCat.of R R) q
-        (PathConnectedSpace.somePath b b'))).symm)
-    hfin
 
 /-- **Multiplicativity of the Euler characteristic in a Serre fibration with finite-rank fibre
 homology** (Serre (1951), Chapter II, Section 4, Proposition 3): for a Serre fibration `p : E ⟶ B`
@@ -731,17 +618,6 @@ eventually_isZero_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_
 eventually_isZero_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_eventually_isZero
     hp b R (eventually_isZero_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R)))
 
-/-- Over a path-connected base `B` of finite CW type, if a single fibre `p.fiber b` of a Serre
-fibration `p : E ⟶ B` has finite CW type, then `H_n(E; R)` is finitely generated in every degree
-over any Noetherian ring `R`. -/
-theorem finite_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finiteCWType
-    [PathConnectedSpace B] (b : B) [FiniteCWType (p.fiber b)]
-    (R : Type u) [Ring R] [IsNoetherianRing R] (n : ℕ) :
-    Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) :=
-  finite_singularHomology_of_mem_serreFibrations_of_pathConnectedSpace_of_finite hp b R n
-    fun q _ ↦ finite_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R) q
-
 /-- **Multiplicativity of the Euler characteristic in a Serre fibration** over a path-connected base
 `B` of finite CW type: if a single fibre `p.fiber b` has finite CW type, then for any ring `R`
 satisfying the strong rank condition and rank--nullity,
@@ -777,15 +653,6 @@ theorem eventually_isZero_singularHomology_of_mem_serreFibrations
   eventually_isZero_singularHomology_of_mem_serreFibrations_of_forall_eventually_isZero hp R fun b ↦
     eventually_isZero_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R)
 
-/-- For a Serre fibration `p : E ⟶ B` over a (possibly disconnected) space `B` of finite CW type
-whose fibres all have finite CW type, `H_n(E; R)` is finitely generated in every degree over any
-Noetherian ring `R`. -/
-theorem finite_singularHomology_of_mem_serreFibrations
-    [∀ b, FiniteCWType (p.fiber b)] (R : Type u) [Ring R] [IsNoetherianRing R] (n : ℕ) :
-    Module.Finite R
-      (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).obj E) :=
-  finite_singularHomology_of_mem_serreFibrations_of_forall_finite hp R n
-    fun b q _ ↦ finite_singularHomology_of_finiteCWType (p.fiber b) (ModuleCat.of R R) q
 
 /-- **Multiplicativity of the Euler characteristic in a Serre fibration** over a (possibly
 disconnected) base `B` of finite CW type: if every fibre `p.fiber b` has finite CW type and Euler

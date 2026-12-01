@@ -47,8 +47,8 @@ The telescoping rests on the description of the homology of one short complex `X
 modules as the kernel of the second map modulo the range of the first: over a ring satisfying
 rank--nullity, when `X₂` has finite rank, the rank of the homology plus the rank of `im f` is the
 rank of `ker g` (`CategoryTheory.ShortComplex.finrank_homology_add_finrank_range_f`).  The same
-description shows that when `X₂` is noetherian, the homology is noetherian
-(`CategoryTheory.ShortComplex.isNoetherian_homology`), and hence finitely generated.
+description shows that when `X₂` is noetherian, the homology is finitely generated
+(`CategoryTheory.ShortComplex.finite_homology`).
 
 ## References
 
@@ -148,16 +148,5 @@ theorem sum_range_finrank_X_eq_sum_range_finrank_homology {n : ℕ}
   rw [K.sum_range_finrank_X_eq_sum_range_finrank_homology_add n hrank, hn, ModuleCat.hom_zero,
     LinearMap.range_zero, finrank_bot]
   simp
-
-/-- **Euler--Poincaré for a bounded chain complex of finitely generated modules.**  For a chain
-complex of finitely generated modules indexed by `ℕ` over a ring satisfying rank--nullity whose
-terms vanish in all large degrees, Mathlib's Euler characteristic of the terms equals that of the
-homology. -/
-theorem eulerChar_eq_homologyEulerChar [StrongRankCondition R] [∀ n, Module.Finite R (K.X n)]
-    (hK : ∀ᶠ n in Filter.atTop, IsZero (K.X n)) :
-    K.eulerChar = K.homologyEulerChar :=
-  HomologicalComplex.eulerChar_eq_homologyEulerChar K
-    (fun n ↦ Module.rank_lt_aleph0 R (K.X n))
-    (K.finite_not_isZero_X_of_eventually_isZero hK)
 
 end ChainComplex

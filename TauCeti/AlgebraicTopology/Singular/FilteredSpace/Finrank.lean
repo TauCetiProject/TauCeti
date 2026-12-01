@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.SerreClass
 public import TauCeti.AlgebraicTopology.Singular.Triple.Finrank
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
-import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Homology.EulerCharacteristic.MorseInequalities
 
 /-!
@@ -318,7 +317,7 @@ objects at `(-n - q, q)`, the positions of total degree `-n`. These pages are th
 this is the numerical form of the strong convergence
 `TauCeti.filteredSpaceSpectralSequencePageXIsoGradedOfFinite`. -/
 theorem finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_page_X {a b : ℤ}
-    (ha : X a = ∅) (hb : X b = Set.univ) (n : ℕ)
+    (hab : a ≤ b) (ha : X a = ∅) (hb : X b = Set.univ) (n : ℕ)
     [Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) n).obj V).obj
       Y)]
     {r : ℤ} (hr : 2 ≤ r) (hrab : b - a + 1 ≤ r) :
@@ -332,12 +331,9 @@ theorem finrank_singularHomology_eq_sum_finrank_filteredSpaceSpectralSequence_pa
       ((AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{w} k)).obj V) hX n
   have : Module.Finite k ((filteredSpaceSpectralObject V hX).abutment (-n)) :=
     Module.Finite.equiv e.symm.toLinearEquiv
-  have : IsIso ((filteredSpaceSpectralObject V hX).abutmentFiltrationι b (-n)) :=
-    CochainComplex.isIso_filtrationAbutmentFiltrationι _ _ (chainFiltration_eq_top _ hb) _
-  rw [← e.toLinearEquiv.finrank_eq, (filteredSpaceSpectralObject V hX).finrank_abutment_eq_sum_Ico
-    (b := b)
+  rw [← e.toLinearEquiv.finrank_eq, (filteredSpaceSpectralObject V hX).finrank_abutment_eq_sum hab
     (CochainComplex.isZero_filtrationAbutmentFiltration _ _ (singularChainFiltration_eq_bot V ha) _)
-    fun _ _ ↦ Module.rank_lt_aleph0 _ _]
+    (CochainComplex.isIso_filtrationAbutmentFiltrationι _ _ (chainFiltration_eq_top _ hb) _)]
   -- On the page `r` each object of total degree `-n` is the corresponding graded piece.
   refine Finset.sum_congr rfl fun q hq ↦ ?_
   obtain ⟨hq₁, hq₂⟩ := Finset.mem_Ico.1 hq

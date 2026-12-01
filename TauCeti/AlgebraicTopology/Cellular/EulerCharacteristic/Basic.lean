@@ -10,8 +10,6 @@ public import TauCeti.Algebra.Homology.EulerCharacteristic.ChainComplex
 public import TauCeti.Algebra.Homology.EulerCharacteristic.HomologicalComplex
 public import TauCeti.AlgebraicTopology.Cellular.Projective
 
-import TauCeti.Algebra.Homology.ModuleCat.Noetherian
-
 /-!
 # Euler--Poincaré for cellular chains
 
@@ -158,10 +156,10 @@ theorem eulerChar_cellularChainComplex [StrongRankCondition k] [Module.Free k M]
 with finitely many cells is finitely generated. -/
 theorem finite_cellularHomology [IsNoetherianRing k] [Module.Finite k M] (n : ℕ)
     [Finite (cell C n)] : Module.Finite k ((cellularChainComplex C M).homology n) :=
-  have : Module.Finite k ((cellularChainComplex C M).X n) := by
-    rw [cellularChainComplex_X]
+  have : Module.Finite k ((cellularChainComplex C M).sc n).X₂ := by
+    rw [HomologicalComplex.shortComplexFunctor_obj_X₂, cellularChainComplex_X]
     infer_instance
-  inferInstance
+  ((cellularChainComplex C M).sc n).finite_homology
 
 end Ring
 
