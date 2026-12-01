@@ -58,7 +58,7 @@ then shows that a parametrix of `T` has index `-index T`.
   inverts only up to a compact operator plus an operator of norm less than one has a right
   parametrix modulo compact operators, hence finite-codimensional range, as for parametrices
   spliced from inverses of approximate models; likewise on the left
-  (`ContinuousLinearMap.exists_isCompactOperator_comp_sub_one_of_eq_one_add_add`,
+  (`ContinuousLinearMap.exists_isCompactOperator_comp_sub_one_of_comp_eq_one_add_add_left`,
   `ContinuousLinearMap.finiteDimensional_ker_of_comp_eq_one_add_add`), and an operator with both
   is Fredholm (`ContinuousLinearMap.IsFredholm.of_comp_eq_one_add_add`).
 * `ContinuousLinearMap.IsFredholm.of_isCompactOperator_comp_sub_one`,
@@ -196,7 +196,7 @@ omit [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜] [CompleteSpace F] in
 /-- A left parametrix modulo a compact operator and an operator of norm less than one yields a
 left parametrix modulo compact operators: if `S ∘ T = 1 + K + R` with `K` compact and `‖R‖ < 1`,
 then `(1 + R)⁻¹ S` is a left parametrix of `T` modulo the compact operator `(1 + R)⁻¹ K`. -/
-theorem _root_.ContinuousLinearMap.exists_isCompactOperator_comp_sub_one_of_eq_one_add_add
+theorem _root_.ContinuousLinearMap.exists_isCompactOperator_comp_sub_one_of_comp_eq_one_add_add_left
     (T : E →L[𝕜] F) {S : F →L[𝕜] E} {K R : E →L[𝕜] E} (hST : S.comp T = 1 + K + R)
     (hK : IsCompactOperator K) (hR : ‖R‖ < 1) :
     ∃ S' : F →L[𝕜] E, IsCompactOperator (S'.comp T - 1 : E →L[𝕜] E) := by
@@ -214,11 +214,11 @@ omit [IsRCLikeNormedField 𝕜] [CompleteSpace F] in
 /-- An operator with a left parametrix modulo a compact operator and an operator of norm less than
 one has finite-dimensional kernel: if `S ∘ T = 1 + K + R` with `K` compact and `‖R‖ < 1`, then `T`
 has a left parametrix modulo compact operators
-(`ContinuousLinearMap.exists_isCompactOperator_comp_sub_one_of_eq_one_add_add`). -/
+(`ContinuousLinearMap.exists_isCompactOperator_comp_sub_one_of_comp_eq_one_add_add_left`). -/
 theorem _root_.ContinuousLinearMap.finiteDimensional_ker_of_comp_eq_one_add_add (T : E →L[𝕜] F)
     {S : F →L[𝕜] E} {K R : E →L[𝕜] E} (hST : S.comp T = 1 + K + R) (hK : IsCompactOperator K)
     (hR : ‖R‖ < 1) : FiniteDimensional 𝕜 T.ker :=
-  have ⟨_, hS'⟩ := T.exists_isCompactOperator_comp_sub_one_of_eq_one_add_add hST hK hR
+  have ⟨_, hS'⟩ := T.exists_isCompactOperator_comp_sub_one_of_comp_eq_one_add_add_left hST hK hR
   T.finiteDimensional_ker_of_isCompactOperator_comp_sub_one hS'
 
 /-- **Atkinson's theorem**, parametrix direction: an operator between Banach spaces with a
