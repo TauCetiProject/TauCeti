@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Ball
+import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
-import TauCeti.Analysis.PDE.Regularity.Hessian.SmallMeanOscillation
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -61,7 +61,10 @@ with `C` depending only on `n`, `λ`, `Λ` and `γ`
 (in the `TauCeti.PDE` namespace,
 `exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le_of_sum_mul_inner_eq`).
 This is the form in which the frozen problem enters the half-ball hypothesis of Krylov's sharp
-function method.
+function method. Applied with `F = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu`, it compares an arbitrary `u` with the solution of
+the frozen problem; freezing variable coefficients at `A` then gives the estimate for strong
+solutions with variable coefficients in
+`TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.MeanOscillation`.
 
 Only multiples of `ν` are compared with `D²u τ`: they are the columns `D²v τ = t ‖τ‖² ν` of the
 functions `v(x) = t (⟪x, ν⟫ - c₀) ⟪x, τ⟫`, which vanish on the hyperplane, and the tangential
@@ -1175,6 +1178,7 @@ private theorem exists_setAverage_ball_inter_le_of_reflection_of_forcing {p : �
     (memLp_iteratedGradient_ball_inter hγp) hsR
   -- Split `D²V = D²h + D²v` on `B(z, R)`.
   obtain ⟨h, v, hsplit, heqh, hv⟩ := exists_iteratedGradient_ae_eq_add hC0 hγ hC hγp V hB hBΛ z hR
+    (by simp)
   have hW : ⨍ x in ball z R, ‖Wkp.iteratedGradient 1 v x‖ ^ γ ≤
       C ^ γ * ⨍ x in ball z R ∩ H, ‖G x‖ ^ γ := by
     refine hv.trans_eq ?_
