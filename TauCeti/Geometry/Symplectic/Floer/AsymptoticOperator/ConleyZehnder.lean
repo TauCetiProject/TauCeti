@@ -73,24 +73,6 @@ namespace TauCeti.Floer
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : ℝ → AlmostComplexStructure V} {S : ℝ → V →L[ℝ] V}
 
-/-- **The weighted propagators are symplectic.** For continuous families `S` and `J`, with `S r`
-infinitesimally symplectic and `J r` preserving `ω`, the propagator of `ζ' = (S r - δ J_r) ζ`
-preserves `ω` at every time. -/
-theorem apply_dysonSeriesLeft_sub_smul_apply (hSc : Continuous S) (hJc : Continuous J)
-    (hJ : ∀ r, ω.Invariant (J r)) (hskew : ∀ r u w, ω (S r u) w + ω u (S r w) = 0)
-    (δ t : ℝ) (u v : V) :
-    ω (dysonSeriesLeft (fun r ↦ S r - δ • LinearMap.toContinuousLinearMap (J r).toLinearMap) t u)
-        (dysonSeriesLeft (fun r ↦ S r - δ • LinearMap.toContinuousLinearMap (J r).toLinearMap)
-          t v) =
-      ω u v := by
-  have hB (u w : V) : ω.toBilinForm.toContinuousBilinearMap u w = ω u w :=
-    LinearMap.toContinuousBilinearMap_apply _ _ _
-  simpa only [hB] using TauCeti.apply_dysonSeriesLeft_apply_dysonSeriesLeft
-    (M := fun r ↦ S r - δ • LinearMap.toContinuousLinearMap (J r).toLinearMap)
-    (hSc.sub ((AlmostComplexStructure.continuous_iff.1 hJc).const_smul δ))
-    ω.toBilinForm.toContinuousBilinearMap
-    (by simpa only [hB] using fun r ↦ sub_smul_apply_add_apply_eq_zero (hJ r) (hskew r) δ) t u v
-
 /-- **Weight crossings of the return maps are positive definite.** For continuous families `S`
 and `J`, with `S r` infinitesimally symplectic and `J r` compatible with `ω`, let `Ψ_δ` be the
 propagator of `ζ' = (S r - δ J_r) ζ`. At every weight `δ`, the crossing form
@@ -157,11 +139,8 @@ theorem conleyZehnderIndex_eq_neg_finrank_of_eq_dysonSeriesLeft_sub_smul (hSc : 
   -- A positive definite crossing form has signature the dimension of the fixed space.
   have hsig (s : ℝ) : ((sigPos (ω.crossingForm (Ψ (c s) : V →ₗ[ℝ] V) (f' s)) : ℤ) -
       sigNeg (ω.crossingForm (Ψ (c s) : V →ₗ[ℝ] V) (f' s))) = k (c s) := by
-    obtain ⟨hneg, hrad⟩ :=
-      (QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot _).1 (hpos s)
-    have h := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
-      (QuadraticMap.nondegenerate_iff_radical_eq_bot.2 hrad)
-    simp [hk, ← h, hneg]
+    simp [hk, QuadraticForm.sigPos_eq_finrank_of_posDef (hpos s),
+      QuadraticForm.sigNeg_eq_zero_of_posDef (hpos s)]
   rw [ω.conleyZehnderIndex_eq_neg_crossingForm_add_finsum R hR (f := Ψ ∘ c) (f' := f') hRf
       (fun s _ _ ↦ ((hΨd (c s)).scomp s (hcd s)).hasDerivWithinAt)
       fun s _ _ ↦ QuadraticMap.nondegenerate_iff_radical_eq_bot.2
