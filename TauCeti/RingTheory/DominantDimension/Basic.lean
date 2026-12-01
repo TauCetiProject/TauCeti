@@ -10,8 +10,10 @@ public import TauCeti.Algebra.Category.ModuleCat.DominantDimension
 public import TauCeti.Algebra.Module.Injective.Int
 public import TauCeti.RingTheory.GlobalDimension
 
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.RingTheory.Finiteness.Faithful
 
 /-!
 # The dominant dimension of a ring
@@ -39,6 +41,7 @@ version is not defined here.
 
 ## Main results
 
+* `RingEquiv.dominantDimension_eq`: isomorphic rings have the same dominant dimension.
 * `TauCeti.natCast_le_dominantDimension_iff`: `n ≤ dom.dim Γ` exactly when there is a
   coresolution with `n` terms by finitely generated projective-injective modules.
 * `TauCeti.two_le_dominantDimension_iff`: `dom.dim Γ ≥ 2` exactly when `Γ` has an injective
@@ -48,6 +51,9 @@ version is not defined here.
   and injective over `Γ` has dominant dimension at least two.
 * `TauCeti.dominantDimension_eq_top_of_injective`: a left self-injective ring has dominant
   dimension `⊤`.
+* `TauCeti.one_le_dominantDimension_of_faithfulSMul`: an algebra with a faithful
+  projective-injective module that is finitely generated over the base ring has positive dominant
+  dimension.
 * `TauCeti.dominantDimension_int`: `dominantDimension ℤ = 0`.
 
 ## References
@@ -83,6 +89,14 @@ noncomputable def dominantDimension (Γ : Type u) [Ring Γ] : ℕ∞ :=
 theorem dominantDimension_eq_dominantDimension_of (Γ : Type u) [Ring Γ] :
     dominantDimension Γ = CategoryTheory.dominantDimension (ModuleCat.of Γ Γ) :=
   (rfl)
+
+/-- **Isomorphic rings have the same dominant dimension.** Restricting scalars along the
+isomorphism turns the regular module of one ring into the regular module of the other. -/
+theorem _root_.RingEquiv.dominantDimension_eq {A B : Type u} [Ring A] [Ring B] (e : A ≃+* B) :
+    dominantDimension A = dominantDimension B := by
+  rw [dominantDimension_eq_dominantDimension_of B,
+    ← (ModuleCat.restrictScalars.{u} e.toRingHom).dominantDimension_obj]
+  exact dominantDimension_eq_of_iso (ModuleCat.restrictScalarsIsoOfEquiv e).symm
 
 /-- **The dominant dimension of a ring through finitely generated modules.** `n ≤ dom.dim Γ`
 exactly when `Γ` has a coresolution `0 → Γ → I⁰ → ⋯ → Iⁿ⁻¹` by finitely generated projective and
@@ -169,5 +183,35 @@ theorem dominantDimension_int : dominantDimension ℤ = 0 := by
   have : Module.Injective ℤ I := Module.injective_module_of_injective_object ℤ I
   have := Module.subsingleton_of_projective_of_injective_int I
   exact one_ne_zero ((ModuleCat.mono_iff_injective ι).1 hι (Subsingleton.elim (ι.hom 1) (ι.hom 0)))
+
+section Faithful
+
+universe w
+
+/-- **A faithful finitely generated projective-injective module gives positive dominant dimension.**
+Let `A` be an algebra over a commutative semiring `R` and `P` a faithful `A`-module that is finitely
+generated over `R`. If `P` is projective and injective over `A`, then the regular module embeds into
+a finite power of `P`, so `A` has positive dominant dimension. -/
+theorem one_le_dominantDimension_of_faithfulSMul (R : Type u) [CommSemiring R] (A : Type v)
+    [Ring A]
+    [Algebra R A] (P : Type w) [AddCommGroup P] [Module R P] [Module A P] [IsScalarTower R A P]
+    [Module.Finite R P] [FaithfulSMul A P] [Module.Projective A P] [Module.Injective A P] :
+    1 ≤ dominantDimension A := by
+  obtain ⟨n, g, hg⟩ := exists_injective_pi_of_faithfulSMul R A P
+  -- The finite power can be placed in the universe of the regular module.
+  have : Module.Finite A P := .of_restrictScalars_finite R A P
+  have : Small.{v} (Fin n → P) := Module.Finite.small A _
+  have : Small.{w} A := small_of_injective hg
+  let e := (Shrink.linearEquiv.{v} A (Fin n → P)).symm
+  have : Module.Injective A (Shrink.{v} (Fin n → P)) :=
+    Module.Injective.of_ringEquiv (RingEquiv.refl A) e
+  let g' := ModuleCat.ofHom (e.toLinearMap ∘ₗ g)
+  rw [dominantDimension_eq_dominantDimension_of]
+  exact CategoryTheory.one_le_dominantDimension_iff.2
+    ⟨_, g', (ModuleCat.mono_iff_injective g').2 (e.injective.comp hg),
+      (IsProjective.iff_projective _).1 inferInstance,
+      Module.injective_object_of_injective_module _ _⟩
+
+end Faithful
 
 end TauCeti

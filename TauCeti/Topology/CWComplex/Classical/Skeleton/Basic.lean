@@ -361,6 +361,13 @@ lemma preimageSkeleton_natCast_sub_one (f : E → X) (n : ℕ) :
     preimageSkeleton C f ((n : ℤ) - 1) = f ⁻¹' skeletonLT C n := by
   rw [preimageSkeleton_def, show ((n : ℤ) - 1 + 1).toNat = n by lia]
 
+/-- When the `n`-skeleton `skeletonLT C (n + 1)` of `C` is all of `X`, the stage `n` of the skeletal
+filtration, indexed as `(n - 1) + 1`, is all of `E`. -/
+lemma preimageSkeleton_natCast_sub_one_add_one_eq_univ (f : E → X) {n : ℕ}
+    (hC : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X) = univ) :
+    preimageSkeleton C f ((n : ℤ) - 1 + 1) = univ := by
+  rw [preimageSkeleton_def, show ((n : ℤ) - 1 + 1 + 1).toNat = n + 1 by lia, hC, preimage_univ]
+
 /-- The stage `0` of the skeletal filtration is the preimage of the `0`-skeleton. -/
 @[simp]
 lemma preimageSkeleton_zero (f : E → X) : preimageSkeleton C f 0 = f ⁻¹' skeleton C 0 := by

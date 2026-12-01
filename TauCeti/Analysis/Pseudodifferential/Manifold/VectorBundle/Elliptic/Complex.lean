@@ -70,9 +70,7 @@ statement, for homogeneous symbols, is `TauCeti.HomogeneousSymbol.isElliptic_hod
 
 ## Main results
 
-* `TauCeti.comp_add_comp_mem_sectionClassicalPseudodifferentialOperators`,
-  `TauCeti.sectionClassicalPrincipalSymbol_comp_add_comp`: the order and principal symbol of
-  `P P' + Q' Q`.
+* `TauCeti.sectionClassicalPrincipalSymbol_comp_add_comp`: the principal symbol of `P P' + Q' Q`.
 * `TauCeti.sectionClassicalPrincipalSymbol_comp_eq_zero_of_mem`: if `Q ∘ P` has order
   `m' + m - 1`, the principal symbols form a complex.
 * `TauCeti.isSectionClassicalEllipticAt_comp_add_comp_of_exact`,
@@ -135,20 +133,6 @@ omit [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (F x)] [
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ U G]
-
-omit [FiniteDimensional ℂ W] in
-/-- **The Laplacian has order `2m`.** If `P : Γ(E) → Γ(F)`, `P' : Γ(F) → Γ(E)`,
-`Q : Γ(F) → Γ(G)` and `Q' : Γ(G) → Γ(F)` are classical pseudodifferential operators of order `m`,
-then so is `P P' + Q' Q : Γ(F) → Γ(F)`, of order `2m`. -/
-theorem comp_add_comp_mem_sectionClassicalPseudodifferentialOperators
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m) :
-    P ∘ₗ P' + Q' ∘ₗ Q ∈ sectionClassicalPseudodifferentialOperators (2 * m) := by
-  rw [two_mul]
-  exact add_mem (comp_mem_sectionClassicalPseudodifferentialOperators hP hP')
-    (comp_mem_sectionClassicalPseudodifferentialOperators hQ' hQ)
 
 /-- **The principal symbol of the Laplacian.** Under the hypotheses of
 `TauCeti.comp_add_comp_mem_sectionClassicalPseudodifferentialOperators`, at every covector
