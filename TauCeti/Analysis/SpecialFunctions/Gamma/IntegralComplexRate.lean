@@ -44,6 +44,7 @@ is the Fourier integral of `t^{s-1}`, regularised at `∞`.
   `Complex.norm_cpow_mul_log_pow_mul_exp_neg_mul`,
   `Complex.integrableOn_cpow_mul_log_pow_mul_exp_neg_mul_Ioi`,
   `Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi`,
+  `Complex.continuous_indicator_Ioi_cpow_mul_exp_neg_mul`,
   `Complex.summable_integral_norm_mul_cpow_mul_exp_neg_mul_Ioi`,
   `IsCompact.exists_integrableOn_Ioi_norm_cpow_mul_log_pow_mul_exp_neg_mul_le`:
   `(0, ∞)` integrability, weighted series-norm summability, and compact real majorant for
@@ -150,6 +151,39 @@ theorem integrableOn_cpow_mul_exp_neg_mul_Ioi {s w : ℂ} (hs : 0 < s.re) (hw : 
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s - 1) * exp (-(w * t))) (Ioi 0) := by
   have hs' : -1 < (s - 1).re := by simp; linarith
   simpa using integrableOn_cpow_mul_log_pow_mul_exp_neg_mul_Ioi hs' hw 0
+
+/-- For `Re s > 1` and any `a : ℂ`, the one-sided Gamma kernel
+`t ↦ 1_{(0, ∞)}(t) t^{s-1} e^{-at}` is continuous on `ℝ`. -/
+theorem continuous_indicator_Ioi_cpow_mul_exp_neg_mul {s a : ℂ} (hs : 1 < s.re) :
+    Continuous
+      ((Ioi (0 : ℝ)).indicator fun t : ℝ ↦ (t : ℂ) ^ (s - 1) * exp (-(a * t))) := by
+  rw [continuous_iff_continuousAt]
+  intro t
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · exact continuousAt_const.congr
+      ((isOpen_Iio.eventually_mem ht).mono fun u hu ↦
+        (indicator_of_notMem (not_lt.mpr (le_of_lt hu)) _).symm)
+  · rw [ContinuousAt, indicator_of_notMem (lt_irrefl 0), Metric.tendsto_nhds]
+    intro ε hε
+    have hsub : 0 < (s - 1).re := by rw [sub_re, one_re]; linarith
+    have hsub_ne : s - 1 ≠ 0 := fun h ↦ by rw [h] at hsub; simp at hsub
+    have hlim : Filter.Tendsto (fun u : ℝ ↦ (u : ℂ) ^ (s - 1) * exp (-(a * u)))
+        (nhds 0) (nhds 0) := by
+      have h1 : Filter.Tendsto (fun u : ℝ ↦ (u : ℂ) ^ (s - 1)) (nhds 0) (nhds 0) :=
+        (continuous_ofReal_cpow_const hsub).continuousAt.tendsto.trans (by
+          simp [zero_cpow hsub_ne])
+      simpa using h1.mul ((continuous_const.mul continuous_ofReal).neg.cexp.continuousAt)
+    filter_upwards [Metric.tendsto_nhds.mp hlim ε hε] with u hu
+    by_cases hu0 : u ∈ Ioi (0 : ℝ)
+    · simpa only [indicator_of_mem hu0] using hu
+    · simpa only [indicator_of_notMem hu0, dist_self] using hε
+  · have hcont_at : ContinuousAt (fun u : ℝ ↦ (u : ℂ) ^ (s - 1) * exp (-(a * u))) t := by
+      refine ContinuousAt.mul ?_ (by fun_prop)
+      exact ContinuousAt.cpow continuous_ofReal.continuousAt continuousAt_const
+        (Or.inl (by simpa using ht))
+    exact hcont_at.congr
+      ((isOpen_Ioi.eventually_mem ht).mono fun u hu ↦
+        (indicator_of_mem hu (fun v : ℝ ↦ (v : ℂ) ^ (s - 1) * exp (-(a * v)))).symm)
 
 /-- If `∑' n, ‖a n‖` converges and the rates `w n` satisfy `0 < b ≤ (w n).re` for all `n`, then
 for `0 < s.re` the sequence of `(0, ∞)` `L¹`-norms
