@@ -12,10 +12,12 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 # The size budget for short theta-lift source forms
 
 For source rank `k`, `f` infinite places, and a positive integer `N` in the different, the
-short-basis construction has squared-norm bound `(6N(fk)²)^(6M)`. Here `M` includes the rank
-contribution `fk` and counts boxes in columns of height less than `k`. At the separated cutoffs,
-this bound fits inside `exp(fxb(log b)³)/4^f`, leaving a factor of four for each subsequent
-application of a translation difference in the ramification operator.
+free-level short-basis construction gives a squared-norm threshold `(6N(fk)²)^(6M)`, where
+`M` is the rank contribution `fk` plus the number of boxes in columns of height less than `k`.
+If the cutoffs satisfy `2 ≤ x` and `x ^ 53 ≤ b`, and the source parameters satisfy `N ≤ x ^ 13`,
+`f ≤ x ^ 12`, `k ≤ 3 * x ^ 5`, and `M ≤ f * k + f * (x * b)`, this threshold is at most
+`exp(fxb(log b)³)/4^f`. This reserves a factor of four for each of the `f` translation
+differences in the ramification operator.
 
 The constants are from the short-source-form estimate `New.Data.span_isShort_eq_top` in
 `New/UpperBound/Size/ShortColumns.lean` of lsernau/grh-lean (revision `72fead1`).
@@ -40,10 +42,12 @@ private theorem shortSourceBasisConst_le {x b N f k : ℕ} (hx : 2 ≤ x) (hb : 
     _ = x ^ 53 := (pow_add x 6 47).symm
     _ ≤ b := hb
 
-/-- The squared-norm bound from the short-basis construction leaves a factor `4^f` in the
-error budget. The parameter `M` may be the rank contribution `fk` plus the number of boxes in
-columns of height less than `k` when that count is at most `f * x * b`. -/
-theorem shortSourceFormBudget_le {x b N f k M : ℕ} (hx : 2 ≤ x) (hb : x ^ 53 ≤ b)
+/-- At the separated cutoffs `2 ≤ x` and `x ^ 53 ≤ b`, with the stated size bounds on `N`,
+`f`, `k`, and `M`, the short-basis squared-norm threshold fits within the error budget after
+reserving a factor `4^f` for ramification. The parameter `M` may be the rank contribution `fk`
+plus the number of boxes in columns of height less than `k` when that count is at most
+`f * x * b`. -/
+theorem shortSourceFormThreshold_le_budget {x b N f k M : ℕ} (hx : 2 ≤ x) (hb : x ^ 53 ≤ b)
     (hN : N ≤ x ^ 13) (hf : f ≤ x ^ 12) (hk : k ≤ 3 * x ^ 5)
     (hM : M ≤ f * k + f * (x * b)) :
     (6 * (N : ℝ) * ((f : ℝ) * k) ^ 2) ^ (6 * M) ≤
