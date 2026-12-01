@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Weighted Cauchy–Schwarz with a change of variables
@@ -28,34 +28,6 @@ open MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- Weighted Cauchy–Schwarz for extended nonnegative functions. The weight must be positive
-and finite only where the product is nonzero, almost everywhere. -/
-theorem lintegral_mul_sq_le_weighted {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f g w : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
-    (hw : AEMeasurable w μ) (hw' : ∀ᵐ x ∂μ, f x * g x ≠ 0 → w x ≠ 0 ∧ w x ≠ ∞) :
-    (∫⁻ x, f x * g x ∂μ) ^ 2 ≤
-      (∫⁻ x, f x ^ 2 * w x ∂μ) * (∫⁻ x, g x ^ 2 / w x ∂μ) := by
-  have h := ENNReal.lintegral_mul_norm_pow_le (p := 1 / 2) (q := 1 / 2)
-    ((hf.pow_const (2 : ℕ)).mul hw) ((hg.pow_const (2 : ℕ)).div hw)
-    (by norm_num) (by norm_num) (by norm_num)
-  have hhalf (a : ℝ≥0∞) : (a ^ (1 / 2 : ℝ)) ^ 2 = a := by
-    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-    norm_num
-  have hsq (a : ℝ≥0∞) : (a ^ 2) ^ (1 / 2 : ℝ) = a := by
-    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-    norm_num
-  have heq : (fun x ↦ (f x ^ 2 * w x) ^ (1 / 2 : ℝ) * (g x ^ 2 / w x) ^ (1 / 2 : ℝ))
-      =ᵐ[μ] fun x ↦ f x * g x := by
-    filter_upwards [hw'] with x hx
-    by_cases hfg : f x * g x = 0
-    · rcases mul_eq_zero.mp hfg with h | h <;> simp [h, div_eq_mul_inv]
-    · obtain ⟨h₀, htop⟩ := hx hfg
-      rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), div_eq_mul_inv,
-        mul_mul_mul_comm (f x ^ 2) (w x), ENNReal.mul_inv_cancel h₀ htop, mul_one, ← mul_pow, hsq]
-  simp only [Pi.mul_apply, Pi.div_apply] at h
-  rw [lintegral_congr_ae heq] at h
-  simpa only [mul_pow, hhalf] using pow_le_pow_left' h 2
 
 /-- Weighted Cauchy–Schwarz for an overlap along a measure-preserving equivalence.
 All three integrals use the common density `d`. The second energy is over the reversed overlap,
