@@ -498,6 +498,15 @@ theorem annulusQuotientCyclicBlockProj_mem_iff
   rw [annulusClosingBlockHomeomorph_apply_mem_iff, annulusQuotientCyclicBlockProj_apply,
     Homeomorph.symm_apply_apply, mem_prod, and_iff_right (mem_univ _)]
 
+omit [NeZero n] [DecidablePred (· ∈ P)] in
+/-- A family of factors, each strictly monotone or strictly antitone in the momentum on `J`
+according to whether its index lies in `P`, is injective in the momentum on `J`. -/
+theorem injOn_fst_of_strictMonoOn_of_strictAntiOn {J : Set ℝ}
+    (hP : ∀ k < n, k ∈ P → ∀ x, StrictMonoOn (fun t ↦ (F k (x, t)).1) J)
+    (hN : ∀ k < n, k ∉ P → ∀ x, StrictAntiOn (fun t ↦ (F k (x, t)).1) J) :
+    ∀ k < n, ∀ x, InjOn (fun t ↦ (F k (x, t)).1) J := fun k hk x ↦
+  (em (k ∈ P)).elim (fun h ↦ (hP k hk h x).injOn) fun h ↦ (hN k hk h x).injOn
+
 variable (hx : ∀ k < n, ∀ t ∈ Icc (0 : ℝ) 1, StrictMono fun x ↦ (F k (x, t)).1)
   (hP : ∀ k < n, k ∈ P → ∀ x, StrictMonoOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
   (hN : ∀ k < n, k ∉ P → ∀ x, StrictAntiOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
@@ -514,8 +523,7 @@ recording the starting point and the negative momenta. Restricted over
 with the projections to the circle. -/
 noncomputable def annulusQuotientCyclicBlockFiberHomotopyEquiv :
     FiberHomotopyEquiv
-      (annulusQuotientCyclicBlockProj P hc hF fun k hk x ↦
-        (em (k ∈ P)).elim (fun h ↦ (hP k hk h x).injOn) fun h ↦ (hN k hk h x).injOn)
+      (annulusQuotientCyclicBlockProj P hc hF (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN))
       (ContinuousMap.id (AddCircle (1 : ℝ) × ({i : Fin n // (i : ℕ) ∉ P} → I))) :=
   (FiberHomotopyEquiv.ofHomeomorph (annulusClosingBlockHomeomorph P hc hF _).symm rfl).trans
     (annulusClosingBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁)
@@ -524,8 +532,7 @@ noncomputable def annulusQuotientCyclicBlockFiberHomotopyEquiv :
 @[simp]
 theorem annulusQuotientCyclicBlockFiberHomotopyEquiv_toFun :
     (annulusQuotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).toFun =
-      annulusQuotientCyclicBlockProj P hc hF fun k hk x ↦
-        (em (k ∈ P)).elim (fun h ↦ (hP k hk h x).injOn) fun h ↦ (hN k hk h x).injOn := by
+      annulusQuotientCyclicBlockProj P hc hF (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN) := by
   rw [annulusQuotientCyclicBlockFiberHomotopyEquiv, FiberHomotopyEquiv.trans_toFun,
     FiberHomotopyEquiv.ofHomeomorph_toFun, annulusClosingBlockFiberHomotopyEquiv_toFun]
   -- Both sides compose `cubeLevelSetProj` with the inverse homeomorphism, by definition of
@@ -538,7 +545,7 @@ theorem annulusQuotientCyclicBlockFiberHomotopyEquiv_invFun_apply
     (b : AddCircle (1 : ℝ) × ({i : Fin n // (i : ℕ) ∉ P} → I)) :
     (annulusQuotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).invFun b =
       annulusClosingBlockHomeomorph P hc hF
-        (fun k hk x ↦ (em (k ∈ P)).elim (fun h ↦ (hP k hk h x).injOn) fun h ↦ (hN k hk h x).injOn)
+        (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN)
         ((annulusClosingBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).invFun b) := by
   rw [annulusQuotientCyclicBlockFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
     FiberHomotopyEquiv.ofHomeomorph_invFun]

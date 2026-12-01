@@ -436,8 +436,7 @@ omit [NeZero n] in
 private theorem stripBrokenOrbitEnd_take_succ {x : ℝ} {y : Fin n → ℝ} {k : ℕ} (hk : k < n) :
     stripBrokenOrbitEnd F (k + 1) x (Fin.take (k + 1) hk y) =
       (F k (stripBrokenOrbitEnd F k x (Fin.take k hk.le y), y ⟨k, hk⟩)).1 := by
-  rw [stripBrokenOrbitEnd_succ]
-  rfl
+  rw [stripBrokenOrbitEnd_succ, Fin.take_succ_eq_snoc, Fin.init_snoc, Fin.snoc_last]
 
 /-- The position `x_k`, `k < n`, of a broken orbit is the end of its first `k` steps. -/
 theorem stripBrokenOrbitConfig_natCast {x : ℝ} {y : Fin n → ℝ} {k : ℕ} (hk : k < n) :
