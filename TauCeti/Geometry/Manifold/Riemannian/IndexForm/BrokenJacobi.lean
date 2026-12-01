@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Conjugate.BoundaryValu
 public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Smoothness
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Broken Jacobi fields
@@ -20,9 +21,9 @@ Given values `v₀, …, v_{k+1}` at the subdivision points, the two-point bound
 Jacobi fields gives, for each piece `[τᵢ, τᵢ₊₁]`, the unique Jacobi field on `[a, b]` with values
 `vᵢ` at `τᵢ` and `vᵢ₊₁` at `τᵢ₊₁`. These agree at shared subdivision points, and gluing them gives
 the broken Jacobi field `TauCeti.Manifold.brokenJacobiField`: it takes the values `vⱼ` at the
-subdivision points and is a Jacobi field on each piece. It depends linearly on the node values,
-and bundles into a continuous piecewise smooth section along `γ`
-(`TauCeti.Manifold.brokenJacobiSection`).
+subdivision points and is a Jacobi field on each piece, and by non-conjugacy it is the only such
+field with these node values. It depends linearly on the node values, and bundles into a
+continuous piecewise smooth section along `γ` (`TauCeti.Manifold.brokenJacobiSection`).
 
 Integration by parts on each piece expresses the index form of a broken Jacobi field against any
 continuous piecewise `C¹` field `W` through the values of `W` at the subdivision points. In
@@ -43,6 +44,9 @@ broken Jacobi fields, and so is finite.
 * `TauCeti.Manifold.brokenJacobiField_apply_node`,
   `TauCeti.Manifold.isJacobiFieldOn_brokenJacobiField`: it takes the prescribed values and is a
   Jacobi field on each piece.
+* `TauCeti.Manifold.brokenJacobiField_eq_of_isJacobiFieldOn` and
+  `TauCeti.Manifold.mem_range_brokenJacobiSection_iff`: conversely, a field that is a Jacobi field
+  on each piece is the broken Jacobi field with its node values.
 * `TauCeti.Manifold.piecewiseIndexForm_brokenJacobiSection`: the index form against a broken
   Jacobi field as a sum of boundary pairings at the subdivision points.
 * `TauCeti.Manifold.isCompl_range_brokenJacobiSection_ker_nodeValues` and
@@ -205,6 +209,42 @@ theorem isJacobiFieldOn_brokenJacobiField (v : ∀ j, TangentSpace I (γ (τ j))
     (uniqueDiffOn_Icc (hτ.lt i)) (hτ.Icc_subset i)).congr
       fun _ ht ↦ brokenJacobiField_eq_brokenJacobiPiece hγ hτ ht v
 
+/-- A Jacobi field on the `i`-th piece agrees there with the Jacobi field of that piece having
+its node values. -/
+theorem eq_brokenJacobiPiece_of_isJacobiFieldOn {X : ∀ t, TangentSpace I (γ t)} {i : Fin (k + 1)}
+    (hX : IsJacobiFieldOn I γ X (Icc (τ i.castSucc) (τ i.succ))) {t : ℝ}
+    (ht : t ∈ Icc (τ i.castSucc) (τ i.succ)) :
+    X t = (brokenJacobiPiece hγ hτ i fun j ↦ X (τ j)).val t := by
+  have hl : τ i.castSucc ∈ Icc (τ i.castSucc) (τ i.succ) := left_mem_Icc.2 (hτ.lt i).le
+  have hr : τ i.succ ∈ Icc (τ i.castSucc) (τ i.succ) := right_mem_Icc.2 (hτ.lt i).le
+  -- Extend `X` from the piece to a Jacobi field `Y` on `[a, b]` with the same initial data.
+  obtain ⟨Y, hY, hY₀, hY₁⟩ := hγ.exists_isJacobiFieldOn isPreconnected_Icc
+    (hτ.mem_Icc i.castSucc) (X (τ i.castSucc))
+    (alongCurveWithin (leviCivitaConnection I M) γ X (Icc (τ i.castSucc) (τ i.succ))
+      (τ i.castSucc))
+  have hXY {t : ℝ} (ht : t ∈ Icc (τ i.castSucc) (τ i.succ)) : X t = Y t :=
+    hX.eq_of_eq_of_alongCurveWithin_eq_inter hY
+      (by rw [inter_eq_left.2 (hτ.Icc_subset i)]; exact isPreconnected_Icc)
+      ⟨hl, hτ.Icc_subset i hl⟩ hY₀.symm hY₁.symm ⟨ht, hτ.Icc_subset i ht⟩
+  -- Non-conjugacy of the ends of the piece identifies `Y` with the piece.
+  have hYP : hY.toJacobiFieldSpace = brokenJacobiPiece hγ hτ i fun j ↦ X (τ j) := by
+    refine (jacobiEndpointValues_injective_iff hγ (hτ.mem_Icc _) (hτ.mem_Icc _) (hτ.lt i).ne).2
+      (hτ.not_isConjugateOn i) ?_
+    rw [jacobiEndpointValues_apply, jacobiEndpointValues_apply, brokenJacobiPiece_apply_left,
+      brokenJacobiPiece_apply_right, hY.toJacobiFieldSpace_apply (hτ.mem_Icc _),
+      hY.toJacobiFieldSpace_apply (hτ.mem_Icc _), ← hXY hl, ← hXY hr]
+  rw [hXY ht, ← hYP, hY.toJacobiFieldSpace_apply (hτ.Icc_subset i ht)]
+
+/-- **Uniqueness of broken Jacobi fields.** A field that is a Jacobi field on each piece of the
+subdivision agrees on `[a, b]` with the broken Jacobi field having its node values. -/
+theorem brokenJacobiField_eq_of_isJacobiFieldOn {X : ∀ t, TangentSpace I (γ t)}
+    (hX : ∀ i : Fin (k + 1), IsJacobiFieldOn I γ X (Icc (τ i.castSucc) (τ i.succ))) {t : ℝ}
+    (ht : t ∈ Icc a b) : brokenJacobiField hγ hτ (fun j ↦ X (τ j)) t = X t := by
+  obtain ⟨i, hi⟩ := TauCeti.exists_mem_Icc_castSucc_succ τ (Nat.succ_ne_zero k)
+    (by rwa [hτ.zero, hτ.last])
+  rw [brokenJacobiField_eq_brokenJacobiPiece hγ hτ hi,
+    ← eq_brokenJacobiPiece_of_isJacobiFieldOn hγ hτ (hX i) hi]
+
 /-- The tangent-bundle lift of a broken Jacobi field is piecewise `C^n` on `[a, b]`, for every
 `n ≤ ∞`, with the subdivision as witnessing partition. -/
 theorem isPiecewiseContMDiffOn_brokenJacobiField {n : ℕ∞ω} [ENat.LEInfty n]
@@ -255,6 +295,25 @@ theorem nodeValues_brokenJacobiSection (v : ∀ j, TangentSpace I (γ (τ j))) :
 /-- The bundled broken Jacobi section is determined by its node values. -/
 theorem brokenJacobiSection_injective : Function.Injective (brokenJacobiSection hγ hτ hγp) :=
   Function.LeftInverse.injective (nodeValues_brokenJacobiSection hγ hτ hγp)
+
+/-- A section is a broken Jacobi section exactly when its zero extension is a Jacobi field on
+each piece of the subdivision. -/
+theorem mem_range_brokenJacobiSection_iff
+    {W : PiecewiseContMDiffSectionAlong (F := E) (V := TangentSpace I) hγp} :
+    W ∈ LinearMap.range (brokenJacobiSection hγ hτ hγp) ↔
+      ∀ i : Fin (k + 1), IsJacobiFieldOn I γ W.extendByZero (Icc (τ i.castSucc) (τ i.succ)) := by
+  refine ⟨?_, fun hW ↦ ⟨PiecewiseContMDiffSectionAlong.nodeValues τ hτ.mem_Icc W, ?_⟩⟩
+  · rintro ⟨v, rfl⟩ i
+    rw [extendByZero_brokenJacobiSection]
+    exact isJacobiFieldOn_brokenJacobiField hγ hτ v i
+  · have hv : PiecewiseContMDiffSectionAlong.nodeValues τ hτ.mem_Icc W =
+        fun j ↦ W.extendByZero (τ j) :=
+      funext fun j ↦ by
+        rw [PiecewiseContMDiffSectionAlong.nodeValues_apply,
+          W.extendByZero_apply_of_mem (hτ.mem_Icc j)]
+    ext t
+    rw [brokenJacobiSection_apply, hv, brokenJacobiField_eq_of_isJacobiFieldOn hγ hτ hW t.property,
+      W.extendByZero_coe]
 
 /-- A broken Jacobi section vanishes at both ends of `[a, b]` exactly when the first and last
 node values vanish. -/
@@ -325,7 +384,7 @@ theorem isCompl_range_brokenJacobiSection_ker_nodeValues :
 
 /-- **Splitting of the fixed-endpoint fields.** Every fixed-endpoint section is the sum of a
 fixed-endpoint broken Jacobi section and a section vanishing at all subdivision points. -/
-theorem comap_range_brokenJacobiSection_sup_comap_ker_nodeValues :
+theorem comap_range_brokenJacobiSection_sup_comap_ker_nodeValues_eq_top :
     (LinearMap.range (brokenJacobiSection hγ hτ hγp)).comap
         (PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype ⊔
       (LinearMap.ker (PiecewiseContMDiffSectionAlong.nodeValues (hγ := hγp) τ hτ.mem_Icc)).comap
@@ -366,8 +425,18 @@ theorem negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn (hn : 1 ≤ n)
   have hC : ∀ Y ∈ C, 0 ≤ endpointZeroIndexForm hγp hn Y Y :=
     fun Y hY ↦ hpos Y (LinearMap.mem_ker.1 (Submodule.mem_comap.1 hY))
   rw [LinearMap.BilinForm.negativeIndex_def,
-    ← comap_range_brokenJacobiSection_sup_comap_ker_nodeValues hγ hτ hγp]
+    ← comap_range_brokenJacobiSection_sup_comap_ker_nodeValues_eq_top hγ hτ hγp]
   exact (endpointZeroIndexForm hγp hn).negativeIndexOn_sup_eq_left hAC hCA hC
+
+/-- The fixed-endpoint broken Jacobi sections form a finite-dimensional space. -/
+theorem finiteDimensional_comap_range_brokenJacobiSection :
+    FiniteDimensional ℝ ((LinearMap.range (brokenJacobiSection hγ hτ hγp)).comap
+      (PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype) := by
+  have : FiniteDimensional ℝ (((LinearMap.range (brokenJacobiSection hγ hτ hγp)).comap
+      (PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype).map
+        (PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype) :=
+    Submodule.finiteDimensional_of_le (Submodule.map_comap_le _ _)
+  exact (Submodule.equivMapOfInjective _ (Submodule.injective_subtype _) _).symm.finiteDimensional
 
 include hγ in
 /-- **Finiteness of the index.** If the fixed-endpoint index form is nonnegative on the
@@ -378,12 +447,7 @@ theorem negativeIndex_endpointZeroIndexForm_lt_top (hn : 1 ≤ n)
       0 ≤ endpointZeroIndexForm hγp hn X X) :
     (endpointZeroIndexForm hγp hn).negativeIndex < ⊤ := by
   rw [negativeIndex_endpointZeroIndexForm_eq_negativeIndexOn hγ hτ hγp hn hpos]
-  have : FiniteDimensional ℝ ((LinearMap.range (brokenJacobiSection hγ hτ hγp)).comap
-      (PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype) :=
-    FiniteDimensional.of_injective
-      ((PiecewiseContMDiffSectionAlong.endpointZero (hγ := hγp)).subtype.restrict
-        (q := LinearMap.range (brokenJacobiSection hγ hτ hγp)) fun _ hX ↦ hX)
-      fun X Y h ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h))
+  have := finiteDimensional_comap_range_brokenJacobiSection hγ hτ hγp
   exact (endpointZeroIndexForm hγp hn).negativeIndexOn_le_finrank.trans_lt (ENat.natCast_lt_top _)
 
 end Section

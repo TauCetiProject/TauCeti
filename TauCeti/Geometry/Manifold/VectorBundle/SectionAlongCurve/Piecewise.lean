@@ -263,7 +263,7 @@ theorem mem_endpointZero_iff_nodeValues {ι : Type*} (τ : ι → ℝ) (hτ : �
     (W : PiecewiseContMDiffSectionAlong (F := F) (V := V) hγ) :
     W ∈ endpointZero ↔ nodeValues τ hτ W i₀ = 0 ∧ nodeValues τ hτ W i₁ = 0 := by
   subst h₀ h₁
-  exact mem_endpointZero_iff W
+  simpa only [nodeValues_apply] using mem_endpointZero_iff W
 
 /-- Restrict a field linearly to a nondegenerate closed subinterval. The extension witnessing
 regularity can be retained, while its witnessing partition is restricted. -/
