@@ -46,7 +46,7 @@ file proves the Hodge theorem on smooth sections, as opposed to the `L²` statem
 
 Read `Δ` in `L²(F, μ)` through its realization `A` with domain `H^{2m}(M; F)`
 (`TauCeti.sectionChartSobolevRealization`). Since `Δ` is elliptic and formally self-adjoint
-(`TauCeti.integral_inner_comp_add_comp`), `A` is self-adjoint with compact resolvent
+(`TauCeti.forall_integral_inner_comp_add_comp_eq`), `A` is self-adjoint with compact resolvent
 (`TauCeti.IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization`,
 `TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`), so its
 range is the orthogonal complement of its kernel (`IsSelfAdjoint.range_eq_orthogonal_ker`). By
@@ -179,7 +179,7 @@ private theorem exists_mem_ker_inf_ker_comp_add_comp_apply_eq_sub
   -- A basis of the model fibre `W`.
   let b := Module.finBasis ℂ W
   have hΔm := comp_add_comp_mem_sectionClassicalPseudodifferentialOperators hP hP' hQ hQ'
-  have hΔΔ := integral_inner_comp_add_comp hPP' hQQ'
+  have hΔΔ := forall_integral_inner_comp_add_comp_eq hPP' hQQ'
   -- The realization `A` of `Δ` in `L²(F, μ)`, self-adjoint with compact resolvent.
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
     (P ∘ₗ P' + Q' ∘ₗ Q) hm2.le

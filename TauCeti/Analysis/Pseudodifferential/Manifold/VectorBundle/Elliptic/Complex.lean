@@ -64,10 +64,11 @@ kernel of the elliptic operator `Δ` on a compact manifold
 `ker Q / range P` needs in addition the Hodge decomposition; for bundles with Hermitian fibres
 this is `TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology`.
 
-For bundles with Hermitian fibres and formal adjoints for the Hermitian metrics, the Laplacian is
-formally self-adjoint (`TauCeti.integral_inner_comp_add_comp`), its kernel is again
-`ker P' ∩ ker Q` (`TauCeti.ker_comp_add_comp_eq_inf_ker`), and if it is elliptic this space is
-finite dimensional (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker`).
+**Hermitian fibres.** When the fibres carry Hermitian inner products and `P'`, `Q'` are formal
+adjoints of `P`, `Q` for them, `∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, P' v⟫_ℂ dμ`, the Laplacian is formally
+self-adjoint on a compact manifold (`TauCeti.forall_integral_inner_comp_add_comp_eq`), its kernel
+is again `ker P' ∩ ker Q` (`TauCeti.ker_comp_add_comp_eq_inf_ker`), and if it is elliptic this
+space is finite dimensional (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker`).
 
 On a compact manifold of positive dimension the formal adjoints `P'` and `Q'` exist, and are
 classical pseudodifferential operators of order `m`
@@ -89,10 +90,12 @@ statement, for homogeneous symbols, is `TauCeti.HomogeneousSymbol.isElliptic_hod
 * `TauCeti.finiteDimensional_ker_comp_add_comp`, `TauCeti.finiteDimensional_ker_inf_ker_of_exact`:
   the harmonic sections of an elliptic complex on a compact manifold form a finite-dimensional
   space.
-* `TauCeti.integral_inner_comp_add_comp`, `TauCeti.ker_comp_add_comp_eq_inf_ker`,
+* `TauCeti.forall_integral_inner_comp_add_comp_eq`: for Hermitian fibres, the Laplacian is formally
+  self-adjoint.
+* `TauCeti.ker_comp_add_comp_eq_inf_ker`,
   `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker`: for Hermitian fibres, the
-  Laplacian is formally self-adjoint, its kernel is `ker P' ∩ ker Q`, and if it is elliptic this
-  kernel is finite dimensional.
+  kernel of the Laplacian is `ker P' ∩ ker Q`, and if it is elliptic this kernel is finite
+  dimensional.
 
 ## References
 
@@ -421,6 +424,46 @@ end Harmonic
 
 end TauCeti
 
+/-! ### Formal self-adjointness of the Laplacian for Hermitian fibres -/
+
+namespace TauCeti
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+  {μ : Measure M} [IsFiniteMeasure μ]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContinuousFiberNorm W F]
+  {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
+  {G : M → Type*} [TopologicalSpace (TotalSpace U G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle U G] [VectorBundle ℝ U G] [VectorBundle ℂ U G]
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯}
+  {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+
+open scoped InnerProductSpace in
+/-- **The Laplacian is formally self-adjoint.** If `P'` and `Q'` are formal adjoints of `P` and `Q`
+for `μ` and Hermitian fibre metrics, then the Laplacian `P P' + Q' Q` is its own formal adjoint. -/
+theorem forall_integral_inner_comp_add_comp_eq
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) :
+    ∀ u v, ∫ x, ⟪(P ∘ₗ P' + Q' ∘ₗ Q) u x, v x⟫_ℂ ∂μ =
+      ∫ x, ⟪u x, (P ∘ₗ P' + Q' ∘ₗ Q) v x⟫_ℂ ∂μ := by
+  intro u v
+  -- Expand in `L²`, then move `P`, `Q'` across with `hPP'`, `hQQ'` and their symmetric forms.
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, ← ContMDiffSection.inner_toLp, map_add,
+    inner_add_left, inner_add_right]
+  simp only [ContMDiffSection.inner_toLp]
+  rw [hPP', ← ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hPP',
+    ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ', ← hQQ']
+
+end TauCeti
+
 /-! ### Harmonic sections for Hermitian fibres -/
 
 namespace TauCeti
@@ -463,19 +506,6 @@ private theorem inner_toLp_comp_add_comp_apply
   simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, inner_add_left,
     ContMDiffSection.inner_toLp, hPP',
     ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ']
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **The Laplacian is formally self-adjoint.** If `P'` and `Q'` are formal adjoints of `P` and
-`Q` for `μ` and Hermitian fibre metrics, then `P P' + Q' Q` is a formal adjoint of itself. -/
-theorem integral_inner_comp_add_comp
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ)
-    (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-    ∫ x, ⟪(P ∘ₗ P' + Q' ∘ₗ Q) u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, (P ∘ₗ P' + Q' ∘ₗ Q) v x⟫_ℂ ∂μ := by
-  rw [← ContMDiffSection.inner_toLp, ← ContMDiffSection.inner_toLp,
-    ← inner_conj_symm (ContMDiffSection.toLp 2 μ u), inner_toLp_comp_add_comp_apply hPP' hQQ',
-    inner_toLp_comp_add_comp_apply hPP' hQQ']
-  simp only [map_add, inner_conj_symm]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The kernel of the Laplacian is the space of harmonic sections.** For a measure `μ` charging
