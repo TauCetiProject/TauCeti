@@ -182,8 +182,7 @@ private theorem norm_realField_mul_eq_norm_field {ℓ : ℕ} [NeZero ℓ] :
   let _ : Algebra (T.realField K m) (T.realField K (m * ℓ)) :=
     T.realFieldAlgebra K (dvd_mul_right m ℓ)
   let _ : Algebra (T.realField K m) (T.field K (m * ℓ)) :=
-    (inclusion ((T.realField_le K (dvd_mul_right m ℓ)).trans
-      (T.realField_le_field K (m * ℓ)))).toAlgebra
+    T.realFieldFieldAlgebra K (dvd_mul_right m ℓ)
   let _ : Algebra (T.field K m) (T.field K (m * ℓ)) := T.fieldAlgebra K (dvd_mul_right m ℓ)
   have _ := T.isScalarTower_realFieldAlgebra_field K (dvd_mul_right m ℓ)
   have _ := T.isScalarTower_realField_fieldAlgebra K (dvd_mul_right m ℓ)
