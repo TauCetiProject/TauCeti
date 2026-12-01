@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.TreeIsotropy
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Area
@@ -28,14 +29,22 @@ regularity of the moduli space of lines and the count of lines through two point
 * on that component, `u ∘ e i` is a line `[x] ↦ [A x]` of an injective linear map
   `A : ℂ² → ℂⁿ⁺²` (`TauCeti.ComplexProjectiveSpace.exists_eq_map_of_normalizationClass_eq`);
 * so `u` is injective on one component and constant on all the others
-  (`TauCeti.ComplexProjectiveSpace.exists_injective_and_forall_eq_of_normalizationClass_eq`).
+  (`TauCeti.ComplexProjectiveSpace.exists_injective_and_forall_eq_of_normalizationClass_eq`);
+* so, on a marked nodal curve whose Serre graph is a tree and whose components on which `u` is
+  constant carry at least three special points each, as for a genus-zero stable map, no
+  automorphism of the marked curve other than the identity fixes every mark and intertwines `u`
+  (`TauCeti.ComplexProjectiveSpace.ordered_inf_isotropy_eq_bot_of_normalizationClass_eq`); without
+  auxiliary marks the isotropy group of `u` is trivial
+  (`TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_normalizationClass_eq`).
 
 The areas of the components add up to the area `1` of `v`
 (`TauCeti.sum_sphereIntegral_eq_of_normalizationClass_eq`). Each is a natural number, and zero
 only for a constant component
 (`TauCeti.ComplexProjectiveSpace.existsUnique_not_forall_eq_of_sum_sphereIntegral_eq_one`), and a
 holomorphic sphere of area `1` is a line
-(`TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_one_iff`).
+(`TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_one_iff`). The absence of
+automorphisms is then the rigidity of maps injective on one component of a tree of rational
+components (`TauCeti.NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isTree`).
 
 ## Main results
 
@@ -45,6 +54,9 @@ holomorphic sphere of area `1` is a line
   line.
 * `TauCeti.ComplexProjectiveSpace.exists_injective_and_forall_eq_of_normalizationClass_eq`: the map
   is injective on one component and constant on the others.
+* `TauCeti.ComplexProjectiveSpace.ordered_inf_isotropy_eq_bot_of_normalizationClass_eq`,
+  `TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_normalizationClass_eq`: a genus-zero stable
+  map in the line class has no nontrivial automorphism.
 
 ## References
 
@@ -57,7 +69,7 @@ holomorphic sphere of area `1` is a line
 
 public section
 
-open HomotopyGroup
+open HomotopyGroup TauCeti.NodalGluing
 open scoped Manifold ContDiff Topology Topology.Homotopy TauCeti.ComplexManifold
 
 namespace TauCeti.ComplexProjectiveSpace
@@ -181,5 +193,37 @@ theorem exists_injective_and_forall_eq_of_normalizationClass_eq :
   rw [hline, hline] at hx
   exact congrArg (e i)
     ((OnePoint.equivProjectivization ℂ).injective (Projectivization.map_injective A hA hx))
+
+section Isotropy
+
+variable {Flag N R : Type*} {d : FlagPairData ι Flag C} {m : Marking d (N ⊕ R)}
+
+include e hu hv h in
+/-- **A genus-zero stable map in the line class of `CPⁿ⁺¹` has no nontrivial automorphism.** Let
+`u` be a map from the normalization of a marked nodal curve whose components are Riemann spheres,
+through biholomorphisms `e i`, to `CPⁿ⁺¹`, holomorphic on every component, with the class `v_*[S²]`
+of a sphere `v` of Fubini–Study area `1`, such as a line. If the Serre graph of the curve is a tree
+and every component on which `u` is constant carries at least three special points, then the only
+automorphism of the marked curve fixing every mark and intertwining `u` is the identity. -/
+theorem ordered_inf_isotropy_eq_bot_of_normalizationClass_eq (hT : (serreGraph d).IsTree)
+    (hstab : ∀ i, (∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩) → 2 < (m.specialPoints i).encard) :
+    AuxiliaryAut.ordered 𝓘(ℂ) k m ⊓ AuxiliaryAut.isotropy 𝓘(ℂ) k m u = ⊥ := by
+  obtain ⟨i₀, hinj, hconst⟩ := exists_injective_and_forall_eq_of_normalizationClass_eq e hu hv h
+  exact AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isTree (NeZero.ne k) (fun i ↦ (e i).symm) hT
+    hinj hconst fun i hi ↦ hstab i (hconst i hi)
+
+include e hu hv h in
+/-- **A genus-zero stable map in the line class of `CPⁿ⁺¹` without auxiliary marks has trivial
+isotropy group.** Under the hypotheses of
+`TauCeti.ComplexProjectiveSpace.ordered_inf_isotropy_eq_bot_of_normalizationClass_eq`, if there are
+no auxiliary marks, then the isotropy group of `u` is trivial. -/
+theorem isotropy_eq_bot_of_normalizationClass_eq [IsEmpty R] (hT : (serreGraph d).IsTree)
+    (hstab : ∀ i, (∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩) → 2 < (m.specialPoints i).encard) :
+    AuxiliaryAut.isotropy 𝓘(ℂ) k m u = ⊥ := by
+  obtain ⟨i₀, hinj, hconst⟩ := exists_injective_and_forall_eq_of_normalizationClass_eq e hu hv h
+  exact AuxiliaryAut.isotropy_eq_bot_of_isTree (NeZero.ne k) (fun i ↦ (e i).symm) hT hinj hconst
+    fun i hi ↦ hstab i (hconst i hi)
+
+end Isotropy
 
 end TauCeti.ComplexProjectiveSpace

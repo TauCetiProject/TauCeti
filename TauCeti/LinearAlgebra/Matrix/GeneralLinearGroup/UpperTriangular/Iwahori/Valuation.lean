@@ -35,6 +35,8 @@ transvection membership properties:
   has valuation `1`.
 * `TauCeti.transvectionUnit_mem_map_iwahoriOne_iff`: a transvection `1 + c E_{ij}`
   (`i ≠ j`) lies in `I₁` iff `v(c) ≤ 1` when `i < j`, and `v(c) < 1` when `j < i`.
+* `TauCeti.transvectionUnit_mem_map_iwahoriOne`: the sufficient condition `v w < 1`, or
+  `v w ≤ 1` with `i < j`, for a transvection `x_{ij}(w)` to lie in `I₁`.
 * `TauCeti.monotone_valuation_of_diagGL_mem_normalizer_map_iwahoriOne` and
   `TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff`: a diagonal matrix `diagGL t` normalising `I₁`
   has weakly increasing entry valuations, and in fact normalises `I₁` iff all of its diagonal
@@ -238,6 +240,16 @@ theorem transvectionUnit_mem_map_iwahoriOne_iff {i j : m} (hij : i ≠ j)
     rcases h with ⟨hlt, -⟩ | ⟨-, hlt⟩
     · exact Or.inl hlt
     · exact Or.inr ((A.valuation_lt_one_iff a).mpr (by rw [ha_coe]; exact hlt))
+
+/-- A transvection `x_{ij}(w)` lies in the image of the pro-`p` Iwahori subgroup `iwahoriOne m A`
+inside `GL_m(K)` whenever either `A.valuation w < 1`, or `A.valuation w ≤ 1` and `i < j`. -/
+theorem transvectionUnit_mem_map_iwahoriOne {i j : m} (hij : i ≠ j) {w : K}
+    (hw : A.valuation w < 1 ∨ (A.valuation w ≤ 1 ∧ i < j)) :
+    transvectionUnit hij w ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  rw [transvectionUnit_mem_map_iwahoriOne_iff]
+  rcases hw with hw | ⟨hw, hlt⟩
+  · exact (lt_or_gt_of_ne hij).imp (⟨·, hw.le⟩) (⟨·, hw⟩)
+  · exact .inl ⟨hlt, hw⟩
 
 /-- If a diagonal matrix `diagGL t` normalises the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)`,
 then its diagonal entries have weakly increasing multiplicative valuations. -/
