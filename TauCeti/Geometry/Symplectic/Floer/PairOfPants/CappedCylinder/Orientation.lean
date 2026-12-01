@@ -64,8 +64,9 @@ neck lengths `L > 4`, and equal to `J₋(L, t)` and `J₊(L, t)` on the two ends
   `TauCeti.Floer.pathHamiltonian`) transports orientations of the determinant line of `D_u` for
   the member `L` to orientations for the continuation datum. This comparison does not depend on
   the neck length: transport along the family from `a` to `b` followed by `S_b` is transport along
-  `S_a` (in the namespace `TauCeti.SymplecticForm`,
-  `detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_pathAlmostComplex`).
+  `S_a`
+  (`detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_pathAlmostComplex_comm`
+  in the namespace `TauCeti.SymplecticForm`).
   This is the square of transports between the family and the constant path at the continuation
   datum
   (`TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_pathAlmostComplex_comm`)
@@ -483,7 +484,8 @@ and along the two segments are assumed; they hold by
 `isFredholm_floerSobolevOperator_cappedCylinderComponent`,
 `TauCeti.SymplecticForm.continuousOn_floerSobolevOperator_family` and
 `TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`. -/
-theorem detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_pathAlmostComplex
+theorem
+    detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_pathAlmostComplex_comm
     (ω : SymplecticForm F) (hω : ∀ v w, ω v w = (inner ℂ v w).im) {Hb : Puncture → ℝ → F → ℝ}
     (hHb : ∀ r, Periodic (Hb r) 1) (hHbs : ∀ r, ContDiff ℝ 2 (uncurry (Hb r)))
     (hHinf : ContDiff ℝ 3 (uncurry (Hb inf))) (hHzero : ContDiff ℝ 3 (uncurry (Hb zero)))
@@ -562,9 +564,6 @@ theorem detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent
         (by simp only [pathAlmostComplex_one, pathHamiltonian_one]))
         (detLineOrientationTransport 0 1 hSa hFSa (Module.Ray.map (LinearMap.detLineCongrOfEq
           (by simp only [pathAlmostComplex_zero, pathHamiltonian_zero])) o)) := by
-  -- The proof reads the square of transports between the capping family read at `θ` and the
-  -- constant path at the continuation datum, then identifies its sides with the family and the
-  -- segments.
   -- The capping family read at the neck lengths `θ(μ)` is smooth in `μ ∈ ℝ` and is the capping
   -- family itself on `[[a, b]]`.
   obtain ⟨θ, hθ, hθ4, hθab⟩ := exists_contDiff_four_lt_and_eq_self (lt_min ha hb)
@@ -591,8 +590,8 @@ theorem detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent
     eqOn_floerSobolevOperator_pathAlmostComplex_cappedCylinderComponent ω (Hb := Hb) hJc h₀
       (hJmt := hJmt) (hJpt := hJpt) hJmc' hJpc' u hθ4 hL
   -- The square of data between the family read at `θ` and the constant continuation datum.
-  have key := ω.detLineOrientationTransport_floerSobolevOperator_pathAlmostComplex_comm hω h₀
-    (J₁ := fun p ↦ J (θ p.1, p.2)) (Ks₁ := fun p ↦ cappedCylinderComponent Hb (θ p.1) 1 p.2)
+  have key := fun o ↦ ω.detLineOrientationTransport_floerSobolevOperator_pathAlmostComplex_comm hω
+    h₀ (J₁ := fun p ↦ J (θ p.1, p.2)) (Ks₁ := fun p ↦ cappedCylinderComponent Hb (θ p.1) 1 p.2)
     (Kt₁ := fun p ↦ cappedCylinderComponent Hb (θ p.1) Complex.I p.2)
     (J₂ := fun p ↦ continuationAlmostComplex h₀ Jm' Jp' hJmt hJpt p.2) (Ks₂ := fun _ _ ↦ 0)
     (Kt₂ := fun p ↦ continuationHomotopy (Hb inf) (Hb zero) p.2)
@@ -609,32 +608,17 @@ theorem detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent
     (fun _ _ ↦ compatible_continuationAlmostComplex h₀ (hJmc' _ _) (hJpc' _ _)) hu hXm hHinf
     (hHb inf) hxm hxmper hndm huxm hδm hXp hHzero (hHb zero) hxp hxpper hndp huxp hδp
     (hT.congr heq.symm) (fun μ hμ ↦ by simpa only [hθ' μ hμ] using hF μ hμ) hT₂ (fun _ _ ↦ hF₂)
-    (hSa.congr (hS a hθa).symm) (fun σ hσ ↦ by
-      convert hFSa σ hσ using 1; exact (hS a hθa hσ).symm)
-    (hSb.congr (hS b hθb).symm) (fun σ hσ ↦ by
-      convert hFSb σ hσ using 1; exact (hS b hθb hσ).symm)
-    (Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (heq left_mem_uIcc))) o)
-  -- Read the sides of the square through the family, the segments `S_a`, `S_b` and the constant
-  -- continuation datum.
-  rw [detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn heq hT hF,
-    detLineOrientationTransport_eq_map_of_forall_eq hT₂ (fun _ _ ↦ hF₂) (fun _ _ ↦ rfl)] at key
-  have etop := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn (hS b hθb) hSb hFSb
-    (hSb.congr (hS b hθb).symm) (fun σ hσ ↦ by
-      convert hFSb σ hσ using 1; exact (hS b hθb hσ).symm)
-    (Module.Ray.map (LinearMap.detLineCongrOfEq
-      (by simp only [pathAlmostComplex_zero, pathHamiltonian_zero]))
-      (detLineOrientationTransport a b hT hF o))
-  have ebot := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn (hS a hθa) hSa hFSa
-    (hSa.congr (hS a hθa).symm) (fun σ hσ ↦ by
-      convert hFSa σ hσ using 1; exact (hS a hθa hσ).symm)
-    (Module.Ray.map (LinearMap.detLineCongrOfEq
-      (by simp only [pathAlmostComplex_zero, pathHamiltonian_zero])) o)
-  simp only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq] at key etop ebot
-  rw [etop, ebot] at key
-  simp only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq] at key
-  apply (Module.Ray.map (LinearMap.detLineCongrOfEq
-    (congrArg _ (hS b hθb (right_mem_uIcc (a := (0 : ℝ)) (b := 1)))))).injective
-  simp only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
-  exact key
+    (by simpa only [hθa] using hSa) (fun σ hσ ↦ by simpa only [hθa] using hFSa σ hσ)
+    (by simpa only [hθb] using hSb) (fun σ hσ ↦ by simpa only [hθb] using hFSb σ hσ) o
+  -- Read the sides of the square through the family and the segments `S_a`, `S_b`; transport
+  -- along the constant continuation datum is the identity.
+  have hsq := detLineOrientationTransport_comm_of_eqOn heq (eqOn_refl _ _) (hS a hθa) (hS b hθb)
+    hT hF hT₂ (fun _ _ ↦ hF₂) hSa hFSa hSb hFSb
+    (by simp only [pathAlmostComplex_zero, pathHamiltonian_zero])
+    (by simp only [pathAlmostComplex_one, pathHamiltonian_one])
+    (by simp only [pathAlmostComplex_zero, pathHamiltonian_zero])
+    (by simp only [pathAlmostComplex_one, pathHamiltonian_one]) key o
+  rw [detLineOrientationTransport_eq_map_of_forall_eq hT₂ (fun _ _ ↦ hF₂) (fun _ _ ↦ rfl)] at hsq
+  simpa only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq] using hsq
 
 end TauCeti.SymplecticForm

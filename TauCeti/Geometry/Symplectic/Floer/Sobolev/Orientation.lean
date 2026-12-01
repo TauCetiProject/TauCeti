@@ -470,32 +470,12 @@ theorem detLineOrientationTransport_floerSobolevOperator_pathAlmostComplex_comm
     simp only [H, Floer.pathHamiltonian_comp _ _ (fun w ↦ (μ, w)),
       ← Floer.pathAlmostComplex_comp h₀ (hJt := fun p y ↦ (hJc₁ p y).tames)
         (hJ't := fun p y ↦ (hJc₂ p y).tames) (fun w ↦ (μ, w))]
-  have hsq := detLineOrientationTransport_comm hH hHF
-    (Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (h₁ left_mem_uIcc))) o)
-  rw [detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn h₁ hT₁ hF₁] at hsq
-  -- Read the top side through `S_b`, the bottom side through `S_a` and the right side through
-  -- the second path.
-  have etop := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn (hS b) hSb hFSb
-    (hH.comp (Continuous.prodMk_left b).continuousOn fun _ hs ↦ ⟨hs, right_mem_uIcc⟩)
-    (fun _ hs ↦ hHF _ ⟨hs, right_mem_uIcc⟩) (Module.Ray.map (LinearMap.detLineCongrOfEq
-      (by simp only [Floer.pathAlmostComplex_zero, Floer.pathHamiltonian_zero]))
-      (detLineOrientationTransport a b hT₁ hF₁ o))
-  have ebot := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn (hS a) hSa hFSa
-    (hH.comp (Continuous.prodMk_left a).continuousOn fun _ hs ↦ ⟨hs, left_mem_uIcc⟩)
-    (fun _ hs ↦ hHF _ ⟨hs, left_mem_uIcc⟩) (Module.Ray.map (LinearMap.detLineCongrOfEq
-      (by simp only [Floer.pathAlmostComplex_zero, Floer.pathHamiltonian_zero])) o)
-  have eright := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn h₂ hT₂ hF₂
-    (hH.comp (Continuous.prodMk_right 1).continuousOn fun _ ht ↦ ⟨right_mem_uIcc, ht⟩)
-    (fun _ ht ↦ hHF _ ⟨right_mem_uIcc, ht⟩) (Module.Ray.map (LinearMap.detLineCongrOfEq
-      (by simp only [Floer.pathAlmostComplex_one, Floer.pathHamiltonian_one]))
-      (detLineOrientationTransport 0 1 hSa hFSa (Module.Ray.map (LinearMap.detLineCongrOfEq
-        (by simp only [Floer.pathAlmostComplex_zero, Floer.pathHamiltonian_zero])) o)))
-  simp only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq] at etop ebot eright
-  rw [etop, ebot, eright] at hsq
-  apply (Module.Ray.map (LinearMap.detLineCongrOfEq
-    (congrArg _ (hS b (right_mem_uIcc (a := (0 : ℝ)) (b := 1)))))).injective
-  simp only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
-  exact hsq
+  -- Transport around the square commutes; read its sides through the stated paths.
+  exact detLineOrientationTransport_comm_of_eqOn h₁ h₂ (hS a) (hS b) hT₁ hF₁ hT₂ hF₂ hSa hFSa hSb
+    hFSb _ _ _ _ (hlb' := rfl) (hbr' := rfl) (hlt' := rfl) (hrt' := rfl)
+    (fun o ↦ by
+      simpa only [LinearMap.detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply] using
+        detLineOrientationTransport_comm hH hHF o) o
 
 end Transport
 
