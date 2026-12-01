@@ -15,6 +15,7 @@ public import Mathlib.Data.ZMod.Units
 public import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.GCD
 import TauCeti.Data.ZMod.MulCastHom
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Units and coprimality over `ZMod d`
@@ -439,9 +440,8 @@ theorem ZMod.unitsMap_eq_of_zpow_of_unitsMap_eq {p m n : ℕ} (hp : 1 < p)
 lies in a subgroup `H` as soon as an odd power of it does. -/
 theorem ZMod.mem_of_pow_mem_of_odd {n i : ℕ} (H : Subgroup (ZMod (2 ^ (n + 1)))ˣ)
     {v : (ZMod (2 ^ (n + 1)))ˣ} (hi : Odd i) (hv : v ^ i ∈ H) : v ∈ H := by
-  have hord : orderOf v ∣ 2 ^ n := by
-    simpa only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
-      Nat.totient_prime_pow_succ Nat.prime_two, Nat.reduceSub, mul_one] using orderOf_dvd_natCard v
-  obtain ⟨k, hk⟩ := exists_pow_eq_self_of_coprime
-    ((hi.coprime_two_right.pow_right n).coprime_dvd_right hord)
-  exact hk ▸ H.pow_mem hv k
+  have hcard : Nat.card (ZMod (2 ^ (n + 1)))ˣ = 2 ^ n := by
+    simp only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
+      Nat.totient_prime_pow_succ Nat.prime_two, Nat.reduceSub, mul_one]
+  exact Subgroup.mem_of_pow_mem_of_coprime_index
+    ((hi.coprime_two_right.pow_right n).symm.coprime_dvd_left (H.index_dvd_card.trans hcard.dvd)) hv
