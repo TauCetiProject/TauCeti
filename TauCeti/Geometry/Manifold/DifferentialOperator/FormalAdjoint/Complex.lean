@@ -31,6 +31,9 @@ preserves them: the imaginary part of `⟪s, r⟫_ℂ` is `-⟪s, i r⟫`, and `
 * `LinearMap.isFormalAdjoint_iff_forall_integral_complexInnerSection_eq`: on a compact manifold
   the converse holds, so formal adjunction of complex-linear operators may be checked on the
   complex pairings.
+* `LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq`: for fibres with Hermitian inner
+  products whose real parts are smooth Riemannian metrics, the same with the Hermitian inner
+  products `⟪P a, b⟫_ℂ` themselves.
 -/
 
 public section
@@ -39,6 +42,8 @@ noncomputable section
 
 open MeasureTheory Bundle
 open scoped ContDiff Manifold RealInnerProductSpace
+
+namespace LinearMap
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -53,8 +58,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace ℝ (W x)] [∀ x, Module ℂ (W x)]
   [∀ x, IsScalarTower ℝ ℂ (W x)] [FiberBundle F' W] [VectorBundle ℝ F' W] [VectorBundle ℂ F' W]
   [IsContMDiffRiemannianBundle I ∞ F' W]
-
-namespace LinearMap
 
 /-- **Integration by parts for the complex pairings.** If the complex-linear operator `Q` is a
 formal adjoint of the complex-linear operator `P` for the real inner products, then
@@ -127,5 +130,48 @@ theorem isFormalAdjoint_iff_forall_integral_complexInnerSection_eq [MeasurableSp
   rw [← RCLike.re_to_complex, ← integral_re (hint _), ← RCLike.re_to_complex,
     ← integral_re (hint _)] at h'
   simpa [TauCeti.extendRCLike_innerₗ_apply] using h'
+
+end LinearMap
+
+/-! ### Hermitian fibres -/
+
+namespace LinearMap
+
+open scoped InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
+  [∀ x, InnerProductSpace ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F']
+  {W : M → Type*} [TopologicalSpace (TotalSpace F' W)] [∀ x, NormedAddCommGroup (W x)]
+  [∀ x, InnerProductSpace ℂ (W x)] [FiberBundle F' W] [VectorBundle ℝ F' W] [VectorBundle ℂ F' W]
+
+/-- **Formal adjoints through Hermitian metrics.** On a compact manifold, for a measure finite on
+compact sets, let the fibres of `V` and `W` carry Hermitian inner products whose real parts
+`Re ⟪·, ·⟫_ℂ` (`InnerProductSpace.rclikeToReal`) are smooth Riemannian metrics. A complex-linear
+operator `Q` is a formal adjoint of a complex-linear operator `P` for these real parts exactly when
+`∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for all smooth sections `a` and `b`. -/
+theorem isFormalAdjoint_iff_forall_integral_inner_eq [MeasurableSpace M] [OpensMeasurableSpace M]
+    [CompactSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hV : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+      IsContMDiffRiemannianBundle I ∞ F V)
+    (hW : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (W x)
+      IsContMDiffRiemannianBundle I ∞ F' W)
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, V⟯} :
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (W x)
+    (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ ↔
+      ∀ a b, ∫ x, ⟪P a x, b x⟫_ℂ ∂μ = ∫ x, ⟪a x, Q b x⟫_ℂ ∂μ := by
+  -- Put the real fibre metrics `Re ⟪·, ·⟫_ℂ` in scope so that `hV` and `hW` can be used as
+  -- instances.
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (W x)
+  have : IsContMDiffRiemannianBundle I ∞ F V := hV
+  have : IsContMDiffRiemannianBundle I ∞ F' W := hW
+  rw [isFormalAdjoint_iff_forall_integral_complexInnerSection_eq]
+  simp [ContMDiffSection.complexInnerSection_apply, TauCeti.extendRCLike_innerₗ_eq_inner]
 
 end LinearMap
