@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import Mathlib.Algebra.Order.Field.Pi
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Orbit
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
