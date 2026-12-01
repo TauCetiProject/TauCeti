@@ -30,9 +30,12 @@ a single set of positive finite measure are equal.
 * `ContinuousMulEquiv.quasiMeasurePreserving_haar`: a continuous group isomorphism
   is quasi measure preserving for Haar measures on its source and target.
 * `ContinuousAddEquiv.quasiMeasurePreserving_addHaar`: the additive version.
-* `MeasureTheory.Measure.haar_apply_le_haar_apply_iff`: two Haar measures on a second-countable
-  locally compact group compare sets the same way, since they differ by a positive finite factor.
-  The additive version is `MeasureTheory.Measure.addHaar_apply_le_addHaar_apply_iff`.
+* `MeasureTheory.Measure.haar_apply_le_haar_apply_iff` and
+  `MeasureTheory.Measure.haar_apply_le_mul_haar_apply_iff`: two Haar measures on a second-countable
+  locally compact group compare sets and scalar-multiple set bounds the same way, since they
+  differ by a positive finite factor. Their additive versions are
+  `MeasureTheory.Measure.addHaar_apply_le_addHaar_apply_iff` and
+  `MeasureTheory.Measure.addHaar_apply_le_mul_addHaar_apply_iff`.
 * `MeasureTheory.Measure.isMulLeftInvariant_eq_of_measure_univ_eq`: a left-invariant measure
   with the same total mass as a finite Haar measure coincides with it.
 * `MeasureTheory.Measure.isMulLeftInvariant_eq_of_apply_eq`: a left-invariant measure that is
@@ -185,6 +188,19 @@ theorem haar_apply_le_haar_apply_iff {G : Type*} [Group G] [TopologicalSpace G]
     {s t : Set G} : μ s ≤ μ t ↔ ν s ≤ ν t := by
   rw [isMulLeftInvariant_eq_smul μ ν]
   simp [ENNReal.mul_le_mul_iff_right, (haarScalarFactor_pos_of_isHaarMeasure μ ν).ne']
+
+/-- Two Haar measures on a second-countable locally compact group are positive finite multiples
+of each other, so they compare scalar-multiple set bounds the same way. -/
+@[to_additive addHaar_apply_le_mul_addHaar_apply_iff /-- Two additive Haar measures on a
+second-countable locally compact group are positive finite multiples of each other, so they compare
+scalar-multiple set bounds the same way. -/]
+theorem haar_apply_le_mul_haar_apply_iff {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G]
+    [MeasurableSpace G] [BorelSpace G] (μ ν : Measure G) [IsHaarMeasure μ] [IsHaarMeasure ν]
+    {K : ℝ≥0∞} {s t : Set G} : μ s ≤ K * μ t ↔ ν s ≤ K * ν t := by
+  rw [isMulLeftInvariant_eq_smul μ ν]
+  simp [ENNReal.mul_le_mul_iff_right, mul_left_comm K,
+    (haarScalarFactor_pos_of_isHaarMeasure μ ν).ne']
 
 end MeasureTheory.Measure
 

@@ -80,6 +80,8 @@ derivative is the sum of their `(1 - n / p)`-Hölder continuous coordinates.
   subset of `Ω` holds at every point for the precise representative.
 * `TauCeti.Wkp.preciseRepresentative_nonneg`: an almost-everywhere nonnegativity `0 ≤ u` on an
   open subset of `Ω` holds at every point for the precise representative.
+* `TauCeti.Wkp.preciseRepresentative_nonneg_of_mem_closure`: if `closure U ⊆ Ω` and `0 ≤ u` almost
+  everywhere on the open set `U`, then `0 ≤ u*` on `closure U`.
 * `TauCeti.Wkp.exists_holderOnWith_preciseRepresentative_of_isCompact_of_lt_finrank`: it is
   `(2 - n / p)`-Hölder continuous on every compact subset of `Ω`, when `n < 2 p` and `p < n`.
 * `TauCeti.Wkp.exists_holderOnWith_preciseRepresentative_of_isCompact`: it is
@@ -255,6 +257,17 @@ theorem Wkp.preciseRepresentative_nonneg (hp : (finrank ℝ E : ℝ≥0∞) < 2 
     (hnn : ∀ᵐ x ∂mu.restrict U, 0 ≤ Wkp.value 2 u x) {x : E} (hx : x ∈ U) :
     0 ≤ preciseRepresentative mu (Wkp.value 2 u) x :=
   Wkp.le_preciseRepresentative_of_ae_le hp u hU hUΩ continuousOn_const hnn hx
+
+/-- **Pointwise nonnegativity on the closure.** If `n < 2 p`, where `n` is the dimension, `U` is
+an open set with `closure U ⊆ Ω`, and `u ∈ W^{2,p}(Ω)` is nonnegative almost everywhere on `U`,
+then its precise representative is nonnegative on `closure U`. -/
+theorem Wkp.preciseRepresentative_nonneg_of_mem_closure (hp : (finrank ℝ E : ℝ≥0∞) < 2 * p)
+    (u : Wkp mu Omega p 2) {U : Set E} (hU : IsOpen U) (hUΩ : closure U ⊆ Omega)
+    (hnn : ∀ᵐ x ∂mu.restrict U, 0 ≤ Wkp.value 2 u x) {x : E} (hx : x ∈ closure U) :
+    0 ≤ preciseRepresentative mu (Wkp.value 2 u) x :=
+  le_on_closure
+    (fun _ hz ↦ Wkp.preciseRepresentative_nonneg hp u hU (subset_closure.trans hUΩ) hnn hz)
+    continuousOn_const ((Wkp.continuousOn_preciseRepresentative hp u).mono hUΩ) hx
 
 /-- Hölder continuity on a compact set transfers from a `W^{1,q}(V)` function to an element of
 `W^{2,p}(Ω)` agreeing with it almost everywhere on an open `V ⊇ K`. -/

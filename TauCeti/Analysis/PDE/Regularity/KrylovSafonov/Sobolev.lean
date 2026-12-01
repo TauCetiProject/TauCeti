@@ -23,6 +23,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Haar
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Euclidean
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Order.OrderClosed
@@ -152,6 +153,63 @@ private theorem finrank_lt_two_mul_card [Fact (1 ≤ (Fintype.card ι : ℝ≥0�
   rw [finrank_euclideanSpace]
   exact_mod_cast (by omega : Fintype.card ι < 2 * Fintype.card ι)
 
+/-- Mollify a strong supersolution `u` with rescaled error `ζ` on `closedBall c R` and transfer the
+resulting `Lⁿ` right-hand side bound to `volume`. -/
+private theorem exists_contDiff_div_le_and_eLpNorm_volume_le_of_wkp
+    [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))]
+    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+    {lam Lam R ε_vol ζ : ℝ} {c : EuclideanSpace ℝ ι} {Ω : Opens (EuclideanSpace ℝ ι)}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
+    (u : Wkp mu Ω (Fintype.card ι) 2) (hR0 : 0 < R) (hRΩ : closedBall c R ⊆ Ω)
+    (ha : UniformlyEllipticOn (ball c R) a lam Lam)
+    (hsuper : ∀ᵐ x ∂mu.restrict (ball c R),
+      ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i ≤ f x)
+    (hε_vol : 0 < ε_vol)
+    (hf : ENNReal.ofReal R * eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι)
+      (mu.restrict (ball c R)) ≤
+      ENNReal.ofReal ((ε_vol / (Measure.addHaarScalarFactor volume mu : ℝ) ^
+        (Fintype.card ι : ℝ)⁻¹) * lam))
+    (hζ : 0 < ζ) :
+    ∃ w g : EuclideanSpace ℝ ι → ℝ,
+      ContDiff ℝ 2 w ∧
+      (∀ y ∈ closedBall c R,
+        preciseRepresentative mu (Wkp.value 2 u) y / (1 + 3 * ζ) ≤ w y ∧
+        w y ≤ (preciseRepresentative mu (Wkp.value 2 u) y + 2 * ζ) / (1 + 3 * ζ)) ∧
+      (∀ x ∈ ball c R, ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ w) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) ≤ g x) ∧
+      ENNReal.ofReal R * eLpNorm (fun x ↦ (g x)⁺) (Fintype.card ι) (volume.restrict (ball c R)) ≤
+        ENNReal.ofReal (ε_vol * lam) := by
+  set n := Fintype.card ι
+  set α₀ : ℝ := (Measure.addHaarScalarFactor volume mu : ℝ)
+  have hα₀ : 0 < α₀ :=
+    NNReal.coe_pos.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure volume mu)
+  set ε₀ : ℝ := ε_vol / α₀ ^ (n : ℝ)⁻¹
+  have hlam : 0 < lam := ha.pos
+  have hfR : eLpNorm (fun x ↦ (f x)⁺) n (mu.restrict (ball c R)) ≤
+      ENNReal.ofReal (ε₀ * lam / R) := by
+    rw [ENNReal.ofReal_div_of_pos hR0,
+      ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.2 hR0).ne')
+      (Or.inl ENNReal.ofReal_ne_top), mul_comm]
+    exact hf
+  obtain ⟨w, g, hw, hwū, hwg, hg⟩ :=
+    exists_contDiff_div_le_and_sum_mul_fderiv_fderiv_le_of_wkp (ENNReal.natCast_ne_top n) u
+      (Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) u)
+      (Wkp.ae_eq_preciseRepresentative 2 u) (isCompact_closedBall c R) hRΩ ball_subset_closedBall
+      (ha.ae_abs_apply_le Subset.rfl measurableSet_ball) hsuper (by positivity) hfR hζ
+  refine ⟨w, g, contDiff_infty.1 hw 2, hwū, hwg, ?_⟩
+  rw [eLpNorm_restrict_eq_addHaarScalarFactor_rpow_mul (fun x ↦ (g x)⁺) n volume mu (ball c R),
+    ENNReal.toReal_natCast]
+  calc ENNReal.ofReal R * ((Measure.addHaarScalarFactor volume mu : ℝ≥0∞) ^ (n : ℝ)⁻¹ *
+        eLpNorm (fun x ↦ (g x)⁺) n (mu.restrict (ball c R)))
+      ≤ ENNReal.ofReal R * (ENNReal.ofReal (α₀ ^ (n : ℝ)⁻¹) * ENNReal.ofReal (ε₀ * lam / R)) := by
+        gcongr
+        rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_pos hα₀]
+    _ = ENNReal.ofReal (ε_vol * lam) := by
+        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hR0.le]
+        congr 1
+        simp only [ε₀, n]
+        field_simp
+
 /-- **Power decay of the superlevel sets of a strong supersolution** (Gilbarg–Trudinger,
 Section 9.7; Caffarelli–Cabré, Lemma 4.6). Let `κ` be given. There are constants `C > 0` and
 `ε > 0`, depending only on the dimension `n ≥ 1` and on `κ`, such that for every additive Haar
@@ -196,31 +254,19 @@ theorem exists_measure_setOf_le_inter_dyadicCube_le_rpow_mul_of_wkp
     exists_volume_setOf_le_inter_dyadicCube_le_rpow_mul (ι := ι) (κ := max κ 1)
       (zero_lt_one.trans_le (le_max_right _ _))
   refine ⟨C, ε, hC, hε, fun mu _ ↦ ?_⟩
-  set α₀ : ℝ := (Measure.addHaarScalarFactor volume mu : ℝ)
-  have hα₀ : 0 < α₀ :=
+  set ε₀ : ℝ := ε_vol / (Measure.addHaarScalarFactor volume mu : ℝ) ^ (Fintype.card ι : ℝ)⁻¹
+  have hα₀ : 0 < (Measure.addHaarScalarFactor volume mu : ℝ) :=
     NNReal.coe_pos.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure volume mu)
-  set ε₀ : ℝ := ε_vol / α₀ ^ (Fintype.card ι : ℝ)⁻¹
   refine ⟨ε₀, by positivity, ?_⟩
   intro lam Lam R k m c Ω a f u hc hR hRΩ ha hLam hnonneg hsuper hf hx t ht
-  set n := Fintype.card ι
   set Q : Set (EuclideanSpace ℝ ι) := WithLp.ofLp ⁻¹' dyadicCube k m
-  set ū := preciseRepresentative mu (Wkp.value 2 u)
-  have hcont : ContinuousOn ū Ω :=
-    Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) u
-  have hū : (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Ω] ū :=
-    Wkp.ae_eq_preciseRepresentative 2 u
-  have hn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
+  have hn : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
   have hk : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
   have hR0 : 0 < R := lt_of_lt_of_le (by positivity) hR
   have hlam : 0 < lam := ha.pos
-  have hū_ball : ∀ y ∈ ball c R, 0 ≤ ū y := fun y hy ↦
-    Wkp.preciseRepresentative_nonneg (finrank_lt_two_mul_card (ι := ι)) u isOpen_ball
-      (ball_subset_closedBall.trans hRΩ) hnonneg hy
-  have hclosed : IsClosed (closedBall c R ∩ ū ⁻¹' Ici 0) :=
-    (hcont.mono hRΩ).preimage_isClosed_of_isClosed isClosed_closedBall isClosed_Ici
-  have hū_nonneg : ∀ y ∈ closedBall c R, 0 ≤ ū y := fun y hy ↦
-    (hclosed.closure_subset_iff.2 (fun z hz ↦ ⟨ball_subset_closedBall hz, hū_ball z hz⟩)
-      ((closure_ball c hR0.ne').symm ▸ hy)).2
+  have hū_nonneg : ∀ y ∈ closedBall c R, 0 ≤ preciseRepresentative mu (Wkp.value 2 u) y :=
+    fun y hy ↦ Wkp.preciseRepresentative_nonneg_of_mem_closure (finrank_lt_two_mul_card (ι := ι)) u
+      isOpen_ball (closure_ball_subset_closedBall.trans hRΩ) hnonneg (closure_ball c hR0.ne' ▸ hy)
   have hQ : Q ⊆ closedBall c R := fun y hy ↦ by
     have h := dist_toLp_lt_of_mem_dyadicCube hy (centre_mem_dyadicCube k m)
     rw [WithLp.toLp_ofLp, ← hc] at h
@@ -229,48 +275,11 @@ theorem exists_measure_setOf_le_inter_dyadicCube_le_rpow_mul_of_wkp
   obtain ⟨x₀, hx₀, hux₀⟩ := hx
   have hx₀R : x₀ ∈ closedBall c R :=
     ball_subset_closedBall (ball_subset_ball (by nlinarith [mul_pos hk hn]) hx₀)
-  -- The bound on the right-hand side, divided by `R`.
-  have hfR : eLpNorm (fun x ↦ (f x)⁺) n (mu.restrict (ball c R)) ≤
-      ENNReal.ofReal (ε₀ * lam / R) := by
-    rw [ENNReal.ofReal_div_of_pos hR0,
-      ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.2 hR0).ne')
-      (Or.inl ENNReal.ofReal_ne_top), mul_comm]
-    exact hf
-  -- For every `ζ > 0` the classical estimate, applied to a rescaled mollification `w` of `u`
-  -- with `ū / σ ≤ w ≤ (ū + 2 ζ) / σ`, `σ = 1 + 3 ζ`, bounds the superlevel set at `t` by the value
-  -- at `t / σ`.
   refine le_ofReal_mul_rpow_neg_mul_of_forall_div ht
     ((measure_mono hQ).trans_lt measure_closedBall_lt_top).ne fun ζ hζ ↦ ?_
   have hσ : 0 < 1 + 3 * ζ := by positivity
-  obtain ⟨w, g, hw, hwū, hwg, hg⟩ :=
-    exists_contDiff_div_le_and_sum_mul_fderiv_fderiv_le_of_wkp (ENNReal.natCast_ne_top n) u
-      hcont hū (isCompact_closedBall c R) hRΩ ball_subset_closedBall
-      (ha.ae_abs_apply_le Subset.rfl measurableSet_ball) hsuper
-      (by positivity) hfR hζ
-  have hw2 : ContDiff ℝ 2 w := contDiff_infty.1 hw 2
-  have hg_vol : eLpNorm (fun x ↦ (g x)⁺) n (volume.restrict (ball c R)) ≤
-      ENNReal.ofReal (ε_vol * lam / R) := by
-    rw [eLpNorm_restrict_eq_addHaarScalarFactor_rpow_mul (fun x ↦ (g x)⁺) n volume mu (ball c R),
-      ENNReal.toReal_natCast]
-    calc (Measure.addHaarScalarFactor volume mu : ℝ≥0∞) ^ (n : ℝ)⁻¹ *
-          eLpNorm (fun x ↦ (g x)⁺) n (mu.restrict (ball c R))
-        ≤ ENNReal.ofReal (α₀ ^ (n : ℝ)⁻¹) * ENNReal.ofReal (ε₀ * lam / R) := by
-          gcongr
-          rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_pos hα₀]
-      _ = ENNReal.ofReal (ε_vol * lam / R) := by
-          rw [← ENNReal.ofReal_mul (by positivity)]
-          congr 1
-          simp only [ε₀, n]
-          field_simp
-  have hgR : ENNReal.ofReal R * eLpNorm (fun x ↦ (g x)⁺) n (volume.restrict (ball c R)) ≤
-      ENNReal.ofReal (ε_vol * lam) := by
-    calc _ ≤ ENNReal.ofReal R * ENNReal.ofReal (ε_vol * lam / R) := by gcongr
-      _ = ENNReal.ofReal (ε_vol * lam) := by
-          rw [← ENNReal.ofReal_mul hR0.le, mul_div_cancel₀ _ hR0.ne']
-  have hvol_eq : ∀ S : Set (EuclideanSpace ℝ ι),
-      volume S = (Measure.addHaarScalarFactor volume mu : ℝ≥0∞) * mu S := fun S ↦ by
-    conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul volume mu, smul_apply,
-      ENNReal.smul_def, smul_eq_mul]
+  obtain ⟨w, g, hw2, hwū, hwg, hgR⟩ :=
+    exists_contDiff_div_le_and_eLpNorm_volume_le_of_wkp u hR0 hRΩ ha hsuper hε_vol hf hζ
   have hvol_bound : volume ({x | t / (1 + 3 * ζ) ≤ w x} ∩ Q) ≤
       ENNReal.ofReal (C * (t / (1 + 3 * ζ)) ^ (-ε)) * volume Q :=
     H hc hR ha (hLam.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hlam.le))
@@ -278,19 +287,9 @@ theorem exists_measure_setOf_le_inter_dyadicCube_le_rpow_mul_of_wkp
       (fun y hy ↦ (div_nonneg (hū_nonneg y hy) hσ.le).trans (hwū y hy).1) hwg hgR
       ⟨x₀, hx₀, (hwū x₀ hx₀R).2.trans ((div_le_one hσ).2 (by linarith))⟩ (div_pos ht hσ)
   have hmu_bound : mu ({x | t / (1 + 3 * ζ) ≤ w x} ∩ Q) ≤
-      ENNReal.ofReal (C * (t / (1 + 3 * ζ)) ^ (-ε)) * mu Q := by
-    have hα_ne0 : (Measure.addHaarScalarFactor volume mu : ℝ≥0∞) ≠ 0 := by
-      exact_mod_cast (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure volume mu).ne'
-    refine (ENNReal.mul_le_mul_iff_right hα_ne0 ENNReal.coe_ne_top).1 ?_
-    calc (Measure.addHaarScalarFactor volume mu : ℝ≥0∞) *
-          mu ({x | t / (1 + 3 * ζ) ≤ w x} ∩ Q)
-        = volume ({x | t / (1 + 3 * ζ) ≤ w x} ∩ Q) := (hvol_eq _).symm
-      _ ≤ ENNReal.ofReal (C * (t / (1 + 3 * ζ)) ^ (-ε)) * volume Q := hvol_bound
-      _ = (Measure.addHaarScalarFactor volume mu : ℝ≥0∞) *
-          (ENNReal.ofReal (C * (t / (1 + 3 * ζ)) ^ (-ε)) * mu Q) := by
-          rw [hvol_eq Q, mul_left_comm]
+      ENNReal.ofReal (C * (t / (1 + 3 * ζ)) ^ (-ε)) * mu Q :=
+    (Measure.addHaar_apply_le_mul_addHaar_apply_iff mu volume).2 hvol_bound
   refine le_trans (measure_mono ?_) hmu_bound
-  -- On the cube, `w ≥ ū / σ`.
   rintro y ⟨hy1, hy2⟩
   exact ⟨(div_le_div_of_nonneg_right hy1 hσ.le).trans (hwū y (hQ hy2)).1, hy2⟩
 
