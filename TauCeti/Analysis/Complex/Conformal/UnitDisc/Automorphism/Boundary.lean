@@ -251,7 +251,7 @@ theorem infinite_fixingSubgroup_unitDiscAut_singleton (p : Complex.UnitDisc) :
 distinct points `x`, `y` of the unit circle, for `t > 0`, lies on the unit circle. -/
 private theorem norm_sub_mul_div_mul_sub {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (hxy : x ≠ y)
     {t : ℝ} (ht : 0 < t) : ‖(x - t * y) / (t * x - y)‖ = 1 := by
-  rw [norm_div, norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub hx hy,
+  rw [norm_div, norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub (hx.trans hy.symm),
     div_self (norm_ne_zero_iff.2 (ofReal_mul_sub_ne_zero hx hy hxy ht))]
 
 /-- The centre parameter `a = (t - 1) / conj (t x - y)` of the hyperbolic automorphism fixing two

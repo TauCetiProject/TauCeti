@@ -52,8 +52,8 @@ multiplicative functions.
 For distinct points `x ≠ y` of the unit circle and real `t > 0`, `|t - 1| < ‖t x - y‖`
 (`Complex.abs_sub_one_lt_norm_ofReal_mul_sub`), so `t x - y ≠ 0`
 (`Complex.ofReal_mul_sub_ne_zero`), and for every real `t`, `‖x - t y‖ = ‖t x - y‖`
-(`Complex.norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub`). These estimates describe the hyperbolic
-automorphisms of the unit disc fixing `x` and `y`.
+(`Complex.norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub`, which only needs `‖x‖ = ‖y‖`). These
+estimates describe the hyperbolic automorphisms of the unit disc fixing `x` and `y`.
 
 As a continuous real-linear equivalence, conjugation is its own inverse (`Complex.conjCLE_symm`,
 the counterpart of Mathlib's `Complex.conjLIE_symm`).
@@ -525,13 +525,12 @@ theorem ofReal_mul_sub_ne_zero {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (ht : 0 < t) : (t : ℂ) * x - y ≠ 0 :=
   norm_pos_iff.1 <| (abs_nonneg _).trans_lt (abs_sub_one_lt_norm_ofReal_mul_sub hx hy hxy ht)
 
-/-- For points `x`, `y` of the unit circle and real `t`, `‖x - t y‖ = ‖t x - y‖`. -/
-theorem norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
-    (t : ℝ) : ‖x - (t : ℂ) * y‖ = ‖(t : ℂ) * x - y‖ := by
-  have hx' : normSq x = 1 := by simp [normSq_eq_norm_sq, hx]
-  have hy' : normSq y = 1 := by simp [normSq_eq_norm_sq, hy]
+/-- For points `x`, `y` of equal norm and real `t`, `‖x - t y‖ = ‖t x - y‖`. -/
+theorem norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub {x y : ℂ} (hxy : ‖x‖ = ‖y‖) (t : ℝ) :
+    ‖x - (t : ℂ) * y‖ = ‖(t : ℂ) * x - y‖ := by
+  have hxy' : normSq x = normSq y := by simp [normSq_eq_norm_sq, hxy]
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-  simp only [Complex.sq_norm, normSq_sub, normSq_ofReal, hx', hy', map_mul, conj_ofReal,
+  simp only [Complex.sq_norm, normSq_sub, normSq_ofReal, hxy', map_mul, conj_ofReal,
     mul_left_comm _ (t : ℂ), mul_assoc (t : ℂ), re_ofReal_mul]
   ring
 
