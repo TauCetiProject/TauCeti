@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 
 /-!
 # Commuting unitary actions on matrix Fock space
@@ -54,28 +55,28 @@ theorem signMatrix_pairSigns :
 variable [Fintype R] [Fintype C]
 
 /-- The action of a unitary pair on matrix entries: `x ↦ h x g⁻¹`. -/
-def pairHom : unitaryGroup ε × unitaryGroup ε' →* unitaryGroup (pairSigns ε ε') where
-  toFun p := Matrix.unitaryGroupOf.ofMatrix (isUnit_signMatrix (ε := pairSigns ε ε'))
-    (((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ) (by
-      rw [signMatrix_pairSigns, star_eq_conjTranspose, conjTranspose_kronecker,
-        ← mul_kronecker_mul, ← mul_kronecker_mul, ← star_eq_conjTranspose,
-        ← star_eq_conjTranspose]
-      exact congrArg₂ (fun a b ↦ a ⊗ₖ b)
-        (Matrix.mem_unitaryGroupOf_iff.mp p.1.property)
-        (star_transpose_inv_mul_signMatrix_mul_transpose_inv p.2))
-  map_one' := by
-    apply Matrix.unitaryGroupOf.ext
-    simp [Matrix.unitaryGroupOf.val_ofMatrix]
-  map_mul' p q := by
-    apply Matrix.unitaryGroupOf.ext
-    simp [Matrix.unitaryGroupOf.val_ofMatrix, _root_.mul_inv_rev, transpose_mul,
-      mul_kronecker_mul]
+def pairHom : unitaryGroup ε × unitaryGroup ε' →* unitaryGroup (pairSigns ε ε') :=
+  (GeneralLinearGroup.kroneckerHom.comp
+    ((unitaryGroup ε).subtype.prodMap
+      (GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
+        (unitaryGroup ε').subtype))).codRestrict
+    _ fun p ↦ by
+      have hT : (signMatrix ε')ᵀ = signMatrix ε' := by
+        rw [signMatrix_eq_diagonal, diagonal_transpose]
+      have h := Matrix.kroneckerHom_mem_unitaryGroupOf p.1.property
+        (Matrix.inverseTranspose_mem_unitaryGroupOf
+          (signMatrix_mul_signMatrix (ε := ε')) p.2.property)
+      rw [hT, ← signMatrix_pairSigns] at h
+      exact h
 
 @[simp]
 theorem pairHom_val (p : unitaryGroup ε × unitaryGroup ε') :
     ((pairHom ε ε' p : GL (R × C) ℂ) : Matrix (R × C) (R × C) ℂ) =
       ((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ := by
-  exact Matrix.unitaryGroupOf.val_ofMatrix _ _ _
+  have h : (pairHom ε ε' p : GL (R × C) ℂ) =
+      GeneralLinearGroup.kroneckerHom (p.1.val, GeneralLinearGroup.inverseTranspose p.2.val) :=
+    rfl
+  rw [h, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose]
 
 /-- Entry formula for the action of a unitary pair. -/
 @[simp]

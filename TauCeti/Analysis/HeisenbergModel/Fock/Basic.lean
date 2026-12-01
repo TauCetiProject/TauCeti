@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -149,17 +150,10 @@ theorem inv_signMatrix : (signMatrix ε)⁻¹ = signMatrix ε :=
 theorem star_transpose_inv_mul_signMatrix_mul_transpose_inv (g : unitaryGroup ε) :
     star ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)ᵀ * signMatrix ε * ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)ᵀ =
       signMatrix ε := by
-  set M : Matrix ι ι ℂ := ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)
-  have hg : M * signMatrix ε * star M = signMatrix ε := by
-    simpa only [inv_signMatrix] using
-      (mem_unitaryGroupOf_iff' isUnit_signMatrix).mp (inv_mem g.property)
-  have hS : (signMatrix ε)ᵀ = signMatrix ε := by
-    rw [signMatrix_eq_diagonal, diagonal_transpose]
-  -- Transposing `M * diag(ε) * star M = diag(ε)` gives the claim for `Mᵀ`.
-  calc star Mᵀ * signMatrix ε * Mᵀ = (M * signMatrix ε * star M)ᵀ := by
-        rw [transpose_mul, transpose_mul, hS, star_eq_conjTranspose, star_eq_conjTranspose,
-          conjTranspose_transpose_eq_transpose_conjTranspose, Matrix.mul_assoc]
-    _ = signMatrix ε := by rw [hg, hS]
+  have h := Matrix.mem_unitaryGroupOf_iff.mp
+    (Matrix.inverseTranspose_mem_unitaryGroupOf (signMatrix_mul_signMatrix (ε := ε)) g.property)
+  simpa only [GeneralLinearGroup.coe_inverseTranspose, signMatrix_eq_diagonal,
+    diagonal_transpose] using h
 
 omit [DecidableEq ι] in
 theorem star_dotProduct_signMatrix_mulVec [DecidableEq ι] (x y : ι → ℂ) :
