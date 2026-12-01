@@ -370,6 +370,38 @@ private theorem sectionChartSobolevPairing_comp_sectionChartSobolevExtension
     sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ]
   simp [ContMDiffSection.inner_toLp, extendRCLike_innerₗ_eq_inner, hPQ]
 
+/-- **Weak equations hold in `H^{-m}(M; E)`.** Let `Q : Γ(F) → Γ(E)` be a classical
+pseudodifferential operator of order `m ≥ 0` with a formal adjoint `P : Γ(E) → Γ(F)`,
+`∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, the Hermitian metric of `E` being smooth. If `f ∈ L²(F, μ)` and
+`g ∈ L²(E, μ)` satisfy `⟪f, P u⟫ = ⟪g, u⟫` for every smooth section `u` of `E`, that is `Q f = g`
+weakly, then the extension `H⁰(M; F) → H^{-m}(M; E)` of `Q` maps `f` to `g`: both are read in
+`H⁰` through `H⁰ = L²`, and `g` is included into `H^{-m}(M; E)`. No ellipticity is assumed. -/
+theorem sectionChartSobolevExtension_eq_sectionChartSobolevInclusion_of_forall_inner_eq
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
+    {f : LpSection ℂ W F 2 μ} {g : LpSection ℂ V E 2 μ}
+    (hfg : ∀ u, ⟪f, ContMDiffSection.toLp 2 μ (P u)⟫_ℂ = ⟪g, ContMDiffSection.toLp 2 μ u⟫_ℂ) :
+    sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q 0 (0 - m)
+        ((sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ).symm f) =
+      sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith : 0 - m ≤ 0)
+        ((sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).symm g) := by
+  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
+  -- Both sides have the pairing `⟪P v, f⟫ = ⟪v, g⟫` with every smooth section `v` of `E`.
+  refine eq_of_forall_sectionChartSobolevPairing_eq hμ hψ hρψ fun v ↦ ?_
+  rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply,
+    sectionChartSobolevPairing_comp_sectionChartSobolevInclusion hμ hψ hρψ,
+    sectionChartSobolevPairing_comp_sectionChartSobolevExtension hμ he ψ t ρ hρ b hψ hρψ he' φ
+      t' χ hχ b' hφ hχφ hE hQ hPQ,
+    sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEquivLpSection
+      hμ hψ hρψ hE]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.apply_symm_apply, innerSL_apply_apply]
+  rw [← inner_conj_symm, hfg, inner_conj_symm]
+
 /-- **Elliptic regularity for weak `L²` solutions.** Let `M` be a compact manifold modelled on
 `ℝⁿ`, `μ` a finite measure with a smooth positive density, and `E`, `F` bundles with
 Hermitian fibres, that of `E` smooth: its real part `Re ⟪·, ·⟫_ℂ` is a smooth Riemannian metric.
@@ -400,21 +432,9 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_f
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
   set J₀ := sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
-  set J₀' := sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ
-  -- `Q` maps `f ∈ H⁰(M; F)` to `g ∈ H⁰(M; E)`, read in `H^{-m}(M; E)`: both have the pairing
-  -- `⟪P v, f⟫ = ⟪v, g⟫` with every smooth section `v` of `E`.
-  have hQfg : sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q 0 (0 - m) (J₀'.symm f) =
-      sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith : 0 - m ≤ 0) (J₀.symm g) := by
-    refine eq_of_forall_sectionChartSobolevPairing_eq hμ hψ hρψ fun v ↦ ?_
-    rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply,
-      sectionChartSobolevPairing_comp_sectionChartSobolevInclusion hμ hψ hρψ,
-      sectionChartSobolevPairing_comp_sectionChartSobolevExtension hμ he ψ t ρ hρ b hψ hρψ he' φ
-        t' χ hχ b' hφ hχφ hE hQ hPQ,
-      sectionChartSobolevPairing_apply_eq_inner_sectionChartSobolevSpaceZeroEquivLpSection
-        hμ hψ hρψ hE]
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, J₀, J₀',
-      ContinuousLinearEquiv.apply_symm_apply, innerSL_apply_apply]
-    rw [← inner_conj_symm, hfg, inner_conj_symm]
+  -- `Q` maps `f ∈ H⁰(M; F)` to `g ∈ H⁰(M; E)`, read in `H^{-m}(M; E)`.
+  have hQfg := sectionChartSobolevExtension_eq_sectionChartSobolevInclusion_of_forall_inner_eq hμ
+    he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm hE hQ hPQ hfg
   -- Elliptic regularity on the Sobolev scale puts `f` in `H^m(M; F)`.
   obtain ⟨x, hx⟩ := hQe.exists_sectionChartSobolevInclusion_eq hQ hφ hχφ hψ hρψ hm
     (y := sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith : m - m ≤ 0) (J₀.symm g))
