@@ -614,6 +614,25 @@ theorem Gamma_mul_sin_pi_mul {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n) :
       _ = (π / sin (π * s)) * sin (π * s) := by rw [hrefl]
       _ = π := div_mul_cancel₀ _ hsin0
 
+open scoped Real in
+/-- Euler's reflection formula for the reciprocal Gamma function:
+`(Γ(s))⁻¹ (Γ(1 - s))⁻¹ = sin (π s) / π` for every `s`, the poles of `Γ` included. -/
+theorem inv_Gamma_mul_inv_Gamma_one_sub (s : ℂ) :
+    (Gamma s)⁻¹ * (Gamma (1 - s))⁻¹ = sin (π * s) / π := by
+  rw [← mul_inv, Gamma_mul_Gamma_one_sub, inv_div]
+
+open scoped Real in
+/-- The reflection formula for the reciprocal Gamma function in the shifted form
+`(1 - s) (Γ(s))⁻¹ (Γ(2 - s))⁻¹ = sin (π s) / π`, for every `s`. -/
+theorem one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub (s : ℂ) :
+    (1 - s) * (Gamma s)⁻¹ * (Gamma (2 - s))⁻¹ = sin (π * s) / π := by
+  -- the Gamma argument normalization `2 - s = (1 - s) + 1`
+  have h₂ : (2 : ℂ) - s = 1 - s + 1 := by ring
+  -- the recurrence `1 / Γ(1 - s) = (1 - s) / Γ(2 - s)`, then the reflection formula
+  rw [← inv_Gamma_mul_inv_Gamma_one_sub, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 - s),
+    ← h₂]
+  ring
+
 /-- `Γ(1/3) Γ(2/3) = 2π/√3`, by the reflection formula. -/
 theorem Gamma_one_third_mul_Gamma_two_thirds :
     Gamma (1 / 3) * Gamma (2 / 3) = 2 * Real.pi / (Real.sqrt 3 : ℂ) := by

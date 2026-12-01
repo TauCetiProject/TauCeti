@@ -68,6 +68,20 @@ theorem regularizedHGFunCoeff_singleton_zero (a b : ℂ) :
     regularizedHGFunCoeff {a} {b} 0 = (Gamma b)⁻¹ := by
   simp [regularizedHGFunCoeff]
 
+/-- The coefficients `cₙ = (a)ₙ / (n! Γ(b + n))` of `𝐌(a, b, ·)` satisfy
+`(n + 1)(n + b) cₙ₊₁ = (n + a) cₙ`, also at the poles `b = -n` of `Γ`. -/
+theorem regularizedHGFunCoeff_singleton_succ (a b : ℂ) (n : ℕ) :
+    (n + 1) * (n + b) * regularizedHGFunCoeff {a} {b} (n + 1) =
+      (n + a) * regularizedHGFunCoeff {a} {b} n := by
+  by_cases hb : b = -n
+  · rw [hb, regularizedHGFunCoeff_eq_zero_right {a} {-(n : ℂ)} n 0 (by simp)]
+    ring
+  · have hbn : b + n ≠ 0 := fun h ↦ hb (by linear_combination h)
+    rw [regularizedHGFunCoeff_add_one (by simpa using hb)]
+    simp only [Multiset.map_singleton, Multiset.prod_singleton]
+    field_simp [Nat.cast_add_one_ne_zero n]
+    ring
+
 /-- At the upper parameter `0` the Kummer series terminates after its constant term:
 `𝐌(0, b, z) = (Γ b)⁻¹` for all `b` and `z`. -/
 @[simp]
