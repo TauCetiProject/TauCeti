@@ -11,6 +11,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import Mathlib.Algebra.Ring.Regular
 import TauCeti.RingTheory.Ideal.Extended
 
 /-!
@@ -23,6 +24,9 @@ none of the further theory built on it.
 
 * `TauCeti.single_sub_one_ne_zero_iff`: over a nontrivial ring, the difference `single g 1 - 1`
   between the basis element at `g` and the unit is nonzero exactly when `g ≠ 1`.
+* `TauCeti.isSMulRegular_one_add_single`: if the monoid algebra `MonoidAlgebra R M` over a
+  nontrivial ring has no zero divisors, multiplication by `1 + single g r` is injective for
+  `g ≠ 1`.
 * `TauCeti.one_add_single_ne_zero`: over a nontrivial semiring, `1 + single g r` is nonzero for
   `g ≠ 1`.
 * This file tags Mathlib's `MonoidAlgebra.coeff_natCast_mul` and
@@ -146,6 +150,13 @@ unit is nonzero exactly when `g ≠ 1`. -/
 theorem single_sub_one_ne_zero_iff [Nontrivial R] {g : G} :
     MonoidAlgebra.single g (1 : R) - 1 ≠ 0 ↔ g ≠ 1 := by
   rw [sub_ne_zero, MonoidAlgebra.one_def, (MonoidAlgebra.single_left_injective one_ne_zero).ne_iff]
+
+/-- If the monoid algebra `MonoidAlgebra R M` over a nontrivial ring has no zero divisors,
+multiplication by `1 + single g r` is injective for `g ≠ 1`. -/
+theorem isSMulRegular_one_add_single {M : Type*} [Monoid M] [Nontrivial R]
+    [NoZeroDivisors (MonoidAlgebra R M)] {g : M} (hg : g ≠ 1) (r : R) :
+    IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) :=
+  (IsRegular.of_ne_zero' (one_add_single_ne_zero hg r)).left.isSMulRegular
 
 namespace MonoidAlgebra
 

@@ -13,6 +13,7 @@ public import TauCeti.Topology.Circle.Punctured
 
 import Mathlib.GroupTheory.FreeGroup.CyclicallyReduced
 import TauCeti.AlgebraicTopology.FundamentalGroup.HomotopyEquiv
+import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.Topology.Homotopy.HomotopyEquiv
 
 /-!
@@ -317,10 +318,7 @@ theorem circleFundamentalGroupMulEquiv_expLoop (i : ι) :
         (FundamentalGroup.mapOfEq (incl _ i) (incl_apply_self i)
           (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk Circle.expLoop))) =
       FreeGroup.of i := by
-  have h : FreeGroup.mulEquivIntOfUnique.symm (Multiplicative.ofAdd (1 : ℤ)) = FreeGroup.of () :=
-    (MulEquiv.symm_apply_eq _).2 (by simp [FreeGroup.mulEquivIntOfUnique,
-      FreeGroup.equivIntOfUnique])
-  simp [circleFundamentalGroupMulEquiv, h]
+  simp [circleFundamentalGroupMulEquiv]
 
 /-- The fundamental group of a wedge of circles is torsion-free, being a free group. -/
 instance isMulTorsionFree_circleFundamentalGroup :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Generator
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Basic
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Unitary
 public import TauCeti.Geometry.Manifold.Projectivization.HolomorphicSphere

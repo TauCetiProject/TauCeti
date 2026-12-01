@@ -656,8 +656,8 @@ Hausdorff and let the structure `J(z₀, ·)` frozen at the bubbling point be a 
 structure `J₀`, which is then tamed by `ω`. There is an energy `κ > 0`, depending only on `ω`,
 `J₀` and `K`, with the following property. If the energy densities of smooth solutions `uₙ` of the
 Floer equation on `U`, with values in `K`, tend to `∞` at points `zₙ → z₀`, then there are a
-subsequence `φ`, centres `cₙ → z₀`, scales `εₙ > 0` with `εₙ → 0`, and a smooth `J₀`-holomorphic
-plane `v : ℝ × ℝ → K` such that
+subsequence `φ`, centres `cₙ → z₀`, scales `εₙ > 0` with `εₙ → 0`, and a smooth, nonconstant,
+`J₀`-holomorphic plane `v : ℝ × ℝ → K` such that
 
 * the rescaled maps `w ↦ u_{φ n}(cₙ + εₙ w)` converge to `v` locally uniformly through `e`;
 * the symplectic area `∫ ω(∂ₛv, ∂ₜv)` of `v` is at least `κ` and, for every `δ > 0`, at most the
@@ -694,7 +694,7 @@ theorem IsNondegenerate.exists_pos_forall_exists_rescale_ofReal_le_lintegral_eva
         TendstoLocallyUniformly (fun n w ↦ e (u (φ n) (c' n + ε n • w))) (e ∘ v) atTop ∧
         ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) v ∧ (∀ w, v w ∈ K) ∧
         (∀ w, mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag =
-          J₀ (v w) (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)) ∧
+          J₀ (v w) (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)) ∧ (∃ w w', v w ≠ v w') ∧
         ENNReal.ofReal κ ≤ ∫⁻ w, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (v w)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I v w stdComplexLineImag)) ∧
@@ -723,7 +723,7 @@ theorem IsNondegenerate.exists_pos_forall_exists_rescale_ofReal_le_lintegral_eva
     rw [hd, SmoothBundleForm.eval₂_zero_left] at hv0
     exact zero_ne_one hv0
   exact ⟨φ, c', ε, v, hφ, hε, hc', hε0, hconv,
-    contMDiff_of_mfderiv_stdComplexLineImag_eq hv1 hhol₀, hvK, hhol₀,
+    contMDiff_of_mfderiv_stdComplexLineImag_eq hv1 hhol₀, hvK, hhol₀, hne,
     hquant hv1 hvK hhol₀ hne, harea⟩
 
 end Bubble
