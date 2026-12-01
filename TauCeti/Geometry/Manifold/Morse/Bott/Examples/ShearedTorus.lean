@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Complex
+public import TauCeti.Geometry.Manifold.Morse.Bott.Bundle
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Defs
 import Mathlib.Tactic.LinearCombination
@@ -113,38 +113,35 @@ circle to the minimum circle. The components are the minimum circle `C₀ = 0`, 
 rank `0`, and the maximum circle `C₁ = 1`, of rank `1`, both of dimension `1` and identified with
 the circle of the coordinate `φ`, so that both carry the chains `N` with boundary `boundary`. The
 only pushforward is `P_{C₁C₀} = -F`, a chain map; its sign `(-1)^g` with `g = 1` makes the signed
-correspondence `F`. For the sheared metric `F = (R_A)_* - id`, and for the symmetric one `F = 0`. -/
-def shearedTorus : BottChainData R (Fin 2) fun _ ↦ N where
-  rank C := C
-  dim _ := 1
-  boundary _ := boundary
-  boundary_comp_boundary _ := hboundary
-  pushforward C D := if C = 1 ∧ D = 0 then -F else 0
-  boundary_comp_pushforward C D := by
-    have h (E : Fin 2) :
-        (if E = 1 ∧ D = 0 then -F else 0) ∘ₗ (if C = 1 ∧ E = 0 then -F else 0) = 0 := by
-      fin_cases C <;> fin_cases E <;> fin_cases D <;> simp
-    simp only [h, smul_zero, Finset.sum_const_zero, add_zero]
-    fin_cases C <;> fin_cases D <;> simp [bottDegreeShift_def, hF]
+correspondence `F`. For the sheared metric `F = (R_A)_* - id`, and for the symmetric one `F = 0`.
+The torus is the trivial circle bundle over the circle of `θ`, so these are the Bott data
+`TauCeti.BottChainData.morseBundle` of `cos θ` pulled back to it, with the transport `-F` from
+`C₁` to `C₀`. -/
+def shearedTorus : BottChainData R (Fin 2) fun _ ↦ N :=
+  morseBundle (fun C ↦ (C : ℕ)) 1 (fun _ ↦ boundary) (fun _ ↦ hboundary)
+    (fun C D ↦ if C = 1 ∧ D = 0 then -F else 0)
+    (fun C D h ↦ by fin_cases C <;> fin_cases D <;> simp_all)
+    (fun C D ↦ by fin_cases C <;> fin_cases D <;> simp [hF])
+    (fun C D ↦ by fin_cases C <;> fin_cases D <;> simp)
 
 @[simp]
 theorem shearedTorus_rank :
     (shearedTorus boundary hboundary F hF).rank = fun C : Fin 2 ↦ (C : ℕ) :=
-  (rfl)
+  morseBundle_rank ..
 
 @[simp]
 theorem shearedTorus_dim : (shearedTorus boundary hboundary F hF).dim = fun _ ↦ 1 :=
-  (rfl)
+  morseBundle_dim ..
 
 @[simp]
 theorem shearedTorus_boundary (C : Fin 2) :
     (shearedTorus boundary hboundary F hF).boundary C = boundary :=
-  (rfl)
+  congrFun (morseBundle_boundary ..) C
 
 @[simp]
 theorem shearedTorus_pushforward (C D : Fin 2) :
     (shearedTorus boundary hboundary F hF).pushforward C D = if C = 1 ∧ D = 0 then -F else 0 :=
-  (rfl)
+  congrFun₂ (morseBundle_pushforward ..) C D
 
 /-- **The trajectory correspondence of the model**: the signed correspondence from the maximum
 circle to the minimum circle is `F`. -/
@@ -176,15 +173,16 @@ theorem differential_shearedTorus_apply_one (x : Fin 2 → N) :
 theorem shearedTorus_zero :
     shearedTorus boundary hboundary 0 (by simp) =
       ofBoundary (fun C : Fin 2 ↦ (C : ℕ)) (fun _ ↦ 1) (fun _ ↦ boundary) fun _ ↦ hboundary := by
-  have key (B : BottChainData R (Fin 2) fun _ ↦ N) (hr : B.rank = fun C : Fin 2 ↦ (C : ℕ))
-      (hd : B.dim = fun _ ↦ 1) (hb : B.boundary = fun _ ↦ boundary)
-      (hp : B.pushforward = fun _ _ ↦ 0) : shearedTorus boundary hboundary 0 (by simp) = B := by
+  -- Bott data are determined by their ranks, dimensions, boundaries and pushforwards
+  have key (B B' : BottChainData R (Fin 2) fun _ ↦ N) (hr : B.rank = B'.rank)
+      (hd : B.dim = B'.dim) (hb : B.boundary = B'.boundary)
+      (hp : B.pushforward = B'.pushforward) : B = B' := by
     obtain ⟨r, d, b, _, p, _⟩ := B
+    obtain ⟨r', d', b', _, p', _⟩ := B'
     simp only at hr hd hb hp
     subst hr hd hb hp
-    simp [shearedTorus]
-  exact key _ (ofBoundary_rank ..) (ofBoundary_dim ..) (ofBoundary_boundary ..)
-    (funext fun _ ↦ funext fun _ ↦ ofBoundary_pushforward ..)
+    rfl
+  refine key _ _ (by simp) (by simp) (by funext C; simp) (by funext C D; simp)
 
 end Data
 
