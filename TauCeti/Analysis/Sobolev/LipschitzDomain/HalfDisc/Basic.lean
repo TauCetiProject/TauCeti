@@ -33,6 +33,7 @@ The frontier is compact, so a single Lipschitz bound serves all frontier points
 ## Main declarations
 
 * `TauCeti.halfDisc`: the open half-disc of radius `r`.
+* `TauCeti.halfDisc_le_normalHalfSpace`: every half-disc lies in the right normal half-space.
 * `TauCeti.closure_halfDisc`, `TauCeti.frontier_halfDisc`: its closure is the closed half-disc and
   its frontier is the flat segment together with the closed arc.
 * `TauCeti.halfDisc_mono`, `TauCeti.halfDiscFlatSegment_mono`: increasing the radius enlarges

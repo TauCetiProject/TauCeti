@@ -55,6 +55,7 @@ indexed by.
   open set has a neighbourhood inside it which is a finite union of basis members.
 * `IsCompact.preimage_val_of_pairwise_disjoint` : a compact set covered by open sets meeting it in
   pairwise disjoint sets has compact preimage in each of them.
+* `TopologicalSpace.Opens.IsBasis.insert_bot` : adjoining `⊥` to a basis gives a basis.
 -/
 
 public section
@@ -216,6 +217,11 @@ theorem exists_finset_sup_le_of_isCompact (hB : Opens.IsBasis B) {K : Set X}
   · exact Finset.sup_le fun V hV ↦ by
       obtain ⟨W, _, rfl⟩ := Finset.mem_image.mp hV
       exact W.property.2
+
+/-- Adjoining `⊥` to a basis of opens gives a basis. -/
+theorem insert_bot (hB : Opens.IsBasis B) : Opens.IsBasis (insert ⊥ B) := by
+  rw [Opens.IsBasis, Set.image_insert_eq, Opens.coe_bot]
+  exact hB.insert_empty
 
 end TopologicalSpace.Opens.IsBasis
 

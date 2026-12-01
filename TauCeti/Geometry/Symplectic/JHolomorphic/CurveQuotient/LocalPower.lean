@@ -173,7 +173,7 @@ private theorem localMultiplicity_branchProduct_comp_mk_and_exists_chart
   obtain ⟨C, D, hbound⟩ := eventually_norm_branchProduct_bounds hu hJu hne his
     hφ hχ hzφ hzχ hφ0 hχ0 ((localMultiplicity_pos_iff hf).2 hnc) hpow hcount
   have hzχ' : χ.symm 0 = z := hχ0 ▸ χ.left_inv hzχ
-  have hrep : AnalyticAt ℂ (f ∘ χ.symm) 0 := hχ0 ▸ analyticAt_comp_chart_symm hχ hzχ hf
+  have hrep : AnalyticAt ℂ (f ∘ χ.symm) 0 := hχ0 ▸ analyticAt_comp_symm hχ hzχ hf
   have htheta : (f ∘ χ.symm) =Θ[𝓝 0] fun t : ℂ ↦ t ^ coincidentBranchMultiplicity I u z := by
     have ht : Tendsto χ.symm (𝓝 0) (𝓝 z) := by
       convert (χ.continuousAt_symm (hχ0 ▸ χ.map_source hzχ)).tendsto using 1
