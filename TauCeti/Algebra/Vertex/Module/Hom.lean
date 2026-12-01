@@ -61,6 +61,10 @@ instance : CoeOut (Hom B C) (M →ₗ[R] N) := ⟨toLinearMap⟩
 @[simp]
 theorem coe_toLinearMap (f : Hom B C) : ⇑f.toLinearMap = f := (rfl)
 
+/-- A morphism constructed from a linear map acts by that map. -/
+@[simp]
+theorem coe_mk (f : M →ₗ[R] N) (h) : ⇑(Hom.mk f h : Hom B C) = f := (rfl)
+
 /-- Two module morphisms agreeing on every vector are equal. -/
 @[ext]
 theorem ext {f g : Hom B C} (h : ∀ x, f x = g x) : f = g := DFunLike.ext f g h
@@ -71,13 +75,25 @@ theorem map_ncoeff_field_apply (f : Hom B C) (a : V) (n : ℤ) (x : M) :
     f (((B.field a)[[n]]) x) = ((C.field a)[[n]]) (f x) :=
   f.map_ncoeff_field_apply' a n x
 
+/-- A morphism intertwines every state mode as a linear map. -/
+theorem comp_ncoeff_field (f : Hom B C) (a : V) (n : ℤ) :
+    (f : M →ₗ[R] N) ∘ₗ (B.field a)[[n]] = (C.field a)[[n]] ∘ₗ (f : M →ₗ[R] N) :=
+  LinearMap.ext (f.map_ncoeff_field_apply a n)
+
 /-- The identity morphism of a weak module. -/
 protected def id (B : A.WeakModule M) : Hom B B where
   toLinearMap := LinearMap.id
   map_ncoeff_field_apply' _ _ _ := rfl
 
-/-- The identity morphism fixes every vector. -/
+/-- The identity morphism has the identity underlying linear map. -/
 @[simp]
+theorem toLinearMap_id (B : A.WeakModule M) : (Hom.id B).toLinearMap = LinearMap.id := (rfl)
+
+/-- The identity morphism is the identity function. -/
+@[simp]
+theorem coe_id (B : A.WeakModule M) : ⇑(Hom.id B) = _root_.id := (rfl)
+
+/-- The identity morphism fixes every vector. -/
 theorem id_apply (B : A.WeakModule M) (x : M) : Hom.id B x = x := by rfl
 
 /-- Composition of weak-module morphisms. -/
@@ -87,8 +103,16 @@ def comp (g : Hom C D) (f : Hom B C) : Hom B D where
     simp only [LinearMap.toFun_eq_coe, LinearMap.coe_comp, Function.comp_apply,
       coe_toLinearMap, map_ncoeff_field_apply]
 
-/-- Composition applies the first morphism followed by the second. -/
+/-- The underlying linear map of composition is the composition of linear maps. -/
 @[simp]
+theorem toLinearMap_comp (g : Hom C D) (f : Hom B C) :
+    (g.comp f).toLinearMap = g.toLinearMap.comp f.toLinearMap := (rfl)
+
+/-- Composition of morphisms is composition of their underlying functions. -/
+@[simp]
+theorem coe_comp (g : Hom C D) (f : Hom B C) : ⇑(g.comp f) = g ∘ f := (rfl)
+
+/-- Composition applies the first morphism followed by the second. -/
 theorem comp_apply (g : Hom C D) (f : Hom B C) (x : M) : g.comp f x = g (f x) := by rfl
 
 /-- Composing with the identity on the target leaves a morphism unchanged. -/
