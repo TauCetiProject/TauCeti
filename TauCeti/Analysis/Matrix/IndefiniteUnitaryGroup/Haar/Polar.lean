@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
@@ -34,7 +35,8 @@ complex place, and the Haar probability measure of `U(κ)` satisfies its hypothe
 
 Every `h ∈ U(κ)` has a determinant of norm one, so `ω ↦ h ω` preserves Lebesgue measure
 (`Matrix.unitaryGroupOf.measurePreserving_mulVec`). Averaging over `h` and exchanging the
-integrals writes `∫ g` as the integral of `Φ(ω) = ∫ g(h ω) dh`. A unitary matrix carries
+integrals writes `∫ g` as the integral of `Φ(ω) = ∫ g(h ω) dh`
+(`MeasureTheory.lintegral_eq_lintegral_lintegral_of_measurePreserving`). A unitary matrix carries
 `√r e_k` to any vector `ω` of squared norm `r`, `ω = u (√r e_k)`
 (`TauCeti.exists_mem_unitaryGroup_mulVec_single_eq`), and right invariance of the measure on
 `U(κ)` gives `Φ(u v) = Φ(v)` by the substitution `h ↦ h u`, so `Φ(ω)` depends only on `r`. The
@@ -92,19 +94,6 @@ theorem measurable_lintegral_mulVec_single
   exact ((continuous_single k).comp (Complex.continuous_ofReal.comp
     (Real.continuous_sqrt.comp continuous_fst))).measurable
 
-/-- Averaging over a probability measure on `U(κ)` does not change the integral of `g`:
-`∫ ∫ g(h ω) dh dω = ∫ g(ω) dω`, because each `h` preserves Lebesgue measure. -/
-private theorem lintegral_lintegral_mulVec
-    (μ : Measure (unitaryGroupOf (1 : Matrix κ κ ℂ))) [IsProbabilityMeasure μ]
-    {g : (κ → ℂ) → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ ω, ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ ω) ∂μ = ∫⁻ ω, g ω := by
-  have hm : Measurable (Function.uncurry fun ω (h : unitaryGroupOf (1 : Matrix κ κ ℂ)) ↦
-      g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ ω)) :=
-    hg.comp (measurable_mulVec_uncurry.comp measurable_swap)
-  rw [lintegral_lintegral_swap hm.aemeasurable]
-  simp_rw [(measurePreserving_mulVec isUnit_one _ volume).lintegral_comp hg, lintegral_const,
-    measure_univ, mul_one]
-
 /-- For a right invariant measure on `U(κ)`, the average `∫ g(h ω) dh` depends only on the
 squared norm of `ω`: it equals the average at `√r e_k` with `r = ∑ i, ‖ω i‖ ^ 2`. -/
 private theorem lintegral_mulVec_eq_lintegral_mulVec_single
@@ -139,7 +128,12 @@ theorem lintegral_eq_lintegral_Ioi_lintegral_mulVec_single [IsProbabilityMeasure
       ENNReal.ofReal (π ^ Fintype.card κ * r ^ (Fintype.card κ - 1) / (Fintype.card κ - 1)!) *
         ∫⁻ h, g (((h : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ Pi.single k ((√r : ℝ) : ℂ)) ∂μ := by
   have : Nonempty κ := ⟨k⟩
-  rw [← lintegral_lintegral_mulVec μ hg,
+  rw [lintegral_eq_lintegral_lintegral_of_measurePreserving (ν := μ)
+      (T := fun p : (κ → ℂ) × unitaryGroupOf (1 : Matrix κ κ ℂ) ↦
+        ((p.2 : GL κ ℂ) : Matrix κ κ ℂ) *ᵥ p.1)
+      (measurable_mulVec_uncurry.comp measurable_swap).aemeasurable
+      (Filter.Eventually.of_forall fun h ↦ measurePreserving_mulVec isUnit_one h volume)
+      hg.aemeasurable,
     lintegral_congr (lintegral_mulVec_eq_lintegral_mulVec_single μ k g),
     (TauCeti.measurePreserving_sum_norm_sq (ι := κ)).lintegral_comp
     (measurable_lintegral_mulVec_single μ k hg),

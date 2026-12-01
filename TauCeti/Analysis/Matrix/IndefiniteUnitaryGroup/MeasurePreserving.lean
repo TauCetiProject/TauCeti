@@ -40,7 +40,7 @@ theorem measurePreserving_mulVec {A : Matrix κ κ ℂ} (hA : IsUnit A) (h : uni
   have h_norm : ‖((h : GL κ ℂ) : Matrix κ κ ℂ).det‖ = 1 :=
     norm_det_eq_one_of_mem_unitaryGroupOf hA h.property
   refine ⟨(continuous_const.matrix_mulVec continuous_id).measurable, ?_⟩
-  rw [TauCeti.map_mulVec_addHaar_eq_smul fun h0 ↦ by simp [h0] at h_norm]
+  rw [TauCeti.map_mulVec_addHaar_eq_smul (GeneralLinearGroup.det_ne_zero (h : GL κ ℂ))]
   simp [h_norm]
 
 /-- The action `(h, ω) ↦ h ω` of `unitaryGroupOf A` on `κ → ℂ` is jointly measurable. -/
