@@ -99,7 +99,7 @@ theorem localRootDiscrExp_le_logb_of_conductor_factorization
   have hQ₀ : Q ≠ 0 := fun h ↦ hSQ (by simp [h])
   have hS : S ≠ 0 := fun h ↦ hSQ (by simp [h])
   have hlog : (S.factorization p : ℝ) ≤ Real.logb 2 S := by
-    rw [Nat.factorization_def S hp, ← Nat.padicValNat_def]
+    rw [Nat.factorization_def S hp, ← Nat.padicValNat_def, ← Real.log_div_log]
     exact TauCeti.padicValNat_le_log_div_log_two p S
   have h := (isAdmissibleModulus_abelianConductor ℚ E).localRootDiscrExp_le_exponent v w
   rw [Modulus.exponent_eq_factorization_absNorm, hcond, Nat.factorization_mul hS hQ₀,
