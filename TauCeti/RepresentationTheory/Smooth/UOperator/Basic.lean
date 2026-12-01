@@ -366,9 +366,10 @@ theorem apply_uOperator_of_forall_exists_conj_mem {P : Subgroup G} [CompactSpace
     ρ k (ρ.uOperator C hC t y) = c k • ρ.uOperator C hC t y := by
   let S : Subgroup G := P ⊓ ρ.stabilizer y
   have hS_open : IsOpen ((S.subgroupOf P : Subgroup P) : Set P) := by
-    simpa [S, Subgroup.coe_subgroupOf] using
-      (IsSmooth.isOpen_stabilizer (ρ := ρ) y).preimage
-        (continuous_subtypeVal : Continuous P.subtype)
+    have hsub : S.subgroupOf P = (ρ.stabilizer y).subgroupOf P := by
+      simp [S]
+    rw [hsub]
+    exact Subgroup.isOpen_subgroupOf (IsSmooth.isOpen_stabilizer (ρ := ρ) y) P
   have hS_compact : CompactSpace S :=
     Subgroup.compactSpace_of_le_of_isOpen_subgroupOf inf_le_left hS_open
   have hS_pro : TauCeti.HasUnitProOrder A S :=

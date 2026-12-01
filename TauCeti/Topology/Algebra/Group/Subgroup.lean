@@ -862,6 +862,16 @@ theorem _root_.MonoidHom.isEmbedding_of_isCompact_preimage {G H : Type*} [Group 
     exact @hts ⟨x, hxW⟩ hxt
   exact ⟨isInducing_iff_nhds_one.2 hone, hinj⟩
 
+/-- An open subgroup `S` of `G` restricts to an open subgroup `S.subgroupOf P` of any subgroup
+`P`. -/
+@[to_additive /-- An open additive subgroup `S` of `G` restricts to an open additive subgroup
+`S.addSubgroupOf P` of any additive subgroup `P`. -/]
+theorem _root_.Subgroup.isOpen_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
+    {S : Subgroup G} (hS : IsOpen (S : Set G)) (P : Subgroup G) :
+    IsOpen ((S.subgroupOf P : Subgroup P) : Set P) := by
+  rw [Subgroup.coe_subgroupOf, Subgroup.coe_subtype]
+  exact hS.preimage continuous_subtypeVal
+
 /-- A subgroup `S ≤ P` of a compact subgroup `P` whose copy `S.subgroupOf P` is open in `P` is
 itself compact. -/
 @[to_additive /-- An additive subgroup `S ≤ P` of a compact additive subgroup `P` whose copy
