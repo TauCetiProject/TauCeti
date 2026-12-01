@@ -23,15 +23,15 @@ forward to a left-translation-invariant measure on `ι → ℝ`
 compact sets when `ι` is countable
 (`MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_units_pi_log_norm`).
 
-When `ι` is finite, uniqueness of additive Haar measure identifies this pushforward with
-`addHaarScalarFactor (μ.map fun a x ↦ Real.log ‖a.val x‖) volume • volume`
-(`MeasureTheory.Measure.map_units_pi_log_norm_eq_smul_volume`). Consequently, pulling back any
-Lebesgue-integrable function `f : (ι → ℝ) → E` along coordinatewise `log ‖·‖` yields a
-`μ`-integrable function (`MeasureTheory.Measure.integrable_comp_units_pi_log_norm`), and in
-particular the radial majorant `a ↦ ∏ x, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹` is `μ`-integrable on
-`(ι → 𝕜)ˣ` (`MeasureTheory.Measure.integrable_prod_inv_one_add_log_norm_sq`), including for
-`Measure.haar` on `(ι → ℂ)ˣ`. For the exact integral `(4π²) ^ #Φ` on `ℂ^Φ` and `(ℂˣ)^Φ` against the
-normalized product measures `Measure.pi (fun _ ↦ complexMultHaar)` and
+When `ι` is finite, uniqueness of additive Haar measure
+(`MeasureTheory.Measure.isAddLeftInvariant_eq_smul`) identifies this pushforward with a scalar
+multiple of Lebesgue measure on `ι → ℝ`. Consequently, pulling back any Lebesgue-integrable
+function `f : (ι → ℝ) → E` along coordinatewise `log ‖·‖` yields a `μ`-integrable function
+(`MeasureTheory.Measure.integrable_comp_units_pi_log_norm`), and in particular the radial majorant
+`a ↦ ∏ x, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹` is `μ`-integrable on `(ι → 𝕜)ˣ`
+(`MeasureTheory.Measure.integrable_prod_inv_one_add_log_norm_sq`), including for `Measure.haar` on
+`(ι → ℂ)ˣ`. For the exact integral `(4π²) ^ #Φ` on `ℂ^Φ` and `(ℂˣ)^Φ` against the normalized
+product measures `Measure.pi (fun _ ↦ complexMultHaar)` and
 `Measure.pi (fun _ ↦ complexUnitsMultHaar)`, see
 `TauCeti/MeasureTheory/Measure/Haar/ArchimedeanMultHaar/Radial.lean`.
 
@@ -44,8 +44,6 @@ normalized product measures `Measure.pi (fun _ ↦ complexMultHaar)` and
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_units_pi_log_norm`:
   `IsFiniteMeasureOnCompacts` instance for the coordinatewise log-norm pushforward of a measure
   finite on compacts on `(ι → 𝕜)ˣ`.
-* `MeasureTheory.Measure.map_units_pi_log_norm_eq_smul_volume`: for finite `ι`, the coordinatewise
-  log-norm pushforward equals its `addHaarScalarFactor` times Lebesgue measure on `ι → ℝ`.
 * `MeasureTheory.Measure.integrable_comp_units_pi_log_norm`: pullback of a Lebesgue-integrable
   function on `ι → ℝ` along coordinatewise `log ‖·‖` is integrable on `(ι → 𝕜)ˣ`.
 * `MeasureTheory.Measure.integrable_prod_inv_one_add_log_norm_sq`: the radial majorant
@@ -160,15 +158,6 @@ section Fintype
 variable {ι 𝕜 : Type*} [Fintype ι] [NormedDivisionRing 𝕜] [NormedAlgebra ℝ 𝕜] [ProperSpace 𝕜]
   [MeasurableSpace (ι → 𝕜)ˣ] [OpensMeasurableSpace (ι → 𝕜)ˣ]
 
-/-- For a finite index type `ι` and a proper normed division ring `𝕜` over `ℝ`, the coordinatewise
-log-norm pushforward of a left-invariant measure `μ` finite on compacts on `(ι → 𝕜)ˣ` equals its
-`addHaarScalarFactor` times Lebesgue measure on `ι → ℝ`. -/
-theorem map_units_pi_log_norm_eq_smul_volume (μ : Measure (ι → 𝕜)ˣ)
-    [MeasurableMul (ι → 𝕜)ˣ] [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] :
-    μ.map (fun a x ↦ Real.log ‖a.val x‖) =
-      addHaarScalarFactor (μ.map fun a x ↦ Real.log ‖a.val x‖) volume • volume :=
-  (μ.map fun a x ↦ Real.log ‖a.val x‖).isAddLeftInvariant_eq_smul volume
-
 /-- Pulling back a Lebesgue-integrable function `f : (ι → ℝ) → E` along coordinatewise `log ‖·‖`
 yields an integrable function on `(ι → 𝕜)ˣ` for any left-invariant measure `μ` finite on
 compacts. -/
@@ -177,7 +166,7 @@ theorem integrable_comp_units_pi_log_norm (μ : Measure (ι → 𝕜)ˣ)
     {E : Type*} [NormedAddCommGroup E] {f : (ι → ℝ) → E} (hf : Integrable f volume) :
     Integrable (fun a : (ι → 𝕜)ˣ ↦ f (fun x ↦ Real.log ‖a.val x‖)) μ := by
   have h_int : Integrable f (μ.map fun a x ↦ Real.log ‖a.val x‖) := by
-    rw [μ.map_units_pi_log_norm_eq_smul_volume]
+    rw [(μ.map fun a x ↦ Real.log ‖a.val x‖).isAddLeftInvariant_eq_smul volume]
     exact hf.smul_measure_nnreal
   exact h_int.comp_measurable Units.measurable_pi_log_norm
 
