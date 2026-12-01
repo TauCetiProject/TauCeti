@@ -460,11 +460,11 @@ theorem isTorusTiling_edgesOfDir (n₁ n₂ : ℕ) (k : Fin 3) : IsTorusTiling n
   simp [heightChange_def]
 
 /-- **The torus tilings with height change `(0, 0)`.** For `n₁, n₂ ≥ 1` the only torus tiling
-with height change `(0, 0)` is the all-type-3 tiling `M₃`: it has no lozenge of type 1 or 2 on any
-segment, and the white face `W(v)` then contains the edge `(v, 3)`. -/
+with height change `(0, 0)` is the all-type-3 tiling `M₃`. -/
 theorem IsTorusTiling.eq_edgesOfDir_two (h : IsTorusTiling n₁ n₂ M) (hn₁ : 0 < n₁)
     (hn₂ : 0 < n₂) (hc : heightChange n₁ n₂ M = (0, 0)) : M = edgesOfDir 2 := by
   classical
+  -- `M` has no lozenge of type 1 or 2 on any segment, so the white face `W(v)` contains `(v, 3)`.
   have h₀ : ∀ v : ℤ × ℤ, (⟨v, 0⟩ : TriEdge) ∉ M := fun v hv => by
     have := h.card_filter_range_eq_heightChange_fst v.1 v.2
     rw [hc, Finset.card_eq_zero, Finset.filter_eq_empty_iff] at this
