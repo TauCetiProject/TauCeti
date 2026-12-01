@@ -75,6 +75,12 @@ def gradingOverAlgebra (M : GradedModuleCat.{v} (trivialGrading R A)) :
         exact zero_vadd ℤ p ▸ M.gradedSMul.smul_mem ha hx }
   isInternal := M.grading.isInternal
 
+/-- Viewing a homogeneous piece as a submodule over the algebra preserves membership. -/
+@[simp]
+theorem mem_gradingOverAlgebra_piece {M : GradedModuleCat.{v} (trivialGrading R A)}
+    {p : ℤ} {x : M} : x ∈ M.gradingOverAlgebra.piece p ↔ x ∈ M.grading.piece p :=
+  Iff.rfl
+
 /-- Restricting the scalar action of a homogeneous piece recovers the original submodule. -/
 @[simp]
 theorem gradingOverAlgebra_piece_restrictScalars
