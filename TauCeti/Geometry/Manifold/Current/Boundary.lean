@@ -55,9 +55,10 @@ For a smooth function `ρ`, exterior multiplication by `dρ` acts on test forms
 (`TauCeti.TestForm.extDerivCLM_smulLeftCLM`). Its transpose is the interior product
 `T⌞dρ : s ↦ T (dρ ∧ s)` of a current (`TauCeti.Current.extDerivWedgeDualCLM`), and the boundary
 of the product `ρ T` of a current with `ρ` (`TauCeti.BundleTest.smulLeftDualCLM`) is
-`∂(ρ T) = ρ ∂T - T⌞dρ` (`TauCeti.Current.boundaryCLM_smulLeftDualCLM`). On a `0`-current the
-identity holds in degree `-1` of the `ℤ`-indexed complex, where the boundary and the contraction
-both vanish (`TauCeti.Current.chainComplexInt_d_zero_smulLeftDualCLM`).
+`∂(ρ T) = ρ ∂T - T⌞dρ` (`TauCeti.Current.boundaryCLM_smulLeftDualCLM`). A `0`-current has zero
+boundary (`TauCeti.Current.chainComplex_d_zero`, `TauCeti.Current.chainComplexInt_d_zero_neg_one`)
+and the term of degree `-1` of the `ℤ`-indexed complex is zero, so in degree zero the weighted
+identity holds trivially.
 
 ## Main definitions
 
@@ -176,8 +177,7 @@ theorem extDerivCLM_extDerivCLM (s : TestForm I M k) :
   ext x : 1
   have hs : IsSmoothBundleForm (I := I) (F := ℝ) (V := Trivial M ℝ) (k := k) 2
       ⇑(formEquiv s) :=
-    (isSmoothBundleForm_def 2 _).2
-      (((BundleTest.ofCompactlySupported _ _ _).symm (formEquiv s)).val.contMDiff.of_le (by simp))
+    (isSmoothBundleForm_def 2 _).2 ((formEquiv s).contMDiff.of_le (by simp))
   rw [formEquiv_extDerivCLM_apply, coe_formEquiv_extDerivCLM, mextDeriv_mextDeriv _ hs, map_zero,
     Pi.zero_apply, BundleTest.zero_apply]
 
@@ -249,17 +249,12 @@ theorem extDerivCLM_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k)
   apply formEquiv.injective
   ext x v
   have h := mextDeriv_fun_smul (ρ.contMDiff.mdifferentiableAt (by simp))
-    (SmoothForm.mdifferentiableAt (SmoothBundleForm.ofContMDiffSection
-      ((BundleTest.ofCompactlySupported _ _ _).symm (formEquiv s)).val) x) v
-  rw [SmoothBundleForm.coe_ofContMDiffSection] at h
-  rw [formEquiv_extDerivCLM_apply, formEquiv_smulLeftCLM, map_add, BundleTest.add_apply,
-    ContinuousAlternatingMap.add_apply, formEquiv_extDerivWedgeCLM_apply, formEquiv_smulLeftCLM,
-    BundleTest.smulLeftCLM_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
-    formEquiv_extDerivCLM_apply]
+    ((formEquiv s).contMDiff.mdifferentiableAt (by simp)) v
+  rw [map_add, BundleTest.add_apply, ContinuousAlternatingMap.add_apply]
+  simp only [formEquiv_extDerivCLM_apply, formEquiv_smulLeftCLM, formEquiv_extDerivWedgeCLM_apply,
+    BundleTest.smulLeftCLM_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
   -- The two sides differ only in the differentiated form, `ρ s` against `y ↦ ρ y • s y`.
-  convert h using 3
-  funext y
-  exact BundleTest.smulLeftCLM_apply ρ (formEquiv s) y
+  rwa [funext (BundleTest.smulLeftCLM_apply ρ (formEquiv s))]
 
 end TestForm
 
@@ -399,20 +394,6 @@ theorem chainComplexInt_d_apply (T : Current I M (k + 1)) :
 currents in integer degrees from degree `0` to degree `-1` vanishes. -/
 theorem chainComplexInt_d_zero_neg_one : (chainComplexInt I M).d 0 (-1) = 0 :=
   (isZero_chainComplexInt_X (by norm_num)).eq_of_tgt _ _
-
-/-- **The boundary of a product with a smooth function in degree zero**: for a `0`-current `T`,
-the identity `∂(ρ T) = ρ ∂T - T⌞dρ` holds in degree `-1` of the chain complex of currents in
-integer degrees, where `a` is the action of `ρ` on the term of degree `-1` and `c` is the
-contraction with `dρ` into it. That term is zero, so the boundary, the action of `ρ` and the
-contraction all vanish there, whatever `a` and `c` are. -/
-theorem chainComplexInt_d_zero_smulLeftDualCLM (ρ : C^∞⟮I, M; ℝ⟯)
-    (a : (chainComplexInt I M).X (-1) ⟶ (chainComplexInt I M).X (-1))
-    (c : (chainComplexInt I M).X 0 ⟶ (chainComplexInt I M).X (-1)) (T : Current I M 0) :
-    ((chainComplexInt I M).d 0 (-1)).hom
-        ((chainComplexIntXIso I M 0).inv (BundleTest.smulLeftDualCLM ρ T)) =
-      a.hom (((chainComplexInt I M).d 0 (-1)).hom ((chainComplexIntXIso I M 0).inv T)) -
-        c.hom ((chainComplexIntXIso I M 0).inv T) :=
-  (ModuleCat.isZero_iff_subsingleton.1 (isZero_chainComplexInt_X (by norm_num))).elim _ _
 
 end Current
 
