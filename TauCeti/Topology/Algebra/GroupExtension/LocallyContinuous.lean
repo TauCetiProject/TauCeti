@@ -55,7 +55,7 @@ namespace TauCeti
 
 universe u v
 
-open ContCohomology Filter Topology
+open ContCohomology GroupCohomology Filter Topology
 
 variable {G : Type u} {M : Type v} [Group G] [TopologicalSpace G] [CommGroup M]
   [TopologicalSpace M] [MulDistribMulAction G M]

@@ -62,7 +62,7 @@ namespace TauCeti
 
 universe u
 
-open ContCohomology
+open ContCohomology GroupCohomology
 
 variable {p : ℕ} [Fact p.Prime] {G : Type u} [Group G] [TopologicalSpace G]
 

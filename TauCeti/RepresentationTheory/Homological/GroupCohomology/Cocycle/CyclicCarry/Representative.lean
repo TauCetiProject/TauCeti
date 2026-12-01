@@ -102,7 +102,7 @@ theorem exists_isCoboundary₂_sub_cyclicAddCarry [AddCommGroup M] [DistribMulAc
       groupCohomology.IsCoboundary₂ (f - cyclicAddCarry g hg a) := by
   classical
   let _ := Fintype.ofFinite G
-  by_cases hn : orderOf g = 1
+  rcases (Nat.eq_or_lt_of_le (orderOf_pos g)).imp_left Eq.symm with hn | hn'
   · have hg1 : g = 1 := orderOf_eq_one_iff.1 hn
     have htriv : ∀ x : G, x = 1 := fun x ↦ by
       obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg x)
@@ -113,8 +113,7 @@ theorem exists_isCoboundary₂_sub_cyclicAddCarry [AddCommGroup M] [DistribMulAc
     refine ⟨0, fun _ ↦ smul_zero _, ?_⟩
     rw [cyclicAddCarry_zero, sub_zero]
     exact isCoboundary₂_of_sum_eq_sum_smul g hg hf hsum
-  · have hn' : 1 < orderOf g := by have := orderOf_pos g; omega
-    let a : M := ∑ x : G, f (x, g)
+  · let a : M := ∑ x : G, f (x, g)
     have ha : ∀ x : G, x • a = a := smul_sum_apply_eq_of_isCocycle₂ g hf
     refine ⟨a, ha, isCoboundary₂_of_sum_eq_sum_smul g hg (b := 0)
       (hf.sub (isCocycle₂_cyclicAddCarry hg ha)) ?_⟩

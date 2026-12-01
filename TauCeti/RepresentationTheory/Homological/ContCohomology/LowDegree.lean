@@ -31,9 +31,8 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
 ## Main definitions
 
 * `TauCeti.ContCohomology.C1`, `TauCeti.ContCohomology.C2`: the continuous cochains.
-* `TauCeti.ContCohomology.d0`, `d1`, `d2`: the inhomogeneous differentials, as additive
-  homomorphisms of the ambient function groups.
-* `TauCeti.ContCohomology.Z1`, `Z2`: the continuous cocycles, `Cⁱ ⊓ ker dⁱ`.
+* `TauCeti.ContCohomology.Z1`, `Z2`: the continuous cocycles, `Cⁱ ⊓ ker dⁱ`, built from the
+  shared inhomogeneous differentials `TauCeti.GroupCohomology.d0`, `d1`, `d2`.
 * `TauCeti.ContCohomology.B1`, `B2`: the coboundaries, `range d⁰` and the image `d¹(C¹)` of the
   *continuous* `1`-cochains.
 * `TauCeti.ContCohomology.H0`, `H1`, `H2`, their class maps `H1pi`, `H2pi`, and the discrete
@@ -47,7 +46,6 @@ H⁰(G, M) = M^G,   H¹(G, M) = Z¹/B¹,   H²(G, M) = Z²/B².
 
 ## Main statements
 
-* `TauCeti.ContCohomology.d1_comp_d0` and `TauCeti.ContCohomology.d2_comp_d1`: `d ∘ d = 0`.
 * `TauCeti.ContCohomology.B1_le_Z1` and `TauCeti.ContCohomology.B2_le_Z2`: the form of `d ∘ d = 0`
   that the two quotients need, coboundaries being continuous.
 * `TauCeti.ContCohomology.mem_Z1_of_injective_comp_mem_Z1` and `mem_Z2_of_injective_comp_mem_Z2`:
@@ -78,12 +76,14 @@ The differentials and the cocycle identities follow the conventions of Mathlib's
 (d² f) (g, h, j) = g • f (h, j) - f (g * h, j) + f (g, h * j) - f (g, h).
 ```
 
+The differentials themselves (`TauCeti.GroupCohomology.d0`, `d1`, `d2`) live in
+`TauCeti/RepresentationTheory/Homological/GroupCohomology/Cocycle.lean`.
 The cocycle conditions are spelled by Mathlib's unbundled predicates
 `groupCohomology.IsCocycle₁` and `groupCohomology.IsCocycle₂`, and
-`TauCeti.ContCohomology.d1_apply_eq_zero_iff` and `d2_apply_eq_zero_iff` identify them with the
-vanishing of the differentials, so that `Zⁱ = Cⁱ ⊓ ker dⁱ` — which is how `Z1` and `Z2` are
-*defined*, taking their closure under the group operations from `AddMonoidHom.ker` — is stated in
-that spelling by `mem_Z1_iff` and `mem_Z2_iff`.
+`TauCeti.GroupCohomology.d1_apply_eq_zero_iff` and `TauCeti.GroupCohomology.d2_apply_eq_zero_iff`
+identify them with the vanishing of the differentials, so that `Zⁱ = Cⁱ ⊓ ker dⁱ` — which is how
+`Z1` and `Z2` are *defined*, taking their closure under the group operations from `AddMonoidHom.ker`
+— is stated in that spelling by `mem_Z1_iff` and `mem_Z2_iff`.
 
 Mathlib's bundled `groupCohomology.cocycles₁` and `cocycles₂` are *not* reused here: Mathlib's
 low-degree group cohomology API states them for `Rep k G` with `k` and `G` in a single universe
@@ -124,6 +124,8 @@ sections:
 public section
 
 namespace TauCeti.ContCohomology
+
+open TauCeti.GroupCohomology
 
 universe u v w
 
@@ -175,28 +177,14 @@ section Degree0
 
 variable (G : Type u) (M : Type v) [AddCommGroup M] [DistribSMul G M]
 
-/-- The degree-`0` differential `(d⁰ m) g = g • m - m`. -/
-def d0 : M →+ (G → M) := TauCeti.GroupCohomology.d0 G M
-
 /-- The `1`-coboundaries `B¹ = range d⁰`, defined as an algebraic range. Under a continuous
 action, `TauCeti.ContCohomology.B1_le_C1` shows that these cochains are continuous. -/
-def B1 : AddSubgroup (G → M) := (d0 G M).range
+def B1 : AddSubgroup (G → M) := (TauCeti.GroupCohomology.d0 G M).range
 
 /-- The image of `d⁰` is `B¹`. -/
-theorem range_d0 : (d0 G M).range = B1 G M := (rfl)
+theorem range_d0 : (TauCeti.GroupCohomology.d0 G M).range = B1 G M := (rfl)
 
 variable {G M}
-
-/-- The defining formula for `d⁰`. -/
-@[simp]
-theorem d0_apply (m : M) (g : G) : d0 G M m g = g • m - m :=
-  TauCeti.GroupCohomology.d0_apply m g
-
-/-- An equivariant additive map commutes with the degree-`0` differential. -/
-theorem map_d0_apply {N : Type w} [AddCommGroup N] [DistribSMul G N] (φ : M →+ N)
-    (hφ : ∀ (g : G) (m : M), φ (g • m) = g • φ m) (m : M) (g : G) :
-    φ (d0 G M m g) = d0 G N (φ m) g :=
-  TauCeti.GroupCohomology.map_d0_apply φ hφ m g
 
 /-- Membership in `B¹` is Mathlib's unbundled `1`-coboundary condition. -/
 @[simp]
@@ -226,96 +214,6 @@ theorem B1_eq_bot_of_smul_eq_self : B1 G M = ⊥ :=
 end TrivialAction
 
 end Degree0
-
-section CocycleConditions
-
-/-! The higher differentials and the cocycle conditions they cut out need a multiplication on `G`
-and no more, which is the level at which Mathlib states `groupCohomology.IsCocycle₁` and
-`IsCocycle₂`. -/
-
-variable (G : Type u) [Mul G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
-
-/-- The degree-`1` differential `(d¹ f) (g, h) = g • f h - f (g * h) + f g`. -/
-def d1 : (G → M) →+ (G × G → M) := TauCeti.GroupCohomology.d1 G M
-
-/-- The degree-`2` differential
-`(d² f) (g, h, j) = g • f (h, j) - f (g * h, j) + f (g, h * j) - f (g, h)`. -/
-def d2 : (G × G → M) →+ (G × G × G → M) := TauCeti.GroupCohomology.d2 G M
-
-variable {G M}
-
-/-- The defining formula for `d¹`. -/
-@[simp]
-theorem d1_apply (f : G → M) (g h : G) : d1 G M f (g, h) = g • f h - f (g * h) + f g :=
-  TauCeti.GroupCohomology.d1_apply f g h
-
-/-- An equivariant additive map commutes with the degree-`1` differential. -/
-theorem map_d1_apply {N : Type w} [AddCommGroup N] [DistribSMul G N] (φ : M →+ N)
-    (hφ : ∀ (g : G) (m : M), φ (g • m) = g • φ m) (f : G → M) (g h : G) :
-    φ (d1 G M f (g, h)) = d1 G N (fun x => φ (f x)) (g, h) :=
-  TauCeti.GroupCohomology.map_d1_apply φ hφ f g h
-
-/-- The defining formula for `d²`. -/
-@[simp]
-theorem d2_apply (f : G × G → M) (g h j : G) :
-    d2 G M f (g, h, j) = g • f (h, j) - f (g * h, j) + f (g, h * j) - f (g, h) :=
-  TauCeti.GroupCohomology.d2_apply f g h j
-
-/-- A `1`-cochain is killed by `d¹` exactly when it is a `1`-cocycle. Together with Mathlib's
-`AddMonoidHom.mem_ker` this is the description of `ker d¹` that `Z¹` is built from. -/
-@[simp]
-theorem d1_apply_eq_zero_iff {f : G → M} :
-    d1 G M f = 0 ↔ groupCohomology.IsCocycle₁ f :=
-  TauCeti.GroupCohomology.d1_apply_eq_zero_iff
-
-/-- A `2`-cochain is killed by `d²` exactly when it is a `2`-cocycle. -/
-@[simp]
-theorem d2_apply_eq_zero_iff {f : G × G → M} :
-    d2 G M f = 0 ↔ groupCohomology.IsCocycle₂ f :=
-  TauCeti.GroupCohomology.d2_apply_eq_zero_iff
-
-end CocycleConditions
-
-section ComplexDegreeZero
-
-/-! `d¹ ∘ d⁰ = 0` needs only an associative scalar action, without a unit or associativity
-of the multiplication on `G`. -/
-
-variable (G : Type u) [Mul G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
-  [IsScalarTower G G M]
-
-/-- `d¹ ∘ d⁰ = 0`. -/
-theorem d1_comp_d0 : (d1 G M).comp (d0 G M) = 0 :=
-  TauCeti.GroupCohomology.d1_comp_d0 G M
-
-variable {G M}
-
-/-- `d¹ ∘ d⁰ = 0`, evaluated at a `0`-cochain. -/
-@[simp]
-theorem d1_comp_d0_apply (m : M) : d1 G M (d0 G M m) = 0 :=
-  TauCeti.GroupCohomology.d1_comp_d0_apply m
-
-end ComplexDegreeZero
-
-section ComplexDegreeOne
-
-/-! `d² ∘ d¹ = 0` additionally needs associativity of the multiplication on `G`. -/
-
-variable (G : Type u) [Semigroup G] (M : Type v) [AddCommGroup M] [DistribSMul G M]
-  [IsScalarTower G G M]
-
-/-- `d² ∘ d¹ = 0`. -/
-theorem d2_comp_d1 : (d2 G M).comp (d1 G M) = 0 :=
-  TauCeti.GroupCohomology.d2_comp_d1 G M
-
-variable {G M}
-
-/-- `d² ∘ d¹ = 0`, evaluated at a `1`-cochain. -/
-@[simp]
-theorem d2_comp_d1_apply (f : G → M) : d2 G M (d1 G M f) = 0 :=
-  TauCeti.GroupCohomology.d2_comp_d1_apply f
-
-end ComplexDegreeOne
 
 section Invariants
 

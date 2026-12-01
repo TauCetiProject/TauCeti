@@ -62,6 +62,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 open groupCohomology
 
 variable {G : Type*} [Group G] [TopologicalSpace G]

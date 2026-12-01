@@ -105,6 +105,20 @@ theorem quadratic_toFun_one_right (b : Kˣ) (σ : L ≃ₐ[K] L) : (quadratic h 
   let _ : Finite (L ≃ₐ[K] L) := finite_of_card_eq_two h
   rw [quadratic_eq_cyclic, cyclic_toFun_one_right]
 
+include h in
+/-- Any generator of an order-two automorphism group has order `2`. -/
+private theorem orderOf_eq_two_of_forall_mem_zpowers {g : L ≃ₐ[K] L}
+    (hg : ∀ σ, σ ∈ Subgroup.zpowers g) : orderOf g = 2 := by
+  let _ : Finite (L ≃ₐ[K] L) := finite_of_card_eq_two h
+  exact (orderOf_eq_card_of_forall_mem_zpowers hg).trans h
+
+include h in
+/-- Any generator of an order-two automorphism group is nontrivial. -/
+private theorem ne_one_of_forall_mem_zpowers {g : L ≃ₐ[K] L}
+    (hg : ∀ σ, σ ∈ Subgroup.zpowers g) : g ≠ 1 := by
+  rw [ne_eq, ← orderOf_eq_one_iff, orderOf_eq_two_of_forall_mem_zpowers h hg]
+  decide
+
 /-- On two nontrivial automorphisms, which are both the generator, the quadratic cocycle of `b`
 takes the value `b`. -/
 @[simp]
@@ -112,8 +126,7 @@ theorem quadratic_toFun_of_ne_one_of_ne_one (b : Kˣ) {σ τ : L ≃ₐ[K] L} (h
     (hτ : τ ≠ 1) :
     (quadratic h b).toFun σ τ = Units.map (algebraMap K L : K →* L) b := by
   let _ : Finite (L ≃ₐ[K] L) := finite_of_card_eq_two h
-  have hord : orderOf (exists_forall_mem_zpowers h).choose = 2 :=
-    (orderOf_eq_card_of_forall_mem_zpowers (exists_forall_mem_zpowers h).choose_spec).trans h
+  have hord := orderOf_eq_two_of_forall_mem_zpowers h (exists_forall_mem_zpowers h).choose_spec
   have hσ1 :=
     cyclicLog_eq_one_of_orderOf_eq_two_of_ne_one _ (exists_forall_mem_zpowers h).choose_spec hord hσ
   have hτ1 :=
@@ -127,13 +140,8 @@ theorem cyclic_eq_quadratic {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zp
     cyclic hg a = quadratic h a := by
   let _ : Finite (L ≃ₐ[K] L) := finite_of_card_eq_two h
   obtain ⟨u, -, hu⟩ := (Nat.card_eq_two_iff' (1 : L ≃ₐ[K] L)).1 h
-  have hg1 : g ≠ 1 := by
-    rw [ne_eq, ← orderOf_eq_one_iff, orderOf_eq_card_of_forall_mem_zpowers hg, h]
-    decide
-  have hq1 : (exists_forall_mem_zpowers h).choose ≠ 1 := by
-    rw [ne_eq, ← orderOf_eq_one_iff,
-      orderOf_eq_card_of_forall_mem_zpowers (exists_forall_mem_zpowers h).choose_spec, h]
-    decide
+  have hg1 := ne_one_of_forall_mem_zpowers h hg
+  have hq1 := ne_one_of_forall_mem_zpowers h (exists_forall_mem_zpowers h).choose_spec
   have heq : g = (exists_forall_mem_zpowers h).choose := (hu g hg1).trans (hu _ hq1).symm
   rw [quadratic_eq_cyclic h a]
   subst heq

@@ -33,6 +33,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 open _root_.Subgroup
 
 universe uG uH uM uN uK uA

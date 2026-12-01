@@ -123,6 +123,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 open Subgroup (inverseConjugationHom inverseConjugationHom_apply)
 
 universe u v
@@ -395,9 +397,9 @@ theorem cocycle_sub_mem_B2 (hf : IsTransgressionLift c f) (hf' : IsTransgression
     (hf.cocycle : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) - hf'.cocycle ∈
       B2 (G ⧸ N) (FixedPoints.addSubgroup N M) := by
   obtain ⟨m, hm⟩ := mem_B1_iff.1 hcc'
-  have hc : c - c' - ContCohomology.d0 N M m = 0 :=
+  have hc : c - c' - TauCeti.GroupCohomology.d0 N M m = 0 :=
     funext fun n => by simp [d0_apply, ← hm n]
-  set e : G → M := f - f' - ContCohomology.d0 G M m with he_def
+  set e : G → M := f - f' - TauCeti.GroupCohomology.d0 G M m with he_def
   have he : IsTransgressionLift (0 : N → M) e := hc ▸ (hf.sub hf').sub (d0 m)
   have hmem : ∀ g : G, e g ∈ FixedPoints.addSubgroup N M := fun g =>
     (FixedPoints.mem_addSubgroup N M _).2 fun n => he.smul_apply_of_zero n g
@@ -468,9 +470,9 @@ finitely many cosets is continuous. -/
 theorem exists_continuous_smul_conj_sub_eq_d0 (hN : IsCompact (N : Set G)) {c : N → M}
     (hc : Continuous c)
     (h : ∀ g : G, ∃ m : M, ∀ n : N,
-      g • c (inverseConjugationHom N g n) - c n = ContCohomology.d0 N M m n) :
+      g • c (inverseConjugationHom N g n) - c n = TauCeti.GroupCohomology.d0 N M m n) :
     ∃ F : G → M, Continuous F ∧ ∀ (g : G) (n : N),
-      g • c (inverseConjugationHom N g n) - c n = ContCohomology.d0 N M (F g) n := by
+      g • c (inverseConjugationHom N g n) - c n = TauCeti.GroupCohomology.d0 N M (F g) n := by
   have : CompactSpace N := isCompact_iff_compactSpace.mp hN
   let ψ : N × G → M := fun p => p.2 • c (inverseConjugationHom N p.2 p.1)
   have hconj : Continuous fun p : N × G => inverseConjugationHom N p.2 p.1 :=

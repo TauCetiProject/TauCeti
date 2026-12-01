@@ -203,15 +203,18 @@ theorem cyclicGen_of_orderOf_eq_one (hord : orderOf g = 1) (a : Kˣ) :
     cyclicGen hg a = algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) (a : K) := by
   simp [cyclicGen, hord]
 
+private theorem orderOf_eq_one_or_one_lt (σ : L ≃ₐ[K] L) :
+    orderOf σ = 1 ∨ 1 < orderOf σ :=
+  (Nat.eq_or_lt_of_le (orderOf_pos σ)).imp_left Eq.symm
+
 /-- The distinguished generator `CrossedProduct.cyclicGen hg a` is a unit in every order. -/
 @[simp]
 theorem isUnit_cyclicGen (a : Kˣ) : IsUnit (cyclicGen hg a) := by
-  by_cases hg1 : 1 < orderOf g
+  rcases orderOf_eq_one_or_one_lt g with hord | hg1
+  · rw [cyclicGen_of_orderOf_eq_one hg hord a]
+    exact a.isUnit.map (algebraMap K _)
   · rw [cyclicGen_of_one_lt hg hg1 a]
     exact isUnit_basis _ g
-  · have hord : orderOf g = 1 := by have := orderOf_pos g; omega
-    rw [cyclicGen_of_orderOf_eq_one hg hord a]
-    exact a.isUnit.map (algebraMap K _)
 
 /-- The semilinearity rule for the distinguished generator:
 `cyclicGen hg a * inc _ x = inc _ (g x) * cyclicGen hg a` in every order. -/
@@ -219,23 +222,21 @@ theorem isUnit_cyclicGen (a : Kˣ) : IsUnit (cyclicGen hg a) := by
 theorem cyclicGen_mul_inc (a : Kˣ) (x : L) :
     cyclicGen hg a * inc (TwoCocycle.cyclic hg a) x =
       inc (TwoCocycle.cyclic hg a) (g x) * cyclicGen hg a := by
-  by_cases hg1 : 1 < orderOf g
-  · rw [cyclicGen_of_one_lt hg hg1 a, basis_mul_inc]
-  · have hord : orderOf g = 1 := by have := orderOf_pos g; omega
-    have hg_one : g = 1 := orderOf_eq_one_iff.1 hord
+  rcases orderOf_eq_one_or_one_lt g with hord | hg1
+  · have hg_one : g = 1 := orderOf_eq_one_iff.1 hord
     have hg_x : g x = x := by rw [hg_one, AlgEquiv.one_apply]
     rw [cyclicGen_of_orderOf_eq_one hg hord a, hg_x, Algebra.commutes]
+  · rw [cyclicGen_of_one_lt hg hg1 a, basis_mul_inc]
 
 /-- The powers of `CrossedProduct.cyclicGen hg a` below `orderOf g` are the basis elements
 `basis _ (g ^ i)` in every order. -/
 @[simp]
 theorem pow_cyclicGen_of_lt (a : Kˣ) {i : ℕ} (hi : i < orderOf g) :
     cyclicGen hg a ^ i = basis (TwoCocycle.cyclic hg a) (g ^ i) := by
-  by_cases hg1 : 1 < orderOf g
-  · rw [cyclicGen_of_one_lt hg hg1 a, pow_basis_cyclic_of_lt hg a hi]
-  · have hord : orderOf g = 1 := by have := orderOf_pos g; omega
-    obtain rfl : i = 0 := by omega
+  rcases orderOf_eq_one_or_one_lt g with hord | hg1
+  · obtain rfl : i = 0 := by omega
     simp
+  · rw [cyclicGen_of_one_lt hg hg1 a, pow_basis_cyclic_of_lt hg a hi]
 
 /-- Raising the distinguished generator `CrossedProduct.cyclicGen hg a` to `orderOf g` yields
 `algebraMap K _ a` in every order. -/
@@ -243,11 +244,10 @@ theorem pow_cyclicGen_of_lt (a : Kˣ) {i : ℕ} (hi : i < orderOf g) :
 theorem pow_cyclicGen_orderOf_automorphism_eq_algebraMap (a : Kˣ) :
     cyclicGen hg a ^ orderOf g =
       algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) (a : K) := by
-  by_cases hg1 : 1 < orderOf g
+  rcases orderOf_eq_one_or_one_lt g with hord | hg1
+  · rw [cyclicGen_of_orderOf_eq_one hg hord a, hord, pow_one]
   · rw [cyclicGen_of_one_lt hg hg1 a,
       pow_basis_cyclic_orderOf_automorphism_eq_algebraMap hg hg1 a]
-  · have hord : orderOf g = 1 := by have := orderOf_pos g; omega
-    rw [cyclicGen_of_orderOf_eq_one hg hord a, hord, pow_one]
 
 section LiftCyclic
 
@@ -296,10 +296,9 @@ to `u`. -/
 @[simp]
 theorem liftCyclic_cyclicGen :
     liftCyclic hg a f u hf hu (cyclicGen hg a) = u := by
-  by_cases hg1 : 1 < orderOf g
+  rcases orderOf_eq_one_or_one_lt g with hord | hg1
+  · rw [cyclicGen_of_orderOf_eq_one hg hord a, AlgHom.commutes, ← hu, hord, pow_one]
   · rw [cyclicGen_of_one_lt hg hg1 a, liftCyclic_basis, cyclicLog_self g hg hg1, pow_one]
-  · have hord : orderOf g = 1 := by have := orderOf_pos g; omega
-    rw [cyclicGen_of_orderOf_eq_one hg hord a, AlgHom.commutes, ← hu, hord, pow_one]
 
 /-- When `1 < orderOf g`, `CrossedProduct.liftCyclic` sends the generator `basis _ g` to `u`. -/
 @[simp]
@@ -316,11 +315,11 @@ theorem algHom_ext_cyclic {F G : CrossedProduct (TwoCocycle.cyclic hg a) →ₐ[
     (hgen : F (cyclicGen hg a) = G (cyclicGen hg a)) :
     F = G :=
   algHom_ext_of_forall_mem_zpowers hg hinc <| by
-    by_cases hg1 : 1 < orderOf g
-    · rwa [← cyclicGen_of_one_lt hg hg1 a]
-    · have hg_one : g = 1 := orderOf_eq_one_iff.1 (by have := orderOf_pos g; omega)
+    rcases orderOf_eq_one_or_one_lt g with hord | hg1
+    · have hg_one : g = 1 := orderOf_eq_one_iff.1 hord
       subst hg_one
       rw [basis_cyclic_one, map_one, map_one]
+    · rwa [← cyclicGen_of_one_lt hg hg1 a]
 
 /-- `CrossedProduct.liftCyclic` is the unique `K`-algebra homomorphism restricting to `f` on
 `inc _` and sending `CrossedProduct.cyclicGen hg a` to `u`. -/

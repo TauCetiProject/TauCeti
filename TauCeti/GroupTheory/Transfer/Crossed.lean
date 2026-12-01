@@ -111,7 +111,7 @@ theorem crossedTransfer_changeTransversal (t' : G ⧸ H → G)
       (g • (∏ v : G ⧸ H, t v • c ⟨transversalDiff H t t' v, transversalDiff_mem H t t' ht ht' v⟩) /
         ∏ v : G ⧸ H, t v • c ⟨transversalDiff H t t' v, transversalDiff_mem H t t' ht ht' v⟩) := by
   apply Additive.ofMul.injective
-  simpa [ofMul_crossedTransfer_apply, ofMul_prod, ContCohomology.d0_apply, Finset.smul_sum] using
+  simpa [ofMul_crossedTransfer_apply, ofMul_prod, GroupCohomology.d0_apply, Finset.smul_sum] using
     congrFun (ContCohomology.cochainsCor1_changeTransversal G (Additive M) H t ht t' ht'
       (f := fun x => Additive.ofMul (c x)) (fun x y => congrArg Additive.ofMul (hc x y))) g
 
@@ -122,7 +122,7 @@ theorem crossedTransfer_restrict {c : G → M} (hc : IsMulCocycle₁ c) (g : G) 
     crossedTransfer H t ht (fun x : H => c x) g =
       c g ^ H.index * (g • (∏ u : G ⧸ H, c (t u)) / ∏ u : G ⧸ H, c (t u)) := by
   apply Additive.ofMul.injective
-  simpa [ofMul_crossedTransfer_apply, ofMul_prod, ContCohomology.d0_apply, Finset.smul_sum] using
+  simpa [ofMul_crossedTransfer_apply, ofMul_prod, GroupCohomology.d0_apply, Finset.smul_sum] using
     congrFun (ContCohomology.cochainsCor1_res G (Additive M) H t ht
       (c := fun x => Additive.ofMul (c x)) (fun x y => congrArg Additive.ofMul (hc x y))) g
 

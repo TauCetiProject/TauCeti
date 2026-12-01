@@ -113,7 +113,7 @@ noncomputable section
 
 namespace TauCeti
 
-open ContCohomology
+open ContCohomology GroupCohomology
 
 section KummerIsomorphism
 

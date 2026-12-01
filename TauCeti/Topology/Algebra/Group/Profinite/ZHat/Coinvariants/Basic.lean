@@ -101,7 +101,7 @@ public noncomputable section
 
 namespace TauCeti.zHat
 
-open ContCohomology groupCohomology
+open ContCohomology TauCeti.GroupCohomology groupCohomology
 open scoped IsMulCommutative
 
 universe u v

@@ -76,6 +76,8 @@ universe u v
 
 namespace ContCohomology
 
+open TauCeti.GroupCohomology
+
 open groupCohomology
 
 section DegreeOne

@@ -130,7 +130,7 @@ noncomputable section
 
 namespace TauCeti
 
-open ContCohomology
+open ContCohomology GroupCohomology
 
 variable {K : Type*} [Field K] {n : ℕ}
 

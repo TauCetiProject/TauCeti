@@ -93,6 +93,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe uG uH vA vB vC vA' vB' vC'
 
 namespace DiscreteShortExact

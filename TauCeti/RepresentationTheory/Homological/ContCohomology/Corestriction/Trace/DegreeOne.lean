@@ -27,6 +27,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 variable {G : Type*} [Group G] [TopologicalSpace G]
   {M : Type*} [AddCommGroup M] [DistribMulAction G M]
   {U : Subgroup G} [U.FiniteIndex]

@@ -99,6 +99,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 section FirstVariable
 
 -- These compatibility theorems are deliberately not simp lemmas: their left-hand sides do not

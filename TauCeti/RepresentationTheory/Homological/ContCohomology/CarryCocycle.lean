@@ -69,6 +69,8 @@ noncomputable section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 open groupCohomology
 
 universe u v uH uN

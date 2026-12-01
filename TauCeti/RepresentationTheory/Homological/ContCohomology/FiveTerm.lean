@@ -43,6 +43,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 universe uG uM
 
 variable (G : Type uG) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]

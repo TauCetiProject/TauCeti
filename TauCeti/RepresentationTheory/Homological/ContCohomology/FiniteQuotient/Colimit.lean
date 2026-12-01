@@ -115,6 +115,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 open CategoryTheory CategoryTheory.Limits
 
 universe u v

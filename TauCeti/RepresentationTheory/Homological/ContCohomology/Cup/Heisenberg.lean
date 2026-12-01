@@ -67,6 +67,8 @@ public section
 
 namespace TauCeti.ContCohomology
 
+open TauCeti.GroupCohomology
+
 open scoped commutatorElement
 
 universe uG uM uA uP

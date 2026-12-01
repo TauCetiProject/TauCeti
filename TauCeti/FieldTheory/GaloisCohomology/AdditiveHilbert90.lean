@@ -69,7 +69,7 @@ public section
 
 namespace TauCeti
 
-open ContCohomology groupCohomology
+open ContCohomology GroupCohomology groupCohomology
 open CategoryTheory
 
 section FiniteExtension
