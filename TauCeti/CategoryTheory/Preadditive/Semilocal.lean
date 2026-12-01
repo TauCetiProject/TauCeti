@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Preadditive.Radical.Reduction
 public import TauCeti.RingTheory.Jacobson.Semilocal
 public import Mathlib.CategoryTheory.Preadditive.SingleObj
 
+import TauCeti.CategoryTheory.Preadditive.SingleObj
 import TauCeti.RingTheory.Jacobson.Quotient
 
 /-!
@@ -57,13 +58,8 @@ theorem isSemilocalCategory_iff_isSemisimpleCategory :
 ring is semilocal. -/
 theorem isSemilocalCategory_singleObj_mulOpposite_iff (A : Type u) [Ring A] :
     IsSemilocalCategory (SingleObj Aᵐᵒᵖ) ↔ IsSemilocalRing A := by
-  let e : Aᵐᵒᵖ ≃+* End (SingleObj.star Aᵐᵒᵖ) :=
-    { SingleObj.toEnd Aᵐᵒᵖ with
-      map_add' a b := by
-        -- `SingleObj.toEnd` uses `End.of`, and the unique hom-group uses the ring's addition.
-        exact (End.addEquiv (X := SingleObj.star Aᵐᵒᵖ)).symm.map_add a b }
   rw [← isSemilocalRing_mulOpposite_iff, isSemilocalRing_iff,
-    e.quotientJacobsonCongr.isSemisimpleRing_iff]
+    (SingleObj.toEndRingEquiv Aᵐᵒᵖ).quotientJacobsonCongr.isSemisimpleRing_iff]
   refine ⟨fun h ↦ (h.isSemilocalRing_end (SingleObj.star Aᵐᵒᵖ)).isSemisimpleRing,
     fun h ↦ ⟨fun X ↦ ?_⟩⟩
   have hX : X = SingleObj.star Aᵐᵒᵖ := Subsingleton.elim _ _
