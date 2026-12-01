@@ -46,7 +46,7 @@ solution uniformly on `[0, T] × E`. Since a strong solution of the forced equat
 given by Duhamel's formula (`TauCeti.IsWaveSolutionOn.eq_waveDuhamelSolution`), both estimates
 hold for strong solutions, with the data `u(0)` and `∂ₜu(0)`.
 
-For `2 < q` and `r < ∞` the three dyadic `ℓ¹` sums improve to square sums. The first two are the
+For `r < ∞` the three dyadic `ℓ¹` sums improve to square sums. The first two are the
 Littlewood–Paley forms of the `\dot H^γ` and `\dot H^{γ - 1}` norms of the data, and the third is
 the dyadic `ℓ²` sum of the norms of the forcing blocks:
 
@@ -70,7 +70,8 @@ of `u` on `[0, T]` is at most the mixed norm on the whole line of the free solut
 homogeneous Strichartz estimates of `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz`, and at the
 pairs `(2, r)` by those of `TauCeti.Analysis.PDE.Wave.TimeExponentTwo`; the second is bounded by
 the retarded estimates of `TauCeti.Analysis.PDE.Wave.InhomogeneousStrichartz`. For the square
-sums, the first is bounded by those of `TauCeti.Analysis.PDE.Wave.SobolevStrichartz`. Since the
+sums, the first is bounded by those of `TauCeti.Analysis.PDE.Wave.SobolevStrichartz`, and at the
+pairs `(2, r)` again by those of `TauCeti.Analysis.PDE.Wave.TimeExponentTwo`. Since the
 blocks are linear, `Pⱼ G₀` is `Pⱼ G` restricted to `[0, T]`, so the forcing norms on the whole line
 are the norms on `[0, T]`.
 
@@ -300,12 +301,13 @@ theorem exists_eLpNorm_eLpNorm_le_tsum_of_isWaveSolutionOn_Icc (hq : 2 ≤ q)
 /-- **The Strichartz estimate for the forced wave equation on `[0, T]` in square-sum form.** Let
 `E` be nontrivial of dimension `n`, let `Pⱼ` be the `L²` Fourier multiplier with the
 Littlewood–Paley cutoff `ψⱼ` built from `φ` as symbol, let `(q, r)` be wave-admissible,
-`2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 < q < ∞` and `r < ∞`, and let `(q₁, r₁)` be
+`2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 ≤ q < ∞` and `r < ∞`, and let `(q₁, r₁)` be
 wave-admissible with `2 ≤ q₁ ≤ ∞`, with Hölder conjugates `p₁` and `r₁'`, where `q₁ = 2` only in
-dimension `n ≥ 4`. Put `γ = n / 2 - n / r - 1 / q` and `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C`
-such that for every `T`, all data `f, g ∈ L²(E)` and every forcing `G : ℝ → L²(E)` integrable on
-`[0, T]`, the solution `u(t) = cos(tD) f + D⁻¹ sin(tD) g + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds` of
-`∂ₜ²u - Δu = G` with `u(0) = f` and `∂ₜu(0) = g` satisfies
+dimension `n ≥ 4`; `q = 2` with `r ≠ 0` forces `n ≥ 4`. Put `γ = n / 2 - n / r - 1 / q` and
+`γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that for every `T`, all data `f, g ∈ L²(E)` and
+every forcing `G : ℝ → L²(E)` integrable on `[0, T]`, the solution
+`u(t) = cos(tD) f + D⁻¹ sin(tD) g + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds` of `∂ₜ²u - Δu = G` with
+`u(0) = f` and `∂ₜu(0) = g` satisfies
 
 `‖u‖_{L^q([0, T]; L^r_x)} ≤ C ((∑ⱼ 2^{2jγ} ‖Pⱼ f‖₂²)^{1/2} + (∑ⱼ 2^{2j(γ - 1)} ‖Pⱼ g‖₂²)^{1/2}`
 `  + (∑ⱼ 2^{2j(γ + γ₁ - 1)} ‖Pⱼ G‖²_{L^{p₁}([0, T]; L^{r₁'}_x)})^{1/2})`.
@@ -313,7 +315,7 @@ such that for every `T`, all data `f, g ∈ L²(E)` and every forcing `G : ℝ �
 The three square sums are at most the `ℓ¹` sums of
 `ContDiffBump.exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum`, so for `r < ∞` this estimate is
 the stronger one. -/
-theorem exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum_sq_rpow (hq : 2 < q)
+theorem exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum_sq_rpow (hq : 2 ≤ q)
     (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2) (hr : r ≠ ∞)
     {p₁ q₁ r₁ r₁' : ℝ≥0∞} [p₁.HolderConjugate q₁] [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁)
@@ -339,20 +341,31 @@ theorem exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum_sq_rpow (hq : 2 < q)
                   (volume.restrict (Set.Icc 0 T))) ^ 2) ^ (2⁻¹ : ℝ)) := by
   rcases eq_or_ne r 0 with rfl | hr0
   · exact ⟨0, fun _ _ _ _ _ _ _ ↦ by simp [eLpNorm_exponent_zero, Lp.aestronglyMeasurable]⟩
-  obtain ⟨-, -, hr2⟩ := two_le_finrank_of_waveAdmissible hq hr0 hqr Module.finrank_pos
   -- The retarded estimate is stated with the extended real time exponent `(q : ℝ≥0∞)`.
   have hqinv : (((q : ℝ≥0∞))⁻¹).toReal = (q : ℝ)⁻¹ := by
     rw [ENNReal.toReal_inv, ENNReal.coe_toReal]
+  have hq' : (2 : ℝ≥0∞) ≤ q := by exact_mod_cast hq
+  have hqr' : 2 * (((q : ℝ≥0∞))⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2 := by
+    rwa [hqinv, ← div_eq_mul_inv]
+  obtain ⟨-, hr2⟩ := two_le_finrank_of_waveAdmissible_of_two_le hq' ENNReal.coe_ne_top hr0 hqr'
+    Module.finrank_pos
+  -- The time exponent `2` with a finite `r ≠ 0` is admissible only in dimension `n ≥ 4`.
+  have hq2 : (q : ℝ≥0∞) = 2 → 3 < Module.finrank ℝ E := fun h ↦ by
+    rw [show q = 2 by exact_mod_cast h] at hqr
+    simp only [NNReal.coe_ofNat, div_self (two_ne_zero (α := ℝ))] at hqr
+    exact_mod_cast three_lt_of_le_endpoint_of_ne_top (Nat.one_le_cast.2 Module.finrank_pos) hr0
+      hr hqr
   obtain ⟨C₀, h₀⟩ :=
-    φ.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow hq hqr hr
+    φ.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow_of_two_le hq
+      hqr hr
   obtain ⟨C₁, h₁⟩ := φ.exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_tsum_sq_rpow
-    (q := q) (r := r) (p₁ := p₁) (r₁' := r₁') (by exact_mod_cast hq.le) ENNReal.coe_ne_top hr
-    (by rwa [hqinv, ← div_eq_mul_inv]) (fun h ↦ absurd h (by exact_mod_cast hq.ne')) hq₁ hqr₁ hq₁2
+    (p₁ := p₁) (r₁' := r₁') hq' ENNReal.coe_ne_top hr hqr' hq2 hq₁ hqr₁ hq₁2
   simp only [hqinv] at h₁
   exact ⟨C₀ + C₁, fun m hm f g G T hG ↦
     eLpNorm_eLpNorm_waveDuhamelSolution_restrict_le_of_le
       (N := fun Y ↦ (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ _) * Y j) ^ 2) ^ (2⁻¹ : ℝ))
-      (by exact_mod_cast one_le_two.trans hq.le) (one_le_two.trans hr2) (h₀ m hm) (h₁ m hm) f g hG⟩
+      (by exact_mod_cast one_le_two.trans hq) (one_le_two.trans hr2) (h₀ m hm) (h₁ m hm) f g hG⟩
 
 /-- **The Strichartz estimate for strong solutions of the forced wave equation on `[0, T]` in
 square-sum form.** Under the hypotheses of
@@ -363,7 +376,7 @@ forcing `G` integrable on `[0, T]`, satisfies
 `‖u‖_{L^q([0, T]; L^r_x)} ≤ C ((∑ⱼ 2^{2jγ} ‖Pⱼ u(0)‖₂²)^{1/2}`
 `  + (∑ⱼ 2^{2j(γ - 1)} ‖Pⱼ u'(0)‖₂²)^{1/2}`
 `  + (∑ⱼ 2^{2j(γ + γ₁ - 1)} ‖Pⱼ G‖²_{L^{p₁}([0, T]; L^{r₁'}_x)})^{1/2})`. -/
-theorem exists_eLpNorm_eLpNorm_le_tsum_sq_rpow_of_isWaveSolutionOn_Icc (hq : 2 < q)
+theorem exists_eLpNorm_eLpNorm_le_tsum_sq_rpow_of_isWaveSolutionOn_Icc (hq : 2 ≤ q)
     (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2) (hr : r ≠ ∞)
     {p₁ q₁ r₁ r₁' : ℝ≥0∞} [p₁.HolderConjugate q₁] [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁)

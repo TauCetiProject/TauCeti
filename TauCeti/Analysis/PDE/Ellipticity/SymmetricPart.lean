@@ -98,6 +98,10 @@ lemma coefficientSymmetricPart_neg (A : Matrix n n ℝ) :
     coefficientSymmetricPart (-A) = -coefficientSymmetricPart A := by
   rw [← neg_one_smul ℝ A, coefficientSymmetricPart_smul, neg_one_smul]
 
+lemma coefficientSymmetricPart_sub (A B : Matrix n n ℝ) :
+    coefficientSymmetricPart (A - B) = coefficientSymmetricPart A - coefficientSymmetricPart B := by
+  rw [sub_eq_add_neg, coefficientSymmetricPart_add, coefficientSymmetricPart_neg, sub_eq_add_neg]
+
 lemma coefficientSymmetricPart_sum {ι : Type*} (s : Finset ι) (A : ι → Matrix n n ℝ) :
     coefficientSymmetricPart (∑ a ∈ s, A a) = ∑ a ∈ s, coefficientSymmetricPart (A a) :=
   map_sum (AddMonoidHom.mk' coefficientSymmetricPart coefficientSymmetricPart_add) A s

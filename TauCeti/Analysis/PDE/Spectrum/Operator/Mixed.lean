@@ -69,7 +69,8 @@ nonnegative, every negative number is a resolvent point, and on a domain with th
 it has compact resolvent and spectrum its mixed eigenvalues, all nonnegative. Its kernel consists
 of the values of the `u ∈ H¹_Γ(Ω)` with vanishing gradient
 (`TauCeti.PDE.mixedOperator_laplacian_apply_eq_zero_iff`, and as a subspace of `L²(Ω)`
-`TauCeti.PDE.mem_ker_mixedOperator_laplacian_iff`), so `0` is a spectral value as soon as
+`TauCeti.PDE.mem_ker_mixedOperator_laplacian_iff` and
+`TauCeti.PDE.ker_mixedOperator_laplacian_eq_map`), so `0` is a spectral value as soon as
 `H¹_Γ(Ω)` contains such a `u` with nonzero value. This happens for the mixed Laplacian `-Δ_∅` (the
 Neumann Laplacian where `H¹_∅(Ω) = H¹(Ω)`) on every nonempty bounded open set, where the constant
 `1` lies in `H¹_∅(Ω)`: `0` is the least point of its spectrum and `-Δ_∅` has no inverse
@@ -135,6 +136,7 @@ needed for `λ₁ > 0`.
   `TauCeti.PDE.isSelfAdjoint_resolvent_mixedOperator_laplacian`: the mixed Laplacian `-Δ_Γ`.
 * `TauCeti.PDE.mixedOperator_laplacian_apply_eq_zero_iff`,
   `TauCeti.PDE.mem_ker_mixedOperator_laplacian_iff`,
+  `TauCeti.PDE.ker_mixedOperator_laplacian_eq_map`,
   `TauCeti.PDE.zero_mem_spectrum_mixedOperator_laplacian_of_gradient_eq_zero` and
   `TauCeti.PDE.isLeast_spectrum_mixedOperator_laplacian_empty`: the kernel of `-Δ_Γ`, and the
   eigenvalue `0` at the bottom of the spectrum of `-Δ_∅` on a bounded set.
@@ -1074,6 +1076,20 @@ theorem mem_ker_mixedOperator_laplacian_iff (hΓ : Disjoint Γ Omega)
       rw [hgrad, inner_zero_left, inner_zero_left]
     exact ⟨⟨_, hdom⟩, rfl,
       (mixedOperator_laplacian_apply_eq_zero_iff hΓ ⟨_, hdom⟩).2 ⟨u, rfl, hgrad⟩⟩
+
+/-- **The kernel of the mixed Laplacian `-Δ_Γ`** is the image under the value map
+`H¹_Γ(Ω) → L²(Ω)` of the subspace of the `u ∈ H¹_Γ(Ω)` with vanishing weak gradient. -/
+theorem ker_mixedOperator_laplacian_eq_map (hΓ : Disjoint Γ Omega) :
+    (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
+        (1 : Matrix ι ι ℝ)) Γ).ker =
+      ((LinearMap.ker (W1p.gradientL : W1p mu Omega 2 →L[ℝ] _).toLinearMap).comap
+        (W1pVanishingOn mu Omega 2 Γ).subtype).map
+        (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := Γ)).toLinearMap := by
+  ext f
+  simp only [mem_ker_mixedOperator_laplacian_iff hΓ, Submodule.mem_map, Submodule.mem_comap,
+    LinearMap.mem_ker, ContinuousLinearMap.coe_coe, W1pVanishingOn.valueL_apply,
+    W1p.gradientL_apply, Submodule.subtype_apply]
+  exact ⟨fun ⟨u, hf, hu⟩ ↦ ⟨u, hu, hf⟩, fun ⟨u, hu, hf⟩ ↦ ⟨u, hf, hu⟩⟩
 
 /-- **A function of `H¹_Γ(Ω)` with vanishing gradient makes `0` a spectral value of `-Δ_Γ`**: if
 some `u ∈ H¹_Γ(Ω)` with nonzero value has `∇u = 0`, then its value is an eigenvector of `-Δ_Γ` for

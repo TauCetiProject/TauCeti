@@ -51,7 +51,8 @@ space side.
 
 ## Main declarations
 
-* `TemperedDistribution.compCLMOfContinuousLinearEquiv e`: the pullback `T ↦ e^* T`, with
+* `TemperedDistribution.compCLMOfContinuousLinearEquiv e`: the pullback `T ↦ e^* T`, the case
+  `TemperedDistribution.compCLM_toEquiv` of `TemperedDistribution.compCLM`, with
   `compCLMOfContinuousLinearEquiv_apply_apply`, its value on Schwartz functions
   `compCLMOfContinuousLinearEquiv_toTemperedDistributionCLM`, and functoriality
   `compCLMOfContinuousLinearEquiv_trans`, `compCLMOfContinuousLinearEquiv_refl` and
@@ -109,6 +110,14 @@ def compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) : 𝓢'(E, F) →L[ℂ] �
   compCLM F e.toEquiv
     (by rw [ContinuousLinearEquiv.coe_toEquiv]; exact e.hasTemperateGrowth)
     (by rw [ContinuousLinearEquiv.coe_toEquiv_symm]; exact e.symm.hasTemperateGrowth)
+
+omit [FiniteDimensional ℝ E] in
+/-- The pullback `TemperedDistribution.compCLM` along the equivalence underlying `e` is
+`TemperedDistribution.compCLMOfContinuousLinearEquiv e`. -/
+theorem compCLM_toEquiv (e : E ≃L[ℝ] E) (hΦ : (e.toEquiv : E → E).HasTemperateGrowth)
+    (hΨ : (e.toEquiv.symm : E → E).HasTemperateGrowth) :
+    compCLM F e.toEquiv hΦ hΨ = compCLMOfContinuousLinearEquiv F e := by
+  rw [compCLMOfContinuousLinearEquiv]
 
 /-- The pullback `e^* T` pairs a Schwartz function `f` with `T` through
 `|det e|⁻¹ T (f ∘ e⁻¹)`. -/

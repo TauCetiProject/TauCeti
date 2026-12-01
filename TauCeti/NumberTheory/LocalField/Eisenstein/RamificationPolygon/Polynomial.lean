@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.LocalField.RealAddValuation
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Algebra.Polynomial.Roots
-import TauCeti.RingTheory.Polynomial.Eisenstein.Minpoly
+import TauCeti.RingTheory.Polynomial.Eisenstein.LocalRing
 import TauCeti.RingTheory.Valuation.Orthogonality
 
 /-!

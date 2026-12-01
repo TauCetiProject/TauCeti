@@ -114,8 +114,7 @@ theorem exists_mul_dvd_sub_pow [IsHausdorff (Ideal.span {π}) A]
   have hLb (m : ℕ) : π ^ m ∣ L 1 - b (m + 1) := by simpa using hL m 1
   -- in the limit, `x = L 0 ^ p + p * L 1`
   have hlim : x - L 0 ^ p - p * L 1 = 0 := by
-    refine congrFun (eq_zero_of_forall_pow_dvd (ι := Unit) π
-      (x := fun _ ↦ x - L 0 ^ p - p * L 1) fun m _ ↦ ?_) ()
+    refine IsHausdorff.eq_zero_of_forall_pow_dvd π fun m ↦ ?_
     have h1 : π ^ m ∣ s (m + 1) ^ p - L 0 ^ p :=
       (dvd_sub_comm.mp (hLs m)).trans (sub_dvd_pow_sub_pow _ _ p)
     have h2 : π ^ m ∣ (π ^ p) ^ (m + 1) := by

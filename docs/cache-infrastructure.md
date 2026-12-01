@@ -165,9 +165,9 @@ The TauCeti commits Palomar accepts as pins are these two kinds. The channel hol
 for each one whose clean build ran and published; a tag without one (an older tag not yet
 backfilled, or one whose build failed) is still accepted, but builds from source:
 
-- `main-YYYY-MM-DD`: the head of `main` when that day's nightly run started (UTC). The tag is
-  pushed only after the clean build, its audits and the trusted publication have all passed.
-  A re-run keeps its tag; a second run on another commit the same day fails rather than move it.
+- `main-YYYY-MM-DD`: a nightly-verified, security-audited commit of `main`;
+  [toolchain-tags.md](toolchain-tags.md#which-commits-to-pin) gives the rules for when one is
+  tagged.
 - toolchain tags (`v4.36.0`, `v4.37.0-rc1`, `v4.35.0+patch1`; see
   [toolchain-tags.md](toolchain-tags.md)). Pushing one dispatches the same clean build for the
   tagged commit, which the publisher checks against the tag itself. Tags made before this existed
@@ -185,8 +185,8 @@ nightly. Find the newest snapshot with
 | `LAKE_CACHE_TRUSTED_REVISION_ENDPOINT` | `https://ec2169bdf033f56b009956d4b64ba8ef.r2.cloudflarestorage.com/tauceti-trusted-cache/revisions` |
 | `LAKE_CACHE_TRUSTED_KEY` (secret) | `<ACCESS_KEY_ID>:<SECRET>` of a token for that bucket only, passed only to `publish-trusted-cache` |
 
-The channel is dormant until those four variables and the secret are set, and no
-`main-YYYY-MM-DD` tag is pushed while it is. The shared channel's key cannot write this bucket.
+The channel is dormant until those four variables and the secret are set, and no nightly run
+is a `main-YYYY-MM-DD` candidate while it is. The shared channel's key cannot write this bucket.
 
 ## Why the upload is its own job
 

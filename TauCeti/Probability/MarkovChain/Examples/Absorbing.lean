@@ -53,12 +53,8 @@ instance (p : unitInterval) : IsMarkovKernel (absorbingChain p) :=
 
 /-- The absorbing state remains there at every time. -/
 @[simp] theorem absorbingChain_pow_true (p : unitInterval) (n : ℕ) :
-    (absorbingChain p ^ n) true = Measure.dirac true := by
-  induction n with
-  | zero => rw [pow_zero, Kernel.one_def, Kernel.id_apply]
-  | succ n ih =>
-    rw [Nat.add_comm n 1, Kernel.pow_add _ 1 n, pow_one, Kernel.comp_apply, ih,
-      Measure.dirac_bind (absorbingChain p).measurable, absorbingChain_true]
+    (absorbingChain p ^ n) true = Measure.dirac true :=
+  Kernel.pow_apply_eq_dirac_of_apply_eq_dirac (absorbingChain_true p) n
 
 /-- The probability of remaining at `false` is the geometric survival probability. -/
 @[simp] theorem absorbingChain_pow_false_false (p : unitInterval) (n : ℕ) :
