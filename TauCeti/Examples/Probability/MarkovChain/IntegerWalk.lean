@@ -92,6 +92,7 @@ example : ∑' n : ℕ, (integerWalk p ^ n) 0 {0} =
   rw [integerWalk_tsum_pow_apply_self, hpq]
 
 -- ... whose sum is `1 / √(1 - 4pq) = 1 / √(1/9) = 3`.
+omit hp in
 example : ∑' n : ℕ, (n.centralBinom : ℝ≥0∞) * ((2 / 9 : ℝ≥0) : ℝ≥0∞) ^ n = 3 := by
   have h : √(1 - 4 * ((2 / 9 : ℝ≥0) : ℝ)) = 3⁻¹ := by
     rw [Real.sqrt_eq_iff_mul_self_eq_of_pos (by norm_num)]
