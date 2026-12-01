@@ -54,6 +54,27 @@ noncomputable def opHomeomorph : classifyingSpace Cᵒᵖ ≃ₜ classifyingSpac
 
 variable {C}
 
+/-- The homeomorphism `B(Cᵒᵖ) ≃ₜ BC` is the realization of `nerve.opIso C` followed by the
+homeomorphism `SSet.toTopOpIso (nerve C)`. -/
+lemma opHomeomorph_apply (p : classifyingSpace Cᵒᵖ) :
+    opHomeomorph C p = (SSet.toTopOpIso (nerve C)).hom (SSet.toTop.map (nerve.opIso C).hom p) := by
+  rw [opHomeomorph, TopCat.homeoOfIso_apply, Iso.trans_hom, Functor.mapIso_hom,
+    ConcreteCategory.comp_apply]
+
+/-- The realization of `nerve.opIso C` carries the edge path of the opposite `f.op` of an arrow to
+the path of the opposite edge of `nerve.edgeMk f`. -/
+lemma toTop_map_opIso_hom_edge {X Y : C} (f : X ⟶ Y) (t : unitInterval) :
+    SSet.toTop.map (nerve.opIso C).hom (edge f.op t) =
+      (SSet.Edge.opEquiv (nerve.edgeMk f)).toTopPath t := by
+  rw [edge_eq_toTopPath]
+  -- `rw` cannot unfold the edge path here: its endpoints are typed as composable arrows, so the
+  -- motive is not type correct.
+  refine (congrArg _ ((nerve.edgeMk f.op).toTopPath_apply t)).trans ?_
+  rw [SSet.toTop_map_toTopObjMk, SSet.Edge.toTopPath_apply]
+  exact congrArg (SSet.toTopObjMk · _)
+    (((nerve C).opObjEquiv.eq_symm_apply.2 (nerve.opIso_hom_app_edgeMk_edge C f)).trans
+      (SSet.Edge.opEquiv_edge _).symm)
+
 /-- The homeomorphism `B(Cᵒᵖ) ≃ₜ BC` sends the point of a string `G` of composable arrows of `Cᵒᵖ`
 with barycentric coordinates `w` to the point of the reversed string of arrows of `C` with the
 reversed coordinates. -/
@@ -61,8 +82,7 @@ reversed coordinates. -/
 lemma opHomeomorph_toTopObjMk {n : ℕ} (G : (nerve Cᵒᵖ) _⦋n⦌) (w : StdSimplex ℝ (Fin (n + 1))) :
     opHomeomorph C (SSet.toTopObjMk G w) =
       SSet.toTopObjMk ((nerve C).opObjEquiv ((nerve.opIso C).hom.app _ G)) (w.map Fin.rev) := by
-  rw [opHomeomorph, TopCat.homeoOfIso_apply, Iso.trans_hom, Functor.mapIso_hom,
-    ConcreteCategory.comp_apply, SSet.toTop_map_toTopObjMk, SSet.toTopOpIso_hom_toTopObjMk]
+  rw [opHomeomorph_apply, SSet.toTop_map_toTopObjMk, SSet.toTopOpIso_hom_toTopObjMk]
 
 /-- The inverse homeomorphism `BC ≃ₜ B(Cᵒᵖ)` sends the point of a string `G` of composable arrows
 of `C` with barycentric coordinates `w` to the point of the reversed string of arrows of `Cᵒᵖ`
@@ -79,8 +99,7 @@ lemma opHomeomorph_symm_toTopObjMk {n : ℕ} (G : (nerve C) _⦋n⦌)
 /-- The homeomorphism `B(Cᵒᵖ) ≃ₜ BC` sends the vertex `[op X]` to the vertex `[X]`. -/
 @[simp]
 lemma opHomeomorph_vertex (X : C) : opHomeomorph C (vertex (op X)) = vertex X := by
-  rw [opHomeomorph, TopCat.homeoOfIso_apply, Iso.trans_hom, Functor.mapIso_hom,
-    ConcreteCategory.comp_apply]
+  rw [opHomeomorph_apply]
   refine (congrArg (SSet.toTopOpIso (nerve C)).hom (SSet.toTop_map_toTopPoint _ _)).trans ?_
   rw [nerve.opIso_hom_app_nerveEquiv_symm, SSet.toTopOpIso_hom_toTopPoint]
   exact congrArg SSet.toTopPoint ((nerve C).opObjEquiv.apply_symm_apply _)
@@ -95,17 +114,8 @@ edge path of `f` traversed backwards. -/
 @[simp]
 lemma opHomeomorph_edge {X Y : C} (f : X ⟶ Y) (t : unitInterval) :
     opHomeomorph C (edge f.op t) = (edge f).symm t := by
-  rw [edge_eq_toTopPath, edge_eq_toTopPath]
-  refine Eq.trans ?_ (SSet.toTopOpIso_hom_opEquiv_toTopPath _ (nerve.edgeMk f) t)
-  rw [opHomeomorph, TopCat.homeoOfIso_apply, Iso.trans_hom, Functor.mapIso_hom,
-    ConcreteCategory.comp_apply]
-  -- The realization of `opIso` carries the edge path of `f.op` to that of the opposite edge of `f`.
-  refine congrArg (SSet.toTopOpIso (nerve C)).hom
-    ((congrArg _ ((nerve.edgeMk f.op).toTopPath_apply t)).trans ?_)
-  rw [SSet.toTop_map_toTopObjMk, SSet.Edge.toTopPath_apply]
-  exact congrArg (SSet.toTopObjMk · _)
-    (((nerve C).opObjEquiv.eq_symm_apply.2 (nerve.opIso_hom_app_edgeMk_edge C f)).trans
-      (SSet.Edge.opEquiv_edge _).symm)
+  rw [opHomeomorph_apply, toTop_map_opIso_hom_edge, edge_eq_toTopPath]
+  exact SSet.toTopOpIso_hom_opEquiv_toTopPath _ (nerve.edgeMk f) t
 
 /-- The inverse homeomorphism `BC ≃ₜ B(Cᵒᵖ)` sends the edge path of an arrow `f` to the edge path
 of its opposite `f.op` traversed backwards. -/
@@ -121,8 +131,7 @@ variable {D : Type u} [Category.{v} D]
 space of the opposite `F.op` of a functor with the classifying space of `F`. -/
 lemma opHomeomorph_classifyingSpaceMap_op (F : C ⥤ D) (p : classifyingSpace Cᵒᵖ) :
     opHomeomorph D (F.op.classifyingSpaceMap p) = F.classifyingSpaceMap (opHomeomorph C p) := by
-  simp only [opHomeomorph, TopCat.homeoOfIso_apply, Iso.trans_hom, Functor.mapIso_hom,
-    ← ConcreteCategory.comp_apply, Category.assoc, ← SSet.toTopOpIso_hom_naturality,
-    ← SSet.toTop.map_comp_assoc, nerve.opIso_hom_naturality]
+  simp only [opHomeomorph_apply, ← ConcreteCategory.comp_apply, Category.assoc,
+    ← SSet.toTopOpIso_hom_naturality, ← SSet.toTop.map_comp_assoc, nerve.opIso_hom_naturality]
 
 end TauCeti.CategoryTheory.classifyingSpace

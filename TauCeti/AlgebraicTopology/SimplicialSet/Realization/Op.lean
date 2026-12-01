@@ -46,7 +46,10 @@ lemma map_rev_map_fin_rev {m n : SimplexCategory} (f : m ⟶ n) (w : StdSimplex 
   rw [map_map, map_map]
   congr 1
   funext i
-  exact congrArg (fun j ↦ Fin.rev (f.toOrderHom j)) (Fin.rev_rev i)
+  -- A map of the simplex category acts on vertices through its `toOrderHom`, the form in which
+  -- Mathlib states `SimplexCategory.rev_map_apply`.
+  exact (SimplexCategory.rev_map_apply f i.rev).trans
+    (congrArg (fun j ↦ (f.toOrderHom j).rev) i.rev_rev)
 
 end Convexity.StdSimplex
 
