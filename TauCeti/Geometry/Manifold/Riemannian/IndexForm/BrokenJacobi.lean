@@ -147,8 +147,8 @@ theorem brokenJacobiPiece_apply_right (i : Fin (k + 1)) (v : ∀ j, TangentSpace
     (brokenJacobiPiece hγ hτ i v).val (τ i.succ) = v i.succ := by
   simp [brokenJacobiPiece]
 
-/-- Two pieces agree wherever both are defined: distinct pieces meet only at a common
-subdivision point, where both take the prescribed node value. -/
+/-- Two pieces agree on the intersection of their subintervals `[τᵢ, τᵢ₊₁]` and `[τⱼ, τⱼ₊₁]`,
+which is empty or a single shared subdivision point. -/
 theorem brokenJacobiPiece_apply_eq {i j : Fin (k + 1)} {t : ℝ}
     (hi : t ∈ Icc (τ i.castSucc) (τ i.succ)) (hj : t ∈ Icc (τ j.castSucc) (τ j.succ))
     (v : ∀ j, TangentSpace I (γ (τ j))) :
