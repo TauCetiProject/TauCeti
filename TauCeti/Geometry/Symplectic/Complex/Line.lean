@@ -10,13 +10,13 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.Analysis.Real.Sqrt
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
+public import TauCeti.Geometry.Symplectic.Wirtinger
 
 /-!
 # The standard compatible triple on the complex line
@@ -48,6 +48,9 @@ conjugating the coordinates exchanges them.
   by `I` is the norm square.
 * `TauCeti.stdComplexSymplecticForm_apply_ofComplexModule_eq_inner`: the metric `ω(·, I ·)` of
   the standard triple is the real inner product.
+* `TauCeti.stdComplexSymplecticForm_wedgeNorm`: in real dimension two the metric area
+  `|v ∧ w|_g` of the standard triple is `|ω(v, w)|`, so the Wirtinger inequality
+  `ω(v, w) ≤ |v ∧ w|_g` is an equality exactly when `ω(v, w) ≥ 0`.
 * `TauCeti.stdComplexSymplecticForm_smul_sub_smul`: a real-linear map `v ↦ α v - β ⟪z, v⟫ z`
   scales the area form by its determinant.
 * `TauCeti.stdComplexSymplecticForm_mul_mul`: multiplication by `u` scales the area form by
@@ -177,6 +180,18 @@ theorem stdComplexSymplecticForm_apply_ofComplexModule (z : ℂ) :
 theorem stdComplexSymplecticForm_apply_ofComplexModule_eq_inner (v w : ℂ) :
     stdComplexSymplecticForm v (AlmostComplexStructure.ofComplexModule ℂ w) = ⟪v, w⟫_ℝ := by
   simp [stdComplexSymplecticForm_apply, AlmostComplexStructure.ofComplexModule_apply, Complex.inner]
+  ring
+
+/-- On the complex line the metric area `|v ∧ w|_g` of the standard compatible triple is the
+absolute value of the area form: `|v ∧ w|² = |v|² |w|² - ⟪v, w⟫² = ω(v, w)²` is Lagrange's
+identity. So the Wirtinger inequality `ω(v, w) ≤ |v ∧ w|_g` is an equality exactly when
+`ω(v, w) ≥ 0`. -/
+theorem stdComplexSymplecticForm_wedgeNorm (v w : ℂ) :
+    stdComplexSymplecticForm.wedgeNorm (AlmostComplexStructure.ofComplexModule ℂ) v w =
+      |stdComplexSymplecticForm v w| := by
+  rw [SymplecticForm.wedgeNorm_def, ← Real.sqrt_sq_eq_abs]
+  congr 1
+  simp only [stdComplexSymplecticForm_associatedBilinForm, stdComplexSymplecticForm_apply]
   ring
 
 /-- A real-linear map `v ↦ α v - β ⟪z, v⟫ z` of `ℂ` scales the area form by its determinant
