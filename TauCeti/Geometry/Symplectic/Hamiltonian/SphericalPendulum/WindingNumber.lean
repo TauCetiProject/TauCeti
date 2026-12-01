@@ -46,9 +46,9 @@ around every loop of regular values, and shows that the monodromy representation
   Transport of periods around a loop `ℓ` at `b` of winding number `k` sends `γ₂` to `γ₂ + k γ_J`
   (`TauCeti.latticeMonodromy_sphericalPendulum_period_eq_add_zsmul`) and fixes `γ_J`
   (`TauCeti.latticeMonodromy_sphericalPendulum_rotation`): in the basis `(γ_J, γ₂)` its monodromy
-  is `[[1, k], [0, 1]]`. In particular every counterclockwise loop
-  around `(1, 0)`, of winding number one, has the monodromy `[[1, 1], [0, 1]]`, whatever its shape
-  and base point. At `x₀ = (1, 1)` this holds because `ℓ` is homotopic to the `k`-th power of the
+  is `[[1, k], [0, 1]]`. In particular every counterclockwise loop around `(1, 0)`, of winding
+  number one, has the monodromy `[[1, 1], [0, 1]]`, whatever its shape and its base point off the
+  axis `j = 0`. At `x₀ = (1, 1)` this holds because `ℓ` is homotopic to the `k`-th power of the
   circle of radius one about `(1, 0)`. A regular value `b` above the axis is joined to `x₀` by a
   path of regular values above the axis, along which `γ₂` is a continuous section of the period
   lattices, so transport along it carries `γ₂(x₀)` to `γ₂(b)`
