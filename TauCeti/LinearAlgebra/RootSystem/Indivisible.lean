@@ -36,8 +36,7 @@ of one of its bases (`RootPairing.root_mem_or_neg_mem_closure_indivisible`). Ove
 ordered field this identifies the positive systems, the sets of roots on which a linear form `f`
 vanishing on no root is positive, with the bases of the indivisible subsystem: each positive
 system is the set of roots that are nonnegative integer combinations of the simple roots of some
-base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arises in this way from
-a linear form equal to `1` on its simple roots
+base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arises in this way
 (`RootPairing.exists_dual_forall_pos_iff_mem_closure_indivisible`).
 
 ## Main definitions
@@ -157,6 +156,11 @@ instance {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S] :
     P.indivisible.IsValuedIn S :=
   ⟨fun i j ↦ by simpa using P.exists_value (S := S) i j⟩
 
+@[simp]
+theorem indivisible_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S]
+    (i j : {i // P.IsIndivisible i}) : P.indivisible.pairingIn S i j = P.pairingIn S i j :=
+  (rfl)
+
 /-! ### Proportional roots -/
 
 /-- Proportional roots have the same reflection: if `α = t • β`, then the coroot of `β` is
@@ -179,12 +183,12 @@ theorem exists_isIndivisible_root_eq_two_smul {i : ι} (hi : ¬ P.IsIndivisible 
     ∃ j, P.IsIndivisible j ∧ P.root i = (2 : R) • P.root j := by
   obtain ⟨j, hj⟩ := not_isIndivisible_iff.mp hi
   refine ⟨j, fun k hk ↦ ?_, hj⟩
-  have h8 : ((P.pairingIn ℤ i k : ℤ) : R) = ((8 : ℤ) : R) := by
-    rw [← eq_intCast (algebraMap ℤ R), P.algebraMap_pairingIn, ← root_coroot_eq_pairing, hj, hk,
-      smul_smul, map_smul, LinearMap.smul_apply, root_coroot_two]
+  have h8 : algebraMap ℤ R (P.pairingIn ℤ i k) = algebraMap ℤ R 8 := by
+    rw [algebraMap_pairingIn, ← root_coroot_eq_pairing, hj, hk]
+    simp [smul_smul]
     norm_num
   have hmem := P.pairingIn_pairingIn_mem_set_of_isCrystallographic i k
-  simp [Int.cast_injective h8] at hmem
+  simp [(algebraMap ℤ R).injective_int h8] at hmem
 
 /-- In a finite crystallographic root pairing over a domain of characteristic zero, the
 indivisible subsystem is reduced. -/
@@ -197,11 +201,17 @@ instance instIsReducedIndivisible : P.indivisible.IsReduced := by
     (P.coxeterWeightIn_eq_four_iff_not_linearIndependent ℤ).mpr hij
   have hmem := P.pairingIn_pairingIn_mem_set_of_isCrystallographic i j
   simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq] at hmem
-  -- Of the seventeen possible pairs of pairings, six have product `4`; in order they are
-  -- `(4, 1)`, `(1, 4)`, `(-4, -1)`, `(-1, -4)`, `(2, 2)` and `(-2, -2)`. The first four make one
+  -- Of the seventeen possible pairs of pairings, six have product `4`. The first four make one
   -- root `±2` times the other, contradicting indivisibility.
-  rcases hmem with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
-    rw [h.1, h.2] at h4 <;> norm_num at h4
+  have h6 : P.pairingIn ℤ i j = 4 ∧ P.pairingIn ℤ j i = 1 ∨
+      P.pairingIn ℤ i j = 1 ∧ P.pairingIn ℤ j i = 4 ∨
+      P.pairingIn ℤ i j = -4 ∧ P.pairingIn ℤ j i = -1 ∨
+      P.pairingIn ℤ i j = -1 ∧ P.pairingIn ℤ j i = -4 ∨
+      P.pairingIn ℤ i j = 2 ∧ P.pairingIn ℤ j i = 2 ∨
+      P.pairingIn ℤ i j = -2 ∧ P.pairingIn ℤ j i = -2 := by
+    rcases hmem with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
+      rw [h.1, h.2] at h4 ⊢ <;> omega
+  rcases h6 with h | h | h | h | h | h
   · exact absurd ((P.pairingIn_one_four_iff ℤ j i).mp ⟨h.2, h.1⟩) (i.property j)
   · exact absurd ((P.pairingIn_one_four_iff ℤ i j).mp h) (j.property i)
   · refine absurd ((P.pairingIn_neg_one_neg_four_iff ℤ j i).mp ⟨h.2, h.1⟩) fun hi ↦
@@ -317,18 +327,26 @@ theorem pos_apply_root_of_mem_closure_indivisible {b : P.indivisible.Base} {f : 
   rintro - ⟨j, hj, rfl⟩
   exact ⟨j, hf j hj, rfl⟩
 
+omit [Finite ι] [P.IsCrystallographic] in
+variable {P} in
+/-- If a linear form `f` is positive on the simple roots of a base of the indivisible subsystem,
+then it is negative on every root that is a nonpositive integer combination of them. -/
+theorem apply_root_neg_of_neg_mem_closure_indivisible {b : P.indivisible.Base} {f : Dual K M}
+    (hf : ∀ i ∈ b.support, 0 < f (P.indivisible.root i)) {i : ι}
+    (hi : -P.root i ∈ AddSubmonoid.closure (P.indivisible.root '' b.support)) :
+    f (P.root i) < 0 := by
+  simpa using pos_apply_root_of_mem_closure_indivisible hf (i := P.reflectionPerm i i) (by simpa)
+
 variable {P} in
 /-- If a linear form `f` is positive on the simple roots of a base of the indivisible subsystem,
 then a root is positive under `f` exactly when it is a nonnegative integer combination of the
 simple roots. -/
 theorem pos_apply_root_iff_mem_closure_indivisible {b : P.indivisible.Base} {f : Dual K M}
     (hf : ∀ i ∈ b.support, 0 < f (P.indivisible.root i)) (i : ι) :
-    0 < f (P.root i) ↔ P.root i ∈ AddSubmonoid.closure (P.indivisible.root '' b.support) := by
-  refine ⟨fun h ↦ (P.root_mem_or_neg_mem_closure_indivisible b i).resolve_right fun hi ↦ ?_,
+    0 < f (P.root i) ↔ P.root i ∈ AddSubmonoid.closure (P.indivisible.root '' b.support) :=
+  ⟨fun h ↦ (P.root_mem_or_neg_mem_closure_indivisible b i).resolve_right fun hi ↦
+    (apply_root_neg_of_neg_mem_closure_indivisible hf hi).not_gt h,
     pos_apply_root_of_mem_closure_indivisible hf⟩
-  have := pos_apply_root_of_mem_closure_indivisible hf (i := P.reflectionPerm i i) (by simpa)
-  simp only [root_reflectionPerm, reflection_apply_self, map_neg, neg_pos] at this
-  exact this.not_gt h
 
 variable {P} in
 /-- A linear form that is positive on the simple roots of a base of the indivisible subsystem
@@ -337,9 +355,7 @@ theorem apply_root_ne_zero_of_forall_mem_support {b : P.indivisible.Base} {f : D
     (hf : ∀ i ∈ b.support, 0 < f (P.indivisible.root i)) (i : ι) : f (P.root i) ≠ 0 := by
   rcases P.root_mem_or_neg_mem_closure_indivisible b i with hi | hi
   · exact (pos_apply_root_of_mem_closure_indivisible hf hi).ne'
-  · have := pos_apply_root_of_mem_closure_indivisible hf (i := P.reflectionPerm i i) (by simpa)
-    simp only [root_reflectionPerm, reflection_apply_self, map_neg, neg_pos] at this
-    exact this.ne
+  · exact (apply_root_neg_of_neg_mem_closure_indivisible hf hi).ne
 
 /-- **The base of a positive system.** For a linear form `f` that vanishes on no root, there is a
 base of the indivisible subsystem whose nonnegative integer combinations contain exactly the roots
