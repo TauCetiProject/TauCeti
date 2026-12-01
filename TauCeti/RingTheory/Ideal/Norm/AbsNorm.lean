@@ -627,3 +627,10 @@ theorem absNormFiber_one : absNormFiber R 1 = {1} := by
   simp [absNorm_eq_one_iff, Subtype.ext_iff]
 
 end Ideal
+
+/-- The quotient cardinality `Submodule.cardQuot` of a submodule equals the index of its underlying
+additive subgroup. -/
+theorem Submodule.cardQuot_eq_index {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (S : Submodule R M) : S.cardQuot = S.toAddSubgroup.index := by
+  rw [Submodule.cardQuot_apply, AddSubgroup.index]
+  exact Nat.card_congr (Equiv.refl _)

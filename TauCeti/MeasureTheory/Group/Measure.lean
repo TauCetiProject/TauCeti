@@ -422,6 +422,24 @@ Apache 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/Hecke/Basic.lean`
 
 section RelIndex
 
+/-- For a measurable subgroup `K` and a measurable subgroup `H ≤ K` of finite index in `K`,
+`[K : H] · μ(H) = μ(K)` for every left-invariant measure `μ`. -/
+@[to_additive AddSubgroup.relIndex_mul_measure_of_le
+/-- For a measurable additive subgroup `K` and a measurable additive subgroup `H ≤ K` of finite
+index in `K`, `[K : H] · μ(H) = μ(K)` for every additively left-invariant measure `μ`. -/]
+theorem Subgroup.relIndex_mul_measure_of_le {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {H K : Subgroup G} (hHK : H ≤ K) (hK : MeasurableSet (K : Set G))
+    (hH : MeasurableSet (H : Set G)) [(H.subgroupOf K).FiniteIndex]
+    (μ : Measure G) [μ.IsMulLeftInvariant] :
+    (H.subgroupOf K).index * μ H = μ K := by
+  have h_emb : MeasurableEmbedding K.subtype := .subtypeVal hK
+  have : (μ.comap K.subtype).IsMulLeftInvariant := .comap _ h_emb
+  have h_index := (H.subgroupOf K).index_mul_measure (h_emb.measurable hH) (μ.comap K.subtype)
+  have h_image : K.subtype '' (H.subgroupOf K) = (H : Set G) := by
+    rw [← Subgroup.coe_map, Subgroup.subgroupOf_map_subtype, inf_eq_left.mpr hHK]
+  rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, Subgroup.coe_subtype,
+    Subtype.range_coe] at h_index
+
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
   [MeasurableSpace G] [BorelSpace G] {H K : Subgroup G}
 

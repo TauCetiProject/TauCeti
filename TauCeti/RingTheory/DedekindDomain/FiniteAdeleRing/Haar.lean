@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The normalized Haar measure on the finite adeles
@@ -359,16 +360,20 @@ theorem cardQuot_mul_measure_image_ideal (μ : Measure (FiniteAdeleRing R K))
     (hopen : IsOpen (I : Set (integralAdeles R K))) (hI : I.cardQuot ≠ 0) :
     (I.cardQuot : ℝ≥0∞) * μ (((↑) : integralAdeles R K → FiniteAdeleRing R K) ''
       (I : Set (integralAdeles R K))) = μ (integralAdeles R K) := by
+  let O : AddSubgroup (FiniteAdeleRing R K) := (integralAdeles R K).toSubring.toAddSubgroup
+  let H : AddSubgroup (FiniteAdeleRing R K) := I.toAddSubgroup.map O.subtype
+  have hHO : H ≤ O := fun _ ⟨v, _, hv⟩ ↦ hv ▸ v.property
+  have hsub : H.addSubgroupOf O = I.toAddSubgroup :=
+    AddSubgroup.comap_map_eq_self_of_injective O.subtype_injective I.toAddSubgroup
   have hemb : MeasurableEmbedding ((↑) : integralAdeles R K → FiniteAdeleRing R K) :=
     MeasurableEmbedding.subtypeVal (isOpen_integralAdeles R K).measurableSet
-  -- `Submodule.cardQuot` is defined as `I.toAddSubgroup.index`.
-  have hindex : I.toAddSubgroup.index = I.cardQuot := by
-    unfold Submodule.cardQuot
-    rfl
-  have _ : I.toAddSubgroup.FiniteIndex := ⟨hindex.symm ▸ hI⟩
-  have h := I.toAddSubgroup.index_mul_measure hopen.measurableSet
-    (μ.comap ((↑) : integralAdeles R K → FiniteAdeleRing R K))
-  rwa [hindex, hemb.comap_apply, hemb.comap_apply, Set.image_univ, Subtype.range_coe] at h
+  have hH_meas : MeasurableSet (H : Set (FiniteAdeleRing R K)) :=
+    hemb.measurableSet_image.mpr hopen.measurableSet
+  have : (H.addSubgroupOf O).FiniteIndex := ⟨by rw [hsub, ← I.cardQuot_eq_index]; exact hI⟩
+  have h := AddSubgroup.relIndex_mul_measure_of_le hHO (isOpen_integralAdeles R K).measurableSet
+    hH_meas μ
+  rw [hsub, ← I.cardQuot_eq_index] at h
+  exact h
 
 /-- **The measure of a completed ideal.** For a nonzero ideal `N` of `R` with `R ⧸ N` finite, the
 completion `NÔ` of `N` in the integral finite adeles has `#(R ⧸ N)` times smaller measure than `Ô`

@@ -12,12 +12,14 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Algebra.Group.AddChar.Quotient
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.SubmoduleZeta
 import TauCeti.NumberTheory.NumberField.CMField.AddChar
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
 
 /-!
@@ -56,7 +58,7 @@ yields the ideal-zeta bound `∫⁻ b, ‖G(b)‖ₑ db ≤ ζ_Ô(k) · μ(Ô)^|
 Adapted from `grh-lean` (`https://github.com/lsernau/grh-lean`, Apache 2.0, Copyright 2026
 Anthropic PBC), `grh/src/Lib/SiegelWeil/Mass.lean` (`New.gauss_sum_sq_le`,
 `New.lintegral_gauss_sum_le_idealZeta`), generalized here to arbitrary `[Fintype ι]`, arbitrary
-translation-invariant sigma-finite measures `μ` finite on compacts, conductor ideals for arbitrary
+translation-invariant measures `μ` finite on compacts, conductor ideals for arbitrary
 number fields and arbitrary finite adeles `b`, and without requiring `ζ_Ô(k) ≤ 2`.
 -/
 
@@ -86,6 +88,7 @@ def finiteAdeleConductor (b : 𝔸ᶠ[K]) : Ideal (integralAdeles (𝓞 K) K) :=
 variable {K}
 
 /-- Membership in `finiteAdeleConductor K b`. -/
+@[simp]
 theorem mem_finiteAdeleConductor_iff {b : 𝔸ᶠ[K]} {v : integralAdeles (𝓞 K) K} :
     v ∈ finiteAdeleConductor K b ↔
       ∀ r : integralAdeles (𝓞 K) K,
@@ -149,7 +152,6 @@ theorem finiteAdeleConductor_eq_top_iff {b : selfAdjoint 𝔸ᶠ[E]} :
 variable {E} in
 /-- Since `b` is self-adjoint and `ψ_f` is star-invariant, `finiteAdeleConductor E (b : 𝔸ᶠ[E])` is
 stable under `star`. -/
-@[simp]
 theorem star_mem_finiteAdeleConductor_iff {b : selfAdjoint 𝔸ᶠ[E]} {v : integralAdeles (𝓞 E) E} :
     star v ∈ finiteAdeleConductor E (b : 𝔸ᶠ[E]) ↔ v ∈ finiteAdeleConductor E (b : 𝔸ᶠ[E]) := by
   simp only [mem_finiteAdeleConductor_iff]
@@ -238,7 +240,7 @@ private theorem weyl_phase_identity (b : selfAdjoint 𝔸ᶠ[E]) (d x : 𝔸ᶠ[
   have htwo : (2 : E)⁻¹ + (2 : E)⁻¹ = 1 := by ring
   rw [htwo, one_smul, AddChar.map_add_eq_mul]
 
-private theorem integrable_weyl_phase (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ]
+private theorem integrable_weyl_phase (μ : Measure 𝔸ᶠ[E])
     [IsFiniteMeasureOnCompacts μ] (b : selfAdjoint 𝔸ᶠ[E]) :
     Integrable (Function.uncurry fun x d : 𝔸ᶠ[E] ↦
       adelicGaussPhase b d *
@@ -257,7 +259,7 @@ private theorem integrable_weyl_phase (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ]
   exact (h1.mul h2).continuousOn.integrableOn_compact
     (isCompact_integralAdeles.prod isCompact_integralAdeles)
 
-private theorem norm_adelicGaussSumOne_sq_eq (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ]
+private theorem norm_adelicGaussSumOne_sq_eq (μ : Measure 𝔸ᶠ[E])
     [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ] (b : selfAdjoint 𝔸ᶠ[E]) :
     (‖adelicGaussSumOne μ b‖ ^ 2 : ℂ) =
       ∫ d in (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]),
@@ -326,7 +328,7 @@ private theorem setIntegral_addChar_mul_eq_indicator (μ : Measure 𝔸ᶠ[E])
   · simp [Set.indicator_of_notMem h, Set.indicator_of_notMem (mt hmem.mp h)]
 
 private theorem norm_adelicGaussSumOne_sq_le_mul (μ : Measure 𝔸ᶠ[E])
-    [SigmaFinite μ] [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+    [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
     (b : selfAdjoint 𝔸ᶠ[E]) :
     ‖adelicGaussSumOne μ b‖ ^ 2 ≤
       (μ (Subtype.val '' (finiteAdeleConductor E (b : 𝔸ᶠ[E]) :
@@ -366,7 +368,7 @@ private theorem norm_adelicGaussSumOne_sq_le_mul (μ : Measure 𝔸ᶠ[E])
           Set.inter_eq_left.mpr hS_sub, setIntegral_const, smul_eq_mul, Measure.real_def]
 
 private theorem cardQuot_mul_norm_adelicGaussSumOne_sq_le (μ : Measure 𝔸ᶠ[E])
-    [SigmaFinite μ] [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+    [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
     (b : selfAdjoint 𝔸ᶠ[E]) :
     ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) * ‖adelicGaussSumOne μ b‖ ^ 2 ≤
       (μ (integralAdeles (𝓞 E) E)).toReal ^ 2 := by
@@ -391,9 +393,9 @@ private theorem cardQuot_mul_norm_adelicGaussSumOne_sq_le (μ : Measure 𝔸ᶠ[
 
 /-- **Weyl differencing bound for adelic Gauss sums**:
 `[Ô : I(b)]^|ι| · ‖G(b)‖² ≤ μ(Ô)^{2|ι|}` for every self-adjoint finite adele `b`, shift `Γ`,
-and translation-invariant sigma-finite measure `μ` finite on compacts. -/
+and translation-invariant measure `μ` finite on compacts. -/
 theorem _root_.MeasureTheory.Measure.cardQuot_pow_mul_norm_adelicGaussSum_sq_le {ι : Type*}
-    [Fintype ι] (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ] [μ.IsAddLeftInvariant]
+    [Fintype ι] (μ : Measure 𝔸ᶠ[E]) [μ.IsAddLeftInvariant]
     [IsFiniteMeasureOnCompacts μ] (b : selfAdjoint 𝔸ᶠ[E]) (Γ : 𝔸ᶠ[E]) :
     ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) ^ Fintype.card ι *
         ‖adelicGaussSum E ι μ b Γ‖ ^ 2 ≤
@@ -428,19 +430,23 @@ private def freqChar (b : selfAdjoint 𝔸ᶠ[E]) : AddChar (integralAdeles (�
     (((finiteAdeleAddChar E).mulShift (b : 𝔸ᶠ[E])).compAddMonoidHom
       (integralAdeles (𝓞 E) E).toSubring.toAddSubgroup.subtype)
 
+@[simp]
+private theorem freqChar_apply (b : selfAdjoint 𝔸ᶠ[E]) (v : integralAdeles (𝓞 E) E) :
+    freqChar b v = (finiteAdeleAddChar E ((b : 𝔸ᶠ[E]) * (v : 𝔸ᶠ[E])) : ℂ) := rfl
+
 private theorem freqChar_zero : freqChar (0 : selfAdjoint 𝔸ᶠ[E]) = 0 := by
-  ext v; simp [freqChar]
+  ext v; simp
 
 private theorem freqChar_add (b₁ b₂ : selfAdjoint 𝔸ᶠ[E]) :
     freqChar (b₁ + b₂) = freqChar b₁ + freqChar b₂ := by
   ext v
-  simp [freqChar, add_mul, AddChar.map_add_eq_mul]
+  simp [add_mul, AddChar.map_add_eq_mul]
 
 private theorem freqChar_apply_eq_one {I : Ideal (integralAdeles (𝓞 E) E)}
     (b : freqSubgroup E I) {v : integralAdeles (𝓞 E) E} (hv : v ∈ I.toAddSubgroup) :
     freqChar b.val v = 1 := by
   have h1 := (mem_finiteAdeleConductor_iff.mp ((mem_freqSubgroup_iff.mp b.property) hv)) 1
-  change ((finiteAdeleAddChar E ((b.val : 𝔸ᶠ[E]) * (v : 𝔸ᶠ[E]))) : ℂ) = 1
+  rw [freqChar_apply]
   simpa [mul_one] using congrArg ((↑) : Circle → ℂ) h1
 
 private def freqSubgroupHom (I : Ideal (integralAdeles (𝓞 E) E)) :
@@ -464,9 +470,9 @@ private theorem freqSubgroupHom_ker (I : Ideal (integralAdeles (𝓞 E) E)) :
     mem_selfAdjointFiniteAdeleDual_iff]
   constructor
   · intro h u hu
-    exact Subtype.ext (h ⟨u, hu⟩)
+    exact Subtype.ext (by simpa [freqChar_apply] using h ⟨u, hu⟩)
   · intro h v
-    change ((finiteAdeleAddChar E ((b : 𝔸ᶠ[E]) * (v : 𝔸ᶠ[E]))) : ℂ) = 1
+    rw [freqChar_apply]
     exact congrArg ((↑) : Circle → ℂ) (h v.val v.property)
 
 private theorem selfAdjointFiniteAdeleHaar_freqSubgroup_le
@@ -475,12 +481,8 @@ private theorem selfAdjointFiniteAdeleHaar_freqSubgroup_le
       (I.cardQuot : ℝ≥0∞) := by
   have hdual_le : selfAdjointFiniteAdeleDual E ≤ freqSubgroup E I := fun b hb ↦
     mem_freqSubgroup_iff.mpr ((finiteAdeleConductor_eq_top_iff.mpr hb).symm ▸ le_top)
-  -- `Submodule.cardQuot` is defined as `I.toAddSubgroup.index`.
-  have hindex : I.toAddSubgroup.index = I.cardQuot := by
-    unfold Submodule.cardQuot
-    rfl
   have hfin_quot : Finite (integralAdeles (𝓞 E) E ⧸ I.toAddSubgroup) :=
-    Nat.finite_of_card_ne_zero (by rw [← AddSubgroup.index, hindex]; exact hI)
+    Nat.finite_of_card_ne_zero (by rw [← AddSubgroup.index, ← I.cardQuot_eq_index]; exact hI)
   let _ : Fintype (integralAdeles (𝓞 E) E ⧸ I.toAddSubgroup) := Fintype.ofFinite _
   let φ := freqSubgroupHom (E := E) I
   have hker : φ.ker = (selfAdjointFiniteAdeleDual E).addSubgroupOf (freqSubgroup E I) :=
@@ -493,32 +495,20 @@ private theorem selfAdjointFiniteAdeleHaar_freqSubgroup_le
     have hcard_cod : Nat.card (AddChar (integralAdeles (𝓞 E) E ⧸ I.toAddSubgroup) ℂ) =
         I.cardQuot := by
       rw [Nat.card_eq_fintype_card, AddChar.card_eq, ← Nat.card_eq_fintype_card,
-        ← AddSubgroup.index, hindex]
+        ← AddSubgroup.index, ← I.cardQuot_eq_index]
     exact hle.trans_eq hcard_cod
   have : ((selfAdjointFiniteAdeleDual E).addSubgroupOf (freqSubgroup E I)).FiniteIndex :=
     hker ▸ ‹φ.ker.FiniteIndex›
   have hopen_F : IsOpen (freqSubgroup E I : Set (selfAdjoint 𝔸ᶠ[E])) :=
     AddSubgroup.isOpen_mono hdual_le (isOpen_selfAdjointFiniteAdeleDual E)
-  let j : freqSubgroup E I →+ selfAdjoint 𝔸ᶠ[E] := (freqSubgroup E I).subtype
-  have h_emb : MeasurableEmbedding j := .subtypeVal hopen_F.measurableSet
-  have : ((selfAdjointFiniteAdeleHaar E).comap j).IsAddLeftInvariant := .comap _ h_emb
-  have hidx := ((selfAdjointFiniteAdeleDual E).addSubgroupOf (freqSubgroup E I)).index_mul_measure
-    (h_emb.measurable (isOpen_selfAdjointFiniteAdeleDual E).measurableSet)
-    ((selfAdjointFiniteAdeleHaar E).comap j)
-  have himg : j '' (((selfAdjointFiniteAdeleDual E).addSubgroupOf (freqSubgroup E I) :
-        AddSubgroup (freqSubgroup E I)) : Set (freqSubgroup E I)) =
-      (selfAdjointFiniteAdeleDual E : Set (selfAdjoint 𝔸ᶠ[E])) := by
-    ext x
-    simp only [Set.mem_image, SetLike.mem_coe, AddSubgroup.mem_addSubgroupOf, j,
-      AddSubgroup.coe_subtype]
-    exact ⟨fun ⟨⟨_, _⟩, hx, hEq⟩ ↦ hEq ▸ hx, fun hx ↦ ⟨⟨x, hdual_le hx⟩, hx, rfl⟩⟩
-  rw [h_emb.comap_apply, h_emb.comap_apply, himg, Set.image_univ, AddSubgroup.coe_subtype,
-    Subtype.range_coe, selfAdjointFiniteAdeleHaar_selfAdjointFiniteAdeleDual, mul_one] at hidx
+  have hidx := AddSubgroup.relIndex_mul_measure_of_le hdual_le hopen_F.measurableSet
+    (isOpen_selfAdjointFiniteAdeleDual E).measurableSet (selfAdjointFiniteAdeleHaar E)
+  rw [selfAdjointFiniteAdeleHaar_selfAdjointFiniteAdeleDual, mul_one] at hidx
   rw [← hidx]
   exact_mod_cast hcard_le
 
 private theorem cardQuot_pow_mul_enorm_adelicGaussSum_le {ι : Type*} [Fintype ι]
-    (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ] [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+    (μ : Measure 𝔸ᶠ[E]) [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
     (b : selfAdjoint 𝔸ᶠ[E]) (Γ : 𝔸ᶠ[E]) {k : ℕ} (hk : 2 * (k + 1) ≤ Fintype.card ι) :
     ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ≥0∞) ^ (k + 1) *
         ‖adelicGaussSum E ι μ b Γ‖ₑ ≤
@@ -546,7 +536,7 @@ private theorem cardQuot_pow_mul_enorm_adelicGaussSum_le {ι : Type*} [Fintype �
 /-- **Ideal-zeta bound for adelic Gauss sums**: whenever `2 * (k + 1) ≤ Fintype.card ι`,
 `∫⁻ b : selfAdjoint 𝔸ᶠ[E], ‖G(b)‖ₑ ∂(selfAdjointFiniteAdeleHaar E) ≤ ζ_Ô(k) · μ(Ô)^|ι|`. -/
 theorem _root_.MeasureTheory.Measure.lintegral_enorm_adelicGaussSum_le_submoduleZeta {ι : Type*}
-    [Fintype ι] (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ] [μ.IsAddLeftInvariant]
+    [Fintype ι] (μ : Measure 𝔸ᶠ[E]) [μ.IsAddLeftInvariant]
     [IsFiniteMeasureOnCompacts μ] (Γ : 𝔸ᶠ[E]) {k : ℕ} (hk : 2 * (k + 1) ≤ Fintype.card ι) :
     ∫⁻ b : selfAdjoint 𝔸ᶠ[E], ‖adelicGaussSum E ι μ b Γ‖ₑ ∂(selfAdjointFiniteAdeleHaar E) ≤
       Module.submoduleZeta (integralAdeles (𝓞 E) E) (integralAdeles (𝓞 E) E) k *
@@ -558,9 +548,8 @@ theorem _root_.MeasureTheory.Measure.lintegral_enorm_adelicGaussSum_le_submodule
         have h := μ.norm_adelicGaussSum_eq_pow (ι := ι) b Γ
         have h1 : adelicGaussSumOne μ b = 0 := by
           rw [adelicGaussSumOne, Measure.restrict_eq_zero.mpr hμ0, integral_zero_measure]
-        rw [show (∫ x in (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]),
-            (finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star x * x))) : ℂ) ∂μ) = 0 from h1,
-          norm_zero, zero_pow (by omega : Fintype.card ι ≠ 0)] at h
+        simp only [adelicGaussSumOne, adelicGaussPhase] at h1
+        rw [h1, norm_zero, zero_pow (by omega : Fintype.card ι ≠ 0)] at h
         exact norm_eq_zero.mp h
       simp [hzero]
     · rw [hzeta, ENNReal.top_mul (pow_ne_zero _ hμ0)]
