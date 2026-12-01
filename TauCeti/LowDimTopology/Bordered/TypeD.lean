@@ -66,6 +66,11 @@ on matrices entrywise.
   from a generator satisfying `p` to one that does not. This is how a box tensor product over the
   idempotents is cut out of the one over the ground ring. Between such generators its iterates are
   those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`).
+* **Relabelling.** The generators can be relabelled along an equivalence
+  (`TauCeti.TypeDStructure.reindex`); relabelling matrices along the same equivalences preserves
+  morphisms (`TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`), the identity morphism
+  (`TauCeti.TypeDStructure.idMorphism_reindex`) and the differential of morphisms
+  (`TauCeti.TypeDStructure.morphismDifferential_reindex`).
 * **Iterates of `δ¹`.** The coefficient of `z` in `δᵏ x` is the sum over the paths
   `x = r 0, …, r k = z` of `coeff (r 0) (r 1) ⊗ ⋯ ⊗ coeff (r (k-1)) (r k)` in the `k`-th tensor
   power of `A` over `R` (`TauCeti.TypeDStructure.iteratedCoeff`), with `δ⁰` the identity, `δ¹` the
@@ -135,6 +140,9 @@ one and so does not apply to an ungraded differential algebra.
   unbounded.
 * `TauCeti.TypeDStructure.iteratedCoeff_reindex`, `TauCeti.TypeDStructure.isBounded_reindex_iff`:
   relabelling the generators relabels the iterates and preserves boundedness.
+* `TauCeti.TypeDStructure.reindex_mem_morphisms_reindex_iff`,
+  `TauCeti.TypeDStructure.morphismDifferential_reindex`: relabelling the generators relabels the
+  morphisms and their differential.
 
 ## References
 
@@ -538,6 +546,36 @@ theorem reindex_idem (x : X') : (N.reindex e).idem x = N.idem (e.symm x) :=
 @[simp]
 theorem reindex_coeff (x y : X') : (N.reindex e).coeff x y = N.coeff (e.symm x) (e.symm y) :=
   (rfl)
+
+/-- The coefficient matrix of the relabelled structure is the relabelled coefficient matrix. -/
+private theorem coeff_reindex : (N.reindex e).coeff = Matrix.reindex e e N.coeff :=
+  (rfl)
+
+/-- The identity morphism of the relabelled structure is the relabelled identity morphism. -/
+theorem idMorphism_reindex [DecidableEq X] [DecidableEq X'] :
+    (N.reindex e).idMorphism = Matrix.reindex e e N.idMorphism := by
+  ext x y
+  simp only [idMorphism_apply, reindex_idem, Matrix.reindex_apply, Matrix.submatrix_apply,
+    e.symm.injective.eq_iff]
+
+variable {N} {Z Z' : Type*} [Fintype Z] [Fintype Z'] {N₁ : TypeDStructure d ι Z}
+
+/-- **Relabelling morphisms.** A matrix `F` is a morphism from `N` to `N₁` exactly when its
+relabelling along `e` and `e₁` is a morphism between the relabelled structures. -/
+theorem reindex_mem_morphisms_reindex_iff (e₁ : Z ≃ Z') {F : Matrix X Z A} :
+    Matrix.reindex e e₁ F ∈ morphisms (N.reindex e) (N₁.reindex e₁) ↔ F ∈ morphisms N N₁ := by
+  simp only [mem_morphisms_iff, Matrix.reindex_apply, Matrix.submatrix_apply, reindex_idem]
+  exact ⟨fun h x z => by simpa using h (e x) (e₁ z), fun h x z => h (e.symm x) (e₁.symm z)⟩
+
+variable (N₁) in
+/-- **Relabelling commutes with the differential of morphisms**: the differential of the
+relabelling of `F` is the relabelling of `∂F`, since relabelling the generators is compatible with
+the matrix products in `∂F = d F + F * δ₁ + δ * F`. -/
+theorem morphismDifferential_reindex (e₁ : Z ≃ Z') (F : Matrix X Z A) :
+    morphismDifferential (N.reindex e) (N₁.reindex e₁) (Matrix.reindex e e₁ F) =
+      Matrix.reindex e e₁ (morphismDifferential N N₁ F) := by
+  simp only [morphismDifferential_apply, coeff_reindex, Matrix.reindex_apply,
+    Matrix.submatrix_mul_equiv, ← Matrix.submatrix_map, Matrix.submatrix_add, Pi.add_apply]
 
 end Reindex
 
