@@ -51,10 +51,12 @@ operators `Op(T(z)) : H^s → H^{s + N}` are bounded uniformly in `z ∈ Λ`
 These identities only involve `P` near the support of `ψ`: the Laplace-type hypothesis is needed
 only on `U`, while the coefficients must be smooth on all of `ℝⁿ`. So they apply to the reading of
 an operator of Laplace type on a manifold in each chart of a finite atlas, with its coefficients
-extended smoothly to `ℝⁿ` and `φ` running over a partition of unity subordinate to the atlas. The
-intended use, not made here, is to sum them over such an atlas into a right parametrix of the
-operator minus `z` with a remainder bounded uniformly in `z`, the input to the comparison of the
-resolvent with the parametrix in Seeley's construction of the complex powers.
+extended smoothly to `ℝⁿ` and `φ` running over a partition of unity subordinate to the atlas.
+Summed over such an atlas, they give a right parametrix of the operator minus `z` with a remainder
+bounded uniformly in `z`, the input to the comparison of the resolvent with the parametrix in
+Seeley's construction of the complex powers: one chart is
+`TauCeti.exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add` and the sum over a finite
+atlas is `TauCeti.exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add`.
 
 ## Main results
 
