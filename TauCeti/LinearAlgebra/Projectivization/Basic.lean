@@ -28,7 +28,8 @@ whatever the proofs that they are nonzero (`Projectivization.mk_eq_mk_of_eq`).
 
 A linear map `G : V →ₗ[K] W` induces the map `Projectivization.linearProjection G`, sending
 `[v]` to `[G v]` on the set `Projectivization.linearProjectionDomain G` of points where `G` does
-not vanish (`Projectivization.linearProjection_mk`).
+not vanish (`Projectivization.linearProjection_mk`); for injective `G` it is the map
+`Projectivization.map G` (`Projectivization.linearProjection_eq_map`).
 
 The projectivization of a vector space has at most one point exactly when the space has dimension
 at most one, as for `Projectivization K (Fin 1 → K)`
@@ -187,6 +188,14 @@ theorem linearProjection_mk [Nonempty (Projectivization K W)] (G : V →ₗ[K] W
   have h' : G (mk K v hv).rep ≠ 0 := by simpa [← ha, Units.smul_def] using h
   simp only [linearProjection, h', ↓reduceDIte]
   exact (mk_eq_mk_iff K _ _ _ _).2 ⟨a, by simp [← ha, Units.smul_def]⟩
+
+/-- For an injective linear map `G`, which vanishes nowhere off `0`, the map
+`Projectivization.linearProjection G` is the map `Projectivization.map G` induced by `G`. -/
+theorem linearProjection_eq_map [Nonempty (Projectivization K W)] (G : V →ₗ[K] W)
+    (hG : Function.Injective G) : linearProjection G = map G hG := by
+  funext x
+  induction x using ind with
+  | h v hv => rw [linearProjection_mk G hv ((map_ne_zero_iff G hG).2 hv), map_mk]
 
 end LinearProjection
 
