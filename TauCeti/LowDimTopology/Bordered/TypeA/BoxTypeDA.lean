@@ -119,6 +119,15 @@ theorem blockMatrix_apply_of_le {n : ℕ} (a : Fin n → A) {x x' : Fin (n + 1)}
       P.coeff ((x' : ℕ) - x) (fun l => a ⟨x + l, by have := x'.isLt; have := l.isLt; omega⟩) :=
   dite_eq_left h
 
+/-- The entries of the block matrix to `y'` lie in the summand of the idempotent of `y'` on the
+right. -/
+theorem blockMatrix_apply_mul_idem {n : ℕ} (a : Fin n → A) (x x' : Fin (n + 1)) (y y' : Y) :
+    P.blockMatrix a x x' y y' * ιB (P.idem y') = P.blockMatrix a x x' y y' := by
+  rw [blockMatrix_apply]
+  split_ifs
+  · exact P.coeff_mul_idem _ _ _ _
+  · rw [Matrix.zero_apply, zero_mul]
+
 /-- Changing an input outside the block from `x` to `x'` does not change the entry. -/
 private theorem blockMatrix_update_of_not_le_lt {n : ℕ} (a : Fin n → A) {i : Fin n} (u : A)
     {x x' : Fin (n + 1)} (h : ¬ ((x : ℕ) ≤ i ∧ (i : ℕ) < x')) :

@@ -28,6 +28,10 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   the action of `g.right` and conjugation by `g.left`.
 * `SemidirectProduct.inr_mul_inl`: moving the acting group past the normal factor applies the
   action.
+* `SemidirectProduct.inr_mul_inl_pow`: when `a` fixes `t`, powers of `inr a * inl t` are computed
+  coordinatewise; `SemidirectProduct.inr_mul_inl_pow_of_pow_eq_one`: if moreover `t ^ n = 1`, the
+  `n`-th power is `inr (a ^ n)`.
+* `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.mul_inl_mul_inv_of_comm`: when the normal factor is commutative, conjugating
   a translation applies the action of the acting component.
 * `SemidirectProduct.instFinite`, `SemidirectProduct.instFintype`: a semidirect product of finite
@@ -46,6 +50,9 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   image of the acting group exactly when it is fixed by the action.
 * `SemidirectProduct.mulEquivKerRightHom`: `SemidirectProduct.inl` is an isomorphism from the
   normal factor onto the kernel of the projection to the acting group.
+* `SemidirectProduct.card_ker_rightHom`: that kernel has the cardinality of the normal factor.
+* `SemidirectProduct.isComplement'_ker_rightHom_of_card_eq`: for finite factors of coprime orders,
+  a subgroup of the order of the acting group complements that kernel.
 * `SemidirectProduct.coprime_card_index_ker_rightHom`: if the two factors have coprime orders, that
   kernel has order coprime to its index.
 * `SemidirectProduct.isSolvable_ker_rightHom` and
@@ -112,6 +119,28 @@ with `inr g` moved to the right. -/
 theorem inr_mul_inl {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (g : Q) (n : N) :
     (inr g * inl n : N ⋊[φ] Q) = inl (φ g n) * inr g := by
   rw [inl_aut, map_inv, inv_mul_cancel_right]
+
+/-- When `a` fixes `t`, the elements `inr a` and `inl t` commute, so the powers of their product
+are computed coordinatewise: `(inr a * inl t) ^ n = inr (a ^ n) * inl (t ^ n)`. -/
+theorem inr_mul_inl_pow {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {a : Q} {t : N}
+    (ht : φ a t = t) (n : ℕ) : (inr a * inl t : N ⋊[φ] Q) ^ n = inr (a ^ n) * inl (t ^ n) := by
+  have hc : Commute (inr a : N ⋊[φ] Q) (inl t) := by
+    ext <;> simp [ht]
+  rw [hc.mul_pow, map_pow, map_pow]
+
+/-- When `a` fixes `t` and `t ^ n = 1`, the `n`-th power of `inr a * inl t` is `inr (a ^ n)`. -/
+theorem inr_mul_inl_pow_of_pow_eq_one {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    {a : Q} {t : N} (ht : φ a t = t) {n : ℕ} (htn : t ^ n = 1) :
+    (inr a * inl t : N ⋊[φ] Q) ^ n = inr (a ^ n) := by
+  rw [inr_mul_inl_pow ht, htn, map_one, mul_one]
+
+/-- An element `g` commutes with `inr a` exactly when `a` fixes the normal coordinate of `g` and
+commutes with its acting coordinate. -/
+theorem commute_inr_iff {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {g : N ⋊[φ] Q}
+    {a : Q} : Commute g (inr a) ↔ φ a g.left = g.left ∧ Commute g.right a := by
+  simp only [Commute, SemiconjBy, SemidirectProduct.ext_iff, mul_left, mul_right, left_inr,
+    right_inr, map_one, mul_one, one_mul]
+  exact and_congr_left' eq_comm
 
 /-- When the normal factor is commutative, conjugating `inl n` by `x` applies the action of the
 acting component of `x` to `n`: `x * inl n * x⁻¹ = inl (φ x.right n)`. -/
@@ -246,6 +275,21 @@ theorem mulEquivKerRightHom_symm_apply {N Q : Type*} [Group N] [Group Q] {φ : Q
   ext
   · simp
   · simpa using MonoidHom.mem_ker.mp x.property
+
+/-- The kernel of the projection to the acting group has the cardinality of the normal factor. -/
+theorem card_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} :
+    Nat.card (rightHom : N ⋊[φ] Q →* Q).ker = Nat.card N :=
+  (Nat.card_congr (mulEquivKerRightHom (φ := φ)).toEquiv).symm
+
+/-- In a semidirect product of finite groups of coprime orders, every subgroup of the order of the
+acting group is a complement of the kernel of the projection to the acting group. -/
+theorem isComplement'_ker_rightHom_of_card_eq {N Q : Type*} [Group N] [Group Q]
+    {φ : Q →* MulAut N} [Finite N] [Finite Q] {L : Subgroup (N ⋊[φ] Q)}
+    (hL : Nat.card L = Nat.card Q) (hcop : Nat.Coprime (Nat.card N) (Nat.card Q)) :
+    (rightHom : N ⋊[φ] Q →* Q).ker.IsComplement' L := by
+  apply Subgroup.isComplement'_of_coprime
+  · rw [card_ker_rightHom, hL, card]
+  · rwa [card_ker_rightHom, hL]
 
 /-- If the orders of the acting group and the normal factor are coprime, the kernel of
 `SemidirectProduct.rightHom`, the image of the normal factor, has order coprime to its index. -/
