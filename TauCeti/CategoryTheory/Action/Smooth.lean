@@ -50,7 +50,7 @@ theorem isSmooth_iff (X : Action (Type u) G) :
   Iff.rfl
 
 /-- For compact `G`, orbits in a smooth `G`-set are finite. -/
-theorem isSmooth.finite_orbit [SeparatelyContinuousMul G] [CompactSpace G]
+theorem isSmooth.finite_orbit [ContinuousConstSMul G G] [CompactSpace G]
     {X : Action (Type u) G} (hX : isSmooth G X) (x : X.V) : Finite (MulAction.orbit G x) :=
   Set.finite_coe_iff.mp (MulAction.finite_orbit_of_isOpen_stabilizer (hX x))
 

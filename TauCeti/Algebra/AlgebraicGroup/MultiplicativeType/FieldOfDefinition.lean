@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.GaloisModule
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.Topology.Algebra.OpenSubgroup
-import TauCeti.FieldTheory.Galois.ContinuousAction
 import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Galois.FixedField
 

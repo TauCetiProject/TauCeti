@@ -15,7 +15,7 @@ In a normal extension `Ω/K`, a separable intermediate field has an open fixing 
 exactly when it is finite over `K`, and its degree is the index of that subgroup. Hence the
 finite intermediate fields of a separable `L/K` inside `Ω` correspond, reversing inclusion,
 to the open subgroups of `Gal(Ω/K)` containing `L.fixingSubgroup`, and in particular when `Ω/K`
-is Galois (`IntermediateField.finiteIntermediateFieldEquivOpenSubgroup`) all finite intermediate
+is Galois (`TauCeti.finiteIntermediateFieldEquivOpenSubgroup`) all finite intermediate
 fields correspond to all open subgroups of `Gal(Ω/K)`.
 
 The inverse takes the separable part of the fixed field. This is essential over an imperfect
@@ -121,9 +121,15 @@ theorem finiteSubextensionEquivOpenSubgroup_symm_apply
 
 end Subextension
 
+end IntermediateField
+
+namespace TauCeti
+
 section Galois
 
-variable [Algebra.IsSeparable K Ω]
+open IntermediateField
+
+variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [Normal K Ω] [Algebra.IsSeparable K Ω]
 
 /-- Finite intermediate fields of a separable normal extension `Ω / K` correspond, reversing
 inclusion, to the open subgroups of `Gal(Ω/K)`. -/
@@ -168,4 +174,4 @@ theorem finiteIntermediateFieldEquivOpenSubgroup_symm_apply (U : OpenSubgroup Ga
 
 end Galois
 
-end IntermediateField
+end TauCeti

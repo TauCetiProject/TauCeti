@@ -23,10 +23,9 @@ field containing it, such as a fraction field.
 
 A space acting faithfully with locally constant orbit maps is totally separated
 (`TauCeti.totallySeparatedSpace_of_isLocallyConstant_smul`). Maps into a compact space acting
-faithfully with locally constant orbit maps are continuous when they intertwine along an injection
-with an action whose orbit maps at points in the image are locally constant
-(`TauCeti.continuous_of_isLocallyConstant_smul`), and maps between compact spaces acting faithfully
-with locally constant orbit maps that intertwine the actions are closed embeddings
+faithfully with locally constant orbit maps are continuous when the pulled-back orbit maps are
+locally constant (`TauCeti.continuous_of_isLocallyConstant_smul`), and maps between compact spaces
+acting faithfully with locally constant orbit maps that intertwine the actions are closed embeddings
 (`TauCeti.isClosedEmbedding_of_smul_eq_smul`).
 
 ## Main results
@@ -114,24 +113,19 @@ theorem totallySeparatedSpace_of_isLocallyConstant_smul {G X : Type*}
   exact ⟨(fun g : G ↦ g • x) ⁻¹' {g₁ • x}, (hG x).isClopen_fiber (g₁ • x), rfl, hx.symm⟩
 
 /-- A map into a compact space acting faithfully with locally constant orbit maps is continuous
-if it intertwines along an injection `j` with an action whose orbit maps at points in the image of
-`j` are locally constant. -/
-theorem continuous_of_isLocallyConstant_smul {G G' X Y : Type*}
+whenever the pulled-back orbit maps `g ↦ φ g • x` are locally constant. -/
+theorem continuous_of_isLocallyConstant_smul {G G' X : Type*}
     [TopologicalSpace G] [CompactSpace G] [SMul G X] [FaithfulSMul G X]
     (hG : ∀ x : X, IsLocallyConstant fun g : G ↦ g • x)
-    [TopologicalSpace G'] [SMul G' Y] {j : X → Y} (hj : Function.Injective j)
-    {φ : G' → G} (hφ : ∀ (g : G') (x : X), j (φ g • x) = g • j x)
-    (hG' : ∀ x : X, IsLocallyConstant fun g : G' ↦ g • j x) :
+    [TopologicalSpace G'] {φ : G' → G}
+    (hφ : ∀ x : X, IsLocallyConstant fun g : G' ↦ φ g • x) :
     Continuous φ := by
   -- Equip `X` with the discrete topology so `G` embeds as a closed subset of `X → X`.
   let _ : TopologicalSpace X := ⊥
   have : DiscreteTopology X := ⟨rfl⟩
   have h_emb : Topology.IsClosedEmbedding fun (g : G) (x : X) ↦ g • x :=
     (continuous_pi fun x ↦ (hG x).continuous).isClosedEmbedding smul_left_injective'
-  refine h_emb.continuous_iff.mpr (continuous_pi fun x ↦ IsLocallyConstant.continuous ?_)
-  have h_const : IsLocallyConstant fun g : G' ↦ j (φ g • x) := by
-    simpa only [hφ] using hG' x
-  exact h_const.desc _ j hj
+  exact h_emb.continuous_iff.mpr (continuous_pi fun x ↦ (hφ x).continuous)
 
 /-- A map between compact spaces acting faithfully with locally constant orbit maps on both sides
 that intertwines the actions is a closed embedding. -/
@@ -145,8 +139,9 @@ theorem isClosedEmbedding_of_smul_eq_smul {G G' X : Type*}
   have := totallySeparatedSpace_of_isLocallyConstant_smul hG
   have h_inj : Function.Injective φ := fun g g' h_eq ↦
     eq_of_smul_eq_smul fun x ↦ by rw [← hφ, h_eq, hφ]
-  exact (continuous_of_isLocallyConstant_smul hG Function.injective_id hφ hG').isClosedEmbedding
-    h_inj
+  have h_const (x : X) : IsLocallyConstant fun g : G' ↦ φ g • x := by
+    simpa only [hφ] using hG' x
+  exact (continuous_of_isLocallyConstant_smul hG h_const).isClosedEmbedding h_inj
 
 end LocallyConstant
 

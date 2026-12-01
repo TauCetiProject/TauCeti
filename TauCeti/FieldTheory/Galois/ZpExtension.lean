@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
-import TauCeti.FieldTheory.Galois.ContinuousAction
 import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Galois.FixedField
 

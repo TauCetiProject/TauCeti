@@ -53,10 +53,9 @@ formulas, and the open-subgroup / finite-extension correspondence transfer to `�
   continuity of `toAlgAut` from open stabilizers at integral elements, and `Γ ≃ₜ* Gal(Ω/K)`.
 * `TauCeti.IsProfiniteGaloisGroup.exists_apply_smul_eq_of_comp_algebraMap_eq`: two embeddings
   `Ω →+* Ω'` agreeing on `K` differ by the action of an element of `Γ`.
-* `RingHom.continuous_of_apply_smul_eq`, `RingHom.exists_continuousMonoidHom_apply_smul_eq`,
-  `RingHom.restrictContinuousMonoidHom`: restricting a `Γ'`-action on `Ω'` to `j(Ω)` produces a
-  canonical continuous monoid homomorphism `Γ' →ₜ* Γ` when the orbit maps `g ↦ g • j x` are
-  locally constant and fix `j(K)`.
+* `RingHom.continuous_of_apply_smul_eq`, `RingHom.restrictContinuousMonoidHom`: restricting a
+  `Γ'`-action on `Ω'` to `j(Ω)` produces a canonical continuous monoid homomorphism `Γ' →ₜ* Γ`
+  when the orbit maps `g ↦ g • j x` are locally constant and fix `j(K)`.
 * `MonoidHom.range_eq_fixingSubgroup_of_smul_eq_smul`,
   `MonoidHom.index_range_eq_finrank_of_smul_eq_smul`,
   `MonoidHom.isOpenEmbedding_of_smul_eq_smul`:
@@ -66,7 +65,7 @@ formulas, and the open-subgroup / finite-extension correspondence transfer to `�
   `TauCeti.IsProfiniteGaloisGroup.fixingSubgroup_isClosed`,
   `IntermediateField.fixingSubgroup_isClosed_of_isProfiniteGaloisGroup`,
   `Subgroup.fixingSubgroup_fixedPoints`, `Subgroup.finrank_fixedPoints`,
-  `Subgroup.finrank_fixedPoints_of_isOpen`, `OpenSubgroup.finrank_fixedField`,
+  `OpenSubgroup.finrank_fixedPoints`,
   `IntermediateField.isOpen_fixingSubgroup_iff_finiteDimensional`,
   `TauCeti.IsProfiniteGaloisGroup.finiteIntermediateFieldEquivOpenSubgroup`: the infinite Galois
   correspondence, closed/open-subgroup fixed-field degree formulas, and the order isomorphism
@@ -211,17 +210,15 @@ theorem toAlgAutContinuousMulEquiv_apply_apply (g : Γ) (x : Ω) :
   rw [toAlgAutContinuousMulEquiv_apply, MulSemiringAction.toAlgAut_apply,
     MulSemiringAction.toAlgEquiv_apply]
 
-end ToAlgAut
-
 /-- Applying the inverse of `toAlgAutContinuousMulEquiv` to `σ : Ω ≃ₐ[K] Ω` acts on `Ω` as
 `σ`. -/
 @[simp]
-theorem toAlgAutContinuousMulEquiv_symm_smul {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ]
-    [Field K] [Field Ω] [Algebra K Ω] [MulSemiringAction Γ Ω] (G : IsProfiniteGaloisGroup Γ K Ω)
-    (σ : Ω ≃ₐ[K] Ω) (x : Ω) :
+theorem toAlgAutContinuousMulEquiv_symm_smul (σ : Ω ≃ₐ[K] Ω) (x : Ω) :
     G.toAlgAutContinuousMulEquiv.symm σ • x = σ x := by
   rw [← toAlgAutContinuousMulEquiv_apply_apply (G := G),
     G.toAlgAutContinuousMulEquiv.apply_symm_apply]
+
+end ToAlgAut
 
 section Restriction
 
@@ -242,60 +239,50 @@ theorem exists_apply_smul_eq_of_comp_algebraMap_eq [TopologicalSpace Γ]
   simpa [MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply,
     RingHom.algebraMap_toAlgebra] using DFunLike.congr_fun hσ x
 
-/-- A map from a topological monoid `Γ'` to a profinite Galois group `Γ` that intertwines their
+/-- A map from a topological space `Γ'` to a profinite Galois group `Γ` that intertwines their
 actions along a ring homomorphism `j : Ω →+* Ω'` is continuous whenever the orbit maps
 `g ↦ g • j x` are locally constant for every `x : Ω`. -/
 theorem _root_.RingHom.continuous_of_apply_smul_eq [TopologicalSpace Γ]
-    [G : IsProfiniteGaloisGroup Γ K Ω] {Γ' Ω' : Type*} [Monoid Γ'] [TopologicalSpace Γ']
-    [Field Ω'] [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω') {φ : Γ' → Γ}
+    [G : IsProfiniteGaloisGroup Γ K Ω] {Γ' Ω' : Type*} [TopologicalSpace Γ']
+    [NonAssocSemiring Ω'] [Nontrivial Ω'] [SMul Γ' Ω'] (j : Ω →+* Ω') {φ : Γ' → Γ}
     (hφ : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x)
     (h_lc : ∀ x : Ω, IsLocallyConstant fun g : Γ' ↦ g • j x) :
     Continuous φ :=
   have := G.faithful
   continuous_of_isLocallyConstant_smul (fun x ↦ isLocallyConstant_smul (G.isOpen_stabilizer x))
-    j.injective hφ h_lc
-
-/-- Let `Γ` act as a profinite Galois group on `Ω / K`, let `j : Ω →+* Ω'` be a ring homomorphism
-whose image of `K` is fixed by an action of `Γ'` on `Ω'`, and assume the orbit maps
-`g ↦ g • j x` are locally constant for every `x : Ω`. Restricting the `Γ'`-action to `j(Ω)`
-produces a continuous monoid homomorphism `φ : Γ' →ₜ* Γ` with `j (φ g • x) = g • j x` for all `g`
-and `x`. -/
-theorem _root_.RingHom.exists_continuousMonoidHom_apply_smul_eq [TopologicalSpace Γ]
-    [G : IsProfiniteGaloisGroup Γ K Ω] {Γ' Ω' : Type*} [Monoid Γ'] [TopologicalSpace Γ']
-    [Field Ω'] [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω')
-    (h_lc : ∀ x : Ω, IsLocallyConstant fun g : Γ' ↦ g • j x)
-    (h_fix : ∀ (g : Γ') (x : K), g • j (algebraMap K Ω x) = j (algebraMap K Ω x)) :
-    ∃ φ : Γ' →ₜ* Γ, ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x := by
-  have h_exists (g : Γ') : ∃ σ : Γ, ∀ x : Ω, j (σ • x) = g • j x :=
-    G.exists_apply_smul_eq_of_comp_algebraMap_eq
-      (j' := (MulSemiringAction.toRingHom Γ' Ω' g).comp j) (RingHom.ext (h_fix g)).symm
-  choose f hf using h_exists
-  have h_mul (g g' : Γ') : f (g * g') = f g * f g' :=
-    G.faithful.eq_of_smul_eq_smul fun x ↦ j.injective (by simp [hf, mul_smul])
-  have h_cont : Continuous f := j.continuous_of_apply_smul_eq (K := K) hf h_lc
-  exact ⟨⟨MonoidHom.mk' f h_mul, h_cont⟩, hf⟩
+    fun x ↦ (by simpa only [hφ] using h_lc x :
+      IsLocallyConstant fun g : Γ' ↦ j (φ g • x)).desc _ j j.injective
 
 /-- The canonical continuous monoid homomorphism `Γ' →ₜ* Γ` obtained by restricting a `Γ'`-action
 on `Ω'` along `j : Ω →+* Ω'` when `j(K)` is fixed and the orbit maps `g ↦ g • j x` are locally
 constant. -/
 noncomputable def _root_.RingHom.restrictContinuousMonoidHom [TopologicalSpace Γ]
-    [IsProfiniteGaloisGroup Γ K Ω] {Γ' Ω' : Type*} [Monoid Γ'] [TopologicalSpace Γ'] [Field Ω']
-    [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω')
+    [G : IsProfiniteGaloisGroup Γ K Ω] {Γ' Ω' : Type*} [Monoid Γ'] [TopologicalSpace Γ']
+    [Field Ω'] [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω')
     (h_lc : ∀ x : Ω, IsLocallyConstant fun g : Γ' ↦ g • j x)
     (h_fix : ∀ (g : Γ') (x : K), g • j (algebraMap K Ω x) = j (algebraMap K Ω x)) :
     Γ' →ₜ* Γ :=
-  (j.exists_continuousMonoidHom_apply_smul_eq (Γ := Γ) (K := K) h_lc h_fix).choose
+  let h_exists (g : Γ') : ∃ σ : Γ, ∀ x : Ω, j (σ • x) = g • j x :=
+    G.exists_apply_smul_eq_of_comp_algebraMap_eq
+      (j' := (MulSemiringAction.toRingHom Γ' Ω' g).comp j) (RingHom.ext (h_fix g)).symm
+  let f (g : Γ') : Γ := (h_exists g).choose
+  have hf (g : Γ') (x : Ω) : j (f g • x) = g • j x := (h_exists g).choose_spec x
+  have h_mul (g g' : Γ') : f (g * g') = f g * f g' :=
+    G.faithful.eq_of_smul_eq_smul fun x ↦ j.injective (by simp [hf, mul_smul])
+  ⟨MonoidHom.mk' f h_mul, j.continuous_of_apply_smul_eq (K := K) hf h_lc⟩
 
 /-- The canonical continuous restriction homomorphism intertwines the actions along `j`. -/
 @[simp]
 theorem _root_.RingHom.restrictContinuousMonoidHom_smul [TopologicalSpace Γ]
-    [IsProfiniteGaloisGroup Γ K Ω] {Γ' Ω' : Type*} [Monoid Γ'] [TopologicalSpace Γ'] [Field Ω']
-    [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω')
+    [G : IsProfiniteGaloisGroup Γ K Ω] {Γ' Ω' : Type*} [Monoid Γ'] [TopologicalSpace Γ']
+    [Field Ω'] [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω')
     (h_lc : ∀ x : Ω, IsLocallyConstant fun g : Γ' ↦ g • j x)
     (h_fix : ∀ (g : Γ') (x : K), g • j (algebraMap K Ω x) = j (algebraMap K Ω x))
     (g : Γ') (x : Ω) :
     j (j.restrictContinuousMonoidHom (Γ := Γ) (K := K) h_lc h_fix g • x) = g • j x :=
-  (j.exists_continuousMonoidHom_apply_smul_eq (Γ := Γ) (K := K) h_lc h_fix).choose_spec g x
+  (G.exists_apply_smul_eq_of_comp_algebraMap_eq
+    (j' := (MulSemiringAction.toRingHom Γ' Ω' g).comp j)
+    (RingHom.ext (h_fix g)).symm).choose_spec x
 
 /-- The canonical continuous restriction homomorphism is uniquely determined by intertwining the
 actions along `j`. -/
@@ -424,20 +411,14 @@ theorem _root_.Subgroup.finrank_fixedPoints [TopologicalSpace Γ] [G : IsProfini
     (subtype_smul_eq H)
   rwa [Subgroup.range_subtype, eq_comm] at h
 
-/-- The fixed field of an open subgroup `U` of `Γ` has degree `U.index` over `K`. -/
-theorem _root_.Subgroup.finrank_fixedPoints_of_isOpen [TopologicalSpace Γ]
-    [IsProfiniteGaloisGroup Γ K Ω] {U : Subgroup Γ} (hU : IsOpen (U : Set Γ)) :
-    Module.finrank K (FixedPoints.intermediateField (F := K) U : IntermediateField K Ω) =
-      U.index :=
-  have := Subgroup.isClosed_of_isOpen U hU
-  U.finrank_fixedPoints
-
-/-- The fixed field of an open subgroup of `Gal(Ω/K)` has degree `U.toSubgroup.index` over `K`. -/
-theorem _root_.OpenSubgroup.finrank_fixedField {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω]
-    [IsGalois K Ω] (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
-    Module.finrank K (IntermediateField.fixedField U.toSubgroup) = U.toSubgroup.index := by
-  rw [IntermediateField.fixedField_eq_fixedPoints]
-  exact Subgroup.finrank_fixedPoints_of_isOpen U.isOpen
+/-- The fixed field of an open subgroup `U` of `Γ` has degree `U.toSubgroup.index` over `K`. -/
+theorem _root_.OpenSubgroup.finrank_fixedPoints [TopologicalSpace Γ]
+    [IsProfiniteGaloisGroup Γ K Ω] (U : OpenSubgroup Γ) :
+    Module.finrank K
+      (FixedPoints.intermediateField (F := K) U.toSubgroup : IntermediateField K Ω) =
+      U.toSubgroup.index :=
+  have := U.isClosed
+  U.toSubgroup.finrank_fixedPoints
 
 /-- An intermediate field `E` of `Ω / K` has an open fixing subgroup in `Γ` if and only if `E`
 is finite-dimensional over `K`. -/
@@ -459,7 +440,7 @@ noncomputable def finiteIntermediateFieldEquivOpenSubgroup (Γ K Ω : Type*) [Gr
     [G : IsProfiniteGaloisGroup Γ K Ω] :
     {E : IntermediateField K Ω // FiniteDimensional K E} ≃o (OpenSubgroup Γ)ᵒᵈ :=
   have := G.isGalois
-  (IntermediateField.finiteIntermediateFieldEquivOpenSubgroup (K := K) (Ω := Ω)).trans
+  (TauCeti.finiteIntermediateFieldEquivOpenSubgroup (K := K) (Ω := Ω)).trans
     G.toAlgAutContinuousMulEquiv.symm.openSubgroupOrderIso.dual
 
 @[simp]

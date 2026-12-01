@@ -64,8 +64,9 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 * `IsGaloisGroup.isGalois_of_isAlgebraic`: an algebraic extension with a Galois group action is
   Galois.
 * `Subgroup.finiteDimensional_fixedPoints_of_finiteIndex`,
-  `OpenSubgroup.finiteDimensional_fixedPoints`, `OpenSubgroup.finiteDimensional_fixedField`:
-  the fixed field of a finite-index or open subgroup is finite-dimensional over the base field.
+  `OpenSubgroup.finiteDimensional_fixedPoints`, `OpenSubgroup.finiteDimensional_fixedField`,
+  `OpenSubgroup.finrank_fixedField`:
+  finiteness and degree formulas for the fixed field of a finite-index or open subgroup.
 
 ## References
 
@@ -443,5 +444,13 @@ instance finiteDimensional_fixedField {K Ω : Type*} [Field K] [Field Ω] [Algeb
     FiniteDimensional K (IntermediateField.fixedField U.toSubgroup) := by
   rw [IntermediateField.fixedField_eq_fixedPoints]
   exact U.finiteDimensional_fixedPoints
+
+/-- The fixed field of an open subgroup of `Gal(Ω/K)` has degree `U.toSubgroup.index` over
+`K`. -/
+theorem finrank_fixedField {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [IsGalois K Ω]
+    (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
+    Module.finrank K (IntermediateField.fixedField U.toSubgroup) = U.toSubgroup.index := by
+  rw [IntermediateField.finrank_eq_fixingSubgroup_index,
+    IntermediateField.fixingSubgroup_fixedField_of_isOpen U.isOpen]
 
 end OpenSubgroup
