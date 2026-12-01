@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Tensoriality
-import Mathlib.Geometry.Manifold.BumpFunction
-import TauCeti.Geometry.Manifold.BumpFunction
-import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -28,11 +26,10 @@ tangent spaces.
 
 The fibre map is built from an extension of fibre values to global smooth forms: a form at `x`
 is the value at `x` of a smooth form, linearly in the value
-(`TauCeti.SmoothForm.exists_linearMap_apply_eq`), obtained by reading the value in the
-trivialization of the bundle of forms at `x`, spreading it as a constant over the base set of the
-trivialization and cutting it off by a smooth bump function at `x`. For an operator that is
-linear over smooth functions the fibre map does not depend on that choice, and it is determined by
-its defining property (`TauCeti.SmoothForm.fiberMap_eq_of_forall`).
+(`TauCeti.SmoothForm.exists_linearMap_apply_eq`), namely the global smooth extension
+`FiberBundle.contMDiffExtendₗ` in the bundle of alternating maps on the tangent spaces. For an
+operator that is linear over smooth functions the fibre map does not depend on that choice, and it
+is determined by its defining property (`TauCeti.SmoothForm.fiberMap_eq_of_forall`).
 
 This applies, for instance, to the Hessian term of the Witten Laplacian on a Riemannian manifold,
 the coefficient of `t` in `Δ_t = Δ + t K_f + t² |df|²`, which is linear over smooth functions
@@ -75,46 +72,22 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {k l : ℕ}
 
 /-- **Fibre values extend to smooth forms.** Every alternating map on the tangent space at `x`
-is the value at `x` of a global smooth form, linearly in the value: the value is read in the
-trivialization of the bundle of forms at `x`, spread as a constant over its base set and cut off
-by a smooth bump function at `x`. This is Mathlib's local extension `FiberBundle.extend`, written
-with the linear maps `Bundle.Trivialization.continuousLinearMapAt` and
-`Bundle.Trivialization.symmL` so that it is linear in the value, and cut off so that it is a
-global smooth form. -/
+is the value at `x` of a global smooth form, linearly in the value. -/
 theorem exists_linearMap_apply_eq (x : M) :
     ∃ e : (TangentSpace I x [⋀^Fin k]→L[ℝ] F) →ₗ[ℝ] SmoothForm I M F k,
       ∀ v, (e v).val x = v := by
-  let t := trivializationAt (E [⋀^Fin k]→L[ℝ] F)
-    (fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Bundle.Trivial M F y) x
-  have hxt : x ∈ t.baseSet := FiberBundle.mem_baseSet_trivializationAt _ _ x
-  have ht : t.baseSet ∈ 𝓝 x := t.open_baseSet.mem_nhds hxt
-  obtain ⟨ρ, hρt, -⟩ := (SmoothBumpFunction.nhds_basis_support (I := I) ht).mem_iff.mp ht
-  -- The section `y ↦ ρ y • t⁻¹_y w` for a fixed vector `w` of the model fibre.
-  let s (w : E [⋀^Fin k]→L[ℝ] F) : RoughForm I M F k :=
-    (ρ : M → ℝ) • fun y ↦ t.symmL ℝ y w
-  have hs (w) : IsSmoothForm I ∞ (s w) := by
-    -- Off the base set of `t` the bump function vanishes, so `t⁻¹` may be read as `t.symm`.
-    have hsw : s w = (ρ : M → ℝ) • fun y ↦ t.symm y w := by
-      funext y
-      by_cases hy : y ∈ t.baseSet
-      · simp [s, t.symmL_apply hy]
-      · simp [s, image_eq_zero_of_notMem_tsupport fun h ↦ hy (hρt h)]
-    rw [isSmoothForm_def, hsw]
-    exact ρ.contMDiff_of_isManifold.contMDiffOn.smul_section_of_tsupport t.open_baseSet hρt
-      (TauCeti.Manifold.contMDiffOn_symm_baseSet (I := I) (e := t) w)
-  let e : (TangentSpace I x [⋀^Fin k]→L[ℝ] F) →ₗ[ℝ] SmoothForm I M F k :=
-    { toFun := fun v ↦ ⟨s (t.continuousLinearMapAt ℝ x v), (hs _).mem_smoothBundleForms⟩
-      map_add' := fun v w ↦ by
-        apply Subtype.ext
-        funext y
-        simp [s, smul_add]
-      map_smul' := fun c v ↦ by
-        apply Subtype.ext
-        funext y
-        simp [s, smul_comm (ρ y) c] }
-  refine ⟨e, fun v ↦ ?_⟩
-  change ρ x • t.symmL ℝ x (t.continuousLinearMapAt ℝ x v) = v
-  rw [ρ.eq_one, one_smul, t.symmL_continuousLinearMapAt hxt]
+  -- The global smooth extension `FiberBundle.contMDiffExtendₗ` in the bundle of forms.
+  refine ⟨LinearMap.codRestrict (smoothBundleForms I F (Bundle.Trivial M F) k)
+    (FiberBundle.contMDiffExtendₗ I (E [⋀^Fin k]→L[ℝ] F)
+      (fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Bundle.Trivial M F y) x) fun v ↦ ?_,
+    fun v ↦ ?_⟩
+  · rw [FiberBundle.contMDiffExtendₗ_apply]
+    exact ((isSmoothForm_def ∞ _).mpr <|
+      FiberBundle.contMDiff_contMDiffExtend (n := ∞) I (E [⋀^Fin k]→L[ℝ] F)
+        (V := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Bundle.Trivial M F y)
+        v).mem_smoothBundleForms
+  · rw [LinearMap.codRestrict_apply, FiberBundle.contMDiffExtendₗ_apply,
+      FiberBundle.contMDiffExtend_apply_self]
 
 /-- The linear map between the fibres at `x` by which an operator `T` on smooth forms acts at
 `x`, when `T` is linear over smooth functions (`TauCeti.SmoothForm.apply_eq_fiberMap`). It applies
@@ -135,7 +108,7 @@ theorem fiberMap_eq_of_forall {T : SmoothForm I M F k →ₗ[ℝ] SmoothForm I M
   ext v : 1
   have h := hA ((exists_linearMap_apply_eq (I := I) (F := F) (k := k) x).choose v)
   rw [(exists_linearMap_apply_eq (I := I) (F := F) (k := k) x).choose_spec v] at h
-  exact h
+  simpa [fiberMap] using h
 
 variable [FiniteDimensional ℝ F]
 
@@ -159,18 +132,16 @@ theorem apply_eq_of_map_funSMulₗ {T : SmoothForm I M F k →ₗ[ℝ] SmoothFor
     have hs₂ : IsSmoothForm I ∞ s' := (isSmoothForm_def ∞ s').mpr hs'
     have hss : IsSmoothForm I ∞ (s + s') := hs₁.add hs₂
     simp only [Φ, hs₁, hs₂, hss, ↓reduceDIte]
-    rw [show (⟨s + s', hss.mem_smoothBundleForms⟩ : SmoothForm I M F k) =
-      ⟨s, hs₁.mem_smoothBundleForms⟩ + ⟨s', hs₂.mem_smoothBundleForms⟩ from rfl, map_add]
-    rfl
+    rw [← AddMemClass.mk_add_mk, map_add, Submodule.coe_add, Pi.add_apply]
   · have hs₁ : IsSmoothForm I ∞ s := (isSmoothForm_def ∞ s).mpr hs
     have hgs : IsSmoothForm I ∞ (g • s) := hs₁.fun_smul hg
     simp only [Φ, hs₁, hgs, ↓reduceDIte]
     let g' : C^∞⟮I, M; ℝ⟯ := ⟨g, hg⟩
     have hgs' : (⟨g • s, hgs.mem_smoothBundleForms⟩ : SmoothForm I M F k) =
         funSMulₗ g' ⟨s, hs₁.mem_smoothBundleForms⟩ :=
-      Subtype.ext (by rw [coe_funSMulₗ]; rfl)
+      Subtype.ext <| by rw [coe_funSMulₗ]; ext1 y; simp [g']
     rw [hgs', hT, coe_funSMulₗ]
-    rfl
+    simp [g']
 
 /-- **An operator linear over smooth functions is given pointwise by its fibre map**:
 `(T α) x = T_x (α x)`. -/

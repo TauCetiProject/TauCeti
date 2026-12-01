@@ -621,10 +621,11 @@ theorem wittenHessianEnd_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞�
 /-- **In the top degree the Hessian term at a point is multiplication by `-(Δf)(x)`**, for the
 Hodge Laplacian `Δf = -div grad f` of `f`. -/
 theorem wittenHessianEnd_top (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
-    (hkl : k + 0 = m) (hl : 0 + m = m) (x : M) :
+    (hkl : k + 0 = m) (x : M) :
     wittenHessianEnd o f hkl x =
-      (-(SmoothForm.hodgeLaplacian o hl (SmoothForm.ofFunction f)).val x 0) • LinearMap.id :=
-  SmoothForm.fiberMap_eq_of_forall fun α ↦ wittenHessianTerm_apply_top o f hkl hl α x
+      (-(SmoothForm.hodgeLaplacian o (zero_add m) (SmoothForm.ofFunction f)).val x 0) •
+        LinearMap.id :=
+  SmoothForm.fiberMap_eq_of_forall fun α ↦ wittenHessianTerm_apply_top o f hkl (zero_add m) α x
 
 end Pointwise
 
