@@ -21,14 +21,6 @@ public section
 
 namespace Representation
 
-/-- An equivalence of representations preserves and reflects semisimplicity. -/
-theorem Equiv.isSemisimpleRepresentation_iff {k G V W : Type*} [Field k] [Monoid G]
-    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] {ρ : Representation k G V}
-    {σ : Representation k G W} (e : ρ.Equiv σ) :
-    ρ.IsSemisimpleRepresentation ↔ σ.IsSemisimpleRepresentation :=
-  ⟨fun _ ↦ e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.surjective,
-    fun _ ↦ e.symm.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.symm.surjective⟩
-
 variable {k G V : Type*} [Monoid G]
 
 section Field
