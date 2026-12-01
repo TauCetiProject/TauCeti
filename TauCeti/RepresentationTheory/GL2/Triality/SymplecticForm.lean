@@ -7,8 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Polarization
-import Mathlib.LinearAlgebra.Matrix.Kronecker
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
@@ -29,7 +27,7 @@ public section
 namespace TauCeti.GL2Triality
 
 open LinearMap (BilinForm)
-open scoped Matrix Kronecker TensorProduct
+open scoped Matrix TensorProduct
 
 variable {R : Type*} [CommRing R]
 
@@ -49,17 +47,6 @@ theorem symplecticForm_tmul_tmul (A B : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 �
   simp [Matrix.toBilin'_apply, Fin.sum_univ_two]
   ring
 
-private theorem toMatrix_symplecticForm :
-    (symplecticForm R).toMatrix ((Matrix.stdBasis R (Fin 2) (Fin 2)).tensorProduct
-      (Pi.basisFun R (Fin 2))) =
-      (Matrix.detFinTwoBilin R).toMatrix (Matrix.stdBasis R (Fin 2) (Fin 2)) ⊗ₖ
-        !![0, 1; -1, 0] := by
-  ext ⟨i, k⟩ ⟨j, l⟩
-  simp only [BilinForm.toMatrix_apply, Module.Basis.tensorProduct_apply, Pi.basisFun_apply,
-    symplecticForm, BilinForm.tensorDistrib_tmul, Matrix.toBilin'_single, smul_eq_mul,
-    Matrix.kronecker_apply]
-  exact mul_comm _ _
-
 /-- The triality form is alternating, including in characteristic two. -/
 theorem isAlt_symplecticForm : (symplecticForm R).IsAlt := by
   rw [symplecticForm]
@@ -72,8 +59,9 @@ theorem isAlt_symplecticForm : (symplecticForm R).IsAlt := by
 instance instIsPerfPairSymplecticForm : (symplecticForm R).IsPerfPair := by
   let b := (Matrix.stdBasis R (Fin 2) (Fin 2)).tensorProduct (Pi.basisFun R (Fin 2))
   refine b.isPerfPair_of_isUnit_det b _ ?_
-  rw [← BilinForm.toMatrix, toMatrix_symplecticForm, Matrix.det_kronecker,
-    Matrix.det_toMatrix_detFinTwoBilin, Matrix.det_fin_two_of]
+  rw [← BilinForm.toMatrix, symplecticForm, BilinForm.toMatrix_tmul, BilinForm.toMatrix_basisFun,
+    BilinForm.toMatrix'_toBilin', Matrix.det_kronecker, Matrix.det_toMatrix_detFinTwoBilin,
+    Matrix.det_fin_two_of]
   simp
 
 end TauCeti.GL2Triality

@@ -98,6 +98,13 @@ theorem reTraceForm_apply (x y : L) :
     L.reTraceForm x y = TauCeti.reTraceForm 𝕜 n n (x : Matrix n n 𝕜) y := by
   simp [reTraceForm]
 
+open ComplexConjugate in
+/-- `Re tr(x yᴴ)` on a real Lie subalgebra of `𝔤𝔩_n(𝕜)` in matrix entries. -/
+theorem reTraceForm_apply_eq_sum (x y : L) :
+    L.reTraceForm x y =
+      ∑ a, ∑ b, RCLike.re (conj ((x : Matrix n n 𝕜) a b) * (y : Matrix n n 𝕜) a b) := by
+  rw [reTraceForm_apply, reTraceForm_eq_sum]
+
 /-- `Re tr(X Yᴴ)` is symmetric on a real Lie subalgebra of `𝔤𝔩_n(𝕜)`. -/
 theorem isSymm_reTraceForm : L.reTraceForm.IsSymm :=
   (TauCeti.isSymm_reTraceForm 𝕜 n n).compl₁₂ L.incl.toLinearMap

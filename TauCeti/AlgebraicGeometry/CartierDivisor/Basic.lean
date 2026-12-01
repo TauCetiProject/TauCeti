@@ -149,9 +149,6 @@ lemma toRationalUnitSheaf_app_comp_toCartierDivisor :
   have h := congrArg (fun f => f.hom) h
   exact h
 
-local instance : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨Classical.choice (inferInstanceAs (Nonempty X)), by simp⟩⟩
-
 /-- Over a nonempty open subset, the units of the rational-function sheaf are the units of the
 function field. -/
 def rationalUnitSectionsEquiv (U : X.Opens) [Nonempty U] :
