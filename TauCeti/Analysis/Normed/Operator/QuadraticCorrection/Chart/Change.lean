@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Chart
+public import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Chart.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FrameChange
 
 /-!
@@ -15,7 +15,7 @@ The solutions seen by a chart of a Lyapunov–Schmidt reduction (`TauCeti.chartS
 the uniqueness ball, the configurations at the zeros of its reduced section, and two charts with
 readouts that see the same solutions have corresponding zero sets
 (`TauCeti.chartSolutions_eq_image`, `TauCeti.bijOn_of_chartSolutions_eq`, in
-`TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Chart`). This file turns these laws into
+`TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Chart.Basic`). This file turns these laws into
 statements about the oriented counts of solutions, the local degrees of the reduced sections.
 
 **Overlaps.** If the two reduced sections of charts that see the same solutions are related near

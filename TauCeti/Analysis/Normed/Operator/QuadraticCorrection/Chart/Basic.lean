@@ -35,7 +35,7 @@ of its solutions: a readout `πᵢ` of configurations with `πᵢ (Ψᵢ p (xᵢ
 `U₂`, and corresponding zeros describe the same solution
 (`TauCeti.bijOn_of_chartSolutions_eq`, `TauCeti.apply_apply_eq_of_chartSolutions_subset`). The
 counts of solutions by local degrees built on these laws are in
-`TauCeti.Analysis.Normed.Operator.QuadraticCorrection.ChartChange`.
+`TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Chart.Change`.
 
 The configurations form an arbitrary type `Z`, for instance a quotient by a gauge group, so the
 statements are compatible with gauge equivalence by construction: two configurations are the same
