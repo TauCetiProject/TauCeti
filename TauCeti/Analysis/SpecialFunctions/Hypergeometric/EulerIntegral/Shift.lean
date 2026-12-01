@@ -138,9 +138,9 @@ theorem mem_eulerIntegralShiftRegion_shift_b {p q : ℕ} {a b c z : ℂ} (a' : �
 region. -/
 theorem mem_eulerIntegralShiftRegion_shift_bc {p q : ℕ} {a b c z : ℂ} (a' : ℂ)
     (h : (a, b, c, z) ∈ eulerIntegralShiftRegion (p + 1) q) :
-    (a', b + 1, c + 1, z) ∈ eulerIntegralShiftRegion p q := by
-  obtain ⟨hb, hcb, hz⟩ := h
-  refine ⟨?_, ?_, hz⟩ <;> simp only [add_re, one_re] <;> push_cast at hb hcb <;> linarith
+    (a', b + 1, c + 1, z) ∈ eulerIntegralShiftRegion p q :=
+  mem_eulerIntegralShiftRegion_shift_c a' (eulerIntegralShiftRegion_subset le_rfl
+    (Nat.add_le_add_left (Nat.le_succ q) p) (mem_eulerIntegralShiftRegion_shift_b a' h))
 
 /-- With no shifts, `eulerIntegralShift 0 0` is Euler's integral. -/
 @[simp]
