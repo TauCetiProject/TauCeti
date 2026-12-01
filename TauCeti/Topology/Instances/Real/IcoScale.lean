@@ -29,6 +29,9 @@ into a set `P`, its value at `0` lies in the closure of `P`.
   its value at `0` on a shorter interval `[0, ε)`.
 * `TauCeti.mem_closure_of_forall_ne_zero`: a continuous map on `[0, δ)` sending every positive
   point into `P` sends `0` into the closure of `P`.
+* `TauCeti.mem_closure_of_homeomorph_Ico_of_subset_insert`: if a half-open arc `[0, δ) ≃ₜ N` in
+  `X × Y` starts at `(c, y)` and its other points have second coordinate in `P`, then `y` lies in
+  the closure of `P`.
 -/
 
 public section
@@ -85,5 +88,20 @@ theorem mem_closure_of_forall_ne_zero {Z : Type*} [TopologicalSpace Z] {P : Set 
     tendsto_subtype_rng.2 ((tendsto_const_div_atTop_nhds_zero_nat δ).comp
       (Filter.tendsto_add_atTop_nat 2))
   exact mem_closure_of_tendsto ((hg.tendsto _).comp hu) (.of_forall fun n ↦ hP _ (by positivity))
+
+/-- If a half-open arc `e : [0, δ) ≃ₜ N` in `X × Y` starts at `(c, y)` and every other point `w`
+of `N` has `w.2 ∈ P` (together with some further property `R w`), then `y` lies in the closure of
+`P`. -/
+theorem mem_closure_of_homeomorph_Ico_of_subset_insert {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {P : Set Y} {R : X × Y → Prop} {c : X} {y : Y} {N : Set (X × Y)} {δ : ℝ}
+    (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N) (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : X × Y) = (c, y))
+    (hN : N ⊆ insert (c, y) {w | w.2 ∈ P ∧ R w}) : y ∈ closure P := by
+  -- Away from `0`, the arc lies in `P`, and it starts at `y`.
+  have hmem := mem_closure_of_forall_ne_zero hδ
+    (continuous_snd.comp (continuous_subtypeVal.comp e.continuous)) (P := P) fun s hs ↦ by
+      rcases hN (e s).property with h0 | hR
+      · exact absurd (congrArg Subtype.val (e.injective (Subtype.ext (h0.trans he.symm)))) hs
+      · exact hR.1
+  simpa [he] using hmem
 
 end TauCeti

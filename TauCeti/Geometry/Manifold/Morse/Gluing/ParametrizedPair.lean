@@ -155,20 +155,6 @@ theorem exists_homeomorph_Ico_of_source (h : IsParametrizedMorseSmalePair hX₀ 
     exact ⟨⟨π w, hVN₀ ⟨hwV, Or.inr ⟨⟨hwu, hwZ⟩, hw₁, t, ht⟩⟩⟩, by
       rw [Set.domRestrict_apply]; simp [ι, π, hΛw]⟩
 
-/-- If a half-open arc `e : [0, δ) ≃ₜ N` of records `(w, x)` starts at `(c, z)` and every other
-record of the arc has `x ∈ P`, then `z` lies in the closure of `P`. -/
-private theorem mem_closure_of_homeomorph_Ico_of_subset_insert {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {P : Set Y} {R : X × Y → Prop} {c : X} {y : Y} {N : Set (X × Y)} {δ : ℝ}
-    (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N) (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : X × Y) = (c, y))
-    (hN : N ⊆ insert (c, y) {w | w.2 ∈ P ∧ R w}) : y ∈ closure P := by
-  -- Away from `0`, the arc lies in `P`, and it starts at `y`.
-  have hmem := mem_closure_of_forall_ne_zero hδ
-    (continuous_snd.comp (continuous_subtypeVal.comp e.continuous)) (P := P) fun s hs ↦ by
-      rcases hN (e s).property with h0 | hR
-      · exact absurd (congrArg Subtype.val (e.injective (Subtype.ext (h0.trans he.symm)))) hs
-      · exact hR.1
-  simpa [he] using hmem
-
 /-- **Configurations broken at the source are limits.** Under the hypotheses of
 `IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_source`, the point `z` of the rigid
 parametrized intersection from `a` to `b` lies in the closure of the parametrized intersection from

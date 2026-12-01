@@ -119,6 +119,8 @@ quadratic forms with the subgroup preserving both summands.
   map `A : K × E → C` along a linear form normalizing `A (1, 0)`, then projecting away the line of
   `A (1, 0)`, leaves an onto map `E → C'` whose kernel meets any `W₀` on whose product with `K`
   the map `A` is injective only in `0`.
+* `LinearMap.map_top_prod_sup_eq_top_of_forall_apply_eq`: if `B (μ, A (μ, v)) = v` for maps
+  `A, B : R × M → M` and `A (R × U)` and `S` span `M`, then so do `B (R × S)` and `U`.
 
 ## References
 
@@ -1179,5 +1181,28 @@ theorem range_comp_eq_top_and_disjoint_ker {K E C C' : Type*} [Ring K] [AddCommG
     have h0 := hinj _ (Submodule.mem_prod.2 ⟨trivial, hvW⟩)
       ((hB v).symm.trans (by simp [← ht, ht0]))
     exact congrArg Prod.snd h0
+
+/-- Let `A, B : R × M → M` with `B (μ, A (μ, v)) = v` for all `μ` and `v`, as for the
+derivatives of `(λ, y) ↦ Φ λ y` and of `(λ, w) ↦ Ψ λ w` when `Ψ λ ∘ Φ λ = id`. If `A (R × U)` and
+`S` span `M`, then so do `B (R × S)` and `U`. -/
+theorem map_top_prod_sup_eq_top_of_forall_apply_eq {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] (A B : R × M →ₗ[R] M) (U S : Submodule R M)
+    (hBA : ∀ μ v, B (μ, A (μ, v)) = v) (hAS : ((⊤ : Submodule R R).prod U).map A ⊔ S = ⊤) :
+    ((⊤ : Submodule R R).prod S).map B ⊔ U = ⊤ := by
+  -- Every `x` is `B (0, A (0, x))`; splitting `A (0, x)` along `A (R × U) ⊔ S` writes `x` in
+  -- `B (R × S) ⊔ U`.
+  refine eq_top_iff.2 fun x _ ↦ ?_
+  obtain ⟨_, ⟨⟨μ, u⟩, ⟨-, hu⟩, rfl⟩, t, ht, hsum⟩ :=
+    Submodule.mem_sup.1 (hAS ▸ Submodule.mem_top : A (0, x) ∈ _)
+  refine Submodule.mem_sup.2 ⟨B (-μ, t), ⟨(-μ, t), ⟨Submodule.mem_top, ht⟩, rfl⟩, u, hu, ?_⟩
+  have hBu : B (0, A (μ, u)) = B (μ, A (μ, u)) - B (μ, 0) := by
+    rw [← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
+  have hBt : B (-μ, t) = B (0, t) - B (μ, 0) := by
+    rw [← map_sub, Prod.mk_sub_mk, zero_sub, sub_zero]
+  calc B (-μ, t) + u = B (0, A (μ, u)) + B (0, t) := by
+        rw [hBt, hBu, hBA]
+        abel
+    _ = x := by
+        rw [← map_add, Prod.mk_add_mk, add_zero, hsum, hBA]
 
 end LinearMap
