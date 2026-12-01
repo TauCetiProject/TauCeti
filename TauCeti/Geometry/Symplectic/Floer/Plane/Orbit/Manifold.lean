@@ -41,7 +41,9 @@ structures `J_∞(t, u)` in the end coordinates, and with integrable energy dens
 (`exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_finset`). Beyond a radius
 bounding `Z` the end lies off `Z`, and the structures there are those of one circle of the end, so
 they are uniformly tame by compactness. This is the form in which the theorem applies to the limit
-of a sequence of PSS planes, off its bubbling points.
+of a sequence of PSS planes, off its bubbling points: the limit of
+`…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`, in
+`TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity`.
 
 Under two further assumptions the loops converge for all `R → ∞`, not only along a sequence: if
 the derivative of `e ∘ u ∘ φ` in the end coordinates `(s, t)` is bounded on the strip `ε s > b`,
@@ -535,7 +537,12 @@ Let `e : M → F` be a `C¹` injective map with injective differential into a fi
 normed space. Then there is a one-periodic orbit `x` of the Hamiltonian vector field such that the
 loops `ℓ_R(t) = u(φ(ε R + i t))`, where `φ` is the end lift `p.cylindricalEndLift` and
 `ε = p.endSign`, converge to `x` along some `R_n → ∞`, pointwise in `M` and uniformly after
-applying `e`. Such maps are the limits of sequences of PSS planes off their bubbling points. -/
+applying `e`. Such maps are the limits of sequences of PSS planes off their bubbling points: the
+limit `v` of PSS planes given by
+`…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation` (in this
+namespace, in `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity`) is `C¹`, solves
+the Floer equation and has integrable energy density off its finite set `Z`, so this theorem gives
+its asymptotic orbit at the end. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_pssPlanePerturbation_of_finset
     [CompactSpace M] (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
