@@ -97,8 +97,7 @@ the tail `χₛ(-1)` of its `1`-cell. -/
 def circleOneChain (s : S) :
     L.obj (FundamentalGroupoid.mk circleBase) ⟶ twistedCellularChainGroup _ L 1 :=
   eqToHom (congrArg (fun z ↦ L.obj (FundamentalGroupoid.mk z))
-      (Subtype.ext ((map_one_circleCWComplex_of_abs_eq_one s (by norm_num)).trans
-        coe_circleBase.symm)).symm) ≫
+      (Subtype.ext (map_one_circleCWComplex_eq_circleBase s (by norm_num))).symm) ≫
     twistedOneCellChain _ L (circleCellOneEquiv.symm s)
 
 /-- **The cellular differential of a wedge of circles with local coefficients.** A coefficient `a`
@@ -110,8 +109,8 @@ theorem circleOneChain_comp_twistedCellularDifferential_zero (s : S) :
   rw [circleOneChain, Category.assoc, circleLoop_def, circleZeroChain]
   exact eqToHom_comp_twistedOneCellChain_comp_twistedCellularDifferential_zero _ L _
     ⟨_, circleBase_mem_skeletonLT⟩
-    ((map_one_circleCWComplex_of_abs_eq_one s (by norm_num)).trans coe_circleBase.symm)
-    ((map_one_circleCWComplex_of_abs_eq_one s (by norm_num)).trans coe_circleBase.symm)
+    (map_one_circleCWComplex_eq_circleBase s (by norm_num))
+    (map_one_circleCWComplex_eq_circleBase s (by norm_num))
 
 /-- **Reading the edge at its head.** A coefficient `a` over the wedge point, read as a cellular
 `1`-chain on the `s`-th circle through the head `χₛ(1)` of its `1`-cell, that is, after transport
