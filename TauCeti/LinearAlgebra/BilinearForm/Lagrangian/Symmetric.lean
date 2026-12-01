@@ -11,13 +11,13 @@ import Mathlib.LinearAlgebra.QuadraticForm.Basic
 /-!
 # A unit vector orthogonal to a hyperbolic family
 
-Let `B` be a nondegenerate symmetric bilinear form on a space of odd dimension `2n + 1`, over a
-field in which `2` is invertible and every element is a square. A hyperbolic family `e, f` of
-size `n` has a vector of length `1` orthogonal to it
+Let `B` be a nondegenerate symmetric bilinear form on a space of dimension greater than `2n`,
+over a field in which `2` is invertible and every element is a square. A hyperbolic family `e, f`
+of size `n` has a vector of length `1` orthogonal to it
 (`LinearMap.BilinForm.IsSymm.exists_orthogonal_apply_self_eq_one`): the orthogonal complement of
-its span is a line on which `B` does not vanish, and a square root rescales it. Together with
-isotropic dual partners (`LinearMap.BilinForm.IsSymm.exists_dual_isotropic_family`), this
-completes a basis of a maximal isotropic subspace to a hyperbolic basis in odd dimension.
+its span is a nonzero subspace on which `B` does not vanish, and a square root rescales it.
+Together with isotropic dual partners (`LinearMap.BilinForm.IsSymm.exists_dual_isotropic_family`),
+this completes a basis of a maximal isotropic subspace to a hyperbolic basis in odd dimension.
 -/
 
 public section
@@ -30,13 +30,13 @@ open Module Submodule
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {B : BilinForm K V}
 
-/-- In odd dimension `2n + 1`, a hyperbolic family `e, f` of size `n` for a nondegenerate symmetric
-form has a vector of length `1` orthogonal to it, provided `2` is invertible and every element is a
-square. -/
+/-- In dimension greater than `2n`, a hyperbolic family `e, f` of size `n` for a nondegenerate
+symmetric form has a vector of length `1` orthogonal to it, provided `2` is invertible and every
+element is a square. -/
 theorem IsSymm.exists_orthogonal_apply_self_eq_one [Invertible (2 : K)] (hB : B.IsSymm)
     (hnd : B.Nondegenerate) (hsq : ∀ a : K, IsSquare a) (e f : ι → V)
     (he : ∀ i j, B (e i) (e j) = 0) (hfe : ∀ i j, B (f i) (e j) = if i = j then 1 else 0)
-    (hff : ∀ i j, B (f i) (f j) = 0) (hdim : finrank K V = 2 * Fintype.card ι + 1) :
+    (hff : ∀ i j, B (f i) (f j) = 0) (hdim : 2 * Fintype.card ι < finrank K V) :
     ∃ u : V, (∀ i, B (e i) u = 0) ∧ (∀ i, B (f i) u = 0) ∧ B u u = 1 := by
   set W := span K (Set.range (Sum.elim e f)) with hW
   have heW (i : ι) : e i ∈ W := subset_span ⟨Sum.inl i, rfl⟩
