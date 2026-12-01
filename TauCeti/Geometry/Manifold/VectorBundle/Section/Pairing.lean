@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 import TauCeti.Geometry.Manifold.BumpFunction
-import TauCeti.Geometry.Manifold.ContMDiff.ContinuousLinearEquiv
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
 
 /-!
 # Fibrewise bilinear pairings of sections
@@ -32,10 +31,11 @@ This file records two facts about such pairings.
   represented by a smooth section of `E`: if `x ↦ φ x (s' x)` is smooth for every smooth section
   `s'`, there is a smooth section `s` of `E` with `β x (s x) = φ x` for every `x`
   (`TauCeti.exists_section_forall_pairing_eq`). Near a point the coordinates of `s` in a
-  trivialization are obtained by inverting the matrix of `β` in trivializations of `E` and `E'`,
-  which depends smoothly on the point since inversion of continuous linear maps is smooth. In
-  particular every cut-off frame coefficient of the sections of `E'` is the pairing with one
-  smooth section of `E` (`TauCeti.exists_section_forall_cutoffFrameCoeff_eq`).
+  trivialization solve a linear system whose matrix is that of `β` in trivializations of `E` and
+  `E'`; this matrix is injective and depends smoothly on the point, so the solution is smooth
+  (`ContMDiffAt.of_clm_apply`). In particular every cut-off frame coefficient of the sections of
+  `E'` is the pairing with one smooth section of `E`
+  (`TauCeti.exists_section_forall_cutoffFrameCoeff_eq`).
 -/
 
 public section
@@ -51,7 +51,7 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} 
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
 
-/-! ### Inverting a smooth family of pairings of model spaces -/
+/-! ### Matrices of pairings of model spaces -/
 
 section Matrix
 
@@ -87,39 +87,23 @@ private theorem contDiff_dualOfVector : ContDiff ℝ ∞ (dualOfVector (V' := V'
     (ContinuousLinearMap.smulRight (1 : ℂ →L[ℝ] ℂ) _).contDiff.comp
       (contDiff_apply (𝕜 := ℝ) (F' := fun _ ↦ ℂ) a)
 
-/-- If the matrices `c x` of a family of pairings of `V` with `V'`, of equal dimensions, are
-smooth at `x₀` and injective near `x₀`, then the solution `u x` of `c x (u x) = d x` is smooth at
-`x₀` for smooth `d`: it is `(c x)⁻¹ (d x)`. -/
-private theorem contMDiffAt_of_bilinOfMatrix_apply_eq
-    (hdim : Module.finrank ℂ V = Module.finrank ℂ V') {x₀ : M}
+/-- If the matrices `c x` of a family of pairings of `V` with `V'` are smooth at `x₀` and injective
+near `x₀`, then the solution `u x` of `c x (u x) = d x` is smooth at `x₀` for smooth `d`
+(`ContMDiffAt.of_clm_apply`). -/
+private theorem contMDiffAt_of_bilinOfMatrix_apply_eq {x₀ : M}
     {c : M → Fin (Module.finrank ℂ V) → Fin (Module.finrank ℂ V') → ℂ}
     {d : M → Fin (Module.finrank ℂ V') → ℂ}
     (hc : ∀ k a, ContMDiffAt I 𝓘(ℝ, ℂ) ∞ (fun x ↦ c x k a) x₀)
     (hd : ∀ a, ContMDiffAt I 𝓘(ℝ, ℂ) ∞ (fun x ↦ d x a) x₀) {u : M → V}
     (hu : ∀ᶠ x in 𝓝 x₀, Function.Injective (bilinOfMatrix (c x)) ∧
       bilinOfMatrix (c x) (u x) = dualOfVector (d x)) :
-    ContMDiffAt I 𝓘(ℝ, V) ∞ u x₀ := by
-  -- An injective pairing of `V` with `V'`, of equal dimensions, is invertible.
-  have hinv {B : V →L[ℂ] (V' →L[ℂ] ℂ)} (hB : Function.Injective B) : B.IsInvertible := by
-    refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq ?_).2 hB
-    rw [hdim, ← (LinearMap.toContinuousLinearMap : (V' →ₗ[ℂ] ℂ) ≃ₗ[ℂ] _).finrank_eq,
-      Subspace.dual_finrank_eq]
-  have hB := contDiff_bilinOfMatrix.contDiffAt.comp_contMDiffAt (f := c) (x := x₀)
-      (contMDiffAt_pi_module_iff.2 fun k ↦ contMDiffAt_pi_module_iff.2 fun a ↦ hc k a)
-  have hΛ := contDiff_dualOfVector.contDiffAt.comp_contMDiffAt (f := d) (x := x₀)
-    (contMDiffAt_pi_module_iff.2 hd)
-  have hBinv := contMDiffWithinAt_univ.1
-    ((hB.contMDiffWithinAt (s := Set.univ)).clm_inverse (hinv hu.self_of_nhds.1))
-  have happly : ContDiff ℝ ∞ fun p : ((V' →L[ℂ] ℂ) →L[ℂ] V) × (V' →L[ℂ] ℂ) ↦ p.1 p.2 :=
-    (IsBoundedBilinearMap.contDiff (𝕜 := ℂ) isBoundedBilinearMap_apply).restrict_scalars ℝ
-  refine (happly.contDiffAt.comp_contMDiffAt
-    (f := fun x ↦ ((bilinOfMatrix (c x)).inverse, dualOfVector (d x)))
-      (hBinv.prodMk_space hΛ)).congr_of_eventuallyEq ?_
-  filter_upwards [hu] with x ⟨hx, hux⟩
-  obtain ⟨e, he⟩ := hinv hx
-  simp only [Function.comp_apply, ← hux, ← he,
-    ContinuousLinearMap.inverse_equiv, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply]
+    ContMDiffAt I 𝓘(ℝ, V) ∞ u x₀ :=
+  ContMDiffAt.of_clm_apply
+    ((contDiff_dualOfVector.contDiffAt.comp_contMDiffAt (f := d)
+      (contMDiffAt_pi_module_iff.2 hd)).congr_of_eventuallyEq (hu.mono fun _ hx ↦ hx.2))
+    (contDiff_bilinOfMatrix.contDiffAt.comp_contMDiffAt (f := c)
+      (contMDiffAt_pi_module_iff.2 fun k ↦ contMDiffAt_pi_module_iff.2 fun a ↦ hc k a))
+    (.of_injective_of_finiteDimensional hu.self_of_nhds.1)
 
 end Matrix
 
@@ -189,23 +173,6 @@ variable [FiniteDimensional ℝ EM] [T2Space M] [IsManifold I ∞ M] [FiniteDime
   [FiniteDimensional ℂ V'] [∀ x, Module ℝ (E' x)] [VectorBundle ℝ V' E'] [VectorBundle ℂ V' E']
   [ContMDiffVectorBundle ∞ V' E' I]
 
-omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [ContMDiffVectorBundle ∞ V E I]
-  [FiniteDimensional ℂ V] [FiniteDimensional ℝ EM] [T2Space M] [IsManifold I ∞ M]
-  [∀ x, Module ℝ (E' x)] [VectorBundle ℝ V' E'] [ContMDiffVectorBundle ∞ V' E' I] in
-/-- A nondegenerate pairing of `E` with `E'` forces the model fibres to have the same
-dimension: at any point, `V ≃ E x`, `E x ≃ (E' x)*` by `β x`, and `E' x ≃ V'`. -/
-private theorem finrank_eq_of_bijective (hβb : ∀ x, Function.Bijective (β x)) (x₀ : M) :
-    Module.finrank ℂ V = Module.finrank ℂ V' := by
-  set t := trivializationAt V E x₀
-  set t' := trivializationAt V' E' x₀
-  have hx : x₀ ∈ t.baseSet := FiberBundle.mem_baseSet_trivializationAt V E x₀
-  have hx' : x₀ ∈ t'.baseSet := FiberBundle.mem_baseSet_trivializationAt V' E' x₀
-  have : FiniteDimensional ℂ (E' x₀) :=
-    (t'.continuousLinearEquivAt ℂ x₀ hx').symm.toLinearEquiv.finiteDimensional
-  rw [← (t.continuousLinearEquivAt ℂ x₀ hx).toLinearEquiv.finrank_eq,
-    (LinearEquiv.ofBijective (β x₀) (hβb x₀)).finrank_eq, Subspace.dual_finrank_eq,
-    (t'.continuousLinearEquivAt ℂ x₀ hx').toLinearEquiv.finrank_eq]
-
 variable (hβ) in
 include hβ in
 /-- A field `s` of vectors of `E` whose pairings `β x (s x)` form a smooth field `φ` of functionals
@@ -250,8 +217,7 @@ private theorem contMDiffAt_of_forall_apply_eq (hβb : ∀ x, Function.Bijective
       t'.symmL_apply (R := ℂ) (hmem hx).2]
     exact Finset.sum_congr rfl fun a _ ↦ mul_comm _ _
   rw [contMDiffAt_section_iff]
-  refine contMDiffAt_of_bilinOfMatrix_apply_eq (finrank_eq_of_bijective hβb x₀)
-    (c := fun x k a ↦ β x (f k x) (g a x))
+  refine contMDiffAt_of_bilinOfMatrix_apply_eq (c := fun x k a ↦ β x (f k x) (g a x))
     (d := fun x a ↦ φ x (g a x)) (fun k a ↦ hβ (f k) (g a) x₀) (fun a ↦ hφ (g a) x₀) ?_
   filter_upwards [hρ1] with x hx
   refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ ?_, ContinuousLinearMap.ext fun w ↦ ?_⟩

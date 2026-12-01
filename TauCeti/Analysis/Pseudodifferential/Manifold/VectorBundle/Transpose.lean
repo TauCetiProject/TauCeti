@@ -54,7 +54,8 @@ operator of order `m`
 transpose identity of `P` and `Q`, tested on `u s` and `v σ`, makes `g ↦ βE s (Q (g σ))` its scalar
 transpose. Over a compact set the frame coefficients of `E'` are pairings with smooth sections of
 `E`, by the nondegeneracy of `βE` (`TauCeti.exists_section_forall_cutoffFrameCoeff_eq`), so every
-matrix entry of `Q` is a sum of smooth multiples of such scalar transposes there.
+matrix entry of `Q` is a sum of smooth multiples of such scalar transposes there
+(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`).
 
 ## References
 
@@ -168,12 +169,6 @@ private theorem integral_sectionPairing_comp_comp_toSpanSingleton_mul_eq
         (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) u x * v x ∂μ =
       ∫ x, u x * (sectionPairing (fun x ↦ (βE x).flip) (contMDiff_flip (hβE := hβE)) s ∘ₗ Q ∘ₗ
         (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ) v x ∂μ := by
-  have ha : IsCompact (u • s).tsupport := hu.isCompact.of_isClosed_subset
-    (ContMDiffSection.isClosed_tsupport _)
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra u s).trans inter_subset_left)
-  have hb : IsCompact (v • σ).tsupport := hv.isCompact.of_isClosed_subset
-    (ContMDiffSection.isClosed_tsupport _)
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra v σ).trans inter_subset_left)
   have h₁ (x : M) : β x (P (u • s) x) (σ x) * v x = β x (P (u • s) x) ((v • σ) x) := by
     rw [ContMDiffSection.smul_apply_of_normedAlgebra v σ x, (β x (P (u • s) x)).map_smul,
       smul_eq_mul, mul_comm]
@@ -182,7 +177,9 @@ private theorem integral_sectionPairing_comp_comp_toSpanSingleton_mul_eq
       smul_eq_mul]
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.toSpanSingleton_apply, sectionPairing_apply, LinearMap.flip_apply, h₁, h₂]
-  exact hPQ _ _ ha hb
+  exact hPQ _ _
+    (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hu s)
+    (ContMDiffSection.isCompact_tsupport_smul_function_of_hasCompactSupport_of_normedAlgebra hv σ)
 
 omit [ContMDiffVectorBundle ∞ V' E' 𝓘(ℝ, CoordinateSpace n)]
   [ContMDiffVectorBundle ∞ W' F' 𝓘(ℝ, CoordinateSpace n)] in
@@ -234,51 +231,35 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_eq
       (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W', F'⟯), IsCompact u.tsupport → IsCompact v.tsupport →
         ∫ x, β x (P u x) (v x) ∂μ = ∫ x, βE x (u x) (Q v x) ∂μ) :
     Q ∈ sectionClassicalPseudodifferentialOperators m := by
-  refine mem_sectionClassicalPseudodifferentialOperators_iff.2
-    ⟨hQ, fun t _ ψ hψ w t' _ χ hχ ℓ ↦ ?_⟩
-  refine mem_classicalPseudodifferentialOperators_iff_forall_isCompact.2
-    ⟨hQ.sectionEntry t ψ hψ w t' χ hχ ℓ, fun K hK ↦ ?_⟩
-  -- On functions supported in `K`, the cut-off frame section `ψ t⁻¹ w` may be replaced by a
-  -- section `σ` with compact support. The outputs `Q (f σ)` are then supported in a compact set
-  -- `K'`, over which every section of `E'` is the sum of its cut-off frame expansion.
-  obtain ⟨σ, hσ, hfσ⟩ :=
-    hK.exists_isCompact_tsupport_forall_smul_eq ℂ (t.cutoffFrameSection ψ hψ w)
-  obtain ⟨K', hK', hQK', -⟩ := isSectionProperlySupported_iff.1 hQ K hK
+  refine mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum hQ
+    fun σ hσ K' hK' t' _ χ hχ ℓ ↦ ?_
+  -- Over `K'` every section of `E'` is the sum of its cut-off frame expansion, and the frame
+  -- coefficients are pairings with smooth sections `r i j` of `E`.
   set b := Module.finBasis ℂ V'
   obtain ⟨ι, _, c, ρ, ψ', hρ, hψ', hsum⟩ :=
     hK'.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
       (I := 𝓘(ℝ, CoordinateSpace n)) (F := E') b
-  -- The frame coefficients are pairings with smooth sections `r i j` of `E`.
   choose r hr using fun i j ↦ exists_section_forall_cutoffFrameCoeff_eq hβE hβEb
     (trivializationAt V' E' (c i)) (ρ i) (hρ i) (b.coord j).toContinuousLinearMap
-  -- The entry of `Q` at `x` is `χ ℓ(t'ₓ y)` for `y = Q (f σ) x`. Expanding `y` in the cut-off frame
-  -- of `E'`, it is a sum of multiples of the pairings of `y` with the sections `r i j`, each of
-  -- which is a pseudodifferential operator of order `m`.
-  set coef : ι → Fin (Module.finrank ℂ V') → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    fun i j ↦ t'.cutoffFrameCoeff χ hχ ℓ
-      ((trivializationAt V' E' (c i)).cutoffFrameSection (ψ' i) (hψ' i) (b j))
-  refine ⟨∑ i, ∑ j, LinearMap.mulLeft ℂ (coef i j) ∘ₗ
-      (sectionPairing (fun x ↦ (βE x).flip) (contMDiff_flip (hβE := hβE)) (r i j) ∘ₗ Q ∘ₗ
-        (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ),
-    sum_mem fun i _ ↦ sum_mem fun j _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators
-      (sectionPairing_comp_comp_toSpanSingleton_mem_of_forall_integral_eq hβ (hβE := hβE) hμ hP
-        hQ hPQ (r i j) hσ) _,
-    fun f hf ↦ ContMDiffMap.ext fun x ↦ ?_⟩
-  simp only [sectionEntry_apply, hfσ f hf, LinearMap.sum_apply, ContMDiffMap.coe_sum,
-    Finset.sum_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul,
-    Pi.mul_apply, LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply,
-    sectionPairing_apply, LinearMap.flip_apply]
-  by_cases hy : Q (f • σ) x = 0
-  · simp [hy]
-  have hxK' : x ∈ K' := hQK' (f • σ)
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f σ).trans
-      (inter_subset_left.trans hf))
-    (by rw [ContMDiffSection.tsupport_def]; exact subset_closure hy)
-  conv_lhs => rw [← hsum (Q (f • σ)) x hxK']
+  -- So `χ ℓ(t'ₓ y)` is a sum of multiples of the pairings of `y` with the sections `r i j`, each
+  -- of which, read along `σ`, is a pseudodifferential operator of order `m`.
+  set e := Fintype.equivFin (ι × Fin (Module.finrank ℂ V'))
+  set coef : ι × Fin (Module.finrank ℂ V') → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    fun p ↦ t'.cutoffFrameCoeff χ hχ ℓ
+      ((trivializationAt V' E' (c p.1)).cutoffFrameSection (ψ' p.1) (hψ' p.1) (b p.2))
+  set L := fun p : ι × Fin (Module.finrank ℂ V') ↦
+    sectionPairing (fun x ↦ (βE x).flip) (contMDiff_flip (hβE := hβE)) (r p.1 p.2)
+  refine ⟨_, fun k ↦ coef (e.symm k), fun k ↦ L (e.symm k), fun k ↦
+      sectionPairing_comp_comp_toSpanSingleton_mem_of_forall_integral_eq hβ (hβE := hβE) hμ hP hQ
+        hPQ _ hσ,
+    fun k y x hy ↦ by simp [L, hy], fun y x hx ↦ ?_⟩
+  rw [e.symm.sum_comp (fun p ↦ coef p x * L p y x), Fintype.sum_prod_type,
+    Trivialization.cutoffFrameCoeff_apply, ← hsum y x hx]
   simp only [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [ContMDiffSection.smul_apply_of_normedAlgebra, map_smul, hr, smul_eq_mul, coef,
-    Trivialization.cutoffFrameCoeff_apply, Complex.real_smul]
+  simp only [ContMDiffSection.smul_apply_of_normedAlgebra, map_smul, hr, smul_eq_mul, coef, L,
+    Trivialization.cutoffFrameCoeff_apply, Complex.real_smul, sectionPairing_apply,
+    LinearMap.flip_apply]
   ring
 
 variable (hβ hβE) in

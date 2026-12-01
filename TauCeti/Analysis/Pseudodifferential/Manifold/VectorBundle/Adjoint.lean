@@ -63,7 +63,8 @@ then lie over a compact set `K'`. Take finitely many compactly supported section
 forming a Parseval frame of every fibre over `K'` (`IsCompact.exists_sum_inner_smul_apply_eq`), so
 that `y = ½ ∑ᵢ ⟪sᵢ(x), y⟫_ℂ sᵢ(x)` (`TauCeti.sum_extendRCLike_innerₗ_smul_eq`). Applying the
 complex-linear functional `ℓ ∘ t'ₓ`, the entry is a sum of smooth multiples of the operators
-`f ↦ ⟪s, Q (f σ)⟫_ℂ` for the compactly supported sections `s = sᵢ`.
+`f ↦ ⟪s, Q (f σ)⟫_ℂ` for the compactly supported sections `s = sᵢ`
+(`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum`).
 
 Each of these is a properly supported formal adjoint, for `μ`, of the scalar operator
 `g ↦ ⟪σ, P (g s)⟫_ℂ`: the Hermitian metrics are conjugate-linear in the first argument and
@@ -194,12 +195,6 @@ private theorem integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq
         (LinearMap.toSpanSingleton _ _ s).restrictScalars ℂ) u x) (v x) ∂μ =
       ∫ x, inner ℂ (u x) ((complexInnerSection s ∘ₗ Q ∘ₗ
         (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ) v x) ∂μ := by
-  have ha : IsCompact (u • s).tsupport := hs.of_isClosed_subset
-    (ContMDiffSection.isClosed_tsupport _)
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra u s).trans inter_subset_right)
-  have hb : IsCompact (v • σ).tsupport := hσ.of_isClosed_subset
-    (ContMDiffSection.isClosed_tsupport _)
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra v σ).trans inter_subset_right)
   -- Pointwise, the two integrands are the complex pairings of
   -- `LinearMap.IsFormalAdjoint.integral_complexInnerSection_eq`.
   have h₁ (x : M) : inner ℂ (complexInnerSection σ (P (u • s)) x) (v x) =
@@ -213,7 +208,9 @@ private theorem integral_inner_complexInnerSection_comp_comp_toSpanSingleton_eq
       ContMDiffSection.smul_apply_of_normedAlgebra, extendRCLike_innerₗ_smul_left (hE x)]
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.toSpanSingleton_apply, h₁, h₂]
-  exact hPQ.integral_complexInnerSection_eq ha hb
+  exact hPQ.integral_complexInnerSection_eq
+    (ContMDiffSection.isCompact_tsupport_smul_function_of_normedAlgebra u hs)
+    (ContMDiffSection.isCompact_tsupport_smul_function_of_normedAlgebra v hσ)
 
 /-- Reading `Q` along a compactly supported section `σ` of `F` and pairing the result with a
 compactly supported section `s` of `E`, `f ↦ ⟪s, Q (f · σ)⟫_ℂ`, gives a classical
@@ -256,48 +253,27 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
     (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) :
     Q ∈ sectionClassicalPseudodifferentialOperators m := by
-  refine mem_sectionClassicalPseudodifferentialOperators_iff.2
-    ⟨hQ, fun t _ ψ hψ w t' _ χ hχ ℓ ↦ ?_⟩
-  refine mem_classicalPseudodifferentialOperators_iff_forall_isCompact.2
-    ⟨hQ.sectionEntry t ψ hψ w t' χ hχ ℓ, fun K hK ↦ ?_⟩
-  -- On functions supported in `K`, the cut-off frame section `ψ t⁻¹ w` may be replaced by a
-  -- section `σ` with compact support. The outputs `Q (f σ)` are then supported in a compact set
-  -- `K'`, which has a finite Parseval frame `(s i)` of compactly supported sections
-  -- (`IsCompact.exists_sum_inner_smul_apply_eq`).
-  obtain ⟨σ, hσ, hfσ⟩ :=
-    hK.exists_isCompact_tsupport_forall_smul_eq ℂ (t.cutoffFrameSection ψ hψ w)
-  obtain ⟨K', hK', hQK', -⟩ := isSectionProperlySupported_iff.1 hQ K hK
+  refine mem_sectionClassicalPseudodifferentialOperators_of_forall_cutoffFrameCoeff_eq_sum hQ
+    fun σ hσ K' hK' t' _ χ hχ ℓ ↦ ?_
+  -- The compact set `K'` has a finite Parseval frame `(s i)` of compactly supported sections
+  -- (`IsCompact.exists_sum_inner_smul_apply_eq`). Expanding `y` in it, `χ λ(y)` for `λ = ℓ ∘ t'ₓ`
+  -- is a sum of multiples of the pairings of `y` with the sections `s i`, each of which, read
+  -- along `σ`, is a pseudodifferential operator of order `m`.
   obtain ⟨N, s, hs, hpars⟩ := hK'.exists_sum_inner_smul_apply_eq
     (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
-  -- The entry of `Q` at `x` is `χ λ(y)` for `y = Q (f σ) x` and `λ = ℓ ∘ t'ₓ`. Expanding `y` in
-  -- the Parseval frame `(s i)`, it is a sum of multiples of the pairings of `y` with the sections
-  -- `s i`, each of which is a pseudodifferential operator of order `m`.
-  set coef : Fin N → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    fun i ↦ (2⁻¹ : ℂ) • t'.cutoffFrameCoeff χ hχ ℓ (s i)
-  refine ⟨∑ i, LinearMap.mulLeft ℂ (coef i) ∘ₗ (complexInnerSection (s i) ∘ₗ Q ∘ₗ
-      (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ),
-    sum_mem fun i _ ↦ mulLeft_comp_mem_classicalPseudodifferentialOperators
-      (complexInnerSection_comp_comp_toSpanSingleton_mem_of_isFormalAdjoint hμ hE hF hP hQ hPQ
-        (hs i) hσ) _,
-    fun f hf ↦ ContMDiffMap.ext fun x ↦ ?_⟩
-  simp only [sectionEntry_apply, hfσ f hf, LinearMap.sum_apply, ContMDiffMap.coe_sum,
-    Finset.sum_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul,
-    Pi.mul_apply, LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply,
-    complexInnerSection_apply]
-  by_cases hy : Q (f • σ) x = 0
-  · simp [hy]
-  have hxK' : x ∈ K' := hQK' (f • σ)
-    ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f σ).trans
-      (inter_subset_left.trans hf))
-    (by rw [ContMDiffSection.tsupport_def]; exact subset_closure hy)
-  have h := sum_extendRCLike_innerₗ_smul_eq (hpars x hxK') (Q (f • σ) x)
-  generalize Q (f • σ) x = y at h ⊢
-  replace h := congrArg (fun y ↦ ℓ (t'.continuousLinearMapAt ℂ x y)) h
+  refine ⟨N, fun i ↦ (2⁻¹ : ℂ) • t'.cutoffFrameCoeff χ hχ ℓ (s i),
+    fun i ↦ complexInnerSection (s i), fun i ↦
+      complexInnerSection_comp_comp_toSpanSingleton_mem_of_isFormalAdjoint hμ hE hF hP hQ hPQ
+        (hs i) hσ,
+    fun i y x hy ↦ by simp [hy], fun y x hx ↦ ?_⟩
+  have h := sum_extendRCLike_innerₗ_smul_eq (hpars x hx) (y x)
+  simp only [complexInnerSection_apply, ContMDiffMap.complex_smul_apply,
+    Trivialization.cutoffFrameCoeff_apply, Complex.real_smul]
+  generalize y x = z at h ⊢
+  replace h := congrArg (fun z ↦ ℓ (t'.continuousLinearMapAt ℂ x z)) h
   simp only [map_sum, map_smul, smul_eq_mul] at h
-  simp only [coef, ContMDiffMap.complex_smul_apply, Trivialization.cutoffFrameCoeff_apply,
-    Complex.real_smul]
-  calc (χ x : ℂ) * ℓ (t'.continuousLinearMapAt ℂ x y)
-      = 2⁻¹ * χ x * (2 * ℓ (t'.continuousLinearMapAt ℂ x y)) := by ring
+  calc (χ x : ℂ) * ℓ (t'.continuousLinearMapAt ℂ x z)
+      = 2⁻¹ * χ x * (2 * ℓ (t'.continuousLinearMapAt ℂ x z)) := by ring
     _ = _ := by
       rw [← h, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
