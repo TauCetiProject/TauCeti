@@ -149,37 +149,36 @@ node of `X` goes to its image in `Y`. -/
 private def edgeEquivOfIso : (X.dualGraph p).Edge ≃ (Y.dualGraph q).Edge :=
   (X.dualGraphEdgeEquiv p).trans ((nodeEquiv e he).trans (Y.dualGraphEdgeEquiv q).symm)
 
+@[simp]
+private theorem edgeEquivOfIso_apply (x : (X.dualGraph p).Edge) :
+    Y.dualGraphEdgeEquiv q (edgeEquivOfIso e he p q x) =
+      nodeEquiv e he (X.dualGraphEdgeEquiv p x) := by
+  simp only [edgeEquivOfIso, Equiv.trans_apply, Equiv.apply_symm_apply]
+
+@[simp]
+private theorem vertexEquivOfIso_apply (x : (X.dualGraph p).Vertex) :
+    Y.dualGraphVertexEquiv q (vertexEquivOfIso e he p q x) =
+      blowupComponentsEquiv e he (X.dualGraphVertexEquiv p x) := by
+  simp only [vertexEquivOfIso, Equiv.trans_apply, Equiv.apply_symm_apply]
+
 /-- The bijection of edges carries the ends of an edge to those of its image. -/
 private theorem ends_edgeEquivOfIso (x : (X.dualGraph p).Edge) :
     (Y.dualGraph q).ends (edgeEquivOfIso e he p q x) =
       ((X.dualGraph p).ends x).map (vertexEquivOfIso e he p q) := by
-  set x' := X.dualGraphEdgeEquiv p x
-  have hx : Y.dualGraphEdgeEquiv q (edgeEquivOfIso e he p q x) = nodeEquiv e he x' := by
-    simp [edgeEquivOfIso, x']
-  have hv (i : Fin 2) : vertexEquivOfIso e he p q ((X.dualGraph p).endpoint x i) =
-      (Y.dualGraphVertexEquiv q).symm (irreducibleComponentOf
-        ((singularLocusBlowupIso e he).hom (X.branchPointEquiv x' i))) := by
-    simp [vertexEquivOfIso, x', blowupComponentsEquiv_irreducibleComponentOf]
-  have hw (j : Fin 2) : (Y.dualGraph q).endpoint (edgeEquivOfIso e he p q x) j =
-      (Y.dualGraphVertexEquiv q).symm (irreducibleComponentOf
-        (Y.branchPointEquiv (nodeEquiv e he x') j : (Y.singularLocus K).blowup)) := by
-    rw [Equiv.eq_symm_apply, dualGraphVertexEquiv_endpoint, hx]
-  obtain ⟨j₀, hj₀⟩ := exists_singularLocusBlowupIso_hom_branchPointEquiv e he x' 0
-  obtain ⟨j₁, hj₁⟩ := exists_singularLocusBlowupIso_hom_branchPointEquiv e he x' 1
-  have hne : j₀ ≠ j₁ := by
-    rintro rfl
-    have hinj : Function.Injective (singularLocusBlowupIso e he).hom := by
-      simpa only [Scheme.coe_homeoOfIso] using
-        (Scheme.homeoOfIso (singularLocusBlowupIso e he)).injective
-    have := (X.branchPointEquiv x').injective (Subtype.ext (hinj (hj₀.trans hj₁.symm)))
-    exact zero_ne_one this
-  -- The branch indices `j₀ ≠ j₁` are `0` and `1` in some order.
-  have hj : s((0 : Fin 2), 1) = s(j₀, j₁) :=
-    (Sym2.mem_and_mem_iff hne).1 ⟨by fin_cases j₀ <;> simp, by fin_cases j₁ <;> simp⟩
-  simp only [DualGraph.ends_def, Sym2.map_mk, hv, hj₀, hj₁, hw]
-  simpa only [Sym2.map_mk] using congrArg (Sym2.map fun j ↦ (Y.dualGraphVertexEquiv q).symm
-    (irreducibleComponentOf (Y.branchPointEquiv (nodeEquiv e he x') j :
-      (Y.singularLocus K).blowup))) hj
+  classical
+  let x' := X.dualGraphEdgeEquiv p x
+  choose j hj using exists_singularLocusBlowupIso_hom_branchPointEquiv e he x'
+  have hinj : Function.Injective (singularLocusBlowupIso e he).hom := by
+    simpa only [Scheme.coe_homeoOfIso] using
+      (Scheme.homeoOfIso (singularLocusBlowupIso e he)).injective
+  have hne : j 0 ≠ j 1 := fun h ↦ zero_ne_one ((X.branchPointEquiv x').injective
+    (Subtype.ext (hinj ((hj 0).trans (h ▸ (hj 1).symm)))))
+  apply X.ends_eq_map_of_branchPointEquiv p (e := x) (d := edgeEquivOfIso e he p q x) hne
+  intro i
+  rw [edgeEquivOfIso_apply, ← hj i]
+  simp only [vertexEquivOfIso_apply,
+    dualGraphVertexEquiv_endpoint, x', blowupComponentsEquiv_irreducibleComponentOf,
+    mem_irreducibleComponentOf]
 
 /-- The bijection of vertices preserves the genera. -/
 private theorem genus_vertexEquivOfIso (v : (X.dualGraph p).Vertex) :

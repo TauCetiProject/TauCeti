@@ -78,12 +78,12 @@ noncomputable section
 open Bundle Metric Module Set Topology
 open scoped Topology.Homotopy
 
-universe v w
+universe v w uE
 
 namespace TauCeti
 
 variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F]
-  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  {E : B → Type uE} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
 
 section Nonempty
 
@@ -117,7 +117,7 @@ namespace Bundle.Trivialization
 open TauCeti
 
 variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  {E : B → Type uE} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
   [∀ b, NormedSpace ℝ (E b)] (e : Trivialization F (π F E)) [e.IsLinear ℝ]
 
 /-- A linear chart sends unit vectors over its base set to nonzero vectors. -/
@@ -266,7 +266,7 @@ end Bundle.Trivialization
 namespace TauCeti
 
 variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  {E : B → Type uE} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
   [∀ b, NormedSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 variable (F E) in
@@ -277,6 +277,11 @@ and no separation or paracompactness assumption on the base, is needed. -/
 theorem exists_trivialization_sphereBundleProj (hnorm : Continuous fun v : TotalSpace F E ↦ ‖v.snd‖)
     (b : B) : ∃ e : Trivialization (sphere (0 : F) 1) (sphereBundleProj F E), b ∈ e.baseSet :=
   ⟨(trivializationAt F E b).sphereBundle hnorm, mem_baseSet_trivializationAt F E b⟩
+
+section Fibrations
+
+variable {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  [∀ b, NormedSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
 
 variable (F E) in
 /-- **The sphere bundle of a real vector bundle is a Serre fibration.** -/
@@ -321,6 +326,8 @@ theorem simplyConnectedSpace_sphereBundle_iff (hnorm : Continuous fun v : TotalS
     {n : ℕ} (hF : finrank ℝ F = n + 1) (hn : 2 ≤ n) :
     SimplyConnectedSpace (sphereBundle F E) ↔ SimplyConnectedSpace B :=
   (isNConnected_sphereBundleProj E hnorm hF).simplyConnectedSpace_iff hn
+
+end Fibrations
 
 variable (F E) in
 /-- **The sphere bundle of a line bundle is a covering.** For a real vector bundle of rank one whose
