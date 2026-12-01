@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 public import TauCeti.Analysis.Sobolev.W1p.Extension
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
@@ -52,6 +53,9 @@ integrability hypotheses on `Ω`.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral`: weak solutions restrict to weak solutions.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral_of_eqOn`: the same after replacing the
   principal coefficient by one that agrees with it on the subdomain.
+* `TauCeti.PDE.exists_energyFormH1_restrictL_eq_setIntegral`: a weak solution with data in
+  `W^{k,2}(Ω)` restricts to a weak solution on an open set between a compactly contained `V` and
+  `Ω`, with compact closure in `Ω`.
 * `TauCeti.PDE.exists_forcing_restrictL_of_eqOn`: for `b, c ∈ L∞(Ω)`, the restriction of a weak
   solution to a set where the principal coefficient is replaced by an essentially bounded one
   solves the equation without lower-order terms, with an `L²` forcing bounded by
@@ -438,6 +442,32 @@ theorem energyFormH1_restrictL_eq_setIntegral_of_eqOn {a a' : EuclideanSpace ℝ
       ∫ x in U, f x * W1p.value (v : W1p mu U 2) x ∂mu := by
   rw [energyFormH1_congr_ae (ae_restrict_of_forall_mem U.isOpen.measurableSet haa') .rfl .rfl]
   exact energyFormH1_restrictL_eq_setIntegral hU hu v
+
+/-- A weak solution restricts to an intermediate open set: for `V` with compact closure inside
+`Ω` there is an open `W` with `closure V ⊆ W`, `closure W` compact and contained in `Ω`, on which
+the restriction of `u` solves the same equation with the restricted data. -/
+theorem exists_energyFormH1_restrictL_eq_setIntegral
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} {k : ℕ} {F : Wkp mu Omega 2 k} {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+      ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+    {V : Opens (EuclideanSpace ℝ ι)} (hV : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
+    (hVΩ : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega) :
+    ∃ (W : Opens (EuclideanSpace ℝ ι)) (hWΩ : W ≤ Omega),
+      closure (V : Set (EuclideanSpace ℝ ι)) ⊆ W ∧
+      closure (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega ∧
+      IsCompact (closure (W : Set (EuclideanSpace ℝ ι))) ∧
+      ∀ v : W1p0 mu W 2, energyFormH1 a b c (W1p.restrictL hWΩ u) (v : W1p mu W 2) =
+        ∫ x in W, Wkp.value k (Wkp.restrictL hWΩ k F) x * W1p.value (v : W1p mu W 2) x ∂mu := by
+  obtain ⟨W₀, hW₀, hVW₀, hWΩ₀, hWc⟩ :=
+    exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
+  have hWΩ : (⟨W₀, hW₀⟩ : Opens (EuclideanSpace ℝ ι)) ≤ Omega :=
+    SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
+  refine ⟨⟨W₀, hW₀⟩, hWΩ, hVW₀, hWΩ₀, hWc, fun v => ?_⟩
+  rw [energyFormH1_restrictL_eq_setIntegral hWΩ hu v]
+  refine integral_congr_ae ?_
+  filter_upwards [Wkp.value_restrictL_ae hWΩ k F] with x hx
+  rw [hx]
 
 /-- If `a'` agrees with `a` on an open `U ≤ Ω`, is essentially bounded on `U`, `b, c ∈ L∞(Ω)`, and
 `u ∈ H¹(Ω)` solves the equation with coefficients `a, b, c` and right-hand side `f`, then the

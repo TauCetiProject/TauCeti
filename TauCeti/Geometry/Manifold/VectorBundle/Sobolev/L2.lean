@@ -25,10 +25,10 @@ a Riemannian volume. This file shows that at order `s = 0` the chart norm and th
 
 `c ‖u‖_{L²(E, μ)} ≤ (∑ᵢ ∑ₖ ‖ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹)‖²_{L²})^{1/2} ≤ C ‖u‖_{L²(E, μ)}`
 
-(`TauCeti.exists_norm_sectionChartReading_zero_le_norm_toL2` and
-`TauCeti.exists_norm_toL2_le_norm_sectionChartReading_zero`), the lower bound for chart data whose
+(`TauCeti.exists_norm_sectionChartReading_zero_le_norm_toLp` and
+`TauCeti.exists_norm_toLp_le_norm_sectionChartReading_zero`), the lower bound for chart data whose
 cutoffs read on `M` add up to `1` and with `ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)`. Since the smooth sections
-are dense in both spaces (`ContMDiffSection.denseRange_toL2`), the identity of smooth sections
+are dense in both spaces (`ContMDiffSection.denseRange_toLp`), the identity of smooth sections
 extends to an isomorphism of Banach spaces `H⁰(M; E) ≃ L²(E, μ)`
 (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`). It is not an isometry: the chart norm
 depends on the chart data, while the `L²` norm depends on `μ` and on the fibre metric. This is the
@@ -59,14 +59,15 @@ reading `ψᵢ · (fᵢₖ ∘ eᵢ⁻¹)` (`TauCeti.exists_eLpNorm_cutoffPushfo
 
 ## Main results
 
-* `TauCeti.exists_norm_sectionChartReading_zero_le_norm_toL2`: the chart norm of order `0` is
+* `TauCeti.exists_norm_sectionChartReading_zero_le_norm_toLp`: the chart norm of order `0` is
   bounded by the `L²(E, μ)` norm.
-* `TauCeti.exists_norm_toL2_le_norm_sectionChartReading_zero`: for a chart partition, the
+* `TauCeti.exists_norm_toLp_le_norm_sectionChartReading_zero`: for a chart partition, the
   `L²(E, μ)` norm is bounded by the chart norm of order `0`.
 * `TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`: the isomorphism `H⁰(M; E) ≃ L²(E, μ)`
   extending the identity of smooth sections
   (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace`).
 * `TauCeti.sectionChartSobolevToLpSection`: the injection `H^s(M; E) → L²(E, μ)` for `s ≥ 0`.
+* `TauCeti.isCompactOperator_sectionChartSobolevToLpSection`: for `s > 0` it is compact.
 * `TauCeti.inner_sectionChartSobolevToLpSection_eq_of_forall_integral_inner_eq`: extensions of
   formally adjoint operators between bundles are adjoint in `L²`.
 
@@ -95,31 +96,6 @@ section Normed
 variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
-
-/-! ### Frame coefficients and fibre norms -/
-
-/-- Over the support of `ρ`, assumed compact, the cut-off frame coefficient `ρ ℓ(t u)` of a
-section `u` is bounded by a constant times the fibre norm of `u`. -/
-private theorem exists_norm_cutoffFrameCoeff_apply_le (t : Trivialization V (π V E))
-    [MemTrivializationAtlas t] (ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hρ : tsupport ρ ⊆ t.baseSet) (hρc : HasCompactSupport ρ) (ℓ : V →L[ℂ] ℂ) :
-    ∃ D : ℝ≥0, ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M),
-      ‖t.cutoffFrameCoeff ρ hρ ℓ u x‖ ≤ D * ‖u x‖ := by
-  obtain ⟨_, C', hC'⟩ := t.exists_norm_symm_le_and_norm_le_of_isCompact ℂ hρc hρ
-  obtain ⟨A, hA⟩ := ρ.contMDiff.continuous.bounded_above_of_compact_support hρc
-  refine ⟨A.toNNReal * ‖ℓ‖₊ * C', fun u x ↦ ?_⟩
-  rw [Trivialization.cutoffFrameCoeff_apply, norm_smul]
-  by_cases hx : x ∈ tsupport ρ
-  · have h1 := (hC' x hx (t.continuousLinearMapAt ℂ x (u x))).2
-    rw [← t.symmL_apply (R := ℂ) (hρ hx), t.symmL_continuousLinearMapAt (hρ hx)] at h1
-    calc ‖ρ x‖ * ‖ℓ (t.continuousLinearMapAt ℂ x (u x))‖
-        ≤ A.toNNReal * (‖ℓ‖ * ‖t.continuousLinearMapAt ℂ x (u x)‖) :=
-          mul_le_mul ((hA x).trans A.le_coe_toNNReal) (ℓ.le_opNorm _) (norm_nonneg _)
-            (NNReal.coe_nonneg _)
-      _ ≤ A.toNNReal * (‖ℓ‖ * (C' * ‖u x‖)) := by gcongr
-      _ = _ := by push_cast; ring
-  · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, zero_mul]
-    positivity
 
 /-- Where a smooth function `Ψ` does not vanish, let `ρ = 1`. Then `Ψ u`, for a section `u`, is
 bounded by a constant times the sum of the norms of `Ψ` times the cut-off frame coefficients
@@ -170,29 +146,24 @@ smooth positive density, charts `eᵢ` with cutoffs `ψᵢ`, trivializations `t�
 satisfies
 
 `(∑ᵢ ∑ₖ ‖ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹)‖²_{L²})^{1/2} ≤ C ‖u‖_{L²(E, μ)}`. -/
-theorem exists_norm_sectionChartReading_zero_le_norm_toL2
+theorem exists_norm_sectionChartReading_zero_le_norm_toLp
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) :
     ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      ‖sectionChartReading he ψ t ρ hρ b 0 u‖ ≤ C * ‖ContMDiffSection.toL2 μ u‖ := by
+      ‖sectionChartReading he ψ t ρ hρ b 0 u‖ ≤ C * ‖ContMDiffSection.toLp 2 μ u‖ := by
   choose C hC using fun i ↦ exists_eLpNorm_cutoffPushforwardSchwartz_le hμ (he i) (ψ i) 2
-  choose D hD using fun ik : ι × κ ↦ exists_norm_cutoffFrameCoeff_apply_le (t ik.1) (ρ ik.1)
-    (hρ ik.1) (HasCompactSupport.of_compactSpace _) (b.coord ik.2).toContinuousLinearMap
+  choose D hD using fun ik : ι × κ ↦ (t ik.1).exists_eLpNorm_cutoffFrameCoeff_le (ρ ik.1)
+    (hρ ik.1) (HasCompactSupport.of_compactSpace _) (b.coord ik.2).toContinuousLinearMap 2 μ
   refine ⟨∑ ik : ι × κ, (C ik.1 * D ik : ℝ), fun u ↦ ?_⟩
   have hu : eLpNorm (fun x ↦ ‖u x‖) 2 μ ≠ ⊤ :=
     (ContMDiffSection.memLp_norm_of_mem_compactlySupported (I := 𝓘(ℝ, CoordinateSpace n))
       (n := ∞) (s := u) (by simp)).eLpNorm_ne_top
-  rw [ContMDiffSection.norm_toL2, Finset.sum_mul]
+  rw [ContMDiffSection.norm_toLp, Finset.sum_mul]
   refine (PiLp.norm_le_sum_norm _).trans (Finset.sum_le_sum fun ik _ ↦ ?_)
   set f := (t ik.1).cutoffFrameCoeff (ρ ik.1) (hρ ik.1) (b.coord ik.2).toContinuousLinearMap u
-  -- The frame coefficient `f` is bounded by `D` times the fibre norm of `u`.
-  have hf : eLpNorm f 2 μ ≤ D ik * eLpNorm (fun x ↦ ‖u x‖) 2 μ := by
-    refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (g := fun x ↦ ‖u x‖) (μ := μ)
-      f.contMDiff.continuous.aestronglyMeasurable
-      (.of_forall fun x ↦ (hD ik u x).trans_eq (by rw [norm_norm])) 2).trans_eq ?_
-    rw [ENNReal.ofReal_coe_nnreal]
   rw [sectionChartReading_apply, SchwartzMap.norm_toBesselPotentialSpaceCLM_zero]
   calc _ ≤ ((C ik.1 : ℝ≥0∞) * D ik * eLpNorm (fun x ↦ ‖u x‖) 2 μ).toReal :=
-        ENNReal.toReal_mono (by finiteness) ((hC ik.1 f).trans (by rw [mul_assoc]; gcongr))
+        ENNReal.toReal_mono (by finiteness)
+          ((hC ik.1 f).trans (by rw [mul_assoc]; gcongr; exact hD ik u))
     _ = _ := by simp only [ENNReal.toReal_mul, ENNReal.coe_toReal]
 
 /-- **The `L²(E, μ)` norm is bounded by the chart norm of order `0`.** For a measure `μ` with a
@@ -201,12 +172,12 @@ trivializations `tᵢ` and functions `ρᵢ` equal to `1` on `eᵢ⁻¹(supp ψ�
 the model fibre, there is a constant `C` such that every smooth section `u` of `E` satisfies
 
 `‖u‖_{L²(E, μ)} ≤ C (∑ᵢ ∑ₖ ‖ψᵢ · (ρᵢ b_k*(tᵢ u) ∘ eᵢ⁻¹)‖²_{L²})^{1/2}`. -/
-theorem exists_norm_toL2_le_norm_sectionChartReading_zero
+theorem exists_norm_toLp_le_norm_sectionChartReading_zero
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) :
     ∃ C, ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
-      ‖ContMDiffSection.toL2 μ u‖ ≤ C * ‖sectionChartReading he ψ t ρ hρ b 0 u‖ := by
+      ‖ContMDiffSection.toLp 2 μ u‖ ≤ C * ‖sectionChartReading he ψ t ρ hρ b 0 u‖ := by
   choose C hC using fun i ↦ exists_eLpNorm_mulLeft_ofReal_cutoffPullback_le hμ (he i) (ψ i) 2
   set Ψ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := fun i ↦ (e i).cutoffPullback (he i) (ψ i) 1
   choose D hD using fun i ↦ exists_norm_smul_apply_le_sum (t i) (ρ i) (hρ i)
@@ -247,7 +218,7 @@ theorem exists_norm_toL2_le_norm_sectionChartReading_zero
   have hF' (ik : ι × κ) : (D ik.1 : ℝ≥0∞) * (C ik.1 *
       eLpNorm ((e ik.1).cutoffPushforwardSchwartz (he ik.1) (ψ ik.1) (f ik)) 2 volume) ≠ ⊤ :=
     ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top (hF ik))
-  rw [ContMDiffSection.norm_toL2, Finset.sum_mul]
+  rw [ContMDiffSection.norm_toLp, Finset.sum_mul]
   refine (ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun ik _ ↦ hF' ik) hle).trans ?_
   rw [ENNReal.toReal_sum fun ik _ ↦ hF' ik]
   refine Finset.sum_le_sum fun ik _ ↦ ?_
@@ -288,25 +259,25 @@ isometry: the chart norm depends on the charts, frames and basis, while the `L²
 def sectionChartSobolevSpaceZeroEquivLpSection :
     sectionChartSobolevSpace he ψ t ρ hρ b 0 ≃L[ℂ] LpSection ℂ V E 2 μ :=
   (LinearEquiv.refl ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯).extend
-    (toSectionChartSobolevSpace he ψ t ρ hρ b 0) (ContMDiffSection.toL2 μ)
+    (toSectionChartSobolevSpace he ψ t ρ hρ b 0) (ContMDiffSection.toLp 2 μ)
     (sectionChartReading he ψ t ρ hρ b 0).denseRange_toRangeClosure
-    (by simpa using exists_norm_toL2_le_norm_sectionChartReading_zero he ψ t ρ hρ b hμ hψ hρψ)
-    (ContMDiffSection.denseRange_toL2 μ)
-    (by simpa using exists_norm_sectionChartReading_zero_le_norm_toL2 he ψ t ρ hρ b hμ)
+    (by simpa using exists_norm_toLp_le_norm_sectionChartReading_zero he ψ t ρ hρ b hμ hψ hρψ)
+    (ContMDiffSection.denseRange_toLp 2 μ ENNReal.ofNat_ne_top)
+    (by simpa using exists_norm_sectionChartReading_zero_le_norm_toLp he ψ t ρ hρ b hμ)
 
 @[simp]
 theorem sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ
         (toSectionChartSobolevSpace he ψ t ρ hρ b 0 u) =
-      ContMDiffSection.toL2 μ u := by
+      ContMDiffSection.toLp 2 μ u := by
   rw [sectionChartSobolevSpaceZeroEquivLpSection, LinearEquiv.extend_eq, LinearEquiv.refl_apply]
 
 @[simp]
-theorem sectionChartSobolevSpaceZeroEquivLpSection_symm_toL2
+theorem sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     (sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).symm
-        (ContMDiffSection.toL2 μ u) =
+        (ContMDiffSection.toLp 2 μ u) =
       toSectionChartSobolevSpace he ψ t ρ hρ b 0 u := by
   rw [← sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace he ψ t ρ hρ b hμ hψ
     hρψ u, ContinuousLinearEquiv.symm_apply_apply]
@@ -341,7 +312,7 @@ theorem sectionChartSobolevToLpSection_toSectionChartSobolevSpace {s : ℝ} (hs 
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs
         (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
-      ContMDiffSection.toL2 μ u := by
+      ContMDiffSection.toLp 2 μ u := by
   simp [sectionChartSobolevToLpSection]
 
 /-- On `H⁰(M; E)`, `TauCeti.sectionChartSobolevToLpSection` is the isomorphism
@@ -359,6 +330,12 @@ theorem sectionChartSobolevToLpSection_injective {s : ℝ} (hs : 0 ≤ s) :
     Function.Injective (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) :=
   (sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).injective.comp
     (sectionChartSobolevInclusion_injective he ψ t ρ hρ b hs)
+
+/-- **The Rellich theorem in `L²`.** For `s > 0`, the inclusion `H^s(M; E) ⊆ L²(E, μ)` is a compact
+operator. -/
+theorem isCompactOperator_sectionChartSobolevToLpSection {s : ℝ} (hs : 0 < s) :
+    IsCompactOperator (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs.le) :=
+  (isCompactOperator_sectionChartSobolevInclusion he ψ t ρ hρ b hs).clm_comp _
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
@@ -405,6 +382,6 @@ theorem inner_sectionChartSobolevToLpSection_eq_of_forall_integral_inner_eq
   refine (sectionChartReading he' φ t' χ hχ b' s').denseRange_toRangeClosure.induction_on y
     (isClosed_eq (by fun_prop) (by fun_prop)) fun v ↦ ?_
   simp only [hA, hB, sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
-    ContMDiffSection.inner_toL2, hPQ]
+    ContMDiffSection.inner_toLp, hPQ]
 
 end TauCeti

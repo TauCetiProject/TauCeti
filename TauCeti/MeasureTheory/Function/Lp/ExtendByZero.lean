@@ -52,6 +52,9 @@ against `μ`, hence against every restriction of `μ`.
   vanishing off `s`.
 * `TauCeti.tendsto_sub_castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`: along a directed monotone
   open cover `U k` of a locally compact space, `f - 1_{U k} f → 0` in `Lᵖ` for `p < ∞`.
+* `MeasureTheory.Lp.norm_le_of_ae_eq_indicator`: a representative of the zero extension from a
+  measurable set `s` has `Lᵖ` norm at most the original one, even when the target set does not
+  contain `s`.
 -/
 
 public section
@@ -287,3 +290,21 @@ theorem tendsto_sub_castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM [Topolog
     _ < ε := by linarith
 
 end TauCeti
+
+namespace MeasureTheory.Lp
+
+open scoped ENNReal
+
+/-- The `Lᵖ` norm of a representative that equals the zero extension from a measurable set
+is no larger than its norm on the original set, even after restriction to another set. -/
+theorem norm_le_of_ae_eq_indicator {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
+    {μ : Measure α} {s t : Set α} {p : ℝ≥0∞} (hs : MeasurableSet s)
+    {u : Lp F p (μ.restrict s)} {w : Lp F p (μ.restrict t)}
+    (hw : (w : α → F) =ᵐ[μ.restrict t] s.indicator u) : ‖w‖ ≤ ‖u‖ := by
+  rw [Lp.norm_def w, Lp.norm_def u, eLpNorm_congr_ae hw,
+    eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet,
+    Measure.restrict_restrict hs]
+  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top u)
+    (eLpNorm_mono_measure _ (Measure.restrict_mono Set.inter_subset_left le_rfl))
+
+end MeasureTheory.Lp

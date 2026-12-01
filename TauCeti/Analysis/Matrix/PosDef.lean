@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
+public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Topology.Instances.Matrix
@@ -56,10 +57,18 @@ bound. These inverse-segment arguments are adapted from the
   Hermitian subspace over `ℝ` or `ℂ`;
 * `TauCeti.continuousAt_inv_segment` and `TauCeti.continuous_inv_segment_pairs` — continuity
   of inverse segments with positive-definite endpoints;
-* `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields.
+* `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
+* `Matrix.PosDef.of_le` — a matrix above a positive-definite matrix in Loewner order is positive
+  definite.
 -/
 
 public section
+
+open scoped ComplexOrder MatrixOrder in
+/-- A matrix above a positive-definite matrix in Loewner order is positive definite. -/
+theorem Matrix.PosDef.of_le {ι 𝕜 : Type*} [RCLike 𝕜] {P Q : Matrix ι ι 𝕜} (hP : P.PosDef)
+    (hPQ : P ≤ Q) : Q.PosDef := by
+  simpa only [add_sub_cancel] using hP.add_posSemidef (Matrix.le_iff.mp hPQ)
 
 noncomputable section
 

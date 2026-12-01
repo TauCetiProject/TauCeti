@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Pullback of tempered distributions along a change of variables
@@ -255,9 +256,6 @@ theorem _root_.SchwartzMap.tendsto_toTemperedDistributionCLM_compSubConstCLM
   simp only [SchwartzMap.toTemperedDistributionCLM_apply_apply, SchwartzMap.compSubConstCLM_apply]
   obtain ⟨C, hC⟩ : ∃ C, ∀ x, ‖u x‖ ≤ C :=
     ⟨_, fun x ↦ u.toBoundedContinuousFunction.norm_coe_le_norm x⟩
-  have : (cocompact E).IsCountablyGenerated := by
-    rw [← Metric.cobounded_eq_cocompact, ← comap_norm_atTop]
-    infer_instance
   -- Dominated convergence, with the bound `‖f x‖ C`.
   have h := tendsto_integral_filter_of_dominated_convergence (F := fun a x ↦ f x • u (x - a))
     (fun x ↦ ‖f x‖ * C)
