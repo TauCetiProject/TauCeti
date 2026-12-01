@@ -16,7 +16,7 @@ import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.MvPolynomial.CombinatorialNullstellensatz
 import TauCeti.RingTheory.MvPolynomial.Ideal.Pow
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
 
 /-!
 # A deep form has a costly coefficient
