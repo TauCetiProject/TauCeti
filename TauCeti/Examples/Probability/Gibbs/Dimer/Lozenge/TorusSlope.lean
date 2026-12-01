@@ -17,8 +17,8 @@ public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Torus.Boltzmann
 * For `(s, t) = (0, 0)` every `μ^{0,0}_n` with `n ≥ 1` has slope `(0, 0)`
   (`lozengeSlope_torusMeasure_zero_zero`).
 * On the `2 × 2` torus with unit weights the Boltzmann measure `μ^w_{2,2}` is uniform on the nine
-  torus tilings, three of which contain the edge `⟨0, k⟩` for each direction `k`, so its slope is
-  `(1/3, 1/3)` (`lozengeSlope_torusBoltzmannMeasure_two_two_one`).
+  torus tilings, three of which contain the edge `⟨0, 0⟩` and three the edge `⟨0, 1⟩`, so its
+  slope is `(1/3, 1/3)` (`lozengeSlope_torusBoltzmannMeasure_two_two_one`).
 -/
 
 public section
