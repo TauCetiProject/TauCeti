@@ -342,16 +342,18 @@ theorem exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid (hK : K ≤ Ring.
   · -- Modulo `K` all three factors are block upper triangular, and the last block is up-closed,
     -- so the last block of the product is the product of the last blocks, that of `D` being `1`.
     set f := Ideal.Quotient.mk K
+    -- The ranking `toDual ∘ toDual ∘ b` orders blocks as `b` does.
     have hq : ∀ q ∈ blockCongruenceSubgroup b ⊤ K,
-        ((q : Matrix I I O).map f).BlockTriangular b := fun _ ↦
-      BlockCongruenceSubgroup.blockTriangular_map_mk le_rfl
+        ((q : Matrix I I O).map f).BlockTriangular (toDual ∘ toDual ∘ b) := fun _ hq _ _ h ↦
+      BlockCongruenceSubgroup.blockTriangular_map_mk le_rfl hq
+        (toDual_lt_toDual.mp (toDual_lt_toDual.mp h))
     have hdet (q : GL I O) : IsUnit ((q : Matrix I I O).map f).det := by
       rw [← GeneralLinearGroup.val_map_apply]
       exact isUnits_det_units _
-    have hD : (D.map f).BlockTriangular b := fun i j hij ↦ by
-      simp [D, diagonal_apply_ne _ (ne_of_apply_ne b hij.ne')]
+    have hD : (D.map f).BlockTriangular (toDual ∘ toDual ∘ b) := fun i j hij ↦ by
+      simp [D, diagonal_apply_ne _ (ne_of_apply_ne (toDual ∘ toDual ∘ b) hij.ne')]
     have hp : ∀ ⦃i j⦄, toDual (b j) ≤ toDual (b i) → b i = b i₀ → b j = b i₀ :=
-      fun i j hij hi ↦ le_antisymm (hi₀ j) (hi ▸ hij)
+      fun i j hij hi ↦ le_antisymm (hi₀ j) (toDual_le_toDual.mp (hi ▸ hij))
     have hDp : (D.map f).toSquareBlockProp (fun i ↦ b i = b i₀) = 1 := by
       ext i j
       by_cases hij : i = j

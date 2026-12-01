@@ -289,6 +289,11 @@ theorem exists_blockUDL (hK : K ≤ Ring.jacobson R) {q : GL m R}
   have hqdet : IsUnit (f q).det := by
     rw [← RingHom.map_det]
     exact (isUnits_det_units q).map _
+  -- The ranking `toDual ∘ toDual ∘ lev` orders blocks as `lev` does.
+  have hlt {i j : m} :
+      (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) j <
+        (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) i ↔ lev j < lev i :=
+    OrderDual.toDual_lt_toDual.trans OrderDual.toDual_lt_toDual
   -- The block `LDU` factorization for the dual ranking is a `UDN` factorization for `lev`. Its
   -- trailing blocks are units modulo `K`, hence units, since `K` is in the Jacobson radical.
   obtain ⟨U, D, N, hU, hD, hD', hN, hUDN⟩ :=
@@ -296,15 +301,11 @@ theorem exists_blockUDL (hK : K ≤ Ring.jacobson R) {q : GL m R}
       refine isUnit_of_map_unit (Ideal.Quotient.mk K) _ ?_
       rw [RingHom.map_det, RingHom.mapMatrix_apply, ← map_toSquareBlockProp]
       exact BlockTriangular.isUnit_det_toSquareBlockProp_of_toDual
-        (b := OrderDual.toDual ∘ lev) hqK hqdet fun _ _ h₁ h₂ ↦ h₁.trans_lt h₂
-  -- The ranking `toDual ∘ toDual ∘ lev` orders blocks as `lev` does.
-  have hlt {i j : m} (h : lev j < lev i) :
-      (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) j <
-        (OrderDual.toDual ∘ OrderDual.toDual ∘ lev) i :=
-    OrderDual.toDual_lt_toDual.mpr (OrderDual.toDual_lt_toDual.mpr h)
+        (b := OrderDual.toDual ∘ lev) (fun _ _ h ↦ hqK (hlt.mp h)) hqdet
+        fun _ _ h₁ h₂ ↦ h₁.trans_lt h₂
   have hU' : U.BlockUnitriangular lev := blockUnitriangular_iff.mpr
-    ⟨fun _ _ h ↦ hU.blockTriangular (hlt h), fun _ _ h ↦ hU.apply_of_eq (by simp [h])⟩
-  have hDlev : D.BlockTriangular lev := fun _ _ h ↦ hD' (hlt h)
+    ⟨fun _ _ h ↦ hU.blockTriangular (hlt.mpr h), fun _ _ h ↦ hU.apply_of_eq (by simp [h])⟩
+  have hDlev : D.BlockTriangular lev := fun _ _ h ↦ hD' (hlt.mpr h)
   have hDdet : IsUnit D.det := by
     have := isUnits_det_units q
     rwa [hUDN, det_mul, det_mul, hU'.det_eq_one, hN.det_eq_one, one_mul, mul_one] at this
