@@ -37,7 +37,8 @@ determinant sign.
 * **Invertible segments.** If every operator of the segment is bijective, the sign is `1`
   (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective`). In particular a
   bijective complex-linear operator `∂bar + ν` has sign `1`
-  (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`).
+  (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`), and a complex-linear operator
+  never has sign `-1` (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one`).
 
 Taubes's label `(σ(C), i(C))` of a torus with nondegenerate twisted normal operators is read from
 these signs: `σ(C)` is the sign of the untwisted operator, and `i(C)` the number of negative signs
@@ -145,5 +146,29 @@ theorem detLineSign_torusCanonicalDetLineOrientation_zero (hp : 1 < p) (hp_top :
   detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective (A := A) (hν := hν)
     (μ := fun _ ↦ 0) (hμ := contMDiff_const) hp hp_top fun t _ ↦ by
     simpa using hb
+
+/-- The determinant sign of the canonical orientation depends only on the coefficients, not on the
+proofs of their smoothness. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_congr {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+    (hνν' : ν = ν') (hμμ' : μ = μ') (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
+      (torusCanonicalDetLineOrientation A hν' hμ' hp hp_top).detLineSign := by
+  subst hνν' hμμ'
+  rfl
+
+/-- **A complex-linear operator has no negative determinant sign.** If `μ = 0`, the normal
+operator `∂bar + ν` is complex linear and its canonical orientation is its complex orientation, so
+its determinant sign is `1` when it is bijective and `0` otherwise, never `-1`. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one (h : ∀ x, μ x = 0) (hp : 1 < p)
+    (hp_top : p ≠ ⊤) : (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign ≠ -1 := by
+  rw [detLineSign_torusCanonicalDetLineOrientation_congr hν contMDiff_const rfl (funext h) hp
+    hp_top]
+  by_cases hb : Function.Bijective
+    ⇑(torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p)
+  · rw [detLineSign_torusCanonicalDetLineOrientation_zero hp hp_top hb]
+    decide
+  · rw [Module.Ray.detLineSign_of_not_bijective hb]
+    decide
 
 end TauCeti
