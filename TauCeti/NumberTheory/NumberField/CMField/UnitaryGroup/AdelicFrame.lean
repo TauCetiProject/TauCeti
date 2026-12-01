@@ -192,15 +192,6 @@ theorem coe_rationalEmbedding (γ : unitaryGroupOf V.gram) :
         V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ * V.frame.2) :=
   V.rationalEmbeddingGL_apply γ
 
-/-- The rational embedding is injective. -/
-theorem rationalEmbedding_injective : Function.Injective V.rationalEmbedding := by
-  intro γ δ h
-  have h₂ := congrArg (fun g ↦ (adelicUnitaryGroup.finitePart E s g : GL ι 𝔸ᶠ[E])) h
-  simp only [adelicUnitaryGroup.coe_finitePart, coe_rationalEmbedding, mul_left_inj,
-    mul_right_inj] at h₂
-  exact Subtype.ext (GeneralLinearGroup.map_injective
-    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)) h₂)
-
 /-- The **archimedean rational embedding** `γ ↦ x_∞⁻¹ γ x_∞` of `U(J)(E⁺)` in `G_∞(s)`: the
 archimedean component of the rational embedding. -/
 def infiniteRationalEmbedding : unitaryGroupOf V.gram →* infiniteAdelicUnitaryGroup E s :=
@@ -237,6 +228,18 @@ theorem coe_finiteRationalEmbedding (γ : unitaryGroupOf V.gram) :
     (V.finiteRationalEmbedding γ : GL ι 𝔸ᶠ[E]) =
       V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ * V.frame.2 := by
   rw [← finitePart_rationalEmbedding, adelicUnitaryGroup.coe_finitePart, coe_rationalEmbedding]
+
+/-- The finite rational embedding is injective. -/
+theorem finiteRationalEmbedding_injective : Function.Injective V.finiteRationalEmbedding := by
+  intro γ δ h
+  have h' := congrArg Subtype.val h
+  simp only [coe_finiteRationalEmbedding, mul_left_inj, mul_right_inj] at h'
+  exact Subtype.ext (GeneralLinearGroup.map_injective
+    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)) h')
+
+/-- The rational embedding is injective. -/
+theorem rationalEmbedding_injective : Function.Injective V.rationalEmbedding :=
+  V.finiteRationalEmbedding_injective.of_comp (f := adelicUnitaryGroup.finitePart E s)
 
 /-- The **rational points** `Γ_V` of a space with an adelic frame: the image of `U(J)(E⁺)` in the
 adelic unitary group `G(s)` under the rational embedding `γ ↦ x⁻¹ γ x`. -/
