@@ -203,12 +203,6 @@ theorem subsingleton_of_forall_eq_zero (F : I.DemazureFiltration μ M) (hμ : �
   rw [F.N_zero] at h
   exact (Submodule.subsingleton_iff A).1 (subsingleton_iff_bot_eq_top.1 h.symm)
 
-/-- A graded piece `P ⧸ Q` with `P = ⊤` is `M ⧸ Q`. -/
-private noncomputable def grEquivOfEqTop {P Q : Submodule A M} (hP : P = ⊤) :
-    (↥P ⧸ Q.comap P.subtype) ≃ₗ[A] M ⧸ Q := by
-  subst hP
-  exact Submodule.Quotient.equiv _ _ Submodule.topEquiv (by ext; simp)
-
 /-- A graded piece `P ⧸ Q` with `P = ⊥` is zero, so its base change is finite projective of
 rank zero. -/
 private theorem gr_of_eq_bot {P Q : Submodule A M} (hP : P = ⊥) :
@@ -228,7 +222,8 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
   constructor
   · rintro ⟨F⟩
     have h₁ : F.N 1 = ⊥ := F.N_eq_bot_of_forall_le 1 hμ
-    let e := (grEquivOfEqTop F.N_zero ≪≫ₗ Submodule.quotEquivOfEqBot _ h₁).baseChange A (A ⧸ I)
+    let e := (Submodule.subquotientEquivOfEqTop _ F.N_zero ≪≫ₗ
+      Submodule.quotEquivOfEqBot _ h₁).baseChange A (A ⧸ I)
     have := F.finite_gr 0
     have := F.projective_gr 0
     refine ⟨eq_bot_iff.2 ?_, Module.Finite.equiv e, Module.Projective.of_equiv' e, fun 𝔭 ↦ ?_⟩
@@ -236,7 +231,8 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
     · rw [← rankAtStalk_eq_of_equiv e, F.rankAtStalk_gr]
   · rintro ⟨hI, _, _, hrank⟩
     -- The filtration `M ⊇ 0 ⊇ 0 ⊇ ⋯`; its zeroth graded piece is `M`, the later ones vanish.
-    let e := (grEquivOfEqTop (ite_eq_left rfl : (if 0 = 0 then ⊤ else ⊥ : Submodule A M) = ⊤) ≪≫ₗ
+    let e := (Submodule.subquotientEquivOfEqTop _
+      (ite_eq_left rfl : (if 0 = 0 then ⊤ else ⊥ : Submodule A M) = ⊤) ≪≫ₗ
       Submodule.quotEquivOfEqBot _
         (ite_eq_right one_ne_zero : (if 1 = 0 then ⊤ else ⊥ : Submodule A M) = ⊥)).baseChange A
         (A ⧸ I)
@@ -304,7 +300,7 @@ theorem smul_top_le_N_one : I • ⊤ ≤ F.N 1 := by
 `M ⧸ N 1` of `M ⧸ I • M`, which is finite locally free of rank `#{j | 0 < μ j}` over `A ⧸ I`. -/
 noncomputable def toGrassmannian :
     Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j} :=
-  have e := (grEquivOfEqTop (Q := F.N 1) F.N_zero).baseChange A (A ⧸ I) ≪≫ₗ
+  have e := (Submodule.subquotientEquivOfEqTop (F.N 1) F.N_zero).baseChange A (A ⧸ I) ≪≫ₗ
     quotTensorQuotEquivQuotQuot F.smul_top_le_N_one
       ((Submodule.orderIsoOfAlgebraMapSurjective Ideal.Quotient.mk_surjective).symm
         ((F.N 1).map (I • ⊤ : Submodule A M).mkQ)) (by
@@ -334,9 +330,7 @@ theorem comapMkQ_toGrassmannian : F.toGrassmannian.comapMkQ = F.N 1 := by
 theorem toGrassmannian_eq_iff
     {x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j}} :
     F.toGrassmannian = x ↔ F.N 1 = x.comapMkQ := by
-  refine ⟨fun h ↦ h ▸ F.comapMkQ_toGrassmannian.symm, fun h ↦ Grassmannian.ext ?_⟩
-  refine Submodule.restrictScalars_injective A _ _ ?_
-  rw [restrictScalars_toGrassmannian, h, x.map_mkQ_comapMkQ]
+  rw [← Grassmannian.comapMkQ_inj, comapMkQ_toGrassmannian]
 
 /-- The steps `N (i + 1)` lie in `P = N 1`, so restricting them to `P` and mapping back to `M` gives
 them again. -/
@@ -409,8 +403,8 @@ private theorem gr_cons (i : ℕ) :
   · have h : consN x G 1 = x.comapMkQ := by
       rw [consN, G.N_zero, Submodule.map_subtype_top]
     exact gr_of_linearEquiv x.rankAtStalk_eq
-      ((grEquivOfEqTop (Q := consN x G 1) rfl ≪≫ₗ Submodule.quotEquivOfEq _ _ h).baseChange
-        A (A ⧸ I) ≪≫ₗ
+      ((Submodule.subquotientEquivOfEqTop (consN x G 1) rfl ≪≫ₗ
+        Submodule.quotEquivOfEq _ _ h).baseChange A (A ⧸ I) ≪≫ₗ
       quotTensorQuotEquivQuotQuot x.smul_top_le_comapMkQ x.toSubmodule x.map_mkQ_comapMkQ.symm)
   · have := G.finite_gr i
     have := G.projective_gr i

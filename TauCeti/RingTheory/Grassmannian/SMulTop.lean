@@ -23,6 +23,7 @@ Pulling it back along the quotient map gives a submodule `x.comapMkQ` of `M`, th
 
 * `Module.Grassmannian.smul_top_le_comapMkQ`: `I • M ≤ x.comapMkQ`.
 * `Module.Grassmannian.map_mkQ_comapMkQ`: the image of `x.comapMkQ` in `M ⧸ I • M` is `x`.
+* `Module.Grassmannian.comapMkQ_injective`: `x` is determined by `x.comapMkQ`.
 -/
 
 public section
@@ -58,5 +59,18 @@ theorem smul_top_le_comapMkQ (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Sub
 theorem map_mkQ_comapMkQ (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k) :
     x.comapMkQ.map (I • ⊤ : Submodule A M).mkQ = x.toSubmodule.restrictScalars A :=
   Submodule.map_comap_eq_of_surjective (Submodule.mkQ_surjective _) _
+
+/-- A point of the Grassmannian is determined by its kernel `x.comapMkQ`. -/
+theorem comapMkQ_injective :
+    Function.Injective
+      (comapMkQ : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k → Submodule A M) :=
+  fun x y h ↦ Grassmannian.ext <| Submodule.restrictScalars_injective A _ _ <| by
+    rw [← map_mkQ_comapMkQ x, h, map_mkQ_comapMkQ]
+
+/-- Two points of the Grassmannian have the same kernel exactly when they are equal. -/
+@[simp]
+theorem comapMkQ_inj {x y : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k} :
+    x.comapMkQ = y.comapMkQ ↔ x = y :=
+  comapMkQ_injective.eq_iff
 
 end Module.Grassmannian
