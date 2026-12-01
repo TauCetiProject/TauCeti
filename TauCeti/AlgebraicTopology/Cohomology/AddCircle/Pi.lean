@@ -303,13 +303,11 @@ theorem coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCup (n : ℕ) {q
         ↑((singularCohomologyPiExteriorPowerEquiv p n r).symm b) := by
   obtain ⟨x, rfl⟩ := (singularCohomologyPiExteriorPowerEquiv p n q).surjective a
   obtain ⟨y, rfl⟩ := (singularCohomologyPiExteriorPowerEquiv p n r).surjective b
-  have hxy : (x : ExteriorAlgebra ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
-      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) * y ∈ ⋀[ℤ]^s _ :=
-    h ▸ SetLike.mul_mem_graded x.property y.property
-  have key := TopCat.singularCupExteriorPower_mul (singularCup_self_pi p n) h x y hxy
+  subst h
+  have key := TopCat.singularCupExteriorPower_wedge (singularCup_self_pi p n) x y
   simp only [← coe_singularCohomologyPiExteriorPowerEquiv] at key
   rw [← key, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply,
-    LinearEquiv.symm_apply_apply]
+    LinearEquiv.symm_apply_apply, exteriorPower.coe_wedge]
 
 end ExteriorPower
 
