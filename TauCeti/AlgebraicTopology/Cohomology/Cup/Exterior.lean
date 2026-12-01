@@ -29,6 +29,12 @@ order two, and over `ℤ / 2` the square of the generator of `H¹(ℝP²)` is no
 vanishing of the squares is a hypothesis. It holds on a torus with integer coefficients, where
 each map `⋀ⁿ H¹ → Hⁿ` is bijective (`AddCircle.bijective_singularCupExteriorPower_pi`).
 
+These maps are multiplicative: for `x ∈ ⋀ᵖ H¹(X)` and `y ∈ ⋀^q H¹(X)`, the product `x ∧ y` in the
+exterior algebra goes to the cup product of the images of `x` and `y`
+(`TopCat.singularCupExteriorPower_mul`). For `x = a₀ ∧ ⋯ ∧ aₚ₋₁` this is the associativity of the
+cup product, by induction on `p` from the case of a single vector
+(`TopCat.singularCupExteriorPower_ι_mul`), and both sides are linear in `x`.
+
 ## Main definitions
 
 * `TopCat.singularCupMultilinear`: the iterated cup product of classes of degree one.
@@ -45,6 +51,8 @@ each map `⋀ⁿ H¹ → Hⁿ` is bijective (`AddCircle.bijective_singularCupExt
 * `TopCat.singularCupExteriorPower_ιMulti`: the exterior power map sends `a₀ ∧ ⋯ ∧ aₙ₋₁` to the
   iterated cup product.
 * `TopCat.range_singularCupExteriorPower`: its range is the span of the iterated cup products.
+* `TopCat.singularCupExteriorPower_ι_mul`, `TopCat.singularCupExteriorPower_mul`: the exterior
+  power maps send the product of the exterior algebra to the cup product.
 * `TopCat.integralCohomologyEquiv_integralCupProd`: for integral cohomology in the convention of
   `TopCat.integralCohomology`, the iterated cup product `TopCat.integralCupProd` is this one, read
   in unit coefficients through `TopCat.integralCohomologyEquiv`.
@@ -243,6 +251,99 @@ theorem range_singularCupExteriorPower (n : ℕ) :
   congr 2
   ext v
   exact singularCupExteriorPower_ιMulti hX n v
+
+/-- **The exterior power map is multiplicative on a vector**: for `a ∈ H¹(X)` and `z ∈ ⋀ᵐ H¹(X)`,
+the map `⋀ᵐ⁺¹ H¹(X) → Hᵐ⁺¹(X)` sends `a ∧ z` to `a ⌣ z`. The product `a ∧ z` is taken in the
+exterior algebra, and `hz` records that it lies in `⋀ᵐ⁺¹ H¹(X)`. -/
+theorem singularCupExteriorPower_ι_mul {m : ℕ}
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)
+    (z : ⋀[k]^m (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1))
+    (hz : ExteriorAlgebra.ι k a * z ∈
+      ⋀[k]^(m + 1) (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)) :
+    singularCupExteriorPower k hX (m + 1) ⟨ExteriorAlgebra.ι k a * z, hz⟩ =
+      X.singularCup k (λ_ _).inv (λ_ _).hom 1 m (m + 1) (add_comm 1 m) a
+        (singularCupExteriorPower k hX m z) := by
+  -- Both sides are linear in `z`; compare them on `z = w₀ ∧ ⋯ ∧ wₘ₋₁`.
+  let ιMul : ⋀[k]^m (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1) →ₗ[k]
+      ⋀[k]^(m + 1) (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1) :=
+    (LinearMap.mulLeft k (ExteriorAlgebra.ι k a)).restrict fun y hy ↦ by
+      rw [ExteriorAlgebra.exteriorPower, pow_succ']
+      exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ a) hy
+  have key : (singularCupExteriorPower k hX (m + 1)).comp ιMul =
+      (X.singularCup k (λ_ _).inv (λ_ _).hom 1 m (m + 1) (add_comm 1 m) a).comp
+        (singularCupExteriorPower k hX m) := by
+    ext v
+    -- `a ∧ (v₀ ∧ ⋯ ∧ vₘ₋₁)` is the wedge product of the `m + 1` vectors `a, v₀, …, vₘ₋₁`.
+    have hv : ιMul (exteriorPower.ιMulti k m v) =
+        exteriorPower.ιMulti k (m + 1) (Matrix.vecCons a v) := by
+      ext1
+      simp [ιMul, ExteriorAlgebra.ιMulti_succ_apply]
+    simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, hv,
+      singularCupExteriorPower_ιMulti, singularCupMultilinear_succ_apply, Matrix.cons_val_zero,
+      Fin.tail_def, Matrix.cons_val_succ]
+  exact LinearMap.congr_fun key z
+
+/-- The case `x = v₀ ∧ ⋯ ∧ vₚ₋₁` of `singularCupExteriorPower_mul`, by induction on `p`. -/
+private lemma singularCupExteriorPower_ιMulti_mul {q : ℕ}
+    (y : ⋀[k]^q (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)) :
+    ∀ (p : ℕ) (v : Fin p → X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)
+      (n : ℕ) (h : p + q = n) (hxy : ExteriorAlgebra.ιMulti k p v * y ∈
+        ⋀[k]^n (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)),
+      singularCupExteriorPower k hX n ⟨ExteriorAlgebra.ιMulti k p v * y, hxy⟩ =
+        X.singularCup k (λ_ _).inv (λ_ _).hom p q n h (X.singularCupMultilinear k p v)
+          (singularCupExteriorPower k hX q y)
+  | 0, v, n, h, hxy => by
+    obtain rfl : q = n := by omega
+    have hy : (⟨_, hxy⟩ : ⋀[k]^q _) = y := Subtype.ext (by simp)
+    rw [hy, singularCupMultilinear_zero_apply, singularCup_singularCohomologyZeroOne_left]
+  | p + 1, v, n, h, hxy => by
+    obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨p + q, by omega⟩
+    have hm : ExteriorAlgebra.ιMulti k p (Fin.tail v) * y ∈
+        ⋀[k]^n (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1) :=
+      (show p + q = n by omega) ▸
+        SetLike.mul_mem_graded (ExteriorAlgebra.ιMulti_range k p (Set.mem_range_self _))
+          y.property
+    -- `(v₀ ∧ v') ∧ y = v₀ ∧ (v' ∧ y)`, then the case `p = 1` and associativity of `⌣`.
+    have heq : ExteriorAlgebra.ιMulti k (p + 1) v * y =
+        ExteriorAlgebra.ι k (v 0) * ↑(⟨_, hm⟩ : ⋀[k]^n _) := by
+      simp [ExteriorAlgebra.ιMulti_succ_apply, mul_assoc, Matrix.vecTail, Fin.tail_def,
+        Function.comp_def]
+    have hv : (⟨_, hxy⟩ : ⋀[k]^(n + 1) _) = ⟨_, heq ▸ hxy⟩ := Subtype.ext heq
+    rw [hv, singularCupExteriorPower_ι_mul hX (v 0) ⟨_, hm⟩ (heq ▸ hxy),
+      singularCupExteriorPower_ιMulti_mul y p (Fin.tail v) n (by omega) hm,
+      singularCupMultilinear_succ_apply,
+      X.singularCup_assoc_tensorUnit k (μ := (λ_ _).hom) (MonObj.mul_assoc _) (add_comm 1 p) h
+        (by omega : p + q = n) (add_comm 1 n)]
+
+/-- **The exterior power maps are multiplicative**: for `x ∈ ⋀ᵖ H¹(X)` and `y ∈ ⋀^q H¹(X)` with
+`p + q = n`, the map `⋀ⁿ H¹(X) → Hⁿ(X)` sends `x ∧ y` to `x ⌣ y`, the cup product of the images
+of `x` and `y`. The product `x ∧ y` is taken in the exterior algebra, and `hxy` records that it lies
+in `⋀ⁿ H¹(X)`, as it does by `SetLike.mul_mem_graded`. -/
+theorem singularCupExteriorPower_mul {p q n : ℕ} (h : p + q = n)
+    (x : ⋀[k]^p (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1))
+    (y : ⋀[k]^q (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1))
+    (hxy : (x : ExteriorAlgebra k
+        (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)) * y ∈
+      ⋀[k]^n (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)) :
+    singularCupExteriorPower k hX n ⟨x * y, hxy⟩ =
+      X.singularCup k (λ_ _).inv (λ_ _).hom p q n h (singularCupExteriorPower k hX p x)
+        (singularCupExteriorPower k hX q y) := by
+  subst h
+  -- Both sides are linear in `x`; compare them on `x = v₀ ∧ ⋯ ∧ vₚ₋₁`, by induction on `p`.
+  let mulRight : ⋀[k]^p (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1)
+      →ₗ[k] ⋀[k]^(p + q)
+        (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1) :=
+    (LinearMap.mulRight k (y : ExteriorAlgebra k
+        (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 1))).restrict
+      fun x hx ↦ SetLike.mul_mem_graded hx y.property
+  suffices key : (singularCupExteriorPower k hX (p + q)).comp mulRight =
+      (X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl).flip
+        (singularCupExteriorPower k hX q y) ∘ₗ singularCupExteriorPower k hX p from
+    LinearMap.congr_fun key x
+  ext v
+  simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearMap.flip_apply,
+    singularCupExteriorPower_ιMulti]
+  exact singularCupExteriorPower_ιMulti_mul hX y p v (p + q) rfl _
 
 end Alternating
 
