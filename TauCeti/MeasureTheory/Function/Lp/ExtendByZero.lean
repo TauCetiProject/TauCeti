@@ -50,6 +50,8 @@ against `μ`, hence against every restriction of `μ`.
   `TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero`: extension by zero to
   the whole space and restriction (`LpToLpRestrictCLM`) undo each other, the second on functions
   vanishing off `s`.
+* `TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`: in general, restricting to `s` and then
+  extending by zero to the whole space gives the class of `s.indicator f`.
 * `TauCeti.tendsto_sub_castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`: along a directed monotone
   open cover `U k` of a locally compact space, `f - 1_{U k} f → 0` in `Lᵖ` for `p < ∞`.
 -/
