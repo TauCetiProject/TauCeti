@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Normed.Group.Ultra
-import TauCeti.Analysis.Matrix.Ultra
+import TauCeti.Analysis.Matrix.Ultra.Basic
 import TauCeti.Analysis.Normed.Module.Bases.Auerbach
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 
