@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Weights.Killing
-public import TauCeti.Algebra.Lie.OfAssociative
-public import TauCeti.Algebra.Module.Torsion.Hom
-public import TauCeti.LinearAlgebra.Eigenspace.IntCast
-public import TauCeti.LinearAlgebra.Graded.Nilpotent
+import TauCeti.Algebra.Lie.OfAssociative
+import TauCeti.Algebra.Module.Torsion.Hom
+import TauCeti.LinearAlgebra.Eigenspace.IntCast
+import TauCeti.LinearAlgebra.Graded.Nilpotent
 
 /-!
 # Simultaneous eigenvectors of a subalgebra

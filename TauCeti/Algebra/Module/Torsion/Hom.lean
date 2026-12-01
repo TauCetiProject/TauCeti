@@ -35,19 +35,17 @@ instance instModuleIsTorsionFree {R A B : Type*} [Semiring R] [AddMonoid A] [Add
 numbers have unique division, since they are determined by their values. -/
 instance instHasUniqueDiv {A B : Type*} [AddMonoid A] [AddCommMonoid B] [HasUniqueDiv B] :
     HasUniqueDiv (A →+ B) :=
-  ⟨fun _ hn _ _ h ↦ AddMonoidHom.ext fun a ↦
-    nsmul_right_injective hn (by simpa using DFunLike.congr_fun h a)⟩
+  DFunLike.coe_injective.hasUniqueDiv (AddMonoidHom.coeFn A B)
 
 end TauCeti.AddMonoidHom
 
 namespace TauCeti.LinearMap
 
 /-- Semilinear maps into an additive monoid with unique division by nonzero natural numbers have
-unique division, since they are determined by their values. -/
+unique division, since they are determined by their underlying additive monoid homomorphisms. -/
 instance instHasUniqueDiv {R S M N : Type*} [Semiring R] [Semiring S] {σ : R →+* S}
     [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N] [HasUniqueDiv N] :
     HasUniqueDiv (M →ₛₗ[σ] N) :=
-  ⟨fun _ hn _ _ h ↦ LinearMap.ext fun m ↦
-    nsmul_right_injective hn (by simpa using LinearMap.congr_fun h m)⟩
+  LinearMap.toAddMonoidHom_injective.hasUniqueDiv LinearMap.toAddMonoidHom'
 
 end TauCeti.LinearMap

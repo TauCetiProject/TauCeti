@@ -124,7 +124,8 @@ theorem isNilpotent_of_mem_iSup_pos (hmul : ∀ a b, E a * E b ≤ E (a + b))
   -- left multiplication by `x` is only additive, so view the pieces as additive submonoids
   have hf (p : ℤ) : (E p).restrictScalars ℕ ≤
       (⨆ (q) (_ : p < q), (E q).restrictScalars ℕ).comap (LinearMap.mulLeft ℕ x) := fun y hy ↦ by
-    simp only [mem_comap, ← restrictScalars_iSup, restrictScalars_mem] at hy ⊢
+    simp only [mem_comap, ← restrictScalars_iSup, restrictScalars_mem,
+      LinearMap.mulLeft_apply] at hy ⊢
     refine (?_ : (⨆ (k : ℤ) (_ : 0 < k), E k) * E p ≤ ⨆ (q) (_ : p < q), E q)
       (mul_mem_mul hx hy)
     simp only [iSup_mul]
