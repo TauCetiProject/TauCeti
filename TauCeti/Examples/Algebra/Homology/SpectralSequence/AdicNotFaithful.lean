@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Filtration.Complete
 public import TauCeti.Algebra.Category.ModuleCat.Filtration.Graded
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Hom
 public import TauCeti.Algebra.Homology.SpectralSequence.ZeroDifferentials
+public import TauCeti.CategoryTheory.Preadditive.NSMul
 public import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -19,15 +20,16 @@ Every decreasingly filtered object `F` of an abelian category is the abutment, i
 the cohomological spectral sequence from page `1` with zero differentials and with
 `E_1^{p,−p} = gr^p F`, all other positions zero (`grConverging F`). For integers `a` and `b`,
 multiplication by `a` on every page together with multiplication by `b` on the abutment
-(`zsmulHom b F`) is a morphism `grConverging F ⟶ grConverging F` if and only if `b − a` kills
-every graded piece of `F` (`exists_hom_zsmul_iff`).
+(`CategoryTheory.FilteredObject.zsmulHom b F`) is a morphism `grConverging F ⟶ grConverging F`
+if and only if `b − a` kills every graded piece of `F` (`exists_hom_zsmul_iff`).
 
 For the `ℓ`-adic filtration `F^p = ℓ^p ℤ` of `ℤ` (with `F^p = ℤ` for `p ≤ 0`), the graded pieces
 are `ℓ^p ℤ / ℓ^{p+1} ℤ` for `p ≥ 0`, and an integer `m` kills all of them if and only if `ℓ ∣ m`
 (`zsmul_id_gr_adicFiltration_eq_zero_iff`). With `f` multiplication by `2` on every page, `(f, 2)`
-and `(f, 2 + ℓ)` are morphisms (`exists_hom_two`, `exists_hom_two_add`), while `(f, 3)` is not
-(`not_exists_hom_three`): the forgetful functor from weakly converging spectral sequences to
-spectral sequences is not faithful (`not_faithful_forgetSpectralSequence`).
+and `(f, 2 + ℓ)` are morphisms (`exists_hom_two`, `exists_hom_two_add`), while for `|ℓ| ≠ 1`,
+`(f, 3)` is not (`not_exists_hom_three`). For `ℓ ≠ 0`, the forgetful functor from weakly
+converging spectral sequences to spectral sequences is therefore not faithful
+(`not_faithful_forgetSpectralSequence`).
 -/
 
 @[expose] public section
@@ -59,7 +61,7 @@ noncomputable def grComparison (F : FilteredObject C ℤᵒᵖ) (pq : ℤ × ℤ
     (ofZeroDifferentials (fun r ↦ ComplexShape.up' (⟨r, 1 - r⟩ : ℤ × ℤ)) 1
       (grObj F)).limitPage pq ≅ (gr (assignment.fil pq)).obj F :=
   limitPageIsoOfZeroDifferentials (grObj F) pq ≪≫
-    eqToIso (grObj_of_add_eq_zero F h : grObj F pq = (gr (assignment.fil pq)).obj F)
+    eqToIso ((grObj_of_add_eq_zero F h).trans (by rw [BidegreeAssignment.cohomological_fil]))
 
 /-- The cohomological spectral sequence from page `1` with zero differentials and with
 `E_1^{p,−p} = gr^p F`, every other position zero, converging weakly in degree `0` to `F`. -/
@@ -76,46 +78,10 @@ instance hasLimitPageAt_grConverging (F : FilteredObject C ℤᵒᵖ) (pq : ℤ 
     (grConverging F).E.HasLimitPageAt pq :=
   hasLimitPageAt_ofZeroDifferentials _ _
 
-/-- Multiplication by an integer `m`, as a filtered endomorphism. -/
-noncomputable def zsmulHom (m : ℤ) (F : FilteredObject C ℤᵒᵖ) : F ⟶ F :=
-  homMk (m • 𝟙 F.X) (fun _ ↦ m • 𝟙 _) fun _ ↦ by simp
-
-@[simp]
-lemma zsmulHom_hom (m : ℤ) (F : FilteredObject C ℤᵒᵖ) : (zsmulHom m F).hom = m • 𝟙 F.X :=
-  homMk_hom _ _ _
-
-/-- Multiplication by `m` induces multiplication by `m` on every graded piece. -/
-lemma gr_map_zsmulHom (m : ℤ) (F : FilteredObject C ℤᵒᵖ) (p : ℤ) :
-    (gr p).map (zsmulHom m F) = m • 𝟙 ((gr p).obj F) := by
-  have hc := ((grShortComplex p).map (zsmulHom m F)).comm₂₃
-  have := (shortExact_grShortComplex F p).epi_g
-  -- `(gr p).map` is the third component of `(grShortComplex p).map`
-  change ((grShortComplex p).map (zsmulHom m F)).τ₃ = m • 𝟙 ((grShortComplex p).obj F).X₃
-  refine (cancel_epi ((grShortComplex p).obj F).g).1 ?_
-  rw [Preadditive.comp_zsmul, Category.comp_id, ← hc]
-  simp only [zsmulHom, grShortComplex_map_τ₂, homMk_natTrans_app]
-  have key : ∀ {X Y : C} (g : X ⟶ Y), (m • 𝟙 X) ≫ g = m • g := fun g ↦ by simp
-  exact key _
-
 /-- Multiplication by `a` on every page of `grConverging F`. -/
 noncomputable def pageZsmul (a : ℤ) (F : FilteredObject C ℤᵒᵖ) :
     (grConverging F).E ⟶ (grConverging F).E :=
   ofZeroDifferentialsMap _ 1 fun pq ↦ a • 𝟙 (grObj F pq)
-
-/-- Compatibility of multiplication by `a` and by `b` with an isomorphism `β`: `a • β = β ≫ b`
-if and only if `b − a` kills the target. -/
-lemma zsmul_hom_eq_hom_comp_zsmul_iff {X Y : C} (β : X ≅ Y) (a b : ℤ) :
-    a • β.hom = β.hom ≫ (b • 𝟙 Y) ↔ (b - a) • 𝟙 Y = 0 := by
-  rw [Preadditive.comp_zsmul, Category.comp_id]
-  constructor
-  · intro h
-    rw [← cancel_epi β.hom, comp_zero, Preadditive.comp_zsmul, Category.comp_id, sub_zsmul, h]
-    exact add_neg_cancel _
-  · intro h
-    have h' : (b - a) • β.hom = 0 := by
-      rw [← Category.comp_id β.hom, ← Preadditive.comp_zsmul, h, comp_zero]
-    rw [sub_zsmul] at h'
-    exact (add_neg_eq_zero.1 h').symm
 
 /-- Multiplication by `a` on every page and by `b` on the abutment is a morphism of weakly
 converging spectral sequences `grConverging F ⟶ grConverging F` if and only if `b − a` kills every
@@ -142,12 +108,12 @@ theorem exists_hom_zsmul_iff (F : FilteredObject C ℤᵒᵖ) (a b : ℤ) :
     have h := φ.comm (p, -p) hmem
     dsimp only at h
     rw [hf, key, hh', gr_map_zsmulHom] at h
-    exact (zsmul_hom_eq_hom_comp_zsmul_iff _ a b).1 h
+    exact (Iso.zsmul_hom_eq_hom_comp_zsmul_iff _ a b).1 h
   · intro h
     refine ⟨{ f := pageZsmul a F, h := fun _ ↦ zsmulHom b F, comm := fun pq hpq ↦ ?_ }, rfl, rfl⟩
     dsimp only
     rw [key, gr_map_zsmulHom]
-    exact (zsmul_hom_eq_hom_comp_zsmul_iff _ a b).2 (h _)
+    exact (Iso.zsmul_hom_eq_hom_comp_zsmul_iff _ a b).2 (h _)
 
 end General
 
@@ -159,33 +125,29 @@ variable {ℓ : ℤ}
 noncomputable abbrev adic (ℓ : ℤ) : FilteredObject (ModuleCat.{0} ℤ) ℤᵒᵖ :=
   adicFiltration (Ideal.span {ℓ}) ℤ
 
-/-- `m • 𝟙` vanishes on isomorphic objects simultaneously. -/
-lemma zsmul_id_eq_zero_iff_of_iso {X Y : ModuleCat.{0} ℤ} (e : X ≅ Y) (m : ℤ) :
-    m • 𝟙 X = 0 ↔ m • 𝟙 Y = 0 := by
-  have h₁ : m • 𝟙 X = e.hom ≫ (m • 𝟙 Y) ≫ e.inv := by
-    rw [Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.id_comp, Iso.hom_inv_id]
-  have h₂ : m • 𝟙 Y = e.inv ≫ (m • 𝟙 X) ≫ e.hom := by
-    rw [Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.id_comp, Iso.inv_hom_id]
-  exact ⟨fun h ↦ by rw [h₂, h, zero_comp, comp_zero], fun h ↦ by rw [h₁, h, zero_comp, comp_zero]⟩
+/-- An integer `m` kills the class of `x` in `ℓ^p ℤ / ℓ^{p+1} ℤ` if and only if
+`ℓ^{p+1} ∣ m x`. -/
+lemma zsmul_mk_eq_zero_iff (m p : ℤ) (x : ↥(Ideal.span {ℓ} ^ p.toNat • (⊤ : Submodule ℤ ℤ))) :
+    m • Submodule.Quotient.mk (p := (Ideal.span {ℓ} ^ (p + 1).toNat • (⊤ : Submodule ℤ ℤ)).comap
+      (Submodule.subtype _)) x = 0 ↔ ℓ ^ (p + 1).toNat ∣ m • (x : ℤ) := by
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
+    Submodule.coe_subtype, SetLike.val_smul, Ideal.mem_span_singleton_pow_smul_top_iff]
 
 /-- An integer `m` kills every graded piece `ℓ^p ℤ / ℓ^{p+1} ℤ` of the `ℓ`-adic filtration of `ℤ`
 if and only if `ℓ ∣ m`. -/
 theorem zsmul_id_gr_adicFiltration_eq_zero_iff (m : ℤ) :
     (∀ p, m • 𝟙 ((gr p).obj (adic ℓ)) = 0) ↔ ℓ ∣ m := by
   have e (p : ℤ) := grIsoOfAntitone _ (antitone_adicFiltration_step (Ideal.span {ℓ}) ℤ) p
-  rw [forall_congr' fun p ↦ zsmul_id_eq_zero_iff_of_iso (e p) m]
+  rw [forall_congr' fun p ↦ (e p).zsmul_id_eq_zero_iff m]
   simp only [ModuleCat.zsmul_id_eq_zero_iff]
   constructor
   · intro h
     have h0 := h 0 (Submodule.Quotient.mk
       ⟨1, (Ideal.mem_span_singleton_pow_smul_top_iff ℓ 1 0).2 (by simp)⟩)
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-      Submodule.coe_subtype, SetLike.val_smul, Ideal.mem_span_singleton_pow_smul_top_iff] at h0
-    simpa using h0
+    simpa using (zsmul_mk_eq_zero_iff m 0 _).1 h0
   · rintro ⟨k, rfl⟩ p y
     induction y using Submodule.Quotient.induction_on with | _ x
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-      Submodule.coe_subtype, SetLike.val_smul, Ideal.mem_span_singleton_pow_smul_top_iff]
+    rw [zsmul_mk_eq_zero_iff]
     obtain ⟨c, hc⟩ := (Ideal.mem_span_singleton_pow_smul_top_iff ℓ x p.toNat).1 x.property
     refine Dvd.dvd.trans (pow_dvd_pow ℓ (show (p + 1).toNat ≤ p.toNat + 1 by lia)) ?_
     exact ⟨k * c, by rw [smul_eq_mul, hc, pow_succ]; ring⟩
@@ -221,8 +183,7 @@ theorem not_exists_hom_three (hℓ : ℓ.natAbs ≠ 1) :
     ¬ ∃ φ : adicConverging ℓ ⟶ adicConverging ℓ,
       φ.f = pageZsmul 2 (adic ℓ) ∧ φ.h 0 = zsmulHom 3 (adic ℓ) := by
   rw [exists_hom_iff]
-  norm_num
-  exact fun h ↦ hℓ (Int.isUnit_iff_natAbs_eq.1 (isUnit_of_dvd_one h))
+  exact fun h ↦ hℓ (Int.isUnit_iff_natAbs_eq.1 (isUnit_of_dvd_one (by simpa using h)))
 
 /-- **`f` does not determine `h`.** For `ℓ ≠ 0`, the forgetful functor from weakly converging
 spectral sequences to spectral sequences is not faithful: `(f, 2)` and `(f, 2 + ℓ)` are distinct

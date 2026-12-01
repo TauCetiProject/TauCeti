@@ -24,6 +24,9 @@ isomorphisms between finitely filtered objects.
   (`CategoryTheory.FilteredObject.shortExact_grShortComplex`).
 * `CategoryTheory.FilteredObject.gr p`: the graded piece `gr^p`, as a functor from decreasingly
   filtered objects to `C`.
+* `CategoryTheory.FilteredObject.zsmulHom m`: multiplication by an integer `m`, as a filtered
+  endomorphism of a filtered object in a preadditive category; it induces multiplication by `m` on
+  every graded piece (`CategoryTheory.FilteredObject.gr_map_zsmulHom`).
 * `CategoryTheory.FilteredObject.IsFinite`: the filtration is finite, `F^a = X` and `F^b = 0` for
   some integers `a` and `b`.
 
@@ -88,6 +91,36 @@ noncomputable def gr (p : ℤ) : FilteredObject C ℤᵒᵖ ⥤ C :=
   grShortComplex p ⋙ ShortComplex.π₃
 
 end GradedPiece
+
+section Preadditive
+
+variable [Preadditive C]
+
+/-- Multiplication by an integer `m`, as a filtered endomorphism. -/
+noncomputable def zsmulHom (m : ℤ) (F : FilteredObject C ℤᵒᵖ) : F ⟶ F :=
+  homMk (m • 𝟙 F.X) (fun _ ↦ m • 𝟙 _) fun _ ↦ by
+    simp [Preadditive.zsmul_comp, Preadditive.comp_zsmul]
+
+@[simp]
+lemma zsmulHom_hom (m : ℤ) (F : FilteredObject C ℤᵒᵖ) : (zsmulHom m F).hom = m • 𝟙 F.X :=
+  homMk_hom _ _ _
+
+/-- Multiplication by `m` induces multiplication by `m` on every graded piece. -/
+lemma gr_map_zsmulHom [HasCokernels C] (m : ℤ) (F : FilteredObject C ℤᵒᵖ) (p : ℤ) :
+    (gr p).map (zsmulHom m F) = m • 𝟙 ((gr p).obj F) := by
+  have hc := ((grShortComplex p).map (zsmulHom m F)).comm₂₃
+  -- `(gr p).map` is the third component of `(grShortComplex p).map`
+  change ((grShortComplex p).map (zsmulHom m F)).τ₃ = m • 𝟙 ((grShortComplex p).obj F).X₃
+  have : Epi ((grShortComplex p).obj F).g :=
+    inferInstanceAs (Epi (cokernel.π (F.stepMap (homOfLE (Int.le_add_one le_rfl)).op)))
+  refine (cancel_epi ((grShortComplex p).obj F).g).1 ?_
+  rw [Preadditive.comp_zsmul, Category.comp_id, ← hc]
+  simp only [zsmulHom, grShortComplex_map_τ₂, homMk_natTrans_app]
+  -- the step `F^p` is `X₂` of `grShortComplex p` only after unfolding it, which `rw` does not do
+  -- but `exact` does
+  exact (Preadditive.zsmul_comp _ _ _).trans (congrArg (m • ·) (Category.id_comp _))
+
+end Preadditive
 
 section Finite
 
