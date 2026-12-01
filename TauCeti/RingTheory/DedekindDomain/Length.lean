@@ -162,8 +162,7 @@ theorem Ideal.length_quotient_smul_top_eq {O : Type*} [CommRing O] [IsDedekindDo
   rw [Ideal.mul_top I] at htop
   rw [hlength J, he, ← htop,
     TauCeti.length_quotient_smul_top_congr (LinearEquiv.ofTop _ rfl) I,
-    Ideal.smul_eq_mul]
-  rw [Ideal.mul_top I]
+    Ideal.smul_eq_mul, Ideal.mul_top I]
 
 namespace TauCeti
 

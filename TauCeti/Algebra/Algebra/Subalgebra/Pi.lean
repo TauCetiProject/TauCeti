@@ -50,9 +50,9 @@ interpolation: for each `j ≠ i` some affine function of an element of the suba
   `∀ i, B i` of finite `O`-algebras is a unit if and only if all of its coordinates are units.
 * `Subalgebra.isUnit_iff_isUnit_prod`: product criterion for units in a subalgebra of `ι → B` for
   a finite `O`-algebra `B` (in particular `ι → O`).
-* `Subalgebra.supportIdeal`: the ideal of elements of a subalgebra of `ι → R` vanishing off a
-  set `s`, with `Subalgebra.mem_supportIdeal`, `Subalgebra.supportIdeal_mono`,
-  `Subalgebra.supportIdeal_empty`, and `Subalgebra.supportIdeal_univ`.
+* `Subalgebra.supportedIdeal`: the ideal of elements of a subalgebra of `ι → R` vanishing off a
+  set `s`, with `Subalgebra.mem_supportedIdeal`, `Subalgebra.supportedIdeal_mono`,
+  `Subalgebra.supportedIdeal_empty`, and `Subalgebra.supportedIdeal_univ`.
 * `Subalgebra.mul_eq_smul_of_support_subset_singleton`: multiplication by an element vanishing off
   `i` is the scalar action of evaluation at `i`.
 * `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
@@ -96,12 +96,12 @@ theorem isUnit_iff_isUnit_prod [Fintype ι] {B : Type*} [CommRing B] [Algebra O 
 
 end IsUnit
 
-section SupportIdeal
+section SupportedIdeal
 
 variable {R ι : Type*} [CommSemiring R]
 
 /-- The ideal of elements of a subalgebra `A` of `ι → R` that vanish off the set `s`. -/
-def supportIdeal (A : Subalgebra R (ι → R)) (s : Set ι) : Ideal A where
+def supportedIdeal (A : Subalgebra R (ι → R)) (s : Set ι) : Ideal A where
   carrier := {f | ∀ i ∉ s, (f : ι → R) i = 0}
   add_mem' {f g} hf hg i hi := by
     rw [Subalgebra.coe_add, Pi.add_apply, hf i hi, hg i hi, add_zero]
@@ -113,32 +113,32 @@ def supportIdeal (A : Subalgebra R (ι → R)) (s : Set ι) : Ideal A where
 variable {A : Subalgebra R (ι → R)}
 
 @[simp]
-theorem mem_supportIdeal {s : Set ι} {f : A} :
-    f ∈ A.supportIdeal s ↔ ∀ i ∉ s, (f : ι → R) i = 0 :=
+theorem mem_supportedIdeal {s : Set ι} {f : A} :
+    f ∈ A.supportedIdeal s ↔ ∀ i ∉ s, (f : ι → R) i = 0 :=
   Iff.rfl
 
-theorem coe_supportIdeal (s : Set ι) :
-    (A.supportIdeal s : Set A) = {f : A | ∀ i ∉ s, (f : ι → R) i = 0} :=
-  Set.ext fun _ ↦ mem_supportIdeal
+theorem coe_supportedIdeal (s : Set ι) :
+    (A.supportedIdeal s : Set A) = {f : A | ∀ i ∉ s, (f : ι → R) i = 0} :=
+  Set.ext fun _ ↦ mem_supportedIdeal
 
-theorem supportIdeal_mono {s t : Set ι} (h : s ⊆ t) : A.supportIdeal s ≤ A.supportIdeal t :=
-  fun _ hf ↦ mem_supportIdeal.mpr fun i hi ↦ mem_supportIdeal.mp hf i fun hs ↦ hi (h hs)
+theorem supportedIdeal_mono {s t : Set ι} (h : s ⊆ t) : A.supportedIdeal s ≤ A.supportedIdeal t :=
+  fun _ hf ↦ mem_supportedIdeal.mpr fun i hi ↦ mem_supportedIdeal.mp hf i fun hs ↦ hi (h hs)
 
-/-- Inserting a point leaves the support ideal unchanged if every element supported on the
+/-- Inserting a point leaves the supported ideal unchanged if every element supported on the
 enlarged set already vanishes at that point. -/
-theorem supportIdeal_insert_eq_of_forall_eval_eq_zero {s : Set ι} {i : ι}
-    (h : ∀ f ∈ A.supportIdeal (insert i s), (f : ι → R) i = 0) :
-    A.supportIdeal (insert i s) = A.supportIdeal s := by
-  refine le_antisymm (fun f hf ↦ mem_supportIdeal.mpr fun j hj ↦ ?_)
-    (supportIdeal_mono (Set.subset_insert i s))
+theorem supportedIdeal_insert_eq_of_forall_eval_eq_zero {s : Set ι} {i : ι}
+    (h : ∀ f ∈ A.supportedIdeal (insert i s), (f : ι → R) i = 0) :
+    A.supportedIdeal (insert i s) = A.supportedIdeal s := by
+  refine le_antisymm (fun f hf ↦ mem_supportedIdeal.mpr fun j hj ↦ ?_)
+    (supportedIdeal_mono (Set.subset_insert i s))
   rcases eq_or_ne j i with rfl | hji
   · exact h f hf
-  · exact mem_supportIdeal.mp hf j (by simp [hji, hj])
+  · exact mem_supportedIdeal.mp hf j (by simp [hji, hj])
 
 @[simp]
-theorem supportIdeal_empty : A.supportIdeal ∅ = ⊥ := by
+theorem supportedIdeal_empty : A.supportedIdeal ∅ = ⊥ := by
   ext f
-  rw [mem_supportIdeal, Submodule.mem_bot]
+  rw [mem_supportedIdeal, Submodule.mem_bot]
   refine ⟨fun hf ↦ Subtype.ext (funext fun i ↦ ?_), ?_⟩
   · rw [Subalgebra.coe_zero, Pi.zero_apply]
     exact hf i (Set.notMem_empty i)
@@ -146,8 +146,8 @@ theorem supportIdeal_empty : A.supportIdeal ∅ = ⊥ := by
     rw [Subalgebra.coe_zero, Pi.zero_apply]
 
 @[simp]
-theorem supportIdeal_univ : A.supportIdeal Set.univ = ⊤ :=
-  eq_top_iff.mpr fun _ _ ↦ mem_supportIdeal.mpr fun i hi ↦ absurd (Set.mem_univ i) hi
+theorem supportedIdeal_univ : A.supportedIdeal Set.univ = ⊤ :=
+  eq_top_iff.mpr fun _ _ ↦ mem_supportedIdeal.mpr fun i hi ↦ absurd (Set.mem_univ i) hi
 
 /-- Multiplication by an element of a subalgebra of `ι → R` vanishing off `i` is scalar
 multiplication by evaluation at `i`. -/
@@ -165,20 +165,20 @@ variable {O X : Type*}
 
 variable [CommSemiring O] {A : Subalgebra O (X → O)} in
 /-- The functions vanishing at `x` form the kernel of evaluation at `x`. -/
-theorem supportIdeal_compl_singleton_eq_ker (x : X) :
-    A.supportIdeal {x}ᶜ = RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+theorem supportedIdeal_compl_singleton_eq_ker (x : X) :
+    A.supportedIdeal {x}ᶜ = RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
   ext f
   simp [RingHom.mem_ker]
 
 variable [CommRing O] {A : Subalgebra O (X → O)} in
 /-- If `A` separates `x` from every other point of `X`, the elements of `A` vanishing off `x` are
 exactly the annihilator of the kernel of evaluation at `x`. -/
-theorem supportIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
+theorem supportedIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
     (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
-    A.supportIdeal {x} =
+    A.supportedIdeal {x} =
       (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val)).annihilator := by
   ext a
-  rw [mem_supportIdeal, Submodule.mem_annihilator]
+  rw [mem_supportedIdeal, Submodule.mem_annihilator]
   constructor
   · intro ha b hb
     have hbx : (b : X → O) x = 0 := by simpa using hb
@@ -195,7 +195,7 @@ theorem supportIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
       at hy'
     exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
 
-end SupportIdeal
+end SupportedIdeal
 
 section SeparatesPoints
 
