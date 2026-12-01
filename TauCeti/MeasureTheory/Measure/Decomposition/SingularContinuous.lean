@@ -170,8 +170,8 @@ theorem atomicPart_add_withDensity_rnDeriv_add_singularContinuousPart [Measurabl
   have hat : atomicPart μ = (μ.singularPart ν).restrict (positiveSingletons μ) := by
     rw [← singularPart_eq_self.2 (mutuallySingular_atomicPart μ ν), atomicPart_def,
       singularPart_restrict μ ν hA]
-  rw [singularContinuousPart_def, diffusePart_def, singularPart_restrict μ ν hA.compl, hat,
-    add_right_comm, restrict_add_restrict_compl hA, singularPart_add_rnDeriv]
+  rw [singularContinuousPart_eq_restrict_singularPart μ ν, hat, add_right_comm,
+    restrict_add_restrict_compl hA, singularPart_add_rnDeriv]
 
 /-- **Uniqueness of the pure point, absolutely continuous and singular continuous split.**
 Relative to a measure `ν` with zero singleton masses, if `μ = a + ν.withDensity f + s`, where `a`
