@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.L2
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 
@@ -57,12 +58,13 @@ Both inclusions come from self-adjointness, together with elliptic regularity.
 * `TauCeti.Manifold.SobolevH1.ofRealCLM_compLp_negLaplacian`: on its domain, the complexification
   of `Δ⁺ f` is the value of the `H²` realization at the complexification of `f`.
 
-Along the way, the complexification of `-Δ` is shown to be a classical pseudodifferential operator
-of order `2`
-(`TauCeti.complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators`),
-elliptic (`TauCeti.isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami`) and formally
-self-adjoint for `dV` (`TauCeti.integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami`), so
-that its `H²` realization is symmetric
+Along the way, the complexification of `-Δ`, an elliptic classical pseudodifferential operator of
+order `2`
+(`TauCeti.complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators`,
+`TauCeti.isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami`), is shown to be
+formally self-adjoint for `dV`
+(`TauCeti.integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami`), so that its `H²`
+realization is symmetric
 (`TauCeti.isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`).
 
 ## References
@@ -194,23 +196,6 @@ theorem integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
   simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
     Lp.inner_ofRealCLM_compLp, inner_toLp_ofSmooth_neg_smoothLaplaceBeltrami]
 
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
-/-- The complexification of `-Δ` is a classical pseudodifferential operator of order `2`. -/
-theorem complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators :
-    ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) ∈
-      classicalPseudodifferentialOperators (n := n) (M := M) 2 := by
-  simpa using complexifyLinearMap_mem_classicalPseudodifferentialOperators
-    (neg_mem (smoothLaplaceBeltrami_mem_differentialOperators_two
-      (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)))
-
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
-/-- The complexification of `-Δ` is elliptic of order `2`. -/
-theorem isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami :
-    IsClassicalElliptic 2
-      (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M)) := by
-  simpa using (isLaplaceType_neg_smoothLaplaceBeltrami (I := 𝓘(ℝ, CoordinateSpace n))
-    (M := M)).isClassicalElliptic_complexifyLinearMap
-
 variable [NeZero n] {ι : Type*} [Fintype ι] {c : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ))
@@ -325,7 +310,7 @@ theorem mem_graph_negLaplacian_iff_mem_graph_chartSobolevRealization
   simp only at hf₁ hf₂
   subst hf₁
   have hgraph := mem_graph_negLaplacian_reCLM_compLp hc ψ hψ hf
-  rwa [hf₂, Lp.reCLM_compLp_ofRealCLM_compLp] at hgraph
+  simpa [hf₂] using hgraph
 
 /-- **The domain of the Laplacian is `H²`.** On a closed manifold modelled on `ℝⁿ`, `n ≠ 0`, with a
 smooth Riemannian metric, a real `L²` function lies in the domain of `Δ⁺`, the operator of the
