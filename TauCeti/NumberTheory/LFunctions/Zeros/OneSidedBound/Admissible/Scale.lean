@@ -54,17 +54,17 @@ bound `C` on `log log b`. Ranks are stored by their exponents; the cyclotomic to
   /-- The tower exponent is at most `32 log x`. -/
   towerExponent_le : (22 * e : ℝ) ≤ 32 * log x
   /-- The large cutoff is a multiple of the tower order times the second cutoff. -/
-  q₁_mul_x₁_dvd_b : P.q₁ (22 * e) * x₁ ∣ b
+  order_mul_dvd_b : P.q₁ (22 * e) * x₁ ∣ b
   /-- The lower bound on the iterated logarithm of the large cutoff. -/
   le_log_log : C ≤ log (log b)
   /-- The logarithm of the large cutoff is small relative to the first cutoff. -/
-  log_pow_le : log b ^ (100 : ℕ) ≤ x
+  log_b_pow_le : log b ^ (100 : ℕ) ≤ x
   /-- The second cutoff dominates a power of the first. -/
-  first_pow_le : x ^ (10 ^ 6) ≤ x₁
+  pow_x_le_x₁ : x ^ (10 ^ 6) ≤ x₁
   /-- The large cutoff dominates a power of the second. -/
-  second_pow_le : x₁ ^ (10 ^ 6) ≤ b
+  pow_x₁_le_b : x₁ ^ (10 ^ 6) ≤ b
   /-- The logarithm of the large cutoff dominates a power of the logarithm of the second. -/
-  log_second_pow_le : log x₁ ^ (6 : ℕ) ≤ log b
+  log_x₁_pow_le : log x₁ ^ (6 : ℕ) ≤ log b
 
 namespace AdmissibleScale
 
@@ -80,11 +80,11 @@ theorem x_pos (D : AdmissibleScale P C x) : 0 < x := by
 
 /-- The second cutoff is no smaller than the first. -/
 theorem x_le_x₁ (D : AdmissibleScale P C x) : x ≤ D.x₁ :=
-  (Nat.le_self_pow (by decide) x).trans D.first_pow_le
+  (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
 
 /-- The larger weight is no smaller than the second cutoff. -/
 theorem x₁_le_b (D : AdmissibleScale P C x) : D.x₁ ≤ D.b :=
-  (Nat.le_self_pow (by decide) D.x₁).trans D.second_pow_le
+  (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
 
 /-- The second cutoff of an admissible scale is positive. -/
 theorem x₁_pos (D : AdmissibleScale P C x) : 0 < D.x₁ :=
@@ -99,7 +99,7 @@ without any rounding error. -/
 theorem natCast_mul_div (D : AdmissibleScale P C x) :
     ((x * D.b / D.x₁ : ℕ) : ℝ) = (x : ℝ) * D.b / D.x₁ := by
   have hd : D.x₁ ∣ x * D.b :=
-    ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.q₁_mul_x₁_dvd_b).trans (dvd_mul_left _ _)
+    ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
   rw [Nat.cast_div_charZero hd, Nat.cast_mul]
 
 /-- Both cutoff weights lie in `[x^k, b]` for `k < 10^6`, and are divisible by the order of
@@ -108,10 +108,10 @@ theorem dvd_and_cutoffWeight_mem_Icc (D : AdmissibleScale P C x) (large : Prop)
     [Decidable large] {k : ℕ} (hk : k < 10 ^ 6) :
     let κ := if large then D.b else x * D.b / D.x₁
     P.q₁ (22 * D.e) ∣ κ ∧ κ ∈ Set.Icc (x ^ k) D.b := by
-  have h := OneSidedBound.dvd_and_cutoffWeight_mem_Icc large D.x_le_x₁ D.q₁_mul_x₁_dvd_b
+  have h := OneSidedBound.dvd_and_cutoffWeight_mem_Icc large D.x_le_x₁ D.order_mul_dvd_b
   have hk' := Nat.succ_le_of_lt hk
-  have h₁ := (Nat.pow_le_pow_right D.x_pos hk').trans D.first_pow_le
-  have h₂ := (Nat.pow_le_pow_right D.x₁_pos hk').trans D.second_pow_le
+  have h₁ := (Nat.pow_le_pow_right D.x_pos hk').trans D.pow_x_le_x₁
+  have h₂ := (Nat.pow_le_pow_right D.x₁_pos hk').trans D.pow_x₁_le_b
   have hlo : x ^ k ≤ x * D.b / D.x₁ := (cutoffWeight_mem_Icc D.x_pos h₁ h₂).1
   exact ⟨h.1, hlo.trans h.2.1, h.2.2⟩
 

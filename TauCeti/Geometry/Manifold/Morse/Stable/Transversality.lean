@@ -496,6 +496,14 @@ theorem IsMorseSmale.manifoldMorseIndex_lt {hX : IsAdaptedPseudoGradient f X}
   hX.manifoldMorseIndex_lt_of_mem_unstableSet_inter_stableSet hf hab hne.some_mem
     (h.span_mtangentConeAt_sup_eq_top hne.some_mem)
 
+/-- **Under the Morse–Smale condition, no trajectory runs up in index**: for distinct critical
+points with `ind a ≤ ind b`, the unstable manifold of `a` misses the stable manifold of `b`. -/
+theorem IsMorseSmale.unstableSet_inter_stableSet_eq_empty {hX : IsAdaptedPseudoGradient f X}
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) (hab : a ≠ b)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f a ≤ manifoldMorseIndex 𝓘(ℝ, E) f b) :
+    hX.flow.unstableSet a ∩ hX.flow.stableSet b = ∅ :=
+  not_nonempty_iff_eq_empty.1 fun hne ↦ (h.manifoldMorseIndex_lt hf hab hne).not_ge hind
+
 section TransverseSets
 
 open Filter Topology

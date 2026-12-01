@@ -97,10 +97,8 @@ theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ)
   have horder : P.q₁ (22 * e) ≤ x ^ 12 := by
     simpa only [q₁_def, towerDeg_def, l₀_def] using hq₁
   have hup : 2 ^ (22 * e) ≤ P.q₁ (22 * e) := by
-    have hfactor : 0 < P.q₀ * (3 * l₀ (22 * e)) :=
-      Nat.mul_pos P.q₀_pos (by rw [l₀_def]; positivity)
-    rw [q₁_def, towerDeg_def, ← mul_assoc]
-    exact Nat.le_mul_of_pos_left _ hfactor
+    rw [q₁_def]
+    exact (two_pow_le_towerDeg _).trans (Nat.le_mul_of_pos_left _ P.q₀_pos)
   obtain ⟨H, hH, hfit, hcard, hdyadic⟩ := hdigit (22 * e) (b : ℝ) (by exact_mod_cast hlo)
     (by exact_mod_cast hup.trans horder) hlogb
   let D : AdmissibleScale P C x :=
@@ -110,9 +108,9 @@ theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ)
       le_two_mul_sqrt := by exact_mod_cast hm'.le
       pow_five_le := hr.1.2, le_three_mul_pow_five := hr'.le
       towerExponent_le := by exact_mod_cast hlog
-      q₁_mul_x₁_dvd_b := hb.1.1
-      le_log_log := hC, log_pow_le := h100
-      first_pow_le := hxx₁, second_pow_le := hx₁b, log_second_pow_le := hlogpow }
+      order_mul_dvd_b := hb.1.1
+      le_log_log := hC, log_b_pow_le := h100
+      pow_x_le_x₁ := hxx₁, pow_x₁_le_b := hx₁b, log_x₁_pow_le := hlogpow }
   exact ⟨D, H, hm, hr, hm', hr', horder,
     by simpa only [q₂_def] using hq₂, by simpa only [l₀_def] using hsparse,
     hex, hb, hlogx₁, hlogb, hlogb', hH, hfit, hcard, hdyadic⟩

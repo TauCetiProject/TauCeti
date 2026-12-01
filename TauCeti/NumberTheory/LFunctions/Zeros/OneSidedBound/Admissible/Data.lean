@@ -229,12 +229,12 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
   exact ⟨{
     x₁ := D.x₁, b := D.b, e := D.e, e' := D.e', bPlaces := B, p₀ := p₀, p₁ := p₁, N := N,
     πM := z, πN := w, x_pos := D.x_pos, x₁_pos := D.x₁_pos, b_pos := D.b_pos,
-    constant_le := D.le_log_log, log_b_pow_le := D.log_pow_le, pow_x_le_x₁ := D.first_pow_le,
-    pow_x₁_le_b := D.second_pow_le, log_x₁_pow_le := D.log_second_pow_le,
+    constant_le := D.le_log_log, log_b_pow_le := D.log_b_pow_le, pow_x_le_x₁ := D.pow_x_le_x₁,
+    pow_x₁_le_b := D.pow_x₁_le_b, log_x₁_pow_le := D.log_x₁_pow_le,
     e_pos := D.e_pos, e'_pos := D.e'_pos, length_mem := ⟨D.sqrt_le, D.le_two_mul_sqrt⟩,
     rank_mem := ⟨D.pow_five_le, D.le_three_mul_pow_five⟩,
     exponent_le := by exact_mod_cast D.towerExponent_le
-    order_mul_dvd_b := D.q₁_mul_x₁_dvd_b, isSparse := hSparse,
+    order_mul_dvd_b := D.order_mul_dvd_b, isSparse := hSparse,
     bPlaces_class := hclass, towerDeg_le := hcard, p₀_ne_p₁ := hpq, prime_p₀ := hp, prime_p₁ := hq,
     prime_N := hN, p₀_modEq := hpQ, p₁_modEq := hqQ, N_modEq := hNQ, p₀_mem := hpI, p₁_mem := hqI,
     πM_mul_conj := hz, πN_mul_conj := hw, log_N_mem := hNI },
