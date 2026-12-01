@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # The kernel of the reduction of a matrix over a local ring
@@ -326,8 +327,7 @@ theorem forall_dvd_apply_iff_forall_mem_residueKer_transpose (hϖ : Irreducible 
       rw [Matrix.mul_apply, map_sum] at this
       simpa [vecMul, dotProduct, smul_apply, one_apply,
         (residue_eq_zero_iff ϖ).mpr hϖ.not_isUnit] using this
-    have := hB _ hmem
-    rwa [residue_eq_zero_iff, hϖ.maximalIdeal_eq, Ideal.mem_span_singleton] at this
+    exact (hϖ.residue_eq_zero_iff_dvd _).mp (hB _ hmem)
 
 open scoped Classical in
 /-- **Echelon rows in the kernel of `Āᵀ`.** Let `A * B = ϖ • 1` for a uniformizer `ϖ`, with
