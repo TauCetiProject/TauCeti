@@ -267,13 +267,12 @@ theorem comp_le_of_mfderiv_eq_add_smul_of_comp_le_frontier {R : ℝ} (hR : 0 ≤
     (hαX : ∀ x, R < ρ x → α x ![X x] = -ρ x)
     (hdαX : ∀ x, R < ρ x → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v)
     (htame : ∀ w x, R < ρ x → ∀ v, 0 ≤ mextDeriv α x ![v, J w x v])
-    (hbdry : ∀ z ∈ frontier K, ρ (u z) ≤ R) (hz : z ∈ K) : ρ (u z) ≤ R :=
-  le_of_laplacian_nonneg_of_lt_le_frontier hK hf
-    (fun _ hw hRw ↦ (contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul hR isOpen_interior hw
-      hu hF hc hcs hρ hα hρJ hαX hdαX htame hRw).1)
-    (fun _ hw hRw ↦ (contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul hR isOpen_interior hw
-      hu hF hc hcs hρ hα hρJ hαX hdαX htame hRw).2)
-    (fun w hw ↦ hbdry w hw) hz
+    (hbdry : ∀ z ∈ frontier K, ρ (u z) ≤ R) (hz : z ∈ K) : ρ (u z) ≤ R := by
+  have key {w : ℂ} (hw : w ∈ interior K) (hRw : R < ρ (u w)) :=
+    contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul hR isOpen_interior hw hu hF hc hcs hρ hα
+      hρJ hαX hdαX htame hRw
+  exact le_of_laplacian_nonneg_of_lt_le_frontier hK hf (fun _ hw hRw ↦ (key hw hRw).1)
+    (fun _ hw hRw ↦ (key hw hRw).2) (fun w hw ↦ hbdry w hw) hz
 
 /-- **No escape for cylinders solving a Floer equation.** Let `R ≥ 0`. Suppose that on the region
 `{ρ > R}` the function `ρ` is `C²`, the one-form `α` is `C¹`, `α(X) = -ρ`, `dα(v, X) = -dρ(v)`,
@@ -296,14 +295,12 @@ theorem comp_le_of_mfderiv_eq_add_smul_of_comp_le_cylinder_ends {R T : ℝ} (hR 
     (hαX : ∀ x, R < ρ x → α x ![X x] = -ρ x)
     (hdαX : ∀ x, R < ρ x → ∀ v, mextDeriv α x ![v, X x] = -mvfderiv I ρ x v)
     (htame : ∀ w x, R < ρ x → ∀ v, 0 ≤ mextDeriv α x ![v, J w x v])
-    (hends : ∀ z : ℂ, T ≤ |z.re| → ρ (u z) ≤ R) (z : ℂ) : ρ (u z) ≤ R :=
-  le_of_laplacian_nonneg_of_lt_le_cylinder hf (fun w ↦ by simp [hper w])
-    (fun _ hRw ↦ (contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul (U := univ) hR
-      isOpen_univ (mem_univ _) (fun z _ ↦ hu z) (fun z _ ↦ hF z) (fun z _ ↦ hc z)
-      (fun z _ ↦ hcs z) hρ hα hρJ hαX hdαX htame hRw).1)
-    (fun _ hRw ↦ (contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul (U := univ) hR
-      isOpen_univ (mem_univ _) (fun z _ ↦ hu z) (fun z _ ↦ hF z) (fun z _ ↦ hc z)
-      (fun z _ ↦ hcs z) hρ hα hρJ hαX hdαX htame hRw).2)
-    hends z
+    (hends : ∀ z : ℂ, T ≤ |z.re| → ρ (u z) ≤ R) (z : ℂ) : ρ (u z) ≤ R := by
+  have key {w : ℂ} (hRw : R < ρ (u w)) :=
+    contDiffAt_and_laplacian_nonneg_of_mfderiv_eq_add_smul (U := univ) hR isOpen_univ
+      (mem_univ w) (fun z _ ↦ hu z) (fun z _ ↦ hF z) (fun z _ ↦ hc z) (fun z _ ↦ hcs z) hρ hα hρJ
+      hαX hdαX htame hRw
+  exact le_of_laplacian_nonneg_of_lt_le_cylinder hf (fun w ↦ by simp [hper w])
+    (fun _ hRw ↦ (key hRw).1) (fun _ hRw ↦ (key hRw).2) hends z
 
 end TauCeti.Pseudoholomorphic

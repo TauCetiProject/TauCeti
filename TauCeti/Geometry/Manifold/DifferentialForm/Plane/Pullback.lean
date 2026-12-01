@@ -73,7 +73,7 @@ theorem mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv (hu : ContMDiffAt 𝓘(ℝ,
     ring
   set L₁ := ContinuousAlternatingMap.ofSubsingleton ℝ ℂ ℝ (0 : Fin 1) Complex.reCLM
   set Lᵢ := ContinuousAlternatingMap.ofSubsingleton ℝ ℂ ℝ (0 : Fin 1) Complex.imCLM
-  set γ : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ := fun w ↦ B w • L₁ + A w • Lᵢ with hγ_def
+  set γ : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ := fun w ↦ B w • L₁ + A w • Lᵢ
   have hγ (w : ℂ) (v : Fin 1 → ℂ) : γ w v = B w * (v 0).re + A w * (v 0).im := by
     simp [γ, L₁, Lᵢ, mul_comm]
   -- The pullback is `γ` as a function into the alternating maps on the model space `ℂ`.
@@ -87,10 +87,10 @@ theorem mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv (hu : ContMDiffAt 𝓘(ℝ,
   have h₃ : mextDeriv β z ![(1 : ℂ), Complex.I] =
       extDeriv (β : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ) z ![(1 : ℂ), Complex.I] :=
     congrArg (· ![(1 : ℂ), Complex.I]) (mextDeriv_eq_extDeriv β z)
-  have h₄ : extDeriv (β : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ) z ![(1 : ℂ), Complex.I] = _ :=
-    extDeriv_apply_pair z 1 Complex.I
-  rw [← h₁, h₂, h₃, h₄, hβγ, hγ_def, fderiv_fun_add (hB.smul_const L₁) (hA.smul_const Lᵢ),
-    fderiv_smul_const hB, fderiv_smul_const hA]
-  simp [L₁, Lᵢ]
+  -- `γ` is differentiable at `z`, with coefficients `A = γ(I)` and `B = γ(1)`.
+  have hγd : DifferentiableAt ℝ γ z := (hB.smul_const L₁).fun_add (hA.smul_const Lᵢ)
+  have hAγ : (fun w ↦ γ w fun _ ↦ Complex.I) = A := funext fun w ↦ by simp [hγ]
+  have hBγ : (fun w ↦ γ w fun _ ↦ (1 : ℂ)) = B := funext fun w ↦ by simp [hγ]
+  rw [← h₁, h₂, h₃, hβγ, extDeriv_apply_pair_of_differentiableAt hγd, hAγ, hBγ]
 
 end TauCeti

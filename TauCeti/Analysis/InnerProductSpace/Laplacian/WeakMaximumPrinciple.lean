@@ -11,10 +11,9 @@ public import TauCeti.Algebra.Order.Field.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.MaximumPrinciple
 public import Mathlib.Analysis.Complex.ReImTopology
-import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Projection
 
 /-!
 # The weak maximum principle for subharmonic functions
@@ -337,25 +336,6 @@ theorem le_of_laplacian_nonneg_of_lt_le_strip {f : ℂ → ℝ} {m T : ℝ}
     · refine hends w ?_ hw₀ hw₁
       rcases hw with hw | hw <;> rw [hw] <;> simp [S, abs_of_nonneg hS]
 
-/-- The squared real part `w ↦ (ℜ w)²` is smooth. -/
-private theorem contDiff_re_sq : ContDiff ℝ 2 fun w : ℂ ↦ w.re ^ 2 :=
-  Complex.reCLM.contDiff.pow 2
-
-/-- The squared real part has Laplacian `2`: it is half the sum of the harmonic function `ℜ(w²)`
-and the squared norm `‖w‖²`, whose Laplacian is `4`. -/
-private theorem laplacian_re_sq (z : ℂ) : Δ (fun w : ℂ ↦ w.re ^ 2) z = 2 := by
-  have hre : HarmonicAt (fun w : ℂ ↦ (w ^ 2).re) z := AnalyticAt.harmonicAt_re (by fun_prop)
-  have hsq : ContDiffAt ℝ 2 (fun w : ℂ ↦ ‖w‖ ^ 2) z := (contDiff_norm_sq ℝ).contDiffAt
-  have hφ : (fun w : ℂ ↦ w.re ^ 2) =
-      (2⁻¹ : ℝ) • ((fun w : ℂ ↦ (w ^ 2).re) + fun w : ℂ ↦ ‖w‖ ^ 2) := by
-    ext w
-    simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-    rw [Complex.sq_norm, Complex.normSq_apply, sq w, Complex.mul_re]
-    ring
-  rw [hφ, laplacian_smul (f := (fun w : ℂ ↦ (w ^ 2).re) + fun w : ℂ ↦ ‖w‖ ^ 2) _
-      (hre.1.add hsq), hre.1.laplacian_add hsq, hre.2.self_of_nhds, laplacian_norm_sq]
-  norm_num [Complex.finrank_real_complex]
-
 open Complex Set in
 /-- A continuous function on the plane, periodic of period `I`, which on the two circles
 `|ℜ w| = S` is smaller than its value at a point `z` with `|ℜ z| ≤ S`, has a local maximum `z₁`
@@ -421,14 +401,16 @@ theorem le_of_laplacian_nonneg_of_lt_le_cylinder {f : ℂ → ℝ} {m T : ℝ} (
     have hre : z₁.re ^ 2 ≤ S ^ 2 := sq_le_sq' (abs_le.1 hz₁S.le).1 (abs_le.1 hz₁S.le).2
     have : g z₁ = f z₁ + ε * z₁.re ^ 2 := rfl
     nlinarith
-  have hεb : (fun w : ℂ ↦ ε * w.re ^ 2) = ε • fun w : ℂ ↦ w.re ^ 2 := rfl
-  have hb : ContDiffAt ℝ 2 (fun w : ℂ ↦ ε * w.re ^ 2) z₁ :=
-    (contDiff_const.mul contDiff_re_sq).contDiffAt
-  have hgd : ContDiffAt ℝ 2 g z₁ := (hcd hf₁).add hb
+  -- The barrier is `ε ⟪1, w⟫²`, whose Laplacian is `2 ε ‖1‖² = 2 ε`.
+  have hgf : g = f + ε • fun w : ℂ ↦ ⟪(1 : ℂ), w⟫ ^ 2 := by
+    funext w
+    simp [g, Complex.inner]
+  have hb : ContDiffAt ℝ 2 (ε • fun w : ℂ ↦ ⟪(1 : ℂ), w⟫ ^ 2) z₁ :=
+    (contDiff_inner_sq 1).contDiffAt.const_smul ε
+  have hgd : ContDiffAt ℝ 2 g z₁ := hgf ▸ (hcd hf₁).add hb
   refine not_isLocalMax_of_laplacian_pos hgd ?_ hloc
-  have hgf : g = f + ε • fun w : ℂ ↦ w.re ^ 2 := rfl
-  rw [hgf, (hcd hf₁).laplacian_add (hεb ▸ hb),
-    laplacian_smul _ contDiff_re_sq.contDiffAt, laplacian_re_sq, smul_eq_mul]
+  rw [hgf, (hcd hf₁).laplacian_add hb, laplacian_smul _ (contDiff_inner_sq 1).contDiffAt,
+    laplacian_inner_sq, smul_eq_mul, norm_one]
   linarith [hlap hf₁]
 
 end TauCeti

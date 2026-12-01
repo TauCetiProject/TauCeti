@@ -66,12 +66,8 @@ theorem Periodic.exists_bound_of_continuousOn_reProdIm_univ {E : Type*} [Seminor
   obtain ⟨C, hC⟩ := (hs.reProdIm isCompact_Icc).exists_bound_of_continuousOn
     (hc.mono fun z (hz : z ∈ s ×ℂ Icc 0 1) ↦ ⟨hz.1, mem_univ _⟩)
   refine ⟨C, fun z hz ↦ ?_⟩
-  -- Move `z` into one period by an integer multiple of `i`.
-  have hmem : z - ⌊z.im⌋ * I ∈ s ×ℂ Icc 0 1 := by
-    simp only [mem_reProdIm, sub_re, mul_re, intCast_re, intCast_im, I_re, I_im, mul_zero,
-      mul_one, sub_zero, sub_im, mul_im, add_zero, mem_Icc, sub_nonneg]
-    exact ⟨hz.1, Int.floor_le _, by linarith [Int.lt_floor_add_one z.im]⟩
-  rw [← hg.sub_int_mul_eq ⌊z.im⌋]
-  exact hC _ hmem
+  obtain ⟨w, hre, him, hw⟩ := hg.exists_re_eq_and_im_mem_Ico_and_apply_eq z
+  rw [← hw]
+  exact hC w ⟨(hre ▸ hz.1 : w.re ∈ s), Ico_subset_Icc_self him⟩
 
 end Function
