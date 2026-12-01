@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Classification
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.GaussSum
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Relations
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.NumberTheory.LegendreSymbol.SquareClass
 import Mathlib.Data.ZMod.Units
 
 /-!
@@ -81,11 +82,6 @@ variable {p : ℕ}
 /-! ### The level products are isometry invariants -/
 
 variable {ι : Type*} [Fintype ι] [Fact p.Prime]
-
-/-- The Legendre symbol of `a` at `p` is nonzero exactly when `a` is coprime to `p`. -/
-theorem _root_.legendreSym.ne_zero_iff_isCoprime (p : ℕ) [Fact p.Prime] (a : ℤ) :
-    legendreSym p a ≠ 0 ↔ IsCoprime (p : ℤ) a := by
-  rw [Ne, legendreSym.eq_zero_iff, ← Ne, ← isUnit_iff_ne_zero, ZMod.isUnit_intCast_iff_isCoprime]
 
 /-- The scaled Gauss sums of an orthogonal sum of odd cyclic generators at `p`. -/
 private theorem scaledGaussSum_pi_oddCyclic (hp : Odd p) (k : ι → ℕ) {θ : ι → ℤ}

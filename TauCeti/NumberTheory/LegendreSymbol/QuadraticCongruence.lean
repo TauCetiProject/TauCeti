@@ -51,6 +51,11 @@ elliptic points of order two and three of `Γ₀(N)`.
 
 public section
 
+/-- The Legendre symbol of `a` at `p` is nonzero exactly when `a` is coprime to `p`. -/
+theorem legendreSym.ne_zero_iff_isCoprime (p : ℕ) [Fact p.Prime] (a : ℤ) :
+    legendreSym p a ≠ 0 ↔ IsCoprime (p : ℤ) a := by
+  rw [Ne, legendreSym.eq_zero_iff, ← Ne, ← isUnit_iff_ne_zero, ZMod.isUnit_intCast_iff_isCoprime]
+
 namespace TauCeti.ZMod
 
 variable {p : ℕ} [Fact p.Prime]
