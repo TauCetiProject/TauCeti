@@ -110,18 +110,17 @@ theorem IsFredholm.detLineEquivOfRegularity_def (hT : IsFredholm T)
 
 /-- The isomorphisms of determinant lines of regularity squares of equal operators are related by
 the identifications of the determinant lines of equal maps (`LinearMap.detLineCongrOfEq`). -/
-theorem IsFredholm.detLineEquivOfRegularity_detLineCongrOfEq {T₂ : E →L[𝕜] F} {T₂' : E' →L[𝕜] F'}
-    (h : T = T₂) (h' : T' = T₂') (hT : IsFredholm T) (hT₂ : IsFredholm T₂)
+theorem IsFredholm.detLineCongrOfEq_trans_detLineEquivOfRegularity {T₂ : E →L[𝕜] F}
+    {T₂' : E' →L[𝕜] F'} (h : T = T₂) (h' : T' = T₂') (hT : IsFredholm T) (hT₂ : IsFredholm T₂)
     (hcomm : ∀ x, T (i x) = j (T' x)) (hcomm₂ : ∀ x, T₂ (i x) = j (T₂' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
-    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (hreg₂ : ∀ x y, T₂ x = j y → ∃ x', i x' = x)
-    (y : (T' : E' →ₗ[𝕜] F').detLine) :
-    hT₂.detLineEquivOfRegularity hcomm₂ hi hj hjd hreg₂
-        (LinearMap.detLineCongrOfEq (congrArg (fun S : E' →L[𝕜] F' ↦ (S : E' →ₗ[𝕜] F')) h') y) =
-      LinearMap.detLineCongrOfEq (congrArg (fun S : E →L[𝕜] F ↦ (S : E →ₗ[𝕜] F)) h)
-        (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg y) := by
+    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (hreg₂ : ∀ x y, T₂ x = j y → ∃ x', i x' = x) :
+    (LinearMap.detLineCongrOfEq (congrArg (fun S : E' →L[𝕜] F' ↦ (S : E' →ₗ[𝕜] F')) h')).trans
+        (hT₂.detLineEquivOfRegularity hcomm₂ hi hj hjd hreg₂) =
+      (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg).trans
+        (LinearMap.detLineCongrOfEq (congrArg (fun S : E →L[𝕜] F ↦ (S : E →ₗ[𝕜] F)) h)) := by
   subst h h'
-  simp only [LinearMap.detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
+  simp only [LinearMap.detLineCongrOfEq_rfl, LinearEquiv.refl_trans, LinearEquiv.trans_refl]
 
 end ContinuousLinearMap
 
@@ -363,31 +362,25 @@ theorem IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientat
   -- The identification at `A` carries the complex orientation of `A'` to that of `A`.
   have hcx := hA.map_detLineEquivOfRegularity_complexDetLineOrientation hAF hA' hcommA hi hj hjd
     hregA hiJ hjJ
-  rw [canonicalDetLineOrientation_def, canonicalDetLineOrientation_def, ← hcx]
-  generalize hA'.complexDetLineOrientation = o
-  induction o using Module.Ray.ind with | h z hz => ?_
+  rw [canonicalDetLineOrientation_def, canonicalDetLineOrientation_def, ← hcx,
+    ← Module.Ray.map_trans
+      (hAF.detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E)) hcommA hi hj hjd hregA)]
   -- Move the identification at `A` to `A + 0 • (B - A)`.
-  have h₀ := IsFredholm.detLineEquivOfRegularity_detLineCongrOfEq (i := (i : E' →ₗ[ℝ] E))
+  rw [IsFredholm.detLineCongrOfEq_trans_detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E))
     (T := A) (T' := A') (T₂ := A + (0 : ℝ) • (B - A)) (T₂' := A' + (0 : ℝ) • (B' - A'))
-    (by simp) (by simp) hAF (hF 0) hcommA (hcomm 0) hi hj hjd hregA (hreg 0 h0) z
-  simp only [Module.Ray.map_apply, ← h₀]
+    (by simp) (by simp) hAF (hF 0) hcommA (hcomm 0) hi hj hjd hregA (hreg 0 h0) |>.symm,
+    Module.Ray.map_trans]
   -- Transport along the segment commutes with the identifications.
-  have key := detLineOrientationTransport_map_detLineEquivOfRegularity
+  rw [detLineOrientationTransport_map_detLineEquivOfRegularity
     (T := fun t : ℝ ↦ A + t • (B - A)) (T' := fun t : ℝ ↦ A' + t • (B' - A'))
     (Continuous.continuousOn (by fun_prop)) (Continuous.continuousOn (by fun_prop))
     (fun t _ ↦ hF t) (fun t _ ↦ hcomm t) hi hj hjd
-    (fun t ht ↦ hreg t (by rwa [uIcc_of_le zero_le_one] at ht)) (rayOfNeZero ℝ _
-      ((LinearEquiv.map_ne_zero_iff (LinearMap.detLineCongrOfEq
-        (congrArg (fun S : E' →L[ℝ] F' ↦ (S : E' →ₗ[ℝ] F'))
-          (show A' = A' + (0 : ℝ) • (B' - A') by simp)))).2 hz))
-  rw [Module.Ray.map_apply] at key
-  rw [key]
+    (fun t ht ↦ hreg t (by rwa [uIcc_of_le zero_le_one] at ht))]
   -- Move the identification at `A + 1 • (B - A)` to `B`.
-  refine Module.Ray.ind ℝ (C := fun y ↦ Module.Ray.map _ (Module.Ray.map _ y) =
-    Module.Ray.map _ (Module.Ray.map _ y)) (fun y _ ↦ ?_) _
-  simp only [Module.Ray.map_apply, IsFredholm.detLineEquivOfRegularity_detLineCongrOfEq
-    (i := (i : E' →ₗ[ℝ] E)) (T₂ := B) (T₂' := B') (by simp) (by simp) (hF 1) hBF (hcomm 1) hcommB
-    hi hj hjd (hreg 1 h1) (fun u y h ↦ hreg 1 h1 u y (by rwa [one_smul, add_sub_cancel])) y]
+  rw [← Module.Ray.map_trans, ← Module.Ray.map_trans,
+    IsFredholm.detLineCongrOfEq_trans_detLineEquivOfRegularity (i := (i : E' →ₗ[ℝ] E))
+      (T₂ := B) (T₂' := B') (by simp) (by simp) (hF 1) hBF (hcomm 1) hcommB hi hj hjd
+      (hreg 1 h1) (fun u y h ↦ hreg 1 h1 u y (by rwa [one_smul, add_sub_cancel]))]
 
 end Canonical
 

@@ -37,6 +37,8 @@ sign of a degenerate determinant.
   of the determinant lines of equal maps.
 * `Module.Ray.detLineSign_map_detLineCongrKerCoker`: the sign does not change under the
   identification of determinant lines induced by isomorphisms of kernels and cokernels.
+* `LinearMap.bijective_iff_subsingleton_ker_and_subsingleton_quotient_range`: a linear map is
+  bijective exactly when its kernel and its cokernel are trivial.
 * `LinearMap.bijective_iff_of_kerCokerEquiv`: bijectivity is read off the kernel and the cokernel,
   so it is invariant under isomorphisms of kernels and cokernels.
 -/
@@ -47,16 +49,22 @@ noncomputable section
 
 namespace LinearMap
 
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- **A linear map is bijective exactly when its kernel and its cokernel are trivial.** -/
+theorem bijective_iff_subsingleton_ker_and_subsingleton_quotient_range {f : M →ₗ[R] N} :
+    Function.Bijective f ↔ Subsingleton (ker f) ∧ Subsingleton (N ⧸ range f) :=
+  (Submodule.subsingleton_iff_eq_bot.trans ker_eq_bot).symm.and
+    (Submodule.Quotient.subsingleton_iff.trans range_eq_top).symm
+
 /-- **Bijectivity is read off the kernel and the cokernel.** Given isomorphisms of the kernels and
 of the cokernels of `f` and `g`, the map `f` is bijective exactly when `g` is. -/
-theorem bijective_iff_of_kerCokerEquiv {R M N M' N' : Type*} [Ring R] [AddCommGroup M]
-    [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup M'] [Module R M'] [AddCommGroup N']
-    [Module R N'] {f : M →ₗ[R] N} {g : M' →ₗ[R] N'} (eK : ker f ≃ₗ[R] ker g)
+theorem bijective_iff_of_kerCokerEquiv {M' N' : Type*} [AddCommGroup M'] [Module R M']
+    [AddCommGroup N'] [Module R N'] {f : M →ₗ[R] N} {g : M' →ₗ[R] N'} (eK : ker f ≃ₗ[R] ker g)
     (eC : (N ⧸ range f) ≃ₗ[R] N' ⧸ range g) :
     Function.Bijective f ↔ Function.Bijective g := by
-  rw [Function.Bijective, Function.Bijective, ← ker_eq_bot, ← ker_eq_bot, ← range_eq_top,
-    ← range_eq_top, ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
-    ← Submodule.Quotient.subsingleton_iff, ← Submodule.Quotient.subsingleton_iff,
+  rw [bijective_iff_subsingleton_ker_and_subsingleton_quotient_range,
+    bijective_iff_subsingleton_ker_and_subsingleton_quotient_range,
     eK.toEquiv.subsingleton_congr, eC.toEquiv.subsingleton_congr]
 
 end LinearMap
