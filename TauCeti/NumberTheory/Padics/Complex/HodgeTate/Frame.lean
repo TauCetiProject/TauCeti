@@ -209,10 +209,10 @@ theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
     have hmul : M * (ρ g).toMatrix e e = a g • (1 : Matrix ι ι R) := by
       have hcomp := LinearMap.toMatrix₂_compl₁₂ w e w e b.toLinearMap (σ g) (ρ g)
       rw [hB, Matrix.mul_one] at hcomp
-      rw [← hcomp]
+      rw [← hcomp, ← hB]
       ext m r
-      simpa [LinearMap.toMatrix₂_apply, w, Matrix.one_apply, Finsupp.single_apply, eq_comm] using
-        heq m r
+      simp only [LinearMap.toMatrix₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+        Matrix.smul_apply, heq]
     have hpaired : twist (-k i) (j g).toRingEquiv * (M.map γ *ᵥ P.col i) l =
         twist c (j g).toRingEquiv * j g • P l i := by
       have h1 := congrFun (congrArg (M.map γ *ᵥ ·) (hg i)) l
@@ -224,16 +224,16 @@ theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
     have hentry : (Pᵀ * ((σ g).toMatrix w w).map γ) i l = (M.map γ *ᵥ P.col i) l := by
       rw [← Matrix.transpose_transpose ((σ g).toMatrix w w), Matrix.transpose_map]
       simp [M, Matrix.mul_apply, Matrix.mulVec, dotProduct, mul_comm]
-    calc (Pᵀ * ((σ g).toMatrix w w).map γ) i l
-        = twist (k i) (j g).toRingEquiv *
-            (twist (-k i) (j g).toRingEquiv * (M.map γ *ᵥ P.col i) l) := by
-          rw [hentry, ← mul_assoc, ← twist_add, add_neg_cancel, twist_zero, one_mul]
-      _ = twist (k i) (j g).toRingEquiv * (twist c (j g).toRingEquiv * j g • P l i) := by
-          rw [hpaired]
-      _ = twist (-(-c - k i)) (j g).toRingEquiv * j g • Pᵀ i l := by
-          rw [← mul_assoc, ← twist_add]
-          have hidx : k i + c = -(-c - k i) := by ring
-          rw [hidx, Matrix.transpose_apply]
+    have htw1 : twist (k i) (j g).toRingEquiv * twist (-k i) (j g).toRingEquiv = 1 := by
+      rw [← twist_add, add_neg_cancel, twist_zero]
+    have htw2 : twist (k i) (j g).toRingEquiv * twist c (j g).toRingEquiv =
+        twist (-(-c - k i)) (j g).toRingEquiv := by
+      rw [← twist_add]
+      congr 1
+      ring
+    rw [hentry, Matrix.transpose_apply]
+    linear_combination twist (k i) (j g).toRingEquiv * hpaired -
+      (M.map γ *ᵥ P.col i) l * htw1 + j g • P l i * htw2
   obtain ⟨d, hd, hval⟩ := exists_basis_hodgeTateMaps_of_rows w hγ
     (P.isUnit_transpose.mpr hP) hrows
   exact ⟨d, hd, fun i l ↦ by simpa [w] using hval i l⟩
