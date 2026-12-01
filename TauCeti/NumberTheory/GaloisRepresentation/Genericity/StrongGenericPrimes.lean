@@ -24,11 +24,12 @@ At a prime away from the coefficient characteristic, strong genericity asks that
 representation kill inertia and that Frobenius have distinct eigenvalues, with no ratio
 of two distinct eigenvalues equal to the residue cardinality.
 
-One strongly generic prime gives infinitely many of absolute residue degree one. To select these
-primes, use a Frobenius class in the compositum with the cyclotomic extension of level the
-coefficient characteristic. This fixes both the Frobenius action on the representation up to
-conjugacy and the residue cardinality in the coefficient field. The initial prime may be ramified
-in the chosen finite Galois extension, since its inertia can act trivially on the representation.
+In positive coefficient characteristic, one strongly generic prime gives infinitely many of
+absolute residue degree one. To select these primes, use a Frobenius class in the compositum with
+the cyclotomic extension of level the coefficient characteristic. This fixes both the Frobenius
+action on the representation up to conjugacy and the residue cardinality in the coefficient field.
+The initial prime may be ramified in the chosen finite Galois extension, since its inertia can act
+trivially on the representation.
 
 ## References
 
@@ -49,7 +50,8 @@ variable {F L k n : Type*} [Field F] [NumberField F] [Field L] [Algebra F L]
 /-- At a prime `v` away from the coefficient characteristic, a finite Galois representation is
 strongly generic if every inertia group above `v` acts trivially and the chosen arithmetic
 Frobenius at each prime above `v` satisfies the strong eigenvalue condition at the residue
-cardinality of `v`. By `isStrongGenericAt_iff`, the condition holds for every choice of lift. -/
+cardinality of `v`. By `isStrongGenericAt_iff`, the condition holds for every choice of lift.
+The predicate is false in characteristic zero, since `v` contains the image of `ringChar k = 0`. -/
 def IsStrongGenericAt [NumberField L] [IsGalois F L]
     (r : Gal(L/F) →* GL n k) (v : HeightOneSpectrum (𝓞 F)) : Prop :=
   (ringChar k : 𝓞 F) ∉ v.asIdeal ∧
@@ -73,13 +75,8 @@ theorem isStrongGenericAt_iff :
   let : Finite (𝓞 L ⧸ Q) :=
     Ring.HasFiniteQuotients.finiteQuotient (ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
   have hFrob := IsArithFrobAt.arithFrobAt (𝓞 F) Gal(L/F) Q
-  refine ⟨?_, fun h ↦ h _ hFrob⟩
-  · intro h σ hσ
-    have hinertia : ((arithFrobAt (𝓞 F) Gal(L/F) Q)⁻¹)⁻¹ * σ⁻¹ ∈ Q.inertia Gal(L/F) := by
-      simpa only [inv_inv] using hFrob.mul_inv_mem_inertia hσ
-    rw [← isStronglyGenericAt_inv_iff (frob := σ)]
-    exact (isStronglyGenericAt_iff_of_inv_mul_mem hinertia).mp
-      (isStronglyGenericAt_inv_iff.mpr h)
+  exact ⟨fun h σ hσ ↦ (isStronglyGenericAt_iff_of_mul_inv_mem
+    (hFrob.mul_inv_mem_inertia hσ)).mp h, fun h ↦ h _ hFrob⟩
 
 /-- Extending the coefficient field preserves and reflects strong genericity at a prime. -/
 @[simp]
@@ -91,8 +88,7 @@ theorem isStrongGenericAt_map_iff {K : Type*} [Field K] [Algebra k K] :
   simp only [isStrongGenericAt_iff, ← Algebra.ringChar_eq k K, hcast, isStronglyGenericAt_map_iff]
 
 /-- Strong genericity at a prime can be checked at one prime above it and one arithmetic Frobenius
-there. The inertia condition gives independence of the lift, and conjugation gives independence
-of the prime above. -/
+there. -/
 theorem isStrongGenericAt_iff_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
     [Q.LiesOver v.asIdeal] {σ : Gal(L/F)} (hσ : IsArithFrobAt (𝓞 F) σ Q) :
     r.IsStrongGenericAt v ↔ (ringChar k : 𝓞 F) ∉ v.asIdeal ∧
@@ -101,18 +97,17 @@ theorem isStrongGenericAt_iff_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ h Q σ hσ, fun h P _ _ τ hτ ↦ ?_⟩
   obtain ⟨γ, hγ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup v.asIdeal Q P Gal(L/F)
   have hI : P.inertia Gal(L/F) ≤ r.ker := by
-    rw [← hγ, Ideal.inertia_smul]
-    rintro _ ⟨δ, hδ, rfl⟩
-    simp only [MonoidHom.mem_ker, MonoidHom.coe_ofClass, MulAut.conj_apply, map_mul, map_inv,
-      MonoidHom.mem_ker.mp (h.le_ker hδ), mul_one, mul_inv_cancel]
+    rw [← hγ, Ideal.inertia_smul, ← Subgroup.Normal.map_conj_eq r.ker γ]
+    exact Subgroup.map_mono h.le_ker
+  have hgen : r.IsStronglyGenericAt (P.inertia Gal(L/F)) (γ * σ * γ⁻¹)
+      (absNorm v.asIdeal) := by
+    refine isStronglyGenericAt_iff.mpr ⟨hI, ?_⟩
+    have hgen' := (isStronglyGenericAt_conj (ρ := r) (r γ)).mpr h
+    rw [map_mul, map_mul, map_inv]
+    simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply] using
+      (isStronglyGenericAt_iff.mp hgen').2
   have hconj := hγ ▸ hσ.conj γ
-  have heq : r τ = r (γ * σ * γ⁻¹) := by
-    have hm := MonoidHom.mem_ker.mp (hI (hτ.mul_inv_mem_inertia hconj))
-    rwa [map_mul, map_inv, mul_inv_eq_one] at hm
-  refine isStronglyGenericAt_iff.mpr ⟨hI, ?_⟩
-  rw [heq, map_mul, map_mul, map_inv]
-  simpa only [Units.val_mul, Matrix.coe_units_inv] using
-    (Matrix.isStronglyGenericAt_units_conj (r γ)).mpr (isStronglyGenericAt_iff.mp h).2
+  exact (isStronglyGenericAt_iff_of_mul_inv_mem (hconj.mul_inv_mem_inertia hτ)).mp hgen
 
 /-- In positive coefficient characteristic, a strongly generic prime of any residue degree
 forces infinitely many strongly generic primes of absolute residue degree one. -/

@@ -574,6 +574,16 @@ theorem isStronglyGenericAt_iff_of_inv_mul_mem (h : frob⁻¹ * frob' ∈ I) :
     ρ.IsStronglyGenericAt I frob q ↔ ρ.IsStronglyGenericAt I frob' q := by
   simp only [isStronglyGenericAt_iff_and, isGenericAt_iff_of_inv_mul_mem h]
 
+/-- Strong genericity is unchanged when two Frobenius lifts differ on the left by an
+element of `I`. -/
+theorem isStronglyGenericAt_iff_of_mul_inv_mem (h : frob * frob'⁻¹ ∈ I) :
+    ρ.IsStronglyGenericAt I frob q ↔ ρ.IsStronglyGenericAt I frob' q := by
+  rw [isStronglyGenericAt_iff, isStronglyGenericAt_iff]
+  refine and_congr_right fun hI ↦ ?_
+  have heq : ρ frob = ρ frob' :=
+    (div_mem_ker_iff ρ).mp (by simpa only [div_eq_mul_inv] using hI h)
+  rw [heq]
+
 /-- **Arithmetic and geometric Frobenius give the same condition**: genericity at `frob⁻¹` is
 genericity at `frob`. -/
 @[simp]
