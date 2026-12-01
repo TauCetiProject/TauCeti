@@ -14,7 +14,9 @@ public import Mathlib.RingTheory.Length
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 import TauCeti.RingTheory.DiscreteValuationRing.Length
+import TauCeti.RingTheory.DiscreteValuationRing.Polynomial
 import TauCeti.RingTheory.Length
 
 /-!
@@ -45,7 +47,7 @@ residual polynomial of degree at most `d`, whose roots form the bad residue clas
   `addVal O (P.eval a) ≤ addVal O (P.coeff k)`.
 * `LinearMap.exists_finset_length_ker_smul_sub_le`: the tilting lemma for `f, g : M →ₗ[O] N` with
   `N` of finite length and a surjection `π : (ι → O) →ₗ[O] N`.
-* `LinearMap.exists_isUnit_length_ker_smul_sub_le`: when
+* `LinearMap.exists_unit_length_ker_smul_sub_le`: when
   `Fintype.card ι + 1 < ENat.card (ResidueField O)`, there exists a unit `a : Oˣ` achieving the
   kernel-length bound.
 * `LinearMap.exists_finset_length_ker_smul_sub_le_pi_quotient`: specialization to
@@ -55,8 +57,8 @@ residual polynomial of degree at most `d`, whose roots form the bad residue clas
 
 Adapted from `New.Selmer.tilting` in `src/New/Congruences/Selmer/Descent.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-generalized from `N = (Fin (2 * n) → O ⧸ Ideal.span {ϖ ^ k})` to arbitrary finite-length quotients
-of `ι → O` and arbitrary source modules `M` (dropping finiteness of `M`).
+generalized from `N = (Fin (2 * n) → O ⧸ Ideal.span {ϖ ^ k})` and finite-length `M` to arbitrary
+source modules `M` and arbitrary finite-length quotients of `ι → O`.
 
 ## References
 
@@ -75,64 +77,6 @@ namespace Polynomial
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 
-private theorem exists_min_addVal_coeff {P : O[X]} (hP : P ≠ 0) :
-    ∃ (m : ℕ) (j : ℕ), addVal O (P.coeff j) = m ∧
-      ∀ i, (m : ℕ∞) ≤ addVal O (P.coeff i) := by
-  have hsupp : P.support.Nonempty := Polynomial.support_nonempty.mpr hP
-  let S : Finset ℕ := P.support.image fun i ↦ (addVal O (P.coeff i)).toNat
-  set m : ℕ := S.min' (hsupp.image _)
-  obtain ⟨j, hj_supp, hj_val⟩ := Finset.mem_image.mp (Finset.min'_mem S (hsupp.image _))
-  have hfin_j : addVal O (P.coeff j) ≠ ⊤ :=
-    addVal_eq_top_iff.not.mpr (Polynomial.mem_support_iff.mp hj_supp)
-  have hj_m : (addVal O (P.coeff j)).toNat = m := hj_val
-  refine ⟨m, j, by rw [← hj_m, ENat.natCast_toNat hfin_j], fun i ↦ ?_⟩
-  by_cases hi : P.coeff i = 0
-  · simp [hi]
-  · have hfin : addVal O (P.coeff i) ≠ ⊤ := addVal_eq_top_iff.not.mpr hi
-    have hmin : m ≤ (addVal O (P.coeff i)).toNat :=
-      Finset.min'_le S _ (Finset.mem_image_of_mem _ (Polynomial.mem_support_iff.mpr hi))
-    rw [← ENat.natCast_toNat hfin]
-    exact Nat.cast_le.mpr hmin
-
-private theorem exists_pow_irreducible_mul_eq_of_ne_zero {ϖ : O} (hϖ : Irreducible ϖ)
-    {P : O[X]} (hP : P ≠ 0) :
-    ∃ (m : ℕ) (Q : O[X]), P = C (ϖ ^ m) * Q ∧ Q.natDegree ≤ P.natDegree ∧
-      (∀ i, (m : ℕ∞) ≤ addVal O (P.coeff i)) ∧
-      ∃ j, IsUnit (Q.coeff j) := by
-  obtain ⟨m, j, hval, hm_le⟩ := exists_min_addVal_coeff hP
-  have hdvd : ∀ i, ϖ ^ m ∣ P.coeff i := fun i ↦ by
-    rw [← addVal_le_iff_dvd, AddValuation.map_pow, addVal_uniformizer hϖ, nsmul_eq_mul, mul_one]
-    exact hm_le i
-  let q : ℕ → O := fun i ↦ if i ∈ P.support then (hdvd i).choose else 0
-  let Q : O[X] := ∑ i ∈ P.support, monomial i (q i)
-  have hQ_coeff (i : ℕ) : Q.coeff i = q i := by
-    rw [← Polynomial.lcoeff_apply, map_sum]
-    by_cases hi : i ∈ P.support
-    · rw [Finset.sum_eq_single i]
-      · simp [Polynomial.lcoeff_apply]
-      · intro c _ hci; simp [Polynomial.lcoeff_apply, hci]
-      · intro h; exact absurd hi h
-    · rw [Finset.sum_eq_zero]
-      · simp [q, hi]
-      · intro c hc; simp [Polynomial.lcoeff_apply, show c ≠ i from fun h ↦ hi (h ▸ hc)]
-  have hPQ : P = C (ϖ ^ m) * Q := by
-    ext i
-    rw [Polynomial.coeff_C_mul, hQ_coeff]
-    by_cases hi : i ∈ P.support
-    · simp only [q, hi, ite_true]; exact (hdvd i).choose_spec
-    · simp only [q, hi, ite_false, mul_zero]; exact Polynomial.notMem_support_iff.mp hi
-  have hdeg : Q.natDegree ≤ P.natDegree := by
-    refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun i hi ↦ ?_
-    have hnot : i ∉ P.support := by
-      rw [Polynomial.mem_support_iff, not_not]; exact Polynomial.coeff_eq_zero_of_natDegree_lt hi
-    simp [hQ_coeff, q, hnot]
-  have hj_unit : IsUnit (Q.coeff j) := by
-    have hmul : P.coeff j = ϖ ^ m * Q.coeff j := by rw [hPQ, Polynomial.coeff_C_mul]
-    rw [hmul, AddValuation.map_mul, AddValuation.map_pow, addVal_uniformizer hϖ,
-      nsmul_eq_mul, mul_one] at hval
-    exact addVal_eq_zero_iff.mp (by simpa using hval)
-  exact ⟨m, Q, hPQ, hdeg, hm_le, j, hj_unit⟩
-
 /-- **Polynomial valuation avoidance over a discrete valuation ring.** For any polynomial
 `P ∈ O[X]` and any coefficient index `k`, at most `P.natDegree` residue classes `residue O a` in
 `IsLocalRing.ResidueField O` fail `addVal O (P.eval a) ≤ addVal O (P.coeff k)`. -/
@@ -143,8 +87,10 @@ theorem exists_finset_addVal_eval_le (P : O[X]) (k : ℕ) :
   by_cases hP : P = 0
   · exact ⟨∅, by simp [hP]⟩
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  obtain ⟨m, Q, hPQ, hdeg, hm_le, j, hj_unit⟩ :=
-    exists_pow_irreducible_mul_eq_of_ne_zero hϖ hP
+  obtain ⟨m, Q, hPQ, j, hj_unit⟩ := Polynomial.exists_eq_C_pow_mul_isUnit_coeff hϖ hP
+  have hdeg : Q.natDegree ≤ P.natDegree := by
+    rw [hPQ]
+    exact (Polynomial.natDegree_C_mul (pow_ne_zero m hϖ.ne_zero)).ge
   let Qbar : Polynomial (ResidueField O) := Q.map (residue O)
   have hQbar_ne : Qbar ≠ 0 := by
     intro h0
@@ -165,91 +111,14 @@ theorem exists_finset_addVal_eval_le (P : O[X]) (k : ℕ) :
     calc addVal O (P.eval a)
         = addVal O (ϖ ^ m * Q.eval a) := by rw [hPQ, Polynomial.eval_mul, Polynomial.eval_C]
       _ = m := by simp [addVal_uniformizer hϖ, addVal_eq_zero_iff.mpr hunit]
-      _ ≤ addVal O (P.coeff k) := hm_le k
+      _ ≤ addVal O (P.coeff k) := by
+        rw [hPQ, Polynomial.coeff_C_mul, AddValuation.map_mul, AddValuation.map_pow,
+          addVal_uniformizer hϖ]
+        simp
 
 end Polynomial
 
 namespace LinearMap
-
-section TiltingHelpers
-
-variable {O ι : Type*} [CommRing O]
-
-private theorem coeff_prod_sum_of_natDegree_le (s : Finset ι) (p : ι → O[X]) (d : ι → ℕ)
-    (hd : ∀ i ∈ s, (p i).natDegree ≤ d i) :
-    (∏ i ∈ s, p i).coeff (∑ i ∈ s, d i) = ∏ i ∈ s, (p i).coeff (d i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hd_a : (p a).natDegree ≤ d a := hd a (Finset.mem_insert_self a s)
-    have hd_s : ∀ i ∈ s, (p i).natDegree ≤ d i := fun i hi ↦ hd i (Finset.mem_insert_of_mem hi)
-    have hdeg_s : (∏ i ∈ s, p i).natDegree ≤ ∑ i ∈ s, d i :=
-      (Polynomial.natDegree_prod_le _ _).trans (Finset.sum_le_sum hd_s)
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, Finset.prod_insert ha,
-      Polynomial.coeff_mul_add_eq_of_natDegree_le hd_a hdeg_s, ih hd_s]
-
-private theorem pencil_perm_prod_natDegree_and_coeff [Fintype ι] [DecidableEq ι] (S : Finset ι)
-    (u v w : ι → ι → O) (σ : Equiv.Perm ι) :
-    let A : Matrix ι ι O[X] := Matrix.of fun i j ↦
-      if i ∈ S then C (u i j) * X - C (v i j) else C (w i j)
-    (∏ i : ι, A (σ i) i).natDegree ≤ S.card ∧
-      (∏ i : ι, A (σ i) i).coeff S.card =
-        ∏ i : ι, (if σ i ∈ S then u (σ i) i else w (σ i) i) := by
-  intro A
-  let d : ι → ℕ := fun i ↦ if σ i ∈ S then 1 else 0
-  have hd_sum : ∑ i : ι, d i = S.card := by
-    simpa [d] using Finset.card_bij (fun i _ ↦ σ i)
-      (fun i hi ↦ (Finset.mem_filter.mp hi).2)
-      (fun i₁ _ i₂ _ h ↦ σ.injective h)
-      (fun j hj ↦ ⟨σ.symm j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using hj⟩,
-        σ.apply_symm_apply j⟩)
-  have hd : ∀ i ∈ (Finset.univ : Finset ι), (A (σ i) i).natDegree ≤ d i := fun i _ ↦ by
-    by_cases hσ : σ i ∈ S
-    · simp only [A, Matrix.of_apply, d, hσ, ite_true]
-      exact (Polynomial.natDegree_sub_le _ _).trans
-        (max_le ((Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_X_le) (by simp))
-    · simp [A, d, hσ]
-  have hdeg : (∏ i : ι, A (σ i) i).natDegree ≤ ∑ i : ι, d i :=
-    (Polynomial.natDegree_prod_le _ _).trans (Finset.sum_le_sum hd)
-  have hcoeff := coeff_prod_sum_of_natDegree_le Finset.univ (fun i ↦ A (σ i) i) d hd
-  rw [hd_sum] at hdeg hcoeff
-  refine ⟨hdeg, hcoeff.trans (Finset.prod_congr rfl fun i _ ↦ ?_)⟩
-  by_cases hσ : σ i ∈ S
-  · simp only [A, Matrix.of_apply, d, hσ, ite_true, Polynomial.coeff_sub,
-      Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_C, ite_true, mul_one,
-      Nat.one_ne_zero, ite_false, sub_zero]
-  · simp only [A, Matrix.of_apply, d, hσ, ite_false, Polynomial.coeff_C, ite_true]
-
-private theorem det_pencil_natDegree_and_coeff [Fintype ι] [DecidableEq ι] (S : Finset ι)
-    (u v w : ι → ι → O) :
-    let A : Matrix ι ι O[X] := Matrix.of fun i j ↦
-      if i ∈ S then C (u i j) * X - C (v i j) else C (w i j)
-    A.det.natDegree ≤ S.card ∧
-      A.det.coeff S.card = (Matrix.of fun i j ↦ if i ∈ S then u i j else w i j).det := by
-  intro A
-  refine ⟨?_, ?_⟩
-  · rw [Matrix.det_apply]
-    refine (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le fun σ _ ↦ ?_)
-    dsimp only [Function.comp_apply]
-    have hz : Equiv.Perm.sign σ • (∏ i : ι, A (σ i) i) =
-        C ((Equiv.Perm.sign σ : ℤ) : O) * (∏ i : ι, A (σ i) i) := by
-      rw [Units.smul_def, zsmul_eq_mul, map_intCast]
-    rw [hz]
-    exact (Polynomial.natDegree_C_mul_le _ _).trans
-      (pencil_perm_prod_natDegree_and_coeff S u v w σ).1
-  · rw [Matrix.det_apply, Matrix.det_apply]
-    have hsum := map_sum (Polynomial.lcoeff O S.card)
-      (fun σ : Equiv.Perm ι ↦ Equiv.Perm.sign σ • ∏ i : ι, A (σ i) i) Finset.univ
-    rw [Polynomial.lcoeff_apply] at hsum
-    rw [hsum]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    rw [Polynomial.lcoeff_apply, Units.smul_def, Units.smul_def, zsmul_eq_mul, zsmul_eq_mul,
-      ← map_intCast (Polynomial.C : O →+* O[X]), Polynomial.coeff_C_mul,
-      (pencil_perm_prod_natDegree_and_coeff S u v w σ).2]
-    simp only [Matrix.of_apply]
-
-end TiltingHelpers
 
 section LengthHelpers
 
@@ -304,16 +173,6 @@ private theorem length_ker_smul_sub_le_of_quotient_le (f g : M →ₗ[O] N)
     _ = Module.length O (LinearMap.ker f₀) + Module.length O (LinearMap.range f₀) :=
         f₀.length_eq_length_ker_add_length_range
 
-private theorem length_quotient_comap_of_surjective (π : (ι → O) →ₗ[O] N)
-    (hπ : Function.Surjective π) (P : Submodule O N) :
-    Module.length O ((ι → O) ⧸ Submodule.comap π P) = Module.length O (N ⧸ P) := by
-  let q : (ι → O) →ₗ[O] N ⧸ P := P.mkQ.comp π
-  have hq : Function.Surjective q := P.mkQ_surjective.comp hπ
-  have hker : LinearMap.ker q = Submodule.comap π P := by
-    ext x; simp [q, LinearMap.mem_ker, Submodule.Quotient.mk_eq_zero]
-  exact ((Submodule.quotEquivOfEq _ _ hker.symm).trans
-    (LinearMap.quotKerEquivOfSurjective q hq)).length_eq
-
 private theorem span_range_lifts_eq_comap_range {M₀ : Submodule O M} (f₀ : M₀ →ₗ[O] N)
     (π : (ι → O) →ₗ[O] N) (u : M₀ → (ι → O)) (hu : ∀ x, π (u x) = f₀ x) :
     Submodule.span O (Set.range (Matrix.of fun r : M₀ ⊕ LinearMap.ker π ↦
@@ -353,6 +212,31 @@ private def pencilMatrix {M₀ : Submodule O M} (π : (ι → O) →ₗ[O] N)
     | Sum.inl x => C (u x j) * X - C (v x j)
     | Sum.inr w => C (w.val j)
 
+omit [IsDomain O] [IsDiscreteValuationRing O] in
+private theorem pencilMatrix_det_natDegree_and_coeff [DecidableEq ι] {M₀ : Submodule O M}
+    (π : (ι → O) →ₗ[O] N) (u v : M₀ → (ι → O)) (φ : ι → M₀ ⊕ LinearMap.ker π) :
+    let e : ι → ℕ := fun i ↦ if (φ i).isLeft then 1 else 0
+    (pencilMatrix π u v φ).det.natDegree ≤ ∑ i, e i ∧
+      (pencilMatrix π u v φ).det.coeff (∑ i, e i) =
+        ((Matrix.of fun r : M₀ ⊕ LinearMap.ker π ↦
+          Sum.elim u (fun w ↦ w.val) r).submatrix φ _root_.id).det := by
+  intro e
+  have he_le : ∀ j i, ((pencilMatrix π u v φ).transpose j i).natDegree ≤ e i := fun j i ↦ by
+    cases h : φ i with
+    | inl x =>
+      simp only [Matrix.transpose_apply, pencilMatrix, Matrix.of_apply, e, h, Sum.isLeft_inl,
+        ite_true]
+      exact (Polynomial.natDegree_sub_le _ _).trans
+        (max_le ((Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_X_le) (by simp))
+    | inr w => simp [pencilMatrix, e, h]
+  refine ⟨?_, ?_⟩
+  · rw [← Matrix.det_transpose]
+    exact Matrix.natDegree_det_le_of_natDegree_le (pencilMatrix π u v φ).transpose e he_le
+  · rw [← Matrix.det_transpose, Matrix.coeff_det_sum_eq_of_natDegree_le _ e he_le,
+      ← Matrix.det_transpose]
+    congr 1; ext i j
+    cases h : φ i <;> simp [pencilMatrix, e, h]
+
 private theorem length_quotient_le_of_pencil_rows [DecidableEq ι] {M₀ : Submodule O M}
     (f g : M →ₗ[O] N) (π : (ι → O) →ₗ[O] N) (hπ : Function.Surjective π)
     (u v : M₀ → (ι → O)) (hu : ∀ x, π (u x) = f x) (hv : ∀ x, π (v x) = g x)
@@ -362,7 +246,7 @@ private theorem length_quotient_le_of_pencil_rows [DecidableEq ι] {M₀ : Submo
   let h₀ : M₀ →ₗ[O] N := (a • f - g).domRestrict M₀
   let La : Submodule O (ι → O) := Submodule.comap π (LinearMap.range h₀)
   have hLa_eq : Module.length O ((ι → O) ⧸ La) = Module.length O (N ⧸ LinearMap.range h₀) :=
-    length_quotient_comap_of_surjective π hπ (LinearMap.range h₀)
+    TauCeti.length_quotient_comap_of_surjective π hπ (LinearMap.range h₀)
   let Aa : Matrix ι ι O := (pencilMatrix π u v φ).map (Polynomial.evalRingHom a)
   have hrows_le : Submodule.span O (Set.range Aa.row) ≤ La := by
     refine Submodule.span_le.mpr ?_
@@ -418,36 +302,29 @@ theorem exists_finset_length_ker_smul_sub_le (f g : M →ₗ[O] N) (hN : Module.
   obtain ⟨⟨_, ⟨φ, rfl⟩, hφ_eq⟩, _⟩ := Matrix.isLeast_length_quotient_span_range_row M_big
   dsimp only at hφ_eq
   rw [span_range_lifts_eq_comap_range f₀ π u hu] at hφ_eq
-  let S : Finset ι := Finset.univ.filter fun i ↦ (φ i).isLeft
-  let u' : ι → ι → O := fun i ↦ match φ i with | Sum.inl x => u x | Sum.inr _ => 0
-  let v' : ι → ι → O := fun i ↦ match φ i with | Sum.inl x => v x | Sum.inr _ => 0
-  let w' : ι → ι → O := fun i ↦ match φ i with | Sum.inl _ => 0 | Sum.inr w => w.val
-  have hA_eq : pencilMatrix π u v φ = Matrix.of fun i j ↦
-      if i ∈ S then C (u' i j) * X - C (v' i j) else C (w' i j) := by
-    ext i j; cases h : φ i <;> simp [pencilMatrix, S, u', v', w', h]
-  obtain ⟨hdeg, hcoeff⟩ := det_pencil_natDegree_and_coeff S u' v' w'
-  rw [← hA_eq] at hdeg hcoeff
-  have hmat_eq : (Matrix.of fun i j ↦ if i ∈ S then u' i j else w' i j) =
-      M_big.submatrix φ _root_.id := by
-    ext i j; cases h : φ i <;> simp [S, u', w', M_big, h]
-  rw [hmat_eq] at hcoeff
+  let e : ι → ℕ := fun i ↦ if (φ i).isLeft then 1 else 0
+  obtain ⟨hdeg, hcoeff⟩ := pencilMatrix_det_natDegree_and_coeff π u v φ
+  have hsum_le : ∑ i, e i ≤ Fintype.card ι := by
+    calc ∑ i, e i ≤ ∑ _i : ι, 1 := Finset.sum_le_sum fun i _ ↦ by
+            dsimp [e]; split_ifs <;> omega
+      _ = Fintype.card ι := by simp
   have hL₀_eq : Module.length O ((ι → O) ⧸ L₀) = Module.length O (N ⧸ LinearMap.range f₀) :=
-    length_quotient_comap_of_surjective π hπ (LinearMap.range f₀)
+    TauCeti.length_quotient_comap_of_surjective π hπ (LinearMap.range f₀)
   obtain ⟨B, hB_card, hB⟩ :=
-    Polynomial.exists_finset_addVal_eval_le (pencilMatrix π u v φ).det S.card
-  refine ⟨B, hB_card.trans (hdeg.trans (Finset.card_le_univ S)), fun a ha ↦ ?_⟩
+    Polynomial.exists_finset_addVal_eval_le (pencilMatrix π u v φ).det (∑ i, e i)
+  refine ⟨B, hB_card.trans (hdeg.trans hsum_le), fun a ha ↦ ?_⟩
   refine length_ker_smul_sub_le_of_quotient_le f g hN a ?_
   calc Module.length O (N ⧸ LinearMap.range ((a • f - g).domRestrict M₀))
       ≤ addVal O ((pencilMatrix π u v φ).det.eval a) :=
         length_quotient_le_of_pencil_rows f g π hπ u v hu hv φ a
-    _ ≤ addVal O ((pencilMatrix π u v φ).det.coeff S.card) := hB a ha
+    _ ≤ addVal O ((pencilMatrix π u v φ).det.coeff (∑ i, e i)) := hB a ha
     _ = Module.length O (N ⧸ LinearMap.range f₀) := by rw [hcoeff, hφ_eq, hL₀_eq]
 
 /-- **Unit slope from the tilting lemma.** Under the hypotheses of
 `exists_finset_length_ker_smul_sub_le`, if `Fintype.card ι + 1 < ENat.card (ResidueField O)`,
 there exists a unit `a : Oˣ` satisfying
 `length O (ker ((a : O) • f - g)) ≤ length O ↥(ker f ⊓ comap g (range f))`. -/
-theorem exists_isUnit_length_ker_smul_sub_le (f g : M →ₗ[O] N) (hN : Module.length O N ≠ ⊤)
+theorem exists_unit_length_ker_smul_sub_le (f g : M →ₗ[O] N) (hN : Module.length O N ≠ ⊤)
     (π : (ι → O) →ₗ[O] N) (hπ : Function.Surjective π)
     (hcard : (Fintype.card ι + 1 : ℕ∞) < ENat.card (ResidueField O)) :
     ∃ a : Oˣ,
