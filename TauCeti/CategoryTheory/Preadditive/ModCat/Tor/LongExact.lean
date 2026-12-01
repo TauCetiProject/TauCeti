@@ -252,6 +252,11 @@ theorem torConnectingToTensor_exact (hS : S.ShortExact) (F : ModCat.{w} C) :
     simp only [NatTrans.comp_app] at h
     exact h.symm
 
+/-- If `Tor₁(S.X₃, F)` vanishes, then tensoring with `F` preserves the monomorphism `S.f`. -/
+theorem mono_tensor_map_app_of_isZero_tor_one (hS : S.ShortExact) (F : ModCat.{w} C)
+    (h₃ : IsZero (((tor 1).obj S.X₃).obj F)) : Mono ((tensor.map S.f).app F) :=
+  (torConnectingToTensor_exact hS F).mono_g (h₃.eq_of_src _ _)
+
 private theorem mono_torConnectingToTensor (hS : S.ShortExact) (F : ModCat.{w} C)
     (h₂ : IsZero (((tor 1).obj S.X₂).obj F)) : Mono (torConnectingToTensor hS F) := by
   have h := tor_exact hS F 0
