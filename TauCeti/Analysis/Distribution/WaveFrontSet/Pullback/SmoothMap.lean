@@ -409,6 +409,26 @@ theorem tendsto_addSndPullback_pullback (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : M
   exact tendsto_pullbackInl_bump _ (mapsTo_inl_addSndDomain hf.continuousOn hfΩ) _ ψ hσ0
     (Eventually.of_forall hG)
 
+/-- **The pullback of a real distribution is real**: if complex conjugation fixes `T`, it fixes
+`f^* T`. The values of `f^* T` are limits of values of `T` at real test functions
+(`Distribution.tendsto_addSndPullback_pullback`). -/
+theorem mapCLM_conj_pullback (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0)
+    (hT : mapCLM Complex.conjCLE.toContinuousLinearMap T = T) :
+    mapCLM Complex.conjCLE.toContinuousLinearMap (T.pullback f hf hfΩ h) =
+      T.pullback f hf hfΩ h := by
+  ext ψ
+  obtain ⟨σ, G, hσ0, -, hG⟩ :=
+    exists_seq_tensor_mollifier (mapsTo_inl_addSndDomain hf.continuousOn hfΩ) ψ
+  have hlim := tendsto_addSndPullback_pullback hf hfΩ h ψ hσ0 hG
+  -- The values `g^* T (ψ ⊗ ρₙ)` are values of `T`, which conjugation fixes.
+  have hreal (n : ℕ) :
+      (starRingEnd ℂ) (addSndPullback hf T (G n)) = addSndPullback hf T (G n) := by
+    rw [addSndPullback_apply]
+    exact congr($hT _)
+  rw [mapCLM_apply]
+  exact tendsto_nhds_unique ((Complex.continuous_conj.tendsto _).comp hlim |>.congr hreal) hlim
+
 /-- Mollifying the fibre integral `f_♯ ψ` by the normalized bump `ρ` of `σ` gives
 `z ↦ ∫ ψ(x) ρ(z - f x) dx`. -/
 theorem mollify_fiberIntegralCLM_apply (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω')
@@ -637,6 +657,15 @@ theorem pullback_congr (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {
   rw [pullback_eq_compCLMOfSubmersion_pullback hf hfΩ contDiffOn_id (mapsTo_id (Ω : Set E))
     (fun x _ ↦ by simpa using surjective_id) hf₂ hf₂Ω (fun _ hx ↦ (hff₂ hx).symm) h,
     compCLMOfSubmersion_id, restrictCLM_self]
+
+/-- Pullbacks of equal distributions are equal, with the wave front hypothesis stated for each. -/
+theorem pullback_eq_pullback_of_eq (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω')
+    {S T : 𝓓'(Ω', ℂ)} (hST : S = T)
+    (hS : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ S.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0)
+    (hT : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    S.pullback f hf hfΩ hS = T.pullback f hf hfΩ hT := by
+  subst hST
+  rfl
 
 /-- **Locality of the pullback in the target.** If `f` maps `Ω` into an open set `Ω'' ≤ Ω'`, the
 pullback of the restriction of `T` to `Ω''` is the pullback of `T`. -/
