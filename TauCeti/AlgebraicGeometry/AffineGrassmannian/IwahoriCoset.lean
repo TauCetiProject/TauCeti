@@ -502,8 +502,9 @@ theorem subsingleton_positiveIwahoriCosets_bot (R : CommAlgCat.{u} k) :
     exact QuotientGroup.subsingleton_quotient_top
   exact (positiveIwahoriCosetEquiv H ⊥ R).surjective.subsingleton
 
-/-- For the trivial subgroup, positive-representative cosets are naturally the points of `G`.
-The Iwahori subgroup is then the first congruence subgroup. -/
+/-- For the trivial subgroup, positive-representative cosets at each coefficient algebra
+are the points of `G`. The Iwahori subgroup is the image of the first congruence subgroup
+(see `iwahoriLoopSubgroup_augmentation`). -/
 def positiveIwahoriCosetsAugmentationEquiv (R : CommAlgCat.{u} k) :
     (positiveIwahoriCosets H (HopfIdeal.augmentation k H)).obj (op (op R)) ≃
       WithConv (H →ₐ[k] R) :=
