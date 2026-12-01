@@ -62,6 +62,8 @@ In the namespace `TauCeti.SmoothEmbedding`:
 * `IsCriticalSubmanifold.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace` and
   `IsCriticalSubmanifold.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace`: the
   corresponding semidefiniteness, including the zero vector.
+* `IsCriticalSubmanifold.normalHessian_smul_smul`: the normal Hessian is quadratic,
+  `Hessₛ (a • v, a • v) = a² Hessₛ (v, v)`.
 * `IsCriticalSubmanifold.inner_eq_zero_of_mem_negativeNormalSpace` and
   `IsCriticalSubmanifold.normalHessian_eq_zero_of_mem_negativeNormalSpace`: the two spaces are
   orthogonal for the metric and for the normal Hessian.
@@ -164,6 +166,12 @@ theorem disjoint_negativeNormalSpace_positiveNormalSpace :
     Disjoint (h.negativeNormalSpace hn g s) (h.positiveNormalSpace hn g s) :=
   LinearMap.BilinForm.disjoint_relativeSpectralSubspace_of_pos (g.isSymm_toBilinForm_inner s)
     (g.pos s) (h.isSymm_normalHessian hn s) Iio_disjoint_Ioi_same
+
+/-- The normal Hessian is quadratic: `Hessₛ (a • v, a • v) = a² Hessₛ (v, v)`. -/
+theorem normalHessian_smul_smul (a : ℝ) :
+    h.normalHessian hn s (a • v) (a • v) = a ^ 2 * h.normalHessian hn s v v := by
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
 
 variable [FiniteDimensional ℝ E]
 

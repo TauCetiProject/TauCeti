@@ -109,32 +109,6 @@ theorem negativeNormalGauge_sqrt_div_smul (hε' : 0 < ε') (hε : 0 < ε)
   rw [ht]
   field_simp
 
-/-- The normal Hessian is quadratic: `Hessₛ (a • v, a • v) = a² Hessₛ (v, v)`. -/
-private theorem normalHessian_smul_smul (s : S) (a : ℝ) (v : i.isImmersion.NormalSpace s hn) :
-    h.normalHessian hn s (a • v) (a • v) = a ^ 2 * h.normalHessian hn s v v := by
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-  ring
-
-variable [FiniteDimensional ℝ E] in
-/-- A vector of the negative disc bundle of size `ε'`, scaled by `a` with `|a| ≤ √(ε / ε')`, lies
-in the negative disc bundle of size `ε`. -/
-private theorem mk_smul_mem_negativeDiscBundle (hε' : 0 < ε') (hε : 0 < ε) {a : ℝ}
-    (ha : |a| ≤ √(ε / ε')) {x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn}
-    (hx : x ∈ h.negativeDiscBundle hn P g ε') :
-    TotalSpace.mk' P x.proj (a • x.snd) ∈ h.negativeDiscBundle hn P g ε := by
-  obtain ⟨hxν, hxq⟩ := (mem_negativeDiscBundle hn).1 hx
-  refine (mem_negativeDiscBundle hn).2 ⟨Submodule.smul_mem _ a hxν, ?_⟩
-  have hq : 0 ≤ -(2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) := by
-    linarith [h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g hxν]
-  have ha2 : a ^ 2 ≤ ε / ε' := by
-    rw [← sq_abs, ← Real.sq_sqrt (div_nonneg hε.le hε'.le)]
-    exact pow_le_pow_left₀ (abs_nonneg a) ha 2
-  have hε'ε : ε / ε' * ε' = ε := div_mul_cancel₀ ε hε'.ne'
-  -- `TotalSpace.mk'` is the anonymous constructor, so the rescaled vector has fibre `a • x.snd`.
-  change -(2⁻¹ * h.normalHessian hn x.proj (a • x.snd) (a • x.snd)) ≤ ε
-  rw [normalHessian_smul_smul]
-  nlinarith [mul_le_mul ha2 hxq hq (div_nonneg hε.le hε'.le), sq_nonneg a]
-
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold J 1 S]
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
@@ -230,7 +204,7 @@ private theorem shrinkPath_mem_negativeDiscBundle
   let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
   intro p
   have hfac := one_le_shrinkFactor_and_le hε' hεε' p.1
-  exact mk_smul_mem_negativeDiscBundle hε' (hε'.trans_le hεε')
+  exact mk_smul_mem_negativeDiscBundle hn hε' (hε'.trans_le hεε')
     ((abs_of_nonneg (zero_le_one.trans hfac.1)).trans_le hfac.2)
     ((mem_gaugeDiscBundle_negativeNormalGauge hn hε').1 p.2.property)
 
@@ -314,19 +288,18 @@ private theorem nonempty_homotopy_negativeDiscCharacteristicMap
     (hst := gaugeSphereBundle_subset_gaugeDiscBundle _)
     (hst' := sublevel_mono f (by linarith : c - ε' ≤ c + ε)) (F := F)
     (hF := h.shrinkHomotopyMap_mem_sublevel (F' := F') hdim hε' hεε' hΘc hΘf)) using 2
-  -- Both maps of pairs are `Θ` of the straight line, at its ends `v` and `√(ε / ε') • v`. They
-  -- are stated through `sublevel_mono`, whose `≤` is `⊆` only after unfolding `Monotone`, so their
-  -- ambient maps are computed with `erw`.
+  -- Both maps of pairs are `Θ` of the straight line, at its ends `v` and `√(ε / ε') • v`.
   all_goals
     refine TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ Subtype.ext ?_)
     simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
-    repeat erw [TopPair.ofInclusionMap_fst_apply]
-    -- `erw` leaves the inclusion of sublevels behind `Set.coe_inclusion` as a second goal.
-    erw [Set.coe_inclusion]
-    on_goal 2 => exact fun x (hx : f x ≤ _) ↦ hx.trans (by linarith)
-    refine (coe_negativeDiscCharacteristicMap_fst_apply hn _ _ _ _ _ _ _).trans (congrArg Θ ?_)
+    refine .trans ?_ (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply
+      (X := TopCat.of (TotalSpace F' fun s ↦ h.negativeNormalSpace hn g s)) (Y := TopCat.of M)
+      _ _ v)).symm
+    refine (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ _)).trans <|
+      (Set.coe_inclusion (sublevel_mono f (by linarith)) _).trans <|
+        (coe_negativeDiscCharacteristicMap_fst_apply hn _ _ _ _ _ _ _).trans (congrArg Θ ?_)
   · simp [shrinkPath_apply]
-  · erw [coe_negativeNormalGaugeRescale_fst_apply hdim hε' (hε'.trans_le hεε') v]
+  · rw [coe_negativeNormalGaugeRescale_fst_apply hdim hε' (hε'.trans_le hεε') v]
     simp [shrinkPath_apply]
 
 /-- **The characteristic maps of two sizes agree on homology up to the regular band.** Let `i` be a
