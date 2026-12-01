@@ -55,10 +55,8 @@ multiplicity at the new basepoint twice. Consequently:
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.maslovIndex_sub_two_mul_sum_addBasepoint`: the grading quantity of
-  a domain of the new diagram.
-* `TauCeti.HeegaardRegionSystem.IsMaslovGradingMod.addBasepoint` and
-  `TauCeti.HeegaardRegionSystem.isMaslovGradingMod_addBasepoint_iff`: Maslov gradings modulo `Λ`
+* `TauCeti.HeegaardRegionSystem.isMaslovGradingMod_addBasepoint_iff` and
+  `TauCeti.HeegaardRegionSystem.IsMaslovGradingMod.addBasepoint`: Maslov gradings modulo `Λ`
   of the new diagram.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.addBasepoint`,
   `TauCeti.HeegaardRegionSystem.isMaslovGrading_addBasepoint_iff` and
@@ -138,44 +136,7 @@ section MaslovGrading
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint] (r₀ : Region)
   {χ : Region → ℤ} {Λ : AddSubgroup ℚ}
 
-/-- **The grading quantity of a domain after adding a basepoint.** For a domain `D` of the diagram
-with an added basepoint from `(x, i)` to `(y, j)`, the quantity `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` is that of
-its restriction to the old regions plus `j - i`. -/
-theorem maslovIndex_sub_two_mul_sum_addBasepoint {x y : H.Generator} {i j : Fin 2}
-    {D : Region ⊕ Fin 3 → ℤ}
-    (hD : (H.addBasepoint r₀).IsDomainBetween (H.addBasepointGenerator r₀ x i)
-      (H.addBasepointGenerator r₀ y j) D) :
-    (H.addBasepoint r₀).maslovIndex (addBasepointEuler χ r₀) (H.addBasepointGenerator r₀ x i)
-        (H.addBasepointGenerator r₀ y j) D -
-        2 * ∑ z, (D ((H.addBasepoint r₀).basepoint z) : ℚ) =
-      H.maslovIndex χ x y (D ∘ Sum.inl) - 2 * ∑ z, ((D ∘ Sum.inl) (H.basepoint z) : ℚ) +
-        (j - i : ℚ) := by
-  obtain ⟨-, hs⟩ := (H.isDomainBetween_addBasepoint_iff r₀).mp hD
-  have hs' : (D (Sum.inr 0) : ℚ) + D (Sum.inr 1) - D (Sum.inl r₀) - D (Sum.inr 2) =
-      (j - i : ℚ) := by
-    exact_mod_cast hs
-  rw [maslovIndex_addBasepoint]
-  simp only [addBasepoint_basepoint, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
-    Function.comp_apply, Finset.univ_unique, Finset.sum_singleton]
-  linarith
-
 variable {H}
-
-/-- **Maslov gradings modulo `Λ` after adding a basepoint.** If `gr` is a Maslov grading modulo
-`Λ` of a diagram, then `(x, k) ↦ gr(x) - k` is a Maslov grading modulo `Λ` of the diagram with an
-added basepoint. -/
-theorem IsMaslovGradingMod.addBasepoint {gr : H.Generator → ℚ} (h : H.IsMaslovGradingMod Λ χ gr) :
-    (H.addBasepoint r₀).IsMaslovGradingMod Λ (addBasepointEuler χ r₀)
-      (H.addBasepointGrading r₀ gr) where
-  coe_sub_eq {x' y' D} hD := by
-    obtain ⟨⟨x, i⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective x'
-    obtain ⟨⟨y, j⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective y'
-    simp only [addBasepointGeneratorEquiv_apply] at hD ⊢
-    refine QuotientAddGroup.eq_iff_sub_mem.mpr ?_
-    rw [H.maslovIndex_sub_two_mul_sum_addBasepoint r₀ hD,
-      addBasepointGrading_addBasepointGenerator, addBasepointGrading_addBasepointGenerator]
-    convert h.sub_sub_mem ((H.isDomainBetween_addBasepoint_iff r₀).mp hD).1 using 1
-    ring
 
 /-- **The Maslov gradings modulo `Λ` of the diagram with an added basepoint.** A grading `gr'` of
 the new generators is a Maslov grading modulo `Λ` exactly when its values at the generators
@@ -200,7 +161,8 @@ theorem isMaslovGradingMod_addBasepoint_iff {gr' : (H.addBasepoint r₀).Generat
       rw [H.maslovIndex_sub_two_mul_sum_addBasepoint r₀ hC, Sum.elim_comp_inl] at hmem
       refine QuotientAddGroup.eq_iff_sub_mem.mpr ?_
       convert neg_mem hmem using 1
-      simp
+      simp only [map_zero, Pi.zero_apply, Int.cast_zero, Finset.sum_const_zero, Fin.val_one,
+        Fin.val_zero, Nat.cast_one, Nat.cast_zero]
       ring
   · rintro ⟨h₀, h₁⟩
     -- Modulo `Λ`, the generator `(x, k)` has degree `gr'(x, 0) - k`.
@@ -218,6 +180,14 @@ theorem isMaslovGradingMod_addBasepoint_iff {gr' : (H.addBasepoint r₀).Generat
     convert add_mem (sub_mem (hk x i) (hk y j))
       (h₀.sub_sub_mem ((H.isDomainBetween_addBasepoint_iff r₀).mp hD).1) using 1
     ring
+
+/-- **Maslov gradings modulo `Λ` after adding a basepoint.** If `gr` is a Maslov grading modulo
+`Λ` of a diagram, then `(x, k) ↦ gr(x) - k` is a Maslov grading modulo `Λ` of the diagram with an
+added basepoint. -/
+theorem IsMaslovGradingMod.addBasepoint {gr : H.Generator → ℚ} (h : H.IsMaslovGradingMod Λ χ gr) :
+    (H.addBasepoint r₀).IsMaslovGradingMod Λ (addBasepointEuler χ r₀)
+      (H.addBasepointGrading r₀ gr) :=
+  (isMaslovGradingMod_addBasepoint_iff r₀).mpr ⟨by simpa using h, fun x => by simp⟩
 
 /-- **Maslov gradings after adding a basepoint.** If `gr` is a Maslov grading of a diagram, then
 `(x, k) ↦ gr(x) - k` is a Maslov grading of the diagram with an added basepoint. -/
