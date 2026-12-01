@@ -120,8 +120,8 @@ private theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_
       κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J (A z) x w) := by
     set t := (positiveEndCoord q z).2
     have hz' : J (A z) x = Jq t x := by
-      have h := hJq (positiveEndCoord q z).1 t x hz.2.le
-      rwa [Prod.mk.eta, positiveEndChart_positiveEndCoord q hz.1] at h
+      have h := hJq (positiveEndCoord q z).1 t x (mem_endRegion.1 hz).2.le
+      rwa [Prod.mk.eta, positiveEndChart_positiveEndCoord q (mem_endRegion.1 hz).1] at h
     rw [hz', ← hJqper.apply_fract t, ← hJq (T + 1) _ x (by linarith)]
     exact hκQ _ ⟨Int.fract t, ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, rfl⟩ x w
   -- The reading `v ∘ A` on the end of `q` has the energy of `v` on its image, at most that on `U`.

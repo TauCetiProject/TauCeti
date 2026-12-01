@@ -18,9 +18,9 @@ under such a map, for use both by compactness arguments on spheres with moving i
 the asymptotic analysis of their ends.
 
 * `TauCeti.Floer.endRegion q T` is the part `s > T` of the end of the puncture `q`, in real
-  coordinates: the points off the centre of `q` whose positive longitudinal coordinate exceeds `T`.
-  It is open (`TauCeti.Floer.isOpen_endRegion`) and contains the part `s > T` of the positive end
-  chart (`TauCeti.Floer.positiveEndChart_mem_endRegion`).
+  coordinates: the points off the centre of `q` whose positive longitudinal coordinate exceeds `T`
+  (`TauCeti.Floer.mem_endRegion`). It is open (`TauCeti.Floer.isOpen_endRegion`) and contains the
+  part `s > T` of the positive end chart (`TauCeti.Floer.positiveEndChart_mem_endRegion`).
 * The end chart of `0` moved by `A` is the end lift `z ↦ c + a φ₀(z)` of the input end with centre
   `c` and scale `a` (`TauCeti.Floer.realChart_add_mul_endChart_zero`,
   `TauCeti.Floer.realChart_add_mul_positiveEndChart_zero`).
@@ -44,20 +44,27 @@ namespace TauCeti.Floer
 
 /-- The part `s > T` of the end of `q` in real coordinates: the points off the centre of `q`
 whose positive longitudinal coordinate exceeds `T`. -/
-@[expose] def endRegion (q : Puncture) (T : ℝ) : Set (ℝ × ℝ) :=
+def endRegion (q : Puncture) (T : ℝ) : Set (ℝ × ℝ) :=
   {z | equivRealProdCLM.symm z ≠ q.endCenter ∧ T < (positiveEndCoord q z).1}
+
+/-- A point lies in the part `s > T` of the end of `q` when it is off the centre of `q` and its
+positive longitudinal coordinate exceeds `T`. -/
+@[simp] theorem mem_endRegion {q : Puncture} {T : ℝ} {z : ℝ × ℝ} :
+    z ∈ endRegion q T ↔ equivRealProdCLM.symm z ≠ q.endCenter ∧ T < (positiveEndCoord q z).1 :=
+  .rfl
 
 /-- The part `s > T` of the end of `q` is open. -/
 theorem isOpen_endRegion (q : Puncture) (T : ℝ) : IsOpen (endRegion q T) :=
-  isOpen_iff_mem_nhds.2 fun _ hz ↦
-    (equivRealProdCLM.symm.continuous.continuousAt.eventually_ne hz.1).and
-      (continuousAt_const.eventually_lt (continuousAt_fst_positiveEndCoord q hz.1) hz.2)
+  isOpen_iff_mem_nhds.2 fun _ hz ↦ by
+    obtain ⟨hc, hT⟩ := mem_endRegion.1 hz
+    exact (equivRealProdCLM.symm.continuous.continuousAt.eventually_ne hc).and
+      (continuousAt_const.eventually_lt (continuousAt_fst_positiveEndCoord q hc) hT)
 
 /-- The positive end chart of `q` sends the part `s > T` of the half-plane into the part `s > T`
 of the end of `q`. -/
 theorem positiveEndChart_mem_endRegion (q : Puncture) {T : ℝ} {ζ : ℝ × ℝ}
     (hζ : T < ζ.1) : positiveEndChart q ζ ∈ endRegion q T := by
-  refine ⟨?_, ?_⟩
+  refine mem_endRegion.2 ⟨?_, ?_⟩
   · rw [positiveEndChart_apply]
     exact equivRealProdCLM_symm_endChart_ne_endCenter q _
   · rwa [fst_positiveEndCoord_positiveEndChart]
@@ -67,7 +74,8 @@ part `s > T` of the end of `q` into `U`. -/
 private theorem mapsTo_realChart_endRegion {q : Puncture} {c a : ℂ} {T : ℝ} {U : Set (ℝ × ℝ)}
     (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U) :
     MapsTo (realChart fun w ↦ c + a * w) (endRegion q T) U := fun z hz ↦ by
-  simpa only [positiveEndChart_positiveEndCoord q hz.1] using hUq _ hz.2
+  simpa only [positiveEndChart_positiveEndCoord q (mem_endRegion.1 hz).1] using
+    hUq _ (mem_endRegion.1 hz).2
 
 /-- The end chart of `0` moved by `w ↦ c + a w` is the end lift `z ↦ c + a φ₀(z)` of the input end
 with centre `c` and scale `a`. -/
@@ -139,8 +147,8 @@ private theorem forall_mem_image_endRegion_mdifferentiableAt {K : ℂ → M → 
       MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (equivRealProdCLM.symm z) x 1) (u z) ∧
       MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u z) := by
   rintro _ ⟨w, hw, rfl⟩
-  have hKw (x : M) :=
-    hKH (equivRealProdCLM.symm w) x (by rw [← fst_positiveEndCoord]; exact hw.2.le)
+  have hKw (x : M) := hKH (equivRealProdCLM.symm w) x (by
+    rw [← fst_positiveEndCoord]; exact (mem_endRegion.1 hw).2.le)
   rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
   exact ⟨(hu.contMDiffAt (hU.mem_nhds (hmaps hw))).mdifferentiableAt one_ne_zero,
     mdifferentiableAt_apply_of_comp_mul_eq ha (hHd _) hKw _ _,
