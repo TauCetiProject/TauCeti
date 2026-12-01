@@ -8,6 +8,8 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 
+import TauCeti.InformationTheory.KullbackLeibler.Basic
+
 /-!
 # Relative entropy against an exponentially tilted reference
 
@@ -31,13 +33,6 @@ divided by the temperature and `ν` is the product of the two marginals.
 
 ## Main statements
 
-* `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
-  `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
-* `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν` with
-  `1 ≤ c`, the log-likelihood ratio is at most `log c`, and for finite measures the relative
-  entropy `klDiv μ ν` is finite.
-* `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
-  relative entropy `klDiv μ ν` is at most `log c`.
 * `TauCeti.klDiv_tilted_neg_add_ofReal_neg_log`: the change-of-reference identity
   `klDiv μ (ν.tilted (-f)) + ENNReal.ofReal (-log Z) = ∫⁻ x, ENNReal.ofReal (f x) ∂μ + klDiv μ ν`.
 
@@ -50,70 +45,11 @@ divided by the temperature and `ν` is the product of the two marginals.
 public section
 
 open MeasureTheory Real InformationTheory
-open scoped ENNReal NNReal
+open scoped ENNReal
 
 namespace TauCeti
 
-variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {f g : α → ℝ}
-
-/-- For finite measures `μ ≪ ν`, an integrable upper bound on the log-likelihood ratio
-`llr μ ν` makes it integrable. Its negative part needs no hypothesis: `log t ≥ 1 - t⁻¹` bounds it
-below by `1 - dν/dμ`, which is `μ`-integrable since `ν` is finite. -/
-theorem integrable_llr_of_ae_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν : μ ≪ ν)
-    (hg : Integrable g μ) (h : ∀ᵐ x ∂μ, llr μ ν x ≤ g x) : Integrable (llr μ ν) μ := by
-  refine integrable_of_le_of_le (measurable_llr μ ν).aestronglyMeasurable ?_ h
-    ((integrable_const 1).sub (Measure.integrable_toReal_rnDeriv (μ := ν) (ν := μ))) hg
-  filter_upwards [Measure.inv_rnDeriv hμν, Measure.rnDeriv_pos hμν,
-    hμν.ae_le (Measure.rnDeriv_lt_top μ ν)] with x hx hpos hlt
-  rw [Pi.sub_apply, ← hx, Pi.inv_apply, ENNReal.toReal_inv]
-  exact one_sub_inv_le_log_of_pos (ENNReal.toReal_pos hpos.ne' hlt.ne)
-
-/-- If `μ ≤ c • ν` with `1 ≤ c`, then `dμ/dν ≤ c`, so the log-likelihood ratio `llr μ ν` is at
-most `log c` almost everywhere for `μ`. -/
-theorem ae_llr_le_log_of_le_smul [IsFiniteMeasure μ] [SigmaFinite ν] {c : ℝ≥0} (hc : 1 ≤ c)
-    (h : μ ≤ c • ν) : ∀ᵐ x ∂μ, llr μ ν x ≤ log c := by
-  have hle (s : Set α) : μ s ≤ c * ν s := by simpa using h s
-  have hac : μ ≪ ν := fun s hs ↦ by simpa [hs] using hle s
-  have hc0 : (c : ℝ≥0∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hc).ne'
-  have hinv : ((c : ℝ≥0∞)⁻¹ • μ) ≤ ν := fun s ↦ by
-    rw [smul_apply, smul_eq_mul, ENNReal.inv_mul_le_iff hc0 ENNReal.coe_ne_top]
-    exact hle s
-  have hrn : ∀ᵐ x ∂μ, μ.rnDeriv ν x ≤ c := by
-    refine hac.ae_le ?_
-    filter_upwards [Measure.rnDeriv_le_one_of_le hinv,
-      Measure.rnDeriv_smul_left_of_ne_top μ ν (ENNReal.inv_ne_top.2 hc0)] with x h1 h2
-    rw [h2, Pi.smul_apply, smul_eq_mul, ENNReal.inv_mul_le_iff hc0 ENNReal.coe_ne_top] at h1
-    simpa using h1
-  filter_upwards [hrn] with x hx
-  simp only [llr_def]
-  rcases (ENNReal.toReal_nonneg (a := μ.rnDeriv ν x)).eq_or_lt with h0 | h0
-  · rw [← h0, log_zero]
-    exact log_nonneg (by exact_mod_cast hc)
-  · exact log_le_log h0 (by simpa using ENNReal.toReal_mono ENNReal.coe_ne_top hx)
-
-/-- **Finiteness of the relative entropy of a dominated law.** If the finite measure `μ` is at
-most `c • ν` for a finite measure `ν` and some `c ≥ 1`, then `klDiv μ ν` is finite. -/
-theorem klDiv_ne_top_of_le_smul [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c : ℝ≥0} (hc : 1 ≤ c)
-    (h : μ ≤ c • ν) : klDiv μ ν ≠ ∞ := by
-  have hac : μ ≪ ν := fun s hs ↦ by simpa [hs] using h s
-  exact klDiv_ne_top hac
-    (integrable_llr_of_ae_le hac (integrable_const (log c)) (ae_llr_le_log_of_le_smul hc h))
-
-/-- **Relative entropy of a dominated law.** If the probability measure `μ` is at most `c • ν`
-for a probability measure `ν`, then `dμ/dν ≤ c`, so `klDiv μ ν ≤ log c`. For instance each
-component of a uniform mixture of `M` laws has divergence at most `log M` from the mixture. -/
-theorem klDiv_le_ofReal_log_of_le_smul [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {c : ℝ≥0} (h : μ ≤ c • ν) : klDiv μ ν ≤ ENNReal.ofReal (log c) := by
-  have hac : μ ≪ ν := fun s hs ↦ by simpa [hs] using h s
-  have hc : 1 ≤ c := by
-    have h1 := h Set.univ
-    simp only [measure_univ, smul_apply, ENNReal.smul_def, smul_eq_mul, mul_one] at h1
-    exact_mod_cast h1
-  have hllr := ae_llr_le_log_of_le_smul hc h
-  have hint := integrable_llr_of_ae_le hac (integrable_const (log c)) hllr
-  rw [klDiv_of_ac_of_integrable hac hint]
-  refine ENNReal.ofReal_le_ofReal ?_
-  simpa using integral_mono_ae hint (integrable_const (log c)) hllr
+variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {f : α → ℝ}
 
 /-- **Change of reference to a Gibbs measure.** For probability measures `μ` and `ν` and a
 nonnegative potential `f`, the relative entropy of `μ` against the Gibbs measure

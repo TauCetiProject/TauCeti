@@ -8,10 +8,11 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
+import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
-import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.Statistics.Minimax.ReductionToTesting
 
 /-!
@@ -57,8 +58,8 @@ parameters by at least `s`.
   a uniform mixture.
 * `TauCeti.klDiv_uniformMixture_ne_top`, `TauCeti.mutualInfoUniform_ne_top`: for finite
   measures each divergence from the mixture, and hence their average, is finite.
-* `TauCeti.klDiv_uniformMixture_le_log`, `TauCeti.mutualInfoUniform_le_log`: each divergence
-  from the mixture, and hence the mutual information, is at most `log M`.
+* `TauCeti.klDiv_uniformMixture_le_ofReal_log`, `TauCeti.mutualInfoUniform_le_ofReal_log`: each
+  divergence from the mixture, and hence the mutual information, is at most `log M`.
 * `TauCeti.inv_mul_sum_klDiv_eq`: the compensation identity.
 * `TauCeti.mutualInfoUniform_le`: the mutual information is at most the average divergence from
   any probability measure.
@@ -106,6 +107,11 @@ given `J`. Outside that case it is only an average divergence; for `M = 0` it is
 noncomputable def mutualInfoUniform {M : ℕ} (P : Fin M → Measure X) : ℝ≥0∞ :=
   (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) (uniformMixture P)
 
+/-- The mean of `M ≠ 0` copies of an element of `ℝ≥0∞` is that element. -/
+private theorem inv_mul_sum_const {M : ℕ} (hM : M ≠ 0) (c : ℝ≥0∞) :
+    (M : ℝ≥0∞)⁻¹ * ∑ _j : Fin M, c = c := by
+  simp [← mul_assoc, ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 hM) (ENNReal.natCast_ne_top M)]
+
 section uniformMixture
 
 variable {M : ℕ} (P : Fin M → Measure X)
@@ -124,8 +130,8 @@ theorem uniformMixture_apply (s : Set X) :
 theorem uniformMixture_const [NeZero M] (μ : Measure X) :
     uniformMixture (fun _ : Fin M ↦ μ) = μ := by
   ext s -
-  rw [uniformMixture_apply, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-    ← mul_assoc, ENNReal.inv_mul_cancel (NeZero.ne _) (ENNReal.natCast_ne_top M), one_mul]
+  rw [uniformMixture_apply]
+  exact inv_mul_sum_const (NeZero.ne M) (μ s)
 
 /-- A uniform mixture of finite measures is a finite measure. -/
 instance [∀ j, IsFiniteMeasure (P j)] : IsFiniteMeasure (uniformMixture P) := by
@@ -152,7 +158,7 @@ theorem le_smul_uniformMixture (j : Fin M) : P j ≤ (M : ℝ≥0) • uniformMi
 
 /-- Each component of a uniform mixture is absolutely continuous with respect to it. -/
 theorem absolutelyContinuous_uniformMixture (j : Fin M) : P j ≪ uniformMixture P :=
-  fun s hs ↦ le_antisymm (by simpa [hs] using le_smul_uniformMixture P j s) zero_le
+  Measure.absolutelyContinuous_of_le_smul (le_smul_uniformMixture P j)
 
 /-- A function is integrable for a uniform mixture iff it is integrable for every component. -/
 theorem integrable_uniformMixture_iff {E : Type*} [NormedAddCommGroup E] {f : X → E} :
@@ -187,7 +193,7 @@ theorem mutualInfoUniform_def :
 mixture. -/
 theorem klDiv_uniformMixture_ne_top [∀ j, IsFiniteMeasure (P j)] (j : Fin M) :
     klDiv (P j) (uniformMixture P) ≠ ∞ :=
-  klDiv_ne_top_of_le_smul (by exact_mod_cast (Fin.pos j)) (le_smul_uniformMixture P j)
+  klDiv_ne_top_of_le_smul (le_smul_uniformMixture P j)
 
 /-- The average divergence of finitely many finite measures from their uniform mixture, in
 particular the mutual information of finitely many probability measures, is finite. -/
@@ -209,22 +215,20 @@ variable [∀ j, IsProbabilityMeasure (P j)]
 
 /-- Each component of a uniform mixture of `M` probability measures has divergence at most
 `log M` from the mixture. -/
-theorem klDiv_uniformMixture_le_log (j : Fin M) :
+theorem klDiv_uniformMixture_le_ofReal_log (j : Fin M) :
     klDiv (P j) (uniformMixture P) ≤ ENNReal.ofReal (log M) := by
   have : NeZero M := ⟨(Fin.pos j).ne'⟩
   simpa using klDiv_le_ofReal_log_of_le_smul (le_smul_uniformMixture P j)
 
 /-- The mutual information of `M` laws is at most `log M`. -/
-theorem mutualInfoUniform_le_log : mutualInfoUniform P ≤ ENNReal.ofReal (log M) := by
+theorem mutualInfoUniform_le_ofReal_log : mutualInfoUniform P ≤ ENNReal.ofReal (log M) := by
   rcases Nat.eq_zero_or_pos M with rfl | hM
   · simp [mutualInfoUniform_def]
   calc mutualInfoUniform P ≤ (M : ℝ≥0∞)⁻¹ * ∑ _j : Fin M, ENNReal.ofReal (log M) := by
         rw [mutualInfoUniform_def]
         gcongr with j
-        exact klDiv_uniformMixture_le_log P j
-    _ = ENNReal.ofReal (log M) := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
-          ENNReal.inv_mul_cancel (by exact_mod_cast hM.ne') (ENNReal.natCast_ne_top M), one_mul]
+        exact klDiv_uniformMixture_le_ofReal_log P j
+    _ = ENNReal.ofReal (log M) := inv_mul_sum_const hM.ne' _
 
 /-- Copies of one σ-finite measure carry no information about the index. -/
 @[simp]
@@ -246,8 +250,7 @@ theorem inv_mul_sum_klDiv_eq (hM : 1 ≤ M) (Q : Measure X) [IsProbabilityMeasur
   have hinv0 : (M : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top M)
   have hPb (j : Fin M) : P j ≪ Pb := absolutelyContinuous_uniformMixture P j
   have hint (j : Fin M) : Integrable (llr (P j) Pb) (P j) :=
-    (klDiv_ne_top_iff.1 (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      (klDiv_uniformMixture_le_log P j))).2
+    (klDiv_ne_top_iff.1 (klDiv_uniformMixture_ne_top P j)).2
   have htop (h : ∃ j, klDiv (P j) Q = ∞) : (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) Q = ∞ := by
     obtain ⟨j, hj⟩ := h
     exact ENNReal.mul_eq_top.2 (.inl ⟨hinv0, ENNReal.sum_eq_top.2 ⟨j, Finset.mem_univ j, hj⟩⟩)
@@ -272,11 +275,6 @@ theorem inv_mul_sum_klDiv_eq (hM : 1 ≤ M) (Q : Measure X) [IsProbabilityMeasur
   have hintj (j : Fin M) := hiffPb.1 hintPb j
   have hfin (j : Fin M) : klDiv (P j) Q ≠ ∞ := klDiv_ne_top_iff.2 ⟨hacj j, (hiff j).2 (hintj j)⟩
   have hfinPb : klDiv Pb Q ≠ ∞ := klDiv_ne_top_iff.2 ⟨hac, hintPb⟩
-  rw [← ENNReal.toReal_eq_toReal_iff' (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hM0)
-    (ENNReal.sum_ne_top.2 fun j _ ↦ hfin j)) (ENNReal.add_ne_top.2 ⟨mutualInfoUniform_ne_top P,
-    hfinPb⟩), ENNReal.toReal_add (mutualInfoUniform_ne_top P) hfinPb, toReal_mutualInfoUniform,
-    ENNReal.toReal_mul, ENNReal.toReal_sum fun j _ ↦ hfin j, ENNReal.toReal_inv,
-    ENNReal.toReal_natCast]
   have hj (j : Fin M) :
       (klDiv (P j) Q).toReal = ∫ x, llr (P j) Pb x ∂P j + ∫ x, llr Pb Q x ∂P j := by
     rw [toReal_klDiv_of_measure_eq (hacj j) (by simp), ← integral_add (hint j) (hintj j)]
@@ -285,7 +283,11 @@ theorem inv_mul_sum_klDiv_eq (hM : 1 ≤ M) (Q : Measure X) [IsProbabilityMeasur
     toReal_klDiv_of_measure_eq (hPb j) (by simp)
   have hQ : (klDiv Pb Q).toReal = (M : ℝ)⁻¹ * ∑ j, ∫ x, llr Pb Q x ∂P j := by
     rw [toReal_klDiv_of_measure_eq hac (by simp), integral_uniformMixture P hintj, smul_eq_mul]
-  simp only [hj, hj', hQ, Finset.sum_add_distrib]
+  rw [← ENNReal.toReal_eq_toReal_iff' (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hM0)
+    (ENNReal.sum_ne_top.2 fun j _ ↦ hfin j)) (ENNReal.add_ne_top.2 ⟨mutualInfoUniform_ne_top P,
+    hfinPb⟩)]
+  simp [ENNReal.toReal_add (mutualInfoUniform_ne_top P) hfinPb, toReal_mutualInfoUniform,
+    ENNReal.toReal_sum fun j _ ↦ hfin j, hj, hj', hQ, Finset.sum_add_distrib]
   ring
 
 /-- The mutual information is at most the average divergence of the laws from any probability
@@ -298,35 +300,6 @@ theorem mutualInfoUniform_le (Q : Measure X) [IsProbabilityMeasure Q] :
   exact le_self_add
 
 end mutualInfoUniform
-
-/-- The mean of finitely many reals is at most their supremum. -/
-private theorem inv_mul_sum_le_iSup {M : ℕ} (f : Fin M → ℝ) :
-    (M : ℝ)⁻¹ * ∑ j, f j ≤ ⨆ j, f j := by
-  rcases Nat.eq_zero_or_pos M with rfl | hM
-  · simp
-  have hbdd : BddAbove (range f) := (finite_range f).bddAbove
-  have hsum : ∑ j, f j ≤ M * ⨆ j, f j := by
-    simpa using Finset.sum_le_card_nsmul Finset.univ f _ fun j _ ↦ le_ciSup hbdd j
-  have hM' : (0 : ℝ) < M := by exact_mod_cast hM
-  rw [inv_mul_le_iff₀ hM']
-  exact hsum
-
-/-- For probability measures `μ ≪ ν` and a measurable set `s`, the pair of masses
-`(μ.real s, ν.real s)` lies in the domain of joint convexity of `klBin`. -/
-private theorem mem_klBin_domain_of_absolutelyContinuous {α : Type*} [MeasurableSpace α]
-    {μ ν : Measure α} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (h : μ ≪ ν) {s : Set α}
-    (hs : MeasurableSet s) : (μ.real s, ν.real s) ∈ Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} := by
-  rcases (measureReal_nonneg : 0 ≤ ν.real s).eq_or_lt with hb0 | hb0
-  · have h0 : μ.real s = 0 := by simp [Measure.real, h ((measureReal_eq_zero_iff).1 hb0.symm)]
-    exact .inr (.inl (Prod.ext h0 hb0.symm))
-  rcases (measureReal_le_one : ν.real s ≤ 1).eq_or_lt with hb1 | hb1
-  · have h0 : ν sᶜ = 0 := by
-      rw [← measureReal_eq_zero_iff, probReal_compl_eq_one_sub hs]
-      exact sub_eq_zero.2 hb1.symm
-    have h1 : μ.real sᶜ = 0 := by simp [Measure.real, h h0]
-    rw [probReal_compl_eq_one_sub hs] at h1
-    exact .inr (.inr (Set.mem_singleton_iff.2 (Prod.ext (by linarith) hb1)))
-  exact .inl ⟨⟨measureReal_nonneg, measureReal_le_one⟩, hb0, hb1⟩
 
 /-- **Fano's inequality with a reference law.** For `M ≥ 2` probability measures `P j` and a
 probability measure `Q` from which each has finite divergence, every Markov kernel
@@ -347,7 +320,7 @@ theorem fano_average_of_klDiv_ne_top {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Mea
       ((Measure.ofReal_klBin_le_klDiv _ _ {j}).trans (klDiv_comp_right_le _ _ ψ))
   have ha (j : Fin M) : a j ∈ Icc 0 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
   have hdom (j : Fin M) : (a j, b j) ∈ Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} :=
-    mem_klBin_domain_of_absolutelyContinuous (hac j) (measurableSet_singleton j)
+    Measure.mem_klBin_domain_of_absolutelyContinuous (hac j) (measurableSet_singleton j)
   have hb : ∑ j, b j = 1 := by
     rw [sum_measureReal_singleton]
     simp
@@ -385,15 +358,18 @@ theorem fano_average {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Measure X)
       (M : ℝ)⁻¹ * ∑ j, (ψ ∘ₘ P j).real {j}ᶜ := by
   have : NeZero M := ⟨by omega⟩
   rw [toReal_mutualInfoUniform]
-  exact fano_average_of_klDiv_ne_top hM P _ (fun j ↦ ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-    (klDiv_uniformMixture_le_log P j)) ψ
+  exact fano_average_of_klDiv_ne_top hM P _ (klDiv_uniformMixture_ne_top P) ψ
 
 /-- **Fano's inequality** for the maximal error, a consequence of `fano_average`. -/
 theorem fano {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Measure X) [∀ j, IsProbabilityMeasure (P j)]
     (ψ : Kernel X (Fin M)) [IsMarkovKernel ψ] :
     1 - ((mutualInfoUniform P).toReal + Real.log 2) / Real.log M ≤
-      ⨆ j, (ψ ∘ₘ P j).real {j}ᶜ :=
-  (fano_average hM P ψ).trans (inv_mul_sum_le_iSup _)
+      ⨆ j, (ψ ∘ₘ P j).real {j}ᶜ := by
+  have : Nonempty (Fin M) := ⟨⟨0, by omega⟩⟩
+  have h := Finset.expect_le Finset.univ_nonempty fun j (_ : j ∈ Finset.univ) ↦
+    le_ciSup (finite_range fun j ↦ (ψ ∘ₘ P j).real {j}ᶜ).bddAbove j
+  rw [Fintype.expect_eq_sum_div_card, Fintype.card_fin, div_eq_inv_mul] at h
+  exact (fano_average hM P ψ).trans h
 
 /-- **Fano's method for estimation.** For `2 s`-separated parameters and a reference law `Q`
 with finite divergences, every estimator `κ` misses some parameter by at least `s` with
@@ -407,10 +383,11 @@ theorem max_measure_ge_of_fano {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Measure X
       ⨆ j, (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)} := by
   have : Nonempty (Fin M) := ⟨⟨0, by omega⟩⟩
   obtain ⟨ψ, hψ, hle⟩ := exists_isMarkovKernel_measure_compl_le_measure_dist_ge P θ hs κ
-  refine (fano_average_of_klDiv_ne_top hM P Q hQ ψ).trans
-    (le_trans ?_ (inv_mul_sum_le_iSup _))
-  gcongr with j
-  exact ENNReal.toReal_mono (measure_ne_top _ _) (hle j)
+  have h := Finset.expect_le Finset.univ_nonempty fun j (_ : j ∈ Finset.univ) ↦
+    le_ciSup_of_le (finite_range fun j ↦ (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)}).bddAbove j
+      (ENNReal.toReal_mono (measure_ne_top _ _) (hle j))
+  rw [Fintype.expect_eq_sum_div_card, Fintype.card_fin, div_eq_inv_mul] at h
+  exact (fano_average_of_klDiv_ne_top hM P Q hQ ψ).trans h
 
 /-- **The packing form of Fano's method.** For `M ≥ 1` and `M + 1` laws with `2 s`-separated
 parameters whose average divergence from `P 0` is at most `α log M`, every estimator misses some
@@ -431,15 +408,13 @@ theorem max_measure_ge_of_packing {M : ℕ} (hM : 1 ≤ M) (P : Fin (M + 1) → 
   have hlog : 0 < log (M + 1) := log_pos (by norm_cast; omega)
   have hlogle : log M ≤ log (M + 1) :=
     log_le_log (by exact_mod_cast hM) (by linarith)
-  have hS : ((M + 1 : ℕ) : ℝ)⁻¹ * ∑ j, (klDiv (P j) (P 0)).toReal ≤ α * log M := by
+  have hS : ((M : ℝ) + 1)⁻¹ * ∑ j, (klDiv (P j) (P 0)).toReal ≤ α * log M := by
     have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top hkl
-    rwa [ENNReal.toReal_ofReal (mul_nonneg hα0 hlogM), ENNReal.toReal_mul,
-      ENNReal.toReal_sum fun j _ ↦ hQ j, ENNReal.toReal_inv, ENNReal.toReal_add
-      (ENNReal.natCast_ne_top M) ENNReal.one_ne_top, ENNReal.toReal_natCast,
-      ENNReal.toReal_one, ← Nat.cast_add_one] at h
+    simp only [ENNReal.toReal_ofReal (mul_nonneg hα0 hlogM), ENNReal.toReal_mul,
+      ENNReal.toReal_sum fun j _ ↦ hQ j, ENNReal.toReal_inv] at h
+    exact_mod_cast h
   refine le_trans ?_ (max_measure_ge_of_fano (by omega) P θ hs (P 0) hQ κ)
   rw [Nat.cast_add_one, sub_sub, sub_le_sub_iff_left, add_div]
-  rw [Nat.cast_add_one] at hS
   gcongr
   rw [div_le_iff₀ hlog]
   nlinarith
