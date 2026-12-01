@@ -206,8 +206,7 @@ theorem mul_deriv_sub_le_neg_pathIntegral_sub_integral (h : IsLiouvilleCompletio
 `F` agree with `φ ∘ r` on the region `{r > R}`, `R ≥ 1`, with `φ` convex on `[R, ∞)` and
 differentiable on `(R, ∞)`. Suppose that `ε + φ(R) < R T` for every period `T > 0` of a closed
 orbit of `X_r` on some level `c' > 1`. Then a `1`-periodic orbit of `X_F` on a level `c > R` with
-`φ'(c) > 0` has action greater than `ε`: the number `φ'(c)` is such a period, and the action is at
-least `R φ'(c) - φ(R)`. -/
+`φ'(c) > 0` has action greater than `ε`. -/
 theorem lt_neg_pathIntegral_sub_integral_of_deriv_pos (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
     (hF : ∀ y, R < liouvilleRadialCoordinate Z W y → F y = φ (liouvilleRadialCoordinate Z W y))
@@ -272,14 +271,7 @@ differentiable on `(R, ∞)`. Suppose that `ε' + φ(R) < R T` for every period 
 orbit of `X_r` on some level `c' > 1`, that is, of the Reeb flow of the boundary
 (`TauCeti.IsLiouvilleCompletion.exists_periodic_hamiltonianVectorField_iff_reebVectorField`).
 Then every `1`-periodic orbit `γ` of `X_F` is either constant, with action `-F(γ 0)`, or has action
-greater than `ε'`.
-
-Inside `{r ≤ R}` the field `X_F` is `ε X_f`, and its periodic orbits of period `1` there are
-periodic orbits of `X_f` of period `ε`, constant for small `ε` by Yorke's theorem
-(`TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact`); the number `ε₀`
-depends only on `f` and `R`. An orbit meeting `{r > R}` stays on a level `c > R`, where it is
-constant if `φ'(c) = 0` and has action greater than `ε'` otherwise
-(`TauCeti.IsLiouvilleCompletion.lt_neg_pathIntegral_sub_integral_of_deriv_pos`).
+greater than `ε'`. The number `ε₀` depends only on `f` and `R`.
 
 So when `|F| < ε'` at the zeros of `X_F`, the actions of the constant orbits lie in the window
 `(-ε', ε')` and those of all other `1`-periodic orbits in `(ε', ∞)`. This is the splitting of the
