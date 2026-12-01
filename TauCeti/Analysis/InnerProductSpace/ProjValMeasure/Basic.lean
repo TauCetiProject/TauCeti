@@ -20,6 +20,7 @@ public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import TauCeti.MeasureTheory.Measure.DisjointUnion
 import TauCeti.Analysis.InnerProductSpace.Parallelogram
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Projection-valued measures
@@ -378,7 +379,7 @@ property. -/
 instance nullSingletonClass_diag_add (P : ProjValMeasure X H) (ξ η : H)
     [NullSingletonClass (P.diag ξ)] [NullSingletonClass (P.diag η)] :
     NullSingletonClass (P.diag (ξ + η)) :=
-  ⟨fun x => nonpos_iff_eq_zero.1 <| (Measure.le_iff'.1 (P.diag_add_le ξ η) {x}).trans_eq (by simp)⟩
+  NullSingletonClass.of_absolutelyContinuous (P.diag_add_le ξ η).absolutelyContinuous
 
 /-- Adding vectors whose diagonal measures are mutually singular to `ν` gives a vector with the
 same property. -/

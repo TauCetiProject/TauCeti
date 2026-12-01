@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.Atom
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Pure point, absolutely continuous and singular continuous parts of a measure
@@ -185,8 +186,7 @@ theorem eq_atomicPart_and_eq_withDensity_rnDeriv_and_eq_singularContinuousPart_o
       s = singularContinuousPart μ ν := by
   have : NullSingletonClass (ν.withDensity f + s) := ⟨fun x ↦ by simp⟩
   obtain ⟨ha', hd⟩ := eq_atomicPart_and_eq_diffusePart_of_eq_add hS ha (h.trans (add_assoc _ _ _))
-  have haν : a ⟂ₘ ν := .mk ha (hS.measure_zero ν) (by simp)
-  refine ⟨ha', eq_withDensity_rnDeriv hf (haν.add_left hs) ?_, ?_⟩
+  refine ⟨ha', eq_withDensity_rnDeriv hf ((MutuallySingular.of_countable hS ha).add_left hs) ?_, ?_⟩
   · rw [h, add_right_comm]
   · exact eq_singularPart hf hs (hd.symm.trans (add_comm _ _))
 

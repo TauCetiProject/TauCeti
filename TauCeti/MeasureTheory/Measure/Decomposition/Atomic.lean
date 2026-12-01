@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Topology.Order.IsLUB
@@ -50,9 +51,8 @@ finite atoms and an atomless remainder.
 * `MeasureTheory.Measure.atomicPart_add_diffusePart`: `atomicPart μ + diffusePart μ = μ`.
 * `MeasureTheory.Measure.eq_atomicPart_and_eq_diffusePart_of_eq_add`: the split is unique among
   sums of a countably carried measure and a measure with zero singleton masses.
-* `MeasureTheory.Measure.MutuallySingular.of_countable`,
-  `MeasureTheory.Measure.mutuallySingular_atomicPart`: a measure carried by a countable set, in
-  particular the atomic part, is mutually singular to every measure with zero singleton masses.
+* `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
+  every measure with zero singleton masses.
 * `MeasureTheory.Measure.not_isAtom_diffusePart`: on a countably separated space, the diffuse part
   of a σ-finite measure has no atoms.
 * `MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`: an s-finite measure has a
@@ -234,13 +234,6 @@ theorem atomicPart_apply_compl (μ : Measure X) [SFinite μ] :
     atomicPart μ (positiveSingletons μ)ᶜ = 0 := by
   rw [atomicPart_apply μ _ (measurableSet_positiveSingletons μ).compl]
   simp
-
-omit [MeasurableSingletonClass X] in
-/-- A measure carried by a countable set is mutually singular to every measure with zero
-singleton masses. -/
-theorem MutuallySingular.of_countable {μ ν : Measure X} {S : Set X} (hS : S.Countable)
-    (hμ : μ Sᶜ = 0) [NullSingletonClass ν] : μ ⟂ₘ ν :=
-  .mk hμ (hS.measure_zero ν) (by simp)
 
 /-- On a space with measurable singletons, the atomic part of an s-finite measure is mutually
 singular to every measure with zero singleton masses. -/
