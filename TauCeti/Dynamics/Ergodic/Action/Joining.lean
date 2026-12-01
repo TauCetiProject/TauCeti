@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.Action.Factor
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.Arithmetic
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
+public import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
 
 /-!
 # Joinings of measure-preserving actions
@@ -18,7 +19,8 @@ two actions is a coupling `ξ` of `μ` and `ν` (`TauCeti.IsCoupling`), that is 
 with marginals `μ` and `ν`, that is invariant under the diagonal action. The product measure is a
 joining; interchanging the coordinates turns a joining of `μ` and `ν` into one of `ν` and `μ`; the
 image of a joining under a product of factor maps is a joining of the factors; and the graph
-measure `μ.map (fun x ↦ (x, π x))` of a factor map `π` is a joining of `μ` with its factor.
+measure `TauCeti.graphPlan π μ = μ.map (fun x ↦ (x, π x))` of a factor map `π` is a joining of `μ`
+with its factor.
 The coordinate projections of a joining are factor maps.
 
 ## Main definitions
@@ -140,16 +142,17 @@ theorem map_prodMap [MeasurableConstSMul M X'] [MeasurableConstSMul M Y'] {π : 
     exact Prod.ext h₁ h₂
 
 /-- **Graph joinings.** If `π` is a factor map of the actions from `(X, μ)` to `(Y, ν)` and `μ` is
-invariant, the graph measure `μ.map (fun x ↦ (x, π x))` is a joining of `μ` and `ν`. -/
+invariant, the graph measure `graphPlan π μ = μ.map (fun x ↦ (x, π x))` is a joining of `μ` and
+`ν`. -/
 @[to_additive /-- **Graph joinings.** If `π` is a factor map of the additive actions from
-`(X, μ)` to `(Y, ν)` and `μ` is invariant, the graph measure is a joining of `μ` and `ν`. -/]
+`(X, μ)` to `(Y, ν)` and `μ` is invariant, the graph measure `graphPlan π μ` is a joining of `μ`
+and `ν`. -/]
 theorem graph [MeasurableConstSMul M X] [MeasurableConstSMul M Y] [SMulInvariantMeasure M X μ]
-    {π : X → Y} (hπ : IsFactorMapSMul M π μ ν) :
-    IsJoiningSMul M μ ν (μ.map fun x ↦ (x, π x)) := by
-  have hπm := hπ.measurePreserving.measurable
-  have hm : Measurable fun x ↦ (x, π x) := measurable_id.prodMk hπm
-  refine ⟨isCoupling_map_prodMk_of_measurePreserving (.id μ) hπ.measurePreserving, ?_⟩
-  · refine IsFactorMapSMul.smulInvariantMeasure
+    {π : X → Y} (hπ : IsFactorMapSMul M π μ ν) : IsJoiningSMul M μ ν (graphPlan π μ) := by
+  have hm : Measurable fun x ↦ (x, π x) := measurable_id.prodMk hπ.measurePreserving.measurable
+  refine ⟨isCoupling_graphPlan hπ.measurePreserving.hasLaw, ?_⟩
+  · rw [graphPlan_def]
+    refine IsFactorMapSMul.smulInvariantMeasure
       (⟨⟨hm, rfl⟩, fun m ↦ ?_⟩ : IsFactorMapSMul M (fun x ↦ (x, π x)) μ _)
     filter_upwards [hπ.comp_smul_ae_eq m] with x hx
     exact Prod.ext rfl hx
