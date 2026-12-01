@@ -256,9 +256,8 @@ theorem continuous_manifoldWeakWhitney_iff_chartIteratedFDeriv
     exact (ContinuousMap.continuous_restrict (K : Set _)).comp (h x m hm)
 
 /-- **The weak Whitney topology is finer than the compact-open topology.** For a boundaryless
-model, a vector-valued map that sends a compact set `K` into an open set `U` keeps doing so on a
-weak Whitney neighbourhood: near each point of `K`, the order `0` chart test on a compact
-coordinate neighbourhood controls the values. -/
+model and a locally compact model space, the coercion `C^n⟮I, M; 𝓘(𝕜, F), F⟯ → C(M, F)` of
+vector-valued maps is continuous from the weak Whitney topology to the compact-open topology. -/
 theorem continuous_coe_continuousMap [I.Boundaryless] [LocallyCompactSpace E] :
     Continuous (fun f : C^n⟮I, M; 𝓘(𝕜, F), F⟯ ↦ (f : C(M, F))) := by
   refine ContinuousMap.continuous_compactOpen.2 fun K hK U hU ↦

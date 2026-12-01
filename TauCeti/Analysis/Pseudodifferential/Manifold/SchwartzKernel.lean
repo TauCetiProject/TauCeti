@@ -57,7 +57,9 @@ Suppose that `μ` has a smooth nonvanishing density in every chart, as the Riema
 * `TauCeti.BundleTest.pseudodifferentialKernel`: the Schwartz kernel of `P` relative to `μ`.
 * `TauCeti.BundleTest.pseudodifferentialKernel_tensor`,
   `TauCeti.BundleTest.eq_pseudodifferentialKernel_iff`: its values on tensor products, which
-  determine it; it is additive in `P` (`TauCeti.BundleTest.pseudodifferentialKernel_add`).
+  determine it; it is linear in `P` (`TauCeti.BundleTest.pseudodifferentialKernel_add`,
+  `TauCeti.BundleTest.pseudodifferentialKernel_zero`,
+  `TauCeti.BundleTest.pseudodifferentialKernel_smul`).
 * `TauCeti.BundleTest.exists_contMDiff_pseudodifferentialKernel_eq_integral`: operators of order
   `-∞` have smooth kernels.
 * `TauCeti.BundleTest.exists_contMDiff_pseudodifferentialKernel_eq_integral_of_ne`: the kernel is
@@ -134,6 +136,23 @@ theorem pseudodifferentialKernel_add (hP : P ∈ classicalPseudodifferentialOper
   simp only [pseudodifferentialKernel]
   rw [pseudodifferentialCLM_add hP hQ, ContinuousLinearMap.add_comp,
     ContinuousLinearMap.comp_add, ContinuousLinearMap.schwartzKernelWith_add]
+
+/-- The Schwartz kernel of the zero operator is zero. -/
+@[simp]
+theorem pseudodifferentialKernel_zero
+    (h : (0 : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] _) ∈
+      classicalPseudodifferentialOperators m := zero_mem _) :
+    pseudodifferentialKernel μ h = 0 :=
+  ((eq_pseudodifferentialKernel_iff h).2 fun φ ψ ↦ by simp).symm
+
+/-- The Schwartz kernel is homogeneous in the operator. -/
+theorem pseudodifferentialKernel_smul (c : ℂ) (hP : P ∈ classicalPseudodifferentialOperators m)
+    (hcP : c • P ∈ classicalPseudodifferentialOperators m := Submodule.smul_mem _ c hP) :
+    pseudodifferentialKernel μ hcP = c • pseudodifferentialKernel μ hP :=
+  ((eq_pseudodifferentialKernel_iff hcP).2 fun φ ψ ↦ by
+    rw [_root_.smul_apply, pseudodifferentialKernel_tensor, ← integral_smul]
+    congr 1 with x
+    simp [mul_left_comm c]).symm
 
 /-- **Operators of order `-∞` have smooth kernels.** Let `μ` be a finite measure on a compact
 manifold modelled on `ℝⁿ`, `n ≠ 0`, with a smooth nonvanishing density `ρ` in every chart `e` of

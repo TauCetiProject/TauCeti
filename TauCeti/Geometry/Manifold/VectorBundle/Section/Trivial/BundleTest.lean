@@ -92,15 +92,15 @@ private def toContinuousMapₗ : BundleTest I F (Bundle.Trivial M F) →ₗ[ℝ]
 variable [IsManifold I ∞ M] [LocallyCompactSpace E]
 
 /-- On a compact manifold, reading a smooth map `M → F` as a bundle test is continuous for the
-weak Whitney topology on smooth maps: every such test is supported in the compact set `M`. -/
+weak Whitney topology on smooth maps. -/
 theorem continuous_contMDiffMapEquiv_symm : Continuous (contMDiffMapEquiv I M F).symm := by
   let := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F (Bundle.Trivial M F) x)
     (fun x ↦ ⟨_, (trivializationAt F (Bundle.Trivial M F) x).open_baseSet⟩) fun _ ↦ subset_rfl
   refine ((continuous_ofSupportedIn (I := I) (F := F) (V := Bundle.Trivial M F) ⊤).comp
     (continuous_trivialEquiv_symm_frameTopology.subtype_mk fun f ↦
       mem_supportedIn.2 (by simp))).congr fun f ↦ BundleTest.ext fun x ↦ ?_
-  rw [contMDiffMapEquiv_symm_apply, Function.comp_apply, Function.comp_apply,
-    coe_ofCompactlySupported, ofSupportedIn_apply, trivialEquiv_symm_apply]
+  simp only [contMDiffMapEquiv_symm_apply, Function.comp_apply, coe_ofCompactlySupported,
+    ofSupportedIn_apply, trivialEquiv_symm_apply]
 
 variable [I.Boundaryless]
 
@@ -173,10 +173,7 @@ def postcompCLM (L : F →L[ℝ] F') :
           (continuous_trivialEquiv_frameTopology.comp continuous_subtypeVal))).congr fun s ↦
         BundleTest.ext fun x ↦ ?_
     -- Both sides are `L` applied to the values of the test.
-    rw [Function.comp_apply, contMDiffMapEquiv_symm_apply, Function.comp_apply,
-      ContMDiffMap.comp_apply, Function.comp_apply, trivialEquiv_apply, smoothMap_apply,
-      Function.comp_apply, Function.comp_apply, postcompₗ_apply, coe_ofCompactlySupported,
-      ofSupportedIn_apply]
+    simp [postcompₗ_apply, trivialEquiv_apply, smoothMap_apply, ofSupportedIn_apply]
 
 @[simp]
 theorem postcompCLM_apply (L : F →L[ℝ] F') (s : BundleTest I F (Bundle.Trivial M F)) (x : M) :
