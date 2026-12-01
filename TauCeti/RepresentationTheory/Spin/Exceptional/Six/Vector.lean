@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.ToLin
-import TauCeti.LinearAlgebra.Matrix.Transvection
+import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 import TauCeti.RepresentationTheory.Spin.Exceptional.Six.Hyperbolic
 import TauCeti.RepresentationTheory.Spin.Polarization.TypeD.Basic
 
