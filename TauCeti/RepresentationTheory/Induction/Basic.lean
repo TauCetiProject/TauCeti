@@ -50,8 +50,7 @@ on the groups or on the representations.
   conjugation `n ↦ s n s⁻¹`.
 * `Rep.indMap_injective` and `Rep.indFunctor_faithful`: induction from a subgroup is faithful.
 * `Representation.IntertwiningMap.ind_id`, `Representation.IntertwiningMap.ind_comp`: induction
-  of intertwining maps is functorial, and `Representation.IntertwiningMap.ind_zero`,
-  `Representation.IntertwiningMap.ind_add`: it is additive.
+  of intertwining maps is functorial.
 * `Representation.IntertwiningMap.ind_surjective`: induction preserves surjectivity.
 
 ## Implementation notes
@@ -215,18 +214,6 @@ theorem ind_comp {C : Type*} [AddCommGroup C] [Module k C] {τ : Representation 
     (f.comp g).ind φ = (f.ind φ).comp (g.ind φ) :=
   IntertwiningMap.ext <| IndV.hom_ext φ _ fun _ => rfl
 
-/-- Induction of intertwining maps sends `0` to `0`. -/
-@[simp]
-theorem ind_zero : (0 : IntertwiningMap ρ σ).ind φ = 0 :=
-  IntertwiningMap.ext <| IndV.hom_ext φ _ fun h ↦ LinearMap.ext fun a ↦
-    (ind_mk φ 0 h a).trans (map_zero (IndV.mk φ σ h))
-
-/-- Induction of intertwining maps is additive, the unbundled form of `Rep.indMap_add`. -/
-@[simp]
-theorem ind_add (f g : IntertwiningMap ρ σ) : (f + g).ind φ = f.ind φ + g.ind φ :=
-  IntertwiningMap.ext <| IndV.hom_ext φ _ fun h ↦ LinearMap.ext fun a ↦
-    (ind_mk φ (f + g) h a).trans (map_add (IndV.mk φ σ h) (f a) (g a))
-
 /-- **Induction preserves surjectivity** of intertwining maps, along any group homomorphism `φ`:
 tensoring with `k[H]` is right exact and passing to coinvariants is surjective. -/
 theorem ind_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :
@@ -273,31 +260,13 @@ noncomputable def indProdEquiv (ρ : Representation k G A) (σ : Representation 
         ((IntertwiningMap.snd k ρ σ).ind φ).toLinearMap)
       (((IntertwiningMap.inl k ρ σ).ind φ).toLinearMap.coprod
         ((IntertwiningMap.inr k ρ σ).ind φ).toLinearMap)
-      -- Both round trips are computed at the level of intertwining maps: by functoriality
-      -- (`IntertwiningMap.ind_comp`, `ind_id`, `ind_zero`, `ind_add`) they reduce to the
-      -- identities `fst ∘ inl = id`, `snd ∘ inl = 0`, `fst ∘ inr = 0`, `snd ∘ inr = id` and
-      -- `inl ∘ fst + inr ∘ snd = id` for the product.
-      (LinearMap.prod_ext
-        (by
-          rw [LinearMap.comp_assoc, LinearMap.coprod_inl, LinearMap.id_comp,
-            LinearMap.inl_eq_prod, LinearMap.prod_comp, ← IntertwiningMap.comp_toLinearMap,
-            ← IntertwiningMap.comp_toLinearMap, ← IntertwiningMap.ind_comp,
-            ← IntertwiningMap.ind_comp, IntertwiningMap.fst_comp_inl,
-            IntertwiningMap.snd_comp_inl, IntertwiningMap.ind_id, IntertwiningMap.ind_zero,
-            IntertwiningMap.toLinearMap_id, IntertwiningMap.zero_toLinearMap])
-        (by
-          rw [LinearMap.comp_assoc, LinearMap.coprod_inr, LinearMap.id_comp,
-            LinearMap.inr_eq_prod, LinearMap.prod_comp, ← IntertwiningMap.comp_toLinearMap,
-            ← IntertwiningMap.comp_toLinearMap, ← IntertwiningMap.ind_comp,
-            ← IntertwiningMap.ind_comp, IntertwiningMap.fst_comp_inr,
-            IntertwiningMap.snd_comp_inr, IntertwiningMap.ind_id, IntertwiningMap.ind_zero,
-            IntertwiningMap.toLinearMap_id, IntertwiningMap.zero_toLinearMap]))
-      (by
-        rw [LinearMap.coprod_comp_prod, ← IntertwiningMap.comp_toLinearMap,
-          ← IntertwiningMap.comp_toLinearMap, ← IntertwiningMap.ind_comp,
-          ← IntertwiningMap.ind_comp, ← IntertwiningMap.add_toLinearMap,
-          ← IntertwiningMap.ind_add, IntertwiningMap.coprod_inl_inr, IntertwiningMap.ind_id,
-          IntertwiningMap.toLinearMap_id]))
+      -- `ext` reduces both round trips to generators `⟦h ⊗ a⟧`, `⟦h ⊗ b⟧`, `⟦h ⊗ (a, 0)⟧` and
+      -- `⟦h ⊗ (0, b)⟧`, where every induced map acts by its underlying map. Mathlib has no
+      -- evaluation lemmas for `IntertwiningMap.inl`, `inr` or `prod`, so these are unfolded.
+      (by ext <;> simp [IntertwiningMap.ind, IntertwiningMap.inl, IntertwiningMap.inr,
+        IntertwiningMap.prod])
+      (by ext <;> simp [IntertwiningMap.ind, IntertwiningMap.inl, IntertwiningMap.inr,
+        IntertwiningMap.prod]))
     ((IntertwiningMap.fst k ρ σ).ind φ |>.prod ((IntertwiningMap.snd k ρ σ).ind φ)).isIntertwining'
 
 theorem indProdEquiv_mk (h : H) (a : A) (b : B) :
