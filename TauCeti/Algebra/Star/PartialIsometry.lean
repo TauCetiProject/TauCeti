@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Star.Projection
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Algebra.Star.Unitary
+import TauCeti.Algebra.Star.Projection.Unitary
 
 /-!
 # Partial isometries in a star semigroup
@@ -31,6 +32,11 @@ part of the theory.
 * `TauCeti.IsPartialIsometry.isStarProjection_star_mul_self`: the initial projection
   `star u * u` of a partial isometry is a star projection; `isStarProjection_mul_star_self` is the
   corresponding statement for the final projection `u * star u`.
+* `TauCeti.IsPartialIsometry.of_isIdempotentElem_star_mul_self`,
+  `TauCeti.IsPartialIsometry.of_isIdempotentElem_mul_star_self`,
+  `TauCeti.isPartialIsometry_iff_isIdempotentElem_star_mul_self`,
+  `TauCeti.isPartialIsometry_iff_isIdempotentElem_mul_star_self`: in a ring with a proper star, `u`
+  is a partial isometry iff `star u * u` (or `u * star u`) is idempotent.
 * `TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self`: in a ring with a proper star,
   conversely, `u` is a partial isometry once `star u * u` is a star projection;
   `isPartialIsometry_iff_isStarProjection_mul_star_self` is the version for `u * star u`.
@@ -44,8 +50,11 @@ part of the theory.
 * `TauCeti.IsPartialIsometry.star_mul_eq_zero_iff`: two partial isometries `v`, `w` have
   orthogonal final projections exactly when `star v * w = 0`.
 * `TauCeti.IsPartialIsometry.of_star_mul_self_eq_one`, `TauCeti.IsPartialIsometry.of_mem_unitary`,
-  `IsStarProjection.isPartialIsometry`: isometries, unitaries and star projections are partial
-  isometries.
+  `IsStarProjection.isPartialIsometry`,
+  `TauCeti.IsPartialIsometry.mul_of_star_mul_self_mul_eq_of_isStarProjection`,
+  `TauCeti.IsPartialIsometry.mul_of_star_mul_self_eq_one_of_isStarProjection`,
+  `Unitary.isPartialIsometry_mul_of_isStarProjection`: isometries, unitaries, projections, and
+  `u * p` are partial isometries.
 
 ## References
 
@@ -141,24 +150,20 @@ theorem IsPartialIsometry.star_mul_eq_zero_iff [SemigroupWithZero R] [StarMul R]
       _ = star v * (v * star v * (w * star w)) * w := by simp only [mul_assoc]
       _ = 0 := by rw [h, mul_zero, zero_mul]
 
-namespace IsPartialIsometry
-
 /-- An isometry, that is an element with `star u * u = 1`, is a partial isometry. -/
-theorem of_star_mul_self_eq_one [Monoid R] [Star R] {u : R} (h : star u * u = 1) :
-    IsPartialIsometry u := by
+theorem IsPartialIsometry.of_star_mul_self_eq_one [Monoid R] [Star R] {u : R}
+    (h : star u * u = 1) : IsPartialIsometry u := by
   rw [isPartialIsometry_iff, mul_assoc, h, mul_one]
 
-/-- A coisometry, that is an element with `u * star u = 1`, is a partial isometry. -/
-theorem of_mul_star_self_eq_one [MulOneClass R] [Star R] {u : R} (h : u * star u = 1) :
-    IsPartialIsometry u := by
-  rw [isPartialIsometry_iff, h, one_mul]
-
 /-- A unitary element is a partial isometry. -/
-theorem of_mem_unitary [Monoid R] [StarMul R] {u : R} (hu : u ∈ unitary R) :
+theorem IsPartialIsometry.of_mem_unitary [Monoid R] [StarMul R] {u : R} (hu : u ∈ unitary R) :
     IsPartialIsometry u :=
   of_star_mul_self_eq_one (Unitary.star_mul_self_of_mem hu)
 
-end IsPartialIsometry
+/-- A coisometry, that is an element with `u * star u = 1`, is a partial isometry. -/
+theorem IsPartialIsometry.of_mul_star_self_eq_one [MulOneClass R] [Star R] {u : R}
+    (h : u * star u = 1) : IsPartialIsometry u := by
+  rw [isPartialIsometry_iff, h, one_mul]
 
 /-- The identity is a partial isometry. -/
 protected theorem IsPartialIsometry.one [MulOneClass R] [StarMul R] :
@@ -193,12 +198,31 @@ theorem isPartialIsometry_iff_isStarProjection_mul_star_self [NonUnitalRing R] [
   simpa only [isPartialIsometry_star_iff, star_star] using
     isPartialIsometry_iff_isStarProjection_star_mul_self (w := star w)
 
+section ProperStar
+variable [NonUnitalRing R] [StarRing R] [IsProperStar R] {u : R}
+/-- In a star ring with proper star, `u` is a partial isometry if `star u * u` is idempotent. -/
+theorem IsPartialIsometry.of_isIdempotentElem_star_mul_self (h : IsIdempotentElem (star u * u)) :
+    IsPartialIsometry u :=
+  isPartialIsometry_iff_isStarProjection_star_mul_self.mpr ⟨h, IsSelfAdjoint.star_mul_self _⟩
+/-- In a star ring with proper star, `u` is a partial isometry if `u * star u` is idempotent. -/
+theorem IsPartialIsometry.of_isIdempotentElem_mul_star_self (h : IsIdempotentElem (u * star u)) :
+    IsPartialIsometry u :=
+  isPartialIsometry_iff_isStarProjection_mul_star_self.mpr ⟨h, IsSelfAdjoint.mul_star_self _⟩
+/-- In a star ring with proper star, `u` is a partial isometry iff `star u * u` is idempotent. -/
+theorem isPartialIsometry_iff_isIdempotentElem_star_mul_self :
+    IsPartialIsometry u ↔ IsIdempotentElem (star u * u) :=
+  ⟨fun h => h.isStarProjection_star_mul_self.isIdempotentElem, .of_isIdempotentElem_star_mul_self⟩
+/-- In a star ring with proper star, `u` is a partial isometry iff `u * star u` is idempotent. -/
+theorem isPartialIsometry_iff_isIdempotentElem_mul_star_self :
+    IsPartialIsometry u ↔ IsIdempotentElem (u * star u) :=
+  ⟨fun h => h.isStarProjection_mul_star_self.isIdempotentElem, .of_isIdempotentElem_mul_star_self⟩
+end ProperStar
+
 /-- In a ring with a proper star, if `star u * u = p` for a star projection `p`, then `u` is a
 partial isometry. -/
 theorem IsPartialIsometry.of_star_mul_self_eq [NonUnitalRing R] [StarRing R] [IsProperStar R]
     {u p : R} (hp : IsStarProjection p) (h : star u * u = p) : IsPartialIsometry u :=
   isPartialIsometry_iff_isStarProjection_star_mul_self.mpr (h ▸ hp)
-
 /-- In a star-ordered ring with a proper star, a partial isometry `u` is fixed by left
 multiplication by any star projection `p` above its final projection: `u * star u ≤ p` implies
 `p * u = u`. -/
@@ -207,7 +231,6 @@ theorem IsPartialIsometry.mul_eq_self_of_mul_star_self_le [NonUnitalRing R] [Sta
     (hp : IsStarProjection p) (h : u * star u ≤ p) : p * u = u :=
   hu.mul_eq_self_of_mul_mul_star_self_eq
     ((hu.isStarProjection_mul_star_self.le_iff_mul_eq_right hp).mp h)
-
 /-- In a star-ordered ring with a proper star, a partial isometry `u` is fixed by right
 multiplication by any star projection `p` above its initial projection: `star u * u ≤ p` implies
 `u * p = u`. -/
@@ -216,14 +239,12 @@ theorem IsPartialIsometry.mul_eq_self_of_star_mul_self_le [NonUnitalRing R] [Sta
     (hp : IsStarProjection p) (h : star u * u ≤ p) : u * p = u :=
   hu.mul_eq_self_of_star_mul_self_mul_eq
     ((hu.isStarProjection_star_mul_self.le_iff_mul_eq_left hp).mp h)
-
 /-- In a star-ordered ring with a proper star, a partial isometry `u` whose initial and final
 projections lie below a star projection `q` lies in the corner `q R q`: `q * u * q = u`. -/
 theorem IsPartialIsometry.mul_mul_eq_self_of_le [NonUnitalRing R] [StarRing R] [PartialOrder R]
     [StarOrderedRing R] [IsProperStar R] {u q : R} (hu : IsPartialIsometry u)
     (hq : IsStarProjection q) (h₁ : star u * u ≤ q) (h₂ : u * star u ≤ q) : q * u * q = u := by
   rw [hu.mul_eq_self_of_mul_star_self_le hq h₂, hu.mul_eq_self_of_star_mul_self_le hq h₁]
-
 end TauCeti
 
 /-- A star projection is a partial isometry. -/
@@ -231,3 +252,22 @@ theorem IsStarProjection.isPartialIsometry {R : Type*} [Mul R] [Star R] {p : R}
     (hp : IsStarProjection p) : TauCeti.IsPartialIsometry p := by
   rw [TauCeti.isPartialIsometry_iff, hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq,
     hp.isIdempotentElem.eq]
+/-- If `star u * u` acts as the identity on the range of a star projection `p`, then `u * p` is a
+partial isometry. -/
+theorem TauCeti.IsPartialIsometry.mul_of_star_mul_self_mul_eq_of_isStarProjection {R : Type*}
+    [Semigroup R] [StarMul R] {p u : R} (hu : star u * u * p = p) (hp : IsStarProjection p) :
+    TauCeti.IsPartialIsometry (u * p) := by
+  rw [TauCeti.isPartialIsometry_iff, mul_assoc,
+    hp.star_mul_self_mul_of_star_mul_self_mul_eq hu, mul_assoc, hp.isIdempotentElem.eq]
+section
+variable {R : Type*} [Monoid R] [StarMul R] {p u : R}
+/-- Left-multiplying a star projection `p` by an isometry `u` yields a partial isometry. -/
+theorem TauCeti.IsPartialIsometry.mul_of_star_mul_self_eq_one_of_isStarProjection
+    (hu : star u * u = 1) (hp : IsStarProjection p) : TauCeti.IsPartialIsometry (u * p) :=
+  mul_of_star_mul_self_mul_eq_of_isStarProjection (by rw [hu, one_mul]) hp
+/-- Left-multiplying a star projection `p` by a unitary `u` gives a partial isometry. -/
+theorem Unitary.isPartialIsometry_mul_of_isStarProjection (u : unitary R)
+    (hp : IsStarProjection p) : TauCeti.IsPartialIsometry ((u : R) * p) :=
+  TauCeti.IsPartialIsometry.mul_of_star_mul_self_eq_one_of_isStarProjection
+    (Unitary.coe_star_mul_self u) hp
+end
