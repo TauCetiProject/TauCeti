@@ -139,10 +139,15 @@ theorem injective_homologyMap_cokernel_π_morseBrokenTrajectorySpaceBoundary
     obtain ⟨_⟩ := h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense
       (d := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2) hxy
       fun _ ↦ by omega
-    exact isZero_normalizedCubicalChainComplex_homology_of_lt k
-      (M := hX.morseBrokenTrajectorySpaceBoundary c x y)
-      (n := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)
-      finrank_euclideanSpace_fin (by omega)
+    have : IsZero (((normalizedCubicalChainComplex k).obj
+        (TopCat.of (hX.morseBrokenTrajectorySpaceBoundary c x y))).homology
+        ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat) :=
+      isZero_normalizedCubicalChainComplex_homology_of_lt k
+        (n := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)
+        finrank_euclideanSpace_fin (by omega)
+    -- The subspace of the pair is the boundary itself, with the subspace topology: the `snd` of
+    -- `TopPair.ofSubset` is `TopCat.of` of the subset, by unfolding the abbreviation.
+    exact this
 
 /-- **Representing chain systems of the Morse trajectory spaces are unique up to homotopy** in
 index differences at most three. If no two critical points have Morse indices differing by more
