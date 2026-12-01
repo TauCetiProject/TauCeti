@@ -90,8 +90,8 @@ example :
         ⟨blockCocharacter twoBlocks ϖ firstBlock,
           blockCocharacter_mem_positiveParahoricMonoid ϖ antitone_firstBlock⟩ = ϖ ^ 2 := by
   -- The block exchange sends `3` to `1` and `2` to `0`.
-  have h₃ : finAddFlip (m := 2) (n := 2) 3 = 1 := finAddFlip_apply_mk_right (by norm_num) _
-  have h₂ : finAddFlip (m := 2) (n := 2) 2 = 0 := finAddFlip_apply_mk_right (by norm_num) _
+  have h₃ : finAddFlip (m := 2) (n := 2) 3 = 1 := by decide
+  have h₂ : finAddFlip (m := 2) (n := 2) 2 = 0 := by decide
   simp [antitone_firstBlock, dotProduct, Fin.sum_univ_four, h₃, h₂]
 
 end TauCeti.Examples.PositiveParahoricExponent

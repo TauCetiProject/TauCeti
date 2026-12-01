@@ -118,6 +118,15 @@ theorem blockCocharacter_congr (ϖ : Lˣ) {a a' : β → ℤ} (h : a ∘ b = a' 
   rw [blockCocharacter_def, blockCocharacter_def]
   exact congrArg diagGL (funext fun i ↦ congrArg (ϖ ^ ·) (congrFun h i))
 
+/-- Reindexing `ν_a(ϖ)` along `e : I ≃ J` gives the block-central cocharacter of the ranking
+`b ∘ e.symm` of `J`. -/
+theorem reindex_blockCocharacter {J : Type*} [Fintype J] [DecidableEq J] (e : I ≃ J) (ϖ : Lˣ)
+    (a : β → ℤ) :
+    GeneralLinearGroup.reindex L e (blockCocharacter b ϖ a) =
+      blockCocharacter (b ∘ e.symm) ϖ a := by
+  ext i j
+  simp [e.symm.injective.eq_iff]
+
 @[simp]
 theorem blockCocharacter_zero (ϖ : Lˣ) : blockCocharacter b ϖ 0 = 1 := by
   simp [blockCocharacter]

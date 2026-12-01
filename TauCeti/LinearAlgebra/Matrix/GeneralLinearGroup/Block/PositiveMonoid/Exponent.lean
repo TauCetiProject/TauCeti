@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 
 /-!
 # The exponent map and the weight characters of the positive parahoric monoid
@@ -99,13 +100,8 @@ theorem comp_eq_of_mem_doubleCoset_blockCocharacter (hπ : Irreducible π)
       GeneralLinearGroup.reindex L σ.symm g ∈ doubleCoset (diagGL fun j ↦ ϖ ^ (c ∘ b ∘ σ) j)
         (GeneralLinearGroup.map (n := Fin (Fintype.card I)) (algebraMap O L)).range
         (GeneralLinearGroup.map (n := Fin (Fintype.card I)) (algebraMap O L)).range := by
-    obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, rfl⟩ := mem_doubleCoset.mp hc
-    refine mem_doubleCoset.mpr ⟨_, ⟨GeneralLinearGroup.reindex O σ.symm x, rfl⟩, _,
-      ⟨GeneralLinearGroup.reindex O σ.symm y, rfl⟩, ?_⟩
-    rw [map_mul, map_mul, GeneralLinearGroup.reindex_map, GeneralLinearGroup.reindex_map]
-    congr 2
-    ext i j
-    simp [blockCocharacter_def, diagGL_apply, diagonal_apply, σ.injective.eq_iff]
+    have := GeneralLinearGroup.reindex_mem_doubleCoset_map_range σ.symm (algebraMap O L) hc
+    rwa [reindex_blockCocharacter, Equiv.symm_symm, blockCocharacter_def] at this
   have h := eq_of_monotone_of_mem_doubleCoset_diagGL_zpow hπ hϖ (ha.comp hσ) (ha'.comp hσ)
     (hreindex a hg) (hreindex a' hg')
   funext i
