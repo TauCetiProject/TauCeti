@@ -14,6 +14,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.SmoothExtension
 In the preferred pole chart of the twist a compactly supported smooth section can realize
 any constant leading coefficient. Canonical division gives the simple-pole reading on a
 punctured neighbourhood in the original bundle.
+
+This section is the smooth cutoff lift of a prescribed leading coefficient at `x`. It supplies
+the global lift used by the connecting map of the point-twist exact sequence
+`0 → E → E(x) → E_x → 0`.
 -/
 
 public noncomputable section
@@ -48,8 +52,9 @@ theorem exists_contMDiffSection_pointTwistPoleMul_self_eq {x : X} {U : Set X}
   let v := (trivializationAt F E x ⟨x, c⟩).2
   have xt : x ∈ t.baseSet := mem_baseSet_trivializationAt _ _ _
   obtain ⟨s, hc, hsub, he⟩ := t.exists_contMDiffSection_snd_eventuallyEq_complex
-    (hU.inter t.open_baseSet) ⟨hx, xt⟩ inter_subset_right
-    (contMDiffOn_const (c := v))
+    isCompact_singleton (hU.inter t.open_baseSet) (singleton_subset_iff.2 ⟨hx, xt⟩)
+    inter_subset_right (contMDiffOn_const (c := v))
+  rw [nhdsSet_singleton] at he
   have ht : t = (pointTwistCore F E x).localTriv (x, true) :=
     signedPointTwistCore_trivializationAt_self F E x true
   have hbase : ∀ z ∈ t.baseSet, z ∈ (pointTwistCore F E x).baseSet (x, true) := by
