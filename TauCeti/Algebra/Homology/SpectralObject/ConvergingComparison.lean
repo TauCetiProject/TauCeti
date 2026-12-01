@@ -21,14 +21,14 @@ comparison theorem for finite filtrations
 (`TauCeti.WeaklyConvergingSpectralSequence.Hom.isIso_h_of_isFinite`) applies: if the induced
 morphism of spectral sequences is an isomorphism at every position of some page `r ≥ 2`, then
 `φ` is an isomorphism of filtered abutments in degree `n`, on the abutment `H^n(⊥ ≤ ⊤)` and on
-every step of its filtration. The convergence bounds of `X` and `Y` need not agree.
+every step of its filtration. The convergence bounds of `X` and `Y` need not agree. On the
+abutment `H^n(⊥ ≤ ⊤)` alone this is
+`CategoryTheory.Abelian.SpectralObject.isIso_hom_app_abutment_of_isIso_page`.
 
 ## Main results
 
-* `CategoryTheory.Abelian.SpectralObject.isIso_filteredAbutmentFunctor_map_of_hasConvergenceBounds`:
-  the comparison theorem for the filtered abutments.
-* `CategoryTheory.Abelian.SpectralObject.isIso_hom_app_abutment_of_hasConvergenceBounds`: the
-  comparison theorem on the abutments `H^n(⊥ ≤ ⊤)`.
+* `CategoryTheory.Abelian.SpectralObject.isIso_filteredAbutmentFunctor_map_of_isIso_page`: the
+  comparison theorem for the filtered abutments.
 
 ## References
 
@@ -49,7 +49,7 @@ a morphism of spectral objects indexed by `EInt`, where `X` has convergence boun
 has convergence bounds `a', b'` in degree `n`. If the induced morphism of spectral sequences is an
 isomorphism at every position of some page `r ≥ 2`, then `φ` induces an isomorphism of the
 filtered abutments in degree `n`. -/
-theorem isIso_filteredAbutmentFunctor_map_of_hasConvergenceBounds (φ : X ⟶ Y) {n a b a' b' : ℤ}
+theorem isIso_filteredAbutmentFunctor_map_of_isIso_page (φ : X ⟶ Y) {n a b a' b' : ℤ}
     (hX : X.HasConvergenceBounds n a b) (hY : Y.HasConvergenceBounds n a' b') (r : ℤ)
     (hr : 2 ≤ r) (h : ∀ pq, IsIso (((spectralSequenceMap coreE₂Cohomological φ).hom r hr).f pq)) :
     IsIso ((filteredAbutmentFunctor n).map φ) :=
@@ -57,17 +57,5 @@ theorem isIso_filteredAbutmentFunctor_map_of_hasConvergenceBounds (φ : X ⟶ Y)
     (fun _ hm ↦ (Set.mem_singleton_iff.1 hm).symm ▸ ⟨a, b, hX⟩)
     (fun _ hm ↦ (Set.mem_singleton_iff.1 hm).symm ▸ ⟨a', b', hY⟩)).isIso_h_of_isFinite r hr h
     (Set.mem_singleton n) hX.isFinite_filteredAbutment hY.isFinite_filteredAbutment
-
-/-- **The comparison theorem for spectral objects.** Let `φ : X ⟶ Y` be a morphism of spectral
-objects indexed by `EInt`, where `X` has convergence bounds `a, b` and `Y` has convergence bounds
-`a', b'` in degree `n`. If the induced morphism of spectral sequences is an isomorphism at every
-position of some page `r ≥ 2`, then `φ` is an isomorphism on the abutments `H^n(⊥ ≤ ⊤)`. -/
-theorem isIso_hom_app_abutment_of_hasConvergenceBounds (φ : X ⟶ Y) {n a b a' b' : ℤ}
-    (hX : X.HasConvergenceBounds n a b) (hY : Y.HasConvergenceBounds n a' b') (r : ℤ)
-    (hr : 2 ≤ r) (h : ∀ pq, IsIso (((spectralSequenceMap coreE₂Cohomological φ).hom r hr).f pq)) :
-    IsIso ((φ.hom n).app (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤)))) := by
-  have := isIso_filteredAbutmentFunctor_map_of_hasConvergenceBounds φ hX hY r hr h
-  rw [← filteredAbutmentFunctor_map_hom]
-  exact inferInstanceAs (IsIso (FilteredObject.forget.map ((filteredAbutmentFunctor n).map φ)))
 
 end CategoryTheory.Abelian.SpectralObject

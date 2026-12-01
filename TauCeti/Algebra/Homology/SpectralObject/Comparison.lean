@@ -83,15 +83,16 @@ theorem isIso_hom_app_abutment {a b n : ℤ}
   infer_instance
 
 /-- **The comparison theorem.** Let `φ : X ⟶ Y` be a morphism of spectral objects indexed by
-`EInt` such that `X` and `Y` have convergence bounds `a, b` in degree `n` (no inequality between
-`a` and `b` is needed; endpoint vanishing gives such bounds by `HasConvergenceBounds.of_isZero`).
-If the induced morphism of spectral sequences is an isomorphism on every object of some page
-`r ≥ 2`, then `φ` is an isomorphism on the abutments `H^n(⊥ ≤ ⊤)`. -/
-theorem isIso_hom_app_abutment_of_isIso_page {a b n : ℤ}
-    (hX : X.HasConvergenceBounds n a b) (hY : Y.HasConvergenceBounds n a b)
+`EInt` such that `X` has convergence bounds `a, b` and `Y` has convergence bounds `a', b'` in
+degree `n` (no inequality between the bounds is needed; endpoint vanishing gives such bounds by
+`HasConvergenceBounds.of_isZero`). If the induced morphism of spectral sequences is an isomorphism
+on every object of some page `r ≥ 2`, then `φ` is an isomorphism on the abutments `H^n(⊥ ≤ ⊤)`. -/
+theorem isIso_hom_app_abutment_of_isIso_page {a b a' b' n : ℤ}
+    (hX : X.HasConvergenceBounds n a b) (hY : Y.HasConvergenceBounds n a' b')
     (r : ℤ) (hr : 2 ≤ r)
     (h : ∀ pq, IsIso (((spectralSequenceMap coreE₂Cohomological φ).hom r hr).f pq)) :
     IsIso ((φ.hom n).app (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤)))) := by
+  obtain ⟨a, b, hX, hY⟩ := hX.exists_common hY
   refine isIso_hom_app_abutment φ (hX.isZero_abutmentFiltration le_rfl)
     (hY.isZero_abutmentFiltration le_rfl) (hX.isIso_abutmentFiltrationι le_rfl)
     (hY.isIso_abutmentFiltrationι le_rfl) (fun q haq hqb => ?_)
