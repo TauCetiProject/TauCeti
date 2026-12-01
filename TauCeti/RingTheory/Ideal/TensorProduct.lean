@@ -14,7 +14,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.PicardGroup
 
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
 # Extended ideals and annihilators under scalar extension
@@ -411,16 +410,12 @@ theorem baseChangeTensorSelfEquiv_tmul (hI : IsIdempotentElem I) (s : S) (a b : 
 theorem liftBaseChange_idealMap_injective_of_invertible [Module.Invertible R I]
     (h : ∀ s : S, (∀ a ∈ I, algebraMap R S a * s = 0) → s = 0) :
     Function.Injective ((Algebra.idealMap S I).liftBaseChange S) := by
-  let f := (Algebra.idealMap S I).liftBaseChange S
-  let f' : S ⊗[R] I →ₗ[S] S := (I.map (algebraMap R S)).subtype ∘ₗ f
-  refine (injective_iff_map_eq_zero f).mpr fun x hx ↦ ?_
-  have hx' : f' x = 0 := by simp [f', f, hx]
-  -- For a linear form `φ` and `a ∈ I`, `φ(x) a = φ(1 ⊗ a) f'(x) = 0`.
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  -- For a linear form `φ` and `a ∈ I`, `a φ(x) = φ(a x) = 0` since `I S` kills the kernel.
   refine (Module.forall_dual_apply_eq_zero_iff S x).mp fun φ ↦ h _ fun a ha ↦ ?_
-  have hy : f' ((1 : S) ⊗ₜ[R] ⟨a, ha⟩) = algebraMap R S a := by simp [f', f]
-  have key := congrArg f' (Module.Invertible.apply_smul_comm φ x ((1 : S) ⊗ₜ[R] ⟨a, ha⟩))
-  simp only [map_smul, smul_eq_mul, hy, hx', mul_zero] at key
-  rw [mul_comm, key]
+  have key := congrArg (φ ∘ Subtype.val) (isTorsionBySet_ker_liftBaseChange_idealMap S I
+    (x := ⟨x, hx⟩) (a := ⟨algebraMap R S a, mem_map_of_mem _ ha⟩))
+  simpa [Algebra.smul_def] using key
 
 /-- **The extension of an invertible ideal is invertible exactly when there is no torsion**: for an
 invertible ideal `I` of `R`, the extended ideal `I S` is an invertible `S`-module if and only if no
