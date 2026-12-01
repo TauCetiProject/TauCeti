@@ -62,14 +62,9 @@ theorem repr_apply_eq_apply_dualBasis [Finite ι] (b : Basis ι K V) (v : V) (i 
 `B (τ x) y = B y x`, then `τ` maps the `B.flip`-dual basis of `b` to the `B`-dual basis of `b`. -/
 theorem apply_flip_dualBasis_of_transpose [Finite ι] {τ : V →ₗ[K] V}
     (hτ : ∀ x y, B (τ x) y = B y x) (b : Basis ι K V) (i : ι) :
-    τ (B.flip.dualBasis hB.flip b i) = B.dualBasis hB b i := by
-  refine sub_eq_zero.1 (hB.1 _ fun v ↦ ?_)
-  have h : B (τ (B.flip.dualBasis hB.flip b i) - B.dualBasis hB b i) = 0 :=
-    b.ext fun j ↦ by
-      rw [map_sub, LinearMap.sub_apply, hτ, apply_dualBasis_left, LinearMap.zero_apply,
-        sub_eq_zero]
-      exact apply_dualBasis_left (B := B.flip) hB.flip b i j
-  exact LinearMap.congr_fun h v
+    τ (B.flip.dualBasis hB.flip b i) = B.dualBasis hB b i :=
+  congrFun ((B.dualBasis_eq_iff hB b fun i ↦ τ (B.flip.dualBasis hB.flip b i)).2 fun i j ↦ by
+    rw [hτ]; exact apply_dualBasis_left (B := B.flip) hB.flip b i j).symm i
 
 variable [Fintype ι]
 

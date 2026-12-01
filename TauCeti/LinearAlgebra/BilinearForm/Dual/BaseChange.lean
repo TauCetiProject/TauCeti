@@ -24,8 +24,10 @@ reads off coordinates (`LinearMap.BilinForm.baseChange_one_tmul_dualBasis`), so 
 a nondegenerate form on a finite-dimensional space is a perfect pairing: `y ↦ B_R (·, y)` is a
 bijection onto the `R`-linear dual (`LinearMap.BilinForm.bijective_flip_baseChange`). For `τ` with
 `B (τ x) y = B y x`, `τ_R` exchanges the coordinates in the base changes of the `B.flip`-dual and
-the `B`-dual bases (`LinearMap.BilinForm.equivFun_baseChange_apply_of_transpose`). Here `R` need
-not be a field or a domain, for instance the adele ring of a number field.
+the `B`-dual bases (`LinearMap.BilinForm.equivFun_baseChange_apply_of_transpose`), and
+`B_R x y = ∑ᵢ xᵢ yᵢ` in the coordinates of a base-changed `B`-dual pair of bases
+(`LinearMap.BilinForm.baseChange_eq_sum_dualBasis`). Here `R` need not be a field or a domain, for
+instance the adele ring of a number field.
 
 Applied to a trace form, this compares complementary modules under scalar extension,
 including the semilocal scalar extensions used to study differents at completed places.
@@ -103,6 +105,17 @@ theorem equivFun_baseChange_apply_of_transpose {B : LinearMap.BilinForm K V}
     have := congrArg (fun φ ↦ φ v i) hrepr
     simp_all [Basis.baseChange_repr_tmul]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- **The base-changed form in coordinates**: for a basis `b` of `V` and its `B`-dual basis `c`,
+`B_R x y = ∑ᵢ xᵢ yᵢ`, where `xᵢ` are the coordinates of `x` in the base change of `c` and `yᵢ`
+those of `y` in the base change of `b`, over any commutative `K`-algebra `R`. -/
+theorem baseChange_eq_sum_dualBasis {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate) (b : Basis κ K V) (x y : R ⊗[K] V) :
+    B.baseChange R x y = ∑ i, ((B.dualBasis hB b).baseChange R).equivFun x i *
+      (b.baseChange R).equivFun y i := by
+  conv_lhs => rw [← ((B.dualBasis hB b).baseChange R).sum_equivFun x]
+  simp only [_root_.map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
+    Basis.baseChange_apply, baseChange_one_tmul_dualBasis, smul_eq_mul, Basis.equivFun_apply]
 
 end Ring
 

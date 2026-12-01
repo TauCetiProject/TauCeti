@@ -26,7 +26,7 @@ transform for `ψ (B_𝔸 (·, ·))` with the self-dual transform of `𝔸` in e
 nondegenerate bilinear form `B` on `V`
 (`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor`). The measure is defined
 without reference to `B`, and that file proves Fourier inversion for it, for every nondegenerate
-`B`, on products of functions of the coordinates.
+`B`, on products of adelic Schwartz–Bruhat functions of the coordinates.
 
 The independence of `b` comes from the covolume. For a basis `b`, the set
 `adeleTensorFundamentalDomain b` of `x ∈ V_𝔸` whose coordinates lie in the fundamental domain
@@ -128,31 +128,12 @@ theorem existsUnique_sub_one_tmul_mem_adeleTensorFundamentalDomain {ι : Type*} 
 
 variable [TopologicalSpace (𝔸[K] ⊗[K] V)] [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)]
 
-private theorem coe_equivFunHomeomorph_baseChange {ι : Type*} [Finite ι] (b : Basis ι K V) :
-    ⇑(TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])) =
-      (b.baseChange 𝔸[K]).equivFun :=
-  funext (TauCeti.ModuleTopology.equivFunHomeomorph_apply _)
-
-private theorem coe_equivFunHomeomorph_baseChange_symm {ι : Type*} [Finite ι] (b : Basis ι K V) :
-    ⇑(TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])).symm =
-      (b.baseChange 𝔸[K]).equivFun.symm :=
-  funext (TauCeti.ModuleTopology.equivFunHomeomorph_symm_apply _)
-
-private theorem continuous_baseChange_equivFun {ι : Type*} [Finite ι] (b : Basis ι K V) :
-    Continuous (b.baseChange 𝔸[K]).equivFun :=
-  coe_equivFunHomeomorph_baseChange b ▸ (TauCeti.ModuleTopology.equivFunHomeomorph _).continuous
-
-private theorem continuous_baseChange_equivFun_symm {ι : Type*} [Finite ι] (b : Basis ι K V) :
-    Continuous (b.baseChange 𝔸[K]).equivFun.symm :=
-  coe_equivFunHomeomorph_baseChange_symm b ▸
-    (TauCeti.ModuleTopology.equivFunHomeomorph _).symm.continuous
-
 variable [MeasurableSpace (𝔸[K] ⊗[K] V)] [BorelSpace (𝔸[K] ⊗[K] V)]
 
 /-- `adeleTensorFundamentalDomain b` is measurable. -/
 theorem measurableSet_adeleTensorFundamentalDomain {ι : Type*} [Finite ι] (b : Basis ι K V) :
     MeasurableSet (adeleTensorFundamentalDomain b) :=
-  (continuous_baseChange_equivFun b).measurable
+  (TauCeti.ModuleTopology.continuous_equivFun _).measurable
     (MeasurableSet.univ_pi fun _ ↦ measurableSet_adeleFundamentalDomain K)
 
 variable (V) in
@@ -173,14 +154,15 @@ private def basisHaar {ι : Type*} [Fintype ι] (b : Basis ι K V) : Measure (�
 private instance isAddHaarMeasure_basisHaar {ι : Type*} [Fintype ι] (b : Basis ι K V) :
     (basisHaar b).IsAddHaarMeasure :=
   AddEquiv.isAddHaarMeasure_map _ (b.baseChange 𝔸[K]).equivFun.symm.toAddEquiv
-    (continuous_baseChange_equivFun_symm b) (continuous_baseChange_equivFun b)
+    (TauCeti.ModuleTopology.continuous_equivFun_symm _)
+    (TauCeti.ModuleTopology.continuous_equivFun _)
 
 private theorem basisHaar_adeleTensorFundamentalDomain {ι : Type*} [Fintype ι]
     (b : Basis ι K V) : basisHaar b (adeleTensorFundamentalDomain b) = 1 := by
   have h : (b.baseChange 𝔸[K]).equivFun.symm ⁻¹' adeleTensorFundamentalDomain b =
       Set.univ.pi fun _ ↦ adeleFundamentalDomain K := by
     ext; simp [Set.mem_pi]
-  rw [basisHaar, map_apply (continuous_baseChange_equivFun_symm b).measurable
+  rw [basisHaar, map_apply (TauCeti.ModuleTopology.continuous_equivFun_symm _).measurable
     (measurableSet_adeleTensorFundamentalDomain b), h, Measure.pi_pi]
   simp
 
@@ -242,7 +224,8 @@ theorem measurePreserving_equivFunHomeomorph_baseChange {ι : Type*} [Fintype ι
       (adeleTensorSelfDualHaar K V) (Measure.pi fun _ : ι ↦ adeleSelfDualHaar K) := by
   set e := TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])
   refine ⟨e.toMeasurableEquiv.measurable, ?_⟩
-  rw [← map_equivFun_symm_pi_adeleSelfDualHaar b, ← coe_equivFunHomeomorph_baseChange_symm,
+  rw [← map_equivFun_symm_pi_adeleSelfDualHaar b,
+    ← funext (TauCeti.ModuleTopology.equivFunHomeomorph_symm_apply _),
     Homeomorph.toMeasurableEquiv_coe,
     map_map e.continuous.measurable e.symm.continuous.measurable, e.self_comp_symm, map_id]
 
@@ -263,7 +246,7 @@ theorem map_baseChange_adeleTensorSelfDualHaar {W : Type*} [AddCommGroup W] [Mod
   have hcont : Continuous (f.baseChange K 𝔸[K] V W) :=
     IsModuleTopology.continuous_of_linearMap (f.baseChange K 𝔸[K] V W).toLinearMap
   rw [← map_equivFun_symm_pi_adeleSelfDualHaar b,
-    map_map hcont.measurable (continuous_baseChange_equivFun_symm b).measurable, hf,
+    map_map hcont.measurable (TauCeti.ModuleTopology.continuous_equivFun_symm _).measurable, hf,
     map_equivFun_symm_pi_adeleSelfDualHaar]
 
 end TauCeti.GlobalNumberFields

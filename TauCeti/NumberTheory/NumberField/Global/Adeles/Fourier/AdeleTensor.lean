@@ -26,7 +26,8 @@ functions in the coordinates of a basis: with `τ` the `K`-linear map with `B (�
 `f̂̂ (x) = f (-τ x)`; this is `f (-x)` for symmetric `B` and `f x` for alternating `B`.
 
 For a basis `b` of `V` and its `B`-dual basis `c = B.dualBasis hB b`, `B_𝔸 x y = ∑ᵢ xᵢ yᵢ`, where
-`xᵢ` are the coordinates of `x` in `c` and `yᵢ` those of `y` in `b`. The self-dual measure is the
+`xᵢ` are the coordinates of `x` in `c` and `yᵢ` those of `y` in `b`
+(`LinearMap.BilinForm.baseChange_eq_sum_dualBasis`). The self-dual measure is the
 product of the measures `adeleSelfDualHaar K` in the coordinates of `c`
 (`measurePreserving_equivFunHomeomorph_baseChange`), so the transform of `x ↦ ∏ᵢ gᵢ (xᵢ)` is
 `y ↦ ∏ᵢ 𝓕_sd gᵢ (yᵢ)`, a product in the coordinates of `b`
@@ -42,8 +43,6 @@ sums of such products is not defined in Tau Ceti yet.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.baseChange_eq_sum_dualBasis`: `B_𝔸 x y = ∑ᵢ xᵢ yᵢ` in the
-  coordinates of a `B`-dual pair of bases.
 * `TauCeti.GlobalNumberFields.fourierIntegral_prod_baseChange_dualBasis`: the transform of a
   product in the coordinates of `B.dualBasis hB b` is the product of the self-dual transforms in the
   coordinates of `b`.
@@ -71,18 +70,6 @@ variable {K : Type*} [Field K] [NumberField K]
   {V : Type*} [AddCommGroup V] [Module K V]
   {B : LinearMap.BilinForm K V} {ι : Type*}
 
-/-- **The base-changed pairing in coordinates**: for a basis `b` of `V` and its `B`-dual basis `c`,
-`B_𝔸 x y = ∑ᵢ xᵢ yᵢ`, where `xᵢ` are the coordinates of `x` in `c ⊗ 1` and `yᵢ` those of `y` in
-`b ⊗ 1`. -/
-theorem baseChange_eq_sum_dualBasis [Fintype ι] [DecidableEq ι] (hB : B.Nondegenerate)
-    (b : Basis ι K V) (x y : 𝔸[K] ⊗[K] V) :
-    B.baseChange 𝔸[K] x y = ∑ i, ((B.dualBasis hB b).baseChange 𝔸[K]).equivFun x i *
-      (b.baseChange 𝔸[K]).equivFun y i := by
-  conv_lhs => rw [← ((B.dualBasis hB b).baseChange 𝔸[K]).sum_equivFun x]
-  simp only [_root_.map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
-    Basis.baseChange_apply, LinearMap.BilinForm.baseChange_one_tmul_dualBasis, smul_eq_mul,
-    Basis.equivFun_apply]
-
 variable [FiniteDimensional K V] [TopologicalSpace (𝔸[K] ⊗[K] V)]
   [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)] [MeasurableSpace (𝔸[K] ⊗[K] V)]
   [BorelSpace (𝔸[K] ⊗[K] V)]
@@ -105,8 +92,8 @@ theorem fourierIntegral_prod_baseChange_dualBasis [Fintype ι] [DecidableEq ι]
   simp only [adeleSelfDualFourier_apply, ← h, Homeomorph.toMeasurableEquiv_coe,
     TauCeti.ModuleTopology.equivFunHomeomorph_apply]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [baseChange_eq_sum_dualBasis hB b, ← Finset.sum_neg_distrib, AddChar.map_sum_eq_prod,
-    Circle.smul_def, smul_eq_mul, c]
+  simp only [LinearMap.BilinForm.baseChange_eq_sum_dualBasis hB b, ← Finset.sum_neg_distrib,
+    AddChar.map_sum_eq_prod, Circle.smul_def, smul_eq_mul, c]
   rw [Finset.prod_mul_distrib]
   exact congrArg (· * _) (map_prod Circle.coeHom _ _)
 
