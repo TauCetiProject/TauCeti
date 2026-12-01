@@ -18,6 +18,7 @@ Facts about the limits of the Cesàro means `T⁻¹ ∫₀ᵀ φ t dt` of real f
   arbitrarily small additive constant, by functions whose Cesàro means tend to `0`, its Cesàro
   means tend to `0`;
 * `TauCeti.tendsto_average_add`: Cesàro means of a sum converge to the sum of the limits;
+* `TauCeti.tendsto_average_const_mul`: Cesàro means of `c * ψ` converge to `c` times the limit;
 * `TauCeti.tendsto_average_mul_of_tendsto_average_abs_sub`: the Cesàro limit of a product `c₁ c₂`
   when `c₁` is Cesàro close to a constant and `c₂` is bounded;
 * `TauCeti.tendsto_average_abs_iff_tendsto_average_sq`: a bounded function tends to `0` in
@@ -74,6 +75,12 @@ theorem tendsto_average_add {ψ₁ ψ₂ : ℝ → ℝ} {a₁ a₂ : ℝ}
     Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T, (ψ₁ t + ψ₂ t)) atTop (𝓝 (a₁ + a₂)) := by
   simpa [intervalIntegral.integral_add (h₁i _) (h₂i _), mul_add] using h₁.add h₂
 
+/-- If the Cesàro means of `ψ` tend to `a`, those of `c * ψ` tend to `c * a`. -/
+theorem tendsto_average_const_mul {ψ : ℝ → ℝ} {a : ℝ} (c : ℝ)
+    (h : Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T, ψ t) atTop (𝓝 a)) :
+    Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T, c * ψ t) atTop (𝓝 (c * a)) :=
+  (h.const_mul c).congr fun T => by rw [intervalIntegral.integral_const_mul, mul_left_comm]
+
 /-- If `c₁` is Cesàro close to `α` in absolute value, `T⁻¹ ∫₀ᵀ |c₁ t - α| dt → 0`, and `c₂` is
 bounded by `C` in absolute value with Cesàro limit `β`, then `c₁ c₂` has Cesàro limit `α β`. -/
 theorem tendsto_average_mul_of_tendsto_average_abs_sub {c₁ c₂ : ℝ → ℝ}
@@ -101,10 +108,9 @@ theorem tendsto_average_mul_of_tendsto_average_abs_sub {c₁ c₂ : ℝ → ℝ}
   simp_rw [hsplit]
   rw [← zero_add (α * β)]
   refine Tendsto.add ?_ (hβ.const_mul α)
-  refine squeeze_zero_norm' ?_ (by simpa only [mul_zero] using hα.const_mul C)
+  refine squeeze_zero_norm' ?_ (by simpa only [mul_zero] using tendsto_average_const_mul C hα)
   filter_upwards [eventually_ge_atTop 0] with T hT
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (inv_nonneg.2 hT), mul_left_comm,
-    ← intervalIntegral.integral_const_mul]
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (inv_nonneg.2 hT)]
   gcongr
   refine (intervalIntegral.abs_integral_le_integral_abs hT).trans ?_
   refine intervalIntegral.integral_mono_on hT (hprod T).abs ((hsub T).abs.const_mul C)
@@ -126,12 +132,12 @@ theorem tendsto_average_abs_iff_tendsto_average_sq {r : ℝ → ℝ}
   · intro h
     refine tendsto_average_of_forall_le hsq (fun t => sq_nonneg _) fun ε hε =>
       ⟨fun t => C * |r t|, fun T => (hr T).abs.const_mul C, ?_, fun t => ?_⟩
-    · simpa [intervalIntegral.integral_const_mul, mul_left_comm _ C] using h.const_mul C
+    · simpa only [mul_zero] using tendsto_average_const_mul C h
     · nlinarith [abs_nonneg (r t), sq_abs (r t), hC t]
   · intro h
     refine tendsto_average_of_forall_le (fun T => (hr T).abs) (fun t => abs_nonneg _)
       fun ε hε => ⟨fun t => ε⁻¹ * r t ^ 2, fun T => (hsq T).const_mul ε⁻¹, ?_, fun t => ?_⟩
-    · simpa [intervalIntegral.integral_const_mul, mul_left_comm _ ε⁻¹] using h.const_mul ε⁻¹
+    · simpa only [mul_zero] using tendsto_average_const_mul ε⁻¹ h
     · dsimp only
       rw [← div_eq_inv_mul, div_add' _ _ _ hε.ne', le_div_iff₀ hε]
       nlinarith [sq_nonneg (|r t| - ε), sq_abs (r t)]
