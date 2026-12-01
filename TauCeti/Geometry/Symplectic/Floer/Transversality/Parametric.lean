@@ -433,8 +433,6 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_
   have he := fst_ae_eq_continuousValue (V := V) hp hpt
   have hf : ContDiff ℝ n f := contDiff_perturbedFloerSection_of_contDiff he hJc hGc hGsc hw hwB
     hJC hJ hJ'K hG hG'K hGs hGs'K hKs hδK hS hSs
-  have hf1 : ContDiff ℝ 1 f := contDiff_perturbedFloerSection he hJc hGc hGsc hJ'c hG'c hGs'c hw
-    hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK
   have hf0 : fderiv ℝ f 0 = D.coprod T :=
     (hasStrictFDerivAt_perturbedFloerSection_zero hp hpt hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ
       hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXs hXt).hasFDerivAt.fderiv
@@ -460,8 +458,9 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_
   by_contra hns
   refine hcN (hQN ⟨(x, c), hzero⟩ (hUQ hxc) fun hs ↦ hns ?_)
   -- The derivative of `f` in the increment at `(x, c)` is that of the perturbed Floer section.
-  have hcomp := (hf1.differentiable one_ne_zero (x, c)).hasFDerivAt.comp x
-    (hasFDerivAt_prodMk_left (𝕜 := ℝ) x c)
+  have hcomp :=
+    (hf.differentiable (by exact_mod_cast (Nat.zero_lt_of_lt hind).ne') (x, c)).hasFDerivAt.comp x
+      (hasFDerivAt_prodMk_left (𝕜 := ℝ) x c)
   have hfx : f ∘ (fun x' ↦ (x', c)) = fun x' ↦ ω.floerSection (continuousValue p) J
       (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w x' + ∑ i, c i • d i :=
     funext fun x' ↦ perturbedFloerSection_apply x' c
