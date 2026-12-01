@@ -48,6 +48,8 @@ homeomorphic) to `ℝ`.
   to `-1`, so it generates the fundamental group.
 * `TauCeti.RealProjectiveSpace.fundamentalGroupMulEquivAt`: basepoint-unconscious version
   for any `x`.
+* `TauCeti.RealProjectiveSpace.isMulCommutative_fundamentalGroup`: the fundamental group is
+  commutative.
 * `TauCeti.RealProjectiveSpace.card_fundamentalGroup_of_two_le`:
   `Nat.card (FundamentalGroup (RealProjectiveSpace n) x) = 2`.
 * `TauCeti.RealProjectiveSpace.nontrivial_fundamentalGroup`: the fundamental group is nontrivial.
@@ -193,6 +195,15 @@ theorem fromPath_antipodalLoop_ne_one (hn : 2 ≤ n)
     fundamentalGroupMulEquiv_fromPath_antipodalLoop]
   decide
 
+/-- For `2 ≤ n`, the square of the antipodal loop of a path in the sphere from `v` to `-v` is
+null-homotopic. -/
+theorem fromPath_antipodalLoop_sq (hn : 2 ≤ n)
+    {v : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (γ : Path v (-v)) :
+    FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (antipodalLoop n γ)) ^ 2 = 1 := by
+  rw [← (fundamentalGroupMulEquiv n hn ⟨v, rfl⟩).injective.eq_iff, map_pow, map_one,
+    fundamentalGroupMulEquiv_fromPath_antipodalLoop]
+  decide
+
 /-- **The fundamental group of real projective space `RPⁿ` (for `2 ≤ n`) is isomorphic to `ℤˣ`
 for any basepoint `x`**: `FundamentalGroup (RealProjectiveSpace n) x ≃* ℤˣ`. -/
 def fundamentalGroupMulEquivAt (hn : 2 ≤ n)
@@ -200,6 +211,11 @@ def fundamentalGroupMulEquivAt (hn : 2 ≤ n)
     FundamentalGroup (RealProjectiveSpace n) x ≃* ℤˣ :=
   let h := mk_surjective n x
   fundamentalGroupMulEquiv n hn ⟨h.choose, Set.mem_singleton_iff.mpr h.choose_spec⟩
+
+/-- For `2 ≤ n`, the fundamental group of `RPⁿ` is commutative, since it is isomorphic to `ℤˣ`. -/
+theorem isMulCommutative_fundamentalGroup (hn : 2 ≤ n) (x : RealProjectiveSpace n) :
+    IsMulCommutative (FundamentalGroup (RealProjectiveSpace n) x) :=
+  (fundamentalGroupMulEquivAt n hn x).isMulCommutative.2 inferInstance
 
 /-- For `2 ≤ n`, the fundamental group of `RPⁿ` has
 exactly two elements. -/

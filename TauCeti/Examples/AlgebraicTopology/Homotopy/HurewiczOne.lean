@@ -163,28 +163,13 @@ open TauCeti.RealProjectiveSpace
 abbrev realProjective (n : ℕ) : TopCat.{0} :=
   TopCat.of (RealProjectiveSpace n)
 
-/-- The image of a class of `π₁(RPⁿ)` in the abelianization determines the class: for `n ≥ 2`,
-`π₁(RPⁿ) ≅ ℤˣ` is commutative, and this isomorphism factors through the abelianization. -/
-theorem injective_abelianizationOf_realProjective {n : ℕ} (hn : 2 ≤ n)
-    (x : RealProjectiveSpace n) :
-    Function.Injective
-      (Group.Abelianization.of : FundamentalGroup (realProjective n) x →* _) := by
-  intro a b hab
-  have h := congrArg (Group.Abelianization.lift
-    (fundamentalGroupMulEquivAt n hn x).toMonoidHom) hab
-  simp only [Group.Abelianization.lift_apply_of, MulEquiv.coe_toMonoidHom] at h
-  exact (fundamentalGroupMulEquivAt n hn x).injective h
-
 /-- **The Hurewicz map is injective on `π₁(RPⁿ)`.** For `n ≥ 2` the fundamental group of `RPⁿ`
 is abelian, so the Hurewicz map, an isomorphism on the abelianization, is injective on the
 fundamental group itself. On the wedge of two circles it is not, since it kills commutators. -/
 theorem injective_hurewicz₁_realProjective {n : ℕ} (hn : 2 ≤ n) (x : RealProjectiveSpace n) :
-    Function.Injective (hurewicz₁ ℤ (realProjective n) x) := by
-  intro a b hab
-  refine injective_abelianizationOf_realProjective hn x (Additive.ofMul.injective
-    ((hurewiczHomologyAddEquiv (X := realProjective n) x (.refl ℤ)).injective ?_))
-  rw [hurewiczHomologyAddEquiv_apply, hurewiczHomologyAddEquiv_apply, hurewiczAb_ofMul_of,
-    hurewiczAb_ofMul_of, hab]
+    Function.Injective (hurewicz₁ ℤ (realProjective n) x) :=
+  have := isMulCommutative_fundamentalGroup n hn x
+  injective_hurewicz₁_of_isMulCommutative (X := realProjective n) x (.refl ℤ)
 
 /-- **The antipodal loop is not nullhomologous.** For `n ≥ 2` and a path `γ` in the sphere from `v`
 to `-v`, the class of the singular `1`-simplex of the antipodal loop of `γ` in `H₁(RPⁿ; ℤ)` is not
@@ -237,11 +222,10 @@ theorem cubicalHurewicz_antipodalLoop_ne_zero {n : ℕ} (hn : 2 ≤ n)
     {v : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (γ : Path v (-v)) :
     GenLoop.cubicalHurewicz ℤ
       ((genLoopEquivOfUnique (X := realProjective n) (Fin 1)).symm (antipodalLoop n γ)) ≠ 0 := by
-  rw [cubicalHurewicz_antipodalLoop_eq_neg, neg_ne_zero, Ne, AddEquiv.map_eq_zero_iff,
-    ← ofMul_one, Additive.ofMul.injective.eq_iff,
-    ← map_one (Group.Abelianization.of : FundamentalGroup (realProjective n) _ →* _),
-    (injective_abelianizationOf_realProjective hn _).eq_iff]
-  exact fromPath_antipodalLoop_ne_one n hn γ
+  have := isMulCommutative_fundamentalGroup n hn (mk n v)
+  rw [cubicalHurewicz_antipodalLoop_eq_neg, neg_ne_zero, Ne, AddEquiv.map_eq_zero_iff]
+  intro h
+  exact fromPath_antipodalLoop_ne_one n hn γ (Group.Abelianization.of_injective (by simpa using h))
 
 /-- For `n ≥ 2`, twice the cubical class of the antipodal loop vanishes, as the square of the
 antipodal loop is nullhomotopic. -/
@@ -249,11 +233,7 @@ theorem two_nsmul_cubicalHurewicz_antipodalLoop {n : ℕ} (hn : 2 ≤ n)
     {v : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1} (γ : Path v (-v)) :
     2 • GenLoop.cubicalHurewicz ℤ
       ((genLoopEquivOfUnique (X := realProjective n) (Fin 1)).symm (antipodalLoop n γ)) = 0 := by
-  have hsq : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (antipodalLoop n γ)) ^ 2 = 1 :=
-    (fundamentalGroupMulEquiv n hn ⟨v, rfl⟩).injective <| by
-      rw [map_pow, fundamentalGroupMulEquiv_fromPath_antipodalLoop, map_one]
-      decide
-  rw [cubicalHurewicz_antipodalLoop_eq_neg, smul_neg, ← map_nsmul, ← ofMul_pow, ← map_pow, hsq,
-    map_one, ofMul_one, map_zero, neg_zero]
+  rw [cubicalHurewicz_antipodalLoop_eq_neg]
+  simp [← map_nsmul, ← ofMul_pow, ← map_pow, fromPath_antipodalLoop_sq n hn γ]
 
 end TauCeti.Examples.HurewiczOne
