@@ -92,7 +92,8 @@ isomorphism of Bott chain complexes (`TauCeti.BottChainData.chainComplexReorient
   given by a change of chains that preserves the total degree and intertwines the differentials.
 * `TauCeti.coordinateGrading`: the grading of `Fin (d + 1) → R` by coordinates, and
   `TauCeti.coordinateGradingEquiv`: its piece of degree `i` is `R`, by the coordinate `i`.
-* `TauCeti.circleCellGrading`: the grading of the cellular chains `V × E` of a circle, vertices in
+* `TauCeti.sphereCellGrading`: the grading of the cellular chains `V × E` of a sphere `Sᵈ`,
+  vertices in degree `0` and top cells in degree `d`; for `d = 1`, that of a circle, vertices in
   degree `0` and edges in degree `1`.
 * `TauCeti.BottChainData.ofBoundary`: components without trajectories between them, as for a
   constant function, whose Bott differential is the internal boundary
@@ -347,34 +348,52 @@ theorem coordinateGradingEquiv_symm_apply_coe {d : ℕ} (i : Fin (d + 1)) {j : �
 
 end CoordinateGrading
 
-/-! ### The cellular grading of the circle -/
+/-! ### The cellular grading of a sphere -/
 
-section CircleCellGrading
+section SphereCellGrading
 
 variable (R : Type*) [Semiring R] (V E : Type*) [AddCommMonoid V] [Module R V] [AddCommMonoid E]
   [Module R E]
 
-/-- **The grading of the cellular chains of the circle**: in `V × E`, the first factor, the
-coefficients of the vertices, has degree `0`, and the second, the coefficients of the edges, has
-degree `1`. -/
-def circleCellGrading (j : ℤ) : Submodule R (V × E) :=
-  (if j = 0 then ⊤ else ⊥ : Submodule R V).prod (if j = 1 then ⊤ else ⊥)
+/-- **The grading of the cellular chains of the sphere `Sᵈ`**: in `V × E`, the first factor, the
+coefficients of the vertices, has degree `0`, and the second, the coefficients of the `d`-cells, has
+degree `d`. For `d = 1` this is the grading of the cellular chains of a circle, vertices in degree
+`0` and edges in degree `1`. For the cell structure with one vertex and one `d`-cell and `d ≥ 2`,
+the cellular boundary with trivial coefficients vanishes, so these chains are also the homology
+of `Sᵈ`. -/
+def sphereCellGrading (d j : ℤ) : Submodule R (V × E) :=
+  (if j = 0 then ⊤ else ⊥ : Submodule R V).prod (if j = d then ⊤ else ⊥)
 
 variable {R V E}
 
-/-- A cellular chain of the circle has degree `j` exactly when its vertex coefficients vanish
-unless `j = 0` and its edge coefficients vanish unless `j = 1`. -/
-theorem mem_circleCellGrading_iff {j : ℤ} {x : V × E} :
-    x ∈ circleCellGrading R V E j ↔ (j ≠ 0 → x.1 = 0) ∧ (j ≠ 1 → x.2 = 0) := by
-  rw [circleCellGrading, Submodule.mem_prod]
+/-- A cellular chain of the sphere `Sᵈ` has degree `j` exactly when its vertex coefficients vanish
+unless `j = 0`, and its top-cell coefficients vanish unless `j = d`. -/
+theorem mem_sphereCellGrading_iff {d j : ℤ} {x : V × E} :
+    x ∈ sphereCellGrading R V E d j ↔ (j ≠ 0 → x.1 = 0) ∧ (j ≠ d → x.2 = 0) := by
+  rw [sphereCellGrading, Submodule.mem_prod]
   split_ifs <;> simp_all
 
-/-- The cellular chains of the circle have no nonzero piece of degree `j ∉ {0, 1}`. -/
-theorem circleCellGrading_eq_bot {j : ℤ} (h0 : j ≠ 0) (h1 : j ≠ 1) :
-    circleCellGrading R V E j = ⊥ := by
-  simp [circleCellGrading, h0, h1]
+/-- The cellular chains of the sphere `Sᵈ` vanish in degrees other than `0` and `d`. -/
+theorem sphereCellGrading_eq_bot {d j : ℤ} (h₀ : j ≠ 0) (hd : j ≠ d) :
+    sphereCellGrading R V E d j = ⊥ := by
+  simp [sphereCellGrading, h₀, hd]
 
-end CircleCellGrading
+/-- **A graded map between cellular chains of spheres vanishes when it cannot reach a cell.** If a
+linear map from the chains of `Sᵈ` to those of `Sᵈ'` shifts the degree by `s`, and neither the
+vertex, in degree `s`, nor the top cell, in degree `d + s`, lands in the degree `0` or `d'` of a
+cell of `Sᵈ'`, then the map is zero. -/
+theorem eq_zero_of_map_mem_sphereCellGrading {V' E' : Type*} [AddCommMonoid V'] [Module R V']
+    [AddCommMonoid E'] [Module R E'] {f : V × E →ₗ[R] V' × E'} {d d' s : ℤ}
+    (hf : ∀ j, ∀ x ∈ sphereCellGrading R V E d j, f x ∈ sphereCellGrading R V' E' d' (j + s))
+    (h₀ : s ≠ 0) (h₀' : s ≠ d') (hd : d + s ≠ 0) (hd' : d + s ≠ d') : f = 0 := by
+  refine LinearMap.ext fun x ↦ ?_
+  have hv := hf 0 (x.1, 0) (mem_sphereCellGrading_iff.2 (by simp))
+  have ht := hf d (0, x.2) (mem_sphereCellGrading_iff.2 (by simp))
+  rw [zero_add, sphereCellGrading_eq_bot h₀ h₀', Submodule.mem_bot] at hv
+  rw [sphereCellGrading_eq_bot hd hd', Submodule.mem_bot] at ht
+  rw [show x = (x.1, 0) + (0, x.2) by simp, map_add, hv, ht, add_zero, LinearMap.zero_apply]
+
+end SphereCellGrading
 
 /-! ### The total differential -/
 
