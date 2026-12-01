@@ -23,11 +23,13 @@ complex or the `L²` realization of an elliptic complex on a closed manifold. It
 `Δ = d₀†† d₀† + d₁† d₁` (`LinearPMap.hodgeLaplacian`),
 
 on its maximal domain, the vectors `u ∈ dom d₀† ∩ dom d₁` with `d₀† u ∈ dom d₀††` and
-`d₁ u ∈ dom d₁†`. When `d₀` is closable, `d₀††` is its closure. If `d₀` is closed, as in a
-Hilbert complex, then `d₀†† = d₀`. This is the unbounded counterpart of the bounded Laplacian
+`d₁ u ∈ dom d₁†`. For densely defined, closable `d₀`, the double adjoint `d₀††` is its closure.
+For densely defined, closed `d₀`, one therefore has `d₀†† = d₀`. This is the unbounded
+counterpart of the bounded Laplacian
 `ContinuousLinearMap.hodgeLaplacian`.
 
-For `u ∈ dom Δ` and `v ∈ dom d₀† ∩ dom d₁`, the Laplacian satisfies
+If `d₀` is closable and `d₁` is densely defined, then for `u ∈ dom Δ` and
+`v ∈ dom d₀† ∩ dom d₁` the Laplacian satisfies
 `⟪Δ u, v⟫ = ⟪d₀† u, d₀† v⟫ + ⟪d₁ u, d₁ v⟫` (`LinearPMap.inner_hodgeLaplacian`), so it is
 nonnegative and its kernel is the harmonic space `ker d₁ ⊓ ker d₀†`
 (`LinearPMap.ker_hodgeLaplacian`).
@@ -55,9 +57,10 @@ to the harmonic space (`LinearPMap.CompactProperty.range_hodgeLaplacian`).
 
 * `LinearPMap.hodgeLaplacian`: the Laplacian `d₀†† d₀† + d₁† d₁` on its maximal domain, with
   `LinearPMap.mem_hodgeLaplacian_domain` and `LinearPMap.hodgeLaplacian_apply`.
-* `LinearPMap.inner_hodgeLaplacian` and `LinearPMap.re_inner_hodgeLaplacian_self`: its quadratic
-  form is `‖d₀† u‖² + ‖d₁ u‖²`.
-* `LinearPMap.ker_hodgeLaplacian`: its kernel is the harmonic space.
+* `LinearPMap.inner_hodgeLaplacian` and `LinearPMap.re_inner_hodgeLaplacian_self`: for closable
+  `d₀` and densely defined `d₁`, its quadratic form is `‖d₀† u‖² + ‖d₁ u‖²`.
+* `LinearPMap.ker_hodgeLaplacian`: for closable `d₀` and densely defined `d₁`, its kernel is the
+  harmonic space.
 * `LinearPMap.isSelfAdjoint_hodgeLaplacian`: it is self-adjoint.
 * `LinearPMap.norm_le_one_of_norm_add_hodgeLaplacian_apply_le_one`: `‖u + Δ u‖ ≤ 1` bounds the
   graph norm of `u`, so `(1 + Δ)⁻¹` maps the unit ball into the graph-norm unit ball.
@@ -75,6 +78,8 @@ to the harmonic space (`LinearPMap.CompactProperty.range_hodgeLaplacian`).
 
 ## References
 
+* Chris Birkbeck gave a [counterexample](https://github.com/TauCetiProject/TauCetiReviewSite/issues/1257)
+  showing why replacing `d₀††` with `d₀` can change the domain of the Laplacian.
 * J. Brüning, M. Lesch, *Hilbert complexes*, J. Funct. Anal. 108 (1992), §2.
 * D. N. Arnold, R. S. Falk, R. Winther, *Finite element exterior calculus: from Hodge theory to
   numerical stability*, Bull. Amer. Math. Soc. 47 (2010), §3.1.
