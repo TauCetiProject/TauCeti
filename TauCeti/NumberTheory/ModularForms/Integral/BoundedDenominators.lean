@@ -25,8 +25,9 @@ A modular form `f` for a group containing `Γ(N)`, whose width-`N` `q`-expansion
 (`ModularForm.exists_integral_multiple_qExpansion_coeff_of_Gamma_le`). If the coefficients are
 rational, every `D aₙ(f)` is then an integer
 (`ModularForm.exists_nsmul_qExpansion_coeff_eq_intCast_of_Gamma_le`). This holds in every weight,
-including weight one, for Eisenstein series as well as cusp forms, and `D` may be divisible by the
-primes dividing `N`, as it must: `Δ / 11` is a form of level one with first coefficient `1 / 11`.
+including weight one, for Eisenstein series as well as cusp forms. `D` is not restricted to any
+set of primes, and some `D > 1` can be needed: `Δ / 11` is a form of level one with first
+coefficient `1 / 11`.
 
 For an arbitrary power series, algebraic coefficients do not bound the denominators; for cusp
 forms the bound comes from a spanning set with algebraic-integer coefficients. The engine is
@@ -317,17 +318,6 @@ namespace ModularForm
 section Gamma
 
 variable {N : ℕ} [NeZero N] {𝒢 : Subgroup (GL (Fin 2) ℝ)} {k : ℤ}
-
-/-- A modular form `f` for a group containing `Γ(N)` has the width-`N` `q`-expansion of a form
-on `Γ₁(N²)`, namely of `f(Nτ)`. -/
-private lemma exists_qExpansion_one_eq_qExpansion_of_Gamma_le (f : ModularForm 𝒢 k)
-    (h𝒢 : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ 𝒢) :
-    ∃ g : ModularForm ((Gamma1 (N * N)).map (mapGL ℝ)) k, qExpansion 1 g = qExpansion N f := by
-  have hN : (N : ℝ) ∈ 𝒢.strictPeriods := by
-    simpa using TauCeti.natCast_mem_strictPeriods_conjAct_of_Gamma_le h𝒢 1
-  exact ⟨_, TauCeti.ModularForm.qExpansion_one_levelRaise hN
-    ((TauCeti.Gamma1_map_le_conjAct_scaleGL_Gamma_map N).trans
-      (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 h𝒢)) f⟩
 
 /-- **Bounded denominators for groups containing `Γ(N)`.** Let `f` be a modular form for a group
 `𝒢` containing `Γ(N)`, so that `f` has a `q`-expansion `∑ aₙ e^{2πinτ/N}` of width `N` at `∞`. If

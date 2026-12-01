@@ -20,6 +20,7 @@ public import TauCeti.RingTheory.PowerSeries.Support
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.PowerSeries.Expand
 
 /-!
@@ -115,9 +116,12 @@ results go up only.
   `PowerSeries.expand d`; on coefficients (`TauCeti.ModularForm.qExpansion_levelRaise_coeff`
   and `TauCeti.CuspForm.qExpansion_levelRaise_coeff`), `aₙ(V_d f) = a_{n/d}(f)` for `d ∣ n` and
   `0` otherwise.
-* `TauCeti.ModularForm.qExpansion_one_levelRaise`, `TauCeti.CuspForm.qExpansion_one_levelRaise`:
+* `ModularForm.qExpansion_one_levelRaise`, `CuspForm.qExpansion_one_levelRaise`:
   when `d` is a strict period of `𝒢`, the width-`1` `q`-expansion of `V_d f` is the width-`d`
   `q`-expansion of `f`.
+* `ModularForm.exists_qExpansion_one_eq_qExpansion_of_Gamma_le`: for a group containing
+  `Γ(N)`, the width-`N` `q`-expansion of a form is the width-`1` expansion of a form on
+  `Γ₁(N²)`, namely of `V_N f`.
 * `ModularForm.isSupportedOnDvd_qExpansion_levelRaise`,
   `CuspForm.isSupportedOnDvd_qExpansion_levelRaise`: the same fact as a support statement — the
   `q`-expansion of `V_d f` is supported on the multiples of `d`. This is the forward half of the
@@ -1111,37 +1115,11 @@ theorem _root_.ModularForm.analyticAt_cuspFunction_levelRaise [𝒢'.HasDetOne] 
   exact (UpperHalfPlane.IsBoundedAtImInfty.slash k (by simp)
     (ModularFormClass.bdd_at_infty f)).const_smul_left _
 
-/-- **The `q`-expansion of a level-raise.** Level-raising substitutes `q ↦ q ^ d` in the
-`q`-expansion, which on power series is `PowerSeries.expand d`. -/
-theorem ModularForm.qExpansion_levelRaise [𝒢'.HasDetOne] [NeZero d]
-    (h𝒢 : (1 : ℝ) ∈ 𝒢.strictPeriods)
-    (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f : ModularForm 𝒢 k) :
-    qExpansion 1 (ModularForm.levelRaise d hle f) =
-      (qExpansion 1 f).expand d (NeZero.ne d) := by
-  have hd : d ≠ 0 := NeZero.ne d
-  have : Fact (IsCusp OnePoint.infty 𝒢) := ⟨Subgroup.isCusp_of_mem_strictPeriods one_pos h𝒢⟩
-  have key : ∀ τ : ℍ, HasSum (fun m ↦ ((qExpansion 1 f).expand d hd).coeff m •
-      Function.Periodic.qParam 1 (τ : ℂ) ^ m)
-      (ModularForm.levelRaise d hle f τ) := by
-    intro τ
-    have h1 := ModularForm.hasSum_qExpansion f (h := 1) one_pos h𝒢 (scaleGL d • τ)
-    rw [ModularForm.levelRaise_apply]
-    refine (Function.Injective.hasSum_iff (mul_right_injective₀ hd) ?_).mp ?_
-    · intro m hm
-      have : ¬ d ∣ m := fun ⟨j, hj⟩ ↦ hm ⟨j, hj.symm⟩
-      simp [PowerSeries.coeff_expand_of_not_dvd _ hd _ this]
-    · refine h1.congr_fun fun m ↦ ?_
-      simp only [Function.comp_apply, PowerSeries.coeff_expand_mul, smul_eq_mul, pow_mul,
-        ← qParam_scaleGL_smul]
-  have hana := ModularForm.analyticAt_cuspFunction_levelRaise (by simpa using nsmul_mem h𝒢 d) hle f
-  exact PowerSeries.ext fun n ↦
-    (_root_.UpperHalfPlane.qExpansion_coeff_unique _ one_pos hana key n).symm
-
 /-- **The `q`-expansion of a level-raise at a wider cusp.** If `d` is a strict period of `𝒢`, so
 that `f` has an expansion `f(τ) = ∑ aₙ e^{2πinτ/d}` of width `d`, then
 `(V_d f)(τ) = f(dτ) = ∑ aₙ e^{2πinτ}`: the width-`1` expansion of `V_d f` is the width-`d`
 expansion of `f`. -/
-theorem ModularForm.qExpansion_one_levelRaise [𝒢'.HasDetOne] [NeZero d]
+theorem _root_.ModularForm.qExpansion_one_levelRaise [𝒢'.HasDetOne] [NeZero d]
     (h𝒢 : (d : ℝ) ∈ 𝒢.strictPeriods)
     (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f : ModularForm 𝒢 k) :
     qExpansion 1 (ModularForm.levelRaise d hle f) = qExpansion d f := by
@@ -1160,6 +1138,30 @@ theorem ModularForm.qExpansion_one_levelRaise [𝒢'.HasDetOne] [NeZero d]
     exact ModularForm.hasSum_qExpansion f hd h𝒢 (scaleGL d • τ)
   exact PowerSeries.ext fun n ↦ (_root_.UpperHalfPlane.qExpansion_coeff_unique _ one_pos
     (ModularForm.analyticAt_cuspFunction_levelRaise h𝒢 hle f) key n).symm
+
+/-- **Width-`N` `q`-expansions for groups containing `Γ(N)`.** A modular form `f` for a group
+containing `Γ(N)` has the width-`N` `q`-expansion of a form on `Γ₁(N²)`, namely of
+`V_N f = f(Nτ)`, read at width `1`. -/
+theorem _root_.ModularForm.exists_qExpansion_one_eq_qExpansion_of_Gamma_le {N : ℕ} [NeZero N]
+    (f : ModularForm 𝒢 k) (h𝒢 : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ 𝒢) :
+    ∃ g : ModularForm ((Gamma1 (N * N)).map (mapGL ℝ)) k, qExpansion 1 g = qExpansion N f := by
+  have hN : (N : ℝ) ∈ 𝒢.strictPeriods := by
+    simpa using natCast_mem_strictPeriods_conjAct_of_Gamma_le h𝒢 1
+  exact ⟨_, ModularForm.qExpansion_one_levelRaise hN
+    ((Gamma1_map_le_conjAct_scaleGL_Gamma_map N).trans
+      (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 h𝒢)) f⟩
+
+/-- **The `q`-expansion of a level-raise.** Level-raising substitutes `q ↦ q ^ d` in the
+`q`-expansion, which on power series is `PowerSeries.expand d`. -/
+theorem ModularForm.qExpansion_levelRaise [𝒢'.HasDetOne] [NeZero d]
+    (h𝒢 : (1 : ℝ) ∈ 𝒢.strictPeriods)
+    (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f : ModularForm 𝒢 k) :
+    qExpansion 1 (ModularForm.levelRaise d hle f) =
+      (qExpansion 1 f).expand d (NeZero.ne d) := by
+  rw [ModularForm.qExpansion_one_levelRaise (by simpa using nsmul_mem h𝒢 d) hle f]
+  simpa using qExpansion_nat_mul (h := 1) one_ne_zero (NeZero.pos d)
+    (SlashInvariantFormClass.periodic_comp_ofComplex f h𝒢)
+    (ModularFormClass.analyticAt_cuspFunction_zero f one_pos h𝒢)
 
 /-- **The `q`-expansion of a level-raise, on coefficients.** `aₙ(V_d f) = a_{n/d}(f)` when
 `d ∣ n`, and `0` otherwise. -/
@@ -1192,7 +1194,7 @@ theorem CuspForm.qExpansion_levelRaise [𝒢'.HasDetOne] [NeZero d]
 /-- **The `q`-expansion of a level-raised cusp form at a wider cusp.** If `d` is a strict period
 of `𝒢`, the width-`1` expansion of `V_d f` is the width-`d` expansion of `f`, as in
 `ModularForm.qExpansion_one_levelRaise`. -/
-theorem CuspForm.qExpansion_one_levelRaise [𝒢'.HasDetOne] [NeZero d]
+theorem _root_.CuspForm.qExpansion_one_levelRaise [𝒢'.HasDetOne] [NeZero d]
     (h𝒢 : (d : ℝ) ∈ 𝒢.strictPeriods)
     (hle : 𝒢' ≤ ConjAct.toConjAct (scaleGL d)⁻¹ • 𝒢) (f : CuspForm 𝒢 k) :
     qExpansion 1 (CuspForm.levelRaise d hle f) = qExpansion d f := by
