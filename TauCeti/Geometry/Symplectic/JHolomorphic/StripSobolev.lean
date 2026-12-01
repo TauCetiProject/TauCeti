@@ -14,6 +14,7 @@ import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.Sobolev.Strip.ProductSection
+import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ChordEigenbasis
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -474,27 +475,6 @@ section Surjective
 variable {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 variable {ω : SymplecticForm V} {J : AlmostComplexStructure V} {L₀ L₁ : Submodule ℝ V}
 
-omit [FiniteDimensional ℝ V] in
-/-- On the product section `φ(s) e(t)`, for a solution `e` of `e' = -λ J e`, the Cauchy--Riemann
-operator acts by `(φ' + λ φ) e`. -/
-private theorem fderiv_smul_add_apply_fderiv_smul_of_hasDerivAt {e : ℝ → V} {lam : ℝ}
-    (he : ∀ t, HasDerivAt e ((-lam) • J (e t)) t) {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ)
-    (z : ℝ × ℝ) :
-    fderiv ℝ (fun z : ℝ × ℝ ↦ φ z.1 • e z.2) z stdComplexLineReal +
-        J (fderiv ℝ (fun z : ℝ × ℝ ↦ φ z.1 • e z.2) z stdComplexLineImag) =
-      (deriv φ z.1 + lam * φ z.1) • e z.2 := by
-  have h1 : HasFDerivAt (fun w : ℝ × ℝ ↦ φ w.1) (deriv φ z.1 • ContinuousLinearMap.fst ℝ ℝ ℝ) z :=
-    (hφ z.1).hasDerivAt.comp_hasFDerivAt z hasFDerivAt_fst
-  have h2 := (he z.2).hasFDerivAt.comp z (hasFDerivAt_snd (p := z))
-  have h : HasFDerivAt (fun w : ℝ × ℝ ↦ φ w.1 • e w.2) _ z := h1.smul h2
-  rw [h.fderiv]
-  simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
-    ContinuousLinearMap.toSpanSingleton_apply, ContinuousLinearMap.smulRight_apply,
-    ContinuousLinearMap.coe_fst', stdComplexLineReal_fst, stdComplexLineReal_snd,
-    stdComplexLineImag_fst, stdComplexLineImag_snd, smul_eq_mul, mul_one, mul_zero, zero_smul,
-    one_smul, smul_zero, zero_add, add_zero, J.apply_smul, J.apply_apply]
-  module
-
 /-- **The slice pairing with an eigenmode vanishes.** If `e` solves `e' = -λ J e` with `λ ≠ 0`,
 `e 0 ∈ L₀` and `e 1 ∈ L₁`, and `η` is orthogonal to the range of `∂s + J ∂t`, then the slice
 pairing `A(s) = ∫₀¹ ⟪e, η(s, ·)⟫` vanishes almost everywhere: on the test sections `φ(s) e(t)` the
@@ -532,7 +512,10 @@ private theorem slice_inner_ae_eq_zero_of_hasDerivAt {e : ℝ → V} {lam : ℝ}
     ((cauchyRiemann_jetLp_ae_eq (J := J) ⟨_, hξ⟩).mono fun z hz ↦ by
       rw [hz]
       exact congrArg (fun v ↦ ⟪v, (η : ℝ × ℝ → V) z⟫)
-        (fderiv_smul_add_apply_fderiv_smul_of_hasDerivAt he (hφ.differentiable (by simp)) z))]
+        (by
+          simpa [Floer.stationaryCylinderOperator_def] using
+            Floer.stationaryCylinderOperator_smul_of_hasDerivAt (J := fun _ ↦ J) (S := 0)
+              (fun t ↦ by simpa using he t) (hφ.differentiable (by simp)) z))]
     at h0
   simp_rw [smul_eq_mul]
   exact (integral_re_inner_smul_eq_integral_mul_slice (𝕜 := ℝ) hη
