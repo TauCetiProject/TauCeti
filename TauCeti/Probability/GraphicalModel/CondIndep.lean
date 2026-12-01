@@ -36,6 +36,11 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
   variable is the total mass, and the margin on all variables is the law itself.
 * `TauCeti.GraphicalModel.margin_anti`: the margin does not increase when the set of variables
   grows.
+* `TauCeti.GraphicalModel.margin_union_eq_iff`: adding `A` to `T` does not change the margin at
+  `x` exactly when, given the variables in `T`, those in `A` almost surely take their values at
+  `x`.
+* `TauCeti.GraphicalModel.sum_margin_eq_margin_sdiff`: summing the margin on `T` over the values
+  of the variables in `A ⊆ T` gives the margin on `T \ A`.
 * `TauCeti.GraphicalModel.condIndep_comm`: `A ⊥ B | S` if and only if `B ⊥ A | S`.
 * `TauCeti.GraphicalModel.condIndep_of_subset`: if `A ⊆ S`, then `A ⊥ B | S` for every `B`.
 * `TauCeti.GraphicalModel.condIndep_of_subsingleton`: variables with at most one value are
@@ -120,6 +125,46 @@ theorem margin_union_of_subsingleton (h : ∀ v ∈ A, Subsingleton (X v)) :
   refine filter_congr fun y _ => ?_
   simp only [mem_union, or_imp, forall_and]
   exact and_iff_right fun v hv => @Subsingleton.elim _ (h v hv) _ _
+
+/-- The margin on `A ∪ T` is the margin on `T` exactly when every configuration of positive mass
+that agrees with `x` on `T` also agrees with `x` on `A`: given the variables in `T`, those in `A`
+almost surely take their values at `x`. -/
+theorem margin_union_eq_iff : margin p (A ∪ T) x = margin p T x ↔
+    ∀ y, (∀ v ∈ T, y v = x v) → p y ≠ 0 → ∀ v ∈ A, y v = x v := by
+  have hunion : margin p (A ∪ T) x =
+      ∑ y ∈ univ.filter (fun y => ∀ v ∈ T, y v = x v) with ∀ v ∈ A, y v = x v, p y := by
+    rw [margin_def, filter_filter]
+    simp only [forall_mem_union, and_comm]
+  rw [margin_def (A := T), ← sum_filter_add_sum_filter_not _ fun y => ∀ v ∈ A, y v = x v,
+    ← hunion, left_eq_add, sum_eq_zero_iff]
+  simp only [mem_filter, mem_univ, true_and, and_imp]
+  exact forall_congr' fun y => imp_congr_right fun _ => not_imp_comm
+
+/-- Summing out the variables in `A ⊆ T`: the sum of the margins on `T` over the configurations
+that agree with `x` outside `A` is the margin on `T \ A` at `x`. -/
+theorem sum_margin_eq_margin_sdiff (h : A ⊆ T) (x : ∀ v, X v) :
+    ∑ y ∈ univ.filter (fun y => ∀ v ∉ A, y v = x v), margin p T y = margin p (T \ A) x := by
+  -- Group the configurations agreeing with `x` on `T \ A` by their values on `A`.
+  rw [margin_def (A := T \ A), ← sum_fiberwise_of_maps_to
+    (s := univ.filter fun y : ∀ v, X v => ∀ v ∈ T \ A, y v = x v)
+    (t := univ.filter fun y : ∀ v, X v => ∀ v ∉ A, y v = x v)
+    (g := fun z v => if v ∈ A then z v else x v) (fun z _ => by simp +contextual) p]
+  refine sum_congr rfl fun y hy => ?_
+  rw [margin_def]
+  congr 1
+  ext z
+  simp only [mem_filter, mem_univ, true_and, mem_sdiff, and_imp] at hy ⊢
+  constructor
+  · intro hz
+    refine ⟨fun v hv _ => (hz v hv).trans (hy v ‹_›), funext fun v => ?_⟩
+    split_ifs with hvA
+    · exact hz v (h hvA)
+    · exact (hy v hvA).symm
+  · rintro ⟨hz, rfl⟩ v hv
+    dsimp only
+    split_ifs with hvA
+    · rfl
+    · exact hz v hv hvA
 
 /-! ### Conditional independence -/
 
