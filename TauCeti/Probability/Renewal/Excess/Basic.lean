@@ -57,7 +57,8 @@ These representations are the input of the limit theorem for the excess.
 * `TauCeti.Probability.lt_renewalExcess_iff`: on a nonexplosive path, `x < E t` exactly when some
   arrival `arrival T n` is at most `t` while the next one is after `t + x`.
 * `TauCeti.Probability.renewalExcess_const`: deterministic increments `a` give the excess
-  `(⌊t / a⌋₊ + 1) * a - t`.
+  `(⌊t / a⌋₊ + 1) * a - t`, which is periodic of period `a`
+  (`TauCeti.Probability.renewalExcess_const_periodic`).
 * `TauCeti.Probability.measurable_renewalExcess`, `TauCeti.Probability.aemeasurable_renewalExcess`,
   `TauCeti.Probability.renewalExcess_congr_ae`: measurability, almost-everywhere measurability,
   and almost-everywhere congruence of the excess.
@@ -116,6 +117,15 @@ theorem renewalExcess_const (a t : ℝ≥0) (ω : Ω) :
   rcases eq_zero_or_pos a with rfl | ha
   · simp [renewalExcess_def, arrival_def]
   · simp [renewalExcess_def, renewalCountNat_const ha, arrival_def]
+
+/-- Deterministic increments `a` give an excess of period `a`: shifting the time by `a` shifts the
+next arrival by `a` too. -/
+theorem renewalExcess_const_periodic (a : ℝ≥0) :
+    Periodic (renewalExcess (fun (_ : ℕ) (_ : Ω) ↦ a)) a := fun t ↦ by
+  ext ω
+  rcases eq_zero_or_pos a with rfl | ha
+  · simp
+  · simp [add_div, ha.ne', Nat.floor_add_one, add_one_mul, add_tsub_add_eq_tsub_right]
 
 /-- On a nonexplosive path, specifying the count and a lower bound for the excess is
 equivalent to locating two consecutive arrivals around the corresponding time window. -/

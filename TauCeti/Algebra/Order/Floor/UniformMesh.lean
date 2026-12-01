@@ -23,7 +23,6 @@ even after shifting one of them by an integer multiple of the period. On each ha
 * `TauCeti.add_mul_add_h_le_or_le_of_ne`: the shifted interval `[j h + m n h, j h + m n h + h]` lies
   on one side of `[k h, k h + h]`.
 * `TauCeti.floor_div_eq_of_mem_Ico`: `⌊t / h⌋₊ = n` on `[n * h, (n + 1) * h)`.
-* `TauCeti.natFloor_natCast_mul_add_div`: `⌊(n * h + b) / h⌋₊ = n` for `0 ≤ b < h`.
 -/
 
 public section
@@ -58,14 +57,5 @@ theorem floor_div_eq_of_mem_Ico {K : Type*} [DivisionSemiring K] [LinearOrder K]
   have h2 : t / h < (n : K) + 1 :=
     (div_lt_iff₀ hh).mpr (by simpa only [Nat.cast_add, Nat.cast_one] using ht.2)
   exact Nat.floor_eq_on_Ico n (t / h) ⟨h1, h2⟩
-
-/-- A point `n * h + b` with `0 ≤ b < h` lies in the cell `[n * h, (n + 1) * h)`, so
-`⌊(n * h + b) / h⌋₊ = n`. -/
-theorem natFloor_natCast_mul_add_div {K : Type*} [DivisionSemiring K] [LinearOrder K]
-    [IsStrictOrderedRing K] [FloorSemiring K] {h b : K} (hb₀ : 0 ≤ b) (hb : b < h) (n : ℕ) :
-    ⌊((n : K) * h + b) / h⌋₊ = n :=
-  floor_div_eq_of_mem_Ico (hb₀.trans_lt hb) ⟨le_add_of_nonneg_right hb₀, by
-    rw [Nat.cast_succ, add_one_mul]
-    exact add_lt_add_right hb _⟩
 
 end TauCeti
