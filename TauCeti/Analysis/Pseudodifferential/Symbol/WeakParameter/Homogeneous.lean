@@ -30,6 +30,10 @@ and the integral of an expansion into quasi-homogeneous terms is a classical sym
 (`TauCeti.WeakParameterSymbol.classicalBalakrishnanIntegral`): this is how the symbols of the
 negative powers of elliptic operators acquire their classical expansions.
 
+This is the weakly parametric counterpart of the quasi-homogeneity of strongly parameter-dependent
+symbols, `TauCeti.ParameterSymbol.IsQuasiHomogeneousAbove`
+(`TauCeti/Analysis/Pseudodifferential/Symbol/Parameter/Homogeneous.lean`), whose API it follows.
+
 ## Main declarations
 
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove a μ ρ`:

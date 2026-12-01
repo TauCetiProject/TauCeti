@@ -110,8 +110,9 @@ parametric calculus.
   symbol (`TauCeti.WeakParameterSymbol.coefficient_principal_classicalBalakrishnanIntegral`,
   `TauCeti.WeakParameterSymbol.coefficient_principal_classicalBalakrishnanIntegral_eq_rpow`).
 * `TauCeti.WeakParameterSymbol.exists_classicalSymbol_balakrishnanIntegral_normalizedResolvent`:
-  the negative power `p ^ (-σ)` of a parameter-elliptic symbol homogeneous at large frequencies is
-  classical.
+  for `0 < σ < 1`, the Balakrishnan integral of the normalized resolvent of a parameter-elliptic
+  symbol homogeneous at large frequencies is classical of order `-d σ`, with principal symbol
+  `p ^ (-σ)` where `p` is strictly positive.
 
 ## Implementation notes
 
@@ -811,31 +812,7 @@ theorem IsDecayingAsymptoticSum.isAsymptoticSum_balakrishnanIntegral (hms : Anti
   exact ⟨balakrishnanIntegral hR hσ0 hσ1 hc,
     coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 _ _ _ hc hbc⟩
 
-/-- The orders `m - j` of the terms of an expansion decrease. -/
-private theorem antitone_sub_natCast (m : ℝ) : Antitone fun j : ℕ ↦ m - j :=
-  fun _ _ h ↦ sub_le_sub_left (Nat.cast_le.2 h) m
-
 variable {b : WeakParameterSymbol n R V W d m} {bs : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
-
-/-- The Balakrishnan integral of a term `bⱼ`, quasi-homogeneous of degree `m - j` above `ρ`, is
-homogeneous of degree `m - d σ - j` above `ρ` as a symbol of that order. -/
-private theorem isHomogeneousAbove_inclusion_balakrishnanIntegral {j : ℕ}
-    {c : WeakParameterSymbol n R V W d (m - j)} (hc : c.HasParameterDecay) {ρ : ℝ}
-    (hρ : c.IsQuasiHomogeneousAbove (m - j) ρ) :
-    (Symbol.inclusion (le_of_eq (by ring)) (balakrishnanIntegral hR hσ0 hσ1 hc) :
-      Symbol n V W (m - d * σ - j)).IsHomogeneousAbove (m - d * σ - j) ρ := by
-  refine Symbol.isHomogeneousAbove_iff.2 fun x ξ hξ t ht ↦ ?_
-  rw [Symbol.coefficient_inclusion, show m - d * σ - j = m - j - d * σ by ring]
-  exact Symbol.isHomogeneousAbove_iff.1
-    (hρ.isHomogeneousAbove_balakrishnanIntegral hR hσ0 hσ1 hc) x ξ hξ t ht
-
-/-- The Balakrishnan integral of a term `bⱼ` of a quasi-homogeneous expansion, of order
-`m - d σ - j`, as a classical symbol with a single homogeneous term. -/
-private def termClassical {j : ℕ} (c : WeakParameterSymbol n R V W d (m - j))
-    (hc : c.HasParameterDecay) (hρ : ∃ ρ, c.IsQuasiHomogeneousAbove (m - j) ρ) :
-    ClassicalSymbol n V W (m - d * σ - j) :=
-  ClassicalSymbol.ofIsHomogeneousAbove _
-    (hρ.imp fun _ hρ ↦ isHomogeneousAbove_inclusion_balakrishnanIntegral hR hσ0 hσ1 hc hρ)
 
 /-- **The Balakrishnan integral of a quasi-homogeneous expansion is classical.** Let `b` be a
 weakly parameter-dependent symbol of frequency order `m` and anisotropy `d` with an asymptotic
@@ -857,14 +834,17 @@ def classicalBalakrishnanIntegral (b : WeakParameterSymbol n R V W d m)
     ClassicalSymbol n V W (m - d * σ) :=
   ClassicalSymbol.ofIsAsymptoticSum (b := Symbol.inclusion (by simp)
       (balakrishnanIntegral hR hσ0 hσ1 hb.hasParameterDecay))
-    (fun j ↦ termClassical hR hσ0 hσ1 (bs j)
-      (hb.hasParameterDecay_term (antitone_sub_natCast m j.le_succ)) (hbs j))
+    (fun j ↦ ClassicalSymbol.ofIsHomogeneousAbove (Symbol.inclusion (le_of_eq (by ring))
+      (balakrishnanIntegral hR hσ0 hσ1
+        (hb.hasParameterDecay_term (antitone_sub_natCast m j.le_succ))))
+      ((hbs j).imp fun _ hρ ↦
+        (hρ.isHomogeneousAbove_balakrishnanIntegral hR hσ0 hσ1 _).inclusion_of_eq _ (by ring)))
     (Symbol.isAsymptoticSum_iff.2 fun N ↦ by
       obtain ⟨c, hc⟩ := Symbol.isAsymptoticSum_iff.1
         (hb.isAsymptoticSum_balakrishnanIntegral hR hσ0 hσ1 (antitone_sub_natCast m)) N
       exact ⟨Symbol.inclusion (le_of_eq (by ring)) c, by
-        simpa only [termClassical, ClassicalSymbol.toSymbol_ofIsHomogeneousAbove,
-          Symbol.coefficient_inclusion] using hc⟩)
+        simpa only [ClassicalSymbol.toSymbol_ofIsHomogeneousAbove, Symbol.coefficient_inclusion]
+          using hc⟩)
 
 variable (hbs : ∀ j, ∃ ρ, (bs j).IsQuasiHomogeneousAbove (m - j) ρ)
   (hb : IsDecayingAsymptoticSum (ms := fun j : ℕ ↦ m - j) (inclusion (by simp) le_rfl b) bs)
@@ -886,18 +866,10 @@ theorem coefficient_term_classicalBalakrishnanIntegral (j : ℕ) (hj : (bs j).Ha
     (hξ : ρ ≤ ‖ξ‖) (hξ0 : ξ ≠ 0) :
     ((classicalBalakrishnanIntegral hR hσ0 hσ1 b bs hbs hb).term j).coefficient (x, ξ) =
       (balakrishnanIntegral hR hσ0 hσ1 hj).coefficient (x, ξ) := by
-  -- Only the integral of `bⱼ` contributes: the integrals of the `bₖ`, `k < j`, have a single
-  -- homogeneous term.
-  rw [classicalBalakrishnanIntegral, ClassicalSymbol.coefficient_term_ofIsAsymptoticSum,
-    Finset.sum_range_succ, Finset.sum_eq_zero fun k hk ↦ ?_, zero_add, Nat.sub_self,
-    ← ClassicalSymbol.coefficient_principal, termClassical,
-    ClassicalSymbol.coefficient_principal_of_isHomogeneousAbove _
-      (by rw [ClassicalSymbol.toSymbol_ofIsHomogeneousAbove]
-          exact isHomogeneousAbove_inclusion_balakrishnanIntegral hR hσ0 hσ1 hj hρ) hξ hξ0,
-    ClassicalSymbol.toSymbol_ofIsHomogeneousAbove, Symbol.coefficient_inclusion]
-  rw [show j - k = j - k - 1 + 1 by have := Finset.mem_range.1 hk; omega, termClassical,
-    ClassicalSymbol.term_ofIsHomogeneousAbove_succ, HomogeneousSymbol.coefficient_zero,
-    Pi.zero_apply]
+  rw [classicalBalakrishnanIntegral,
+    ClassicalSymbol.coefficient_term_ofIsAsymptoticSum_ofIsHomogeneousAbove _ _ j
+      ((hρ.isHomogeneousAbove_balakrishnanIntegral hR hσ0 hσ1 hj).inclusion_of_eq _ (by ring)) hξ
+      hξ0, Symbol.coefficient_inclusion]
 
 /-- The principal symbol of the Balakrishnan integral of an expansion `b ∼ ∑ⱼ bⱼ` is the
 Balakrishnan integral of the leading term `b₀` at every nonzero frequency of norm at least a radius
@@ -939,7 +911,8 @@ theorem coefficient_principal_classicalBalakrishnanIntegral_eq_rpow
   rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb h₀ hρ hξ hξ0]
   exact coefficient_balakrishnanIntegral_eq_rpow hR hσ0 hσ1 h₀ hA hbA
 
-/-- **Negative powers of a symbol homogeneous at large frequencies are classical.** Let `p` be a
+/-- **The Balakrishnan integral of the normalized resolvent of a symbol homogeneous at large
+frequencies is classical.** Let `p` be a
 symbol of order `d` with values in the operators on a complex Hilbert space, parameter-elliptic on
 a set of reciprocal parameters containing the open negative real axis, and homogeneous of degree
 `d` above the radius `ρ`. For `0 < σ < 1`, the Balakrishnan integral of its normalized resolvent

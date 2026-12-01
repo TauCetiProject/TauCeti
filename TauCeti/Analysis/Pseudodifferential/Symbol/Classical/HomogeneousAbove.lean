@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.AsymptoticSum
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
 
 /-!
@@ -16,7 +17,10 @@ classical symbol with a single homogeneous term (`TauCeti.ClassicalSymbol.ofIsHo
 Its principal symbol is the homogeneous extension of the values of `a` on a sphere `‖ξ‖ = R'` with
 `R' ≥ R`. More generally, the principal symbol of every classical symbol whose full symbol is
 homogeneous above the radius `R` agrees with the full symbol at the nonzero frequencies of norm at
-least `R` (`TauCeti.ClassicalSymbol.coefficient_principal_of_isHomogeneousAbove`).
+least `R` (`TauCeti.ClassicalSymbol.coefficient_principal_of_isHomogeneousAbove`). The
+homogeneous term of degree `m - j` of an asymptotic sum of such symbols `aₖ` of orders `m - k` is
+`aⱼ` at large frequencies
+(`TauCeti.ClassicalSymbol.coefficient_term_ofIsAsymptoticSum_ofIsHomogeneousAbove`).
 
 Symbols of this kind arise from constructions that commute with the dilations of the frequency
 only away from the origin, where smoothness has to be restored by a cutoff, for instance the
@@ -100,6 +104,28 @@ theorem toSymbol_ofIsHomogeneousAbove : (ofIsHomogeneousAbove a ha).toSymbol = a
 @[simp]
 theorem term_ofIsHomogeneousAbove_succ (j : ℕ) : (ofIsHomogeneousAbove a ha).term (j + 1) = 0 :=
   term_ofEqHomogeneous_succ _ _ _ j
+
+/-- **The terms of an asymptotic sum of symbols homogeneous at large frequencies.** Let `b` be an
+asymptotic sum of symbols `aₖ` of orders `m - k`, each homogeneous of degree `m - k` above some
+radius and so classical with a single homogeneous term. The homogeneous term of degree `m - j` of
+the classical symbol `b` is `aⱼ` at every nonzero frequency of norm at least a radius above which
+`aⱼ` is homogeneous. -/
+theorem coefficient_term_ofIsAsymptoticSum_ofIsHomogeneousAbove {b : Symbol n V W m}
+    {as : ∀ k : ℕ, Symbol n V W (m - k)} (has : ∀ k, ∃ R, (as k).IsHomogeneousAbove (m - k) R)
+    (hb : (Symbol.inclusion (by simp) b : Symbol n V W (m - ((0 : ℕ) : ℝ))).IsAsymptoticSum
+      fun k ↦ (ofIsHomogeneousAbove (as k) (has k)).toSymbol)
+    (j : ℕ) (hR : (as j).IsHomogeneousAbove (m - j) R) {x ξ : CoordinateSpace n} (hξ : R ≤ ‖ξ‖)
+    (hξ0 : ξ ≠ 0) :
+    ((ofIsAsymptoticSum (fun k ↦ ofIsHomogeneousAbove (as k) (has k)) hb).term j).coefficient
+      (x, ξ) = (as j).coefficient (x, ξ) := by
+  -- Only `aⱼ` contributes: the `aₖ`, `k < j`, have a single homogeneous term.
+  rw [coefficient_term_ofIsAsymptoticSum, Finset.sum_range_succ, Finset.sum_eq_zero, zero_add,
+    Nat.sub_self, ← coefficient_principal]
+  · rw [coefficient_principal_of_isHomogeneousAbove _
+      (by rwa [toSymbol_ofIsHomogeneousAbove]) hξ hξ0, toSymbol_ofIsHomogeneousAbove]
+  · intro k hk
+    rw [show j - k = j - k - 1 + 1 by have := Finset.mem_range.1 hk; omega,
+      term_ofIsHomogeneousAbove_succ, HomogeneousSymbol.coefficient_zero, Pi.zero_apply]
 
 end ClassicalSymbol
 
