@@ -17,9 +17,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Trivial.Dual
 /-!
 # Index of the Cauchy–Riemann operator on complex functions
 
-On a closed connected Riemann surface, the kernel of `∂bar` on complex functions is the constants
-and its cokernel identifies with the antiholomorphic `(0,1)`-forms. The analytic genus equals the
-topological genus, so the real index is `2 - 2g = χ`.
+On a closed connected Riemann surface, the kernel of `∂bar` on complex functions has the real
+dimension `2` of the constants, and its cokernel has the real dimension of the antiholomorphic
+`(0,1)`-forms. The analytic genus equals the topological genus, so the real index is `2 - 2g = χ`.
 -/
 
 public noncomputable section
@@ -40,7 +40,7 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(
   (A : FiniteBundleAtlas ℂ X F (Trivial X F))
 
 /-- The kernel of the Sobolev realization of `∂bar` on `F`-valued functions on a closed connected
-Riemann surface is the constants, of real dimension `finrank ℝ F`. -/
+Riemann surface has real dimension `finrank ℝ F`. -/
 theorem finrank_ker_sobolevL_dbarFunction (hp : 1 < p) :
     finrank ℝ (((ofComplexManifold ℂ X).isRealCauchyRiemannOperator_dbarFunction.sobolevL A
       ((ofComplexManifold ℂ X).contMDiffCovariantDerivativeOn_dbarFunction le_rfl) volume p).ker) =

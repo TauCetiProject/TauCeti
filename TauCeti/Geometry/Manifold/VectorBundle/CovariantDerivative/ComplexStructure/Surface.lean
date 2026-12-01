@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace

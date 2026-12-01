@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex
@@ -100,12 +100,12 @@ private theorem finrank_quotient_range_sobolevL_dbarFunction_eq_trivialModel
   have hDs := j.contMDiffCovariantDerivativeOn_dbarFunction (F := F) le_rfl
   have hInner (x : X) (u v : F) : gV.inner x u v = ⟪u, v⟫ :=
     Trivial.contMDiffRiemannianMetric_inner_apply 𝓘(ℝ, ℂ) ∞ X F x u v
+  -- `gV` installs the fibre inner product of `F` itself, so the compatibility of the flat
+  -- connection with the inner product of `F` transfers along `hInner`.
   have hcov := (gV.isMetricCompatible_iff_inner (by simp) (CovariantDerivative.trivial F)).2
-    (by
-      intro x Y σ τ _ hσ hτ
-      simpa only [hInner, trivial_apply] using mvfderiv_inner_apply (𝕜 := ℝ)
-        (Trivial.mdifferentiableAt_section_iff.1 hσ) (Trivial.mdifferentiableAt_section_iff.1 hτ)
-        (Y x))
+    fun x Y σ τ hY hσ hτ ↦ by
+      simpa only [hInner] using (isMetricCompatible_iff.1
+        (CovariantDerivative.isMetricCompatible_trivial (I := 𝓘(ℝ, ℂ)) (F := F))) hY hσ hτ
   have hI' (x : X) (u v : F) : gV.inner x (Complex.I • u) (Complex.I • v) = gV.inner x u v := by
     rw [hInner, hInner, real_inner_smul_smul, Complex.norm_I, one_pow, one_mul]
   exact hD.finrank_quotient_range_sobolevL_eq_finrank_of_difference_eq_zero A hDs

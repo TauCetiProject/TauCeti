@@ -82,12 +82,12 @@ private theorem hom_trivial_apply_almostComplex {x : M}
     smul_apply, smul_sub]
 
 include hdim hJ hη01 in
-/-- A smooth complex-valued `(0,1)`-form on a Hermitian surface lies in the pointwise kernel
-of the adjoint of `∂bar` exactly where the form is closed. -/
-theorem formalAdjoint_dbarFunction_eq_zero_iff_mextDeriv_eq_zero
-    (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℂ))
-      ∞ (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℂ) (E := fun z ↦ TangentSpace I z →L[ℝ] ℂ)
-        y (η y))) (x : M) :
+/-- A complex-valued `(0,1)`-form on a Hermitian surface, differentiable at `x`, lies in the
+kernel of the adjoint of `∂bar` at `x` exactly when it is closed at `x`. -/
+theorem formalAdjoint_dbarFunction_eq_zero_iff_mextDeriv_eq_zero {x : M}
+    (hη : MDifferentiableAt I (I.prod 𝓘(ℝ, E →L[ℝ] ℂ))
+      (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℂ) (E := fun z ↦ TangentSpace I z →L[ℝ] ℂ)
+        y (η y)) x) :
     (j.isRealCauchyRiemannOperator_dbarFunction (F := ℂ)).formalAdjoint
         (V := Trivial M ℂ) (trivial ℂ) η x = 0 ↔
       mextDeriv (fun y ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I y) ℂ
@@ -104,7 +104,7 @@ theorem formalAdjoint_dbarFunction_eq_zero_iff_mextDeriv_eq_zero
     have hzero : (⟨2 * (0 : Fin 1).val, by decide⟩ : Fin (2 * 1)) = 0 := by decide
     simpa only [almostComplexStructureAt_apply, hfirst, hzero] using hb 0
   let B := cov.hom (trivial ℂ) η x
-  have hB := j.hom_trivial_apply_almostComplex hdim hJ hη01 ((hη x).mdifferentiableAt (by simp))
+  have hB := j.hom_trivial_apply_almostComplex hdim hJ hη01 hη
   have hb01 : B (b 0) (b 1) = -Complex.I • B (b 0) (b 0) :=
     (congrArg (B (b 0)) hb1).trans (hB _ _)
   have hb11 : B (b 1) (b 1) = -Complex.I • B (b 1) (b 0) :=
@@ -112,8 +112,7 @@ theorem formalAdjoint_dbarFunction_eq_zero_iff_mextDeriv_eq_zero
   have ht : cov.torsion x = 0 := by
     rw [show cov.torsion = 0 from hLC.torsion, Pi.zero_apply]
   rw [j.formalAdjoint_dbarFunction, CovariantDerivative.formalAdjoint_eq_sum _ _ _ _ b,
-    Fin.sum_univ_two, neg_eq_zero, cov.mextDeriv_ofSubsingleton_eq_zero_iff ht
-      ((hη x).mdifferentiableAt (by simp))]
+    Fin.sum_univ_two, neg_eq_zero, cov.mextDeriv_ofSubsingleton_eq_zero_iff ht hη]
   -- The trace and closedness formulas now use the same bilinear map, abbreviated by `B`.
   change B (b 0) (b 0) + B (b 1) (b 1) = 0 ↔ ∀ u v, B u v = B v u
   have hcross : B (b 0) (b 0) + B (b 1) (b 1) = 0 ↔ B (b 0) (b 1) = B (b 1) (b 0) := by
@@ -164,12 +163,13 @@ theorem kerFormalAdjoint_dbarFunction_eq_antiholomorphicZeroOneForms
     refine (mem_antiholomorphicZeroOneForms_iff_closed hη01).2
       ⟨isSmoothForm_ofSubsingleton_iff.2 (hs.of_le (by simp)), funext fun x ↦ ?_⟩
     exact (j.formalAdjoint_dbarFunction_eq_zero_iff_mextDeriv_eq_zero
-      Complex.finrank_real_complex hJ hη01 hs x).1 (hzero x)
+      Complex.finrank_real_complex hJ hη01 ((hs x).mdifferentiableAt (by simp))).1 (hzero x)
   · intro hη
     have hs := contMDiff_of_mem_antiholomorphicZeroOneForms (n := ∞) hη
     have hη01 := isZeroOneForm_of_mem_antiholomorphicZeroOneForms hη
     have hclosed := ((mem_antiholomorphicZeroOneForms_iff_closed hη01).1 hη).2
     exact ⟨hs, hη01, fun x ↦ (j.formalAdjoint_dbarFunction_eq_zero_iff_mextDeriv_eq_zero
-      Complex.finrank_real_complex hJ hη01 hs x).2 (congrFun hclosed x)⟩
+      Complex.finrank_real_complex hJ hη01 ((hs x).mdifferentiableAt (by simp))).2
+        (congrFun hclosed x)⟩
 
 end TauCeti.RiemannSurface

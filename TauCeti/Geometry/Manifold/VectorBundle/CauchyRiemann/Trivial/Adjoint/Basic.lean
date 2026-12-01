@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.Difference
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -46,19 +46,27 @@ theorem dbarFunction_difference_trivial_eq_zero {F : Type*} [NormedAddCommGroup 
   rw [hD.difference_apply hCov hσ, j.dbarFunction_eq_zeroOnePart_trivial]
   simp [cov]
 
+section FormalAdjoint
+
 variable [FiniteDimensional ℝ E]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℝ F]
 
-/-- With the flat connection on a trivial bundle, the formal adjoint of `∂bar` equals the
-negative metric trace of the induced covariant derivative of the one-form. -/
+-- The real inner product on `F` is the one induced by its Hermitian inner product.
+attribute [local instance] InnerProductSpace.complexToReal
+
+/-- With the flat connection on a trivial bundle with Hermitian fibre `F`, the formal adjoint of
+`∂bar` equals the negative metric trace of the induced covariant derivative of the one-form. -/
 theorem formalAdjoint_dbarFunction (j : SmoothAlmostComplexStructure I M)
-    (η : Π x : M, TangentSpace I x →L[ℝ] ℂ) (x : M) :
-    (j.isRealCauchyRiemannOperator_dbarFunction (F := ℂ)).formalAdjoint
-        (V := Trivial M ℂ) (trivial ℂ) η x =
-      (trivial ℂ).formalAdjoint (leviCivitaConnection I M) η x :=
-  have hD := j.isRealCauchyRiemannOperator_dbarFunction (F := ℂ)
+    (η : Π x : M, TangentSpace I x →L[ℝ] F) (x : M) :
+    (j.isRealCauchyRiemannOperator_dbarFunction (F := F)).formalAdjoint
+        (V := Trivial M F) (trivial F) η x =
+      (trivial F).formalAdjoint (leviCivitaConnection I M) η x :=
+  have hD := j.isRealCauchyRiemannOperator_dbarFunction (F := F)
   hD.formalAdjoint_eq_covariantDerivative_formalAdjoint_of_difference_eq_zero _ η x
-    (j.dbarFunction_difference_trivial_eq_zero (F := ℂ) x)
+    (j.dbarFunction_difference_trivial_eq_zero (F := F) x)
+
+end FormalAdjoint
 
 end TauCeti.SmoothAlmostComplexStructure
