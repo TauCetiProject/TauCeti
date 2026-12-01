@@ -133,10 +133,11 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range_of_sub
     haveI := h₁.isManifold_levelSubMulAction hreg₂ hn₂
     ∀ (hπ₁ : Manifold.IsSubmersion 𝓘(ℝ, Fin n₁ → ℝ) IQ₁ ∞ π₁),
       -- `c` is a regular value of `μ`, as `0` is one of `μ'`, which has the same differential.
-      haveI hreg : ∀ x, μ x = c → Surjective (hμ.differential x) := fun x hx ↦ by
-        rw [← congrFun (hμ'.differential_eq_differential hμ.toIsMomentMap) x]
-        exact hμ'.forall_differential_surjective_of_isSubmersion_of_ker_le_range hι hsmul hdp hker
-          hreg₁ hn₁ h₁ hreg₂ hμ₁ hπ₁ x (by rw [hμ'c, hx, sub_self])
+      haveI hreg : ∀ x, μ x = c → Surjective (hμ.differential x) :=
+        hμ.forall_differential_surjective_of_forall_eq_iff hμ'.toIsMomentMap
+          (fun x ↦ by rw [hμ'c, sub_eq_zero])
+          (hμ'.forall_differential_surjective_of_isSubmersion_of_ker_le_range hι hsmul hdp hker
+            hreg₁ hn₁ h₁ hreg₂ hμ₁ hπ₁)
       letI := hμ.levelSubMulActionChartedSpace c hreg hn
       haveI := hμ.isManifold_levelSubMulAction hreg hn
       ∀ (hπ₂ : Manifold.IsSubmersion 𝓘(ℝ, Fin n₂ → ℝ) IQ₂ ∞ π₂)
@@ -163,9 +164,8 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range_of_sub
   -- `0` is a regular value of `μ'`, by reduction in stages at zero, so `c` is one of `μ`.
   have hreg' := hμ'.forall_differential_surjective_of_isSubmersion_of_ker_le_range hι hsmul hdp
     hker hreg₁ hn₁ h₁ hreg₂ hμ₁ hπ₁
-  have hreg : ∀ x, μ x = c → Surjective (hμ.differential x) := fun x hx ↦ by
-    rw [← congrFun (hμ'.differential_eq_differential hμ.toIsMomentMap) x]
-    exact hreg' x (by rw [hμ'c, hx, sub_self])
+  have hlevel : ∀ x, μ x = c ↔ μ' x = 0 := fun x ↦ by rw [hμ'c, sub_eq_zero]
+  have hreg := hμ.forall_differential_surjective_of_forall_eq_iff hμ'.toIsMomentMap hlevel hreg'
   let := hμ.levelSubMulActionChartedSpace c hreg hn
   have := hμ.isManifold_levelSubMulAction hreg hn
   let := hμ'.levelSubMulActionChartedSpace 0 hreg' hn
@@ -173,7 +173,6 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range_of_sub
   intro hπ₂ hπ hη₁ hη₂ hη
   -- The identity of `M` restricts to a diffeomorphism `φ : μ'⁻¹(0) → μ⁻¹(c)`, and `π ∘ φ` is a
   -- presentation of the direct reduction of `μ'` at `0`.
-  have hlevel : ∀ x, μ x = c ↔ μ' x = 0 := fun x ↦ by rw [hμ'c, sub_eq_zero]
   let φ := hμ'.levelDiffeomorph hμ hreg' hn hreg hn (Diffeomorph.refl I' M ∞) hlevel
   have hφ (z : hμ'.levelSubMulAction 0) : (φ z : M) = z :=
     (hμ'.coe_levelDiffeomorph_apply hμ hreg' hn hreg hn _ _ z).trans (by simp)
