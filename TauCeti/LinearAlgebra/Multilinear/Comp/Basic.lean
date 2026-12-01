@@ -22,7 +22,7 @@ Given a chain of bilinear maps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)` ove
   `MultilinearMap.constOfIsEmpty` and `MultilinearMap.uncurryRight`.
 * `TauCeti.MultilinearMap.compUpTo_zero`, `TauCeti.MultilinearMap.compUpTo_succ`: evaluation at
   length `0` and length `j + 1`.
-* `TauCeti.MultilinearMap.compUpTo_nat`: agreement with `TauCeti.LinearMap.compUpTo` on the
+* `TauCeti.MultilinearMap.compUpTo_nat`: agreement with `LinearMap.compUpTo` on the
   restriction of an `ℕ`-indexed sequence.
 * `TauCeti.MultilinearMap.compUpTo_comp`: precomposition with a family of linear maps `t i`.
 * `TauCeti.MultilinearMap.compUpTo_intertwine`: stagewise equivariance along intertwining maps
@@ -73,14 +73,14 @@ theorem compUpTo_succ (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (
     LinearMap.flip_apply, LinearMap.comp_apply, LinearMap.llcomp_apply', Fin.init_def]
 
 /-- On the restriction of a sequence `f : ∀ i : ℕ, S i` to `Fin j`, `compUpTo` agrees with
-`TauCeti.LinearMap.compUpTo`. -/
+`LinearMap.compUpTo`. -/
 @[simp]
 theorem compUpTo_nat (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (f : ∀ i : ℕ, S i) (j : ℕ) :
-    compUpTo b j (fun i : Fin j ↦ f i) = TauCeti.LinearMap.compUpTo (fun i ↦ b i (f i)) j := by
+    compUpTo b j (fun i : Fin j ↦ f i) = LinearMap.compUpTo (fun i ↦ b i (f i)) j := by
   induction j with
-  | zero => rw [compUpTo_zero, TauCeti.LinearMap.compUpTo_zero]
+  | zero => rw [compUpTo_zero, LinearMap.compUpTo_zero]
   | succ j ih =>
-    simp only [compUpTo_succ, TauCeti.LinearMap.compUpTo_succ, Fin.val_last, Fin.val_castSucc, ← ih]
+    simp only [compUpTo_succ, LinearMap.compUpTo_succ, Fin.val_last, Fin.val_castSucc, ← ih]
 
 /-- Precomposing `compUpTo` with a family of linear maps `t i : S i →ₗ[R] S' i`. -/
 theorem compUpTo_comp (b : ∀ j : ℕ, S' j →ₗ[R] M j →ₗ[R] M (j + 1))

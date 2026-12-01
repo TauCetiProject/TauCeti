@@ -101,11 +101,11 @@ theorem lift_tprod (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x :
   simp only [lift, liftₗ, LinearMap.flip_apply, PiTensorProduct.lift.tprod]
 
 /-- On the pure tensor of a sequence `f : ∀ i : ℕ, S i`, `lift b x j` evaluates
-`TauCeti.LinearMap.compUpTo (fun i ↦ b i (f i)) j x`. -/
+`LinearMap.compUpTo (fun i ↦ b i (f i)) j x`. -/
 theorem lift_tprod_nat (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (f : ∀ i : ℕ, S i) (x : M 0)
     (j : ℕ) :
     lift b x j (PiTensorProduct.tprod R (fun i : Fin j ↦ f i)) =
-      TauCeti.LinearMap.compUpTo (fun i ↦ b i (f i)) j x := by
+      LinearMap.compUpTo (fun i ↦ b i (f i)) j x := by
   rw [lift_tprod, TauCeti.MultilinearMap.compUpTo_nat]
 
 /-- On the empty tensor product `⨂[R] i : Fin 0, S i` (length zero), `lift b x 0` scales `x` by
@@ -302,7 +302,7 @@ composite of the `p` double steps `liftInPairs b i (τ i)`. -/
 theorem lift_ofPairs (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) (x : M 0) :
     lift b x (2 * p) (TauCeti.PiTensorProduct.ofPairs R τ p) =
-      TauCeti.LinearMap.compUpTo (M := fun i ↦ M (2 * i))
+      LinearMap.compUpTo (M := fun i ↦ M (2 * i))
         (fun i ↦ liftInPairs b i (τ i)) p x := by
   rw [TauCeti.PiTensorProduct.ofPairs_eq_ofPairsMap, lift_ofPairsMap_apply, lift_tprod_nat]
 
@@ -310,9 +310,9 @@ theorem lift_ofPairs (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
 the same value at `x` as composing the single steps `b j (f j)` for `j < 2 * p`. -/
 theorem compUpTo_liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     (f : ∀ j : ℕ, S j) (p : ℕ) (x : M 0) :
-    TauCeti.LinearMap.compUpTo (M := fun i ↦ M (2 * i))
+    LinearMap.compUpTo (M := fun i ↦ M (2 * i))
         (fun i ↦ liftInPairs b i (f (2 * i) ⊗ₜ[R] f (2 * i + 1))) p x =
-      TauCeti.LinearMap.compUpTo (fun j ↦ b j (f j)) (2 * p) x := by
+      LinearMap.compUpTo (fun j ↦ b j (f j)) (2 * p) x := by
   simpa only [TauCeti.PiTensorProduct.ofPairs_tmul, lift_tprod_nat] using
     (lift_ofPairs b (fun i ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) p x).symm
 
