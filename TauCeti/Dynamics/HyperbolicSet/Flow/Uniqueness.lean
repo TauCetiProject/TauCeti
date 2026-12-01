@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HyperbolicSet.Flow.TimeChange
+public import TauCeti.Dynamics.HyperbolicSet.Flow.Basic
 import TauCeti.Dynamics.Flow.Diffeomorph
+import TauCeti.Dynamics.HyperbolicSet.Flow.TimeChange
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 /-!
