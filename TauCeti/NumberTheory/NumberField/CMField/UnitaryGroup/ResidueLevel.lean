@@ -135,6 +135,25 @@ theorem residuePi_apply {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
     residuePi E ι w g i = residueProj E ι (w i) g :=
   (rfl)
 
+/-- The integral split embedding reduces to a single component among distinct, nonconjugate
+selected places. -/
+theorem residuePi_ofSplitPlace {σ : Type*} [DecidableEq σ]
+    {w : σ → HeightOneSpectrum (𝓞 E)} (j : σ)
+    (hw : ∀ i, i ≠ j → w i ≠ w j) (hconj : ∀ i, (w j).conjPlace ≠ w i)
+    (g : GL ι ((w j).adicCompletionIntegers E)) :
+    residuePi E ι w (ofSplitPlace E ι (w j) (hconj j) g) =
+      Pi.mulSingle j (GeneralLinearGroup.map (residue _) g) := by
+  ext i : 1
+  rcases eq_or_ne i j with rfl | hi
+  · rw [Pi.mulSingle_eq_same, residuePi_apply, residueProj_apply]
+    congr 1
+    rw [integralProj_eq_iff, coe_ofSplitPlace_integral, proj_ofSplitPlace_self]
+  · rw [Pi.mulSingle_eq_of_ne hi, residuePi_apply, residueProj_apply]
+    have hp : integralProj E ι (w i) (ofSplitPlace E ι (w j) (hconj j) g) = 1 := by
+      rw [integralProj_eq_iff, coe_ofSplitPlace_integral,
+        proj_ofSplitPlace_of_ne _ (hw i hi) (hconj i).symm, map_one]
+    rw [hp, map_one]
+
 /-! ### Surjectivity of the reduction at split places -/
 
 /-- **The reduction at places pairwise distinct and non-conjugate is surjective**, already on the
@@ -210,6 +229,12 @@ variable (E ι w) in
 @[simp]
 theorem residueLevel_top : residueLevel E ι w ⊤ = integralAdelicUnitaryGroup E ι := by
   rw [residueLevel, Subgroup.comap_top, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
+
+/-- The bottom residue level is the simultaneous reduction kernel, embedded into the finite
+adelic unitary group. -/
+theorem residueLevel_bot_eq_map_ker :
+    residueLevel E ι w ⊥ = (residuePi E ι w).ker.map (integralAdelicUnitaryGroup E ι).subtype := by
+  rw [residueLevel, MonoidHom.comap_bot]
 
 /-- **`K_H` contains the elements of `K₀` trivial at every `wᵢ`.** -/
 theorem inf_supportedOn_compl_le_residueLevel :

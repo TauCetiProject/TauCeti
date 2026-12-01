@@ -232,6 +232,21 @@ namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
 
+variable (E ι) in
+/-- Embed `GL_n(𝒪_w)` into the integral adelic unitary group at the split pair `w, conj w`. -/
+def ofSplitPlace (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    GL ι (w.adicCompletionIntegers E) →* integralAdelicUnitaryGroup E ι :=
+  ((finiteAdelicUnitaryGroup.ofSplitPlace E ι w hw).comp
+    (GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype)).codRestrict _ fun g ↦
+      (ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 ⟨g, rfl⟩
+
+/-- The integral split embedding is the finite adelic split embedding after extending scalars. -/
+@[simp] theorem coe_ofSplitPlace_integral (w : HeightOneSpectrum (𝓞 E))
+    (hw : w.conjPlace ≠ w) (g : GL ι (w.adicCompletionIntegers E)) :
+    (ofSplitPlace E ι w hw g : finiteAdelicUnitaryGroup E ι) =
+      finiteAdelicUnitaryGroup.ofSplitPlace E ι w hw
+        (GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype g) := (rfl)
+
 /-- **Prescribing integral components at places pairwise distinct and non-conjugate.** For any
 family `w` of finite places with `wᵢ ≠ wⱼ` for `i ≠ j` and `conj wᵢ ≠ wⱼ` for all `i, j` (so
 every `wᵢ` is split), every family of local integral matrices `kᵢ ∈ GL_n(𝒪_{wᵢ})` lifts to an
