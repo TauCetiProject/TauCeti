@@ -40,8 +40,8 @@ commutative, `C = H`. When `H` is primitive and does not act freely, `C` is triv
   any permutation group is the set of points with the same stabilizer as `a`.
 * `Subgroup.orbit_centralizer_eq_fixedPoints_stabilizer`: for a transitive group and a finite
   stabilizer of `a`, that orbit is the set of fixed points of the stabilizer.
-* `Subgroup.centralizer_eq_bot_iff_normalizer_stabilizer_eq`: the centralizer of a transitive group
-  is trivial exactly when a point stabilizer is its own normalizer.
+* `Subgroup.centralizer_eq_bot_iff_normalizer_stabilizer_eq_self`: the centralizer of a transitive
+  group is trivial exactly when a point stabilizer is its own normalizer.
 * `Subgroup.isPretransitive_centralizer_of_isCancelSMul`,
   `Subgroup.isPretransitive_centralizer_iff_isCancelSMul`: the centralizer of a group acting freely
   is transitive, and the centralizer is transitive exactly when the group acts freely.
@@ -49,8 +49,8 @@ commutative, `C = H`. When `H` is primitive and does not act freely, `C` is triv
   centralizer.
 * `Subgroup.regularMulEquivCentralizer_apply_smul`: for a regular group `H`, the element `h` goes to
   the permutation `k • a ↦ (k * h⁻¹) • a`.
-* `Subgroup.centralizer_eq_of_isPretransitive_of_isMulCommutative`: a transitive commutative group
-  is its own centralizer.
+* `Subgroup.centralizer_eq_self_of_isPretransitive_of_isMulCommutative`: a transitive commutative
+  group is its own centralizer.
 * `Subgroup.centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul`: a primitive group that does
   not act freely has trivial centralizer.
 
@@ -236,7 +236,7 @@ theorem orbit_centralizer_eq_fixedPoints_stabilizer (a : Ω) [Finite (stabilizer
 
 /-- The centralizer of a transitive permutation group is trivial exactly when a point stabilizer is
 self-normalizing. -/
-theorem centralizer_eq_bot_iff_normalizer_stabilizer_eq (a : Ω) :
+theorem centralizer_eq_bot_iff_normalizer_stabilizer_eq_self (a : Ω) :
     centralizer (H : Set (Equiv.Perm Ω)) = ⊥ ↔
       normalizer (stabilizer H a : Set H) = stabilizer H a := by
   rw [normalizer_stabilizer_eq_self_iff]
@@ -277,14 +277,15 @@ theorem isPretransitive_centralizer_iff_isCancelSMul :
 theorem centralizer_centralizer_eq_of_regular [IsPretransitive H Ω] [IsCancelSMul H Ω] :
     centralizer (centralizer (H : Set (Equiv.Perm Ω)) : Set (Equiv.Perm Ω)) = H := by
   have := isPretransitive_centralizer_of_isCancelSMul H
-  have := isCancelSMul_centralizer (G := centralizer (H : Set (Equiv.Perm Ω))) (by infer_instance)
+  have := isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive (Ω := Ω)
+    (centralizer (H : Set (Equiv.Perm Ω)))
   exact (TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
     (X := Ω) (le_centralizer_iff.mp (le_refl (centralizer (H : Set (Equiv.Perm Ω)))))).symm
 
 /-- A transitive commutative permutation group is its own centralizer. -/
-theorem centralizer_eq_of_isPretransitive_of_isMulCommutative [IsPretransitive H Ω]
+theorem centralizer_eq_self_of_isPretransitive_of_isMulCommutative [IsPretransitive H Ω]
     [IsMulCommutative H] : centralizer (H : Set (Equiv.Perm Ω)) = H := by
-  have := isCancelSMul_centralizer (G := H) (by infer_instance)
+  have := isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive (Ω := Ω) H
   exact (TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
     (X := Ω) (le_centralizer_iff_isMulCommutative.mpr inferInstance)).symm
 

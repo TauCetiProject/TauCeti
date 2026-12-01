@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.GroupTheory.GroupAction.Basic
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # The action of the centralizer of a subgroup
@@ -47,10 +48,9 @@ theorem centralizer_smul_comm (c : centralizer (K : Set G)) (k : K) (a : Ω) :
 
 /-- Translating a point by the centralizer preserves its stabilizer in the subgroup. -/
 theorem _root_.MulAction.stabilizer_centralizer_smul (c : centralizer (K : Set G)) (a : Ω) :
-    stabilizer K (c • a) = stabilizer K a := by
-  ext k
-  rw [mem_stabilizer_iff, mem_stabilizer_iff, ← centralizer_smul_comm K c k]
-  exact (MulAction.injective c).eq_iff
+    stabilizer K (c • a) = stabilizer K a :=
+  TauCeti.MulAction.stabilizer_eq_of_injective (c • ·) (MulAction.injective c) fun k ↦
+    centralizer_smul_comm K c k a
 
 /-- The centralizer of a transitive subgroup of a faithfully acting group acts freely. -/
 theorem isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive [FaithfulSMul G Ω]

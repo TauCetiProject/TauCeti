@@ -27,8 +27,6 @@ action.
 
 ## Main results
 
-* `Subgroup.isCancelSMul_centralizer`: the centralizer of a transitive group of permutations acts
-  freely on the letters.
 * `Subgroup.eq_one_of_mem_centralizer_of_apply_eq`: a commuting permutation fixing a letter is the
   identity.
 * `Subgroup.card_centralizer_dvd`: the `Nat.card` of that centralizer divides the `Nat.card` of
@@ -47,14 +45,6 @@ namespace Subgroup
 
 variable {α : Type*}
 
-/-- The centralizer of a transitive group of permutations acts freely on the letters by
-evaluation. -/
-theorem isCancelSMul_centralizer
-    {G : Subgroup (Equiv.Perm α)} (hG : MulAction.IsPretransitive G α) :
-    IsCancelSMul (centralizer (G : Set (Equiv.Perm α))) α :=
-  have := hG
-  isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive G
-
 /-- A permutation commuting with a transitive group of permutations and fixing one letter is the
 identity: transitivity moves the fixed letter to any other letter, where commutation forces it to
 be fixed as well. -/
@@ -62,7 +52,8 @@ theorem eq_one_of_mem_centralizer_of_apply_eq
     {G : Subgroup (Equiv.Perm α)} (hG : MulAction.IsPretransitive G α)
     {τ : Equiv.Perm α} (hτ : τ ∈ centralizer (G : Set (Equiv.Perm α)))
     {i : α} (hi : τ i = i) : τ = 1 :=
-  have := isCancelSMul_centralizer hG
+  have := hG
+  have := isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive G
   congrArg Subtype.val (isCancelSMul_iff_eq_one_of_smul_eq.mp this ⟨τ, hτ⟩ i hi)
 
 /-- **The order of the centralizer of a transitive group of permutations divides the number of
@@ -71,7 +62,8 @@ this bounds the order of the centralizer only on a finite set of letters. -/
 theorem card_centralizer_dvd
     {G : Subgroup (Equiv.Perm α)} (hG : MulAction.IsPretransitive G α) :
     Nat.card (centralizer (G : Set (Equiv.Perm α))) ∣ Nat.card α :=
-  have := isCancelSMul_centralizer hG
+  have := hG
+  have := isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive (Ω := α) G
   MulAction.natCard_dvd_natCard_of_isCancelSMul
 
 end Subgroup
