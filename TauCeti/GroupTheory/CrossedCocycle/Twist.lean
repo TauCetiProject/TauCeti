@@ -38,8 +38,6 @@ by conjugation by `c γ'` in the first coordinate.
 * `TauCeti.CrossedCocycle.twistAction`: the action `γ ↦ Ad (c γ) ∘ α γ` twisted by `c`.
 * `TauCeti.CrossedCocycle.semidirectProductTwistEquiv`: the isomorphism
   `(x, γ) ↦ (x * (c γ)⁻¹, γ)` from `H ⋊[α] Γ` to the semidirect product for the twisted action.
-* `TauCeti.CrossedCocycle.ofMonoidHom`: a homomorphism with values fixed by the action, as a
-  crossed cocycle.
 
 ## Main results
 
@@ -93,26 +91,6 @@ theorem twistAction_smul (h : H) (c : CrossedCocycle α) (γ : Γ) :
     (h • c).twistAction γ = MulAut.conj h * c.twistAction γ * (MulAut.conj h)⁻¹ :=
   MulEquiv.ext fun x ↦ by simp [mul_assoc]
 
-/-! ### Homomorphisms with fixed values -/
-
-/-- A homomorphism `c : Γ →* H` whose values are fixed by the action `α` is a crossed cocycle
-for `α`. -/
-def ofMonoidHom (c : Γ →* H) (hc : ∀ γ δ, α γ (c δ) = c δ) : CrossedCocycle α where
-  toFun := c
-  map_mul' γ δ := by rw [map_mul, hc]
-
-@[simp]
-theorem ofMonoidHom_apply (c : Γ →* H) (hc : ∀ γ δ, α γ (c δ) = c δ) (γ : Γ) :
-    ofMonoidHom c hc γ = c γ :=
-  (rfl)
-
-/-- For the trivial action, `TauCeti.CrossedCocycle.ofMonoidHom` is the inverse of
-`TauCeti.CrossedCocycle.equivMonoidHom`. -/
-theorem ofMonoidHom_eq_equivMonoidHom_symm (c : Γ →* H)
-    (hc : ∀ γ δ, (1 : Γ →* MulAut H) γ (c δ) = c δ) :
-    ofMonoidHom c hc = equivMonoidHom.symm c :=
-  ext fun _ ↦ by simp
-
 /-- For a homomorphism with values fixed by `α`, the twisted action is `α γ ∘ Ad (c γ)`; the two
 orders of composition agree because `α γ` fixes `c γ`. -/
 theorem twistAction_ofMonoidHom (c : Γ →* H) (hc : ∀ γ δ, α γ (c δ) = c δ) (γ : Γ) :
@@ -129,6 +107,7 @@ variable [Group Γ] {α : Γ →* MulAut H}
 
 /-- The twisted action is the conjugation action of `Γ` on `H` through the splitting
 `γ ↦ (c γ, γ)` of `H ⋊[α] Γ`. -/
+@[simp]
 theorem toSplitting_conjAct (c : CrossedCocycle α) : c.toSplitting.conjAct = c.twistAction :=
   MonoidHom.ext fun γ ↦ MulEquiv.ext fun x ↦ (inl_injective (φ := α)) <| by
     rw [← toGroupExtension_inl, GroupExtension.Splitting.inl_conjAct, toGroupExtension_inl]
@@ -140,7 +119,7 @@ action `ψ` equal to the action twisted by the crossed cocycle `c`. It is the in
 noncomputable def semidirectProductTwistEquiv (c : CrossedCocycle α) {ψ : Γ →* MulAut H}
     (hψ : ∀ γ, ψ γ = c.twistAction γ) : H ⋊[α] Γ ≃* H ⋊[ψ] Γ :=
   c.toSplitting.semidirectProductMulEquiv.symm.trans <|
-    congr (.refl H) (.refl Γ) fun γ ↦ MulEquiv.ext fun x ↦ by simp [hψ, toSplitting_conjAct]
+    congr (.refl H) (.refl Γ) fun γ ↦ MulEquiv.ext fun x ↦ by simp [hψ]
 
 @[simp]
 theorem semidirectProductTwistEquiv_left (c : CrossedCocycle α) {ψ : Γ →* MulAut H}
