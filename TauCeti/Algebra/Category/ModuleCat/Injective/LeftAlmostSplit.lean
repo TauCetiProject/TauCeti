@@ -70,7 +70,8 @@ theorem isLeftAlmostSplit_ofHom_mkQ_of_isAtom (hN : Indecomposable N) {S : Submo
 
 /-- **The left almost split map out of an indecomposable injective module.** An indecomposable
 injective module `N` whose submodule lattice is atomic, for instance an Artinian one, has a simple
-submodule `S` such that `N ⟶ N ⧸ S` is left almost split. -/
+submodule `S` such that `N ⟶ N ⧸ S` is left almost split. For a given simple submodule this is
+`TauCeti.isLeftAlmostSplit_ofHom_mkQ_of_isAtom`; atomicity only supplies one. -/
 theorem exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (hN : Indecomposable N)
     [IsAtomic (Submodule A N)] :
     ∃ S : Submodule A N, IsAtom S ∧ IsLeftAlmostSplit (ModuleCat.ofHom S.mkQ) := by
