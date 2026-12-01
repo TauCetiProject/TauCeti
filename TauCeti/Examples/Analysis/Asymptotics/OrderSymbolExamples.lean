@@ -9,7 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
 # Examples of the order symbols (DLMF 2.1.4–2.1.9)
@@ -23,8 +23,8 @@ The examples cite the general results. DLMF 2.1.4, `tanh z ∼ z` as `z → 0`, 
 `Complex.isEquivalent_tanh` of `TauCeti.Analysis.SpecialFunctions.Hyperbolic`.
 DLMF 2.1.5, `e^{-x} = o(1)` as `x → +∞`, is Mathlib's `Real.tendsto_exp_neg_atTop_nhds_zero`.
 DLMF 2.1.6, `sin(πn + n⁻¹) = O(n⁻¹)` as `n → ±∞` in `ℤ`, follows from
-`Real.abs_sin_add_int_mul_pi` of `TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds` and
-Mathlib's `Real.abs_sin_le_abs`.
+`Real.abs_sin_add_int_mul_pi` of `TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi`
+and Mathlib's `Real.abs_sin_le_abs`.
 The sector statements are `TauCeti.cexp_neg_isLittleO_one_sector` and
 `TauCeti.not_cexp_neg_isLittleO_one_rightHalfPlane` of
 `TauCeti.Analysis.SpecialFunctions.Exp.Decay`. DLMF 2.1.7, `e^{ix} = O(1)` on `ℝ`, is

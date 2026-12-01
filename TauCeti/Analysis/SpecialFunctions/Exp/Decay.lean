@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.Analysis.Complex.Sector.RealPart
 
 /-!
 # Two-sided complex exponential decay
@@ -126,22 +126,10 @@ open scoped Topology Real
 theorem cexp_neg_isLittleO_one_sector {δ : ℝ} (hδ : 0 < δ) :
     (fun z : ℂ => exp (-z)) =o[Bornology.cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - δ}]
       fun _ => (1 : ℂ) := by
-  rcases lt_or_ge (π / 2 - δ) 0 with hneg | hnn
-  · have hempty : {z : ℂ | |arg z| ≤ π / 2 - δ} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun z hz => (abs_nonneg _).not_gt (hz.trans_lt hneg)
-    simp [hempty]
-  set c := Real.sin δ
-  have hc : 0 < c := Real.sin_pos_of_pos_of_lt_pi hδ (by linarith [Real.pi_pos])
-  have hre : ∀ z : ℂ, |arg z| ≤ π / 2 - δ → c * ‖z‖ ≤ z.re := fun z hz => by
-    have h := (TauCeti.arg_mem_Icc_iff_norm_mul_cos_le_re (z := z)
-      ⟨hnn, by linarith [Real.pi_pos]⟩).mp (abs_le.mp hz)
-    rwa [Real.cos_pi_div_two_sub, mul_comm] at h
   refine (isLittleO_one_iff ℂ).mpr (tendsto_exp_nhds_zero_iff.mpr ?_)
   simp only [neg_re]
-  refine tendsto_neg_atTop_atBot.comp (tendsto_atTop_mono' _ ?_
-    ((tendsto_norm_cobounded_atTop.mono_left inf_le_left).const_mul_atTop hc))
-  filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
-  exact hre z hz
+  exact tendsto_neg_atTop_atBot.comp
+    (tendsto_re_cobounded_inf_principal_abs_arg_le (by linarith : π / 2 - δ < π / 2))
 
 /-- DLMF §2.1(i), after 2.1.7: `e^{-z} = o(1)` fails as `z → ∞` in the open half-plane
 `|arg z| < π/2`. Along `z = 1 + it`, `|e^{-z}| = e^{-1}`. -/

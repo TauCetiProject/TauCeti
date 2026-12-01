@@ -25,11 +25,7 @@ positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` f
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
-(`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). Shifting by an integer multiple of `π` only changes
-the sign of the sine, so `|sin (x + n π)| = |sin x|` for `n ∈ ℤ`
-(`Real.abs_sin_add_int_mul_pi`, used for DLMF 2.1.6). That identity follows the lean-DLMF
-project (<https://github.com/bjbraams/lean-DLMF>), file
-`DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`.
+(`TauCeti.exists_abs_sub_int_lt_of_cos_lt`).
 
 For angles `α, β > 0` and `γ ≥ 0` with
 `α + β + γ < π`, the quotient `(cos α cos β + cos γ) / (sin α sin β)` is greater than `1`; by the
@@ -278,12 +274,6 @@ theorem exists_cosine_rule_parameter {α β γ : ℝ} (hα : 0 < α) (hβ : 0 < 
   field_simp
 
 end TauCeti
-
-/-- `|sin (x + n π)| = |sin x|` for every real `x` and integer `n`: shifting by `n π` only changes
-the sign of the sine (Mathlib's `Real.sin_add_int_mul_pi`). -/
-@[simp]
-theorem Real.abs_sin_add_int_mul_pi (x : ℝ) (n : ℤ) : |sin (x + n * π)| = |sin x| := by
-  simp [sin_add_int_mul_pi, abs_mul]
 
 namespace Complex
 
