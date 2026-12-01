@@ -19,12 +19,15 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
 
 ## Main results
 
-* `Finset.exists_norm_apply_le_of_mem_span`: values on finite generators control operator
-  norms on their span, without a completeness assumption on the field.
+* `Finset.exists_norm_apply_le_of_mem_span`: a bound `M` at finitely many generators gives a
+  uniform bound `‖T x‖ ≤ C * M * ‖x‖` on their span, without completeness of the field.
 * `ContinuousLinearMap.denseRange_comp`: on operators out of a finite-dimensional space,
   postcomposition with an operator of dense range has dense range.
 * `ContinuousLinearMap.tendsto_opNorm_zero_of_forall_tendsto_zero`: on a finite-dimensional
   domain, pointwise convergence to zero gives operator-norm convergence to zero.
+* `ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional`: on a
+  finite-dimensional domain, pointwise convergence is equivalent to convergence in the
+  operator-norm topology.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
   every nonzero vector of a finite-dimensional domain over a locally compact field.
 * `IsCompact.isCompact_setOfPred_mapsTo`: out of a finite-dimensional space over a complete field,
@@ -39,24 +42,9 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
 
 public section
 
-/-- If `y` is at positive distance from `V` and `z ∈ V`, then the norm of the
-coefficient `a` is bounded by the norm of `a • y + z` divided by that distance. -/
-theorem Submodule.norm_smul_le_inv_infDist_mul_norm_add {𝕜 E : Type*} [NormedField 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (V : Submodule 𝕜 E) {y z : E}
-    (hy : 0 < Metric.infDist y (V : Set E)) (hz : z ∈ V) (a : 𝕜) :
-    ‖a‖ ≤ (Metric.infDist y (V : Set E))⁻¹ * ‖a • y + z‖ := by
-  by_cases ha : a = 0
-  · simp only [ha, norm_zero]; positivity
-  have hdist : Metric.infDist y (V : Set E) ≤ ‖y + a⁻¹ • z‖ := by
-    simpa only [dist_eq_norm, neg_smul, sub_neg_eq_add] using
-      (Metric.infDist_le_dist_of_mem (x := y) (V.smul_mem (-a⁻¹) hz))
-  have hnorm : ‖a‖ * ‖y + a⁻¹ • z‖ = ‖a • y + z‖ := by
-    rw [← norm_smul, smul_add, smul_smul, mul_inv_cancel₀ ha, one_smul]
-  rw [← div_eq_inv_mul, le_div_iff₀ hy, ← hnorm]
-  exact mul_le_mul_of_nonneg_left hdist (norm_nonneg _)
-
-/-- On the span of a finite set `s`, a bound on a `ContinuousLinearMap` at the generators
-controls its norm, even when the scalar field is not complete. -/
+/-- There is a constant `C > 0` such that if a `ContinuousLinearMap` satisfies `‖T x‖ ≤ M`
+for every generator `x ∈ s`, then `‖T x‖ ≤ C * M * ‖x‖` for every `x` in the span of `s`.
+No completeness of the field is needed. -/
 theorem Finset.exists_norm_apply_le_of_mem_span {𝕜 E F : Type*} [NormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
     (s : Finset E) :
@@ -117,8 +105,7 @@ namespace ContinuousLinearMap
 
 open Filter Topology in
 /-- On a finite-dimensional domain, pointwise convergence to zero implies convergence to zero
-in operator norm. A finite spanning set controls the norm by
-`Finset.exists_norm_apply_le_of_mem_span`. -/
+in operator norm, for any filter and without completeness of the scalar field. -/
 theorem tendsto_opNorm_zero_of_forall_tendsto_zero {𝕜 V : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
     {F ι : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -134,6 +121,23 @@ theorem tendsto_opNorm_zero_of_forall_tendsto_zero {𝕜 V : Type*} [Nontriviall
       hbound (T := T i) (fun y hy ↦ Finset.single_le_sum (fun z _ ↦ norm_nonneg (T i z)) hy)
         x (hs ▸ Submodule.mem_top)
   exact squeeze_zero (fun _ ↦ norm_nonneg _) hle hsum
+
+open Filter Topology in
+/-- For a finite-dimensional domain, pointwise convergence of `ContinuousLinearMap`s is
+equivalent to convergence in the operator-norm topology. -/
+theorem tendsto_pointwise_iff_tendsto_of_finiteDimensional {𝕜 E F ι : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [FiniteDimensional 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {l : Filter ι} {T : ι → E →L[𝕜] F} {T₀ : E →L[𝕜] F} :
+    (∀ x, Tendsto (fun i ↦ T i x) l (𝓝 (T₀ x))) ↔ Tendsto T l (𝓝 T₀) := by
+  constructor
+  · intro h
+    have hzero (x : E) : Tendsto (fun i ↦ (T i - T₀) x) l (𝓝 0) := by
+      simpa only [sub_apply, sub_self] using (h x).sub (tendsto_const_nhds (x := T₀ x))
+    exact tendsto_iff_norm_sub_tendsto_zero.2 (tendsto_opNorm_zero_of_forall_tendsto_zero hzero)
+  · intro h x
+    simpa only [Function.comp_def, apply_apply] using
+      ((ContinuousLinearMap.apply 𝕜 F x).continuous.tendsto T₀).comp h
 
 variable {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
