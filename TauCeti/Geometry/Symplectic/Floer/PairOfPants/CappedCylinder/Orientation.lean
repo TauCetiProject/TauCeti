@@ -58,10 +58,10 @@ neck lengths `L > 4`, and equal to `J₋(L, t)` and `J₊(L, t)` on the two ends
   to the family read at the neck lengths `θ(μ)`, which agrees with the family on the interval of
   transport (`TauCeti.detLineOrientationTransport_comp_map_eq_of_eqOn`).
 
-In particular, the continuation data `TauCeti.Floer.continuationHomotopy H_∞ H_0` have the same end
-Hamiltonians, so the identification of orientations of the determinant lines of a member of the
-capping family with those of a continuation cylinder, which the unit homotopy uses, does not depend
-on the neck length at which the comparison is made.
+Since the continuation homotopy `TauCeti.Floer.continuationHomotopy H_∞ H_0` has the same end
+Hamiltonians, these statements are the input for comparing orientations of the determinant lines
+of a member of the capping family with those of a continuation cylinder independently of the neck
+length; that comparison is not stated here.
 
 ## References
 
