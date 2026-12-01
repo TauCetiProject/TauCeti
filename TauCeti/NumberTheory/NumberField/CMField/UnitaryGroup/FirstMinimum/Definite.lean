@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Basic
-import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.ShortVectors
-import Mathlib.Analysis.Normed.Ring.Int
 
 /-!
 # First minima for definite adelic frames
@@ -39,22 +37,10 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 self-pairing at the infinite places. -/
 theorem vectorLength_sq_eq_sum_infinitePlace (y : ι → E) :
     V.vectorLength y ^ 2 = ∑ w : InfinitePlace E, w (star y ⬝ᵥ (V.gram *ᵥ y)) := by
-  rw [V.vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [V.vectorLength_sq_eq_sum_norm_sq]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [← w.norm_embedding_eq, V.embedding_dotProduct_gram_mulVec]
-  let x : EuclideanSpace ℂ ι := WithLp.toLp 2 (fun i ↦ V.archCoords y (i, w))
-  have hpair : (∑ i, star (V.archCoords y (i, w)) * ((ε : ℤ) : ℂ) * V.archCoords y (i, w)) =
-      ((ε : ℤ) : ℂ) * ↑(‖x‖ ^ 2) := by
-    have hx := x.star_dotProduct_self_eq_norm_sq
-    rw [RCLike.ofReal_eq_complex_ofReal] at hx
-    rw [← hx, dotProduct, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [x, Pi.star_apply]
-    ac_rfl
-  have hε : ‖((ε : ℤ) : ℂ)‖ = 1 := by
-    rw [Complex.norm_intCast, ← Int.norm_eq_abs, Int.norm_coe_units]
-  rw [hpair, norm_mul, hε, one_mul, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg ‖x‖)]
-  exact (EuclideanSpace.norm_sq_eq x).symm
+  rw [V.infinitePlace_selfPairing_eq_norm_sum, ← Finset.smul_sum, norm_units_zsmul,
+    Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
 
 /-- A nonzero lattice vector in a definite adelic frame has length at least one. -/
 theorem one_le_vectorLength_of_definite {y : ι → E} (hy : y ∈ V.lattice) (hyn : y ≠ 0) :

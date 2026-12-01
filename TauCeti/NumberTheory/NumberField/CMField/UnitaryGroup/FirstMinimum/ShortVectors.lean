@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
-import Mathlib.Analysis.Normed.Ring.Int
 import Mathlib.NumberTheory.NumberField.House
 
 /-!
@@ -27,17 +26,27 @@ namespace TauCeti.FramedHermitianSpace
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
+/-- The absolute value of the self-pairing at a place is the norm of the signed sum of squared
+coordinate norms at that place. -/
+theorem infinitePlace_selfPairing_eq_norm_sum (w : InfinitePlace E) (y : ι → E) :
+    w (star y ⬝ᵥ (V.gram *ᵥ y)) = ‖∑ i, s i • (‖V.archCoords y (i, w)‖ ^ 2 : ℝ)‖ := by
+  rw [← w.norm_embedding_eq, V.embedding_dotProduct_gram_mulVec, ← Complex.norm_real,
+    Complex.ofReal_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, smul_eq_mul, Complex.ofReal_mul,
+    Complex.ofReal_intCast, mul_right_comm, Complex.star_def, Complex.conj_mul',
+    Complex.ofReal_pow, mul_comm]
+
 /-- The sum of the absolute values of the rational self-pairing at the infinite places is
 bounded by the squared Euclidean length, for any signature. -/
 theorem sum_infinitePlace_selfPairing_le_vectorLength_sq (y : ι → E) :
     (∑ w : InfinitePlace E, w (star y ⬝ᵥ (V.gram *ᵥ y))) ≤ V.vectorLength y ^ 2 := by
-  rw [V.vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [V.vectorLength_sq_eq_sum_norm_sq]
   refine Finset.sum_le_sum fun w _ ↦ ?_
-  rw [← w.norm_embedding_eq, V.embedding_dotProduct_gram_mulVec]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  have hs : ‖((s i : ℤ) : ℂ)‖ = 1 := by
-    rw [Complex.norm_intCast, ← Int.norm_eq_abs, Int.norm_coe_units]
-  simp only [norm_mul, norm_star, hs, mul_one, sq, le_refl]
+  rw [V.infinitePlace_selfPairing_eq_norm_sum]
+  exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ by
+    rw [norm_units_zsmul, Real.norm_of_nonneg (sq_nonneg _)])
 
 /-- A lattice vector of length less than one is isotropic, regardless of signature.
 This is the short-vector step of `New.Space.exists_short_isotropic` in

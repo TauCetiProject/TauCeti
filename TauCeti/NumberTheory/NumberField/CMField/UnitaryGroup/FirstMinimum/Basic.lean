@@ -48,12 +48,28 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
   (V : FramedHermitianSpace E s)
 
-/-- The coordinates of a rational vector in the archimedean frame are obtained by applying the
-inverse frame matrix and reading them in `ℂ` at each infinite place. -/
-def archCoords (y : ι → E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
+/-- The coordinates of an infinite adelic vector in the inverse archimedean frame, read in `ℂ`
+at each infinite place, with the Euclidean norm on all coordinates together. -/
+def adeleCoords (z : ι → InfiniteAdeleRing E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
   WithLp.toLp 2 fun p ↦ InfinitePlace.Completion.extensionEmbedding p.2
-    (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      (algebraMap E (InfiniteAdeleRing E) ∘ y)) p.1 p.2)
+    (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) p.1 p.2)
+
+/-- A single coordinate of an infinite adelic vector in the inverse frame. -/
+@[simp]
+theorem adeleCoords_apply (z : ι → InfiniteAdeleRing E) (i : ι) (w : InfinitePlace E) :
+    V.adeleCoords z (i, w) = InfinitePlace.Completion.extensionEmbedding w
+      (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) i w) :=
+  (rfl)
+
+/-- The coordinates of a rational vector in the inverse archimedean frame: the adelic
+coordinates of its diagonal image. -/
+def archCoords (y : ι → E) : EuclideanSpace ℂ (ι × InfinitePlace E) :=
+  V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y)
+
+/-- The archimedean coordinates of a rational vector are the adelic coordinates of its image. -/
+theorem archCoords_eq_adeleCoords (y : ι → E) :
+    V.archCoords y = V.adeleCoords (algebraMap E (InfiniteAdeleRing E) ∘ y) :=
+  (rfl)
 
 /-- A single archimedean coordinate, computed using the inverse frame matrix. -/
 @[simp]
@@ -140,6 +156,11 @@ def vectorLength (y : ι → E) : ℝ := ‖V.archCoords y‖
 /-- The length is the norm of all archimedean coordinates together. -/
 theorem vectorLength_def (y : ι → E) : V.vectorLength y = ‖V.archCoords y‖ :=
   (rfl)
+
+/-- The squared length is the sum of squared coordinate norms, grouped by infinite place. -/
+theorem vectorLength_sq_eq_sum_norm_sq (y : ι → E) :
+    V.vectorLength y ^ 2 = ∑ w : InfinitePlace E, ∑ i, ‖V.archCoords y (i, w)‖ ^ 2 := by
+  rw [V.vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type_right]
 
 /-- The zero vector has length zero. -/
 @[simp]

@@ -161,6 +161,15 @@ theorem star_mem_integralAdeles_iff {a : 𝔸ᶠ[E]} :
   rw [← coe_finiteAdeleConj, finiteAdeleConj_def]
   exact finiteAdeleEquiv_mem_integralAdeles_iff _
 
+/-- If `q` clears a finite idele `u` and `a` clears its inverse, then `a * q` clears
+`star u / u`. -/
+theorem _root_.Units.natCast_mul_star_div_mem_integralAdeles (u : 𝔸ᶠ[E]ˣ) {a q : ℕ}
+    (hq : (q : 𝔸ᶠ[E]) * (u : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
+    (ha : (a : 𝔸ᶠ[E]) * (↑u⁻¹ : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) :
+    (a : 𝔸ᶠ[E]) * q * (↑(star u / u) : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  simpa only [star_mul', star_natCast, div_eq_mul_inv, Units.val_mul, Units.coe_star,
+    mul_assoc, mul_comm, mul_left_comm] using mul_mem ha (star_mem_integralAdeles_iff.mpr hq)
+
 /-- Conjugation preserves the vectors all of whose coordinates are integral finite adeles. -/
 theorem forall_star_apply_mem_integralAdeles_iff {n : Type*} {v : n → 𝔸ᶠ[E]} :
     (∀ i, star v i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) ↔
@@ -479,8 +488,7 @@ theorem complexEmbedding_apply (w : InfinitePlace E) (a : InfiniteAdeleRing E) :
 @[simp] theorem complexEmbedding_algebraMap (w : InfinitePlace E) (x : E) :
     complexEmbedding w (algebraMap E (InfiniteAdeleRing E) x) = w.embedding x := by
   rw [complexEmbedding_apply, InfiniteAdeleRing.algebraMap_apply,
-    InfinitePlace.Completion.extensionEmbedding_coe]
-  rfl
+    InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
 
 variable [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
 
