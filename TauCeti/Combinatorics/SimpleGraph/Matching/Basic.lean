@@ -29,6 +29,8 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
   `SimpleGraph.Subgraph.IsMatching.ncard_verts_inter_left`), characterizing when `M` saturates a
   finite side `L` (`SimpleGraph.Subgraph.IsMatching.verts_superset_iff_encard_edgeSet_eq`,
   `SimpleGraph.Subgraph.IsMatching.verts_superset_iff_ncard_edgeSet_eq`).
+* A graph on an odd number of vertices has no perfect matching
+  (`SimpleGraph.ncard_isPerfectMatching_eq_zero_of_odd`).
 * Matchings pull back along an embedding when the neighbours of its image stay in its range
   (`SimpleGraph.Subgraph.IsMatching.comap`). Hence the matchings of a disjoint sum `G ⊕g H` are the
   pairs of matchings of `G` and `H` (`SimpleGraph.isMatching_subgraphSumEquiv_symm_iff`), and the
@@ -366,6 +368,15 @@ theorem IsMatching.verts_superset_iff_ncard_edgeSet_eq {L R : Set V}
 
 end Subgraph
 
+/-- A graph on an odd number of vertices has no perfect matching. -/
+theorem ncard_isPerfectMatching_eq_zero_of_odd (G : SimpleGraph V)
+    (hn : Odd (Nat.card V)) : {M : G.Subgraph | M.IsPerfectMatching}.ncard = 0 := by
+  rw [← Set.ncard_empty G.Subgraph]
+  refine congrArg Set.ncard (Set.eq_empty_iff_forall_notMem.2 fun M hM ↦ ?_)
+  have := Subgraph.IsPerfectMatching.two_mul_ncard_edgeSet hM
+  obtain ⟨m, hm⟩ := hn
+  omega
+
 /-- The subgraph of `G ⊕g H` assembled from subgraphs `A` of `G` and `B` of `H` is a matching if
 and only if `A` and `B` are. -/
 theorem isMatching_subgraphSumEquiv_symm_iff {A : G.Subgraph} {B : H.Subgraph} :
@@ -396,10 +407,12 @@ theorem isMatching_subgraphSumEquiv_symm_iff {A : G.Subgraph} {B : H.Subgraph} :
 is. -/
 theorem isMatching_subgraphInduceEquiv_iff {s : Set V} {M : (G.induce s).Subgraph} :
     (G.subgraphInduceEquiv s M).val.IsMatching ↔ M.IsMatching := by
-  refine ⟨fun hM ↦ ?_, fun hM ↦ hM.map _ (Embedding.induce (G := G) s).injective⟩
-  rw [← (G.subgraphInduceEquiv s).symm_apply_apply M, subgraphInduceEquiv_symm_apply]
-  exact hM.comap _ fun _ w hw ↦ ⟨⟨w, (G.subgraphInduceEquiv s M).property
-    ((G.subgraphInduceEquiv s M).val.edge_vert hw.symm)⟩, rfl⟩
+  refine ⟨fun hM ↦ ?_, fun hM ↦ ?_⟩
+  · rw [← (G.subgraphInduceEquiv s).symm_apply_apply M, subgraphInduceEquiv_symm_apply]
+    exact hM.comap _ fun _ w hw ↦ ⟨⟨w, (G.subgraphInduceEquiv s M).property
+      ((G.subgraphInduceEquiv s M).val.edge_vert hw.symm)⟩, rfl⟩
+  · rw [subgraphInduceEquiv_apply_coe]
+    exact hM.map _ (Embedding.induce (G := G) s).injective
 
 /-- Every neighbour of a vertex outside a vertex cover `C` belongs to `C`. -/
 theorem IsVertexCover.biUnion_neighborSet_sdiff_subset {C : Set V}

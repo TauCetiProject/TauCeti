@@ -52,6 +52,8 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
   number of perfect matchings.
 * `SimpleGraph.matchingPolynomial_eq_finsum`: `μ(G)` is the sum of `(-1)^|M| x^(n - 2|M|)` over
   the matchings `M` of `G`.
+* `SimpleGraph.matchingPolynomial_induce`: `μ(G.induce s)` is the sum of
+  `(-1)^|M| x^(|s| - 2|M|)` over the matchings `M` of `G` whose vertices lie in `s`.
 * `SimpleGraph.matchingPolynomial_sum`: `μ` is multiplicative on disjoint unions,
   `μ(G ⊕g H) = μ(G) μ(H)` (Godsil, Theorem 2.1 (a)).
 * `SimpleGraph.derivative_matchingPolynomial`: the derivative of `μ(G)` is `Σ_v μ(G - v)`, where
@@ -154,15 +156,6 @@ theorem matchingCount_card_div_two [Finite V] (G : SimpleGraph V) (hn : Even (Na
   · intro hM
     have := hM.two_mul_ncard_edgeSet
     exact ⟨hM.1, by omega⟩
-
-/-- A graph on an odd number of vertices has no perfect matching. -/
-theorem ncard_isPerfectMatching_eq_zero_of_odd (G : SimpleGraph V)
-    (hn : Odd (Nat.card V)) : {M : G.Subgraph | M.IsPerfectMatching}.ncard = 0 := by
-  rw [← Set.ncard_empty G.Subgraph]
-  refine congrArg Set.ncard (Set.eq_empty_iff_forall_notMem.2 fun M hM ↦ ?_)
-  have := Subgraph.IsPerfectMatching.two_mul_ncard_edgeSet hM
-  obtain ⟨m, hm⟩ := hn
-  omega
 
 /-- The graph without edges has only the empty matching. -/
 theorem matchingCount_bot (k : ℕ) :
@@ -281,10 +274,11 @@ theorem matchingPolynomial_eq_finsum [Finite V] (G : SimpleGraph V) :
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hcard : (Finset.univ.filter fun M : {M : G.Subgraph // M.IsMatching} ↦
       M.val.edgeSet.ncard = k).card = G.matchingCount k := by
-    rw [matchingCount_def, ← Nat.card_coe_set_eq, ← Fintype.card_subtype,
-      ← Nat.card_eq_fintype_card]
-    exact Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter (fun M : G.Subgraph ↦ M.IsMatching)
-      fun M ↦ M.edgeSet.ncard = k)
+    rw [matchingCount_def, ← Set.ncard_coe_finset,
+      ← Set.ncard_image_of_injective _ Subtype.val_injective]
+    congr 1
+    ext M
+    simp [and_comm]
   rw [Finset.sum_congr rfl fun M hM ↦ by rw [(Finset.mem_filter.1 hM).2], Finset.sum_const,
     hcard, nsmul_eq_mul, C_mul, map_natCast]
   ring
@@ -327,39 +321,30 @@ theorem matchingPolynomial_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : Si
 
 end sum
 
-/-! ### Deleting a vertex and the derivative -/
+/-! ### Induced subgraphs and the derivative -/
 
-open Classical in
-/-- The matching polynomial of `G - v` as a sum over the matchings of `G` that miss `v`. -/
-private theorem matchingPolynomial_induce_compl_singleton [Finite V] (G : SimpleGraph V)
-    [Fintype {M : G.Subgraph // M.IsMatching}] (v : V) :
-    (G.induce ({v}ᶜ : Set V)).matchingPolynomial =
-      ∑ M : {M : G.Subgraph // M.IsMatching}, if v ∉ M.val.verts then
-        C ((-1) ^ M.val.edgeSet.ncard) * X ^ (Nat.card V - 1 - 2 * M.val.edgeSet.ncard) else 0 := by
-  classical
-  set s : Set V := {v}ᶜ
-  have := Fintype.ofFinite {M : (G.induce s).Subgraph // M.IsMatching}
-  -- Matchings of `G - v` are the matchings of `G` whose vertices lie in `s`.
+/-- The matching polynomial of the induced graph `G.induce s` as a sum over the matchings `M` of `G`
+whose vertices lie in `s`. -/
+theorem matchingPolynomial_induce [Finite V] (G : SimpleGraph V) (s : Set V) :
+    (G.induce s).matchingPolynomial =
+      ∑ᶠ (M : {M : G.Subgraph // M.IsMatching}) (_ : M.val.verts ⊆ s),
+        C ((-1) ^ M.val.edgeSet.ncard) * X ^ (s.ncard - 2 * M.val.edgeSet.ncard) := by
+  -- Matchings of `G.induce s` are the matchings of `G` whose vertices lie in `s`.
   let e : {M : (G.induce s).Subgraph // M.IsMatching} ≃
       {M : {M : G.Subgraph // M.IsMatching} // M.val.verts ⊆ s} :=
-    ((G.subgraphInduceEquiv s).subtypeEquiv fun _ ↦
-      isMatching_subgraphInduceEquiv_iff.symm).trans <|
-      (Equiv.subtypeSubtypeEquivSubtypeInter (fun M : G.Subgraph ↦ M.verts ⊆ s)
-        fun M ↦ M.IsMatching).trans <| (Equiv.subtypeEquivRight fun _ ↦ and_comm).trans
-          (Equiv.subtypeSubtypeEquivSubtypeInter (fun M : G.Subgraph ↦ M.IsMatching)
-            fun M ↦ M.verts ⊆ s).symm
-  have hcard : Nat.card s = Nat.card V - 1 := by
-    rw [Nat.card_coe_set_eq, Set.ncard_compl, Set.ncard_singleton]
-  rw [matchingPolynomial_eq_finsum, finsum_eq_sum_of_fintype, hcard,
-    Fintype.sum_equiv e _ (fun M ↦ C ((-1) ^ M.val.val.edgeSet.ncard) *
-      X ^ (Nat.card V - 1 - 2 * M.val.val.edgeSet.ncard))
-      fun M ↦ by rw [← Subgraph.ncard_edgeSet_map (Embedding.induce (G := G) s).toHom
-        (Embedding.induce (G := G) s).injective]; rfl,
-    ← Finset.sum_subtype (Finset.univ.filter fun M ↦ M.val.verts ⊆ s) (by simp)
-      fun M : {M : G.Subgraph // M.IsMatching} ↦
-        C ((-1) ^ M.val.edgeSet.ncard) * X ^ (Nat.card V - 1 - 2 * M.val.edgeSet.ncard),
-    Finset.sum_filter]
-  simp only [s, Set.subset_compl_singleton_iff]
+    { toFun M := ⟨⟨G.subgraphInduceEquiv s M.val,
+        isMatching_subgraphInduceEquiv_iff.2 M.property⟩, (G.subgraphInduceEquiv s M.val).property⟩
+      invFun M := ⟨(G.subgraphInduceEquiv s).symm ⟨M.val.val, M.property⟩, by
+        rw [← isMatching_subgraphInduceEquiv_iff, Equiv.apply_symm_apply]
+        exact M.val.property⟩
+      left_inv M := by simp only [Subtype.coe_eta, Equiv.symm_apply_apply]
+      right_inv M := by simp only [Equiv.apply_symm_apply, Subtype.coe_eta] }
+  have he (M) : (e M).val.val.edgeSet.ncard = M.val.edgeSet.ncard := by
+    simp only [e, Equiv.coe_fn_mk, subgraphInduceEquiv_apply_coe]
+    exact Subgraph.ncard_edgeSet_map _ (Embedding.induce (G := G) s).injective _
+  rw [← finsum_subtype_eq_finsum_cond, ← finsum_comp_equiv e, matchingPolynomial_eq_finsum,
+    Nat.card_coe_set_eq]
+  exact finsum_congr fun M ↦ by rw [he]
 
 /-- The derivative of the matching polynomial is the sum of the matching polynomials of the graphs
 `G - v` obtained by deleting one vertex: `μ(G)' = Σ_v μ(G - v)`. -/
@@ -367,7 +352,10 @@ theorem derivative_matchingPolynomial [Fintype V] (G : SimpleGraph V) :
     derivative G.matchingPolynomial = ∑ v, (G.induce ({v}ᶜ : Set V)).matchingPolynomial := by
   classical
   have := Fintype.ofFinite {M : G.Subgraph // M.IsMatching}
-  simp only [G.matchingPolynomial_induce_compl_singleton]
+  have hs (v : V) : ({v}ᶜ : Set V).ncard = Nat.card V - 1 := by
+    rw [Set.ncard_compl, Set.ncard_singleton]
+  simp only [matchingPolynomial_induce, finsum_eq_if, finsum_eq_sum_of_fintype, hs,
+    Set.subset_compl_singleton_iff]
   rw [Finset.sum_comm, matchingPolynomial_eq_finsum, finsum_eq_sum_of_fintype, derivative_sum]
   refine Finset.sum_congr rfl fun M _ ↦ ?_
   -- A matching with `k` edges misses exactly `n - 2k` vertices.
