@@ -5,21 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.Complex.Immersion
-public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
-public import TauCeti.Geometry.Manifold.Immersion.Differential
-public import TauCeti.Geometry.Manifold.MFDeriv.Basic
-public import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
 # Holomorphic embeddings
 
 `isSmoothEmbedding_iff_isSmoothEmbedding_restrictScalars_and_mdifferentiable` characterizes
 complex smooth embeddings into finite-dimensional manifolds using the underlying real smooth
-embedding and complex manifold differentiability. The criterion uses injectivity of the
-manifold differential under restriction of scalars and
-`MDifferentiable.isSmoothEmbedding_of_isEmbedding_of_injective_mfderiv`.
+embedding and complex manifold differentiability. It adds topological embedding to both sides of
+`isImmersion_iff_isImmersion_restrictScalars_and_mdifferentiable`.
 
 ## References
 
@@ -39,33 +33,24 @@ variable {E F H G M N : Type*}
   [TopologicalSpace H] [TopologicalSpace G]
   {I : ModelWithCorners ℂ E H} {J : ModelWithCorners ℂ F G}
   [I.Boundaryless] [J.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
 
-/-- Between complex manifolds with boundaryless models, with finite-dimensional target model,
-a map is a complex smooth embedding exactly when it is a smooth embedding of the underlying
-real manifolds and is complex `MDifferentiable`. -/
+/-- Between complex manifolds with boundaryless models and finite-dimensional target model,
+a map is a `C^n` complex embedding for `n ≠ 0` exactly when it is a `C^n` embedding of the
+underlying real manifolds and is complex `MDifferentiable`. -/
 theorem isSmoothEmbedding_iff_isSmoothEmbedding_restrictScalars_and_mdifferentiable
-    {f : M → N} :
-    IsSmoothEmbedding I J ∞ f ↔
-      IsSmoothEmbedding (I.restrictScalars ℝ) (J.restrictScalars ℝ) ∞ f ∧
+    {f : M → N} {n : ℕ∞ω} (hn : n ≠ 0) :
+    IsSmoothEmbedding I J n f ↔
+      IsSmoothEmbedding (I.restrictScalars ℝ) (J.restrictScalars ℝ) n f ∧
         MDifferentiable I J f := by
-  have : IsManifold (I.restrictScalars ℝ) ∞ M := I.isManifold_restrictScalars ℝ inferInstance
-  have : IsManifold (J.restrictScalars ℝ) ∞ N := J.isManifold_restrictScalars ℝ inferInstance
-  have hn : (1 : ℕ∞ω) ≤ ∞ := by simp
+  have h := isImmersion_iff_isImmersion_restrictScalars_and_mdifferentiable (I := I) (J := J)
+    (f := f) hn
   constructor
   · intro hf
-    have hd : MDifferentiable I J f := hf.contMDiff.mdifferentiable (by simp)
-    have hdf x := ((hd x).injective_mfderiv_restrictScalars_iff ℝ).2
-      (hf.isImmersion.mfderiv_injective (by simp) x)
-    exact ⟨⟨(hf.contMDiff.restrictScalars ℝ).isImmersion_of_injective_mfderiv hn hdf,
-      hf.isEmbedding⟩, hd⟩
+    obtain ⟨hi, hd⟩ := h.mp hf.isImmersion
+    exact ⟨⟨hi, hf.isEmbedding⟩, hd⟩
   · rintro ⟨hf, hd⟩
-    rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
-    · exact ⟨isImmersion_iff_forall_isImmersionAt.2 fun x => isEmptyElim x, hf.isEmbedding⟩
-    have hdf x := ((hd x).injective_mfderiv_restrictScalars_iff ℝ).1
-      (hf.isImmersion.mfderiv_injective (by simp) x)
-    have : FiniteDimensional ℂ E := finiteDimensional_of_injective_mfderiv (hdf x₀)
-    exact hd.isSmoothEmbedding_of_isEmbedding_of_injective_mfderiv hf.isEmbedding hdf ∞
+    exact ⟨h.mpr ⟨hf.isImmersion, hd⟩, hf.isEmbedding⟩
 
 end TauCeti
