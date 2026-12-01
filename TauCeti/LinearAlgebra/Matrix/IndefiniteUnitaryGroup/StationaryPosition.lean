@@ -112,8 +112,8 @@ private theorem sum_neg_one_pow_mul_div_stationaryScale (ha : StrictAnti a)
       (-1) ^ (i : ℕ) * (derivative (nodal univ a)).eval (a i) *
         ((-1) ^ L' * (nodal univ b).eval (a i)) := by
     rw [stationaryScale, Real.sq_sqrt (abs_nonneg _),
-      abs_eval_derivative_nodal_mul_eval_nodal_of_strictAnti ha fun j _ ↦ hab i j, card_univ,
-      Fintype.card_fin]
+      abs_eval_derivative_nodal_mul_eval_nodal_of_antitone ha.antitone fun j _ ↦ (hab i j).le,
+      card_univ, Fintype.card_fin]
   have hp := eval_derivative_nodal_ne_zero (mem_univ i) fun _ _ hji ↦ ha.injective.ne hji.symm
   have hq : (nodal univ b).eval (a i) ≠ 0 := eval_nodal_not_at_node fun k _ ↦ (hab i k).ne
   have hs0 := (stationaryScale_pos ha hab i).ne'
@@ -228,7 +228,7 @@ private theorem sum_neg_one_pow_mul_stationaryIsoCoord (ha : StrictAnti a) (hb :
         (nodal univ a).eval (b j) /
           ((-1) ^ (L' - 1 - (j : ℕ)) * (derivative (nodal univ b)).eval (b j)) := by
       rw [stationaryIsoScale, Real.mul_self_sqrt (abs_nonneg _), abs_div, abs_of_pos hP,
-        abs_eval_derivative_nodal_of_strictMono hb j]
+        abs_eval_derivative_nodal_of_monotone hb.monotone j]
     have hexp : L' + 1 = (j : ℕ) + (L' - 1 - j) + 2 := by omega
     have he : (-1 : ℝ) ^ (L' + 1) = (-1) ^ (j : ℕ) * (-1) ^ (L' - 1 - (j : ℕ)) := by
       rw [← pow_add, hexp, pow_add, neg_one_sq, mul_one]

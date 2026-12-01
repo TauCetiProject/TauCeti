@@ -23,8 +23,9 @@ Over a domain `p'` does not vanish at a node distinct from the others, and over 
 ring `p(c) = (c - x i) p_i(c)` for `p_i = nodal (s.erase i) x`. In a strictly ordered
 commutative ring it records the signs of `p` above and below all the nodes and the alternating
 signs of `p'(x i)` when the nodes are strictly monotone or antitone. In any linearly ordered
-commutative ring it states these signs as formulas for `|p(c)|`, `|p'(x i)|` and
-`|p'(x i) q(x i)|`, and bounds `p` and `p'` from the distances to the nodes.
+commutative ring it states these signs, for non-strict inequalities and monotone or antitone
+nodes, as formulas for `|p(c)|`, `|p'(x i)|` and `|p'(x i) q(x i)|`, and bounds `p` and `p'` from
+the distances to the nodes.
 For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the
 values that give the order of `GL_n` over a field with `Q` elements.
 
@@ -42,8 +43,8 @@ values that give the order of `GL_n` over a field with `Q` elements.
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
 * `Lagrange.eval_nodal_pos_of_forall_lt` and
   `Lagrange.neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt`: the sign of the nodal polynomial
-  above and below all the nodes; `Lagrange.abs_eval_nodal_of_forall_gt` is the second as a formula
-  for `|p(c)|`.
+  above and below all the nodes; `Lagrange.abs_eval_nodal_of_forall_ge` is the second as a formula
+  for `|p(c)|`, for `c` at or below all the nodes.
 * `Lagrange.pow_card_le_abs_eval_nodal`, `Lagrange.abs_eval_nodal_le` and
   `Lagrange.pow_card_sub_one_le_abs_eval_derivative_nodal`: bounds for `p` and `p'` from the
   distances to the nodes.
@@ -51,10 +52,11 @@ values that give the order of `GL_n` over a field with `Q` elements.
   `Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono`: positivity of
   `(-1) ^ i * (derivative (nodal univ x)).eval (x i)` and
   `(-1) ^ (M - 1 - i) * (derivative (nodal univ x)).eval (x i)` for strictly decreasing or
-  increasing nodes `x : Fin M → K`; `Lagrange.abs_eval_derivative_nodal_of_strictAnti` and
-  `Lagrange.abs_eval_derivative_nodal_of_strictMono` state them as formulas for `|p'(x i)|`, and
-  `Lagrange.abs_eval_derivative_nodal_mul_eval_nodal_of_strictAnti` combines the first with the
-  sign of a second nodal polynomial `q` whose nodes lie above `x i`, as a formula for
+  increasing nodes `x : Fin M → K`; `Lagrange.abs_eval_derivative_nodal_of_antitone` and
+  `Lagrange.abs_eval_derivative_nodal_of_monotone` state them as formulas for `|p'(x i)|` for
+  decreasing or increasing nodes, and
+  `Lagrange.abs_eval_derivative_nodal_mul_eval_nodal_of_antitone` combines the first with the
+  sign of a second nodal polynomial `q` whose nodes lie at or above `x i`, as a formula for
   `|p'(x i) q(x i)|`.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
@@ -217,42 +219,43 @@ section IsOrderedRing
 
 variable [LinearOrder K] [IsOrderedRing K]
 
-/-- For strictly decreasing nodes, `|(derivative (nodal univ x)).eval (x i)|` is
+/-- For decreasing nodes, `|(derivative (nodal univ x)).eval (x i)|` is
 `(-1) ^ i * (derivative (nodal univ x)).eval (x i)`. -/
-theorem abs_eval_derivative_nodal_of_strictAnti (hx : StrictAnti x) (i : Fin M) :
+theorem abs_eval_derivative_nodal_of_antitone (hx : Antitone x) (i : Fin M) :
     |(derivative (nodal univ x)).eval (x i)| =
       (-1) ^ (i : ℕ) * (derivative (nodal univ x)).eval (x i) := by
   refine TauCeti.abs_eq_mul_of_abs_eq_one (abs_neg_one_pow _) ?_
   rw [neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio]
-  exact mul_nonneg (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Ioi.1 hj)).le)
-    (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Iio.1 hj)).le)
+  exact mul_nonneg (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Ioi.1 hj).le))
+    (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Iio.1 hj).le))
 
-/-- For strictly increasing nodes, `|(derivative (nodal univ x)).eval (x i)|` is
+/-- For increasing nodes, `|(derivative (nodal univ x)).eval (x i)|` is
 `(-1) ^ (M - 1 - i) * (derivative (nodal univ x)).eval (x i)`. -/
-theorem abs_eval_derivative_nodal_of_strictMono (hx : StrictMono x) (i : Fin M) :
+theorem abs_eval_derivative_nodal_of_monotone (hx : Monotone x) (i : Fin M) :
     |(derivative (nodal univ x)).eval (x i)| =
       (-1) ^ (M - 1 - (i : ℕ)) * (derivative (nodal univ x)).eval (x i) := by
   refine TauCeti.abs_eq_mul_of_abs_eq_one (abs_neg_one_pow _) ?_
   rw [neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio]
-  exact mul_nonneg (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Ioi.1 hj)).le)
-    (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Iio.1 hj)).le)
+  exact mul_nonneg (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Ioi.1 hj).le))
+    (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Iio.1 hj).le))
 
-/-- At a point `c` below all the nodes, `|(nodal s v).eval c| = (-1) ^ #s * (nodal s v).eval c`. -/
-theorem abs_eval_nodal_of_forall_gt (hc : ∀ i ∈ s, c < v i) :
+/-- At a point `c` at or below all the nodes,
+`|(nodal s v).eval c| = (-1) ^ #s * (nodal s v).eval c`. -/
+theorem abs_eval_nodal_of_forall_ge (hc : ∀ i ∈ s, c ≤ v i) :
     |(nodal s v).eval c| = (-1) ^ #s * (nodal s v).eval c := by
   refine TauCeti.abs_eq_mul_of_abs_eq_one (abs_neg_one_pow _) ?_
   rw [neg_one_pow_card_mul_eval_nodal_eq_prod]
-  exact prod_nonneg fun i hi ↦ sub_nonneg.2 (hc i hi).le
+  exact prod_nonneg fun i hi ↦ sub_nonneg.2 (hc i hi)
 
-/-- For strictly decreasing nodes `x` and nodes `v` on `s` above `x i`,
+/-- For decreasing nodes `x` and nodes `v` on `s` at or above `x i`,
 `|p'(x i) q(x i)| = (-1) ^ i p'(x i) ((-1) ^ #s q(x i))`, where `p = nodal univ x` and
 `q = nodal s v`. -/
-theorem abs_eval_derivative_nodal_mul_eval_nodal_of_strictAnti (hx : StrictAnti x) {i : Fin M}
-    (hc : ∀ j ∈ s, x i < v j) :
+theorem abs_eval_derivative_nodal_mul_eval_nodal_of_antitone (hx : Antitone x) {i : Fin M}
+    (hc : ∀ j ∈ s, x i ≤ v j) :
     |(derivative (nodal univ x)).eval (x i) * (nodal s v).eval (x i)| =
       (-1) ^ (i : ℕ) * (derivative (nodal univ x)).eval (x i) *
         ((-1) ^ #s * (nodal s v).eval (x i)) := by
-  rw [abs_mul, abs_eval_derivative_nodal_of_strictAnti hx i, abs_eval_nodal_of_forall_gt hc]
+  rw [abs_mul, abs_eval_derivative_nodal_of_antitone hx i, abs_eval_nodal_of_forall_ge hc]
 
 /-- If every node is at distance at least `D ≥ 0` from `c`, the nodal polynomial has modulus at
 least `D ^ #s` at `c`. -/
