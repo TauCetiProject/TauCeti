@@ -103,12 +103,11 @@ universe u w v
 variable {B : Type u} [TopologicalSpace B] (R : Type w) [CommRing R] {a b : B}
 
 /-- The map `ρ : C_*(P_{a→b} B) → C_*(Ω_a B)` of chains induced by appending the reversal of a
-Moore path `δ` from `a` to `b`. -/
+Moore path `δ` from `a` to `b`, the push-forward `TauCeti.cubicalChainModuleToAlgebra` along it. -/
 def pathChainToLoopChain (δ : MoorePathBetween B a b) :
     cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R →ₗ[R]
       loopChainAlgebra B a R :=
-  cubicalChainSumMap R (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun ∘ₗ
-    (cubicalChainModuleEquiv _ _ R).toLinearMap
+  cubicalChainModuleToAlgebra R (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun
 
 variable {R}
 
@@ -119,7 +118,7 @@ theorem pathChainToLoopChain_apply (δ : MoorePathBetween B a b)
     pathChainToLoopChain R δ x =
       cubicalChainSumMap R (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun
         (cubicalChainModuleEquiv _ _ R x) :=
-  (rfl)
+  cubicalChainModuleToAlgebra_apply _ x
 
 /-- On a homogeneous chain, `pathChainToLoopChain` is the push-forward of the chain. -/
 @[simp]
@@ -128,24 +127,15 @@ theorem pathChainToLoopChain_lof (δ : MoorePathBetween B a b) {n : ℕ}
     pathChainToLoopChain R δ (cubicalChainModuleLof _ (MooreLoopSpace B b) R n c) =
       cubicalChainLof (MooreLoopSpace B a) R n
         (NormalizedCubicalChain.map R
-          (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun n c) := by
-  simp [pathChainToLoopChain, cubicalChainSumMap_lof]
+          (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun n c) :=
+  cubicalChainModuleToAlgebra_lof _ c
 
 /-- `pathChainToLoopChain` is linear for the loops at `a` acting in front. -/
 theorem pathChainToLoopChain_smul (δ : MoorePathBetween B a b) (α : loopChainAlgebra B a R)
     (x : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
-    pathChainToLoopChain R δ (α • x) = α * pathChainToLoopChain R δ x := by
-  induction x using cubicalChainModule.induction_on with
-  | add x x' hx hx' => rw [smul_add, map_add, hx, hx', map_add, mul_add]
-  | lof q c =>
-    induction α using DirectSum.induction_on with
-    | zero => simp
-    | add α α' hα hα' => rw [add_smul, map_add, hα, hα', add_mul]
-    | of p y =>
-      rw [← DirectSum.lof_eq_of R, lof_smul_cubicalChainModuleLof, pathChainToLoopChain_lof,
-        pathChainToLoopChain_lof, cubicalChainLof_mul, NormalizedCubicalChain.map_leftAct _
-          (fun ω γ ↦ MoorePathBetween.loopAppendHomotopyEquiv_symm_smul δ ω γ),
-        NormalizedCubicalChain.leftAct_eq_mul]
+    pathChainToLoopChain R δ (α • x) = α * pathChainToLoopChain R δ x :=
+  cubicalChainModuleToAlgebra_smul _
+    (fun ω γ ↦ MoorePathBetween.loopAppendHomotopyEquiv_symm_smul δ ω γ) α x
 
 /-- `pathChainToLoopChain` preserves cohomological degree. -/
 theorem pathChainToLoopChain_mem (δ : MoorePathBetween B a b) {i : ℤ}
@@ -161,9 +151,8 @@ theorem pathChainToLoopChain_mem (δ : MoorePathBetween B a b) {i : ℤ}
 theorem pathChainToLoopChain_differential (δ : MoorePathBetween B a b)
     (x : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
     pathChainToLoopChain R δ (cubicalChainModuleDifferential _ _ R x) =
-      cubicalChainDifferential (MooreLoopSpace B a) R (pathChainToLoopChain R δ x) := by
-  simp only [pathChainToLoopChain, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    cubicalChainModuleEquiv_differential, cubicalChainDifferential_cubicalChainSumMap]
+      cubicalChainDifferential (MooreLoopSpace B a) R (pathChainToLoopChain R δ x) :=
+  cubicalChainModuleToAlgebra_differential _ x
 
 /-- Acting on the `0`-chain of `δ` after `pathChainToLoopChain` is the push-forward of appending
 `δ⁻¹` and then `δ`. -/

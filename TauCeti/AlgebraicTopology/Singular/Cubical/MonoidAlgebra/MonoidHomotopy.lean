@@ -58,7 +58,8 @@ explicit natural zigzag above, with no resolution.
 The proof of `TauCeti.MonoidHomotopy.isQuasiIso_tensorCylinderPoint` adapts to the cylinder the
 homotopy-retract argument of `TauCeti.isQuasiIso_tensorBimoduleMap_pathChainBimodule`
 (`TauCeti/AlgebraicTopology/DGLocalSystem/Path/BasepointChange.lean`), and shares with it the
-retraction `TauCeti.DGRightModuleCat.tensorBimoduleAct` and its homotopy
+push-forward `TauCeti.cubicalChainModuleToAlgebra` into the chain algebra, the retraction
+`TauCeti.DGRightModuleCat.tensorBimoduleAct` and its homotopy
 `TauCeti.DGRightModuleCat.tmul_tensorBimoduleAct`.
 
 ## Main definitions
@@ -152,36 +153,15 @@ theorem cylinderPoint_def (t : I) :
   (rfl)
 
 /-- The point chain has degree `0`. -/
-private theorem cylinderPoint_mem (t : I) :
+theorem cylinderPoint_mem (t : I) :
     cylinderPoint H R t ∈ cubicalChainModuleGrading H.Cylinder G R 0 :=
   mem_cubicalChainModuleGrading_iff.2 (Or.inr ⟨0, _, by simp, rfl⟩)
 
 /-- The point chain is a cycle. -/
 @[simp]
-private theorem cubicalChainModuleDifferential_cylinderPoint (t : I) :
+theorem cubicalChainModuleDifferential_cylinderPoint (t : I) :
     cubicalChainModuleDifferential _ _ R (cylinderPoint H R t) = 0 :=
   cubicalChainModuleDifferential_lof_zero _
-
-variable (R) in
-/-- The push-forward of chains along the projection of the cylinder onto `G'`, landing in the
-chain algebra of `G'`. -/
-private def projectionChain :
-    cubicalChainModule H.Cylinder G R →ₗ[R] normalizedCubicalChainAlgebra G' R :=
-  cubicalChainSumMap R (Cylinder.projection H) ∘ₗ (cubicalChainModuleEquiv _ _ R).toLinearMap
-
-/-- On a homogeneous chain, `projectionChain` is the push-forward of the chain. -/
-@[simp]
-private theorem projectionChain_lof {n : ℕ} (c : NormalizedCubicalChain H.Cylinder R n) :
-    projectionChain H R (cubicalChainModuleLof _ G R n c) =
-      cubicalChainLof G' R n (NormalizedCubicalChain.map R (Cylinder.projection H) n c) := by
-  simp [projectionChain, cubicalChainSumMap_lof]
-
-/-- `projectionChain` commutes with the differentials. -/
-private theorem projectionChain_differential (x : cubicalChainModule H.Cylinder G R) :
-    projectionChain H R (cubicalChainModuleDifferential _ _ R x) =
-      cubicalChainDifferential G' R (projectionChain H R x) := by
-  simp only [projectionChain, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    cubicalChainModuleEquiv_differential, cubicalChainDifferential_cubicalChainSumMap]
 
 variable (R) in
 /-- The chain homotopy on the chains of the cylinder from the identity to the push-forward onto the
@@ -200,37 +180,30 @@ private theorem sliceChainHomotopy_spec (t : I) (x : cubicalChainModule H.Cylind
 
 /-- The projection sends the point chain `[(1, t)]` to the unit. -/
 @[simp]
-private theorem projectionChain_cylinderPoint (t : I) :
-    projectionChain H R (cylinderPoint H R t) = 1 := by
-  rw [cylinderPoint, projectionChain_lof, NormalizedCubicalChain.map_ofCube, ← cubicalChainLof_one,
-    NormalizedCubicalChain.one_def]
+private theorem cubicalChainModuleToAlgebra_projection_cylinderPoint (t : I) :
+    cubicalChainModuleToAlgebra R (Cylinder.projection H) (cylinderPoint H R t) = 1 := by
+  rw [cylinderPoint, cubicalChainModuleToAlgebra_lof, NormalizedCubicalChain.map_ofCube,
+    ← cubicalChainLof_one, NormalizedCubicalChain.one_def]
   exact congrArg _ (congrArg _ (ContinuousMap.ext fun _ ↦ by simp [SingularCube.point_apply]))
 
 variable [ContinuousMul G']
 
-/-- `projectionChain` is linear for the chains of `G'` acting in front. -/
-private theorem projectionChain_smul (α : normalizedCubicalChainAlgebra G' R)
+/-- The projection of the cylinder onto `G'` is linear for the chains of `G'` acting in front. -/
+private theorem cubicalChainModuleToAlgebra_projection_smul (α : normalizedCubicalChainAlgebra G' R)
     (x : cubicalChainModule H.Cylinder G R) :
-    projectionChain H R (α • x) = α * projectionChain H R x := by
-  induction x using cubicalChainModule.induction_on with
-  | add x x' hx hx' => rw [smul_add, map_add, hx, hx', map_add, mul_add]
-  | lof q c =>
-    induction α using DirectSum.induction_on with
-    | zero => simp
-    | add α α' hα hα' => rw [add_smul, map_add, hα, hα', add_mul]
-    | of p y =>
-      rw [← DirectSum.lof_eq_of R, lof_smul_cubicalChainModuleLof, projectionChain_lof,
-        projectionChain_lof, cubicalChainLof_mul, NormalizedCubicalChain.map_leftAct _
-          (fun g p ↦ rfl), NormalizedCubicalChain.leftAct_eq_mul]
+    cubicalChainModuleToAlgebra R (Cylinder.projection H) (α • x) =
+      α * cubicalChainModuleToAlgebra R (Cylinder.projection H) x :=
+  cubicalChainModuleToAlgebra_smul _ (fun _ _ ↦ rfl) α x
 
-/-- Acting on `[(1, t)]` after `projectionChain` is the push-forward onto the slice at time `t`. -/
-private theorem projectionChain_smul_cylinderPoint (t : I) (x : cubicalChainModule H.Cylinder G R) :
-    projectionChain H R x • cylinderPoint H R t =
+/-- Acting on `[(1, t)]` after the projection is the push-forward onto the slice at time `t`. -/
+private theorem cubicalChainModuleToAlgebra_projection_smul_cylinderPoint (t : I)
+    (x : cubicalChainModule H.Cylinder G R) :
+    cubicalChainModuleToAlgebra R (Cylinder.projection H) x • cylinderPoint H R t =
       cubicalChainModuleLinearMap R ((Cylinder.inclusion H t).comp (Cylinder.projection H)) x := by
   induction x using cubicalChainModule.induction_on with
   | add x x' hx hx' => rw [map_add, add_smul, hx, hx', map_add]
   | lof q c =>
-    rw [projectionChain_lof, cylinderPoint, lof_smul_cubicalChainModuleLof,
+    rw [cubicalChainModuleToAlgebra_lof, cylinderPoint, lof_smul_cubicalChainModuleLof,
       cubicalChainModuleLinearMap_lof, NormalizedCubicalChain.leftAct_ofCube_point_right _ _
         (Cylinder.inclusion H t) (fun g ↦ by simp), NormalizedCubicalChain.map_comp,
       LinearMap.comp_apply]
@@ -304,7 +277,8 @@ local instance (N : DGRightModuleCat.{w, max v w, uM} (cubicalChain_isDGAlgebra 
 /-- The map `M ⊗ C_*(G' × I) → M`, `m ⊗ c ↦ m · pr_*(c)`, for the projection `pr` of the cylinder
 onto `G'`. It is linear over the ground ring only. -/
 private abbrev tensorCylinderAct : tensorBimoduleObj M (cylinderBimodule H R) →ₗ[R] M :=
-  tensorBimoduleAct M (cylinderBimodule H R) (projectionChain H R) (projectionChain_smul H)
+  tensorBimoduleAct M (cylinderBimodule H R) (cubicalChainModuleToAlgebra R (Cylinder.projection H))
+    (cubicalChainModuleToAlgebra_projection_smul H)
 
 variable {M}
 
@@ -367,15 +341,15 @@ theorem isQuasiIso_tensorCylinderPoint
   · apply (restrictScalarsEquiv (cubicalChainDGAlgHom R f) M).injective
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, restrictScalarsEquiv_differential,
       LinearEquiv.apply_symm_apply]
-    exact differential_tensorBimoduleAct _ (projectionChain_differential H) y
+    exact differential_tensorBimoduleAct _ (cubicalChainModuleToAlgebra_differential _) y
   · rw [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorCylinderPoint_apply,
-      tensorBimoduleAct_tmul, projectionChain_cylinderPoint, MulOpposite.op_one, one_smul,
-      LinearEquiv.symm_apply_apply, LinearMap.zero_apply, map_zero, add_zero, LinearMap.zero_apply,
-      add_zero]
+      tensorBimoduleAct_tmul, cubicalChainModuleToAlgebra_projection_cylinderPoint]
+    simp
   · rw [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorCylinderPoint_apply,
       LinearEquiv.apply_symm_apply]
     exact tmul_tensorBimoduleAct _ (fun hα x ↦ sliceChainHomotopy_smul H t hα x)
-      (sliceChainHomotopy_spec H t) (projectionChain_smul_cylinderPoint H t) y
+      (sliceChainHomotopy_spec H t)
+      (cubicalChainModuleToAlgebra_projection_smul_cylinderPoint H t) y
 
 /-- **Tensoring with `[(1, t)]` is natural** in the module. -/
 theorem tensorCylinderPoint_naturality

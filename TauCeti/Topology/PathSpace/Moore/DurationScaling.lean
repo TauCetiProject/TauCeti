@@ -33,11 +33,6 @@ universe u
 
 variable {X : Type u} [TopologicalSpace X] [Subsingleton X] (x : X)
 
-/-- When `X` is a point, every Moore loop is the constant loop of its duration. -/
-@[simp]
-theorem constOfLength_length (γ : MooreLoopSpace X x) : constOfLength x γ.length = γ :=
-  by rw [← lengthHomeomorph_apply, ← lengthHomeomorph_symm_apply, Homeomorph.symm_apply_apply]
-
 /-- **Scaling durations contracts the Moore loops of a point through monoid endomorphisms**: the
 homotopy `(t, γ) ↦ const_{t L(γ)}`, sending a loop to the constant loop of `t` times its duration,
 from the trivial homomorphism at `t = 0` to the identity at `t = 1`. Each time slice is a monoid
@@ -49,9 +44,7 @@ def durationScaling :
     ((unitInterval.toNNReal_continuous.comp continuous_fst).mul
       (continuous_length.comp continuous_snd))
   map_zero_left γ := by simp
-  map_one_left γ := by
-    rw [unitInterval.toNNReal_one, one_mul, constOfLength_length,
-      ContinuousMap.coe_ofClass, ContinuousMonoidHom.coe_id, id_eq]
+  map_one_left γ := by simp
   prop' t := ⟨by simp, fun γ δ ↦ by simp [mul_add, constOfLength_add]⟩
 
 /-- The scaling homotopy sends `(t, γ)` to the constant loop of `t` times the duration of `γ`. -/
