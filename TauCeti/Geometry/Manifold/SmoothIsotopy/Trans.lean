@@ -44,21 +44,25 @@ private def secondTime (t : unitInterval) : unitInterval :=
 
 private theorem contMDiff_firstTime (hn : n ≤ ∞) :
     ContMDiff (𝓡∂ 1) (𝓡∂ 1) n firstTime := by
+  unfold firstTime
   have h : ContDiff ℝ n (fun t : ℝ => 4 * t) := by fun_prop
   exact (h.contMDiff.comp (contMDiff_subtypeVal_Icc (x := 0) (y := 1))).smoothTransition hn
 
 private theorem contMDiff_secondTime (hn : n ≤ ∞) :
     ContMDiff (𝓡∂ 1) (𝓡∂ 1) n secondTime := by
+  unfold secondTime
   have h : ContDiff ℝ n (fun t : ℝ => 4 * t - 3) := by fun_prop
   exact (h.contMDiff.comp (contMDiff_subtypeVal_Icc (x := 0) (y := 1))).smoothTransition hn
 
 private theorem firstTime_eq_one {t : unitInterval} (ht : 1 / 4 ≤ (t : ℝ)) :
-    firstTime t = 1 :=
-  unitInterval.smoothTransition_of_one_le (by linarith)
+    firstTime t = 1 := by
+  rw [firstTime, unitInterval.smoothTransition_eq_one_iff]
+  linarith
 
 private theorem secondTime_eq_zero {t : unitInterval} (ht : (t : ℝ) ≤ 3 / 4) :
-    secondTime t = 0 :=
-  unitInterval.smoothTransition_of_nonpos (by linarith)
+    secondTime t = 0 := by
+  rw [secondTime, unitInterval.smoothTransition_eq_zero_iff]
+  linarith
 
 private def concatMotion (F : SmoothIsotopy f₀ f₁) (G : SmoothIsotopy f₁ f₂)
     (p : unitInterval × M) : N :=
@@ -127,8 +131,10 @@ theorem trans_apply (F : SmoothIsotopy f₀ f₁) (G : SmoothIsotopy f₁ f₂) 
 theorem trans_apply_of_mem_Icc (F : SmoothIsotopy f₀ f₁) (G : SmoothIsotopy f₁ f₂)
     (hn : n ≤ ∞) {t : unitInterval} (ht : (t : ℝ) ∈ Icc (1 / 4) (3 / 4)) (x : M) :
     F.trans G hn (t, x) = f₁ x := by
-  have hfirst : unitInterval.smoothTransition (4 * t) = 1 := firstTime_eq_one ht.1
-  have hsecond : unitInterval.smoothTransition (4 * t - 3) = 0 := secondTime_eq_zero ht.2
+  have hfirst : unitInterval.smoothTransition (4 * t) = 1 := by
+    simpa only [firstTime] using firstTime_eq_one ht.1
+  have hsecond : unitInterval.smoothTransition (4 * t - 3) = 0 := by
+    simpa only [secondTime] using secondTime_eq_zero ht.2
   simp only [trans_apply, hfirst, hsecond, apply_one, apply_zero, ite_self]
 
 /-- At each source point, the concatenation only takes values that one of the two isotopies takes

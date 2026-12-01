@@ -23,10 +23,10 @@ point outside a compact set, with `Φ (t, f₀ x) = F (σ t, x)` for `x ∈ A`, 
 change of time `unitInterval.smoothTransition`. In particular its final diffeomorphism carries
 `f₀` to `f₁` on `A` (`TauCeti.SmoothIsotopy.exists_diffeotopy_final_apply_eq`). This is the
 isotopy extension theorem of Hirsch, Chapter 8, Theorem 1.3, for compact parts of the source; the
-source itself need not be compact. The diffeotopy can moreover be chosen to fix a closed set `C`
-which the moving part of `A` never meets
+source itself need not be compact. The diffeotopy can moreover be chosen to fix a closed set `C`,
+provided the points of `A` that move lie in a compact set `A₀` whose motion never meets `C`
 (`TauCeti.SmoothIsotopy.exists_diffeotopy_apply_eq_of_forall_notMem`): the ambient velocity field
-is cut off by a smooth function equal to `1` on the motion of that part and to `0` on `C`.
+is cut off by a smooth function equal to `1` on the motion of `A₀` and to `0` on `C`.
 
 The proof integrates a velocity field. Run at the time `σ s`, the motion of `A` is stationary for
 `s ≤ 0` and `s ≥ 1`, and `TauCeti.SmoothIsotopy.exists_ambientVelocityField` extends its velocity
@@ -49,7 +49,8 @@ the same relation (`TauCeti.smoothAmbientIsotopic_iff_smoothIsotopic`); the forw
   its source, the restriction of a compactly supported diffeotopy, after the change of time
   `unitInterval.smoothTransition`.
 * `TauCeti.SmoothIsotopy.exists_diffeotopy_apply_eq_of_forall_notMem`: the same, with the
-  diffeotopy fixing a closed set missed by the moving part of the compact subset.
+  diffeotopy fixing a closed set `C`, when the points of the compact subset that move lie in a
+  compact set whose motion never meets `C`.
 * `TauCeti.SmoothIsotopy.exists_diffeotopy_final_apply_eq`: the final diffeomorphism of that
   diffeotopy carries the initial embedding to the final one on the compact subset.
 * `TauCeti.SmoothIsotopic.smoothAmbientIsotopic`: smoothly isotopic smooth maps of a compact
@@ -100,7 +101,7 @@ theorem SmoothIsotopy.exists_diffeotopy_apply_eq_of_forall_notMem {n m : ℕ∞}
       (∀ t, ∀ x ∈ A, Φ (t, f₀ x) = F (unitInterval.smoothTransition t, x)) ∧
         ∀ t, ∀ y ∈ C, Φ (t, y) = y := by
   let σ : ℝ → unitInterval := unitInterval.smoothTransition
-  obtain ⟨X, K, hK, hXK, hX, hvel⟩ := F.exists_ambientVelocityField hA hm hmn
+  obtain ⟨X, K, hK, hXK, hX, hvel⟩ := F.exists_ambientVelocityField hA hmn
   -- A cutoff equal to `1` on the motion of `A₀` and to `0` on `C`.
   have hT : IsCompact ((fun p : unitInterval × M => F p) '' (univ ×ˢ A₀)) :=
     (isCompact_univ.prod hA₀).image F.contMDiff.continuous
@@ -141,9 +142,7 @@ theorem SmoothIsotopy.exists_diffeotopy_apply_eq_of_forall_notMem {n m : ℕ∞}
       (fun u => by simp only [Y, hρC hy, Pi.zero_apply, zero_smul]) t⟩
   -- The curve `s ↦ F (σ s, x)` solves the time-dependent equation and starts at `f₀ x`.
   have h₀ : σ 0 = 0 := unitInterval.smoothTransition_zero
-  have hsol := timeDependentFlowOf_eq_of_hasMFDerivAt hY₁ (a := -1) (b := 2) (s := 0) (t := t)
-    (fun u _ => hvelY u x hx) ⟨by norm_num, by norm_num⟩ ⟨by linarith [t.property.1], by linarith
-        [t.property.2]⟩
+  have hsol := timeDependentFlowOf_eq_of_forall_hasMFDerivAt hY₁ (fun u => hvelY u x hx) 0 (t : ℝ)
   rw [h₀, F.apply_zero] at hsol
   rw [timeDependentFlowDiffeotopy_apply]
   exact hsol

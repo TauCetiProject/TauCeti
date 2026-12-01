@@ -11,11 +11,12 @@ public import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Basic
 /-!
 # Ambient velocity on a compact part of a smooth isotopy
 
-A smooth isotopy of a possibly noncompact boundaryless manifold has a compactly supported
-ambient velocity field on each compact subset of its source. Run the isotopy over the real
-line using `unitInterval.smoothTransition`, so the resulting motion is stationary before time zero
-and after time one. Every point of the chosen compact subset then follows an integral curve
-of a single jointly smooth time-dependent vector field with support in a fixed compact set.
+A smooth isotopy of a possibly noncompact boundaryless manifold into a finite-dimensional
+boundaryless manifold has a compactly supported ambient velocity field on each compact subset of
+its source. Run the isotopy over the real line using `unitInterval.smoothTransition`, so the
+resulting motion is stationary before time zero and after time one. Every point of the chosen
+compact subset then follows an integral curve of a single jointly smooth time-dependent vector
+field with support in a fixed compact set.
 
 For an open-disc isotopy, choose a closed ball as the compact subset. This supplies the
 velocity field used to extend the motion of that closed disc to an ambient isotopy; no
@@ -43,12 +44,13 @@ variable {E E' H H' M N : Type*}
   [I.Boundaryless] [J.Boundaryless] [IsManifold J ∞ N]
   [T2Space N] [SigmaCompactSpace N]
 
-/-- On any compact subset of its boundaryless source, a smooth isotopy run at the time
-`unitInterval.smoothTransition t` moves each point along a compactly supported ambient vector field.
-The field is jointly `C^m` in time and space for `1 ≤ m` and `m + 1 ≤ n`. -/
+/-- On any compact subset of its boundaryless source, a smooth isotopy into a finite-dimensional
+boundaryless manifold, run at the time `unitInterval.smoothTransition t`, moves each point along a
+compactly supported ambient vector field. The field is jointly `C^m` in time and space for every
+`m` with `m + 1 ≤ n`. -/
 theorem SmoothIsotopy.exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n M]
     {f₀ f₁ : C^n⟮I, M; J, N⟯}
-    (F : SmoothIsotopy f₀ f₁) {A : Set M} (hA : IsCompact A) (hm : 1 ≤ m) (hmn : m + 1 ≤ n) :
+    (F : SmoothIsotopy f₀ f₁) {A : Set M} (hA : IsCompact A) (hmn : m + 1 ≤ n) :
     ∃ X : ℝ → (y : N) → TangentSpace J y, ∃ K : Set N, IsCompact K ∧
       (∀ t, ∀ y ∉ K, X t y = 0) ∧
       ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent m
@@ -65,6 +67,6 @@ theorem SmoothIsotopy.exists_ambientVelocityField {n m : ℕ∞} [IsManifold I n
     (fun t ht x _ => by simp only [unitInterval.smoothTransition_of_nonpos ht,
       unitInterval.smoothTransition_zero])
     (fun t ht x _ => by simp only [unitInterval.smoothTransition_of_one_le ht,
-      unitInterval.smoothTransition_one]) hm hmn
+      unitInterval.smoothTransition_one]) hmn
 
 end TauCeti

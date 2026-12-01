@@ -111,7 +111,8 @@ theorem exists_combinatoriallyEquivalent_inscribed_of_smoothIsotopic
         (fun p : ℝ × ℝ ↦ (unitInterval.smoothTransition p.1, Circle.exp p.2)) :=
       (contDiff_fst.contMDiff.smoothTransition (by simp)).prodMk
         ((contMDiff_circleExp (m := 1)).comp contDiff_snd.contMDiff)
-    exact contMDiff_iff_contDiff.1 ((F.contMDiff.of_le hn).comp hpair)
+    simpa only [hΓ_def, uncurry_def, Function.comp_def] using
+      contMDiff_iff_contDiff.1 ((F.contMDiff.of_le hn).comp hpair)
   -- Each time slice is a smooth knot.
   have hslice (t : ℝ) := comp_circleExp (SmoothEmbedding.ofIsSmoothEmbedding _
     (F.isSmoothEmbedding (unitInterval.smoothTransition t))) hn
