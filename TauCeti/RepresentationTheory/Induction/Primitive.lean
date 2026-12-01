@@ -112,7 +112,7 @@ theorem not_isWeaklyPrimitive_of_equiv_ind {H : Subgroup G} (hH : IsOpen (H : Se
   intro h
   -- Move `σ` to its copy on the subspace `e⁻¹⟦1 ⊗ W⟧` of `V`, a module in the universe of `V`.
   let ε := LinearEquiv.ofInjective (e.symm.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
-    (e.symm.injective.comp (IndV.mk_one_injective H σ))
+    (e.symm.injective.comp (IndV.mk_one_injective H.subtype_injective σ))
   exact (h hH hne _ (σ.transport ε)).false (e.trans (Equiv.ind H.subtype (σ.transportEquiv ε)))
 
 /-- **`Ind_H^G σ` is not weakly primitive** when `H` is a proper open subgroup of finite index. -/
@@ -169,7 +169,7 @@ theorem not_isStronglyPrimitive_of_equiv_semisimplification_ind {H : Subgroup G}
   let a : IndV H.subtype σ ≃ₗ[k] V := .ofFinrankEq _ _
     (by rw [e.toLinearEquiv.finrank_eq, finrank_semisimplification])
   let ε := LinearEquiv.ofInjective (a.toLinearMap ∘ₗ IndV.mk H.subtype σ 1)
-    (a.injective.comp (IndV.mk_one_injective H σ))
+    (a.injective.comp (IndV.mk_one_injective H.subtype_injective σ))
   obtain ⟨f⟩ := nonempty_equiv_semisimplification_of_equiv
     (Equiv.ind H.subtype (σ.transportEquiv ε))
   exact (h.2 hH hne _ (σ.transport ε)).false (e.trans f)
@@ -199,7 +199,7 @@ theorem IsStronglyPrimitive.isWeaklyPrimitive [FiniteDimensional k V]
   have := h.1
   have : FiniteDimensional k (IndV H.subtype σ) := e.toLinearEquiv.finiteDimensional
   have : FiniteDimensional k W :=
-    .of_injective (IndV.mk H.subtype σ 1) (IndV.mk_one_injective H σ)
+    .of_injective (IndV.mk H.subtype σ 1) (IndV.mk_one_injective H.subtype_injective σ)
   have := e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.toLinearEquiv.surjective
   obtain ⟨f⟩ := (ind H.subtype σ).nonempty_equiv_semisimplification_iff.mpr this
   exact (h.2 hH hne W σ).false (e.trans f.symm)
