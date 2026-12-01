@@ -56,9 +56,10 @@ From these axioms this file derives:
   if and only if target is (`IsLieGroupoid.isLocalDiffeomorph_source_iff_target`);
 * composable pairs form a smooth manifold with the universal property of the fibre product
   (`IsLieGroupoid.contMDiff_composablePairs_iff`), so composing arrows that depend smoothly on a
-  point gives an arrow that depends smoothly on the point (`ContMDiff.totalComp`); conversely,
-  composition is smooth on composable pairs as soon as it is the restriction of a smooth map on
-  `Quiver.Total C × Quiver.Total C` (`TauCeti.contMDiff_composablePairs_comp_of_eq`, which is how
+  point gives an arrow that depends smoothly on the point (`ContMDiff.totalComp`, and on a set
+  `ContMDiffOn.totalComp`); conversely, composition is smooth on composable pairs as soon as it is
+  the restriction of a smooth map on `Quiver.Total C × Quiver.Total C`
+  (`TauCeti.contMDiff_composablePairs_comp_of_eq`, which is how
   the examples verify the composition axiom), or as soon as composing smooth families of
   composable arrows gives a smooth family (`TauCeti.contMDiff_composablePairs_comp_of_contMDiff`,
   which is how the product and action Lie groupoids `TauCeti.IsLieGroupoid.prod` and
@@ -829,6 +830,31 @@ end UnitDifferentials
 
 end IsLieGroupoid
 
+/-- In a Lie groupoid, composing arrows which depend `C^n` (`n ≤ ∞`) on a point of a set gives an
+arrow which depends `C^n` on the point of that set. -/
+theorem _root_.ContMDiffOn.totalComp {E H E' H' : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+    (I : ModelWithCorners ℝ E H) [I.Boundaryless]
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
+    (J : ModelWithCorners ℝ E' H') [J.Boundaryless]
+    (C : Type*) [Category C] [IsGroupoid C]
+    [TopologicalSpace C] [ChartedSpace H C] [IsManifold I ∞ C]
+    [TopologicalSpace (Quiver.Total C)] [ChartedSpace H' (Quiver.Total C)]
+    [IsManifold J ∞ (Quiver.Total C)] [IsLieGroupoid I J C]
+    {F G X : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
+    {K : ModelWithCorners ℝ F G} [TopologicalSpace X] [ChartedSpace G X] {n : ℕ∞ω} (hn : n ≤ ∞)
+    {s : Set X} {a b : X → Quiver.Total C} (ha : ContMDiffOn K J n a s)
+    (hb : ContMDiffOn K J n b s) (h : ∀ x, (a x).right = (b x).left) :
+    ContMDiffOn K J n (fun x ↦ (a x).comp (b x) (h x)) s := by
+  let := IsLieGroupoid.composablePairsChartedSpace I J C
+  have := IsLieGroupoid.isManifold_composablePairs I J C
+  have hp : ContMDiffOn K 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) n
+      (fun x ↦ (⟨(a x, b x), h x⟩ :
+        {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left})) s :=
+    ((IsLieGroupoid.isSmoothEmbedding_coe_composablePairs I J C).of_le hn).contMDiffOn_iff_comp.2
+      (ha.prodMk hb)
+  exact ((IsLieGroupoid.contMDiff_comp_composablePairs I J C).of_le hn).comp_contMDiffOn hp
+
 /-- In a Lie groupoid, composing arrows which depend `C^n` (`n ≤ ∞`) on a point gives an arrow
 which depends `C^n` on the point. -/
 theorem _root_.ContMDiff.totalComp {E H E' H' : Type*}
@@ -844,10 +870,7 @@ theorem _root_.ContMDiff.totalComp {E H E' H' : Type*}
     {K : ModelWithCorners ℝ F G} [TopologicalSpace X] [ChartedSpace G X] {n : ℕ∞ω} (hn : n ≤ ∞)
     {a b : X → Quiver.Total C} (ha : ContMDiff K J n a) (hb : ContMDiff K J n b)
     (h : ∀ x, (a x).right = (b x).left) :
-    ContMDiff K J n fun x ↦ (a x).comp (b x) (h x) := by
-  let := IsLieGroupoid.composablePairsChartedSpace I J C
-  have hp := (IsLieGroupoid.contMDiff_composablePairs_iff I J C hn
-    (f := fun x ↦ ⟨(a x, b x), h x⟩)).2 ⟨ha, hb⟩
-  exact ((IsLieGroupoid.contMDiff_comp_composablePairs I J C).of_le hn).comp hp
+    ContMDiff K J n fun x ↦ (a x).comp (b x) (h x) :=
+  contMDiffOn_univ.1 ((contMDiffOn_univ.2 ha).totalComp I J C hn (contMDiffOn_univ.2 hb) h)
 
 end TauCeti
