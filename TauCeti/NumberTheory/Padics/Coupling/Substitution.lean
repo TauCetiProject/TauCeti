@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.RingTheory.MvPowerSeries.CopySubst
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The coupling substitution of copies
@@ -30,8 +30,10 @@ the variable raised to a power of `p` from the one that occurs linearly.
 ## Main definitions and results
 
 * `TauCeti.couplingSubst`: the coefficients of the coupling substitution, with
-  `TauCeti.couplingSubst_zero` and `TauCeti.couplingSubst_one` evaluating them.
-* `TauCeti.nnNorm_couplingSubst_le_one`: the coefficients are integral when `δ c` and `1` are.
+  `TauCeti.couplingSubst_def` and the simp lemmas `TauCeti.couplingSubst_zero` and
+  `TauCeti.couplingSubst_one` evaluating them.
+* `TauCeti.nnNorm_couplingSubst_le_one`: the coefficients have norm at most one when `δ c` and `1`
+  do.
 * `TauCeti.pderiv_prod_copySubst_couplingSubst`: the derivative in the copy `z''` of the product
   differentiates the factor `c₀` alone.
 * `TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul`: if `∂_x F_(c₀) = L F_(c₀)`, the
@@ -75,19 +77,23 @@ section ZeroOne
 
 variable [Zero R] [One R] (δ : ι → R) (c₀ c : ι)
 
+/-- The coefficient family `couplingSubst δ c₀ c` is `![δ c, if c = c₀ then 1 else 0]`. -/
+theorem couplingSubst_def : couplingSubst δ c₀ c = ![δ c, if c = c₀ then 1 else 0] := by
+  rfl
+
 /-- The copy `0` of `couplingSubst δ c₀ c` has coefficient `δ c`. -/
 @[simp]
 theorem couplingSubst_zero : couplingSubst δ c₀ c 0 = δ c := by
-  simp [couplingSubst]
+  simp [couplingSubst_def]
 
 /-- The copy `1` of `couplingSubst δ c₀ c` has coefficient `1` for `c = c₀` and `0` otherwise. -/
 @[simp]
 theorem couplingSubst_one : couplingSubst δ c₀ c 1 = if c = c₀ then 1 else 0 := by
-  simp [couplingSubst]
+  simp [couplingSubst_def]
 
 end ZeroOne
 
-/-- **The coupling coefficients are integral.** In a seminormed ring, if `‖δ c‖₊ ≤ 1` and
+/-- **The coupling coefficients have norm at most one.** In a seminormed ring, if `‖δ c‖₊ ≤ 1` and
 `‖1‖₊ ≤ 1`, then every coefficient of `couplingSubst δ c₀ c` has norm at most `1`. This is the
 hypothesis `ha` of `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst`.
 
@@ -119,19 +125,13 @@ theorem pderiv_prod_copySubst_couplingSubst (δ : ι → R) {c₀ : ι} {s : Fin
     pderiv (x, 1) (∏ c ∈ s, copySubst (couplingSubst δ c₀ c) (F c)) =
       copySubst (couplingSubst δ c₀ c₀) (pderiv x (F c₀)) *
         ∏ c ∈ s.erase c₀, copySubst (couplingSubst δ c₀ c) (F c) := by
-  -- The factors `c ≠ c₀` do not involve the copy `1`.
-  have h_rest : pderiv (x, 1) (∏ c ∈ s.erase c₀, copySubst (couplingSubst δ c₀ c) (F c)) = 0 :=
-    prod_induction _ (pderiv (x, 1) · = 0)
-      (fun G G' hG hG' ↦ by simp [Derivation.leibniz, hG, hG'])
-      (Derivation.map_one_eq_zero _)
-      fun c hc ↦ by simp [pderiv_copySubst, ne_of_mem_erase hc]
-  -- The chain rule differentiates the factor `c₀`.
-  have h_first : pderiv (x, 1) (copySubst (couplingSubst δ c₀ c₀) (F c₀)) =
-      copySubst (couplingSubst δ c₀ c₀) (pderiv x (F c₀)) := by
-    simp [pderiv_copySubst]
-  rw [← mul_prod_erase s (fun c ↦ copySubst (couplingSubst δ c₀ c) (F c)) hc₀,
-    Derivation.leibniz, h_rest, h_first, smul_zero, zero_add, smul_eq_mul]
-  ring
+  -- By the chain rule, the factors `c ≠ c₀` have derivative `0` in the copy `1`.
+  have h_rest (c : ι) (_ : c ∈ s) (hc : c ≠ c₀) :
+      (∏ i ∈ s.erase c, copySubst (couplingSubst δ c₀ i) (F i)) •
+        pderiv (x, 1) (copySubst (couplingSubst δ c₀ c) (F c)) = 0 := by
+    simp [pderiv_copySubst, hc]
+  rw [Derivation.leibniz_prod, sum_eq_single_of_mem c₀ hc₀ h_rest]
+  simp [pderiv_copySubst, smul_eq_mul, mul_comm]
 
 /-- **The derivative in the copy `z''` after a coupling substitution.** Let `c₀ ∈ s` and
 `∂_x F_(c₀) = L F_(c₀)`. Then the derivative of `G = ∏ c ∈ s, (F c) (couplingSubst δ c₀ c)`, that
