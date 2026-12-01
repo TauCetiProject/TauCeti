@@ -98,15 +98,14 @@ end Definition
 
 section Bridge
 
-/-- When `ℓ none = β₀ + ∑ i, β i * ℓ (some i)`, the diagonal frequency `∑ o, t_o • ℓ_o` splits as
-`t_none * β₀ + ∑ i, (t_i + t_none * β_i) * ℓ_i`. -/
+/-- When `ℓ none = β₀ + ∑ i, β i * ℓ (some i)`, the linear combination `∑ o, e o • ℓ o` splits
+as `e none * β₀ + ∑ i, (e (some i) + e none * β i) * ℓ (some i)`. -/
 theorem sum_nsmul_eq_mul_add_sum_mul {L₀ : Type*} [CommSemiring L₀] {ι : Type*} [Fintype ι]
     {ℓ : Option ι → L₀} {β₀ : L₀} {β : ι → L₀}
-    (hrel : ℓ none = β₀ + ∑ i, β i * ℓ (some i)) {L : ℕ}
-    (t : Fin (L + 1) × (Option ι → Fin (L + 1))) :
-    (∑ o : Option ι, (t.2 o : ℕ) • ℓ o) =
-      (t.2 none : L₀) * β₀ +
-        ∑ i : ι, ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i) := by
+    (hrel : ℓ none = β₀ + ∑ i, β i * ℓ (some i)) (e : Option ι → ℕ) :
+    (∑ o : Option ι, e o • ℓ o) =
+      (e none : L₀) * β₀ +
+        ∑ i : ι, ((e (some i) : L₀) + (e none : L₀) * β i) * ℓ (some i) := by
   rw [Fintype.sum_option, hrel]
   simp only [nsmul_eq_mul, mul_add, mul_sum, add_mul, sum_add_distrib, ← mul_assoc]
   abel
@@ -452,8 +451,10 @@ theorem house_pow_mul_auxiliaryValue_le {K : Type*} [Field K] [NumberField K] {�
   · rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin,
       Fintype.card_option, nsmul_eq_mul]
     push_cast
-    rw [show ((L : ℝ) + 1) * ((L : ℝ) + 1) ^ (Fintype.card ι + 1) =
-      ((L : ℝ) + 1) ^ (Fintype.card ι + 2) by ring]
+    have hpowL : ((L : ℝ) + 1) * ((L : ℝ) + 1) ^ (Fintype.card ι + 1) =
+        ((L : ℝ) + 1) ^ (Fintype.card ι + 2) := by
+      ring
+    rw [hpowL]
     ring
 
 end Size
