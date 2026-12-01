@@ -141,10 +141,8 @@ theorem hasNearDiagonalKernel_leftSymbol_ofRightCutoff {χ : CoordinateSpace n �
       (Amplitude.hasProperInputSupport_ofRightCutoff hχ hχs b)).HasNearDiagonalKernel R := by
   refine hasNearDiagonalKernel_iff.2 fun u x hu ↦ ?_
   by_cases hV : CompleteSpace V; swap
-  · -- When `V` is incomplete, `𝓕 u` vanishes as a `V`-valued Bochner integral, so the
-    -- quantization is zero identically.
-    simp [quantizeSchwartzValue_def, SchwartzMap.fourier_coe, Real.fourier_eq,
-      integral_of_not_completeSpace hV]
+  · -- When `V` is incomplete, `𝓕 u = 0`, so the quantization is zero identically.
+    simp [quantizeSchwartzValue_def, SchwartzMap.fourier_eq_zero_of_not_completeSpace hV]
   rw [Amplitude.quantizeSchwartzValue_leftSymbol_ofRightCutoff hχ hχs]
   -- The cut-off integrand `y ↦ χ(x - y) b(y, ξ) u(y)` vanishes identically.
   have h (ζ : CoordinateSpace n) :
