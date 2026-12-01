@@ -70,7 +70,7 @@ sequence of sheaf cohomology (`CategoryTheory.Sheaf.H.δ`) shows that the connec
 
 is surjective in every degree
 (`TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_surjective`) and bijective for
-`n ≥ 1` (`TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_injective`,
+`n ≥ 1` (`TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_bijective`,
 `TauCeti.smoothSheafAddCommGroup.exponentialδAddEquiv`). In degree one this identifies the group
 `H¹(M; C^∞(-, ℝ / ℤ))`, which classifies smooth principal circle bundles through their transition
 functions, with `H²(M; ℤ_M)`, the isomorphism through which the first Chern class of a circle
@@ -106,9 +106,11 @@ functions, are not constructed here.
   kernel of the stalk map exactly when it is the germ of such a function.
 * `TauCeti.smoothSheafAddCommGroup.exponentialShortComplex_shortExact`: the smooth exponential
   sequence is a short exact sequence of sheaves.
-* `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_surjective` and
-  `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_injective`: its connecting maps in
-  sheaf cohomology are surjective in every degree and injective in positive degrees.
+* `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_surjective`,
+  `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_injective` and
+  `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_bijective`: its connecting maps in
+  sheaf cohomology are surjective in every degree, and injective and bijective in positive
+  degrees.
 
 ## References
 
@@ -339,6 +341,16 @@ theorem δ_exponentialShortComplex_surjective (n : ℕ) :
       (Sheaf.H.δ (exponentialShortComplex_shortExact IM M p) n (n + 1) rfl) :=
   Sheaf.H.δ_surjective _ n (n + 1) rfl (subsingleton_H_of_pos IM (n + 1) n.succ_pos)
 
+/-- **The connecting maps of the exponential sequence are bijective in positive degrees.** On a
+Hausdorff, `σ`-compact finite-dimensional manifold, the connecting map
+`Hⁿ(M; C^∞(-, AddCircle p)) ⟶ Hⁿ⁺¹(M; ℤ_M)` is bijective for `n ≥ 1`, since
+`Hⁿ(M; C^∞(-, ℝ)) = 0` and `Hⁿ⁺¹(M; C^∞(-, ℝ)) = 0`. -/
+theorem δ_exponentialShortComplex_bijective {n : ℕ} (hn : 0 < n) :
+    Function.Bijective
+      (Sheaf.H.δ (exponentialShortComplex_shortExact IM M p) n (n + 1) rfl) :=
+  Sheaf.H.δ_bijective _ n (n + 1) rfl (subsingleton_H_of_pos IM n hn)
+    (subsingleton_H_of_pos IM (n + 1) n.succ_pos)
+
 /-- **The connecting maps of the exponential sequence are injective in positive degrees.** On a
 Hausdorff, `σ`-compact finite-dimensional manifold, the connecting map
 `Hⁿ(M; C^∞(-, AddCircle p)) ⟶ Hⁿ⁺¹(M; ℤ_M)` is injective for `n ≥ 1`, since
@@ -346,8 +358,7 @@ Hausdorff, `σ`-compact finite-dimensional manifold, the connecting map
 theorem δ_exponentialShortComplex_injective {n : ℕ} (hn : 0 < n) :
     Function.Injective
       (Sheaf.H.δ (exponentialShortComplex_shortExact IM M p) n (n + 1) rfl) :=
-  (Sheaf.H.δ_bijective _ n (n + 1) rfl (subsingleton_H_of_pos IM n hn)
-    (subsingleton_H_of_pos IM (n + 1) n.succ_pos)).1
+  (δ_exponentialShortComplex_bijective IM M p hn).1
 
 /-- **The exponential connecting isomorphism.** On a Hausdorff, `σ`-compact
 finite-dimensional manifold `M` and for `n ≥ 1`, the connecting map of the smooth exponential
@@ -358,8 +369,7 @@ def exponentialδAddEquiv {n : ℕ} (hn : 0 < n) :
     (smoothSheafAddCommGroup IM 𝓘(ℝ) M (AddCircle p)).H n ≃+
       (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of M) ℤ).H (n + 1) :=
   AddEquiv.ofBijective (Sheaf.H.δ (exponentialShortComplex_shortExact IM M p) n (n + 1) rfl)
-    (Sheaf.H.δ_bijective _ n (n + 1) rfl (subsingleton_H_of_pos IM n hn)
-      (subsingleton_H_of_pos IM (n + 1) n.succ_pos))
+    (δ_exponentialShortComplex_bijective IM M p hn)
 
 @[simp]
 theorem exponentialδAddEquiv_apply {n : ℕ} (hn : 0 < n)
