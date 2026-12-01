@@ -145,11 +145,13 @@ theorem map_comap_baseChange (N : G(k, A ⊗[R] P; A)) (f : M →ₗ[R] P)
     (N.toSubmodule.mkQ ∘ₗ f.baseChange A) C.toSubmodule.mkQ_surjective
     (N.toSubmodule.mkQ_surjective.comp (f.baseChange_surjective A hf))
     (by simp [C, LinearMap.ker_comp])
-  have he : (e.baseChange A B _ _).toLinearMap ∘ₗ
-      baseChangeMkQ B (N.comap (f.baseChange A) (f.baseChange_surjective A hf)).toSubmodule =
+  have he_mkQ (x : A ⊗[R] M) : e (C.toSubmodule.mkQ x) =
+      N.toSubmodule.mkQ (f.baseChange A x) :=
+    LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ x
+  have he : (e.baseChange A B _ _).toLinearMap ∘ₗ baseChangeMkQ B C.toSubmodule =
       baseChangeMkQ B N.toSubmodule ∘ₗ f.baseChange B := by
     ext m
-    simp [e, C, ← Submodule.mkQ_apply]
+    simp [← Submodule.mkQ_apply, he_mkQ]
   rw [← hφ]
   ext : 1
   have hker := congrArg LinearMap.ker he

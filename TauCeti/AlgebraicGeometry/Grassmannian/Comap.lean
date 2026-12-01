@@ -155,18 +155,19 @@ private theorem existsUnique_comp_grassmannianComapToRankLocus {A : CommRingCat.
     simp [K, grassmannianComapEquiv_symm_apply]
   have hc : toSchemeHom K ≫ f.grassmannianComapToRankLocus hf k = a := by
     apply (cancel_mono (schemeRankLocus k (fun _ : Unit ↦ ker f) (fun _ ↦ 0)).subschemeι).1
-    rw [Category.assoc, grassmannianComapToRankLocus_comp_subschemeι,
-      toSchemeHom_comp_grassmannianComap, hK, toSchemeHom_schemeRankLocusHomEquiv_symm_apply]
+    simpa only [Category.assoc, grassmannianComapToRankLocus_comp_subschemeι,
+      toSchemeHom_comp_grassmannianComap, hK] using
+      toSchemeHom_schemeRankLocusHomEquiv_symm_apply (k := k)
+        (fun _ : Unit ↦ ker f) (fun _ ↦ 0) ⟨a, ha⟩
   refine ⟨toSchemeHom K, ⟨hc, by rw [ha, toSchemeHom_toSpec]⟩, ?_⟩
   rintro c ⟨hc₁, hc₂⟩
   obtain ⟨L, rfl⟩ := exists_toSchemeHom_eq c (hc₂.trans ha)
   apply congrArg toSchemeHom
   apply Module.Grassmannian.comap_injective (f.baseChange A) (f.baseChange_surjective A hf)
   apply toSchemeHom_injective
-  rw [← toSchemeHom_comp_grassmannianComap L f hf,
-    ← toSchemeHom_comp_grassmannianComap K f hf,
-    ← grassmannianComapToRankLocus_comp_subschemeι]
-  rw [← Category.assoc, ← Category.assoc, hc₁, hc]
+  simpa using congrArg
+    (fun c ↦ c ≫ (schemeRankLocus k (fun _ : Unit ↦ ker f) (fun _ ↦ 0)).subschemeι)
+    (hc₁.trans hc.symm)
 
 /-- The Grassmannian of a quotient module is the closed rank-zero incidence locus, as a scheme
 and over every coefficient algebra. -/
