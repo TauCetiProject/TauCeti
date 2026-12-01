@@ -40,6 +40,10 @@ variable {O : Type u} {H : Quiver.{h} O} {V : Quiver.{v} O}
   [Bicategory.Strict R.horizontal.GeneratorBicategory]
   [Bicategory.Strict R.vertical.GeneratorBicategory]
 
+-- Instance search does not unfold the twice-transposed double category in the vertical part.
+local instance : Bicategory.Strict R.transpose.vertical.GeneratorBicategory :=
+  inferInstanceAs (Bicategory.Strict R.horizontal.GeneratorBicategory)
+
 /-- Compare path cells with cells in the expansion of the extracted double
 category, using recursive boundary reduction and evaluation in the edge categories. -/
 def expandExtractCellEquiv {a b c d : O} (p : @Quiver.Path O H a b)
@@ -76,6 +80,8 @@ theorem expandExtractCellEquiv_symm_apply {a b c d : O} {p : @Quiver.Path O H a 
         (congrArg (@Quiver.Hom.toPath O V b d) (R.vertical.rep_eq_composePath r).symm) α) := by
   apply (R.expandExtractCellEquiv p q l r).injective
   rw [Equiv.apply_symm_apply, expandExtractCellEquiv_apply, Equiv.apply_symm_apply]
+  -- Unfold `expand_Cell` to match the original path-cell family in the cast laws;
+  -- proof irrelevance identifies the composite congrArg proofs with reflexivity.
   erw [Cell.cast_cast, Cell.cast_rfl]
 
 private theorem expandExtractCellEquiv_heq {a b c d : O} {p : @Quiver.Path O H a b}
@@ -84,6 +90,15 @@ private theorem expandExtractCellEquiv_heq {a b c d : O} {p : @Quiver.Path O H a
     R.expandExtractCellEquiv p q l r α ≍ R.reduceCellEquiv p q l r α := by
   rw [expandExtractCellEquiv_apply]
   exact Cell.cast_heq _ _ _ _ _
+
+/-- The comparison commutes with exchanging horizontal and vertical boundaries. -/
+theorem expandExtractCellEquiv_transpose {a b c d : O} {p : @Quiver.Path O H a b}
+    {q : @Quiver.Path O H c d} {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}
+    (α : D.Cell p q l r) :
+    R.transpose.expandExtractCellEquiv l r p q α = R.expandExtractCellEquiv p q l r α := by
+  apply eq_of_heq
+  exact (R.transpose.expandExtractCellEquiv_heq α).trans
+    ((heq_of_eq (R.reduceCellEquiv_transpose α)).trans (R.expandExtractCellEquiv_heq α).symm)
 
 /-- The comparison preserves horizontal identities on arbitrary vertical paths,
 including the empty path. -/
@@ -145,20 +160,34 @@ theorem expandExtractCellEquiv_vComp {a b c d e f : O}
       (@Quiver.Path.comp O V b d f m t) (D.vComp α β) =
       R.extract.expand.vComp (R.expandExtractCellEquiv p q l m α)
         (R.expandExtractCellEquiv q r n t β) := by
-  have h := R.reduceCellEquiv_vComp α β
-  have hα := R.expandExtractCellEquiv_heq α
-  have hβ := R.expandExtractCellEquiv_heq β
-  have hcomp := R.expandExtractCellEquiv_heq (D.vComp α β)
-  -- As above, matching the extracted cell family requires unfolding evaluation.
+  have h := R.transpose.expandExtractCellEquiv_hComp α β
+  -- Transposed extraction has the same evaluated cell family, with the two pastings swapped.
+  erw [R.expandExtractCellEquiv_transpose, R.expandExtractCellEquiv_transpose,
+    R.expandExtractCellEquiv_transpose] at h
+  erw [R.transpose.extract.expand_hComp, extract_hComp, R.transpose_hComp,
+    DoubleCategoryStruct.transpose_hComp] at h
   erw [R.extract.expand_vComp, extract_vComp]
-  simp only [Quiver.pathCategory_comp] at hcomp
-  apply eq_of_heq
-  refine hcomp.trans ((heq_of_eq h).trans ((Cell.cast_heq _ _ _ _ _).trans ?_))
-  refine HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm
-  exact R.extract.vComp_heq (R.horizontal.rep_eq_composePath p)
-    (R.horizontal.rep_eq_composePath q) (R.horizontal.rep_eq_composePath r)
-    (R.vertical.rep_eq_composePath l) (R.vertical.rep_eq_composePath m)
-    (R.vertical.rep_eq_composePath n) (R.vertical.rep_eq_composePath t) hα.symm hβ.symm
+  exact h
+
+private theorem expandExtractCellEquiv_repIso_hom_heq {a b : O} (p : @Quiver.Path O H a b) :
+    R.expandExtractCellEquiv p (@Quiver.Hom.toPath O H a b (R.horizontal.rep p))
+      (@Quiver.Path.nil O V a) (@Quiver.Path.nil O V b) (R.horizontal.repIso p).hom.cell ≍
+      R.vId (@composePath O R.horizontal.edgeCategory a b p) := by
+  exact (R.expandExtractCellEquiv_heq (R.horizontal.repIso p).hom.cell).trans
+    ((heq_of_eq (R.reduceCellEquiv_repIso_hom p)).trans
+      (congr_arg_heq (fun x ↦ R.vId x) (R.horizontal.rep_eq_composePath p)))
+
+private theorem expandExtractCellEquiv_vertical_repIso_hom_heq {a b : O}
+    (l : @Quiver.Path O V a b) :
+    R.expandExtractCellEquiv (@Quiver.Path.nil O H a) (@Quiver.Path.nil O H b)
+      l (@Quiver.Hom.toPath O V a b (R.vertical.rep l)) (R.vertical.repIso l).hom.cell ≍
+      R.hId (@composePath O R.vertical.edgeCategory a b l) := by
+  have h := R.transpose.expandExtractCellEquiv_repIso_hom_heq l
+  -- The transposed representation projects to R.vertical; its cells retain the same values.
+  erw [R.expandExtractCellEquiv_transpose] at h
+  have ht := R.transpose.transpose_hId (@composePath O R.vertical.edgeCategory a b l)
+  simp only [StrictDoubleCategory.transpose_transpose] at ht
+  exact h.trans (heq_of_eq ht.symm)
 
 private abbrev comparisonFunctor : ImplicitDoubleFunctor D R.extract.expand :=
   ImplicitDoubleFunctor.ofCellEquiv (fun {_ _ _ _ p q l r} ↦ R.expandExtractCellEquiv p q l r)
@@ -172,29 +201,25 @@ private theorem comparisonFunctor_preservesHorizontal :
   map_mul _ _ := rfl
   map_unitIso_hom a := by
     rw [Cell.eq_cast_iff_heq]
-    have h := (R.expandExtractCellEquiv_heq (R.horizontal.repIso
-      (@Quiver.Path.nil O H a)).hom.cell).trans
-        (heq_of_eq (R.reduceCellEquiv_repIso_hom (@Quiver.Path.nil O H a)))
+    have h := R.expandExtractCellEquiv_repIso_hom_heq (@Quiver.Path.nil O H a)
     simp only [HorizontalRepresentation.repIso_nil, HorizontalRepresentation.rep_nil] at h
+    -- Unfold the horizontal representation projection and expanded cell indexing.
     erw [expandRepresentation_horizontal, expandHorizontalRepresentation_unitIso,
       expandHorizontalIso_hom_cell, extract_vId]
-    apply h.trans
-    apply HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm
-    exact congr_arg_heq (fun x ↦ R.vId x)
-      (R.horizontal.rep_eq_composePath (@Quiver.Path.nil O H a))
+    exact h.trans
+      (Cell.cast_heq (D := R.extract.toDoubleCategoryStruct) _ _ _ _ _).symm
   map_mulIso_hom f g := by
     rw [Cell.eq_cast_iff_heq]
     let p := @Quiver.Path.cons O H _ _ _
       (@Quiver.Path.cons O H _ _ _ (@Quiver.Path.nil O H _) f) g
-    have h := (R.expandExtractCellEquiv_heq (R.horizontal.repIso p).hom.cell).trans
-      (heq_of_eq (R.reduceCellEquiv_repIso_hom p))
+    have h := R.expandExtractCellEquiv_repIso_hom_heq p
     dsimp only [p] at h
     rw [HorizontalRepresentation.repIso_cons_cons_nil] at h
+    -- Unfold the horizontal representation projection and expanded cell indexing.
     erw [expandRepresentation_horizontal, expandHorizontalRepresentation_mulIso,
       expandHorizontalIso_hom_cell, extract_vId]
-    apply h.trans
-    apply HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm
-    exact congr_arg_heq (fun x ↦ R.vId x) (R.horizontal.rep_eq_composePath p)
+    exact h.trans
+      (Cell.cast_heq (D := R.extract.toDoubleCategoryStruct) _ _ _ _ _).symm
 
 private theorem comparisonFunctor_preservesVertical :
     (comparisonFunctor R).transpose.PreservesHorizontalRepresentation R.vertical
@@ -203,32 +228,27 @@ private theorem comparisonFunctor_preservesVertical :
   map_mul _ _ := rfl
   map_unitIso_hom a := by
     rw [Cell.eq_cast_iff_heq]
-    have h := (R.expandExtractCellEquiv_heq (R.vertical.repIso
-      (@Quiver.Path.nil O V a)).hom.cell).trans
-        (heq_of_eq (R.reduceCellEquiv_vertical_repIso_hom (@Quiver.Path.nil O V a)))
+    have h := R.expandExtractCellEquiv_vertical_repIso_hom_heq (@Quiver.Path.nil O V a)
     simp only [HorizontalRepresentation.repIso_nil, HorizontalRepresentation.rep_nil] at h
     dsimp only [expandRepresentation, expand_transpose]
+    -- Unfold expanded cells of the transposed extraction to match the comparison formula.
     erw [expandHorizontalRepresentation_unitIso, expandHorizontalIso_hom_cell,
       DoubleCategoryStruct.transpose_vId, extract_hId]
-    apply h.trans
-    apply HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm
-    exact congr_arg_heq (fun x ↦ R.hId x)
-      (R.vertical.rep_eq_composePath (@Quiver.Path.nil O V a))
+    exact h.trans
+      (Cell.cast_heq (D := R.extract.transpose.toDoubleCategoryStruct) _ _ _ _ _).symm
   map_mulIso_hom f g := by
     rw [Cell.eq_cast_iff_heq]
     let p := @Quiver.Path.cons O V _ _ _
       (@Quiver.Path.cons O V _ _ _ (@Quiver.Path.nil O V _) f) g
-    have h := (R.expandExtractCellEquiv_heq (R.vertical.repIso p).hom.cell).trans
-      (heq_of_eq (R.reduceCellEquiv_vertical_repIso_hom p))
+    have h := R.expandExtractCellEquiv_vertical_repIso_hom_heq p
     dsimp only [p] at h
     rw [HorizontalRepresentation.repIso_cons_cons_nil] at h
     dsimp only [expandRepresentation, expand_transpose]
+    -- Unfold expanded cells of the transposed extraction to match the comparison formula.
     erw [expandHorizontalRepresentation_mulIso, expandHorizontalIso_hom_cell,
       DoubleCategoryStruct.transpose_vId, extract_hId]
-    apply h.trans
-    apply HEq.trans ?_ (Cell.cast_heq _ _ _ _ _).symm
-    exact congr_arg_heq (fun x ↦ R.hId x) (R.vertical.rep_eq_composePath
-      p)
+    exact h.trans
+      (Cell.cast_heq (D := R.extract.transpose.toDoubleCategoryStruct) _ _ _ _ _).symm
 
 /-- Expansion after extraction is represented double isomorphic to the original
 implicit double category. The comparison fixes every object and generator and

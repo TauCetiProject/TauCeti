@@ -79,6 +79,7 @@ theorem reduceCellEquiv_toPath {a b c d : O} {p : @Quiver.Hom O H a b}
       (@Quiver.Hom.toPath O V _ _ l) (@Quiver.Hom.toPath O V _ _ r) α = α := by
   rw [reduceCellEquiv_apply]
   simp only [Quiver.Hom.toPath, HorizontalRepresentation.repIso_cons_nil]
+  -- `repIso_cons_nil` uses explicit cons/nil paths; the refl laws use `Hom.toPath`.
   erw [D.changeLeft_refl, D.changeRight_refl, D.changeTop_refl, D.changeBottom_refl]
 
 /-- Reduction commutes with transposition, which exchanges the two pairs of
@@ -88,6 +89,7 @@ theorem reduceCellEquiv_transpose {a b c d : O} {p : @Quiver.Path O H a b}
     (α : D.Cell p q l r) :
     R.transpose.reduceCellEquiv l r p q α = R.reduceCellEquiv p q l r α := by
   dsimp only [reduceCellEquiv, Equiv.coe_fn_mk, Representation.transpose]
+  -- Unfold the transposed globular cell families to match the boundary-change laws.
   erw [← D.changeLeft_eq_transpose_changeTop, ← D.changeRight_eq_transpose_changeBottom]
   erw [D.transpose.changeLeft_eq_transpose_changeTop,
     D.transpose.changeRight_eq_transpose_changeBottom]
@@ -103,6 +105,7 @@ theorem reduceCellEquiv_hId {a b : O} (l : @Quiver.Path O V a b) :
       R.hId (R.vertical.rep l) := by
   rw [reduceCellEquiv_apply, D.changeRight_changeLeft_hId, hId_def]
   simp only [HorizontalRepresentation.repIso_nil]
+  -- Globular comparisons use cons/nil singletons; the identity formula uses `Hom.toPath`.
   rfl
 
 /-- The vertical identity reduces to the represented vertical identity on the
@@ -111,6 +114,7 @@ representative of its horizontal path. -/
 theorem reduceCellEquiv_vId {a b : O} (p : @Quiver.Path O H a b) :
     R.reduceCellEquiv p p .nil .nil (D.vId p) = R.vId (R.horizontal.rep p) := by
   have h := R.transpose.reduceCellEquiv_hId p
+  -- `Representation.transpose` exchanges the chosen representations; its cells are unchanged.
   erw [R.reduceCellEquiv_transpose, R.transpose_hId] at h
   exact h
 
@@ -123,13 +127,18 @@ theorem reduceCellEquiv_repIso_hom {a b : O} (p : @Quiver.Path O H a b) :
       (R.horizontal.repIso p).hom.cell = R.vId (R.horizontal.rep p) := by
   rw [reduceCellEquiv_apply]
   simp only [Quiver.Hom.toPath, HorizontalRepresentation.repIso_cons_nil]
+  -- Match the explicit cons/nil singleton with `Hom.toPath` in the refl law.
   erw [D.changeBottom_refl]
+  -- The same singleton unfolding identifies the cell types in the commutation laws.
   erw [← D.changeRight_changeTop, ← D.changeLeft_changeTop, vId_def]
   have h := congrArg HorizontalGlobular.Hom.cell (R.horizontal.repIso p).inv_hom_id
   simp only [HorizontalGlobular.comp_cell, HorizontalGlobular.id_cell] at h
+  -- `changeTop_def` computes as globular composition after unfolding its cell family.
   erw [D.changeTop_def]
+  -- Globular identity cells use `Hom.toPath`, whereas the goal uses cons/nil.
   erw [h]
   simp only [HorizontalRepresentation.repIso_nil]
+  -- Globular comparisons use cons/nil singletons; the identity formula uses `Hom.toPath`.
   rfl
 
 /-- Reducing a recursive vertical comparison gives the horizontal identity
@@ -140,6 +149,7 @@ theorem reduceCellEquiv_vertical_repIso_hom {a b : O} (l : @Quiver.Path O V a b)
       l (@Quiver.Hom.toPath O V a b (R.vertical.rep l))
       (R.vertical.repIso l).hom.cell = R.hId (R.vertical.rep l) := by
   have h := R.transpose.reduceCellEquiv_repIso_hom l
+  -- Unfold `Representation.transpose` to identify its horizontal comparison with the vertical one.
   erw [R.reduceCellEquiv_transpose] at h
   have ht := R.transpose.transpose_hId (R.vertical.rep l)
   simp only [StrictDoubleCategory.transpose_transpose] at ht
@@ -191,6 +201,7 @@ theorem reduceCellEquiv_vComp {a b c d e f : O}
         rfl rfl (congrArg (@Quiver.Hom.toPath O V a e) (R.vertical.rep_comp l n).symm)
         (congrArg (@Quiver.Hom.toPath O V b f) (R.vertical.rep_comp m t).symm) := by
   have h := R.transpose.reduceCellEquiv_hComp α β
+  -- The transposed path-cell families compute to the original vertical cell families.
   erw [R.reduceCellEquiv_transpose, R.reduceCellEquiv_transpose,
     R.reduceCellEquiv_transpose, R.transpose_hComp] at h
   exact h.trans (DoubleCategoryStruct.transpose_cast _ _ _ _ _ _)
