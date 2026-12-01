@@ -515,6 +515,11 @@ the connecting morphism of the triple `(∂X × [0, 1), ∂X × [0, 1) ∖ {(z, 
 morphisms of `(X, ∂X)` are read through it at collared points
 (`TauCeti.IsCollar.singularHomologyδ_comp_singularHomologyπ`). No manifold structure is assumed on
 `X` or on `∂X`. -/
+-- The composite has this type because `TopTriple.outerPair.obj (CollarModel.spaceTriple z)` and
+-- `TopTriple.innerPair.obj (CollarModel.boundaryTriple z)` unfold, by the `abbrev`s
+-- `TopTriple.outerPair`, `TopTriple.innerPair`, `TopTriple.ofSubset` and `TopTriple.of`, to
+-- the pairs `TopPair.ofSubset {c (z, half)}ᶜ` and `TopPair.ofSubset ({z}ᶜ : Set ↥Sᶜ)` of local
+-- homology.
 def IsCollar.localHomologySuccIso (k : ℕ) :
     localHomology R {c (z, CollarModel.half)} (k + 1) ≅ localHomology R ({z} : Set ↥Sᶜ) k :=
   (asIso (TopPair.singularHomologyMap
@@ -523,16 +528,24 @@ def IsCollar.localHomologySuccIso (k : ℕ) :
     (asIso (TopPair.singularHomologyMap (CollarModel.boundaryTripleInnerMap z) R k)).symm
 
 open CollarModel in
+/-- `TauCeti.IsCollar.localHomologySuccIso` as the composite of the inverse of the collar on local
+homology at `c (z, 1 / 2)`, the connecting morphism of the model triple, and the inverse of the
+inclusion `m ↦ (m, 0)`. -/
+private lemma localHomologySuccIso_hom (k : ℕ) :
+    (hc.localHomologySuccIso R z k).hom =
+      inv (TopPair.singularHomologyMap (TopTriple.outerPair.map (collarTripleMap hc z)) R (k + 1)) ≫
+        (triple z).singularHomologyδ R (k + 1) k rfl ≫
+          inv (TopPair.singularHomologyMap (boundaryTripleInnerMap z) R k) :=
+  rfl
+
+open CollarModel in
 /-- **The connecting morphism of `(X, ∂X, ∂X ∖ {z})` at a collared point** is restriction to the
 local homology of `X` at `p = c (z, 1 / 2)` followed by `TauCeti.IsCollar.localHomologySuccIso`. -/
 private lemma singularHomologyδ_boundaryTriple (k : ℕ) :
     (boundaryTriple z).singularHomologyδ R (k + 1) k =
       TopPair.singularHomologyMap (TopTriple.outerPair.map (boundaryTripleMap hc z)) R (k + 1) ≫
         (hc.localHomologySuccIso R z k).hom := by
-  change _ = _ ≫ inv (TopPair.singularHomologyMap
-    (TopTriple.outerPair.map (collarTripleMap hc z)) R (k + 1)) ≫
-      (triple z).singularHomologyδ R (k + 1) k rfl ≫
-        inv (TopPair.singularHomologyMap (boundaryTripleInnerMap z) R k)
+  refine .trans ?_ (congrArg (_ ≫ ·) (localHomologySuccIso_hom R hc z k).symm)
   have hΨ := TopTriple.singularHomologyδ_naturality (boundaryTripleMap hc z) R (k + 1) k
   have hΦ := TopTriple.singularHomologyδ_naturality (collarTripleMap hc z) R (k + 1) k
   have hinner : TopPair.singularHomologyMap (TopTriple.innerPair.map (boundaryTripleMap hc z)) R k =
@@ -573,6 +586,11 @@ theorem IsCollar.singularHomologyδ_comp_singularHomologyπ (k : ℕ) :
     exact congrArg (TopPair.singularHomologyMap · _ _)
       (TopPair.hom_ext_of_fst _ (TopPair.ofSubsetMap_fst _ _).symm)
   rw [← houter]
+  -- The inner pair of `boundaryTriple z` unfolds, by the `abbrev`s `TopTriple.innerPair` and
+  -- `TopTriple.of`, to `TopPair.ofSubset ({z}ᶜ : Set ∂X)`, and the outer pair of `spaceTriple z`
+  -- unfolds, by `TopTriple.outerPair` and `TopTriple.ofSubset`, to `TopPair.ofSubset {p}ᶜ`. So the
+  -- connecting morphism of the triple `boundaryTriple z` is the one of the pair `(X, ∂X)` followed
+  -- by passage to local homology.
   exact (TopTriple.singularHomologyδ_eq_comp_singularHomologyπ
     (CollarModel.boundaryTriple z) R (k + 1) k).symm.trans
       (singularHomologyδ_boundaryTriple R hc z k)
