@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.TwoVariable
 
 /-!
@@ -80,10 +81,6 @@ theorem thetaMultiplier_add_one (z τ : ℂ) :
 
 /-! ### Shared normalizations -/
 
-/-- The sign `(-1)^n` as an exponential, so that it merges with the other exponential factors. -/
-private theorem neg_one_zpow_eq_cexp (n : ℤ) : (-1 : ℂ) ^ n = cexp (n * (π * I)) := by
-  rw [exp_intCast_mul, exp_pi_mul_I]
-
 /-- Division by `π` of a translate by `π/2`. -/
 private theorem add_pi_div_two_div_pi (z : ℂ) : (z + π / 2) / π = z / π + 1 / 2 := by
   field_simp
@@ -124,7 +121,7 @@ theorem jacobiThetaFour_add_lattice (z τ : ℂ) (m n : ℤ) :
         jacobiThetaFour z τ := by
   have he : cexp (-π * I * n * (n * τ + 2 * (z / π + 1 / 2))) =
       (-1) ^ n * cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) := by
-    simp only [neg_one_zpow_eq_cexp, ← exp_add]
+    simp only [neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, ← exp_add]
     rw [exp_eq_exp_iff_exists_int]
     exact ⟨-n, by field_simp; push_cast; ring⟩
   rw [jacobiThetaFour_def, jacobiThetaFour_def, jacobiTheta₂_div_pi_add_lattice, he]
@@ -140,7 +137,7 @@ theorem jacobiThetaTwo_add_lattice (z τ : ℂ) (m n : ℤ) :
       cexp (-π * I * n * (n * τ + 2 * (z / π + τ / 2))) =
         (-1) ^ m * cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) *
           thetaMultiplier z τ := by
-    simp only [thetaMultiplier_def, neg_one_zpow_eq_cexp, ← exp_add]
+    simp only [thetaMultiplier_def, neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, ← exp_add]
     rw [exp_eq_exp_iff_exists_int]
     exact ⟨0, by field_simp; push_cast; ring⟩
   rw [jacobiThetaTwo_def, jacobiThetaTwo_def, jacobiTheta₂_div_pi_add_lattice]
@@ -157,7 +154,7 @@ theorem jacobiThetaOne_add_lattice (z τ : ℂ) (m n : ℤ) :
       cexp (-π * I * n * (n * τ + 2 * (z / π + (1 / 2 + τ / 2)))) =
         (-1) ^ (m + n) * cexp (-(π * I * τ * n ^ 2)) * cexp (-(2 * I * n * z)) *
           thetaMultiplier z τ := by
-    simp only [thetaMultiplier_def, neg_one_zpow_eq_cexp, ← exp_add]
+    simp only [thetaMultiplier_def, neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, ← exp_add]
     rw [exp_eq_exp_iff_exists_int]
     exact ⟨-n, by field_simp; push_cast; ring⟩
   rw [jacobiThetaOne_def, jacobiThetaOne_def, add_assoc _ (1 / 2 : ℂ), add_assoc _ (1 / 2 : ℂ),
