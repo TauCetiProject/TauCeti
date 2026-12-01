@@ -96,6 +96,9 @@ gives a set of measure one.
   radius, including trivial spaces.
 * `MeasureTheory.Measure.addHaar_compl_eq_top_of_isBounded`: the complement of a bounded set has
   infinite measure in a nontrivial space.
+* `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball`,
+  `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball_of_ne_zero`: the part of a
+  set in a closed ball has the measure of its part in the open ball.
 * `MeasureTheory.Measure.restrict_closedBall_eq_restrict_ball`,
   `MeasureTheory.Measure.restrict_closedBall_eq_restrict_ball_of_ne_zero`: restricting to a closed
   ball or to the open ball of the same radius gives the same measure.
@@ -575,6 +578,25 @@ theorem _root_.MeasureTheory.Measure.restrict_closedBall_eq_restrict_ball_of_ne_
     (mu : Measure E) [mu.IsAddHaarMeasure] (x : E) {r : ℝ} (hr : r ≠ 0) :
     mu.restrict (closedBall x r) = mu.restrict (ball x r) :=
   Measure.restrict_congr_set (mu.addHaar_closedBall_ae_eq_ball_of_ne_zero x r hr)
+
+/-- In a nontrivial finite-dimensional space, the part of a set `s` in a closed ball has the
+measure of its part in the open ball of the same radius, since spheres are null. -/
+theorem addHaar_inter_closedBall_eq_addHaar_inter_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
+    (mu : Measure E) [mu.IsAddHaarMeasure] (s : Set E) (x : E) (r : ℝ) :
+    mu (s ∩ closedBall x r) = mu (s ∩ ball x r) :=
+  measure_congr (Filter.EventuallyEqSet.rfl.inter (mu.addHaar_closedBall_ae_eq_ball x r))
+
+/-- At nonzero radius, the part of a set `s` in a closed ball has the measure of its part in the
+open ball of the same radius, even in a trivial space. -/
+theorem addHaar_inter_closedBall_eq_addHaar_inter_ball_of_ne_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E]
+    (mu : Measure E) [mu.IsAddHaarMeasure] (s : Set E) (x : E) {r : ℝ} (hr : r ≠ 0) :
+    mu (s ∩ closedBall x r) = mu (s ∩ ball x r) :=
+  measure_congr
+    (Filter.EventuallyEqSet.rfl.inter (mu.addHaar_closedBall_ae_eq_ball_of_ne_zero x r hr))
 
 /-- In a nontrivial finite-dimensional space, restricting the restriction of an additive Haar
 measure to a set `Ω` further to a closed ball is restricting it to the intersection of `Ω` with
