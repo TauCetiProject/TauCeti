@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 
 /-!
 # Sobolev functions under Lipschitz shears
@@ -204,7 +205,7 @@ omit [InnerProductSpace ℝ E] in
 /-- The height `x ↦ -γ x.snd` of graph flattening is `K`-Lipschitz when `γ` is. -/
 private theorem lipschitzWith_neg_comp_snd (hγ : LipschitzWith K γ) :
     LipschitzWith K fun x : WithLp 2 (ℝ × E) => -γ x.snd :=
-  (hγ.comp (LipschitzWith.of_edist_le WithLp.edist_snd_le)).neg.weaken (mul_one K).le
+  (hγ.comp WithLp.prod_lipschitzWith_snd).neg.weaken (mul_one K).le
 
 /-- A preimage under graph flattening is the preimage under the corresponding shear. -/
 private theorem eq_preimage_shearAlong_of_eq_preimage_graphFlattening (hγ : Continuous γ)
