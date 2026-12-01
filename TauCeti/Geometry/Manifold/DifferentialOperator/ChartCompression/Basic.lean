@@ -210,6 +210,18 @@ theorem exists_tsupport_subset_source_and_eq_one [FiniteDimensional ℝ E]
     rw [cutoffPullback_one_apply_of_mem he _ (e.map_target hyt), e.right_inv hyt]
     exact hχ.self_of_nhdsSet y hy
 
+omit he [ChartedSpace E M] [T2Space M] in
+/-- **A chart cutoff equal to `1` over a compact set.** For a compact subset `K` of the source of
+the chart `e`, some cutoff `Φ` with compact support in the chart target equals `1` at `e p` for
+every `p ∈ K`. -/
+theorem exists_testFunction_forall_mem_eq_one [FiniteDimensional ℝ E] {K : Set M}
+    (hK : IsCompact K) (hKe : K ⊆ e.source) :
+    ∃ Φ : 𝓓(⟨e.target, e.open_target⟩, ℝ), ∀ p ∈ K, Φ (e p) = 1 := by
+  obtain ⟨Φ, hΦ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) (hK.image_of_continuousOn (e.continuousOn.mono hKe))
+    (image_subset_iff.2 fun p hp ↦ e.map_source (hKe hp))
+  exact ⟨Φ, fun p hp ↦ hΦ1.self_of_nhdsSet _ (mem_image_of_mem _ hp)⟩
+
 /-- **Pushing a function on the manifold forward to a chart.** For a cutoff `φ` with compact
 support in the target of the chart `e`, the smooth function `φ · (h ∘ e⁻¹)` on `E`, which vanishes
 outside the chart target, as a linear map `C^∞(M) → C^∞(E)` in `h`. -/
@@ -873,6 +885,17 @@ theorem IsCompact.exists_sum_cutoffPullback_eq_one {K : Set M} (hK : IsCompact K
 namespace TauCeti
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- If the chart cutoffs `χᵢ`, read on `M` as `χᵢ ∘ eᵢ` extended by `0`, have locally finite
+supports, then only finitely many of them are nonzero at a given point. -/
+theorem finite_support_cutoffPullback {ι : Type*} {e : ι → OpenPartialHomeomorph M E}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    {χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hS : LocallyFinite fun i ↦ (e i).symm '' tsupport (χ i)) (x : M) :
+    (Function.support fun i ↦ (e i).cutoffPullback (he i) (χ i) 1 x).Finite :=
+  (hS.point_finite x).subset fun i hi ↦
+    ((e i).tsupport_cutoffPullback_one (he i) (χ i)).subset (subset_tsupport _ hi)
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
 /-- **Chart cutoffs summing to one force compactness.** If finitely many cutoffs `ψᵢ` in charts
 `eᵢ`, read on `M` as `ψᵢ ∘ eᵢ` extended by `0`, add up to `1` at every point, then `M` is compact:
 it is covered by the compact sets `eᵢ⁻¹(supp ψᵢ)`. -/
@@ -1008,6 +1031,37 @@ theorem exists_sum_complexCutoffPullback_eq_one [CompactSpace M]
   have hsum : ∑ x ∈ hs.toFinset, f x p = 1 :=
     f.sum_finsupport' p (mem_univ p) fun x hx ↦ hs.mem_toFinset.2 ⟨p, (f.mem_finsupport p).1 hx⟩
   simp only [ContMDiffMap.coe_sum, Finset.sum_apply,
+    OpenPartialHomeomorph.complexCutoffPullback_one_apply, hρ, ContMDiffMap.coe_one, Pi.one_apply]
+  exact_mod_cast hsum
+
+/-- **Cutoffs in prescribed charts whose squares sum to one on a compact manifold.** If `M` is
+compact and each point `x` lies in the source of a chart `eₓ` of the maximal atlas, there are
+finitely many points `x` and cutoffs `ρₓ` with compact supports in the targets of the `eₓ` whose
+pullbacks `ρₓ ∘ eₓ`, extended by `0` off the chart sources
+(`OpenPartialHomeomorph.complexCutoffPullback`), have squares adding up to `1`. This is the square
+counterpart of `TauCeti.exists_sum_complexCutoffPullback_eq_one`. -/
+theorem exists_sum_sq_complexCutoffPullback_eq_one [CompactSpace M]
+    (e : M → OpenPartialHomeomorph M E) (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (hmem : ∀ x, x ∈ (e x).source) :
+    ∃ (s : Finset M) (ρ : ∀ x, 𝓓(⟨(e x).target, (e x).open_target⟩, ℝ)),
+      ∑ x ∈ s, (e x).complexCutoffPullback (he x) (ρ x) 1 ^ 2 = 1 := by
+  -- Normalize a smooth partition of unity `f` subordinate to the chart sources to a square
+  -- partition `g`, with the same supports; on the compact space `M` only the finitely many
+  -- `x ∈ s` have `g x ≠ 0`, and each `g x` is the pullback of a cutoff.
+  obtain ⟨f, hf⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ
+    (fun x ↦ (e x).source) (fun x ↦ (e x).open_source) fun x _ ↦ mem_iUnion.2 ⟨x, hmem x⟩
+  set g := f.sqrtNormalized
+  have hs := f.locallyFinite.finite_nonempty_of_compact
+  choose ρ hρ using fun x ↦ (e x).exists_cutoffPullback_one_eq (he x)
+    (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _))
+    (hf.tsupport_sqrtNormalized_subset x)
+  refine ⟨hs.toFinset, ρ, ?_⟩
+  ext p
+  have hsum : ∑ x ∈ hs.toFinset, g x p ^ 2 = 1 := by
+    rw [← f.sum_sq_sqrtNormalized_eq_one (mem_univ p)]
+    refine (finsum_eq_sum_of_support_subset _ fun x hx ↦ hs.mem_toFinset.2 ⟨p, ?_⟩).symm
+    simpa [g] using hx
+  simp only [ContMDiffMap.coe_sum, ContMDiffMap.coe_pow, Finset.sum_apply, Pi.pow_apply,
     OpenPartialHomeomorph.complexCutoffPullback_one_apply, hρ, ContMDiffMap.coe_one, Pi.one_apply]
   exact_mod_cast hsum
 

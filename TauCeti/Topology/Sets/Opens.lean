@@ -23,6 +23,9 @@ indexed by.
 
 ## Main results
 
+* `TopologicalSpace.Opens.infLELeftContinuousMap` and
+  `TopologicalSpace.Opens.infLERightContinuousMap`: the bundled continuous inclusions of an
+  open intersection into its two open sets.
 * `TopologicalSpace.IsTopologicalBasis.isBasis_opens` : a basis presented as a family of sets
   yields one presented as a family of `Opens`.
 * `TopologicalSpace.Opens.isClosed_setOf_not_exists` : the points with no open neighbourhood
@@ -42,6 +45,8 @@ indexed by.
   pairwise-disjoint open cover is clopen.
 * `TopologicalSpace.Opens.isCompl_comap_iff` : the preimages of two open sets under a continuous
   map are complementary exactly when the range lies in their union and misses their intersection.
+* `TopologicalSpace.Opens.coe_comap_prodSwap` : pulling back an open set `s ×ˢ t` along the swap
+  of factors gives `t ×ˢ s`.
 * `TopologicalSpace.Opens.instLocallyCompactSpace` : an open subset of a locally compact space is
   locally compact.
 * `TopologicalSpace.Opens.sigmaCompactSpace_top` : the open subset `⊤` of a σ-compact space is
@@ -50,6 +55,7 @@ indexed by.
   open set has a neighbourhood inside it which is a finite union of basis members.
 * `IsCompact.preimage_val_of_pairwise_disjoint` : a compact set covered by open sets meeting it in
   pairwise disjoint sets has compact preimage in each of them.
+* `TopologicalSpace.Opens.IsBasis.insert_bot` : adjoining `⊥` to a basis gives a basis.
 -/
 
 public section
@@ -72,6 +78,14 @@ end TopologicalSpace.IsTopologicalBasis
 namespace TopologicalSpace.Opens
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- The inclusion of an open intersection into its first open set. -/
+abbrev infLELeftContinuousMap (U V : Opens X) : C(↥(U ⊓ V), U) :=
+  ContinuousMap.inclusion Set.inter_subset_left
+
+/-- The inclusion of an open intersection into its second open set. -/
+abbrev infLERightContinuousMap (U V : Opens X) : C(↥(U ⊓ V), V) :=
+  ContinuousMap.inclusion Set.inter_subset_right
 
 /-- The interior of the underlying set of an open set is that open set. -/
 @[simp]
@@ -158,6 +172,14 @@ theorem isCompl_comap_iff {Y : Type*} [TopologicalSpace Y] {f : C(X, Y)} (U V : 
     Set.preimage_eq_empty_iff, Set.preimage_eq_univ_iff]
   exact and_comm.trans (and_congr_right' disjoint_comm)
 
+/-- Pulling back an open set `V = s ×ˢ t` of `X × Y` along the swap `Y × X → X × Y` gives
+`t ×ˢ s`. -/
+theorem coe_comap_prodSwap {Y : Type*} [TopologicalSpace Y] {V : Opens (X × Y)} {s : Set X}
+    {t : Set Y} (hV : (V : Set (X × Y)) = s ×ˢ t) :
+    (comap ContinuousMap.prodSwap V : Set (Y × X)) = t ×ˢ s := by
+  ext ⟨y, x⟩
+  simp [hV, and_comm]
+
 /-- An open subset of a locally compact space is locally compact. -/
 instance instLocallyCompactSpace [LocallyCompactSpace X] (U : Opens X) : LocallyCompactSpace U :=
   U.isOpen.locallyCompactSpace
@@ -195,6 +217,11 @@ theorem exists_finset_sup_le_of_isCompact (hB : Opens.IsBasis B) {K : Set X}
   · exact Finset.sup_le fun V hV ↦ by
       obtain ⟨W, _, rfl⟩ := Finset.mem_image.mp hV
       exact W.property.2
+
+/-- Adjoining `⊥` to a basis of opens gives a basis. -/
+theorem insert_bot (hB : Opens.IsBasis B) : Opens.IsBasis (insert ⊥ B) := by
+  rw [Opens.IsBasis, Set.image_insert_eq, Opens.coe_bot]
+  exact hB.insert_empty
 
 end TopologicalSpace.Opens.IsBasis
 

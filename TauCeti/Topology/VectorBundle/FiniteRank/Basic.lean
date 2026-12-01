@@ -78,6 +78,17 @@ namespace FiniteRankBundleCore
 
 variable {𝕜 B}
 
+/-- Change the coordinate labels of a fixed-rank model along an equality of ranks. -/
+def rankCongr (𝕜 : Type*) [NontriviallyNormedField 𝕜] {m n : ℕ} (h : m = n) :
+    (Fin m → 𝕜) ≃L[𝕜] (Fin n → 𝕜) :=
+  ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ ↦ 𝕜) (finCongr h)
+
+@[simp]
+theorem rankCongr_apply (𝕜 : Type*) [NontriviallyNormedField 𝕜] {m n : ℕ} (h : m = n)
+    (v : Fin m → 𝕜) (i : Fin n) :
+    rankCongr 𝕜 h v i = v (Fin.cast h.symm i) := by
+  simp [rankCongr, ContinuousLinearEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
+
 /-- To prove a property of point-indexed cores, one may assume the chosen index function
 is definitionally the identity. This avoids unpacking the fields of `VectorBundleCore`. -/
 @[elab_as_elim] theorem induction_on {motive : FiniteRankBundleCore 𝕜 B → Prop}
@@ -291,6 +302,18 @@ theorem continuous_fiberMap_trivial (f : A ⟶ trivial 𝕜 B n) :
   rw [CoordinateHom.totalSpaceMap_def] at h
   exact continuous_trivial_snd.comp h
 
+/-- Multiplying the coordinates of the trivial core by a continuous scalar function is continuous
+on its total space. -/
+theorem continuous_smul_trivial (f : B → 𝕜) (hf : Continuous f) :
+    Continuous fun p : (trivial 𝕜 B n).core.TotalSpace ↦
+      (f p.proj • ContinuousLinearMap.id 𝕜 (Fin n → 𝕜)) p.snd := by
+  have h : Continuous fun p : (trivial 𝕜 B n).core.TotalSpace ↦ f p.proj • (p.snd : Fin n → 𝕜) :=
+    (hf.comp (trivial 𝕜 B n).core.continuous_proj).smul continuous_trivial_snd
+  have e (c : 𝕜) (v : Fin n → 𝕜) : c • v = (c • ContinuousLinearMap.id 𝕜 (Fin n → 𝕜)) v := by
+    rw [_root_.smul_apply, ContinuousLinearMap.id_apply]
+  -- The fibres of the trivial core are `Fin n → 𝕜` (`rank_trivial`).
+  exact h.congr fun p ↦ e _ p.snd
+
 variable [CompleteSpace 𝕜]
 
 /-- A family of linear maps from the fibres of a core to `Fin n → 𝕜` which is continuous on the
@@ -305,6 +328,14 @@ def toTrivial (f : B → (Fin A.rank → 𝕜) →L[𝕜] (Fin n → 𝕜))
     (hf : Continuous fun p : A.core.TotalSpace ↦ f p.proj p.snd) (x : B) :
     (toTrivial f hf).fiberMap x = f x :=
   congrFun (CoordinateHom.fiberMap_ofContinuous _ _) x
+
+/-- Multiplication by a continuous scalar function, as a bundle map of the trivial core. -/
+def smulTrivial (f : B → 𝕜) (hf : Continuous f) : trivial 𝕜 B n ⟶ trivial 𝕜 B n :=
+  toTrivial (fun x ↦ f x • ContinuousLinearMap.id 𝕜 (Fin n → 𝕜)) (continuous_smul_trivial f hf)
+
+@[simp] theorem fiberMap_smulTrivial (f : B → 𝕜) (hf : Continuous f) (x : B) :
+    (smulTrivial (n := n) f hf).fiberMap x = f x • ContinuousLinearMap.id 𝕜 (Fin n → 𝕜) :=
+  fiberMap_toTrivial _ (continuous_smul_trivial f hf) x
 
 end ToTrivial
 

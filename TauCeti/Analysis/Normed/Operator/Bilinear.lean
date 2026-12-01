@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Operator.Mul
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Multilinear.Topology
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pairing
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
 # Continuous bilinear maps
@@ -47,15 +49,19 @@ scalar homomorphisms (for instance sesquilinear), the sum `∑ i ∈ s, A (u i) 
 `‖A‖ * ∑ i ∈ s, ‖u i‖ * ‖v i‖` (`ContinuousLinearMap.norm_sum_apply_apply_le`); along a finite
 orthonormal basis taken twice, this is the dimension times `‖A‖`. Every value satisfies the
 Young-type bound `‖B u v‖ ≤ ‖B‖ * ((c⁻¹ * ‖u‖ ^ 2 + c * ‖v‖ ^ 2) / 2)` for `c > 0`
-(`ContinuousLinearMap.norm_apply_apply_le_mul_add_sq`).
+(`ContinuousLinearMap.norm_apply_apply_le_mul_add_sq`), and an `RCLike`-valued sesquilinear (or
+bilinear) form `a` satisfies `|RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2`
+(`ContinuousLinearMap.abs_re_apply_self_le`).
 
 For a continuous bilinear map `B : G × V → H`, the expression `B(A ∘ D, v)` is linear in each of
 `A`, `D` and `v`; `ContinuousLinearMap.compPrecompL E F B` is the continuous bilinear map
 `(D, v) ↦ (A ↦ B(A ∘ D, v))` that treats `A` as a separate factor
 (`ContinuousLinearMap.compPrecompL_apply`).
 
-Composing a bilinear map `f` with linear maps `g` and `h` gives a bilinear map of norm at most
-`‖f‖ ‖g‖ ‖h‖` (`ContinuousLinearMap.norm_bilinearComp_le`), and the bilinear map
+Postcomposition with a continuous linear map `a` has norm at most `‖a‖`
+(`ContinuousLinearMap.norm_compL_apply_le`). Composing a bilinear map `f` with linear maps `g` and
+`h` gives a bilinear map of norm at most `‖f‖ ‖g‖ ‖h‖` (`ContinuousLinearMap.norm_bilinearComp_le`),
+and the bilinear map
 `(h, k) ↦ B h k • c` has norm at most `‖c‖ ‖B‖`
 (`ContinuousLinearMap.norm_smulRightL_flip_comp_le`).
 
@@ -114,6 +120,11 @@ theorem eq_apply_one_one_smul_mul (H : 𝕜 →L[𝕜] 𝕜 →L[𝕜] 𝕜) :
 theorem opNorm_apply_apply_le (v : V) : ‖apply 𝕜 G v‖ ≤ ‖v‖ :=
   opNorm_le_bound _ (norm_nonneg v) fun L ↦ by
     simpa only [apply_apply, mul_comm] using L.le_opNorm v
+
+/-- Postcomposition `b ↦ a ∘ b` with a continuous linear map `a` has operator norm at most
+`‖a‖`. -/
+theorem norm_compL_apply_le (a : W →L[𝕜] G) : ‖compL 𝕜 V W G a‖ ≤ ‖a‖ :=
+  (le_of_opNorm_le _ (norm_compL_le 𝕜 V W G) a).trans (by rw [one_mul])
 
 /-- A family of continuous bilinear maps is a continuous bilinear map into the product. -/
 def piBilin {ι : Type*} {G : ι → Type*}
@@ -410,6 +421,19 @@ theorem norm_apply_apply_le_mul_add_sq {σ₂₃ : 𝕜₂ →+* 𝕜₃} [RingH
   linarith
 
 end Semilinear₂
+
+section SeminormedSesq
+
+variable {𝕜 V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+
+/-- The diagonal real part of a bounded sesquilinear (or bilinear) form `a` is bounded in absolute
+value by `‖a‖ * ‖u‖ ^ 2`. -/
+theorem abs_re_apply_self_le {σ₁ σ₂ : 𝕜 →+* 𝕜} [RingHomIsometric σ₁] [RingHomIsometric σ₂]
+    (a : V →SL[σ₁] V →SL[σ₂] 𝕜) (u : V) :
+    |RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2 :=
+  (RCLike.abs_re_le_norm (a u u)).trans ((a.le_opNorm₂ u u).trans_eq (by ring))
+
+end SeminormedSesq
 
 section Comp
 
