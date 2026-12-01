@@ -39,7 +39,12 @@ the action is moreover faithful, since each `G i` acts faithfully on the torsor 
 
 * `TauCeti.FiniteEtaleTorsorTower.group`: the profinite group `G = lim_i G i` of a tower.
 * `TauCeti.FiniteEtaleTorsorTower.toLevelGroup`: the projections `G →ₜ* G i`.
-* `TauCeti.FiniteEtaleTorsorTower.colimAction`: the action of `G` on `A_∞`.
+* `TauCeti.FiniteEtaleTorsorTower.ofCompatible`: the element of `G` with given compatible
+  components.
+* `TauCeti.FiniteEtaleTorsorTower.colimRingHom`: the ring endomorphism of `A_∞` induced by an
+  element of `G`.
+* `TauCeti.FiniteEtaleTorsorTower.colimAction`: the action of `G` on `A_∞`, through
+  `colimRingHom`.
 
 ## Main results
 
@@ -92,6 +97,7 @@ def limitSubgroup : Subgroup (∀ i, T.G i) where
 
 /-- A family lies in the limit subgroup if and only if it is compatible with the surjections
 `π`. -/
+@[simp]
 theorem mem_limitSubgroup {g : ∀ i, T.G i} :
     g ∈ T.limitSubgroup ↔ ∀ ⦃i j⦄ (h : i ≤ j), T.π h (g j) = g i :=
   (Iff.rfl)
@@ -101,7 +107,7 @@ theorem isClosed_limitSubgroup : IsClosed (T.limitSubgroup : Set (∀ i, T.G i))
   have : (T.limitSubgroup : Set (∀ i, T.G i)) =
       ⋂ (i) (j) (h : i ≤ j), {g | T.π h (g j) = g i} := by
     ext g
-    simp [mem_limitSubgroup]
+    simp
   rw [this]
   exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun h ↦
     isClosed_eq ((continuous_of_discreteTopology (f := T.π h)).comp (continuous_apply j))
@@ -113,7 +119,10 @@ instance : CompactSpace T.limitSubgroup :=
 
 /-- The profinite group `G = lim_i G i` of a finite étale torsor tower: the compatible families
 in the product of the discrete finite groups `G i`. -/
--- Exposed so that elements of `group` are visibly elements of `limitSubgroup`.
+-- `@[expose]` is mandated by the compiler under the module system: without it, the computable
+-- definitions `toLevelGroup` and `ofCompatible` below are rejected because their locally inferred
+-- compilation type differs from the type that would be inferred in other modules. Consumers
+-- should use `ofCompatible`, `toLevelGroup` and `group_ext` rather than unfold `group`.
 @[expose] def group : ProfiniteGrp :=
   ProfiniteGrp.of T.limitSubgroup
 
@@ -123,6 +132,18 @@ def toLevelGroup (i : T.ι) : T.group →ₜ* T.G i where
   map_one' := rfl
   map_mul' _ _ := rfl
   continuous_toFun := (continuous_apply i).comp continuous_subtypeVal
+
+/-- The element of the limit group with given compatible components `x i ∈ G i`. -/
+def ofCompatible (x : ∀ i, T.G i) (hx : ∀ ⦃i j⦄ (h : i ≤ j), T.π h (x j) = x i) : T.group :=
+  (⟨x, T.mem_limitSubgroup.mpr hx⟩ : T.limitSubgroup)
+
+/-- The projections of the element of the limit group with given compatible components are those
+components. -/
+@[simp]
+theorem toLevelGroup_ofCompatible (x : ∀ i, T.G i)
+    (hx : ∀ ⦃i j⦄ (h : i ≤ j), T.π h (x j) = x i) (i : T.ι) :
+    T.toLevelGroup i (T.ofCompatible x hx) = x i :=
+  (rfl)
 
 /-- The projections from the limit group are compatible with the surjections `π`. -/
 @[simp]
@@ -150,32 +171,51 @@ the finite groups are surjective, every element of `G i` extends to a compatible
 theorem toLevelGroup_surjective (i : T.ι) : Function.Surjective (T.toLevelGroup i) := fun y ↦ by
   obtain ⟨x, hx, rfl⟩ := exists_forall_map_eq_and_eq_of_surjective (fun _ _ h ↦ ⇑(T.π h))
     T.π_surjective y
-  exact ⟨⟨x, T.mem_limitSubgroup.mpr hx⟩, rfl⟩
+  exact ⟨T.ofCompatible x hx, rfl⟩
 
 /-- The kernel of the projection to `G i` is an open subgroup of the limit group. -/
 theorem isOpen_ker_toLevelGroup (i : T.ι) :
-    IsOpen ((T.toLevelGroup i).toMonoidHom.ker : Set T.group) :=
-  (isOpen_discrete ({1} : Set (T.G i))).preimage (T.toLevelGroup i).continuous
+    IsOpen ((T.toLevelGroup i).toMonoidHom.ker : Set T.group) := by
+  rw [MonoidHom.coe_ker]
+  exact (isOpen_discrete ({1} : Set (T.G i))).preimage (T.toLevelGroup i).continuous
 
 end Group
 
 section Action
 
-/-- An element of the limit group `G = lim_i G i` of a tower acts on its colimit `A_∞` through
-its components: on the image of level `i`, it acts through its image in `G i` (`smul_toColim`). -/
-noncomputable instance smulColim : SMul T.group T.colim where
-  smul g := Ring.DirectLimit.lift T.level _ T.colim
-    (fun i ↦ (T.toColim i).comp (MulSemiringAction.toRingHom _ _ (T.toLevelGroup i g)))
-    fun i j h x ↦ by
+/-- The ring endomorphism of the colimit `A_∞` of a tower induced by an element `g` of the limit
+group `G = lim_i G i`: on the image of level `i`, it acts through the image of `g` in `G i`
+(`colimRingHom_toColim`). -/
+noncomputable def colimRingHom (g : T.group) : T.colim →+* T.colim :=
+  Ring.DirectLimit.map (fun i ↦ MulSemiringAction.toRingHom _ _ (T.toLevelGroup i g))
+    fun i j h ↦ RingHom.ext fun x ↦ by
       simp only [RingHom.comp_apply, MulSemiringAction.toRingHom_apply]
-      rw [← T.π_toLevelGroup h g, ← T.transition_smul, T.toColim_transition]
+      rw [← T.π_toLevelGroup h g]
+      exact (T.transition_smul h _ x).symm
+
+/-- The ring endomorphism of the colimit induced by an element of the limit group acts on the
+image of level `i` through the image of that element in `G i`. -/
+@[simp]
+theorem colimRingHom_toColim (g : T.group) (a : T.level i) :
+    T.colimRingHom g (T.toColim i a) = T.toColim i (T.toLevelGroup i g • a) := by
+  rw [toColim_def]
+  exact Ring.DirectLimit.map_apply_of ..
+
+/-- An element of the limit group `G = lim_i G i` of a tower acts on its colimit `A_∞` through
+its components (`colimRingHom`): on the image of level `i`, it acts through its image in `G i`
+(`smul_toColim`). -/
+noncomputable instance smulColim : SMul T.group T.colim where
+  smul g := T.colimRingHom g
+
+/-- The action of the limit group on the colimit is through `colimRingHom`. -/
+theorem smul_def (g : T.group) (x : T.colim) : g • x = T.colimRingHom g x :=
+  rfl
 
 /-- **Equivariance of the levels.** The map `A_i → A_∞` is equivariant along `G → G i`. -/
 @[simp]
 theorem smul_toColim (g : T.group) (a : T.level i) :
     g • T.toColim i a = T.toColim i (T.toLevelGroup i g • a) := by
-  conv_lhs => rw [toColim_def]
-  exact Ring.DirectLimit.lift_of (G := T.level) (P := T.colim) ..
+  rw [smul_def, colimRingHom_toColim]
 
 /-- The action of the limit group `G = lim_i G i` of a tower on its colimit `A_∞`, by ring
 automorphisms. -/
@@ -187,10 +227,10 @@ noncomputable instance colimAction : MulSemiringAction T.group T.colim where
   mul_smul g g' x := by
     obtain ⟨i, a, rfl⟩ := T.exists_toColim x
     rw [smul_toColim, smul_toColim, smul_toColim, map_mul, mul_smul]
-  smul_zero g := map_zero (Ring.DirectLimit.lift _ _ _ _ _)
-  smul_add g := map_add (Ring.DirectLimit.lift _ _ _ _ _)
-  smul_one g := map_one (Ring.DirectLimit.lift _ _ _ _ _)
-  smul_mul g := map_mul (Ring.DirectLimit.lift _ _ _ _ _)
+  smul_zero g := map_zero (T.colimRingHom g)
+  smul_add g := map_add (T.colimRingHom g)
+  smul_one g := map_one (T.colimRingHom g)
+  smul_mul g := map_mul (T.colimRingHom g)
 
 /-- The limit group acts on the colimit by `A`-algebra automorphisms. -/
 instance : SMulCommClass T.group A T.colim where
