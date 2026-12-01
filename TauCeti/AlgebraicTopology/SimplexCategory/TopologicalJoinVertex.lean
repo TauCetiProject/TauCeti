@@ -74,8 +74,7 @@ theorem toTopMoveToLast_map {m n : SimplexCategory} (f : m ⟶ n) (s : unitInter
       (toTop.map (joinVertex.map f) (toTopMoveToLast s t)).down :=
     (toTop_map_down (joinVertex.map f) (toTopMoveToLast s t)).symm
   refine Eq.trans ?_ hmap
-  change moveWeights s (toTop.map f t).down = (moveWeights s t.down).map g
-  rw [toTop_map_down]
+  rw [toTopMoveToLast_down, toTop_map_down]
   simp only [moveWeights, (StdSimplex.isAffineMap_map ℝ g).map_convexCombPair,
     StdSimplex.map_single, hlast, ← StdSimplex.map_comp, hcomp]
 

@@ -121,7 +121,7 @@ variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- The bar projection is continuous on total arrows, where it sends an arrow
 from `x` to `y` to `y⁻¹ * x`. -/
-theorem continuous_projection : Continuous (projection G).toPrefunctor.mapTotal := by
+theorem continuous_mapTotal_projection : Continuous (projection G).toPrefunctor.mapTotal := by
   apply (OneObjectGroupoid.arrowHomeomorph G).isInducing.continuous_iff.mpr
   exact ((continuous_fst.comp (PairGroupoid.arrowHomeomorph G).continuous).inv.mul
     (continuous_snd.comp (PairGroupoid.arrowHomeomorph G).continuous)).congr
@@ -167,10 +167,10 @@ def normalizedLift (n : ℕ) : C(ComposableArrows (SingleObj G) n,
   simpa only [mul_assoc, inv_mul_cancel, mul_one] using h
 
 /-- The map of nerves induced by the bar projection is a quotient map in every degree. -/
-theorem isQuotientMap_projection (n : ℕ) :
+theorem isQuotientMap_mapComposableArrows_obj_projection (n : ℕ) :
     IsQuotientMap ((projection G).mapComposableArrows n).obj :=
   IsQuotientMap.of_inverse (normalizedLift G n).continuous
-    (ComposableArrows.continuous_mapComposableArrows_obj (continuous_projection G))
+    (ComposableArrows.continuous_mapComposableArrows_obj (continuous_mapTotal_projection G))
     (projection_normalizedLift G n)
 
 /-- The simplicial homogeneous bar projection. Both nerves lie in `TopCat` even though
@@ -178,7 +178,7 @@ the native pair and one-object categories have different morphism universes. -/
 def simplicialProjection : topologicalNerve (Codiscrete G) ⟶
     topologicalNerve (SingleObj G) where
   app n := TopCat.ofHom ⟨((projection G).mapComposableArrows n.unop.len).obj,
-    ComposableArrows.continuous_mapComposableArrows_obj (continuous_projection G)⟩
+    ComposableArrows.continuous_mapComposableArrows_obj (continuous_mapTotal_projection G)⟩
 
 @[simp] theorem simplicialProjection_app_apply (n : SimplexCategoryᵒᵖ)
     (F : ComposableArrows (Codiscrete G) n.unop.len) :
@@ -202,38 +202,9 @@ def realizationProjection : thinClassifyingSpace (Codiscrete G) ⟶
 
 /-- The realized bar projection is a quotient map in the actual colimit topologies. -/
 theorem isQuotientMap_realizationProjection :
-    IsQuotientMap (realizationProjection G) := by
-  let q : (Σ n : ℕ, (topologicalNerve (Codiscrete G)) _⦋n⦌ ×
-      SimplexCategory.toTop.{u}.obj ⦋n⦌) →
-      (Σ n : ℕ, (topologicalNerve (SingleObj G)) _⦋n⦌ × SimplexCategory.toTop.{u}.obj ⦋n⦌) :=
-    fun p ↦ ⟨p.1, ((projection G).mapComposableArrows p.1).obj p.2.1, p.2.2⟩
-  have hq : IsQuotientMap q := IsQuotientMap.of_inverse
-    (f := fun p ↦ ⟨p.1, normalizedLift G p.1 p.2.1, p.2.2⟩)
-    (continuous_sigma fun n ↦ continuous_sigmaMk.comp
-      (((normalizedLift G n).continuous.comp continuous_fst).prodMk continuous_snd))
-    (continuous_sigma fun n ↦ continuous_sigmaMk.comp
-      (((ComposableArrows.continuous_mapComposableArrows_obj (continuous_projection G)).comp
-        continuous_fst).prodMk continuous_snd))
-    (by
-      rintro ⟨n, F, t⟩
-      exact congrArg (fun x ↦ (⟨n, x, t⟩ : Σ n : ℕ,
-        (topologicalNerve (SingleObj G)) _⦋n⦌ × SimplexCategory.toTop.{u}.obj ⦋n⦌))
-        (projection_normalizedLift G n F))
-  have hcomp := (geometricRealization.isQuotientMap_sigma
-    (topologicalNerve (SingleObj G))).comp hq
-  exact IsQuotientMap.of_comp
-    (geometricRealization.isQuotientMap_sigma
-      (topologicalNerve (Codiscrete G))).continuous
-    (realizationProjection G).hom.continuous
-    (by
-      have heq : (⇑(realizationProjection G) ∘
-          (fun p : Σ n : ℕ, (topologicalNerve (Codiscrete G)) _⦋n⦌ ×
-            SimplexCategory.toTop.{u}.obj ⦋n⦌ ↦
-              geometricRealization.ι (topologicalNerve (Codiscrete G)) p.1 p.2)) =
-          (fun p ↦ geometricRealization.ι (topologicalNerve (SingleObj G)) p.1 p.2) ∘ q := by
-        funext p
-        exact realizationProjection_ι G p.1 p.2.1 p.2.2
-      exact heq.symm ▸ hcomp)
+    IsQuotientMap (realizationProjection G) :=
+  geometricRealization.isQuotientMap_map_of_section (simplicialProjection G) (normalizedLift G)
+    (fun n F ↦ (simplicialProjection_app_apply G _ _).trans (projection_normalizedLift G n F))
 
 variable [TopologicalSpace H] [IsTopologicalGroup H]
 
@@ -243,22 +214,15 @@ variable [TopologicalSpace H] [IsTopologicalGroup H]
       f.toContinuousMap.pairThinClassifyingSpaceMap ≫ realizationProjection H := by
   apply thinClassifyingSpace.hom_ext
   intro n F t
-  have hleft := (TopCat.comp_app (realizationProjection G) f.thinClassifyingSpaceMap
-    (geometricRealization.ι (topologicalNerve (Codiscrete G)) n (F, t))).trans <|
-      (congrArg (fun x ↦ f.thinClassifyingSpaceMap x) (realizationProjection_ι G n F t)).trans
-        (ContinuousMonoidHom.thinClassifyingSpaceMap_ι f n
-          (((projection G).mapComposableArrows n).obj F) t)
-  have hright := (TopCat.comp_app f.toContinuousMap.pairThinClassifyingSpaceMap
-    (realizationProjection H)
-    (geometricRealization.ι (topologicalNerve (Codiscrete G)) n (F, t))).trans <|
-      (congrArg (fun x ↦ realizationProjection H x)
-        (ContinuousMap.pairThinClassifyingSpaceMap_ι f.toContinuousMap n F t)).trans
-          (realizationProjection_ι H n
-            (((Codiscrete.functorOfFun f).mapComposableArrows n).obj F) t)
-  have hmiddle := congrArg
-    (fun K ↦ geometricRealization.ι (topologicalNerve (SingleObj H)) n (K, t))
-    (congrArg (fun Φ : Codiscrete G ⥤ SingleObj H ↦ (Φ.mapComposableArrows n).obj F)
-      (projection_naturality G f.toMonoidHom))
-  exact hleft.trans (hmiddle.trans hright.symm)
+  let p := geometricRealization.ι (topologicalNerve (Codiscrete G)) n (F, t)
+  -- Evaluate the composites as functions on the same realized simplex.
+  change f.thinClassifyingSpaceMap (realizationProjection G p) =
+    realizationProjection H (f.toContinuousMap.pairThinClassifyingSpaceMap p)
+  dsimp only [p]
+  simp only [realizationProjection_ι, ContinuousMonoidHom.thinClassifyingSpaceMap_ι,
+    ContinuousMap.pairThinClassifyingSpaceMap_ι]
+  exact congrArg (fun Φ : Codiscrete G ⥤ SingleObj H ↦
+    geometricRealization.ι (topologicalNerve (SingleObj H)) n ((Φ.mapComposableArrows n).obj F, t))
+    (projection_naturality G f.toMonoidHom)
 
 end TauCeti.TopologicalBar

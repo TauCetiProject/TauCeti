@@ -25,8 +25,10 @@ This file constructs `X.geometricRealization` with its characteristic maps, univ
 (`geometricRealization.desc`), functoriality (`geometricRealizationFunctor`), augmentations
 (`geometricRealization.augment`), `[0, 1]`-homotopies (`geometricRealization.homotopy`), Lindelöf
 and compactly-generated instances, and open restriction (`geometricRealization.isOpenEmbedding_map`,
-`geometricRealization.isOpenEmbedding_map_of_range_eq_preimage`). The `desc`, `augment`,
-`homotopy`, and `Restriction` sections closely adapt the semi-simplicial realization API
+`geometricRealization.isOpenEmbedding_map_of_range_eq_preimage`). A map with continuous sections
+in every degree induces a quotient map (`geometricRealization.isQuotientMap_map_of_section`).
+
+The `desc`, `augment`, `homotopy`, and `Restriction` sections closely adapt
 `TauCeti.fatRealization` in `TauCeti.AlgebraicTopology.FatRealization`. Unconditional injectivity
 and closed embeddings are proved via normal forms in
 `TauCeti.AlgebraicTopology.SimplicialObject.GeometricRealization.Skeleton`.
@@ -150,6 +152,22 @@ def map (φ : X ⟶ Y) : X.geometricRealization ⟶ Y.geometricRealization :=
 
 @[simp] theorem map_ι (φ : X ⟶ Y) (n : ℕ) (x : X _⦋n⦌) (t : toTop.{u}.obj ⦋n⦌) :
     map φ (ι X n (x, t)) = ι Y n (φ.app (op ⦋n⦌) x, t) := (rfl)
+
+/-- A map of simplicial spaces with continuous sections in every degree induces a quotient map
+on geometric realizations. -/
+theorem isQuotientMap_map_of_section (φ : X ⟶ Y) (s : ∀ n : ℕ, C(Y _⦋n⦌, X _⦋n⦌))
+    (hs : ∀ n : ℕ, Function.RightInverse (s n) (φ.app (op ⦋n⦌))) :
+    IsQuotientMap (map φ) := by
+  let lift (p : Σ n : ℕ, Y _⦋n⦌ × toTop.{u}.obj ⦋n⦌) : X.geometricRealization :=
+    ι X p.1 (s p.1 p.2.1, p.2.2)
+  have hlift : Continuous lift := continuous_sigma fun n ↦ (ι X n).continuous.comp
+    (((s n).continuous.comp continuous_fst).prodMk continuous_snd)
+  apply IsQuotientMap.of_comp (f := lift) hlift (map φ).hom.continuous
+  have hcomp : (⇑(map φ) ∘ lift) = fun p ↦ ι Y p.1 p.2 := by
+    funext ⟨n, y, t⟩
+    exact (map_ι φ n (s n y) t).trans (congrArg (fun z ↦ ι Y n (z, t)) (hs n y))
+  rw [hcomp]
+  exact isQuotientMap_sigma Y
 
 @[simp] theorem map_id : map (𝟙 X) = 𝟙 X.geometricRealization := by ext; simp
 

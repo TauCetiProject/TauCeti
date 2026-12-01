@@ -8,7 +8,7 @@ module
 public import TauCeti.Topology.CategoryTheory.Groupoid.Examples
 public import TauCeti.Topology.CategoryTheory.ThinClassifyingSpace
 public import Mathlib.Topology.Homotopy.Contractible
-import TauCeti.AlgebraicTopology.SimplexCategory.TopologicalJoinVertex
+public import TauCeti.AlgebraicTopology.SimplexCategory.TopologicalJoinVertex
 import Mathlib.AlgebraicTopology.SimplicialSet.NerveCodiscrete
 
 /-!
@@ -56,6 +56,7 @@ def nerveHomeomorph (X : Type u) [TopologicalSpace X] (n : ℕ) :
     apply (arrowHomeomorph X).isInducing.continuous_iff.mpr
     refine ((continuous_apply j).prodMk (continuous_apply i)).congr fun x ↦ ?_
     rw [Function.comp_apply, arrowHomeomorph_apply, ComposableArrows.totalArrow_def]
+    -- The inverse of `Codiscrete.equivFun` builds the string with objects `⟨x i⟩`.
     rfl
 
 @[simp]
@@ -181,6 +182,15 @@ def thinClassifyingSpaceContraction (a : X) :
   map_zero_left := contractionAt_zero a
   map_one_left := contractionAt_one a
 
+/-- On a realized simplex the contraction appends the chosen vertex and moves toward it. -/
+theorem thinClassifyingSpaceContraction_apply_ι (a : X) (s : unitInterval) (n : ℕ)
+    (F : ComposableArrows (Codiscrete X) n) (t : toTop.{u}.obj ⦋n⦌) :
+    thinClassifyingSpaceContraction a (s, ι (topologicalNerve (Codiscrete X)) n (F, t)) =
+      ι (topologicalNerve (Codiscrete X)) (n + 1)
+        ((nerveHomeomorph X (n + 1)).symm
+          (Fin.snoc (α := fun _ ↦ X) (nerveHomeomorph X n F) a), toTopMoveToLast s t) :=
+  contractionAt_apply a s n F t
+
 /-- The contraction keeps its chosen vertex fixed throughout. -/
 @[simp]
 theorem thinClassifyingSpaceContraction_apply_vertex (a : X) (s : unitInterval) :
@@ -242,8 +252,8 @@ def pairThinClassifyingSpaceMap (f : C(M, N)) : TauCeti.thinClassifyingSpace (Co
       TauCeti.PairGroupoid.thinClassifyingSpaceVertex (f a) := by
   rw [TauCeti.PairGroupoid.thinClassifyingSpaceVertex_eq, pairThinClassifyingSpaceMap_ι,
     TauCeti.PairGroupoid.thinClassifyingSpaceVertex_eq]
-  -- Postcomposition sends the constant arrow string at `a` to the one at `f a`.
-  rfl
+  apply congrArg (geometricRealization.ι (TauCeti.topologicalNerve (Codiscrete N)) 0)
+  exact Prod.ext (ComposableArrows.ext₀ rfl) rfl
 
 @[simp] theorem pairThinClassifyingSpaceMap_id :
     (ContinuousMap.id M).pairThinClassifyingSpaceMap =
