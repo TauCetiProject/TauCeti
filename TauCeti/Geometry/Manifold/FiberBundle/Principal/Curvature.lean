@@ -40,7 +40,7 @@ and the Lie derivative is the velocity of pulled-back forms
 **Horizontality.** The bracket term contributes `[A ξ♯, A w] = [ξ, A w]`, which cancels the
 previous one, so the curvature vanishes as soon as one of its arguments is vertical,
 `F_A (ξ♯, w) = 0`
-(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_apply_rightFundamentalVectorField`).
+(`IsConnectionForm.gaugeCurvature_apply_rightFundamentalVectorField_eq_zero`).
 The vertical vectors are the values of fundamental vector fields, so `F_A` vanishes whenever one of
 its arguments lies in the kernel of the derivative of the projection
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_apply_eq_zero_of_mfderiv_proj_eq_zero`),
@@ -67,9 +67,12 @@ principal bundles considered here.
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.mextDeriv_apply_rightFundamentalVectorField`:
   `dA (ξ♯, w) = -[ξ, A w]`.
-* `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_apply_rightFundamentalVectorField`,
-  `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_apply_rightFundamentalVectorField_right`:
+* `IsConnectionForm.gaugeCurvature_apply_rightFundamentalVectorField_eq_zero`,
+  `IsConnectionForm.gaugeCurvature_apply_rightFundamentalVectorField_right_eq_zero`:
   the curvature vanishes on fundamental vector fields.
+* `IsConnectionForm.gaugeCurvature_apply_sub_rightFundamentalVectorField`,
+  `IsConnectionForm.gaugeCurvature_apply_sub_rightFundamentalVectorField_right`:
+  subtracting a fundamental vector field from an argument does not change the curvature.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_apply_eq_zero_of_mfderiv_proj_eq_zero`:
   the curvature vanishes when one of its arguments is in the kernel of the derivative of the
   projection.
@@ -200,7 +203,7 @@ theorem mextDeriv_apply_rightFundamentalVectorField [IB.Boundaryless] [IG.Bounda
 
 /-- **The curvature of a connection form is horizontal.** It vanishes as soon as its first argument
 is vertical: `F_A (ξ♯, w) = dA (ξ♯, w) + [ξ, A w] = 0`. -/
-theorem gaugeCurvature_apply_rightFundamentalVectorField [IB.Boundaryless] [IG.Boundaryless]
+theorem gaugeCurvature_apply_rightFundamentalVectorField_eq_zero [IB.Boundaryless] [IG.Boundaryless]
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G) (w : TangentSpace (IB.prod IG) x) :
     (gaugeCurvature β A).val x ![rightFundamentalVectorField (IB.prod IG) ξ x, w] = 0 := by
@@ -210,13 +213,13 @@ theorem gaugeCurvature_apply_rightFundamentalVectorField [IB.Boundaryless] [IG.B
 
 /-- **The curvature of a connection form is horizontal.** It vanishes as soon as its second
 argument is vertical, `F_A (w, ξ♯) = 0`. -/
-theorem gaugeCurvature_apply_rightFundamentalVectorField_right [IB.Boundaryless]
+theorem gaugeCurvature_apply_rightFundamentalVectorField_right_eq_zero [IB.Boundaryless]
     [IG.Boundaryless] (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G)
     (w : TangentSpace (IB.prod IG) x) :
     (gaugeCurvature β A).val x ![w, rightFundamentalVectorField (IB.prod IG) ξ x] = 0 := by
   rw [ContinuousAlternatingMap.apply_vecCons_swap,
-    gaugeCurvature_apply_rightFundamentalVectorField hβ hA, neg_zero]
+    gaugeCurvature_apply_rightFundamentalVectorField_eq_zero hβ hA, neg_zero]
 
 /-- **The curvature of a connection form is horizontal**: it vanishes as soon as one of its
 arguments is vertical, that is, lies in the kernel of the derivative of the bundle projection. -/
@@ -230,13 +233,35 @@ theorem gaugeCurvature_apply_eq_zero_of_mfderiv_proj_eq_zero [IB.Boundaryless] [
   rw [rightFundamentalLinearMap_apply] at hξ
   have hv : v = ![v 0, v 1] := by
     ext i
-    fin_cases i <;> rfl
+    fin_cases i <;> simp
   rw [hv]
   obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
   · rw [← hξ]
-    exact gaugeCurvature_apply_rightFundamentalVectorField hβ hA x ξ (v 1)
+    exact gaugeCurvature_apply_rightFundamentalVectorField_eq_zero hβ hA x ξ (v 1)
   · rw [← hξ]
-    exact gaugeCurvature_apply_rightFundamentalVectorField_right hβ hA x ξ (v 0)
+    exact gaugeCurvature_apply_rightFundamentalVectorField_right_eq_zero hβ hA x ξ (v 0)
+
+/-- Subtracting a vertical vector `ξ♯` from the first argument does not change the curvature of a
+connection form, `F_A (v - ξ♯, w) = F_A (v, w)`, as the curvature is horizontal. -/
+theorem gaugeCurvature_apply_sub_rightFundamentalVectorField [IB.Boundaryless] [IG.Boundaryless]
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G) (v w : TangentSpace (IB.prod IG) x) :
+    (gaugeCurvature β A).val x ![v - rightFundamentalVectorField (IB.prod IG) ξ x, w] =
+      (gaugeCurvature β A).val x ![v, w] := by
+  rw [ContinuousAlternatingMap.map_vecCons_sub,
+    gaugeCurvature_apply_rightFundamentalVectorField_eq_zero hβ hA, sub_zero]
+
+/-- Subtracting a vertical vector `ξ♯` from the second argument does not change the curvature of a
+connection form, `F_A (v, w - ξ♯) = F_A (v, w)`, as the curvature is horizontal. -/
+theorem gaugeCurvature_apply_sub_rightFundamentalVectorField_right [IB.Boundaryless]
+    [IG.Boundaryless] (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G)
+    (v w : TangentSpace (IB.prod IG) x) :
+    (gaugeCurvature β A).val x ![v, w - rightFundamentalVectorField (IB.prod IG) ξ x] =
+      (gaugeCurvature β A).val x ![v, w] := by
+  rw [ContinuousAlternatingMap.apply_vecCons_swap,
+    gaugeCurvature_apply_sub_rightFundamentalVectorField hβ hA,
+    ← ContinuousAlternatingMap.apply_vecCons_swap]
 
 /-- **The structure equation.** The curvature of a connection form `A` is the exterior derivative
 of `A` evaluated on the horizontal parts of its arguments:
@@ -255,11 +280,8 @@ theorem gaugeCurvature_apply_eq_mextDeriv_sub [IB.Boundaryless] [IG.Boundaryless
   rw [hA.apply_sub_rightFundamentalVectorField_eq_zero x v,
     hA.apply_sub_rightFundamentalVectorField_eq_zero x w, map_zero, add_zero] at hF
   -- Removing the vertical parts does not change the curvature, which is horizontal.
-  rw [← hF, ContinuousAlternatingMap.apply_vecCons_swap _ wh,
-    ContinuousAlternatingMap.map_vecCons_sub,
-    gaugeCurvature_apply_rightFundamentalVectorField hβ hA x (A.val x ![w]) vh, sub_zero,
-    ← ContinuousAlternatingMap.apply_vecCons_swap, ContinuousAlternatingMap.map_vecCons_sub,
-    gaugeCurvature_apply_rightFundamentalVectorField hβ hA x (A.val x ![v]) w, sub_zero]
+  exact ((gaugeCurvature_apply_sub_rightFundamentalVectorField_right hβ hA x _ vh w).trans
+    (gaugeCurvature_apply_sub_rightFundamentalVectorField hβ hA x _ v w)).symm.trans hF
 
 end Horizontality
 
