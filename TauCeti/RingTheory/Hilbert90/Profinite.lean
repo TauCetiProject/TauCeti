@@ -47,6 +47,9 @@ each quotient gives a solution over the product of the quotients, and the ring h
   (`https://github.com/lsernau/grh-lean`, commit `72fead1`),
   `grh/src/Lib/GaloisRep/Hilbert90/TameActions.lean` (`New.IsTameAtLevel.hilbert90_gl`,
   `New.IsTameAtLevel.hilbert90_unit`, `New.IsTameAtLevel.exists_prod_range_pow_apply_eq`).
+  `TauCeti.TameHilbert90.exists_fixed_mul_mul_map_eq_one` follows the frame construction of
+  `New.exists_fixed_orthonormal_frame` in `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean`
+  of the same commit.
 -/
 
 public section
