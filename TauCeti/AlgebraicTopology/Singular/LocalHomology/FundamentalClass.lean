@@ -877,6 +877,45 @@ theorem singularHomologyMap_comp_uliftIntSingularHomologyIso_hom {P P' : TopPair
     (((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).map TauCeti.uliftIntIso.hom).naturality
       (toSSetPair.map f))
 
+/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the map from the singular homology of
+the ambient space to relative singular homology. On the ambient space it is the change of
+coefficients of absolute singular homology along `TauCeti.uliftIntIso`. -/
+@[reassoc]
+theorem singularHomologyπ_comp_uliftIntSingularHomologyIso_hom (P : TopPair.{0}) (k : ℕ) :
+    P.singularHomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) k ≫ (uliftIntSingularHomologyIso P k).hom =
+      HomologicalComplex.homologyMap (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
+          TauCeti.uliftIntIso.hom).app (toSSetPair.obj P).right) k ≫
+        P.singularHomologyπ (ModuleCat.of ℤ ℤ) k :=
+  ((toSSetPair.obj P).homologyπ_coefficient_naturality TauCeti.uliftIntIso.hom k).symm
+
+/-- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the connecting morphism of a pair. On
+the subspace it is the change of coefficients of absolute singular homology along
+`TauCeti.uliftIntIso`. -/
+@[reassoc]
+theorem singularHomologyδ_comp_uliftInt (P : TopPair.{0}) (n m : ℕ) (h : m + 1 = n) :
+    P.singularHomologyδ (ModuleCat.of ℤ (ULift.{0} ℤ)) n m h ≫
+        HomologicalComplex.homologyMap (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map
+          TauCeti.uliftIntIso.hom).app (toSSetPair.obj P).left) m =
+      (uliftIntSingularHomologyIso P n).hom ≫ P.singularHomologyδ (ModuleCat.of ℤ ℤ) n m h := by
+  -- The change of coefficients is a morphism of the short exact sequences of chain complexes of
+  -- the pair, and connecting morphisms are natural in such morphisms.
+  let φ : (toSSetPair.obj P).chainComplexShortComplex (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟶
+      (toSSetPair.obj P).chainComplexShortComplex (ModuleCat.of ℤ ℤ) :=
+    { τ₁ := ((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map TauCeti.uliftIntIso.hom).app
+        (toSSetPair.obj P).left
+      τ₂ := ((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map TauCeti.uliftIntIso.hom).app
+        (toSSetPair.obj P).right
+      τ₃ := ((SSetPair.chainComplexFunctor (ModuleCat.{0} ℤ)).map TauCeti.uliftIntIso.hom).app
+        (toSSetPair.obj P)
+      comm₁₂ := congrArg (fun η ↦ η.app (toSSetPair.obj P))
+        ((SSetPair.chainComplexFunctorLeftToRight (ModuleCat.{0} ℤ)).naturality
+          TauCeti.uliftIntIso.hom)
+      comm₂₃ := congrArg (fun η ↦ η.app (toSSetPair.obj P))
+        ((SSetPair.chainComplexFunctorπ (ModuleCat.{0} ℤ)).naturality TauCeti.uliftIntIso.hom) }
+  exact HomologicalComplex.HomologySequence.δ_naturality φ
+    ((toSSetPair.obj P).shortExact_chainComplexShortComplex _)
+    ((toSSetPair.obj P).shortExact_chainComplexShortComplex _) n m (by simpa)
+
 end TopPair
 
 namespace TauCeti
