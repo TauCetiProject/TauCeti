@@ -367,6 +367,24 @@ noncomputable abbrev smallEtalePullbackConstantSheafIso (f : X ⟶ Y) (A : Type*
   f.smallEtaleBaseChange.sheafPullbackConstantSheafIso A
     (smallEtaleTopology Y) (smallEtaleTopology X) M
 
+/-- Along the identity of `X`, the constant-sheaf comparison is the identification
+`smallEtalePullbackId` of the inverse image along `𝟙 X` with the identity functor. -/
+theorem smallEtalePullbackId_hom_app_constantSheaf (X : Scheme.{u}) (A : Type*) [Category* A]
+    [HasWeakSheafify (smallEtaleTopology X) A] (M : A) :
+    (smallEtalePullbackId X A).hom.app ((constantSheaf (smallEtaleTopology X) A).obj M) =
+      (smallEtalePullbackConstantSheafIso (𝟙 X) A M).hom :=
+  (Functor.sheafPullbackId'_hom_app_constantSheaf (smallEtaleBaseChangeId X) A
+    (smallEtaleTopology X) M).trans
+      (Functor.sheafPullbackConstantSheafIso_hom _ A _ _ M).symm
+
+/-- Along the identity of `X`, the constant-sheaf comparison and `smallEtalePullbackId` agree as
+isomorphisms. -/
+theorem smallEtalePullbackConstantSheafIso_id (X : Scheme.{u}) (A : Type*) [Category* A]
+    [HasWeakSheafify (smallEtaleTopology X) A] (M : A) :
+    smallEtalePullbackConstantSheafIso (𝟙 X) A M =
+      (smallEtalePullbackId X A).app ((constantSheaf (smallEtaleTopology X) A).obj M) :=
+  Iso.ext (smallEtalePullbackId_hom_app_constantSheaf X A M).symm
+
 /-- When `j : X ⟶ Y` is étale, `j.smallEtalePullback A` identifies naturally with sheaf
 precomposition along `j.smallEtaleMap : X.Etale ⥤ Y.Etale`. -/
 noncomputable abbrev smallEtalePullbackIsoMapPushforward (j : X ⟶ Y) [Etale j]
