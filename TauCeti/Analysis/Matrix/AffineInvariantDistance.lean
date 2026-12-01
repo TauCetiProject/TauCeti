@@ -39,7 +39,8 @@ with the characteristic polynomial of `A⁻¹ * B`
   of the inverse of `A^(-1/2) B A^(-1/2)`, and `log C⁻¹ = -log C`.
 
 The infinitesimal form of the comparison between `δ` and the Frobenius distance of logarithms is
-`Matrix.IsHermitian.norm_le_norm_cfc_mul_deriv_cfc_exp_mul`: for Hermitian `H` and `K`,
+`Matrix.IsHermitian.frobenius_norm_le_frobenius_norm_cfc_mul_deriv_cfc_exp_mul`: for Hermitian
+`H` and `K`,
 
 `‖K‖_F ≤ ‖e^(-H/2) (D exp(H)(K)) e^(-H/2)‖_F`,
 
@@ -159,8 +160,8 @@ theorem riemDist_comm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
 /-- **The infinitesimal bound** behind the exponential metric increasing property: for Hermitian
 `H` and `K`, `‖K‖_F ≤ ‖e^(-H/2) (D exp(H)(K)) e^(-H/2)‖_F`, where `D exp(H)(K)` is the derivative of
 `t ↦ exp (H + t • K)` at `0`. -/
-theorem IsHermitian.norm_le_norm_cfc_mul_deriv_cfc_exp_mul {H K : Matrix n n 𝕜}
-    (hH : H.IsHermitian) (hK : K.IsHermitian) :
+theorem IsHermitian.frobenius_norm_le_frobenius_norm_cfc_mul_deriv_cfc_exp_mul
+    {H K : Matrix n n 𝕜} (hH : H.IsHermitian) (hK : K.IsHermitian) :
     ‖K‖ ≤ ‖cfc (fun x ↦ Real.exp (-x / 2)) H * deriv (fun t : ℝ ↦ cfc Real.exp (H + t • K)) 0 *
       cfc (fun x ↦ Real.exp (-x / 2)) H‖ := by
   set U : Matrix n n 𝕜 := (hH.eigenvectorUnitary : Matrix n n 𝕜)

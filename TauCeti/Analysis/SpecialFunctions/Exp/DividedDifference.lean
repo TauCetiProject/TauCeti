@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # Positive divided differences of the real exponential
@@ -21,7 +22,7 @@ coincide. It is jointly real analytic, including on the diagonal. These divided 
 are the scalar coefficients in the derivative of the matrix exponential at a Hermitian matrix.
 Symmetrically rescaled, they are at least `1`: `e^(-x/2) [x, y; exp] e^(-y/2) ≥ 1`
 (`TauCeti.one_le_exp_mul_dslope_exp_mul_exp`), since for `x ≠ y` the left side is `sinh u / u`
-with `u = (y - x) / 2` and `sinh u / u ≥ 1` (`TauCeti.one_le_sinh_div_self`).
+with `u = (y - x) / 2` and `sinh u / u ≥ 1` (`Real.one_le_sinh_div_self`).
 
 At base point `0`, `TauCeti.dslope_exp_zero_of_ne` identifies `dslope exp 0 u` with
 `(exp u - 1) / u` away from `0`, so `(exp u - 1) / u` agrees almost everywhere with a continuous
@@ -98,14 +99,6 @@ theorem dslope_exp_zero_of_ne {u : ℝ} (hu : u ≠ 0) :
 @[fun_prop]
 theorem continuous_dslope_exp_zero : Continuous (dslope exp 0) :=
   (contDiff_dslope_exp 0).continuous.comp (continuous_const.prodMk continuous_id)
-
-/-- `sinh u / u ≥ 1` for `u ≠ 0`. -/
-theorem one_le_sinh_div_self {u : ℝ} (hu : u ≠ 0) : 1 ≤ sinh u / u := by
-  rcases hu.lt_or_gt with h | h
-  · rw [le_div_iff_of_neg h, one_mul]
-    exact sinh_le_self_iff.2 h.le
-  · rw [le_div_iff₀ h, one_mul]
-    exact self_le_sinh_iff.2 h.le
 
 /-- The symmetrically rescaled divided difference of the exponential is at least `1`:
 `e^(-x/2) [x, y; exp] e^(-y/2) ≥ 1`. For `x ≠ y` the left side is `sinh u / u` with
