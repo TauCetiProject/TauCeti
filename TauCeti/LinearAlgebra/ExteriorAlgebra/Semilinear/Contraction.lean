@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
-public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 
