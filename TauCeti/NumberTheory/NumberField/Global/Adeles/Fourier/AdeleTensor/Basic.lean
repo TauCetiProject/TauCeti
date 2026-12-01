@@ -38,8 +38,9 @@ Applying the factorization to `(c, b)` and then to `(b, b')`, and the inversion 
 `f̂̂ (x) = ∏ᵢ gᵢ (-x'ᵢ)` with `x'ᵢ` the coordinates of `x` in `b'`. Since `τ` carries `b'` to `c`,
 these are the coordinates of `τ x` in `c`.
 
-Only products in coordinates are treated here. The adelic Schwartz–Bruhat space `S(V_𝔸)` of finite
-sums of such products is not defined in Tau Ceti yet.
+Only products in coordinates are treated here. The Schwartz–Bruhat space `S(V_𝔸)`
+(`adeleTensorSchwartzBruhat`) and Fourier inversion on all of it are in
+`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat`.
 
 ## Main results
 
