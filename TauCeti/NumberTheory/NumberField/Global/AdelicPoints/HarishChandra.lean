@@ -113,14 +113,16 @@ theorem ker_harishChandra : (harishChandra K H).ker = normOne K H := by
 /-- **The Harish-Chandra map vanishes on rational points**, by the product formula. -/
 @[simp]
 theorem harishChandra_diagonal (g : WithConv (H →ₐ[K] K)) :
-    harishChandra K H (diagonal (𝓞 K) K H g) = 1 :=
-  (ker_harishChandra K H ▸ diagonal_mem_normOne g :)
+    harishChandra K H (diagonal (𝓞 K) K H g) = 1 := by
+  rw [← MonoidHom.mem_ker, ker_harishChandra]
+  exact diagonal_mem_normOne g
 
 /-- **The Harish-Chandra map vanishes on compact subgroups.** -/
 theorem harishChandra_eq_one_of_isCompact {U : Subgroup (AdelicPoints (𝓞 K) K H)}
     (hU : IsCompact (U : Set (AdelicPoints (𝓞 K) K H))) {x : AdelicPoints (𝓞 K) K H}
-    (hx : x ∈ U) : harishChandra K H x = 1 :=
-  (ker_harishChandra K H ▸ le_normOne_of_isCompact hU hx :)
+    (hx : x ∈ U) : harishChandra K H x = 1 := by
+  rw [← MonoidHom.mem_ker, ker_harishChandra]
+  exact le_normOne_of_isCompact hU hx
 
 /-- **Naturality of the Harish-Chandra map.** For a homomorphism `G → G'` with coordinate map
 `φ : H' → H`, the induced map `φ_𝔸` on adelic points satisfies `H_{G'} ∘ φ_𝔸 = a(φ) ∘ H_G`. -/
@@ -128,11 +130,12 @@ theorem harishChandra_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra K H']
     (φ : H' →ₐc[K] H) (x : AdelicPoints (𝓞 K) K H) :
     harishChandra K H' (φ.mapDomain x) =
       .ofAdd (RealCharacterSpace.map φ (harishChandra K H x).toAdd) := by
-  refine congrArg Multiplicative.ofAdd (RealCharacterSpace.ext fun χ' ↦ ?_)
-  have hχ' : χ'.characterValue (AdeleRing (𝓞 K) K) (φ.mapDomain x) =
+  have hχ' (χ' : GroupLike K H') : χ'.characterValue (AdeleRing (𝓞 K) K) (φ.mapDomain x) =
       (φ.mapGroupLike χ').characterValue _ x :=
     Units.ext <| by simp
-  rw [RealCharacterSpace.map_apply, RealCharacterSpace.mk_apply, hχ', harishChandra_apply]
+  apply Multiplicative.toAdd.injective
+  ext χ'
+  rw [toAdd_ofAdd, RealCharacterSpace.map_apply, harishChandra_apply, harishChandra_apply, hχ']
 
 variable (K H) in
 /-- **Continuity of the Harish-Chandra map.** When the rational characters of `G` are finitely
@@ -153,8 +156,6 @@ coordinate character `T` is the logarithm of the idele norm of `x`. -/
 theorem harishChandra_laurentPolynomial (x : AdelicPoints (𝓞 K) K K[T;T⁻¹]) :
     (harishChandra K K[T;T⁻¹] x).toAdd (MultiplicativeGroup.groupLikeT K) =
       Real.log (ideleNorm (MultiplicativeGroup.pointsMulEquiv x) : ℝ≥0) := by
-  rw [harishChandra_apply]
-  congr 4
-  exact Units.ext <| by simp
+  rw [harishChandra_apply, MultiplicativeGroup.characterValue_groupLikeT]
 
 end TauCeti.AdelicPoints

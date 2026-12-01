@@ -117,22 +117,22 @@ theorem ext {a b : RealCharacterSpace k H} (h : ∀ χ, a χ = b χ) : a = b :=
 
 /-- The pairing with the trivial character vanishes. -/
 @[simp]
-theorem map_one (a : RealCharacterSpace k H) : a 1 = 0 :=
+theorem apply_one (a : RealCharacterSpace k H) : a 1 = 0 :=
   (linearEquiv k H a).map_zero
 
 /-- The pairing is additive in the character. -/
 @[simp]
-theorem map_mul (a : RealCharacterSpace k H) (χ ψ : GroupLike k H) : a (χ * ψ) = a χ + a ψ :=
+theorem apply_mul (a : RealCharacterSpace k H) (χ ψ : GroupLike k H) : a (χ * ψ) = a χ + a ψ :=
   (linearEquiv k H a).map_add (Additive.ofMul χ) (Additive.ofMul ψ)
 
 /-- The pairing with an inverse character is the negative of the pairing. -/
 @[simp]
-theorem map_inv (a : RealCharacterSpace k H) (χ : GroupLike k H) : a χ⁻¹ = -a χ :=
+theorem apply_inv (a : RealCharacterSpace k H) (χ : GroupLike k H) : a χ⁻¹ = -a χ :=
   (linearEquiv k H a).map_neg (Additive.ofMul χ)
 
 /-- The pairing with a power of a character is the corresponding multiple of the pairing. -/
 @[simp]
-theorem map_zpow (a : RealCharacterSpace k H) (χ : GroupLike k H) (n : ℤ) :
+theorem apply_zpow (a : RealCharacterSpace k H) (χ : GroupLike k H) (n : ℤ) :
     a (χ ^ n) = n * a χ := by
   rw [← zsmul_eq_mul]
   exact map_zsmul (linearEquiv k H a) n (Additive.ofMul χ)

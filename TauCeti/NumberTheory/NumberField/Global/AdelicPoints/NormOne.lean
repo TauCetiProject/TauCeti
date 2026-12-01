@@ -152,10 +152,7 @@ theorem normOne_laurentPolynomial :
   ext x
   rw [mem_normOne_iff, Subgroup.mem_comap, MonoidHom.mem_ker]
   -- The value of the coordinate character `T` is the idele attached to `x`.
-  have hT : (MultiplicativeGroup.groupLikeT K).characterValue _ x =
-      MultiplicativeGroup.pointsMulEquiv x :=
-    Units.ext <| by simp
-  refine ⟨fun h ↦ hT ▸ h _, fun h χ ↦ ?_⟩
+  refine ⟨fun h ↦ by simpa using h (MultiplicativeGroup.groupLikeT K), fun h χ ↦ ?_⟩
   -- Every other rational character is a monomial `T n`, with value the `n`-th power.
   obtain ⟨n, hn⟩ :=
     LaurentPolynomial.isGroupLikeElem_iff_mem_range_T.1 χ.isGroupLikeElem_val

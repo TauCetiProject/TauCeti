@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Polynomial.Laurent.Augmentation
 
@@ -30,7 +30,9 @@ The counit is evaluation at `1`; over a commutative ring its kernel is generated
   multiplicative equivalence from the convolution group to `Aˣ`.
 * `TauCeti.MultiplicativeGroup.pointsMulEquiv_mapValue`: the points equivalence is natural
   in the value algebra.
-* `TauCeti.MultiplicativeGroup.groupLikeT`: the coordinate `T`, as a group-like element.
+* `TauCeti.MultiplicativeGroup.groupLikeT`: the coordinate `T`, as a group-like element, with
+  `TauCeti.MultiplicativeGroup.characterValue_groupLikeT`: its value at a point is the
+  corresponding unit.
 * `TauCeti.MultiplicativeGroup.exists_eq_groupLikeT_zpow`,
   `TauCeti.MultiplicativeGroup.closure_groupLikeT`: over a domain every character is a power of
   `T`, so the characters form a finitely generated group.
@@ -116,6 +118,12 @@ variable (R) in
 theorem groupLikeT_val : (groupLikeT R).val = LaurentPolynomial.T 1 :=
   (rfl)
 
+/-- The value of the coordinate character `T` at a point of `𝔾ₘ` is the corresponding unit. -/
+@[simp]
+theorem characterValue_groupLikeT (x : WithConv (R[T;T⁻¹] →ₐ[R] A)) :
+    (groupLikeT R).characterValue A x = pointsMulEquiv x :=
+  Units.ext <| by simp
+
 /-- **The characters of `𝔾ₘ`.** Over a domain, the group-like elements of `R[T, T⁻¹]` are exactly
 the monomials `T n`. -/
 theorem _root_.LaurentPolynomial.isGroupLikeElem_iff_mem_range_T {R : Type*} [CommRing R]
@@ -126,12 +134,7 @@ variable (R) in
 /-- The powers of the coordinate character are the monomials: `T ^ n = T n`. -/
 @[simp]
 theorem groupLikeT_zpow_val (n : ℤ) : (groupLikeT R ^ n).val = LaurentPolynomial.T n := by
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ n ih => rw [zpow_add_one, GroupLike.val_mul, ih, groupLikeT_val, ← LaurentPolynomial.T_add]
-  | pred n ih =>
-    rw [zpow_sub_one, GroupLike.val_mul, ih, GroupLike.val_inv, groupLikeT_val,
-      LaurentPolynomial.antipode_T, ← LaurentPolynomial.T_add, sub_eq_add_neg]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg n <;> simp
 
 /-- Over a domain, every character of `𝔾ₘ` is a power of the coordinate character `T`. -/
 theorem exists_eq_groupLikeT_zpow {R : Type*} [CommRing R] [IsDomain R]
