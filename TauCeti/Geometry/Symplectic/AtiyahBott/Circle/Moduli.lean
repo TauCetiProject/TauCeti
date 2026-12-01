@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.CircleHolonomy
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Basic
+import TauCeti.Algebra.Module.Equiv.IntLinear
 
 /-!
 # The moduli torus of flat connections on the trivial circle bundle
@@ -210,14 +211,13 @@ theorem flatCircleHolonomy_surjective : Function.Surjective (flatCircleHolonomy 
   -- the periods of a closed form by the de Rham theorem in degree one.
   obtain ⟨h, hh⟩ := Module.projective_lifting_property
     (QuotientAddGroup.mk' (AddSubgroup.zmultiples (2 * π))).toIntLinearMap
-    ({ f with map_smul' n z := by simpa using map_intCast_smul f ℤ ℤ n z } :
-      ((singularChains ℤ).obj (.of M)).homology 1 →ₗ[ℤ] AddCircle (2 * π))
+    (intLinearMapAddEquivAddMonoidHom.symm f)
     (QuotientAddGroup.mk'_surjective _)
   obtain ⟨c, hc⟩ := deRhamCohomology.homologyPeriod_surjective (I := I) (M := M) h.toAddMonoidHom
   obtain ⟨a, rfl⟩ := deRhamCohomology.mk_surjective I 1 c
   refine ⟨QuotientAddGroup.mk a, AddMonoidHom.ext fun z ↦ ?_⟩
   rw [flatCircleHolonomy_mk_apply, ← deRhamCohomology.homologyPeriod_mk, hc]
-  exact LinearMap.congr_fun hh z
+  exact (LinearMap.congr_fun hh z).trans (intLinearMapAddEquivAddMonoidHom_symm_apply_apply f z)
 
 variable (I M) in
 /-- **Flat circle connections modulo gauge are the homomorphisms `H₁(M; ℤ) → U(1)`.** On a

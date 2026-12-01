@@ -64,11 +64,8 @@ def torusFlatCircleHolonomyEquiv :
     closedForms (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1 ⧸
         circleLogDerivSubgroup (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) ≃+
       (ι → AddCircle (2 * π)) :=
-  have hp : ∀ i, p i ≠ 0 := fun i ↦ (Fact.out : 0 < p i).ne'
-  have : Module.Projective ℤ
-      (((singularChains ℤ).obj (TopCat.of (∀ i, AddCircle (p i)))).homology 1) :=
-    .of_equiv (torusFirstHomologyEquiv p hp).symm
-  (flatCircleHolonomyEquiv _ _).trans (torusFirstHomologyAddMonoidHomEquiv p hp _)
+  (flatCircleHolonomyEquiv _ _).trans
+    (torusFirstHomologyAddMonoidHomEquiv p (fun i ↦ (Fact.out : 0 < p i).ne') ℤ _).toAddEquiv
 
 /-- The `i`-th coordinate of the gauge orbit of `d + i a` is the integral of `a` around the
 straight loop `TauCeti.torusLoop p (Pi.single i 1)` of the `i`-th circle, modulo `2π`. -/
@@ -78,10 +75,7 @@ theorem torusFlatCircleHolonomyEquiv_mk_apply
     torusFlatCircleHolonomyEquiv p (QuotientAddGroup.mk a) i =
       ((pathClassIntegral a.val.val (.mk (torusLoop p (Pi.single i 1))) : ℝ) :
         AddCircle (2 * π)) := by
-  simp only [torusFlatCircleHolonomyEquiv, AddEquiv.trans_apply,
-    torusFirstHomologyAddMonoidHomEquiv_apply, flatCircleHolonomyEquiv_apply,
-    flatCircleHolonomy_mk_apply, torusFirstHomologyEquiv_symm_apply]
-  rw [homologyPeriodHom_loopClass]
+  simp [torusFlatCircleHolonomyEquiv, homologyPeriodHom_torusFirstHomologyEquiv_symm]
 
 /-- The constant connection `∑ j, c j dt_j` has holonomy `c i * p i` modulo `2π` around the
 `i`-th circle. -/
@@ -90,13 +84,11 @@ theorem torusFlatCircleHolonomyEquiv_mk_sum_smul_torusTimeClosedForm (c : ι →
       ((c i * p i : ℝ) : AddCircle (2 * π)) := by
   -- The period around the `i`-th circle is linear in the form, and `dt_j` has period `p i` there
   -- if `j = i` and `0` otherwise.
-  have h : deRhamCohomology.torusPeriodEquiv p
-      (deRhamCohomology.mk _ 1 (∑ j, c j • torusTimeClosedForm p j)) i = c i * p i := by
-    simp [Pi.single_apply]
-  rw [deRhamCohomology.torusPeriodEquiv_apply p fun i ↦ (Fact.out : 0 < p i).ne',
-    deRhamCohomology.homologyPeriod_mk, torusFirstHomologyEquiv_symm_apply,
-    homologyPeriodHom_loopClass] at h
-  rw [torusFlatCircleHolonomyEquiv_mk_apply, h]
+  rw [torusFlatCircleHolonomyEquiv_mk_apply,
+    ← homologyPeriodHom_torusFirstHomologyEquiv_symm p fun i ↦ (Fact.out : 0 < p i).ne',
+    ← deRhamCohomology.homologyPeriod_mk]
+  simp [deRhamCohomology.homologyPeriod_mk,
+    homologyPeriodHom_torusTimeForm_torusFirstHomologyEquiv_symm, Pi.single_apply]
 
 omit [DecidableEq ι] in
 /-- **Every flat connection on a torus is gauge equivalent to a constant connection.** For every
