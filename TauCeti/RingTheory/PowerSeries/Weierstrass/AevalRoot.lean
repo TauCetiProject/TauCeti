@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
+public import Mathlib.RingTheory.Polynomial.Quotient
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
 
@@ -27,6 +28,9 @@ polynomial, which is distinguished at the maximal ideal of `O`.
 ## Main definitions
 
 * `Polynomial.IsDistinguishedAt.aevalRoot`: evaluation of power series at a root of `g`.
+* `TauCeti.PowerSeries.quotientSpanXSubCAlgEquiv`: for `a ∈ I`, the isomorphism
+  `A⟦X⟧ ⧸ (X - a) ≃ₐ[A] A` sending `X` to `a`, the power series analogue of Mathlib's
+  `Polynomial.quotientSpanXSubCAlgEquiv`.
 
 ## Main results
 
@@ -38,6 +42,7 @@ polynomial, which is distinguished at the maximal ideal of `O`.
 * `Polynomial.IsDistinguishedAt.aevalRoot_subst`: evaluating `φ(ψ)` at `s` is evaluating `φ` at
   the value of `ψ` at `s`, when that value is again a root of `g`.
 * `Polynomial.IsDistinguishedAt.exists_aevalRoot_eq_aeval`: every value is a polynomial in `s`.
+* `TauCeti.Polynomial.isDistinguishedAt_X_sub_C`: `X - a` is distinguished at `I` when `a ∈ I`.
 -/
 
 public section
@@ -125,3 +130,37 @@ theorem aevalRoot_subst {ψ : A⟦X⟧} (hψ : HasSubst ψ) (hs' : aeval (H.aeva
   simpa [coe_substAlgHom] using DFunLike.congr_fun h φ
 
 end Polynomial.IsDistinguishedAt
+
+namespace TauCeti
+
+open Polynomial
+
+variable {A : Type*} [CommRing A] {I : Ideal A} {a : A}
+
+/-- `X - a` is distinguished at every ideal containing `a`. -/
+theorem Polynomial.isDistinguishedAt_X_sub_C (ha : a ∈ I) :
+    (Polynomial.X - Polynomial.C a).IsDistinguishedAt I where
+  mem {n} hn := by
+    obtain rfl : n = 0 := by have := natDegree_X_sub_C_le a; omega
+    simpa using ha
+  monic := monic_X_sub_C a
+
+variable [IsAdicComplete I A]
+
+/-- **`A⟦X⟧ ⧸ (X - a) ≃ A` via `X ↦ a`**, for `A` complete at an ideal containing `a`: Weierstrass
+division identifies the quotient with `A[X] ⧸ (X - a)`, which is `A` by Mathlib's
+`Polynomial.quotientSpanXSubCAlgEquiv`. -/
+noncomputable def PowerSeries.quotientSpanXSubCAlgEquiv (ha : a ∈ I) :
+    (A⟦X⟧ ⧸ Ideal.span {((Polynomial.X - Polynomial.C a : A[X]) : A⟦X⟧)}) ≃ₐ[A] A :=
+  (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient.symm.trans
+    (_root_.Polynomial.quotientSpanXSubCAlgEquiv a)
+
+/-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` sends `X` to `a`. -/
+@[simp]
+theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk_X (ha : a ∈ I) :
+    PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ PowerSeries.X) = a := by
+  rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, ← Polynomial.coe_X,
+    ← (Polynomial.isDistinguishedAt_X_sub_C ha).algEquivQuotient_mk, AlgEquiv.symm_apply_apply,
+    _root_.Polynomial.quotientSpanXSubCAlgEquiv_mk, Polynomial.eval_X]
+
+end TauCeti
