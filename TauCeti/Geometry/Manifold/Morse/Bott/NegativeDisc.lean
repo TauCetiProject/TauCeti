@@ -583,7 +583,7 @@ theorem exists_homotopy_comp_negativeComponentRescale [T2Space S] [CompactSpace 
       (hTD p.2).1 (hTD p.2).2 p.1.property.2)
   refine ⟨H, fun v ↦ ?_, fun v ↦ ?_, hHf⟩
   · rw [hH₀]
-    simp [A, rescale_def]
+    simp [A]
   · rw [hH₁]
     simp [B, lam, rescale_def, negativeComponentRescale_def]
 
