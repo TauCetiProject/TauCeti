@@ -14,9 +14,9 @@ import TauCeti.Topology.Instances.ENNReal
 # The compression bound for Schatten gauges
 
 Let `X : E → F` be a bounded operator between Hilbert spaces, let `P_i` on `E` converge strongly to
-the identity and let contractions `Q_i` on `F` converge strongly to the identity along a filter,
-for instance finite-rank orthogonal projections increasing to the identities. Then for
-`1 ≤ p < ∞`
+the identity and let eventually uniformly bounded `Q_i` on `F` converge strongly to the identity
+along a filter, for instance finite-rank orthogonal projections increasing to the identities.
+Then for `1 ≤ p < ∞`
 
   `‖X‖_p ≤ liminf_i ‖Q_i X P_i‖_p`
 
@@ -45,12 +45,12 @@ variable {𝕜 : Type*} [RCLike 𝕜] {E F : Type*}
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
   {ι : Type*} {l : Filter ι} {P : ι → E →L[𝕜] E} {Q : ι → F →L[𝕜] F}
 
-/-- **The compression bound.** If `P_i` on `E` converges strongly to the identity and contractions
-`Q_i` on `F` converge strongly to the identity, for instance finite-rank orthogonal projections
-increasing strongly to the identities, then for `1 ≤ p < ∞` and every bounded `X`,
-`‖X‖_p ≤ liminf_i ‖Q_i X P_i‖_p`. -/
+/-- **The compression bound.** If `P_i` on `E` converges strongly to the identity and eventually
+uniformly bounded `Q_i` on `F` converge strongly to the identity, for instance finite-rank
+orthogonal projections increasing strongly to the identities, then for `1 ≤ p < ∞` and every
+bounded `X`, `‖X‖_p ≤ liminf_i ‖Q_i X P_i‖_p`. -/
 theorem schattenGauge_le_liminf_schattenGauge_comp_comp (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (hp' : p ≠ ∞) (hQ : ∀ i, ‖Q i‖ ≤ 1)
+    (hp' : p ≠ ∞) {C : ℝ} (hQ : ∀ᶠ i in l, ‖Q i‖ ≤ C)
     (hQt : ∀ y, Tendsto (fun i ↦ Q i y) l (𝓝 y)) (hPt : ∀ x, Tendsto (fun i ↦ P i x) l (𝓝 x))
     (X : E →L[𝕜] F) :
     schattenGauge p X ≤ liminf (fun i ↦ schattenGauge p ((Q i).comp (X.comp (P i)))) l := by

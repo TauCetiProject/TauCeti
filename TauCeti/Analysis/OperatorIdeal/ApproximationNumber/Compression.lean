@@ -15,10 +15,10 @@ import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 # Approximation numbers of strongly convergent compressions
 
 Let `X : E → F` be a bounded operator from a Hilbert space to an inner product space, and let
-`P_i` on `E` converge strongly to the identity and contractions `Q_i` on `F` converge strongly to
-the identity along a filter, for instance finite-rank orthogonal projections increasing to the
-identities. Then every approximation number of `X` is at most the lower limit of the
-approximation numbers of the compressions `Q_i X P_i`
+`P_i` on `E` converge strongly to the identity and eventually uniformly bounded `Q_i` on `F`
+converge strongly to the identity along a filter, for instance finite-rank orthogonal projections
+increasing to the identities. Then every approximation number of `X` is at most the lower limit
+of the approximation numbers of the compressions `Q_i X P_i`
 (`TauCeti.singularValue_le_liminf_singularValue_comp_comp`).
 
 For `r < aₙ(X)` the operator `X` is `s`-coercive, for some `s > r`, on an `(n + 1)`-dimensional
@@ -48,9 +48,9 @@ variable {𝕜 : Type*} [RCLike 𝕜] {E F : Type*}
   {ι : Type*} {l : Filter ι} {P : ι → E →L[𝕜] E} {Q : ι → F →L[𝕜] F}
 
 /-- **Approximation numbers under strongly convergent compressions.** If `P_i` converges strongly
-to the identity, contractions `Q_i` converge strongly to the identity and `r < aₙ(X)`, then
-eventually `r < aₙ(Q_i X P_i)`. -/
-theorem eventually_lt_singularValue_comp_comp (hQ : ∀ i, ‖Q i‖ ≤ 1)
+to the identity, eventually uniformly bounded `Q_i` converge strongly to the identity and
+`r < aₙ(X)`, then eventually `r < aₙ(Q_i X P_i)`. -/
+theorem eventually_lt_singularValue_comp_comp {C : ℝ} (hQ : ∀ᶠ i in l, ‖Q i‖ ≤ C)
     (hQt : ∀ y, Tendsto (fun i ↦ Q i y) l (𝓝 y)) (hPt : ∀ x, Tendsto (fun i ↦ P i x) l (𝓝 x))
     (X : E →L[𝕜] F) (n : ℕ) {r : ℝ} (hr : r < X.singularValue n) :
     ∀ᶠ i in l, r < ((Q i).comp (X.comp (P i))).singularValue n := by
@@ -65,7 +65,7 @@ theorem eventually_lt_singularValue_comp_comp (hQ : ∀ i, ‖Q i‖ ≤ 1)
   have hA : ∀ x, Tendsto (fun i ↦ ((Q i).comp (X.comp (P i)) - X) x) l (𝓝 0) := fun x ↦ by
     simpa using (ContinuousLinearMap.tendsto_comp_apply_of_eventually_norm_le
       (T := fun i ↦ X.comp (P i)) (S₀ := ContinuousLinearMap.id 𝕜 F) hQt
-      (fun x ↦ (X.continuous.tendsto x).comp (hPt x)) (Eventually.of_forall hQ) x).sub_const (X x)
+      (fun x ↦ (X.continuous.tendsto x).comp (hPt x)) hQ x).sub_const (X x)
   have hV := ContinuousLinearMap.tendsto_opNorm_zero_of_forall_tendsto_zero
     (T := fun i ↦ ((Q i).comp (X.comp (P i)) - X).comp V.subtypeL) fun x ↦ hA x
   filter_upwards [hV.eventually (eventually_le_nhds (half_pos (sub_pos.2 hrs)))] with i hi
@@ -83,9 +83,9 @@ theorem eventually_lt_singularValue_comp_comp (hQ : ∀ i, ‖Q i‖ ≤ 1)
   linarith
 
 /-- **Approximation numbers are lower semicontinuous along compressions.** If `P_i` converges
-strongly to the identity and contractions `Q_i` converge strongly to the identity, then
-`aₙ(X) ≤ liminf_i aₙ(Q_i X P_i)`. -/
-theorem singularValue_le_liminf_singularValue_comp_comp (hQ : ∀ i, ‖Q i‖ ≤ 1)
+strongly to the identity and eventually uniformly bounded `Q_i` converge strongly to the identity,
+then `aₙ(X) ≤ liminf_i aₙ(Q_i X P_i)`. -/
+theorem singularValue_le_liminf_singularValue_comp_comp {C : ℝ} (hQ : ∀ᶠ i in l, ‖Q i‖ ≤ C)
     (hQt : ∀ y, Tendsto (fun i ↦ Q i y) l (𝓝 y)) (hPt : ∀ x, Tendsto (fun i ↦ P i x) l (𝓝 x))
     (X : E →L[𝕜] F) (n : ℕ) :
     (X.singularValue n : ℝ≥0∞) ≤
@@ -97,10 +97,11 @@ theorem singularValue_le_liminf_singularValue_comp_comp (hQ : ∀ i, ‖Q i‖ �
   exact_mod_cast hi.le
 
 /-- **The operator norm under compressions.** If `P_i` converges strongly to the identity and
-contractions `Q_i` converge strongly to the identity, then `‖X‖ ≤ liminf_i ‖Q_i X P_i‖`. This is
-the case `n = 0` of `TauCeti.singularValue_le_liminf_singularValue_comp_comp`, the part of the
-Schatten compression bound that survives at `p = ∞`. -/
-theorem enorm_le_liminf_enorm_comp_comp (hQ : ∀ i, ‖Q i‖ ≤ 1)
+eventually uniformly bounded `Q_i` converge strongly to the identity, then
+`‖X‖ ≤ liminf_i ‖Q_i X P_i‖`. This is the case `n = 0` of
+`TauCeti.singularValue_le_liminf_singularValue_comp_comp`, the part of the Schatten compression
+bound that survives at `p = ∞`. -/
+theorem enorm_le_liminf_enorm_comp_comp {C : ℝ} (hQ : ∀ᶠ i in l, ‖Q i‖ ≤ C)
     (hQt : ∀ y, Tendsto (fun i ↦ Q i y) l (𝓝 y)) (hPt : ∀ x, Tendsto (fun i ↦ P i x) l (𝓝 x))
     (X : E →L[𝕜] F) : ‖X‖ₑ ≤ liminf (fun i ↦ ‖(Q i).comp (X.comp (P i))‖ₑ) l := by
   simpa only [ContinuousLinearMap.singularValue_zero, eNorm_eq_nnNorm] using
