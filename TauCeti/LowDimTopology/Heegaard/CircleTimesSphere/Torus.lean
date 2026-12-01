@@ -38,8 +38,8 @@ combinatorially by `TauCeti.HeegaardRegionSystem.circleTimesSphere`. This file d
   (`TauCeti.span_classes_circleTimesSphere`), and
   `H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0)⟩ ≅ ℤ` through the second coordinate
   (`TauCeti.lensQuotientEquiv` for `p = 0`, `q = 1`; `L(0, 1) = S¹ × S²`). This is the first
-  homology of `S¹ × S²`, by the Mayer–Vietoris sequence of the splitting, which is not formalized
-  here.
+  homology of `S¹ × S²`, by the Mayer–Vietoris sequence of the splitting
+  (`TauCeti.circleTimesSphereDiagramQuotientEquiv`).
 * **The class `ε(p₀, p₁)`.** The loop from `p₀` to `p₁` along `α` and back along `β` is
   null-homologous in the torus (`TauCeti.torusFirstHomologyEquiv_circleTimesSphereLoop`), so the
   two generators have the same class `ε(p₀, p₁) = 0`: they lie in the same spin^c structure, the
