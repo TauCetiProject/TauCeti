@@ -15,6 +15,8 @@ An adic ring of finite ideal type is a commutative topological ring whose topolo
 by a finitely generated ideal and which is separated and complete for that ideal. The
 topology is part of the data. Completeness holds for every ideal of definition, and the ring
 is Huber with the whole ring as a ring of definition.
+`TauCeti.IsAdicRing.of_isAdicComplete_maximalIdeal` applies this criterion to a noetherian
+local ring using its maximal ideal.
 
 The general continuity criteria in
 `TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic` apply using the chosen finitely
@@ -61,6 +63,14 @@ instance (priority := 100) of_discreteTopology [DiscreteTopology A] : IsAdicRing
   ⟨⊥, Submodule.fg_bot, is_bot_adic_iff.mpr inferInstance, inferInstance⟩
 
 variable {A}
+
+/-- A noetherian local ring is an `IsAdicRing` if its topology is `IsAdic` and it is
+`IsAdicComplete` for its maximal ideal, which serves as the ideal of definition. -/
+theorem of_isAdicComplete_maximalIdeal [IsNoetherianRing A] [IsLocalRing A]
+    (h : IsAdic (IsLocalRing.maximalIdeal A)) [IsAdicComplete (IsLocalRing.maximalIdeal A) A] :
+    IsAdicRing A := by
+  have hfg : (IsLocalRing.maximalIdeal A).FG := Ideal.fg_of_isNoetherianRing _
+  exact ⟨IsLocalRing.maximalIdeal A, hfg, h, inferInstance⟩
 
 /-- An adic ring is Hausdorff. Priority `50` keeps this below Mathlib's `priority := 100` metric
 and separation `T2Space` instances so metric adic rings such as `ℤ_[p]` retain compact `T2Space`
