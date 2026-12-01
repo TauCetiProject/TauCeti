@@ -70,6 +70,13 @@ private def headSplit (n : ℕ) : Fin n ⊕ FinStrictUpper n ≃ FinStrictUpper 
           | zero => exact (Fin.not_lt_zero _ h).elim
           | succ j => exact ⟨Sum.inr ⟨(i, j), Fin.succ_lt_succ_iff.mp h⟩, rfl⟩)
 
+@[simp]
+private theorem headSplit_apply {n : ℕ} (p : Fin n ⊕ FinStrictUpper n) :
+    headSplit n p = Sum.elim (fun j ↦ ⟨(0, j.succ), Fin.succ_pos j⟩)
+      (fun q ↦ ⟨(q.val.1.succ, q.val.2.succ), Fin.succ_lt_succ_iff.mpr q.prop⟩) p := by
+  unfold headSplit
+  exact Equiv.ofBijective_apply _ _ _
+
 private def splitUpper (n : ℕ) : UpperEntries (n + 1) ≃ᵐ CVec n × UpperEntries n :=
   ((MeasurableEquiv.sumPiEquivProdPi (fun _ ↦ ℂ)).symm.trans
     (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (headSplit n))).symm
@@ -80,28 +87,13 @@ private theorem measurePreserving_splitUpper (n : ℕ) :
   exact (volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ) (headSplit n)).comp
     (volume_measurePreserving_sumPiEquivProdPi_symm (fun _ : Fin n ⊕ FinStrictUpper n ↦ ℂ))
 
-private theorem splitUpper_symm_apply_inl {n : ℕ} (v : CVec n) (x : UpperEntries n) (j : Fin n) :
-    (splitUpper n).symm (v, x) ⟨(0, j.succ), Fin.succ_pos j⟩ = v j := by
-  have hj : headSplit n (.inl j) = ⟨(0, j.succ), Fin.succ_pos j⟩ := by
-    unfold headSplit
-    exact Equiv.ofBijective_apply _ _ _
-  rw [← hj]
-  simpa only [splitUpper, MeasurableEquiv.symm_symm, MeasurableEquiv.trans_apply,
-    MeasurableEquiv.coe_piCongrLeft, MeasurableEquiv.coe_sumPiEquivProdPi_symm] using
-    Equiv.piCongrLeft_sumInl (fun _ ↦ ℂ) (headSplit n) v x j
-
-private theorem splitUpper_symm_apply_inr {n : ℕ} (v : CVec n) (x : UpperEntries n)
-    (i j : Fin n) (h : i < j) :
-    (splitUpper n).symm (v, x) ⟨(i.succ, j.succ), Fin.succ_lt_succ_iff.mpr h⟩ =
-      x ⟨(i, j), h⟩ := by
-  have hij : headSplit n (.inr ⟨(i, j), h⟩) =
-      ⟨(i.succ, j.succ), Fin.succ_lt_succ_iff.mpr h⟩ := by
-    unfold headSplit
-    exact Equiv.ofBijective_apply _ _ _
-  rw [← hij]
-  simpa only [splitUpper, MeasurableEquiv.symm_symm, MeasurableEquiv.trans_apply,
-    MeasurableEquiv.coe_piCongrLeft, MeasurableEquiv.coe_sumPiEquivProdPi_symm] using
-    Equiv.piCongrLeft_sumInr (fun _ ↦ ℂ) (headSplit n) v x ⟨(i, j), h⟩
+private theorem splitUpper_symm_apply {n : ℕ} (v : CVec n) (x : UpperEntries n)
+    (p : Fin n ⊕ FinStrictUpper n) :
+    (splitUpper n).symm (v, x) (headSplit n p) = Sum.elim v x p := by
+  simp only [splitUpper, MeasurableEquiv.symm_symm, MeasurableEquiv.trans_apply,
+    MeasurableEquiv.piCongrLeft_apply_apply, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
+    Equiv.sumPiEquivProdPi_symm_apply]
+  rfl
 
 private def pivotMatrix (n : ℕ) (p : ℂ × CVec n × CVec n × CMat n) : CMat (n + 1) :=
   Matrix.of (Fin.cons (Fin.cons p.1 p.2.1) fun i ↦ Fin.cons (p.2.2.1 i) (p.2.2.2 i))
@@ -147,19 +139,12 @@ private theorem measurable_pivotLDU {n : ℕ} :
   apply (measurePreserving_pivotMatrix n).measurable.comp
   apply Measurable.prodMk measurable_fst
   apply Measurable.prodMk
-  -- Expose scalar operations before `fun_prop` so it sees the entrywise formulas.
-  · apply measurable_pi_iff.mpr
-    intro i
-    change Measurable fun p : ℂ × CVec n × CVec n × CMat n ↦ p.1 * p.2.1 i
-    fun_prop
+  · exact measurable_fst.smul (by fun_prop)
   · apply Measurable.prodMk
-    · exact measurable_pi_iff.mpr fun i ↦ by
-        change Measurable fun p : ℂ × CVec n × CVec n × CMat n ↦ p.1 * star (p.2.2.1 i)
-        fun_prop
+    · exact measurable_fst.smul (measurable_pi_iff.mpr fun i ↦ by fun_prop)
     · apply Matrix.measurable_iff.mpr
       intro i j
-      change Measurable fun p : ℂ × CVec n × CVec n × CMat n ↦
-        p.2.2.2 i j + star (p.2.2.1 i) * p.1 * p.2.1 j
+      simp only [Matrix.add_apply, Matrix.of_apply]
       fun_prop
 
 private theorem lintegral_pivotLDU {n : ℕ} {a : ℂ} (ha : a ≠ 0)
@@ -172,11 +157,8 @@ private theorem lintegral_pivotLDU {n : ℕ} {a : ℂ} (ha : a ≠ 0)
   have hcomp (v : CVec n) : Measurable fun p : CVec n × CMat n ↦
       f (pivotMatrix n (a, a • v, a • p.1, p.2)) := by
     apply hf.comp ((measurePreserving_pivotMatrix n).measurable.comp _)
-    -- Scalar multiplication of vectors is measurable coordinate by coordinate.
     exact measurable_const.prodMk (measurable_const.prodMk
-      ((measurable_pi_iff.mpr fun i ↦ by
-        change Measurable fun p : CVec n × CMat n ↦ a * p.1 i
-        fun_prop).prodMk measurable_snd))
+      ((measurable_fst.const_smul a).prodMk measurable_snd))
   have hscale (g : CVec n → ℝ≥0∞) :
       ∫⁻ u, g u = ‖a‖ₑ ^ (2 * n) * ∫⁻ u : CVec n, g (a • u) := by
     simpa only [Fintype.card_fin] using
@@ -218,7 +200,10 @@ private theorem measurePreserving_splitSides (n : ℕ) :
     (measurePreserving_swap.prod (MeasurePreserving.id volume)).comp h₃
 
 private theorem splitSides_symm_apply {n : ℕ} (v u : CVec n) (q : UpperEntries n × UpperEntries n) :
-    (splitSides n).symm (v, u, q) = ((splitUpper n).symm (u, q.1), (splitUpper n).symm (v, q.2)) :=
+    (splitSides n).symm (v, u, q) =
+      ((splitUpper n).symm (u, q.1), (splitUpper n).symm (v, q.2)) := by
+  -- The inverse product equivalences just regroup and swap tuple components by reduction.
+  -- The last step then applies the two inverses of splitUpper.
   rfl
 
 private theorem lintegral_splitSides {n : ℕ}
@@ -249,12 +234,12 @@ private theorem upperMatrix_split {n : ℕ} (v : CVec n) (x : UpperEntries n) :
   induction i using Fin.cases <;> induction j using Fin.cases
   · simp
   · rename_i j
-    simpa [(Fin.succ_ne_zero j).symm] using splitUpper_symm_apply_inl v x j
+    simpa [(Fin.succ_ne_zero j).symm] using splitUpper_symm_apply v x (.inl j)
   · simp
   · rename_i i j
     by_cases h : i < j
     · simpa [h, h.ne, TauCeti.unitDiagonalMatrixOfEntries_apply] using
-        splitUpper_symm_apply_inr v x i j h
+        splitUpper_symm_apply v x (.inr ⟨(i, j), h⟩)
     · simp [h, TauCeti.unitDiagonalMatrixOfEntries_apply]
 
 private theorem ldu_split {n : ℕ} (a : ℂ) (c : CVec n) (v u : CVec n)
@@ -293,7 +278,7 @@ private theorem measurable_density {n : ℕ} : Measurable (@density n) := by
 
 private theorem density_cons {n : ℕ} (a : ℂ) (c : CVec n) :
     density (Fin.cons a c) = ‖a‖ₑ ^ (4 * n) * density c := by
-  simp [density, Fin.prod_univ_succ, Fin.rev]
+  simp [density, Fin.prod_univ_succ]
 
 private theorem lintegral_pivot_induction {n : ℕ} (a : ℂ) {f : CMat (n + 1) → ℝ≥0∞}
     (hf : Measurable f) (ih : ∀ {g : CMat n → ℝ≥0∞}, Measurable g →
