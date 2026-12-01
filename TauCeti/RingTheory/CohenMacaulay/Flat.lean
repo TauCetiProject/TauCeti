@@ -9,11 +9,13 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.CohenMacaulay.Basic
 public import TauCeti.RingTheory.CohenMacaulay.Ring
+import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.PolynomialAlgebra
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
+import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.RingTheory.Depth.Flat
 import TauCeti.RingTheory.Flat.Noetherian
@@ -48,8 +50,9 @@ over themselves (Stacks, Definition 10.103.12 (0AAH)).
   ring of the fibre `κ(p) ⊗[R] S` at the point corresponding to `q` is.
 * `TauCeti.Ring.IsCohenMacaulay.of_flat`: a flat Noetherian algebra over a Cohen–Macaulay ring
   whose fibres `κ(p) ⊗[R] S` are Cohen–Macaulay rings is a Cohen–Macaulay ring.
-* `TauCeti.Ring.IsCohenMacaulay.of_finite_of_flat`: a finite flat algebra over a Cohen–Macaulay
-  ring is Cohen–Macaulay.
+* `TauCeti.Ring.IsCohenMacaulay.of_finite_of_flat` and
+  `TauCeti.Ring.IsCohenMacaulay.of_finite_of_flat_of_small`: a finite flat algebra over a
+  Cohen–Macaulay ring (even across universes when the base is small) is Cohen–Macaulay.
 * `TauCeti.Ring.IsCohenMacaulay.of_faithfullyFlat`: Cohen–Macaulayness descends along a
   faithfully flat homomorphism.
 * `Polynomial.isCohenMacaulay_localization_atPrime` and
@@ -208,6 +211,25 @@ theorem IsCohenMacaulay.of_finite_of_flat [IsCohenMacaulay R] [Module.Finite R S
     Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := p.ResidueField) Q
       (Ideal.isMaximal_of_isPrime _)
   exact IsCohenMacaulay.of_krullDimLE_zero
+
+/-- **Cohen–Macaulay rings along finite flat maps across universes.** A finite flat algebra
+`S : Type v` over a `v`-small Cohen–Macaulay ring `R : Type u` is Cohen–Macaulay. -/
+theorem IsCohenMacaulay.of_finite_of_flat_of_small {R : Type u} {S : Type v}
+    [CommRing R] [CommRing S] [Algebra R S] [Small.{v} R] [IsCohenMacaulay R]
+    [Module.Finite R S] [Module.Flat R S] : IsCohenMacaulay S := by
+  let e : Shrink.{v} R ≃+* R := (equivShrink R).symm.ringEquiv
+  let := ((algebraMap R S).comp e.toRingHom).toAlgebra
+  have : IsCohenMacaulay (Shrink.{v} R) := e.symm.isCohenMacaulay
+  have hfin : RingHom.Finite (algebraMap (Shrink.{v} R) S) := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact (RingHom.finite_algebraMap.mpr inferInstance).comp e.finite
+  have hflat : RingHom.Flat (algebraMap (Shrink.{v} R) S) := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact RingHom.Flat.comp (RingHom.Flat.of_bijective e.bijective)
+      (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  have : Module.Finite (Shrink.{v} R) S := RingHom.finite_algebraMap.mp hfin
+  have : Module.Flat (Shrink.{v} R) S := RingHom.flat_algebraMap_iff.mp hflat
+  exact IsCohenMacaulay.of_finite_of_flat (R := Shrink.{v} R) (S := S)
 
 /-- **Faithfully flat descent of Cohen–Macaulayness.** If a faithfully flat algebra `S` over `R` is
 Cohen–Macaulay, then `R` is Cohen–Macaulay. H. Matsumura, *Commutative Ring Theory*,

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -13,10 +14,13 @@ public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.LocalRing.Residue
+import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 import Mathlib.Algebra.Module.Shrink
+import Mathlib.Algebra.Module.SpanRankOperations
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -54,6 +58,8 @@ Splitting off these summands one at a time shows that `M` is free.
   `ι` finite, spans exactly when its reduction spans over the residue field.
 * `TauCeti.IsLocalRing.exists_surjective_ker_le_maximalIdeal_smul`: a finite module over a local
   ring `(R, 𝔪, k)` is a quotient of `R ^ dim_k (k ⊗ M)` by a submodule of `𝔪 • R ^ dim_k (k ⊗ M)`.
+* `TauCeti.IsLocalRing.finrank_quotient_maximalIdeal_smul_top_eq`: the residue-field dimension of
+  `M ⧸ 𝔪 • M` equals `Module.finrank R M` for a finite free module over a local ring `(R, 𝔪)`.
 * `TauCeti.IsLocalRing.exists_linearMap_quotient_eq_one`: an element of a module `M` outside
   `𝔪 • M` is sent to `1` by a linear map `M → R ⧸ 𝔪`.
 * `Module.isUnimodular_iff_notMem_jacobson_smul_top`: over a possibly noncommutative local ring,
@@ -66,6 +72,8 @@ Splitting off these summands one at a time shows that `M` is free.
   value `1` on a finite projective module is free of rank one less.
 * `Module.free_of_projective_of_isLocalRing`: a finitely generated projective module over a
   possibly noncommutative local ring is free, for any `AddCommMonoid` module.
+* `Module.free_localizedModule_of_retract`: a linear retract of a module whose localization at a
+  prime `p` is free, with finite localization at `p`, also has free localization at `p`.
 
 ## References
 
@@ -221,6 +229,22 @@ theorem exists_surjective_ker_le_maximalIdeal_smul_shrink {R : Type u} [CommRing
   refine (Submodule.map_mono hfker).trans ?_
   rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range]
 
+/-- **Residue dimension of a finite free module over a local ring.** Over a local ring `(R, 𝔪)`,
+the `R ⧸ 𝔪`-dimension of `M ⧸ 𝔪 • M` equals `Module.finrank R M` for a finite free module `M`. -/
+theorem finrank_quotient_maximalIdeal_smul_top_eq [Module.Free R M] [Module.Finite R M] :
+    Module.finrank (R ⧸ _root_.IsLocalRing.maximalIdeal R)
+        (M ⧸ _root_.IsLocalRing.maximalIdeal R • (⊤ : Submodule R M)) =
+      Module.finrank R M := by
+  let e : ((⊤ : Submodule R M) ⧸
+      _root_.IsLocalRing.maximalIdeal R • (⊤ : Submodule R (⊤ : Submodule R M))) ≃ₗ[
+      R ⧸ _root_.IsLocalRing.maximalIdeal R]
+      (M ⧸ _root_.IsLocalRing.maximalIdeal R • (⊤ : Submodule R M)) :=
+    (Submodule.Quotient.equiv _ _ Submodule.topEquiv (by
+      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).extendScalarsOfSurjective
+      Ideal.Quotient.mk_surjective
+  rw [← e.finrank_eq, ← _root_.IsLocalRing.spanFinrank_eq_finrank_quotient _ Module.Finite.fg_top,
+    Module.finrank_eq_spanFinrank_of_free]
+
 /-- **An element of a module over a local ring outside `𝔪 • M` is sent to `1` by a linear map to
 the residue field**, since its class in the vector space `M ⧸ 𝔪 • M` is nonzero. -/
 theorem exists_linearMap_quotient_eq_one {m : M}
@@ -359,5 +383,40 @@ theorem isUnimodular_iff_notMem_maximalIdeal_smul_top [Module.Projective R M] {m
   exact isUnimodular_iff.2 ⟨(↑u⁻¹ : R) • φ, by simp [← hu]⟩
 
 end Commutative
+
+/-- **Local freeness of a retract.** If `A` is an `R`-linear retract of `M` whose localization at
+a prime `p` is finite over `R_p` while `M_p` is free over `R_p`, then `A_p` is free over `R_p`. -/
+theorem free_localizedModule_of_retract {R A M : Type*} [CommRing R] (p : Ideal R) [p.IsPrime]
+    [AddCommMonoid A] [AddCommMonoid M] [Module R A] [Module R M]
+    (i : A →ₗ[R] M) (r : M →ₗ[R] A) (hr : ∀ a, r (i a) = a)
+    [Module.Finite (Localization.AtPrime p) (LocalizedModule p.primeCompl A)]
+    [Module.Free (Localization.AtPrime p) (LocalizedModule p.primeCompl M)] :
+    Module.Free (Localization.AtPrime p) (LocalizedModule p.primeCompl A) := by
+  set R₀ := Localization.AtPrime p
+  let i' : LocalizedModule p.primeCompl A →ₗ[R₀] LocalizedModule p.primeCompl M :=
+    (IsLocalizedModule.map p.primeCompl
+      (LocalizedModule.mkLinearMap p.primeCompl A)
+      (LocalizedModule.mkLinearMap p.primeCompl M) i).extendScalarsOfIsLocalization
+        p.primeCompl R₀
+  let r' : LocalizedModule p.primeCompl M →ₗ[R₀] LocalizedModule p.primeCompl A :=
+    (IsLocalizedModule.map p.primeCompl
+      (LocalizedModule.mkLinearMap p.primeCompl M)
+      (LocalizedModule.mkLinearMap p.primeCompl A) r).extendScalarsOfIsLocalization
+        p.primeCompl R₀
+  have hcomp : r'.comp i' = LinearMap.id := by
+    ext x
+    induction x using LocalizedModule.induction_on with | h m s =>
+    have h1 := IsLocalizedModule.map_mk' p.primeCompl
+      (LocalizedModule.mkLinearMap p.primeCompl A)
+      (LocalizedModule.mkLinearMap p.primeCompl M) i m s
+    have h2 := IsLocalizedModule.map_mk' p.primeCompl
+      (LocalizedModule.mkLinearMap p.primeCompl M)
+      (LocalizedModule.mkLinearMap p.primeCompl A) r (i m) s
+    simp_rw [← IsLocalizedModule.mk_eq_mk'] at h1 h2
+    rw [LinearMap.comp_apply, LinearMap.id_apply]
+    simp only [i', r', LinearMap.extendScalarsOfIsLocalization_apply']
+    rw [h1, h2, hr]
+  have : Module.Projective R₀ (LocalizedModule p.primeCompl A) := .of_split i' r' hcomp
+  exact free_of_projective_of_isLocalRing
 
 end Module
