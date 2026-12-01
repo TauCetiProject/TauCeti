@@ -127,7 +127,7 @@ theorem isHurwitzFamily_gen (c : ConjClasses G) :
 theorem single_ofTuple_eq_prod {r : ℕ} (t : Fin r → c) :
     single (ofTuple t) (1 : k) = (List.ofFn fun i ↦ gen k (t i)).prod := by
   rw [ofTuple_def, ← of_apply, map_list_prod, List.map_ofFn]
-  rfl
+  simp [Function.comp_def, gen_def]
 
 /-! ### The universal property -/
 
@@ -175,8 +175,8 @@ end Lift
 section Grading
 
 variable (c) in
-/-- The length of a braid orbit, as an additive homomorphism to `ℤ`. -/
-private def lengthAddHom : Additive (BraidOrbitMonoid c) →+ ℤ where
+/-- The length of a braid orbit, as an additive homomorphism to `ℕ`. -/
+private def lengthAddHom : Additive (BraidOrbitMonoid c) →+ ℕ where
   toFun x := length x.toMul
   map_zero' := by simp
   map_add' x y := by simp [length_mul]
@@ -184,17 +184,17 @@ private def lengthAddHom : Additive (BraidOrbitMonoid c) →+ ℤ where
 variable (k c) in
 /-- The piece `R_n` of the component ring: the elements supported on braid orbits of length `n`.
 It is transported from `AddMonoidAlgebra.gradeBy` along `MonoidAlgebra.toAdditiveAlgEquiv`. -/
-def lengthGrade (n : ℤ) : Submodule k (ComponentRing k c) :=
+def lengthGrade (n : ℕ) : Submodule k (ComponentRing k c) :=
   (AddMonoidAlgebra.gradeBy k (lengthAddHom c) n).comap
     ((toAdditiveAlgEquiv k k (BraidOrbitMonoid c)).toLinearEquiv : ComponentRing k c →ₗ[k] _)
 
-private theorem mem_lengthGrade_iff_toAdditive {n : ℤ} {a : ComponentRing k c} :
+private theorem mem_lengthGrade_iff_toAdditive {n : ℕ} {a : ComponentRing k c} :
     a ∈ lengthGrade k c n ↔
       toAdditiveAlgEquiv k k (BraidOrbitMonoid c) a ∈
-        AddMonoidAlgebra.gradeBy k (lengthAddHom c) n :=
-  Iff.rfl
+        AddMonoidAlgebra.gradeBy k (lengthAddHom c) n := by
+  rw [lengthGrade, Submodule.mem_comap, LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply]
 
-private theorem lengthGrade_eq_map (n : ℤ) :
+private theorem lengthGrade_eq_map (n : ℕ) :
     lengthGrade k c n = (AddMonoidAlgebra.gradeBy k (lengthAddHom c) n).map
       ((toAdditiveAlgEquiv k k (BraidOrbitMonoid c)).toLinearEquiv.symm :
         AddMonoidAlgebra k (Additive (BraidOrbitMonoid c)) →ₗ[k] ComponentRing k c) :=
@@ -202,8 +202,8 @@ private theorem lengthGrade_eq_map (n : ℤ) :
 
 /-- An element lies in the piece `R_n` exactly when it is supported on braid orbits of length
 `n`. -/
-theorem mem_lengthGrade_iff {n : ℤ} {a : ComponentRing k c} :
-    a ∈ lengthGrade k c n ↔ ∀ x ∈ a.coeff.support, (length x : ℤ) = n := by
+theorem mem_lengthGrade_iff {n : ℕ} {a : ComponentRing k c} :
+    a ∈ lengthGrade k c n ↔ ∀ x ∈ a.coeff.support, length x = n := by
   classical
   rw [mem_lengthGrade_iff_toAdditive, AddMonoidAlgebra.mem_gradeBy_iff]
   simp [Finsupp.mapDomain_support_of_injective Additive.ofMul.injective, Set.subset_def,
@@ -280,10 +280,10 @@ theorem augmentation_gen (a : c) : augmentation k c (gen k a) = 0 :=
   lift_gen _ _ a
 
 /-- The augmentation sends the basis element of the unit, the empty tuple, to its coefficient,
-and kills the basis element of every braid orbit of positive length. -/
+and kills the basis element of every other braid orbit, which has positive length. -/
 @[simp]
-theorem augmentation_single (x : BraidOrbitMonoid c) (r : k) :
-    augmentation k c (single x r) = if length x = 0 then r else 0 := by
+theorem augmentation_single (x : BraidOrbitMonoid c) [Decidable (x = 1)] (r : k) :
+    augmentation k c (single x r) = if x = 1 then r else 0 := by
   have key : BraidOrbitMonoid.lift (M := k) (fun _ ↦ 0) (fun _ _ _ _ ↦ by simp) x =
       if length x = 0 then 1 else 0 := by
     induction x using PresentedMonoid.induction_on_of with
@@ -293,7 +293,7 @@ theorem augmentation_single (x : BraidOrbitMonoid c) (r : k) :
       rw [map_mul, hx, hy, length_mul]
       split_ifs <;> simp_all
   rw [augmentation, lift, MonoidAlgebra.lift_single, key]
-  split_ifs <;> simp
+  split_ifs <;> simp_all
 
 /-- The augmentation is the projection onto the piece of length zero. -/
 theorem algebraMap_augmentation (a : ComponentRing k c) :
@@ -302,20 +302,23 @@ theorem algebraMap_augmentation (a : ComponentRing k c) :
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a b ha hb =>
-    rw [map_add, map_add, ha, hb, DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add]
+    rw [map_add, map_add, ha, hb]
+    simp
   | single x r =>
+    classical
     rw [augmentation_single]
-    by_cases hx : length x = 0
-    · obtain rfl := length_eq_zero_iff.1 hx
+    by_cases hx : x = 1
+    · subst hx
       have h0 : single (1 : BraidOrbitMonoid c) r ∈ lengthGrade k c 0 := by
         simpa using single_mem_lengthGrade (k := k) (1 : BraidOrbitMonoid c) r
       rw [DirectSum.decompose_of_mem_same _ h0]
       simp [MonoidAlgebra.coe_algebraMap]
     · simp only [hx, ↓reduceIte, map_zero]
-      rw [DirectSum.decompose_of_mem_ne _ (single_mem_lengthGrade x r) (by exact_mod_cast hx)]
+      rw [DirectSum.decompose_of_mem_ne _ (single_mem_lengthGrade x r)
+        (mt length_eq_zero_iff.1 hx)]
 
 /-- The augmentation kills every piece of nonzero length. -/
-theorem augmentation_eq_zero_of_mem_lengthGrade {n : ℤ} (hn : n ≠ 0) {a : ComponentRing k c}
+theorem augmentation_eq_zero_of_mem_lengthGrade {n : ℕ} (hn : n ≠ 0) {a : ComponentRing k c}
     (ha : a ∈ lengthGrade k c n) : augmentation k c a = 0 := by
   apply FaithfulSMul.algebraMap_injective k (ComponentRing k c)
   rw [algebraMap_augmentation, DirectSum.decompose_of_mem_ne _ ha hn, map_zero]
@@ -377,7 +380,7 @@ theorem conj_conj (g h : G) (a : ComponentRing k c) :
   simp
 
 /-- Conjugation preserves the length. -/
-theorem conj_mem_lengthGrade (g : G) {n : ℤ} {a : ComponentRing k c}
+theorem conj_mem_lengthGrade (g : G) {n : ℕ} {a : ComponentRing k c}
     (ha : a ∈ lengthGrade k c n) : conj k hc g a ∈ lengthGrade k c n := by
   classical
   rw [mem_lengthGrade_iff] at ha ⊢
@@ -393,8 +396,7 @@ theorem augmentation_conj (g : G) (a : ComponentRing k c) :
     augmentation k c (conj k hc g a) = augmentation k c a := by
   rw [← AlgHom.comp_apply]
   congr 1
-  ext b
-  simp only [AlgHom.comp_apply, conj_single, augmentation_single, BraidOrbitMonoid.length_conj]
+  exact algHom_ext fun b ↦ by simp
 
 end Conj
 
