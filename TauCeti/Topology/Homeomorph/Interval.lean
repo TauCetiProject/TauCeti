@@ -12,6 +12,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 Composing the affine order isomorphism `t ↦ π(t - 1/2)` from `(0, 1)` onto `(-π/2, π/2)` with
 Mathlib's `Real.tanOrderIso` yields an orientation-preserving homeomorphism `(0, 1) ≃ₜ ℝ`.
+Through it, functions on `(0, 1)` vanishing at both ends, `C₀((0, 1), A)`, correspond to
+`C₀(ℝ, A)`, the usual picture of the suspension of a C⋆-algebra `A`.
 
 ## Main definitions
 
@@ -38,8 +40,11 @@ noncomputable def iooZeroOneOrderIsoPiHalf :
 
 @[simp] theorem coe_iooZeroOneOrderIsoPiHalf (x : Ioo (0 : ℝ) 1) :
     (iooZeroOneOrderIsoPiHalf x : ℝ) = Real.pi * ((x : ℝ) - 2⁻¹) := by
+  rw [iooZeroOneOrderIsoPiHalf, OrderIso.trans_apply, Set.orderIsoOfEq_apply]
+  -- `StrictMonoOn.orderIso` has no evaluation lemma; its underlying value is `f x` by definition.
   change affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero (x : ℝ) = _
-  simp; ring
+  rw [affineHomeomorph_apply]
+  ring
 
 @[simp] theorem coe_iooZeroOneOrderIsoPiHalf_symm (y : Ioo (-(Real.pi / 2)) (Real.pi / 2)) :
     (iooZeroOneOrderIsoPiHalf.symm y : ℝ) = (y : ℝ) / Real.pi + 2⁻¹ := by
@@ -55,15 +60,13 @@ noncomputable def iooZeroOneHomeomorphReal : Ioo (0 : ℝ) 1 ≃ₜ ℝ :=
 
 @[simp] theorem iooZeroOneHomeomorphReal_apply (x : Ioo (0 : ℝ) 1) :
     iooZeroOneHomeomorphReal x = Real.tan (Real.pi * ((x : ℝ) - 2⁻¹)) := by
-  rw [iooZeroOneHomeomorphReal]
-  change Real.tan (iooZeroOneOrderIsoPiHalf x : ℝ) = _
-  simp
+  rw [iooZeroOneHomeomorphReal, OrderIso.coe_toHomeomorph, OrderIso.trans_apply,
+    ← coe_iooZeroOneOrderIsoPiHalf, ← Real.tan_arctan (Real.tanOrderIso _), Real.arctan,
+    OrderIso.symm_apply_apply]
 
 @[simp] theorem coe_iooZeroOneHomeomorphReal_symm (y : ℝ) :
     (iooZeroOneHomeomorphReal.symm y : ℝ) = Real.arctan y / Real.pi + 2⁻¹ := by
-  rw [iooZeroOneHomeomorphReal]
-  change (iooZeroOneOrderIsoPiHalf.symm (Real.tanOrderIso.symm y) : ℝ) = _
-  rw [coe_iooZeroOneOrderIsoPiHalf_symm]
-  rfl
+  rw [iooZeroOneHomeomorphReal, OrderIso.coe_toHomeomorph_symm, OrderIso.symm_trans_apply,
+    coe_iooZeroOneOrderIsoPiHalf_symm, Real.arctan]
 
 end TauCeti

@@ -11,7 +11,8 @@ import Mathlib.Topology.Algebra.Field
 /-!
 # Basic constructions on the unit interval
 
-Elementary maps, membership lemmas, and open inclusions for `I = Set.Icc (0 : ℝ) 1`:
+Elementary maps and membership lemmas for the unit interval `I = Set.Icc (0 : ℝ) 1` and its
+open and half-open subintervals `(0, 1)` and `(0, 1]`:
 
 * The normalized height `(r - a) / (b - a)` of a point `r ∈ [a, b]` lies in the unit interval,
   including in the degenerate case `a = b`, where Lean's convention `x / 0 = 0` makes it `0`
@@ -19,16 +20,9 @@ Elementary maps, membership lemmas, and open inclusions for `I = Set.Icc (0 : �
 * The tent map `TauCeti.tent : I → I`, `t ↦ min (2 t) (2 - 2 t)`, which rises linearly from `0`
   to `1` on `[0, 1 / 2]` and falls back to `0` on `[1 / 2, 1]`, together with its real-value
   formula, continuity, and endpoint values.
-* `TauCeti.iocOne`, `TauCeti.inclusion_Ioc_Icc_iocOne`: endpoint `1` of `(0, 1]` and its image in
-  `[0, 1]`.
-* `TauCeti.iooSymmHomeomorph`, `TauCeti.coe_iooSymmHomeomorph`,
-  `TauCeti.iooSymmHomeomorph_symm`, and `TauCeti.inclusion_Ioo_Icc_iooSymmHomeomorph`: the
-  orientation-reversing involution `t ↦ 1 - t` on `(0, 1)`, counterpart to
+* The endpoint `1` of `(0, 1]` maps to the endpoint `1` of `[0, 1]`.
+* The orientation-reversing involution `t ↦ 1 - t` on `(0, 1)`, counterpart to
   `unitInterval.symmHomeomorph`.
-* `TauCeti.notMem_range_inclusion_Ioc_Icc_iff`, `TauCeti.notMem_range_inclusion_Ioo_Ioc_iff`,
-  `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc`, and `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc`:
-  open embeddings (when `(a, ∞)` or `(-∞, b)` is open) and omitted-endpoint characterizations for
-  the canonical `Set.inclusion` maps `Ioo a b ↪ Ioc a b ↪ Icc a b`.
 
 ## Main declarations
 
@@ -37,21 +31,16 @@ Elementary maps, membership lemmas, and open inclusions for `I = Set.Icc (0 : �
 * `TauCeti.tent`: the tent map `t ↦ min (2 t) (2 - 2 t)` on the unit interval.
 * `TauCeti.coe_tent`, `TauCeti.continuous_tent`, `TauCeti.tent_zero`, `TauCeti.tent_one`: the
   coercion formula, continuity, and vanishing at `0` and `1` of `TauCeti.tent`.
-* `TauCeti.iocOne`, `TauCeti.inclusion_Ioc_Icc_iocOne`: endpoint `1` of `(0, 1]` and its image in
-  `unitInterval`.
+* `TauCeti.inclusion_Ioc_Icc_one`: the endpoint `1` of `(0, 1]` maps to `1 : unitInterval`.
 * `TauCeti.iooSymmHomeomorph`, `TauCeti.coe_iooSymmHomeomorph`,
-  `TauCeti.iooSymmHomeomorph_symm`, `TauCeti.inclusion_Ioo_Icc_iooSymmHomeomorph`:
-  orientation-reversing homeomorphism `t ↦ 1 - t` on `Set.Ioo (0 : ℝ) 1` and its compatibility
-  with `unitInterval.symm`.
-* `TauCeti.notMem_range_inclusion_Ioc_Icc_iff`, `TauCeti.notMem_range_inclusion_Ioo_Ioc_iff`,
-  `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc`, `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc`: open
-  embeddings and omitted-endpoint characterizations for `Set.inclusion Ioc_subset_Icc_self` and
-  `Set.inclusion Ioo_subset_Ioc_self`.
+  `TauCeti.iooSymmHomeomorph_iooSymmHomeomorph`, `TauCeti.iooSymmHomeomorph_symm`,
+  `TauCeti.inclusion_Ioo_Icc_iooSymmHomeomorph`: orientation-reversing involutive homeomorphism
+  `t ↦ 1 - t` on `Set.Ioo (0 : ℝ) 1` and its compatibility with `unitInterval.symm`.
 -/
 
 public section
 
-open Set Topology
+open Set
 open scoped unitInterval
 
 namespace TauCeti
@@ -90,35 +79,36 @@ theorem tent_one : tent 1 = 0 := by
   ext
   norm_num
 
-/-- The endpoint `1` of `Set.Ioc (0 : ℝ) 1`. -/
-def iocOne : Ioc (0 : ℝ) 1 := ⟨1, right_mem_Ioc.mpr zero_lt_one⟩
-
+/-- The endpoint `1` of `(0, 1]` maps to `1` under the canonical inclusion `(0, 1] ↪ [0, 1]`. -/
 @[simp]
-theorem coe_iocOne : (iocOne : ℝ) = 1 := (rfl)
-
-@[simp]
-theorem inclusion_Ioc_Icc_iocOne : Set.inclusion Ioc_subset_Icc_self iocOne = (1 : I) :=
-  Subtype.ext (by simp)
+theorem inclusion_Ioc_Icc_one : Set.inclusion Ioc_subset_Icc_self (1 : Ioc (0 : ℝ) 1) = (1 : I) :=
+  Subtype.ext Set.Ioc.coe_one
 
 /-- Orientation-reversing homeomorphism `t ↦ 1 - t` on `(0, 1)`. -/
 noncomputable def iooSymmHomeomorph : Ioo (0 : ℝ) 1 ≃ₜ Ioo (0 : ℝ) 1 :=
   (affineHomeomorph (-1 : ℝ) 1 (by norm_num)).subtype fun x => by
-    simp only [affineHomeomorph_apply, neg_one_mul, mem_Ioo]
-    constructor <;> intro ⟨h0, h1⟩ <;> exact ⟨by linarith, by linarith⟩
+    rw [affineHomeomorph_apply, neg_one_mul, neg_add_eq_sub]
+    exact Set.Ioo.mem_iff_one_sub_mem
 
 /-- The real value of `TauCeti.iooSymmHomeomorph x` is `1 - x`. -/
 @[simp]
 theorem coe_iooSymmHomeomorph (x : Ioo (0 : ℝ) 1) :
     (iooSymmHomeomorph x : ℝ) = 1 - (x : ℝ) := by
-  simp [iooSymmHomeomorph, affineHomeomorph_apply]
-  ring
+  rw [iooSymmHomeomorph, Homeomorph.subtype_apply_coe, affineHomeomorph_apply, neg_one_mul,
+    neg_add_eq_sub]
+
+/-- `iooSymmHomeomorph` is an involution. -/
+@[simp]
+theorem iooSymmHomeomorph_iooSymmHomeomorph (x : Ioo (0 : ℝ) 1) :
+    iooSymmHomeomorph (iooSymmHomeomorph x) = x := by
+  ext
+  simp
 
 /-- `iooSymmHomeomorph` is its own inverse. -/
 @[simp]
-theorem iooSymmHomeomorph_symm : iooSymmHomeomorph.symm = iooSymmHomeomorph := by
-  ext x
-  simp [iooSymmHomeomorph, affineHomeomorph_apply]
-  ring
+theorem iooSymmHomeomorph_symm : iooSymmHomeomorph.symm = iooSymmHomeomorph :=
+  Homeomorph.ext fun x =>
+    iooSymmHomeomorph.symm_apply_eq.2 (iooSymmHomeomorph_iooSymmHomeomorph x).symm
 
 /-- `iooSymmHomeomorph` agrees with `unitInterval.symm` (`σ`) under the canonical inclusion
 `(0, 1) ↪ [0, 1]`. -/
@@ -128,39 +118,5 @@ theorem inclusion_Ioo_Icc_iooSymmHomeomorph (x : Ioo (0 : ℝ) 1) :
       σ (Set.inclusion Ioo_subset_Icc_self x) := by
   ext
   simp [unitInterval.coe_symm_eq]
-
-/-- The canonical inclusion `Ioc a b → Icc a b` omits only points with underlying value `a`. -/
-theorem notMem_range_inclusion_Ioc_Icc_iff {α : Type*} [PartialOrder α] {a b : α} (t : Icc a b) :
-    t ∉ range (Set.inclusion (Ioc_subset_Icc_self : Ioc a b ⊆ Icc a b)) ↔ (t : α) = a := by
-  simp only [Set.range_inclusion, mem_ofPred_eq, mem_Ioc, t.property.2, and_true]
-  exact ⟨fun h => (eq_of_le_of_not_lt t.property.1 h).symm,
-    fun h => by rw [h]; exact lt_irrefl a⟩
-
-/-- The canonical inclusion `Ioo a b → Ioc a b` omits only points with underlying value `b`. -/
-theorem notMem_range_inclusion_Ioo_Ioc_iff {α : Type*} [PartialOrder α] {a b : α} (t : Ioc a b) :
-    t ∉ range (Set.inclusion (Ioo_subset_Ioc_self : Ioo a b ⊆ Ioc a b)) ↔ (t : α) = b := by
-  simp only [Set.range_inclusion, mem_ofPred_eq, mem_Ioo, t.property.1, true_and]
-  exact ⟨fun h => eq_of_le_of_not_lt t.property.2 h,
-    fun h => by rw [h]; exact lt_irrefl b⟩
-
-/-- The canonical inclusion `Ioc a b → Icc a b` is an open embedding whenever `Set.Ioi a` is
-open. -/
-theorem isOpenEmbedding_inclusion_Ioc_Icc {α : Type*} [TopologicalSpace α] [Preorder α]
-    {a b : α} (ha : IsOpen (Ioi a)) :
-    IsOpenEmbedding (Set.inclusion (Ioc_subset_Icc_self : Ioc a b ⊆ Icc a b)) :=
-  Topology.IsOpenEmbedding.inclusion Ioc_subset_Icc_self <| by
-    convert ha.preimage continuous_subtypeVal using 1
-    ext x
-    exact and_iff_left x.property.2
-
-/-- The canonical inclusion `Ioo a b → Ioc a b` is an open embedding whenever `Set.Iio b` is
-open. -/
-theorem isOpenEmbedding_inclusion_Ioo_Ioc {α : Type*} [TopologicalSpace α] [Preorder α]
-    {a b : α} (hb : IsOpen (Iio b)) :
-    IsOpenEmbedding (Set.inclusion (Ioo_subset_Ioc_self : Ioo a b ⊆ Ioc a b)) :=
-  Topology.IsOpenEmbedding.inclusion Ioo_subset_Ioc_self <| by
-    convert hb.preimage continuous_subtypeVal using 1
-    ext x
-    exact and_iff_right x.property.1
 
 end TauCeti
