@@ -237,8 +237,8 @@ phase `e_(c' - c)` (`TauCeti.torusLinearPhase`). So the determinant sign of the 
 `χ` is a function of `χ` alone. -/
 theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted {χ : Λ →+ ZMod 2}
     {c c' : ℂ →L[ℝ] ℝ}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
-    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
     (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z)
     (hν₀' : ∀ z : ℂ, ν' z = ν₀ z + π * I * (c' 1 + I * c' I))
