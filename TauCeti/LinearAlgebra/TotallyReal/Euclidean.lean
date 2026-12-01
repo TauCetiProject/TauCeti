@@ -248,8 +248,10 @@ theorem finrank_realImage_mul_inf_realImage {A : Matrix n n ℂ} (hA : A.det ≠
     ext v
     simp [e]
   have hA' : A.realImage = (realSubspace n).map (e : EuclideanSpace ℂ n →ₗ[ℝ] _) := by
-    rw [realImage_eq_map_toEuclideanCLE hA]
+    rw [realImage]
     congr 1
+    ext v
+    simp [e]
   rw [hAM, hA', ← Submodule.map_inf _ e.injective, LinearEquiv.finrank_map_eq]
 
 /-- An invertible real matrix maps `ℝⁿ` onto itself. -/
