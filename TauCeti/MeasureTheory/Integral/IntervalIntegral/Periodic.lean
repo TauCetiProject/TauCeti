@@ -388,13 +388,15 @@ theorem Function.Periodic.intervalIntegral_neg_div_two_eq {E : Type*} [NormedAdd
 
 /-- **Integer dilations preserve integrals over a period.** For a measurable `T`-periodic function
 `f : ℝ → [0, ∞]` and a nonzero integer `n`, the function `x ↦ f (n x)` has the same integral over
-any period `(t, t + T]` as `f`: the dilation `x ↦ n x` descends to the map `y ↦ n • y` of the
-circle `ℝ / Tℤ`, which preserves its Haar measure. -/
+any period `(t, t + T]` as `f`. -/
 theorem Function.Periodic.setLIntegral_Ioc_comp_int_mul {f : ℝ → ℝ≥0∞} {T : ℝ} (hT : 0 < T)
     (hf : Periodic f T) (hfm : Measurable f) {n : ℤ} (hn : n ≠ 0) (t : ℝ) :
     ∫⁻ x in Ioc t (t + T), f (n * x) = ∫⁻ x in Ioc t (t + T), f x := by
+  -- The dilation `x ↦ n x` descends to the map `y ↦ n • y` of the circle `ℝ / Tℤ`, which
+  -- preserves its Haar measure.
   have : Fact (0 < T) := ⟨hT⟩
-  have hg : Measurable hf.lift := hfm
+  have hg : Measurable hf.lift :=
+    measurable_from_quotient.2 (by rwa [show hf.lift ∘ Quotient.mk'' = f from funext hf.lift_coe])
   have h₁ : ∀ x : ℝ, f (n * x) = hf.lift (n • (x : AddCircle T)) := fun x ↦ by
     rw [← AddCircle.coe_zsmul, zsmul_eq_mul, Periodic.lift_coe]
   calc ∫⁻ x in Ioc t (t + T), f (n * x)

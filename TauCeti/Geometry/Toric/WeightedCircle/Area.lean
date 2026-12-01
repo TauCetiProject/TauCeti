@@ -20,7 +20,8 @@ Let `a, b` be coprime positive integers and `ε : ℝ`. The circle acts on `ℂ�
 rotations `u • (z₁, z₂) = (u ^ a z₁, u ^ b z₂)` (`TauCeti.Toric.weightedRotation`), with moment map
 `(a |z₁|² + b |z₂|²) / 2` for the symplectic form `dx₁ ∧ dy₁ + dx₂ ∧ dy₂`, and the reduced space at
 the level `ε` is the orbit space `E / S¹` of the ellipsoid `E : a |z₁|² + b |z₂|² = 2 ε`
-(`TauCeti.Toric.weightedEllipsoid`), a sphere with two cone points. It has two slice charts
+(`TauCeti.Toric.weightedEllipsoid`), for `ε > 0` a sphere with at most two cone points, of orders
+`a` (at `z₂ = 0`) and `b` (at `z₁ = 0`). It has two slice charts
 (`TauCeti.Geometry.Toric.WeightedCircle.Slice`): the disc `b |w|² < 2 ε`, sent to the orbit of
 `(√((2 ε - b |w|²) / a), w)`, which covers every orbit with `z₁ ≠ 0` exactly `a` times through the
 residual group `ℤ / a`, and the disc `a |u|² < 2 ε`, sent to the orbit of
@@ -46,8 +47,9 @@ area measure of the first slice chart, pushed forward to `E / S¹` and divided b
 * **The area.** The total mass is
   `area(E / S¹) = (1 / a) π (2 ε / b) = 2 π ε / (a b)`
   (`TauCeti.Toric.weightedReducedMeasure_univ`). For `a = b = 1` this is the area `2 π ε` of the
-  reduced space `S²` of Hopf reduction (`liouvilleMeasure_univ_of_mpullback_hopfMap_comp_` …
-  `weightedEllipsoidSphereDiffeomorph_eq` in `TauCeti.Geometry.Toric.WeightedCircle.Hopf`); for
+  reduced space `S²` of Hopf reduction
+  (`liouvilleMeasure_univ_of_mpullback_hopfMap_comp_weightedEllipsoidSphereDiffeomorph_eq`
+  in `TauCeti.Geometry.Toric.WeightedCircle.Hopf`); for
   `(a, b) = (2, 3)` it is `π ε / 3`, a sixth of the area `2 π ε` of the round sphere: the finite
   stabilizers of the cone points are not erased.
 
@@ -114,7 +116,7 @@ private theorem periodic_orbitIntegrand [NeZero a] (hab : a.Coprime b) {F : ℂ 
     (hF : ∀ u, ∀ z ∈ weightedEllipsoid a b ε, F (weightedRotation a b u z) = F z) {s : ℝ}
     (hs : 0 ≤ s) (hsb : b * s ≤ 2 * ε) :
     Function.Periodic (orbitIntegrand a b ε F s) (2 * π) := fun θ ↦ by
-  obtain ⟨k, hk⟩ := ZMod.exists_toCircle_pow_eq_toCircle_one hab
+  obtain ⟨k, hk⟩ := ZMod.exists_toCircle_pow_eq_toCircle hab 1
   have hub : ZMod.toCircle k ^ b = Circle.exp (2 * π / a) := by
     rw [hk, ← Int.cast_one, ZMod.toCircle_intCast_eq_circleExp, Int.cast_one, mul_one]
   have hua := ZMod.toCircle_pow_eq_one k
@@ -176,11 +178,52 @@ private theorem apply_weightedSliceSnd_circleMap [NeZero a] [NeZero b] {F : ℂ 
   · rw [weightedRotation_snd, weightedSliceSnd_snd, weightedSliceFst_snd, hpow, circleMap_zero,
       ← circleMap_zero, norm_circleMap_zero, abs_of_nonneg hσ, mul_comm, circleMap_zero]
     push_cast
-    ring_nf
+    rw [show -((b : ℂ) * ψ / a) * Complex.I = -b * ψ / a * Complex.I by ring]
 
 /-- The integral of the orbit integrand over a period of the phase. -/
 private def orbitPhaseIntegral (F : ℂ × ℂ → ℝ≥0∞) (s : ℝ) : ℝ≥0∞ :=
   ∫⁻ θ in Ioc 0 (2 * π), orbitIntegrand a b ε F s θ
+
+/-- **A slice disc in polar coordinates.** Let `G` be a measurable function on the disc
+`c |w|² < 2 ε` that, in polar coordinates `w = ρ exp(i φ)`, is the orbit integrand of an invariant
+`F` at a radius-dependent level `s ρ` and phase `n φ` for a nonzero integer `n`. Then the integral
+of `G` over the disc is the integral against `ρ dρ` of the phase integrals of the orbit integrand
+at `s ρ`. -/
+private theorem setLIntegral_weightedSliceDisc_eq [NeZero a] (hab : a.Coprime b)
+    {F : ℂ × ℂ → ℝ≥0∞} (hFm : Measurable F)
+    (hF : ∀ u, ∀ z ∈ weightedEllipsoid a b ε, F (weightedRotation a b u z) = F z)
+    {c : ℕ} [NeZero c] {G : ℂ → ℝ≥0∞} (hG : Measurable G) {s : ℝ → ℝ} {n : ℤ} (hn : n ≠ 0)
+    (hs : ∀ ρ, 0 < ρ → c * ρ ^ 2 < 2 * ε → 0 ≤ s ρ ∧ b * s ρ ≤ 2 * ε)
+    (hGs : ∀ ρ, 0 < ρ → c * ρ ^ 2 < 2 * ε → ∀ φ,
+      G (circleMap 0 ρ φ) = orbitIntegrand a b ε F (s ρ) (n * φ)) :
+    ∫⁻ w in weightedSliceDisc c ε, G w =
+      ∫⁻ ρ in Ioo 0 √(2 * ε / c), ENNReal.ofReal ρ * orbitPhaseIntegral (a := a) (b := b)
+        (ε := ε) F (s ρ) := by
+  have hc : (0 : ℝ) < c := by exact_mod_cast NeZero.pos c
+  set g := (weightedSliceDisc c ε : Set ℂ).indicator G
+  have hg : Measurable g := hG.indicator (weightedSliceDisc c ε).isOpen.measurableSet
+  rw [← lintegral_indicator (weightedSliceDisc c ε).isOpen.measurableSet,
+    ← TauCeti.lintegral_circleLIntegral_eq_lintegral hg 0, ← Ioi_inter_Iio, inter_comm,
+    ← setLIntegral_indicator measurableSet_Iio]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
+  have hmem : ∀ θ, circleMap 0 ρ θ ∈ weightedSliceDisc c ε ↔ ρ < √(2 * ε / c) := fun θ ↦ by
+    rw [mem_weightedSliceDisc, norm_circleMap_zero, abs_of_pos hρ,
+      Real.lt_sqrt hρ.le, lt_div_iff₀ hc, mul_comm]
+  rw [TauCeti.circleLIntegral_eq_lintegral_Ioc g 0 ρ 0, zero_add]
+  by_cases hρR : ρ < √(2 * ε / c)
+  · rw [indicator_of_mem (show ρ ∈ Iio _ from hρR)]
+    congr 1
+    have hρc : c * ρ ^ 2 < 2 * ε := by
+      rw [Real.lt_sqrt hρ.le, lt_div_iff₀ hc] at hρR
+      linarith
+    obtain ⟨hs₀, hsb⟩ := hs ρ hρ hρc
+    simp_rw [g, indicator_of_mem ((hmem _).2 hρR), hGs ρ hρ hρc]
+    have h := (periodic_orbitIntegrand hab hF hs₀ hsb).setLIntegral_Ioc_comp_int_mul
+      Real.two_pi_pos ((measurable_orbitIntegrand hFm).comp measurable_prodMk_left) hn 0
+    rw [zero_add] at h
+    rw [orbitPhaseIntegral, ← h]
+  · rw [indicator_of_notMem (show ρ ∉ Iio _ from hρR)]
+    simp_rw [g, indicator_of_notMem (mt (hmem _).1 hρR), lintegral_zero, mul_zero]
 
 /-- **The slice over `z₁ ≠ 0` in polar coordinates.** For an invariant `F`, the integral of `F`
 over the slice is the integral against `ρ dρ` of the phase integrals of the orbit integrand at
@@ -190,34 +233,10 @@ private theorem setLIntegral_weightedSliceFst_eq [NeZero a] [NeZero b] (hab : a.
     (hF : ∀ u, ∀ z ∈ weightedEllipsoid a b ε, F (weightedRotation a b u z) = F z) :
     ∫⁻ w in weightedSliceDisc b ε, F (weightedSliceFst a b ε w) =
       ∫⁻ ρ in Ioo 0 √(2 * ε / b), ENNReal.ofReal ρ * orbitPhaseIntegral (a := a) (b := b)
-        (ε := ε) F (ρ ^ 2) := by
-  have hb : (0 : ℝ) < b := by exact_mod_cast NeZero.pos b
-  set g := (weightedSliceDisc b ε : Set ℂ).indicator fun w ↦ F (weightedSliceFst a b ε w)
-  have hg : Measurable g :=
-    (hFm.comp continuous_weightedSliceFst.measurable).indicator
-      (weightedSliceDisc b ε).isOpen.measurableSet
-  rw [← lintegral_indicator (weightedSliceDisc b ε).isOpen.measurableSet,
-    ← TauCeti.lintegral_circleLIntegral_eq_lintegral hg 0, ← Ioi_inter_Iio, inter_comm,
-    ← setLIntegral_indicator measurableSet_Iio]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
-  have hmem : ∀ θ, circleMap 0 ρ θ ∈ weightedSliceDisc b ε ↔ ρ < √(2 * ε / b) := fun θ ↦ by
-    rw [mem_weightedSliceDisc, norm_circleMap_zero, abs_of_pos hρ,
-      Real.lt_sqrt hρ.le, lt_div_iff₀ hb, mul_comm]
-  rw [TauCeti.circleLIntegral_eq_lintegral_Ioc g 0 ρ 0, zero_add]
-  by_cases hρR : ρ < √(2 * ε / b)
-  · rw [indicator_of_mem (show ρ ∈ Iio _ from hρR)]
-    congr 1
-    have hs : b * ρ ^ 2 ≤ 2 * ε := by
-      rw [Real.lt_sqrt hρ.le, lt_div_iff₀ hb] at hρR
-      linarith
-    simp_rw [g, indicator_of_mem ((hmem _).2 hρR), apply_weightedSliceFst_circleMap hρ.le]
-    have h := (periodic_orbitIntegrand hab hF (sq_nonneg ρ) hs).setLIntegral_Ioc_comp_int_mul
-      Real.two_pi_pos ((measurable_orbitIntegrand hFm).comp measurable_prodMk_left)
-      (Int.natCast_ne_zero.2 (NeZero.ne a)) 0
-    rw [zero_add, Int.cast_natCast] at h
-    rw [orbitPhaseIntegral, ← h]
-  · rw [indicator_of_notMem (show ρ ∉ Iio _ from hρR)]
-    simp_rw [g, indicator_of_notMem (mt (hmem _).1 hρR), lintegral_zero, mul_zero]
+        (ε := ε) F (ρ ^ 2) :=
+  setLIntegral_weightedSliceDisc_eq hab hFm hF (hFm.comp continuous_weightedSliceFst.measurable)
+    (Int.natCast_ne_zero.2 (NeZero.ne a)) (fun ρ _ hρb ↦ ⟨sq_nonneg ρ, hρb.le⟩)
+    fun ρ hρ _ φ ↦ by rw [Int.cast_natCast]; exact apply_weightedSliceFst_circleMap hρ.le φ
 
 /-- **The slice over `z₂ ≠ 0` in polar coordinates.** For an invariant `F`, the integral of `F`
 over the slice is the integral against `σ dσ` of the phase integrals of the orbit integrand at
@@ -228,37 +247,14 @@ private theorem setLIntegral_weightedSliceSnd_eq [NeZero a] [NeZero b] (hab : a.
     ∫⁻ u in weightedSliceDisc a ε, F (weightedSliceSnd a b ε u) =
       ∫⁻ σ in Ioo 0 √(2 * ε / a), ENNReal.ofReal σ * orbitPhaseIntegral (a := a) (b := b)
         (ε := ε) F ((2 * ε - a * σ ^ 2) / b) := by
-  have ha : (0 : ℝ) < a := by exact_mod_cast NeZero.pos a
   have hb : (0 : ℝ) < b := by exact_mod_cast NeZero.pos b
-  set g := (weightedSliceDisc a ε : Set ℂ).indicator fun u ↦ F (weightedSliceSnd a b ε u)
-  have hg : Measurable g :=
-    (hFm.comp continuous_weightedSliceSnd.measurable).indicator
-      (weightedSliceDisc a ε).isOpen.measurableSet
-  rw [← lintegral_indicator (weightedSliceDisc a ε).isOpen.measurableSet,
-    ← TauCeti.lintegral_circleLIntegral_eq_lintegral hg 0, ← Ioi_inter_Iio, inter_comm,
-    ← setLIntegral_indicator measurableSet_Iio]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun σ (hσ : 0 < σ) ↦ ?_
-  have hmem : ∀ ψ, circleMap 0 σ ψ ∈ weightedSliceDisc a ε ↔ σ < √(2 * ε / a) := fun ψ ↦ by
-    rw [mem_weightedSliceDisc, norm_circleMap_zero, abs_of_pos hσ,
-      Real.lt_sqrt hσ.le, lt_div_iff₀ ha, mul_comm]
-  rw [TauCeti.circleLIntegral_eq_lintegral_Ioc g 0 σ 0, zero_add]
-  by_cases hσR : σ < √(2 * ε / a)
-  · rw [indicator_of_mem (show σ ∈ Iio _ from hσR)]
-    congr 1
-    have hs : a * σ ^ 2 < 2 * ε := by
-      rw [Real.lt_sqrt hσ.le, lt_div_iff₀ ha] at hσR
-      linarith
-    simp_rw [g, indicator_of_mem ((hmem _).2 hσR),
-      apply_weightedSliceSnd_circleMap hF hσ.le hs.le]
-    have h := (periodic_orbitIntegrand (s := (2 * ε - a * σ ^ 2) / b) hab hF
-      (div_nonneg (by linarith) hb.le) (by rw [mul_div_cancel₀ _ hb.ne']; nlinarith))
-      |>.setLIntegral_Ioc_comp_int_mul
-      Real.two_pi_pos ((measurable_orbitIntegrand hFm).comp measurable_prodMk_left)
-      (neg_ne_zero.2 (Int.natCast_ne_zero.2 (NeZero.ne b))) 0
-    rw [zero_add, Int.cast_neg, Int.cast_natCast] at h
-    rw [orbitPhaseIntegral, ← h]
-  · rw [indicator_of_notMem (show σ ∉ Iio _ from hσR)]
-    simp_rw [g, indicator_of_notMem (mt (hmem _).1 hσR), lintegral_zero, mul_zero]
+  refine setLIntegral_weightedSliceDisc_eq hab hFm hF
+    (hFm.comp continuous_weightedSliceSnd.measurable)
+    (neg_ne_zero.2 (Int.natCast_ne_zero.2 (NeZero.ne b)))
+    (fun σ _ hσa ↦ ⟨div_nonneg (by linarith) hb.le, by rw [mul_div_cancel₀ _ hb.ne']; nlinarith⟩)
+    fun σ hσ hσa ψ ↦ ?_
+  rw [Int.cast_neg, Int.cast_natCast]
+  exact apply_weightedSliceSnd_circleMap hF hσ.le hσa.le ψ
 
 /-- **The two slices give the same weighted integral.** Let `F` be a measurable function on `ℂ²`
 invariant under the weighted rotations along the ellipsoid `a |z₁|² + b |z₂|² = 2 ε`, with coprime
@@ -462,7 +458,7 @@ private theorem measurableSet_image_mk_setOf {p : ℂ × ℂ → Prop}
     obtain ⟨u, rfl⟩ := Quotient.exact hyz
     exact (hp u z).1 hy
   refine measurableSet_quotient.2 ?_
-  rw [show (Quotient.mk'' : weightedEllipsoid a b ε → _) = Quotient.mk _ from rfl, hpre]
+  rw [Quotient.mk''_eq_mk, hpre]
   exact (hpc.preimage continuous_subtypeVal).measurableSet
 
 /-- **The pole `z₁ = 0` is null.** The orbit of the points of the ellipsoid with `z₁ = 0`, the only
