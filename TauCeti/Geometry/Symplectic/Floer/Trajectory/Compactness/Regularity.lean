@@ -132,7 +132,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_tra
     h0 (fun k ↦ (hu k).of_le (by norm_cast)) hper hfl hint hE
   -- Off the translates of `Z` the energy densities are bounded on compact sets, so the elliptic
   -- `C¹` convergence theorem applies there.
-  have hC (α : M) := hω.contDiffOn_inChartAt_cylindrical hH hJ α
+  have hC (α : M) :=
+    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α
   obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
     (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2)
     (isOpen_setOf_fract_snd_notMem Z) isCompact_univ
@@ -214,7 +215,8 @@ theorem
   -- Off the translates of `Z` the energy densities converge to that of `v`.
   have hdens := tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo (U := univ) isCompact_univ
     (fun α _ ↦ by rw [hamiltonianVectorFieldInChartAt_zero]; exact continuousOn_const)
-    (fun α _ ↦ (hω.contDiffOn_inChartAt_cylindrical hH hJ α).2.continuousOn)
+    (fun α _ ↦ (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
+      hH hJ α).2.continuousOn)
     he.continuous.continuousOn he_inj.injOn (isOpen_setOf_fract_snd_notMem Z) (subset_univ _)
     (fun n ↦ ((hu (φ n)).mdifferentiable (by simp)).mdifferentiableOn)
     (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α

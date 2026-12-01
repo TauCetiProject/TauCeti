@@ -59,7 +59,8 @@ The two results, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, are:
   one; the constants then come from the compactness of `M`.
 
 The data `J_t` and `H_t dt` of a Floer cylinder are `C²` in the charts of `M`
-(`contDiffOn_inChartAt_cylindrical`, in the same namespace).
+(`contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical`,
+in the same namespace).
 
 The convergence is locally uniform. Energy may escape along the cylinder as `s → ±∞`, which is how
 broken trajectories arise; that is not treated here. For smooth solutions, the regularity of the
@@ -287,7 +288,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_pe
 omit [I.Boundaryless] [CompactSpace M] in
 /-- The data `J_t` and `H_t dt` of a Floer cylinder, read in the chart at `α` as functions of
 `(s, t)`, are `C²`. -/
-theorem contDiffOn_inChartAt_cylindrical (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
+theorem contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
+    (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
     {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
@@ -347,8 +349,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_trans
         ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
           Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   -- The data `J_t`, `H_t dt` as functions of `(s, t)`, read in the charts of `M`.
-  have hJ' (α : M) := (hω.contDiffOn_inChartAt_cylindrical hH hJ α).1
-  have hX (α : M) := (hω.contDiffOn_inChartAt_cylindrical hH hJ α).2
+  have hJ' (α : M) :=
+    (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α).1
+  have hX (α : M) :=
+    (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical hH hJ α).2
   -- One tameness constant serves the circle `{0} × [0, 1]`, hence every `t` by periodicity.
   obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le
     (J := fun z : ℝ × ℝ ↦ J z.2) (isCompact_singleton.prod (isCompact_Icc (a := 0) (b := 1)))
