@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
+public import TauCeti.Analysis.Distribution.Restriction
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -16,9 +17,11 @@ Mathlib's regular distribution `Distribution.ofFun Ω f μ n` of a function `f` 
 functions against `f` for the measure `μ`. Multiplying the measure by a finite constant `c`
 multiplies the distribution by `c` (`Distribution.ofFun_smul_measure`), whether or not `f` is
 locally integrable. Two additive Haar measures differ by such a constant, so this compares the
-regular distributions of the same function for two Haar measures. For a locally integrable
+regular distributions of the same function for two Haar measures
+(`Distribution.ofFun_eq_addHaarScalarFactor_smul`). For a locally integrable
 function, a continuous linear map of values commutes with forming its regular distribution
-(`Distribution.mapCLM_ofFun`).
+(`Distribution.mapCLM_ofFun`), and restricting its regular distribution to a smaller open set gives
+the regular distribution there (`Distribution.restrictCLM_ofFun`).
 -/
 
 public section
@@ -59,5 +62,24 @@ theorem ofFun_smul_measure (f : E → F) (μ : Measure E) (c : ℝ≥0) :
     have h' := h.smul_measure (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 hc))
     rwa [smul_smul, ENNReal.inv_mul_cancel (ENNReal.coe_ne_zero.2 hc) ENNReal.coe_ne_top,
       one_smul] at h'
+
+/-- **Regular distributions for two Haar measures.** For additive Haar measures `μ` and `ν` on a
+finite-dimensional space, `μ = c • ν` with `c = Measure.addHaarScalarFactor μ ν`, so the regular
+distribution of `f` for `μ` is `c` times the one for `ν`. -/
+theorem ofFun_eq_addHaarScalarFactor_smul [FiniteDimensional ℝ E] [BorelSpace E] (f : E → F)
+    (μ ν : Measure E) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] :
+    ofFun Ω f μ n = (Measure.addHaarScalarFactor μ ν : ℝ) • ofFun Ω f ν n := by
+  conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul μ ν, ENNReal.smul_def]
+  exact ofFun_smul_measure f ν _
+
+/-- **Restriction of a regular distribution.** For a function `f` locally integrable on `Ω` and an
+open set `Ω' ≤ Ω`, the restriction to `Ω'` of the regular distribution of `f` on `Ω` is the regular
+distribution of `f` on `Ω'`. -/
+theorem restrictCLM_ofFun {Ω' : Opens E} {f : E → F} {μ : Measure E} (hΩ' : Ω' ≤ Ω)
+    (hf : LocallyIntegrableOn f Ω μ) :
+    (restrictCLM (ofFun Ω f μ n) : 𝓓'^{n}(Ω', F)) = ofFun Ω' f μ n := by
+  ext φ
+  rw [restrictCLM_apply, ofFun_apply hf, ofFun_apply (hf.mono_set hΩ'),
+    TestFunction.coe_monoCLM_of_le le_rfl hΩ']
 
 end Distribution

@@ -78,7 +78,10 @@ open set.
   the transition from a chart to itself is the identity on the chart target.
 * `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff`: in an open partial
   homeomorphism `c` into a real Hilbert space, smooth with smooth inverse, a covector at a point of
-  the source is read as zero exactly when it is zero.
+  the source is read as zero exactly when it is zero; more generally, reading covectors at a point
+  of the source is a bijection onto `V`
+  (`OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_injective`,
+  `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_surjective`).
 * `OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm`: for a map `f` read in
   open partial homeomorphisms `c`, `c'` into real Hilbert spaces, the transpose of the derivative of
   `c' ∘ f ∘ c⁻¹` pulls a covector `η` read in `c'` back to `η ∘ df` read in `c`.
@@ -565,6 +568,33 @@ theorem toDual_symm_comp_mfderiv_symm_eq_zero_iff (c : OpenPartialHomeomorph M V
     fun h ↦ by subst h; exact ContinuousLinearMap.zero_comp _⟩
   rw [← c.mfderiv_symm_apply_mfderiv_apply hx hcx hcsx v]
   exact congr($h (mfderiv IV 𝓘(ℝ, V) c x v))
+
+/-- In an open partial homeomorphism `c` into a real Hilbert space, differentiable at `x ∈ c.source`
+with inverse differentiable at `c x`, distinct covectors at `x` are read as distinct vectors
+of `V`. -/
+theorem toDual_symm_comp_mfderiv_symm_injective (c : OpenPartialHomeomorph M V) {x : M}
+    (hx : x ∈ c.source) (hcx : MDifferentiableAt IV 𝓘(ℝ, V) c x)
+    (hcsx : MDifferentiableAt 𝓘(ℝ, V) IV c.symm (c x)) :
+    Injective fun ξ : TangentSpace IV x →L[ℝ] ℝ ↦
+      (toDual ℝ V).symm (ξ ∘L mfderiv 𝓘(ℝ, V) IV c.symm (c x)) := fun ξ ξ' h ↦
+  ContinuousLinearMap.ext fun v ↦ by
+    rw [← c.mfderiv_symm_apply_mfderiv_apply hx hcx hcsx v]
+    exact congr($((toDual ℝ V).symm.injective h) (mfderiv IV 𝓘(ℝ, V) c x v))
+
+/-- In an open partial homeomorphism `c` into a real Hilbert space, differentiable at `x ∈ c.source`
+with inverse differentiable at `c x`, every vector of `V` is the reading of a covector at `x`. -/
+theorem toDual_symm_comp_mfderiv_symm_surjective (c : OpenPartialHomeomorph M V) {x : M}
+    (hx : x ∈ c.source) (hcx : MDifferentiableAt IV 𝓘(ℝ, V) c x)
+    (hcsx : MDifferentiableAt 𝓘(ℝ, V) IV c.symm (c x)) :
+    Surjective fun ξ : TangentSpace IV x →L[ℝ] ℝ ↦
+      (toDual ℝ V).symm (ξ ∘L mfderiv 𝓘(ℝ, V) IV c.symm (c x)) := fun η ↦ by
+  -- `ξ = ⟪η, ·⟫ ∘ D c(x)`, where `D c(x)` inverts `D c⁻¹(c x)`.
+  refine ⟨toDual ℝ V η ∘L mfderiv IV 𝓘(ℝ, V) c x, (toDual ℝ V).symm_apply_eq.2 ?_⟩
+  ext w
+  have hD := c.mfderiv_apply_mfderiv_symm_apply (c.map_source hx)
+    (by rwa [c.left_inv hx]) hcsx w
+  rw [c.left_inv hx] at hD
+  exact congrArg (toDual ℝ V η) hD
 
 /-- **Covectors along a map, read in charts.** For a map `f : M → N`, open partial homeomorphisms
 `c` at `x` and `c'` at `f x` into real Hilbert spaces, and a covector `η` at `f x`, the transpose of
