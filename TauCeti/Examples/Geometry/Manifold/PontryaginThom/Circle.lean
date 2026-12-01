@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.PontryaginThom.FiniteCore
 public import TauCeti.Geometry.Manifold.PontryaginThom.Framing
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
 
 /-!
 # The Pontryagin–Thom collapse of two framed points of the circle
