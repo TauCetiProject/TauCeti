@@ -116,8 +116,8 @@ private theorem abs_integral_mul_le_of_integral_eq_zero {p r : ℝ≥0∞} [Fact
   have hr1 : (1 : ℝ≥0∞) ≤ r := Fact.out
   have hsN : ((s.toNNReal : ℝ≥0) : ℝ≥0∞) = s := ENNReal.coe_toNNReal hs_top
   have hδ' : q.toReal⁻¹ - ((s.toNNReal : ℝ≥0) : ℝ)⁻¹ = δ := by
-    rw [← hδ, ENNReal.coe_toNNReal_eq_toReal, ENNReal.inv_toReal_conjExponent (hr.trans_le hrp) hp,
-      ENNReal.inv_toReal_conjExponent hr (ne_top_of_le_ne_top hp hrp)]
+    rw [← hδ, ENNReal.coe_toNNReal_eq_toReal, ENNReal.inv_toReal_conjExponent (hr.trans_le hrp),
+      ENNReal.inv_toReal_conjExponent hr]
     ring
   have hs : s.HolderConjugate r := inferInstance
   have : Fact (1 ≤ q) := ⟨(ENNReal.one_lt_conjExponent hp).le⟩
