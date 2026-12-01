@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Complex.Line
 
@@ -211,7 +210,7 @@ theorem integrable_hamiltonianCurvature_cappedPerturbation_const (ω : Symplecti
   -- The components of the datum at the target point `0`, as functions of the domain point.
   have hk (v : ℂ) : ContDiff ℝ 1 fun z ↦ cappedPerturbation a L (fun q t (_ : V) ↦ c q t)
       (Complex.equivRealProdCLM.symm z) 0 v :=
-    (contDiff_cappedPerturbation_apply (fun q ↦ (hc q).const_target)
+    (contDiff_cappedPerturbation_apply (fun q ↦ (hc q).comp (Function.const _))
       (fun q ↦ (hcs q).fst') a L v).comp (contDiff_id.prodMk contDiff_const)
   have hks (v : ℂ) (w : ℝ × ℝ) : HasCompactSupport fun z ↦ fderiv ℝ (fun z ↦ cappedPerturbation a L
       (fun q t (_ : V) ↦ c q t) (Complex.equivRealProdCLM.symm z) 0 v) z w :=
@@ -246,8 +245,8 @@ theorem integral_hamiltonianCurvature_cappedPerturbation_const (ω : SymplecticF
       cappedPerturbation_const_target_fun c (0 : V), floerEnergyDensity_def, perturbedFDeriv_const]
     simp
   -- The energy identity for the constant map `0` leaves only the curvature.
-  have h := ω.setIntegral_floerEnergyDensity_cappedPerturbation
-    (fun q ↦ (hc q).const_target) (fun q ↦ (hcs q).fst') a L isOpen_univ
+  have h := ω.setIntegral_floerEnergyDensity_cappedPerturbation (H := fun q t (_ : V) ↦ c q t)
+    (fun q ↦ (hc q).comp (Function.const _)) (fun q ↦ (hcs q).fst') a L isOpen_univ
     (subset_univ _) contDiffOn_const MeasurableSet.univ (subset_univ _)
     (by rw [hE]; exact integrableOn_zero)
   rw [hE] at h
@@ -377,8 +376,10 @@ theorem hamiltonianCurvature_cappedPerturbation_add_const (ω : SmoothTwoForm I 
             (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedPerturbation a L (fun q t (_ : M) ↦ c q t)
             (Complex.equivRealProdCLM.symm z) x Complex.I) z x := by
-  have hc' := fun q ↦ (hc q).const_target (M := M)
-  have hcs' := fun q ↦ (hcs q).contMDiff_uncurry_const_target (M := M) (I' := I)
+  have hc' : ∀ q, Periodic (fun t (_ : M) ↦ c q t) 1 :=
+    fun q ↦ (hc q).comp (Function.const M)
+  have hcs' : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t (_ : M) ↦ c q t) :=
+    fun q ↦ (hcs q).contMDiff.comp contMDiff_fst
   rw [cappedPerturbation_add_const_fun H c x, cappedPerturbation_add_const_fun H c x,
     hamiltonianCurvature_add_const ω (differentiableAt_cappedPerturbation_domain hH hHs a L z x 1)
       (differentiableAt_cappedPerturbation_domain hH hHs a L z x Complex.I)
@@ -557,7 +558,7 @@ theorem abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le_of_a
   have hGp := periodic_sub_const hH hc
   have hGs (q : Puncture) :
       ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t x ↦ H q t x - c q t) :=
-    (hHs q).sub (hcs q).contMDiff_uncurry_const_target
+    (hHs q).sub ((hcs q).contMDiff.comp contMDiff_fst)
   rw [← sub_const_add_const H c] at hE hR ⊢
   rw [floerEnergyDensity_cappedComparisonPerturbation_add_const] at hE ⊢
   rw [ω.integrable_hamiltonianCurvature_cappedComparisonPerturbation_add_const_iff hGp hGs hc hcs]

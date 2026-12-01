@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Complex.Line
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Continuation
@@ -210,10 +209,14 @@ theorem hamiltonianCurvature_pairOfPantsContinuationPerturbation_add_const (ω :
             (fun q t (_ : M) ↦ d q t) L (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsContinuationPerturbation (fun q t (_ : M) ↦ c q t)
             (fun q t (_ : M) ↦ d q t) L (Complex.equivRealProdCLM.symm z) x Complex.I) z x := by
-  have hc' := fun q ↦ (hc q).const_target (M := M)
-  have hd' := fun q ↦ (hd q).const_target (M := M)
-  have hcs' := fun q ↦ (hcs q).contMDiff_uncurry_const_target (M := M) (I' := I)
-  have hds' := fun q ↦ (hds q).contMDiff_uncurry_const_target (M := M) (I' := I)
+  have hc' : ∀ q, Periodic (fun t (_ : M) ↦ c q t) 1 :=
+    fun q ↦ (hc q).comp (Function.const M)
+  have hd' : ∀ q, Periodic (fun t (_ : M) ↦ d q t) 1 :=
+    fun q ↦ (hd q).comp (Function.const M)
+  have hcs' : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t (_ : M) ↦ c q t) :=
+    fun q ↦ (hcs q).contMDiff.comp contMDiff_fst
+  have hds' : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t (_ : M) ↦ d q t) :=
+    fun q ↦ (hds q).contMDiff.comp contMDiff_fst
   rw [pairOfPantsContinuationPerturbation_add_const_fun G H c d L x,
     pairOfPantsContinuationPerturbation_add_const_fun G H c d L x,
     hamiltonianCurvature_add_const ω
@@ -260,9 +263,9 @@ private theorem setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturba
   have hid := (SymplecticForm.isNondegenerate_constSmooth stdComplexSymplecticForm)
     |>.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncation
     (G := fun q t (_ : ℂ) ↦ c q t) (H := fun q t (_ : ℂ) ↦ d q t) (L := L)
-    (fun q ↦ (hc q).const_target) (fun q ↦ (hd q).const_target)
-    (fun q ↦ (hcs q).contMDiff_uncurry_const_target)
-    (fun q ↦ (hds q).contMDiff_uncurry_const_target) (u := fun _ ↦ (0 : ℂ)) contMDiffOn_const
+    (fun q ↦ (hc q).comp (Function.const _)) (fun q ↦ (hd q).comp (Function.const _))
+    (fun q ↦ (hcs q).contMDiff.comp contMDiff_fst)
+    (fun q ↦ (hds q).contMDiff.comp contMDiff_fst) (u := fun _ ↦ (0 : ℂ)) contMDiffOn_const
     (R := max 2 (∑ q, |L q| + 1)) (le_max_left _ _)
     fun q ↦ le_max_of_le_right (by
       linarith [le_abs_self (L q), Finset.single_le_sum (fun r _ ↦ abs_nonneg (L r))
@@ -347,9 +350,9 @@ theorem setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add
   -- along `u` because it is along a constant map.
   have hk := (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation
     (G := fun q t (_ : M) ↦ c q t) (H := fun q t (_ : M) ↦ d q t) (L := L)
-    (fun q ↦ (hc q).const_target) (fun q ↦ (hd q).const_target)
-    (fun q ↦ (hcs q).contMDiff_uncurry_const_target)
-    (fun q ↦ (hds q).contMDiff_uncurry_const_target) (u := fun _ ↦ u 0)
+    (fun q ↦ (hc q).comp (Function.const _)) (fun q ↦ (hd q).comp (Function.const _))
+    (fun q ↦ (hcs q).contMDiff.comp contMDiff_fst)
+    (fun q ↦ (hds q).contMDiff.comp contMDiff_fst) (u := fun _ ↦ u 0)
     continuousOn_const).congr_fun
     (fun z _ ↦ ω.hamiltonianCurvature_pairOfPantsContinuationPerturbation_const_target c d L z
       (u 0) (u z))

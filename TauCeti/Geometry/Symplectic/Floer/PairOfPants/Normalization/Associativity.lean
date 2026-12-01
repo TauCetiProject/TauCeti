@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
-import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Complex.Line
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Normalization.Continuation
 import TauCeti.Topology.Separation.Basic
@@ -276,10 +274,11 @@ theorem hamiltonianCurvature_associativityPerturbation_add_const (ω : SmoothTwo
             Complex.I) z x := by
   have hdk (v : ℂ) := differentiableAt_associativityPerturbation_domain (I := I)
     (H := fun i t (_ : M) ↦ k i t) (Hout := fun t _ ↦ kout t) (G := fun t _ ↦ kG t)
-    (G' := fun t _ ↦ kG' t) (fun i ↦ (hk i).const_target)
-    (fun i ↦ (hks i).contMDiff_uncurry_const_target) hkout.const_target
-    hkouts.contMDiff_uncurry_const_target hkG.const_target hkGs.contMDiff_uncurry_const_target
-    hkG'.const_target hkG's.contMDiff_uncurry_const_target hL hz x v
+    (G' := fun t _ ↦ kG' t) (fun i ↦ (hk i).comp (Function.const _))
+    (fun i ↦ (hks i).contMDiff.comp contMDiff_fst) (hkout.comp (Function.const _))
+    (hkouts.contMDiff.comp contMDiff_fst) (hkG.comp (Function.const _))
+    (hkGs.contMDiff.comp contMDiff_fst) (hkG'.comp (Function.const _))
+    (hkG's.contMDiff.comp contMDiff_fst) hL hz x v
   rw [associativityPerturbation_add_const_fun H Hout G G' k kout kG kG' L τ x,
     associativityPerturbation_add_const_fun H Hout G G' k kout kG kG' L τ x,
     hamiltonianCurvature_add_const ω
@@ -367,10 +366,11 @@ theorem setIntegral_hamiltonianCurvature_associativityPerturbation_const (ω : S
   have hid := IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation
     (SymplecticForm.isNondegenerate_constSmooth stdComplexSymplecticForm)
     (H := fun i t (_ : ℂ) ↦ k i t) (Hout := fun t _ ↦ kout t) (G := fun t _ ↦ kG t)
-    (G' := fun t _ ↦ kG' t) (fun i ↦ (hk i).const_target)
-    (fun i ↦ (hks i).contMDiff_uncurry_const_target) hkout.const_target
-    hkouts.contMDiff_uncurry_const_target hkG.const_target hkGs.contMDiff_uncurry_const_target
-    hkG'.const_target hkG's.contMDiff_uncurry_const_target hL τ (B := B) (fun i t _ ↦ hB i t)
+    (G' := fun t _ ↦ kG' t) (fun i ↦ (hk i).comp (Function.const _))
+    (fun i ↦ (hks i).contMDiff.comp contMDiff_fst) (hkout.comp (Function.const _))
+    (hkouts.contMDiff.comp contMDiff_fst) (hkG.comp (Function.const _))
+    (hkGs.contMDiff.comp contMDiff_fst) (hkG'.comp (Function.const _))
+    (hkG's.contMDiff.comp contMDiff_fst) hL τ (B := B) (fun i t _ ↦ hB i t)
     (fun t _ ↦ hBout t) (fun t _ ↦ hBG t) (fun t _ ↦ hBG' t) (u := fun _ ↦ (0 : ℂ))
     contMDiffOn_const (x := fun _ _ ↦ 0) (xout := fun _ ↦ 0) (fun _ _ ↦ tendsto_const_nhds)
     (fun _ ↦ tendsto_const_nhds) (by rw [hE]; exact integrableOn_zero)
@@ -433,10 +433,11 @@ theorem setIntegral_hamiltonianCurvature_associativityPerturbation_add_const
         (fun t (_ : M) ↦ kG t) (fun t (_ : M) ↦ kG' t) L τ (Complex.equivRealProdCLM.symm z) x
         Complex.I) z (u z)) := by
     refine ⟨?_, (ω.lintegral_enorm_hamiltonianCurvature_associativityPerturbation_le
-      (fun i ↦ (hk i).const_target)
-      (fun i ↦ (hks i).contMDiff_uncurry_const_target) hkout.const_target
-      hkouts.contMDiff_uncurry_const_target hkG.const_target hkGs.contMDiff_uncurry_const_target
-      hkG'.const_target hkG's.contMDiff_uncurry_const_target hL τ (B := B) (fun i t _ ↦ hB i t)
+      (fun i ↦ (hk i).comp (Function.const _))
+      (fun i ↦ (hks i).contMDiff.comp contMDiff_fst) (hkout.comp (Function.const _))
+      (hkouts.contMDiff.comp contMDiff_fst) (hkG.comp (Function.const _))
+      (hkGs.contMDiff.comp contMDiff_fst) (hkG'.comp (Function.const _))
+      (hkG's.contMDiff.comp contMDiff_fst) hL τ (B := B) (fun i t _ ↦ hB i t)
       (fun t _ ↦ hBout t) (fun t _ ↦ hBG t) (fun t _ ↦ hBG' t) u).trans_lt
       (by simp [ENNReal.mul_lt_top, ENNReal.add_lt_top, ENNReal.sum_lt_top])⟩
     simp_rw [associativityPerturbation_const_target_fun k kout kG kG' L τ (u 0),
