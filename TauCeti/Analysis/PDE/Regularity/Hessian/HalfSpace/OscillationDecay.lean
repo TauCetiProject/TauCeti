@@ -1015,11 +1015,7 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
   obtain ⟨s, z', w, hs, hL, hLi, hLt, hM, ⟨hBR, hBu⟩, hw0, hD, hzz, hz'⟩ :=
     exists_transvectionL_comp hp hS hSs hν hH hz hu0
   have hB := hBu.lower_bound (mem_univ 0)
-  have hB' : ∀ ξ : EuclideanSpace ℝ ι,
-      (pullbackPrincipal (transvectionL ν s) (fun _ => S) 0).toQuadraticForm' ξ ≤
-      (1 + Lam / lam) ^ Fintype.card ι * (1 + Lam / lam) ^ 2 * Lam * ‖ξ‖ ^ 2 := fun ξ => by
-    rw [Matrix.toQuadraticForm'_apply]
-    exact (le_abs_self _).trans ((hBu.upper_bound (mem_univ 0) ξ ξ).trans_eq (by ring))
+  have hB' := hBu.toQuadraticForm'_le (mem_univ 0)
   -- The decay estimate in the sheared coordinates, around `z' = L⁻¹ z`.
   rw [← hzz] at heq
   obtain ⟨hintw, -⟩ := integrableOn_and_setIntegral_ball_inter_norm_rpow_le hs hH hκ hL hLt hD
@@ -1118,6 +1114,16 @@ variable {n : ℕ} {ν z τ : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}
   {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
 omit [Fintype ι] in
+/-- **The Hessian on a half-ball.** For `u ∈ W^{2,p}(H)` and `0 < γ` with `γ ≤ p`, the Hessian
+`D²u` lies in `L^γ(B(z, r) ∩ H)`, so `‖D²u‖^γ` is integrable on `B(z, r) ∩ H`. -/
+private theorem memLp_and_integrableOn_iteratedGradient_ball_inter {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {γ : ℝ} (hγ0 : 0 < γ) (hγp : ENNReal.ofReal γ ≤ p) (u : Wkp volume H p 2) (r : ℝ) :
+    MemLp (Wkp.iteratedGradient 1 u) (ENNReal.ofReal γ) (volume.restrict (ball z r ∩ H)) ∧
+      IntegrableOn (fun x => ‖Wkp.iteratedGradient 1 u x‖ ^ γ) (ball z r ∩ H) :=
+  have h := Wkp.memLp_iteratedGradient_inter 1 u (s := ball z r) measure_ball_lt_top.ne hγp
+  ⟨h, (memLp_ofReal_iff_integrable_norm_rpow hγ0 h.aestronglyMeasurable).1 h⟩
+
+omit [Fintype ι] in
 /-- **The right-hand side of the reflected equation.** Let the form of `B` be invariant under the
 reflection in `ν⊥`, let `D` solve `∑ᵢⱼ Bᵢⱼ ⟪D eᵢ, eⱼ⟫ = f` on the half-ball `B(z, R) ∩ H` centred
 on the hyperplane, and let `E` agree almost everywhere with the odd reflection of `D` and lie in
@@ -1191,8 +1197,7 @@ private theorem exists_setAverage_ball_inter_le_add_of_reflection {p : ℝ≥0�
       ‖τ‖ ^ γ * (C₁ * (s / R) ^ γ * (⨍ x in ball z R ∩ H, ‖Wkp.iteratedGradient 1 w x‖ ^ γ) +
         C₂ * (R / s) ^ (n + 1) * ⨍ x in ball z R ∩ H, ‖f x‖ ^ γ) := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have hDw := Wkp.memLp_iteratedGradient_inter 1 w (s := ball z R) measure_ball_lt_top.ne hγp
-  have hint := (memLp_ofReal_iff_integrable_norm_rpow hγ0 hDw.aestronglyMeasurable).1 hDw
+  have hint := (memLp_and_integrableOn_iteratedGradient_ball_inter (z := z) hγ0 hγp w R).2
   obtain ⟨V, hVG, hVγ, h4, t, ht⟩ :=
     exists_iteratedGradient_ae_eq_reflField_and_setAverage_ball_inter_le hν hH hz hτ hγ hw0 hint hsR
   -- The contraction of `D²V` with `B` is controlled by the right-hand side on the half-ball.
@@ -1249,9 +1254,7 @@ private theorem exists_setAverage_ball_inter_le_add_of_le {p : ℝ≥0∞} [Fact
   obtain ⟨s, z', w, hs, hL, hLi, hLt, hM, ⟨hBR, hBu⟩, hw0, hD, hzz, hz'⟩ :=
     exists_transvectionL_comp hp hS hSs hν hH hz hu0
   -- `D²u` and the right-hand side lie in `L^γ` on `B(z, r) ∩ H`.
-  have hDu := Wkp.memLp_iteratedGradient_inter 1 u (s := ball z r) measure_ball_lt_top.ne hγp
-  have hint : IntegrableOn (fun x => ‖Wkp.iteratedGradient 1 u x‖ ^ γ) (ball z r ∩ H) :=
-    (memLp_ofReal_iff_integrable_norm_rpow hγ0 hDu.aestronglyMeasurable).1 hDu
+  obtain ⟨hDu, hint⟩ := memLp_and_integrableOn_iteratedGradient_ball_inter (z := z) hγ0 hγp u r
   have hfint : IntegrableOn (fun x => ‖f x‖ ^ γ) (ball z r ∩ H) := by
     have hc := (Matrix.contraction S).comp_memLp' hDu
     refine ((memLp_ofReal_iff_integrable_norm_rpow hγ0 hc.aestronglyMeasurable).1 hc).congr ?_
@@ -1344,11 +1347,9 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     exact le_add_of_nonneg_right zero_le_one
   · refine ⟨0, ?_⟩
     simp only [zero_smul, sub_zero]
-    have hDu := Wkp.memLp_iteratedGradient_inter 1 u (s := ball z r) measure_ball_lt_top.ne hγp
+    obtain ⟨hDu, hint⟩ := memLp_and_integrableOn_iteratedGradient_ball_inter (z := z) hγ0 hγp u r
     refine ((setAverage_ball_inter_norm_apply_rpow_le_of_lt hν hH hz hκ1 hγ.le hρ hρr hlarge
-      hDu.aestronglyMeasurable
-      ((memLp_ofReal_iff_integrable_norm_rpow hγ0 hDu.aestronglyMeasurable).1 hDu)).trans ?_).trans
-      (le_add_of_nonneg_right (by positivity))
+      hDu.aestronglyMeasurable hint).trans ?_).trans (le_add_of_nonneg_right (by positivity))
     have hA : 0 ≤ ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ :=
       average_nonneg fun _ => by positivity
     gcongr
