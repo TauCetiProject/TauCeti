@@ -56,8 +56,9 @@ This file treats nonarchimedean `K` only. The distributional characterization ab
 
 ## Main results
 
-* `AddChar.coe_characterAnnihilator_valuationBox`: the annihilator of the box `(P ^ m)^ι` for the
-  pairing `ψ (B (u, w))` is the preimage of `(P ^ (-ν(ψ) - m))^ι` under the Gram matrix of `B`.
+* `AddChar.exists_valuationBox_characterAnnihilator_le`: a small box `M` on which `ψ ∘ Q` is
+  trivial such that every large enough box `L` contains `M` and its annihilator, while the
+  annihilator of `L` lies in `M`.
 * `AddChar.exists_quadraticGaussIntegral_eq`: the Gauss integrals are eventually constant.
 * `AddChar.exists_setIntegral_eq_quadraticGaussIntegral`: the integral of `ψ ∘ Q` over a large
   compact subgroup is the stable Gauss integral.
@@ -86,22 +87,6 @@ namespace AddChar
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {ι : Type*}
 
-/-- **The annihilator of a coordinate box.** For a continuous nontrivial `ψ` and a bilinear form
-`B` on `K^ι`, the annihilator of `(P ^ m)^ι` for the character pairing `ψ (B (u, w))` is the
-preimage of `(P ^ (-ν(ψ) - m))^ι` under the Gram matrix of `B`. -/
-theorem coe_characterAnnihilator_valuationBox [Fintype ι] [DecidableEq ι] {ψ : AddChar K Circle}
-    (hψ : Continuous ψ) (h1 : ψ ≠ 1) {B : LinearMap.BilinForm K (ι → K)} (m : ℤ) :
-    ((valuationBox K ι m).characterAnnihilator ψ B : Set (ι → K)) =
-      Matrix.toLin' (LinearMap.BilinForm.toMatrix' B) ⁻¹'
-        (valuationBox K ι (-ψ.conductorExponent - m) : Set (ι → K)) := by
-  set A := LinearMap.BilinForm.toMatrix' B
-  have hB : ∀ u w, B u w = u ⬝ᵥ A *ᵥ w := fun u w ↦ by
-    rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
-  ext w
-  simp only [SetLike.mem_coe, AddSubgroup.mem_characterAnnihilator, mem_preimage,
-    Matrix.toLin'_apply, mem_valuationBox, hB]
-  exact forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m _
-
 variable [MeasurableSpace K] [BorelSpace K] (ψ : AddChar K Circle) [Fintype ι]
   (Q : QuadraticForm K (ι → K))
 
@@ -121,6 +106,48 @@ theorem quadraticGaussIntegral_def (m : ℤ) :
 
 variable {ψ Q}
 
+omit [MeasurableSpace K] [BorelSpace K] [Fintype ι] in
+/-- **Boxes adapted to a quadratic form.** For a continuous nontrivial `ψ` and a quadratic form with
+nondegenerate polar form `B_Q`, there is a box `M = (P ^ k)^ι` on which `ψ ∘ Q` is trivial such
+that every large enough box `L = (P ^ m)^ι` contains `M` and its annihilator for `ψ ∘ B_Q`, while
+the annihilator of `L` lies in `M`. -/
+theorem exists_valuationBox_characterAnnihilator_le [Finite ι] (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) :
+    ∃ k : ℤ, (∀ x ∈ valuationBox K ι k, ψ (Q x) = 1) ∧ ∃ m₀ ≤ k, ∀ m ≤ m₀,
+      (valuationBox K ι k).characterAnnihilator ψ (QuadraticMap.polarBilin Q) ≤
+          valuationBox K ι m ∧
+        (valuationBox K ι m).characterAnnihilator ψ (QuadraticMap.polarBilin Q) ≤
+          valuationBox K ι k := by
+  classical
+  have := Fintype.ofFinite ι
+  -- `ψ ∘ Q` is trivial on a small box `M = (P ^ k)^ι`.
+  obtain ⟨k, -, hk⟩ := (hasBasis_nhds_zero_valuationBox K ι).mem_iff.mp
+    ((QuadraticMap.continuous Q).continuousAt.preimage_mem_nhds
+      (by rw [QuadraticMap.map_zero]; exact setOf_eq_one_mem_nhds_zero hψ) :
+      Q ⁻¹' {a | ψ a = 1} ∈ 𝓝 (0 : ι → K))
+  -- The annihilator of `(P ^ j)^ι` is the image of `(P ^ (-ν(ψ) - j))^ι` under `A⁻¹`.
+  set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
+  have hA : IsUnit A.det :=
+    isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ)
+  have hann (j : ℤ) : ((valuationBox K ι j).characterAnnihilator ψ (QuadraticMap.polarBilin Q) :
+      Set (ι → K)) ⊆ (fun y ↦ A⁻¹ *ᵥ y) '' (valuationBox K ι (-ψ.conductorExponent - j)) :=
+    fun w hw ↦ ⟨A *ᵥ w, (coe_characterAnnihilator_valuationBox hψ h1 j).subset hw,
+      by simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hA]⟩
+  have hA' : Continuous fun y : ι → K ↦ A⁻¹ *ᵥ y :=
+    (continuous_const (y := A⁻¹)).matrix_mulVec continuous_id
+  -- The annihilator of `M` is compact, hence inside a box `(P ^ n)^ι`.
+  obtain ⟨n, hn⟩ :=
+    ((isCompact_valuationBox (K := K) (ι := ι) _).image hA').exists_subset_valuationBox
+  -- `A⁻¹` carries a small box `(P ^ n')^ι` into `M`.
+  obtain ⟨n', -, hn'⟩ := (hasBasis_nhds_zero_valuationBox K ι).mem_iff.mp
+    (hA'.continuousAt.preimage_mem_nhds
+      (by simpa using (hasBasis_nhds_zero_valuationBox K ι).mem_of_mem (i := k) trivial) :
+      (fun y ↦ A⁻¹ *ᵥ y) ⁻¹' (valuationBox K ι k : Set (ι → K)) ∈ 𝓝 (0 : ι → K))
+  refine ⟨k, fun x hx ↦ hk hx, min k (min n (-ψ.conductorExponent - n')), min_le_left _ _,
+    fun m hm ↦ ⟨fun w hw ↦ valuationBox_anti (by omega) (hn (hann k hw)), fun w hw ↦ ?_⟩⟩
+  obtain ⟨y, hy, rfl⟩ := hann m hw
+  exact hn' (valuationBox_anti (by omega) hy)
+
 /-- **Stabilization of the quadratic Gauss integrals over compact subgroups.** For a continuous
 nontrivial `ψ` and a quadratic form with nondegenerate polar form, there is a box `(P ^ m₀)^ι` such
 that `∫_L ψ (Q x) dx` is the Gauss integral over that box for every compact subgroup `L` containing
@@ -130,31 +157,13 @@ theorem exists_setIntegral_eq_quadraticGaussIntegral (hψ : Continuous ψ) (h1 :
     ∃ m₀ : ℤ, ∀ L : AddSubgroup (ι → K), valuationBox K ι m₀ ≤ L → IsCompact (L : Set (ι → K)) →
       ∫ x in (L : Set (ι → K)), (ψ (Q x) : ℂ) ∂Measure.pi (fun _ : ι ↦ ψ.selfDualMeasure) =
         ψ.quadraticGaussIntegral Q m₀ := by
-  classical
-  have h0 := setOf_eq_one_mem_nhds_zero hψ
-  have hQc := QuadraticMap.continuous Q
-  -- `ψ ∘ Q` is trivial on a small box `M`.
-  obtain ⟨k, -, hk⟩ := (hasBasis_nhds_zero_valuationBox K ι).mem_iff.mp
-    (hQc.continuousAt.preimage_mem_nhds (by rwa [QuadraticMap.map_zero]) :
-      Q ⁻¹' {a | ψ a = 1} ∈ 𝓝 (0 : ι → K))
-  -- The annihilator of `M` is compact, hence inside a box.
-  set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
-  have hA : IsUnit A.det :=
-    isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ)
-  have hann : ((valuationBox K ι k).characterAnnihilator ψ (QuadraticMap.polarBilin Q) :
-      Set (ι → K)) ⊆ (fun y ↦ A⁻¹ *ᵥ y) '' (valuationBox K ι (-ψ.conductorExponent - k)) :=
-    fun w hw ↦ ⟨A *ᵥ w, (coe_characterAnnihilator_valuationBox hψ h1 k).subset hw,
-      by simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hA]⟩
-  obtain ⟨n, hn⟩ := ((isCompact_valuationBox (K := K) (ι := ι) _).image
-    ((continuous_const (y := A⁻¹)).matrix_mulVec continuous_id)).exists_subset_valuationBox
-  refine ⟨min k n, fun L hL hLc ↦ ?_⟩
+  obtain ⟨k, hk, m₀, hm₀k, hbox⟩ := exists_valuationBox_characterAnnihilator_le hψ h1 hQ
+  refine ⟨m₀, fun L hL hLc ↦ ?_⟩
   rw [quadraticGaussIntegral_def, ← coe_valuationBox]
   exact QuadraticMap.setIntegral_char_eq_of_le ψ Q _ (isOpen_valuationBox k).measurableSet
-    (isOpen_valuationBox _).measurableSet hLc.isClosed.measurableSet
-    (valuationBox_anti (min_le_left _ _)) hL (fun x hx ↦ hk hx)
-    (fun w hw ↦ valuationBox_anti (min_le_right _ _) (hn (hann hw)))
-    ((isOpen_valuationBox k).measure_ne_zero _ ⟨0, zero_mem _⟩) hLc.measure_ne_top
-    (continuous_subtypeVal.comp (hψ.comp hQc)).measurable
+    (isOpen_valuationBox _).measurableSet hLc.isClosed.measurableSet (valuationBox_anti hm₀k) hL hk
+    (hbox m₀ le_rfl).1 ((isOpen_valuationBox k).measure_ne_zero _ ⟨0, zero_mem _⟩)
+    hLc.measure_ne_top (continuous_subtypeVal.comp (hψ.comp (QuadraticMap.continuous Q))).measurable
 
 /-- **Stabilization of the quadratic Gauss integrals.** For a continuous nontrivial `ψ` and a
 quadratic form with nondegenerate polar form, `∫_{(P ^ m)^ι} ψ (Q x) dx` is the same for all small
