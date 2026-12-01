@@ -158,6 +158,15 @@ private def trivialQuadruples (A : Finset G) : Finset ((G × G) × G × G) :=
   (A ×ˢ A).image (fun p : G × G => ((p.1, p.1), (p.2, p.2))) ∪
     A.offDiag.image (fun p : G × G => ((p.1, p.2), (p.2, p.1)))
 
+omit [AddCommMonoid G] in
+/-- Membership in the trivial quadruples. -/
+private theorem mem_trivialQuadruples {a₁ a₂ b₁ b₂ : G} :
+    ((a₁, a₂), (b₁, b₂)) ∈ trivialQuadruples A ↔
+      a₁ ∈ A ∧ b₁ ∈ A ∧ (a₂ = a₁ ∧ b₂ = b₁ ∨ a₁ ≠ b₁ ∧ a₂ = b₁ ∧ b₂ = a₁) := by
+  simp only [trivialQuadruples, mem_union, mem_image, mem_product, mem_offDiag, Prod.exists,
+    Prod.mk.injEq]
+  grind
+
 /-- `A` is a Sidon set if and only if each quadruple counted by its additive energy is
 `((a, a), (b, b))` or `((a, b), (b, a))` with `a ≠ b`. -/
 private theorem isSidon_iff_filter_subset : IsSidon A ↔
@@ -166,14 +175,12 @@ private theorem isSidon_iff_filter_subset : IsSidon A ↔
   · rintro hA ⟨⟨a₁, a₂⟩, b₁, b₂⟩ hx
     simp only [mem_filter, mem_product] at hx
     obtain ⟨⟨⟨ha₁, ha₂⟩, hb₁, hb₂⟩, h⟩ := hx
-    simp only [trivialQuadruples, mem_union, mem_image, mem_product, mem_offDiag, Prod.exists,
-      Prod.mk.injEq]
+    rw [mem_trivialQuadruples]
     have := hA a₁ ha₁ b₁ hb₁ a₂ ha₂ b₂ hb₂ h
     grind
   · intro hA a ha b hb c hc d hd h
     have := @hA ((a, c), (b, d)) (mem_filter.2 ⟨by simp [ha, hb, hc, hd], h⟩)
-    simp only [trivialQuadruples, mem_union, mem_image, mem_product, mem_offDiag, Prod.exists,
-      Prod.mk.injEq] at this
+    rw [mem_trivialQuadruples] at this
     grind
 
 omit [AddCommMonoid G] in
@@ -194,9 +201,8 @@ private theorem card_trivialQuadruples : #(trivialQuadruples A) + #A = 2 * #A ^ 
 /-- The trivial quadruples are counted by the additive energy. -/
 private theorem trivialQuadruples_subset :
     trivialQuadruples A ⊆ {x ∈ (A ×ˢ A) ×ˢ A ×ˢ A | x.1.1 + x.2.1 = x.1.2 + x.2.2} := by
-  intro x hx
-  simp only [trivialQuadruples, mem_union, mem_image, mem_product, mem_offDiag, Prod.exists] at hx
-  rcases hx with ⟨a, b, ⟨ha, hb⟩, rfl⟩ | ⟨a, b, ⟨ha, hb, -⟩, rfl⟩
+  rintro ⟨⟨a₁, a₂⟩, b₁, b₂⟩ hx
+  obtain ⟨ha, hb, ⟨rfl, rfl⟩ | ⟨-, rfl, rfl⟩⟩ := mem_trivialQuadruples.1 hx
   · simp [ha, hb]
   · simp [ha, hb, add_comm]
 

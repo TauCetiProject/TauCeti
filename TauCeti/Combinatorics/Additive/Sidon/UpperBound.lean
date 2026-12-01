@@ -58,6 +58,11 @@ private theorem IsSidon.sum_range_add_one_le_sum {A : Finset ℕ} (hA : IsSidon 
   have hP : ∀ p ∈ P, p.1 + 1 + p.2 < r := fun p hp => by
     simp only [P, mem_sigma, mem_range] at hp
     omega
+  have ha_inj : ∀ i j, i < r → j < r → a i = a j → i = j := fun i j hi hj h => by
+    rcases lt_trichotomy i j with hij | rfl | hij
+    · exact absurd h (ha_lt i j hij hj).ne
+    · rfl
+    · exact absurd h (ha_lt j i hij hi).ne'
   -- The differences are distinct because `A` is a Sidon set.
   have hf_inj : Set.InjOn f P := by
     rintro ⟨j, i⟩ hp ⟨j', i'⟩ hq h
@@ -66,16 +71,8 @@ private theorem IsSidon.sum_range_add_one_le_sum {A : Finset ℕ} (hA : IsSidon 
     simp only [f] at h hp' hq'
     rcases hA.eq_and_eq_or_eq_and_eq (ha_mem _ hp') (ha_mem i' (by omega)) (ha_mem _ hq')
         (ha_mem i (by omega)) (by omega) with ⟨h₁, h₂⟩ | ⟨h₁, -⟩
-    · have hii' : i' = i := by
-        by_contra hne
-        rcases Nat.lt_or_gt_of_ne hne with hne | hne
-        · exact (ha_lt _ _ hne (by omega)).ne h₂
-        · exact (ha_lt _ _ hne (by omega)).ne' h₂
-      have hjj' : j + 1 + i = j' + 1 + i' := by
-        by_contra hne
-        rcases Nat.lt_or_gt_of_ne hne with hne | hne
-        · exact (ha_lt _ _ hne hq').ne h₁
-        · exact (ha_lt _ _ hne hp').ne' h₁
+    · have hii' : i' = i := ha_inj _ _ (by omega) (by omega) h₂
+      have hjj' : j + 1 + i = j' + 1 + i' := ha_inj _ _ hp' hq' h₁
       obtain rfl : j = j' := by omega
       rw [hii']
     · exact absurd h₁ (ha_lt i (j + 1 + i) (by omega) hp').ne'
@@ -140,12 +137,10 @@ private theorem IsSidon.exists_mul_add_one_le {N : ℕ} {A : Finset ℕ} (hA : I
     simpa [a, hj, hij.trans hj] using hij
   -- Twice `1 + 2 + ⋯ + n` is `n (n + 1)`.
   have hgauss : ∀ n : ℕ, 2 * ∑ k ∈ range n, ((k : ℤ) + 1) = n * (n + 1) := fun n => by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [sum_range_succ, mul_add, ih]
-      push_cast
-      ring
+    have h := sum_range_id_mul_two (n + 1)
+    rw [sum_range_succ', Nat.add_sub_cancel] at h
+    rw [mul_comm]
+    exact_mod_cast h.trans (mul_comm _ _)
   set P := (range u).sigma fun j => range (#A - (j + 1))
   refine ⟨#P, ?_, ?_⟩
   · -- `2 ((r - 1) + (r - 2) + ⋯ + (r - u)) + u (u + 1) = 2 r u` for `u ≤ r`.
@@ -182,18 +177,18 @@ theorem IsSidon.card_lt_sqrt_add_rpow_add_one {N : ℕ} {A : Finset ℕ} (hA : I
   rcases le_or_gt #A u with hAu | hAu
   · -- Few elements: `|A| ≤ u < N^(1/4) + 1`.
     have : (#A : ℝ) ≤ u := by exact_mod_cast hAu
-    nlinarith
+    linarith [sq_nonneg t]
   -- Many elements: `A` is nonempty, so `N ≥ 1` and `u ≥ 1`.
   obtain ⟨x, hx⟩ := card_pos.1 (by omega : 0 < #A)
   have hN : 1 ≤ N := (mem_Icc.1 (hAN hx)).1.trans (mem_Icc.1 (hAN hx)).2
   have ht : 0 < t := by positivity
-  have : (0 : ℝ) < u := ht.trans_le hu₁
+  have hu0 : (0 : ℝ) < u := ht.trans_le hu₁
   obtain ⟨D, hD, hDN⟩ := hA.exists_mul_add_one_le hAN hAu.le
   have hD' : 2 * (D : ℝ) + u * (u + 1) = 2 * #A * u := by exact_mod_cast hD
   have hDN' : (D : ℝ) * (D + 1) ≤ ((N : ℝ) - 1) * u * (u + 1) := by exact_mod_cast hDN
   have hN' : (N : ℝ) = (t ^ 2) ^ 2 := by
     rw [← hst, sq_sqrt (Nat.cast_nonneg N)]
-  have : (0 : ℝ) ≤ D := D.cast_nonneg
+  have hD0 : (0 : ℝ) ≤ D := D.cast_nonneg
   -- `D² < N (u + 1/2)²`, hence `D < √N (u + 1/2)`.
   have hDlt : (D : ℝ) < t ^ 2 * (u + 1 / 2) := by
     by_contra! h
@@ -201,9 +196,12 @@ theorem IsSidon.card_lt_sqrt_add_rpow_add_one {N : ℕ} {A : Finset ℕ} (hA : I
     have hsq : t ^ 2 * (u + 1 / 2) * (t ^ 2 * (u + 1 / 2)) = (N : ℝ) * (u + 1 / 2) ^ 2 := by
       rw [hN']
       ring
-    nlinarith
+    linarith [hDN', h', hsq, hD0, mul_pos hu0 hu0, (N.cast_nonneg : (0 : ℝ) ≤ N)]
   -- Then `2 u |A| = 2 D + u (u + 1) < 2 u (√N + N^(1/4) + 1)`, because `(u - t)² ≤ u`.
-  have hut : (u - t) ^ 2 ≤ u := by nlinarith
-  nlinarith
+  have hut : (u - t) ^ 2 ≤ u := by
+    have h₀ : 0 ≤ (u : ℝ) - t := sub_nonneg.2 hu₁
+    nlinarith [mul_le_mul_of_nonneg_left (by linarith : (u : ℝ) - t ≤ 1) h₀]
+  refine lt_of_mul_lt_mul_left ?_ hu0.le
+  linarith [hD', hDlt, hut]
 
 end Finset
