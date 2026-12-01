@@ -54,13 +54,6 @@ every `X₀`; uniqueness fails without regularity, since `X₀ = 0` gives `C = �
   `X + s X₀` to `Y + s v w X₀`, both in the open chamber, so `v w = 1` and `X = v w X = v Y = Y`.
   This is a direct argument for the closed chamber, with walls, not only for the open one.
 
-Every open chamber `{X ∈ 𝔱 | 0 < α_i(X₀) α_i(X) for every i}` of a regular `X₀` is a nonempty
-open subset of `𝔱`, so it contains an `X` whose one-parameter subgroup is dense in `T`
-(`TauCeti.Lie.IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq`), since such `X`
-are dense in `𝔱`. The points fixed by the flow `exp (t X)` of such an `X` in a continuous action
-on a T1 space are exactly the points fixed by `T`, because stabilizers are then closed
-(`TauCeti.Lie.closedOneParameterSubgroup_le`). This needs neither roots nor compactness of `G`.
-
 The same three steps, for any finite group acting linearly with reflections in a family of
 hyperplanes and freely on the regular points, give the generic strict fundamental domain theorem
 `Representation.existsUnique_mem_closedChamber_orbitRel` of
@@ -74,6 +67,13 @@ reflections, the finiteness of `W` and the stabilizers of regular elements enter
 
 Connectedness is needed for uniqueness: for `G = O(2)` and `T = SO(2)` there are no roots, so
 `C = 𝔱`, while `W` has order two and acts on `𝔱 ≅ ℝ` by `-1`.
+
+Every open chamber `{X ∈ 𝔱 | 0 < α_i(X₀) α_i(X) for every i}` of a regular `X₀` is a nonempty
+open subset of `𝔱`, so it contains an `X` whose one-parameter subgroup is dense in `T`
+(`TauCeti.Lie.IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq`), since such `X`
+are dense in `𝔱`. The points fixed by the flow `exp (t X)` of such an `X` in a continuous action
+on a T1 space are exactly the points fixed by `T`, because stabilizers are then closed
+(`TauCeti.Lie.closedOneParameterSubgroup_le`). This needs neither roots nor compactness of `G`.
 
 For a compact connected group and a regular `X₀`, restricting the proper map `𝔱 → 𝔤 / Ad G`
 (`TauCeti.Lie.IsMaximalTorus.isProperMap_orbitRel_mk_coe`) to the closed set `C` gives a continuous

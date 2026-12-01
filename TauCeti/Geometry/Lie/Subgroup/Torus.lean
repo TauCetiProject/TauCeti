@@ -53,9 +53,10 @@ finite-dimensional real Lie group `G`:
 * `TauCeti.Lie.IsMaximalTorus.map_conj`: conjugation preserves maximal tori in a topological group.
 * `TauCeti.Lie.IsTorus.image_lieExp_lieSubalgebraOfSubgroup`: a torus is the exponential image of
   its Lie algebra (the case of `image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected`).
-* `TauCeti.Lie.IsTorus.lieExpAddMonoidHom_surjective` and
-  `TauCeti.Lie.IsTorus.continuous_lieExpAddMonoidHom`: the exponential of a torus is a continuous
-  surjective homomorphism `Lie(T) → T`.
+* `TauCeti.Lie.IsTorus.lieExpAddMonoidHom_surjective`,
+  `TauCeti.Lie.IsTorus.continuous_lieExpAddMonoidHom` and
+  `TauCeti.Lie.IsTorus.isOpenMap_lieExpAddMonoidHom`: the exponential of a torus is a continuous,
+  open, surjective homomorphism `Lie(T) → T`.
 * `TauCeti.Lie.IsTorus.eq_of_lieSubalgebraOfSubgroup_eq`: a torus is determined by its Lie
   algebra.
 * `TauCeti.Lie.IsTorus.exists_isMaximalTorus_le` and `TauCeti.Lie.exists_isMaximalTorus`: every
@@ -267,10 +268,23 @@ theorem IsTorus.lieExpAddMonoidHom_surjective {T : Subgroup G} (hT : IsTorus T) 
 
 variable (I) in
 /-- The exponential homomorphism of a torus is continuous. -/
+@[fun_prop]
 theorem IsTorus.continuous_lieExpAddMonoidHom {T : Subgroup G} (hT : IsTorus T) :
     Continuous (hT.lieExpAddMonoidHom I) :=
   continuous_ofMul.comp
     (((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal).subtype_mk _)
+
+variable (I) in
+/-- The exponential homomorphism of a torus is open, by the open mapping theorem for σ-compact
+groups: `𝔱` is σ-compact and `T` is compact. -/
+theorem IsTorus.isOpenMap_lieExpAddMonoidHom [IsTopologicalGroup G] {T : Subgroup G}
+    (hT : IsTorus T) :
+    IsOpenMap (hT.lieExpAddMonoidHom I) := by
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  have : CompactSpace T := isCompact_iff_compactSpace.mp hT.isCompact
+  exact (hT.lieExpAddMonoidHom I).isOpenMap_of_sigmaCompact
+    (hT.lieExpAddMonoidHom_surjective I) (hT.continuous_lieExpAddMonoidHom I)
 
 /-- **A torus is determined by its Lie algebra.** -/
 theorem IsTorus.eq_of_lieSubalgebraOfSubgroup_eq {T T' : Subgroup G} (hT : IsTorus T)
@@ -393,16 +407,11 @@ theorem IsTorus.dense_setOf_closedZpowers_lieExp_eq [IsTopologicalGroup G] {T : 
     (hT : IsTorus T) :
     Dense {X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule |
       closedZpowers (lieExp (I := I) (X : LeftInvariantDerivation I G)) = T} := by
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have := hT.isMulCommutative
-  have : CompactSpace T := isCompact_iff_compactSpace.mp hT.isCompact
   -- The exponential is a continuous homomorphism from `𝔱` onto `T`, open by the open mapping
   -- theorem, so it pulls the dense set of topological generators of `T` back to a dense subset
   -- of `𝔱`.
   have hopen : IsOpenMap fun X ↦ Additive.toMul (hT.lieExpAddMonoidHom I X) :=
-    isOpenMap_toMul.comp ((hT.lieExpAddMonoidHom I).isOpenMap_of_sigmaCompact
-      (hT.lieExpAddMonoidHom_surjective I) (hT.continuous_lieExpAddMonoidHom I))
+    isOpenMap_toMul.comp (hT.isOpenMap_lieExpAddMonoidHom I)
   have hgen : Dense {t : T | closedZpowers t = ⊤} := hT.elim (I := I) fun d ↦ by
     intros
     exact dense_setOfPred_closedZpowers_eq_top
