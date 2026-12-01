@@ -357,6 +357,11 @@ theorem coe_equivFstOfApplyMemIff_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Su
     (hp : ∀ x, e x ∈ p ↔ x.2 = 0) (a : M₁) : (e.equivFstOfApplyMemIff p hp a : M) = e (a, 0) :=
   (rfl)
 
+@[simp]
+theorem equivFstOfApplyMemIff_symm_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.2 = 0) (v : p) : (e.equivFstOfApplyMemIff p hp).symm v = (e.symm v).1 :=
+  (rfl)
+
 /-- The isomorphism from `M₂` onto a submodule `p` induced by `e : M₁ × M₂ ≃ M` when `e` maps
 exactly the vectors with vanishing first coordinate into `p`. -/
 def equivSndOfApplyMemIff (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
@@ -366,6 +371,11 @@ def equivSndOfApplyMemIff (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
 @[simp]
 theorem coe_equivSndOfApplyMemIff_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
     (hp : ∀ x, e x ∈ p ↔ x.1 = 0) (b : M₂) : (e.equivSndOfApplyMemIff p hp b : M) = e (0, b) :=
+  (rfl)
+
+@[simp]
+theorem equivSndOfApplyMemIff_symm_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.1 = 0) (v : p) : (e.equivSndOfApplyMemIff p hp).symm v = (e.symm v).2 :=
   (rfl)
 
 end ApplyMemIff
