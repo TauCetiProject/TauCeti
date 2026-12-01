@@ -80,32 +80,22 @@ theorem tendsto_schattenGauge_comp_of_tendsto {X : E →L[𝕜] F} (hX : schatte
     refine h.congr fun i ↦ ?_
     rw [schattenGauge_top_of_isCompactOperator (hXc.clm_comp (A i)), Function.comp_apply,
       ofReal_norm]
-  have hp1 : 1 ≤ p.toReal := (ENNReal.dichotomy p).resolve_left hp'
-  set r := p.toReal
-  have hr0 : 0 < r := zero_lt_one.trans_le hp1
-  have hsum : Summable fun n ↦ X.singularValue n ^ r := by
-    simpa only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] using
-      (mem_finiteSubmodule_schattenOperatorGauge_iff p hp' X).1
-        (OperatorGauge.mem_finiteSubmodule.2 (by rwa [schattenOperatorGauge_apply]))
-  -- dominated convergence for `(Σ aₙ(A_i X)^r)^(1/r)`, dominated by `aₙ(A_i X) ≤ C aₙ(X)`
+  have hr0 : 0 < p.toReal := zero_lt_one.trans_le ((ENNReal.dichotomy p).resolve_left hp')
+  have hsum := summable_singularValue_rpow_of_schattenGauge_lt_top p hp' hX
+  -- dominated convergence for `(Σ aₙ(A_i X)^p)^(1/p)`, dominated by `aₙ(A_i X) ≤ C aₙ(X)`
   have hba (i : ι) (n : ℕ) : ((A i ∘L X).singularValue n : ℝ) ≤ C * X.singularValue n := by
     exact_mod_cast ((A i).singularValue_comp_le_left X n).trans
       (mul_le_mul_of_nonneg_right (hA i) (by positivity))
-  have ha : Summable fun n ↦ ((C : ℝ) * X.singularValue n) ^ r := by
-    simpa [Real.mul_rpow] using (NNReal.summable_coe.2 hsum).mul_left ((C : ℝ) ^ r)
+  have ha : Summable fun n ↦ ((C : ℝ) * X.singularValue n) ^ p.toReal := by
+    simpa [Real.mul_rpow] using (NNReal.summable_coe.2 hsum).mul_left ((C : ℝ) ^ p.toReal)
   have h := ENNReal.tendsto_ofReal <| tendsto_tsum_rpow_rpow_of_dominated hr0
     (fun _ _ ↦ by positivity) hba (fun n ↦ squeeze_zero (fun _ ↦ by positivity)
       (fun i ↦ by exact_mod_cast (A i ∘L X).singularValue_le_nnnorm n)
       (tendsto_norm_zero.comp hlim)) ha
   rw [ENNReal.ofReal_zero] at h
   refine h.congr fun i ↦ ?_
-  rw [schattenGauge_eq_tsum_of_ne_top p hp',
-    ← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
-    ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) (ha.of_nonneg_of_le
-      (fun n ↦ by positivity) fun n ↦ Real.rpow_le_rpow (by positivity) (hba i n) hr0.le)]
-  congr 1
-  refine tsum_congr fun n ↦ ?_
-  rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) hr0.le, ENNReal.ofReal_coe_nnreal]
+  rw [schattenGauge_eq_ofReal_tsum p hp' (ha.of_nonneg_of_le (fun n ↦ by positivity)
+    fun n ↦ Real.rpow_le_rpow (by positivity) (hba i n) hr0.le)]
 
 /-- If `‖X‖_p < ∞` and the operators `A_i` are uniformly bounded and converge strongly to `0`,
 then `‖A_i X‖_p → 0`. -/
@@ -138,18 +128,16 @@ theorem tendsto_schattenGauge_sub_comp_comp {X : E →L[𝕜] F} (hX : schattenG
     (hQ : ∀ i, ‖Q i‖₊ ≤ D) (hPlim : ∀ x, Tendsto (fun i ↦ adjoint (P i) x) l (𝓝 x))
     (hQlim : ∀ y, Tendsto (fun i ↦ Q i y) l (𝓝 y)) :
     Tendsto (fun i ↦ schattenGauge p (X - Q i ∘L X ∘L P i)) l (𝓝 0) := by
-  -- the left remainder `(1 − Q_i) X`
-  have hQ' (i : ι) : ‖ContinuousLinearMap.id 𝕜 F - Q i‖₊ ≤ 1 + D :=
-    (nnNorm_sub_le _ _).trans <|
-      add_le_add (NNReal.coe_le_coe.1 (by simpa using norm_id_le)) (hQ i)
-  have h₁ := tendsto_schattenGauge_comp_of_tendsto_apply p hX hQ' fun y ↦ by
-    simpa using (tendsto_const_nhds (x := y)).sub (hQlim y)
-  -- the right remainder `X (1 − P_i)`
-  have hP' (i : ι) : ‖ContinuousLinearMap.id 𝕜 E - P i‖₊ ≤ 1 + C :=
-    (nnNorm_sub_le _ _).trans <|
-      add_le_add (NNReal.coe_le_coe.1 (by simpa using norm_id_le)) (hP i)
-  have h₂ := tendsto_schattenGauge_comp_right_of_tendsto_adjoint_apply p hX hP' fun x ↦ by
-    simpa [map_sub, adjoint_id] using (tendsto_const_nhds (x := x)).sub (hPlim x)
+  -- the left remainder `(1 − Q_i) X`, with `‖1 − Q_i‖ ≤ ‖1‖ + ‖Q_i‖`
+  have h₁ := tendsto_schattenGauge_comp_of_tendsto_apply p hX
+    (A := fun i ↦ ContinuousLinearMap.id 𝕜 F - Q i)
+    (fun i ↦ (nnNorm_sub_le _ _).trans (add_le_add le_rfl (hQ i))) fun y ↦ by
+      simpa using (tendsto_const_nhds (x := y)).sub (hQlim y)
+  -- the right remainder `X (1 − P_i)`, with `‖1 − P_i‖ ≤ ‖1‖ + ‖P_i‖`
+  have h₂ := tendsto_schattenGauge_comp_right_of_tendsto_adjoint_apply p hX
+    (B := fun i ↦ ContinuousLinearMap.id 𝕜 E - P i)
+    (fun i ↦ (nnNorm_sub_le _ _).trans (add_le_add le_rfl (hP i))) fun x ↦ by
+      simpa [map_sub, adjoint_id] using (tendsto_const_nhds (x := x)).sub (hPlim x)
   have h₃ : Tendsto (fun i ↦ schattenGauge p ((ContinuousLinearMap.id 𝕜 F - Q i) ∘L X) +
       (D : ℝ≥0∞) * schattenGauge p (X ∘L (ContinuousLinearMap.id 𝕜 E - P i))) l (𝓝 0) := by
     simpa using h₁.add (ENNReal.Tendsto.const_mul h₂ (Or.inr ENNReal.coe_ne_top))
@@ -193,20 +181,19 @@ theorem exists_rank_le_schattenGauge_sub_lt {X : E →L[𝕜] F} (hX : schattenG
   classical
   let U : Finset E × Finset F → Submodule 𝕜 E := fun s ↦ Submodule.span 𝕜 (s.1 : Set E)
   let V : Finset E × Finset F → Submodule 𝕜 F := fun s ↦ Submodule.span 𝕜 (s.2 : Set F)
-  have hU (x : E) : Tendsto (fun s ↦ (U s).starProjection x) atTop (𝓝 x) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop ({x}, ∅)] with s hs
-    refine (Submodule.starProjection_eq_self_iff.2 (Submodule.subset_span ?_)).symm
-    exact Finset.singleton_subset_iff.1 hs.1
-  have hV (y : F) : Tendsto (fun s ↦ (V s).starProjection y) atTop (𝓝 y) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop (∅, {y})] with s hs
-    refine (Submodule.starProjection_eq_self_iff.2 (Submodule.subset_span ?_)).symm
-    exact Finset.singleton_subset_iff.1 hs.2
+  have hfst : Tendsto (Prod.fst : Finset E × Finset F → Finset E) atTop atTop :=
+    tendsto_atTop_atTop_of_monotone monotone_fst fun s ↦ ⟨(s, ∅), le_rfl⟩
+  have hsnd : Tendsto (Prod.snd : Finset E × Finset F → Finset F) atTop atTop :=
+    tendsto_atTop_atTop_of_monotone monotone_snd fun s ↦ ⟨(∅, s), le_rfl⟩
+  have hU (x : E) : Tendsto (fun s ↦ (U s).starProjection x) atTop (𝓝 x) :=
+    (tendsto_starProjection_span_finset_atTop x).comp hfst
+  have hV (y : F) : Tendsto (fun s ↦ (V s).starProjection y) atTop (𝓝 y) :=
+    (tendsto_starProjection_span_finset_atTop y).comp hsnd
   obtain ⟨s, hs⟩ := ((tendsto_schattenGauge_sub_starProjection_comp_comp p hX hU hV).eventually
     (gt_mem_nhds hε)).exists
-  refine ⟨(V s).starProjection ∘L X ∘L (U s).starProjection, Module.finrank 𝕜 (V s), ?_, hs⟩
-  exact rank_starProjection_comp_le _ (Module.finrank_eq_rank 𝕜 (V s)).ge
+  refine ⟨(V s).starProjection ∘L X ∘L (U s).starProjection, Module.finrank 𝕜 (U s), ?_, hs⟩
+  rw [← comp_assoc]
+  exact rank_comp_starProjection_le _ (Module.finrank_eq_rank 𝕜 (U s)).ge
 
 /-- **Finite-rank operators are dense in every Schatten class** `S_p(E, F)`, `1 ≤ p ≤ ∞`. -/
 theorem SchattenClass.dense_setOf_rank_le :
