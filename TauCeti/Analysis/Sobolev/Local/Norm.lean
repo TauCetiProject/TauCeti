@@ -346,11 +346,13 @@ private theorem eLpNormWkp_linearIsometryEquiv_comp_le [CompleteSpace G] (e : F 
     _ = _ := one_mul _
 
 /-- **Linear isometric equivalences preserve the `W^{k,p}` size.** For a linear isometric
-equivalence `e : F ≃ₗᵢ[ℝ] G` between complete spaces, `‖e ∘ f‖_{W^{k,p}(U)} = ‖f‖_{W^{k,p}(U)}`. -/
+equivalence `e : F ≃ₗᵢ[ℝ] G` onto a complete space `G` (so `F` is complete too),
+`‖e ∘ f‖_{W^{k,p}(U)} = ‖f‖_{W^{k,p}(U)}`. -/
 @[simp]
-theorem eLpNormWkp_linearIsometryEquiv_comp [CompleteSpace F] [CompleteSpace G]
+theorem eLpNormWkp_linearIsometryEquiv_comp [CompleteSpace G]
     (e : F ≃ₗᵢ[ℝ] G) (f : ℂ → F) :
     eLpNormWkp p U k (fun z => e (f z)) = eLpNormWkp p U k f := by
+  have : CompleteSpace F := e.toIsometryEquiv.completeSpace_iff.mpr ‹_›
   refine le_antisymm (eLpNormWkp_linearIsometryEquiv_comp_le e f) ?_
   calc
     _ = eLpNormWkp p U k (fun z => e.symm (e (f z))) := by simp
@@ -388,9 +390,10 @@ theorem eLpNormWkp_apply_le_of_norm_le_one {E : Type*} [NormedAddCommGroup E] [N
 
 /-- On an open set, a partial derivative `z ↦ D z v`, `‖v‖ ≤ 1`, of a weak derivative `D` of `f`
 has `W^{k,p}` norm at most the `W^{k+1,p}` norm of `f`. -/
-theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn [CompleteSpace F] {Ω : Opens ℂ}
+theorem eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn {Ω : Opens ℂ}
     {D : ℂ → ℂ →L[ℝ] F} (hD : HasWeakFDerivOn volume Ω f D) {v : ℂ} (hv : ‖v‖ ≤ 1) :
     eLpNormWkp p Ω k (fun z => D z v) ≤ eLpNormWkp p Ω (k + 1) f :=
+  have := hD.completeSpace
   (eLpNormWkp_apply_le_of_norm_le_one D hv).trans
     (eLpNormWkp_le_eLpNormWkp_succ_of_hasWeakFDerivOn hD)
 
