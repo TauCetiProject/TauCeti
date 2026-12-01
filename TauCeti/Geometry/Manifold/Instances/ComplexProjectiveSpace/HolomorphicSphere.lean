@@ -55,9 +55,11 @@ holomorphic spheres.
 * **Spheres of area one are lines.** A continuous map `u` of the Riemann sphere to `CPⁿ⁺¹` given,
   through `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`, by polynomials of degree at
   most `d` without common zero and with nonzero coefficient vector of `X^d` has area `d`
-  (`TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_polynomial`): the class
-  of a polynomial sphere is `d` times the generator, and the area of a class is its degree. Every
-  holomorphic sphere is polynomial (`TauCeti.RiemannSurface.exists_polynomial_eq_mk`, applied
+  (`TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_polynomial`, stated for
+  `TauCeti.RiemannSurface.polynomialSphere` as
+  `TauCeti.ComplexProjectiveSpace.sphereIntegral_fubiniStudyForm_eq_of_eq_polynomialSphere`): the
+  class of a polynomial sphere is `d` times the generator, and the area of a class is its degree.
+  Every holomorphic sphere is polynomial (`TauCeti.RiemannSurface.exists_polynomial_eq_mk`, applied
   through the biholomorphism `TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization` of the
   two models of projective space), so a holomorphic sphere has area `1` exactly when it is
   a line `[x] ↦ [A x]` of an injective linear map `A : ℂ² → ℂⁿ⁺²`, read through the
@@ -333,6 +335,22 @@ theorem sphereIntegral_fubiniStudyForm_eq_of_polynomial {P : Fin (n + 2) → ℂ
   rw [← hbase _ hv.symm, sphereIntegral_fubiniStudyForm_eq_toAdd_pi2MulEquivInt,
     pi2MulEquivInt_map_riemannSphereSquare_of_polynomial n.add_one_ne_zero hdeg hinf hfin v
       hv.symm, toAdd_ofAdd, Int.cast_natCast]
+
+/-- **The area of a polynomial sphere is its degree.** If a continuous map `u` of the Riemann
+sphere to `CPⁿ⁺¹` is the polynomial sphere `TauCeti.RiemannSurface.polynomialSphere P d hc hP`
+of polynomials `P₀, …, Pₙ₊₁` of degree at most `d`, read through
+`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`, then the Fubini–Study area of the
+class `u_*[S²]` is `d`. -/
+theorem sphereIntegral_fubiniStudyForm_eq_of_eq_polynomialSphere {P : Fin (n + 2) → ℂ[X]}
+    {d : ℕ} {hc : (fun j ↦ (P j).coeff d) ≠ 0} {hP : ∀ z : ℂ, (fun j ↦ (P j).eval z) ≠ 0}
+    (hdeg : ∀ j, (P j).natDegree ≤ d) {u : C(OnePoint ℂ, ComplexProjectiveSpace (n + 1))}
+    (hu : ∀ x, homeomorphProjectivization (n + 1) (u x) =
+      RiemannSurface.polynomialSphere P d hc hP x) :
+    sphereIntegral (fubiniStudyForm (n + 1)).val (u OnePoint.infty)
+      (HomotopyGroup.map u rfl ⟦riemannSphereSquare⟧) = d :=
+  sphereIntegral_fubiniStudyForm_eq_of_polynomial hdeg
+    ⟨hc, by rw [hu, RiemannSurface.polynomialSphere_infty]⟩
+    fun z ↦ ⟨hP z, by rw [hu, RiemannSurface.polynomialSphere_coe]⟩
 
 /-- **Lines have area one.** If a continuous map `u` of the Riemann sphere to `CPⁿ⁺¹` is the line
 `[x] ↦ [A x]` of an injective linear map `A : ℂ² → ℂⁿ⁺²`, read through the identifications
