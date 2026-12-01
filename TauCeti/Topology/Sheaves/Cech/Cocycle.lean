@@ -524,11 +524,21 @@ private lemma coord_mk {n : ℕ} (f : ∀ a : Fin (n + 1) → ι, P.obj (op (∏
   congr($(ModuleCat.piIsoPi_inv_kernel_ι
     (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a).hom f)
 
+/-- The coordinate of a Čech cochain is its product coordinate through `cechXIso`. -/
+private lemma coord_eq_π_cechXIso_hom {n : ℕ} (a : Fin (n + 1) → ι) (x : (K P U).X n) :
+    coord P U a x = Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+      ((CategoryTheory.cechXIso U P n).hom x) := by
+  rw [← ConcreteCategory.comp_apply, CategoryTheory.cechXIso_hom_π, coord]
+  -- Both sides apply the projection `Pi.π _ a`: as a linear map on the left, as a morphism of
+  -- `ModuleCat` on the right.
+  rfl
+
+/-- A Čech cochain is determined by its coordinates. -/
 private lemma ext_coord {n : ℕ} {x y : (K P U).X n} (h : ∀ a, coord P U a x = coord P U a y) :
     x = y :=
-  (Concrete.productEquiv fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))).injective
-    (funext fun a ↦ (Concrete.productEquiv_apply_apply _ x a).trans
-      ((h a).trans (Concrete.productEquiv_apply_apply _ y a).symm))
+  CategoryTheory.cechComplexFunctor_obj_X_ext U P fun a ↦ by
+    rw [← coord_eq_π_cechXIso_hom, ← coord_eq_π_cechXIso_hom]
+    exact h a
 
 /-- The morphism to a categorical product of members from an open contained in each of them. -/
 private def liftHom {n : ℕ} (a : Fin (n + 1) → ι) {W : Opens X} (h : ∀ j, W ≤ U (a j)) :

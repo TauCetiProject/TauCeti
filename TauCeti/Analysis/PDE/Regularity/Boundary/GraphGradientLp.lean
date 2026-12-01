@@ -11,15 +11,18 @@ public import TauCeti.Analysis.PDE.Regularity.Boundary.GradientLp
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.Regularity.Boundary.SmallMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
 /-!
 # The `W^{1,p}` estimate and regularity up to a differentiable graph
@@ -47,7 +50,10 @@ partition of unity can assemble into a global `W^{1,p}` estimate on a domain wit
 Only the oscillation of `Dγ` on `s` enters, not a modulus of continuity of `Dγ`, so beyond this
 continuity no Hölder or Dini condition on the boundary is needed. It is the curved
 counterpart of the flat-boundary estimate
-`TauCeti.PDE.exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero`.
+`TauCeti.PDE.exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero`. The same estimate
+holds for coefficients of small mean oscillation on the parts in `Ω` of the balls centred in
+`closure Ω`, with frozen matrices that may change from ball to ball, neither continuity nor symmetry
+of `a` being assumed (`TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_graph`).
 
 For local solutions near a curved boundary portion the integrability of the gradient is a
 conclusion rather than an assumption
@@ -88,7 +94,11 @@ of Jacobian determinant one (`TauCeti.det_fderiv_shearAlong`), so `Φ` preserves
 is close to the constant matrix `A' = DΨ(x₀) A DΨ(x₀)ᵀ`, which is uniformly elliptic with constants
 depending on `λ, Λ, K`, so the flat estimate bounds `‖∇v‖_{Lᵖ}` by `‖G'‖_{Lᵖ(H)}`. Since `Φ`
 preserves volume and `DΦ`, `DΨ` are bounded by `1 + K`, the norms of `∇u` and `∇v`, and of `G` and
-`G'`, agree up to factors `1 + K`.
+`G'`, agree up to factors `1 + K`. For coefficients of small mean oscillation, `a'` is replaced off
+`Φ⁻¹(s)`, where `∇v` vanishes, by `a ∘ Φ` transformed with `DΨ` frozen at `x₀`. On a half-ball
+`B(c, r) ∩ H` this deviates in mean from `DΨ(x₀) A DΨ(x₀)ᵀ`, for the matrix `A` frozen on
+`B(Φ c, (1 + K) r) ∩ Ω`, by a multiple of the tolerance: `Φ` maps the half-ball into that set and
+preserves volume, and the half-ball has at least half the measure of the ball.
 
 For the local estimate the shear carries `Ω ∩ B(x₀, ρ)` to an open set `U'` that agrees with `H`
 inside the ball of radius `2R`, `R = ρ / (4 (1 + K))`, about the point `Ψ x₀` of the hyperplane,
@@ -192,6 +202,77 @@ private theorem uniformlyEllipticOn_pullbackPrincipal_shearAlong_const (hν : �
           ContinuousLinearMap.le_of_opNorm_le _
             (norm_fderiv_shearAlong_neg_le hν.le (hγ _) (hK _)) _
 
+/-- **Flattened constant coefficients.** Let `Φ = shearAlong γ ν` and `Ψ = shearAlong (-γ) ν`,
+with `‖Dγ‖ ≤ K`. The constant coefficients `B` and `A`, transformed by `Φ` at the points `y` and
+`z`, have bilinear forms `B (DΨ(Φ y)ᵀ ·, DΨ(Φ y)ᵀ ·)` and `A (DΨ(Φ z)ᵀ ·, DΨ(Φ z)ᵀ ·)`, which differ
+in operator norm by at most `(1 + K)² ‖B - A‖ + 2 M (1 + K) ‖Dγ(Φ y) - Dγ(Φ z)‖`, where `M` bounds
+the form of `A`. -/
+private theorem norm_matrixBilinearForm_pullbackPrincipal_const_sub_le (hν : ‖ν‖ = 1)
+    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {A B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {M : ℝ}
+    (hA : ‖matrixBilinearForm A‖ ≤ M) (y z : E) :
+    ‖matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => B) y) -
+        matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => A) z)‖ ≤
+      (1 + K) ^ 2 * ‖matrixBilinearForm B - matrixBilinearForm A‖ +
+        2 * M * (1 + K) * ‖fderiv ℝ γ (shearAlong γ ν y) - fderiv ℝ γ (shearAlong γ ν z)‖ := by
+  set T := fderiv ℝ (shearAlong (-γ) ν) (shearAlong γ ν y)
+  set T₀ := fderiv ℝ (shearAlong (-γ) ν) (shearAlong γ ν z)
+  set d := ‖fderiv ℝ γ (shearAlong γ ν y) - fderiv ℝ γ (shearAlong γ ν z)‖
+  rw [matrixBilinearForm_pullbackPrincipal_eq_bilinearComp (fun _ => B)
+      (fderiv_shearAlong_neg_comp_fderiv hγν (hγ y) (hγ _)),
+    matrixBilinearForm_pullbackPrincipal_eq_bilinearComp (fun _ => A)
+      (fderiv_shearAlong_neg_comp_fderiv hγν (hγ z) (hγ _)),
+    abs_det_fderiv_shearAlong hγ hγν, abs_det_fderiv_shearAlong hγ hγν, one_smul, one_smul]
+  -- `T - T₀ = (Dγ(Φ z) - Dγ(Φ y)) ν`, of norm `d`.
+  have hdiff : T - T₀ =
+      (fderiv ℝ γ (shearAlong γ ν z) - fderiv ℝ γ (shearAlong γ ν y)).smulRight ν := by
+    ext w
+    simp only [T, T₀, fderiv_shearAlong (hγ.neg _), fderiv_neg, add_sub_add_left_eq_sub, sub_apply,
+      ContinuousLinearMap.smulRight_apply, neg_apply, neg_smul, sub_neg_eq_add, PiLp.add_apply,
+      PiLp.neg_apply, PiLp.smul_apply, smul_eq_mul, sub_smul, PiLp.sub_apply]
+    abel
+  have hTT : ‖T.adjoint - T₀.adjoint‖ ≤ d := by
+    rw [← map_sub, LinearIsometryEquiv.norm_map, hdiff, ContinuousLinearMap.norm_smulRight_apply,
+      hν, mul_one, norm_sub_rev]
+  have hT (w : E) : ‖(fderiv ℝ (shearAlong (-γ) ν) w).adjoint‖ ≤ 1 + K :=
+    (LinearIsometryEquiv.norm_map _ _).trans_le (norm_fderiv_shearAlong_neg_le hν.le (hγ _) (hK _))
+  have hM : 0 ≤ M := (norm_nonneg (matrixBilinearForm A)).trans hA
+  -- Split the difference into three terms, each bounded by
+  -- `ContinuousLinearMap.norm_bilinearComp_le`.
+  set B₁ := matrixBilinearForm B
+  set B₀ := matrixBilinearForm A
+  have hsplit : B₁.bilinearComp T.adjoint T.adjoint - B₀.bilinearComp T₀.adjoint T₀.adjoint =
+      (B₁ - B₀).bilinearComp T.adjoint T.adjoint +
+        B₀.bilinearComp (T.adjoint - T₀.adjoint) T.adjoint +
+        B₀.bilinearComp T₀.adjoint (T.adjoint - T₀.adjoint) := by
+    ext ξ η
+    simp [map_sub]
+  rw [hsplit]
+  refine le_trans (@norm_add₃_le (E →L[ℝ] E →L[ℝ] ℝ) _ _ _ _) (le_trans
+    (add_le_add_three (ContinuousLinearMap.norm_bilinearComp_le _ _ _)
+      (ContinuousLinearMap.norm_bilinearComp_le _ _ _)
+      (ContinuousLinearMap.norm_bilinearComp_le _ _ _)) ?_)
+  calc _ ≤ ‖B₁ - B₀‖ * (1 + K) * (1 + K) + M * d * (1 + K) + M * (1 + K) * d := by
+        gcongr <;> exact hT _
+    _ = (1 + K) ^ 2 * ‖B₁ - B₀‖ + 2 * M * (1 + K) * d := by ring
+
+/-- **Flattened constant coefficients are bounded.** For the shear `Φ = shearAlong γ ν` with
+`‖Dγ‖ ≤ K`, the constant coefficient `B` transformed by `Φ` at any point has a bilinear form of
+norm at most `(1 + K)² ‖B‖`. -/
+private theorem norm_matrixBilinearForm_pullbackPrincipal_const_le (hν : ‖ν‖ = 1)
+    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) (B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (y : E) :
+    ‖matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => B) y)‖ ≤
+      (1 + K) ^ 2 * ‖matrixBilinearForm B‖ := by
+  have hT : ‖(fderiv ℝ (shearAlong (-γ) ν) (shearAlong γ ν y)).adjoint‖ ≤ 1 + K :=
+    (LinearIsometryEquiv.norm_map _ _).trans_le (norm_fderiv_shearAlong_neg_le hν.le (hγ _) (hK _))
+  rw [matrixBilinearForm_pullbackPrincipal_eq_bilinearComp (fun _ => B)
+      (fderiv_shearAlong_neg_comp_fderiv hγν (hγ y) (hγ _)), abs_det_fderiv_shearAlong hγ hγν,
+    one_smul]
+  refine (ContinuousLinearMap.norm_bilinearComp_le _ _ _).trans ?_
+  calc _ ≤ ‖matrixBilinearForm B‖ * (1 + K) * (1 + K) := by gcongr
+    _ = (1 + K) ^ 2 * ‖matrixBilinearForm B‖ := by ring
+
 /-- **The flattened coefficient is close to the flattened constant.** Let `Φ = shearAlong γ ν`
 and `Ψ = shearAlong (-γ) ν`. If at the point `Φ y` the coefficient `a` is within `δ` of the
 constant `A`, whose bilinear form has norm at most `M`, and `Dγ` is within `δ` of `Dγ(x₀)`, then
@@ -207,48 +288,16 @@ private theorem norm_matrixBilinearForm_pullbackPrincipal_sub_le (hν : ‖ν‖
     ‖matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) a y) -
         matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => A)
           (shearAlong (-γ) ν x₀))‖ ≤ δ * ((1 + K) ^ 2 + 2 * M * (1 + K)) := by
-  set T := fderiv ℝ (shearAlong (-γ) ν) (shearAlong γ ν y)
-  set T₀ := fderiv ℝ (shearAlong (-γ) ν) x₀
-  have hT₀ : fderiv ℝ (shearAlong (-γ) ν) (shearAlong γ ν (shearAlong (-γ) ν x₀)) = T₀ := by
-    rw [shearAlong_shearAlong_neg hγν]
-  rw [matrixBilinearForm_pullbackPrincipal_eq_bilinearComp a
-      (fderiv_shearAlong_neg_comp_fderiv hγν (hγ y) (hγ _)),
-    matrixBilinearForm_pullbackPrincipal_eq_bilinearComp (fun _ => A)
-      (fderiv_shearAlong_neg_comp_fderiv hγν (hγ (shearAlong (-γ) ν x₀)) (hγ _)), hT₀,
-    abs_det_fderiv_shearAlong hγ hγν, abs_det_fderiv_shearAlong hγ hγν, one_smul, one_smul]
-  -- `T - T₀ = (Dγ(x₀) - Dγ(Φ y)) ν`, of norm at most `δ`.
-  have hdiff : T - T₀ = (fderiv ℝ γ x₀ - fderiv ℝ γ (shearAlong γ ν y)).smulRight ν := by
-    ext w
-    simp only [T, T₀, fderiv_shearAlong (hγ.neg _), fderiv_neg, add_sub_add_left_eq_sub, sub_apply,
-      ContinuousLinearMap.smulRight_apply, neg_apply, neg_smul, sub_neg_eq_add, PiLp.add_apply,
-      PiLp.neg_apply, PiLp.smul_apply, smul_eq_mul, sub_smul, PiLp.sub_apply]
-    abel
-  have hTT : ‖T.adjoint - T₀.adjoint‖ ≤ δ := by
-    rw [← map_sub, LinearIsometryEquiv.norm_map, hdiff, ContinuousLinearMap.norm_smulRight_apply,
-      hν, mul_one, norm_sub_rev]
-    exact hγx₀
-  have hT (z : E) : ‖(fderiv ℝ (shearAlong (-γ) ν) z).adjoint‖ ≤ 1 + K :=
-    (LinearIsometryEquiv.norm_map _ _).trans_le (norm_fderiv_shearAlong_neg_le hν.le (hγ _) (hK _))
-  have hδ : 0 ≤ δ :=
-    (norm_nonneg (matrixBilinearForm (a (shearAlong γ ν y)) - matrixBilinearForm A)).trans ha
   have hM : 0 ≤ M := (norm_nonneg (matrixBilinearForm A)).trans hA
-  -- Split the difference into three terms, each bounded by
-  -- `ContinuousLinearMap.norm_bilinearComp_le`.
-  set B := matrixBilinearForm (a (shearAlong γ ν y))
-  set B₀ := matrixBilinearForm A
-  have hsplit : B.bilinearComp T.adjoint T.adjoint - B₀.bilinearComp T₀.adjoint T₀.adjoint =
-      (B - B₀).bilinearComp T.adjoint T.adjoint +
-        B₀.bilinearComp (T.adjoint - T₀.adjoint) T.adjoint +
-        B₀.bilinearComp T₀.adjoint (T.adjoint - T₀.adjoint) := by
-    ext ξ η
-    simp [map_sub]
-  rw [hsplit]
-  refine le_trans (@norm_add₃_le (E →L[ℝ] E →L[ℝ] ℝ) _ _ _ _) (le_trans
-    (add_le_add_three (ContinuousLinearMap.norm_bilinearComp_le _ _ _)
-      (ContinuousLinearMap.norm_bilinearComp_le _ _ _)
-      (ContinuousLinearMap.norm_bilinearComp_le _ _ _)) ?_)
-  calc _ ≤ δ * (1 + K) * (1 + K) + M * δ * (1 + K) + M * (1 + K) * δ := by
-        gcongr <;> exact hT _
+  -- At `y` the transformed coefficient only sees the value `a (Φ y)`.
+  have hpp : pullbackPrincipal (shearAlong γ ν) a y =
+      pullbackPrincipal (shearAlong γ ν) (fun _ => a (shearAlong γ ν y)) y := by
+    simp only [pullbackPrincipal_apply]
+  have h := norm_matrixBilinearForm_pullbackPrincipal_const_sub_le hν hγ hγν hK
+    (B := a (shearAlong γ ν y)) hA y (shearAlong (-γ) ν x₀)
+  rw [shearAlong_shearAlong_neg hγν, ← hpp] at h
+  refine h.trans ?_
+  calc _ ≤ (1 + K) ^ 2 * δ + 2 * M * (1 + K) * δ := by gcongr
     _ = δ * ((1 + K) ^ 2 + 2 * M * (1 + K)) := by ring
 
 /-- **The flattened function.** For the shear `Φ = shearAlong γ ν` and open sets `U` and
@@ -432,6 +481,302 @@ private theorem memLp_pullbackDrift_shearAlong_and_eLpNorm_le (hν : ‖ν‖ = 
     abs_det_fderiv_shearAlong hγ hγν y, one_smul, Function.comp_apply]
   exact ContinuousLinearMap.le_of_opNorm_le _ (norm_fderiv_shearAlong_neg_le hν.le (hγ _) (hK _)) _
 
+open Metric in
+/-- **Half-ball integrals through the shear.** If the shear `Φ = shearAlong γ ν`, `‖Dγ‖ ≤ K`,
+carries `H = Φ⁻¹(Ω)` to `Ω` and `f ≥ 0` is integrable on `B(Φ c, (1 + K) r) ∩ Ω`, then `f ∘ Φ` is
+integrable on `B(c, r) ∩ H` with `∫_{B(c, r) ∩ H} f ∘ Φ ≤ ∫_{B(Φ c, (1 + K) r) ∩ Ω} f`. -/
+private theorem integrableOn_comp_shearAlong_and_setIntegral_le (hν : ‖ν‖ = 1)
+    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hpre : shearAlong γ ν ⁻¹' Ω = H)
+    (hΩ : MeasurableSet Ω) (c : E) (r : ℝ) {f : E → ℝ} (hf0 : ∀ x, 0 ≤ f x)
+    (hfi : IntegrableOn f (ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω)) :
+    IntegrableOn (fun y => f (shearAlong γ ν y)) (ball c r ∩ H) ∧
+      ∫ y in ball c r ∩ H, f (shearAlong γ ν y) ≤
+        ∫ x in ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω, f x := by
+  set S' := ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω
+  have hLip : LipschitzWith K γ :=
+    lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγ x).hasFDerivAt) hK
+  -- The shear carries `B(c, r) ∩ H` into `S'`.
+  have hmaps : ball c r ∩ H ⊆ shearAlong γ ν ⁻¹' S' := fun y hy =>
+    ⟨dist_shearAlong_lt hν.le hLip hy.1, (Set.ext_iff.1 hpre y).2 hy.2⟩
+  have hmp : MeasurePreserving (shearAlong γ ν) (volume.restrict (shearAlong γ ν ⁻¹' S'))
+      (volume.restrict S') :=
+    (measurePreserving_shearAlong volume hγ.continuous.measurable hγν).restrict_preimage
+      (measurableSet_ball.inter hΩ)
+  have hfΦ : IntegrableOn (fun y => f (shearAlong γ ν y)) (shearAlong γ ν ⁻¹' S') :=
+    hmp.integrable_comp_of_integrable hfi
+  refine ⟨hfΦ.mono_set hmaps, ?_⟩
+  calc ∫ y in ball c r ∩ H, f (shearAlong γ ν y)
+        ≤ ∫ y in shearAlong γ ν ⁻¹' S', f (shearAlong γ ν y) :=
+        setIntegral_mono_set hfΦ (Filter.Eventually.of_forall fun _ => hf0 _)
+          (Filter.Eventually.of_forall hmaps)
+    _ = ∫ x in S', f x := by
+        have h := integral_map hmp.measurable.aemeasurable (f := f)
+          (by rw [hmp.map_eq]; exact hfi.aestronglyMeasurable)
+        rw [hmp.map_eq] at h
+        exact h.symm
+
+open Metric in
+/-- **Half-ball averages through the shear.** Let the shear `Φ = shearAlong γ ν`, with
+`‖Dγ‖ ≤ K`, carry the half-space `H = {0 < ⟪y, ν⟫}` onto `Ω`, and let `B(c, r)` be a ball centred
+in the closed half-space. Let `f ≥ 0` be integrable on `B(Φ c, (1 + K) r) ∩ Ω`, and let
+`0 ≤ g y ≤ α f (Φ y) + κ` on `B(c, r) ∩ H`, with `α ≥ 0`. Then
+`⨍_{B(c, r) ∩ H} g ≤ 2 α (1 + K)^(n+1) ⨍_{B(Φ c, (1 + K) r) ∩ Ω} f + κ`, since the half-ball
+`B(c, r) ∩ H` has at least half the measure of `B(c, r)`. -/
+private theorem setAverage_le_of_le_mul_comp_shearAlong_add (hν : ‖ν‖ = 1)
+    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hH : H = {y | 0 < ⟪y, ν⟫_ℝ})
+    (hpre : shearAlong γ ν ⁻¹' Ω = H) (hΩ : MeasurableSet Ω) {c : E} {r : ℝ}
+    (hc : 0 ≤ ⟪c, ν⟫_ℝ) (hr : 0 < r) {f g : E → ℝ} (hf0 : ∀ x, 0 ≤ f x)
+    (hfi : IntegrableOn f (ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω))
+    (hg0 : ∀ y ∈ ball c r ∩ H, 0 ≤ g y) {α κ : ℝ} (hα : 0 ≤ α)
+    (hgf : ∀ y ∈ ball c r ∩ H, g y ≤ α * f (shearAlong γ ν y) + κ) :
+    ⨍ y in ball c r ∩ H, g y ≤
+      2 * α * (1 + K) ^ (n + 1) * (⨍ x in ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω, f x) + κ := by
+  set S := ball c r ∩ H
+  set S' := ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω
+  have hS : MeasurableSet S := measurableSet_ball.inter
+    (hpre ▸ hΩ.preimage (differentiable_shearAlong hγ).continuous.measurable)
+  have hSfin : volume S < ∞ := (measure_mono inter_subset_left).trans_lt measure_ball_lt_top
+  have hS'fin : volume S' < ∞ := (measure_mono inter_subset_left).trans_lt measure_ball_lt_top
+  obtain ⟨hfS, hint⟩ :=
+    integrableOn_comp_shearAlong_and_setIntegral_le hν hγ hγν hK hpre hΩ c r hf0 hfi
+  -- `∫_S g ≤ α ∫_{S'} f + κ |S|`.
+  have hconst : IntegrableOn (fun _ => κ) S := integrableOn_const hSfin.ne
+  have hgS : ∫ y in S, g y ≤ α * (∫ x in S', f x) + κ * volume.real S := by
+    calc ∫ y in S, g y ≤ ∫ y in S, (α * f (shearAlong γ ν y) + κ) :=
+          integral_mono_of_nonneg ((ae_restrict_iff' hS).2 (Filter.Eventually.of_forall hg0))
+            ((hfS.const_mul α).add hconst)
+            ((ae_restrict_iff' hS).2 (Filter.Eventually.of_forall hgf))
+      _ = α * (∫ y in S, f (shearAlong γ ν y)) + κ * volume.real S := by
+          rw [integral_add (hfS.const_mul α) hconst, integral_const_mul, setIntegral_const,
+            smul_eq_mul, mul_comm (volume.real S)]
+      _ ≤ α * (∫ x in S', f x) + κ * volume.real S := by gcongr
+  -- The measures: `|B(c, r)| ≤ 2 |S|` and `|S'| ≤ (1 + K)^(n+1) |B(c, r)|`.
+  have hν0 : ν ≠ 0 := fun h => by simp [h] at hν
+  have hball : 0 < volume.real (ball c r) :=
+    ENNReal.toReal_pos (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne
+  have hhalf : volume.real (ball c r) ≤ 2 * volume.real S := by
+    have hsub : {y | ⟪c, ν⟫_ℝ < ⟪y, ν⟫_ℝ} ∩ ball c r ⊆ S := fun y hy =>
+      ⟨hy.2, by rw [hH]; exact hc.trans_lt hy.1⟩
+    have h := measureReal_mono hsub hSfin.ne
+    rw [volume.addHaar_real_setOf_lt_inner_inter_ball hν0 rfl] at h
+    linarith
+  have hS'le : volume.real S' ≤ (1 + K) ^ (n + 1) * volume.real (ball c r) := by
+    refine (measureReal_mono inter_subset_left measure_ball_lt_top.ne).trans_eq ?_
+    rw [volume.addHaar_real_ball_of_pos _ (by positivity), volume.addHaar_real_ball_of_pos c hr,
+      mul_pow, mul_assoc, finrank_euclideanSpace_fin]
+  have hSpos : 0 < volume.real S := by linarith
+  -- Combine.
+  have havg : 0 ≤ ⨍ x in S', f x := average_nonneg fun x => hf0 x
+  have hS'eq : ∫ x in S', f x = volume.real S' * ⨍ x in S', f x := by
+    rw [← smul_eq_mul, measure_smul_setAverage f hS'fin.ne]
+  rw [setAverage_eq volume g S, smul_eq_mul, inv_mul_le_iff₀ hSpos]
+  calc ∫ y in S, g y ≤ α * (volume.real S' * ⨍ x in S', f x) + κ * volume.real S := hS'eq ▸ hgS
+    _ ≤ α * ((1 + K) ^ (n + 1) * (2 * volume.real S) * ⨍ x in S', f x) + κ * volume.real S := by
+        gcongr
+        exact hS'le.trans (by gcongr)
+    _ = volume.real S * (2 * α * (1 + K) ^ (n + 1) * (⨍ x in S', f x) + κ) := by ring
+
+/-- **Transfer through the flattening shear.** Let `Φ = shearAlong γ ν` carry `H = {0 < ⟪y, ν⟫}`
+onto `Ω = {γ x < ⟪x, ν⟫}`, and let `b` agree on `Φ⁻¹(s)` with the transformed coefficient `a'`.
+If the flat estimate `‖∇v‖_{Lᵖ} ≤ C ‖G'‖_{Lᵖ(H)}` holds for the solutions `v` of
+`-∂ᵢ(bⁱʲ ∂ⱼv) = -div G'` in `H` as in the theorems below, then `‖∇u‖_{Lᵖ} ≤ (1 + K)² C ‖G‖_{Lᵖ(Ω)}`
+holds for those `u` of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in `Ω`, since `u ∘ Φ` is such a `v`. -/
+private theorem eLpNorm_gradient_le_of_shearAlong (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Opens E}
+    (hΩ : ∀ x, x ∈ Ω ↔ γ x < ⟪x, ν⟫_ℝ) (hH : ∀ y, y ∈ H ↔ 0 < ⟪y, ν⟫_ℝ)
+    {a b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {s : Set E}
+    (hb : EqOn b (pullbackPrincipal (shearAlong γ ν) a) (shearAlong γ ν ⁻¹' s)) {p : ℝ≥0∞}
+    {C : ℝ≥0}
+    (hflat : ∀ (v : W1p volume (⊤ : Opens E) 2) (G' : E → E),
+      (∀ᵐ y, y ∉ H → W1p.value v y = 0) →
+      (∀ᵐ y, y ∉ shearAlong γ ν ⁻¹' s → W1p.gradient v y = 0) →
+      (∀ w : W1p0 volume H 2,
+        energyFormH1 b 0 0 (W1p.restrictL (le_top : H ≤ ⊤) v) (w : W1p volume H 2) =
+          ∫ y in H, ⟪G' y, W1p.gradient (w : W1p volume H 2) y⟫_ℝ) →
+      MemLp (W1p.gradient v : E → E) p volume → MemLp G' p (volume.restrict H) →
+      eLpNorm (W1p.gradient v : E → E) p volume ≤ C * eLpNorm G' p (volume.restrict H))
+    {u : W1p volume (⊤ : Opens E) 2} {G : E → E} (hu0 : ∀ᵐ x, x ∉ Ω → W1p.value u x = 0)
+    (hus : ∀ᵐ x, x ∉ s → W1p.gradient u x = 0)
+    (hu : ∀ v : W1p0 volume Ω 2,
+      energyFormH1 a 0 0 (W1p.restrictL (le_top : Ω ≤ ⊤) u) (v : W1p volume Ω 2) =
+        ∫ x in Ω, ⟪G x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ)
+    (hgp : MemLp (W1p.gradient u : E → E) p volume) (hGp : MemLp G p (volume.restrict Ω)) :
+    eLpNorm (W1p.gradient u : E → E) p volume ≤
+      ((1 + K) ^ 2 * C : ℝ≥0) * eLpNorm G p (volume.restrict Ω) := by
+  have hΩ' : (Ω : Set E) = {x | γ x < ⟪x, ν⟫_ℝ} := Set.ext hΩ
+  have hH' : (H : Set E) = {y | 0 < ⟪y, ν⟫_ℝ} := Set.ext hH
+  have hpre : shearAlong γ ν ⁻¹' (Ω : Set E) = H := by
+    rw [hΩ', hH']
+    exact preimage_shearAlong_setOf_lt_inner hν hγν
+  have hmp := measurePreserving_shearAlong (ν := ν) volume hγ.continuous.measurable hγν
+  have hmpH : MeasurePreserving (shearAlong γ ν) (volume.restrict H) (volume.restrict Ω) := by
+    rw [hΩ', hH']
+    exact measurePreserving_shearAlong_restrict volume hν hγ.continuous.measurable hγν
+  -- The flattened function `v = u ∘ Φ` and the hypotheses of the flat estimate for it.
+  obtain ⟨v, hv_val, hv_grad, -, -⟩ :=
+    exists_compL_shearAlong (U := ⊤) (U' := ⊤) hν hγ hγν hK (by simp) u
+  simp only [Opens.coe_top, Measure.restrict_univ] at hv_val hv_grad
+  have hv0 : ∀ᵐ y, y ∉ H → W1p.value v y = 0 := by
+    filter_upwards [hv_val, hmp.quasiMeasurePreserving.ae hu0] with y h1 h2 hy
+    exact h1.trans (h2 fun h => hy (by rw [← SetLike.mem_coe, ← hpre]; exact h))
+  have hvs : ∀ᵐ y, y ∉ shearAlong γ ν ⁻¹' s → W1p.gradient v y = 0 := by
+    filter_upwards [hv_grad, hmp.quasiMeasurePreserving.ae hus] with y h1 h2 hy
+    rw [h1, h2 hy, map_zero]
+  obtain ⟨hvp, hgv⟩ := memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong hν hγ hγν hK
+    (by simpa using Lp.aestronglyMeasurable (W1p.gradient v)) hv_grad hgp
+  obtain ⟨hG'p, hG'⟩ := memLp_pullbackDrift_shearAlong_and_eLpNorm_le hν hγ hγν hK hpre hmpH hGp
+  -- `v` solves the flattened equation with `b`, which agrees with the transformed coefficient
+  -- where `∇v` does not vanish.
+  have hvb (w : W1p0 volume H 2) :
+      energyFormH1 b 0 0 (W1p.restrictL (le_top : H ≤ ⊤) v) (w : W1p volume H 2) =
+        ∫ y in H, ⟪pullbackDrift (shearAlong γ ν) G y, W1p.gradient (w : W1p volume H 2) y⟫_ℝ := by
+    rw [← energyFormH1_pullbackPrincipal_shearAlong_eq hν hγ hγν hK hpre hmpH hv_val hu w]
+    refine energyFormH1_eq_of_eqOn_of_ae_gradient_eq_zero (s := shearAlong γ ν ⁻¹' s) hb 0 0 ?_ _
+    filter_upwards [W1p.gradient_restrictL_ae (le_top : H ≤ ⊤) v,
+      ae_restrict_of_ae (μ := volume) (s := (H : Set E)) hvs] with y h1 h2 hy
+    rw [h1]
+    exact h2 hy
+  -- Back to `Ω`: the norms of `∇u` and `G` are those of `∇v` and `G'` up to factors `1 + K`.
+  calc eLpNorm (W1p.gradient u : E → E) p volume ≤
+        ENNReal.ofReal (1 + K) * eLpNorm (W1p.gradient v : E → E) p volume := hgv
+    _ ≤ ENNReal.ofReal (1 + K) * (C * (ENNReal.ofReal (1 + K) * eLpNorm G p (volume.restrict Ω))) :=
+        mul_le_mul_right ((hflat v _ hv0 hvs hvb hvp hG'p).trans (mul_le_mul_right hG' _)) _
+    _ = ((1 + K) ^ 2 * C : ℝ≥0) * eLpNorm G p (volume.restrict Ω) := by
+        rw [ENNReal.ofReal_add zero_le_one K.coe_nonneg, ENNReal.ofReal_one,
+          ENNReal.ofReal_coe_nnreal]
+        push_cast
+        ring
+
+/-- **The frozen flattened coefficient.** Let `b` be the transformed coefficient `a'` on
+`Φ⁻¹(s)`, and `a ∘ Φ` transformed with the derivative of the chart frozen at `x₀` elsewhere. If
+`Dγ` is within `ε` of `Dγ(x₀)` on `s`, then `b` is measurable and bounded on `H`, and within
+`(1 + K)² ‖a ∘ Φ - A‖ + 2 M (1 + K) ε` of every constant `A`, `‖A‖ ≤ M`, transformed at `Ψ x₀`. -/
+private theorem exists_eqOn_pullbackPrincipal_and_norm_sub_le (hν : ‖ν‖ = 1)
+    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Opens E} (hpre : shearAlong γ ν ⁻¹' (Ω : Set E) = H)
+    (hmpH : MeasurePreserving (shearAlong γ ν) (volume.restrict H) (volume.restrict Ω))
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ha : AEStronglyMeasurable a (volume.restrict Ω))
+    {Lam : ℝ} (hbd : ∀ x ∈ Ω, ‖matrixBilinearForm (a x)‖ ≤ Lam) {s : Set E} (hs : MeasurableSet s)
+    {x₀ : E} {ε : ℝ} (hε : 0 ≤ ε) (hγs : ∀ x ∈ s, ‖fderiv ℝ γ x - fderiv ℝ γ x₀‖ ≤ ε) :
+    ∃ b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+      EqOn b (pullbackPrincipal (shearAlong γ ν) a) (shearAlong γ ν ⁻¹' s) ∧
+      AEStronglyMeasurable b (volume.restrict H) ∧
+      (∀ y ∈ H, ‖matrixBilinearForm (b y)‖ ≤
+        (1 + K) ^ Fintype.card (Fin (n + 1)) * (1 + K) ^ 2 * Lam) ∧
+      ∀ {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {M : ℝ}, ‖matrixBilinearForm A‖ ≤ M → ∀ y,
+        ‖matrixBilinearForm (b y) - matrixBilinearForm
+            (pullbackPrincipal (shearAlong γ ν) (fun _ => A) (shearAlong (-γ) ν x₀))‖ ≤
+          (1 + K) ^ 2 * ‖matrixBilinearForm (a (shearAlong γ ν y)) - matrixBilinearForm A‖ +
+            2 * M * (1 + K) * ε := by
+  classical
+  set z₀ := shearAlong (-γ) ν x₀
+  have hz₀ : shearAlong γ ν z₀ = x₀ := shearAlong_shearAlong_neg hγν x₀
+  set b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := (shearAlong γ ν ⁻¹' s).piecewise
+    (pullbackPrincipal (shearAlong γ ν) a)
+    (fun y => pullbackPrincipal (shearAlong γ ν) (fun _ => a (shearAlong γ ν y)) z₀) with hbdef
+  -- Each `b y` is `a (Φ y)` transformed at a point `w` with `Dγ(Φ w)` within `ε` of `Dγ(x₀)`.
+  have hbform (y : E) : ∃ w, b y = pullbackPrincipal (shearAlong γ ν)
+      (fun _ => a (shearAlong γ ν y)) w ∧
+        ‖fderiv ℝ γ (shearAlong γ ν w) - fderiv ℝ γ x₀‖ ≤ ε := by
+    by_cases hy : y ∈ shearAlong γ ν ⁻¹' s
+    · refine ⟨y, ?_, hγs _ hy⟩
+      rw [hbdef, piecewise_eq_of_mem _ _ _ hy]
+      simp only [pullbackPrincipal_apply]
+    · refine ⟨z₀, by rw [hbdef, piecewise_eq_of_notMem _ _ _ hy], ?_⟩
+      rwa [hz₀, sub_self, norm_zero]
+  have hcont : Continuous fun B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ =>
+      pullbackPrincipal (shearAlong γ ν) (fun _ => B) z₀ := by
+    simp only [pullbackPrincipal_apply]
+    fun_prop
+  refine ⟨b, fun y hy => by rw [hbdef, piecewise_eq_of_mem _ _ _ hy],
+    (aestronglyMeasurable_pullbackPrincipal_shearAlong hγ hγν hmpH ha).restrict.piecewise
+      (hs.preimage (differentiable_shearAlong hγ).continuous.measurable).nullMeasurableSet
+      (hcont.comp_aestronglyMeasurable (ha.comp_measurePreserving hmpH)).restrict,
+    fun y hy => ?_, fun {A M} hA y => ?_⟩
+  · -- The bound: `‖b y‖ ≤ (1 + K)² ‖a (Φ y)‖`, with `Φ y ∈ Ω`.
+    have hyΩ : shearAlong γ ν y ∈ Ω := (Set.ext_iff.1 hpre y).2 hy
+    have hL : 0 ≤ Lam :=
+      (norm_nonneg (matrixBilinearForm (a (shearAlong γ ν y)))).trans (hbd _ hyΩ)
+    obtain ⟨w, hw, -⟩ := hbform y
+    rw [hw]
+    calc _ ≤ (1 + K) ^ 2 * ‖matrixBilinearForm (a (shearAlong γ ν y))‖ :=
+          norm_matrixBilinearForm_pullbackPrincipal_const_le hν hγ hγν hK _ w
+      _ ≤ (1 + K) ^ 2 * Lam := by gcongr; exact hbd _ hyΩ
+      _ ≤ (1 + K) ^ Fintype.card (Fin (n + 1)) * (1 + K) ^ 2 * Lam := by
+        rw [mul_assoc]
+        exact le_mul_of_one_le_left (by positivity)
+          (one_le_pow₀ (le_add_of_nonneg_right K.coe_nonneg))
+  · -- The comparison with the transformed constant.
+    have hM : 0 ≤ M := (norm_nonneg (matrixBilinearForm A)).trans hA
+    obtain ⟨w, hw, hwε⟩ := hbform y
+    rw [hw]
+    refine (norm_matrixBilinearForm_pullbackPrincipal_const_sub_le hν hγ hγν hK hA w z₀).trans ?_
+    rw [hz₀]
+    gcongr
+
+open Metric in
+/-- **Small mean oscillation after flattening.** If `a` has mean oscillation at most `δ` on the
+parts in `Ω` of the balls centred in `{γ ≤ ⟪·, ν⟫}`, and `b` is within
+`(1 + K)² ‖a ∘ Φ - A‖ + 2 M (1 + K) ε` of every constant `A` with `‖A‖ ≤ M` transformed at `z₀`,
+then `b` has mean deviation at most `2 (1 + K)^(n+3) δ + 2 |Λ| (1 + K) ε` on every half-ball
+`B(c, r) ∩ H` centred in the closed half-space from a transformed uniformly elliptic matrix. -/
+private theorem exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong (hν : ‖ν‖ = 1)
+    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hH : H = {y | 0 < ⟪y, ν⟫_ℝ})
+    (hpre : shearAlong γ ν ⁻¹' Ω = H) (hΩ : MeasurableSet Ω)
+    {a b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ha : AEStronglyMeasurable a (volume.restrict Ω)) {lam Lam : ℝ}
+    (hbd : ∀ x ∈ Ω, ‖matrixBilinearForm (a x)‖ ≤ Lam) {z₀ : E} {ε δ : ℝ}
+    (hbA : ∀ {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {M : ℝ}, ‖matrixBilinearForm A‖ ≤ M →
+      ∀ y, ‖matrixBilinearForm (b y) -
+          matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => A) z₀)‖ ≤
+        (1 + K) ^ 2 * ‖matrixBilinearForm (a (shearAlong γ ν y)) - matrixBilinearForm A‖ +
+          2 * M * (1 + K) * ε)
+    (hosc : ∀ (c : E) (r : ℝ), γ c ≤ ⟪c, ν⟫_ℝ → 0 < r →
+      ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+          ⨍ x in ball c r ∩ Ω, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ)
+    {c : E} {r : ℝ} (hc : 0 ≤ ⟪c, ν⟫_ℝ) (hr : 0 < r) :
+    ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+      UniformlyEllipticOn (ball c r) (fun _ => A') (1 * lam / (1 + K) ^ 2)
+        ((1 + K) ^ Fintype.card (Fin (n + 1)) * (1 + K) ^ 2 * Lam) ∧
+      ⨍ y in ball c r ∩ H, ‖matrixBilinearForm (b y) - matrixBilinearForm A'‖ ≤
+        2 * (1 + K) ^ 2 * (1 + K) ^ (n + 1) * δ + 2 * |Lam| * (1 + K) * ε := by
+  -- The image of the centre lies in `{γ ≤ ⟪·, ν⟫}`; freeze `a` on the ball about it.
+  have hΦc : γ (shearAlong γ ν c) ≤ ⟪shearAlong γ ν c, ν⟫_ℝ := by
+    linarith [real_inner_shearAlong_sub hν hγν c]
+  obtain ⟨A, hA, havg⟩ := hosc _ ((1 + K) * r) hΦc (by positivity)
+  obtain ⟨hlam, hlL, hAx⟩ := uniformlyEllipticOn_iff.1 hA
+  have hAu : UniformlyEllipticOn univ (fun _ : E => A) lam Lam :=
+    uniformlyEllipticOn_iff.2 ⟨hlam, hlL, fun _ _ => hAx (mem_ball_self (by positivity))⟩
+  have hAM : ‖matrixBilinearForm A‖ ≤ |Lam| :=
+    (hAu.opNorm_matrixBilinearForm_le (mem_univ c)).trans (le_abs_self _)
+  refine ⟨_, (uniformlyEllipticOn_pullbackPrincipal_shearAlong_const hν hγ hγν hK hAu
+    z₀).mono_set (subset_univ _), ?_⟩
+  have hfi : IntegrableOn (fun x => ‖matrixBilinearForm (a x) - matrixBilinearForm A‖)
+      (ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω) :=
+    IntegrableOn.of_bound ((measure_mono inter_subset_left).trans_lt measure_ball_lt_top)
+      (aestronglyMeasurable_norm_matrixBilinearForm_sub
+        (ha.mono_measure (Measure.restrict_mono inter_subset_right le_rfl)) A) (Lam + |Lam|)
+      ((ae_restrict_iff' (measurableSet_ball.inter hΩ)).2
+        (Filter.Eventually.of_forall fun x hx => by
+          rw [norm_norm (matrixBilinearForm (a x) - matrixBilinearForm A)]
+          exact (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm A)).trans
+            (add_le_add (hbd x hx.2) hAM)))
+  refine (setAverage_le_of_le_mul_comp_shearAlong_add hν hγ hγν hK hH hpre hΩ hc hr
+    (f := fun x => ‖matrixBilinearForm (a x) - matrixBilinearForm A‖)
+    (g := fun y => ‖matrixBilinearForm (b y) -
+      matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => A) z₀)‖)
+    (α := (1 + K) ^ 2) (κ := 2 * |Lam| * (1 + K) * ε)
+    (fun x => norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A)) hfi
+    (fun y _ => norm_nonneg (matrixBilinearForm (b y) -
+      matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => A) z₀)))
+    (by positivity) (fun y _ => hbA hAM y)).trans ?_
+  gcongr
+
 end Shear
 
 /-! ### The estimate -/
@@ -482,46 +827,97 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_graph {p : ℝ≥0∞} (hp 
   let H : Opens E := ⟨{y | 0 < ⟪y, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
   have hΩ' : (Ω : Set E) = {x | γ x < ⟪x, ν⟫_ℝ} := Set.ext hΩ
   have hpre : shearAlong γ ν ⁻¹' (Ω : Set E) = H := hΩ' ▸ preimage_shearAlong_setOf_lt_inner hν hγν
-  have hmp := measurePreserving_shearAlong (ν := ν) volume hγd.continuous.measurable hγν
   have hmpH : MeasurePreserving (shearAlong γ ν) (volume.restrict H) (volume.restrict Ω) :=
     hΩ' ▸ measurePreserving_shearAlong_restrict volume hν hγd.continuous.measurable hγν
-  -- The flattened function `v = u ∘ Φ` and the hypotheses of the flat estimate for it.
-  obtain ⟨v, hv_val, hv_grad, -, -⟩ :=
-    exists_compL_shearAlong (U := ⊤) (U' := ⊤) hν hγd hγν hK (by simp) u
-  simp only [Opens.coe_top, Measure.restrict_univ] at hv_val hv_grad
-  have hv0 : ∀ᵐ y, y ∉ H → W1p.value v y = 0 := by
-    filter_upwards [hv_val, hmp.quasiMeasurePreserving.ae hu0] with y h1 h2 hy
-    exact h1.trans (h2 fun h => hy (by rw [← SetLike.mem_coe, ← hpre]; exact h))
-  have hvs : ∀ᵐ y, y ∉ shearAlong γ ν ⁻¹' s → W1p.gradient v y = 0 := by
-    filter_upwards [hv_grad, hmp.quasiMeasurePreserving.ae hus] with y h1 h2 hy
-    rw [h1, h2 hy, map_zero]
-  obtain ⟨hvp, hgv⟩ := memLp_and_eLpNorm_le_of_eq_adjoint_shearAlong hν hγd hγν hK
-    (by simpa using Lp.aestronglyMeasurable (W1p.gradient v)) hv_grad hgp
-  obtain ⟨hG'p, hG'⟩ := memLp_pullbackDrift_shearAlong_and_eLpNorm_le hν hγd hγν hK hpre hmpH hGp
-  -- The flat estimate, with the constant matrix `A' = DΨ(x₀) A DΨ(x₀)ᵀ`.
-  have hflat' := hflat (H := H) (ν := ν) (c₀ := 0) (a := pullbackPrincipal (shearAlong γ ν) a)
-    (A := pullbackPrincipal (shearAlong γ ν) (fun _ => A) (shearAlong (-γ) ν x₀))
-    (s := shearAlong γ ν ⁻¹' s) (fun h => by simp [h] at hν) (fun _ => Iff.rfl)
-    (hs.preimage (differentiable_shearAlong hγd).continuous.measurable)
-    (aestronglyMeasurable_pullbackPrincipal_shearAlong hγd hγν hmpH ha)
-    (uniformlyEllipticOn_pullbackPrincipal_shearAlong_const hν hγd hγν hK hA _)
-    (fun y hys hyH => (norm_matrixBilinearForm_pullbackPrincipal_sub_le hν hγd hγν hK
-      ((hA.opNorm_matrixBilinearForm_le (mem_univ x₀)).trans (le_abs_self Lam))
-      (has _ hys (by rw [← SetLike.mem_coe, ← hpre] at hyH; exact hyH)) (hγs _ hys)).trans
-      (div_mul_cancel₀ δ₀ hD.ne').le)
-    v (pullbackDrift (shearAlong γ ν) G) hv0 hvs
-    (energyFormH1_pullbackPrincipal_shearAlong_eq hν hγd hγν hK hpre hmpH hv_val hu) hvp hG'p
-  -- Back to `Ω`: the norms of `∇u` and `G` are those of `∇v` and `G'` up to factors `1 + K`.
-  calc eLpNorm (W1p.gradient u : E → E) p volume ≤
-        ENNReal.ofReal (1 + K) * eLpNorm (W1p.gradient v : E → E) p volume := hgv
-    _ ≤ ENNReal.ofReal (1 + K) * (C₀ * (ENNReal.ofReal (1 + K) *
-          eLpNorm G p (volume.restrict Ω))) :=
-        mul_le_mul_right (hflat'.trans (mul_le_mul_right hG' _)) _
-    _ = ((1 + K) ^ 2 * C₀ : ℝ≥0) * eLpNorm G p (volume.restrict Ω) := by
-        rw [ENNReal.ofReal_add zero_le_one K.coe_nonneg, ENNReal.ofReal_one,
-          ENNReal.ofReal_coe_nnreal]
-        push_cast
-        ring
+  -- The flat estimate for the transformed coefficient, with the constant matrix
+  -- `A' = DΨ(x₀) A DΨ(x₀)ᵀ`.
+  exact eLpNorm_gradient_le_of_shearAlong hν hγd hγν hK hΩ (H := H) (fun _ => Iff.rfl)
+    (fun _ _ => rfl) (fun v G' hv0 hvs hvb hvp hG'p => hflat (H := H) (ν := ν) (c₀ := 0)
+      (A := pullbackPrincipal (shearAlong γ ν) (fun _ => A) (shearAlong (-γ) ν x₀))
+      (s := shearAlong γ ν ⁻¹' s) (fun h => by simp [h] at hν) (fun _ => Iff.rfl)
+      (hs.preimage (differentiable_shearAlong hγd).continuous.measurable)
+      (aestronglyMeasurable_pullbackPrincipal_shearAlong hγd hγν hmpH ha)
+      (uniformlyEllipticOn_pullbackPrincipal_shearAlong_const hν hγd hγν hK hA _)
+      (fun y hys hyH => (norm_matrixBilinearForm_pullbackPrincipal_sub_le hν hγd hγν hK
+        ((hA.opNorm_matrixBilinearForm_le (mem_univ x₀)).trans (le_abs_self Lam))
+        (has _ hys (by rw [← SetLike.mem_coe, ← hpre] at hyH; exact hyH)) (hγs _ hys)).trans
+        (div_mul_cancel₀ δ₀ hD.ne').le)
+      v G' hv0 hvs hvb hvp hG'p) hu0 hus hu hgp hGp
+
+open Metric in
+/-- **The `W^{1,p}` estimate up to a differentiable graph, for coefficients of small mean
+oscillation.** Let `2 < p < ∞`, `0 < λ ≤ Λ` and `K ≥ 0`. There are constants `C` and `δ > 0`,
+depending only on `n`, `p`, `λ`, `Λ` and `K`, with the following property. Let `ν` be a unit
+vector, let `γ` be differentiable, invariant under translation along `ν`, with `‖Dγ‖ ≤ K`, and
+let `Ω = {x | γ x < ⟪x, ν⟫}` be the region above its graph. Let `a` be a coefficient matrix,
+measurable on `Ω` and bounded by `Λ` there, of small mean oscillation on the parts in `Ω` of the
+balls centred in `{x | γ x ≤ ⟪x, ν⟫}`: for every such ball `B` some constant matrix `A`,
+uniformly elliptic with constants `λ, Λ`, has `⨍_{B ∩ Ω} ‖a - A‖ ≤ δ`, in the operator norm of
+the attached bilinear forms. Let `s` be a measurable set on which `Dγ` is within `δ` of `Dγ(x₀)`.
+Let `u ∈ H¹(ℝ^{n+1})` vanish off `Ω`, let `∇u` vanish off `s`, and let `u` solve
+`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, that is `∫_Ω ⟨a ∇u, ∇v⟩ = ∫_Ω ⟨G, ∇v⟩` for every
+`v ∈ H¹₀(Ω)`, with `G ∈ Lᵖ(Ω)`. If `∇u` lies in `Lᵖ`, then
+
+`‖∇u‖_{Lᵖ} ≤ C ‖G‖_{Lᵖ(Ω)}`.
+
+Neither continuity nor symmetry of `a` is assumed, and the frozen matrices `A` may change from
+ball to ball. For `γ = 0` this is the flat estimate
+`TauCeti.PDE.exists_eLpNorm_gradient_le_of_setAverage_inter_le`; for coefficients close to a
+single matrix on `s` see `TauCeti.PDE.exists_eLpNorm_gradient_le_of_norm_sub_le_of_graph`. -/
+theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_graph {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ∞) (lam Lam : ℝ) (K : ℝ≥0) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {Ω : Opens E} {ν : E} {γ : E → ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {s : Set E} {x₀ : E},
+        ‖ν‖ = 1 → Differentiable ℝ γ → (∀ x (t : ℝ), γ (x + t • ν) = γ x) →
+        (∀ x, ‖fderiv ℝ γ x‖ ≤ K) → (∀ x, x ∈ Ω ↔ γ x < ⟪x, ν⟫_ℝ) → MeasurableSet s →
+        AEStronglyMeasurable a (volume.restrict Ω) →
+        (∀ x ∈ Ω, ‖matrixBilinearForm (a x)‖ ≤ Lam) →
+        (∀ x ∈ s, ‖fderiv ℝ γ x - fderiv ℝ γ x₀‖ ≤ δ) →
+        (∀ (c : E) (r : ℝ), γ c ≤ ⟪c, ν⟫_ℝ → 0 < r →
+          ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+            UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+              ⨍ x in ball c r ∩ Ω, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) →
+        ∀ (u : W1p volume (⊤ : Opens E) 2) (G : E → E),
+          (∀ᵐ x, x ∉ Ω → W1p.value u x = 0) → (∀ᵐ x, x ∉ s → W1p.gradient u x = 0) →
+          (∀ v : W1p0 volume Ω 2,
+            energyFormH1 a 0 0 (W1p.restrictL (le_top : Ω ≤ ⊤) u) (v : W1p volume Ω 2) =
+              ∫ x in Ω, ⟪G x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ) →
+          MemLp (W1p.gradient u : E → E) p volume → MemLp G p (volume.restrict Ω) →
+          eLpNorm (W1p.gradient u : E → E) p volume ≤ C * eLpNorm G p (volume.restrict Ω) := by
+  obtain ⟨C₀, δ₀, hδ₀, hflat⟩ := exists_eLpNorm_gradient_le_of_setAverage_inter_le (n := n) hp
+    hp_top (1 * lam / (1 + K) ^ 2) ((1 + K) ^ Fintype.card (Fin (n + 1)) * (1 + K) ^ 2 * Lam)
+  set D : ℝ := 2 * (1 + K) ^ 2 * (1 + K) ^ (n + 1) + 2 * |Lam| * (1 + K)
+  have hD : 0 < D := by positivity
+  refine ⟨(1 + K) ^ 2 * C₀, δ₀ / D, div_pos hδ₀ hD, ?_⟩
+  intro Ω ν γ a s x₀ hν hγd hγν hK hΩ hs ha hbd hγs hosc u G hu0 hus hu hgp hGp
+  -- The half-space `H = {0 < ⟪y, ν⟫}`, carried onto `Ω` by the shear `Φ = shearAlong γ ν`.
+  let H : Opens E := ⟨{y | 0 < ⟪y, ν⟫_ℝ}, isOpen_lt continuous_const (by fun_prop)⟩
+  have hΩ' : (Ω : Set E) = {x | γ x < ⟪x, ν⟫_ℝ} := Set.ext hΩ
+  have hpre : shearAlong γ ν ⁻¹' (Ω : Set E) = H := hΩ' ▸ preimage_shearAlong_setOf_lt_inner hν hγν
+  have hmpH : MeasurePreserving (shearAlong γ ν) (volume.restrict H) (volume.restrict Ω) :=
+    hΩ' ▸ measurePreserving_shearAlong_restrict volume hν hγd.continuous.measurable hγν
+  -- The flattened coefficient, with the derivative of the chart frozen at `x₀` off `Φ⁻¹(s)`,
+  -- has small mean oscillation on the half-balls.
+  obtain ⟨b, hbeq, hbm, hbbd, hbA⟩ := exists_eqOn_pullbackPrincipal_and_norm_sub_le hν hγd hγν hK
+    hpre hmpH ha hbd hs (div_pos hδ₀ hD).le hγs
+  have hbosc (c : E) (r : ℝ) (hc : (0 : ℝ) ≤ ⟪c, ν⟫_ℝ) (hr : 0 < r) :
+      ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn (ball c r) (fun _ => A') (1 * lam / (1 + K) ^ 2)
+          ((1 + K) ^ Fintype.card (Fin (n + 1)) * (1 + K) ^ 2 * Lam) ∧
+        ⨍ y in ball c r ∩ (H : Set E), ‖matrixBilinearForm (b y) - matrixBilinearForm A'‖ ≤
+          δ₀ := by
+    obtain ⟨A', hA', havg⟩ := exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong hν hγd
+      hγν hK (H := (H : Set E)) rfl hpre Ω.isOpen.measurableSet ha hbd hbA hosc hc hr
+    refine ⟨A', hA', havg.trans_eq ?_⟩
+    rw [← add_mul]
+    exact mul_div_cancel₀ δ₀ hD.ne'
+  -- The flat estimate for small mean oscillation, applied to `b`.
+  exact eLpNorm_gradient_le_of_shearAlong hν hγd hγν hK hΩ (H := H) (fun _ => Iff.rfl) hbeq
+    (fun v G' hv0 _ hvb hvp hG'p => hflat (H := H) (ν := ν) (c₀ := 0) (a := b)
+      (fun h => by simp [h] at hν) (fun _ => Iff.rfl) hbm hbbd hbosc v G' hv0
+      (energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0 hvb) hvp hG'p)
+    hu0 hus hu hgp hGp
 
 /-! ### The local estimate near a curved boundary portion -/
 
@@ -604,8 +1000,7 @@ private theorem exists_w1p0_value_ae_eq_mul_of_shearAlong (hν : ‖ν‖ = 1)
   obtain ⟨c, -, hcut⟩ := exists_forall_contDiff_cutoff_ball («E» := E)
   obtain ⟨ψ, hψ, hψc, -, hψ1, hψs, -⟩ := hcut x₀ (half_pos hρ).le (half_lt_self hρ)
   obtain ⟨w₁, hw₁⟩ := hu0 ψ hψ hψc hψs
-  have hw₂ : W1p.restrictL (inf_le_left : U ≤ Ω) (w₁ : W1p volume Ω 2) ∈
-      w1p0Submodule volume U 2 :=
+  have hw₂ : W1p.restrictL (inf_le_left : U ≤ Ω) (w₁ : W1p volume Ω 2) ∈ w1p0Submodule volume U 2 :=
     W1p.restrictL_mem_w1p0Submodule_of_isCompact (V := ⟨ball x₀ ρ, isOpen_ball⟩) hψc hψs
       w₁.property (by
         filter_upwards [hw₁] with x hx hxK
@@ -628,7 +1023,7 @@ private theorem exists_w1p0_value_ae_eq_mul_of_shearAlong (hν : ‖ν‖ = 1)
   rw [h1, h2, h3, h4, h5]
   by_cases hy : y ∈ tsupport χ
   · have h := dist_shearAlong_lt hν.le
-      (lipschitzWith_of_nnNorm_fderiv_le hγ fun x => by exact_mod_cast hK x) (hχs hy)
+      (lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγ x).hasFDerivAt) hK) (hχs hy)
     rw [shearAlong_shearAlong_neg hγν] at h
     rw [hψ1 (ball_subset_closedBall (h.trans_le hr)), Pi.one_apply, one_mul]
   · rw [image_eq_zero_of_notMem_tsupport hy, zero_mul, zero_mul]
@@ -645,7 +1040,7 @@ private theorem preimage_inter_ball_inter_ball_eq (hν : ‖ν‖ = 1) (hγ : Di
   refine Set.ext fun y => and_congr_left fun hy => ?_
   have hb : shearAlong γ ν y ∈ ball x₀ ρ := by
     have h := dist_shearAlong_lt hν.le
-      (lipschitzWith_of_nnNorm_fderiv_le hγ fun x => by exact_mod_cast hK x) hy
+      (lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγ x).hasFDerivAt) hK) hy
     rw [shearAlong_shearAlong_neg hγν] at h
     exact h.trans_le hr
   rw [mem_preimage, mem_inter_iff, and_iff_left hb, SetLike.mem_coe, hΩ _ hb, mem_ofPred_eq,
@@ -661,8 +1056,8 @@ private theorem preimage_inter_ball_subset (hν : ‖ν‖ = 1) (hγ : Different
       shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ) ∩ ball (shearAlong (-γ) ν x₀) s :=
   fun y ⟨hyΩ, hyb⟩ => by
     refine ⟨⟨hyΩ, ball_subset_ball hr hyb⟩, ?_⟩
-    have h := dist_shearAlong_lt hν.le (lipschitzWith_of_nnNorm_fderiv_le hγ.neg fun x => by
-      rw [fderiv_neg, nnNorm_neg]; exact_mod_cast hK x) hyb
+    have h := dist_shearAlong_lt hν.le
+      (lipschitzWith_of_norm_hasFDerivAt_le (fun x ↦ (hγ x).hasFDerivAt) hK).neg hyb
     rw [shearAlong_neg_shearAlong hγν] at h
     exact h.trans_le hrs
 
@@ -678,9 +1073,8 @@ private theorem eLpNorm_gradient_inter_ball_le_of_shearAlong (hν : ‖ν‖ = 1
     (hv : ∀ᵐ y ∂volume.restrict U', W1p.gradient v y =
       (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient u (shearAlong γ ν y))) (q : ℝ≥0∞) :
     eLpNorm (W1p.gradient u) q (volume.restrict ((Ω : Set E) ∩ ball x₀ r)) ≤
-      ENNReal.ofReal (1 + K) *
-        eLpNorm (W1p.gradient v) q
-          (volume.restrict ((U' : Set E) ∩ ball (shearAlong (-γ) ν x₀) s)) :=
+      ENNReal.ofReal (1 + K) * eLpNorm (W1p.gradient v) q
+        (volume.restrict ((U' : Set E) ∩ ball (shearAlong (-γ) ν x₀) s)) :=
   eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le hγ.continuous.measurable hγν
     (Ω.isOpen.measurableSet.inter measurableSet_ball)
     (hU' ▸ preimage_inter_ball_subset hν hγ hγν hK hr hrs)

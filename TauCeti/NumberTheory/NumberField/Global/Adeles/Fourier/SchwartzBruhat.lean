@@ -58,6 +58,8 @@ At the real place `ψ` is `x ↦ exp (-2πix)`, so `ψ` is Tate's standard chara
   function does not vanish at `0`.
 * `TauCeti.GlobalNumberFields.integrable_of_mem_adeleSchwartzBruhat`: Schwartz–Bruhat functions
   are integrable.
+* `TauCeti.GlobalNumberFields.continuous_of_mem_adeleSchwartzBruhat`: Schwartz–Bruhat functions
+  are continuous.
 * `TauCeti.GlobalNumberFields.adeleFourier_adeleTensor`: the transform acts factorwise.
 * `TauCeti.GlobalNumberFields.adeleFourier_mem_adeleSchwartzBruhat`: it preserves `S(𝔸_K)`.
 * `TauCeti.GlobalNumberFields.adeleFourier_adeleFourier`: Fourier inversion on `S(𝔸_K)`.
@@ -257,6 +259,18 @@ theorem integrable_of_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ 
   | zero => exact integrable_zero _ _ _
   | add f g _ _ hf hg => exact hf.add hg
   | smul c f _ hf => exact hf.smul c
+
+open scoped Classical in
+/-- Adelic Schwartz–Bruhat functions are continuous. -/
+theorem continuous_of_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) :
+    Continuous f := by
+  induction hf using adeleSchwartzBruhat_induction with
+  | tensor φ L a _ =>
+    exact (φ.continuous.comp ((InfiniteAdeleRing.continuousAddEquivMixedSpace K).continuous.comp
+      continuous_fst)).mul ((L.isLocallyConstant_indicator_sub a).continuous.comp continuous_snd)
+  | zero => exact continuous_zero
+  | add f g _ _ hf hg => exact hf.add hg
+  | smul c f _ hf => exact hf.const_smul c
 
 /-- The adelic transform is additive on integrable functions. -/
 theorem adeleFourier_add {f g : 𝔸[K] → ℂ} (hf : Integrable f (adeleHaar K))
