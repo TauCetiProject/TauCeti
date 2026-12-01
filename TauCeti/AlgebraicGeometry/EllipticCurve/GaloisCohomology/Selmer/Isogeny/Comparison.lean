@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Isogeny.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Reciprocity
+public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Isogeny.GlobalDuality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SelmerStructure.Comparison
 import TauCeti.Algebra.Group.Pi.Pairing
 import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.Algebra.Module.ZMod.Annihilator
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Finiteness
-import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Orthogonality
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 import TauCeti.GroupTheory.Index.Comap
 
@@ -34,16 +32,13 @@ finite: at a finite place since `K_v` is a finite extension of `ℚ_p`
 archimedean Euler characteristic (`TauCeti.Isogeny.finite_H1_kerCoeff_completion`).
 
 The proof is the orthogonality half of global duality. The local Tate pairings
-`H¹(K_v, E₁[φ]) × H¹(K_v, E₂[φ̂]) → ℤ/deg φ` at the places of `S`, nonarchimedean
-(`TauCeti.Isogeny.localTateKerWeilPairing`) or archimedean
-(`TauCeti.Isogeny.infiniteTateKerWeilPairing`), add up to a perfect pairing of the products
+`H¹(K_v, E₁[φ]) × H¹(K_v, E₂[φ̂]) → ℤ/deg φ` at the places of `S`
+(`TauCeti.Isogeny.placeTateKerWeilPairing`) add up to a perfect pairing of the products
 (`AddMonoidHom.piPairing_bijective`). Under it, the classes of `∏_v H¹_φ(K_v)` and the
 localisations of `Sel_φ^S` are orthogonal to the localisations of `Sel_φ̂`: the former by local
-orthogonality of the Selmer conditions, the latter by global reciprocity over all places (in the
-namespace `TauCeti.Isogeny`,
-`finsum_toRatAddCircle_localTateKerWeilPairing_add_sum_infiniteTateKerWeilPairing_eq_zero`).
-Counting orthogonal subgroups of a perfect pairing (`AddMonoidHom.natCard_mul_natCard_le_zmod`)
-gives the bound.
+orthogonality of the Selmer conditions, the latter by global reciprocity
+(`TauCeti.Isogeny.sum_placeTateKerWeilPairing_eq_zero`). Counting orthogonal subgroups of a
+perfect pairing (`AddMonoidHom.natCard_mul_natCard_le_zmod`) gives the bound.
 
 Poitou–Tate duality gives equality: the image of `Sel_φ^S` in `∏_v H¹(K_v, E₁[φ]) / H¹_φ(K_v)` is
 the exact annihilator of the image of `Sel_φ̂`. That is the comparison of Selmer groups in
@@ -71,118 +66,10 @@ noncomputable section
 namespace TauCeti.Isogeny
 
 open WeierstrassCurve TauCeti.ContCohomology Hom
-open IsDedekindDomain _root_.NumberField
 
 variable {K : Type} [Field K] [NumberField K] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic]
   [W₂.IsElliptic] (φ : Isogeny W₁.toAffine W₂.toAffine)
   (τ : ∀ v : GlobalNumberFields.Place K, SeparableClosure K →ₐ[K] SeparableClosure v.Completion)
-
-/-! ### The local pairings, with a common target
-
-At a place `v`, the Selmer structures localise to `GlobalNumberFields.Place.Completion v`, which
-is `v.adicCompletion K` at a finite place and `w.Completion` at an infinite place `w`, with the
-same field and `K`-algebra structures. The local Tate pairings are stated over those fields, and
-the pairing at `v` is chosen by cases on `v`. Its values in `ℤ/deg φ_{K_v}` are transported to
-`ℤ/deg φ`, so that the pairings at the places of `S` add up. -/
-
-/-- The local Tate pairing of the base change of `φ` to `K_v`: the nonarchimedean pairing at a
-finite place, the archimedean one at an infinite place. -/
-private def basePairing : (v : GlobalNumberFields.Place K) →
-    H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff →+
-      H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff →+
-        ZMod (φ.baseChange v.Completion).degree
-  | .inl v => (φ.baseChange (v.adicCompletion K)).localTateKerWeilPairing
-      (isUnit_natCast_of_ne_zero ℚ (φ.baseChange (v.adicCompletion K)).degree_ne_zero)
-  | .inr w => (φ.baseChange w.Completion).infiniteTateKerWeilPairing
-
-private theorem basePairing_inl (v : HeightOneSpectrum (𝓞 K)) :
-    basePairing φ (.inl v) = (φ.baseChange (v.adicCompletion K)).localTateKerWeilPairing
-      (isUnit_natCast_of_ne_zero ℚ (φ.baseChange (v.adicCompletion K)).degree_ne_zero) :=
-  (rfl)
-
-private theorem basePairing_inr (w : InfinitePlace K) :
-    basePairing φ (.inr w) = (φ.baseChange w.Completion).infiniteTateKerWeilPairing :=
-  (rfl)
-
-private theorem basePairing_bijective (v : GlobalNumberFields.Place K) :
-    Function.Bijective (basePairing φ v) := by
-  cases v with
-  | inl v =>
-    rw [basePairing_inl]
-    exact (φ.baseChange (v.adicCompletion K)).localTateKerWeilPairing_bijective _
-  | inr w =>
-    rw [basePairing_inr]
-    exact (φ.baseChange w.Completion).infiniteTateKerWeilPairing_bijective
-
-/-- The local conditions of `φ` and `φ̂` are orthogonal under `basePairing` at every place. -/
-private theorem basePairing_eq_zero (v : GlobalNumberFields.Place K)
-    {a : H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff}
-    (ha : a ∈ (φ.baseChange v.Completion).localKummerCondition)
-    {b : H1 (AbsoluteGaloisGroup v.Completion)
-      (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff}
-    (hb : b ∈ (φ.baseChange v.Completion).dual.localKummerCondition) :
-    basePairing φ v a b = 0 := by
-  cases v with
-  | inl v =>
-    rw [basePairing_inl, localTateKerWeilPairing_apply,
-      kerH1WeilPairing_eq_zero_of_mem_localKummerCondition _ _ ha hb, map_zero]
-  | inr w =>
-    rw [basePairing_inr]
-    exact (φ.baseChange w.Completion).infiniteTateKerWeilPairing_eq_zero_of_mem_localKummerCondition
-      ha hb
-
-/-- `basePairing` with values transported from `ℤ/deg φ_{K_v}` to `ℤ/deg φ`. -/
-private def localPairing (v : GlobalNumberFields.Place K) :
-    H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff →+
-      H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff →+
-        ZMod φ.degree :=
-  (AddMonoidHom.compHom (ZMod.ringEquivCongr (degree_baseChange φ)).toAddMonoidHom).comp
-    (basePairing φ v)
-
-private theorem localPairing_apply (v : GlobalNumberFields.Place K)
-    (a : H1 (AbsoluteGaloisGroup v.Completion) (ofIsogeny (φ.baseChange v.Completion)).KerCoeff)
-    (b : H1 (AbsoluteGaloisGroup v.Completion)
-      (ofIsogeny (φ.baseChange v.Completion).dual).KerCoeff) :
-    localPairing φ v a b = ZMod.ringEquivCongr (degree_baseChange φ) (basePairing φ v a b) :=
-  (rfl)
-
-private theorem localPairing_bijective (v : GlobalNumberFields.Place K) :
-    Function.Bijective (localPairing φ v) := by
-  let e := ZMod.ringEquivCongr (degree_baseChange φ (K := v.Completion))
-  rw [localPairing, AddMonoidHom.coe_comp]
-  refine (Function.bijective_iff_has_inverse.mpr
-    ⟨AddMonoidHom.compHom e.symm.toAddMonoidHom, fun f ↦ ?_, fun f ↦ ?_⟩).comp
-    (basePairing_bijective φ v) <;>
-  ext <;> simp [e]
-
-/-- **Reciprocity at the places of `S`**: a class of the `φ`-Selmer group relaxed at `S` and a class
-of the `φ̂`-Selmer group have local pairings at the places of `S` summing to zero. -/
-private theorem sum_localPairing_eq_zero (S : Finset (GlobalNumberFields.Place K))
-    {c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff}
-    (hc : c ∈ ((φ.selmerStructure τ).relaxedAt (S : Set _)).selmerGroup)
-    {d : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff}
-    (hd : d ∈ φ.dual.selmerGroup τ) :
-    ∑ v : S, localPairing φ v (φ.kerRes (τ v) c) (φ.dualKerRes (τ v) d) = 0 := by
-  have hc' (v : GlobalNumberFields.Place K) (hv : v ∉ S) :=
-    ((φ.selmerStructure τ).mem_selmerGroup_relaxedAt_iff _).mp hc v hv
-  have hd' := (φ.dual.mem_selmerGroup_iff_forall_kerRes_mem_localKummerCondition τ).mp hd
-  simp only [selmerStructure_localization, selmerStructure_localCondition,
-    mem_localKummerCondition_iff] at hc' hd'
-  have hl (v : GlobalNumberFields.Place K) (_ : v ∈ S) :
-      ZMod.toRatAddCircle φ.degree (localPairing φ v (φ.kerRes (τ v) c) (φ.dualKerRes (τ v) d)) =
-        ZMod.toRatAddCircle (φ.baseChange v.Completion).degree
-          (basePairing φ v (φ.kerRes (τ v) c) (φ.dualKerRes (τ v) d)) := by
-    rw [localPairing_apply, ZMod.toRatAddCircle_ringEquivCongr]
-  apply ZMod.toRatAddCircle_injective φ.degree
-  rw [map_sum, map_zero, Finset.sum_coe_sort S fun v ↦ ZMod.toRatAddCircle φ.degree
-      (localPairing φ v (φ.kerRes (τ v) c) (φ.dualKerRes (τ v) d)),
-    Finset.sum_congr rfl hl, Finset.sum_sum_eq_sum_toLeft_add_sum_toRight]
-  simp only [basePairing_inl, basePairing_inr]
-  refine φ.sum_toRatAddCircle_localTateKerWeilPairing_add_sum_infiniteTateKerWeilPairing_eq_zero c d
-    (fun v ↦ τ (.inl v)) (fun w ↦ τ (.inr w)) S (fun v hv ↦ ?_) (fun v _ ↦ ?_) (fun w hw ↦ ?_)
-    (fun w _ ↦ ?_) <;>
-  rw [pointRes_kerCoeffIncl]
-  exacts [hc' (.inl v) hv, hd' (.inl v), hc' (.inr w) hw, hd' (.inr w)]
 
 /-! ### The orthogonality bound -/
 
@@ -220,8 +107,9 @@ private theorem natCard_sup_mul_natCard_map_le
     Nat.card (∀ v : S, H1 (AbsoluteGaloisGroup v.val.Completion)
       (ofIsogeny (φ.baseChange v.val.Completion)).KerCoeff) := by
   have : NeZero φ.degree := ⟨φ.degree_ne_zero⟩
-  refine (AddMonoidHom.piPairing fun v : S ↦ localPairing φ v).natCard_mul_natCard_le_zmod
-    (AddMonoidHom.piPairing_bijective _ fun v ↦ localPairing_bijective φ v)
+  refine AddMonoidHom.natCard_mul_natCard_le_zmod
+    (AddMonoidHom.piPairing fun v : S ↦ φ.placeTateKerWeilPairing v)
+    (AddMonoidHom.piPairing_bijective _ fun v ↦ φ.placeTateKerWeilPairing_bijective v)
     (fun y ↦ funext fun v ↦ nsmul_H1_eq_zero (fun Q ↦ ?_) (y v)) ?_
   · simpa only [degree_dual, degree_baseChange] using degree_nsmul_kerCoeff_eq_zero
       (φ.baseChange v.val.Completion).dual Q
@@ -230,10 +118,13 @@ private theorem natCard_sup_mul_natCard_map_le
     obtain ⟨d, hd, rfl⟩ := hy
     rw [_root_.map_add, AddMonoidHom.add_apply, AddMonoidHom.piPairing_apply,
       AddMonoidHom.piPairing_apply, Finset.sum_eq_zero fun v _ ↦ ?_, zero_add]
-    · exact sum_localPairing_eq_zero φ τ S hc hd
-    · rw [localPairing_apply, locDualRes, AddMonoidHom.pi_apply,
-        basePairing_eq_zero φ v (hp v (Set.mem_univ v))
-          (φ.dualKerRes_mem_localKummerCondition_of_mem_selmerGroup τ hd v), map_zero]
+    · -- `locRes` and `locDualRes` are the restrictions at the places of `S`
+      refine (Finset.sum_coe_sort S fun v ↦ φ.placeTateKerWeilPairing v (φ.kerRes (τ v) c)
+        (φ.dualKerRes (τ v) d)).trans (φ.sum_placeTateKerWeilPairing_eq_zero τ S (fun v hv ↦ ?_)
+          fun v _ ↦ φ.dualKerRes_mem_localKummerCondition_of_mem_selmerGroup τ hd v)
+      simpa using ((φ.selmerStructure τ).mem_selmerGroup_relaxedAt_iff _).mp hc v hv
+    · exact φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v (hp v (Set.mem_univ v))
+        (φ.dualKerRes_mem_localKummerCondition_of_mem_selmerGroup τ hd v)
 
 /-- The order of the subgroup generated by the local conditions and the localisations of the
 relaxed Selmer group is `#∏_v H¹_φ(K_v) · [Sel_φ^S : Sel_φ]`. -/
