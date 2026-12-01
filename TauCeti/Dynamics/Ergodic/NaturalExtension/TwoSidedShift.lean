@@ -96,7 +96,7 @@ def twoSidedPathHistory : (ℤ → A) ≃ᵐ NaturalExtensionSpace (Probability.
 @[simp]
 theorem naturalExtensionCoordinate_twoSidedPathHistory (y : ℤ → A) (k n : ℕ) :
     naturalExtensionCoordinate k (twoSidedPathHistory y) n = y (n - k) := by
-  rw [twoSidedPathHistory, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk, naturalExtensionCoordinate_mk]
+  simp [twoSidedPathHistory]
 
 @[simp]
 theorem twoSidedPathHistory_symm_apply (x : NaturalExtensionSpace (Probability.shift A)) (m : ℤ) :
@@ -140,17 +140,22 @@ theorem naturalExtensionBackward_twoSidedPathHistory (y : ℤ → A) :
   push_cast
   ring
 
+/-- Reading a two-sided path from a fixed coordinate `c` on is measurable. -/
+@[fun_prop]
+theorem measurable_restrictNat (c : ℤ) : Measurable (restrictNat (α := A) c) :=
+  measurable_pi_iff.2 fun n ↦ by simpa only [restrictNat_apply] using measurable_pi_apply _
+
 /-- Reading a two-sided path from a fixed coordinate `c` on intertwines the two-sided and the
 one-sided shift, so the restriction of a shift-invariant law is invariant under the one-sided
 shift. -/
 theorem measurePreserving_shift_map_restrictNat {ν : Measure (ℤ → A)}
     (hν : MeasurePreserving (shift (1 : ℤ)) ν ν) (c : ℤ) :
     MeasurePreserving (Probability.shift A) (ν.map (restrictNat c)) (ν.map (restrictNat c)) := by
-  have hr : Measurable (restrictNat (α := A) c) :=
-    measurable_pi_iff.2 fun n ↦ by simpa only [restrictNat_apply] using measurable_pi_apply _
-  refine .of_semiconj (hr.measurePreserving ν) hν (fun y ↦ ?_) Probability.measurable_shift
+  refine .of_semiconj ((measurable_restrictNat c).measurePreserving ν) hν (fun y ↦ ?_)
+    Probability.measurable_shift
   rw [semiconj_restrictNat c y]
-  exact funext fun n ↦ congrArg _ (add_comm 1 n)
+  funext n
+  simp only [shift_apply, Probability.shift_apply, add_comm]
 
 variable [StandardBorelSpace A]
 
