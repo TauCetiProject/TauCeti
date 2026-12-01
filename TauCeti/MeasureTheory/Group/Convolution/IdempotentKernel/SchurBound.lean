@@ -20,21 +20,25 @@ Let `G` be a group with a measure `μ` invariant under left translations and und
 Haar measure of a unimodular group), and `e` an idempotent kernel on `G`
 (`TauCeti.IsIdempotentKernel`). Write `(F ⋆ x) y = ∫ a, x a⁻¹ • F (y * a) ∂μ` for the convolution
 of a function `F` with an integrable function `x`. This file is about the integrable functions
-`x : G → ℂ` with `e ⋆ x = x`, the functions in the minimal left ideal cut out by `e` in the
+`x : G → ℂ` with `e ⋆ x = x`, the functions in the minimal right ideal `e ⋆ L¹(G, μ)` of the
 convolution algebra.
 
 * Such an `x` is continuous and bounded by `‖e 1‖ * ∫ ‖x‖`.
 * **Schur's orthogonality relation**: the left translates of `x` have the inner products of the
   matrix coefficient `e / e 1`,
   `∫ g, x (a⁻¹ * g) * conj (x (b⁻¹ * g)) ∂μ = e (a⁻¹ * b) / e 1 * ∫ ‖x‖²`.
-* **Schur's bound**: let `w : G → E` be vectors of a Hilbert space with
+* **Schur's bound**: let `w : G → E` be vectors of an inner product space with
   `⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q`, as the translates `π(a) v₀` of a vector of a unitary
   representation `π` reproduced by `e`. Then the vectors `v g = (w ⋆ x) g` satisfy
-  `‖∫ g, z g • v g ∂μ‖² ≤ ‖v 1‖² / ‖e 1‖ * ∫ ‖z‖²` for every measurable `z : G → ℂ`.
+  `‖∫ g, z g • v g ∂μ‖ₑ² ≤ ‖v 1‖² / ‖e 1‖ * ∫⁻ g, ‖z g‖ₑ²` for every almost everywhere strongly
+  measurable `z : G → ℂ`. The right side is a lower Lebesgue integral, infinite when `z` is not
+  square integrable; the left side is a Bochner integral, which Lean sets to zero when
+  `g ↦ z g • v g` is not integrable or `E` is not complete. When `E` is a Hilbert space and
+  `z • v` is integrable, it bounds the genuine Bochner integral `∫ g, z g • v g ∂μ`.
 
 For the coefficient `e = deg_π · conj ⟨π(·) v, v⟩` of a unit vector of an integrable discrete
 series representation `π`, `‖e 1‖` is the formal degree `deg_π`, and the orthogonality relation
-is the classical one (Harish-Chandra; Godement). Schur's bound says that averaging the translates
+is the classical one (Harish-Chandra; Godement). Schur's bound says that integrating the translates
 `v g` against `z` loses at most the factor `‖z‖₂² / deg_π`: the map `u ↦ ⟪u, v (·)⟫` is
 `(‖v 1‖² / deg_π)^(1/2)` times an isometry from the span of the `w a` into `L²(G)`. It is
 the input of `L²` bounds for Bessel functions and Poincaré series fixed by a discrete series
@@ -446,8 +450,9 @@ private theorem lintegral_eNorm_inner_integral_smul_sq (he : IsIdempotentKernel 
   refine lintegral_congr fun g => ?_
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
-/-- Schur's bound against the vectors `u` of the span of the `w a`: for the average
-`V = ∫ g, z g • (w ⋆ x) g`, `‖⟪u, V⟫‖² ≤ ‖(w ⋆ x) 1‖² / ‖e 1‖ * ∫ ‖z‖² * ‖u‖²`, by the
+/-- Schur's bound against the vectors `u` of the span of the `w a`: for the integral
+`V = ∫ g, z g • (w ⋆ x) g` of an integrable `z • (w ⋆ x)`,
+`‖⟪u, V⟫‖ₑ² ≤ ‖(w ⋆ x) 1‖² / ‖e 1‖ * ∫⁻ g, ‖z g‖ₑ² * ‖u‖ₑ²`, by the
 Cauchy–Schwarz inequality and the orthogonality relation for the coefficients of `w ⋆ x`. -/
 private theorem eNorm_inner_integral_smul_sq_le (he : IsIdempotentKernel e μ)
     (hx : Integrable x μ) (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y)
@@ -487,16 +492,21 @@ private theorem eNorm_inner_integral_smul_sq_le (he : IsIdempotentKernel e μ)
 omit [CompleteSpace E] in
 /-- **Schur's bound.** Let `e` be an idempotent kernel for a measure `μ` invariant under left
 translations and inversion, `x` integrable with `e ⋆ x = x`, and `w` vectors of an inner product
-space with `⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q`. Then the average of the vectors
-`(w ⋆ x) g = ∫ a, x a⁻¹ • w (g * a)` against a measurable `z` satisfies
-`‖∫ g, z g • (w ⋆ x) g‖² ≤ ‖(w ⋆ x) 1‖² / ‖e 1‖ * ∫ ‖z‖²`. -/
+space with `⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q`. Then the integral of the vectors
+`(w ⋆ x) g = ∫ a, x a⁻¹ • w (g * a)` against an almost everywhere strongly measurable `z`
+satisfies `‖∫ g, z g • (w ⋆ x) g‖ₑ² ≤ ‖(w ⋆ x) 1‖² / ‖e 1‖ * ∫⁻ g, ‖z g‖ₑ²`.
+
+The right side is a lower Lebesgue integral, `∞` when `z` is not square integrable. The left side
+is a Bochner integral, which is `0` when `g ↦ z g • (w ⋆ x) g` is not integrable or `E` is not
+complete; when `E` is a Hilbert space and `z • (w ⋆ x)` is integrable, this is a bound on the
+genuine Bochner integral. -/
 theorem eNorm_integral_smul_sq_le (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y)
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) {z : G → ℂ}
     (hz : AEStronglyMeasurable z μ) :
     ‖∫ g, z g • ∫ a, x a⁻¹ • w (g * a) ∂μ ∂μ‖ₑ ^ 2 ≤
       ENNReal.ofReal (‖∫ a, x a⁻¹ • w a ∂μ‖ ^ 2 / ‖e 1‖) * ∫⁻ g, ‖z g‖ₑ ^ 2 ∂μ := by
-  -- Let `V` be the average and `H` the span of the `w a`. The bound for `⟪u, V⟫`, `u ∈ H`,
+  -- Let `V` be the integral and `H` the span of the `w a`. The bound for `⟪u, V⟫`, `u ∈ H`,
   -- passes to the closure of `H`, which contains `V`; there it is applied to `u = V`.
   by_cases hE : CompleteSpace E
   swap
