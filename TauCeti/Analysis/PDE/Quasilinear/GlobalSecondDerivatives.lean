@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.Holder.LipschitzDomain
-import TauCeti.Analysis.PDE.Quasilinear.BoundaryRegularity
 import TauCeti.Analysis.PDE.Quasilinear.GlobalSchauder
 import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
@@ -51,15 +50,13 @@ problem with `φ = 0` has a solution in `C^{2,α}(Ω)`. No uniqueness is claimed
   (`TauCeti.PDE.exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq`)
   makes `u` agree almost everywhere with a function `ū` that is `γ₀`-Hölder on `Ω`. A `C^{2,α}`
   boundary has graph charts of class `C^{1,α}`
-  (`Set.HasC2HolderBoundary.exists_chart_of_mem_frontier`), so the gradient estimate up to the
-  boundary for quasilinear equations with boundary values
-  (`TauCeti.PDE.exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith`)
-  makes `∇u` agree with a field that is Hölder, hence bounded, on `closure Ω`. The continuous
-  function `ū` has this continuous weak derivative, so it is `C¹` on `Ω` with bounded
-  derivative, and Lipschitz on the Lipschitz domain `Ω`
-  (`TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`). A second
-  application of the gradient estimate, now with the Lipschitz `ū`, makes `∇ū = h` for a field `h`
-  that is `α`-Hölder on `closure Ω`.
+  (`Set.HasC2HolderBoundary.exists_chart_of_mem_frontier`), so the global `C^{1,β}` theorem for
+  quasilinear equations with boundary values
+  (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq`),
+  at `β = α`, makes `∇u` agree almost everywhere with a field `h` that is `α`-Hölder on
+  `closure Ω`. The continuous function `ū` has this continuous weak derivative, so it is `C¹` on
+  `Ω` with `∇ū = h`, and Lipschitz on the Lipschitz domain `Ω`
+  (`TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`).
 * **The frozen coefficient is `C^{1,α}` on `Ω`.** By the chain rule the derivative of
   `x ↦ A(x, ū(x))` is `DA(x, ū(x)) ∘ (id, Dū(x))`. The first factor is `α`-Hölder on `Ω`, since
   `x ↦ (x, ū(x))` is Lipschitz and takes values in `Ω × [-M, M]` with `M` a bound on `ū`; the second
@@ -173,27 +170,15 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
   obtain ⟨γ₀, Cv, v, hγ₀, huv, hv⟩ :=
     exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq hb hLip hα hA
       hAx hAs hG le_top (by simp) hftop hug hg hφL hφb hu'
-  -- **Schauder**, then **Lipschitz**: `∇u` agrees with a Hölder field, so `v` is Lipschitz on `Ω`.
-  have hβ : 0 < min γ₀ α := lt_min hγ₀ hα
-  have hβ1 : min γ₀ α < 1 := (min_le_right _ _).trans_lt hα1
-  obtain ⟨h₁, C₁, hh₁, hh₁H⟩ :=
-    exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith hβ hβ1
-      (min_le_right _ _) (min_le_left _ _) le_top (by simpa using hβ1.le) hb
+  -- **`C^{1,α}` up to the boundary**: `∇u` agrees with a field `h`, `α`-Hölder on `closure Ω`, so
+  -- `v` is `C¹` and Lipschitz on `Ω` with `∇v = h`.
+  obtain ⟨h, hh, C, hhH⟩ :=
+    exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq hb
       (fun x hx => hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hα1.le hx) hA hAx
-      hAs hG hftop hug hgD hDK huv (hv.mono hΩΩ) hu'
-  obtain ⟨-, -, Kv, hvL⟩ :=
-    W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb hLip hγ₀ hβ huv
-      (hv.mono hΩΩ) hh₁ hh₁H
-  -- **Schauder again**, with the coefficient frozen at the Lipschitz function `v`: `v` is `C¹` on
-  -- `Ω` with `∇v = h`, `α`-Hölder.
-  obtain ⟨h, C, hh, hhH⟩ :=
-    exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith hα hα1 le_rfl
-      hα1.le le_top (by simpa using hα1.le) hb
-      (fun x hx => hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hα1.le hx) hA hAx
-      hAs hG hftop hug hgD hDK huv (holderOnWith_one.2 hvL) hu'
-  obtain ⟨hvC, hder, -⟩ :=
-    W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb hLip one_pos hα huv
-      (holderOnWith_one.2 hvL) hh hhH
+      hAs hG le_top hftop hug hg hφL hφb hgD hDK hu' hα hα1 le_rfl (by simpa using hα1.le)
+  obtain ⟨hvC, hder, Kv, hvL⟩ :=
+    W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb hLip hγ₀ hα huv
+      (hv.mono hΩΩ) hh hhH
   obtain ⟨M₀, hM₀⟩ := (hv.isBounded_image hb.closure).exists_norm_le
   exact ⟨v, h, M₀, Kv, C, huv, hvC, hder,
     fun x hx => by simpa using hM₀ _ (mem_image_of_mem _ (hΩΩ hx)), hvL, hhH.mono hΩΩ⟩
