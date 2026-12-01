@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Regularity
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold.Translation
 
 /-!
 # The limit of the input-exchange family capped at `0` breaks off a periodic orbit at each end
@@ -45,15 +44,13 @@ shows that such a limit breaks off a one-periodic orbit at each of its two ends.
   recentred at the limit parameter `c₀`, in
   `exists_pos_forall_tendsto_exists_mem_periodicSolutions_endChart_off_finset_cappedExchange_ne_one`
 
-**Proof.** The finite set `Z` lies below some height of each end, so the part of an end beyond
-that height lies in an open subset of `S₁ \ Z`. There the structures are the end structures, which
-are the structures on one circle of the end; that circle is a compact subset of `S₁`, since the
-end chart has period one in the angular coordinate, so the end structures are uniformly tame. On
-the output end the map and the datum are first translated by `-c`, which preserves the Floer
-equation (`TauCeti.SmoothTwoForm.perturbedMFDeriv_comp_add_right`) and the energy
-(`TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_comp_add_right`). The theorem for maps defined
-on an open set containing the part `±s > a` of one end of the pair of pants then applies
-(`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen`).
+**Proof.** Both ends are ends of the pair of pants translated by some `o`: by `0` at the input
+end at `1` and by `c` at the output end. The structures there are the end structures on one circle
+of the end, a compact subset of `S₁`, so they are uniformly tame
+(`exists_pos_forall_le_of_endChart_add`). The breaking of an orbit along a translated end of a
+finite-energy solution off finitely many points
+(`exists_mem_periodicSolutions_tendstoUniformly_endChart_add_of_floer`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold.Translation`) then applies.
 
 The orbits are reached along sequences of heights: the convergence of the end loops along the
 whole end, the Floer cylinders breaking off between the solutions and their limit along the ends,
@@ -83,133 +80,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {L : ℝ} {e : M → F}
-
-/-! ### Ends off finitely many points -/
-
-/-- **The translated end region off finitely many points.** Let `V` be open and contain the end
-`q` translated by `o` beyond a height `a₀`. For a finite set `Z` and a height `T`, there are a
-height `a` and an open set `U` of points `z` beyond the height `T` of the end `q` with `z + o` in
-`V \ Z`, containing the image `φ'_q(ζ)` of every `ζ` with `ζ.1 > a`. -/
-private theorem exists_isOpen_forall_add_mem_sdiff (q : Puncture) (o : ℝ × ℝ)
-    {V : Set (ℝ × ℝ)} (hV : IsOpen V) {a₀ : ℝ}
-    (hVa : ∀ ζ : ℝ × ℝ, a₀ < ζ.1 → positiveEndChart q ζ + o ∈ V) (Z : Finset (ℝ × ℝ)) (T : ℝ) :
-    ∃ a, ∃ U, IsOpen U ∧ (∀ z ∈ U, z + o ∈ V \ ↑Z) ∧ (∀ z ∈ U, T < (positiveEndCoord q z).1) ∧
-      ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U := by
-  -- Beyond the heights of `T`, `0`, `a₀` and of the translated points of `Z`, the translated
-  -- end lies in `V \ Z`.
-  obtain ⟨b, hb⟩ := (Z.finite_toSet.image fun z ↦ (positiveEndCoord q (z - o)).1).bddAbove
-  set a := max (max (max T 0) a₀) b
-  have hT : T ≤ a := (le_max_left T 0).trans ((le_max_left _ a₀).trans (le_max_left _ b))
-  have h0 : 0 ≤ a := (le_max_right T 0).trans ((le_max_left _ a₀).trans (le_max_left _ b))
-  have ha₀ : a₀ ≤ a := (le_max_right _ a₀).trans (le_max_left _ b)
-  refine ⟨a, ((· + o) ⁻¹' (V \ ↑Z) ∩ thricePuncturedSphereReal) ∩
-    (fun z ↦ (positiveEndCoord q z).1) ⁻¹' Ioi a,
-    ContinuousOn.isOpen_inter_preimage (fun z hz ↦ (continuousAt_fst_positiveEndCoord q
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz.2) q)).continuousWithinAt)
-      (((hV.sdiff Z.finite_toSet.isClosed).preimage (continuous_id.add continuous_const)).inter
-        isOpen_thricePuncturedSphereReal) isOpen_Ioi,
-    fun z hz ↦ hz.1.1, fun z hz ↦ hT.trans_lt hz.2, fun ζ hζ ↦ ?_⟩
-  have hζ' := fst_positiveEndCoord_positiveEndChart q ζ
-  refine ⟨⟨⟨hVa ζ (ha₀.trans_lt hζ), fun hZ ↦ ?_⟩,
-    positiveEndChart_mem_thricePuncturedSphereReal (h0.trans_lt hζ)⟩, ?_⟩
-  · have := hb ⟨_, hZ, rfl⟩
-    simp only [add_sub_cancel_right, hζ'] at this
-    linarith [le_max_right (max (max T 0) a₀) b]
-  · simpa only [mem_preimage, mem_Ioi, hζ'] using hζ
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] [FiniteDimensional ℝ F] in
-/-- **Structures cylindrical on a translated end are uniformly tame there.** Let `J(z, x)` be
-uniformly tame with respect to `e` on every compact subset of a set `D₀`, and equal to end
-structures `J_q(t, x)` on the end `q` translated by `o` beyond the height `T₀`. If the circle of
-that end at a height `s₀ ≥ T₀` lies in `D₀`, the end structures are uniformly tame. -/
-private theorem exists_pos_forall_le_of_endChart_add (hω : ω.IsNondegenerate)
-    {D₀ : Set (ℝ × ℝ)} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJc : ∀ D, IsCompact D → D ⊆ D₀ → ∃ κ > 0, ∀ z ∈ D, ∀ x w,
-      κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (J z x w))
-    (q : Puncture) (o : ℝ × ℝ) {T₀ s₀ : ℝ} (hs₀ : T₀ ≤ s₀)
-    (hD₀ : ∀ t, endChart q (q.endSign * s₀, t) + o ∈ D₀)
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t) + o) x = Jq t x) :
-    ∃ κ > 0, ∀ t x w, κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (Jq t x w) := by
-  -- The end structures are the structures on the circle at the height `s₀`, which is compact
-  -- since the end chart has period one in `t`.
-  set f : ℝ → ℝ × ℝ := fun t ↦ endChart q (q.endSign * s₀, t) + o
-  have hf : Periodic f 1 := fun t ↦ congrArg (· + o) (endChart_add_one q _ t)
-  have hD : IsCompact (range f) := hf.compact_of_continuous one_ne_zero
-    (((contDiff_endChart q 0).continuous.comp (continuous_const.prodMk continuous_id)).add
-      continuous_const)
-  obtain ⟨κ, hκ, h⟩ := hJc _ hD (range_subset_iff.2 hD₀)
-  refine ⟨κ, hκ, fun t x w ↦ ?_⟩
-  rw [← hJe s₀ t x hs₀]
-  exact h _ ⟨t, rfl⟩ x w
-
-/-- **A finite-energy Floer solution off finitely many points breaks off an orbit along a
-translated end.** Let `V` be open and contain the end `q` of the pair of pants translated by `o`
-beyond some height, let `Z` be finite, and let `v` be a `C¹` solution of the Floer equation on
-`V \ Z`, of finite energy there, for a perturbation `K` which, translated by `o`, is `H_q(t) dt`
-beyond `T₀` on the end `q`, and for structures `J(z, v)` equal there to uniformly tame end
-structures `J_q(t, x)`. Then `v` breaks off a one-periodic orbit of `H_q` along the translated
-end. -/
-private theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_add_of_floer
-    (hω : ω.IsNondegenerate) (q : Puncture) (o : ℝ × ℝ) {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
-    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K (w + equivRealProdCLM.symm o) x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H q)))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p))
-    {V : Set (ℝ × ℝ)} (hV : IsOpen V) {a₀ : ℝ}
-    (hVa : ∀ ζ : ℝ × ℝ, a₀ < ζ.1 → positiveEndChart q ζ + o ∈ V)
-    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (V \ ↑Z))
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart q (q.endSign * s, t) + o) x = Jq t x) {κ : ℝ}
-    (hκ : 0 < κ) (hJq : ∀ t x w, κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (Jq t x w))
-    (hfloer : ∀ z ∈ V \ ↑Z,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
-        (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z).toLinearMap)
-    (hE : ∫⁻ z in V \ ↑Z, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z) ≠ ⊤) :
-    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
-      ∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
-        TendstoUniformly (fun n t ↦ e (v (endChart q (q.endSign * σ n, t) + o))) (e ∘ y) atTop ∧
-        ∀ t, Tendsto (fun n ↦ v (endChart q (q.endSign * σ n, t) + o)) atTop (𝓝 (y t)) := by
-  obtain ⟨a, U, hU, hUV, hUT, haU⟩ := exists_isOpen_forall_add_mem_sdiff q o hV hVa Z (max T₀ 0)
-  -- On `U` the structures are the end structures, so they are uniformly tame.
-  have hJU : ∀ z ∈ U, ∀ w, κ * ‖mvfderiv I e (v (z + o)) w‖ ^ 2 ≤
-      hω.symplecticFormAt (v (z + o)) w (J (z + o) (v (z + o)) w) := fun z hz w ↦ by
-    have hT := hUT z hz
-    have h := hJe _ (q.endSign * (positiveEndCoord q z).2) (v (z + o))
-      ((le_max_left T₀ 0).trans hT.le)
-    rw [← positiveEndChart_mk, Prod.mk.eta,
-      positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
-        ((le_max_right T₀ 0).trans_lt hT)] at h
-    rw [h]
-    exact hJq _ _ w
-  -- Translating by `o` preserves the Floer equation and the energy.
-  have hfloer' : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J (z + o) (v (z + o)))
-      (ω.perturbedMFDeriv
-        (fun z x ↦ K (equivRealProdCLM.symm z + equivRealProdCLM.symm o) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z + equivRealProdCLM.symm o) x Complex.I)
-        (fun w ↦ v (w + o)) z).toLinearMap := fun z hz ↦ by
-    have heq := ω.perturbedMFDeriv_comp_add_right (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v o z
-    simp only [map_add] at heq
-    rw [heq]
-    exact hfloer _ (hUV z hz)
-  have hE' := ω.lintegral_floerEnergyDensity_comp_add_right
-    (fun z x ↦ K (equivRealProdCLM.symm z) x 1) (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I)
-    v o (V \ ↑Z)
-  simp only [map_add] at hE'
-  obtain ⟨y, hy, -, h⟩ :=
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen
-      (K := fun w x ↦ K (w + equivRealProdCLM.symm o) x) q hKH hH hHs he isCompact_univ
-      he_inj.injOn (fun p _ ↦ hde p) hU
-      (hv.comp (contDiff_id.add contDiff_const).contMDiff.contMDiffOn hUV)
-      (fun _ _ ↦ mem_univ _) (fun z ↦ J (z + o) (v (z + o))) hκ hJU hfloer'
-      (ne_top_of_le_ne_top hE ((lintegral_mono_set fun z hz ↦ hUV z hz).trans hE'.le)) haU
-  exact ⟨y, hy, h⟩
 
 /-! ### The two ends of the capped family -/
 
