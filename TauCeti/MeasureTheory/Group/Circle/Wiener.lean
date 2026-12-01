@@ -150,27 +150,15 @@ theorem tendsto_average_norm_integral_pow_sq :
   have h := (continuous_re.tendsto _).comp (tendsto_average_integral_pow_mul_conj σ σ)
   simp_rw [ofReal_re, ← sq] at h
   refine h.congr fun N ↦ ?_
-  simp_rw [Function.comp_apply, mul_conj', ← ofReal_pow, ← ofReal_sum, ← ofReal_natCast,
-    ← ofReal_inv, ← ofReal_mul, ofReal_re]
+  simp [mul_conj', ← ofReal_pow]
 
 /-- For a finite measure `σ` on the circle, the Cesàro means `N⁻¹ ∑_{n < N} |σ̂(n)|²` tend to `0`
 as `N → ∞` if and only if `σ` has no atoms. -/
 theorem tendsto_average_norm_integral_pow_sq_zero_iff :
     Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ range N, ‖∫ z : Circle, (z : ℂ) ^ n ∂σ‖ ^ 2)
       atTop (𝓝 0) ↔ ∀ z : Circle, σ {z} = 0 := by
-  have hsum : Summable fun z : Circle ↦ σ.real {z} ^ 2 := by
-    simpa only [sq] using (hasSum_prod_real_diagonal σ σ).summable
-  constructor
-  · intro h0 z
-    have htsum : ∑' x : Circle, σ.real {x} ^ 2 = 0 :=
-      tendsto_nhds_unique (σ.tendsto_average_norm_integral_pow_sq) h0
-    have hzero : σ.real {z} ^ 2 = 0 :=
-      le_antisymm (htsum ▸ hsum.le_tsum z fun _ _ ↦ sq_nonneg _) (sq_nonneg _)
-    exact (measureReal_eq_zero_iff (measure_ne_top _ _)).mp
-      ((pow_eq_zero_iff (by norm_num)).mp hzero)
-  · intro hnull
-    have htsum : ∑' z : Circle, σ.real {z} ^ 2 = 0 := by
-      simp [measureReal_def, hnull]
-    simpa only [htsum] using σ.tendsto_average_norm_integral_pow_sq
+  rw [← tsum_measureReal_singleton_sq_eq_zero_iff]
+  exact ⟨tendsto_nhds_unique σ.tendsto_average_norm_integral_pow_sq,
+    fun h ↦ h ▸ σ.tendsto_average_norm_integral_pow_sq⟩
 
 end MeasureTheory.Measure
