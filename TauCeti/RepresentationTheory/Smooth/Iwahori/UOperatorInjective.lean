@@ -160,17 +160,9 @@ theorem eq_zero_of_smoothAverage_apply_permutationGL_eq_zero {m : Type*} [Fintyp
   | ind k ih =>
     intro π hcard hπ
     by_cases hmono : Monotone π
-    · have hπ1 : π = 1 := DFunLike.ext _ _ fun i ↦ DFunLike.congr_fun (Subsingleton.elim
-        (OrderIso.ofRelIsoLT ⟨π, (hmono.strictMono_of_injective π.injective).lt_iff_lt⟩)
-        (OrderIso.refl m)) i
-      rw [← σ₀.smoothAverage_apply_of_mem_invariants hI hy]
-      simpa [hπ1] using hπ
-    · have hex : ∃ i j : m, i ⋖ j ∧ π j < π i := by
-        let : LocallyFiniteOrder m := Fintype.toLocallyFiniteOrder
-        by_contra hall
-        push Not at hall
-        exact hmono ((monotone_iff_forall_covBy π).mpr hall)
-      obtain ⟨i, j, hij, hlt⟩ := hex
+    · rw [← σ₀.smoothAverage_apply_of_mem_invariants hI hy]
+      simpa [π.eq_one_of_monotone hmono] using hπ
+    · obtain ⟨i, j, hij, hlt⟩ := exists_covBy_inversion_of_not_monotone hmono
       have hcard_lt : (Finset.univ.inversions (π * Equiv.swap i j)).card < k :=
         hcard ▸ Finset.card_inversions_comp_swap_lt
           (Finset.mem_inversions.mpr ⟨Finset.mem_univ _, Finset.mem_univ _, hij.lt, hlt⟩)
