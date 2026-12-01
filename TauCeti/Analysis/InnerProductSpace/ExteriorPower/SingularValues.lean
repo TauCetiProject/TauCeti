@@ -24,14 +24,15 @@ images `⋀ᵏA (v_{i₁} ∧ ⋯ ∧ v_{iₖ})` are pairwise orthogonal with no
 stretches each basis vector by such a product and the largest stretch is the product of the
 first `k` singular values.
 
-Together with the submultiplicativity `‖⋀ᵏ(A B)‖ ≤ ‖⋀ᵏA‖ ‖⋀ᵏB‖`, this turns products of singular
-values into operator norms: it is the form in which multiplicative singular value inequalities
-and the products of matrices in the Oseledets theorem use exterior powers.
+Together with the submultiplicativity `‖⋀ᵏ(A B)‖ ≤ ‖⋀ᵏA‖ ‖⋀ᵏB‖`
+(`LinearMap.norm_exteriorPower_map_comp_le`, in
+`TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic`), this turns products of singular values
+into operator norms: it is the form in which multiplicative singular value inequalities and the
+products of matrices in the Oseledets theorem use exterior powers.
 
 ## Main results
 
 * `LinearMap.norm_exteriorPower_map_eq_prod_singularValues`: `‖⋀ᵏA‖ = ∏_{i < k} σᵢ(A)`.
-* `LinearMap.norm_exteriorPower_map_comp_le`: `‖⋀ᵏ(A B)‖ ≤ ‖⋀ᵏA‖ ‖⋀ᵏB‖`.
 
 ## References
 
@@ -50,10 +51,9 @@ open scoped RealInnerProductSpace
 
 namespace LinearMap
 
-variable {E F G : Type*}
+variable {E F : Type*}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [NormedAddCommGroup G] [InnerProductSpace ℝ G] [FiniteDimensional ℝ G]
 
 /-- The images under `⋀ᵏA` of the basis of `⋀[ℝ]^k E` induced by the right singular basis of `A`
 are orthogonal, the image of `v_{i₁} ∧ ⋯ ∧ v_{iₖ}` having squared norm `σ_{i₁}² ⋯ σ_{iₖ}²`. -/
@@ -92,18 +92,16 @@ theorem norm_exteriorPower_map_eq_prod_singularValues (A : E →ₗ[ℝ] F) (k :
   have hM : 0 ≤ ∏ i ∈ Finset.range k, A.singularValues i :=
     prod_nonneg fun i _ ↦ A.singularValues_nonneg i
   refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ hM fun x ↦ ?_) ?_
-  · -- Each weight `σ_{i₁}² ⋯ σ_{iₖ}²` is at most `σ₀² ⋯ σ_{k-1}²`, since `iⱼ ≥ j`.
-    have hle (s : Set.powersetCard (Fin (finrank ℝ E)) k) :
-        ∏ j, A.singularValues (Set.powersetCard.ofFinEmbEquiv.symm s j) ^ 2 ≤
-          (∏ i ∈ Finset.range k, A.singularValues i) ^ 2 := by
-      have hf (j : Fin k) : (j : ℕ) ≤ Set.powersetCard.ofFinEmbEquiv.symm s j :=
-        s.val.val_le_val_orderEmbOfFin s.prop j
-      rw [← prod_pow, ← Fin.prod_univ_eq_prod_range (fun i ↦ A.singularValues i ^ 2)]
-      exact prod_le_prod₀ (fun j _ ↦ sq_nonneg _) fun j _ ↦ A.sq_singularValues_antitone (hf j)
-    rw [coe_toContinuousLinearMap', ← pow_le_pow_iff_left₀ (norm_nonneg _)
-      (mul_nonneg hM (norm_nonneg x)) two_ne_zero, mul_pow, norm_map_sq_eq_sum,
-      ← b.sum_sq_inner_right x, mul_sum]
-    exact sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_right (hle s) (sq_nonneg _)
+  · rw [coe_toContinuousLinearMap']
+    refine le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg hM (norm_nonneg x)) ?_
+    rw [mul_pow, norm_map_sq_eq_sum, ← b.sum_sq_inner_right x, mul_sum]
+    refine sum_le_sum fun s _ ↦ mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+    -- Each weight `σ_{i₁}² ⋯ σ_{iₖ}²` is at most `σ₀² ⋯ σ_{k-1}²`, since `iⱼ ≥ j`.
+    rw [prod_pow]
+    refine pow_le_pow_left₀ (prod_nonneg fun _ _ ↦ A.singularValues_nonneg _)
+      (A.prod_singularValues_le_prod_range fun j ↦ ?_) 2
+    rw [Set.powersetCard.ofFinEmbEquiv_symm_apply]
+    exact s.val.val_le_val_orderEmbOfFin s.prop j
   · rcases lt_or_ge (finrank ℝ E) k with hk | hk
     · -- Beyond the dimension of `E` the product has the factor `σ_{dim E} = 0`.
       rw [prod_eq_zero (Finset.mem_range.2 hk) (A.singularValues_of_finrank_le le_rfl)]
@@ -118,12 +116,5 @@ theorem norm_exteriorPower_map_eq_prod_singularValues (A : E →ₗ[ℝ] F) (k :
     rw [b.norm_eq_one, mul_one, coe_toContinuousLinearMap'] at hle
     refine le_trans (le_of_eq ?_) hle
     exact ((pow_left_inj₀ (norm_nonneg _) hM two_ne_zero).1 h).symm
-
-/-- **Submultiplicativity of exterior powers.** `‖⋀ᵏ(A B)‖ ≤ ‖⋀ᵏA‖ ‖⋀ᵏB‖`. -/
-theorem norm_exteriorPower_map_comp_le (A : F →ₗ[ℝ] G) (B : E →ₗ[ℝ] F) (k : ℕ) :
-    ‖toContinuousLinearMap (map k (A ∘ₗ B))‖ ≤
-      ‖toContinuousLinearMap (map k A)‖ * ‖toContinuousLinearMap (map k B)‖ := by
-  rw [exteriorPower.map_comp]
-  exact (toContinuousLinearMap (map k A)).opNorm_comp_le (toContinuousLinearMap (map k B))
 
 end LinearMap
