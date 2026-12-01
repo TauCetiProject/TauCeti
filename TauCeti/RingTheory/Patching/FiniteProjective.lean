@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Patching.Data
 
 import Mathlib.Algebra.FiveLemma
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Range
@@ -165,14 +166,14 @@ private theorem finite_projective_kerData_left [Module.Finite R₁ E.left]
     [Module.Projective R₁ E.left] :
     Module.Finite R₁ (kerData φ hφ₁ hφ₂).left ∧ Module.Projective R₁ (kerData φ hφ₁ hφ₂).left :=
   have ⟨_, hq⟩ := (Hom.left φ).isComplemented_ker_of_surjective hφ₁
-  ⟨.of_surjective _ (Submodule.projectionOnto_surjective hq), .of_isCompl hq⟩
+  ⟨Module.Finite.of_isCompl hq, Module.Projective.of_isCompl hq⟩
 
 private theorem finite_projective_kerData_right [Module.Finite R₂ E.right]
     [Module.Projective R₂ E.right] :
     Module.Finite R₂ (kerData φ hφ₁ hφ₂).right ∧
       Module.Projective R₂ (kerData φ hφ₁ hφ₂).right :=
   have ⟨_, hq⟩ := (Hom.right φ).isComplemented_ker_of_surjective hφ₂
-  ⟨.of_surjective _ (Submodule.projectionOnto_surjective hq), .of_isCompl hq⟩
+  ⟨Module.Finite.of_isCompl hq, Module.Projective.of_isCompl hq⟩
 
 end Kernel
 
