@@ -14,6 +14,7 @@ public import TauCeti.Topology.Grassmannian.SphereBundle.SpecialUnitary
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.UnitaryGroup.Householder
+import TauCeti.Geometry.Manifold.Instances.Unitary.Sphere.Action
 import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
@@ -111,19 +112,12 @@ smooth. -/
 theorem contMDiff_specialUnitarySphereMap :
     ContMDiff (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (𝓡 (2 * n + 1)) ∞
       (specialUnitarySphereMap (𝕜 := ℂ) n) := by
-  let L : Matrix (Fin (1 + n)) (Fin (1 + n)) ℂ →ₗ[ℝ] EuclideanSpace ℂ (Fin (1 + n)) :=
-    { toFun M := WithLp.toLp 2 (M.col 0)
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  have h : ContMDiff (specialUnitaryGroup.model (Fin (1 + n)) ℂ)
-      𝓘(ℝ, EuclideanSpace ℂ (Fin (1 + n))) ∞ fun A : specialUnitaryGroup (Fin (1 + n)) ℂ ↦ L A :=
-    L.toContinuousLinearMap.contDiff.contMDiff.comp specialUnitaryGroup.contMDiff_val
-  have hL (A : specialUnitaryGroup (Fin (1 + n)) ℂ) :
-      L A = (specialUnitarySphereMap n A : EuclideanSpace ℂ (Fin (1 + n))) :=
-    (coe_specialUnitarySphereMap A).symm
-  convert h.codRestrict_sphere fun A ↦ hL A ▸ (specialUnitarySphereMap n A).property using 1
+  -- `A ↦ A e₀` is the orbit map of `e₀`, the image of the identity matrix.
+  convert specialUnitaryGroup.contMDiff_smul_unitSphere (specialUnitarySphereMap (𝕜 := ℂ) n 1)
+    using 1
   ext A : 2
-  exact (hL A).symm
+  ext i
+  simp [coe_specialUnitarySphereMap, mulVec, dotProduct, Matrix.one_apply]
 
 /-! ### Smooth local sections over the sphere -/
 
