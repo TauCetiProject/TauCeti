@@ -28,6 +28,8 @@ via `@[to_additive]`.
   homeomorphism `U × H ≃ₜ U.semidirectGraph ι hU`, `(u, h) ↦ (ι h * u, h)` (resp. `(ι h + u, h)`).
 * `Subgroup.semidirectGraphHomeomorph_mul`, `AddSubgroup.semidirectGraphHomeomorph_add`: the group
   law in chart coordinates.
+* `Subgroup.semidirectGraphHomeomorph_eq_semidirectGraphMulEquiv`: bridge relating
+  `semidirectGraphHomeomorph` to `Subgroup.semidirectGraphMulEquiv`.
 
 ## Provenance
 
@@ -104,6 +106,16 @@ theorem semidirectGraphHomeomorph_mul {U : Subgroup G} {ι : H →* G}
   · simp only [Subgroup.coe_mul, Prod.fst_mul, semidirectGraphHomeomorph_apply]
     rw [semidirectGraphAction_apply_val]
     simp [mul_assoc]
+  · simp
+
+/-- The coordinate homeomorphism `(u, h) ↦ (ι h * u, h)` is related to
+`Subgroup.semidirectGraphMulEquiv` by conjugating the first coordinate by `ι h`. -/
+theorem semidirectGraphHomeomorph_eq_semidirectGraphMulEquiv {U : Subgroup G} {ι : H →* G}
+    {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)} {hι : Continuous ι} (q : U × H) :
+    U.semidirectGraphHomeomorph ι hU hι q =
+      U.semidirectGraphMulEquiv ι hU ⟨U.semidirectGraphAction ι hU q.2 q.1, q.2⟩ := by
+  ext
+  · simp [mul_assoc]
   · simp
 
 end Subgroup

@@ -30,7 +30,8 @@ provided via `@[to_additive]`.
 * `Subgroup.mem_semidirectGraph`, `Subgroup.mem_semidirectGraph_iff_mul_inv_mem` (and additive
   counterparts): membership characterizations.
 * `Subgroup.semidirectGraphAction`, `AddSubgroup.semidirectGraphAction`: the conjugation action
-  `H →* MulAut U` (resp. `H →+ AddAut U`).
+  `H →* MulAut U` (resp. `H →+ AddAut U`), together with `Subgroup.semidirectGraphAction_eq`
+  identifying it with `U.normalizerMonoidHom.comp (ι.codRestrict _ hU)`.
 * `Subgroup.semidirectGraphMulEquiv`: the group isomorphism
   `U ⋊[U.semidirectGraphAction ι hU] H ≃* U.semidirectGraph ι hU`.
 
@@ -101,6 +102,14 @@ theorem semidirectGraphAction_apply_val {U : Subgroup G} {ι : H →* G}
     {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)} (h : H) (u : U) :
     (U.semidirectGraphAction ι hU h u).val = ι h * u.val * (ι h)⁻¹ := by
   simp [semidirectGraphAction]
+
+/-- `Subgroup.semidirectGraphAction` agrees with Mathlib's `Subgroup.normalizerMonoidHom`
+composed with `ι.codRestrict _ hU`. -/
+theorem semidirectGraphAction_eq (U : Subgroup G) (ι : H →* G)
+    (hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)) :
+    U.semidirectGraphAction ι hU = U.normalizerMonoidHom.comp (ι.codRestrict _ hU) := by
+  ext h u
+  simp
 
 /-- Group isomorphism identifying Mathlib's `SemidirectProduct` with `U.semidirectGraph ι hU`,
 sending `⟨u, h⟩` to `(u * ι h, h)`. -/
