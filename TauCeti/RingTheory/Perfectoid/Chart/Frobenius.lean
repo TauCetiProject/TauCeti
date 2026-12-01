@@ -217,6 +217,11 @@ theorem z_dvd_frobE_sub_p (n : ℕ) : ⟨c.z, c.z_mem_S⟩ ∣ c.frobE n - p := 
   rw [c.frobE_eq n, add_sub_cancel_right]
   exact dvd_mul_of_dvd_left (dvd_pow_self _ (c.pow_mul_e_ne_zero n)) _
 
+omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
+/-- The factor `c.unitSeriesS = A(z)` is a unit in `c.S`. -/
+theorem isUnit_unitSeriesS : IsUnit c.unitSeriesS :=
+  c.unitSeries.isUnit.map (c.seriesMap.codRestrict c.S c.seriesMap_mem_S)
+
 end Frobenius
 
 section Weierstrass
@@ -242,12 +247,6 @@ theorem seriesEquiv_unitSeries (hpA : (p : A) ≠ 0) :
     c.seriesEquiv hpA c.unitSeries = c.unitSeriesS :=
   Subtype.ext (by rw [coe_seriesEquiv_apply, coe_unitSeriesS])
 
-omit [IsHausdorff (span {c.z}) (WittVector p (PreTilt A p))] in
-/-- The factor `c.unitSeriesS = A(z)` is a unit in `c.S`. -/
-theorem isUnit_unitSeriesS (hpA : (p : A) ≠ 0) : IsUnit c.unitSeriesS := by
-  rw [← c.seriesEquiv_unitSeries hpA]
-  exact c.unitSeries.isUnit.map (c.seriesEquiv hpA)
-
 /-- **Weierstrass division by `φⁿ(E)` in `c.S`.** When `A♭` is a domain and `(p : A) ≠ 0`, every
 element `s ∈ c.S` has a unique remainder `r` of degree `< p ^ n * c.e` over `Λ` such that
 `c.frobE n ∣ s - c.seriesEquiv hpA r` in `c.S`. -/
@@ -265,7 +264,7 @@ theorem existsUnique_frobE_dvd_sub (hpA : (p : A) ≠ 0) (n : ℕ) (s : c.S) :
   have hU_map : IsUnit (U.map (IsLocalRing.residue Λ)) := by
     have hU : IsUnit U := by
       simpa only [U, RingHom.coe_pow] using
-        ((c.isUnit_unitSeriesS hpA).map (c.frobenius ^ n)).map (c.seriesEquiv hpA).symm
+        (c.isUnit_unitSeriesS.map (c.frobenius ^ n)).map (c.seriesEquiv hpA).symm
     exact hU.map (PowerSeries.map (IsLocalRing.residue Λ))
   have hG_map : G.map (IsLocalRing.residue Λ) =
       X ^ (p ^ n * c.e) * U.map (IsLocalRing.residue Λ) := by
