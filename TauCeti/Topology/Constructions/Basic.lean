@@ -9,6 +9,7 @@ public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.SeparatedMap
+import TauCeti.Data.Set.Prod
 
 /-!
 # Quotients by setoids, fibre products, and subtypes of topological spaces
@@ -37,11 +38,20 @@ subtype-topology convergence API for continuous maps on subtypes.
 * `ContinuousMap.pullbackFst`, `ContinuousMap.pullbackSnd`, `ContinuousMap.mapPullback`,
   `ContinuousMap.mapPullbackSnd`, `Homeomorph.pullbackComm`: bundled projections, functoriality,
   and symmetry of the fibre product.
+* `ContinuousMap.mapPullbackFst`: the map `X₁ ×_Y Z → X₂ ×_Y Z`, `(x, z) ↦ (g x, z)`, induced
+  by a map `g` of first factors over `Y`, the first-factor counterpart of
+  `ContinuousMap.mapPullbackSnd`.
+* `ContinuousMap.range_mapPullbackFst`, `ContinuousMap.isOpenEmbedding_mapPullbackFst`: its image
+  is the part over the image of `g`, and it is an open embedding when `g` is one, as for the
+  pullback over an open part of the parameters into the pullback over all of them.
 * `ContinuousAt.tendsto_comap_val`, `Continuous.tendsto_comap_val`: a continuous function on a
   subtype tends to `f x` along `Filter.comap Subtype.val (𝓝 x.val)`.
 * `Topology.IsQuotientMap.of_comp_eq_comp`: quotient maps are stable under pullback along a
   continuous injection when the pulled-back inclusion is a closed map, as for the restriction of a
   quotient map to the preimage of a closed set.
+* `IsOpenMap.of_comp_eq_comp`: open maps are stable under pullback along a continuous injection
+  when the pulled-back inclusion is inducing, as for the restriction of an open map to the
+  preimage of any set.
 -/
 
 public section
@@ -281,6 +291,61 @@ def ContinuousMap.mapPullbackSnd : C(f.Pullback p, f.Pullback q) :=
 
 end MapPullbackSnd
 
+section MapPullbackFst
+
+variable {X₁ X₂ Y Z : Type*} [TopologicalSpace X₁] [TopologicalSpace X₂] [TopologicalSpace Z]
+  {p : X₁ → Y} {q : X₂ → Y} (g : C(X₁, X₂)) (hg : q ∘ ⇑g = p) (f : Z → Y)
+
+/-- Bundled continuous map `p.Pullback f → q.Pullback f` over `Z` induced by a map
+`g : C(X₁, X₂)` over `Y` (`q ∘ g = p`): `(x, z) ↦ (g x, z)`. -/
+def ContinuousMap.mapPullbackFst : C(p.Pullback f, q.Pullback f) :=
+  ContinuousMap.mapPullback (g₁ := f) (g₂ := f) g id (.id Z) hg rfl
+
+@[simp] theorem ContinuousMap.coe_mapPullbackFst_apply (x : p.Pullback f) :
+    (ContinuousMap.mapPullbackFst g hg f x).val = (g x.val.1, x.val.2) :=
+  ContinuousMap.coe_mapPullback_apply _ _ _ _ _ x
+
+@[simp] theorem ContinuousMap.fst_mapPullbackFst (x : p.Pullback f) :
+    (ContinuousMap.mapPullbackFst g hg f x).fst = g x.fst :=
+  congrArg Prod.fst (ContinuousMap.coe_mapPullbackFst_apply g hg f x)
+
+@[simp] theorem ContinuousMap.snd_mapPullbackFst (x : p.Pullback f) :
+    (ContinuousMap.mapPullbackFst g hg f x).snd = x.snd :=
+  congrArg Prod.snd (ContinuousMap.coe_mapPullbackFst_apply g hg f x)
+
+@[simp] theorem ContinuousMap.pullbackFst_comp_mapPullbackFst :
+    (ContinuousMap.pullbackFst q f).comp (ContinuousMap.mapPullbackFst g hg f) =
+      g.comp (ContinuousMap.pullbackFst p f) := by
+  ext : 1; simp
+
+@[simp] theorem ContinuousMap.pullbackSnd_comp_mapPullbackFst :
+    (ContinuousMap.pullbackSnd q f).comp (ContinuousMap.mapPullbackFst g hg f) =
+      ContinuousMap.pullbackSnd p f := by
+  ext : 1; simp
+
+/-- The points of `q.Pullback f` over the image of `g` are exactly the image of the map induced
+by `g`. -/
+theorem ContinuousMap.range_mapPullbackFst :
+    range (ContinuousMap.mapPullbackFst g hg f) = Function.Pullback.fst ⁻¹' range g := by
+  refine Subset.antisymm ?_ fun y ⟨x, hx⟩ ↦
+    ⟨⟨(x, y.snd), (congrFun hg x).symm.trans ((congrArg q hx).trans y.property)⟩,
+      Function.Pullback.ext ((fst_mapPullbackFst g hg f _).trans hx) (snd_mapPullbackFst g hg f _)⟩
+  rintro _ ⟨x, rfl⟩
+  exact ⟨x.fst, (fst_mapPullbackFst g hg f x).symm⟩
+
+/-- The map induced by an open embedding of first factors is an open embedding. -/
+theorem ContinuousMap.isOpenEmbedding_mapPullbackFst (hg' : IsOpenEmbedding g) :
+    IsOpenEmbedding (ContinuousMap.mapPullbackFst g hg f) := by
+  have h : Subtype.val ∘ ⇑(ContinuousMap.mapPullbackFst g hg f) = Prod.map g id ∘ Subtype.val :=
+    funext (ContinuousMap.coe_mapPullbackFst_apply g hg f)
+  refine ⟨(IsEmbedding.subtypeVal (p := fun z : X₂ × Z ↦ q z.1 = f z.2)).of_comp_iff.1 ?_, ?_⟩
+  · rw [h]
+    exact (hg'.isEmbedding.prodMap IsEmbedding.id).comp IsEmbedding.subtypeVal
+  · rw [range_mapPullbackFst]
+    exact hg'.isOpen_range.preimage Function.Pullback.continuous_fst
+
+end MapPullbackFst
+
 end Pullback
 
 section Subtype
@@ -330,3 +395,29 @@ theorem Topology.IsQuotientMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalS
   have hjs : IsClosed (j '' s) := hf.isCoinducing.isClosed_preimage.1 (himage ▸ hi _ hs)
   rw [← hji.preimage_image s]
   exact hjs.preimage hj
+
+/-- **Open maps are stable under inducing pullback.** Let `f : X → Y` be an open map and
+`j : Y' → Y` a continuous injection. Let `g : X' → Y'` lie over `f` through an inducing map
+`i : X' → X`, so `f ∘ i = j ∘ g`, whose range contains `f ⁻¹' range j`. Then `g` is an open map:
+the image under `g` of `i ⁻¹' U` is `j ⁻¹' (f '' U)`.
+
+The model case is the restriction of `f` over an arbitrary subset `C ⊆ Y`
+(`IsOpenMap.restrictPreimage`), with `i` and `j` the inclusions of `f ⁻¹' C` and `C`; unlike for
+quotient maps (`Topology.IsQuotientMap.of_comp_eq_comp`), no closedness is needed. -/
+theorem IsOpenMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalSpace X]
+    [TopologicalSpace X'] [TopologicalSpace Y] [TopologicalSpace Y'] {f : X → Y} {g : X' → Y'}
+    {i : X' → X} {j : Y' → Y} (hf : IsOpenMap f) (hi : IsInducing i) (hj : Continuous j)
+    (hji : Function.Injective j) (hcomm : f ∘ i = j ∘ g) (hrange : f ⁻¹' range j ⊆ range i) :
+    IsOpenMap g := by
+  intro s hs
+  obtain ⟨u, hu, rfl⟩ := hi.isOpen_iff.1 hs
+  have himage : g '' (i ⁻¹' u) = j ⁻¹' (f '' u) := by
+    ext y
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨i x, hx, congrFun hcomm x⟩
+    · rintro ⟨x, hx, hxy⟩
+      obtain ⟨x', rfl⟩ := hrange ⟨y, hxy.symm⟩
+      exact ⟨x', hx, hji ((congrFun hcomm x').symm.trans hxy)⟩
+  rw [himage]
+  exact (hf u hu).preimage hj

@@ -61,6 +61,8 @@ the disc coordinates centred at a point and at its image, in
   `TauCeti.inv_eq_neg_inv_mul_inv_one_sub_div_mul`,
   `TauCeti.one_sub_div_mul_one_sub_mul_inv_one_sub_div`: inverse-substitution and factorization
   identities for the linear fractional variable `u = (1 - z / z₀)⁻¹`.
+* `TauCeti.one_sub_mul_one_sub_inv_eq_one`: if `t ≠ 0` and `b * (1 - t) = 1`, then
+  `(1 - b) * (1 - t⁻¹) = 1`.
 -/
 
 public section
@@ -263,6 +265,13 @@ theorem one_sub_div_eq_inv_one_sub_inv_one_sub_div {𝕜 : Type*} [Field 𝕜] {
     (hz₀ : z₀ ≠ 0) (hzz₀ : z ≠ z₀) :
     1 - z₀ / z = (1 - (1 - z / z₀)⁻¹)⁻¹ := by
   rw [one_sub_inv_one_sub_div hz₀ hzz₀, inv_div, one_sub_div hz, div_neg, ← neg_div, neg_sub]
+
+/-- If `b * (1 - t) = 1` in a field with `t ≠ 0`, then `(1 - b) * (1 - t⁻¹) = 1`. -/
+theorem one_sub_mul_one_sub_inv_eq_one {𝕜 : Type*} [Field 𝕜] {b t : 𝕜}
+    (ht : t ≠ 0) (hb : b * (1 - t) = 1) :
+    (1 - b) * (1 - t⁻¹) = 1 := by
+  field_simp [ht]
+  linear_combination hb
 
 /-- Factorization of `z⁻¹` in terms of `u = (1 - z / z₀)⁻¹`:
 `z⁻¹ = -z₀⁻¹ * (1 - z / z₀)⁻¹ * (1 - (1 - z / z₀)⁻¹)⁻¹`. -/

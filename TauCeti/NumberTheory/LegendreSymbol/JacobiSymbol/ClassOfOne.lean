@@ -48,6 +48,8 @@ numbers to the first power.
 * `TauCeti.domRestrict_ker_unitsMap_toUnitHom_changeLevel_jacobiChar_ne_one`: nontriviality on
   the class of `1`, group form: for `(-1 : R) ≠ 1` the restriction of the lifted character to
   that kernel is not the trivial homomorphism.
+* `TauCeti.not_factorsThrough_changeLevel_jacobiChar`: the same nontriviality as a statement
+  about Dirichlet characters: the lifted character does not factor through modulus `m₀`.
 * `TauCeti.exists_mem_ker_unitsMap_changeLevel_jacobiChar_ne`: the group form of separation, with
   values in a nontrivial ring of characteristic not `2`.
 
@@ -194,6 +196,17 @@ theorem domRestrict_ker_unitsMap_toUnitHom_changeLevel_jacobiChar_ne_one {R : Ty
   rw [MonoidHom.domRestrict_apply, MulChar.coe_toUnitHom, hval, MonoidHom.one_apply,
     Units.val_one] at h1
   exact hR h1
+
+/-- **Nontriviality on the class of `1`, as non-factorization.** For `m₀ ≠ 0`, odd squarefree
+`s > 1` prime to `m₀` and a ring `R` in which `-1 ≠ 1`, the Jacobi character `J(· | s)` lifted
+to modulus `m₀ s` does not factor through modulus `m₀`. -/
+theorem not_factorsThrough_changeLevel_jacobiChar {R : Type*} [CommRing R] (hR : (-1 : R) ≠ 1)
+    {m₀ s : ℕ} [NeZero m₀] [NeZero s] (hs : Odd s) (hs1 : s ≠ 1) (hsq : Squarefree s)
+    (hsm : s.Coprime m₀) :
+    ¬ ((jacobiChar R s).changeLevel (dvd_mul_left s m₀)).FactorsThrough m₀ := fun hf ↦
+  domRestrict_ker_unitsMap_toUnitHom_changeLevel_jacobiChar_ne_one hR hs hs1 hsq hsm
+    (MonoidHom.domRestrict_eq_one_iff.mpr
+      ((DirichletCharacter.factorsThrough_iff_ker_unitsMap (dvd_mul_right m₀ s)).mp hf))
 
 /-- **Separation on the class of `1`, group form.** For distinct odd squarefree `s₁`, `s₂` prime
 to `m₀` and a nontrivial ring `R` of characteristic not `2`, the Jacobi characters `J(· | s₁)`

@@ -19,7 +19,7 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 Two elementary equivariant maps which `Mathlib/GroupTheory/GroupAction/Hom.lean` leaves
 unrecorded: the unique equivariant map to the one-point space `PUnit`, and the constant equivariant
 map whose value is a fixed point. The range of an equivariant map is an invariant subset of the
-target.
+target. Equivariant maps along equal maps of scalars are equivalent (`MulActionHom.ofEqEquiv`).
 
 For group actions, the stabilizer of the preimage of a set of values of an equivariant map is the
 stabilizer of the set; in particular the stabilizer of the image of a point is the stabilizer of
@@ -40,6 +40,7 @@ the case where `Z` is the point.
 * `MulActionHom.toPUnit`: the equivariant map from any space to the point.
 * `MulActionHom.constOfMemFixedPoints`: the constant equivariant map at a fixed point.
 * `MulActionHom.range`: the range of an equivariant map, as an invariant subset.
+* `MulActionHom.ofEqEquiv`: equivariant maps along equal maps of scalars, as an equivalence.
 * `TauCeti.MulAction.stabilizer_preimage_of_subset_range`: the stabilizer of the preimage of a set
   of values is the stabilizer of the set.
 * `TauCeti.MulAction.stabilizer_eq_of_injective`,
@@ -107,6 +108,29 @@ theorem mem_range {y : Y} : y ∈ f.range ↔ ∃ x, f x = y :=
   Iff.rfl
 
 end Range
+
+end MulActionHom
+
+namespace MulActionHom
+
+variable {M N X Y : Type*} [SMul M X] [SMul N Y] {φ φ' : M → N}
+
+/-- Equivariant maps along equal maps of scalars are the same: Mathlib's `MulActionHom.ofEq` as an
+equivalence. -/
+def ofEqEquiv (h : φ = φ') : (X →ₑ[φ] Y) ≃ (X →ₑ[φ'] Y) where
+  toFun := ofEq h
+  invFun := ofEq h.symm
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem ofEqEquiv_apply (h : φ = φ') (f : X →ₑ[φ] Y) (x : X) : ofEqEquiv h f x = f x :=
+  (rfl)
+
+@[simp]
+theorem ofEqEquiv_symm_apply (h : φ = φ') (f : X →ₑ[φ'] Y) (x : X) :
+    (ofEqEquiv h).symm f x = f x :=
+  (rfl)
 
 end MulActionHom
 
