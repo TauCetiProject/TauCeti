@@ -204,10 +204,11 @@ theorem Isomorphic.count_eq_pathRank_up {P : GradedPair S .up}
     (h : P.Isomorphic (m.standardPair .up)) (i : ℤ) (k : ℕ) :
     (m.count ⟨(i, i + k), by omega⟩ : ℤ) = P.pathRank i k - P.pathRank (i - 1) (k + 1) -
       P.pathRank i (k + 1) + P.pathRank (i - 1) (k + 2) := by
-  simp only [h.pathRank_eq, Multisegment.pathRank_standardPair_up,
+  have h₁ : i - 1 + ((k + 1 : ℕ) : ℤ) = i + k := by omega
+  have h₂ : i + ((k + 1 : ℕ) : ℤ) = i + k + 1 := by omega
+  have h₃ : i - 1 + ((k + 2 : ℕ) : ℤ) = i + k + 1 := by omega
+  simp only [h.pathRank_eq, Multisegment.pathRank_standardPair_up, h₁, h₂, h₃,
     Multisegment.count_eq_containCount_sub]
-  push_cast
-  ring_nf
 
 /-- If a lowering pair `P` is isomorphic to the standard pair of `m`, the multiplicity of
 `[j - k, j]` in `m` is `R(j - k, j) - R(j - k - 1, j) - R(j - k, j + 1) + R(j - k - 1, j + 1)`,
@@ -216,10 +217,11 @@ theorem Isomorphic.count_eq_pathRank_down {P : GradedPair S .down}
     (h : P.Isomorphic (m.standardPair .down)) (j : ℤ) (k : ℕ) :
     (m.count ⟨(j - k, j), by omega⟩ : ℤ) = P.pathRank j k - P.pathRank j (k + 1) -
       P.pathRank (j + 1) (k + 1) + P.pathRank (j + 1) (k + 2) := by
-  simp only [h.pathRank_eq, Multisegment.pathRank_standardPair_down,
+  have h₁ : j - ((k + 1 : ℕ) : ℤ) = j - k - 1 := by omega
+  have h₂ : j + 1 - ((k + 1 : ℕ) : ℤ) = j - k := by omega
+  have h₃ : j + 1 - ((k + 2 : ℕ) : ℤ) = j - k - 1 := by omega
+  simp only [h.pathRank_eq, Multisegment.pathRank_standardPair_down, h₁, h₂, h₃,
     Multisegment.count_eq_containCount_sub]
-  push_cast
-  ring_nf
 
 end GradedPair
 
