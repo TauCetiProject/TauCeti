@@ -53,14 +53,9 @@ theorem exists_ne_zero_forall_apply_eq_zero_of_isNilpotent [Module.Finite K V] [
   obtain ⟨χ, x, hx, hχ⟩ := exists_jointEigenvector_of_pairwise_commute f hcomm htri
   refine ⟨x, hx, fun i ↦ ?_⟩
   have hfix : f i x = χ i • x := End.mem_eigenspace_iff.mp (hχ i)
-  obtain ⟨k, hk⟩ := hnil i
-  have hpow (m : ℕ) : (f i ^ m) x = χ i ^ m • x := by
-    induction m with
-    | zero => simp
-    | succ m ihm => rw [pow_succ', mul_apply_eq_comp, ihm, map_smul, hfix, smul_smul, pow_succ]
-  have hχ0 : χ i = 0 := by
-    have h0 : χ i ^ k • x = 0 := by rw [← hpow k, hk]; rfl
-    exact eq_zero_of_pow_eq_zero ((smul_eq_zero.mp h0).resolve_right hx)
+  have hχ0 : χ i = 0 :=
+    (End.HasEigenvalue.isNilpotent_of_isNilpotent (hnil i)
+      (End.hasEigenvalue_of_hasEigenvector ⟨hχ i, hx⟩)).eq_zero
   rw [hfix, hχ0, zero_smul]
 
 /-- Let `φ : ι → Module.End K V` preserve a finite-dimensional subspace `S` and commute pairwise on
@@ -79,9 +74,9 @@ theorem exists_jointEigenvector_of_eigenfunctional (φ : ι → End K V)
     have hφ_comm (i j : ι) : Commute ((φ i).restrict (hS i)) ((φ j).restrict (hS j)) :=
       LinearMap.ext fun x ↦ Subtype.ext (hcomm i j x x.property)
     have hf_comm : Pairwise fun i j ↦ Commute (f i) (f j) := fun i j _ ↦
-      ((hφ_comm i j).sub_right (Algebra.commute_algebraMap_right (η j) _)).sub_left
-        ((Algebra.commute_algebraMap_left (η i) _).sub_right
-          (Algebra.commute_algebraMap_left (η i) _))
+      ((hφ_comm i j).sub_right ((Commute.one_right _).smul_right (η j))).sub_left
+        (((Commute.one_left _).smul_left (η i)).sub_right
+          (((Commute.one_right _).smul_right (η j))))
     by_cases hnil : ∀ i : ι, IsNilpotent (f i)
     · have : Nontrivial S := Submodule.nontrivial_iff_ne_bot.mpr fun h ↦ hℓ_ne (h ▸ bot_le)
       obtain ⟨x, hx, hx0⟩ := exists_ne_zero_forall_apply_eq_zero_of_isNilpotent f hf_comm hnil
@@ -96,7 +91,7 @@ theorem exists_jointEigenvector_of_eigenfunctional (φ : ι → End K V)
       have hS'_inv (j : ι) : ∀ x ∈ S', φ j x ∈ S' := by
         rintro _ ⟨x, hx, rfl⟩
         have hc : Commute (f i) ((φ j).restrict (hS j)) :=
-          (hφ_comm i j).sub_left (Algebra.commute_algebraMap_left (η i) _)
+          (hφ_comm i j).sub_left ((Commute.one_left _).smul_left (η i))
         refine ⟨(φ j).restrict (hS j) x, ?_, rfl⟩
         rw [SetLike.mem_coe, LinearMap.mem_ker] at hx ⊢
         rw [← mul_apply_eq_comp, (hc.pow_left (k + 1)).eq, mul_apply_eq_comp, hx, map_zero]
