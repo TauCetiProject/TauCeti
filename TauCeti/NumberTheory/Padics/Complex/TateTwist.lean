@@ -355,20 +355,25 @@ theorem twist_add (i j : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (i + j) σ = twist i σ * twist j σ := by
   simp [twist, zpow_add]
 
+/-- `i ↦ χ(σ) ^ i` as a monoid hom from `Multiplicative ℤ`, so that the exponent laws below
+follow from `map_pow` and `map_prod`. -/
+private noncomputable def twistHom (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
+    Multiplicative ℤ →* ℂ_[p] where
+  toFun i := twist i.toAdd σ
+  map_one' := twist_zero σ
+  map_mul' i j := twist_add i.toAdd j.toAdd σ
+
 /-- `χ(σ) ^ (n • i)` is the `n`-th power of `χ(σ) ^ i`. -/
 theorem twist_nsmul (n : ℕ) (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (n • i) σ = twist i σ ^ n := by
-  simp only [twist, nsmul_eq_mul, zpow_mul', zpow_natCast, Units.val_pow_eq_pow_val,
-    PadicInt.coe_pow, map_pow]
+  simpa only [twistHom, MonoidHom.coe_mk, OneHom.coe_mk, ← ofAdd_nsmul, toAdd_ofAdd] using
+    map_pow (twistHom σ) (Multiplicative.ofAdd i) n
 
 /-- `χ(σ) ^ (∑ a, f a)` is the product of the `χ(σ) ^ f a`. -/
 theorem twist_sum {α : Type*} (s : Finset α) (f : α → ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (∑ a ∈ s, f a) σ = ∏ a ∈ s, twist (f a) σ := by
-  -- `zpowersHom` turns the sum of exponents into a product of powers.
-  have h := map_prod (zpowersHom (ℤ_[p])ˣ (cyclotomicCharacter (PadicAlgCl p) p σ))
-    (fun a ↦ Multiplicative.ofAdd (f a)) s
-  simp only [← ofAdd_sum, zpowersHom_apply, toAdd_ofAdd] at h
-  simp only [twist, h, Units.coe_prod, ← PadicInt.Coe.ringHom_apply, map_prod]
+  simpa only [twistHom, MonoidHom.coe_mk, OneHom.coe_mk, ← ofAdd_sum, toAdd_ofAdd] using
+    map_prod (twistHom σ) (fun a ↦ Multiplicative.ofAdd (f a)) s
 
 /-- The identity automorphism is not twisted. -/
 @[simp]
