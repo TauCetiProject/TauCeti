@@ -328,7 +328,8 @@ private theorem exists_lpNorm_iteratedGradient_le_of_memVMO_of_mem_closure {p : 
   by_cases hxΩ : x ∈ (Omega : Set E)
   · obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 Omega.isOpen x hxΩ
     obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_memVMO_of_ball_subset hp hp_top hρΩ
-      (isCompact_closedBall x (ρ / 2)) (closedBall_subset_ball (half_lt_self hρ)) hA hAΛ hlam
+      (isCompact_closedBall x (ρ / 2)) (closedBall_subset_ball (half_lt_self hρ)) hA
+      (fun y _ => hAΛ y) hlam
       (fun y hy => hell y (hΩW (subset_closure (hρΩ hy)))) hb hbβ hc hcκ
     refine ⟨closedBall x (ρ / 2), closedBall_mem_nhds x (half_pos hρ), C,
       fun u f _ heq => ?_⟩
