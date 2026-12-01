@@ -452,6 +452,11 @@ private noncomputable def shrinkAugmentation (X : ModuleCat.{t} 𝒜) :
 
 variable {k Q}
 
+private theorem shrinkAugmentation_apply (X : ModuleCat.{t} 𝒜)
+    (x : (vertexTermShrink k Q X : Type t)) :
+    shrinkAugmentation k Q X x = standardAugmentation k Q X (vertexTermShrinkEquiv k Q X x) := by
+  rw [shrinkAugmentation, LinearMap.comp_apply, LinearEquiv.coe_coe]
+
 private theorem shrinkAugmentation_surjective (X : ModuleCat.{t} 𝒜) :
     Function.Surjective (shrinkAugmentation k Q X) :=
   standardAugmentation_surjective.comp (vertexTermShrinkEquiv k Q X).surjective
@@ -476,6 +481,17 @@ private theorem coe_arrowTermEquivKer_apply (X : ModuleCat.{t} 𝒜) (y : standa
   refine (LinearEquiv.coe_ofEq_apply _ _).trans ?_
   rw [LinearEquiv.ofSubmodule'_symm_apply, coe_standardArrowTermEquivKer_apply, shrinkDifferential,
     LinearMap.comp_apply, LinearEquiv.coe_coe]
+
+/-- The inclusion of the kernel of the shrunk augmentation is the differential, through the
+identification of the kernel with the arrow term. -/
+private theorem vertexTermShrinkEquiv_shortComplexKer_f (X : ModuleCat.{t} 𝒜)
+    (x : (shrinkAugmentation k Q X).shortComplexKer.X₁) :
+    vertexTermShrinkEquiv k Q X ((shrinkAugmentation k Q X).shortComplexKer.f.hom x) =
+      standardDifferential k Q X ((arrowTermEquivKer X).symm x) := by
+  obtain ⟨y, rfl⟩ := (arrowTermEquivKer X).surjective x
+  simp only [ModuleCat.hom_ofHom, Submodule.coe_subtype, coe_arrowTermEquivKer_apply,
+    LinearEquiv.symm_apply_apply, shrinkDifferential, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearEquiv.apply_symm_apply]
 
 /-- The small model of the vertex term is projective. -/
 private instance (X : ModuleCat.{t} 𝒜) :
@@ -745,16 +761,29 @@ noncomputable def standardPresentationX₁Equiv (X : ModuleCat.{t} 𝒜) :
   (@arrowTermEquivKer k Q _ (Fintype.ofFinite Q) _ _ X).symm.trans
     (LinearEquiv.ofEq _ _ (by rw [Subsingleton.elim (Fintype.ofFinite Q) ‹_›]))
 
+omit [Quiver Q] in
+/-- The standard presentation is built from the enumeration `Fintype.ofFinite Q` of the vertices,
+and the statements below use the ambient one; since `Fintype Q` is a subsingleton, the ambient
+enumeration may be substituted by `obtain ⟨_, rfl⟩ := exists_finite_eq_fintypeOfFinite (Q := Q)`.
+The witness of `Finite Q` is kept separate from the ambient enumeration, so that substituting the
+latter is possible. After the substitution no local `Fintype Q` instance remains, so the proofs
+reinstate `Fintype.ofFinite Q` with `let` to elaborate the private constructions of the small
+model, as the definitions of the standard presentation do. -/
+private theorem exists_finite_eq_fintypeOfFinite :
+    ∃ _ : Finite Q, ‹Fintype Q› = Fintype.ofFinite Q :=
+  ⟨Finite.of_fintype Q, Subsingleton.elim _ _⟩
+
 /-- The augmentation on the small model of the vertex term is the augmentation of the standard
 resolution. -/
 theorem standardAugmentation_smallStandardVertexTermEquiv (X : ModuleCat.{t} 𝒜)
     (x : smallStandardVertexTerm k Q X) :
     standardAugmentation k Q X (smallStandardVertexTermEquiv k Q X x) =
       smallStandardAugmentation k Q X x := by
-  have hQ : Finite Q := Finite.of_fintype Q
-  obtain rfl : ‹Fintype Q› = @Fintype.ofFinite Q hQ := Subsingleton.elim _ _
-  let := @Fintype.ofFinite Q hQ
-  rfl
+  obtain ⟨_, rfl⟩ := exists_finite_eq_fintypeOfFinite (Q := Q)
+  let := Fintype.ofFinite Q
+  simp only [smallStandardVertexTermEquiv, LinearEquiv.ofEq_rfl, LinearEquiv.trans_refl]
+  -- the small augmentation is by definition the shrunk augmentation, as a morphism of modules
+  exact (shrinkAugmentation_apply X x).symm
 
 /-- The inclusion of the kernel term of the standard presentation is the differential of the
 standard resolution. -/
@@ -762,14 +791,12 @@ theorem smallStandardVertexTermEquiv_standardPresentation_f (X : ModuleCat.{t} �
     (x : (standardPresentation k Q X).X₁) :
     smallStandardVertexTermEquiv k Q X ((standardPresentation k Q X).f.hom x) =
       standardDifferential k Q X (standardPresentationX₁Equiv k Q X x) := by
-  have hQ : Finite Q := Finite.of_fintype Q
-  obtain rfl : ‹Fintype Q› = @Fintype.ofFinite Q hQ := Subsingleton.elim _ _
-  let := @Fintype.ofFinite Q hQ
-  obtain ⟨y, rfl⟩ := (arrowTermEquivKer X).surjective x
-  change vertexTermShrinkEquiv k Q X (arrowTermEquivKer X y : (vertexTermShrink k Q X : Type t)) =
-    standardDifferential k Q X ((arrowTermEquivKer X).symm (arrowTermEquivKer X y))
-  rw [coe_arrowTermEquivKer_apply, LinearEquiv.symm_apply_apply, shrinkDifferential,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  obtain ⟨_, rfl⟩ := exists_finite_eq_fintypeOfFinite (Q := Q)
+  let := Fintype.ofFinite Q
+  simp only [smallStandardVertexTermEquiv, standardPresentationX₁Equiv, LinearEquiv.ofEq_rfl,
+    LinearEquiv.trans_refl]
+  -- the standard presentation is by definition the kernel complex of the shrunk augmentation
+  exact vertexTermShrinkEquiv_shortComplexKer_f X x
 
 /-- **The arrow maps of a map out of the kernel term of the standard presentation** are those of
 the corresponding map out of the arrow term of the standard resolution
@@ -779,9 +806,10 @@ theorem standardPresentationHomEquiv_apply (X N : ModuleCat.{t} 𝒜)
     (g : (standardPresentation k Q X).X₁ ⟶ N) :
     standardPresentationHomEquiv k Q X N g = standardArrowTermHomEquiv k Q X N
       (g.hom ∘ₗ (standardPresentationX₁Equiv k Q X).symm.toLinearMap) := by
-  have hQ : Finite Q := Finite.of_fintype Q
-  obtain rfl : ‹Fintype Q› = @Fintype.ofFinite Q hQ := Subsingleton.elim _ _
-  let := @Fintype.ofFinite Q hQ
+  obtain ⟨_, rfl⟩ := exists_finite_eq_fintypeOfFinite (Q := Q)
+  let := Fintype.ofFinite Q
+  simp only [standardPresentationX₁Equiv, LinearEquiv.ofEq_rfl, LinearEquiv.trans_refl]
+  -- the equivalence of the standard presentation is by definition that of the shrunk kernel
   exact kerHomEquiv_apply X N g
 
 end PathAlgebra
