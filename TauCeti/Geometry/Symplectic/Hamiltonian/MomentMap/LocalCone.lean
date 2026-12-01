@@ -167,13 +167,6 @@ private noncomputable def halfHessianForm
     -- A multiple of a bilinear map is evaluated pointwise.
     exact mul_div_assoc _ _ _
 
-omit [CompleteSpace E'] [IsManifold I' ∞ M] [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G]
-  [MulAction G M] [ContMDiffSMul I I' ∞ G M] in
-private theorem halfHessianForm_apply (hμ : ∀ ξ, ContMDiffAt I' 𝓘(ℝ) 2 (fun y ↦ μ y ξ) x)
-    (v : TangentSpace I' x) (ξ : GroupLieAlgebra I G) :
-    halfHessianForm hμ v ξ = criticalHessian I' (fun y ↦ μ y ξ) x v v / 2 :=
-  rfl
-
 /-- **Local cones of restricted moment maps.** Let `K` act on `M` through a homomorphism
 `φ : K →* G` that is differentiable at the identity, `k • y = φ k • y`, and let `dφ` be its
 differential at the identity, so that `y ↦ μ y ∘ dφ` is the restriction of `μ` to `K`, for instance
@@ -203,7 +196,8 @@ theorem localCone_comp_groupLieAlgebraMap [FiniteDimensional ℝ E]
       ν'.toLinearMap.coprod (-(halfHessianForm hμ v).domRestrict S)
     have hΦ (η : GroupLieAlgebra J K) (s : S) : Φ (η, s) = L η - s := by
       simp [Φ, sub_eq_add_neg]
-    -- `ψ` evaluates by definition of `LinearMap.coprod` and `LinearMap.domRestrict`.
+    -- `ψ` evaluates by definition of `LinearMap.coprod`, `LinearMap.domRestrict` and
+    -- `halfHessianForm`.
     have hψ' (η : GroupLieAlgebra J K) (s : S) :
         ψ (η, s) = ν' η + -(criticalHessian I' (fun y ↦ μ y s) x v v / 2) :=
       rfl
