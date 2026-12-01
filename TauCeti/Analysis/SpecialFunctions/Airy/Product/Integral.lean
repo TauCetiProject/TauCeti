@@ -173,8 +173,8 @@ private theorem hasSum_integral_airy_product_series (z : ℂ) :
   have harg : ((-1 / 2 : ℂ) + m + 1) / (3 : ℂ) = ((m : ℂ) + 1 / 2) / 3 := by ring
   have hneg : -((-1 / 2 : ℂ) + m + 1) / (3 : ℂ) = -(((m : ℂ) + 1 / 2) / 3) := by ring
   have h12 (w : ℂ) : (1 / 12 : ℂ) ^ (-w) = (12 : ℂ) ^ w := by
-    simpa only [one_div, ofReal_ofNat] using
-      inv_cpow_neg_ofReal_nonneg (by norm_num : (0 : ℝ) ≤ 12) w
+    rw [one_div, ← ofReal_ofNat (n := 12), inv_cpow_ofReal_nonneg (by norm_num), cpow_neg, inv_inv,
+      ofReal_ofNat]
   rw [Nat.cast_ofNat, hneg, h12, harg]
   ring
 
