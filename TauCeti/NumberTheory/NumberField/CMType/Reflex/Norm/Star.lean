@@ -180,9 +180,12 @@ theorem reflexNormBaseChange_star_apply [FiniteDimensional ℚ k] (Φ : CMType E
   obtain ⟨e, he⟩ := exists_linearEquiv_of_trace_eq_typeTrace (star Φ) k
     (Module.toModuleEnd k (S := E) V') ((Module.toModuleEnd k (S := E) V).comp σ.toRingHom)
     hV' fun c ↦ (hV (σ c)).trans (typeTrace_star_eq_typeTrace_apply Φ hσ c).symm
+  have he' (c : E) (v : V') : e (c • v) = σ c • e v := by
+    simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+      Module.toModuleEnd_apply, DistribSMul.toLinearMap_apply] using he c v
   rw [reflexNormBaseChange_eq_smulDetBaseChange Φ hk R V hV,
     reflexNormBaseChange_eq_smulDetBaseChange (star Φ) _ R V' hV']
-  exact smulDetBaseChange_eq_map_symm_of_map_smul σ.toRatAlgEquiv e (fun c v ↦ he c v) a
+  exact smulDetBaseChange_eq_map_symm_of_map_smul σ.toRatAlgEquiv e he' a
 
 /-- **The reflex norm on `R`-points of the complementary type of a CM field** is the complex
 conjugate of the reflex norm: `N_{k,ιΦ} = (ι_E ⊗ id) ∘ N_{k,Φ}` on `k ⊗_ℚ R`. -/
