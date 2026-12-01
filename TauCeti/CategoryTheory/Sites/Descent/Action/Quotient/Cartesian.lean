@@ -147,16 +147,8 @@ theorem twoFiberProductLabel_twoFiberProductObjEquiv_symm_apply (p : (T ⟶ G) �
 sections of `G` and of `X`: the 2-fibre product is `G × X` over `T` (Stacks, Lemma 78.22.2
 (04M9)). -/
 def twoFiberProductFiberEquivalence :
-    Discrete ((T ⟶ G) × (T ⟶ X)) ≌ TwoFiberProductFiber J (G := G) (X := X) T := by
-  let e := twoFiberProductObjEquiv J (G := G) (X := X) (T := T)
-  let F : Discrete ((T ⟶ G) × (T ⟶ X)) ⥤ TwoFiberProductFiber J (G := G) (X := X) T :=
-    Discrete.functor e.symm
-  have : F.Full := ⟨fun {_ _} f ↦ ⟨eqToHom (congrArg Discrete.mk
-    (e.symm.injective (IsDiscrete.eq_of_hom f))), Subsingleton.elim _ _⟩⟩
-  have : F.Faithful := ⟨fun {_ _} _ _ _ ↦ Subsingleton.elim _ _⟩
-  have : F.EssSurj := ⟨fun o ↦ ⟨⟨e o⟩, ⟨eqToIso (e.symm_apply_apply o)⟩⟩⟩
-  have : F.IsEquivalence := { }
-  exact F.asEquivalence
+    Discrete ((T ⟶ G) × (T ⟶ X)) ≌ TwoFiberProductFiber J (G := G) (X := X) T :=
+  IsDiscrete.equivalenceOfEquiv (twoFiberProductObjEquiv J).symm
 
 /-- The equivalence `twoFiberProductFiberEquivalence` sends `(g, x)` to the object
 `(x, g • x, e)` with `e` labelled by `g`. -/
@@ -172,8 +164,7 @@ its label and `x`. -/
 theorem twoFiberProductFiberEquivalence_inverse_obj
     (o : TwoFiberProductFiber J (G := G) (X := X) T) :
     (twoFiberProductFiberEquivalence J).inverse.obj o = ⟨twoFiberProductObjEquiv J o⟩ :=
-  Discrete.ext ((twoFiberProductObjEquiv J).symm_apply_eq.mp
-    (IsDiscrete.eq_of_hom ((twoFiberProductFiberEquivalence J).counitIso.hom.app o)))
+  (rfl)
 
 /-- **`pt ×_{BG} pt = G`, fibrewise.** When `X` has a unique map from `T`, for instance when `X`
 is terminal, the fibre over `T` of `X ×_{[X/G]} X` is the discrete category on the sections of
