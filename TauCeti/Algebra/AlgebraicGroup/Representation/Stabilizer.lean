@@ -37,10 +37,11 @@ This file constructs that Hopf ideal and characterizes it in four ways.
 The last statement is the infinitesimal input to the comparison of `G`-stable and
 `Lie(G)`-stable subspaces.
 
-Mapping a subspace along an injective comodule morphism preserves its scheme-theoretic
-stabilizer. In particular, the span of `(m, 0)` has the same stabilizer as the span of `m`
-in a direct-sum representation. The proof compares the defining matrix coefficients, so it
-applies to nonreduced subgroup schemes over any field.
+Mapping a subspace along a comodule morphism whose kernel lies in the subspace preserves its
+scheme-theoretic stabilizer. This includes injective comodule morphisms. In particular, the
+span of `(m, 0)` has the same stabilizer as the span of `m` in a direct-sum representation.
+The proof compares the defining matrix coefficients, so it applies to nonreduced subgroup
+schemes over any field.
 
 ## Main declarations
 
@@ -55,6 +56,8 @@ applies to nonreduced subgroup schemes over any field.
   `W` under the differentiated representation.
 * `Submodule.stabilizerHopfIdeal_map_le`: mapping a subspace along a comodule morphism gives
   a smaller stabilizer Hopf ideal.
+* `Submodule.stabilizerHopfIdeal_map_of_ker_le`: a comodule morphism whose kernel lies in the
+  subspace preserves its stabilizer Hopf ideal.
 * `Submodule.stabilizerHopfIdeal_map_of_injective`: an injective comodule morphism preserves
   stabilizer Hopf ideals.
 * `Submodule.stabilizerHopfIdeal_prod_bot`: embedding a subspace in the first summand preserves
@@ -369,14 +372,14 @@ theorem stabilizerHopfIdeal_map_le (W : Submodule k M) (f : Comodule.Hom k H M V
   simpa only [LinearMap.comp_assoc, q, mapQ_mkQ] using
     W.matrixCoefficient_mem_stabilizerHopfIdeal (H := H) (ψ ∘ₗ q) hz
 
-/-- An injective comodule morphism preserves the stabilizer Hopf ideal of a subspace. -/
-theorem stabilizerHopfIdeal_map_of_injective (W : Submodule k M)
-    (f : Comodule.Hom k H M V) (hf : Function.Injective f) :
+/-- A comodule morphism whose kernel lies in a subspace preserves its stabilizer Hopf ideal. -/
+theorem stabilizerHopfIdeal_map_of_ker_le (W : Submodule k M)
+    (f : Comodule.Hom k H M V) (hf : LinearMap.ker f.toLinearMap ≤ W) :
     (W.map f.toLinearMap).stabilizerHopfIdeal H = W.stabilizerHopfIdeal H := by
   let U := W.map f.toLinearMap
   let q := W.mapQ U f.toLinearMap (map_le_iff_le_comap.mp le_rfl)
   have hq : Function.Injective q := by
-    rw [← LinearMap.ker_eq_bot, ker_mapQ, comap_map_eq_of_injective hf, mkQ_map_self]
+    rw [← LinearMap.ker_eq_bot, ker_mapQ, comap_map_eq_self hf, mkQ_map_self]
   apply le_antisymm (W.stabilizerHopfIdeal_map_le f)
   rw [stabilizerHopfIdeal_le_iff]
   intro ψ z hz
@@ -386,6 +389,13 @@ theorem stabilizerHopfIdeal_map_of_injective (W : Submodule k M)
   rw [show f.toLinearMap z = f z from rfl, Comodule.matrixCoefficient_map] at h
   rw [← hφ]
   simpa only [LinearMap.dualMap_apply', LinearMap.comp_assoc, q, mapQ_mkQ] using h
+
+/-- An injective comodule morphism preserves the stabilizer Hopf ideal of a subspace, since
+its kernel is zero. -/
+theorem stabilizerHopfIdeal_map_of_injective (W : Submodule k M)
+    (f : Comodule.Hom k H M V) (hf : Function.Injective f) :
+    (W.map f.toLinearMap).stabilizerHopfIdeal H = W.stabilizerHopfIdeal H :=
+  W.stabilizerHopfIdeal_map_of_ker_le f ((LinearMap.ker_eq_bot.mpr hf).le.trans bot_le)
 
 end Map
 
