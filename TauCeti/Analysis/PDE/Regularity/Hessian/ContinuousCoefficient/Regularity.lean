@@ -130,7 +130,7 @@ theorem exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn
     (isCompact_closedBall x₀ ρ).exists_contDiff_cutoff isOpen_ball
       (closedBall_subset_ball (by linarith : ρ < 2 * ρ))
   have hzetaTop : MemLp zeta ∞ volume := hzeta.continuous.memLp_top_of_hasCompactSupport hcpt _
-  obtain ⟨w, hwv, hwD, hR⟩ := exists_wkp_value_ae_eq_indicator_mul hp_top hKΩ hzeta hcpt
+  obtain ⟨w, hwv, hwD, hR⟩ := Wkp.exists_value_ae_eq_indicator_mul hp_top hKΩ hzeta hcpt
     (hts.trans ball_subset_closedBall) u
   -- The whole-space integrability gain for `w = ζ u` and the coefficient `A + 1_K (a - A)`.
   obtain ⟨hb, hbδ⟩ := aestronglyMeasurable_add_indicator_sub_and_norm_sub_le (μ := volume) hKm

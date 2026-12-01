@@ -40,7 +40,7 @@ conclusion holds on every `U` compactly contained in `Ω`.
 ## The argument
 
 Let `ζ` be a smooth cutoff equal to `1` on the closure of `U`, with compact support `K ⊆ Ω`. The
-cutoff `ζ u`, extended by zero (`TauCeti.exists_wkp_value_ae_eq_indicator_mul`), is an element `w`
+cutoff `ζ u`, extended by zero (`TauCeti.Wkp.exists_value_ae_eq_indicator_mul`), is an element `w`
 of `W^{2,p}(ℝ^{n+1})` whose weak Hessian is `ζ D²u + T` on `Ω` and `0` off `Ω`, where
 `T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ` is the Leibniz remainder. So `w` solves
 
@@ -117,7 +117,7 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset (
   set K := tsupport zeta
   have hK : IsCompact K := hcpt
   have hzetaTop : MemLp zeta ∞ volume := hzeta.continuous.memLp_top_of_hasCompactSupport hcpt _
-  obtain ⟨w, hwv, hwD, hR⟩ := exists_wkp_value_ae_eq_indicator_mul hp_top hts hzeta hcpt
+  obtain ⟨w, hwv, hwD, hR⟩ := Wkp.exists_value_ae_eq_indicator_mul hp_top hts hzeta hcpt
     subset_rfl u
   -- The equation and the forcing term of `w = ζ u`, with the operators `A(x)` of `a(x)`.
   have hA : AEStronglyMeasurable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x))
@@ -125,8 +125,7 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset (
     hvmo.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
   have hG := memLp_indicator_mul_add_traceCLM_comp_leibnizRemainder hK hzeta hzetaTop hA
     (Λ := Lam) (fun x _ => (norm_matrixBilinearForm_eq_norm_toEuclideanCLM (a x)).symm.trans_le
-      (matrixBilinearForm_opNorm_le_of_upper_bound _ hell.upper_nonneg
-        (hell.upper_bound (mem_univ x)))) u hf huq hgq hR
+      (hell.opNorm_matrixBilinearForm_le (mem_univ x))) u hf huq hgq hR
   have hwq : MemLp (Wkp.value 2 w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) q volume :=
     ((memLp_indicator_iff_restrict hK.measurableSet.nullMeasurableSet).2
       ((hzetaTop.restrict K).fun_mul (huq.mono_measure (Measure.restrict_mono hts le_rfl)))).ae_eq

@@ -9,10 +9,6 @@ public import TauCeti.Analysis.Sobolev.Wkp.Leibniz
 public import TauCeti.Topology.Algebra.Module.Trace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Sobolev.Wkp.Extension
-import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
-import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
-import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Freezing the coefficients of a localized trace-form equation
@@ -41,9 +37,6 @@ coefficient unfrozen
 * `TauCeti.ae_traceCLM_comp_eq_indicator_of_eqOn`: if `D = 1_Ω (ζ D²u + T)`, then
   `tr (B D) = 1_{Ω ∩ K} (ζ f + tr (A T))` for every coefficient `B` equal to `A` on `Ω ∩ K`, such as
   `A` itself or the frozen coefficient `Ã = A₀ + 1_{Ω ∩ K} (A - A₀)`.
-* `TauCeti.exists_wkp_value_ae_eq_indicator_mul`: the cutoff `ζ u` of `u ∈ W^{2,p}(Ω)`, for `ζ`
-  supported in a set `K ⊆ Ω`, extended by zero, is an element of `W^{2,p}(E)` with value
-  `1_K ζ u` and weak Hessian `1_Ω (ζ D²u + T)`.
 
 ## References
 
@@ -207,48 +200,5 @@ theorem ae_traceCLM_comp_eq_indicator_of_eqOn {μ : Measure E} {K : Set E}
         ContinuousLinearMap.comp_zero, map_zero, indicator_of_notMem hx]
   · have hx : x ∉ (Omega : Set E) ∩ K := fun h ↦ hxΩ h.1
     rw [indicator_of_notMem hxΩ, ContinuousLinearMap.comp_zero, map_zero, indicator_of_notMem hx]
-
-/-- **The cutoff of `u`, extended by zero.** For a smooth `ζ` with compact support in a set
-`K ⊆ Ω`, some `w ∈ W^{2,p}(E)` has value `1_K ζ u` and weak Hessian `1_Ω (ζ D²u + T)`, where
-`T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ` is the Leibniz remainder (`TauCeti.leibnizRemainder`); the
-remainder is measurable on `Ω`. -/
-theorem exists_wkp_value_ae_eq_indicator_mul (hp_top : p ≠ ⊤) {K : Set E}
-    (hKΩ : K ⊆ Omega) {zeta : E → ℝ} (hzeta : ContDiff ℝ ∞ zeta) (hcpt : HasCompactSupport zeta)
-    (hts : tsupport zeta ⊆ K) (u : Wkp (volume : Measure E) Omega p 2) :
-    ∃ w : Wkp (volume : Measure E) ⊤ p 2,
-      (Wkp.value 2 w : E → ℝ) =ᵐ[volume] K.indicator (fun x ↦ zeta x * Wkp.value 2 u x) ∧
-      (Wkp.iteratedGradient 1 w : E → E →L[ℝ] E) =ᵐ[volume] (Omega : Set E).indicator (fun x ↦
-        zeta x • (Wkp.iteratedGradient 1 u x : E →L[ℝ] E) + leibnizRemainder zeta
-          (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x) (Wkp.value 2 u x) x) ∧
-      AEStronglyMeasurable (fun x ↦ leibnizRemainder zeta
-        (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x) (Wkp.value 2 u x) x)
-        (volume.restrict (Omega : Set E)) := by
-  have hΩm := Omega.isOpen.measurableSet
-  have hz : ∀ x ∉ K, zeta x = 0 := fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hts h)
-  obtain ⟨w0, hw0, hwv⟩ :=
-    Wkp.exists_mem_wkp0Submodule_value_ae_eq_mul hp_top hzeta hcpt (hts.trans hKΩ) 2 u
-  obtain ⟨W, rfl⟩ : ∃ W : Wkp0 (volume : Measure E) Omega p 2, (W : Wkp volume Omega p 2) = w0 :=
-    ⟨⟨w0, hw0⟩, rfl⟩
-  have hD0 := Wkp.iteratedGradient_one_ae_eq_of_value_ae_eq_mul hzeta hwv
-  have hv := coeFn_extendByZeroLpₗᵢ ℝ hΩm.nullMeasurableSet (SetLike.coe_subset_coe.mpr le_top)
-    (Wkp.value 2 (W : Wkp volume Omega p 2))
-  have hD := Wkp0.iteratedGradient_extendByZeroₗᵢ_ae_eq_indicator le_top 1 W
-  rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hv hD
-  refine ⟨Wkp0.extendByZeroₗᵢ le_top 2 W, ?_, ?_, ?_⟩
-  · rw [Wkp0.value_extendByZeroₗᵢ]
-    filter_upwards [hv, (ae_restrict_iff' hΩm).1 hwv] with x h₁ h₂
-    rw [h₁]
-    by_cases hxΩ : x ∈ (Omega : Set E)
-    · rw [indicator_of_mem hxΩ, h₂ hxΩ]
-      by_cases hxK : x ∈ K
-      · rw [indicator_of_mem hxK]
-      · rw [indicator_of_notMem hxK, hz x hxK, zero_mul]
-    · rw [indicator_of_notMem hxΩ, indicator_of_notMem fun h ↦ hxΩ (hKΩ h)]
-  · filter_upwards [hD, (ae_restrict_iff' hΩm).1 hD0] with x h₁ h₂
-    rw [h₁]
-    by_cases hxΩ : x ∈ (Omega : Set E)
-    · rw [indicator_of_mem hxΩ, indicator_of_mem hxΩ, h₂ hxΩ]
-    · rw [indicator_of_notMem hxΩ, indicator_of_notMem hxΩ]
-  · exact Wkp.aestronglyMeasurable_leibnizRemainder_of_value_ae_eq_mul hzeta hwv
 
 end TauCeti
