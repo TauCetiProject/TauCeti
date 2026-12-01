@@ -137,7 +137,7 @@ private theorem norm_multipleZeta_replicate_two_mul_pow_le (m : ℕ) (y : ℂ) :
   have hlim : Tendsto (fun N ↦ (truncatedSum N (List.replicate m 2) : ℂ) * y ^ m) atTop
       (𝓝 ((multipleZeta (List.replicate m 2) : ℂ) * y ^ m)) :=
     ((Complex.continuous_ofReal.tendsto _).comp
-      (tendsto_truncatedSum (admissible_replicate_two m))).mul_const _
+      (tendsto_truncatedSum (admissible_replicate le_rfl m))).mul_const _
   exact le_of_tendsto' (tendsto_norm.comp hlim) fun N ↦
     norm_truncatedSum_replicate_two_mul_pow_le N m y
 
@@ -154,7 +154,7 @@ theorem tendsto_prod_one_add_div_sq_multipleZeta (y : ℂ) :
       (𝓝 (∑' m, (multipleZeta (List.replicate m 2) : ℂ) * y ^ m)) := by
   refine (tendsto_tsum_of_dominated_convergence (summable_exp_div_two_pow y)
     (fun m ↦ ((Complex.continuous_ofReal.tendsto _).comp
-      (tendsto_truncatedSum (admissible_replicate_two m))).mul_const _)
+      (tendsto_truncatedSum (admissible_replicate le_rfl m))).mul_const _)
     (Eventually.of_forall fun N m ↦ norm_truncatedSum_replicate_two_mul_pow_le N m y)).congr
     fun N ↦ ?_
   exact (hasSum_truncatedSum_replicate_two N y).tsum_eq
@@ -173,33 +173,49 @@ theorem hasSum_multipleZeta_replicate_two_mul_neg_sq {z : ℂ} (hz : z ≠ 0) :
   simp [neg_div, sub_eq_add_neg]
 
 open FormalMultilinearSeries in
+/-- A scalar power series with bounded coefficients has positive radius of convergence. -/
+private theorem ofScalars_radius_pos_of_bound {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} (C : ℝ) (h : ∀ n, ‖c n‖ ≤ C) : 0 < (ofScalars 𝕜 c).radius :=
+  lt_of_lt_of_le (by simp) ((ofScalars 𝕜 c).le_radius_of_bound C (r := 1) fun n ↦ by
+    simpa [ofScalars_norm] using h n)
+
+open FormalMultilinearSeries in
+/-- Two scalar power series with positive radii of convergence and the same sum have the same
+coefficients. -/
+private theorem ofScalars_coeff_eq_of_sum_eq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] {c c' : ℕ → 𝕜} (hc : 0 < (ofScalars 𝕜 c).radius)
+    (hc' : 0 < (ofScalars 𝕜 c').radius) (h : (ofScalars 𝕜 c).sum = (ofScalars 𝕜 c').sum) :
+    c = c' := by
+  have hp := ((ofScalars 𝕜 c).hasFPowerSeriesOnBall hc).hasFPowerSeriesAt
+  have hp' := ((ofScalars 𝕜 c').hasFPowerSeriesOnBall hc').hasFPowerSeriesAt
+  rw [← h] at hp'
+  exact ofScalars_series_injective 𝕜 𝕜 (hp.eq_formalMultilinearSeries hp')
+
+open FormalMultilinearSeries in
 /-- **Euler's evaluation** of the all-two multiple zeta values:
 `ζ({2}^m) = ζ(2, …, 2) = π^(2m) / (2m + 1)!`, including `ζ({2}^0) = ζ([]) = 1`. -/
 theorem multipleZeta_replicate_two (m : ℕ) :
     multipleZeta (List.replicate m 2) = Real.pi ^ (2 * m) / (2 * m + 1).factorial := by
   set a : ℕ → ℂ := fun m ↦ (multipleZeta (List.replicate m 2) : ℂ)
   set b : ℕ → ℂ := fun m ↦ ((Real.pi ^ (2 * m) / (2 * m + 1).factorial : ℝ) : ℂ)
-  -- Both coefficient sequences are bounded, so both power series have radius at least `1`.
-  have hra : 0 < (ofScalars ℂ a).radius := by
-    refine lt_of_lt_of_le (by simp) ((ofScalars ℂ a).le_radius_of_bound
-      (Real.exp (2 * (Real.pi ^ 2 / 6))) (r := 1) fun n ↦ ?_)
-    have h := norm_multipleZeta_replicate_two_mul_pow_le n 1
-    rw [ofScalars_norm, NNReal.coe_one, one_pow, mul_one]
-    simp only [one_pow, mul_one, norm_one] at h
-    exact h.trans (div_le_self (Real.exp_pos _).le (one_le_pow₀ one_le_two))
-  have hrb : 0 < (ofScalars ℂ b).radius := by
-    refine lt_of_lt_of_le (by simp) ((ofScalars ℂ b).le_radius_of_bound
-      (Real.exp Real.pi) (r := 1) fun n ↦ ?_)
-    rw [ofScalars_norm, NNReal.coe_one, one_pow, mul_one, Complex.norm_real,
-      Real.norm_of_nonneg (by positivity), pow_mul]
-    refine (div_le_div_of_nonneg_left (by positivity) (by positivity)
-      (Nat.cast_le.mpr (Nat.factorial_le (Nat.le_succ (2 * n))))).trans ?_
-    simpa [← pow_mul] using Real.pow_div_factorial_le_exp _ Real.pi_pos.le (2 * n)
+  -- Both coefficient sequences are bounded, so both power series have positive radius.
+  have hra : 0 < (ofScalars ℂ a).radius :=
+    ofScalars_radius_pos_of_bound (Real.exp (2 * (Real.pi ^ 2 / 6))) fun n ↦ by
+      have h := norm_multipleZeta_replicate_two_mul_pow_le n 1
+      simp only [one_pow, mul_one, norm_one] at h
+      exact h.trans (div_le_self (Real.exp_pos _).le (one_le_pow₀ one_le_two))
+  have hrb : 0 < (ofScalars ℂ b).radius :=
+    ofScalars_radius_pos_of_bound (Real.exp Real.pi) fun n ↦ by
+      rw [Complex.norm_real, Real.norm_of_nonneg (by positivity), pow_mul]
+      refine (div_le_div_of_nonneg_left (by positivity) (by positivity)
+        (Nat.cast_le.mpr (Nat.factorial_le (Nat.le_succ (2 * n))))).trans ?_
+      simpa [← pow_mul] using Real.pow_div_factorial_le_exp _ Real.pi_pos.le (2 * n)
   -- The two sums agree everywhere: both are `sin(πz) / (πz)` at `-z²`.
-  have hsum : ofScalarsSum (E := ℂ) a = ofScalarsSum (E := ℂ) b := by
+  have hsum : (ofScalars ℂ a).sum = (ofScalars ℂ b).sum := by
     funext y
     rcases eq_or_ne y 0 with rfl | hy
-    · simp [ofScalarsSum_zero, a, b]
+    · refine (ofScalarsSum_zero a).trans (Eq.trans ?_ (ofScalarsSum_zero b).symm)
+      simp [a, b]
     obtain ⟨z, hz⟩ : ∃ z : ℂ, z ^ 2 = -y := ⟨_, Complex.cpow_nat_inv_pow (-y) two_ne_zero⟩
     have hz0 : z ≠ 0 := by
       rintro rfl
@@ -212,14 +228,11 @@ theorem multipleZeta_replicate_two (m : ℕ) :
       push_cast
       field_simp
       ring
-    rw [ofScalars_sum_eq, ofScalars_sum_eq, show y = -z ^ 2 by rw [hz, neg_neg]]
+    refine (ofScalars_sum_eq a y).trans ((ofScalars_sum_eq b y).trans ?_).symm
+    rw [show y = -z ^ 2 by rw [hz, neg_neg]]
     simp only [smul_eq_mul]
     rw [(hasSum_multipleZeta_replicate_two_mul_neg_sq hz0).tsum_eq, hb.tsum_eq]
-  have hpa := ((ofScalars ℂ a).hasFPowerSeriesOnBall hra).hasFPowerSeriesAt
-  have hpb := ((ofScalars ℂ b).hasFPowerSeriesOnBall hrb).hasFPowerSeriesAt
-  have hsum' : (ofScalars ℂ a).sum = (ofScalars ℂ b).sum := by simpa only [ofScalarsSum] using hsum
-  rw [← hsum'] at hpb
-  have hab := congrFun (ofScalars_series_injective ℂ ℂ (hpa.eq_formalMultilinearSeries hpb)) m
+  have hab := congrFun (ofScalars_coeff_eq_of_sum_eq hra hrb hsum) m
   simp only [a, b] at hab
   exact_mod_cast hab
 
