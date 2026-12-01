@@ -9,7 +9,6 @@ public import Mathlib.Data.EReal.Basic
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
-import Mathlib.Dynamics.BirkhoffSum.Integrable
 import Mathlib.Probability.HasLaw
 import TauCeti.Analysis.Subadditive
 import TauCeti.Dynamics.BirkhoffSum.Integrable

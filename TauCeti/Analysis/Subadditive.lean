@@ -304,12 +304,16 @@ theorem Subadditive.tendsto_div_ereal {u : ℕ → ℝ} (hu : Subadditive u) :
       exact hr1.not_ge (le_iInf₂ fun m hm ↦ hle m hm)
     obtain ⟨m, hm, hmm⟩ := hex
     have h0 n : (u n).exp ^ (n : ℝ)⁻¹ = (u n / n).exp := by rw [← Real.exp_mul, div_eq_mul_inv]
+    have hm_exp : (u m).exp ^ (m : ℝ)⁻¹ < Real.exp r := by
+      rw [h0 m]
+      exact Real.exp_lt_exp.mpr (EReal.coe_lt_coe_iff.mp hmm)
     have hev := hu.submultiplicative_exp.eventually_rpow_lt_of_rpow_lt
-      (fun _ ↦ (Real.exp_pos _).le) hm.ne'
-      ((h0 m).symm ▸ Real.exp_lt_exp.mpr (EReal.coe_lt_coe_iff.mp hmm))
+      (fun _ ↦ (Real.exp_pos _).le) hm.ne' hm_exp
     refine hev.mono fun n hn ↦ ?_
-    have hlt : u n / n < (r : ℝ) := Real.exp_lt_exp.mp (h0 n ▸ hn)
-    exact (EReal.coe_lt_coe_iff.mpr hlt).trans hr2
+    have hlt_exp : (u n / n).exp < Real.exp r := by
+      rw [← h0 n]
+      exact hn
+    exact (EReal.coe_lt_coe_iff.mpr (Real.exp_lt_exp.mp hlt_exp)).trans hr2
 
 namespace TauCeti
 

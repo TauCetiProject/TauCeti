@@ -57,6 +57,10 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {T : Ω → Ω}
 
 /-! ### Liminf, limsup, invariance, and Birkhoff upper bounds -/
 
+private lemma ae_forall_pos_iff {p : ℕ → Ω → Prop} :
+    (∀ᵐ x ∂μ, ∀ n, 0 < n → p n x) ↔ ∀ n, 0 < n → ∀ᵐ x ∂μ, p n x := by
+  simp only [ae_all_iff, eventually_imp_distrib_left]
+
 private lemma integrable_max_f_one {f : ℕ → Ω → ℝ} (hint : ∀ n, 0 < n → Integrable (f n) μ) :
     Integrable (fun x ↦ max (f 1 x) 0) μ :=
   (hint 1 one_pos).sup (integrable_zero _ _ _)
@@ -77,7 +81,7 @@ private lemma measurable_mkF {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess
 
 private lemma ae_eq_mkF {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) :
     ∀ᵐ x ∂μ, ∀ n : ℕ, 0 < n → f n x = mkF hf n x :=
-  ae_all_iff.mpr fun n ↦ eventually_imp_distrib_left.mpr fun hn ↦
+  ae_forall_pos_iff.mpr fun n hn ↦
     (hf.aestronglyMeasurable n hn).ae_eq_mk.mono fun _ hx ↦ by unfold mkF; split_ifs; exact hx
 
 private lemma ae_div_eq_mkF_div {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) :
@@ -100,8 +104,7 @@ private lemma aemeasurable_fLimsup {f : ℕ → Ω → ℝ} (hf : IsSubadditiveP
 
 private lemma ae_fLiminf_and_fLimsup_le_comp {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) :
     ∀ᵐ x ∂μ, fLiminf f x ≤ fLiminf f (T x) ∧ fLimsup f x ≤ fLimsup f (T x) := by
-  filter_upwards [ae_all_iff.mpr fun n ↦ eventually_imp_distrib_left.mpr fun hn ↦
-    hf.ae_le 1 n one_pos hn] with x hx
+  filter_upwards [ae_forall_pos_iff.mpr fun n hn ↦ hf.ae_le 1 n one_pos hn] with x hx
   let u : ℕ → EReal := fun n ↦ ((f n (T x) / n : ℝ) : EReal)
   let b : ℕ → EReal := fun n ↦ (((n : ℝ) / ((n + 1 : ℕ) : ℝ) : ℝ) : EReal)
   let a : ℕ → EReal := fun n ↦ ((f 1 x / ((n + 1 : ℕ) : ℝ) : ℝ) : EReal)
@@ -129,7 +132,7 @@ private lemma ae_fLimsup_le_condExp [IsFiniteMeasure μ] (hT : MeasurePreserving
       ((μ[fun y ↦ max (f 1 y) 0 | MeasurableSpace.invariants T] x : ℝ) : EReal) := by
   have hle : ∀ᵐ x ∂μ, ∀ n : ℕ, 0 < n →
       f n x / n ≤ birkhoffSum T (fun y ↦ max (f 1 y) 0) n x / n :=
-    ae_all_iff.mpr fun n ↦ eventually_imp_distrib_left.mpr fun hn ↦
+    ae_forall_pos_iff.mpr fun n hn ↦
       (hf.ae_le_birkhoffSum_max hn).mono fun x hx ↦
         div_le_div_of_nonneg_right hx (Nat.cast_nonneg n)
   filter_upwards [hle, hT.ae_tendsto_birkhoffAverage_condExp hf1] with x hx hlim
@@ -146,13 +149,12 @@ private lemma ae_le_birkhoffSum_div_rem {f : ℕ → Ω → ℝ}
     ∀ᵐ x ∂μ, ∀ n : ℕ, m ≤ n → f n x ≤
       birkhoffSum T^[m] (f m) (n / m) x + birkhoffSum T φ₁ m (T^[m]^[n / m] x) := by
   intro φ₁
-  have hstep : ∀ᵐ x ∂μ, ∀ q j : ℕ, 0 < q →
+  have hstep : ∀ᵐ x ∂μ, ∀ q : ℕ, 0 < q → ∀ j : ℕ,
       f (q * m + (j + 1)) x ≤ f (q * m + j) x + f 1 (T^[q * m + j] x) :=
-    ae_all_iff.mpr fun q ↦ ae_all_iff.mpr fun j ↦ eventually_imp_distrib_left.mpr fun hq ↦
+    ae_forall_pos_iff.mpr fun q hq ↦ ae_all_iff.mpr fun j ↦
       hf.ae_le (q * m + j) 1 (Nat.add_pos_left (Nat.mul_pos hq hm) j) one_pos
   have hblk : ∀ᵐ x ∂μ, ∀ q : ℕ, 0 < q → f (q * m) x ≤ birkhoffSum T^[m] (f m) q x :=
-    ae_all_iff.mpr fun q ↦ eventually_imp_distrib_left.mpr fun hq ↦
-      hf.ae_le_birkhoffSum_iterate hm hq
+    ae_forall_pos_iff.mpr fun q hq ↦ hf.ae_le_birkhoffSum_iterate hm hq
   filter_upwards [hstep, hblk] with x hx_step hx_blk n hmn
   have hq : 0 < n / m := Nat.div_pos hmn hm
   have hr : ∀ r ≤ m, f (n / m * m + r) x ≤
@@ -162,7 +164,7 @@ private lemma ae_le_birkhoffSum_div_rem {f : ℕ → Ω → ℝ}
     | zero => simpa using (hx_blk (n / m) hq).trans (le_add_of_nonneg_right le_rfl)
     | succ r ih =>
       have h1 := ih (by omega)
-      have h2 := hx_step (n / m) r hq
+      have h2 := hx_step (n / m) hq r
       have h3 : f 1 (T^[n / m * m + r] x) ≤ φ₁ (T^[n / m * m + r] x) := le_max_left _ _
       have h4 : birkhoffSum T φ₁ (r + 1) (T^[m]^[n / m] x) =
           birkhoffSum T φ₁ r (T^[m]^[n / m] x) + φ₁ (T^[n / m * m + r] x) := by
@@ -185,6 +187,49 @@ private lemma ae_fLimsup_ne_top [IsFiniteMeasure μ] (hT : MeasurePreserving T �
     ∀ᵐ x ∂μ, fLimsup f x ≠ ⊤ :=
   (ae_fLimsup_le_condExp hT hf hf1).mono fun _ hx ↦ (lt_of_le_of_lt hx (EReal.coe_lt_top _)).ne
 
+omit [MeasurableSpace Ω] in
+private lemma tendsto_block_birkhoffAverage_div {m : ℕ} (hm : 0 < m)
+    {T : Ω → Ω} {g Φ : Ω → ℝ} {x : Ω} {l lΦ : ℝ}
+    (hg : Tendsto (fun k ↦ birkhoffAverage ℝ T^[m] g k x) atTop (𝓝 l))
+    (hΦ : Tendsto (fun k ↦ birkhoffAverage ℝ T^[m] Φ k x) atTop (𝓝 lΦ)) :
+    Tendsto (fun n : ℕ ↦
+      ((birkhoffSum T^[m] g (n / m) x +
+        (birkhoffSum T^[m] Φ (n / m + 1) x - birkhoffSum T^[m] Φ (n / m) x)) / n : ℝ))
+      atTop (𝓝 (l / m)) := by
+  have hq : Tendsto (fun n : ℕ ↦ n / m) atTop atTop := Nat.tendsto_div_const_atTop hm.ne'
+  have hq1 : Tendsto (fun n : ℕ ↦ n / m + 1) atTop atTop :=
+    tendsto_atTop_mono (fun _ ↦ Nat.le_succ _) hq
+  have hratio : Tendsto (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n) atTop (𝓝 (1 / (m : ℝ))) :=
+    tendsto_natDiv_div_atTop m
+  have hratio1 : Tendsto (fun n : ℕ ↦ ((n / m + 1 : ℕ) : ℝ) / n) atTop (𝓝 (1 / (m : ℝ))) := by
+    have ht := hratio.add (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
+    rw [add_zero] at ht
+    exact ht.congr' ((eventually_gt_atTop 0).mono fun n _ ↦ by dsimp only; push_cast; rw [add_div])
+  have hmain : Tendsto
+      (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] g (n / m) x)
+      atTop (𝓝 (l / m)) := by
+    rw [← one_div_mul_eq_div]
+    exact hratio.mul (hg.comp hq)
+  have hrem : Tendsto
+      (fun n : ℕ ↦ ((n / m + 1 : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] Φ (n / m + 1) x -
+        ((n / m : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] Φ (n / m) x)
+      atTop (𝓝 0) := by
+    rw [← sub_self ((1 / (m : ℝ)) * lΦ)]
+    exact (hratio1.mul (hΦ.comp hq1)).sub (hratio.mul (hΦ.comp hq))
+  have hsum : Tendsto
+      (fun n : ℕ ↦ ((n / m : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] g (n / m) x +
+        (((n / m + 1 : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] Φ (n / m + 1) x -
+          ((n / m : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] Φ (n / m) x))
+      atTop (𝓝 (l / m)) := by
+    rw [← add_zero (l / m)]
+    exact hmain.add hrem
+  refine hsum.congr' ((eventually_ge_atTop m).mono fun n hn ↦ ?_)
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (lt_of_lt_of_le hm hn).ne'
+  have hq0 : ((n / m : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.div_pos hn hm).ne'
+  have hq1_0 : ((n / m + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
+  simp only [birkhoffAverage, smul_eq_mul]
+  field_simp
+
 private lemma ae_fLimsup_le_condExp_iterate [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) (hint : ∀ n, 0 < n → Integrable (f n) μ)
     {m : ℕ} (hm : 0 < m) :
@@ -192,43 +237,19 @@ private lemma ae_fLimsup_le_condExp_iterate [IsFiniteMeasure μ] (hT : MeasurePr
       ((μ[f m | MeasurableSpace.invariants T^[m]] x / m : ℝ) : EReal) := by
   set Φ : Ω → ℝ := birkhoffSum T (fun x ↦ max (f 1 x) 0) m with hΦ_def
   have hΦ : Integrable Φ μ := integrable_birkhoffSum hT (integrable_max_f_one hint)
-  have hq_top : Tendsto (fun n : ℕ ↦ n / m) atTop atTop := Nat.tendsto_div_const_atTop hm.ne'
-  have hratio := tendsto_natDiv_div_atTop m
-  have hratio1 : Tendsto (fun n : ℕ ↦ ((n / m + 1 : ℕ) : ℝ) / n) atTop (𝓝 (1 / (m : ℝ))) := by
-    have ht := hratio.add (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
-    rw [add_zero] at ht
-    exact ht.congr' ((eventually_gt_atTop 0).mono fun n _ ↦ by dsimp only; push_cast; rw [add_div])
   filter_upwards [ae_le_birkhoffSum_div_rem hf hm,
     (hT.iterate m).ae_tendsto_birkhoffAverage_condExp (hint m hm),
     (hT.iterate m).ae_tendsto_birkhoffAverage_condExp hΦ] with x hx hbir hbirΦ
-  set rhs : ℕ → ℝ := fun n ↦ ((n / m : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] (f m) (n / m) x +
-    (((n / m + 1 : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] Φ (n / m + 1) x -
-      ((n / m : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] Φ (n / m) x) with hrhs_def
-  have hrhs : Tendsto rhs atTop (𝓝 (μ[f m | MeasurableSpace.invariants T^[m]] x / m)) := by
-    simpa only [Function.comp_def, Nat.succ_eq_add_one, sub_self, add_zero, one_div_mul_eq_div]
-      using (hratio.mul (hbir.comp hq_top)).add ((hratio1.mul (hbirΦ.comp
-        (tendsto_atTop_mono (fun _ ↦ Nat.le_succ _) hq_top))).sub (hratio.mul (hbirΦ.comp hq_top)))
+  have hrhs := tendsto_block_birkhoffAverage_div hm hbir hbirΦ
   rw [← (EReal.tendsto_coe.mpr hrhs).limsup_eq]
-  refine limsup_le_limsup ((eventually_ge_atTop (max m 1)).mono fun n hn ↦ ?_)
+  refine limsup_le_limsup ((eventually_ge_atTop m).mono fun n hn ↦ ?_)
     (by isBoundedDefault) (by isBoundedDefault)
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
-  rw [EReal.coe_le_coe_iff, div_le_iff₀ hn0]
-  have hxn0 := hx n (le_trans (le_max_left _ _) hn)
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.mpr (lt_of_lt_of_le hm hn)
   have hΦ_diff : Φ (T^[m]^[n / m] x) =
       birkhoffSum T^[m] Φ (n / m + 1) x - birkhoffSum T^[m] Φ (n / m) x := by
     rw [birkhoffSum_add_right_apply, birkhoffSum_one_apply, add_sub_cancel_left]
-  rw [← hΦ_def, hΦ_diff] at hxn0
-  refine hxn0.trans_eq ?_
-  have hterm : ∀ k : ℕ, k ≠ 0 → ∀ g : Ω → ℝ,
-      ((k : ℝ) / n * birkhoffAverage ℝ T^[m] g k x) * n = birkhoffSum T^[m] g k x :=
-    fun k hk g ↦ by
-      simp only [birkhoffAverage, smul_eq_mul]
-      rw [div_mul_eq_mul_div, div_mul_cancel₀ _ hn0.ne',
-        mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr hk)]
-  simp only [hrhs_def, add_mul, sub_mul]
-  rw [hterm _ (Nat.div_pos (le_trans (le_max_left _ _) hn) hm).ne',
-    hterm _ (Nat.succ_ne_zero _),
-    hterm _ (Nat.div_pos (le_trans (le_max_left _ _) hn) hm).ne']
+  rw [EReal.coe_le_coe_iff]
+  exact div_le_div_of_nonneg_right ((hx n hn).trans_eq (by rw [← hΦ_def, hΦ_diff])) hn0.le
 
 private lemma integral_fLimsup_le_div [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) (hint : ∀ n, 0 < n → Integrable (f n) μ)
@@ -294,7 +315,8 @@ private lemma greedy_partition_bound {F : ℕ → ℕ → ℝ} {b h : ℕ → �
       have : 0 ≤ ∑ s ∈ Finset.Ico (M - N) M, b s := Finset.sum_nonneg fun s _ ↦ hb0 s
       linarith [hstep k]
     · have hr : M - k ≤ N := by have := htN k; omega
-      have hfr := Nat.add_sub_cancel' hk.le ▸ hb k (M - k) (by omega) hr
+      have hfr := hb k (M - k) (by omega) hr
+      rw [Nat.add_sub_cancel' hk.le] at hfr
       have := Finset.sum_le_sum_of_subset_of_nonneg (f := b) (s := Finset.Ico k M)
         (t := Finset.Ico (M - N) M) (Finset.Ico_subset_Ico_left (by omega)) fun _ _ _ ↦ hb0 _
       have : 0 ≤ ((M - k : ℕ) : ℝ) * c + (N : ℝ) * K := by
@@ -332,7 +354,7 @@ private lemma ae_fLiminf_ne_top [IsFiniteMeasure μ] (hT : MeasurePreserving T �
 private lemma ae_coe_le_fLiminf {f : ℕ → Ω → ℝ} {K : ℕ}
     (hK : ∀ n, 0 < n → ∀ᵐ x ∂μ, -(K : ℝ) * n ≤ f n x) :
     ∀ᵐ x ∂μ, (-(K : ℝ) : EReal) ≤ fLiminf f x :=
-  (ae_all_iff.mpr fun n ↦ eventually_imp_distrib_left.mpr fun hn ↦
+  (ae_forall_pos_iff.mpr fun n hn ↦
     (hK n hn).mono fun x hx ↦
       EReal.coe_le_coe_iff.mpr ((le_div_iff₀ (Nat.cast_pos.mpr hn)).mpr hx)).mono fun _ hx ↦
     le_liminf_of_le (by isBoundedDefault) ((eventually_gt_atTop 0).mono hx)
@@ -389,14 +411,13 @@ private lemma ae_orbit_setup [IsFiniteMeasure μ] (hT : MeasurePreserving T μ �
         rw [Function.iterate_succ_apply, h1]; exact h2
     filter_upwards [(hT.iterate j).quasiMeasurePreserving.ae hψae, hψae, hiter] with x h1 h2 h3
     rw [h1, h2, h3]
-  have hsub_orb : ∀ᵐ x ∂μ, ∀ k m n : ℕ, 0 < m → 0 < n →
+  have hsub_orb : ∀ᵐ x ∂μ, ∀ k m : ℕ, 0 < m → ∀ n : ℕ, 0 < n →
       f (m + n) (T^[k] x) ≤ f m (T^[k] x) + f n (T^[k + m] x) :=
-    ae_all_iff.mpr fun k ↦ ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun n ↦
-      eventually_imp_distrib_left.mpr fun hm ↦ eventually_imp_distrib_left.mpr fun hn ↦
-        ((hT.iterate k).quasiMeasurePreserving.ae (hf.ae_le m n hm hn)).mono fun x hx ↦ by
-          simpa [Nat.add_comm k m, iterate_add_apply] using hx
-  refine ⟨hψ_orb, hsub_orb, ae_all_iff.mpr fun k ↦ ae_all_iff.mpr fun r ↦
-    eventually_imp_distrib_left.mpr fun hr ↦
+    ae_all_iff.mpr fun k ↦ ae_forall_pos_iff.mpr fun m hm ↦ ae_forall_pos_iff.mpr fun n hn ↦
+      ((hT.iterate k).quasiMeasurePreserving.ae (hf.ae_le m n hm hn)).mono fun x hx ↦ by
+        simpa [Nat.add_comm k m, iterate_add_apply] using hx
+  refine ⟨hψ_orb, hsub_orb.mono fun _ hx k m n hm hn ↦ hx k m hm n hn,
+    ae_all_iff.mpr fun k ↦ ae_forall_pos_iff.mpr fun r hr ↦
       ((hT.iterate k).quasiMeasurePreserving.ae
         (hf.ae_le_birkhoffSum_max hr)).mono fun x hx ↦ ?_⟩
   rw [Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel_left]
@@ -541,8 +562,12 @@ private lemma integral_fLiminf_ge_rate [IsFiniteMeasure μ] (hT : MeasurePreserv
         ∫ x, truncError hf ψ ε N x ∂μ) atTop
         (𝓝 ((∫ x, ψ x ∂μ + ε * μ.real univ) + 0 + ∫ x, truncError hf ψ ε N x ∂μ)) :=
       (tendsto_const_nhds.add (tendsto_const_div_atTop_nhds_zero_nat _)).add tendsto_const_nhds
-    refine le_of_tendsto_of_tendsto
-      (EReal.tendsto_coe.mp (hrate_coe ▸ hf.tendsto_integral_div hT hint))
+    have hdiv_tend : Tendsto (fun M : ℕ ↦ (∫ x, f M x ∂μ) / M) atTop
+        (𝓝 (subadditiveRate μ f).toReal) := by
+      refine EReal.tendsto_coe.mp ?_
+      rw [hrate_coe]
+      exact hf.tendsto_integral_div hT hint
+    refine le_of_tendsto_of_tendsto hdiv_tend
       (by simpa only [add_zero] using hrhs_t) ((eventually_ge_atTop N).mono fun M hNM ↦ ?_)
     have hM0 : (0 : ℝ) < M := Nat.cast_pos.mpr (by omega)
     have hle := integral_f_le_of_bddBelow hT hf hint hK hψm hψae (hint_inf.congr hψae.symm)
@@ -620,8 +645,8 @@ private lemma ae_fLiminf_eq_fLimsup [IsFiniteMeasure μ] (hT : MeasurePreserving
               Monotone fun _ : EReal ↦ ((-(K : ℝ) : ℝ) : EReal))).map_liminf_of_continuousAt
             (a := fun n : ℕ ↦ ((f n x / n : ℝ) : EReal))
             (continuous_id.max continuous_const).continuousAt).symm
-      rw [fLiminf, fLimsup, liminf_congr hcon, limsup_congr hcon, hlim_max,
-        limsup_max, limsup_const] at hx
+      rw [fLiminf, fLimsup, liminf_congr hcon, limsup_congr hcon] at hx
+      rw [hlim_max, limsup_max, limsup_const] at hx
       exact hx
   filter_upwards [hall] with x hx
   refine le_antisymm (liminf_le_limsup (by isBoundedDefault) (by isBoundedDefault)) ?_
@@ -644,16 +669,19 @@ theorem IsSubadditiveProcess.exists_ae_tendsto [IsFiniteMeasure μ] (hT : Measur
   have hinv := hT.ae_eq_comp_of_ae_le_comp (aemeasurable_fLiminf hf)
     ((ae_fLiminf_and_fLimsup_le_comp hf).mono fun _ hx ↦ hx.1)
   have htop : ∀ᵐ x ∂μ, fLiminf f x ≠ ⊤ := (heq.and (ae_fLimsup_ne_top hT hf hf1)).mono
-    fun _ ⟨h1, h2⟩ ↦ h1 ▸ h2
+    fun _ ⟨h1, h2⟩ ↦ by rw [h1]; exact h2
   have hpos_int : Integrable (fun x ↦ (max (fLiminf f x) 0).toReal) μ := by
     refine Integrable.mono' (integrable_condExp (m := MeasurableSpace.invariants T)
         (f := fun y ↦ max (f 1 y) 0)).abs
       (((aemeasurable_fLiminf hf).sup aemeasurable_const).ereal_toReal.aestronglyMeasurable) ?_
     filter_upwards [heq, ae_fLimsup_le_condExp hT hf hf1] with x h1 h2
     rw [Real.norm_eq_abs, abs_of_nonneg (EReal.toReal_nonneg (le_max_right _ _))]
+    have hle1 : fLiminf f x ≤ ((|μ[fun y ↦ max (f 1 y) 0 | MeasurableSpace.invariants T] x| : ℝ) :
+        EReal) := by
+      rw [h1]
+      exact h2.trans (EReal.coe_le_coe_iff.mpr (le_abs_self _))
     exact (EReal.toReal_le_toReal
-      (max_le (h1 ▸ h2.trans (EReal.coe_le_coe_iff.mpr (le_abs_self _)))
-        (EReal.coe_le_coe_iff.mpr (abs_nonneg _)))
+      (max_le hle1 (EReal.coe_le_coe_iff.mpr (abs_nonneg _)))
       (lt_of_lt_of_le (EReal.bot_lt_coe 0) (le_max_right _ _)).ne' (EReal.coe_ne_top _)).trans_eq
       (EReal.toReal_coe _)
   exact ⟨fLiminf f, aemeasurable_fLiminf hf, hinv, htop, hpos_int,
@@ -711,7 +739,7 @@ private lemma ae_sub_nonneg_of_tendsto [IsFiniteMeasure μ] (hT : MeasurePreserv
       ∀ᵐ x ∂μ, 0 ≤ birkhoffAverage ℝ T (fun y ↦ max (f 1 y) 0) n x - f n x / n)
     (hg_lim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x / n) atTop (𝓝 (g x))) :
     ∀ᵐ x ∂μ, 0 ≤ μ[fun y ↦ max (f 1 y) 0 | MeasurableSpace.invariants T] x - g x := by
-  filter_upwards [ae_all_iff.mpr fun n ↦ eventually_imp_distrib_left.mpr (hu_nonneg n),
+  filter_upwards [ae_forall_pos_iff.mpr hu_nonneg,
     hg_lim, hT.ae_tendsto_birkhoffAverage_condExp hφ₁]
     with x hux hgx hCx
   exact ge_of_tendsto (hCx.sub hgx) ((eventually_gt_atTop 0).mono fun n hn ↦ hux n hn)
@@ -721,7 +749,8 @@ private lemma ae_tendsto_toReal_of_tendsto_ereal {f : ℕ → Ω → ℝ} {gE : 
     (hg_lim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ ((f n x / n : ℝ) : EReal)) atTop (𝓝 (gE x))) :
     ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x / n) atTop (𝓝 (gE x).toReal) := by
   filter_upwards [hg_lim, hg_top, hg_bot] with x hgx ht hb
-  exact EReal.tendsto_coe.mp (EReal.coe_toReal ht hb ▸ hgx)
+  rw [← EReal.coe_toReal ht hb] at hgx
+  exact EReal.tendsto_coe.mp hgx
 
 private lemma ae_ne_bot_of_fatou [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) (hint : ∀ n, 0 < n → Integrable (f n) μ)
@@ -781,15 +810,21 @@ private lemma ae_ne_bot_and_le_integral_of_finite [IsFiniteMeasure μ] (hT : Mea
         (lt_of_le_of_lt hlin_diff ENNReal.ofReal_lt_top)⟩
   have hg_int : Integrable (fun x ↦ (gE x).toReal) μ :=
     (integrable_condExp.sub hdiff_int).congr (ae_of_all _ fun _ ↦ by dsimp; ring)
-  have hγ_le_φ : (subadditiveRate μ f).toReal ≤ ∫ x, φ₁ x ∂μ :=
-    (EReal.coe_le_coe_iff.mp (hγ_coe.symm ▸ by
-      simpa using subadditiveRate_le_div (μ := μ) (f := f) one_pos)).trans
+  have hγ_le_φ : (subadditiveRate μ f).toReal ≤ ∫ x, φ₁ x ∂μ := by
+    have h1 : ((subadditiveRate μ f).toReal : EReal) ≤
+        ((∫ x, f 1 x ∂μ : ℝ) : EReal) := by
+      rw [hγ_coe]
+      simpa using subadditiveRate_le_div (μ := μ) (f := f) one_pos
+    exact (EReal.coe_le_coe_iff.mp h1).trans
       (integral_mono (hint 1 one_pos) hφ₁ fun _ ↦ le_max_left _ _)
   rw [← ofReal_integral_eq_lintegral_ofReal hdiff_int hdiff_nonneg] at hlin_diff
   have hint_le := (ENNReal.ofReal_le_ofReal_iff (sub_nonneg.mpr hγ_le_φ)).mp hlin_diff
   rw [integral_sub integrable_condExp hg_int, integral_condExp (MeasurableSpace.invariants_le T)]
     at hint_le
-  exact ⟨hg_bot, hg_int, hγ_coe ▸ EReal.coe_le_coe_iff.mpr (by linarith)⟩
+  have hrate_le : subadditiveRate μ f ≤ ((∫ x, (gE x).toReal ∂μ : ℝ) : EReal) := by
+    rw [← hγ_coe]
+    exact EReal.coe_le_coe_iff.mpr (by linarith)
+  exact ⟨hg_bot, hg_int, hrate_le⟩
 
 private lemma tendsto_L1_diff_aux [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) (hint : ∀ n, 0 < n → Integrable (f n) μ)
@@ -814,9 +849,12 @@ private lemma tendsto_L1_diff_aux [IsFiniteMeasure μ] (hT : MeasurePreserving T
       filter_upwards [hg_lim, hT.ae_tendsto_birkhoffAverage_condExp hφ₁] with x hgx hCx
       exact hCx.sub hgx)
     (by
-      have h1 : Tendsto (fun n ↦ ∫ x, u n x ∂μ) atTop (𝓝 (∫ x, φ₁ x ∂μ - ∫ x, g x ∂μ)) :=
-        (tendsto_const_nhds.sub (EReal.tendsto_coe.mp
-          (hrate_eq ▸ hf.tendsto_integral_div hT hint))).congr'
+      have h1 : Tendsto (fun n ↦ ∫ x, u n x ∂μ) atTop (𝓝 (∫ x, φ₁ x ∂μ - ∫ x, g x ∂μ)) := by
+        have hdiv : Tendsto (fun n : ℕ ↦ (∫ x, f n x ∂μ) / n) atTop (𝓝 (∫ x, g x ∂μ)) := by
+          refine EReal.tendsto_coe.mp ?_
+          rw [hrate_eq]
+          exact hf.tendsto_integral_div hT hint
+        refine (tendsto_const_nhds.sub hdiv).congr'
           ((eventually_gt_atTop 0).mono fun n hn ↦ by
             dsimp only [u]
             rw [integral_sub (integrable_birkhoffAverage hT hφ₁) ((hint n hn).div_const _),
@@ -874,8 +912,9 @@ theorem IsSubadditiveProcess.exists_tendsto_integral_abs_sub_and_integral_eq
   have hsup_eq : ∀ᵐ x ∂μ, g x = (fLimsup f x).toReal :=
     hg_lim.mono fun _ hx ↦ by simp [g, fLimsup, hx.limsup_eq]
   have hrate_ge : ((∫ x, g x ∂μ : ℝ) : EReal) ≤ subadditiveRate μ f :=
-    le_subadditiveRate_iff.mpr fun m hm ↦ EReal.coe_le_coe_iff.mpr <| integral_congr_ae hsup_eq ▸
-      integral_fLimsup_le_div hT hf hint (hg_int.congr hsup_eq)
+    le_subadditiveRate_iff.mpr fun m hm ↦ EReal.coe_le_coe_iff.mpr <| by
+      rw [integral_congr_ae hsup_eq]
+      exact integral_fLimsup_le_div hT hf hint (hg_int.congr hsup_eq)
         ((hg_lim.and hg_bot).mono fun _ ⟨hx, hb⟩ ↦ by rwa [fLimsup, hx.limsup_eq]) hm
   have hrate_eq := le_antisymm hrate_ge hrate_le
   exact ⟨g, hg_int, hg_inv.mono fun _ hx ↦ congrArg EReal.toReal hx, hg_lim_real,
@@ -961,12 +1000,16 @@ theorem IsSubadditiveProcess.ae_tendsto_subadditiveRate_of_ergodic [IsProbabilit
     have hc_top : c ≠ ⊤ := by
       obtain ⟨_, hx1, hx2⟩ := (hc_ae.and hg_top).exists
       rw [const_apply] at hx1
-      exact hx1 ▸ hx2
+      rw [← hx1]
+      exact hx2
     have hc_bot : c = ⊥ := by
       by_contra hnb
       lift c to ℝ using ⟨hc_top, hnb⟩
-      exact (EReal.bot_lt_coe c).not_ge (hrate_bot ▸ le_subadditiveRate_iff.mpr fun n hn ↦
-        ergodic_rate_le_of_const_ae hT hf hint hg_lim hc_ae n hn)
+      have hle : (c : EReal) ≤ ⊥ := by
+        rw [← hrate_bot]
+        exact le_subadditiveRate_iff.mpr fun n hn ↦
+          ergodic_rate_le_of_const_ae hT hf hint hg_lim hc_ae n hn
+      exact (EReal.bot_lt_coe c).not_ge hle
     filter_upwards [hg_lim, hc_ae] with x hgx hcx
     rwa [hcx, const_apply, hc_bot, ← hrate_bot] at hgx
 
