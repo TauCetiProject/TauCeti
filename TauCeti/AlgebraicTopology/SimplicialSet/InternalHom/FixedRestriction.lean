@@ -45,6 +45,11 @@ Higher simplices restrict to constant families at `a`. -/
 noncomputable def fixedRestriction : (ihomOver q p : SSet).Subcomplex :=
   fiber (pre i) (obj₀Equiv.symm a)
 
+/-- Fixed-restriction functors are the fibre of relative restriction at `a`. -/
+lemma fixedRestriction_eq_fiber :
+    fixedRestriction i a = fiber (pre i) (obj₀Equiv.symm a) :=
+  (rfl)
+
 /-- A relative family has fixed restriction exactly when its uncurried map agrees with the
 constant family at `a` on `A ⊗ Z`. -/
 lemma range_le_fixedRestriction_iff (φ : Z ⟶ ihomOver q p) :
@@ -77,6 +82,13 @@ lemma mem_fixedRestriction_obj_zero_iff (v : (ihomOver q p : SSet) _⦋0⦌) :
     Subtype.ext_iff, obj₀Equiv_pre_app_coe, Equiv.apply_symm_apply]
 
 namespace fixedRestriction
+
+/-- Restriction of the universal fixed-restriction family is constant at `a`. -/
+@[reassoc (attr := simp)]
+lemma ι_comp_pre :
+    (fixedRestriction i a).ι ≫ pre i = const (ihomOver.obj₀Equiv.symm a) := by
+  rw [fixedRestriction_eq_fiber]
+  exact fiber.ι_comp _ _
 
 /-- Fixed-restriction relative functors form a quasicategory when `i` is a monomorphism and
 `q` is an inner fibration. No fibrancy of the base or source is required. -/

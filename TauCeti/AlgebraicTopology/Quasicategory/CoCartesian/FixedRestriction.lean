@@ -43,6 +43,13 @@ obtained by pulling back the preserving functors along the fibre inclusion. -/
 noncomputable def coCartesianFunctors : (fixedRestriction i a : SSet).Subcomplex :=
   (SSet.coCartesianFunctors p q).preimage (fixedRestriction i a).ι
 
+/-- Preserving extensions are the preimage of preserving relative functors along the fibre
+inclusion. -/
+lemma coCartesianFunctors_eq_preimage :
+    coCartesianFunctors i a =
+      (SSet.coCartesianFunctors p q).preimage (fixedRestriction i a).ι :=
+  (rfl)
+
 /-- The pulled-back preserving functors are a full subcategory of the fixed-restriction fibre. -/
 lemma coCartesianFunctors_eq_fullEnhancedSubcategory :
     coCartesianFunctors i a = (fixedRestriction i a : SSet).fullEnhancedSubcategory
@@ -98,6 +105,18 @@ lemma coCartesianFunctors_id_eq_top
   exact (ha e he).of_edge_eq (congrArg (fun f : X ⟶ Y ↦ f.app _ e.edge) hv.symm)
 
 namespace coCartesianFunctors
+
+/-- Forgetting the prescribed restriction gives a coCartesian-preserving relative functor. -/
+noncomputable def toCoCartesianFunctors :
+    (coCartesianFunctors i a : SSet) ⟶ SSet.coCartesianFunctors p q :=
+  (SSet.coCartesianFunctors p q).fromPreimage (fixedRestriction i a).ι
+
+/-- The two ways to forget preservation and the prescribed restriction agree. -/
+@[reassoc (attr := simp)]
+lemma toCoCartesianFunctors_ι :
+    toCoCartesianFunctors i a ≫ (SSet.coCartesianFunctors p q).ι =
+      (coCartesianFunctors i a).ι ≫ (fixedRestriction i a).ι :=
+  (rfl)
 
 /-- Forgetting preservation is an inner fibration. -/
 instance innerFibration_ι : InnerFibration (coCartesianFunctors i a).ι := by
