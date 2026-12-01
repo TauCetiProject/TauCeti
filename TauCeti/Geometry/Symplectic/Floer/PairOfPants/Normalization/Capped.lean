@@ -131,11 +131,6 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {H : Puncture → ℝ → V → ℝ}
   {c : Puncture → ℝ → ℝ}
 
-/-- `C¹` normalizations `c_q` give `C¹` target-independent Hamiltonians. -/
-private theorem contDiff_uncurry_const_target (hcs : ∀ q, ContDiff ℝ 1 (c q)) (q : Puncture) :
-    ContDiff ℝ 1 (uncurry fun t (_ : V) ↦ c q t) :=
-  (hcs q).comp contDiff_fst
-
 variable [FiniteDimensional ℝ V]
 
 /-- **Normalizing the end Hamiltonians does not change the Floer equation.** The perturbed
@@ -217,7 +212,7 @@ theorem integrable_hamiltonianCurvature_cappedPerturbation_const (ω : Symplecti
   have hk (v : ℂ) : ContDiff ℝ 1 fun z ↦ cappedPerturbation a L (fun q t (_ : V) ↦ c q t)
       (Complex.equivRealProdCLM.symm z) 0 v :=
     (contDiff_cappedPerturbation_apply (fun q ↦ (hc q).const_target)
-      (contDiff_uncurry_const_target hcs) a L v).comp (contDiff_id.prodMk contDiff_const)
+      (fun q ↦ (hcs q).fst') a L v).comp (contDiff_id.prodMk contDiff_const)
   have hks (v : ℂ) (w : ℝ × ℝ) : HasCompactSupport fun z ↦ fderiv ℝ (fun z ↦ cappedPerturbation a L
       (fun q t (_ : V) ↦ c q t) (Complex.equivRealProdCLM.symm z) 0 v) z w :=
     (hasCompactSupport_cappedPerturbation_apply a L (fun _ ↦ (0 : V)) v).fderiv_apply ℝ w
@@ -252,7 +247,7 @@ theorem integral_hamiltonianCurvature_cappedPerturbation_const (ω : SymplecticF
     simp
   -- The energy identity for the constant map `0` leaves only the curvature.
   have h := ω.setIntegral_floerEnergyDensity_cappedPerturbation
-    (fun q ↦ (hc q).const_target) (contDiff_uncurry_const_target hcs) a L isOpen_univ
+    (fun q ↦ (hc q).const_target) (fun q ↦ (hcs q).fst') a L isOpen_univ
     (subset_univ _) contDiffOn_const MeasurableSet.univ (subset_univ _)
     (by rw [hE]; exact integrableOn_zero)
   rw [hE] at h
@@ -657,7 +652,7 @@ theorem abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le_of_a
         2 * ∑ q, B q := by
   -- Write `H_q = (H_q - c_q) + c_q`; the datum built from `H_q - c_q` has the same energy density.
   have hGs (q : Puncture) : ContDiff ℝ 1 (uncurry fun t x ↦ H q t x - c q t) :=
-    (hHs q).sub (contDiff_uncurry_const_target hcs q)
+    (hHs q).sub (hcs q).fst'
   rw [← sub_const_add_const H c, floerEnergyDensity_cappedComparisonPerturbation_add_const] at hE ⊢
   exact ω.abs_integral_floerEnergyDensity_cappedComparisonPerturbation_sub_le
     (periodic_sub_const hH hc) hGs hB hR₀ hu hE

@@ -91,12 +91,6 @@ theorem exists_forall_abs_le_const_target {T : ℝ} (hc : ∀ q, Periodic (c q) 
     ((hc q).isBounded_of_continuous hT (hcs q))
   exact ⟨B, fun q t _ ↦ hB q _ (mem_range_self t)⟩
 
-/-- `Cⁿ` normalizations `c_q` give `Cⁿ` target-independent Hamiltonians on a normed space. -/
-theorem contDiff_uncurry_const_target {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {n : WithTop ℕ∞} (hcs : ∀ q, ContDiff ℝ n (c q)) (q : Puncture) :
-    ContDiff ℝ n (uncurry fun t (_ : V) ↦ c q t) :=
-  (hcs q).comp contDiff_fst
-
 /-- The components of the perturbation between target-independent Hamiltonians, as functions of
 the domain point alone: their values at any target point `y`. -/
 private theorem pairOfPantsContinuationPerturbation_const_target_fun (c d : Puncture → ℝ → ℝ)

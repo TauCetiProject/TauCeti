@@ -242,7 +242,7 @@ theorem setIntegral_hamiltonianCurvature_cappedCylinderComponent_const (ω : Sym
   -- The energy identity for the constant map `0` leaves only the curvature and the end terms.
   have h := ω.integral_floerEnergyDensity_cappedCylinderComponent
     (Hb := fun r t (_ : V) ↦ d r t) (fun q ↦ (hd q).const_target)
-    (contDiff_uncurry_const_target hds) hL isOpen_univ (u := fun _ ↦ (0 : V)) contDiffOn_const ha
+    (fun q ↦ (hds q).fst') hL isOpen_univ (u := fun _ ↦ (0 : V)) contDiffOn_const ha
     hb (subset_univ _) fun _ _ ↦ rfl
   rw [hE] at h
   simp only [Pi.zero_apply, integral_zero, hamiltonianAction_const] at h
@@ -268,7 +268,7 @@ private theorem integrableOn_hamiltonianCurvature_cappedCylinderComponent_const
   obtain ⟨B, hB⟩ := exists_forall_abs_le_const_target (M := V) hd one_ne_zero
     fun r ↦ (hds r).continuous
   have hd' := fun q ↦ (hd q).const_target (M := V)
-  have hds' := contDiff_uncurry_const_target (V := V) hds
+  have hds' : ∀ q, ContDiff ℝ 1 (uncurry fun t (_ : V) ↦ d q t) := fun q ↦ (hds q).fst'
   -- Along the constant map `0`, the curvature is a continuous function of the cylinder point.
   have hk (v : ℂ) : ContDiff ℝ 1
       fun z ↦ cappedCylinderComponent (fun r t (_ : V) ↦ d r t) L v z 0 :=
