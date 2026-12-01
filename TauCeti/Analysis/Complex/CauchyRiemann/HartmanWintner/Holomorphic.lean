@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.HartmanWintner.Elliptic
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # Holomorphic leading terms of nearly holomorphic maps
@@ -91,16 +92,6 @@ theorem conjWirtingerDeriv_re_sub_pow_smul_apply_one (k : ℕ) (c : Complexifica
     Complex.mul_im, one_re, one_im, I_re, I_im, ← Complex.coe_smul, hw, div_eq_inv_mul]
   push_cast
   linear_combination (norm := module) I_sq • (-((w.im : ℂ) / 2) • c.im)
-
-/-- For a complex normed space `W`, an element `c` of the complexification with `Re c = i Im c` is
-acted on through its real part: `Re (a • c) = a • Re c`. In particular the polynomial
-`w ↦ Re ((w - z₀) ^ k • c)` is then the holomorphic polynomial `w ↦ (w - z₀) ^ k • Re c`. -/
-theorem Complexification.smul_re_of_re_eq_I_smul_im {c : Complexification W}
-    (hc : c.re = I • c.im) (a : ℂ) : (a • c).re = a • c.re := by
-  have him : c.im = -(I • c.re) := by
-    rw [hc, smul_smul, I_mul_I, neg_one_smul, neg_neg]
-  rw [Complexification.smul_re, him, ← Complex.coe_smul, ← Complex.coe_smul, smul_neg,
-    sub_neg_eq_add, smul_smul, ← add_smul, Complex.re_add_im]
 
 /-- The leading polynomial is `O(‖z - z₀‖ ^ k)`. -/
 private theorem isBigO_re_sub_pow_smul (k : ℕ) (c : Complexification W) (z₀ : ℂ) :
@@ -187,14 +178,10 @@ theorem isLittleO_conjWirtingerDeriv_of_norm_le (hk : 0 < k)
     (hLM : ∀ᶠ z in 𝓝 z₀,
       ‖conjWirtingerDeriv u z 1‖ ≤ L * (‖z - z₀‖ * ‖fderiv ℝ u z‖) + M * ‖u z‖) :
     (fun z ↦ conjWirtingerDeriv u z 1) =o[𝓝 z₀] fun z ↦ ‖z - z₀‖ ^ (k - 1) := by
-  -- `‖z - z₀‖ → 0`, and `‖z - z₀‖ ^ k = ‖z - z₀‖ * ‖z - z₀‖ ^ (k - 1)`
+  -- `‖z - z₀‖ → 0`, and `‖z - z₀‖ ^ k = o(‖z - z₀‖ ^ (k - 1))`
   have hlin : (fun z ↦ ‖z - z₀‖) =o[𝓝 z₀] fun _ ↦ (1 : ℝ) :=
     isLittleO_one_iff ℝ |>.2 (tendsto_norm_sub_self z₀)
-  have hpow : (fun z ↦ ‖z - z₀‖ ^ k) =o[𝓝 z₀] fun z ↦ ‖z - z₀‖ ^ (k - 1) := by
-    have := hlin.mul_isBigO (isBigO_refl (fun z ↦ ‖z - z₀‖ ^ (k - 1)) (𝓝 z₀))
-    simp only [one_mul] at this
-    refine this.congr_left fun z ↦ ?_
-    rw [← pow_succ', Nat.sub_add_cancel hk]
+  have hpow := isLittleO_pow_sub_pow_sub z₀ (Nat.sub_lt hk one_pos)
   -- `u = O(‖z - z₀‖ ^ k)` and `Du = O(‖z - z₀‖ ^ (k - 1))`
   have hu : u =O[𝓝 z₀] fun z ↦ ‖z - z₀‖ ^ k :=
     (h₀.isBigO.add (isBigO_re_sub_pow_smul k c z₀)).congr_left fun z ↦ sub_add_cancel _ _
@@ -288,23 +275,6 @@ theorem eventually_eq_zero_or_exists_isLittleO_sub_pow_smul_of_norm_conjWirtinge
   exact ⟨k, c.re, hk, isLittleO_sub_pow_smul_re_of_isLittleO_conjWirtingerDeriv hk hc h₀ hD
     (isLittleO_conjWirtingerDeriv_of_norm_le hk h₀ hD hLM)⟩
 
-/-- The complex structure of the principal part `a (∂ₛ² + ∂ₜ²)`, `a > 0`, is multiplication by
-`i`. -/
-private theorem ellipticStructure_self_zero_self {a : ℝ} (ha : 0 < a) (w : ℂ) :
-    ellipticStructure a 0 a w = I * w := by
-  apply Complex.ext <;> simp <;> field_simp <;> rw [Real.sqrt_sq ha.le]
-
-/-- A real-linear map of the plane commuting with multiplication by `i` is multiplication by its
-value at `1`. -/
-private theorem apply_eq_apply_one_mul {T : ℂ →L[ℝ] ℂ} (hT : ∀ w, T (I * w) = I * T w)
-    (w : ℂ) : T w = T 1 * w := by
-  have hw : w = (w.re : ℝ) • (1 : ℂ) + (w.im : ℝ) • (I * 1) := by
-    apply Complex.ext <;> simp
-  conv_lhs => rw [hw]
-  rw [map_add, map_smul, map_smul, hT, Complex.real_smul, Complex.real_smul]
-  conv_rhs => rw [← Complex.re_add_im w]
-  ring
-
 /-- **The holomorphic Hartman–Wintner alternative for a variable elliptic principal part.** Let
 `u : ℂ → W`, into a finite-dimensional complex normed space, be a `C²` map on an open set `Ω`
 satisfying `‖a u_ss + 2 b u_st + c u_tt‖ ≤ K (‖u‖ + ‖Du‖)` on `Ω`, with coefficients
@@ -339,9 +309,9 @@ theorem
   -- The frozen structure is multiplication by `i`, so `T` is multiplication by `T 1 ≠ 0` and the
   -- leading polynomial `Re ((T (z - z₀)) ^ k • c')` is `Re ((z - z₀) ^ k • (T 1 ^ k • c'))`.
   rw [hb₀, ← hac] at hT
-  have hT' (w : ℂ) : T w = T 1 * w :=
-    apply_eq_apply_one_mul (T := (T : ℂ →L[ℝ] ℂ)) (fun w ↦ by
-      simpa [ellipticStructure_self_zero_self ha₀] using hT w) w
+  have hT' (w : ℂ) : T w = T 1 * w := by
+    simpa [mul_comm] using (T : ℂ →ₗ[ℝ] ℂ).map_smul_of_map_I_smul (fun v ↦ by
+      simpa [ellipticStructure_self_zero_self_apply ha₀] using hT v) w 1
   have hT1 : T 1 ≠ 0 := fun h ↦ one_ne_zero (T.injective (h.trans T.map_zero.symm))
   have hP (w : ℂ) : ((T (w - z₀)) ^ k • c').re = ((w - z₀) ^ k • (T 1 ^ k • c')).re := by
     rw [hT', mul_pow, mul_comm, mul_smul]
