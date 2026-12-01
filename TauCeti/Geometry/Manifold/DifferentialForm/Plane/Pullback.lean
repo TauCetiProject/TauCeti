@@ -83,7 +83,7 @@ theorem mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv (hu : ContMDiffAt 𝓘(ℝ,
   have h₁ := mpullback_apply_pair (I := 𝓘(ℝ, ℂ)) u (mextDeriv α) z (1 : ℂ) Complex.I
   have h₂ : mpullback 𝓘(ℝ, ℂ) I u (mextDeriv α) z ![(1 : ℂ), Complex.I] =
       mextDeriv β z ![(1 : ℂ), Complex.I] := by
-    rw [mpullback_mextDeriv_at hu hα]
+    rw [mpullback_mextDeriv_at hu (hα.mdifferentiableAt one_ne_zero)]
   have h₃ : mextDeriv β z ![(1 : ℂ), Complex.I] =
       extDeriv (β : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ) z ![(1 : ℂ), Complex.I] :=
     congrArg (· ![(1 : ℂ), Complex.I]) (mextDeriv_eq_extDeriv β z)

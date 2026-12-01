@@ -250,7 +250,8 @@ theorem mfderiv_reebVectorField_of_mpullback_eventuallyEq [FiniteDimensional ℝ
   · rw [← TauCeti.mpullback_apply_one, hfα.self_of_nhds]
     exact apply_reebVectorField_of_isContactFormAt hαx
   · obtain ⟨u, rfl⟩ := hdf.2 w
-    rw [← TauCeti.mpullback_apply_pair, mpullback_mextDeriv_at hf hβx, hd]
+    rw [← TauCeti.mpullback_apply_pair,
+      mpullback_mextDeriv_at hf (hβx.mdifferentiableAt one_ne_zero), hd]
     exact mextDeriv_reebVectorField_left_of_isContactFormAt hαx u
 
 /-- The differential of a smooth map with bijective differentials carries the Reeb field of
