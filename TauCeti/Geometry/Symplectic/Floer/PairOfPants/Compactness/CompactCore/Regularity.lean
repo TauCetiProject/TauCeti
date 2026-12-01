@@ -44,7 +44,7 @@ energy densities, which also supplies the uniform bounds (in the namespace
 convergence off `Z` was obtained on all of `S` at once, no new bubbling point appears in this
 step.
 
-No energy is lost in the limit off the bubbling points. Along a further subsequence, the energy
+No energy is created in the limit. Along a further subsequence, the energy
 density of `v` for the limit datum `K + δ_{p₀}` is integrable on `S \ Z`, every point `z ∈ Z`
 carries a mass `m z ≥ δ`, the limit of the energies of the discs `B_ε(z)` minus the energy of `v`
 on the punctured disc, and the energy of `v` on `S \ Z` plus the masses is at most the bound
