@@ -36,6 +36,8 @@ contribution to logarithmic derivatives `-L'/L(s, χ)` of imprimitive Dirichlet 
 * `TauCeti.exists_pow_card_primeFactors_le_mul_rpow`: `C ^ ω(n) ≤ A n ^ ε` for `n ≠ 0`.
 * `TauCeti.norm_prod_primeFactors_one_sub_cpow_neg_le`: `‖∏_{p ∣ N} (1 - p⁻ˢ)‖ ≤ N` for `N ≠ 0` and
   `Re s ≥ 0`.
+* `Nat.sum_multiplicity_mul_log_le_log`: the log-weighted sum of prime multiplicities of `n`
+  over any finite set of primes is at most `log N` for `n ≤ N`.
 * `Nat.sum_primeFactors_log_le`, `Nat.sum_primeFactors_log_div_le`: elementary bounds
   `∑_{p ∣ n} log p ≤ log n` and `∑_{p ∣ n} log p / p ≤ log n / 2`.
 * `Nat.sum_primeFactors_filter_ge_log_div_le`, `Nat.sum_primeFactors_filter_lt_log_div_le`:
@@ -109,6 +111,30 @@ theorem norm_prod_primeFactors_one_sub_cpow_neg_le {N : ℕ} [NeZero N] {s : ℂ
 end TauCeti
 
 namespace Nat
+
+/-- A finite sum of logarithmically weighted prime multiplicities of `n` is at most `log N`
+for `n ≤ N`, including `n = 0` with the totalized multiplicity. Adapted from
+`New.Selmer.sum_padicValNat_mul_log_le` in
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Congruences/FitTwistsExist.lean#L63-L78). -/
+theorem sum_multiplicity_mul_log_le_log (n : ℕ) (s : Finset Nat.Primes) {N : ℕ} (hn : n ≤ N) :
+    ∑ p ∈ s, (multiplicity p.val n : ℝ) * Real.log p.val ≤ Real.log N := by
+  let e : Nat.Primes ↪ ℕ := Function.Embedding.subtype Nat.Prime
+  calc
+    _ = ∑ p ∈ s.map e, (n.factorization p : ℝ) * Real.log p := by
+      rw [Finset.sum_map]
+      exact Finset.sum_congr rfl fun p _ ↦ by
+        rw [Nat.multiplicity_eq_factorization p.prop]
+        rfl
+    _ ≤ ∑ p ∈ s.map e ∪ n.factorization.support, (n.factorization p : ℝ) * Real.log p :=
+      Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left fun p _ _ ↦
+        mul_nonneg (Nat.cast_nonneg _) (Real.log_natCast_nonneg p)
+    _ = Real.log n := by
+      rw [Real.log_nat_eq_sum_factorization,
+        Finsupp.sum_of_support_subset _ Finset.subset_union_right _ (by simp)]
+    _ ≤ _ := by
+      rcases eq_or_ne n 0 with rfl | hn₀
+      · simpa only [Nat.cast_zero, Real.log_zero] using Real.log_natCast_nonneg N
+      · exact Real.log_le_log (by exact_mod_cast Nat.pos_of_ne_zero hn₀) (by exact_mod_cast hn)
 
 /-- The sum of `log p` over the distinct prime divisors of `n` is at most `log n`. -/
 theorem sum_primeFactors_log_le (n : ℕ) :

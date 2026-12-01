@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.NumberTheory.PrimeFactors.LogMultiplicity
+import Mathlib.Analysis.SpecialFunctions.Log.PosLog
+import TauCeti.NumberTheory.PrimeFactors.Bounds
 
 /-!
 # The logarithmic budget for local defects of theta lifts
@@ -17,10 +18,14 @@ logarithmic weights reduces the budget to the size of this one integer. The resu
 controls the contribution of local defects to the denominators used to clear projections
 onto theta lifts.
 
-The loss and the budget are those of `New.Selmer.crystallineLoss`, `New.Selmer.localDefectBound`
-and `New.Selmer.sum_localDefectBound_mul_log_le` in `New/Congruences/LocalLoss/Basic.lean`,
-`New/Congruences/FirstOrder/TraceRelations.lean` and `New/Congruences/FitTwistsExist.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
+Adapted from lsernau/grh-lean:
+* `New.Selmer.crystallineLoss` in
+  [LocalLoss/Basic.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Congruences/LocalLoss/Basic.lean#L118).
+* `New.Selmer.localDefectBound` in
+  [FirstOrder/TraceRelations.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Congruences/FirstOrder/TraceRelations.lean#L99).
+* `New.Selmer.prod_Ioc_natB_le_pow`, `New.Selmer.sum_defectBound_mul_log_le`, and
+  `New.Selmer.sum_localDefectBound_mul_log_le` in
+  [FitTwistsExist.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Congruences/FitTwistsExist.lean#L85-L152).
 -/
 
 public section
@@ -45,9 +50,9 @@ theorem crystallineLoss_def (h b : ℕ) (p : Nat.Primes) :
     crystallineLoss 0 b p = multiplicity p.val (2 * b).factorial := by
   simp [crystallineLoss_def]
 
-/-- The local defect allowance after summing over the places of a cyclotomic host. Here `f`
-counts infinite places, `m` is the chain length, `k` the source rank, and `M` the auxiliary
-level. -/
+/-- The local defect allowance is `4 * f` times the local loss, where `f` counts the infinite
+places of the CM field `E`. Here `m` is the chain length, `k` the source rank, and `M` the
+auxiliary level. -/
 noncomputable def localDefectBound (f m k M h b : ℕ) (p : Nat.Primes) : ℝ :=
   4 * 10 ^ 6 * f * ((m : ℝ) / k) *
     (b * (multiplicity p.val M : ℝ) + crystallineLoss h b p)
@@ -59,6 +64,17 @@ theorem localDefectBound_def (f m k M h b : ℕ) (p : Nat.Primes) :
       4 * 10 ^ 6 * f * ((m : ℝ) / k) *
         (b * (multiplicity p.val M : ℝ) + crystallineLoss h b p) := (rfl)
 
+/-- The local defect allowance is nonnegative, including when the source rank is zero. -/
+theorem localDefectBound_nonneg (f m k M h b : ℕ) (p : Nat.Primes) :
+    0 ≤ localDefectBound f m k M h b p := by
+  rw [localDefectBound_def]
+  positivity
+
+private theorem log_natCast_le_mul_log_of_le_pow {x y n : ℕ} (h : x ≤ y ^ n) :
+    log (x : ℝ) ≤ (n : ℝ) * log (y : ℝ) := by
+  rw [← log_pow, ← Nat.cast_pow, ← log_of_nat_eq_posLog, ← log_of_nat_eq_posLog]
+  exact posLog_le_posLog (neg_one_lt_zero.le.trans (Nat.cast_nonneg _)) (by exact_mod_cast h)
+
 /-- The crystalline loss summed over any finite set of primes is bounded by the size of the
 factorial and the number and maximum size of the factors in the short interval. -/
 theorem sum_crystallineLoss_mul_log_le (h b : ℕ) (s : Finset Nat.Primes) :
@@ -66,33 +82,32 @@ theorem sum_crystallineLoss_mul_log_le (h b : ℕ) (s : Finset Nat.Primes) :
       (2 * b : ℝ) * log (2 * b) + 60 * (h : ℝ) ^ 6 * log (b + 30 * h ^ 3) := by
   let I := Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3)
   have hI : Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3) = I := rfl
-  have hpos (i : ℕ) (hi : i ∈ I) : 0 < i := (Nat.zero_le _).trans_lt (mem_Ioc.mp hi).1
+  have hmem {i : ℕ} (hi : i ∈ I) : b - 30 * h ^ 3 < i ∧ i ≤ b + 30 * h ^ 3 :=
+    mem_Ioc.mp (hI ▸ hi)
+  have hpos {i : ℕ} (hi : i ∈ I) : 0 < i := (Nat.zero_le _).trans_lt (hmem hi).1
   have hfac : log ((2 * b : ℕ).factorial : ℝ) ≤ (2 * b : ℝ) * log (2 * b) := by
-    calc
-      _ ≤ log (((2 * b : ℕ) ^ (2 * b) : ℕ) : ℝ) :=
-        log_le_log (by positivity) (by exact_mod_cast (2 * b).factorial_le_pow)
-      _ = _ := by push_cast; rw [log_pow]; push_cast; rfl
+    simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+      log_natCast_le_mul_log_of_le_pow (2 * b).factorial_le_pow
   have hcard : I.card ≤ 60 * h ^ 3 := by
     dsimp only [I]
     rw [Nat.card_Ioc]
     omega
   have hshort : log (∏ i ∈ I, (i : ℝ)) ≤ 60 * (h : ℝ) ^ 3 * log (b + 30 * h ^ 3) := by
-    rw [log_prod fun i hi ↦ by exact_mod_cast (hpos i hi).ne']
-    calc
-      _ ≤ ∑ _i ∈ I, log ((b + 30 * h ^ 3 : ℕ) : ℝ) := sum_le_sum fun i hi ↦
-        log_le_log (by exact_mod_cast hpos i hi) (by exact_mod_cast (mem_Ioc.mp hi).2)
-      _ ≤ _ := by
-        have hcard' : (I.card : ℝ) ≤ 60 * (h : ℝ) ^ 3 := by exact_mod_cast hcard
-        have hh := mul_le_mul_of_nonneg_right hcard' (log_natCast_nonneg (b + 30 * h ^ 3))
-        push_cast at hh
-        simpa only [sum_const, nsmul_eq_mul, Nat.cast_add, Nat.cast_mul, Nat.cast_pow,
-          Nat.cast_ofNat] using hh
+    rw [log_prod fun i hi ↦ by exact_mod_cast (hpos hi).ne']
+    have hsum := sum_le_card_nsmul I (fun i : ℕ ↦ log (i : ℝ))
+      (log ((b + 30 * h ^ 3 : ℕ) : ℝ)) fun i hi ↦
+        log_le_log (by exact_mod_cast hpos hi) (by exact_mod_cast (hmem hi).2)
+    rw [nsmul_eq_mul] at hsum
+    refine hsum.trans ?_
+    have hh := mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard)
+      (log_natCast_nonneg (b + 30 * h ^ 3))
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using hh
   simp only [crystallineLoss_def]
-  refine (Nat.sum_multiplicity_mul_log_le_log _ _).trans ?_
+  refine (Nat.sum_multiplicity_mul_log_le_log _ s le_rfl).trans ?_
   rw [hI]
   push_cast
   rw [log_mul (by positivity) (pow_ne_zero _ (Finset.prod_ne_zero_iff.mpr
-    fun i hi ↦ by exact_mod_cast (hpos i hi).ne')), log_pow]
+    fun i hi ↦ by exact_mod_cast (hpos hi).ne')), log_pow]
   push_cast
   calc
     _ ≤ (2 * b : ℝ) * log (2 * b) +
@@ -100,25 +115,17 @@ theorem sum_crystallineLoss_mul_log_le (h b : ℕ) (s : Finset Nat.Primes) :
       add_le_add hfac (mul_le_mul_of_nonneg_left hshort (by positivity))
     _ = _ := by ring
 
-/-- With `h⁶ ≤ b` and the auxiliary level at most `b²²`, the local defect allowances fit
-within the logarithmic clearing budget, uniformly in the finite set of primes. -/
+/-- With `2 ≤ b`, `h⁶ ≤ b`, and the auxiliary level at most `b²²`, the local defect allowances
+fit within the logarithmic clearing budget, uniformly in the finite set of primes. -/
 theorem sum_localDefectBound_mul_log_le (s : Finset Nat.Primes) {f m k M h b : ℕ}
     (hb : 2 ≤ b) (hgap : h ^ 6 ≤ b) (hM : M ≤ b ^ 22) :
     ∑ p ∈ s, localDefectBound f m k M h b p * log p.val ≤
       4 * 10 ^ 6 * exp 180 * f * ((m : ℝ) / k) * b * log b := by
   have hb' : (2 : ℝ) ≤ b := by exact_mod_cast hb
   have hg : (h : ℝ) ^ 6 ≤ b := by exact_mod_cast hgap
-  have hbLog : 0 ≤ log (b : ℝ) := log_natCast_nonneg b
-  have hMLog : log (M : ℝ) ≤ 22 * log (b : ℝ) := by
-    by_cases hM₀ : M = 0
-    · simp [hM₀, hbLog]
-    have hh := log_le_log (by exact_mod_cast Nat.pos_of_ne_zero hM₀ : 0 < (M : ℝ))
-      (by exact_mod_cast hM : (M : ℝ) ≤ (b : ℝ) ^ 22)
-    simpa only [log_pow, Nat.cast_ofNat] using hh
   have h₂ : log (2 * (b : ℝ)) ≤ 2 * log (b : ℝ) := by
-    have hh := log_le_log (by positivity : 0 < 2 * (b : ℝ))
-      (by nlinarith : 2 * (b : ℝ) ≤ (b : ℝ) ^ 2)
-    simpa only [log_pow, Nat.cast_ofNat] using hh
+    have hpow : 2 * b ≤ b ^ 2 := by rw [pow_two]; exact Nat.mul_le_mul_right b hb
+    simpa only [Nat.cast_mul, Nat.cast_ofNat] using log_natCast_le_mul_log_of_le_pow hpow
   have h₃ : (h : ℝ) ^ 3 ≤ b := by nlinarith [sq_nonneg ((h : ℝ) ^ 3 - 1)]
   have h₆ : log ((b : ℝ) + 30 * h ^ 3) ≤ 6 * log (b : ℝ) := by
     have hpow : (32 : ℝ) ≤ (b : ℝ) ^ 5 := by
@@ -129,7 +136,9 @@ theorem sum_localDefectBound_mul_log_le (s : Finset Nat.Primes) {f m k M h b : �
       rw [pow_succ]
       exact (by linarith : (b : ℝ) + 30 * h ^ 3 ≤ 32 * b).trans
         (mul_le_mul_of_nonneg_right hpow (by positivity))
-    simpa only [log_pow, Nat.cast_ofNat] using log_le_log (by positivity) hupper
+    have hupper' : b + 30 * h ^ 3 ≤ b ^ 6 := by exact_mod_cast hupper
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using
+      log_natCast_le_mul_log_of_le_pow hupper'
   have he : (386 : ℝ) ≤ exp 180 := by
     linarith [quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 180)]
   let A : ℝ := 4 * 10 ^ 6 * f * ((m : ℝ) / k)
@@ -144,7 +153,8 @@ theorem sum_localDefectBound_mul_log_le (s : Finset Nat.Primes) {f m k M h b : �
         _ ≤ (b : ℝ) * (22 * log b) + (2 * b * log (2 * b) +
             60 * (h : ℝ) ^ 6 * log (b + 30 * h ^ 3)) := by
           gcongr
-          · exact (Nat.sum_multiplicity_mul_log_le_log M s).trans hMLog
+          · simpa only [Nat.cast_pow, log_pow, Nat.cast_ofNat] using
+              Nat.sum_multiplicity_mul_log_le_log M s hM
           · exact sum_crystallineLoss_mul_log_le h b s
         _ ≤ _ := by
           rw [← add_assoc]
