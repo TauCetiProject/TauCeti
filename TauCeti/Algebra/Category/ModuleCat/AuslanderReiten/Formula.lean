@@ -232,7 +232,7 @@ theorem auslanderReitenFormula_symm_eq_dualExt1EquivCostableHom
     rw [h, LinearEquiv.symm_symm]
   ext x : 1
   rw [auslanderReitenFormula_apply, costablePairing_auslanderReitenForm_eq R E P e he,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The Auslander–Reiten formula on the class of `a : N ⟶ τX` evaluates the Auslander–Reiten form
 on cobase changes along `a`. -/

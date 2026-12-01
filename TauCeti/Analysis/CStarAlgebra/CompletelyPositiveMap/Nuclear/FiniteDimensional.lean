@@ -35,8 +35,8 @@ variable {A : Type*} [CStarAlgebra A] [FiniteDimensional ℂ A]
 instance IsNuclear.of_finiteDimensional [PartialOrder A] [StarOrderedRing A] : IsNuclear A := by
   obtain ⟨d, π, hπ⟩ := exists_injective_starAlgHom_cstarMatrix (A := A)
   let E := π.cstarMatrixConditionalExpectation hπ
-  exact .of_retract (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π)
-    (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap E)
+  exact .of_retract (CompletelyPositiveMap.ofClass π)
+    (CompletelyPositiveMap.ofClass E)
     (NonUnitalStarAlgHom.norm_apply_le π) E.norm_map_le E.map_inclusion
 
 end TauCeti.CStarAlgebra
