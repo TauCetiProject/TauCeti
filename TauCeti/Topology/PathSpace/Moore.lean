@@ -910,7 +910,8 @@ theorem lengthHomeomorph_symm_apply [Subsingleton X] (L : ℝ≥0) :
 loop is the constant loop of its length. -/
 theorem constOfLengthHom_comp_lengthHom [Subsingleton X] :
     (constOfLengthHom x).comp (lengthHom x) = ContinuousMonoidHom.id (MooreLoopSpace X x) :=
-  ContinuousMonoidHom.ext fun γ ↦ (lengthHomeomorph x).symm_apply_apply γ
+  ContinuousMonoidHom.ext fun γ ↦ by
+    simpa [lengthHom_apply, constOfLengthHom_apply] using (lengthHomeomorph x).symm_apply_apply γ
 
 variable {x}
 

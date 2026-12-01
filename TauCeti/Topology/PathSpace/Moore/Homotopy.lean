@@ -43,7 +43,8 @@ bundle projection of a vector bundle, a homotopy equivalence, induces one of fre
 * `TauCeti.MooreLoopSpace.homotopicRel_id_const_one`,
   `TauCeti.MooreLoopSpace.contractibleSpace_of_homotopicRel`: a contraction of `Y` relative to
   `y` contracts `Ω_y Y` relative to the unit; in particular `Ω_y Y` is contractible.
-* `TauCeti.MooreLoopSpace.contractibleSpace`: the Moore loop space of a point is contractible.
+* `TauCeti.MooreLoopSpace.contractibleSpace_of_subsingleton`: the Moore loop space of a point is
+  contractible.
 * `TauCeti.MooreFreeLoopSpace.homotopic_map`: homotopic maps induce homotopic free loop maps.
 * `ContinuousMap.HomotopyEquiv.mooreFreeLoopSpaceCongr`: the homotopy equivalence `𝓛X ≃ₕ 𝓛Y` of a
   homotopy equivalence `X ≃ₕ Y`.
@@ -157,7 +158,8 @@ theorem contractibleSpace_of_homotopicRel
 
 /-- **The Moore loop space of a point is contractible**, although it is not a point: it is the
 half-line `[0, ∞)` of durations (`TauCeti.MooreLoopSpace.lengthHomeomorph`). -/
-instance contractibleSpace [Subsingleton X] : ContractibleSpace (MooreLoopSpace X x) :=
+instance contractibleSpace_of_subsingleton [Subsingleton X] :
+    ContractibleSpace (MooreLoopSpace X x) :=
   contractibleSpace_of_homotopicRel <| by
     rw [show ContinuousMap.id X = ContinuousMap.const X x from
       ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _]

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Augmentation
-import TauCeti.Topology.PathSpace.Moore.Homotopy
 
 /-!
 # The loop chain algebra of a point
@@ -28,17 +27,17 @@ is the DG algebra of cubical chains of the additive monoid `[0, ∞)`, written m
   morphism induced by a continuous monoid homomorphism is
   (`TauCeti.cubicalChainAugmentation_comp_dgAlgHom`).
 
-Since `Ω(pt)` is contractible (`TauCeti.MooreLoopSpace.contractibleSpace`), the augmentation
-`C_*(Ω(pt); R) → R` is a quasi-isomorphism
-(`TauCeti.bijective_cohomologyMap_loopChainAugmentation`): the loop chains of a point are the
+The augmentation `C_*(Ω_x X; R) → R` is a quasi-isomorphism whenever `Ω_x X` is contractible
+(`TauCeti.bijective_cohomologyMap_loopChainAugmentation`). Since `Ω(pt)` is contractible
+(`TauCeti.MooreLoopSpace.contractibleSpace_of_subsingleton`), the loop chains of a point are the
 ground ring up to quasi-isomorphism, `C_*(Ω(pt)) ≃ R`, although they are not `R` itself.
 
 ## Main results
 
 * `TauCeti.bijective_cubicalChainDGAlgHom_lengthHom`: `C^□_*(Ω(pt); R) ≅ C^□_*([0, ∞); R)` as
   DG algebras, through the duration of loops.
-* `TauCeti.bijective_cohomologyMap_loopChainAugmentation`: the augmentation of the loop chains of a
-  point is a quasi-isomorphism.
+* `TauCeti.bijective_cohomologyMap_loopChainAugmentation`: the augmentation of the loop chains is
+  a quasi-isomorphism when the loop space is contractible, in particular for a point.
 
 ## References
 
@@ -87,10 +86,11 @@ theorem bijective_cubicalChainDGAlgHom_lengthHom [Subsingleton X] :
   · rw [← DGAlgHom.comp_apply, cubicalChainDGAlgHom_lengthHom_comp_constOfLengthHom,
       DGAlgHom.id_apply]
 
-/-- **The loop chains of a point are quasi-isomorphic to the ground ring**: when `X` is a point,
-the augmentation `C_*(Ω_x X; R) → R` induces a bijection on cohomology, since the Moore loop space
-of a point is contractible. -/
-theorem bijective_cohomologyMap_loopChainAugmentation [Subsingleton X] :
+/-- **The loop chains of a contractible loop space are quasi-isomorphic to the ground ring**: when
+the Moore loop space `Ω_x X` is contractible, the augmentation `C_*(Ω_x X; R) → R` induces a
+bijection on cohomology. This applies to a point, whose Moore loop space is contractible
+(`TauCeti.MooreLoopSpace.contractibleSpace_of_subsingleton`). -/
+theorem bijective_cohomologyMap_loopChainAugmentation [ContractibleSpace (MooreLoopSpace X x)] :
     Function.Bijective (loopChainAugmentation X x R).cohomologyMap := by
   rw [loopChainAugmentation_def]
   exact bijective_cohomologyMap_cubicalChainAugmentation
