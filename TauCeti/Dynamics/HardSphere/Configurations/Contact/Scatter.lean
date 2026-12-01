@@ -461,21 +461,25 @@ theorem measurePreserving_reversal (μV : Measure (EuclideanSpace ℝ (Fin d))) 
   let _ : SigmaFinite (volume : Measure X) := FlatPositionSpace.sigmaFinite_volume (d := d)
   exact (measurePreserving_negateVelocities _ μV).comp (measurePreserving_contactScatter μV ε)
 
-/-- Scattering preserves the phase volume restricted to closed hard-core configurations. -/
-theorem measurePreserving_contactScatter_hardCoreSet (ε : ℝ) :
+/-- Scattering preserves the phase measure built from position volume and any σ-finite velocity
+measure, restricted to closed hard-core configurations. -/
+theorem measurePreserving_contactScatter_hardCoreSet (μV : Measure (EuclideanSpace ℝ (Fin d)))
+    [SigmaFinite μV] (ε : ℝ) :
     MeasurePreserving (contactScatter (X := X) (N := N) d ε)
-      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) := by
-  simpa only [volume_pi, Measure.volume_eq_prod] using
-    (measurePreserving_contactScatter volume ε).restrict_hardCoreSet (contactScatter_fst ε)
-      (isClosed_hardCoreSet ε N).measurableSet
+      ((Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV).restrict (hardCoreSet ε N))
+      ((Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV).restrict (hardCoreSet ε N)) :=
+  (measurePreserving_contactScatter μV ε).restrict_hardCoreSet (contactScatter_fst ε)
+    (isClosed_hardCoreSet ε N).measurableSet
 
-/-- Time reversal preserves the phase volume restricted to closed hard-core configurations. -/
-theorem measurePreserving_reversal_hardCoreSet (ε : ℝ) :
+/-- Time reversal preserves the phase measure built from position volume and any σ-finite
+velocity measure invariant under negation, restricted to closed hard-core configurations. -/
+theorem measurePreserving_reversal_hardCoreSet (μV : Measure (EuclideanSpace ℝ (Fin d)))
+    [SigmaFinite μV] [μV.IsNegInvariant] (ε : ℝ) :
     MeasurePreserving (reversal (X := X) (N := N) d ε)
-      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) := by
-  simpa only [volume_pi, Measure.volume_eq_prod] using
-    (measurePreserving_reversal volume ε).restrict_hardCoreSet (reversal_fst ε)
-      (isClosed_hardCoreSet ε N).measurableSet
+      ((Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV).restrict (hardCoreSet ε N))
+      ((Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV).restrict (hardCoreSet ε N)) :=
+  (measurePreserving_reversal μV ε).restrict_hardCoreSet (reversal_fst ε)
+    (isClosed_hardCoreSet ε N).measurableSet
 
 end
 
