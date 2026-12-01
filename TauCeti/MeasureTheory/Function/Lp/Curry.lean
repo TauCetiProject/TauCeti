@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
+public import TauCeti.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import TauCeti.MeasureTheory.Function.Lp.Indicator
@@ -425,7 +426,7 @@ with value `c` to the class of the indicator of `s` whose value is the class of 
 theorem curryₗᵢ_indicatorConstLp_prod (hp : p ≠ ∞) {s : Set α} {t : Set β} (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E) :
     curryₗᵢ 𝕜 E μ ν hp (indicatorConstLp p (hs.prod ht)
-        (by rw [Measure.prod_prod]; exact ENNReal.mul_ne_top hμs hνt) c) =
+        (Measure.prod_prod_ne_top hμs hνt) c) =
       indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c) := by
   refine Lp.ext ?_
   filter_upwards [coeFn_curryₗᵢ (E := E) (μ := μ) (ν := ν) 𝕜 hp _, curryLp_congr_ae
@@ -513,7 +514,7 @@ theorem curryEquiv_symm_indicatorConstLp [CompleteSpace E] (hp : p ≠ ∞) {s :
     (hs : MeasurableSet s) (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E) :
     (curryEquiv 𝕜 E μ ν hp).symm (indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c)) =
       indicatorConstLp p (hs.prod ht)
-        (by rw [Measure.prod_prod]; exact ENNReal.mul_ne_top hμs hνt) c := by
+        (Measure.prod_prod_ne_top hμs hνt) c := by
   rw [← curryₗᵢ_indicatorConstLp_prod 𝕜 hp hs ht hμs hνt, curryEquiv_symm_curryₗᵢ]
 
 /-- **Section formula for the inverse.** For `G ∈ Lᵖ(μ; Lᵖ(ν; E))`, for almost every `x` the
@@ -536,7 +537,7 @@ theorem dense_span_indicatorConstLp_prod (hp : p ≠ ∞) :
     Dense (Submodule.span 𝕜 {F : Lp E p (μ.prod ν) | ∃ (s : Set α) (t : Set β)
       (hs : MeasurableSet s) (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
         indicatorConstLp p (hs.prod ht)
-          (by rw [Measure.prod_prod]; exact ENNReal.mul_ne_top hμs hνt) c = F} :
+          (Measure.prod_prod_ne_top hμs hνt) c = F} :
       Set (Lp E p (μ.prod ν))) := by
   -- `Lp.curryₗᵢ` is an isometry sending this span onto the span of the rectangle tensors
   -- `𝟙_s (𝟙_t c)`, which is dense in `Lᵖ(μ; Lᵖ(ν; E))`.
@@ -559,9 +560,9 @@ theorem continuousLinearMap_ext_indicatorConstLp_prod {F : Type*} [TopologicalSp
     (h : ∀ (s : Set α) (t : Set β) (hs : MeasurableSet s) (ht : MeasurableSet t)
       (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
       f (indicatorConstLp p (hs.prod ht)
-          (by rw [Measure.prod_prod]; exact ENNReal.mul_ne_top hμs hνt) c) =
+          (Measure.prod_prod_ne_top hμs hνt) c) =
         g (indicatorConstLp p (hs.prod ht)
-          (by rw [Measure.prod_prod]; exact ENNReal.mul_ne_top hμs hνt) c)) :
+          (Measure.prod_prod_ne_top hμs hνt) c)) :
     f = g :=
   ContinuousLinearMap.ext_on (dense_span_indicatorConstLp_prod hp) <| by
     rintro _ ⟨s, t, hs, ht, hμs, hνt, c, rfl⟩
@@ -575,7 +576,7 @@ theorem eq_curryₗᵢ_of_indicatorConstLp_prod (hp : p ≠ ∞)
     (h : ∀ (s : Set α) (t : Set β) (hs : MeasurableSet s) (ht : MeasurableSet t)
       (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
       L (indicatorConstLp p (hs.prod ht)
-          (by rw [Measure.prod_prod]; exact ENNReal.mul_ne_top hμs hνt) c) =
+          (Measure.prod_prod_ne_top hμs hνt) c) =
         indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c)) :
     L = (curryₗᵢ 𝕜 E μ ν hp).toContinuousLinearMap :=
   continuousLinearMap_ext_indicatorConstLp_prod hp fun s t hs ht hμs hνt c ↦ by
@@ -593,7 +594,7 @@ theorem eq_curryEquiv_symm_of_indicatorConstLp_indicatorConstLp [CompleteSpace E
       (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) (c : E),
       L (indicatorConstLp p hs hμs (indicatorConstLp p ht hνt c)) =
         indicatorConstLp p (hs.prod ht)
-          (by rw [Measure.prod_prod]; exact ENNReal.mul_ne_top hμs hνt) c) :
+          (Measure.prod_prod_ne_top hμs hνt) c) :
     L = ((curryEquiv 𝕜 E μ ν hp).symm.toContinuousLinearEquiv :
       Lp (Lp E p ν) p μ →L[𝕜] Lp E p (μ.prod ν)) :=
   TauCeti.continuousLinearMap_ext_indicatorConstLp_indicatorConstLp hp hp
