@@ -48,10 +48,7 @@ theorem norm_normalizedProjectedTranslate_le_of_seesaw (ι : PrimePadicIso)
   let v : V := ρ s ((c : ℂ)⁻¹ • P x)
   let a : MonoidAlgebra ℂ G := (Nat.card G : ℂ) • e
   let f := ι.iso.toRingHom.toSemilinearMap.comp (coord.comp L.toLinearMap)
-  have hf (y : V) : f y = ι.iso (coord (L y)) := by
-    dsimp only [f]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, RingHom.coe_toSemilinearMap,
-      IntertwiningMap.toLinearMap_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  have hf (y : V) : f y = ι.iso (coord (L y)) := rfl
   have hc' : e ∈ Subring.center (MonoidAlgebra ℂ G) :=
     Subring.mem_center_iff.mpr (Submonoid.mem_center_iff.mp hc)
   have hau : ∀ g ∈ a.coeff.support, ‖ι.iso.toRingHom (a.coeff g)‖ ≤ 1 := by
