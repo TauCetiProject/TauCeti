@@ -397,6 +397,9 @@ theorem coe_latticeBasis_castSucc (i : Fin 9) :
 theorem coe_latticeBasis_nine : (s.latticeBasis 9 : M) = s.δ := by
   simp [latticeBasis, latticeBasisVec_nine]
 
+/-- The lattice spanned by the sequence is free, with basis `f₁, …, f₉, δ`. -/
+instance : Module.Free ℤ s.lattice := .of_basis s.latticeBasis
+
 theorem reyeLattice_le_lattice : s.reyeLattice ≤ s.lattice :=
   span_le.2 (Set.range_subset_iff.2 s.reyeRoot_mem_lattice)
 
@@ -478,6 +481,11 @@ theorem mem_reyeLattice_iff {x : M} :
 theorem f_notMem_reyeLattice (i : Fin 10) : s.f i ∉ s.reyeLattice := by
   rw [mem_reyeLattice_iff, apply_f_extraRoot]
   split_ifs <;> simp [show ¬Even (3 : ℤ) by decide]
+
+/-- Twice every vector of the lattice spanned by the sequence lies in the Reye lattice. -/
+theorem two_smul_mem_reyeLattice {x : M} (hx : x ∈ s.lattice) : (2 : ℤ) • x ∈ s.reyeLattice := by
+  rw [mem_reyeLattice_iff, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  exact ⟨smul_mem _ _ hx, even_two_mul _⟩
 
 /-- The Reye lattice has index two in the lattice spanned by the sequence. -/
 theorem relIndex_reyeLattice_lattice :
