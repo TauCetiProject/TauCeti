@@ -8,9 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.PolarCoord
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Topology.MetricSpace.Annulus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
@@ -189,42 +189,19 @@ private theorem mpullback_comp_endDisc_apply (φ : RoughForm I M F 2) {u : ℝ �
       (2 * π * p.endSign * Real.exp (2 * π * R) * (Real.exp (2 * π * R) * z.1)) •
         mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (p.endDisc R z) ![(1, 0), (0, 1)] := by
   set q : ℝ × ℝ := (Real.exp (2 * π * R) * z.1, 2 * π * p.endSign * z.2)
-  rw [mpullback_comp_apply_of_hasFDerivAt (p.hasFDerivAt_endDisc R z) hu]
-  -- Read the pullback along `u` as a flat form on the plane, whose tangent spaces are `ℝ × ℝ`.
-  let ψ : (ℝ × ℝ) [⋀^Fin 2]→L[ℝ] F := mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (p.endDisc R z)
-  refine (ContinuousAlternatingMap.compContinuousLinearMap_apply ψ _ _).trans ?_
-  set B := ψ.toMultilinearMap.toBilinMap
-  have hB (v w : ℝ × ℝ) : ψ ![v, w] = B v w := (MultilinearMap.toBilinMap_apply _ v w).symm
-  have h2 (v w : ℝ × ℝ) : B v w - B w v = (2 : ℝ) • B v w := by
-    rw [← ψ.toAlternatingMap.isAlt_toBilinMap.neg v w, sub_neg_eq_add, two_smul]
-  -- The polar Jacobian identity, for `B` in the real coordinates of `ℂ`.
-  have key := B.apply_exp_circleMap_sub_swap Complex.equivRealProdCLM.toLinearMap q.1 q.2
-  rw [h2, h2, smul_comm] at key
-  have key' := smul_right_injective F (two_ne_zero' ℝ) key
-  have h₁ : fderivPolarCoordSymm q (1, 0) =
-      Complex.equivRealProdCLM (Complex.exp (q.2 * Complex.I)) := by
-    rw [← equivRealProd_symm_fderivPolarCoordSymm_apply_one_zero,
-      ContinuousLinearEquiv.apply_symm_apply]
-  have h₂ : fderivPolarCoordSymm q (0, 1) =
-      Complex.equivRealProdCLM (circleMap 0 q.1 q.2 * Complex.I) := by
-    rw [← equivRealProd_symm_fderivPolarCoordSymm_apply_zero_one,
-      ContinuousLinearEquiv.apply_symm_apply]
-  have he₁ : Complex.equivRealProdCLM 1 = ((1 : ℝ), (0 : ℝ)) := by simp
-  have he₂ : Complex.equivRealProdCLM Complex.I = ((0 : ℝ), (1 : ℝ)) := by simp
-  have hq : B (fderivPolarCoordSymm q (1, 0)) (fderivPolarCoordSymm q (0, 1)) =
-      q.1 • B (1, 0) (0, 1) := by
-    rw [h₁, h₂, ← he₁, ← he₂]
-    exact key'
-  have hv : (((fderivPolarCoordSymm q).comp
+  -- The Jacobian of the end disc is that of the inverse polar map, `exp (2πR) r`, times that of
+  -- the scaling `(r, t) ↦ (exp (2πR) r, 2π ε t)`.
+  have hdet : ((fderivPolarCoordSymm q).comp
       ((Real.exp (2 * π * R) • ContinuousLinearMap.fst ℝ ℝ ℝ).prod
-        ((2 * π * p.endSign) • ContinuousLinearMap.snd ℝ ℝ ℝ))) ∘ ![(1, 0), (0, 1)]) =
-      ![Real.exp (2 * π * R) • fderivPolarCoordSymm q (1, 0),
-        (2 * π * p.endSign) • fderivPolarCoordSymm q (0, 1)] := by
-    funext i
-    fin_cases i <;> simp [← map_smul]
-  refine (congrArg ψ hv).trans ((hB _ _).trans ?_)
-  rw [map_smul, map_smul, LinearMap.smul_apply, hq, smul_smul, smul_smul]
-  exact congrArg₂ (· • ·) (by ring) (hB _ _).symm
+        ((2 * π * p.endSign) • ContinuousLinearMap.snd ℝ ℝ ℝ))).det =
+      2 * π * p.endSign * Real.exp (2 * π * R) * (Real.exp (2 * π * R) * z.1) := by
+    rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp,
+      ← ContinuousLinearMap.det, det_fderivPolarCoordSymm, LinearMap.det_finTwoProd]
+    simp only [q, ContinuousLinearMap.coe_coe, ContinuousLinearMap.prod_apply,
+      smul_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
+      smul_eq_mul, mul_one, mul_zero, sub_zero]
+    ring
+  rw [mpullback_comp_apply_eq_det_smul φ (p.hasFDerivAt_endDisc R z) hu, hdet]
 
 /-- Over the arc of angles `[0, 2π ε]`, a `2π`-periodic function integrates to `ε` times its
 integral over one period. -/
@@ -284,14 +261,12 @@ theorem rectangleIntegral_comp_endDisc [IsManifold I 1 M] {φ : RoughForm I M F 
     simp only [hangle, intervalIntegral.integral_smul]
     rw [intervalIntegral.smul_integral_comp_mul_left (fun s ↦ s • A s) ρ, mul_zero, mul_one]
   -- Polar coordinates on the disc.
-  have hpre : Complex.measurableEquivRealProd ⁻¹' (Complex.equivRealProdCLM.symm ⁻¹'
-      Metric.closedBall 0 ρ) = {w : ℂ | 0 ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ ρ} := by
+  have hball : Metric.closedBall (0 : ℂ) ρ = {w : ℂ | 0 ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ ρ} := by
     ext w
-    simp [Complex.measurableEquivRealProd]
+    simp
   have hdisc : ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 ρ, f z =
       ∫ s in (0 : ℝ)..ρ, s • A s := by
-    rw [← Complex.volume_preserving_equiv_real_prod.setIntegral_preimage_emb
-      Complex.measurableEquivRealProd.measurableEmbedding _ _, hpre]
+    rw [Complex.setIntegral_preimage_equivRealProdCLM_symm, hball]
     exact integral_annulus_eq_integral_circleMap le_rfl hρ
       ((hf.comp Complex.equivRealProdCLM.continuous).continuousOn.integrableOn_compact
         (isCompact_setOf_le_norm_sub_le 0 0 ρ))
@@ -517,6 +492,45 @@ theorem neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation
   ge_of_tendsto (ha.const_mul _) <| eventually_atTop.2 ⟨2, fun _ hR ↦
     hω.neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation hH hHs hB hu hR
       (fun z _ ↦ hJ z) fun z _ ↦ hfloer z⟩
+
+/-- **The energy bound for a PSS plane with bounded end action.** Under the hypotheses of
+`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_le`, for
+structures `J(z, x)` tamed by `ω`, if the limiting capped end action `a` satisfies `ε a ≤ A`, then
+the energy of `u` is at most `A + B`, which is nonnegative. -/
+theorem nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le
+    (hω : ω.IsNondegenerate) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
+    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap)
+    {a A : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
+        (𝓝 a))
+    (hA : p.endSign * a ≤ A) :
+    0 ≤ A + B ∧ ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
+        ENNReal.ofReal (A + B) := by
+  have h := hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hB hu
+    (fun z ↦ hJt z _) hfl ha
+  exact ⟨by linarith, (hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs hB hu
+    (fun z ↦ hJt z _) hfl ha).trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
+
+/-- For a period-one `C¹` Hamiltonian `H`, the Hamiltonian vector field `X_{K_z(w)}` of each
+component of the perturbation of a PSS plane is continuous into the tangent bundle, jointly in the
+point `z` of the plane and the target point. This is the continuity that the integrability of the
+energy density of a PSS plane needs. -/
+theorem continuous_hamiltonianVectorField_pssPlanePerturbation (hω : ω.IsNondegenerate)
+    (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℂ) :
+    Continuous fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
+      (fun y ↦ p.perturbation H (Complex.equivRealProdCLM.symm q.1) y w) q.2⟩ :
+        TangentBundle I M) :=
+  (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp)
+    (by simpa using contMDiff_uncurry_perturbation (p := p) hH hHs w)).continuous
 
 end IsNondegenerate
 

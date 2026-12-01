@@ -9,6 +9,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
+import TauCeti.Analysis.InnerProductSpace.Sphere.Trigonometric
 
 /-!
 # The degree of a proper map between oriented manifolds
@@ -86,10 +87,14 @@ classes along the parts.
 * `TauCeti.HomologicalOrientation.degree_eq_of_homotopy`: the degree is invariant under proper
   homotopies, and the local degree at `y` under homotopies whose fibre over `y` is compact
   (`TauCeti.HomologicalOrientation.localDegree_eq_of_homotopy_of_isCompact`).
+  So the antipodal map of a sphere with a unit tangent field has degree `1`
+  (`TauCeti.HomologicalOrientation.degree_neg_id_of_inner_eq_zero`).
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_degree_smul`: for compact `M` and `N`,
   `f_*[M] = deg f • [N]` in `Hₙ(N; ℤ)`, and more generally
   `TauCeti.HomologicalOrientation.mapFundamentalClass_comp_eq_degree_smul`:
   `(g ∘ f)_*[M] = deg f • g_*[N]` for every continuous `g : N → X`.
+* `TauCeti.HomologicalOrientation.map_fundamentalClassOver_eq_degree_smul`: the same over a
+  commutative ring `k`, `f_*[M]_k = deg f • [N]_k` in `Hₙ(N; k)`.
 * `TauCeti.HomologicalOrientation.singularHomologyMap_eq_degree_smul`: a self-map of a compact
   connected oriented manifold acts on top homology by multiplication by its degree.
 * `TauCeti.HomologicalOrientation.bijective_singularHomologyMap_iff`: for compact connected `M`
@@ -586,6 +591,23 @@ theorem degree_eq_of_homotopy (hF : finrank ℝ F = n) {f₀ f₁ : C(M, N)} (H 
   · rw [degree_eq_localDegree_some o o' hE f₀ h, degree_eq_localDegree_some o o' hE f₁ h,
       o.localDegree_eq_of_homotopy o' hE hF H hH]
 
+/-- **The antipodal map of a sphere with a unit tangent field has degree `1`.** Let `S` be the unit
+sphere of a nontrivial finite-dimensional real inner product space, with a continuous field
+`v : S → S` orthogonal to the identity. Then the antipodal map of `S` is homotopic to the identity,
+through the half great circles from `x` to `-x` in the direction `v x`
+(`ContinuousMap.homotopic_neg_of_inner_eq_zero`), so it has degree `1`. For instance the rotation
+by a right angle is such a field on the circle. -/
+theorem degree_neg_id_of_inner_eq_zero {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] [Nontrivial V] [ChartedSpace E (Metric.sphere (0 : V) 1)]
+    (o : HomologicalOrientation (Metric.sphere (0 : V) 1) E n)
+    (v : C(Metric.sphere (0 : V) 1, Metric.sphere (0 : V) 1))
+    (hv : ∀ x : Metric.sphere (0 : V) 1, inner ℝ (x : V) (v x : V) = 0) :
+    o.degree o hE (-ContinuousMap.id (Metric.sphere (0 : V) 1)) = 1 := by
+  have : Nonempty (Metric.sphere (0 : V) 1) :=
+    (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
+  obtain ⟨H⟩ := ContinuousMap.homotopic_neg_of_inner_eq_zero (ContinuousMap.id _) v hv
+  rw [← o.degree_eq_of_homotopy o _ hE H H.continuous.isProperMap, o.degree_id]
+
 section CompactSpace
 
 variable (hF : finrank ℝ F = n) [CompactSpace M] [CompactSpace N] [PreconnectedSpace N]
@@ -627,6 +649,25 @@ theorem singularHomologyMap_eq_degree_smul [ConnectedSpace M] (f : C(M, M))
   have h := o.mapFundamentalClass_eq_degree_smul o hE hE f
   rw [mapFundamentalClass_def] at h
   exact (map_zsmul _ d _).trans ((congrArg (d • ·) h).trans (zsmul_comm _ _ _))
+
+open MonoidalCategory in
+/-- **The degree computes the image of the fundamental class over a ring**: for a map
+`f : M → N` between compact oriented `n`-manifolds with `N` preconnected and a commutative ring
+`k`, `f_*[M]_k = deg f • [N]_k` in `Hₙ(N; k)`. -/
+theorem map_fundamentalClassOver_eq_degree_smul (k : Type) [CommRing k] (f : C(M, N)) :
+    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat k) n).obj (𝟙_ (ModuleCat k))).map
+      (TopCat.ofHom f)).hom (o.fundamentalClassOver hE k) =
+      o.degree o' hE f • o'.fundamentalClassOver hF k := by
+  -- Change of coefficients `ℤ → k` is natural, so `f_*[M]_k` is the image of `f_*[M]`.
+  have hf := o.mapFundamentalClass_eq_degree_smul o' hE hF f
+  rw [mapFundamentalClass_def] at hf
+  rw [fundamentalClassOver_def, fundamentalClassOver_def]
+  refine (ConcreteCategory.congr_hom ((TopCat.of M).restrictScalarsHomologyMap_naturality
+    (Int.castRingHom k) (ModuleCat.uliftUnitToRestrictScalars _) (TopCat.ofHom f) n)
+    (o.fundamentalClass hE)).symm.trans ?_
+  -- `G Hₙ(N; k)` has the additive group of `Hₙ(N; k)`, so its `ℤ`-multiples are those there.
+  exact (congrArg ((TopCat.of N).restrictScalarsHomologyMap (Int.castRingHom k)
+    (ModuleCat.uliftUnitToRestrictScalars _) n).hom hf).trans (map_zsmul _ _ _)
 
 end CompactSpace
 

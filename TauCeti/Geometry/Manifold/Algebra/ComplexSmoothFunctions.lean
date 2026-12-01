@@ -36,6 +36,8 @@ and conjugating by it carries the complex-linear operators on the functions on o
 those on the other (`Diffeomorph.pushforwardOperator`), functorially in the diffeomorphism. An
 operator is invariant under the pushforward along a self-diffeomorphism exactly when it commutes
 with precomposition by it (`Diffeomorph.pushforwardOperator_eq_self_iff`).
+The complexification of an operator that does not enlarge supports does not enlarge supports
+either (`ContMDiffMap.tsupport_complexifyLinearMap_apply_subset`).
 
 The constructions use Mathlib's pointwise smooth-function ring, `compLeftRingHom`, and
 its continuous real-linear maps `Complex.reCLM`, `Complex.imCLM`, `Complex.ofRealCLM`
@@ -189,11 +191,36 @@ theorem ofReal_im (f : C^n⟮I, M; ℝ⟯) : (ofReal f).im = 0 := by
   ext x
   simp
 
+/-- Real part of the product of a real-valued and a complex-valued smooth function. -/
+@[simp]
+theorem re_ofReal_mul (f : C^n⟮I, M; ℝ⟯) (g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (ofReal f * g).re = f * g.re := by
+  ext x
+  simp
+
+/-- Imaginary part of the product of a real-valued and a complex-valued smooth function. -/
+@[simp]
+theorem im_ofReal_mul (f : C^n⟮I, M; ℝ⟯) (g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (ofReal f * g).im = f * g.im := by
+  ext x
+  simp
+
 /-- Inclusion of real-valued functions is injective. -/
 theorem ofReal_injective :
     Function.Injective (ofReal (I := I) (M := M) (n := n)) := by
   intro f g h
   simpa using congrArg re h
+
+/-- **Splitting by a partition of unity on a set.** If real-valued smooth functions `ρ i` add up
+to `1` on a set `K`, then a complex-valued smooth function `g` agrees on `K` with the sum of the
+products `ρ i · g`. -/
+theorem eqOn_sum_mulLeft_ofReal {ι : Type*} (s : Finset ι) (ρ : ι → C^n⟮I, M; ℝ⟯) {K : Set M}
+    (g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hρ : ∀ x ∈ K, ∑ i ∈ s, ρ i x = 1) :
+    Set.EqOn g ⇑(∑ i ∈ s, LinearMap.mulLeft ℂ (ofReal (ρ i)) g) K := by
+  intro x hx
+  simp only [coe_sum, Finset.sum_apply, LinearMap.mulLeft_apply, coe_mul, Pi.mul_apply,
+    ofReal_apply, ← Finset.sum_mul]
+  rw [← Complex.ofReal_sum, hρ x hx, Complex.ofReal_one, one_mul]
 
 /-- **Splitting by a partition of unity.** If real-valued smooth functions `ρ i` add up to `1` on a
 set `K` containing the support of a complex-valued smooth function `g`, then `g` is the sum of the
@@ -203,11 +230,9 @@ theorem eq_sum_mulLeft_ofReal {ι : Type*} (s : Finset ι) (ρ : ι → C^n⟮I,
     (hρ : ∀ x ∈ K, ∑ i ∈ s, ρ i x = 1) :
     g = ∑ i ∈ s, LinearMap.mulLeft ℂ (ofReal (ρ i)) g := by
   ext x
-  simp only [coe_sum, Finset.sum_apply, LinearMap.mulLeft_apply, coe_mul, Pi.mul_apply,
-    ofReal_apply, ← Finset.sum_mul]
   by_cases hx : x ∈ K
-  · rw [← Complex.ofReal_sum, hρ x hx, Complex.ofReal_one, one_mul]
-  · rw [Function.notMem_support.1 fun h ↦ hx (hg h), mul_zero]
+  · exact eqOn_sum_mulLeft_ofReal s ρ g hρ hx
+  · simp [Function.notMem_support.1 fun h ↦ hx (hg h)]
 
 /-- Real and imaginary parts reconstruct the original smooth function. -/
 theorem ofReal_re_add_I_smul_im (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
@@ -428,6 +453,17 @@ theorem complexifyLinearMap_apply_eq_zero {D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^
     {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : ∀ᶠ y in nhds x, f y = 0) :
     complexifyLinearMap D f x = 0 := by
   simp [hD f.re (hf.mono fun y hy ↦ by simp [hy]), hD f.im (hf.mono fun y hy ↦ by simp [hy])]
+
+/-- **The complexification of a support-preserving operator preserves supports.** If `D` does not
+enlarge the closed support of real-valued functions, as differential operators do, then neither
+does `complexifyLinearMap D` on complex-valued functions. -/
+theorem tsupport_complexifyLinearMap_apply_subset {D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮I, M; ℝ⟯}
+    (hD : ∀ g, tsupport (D g) ⊆ tsupport g) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    tsupport (complexifyLinearMap D f) ⊆ tsupport f := by
+  refine closure_minimal (fun x hx ↦ by_contra fun hf ↦ hx ?_) (isClosed_tsupport f)
+  refine complexifyLinearMap_apply_eq_zero (fun g hg ↦ ?_) (notMem_tsupport_iff_eventuallyEq.1 hf)
+  exact image_eq_zero_of_notMem_tsupport fun h ↦
+    notMem_tsupport_iff_eventuallyEq.2 hg (hD g h)
 
 /-- The **complex conjugate** `f ↦ conj (P (conj f))` of a complex-linear map `P` between
 complex-valued smooth functions, again complex-linear. This is the intrinsic star of linear maps

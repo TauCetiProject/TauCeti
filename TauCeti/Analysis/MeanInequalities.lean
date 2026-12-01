@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.MeanInequalities
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+import Mathlib.Data.Multiset.Fintype
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonMaclaurin
@@ -67,7 +68,8 @@ inequality of arithmetic and geometric means.
 ## Main statements
 
 * `Real.prod_rpow_add_prod_rpow_le_prod_add_rpow`: the weighted geometric mean is superadditive.
-* `Real.prod_rpow_inv_card_add_le`: the same at equal weights `1 / n`.
+* `Real.prod_rpow_inv_card_add_le`: the same at equal weights `1 / n`, and
+  `Real.multiset_prod_map_rpow_inv_card_add_le` for families indexed by a multiset.
 * `Real.concaveOn_prod_rpow`: the geometric mean is concave on the nonnegative orthant.
 * `Real.sq_add_sq_le_rpow_mul_rpow`: two interpolation bounds combine into one for the Euclidean
   norms of the pairs.
@@ -76,6 +78,9 @@ inequality of arithmetic and geometric means.
   by positive scalars, with the strict form.
 * `Real.sqrt_sum_sq_add_sum_sq_le_sum_sqrt`: the triangle inequality in the plane for finite
   sums of coordinate pairs.
+* `Real.sqrt_sum_le_sqrt_sum_add_sqrt_sum`: Minkowski's inequality for square roots of finite
+  sums, `√(∑ c i) ≤ √(∑ a i) + √(∑ b i)` when `√(c i) ≤ √(a i) + √(b i)` termwise and `a`, `b`
+  are nonnegative.
 * `Real.le_div_add_rpow_mul_of_le_add_mul_rpow_mul_rpow`: absorption of a power `M^θ`, `θ < 1`,
   in a bound `M ≤ A + B M^θ N^(1 - θ)`.
 * `Real.mul_rpow_mul_rpow_le_half_add`: Young's inequality
@@ -163,6 +168,20 @@ theorem prod_rpow_inv_card_add_le {ι : Type*} [Fintype ι] [Nonempty ι] {a b :
     (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _))
     (by simp [Finset.card_univ, Fintype.card_ne_zero]) (fun i _ ↦ ha i) fun i _ ↦ hb i
 
+/-- **Superadditivity of the geometric mean**, for families indexed by a nonempty multiset `s`:
+for `a` and `b` nonnegative on `s`, `(∏ a)^{1/n} + (∏ b)^{1/n} ≤ (∏ (a + b))^{1/n}`, where
+`n = card s`. -/
+theorem multiset_prod_map_rpow_inv_card_add_le {ι : Type*} {s : Multiset ι} (hs : s ≠ 0)
+    {a b : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 0 ≤ b i) :
+    (s.map a).prod ^ (Multiset.card s : ℝ)⁻¹ + (s.map b).prod ^ (Multiset.card s : ℝ)⁻¹ ≤
+      (s.map fun i ↦ a i + b i).prod ^ (Multiset.card s : ℝ)⁻¹ := by
+  classical
+  have : Nonempty s := Fintype.card_pos_iff.1 (by simpa [Multiset.card_pos])
+  simpa only [Finset.prod_eq_multiset_prod, Multiset.map_univ, Multiset.map_univ s
+    fun i ↦ a i + b i, Multiset.card_coe] using prod_rpow_inv_card_add_le (ι := s)
+      (a := fun i ↦ a i) (b := fun i ↦ b i) (fun i ↦ ha _ Multiset.coe_mem)
+      fun i ↦ hb _ Multiset.coe_mem
+
 /-- **Concavity of the geometric mean.** The geometric mean `μ ↦ (∏ i, μ i) ^ (1 / n)`,
 `n = card ι`, is concave on the nonnegative orthant. -/
 theorem concaveOn_prod_rpow {ι : Type*} [Fintype ι] :
@@ -239,6 +258,21 @@ theorem sqrt_sum_sq_add_sum_sq_le_sum_sqrt {ι : Type*} (s : Finset ι) (a b : �
   have hsum : (⟨∑ i ∈ s, a i, ∑ i ∈ s, b i⟩ : ℂ) = ∑ i ∈ s, ⟨a i, b i⟩ :=
     Complex.ext (by rw [Complex.re_sum]) (by rw [Complex.im_sum])
   simpa only [h, hsum] using norm_sum_le s fun i => (⟨a i, b i⟩ : ℂ)
+
+/-- **Minkowski's inequality for square roots of finite sums.** If `a` and `b` are nonnegative on
+a finite set `s` and `√(c i) ≤ √(a i) + √(b i)` for every `i ∈ s`, then
+`√(∑ i ∈ s, c i) ≤ √(∑ i ∈ s, a i) + √(∑ i ∈ s, b i)`. -/
+theorem sqrt_sum_le_sqrt_sum_add_sqrt_sum {ι : Type*} {s : Finset ι} {a b c : ι → ℝ}
+    (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 0 ≤ b i)
+    (h : ∀ i ∈ s, √(c i) ≤ √(a i) + √(b i)) :
+    √(∑ i ∈ s, c i) ≤ √(∑ i ∈ s, a i) + √(∑ i ∈ s, b i) := by
+  have hM := Lp_add_le_of_nonneg (s := s) (f := fun i ↦ √(a i)) (g := fun i ↦ √(b i))
+    one_le_two (fun i _ ↦ sqrt_nonneg _) fun i _ ↦ sqrt_nonneg _
+  simp only [rpow_two] at hM
+  rw [← sqrt_eq_rpow, ← sqrt_eq_rpow, ← sqrt_eq_rpow,
+    Finset.sum_congr rfl fun i hi ↦ sq_sqrt (ha i hi),
+    Finset.sum_congr rfl fun i hi ↦ sq_sqrt (hb i hi)] at hM
+  exact (sqrt_le_sqrt (Finset.sum_le_sum fun i hi ↦ (sqrt_le_iff.1 (h i hi)).2)).trans hM
 
 /-- **Absorption.** If `M ≤ A + B M^θ N^(1 - θ)` with `0 ≤ θ < 1` and `M, B, N ≥ 0`, then
 `M ≤ A / (1 - θ) + B^(1 / (1 - θ)) N`, by Young's inequality

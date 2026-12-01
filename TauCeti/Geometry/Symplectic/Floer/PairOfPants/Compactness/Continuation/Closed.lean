@@ -77,7 +77,8 @@ one above with the suffix `_global` added gives a subsequence converging on all 
 cylindrical on the ends, `J_p = J_q(t)` beyond some height for every `p ∈ C`. Over the compact
 window `C` the neck positions are bounded, so beyond a fixed height the perturbations are the
 cylindrical data `H_q(t) dt` of the outer Hamiltonians
-(`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le`), and the theorem
+(`TauCeti.Floer.exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm`, from
+`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le`), and the theorem
 for families with cylindrical ends of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global` applies.
 
@@ -114,7 +115,7 @@ omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
 /-- Each component `(p, z) ↦ K_{L(p)}(z)(w)` of the perturbations of the continuation family is
 `C³` jointly in the parameter, the domain point of `S` and the target point, so its Hamiltonian
 vector field is `C²` in every chart, on `P × S` times the chart target. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
@@ -263,8 +264,9 @@ loops `xₖ q` as `R → ∞`, whose Floer energy and symplectic area densities 
 and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there
 are a subsequence `φ`, a limit `p₀ ∈ C` of the parameters `p_{φ n}`, a finite set `Z ⊆ S` with
 `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v`, continuous on `S \ Z`, such that along `φ` every
-disc about a point of `Z` eventually carries energy at least `δ`, and the solutions converge to `v`
-on `S \ Z`, locally uniformly after applying `e` and pointwise in `M`. Over the compact window `C`
+disc about a point of `Z` eventually carries energy at least `δ`, the energy densities are
+eventually bounded near every point of `S \ Z`, and the solutions converge to `v` on `S \ Z`,
+locally uniformly after applying `e` and pointwise in `M`. Over the compact window `C`
 the necks stay below a fixed height, beyond which the perturbations are the cylindrical data
 `H_q(t) dt` of the outer Hamiltonians, so the family is cylindrical on the ends with data
 independent of `p`. -/
@@ -327,24 +329,23 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pants
             (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p (φ n)))
               (equivRealProdCLM.symm z) x Complex.I)
             (u (φ n)) y) ∧
+        (∀ y ∈ thricePuncturedSphereReal \ ↑Z, ∃ N ∈ 𝓝 y, ∃ A', ∀ᶠ n in atTop, ∀ w ∈ N,
+          ω.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p (φ n)))
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p (φ n)))
+              (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n)) w ≤ A') ∧
         ContinuousOn v (thricePuncturedSphereReal \ ↑Z) ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
           (thricePuncturedSphereReal \ ↑Z) ∧
         ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   set S := thricePuncturedSphereReal
   have hWS : IsOpen (W ∩ univ ×ˢ S) := hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
-  -- Over `C` the necks stay below a fixed height `b`, beyond which the perturbations are
+  -- Over `C` the necks stay below a fixed height `T`, beyond which the perturbations are
   -- `H_q(t) dt`.
-  have hLc := hL.continuous
-  obtain ⟨b, hb⟩ := hC.exists_bound_of_continuousOn (f := fun p ↦ ∑ q, |L p q|)
-    (by fun_prop : Continuous fun p ↦ ∑ q, |L p q|).continuousOn
-  have hKH (p : P) (hp : p ∈ C) (q : Puncture) (w : ℂ) (x : M)
-      (hw : max T₀ (2 + b) ≤ q.endSign * (q.endCoord w).re) :
-      pairOfPantsContinuationPerturbation G H (L p) w x =
-        H q (q.endCoord w).im x • q.endAngularForm w := by
-    refine pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le ?_ x
-    have hbp := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hb p hp)
-    linarith [le_max_right T₀ (2 + b)]
+  obtain ⟨T, hT⟩ := exists_forall_pairOfPantsContinuationPerturbation_eq_smul_endAngularForm G H hC
+    hL.continuous.continuousOn
   obtain ⟨δ, hδ, hconv⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_cylindrical
       (K := fun p ↦ pairOfPantsContinuationPerturbation G H (L p)) hWS hC
@@ -354,8 +355,8 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pants
         1 α).mono (prod_mono inter_subset_right subset_rfl))
       (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
         Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
-      hJt hJc hLB hKH hH hHs (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs))
-      he he_inj
+      hJt hJc hLB (T₀ := max T₀ T) (fun p hp q w x hw ↦ hT p hp q w x ((le_max_right _ _).trans hw))
+      hH hHs (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs)) he he_inj
   refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
   -- The Floer energy over `S` exceeds the topological energy by at most `∑ q, (B_q + Δ_q)`,
   -- whatever the neck positions.

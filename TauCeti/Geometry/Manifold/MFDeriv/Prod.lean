@@ -32,6 +32,8 @@ fields on a product manifold.
   take the corresponding component of a tangent vector.
 * `TauCeti.mvfderiv_comp_fst_apply` and `TauCeti.mvfderiv_comp_snd_apply`: the same for
   vector-valued functions, applied to a tangent vector.
+* `TauCeti.mvfderiv_apply_eq_of_eventually_forall_eq`: the same for a function that agrees with a
+  function of the first factor only for second coordinates near a point.
 * `TauCeti.mvfderiv_comp_fst_add_comp_snd_apply`: the derivative of a separated sum
   `f ∘ Prod.fst + g ∘ Prod.snd` sends `(u, w)` to `df(u) + dg(w)`.
 * `TauCeti.mvfderiv_comp_fst_add_comp_snd_eq_zero_iff` and
@@ -78,6 +80,9 @@ fields on a product manifold.
   differentiable jointly is differentiable in each variable separately.
 * `MDifferentiableAt.mfderiv_uncurry_apply_zero_mk`: the differential of an uncurried family on
   a vertical vector `(0, v)` is the differential of the member of the family on `v`.
+* `MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply`: the differential of a family
+  inverse at each parameter to another undoes the differential of that family, keeping the
+  parameter direction.
 
 * `MDifferentiableAt.mfderiv_fst_apply` and `MDifferentiableAt.mfderiv_snd_apply`: the
   differential of a coordinate of a map into a product.
@@ -186,6 +191,17 @@ theorem mvfderiv_comp_fst_apply (g : M → F) (p : M × N) (v : TangentSpace (I.
   -- The identifications `NormedSpace.fromTangentSpace` at `(g ∘ Prod.fst) p` and at `g p.1` agree,
   -- as these points are equal by definition.
   rfl
+
+open Topology in
+/-- **The derivative of a function of the first factor near a slice.** If, for second coordinates
+near `p.2`, a function `G` on a product agrees with `g` of the first coordinate, then its derivative
+at `p` is the derivative of `g` at `p.1` applied to the first component. -/
+theorem mvfderiv_apply_eq_of_eventually_forall_eq {G : M × N → F} {g : M → F} {p : M × N}
+    (hG : ∀ᶠ y in 𝓝 p.2, ∀ x, G (x, y) = g x) (v : TangentSpace (I.prod J) p) :
+    mvfderiv (I.prod J) G p v = mvfderiv I g p.1 v.1 := by
+  have hev : G =ᶠ[𝓝 p] g ∘ Prod.fst :=
+    ((continuous_snd.tendsto p).eventually hG).mono fun z hz ↦ hz z.1
+  rw [hev.mvfderiv_eq, mvfderiv_comp_fst_apply]
 
 /-- The derivative of a vector-valued function of the second factor, read on a product. -/
 theorem mvfderiv_comp_snd_apply (g : N → F) (p : M × N) (v : TangentSpace (I.prod J) p) :
@@ -614,6 +630,27 @@ theorem MDifferentiableAt.mfderiv_uncurry_apply_zero_mk
     mfderiv (I.prod I') J (Function.uncurry f) (x, y) (0, v) = mfderiv I' J (f x) y v :=
   -- The product rule, whose first summand vanishes at the zero vector.
   (mfderiv_prod_eq_add_apply hf).trans ((congrArg (· + _) (map_zero _)).trans (zero_add _))
+
+/-- The differentials of two families inverse to each other at each parameter: if
+`ψ x (φ x y) = y` for all `x` and `y`, then the differential of `(x, w) ↦ ψ x w` at
+`(x, φ x y)` undoes that of `(x, y) ↦ φ x y` at `(x, y)`, keeping the parameter direction `μ`. -/
+theorem MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply {φ ψ : M → M' → M'}
+    {w : M'} (hψ : MDifferentiableAt (I.prod I') I' (Function.uncurry ψ) (x, w))
+    (hφ : MDifferentiableAt (I.prod I') I' (Function.uncurry φ) (x, y))
+    (hψφ : ∀ x y, ψ x (φ x y) = y) (hw : φ x y = w) (μ : TangentSpace I x)
+    (v : TangentSpace I' y) :
+    mfderiv (I.prod I') I' (Function.uncurry ψ) (x, w)
+      (μ, mfderiv (I.prod I') I' (Function.uncurry φ) (x, y) (μ, v)) = v := by
+  subst hw
+  -- `uncurry ψ ∘ (x, y) ↦ (x, φ x y)` is the second projection; compare their derivatives.
+  have hG : HasMFDerivAt (I.prod I') (I.prod I') (fun p : M × M' ↦ (p.1, φ p.1 p.2)) (x, y)
+      ((ContinuousLinearMap.fst 𝕜 (TangentSpace I x) (TangentSpace I' y)).prod
+        (mfderiv (I.prod I') I' (Function.uncurry φ) (x, y))) :=
+    (hasMFDerivAt_fst _).prodMk hφ.hasMFDerivAt
+  have hc := hψ.hasMFDerivAt.comp (x, y) hG
+  rw [show Function.uncurry ψ ∘ (fun p : M × M' ↦ (p.1, φ p.1 p.2)) = Prod.snd from
+    funext fun p ↦ hψφ p.1 p.2] at hc
+  exact congrArg (· (μ, v)) (hc.mfderiv.symm.trans (hasMFDerivAt_snd _).mfderiv)
 
 end Curry
 

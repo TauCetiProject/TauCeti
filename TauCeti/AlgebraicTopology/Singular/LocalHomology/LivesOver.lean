@@ -29,6 +29,9 @@ over `b` is the map
 localization is nonzero (`TauCeti.LivesOverFundamentalClass`). Being nonzero does not depend on
 the identification of the relative group with the homology of the fibre, which is therefore not
 needed for the statements below.
+Restricting to a point `x` of the fibre factors the map to the local homology at `x` through the
+localization, so a class whose image in `Hₖ(E, E ∖ {x})` is nonzero lives over the fundamental
+class at `p x` (`TauCeti.LivesOverFundamentalClass.of_singularHomologyToLocalHomology_ne_zero`).
 
 * **Naturality** (the topological form of the source's Proposition 2.12). A map `σ : E → E'` over
   `M`, that is with `p' ∘ σ = p`, is a map of pairs `(E, E ∖ p⁻¹(b)) → (E', E' ∖ p'⁻¹(b))`, and
@@ -130,7 +133,7 @@ namespace TauCeti
 section Localization
 
 variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
-  {E E' M : Type w} [TopologicalSpace E] [TopologicalSpace E']
+  {E E' : Type w} {M : Type*} [TopologicalSpace E] [TopologicalSpace E']
 
 /-- The **localization at the fibre** of a map `p : E → M` over a point `b`: the map
 `Hₖ(E) → Hₖ(E, E ∖ p⁻¹(b))` from the singular homology of `E` to its homology relative to the
@@ -155,7 +158,7 @@ theorem homologyMap_comp_fiberLocalization (σ : C(E, E')) {p : E → M} {p' : E
 
 /-- For the identity of `M`, the localization at the fibre over `b` is the quotient map to
 `Hₖ(M, M ∖ M)` followed by restriction to the local homology `Hₖ(M, M ∖ {b})` at `b`. -/
-theorem fiberLocalization_id [TopologicalSpace M] (b : M) (k : ℕ) :
+theorem fiberLocalization_id {M : Type w} [TopologicalSpace M] (b : M) (k : ℕ) :
     fiberLocalization R (id : M → M) b k =
       (TopPair.ofSubset ((univ : Set (TopCat.of M))ᶜ)).singularHomologyπ R k ≫
         localHomologyRestriction R (subset_univ {b}) k := by
@@ -199,7 +202,7 @@ end Localization
 section LivesOver
 
 variable {Λ : Type*} [Ring Λ] (R : ModuleCat.{w} Λ)
-  {E E' M : Type w} [TopologicalSpace E] [TopologicalSpace E']
+  {E E' : Type w} {M : Type*} [TopologicalSpace E] [TopologicalSpace E']
 
 /-- A class `α ∈ Hₖ(E)` **lives over the fundamental class** of `M` at `b`, for a map
 `p : E → M`, if its localization `Hₖ(E) → Hₖ(E, E ∖ p⁻¹(b))` at the fibre over `b` is nonzero.
@@ -222,7 +225,7 @@ theorem livesOverFundamentalClass_iff (p : E → M) (b : M) {k : ℕ}
 
 /-- For the identity of `M`, the localization at the fibre over `b` is the map
 `Hₖ(M) → Hₖ(M, M ∖ {b})` to the local homology at `b`. -/
-theorem fiberLocalization_id_apply [TopologicalSpace M] (b : M) {k : ℕ}
+theorem fiberLocalization_id_apply {M : Type w} [TopologicalSpace M] (b : M) {k : ℕ}
     (μ : ((TopCat.toSSet.obj (TopCat.of M)).homology R k : ModuleCat.{w} Λ)) :
     (fiberLocalization R (id : M → M) b k).hom μ = singularHomologyToLocalHomology R b k μ := by
   rw [fiberLocalization_id]
@@ -236,7 +239,7 @@ theorem fiberLocalization_id_apply [TopologicalSpace M] (b : M) {k : ℕ}
 /-- Living over the fundamental class only depends on the fibre: for maps `p : E → M` and
 `p' : E → M'` with `p⁻¹(b) = p'⁻¹(b')`, a class lives over the fundamental class at `b` for `p`
 exactly when it does at `b'` for `p'`. -/
-theorem livesOverFundamentalClass_congr {M' : Type w} {p : E → M} {p' : E → M'} {b : M} {b' : M'}
+theorem livesOverFundamentalClass_congr {M' : Type*} {p : E → M} {p' : E → M'} {b : M} {b' : M'}
     (h : p ⁻¹' {b} = p' ⁻¹' {b'}) {k : ℕ}
     (α : ((TopCat.toSSet.obj (TopCat.of E)).homology R k : ModuleCat.{w} Λ)) :
     LivesOverFundamentalClass R p b α ↔ LivesOverFundamentalClass R p' b' α := by
@@ -256,6 +259,19 @@ theorem LivesOverFundamentalClass.of_smul {p : E → M} {b : M} {k : ℕ}
     (h : LivesOverFundamentalClass R p b (c • α)) : LivesOverFundamentalClass R p b α :=
   fun h' ↦ h (by rw [map_smul, h', smul_zero])
 
+/-- A class lives over the fundamental class at `p x` as soon as its image
+`Hₖ(E) → Hₖ(E, E ∖ {x})` in the local homology at the point `x` is nonzero: that image is the
+localization at the fibre `p⁻¹(p x) ∋ x` followed by restriction to `{x}`. -/
+theorem LivesOverFundamentalClass.of_singularHomologyToLocalHomology_ne_zero {p : E → M} {x : E}
+    {k : ℕ} {α : ((TopCat.toSSet.obj (TopCat.of E)).homology R k : ModuleCat.{w} Λ)}
+    (h : singularHomologyToLocalHomology R x k α ≠ 0) : LivesOverFundamentalClass R p (p x) α := by
+  have hx : ({x} : Set E) ⊆ p ⁻¹' {p x} := singleton_subset_iff.2 rfl
+  intro h'
+  apply h
+  rw [singularHomologyToLocalHomology_eq_singularHomologyπ]
+  exact (singularHomologyπ_localHomologyRestriction_apply R hx k α).symm.trans
+    ((congrArg (localHomologyRestriction R hx k).hom h').trans (map_zero _))
+
 /-- **Classes living over the fundamental class pull back along maps over the base.** If
 `σ : E → E'` satisfies `p' ∘ σ = p` and `σ_* α` lives over the fundamental class at `b` for `p'`,
 then `α` lives over the fundamental class at `b` for `p`. -/
@@ -272,7 +288,8 @@ theorem LivesOverFundamentalClass.of_homologyMap (σ : C(E, E')) {p : E → M} {
 
 /-- If the image `p_* α` of a class of `E` in the homology of `M` lives over the fundamental class
 at `b`, then `α` lives over the fundamental class at `b` for `p`. -/
-theorem LivesOverFundamentalClass.of_homologyMap_proj [TopologicalSpace M] (p : C(E, M))
+theorem LivesOverFundamentalClass.of_homologyMap_proj {M : Type w} [TopologicalSpace M]
+    (p : C(E, M))
     {b : M} {k : ℕ}
     {α : ((TopCat.toSSet.obj (TopCat.of E)).homology R k : ModuleCat.{w} Λ)}
     (hα : LivesOverFundamentalClass R id b
@@ -320,7 +337,8 @@ theorem livesOverFundamentalClass_homologyMap_coefficient_iff {R' : ModuleCat.{w
 
 section Section
 
-variable [TopologicalSpace M] (p : C(E, M)) (s : C(M, E)) (hs : p.comp s = ContinuousMap.id M)
+variable {M : Type w} [TopologicalSpace M] (p : C(E, M)) (s : C(M, E))
+  (hs : p.comp s = ContinuousMap.id M)
 include hs
 
 /-- **Removing the part of a class carried by a section.** For a section `s` of `p : E → M`, the
