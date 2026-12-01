@@ -7,15 +7,17 @@ module
 
 public import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 public import Mathlib.Topology.ClusterPt
+public import TauCeti.Topology.Sets.KuratowskiLimit
 
 /-!
-# Painlevé–Kuratowski convergence of sets
+# Outer and inner limits of sequences of sets
 
 For a sequence of sets `C : ℕ → Set X` in a topological space, the *outer limit* is the set of
 points every neighbourhood of which meets `C n` for infinitely many `n`, and the *inner limit* is
 the set of points every neighbourhood of which meets `C n` for all large `n`. The sequence
-*converges in the Painlevé–Kuratowski sense* to `D` when the outer limit lies in `D` and `D` in the
-inner limit; since the inner limit always lies in the outer limit, both limits are then `D`.
+converges to `D` in the Painlevé–Kuratowski sense, `TauCeti.IsKuratowskiLimit atTop C D`, exactly
+when the outer limit lies in `D` and `D` in the inner limit (`TauCeti.isKuratowskiLimit_atTop_iff`);
+since the inner limit always lies in the outer limit, both limits are then `D`.
 
 This is the convergence of sets under which variational analysis takes its limits: epigraphs
 of functions (epi-convergence), graphs of set-valued maps such as subdifferentials (graphical
@@ -31,7 +33,6 @@ empty, and need not be images of one set.
 ## Main definitions
 
 * `TauCeti.outerLimit C` and `TauCeti.innerLimit C`: the outer and inner limits of `C`.
-* `TauCeti.TendstoPK C D`: `C` converges to `D` in the Painlevé–Kuratowski sense.
 
 ## Main results
 
@@ -45,12 +46,17 @@ empty, and need not be images of one set.
   neighbourhood filter of `x` is countably generated, `x` is in the outer limit exactly when it is
   the limit of points `u k ∈ C (φ k)` along a strictly increasing `φ`, and in the inner limit
   exactly when it is the limit of points `u n ∈ C n` for all large `n`.
-* `TauCeti.TendstoPK.outerLimit_eq`, `TauCeti.TendstoPK.innerLimit_eq`,
-  `TauCeti.TendstoPK.isClosed`, `TauCeti.TendstoPK.unique`: a Painlevé–Kuratowski limit equals
-  both limits, so it is closed and unique.
-* `Monotone.tendstoPK_closure_iUnion`, `Antitone.tendstoPK_iInter_closure`: an increasing
-  sequence of sets converges to the closure of its union, and a decreasing one to the
+* `TauCeti.isKuratowskiLimit_atTop_iff`, `TauCeti.IsKuratowskiLimit.outerLimit_eq`,
+  `TauCeti.IsKuratowskiLimit.innerLimit_eq`: a sequence converges to `D` in the sense of
+  Kuratowski exactly when its outer limit lies in `D` and `D` in its inner limit, and then both
+  limits equal `D`.
+* `Monotone.isKuratowskiLimit_closure_iUnion`, `Antitone.isKuratowskiLimit_iInter_closure`: an
+  increasing sequence of sets converges to the closure of its union, and a decreasing one to the
   intersection of the closures.
+
+Closedness and uniqueness of the limit, its stability under subsequences, and the compactness
+of the convergence in second-countable spaces are proved for `TauCeti.IsKuratowskiLimit` in
+`TauCeti.Topology.Sets.KuratowskiLimit`.
 
 ## References
 
@@ -64,7 +70,7 @@ open Filter Set Topology
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] {C C' : ℕ → Set X} {D D' : Set X} {x : X}
+variable {X : Type*} [TopologicalSpace X] {C C' : ℕ → Set X} {D : Set X} {x : X}
 
 /-- The *outer limit* of a sequence of sets: the points every neighbourhood of which meets `C n`
 for infinitely many `n`. -/
@@ -215,61 +221,53 @@ theorem mem_innerLimit_iff_exists_seq [(𝓝 x).IsCountablyGenerated] :
   filter_upwards [hev k, eventually_ge_atTop k] with n hk hkn
   exact hU.antitone (Nat.le_findGreatest hkn hk) (hu (hm hkn hk)).2
 
-/-! ### Painlevé–Kuratowski convergence -/
+/-! ### Kuratowski convergence through outer and inner limits -/
 
-/-- *Painlevé–Kuratowski convergence*: `C` converges to `D` when the outer limit of `C` is
-contained in `D` and `D` in the inner limit of `C`. Since the inner limit always lies in the outer
-limit, both limits are then equal to `D` (`TendstoPK.outerLimit_eq`, `TendstoPK.innerLimit_eq`). -/
-structure TendstoPK (C : ℕ → Set X) (D : Set X) : Prop where
-  /-- The outer limit is contained in the limit. -/
-  outerLimit_subset : outerLimit C ⊆ D
-  /-- The limit is contained in the inner limit. -/
-  subset_innerLimit : D ⊆ innerLimit C
+/-- A Kuratowski limit of a sequence of sets is its outer limit. -/
+theorem IsKuratowskiLimit.outerLimit_eq (h : IsKuratowskiLimit atTop C D) : outerLimit C = D :=
+  (Set.ext fun _ => h.mem_iff_frequently).symm
 
-theorem TendstoPK.outerLimit_eq (h : TendstoPK C D) : outerLimit C = D :=
-  h.outerLimit_subset.antisymm (h.subset_innerLimit.trans (innerLimit_subset_outerLimit C))
+/-- A Kuratowski limit of a sequence of sets is its inner limit. -/
+theorem IsKuratowskiLimit.innerLimit_eq (h : IsKuratowskiLimit atTop C D) : innerLimit C = D :=
+  (Set.ext fun _ => h.mem_iff_eventually).symm
 
-theorem TendstoPK.innerLimit_eq (h : TendstoPK C D) : innerLimit C = D :=
-  ((innerLimit_subset_outerLimit C).trans h.outerLimit_subset).antisymm h.subset_innerLimit
+/-- A sequence of sets converges to `D` in the sense of Kuratowski exactly when its outer limit is
+contained in `D` and `D` in its inner limit. -/
+theorem isKuratowskiLimit_atTop_iff :
+    IsKuratowskiLimit atTop C D ↔ outerLimit C ⊆ D ∧ D ⊆ innerLimit C := by
+  refine ⟨fun h => ⟨h.outerLimit_eq.subset, h.innerLimit_eq.symm.subset⟩,
+    fun ⟨hout, hin⟩ => ⟨fun x hx => hin hx, fun x hx => ?_⟩⟩
+  obtain ⟨U, hU, hCU⟩ : ∃ U ∈ 𝓝 x, ∀ᶠ n in atTop, ¬(C n ∩ U).Nonempty := by
+    simpa only [mem_outerLimit_iff, not_forall, not_frequently, exists_prop] using
+      mt (@hout x) hx
+  exact ⟨U, hU, hCU.mono fun _ hn => disjoint_iff_inter_eq_empty.2 (not_nonempty_iff_eq_empty.1 hn)⟩
 
-/-- `C` converges to `D` exactly when its outer and inner limits are both `D`. -/
-theorem tendstoPK_iff : TendstoPK C D ↔ outerLimit C = D ∧ innerLimit C = D :=
-  ⟨fun h => ⟨h.outerLimit_eq, h.innerLimit_eq⟩, fun h => ⟨h.1.subset, h.2.symm.subset⟩⟩
+/-- A sequence of sets converges to `D` exactly when its outer and inner limits are both `D`. -/
+theorem isKuratowskiLimit_atTop_iff_outerLimit_eq_and_innerLimit_eq :
+    IsKuratowskiLimit atTop C D ↔ outerLimit C = D ∧ innerLimit C = D :=
+  ⟨fun h => ⟨h.outerLimit_eq, h.innerLimit_eq⟩,
+    fun h => isKuratowskiLimit_atTop_iff.2 ⟨h.1.subset, h.2.symm.subset⟩⟩
 
 /-- A sequence of sets converges, necessarily to its inner limit, exactly when its outer limit is
 contained in its inner limit. -/
-theorem tendstoPK_innerLimit_iff : TendstoPK C (innerLimit C) ↔ outerLimit C ⊆ innerLimit C :=
-  ⟨TendstoPK.outerLimit_subset, fun h => ⟨h, subset_rfl⟩⟩
+theorem isKuratowskiLimit_innerLimit_iff :
+    IsKuratowskiLimit atTop C (innerLimit C) ↔ outerLimit C ⊆ innerLimit C := by
+  simp only [isKuratowskiLimit_atTop_iff, subset_rfl, and_true]
 
-/-- A Painlevé–Kuratowski limit is closed. -/
-theorem TendstoPK.isClosed (h : TendstoPK C D) : IsClosed D :=
-  h.innerLimit_eq ▸ isClosed_innerLimit C
-
-/-- A Painlevé–Kuratowski limit is unique. -/
-theorem TendstoPK.unique (h : TendstoPK C D) (h' : TendstoPK C D') : D = D' :=
-  h.innerLimit_eq.symm.trans h'.innerLimit_eq
-
-/-- Every subsequence of a convergent sequence of sets converges to the same limit. -/
-theorem TendstoPK.comp (h : TendstoPK C D) {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) :
-    TendstoPK (C ∘ φ) D :=
-  ⟨(outerLimit_comp_subset C hφ).trans h.outerLimit_subset,
-    h.subset_innerLimit.trans (innerLimit_subset_innerLimit_comp C hφ)⟩
-
-/-- Convergence does not change when every set is replaced by its closure. -/
+/-- Kuratowski convergence of a sequence of sets does not change when every set is replaced by
+its closure. -/
 @[simp]
-theorem tendstoPK_closure_iff : TendstoPK (fun n => closure (C n)) D ↔ TendstoPK C D := by
-  simp only [tendstoPK_iff, outerLimit_closure, innerLimit_closure]
-
-/-- A constant sequence of sets converges to the closure of its value. -/
-theorem tendstoPK_const (s : Set X) : TendstoPK (fun _ => s) (closure s) :=
-  tendstoPK_iff.2 ⟨outerLimit_const s, innerLimit_const s⟩
+theorem isKuratowskiLimit_closure_iff :
+    IsKuratowskiLimit atTop (fun n => closure (C n)) D ↔ IsKuratowskiLimit atTop C D := by
+  simp only [isKuratowskiLimit_atTop_iff, outerLimit_closure, innerLimit_closure]
 
 /-! ### Monotone sequences -/
 
 /-- An increasing sequence of sets converges to the closure of its union. -/
-theorem _root_.Monotone.tendstoPK_closure_iUnion (hC : Monotone C) :
-    TendstoPK C (closure (⋃ n, C n)) := by
-  refine ⟨fun x hx => mem_closure_iff_nhds.2 fun U hU => ?_, fun x hx U hU => ?_⟩
+theorem _root_.Monotone.isKuratowskiLimit_closure_iUnion (hC : Monotone C) :
+    IsKuratowskiLimit atTop C (closure (⋃ n, C n)) := by
+  refine isKuratowskiLimit_atTop_iff.2
+    ⟨fun x hx => mem_closure_iff_nhds.2 fun U hU => ?_, fun x hx U hU => ?_⟩
   · obtain ⟨n, y, hy⟩ := (hx U hU).exists
     exact ⟨y, hy.2, mem_iUnion.2 ⟨n, hy.1⟩⟩
   · obtain ⟨y, hyU, hy⟩ := mem_closure_iff_nhds.1 hx U hU
@@ -277,10 +275,10 @@ theorem _root_.Monotone.tendstoPK_closure_iUnion (hC : Monotone C) :
     exact eventually_atTop.2 ⟨m, fun n hn => ⟨y, hC hn hm, hyU⟩⟩
 
 /-- A decreasing sequence of sets converges to the intersection of the closures of its terms. -/
-theorem _root_.Antitone.tendstoPK_iInter_closure (hC : Antitone C) :
-    TendstoPK C (⋂ n, closure (C n)) := by
-  refine ⟨fun x hx => mem_iInter.2 fun m => mem_closure_iff_nhds.2 fun U hU => ?_,
-    fun x hx U hU => .of_forall fun n => ?_⟩
+theorem _root_.Antitone.isKuratowskiLimit_iInter_closure (hC : Antitone C) :
+    IsKuratowskiLimit atTop C (⋂ n, closure (C n)) := by
+  refine isKuratowskiLimit_atTop_iff.2 ⟨fun x hx => mem_iInter.2 fun m =>
+    mem_closure_iff_nhds.2 fun U hU => ?_, fun x hx U hU => .of_forall fun n => ?_⟩
   · obtain ⟨n, hmn, y, hy⟩ := frequently_atTop.1 (hx U hU) m
     exact ⟨y, hy.2, hC hmn hy.1⟩
   · obtain ⟨y, hyU, hy⟩ := mem_closure_iff_nhds.1 (mem_iInter.1 hx n) U hU
