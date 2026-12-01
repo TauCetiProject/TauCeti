@@ -75,8 +75,6 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
   functional equation for commuting elements, with the commutative forms
   `TauCeti.exp_add_of_norm_lt`, `TauCeti.exp_sum_of_norm_lt`.
 * `TauCeti.exp_nsmul_of_norm_lt`, `TauCeti.exp_zsmul_of_norm_lt`: `exp (n • x) = exp x ^ n`.
-* `TauCeti.norm_nsmul_lt_amiceRadius`: natural-number multiples of points in the disc of radius
-  `r₀` stay inside the disc.
 * `TauCeti.norm_exp_sub_one_of_norm_lt`: `‖exp x - 1‖ = ‖x‖`.
 * `TauCeti.norm_exp_of_norm_lt`: `‖exp x‖ = 1`.
 * `TauCeti.norm_neg_one_pow_div_natCast_smul_pow_le`: the corresponding bound for the logarithm
@@ -192,7 +190,7 @@ private theorem mem_eball_radius_expSeries {x : A} (hx : ‖x‖ < amiceRadius p
   exact (ENNReal.ofReal_lt_ofReal_iff (amiceRadius_pos 0)).mpr hx
 
 /-- For `‖x‖ < r₀` and every natural number `n`, `‖n • x‖ < r₀`. -/
-theorem norm_nsmul_lt_amiceRadius {x : A} (hx : ‖x‖ < amiceRadius p 0) (n : ℕ) :
+private theorem norm_nsmul_lt_amiceRadius {x : A} (hx : ‖x‖ < amiceRadius p 0) (n : ℕ) :
     ‖n • x‖ < amiceRadius p 0 := by
   rw [← Nat.cast_smul_eq_nsmul ℚ_[p]]
   exact (norm_smul_le _ _).trans_lt <| (mul_le_of_le_one_left (norm_nonneg _)

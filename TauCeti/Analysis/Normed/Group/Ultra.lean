@@ -23,10 +23,7 @@ norms. Likewise `max ‖x‖ r = max ‖y‖ r` whenever `‖x - y‖ ≤ r`
 (`IsUltrametricDist.max_norm_eq_of_norm_sub_le`). In a commutative ultrametric group, a common
 weighted bound `‖f i‖ * w ≤ B` (`w, B ≥ 0`) passes to a finite product or sum without dividing by
 `w` (`IsUltrametricDist.norm_prod_mul_le_of_forall_le`, additively
-`IsUltrametricDist.norm_sum_mul_le_of_forall_le`), and finite products of powers or sums of
-natural-number multiples of elements in an open ball remain in that ball
-(`IsUltrametricDist.norm_prod_pow_lt_of_forall_lt`, additively
-`IsUltrametricDist.norm_sum_nsmul_lt_of_forall_lt`).
+`IsUltrametricDist.norm_sum_mul_le_of_forall_le`).
 
 A separable ultrametric additive group with a strictly decreasing sequence of norms `‖cₙ‖`
 bounded away from `0` is not spherically complete: there are decreasing closed balls of radii
@@ -118,17 +115,6 @@ theorem norm_prod_mul_le_of_forall_le {s : Finset ι} {f : ι → M} {w B : ℝ}
   · simpa using hB
   · obtain ⟨i, hi, hle⟩ := exists_norm_finsetProd_le_of_nonempty hs f
     exact (mul_le_mul_of_nonneg_right hle hw).trans (hf i hi)
-
-/-- Ultrametric inequality for finite products of powers: if `0 < r` and `‖f i‖ < r` for every
-`i ∈ s`, then `‖∏ i ∈ s, f i ^ c i‖ < r` for all `c : ι → ℕ`. -/
-@[to_additive /-- Ultrametric inequality for natural-number combinations: if `0 < r` and
-`‖f i‖ < r` for every `i ∈ s`, then `‖∑ i ∈ s, c i • f i‖ < r` for all `c : ι → ℕ`. -/]
-theorem norm_prod_pow_lt_of_forall_lt (s : Finset ι) {f : ι → M} {r : ℝ} (hr : 0 < r)
-    (hf : ∀ i ∈ s, ‖f i‖ < r) (c : ι → ℕ) : ‖∏ i ∈ s, f i ^ c i‖ < r := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simpa using hr
-  · obtain ⟨i, hi, hle⟩ := exists_norm_finsetProd_le_of_nonempty hs fun i ↦ f i ^ c i
-    exact hle.trans_lt ((norm_pow_le _ _).trans_lt (hf i hi))
 
 end CommGroup
 
