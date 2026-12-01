@@ -27,7 +27,6 @@ import TauCeti.NumberTheory.LSeries.Quadratic.Character
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
-import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -133,10 +132,8 @@ private theorem normCoeff_one_apply_prime_pow_of_split (hK : finrank ℚ K = 2) 
   have h𝔭 : 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ Set.mem_insert _ _
   have h𝔮 : 𝔮 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ by simp
   have := h𝔭.1; have := h𝔭.2; have := h𝔮.1; have := h𝔮.2
-  have hsplit : ((span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K)).ncard = finrank ℚ K := by
-    rw [hT, Set.ncard_pair hne, hK]
-  have hN𝔭 := absNorm_eq_of_ncard_primesOver_eq_finrank 𝔭 hsplit
-  have hN𝔮 := absNorm_eq_of_ncard_primesOver_eq_finrank 𝔮 hsplit
+  have hN𝔭 := absNorm_eq_of_fundamentalDiscriminantChar_discr_ne_neg_one hK p 𝔭 (by rw [h]; decide)
+  have hN𝔮 := absNorm_eq_of_fundamentalDiscriminantChar_discr_ne_neg_one hK p 𝔮 (by rw [h]; decide)
   rw [← heightOneSpectrumOfLiesOver_asIdeal p 𝔭] at hN𝔭
   rw [← heightOneSpectrumOfLiesOver_asIdeal p 𝔮] at hN𝔮
   have hne' : heightOneSpectrumOfLiesOver p 𝔭 ≠ heightOneSpectrumOfLiesOver p 𝔮 :=
@@ -160,15 +157,11 @@ private theorem normCoeff_one_apply_prime_pow_of_inert (hK : finrank ℚ K = 2) 
     normCoeff K 1 (p ^ k) = ∑ i ∈ Finset.range (k + 1),
       ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) p : ℤ) : ℂ) ^ i := by
   classical
-  obtain ⟨hunram, hone⟩ := (fundamentalDiscriminantChar_discr_eq_neg_one_iff hK p).mp h
-  obtain ⟨𝔭, hT⟩ := Set.ncard_eq_one.mp hone
+  obtain ⟨𝔭, hT⟩ := Set.ncard_eq_one.mp
+    ((fundamentalDiscriminantChar_discr_eq_neg_one_iff hK p).mp h).2
   have h𝔭 : 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ rfl
   have := h𝔭.1; have := h𝔭.2
-  have he : 𝔭.ramificationIdx ℤ = 1 :=
-    (Algebra.isUnramifiedIn_iff_forall_ramificationIdx_eq_one.mp
-      (by simpa [hp.out] using hunram)) 𝔭 inferInstance
-  have hN : absNorm 𝔭 = p ^ 2 := by
-    rw [absNorm_eq_pow_finrank_of_primesOver_eq_singleton 𝔭 hT he, hK]
+  have hN := absNorm_eq_sq_of_fundamentalDiscriminantChar_discr_eq_neg_one hK p 𝔭 h
   rw [normCoeff_apply_prime_pow_eq_localArithmeticFactor isMultiplicative_one hp.out _
     (eq_heightOneSpectrumOfLiesOver_of_primesOver_eq_singleton 𝔭 hT), h, Int.cast_neg,
     Int.cast_one, neg_one_geom_sum]
@@ -257,15 +250,16 @@ theorem dedekindZetaCoeff_le_card_divisors {n : ℕ} (hn : n ≠ 0) :
 `B (B + 1) / 2` nonzero integral ideals of norm at most `x`, where `B = ⌊x⌋₊`. -/
 theorem two_mul_card_idealsLE_le (x : ℝ) : 2 * (idealsLE K x).card ≤ ⌊x⌋₊ * (⌊x⌋₊ + 1) := by
   classical
-  have hsum : (idealsLE K x).card = ∑ n ∈ Finset.range (⌊x⌋₊ + 1), (normFiber K n).card := by
-    have h := idealSummatory_eq_sum_range_normFiber K (fun _ ↦ 1) x
+  have hsum : (idealsLE K x).card =
+      ∑ n ∈ Finset.range (⌊x⌋₊ + 1), (Ideal.absNormFiber (𝓞 K) n).card := by
+    have h := idealSummatory_eq_sum_range_absNormFiber K (fun _ ↦ 1) x
     rw [idealSummatory_apply] at h
     simpa only [Finset.card_eq_sum_ones] using h
   -- There are at most `n` ideals of norm `n`, so at most `∑_{n ≤ ⌊x⌋} n` in all.
-  have hfib (n : ℕ) : (normFiber K n).card ≤ n := by
+  have hfib (n : ℕ) : (Ideal.absNormFiber (𝓞 K) n).card ≤ n := by
     rcases eq_or_ne n 0 with rfl | hn
-    · simp [normFiber_zero]
-    · rw [card_normFiber_eq_dedekindZetaCoeff K hn]
+    · simp [Ideal.absNormFiber_zero]
+    · rw [card_absNormFiber_eq_dedekindZetaCoeff K hn]
       exact (dedekindZetaCoeff_le_card_divisors hK hn).trans (Nat.card_divisors_le_self n)
   have hle := Finset.sum_le_sum fun n (_ : n ∈ Finset.range (⌊x⌋₊ + 1)) ↦ hfib n
   have hgauss := Finset.sum_range_id_mul_two (⌊x⌋₊ + 1)

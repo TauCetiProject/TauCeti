@@ -11,6 +11,7 @@ import TauCeti.Analysis.Fourier.Bernstein
 import TauCeti.Analysis.PDE.Strichartz.LittlewoodPaley
 import TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz
 import TauCeti.Analysis.PDE.Wave.MixedNorm
+import TauCeti.Analysis.PDE.Wave.SobolevStrichartz
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.MeasureTheory.Function.Lp.Star
@@ -54,7 +55,10 @@ weight `2^{j(γ - 1)}`, and for the free solution `u(t) = cos(tD) f + D⁻¹ sin
 square sums in place of the `ℓ¹` sums when `r < ∞`. Joined with the pairs with `q > 2` of
 `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz`, the `ℓ¹` form for the free solution holds at
 every wave-admissible pair with `2 ≤ q < ∞`
-(`ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_of_two_le`).
+(`ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_of_two_le`),
+and, joined with the pairs with `q > 2` of `TauCeti.Analysis.PDE.Wave.SobolevStrichartz`, so does
+the square-sum form when `r < ∞` (in the `ContDiffBump` namespace,
+`exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow_of_two_le`).
 Every strong solution of the free equation on an interval of times containing `0` agrees there
 with the free solution for `f = u(0)` and `g = ∂ₜu(0)`, so it satisfies these estimates on that
 interval
@@ -666,6 +670,47 @@ theorem
   exact ⟨C₁ + C₂, fun m hm f g ↦
     eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_of_one_le one_le_two
       (one_le_two.trans (two_le_of_le_endpoint hn hr0 hr)) (h₁ m hm f) (h₂ m hm g)⟩
+
+/-- **The Strichartz estimate for the free wave equation at every pair with `2 ≤ q < ∞`, with data
+in `\dot H^γ × \dot H^{γ - 1}`.** Let `E` be nontrivial of dimension `n`, let `(q, r)` be
+wave-admissible, `2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 ≤ q < ∞` and `r < ∞`, and let
+`γ = n / 2 - n / r - 1 / q`. For `q = 2` and `r ≠ 0` admissibility forces `n ≥ 4`
+(`TauCeti.three_lt_of_le_endpoint_of_ne_top`). In the `ContDiffBump` namespace, the pairs
+`(2, r)` are
+`exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow_of_le_endpoint`
+and the pairs with `q > 2` are
+`exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow`.
+There is `C` such that for all `f, g ∈ L²(E)`, the solution `u(t) = cos(tD) f + D⁻¹ sin(tD) g` of
+`∂ₜ²u = Δu` with `u(0) = f` and `∂ₜu(0) = g` satisfies
+
+`‖u‖_{L^q_t L^r_x} ≤ C ((∑ⱼ 2^{2jγ} ‖Pⱼ f‖₂²)^{1/2} + (∑ⱼ 2^{2j(γ - 1)} ‖Pⱼ g‖₂²)^{1/2})`. -/
+theorem exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow_of_two_le
+    [Nontrivial E] {q : ℝ≥0} (hq : 2 ≤ q)
+    (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2) (hr_top : r ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      ∀ f g : Lp ℂ 2 (volume : Measure E),
+        eLpNorm (fun t ↦ eLpNorm (waveCosPropagator ℂ t f + waveSinPropagator ℂ t g) r volume) q
+            volume ≤
+          C * ((∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
+              Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) *
+                ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ) ^ 2) ^ (2⁻¹ : ℝ) +
+            (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
+              Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹ - 1)) *
+                ‖Lp.fourierMultiplierCLM ℂ (m j) g‖ₑ) ^ 2) ^ (2⁻¹ : ℝ)) := by
+  rcases hq.lt_or_eq with hq | rfl
+  · exact φ.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow hq hqr
+      hr_top
+  rcases eq_or_ne r 0 with rfl | hr0
+  · exact ⟨0, fun _ _ _ _ ↦ by simp [eLpNorm_exponent_zero, AEEqFun.aestronglyMeasurable]⟩
+  simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, div_self (two_ne_zero (α := ℝ))] at hqr ⊢
+  have hn : 3 < Module.finrank ℝ E := by
+    exact_mod_cast three_lt_of_le_endpoint_of_ne_top (Nat.one_le_cast.2 Module.finrank_pos) hr0
+      hr_top hqr
+  exact
+    φ.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow_of_le_endpoint
+      hn hqr hr_top
 
 /-- **The Strichartz estimate at the pairs `(2, r)` for strong solutions of the free wave equation
 with homogeneous Sobolev data.** Under the hypotheses of
