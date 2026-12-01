@@ -25,7 +25,8 @@ identified with the one-forms on `B`.
 the same way, so their difference is tensorial
 (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_sub`). Conversely, adding a tensorial
 one-form to a connection form changes neither its values on fundamental vectors nor its
-equivariance, so `A + η` is a connection form (`TauCeti.PrincipalBundle.IsConnectionForm.add`).
+equivariance, so `A + η` is a connection form
+(`TauCeti.PrincipalBundle.IsConnectionForm.add_isAdTensorialForm`).
 Hence, once one connection form `A` is fixed, a one-form `A'` is a connection form exactly when
 `A' - A` is tensorial
 (`TauCeti.PrincipalBundle.IsConnectionForm.isConnectionForm_iff_isAdTensorialForm_sub`). The sum
@@ -50,8 +51,8 @@ bundle as `A₀ + a` for a fixed connection `A₀` and imaginary one-forms `a` o
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_sub`: the difference of two
   connection forms is tensorial of type `Ad`.
-* `TauCeti.PrincipalBundle.IsConnectionForm.add`: a connection form plus a tensorial one-form is a
-  connection form.
+* `TauCeti.PrincipalBundle.IsConnectionForm.add_isAdTensorialForm`: a connection form plus a
+  tensorial one-form is a connection form.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isConnectionForm_iff_isAdTensorialForm_sub`: the
   connection forms are the translates of a fixed one by the tensorial one-forms.
 * `TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCurvature`: the curvature of a
@@ -108,7 +109,8 @@ theorem isAdTensorialForm_sub (hA : IsConnectionForm A) (hA' : IsConnectionForm 
 
 /-- **Translating a connection form by a tensorial one-form.** If `A` is a connection form and `η`
 is tensorial of type `Ad`, then `A + η` is a connection form. -/
-theorem add (hA : IsConnectionForm A) (hη : IsAdTensorialForm η) : IsConnectionForm (A + η) where
+theorem add_isAdTensorialForm (hA : IsConnectionForm A) (hη : IsAdTensorialForm η) :
+    IsConnectionForm (A + η) where
   apply_rightFundamentalVectorField x ξ := by
     simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
       hA.apply_rightFundamentalVectorField, (isAdTensorialForm_one_iff.1 hη).1]
@@ -124,7 +126,8 @@ theorem add (hA : IsConnectionForm A) (hη : IsAdTensorialForm η) : IsConnectio
 form `A`, a one-form `A'` is a connection form exactly when `A' - A` is tensorial of type `Ad`. -/
 theorem isConnectionForm_iff_isAdTensorialForm_sub (hA : IsConnectionForm A) :
     IsConnectionForm A' ↔ IsAdTensorialForm (A' - A) :=
-  ⟨fun hA' ↦ hA'.isAdTensorialForm_sub hA, fun h ↦ add_sub_cancel A A' ▸ hA.add h⟩
+  ⟨fun hA' ↦ hA'.isAdTensorialForm_sub hA,
+    fun h ↦ add_sub_cancel A A' ▸ hA.add_isAdTensorialForm h⟩
 
 /-- **The curvature of a connection form is tensorial of type `Ad`**: it is horizontal and
 equivariant. -/
@@ -162,7 +165,7 @@ one-form on the base is a connection form. -/
 theorem add_mpullback_proj (hA : IsConnectionForm A) (a : SmoothForm IB B EG 1) :
     IsConnectionForm
       (A + SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) :=
-  hA.add (isAdTensorialForm_mpullback_proj a)
+  hA.add_isAdTensorialForm (isAdTensorialForm_mpullback_proj a)
 
 /-- **Connection forms for a commutative structure group.** Over a boundaryless base and for a
 boundaryless commutative group, two connection forms `A` and `A'` differ by the pullback of exactly
@@ -173,10 +176,7 @@ theorem existsUnique_eq_add_mpullback_proj [IB.Boundaryless] [IG.Boundaryless]
       A' = A +
         SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a := by
   have hsub := ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG
-  -- The fibres of a principal bundle are nonempty, so the projection is surjective.
-  have hsurj : Surjective (proj G P) := fun b ↦
-    let ⟨p, hp⟩ := FiberBundle.surjective_proj G P b
-    ⟨ManifoldTotalSpace.homeomorph G P p, by rw [proj, Homeomorph.symm_apply_apply, hp]⟩
+  have hsurj := ManifoldTotalSpace.proj_surjective G P
   obtain ⟨a, ha⟩ := (hsub.exists_smoothForm_mpullback_eq_iff hsurj).2
     (hA'.isAdTensorialForm_sub hA).isBasic
   refine ⟨a, (add_sub_cancel A A').symm.trans (congrArg (A + ·) ha.symm), fun a' ha' ↦ ?_⟩
