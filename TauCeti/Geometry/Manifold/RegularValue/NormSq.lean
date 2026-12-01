@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 
 /-!
 # Regular values of the squared norm

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.Analysis.PDE.MaximumPrinciple.Parabolic.QuadraticReaction
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 import Mathlib.Tactic
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 import TauCeti.Analysis.Calculus.Morse.HandleRetraction.Bundle
 import TauCeti.Analysis.Calculus.Morse.QuadraticHandle
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition

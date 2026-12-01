@@ -114,7 +114,7 @@ The existence of critical-band cuts on compact manifolds,
 `TauCeti.exists_isCriticalBandCut_of_finite_image_criticalPoints` and
 `TauCeti.IsMorse.exists_isCriticalBandCut`, and their invariance under diffeomorphisms,
 `TauCeti.IsCriticalBandCut.comp_diffeomorph`, are in
-`TauCeti.Geometry.Manifold.Morse.CriticalPoints`.
+`TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic`.
 
 ## References
 

@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.Singular.Empty
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.SerreClass
 public import TauCeti.Topology.Order.Sublevel
+import TauCeti.AlgebraicTopology.Singular.Excision
+import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 
 /-!
 # Singular homology of a sublevel pair covering the whole space
@@ -23,7 +25,12 @@ Similarly, if `f ≤ b` everywhere and the sublevel `{f ≤ a}` is contractible 
 pair is `(X, {f ≤ a})` and its relative homology is the homology of `X` in positive degrees
 (`TauCeti.singularHomologyIsoSublevelPairOfContractibleSpace`). This reads the homology of `X` off
 the band above a contractible sublevel, as for the height function on a sphere, whose nonempty
-sublevels below the maximum (`-1 ≤ a < 1`) are contractible.
+sublevels below the maximum (`-1 ≤ a < 1`) are contractible. For a continuous function `f : X → ℝ`,
+excising `{f < a}` from `({f ≤ b}, {f ≤ a'})` identifies the relative homology of
+`({f ≤ b}, {f ≤ a'})` with that of `(f⁻¹[a, b], f⁻¹[a, a'])`
+(`TopPair.isIso_singularHomologyMap_bandCollarPairInclusion`), and a collar `f⁻¹[a, a']` traversed
+at unit speed by a flow carries no homology relative to `f⁻¹(a)`
+(`TauCeti.isZero_singularHomology_collar`).
 
 Consequently the homology of `X` is controlled by any finite filtration of `X` by sublevels. Let
 `s 0 ≤ s 1 ≤ ⋯ ≤ s (N + 1)` with `s 0 < f ≤ s (N + 1)` everywhere, let `V` be a module over a
@@ -313,4 +320,35 @@ theorem prop_singularHomology_of_forall_prop_sublevelPair (hs₀ : ∀ x, s 0 < 
 
 end SerreClass
 
+/-- A collar `f⁻¹[a, a']` which the flow `φ` crosses at unit speed carries no homology relative to
+its lower level `f⁻¹(a)`: following the flow down to the level `a` is a strong deformation
+retraction. -/
+theorem isZero_singularHomology_collar {f : X → ℝ} {a a' : ℝ} (hf : Continuous f) (φ : Flow ℝ X)
+    (hφf : ∀ x t, 0 ≤ t → a ≤ f x - t → f x ≤ a' → f (φ t x) = f x - t)
+    (hLN : f ⁻¹' {a} ⊆ f ⁻¹' Icc a a') (R : C) (n : ℕ) :
+    IsZero ((TopPair.ofInclusion (X := TopCat.of X) hLN).singularHomology R n) := by
+  obtain ⟨r, ⟨G⟩⟩ := exists_collarDeformation hf φ hφf hLN
+  exact TopPair.isZero_singularHomology_ofInclusion_of_homotopyRel hLN r G R n
+
 end TauCeti
+
+namespace TopPair
+
+section BandCollar
+
+/-- **Collar excision for continuous real functions.** For a continuous function `f : X → ℝ` and
+`a' ≤ b` with `a < a'` or `a' = b`, excising `{f < a}` from `({f ≤ b}, {f ≤ a'})` shows that
+`TauCeti.bandCollarPairInclusion f a ha'b : (f⁻¹[a, b], f⁻¹[a, a']) ⟶ ({f ≤ b}, {f ≤ a'})`
+induces isomorphisms on relative singular homology in every degree. -/
+theorem isIso_singularHomologyMap_bandCollarPairInclusion
+    {A : Type v} [Category.{w} A] [HasCoproducts.{u} A] [Abelian A] (R : A)
+    {X : Type u} [TopologicalSpace X] {f : X → ℝ} (hf : Continuous f) {a a' b : ℝ}
+    (ha'b : a' ≤ b) (hlt : a < a' ∨ a' = b) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap (TauCeti.bandCollarPairInclusion f a ha'b) R n) := by
+  obtain ⟨h₁, h₂, U, h₃, h₄, h₅⟩ :=
+    TauCeti.exists_open_cover_bandCollarPairInclusion hf ha'b hlt
+  exact isIso_singularHomologyMap_of_open_cover R _ h₁ h₂ U h₃ h₄ h₅ n
+
+end BandCollar
+
+end TopPair

@@ -12,7 +12,8 @@ public import Mathlib.Topology.ContinuousMap.Basic
 
 For a nontrivial space `Y`, the space `C(X, Y)` of continuous maps is a subsingleton exactly when
 `X` is empty (`TauCeti.subsingleton_continuousMap_iff_isEmpty`). In particular, for a nontrivial
-topological ring `R`, the ring `C(X, R)` is the zero ring exactly when `X` is empty.
+topological ring `R`, the ring `C(X, R)` is the zero ring exactly when `X` is empty. Also records
+`ContinuousMap.inclusion_rfl`.
 -/
 
 public section
@@ -28,3 +29,13 @@ theorem subsingleton_continuousMap_iff_isEmpty {X Y : Type*} [TopologicalSpace X
     fun _ ↦ inferInstance⟩
 
 end TauCeti
+
+namespace ContinuousMap
+
+/-- The continuous inclusion of a set into itself is the identity continuous map. -/
+@[simp]
+lemma inclusion_rfl {X : Type*} [TopologicalSpace X] {s : Set X} :
+    ContinuousMap.inclusion (le_refl s) = ContinuousMap.id s := by
+  ext; rfl
+
+end ContinuousMap

@@ -10,7 +10,7 @@ import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Dynamics.Flow.Breaking
 import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 
 /-!
 # Breaking of trajectories and finiteness of index-one trajectories on a compact manifold

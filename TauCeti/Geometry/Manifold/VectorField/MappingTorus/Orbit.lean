@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.IntervalChart
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Basic
 
 /-!
 # Maps tangent to the suspension vector field of a mapping torus

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Excision
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Triple
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 public import TauCeti.Geometry.Manifold.Morse.Deformation
+import TauCeti.AlgebraicTopology.Singular.Sublevel
 
 /-!
 # Relative homology of bands: without critical points, and above a regular level
@@ -49,7 +49,8 @@ In particular the relative homology of a band around an isolated critical value 
 with `s, s' < c < t, t'`, then `Hₙ({f ≤ t}, {f ≤ s})` and `Hₙ({f ≤ t'}, {f ≤ s'})` are both
 identified with `Hₙ({f ≤ min t t'}, {f ≤ max s s'})`
 (`TauCeti.singularHomologySublevelPairIsoOfCriticalValue`), compatibly with the maps induced by
-the inclusions of `({f ≤ min t t'}, {f ≤ min s s'})` into both pairs
+the inclusions of any pair `(K, L)` (`L ⊆ K`) with `K ⊆ {f ≤ t}`, `K ⊆ {f ≤ t'}`, `L ⊆ {f ≤ s}`,
+and `L ⊆ {f ≤ s'}` into both pairs
 (`TauCeti.singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom`). This is
 the contribution of the critical level `c` to the Morse inequalities of a filtration of `M` by
 sublevels cut between the critical values
@@ -60,16 +61,24 @@ cut.
 
 * `TauCeti.isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero`: a compact band without
   critical points carries no relative homology.
+* `TauCeti.isZero_singularHomology_sublevelPair_of_isEmpty`: in particular, if all critical
+  points in a compact band lie in the image of an empty type, the relative homology vanishes.
 * `TauCeti.isIso_homologyMap_map_sublevelPair_of_mfderiv_ne_zero`: so the inclusion of the lower
   sublevel into the upper one induces isomorphisms on homology.
 * `TauCeti.isIso_singularHomologyMap_bandPairInclusion`: above a regular value, a compact band
   relative to its lower level has the relative homology of the sublevel pair.
 * `TauCeti.singularHomologySublevelPairIsoOfCollars`: regular collars can be cut off a band
-  without changing the relative homology of the sublevel pair.
+  without changing the relative homology of the sublevel pair, and the inclusion across regular
+  collars induces an isomorphism
+  (`TauCeti.isIso_singularHomologyMap_sublevelPair_of_collar`).
 * `TauCeti.singularHomologySublevelPairIsoOfCriticalValue`: the relative homology of a compact
   band around an isolated critical value does not depend on the band; the identification is
   induced by inclusions of pairs
-  (`TauCeti.singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom`).
+  (`TauCeti.singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom`) and
+  satisfies identity, symmetry, and composition coherence laws
+  (`TauCeti.singularHomologySublevelPairIsoOfCriticalValue_self`,
+  `TauCeti.singularHomologySublevelPairIsoOfCriticalValue_symm`,
+  `TauCeti.singularHomologySublevelPairIsoOfCriticalValue_trans`).
 * `TauCeti.isIso_singularHomologyMap_ofInclusionMap_sublevelPair_iff`: an inclusion of pairs
   `(K, L) ⟶ ({f ≤ b}, {f ≤ a})` is an isomorphism on relative homology exactly when it is one
   after cutting off regular collars of the band.
@@ -112,6 +121,18 @@ theorem isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero (hf : ContMDiff 
   exact TopPair.isZero_singularHomology_ofInclusion_of_homotopyRel (X := TopCat.of M)
     (sublevel_mono f hab) r G R n
 
+/-- **A band whose critical points lie in the image of an empty type carries no relative homology.**
+If `a ≤ b`, the band `f⁻¹[a, b]` of a smooth function `f` is compact and all its critical points
+lie in the range of a map `i : S → M` from an empty type `S`, then the band has no critical points,
+so `Hₙ({f ≤ b}, {f ≤ a})` vanishes in every degree, with coefficients in any preadditive category
+with homology and coproducts. -/
+theorem isZero_singularHomology_sublevelPair_of_isEmpty {S : Type*} [IsEmpty S] {i : S → M}
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (hcrit : criticalPoints I f ∩ f ⁻¹' Icc a b ⊆ range i) (R : C) (n : ℕ) :
+    IsZero ((sublevelPair f hab).singularHomology R n) :=
+  isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero hf hab hcompact
+    (mfderiv_ne_zero_of_isEmpty hcrit) R n
+
 /-- **Crossing a band without critical points does not change homology.** If the band `f⁻¹[a, b]`
 is compact and contains no critical point of the smooth function `f`, the inclusion of
 `{f ≤ a}` into `{f ≤ b}` induces isomorphisms on singular homology in every degree. -/
@@ -119,99 +140,12 @@ theorem isIso_homologyMap_map_sublevelPair_of_mfderiv_ne_zero (hf : ContMDiff I 
     (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
     (hreg : ∀ x, a ≤ f x → f x ≤ b → mfderiv I 𝓘(ℝ) f x ≠ 0) (R : C) (n : ℕ) :
     IsIso (SSet.homologyMap (TopCat.toSSet.map (sublevelPair f hab).map) R n) := by
-  obtain ⟨e, he⟩ := exists_sublevelHomotopyEquiv hf hab hcompact hreg
-  have h : (sublevelPair f hab).map = TopCat.ofHom e.toFun := by
-    ext x
-    exact Subtype.ext (he x).symm
+  obtain ⟨e, he⟩ := exists_sublevelHomotopyEquiv_map_eq hf hab hcompact hreg
   have := (e.singularHomologyIso R n).isIso_hom
   rw [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom, singularHomologyFunctor_obj_map] at this
-  rwa [h]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- A collar `f⁻¹[a, a']` which the flow `φ` crosses at unit speed carries no homology relative to
-its lower level `f⁻¹(a)`: following the flow down to the level `a` is a strong deformation
-retraction. -/
-private theorem isZero_singularHomology_collar {a' : ℝ} (hf : Continuous f) (φ : Flow ℝ M)
-    (hφf : ∀ x t, 0 ≤ t → a ≤ f x - t → f x ≤ a' → f (φ t x) = f x - t)
-    (hLN : f ⁻¹' {a} ⊆ f ⁻¹' Icc a a') (R : C) (n : ℕ) :
-    IsZero ((TopPair.ofInclusion (X := TopCat.of M) hLN).singularHomology R n) := by
-  -- Along the flow line of `x` in the collar, `f` takes the value `f x - s * (f x - a)` at time
-  -- `s * (f x - a)`, for `0 ≤ s ≤ 1`.
-  have hval (x : f ⁻¹' Icc a a') (s : ℝ) (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
-      f (φ (s * (f x - a)) x) = f x - s * (f x - a) := by
-    have hx : a ≤ f x ∧ f x ≤ a' := x.property
-    exact hφf x _ (mul_nonneg hs₀ (by linarith)) (by nlinarith) hx.2
-  have hmem (x : f ⁻¹' Icc a a') (s : ℝ) (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) :
-      φ (s * (f x - a)) x ∈ f ⁻¹' Icc a a' := by
-    have hx : a ≤ f x ∧ f x ≤ a' := x.property
-    rw [mem_preimage, hval x s hs₀ hs₁, mem_Icc]
-    constructor <;> nlinarith
-  let r : C(f ⁻¹' Icc a a', f ⁻¹' {a}) :=
-    { toFun := fun x ↦ ⟨φ (1 * (f x - a)) x, by
-        rw [mem_preimage, hval x 1 zero_le_one le_rfl, mem_singleton_iff]
-        ring⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk ?_ _
-        exact φ.continuous (by fun_prop) (by fun_prop) }
-  refine TopPair.isZero_singularHomology_ofInclusion_of_homotopyRel hLN r
-    { toFun := fun p ↦ ⟨φ ((1 - (p.1 : ℝ)) * (f p.2 - a)) p.2,
-        hmem p.2 _ (by linarith [p.1.property.2]) (by linarith [p.1.property.1])⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk ?_ _
-        exact φ.continuous (by fun_prop) (by fun_prop)
-      map_zero_left := fun x ↦ Subtype.ext (by simp [r])
-      map_one_left := fun x ↦ Subtype.ext (by simp [Flow.map_zero_apply])
-      prop' := fun t x hx ↦ by
-        have hxa : f x = a := hx
-        ext
-        simp [r, hxa] } R n
+  rwa [he]
 
 variable {A : Type v} [Category.{w} A] [HasCoproducts.{u} A] [Abelian A]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- The excision step: for a collar `f⁻¹[a, a']` with `a < a'`, or with `a' = b`, excising
-`{f < a}` from `({f ≤ b}, {f ≤ a'})` leaves `(f⁻¹[a, b], f⁻¹[a, a'])`. -/
-private theorem isIso_singularHomologyMap_excision_collar {a' : ℝ} (hf : Continuous f)
-    (ha'b : a' ≤ b) (hlt : a < a' ∨ a' = b) (R : A) (n : ℕ) :
-    IsIso (TopPair.singularHomologyMap
-      (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (preimage_mono (Icc_subset_Icc_right ha'b) : f ⁻¹' Icc a a' ⊆ f ⁻¹' Icc a b)
-        (sublevel_mono f ha'b) (ContinuousMap.inclusion fun _ hx ↦ (hx : f _ ∈ Icc a b).2)
-        fun _ hx ↦ (hx : f _ ∈ Icc a a').2) R n) := by
-  have hWb : f ⁻¹' Icc a b ⊆ {x | f x ≤ b} := fun _ hx ↦ hx.2
-  set ι := TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-    (preimage_mono (Icc_subset_Icc_right ha'b) : f ⁻¹' Icc a a' ⊆ f ⁻¹' Icc a b)
-    (sublevel_mono f ha'b) (ContinuousMap.inclusion hWb) fun _ hx ↦ (hx : f _ ∈ Icc a a').2
-  have hι : ⇑(TopPair.Hom.fst ι) = ContinuousMap.inclusion hWb :=
-    funext fun _ ↦ TopPair.ofInclusionMap_fst_apply _ _ _
-  -- The cover of `{f ≤ b}` by `{f < a'}` (all of it if `a' = b`), inside the subspace, and by
-  -- `{a < f}`, inside the band.
-  refine TopPair.isIso_singularHomologyMap_of_open_cover R ι
-    (hι ▸ Topology.IsEmbedding.inclusion hWb) ?_
-    (fun i : Bool ↦ bif i then ({x | f x.val < a' ∨ b ≤ a'} : Set {x | f x ≤ b})
-      else ({x | a < f x.val} : Set {x | f x ≤ b})) (fun i ↦ ?_) ?_ (fun i ↦ ?_) n
-  · rintro x ⟨y, hy⟩
-    have hy' : f x.val ≤ a' := by
-      have h := congrArg Subtype.val (hy.trans (congrFun hι x))
-      exact h ▸ y.property
-    exact ⟨⟨x.val, x.property.1, hy'⟩, rfl⟩
-  · cases i
-    · exact isOpen_lt continuous_const (hf.comp continuous_subtypeVal)
-    · exact (isOpen_lt (hf.comp continuous_subtypeVal) continuous_const).union isOpen_const
-  · refine eq_univ_of_forall fun x ↦ mem_iUnion.2 ?_
-    by_cases hx : f x.val < a'
-    · exact ⟨true, Or.inl hx⟩
-    rcases hlt with hlt | rfl
-    · exact ⟨false, show a < f x.val by linarith⟩
-    · exact ⟨true, Or.inr le_rfl⟩
-  · cases i
-    · refine Or.inr fun x (hx : a < f x.val) ↦ ⟨⟨x.val, hx.le, x.property⟩, ?_⟩
-      rw [hι]
-      rfl
-    · refine Or.inl fun x (hx : f x.val < a' ∨ b ≤ a') ↦ ⟨⟨x.val, ?_⟩, rfl⟩
-      rcases hx with hx | hx
-      · exact hx.le
-      · exact (x.property : f x.val ≤ b).trans hx
 
 /-- **The relative homology of a band over a regular level** (Milnor, *Lectures on the h-cobordism
 theorem*, §3). If `a ≤ b`, the band `f⁻¹[a, b]` is compact and `a` is a regular value of the
@@ -223,18 +157,8 @@ theorem isIso_singularHomologyMap_bandPairInclusion (hf : ContMDiff I 𝓘(ℝ) 
     IsIso (TopPair.singularHomologyMap (bandPairInclusion f hab) R n) := by
   have hfc : Continuous f := hf.continuous
   -- A collar `f⁻¹[a, a']` without critical points, with `a < a'` unless the band is a level.
-  obtain ⟨a', haa', ha'b, hlt, hreg⟩ : ∃ a', a ≤ a' ∧ a' ≤ b ∧ (a < a' ∨ a' = b) ∧
-      ∀ x, a ≤ f x → f x ≤ a' → mfderiv I 𝓘(ℝ) f x ≠ 0 := by
-    rcases hab.eq_or_lt with rfl | hlt
-    · refine ⟨a, le_rfl, le_rfl, Or.inr rfl, fun x h₁ h₂ hx ↦ ?_⟩
-      exact isRegularPoint_iff_notMem_criticalPoints.1 (ha.isRegularPoint (le_antisymm h₂ h₁))
-        (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)
-    · obtain ⟨a', ⟨h₁, h₂⟩, -, h⟩ :=
-        exists_mem_Ioc_isCompact_forall_mfderiv_ne_zero (hf.of_le (by simp)) hlt hcompact ha
-      exact ⟨a', h₁.le, h₂, Or.inl h₁, h⟩
-  have hcollar : IsCompact (f ⁻¹' Icc a a') :=
-    hcompact.of_isClosed_subset (isClosed_Icc.preimage hfc)
-      (preimage_mono (Icc_subset_Icc_right ha'b))
+  obtain ⟨a', ⟨haa', ha'b⟩, hlt, hcollar, hreg⟩ :=
+    exists_mem_Icc_isCompact_forall_mfderiv_ne_zero (hf.of_le (by simp)) hab hcompact ha
   -- Enlarge `{f ≤ a}` to `{f ≤ a'}` in the sublevel pair.
   let T₁ :=
     TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f haa') (sublevel_mono f ha'b)
@@ -257,18 +181,11 @@ theorem isIso_singularHomologyMap_bandPairInclusion (hf : ContMDiff I 𝓘(ℝ) 
       (isZero_singularHomology_collar hfc φ hφf hLN R n)
       fun m _ ↦ isZero_singularHomology_collar hfc φ hφf hLN R m
   -- Excise `{f < a}` from `({f ≤ b}, {f ≤ a'})`.
-  let ι : TopPair.ofInclusion (X := TopCat.of M) hNW ⟶
-      TopPair.ofInclusion (X := TopCat.of M) (sublevel_mono f ha'b) :=
-    TopPair.ofInclusionMap _ _ (ContinuousMap.inclusion fun _ hx ↦ (hx : f _ ∈ Icc a b).2)
-      fun _ hx ↦ (hx : f _ ∈ Icc a a').2
-  have h₃ : IsIso (TopPair.singularHomologyMap ι R n) :=
-    isIso_singularHomologyMap_excision_collar hfc ha'b hlt R n
+  have h₃ : IsIso (TopPair.singularHomologyMap (bandCollarPairInclusion f a ha'b) R n) :=
+    TopPair.isIso_singularHomologyMap_bandCollarPairInclusion R hfc ha'b hlt n
   -- The two composites `(f⁻¹[a, b], f⁻¹(a)) ⟶ ({f ≤ b}, {f ≤ a'})` agree.
-  have hsq : bandPairInclusion f hab ≫ ψ₁ = ψ₂ ≫ ι := by
-    refine TopPair.hom_ext_of_fst _ ?_
-    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, bandPairInclusion_fst]
-    ext x
-    exact (TopPair.ofInclusionMap_fst_apply _ _ x).symm
+  have hsq : bandPairInclusion f hab ≫ ψ₁ = ψ₂ ≫ bandCollarPairInclusion f a ha'b :=
+    bandPairInclusion_comp_totalToOuter f haa' ha'b
   have h₁₂ : IsIso (TopPair.singularHomologyMap (bandPairInclusion f hab) R n ≫
       TopPair.singularHomologyMap ψ₁ R n) := by
     rw [← TopPair.singularHomologyMap_comp, hsq, TopPair.singularHomologyMap_comp]
@@ -316,23 +233,6 @@ lemma singularHomologyMap_innerToTotal_comp_singularHomologySublevelPairIsoOfCol
         (X := TopCat.of M) (sublevel_mono f has) (sublevel_mono f hst))) R n := by
   simp [singularHomologySublevelPairIsoOfCollars]
 
-omit [T2Space M] in
-/-- A sub-band `f⁻¹[a₁, b₁]` of a compact band `f⁻¹[a, b]` of a continuous function is compact. -/
-theorem isCompact_preimage_Icc_of_subset (hf : Continuous f)
-    (hcompact : IsCompact (f ⁻¹' Icc a b)) {a₁ b₁ : ℝ} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) :
-    IsCompact (f ⁻¹' Icc a₁ b₁) :=
-  hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc ha₁ hb₁))
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
-/-- If every critical point of `f` in the band `f⁻¹[a, b]` lies on the level `c`, then a sub-band
-`f⁻¹[a₁, b₁]` missing the level `c` contains no critical point. -/
-theorem mfderiv_ne_zero_of_notMem_Icc {c : ℝ}
-    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc a b → f x = c) {a₁ b₁ : ℝ} (ha₁ : a ≤ a₁)
-    (hb₁ : b₁ ≤ b) (hc : c ∉ Icc a₁ b₁) (x : M) (h₁ : a₁ ≤ f x) (h₂ : f x ≤ b₁) :
-    mfderiv I 𝓘(ℝ) f x ≠ 0 := fun h₀ ↦ hc <| by
-  rw [← hcrit x (mem_criticalPoints_iff_mfderiv_eq_zero.2 h₀) ⟨ha₁.trans h₁, h₂.trans hb₁⟩]
-  exact ⟨h₁, h₂⟩
-
 /-- **The relative homology of an isolated critical value.** Let `f⁻¹[s, t]` and `f⁻¹[s', t']` be
 compact bands with `s, s' < c < t, t'`, in each of which every critical point of `f` lies on the
 level `c`. Then `Hₙ({f ≤ t}, {f ≤ s})` and `Hₙ({f ≤ t'}, {f ≤ s'})` are isomorphic: cutting off
@@ -348,20 +248,15 @@ def singularHomologySublevelPairIsoOfCriticalValue (hf : ContMDiff I 𝓘(ℝ) �
       (sublevelPair f (hs'c.trans hct').le).singularHomology R n :=
   have hu : max s s' < c := max_lt hsc hs'c
   have hv : c < min t t' := lt_min hct hct'
-  have hfc := hf.continuous
+  have hc := isCompact_and_mfderiv_ne_zero_subBand_collars hf.continuous hsc hct hu hv hcompact
+    hcrit
+  have hc' := isCompact_and_mfderiv_ne_zero_subBand_collars hf.continuous hs'c hct' hu hv hcompact'
+    hcrit'
   -- Below `max s s'` and above `min t t'` the bands are compact and hold no critical point.
   singularHomologySublevelPairIsoOfCollars hf (le_max_left s s') (hu.trans hv).le
-      (min_le_left t t') (isCompact_preimage_Icc_of_subset hfc hcompact le_rfl (hu.trans hct).le)
-      (isCompact_preimage_Icc_of_subset hfc hcompact (hsc.trans hv).le le_rfl)
-      (mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (hu.trans hct).le fun h ↦ hu.not_ge h.2)
-      (mfderiv_ne_zero_of_notMem_Icc hcrit (hsc.trans hv).le le_rfl fun h ↦ hv.not_ge h.1)
-      R n ≪≫
+      (min_le_left t t') hc.1 hc.2.1 hc.2.2.1 hc.2.2.2 R n ≪≫
     (singularHomologySublevelPairIsoOfCollars hf (le_max_right s s') (hu.trans hv).le
-      (min_le_right t t') (isCompact_preimage_Icc_of_subset hfc hcompact' le_rfl (hu.trans hct').le)
-      (isCompact_preimage_Icc_of_subset hfc hcompact' (hs'c.trans hv).le le_rfl)
-      (mfderiv_ne_zero_of_notMem_Icc hcrit' le_rfl (hu.trans hct').le fun h ↦ hu.not_ge h.2)
-      (mfderiv_ne_zero_of_notMem_Icc hcrit' (hs'c.trans hv).le le_rfl fun h ↦ hv.not_ge h.1)
-      R n).symm
+      (min_le_right t t') hc'.1 hc'.2.1 hc'.2.2.1 hc'.2.2.2 R n).symm
 
 omit [T2Space M] in
 /-- **Narrowing a band.** If the band `f⁻¹[a, b]` of a continuous function is compact and
@@ -426,29 +321,22 @@ lemma singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom
       TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
         hLK (sublevel_mono f hst) (ContinuousMap.inclusion hK)
         fun _ hx ↦ sublevel_mono f has (hL hx)) R n := by
-  -- Factor the inclusion through `({f ≤ t}, {f ≤ a})`.
-  let T := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f (has.trans hst))
-    (sublevel_mono f htb)
-  let T' := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f has) (sublevel_mono f hst)
   let k := TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hLK
     (sublevel_mono f (has.trans hst)) (ContinuousMap.inclusion hK) fun _ hx ↦ hL hx
   have hι : TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hLK
       (sublevel_mono f (has.trans (hst.trans htb)))
       (ContinuousMap.inclusion (hK.trans (sublevel_mono f htb))) (fun _ hx ↦ hL hx) =
-      k ≫ TopTriple.innerToTotal.app T :=
-    TopPair.hom_ext_of_fst _ <| by
-      ext x
-      exact (TopPair.ofInclusionMap_fst_apply _ _ x).trans (congrArg
-        (fun y ↦ TopPair.Hom.fst (TopTriple.innerToTotal.app T) y)
-        (TopPair.ofInclusionMap_fst_apply (ContinuousMap.inclusion hK) _ x)).symm
-  have hj : k ≫ TopTriple.totalToOuter.app T' = TopPair.ofInclusionMap (X := TopCat.of M)
-      (Y := TopCat.of M) hLK (sublevel_mono f hst) (ContinuousMap.inclusion hK)
-      (fun _ hx ↦ sublevel_mono f has (hL hx)) :=
-    TopPair.hom_ext_of_fst _ <| by
-      ext x
-      exact (congrArg (fun y ↦ TopPair.Hom.fst (TopTriple.totalToOuter.app T') y)
-        (TopPair.ofInclusionMap_fst_apply _ _ x)).trans
-          (TopPair.ofInclusionMap_fst_apply (ContinuousMap.inclusion hK) _ x).symm
+      k ≫ TopTriple.innerToTotal.app (TopTriple.ofInclusions (X := TopCat.of M)
+        (sublevel_mono f (has.trans hst)) (sublevel_mono f htb)) :=
+    (TopTriple.ofInclusionMap_comp_innerToTotal_app_ofInclusions (X := TopCat.of M)
+      hLK hK hL (sublevel_mono f (has.trans hst)) (sublevel_mono f htb)).symm
+  have hj : k ≫ TopTriple.totalToOuter.app (TopTriple.ofInclusions (X := TopCat.of M)
+        (sublevel_mono f has) (sublevel_mono f hst)) =
+      TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hLK (sublevel_mono f hst)
+        (ContinuousMap.inclusion hK) (fun _ hx ↦ sublevel_mono f has (hL hx)) :=
+    TopTriple.ofInclusionMap_comp_totalToOuter_app_ofInclusions (X := TopCat.of M) hLK
+      (ContinuousMap.inclusion hK) (fun _ hx ↦ hL hx)
+      (sublevel_mono f has) (sublevel_mono f hst)
   rw [hι, ← hj]
   exact (TopPair.singularHomologyMap_comp_assoc k R _ n _).trans <|
     (TopPair.singularHomologyMap k R n ≫=
@@ -457,34 +345,190 @@ lemma singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom
       (TopPair.singularHomologyMap_comp k R _ n).symm
 
 /-- The identification `TauCeti.singularHomologySublevelPairIsoOfCriticalValue` of
-`Hₙ({f ≤ t}, {f ≤ s})` with `Hₙ({f ≤ t'}, {f ≤ s'})` is induced by inclusions of pairs:
-precomposed with the map induced by `({f ≤ min t t'}, {f ≤ min s s'}) ⟶ ({f ≤ t}, {f ≤ s})`, it is
-the map induced by `({f ≤ min t t'}, {f ≤ min s s'}) ⟶ ({f ≤ t'}, {f ≤ s'})`. -/
+`Hₙ({f ≤ t}, {f ≤ s})` with `Hₙ({f ≤ t'}, {f ≤ s'})` is induced by inclusions of pairs: for any
+pair `(K, L)` with `L ⊆ K`, `K ⊆ {f ≤ t}`, `K ⊆ {f ≤ t'}`, `L ⊆ {f ≤ s}`, and `L ⊆ {f ≤ s'}`,
+precomposed with the map induced by `(K, L) ⟶ ({f ≤ t}, {f ≤ s})`, it is the map induced by
+`(K, L) ⟶ ({f ≤ t'}, {f ≤ s'})`. -/
 @[reassoc]
 lemma singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) {c s t s' t' : ℝ} (hsc : s < c) (hct : c < t) (hs'c : s' < c)
-    (hct' : c < t') (hcompact : IsCompact (f ⁻¹' Icc s t))
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) {c s t s' t' : ℝ} (hsc : s < c) (hct : c < t)
+    (hs'c : s' < c) (hct' : c < t') (hcompact : IsCompact (f ⁻¹' Icc s t))
     (hcompact' : IsCompact (f ⁻¹' Icc s' t'))
     (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
-    (hcrit' : ∀ x ∈ criticalPoints I f, f x ∈ Icc s' t' → f x = c) (R : A) (n : ℕ) :
+    (hcrit' : ∀ x ∈ criticalPoints I f, f x ∈ Icc s' t' → f x = c)
+    {K L : Set M} (hLK : L ⊆ K) (hKt : K ⊆ {x | f x ≤ t}) (hKt' : K ⊆ {x | f x ≤ t'})
+    (hLs : L ⊆ {x | f x ≤ s}) (hLs' : L ⊆ {x | f x ≤ s'}) (R : A) (n : ℕ) :
     TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le))
-        (sublevel_mono f (hsc.trans hct).le)
-        (ContinuousMap.inclusion (sublevel_mono f (min_le_left t t')))
-        fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_left s s')) R n ≫
+        hLK (sublevel_mono f (hsc.trans hct).le)
+        (ContinuousMap.inclusion hKt) fun _ hx ↦ hLs hx) R n ≫
       (singularHomologySublevelPairIsoOfCriticalValue hf hsc hct hs'c hct' hcompact hcompact'
         hcrit hcrit' R n).hom =
       TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
-        (sublevel_mono f ((min_le_left s s').trans (hsc.trans (lt_min hct hct')).le))
-        (sublevel_mono f (hs'c.trans hct').le)
-        (ContinuousMap.inclusion (sublevel_mono f (min_le_right t t')))
-        fun _ hx ↦ (hx : f _ ≤ min s s').trans (min_le_right s s')) R n := by
+        hLK (sublevel_mono f (hs'c.trans hct').le)
+        (ContinuousMap.inclusion hKt') fun _ hx ↦ hLs' hx) R n := by
   simp only [singularHomologySublevelPairIsoOfCriticalValue, Iso.trans_hom, Iso.symm_hom]
   rw [← Category.assoc, Iso.comp_inv_eq,
-    singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom (hK := subset_rfl)
-      (hL := sublevel_mono f (min_le_left s s')),
-    singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom (hK := subset_rfl)
-      (hL := sublevel_mono f (min_le_right s s'))]
+    singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom
+      (hK := fun x hx ↦ (le_min (hKt hx) (hKt' hx) : f x ≤ min t t')) (hL := hLs),
+    singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom
+      (hK := fun x hx ↦ (le_min (hKt hx) (hKt' hx) : f x ≤ min t t')) (hL := hLs')]
+
+/-- **The inclusion across regular collars induces an isomorphism on relative homology.** If
+`l ≤ s ≤ v ≤ t` and the bands `f⁻¹[l, s]` and `f⁻¹[v, t]` are compact and contain no critical
+point of the smooth function `f`, then the inclusion of pairs
+`({f ≤ v}, {f ≤ l}) ⟶ ({f ≤ t}, {f ≤ s})` induces isomorphisms on relative singular homology in
+every degree. -/
+theorem isIso_singularHomologyMap_sublevelPair_of_collar (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    {l s v t : ℝ} (hls : l ≤ s) (hsv : s ≤ v) (hvt : v ≤ t)
+    (hcompact₁ : IsCompact (f ⁻¹' Icc l s)) (hcompact₂ : IsCompact (f ⁻¹' Icc v t))
+    (hreg₁ : ∀ x, l ≤ f x → f x ≤ s → mfderiv I 𝓘(ℝ) f x ≠ 0)
+    (hreg₂ : ∀ x, v ≤ f x → f x ≤ t → mfderiv I 𝓘(ℝ) f x ≠ 0) (R : A) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of M)
+      (Y := TopCat.of M) (sublevel_mono f (hls.trans hsv)) (sublevel_mono f (hsv.trans hvt))
+      (ContinuousMap.inclusion (sublevel_mono f hvt))
+      (fun _ hx ↦ sublevel_mono f hls hx)) R n) := by
+  let T₁ := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f (hls.trans hsv))
+    (sublevel_mono f hvt)
+  let T₂ := TopTriple.ofInclusions (X := TopCat.of M) (sublevel_mono f hls)
+    (sublevel_mono f (hsv.trans hvt))
+  let m₁ : TopPair.ofInclusion (X := TopCat.of M) (sublevel_mono f (hls.trans hsv)) ⟶
+      TopPair.ofInclusion (X := TopCat.of M) (sublevel_mono f (hls.trans (hsv.trans hvt))) :=
+    TopTriple.innerToTotal.app T₁
+  let m₂ : TopPair.ofInclusion (X := TopCat.of M)
+      (sublevel_mono f (hls.trans (hsv.trans hvt))) ⟶
+      TopPair.ofInclusion (X := TopCat.of M) (sublevel_mono f (hsv.trans hvt)) :=
+    TopTriple.totalToOuter.app T₂
+  have h₁ : IsIso (TopPair.singularHomologyMap m₁ R n) :=
+    T₁.isIso_singularHomologyMap_innerToTotal_of_isZero R n
+      (isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero hf hvt hcompact₂ hreg₂ R n)
+      (isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero hf hvt hcompact₂ hreg₂ R (n + 1))
+  have h₂ : IsIso (TopPair.singularHomologyMap m₂ R n) :=
+    T₂.isIso_singularHomologyMap_totalToOuter_of_isZero R n
+      (isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero hf hls hcompact₁ hreg₁ R n)
+      fun m _ ↦ isZero_singularHomology_sublevelPair_of_mfderiv_ne_zero hf hls hcompact₁ hreg₁ R m
+  have hfac : TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M)
+      (sublevel_mono f (hls.trans hsv)) (sublevel_mono f (hsv.trans hvt))
+      (ContinuousMap.inclusion (sublevel_mono f hvt)) (fun _ hx ↦ sublevel_mono f hls hx) =
+      m₁ ≫ m₂ :=
+    (TopTriple.innerToTotal_comp_totalToOuter_ofInclusions (X := TopCat.of M)
+      (sublevel_mono f hls) (sublevel_mono f hsv) (sublevel_mono f hvt)).symm
+  rw [hfac, TopPair.singularHomologyMap_comp]
+  exact IsIso.comp_isIso' h₁ h₂
+
+/-- Transporting the relative homology of a band around an isolated critical value to itself via
+`TauCeti.singularHomologySublevelPairIsoOfCriticalValue` is the identity isomorphism. -/
+@[simp]
+lemma singularHomologySublevelPairIsoOfCriticalValue_self (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    {c s t : ℝ} (hsc : s < c) (hct : c < t) (hcompact : IsCompact (f ⁻¹' Icc s t))
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) (R : A) (n : ℕ) :
+    singularHomologySublevelPairIsoOfCriticalValue hf hsc hct hsc hct hcompact hcompact
+        hcrit hcrit R n = Iso.refl _ :=
+  Iso.ext (by simp [singularHomologySublevelPairIsoOfCriticalValue])
+
+/-- Transporting the relative homology of a band around an isolated critical value through an
+intermediate band via `TauCeti.singularHomologySublevelPairIsoOfCriticalValue` agrees with
+direct transport between the outer bands. -/
+lemma singularHomologySublevelPairIsoOfCriticalValue_trans (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    {c s₁ t₁ s₂ t₂ s₃ t₃ : ℝ} (hs₁c : s₁ < c) (hct₁ : c < t₁) (hs₂c : s₂ < c) (hct₂ : c < t₂)
+    (hs₃c : s₃ < c) (hct₃ : c < t₃)
+    (hcompact₁ : IsCompact (f ⁻¹' Icc s₁ t₁)) (hcompact₂ : IsCompact (f ⁻¹' Icc s₂ t₂))
+    (hcompact₃ : IsCompact (f ⁻¹' Icc s₃ t₃))
+    (hcrit₁ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₁ t₁ → f x = c)
+    (hcrit₂ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₂ t₂ → f x = c)
+    (hcrit₃ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₃ t₃ → f x = c)
+    (R : A) (n : ℕ) :
+    singularHomologySublevelPairIsoOfCriticalValue hf hs₁c hct₁ hs₂c hct₂ hcompact₁ hcompact₂
+        hcrit₁ hcrit₂ R n ≪≫
+      singularHomologySublevelPairIsoOfCriticalValue hf hs₂c hct₂ hs₃c hct₃ hcompact₂ hcompact₃
+        hcrit₂ hcrit₃ R n =
+      singularHomologySublevelPairIsoOfCriticalValue hf hs₁c hct₁ hs₃c hct₃ hcompact₁ hcompact₃
+        hcrit₁ hcrit₃ R n := by
+  let l := min (min s₁ s₂) s₃
+  let v := min (min t₁ t₂) t₃
+  have hlc : l < c := min_lt_of_left_lt (min_lt_of_left_lt hs₁c)
+  have hcv : c < v := lt_min (lt_min hct₁ hct₂) hct₃
+  have hlv : l ≤ v := (hlc.trans hcv).le
+  have hls₁ : l ≤ s₁ := (min_le_left s₁ s₂).trans' (min_le_left _ _)
+  have hls₂ : l ≤ s₂ := (min_le_right s₁ s₂).trans' (min_le_left _ _)
+  have hls₃ : l ≤ s₃ := min_le_right _ _
+  have hvt₁ : v ≤ t₁ := (min_le_left t₁ t₂).trans' (min_le_left _ _)
+  have hvt₂ : v ≤ t₂ := (min_le_right t₁ t₂).trans' (min_le_left _ _)
+  have hvt₃ : v ≤ t₃ := min_le_right _ _
+  have hcollar : IsCompact (f ⁻¹' Icc l s₁) ∧
+      ∀ x, l ≤ f x → f x ≤ s₁ → mfderiv I 𝓘(ℝ) f x ≠ 0 := by
+    have of_band {s t : ℝ} (hs : s ≤ l) (hct : c < t) (hc : IsCompact (f ⁻¹' Icc s t))
+        (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c) :=
+      isCompact_and_mfderiv_ne_zero_of_notMem_Icc hf.continuous hc hcrit hs (hs₁c.trans hct).le
+        fun hx ↦ hs₁c.not_ge hx.2
+    rcases min_choice (min s₁ s₂) s₃ with h | h
+    · rcases min_choice s₁ s₂ with h' | h'
+      · exact of_band (h.trans h').ge hct₁ hcompact₁ hcrit₁
+      · exact of_band (h.trans h').ge hct₂ hcompact₂ hcrit₂
+    · exact of_band h.ge hct₃ hcompact₃ hcrit₃
+  have hvt₁_collar := isCompact_and_mfderiv_ne_zero_of_notMem_Icc hf.continuous hcompact₁ hcrit₁
+    (hs₁c.trans hcv).le le_rfl fun hx ↦ hcv.not_ge hx.1
+  let ι : sublevelPair f hlv ⟶ sublevelPair f (hs₁c.trans hct₁).le :=
+    TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) (sublevel_mono f hlv)
+      (sublevel_mono f (hs₁c.trans hct₁).le) (ContinuousMap.inclusion (sublevel_mono f hvt₁))
+      fun _ hx ↦ sublevel_mono f hls₁ hx
+  -- Both collars `[l, s₁]` and `[v, t₁]` are compact and critical-free, so restricting from
+  -- `[l, v]` to `[s₁, t₁]` induces an isomorphism on relative homology.
+  have : IsIso (TopPair.singularHomologyMap ι R n) :=
+    isIso_singularHomologyMap_sublevelPair_of_collar hf hls₁ (hs₁c.trans hcv).le hvt₁
+      hcollar.1 hvt₁_collar.1 hcollar.2 hvt₁_collar.2 R n
+  have h12 := singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom hf
+    hs₁c hct₁ hs₂c hct₂ hcompact₁ hcompact₂ hcrit₁ hcrit₂ (sublevel_mono f hlv)
+    (sublevel_mono f hvt₁) (sublevel_mono f hvt₂) (sublevel_mono f hls₁) (sublevel_mono f hls₂) R n
+  have h23 := singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom hf
+    hs₂c hct₂ hs₃c hct₃ hcompact₂ hcompact₃ hcrit₂ hcrit₃ (sublevel_mono f hlv)
+    (sublevel_mono f hvt₂) (sublevel_mono f hvt₃) (sublevel_mono f hls₂) (sublevel_mono f hls₃) R n
+  have h13 := singularHomologyMap_comp_singularHomologySublevelPairIsoOfCriticalValue_hom hf
+    hs₁c hct₁ hs₃c hct₃ hcompact₁ hcompact₃ hcrit₁ hcrit₃ (sublevel_mono f hlv)
+    (sublevel_mono f hvt₁) (sublevel_mono f hvt₃) (sublevel_mono f hls₁) (sublevel_mono f hls₃) R n
+  -- Composition follows by left-cancellation after precomposing with the map induced by `ι` from
+  -- the common band `({f ≤ v}, {f ≤ l})`.
+  apply Iso.ext
+  rw [Iso.trans_hom, ← cancel_epi (TopPair.singularHomologyMap ι R n), ← Category.assoc, h12, h23,
+    h13]
+
+/-- Morphism-level composition of `TauCeti.singularHomologySublevelPairIsoOfCriticalValue`. -/
+@[reassoc (attr := simp)]
+lemma singularHomologySublevelPairIsoOfCriticalValue_hom_comp (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    {c s₁ t₁ s₂ t₂ s₃ t₃ : ℝ} (hs₁c : s₁ < c) (hct₁ : c < t₁) (hs₂c : s₂ < c) (hct₂ : c < t₂)
+    (hs₃c : s₃ < c) (hct₃ : c < t₃)
+    (hcompact₁ : IsCompact (f ⁻¹' Icc s₁ t₁)) (hcompact₂ : IsCompact (f ⁻¹' Icc s₂ t₂))
+    (hcompact₃ : IsCompact (f ⁻¹' Icc s₃ t₃))
+    (hcrit₁ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₁ t₁ → f x = c)
+    (hcrit₂ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₂ t₂ → f x = c)
+    (hcrit₃ : ∀ x ∈ criticalPoints I f, f x ∈ Icc s₃ t₃ → f x = c)
+    (R : A) (n : ℕ) :
+    (singularHomologySublevelPairIsoOfCriticalValue hf hs₁c hct₁ hs₂c hct₂ hcompact₁ hcompact₂
+        hcrit₁ hcrit₂ R n).hom ≫
+      (singularHomologySublevelPairIsoOfCriticalValue hf hs₂c hct₂ hs₃c hct₃ hcompact₂ hcompact₃
+        hcrit₂ hcrit₃ R n).hom =
+      (singularHomologySublevelPairIsoOfCriticalValue hf hs₁c hct₁ hs₃c hct₃ hcompact₁ hcompact₃
+        hcrit₁ hcrit₃ R n).hom :=
+  congrArg Iso.hom (singularHomologySublevelPairIsoOfCriticalValue_trans hf hs₁c hct₁ hs₂c hct₂
+    hs₃c hct₃ hcompact₁ hcompact₂ hcompact₃ hcrit₁ hcrit₂ hcrit₃ R n)
+
+/-- Inverting `TauCeti.singularHomologySublevelPairIsoOfCriticalValue` swaps the two bands. -/
+@[simp]
+lemma singularHomologySublevelPairIsoOfCriticalValue_symm (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    {c s t s' t' : ℝ} (hsc : s < c) (hct : c < t) (hs'c : s' < c) (hct' : c < t')
+    (hcompact : IsCompact (f ⁻¹' Icc s t)) (hcompact' : IsCompact (f ⁻¹' Icc s' t'))
+    (hcrit : ∀ x ∈ criticalPoints I f, f x ∈ Icc s t → f x = c)
+    (hcrit' : ∀ x ∈ criticalPoints I f, f x ∈ Icc s' t' → f x = c)
+    (R : A) (n : ℕ) :
+    (singularHomologySublevelPairIsoOfCriticalValue hf hsc hct hs'c hct' hcompact hcompact'
+        hcrit hcrit' R n).symm =
+      singularHomologySublevelPairIsoOfCriticalValue hf hs'c hct' hsc hct hcompact' hcompact
+        hcrit' hcrit R n := by
+  have h := congrArg Iso.hom <|
+    (singularHomologySublevelPairIsoOfCriticalValue_trans hf hsc hct hs'c hct' hsc hct
+      hcompact hcompact' hcompact hcrit hcrit' hcrit R n).trans
+    (singularHomologySublevelPairIsoOfCriticalValue_self hf hsc hct hcompact hcrit R n)
+  rw [Iso.trans_hom, Iso.refl_hom] at h
+  exact Iso.ext (Iso.inv_ext h)
 
 /-- **Regular collars around the target of an inclusion of pairs.** Let `a ≤ s ≤ t ≤ b` be such
 that the bands `f⁻¹[a, s]` and `f⁻¹[t, b]` are compact and contain no critical point of the smooth

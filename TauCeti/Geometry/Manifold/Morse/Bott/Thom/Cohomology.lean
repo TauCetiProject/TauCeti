@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.Thom.Isomorphism
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Descent
 import TauCeti.Geometry.Manifold.Morse.Deformation.Cohomology
+import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 
 /-!
 # The cohomology across a Morse–Bott level from the Thom isomorphism of the negative normal bundle
@@ -142,7 +143,7 @@ variable {E : Type} {H : Type*} {M : Type} [NormedAddCommGroup E] [NormedSpace �
   [SecondCountableTopology M] {E' H' P : Type*} {S : Type} [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace S]
-  [ChartedSpace H' S] [IsManifold J ∞ S] [Nonempty S] [NormedAddCommGroup P] [NormedSpace ℝ P]
+  [ChartedSpace H' S] [IsManifold J ∞ S] [NormedAddCommGroup P] [NormedSpace ℝ P]
   [FiniteDimensional ℝ P] {f : M → ℝ} {i : SmoothEmbedding J I ∞ S M} (hn : (∞ : ℕ∞ω) ≠ 0)
   (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {a b c : ℝ}
   (hc : ∀ s, f (i s) = c) (hac : a < c) (hcb : c < b) (hcompact : IsCompact (f ⁻¹' Icc a b))
@@ -158,9 +159,9 @@ variable {E : Type} {H : Type*} {M : Type} [NormedAddCommGroup E] [NormedSpace �
 include h hfs hc hac hcb hcompact hcrit in
 /-- **A Thom class of the negative normal bundle computes the cohomology across a Morse–Bott
 level.** Let `i : S → M` be a nondegenerate critical submanifold of a smooth function `f` on a
-Hausdorff, second-countable, finite-dimensional, boundaryless manifold, with `S` nonempty and
-`f = c` along `i`, and let `g` be a smooth fibre metric on its normal bundle. Let `a < c < b` be
-such that the band `f⁻¹[a, b]` is compact and all its critical points lie on `i`. Suppose that the
+Hausdorff, second-countable, finite-dimensional, boundaryless manifold, with `f = c` along `i`, and
+let `g` be a smooth fibre metric on its normal bundle. Let `a < c < b` be such that the band
+`f⁻¹[a, b]` is compact and all its critical points lie on `i`. Suppose that the
 negative normal spaces relative to `g` have continuous local frames of size `r`, so that they form
 the negative normal bundle `ν⁻` of rank `r`, and let `u` be a Thom class of `ν⁻` with coefficients
 in a commutative ring `K`. Then `Hᵣ₊ₚ({f ≤ b}, {f ≤ a}; K, N) ≅ Hᵖ(S; K, N)` for every `K`-module
@@ -228,7 +229,7 @@ theorem nonempty_singularCohomology_sublevelPair_iso_singularCohomology_of_orien
 include h hfs hc hac hcb hcompact hcrit in
 /-- **The cohomology across a Morse–Bott level in characteristic two.** Let `i : S → M` be a
 nondegenerate critical submanifold of a smooth function `f` on a Hausdorff, second-countable,
-finite-dimensional, boundaryless manifold, with `S` nonempty, `f = c` along `i` and Morse index `r`
+finite-dimensional, boundaryless manifold, with `f = c` along `i` and Morse index `r`
 at every point of `i`. Let `a < c < b` be such that the band `f⁻¹[a, b]` is compact and all its
 critical points lie on `i`, and let `K` be a commutative ring in which `2 = 0`, such as `ZMod 2`.
 Then with no orientation of the negative normal bundle, `Hᵣ₊ₚ({f ≤ b}, {f ≤ a}; K, N) ≅ Hᵖ(S; K, N)`
@@ -247,14 +248,8 @@ theorem nonempty_singularCohomology_sublevelPair_iso_singularCohomology_of_two_e
   have hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E' := finrank_euclideanSpace_fin
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
-  have : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
-  let := i.normalSpaceContMDiffVectorBundle (m := ∞) hn (by simp) hdim
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := J) (n := ⊤) (F := P)
-    (E := fun s ↦ i.isImmersion.NormalSpace s hn)
-  have hV := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn (k := ∞) (by simp)
-    (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g hr).hasLocalSubbundleFrames
+  obtain ⟨g⟩ := i.nonempty_contMDiffRiemannianMetric_normalSpace hn hdim
+  have hV := h.hasLocalSubbundleFrames_negativeNormalSpace hn hfs hdim g hr
   let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
   let := hV.fiberBundle
   have := hV.vectorBundle
@@ -276,7 +271,7 @@ variable {E M S : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [SecondCountableTopology M] {E' H' P : Type*} [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace S]
-  [ChartedSpace H' S] [IsManifold J ∞ S] [Nonempty S] [NormedAddCommGroup P] [NormedSpace ℝ P]
+  [ChartedSpace H' S] [IsManifold J ∞ S] [NormedAddCommGroup P] [NormedSpace ℝ P]
   [FiniteDimensional ℝ P] {f : M → ℝ} {i : SmoothEmbedding J I ∞ S M} (hn : (∞ : ℕ∞ω) ≠ 0)
   (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {a b c : ℝ}
   (hc : ∀ s, f (i s) = c) (hac : a < c) (hcb : c < b) (hcompact : IsCompact (f ⁻¹' Icc a b))
