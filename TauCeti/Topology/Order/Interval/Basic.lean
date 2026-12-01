@@ -30,7 +30,7 @@ Each point of the open interval between two endpoints that avoids a closed set i
 closed subinterval whose interior avoids that set.
 A nonempty compact subset of an open interval lies in the interior of a smaller closed interval.
 An open set containing a closed interval contains an open interval around it.
-Every nonempty closed unbounded order-connected set in a conditionally complete linear order is
+Every closed unbounded order-connected set in a conditionally complete linear order is
 a left half-line, a right half-line, or the whole space.
 
 A continuous function on a half-infinite interval, above `v`, tending to `v` at infinity and to `+∞`

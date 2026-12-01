@@ -12,7 +12,7 @@ public import TauCeti.Topology.Order.Interval.Basic
 /-!
 # Unbounded faces of hyperbolic Dirichlet domains
 
-A nonempty unbounded equality face of a hyperbolic Dirichlet domain is either a geodesic ray or a
+An unbounded equality face of a hyperbolic Dirichlet domain is either a geodesic ray or a
 complete geodesic line. In the ray case the face has one finite endpoint and one ideal endpoint;
 in the line case both endpoints are ideal. This supplies the unbounded sides and ideal vertices
 needed when assembling a cuspidal Dirichlet polygon. Combined with the bounded case, every
