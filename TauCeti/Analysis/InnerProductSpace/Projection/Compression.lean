@@ -11,9 +11,6 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 /-!
 # Kernels of positive operator compressions
 
-For a symmetric operator `p` and a positive operator `q`, the kernel of `p * q * p` is the kernel
-of `q * p` (`LinearMap.IsSymmetric.ker_mul_mul_of_isPositive`).
-
 For an orthogonal projection `p` and a positive operator `q`, the zero eigenspace of
 `p * q * p` on the range of `p` is `q.ker ⊓ p.range`
 (`LinearMap.IsSymmetricProjection.ker_mul_mul_inf_range`). When `q` is also an orthogonal
@@ -31,21 +28,10 @@ The bounded forms are `IsStarProjection.ker_mul_mul_inf_range` and
 
 public section
 
-open scoped InnerProductSpace
-
 namespace LinearMap
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   {p q : E →ₗ[𝕜] E}
-
-/-- For symmetric `p` and positive `q`, left multiplication by `p` leaves the kernel of
-`q * p` unchanged. -/
-theorem IsSymmetric.ker_mul_mul_of_isPositive (hp : p.IsSymmetric) (hq : q.IsPositive) :
-    (p * q * p).ker = (q * p).ker := by
-  ext x
-  simp only [mem_ker, _root_.mul_apply_eq_comp]
-  refine ⟨fun h ↦ hq.apply_eq_zero_of_inner_map_self_eq_zero ?_, fun h ↦ by rw [h, map_zero]⟩
-  rw [← hp, h, inner_zero_left]
 
 /-- On the range of an orthogonal projection, a positive operator and its compression have the
 same kernel. -/
