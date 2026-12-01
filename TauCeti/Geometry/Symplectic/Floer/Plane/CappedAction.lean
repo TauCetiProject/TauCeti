@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
@@ -61,7 +62,10 @@ capped action bound
 capped actions converge to `a` as `R → ∞`, then the energy of the solution over the whole plane is
 `ε a - ∫_ℂ R_K(u)`, hence at most `ε a + B`, and `-B ≤ ε a`
 (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_eq` and the
-results following it). These are the energy and action bounds of PSS planes in a manifold whose
+results following it); in particular the energy density is integrable over the plane, with integral
+at most `ε a + B` (in the same namespace,
+`integrable_floerEnergyDensity_pssPlanePerturbation_and_integral_le`). These are the energy and
+action bounds of PSS planes in a manifold whose
 asymptotic orbits carry the cap given by the plane itself: the capped output orbits of negative
 planes have action at most `B`, and the energy of a plane is bounded by its capped end action. The
 convergence of the capped actions is a hypothesis here. It follows from the integrability of the
@@ -492,6 +496,46 @@ theorem neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation
   ge_of_tendsto (ha.const_mul _) <| eventually_atTop.2 ⟨2, fun _ hR ↦
     hω.neg_le_endSign_mul_cappedLoopAction_pssPlanePerturbation hH hHs hB hu hR
       (fun z _ ↦ hJ z) fun z _ ↦ hfloer z⟩
+
+/-- **The energy bound for a PSS plane in a manifold, as a Bochner integral.** Under the hypotheses
+of `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_le`, the energy
+density of `u` is integrable over the plane, and the energy of `u` is at most `ε a + B`. -/
+theorem integrable_floerEnergyDensity_pssPlanePerturbation_and_integral_le
+    (hω : ω.IsNondegenerate) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {B : ℝ} (hB : ∀ t x, |H t x| ≤ B)
+    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
+    (hJ : ∀ z, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap)
+    {a : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
+        (𝓝 a)) :
+    Integrable (ω.floerEnergyDensity
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∧
+      ∫ z, ω.floerEnergyDensity
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z ≤
+          p.endSign * a + B := by
+  -- The Hamiltonian vector fields of the perturbation are continuous, so the density is.
+  have hX (w : ℂ) : ContinuousOn (fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
+      (fun x ↦ p.perturbation H (Complex.equivRealProdCLM.symm q.1) x w) q.2⟩ :
+        TangentBundle I M)) (univ ×ˢ univ) :=
+    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) (by
+      rw [zero_add]
+      exact contMDiff_uncurry_perturbation (p := p) hH hHs w)).continuous.continuousOn
+  have h := TauCeti.MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le
+    (continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity isOpen_univ hu.contMDiffOn (hX 1)
+      (hX Complex.I))).aestronglyMeasurable
+    (ae_of_all _ fun z ↦ floerEnergyDensity_nonneg hω (hJ z) (hfloer z))
+    (E := (p.endSign * a + B).toNNReal)
+    (hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs hB hu hJ hfloer ha)
+  have ha₀ := hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hB hu
+    hJ hfloer ha
+  exact ⟨h.1, h.2.trans_eq (Real.coe_toNNReal _ (by linarith))⟩
 
 end IsNondegenerate
 
