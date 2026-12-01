@@ -16,7 +16,8 @@ Mathlib defines `codRestrict` and `rangeRestrict` for `NonUnitalStarAlgHom`
 (`Mathlib/Algebra/Star/Subalgebra.lean`), but omits surjectivity of `rangeRestrict` and
 compatibility of `TwoSidedIdeal.ker` with codomain and range restriction. We supply both in
 nonunital and unital generality, mirroring `AlgHom.rangeRestrict_surjective` and
-`AlgHom.ker_rangeRestrict`.
+`AlgHom.ker_rangeRestrict`. We also record that a nonunital `⋆`-algebra homomorphism factors
+through any injective one whose range contains its range.
 
 ## Main results
 
@@ -25,6 +26,8 @@ nonunital and unital generality, mirroring `AlgHom.rangeRestrict_surjective` and
 * `NonUnitalStarAlgHom.ker_codRestrict`, `NonUnitalStarAlgHom.ker_rangeRestrict`,
   `StarAlgHom.ker_codRestrict`, and `StarAlgHom.ker_rangeRestrict`: restricting the codomain or
   range preserves `TwoSidedIdeal.ker`.
+* `NonUnitalStarAlgHom.exists_comp_eq_of_range_le`: if `φ.range ≤ ψ.range` with `ψ` injective,
+  then `φ` factors as `ψ.comp g`.
 
 ## Implementation notes
 
@@ -49,6 +52,25 @@ theorem rangeRestrict_surjective (f : A →⋆ₙₐ[R] B) : Function.Surjective
   fun ⟨_, a, ha⟩ => ⟨a, Subtype.ext ha⟩
 
 end RangeRestrict
+
+section Factor
+
+variable {R A B C : Type*} [CommSemiring R]
+  [NonUnitalSemiring A] [Module R A] [Star A]
+  [NonUnitalSemiring B] [Module R B] [Star B]
+  [NonUnitalSemiring C] [Module R C] [Star C]
+
+/-- A nonunital `⋆`-algebra homomorphism whose range lies in the range of an injective one factors
+through it. -/
+theorem exists_comp_eq_of_range_le {φ : A →⋆ₙₐ[R] C} {ψ : B →⋆ₙₐ[R] C}
+    (hψ : Function.Injective ψ) (h : φ.range ≤ ψ.range) : ∃ g : A →⋆ₙₐ[R] B, ψ.comp g = φ := by
+  let e := StarAlgEquiv.ofInjective' ψ hψ
+  refine ⟨(ofClass e.symm).comp (φ.codRestrict ψ.range fun x ↦ h (φ.mem_range_self x)),
+    ext fun x ↦ ?_⟩
+  rw [comp_apply, ← StarAlgEquiv.ofInjective'_apply ψ hψ]
+  simp [e]
+
+end Factor
 
 section Ker
 

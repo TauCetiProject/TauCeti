@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Linarith
@@ -102,7 +103,7 @@ theorem _root_.TauCeti.mean_normalized_sum_finsuppAntidiag [Fintype ι] [Nonempt
   intro S
   have hne : S.Nonempty := by
     obtain ⟨i⟩ := ‹Nonempty ι›
-    exact ⟨Finsupp.single i d, by simp [S, mem_finsuppAntidiag]⟩
+    exact ⟨Finsupp.single i d, (univ : Finset ι).single_mem_finsuppAntidiag (mem_univ i) d⟩
   rw [Fintype.card_coe, Finset.univ_eq_attach,
     sum_attach S (fun e ↦ (∑ i, (e i : ℝ) * w i) / d)]
   have hd' : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hd.ne'
