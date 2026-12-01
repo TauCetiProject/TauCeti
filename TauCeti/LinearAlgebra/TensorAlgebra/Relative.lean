@@ -126,15 +126,23 @@ def lengthZero : S →ₗ[k] Length k S V 0 :=
 def lengthOne : V →ₗ[k] Length k S V 1 :=
   ((ρ_ X).inv.val.toLinearMap.restrictScalars k).comp ULift.moduleEquiv.symm.toLinearMap
 
+-- Index word evaluations on the two maps. The linear-map types contain tensor powers whose
+-- projections reduce differently when simp builds its index and when it looks up a concrete word.
+local notation "wordApp" => DFunLike.coe (F := no_index _) (α := no_index _)
+
 /-- Including a word of length zero gives the structural base map. -/
-theorem ιLength_lengthZero (s : S) : ιLength k S V 0 (lengthZero k S V s) = base k S V s := by
+@[simp]
+theorem ιLength_lengthZero (s : S) :
+    wordApp (ιLength k S V 0) (wordApp (lengthZero k S V) s) = base k S V s := by
   rw [base_apply, monObjBaseHom_apply, tensorAlgebra_one]
   simp only [ιLength, lengthZero, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
     LinearEquiv.coe_coe, ULift.moduleEquiv_symm_apply, DGRightModuleHom.coe_toLinearMap,
     DGBimoduleHom.coe_val]
 
 /-- Including a word of length one gives the ordinary generator inclusion. -/
-theorem ιLength_lengthOne (x : V) : ιLength k S V 1 (lengthOne k S V x) = ι k S V x := by
+@[simp]
+theorem ιLength_lengthOne (x : V) :
+    wordApp (ιLength k S V 1) (wordApp (lengthOne k S V) x) = ι k S V x := by
   rw [ι_apply, tensorAlgebraι_eq, DGBimoduleCat.comp_apply]
   simp only [ιLength, lengthOne, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
     LinearEquiv.coe_coe, ULift.moduleEquiv_symm_apply, DGRightModuleHom.coe_toLinearMap,
@@ -146,8 +154,10 @@ def concat {m n : ℕ} (x : Length k S V m) (y : Length k S V n) : Length k S V 
   (tensorPowAddIso X m n).hom (BalancedTensorProduct.tmul k S′ x y)
 
 /-- Including a concatenation multiplies the inclusions in the same order. -/
+@[simp↓]
 theorem ιLength_concat {m n : ℕ} (x : Length k S V m) (y : Length k S V n) :
-    ιLength k S V (n + m) (concat k S V x y) = ιLength k S V m x * ιLength k S V n y := by
+    wordApp (ιLength k S V (no_index (n + m))) (concat k S V x y) =
+      ιLength k S V m x * ιLength k S V n y := by
   have h := congrArg (fun g : tensorPow X m ⊗ tensorPow X n ⟶ T ↦
     g (BalancedTensorProduct.tmul k S′ x y)) (ιTotal_tensorAlgebraMul X m n)
   rw [DGBimoduleCat.comp_apply, tensorHom_tmul, DGBimoduleCat.comp_apply] at h
@@ -161,12 +171,17 @@ def ι₂ : BalancedTensorProduct k S V V →ₗ[k] RelativeTensorAlgebra k S V 
       simp only [LinearMap.compl₁₂_apply, LinearMap.mul_apply']
       rw [ι_op_smul, ι_smul, mul_assoc])
 
+/-- A pure balanced tensor evaluates to the product of its two generator images. -/
+@[simp]
+theorem ι₂_tmul_eq_mul (x y : V) :
+    ι₂ k S V (BalancedTensorProduct.tmul k S x y) = ι k S V x * ι k S V y := by
+  simp only [ι₂, BalancedTensorProduct.lift_tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply']
+
 /-- The ordinary balanced square includes as concatenation of its two length-one words. -/
 theorem ι₂_tmul (x y : V) :
     ι₂ k S V (BalancedTensorProduct.tmul k S x y) =
       ιLength k S V (1 + 1) (concat k S V (lengthOne k S V x) (lengthOne k S V y)) := by
-  rw [ιLength_concat k S V (m := 1) (n := 1), ιLength_lengthOne, ιLength_lengthOne,
-    ι₂, BalancedTensorProduct.lift_tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply']
+  simp
 
 private theorem tensorPow_concentrated (n : ℕ) :
     (tensorPow X n).toDGRightModuleCat.IsConcentratedInDegreeZero := by
@@ -181,10 +196,12 @@ private theorem tensorPow_concentrated (n : ℕ) :
 /-- The auxiliary cohomological grading of the relative tensor algebra is concentrated in degree
 zero, so its differential vanishes. -/
 theorem isConcentratedInDegreeZero : (T).toDGRightModuleCat.IsConcentratedInDegreeZero := by
-  let F : ℕ → DGBimoduleCat.{v, max uS uV, max uS uV, max uS uV} hS hS := tensorPow X
-  have hc : HasCoproduct F := ⟨⟨directSumCofan F, directSumCofanIsColimit F⟩⟩
-  let e : directSumObj F ≅ T :=
-    (directSumCofanIsColimit F).coconePointUniqueUpToIso (@colimit.isColimit _ _ _ _ _ hc)
+  let C := DGBimoduleCat.{v, max uS uV, max uS uV, max uS uV} hS hS
+  let F : ℕ → C := tensorPow X
+  -- The total object T is the chosen coproduct of F in this common carrier universe.
+  have hF : HasCoproduct F := HasColimitsOfShape.has_colimit (C := C) (Discrete.functor F)
+  let e : directSumObj F ≅ T := (directSumCofanIsColimit F).coconePointUniqueUpToIso
+    (@coproductIsCoproduct _ C _ F hF)
   apply DGRightModuleCat.IsConcentratedInDegreeZero.of_iso (forgetToRightModuleCat.mapIso e)
   rw [forgetToRightModuleCat_obj]
   apply isConcentratedInDegreeZero_directSumObj
@@ -237,9 +254,10 @@ private theorem liftSmall_ι_apply (x : V) : liftSmall j f hl hr (ι k S V x) = 
     (fun s z ↦ hr s.down z.down) (ULift.up x))
 
 private theorem liftSmall_base (s : S) : liftSmall j f hl hr (base k S V s) = j s := by
-  rw [liftSmall_apply_val, base_apply, apply_monObjBaseHom, DGAlgHom.algebraBimodule_base_apply_val,
-    AlgHom.toTriviallyGradedDGAlgHom_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    ULift.algEquiv_apply]
+  simp (config := { index := false }) only [liftSmall_apply_val, base_apply, apply_monObjBaseHom,
+    DGAlgHom.algebraBimodule_base_apply_val, AlgHom.toTriviallyGradedDGAlgHom_apply,
+    AlgHom.comp_apply]
+  exact congrArg j (ULift.algEquiv_apply (R := k) (ULift.up.{uV} s))
 
 private theorem hom_ext_small {g g' : RelativeTensorAlgebra k S V →ₐ[k] A}
     (hb : ∀ s, g (base k S V s) = g' (base k S V s))

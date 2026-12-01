@@ -324,9 +324,8 @@ def algebraBimoduleVal :
     f.algebraBimodule →ₐ[R] B :=
   AlgHom.ofLinearMap (A := f.algebraBimodule) (E).toLinearMap
     (by
-      rw [LinearEquiv.coe_coe, RestrictScalars.linearEquiv_apply, monObj_one_def,
-        monObj_one_apply, algebraBimodule_base_apply_val, tensorUnitEquiv_apply]
-      exact map_one f)
+      simpa only [LinearEquiv.coe_coe, RestrictScalars.linearEquiv_apply, monObj_one_def,
+        tensorUnitEquiv_apply, map_one] using algebraBimodule_one_apply f (ULift.up 1))
     (fun x y ↦ by
       simp only [LinearEquiv.coe_coe, RestrictScalars.linearEquiv_apply]
       rw [monObj_mul_def]
@@ -402,15 +401,15 @@ def monHomOfAlgHom (M : DGBimoduleCat.{v, u, u, u} hS hS) [MonObj M]
   · apply DGBimoduleCat.hom_ext
     intro x
     apply RestrictScalars.ext
-    rw [DGBimoduleCat.comp_apply, hl, monObj_one_apply, DGAlgHom.algebraBimodule_one_apply,
-      AlgHom.toTriviallyGradedDGAlgHom_apply]
-    exact hb x.down
+    simpa only [DGBimoduleCat.comp_apply, hl, monObj_one_apply M,
+      DGAlgHom.algebraBimodule_one_apply j.toTriviallyGradedDGAlgHom,
+      AlgHom.toTriviallyGradedDGAlgHom_apply] using hb x.down
   · apply tensorObj_hom_ext
     intro x y
     apply RestrictScalars.ext
-    rw [DGBimoduleCat.comp_apply, hl, DGBimoduleCat.comp_apply, tensorHom_tmul,
-      DGAlgHom.algebraBimodule_mul_tmul, hl, hl]
-    exact g.map_mul x y
+    simp (config := { index := false }) only [DGBimoduleCat.comp_apply, tensorHom_tmul,
+      DGAlgHom.algebraBimodule_mul_tmul j.toTriviallyGradedDGAlgHom, hl,
+      ← monObj_mul_def M, map_mul]
 
 /-- The induced monoid morphism evaluates to the original algebra homomorphism. -/
 @[simp]
