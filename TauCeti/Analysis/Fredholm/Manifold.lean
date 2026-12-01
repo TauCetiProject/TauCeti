@@ -12,8 +12,9 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 /-!
 # The manifold of Fredholm operators
 
-The Fredholm operators between two normed spaces over a complete field form an open subset of the
-space of all continuous linear operators (`ContinuousLinearMap.isOpen_setOfPred_isFredholm`). This
+The Fredholm operators between a Banach space `E` and a normed space `F` over a complete field form
+an open subset of the space of all continuous linear operators
+(`ContinuousLinearMap.isOpen_setOfPred_isFredholm`). This
 file records this open set as `TauCeti.fredholmOpens 𝕜 E F` and gives the subtype
 `{T : E →L[𝕜] F // T.IsFredholm}`, whose points are by definition those of this open set, the
 structure of an open submanifold of `E →L[𝕜] F`. It is an analytic manifold, hence `C^n` for every
