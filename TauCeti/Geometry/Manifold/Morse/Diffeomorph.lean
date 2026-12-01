@@ -42,6 +42,8 @@ These facts are used to transport the Morse complex along `σ`
   image is critical for `f'`.
 * `TauCeti.manifoldMorseIndex_symm_apply_eq_of_comp`: the Morse index of `f` at `σ⁻¹ q` is that of
   `f'` at a critical point `q`.
+* `TauCeti.manifoldMorseIndex_criticalPointsEquivOfComp`: the Morse index of `f'` at the critical
+  point matched with a critical point `x` of `f` is that of `f` at `x`, when `f'` is `C²` there.
 * `TauCeti.MorseChart.manifoldMorseIndex_eq_of_comp`: the Morse index of `f` at `x` is that of
   `f'` at `σ x`.
 * `TauCeti.MorseChart.manifoldMorseIndex_criticalPointsEquivOfComp_symm`: the same, read along the
@@ -136,6 +138,19 @@ theorem manifoldMorseIndex_symm_apply_eq_of_comp {q : M'} (hf' : ContMDiffAt �
   have h := (σ.isLocalDiffeomorph (σ.symm q)).manifoldMorseIndex_comp (by simp)
     (by rwa [σ.apply_symm_apply]) (by rwa [σ.apply_symm_apply])
   rwa [σ.apply_symm_apply] at h
+
+include hf in
+/-- **The bijection of critical points preserves Morse indices.** If `f' ∘ σ = f` and `f'` is `C²`
+at the image `σ x` of a critical point `x` of `f`, then the Morse index of `f'` at the critical
+point matched with `x` is the Morse index of `f` at `x`. -/
+theorem manifoldMorseIndex_criticalPointsEquivOfComp (x : criticalPoints 𝓘(ℝ, E) f)
+    (hf' : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f' (σ x)) :
+    manifoldMorseIndex 𝓘(ℝ, E) f' (criticalPointsEquivOfComp hf x) =
+      manifoldMorseIndex 𝓘(ℝ, E) f x := by
+  have h := manifoldMorseIndex_symm_apply_eq_of_comp hf hf'
+    (criticalPointsEquivOfComp hf x).property
+  rw [σ.symm_apply_apply] at h
+  exact h.symm
 
 namespace MorseChart
 
