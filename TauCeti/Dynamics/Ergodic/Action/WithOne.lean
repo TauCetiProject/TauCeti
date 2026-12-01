@@ -8,23 +8,19 @@ module
 public import TauCeti.Algebra.Group.Action.WithOne
 public import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 public import TauCeti.Dynamics.Ergodic.Action.Factor
-public import TauCeti.RepresentationTheory.Continuous.LpKoopman.Pullback
 
 /-!
 # Measure-theoretic objects of a semigroup action with an identity adjoined
 
 An action of a semigroup `S` on `X` extends to a monoid action of `WithOne S`, the adjoined
 identity acting trivially (`TauCeti.instMulActionWithOne`). The following measure-theoretic objects
-of the monoid-action layer are unchanged by this extension, since the identity imposes no
-condition:
+are unchanged by this extension, since the identity imposes no condition, so results stated for
+measure-preserving monoid actions apply to actions of a bare semigroup through `WithOne S`:
 
 * `TauCeti.smulInvariantMeasure_withOne_iff`, `TauCeti.ergodicSMul_withOne_iff`: invariance and
   ergodicity of a measure;
 * `TauCeti.aeSMulInvariants_withOne`: the invariant σ-algebra;
-* `TauCeti.isFactorMapSMul_withOne_iff`: factor maps;
-* `TauCeti.mem_invariants_lpPullback_withOne_iff`: the invariant vectors of the `Lᵖ` pullback
-  representation of `(WithOne S)ᵐᵒᵖ` are the classes fixed by the pullbacks along the semigroup
-  parameters.
+* `TauCeti.isFactorMapSMul_withOne_iff`: factor maps.
 -/
 
 public section
@@ -32,7 +28,6 @@ public section
 namespace TauCeti
 
 open MeasureTheory Filter Set
-open scoped ENNReal
 
 variable {S X Y : Type*} [Semigroup S]
 
@@ -82,21 +77,6 @@ instance instErgodicSMulWithOne [ErgodicSMul S X μ] : ErgodicSMul (WithOne S) X
 theorem measurePreserving_withOne_smul (hμ : ∀ s : S, MeasurePreserving (s • ·) μ μ) :
     ∀ g : WithOne S, MeasurePreserving (g • · : X → X) μ μ :=
   (forall_withOne_smul_iff (P := fun f ↦ MeasurePreserving f μ μ) (.id μ)).2 hμ
-
-section Koopman
-
-variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-  {p : ℝ≥0∞} [Fact (1 ≤ p)] (hμ : ∀ s : S, MeasurePreserving (s • ·) μ μ)
-
-/-- The invariant vectors of the pullback representation of the extended action are the classes
-fixed by the pullback along every semigroup parameter. -/
-theorem mem_invariants_lpPullback_withOne_iff {f : Lp E p μ} :
-    f ∈ (lpPullback 𝕜 E p μ (measurePreserving_withOne_smul hμ)).invariants ↔
-      ∀ s : S, (fun x ↦ f (s • x)) =ᵐ[μ] f := by
-  rw [mem_invariants_lpPullback_iff]
-  exact forall_withOne_smul_iff (P := fun g ↦ (fun x ↦ f (g x)) =ᵐ[μ] f) (EventuallyEq.refl _ _)
-
-end Koopman
 
 end Action
 
