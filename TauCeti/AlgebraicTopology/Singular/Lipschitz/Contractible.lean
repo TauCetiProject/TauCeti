@@ -30,9 +30,9 @@ open scoped NNReal
 
 universe u
 
-namespace TauCeti.TopCat
+namespace TopCat
 
-open _root_.TopCat
+open TauCeti.TopCat
 
 variable {Y : Type u} [PseudoEMetricSpace Y]
 
@@ -51,6 +51,14 @@ theorem lipschitzSingularSubcomplexConst_comp_ι (X : TopCat.{u}) (y : Y) :
     lipschitzSingularSubcomplexConst X y ≫ (lipschitzSingularSubcomplex Y).ι =
       toSSet.map (ofHom (ContinuousMap.const X y)) :=
   SSet.Subcomplex.lift_ι _ _
+
+end TopCat
+
+namespace TauCeti.TopCat
+
+open _root_.TopCat
+
+variable {Y : Type u} [PseudoEMetricSpace Y]
 
 /-- On Lipschitz simplices the lift of the constant map agrees with Lipschitz pushforward. -/
 @[reassoc (attr := simp)]
@@ -78,11 +86,10 @@ def lipschitzSingularChainHomotopyEquivOfContraction {X : Type u} [PseudoEMetric
     have hcomp : hc.lipschitzSingularChainMap =
         lipschitzSingularChainInclusion X ≫
           SSet.chainComplexMap (lipschitzSingularSubcomplexConst (of X) x) R := by
-      calc
-        _ = SSet.chainComplexMap
-            ((lipschitzSingularSubcomplex X).ι ≫ lipschitzSingularSubcomplexConst (of X) x) R :=
-          congrArg F.map (ι_comp_lipschitzSingularSubcomplexConst (X := X) x).symm
-        _ = _ := F.map_comp _ _
+      rw [hc.lipschitzSingularChainMap_eq_chainComplexMap,
+        lipschitzSingularChainInclusion_eq_chainComplexMap,
+        ← ι_comp_lipschitzSingularSubcomplexConst (X := X) x]
+      exact F.map_comp _ _
     exact (_root_.Homotopy.ofEq hcomp.symm).trans
       ((H.lipschitzSingularChainHomotopyOfLocallyLipschitz
         (hf₀ := LipschitzWith.id) (hf₁ := hc) hH).symm.trans
@@ -93,11 +100,9 @@ def lipschitzSingularChainHomotopyEquivOfContraction {X : Type u} [PseudoEMetric
     have hcomp : SSet.chainComplexMap (toSSet.map (ofHom (ContinuousMap.const X x))) R =
         SSet.chainComplexMap (lipschitzSingularSubcomplexConst (of X) x) R ≫
           lipschitzSingularChainInclusion X := by
-      calc
-        _ = SSet.chainComplexMap
-            (lipschitzSingularSubcomplexConst (of X) x ≫ (lipschitzSingularSubcomplex X).ι) R :=
-          congrArg F.map (lipschitzSingularSubcomplexConst_comp_ι (of X) x).symm
-        _ = _ := F.map_comp _ _
+      rw [lipschitzSingularChainInclusion_eq_chainComplexMap,
+        ← lipschitzSingularSubcomplexConst_comp_ι (of X) x]
+      exact F.map_comp _ _
     have hid : SSet.chainComplexMap (toSSet.map (𝟙 (of X))) R = 𝟙 _ := by
       simp [SSet.chainComplexMap]
     exact (_root_.Homotopy.ofEq hcomp.symm).trans
@@ -142,11 +147,9 @@ theorem quasiIso_lipschitzSingularChainInclusion_of_convex {E : Type u}
 /-- The Lipschitz and ordinary singular chain complexes of an empty space both vanish. -/
 theorem quasiIso_lipschitzSingularChainInclusion_of_isEmpty {X : Type u}
     [PseudoEMetricSpace X] [IsEmpty X] : QuasiIso (lipschitzSingularChainInclusion X) := by
-  let R := ModuleCat.of ℤ (ULift.{u} ℤ)
-  let f := SSet.chainComplexMap (lipschitzSingularSubcomplex X).ι R
-  have : IsIso f := (SSet.isZero_chainComplex (lipschitzSingularSubcomplex X).toSSet R).isIso
-    (SSet.isZero_chainComplex (toSSet.obj (of X)) R) f
-  change QuasiIso f
+  have : IsIso (lipschitzSingularChainInclusion X) :=
+    (SSet.isZero_chainComplex (lipschitzSingularSubcomplex X).toSSet _).isIso
+      (SSet.isZero_chainComplex (toSSet.obj (of X)) _) _
   infer_instance
 
 end TauCeti.TopCat

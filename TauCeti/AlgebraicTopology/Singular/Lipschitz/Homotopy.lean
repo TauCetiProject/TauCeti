@@ -162,8 +162,10 @@ def Homotopy.lipschitzSingularChainHomotopyOfLocallyLipschitz
     (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
     (hH : LocallyLipschitz H) :
     _root_.Homotopy (hf₀.lipschitzSingularChainMap) (hf₁.lipschitzSingularChainMap) :=
-  (H.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz
-    (hf₀ := hf₀) (hf₁ := hf₁) hH).chainComplexMap (ModuleCat.of ℤ (ULift.{u} ℤ))
+  (_root_.Homotopy.ofEq hf₀.lipschitzSingularChainMap_eq_chainComplexMap).trans
+    (((H.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz
+      (hf₀ := hf₀) (hf₁ := hf₁) hH).chainComplexMap (ModuleCat.of ℤ (ULift.{u} ℤ))).trans
+      (_root_.Homotopy.ofEq hf₁.lipschitzSingularChainMap_eq_chainComplexMap.symm))
 
 /-- A locally Lipschitz homotopy preserves the induced map on integral Lipschitz homology. -/
 theorem Homotopy.homologyMap_lipschitzSingularChainMap_eq
