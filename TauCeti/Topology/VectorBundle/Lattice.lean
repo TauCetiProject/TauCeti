@@ -38,7 +38,11 @@ of groups `L x ≃+ L y` (`TauCeti.latticeMonodromy`), and around loops at `x` i
 representation of the fundamental group by automorphisms of the lattice `L x`
 (`TauCeti.latticeMonodromyHom`). For a family of full lattices of rank `n`, `AddAut (L x)` is
 `GL(n, ℤ)` after choosing a basis of `L x`: this is the **linear monodromy** of the lattice family.
-Whether it is faithful does not depend on the base point within a path component
+Transport is additive on the values of lattice vectors
+(`TauCeti.coe_latticeMonodromy_add_zsmul`), and changing the base point of a loop `ℓ` along a path
+`p` conjugates transport around `ℓ` to transport around `p ℓ p⁻¹`
+(`TauCeti.latticeMonodromy_mk_apply_latticeMonodromy_mk`). Whether the linear monodromy is
+faithful does not depend on the base point within a path component
 (`TauCeti.latticeMonodromyHom_injective_of_path`).
 
 A continuous section of `L` along a path is a lift of it, so monodromy carries its value at the
@@ -366,6 +370,28 @@ theorem latticeMonodromy_trans {x y z : B} (γ : Path.Homotopic.Quotient x y)
     (γ' : Path.Homotopic.Quotient y z) (a : L x) :
     latticeMonodromy hL (γ.trans γ') a = latticeMonodromy hL γ' (latticeMonodromy hL γ a) := by
   simp only [latticeMonodromy_apply, hL.monodromy_trans_apply, Equiv.symm_apply_apply]
+
+/-- Transport is additive on the values of lattice vectors: it carries `a + n c` to the transport
+of `a` plus `n` times the transport of `c`. -/
+theorem coe_latticeMonodromy_add_zsmul {x y : B} (γ : Path.Homotopic.Quotient x y) {a c : E x}
+    (ha : a ∈ L x) (hc : c ∈ L x) (n : ℤ) :
+    (latticeMonodromy hL γ ⟨a + n • c, add_mem ha (zsmul_mem hc n)⟩ : E y) =
+      latticeMonodromy hL γ ⟨a, ha⟩ + n • (latticeMonodromy hL γ ⟨c, hc⟩ : E y) := by
+  rw [show (⟨a + n • c, add_mem ha (zsmul_mem hc n)⟩ : L x) = ⟨a, ha⟩ + n • ⟨c, hc⟩ from rfl,
+    map_add, map_zsmul]
+  rfl
+
+/-- **Transport around a loop after a change of base point.** Transport around a loop `ℓ` at `y`
+after transport along a path `p` from `x` to `y` is transport around the conjugate loop `p ℓ p⁻¹`
+at `x` followed by transport along `p`. -/
+theorem latticeMonodromy_mk_apply_latticeMonodromy_mk {x y : B} (p : Path x y) (ℓ : Path y y)
+    (a : L x) :
+    latticeMonodromy hL (.mk ℓ) (latticeMonodromy hL (.mk p) a) =
+      latticeMonodromy hL (.mk p) (latticeMonodromy hL (.mk (p.trans (ℓ.trans p.symm))) a) := by
+  rw [← latticeMonodromy_trans, ← latticeMonodromy_trans]
+  simp only [Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_symm,
+    Path.Homotopic.Quotient.trans_assoc, Path.Homotopic.Quotient.symm_trans,
+    Path.Homotopic.Quotient.trans_refl]
 
 /-- **The linear monodromy representation of a lattice family.** Transport around loops at `x`
 is a representation of the fundamental group of `B` at `x` on the lattice `L x`, by

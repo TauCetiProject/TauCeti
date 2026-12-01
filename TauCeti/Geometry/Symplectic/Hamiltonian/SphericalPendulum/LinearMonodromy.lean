@@ -48,6 +48,9 @@ monodromy of the pendulum is nontrivial
 The constant covector `γ_J` is a period over every regular value and the differential of a linear
 function, so it is transported to itself along every path
 (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration.latticeMonodromy_mk_mvfderiv`).
+Off the axis `j = 0` the period `T` and the rotation angle `Θ` are continuous, so `γ₂` is a
+continuous section of the period lattices there, and it is transported to itself along every path
+which stays off the axis (`TauCeti.latticeMonodromy_sphericalPendulum_period_of_forall_ne_zero`).
 For `γ₂`, the section `b(t) = (T(γ(t)), -L(t))` along the circle, for a continuous lift `L` of
 the rotation angle, is continuous and lies in the period lattices off the axis `j = 0`, and it
 returns as `b(2π) = b(0) + (0, 2π)`
@@ -66,6 +69,8 @@ loop form a continuous lift of `ℓ` to the period lattice bundle, which transpo
 * `TauCeti.mem_periodLattice_sphericalPendulum_circle`: a continuous family of vectors along the
   circle which are periods off the axis are periods on the axis too.
 * `TauCeti.latticeMonodromy_sphericalPendulum_rotation`: transport fixes `γ_J`.
+* `TauCeti.latticeMonodromy_sphericalPendulum_period_of_forall_ne_zero`: transport along a path
+  off the axis carries `γ₂` to `γ₂`.
 * `TauCeti.latticeMonodromy_sphericalPendulum_period`: transport around the focus–focus value
   sends `γ₂` to `γ₂ + γ_J`.
 * `TauCeti.sphericalPendulumCircleLoop`: the loop running once around the circle from `(1, r)`.
@@ -251,6 +256,62 @@ theorem latticeMonodromy_sphericalPendulum_rotation (hU : U ≤ sphericalPendulu
     (fun b _ ↦ by rw [hd]; exact mem_periodLattice_sphericalPendulum_rotation hU b hα) ℓ
     (fun _ ↦ trivial)
   simpa only [hd] using h
+
+/-- **Transport off the axis fixes `γ₂`.** Along every path in an open set `U` of regular values of
+the spherical pendulum which stays off the axis `j = 0`, transport of periods sends the period
+`γ₂ : w ↦ (T(h, j), -Θ(h, j)) ⬝ᵥ w` at the start of the path to the period `γ₂` at its end. Off the
+axis the period `T` of the height and the rotation angle `Θ` are continuous, so `γ₂` is a
+continuous section of the period lattices there. -/
+theorem latticeMonodromy_sphericalPendulum_period_of_forall_ne_zero
+    (hU : U ≤ sphericalPendulumRegularValues) {x y : U} (p : Path x y)
+    (hp : ∀ t, (p t : Fin 2 → ℝ) 1 ≠ 0) {αx αy : (Fin 2 → ℝ) →L[ℝ] ℝ}
+    (hαx : ∀ w, αx w = ![sphericalPendulumPeriod ((x : Fin 2 → ℝ) 0) ((x : Fin 2 → ℝ) 1),
+      -sphericalPendulumRotationAngle ((x : Fin 2 → ℝ) 0) ((x : Fin 2 → ℝ) 1)] ⬝ᵥ w)
+    (hαy : ∀ w, αy w = ![sphericalPendulumPeriod ((y : Fin 2 → ℝ) 0) ((y : Fin 2 → ℝ) 1),
+      -sphericalPendulumRotationAngle ((y : Fin 2 → ℝ) 0) ((y : Fin 2 → ℝ) 1)] ⬝ᵥ w)
+    (hx : αx ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
+      (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed x) :
+    (latticeMonodromy
+        (isCoveringMap_latticeProj_periodLattice
+          (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU)
+          (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed)
+        (.mk p) ⟨αx, hx⟩).val = αy := by
+  -- The covector `w ↦ v ⬝ᵥ w`, depending linearly on `v`.
+  set δ : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) →L[ℝ] ℝ :=
+    LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ (dotProductEquiv ℝ (Fin 2)).toLinearMap
+  have hδ (v w : Fin 2 → ℝ) : δ v w = v ⬝ᵥ w := by simp [δ, dotProductEquiv]
+  -- The vector `(T, -Θ)` at a value `c`, continuous along the path since it stays off the axis.
+  set W : (Fin 2 → ℝ) → Fin 2 → ℝ := fun c ↦
+    ![sphericalPendulumPeriod (c 0) (c 1), -sphericalPendulumRotationAngle (c 0) (c 1)]
+  have hpT (t : unitInterval) : ((p t : Fin 2 → ℝ) 0, (p t : Fin 2 → ℝ) 1) ∈
+      sphericalPendulumTurningPointDomain :=
+    mem_sphericalPendulumTurningPointDomain_of_mem_sphericalPendulumRegularValues
+      (hU (p t).property) (hp t)
+  have hpc : Continuous fun t ↦ (p t : Fin 2 → ℝ) := continuous_subtypeVal.comp p.continuous
+  have hq : Continuous fun t : unitInterval ↦ ((p t : Fin 2 → ℝ) 0, (p t : Fin 2 → ℝ) 1) :=
+    ((continuous_apply 0).comp hpc).prodMk ((continuous_apply 1).comp hpc)
+  have hWc : Continuous fun t ↦ W (p t) :=
+    (continuousOn_sphericalPendulumPeriod.comp_continuous hq hpT).matrixVecCons
+      ((continuousOn_sphericalPendulumRotationAngle.comp_continuous hq hpT).neg.matrixVecCons
+        continuous_const)
+  have hy : (y : Fin 2 → ℝ) 1 ≠ 0 := by simpa using hp 1
+  refine congrArg Subtype.val (latticeMonodromy_mk_of_continuous _ p
+    (c := ⟨αy, mem_periodLattice_sphericalPendulum_period hU hy hαy⟩)
+    (s := fun t ↦ TotalSpace.mk' ((Fin 2 → ℝ) →L[ℝ] ℝ)
+      (E := fun b : U ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℝ) b →L[ℝ] ℝ) (p t) (δ (W (p t))))
+    (CotangentBundle.continuous_totalSpaceMk_opens p.continuous
+      (δ.continuous_of_finiteDimensional.comp hWc)) (fun _ ↦ rfl)
+    (fun t ↦ mem_periodLattice_sphericalPendulum_period hU (hp t) (hδ _)) ?_ ?_)
+  · rw [p.source]
+    congr 1
+    ext w
+    rw [hδ]
+    exact (hαx w).symm
+  · rw [p.target]
+    congr 1
+    ext w
+    rw [hδ]
+    exact (hαy w).symm
 
 /-- **The transported period `γ₂` along the circle.** Along the circle
 `γ(t) = (1 + r cos t, r sin t)` about `(1, 0)`, there is a continuous `W : ℝ → ℝ²` with `W t` in the
