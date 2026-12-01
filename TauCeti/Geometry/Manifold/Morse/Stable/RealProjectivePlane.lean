@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.RealProjectivePlane
 public import TauCeti.Geometry.Manifold.Morse.Boundary.UniqueExtremum
-public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Diffeomorph
 import TauCeti.Dynamics.Flow.Lyapunov
 
 /-!
@@ -52,9 +51,6 @@ is one of them. So no point of the affine open at `i` flows to the saddle or to 
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet`: for a pseudo-gradient commuting with
-  the reflection negating the `i`-th coordinate and resting at `[eᵢ]`, the trajectories through the
-  line `v i = 0` converge to points of that line.
 * `stableSet_mk_single_projectiveMomentFunction_real`: the stable manifold of the minimum `[eᵢ]` is
   the affine open at `i`.
 * `unstableSet_mk_single_projectiveMomentFunction_real`: the unstable manifold of the maximum `[eₖ]`
@@ -78,49 +74,6 @@ open scoped ContDiff Manifold LinearAlgebra.Projectivization
 namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
-
-/-! ### Invariant coordinate lines -/
-
-section Reflection
-
-variable {g : ℙ ℝ (Fin 3 → ℝ) → ℝ} {Y : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
-
-/-- **Trajectories through an invariant coordinate line converge on it.** Let `Y` be a
-pseudo-gradient on `ℝℙ²` which commutes with the reflection negating the `i`-th homogeneous
-coordinate and which rests at `[eᵢ]`. If a point `z` of the line `v i = 0` lies on the stable
-manifold of `m`, then `m` lies on that line too: the flow preserves the fixed points of the
-reflection other than its rest point `[eᵢ]`, which form this closed line. -/
-theorem notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet (hY : IsAdaptedPseudoGradient g Y)
-    {i : Fin 3}
-    (hi : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) g
-      (Projectivization.mk ℝ (Pi.single i 1 : Fin 3 → ℝ) (by simp)) = 0)
-    (hYi : ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
-      ((Pi.mulSingle i (-1) : Fin 3 → ℤˣ) • ·) x (Y x) = Y ((Pi.mulSingle i (-1) : Fin 3 → ℤˣ) • x))
-    {z m : ℙ ℝ (Fin 3 → ℝ)} (hz : z ∉ affineOpen i) (hzm : z ∈ hY.flow.stableSet m) :
-    m ∉ affineOpen i := by
-  set ρ : ℙ ℝ (Fin 3 → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin 2 → ℝ), 𝓘(ℝ, Fin 2 → ℝ)⟯ ℙ ℝ (Fin 3 → ℝ) :=
-    Diffeomorph.constSmul 𝓘(ℝ, Fin 2 → ℝ) ∞ (Pi.mulSingle i (-1) : Fin 3 → ℤˣ)
-  have hρ (y : ℙ ℝ (Fin 3 → ℝ)) :
-      mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) ρ y (Y y) = Y (ρ y) := by
-    rw [Diffeomorph.coe_constSmul]
-    exact hYi y
-  have hfix : ρ z = z := by
-    rw [Diffeomorph.constSmul_apply]
-    exact mulSingle_neg_one_smul_eq_of_notMem_affineOpen hz
-  -- The flow carries `z` through fixed points of `ρ`, none of which is the rest point `[eᵢ]`.
-  have hout (t : ℝ) : hY.flow t z ∈ (affineOpen i)ᶜ := fun hmem ↦ by
-    have hσt : ρ (hY.flow t z) = hY.flow t z := by
-      rw [← flow_apply_diffeomorph hY hY hρ, hfix]
-    rw [Diffeomorph.constSmul_apply] at hσt
-    have hq := eq_mk_single_of_mulSingle_neg_one_smul_eq hσt hmem
-    have hzi : z = Projectivization.mk ℝ (Pi.single i 1 : Fin 3 → ℝ) (by simp) := by
-      rw [← hY.flow_apply_of_mfderiv_eq_zero hi (-t), ← hq, ← Flow.map_add, neg_add_cancel,
-        Flow.map_zero_apply]
-    exact hz (hzi ▸ (mk_single_mem_affineOpen_iff i i).2 rfl)
-  exact (isOpen_affineOpen i).isClosed_compl.mem_of_tendsto (Flow.mem_stableSet.1 hzm)
-    (Eventually.of_forall hout)
-
-end Reflection
 
 /-! ### The stable manifold of the minimum -/
 

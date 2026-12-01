@@ -95,17 +95,14 @@ namespace `TauCeti.IsAdaptedPseudoGradient`) it is the integral Morse cohomology
 
 ## Main declarations
 
-* `TauCeti.exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero`,
-  `TauCeti.manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single` and
-  `TauCeti.mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero`: for a diffeomorphism `σ`
-  of `ℝℙ²`, the critical points of `f ∘ σ` are the `σ⁻¹ [eₗ]`, with the indices of `f` at `[eₗ]`.
-
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `isMorseSmale_projectiveMomentFunction_real`: every pseudo-gradient adapted to the moment
-  function on `ℝℙ²` is Morse–Smale.
-* `isMorseSmale_projectiveMomentFunction_comp_real`: so is every pseudo-gradient adapted to the
-  moment function composed with a diffeomorphism of `ℝℙ²`.
+* `isMorseSmale_projectiveMomentFunction_comp_real`, `isMorseSmale_projectiveMomentFunction_real`:
+  every pseudo-gradient adapted to the moment function on `ℝℙ²`, or to its composite with a
+  diffeomorphism of `ℝℙ²`, is Morse–Smale.
+* `notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet`: for a pseudo-gradient commuting with
+  the reflection negating the `i`-th coordinate and resting at `[eᵢ]`, the trajectories through the
+  line `v i = 0` converge to points of that line.
 * `ncard_morseTrajectorySlice_projectiveMomentFunction_real`: between critical points whose indices
   differ by one there are exactly two trajectories.
 * `IsMorseSmale.morseBoundary_projectiveMomentFunction_real`: the mod-two Morse boundary is zero.
@@ -157,64 +154,9 @@ namespace TauCeti
 
 variable {w : Fin 3 → ℝ}
 
-/-! ### The moment function composed with a diffeomorphism -/
-
-section Diffeomorph
-
-variable (σ : ℙ ℝ (Fin 3 → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin 2 → ℝ), 𝓘(ℝ, Fin 2 → ℝ)⟯ ℙ ℝ (Fin 3 → ℝ))
-
-/-- For distinct weights and a diffeomorphism `σ` of `ℝℙ²`, every critical point `z` of `f ∘ σ` is
-sent by `σ` to a coordinate point `[eₗ]`. -/
-theorem exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero
-    (hw : Injective w) {z : ℙ ℝ (Fin 3 → ℝ)}
-    (hz : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ σ) z = 0) :
-    ∃ l, σ z = Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp) :=
-  exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1
-      (((σ.isLocalDiffeomorph z).mem_criticalPoints_comp_iff (by simp)).1
-        (mem_criticalPoints_iff_mfderiv_eq_zero.2 hz)))
-
-/-- For a diffeomorphism `σ` of `ℝℙ²`, the Morse index of `f ∘ σ` at a point sent by `σ` to the
-coordinate point `[eₗ]` is the Morse index of `f` at `[eₗ]`. -/
-theorem manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single
-    {z : ℙ ℝ (Fin 3 → ℝ)} {l : Fin 3}
-    (hz : σ z = Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp)) :
-    manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w ∘ σ) z =
-      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
-        (Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp)) := by
-  rw [(σ.isLocalDiffeomorph z).manifoldMorseIndex_comp (by simp)
-    ((contMDiff_projectiveMomentFunction w).contMDiffAt)
-    (hz ▸ mk_single_mem_criticalPoints_projectiveMomentFunction w l), hz]
-
-/-- For a diffeomorphism `σ` of `ℝℙ²`, the preimage `σ⁻¹ [eₗ]` of a coordinate point is a critical
-point of `f ∘ σ`. -/
-theorem mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero (l : Fin 3) :
-    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w ∘ σ)
-      (σ.symm (Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp))) = 0 := by
-  refine mem_criticalPoints_iff_mfderiv_eq_zero.1
-    (((σ.isLocalDiffeomorph _).mem_criticalPoints_comp_iff (by simp)).2 ?_)
-  rw [σ.apply_symm_apply]
-  exact mk_single_mem_criticalPoints_projectiveMomentFunction w l
-
-end Diffeomorph
-
 namespace IsAdaptedPseudoGradient
 
 variable {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
-
-/-- **The moment function on `ℝℙ²` is Morse–Smale for every pseudo-gradient.** For distinct
-weights, every pseudo-gradient adapted to the moment function on the real projective plane
-satisfies the Morse–Smale condition: its saddle is its only critical point of index neither `0`
-nor `2`. -/
-theorem isMorseSmale_projectiveMomentFunction_real (hw : Injective w)
-    (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X) : hX.IsMorseSmale := by
-  refine IsMorseSmale.of_subsingleton (isMorse_projectiveMomentFunction hw)
-    ((subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 1).anti ?_)
-  rintro x ⟨hx, hx0, hx2⟩
-  have hle : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x ≤ 2 :=
-    manifoldMorseIndex_le_finrank.trans_eq (Module.finrank_fin_fun ℝ)
-  rw [Module.finrank_fin_fun] at hx2
-  exact ⟨hx, by omega⟩
 
 /-- **The moment function of `ℝℙ²` composed with a diffeomorphism is Morse–Smale for every
 pseudo-gradient.** For distinct weights and a diffeomorphism `σ` of `ℝℙ²`, the function `f ∘ σ` has
@@ -244,6 +186,14 @@ theorem isMorseSmale_projectiveMomentFunction_comp_real (hw : Injective w)
       manifoldMorseIndex_le_finrank.trans_eq (Module.finrank_fin_fun ℝ)
     exact ⟨hl ▸ mfderiv_projectiveMomentFunction_mk_single_eq_zero l, by omega⟩
   exact fun x hx y hy ↦ σ.injective (hsub (h1 x hx) (h1 y hy))
+
+/-- **The moment function on `ℝℙ²` is Morse–Smale for every pseudo-gradient.** For distinct
+weights, every pseudo-gradient adapted to the moment function on the real projective plane
+satisfies the Morse–Smale condition: its saddle is its only critical point of index neither `0`
+nor `2`. -/
+theorem isMorseSmale_projectiveMomentFunction_real (hw : Injective w)
+    (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X) : hX.IsMorseSmale :=
+  isMorseSmale_projectiveMomentFunction_comp_real hw (Diffeomorph.refl _ _ _) hX
 
 /-- **Two trajectories between consecutive indices on `ℝℙ²`.** For distinct weights and every
 pseudo-gradient adapted to the moment function on the real projective plane, there are exactly two
@@ -366,6 +316,51 @@ theorem nonempty_linearEquiv_homology_zero_signedMorseComplex_projectiveMomentFu
       (hX.isMorseSmale_projectiveMomentFunction_real hw)
       (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0)) p hp
 
+/-! ### Invariant coordinate lines -/
+
+section Reflection
+
+open Filter Projectivization
+
+variable {g : ℙ ℝ (Fin 3 → ℝ) → ℝ} {Y : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
+
+/-- **Trajectories through an invariant coordinate line converge on it.** Let `Y` be a
+pseudo-gradient on `ℝℙ²` which commutes with the reflection negating the `i`-th homogeneous
+coordinate and which rests at `[eᵢ]`. If a point `z` of the line `v i = 0` lies on the stable
+manifold of `m`, then `m` lies on that line too: the flow preserves the fixed points of the
+reflection other than its rest point `[eᵢ]`, which form this closed line. -/
+theorem notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet (hY : IsAdaptedPseudoGradient g Y)
+    {i : Fin 3}
+    (hi : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) g
+      (Projectivization.mk ℝ (Pi.single i 1 : Fin 3 → ℝ) (by simp)) = 0)
+    (hYi : ∀ x, mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ)
+      ((Pi.mulSingle i (-1) : Fin 3 → ℤˣ) • ·) x (Y x) = Y ((Pi.mulSingle i (-1) : Fin 3 → ℤˣ) • x))
+    {z m : ℙ ℝ (Fin 3 → ℝ)} (hz : z ∉ affineOpen i) (hzm : z ∈ hY.flow.stableSet m) :
+    m ∉ affineOpen i := by
+  set ρ : ℙ ℝ (Fin 3 → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin 2 → ℝ), 𝓘(ℝ, Fin 2 → ℝ)⟯ ℙ ℝ (Fin 3 → ℝ) :=
+    Diffeomorph.constSmul 𝓘(ℝ, Fin 2 → ℝ) ∞ (Pi.mulSingle i (-1) : Fin 3 → ℤˣ)
+  have hρ (y : ℙ ℝ (Fin 3 → ℝ)) :
+      mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) ρ y (Y y) = Y (ρ y) := by
+    rw [Diffeomorph.coe_constSmul]
+    exact hYi y
+  have hfix : ρ z = z := by
+    rw [Diffeomorph.constSmul_apply]
+    exact mulSingle_neg_one_smul_eq_of_notMem_affineOpen hz
+  -- The flow carries `z` through fixed points of `ρ`, none of which is the rest point `[eᵢ]`.
+  have hout (t : ℝ) : hY.flow t z ∈ (affineOpen i)ᶜ := fun hmem ↦ by
+    have hσt : ρ (hY.flow t z) = hY.flow t z := by
+      rw [← flow_apply_diffeomorph hY hY hρ, hfix]
+    rw [Diffeomorph.constSmul_apply] at hσt
+    have hq := eq_mk_single_of_mulSingle_neg_one_smul_eq hσt hmem
+    have hzi : z = Projectivization.mk ℝ (Pi.single i 1 : Fin 3 → ℝ) (by simp) := by
+      rw [← hY.flow_apply_of_mfderiv_eq_zero hi (-t), ← hq, ← Flow.map_add, neg_add_cancel,
+        Flow.map_zero_apply]
+    exact hz (hzi ▸ (mk_single_mem_affineOpen_iff i i).2 rfl)
+  exact (isOpen_affineOpen i).isClosed_compl.mem_of_tendsto (Flow.mem_stableSet.1 hzm)
+    (Eventually.of_forall hout)
+
+end Reflection
+
 /-! ### The integral boundary of the maximum -/
 
 section Maximum
@@ -404,23 +399,16 @@ private theorem reflection_ne_of_mem_morseTrajectorySlice {p : ℙ ℝ (Fin 3 �
   intro hfix
   obtain ⟨-, hys, hyv⟩ := hX.mem_morseTrajectorySlice.1 hy
   have hlt := hX.value_lt_of_mem_morseTrajectorySlice hpb hy
-  have hq0 := mem_criticalPoints_iff_mfderiv_eq_zero.1
-    (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w b)
-  -- The flow commutes with the reflection, so it carries `y` through fixed points of it, none of
-  -- which is the rest point `[e_b]`, below the level of `y`.
-  have hout (t : ℝ) : hX.flow t y ∈ (Projectivization.affineOpen b)ᶜ := fun hmem ↦ by
-    have hσt : reflection b (hX.flow t y) = hX.flow t y := by
-      rw [← flow_apply_diffeomorph hX hX (mfderiv_reflection hXε b), hfix]
-    rw [Diffeomorph.constSmul_apply] at hσt
-    have hq := eq_mk_single_of_mulSingle_neg_one_smul_eq hσt hmem
-    have hyq : y = Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp) := by
-      rw [← hX.flow_apply_of_mfderiv_eq_zero hq0 (-t), ← hq, ← Flow.map_add, neg_add_cancel,
-        Flow.map_zero_apply]
-    rw [hyq] at hyv
+  rw [Diffeomorph.constSmul_apply] at hfix
+  -- The fixed point `y` of the reflection lies above `[e_b]`, so it is off the affine open at `b`,
+  -- and its trajectory stays on the closed line `v b = 0`, which does not contain `[e_b]`.
+  have hyb : y ∉ Projectivization.affineOpen b := fun hmem ↦ by
+    rw [eq_mk_single_of_mulSingle_neg_one_smul_eq hfix hmem] at hyv
     linarith
-  -- So the limit `[e_b]` of the flow lies in the closed complement of the affine open at `b`.
-  exact (Projectivization.isOpen_affineOpen b).isClosed_compl.mem_of_tendsto
-    (Flow.mem_stableSet.1 hys) (Filter.Eventually.of_forall hout) (by simp)
+  exact notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet hX
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1
+      (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w b))
+    (hXε _) hyb hys ((Projectivization.mk_single_mem_affineOpen_iff b b).2 rfl)
 
 /-- In the affine chart at `a`, the reflection negating another coordinate `b` changes the sign of
 exactly one affine coordinate, so as a linear map of `ℝ²` it has negative determinant. -/
