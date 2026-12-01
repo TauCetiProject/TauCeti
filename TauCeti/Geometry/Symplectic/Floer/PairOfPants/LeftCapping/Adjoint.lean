@@ -175,7 +175,7 @@ private theorem exists_forall_setIntegral_covectorPullback_le_capped_one (ω : S
     (le_max_right R 0).trans_lt (hηR hz).2
   have hηS : tsupport η ⊆
       {z | z ∈ thricePuncturedSphereReal ∧ R < (positiveEndCoord one z).1} := fun z hz ↦
-    ⟨mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord_one (hηU hz) (hpos z hz),
+    ⟨mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord (hpos z hz),
       (le_max_left R 0).trans_lt (hηR hz).2⟩
   have hint :=
     integrable_mul_norm_floerLinearizationAdjoint_sq_cappedExchangePerturbation (c := c) ω hH hHs
@@ -185,7 +185,7 @@ private theorem exists_forall_setIntegral_covectorPullback_le_capped_one (ω : S
       ‖Complex.equivRealProdCLM.symm z - one.endCenter‖ ^ 2 ≤
         5 * (cappedCylindricalWeight z)⁻¹ := by
     rw [endCenter_one]
-    exact norm_sub_one_sq_le_inv_cappedCylindricalWeight (hηU hz) (hpos z hz)
+    exact norm_sub_one_sq_le_inv_cappedCylindricalWeight (hpos z hz)
   calc _ ≤ ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (positiveEndChart one)
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ :=
         setIntegral_mono_set

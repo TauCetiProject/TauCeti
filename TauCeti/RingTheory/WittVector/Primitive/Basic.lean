@@ -61,7 +61,8 @@ to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
   `WittVector.not_isDistinguished_of_mem_span_p_sq`, `WittVector.not_isDistinguished_teichmuller`:
   over a nonzero ring no element of `(p ^ 2)` and no Teichmüller representative is.
 * `WittVector.IsPrimitive.map`, `WittVector.IsPrimitive.frobenius`: functoriality and Frobenius;
-  `WittVector.isDistinguished_frobenius_iff`: Frobenius preserves and reflects distinguishedness.
+  `WittVector.isDistinguished_frobenius_iff`, `WittVector.isDistinguished_frobeniusEquiv_pow_iff`:
+  Frobenius and its iterates preserve and reflect distinguishedness.
 * `WittVector.isPrimitive_p_add_teichmuller_mul`,
   `WittVector.isPrimitive_p_add_teichmuller_mul_of_isAdic`,
   `WittVector.isDistinguished_p_add_teichmuller_mul_of_isAdicComplete`: `p + [ϖ] α` is primitive
@@ -188,6 +189,15 @@ theorem isDistinguished_frobenius_iff {ξ : 𝕎 S} :
     (frobenius ξ).IsDistinguished ↔ ξ.IsDistinguished := by
   rw [isDistinguished_iff, isDistinguished_iff, coeff_frobenius_charP,
     isUnit_pow_iff hp.out.ne_zero]
+
+/-- Over a perfect ring of characteristic `p`, every power of `WittVector.frobeniusEquiv` preserves
+and reflects distinguishedness. -/
+theorem isDistinguished_frobeniusEquiv_pow_iff [PerfectRing S p] (n : ℕ) {ξ : 𝕎 S} :
+    ((frobeniusEquiv p S ^ n) ξ).IsDistinguished ↔ ξ.IsDistinguished := by
+  induction n with
+  | zero => rw [pow_zero, RingAut.one_apply]
+  | succ n ih =>
+    rw [pow_succ', RingAut.mul_apply, frobeniusEquiv_apply, isDistinguished_frobenius_iff, ih]
 
 /-- In characteristic `p`, the Witt vector Frobenius carries primitive elements to primitive
 elements: it raises every Witt coordinate to the `p`-th power. -/

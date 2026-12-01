@@ -46,6 +46,9 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.ker_fontaineTheta_eq_span_E`: `E` generates the kernel of `θ`, and
   `TauCeti.Perfectoid.Chart.associated_E_cyclotomicXi`: for an integral perfectoid ring, `E` is a
   unit multiple of `ξ`.
+* `TauCeti.Perfectoid.Chart.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_E`,
+  `TauCeti.Perfectoid.Chart.frobeniusEquiv_pow_E_dvd_iff`: `φⁿ(E)` generates `ker θ_n`, so
+  `φⁿ(E) ∣ a ↔ θ_n(a) = 0`.
 * `TauCeti.Perfectoid.Chart.untilt_pow_mul_fontaineTheta_unitSeries`: `θ(z) ^ e θ(A(z)) = -p`.
 * `TauCeti.Perfectoid.Chart.e_ne_zero`, `TauCeti.Perfectoid.Chart.not_isUnit_z`: `e ≠ 0` and `z`
   is not a unit.
@@ -184,6 +187,20 @@ theorem E_mem_S : c.E ∈ c.S :=
 /-- **`E` generates the kernel of Fontaine's map.** -/
 theorem ker_fontaineTheta_eq_span_E : RingHom.ker (fontaineTheta A p) = Ideal.span {c.E} := by
   rw [c.ker_fontaineTheta, E_def, z_def]
+
+/-- For a chart `c`, `φⁿ(c.E)` generates the kernel of the `n`-fold shifted Fontaine map `θ_n`. -/
+theorem ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_E (n : ℕ) :
+    RingHom.ker (TauCeti.WittVector.fontaineThetaShifted A p n) =
+      Ideal.span {(frobeniusEquiv p (PreTilt A p) ^ n) c.E} :=
+  TauCeti.WittVector.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow
+    c.ker_fontaineTheta_eq_span_E n
+
+/-- For a chart `c`, `φⁿ(c.E)` divides `a` in `W(A♭)` if and only if `θ_n(a) = 0`. -/
+theorem frobeniusEquiv_pow_E_dvd_iff (n : ℕ) {a : WittVector p (PreTilt A p)} :
+    (frobeniusEquiv p (PreTilt A p) ^ n) c.E ∣ a ↔
+      TauCeti.WittVector.fontaineThetaShifted A p n a = 0 :=
+  TauCeti.WittVector.frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero
+    c.ker_fontaineTheta_eq_span_E n
 
 /-- Fontaine's map kills `E`. -/
 @[simp]

@@ -32,7 +32,7 @@ generates it (by
 
 * `ker θ = (ξ)`,
 * `ker θ' = (ξ')`, where `θ' = θ ∘ φ⁻¹` is the Frobenius-shifted Fontaine map
-  (`TauCeti.WittVector.fontaineThetaTilde`),
+  (`TauCeti.WittVector.fontaineThetaShifted A p 1`),
 * an element of `W(A♭)` generates `ker θ` if and only if it is associated to `ξ`, and
 * when `A` is a domain, `ξ` is a prime element of `W(A♭)`.
 
@@ -49,15 +49,15 @@ The shifted map sends `μ` to `ζ - 1` rather than to `0`, and `ξ'` to `0` rath
   `TauCeti.WittVector.fontaineTheta_iterate_frobeniusEquiv_cyclotomicMu_eq_zero`,
   `TauCeti.WittVector.fontaineTheta_iterate_frobeniusEquiv_succ_cyclotomicXi`: values of `θ` and
   `θ ∘ φʲ` on the cyclotomic period elements.
-* `TauCeti.WittVector.fontaineThetaTilde_cyclotomicMu`,
-  `TauCeti.WittVector.fontaineThetaTilde_cyclotomicXiTilde`,
-  `TauCeti.WittVector.fontaineThetaTilde_cyclotomicXiTilde_eq_zero`: values of `θ'` on `μ` and
-  `ξ'`.
+* `TauCeti.WittVector.fontaineThetaShifted_one_cyclotomicMu`,
+  `TauCeti.WittVector.fontaineThetaShifted_one_cyclotomicXiTilde`,
+  `TauCeti.WittVector.fontaineThetaShifted_one_cyclotomicXiTilde_eq_zero`: values of `θ_1` on `μ`
+  and `ξ'`.
 * `TauCeti.WittVector.isDistinguished_cyclotomicXi_of_untilt_eq_one`: `ξ` is distinguished.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineTheta_eq_span_cyclotomicXi`,
   `TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineTheta_eq_span_iff_associated_cyclotomicXi`,
-  `TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineThetaTilde_eq_span_cyclotomicXiTilde`,
-  `TauCeti.Perfectoid.IsIntegralPerfectoid.prime_cyclotomicXi`: `ker θ = (ξ)`, `ker θ' = (ξ')`,
+  `TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineThetaShifted_one_eq_span_cyclotomicXiTilde`,
+  `TauCeti.Perfectoid.IsIntegralPerfectoid.prime_cyclotomicXi`: `ker θ = (ξ)`, `ker θ_1 = (ξ')`,
   the associated-generator criterion, and primality of `ξ` (for domains) for any integral
   perfectoid ring.
 
@@ -133,18 +133,18 @@ theorem fontaineTheta_cyclotomicXiTilde (ε : A♭) :
 /-- The Frobenius-shifted Fontaine map sends `μ = [ε] - 1` to `ζ - 1`, where
 `ζ = (ε ^ (1 / p))♯`. -/
 @[simp]
-theorem fontaineThetaTilde_cyclotomicMu (ε : A♭) :
-    fontaineThetaTilde A p (cyclotomicMu p ε) =
+theorem fontaineThetaShifted_one_cyclotomicMu (ε : A♭) :
+    fontaineThetaShifted A p 1 (cyclotomicMu p ε) =
       ((_root_.frobeniusEquiv A♭ p).symm ε).untilt - 1 := by
   simp [cyclotomicMu_def]
 
 /-- The Frobenius-shifted Fontaine map sends `ξ' = φ(ξ)` to `∑_{j < p} ζ ^ j`, where
 `ζ = (ε ^ (1 / p))♯`. -/
 @[simp]
-theorem fontaineThetaTilde_cyclotomicXiTilde (ε : A♭) :
-    fontaineThetaTilde A p (cyclotomicXiTilde p ε) =
+theorem fontaineThetaShifted_one_cyclotomicXiTilde (ε : A♭) :
+    fontaineThetaShifted A p 1 (cyclotomicXiTilde p ε) =
       ∑ j ∈ Finset.range p, ((_root_.frobeniusEquiv A♭ p).symm ε).untilt ^ j := by
-  rw [← frobenius_cyclotomicXi, fontaineThetaTilde_frobenius, fontaineTheta_cyclotomicXi]
+  rw [← frobenius_cyclotomicXi, fontaineThetaShifted_one_frobenius, fontaineTheta_cyclotomicXi]
 
 /-- If `ε♯ = 1`, then Fontaine's map kills `μ = [ε] - 1`. -/
 @[simp high]
@@ -170,18 +170,19 @@ theorem fontaineTheta_cyclotomicXiTilde_eq_natCast {ε : A♭} (hε : ε.untilt 
 /-- Over a domain, if `(ε ^ (1 / p))♯` is a primitive `p`-th root of unity, then the
 Frobenius-shifted Fontaine map kills `ξ'`. -/
 @[simp high]
-theorem fontaineThetaTilde_cyclotomicXiTilde_eq_zero [IsDomain A] {ε : A♭}
+theorem fontaineThetaShifted_one_cyclotomicXiTilde_eq_zero [IsDomain A] {ε : A♭}
     (hε : IsPrimitiveRoot
       (PreTilt.untilt ((_root_.frobeniusEquiv A♭ p).symm ε)) p) :
-    fontaineThetaTilde A p (cyclotomicXiTilde p ε) = 0 := by
-  rw [← frobenius_cyclotomicXi, fontaineThetaTilde_frobenius, fontaineTheta_cyclotomicXi_eq_zero hε]
+    fontaineThetaShifted A p 1 (cyclotomicXiTilde p ε) = 0 := by
+  rw [← frobenius_cyclotomicXi, fontaineThetaShifted_one_frobenius,
+    fontaineTheta_cyclotomicXi_eq_zero hε]
 
 /-- If the sharp `ζ` of `ε ^ (1 / p)` is not `1`, then Fontaine's map does not kill
 `φ⁻¹(μ) = [ε ^ (1 / p)] - 1`. -/
 theorem fontaineTheta_frobeniusEquiv_symm_cyclotomicMu_ne_zero {ε : A♭}
     (hε : ((_root_.frobeniusEquiv A♭ p).symm ε).untilt ≠ 1) :
     fontaineTheta A p ((frobeniusEquiv p A♭).symm (cyclotomicMu p ε)) ≠ 0 := by
-  rw [← fontaineThetaTilde_apply, fontaineThetaTilde_cyclotomicMu, sub_ne_zero]
+  rw [← fontaineThetaShifted_one_apply, fontaineThetaShifted_one_cyclotomicMu, sub_ne_zero]
   exact hε
 
 /-- If `ε♯ = 1`, then Fontaine's map kills every Frobenius iterate `φʲ(μ)`. -/
@@ -253,15 +254,16 @@ theorem ker_fontaineTheta_eq_span_iff_associated_cyclotomicXi {ε : PreTilt A p}
     exact ⟨⟨b, a, hba, mul_comm a b ▸ hba⟩, by rw [mul_comm, hb]⟩
   · rw [hker, ← hu, span_singleton_mul_right_unit u.isUnit]
 
-/-- **The cyclotomic generator of the kernel of `θ'`.** Under the hypotheses of
+/-- **The cyclotomic generator of the kernel of `θ_1`.** Under the hypotheses of
 `ker_fontaineTheta_eq_span_cyclotomicXi`, the kernel of the Frobenius-shifted Fontaine map
-`θ' = θ ∘ φ⁻¹ : W(A♭) → A` is generated by `ξ' = φ(ξ) = ∑_{j < p} [ε] ^ j`. -/
-theorem ker_fontaineThetaTilde_eq_span_cyclotomicXiTilde {ε : PreTilt A p}
+`θ_1 = θ ∘ φ⁻¹ : W(A♭) → A` is generated by `ξ' = φ(ξ) = ∑_{j < p} [ε] ^ j`. -/
+theorem ker_fontaineThetaShifted_one_eq_span_cyclotomicXiTilde {ε : PreTilt A p}
     (hε : ∑ j ∈ Finset.range p,
       ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε).untilt ^ j = 0) :
-    RingHom.ker (fontaineThetaTilde A p) = span {cyclotomicXiTilde p ε} := by
+    RingHom.ker (fontaineThetaShifted A p 1) = span {cyclotomicXiTilde p ε} := by
   rw [← frobenius_cyclotomicXi]
-  exact ker_fontaineThetaTilde_eq_span_frobenius (ker_fontaineTheta_eq_span_cyclotomicXi hε)
+  exact ker_fontaineThetaShifted_one_eq_span_frobenius
+    (ker_fontaineTheta_eq_span_cyclotomicXi hε)
 
 /-- **`ξ` is a prime element of `W(A♭)`** whenever `A` is an integral perfectoid domain and
 `∑_{j < p} ζ ^ j = 0`: `ξ ≠ 0` and `(ξ) = ker θ` is a prime ideal. -/
