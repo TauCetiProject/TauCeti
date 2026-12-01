@@ -136,6 +136,14 @@ theorem mem_indefiniteUnitaryLieAlgebra_iff' {X : Matrix (p ⊕ q) (p ⊕ q) ℂ
           rw [Matrix.mul_assoc, indefiniteDiagonal_mul_indefiniteDiagonal_mul]
       _ = -(indefiniteDiagonal p q ℂ * X) := by rw [h, Matrix.mul_neg]
 
+/-- Membership in `𝔲(p, q)`, entrywise: `conj X_(b, a) J_b = -(J_a X_(a, b))`. -/
+theorem mem_indefiniteUnitaryLieAlgebra_iff_forall {X : Matrix (p ⊕ q) (p ⊕ q) ℂ} :
+    X ∈ indefiniteUnitaryLieAlgebra p q ↔
+      ∀ a b, star (X b a) * indefiniteDiagonal p q ℂ b b =
+        -(indefiniteDiagonal p q ℂ a a * X a b) := by
+  rw [mem_indefiniteUnitaryLieAlgebra_iff, ← Matrix.ext_iff]
+  simp [indefiniteDiagonal, Matrix.mul_diagonal, Matrix.diagonal_mul]
+
 /-- `𝔲(p, q)` is closed under conjugate transpose. -/
 theorem conjTranspose_mem_indefiniteUnitaryLieAlgebra {X : Matrix (p ⊕ q) (p ⊕ q) ℂ}
     (hX : X ∈ indefiniteUnitaryLieAlgebra p q) : Xᴴ ∈ indefiniteUnitaryLieAlgebra p q := by

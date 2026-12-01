@@ -53,6 +53,9 @@ locus of such maps inside `E →L[𝕜] F`, not of any one of them.
 * `ContinuousLinearMap.surjective_coprod_toSpanSingleton_iff`: a continuous linear map extended
   by the line through a vector is surjective exactly when its range and the vector span the
   target.
+* `ContinuousLinearMap.range_comp_sub_smulRight_sup_span_eq_top`: for a surjective `L`, the range
+  of `L ∘ (1 - ℓ.smulRight u)` (the restriction of `L` to `ker ℓ` when `ℓ u = 1`) together with
+  `L u` spans the target.
 -/
 
 public section
@@ -243,5 +246,18 @@ theorem surjective_coprod_toSpanSingleton_iff {V : Type*} [NormedAddCommGroup V]
       LinearMap.range (L : V →ₗ[𝕜] F) ⊔ (𝕜 ∙ v) = ⊤ := by
   rw [← coe_coe, ← LinearMap.range_eq_top, range_coprod, toLinearMap_toSpanSingleton,
     LinearMap.range_toSpanSingleton]
+
+/-- If `L` is onto, then the range of `L ∘ (1 - ℓ.smulRight u)`, the restriction of `L` to the
+hyperplane `ker ℓ` when `ℓ u = 1`, together with `L u` spans the codomain: every `η` is
+`(η - ℓ η • u) + ℓ η • u`. The codomain need not be normed. -/
+theorem range_comp_sub_smulRight_sup_span_eq_top {G : Type*} [AddCommGroup G] [Module 𝕜 G]
+    [TopologicalSpace G] (L : E →L[𝕜] G) (hL : Function.Surjective L) (ℓ : StrongDual 𝕜 E)
+    (u : E) :
+    LinearMap.range ((L.comp (1 - ℓ.smulRight u) : E →L[𝕜] G) : E →ₗ[𝕜] G) ⊔ (𝕜 ∙ L u) = ⊤ := by
+  refine eq_top_iff.2 fun ξ _ ↦ ?_
+  obtain ⟨η, rfl⟩ := hL ξ
+  refine Submodule.mem_sup.2 ⟨_, ⟨η, rfl⟩, ℓ η • L u,
+    Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
+  simp [map_sub]
 
 end ContinuousLinearMap
