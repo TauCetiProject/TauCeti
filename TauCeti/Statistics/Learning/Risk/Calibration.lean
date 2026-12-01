@@ -42,10 +42,11 @@ file `CKSD/Learning/Generalization/Classification.lean` of the lean-CKSD reposit
 * `TauCeti.isMinOn_condSurrogateRisk_half`: for a convex loss, `0` minimizes the conditional
   surrogate risk at `η = 1/2`.
 * `TauCeti.pos_of_isMinOn_condSurrogateRisk`, `TauCeti.neg_of_isMinOn_condSurrogateRisk`: for
-  `η ≠ 1/2`, the minimizers have the sign of `η - 1/2`.
+  a convex `Φ` with `Φ'(0) > 0` and `η ∈ [0, 1]`, `η ≠ 1/2`, the minimizers have the sign of
+  `η - 1/2`.
 * `TauCeti.sign_of_isMinOn_condSurrogateRisk`: the attained-minimizer sign guarantee for convex
-  surrogates: for `η ≠ 1/2` every minimizer has the sign of `η - 1/2`, and at the tie
-  `η = 1/2` the score `0` is a minimizer.
+  surrogates: for a convex `Φ` with `Φ'(0) > 0` and `η ∈ [0, 1]`, `η ≠ 1/2`, every minimizer has
+  the sign of `η - 1/2`, and at the tie `η = 1/2` the score `0` is a minimizer.
 
 ## References
 
@@ -89,6 +90,7 @@ theorem condSurrogateRisk_one (Φ : ℝ → ℝ) (u : ℝ) : condSurrogateRisk �
 
 /-- Negating the score is the same as exchanging the labels: the conditional surrogate risk of
 `-u` under `η` is that of `u` under `1 - η`. -/
+@[simp]
 theorem condSurrogateRisk_neg (Φ : ℝ → ℝ) (η u : ℝ) :
     condSurrogateRisk Φ η (-u) = condSurrogateRisk Φ (1 - η) u := by
   simp only [condSurrogateRisk_def, neg_neg, sub_sub_cancel]
@@ -98,8 +100,10 @@ theorem condSurrogateRisk_neg (Φ : ℝ → ℝ) (η u : ℝ) :
 `-u` and at `u`. -/
 theorem hasDerivAt_condSurrogateRisk {d₁ d₂ : ℝ} (h₁ : HasDerivAt Φ d₁ (-u))
     (h₂ : HasDerivAt Φ d₂ u) :
-    HasDerivAt (condSurrogateRisk Φ η) ((1 - η) * d₂ - η * d₁) u :=
-  (((HasDerivAt.comp u h₁ (hasDerivAt_neg u)).const_mul η).add
+    HasDerivAt (condSurrogateRisk Φ η) ((1 - η) * d₂ - η * d₁) u := by
+  rw [show condSurrogateRisk Φ η = fun v ↦ η * Φ (-v) + (1 - η) * Φ v from
+    funext (condSurrogateRisk_def Φ η)]
+  exact (((HasDerivAt.comp u h₁ (hasDerivAt_neg u)).const_mul η).add
     (h₂.const_mul (1 - η))).congr_deriv (by ring)
 
 /-- The derivative of the conditional surrogate risk at the score `0` is `(1 - 2η) Φ'(0)`. -/
@@ -113,12 +117,11 @@ open TauCeti in
 /-- For `η ∈ [0, 1]`, the conditional surrogate risk of a convex loss is convex in the score. -/
 theorem ConvexOn.condSurrogateRisk {Φ : ℝ → ℝ} {η : ℝ} (hΦ : ConvexOn ℝ univ Φ) (hη₀ : 0 ≤ η)
     (hη₁ : η ≤ 1) : ConvexOn ℝ univ (condSurrogateRisk Φ η) := by
-  refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
-  have hneg := hΦ.2 (mem_univ (-x)) (mem_univ (-y)) ha hb hab
-  have hpos := hΦ.2 (mem_univ x) (mem_univ y) ha hb hab
-  simp only [smul_eq_mul, condSurrogateRisk_def] at hneg hpos ⊢
-  rw [show -(a * x + b * y) = a * -x + b * -y by ring]
-  linear_combination η * hneg + (1 - η) * hpos
+  have h := ((hΦ.comp_linearMap (-LinearMap.id)).smul hη₀).add (hΦ.smul (sub_nonneg.2 hη₁))
+  rw [preimage_univ] at h
+  convert h using 1
+  ext u
+  simp [condSurrogateRisk_def]
 
 namespace TauCeti
 
@@ -129,14 +132,14 @@ are equally likely. -/
 theorem isMinOn_condSurrogateRisk_half (hΦ : ConvexOn ℝ univ Φ) :
     IsMinOn (condSurrogateRisk Φ (1 / 2)) univ 0 := by
   refine isMinOn_iff.2 fun v _ ↦ ?_
-  have h := hΦ.2 (mem_univ (-v)) (mem_univ v) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-  have hv : (1 / 2 : ℝ) • -v + (1 / 2 : ℝ) • v = 0 := by simp only [smul_eq_mul]; ring
-  rw [hv, smul_eq_mul, smul_eq_mul] at h
+  -- Jensen's inequality for the two points `-v` and `v` with weights `1/2`.
+  have h := hΦ.map_sum_le (t := Finset.univ) (w := fun _ : Fin 2 ↦ (1 / 2 : ℝ)) (p := ![-v, v])
+    (fun _ _ ↦ by norm_num) (by norm_num) fun _ _ ↦ mem_univ _
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul] at h
   rw [condSurrogateRisk_apply_zero, condSurrogateRisk_def]
-  linarith
+  convert h using 2 <;> ring
 
-/-- **Classification calibration, positive case.** For a convex loss `Φ` with `Φ'(0) > 0` and
+/-- **Attained-minimizer sign guarantee, positive case.** For a convex loss `Φ` with `Φ'(0) > 0` and
 `1/2 < η ≤ 1`, every minimizer of the conditional surrogate risk is positive. -/
 theorem pos_of_isMinOn_condSurrogateRisk (hΦ : ConvexOn ℝ univ Φ) (hd : 0 < deriv Φ 0)
     (hη₁ : η ≤ 1) (hη : 1 / 2 < η) (hu : IsMinOn (condSurrogateRisk Φ η) univ u) : 0 < u := by
@@ -153,7 +156,7 @@ theorem pos_of_isMinOn_condSurrogateRisk (hΦ : ConvexOn ℝ univ Φ) (hd : 0 < 
     · exact ((hu.isLocalMin Filter.univ_mem).hasDerivAt_eq_zero hD).ge
   nlinarith
 
-/-- **Classification calibration, negative case.** For a convex loss `Φ` with `Φ'(0) > 0` and
+/-- **Attained-minimizer sign guarantee, negative case.** For a convex loss `Φ` with `Φ'(0) > 0` and
 `0 ≤ η < 1/2`, every minimizer of the conditional surrogate risk is negative. -/
 theorem neg_of_isMinOn_condSurrogateRisk (hΦ : ConvexOn ℝ univ Φ) (hd : 0 < deriv Φ 0)
     (hη₀ : 0 ≤ η) (hη : η < 1 / 2) (hu : IsMinOn (condSurrogateRisk Φ η) univ u) : u < 0 := by
