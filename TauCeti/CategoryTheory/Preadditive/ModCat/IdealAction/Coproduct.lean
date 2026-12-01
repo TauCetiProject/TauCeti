@@ -65,6 +65,7 @@ private theorem mono_sigmaMap_smul_ι :
   have hp (i : ι) : p ≫ Sigma.π F i = Sigma.π A i ≫ a i := by
     apply Sigma.hom_ext
     intro j
+    -- Fold the source family so `Sigma.ι_map_assoc` matches the map between the coproducts.
     change Sigma.ι A j ≫ p ≫ Sigma.π F i = Sigma.ι A j ≫ Sigma.π A i ≫ a i
     simp only [p, Sigma.ι_map_assoc]
     by_cases h : j = i
@@ -77,14 +78,9 @@ private theorem mono_sigmaMap_smul_ι :
     rw [← cancel_mono (a i), Category.assoc, ← hp, ← Category.assoc, hg, zero_comp, zero_comp]
   apply ObjectProperty.hom_ext
   ext X x
-  have hzero : g.hom.app X x = 0 := by
-    refine eq_zero_of_sigma_π_app_eq_zero A X _ fun i ↦ ?_
-    simpa only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-      ConcreteCategory.comp_apply, ObjectProperty.zero_hom, NatTrans.app_zero,
-      AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply] using
-      congrArg (fun q : G ⟶ A i ↦ q.hom.app X x) (hπ i)
-  simpa only [ObjectProperty.zero_hom, NatTrans.app_zero, AddCommGrpCat.hom_zero,
-    AddMonoidHom.zero_apply] using hzero
+  suffices hzero : g.hom.app X x = 0 by simpa using hzero
+  refine eq_zero_of_sigma_π_app_eq_zero A X _ fun i ↦ ?_
+  simpa using congrArg (fun q : G ⟶ A i ↦ q.hom.app X x) (hπ i)
 
 private noncomputable def sigmaSmulMap : (∐ fun i ↦ (I.smul (F i)).toModCat) ⟶
     (I.smul (∐ F)).toModCat :=
