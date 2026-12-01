@@ -78,8 +78,9 @@ private theorem tensorPow_mem_zero (n : ℕ) (x : (tensorPow X n).carrier) :
   induction n with
   | zero => exact (mem_tensorUnit_grading_iff hS 0 x).2 (by simp)
   | succ n ih =>
-    -- The successor tensor power is the balanced tensor of the generator with the previous power.
-    change x ∈ (DGBimoduleCat.tensorObj X (tensorPow X n)).grading 0
+    revert x
+    rw [tensorPow_succ, DGBimoduleCat.tensorObj_eq]
+    intro x
     induction x using BalancedTensorProduct.induction_on with
     | ht v w =>
       exact tmul_mem_tensorObj_grading (M := X) (N := tensorPow X n)
