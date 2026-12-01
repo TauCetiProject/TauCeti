@@ -502,6 +502,18 @@ theorem tensorFlipObjCompEvaluationIso_hom_app (N : Bimod.{w} C E) (d : D) (e : 
     (tensorFlipObjCompEvaluationIso N d e).hom.app M = eqToHom (tensor_eval M N d e) :=
   (rfl)
 
+@[simp]
+theorem tensorObjCompEvaluationIso_inv_app (M : Bimod.{w} D C) (d : D) (e : E)
+    (N : Bimod.{w} C E) :
+    (tensorObjCompEvaluationIso M d e).inv.app N = eqToHom (tensor_eval M N d e).symm :=
+  (rfl)
+
+@[simp]
+theorem tensorFlipObjCompEvaluationIso_inv_app (N : Bimod.{w} C E) (d : D) (e : E)
+    (M : Bimod.{w} D C) :
+    (tensorFlipObjCompEvaluationIso N d e).inv.app M = eqToHom (tensor_eval M N d e).symm :=
+  (rfl)
+
 instance (M : Bimod.{w} D C) :
     PreservesColimitsOfSize.{w, w} (tensor.obj M : Bimod.{w} C E ⥤ Bimod.{w} D E) :=
   ModCat.preservesColimitsOfSize_of_evaluation _ fun ⟨d, ⟨e⟩⟩ ↦
