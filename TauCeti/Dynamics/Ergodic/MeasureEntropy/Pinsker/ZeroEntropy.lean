@@ -8,16 +8,17 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Pinsker
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
 import TauCeti.Dynamics.Entropy.Equicontinuous
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
-# Zero-entropy systems and isometries
+# Measure entropy of equicontinuous systems
 
-A probability-preserving system of measure entropy zero is its own Pinsker factor: its Pinsker
-σ-algebra is the whole σ-algebra (`TauCeti.pinsker_eq_of_measureEntropy_eq_zero`). By Goodwyn's
-inequality and the vanishing of the topological entropy of isometries, an isometry of a compact
-metric space has measure entropy zero for every invariant weakly regular Borel probability
-(`Isometry.measureEntropy_eq_zero`). Irrational rotations of the circle are thus ergodic systems
-whose Pinsker σ-algebra is everything.
+A map of a compact uniform space whose iterates are uniformly equicontinuous has
+topological entropy zero, so by Goodwyn's inequality it has measure entropy zero for every
+invariant weakly regular Borel probability
+(`TauCeti.measureEntropy_eq_zero_of_uniformEquicontinuous`).
+Such a system is therefore its own Pinsker factor. Isometries of compact pseudo-emetric spaces are
+the main instance (`Isometry.measureEntropy_eq_zero`, `Isometry.pinsker_eq`).
 -/
 
 public section
@@ -26,20 +27,27 @@ open MeasureTheory Set Dynamics
 
 namespace TauCeti
 
-variable {X : Type*} [mX : MeasurableSpace X] {μ : Measure X} {T : X → X}
+variable {X : Type*} [UniformSpace X] [CompactSpace X] [MeasurableSpace X]
+  [OpensMeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] [μ.WeaklyRegular]
+  {T : X → X}
 
-/-- A system of measure entropy zero is its own Pinsker factor: its Pinsker σ-algebra is the
-whole σ-algebra. -/
-theorem pinsker_eq_of_measureEntropy_eq_zero (hT : MeasurePreserving T μ μ)
-    (hz : measureEntropy μ T = 0) : pinsker T μ = mX := by
-  refine le_antisymm pinsker_le ?_
-  simpa only [MeasurableSpace.comap_id] using
-    (IsFactorMap.id T μ).comap_le_pinsker_of_measureEntropy_eq_zero hT.quasiMeasurePreserving
-      hT.measurable hz
+/-- A map of a compact uniform space with uniformly equicontinuous iterates has measure entropy
+zero for every invariant weakly regular Borel probability. -/
+theorem measureEntropy_eq_zero_of_uniformEquicontinuous (hT : MeasurePreserving T μ μ)
+    (he : UniformEquicontinuous fun n : ℕ ↦ T^[n]) : measureEntropy μ T = 0 := by
+  have : Nonempty X := nonempty_of_isProbabilityMeasure μ
+  -- Goodwyn's inequality bounds the measure entropy by the topological entropy, which vanishes.
+  have h := measureEntropy_le_coverEntropy hT (by simpa using (he.uniformContinuous 1).continuous)
+  rw [coverEntropy_eq_zero_of_uniformEquicontinuous he isCompact_univ.totallyBounded
+    univ_nonempty] at h
+  rw [← EReal.coe_ennreal_zero, EReal.coe_ennreal_le_coe_ennreal_iff] at h
+  exact nonpos_iff_eq_zero.1 h
 
-/-- The identity is its own Pinsker factor. -/
-theorem pinsker_id : pinsker id μ = mX :=
-  pinsker_eq_of_measureEntropy_eq_zero (.id μ) measureEntropy_id
+/-- The Pinsker σ-algebra of a map of a compact uniform space with uniformly equicontinuous
+iterates and an invariant weakly regular Borel probability is the whole σ-algebra. -/
+theorem pinsker_eq_of_uniformEquicontinuous (hT : MeasurePreserving T μ μ)
+    (he : UniformEquicontinuous fun n : ℕ ↦ T^[n]) : pinsker T μ = ‹MeasurableSpace X› :=
+  pinsker_eq_of_measureEntropy_eq_zero hT (measureEntropy_eq_zero_of_uniformEquicontinuous hT he)
 
 end TauCeti
 
@@ -52,20 +60,16 @@ variable {X : Type*} [PseudoEMetricSpace X] [CompactSpace X] [MeasurableSpace X]
   {T : X → X}
 
 /-- An isometry of a compact pseudo-emetric space has measure entropy zero for every invariant
-weakly regular Borel probability: by Goodwyn's inequality it is at most the topological entropy,
-which vanishes. -/
+weakly regular Borel probability. -/
 theorem measureEntropy_eq_zero (hiso : Isometry T) (hT : MeasurePreserving T μ μ) :
-    measureEntropy μ T = 0 := by
-  have : Nonempty X := nonempty_of_isProbabilityMeasure μ
-  have h := measureEntropy_le_coverEntropy hT hiso.continuous
-  rw [coverEntropy_univ_eq_zero_of_isometry hiso] at h
-  rw [← EReal.coe_ennreal_zero, EReal.coe_ennreal_le_coe_ennreal_iff] at h
-  exact nonpos_iff_eq_zero.1 h
+    measureEntropy μ T = 0 :=
+  measureEntropy_eq_zero_of_uniformEquicontinuous hT
+    hiso.lipschitzWith.uniformEquicontinuous_iterate
 
 /-- The Pinsker σ-algebra of an isometry of a compact pseudo-emetric space with an invariant
 weakly regular Borel probability is the whole σ-algebra. -/
 theorem pinsker_eq (hiso : Isometry T) (hT : MeasurePreserving T μ μ) :
     pinsker T μ = ‹MeasurableSpace X› :=
-  pinsker_eq_of_measureEntropy_eq_zero hT (hiso.measureEntropy_eq_zero hT)
+  pinsker_eq_of_uniformEquicontinuous hT hiso.lipschitzWith.uniformEquicontinuous_iterate
 
 end Isometry
