@@ -27,7 +27,9 @@ integral converge and defines the Lyapunov–Perron operator on bounded continuo
 `BoundedContinuousFunction.applyCLM` applies a bounded continuous family `φ` of continuous linear
 maps pointwise, `(φ, h) ↦ (t ↦ φ t (h t))`, as a continuous bilinear map, and
 `BoundedContinuousFunction.norm_applyCLM_apply_le` bounds the operator norm of `applyCLM φ`
-by `‖φ‖`.
+by `‖φ‖`. `BoundedContinuousFunction.diagCLM` is the diagonal `F ↦ (t ↦ F t t)` of a bounded
+continuous family of bounded continuous functions on the same space, a continuous linear map of
+norm at most one (`BoundedContinuousFunction.norm_diagCLM_apply_le`).
 The derivative of a superposition operator `f ↦ G ∘ f` at `f` is `applyCLM` of the family
 `t ↦ G' (f t)` of derivatives of `G`; see
 `TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction`.
@@ -146,6 +148,29 @@ theorem applyCLM_apply (φ : α →ᵇ (X →L[𝕜] Y)) (h : α →ᵇ X) (t : 
 theorem norm_applyCLM_apply_le (φ : α →ᵇ (X →L[𝕜] Y)) : ‖applyCLM φ‖ ≤ ‖φ‖ :=
   (applyCLM φ).opNorm_le_bound (norm_nonneg φ) fun h ↦ (norm_le (by positivity)).2 fun t ↦
     (φ t).le_of_opNorm_le_of_le (φ.norm_coe_le_norm t) (h.norm_coe_le_norm t)
+
+variable (𝕜) in
+/-- The **diagonal** of a bounded continuous family of bounded continuous functions on the same
+space, `F ↦ (t ↦ F t t)`, as a continuous linear map. -/
+noncomputable def diagCLM : (α →ᵇ (α →ᵇ Y)) →L[𝕜] α →ᵇ Y :=
+  LinearMap.mkContinuous
+    { toFun F := ofNormedAddCommGroup (fun t ↦ F t t) (F.continuous.eval continuous_id) ‖F‖
+        fun t ↦ ((F t).norm_coe_le_norm t).trans (F.norm_coe_le_norm t)
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp }
+    1 fun F ↦ by
+      rw [one_mul]
+      exact norm_ofNormedAddCommGroup_le _ (norm_nonneg F)
+        fun t ↦ ((F t).norm_coe_le_norm t).trans (F.norm_coe_le_norm t)
+
+@[simp]
+theorem diagCLM_apply (F : α →ᵇ (α →ᵇ Y)) (t : α) : diagCLM 𝕜 F t = F t t := by
+  simp [diagCLM]
+
+/-- The diagonal of `F` has sup norm at most that of `F`. -/
+theorem norm_diagCLM_apply_le (F : α →ᵇ (α →ᵇ Y)) : ‖diagCLM 𝕜 F‖ ≤ ‖F‖ :=
+  (norm_le (norm_nonneg F)).2 fun t ↦ by
+    simpa using ((F t).norm_coe_le_norm t).trans (F.norm_coe_le_norm t)
 
 
 section PseudoMetricSpace
