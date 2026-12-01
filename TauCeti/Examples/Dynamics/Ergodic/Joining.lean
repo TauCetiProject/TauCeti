@@ -32,7 +32,7 @@ example : IsJoiningSMul M fairBit fairBit (fairBit.prod fairBit) ∧
     fairBit.prod fairBit ≠ fairBit.diagonalCoupling := by
   refine ⟨.prod, ?_, fun h ↦ ?_⟩
   · rw [← fairBit.measurePreserving_diagonal.map_eq]
-    exact graphPlan_def id fairBit ▸ .graph (M := M) (.id _)
+    exact graphPlan_def id fairBit ▸ .graphPlan (M := M) (.id _)
   have hprod : fairBit.prod fairBit {(true, false)} = 2⁻¹ * 2⁻¹ := by
     rw [← Set.singleton_prod_singleton, Measure.prod_prod, fairBit_singleton, fairBit_singleton]
   have hdiag : fairBit.diagonalCoupling {(true, false)} = 0 := by

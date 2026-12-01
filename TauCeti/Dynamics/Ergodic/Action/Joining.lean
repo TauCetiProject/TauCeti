@@ -33,7 +33,7 @@ The coordinate projections of a joining are factor maps.
 * `TauCeti.IsJoiningSMul.prod`: the product of invariant probabilities is a joining.
 * `TauCeti.IsJoiningSMul.swap`: interchanging the coordinates swaps the marginals.
 * `TauCeti.IsJoiningSMul.map_prodMap`: factor maps push joinings forward.
-* `TauCeti.IsJoiningSMul.graph`: the graph measure of a factor map is a joining.
+* `TauCeti.IsJoiningSMul.graphPlan`: the graph measure of a factor map is a joining.
 * `TauCeti.IsJoiningSMul.isFactorMapSMul_fst`, `TauCeti.IsJoiningSMul.isFactorMapSMul_snd`: the
   coordinate projections of a joining are factor maps.
 
@@ -147,7 +147,7 @@ invariant, the graph measure `graphPlan π μ = μ.map (fun x ↦ (x, π x))` is
 @[to_additive /-- **Graph joinings.** If `π` is a factor map of the additive actions from
 `(X, μ)` to `(Y, ν)` and `μ` is invariant, the graph measure `graphPlan π μ` is a joining of `μ`
 and `ν`. -/]
-theorem graph [MeasurableConstSMul M X] [MeasurableConstSMul M Y] [SMulInvariantMeasure M X μ]
+theorem graphPlan [MeasurableConstSMul M X] [MeasurableConstSMul M Y] [SMulInvariantMeasure M X μ]
     {π : X → Y} (hπ : IsFactorMapSMul M π μ ν) : IsJoiningSMul M μ ν (graphPlan π μ) := by
   have hm : Measurable fun x ↦ (x, π x) := measurable_id.prodMk hπ.measurePreserving.measurable
   refine ⟨isCoupling_graphPlan hπ.measurePreserving.hasLaw, ?_⟩
