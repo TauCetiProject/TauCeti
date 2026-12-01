@@ -91,7 +91,8 @@ section CutoffComp
 
 /-- The linear map underlying `TauCeti.BundleTest.Pullback.cutoffCompCLM`. -/
 private def cutoffCompLinearMap (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ)
-    (f : C^∞⟮I, X; J, Y⟯) : BundleTest J F V →ₗ[ℝ] BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) where
+    (f : C^∞⟮I, X; J,
+        Y⟯) : BundleTest J F V →ₗ[ℝ] BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) where
   toFun s := ofCompactlySupported I F _
     ⟨χ • ((ofCompactlySupported J F V).symm s).val.pullback f,
       smul_function_mem_compactlySupported_of_hasCompactSupport χ hχ _⟩
@@ -128,8 +129,8 @@ def cutoffCompCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : 
     have hUX : ∀ y, (UX y : Set X) ⊆ (eX y).baseSet := fun _ _ hx ↦ hx
     have hframe : frameTopology (I := I) (n := ∞) eX UX hUX =
         frameTopology (I := I) (n := ∞)
-          (fun x : X ↦ trivializationAt F ((f : C(X, Y)) *ᵖ V) x)
-          (fun x ↦ ⟨_, (trivializationAt F ((f : C(X, Y)) *ᵖ V) x).open_baseSet⟩)
+          (fun x : X ↦ trivializationAt F ((ContinuousMap.ofClass f) *ᵖ V) x)
+          (fun x ↦ ⟨_, (trivializationAt F ((ContinuousMap.ofClass f) *ᵖ V) x).open_baseSet⟩)
           fun _ ↦ subset_rfl :=
       frameTopology_eq_of_covers _ _ _ (fun x ↦ ⟨f x, mem_baseSet_trivializationAt F V (f x)⟩)
         _ _ _ fun x ↦ ⟨x, mem_baseSet_trivializationAt _ _ x⟩
@@ -275,7 +276,8 @@ particular all cutoffs equal to `1` near the support of `T` give the same pushfo
 theorem cutoffPushforwardCLM_congr {χ χ' : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
     (hχ' : HasCompactSupport χ') (f : C^∞⟮I, X; J, Y⟯)
     {T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W} {O : Set X}
-    (hT : ∀ s : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V), closure {x | s x ≠ 0} ⊆ O → T s = 0)
+    (hT : ∀ s : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V),
+        closure {x | s x ≠ 0} ⊆ O → T s = 0)
     (hχχ' : closure {x | χ x ≠ χ' x} ⊆ O) :
     cutoffPushforwardCLM χ hχ f T = cutoffPushforwardCLM χ' hχ' f T := by
   ext s
@@ -288,7 +290,8 @@ support of `f_* (χ T)` lies in `f (supp χ ∩ supp T)`. -/
 theorem cutoffPushforwardCLM_apply_eq_zero_of_disjoint {χ : C^∞⟮I, X; ℝ⟯}
     (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
     {T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W} {O : Set X}
-    (hT : ∀ s : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V), closure {x | s x ≠ 0} ⊆ O → T s = 0)
+    (hT : ∀ s : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V),
+        closure {x | s x ≠ 0} ⊆ O → T s = 0)
     {s : BundleTest J F V}
     (hs : Disjoint (closure {y | s y ≠ 0}) (f '' (_root_.tsupport χ \ O))) :
     cutoffPushforwardCLM χ hχ f T s = 0 :=
@@ -323,10 +326,12 @@ theorem smulLeftDualCLM_cutoffPushforwardCLM (g : C^∞⟮J, Y; ℝ⟯) (χ : C^
 theorem cutoffPushforwardCLM_delta (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ)
     (f : C^∞⟮I, X; J, Y⟯) (x : X) (ℓ : V (f x) →L[ℝ] W) :
     dsimp% only [ContinuousMap.coe_mk]
-      (cutoffPushforwardCLM χ hχ f (delta (I := I) (F := F) (V := (ContinuousMap.ofClass f) *ᵖ V) x ℓ) =
+      (cutoffPushforwardCLM χ hχ f (delta (I := I) (F := F) (V := (ContinuousMap.ofClass f) *ᵖ V) x
+          ℓ) =
         χ x • delta (I := J) (F := F) (V := V) (f x) ℓ) := by
   -- Work with the statement before `ContinuousMap.coe_mk` normalizes the pullback-bundle type.
-  change cutoffPushforwardCLM χ hχ f (delta (I := I) (F := F) (V := (ContinuousMap.ofClass f) *ᵖ V) x ℓ) =
+  change cutoffPushforwardCLM χ hχ f (delta (I := I) (F := F) (V := (ContinuousMap.ofClass f) *ᵖ V)
+      x ℓ) =
     χ x • delta (I := J) (F := F) (V := V) (f x) ℓ
   ext s
   rw [cutoffPushforwardCLM_apply]

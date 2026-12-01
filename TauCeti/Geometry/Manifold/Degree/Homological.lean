@@ -463,7 +463,7 @@ private theorem exists_singularHomologyMap_eq_degreeAtRegularValue_smul_of_diffe
   let oN := o'.pullback ιN.contMDiff hιN (by simp [hV])
   -- Read on the copies, `f` is `g = ιN⁻¹ ∘ f ∘ ιM`, with the same degree at `ιN⁻¹ y`.
   let g : C(M', N') :=
-    (ιN.symm.toHomeomorph : C(N, N')).comp
+    (ContinuousMap.ofClass ιN.symm.toHomeomorph).comp
       (f.comp (ιM.toHomeomorph : C(M', M)))
   have hιg : ⇑ιN ∘ ⇑g = ⇑f ∘ ⇑ιM := funext fun x ↦ by simp [g]
   have hg : MDifferentiable 𝓘(ℝ, V) 𝓘(ℝ, V) g :=
@@ -491,8 +491,8 @@ private theorem exists_singularHomologyMap_eq_degreeAtRegularValue_smul_of_diffe
   refine ⟨s₁ * s₂, ?_, ?_⟩
   · rcases hs₁ with rfl | rfl <;> rcases hs₂ with rfl | rfl <;> simp
   -- `f ∘ ιM = ιN ∘ g` carries `±[M']` to `±deg • ιN_*[N']`.
-  have hcomp : f.comp (ιM.toHomeomorph : C(M', M)) =
-      (ιN.toHomeomorph : C(N', N)).comp g :=
+  have hcomp : f.comp (ContinuousMap.ofClass ιM.toHomeomorph) =
+      (ContinuousMap.ofClass ιN.toHomeomorph).comp g :=
     ContinuousMap.ext fun x ↦ (congrFun hιg x).symm
   rw [map_zsmul, ← HomologicalOrientation.mapFundamentalClass_comp, hcomp,
     HomologicalOrientation.mapFundamentalClass_comp, key, singularHomologyFunctor_obj_map_hom_apply,

@@ -129,7 +129,7 @@ theorem sectionIndex_toHomologicalOrientation_eq_one {z : M} (hz : s z = 0)
   -- The index formula centers after `Λ`; linearity identifies it with the canonical chart map.
   have hσ : (⟨fun x : φ.source ↦ φ x - φ z,
       φ.continuousOn.domRestrict.sub continuous_const⟩ : C(φ.source, F)) =
-      ((Λ : X →L[ℝ] F) : C(X, F)).comp
+      (ContinuousMap.ofClass ((Λ : X →L[ℝ] F))).comp
         ((⟨fun y ↦ y - (chartAt X z) z, by fun_prop⟩ : C(X, X)).comp
           (chartAt X z).sourceRestrict) :=
     ContinuousMap.ext fun x ↦ by

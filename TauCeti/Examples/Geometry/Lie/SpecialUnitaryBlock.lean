@@ -86,7 +86,7 @@ theorem unitsLieAlgebraEquiv_lieMapSubtypeVal_lieMap_fromBlocksInlSmoothHom_toru
 /-- **The root homomorphism `SU(2) → SU(3)`, the block inclusion `g ↦ diag(g, 1)`, is not
 null-homotopic.** -/
 theorem not_nullhomotopic_fromBlocksInlSmoothHom :
-    ¬(GLSpecialUnitary.fromBlocksInlSmoothHom (Fin 2) ℂ (Fin 1) :
+    ¬(ContinuousMap.ofClass (GLSpecialUnitary.fromBlocksInlSmoothHom (Fin 2) ℂ (Fin 1) :)
       C(GLSpecialUnitary (Fin 2) ℂ, GLSpecialUnitary (Fin 2 ⊕ Fin 1) ℂ)).Nullhomotopic :=
   (GLSpecialUnitary.fromBlocksInlSmoothHom (Fin 2) ℂ (Fin 1)).not_nullhomotopic_of_injective_lieMap
     SU2.finrank_lieAlgebra SU2.not_isLieAbelian_leftInvariantDerivation

@@ -251,7 +251,9 @@ private theorem geodesicInterpolation_extend_vertexTimeMap {i : ℕ} (hi : i < m
         (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend
           ((vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i a))) =
       (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend.comp
-        (ContinuousMap.ofClass (Path.segment ((vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i 0)) ((vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i a)))) := by
+        (ContinuousMap.ofClass (Path.segment ((vertexTimeMap hr hδ q : C(unitInterval,
+            ℝ)) (unitInterval.arcPoint (m + 1) i 0)) ((vertexTimeMap hr hδ q : C(unitInterval,
+                ℝ)) (unitInterval.arcPoint (m + 1) i a)))) := by
   set i' : Fin (m + 1) := ⟨i, hi⟩ with hi'
   set P := Fin.partialSum (fun k ↦ nnDist (q.val k) (q.val (k + 1))) i'.castSucc with hP
   set d := nnDist (q.val i') (q.val (i' + 1))
@@ -270,7 +272,8 @@ private theorem geodesicInterpolation_extend_vertexTimeMap {i : ℕ} (hi : i < m
   ext u
   rw [geodesicInterpolation_brokenGeodesicLoop_apply hr m q.val _ i' a u,
     ContinuousMap.comp_apply, ← cyclicDistanceCutBrokenGeodesic_apply hr hδ q]
-  have hu : (ContinuousMap.ofClass (Path.segment ((P : ℝ≥0) : ℝ) ((P + d * unitInterval.toNNReal a : ℝ≥0) : ℝ))) u = ((P + d * unitInterval.toNNReal (u * a) : ℝ≥0) : ℝ) := by
+  have hu : (ContinuousMap.ofClass (Path.segment ((P : ℝ≥0) : ℝ) ((P + d * unitInterval.toNNReal a
+      : ℝ≥0) : ℝ))) u = ((P + d * unitInterval.toNNReal (u * a) : ℝ≥0) : ℝ) := by
     rw [← hval, ← hval, Set.Icc.coe_mul]
     simp only [ContinuousMap.coe_mk, Path.segment_apply, AffineMap.lineMap_apply_module,
       smul_eq_mul]

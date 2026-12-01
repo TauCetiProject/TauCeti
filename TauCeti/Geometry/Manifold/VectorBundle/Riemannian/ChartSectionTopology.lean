@@ -222,7 +222,8 @@ private theorem continuous_symChartMetric (k : ℕ∞) (x₀ : M) :
   refine continuous_pi fun m ↦ ?_
   apply ((ContinuousMap.isInducing_postcomp _
     (isInducing_symInclusion (E := E) m.val)).continuous_iff).mpr
-  refine ((ContinuousMap.continuous_precomp ((chartTargetHomeomorph (I := I) x₀).symm).toContinuousMap).comp
+  refine ((ContinuousMap.continuous_precomp ((chartTargetHomeomorph (I := I)
+      x₀).symm).toContinuousMap).comp
       (continuous_chartMetricDerivative k x₀ (by exact_mod_cast m.property))).congr fun g ↦ ?_
   -- The two descriptions of the chart target are identified by mutually inverse identity maps.
   ext1 z
@@ -291,7 +292,8 @@ theorem chartCkTopology_eq_induced_ofLE [LocallyCompactSpace E] (k : ℕ∞)
         ((ContMDiffMap.continuous_openWeakWhitneyJet _).comp hchart) |>.congr fun g ↦
           ContMDiffMap.openWeakWhitneyJet_apply _ _ _
     have hincl := (ContinuousMap.continuous_postcomp (symInclusion (E := E) m)).comp hjet
-    refine ((ContinuousMap.continuous_precomp (chartTargetHomeomorph (I := I) x₀).toContinuousMap).comp hincl).congr fun g ↦ ?_
+    refine ((ContinuousMap.continuous_precomp (chartTargetHomeomorph (I := I)
+        x₀).toContinuousMap).comp hincl).congr fun g ↦ ?_
     exact (chartMetricDerivative_eq k g x₀ m hm).symm
 
 /-- The chart and section definitions of the finite-order topology on smooth metrics agree.

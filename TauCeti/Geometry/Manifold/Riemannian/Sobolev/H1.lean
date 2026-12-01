@@ -317,7 +317,8 @@ private def preToLp : PreSobolevH1 I M →L[ℝ] Lp ℝ 2 (riemannianVolume I M)
       exact le_add_of_nonneg_right (integral_nonneg fun x ↦ real_inner_self_nonneg)
 
 private theorem preToLp_toPreSobolevH1 (u : C^∞⟮I, M; ℝ⟯) :
-    preToLp (toPreSobolevH1 u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass u) :=
+    preToLp (toPreSobolevH1 u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ
+        (ContinuousMap.ofClass u) :=
   (rfl)
 
 /-- The **value** of an element of `H¹(M)` in `L²(M)`: the continuous extension of the inclusion
@@ -328,7 +329,8 @@ def toLp : SobolevH1 I M →L[ℝ] Lp ℝ 2 (riemannianVolume I M) :=
 /-- The value of a smooth function in `L²(M)` is its class. -/
 @[simp]
 theorem toLp_ofSmooth (u : C^∞⟮I, M; ℝ⟯) :
-    toLp (ofSmooth u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass u) := by
+    toLp (ofSmooth u) = ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass u) :=
+        by
   rw [toLp, ofSmooth_apply, ContinuousLinearMap.fromCompletion_apply_coe,
     preToLp_toPreSobolevH1]
 

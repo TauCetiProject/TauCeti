@@ -276,7 +276,8 @@ theorem chartSobolevSpaceZeroEquivLp_symm_toLp
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm (ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u)) =
+    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm (ContinuousMap.toLp 2 μ ℂ
+        (ContinuousMap.ofClass u)) =
       toChartSobolevSpace he ψ 0 u := by
   rw [← chartSobolevSpaceZeroEquivLp_toChartSobolevSpace he ψ hμ hψ u,
     ContinuousLinearEquiv.symm_apply_apply]
