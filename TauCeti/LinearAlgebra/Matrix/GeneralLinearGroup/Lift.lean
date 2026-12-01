@@ -53,19 +53,9 @@ theorem map_surjective (φ : R →+* S) [IsLocalHom φ] (hφ : Function.Surjecti
 there is an index `r : n` such that both `(g⁻¹) i r` and `g r i` are units. -/
 theorem exists_isUnit_inv_apply_and_apply [IsLocalRing R] (g : GL n R) (i : n) :
     ∃ r : n, IsUnit (((g⁻¹ : GL n R) : Matrix n n R) i r) ∧ IsUnit ((g : Matrix n n R) r i) := by
-  by_contra! h
-  have hmem : ∀ r ∈ Finset.univ,
-      ((g⁻¹ : GL n R) : Matrix n n R) i r * (g : Matrix n n R) r i ∈
-        IsLocalRing.maximalIdeal R := fun r _ ↦ by
-    by_cases hu : IsUnit (((g⁻¹ : GL n R) : Matrix n n R) i r)
-    · exact Ideal.mul_mem_left _ _ ((IsLocalRing.mem_maximalIdeal _).mpr (h r hu))
-    · exact Ideal.mul_mem_right _ _ ((IsLocalRing.mem_maximalIdeal _).mpr hu)
-  have hsum : (1 : R) ∈ IsLocalRing.maximalIdeal R := by
-    have h1 : ∑ r : n, ((g⁻¹ : GL n R) : Matrix n n R) i r * (g : Matrix n n R) r i = 1 := by
-      rw [← Matrix.mul_apply, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_apply_eq]
-    rw [← h1]
-    exact Submodule.sum_mem _ hmem
-  exact (Ideal.ne_top_iff_one (IsLocalRing.maximalIdeal R)).mp
-    (IsLocalRing.maximalIdeal.isMaximal R).ne_top hsum
+  have h1 : ∑ r : n, ((g⁻¹ : GL n R) : Matrix n n R) i r * (g : Matrix n n R) r i = 1 := by
+    rw [← Matrix.mul_apply, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_apply_eq]
+  obtain ⟨r, -, hr⟩ := IsLocalRing.exists_of_isUnit_sum (s := Finset.univ) (h1 ▸ isUnit_one)
+  exact ⟨r, isUnit_of_mul_isUnit_left hr, isUnit_of_mul_isUnit_right hr⟩
 
 end Matrix.GeneralLinearGroup

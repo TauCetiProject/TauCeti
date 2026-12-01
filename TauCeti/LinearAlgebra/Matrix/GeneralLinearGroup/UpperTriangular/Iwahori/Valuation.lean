@@ -407,19 +407,23 @@ theorem _root_.ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup
       simpa [d, hi.symm] using (A.valuation_le_one_iff _).mp hval
     · simp [d, hi.symm, hj.symm]
   let M : Matrix m m A := Matrix.of fun i j ↦ ⟨(c : Matrix m m K) i j, hc_mem i j⟩
-  have hM_map : (algebraMap A K).mapMatrix M = (c : Matrix m m K) := Matrix.ext fun _ _ ↦ rfl
+  have hM_map : (algebraMap A K).mapMatrix M = (c : Matrix m m K) := by
+    ext i j
+    simp [M]
   have hdet_eq : M.det = (k : Matrix m m A).det := Subtype.ext <| by
     rw [← ValuationSubring.algebraMap_apply, ← ValuationSubring.algebraMap_apply,
       RingHom.map_det, hM_map, RingHom.map_det]
     have hprod : (∏ i, (d i : K)) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ ↦ (d i).ne_zero
     simp [c, Matrix.det_mul, mul_right_comm _ _ (∏ i, (d i : K)), inv_mul_cancel₀ hprod]
   have hdet_unit : IsUnit M.det := hdet_eq.symm ▸ (Matrix.GeneralLinearGroup.det k).isUnit
-  refine Subgroup.mem_map.mpr ⟨Matrix.GeneralLinearGroup.mk'' M hdet_unit, ?_, Units.ext hM_map⟩
-  rw [mem_parahoricSubgroup]; intro i j hij
-  have hi : i ≠ b := by contrapose! hij; simp [hij]
-  have hj : j = b := by by_contra hne; simp [hi, hne] at hij
-  subst j; rw [A.valuation_lt_one_iff]
-  simpa [M, hc_entry, d, hi, map_mul] using
-    (mul_le_of_le_one_right' hϖ).trans_lt ((A.valuation_lt_one_iff _).mp (hk i b hij))
+  refine Subgroup.mem_map.mpr ⟨Matrix.GeneralLinearGroup.mk'' M hdet_unit, ?_, ?_⟩
+  · rw [mem_parahoricSubgroup]; intro i j hij
+    have hi : i ≠ b := by contrapose! hij; simp [hij]
+    have hj : j = b := by by_contra hne; simp [hi, hne] at hij
+    subst j; rw [A.valuation_lt_one_iff]
+    simpa [M, hc_entry, d, hi, map_mul] using
+      (mul_le_of_le_one_right' hϖ).trans_lt ((A.valuation_lt_one_iff _).mp (hk i b hij))
+  · ext i j
+    simpa [c, d] using congr_fun₂ hM_map i j
 
 end TauCeti
