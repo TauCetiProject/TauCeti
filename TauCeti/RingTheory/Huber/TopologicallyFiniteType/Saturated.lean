@@ -23,7 +23,7 @@ import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Adic
 import TauCeti.RingTheory.Localization.Finiteness
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Groebner
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Submodule
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall.Basic
 import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!

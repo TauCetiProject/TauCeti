@@ -20,7 +20,7 @@ import TauCeti.RingTheory.Affinoid.ValueGroup
 import TauCeti.RingTheory.FiniteType.Pi
 import TauCeti.RingTheory.IntegralClosure.Pi
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UniqueFactorization
-import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UnitBall.Basic
 import TauCeti.RingTheory.UniversallyJapanese
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.RingTheory.Adjoin.Tower
