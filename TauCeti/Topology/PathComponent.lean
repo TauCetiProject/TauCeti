@@ -137,6 +137,27 @@ theorem _root_.ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace
     [TotallyDisconnectedSpace X] : Function.Injective (ZerothHomotopy.mk (X := X)) :=
   fun _ _ h ↦ Joined.eq_of_totallyDisconnectedSpace (Quotient.exact h)
 
+/-- A continuous map induces a map on path components. -/
+def _root_.ZerothHomotopy.map {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    (f : C(X, Y)) : ZerothHomotopy X → ZerothHomotopy Y :=
+  Quotient.map f fun _ _ h ↦ h.map f.continuous
+
+@[simp]
+theorem _root_.ZerothHomotopy.map_mk {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    (f : C(X, Y)) (x : X) : ZerothHomotopy.map f (.mk x) = .mk (f x) := by
+  rw [ZerothHomotopy.map.eq_1]
+  rfl
+
+@[simp]
+theorem _root_.ZerothHomotopy.map_id (X : Type*) [TopologicalSpace X] :
+    ZerothHomotopy.map (ContinuousMap.id X) = id :=
+  funext fun c ↦ c.rec fun _ ↦ ZerothHomotopy.map_mk _ _
+
+theorem _root_.ZerothHomotopy.map_comp {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] (g : C(Y, Z)) (f : C(X, Y)) :
+    ZerothHomotopy.map (g.comp f) = ZerothHomotopy.map g ∘ ZerothHomotopy.map f :=
+  funext fun c ↦ c.rec fun _ ↦ by simp
+
 section Homeomorph
 
 variable {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y)

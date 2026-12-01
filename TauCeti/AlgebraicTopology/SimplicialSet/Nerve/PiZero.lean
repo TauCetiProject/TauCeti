@@ -44,11 +44,6 @@ def π₀EquivConnectedComponents : SSet.π₀ (nerve C) ≃ ConnectedComponents
     congrArg ConnectedComponents.mk (Equiv.apply_symm_apply nerveEquiv c)
 @[simp] lemma π₀EquivConnectedComponents_mk (x : (nerve C) _⦋0⦌) :
     π₀EquivConnectedComponents C (SSet.π₀.mk x) = ConnectedComponents.mk (nerveEquiv x) := (rfl)
-@[simp] lemma π₀EquivConnectedComponents_mk_nerveEquiv_symm (c : C) :
-    π₀EquivConnectedComponents C (SSet.π₀.mk (X := nerve C) (nerveEquiv.symm c)) =
-      ConnectedComponents.mk c :=
-  (π₀EquivConnectedComponents_mk C (nerveEquiv.symm c : (nerve C) _⦋0⦌)).trans
-    (congrArg ConnectedComponents.mk (Equiv.apply_symm_apply nerveEquiv c))
 @[simp] lemma π₀EquivConnectedComponents_symm_mk (c : C) :
     (π₀EquivConnectedComponents C).symm (ConnectedComponents.mk c) =
       SSet.π₀.mk (X := nerve C) (nerveEquiv.symm c) := (rfl)
@@ -67,6 +62,6 @@ end
   have h : (nerveMap F).app (op ⦋0⦌) x = nerveEquiv.symm (F.obj (nerveEquiv x)) := by
     conv_lhs => rw [← Equiv.symm_apply_apply nerveEquiv x]
     exact nerveMap_app_nerveEquiv_symm F (nerveEquiv x)
-  rw [SSet.mapπ₀_mk, h, π₀EquivConnectedComponents_mk_nerveEquiv_symm,
-    π₀EquivConnectedComponents_mk, Functor.mapConnectedComponents_mk]
+  rw [SSet.mapπ₀_mk, h, π₀EquivConnectedComponents_mk, Functor.mapConnectedComponents_mk]
+  exact congrArg ConnectedComponents.mk (nerveEquiv.apply_symm_apply _)
 end CategoryTheory.nerve

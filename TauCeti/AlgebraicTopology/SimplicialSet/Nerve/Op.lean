@@ -43,7 +43,7 @@ public section
 
 open CategoryTheory Opposite Simplicial
 
-universe v u
+universe v₁ u₁ v₂ u₂ v u
 
 namespace CategoryTheory.nerve
 
@@ -119,12 +119,21 @@ lemma opIso_hom_app_nerveEquiv_symm (x : Cᵒᵖ) :
       (opIso_hom_app_map C _ (by decide : (0 : Fin 2) ≤ 1))).trans
       (Equiv.apply_symm_apply _ (ComposableArrows.mk₁ f)).symm
 
+/-- For any functor `F : C ⥤ D` across arbitrary universes, `opIso` intertwines the action of
+`F.op` on simplices with the action of `F`. -/
+lemma opObjEquiv_opIso_hom_app_mapComposableArrows {C : Type u₁} [Category.{v₁} C]
+    {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) {n : ℕ} (σ : (nerve Cᵒᵖ) _⦋n⦌) :
+    (nerve D).opObjEquiv ((opIso D).hom.app (op ⦋n⦌)
+        ((F.op.mapComposableArrows n).obj σ)) =
+      (F.mapComposableArrows n).obj ((nerve C).opObjEquiv ((opIso C).hom.app (op ⦋n⦌) σ)) :=
+  -- `F.op` followed by `opIso` and `opObjEquiv` agrees definitionally on objects and morphisms
+  -- with applying `F` after `opIso` and `opObjEquiv`.
+  Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
+
 /-- `opIso` is natural with respect to functors `F : C ⥤ D`. -/
 lemma opIso_hom_naturality {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D) :
     nerveMap F.op ≫ (opIso D).hom = (opIso C).hom ≫ SSet.opFunctor.map (nerveMap F) := by
   ext ⟨m⟩ G : 4; induction m using SimplexCategory.rec with | _ m =>
-  -- `F.op` followed by `opIso` and `opObjEquiv` agrees definitionally on objects and morphisms
-  -- with applying `F` after `opIso` and `opObjEquiv`.
-  exact (nerve D).opObjEquiv.injective <| Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
+  exact (nerve D).opObjEquiv.injective (opObjEquiv_opIso_hom_app_mapComposableArrows F G)
 
 end CategoryTheory.nerve

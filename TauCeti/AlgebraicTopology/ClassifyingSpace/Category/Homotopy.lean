@@ -12,6 +12,7 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Prism
+import TauCeti.CategoryTheory.Category.ULift
 
 /-!
 # Homotopies of classifying spaces induced by natural transformations
@@ -89,32 +90,20 @@ theorem classifyingSpaceHomotopy_apply_vertex (η : F ⟶ G) (t : I) (c : C) :
 `classifyingSpace.mapOfFunctor F₀` to `classifyingSpace.mapOfFunctor F₁`. -/
 noncomputable def mapOfFunctorHomotopy {C₁ : Type u₁} [Category.{v₁} C₁]
     {D₁ : Type u₂} [Category.{v₂} D₁] {F₀ F₁ : C₁ ⥤ D₁} (η : F₀ ⟶ F₁) :
-    ContinuousMap.Homotopy (classifyingSpace.mapOfFunctor F₀) (classifyingSpace.mapOfFunctor F₁)
-    where
-  toFun p := (classifyingSpace.asSmallHomeomorph.{max u₁ v₁} D₁).symm
+    ContinuousMap.Homotopy (classifyingSpace.mapOfFunctor F₀) (classifyingSpace.mapOfFunctor F₁) :=
+  ((ContinuousMap.Homotopy.refl ((classifyingSpace.asSmallHomeomorph.{max u₁ v₁} D₁).symm :
+      C(classifyingSpace (AsSmall.{max u₁ v₁} D₁), classifyingSpace D₁))).comp
     ((Functor.whiskerLeft (AsSmall.down : AsSmall.{max u₂ v₂} C₁ ⥤ C₁)
       (Functor.whiskerRight η
-        (AsSmall.up : D₁ ⥤ AsSmall.{max u₁ v₁} D₁))).classifyingSpaceHomotopy
-      (p.1, classifyingSpace.asSmallHomeomorph.{max u₂ v₂} C₁ p.2))
-  continuous_toFun := by fun_prop
-  map_zero_left z := by
-    obtain ⟨n, s, w, rfl⟩ := SSet.exists_toTopObjMk z
-    dsimp only
-    rw [ContinuousMap.Homotopy.apply_zero, classifyingSpace.asSmallHomeomorph_toTopObjMk,
-      Functor.classifyingSpaceMap_toTopObjMk, nerve.nerveMap_app_objEquiv_symm,
-      classifyingSpace.asSmallHomeomorph_symm_toTopObjMk, classifyingSpace.mapOfFunctor_toTopObjMk,
-      Equiv.apply_symm_apply]
-    exact congrArg (SSet.toTopObjMk · w) (congrArg nerve.objEquiv.symm
-      (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl))
-  map_one_left z := by
-    obtain ⟨n, s, w, rfl⟩ := SSet.exists_toTopObjMk z
-    dsimp only
-    rw [ContinuousMap.Homotopy.apply_one, classifyingSpace.asSmallHomeomorph_toTopObjMk,
-      Functor.classifyingSpaceMap_toTopObjMk, nerve.nerveMap_app_objEquiv_symm,
-      classifyingSpace.asSmallHomeomorph_symm_toTopObjMk, classifyingSpace.mapOfFunctor_toTopObjMk,
-      Equiv.apply_symm_apply]
-    exact congrArg (SSet.toTopObjMk · w) (congrArg nerve.objEquiv.symm
-      (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl))
+        (AsSmall.up : D₁ ⥤ AsSmall.{max u₁ v₁} D₁))).classifyingSpaceHomotopy.compContinuousMap
+      (classifyingSpace.asSmallHomeomorph.{max u₂ v₂} C₁ :
+        C(classifyingSpace C₁, classifyingSpace (AsSmall.{max u₂ v₂} C₁))))).cast
+    (by
+      ext p; obtain ⟨n, s, w, rfl⟩ := SSet.exists_toTopObjMk p
+      simp [← Functor.comp_mapComposableArrows_obj, AsSmall.up_comp_down_comp_up_comp_down])
+    (by
+      ext p; obtain ⟨n, s, w, rfl⟩ := SSet.exists_toTopObjMk p
+      simp [← Functor.comp_mapComposableArrows_obj, AsSmall.up_comp_down_comp_up_comp_down])
 
 /-- Unfolding formula for `NatTrans.mapOfFunctorHomotopy`. -/
 lemma mapOfFunctorHomotopy_apply {C₁ : Type u₁} [Category.{v₁} C₁]
@@ -185,15 +174,27 @@ noncomputable def classifyingSpaceHomotopyEquiv (adj : L ⊣ R) :
     rw [← classifyingSpace.mapOfFunctor_comp, ← classifyingSpace.mapOfFunctor_id]
     exact ⟨adj.counit.mapOfFunctorHomotopy⟩
 
-/-- The homotopy equivalence of an adjunction `L ⊣ R` is `classifyingSpace.mapOfFunctor L`. -/
+/-- The forward continuous map of `Adjunction.classifyingSpaceHomotopyEquiv` is
+`classifyingSpace.mapOfFunctor L`. -/
 @[simp]
+lemma classifyingSpaceHomotopyEquiv_toFun (adj : L ⊣ R) :
+    adj.classifyingSpaceHomotopyEquiv.toFun = classifyingSpace.mapOfFunctor L :=
+  (rfl)
+
+/-- The inverse continuous map of `Adjunction.classifyingSpaceHomotopyEquiv` is
+`classifyingSpace.mapOfFunctor R`. -/
+@[simp]
+lemma classifyingSpaceHomotopyEquiv_invFun (adj : L ⊣ R) :
+    adj.classifyingSpaceHomotopyEquiv.invFun = classifyingSpace.mapOfFunctor R :=
+  (rfl)
+
+/-- The homotopy equivalence of an adjunction `L ⊣ R` is `classifyingSpace.mapOfFunctor L`. -/
 lemma classifyingSpaceHomotopyEquiv_apply (adj : L ⊣ R) (x : classifyingSpace C) :
     adj.classifyingSpaceHomotopyEquiv x = classifyingSpace.mapOfFunctor L x :=
   (rfl)
 
 /-- The homotopy inverse of the homotopy equivalence of an adjunction `L ⊣ R` is
 `classifyingSpace.mapOfFunctor R`. -/
-@[simp]
 lemma classifyingSpaceHomotopyEquiv_symm_apply (adj : L ⊣ R) (y : classifyingSpace D) :
     adj.classifyingSpaceHomotopyEquiv.symm y = classifyingSpace.mapOfFunctor R y :=
   (rfl)
@@ -211,16 +212,28 @@ noncomputable def classifyingSpaceHomotopyEquiv (e : C ≌ D) :
     ContinuousMap.HomotopyEquiv (classifyingSpace C) (classifyingSpace D) :=
   e.toAdjunction.classifyingSpaceHomotopyEquiv
 
-/-- The homotopy equivalence of an equivalence of categories `e` is
+/-- The forward continuous map of `Equivalence.classifyingSpaceHomotopyEquiv` is
 `classifyingSpace.mapOfFunctor e.functor`. -/
 @[simp]
+lemma classifyingSpaceHomotopyEquiv_toFun (e : C ≌ D) :
+    e.classifyingSpaceHomotopyEquiv.toFun = classifyingSpace.mapOfFunctor e.functor :=
+  (rfl)
+
+/-- The inverse continuous map of `Equivalence.classifyingSpaceHomotopyEquiv` is
+`classifyingSpace.mapOfFunctor e.inverse`. -/
+@[simp]
+lemma classifyingSpaceHomotopyEquiv_invFun (e : C ≌ D) :
+    e.classifyingSpaceHomotopyEquiv.invFun = classifyingSpace.mapOfFunctor e.inverse :=
+  (rfl)
+
+/-- The homotopy equivalence of an equivalence of categories `e` is
+`classifyingSpace.mapOfFunctor e.functor`. -/
 lemma classifyingSpaceHomotopyEquiv_apply (e : C ≌ D) (x : classifyingSpace C) :
     e.classifyingSpaceHomotopyEquiv x = classifyingSpace.mapOfFunctor e.functor x :=
   (rfl)
 
 /-- The homotopy inverse of the homotopy equivalence of an equivalence of categories `e` is
 `classifyingSpace.mapOfFunctor e.inverse`. -/
-@[simp]
 lemma classifyingSpaceHomotopyEquiv_symm_apply (e : C ≌ D) (y : classifyingSpace D) :
     e.classifyingSpaceHomotopyEquiv.symm y = classifyingSpace.mapOfFunctor e.inverse y :=
   (rfl)
@@ -253,14 +266,14 @@ terminal object form a natural transformation from the identity functor to a con
 theorem IsTerminal.contractibleSpace_classifyingSpace {t : C} (ht : IsTerminal t) :
     ContractibleSpace (classifyingSpace C) :=
   contractibleSpace_classifyingSpace_of_zigzag (c := t)
-    (Zigzag.of_hom { app := ht.from, naturality _ _ _ := ht.hom_ext _ _ })
+    (Zigzag.of_hom ((Functor.isTerminalConst C ht).from (𝟭 C)))
 
 /-- A category with an initial object has a contractible classifying space: the arrows from the
 initial object form a natural transformation from a constant functor to the identity functor. -/
 theorem IsInitial.contractibleSpace_classifyingSpace {i : C} (hi : IsInitial i) :
     ContractibleSpace (classifyingSpace C) :=
   contractibleSpace_classifyingSpace_of_zigzag (c := i)
-    (Zigzag.of_inv { app := hi.to, naturality _ _ _ := hi.hom_ext _ _ })
+    (Zigzag.of_inv ((Functor.isInitialConst C hi).to (𝟭 C)))
 
 /-- A category with a terminal object has a contractible classifying space. -/
 instance [HasTerminal C] : ContractibleSpace (classifyingSpace C) :=

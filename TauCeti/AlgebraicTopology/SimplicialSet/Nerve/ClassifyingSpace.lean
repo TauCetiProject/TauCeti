@@ -17,7 +17,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Prism
-import TauCeti.CategoryTheory.EqToHom
+public import TauCeti.Topology.PathComponent
 
 /-!
 # Classifying spaces of categories: opposites, path components, and cross-universe homotopies
@@ -27,8 +27,8 @@ Building on `TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic`,
 `TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties`, this file develops further
 properties and homotopical functoriality for classifying spaces:
 
-* actions on vertices, edges, and `1`-simplices (`classifyingSpace.toTopObjMk_single`,
-  `classifyingSpace.map_edge_apply`, `classifyingSpace.mapOfFunctor_edge`);
+* actions on vertices and edges (`classifyingSpace.toTopObjMk_single`,
+  `classifyingSpace.map_edge_apply`);
 * structural homeomorphism for opposite categories (`classifyingSpace.opIso`,
   `classifyingSpace.opHomeomorph`);
 * identification of path components with categorical connected components
@@ -66,21 +66,8 @@ lemma toTopObjMk_single {n : ℕ} (σ : (nerve C) _⦋n⦌) (i : Fin (n + 1)) :
   exact congrArg (SSet.toTopPoint (X := nerve C)) (ComposableArrows.ext₀ rfl)
 
 @[simp] lemma map_edge_apply (F : C ⥤ D) {x y : C} (f : x ⟶ y) (t : unitInterval) :
-    F.classifyingSpaceMap (edge f t) = edge (F.map f) t := by
-  rw [edge_apply, Functor.classifyingSpaceMap_toTopObjMk, nerve.nerveMap_app_objEquiv_symm,
-    Functor.mapComposableArrows_obj_mk₁, edge_apply]
-
-@[simp] lemma mapOfFunctor_edge_apply {C₁ : Type u₁} [Category.{v₁} C₁]
-    {D₁ : Type u₂} [Category.{v₂} D₁] (F : C₁ ⥤ D₁) {x y : C₁} (f : x ⟶ y) (t : unitInterval) :
-    mapOfFunctor F (edge f t) = edge (F.map f) t := by
-  rw [edge_apply, mapOfFunctor_toTopObjMk, Equiv.apply_symm_apply,
-    Functor.mapComposableArrows_obj_mk₁, edge_apply]
-
-lemma mapOfFunctor_edge {C₁ : Type u₁} [Category.{v₁} C₁] {D₁ : Type u₂} [Category.{v₂} D₁]
-    (F : C₁ ⥤ D₁) {x y : C₁} (f : x ⟶ y) :
-    (edge f).map (mapOfFunctor F).continuous =
-      (edge (F.map f)).cast (mapOfFunctor_vertex F x) (mapOfFunctor_vertex F y) :=
-  _root_.Path.ext (funext (mapOfFunctor_edge_apply F f))
+    F.classifyingSpaceMap (edge f t) = edge (F.map f) t :=
+  congrArg (fun p : _root_.Path _ _ ↦ p t) (map_edge F f)
 
 end VerticesAndEdges
 
@@ -172,40 +159,8 @@ lemma opHomeomorph_mapOfFunctor_apply {C : Type u₁} [Category.{v₁} C]
   rw [mapOfFunctor_toTopObjMk, opHomeomorph_toTopObjMk D _ w,
     opHomeomorph_toTopObjMk C σ w, mapOfFunctor_toTopObjMk F]
   refine congrArg (SSet.toTopObjMk (X := nerve D) · _) (nerve.objEquiv.injective ?_)
-  rw [Equiv.apply_symm_apply]
-  refine CategoryTheory.Functor.hext (fun i ↦ ?_) fun i j g ↦ ?_
-  · rw [nerve.objEquiv_obj, nerve.opIso_hom_app_obj, nerve.objEquiv_symm_obj,
-      Functor.mapComposableArrows_obj_obj, nerve.objEquiv_obj, Functor.mapComposableArrows_obj_obj,
-      nerve.objEquiv_obj, nerve.opIso_hom_app_obj]
-    rfl
-  · obtain ⟨h, rfl⟩ : ∃ h : i ≤ j, g = homOfLE h := ⟨leOfHom g, Subsingleton.elim _ _⟩
-    let h' := homOfLE (Fin.rev_le_rev.2 h)
-    have hL₁ : HEq ((nerve.objEquiv ((nerve D).opObjEquiv ((nerve.opIso D).hom.app (op ⦋n⦌)
-        (nerve.objEquiv.symm ((F.op.mapComposableArrows n).obj (nerve.objEquiv σ)))))).map
-        (homOfLE h))
-        (F.map (σ.map h').unop) := by
-      refine (ComposableArrows.map_heq (homOfLE h) (nerve.objEquiv_eq _)).trans ?_
-      rw [nerve.opIso_hom_app_map D _ h]
-      refine ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans ?_
-      refine (TauCeti.unop_map_heq (nerve.objEquiv_symm_obj _ _) (nerve.objEquiv_symm_obj _ _)
-        (ComposableArrows.map_heq h' (nerve.objEquiv_symm_eq _))).trans ?_
-      rw [Functor.mapComposableArrows_obj_map F.op]
-      exact Functor.map_heq F (congrArg unop (nerve.objEquiv_obj σ i.rev))
-        (congrArg unop (nerve.objEquiv_obj σ j.rev))
-        (TauCeti.unop_map_heq (nerve.objEquiv_obj σ j.rev) (nerve.objEquiv_obj σ i.rev)
-          (ComposableArrows.map_heq h' (nerve.objEquiv_eq σ)))
-    have hR₁ : HEq (((F.mapComposableArrows n).obj
-        (nerve.objEquiv ((nerve C).opObjEquiv ((nerve.opIso C).hom.app (op ⦋n⦌) σ)))).map
-        (homOfLE h))
-        (F.map (σ.map h').unop) := by
-      rw [Functor.mapComposableArrows_obj_map F]
-      refine Functor.map_heq F
-        ((nerve.objEquiv_obj _ i).trans (nerve.opIso_hom_app_obj C σ i))
-        ((nerve.objEquiv_obj _ j).trans (nerve.opIso_hom_app_obj C σ j)) ?_
-      refine (ComposableArrows.map_heq (homOfLE h) (nerve.objEquiv_eq _)).trans ?_
-      rw [nerve.opIso_hom_app_map C σ h]
-      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
-    exact hL₁.trans hR₁.symm
+  simp only [nerve.objEquiv_eq, nerve.objEquiv_symm_eq]
+  exact (nerve.opObjEquiv_opIso_hom_app_mapComposableArrows F σ).trans (nerve.objEquiv_eq _).symm
 
 end Opposite
 
@@ -225,7 +180,8 @@ noncomputable def zerothHomotopyEquivConnectedComponents :
     zerothHomotopyEquivConnectedComponents C (ZerothHomotopy.mk (vertex c)) =
       CategoryTheory.ConnectedComponents.mk c := by
   rw [← SSet.π₀EquivZerothHomotopy_mk (X := nerve C) (nerveEquiv.symm c)]
-  simp [zerothHomotopyEquivConnectedComponents]
+  simp only [zerothHomotopyEquivConnectedComponents, Equiv.trans_apply, Equiv.symm_apply_apply]
+  rw [← nerve.π₀EquivConnectedComponents_symm_mk, Equiv.apply_symm_apply]
 
 @[simp] lemma zerothHomotopyEquivConnectedComponents_symm_mk (c : C) :
     (zerothHomotopyEquivConnectedComponents C).symm (CategoryTheory.ConnectedComponents.mk c) =
@@ -237,30 +193,25 @@ theorem pathConnectedSpace_iff :
     PathConnectedSpace (classifyingSpace C) ↔ CategoryTheory.IsConnected C :=
   (SSet.pathConnectedSpace_toTop_iff (nerve C)).trans (nerve.isConnected_iff C)
 
-instance [CategoryTheory.IsConnected C] : PathConnectedSpace (classifyingSpace C) :=
-  (pathConnectedSpace_iff C).2 ‹_›
-
 end PathComponents
 
-@[simp] lemma zerothHomotopyEquivConnectedComponents_mk_mapOfFunctor
+@[simp] lemma zerothHomotopyEquivConnectedComponents_map_mapOfFunctor
     {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D)
-    (z : classifyingSpace C) :
-    zerothHomotopyEquivConnectedComponents D (ZerothHomotopy.mk (mapOfFunctor F z)) =
-      F.mapConnectedComponents
-        (zerothHomotopyEquivConnectedComponents C (ZerothHomotopy.mk z)) := by
-  obtain ⟨c, hc⟩ := exists_joined_vertex z
-  rw [(ZerothHomotopy.sound hc.somePath).symm,
-    (ZerothHomotopy.sound (hc.somePath.map (mapOfFunctor F).continuous)).symm]
+    (c : ZerothHomotopy (classifyingSpace C)) :
+    zerothHomotopyEquivConnectedComponents D (ZerothHomotopy.map (mapOfFunctor F) c) =
+      F.mapConnectedComponents (zerothHomotopyEquivConnectedComponents C c) := by
+  induction c using ZerothHomotopy.rec with | mk z =>
+  obtain ⟨c₀, hc⟩ := exists_joined_vertex z
+  rw [ZerothHomotopy.map_mk, ← ZerothHomotopy.sound hc.somePath,
+    ← ZerothHomotopy.sound (hc.somePath.map (mapOfFunctor F).continuous)]
   simp
 
-@[simp] lemma zerothHomotopyEquivConnectedComponents_mk_classifyingSpaceMap {C D : Type u}
-    [Category.{v} C] [Category.{v} D] (F : C ⥤ D) (z : classifyingSpace C) :
-    zerothHomotopyEquivConnectedComponents D (ZerothHomotopy.mk (F.classifyingSpaceMap z)) =
-      F.mapConnectedComponents
-        (zerothHomotopyEquivConnectedComponents C (ZerothHomotopy.mk z)) := by
-  rw [show F.classifyingSpaceMap z = mapOfFunctor F z from
-    congrArg (· z) (mapOfFunctor_eq_classifyingSpaceMap F).symm]
-  simp
+@[simp] lemma zerothHomotopyEquivConnectedComponents_map_classifyingSpaceMap {C D : Type u}
+    [Category.{v} C] [Category.{v} D] (F : C ⥤ D) (c : ZerothHomotopy (classifyingSpace C)) :
+    zerothHomotopyEquivConnectedComponents D (ZerothHomotopy.map F.classifyingSpaceMap.hom c) =
+      F.mapConnectedComponents (zerothHomotopyEquivConnectedComponents C c) := by
+  rw [← mapOfFunctor_eq_classifyingSpaceMap F]
+  exact zerothHomotopyEquivConnectedComponents_map_mapOfFunctor F c
 
 end classifyingSpace
 
@@ -295,7 +246,9 @@ variable {B C D E : Type u} [Category.{v} B] [Category.{v} C] [Category.{v} D] [
     ((whiskerRight_nerveHomotopy_h η G).trans (SSet.Homotopy.postcomp_h _ _).symm),
     SSet.Homotopy.toTop_postcomp_apply, ← classifyingSpaceHomotopy_def]
 
-private lemma classifyingSpaceHomotopy_toTopObjMk_of_prism {p n : ℕ} (σ : (nerve C) _⦋p⦌)
+/-- Evaluating `NatTrans.classifyingSpaceHomotopy` at a point `(t, SSet.toTopObjMk σ s)` over a
+prism piece `(α, β, w)` produces the realized `mapNerveCylinderObj` simplex. -/
+lemma classifyingSpaceHomotopy_toTopObjMk_of_prism {p n : ℕ} (σ : (nerve C) _⦋p⦌)
     (s : StdSimplex ℝ (Fin (p + 1))) (t : unitInterval) (α : ⦋n⦌ ⟶ ⦋p⦌) (β : ⦋n⦌ ⟶ ⦋1⦌)
     (w : StdSimplex ℝ (Fin (n + 1)))
     (hprism : SSet.prodStdSimplex₁.prism.{max u v} p (s, t) =
@@ -321,7 +274,9 @@ section CrossUniverse
 variable {B : Type u₁} [Category.{v₁} B] {C : Type u₂} [Category.{v₂} C]
   {D : Type u₃} [Category.{v₃} D]
 
-private lemma mapOfFunctorHomotopy_toTopObjMk_of_prism {F₀ F₁ : C ⥤ D} (η : F₀ ⟶ F₁)
+/-- Evaluating `NatTrans.mapOfFunctorHomotopy` at a point `(t, SSet.toTopObjMk σ s)` over a
+prism piece `(α, β, w)` produces the realized `mapNerveCylinderObj` simplex. -/
+lemma mapOfFunctorHomotopy_toTopObjMk_of_prism {F₀ F₁ : C ⥤ D} (η : F₀ ⟶ F₁)
     {p n : ℕ} (σ : (nerve C) _⦋p⦌) (s : StdSimplex ℝ (Fin (p + 1))) (t : unitInterval)
     (α : ⦋n⦌ ⟶ ⦋p⦌) (β : ⦋n⦌ ⟶ ⦋1⦌) (w : StdSimplex ℝ (Fin (n + 1)))
     (hprism : SSet.prodStdSimplex₁.prism.{max (max u₂ v₂) (max u₃ v₃)} p (s, t) =
@@ -336,7 +291,8 @@ private lemma mapOfFunctorHomotopy_toTopObjMk_of_prism {F₀ F₁ : C ⥤ D} (η
     classifyingSpace.asSmallHomeomorph_symm_toTopObjMk, Equiv.apply_symm_apply,
     Equiv.apply_symm_apply, whiskerLeft_mapNerveCylinderObj, whiskerRight_mapNerveCylinderObj]
   refine congrArg (SSet.toTopObjMk (X := nerve D) · w) (congrArg nerve.objEquiv.symm ?_)
-  simp only [Functor.mapComposableArrows_obj, ComposableArrows.whiskerLeft]
+  simp only [Functor.mapComposableArrows, Functor.whiskeringRight_obj_obj,
+    ComposableArrows.whiskerLeft]
   -- `AsSmall.up ⋙ AsSmall.down` is definitionally `id` on objects and morphisms; `Functor.hext`
   -- avoids transparency mismatches with `SimplexCategory.toCat.obj` in `Functor.assoc` rewrites.
   exact congrArg (η.mapNerveCylinderObj · β) (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl)
@@ -397,11 +353,11 @@ noncomputable def skeletonHomotopyEquiv :
 
 @[simp] lemma skeletonHomotopyEquiv_toFun : (skeletonHomotopyEquiv C).toFun =
     mapOfFunctor (skeletonEquivalence C).functor :=
-  ContinuousMap.ext ((skeletonEquivalence C).classifyingSpaceHomotopyEquiv_apply)
+  (skeletonEquivalence C).classifyingSpaceHomotopyEquiv_toFun
 
 @[simp] lemma skeletonHomotopyEquiv_invFun : (skeletonHomotopyEquiv C).invFun =
     mapOfFunctor (skeletonEquivalence C).inverse :=
-  ContinuousMap.ext ((skeletonEquivalence C).classifyingSpaceHomotopyEquiv_symm_apply)
+  (skeletonEquivalence C).classifyingSpaceHomotopyEquiv_invFun
 
 /-- An essentially `w`-small category `C` has classifying space homotopy equivalent to that of its
 small model `SmallModel.{w} C`. -/
@@ -412,11 +368,11 @@ noncomputable def smallModelHomotopyEquiv [EssentiallySmall.{w} C] :
 @[simp] lemma smallModelHomotopyEquiv_toFun [EssentiallySmall.{w} C] :
     (smallModelHomotopyEquiv.{w} C).toFun =
       mapOfFunctor (equivSmallModel.{w} C).inverse :=
-  ContinuousMap.ext ((equivSmallModel.{w} C).symm.classifyingSpaceHomotopyEquiv_apply)
+  (equivSmallModel.{w} C).symm.classifyingSpaceHomotopyEquiv_toFun
 
 @[simp] lemma smallModelHomotopyEquiv_invFun [EssentiallySmall.{w} C] :
     (smallModelHomotopyEquiv.{w} C).invFun =
       mapOfFunctor (equivSmallModel.{w} C).functor :=
-  ContinuousMap.ext ((equivSmallModel.{w} C).symm.classifyingSpaceHomotopyEquiv_symm_apply)
+  (equivSmallModel.{w} C).symm.classifyingSpaceHomotopyEquiv_invFun
 
 end TauCeti.CategoryTheory.classifyingSpace

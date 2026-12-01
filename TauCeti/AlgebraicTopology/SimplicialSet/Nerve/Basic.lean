@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.CategoryTheory.Discrete.Basic
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Cat
 public import TauCeti.CategoryTheory.ComposableArrows.Basic
 
 /-!
@@ -360,22 +361,25 @@ end BasicProperties
 
 section StructuralIsos
 
+/-- The canonical comparison morphism `nerveFunctor.obj (C ⊗ D) ⟶ nerve C ⊗ nerve D` is an
+isomorphism. -/
+instance isIso_prodComparison_nerveFunctor (C D : Cat.{v, u}) :
+    IsIso (CartesianMonoidalCategory.prodComparison nerveFunctor.{v, u} C D) := by
+  let inv : nerve C ⊗ nerve D ⟶ nerve (C × D) :=
+    { app _ := ↾fun p ↦ p.1.prod' p.2 }
+  refine ⟨inv, ?_, ?_⟩
+  · apply NatTrans.ext; funext n; apply ConcreteCategory.hom_ext; intro σ
+    exact Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
+  · apply NatTrans.ext; funext n; apply ConcreteCategory.hom_ext; intro p
+    exact Prod.ext (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl)
+      (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl)
+
 /-- The nerve of a product category `C × D` is isomorphic to `nerve C ⊗ nerve D`. -/
-def prodIso (C D : Type u) [Category.{v} C] [Category.{v} D] :
+noncomputable def prodIso (C D : Type u) [Category.{v} C] [Category.{v} D] :
     nerve (C × D) ≅ (nerve C ⊗ nerve D : SSet.{max u v}) :=
-  NatIso.ofComponents (fun _ ↦ Equiv.toIso
-    { toFun σ := (σ ⋙ CategoryTheory.Prod.fst C D, σ ⋙ CategoryTheory.Prod.snd C D)
-      invFun p := p.1.prod' p.2
-      -- `Functor.prod'` and postcomposition with `Prod.fst`/`Prod.snd` are mutual inverses
-      -- definitionally on objects and morphisms.
-      left_inv _ := Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
-      right_inv _ := Prod.ext (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl)
-        (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl) })
-    -- `(nerve _).map` is precomposition, which commutes definitionally with postcomposition by
-    -- `Prod.fst` and `Prod.snd`.
-    fun _ ↦ by
-      ext σ; exact Prod.ext (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl)
-        (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl)
+  @asIso _ _ _ _
+    (CartesianMonoidalCategory.prodComparison nerveFunctor.{v, u} (Cat.of C) (Cat.of D))
+    (isIso_prodComparison_nerveFunctor _ _)
 
 @[simp] lemma prodIso_hom_app_fst {C D : Type u} [Category.{v} C] [Category.{v} D]
     {n : SimplexCategoryᵒᵖ} (σ : (nerve (C × D)).obj n) :
@@ -387,27 +391,28 @@ def prodIso (C D : Type u) [Category.{v} C] [Category.{v} D] :
 
 @[simp] lemma prodIso_inv_app_apply {C D : Type u} [Category.{v} C] [Category.{v} D]
     {n : SimplexCategoryᵒᵖ} (p : (nerve C ⊗ nerve D : SSet.{max u v}).obj n) :
-    dsimp% (prodIso C D).inv.app n p = p.1.prod' p.2 := (rfl)
+    dsimp% (prodIso C D).inv.app n p = p.1.prod' p.2 := by
+  apply (ConcreteCategory.bijective_of_isIso ((prodIso C D).hom.app n)).1
+  have hinv := congrArg (fun f : (nerve C ⊗ nerve D : SSet.{max u v}) ⟶ nerve C ⊗ nerve D ↦
+    f.app n p) (prodIso C D).inv_hom_id
+  refine hinv.trans (Prod.ext (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl)
+    (Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl))
 
 @[reassoc (attr := simp)] lemma prodIso_hom_fst {C D : Type u} [Category.{v} C] [Category.{v} D] :
     (prodIso C D).hom ≫ CartesianMonoidalCategory.fst (nerve C) (nerve D) =
-      nerveMap (CategoryTheory.Prod.fst C D) := by
-  -- `mapComposableArrows (Prod.fst C D)` is definitionally postcomposition with `Prod.fst C D`.
-  ext ⟨m⟩ σ : 4; exact Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
+      nerveMap (CategoryTheory.Prod.fst C D) :=
+  CartesianMonoidalCategory.prodComparison_fst nerveFunctor.{v, u} (Cat.of C) (Cat.of D)
 
 @[reassoc (attr := simp)] lemma prodIso_hom_snd {C D : Type u} [Category.{v} C] [Category.{v} D] :
     (prodIso C D).hom ≫ CartesianMonoidalCategory.snd (nerve C) (nerve D) =
-      nerveMap (CategoryTheory.Prod.snd C D) := by
-  -- `mapComposableArrows (Prod.snd C D)` is definitionally postcomposition with `Prod.snd C D`.
-  ext ⟨m⟩ σ : 4; exact Functor.hext (fun _ ↦ rfl) fun _ _ _ ↦ .rfl
+      nerveMap (CategoryTheory.Prod.snd C D) :=
+  CartesianMonoidalCategory.prodComparison_snd nerveFunctor.{v, u} (Cat.of C) (Cat.of D)
 
 @[reassoc] lemma prodIso_hom_naturality {C₁ C₂ D₁ D₂ : Type u} [Category.{v} C₁] [Category.{v} C₂]
     [Category.{v} D₁] [Category.{v} D₂] (F₁ : C₁ ⥤ D₁) (F₂ : C₂ ⥤ D₂) :
     nerveMap (F₁.prod F₂) ≫ (prodIso D₁ D₂).hom =
-      (prodIso C₁ C₂).hom ≫ (nerveMap F₁ ⊗ₘ nerveMap F₂) := by
-  refine CategoryTheory.NatTrans.ext (funext fun ⟨m⟩ ↦ ?_)
-  -- Both sides postcompose the two projections of `σ` with `F₁` and `F₂` by definition.
-  ext σ; rfl
+      (prodIso C₁ C₂).hom ≫ (nerveMap F₁ ⊗ₘ nerveMap F₂) :=
+  CartesianMonoidalCategory.prodComparison_natural nerveFunctor.{v, u} F₁.toCatHom F₂.toCatHom
 
 end StructuralIsos
 

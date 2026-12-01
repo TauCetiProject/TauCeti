@@ -107,31 +107,25 @@ variable {C : Type u} [Category.{v} C]
 `𝟙 (nerve C)`. -/
 noncomputable def IsInitial.nerveHomotopy {x : C} (hx : IsInitial x) :
     SSet.Homotopy (SSet.const (nerveEquiv.symm x)) (𝟙 (nerve C)) :=
-  let η : (Functor.const C).obj x ⟶ 𝟭 C :=
-    { app := fun c ↦ hx.to c, naturality := fun _ _ _ ↦ hx.hom_ext _ _ }
+  let η := (Functor.isInitialConst C hx).to (𝟭 C)
   SSet.Homotopy.mk' η.nerveHomotopy.h
     (by rw [η.nerveHomotopy.h₀, TauCeti.nerveMap_const, nerve.objEquiv_symm_eq])
     (by rw [η.nerveHomotopy.h₁, nerveMap_id])
-/-- The homotopy morphism of `IsInitial.nerveHomotopy` agrees with that of the natural
-transformation `{ app := hx.to }`. -/
+/-- The homotopy morphism of `IsInitial.nerveHomotopy` agrees with that of the canonical
+natural transformation `(Functor.isInitialConst C hx).to (𝟭 C)`. -/
 @[simp] lemma IsInitial.nerveHomotopy_h {x : C} (hx : IsInitial x) :
-    hx.nerveHomotopy.h =
-      ({ app := fun c ↦ hx.to c, naturality := fun _ _ _ ↦ hx.hom_ext _ _ } :
-        (Functor.const C).obj x ⟶ 𝟭 C).nerveHomotopy.h := (rfl)
+    hx.nerveHomotopy.h = ((Functor.isInitialConst C hx).to (𝟭 C)).nerveHomotopy.h := (rfl)
 /-- A terminal object `x : C` induces a simplicial homotopy from `𝟙 (nerve C)` to `SSet.const` at
 `x`. -/
 noncomputable def IsTerminal.nerveHomotopy {x : C} (hx : IsTerminal x) :
     SSet.Homotopy (𝟙 (nerve C)) (SSet.const (nerveEquiv.symm x)) :=
-  let η : 𝟭 C ⟶ (Functor.const C).obj x :=
-    { app := fun c ↦ hx.from c, naturality := fun _ _ _ ↦ hx.hom_ext _ _ }
+  let η := (Functor.isTerminalConst C hx).from (𝟭 C)
   SSet.Homotopy.mk' η.nerveHomotopy.h
     (by rw [η.nerveHomotopy.h₀, nerveMap_id])
     (by rw [η.nerveHomotopy.h₁, TauCeti.nerveMap_const, nerve.objEquiv_symm_eq])
-/-- The homotopy morphism of `IsTerminal.nerveHomotopy` agrees with that of the natural
-transformation `{ app := hx.from }`. -/
+/-- The homotopy morphism of `IsTerminal.nerveHomotopy` agrees with that of the canonical
+natural transformation `(Functor.isTerminalConst C hx).from (𝟭 C)`. -/
 @[simp] lemma IsTerminal.nerveHomotopy_h {x : C} (hx : IsTerminal x) :
-    hx.nerveHomotopy.h =
-      ({ app := fun c ↦ hx.from c, naturality := fun _ _ _ ↦ hx.hom_ext _ _ } :
-        𝟭 C ⟶ (Functor.const C).obj x).nerveHomotopy.h := (rfl)
+    hx.nerveHomotopy.h = ((Functor.isTerminalConst C hx).from (𝟭 C)).nerveHomotopy.h := (rfl)
 end Limits
 end CategoryTheory

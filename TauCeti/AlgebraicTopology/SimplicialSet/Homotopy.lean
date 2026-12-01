@@ -245,23 +245,21 @@ homotopy between `(MonoidalClosed.pre f).app Z` and `(MonoidalClosed.pre g).app 
 @[no_expose] noncomputable def pre (H : SSet.Homotopy f g) (Z : SSet.{w}) :
     SSet.Homotopy ((MonoidalClosed.pre f).app Z) ((MonoidalClosed.pre g).app Z) :=
   let φ : (ihom Y).obj Z ⊗ Δ[1] ⟶ (ihom X).obj Z :=
-    MonoidalClosed.curry (lift (lift (fst X _) (snd X _ ≫ snd _ _) ≫ H.h)
-      (snd X _ ≫ fst _ _) ≫ (ihom.ev Y).app Z)
+    MonoidalClosed.uncurry
+      (MonoidalClosed.curry H.h ≫ MonoidalClosed.curry ((β_ _ _).hom ≫ MonoidalClosed.comp X Y Z))
   have hlift (i : Δ[1] _⦋0⦌) : lift (𝟙 _) (SSet.const i) ≫ φ =
       (MonoidalClosed.pre (lift (𝟙 X) (SSet.const i) ≫ H.h)).app Z := by
-    have hi : X ◁ lift (𝟙 ((ihom Y).obj Z)) (SSet.const i) ≫ lift (fst X _) (snd X _ ≫ snd _ _) =
-        fst X _ ≫ lift (𝟙 X) (SSet.const i) := by ext : 1 <;> simp
-    apply MonoidalClosed.uncurry_injective
-    rw [MonoidalClosed.uncurry_pre, MonoidalClosed.uncurry_natural_left,
-      MonoidalClosed.uncurry_curry]
-    simp only [comp_lift_assoc, reassoc_of% hi, whiskerLeft_snd_assoc, lift_fst,
-      Category.comp_id]
-    refine congrArg (· ≫ _) ?_; ext : 1 <;> simp [comp_lift_assoc]
+    have hi : (MonoidalClosed.curry H.h).app _ i =
+        (ihomObj₀Equiv X Y).symm (lift (𝟙 X) (SSet.const i) ≫ H.h) :=
+      (Equiv.eq_symm_apply _).2 (by rw [ihomObj₀Equiv_app, MonoidalClosed.uncurry_curry])
+    rw [← ihomObj₀Equiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply, hi,
+      curry_braiding_comp_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply]
   mk' φ (by rw [ι₀, hlift, ← ι₀, H.h₀]) (by rw [ι₁, hlift, ← ι₁, H.h₁])
 
 @[simp] lemma pre_h (H : SSet.Homotopy f g) (Z : SSet.{w}) :
-    (H.pre Z).h = MonoidalClosed.curry (lift (lift (fst X _) (snd X _ ≫ snd _ _) ≫ H.h)
-      (snd X _ ≫ fst _ _) ≫ (ihom.ev Y).app Z) := (rfl)
+    (H.pre Z).h = MonoidalClosed.uncurry
+      (MonoidalClosed.curry H.h ≫
+        MonoidalClosed.curry ((β_ _ _).hom ≫ MonoidalClosed.comp X Y Z)) := (rfl)
 
 /-- Lifting a simplicial homotopy along `SSet.uliftFunctor`. -/
 @[no_expose]
