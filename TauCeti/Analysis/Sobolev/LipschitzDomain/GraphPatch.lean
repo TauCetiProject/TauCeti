@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.GraphPatch
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Graph patches over hyperplanes are Lipschitz charts
@@ -36,7 +37,8 @@ bounds from derivative bounds, the Sobolev theory) then applies to it.
   dimension `n + 1` with a graph patch at every frontier point is a Lipschitz domain modelled on
   `EuclideanSpace ℝ (Fin n)`.
 * `Set.HasLipschitzGraphBoundary.isLipschitzDomain`: in particular, so is a set with Lipschitz
-  graph boundary, for instance a set with `C^{2,α}` boundary
+  graph boundary, for instance a set with `C¹` graph boundary
+  (`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`) or with `C^{2,α}` boundary
   (`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`).
 -/
 
@@ -143,10 +145,20 @@ open Module
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
+/-- A set with `C¹` graph boundary has Lipschitz graph boundary: near each frontier point the set is
+the region above the graph of a `C¹` function `γ` with `‖Dγ‖ ≤ G`, which is `G`-Lipschitz. -/
+theorem HasC1GraphBoundary.hasLipschitzGraphBoundary {Ω : Set F} (h : Ω.HasC1GraphBoundary) :
+    Ω.HasLipschitzGraphBoundary := by
+  refine hasLipschitzGraphBoundary_iff.2 fun x hx => ?_
+  obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG, hr, hΩx⟩ := hasC1GraphBoundary_iff.1 h x hx
+  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable one_ne_zero)
+    fun z => by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG z, hγν, hr, hΩx⟩
+
 /-- **A set with Lipschitz graph boundary is a Lipschitz domain.** In a real inner product space of
 dimension `n + 1`, a set which near each frontier point is the region above the graph of a
 Lipschitz function over a hyperplane (`Set.HasLipschitzGraphBoundary`) is a Lipschitz domain
-modelled on `EuclideanSpace ℝ (Fin n)`. This applies to a set with `C^{2,α}` boundary through
+modelled on `EuclideanSpace ℝ (Fin n)`. This applies to a set with `C¹` graph boundary through
+`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`, and to a set with `C^{2,α}` boundary through
 `Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`. -/
 theorem HasLipschitzGraphBoundary.isLipschitzDomain {n : ℕ} (hF : finrank ℝ F = n + 1)
     {Ω : Set F} (h : Ω.HasLipschitzGraphBoundary) :

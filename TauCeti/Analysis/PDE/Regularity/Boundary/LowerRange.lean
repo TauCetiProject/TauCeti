@@ -28,31 +28,21 @@ uniqueness for the Dirichlet problem
 with `F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable.
 
 * **The estimate.** There is a constant `C` such that every `u ∈ W^{1,p}_0(Ω)` with
-  `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` satisfies
-  `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`
-  (`TauCeti.PDE.exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph_of_le_two`).
-  These test functions include `C_c^∞(Ω)`, and every solution `u ∈ H¹₀(Ω)` of the problem with
-  `F ∈ L²(Ω)`, tested against all of `H¹₀(Ω)`, is such a solution (`TauCeti.W1p0.ofExponentLEL`).
+  `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` satisfies `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`
+  (`exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph`, in
+  the `TauCeti.PDE` namespace).
+  Every solution `u ∈ H¹₀(Ω)` of the problem with `F ∈ L²(Ω)`, tested against all of `H¹₀(Ω)`, is
+  such a solution (`TauCeti.W1p0.ofExponentLEL`, `TauCeti.W1p.ofExponentLE_mem_w1p0Submodule`).
   The right-hand side involves only `‖F‖_{Lᵖ}`, a weaker norm than `‖F‖_{L²}`.
 * **Existence.** For every `F ∈ Lᵖ(Ω; ℝ^{n+1})` there is `u ∈ W^{1,p}_0(Ω)` with
   `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` and `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`
   (`exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_of_contDiff_graph`, in
-  the `TauCeti.PDE` namespace).
-
-* **The estimate for these solutions.** Every `u ∈ W^{1,p}_0(Ω)` with `a(u, v) = -∫_Ω ⟪F, ∇v⟫`
-  for every `v ∈ W^{1,q}_0(Ω)` satisfies `‖∇u‖_{Lᵖ(Ω)} ≤ C ‖F‖_{Lᵖ(Ω)}`
-  (`exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph`, in
   the `TauCeti.PDE` namespace).
 * **Uniqueness.** Two such solutions with the same datum `F` are equal
   (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph`), so the problem
   is well posed in `W^{1,p}_0(Ω)`: for every `F ∈ Lᵖ(Ω; ℝ^{n+1})` it has exactly one solution
   (`existsUnique_forall_energyFormIntegral_eq_divergence_of_contDiff_graph`, in the
   `TauCeti.PDE` namespace), and that solution satisfies the estimate.
-
-The two solution classes agree: an element `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` lies in `W^{1,q}_0(Ω)`
-(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_memLp_gradient`; a `C¹` graph
-boundary is a Lipschitz boundary), so a solution tested against `W^{1,q}_0(Ω)` is also tested
-against these `v`.
 
 Together with global `W^{1,p}` regularity for `2 < p < ∞`
 (`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`), this
@@ -72,7 +62,13 @@ energy estimate. So `v` is an admissible test function for `u`, and the equation
 against `u`, which gives `∫_Ω ⟪∇u, g⟫ = ∫_Ω ⟪F, ∇v⟫`. Hölder's inequality bounds this by
 `C ‖F‖_{Lᵖ} ‖g‖_{L^q}`, and such fields `g` norm `Lᵖ`. This duality argument is
 `TauCeti.PDE.eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose`, shared with Meyers'
-estimate below `2` on general domains.
+estimate below `2` on general domains. It proves the estimate for every `u` tested against the
+`v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`. These `v` lie in `W^{1,q}_0(Ω)`
+(`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_memLp_gradient`), since a bounded
+domain with `C¹` graph boundary is a Lipschitz domain
+(`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`,
+`Set.HasLipschitzGraphBoundary.isLipschitzDomain`), so a solution tested against `W^{1,q}_0(Ω)` is
+tested against them.
 
 Existence follows by density
 (`TauCeti.PDE.exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`): the estimate
@@ -161,7 +157,7 @@ with `∇v ∈ L^q(Ω)` satisfies
 The constant depends on `Ω`, its boundary charts, `p`, `λ`, `Λ` and `a`, but not on `u` or `F`.
 The test functions include `C_c^∞(Ω)`, and every `u ∈ H¹₀(Ω)` solving the equation against all of
 `H¹₀(Ω)` is such a solution (`TauCeti.W1p0.ofExponentLEL`). -/
-theorem exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph_of_le_two
+private theorem exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph_of_le_two
     {p q : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2) {Ω : Opens E}
     (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary)
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (ha : AEStronglyMeasurable a (volume.restrict Ω))
@@ -219,10 +215,10 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_o
       energyFormH1_zero_zero_eq_setIntegral]
   rwa [W1p0.coe_ofExponentLEL, W1p.coeFn_gradient_ofExponentLE] at hle
 
-/-- A solution tested against `W^{1,q}_0(Ω)`, `q ≥ 2`, is tested against every `v ∈ H¹₀(Ω)` with
+/-- A solution tested against `W^{1,q}_0(Ω)`, `q < ∞`, is tested against every `v ∈ H¹₀(Ω)` with
 `∇v ∈ L^q(Ω)`, on a bounded domain with `C¹` graph boundary: such a `v` lies in `W^{1,q}_0(Ω)`. -/
 private theorem setIntegral_matrixBilinearForm_eq_of_forall_energyFormIntegral_eq
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hq : 2 ≤ q) (hq_top : q ≠ ⊤) {Ω : Opens E}
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hq_top : q ≠ ⊤) {Ω : Opens E}
     (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary)
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {u : W1p0 volume Ω p} {F : E → E}
     (hu : ∀ v : W1p0 volume Ω q, energyFormIntegral (volume.restrict Ω) a 0 0
@@ -232,18 +228,9 @@ private theorem setIntegral_matrixBilinearForm_eq_of_forall_energyFormIntegral_e
     ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient (v : W1p volume Ω 2) x)
         (W1p.gradient (u : W1p volume Ω p) x) =
       -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ := by
-  -- A derivative bounded by `G` makes each height function `G`-Lipschitz, so `Ω` is a Lipschitz
-  -- domain.
-  have hU : (Ω : Set E).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) :=
-    isLipschitzDomain_of_forall_ball_inter_eq finrank_euclideanSpace_fin fun x hx => by
-      obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG, hr, hΩx⟩ := Set.hasC1GraphBoundary_iff.1 hbdry x hx
-      refine ⟨ν, γ, G, r, norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero),
-        lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable one_ne_zero) fun z => ?_, hγν, hr,
-        hΩx⟩
-      rw [← NNReal.coe_le_coe, coe_nnNorm]
-      exact hG z
   obtain ⟨w, hw0, -, hwg⟩ := W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_memLp_gradient
-    hq_top hq hU hΩ v.property hv
+    ENNReal.ofNat_ne_top hq_top
+    (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain finrank_euclideanSpace_fin) hΩ v.property hv
   have h := hu ⟨w, hw0⟩
   rw [energyFormIntegral_zero_zero_eq_integral] at h
   calc ∫ x in Ω, matrixBilinearForm (a x) (W1p.gradient (v : W1p volume Ω 2) x)
@@ -278,13 +265,11 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_divergence_of
         -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ) →
       eLpNorm (W1p.gradient (u : W1p volume Ω p)) p (volume.restrict Ω) ≤
         C * eLpNorm F p (volume.restrict Ω) := by
-  have hq : 2 ≤ q :=
-    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
   have hq_top : q ≠ ⊤ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, hC⟩ := exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph_of_le_two
     (q := q) hp hp2 hΩ hbdry ha hcont hell
   exact ⟨C, fun u F hu => hC u F fun v hv =>
-    setIntegral_matrixBilinearForm_eq_of_forall_energyFormIntegral_eq hq hq_top hΩ hbdry hu v hv⟩
+    setIntegral_matrixBilinearForm_eq_of_forall_energyFormIntegral_eq hq_top hΩ hbdry hu v hv⟩
 
 /-- **Uniqueness for the Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data,
 `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let `Ω ⊆ ℝ^{n+1}` be a bounded open

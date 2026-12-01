@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
-import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.Sobolev.W1p.Truncation
@@ -15,27 +13,24 @@ import TauCeti.Analysis.Sobolev.W1p.Truncation
 /-!
 # The trace of a bounded Lipschitz domain does not depend on the exponent
 
-Let `Ω ⊆ ℝ × E` be a bounded Lipschitz domain and `1 ≤ p ≤ q < ∞`. Since `Ω` has finite measure,
-`W^{1,q}(Ω) ⊆ W^{1,p}(Ω)`, and each of the two spaces has its trace operator
-`TauCeti.W1p.frontierTrace` onto the frontier. This file proves that they agree: if `u ∈ W^{1,q}(Ω)`
-and `v ∈ W^{1,p}(Ω)` have the same value almost everywhere on `Ω`, then their traces agree almost
-everywhere on the frontier for surface measure
-(`TauCeti.W1p.frontierTrace_ae_eq_of_value_ae_eq`). Both traces are limits of the boundary values
-of the same test functions, which approximate `u` in `W^{1,q}(Ω)` and hence also in `W^{1,p}(Ω)`,
-and limits in measure are unique.
+Let `U` be a bounded Lipschitz domain (`Set.IsLipschitzDomain`) of a nontrivial finite-dimensional
+real inner product space, such as `EuclideanSpace ℝ (Fin (n + 1))`, with an additive Haar measure,
+and let `1 ≤ p ≤ q < ∞`. Since `U` has finite measure, `W^{1,q}(U) ⊆ W^{1,p}(U)`, and each of the
+two spaces has its trace operator `TauCeti.W1p.frontierTraceOfIsLipschitzDomain` onto the frontier.
+This file proves that they agree: if `u ∈ W^{1,q}(U)` and `v ∈ W^{1,p}(U)` have the same value
+almost everywhere on `U`, then their traces agree almost everywhere on the frontier for surface
+measure (`TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq`). Both traces are
+limits of the boundary values of the same test functions, which approximate `u` in `W^{1,q}(U)` and
+hence also in `W^{1,p}(U)`, and limits in measure are unique. A bounded Lipschitz domain `Ω` of the
+model space `ℝ × E` (`Set.IsLipschitzDomainWith`) is such a `U`
+(`Set.IsLipschitzDomainWith.isLipschitzDomain`).
 
-The same holds on a bounded Lipschitz domain `U` of any nontrivial finite-dimensional real inner
-product space, such as `EuclideanSpace ℝ (Fin (n + 1))`, for the intrinsic predicate
-`Set.IsLipschitzDomain` and every additive Haar measure, with the trace
-`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`
-(`TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq`). Since `W^{1,p}_0(U)` is the
-kernel of the trace, zero boundary values pass from the smaller exponent to the larger one
-(`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq`): if the value of `u ∈ W^{1,q}(U)` is that of
-some `v ∈ W^{1,p}_0(U)`, then `u ∈ W^{1,q}_0(U)`. This is the form in which boundary conditions
-survive the gain of integrability in regularity theory. The other direction, from `W^{1,q}_0(U)`
-to `W^{1,p}_0(U)`, holds on every open set of finite measure
-(`TauCeti.W1p.ofExponentLE_mem_w1p0Submodule`). A bounded Lipschitz domain `Ω` of the model space
-`ℝ × E` (`Set.IsLipschitzDomainWith`) is such a `U` (`Set.IsLipschitzDomainWith.isLipschitzDomain`).
+Since `W^{1,p}_0(U)` is the kernel of the trace, zero boundary values pass from the smaller exponent
+to the larger one (`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq`): if the value of
+`u ∈ W^{1,q}(U)` is that of some `v ∈ W^{1,p}_0(U)`, then `u ∈ W^{1,q}_0(U)`. This is the form in
+which boundary conditions survive the gain of integrability in regularity theory. The other
+direction, from `W^{1,q}_0(U)` to `W^{1,p}_0(U)`, holds on every open set of finite measure
+(`TauCeti.W1p.ofExponentLE_mem_w1p0Submodule`).
 
 On a bounded Lipschitz domain `U ⊆ ℝ^{n+1}` the integrability of the value need not be assumed:
 an element of `W^{1,p}_0(U)` whose weak gradient lies in `L^q(U)` is represented by an element of
@@ -64,48 +59,7 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {Ω : Opens (WithLp 2 (ℝ × E))} {L : ℝ≥0}
-  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-
-/-- **The trace does not depend on the exponent.** Let `Ω` be a bounded Lipschitz domain and
-`1 ≤ p ≤ q < ∞`. If `u ∈ W^{1,q}(Ω)` and `v ∈ W^{1,p}(Ω)` have almost everywhere equal values on
-`Ω`, then their traces agree almost everywhere on the frontier for surface measure. -/
-theorem W1p.frontierTrace_ae_eq_of_value_ae_eq (hp : p ≠ ∞) (hq : q ≠ ∞) (hpq : p ≤ q)
-    (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) {u : W1p volume Ω q}
-    {v : W1p volume Ω p}
-    (huv : W1p.value v =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))] W1p.value u) :
-    W1p.frontierTrace hp hΩ hb v =ᵐ[(μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
-      (frontier (Ω : Set (WithLp 2 (ℝ × E))))] W1p.frontierTrace hq hΩ hb u := by
-  have : IsFiniteMeasure (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) :=
-    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  -- Test functions `φₖ` whose restrictions `aₖ` tend to `u` in `W^{1,q}(Ω)`.
-  obtain ⟨a, ha, hau⟩ := mem_closure_iff_seq_limit.1
-    (W1p.denseRange_restrictL_ofTestFunctionₗ_top hq hΩ hb u)
-  choose φ hφ using ha
-  -- Lowering the exponent, the same functions tend to `v` in `W^{1,p}(Ω)`.
-  have hv : W1p.ofExponentLEL hpq u = v := W1p.ext_value <| Lp.ext <| by
-    rw [W1p.value_ofExponentLEL, Lp.coeFn_ofExponentLEL]
-    exact huv.symm
-  have hav := ((W1p.ofExponentLEL hpq).continuous.tendsto u).comp hau
-  rw [hv] at hav
-  -- Both traces of `aₖ` are the restrictions of `φₖ` to the frontier.
-  have hφa : ∀ k, (W1p.frontierTrace hp hΩ hb (W1p.ofExponentLEL hpq (a k)) :
-      WithLp 2 (ℝ × E) → ℝ) =ᵐ[(μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
-        (frontier (Ω : Set (WithLp 2 (ℝ × E))))] W1p.frontierTrace hq hΩ hb (a k) := fun k => by
-    have hval : W1p.value (a k) =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))] φ k := by
-      rw [← hφ k]
-      exact W1p.value_restrictL_ofTestFunctionₗ_ae le_top (φ k)
-    refine (W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb (φ k).continuous.continuousOn ?_).trans
-      (W1p.frontierTrace_ae_eq_of_continuousOn hq hΩ hb (φ k).continuous.continuousOn hval).symm
-    rw [W1p.value_ofExponentLEL, Lp.coeFn_ofExponentLEL]
-    exact hval
-  have hp' := tendstoInMeasure_of_tendsto_Lp
-    (((W1p.frontierTrace hp hΩ hb).continuous.tendsto v).comp hav)
-  have hq' := tendstoInMeasure_of_tendsto_Lp
-    (((W1p.frontierTrace hq hΩ hb).continuous.tendsto u).comp hau)
-  exact tendstoInMeasure_ae_unique (hp'.congr_left fun k => hφa k) hq'
+variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
 /-! ### Bounded Lipschitz domains of a Euclidean space -/
 
@@ -208,14 +162,13 @@ local notation "Eₙ" => EuclideanSpace ℝ (Fin (n + 1))
 `w ∈ W^{1,p}_0(U)` with `∇w ∈ L^q(U)`, on a Lipschitz domain `U ⊆ B(0, R)`:
 `‖min(w, k)‖_{L^q} ≤ 2R ‖∇w‖_{L^q}`. The truncation `w - (w - k)⁺` is bounded, so it lies in
 `W^{1,q}(U)`, hence in `W^{1,q}_0(U)`, where the Poincaré inequality applies. -/
-private theorem eLpNorm_min_value_le_of_ae_nonneg (hq : q ≠ ∞) (hpq : p ≤ q)
+private theorem eLpNorm_min_value_le_of_ae_nonneg (hp : p ≠ ∞) (hq : q ≠ ∞)
     (hU : (U : Set Eₙ).IsLipschitzDomain E') {R : ℝ} (hR : (U : Set Eₙ) ⊆ Metric.ball 0 R)
     {w : W1p volume U p} (hw : w ∈ w1p0Submodule volume U p)
     (hw0 : ∀ᵐ x ∂volume.restrict (U : Set Eₙ), 0 ≤ W1p.value w x)
     (hg : MemLp (W1p.gradient w) q (volume.restrict (U : Set Eₙ))) {k : ℝ} (hk : 0 ≤ k) :
     eLpNorm (fun x => min (W1p.value w x) k) q (volume.restrict (U : Set Eₙ)) ≤
       ENNReal.ofReal (2 * R) * eLpNorm (W1p.gradient w) q (volume.restrict (U : Set Eₙ)) := by
-  have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
   set μ := volume.restrict (U : Set Eₙ)
   have hb : Bornology.IsBounded (U : Set Eₙ) := Metric.isBounded_ball.subset hR
   have : IsFiniteMeasure μ := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
@@ -262,7 +215,7 @@ private theorem eLpNorm_min_value_le_of_ae_nonneg (hq : q ≠ ∞) (hpq : p ≤ 
 /-- The Poincaré bound for a nonnegative function: if `w ∈ W^{1,p}_0(U)` is nonnegative and
 `∇w ∈ L^q(U)`, on a Lipschitz domain `U ⊆ B(0, R)`, then `‖w‖_{L^q} ≤ 2R ‖∇w‖_{L^q}`, by Fatou's
 lemma applied to the truncations `min(w, k) → w`. -/
-private theorem eLpNorm_value_le_of_ae_nonneg (hq : q ≠ ∞) (hpq : p ≤ q)
+private theorem eLpNorm_value_le_of_ae_nonneg (hp : p ≠ ∞) (hq : q ≠ ∞)
     (hU : (U : Set Eₙ).IsLipschitzDomain E') {R : ℝ} (hR : (U : Set Eₙ) ⊆ Metric.ball 0 R)
     {w : W1p volume U p} (hw : w ∈ w1p0Submodule volume U p)
     (hw0 : ∀ᵐ x ∂volume.restrict (U : Set Eₙ), 0 ≤ W1p.value w x)
@@ -270,25 +223,24 @@ private theorem eLpNorm_value_le_of_ae_nonneg (hq : q ≠ ∞) (hpq : p ≤ q)
     eLpNorm (W1p.value w) q (volume.restrict (U : Set Eₙ)) ≤
       ENNReal.ofReal (2 * R) * eLpNorm (W1p.gradient w) q (volume.restrict (U : Set Eₙ)) := by
   refine Lp.eLpNorm_le_of_ae_tendsto (u := Filter.atTop) (Filter.Eventually.of_forall fun k : ℕ =>
-      eLpNorm_min_value_le_of_ae_nonneg hq hpq hU hR hw hw0 hg (Nat.cast_nonneg k))
+      eLpNorm_min_value_le_of_ae_nonneg hp hq hU hR hw hw0 hg (Nat.cast_nonneg k))
     (fun k => ((Lp.aestronglyMeasurable (W1p.value w)).inf aestronglyMeasurable_const))
     (Lp.aestronglyMeasurable _) (ae_of_all _ fun x => tendsto_const_nhds.congr' ?_)
   filter_upwards [Filter.eventually_ge_atTop ⌈W1p.value w x⌉₊] with k hk
   exact (min_eq_left ((Nat.le_ceil _).trans (Nat.cast_le.2 hk))).symm
 
 /-- **A function of `W^{1,p}_0(U)` with gradient in `L^q(U)` lies in `W^{1,q}_0(U)`.** Let `U` be
-a bounded Lipschitz domain of `ℝ^{n+1}` and `1 ≤ p ≤ q < ∞`. If `v ∈ W^{1,p}_0(U)` has its weak
-gradient in `L^q(U)`, then `v` is represented by an element of `W^{1,q}_0(U)` with the same value
-and weak gradient. The integrability of the value of `v` in `L^q(U)` is part of the conclusion:
-it follows from the Poincaré inequality. -/
-theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_memLp_gradient (hq : q ≠ ∞)
-    (hpq : p ≤ q) (hU : (U : Set Eₙ).IsLipschitzDomain E') (hb : Bornology.IsBounded (U : Set Eₙ))
+a bounded Lipschitz domain of `ℝ^{n+1}`, `1 ≤ p < ∞` and `1 ≤ q < ∞`. If `v ∈ W^{1,p}_0(U)` has
+its weak gradient in `L^q(U)`, then `v` is represented by an element of `W^{1,q}_0(U)` with the
+same value and weak gradient. The integrability of the value of `v` in `L^q(U)` is part of the
+conclusion: it follows from the Poincaré inequality. -/
+theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_memLp_gradient (hp : p ≠ ∞)
+    (hq : q ≠ ∞) (hU : (U : Set Eₙ).IsLipschitzDomain E') (hb : Bornology.IsBounded (U : Set Eₙ))
     {v : W1p volume U p} (hv : v ∈ w1p0Submodule volume U p)
     (hg : MemLp (W1p.gradient v) q (volume.restrict (U : Set Eₙ))) :
     ∃ w : W1p volume U q, w ∈ w1p0Submodule volume U q ∧
       W1p.value w =ᵐ[volume.restrict (U : Set Eₙ)] W1p.value v ∧
       W1p.gradient w =ᵐ[volume.restrict (U : Set Eₙ)] W1p.gradient v := by
-  have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
   set μ := volume.restrict (U : Set Eₙ)
   obtain ⟨R, hR⟩ := hb.subset_ball 0
   -- The positive part of a function of `W^{1,p}_0(U)` with gradient in `L^q(U)` lies in `L^q(U)`.
@@ -299,7 +251,7 @@ theorem W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_memLp_gradient (hq 
       filter_upwards [W1p.gradient_posPart_ae hp u] with x hx
       rw [hx]
       by_cases h : 0 < W1p.value u x <;> simp [Set.indicator, h]
-    exact (eLpNorm_value_le_of_ae_nonneg hq hpq hU hR (W1p.posPart_mem_w1p0Submodule hp hu)
+    exact (eLpNorm_value_le_of_ae_nonneg hp hq hU hR (W1p.posPart_mem_w1p0Submodule hp hu)
       (W1p.value_posPart_nonneg_ae hp u) hg').trans_lt
         (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg'.eLpNorm_lt_top)
   have hneg : MemLp (W1p.gradient (-v)) q μ := by
