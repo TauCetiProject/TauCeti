@@ -57,6 +57,14 @@ Both inclusions come from self-adjointness, together with elliptic regularity.
 * `TauCeti.Manifold.SobolevH1.ofRealCLM_compLp_negLaplacian`: on its domain, the complexification
   of `Δ⁺ f` is the value of the `H²` realization at the complexification of `f`.
 
+Along the way, the complexification of `-Δ` is shown to be a classical pseudodifferential operator
+of order `2`
+(`TauCeti.complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators`),
+elliptic (`TauCeti.isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami`) and formally
+self-adjoint for `dV` (`TauCeti.integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami`), so
+that its `H²` realization is symmetric
+(`TauCeti.isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`).
+
 ## References
 
 * M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, 2nd ed., Springer, 2001,
@@ -72,7 +80,7 @@ open scoped ContDiff Manifold InnerProductSpace Distributions
 
 noncomputable section
 
-namespace TauCeti.Manifold.SobolevH1
+namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M]
@@ -80,7 +88,9 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] Manifold.SobolevH1.instIsContinuousRiemannianBundleOfContMDiffInfty
+
+namespace Manifold.SobolevH1
 
 /-! ### Smooth functions -/
 
@@ -147,21 +157,6 @@ private theorem toL2_complexifyLinearMap_neg_smoothLaplaceBeltrami
   rw [ContMDiffMap.complexifyLinearMap_apply, map_add, map_smul,
     ofRealCLM_compLp_toLp_ofSmooth, ofRealCLM_compLp_toLp_ofSmooth]
 
-/-- **The complexification of `-Δ` is formally self-adjoint** for the Riemannian volume. -/
-private theorem integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
-    (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    ∫ x, ⟪ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) u x,
-        v x⟫_ℂ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M =
-      ∫ x, ⟪u x,
-        ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) v x⟫_ℂ
-          ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
-  rw [← ContMDiffMap.inner_toL2, ← ContMDiffMap.inner_toL2,
-    toL2_complexifyLinearMap_neg_smoothLaplaceBeltrami,
-    toL2_complexifyLinearMap_neg_smoothLaplaceBeltrami, toL2_eq_ofRealCLM_compLp_add u,
-    toL2_eq_ofRealCLM_compLp_add v]
-  simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
-    Lp.inner_ofRealCLM_compLp, inner_toLp_ofSmooth_neg_smoothLaplaceBeltrami]
-
 omit [T2Space M] in
 /-- **A real weak solution of `-Δ f = g` is a complex one.** If `⟪f, -Δ a⟫ = ⟪g, a⟫` for every real
 smooth `a`, then the complexifications satisfy the same identity against every complex smooth
@@ -179,11 +174,29 @@ private theorem inner_ofRealCLM_compLp_toL2_complexifyLinearMap
   rw [toL2_complexifyLinearMap_neg_smoothLaplaceBeltrami, toL2_eq_ofRealCLM_compLp_add u]
   simp only [inner_add_right, inner_smul_right, Lp.inner_ofRealCLM_compLp, hfg]
 
-/-! ### The two realizations of the Laplacian -/
+end Manifold.SobolevH1
+
+/-! ### The complexified Laplace–Beltrami operator -/
+
+open Manifold.SobolevH1 in
+/-- **The complexification of `-Δ` is formally self-adjoint** for the Riemannian volume. -/
+theorem integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
+    (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∫ x, ⟪ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) u x,
+        v x⟫_ℂ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M =
+      ∫ x, ⟪u x,
+        ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) v x⟫_ℂ
+          ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
+  rw [← ContMDiffMap.inner_toL2, ← ContMDiffMap.inner_toL2,
+    toL2_complexifyLinearMap_neg_smoothLaplaceBeltrami,
+    toL2_complexifyLinearMap_neg_smoothLaplaceBeltrami, toL2_eq_ofRealCLM_compLp_add u,
+    toL2_eq_ofRealCLM_compLp_add v]
+  simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
+    Lp.inner_ofRealCLM_compLp, inner_toLp_ofSmooth_neg_smoothLaplaceBeltrami]
 
 omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The complexification of `-Δ` is a classical pseudodifferential operator of order `2`. -/
-private theorem complexifyLinearMap_neg_smoothLaplaceBeltrami_mem :
+theorem complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators :
     ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) ∈
       classicalPseudodifferentialOperators (n := n) (M := M) 2 := by
   simpa using complexifyLinearMap_mem_classicalPseudodifferentialOperators
@@ -192,7 +205,7 @@ private theorem complexifyLinearMap_neg_smoothLaplaceBeltrami_mem :
 
 omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
 /-- The complexification of `-Δ` is elliptic of order `2`. -/
-private theorem isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami :
+theorem isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami :
     IsClassicalElliptic 2
       (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M)) := by
   simpa using (isLaplaceType_neg_smoothLaplaceBeltrami (I := 𝓘(ℝ, CoordinateSpace n))
@@ -205,7 +218,7 @@ variable [NeZero n] {ι : Type*} [Fintype ι] {c : ι → OpenPartialHomeomorph 
 
 omit [NeZero n] in
 /-- The `H²` realization of the complexification of `-Δ` is formally self-adjoint. -/
-private theorem isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami :
+theorem isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami :
     (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
         (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
         zero_le_two).IsFormalAdjoint
@@ -213,9 +226,13 @@ private theorem isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltram
         (ContMDiffMap.complexifyLinearMap (-smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
         zero_le_two) :=
   isFormalAdjoint_chartSobolevRealization _ hc ψ hψ _ _
-    complexifyLinearMap_neg_smoothLaplaceBeltrami_mem
-    complexifyLinearMap_neg_smoothLaplaceBeltrami_mem
+    complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators
+    complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators
     integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
+
+/-! ### The two realizations of the Laplacian -/
+
+namespace Manifold.SobolevH1
 
 /-- **The form realization lies in the `H²` realization.** If `Δ⁺ f = g`, then the
 complexification of `f` lies in `H²(M)` and the `H²` realization of `-Δ` sends it to the
@@ -249,7 +266,8 @@ private theorem mem_graph_chartSobolevRealization_of_mem_graph_negLaplacian
   have hsymm := isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami hc ψ hψ
     ⟨_, hdom⟩ ⟨_, toLp_mem_domain_chartSobolevRealization _ hc ψ hψ _ _ u⟩
   rw [chartSobolevRealization_toLp _ hc ψ hψ _ _
-    complexifyLinearMap_neg_smoothLaplaceBeltrami_mem u] at hsymm
+    complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators u]
+    at hsymm
   simp only [ContMDiffMap.toL2_apply] at hweak ⊢
   exact hsymm.trans (hweak u)
 
@@ -342,4 +360,6 @@ theorem ofRealCLM_compLp_negLaplacian (f : (negLaplacian 𝓘(ℝ, CoordinateSpa
       ((negLaplacian 𝓘(ℝ, CoordinateSpace n) M).mem_graph f))
     (LinearPMap.mem_graph _ _) rfl)
 
-end TauCeti.Manifold.SobolevH1
+end Manifold.SobolevH1
+
+end TauCeti
