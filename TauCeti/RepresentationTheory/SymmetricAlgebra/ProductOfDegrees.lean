@@ -278,8 +278,10 @@ private theorem molien_expansion {ι : Type*} [Fintype ι] {d : ι → ℕ}
   -- Comparing the orders of vanishing at `u = 0` gives `r = n`.
   have hr : Fintype.card ι = finrank K M := by
     have := congrArg PowerSeries.order hE
-    rwa [PowerSeries.order_X_pow_mul_of_constantCoeff_ne_zero hB,
-      PowerSeries.order_X_pow_mul_of_constantCoeff_ne_zero (by simp), Nat.cast_inj] at this
+    rwa [PowerSeries.order_X_pow_mul, PowerSeries.order_X_pow_mul,
+      PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero.mpr hB,
+      PowerSeries.order_eq_zero_iff_constantCoeff_ne_zero.mpr (by simp), add_zero, add_zero,
+      Nat.cast_inj] at this
   rw [hr] at hE
   have hAS : A * S = PowerSeries.C (Fintype.card G : K) :=
     mul_left_cancel₀ (pow_ne_zero _ PowerSeries.X_ne_zero) hE
