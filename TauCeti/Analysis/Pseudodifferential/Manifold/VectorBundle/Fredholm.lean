@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fredholm.Regularity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 import TauCeti.Analysis.Fredholm.OrthogonalSplitting
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
 /-!
 # Elliptic operators between vector bundles on a compact manifold are Fredholm
@@ -53,6 +54,13 @@ inclusions `H^u ⊆ H^s` are injective with dense range and intertwine the two e
 the abstract comparison `ContinuousLinearMap.IsFredholm.index_eq_of_regularity` applies: the
 inclusion identifies the kernels, the ranges correspond, and the index does not depend on `s`.
 
+**Smoothness of the kernel.** An element of the kernel of `P : H^s(M; E) → H^{s - m}(M; F)` lies,
+by elliptic regularity, in every `H^u(M; E)`, so it is a smooth section
+(`TauCeti.mem_range_toSectionChartSobolevSpace_iff`). Hence the kernel is the space of smooth
+solutions of `P u = 0`
+(`TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevExtension`), whose dimension does not
+depend on `s`.
+
 **Independence of the chart and frame data.** The Sobolev spaces of two families of data are
 isomorphic through `TauCeti.sectionChartSobolevSpaceCongr`, which transports one extension of `P`
 to the other, so the index does not depend on the data either.
@@ -70,6 +78,9 @@ to the other, so the index does not depend on the data either.
   the elliptic estimate `‖x‖_{H^s} ≤ C (‖P x‖_{H^{s - m}} + ‖x‖_{H^r})` for `r ≤ s`.
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`: elliptic regularity,
   if `x ∈ H^s(M; E)` and `P x ∈ H^{u - m}(M; F)` for `s ≤ u`, then `x ∈ H^u(M; E)`.
+* `TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevExtension`,
+  `TauCeti.IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevExtension`: the kernel of
+  `P : H^s(M; E) → H^{s - m}(M; F)` consists of the smooth solutions of `P u = 0`.
 * `TauCeti.IsSectionClassicalElliptic.map_ker_sectionChartSobolevExtension`,
   `TauCeti.IsSectionClassicalElliptic.comap_range_sectionChartSobolevExtension`: the kernel and the
   range of `P` do not depend on the Sobolev order.
@@ -267,6 +278,48 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq [Compa
   rw [map_sub, hQy, hRx, sectionChartSobolevExtension_comp_sub_id_of_mem (t := t) (hρ := hρ)
     (b := b) (t' := t') (hχ := hχ) (b' := b') hP hQ hψ hρψ hφ hχφ le_rfl (by linarith)]
   simp
+
+/-- **Sobolev solutions of `P u = 0` are smooth.** On a compact manifold, the kernel of the
+extension `H^s(M; E) → H^{s - m}(M; F)` of an elliptic classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` of order `m` consists of the smooth sections `u` with `P u = 0`, for every real
+`s`. -/
+theorem IsSectionClassicalElliptic.ker_sectionChartSobolevExtension [CompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
+    (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).ker =
+      (LinearMap.ker P).map (toSectionChartSobolevSpace he ψ t ρ hρ b s) := by
+  have hT := sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (he' := he') (φ := φ)
+    (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hψ hρψ (le_refl (s - m))
+  refine le_antisymm (fun x hx ↦ ?_) ?_
+  · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
+    -- By elliptic regularity `x` lies in every `H^u(M; E)`, so it is a smooth section.
+    obtain ⟨v, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun u hu ↦
+      hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ hu (y := 0)
+        (by rw [hx, map_zero])
+    refine ⟨v, ?_, rfl⟩
+    -- The element of `H^{s - m}(M; F)` of `P v` vanishes, so `P v = 0`.
+    refine toSectionChartSobolevSpace_injective he' φ t' χ hχ b' hφ hχφ (s - m) ?_
+    rw [← hT, hx, map_zero]
+  · rintro _ ⟨v, hv, rfl⟩
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hT, LinearMap.mem_ker.1 hv, map_zero]
+
+/-- On a compact manifold, the kernel of the extension `H^s(M; E) → H^{s - m}(M; F)` of an
+elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` has the dimension of
+the space of smooth solutions of `P u = 0`, for every real `s`. -/
+theorem IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevExtension [CompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ) :
+    Module.finrank ℂ (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s
+      (s - m)).ker = Module.finrank ℂ (LinearMap.ker P) := by
+  rw [hPe.ker_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s]
+  exact (Submodule.equivMapOfInjective _ (toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ
+    hρψ s) _).finrank_eq.symm
 
 /-- **The kernel of an elliptic operator does not depend on the Sobolev order.** On a compact
 manifold, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`,
