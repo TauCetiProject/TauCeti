@@ -243,6 +243,39 @@ theorem besselPotentialSectionPseudodifferentialDualCLM_ofMemBesselPotential
       B.ofMemBesselPotential (hT.sectionPseudodifferentialDualCLM A B hP hp hp_top) :=
   B.besselPotentialToDistribution_injective (by simp)
 
+/-- The transpose of a pseudodifferential operator between bundles commutes with the inclusions
+`H^{s,p} ⊆ H^{r,p}`. -/
+@[simp]
+theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialInclusion
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) {r : ℝ} (h : r ≤ s) (u : A.besselPotentialSpace s p) :
+    A.besselPotentialSectionPseudodifferentialDualCLM B r p hP hp hp_top
+        (A.besselPotentialInclusion h u) =
+      B.besselPotentialInclusion (sub_le_sub_right h m)
+        (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u) :=
+  B.besselPotentialToDistribution_injective (by simp)
+
+section Congr
+
+variable {ι' κ' : Type*} [Fintype ι'] [Fintype κ']
+  (A' : SquareChartPartition ι' 𝓘(ℝ, CoordinateSpace n) W F)
+  (B' : SquareChartPartition κ' 𝓘(ℝ, CoordinateSpace n) V E)
+
+/-- The transpose of a pseudodifferential operator between bundles commutes with the
+identifications `TauCeti.SquareChartPartition.besselPotentialSpaceCongr` of the `H^{s,p}` spaces
+of two partitions. -/
+@[simp]
+theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialSpaceCongr
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) (u : A.besselPotentialSpace s p) :
+    A'.besselPotentialSectionPseudodifferentialDualCLM B' s p hP hp hp_top
+        (A.besselPotentialSpaceCongr A' s hp hp_top u) =
+      B.besselPotentialSpaceCongr B' (s - m) hp hp_top
+        (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u) :=
+  B'.besselPotentialToDistribution_injective (by simp)
+
+end Congr
+
 end Mapping
 
 /-- **`H^{s,p}` elliptic regularity between bundles.** On a compact manifold, let `A` and `B` be

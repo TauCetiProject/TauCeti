@@ -130,18 +130,6 @@ section Mapping
 variable [SigmaCompactSpace M]
 
 /-- The transpose of a pseudodifferential operator between bundles commutes with the inclusions
-`H^{s,p} ⊆ H^{r,p}`. -/
-@[simp]
-theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialInclusion
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) {r s : ℝ} (h : r ≤ s) (u : A.besselPotentialSpace s p) :
-    A.besselPotentialSectionPseudodifferentialDualCLM B r p hP hp hp_top
-        (A.besselPotentialInclusion h u) =
-      B.besselPotentialInclusion (sub_le_sub_right h m)
-        (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u) :=
-  B.besselPotentialToDistribution_injective (by simp)
-
-/-- The transpose of a pseudodifferential operator between bundles commutes with the inclusions
 `H^{s,p} ⊆ H^{s,q}`, for `1 < q ≤ p < ∞`. -/
 @[simp]
 theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialExponentInclusion
@@ -417,19 +405,6 @@ variable [SigmaCompactSpace M] (A : SquareChartPartition ι 𝓘(ℝ, Coordinate
   (A' : SquareChartPartition ι' 𝓘(ℝ, CoordinateSpace n) W F)
   (B' : SquareChartPartition κ' 𝓘(ℝ, CoordinateSpace n) V E)
 
-/-- The transpose of a pseudodifferential operator between bundles commutes with the
-identifications `TauCeti.SquareChartPartition.besselPotentialSpaceCongr` of the `H^{s,p}` spaces
-of two partitions. -/
-@[simp]
-theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialSpaceCongr
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) {s : ℝ} (u : A.besselPotentialSpace s p) :
-    A'.besselPotentialSectionPseudodifferentialDualCLM B' s p hP hp hp_top
-        (A.besselPotentialSpaceCongr A' s hp hp_top u) =
-      B.besselPotentialSpaceCongr B' (s - m) hp hp_top
-        (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u) :=
-  B'.besselPotentialToDistribution_injective (by simp)
-
 /-- **The index does not depend on the partitions.** Let `P : Γ(E) → Γ(F)` be a classical
 pseudodifferential operator of order `m` and `1 < p < ∞`. The transposes
 `H^{s,p}(A) → H^{s - m,p}(B)` and `H^{s,p}(A') → H^{s - m,p}(B')` of `P` for two pairs of square
@@ -444,10 +419,7 @@ theorem index_besselPotentialSectionPseudodifferentialDualCLM_congr
         A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top) ∘L
           ((A.besselPotentialSpaceCongr A' s hp hp_top).symm : _ →L[ℝ] _) := by
     ext1 u
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
-      ← A.besselPotentialSectionPseudodifferentialDualCLM_besselPotentialSpaceCongr B A' B',
-      ContinuousLinearEquiv.apply_symm_apply]
+    exact B'.besselPotentialToDistribution_injective (by simp)
   rw [h, ContinuousLinearMap.index_comp_equiv, ContinuousLinearMap.index_equiv_comp]
 
 end SquareChartPartition
