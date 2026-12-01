@@ -126,8 +126,7 @@ theorem bundleInterior_areaForm (c : ℝ) :
   -- `rw` does not apply to this goal: the field is a function into `ℝ × ℝ`, which is the tangent
   -- space only up to unfolding `TangentSpace`, so the steps are chained with `trans`.
   refine (bundleInterior_apply _ _ x v).trans ((congrArg _ hv).trans
-    ((SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans
-      ((SeamedArea.eval₂_areaForm x _ _).trans ?_)))
+    ((SeamedArea.areaForm_apply x _).trans ?_))
   simp
 
 /-- **Without a vector field, the loop of constant sections has period character `0`.** For the

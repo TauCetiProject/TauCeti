@@ -47,9 +47,15 @@ def areaForm : SmoothTwoForm (𝓘(ℝ).prod 𝓘(ℝ)) T2 :=
     (SmoothForm.mpullback Prod.snd contMDiff_snd (AddCircle.timeForm 1))
 
 /-- The area form `dx ∧ dy` evaluates on two tangent vectors of the torus as their determinant. -/
-theorem eval₂_areaForm (x : T2) (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) x) :
-    SmoothBundleForm.eval₂ areaForm x v w = v.1 * w.2 - w.1 * v.2 :=
-  AddCircle.eval₂_wedge_timeForm 1 1 x v w
+@[simp]
+theorem areaForm_apply (x : T2) (v : Fin 2 → TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) x) :
+    areaForm.val x v = (v 0).1 * (v 1).2 - (v 1).1 * (v 0).2 := by
+  have hv : v = ![v 0, v 1] := by
+    funext i
+    fin_cases i <;> rfl
+  conv_lhs => rw [hv]
+  exact (SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans
+    (AddCircle.eval₂_wedge_timeForm 1 1 x (v 0) (v 1))
 
 /-- The area form of the torus is closed. -/
 theorem isClosed_areaForm : areaForm.IsClosed :=
