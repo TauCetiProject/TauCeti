@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 
 /-!
 # Smooth sections and forms of a real Cauchy–Riemann operator
@@ -62,7 +63,7 @@ namespace IsRealCauchyRiemannOperator
 
 /-- The real Cauchy–Riemann operator as a linear map on smooth sections. -/
 def smoothL : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯ →ₗ[ℝ] smoothZeroOneSections F V where
-  toFun s := ⟨⟨D s, contMDiffOn_univ.1 (hDs.contMDiff (by simpa using s.contMDiff.contMDiffOn))⟩,
+  toFun s := ⟨⟨D s, hDs.contMDiff_univ (by simpa using s.contMDiff)⟩,
     mem_smoothZeroOneSections_iff.2 (hD.isZeroOneForm s)⟩
   map_add' s t := Subtype.ext <| ContMDiffSection.ext fun x ↦
     hD.add ((s.contMDiff x).mdifferentiableAt (by simp))

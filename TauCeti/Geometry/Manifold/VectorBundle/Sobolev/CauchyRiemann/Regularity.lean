@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
-import Mathlib.Tactic.Module
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Annihilator.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Local
-import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.AEEq
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothRange
 
 /-!
@@ -123,21 +120,12 @@ theorem apply_eq_zero_of_sobolevL_ofContMDiffSection_eq_zero {s : Cₛ^1⟮𝓘(
     (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% (⇑s)))
     (h : hD.sobolevL A hDs volume p (SobolevSection.ofContMDiffSection A volume p 1 s) = 0)
     (x : M) : D s x = 0 := by
-  have hDsc : Continuous fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] F)
-      (E := fun x ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) x (D s x) :=
-    (contMDiffOn_univ.1 (hDs.contMDiff (by simpa using hs.contMDiffOn))).continuous
-  refine congrFun (A.tangentHom.eq_of_continuous_of_coord_ae_eq (μ := volume)
-    (s := D s) (t := 0) hDsc
-    (Bundle.contMDiff_zeroSection (IB := 𝓘(ℝ, ℂ)) (n := 0) ℝ
-      (E := fun x ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x)).continuous fun (i : Fin A.n) ↦ ?_) x
-  have h' := chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs volume p s i
-  rw [h] at h'
-  rw [A.image_tangentHom]
-  filter_upwards [h'.symm.trans
-      (chartValueL_zero_zeroOneSobolevSections_ae (A := A) (μ := volume) (p := p) (k := 0) i),
-    ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
-  exact hy.trans (A.tangentHom.coord_zero (i := (i : Fin A.tangentHom.n))
-    (A.image_tangentHom i ▸ hyi)).symm
+  have h₀ := apply_eq_of_sobolevL_ofContMDiffSection_eq A hD hDs
+    (η := (0 : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯)) hs
+    (by
+      rw [h, ZeroMemClass.coe_zero,
+        ← ContMDiffSection.ofLE_eq_mk (by simp : ((0 : ℕ) : ℕ∞ω) ≤ (∞ : ℕ∞ω)), map_zero, map_zero])
+  simpa using congrFun h₀ x
 
 include hD hDs in
 /-- **Kernel regularity on closed surfaces** (McDuff–Salamon, Theorem C.1.10 (i), proved as
@@ -155,11 +143,11 @@ theorem exists_contMDiff_of_sobolevL_eq_zero (hp : 1 < p) {w : SobolevSection A 
         ⟨(0 : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯),
           (0 : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
             fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯).contMDiff.of_le (by simp)⟩ := by
-    rw [hw, ZeroMemClass.coe_zero]
-    exact (map_zero _).symm
+    rw [hw, ZeroMemClass.coe_zero,
+      ← ContMDiffSection.ofLE_eq_mk (by simp : ((0 : ℕ) : ℕ∞ω) ≤ (∞ : ℕ∞ω)), map_zero, map_zero]
   obtain ⟨s, hws, hDs₀⟩ :=
     exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection A hD hDs hp hw₀
-  exact ⟨s, s.contMDiff, hws, fun x ↦ congrFun hDs₀ x⟩
+  exact ⟨s, s.contMDiff, hws, fun x ↦ by simpa using congrFun hDs₀ x⟩
 
 /-! ### Independence of the exponent -/
 

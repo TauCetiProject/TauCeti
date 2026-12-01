@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 import Mathlib.Tactic.Module
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Annihilator.Inhomogeneous
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.AEEq
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Local
@@ -31,6 +32,8 @@ In the namespace `TauCeti.IsRealCauchyRiemannOperator`:
 
 * `exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_ofContMDiffSection`: the chart data of a
   Sobolev preimage of a smooth form are smooth almost everywhere.
+* `apply_eq_of_sobolevL_ofContMDiffSection_eq`: for a smooth section whose Sobolev image is the
+  class of a smooth form `η`, the equation `D s = η` holds everywhere.
 * `exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection`: a Sobolev preimage of a smooth
   form is the Sobolev class of a smooth preimage.
 
@@ -106,6 +109,26 @@ theorem exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_ofContMDiffSection
   linear_combination (norm := module) (2 : ℝ) • hz'
 
 include hD hDs in
+/-- **The equation for smooth sections.** If the realization of `D` sends the Sobolev section of a
+smooth section `s` to the Sobolev class of a smooth form `η`, then `D s = η` everywhere: both are
+continuous and their chart readings agree almost everywhere. -/
+theorem apply_eq_of_sobolevL_ofContMDiffSection_eq {s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯}
+    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% (⇑s)))
+    (h : (hD.sobolevL A hDs volume p (SobolevSection.ofContMDiffSection A volume p 1 s) :
+        SobolevSection A.tangentHom volume p 0) =
+      SobolevSection.ofContMDiffSection A.tangentHom volume p 0 ⟨η, η.contMDiff.of_le (by simp)⟩) :
+    D s = η := by
+  refine A.tangentHom.eq_of_continuous_of_coord_ae_eq (μ := volume)
+    (hDs.contMDiff_univ (by simpa using hs)).continuous η.contMDiff.continuous
+    fun (i : Fin A.n) ↦ ?_
+  have hChart := chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs volume p s i
+  rw [h] at hChart
+  have hEta := SobolevSection.chartValueL_ofContMDiffSection_tangentHom_ae A volume p 0
+    ⟨η, η.contMDiff.of_le (by simp)⟩ i
+  rw [A.image_tangentHom]
+  exact hChart.symm.trans hEta
+
+include hD hDs in
 /-- A Sobolev preimage of a smooth form under a smooth real Cauchy–Riemann operator
 has a smooth representative satisfying the equation everywhere. -/
 theorem exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection (hp : 1 < p)
@@ -118,18 +141,7 @@ theorem exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection (hp : 1 < p)
     exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_ofContMDiffSection A hD hDs hp hw
   obtain ⟨s, hws⟩ := SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL
     A volume p 1 hg hwg
-  refine ⟨s, hws, ?_⟩
-  have hDsc :=
-    (contMDiffOn_univ.1 (hDs.contMDiff (by simpa using s.contMDiff.contMDiffOn))).continuous
-  refine A.tangentHom.eq_of_continuous_of_coord_ae_eq (μ := volume)
-    hDsc η.contMDiff.continuous fun (i : Fin A.n) ↦ ?_
-  let s₁ : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯ := ⟨s, s.contMDiff.of_le (by simp)⟩
-  have hws₁ : w = SobolevSection.ofContMDiffSection A volume p 1 s₁ := hws
-  have hChart := chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs volume p s₁ i
-  rw [← hws₁, hw] at hChart
-  have hEta := SobolevSection.chartValueL_ofContMDiffSection_tangentHom_ae A volume p 0
-    ⟨η, η.contMDiff.of_le (by simp)⟩ i
-  rw [A.image_tangentHom]
-  exact hChart.symm.trans hEta
+  rw [hws] at hw
+  exact ⟨s, hws, apply_eq_of_sobolevL_ofContMDiffSection_eq A hD hDs s.contMDiff hw⟩
 
 end TauCeti.IsRealCauchyRiemannOperator
