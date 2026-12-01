@@ -26,9 +26,8 @@ example (p : ℕ) [Fact p.Prime] :
       (algebraMap ℤ_[p] (Module.End ℤ_[p] ℤ_[p]) p)).ordinaryProjection = 0 := by
   intro _
   refine (FiniteQuotientSystem.ordinaryProjection_eq_zero_iff _).2 fun x n ↦ ⟨n, ?_⟩
-  rw [FiniteQuotientSystem.ofModuleFinite_submodule, PadicInt.maximalIdeal_eq_span_p,
-    Ideal.span_singleton_pow, smul_eq_mul, Ideal.mul_top, ← map_pow, Module.algebraMap_end_apply,
-    smul_eq_mul]
+  simp only [FiniteQuotientSystem.ofModuleFinite_submodule, PadicInt.maximalIdeal_eq_span_p,
+    Ideal.span_singleton_pow, smul_eq_mul, Ideal.mul_top, ← map_pow, Module.algebraMap_end_apply]
   exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
 
 example (p : ℕ) [Fact p.Prime] (u : ℤ_[p]ˣ) :

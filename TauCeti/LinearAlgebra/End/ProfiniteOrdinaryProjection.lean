@@ -101,8 +101,7 @@ endomorphism of `M ⧸ J i` induced by `U`. -/
 theorem mk_ordinaryProjection (i : ι) (x : M) :
     (Submodule.Quotient.mk (h.ordinaryProjection x) : M ⧸ h.submodule i) =
       (h.mapQ i).ordinaryProjection (Submodule.Quotient.mk x) := by
-  rw [ordinaryProjection, LinearMap.comp_apply, LinearEquiv.coe_coe, mk_limitEquiv_symm_apply,
-    LinearMap.codRestrict_apply, LinearMap.pi_apply, LinearMap.comp_apply, Submodule.mkQ_apply]
+  simp [ordinaryProjection]
 
 /-- The ordinary projector intertwines the quotient map `M → M ⧸ J i` with the ordinary projector
 of the induced endomorphism of `M ⧸ J i`. -/
@@ -229,16 +228,15 @@ theorem pow_apply_mem_of_mem_ker {x : M} (hx : x ∈ ker h.ordinaryProjection) {
 /-- `U` restricts to a bijection of the ordinary part. -/
 theorem bijOn_range_ordinaryProjection :
     Set.BijOn U (range h.ordinaryProjection) (range h.ordinaryProjection) := by
-  have hmk : ∀ {x}, x ∈ range h.ordinaryProjection → ∀ i,
-      (Submodule.Quotient.mk x : M ⧸ h.submodule i) ∈ range (h.mapQ i).ordinaryProjection :=
-    fun hx ↦ h.mem_range_ordinaryProjection_iff.1 hx
   refine ⟨?_, fun x hx y hy hxy ↦ h.eq_iff_forall_sModEq.2 fun i ↦ ?_, fun x hx ↦ ?_⟩
   · rintro _ ⟨y, rfl⟩
     exact ⟨U y, (LinearMap.congr_fun h.commute_ordinaryProjection.eq y).symm⟩
-  · refine (h.mapQ i).bijOn_range_ordinaryProjection.injOn (hmk hx i) (hmk hy i) ?_
+  · refine (h.mapQ i).bijOn_range_ordinaryProjection.injOn
+      (h.mem_range_ordinaryProjection_iff.1 hx i) (h.mem_range_ordinaryProjection_iff.1 hy i) ?_
     simp only [mapQ_mk, hxy]
   -- the preimages of `x` in the ordinary parts of the finite quotients are compatible
-  choose y hy hUy using fun i ↦ (h.mapQ i).bijOn_range_ordinaryProjection.surjOn (hmk hx i)
+  choose y hy hUy using fun i ↦ (h.mapQ i).bijOn_range_ordinaryProjection.surjOn
+    (h.mem_range_ordinaryProjection_iff.1 hx i)
   have hcompat : y ∈ h.limit := h.mem_limit.2 fun i j hij ↦ by
     refine (h.mapQ j).bijOn_range_ordinaryProjection.injOn ?_ (hy j) ?_
     · exact map_range_ordinaryProjection_le (f := Submodule.factor hij)
