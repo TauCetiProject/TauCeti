@@ -7,25 +7,19 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
+public import TauCeti.Algebra.Order.Ring.Square
 import Mathlib.Data.Rat.Lemmas
 
 /-!
 # Quadratic algebras as number fields
 
-A rational quadratic algebra whose defining polynomial has no rational root is a number field.
-The nonsquare hypothesis for an integer parameter transfers to its rational cast, and holds
-automatically for a negative integer parameter.
+A quadratic algebra over a number field whose defining polynomial has no root in the base field
+is a number field. The nonsquare hypothesis for an integer parameter transfers to its rational
+cast, and holds automatically for a negative integer parameter by the ordered-ring instance
+`TauCeti.instFactNotIsSquareNegNatCast`, which this file re-exports.
 -/
 
 public section
-
-namespace Int
-
-/-- A negative integer is not a square. -/
-instance instFactNotIsSquareNegNatCast (n : ℕ) [NeZero n] : Fact (¬ IsSquare (-(n : ℤ))) :=
-  ⟨not_isSquare_of_neg (by simpa using NeZero.pos n)⟩
-
-end Int
 
 namespace Rat
 
@@ -37,8 +31,10 @@ end Rat
 
 namespace QuadraticAlgebra
 
-/-- A rational quadratic algebra with no rational root is a number field. -/
-instance instNumberField {a b : ℚ} [Fact (∀ r : ℚ, r ^ 2 ≠ a + b * r)] :
-    NumberField (QuadraticAlgebra ℚ a b) := NumberField.of_module_finite ℚ _
+/-- A quadratic algebra over a number field `K` whose defining polynomial has no root in `K` is a
+number field. -/
+instance instNumberField {K : Type*} [Field K] [NumberField K] {a b : K}
+    [Fact (∀ r : K, r ^ 2 ≠ a + b * r)] : NumberField (QuadraticAlgebra K a b) :=
+  NumberField.of_module_finite K _
 
 end QuadraticAlgebra

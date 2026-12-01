@@ -51,6 +51,35 @@ theorem hCompIso_hom_cell (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q'
 theorem hCompIso_inv_cell (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     (D.hCompIso ep eq).inv.cell = D.hComp ep.inv.cell eq.inv.cell := (rfl)
 
+/-- Pasting with an identity is right whiskering of globular isomorphisms. -/
+@[simp]
+theorem hCompIso_refl_right (ep : D.HorizontalIso p p') (q : Edge H b c) :
+    D.hCompIso ep (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) =
+      (D.hWhiskerRight q).mapIso ep := by
+  rw [hCompIso_def]
+  rfl
+
+/-- Pasting respects composition of globular isomorphisms in both arguments. -/
+@[simp]
+theorem hCompIso_trans {p'' : Edge H a b} {q'' : Edge H b c}
+    (ep : D.HorizontalIso p p') (ep' : D.HorizontalIso p' p'')
+    (eq : D.HorizontalIso q q') (eq' : D.HorizontalIso q' q'') :
+    D.hCompIso (ep ≪≫ ep') (eq ≪≫ eq') = D.hCompIso ep eq ≪≫ D.hCompIso ep' eq' := by
+  simp only [hCompIso_def]
+  exact D.hCompFunctor.mapIso_trans (ep.prod eq) (ep'.prod eq')
+
+/-- Pasting with an identity edge contributes only the right-unit boundary transports. -/
+theorem hCompIso_id_right (ep : D.HorizontalIso p p') :
+    D.hCompIso ep (Iso.refl (⟨edgeId H b⟩ : D.HorizontalGlobular b b)) =
+      eqToIso (congrArg HorizontalGlobular.mk (Category.comp_id (self := H) p)) ≪≫ ep ≪≫
+        eqToIso (congrArg HorizontalGlobular.mk (Category.comp_id (self := H) p').symm) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  simp only [Iso.trans_hom, eqToIso.hom]
+  rw [HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  simp only [hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell, ← D.hId_id]
+  exact D.hComp_hId ep.hom.cell
+
 /-- Changing both top boundaries commutes with horizontal pasting. -/
 theorem hComp_changeTop_changeTop (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q')
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
