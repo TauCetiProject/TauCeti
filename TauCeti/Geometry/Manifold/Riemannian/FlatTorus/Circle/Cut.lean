@@ -384,8 +384,7 @@ theorem exists_cyclicDistanceCutWinding_eq_iff (hδ0 : ∀ i, 0 ≤ δ i) (hδ :
   -- The lift climbs by the fraction `k / ∑ δ` of the partial sums `∑_{0 < l ≤ i} δ_l`.
   let y : Fin (m + 1) → ℝ := fun i ↦ k / (∑ i, δ i) * Fin.partialSum (fun j ↦ δ j.succ) i
   have hlast : Fin.partialSum (fun j ↦ δ j.succ) (Fin.last m) = ∑ i, δ i - δ 0 := by
-    rw [Fin.partialSum, Fin.val_last, List.take_of_length_le (by simp), List.sum_ofFn,
-      Fin.sum_univ_succ (f := δ), add_sub_cancel_left]
+    rw [Fin.partialSum_last, Fin.sum_univ_succ (f := δ), add_sub_cancel_left]
   have hy : y ∈ cyclicDistanceCutLifts δ k := by
     refine mem_cyclicDistanceCutLifts_iff_zero_and_succ.2 ⟨?_, fun j ↦ ?_⟩
     · convert hstep 0 using 2
