@@ -121,13 +121,6 @@ private theorem integral_indicator_const_mul {A : Set S} (hA : MeasurableSet A) 
     (h : S → 𝕜) : ∫ s, A.indicator (fun _ ↦ c) s * h s ∂μ = c * ∫ s in A, h s ∂μ := by
   simp_rw [← indicator_mul_left, integral_indicator hA, integral_const_mul]
 
-/-- The simple function equal to `c` on `A` and to `0` off `A` is the indicator of `A` with
-value `c`. -/
-private theorem coe_piecewise_const_zero {A : Set S} (hA : MeasurableSet A) (c : 𝕜) :
-    ⇑(SimpleFunc.piecewise A hA (.const S c) (.const S 0)) = A.indicator fun _ ↦ c := by
-  ext s
-  by_cases hs : s ∈ A <;> simp [hs]
-
 /-- The functional of the class of `c 𝟙_A` is `c` times the Dunford set integral over `A`. -/
 theorem dunfordLinftyCLM_toLp_indicator {A : Set S} (hA : MeasurableSet A) (c : 𝕜)
     (x' : StrongDual 𝕜 X) :
@@ -153,12 +146,13 @@ theorem norm_dunfordLinftyCLM_apply_le (g : Lp 𝕜 ∞ μ) :
     _ = ‖T‖ * ‖g‖ * ‖x'‖ := by ring
 
 /-- If every measurable set integral of `f` is represented by a vector of `X`, so is the
-functional of every `g ∈ L∞(μ)`: these functionals form a closed set containing those of the
-simple functions, which are dense in `L∞(μ)`. -/
+functional of every `g ∈ L∞(μ)`. -/
 private theorem dunfordLinftyCLM_mem_range [CompleteSpace X]
     (hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ)
     (g : Lp 𝕜 ∞ μ) : dunfordLinftyCLM f hf g ∈ range (inclusionInDoubleDual 𝕜 X) := by
-  -- the canonical image of the Banach space `X` is complete, hence closed
+  -- these functionals form a closed set containing those of the simple functions, which are
+  -- dense in `L∞(μ)`; closedness holds because the canonical image of the Banach space `X` is
+  -- complete
   have hR : IsClosed (range (inclusionInDoubleDual 𝕜 X)) :=
     (inclusionInDoubleDualLi 𝕜 (E := X)).isometry.isUniformInducing.isComplete_range.isClosed
   -- the functional of the class of a simple function `φ` is `x' ↦ ∫ φ * x' ∘ f`
@@ -174,8 +168,10 @@ private theorem dunfordLinftyCLM_mem_range [CompleteSpace X]
   | @const c A hA =>
     obtain ⟨x, hx⟩ := hP A hA
     refine ⟨c • x, ContinuousLinearMap.ext fun x' ↦ ?_⟩
-    rw [dual_def, map_smul, hx, smul_eq_mul, hD, coe_piecewise_const_zero hA,
-      integral_indicator_const_mul hA]
+    rw [dual_def, map_smul, hx, smul_eq_mul, hD]
+    simp only [SimpleFunc.const_zero, SimpleFunc.coe_piecewise, SimpleFunc.coe_const,
+      FunLike.coe_zero, Set.piecewise_eq_indicator]
+    exact (integral_indicator_const_mul hA c _).symm
   | add _ hφ hψ =>
     obtain ⟨x, hx⟩ := hφ
     obtain ⟨y, hy⟩ := hψ
