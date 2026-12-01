@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Embedding
+public import TauCeti.Data.ENNReal.Inv
 import Mathlib.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Parabolic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -326,11 +327,12 @@ theorem W1p.eLpNorm_value_le_mul_enorm_of_finrank_eq_two (hE : finrank ℝ E = 2
 
 /-- **The embedding `W^{1,2}_0(Ω) → L^q(Ω)` in dimension two**, for `2 ≤ q < ∞` and any open set
 `Ω`, as a continuous linear map. It sends `u` to its own class in `L^q(Ω)`
-(`TauCeti.W1p0.coeFn_planarLpEmbeddingL`). -/
+(`TauCeti.W1p0.coeFn_planarLpEmbeddingL`). The `Fact (1 ≤ q)` instance in its type comes from
+`ENNReal.one_le_coe_of_two_le`. -/
 def W1p0.planarLpEmbeddingL (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq : 2 ≤ q) {Ω : Opens E} :
-    letI := Fact.mk (one_le_coe_of_two_le hq)
+    letI := Fact.mk (ENNReal.one_le_coe_of_two_le hq)
     W1p0 (volume : Measure E) Ω 2 →L[ℝ] Lp ℝ q (volume.restrict (Ω : Set E)) := by
-  letI := Fact.mk (one_le_coe_of_two_le hq)
+  letI := Fact.mk (ENNReal.one_le_coe_of_two_le hq)
   exact W1p0.toLpL fun u ↦ W1p.eLpNorm_value_le_mul_enorm_of_finrank_eq_two hE hq
     ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
 
@@ -339,7 +341,7 @@ theorem W1p0.coeFn_planarLpEmbeddingL (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq
     {Ω : Opens E} (u : W1p0 (volume : Measure E) Ω 2) :
     W1p0.planarLpEmbeddingL hE hq u =ᵐ[volume.restrict Ω]
       (W1p.value (u : W1p volume Ω 2) : E → ℝ) := by
-  let _ := Fact.mk (one_le_coe_of_two_le hq)
+  let _ := Fact.mk (ENNReal.one_le_coe_of_two_le hq)
   rw [W1p0.planarLpEmbeddingL]
   exact W1p0.coeFn_toLpL _ u
 
@@ -348,7 +350,7 @@ theorem W1p0.coeFn_planarLpEmbeddingL (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq
 theorem W1p0.norm_planarLpEmbeddingL_le (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq : 2 ≤ q)
     {Ω : Opens E} (u : W1p0 (volume : Measure E) Ω 2) :
     ‖W1p0.planarLpEmbeddingL hE hq u‖ ≤ planarGagliardoNirenbergConst q * ‖u‖ := by
-  let _ := Fact.mk (one_le_coe_of_two_le hq)
+  let _ := Fact.mk (ENNReal.one_le_coe_of_two_le hq)
   rw [W1p0.planarLpEmbeddingL]
   exact ContinuousLinearMap.le_of_opNorm_le _ (W1p0.norm_toLpL_le _) u
 
@@ -409,9 +411,9 @@ theorem W1p0.memLp_planarLpEmbeddingL_comp (hE : finrank ℝ E = 2) (hq : 2 ≤ 
     (hr : r⁻¹ + (q : ℝ≥0∞)⁻¹ = 2⁻¹) (hu : AEStronglyMeasurable u ν)
     (hvalue : eLpNorm (fun t ↦ W1p.value (u t : W1p volume Ω 2)) ∞ ν ≠ ∞)
     (hgradient : 2 < q → eLpNorm (fun t ↦ W1p.gradient (u t : W1p volume Ω 2)) 2 ν ≠ ∞) :
-    letI := Fact.mk (one_le_coe_of_two_le hq)
+    letI := Fact.mk (ENNReal.one_le_coe_of_two_le hq)
     MemLp (fun t ↦ W1p0.planarLpEmbeddingL hE hq (u t)) r ν := by
-  let _ := Fact.mk (one_le_coe_of_two_le hq)
+  let _ := Fact.mk (ENNReal.one_le_coe_of_two_le hq)
   refine W1p0.memLp_of_ae_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow
     (C := planarGagliardoNirenbergConst q)
     (one_sub_two_div_mem_Icc hq)
@@ -449,7 +451,7 @@ theorem W1p0.exists_memLp_four_prod_ae_ae_eq_value_of_finrank_eq_two
       (by finiteness)]
     norm_num
   have h4 : (2 : ℝ≥0) ≤ 4 := by norm_num
-  let _ := Fact.mk (one_le_coe_of_two_le h4)
+  let _ := Fact.mk (ENNReal.one_le_coe_of_two_le h4)
   have hT := W1p0.memLp_planarLpEmbeddingL_comp hE h4 hr hu hvalue fun _ ↦ hgradient
   obtain ⟨w, hw, hwu, hwnorm⟩ := hT.exists_memLp_prod_ae_ae_eq ENNReal.coe_ne_top
     (.of_forall fun t ↦ W1p0.coeFn_planarLpEmbeddingL hE h4 (u t))
