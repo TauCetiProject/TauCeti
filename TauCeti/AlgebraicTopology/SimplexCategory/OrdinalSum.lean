@@ -24,7 +24,7 @@ public section
 open CategoryTheory MonoidalCategory Simplicial AugmentedSimplexCategory
 open scoped CategoryTheory.Prod
 
-namespace SimplexCategory
+namespace AugmentedSimplexCategory
 
 /-- On the first vertex block, ordinal sum applies the first map. -/
 @[simp]
@@ -46,6 +46,10 @@ lemma tensorHomOf_apply_natAdd {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A 
   ext
   simp [tensorHomOf, Fin.addCases]
 
+end AugmentedSimplexCategory
+
+namespace SimplexCategory
+
 /-- The ordinal sum of a nonempty ordinal and a possibly empty ordinal. -/
 @[expose]
 def ordinalSumRightObj (X : SimplexCategory) : AugmentedSimplexCategory → SimplexCategory
@@ -53,35 +57,9 @@ def ordinalSumRightObj (X : SimplexCategory) : AugmentedSimplexCategory → Simp
   | .of Y => tensorObjOf X Y
 
 /-- Including a right ordinal sum recovers the augmented tensor product. -/
-lemma of_ordinalSumRightObj (X : SimplexCategory) (Y : AugmentedSimplexCategory) :
-    WithInitial.incl.obj (ordinalSumRightObj X Y) = WithInitial.incl.obj X ⊗ Y := by
+lemma inclusion_obj_ordinalSumRightObj (X : SimplexCategory) (Y : AugmentedSimplexCategory) :
+    inclusion.obj (ordinalSumRightObj X Y) = inclusion.obj X ⊗ Y := by
   cases Y <;> rfl
-
-/-- Ordinal sum, with a nonempty left factor and a possibly empty right factor. -/
-@[expose]
-noncomputable def ordinalSumRight :
-    SimplexCategory × AugmentedSimplexCategory ⥤ SimplexCategory where
-  obj X := ordinalSumRightObj X.1 X.2
-  map {X Y} f := WithInitial.incl.preimage (eqToHom (of_ordinalSumRightObj X.1 X.2) ≫
-    (WithInitial.incl.map f.1 ⊗ₘ f.2) ≫ eqToHom (of_ordinalSumRightObj Y.1 Y.2).symm)
-  map_id X := by
-    -- Compute the nonempty boundary when applying the inclusion equations.
-    apply WithInitial.incl.map_injective
-    erw [Functor.map_preimage, MonoidalCategory.id_tensorHom_id]
-    simp only [Category.id_comp, eqToHom_trans, eqToHom_refl]
-    rfl
-  map_comp f g := by
-    apply WithInitial.incl.map_injective
-    erw [Functor.map_preimage]
-    conv_rhs => erw [Functor.map_comp]
-    erw [Functor.map_preimage, Functor.map_preimage]
-    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    erw [Functor.map_comp, ← MonoidalCategory.tensorHom_comp_tensorHom]
-    simp only [Category.assoc]
-
-@[simp]
-lemma ordinalSumRight_obj (X : SimplexCategory) (Y : AugmentedSimplexCategory) :
-    ordinalSumRight.obj (X, Y) = ordinalSumRightObj X Y := (rfl)
 
 @[simp]
 lemma ordinalSumRightObj_star (X : SimplexCategory) : ordinalSumRightObj X .star = X := (rfl)
@@ -90,30 +68,6 @@ lemma ordinalSumRightObj_star (X : SimplexCategory) : ordinalSumRightObj X .star
 lemma ordinalSumRightObj_of (X Y : SimplexCategory) :
     ordinalSumRightObj X (.of Y) = tensorObjOf X Y := (rfl)
 
-/-- Including ordinal sum on maps gives the augmented tensor map, after the
-specified boundary identifications. -/
-lemma inclusion_map_ordinalSumRight {X Y : SimplexCategory}
-    {A B : AugmentedSimplexCategory} (f : X ⟶ Y) (g : A ⟶ B) :
-    WithInitial.incl.map (ordinalSumRight.map (f ×ₘ g)) =
-      eqToHom (of_ordinalSumRightObj X A) ≫ (WithInitial.incl.map f ⊗ₘ g) ≫
-        eqToHom (of_ordinalSumRightObj Y B).symm :=
-  Functor.map_preimage _ _
-
-@[simp]
-lemma ordinalSumRight_map_star {X Y : SimplexCategory} (f : X ⟶ Y) :
-    ordinalSumRight.map (f ×ₘ 𝟙 (.star : AugmentedSimplexCategory)) = f := by
-  apply WithInitial.incl.map_injective
-  erw [Functor.map_preimage]
-  erw [eqToHom_refl, Category.id_comp, Category.comp_id]
-  rfl
-
-@[simp]
-lemma ordinalSumRight_map_of {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A ⟶ B) :
-    ordinalSumRight.map (f ×ₘ WithInitial.incl.map g) = tensorHomOf f g := by
-  apply WithInitial.incl.map_injective
-  erw [Functor.map_preimage]
-  rfl
-
 /-- The ordinal sum of a possibly empty ordinal and a nonempty ordinal. -/
 @[expose]
 def ordinalSumLeftObj (Y : SimplexCategory) : AugmentedSimplexCategory → SimplexCategory
@@ -121,35 +75,9 @@ def ordinalSumLeftObj (Y : SimplexCategory) : AugmentedSimplexCategory → Simpl
   | .of X => tensorObjOf X Y
 
 /-- Including a left ordinal sum recovers the augmented tensor product. -/
-lemma of_ordinalSumLeftObj (Y : SimplexCategory) (X : AugmentedSimplexCategory) :
-    WithInitial.incl.obj (ordinalSumLeftObj Y X) = X ⊗ WithInitial.incl.obj Y := by
+lemma inclusion_obj_ordinalSumLeftObj (Y : SimplexCategory) (X : AugmentedSimplexCategory) :
+    inclusion.obj (ordinalSumLeftObj Y X) = X ⊗ inclusion.obj Y := by
   cases X <;> rfl
-
-/-- Ordinal sum, with a possibly empty left factor and a nonempty right factor. -/
-@[expose]
-noncomputable def ordinalSumLeft :
-    AugmentedSimplexCategory × SimplexCategory ⥤ SimplexCategory where
-  obj X := ordinalSumLeftObj X.2 X.1
-  map {X Y} f := WithInitial.incl.preimage (eqToHom (of_ordinalSumLeftObj X.2 X.1) ≫
-    (f.1 ⊗ₘ WithInitial.incl.map f.2) ≫ eqToHom (of_ordinalSumLeftObj Y.2 Y.1).symm)
-  map_id X := by
-    -- Compute the nonempty boundary when applying the inclusion equations.
-    apply WithInitial.incl.map_injective
-    erw [Functor.map_preimage, MonoidalCategory.id_tensorHom_id]
-    simp only [Category.id_comp, eqToHom_trans, eqToHom_refl]
-    rfl
-  map_comp f g := by
-    apply WithInitial.incl.map_injective
-    erw [Functor.map_preimage]
-    conv_rhs => erw [Functor.map_comp]
-    erw [Functor.map_preimage, Functor.map_preimage]
-    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    erw [Functor.map_comp, ← MonoidalCategory.tensorHom_comp_tensorHom]
-    simp only [Category.assoc]
-
-@[simp]
-lemma ordinalSumLeft_obj (Y : SimplexCategory) (X : AugmentedSimplexCategory) :
-    ordinalSumLeft.obj (X, Y) = ordinalSumLeftObj Y X := (rfl)
 
 @[simp]
 lemma ordinalSumLeftObj_star (Y : SimplexCategory) : ordinalSumLeftObj Y .star = Y := (rfl)
@@ -157,50 +85,6 @@ lemma ordinalSumLeftObj_star (Y : SimplexCategory) : ordinalSumLeftObj Y .star =
 @[simp]
 lemma ordinalSumLeftObj_of (X Y : SimplexCategory) :
     ordinalSumLeftObj Y (.of X) = tensorObjOf X Y := (rfl)
-
-/-- Including ordinal sum on maps gives the augmented tensor map, after the
-specified boundary identifications. -/
-lemma inclusion_map_ordinalSumLeft {X Y : SimplexCategory}
-    {A B : AugmentedSimplexCategory} (g : X ⟶ Y) (f : A ⟶ B) :
-    WithInitial.incl.map (ordinalSumLeft.map (f ×ₘ g)) =
-      eqToHom (of_ordinalSumLeftObj X A) ≫ (f ⊗ₘ WithInitial.incl.map g) ≫
-        eqToHom (of_ordinalSumLeftObj Y B).symm :=
-  Functor.map_preimage _ _
-
-@[simp]
-lemma ordinalSumLeft_map_star {X Y : SimplexCategory} (f : X ⟶ Y) :
-    ordinalSumLeft.map (𝟙 (.star : AugmentedSimplexCategory) ×ₘ f) = f := by
-  apply WithInitial.incl.map_injective
-  erw [Functor.map_preimage]
-  erw [eqToHom_refl, Category.id_comp, Category.comp_id]
-  rfl
-
-@[simp]
-lemma ordinalSumLeft_map_of {X Y A B : SimplexCategory} (f : X ⟶ Y) (g : A ⟶ B) :
-    ordinalSumLeft.map (WithInitial.incl.map f ×ₘ g) = tensorHomOf f g := by
-  apply WithInitial.incl.map_injective
-  erw [Functor.map_preimage]
-  rfl
-
-/-- A map from an empty right factor includes the left summand. -/
-@[simp]
-lemma ordinalSumRight_map_fromStar {X Y : SimplexCategory} (f : X ⟶ Y)
-    (B : SimplexCategory) :
-    ordinalSumRight.map (f ×ₘ WithInitial.starInitial.to (.of B)) = f ≫ inl' Y B := by
-  apply WithInitial.incl.map_injective
-  erw [Functor.map_preimage]
-  erw [eqToHom_refl, Category.id_comp, Category.comp_id]
-  rfl
-
-/-- A map from an empty left factor includes the right summand. -/
-@[simp]
-lemma ordinalSumLeft_map_fromStar {X Y : SimplexCategory} (f : X ⟶ Y)
-    (B : SimplexCategory) :
-    ordinalSumLeft.map (WithInitial.starInitial.to (.of B) ×ₘ f) = f ≫ inr' B Y := by
-  apply WithInitial.incl.map_injective
-  erw [Functor.map_preimage]
-  erw [eqToHom_refl, Category.id_comp, Category.comp_id]
-  rfl
 
 /-- Ordinal sum with a right factor of cardinality `n` adds `n` vertices. -/
 @[simp]
@@ -215,6 +99,126 @@ lemma len_ordinalSumLeftObj (Y : SimplexCategory) (X : AugmentedSimplexCategory)
   cases X <;> simp [ordinalSumLeftObj, tensorObjOf, Nat.add_right_comm]
 
 end SimplexCategory
+
+namespace TauCeti.SimplexCategory
+
+open _root_.SimplexCategory
+
+/-- Ordinal sum, with a nonempty left factor and a possibly empty right factor. -/
+@[expose]
+noncomputable def ordinalSumRight :
+    SimplexCategory × AugmentedSimplexCategory ⥤ SimplexCategory :=
+  Functor.Faithful.div ((inclusion.prod (𝟭 _)) ⋙ tensor _) inclusion
+    (fun X ↦ ordinalSumRightObj X.1 X.2)
+    (fun X ↦ inclusion_obj_ordinalSumRightObj X.1 X.2)
+    (fun {X Y} f ↦ inclusion.preimage (eqToHom (inclusion_obj_ordinalSumRightObj X.1 X.2) ≫
+      (inclusion.map f.1 ⊗ₘ f.2) ≫ eqToHom (inclusion_obj_ordinalSumRightObj Y.1 Y.2).symm))
+    (fun {X Y} {_} ↦ (conj_eqToHom_iff_heq _ _
+      (inclusion_obj_ordinalSumRightObj X.1 X.2)
+      (inclusion_obj_ordinalSumRightObj Y.1 Y.2)).mp (Functor.map_preimage _ _))
+
+@[simp]
+lemma ordinalSumRight_obj (X : SimplexCategory) (Y : AugmentedSimplexCategory) :
+    ordinalSumRight.obj (X, Y) = ordinalSumRightObj X Y := (rfl)
+
+/-- Including ordinal sum on maps gives the augmented tensor map, after the
+specified boundary identifications. -/
+lemma inclusion_map_ordinalSumRight {X Y : SimplexCategory}
+    {A B : AugmentedSimplexCategory} (f : X ⟶ Y) (g : A ⟶ B) :
+    inclusion.map (ordinalSumRight.map (f ×ₘ g)) =
+      eqToHom (inclusion_obj_ordinalSumRightObj X A) ≫ (inclusion.map f ⊗ₘ g) ≫
+        eqToHom (inclusion_obj_ordinalSumRightObj Y B).symm :=
+  Functor.map_preimage _ _
+
+@[simp]
+lemma ordinalSumRight_map_star {X Y : SimplexCategory} (f : X ⟶ Y)
+    (g : (.star : AugmentedSimplexCategory) ⟶ .star) :
+    ordinalSumRight.map (f ×ₘ g) = f := by
+  apply inclusion.map_injective
+  refine (inclusion_map_ordinalSumRight f g).trans ?_
+  -- At the empty factor the boundary maps are identities and tensorHom returns f.
+  -- Normalize both reductions together so rewriting sees the literal ordinal boundaries.
+  change (𝟙 (inclusion.obj X) ≫ inclusion.map f ≫ 𝟙 (inclusion.obj Y)) = inclusion.map f
+  simp only [Category.id_comp, Category.comp_id]
+
+@[simp]
+lemma ordinalSumRight_map_of {X Y A B : SimplexCategory} (f : X ⟶ Y)
+    (g : WithInitial.of A ⟶ WithInitial.of B) :
+    ordinalSumRight.map (f ×ₘ g) = tensorHomOf f (WithInitial.down g) := by
+  apply inclusion.map_injective
+  refine (inclusion_map_ordinalSumRight f g).trans ?_
+  -- The boundary maps are identities; tensorHom computes as tensorHomOf here.
+  rfl
+
+/-- Ordinal sum, with a possibly empty left factor and a nonempty right factor. -/
+@[expose]
+noncomputable def ordinalSumLeft :
+    AugmentedSimplexCategory × SimplexCategory ⥤ SimplexCategory :=
+  Functor.Faithful.div (((𝟭 _).prod inclusion) ⋙ tensor _) inclusion
+    (fun X ↦ ordinalSumLeftObj X.2 X.1)
+    (fun X ↦ inclusion_obj_ordinalSumLeftObj X.2 X.1)
+    (fun {X Y} f ↦ inclusion.preimage (eqToHom (inclusion_obj_ordinalSumLeftObj X.2 X.1) ≫
+      (f.1 ⊗ₘ inclusion.map f.2) ≫ eqToHom (inclusion_obj_ordinalSumLeftObj Y.2 Y.1).symm))
+    (fun {X Y} {_} ↦ (conj_eqToHom_iff_heq _ _
+      (inclusion_obj_ordinalSumLeftObj X.2 X.1)
+      (inclusion_obj_ordinalSumLeftObj Y.2 Y.1)).mp (Functor.map_preimage _ _))
+
+@[simp]
+lemma ordinalSumLeft_obj (Y : SimplexCategory) (X : AugmentedSimplexCategory) :
+    ordinalSumLeft.obj (X, Y) = ordinalSumLeftObj Y X := (rfl)
+
+/-- Including ordinal sum on maps gives the augmented tensor map, after the
+specified boundary identifications. -/
+lemma inclusion_map_ordinalSumLeft {X Y : SimplexCategory}
+    {A B : AugmentedSimplexCategory} (g : X ⟶ Y) (f : A ⟶ B) :
+    inclusion.map (ordinalSumLeft.map (f ×ₘ g)) =
+      eqToHom (inclusion_obj_ordinalSumLeftObj X A) ≫ (f ⊗ₘ inclusion.map g) ≫
+        eqToHom (inclusion_obj_ordinalSumLeftObj Y B).symm :=
+  Functor.map_preimage _ _
+
+@[simp]
+lemma ordinalSumLeft_map_star {X Y : SimplexCategory} (f : X ⟶ Y)
+    (g : (.star : AugmentedSimplexCategory) ⟶ .star) :
+    ordinalSumLeft.map (g ×ₘ f) = f := by
+  apply inclusion.map_injective
+  refine (inclusion_map_ordinalSumLeft f g).trans ?_
+  -- At the empty factor the boundary maps are identities and tensorHom returns f.
+  -- Normalize both reductions together so rewriting sees the literal ordinal boundaries.
+  change (𝟙 (inclusion.obj X) ≫ inclusion.map f ≫ 𝟙 (inclusion.obj Y)) = inclusion.map f
+  simp only [Category.id_comp, Category.comp_id]
+
+@[simp]
+lemma ordinalSumLeft_map_of {X Y A B : SimplexCategory}
+    (f : WithInitial.of X ⟶ WithInitial.of Y) (g : A ⟶ B) :
+    ordinalSumLeft.map (f ×ₘ g) = tensorHomOf (WithInitial.down f) g := by
+  apply inclusion.map_injective
+  refine (inclusion_map_ordinalSumLeft g f).trans ?_
+  -- The boundary maps are identities; tensorHom computes as tensorHomOf here.
+  rfl
+
+/-- A map from an empty right factor includes the left summand. -/
+@[simp]
+lemma ordinalSumRight_map_fromStar {X Y : SimplexCategory} (f : X ⟶ Y)
+    {B : SimplexCategory} (g : (.star : AugmentedSimplexCategory) ⟶ .of B) :
+    ordinalSumRight.map (f ×ₘ g) = f ≫ inl' Y B := by
+  apply inclusion.map_injective
+  refine (inclusion_map_ordinalSumRight f g).trans ?_
+  -- Here tensorHom reduces to f followed by inl'; the right unitor and boundary maps
+  -- are identities.
+  rfl
+
+/-- A map from an empty left factor includes the right summand. -/
+@[simp]
+lemma ordinalSumLeft_map_fromStar {X Y : SimplexCategory} (f : X ⟶ Y)
+    {B : SimplexCategory} (g : (.star : AugmentedSimplexCategory) ⟶ .of B) :
+    ordinalSumLeft.map (g ×ₘ f) = f ≫ inr' B Y := by
+  apply inclusion.map_injective
+  refine (inclusion_map_ordinalSumLeft f g).trans ?_
+  -- Here tensorHom reduces to f followed by inr'; the left unitor and boundary maps
+  -- are identities.
+  rfl
+
+end TauCeti.SimplexCategory
 
 namespace AugmentedSimplexCategory
 

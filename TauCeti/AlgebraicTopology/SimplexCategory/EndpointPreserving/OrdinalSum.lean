@@ -47,9 +47,9 @@ lemma preservesBot_tensorHomOf {X Y A B : SimplexCategory} {f : X ⟶ Y}
   rw [preservesBot_iff] at hf ⊢
   have h := tensorHomOf_apply_castAdd f g 0
   have hi : ((0 : Fin (X.len + 1)).castAdd (A.len + 1)).cast
-      (Nat.succ_add X.len (A.len + 1)) = 0 := Fin.ext rfl
+      (Nat.succ_add X.len (A.len + 1)) = 0 := Fin.ext (by simp)
   rw [hi, hf] at h
-  exact h.trans (Fin.ext rfl)
+  exact h.trans (Fin.ext (by simp))
 
 /-- Ordinal sum preserves the top whenever its right map does. -/
 lemma preservesTop_tensorHomOf {X Y A B : SimplexCategory} {g : A ⟶ B}
@@ -71,23 +71,20 @@ lemma preservesBot_ordinalSumRight_map {X Y : SimplexCategory} {f : X ⟶ Y}
   | of A =>
     cases B with
     | of B =>
-      erw [ordinalSumRight_map_of f (WithInitial.down g)]
+      rw [ordinalSumRight_map_of]
       exact preservesBot_tensorHomOf hf _
     | star => exact g.elim
   | star =>
     cases B with
     | of B =>
-      have hg : g = WithInitial.starInitial.to (.of B) := Subsingleton.elim _ _
-      erw [hg, ordinalSumRight_map_fromStar, preservesBot_iff]
+      rw [ordinalSumRight_map_fromStar]
+      -- Specify the literal ordinal boundaries when applying the endpoint criterion.
+      refine (preservesBot_iff (f ≫ inl' Y B)).2 ?_
       rw [preservesBot_iff] at hf
-      -- Normalize the dependent source and target before evaluating the inclusion.
-      change (f ≫ inl' Y B).toOrderHom 0 = 0
       apply Fin.ext
       simp [hf, inl'_eval]
     | star =>
-      have hg : g = 𝟙 (.star : AugmentedSimplexCategory) := Subsingleton.elim _ _
-      subst g
-      erw [ordinalSumRight_map_star]
+      rw [ordinalSumRight_map_star]
       exact hf
 
 /-- Prepending a possibly empty ordinal preserves the top of the right factor. -/
@@ -98,24 +95,21 @@ lemma preservesTop_ordinalSumLeft_map {X Y : SimplexCategory} {g : X ⟶ Y}
   | of A =>
     cases B with
     | of B =>
-      erw [ordinalSumLeft_map_of (WithInitial.down f) g]
+      rw [ordinalSumLeft_map_of]
       exact preservesTop_tensorHomOf hg _
     | star => exact f.elim
   | star =>
     cases B with
     | of B =>
-      have hf : f = WithInitial.starInitial.to (.of B) := Subsingleton.elim _ _
-      erw [hf, ordinalSumLeft_map_fromStar, preservesTop_iff]
+      rw [ordinalSumLeft_map_fromStar]
+      -- Specify the literal ordinal boundaries when applying the endpoint criterion.
+      refine (preservesTop_iff (g ≫ inr' B Y)).2 ?_
       rw [preservesTop_iff] at hg
-      -- Normalize the dependent source and target before evaluating the inclusion.
-      change (g ≫ inr' B Y).toOrderHom (Fin.last X.len) = Fin.last (tensorObjOf B Y).len
       simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply, hg, inr'_eval]
       ext
       simp [Nat.add_comm, Nat.add_assoc]
     | star =>
-      have hf : f = 𝟙 (.star : AugmentedSimplexCategory) := Subsingleton.elim _ _
-      subst f
-      erw [ordinalSumLeft_map_star]
+      rw [ordinalSumLeft_map_star]
       exact hg
 
 namespace BotPreserving
@@ -136,8 +130,8 @@ lemma ordinalSum_obj (X : BotPreserving) (A : AugmentedSimplexCategory) :
 
 @[simp]
 lemma ordinalSum_map_hom {X Y : BotPreserving} {A B : AugmentedSimplexCategory}
-    (f : X ⟶ Y) (g : A ⟶ B) :
-    (ordinalSum.map (f ×ₘ g)).hom = ordinalSumRight.map (f.hom ×ₘ g) := (rfl)
+    (p : (X, A) ⟶ (Y, B)) :
+    (ordinalSum.map p).hom = ordinalSumRight.map (p.1.hom ×ₘ p.2) := (rfl)
 
 @[simp]
 lemma ordinalSum_star (X : BotPreserving) : ordinalSum.obj (X, .star) = X := by
@@ -149,7 +143,7 @@ lemma ordinalSum_unit :
     (𝟭 BotPreserving).prod' ((Functor.const BotPreserving).obj
       (.star : AugmentedSimplexCategory)) ⋙ ordinalSum = 𝟭 BotPreserving := by
   refine Functor.hext ordinalSum_star fun X Y f ↦ ?_
-  exact heq_of_eq (WideSubcategory.hom_ext _ (ordinalSumRight_map_star f.hom))
+  exact heq_of_eq (WideSubcategory.hom_ext _ (ordinalSumRight_map_star f.hom (𝟙 _)))
 
 /-- Reassociation of the objects of the bottom-preserving ordinal-sum functor. -/
 lemma ordinalSum_assoc_obj (X : BotPreserving) (A B : AugmentedSimplexCategory) :
@@ -176,8 +170,8 @@ lemma ordinalSum_obj (X : TopPreserving) (A : AugmentedSimplexCategory) :
 
 @[simp]
 lemma ordinalSum_map_hom {X Y : TopPreserving} {A B : AugmentedSimplexCategory}
-    (g : X ⟶ Y) (f : A ⟶ B) :
-    (ordinalSum.map (f ×ₘ g)).hom = ordinalSumLeft.map (f ×ₘ g.hom) := (rfl)
+    (p : (A, X) ⟶ (B, Y)) :
+    (ordinalSum.map p).hom = ordinalSumLeft.map (p.1 ×ₘ p.2.hom) := (rfl)
 
 @[simp]
 lemma ordinalSum_star (X : TopPreserving) : ordinalSum.obj (.star, X) = X := by
@@ -189,7 +183,7 @@ lemma ordinalSum_unit :
     ((Functor.const TopPreserving).obj (.star : AugmentedSimplexCategory)).prod'
       (𝟭 TopPreserving) ⋙ ordinalSum = 𝟭 TopPreserving := by
   refine Functor.hext ordinalSum_star fun X Y f ↦ ?_
-  exact heq_of_eq (WideSubcategory.hom_ext _ (ordinalSumLeft_map_star f.hom))
+  exact heq_of_eq (WideSubcategory.hom_ext _ (ordinalSumLeft_map_star f.hom (𝟙 _)))
 
 /-- Reassociation of the objects of the top-preserving ordinal-sum functor. -/
 lemma ordinalSum_assoc_obj (X : TopPreserving) (A B : AugmentedSimplexCategory) :
