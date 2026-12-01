@@ -6,15 +6,13 @@ Authors: Claude
 module
 
 public import Mathlib.Basic.Real.Basic
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Convex.StdSimplex.Boundary
+public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -22,7 +20,10 @@ import Mathlib.Tactic.LinearCombination
 
 The open probability simplex is `TauCeti.openStdSimplex ℝ (Fin m)`, the set of `p : Fin m → ℝ`
 with positive coordinates summing to `1` (`TauCeti.mem_openStdSimplex_iff_sum_eq_one`); its
-tangent space `simplexTangent m` is the submodule of vectors with coordinate sum `0`.
+tangent space is the submodule `TauCeti.singleParityCheckCode ℝ (Fin m)` of vectors with
+coordinate sum `0`, of dimension `m - 1` (`TauCeti.finrank_singleParityCheckCode`).
+(`TauCeti.simplexTangent` is the same hyperplane inside `EuclideanSpace ℝ ι`; the forms below act
+on plain coordinate vectors.)
 
 The **Fisher–Rao metric** at `p` is the bilinear form `fisherRao p u v = ∑ uᵢ vᵢ / pᵢ` and the
 **Amari–Chentsov tensor** is the trilinear form `amariChentsov p u v w = ∑ uᵢ vᵢ wᵢ / pᵢ²`. Both
@@ -33,14 +34,13 @@ A **congruent embedding** `e : CongruentEmbedding m n` (Chentsov's Markov congru
 `S_m` into `S_n`) is a surjection `e.block : Fin n → Fin m` onto the blocks together with positive
 weights `e.q` summing to `1` on each block. Its linear map `e.toLinearMap`,
 `p ↦ (p (block j) · q j)ⱼ`, is injective and maps the open simplex on `Fin m` into the open
-simplex on `Fin n` and `simplexTangent m` into `simplexTangent n`; being linear, it is its own
-derivative (`CongruentEmbedding.hasFDerivAt_toLinearMap`). Every permutation of `Fin m`, with
-unit weights, is a congruent embedding (`CongruentEmbedding.ofPerm`), and every congruent
-self-embedding arises in this way (`CongruentEmbedding.exists_eq_ofPerm`).
+simplex on `Fin n` and the tangent space on `Fin m` into the tangent space on `Fin n`; being
+linear, it is its own derivative (`CongruentEmbedding.hasFDerivAt_toLinearMap`). Every
+permutation of `Fin m`, with unit weights, is a congruent embedding (`CongruentEmbedding.ofPerm`),
+and every congruent self-embedding arises in this way (`CongruentEmbedding.exists_eq_ofPerm`).
 
 ## Main definitions
 
-* `TauCeti.simplexTangent`: the tangent space of the simplex.
 * `TauCeti.fisherRao`, `TauCeti.amariChentsov`: the Fisher–Rao metric and the Amari–Chentsov
   tensor.
 * `TauCeti.CongruentEmbedding`, `TauCeti.CongruentEmbedding.toLinearMap`: congruent embeddings of
@@ -57,18 +57,17 @@ self-embedding arises in this way (`CongruentEmbedding.exists_eq_ofPerm`).
 * `TauCeti.fisherRao_comm`, `TauCeti.amariChentsov_comm_left`,
   `TauCeti.amariChentsov_comm_right`: the two forms are symmetric in their vector arguments.
 * `TauCeti.fisherRao_self_pos`: the Fisher–Rao form is positive definite at every point with
-  positive coordinates, in particular on `simplexTangent m` at every point of the open simplex.
+  positive coordinates, in particular on the tangent space at every point of the open simplex.
 * `TauCeti.continuousOn_fisherRao`, `TauCeti.continuousOn_amariChentsov`: both forms are
   continuous in the base point on the open simplex, for fixed vector arguments.
-* `TauCeti.finrank_simplexTangent`: the tangent space has dimension `m - 1`.
 * `TauCeti.CongruentEmbedding.injective_toLinearMap`: the map of a congruent embedding is
   injective.
 * `TauCeti.CongruentEmbedding.ext`: a congruent embedding is determined by its linear map.
 * `TauCeti.CongruentEmbedding.toLinearMap_mem_openStdSimplex_iff`,
-  `TauCeti.CongruentEmbedding.toLinearMap_mem_simplexTangent_iff`: congruent embeddings preserve
-  and reflect the open simplex and its tangent space;
-  `TauCeti.CongruentEmbedding.comap_toLinearMap_simplexTangent` states the second as a comap
-  equality.
+  `TauCeti.CongruentEmbedding.toLinearMap_mem_singleParityCheckCode_iff`: congruent embeddings
+  preserve and reflect the open simplex and its tangent space;
+  `TauCeti.CongruentEmbedding.comap_toLinearMap_singleParityCheckCode` states the second as a
+  comap equality.
 * `TauCeti.fisherRao_congruentEmbedding`, `TauCeti.amariChentsov_congruentEmbedding`: the
   Fisher–Rao metric and the Amari–Chentsov tensor are invariant under congruent embeddings, at
   every `p` and for all vectors `u`, `v`, `w`; both are `@[simp]` (Chentsov, proof of Thm 11.1,
@@ -81,7 +80,7 @@ Adapted from lean-CKSD (<https://github.com/bjbraams/lean-CKSD>),
 `openProbabilitySimplex`, `simplexTangentSpace`, `CongruentSimplexEmbedding`,
 `CongruentSimplexEmbedding.surjective_block`, `fisherRaoMetric_congruent_embedding`), with AI
 assistance (Claude); restated for `Fin m` with the weight condition over the fibres of `block`.
-The Amari–Chentsov invariance, positivity, dimension and permutation statements are new.
+The Amari–Chentsov invariance, positivity and permutation statements are new.
 
 ## References
 
@@ -96,37 +95,6 @@ noncomputable section
 namespace TauCeti
 
 open Finset
-
-/-! ### The tangent space of the simplex -/
-
-/-- The tangent space of the simplex: the vectors of `Fin m → ℝ` with coordinate sum `0`. -/
-def simplexTangent (m : ℕ) : Submodule ℝ (Fin m → ℝ) :=
-  LinearMap.ker (∑ i, LinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) i)
-
-/-- Membership in the tangent space: coordinate sum `0`. -/
-@[simp]
-theorem mem_simplexTangent {m : ℕ} {u : Fin m → ℝ} : u ∈ simplexTangent m ↔ ∑ i, u i = 0 := by
-  simp [simplexTangent, LinearMap.sum_apply]
-
-/-- On one coordinate the tangent space is trivial. -/
-@[simp]
-theorem simplexTangent_one : simplexTangent 1 = ⊥ := by
-  ext u
-  simp only [mem_simplexTangent, Fin.sum_univ_one, Submodule.mem_bot]
-  exact ⟨fun h ↦ funext fun i ↦ by simpa [Subsingleton.elim i 0] using h, fun h ↦ by simp [h]⟩
-
-/-- The tangent space of `S_m` has dimension `m - 1`; for `m = 0` both sides are `0`. -/
-theorem finrank_simplexTangent (m : ℕ) : Module.finrank ℝ (simplexTangent m) = m - 1 := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [Module.finrank_zero_of_subsingleton]
-  have h := LinearMap.finrank_range_add_finrank_ker
-    (∑ i, LinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) i)
-  -- The coordinate sum is surjective: `c` is the sum of `Pi.single 0 c`.
-  rw [LinearMap.range_eq_top.2 fun c ↦ ⟨Pi.single ⟨0, hm⟩ c, by
-    simp [LinearMap.sum_apply, Pi.single_apply]⟩, finrank_top, Module.finrank_self,
-    Module.finrank_fin_fun] at h
-  rw [simplexTangent]
-  omega
 
 /-! ### The Fisher–Rao metric and the Amari–Chentsov tensor -/
 
@@ -401,16 +369,18 @@ theorem toLinearMap_mem_openStdSimplex {p : Fin m → ℝ} (hp : p ∈ openStdSi
   e.toLinearMap_mem_openStdSimplex_iff.2 hp
 
 /-- A vector is tangent to `S_m` if and only if its image under a congruent embedding is tangent
-to `S_n`. Not `@[simp]`: `simp` already proves it from `mem_simplexTangent` and
+to `S_n`. Not `@[simp]`: `simp` already proves it from `mem_singleParityCheckCode` and
 `sum_toLinearMap_apply`. -/
-theorem toLinearMap_mem_simplexTangent_iff {u : Fin m → ℝ} :
-    e.toLinearMap u ∈ simplexTangent n ↔ u ∈ simplexTangent m := by
-  rw [mem_simplexTangent, mem_simplexTangent, e.sum_toLinearMap_apply]
+theorem toLinearMap_mem_singleParityCheckCode_iff {u : Fin m → ℝ} :
+    e.toLinearMap u ∈ singleParityCheckCode ℝ (Fin n) ↔
+      u ∈ singleParityCheckCode ℝ (Fin m) := by
+  rw [mem_singleParityCheckCode, mem_singleParityCheckCode, e.sum_toLinearMap_apply]
 
 /-- A congruent embedding maps tangent vectors of `S_m` to tangent vectors of `S_n`. -/
-theorem toLinearMap_mem_simplexTangent {u : Fin m → ℝ} (hu : u ∈ simplexTangent m) :
-    e.toLinearMap u ∈ simplexTangent n :=
-  e.toLinearMap_mem_simplexTangent_iff.2 hu
+theorem toLinearMap_mem_singleParityCheckCode {u : Fin m → ℝ}
+    (hu : u ∈ singleParityCheckCode ℝ (Fin m)) :
+    e.toLinearMap u ∈ singleParityCheckCode ℝ (Fin n) :=
+  e.toLinearMap_mem_singleParityCheckCode_iff.2 hu
 
 /-- `CongruentEmbedding.toLinearMap_mem_openStdSimplex` as a `Set.MapsTo` statement. -/
 theorem mapsTo_toLinearMap_openStdSimplex :
@@ -419,9 +389,9 @@ theorem mapsTo_toLinearMap_openStdSimplex :
 
 /-- The tangent space of `S_m` is the preimage of the tangent space of `S_n` under a congruent
 embedding. -/
-theorem comap_toLinearMap_simplexTangent :
-    (simplexTangent n).comap e.toLinearMap = simplexTangent m :=
-  Submodule.ext fun _ ↦ e.toLinearMap_mem_simplexTangent_iff
+theorem comap_toLinearMap_singleParityCheckCode :
+    (singleParityCheckCode ℝ (Fin n)).comap e.toLinearMap = singleParityCheckCode ℝ (Fin m) :=
+  Submodule.ext fun _ ↦ e.toLinearMap_mem_singleParityCheckCode_iff
 
 /-- The congruent embedding of a permutation `σ` of `Fin m`, with unit weights. -/
 def ofPerm (σ : Equiv.Perm (Fin m)) : CongruentEmbedding m m where
