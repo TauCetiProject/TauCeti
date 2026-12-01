@@ -102,10 +102,8 @@ theorem minHeight_nonpos : P.minHeight ≤ 0 := by
 
 private theorem count_zero_le_weight_add_one : P.α.count 0 ≤ P.weight + 1 := by
   by_cases h0 : (0 : AddCircle (1 : ℚ)) ∈ P.α
-  · have hc : 1 ≤ P.α.count 0 := Multiset.count_pos.mpr h0
-    have hmin := P.minHeight_le (P.neg_add_one_mem_recordedHeights (Nat.sub_lt hc one_pos))
-    have hmax := P.le_maxHeight (P.neg_add_one_mem_recordedHeights hc)
-    push_cast [Nat.cast_sub hc] at hmin
+  · have hmin := P.minHeight_add_count_zero_nonpos
+    have hmax := P.le_maxHeight (P.neg_add_one_mem_recordedHeights (Multiset.count_pos.mpr h0))
     have hw := P.natCast_weight
     omega
   · rw [Multiset.count_eq_zero.mpr h0]
