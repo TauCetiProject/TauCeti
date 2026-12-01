@@ -479,6 +479,15 @@ theorem eq_of_mem_unstableSet_of_mfderiv_eq_zero {x p : M}
   exact disjoint_left.1 (Flow.disjoint_unstableSet hxp)
     (hX.mem_unstableSet_inter_stableSet_self hx).1 h
 
+/-- **A critical point lies only on its own stable manifold.** If `x` is a critical point of `f`
+and `x ∈ W^s(q)`, then `x = q`: the flow fixes `x`, so `x ∈ W^s(x)`, and stable sets of distinct
+points are disjoint. -/
+theorem eq_of_mem_stableSet_of_mfderiv_eq_zero {x q : M}
+    (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (h : x ∈ hX.flow.stableSet q) : x = q := by
+  by_contra hxq
+  exact disjoint_left.1 (Flow.disjoint_stableSet hxq)
+    (hX.mem_unstableSet_inter_stableSet_self hx).2 h
+
 /-- A critical point lies in its own unstable set. -/
 theorem mem_unstableSet_self {x : M} (hx : x ∈ criticalPoints 𝓘(ℝ, E) f) :
     x ∈ hX.flow.unstableSet x :=
