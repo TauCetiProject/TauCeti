@@ -539,9 +539,9 @@ theorem mapCLM_conj_pullback (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω 
     exists_seq_tensor_mollifier (mapsTo_inl_addSndDomain hf.continuousOn hfΩ) ψ
   have hlim := tendsto_addSndPullback_pullback hf hfΩ h ψ hσ0 hG
   have hreal (n : ℕ) : starRingEnd ℂ (addSndPullback hf T (G n)) = addSndPullback hf T (G n) := by
-    rw [addSndPullback_apply]
-    exact congr($hT _)
-  rw [mapCLM_apply]
+    rw [addSndPullback_apply, ← Complex.conjCLE_apply, ← ContinuousLinearEquiv.coe_coe,
+      ← mapCLM_apply, hT]
+  rw [mapCLM_apply, ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply]
   exact tendsto_nhds_unique ((Complex.continuous_conj.tendsto _).comp hlim) (hlim.congr
     fun n ↦ (hreal n).symm)
 
