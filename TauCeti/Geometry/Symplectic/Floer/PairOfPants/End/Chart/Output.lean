@@ -171,16 +171,10 @@ theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add {V : Type*
     (hd₀ : ∀ z : ℝ × ℝ, R₀ ≤ (positiveEndCoord inf z).1 → d (z + (c, 0)) = 0) {z : ℝ × ℝ}
     (hz : 0 < (positiveEndCoord inf z).1) (hR : R₀ < (positiveEndCoord inf z).1) :
     d (z + (c, 0)) = 0 ∧ fderiv ℝ d (z + (c, 0)) = 0 := by
-  -- Near `z` the translate `d (· + (c, 0))` vanishes, so `d` vanishes near `z + (c, 0)`.
-  have hev : ∀ᶠ w in nhds z, R₀ < (positiveEndCoord inf w).1 :=
-    (contDiffAt_fst_positiveEndCoord_of_mem inf (n := 0)
-      (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz)).continuousAt.eventually
-        (lt_mem_nhds hR)
-  have hsub : Filter.Tendsto (fun w ↦ w - ((c, 0) : ℝ × ℝ)) (nhds (z + (c, 0))) (nhds z) :=
-    (continuous_sub_right ((c, 0) : ℝ × ℝ)).tendsto' _ _ (add_sub_cancel_right z _)
-  have hd : d =ᶠ[nhds (z + (c, 0))] 0 := by
-    filter_upwards [hsub.eventually hev] with w hw
-    simpa using hd₀ _ hw.le
-  exact ⟨hd.eq_of_nhds, by rw [hd.fderiv_eq]; simp⟩
+  -- Apply the untranslated lemma to the translate `d (· + (c, 0))`.
+  obtain ⟨h₀, h₁⟩ := eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord
+    (d := fun w ↦ d (w + (c, 0))) (q := inf) (fun w _ hw ↦ hd₀ w hw)
+    (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz) hR
+  exact ⟨h₀, by rwa [fderiv_comp_add_right] at h₁⟩
 
 end TauCeti.Floer
