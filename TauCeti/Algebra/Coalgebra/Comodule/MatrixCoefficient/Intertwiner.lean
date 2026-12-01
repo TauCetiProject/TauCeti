@@ -66,6 +66,31 @@ theorem map_coact_iff_coefficientMatrix (b : Basis ι R M) (c : Basis κ R N)
     ext i
     exact (hleft i j).trans ((congrFun (congrFun h i) j).symm.trans (hright i j).symm)
 
+omit [DecidableEq ι] in
+/-- The coaction fixes the vector with coordinates `x` in the basis `b` exactly when the
+coefficient matrix of `b` fixes the coordinate vector `x`, extended to the coefficient algebra. -/
+theorem coact_equivFun_symm_eq_tmul_one_iff (b : Basis ι R M) (x : ι → R) :
+    coact (R := R) (C := A) (b.equivFun.symm x) = b.equivFun.symm x ⊗ₜ[R] (1 : A) ↔
+      (coefficientMatrix (C := A) b).mulVec (algebraMap R A ∘ x) = algebraMap R A ∘ x := by
+  classical
+  have hl (i : ι) : TensorProduct.equivFinsuppOfBasisLeft b
+      (coact (R := R) (C := A) (b.equivFun.symm x)) i =
+        (coefficientMatrix (C := A) b).mulVec (algebraMap R A ∘ x) i := by
+    simp [Basis.equivFun_symm_apply, coact_basis_eq_sum_coefficientMatrix, Matrix.mulVec,
+      dotProduct, Finsupp.single_apply, Algebra.smul_def, Algebra.commutes]
+  have hr (i : ι) : TensorProduct.equivFinsuppOfBasisLeft b
+      (b.equivFun.symm x ⊗ₜ[R] (1 : A)) i = algebraMap R A (x i) := by
+    simp [Basis.equivFun_symm_apply, TensorProduct.sum_tmul, Finsupp.single_apply,
+      Algebra.algebraMap_eq_smul_one]
+  constructor
+  · intro h
+    ext i
+    rw [← hl, h, hr, Function.comp_apply]
+  · intro h
+    apply (TensorProduct.equivFinsuppOfBasisLeft b).injective
+    ext i
+    rw [hl, h, hr, Function.comp_apply]
+
 end Module.Basis
 
 namespace TauCeti.Comodule.Hom
