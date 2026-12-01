@@ -234,14 +234,9 @@ theorem criticalHessian_const (c : ℝ) : criticalHessian I (fun _ : M ↦ c) x 
 theorem criticalHessian_const_smul (c : ℝ) :
     criticalHessian I (c • f) x = c • criticalHessian I f x := by
   have hfun : (c • f) ∘ (extChartAt I x).symm = c • (f ∘ (extChartAt I x).symm) := rfl
-  have h : fderiv ℝ (fderiv ℝ (c • (f ∘ (extChartAt I x).symm))) (extChartAt I x x) =
-      c • fderiv ℝ (fderiv ℝ (f ∘ (extChartAt I x).symm)) (extChartAt I x x) := by
-    rw [fderiv_const_smul_field]
-    exact congrFun (fderiv_const_smul_field (𝕜 := ℝ) (f := fderiv ℝ (f ∘ (extChartAt I x).symm))
-      c) _
   rw [criticalHessian_def, criticalHessian_def, hfun]
   -- The two sides differ only in reading the model space `E` as `TangentSpace I x`.
-  exact h
+  exact fderiv_fderiv_const_smul c _ _
 
 /-- Adding a constant to the function does not change the critical Hessian. -/
 @[simp]
@@ -257,19 +252,11 @@ chart at `x` are `C²` at the chart image of `x`. -/
 theorem criticalHessian_add (hf : ContDiffAt ℝ 2 (f ∘ (extChartAt I x).symm) (extChartAt I x x))
     (hg : ContDiffAt ℝ 2 (g ∘ (extChartAt I x).symm) (extChartAt I x x)) :
     criticalHessian I (f + g) x = criticalHessian I f x + criticalHessian I g x := by
-  set F := f ∘ (extChartAt I x).symm
-  set G := g ∘ (extChartAt I x).symm
-  have hfun : (f + g) ∘ (extChartAt I x).symm = F + G := rfl
-  -- Near the chart image of `x` both coordinate expressions are differentiable, so the first
-  -- derivative of the sum is the sum of the first derivatives there.
-  have hD : fderiv ℝ (F + G) =ᶠ[𝓝 (extChartAt I x x)] fderiv ℝ F + fderiv ℝ G := by
-    filter_upwards [hf.eventually (by simp), hg.eventually (by simp)] with y hfy hgy
-    exact fderiv_add (hfy.differentiableAt (by simp)) (hgy.differentiableAt (by simp))
-  have hF := (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
-  have hG := (hg.fderiv_right (m := 1) (by norm_num)).differentiableAt (by simp)
-  rw [criticalHessian_def, criticalHessian_def, criticalHessian_def, hfun, hD.fderiv_eq,
-    fderiv_add hF hG]
-  -- `F` and `G` are local names for the two coordinate expressions.
+  have hfun : (f + g) ∘ (extChartAt I x).symm =
+      f ∘ (extChartAt I x).symm + g ∘ (extChartAt I x).symm := rfl
+  rw [criticalHessian_def, criticalHessian_def, criticalHessian_def, hfun,
+    fderiv_fderiv_add hf hg]
+  -- The two sides differ only in reading the model space `E` as `TangentSpace I x`.
   rfl
 
 /-- At an interior local minimum of a `C¹` function, the critical Hessian is nonnegative
