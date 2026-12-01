@@ -50,7 +50,7 @@ of the support of `χᵢ` its components in the `i`-th chart and frame are real 
 (`TauCeti.SquareChartPartition.chartComponent_reconstruction_single`,
 `Distribution.IsLocallyMemLittleBesovAt.re`); away from it, it vanishes near `x`
 (`TauCeti.SquareChartPartition.isLocallyAt_reconstruction_single_of_notMem`,
-`Distribution.isLocallyMemLittleBesovAt_of_notMem_dsupport`).
+`Distribution.IsInvariantLocalRegularity.of_notMem_dsupport`).
 
 ## Main declarations
 
@@ -130,7 +130,9 @@ private theorem isLocallyMemLittleBesovAt_reconstruction_single [DecidableEq ι]
   by_cases hx : x ∈ tsupport (A.cutoff k.1)
   · exact A.isLocallyMemLittleBesovAt_reconstruction_single_of_mem φ k.1 k.2 hw hx
   · exact BundleTest.isLocallyMemLittleBesovAt_def.2 <|
-      A.isLocallyAt_reconstruction_single_of_notMem isLocallyMemLittleBesovAt_of_notMem_dsupport
+      A.isLocallyAt_reconstruction_single_of_notMem
+        (fun hy hyT ↦
+          (isInvariantLocalRegularity_isLocallyMemLittleBesovAt φ p s).of_notMem_dsupport hy hyT)
         k.1 k.2 w hx
 
 /-- **Reconstructions of `b^s_{p,∞}` tuples are `b^s_{p,∞}`.** For tempered distributions `vᵢⱼ`

@@ -38,11 +38,9 @@ that it can be read chart by chart on manifolds.
   (`Distribution.exists_memLittleBesov_cutoffTempered`).
 * **Smooth points and conjugation.** Every distribution is `b^s_{p,∞}` near every point outside
   its singular support, where its cut-offs are Schwartz functions
-  (`Distribution.isLocallyMemLittleBesovAt_of_notMem_singularSupport`), in particular near every
-  point outside its support (`Distribution.isLocallyMemLittleBesovAt_of_notMem_dsupport`). Its
-  complex conjugate is `b^s_{p,∞}` near the same points
-  (`Distribution.isLocallyMemLittleBesovAt_conj_iff`), and so is its real part
-  (`Distribution.IsLocallyMemLittleBesovAt.re`).
+  (`Distribution.isLocallyMemLittleBesovAt_of_notMem_singularSupport`). Its complex conjugate
+  is `b^s_{p,∞}` near the same points (`Distribution.isLocallyMemLittleBesovAt_conj_iff`), and so
+  is its real part (`Distribution.IsLocallyMemLittleBesovAt.re`).
 * **Invariance.** Being `b^s_{p,∞}` near a point is an invariant notion of local regularity
   (`Distribution.isInvariantLocalRegularity_isLocallyMemLittleBesovAt`): it is preserved by smooth
   multiples, restriction and pullback along smooth changes of variables
@@ -227,11 +225,6 @@ theorem IsLocallyMemLittleBesovAt.re (h : T.IsLocallyMemLittleBesovAt φ s p x) 
     (mapCLM (Complex.ofRealCLM ∘L Complex.reCLM) T).IsLocallyMemLittleBesovAt φ s p x := by
   rw [mapCLM_ofRealCLM_comp_reCLM]
   exact (h.add (isLocallyMemLittleBesovAt_conj_iff.2 h)).smul _
-
-/-- A distribution is `b^s_{p,∞}` near every point of `Ω` outside its support. -/
-theorem isLocallyMemLittleBesovAt_of_notMem_dsupport (hx : x ∈ Ω) (hxT : x ∉ dsupport T) :
-    T.IsLocallyMemLittleBesovAt φ s p x :=
-  exists_mem_nhds_forall_cutoffTempered_of_notMem_dsupport MemLittleBesov.zero hx hxT
 
 /-- At a point of an open subset `Ω' ≤ Ω`, the restriction `T|_{Ω'}` is `b^s_{p,∞}` near `x`
 exactly when `T` is. -/
