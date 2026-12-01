@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Transfer.Basic
 This file applies `ContMDiff.smoothSingularChainHomotopyEquivOfRetract` to the inward domination of
 the closed half-line `EuclideanHalfSpace 1` (`[0, ∞)`) by the open half-line `(0, ∞)`
 (`TauCeti.openHalfLineInclusion` in `TauCeti.Geometry.Manifold.Instances.HalfLine`), along the
-inward translation `EuclideanHalfSpace.halfLineInwardTranslation : x ↦ x + 1` and the global smooth
+inward translation `TauCeti.halfLineInwardTranslation : x ↦ x + 1` and the global smooth
 inward deformation `TauCeti.halfLineInwardDeformation : (t, x) ↦ x + (1 - t)²` from `j ∘ r` to
 `id`. This transfers the star-convex chain homotopy equivalence of `(0, ∞)` to `[0, ∞)`
 (`TauCeti.smoothSingularChainHomotopyEquivHalfLine`).
@@ -29,8 +29,8 @@ the boundary of the smooth curve `t ↦ t²` (`TauCeti.halfLineBridge`,
 
 ## Main definitions and results
 
-* `EuclideanHalfSpace.halfLineInwardTranslation`,
-  `EuclideanHalfSpace.contMDiff_halfLineInwardTranslation`: the smooth inward translation
+* `TauCeti.halfLineInwardTranslation`,
+  `TauCeti.contMDiff_halfLineInwardTranslation`: the smooth inward translation
   `x ↦ x + 1` from `EuclideanHalfSpace 1` into `(0, ∞)`.
 * `TauCeti.halfLineInwardDeformation`, `TauCeti.contMDiff_halfLineInwardDeformation`,
   `TauCeti.halfLineInwardDeformation_zero`, `TauCeti.halfLineInwardDeformation_one`: the global
@@ -54,9 +54,7 @@ noncomputable section
 open CategoryTheory Limits Opposite Set Simplicial Topology
 open scoped Manifold ContDiff
 
-namespace EuclideanHalfSpace
-
-open TauCeti
+namespace TauCeti
 
 /-- Smooth inward translation `r(x) = x + 1` from the closed half-line `[0, ∞)` into its open
 interior `(0, ∞)`. -/
@@ -67,7 +65,7 @@ def halfLineInwardTranslation (x : EuclideanHalfSpace 1) :
 /-- The underlying real value of `halfLineInwardTranslation x` is `x.val 0 + 1`. -/
 @[simp]
 theorem coe_halfLineInwardTranslation (x : EuclideanHalfSpace 1) :
-    (x.halfLineInwardTranslation : ℝ) = x.val 0 + 1 :=
+    (halfLineInwardTranslation x : ℝ) = x.val 0 + 1 :=
   (rfl)
 
 /-- The inward translation `r(x) = x + 1` is smooth from `EuclideanHalfSpace 1` to `(0, ∞)`. -/
@@ -75,12 +73,8 @@ theorem contMDiff_halfLineInwardTranslation :
     ContMDiff (𝓡∂ 1) 𝓘(ℝ, ℝ) ∞ halfLineInwardTranslation := by
   rw [← ContMDiff.subtypeVal_comp_iff]
   exact ((contDiff_id.add contDiff_const).contMDiff.comp
-    TauCeti.EuclideanHalfSpace.contMDiff_val_zero).congr fun x ↦
+    EuclideanHalfSpace.contMDiff_val_zero).congr fun x ↦
       (coe_halfLineInwardTranslation x).symm
-
-end EuclideanHalfSpace
-
-namespace TauCeti
 
 /-- The inward deformation `Φ(t, x) = x + (1 - t)²` on `ℝ × [0, ∞)`: because `(1 - t)² ≥ 0` for all
 `t ∈ ℝ`, it stays in `[0, ∞)` globally in `t`, starts at `j(r(x)) = x + 1` at `t = 0`, and reaches
@@ -115,10 +109,10 @@ theorem contMDiff_halfLineInwardDeformation :
 /-- At `t = 0`, `halfLineInwardDeformation` agrees with `j ∘ r`. -/
 @[simp]
 theorem halfLineInwardDeformation_zero (x : EuclideanHalfSpace 1) :
-    halfLineInwardDeformation (0, x) = openHalfLineInclusion x.halfLineInwardTranslation := by
+    halfLineInwardDeformation (0, x) = openHalfLineInclusion (halfLineInwardTranslation x) := by
   ext i
   rw [Subsingleton.elim i 0, coe_halfLineInwardDeformation_apply, coe_openHalfLineInclusion_apply,
-    EuclideanHalfSpace.coe_halfLineInwardTranslation]
+    coe_halfLineInwardTranslation]
   ring
 
 /-- At `t = 1`, `halfLineInwardDeformation` is the identity on `[0, ∞)`. -/
@@ -145,7 +139,7 @@ def smoothSingularChainHomotopyEquivHalfLine
       ((smoothSingularSubcomplex (𝓡∂ 1) (EuclideanHalfSpace 1) : SSet).chainComplex R)
       ((TopCat.toSSet.obj (TopCat.of (EuclideanHalfSpace 1))).chainComplex R) :=
   contMDiff_openHalfLineInclusion.smoothSingularChainHomotopyEquivOfRetract
-    EuclideanHalfSpace.contMDiff_halfLineInwardTranslation
+    contMDiff_halfLineInwardTranslation
     contMDiff_halfLineInwardDeformation
     halfLineInwardDeformation_zero
     halfLineInwardDeformation_one R
@@ -171,8 +165,8 @@ theorem smoothSingularChainHomotopyEquivHalfLine_inv
     (smoothSingularChainHomotopyEquivHalfLine R).inv =
       SSet.chainComplexMap
           (TopCat.toSSet.map
-            (TopCat.ofHom ⟨EuclideanHalfSpace.halfLineInwardTranslation,
-              EuclideanHalfSpace.contMDiff_halfLineInwardTranslation.continuous⟩)) R ≫
+            (TopCat.ofHom ⟨halfLineInwardTranslation,
+              contMDiff_halfLineInwardTranslation.continuous⟩)) R ≫
         (smoothSingularChainHomotopyEquivOfStarConvex R starConvex_openHalfLine).inv ≫
           SSet.chainComplexMap
             (smoothSingularSubcomplexMap openHalfLineInclusion

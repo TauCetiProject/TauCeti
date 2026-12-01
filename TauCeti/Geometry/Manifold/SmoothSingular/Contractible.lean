@@ -35,7 +35,7 @@ when `U` is nonempty, `TauCeti.exists_contMDiff_contraction_of_starConvex` (in
 `TauCeti.Geometry.Manifold.ContMDiff.Contraction`) provides a smooth contraction to `I.symm c`, so
 `TauCeti.smoothSingularChainHomotopyEquivOfContMDiff` yields the chain homotopy equivalence; when
 `U` is empty, `U` is a subsingleton and
-`ModelWithCorners.smoothSingularChainHomotopyEquivOfSubsingleton` applies instead. Combining the two
+`TauCeti.smoothSingularChainHomotopyEquivOfSubsingleton` applies instead. Combining the two
 cases gives `TauCeti.smoothSingularChainHomotopyEquivOfStarConvex` (requiring only `Preadditive C`
 and `HasCoproducts.{u} C`), and—under `[CategoryWithHomology C]`—the quasi-isomorphism
 `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_starConvex` and the vanishing of
@@ -142,7 +142,7 @@ Let `U` be an open set of the model space `H` of a model with corners `I` whose 
 star-convex about `c`. When `U` is nonempty, `U` contracts smoothly to `I.symm c`, so the inclusion
 of smooth singular chains of `U` into continuous singular chains of `U` is a chain homotopy
 equivalence via `TauCeti.smoothSingularChainHomotopyEquivOfContMDiff`; when `U` is empty, `U` is a
-subsingleton and `ModelWithCorners.smoothSingularChainHomotopyEquivOfSubsingleton` gives the
+subsingleton and `TauCeti.smoothSingularChainHomotopyEquivOfSubsingleton` gives the
 equivalence. -/
 def smoothSingularChainHomotopyEquivOfStarConvex
     {H : Type u} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -160,7 +160,7 @@ def smoothSingularChainHomotopyEquivOfStarConvex
       hex.choose_spec.2.1 (fun x ↦ Subtype.ext (hex.choose_spec.2.2 x))
   else
     have : Subsingleton U := ⟨fun x _ ↦ False.elim (hne ⟨x.val, x.property⟩)⟩
-    I.smoothSingularChainHomotopyEquivOfSubsingleton U R
+    smoothSingularChainHomotopyEquivOfSubsingleton R
 
 /-- The forward map of `smoothSingularChainHomotopyEquivOfStarConvex` is the inclusion of smooth
 singular chains into continuous singular chains on `U`. -/
