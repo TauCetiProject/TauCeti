@@ -7,13 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.InvariantForm
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Subcomodule
 import TauCeti.Algebra.Bialgebra.GroupLike.Torsion
-import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
-import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
-import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
-import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
-import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
+import TauCeti.LinearAlgebra.BilinearForm.TotallyIsotropic
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -37,7 +33,9 @@ in `(N + k v)ᗮ` gives either an isotropic weight vector or a second fixed vect
 isotropic fixed vector modulo `N`. Either way `N` was not maximal.
 
 Invariant subspaces are recognized through the action of rational points
-(`TauCeti.Subcomodule.ofEndOfPointStable`), which suffices for reduced groups of finite type.
+(`TauCeti.Subcomodule.ofBasePointsStable`), which suffices for reduced groups of finite type.
+Lie--Kolchin modulo a subrepresentation is
+`TauCeti.Comodule.exists_weightVector_mod_of_isSolvable`, shared with the alternating case.
 
 ## Main declarations
 
@@ -45,6 +43,15 @@ Invariant subspaces are recognized through the action of rational points
   isotropic subrepresentation `N` with `dim Nᗮ ≤ dim N + 1`, for a possibly degenerate form.
 * `LinearMap.BilinForm.IsSymm.exists_maximal_isotropic_subcomodule_of_isSolvable`: for a
   nondegenerate form, an invariant isotropic subrepresentation `N` with `dim M ≤ 2 dim N + 1`.
+
+## References
+
+The plan, a maximal invariant isotropic subspace enlarged by Lie--Kolchin applied to `Nᗮ / N`,
+is that of the alternating case in `TauCeti.Algebra.AlgebraicGroup.Solvable.Lagrangian`. For the
+Lie--Kolchin theorem itself:
+
+* J. E. Humphreys, *Linear Algebraic Groups*, Graduate Texts in Mathematics 21 (1975), §17.6.
+* A. Borel, *Linear Algebraic Groups*, 2nd ed., Graduate Texts in Mathematics 126 (1991), §10.5.
 -/
 
 public section
@@ -60,97 +67,6 @@ variable {k H M : Type*} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H
   [Algebra.FiniteType k H] [IsReduced H] [ConnectedSpace (PrimeSpectrum H)]
   [Group.IsSolvable (WithConv (H →ₐ[k] k))]
   [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M]
-
-/-- A submodule stable under every rational point is a subcomodule. -/
-private noncomputable def ofPointStable (W : Submodule k M)
-    (hW : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ W →
-      Comodule.basePointsRepresentation (H := H) M g m ∈ W) :
-    Subcomodule k H M :=
-  Subcomodule.ofEndOfPointStable (K := k) W fun g m hm ↦ by
-    rw [Comodule.endOfPoint_tmul, one_smul,
-      Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-    apply Submodule.tmul_mem_baseChange_of_mem
-    exact hW (WithConv.toConv g) hm
-
-omit [ConnectedSpace (PrimeSpectrum H)] [Group.IsSolvable (WithConv (H →ₐ[k] k))]
-  [FiniteDimensional k M] in
-private theorem ofPointStable_toSubmodule (W : Submodule k M)
-    (hW : ∀ (g : WithConv (H →ₐ[k] k)) {m : M}, m ∈ W →
-      Comodule.basePointsRepresentation (H := H) M g m ∈ W) :
-    (ofPointStable W hW).toSubmodule = W :=
-  Subcomodule.ofEndOfPointStable_toSubmodule _ _
-
-omit [IsAlgClosed k] [Algebra.FiniteType k H] [IsReduced H] [ConnectedSpace (PrimeSpectrum H)]
-  [Group.IsSolvable (WithConv (H →ₐ[k] k))] [FiniteDimensional k M] in
-/-- If every rational point moves `v` to a multiple of `v` modulo the subcomodule `N`, then
-`N + k v` is stable under rational points. -/
-private theorem basePointsRepresentation_mem_sup_span_singleton (N : Subcomodule k H M) {v : M}
-    {χ : WithConv (H →ₐ[k] k) → k}
-    (hv : ∀ g, Comodule.basePointsRepresentation (H := H) M g v - χ g • v ∈ N)
-    (g : WithConv (H →ₐ[k] k)) {m : M} (hm : m ∈ N.toSubmodule ⊔ k ∙ v) :
-    Comodule.basePointsRepresentation (H := H) M g m ∈ N.toSubmodule ⊔ k ∙ v := by
-  obtain ⟨n, hn, w, hw, rfl⟩ := Submodule.mem_sup.mp hm
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hw
-  rw [map_add, map_smul]
-  refine add_mem (Submodule.mem_sup_left (Comodule.basePointsRepresentation_mem N g hn))
-    (Submodule.smul_mem _ a ?_)
-  rw [← sub_add_cancel (Comodule.basePointsRepresentation (H := H) M g v) (χ g • v)]
-  exact add_mem (Submodule.mem_sup_left (hv g))
-    (Submodule.mem_sup_right (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v)))
-
-omit [IsAlgClosed k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [IsReduced H]
-  [ConnectedSpace (PrimeSpectrum H)] [Group.IsSolvable (WithConv (H →ₐ[k] k))]
-  [Comodule k H M] [FiniteDimensional k M] in
-/-- A vector orthogonal to an isotropic `W`, and isotropic itself, enlarges `W` to an isotropic
-subspace. -/
-private theorem sup_span_singleton_le_orthogonal {B : BilinForm k M} (hB : B.IsSymm)
-    {W : Submodule k M} (hW : W ≤ B.orthogonal W) {v : M} (hv : v ∈ B.orthogonal W)
-    (hvv : B v v = 0) :
-    W ⊔ k ∙ v ≤ B.orthogonal (W ⊔ k ∙ v) := by
-  intro x hx y hy
-  obtain ⟨n, hn, w, hw, rfl⟩ := Submodule.mem_sup.mp hx
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hw
-  obtain ⟨n', hn', w', hw', rfl⟩ := Submodule.mem_sup.mp hy
-  obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hw'
-  have h1 : B n' n = 0 := hW hn n' hn'
-  have h2 : B n' v = 0 := hv n' hn'
-  have h3 : B v n = 0 := by rw [hB.eq]; exact hv n hn
-  change B (n' + b • v) (n + a • v) = 0
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, h1, h2, h3, hvv,
-    smul_zero, add_zero]
-
-/-- **Lie--Kolchin modulo a subrepresentation.** For subrepresentations `N < O`, some `v ∈ O \ N`
-spans a line on which every rational point acts through a character, modulo `N`. -/
-private theorem exists_weight_vector_mod (N O : Subcomodule k H M)
-    (hNO : N.toSubmodule < O.toSubmodule) :
-    ∃ v ∈ O, v ∉ N ∧ ∃ c : H, IsGroupLikeElem k c ∧ ∀ g : WithConv (H →ₐ[k] k),
-      Comodule.basePointsRepresentation (H := H) M g v - g.ofConv c • v ∈ N := by
-  have : Module.Finite k O := O.finite
-  let K := N.comap O.subtype
-  have hK : K.toSubmodule ≠ ⊤ := by
-    intro h
-    obtain ⟨x, hxO, hxN⟩ := IsConcreteLE.exists_of_lt hNO
-    have hx : (⟨x, hxO⟩ : O) ∈ K.toSubmodule := h ▸ Submodule.mem_top
-    exact hxN (by simpa only [K, Subcomodule.mem_toSubmodule, Subcomodule.mem_comap,
-      Subcomodule.subtype_apply] using hx)
-  have : Nontrivial (O ⧸ K.toSubmodule) := Submodule.Quotient.nontrivial_iff.mpr hK
-  obtain ⟨q, c, hq, hc, hcoact⟩ :=
-    (Comodule.hasNonzeroWeightVector_iff (k := k) (C := H)).mp
-      (Comodule.hasNonzeroWeightVector_of_isSolvable (k := k) (H := H)
-        (M := O ⧸ K.toSubmodule))
-  obtain ⟨v, rfl⟩ := K.mkQ_surjective q
-  refine ⟨v, v.property, fun hvN ↦ hq ((K.mkQ_eq_zero_iff v).mpr ?_), c, hc, fun g ↦ ?_⟩
-  · simpa only [K, Subcomodule.mem_comap, Subcomodule.subtype_apply] using hvN
-  have hw : K.mkQ v ∈ GroupLike.weightSpace (M := O ⧸ K.toSubmodule) ⟨c, hc⟩ :=
-    GroupLike.mem_weightSpace.mpr hcoact
-  have e : K.mkQ (Comodule.basePointsRepresentation (H := H) O g v) = g.ofConv c • K.mkQ v := by
-    rw [Comodule.Hom.map_basePointsRepresentation,
-      Comodule.basePointsRepresentation_apply_of_mem_weightSpace g hw]
-  rw [K.mkQ_apply, K.mkQ_apply, ← Submodule.Quotient.mk_smul, Submodule.Quotient.eq] at e
-  have hmem : Comodule.basePointsRepresentation (H := H) O g v - g.ofConv c • v ∈ K := by
-    simpa only [Subcomodule.mem_toSubmodule] using e
-  simpa only [K, Subcomodule.mem_comap, Subcomodule.subtype_apply, AddSubgroupClass.coe_sub,
-    SetLike.val_smul, Subcomodule.coe_basePointsRepresentation] using hmem
 
 omit [Group.IsSolvable (WithConv (H →ₐ[k] k))] [FiniteDimensional k M] in
 /-- **A non-isotropic weight vector modulo an isotropic subrepresentation has trivial weight.**
@@ -196,53 +112,11 @@ private theorem exists_lt_of_weight_vector {B : BilinForm k M} (hB : B.IsSymm)
     (hχ : ∀ g, Comodule.basePointsRepresentation (H := H) M g w - χ g • w ∈ N) :
     ∃ U : Subcomodule k H M, N.toSubmodule < U.toSubmodule ∧
       U.toSubmodule ≤ B.orthogonal U.toSubmodule := by
-  refine ⟨ofPointStable _ (basePointsRepresentation_mem_sup_span_singleton N hχ), ?_, ?_⟩
-  · rw [ofPointStable_toSubmodule]
-    refine lt_of_le_of_ne le_sup_left fun h ↦ hw ?_
-    rw [← Subcomodule.mem_toSubmodule, h]
-    exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self w)
-  · rw [ofPointStable_toSubmodule]
-    exact sup_span_singleton_le_orthogonal hB hN hwN hww
-
-omit [IsAlgClosed k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [IsReduced H]
-  [ConnectedSpace (PrimeSpectrum H)] [Group.IsSolvable (WithConv (H →ₐ[k] k))]
-  [Comodule k H M] in
-/-- If `v ⊥ W` is not isotropic and `dim Wᗮ ≥ dim W + 2`, then the isotropic `W` is a proper
-subspace of `(W + k v)ᗮ`. -/
-private theorem lt_orthogonal_sup_span_singleton {B : BilinForm k M} (hB : B.IsSymm)
-    {W : Submodule k M} (hW : W ≤ B.orthogonal W) {v : M} (hv : v ∈ B.orthogonal W)
-    (hvv : B v v ≠ 0) (hdim : Module.finrank k W + 2 ≤ Module.finrank k (B.orthogonal W)) :
-    W < B.orthogonal (W ⊔ k ∙ v) := by
-  refine lt_of_le_of_ne (fun n hn x hx ↦ ?_) fun h ↦ ?_
-  · obtain ⟨m, hm, w, hw, rfl⟩ := Submodule.mem_sup.mp hx
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hw
-    have h1 : B m n = 0 := hW hn m hm
-    have h2 : B v n = 0 := by rw [hB.eq]; exact hv n hn
-    change B (m + a • v) n = 0
-    rw [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, h1, h2, smul_zero, add_zero]
-  · -- Every `x ⊥ W` is a multiple of `v` plus a vector of `(W + k v)ᗮ`.
-    have hsub : B.orthogonal W ≤ B.orthogonal (W ⊔ k ∙ v) ⊔ k ∙ v := by
-      intro x hx
-      set s := B v x / B v v
-      have hy : x - s • v ∈ B.orthogonal (W ⊔ k ∙ v) := by
-        intro y hy
-        obtain ⟨m, hm, w, hw, rfl⟩ := Submodule.mem_sup.mp hy
-        obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hw
-        have h1 : B m x = 0 := hx m hm
-        have h2 : B m v = 0 := hv m hm
-        change B (m + a • v) (x - s • v) = 0
-        simp only [map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-          smul_eq_mul, h1, h2, zero_add, s]
-        rw [mul_left_comm, div_mul_cancel₀ _ hvv, sub_self]
-      rw [← sub_add_cancel x (s • v)]
-      exact Submodule.add_mem_sup hy
-        (Submodule.smul_mem _ s (Submodule.mem_span_singleton_self v))
-    have h₁ := Submodule.finrank_mono hsub
-    have h₂ := Submodule.finrank_add_le_finrank_add_finrank (B.orthogonal (W ⊔ k ∙ v)) (k ∙ v)
-    have h₃ := finrank_span_le_card (R := k) ({v} : Set M)
-    rw [Set.toFinset_singleton, Finset.card_singleton] at h₃
-    rw [← h] at h₁ h₂
-    omega
+  refine ⟨Subcomodule.ofBasePointsStable _
+    (Comodule.basePointsRepresentation_mem_sup_span_singleton N hχ), ?_, ?_⟩ <;>
+    rw [Subcomodule.ofBasePointsStable_toSubmodule]
+  · exact Submodule.lt_sup_iff_notMem.mpr hw
+  · exact hB.isRefl.sup_span_singleton_le_orthogonal hN hwN hww
 
 omit [Algebra.FiniteType k H] [IsReduced H] [ConnectedSpace (PrimeSpectrum H)]
   [Group.IsSolvable (WithConv (H →ₐ[k] k))] [FiniteDimensional k M] in
@@ -290,20 +164,23 @@ private theorem exists_isotropic_extension {B : BilinForm k M} (hB : B.IsSymm)
   have hNO : N.toSubmodule < O.toSubmodule := by
     rw [hO]
     exact lt_of_le_of_ne hN fun h ↦ by rw [← h] at hdim; omega
-  obtain ⟨v, hvO, hvN, c, hc, hv⟩ := exists_weight_vector_mod N O hNO
+  obtain ⟨v, hvO, hvN, c, hc, hv⟩ := Comodule.exists_weightVector_mod_of_isSolvable N O hNO
   have hvO' : v ∈ B.orthogonal N.toSubmodule := by rw [← hO]; exact hvO
   by_cases hvv : B v v = 0
   · exact exists_lt_of_weight_vector hB N hN hvO' hvN hvv hv
   have hv1 := forall_sub_mem_of_apply_self_ne_zero hB hinv N hN hvO' hvv hc hv
   -- Pass to `(N + k v)ᗮ`, which still properly contains `N`.
-  let U₁ := ofPointStable _ (basePointsRepresentation_mem_sup_span_singleton N
-    (χ := fun _ ↦ 1) fun g ↦ by simpa only [one_smul] using hv1 g)
-  have hU₁ : U₁.toSubmodule = N.toSubmodule ⊔ k ∙ v := ofPointStable_toSubmodule _ _
+  let U₁ := Subcomodule.ofBasePointsStable _
+    (Comodule.basePointsRepresentation_mem_sup_span_singleton N (χ := fun _ ↦ 1) fun g ↦ by
+      simpa only [one_smul] using hv1 g)
+  have hU₁ : U₁.toSubmodule = N.toSubmodule ⊔ k ∙ v :=
+    Subcomodule.ofBasePointsStable_toSubmodule _ _
   let O' := U₁.orthogonal B hinv
   have hO' : O'.toSubmodule = B.orthogonal (N.toSubmodule ⊔ k ∙ v) := by
     rw [Subcomodule.orthogonal_toSubmodule, hU₁]
-  obtain ⟨v', hv'O, hv'N, c', hc', hv'⟩ := exists_weight_vector_mod N O'
-    (hO' ▸ lt_orthogonal_sup_span_singleton hB hN hvO' hvv hdim)
+  obtain ⟨v', hv'O, hv'N, c', hc', hv'⟩ :=
+    Comodule.exists_weightVector_mod_of_isSolvable N O'
+      (hO' ▸ hB.isRefl.lt_orthogonal_sup_span_singleton hN hvO' hvv hdim)
   have hv'O'' : v' ∈ B.orthogonal (N.toSubmodule ⊔ k ∙ v) := by rw [← hO']; exact hv'O
   have hv'O' : v' ∈ B.orthogonal N.toSubmodule := B.orthogonal_le le_sup_left hv'O''
   by_cases hv'v' : B v' v' = 0
@@ -314,9 +191,10 @@ private theorem exists_isotropic_extension {B : BilinForm k M} (hB : B.IsSymm)
     (hv'O'' v (Submodule.mem_sup_right (Submodule.mem_span_singleton_self v))) hv1 hv'1
   exact exists_lt_of_weight_vector hB N hN hwO hwN hww hw
 
-/-- **Connected solvable groups preserve a maximal isotropic subspace.** A symmetric bilinear form,
-possibly degenerate, invariant under a reduced connected solvable affine group over an
-algebraically closed field, has an invariant isotropic subspace `N` with `dim Nᗮ ≤ dim N + 1`. -/
+/-- **Connected solvable groups preserve an isotropic subspace of corank at most one in its
+orthogonal.** A symmetric bilinear form, possibly degenerate, invariant under a reduced connected
+solvable affine group over an algebraically closed field, has an invariant isotropic subspace `N`
+with `dim Nᗮ ≤ dim N + 1`. -/
 theorem IsSymm.exists_subcomodule_le_orthogonal_of_isSolvable {B : BilinForm k M}
     (hB : B.IsSymm)
     (hinv : Representation.IsInvariantForm (Comodule.basePointsRepresentation (H := H) M) B) :
