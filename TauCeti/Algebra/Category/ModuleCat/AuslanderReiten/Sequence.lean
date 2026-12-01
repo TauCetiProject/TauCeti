@@ -119,10 +119,10 @@ variable {R} {E : Type w} [AddCommGroup E] [Module R E] [Module.Injective R E] [
 sequence `0 → τ_P M → Y → M → 0` of `A`-modules with `Y` finitely generated whose first map is
 left almost split. The module `M` need not be indecomposable. -/
 theorem _root_.TauCeti.FiniteProjectivePresentation.exists_isLeftAlmostSplit_matlisDualTranspose
-    {M : ModuleCat.{max u v w} A} (P : FiniteProjectivePresentation M)
+    {M : ModuleCat.{max v w} A} (P : FiniteProjectivePresentation M)
     (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1)
     [IsLocalRing (End (matlisDualTranspose R E P))] (hT : ¬ Injective (matlisDualTranspose R E P)) :
-    ∃ (Y : ModuleCat.{max u v w} A) (i : matlisDualTranspose R E P ⟶ Y) (p : Y ⟶ M)
+    ∃ (Y : ModuleCat.{max v w} A) (i : matlisDualTranspose R E P ⟶ Y) (p : Y ⟶ M)
       (h : i ≫ p = 0),
       Module.Finite A Y ∧ (ShortComplex.mk i p h).ShortExact ∧ IsLeftAlmostSplit i := by
   have : IsArtinianRing A := IsArtinianRing.of_finite R A
