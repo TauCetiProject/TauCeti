@@ -98,12 +98,6 @@ section BlockLDU
 
 variable {n α : Type*} [Fintype n] [DecidableEq n]
 
-omit [Fintype n] in
-/-- A real diagonal matrix coerced to `ℂ` is Hermitian. -/
-private theorem isHermitian_diagonal_ofReal_complex (d : n → ℝ) :
-    (diagonal fun i ↦ (d i : ℂ)).IsHermitian := by
-  simpa only [Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d
-
 /-- Principal minor formula for the Gram matrix `Mᴴ * J * M` of an isotropic unitary transvection
 `M = J.unitaryTransvection (starRingEnd ℂ) v (-t)` with `J = diagonal (fun i ↦ (d i : ℂ))`. -/
 private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {v : n → ℂ} {t : ℂ}
@@ -118,7 +112,8 @@ private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {
   have hG_eq : (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
       J.unitaryTransvection (starRingEnd ℂ) v (-t) =
       J - ((2 * t.re : ℝ) : ℂ) • (J * vecMulVec v (star v) * J) := by
-    have hJ : J.IsHermitian := isHermitian_diagonal_ofReal_complex d
+    have hJ : J.IsHermitian := by
+      simpa only [J, Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d
     have hcoeff : -t + star (-t) = -((2 * t.re : ℝ) : ℂ) := by
       rw [star_neg, ← neg_add, ← starRingEnd_apply, Complex.add_conj]
     rw [Matrix.conjTranspose_unitaryTransvection_mul_mul_of_isotropic hJ hv (-t), hcoeff, neg_smul,
@@ -167,9 +162,11 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
     exact isUnit_iff_ne_zero.mpr (mul_ne_zero
       (Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i))
       (Complex.ofReal_ne_zero.mpr (hp_le k).ne'))
+  have hJ : J.IsHermitian := by
+    simpa only [J, Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d
   obtain ⟨D, U, hD, hD₁, -, -, hU, hLDU⟩ :=
     Matrix.IsHermitian.exists_blockLDU (G := G)
-      (Matrix.isHermitian_conjTranspose_mul_mul _ (isHermitian_diagonal_ofReal_complex d))
+      (Matrix.isHermitian_conjTranspose_mul_mul _ hJ)
       hminors
   refine ⟨U, D, hU, hD, hD₁, hLDU, fun k ↦ ?_⟩
   -- Compare closed and strict initial-segment minors of `G = Uᴴ * D * U` to read off `D k k`.
