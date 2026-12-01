@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.MulCastHom.Sum
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -103,13 +104,8 @@ theorem sum_stdAddChar_dotProduct_map_pow_smul_mulVec (A : Matrix ι ι ℤ_[p])
   have hchar (t : ZMod (p ^ (i + m))) : stdAddChar ((p ^ i : ZMod (p ^ (i + m))) * t) =
       stdAddChar (castHom (Dvd.intro_left _ hpow) (ZMod (p ^ m)) t) := by
     obtain ⟨n, rfl⟩ := ZMod.intCast_surjective t
-    have hp : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-    rw [map_intCast, ← Int.cast_natCast, ← Int.cast_pow, ← Int.cast_mul, stdAddChar_coe,
-      stdAddChar_coe]
-    congr 1
-    push_cast
-    field_simp
-    ring
+    rw [map_intCast, ← Int.cast_natCast, ← Int.cast_pow, ← Nat.cast_pow, ← Int.cast_mul,
+      stdAddChar_intCast_natCast_mul (hpow.symm.trans (mul_comm _ _))]
   have hmap : (castHom (Dvd.intro_left _ hpow) (ZMod (p ^ m))).comp (toZModPow (i + m)) =
       toZModPow (p := p) m := zmod_cast_comp_toZModPow m (i + m) (by omega)
   have hmap_smul : ((p : ℤ_[p]) ^ i • A).map (toZModPow (i + m)) =

@@ -24,6 +24,7 @@ series of `a` plus the corresponding partial sum of a step correction.
 * `Real.floor_exp_eq_of_mem_Ioo` — `⌊exp t⌋₊ = n` for `t ∈ (log n, log (n + 1))`.
 * `Real.log_natFloor_exp_mem_Icc` — for `t ≥ 0`, taking the natural floor before taking the
   logarithm of `exp t` loses at most `log 2`.
+* `Real.log_natCast_lcm_le` — `log (lcm m n) ≤ log m + log n`.
 -/
 
 public section
@@ -62,5 +63,15 @@ theorem log_natFloor_exp_mem_Icc {t : ℝ} (ht : 0 ≤ t) :
   have hlo := log_le_log (exp_pos t) h
   rw [log_exp, log_mul two_ne_zero hn'.ne'] at hlo
   exact ⟨by linarith, (log_le_log hn' (Nat.floor_le (exp_nonneg t))).trans_eq (log_exp t)⟩
+
+/-- The logarithm of a least common multiple is at most the sum of the two logarithms. -/
+theorem log_natCast_lcm_le (m n : ℕ) : log (m.lcm n : ℕ) ≤ log m + log n := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simpa using log_natCast_nonneg n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using log_natCast_nonneg m
+  rw [← log_mul (by positivity) (by positivity), ← Nat.cast_mul]
+  exact log_le_log (by simpa using Nat.lcm_pos (Nat.pos_of_ne_zero hm) (Nat.pos_of_ne_zero hn))
+    (Nat.cast_le.mpr (Nat.le_of_dvd (by positivity) (Nat.lcm_dvd_mul m n)))
 
 end Real
