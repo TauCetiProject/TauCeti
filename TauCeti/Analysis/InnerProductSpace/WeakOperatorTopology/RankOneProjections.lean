@@ -21,8 +21,9 @@ strongly to zero by `Orthonormal.tendsto_inner_cofinite`. The continuous map
 Each projection has operator norm one, so for infinite families there is no convergence to
 zero in operator norm.
 
-* `Orthonormal.tendsto_rankOne_self_sot`: strong operator convergence.
-* `Orthonormal.tendsto_rankOne_self_wot`: weak operator convergence.
+* `Orthonormal.tendsto_toPointwiseConvergenceCLM_rankOne_self_cofinite`: strong operator
+  convergence.
+* `Orthonormal.tendsto_ofCLM_rankOne_self_cofinite`: weak operator convergence.
 * `InnerProductSpace.not_tendsto_rankOne_self_of_norm_eq_one`: failure of operator norm
   convergence to zero, using `Orthonormal.norm_eq_one` for this family.
 
@@ -32,7 +33,7 @@ For sequences, `Nat.cofinite_eq_atTop` turns these into convergence statements a
 public section
 
 open Filter InnerProductSpace
-open ContinuousLinearMapWOT (ofCLM ofCLM_zero continuous_ofPointwiseConvergenceCLM)
+open ContinuousLinearMapWOT (ofCLM ofCLM_zero tendsto_ofCLM_of_tendsto_toPointwiseConvergenceCLM)
 open scoped Topology
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
@@ -40,7 +41,7 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProd
 
 /-- The rank-one projections onto the vectors of an orthonormal family `v` converge to zero
 along `cofinite` in the strong operator topology. -/
-theorem Orthonormal.tendsto_rankOne_self_sot
+theorem Orthonormal.tendsto_toPointwiseConvergenceCLM_rankOne_self_cofinite
     (hv : Orthonormal 𝕜 v) :
     Tendsto (fun i ↦ ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E E
         (rankOne 𝕜 (v i) (v i)))
@@ -56,13 +57,14 @@ theorem Orthonormal.tendsto_rankOne_self_sot
 
 /-- The rank-one projections onto the vectors of an orthonormal family `v` converge to zero
 along `cofinite` in the weak operator topology. -/
-theorem Orthonormal.tendsto_rankOne_self_wot
+theorem Orthonormal.tendsto_ofCLM_rankOne_self_cofinite
     (hv : Orthonormal 𝕜 v) :
     Tendsto (fun i ↦ ofCLM (rankOne 𝕜 (v i) (v i))) cofinite (𝓝 0) := by
-  have h := hv.tendsto_rankOne_self_sot
-  have hZero : ofCLM ((0 : E →Lₚₜ[𝕜] E) : E →L[𝕜] E) = 0 := ofCLM_zero
-  rw [← hZero]
-  exact (continuous_ofPointwiseConvergenceCLM.tendsto _).comp h
+  have h : Tendsto (fun i ↦ ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E E
+      (rankOne 𝕜 (v i) (v i))) cofinite
+      (𝓝 (ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E E 0)) := by
+    simpa only [map_zero] using hv.tendsto_toPointwiseConvergenceCLM_rankOne_self_cofinite
+  simpa only [ofCLM_zero] using tendsto_ofCLM_of_tendsto_toPointwiseConvergenceCLM h
 
 /-- The rank-one projections associated to unit vectors `v` do not converge to zero in
 operator norm along a nontrivial filter `l`: each projection has norm one. -/
