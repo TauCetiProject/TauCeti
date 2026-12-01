@@ -9,8 +9,8 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Countable.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.CycleWord.Analytic
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
+import TauCeti.Algebra.Ring.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Countable.Slice
-import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Positive
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.Normed
@@ -105,9 +105,11 @@ theorem hasProd_ofReal_cycleWord {ι : Type*} [LinearOrder ι] (pos : ι → Pro
   set s : ℝ := (1 + Q) * η - 1 with hs
   have htr (m : ℕ) : countableAtomicTrace pos q (fun a ↦ (w a : ℂ))
       hp (m + 1) (cycleWord q (m + 1)) * x ^ (m + 1) = x * ((s : ℂ) * x) ^ m := by
+    have hmul : (q : ℂ) * ((q : ℂ) * η - (↑q⁻¹ : ℂ) * (1 - η)) = (s : ℂ) := by
+      simpa [hs, ← hqQ] using Units.mul_sub_val_inv_mul_one_sub q (η : ℂ)
     rw [countableAtomicTrace_ofReal_eq_ocneanuTrace_of_leftSlice pos hqQ hw η hsum hslice,
       toInfinite_cycleWord, (InfiniteTypeAHeckeAlgebra.isMarkovTrace_ocneanuTrace _).map_cycleWord,
-      Nat.add_sub_cancel, mul_markovParam_proj_eq hqQ η]; ring
+      Nat.add_sub_cancel, hmul]; ring
   have hne : 1 - (s : ℂ) * x ≠ 0 := sub_ne_zero.mpr fun h ↦ by
     linarith [norm_one (α := ℂ) ▸ congrArg (‖·‖) h]
   convert hprod using 1; simp_rw [htr]

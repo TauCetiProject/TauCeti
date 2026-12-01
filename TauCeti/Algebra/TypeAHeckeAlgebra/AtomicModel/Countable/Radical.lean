@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Countable.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Positivity.Basic
 public import TauCeti.RingTheory.TraceFunctional.Radical
+import Mathlib.Algebra.Order.Ring.Star
 import Mathlib.Topology.Algebra.InfiniteSum.Order
-import TauCeti.Algebra.Order.Star.Basic
 
 /-!
 # Trace radicals of strictly positive countable atomic models
@@ -41,8 +41,8 @@ variable {R : Type*} [NormedCommRing R] [CompleteSpace R] [PartialOrder R] [Star
   refine ⟨fun hx ↦ ?_, fun hx ↦ by simp [countableAtomicTrace_apply, hx]⟩
   nontriviality R; rw [countableAtomicTrace_apply] at hx
   have hnonneg (w : Fin n → ι) : 0 ≤ signedChecked pos q (star x * x) (single w 1) w *
-      ∏ i, p (w i) := StarOrderedRing.mul_nonneg (signedChecked_star_mul_self_single_apply_nonneg
-    pos q x w) (Finset.prod_nonneg_of_starOrderedRing fun i _ ↦ (hp0 (w i)).le)
+      ∏ i, p (w i) := mul_nonneg (signedChecked_star_mul_self_single_apply_nonneg
+    pos q x w) (Finset.prod_nonneg fun i _ ↦ (hp0 (w i)).le)
   ext w u; simp only [LinearMap.coe_comp, comp_apply, lsingle_apply, LinearMap.zero_apply,
     Finsupp.coe_zero, Pi.zero_apply]
   exact signedChecked_single_apply_eq_zero_of_star_mul_self pos q x ((mul_eq_zero.mp (le_antisymm ((

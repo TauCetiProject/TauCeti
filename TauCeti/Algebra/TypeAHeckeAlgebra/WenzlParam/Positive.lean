@@ -5,19 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Basic
-public import Mathlib.Basic.Complex.Basic
-import TauCeti.Algebra.Ring.Units
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Wenzl's positive-real parameter set
 
 This file defines Wenzl's positive-real projection parameter set `TauCeti.wenzlPositiveSet` for
 `Q > 0` and records its interval inclusion, inversion (`wenzlPositiveSet_inv`), and complement
-(`one_sub_mem_wenzlPositiveSet_iff`) symmetries, together with the Markov-parameter conversion
-`TauCeti.mul_markovParam_proj_eq`.
+(`one_sub_mem_wenzlPositiveSet_iff`) symmetries.
 -/
 
 public section
@@ -73,11 +73,5 @@ theorem mem_wenzlPositiveSet_of_mem_Icc_of_le_one {Q : ℝ} (hQ0 : 0 ≤ Q) (hQ1
   · exact Or.inr ⟨-d, neg_ne_zero.mpr hd, by linarith [wenzlParam_add_wenzlParam_neg (mul_ne_zero
       (by linarith : 1 + Q ≠ 0) (sum_pos (fun i _ ↦ pow_pos hQ i) (nonempty_range_iff.mpr
         (Int.natAbs_ne_zero.mpr hd))).ne')]⟩
-
-/-- Converting projection parameter `η` to `q * z`:
-`q * (q * η - q⁻¹ * (1 - η)) = (1 + Q) * η - 1`. -/
-theorem mul_markovParam_proj_eq {q : ℂˣ} {Q : ℝ} (hqQ : (q : ℂ) ^ 2 = Q) (η : ℝ) :
-    (q : ℂ) * ((q : ℂ) * η - (↑q⁻¹ : ℂ) * (1 - η)) = (((1 + Q) * η - 1 : ℝ) : ℂ) := by
-  simpa [← hqQ] using Units.mul_sub_val_inv_mul_one_sub q (η : ℂ)
 
 end TauCeti

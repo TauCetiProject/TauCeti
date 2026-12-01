@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Positivity.Basic
 public import TauCeti.RingTheory.TraceFunctional.Radical
-import TauCeti.Algebra.Order.Star.Basic
+import Mathlib.Algebra.Order.Ring.Star
 
 /-!
 # Trace radicals of strictly positive finite atomic models
@@ -36,9 +36,9 @@ divisors: `atomicTrace (star x * x) = 0 ↔ signedChecked pos q x = 0`. -/
     atomicTrace pos q p n (star x * x) = 0 ↔ signedChecked pos q x = 0 := by
   cases nonempty_fintype ι; refine ⟨fun hx ↦ ?_, fun hx ↦ by simp [atomicTrace_apply, hx]⟩
   nontriviality R; rw [atomicTrace_eq_sum] at hx
-  have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun w _ ↦ StarOrderedRing.mul_nonneg
+  have hterm := (Finset.sum_eq_zero_iff_of_nonneg fun w _ ↦ mul_nonneg
     (signedChecked_star_mul_self_single_apply_nonneg pos q x w)
-    (Finset.prod_nonneg_of_starOrderedRing fun i _ ↦ (hp (w i)).le)).mp hx
+    (Finset.prod_nonneg fun i _ ↦ (hp (w i)).le)).mp hx
   ext w u; simp only [LinearMap.coe_comp, comp_apply, lsingle_apply, LinearMap.zero_apply,
     Finsupp.coe_zero, Pi.zero_apply]
   exact signedChecked_single_apply_eq_zero_of_star_mul_self pos q x ((mul_eq_zero.mp (hterm w
