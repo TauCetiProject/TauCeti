@@ -56,7 +56,8 @@ theorem leftDeriv_apply_eq_mul_deriv (v : GroupLieAlgebra 𝓘(ℝ) (Multiplicat
   -- The right-invariant vector field of `v` is the constant `v`: right multiplication by `g` is
   -- the translation `x ↦ x + g`.
   have hv : (mulRightInvariantVectorField v g : ℝ) = v := by
-    rw [mulRightInvariantVectorField_apply, Multiplicative.mfderiv_apply_eq_fderiv_apply_self]
+    rw [mulRightInvariantVectorField_apply,
+      Multiplicative.mfderiv_apply_eq_fderiv_apply_multiplicative]
     simp [toAdd_mul, fderiv_add_const]
     -- `@id ℝ v` is `v : GroupLieAlgebra 𝓘(ℝ) (Multiplicative ℝ)` read in its model space `ℝ`.
     rfl

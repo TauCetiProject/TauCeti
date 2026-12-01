@@ -97,12 +97,12 @@ theorem mfderiv_apply_eq_fderiv_apply (f : Multiplicative E → F) (g : Multipli
   congrArg (fun L : E →L[𝕜] F ↦ L v)
     (_root_.mfderiv_eq_fderiv (𝕜 := 𝕜) (f := fun x : E ↦ f (ofAdd x)) (x := g.toAdd))
 
-/-- The self-map version of `mfderiv_apply_eq_fderiv_apply`: for `f : Multiplicative E →
-Multiplicative E`, the manifold derivative of `f` at `g` is the ordinary derivative of
-`toAdd ∘ f ∘ ofAdd` at `g.toAdd`. -/
-theorem mfderiv_apply_eq_fderiv_apply_self (f : Multiplicative E → Multiplicative E)
+/-- The version of `mfderiv_apply_eq_fderiv_apply` with a multiplicative target: for
+`f : Multiplicative E → Multiplicative F`, the manifold derivative of `f` at `g` is the ordinary
+derivative of `toAdd ∘ f ∘ ofAdd` at `g.toAdd`. -/
+theorem mfderiv_apply_eq_fderiv_apply_multiplicative (f : Multiplicative E → Multiplicative F)
     (g : Multiplicative E) (v : TangentSpace 𝓘(𝕜, E) g) :
-    (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) f g v : E) =
+    (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f g v : F) =
       fderiv 𝕜 (fun x : E ↦ (f (ofAdd x)).toAdd) g.toAdd (@id E v) :=
   -- As in `mfderiv_apply_eq_fderiv_apply`, both charts are those of `E`.
   mfderiv_apply_eq_fderiv_apply (fun x ↦ (f x).toAdd) g v
