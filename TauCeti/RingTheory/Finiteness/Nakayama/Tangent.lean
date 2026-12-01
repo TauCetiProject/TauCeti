@@ -85,8 +85,9 @@ private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k
   let q : RingHom.ker x →ₗ[S] M := (I.mkQ : S →ₗ[S] S ⧸ I).submoduleMap (RingHom.ker x)
   have h_kill (s : S) (hs : s ∈ I) : (l₀.comp q) ⟨s, hI hs⟩ = 0 := by
     have hq0 : q ⟨s, hI hs⟩ = 0 := Subtype.ext <| by
-      rw [LinearMap.submoduleMap_coe_apply, Submodule.mkQ_apply,
-        (Submodule.Quotient.mk_eq_zero I).mpr hs, Submodule.coe_zero]
+      dsimp only [q]
+      rw [LinearMap.submoduleMap_coe_apply]
+      simp [Ideal.Quotient.eq_zero_iff_mem, hs]
     simp only [LinearMap.comp_apply, hq0, map_zero]
   have h_snd : ∀ a : S, (tangentDualLift ho (l₀.comp q) a).snd = 0 :=
     h_tan (tangentDualLift ho (l₀.comp q)) (tangentDualLift_fst ho (l₀.comp q))
@@ -109,14 +110,13 @@ theorem exists_mem_colon_and_apply_ne_zero_of_tangent {V S k : Type*} [CommSemir
     (h_tan : ∀ w : S →ₐ[V] DualNumber k, (∀ s : S, (w s).fst = o s) →
       I ≤ RingHom.ker w → ∀ s : S, (w s).snd = 0) :
     ∃ b ∈ I.colon (RingHom.ker x), o b ≠ 0 := by
-  let p := RingHom.ker (o : S →+* k)
+  let p := RingHom.ker o
   have : p.IsPrime := h_prime
   let q : S →ₐ[V] S ⧸ p := Ideal.Quotient.mkₐ V p
   have hq : (Algebra.ofId V (S ⧸ p)).comp x = q := by
     ext s
-    have hdiff : algebraMap V S (x s) - s ∈ p := by
-      simp only [p, RingHom.mem_ker, map_sub, RingHom.coe_coe, AlgHom.commutes, ← ho,
-        AlgHom.comp_apply, Algebra.ofId_apply, sub_self]
+    have hdiff : algebraMap V S (x s) - s ∈ p :=
+      RingHom.mem_ker.mpr (by rw [map_sub, sub_eq_zero]; exact apply_algebraMap_eq_of_comp ho s)
     simpa [q, Algebra.ofId_apply, Ideal.Quotient.mkₐ_eq_mk] using
       (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr hdiff
   let φ : S ⧸ p →ₐ[V] k := Ideal.kerLiftAlg o
@@ -125,10 +125,8 @@ theorem exists_mem_colon_and_apply_ne_zero_of_tangent {V S k : Type*} [CommSemir
       I ≤ RingHom.ker w → ∀ s : S, (w s).snd = 0 := by
     intro w hw_fst hw_ker s
     have hw'_fst (t : S) : ((liftMap.comp w) t).fst = o t := by
-      rw [AlgHom.comp_apply, AlgHom.dualNumberMap_fst, hw_fst t]
-      dsimp only [φ, q, p]
-      rw [Ideal.Quotient.mkₐ_eq_mk]
-      exact Ideal.kerLiftAlg_mk o t
+      simp only [AlgHom.comp_apply, liftMap, AlgHom.dualNumberMap_fst, hw_fst]
+      simp [φ, q, p, Ideal.Quotient.mkₐ_eq_mk]
     have hw'_ker : I ≤ RingHom.ker (liftMap.comp w) := fun t ht ↦ by
       simp [RingHom.mem_ker.mp (hw_ker ht)]
     have h_snd := h_tan (liftMap.comp w) hw'_fst hw'_ker s

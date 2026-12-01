@@ -32,9 +32,10 @@ this holds for every finitely generated torsion-free `R`-module
 (`TauCeti.Module.Dual.injective_eval_of_finite`), obtained by clearing denominators of a
 `FractionRing R`-linear functional on the localized module across a finite generating set.
 Combined with base change to `k`, the same separation property shows that along a ring
-homomorphism `f : S →+* k` compatible with `[Algebra S k]`, the existence of a nonzero `S`-linear
-functional `M →ₗ[S] FractionRing k` implies the existence of a nonzero `f`-semilinear functional
-`M →ₛₗ[f] k` (`RingHom.exists_semilinearMap_ne_zero_of_fractionRing`).
+homomorphism `f : S →+* k` compatible with `[Algebra S k]` (`algebraMap S k = f`), for a finite
+`S`-module `M`, the existence of a nonzero `S`-linear functional `M →ₗ[S] FractionRing k` implies
+the existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
+(`RingHom.exists_semilinearMap_ne_zero_of_fractionRing`).
 
 ## Main declarations
 
@@ -45,8 +46,9 @@ functional `M →ₗ[S] FractionRing k` implies the existence of a nonzero `f`-s
 * `TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional`: over a field, double-dual evaluation
   is surjective exactly in finite dimension.
 * `RingHom.exists_semilinearMap_ne_zero_of_fractionRing`: for `f : S →+* k` into an integral domain
-  `k` compatible with `Algebra S k`, the existence of a nonzero `S`-linear functional
-  `M →ₗ[S] FractionRing k` implies the existence of a nonzero `f`-semilinear functional into `k`.
+  `k` compatible with `[Algebra S k]` (`algebraMap S k = f`) on a finite `S`-module `M`, the
+  existence of a nonzero `S`-linear functional `M →ₗ[S] FractionRing k` implies the existence of a
+  nonzero `f`-semilinear functional into `k`.
 * `TauCeti.Module.Dual.evalHomEquiv`: precomposition with evaluation is a linear equivalence on maps
   to a reflexive target, provided the dual of the source is reflexive.
 -/
@@ -175,8 +177,9 @@ end TauCeti.Module.Dual
 namespace RingHom
 
 /-- Given a ring homomorphism `f : S →+* k` into an integral domain `k` compatible with
-`[Algebra S k]`, and a nonzero `S`-linear functional `M →ₗ[S] FractionRing k` on a finite
-`S`-module `M`, there exists a nonzero `f`-semilinear functional `M →ₛₗ[f] k`. -/
+`[Algebra S k]` (`hf : algebraMap S k = f`), and a nonzero `S`-linear functional
+`M →ₗ[S] FractionRing k` on a finite `S`-module `M`, there exists a nonzero `f`-semilinear
+functional `M →ₛₗ[f] k`. -/
 theorem exists_semilinearMap_ne_zero_of_fractionRing {S k : Type*} [CommRing S] [CommRing k]
     [IsDomain k] (f : S →+* k) [Algebra S k] (hf : algebraMap S k = f)
     {M : Type*} [AddCommGroup M] [Module S M] [Module.Finite S M]

@@ -44,7 +44,8 @@ which keeps `B` an arbitrary semiring, where the ideal-general route through
   `A →ₐ[R] TrivSqZeroExt B M` of the structure point along `TrivSqZeroExt.fstHom`.
 * `TauCeti.tangentDualLift` and `TauCeti.tangentDualLiftEquiv`: lift an `o`-semilinear functional
   on the kernel of a `V`-algebra augmentation `x : S →ₐ[V] V` to a `V`-algebra tangent vector
-  `S →ₐ[V] DualNumber k` over `o`.
+  `S →ₐ[V] DualNumber k` over `o`, supported by `TauCeti.apply_algebraMap_eq_of_comp` and
+  `TauCeti.apply_eq_zero_of_mem_ker_of_comp`.
 -/
 
 public section
@@ -182,13 +183,17 @@ section AugmentationLift
 variable {V S k : Type*} [CommSemiring V] [CommRing S] [Algebra V S] [CommSemiring k]
   [Algebra V k] {x : S →ₐ[V] V} {o : S →ₐ[V] k}
 
-private lemma algebraMap_apply_eq_of_comp (ho : (Algebra.ofId V k).comp x = o) (s : S) :
+/-- If `o : S →ₐ[V] k` factors through a `V`-algebra map `x : S →ₐ[V] V` as
+`(Algebra.ofId V k).comp x = o`, then `o (algebraMap V S (x s)) = o s` for every `s : S`. -/
+theorem apply_algebraMap_eq_of_comp (ho : (Algebra.ofId V k).comp x = o) (s : S) :
     o (algebraMap V S (x s)) = o s := by
   rw [AlgHom.commutes, ← ho, AlgHom.comp_apply, Algebra.ofId_apply]
 
-private lemma apply_eq_zero_of_mem_ker (ho : (Algebra.ofId V k).comp x = o) {s : S}
+/-- If `o : S →ₐ[V] k` factors through `x : S →ₐ[V] V` as `(Algebra.ofId V k).comp x = o`,
+then `o` vanishes on `RingHom.ker x`. -/
+theorem apply_eq_zero_of_mem_ker_of_comp (ho : (Algebra.ofId V k).comp x = o) {s : S}
     (hs : s ∈ RingHom.ker x) : o s = 0 := by
-  rw [← algebraMap_apply_eq_of_comp ho s, RingHom.mem_ker.mp hs, map_zero, map_zero]
+  rw [← apply_algebraMap_eq_of_comp ho s, RingHom.mem_ker.mp hs, map_zero, map_zero]
 
 private noncomputable def tangentDerivation (ho : (Algebra.ofId V k).comp x = o)
     (l : RingHom.ker x →ₛₗ[(o : S →+* k)] k) :
@@ -209,10 +214,10 @@ private noncomputable def tangentDerivation (ho : (Algebra.ofId V k).comp x = o)
       rw [hf, AlgHom.augmentationProjection_one, map_zero]
     leibniz' a b := by
       have hker : o (x.augmentationProjection a : S) = 0 :=
-        apply_eq_zero_of_mem_ker ho (x.augmentationProjection a).property
+        apply_eq_zero_of_mem_ker_of_comp ho (x.augmentationProjection a).property
       simp only [hf, x.augmentationProjection_mul, map_add, ← algebraMap_smul S (x a),
         ← algebraMap_smul S (x b), l.map_smulₛₗ, RingHom.coe_coe,
-        algebraMap_apply_eq_of_comp ho, hker, smul_eq_mul, zero_mul, add_zero,
+        apply_algebraMap_eq_of_comp ho, hker, smul_eq_mul, zero_mul, add_zero,
         RingHom.smul_toAlgebra] }
 
 private lemma tangentDerivation_apply (ho : (Algebra.ofId V k).comp x = o)
@@ -241,37 +246,30 @@ theorem tangentDualLift_fst (ho : (Algebra.ofId V k).comp x = o)
   letI : Algebra S k := (o : S →+* k).toAlgebra
   Derivation.liftTrivSqZeroExt_fst (tangentDerivation ho l) o _ _ s
 
-/-- The infinitesimal component of `TauCeti.tangentDualLift` at `s : S`. -/
+/-- The infinitesimal component of `TauCeti.tangentDualLift` at `s : S` evaluates `l` on the
+augmentation projection `x.augmentationProjection s`. -/
+@[simp]
 theorem tangentDualLift_snd (ho : (Algebra.ofId V k).comp x = o)
     (l : RingHom.ker x →ₛₗ[(o : S →+* k)] k) (s : S) :
-    (tangentDualLift ho l s).snd =
-      l ⟨s - algebraMap V S (x s), x.sub_algebraMap_apply_mem_ker s⟩ :=
+    (tangentDualLift ho l s).snd = l (x.augmentationProjection s) :=
   letI : Algebra S k := (o : S →+* k).toAlgebra
-  (Derivation.liftTrivSqZeroExt_snd (tangentDerivation ho l) o _ _ s).trans <| by
-    rw [tangentDerivation_apply]
-    congr 1
-    ext
-    exact x.coe_augmentationProjection s
+  (Derivation.liftTrivSqZeroExt_snd (tangentDerivation ho l) o _ _ s).trans
+    (tangentDerivation_apply ho l s)
 
 /-- Value of `TauCeti.tangentDualLift` on an element `s : S`. -/
 theorem tangentDualLift_apply (ho : (Algebra.ofId V k).comp x = o)
     (l : RingHom.ker x →ₛₗ[(o : S →+* k)] k) (s : S) :
     tangentDualLift ho l s =
-      TrivSqZeroExt.inl (o s) +
-        TrivSqZeroExt.inr (l ⟨s - algebraMap V S (x s), x.sub_algebraMap_apply_mem_ker s⟩) := by
+      TrivSqZeroExt.inl (o s) + TrivSqZeroExt.inr (l (x.augmentationProjection s)) := by
   ext
   · simp
-  · simp [tangentDualLift_snd]
+  · simp
 
 /-- On `RingHom.ker x`, the infinitesimal component of `TauCeti.tangentDualLift` is `l`. -/
-@[simp]
 theorem tangentDualLift_snd_of_mem_ker (ho : (Algebra.ofId V k).comp x = o)
     (l : RingHom.ker x →ₛₗ[(o : S →+* k)] k) {s : S} (hs : s ∈ RingHom.ker x) :
     (tangentDualLift ho l s).snd = l ⟨s, hs⟩ := by
-  rw [tangentDualLift_snd]
-  congr 1
-  ext
-  simp [RingHom.mem_ker.mp hs]
+  simp [x.augmentationProjection_of_mem_ker hs]
 
 /-- Lifting the zero functional gives the scalar embedding `TrivSqZeroExt.inlAlgHom` composed
 with `o`. -/
@@ -281,8 +279,7 @@ theorem tangentDualLift_zero (ho : (Algebra.ofId V k).comp x = o) :
       (TrivSqZeroExt.inlAlgHom V k k).comp o := by
   ext s
   · simp
-  · rw [tangentDualLift_snd, LinearMap.zero_apply]
-    simp
+  · simp
 
 /-- Recover the `o`-semilinear functional on `RingHom.ker x` from a tangent vector over `o`. -/
 private noncomputable def tangentDualLiftInv (ho : (Algebra.ofId V k).comp x = o)
@@ -292,7 +289,7 @@ private noncomputable def tangentDualLiftInv (ho : (Algebra.ofId V k).comp x = o
   map_add' a b := by simp
   map_smul' r a := by
     have ha_fst : (w.val (a : S)).fst = 0 :=
-      (w.property a).trans (apply_eq_zero_of_mem_ker ho a.property)
+      (w.property a).trans (apply_eq_zero_of_mem_ker_of_comp ho a.property)
     have hmul := congrArg TrivSqZeroExt.snd (w.val.map_mul r (a : S))
     simp [w.property r, ha_fst] at hmul ⊢
 
@@ -321,7 +318,7 @@ noncomputable def tangentDualLiftEquiv (ho : (Algebra.ofId V k).comp x = o) :
         (add_sub_cancel _ _).symm
       have hadd := congrArg TrivSqZeroExt.snd (congrArg w.val hs)
       simp only [map_add, TrivSqZeroExt.snd_add, hx, zero_add] at hadd
-      rw [tangentDualLift_snd]
+      rw [tangentDualLift_snd, tangentDualLiftInv_apply, x.coe_augmentationProjection]
       exact hadd.symm
 
 /-- Forward application of `TauCeti.tangentDualLiftEquiv`. -/
@@ -358,7 +355,7 @@ theorem le_ker_tangentDualLift (ho : (Algebra.ofId V k).comp x = o) {I : Ideal S
     (hl : ∀ s (hs : s ∈ I), l ⟨s, hI hs⟩ = 0) :
     I ≤ RingHom.ker (tangentDualLift ho l) := by
   intro s hs
-  have hos : o s = 0 := apply_eq_zero_of_mem_ker ho (hI hs)
+  have hos : o s = 0 := apply_eq_zero_of_mem_ker_of_comp ho (hI hs)
   rw [RingHom.mem_ker]
   ext
   · simp [hos]
