@@ -92,6 +92,11 @@ def circleZeroChain :
     L.obj (FundamentalGroupoid.mk circleBase) ⟶ twistedCellularChainGroup _ L 0 :=
   twistedZeroCellChain _ L ⟨_, circleBase_mem_skeletonLT⟩
 
+/-- Unfold `TauCeti.WedgeSum.circleZeroChain` to the cellular `0`-chain at the wedge point. -/
+lemma circleZeroChain_def :
+    circleZeroChain L = twistedZeroCellChain _ L ⟨_, circleBase_mem_skeletonLT⟩ :=
+  (rfl)
+
 /-- A coefficient over the wedge point, read as a cellular `1`-chain on the `s`-th circle, through
 the tail `χₛ(-1)` of its `1`-cell. -/
 def circleOneChain (s : S) :
@@ -100,13 +105,22 @@ def circleOneChain (s : S) :
       (Subtype.ext (map_one_circleCWComplex_eq_circleBase s (by norm_num))).symm) ≫
     twistedOneCellChain _ L (circleCellOneEquiv.symm s)
 
+/-- Unfold `TauCeti.WedgeSum.circleOneChain` to the cellular `1`-chain of the `s`-th `1`-cell, read
+at the tail `χₛ(-1)` of the cell. -/
+lemma circleOneChain_def (s : S) :
+    circleOneChain L s =
+      eqToHom (congrArg (fun z ↦ L.obj (FundamentalGroupoid.mk z))
+          (Subtype.ext (map_one_circleCWComplex_eq_circleBase s (by norm_num))).symm) ≫
+        twistedOneCellChain _ L (circleCellOneEquiv.symm s) :=
+  (rfl)
+
 /-- **The cellular differential of a wedge of circles with local coefficients.** A coefficient `a`
 over the wedge point, read as a cellular `1`-chain on the `s`-th circle, has boundary the class of
 `a - Tₛ a`, where `Tₛ` is the monodromy of `L` around the `s`-th circle. -/
 theorem circleOneChain_comp_twistedCellularDifferential_zero (s : S) :
     circleOneChain L s ≫ twistedCellularDifferential _ L 0 =
       (𝟙 _ - L.map (circleLoop s)) ≫ circleZeroChain L := by
-  rw [circleOneChain, Category.assoc, circleLoop_def, circleZeroChain]
+  rw [circleOneChain_def, Category.assoc, circleLoop_def, circleZeroChain_def]
   exact eqToHom_comp_twistedOneCellChain_comp_twistedCellularDifferential_zero _ L _
     ⟨_, circleBase_mem_skeletonLT⟩
     (map_one_circleCWComplex_eq_circleBase s (by norm_num))
@@ -168,12 +182,12 @@ instance : Unique (cell (univ : Set (WedgeSum fun _ : S ↦ (1 : Circle))) 1) :=
 
 /-- For a single circle, coefficients over the wedge point are the cellular `1`-chains. -/
 instance isIso_circleOneChain (s : S) : IsIso (circleOneChain L s) := by
-  rw [circleOneChain]
+  rw [circleOneChain_def]
   infer_instance
 
 /-- For a single circle, coefficients over the wedge point are the cellular `0`-chains. -/
 instance isIso_circleZeroChain : IsIso (circleZeroChain L) := by
-  rw [circleZeroChain, ← eqToHom_comp_twistedZeroCellChain _ L circleBase_eq_zeroCellCenter]
+  rw [circleZeroChain_def, ← eqToHom_comp_twistedZeroCellChain _ L circleBase_eq_zeroCellCenter]
   infer_instance
 
 /-- For a single circle, the cellular differential `H₁(X¹, X⁰; L) ⟶ H₀(X⁰, X⁻¹; L)` is `𝟙 - T`
@@ -195,7 +209,7 @@ def circleCellularHomologyZeroIso (s : S) :
 cellular homology in degree zero is the projection of the fibre over the wedge point onto the
 cokernel of `𝟙 - T`, read through the identification `TauCeti.WedgeSum.circleZeroChain` of the
 cellular `0`-chains with that fibre. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homologyπ_comp_circleCellularHomologyZeroIso_hom (s : S) :
     (twistedCellularChainComplex _ L).homologyπ 0 ≫ (circleCellularHomologyZeroIso L s).hom =
       (twistedCellularChainComplex _ L).iCycles 0 ≫

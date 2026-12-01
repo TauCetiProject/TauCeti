@@ -74,6 +74,13 @@ def circleFramedDifferential : ModuleCat.of R R ⟶ ModuleCat.of R R :=
   ε.inv ≫ L.map (inv (circleLoop default)) ≫ circleOneChain L default ≫
     twistedCellularDifferential _ L 0 ≫ inv (circleZeroChain L) ≫ ε.hom
 
+/-- Unfold `TauCeti.WedgeSum.circleFramedDifferential` to the framed composite. -/
+lemma circleFramedDifferential_def :
+    circleFramedDifferential L ε =
+      ε.inv ≫ L.map (inv (circleLoop default)) ≫ circleOneChain L default ≫
+        twistedCellularDifferential _ L 0 ≫ inv (circleZeroChain L) ≫ ε.hom :=
+  (rfl)
+
 /-- **The framed cellular differential of the circle is `u - 1`** when the monodromy of `L` around
 the circle is `u = ±1` in the frame `ε`. -/
 theorem circleFramedDifferential_eq (v : ℤˣ)
@@ -88,7 +95,7 @@ theorem circleFramedDifferential_eq (v : ℤˣ)
     refine IsIso.inv_eq_of_hom_inv_id ?_
     rw [hv, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.id_comp, smul_smul,
       ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
-  rw [circleFramedDifferential,
+  rw [circleFramedDifferential_def,
     map_inv_circleLoop_comp_circleOneChain_comp_twistedCellularDifferential_zero_assoc,
     IsIso.hom_inv_id_assoc, Preadditive.sub_comp, Preadditive.comp_sub, Category.id_comp,
     Iso.inv_hom_id, hinv, sub_smul, one_smul]
