@@ -28,6 +28,8 @@ root of unity, so it is the index of `{±1}` in the units. From the count of roo
 
 * `TauCeti.NumberField.Units.halfTorsionOrder`: half the number of roots of unity, in `ℚ`.
 * `TauCeti.NumberField.Units.two_mul_halfTorsionOrder`: `2 * u = w`.
+* `TauCeti.NumberField.Units.halfTorsionOrder_pos`: `0 < u` in a number field, so the `u²`
+  denominators of height identities are nonzero.
 * `TauCeti.NumberField.Units.halfTorsionOrder_ne_torsionOrder`: `u ≠ w`.
 * `TauCeti.NumberField.Units.halfTorsionOrder_eq_relIndex_zpowers_neg_one`: `u` is the index of
   `{±1}` in the roots of unity.
@@ -67,13 +69,21 @@ theorem two_mul_halfTorsionOrder : 2 * halfTorsionOrder K = torsionOrder K := by
   rw [halfTorsionOrder]
   ring
 
-/-- The unit index is never the full number of roots of unity: `w ≠ 0`, so `w / 2 ≠ w`. -/
+/-- The unit index of a number field is positive: `w ≥ 1`, so `w / 2 > 0`. -/
+theorem halfTorsionOrder_pos [NumberField K] : 0 < halfTorsionOrder K := by
+  rw [halfTorsionOrder]
+  exact div_pos (Nat.cast_pos.mpr (torsionOrder_pos K)) two_pos
+
+/-- The unit index of a number field is nonzero. -/
+@[simp]
+theorem halfTorsionOrder_ne_zero [NumberField K] : halfTorsionOrder K ≠ 0 :=
+  (halfTorsionOrder_pos K).ne'
+
+/-- The unit index is never the full number of roots of unity: `0 < u`, so `u ≠ 2u = w`. -/
 theorem halfTorsionOrder_ne_torsionOrder [NumberField K] :
     halfTorsionOrder K ≠ torsionOrder K := by
-  have hw : (torsionOrder K : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (torsionOrder_ne_zero K)
-  rw [halfTorsionOrder]
-  intro h
-  exact hw (by linarith)
+  rw [← two_mul_halfTorsionOrder]
+  linarith [halfTorsionOrder_pos K]
 
 variable {K} [NumberField K]
 
