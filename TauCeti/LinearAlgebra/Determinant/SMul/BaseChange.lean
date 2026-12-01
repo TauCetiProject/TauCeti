@@ -22,8 +22,6 @@ reflex norm of a CM type this is Milne's `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_
 
 ## Main definitions
 
-* `TauCeti.smulAlgHom F E k V`: the action of `k` on `V` by `E`-linear maps, as an `F`-algebra
-  homomorphism `k →ₐ[F] Module.End E V`.
 * `TauCeti.baseChangeSMulAlgHom F E k V R`: the action of `k ⊗_F R` on `(E ⊗_F R) ⊗_E V` by
   `E ⊗_F R`-linear maps.
 * `TauCeti.smulDetBaseChange F E k V R`: its determinant, `k ⊗_F R →* E ⊗_F R`.
@@ -49,31 +47,21 @@ variable (F : Type*) [CommRing F] (E : Type*) [CommRing E] [Algebra F E]
   [Module F V] [IsScalarTower F E V] [IsScalarTower F k V]
   (R : Type*) [CommRing R] [Algebra F R]
 
-/-- The action of `k` on `V` by `E`-linear maps, as an `F`-algebra homomorphism. -/
-noncomputable def smulAlgHom : k →ₐ[F] Module.End E V :=
-  haveI : SMulCommClass k E V := .symm E k V
-  { DistribMulAction.toModuleEnd E V with
-    map_zero' := by ext; simp
-    map_add' := fun a b ↦ by ext; simp [add_smul]
-    commutes' := fun c ↦ by ext v; simp [algebraMap_smul] }
-
-@[simp]
-theorem smulAlgHom_apply (a : k) (v : V) : smulAlgHom F E k V a v = a • v :=
-  (rfl)
-
 /-- The action of `k ⊗_F R` on `(E ⊗_F R) ⊗_E V` by `E ⊗_F R`-linear maps: `a ⊗ r` acts by the
 base change of `a | V` followed by multiplication by `1 ⊗ r`. -/
 noncomputable def baseChangeSMulAlgHom :
     k ⊗[F] R →ₐ[F] Module.End (E ⊗[F] R) ((E ⊗[F] R) ⊗[E] V) :=
+  haveI : SMulCommClass k E V := .symm E k V
   Algebra.TensorProduct.lift
-    (((Module.End.baseChangeHom E (E ⊗[F] R) V).restrictScalars F).comp (smulAlgHom F E k V))
+    (((Module.End.baseChangeHom E (E ⊗[F] R) V).restrictScalars F).comp (Algebra.lsmul F E V))
     ((Algebra.ofId (E ⊗[F] R) _).restrictScalars F |>.comp
       Algebra.TensorProduct.includeRight)
     fun _ _ ↦ (Algebra.commutes _ _).symm
 
 theorem baseChangeSMulAlgHom_tmul (a : k) (r : R) :
+    haveI : SMulCommClass k E V := .symm E k V
     baseChangeSMulAlgHom F E k V R (a ⊗ₜ r) =
-      (smulAlgHom F E k V a).baseChange (E ⊗[F] R) * algebraMap (E ⊗[F] R) _ (1 ⊗ₜ r) :=
+      (Algebra.lsmul F E V a).baseChange (E ⊗[F] R) * algebraMap (E ⊗[F] R) _ (1 ⊗ₜ r) :=
   (rfl)
 
 /-- **The determinant of the scalar action after base change.** For a commutative `F`-algebra
