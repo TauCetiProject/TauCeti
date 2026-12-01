@@ -594,16 +594,17 @@ theorem two_inv_smul_sub_deformationComplexStructure_deformationSymbol (ξ a : V
   module
 
 /-- **The normalization `√2` is forced.** Rescaling the two-form component of the symbol by `t`
-gives a map `a ↦ (⟪ξ, a⟫, t √2 (ξ ∧ a)⁺)` that intertwines `J` and `J′` only for `t = 1`. At
-`a = ξ ≠ 0` it sends `ξ` to `(‖ξ‖², 0)` and `J ξ` to `(0, t ‖ξ‖² ω_u)`, while `J′` sends
-`(‖ξ‖², 0)` to `(0, ‖ξ‖² ω_u)`. In particular the symbol `a ↦ (⟪ξ, a⟫, (ξ ∧ a)⁺)` of the
-normalization `(-d*, d⁺)`, the case `t = 1 / √2`, is not complex linear. -/
+gives a map `a ↦ (⟪ξ, a⟫, t √2 (ξ ∧ a)⁺)` that intertwines `J` and `J′` only for `t = 1`. In
+particular the symbol `a ↦ (⟪ξ, a⟫, (ξ ∧ a)⁺)` of the normalization `(-d*, d⁺)`, the case
+`t = 1 / √2`, is not complex linear. -/
 theorem forall_deformationSymbol_toLinearMap_smul_snd_iff {ξ : V} (hξ : ξ ≠ 0) (t : ℝ) :
     (∀ a, ((deformationSymbol o hkl ξ (J a)).1, t • (deformationSymbol o hkl ξ (J a)).2) =
         deformationComplexStructure J
           ((deformationSymbol o hkl ξ a).1, t • (deformationSymbol o hkl ξ a).2)) ↔ t = 1 := by
   refine ⟨fun h ↦ ?_, fun ht a ↦ ?_⟩
-  · have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
+  · -- Test at `a = ξ`: the rescaled map sends `J ξ` to `(0, t ‖ξ‖² ω_u)`, while `J′` sends the
+    -- image `(‖ξ‖², 0)` of `ξ` to `(0, ‖ξ‖² ω_u)`, and `ω_u ≠ 0`.
+    have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
     have : Nontrivial V := nontrivial_of_ne ξ 0 hξ
     have hω := AlmostComplexStructure.kahlerForm_ne_zero hJ
     have hc : √2 / 2 * ‖ξ‖ ^ 2 ≠ 0 := by positivity
@@ -632,20 +633,22 @@ theorem orientation_deformationSelfDualComplexStructure {ξ : V} (hξ : ξ ≠ 0
 
 end Frame
 
-/-- **The complex orientation of `J′` does not depend on `J`.** Two almost complex structures with
-positively oriented unitary frames for the same orientation `o` induce the same complex orientation
-on `ℝ ⊕ Λ⁺`: each is the image of `o` under the symbol isomorphism at `e₀`, which does not involve
-the complex structure. -/
+/-- **The complex orientation of `J′` does not depend on `J`.** Two almost complex structures
+`J₁` and `J₂` on `V` with positively oriented unitary frames for the same orientation `o` induce,
+through the construction `J′` on `ℝ ⊕ Λ⁺`, the same complex orientation of `ℝ ⊕ Λ⁺`. -/
 theorem orientation_deformationSelfDualComplexStructure_congr {o : Orientation ℝ V (Fin 4)}
-    {e e' : OrthonormalBasis (Fin 4) ℝ V} (he : e.toBasis.orientation = o)
-    (he' : e'.toBasis.orientation = o) {J J' : AlmostComplexStructure V} (h₀ : J (e 0) = e 1)
-    (h₂ : J (e 2) = e 3) (h₀' : J' (e' 0) = e' 1) (h₂' : J' (e' 2) = e' 3) :
-    (deformationSelfDualComplexStructure hkl he h₀ h₂).orientation
+    {e₁ e₂ : OrthonormalBasis (Fin 4) ℝ V} (he₁ : e₁.toBasis.orientation = o)
+    (he₂ : e₂.toBasis.orientation = o) {J₁ J₂ : AlmostComplexStructure V}
+    (h₀₁ : J₁ (e₁ 0) = e₁ 1) (h₂₁ : J₁ (e₁ 2) = e₁ 3) (h₀₂ : J₂ (e₂ 0) = e₂ 1)
+    (h₂₂ : J₂ (e₂ 2) = e₂ 3) :
+    (deformationSelfDualComplexStructure hkl he₁ h₀₁ h₂₁).orientation
         (finrank_prod_eigenspace_hodgeStar_one o hkl) =
-      (deformationSelfDualComplexStructure hkl he' h₀' h₂').orientation
+      (deformationSelfDualComplexStructure hkl he₂ h₀₂ h₂₂).orientation
         (finrank_prod_eigenspace_hodgeStar_one o hkl) := by
-  rw [orientation_deformationSelfDualComplexStructure hkl he h₀ h₂ (e.orthonormal.ne_zero 0),
-    orientation_deformationSelfDualComplexStructure hkl he' h₀' h₂' (e.orthonormal.ne_zero 0)]
+  -- Both are the image of `o` under the symbol isomorphism at `e₁ 0`, which does not involve
+  -- the complex structure.
+  rw [orientation_deformationSelfDualComplexStructure hkl he₁ h₀₁ h₂₁ (e₁.orthonormal.ne_zero 0),
+    orientation_deformationSelfDualComplexStructure hkl he₂ h₀₂ h₂₂ (e₁.orthonormal.ne_zero 0)]
 
 /-- **The symbol orientation does not depend on the covector.** For nonzero covectors `ξ` and `η`,
 the symbol isomorphisms `σ_ξ` and `σ_η` carry the orientation `o` of `V` to the same orientation of
