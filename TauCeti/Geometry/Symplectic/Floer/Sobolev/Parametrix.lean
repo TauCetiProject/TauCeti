@@ -238,6 +238,76 @@ section Unitary
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
+/-- **The shifted linearized Floer operator on the cylinder is Fredholm when its end models are
+invertible.** Let `F` be a finite-dimensional complex inner product space, and let the Floer data
+`(i, K_s, K_t)` be cylindrical near the ends, equal to `(i, 0, H±_t)` far out, with `K_s`, `K_t` of
+class `C²` along the graph of `u` and `H±` jointly `C²`. Let `c` be continuous and equal to `δ₋`
+for `s ≤ -R` and to `δ₊` for `s ≥ R`, and let the loops of the continuous map `u` converge
+uniformly on `[0, 1]` to continuous loops `x±` at the ends. If, for some `p < ∞`, the operators
+`D - δ±` at the stationary cylinders over `x±` are invertible from `W^{1,p}` to `Lᵖ`, then
+`D_u - c(s) : W^{1,p} → Lᵖ` is Fredholm, by
+`TauCeti.CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_of_isInvertible`. -/
+private theorem isFredholm_jetOperator_floerJetCoeff_sub_smul_fst_of_cylindrical
+    (ω : SymplecticForm F) {Ks Kt : ℝ × ℝ → F → ℝ} {Hm Hp : ℝ → F → ℝ} {R : ℝ} {u : ℝ × ℝ → F}
+    (hcyl : Floer.IsCylindricalNearEnds (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) Ks
+      Kt (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) Hm Hp R u)
+    (hu : Continuous u) {c : ℝ → ℝ} (hc : Continuous c) {δm δp : ℝ} (hcm : ∀ s ≤ -R, c s = δm)
+    (hcp : ∀ s, R ≤ s → c s = δp) (hHm : ContDiff ℝ 2 (uncurry Hm)) {xm : ℝ → F}
+    (hxm : Continuous xm) (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (hHp : ContDiff ℝ 2 (uncurry Hp)) {xp : ℝ → F} (hxp : Continuous xp)
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞)
+    (hDm : ((jetOperator p stripMeasure fun z ↦ ω.floerJetCoeff
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun w ↦ Hm w.2) (fun w ↦ xm w.2) z - δm • fst ℝ F (F × F)).comp
+          (W1p F p).subtypeL).IsInvertible)
+    (hDp : ((jetOperator p stripMeasure fun z ↦ ω.floerJetCoeff
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun w ↦ Hp w.2) (fun w ↦ xp w.2) z - δp • fst ℝ F (F × F)).comp
+          (W1p F p).subtypeL).IsInvertible) :
+    ((jetOperator p stripMeasure fun z ↦ ω.floerJetCoeff
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        Ks Kt u z - c z.1 • fst ℝ F (F × F)).comp (W1p F p).subtypeL).IsFredholm := by
+  set J₀ := (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
+  -- Far out on the ends the data are those of the Floer trajectories of `H₋` and `H₊`.
+  have hm := eventually_atBot_hamiltonian_eq hcyl
+  have hp := eventually_atTop_hamiltonian_eq hcyl
+  -- The model coefficients are those of stationary cylinder operators, so they are bounded.
+  have hmodel {H : ℝ → F → ℝ} (hH : ContDiff ℝ 2 (uncurry H)) {x : ℝ → F} (hx : Continuous x)
+      (δ : ℝ) : MemLp (fun z ↦ ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun w ↦ H w.2)
+        (fun w ↦ x w.2) z - δ • fst ℝ F (F × F)) ∞ stripMeasure := by
+    simp only [J₀, floerJetCoeff_sub_smul_fst_eq_stationaryJetCoeff]
+    exact Floer.memLp_stationaryJetCoeff continuous_const
+      ((ω.continuous_fderiv_hamiltonianVectorField_comp hH hx).sub continuous_const)
+  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_eventually_eq hc
+    (eventually_atBot.2 ⟨-R, hcm⟩) (eventually_atTop.2 ⟨R, hcp⟩)
+  -- All three operators have the principal part `∂s + i ∂t`.
+  have hprin {Ks' Kt' : ℝ × ℝ → F → ℝ} {u' : ℝ × ℝ → F} (z : ℝ × ℝ) (r : ℝ) (a b : F) :
+      (ω.floerJetCoeff (fun _ _ ↦ J₀) Ks' Kt' u' z - r • fst ℝ F (F × F)) (0, a, b) =
+        a + J₀ b := by
+    simp [floerJetCoeff_apply]
+  refine isFredholm_jetOperator_comp_subtypeL_of_isInvertible hpt
+    (memLp_floerJetCoeff_sub_smul_fst ω (memLp_floerJetCoeff_const ω J₀ hu
+      hcyl.contDiffAt_hamiltonianS hcyl.contDiffAt_hamiltonianT hHm hxm huxm hm hHp hxp huxp hp)
+      hc.measurable hB)
+    (hmodel hHm hxm δm) (hmodel hHp hxp δp) hDm hDp
+    (.of_forall fun z a b ↦ by rw [hprin, hprin]) (.of_forall fun z a b ↦ by rw [hprin, hprin])
+    (fun ε hε ↦ ?_) (fun ε hε ↦ ?_)
+  -- Where the slope is constant, the coefficient field is asymptotic to the models at the ends.
+  · obtain ⟨S, hS⟩ := eventually_atBot.1
+      (eventually_norm_floerJetCoeff_sub_lt ω J₀ hHm hxm huxm hm hε)
+    refine ⟨max (-S) R, ?_⟩
+    filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hzS
+    rw [hcm z.1 (by linarith [le_max_right (-S) R]), sub_sub_sub_cancel_right]
+    exact (hS z.1 (by linarith [le_max_left (-S) R]) z.2 hz.2).le
+  · obtain ⟨S, hS⟩ := eventually_atTop.1
+      (eventually_norm_floerJetCoeff_sub_lt ω J₀ hHp hxp huxp hp hε)
+    refine ⟨max S R, ?_⟩
+    filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hzS
+    rw [hcp z.1 (by linarith [le_max_right S R]), sub_sub_sub_cancel_right]
+    exact (hS z.1 (by linarith [le_max_left S R]) z.2 hz.2).le
+
 /-- **The weighted linearized Floer operator on the cylinder is Fredholm in a unitary
 trivialization.** Let `F` be a finite-dimensional complex inner product space whose symplectic
 form `ω` is `Im ⟪·, ·⟫`, and let the Floer data `(i, K_s, K_t)`, with the complex structure `i`
@@ -275,51 +345,14 @@ theorem isFredholm_floerWeightedSobolevOperator_of_cylindrical (ω : SymplecticF
     (ω.floerWeightedSobolevOperator
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
         Ks Kt u c).IsFredholm := by
-  set J₀ := (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
-  have hHm₂ : ContDiff ℝ 2 (uncurry Hm) := hHm.of_le (by norm_num)
-  have hHp₂ : ContDiff ℝ 2 (uncurry Hp) := hHp.of_le (by norm_num)
-  -- Far out on the ends the data are those of the Floer trajectories of `H₋` and `H₊`.
-  have hm := eventually_atBot_hamiltonian_eq hcyl
-  have hp := eventually_atTop_hamiltonian_eq hcyl
   -- The models: the weighted operators at the stationary cylinders over `x₋` and `x₊`, with the
   -- constant slopes `δ₋` and `δ₊`.
   have hDm := ω.isInvertible_floerWeightedSobolevOperator_comp_snd hω hHm hHmper hxm hxmper hdetm
   have hDp := ω.isInvertible_floerWeightedSobolevOperator_comp_snd hω hHp hHpper hxp hxpper hdetp
   simp only [floerWeightedSobolevOperator_def] at hDm hDp ⊢
-  -- The model coefficients are those of stationary cylinder operators, so they are bounded.
-  have hmodel {H : ℝ → F → ℝ} (hH : ContDiff ℝ 2 (uncurry H)) {x : ℝ → F} (hx : Continuous x)
-      (δ : ℝ) : MemLp (fun z ↦ ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun w ↦ H w.2)
-        (fun w ↦ x w.2) z - δ • fst ℝ F (F × F)) ∞ stripMeasure := by
-    simp only [J₀, floerJetCoeff_sub_smul_fst_eq_stationaryJetCoeff]
-    exact Floer.memLp_stationaryJetCoeff continuous_const
-      ((ω.continuous_fderiv_hamiltonianVectorField_comp hH hx).sub continuous_const)
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_eventually_eq hc
-    (eventually_atBot.2 ⟨-R, hcm⟩) (eventually_atTop.2 ⟨R, hcp⟩)
-  -- All three operators have the principal part `∂s + i ∂t`.
-  have hprin {Ks' Kt' : ℝ × ℝ → F → ℝ} {u' : ℝ × ℝ → F} (z : ℝ × ℝ) (r : ℝ) (a b : F) :
-      (ω.floerJetCoeff (fun _ _ ↦ J₀) Ks' Kt' u' z - r • fst ℝ F (F × F)) (0, a, b) =
-        a + J₀ b := by
-    simp [floerJetCoeff_apply]
-  refine isFredholm_jetOperator_comp_subtypeL_of_isInvertible ENNReal.ofNat_ne_top
-    (memLp_floerJetCoeff_sub_smul_fst ω (memLp_floerJetCoeff_const ω J₀ hu
-      hcyl.contDiffAt_hamiltonianS hcyl.contDiffAt_hamiltonianT hHm₂ hxm.continuous huxm hm hHp₂
-      hxp.continuous huxp hp) hc.measurable hB)
-    (hmodel hHm₂ hxm.continuous δm) (hmodel hHp₂ hxp.continuous δp) hDm hDp
-    (.of_forall fun z a b ↦ by rw [hprin, hprin]) (.of_forall fun z a b ↦ by rw [hprin, hprin])
-    (fun ε hε ↦ ?_) (fun ε hε ↦ ?_)
-  -- Where the slope is constant, the coefficient field is asymptotic to the models at the ends.
-  · obtain ⟨S, hS⟩ := eventually_atBot.1
-      (eventually_norm_floerJetCoeff_sub_lt ω J₀ hHm₂ hxm.continuous huxm hm hε)
-    refine ⟨max (-S) R, ?_⟩
-    filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hzS
-    rw [hcm z.1 (by linarith [le_max_right (-S) R]), sub_sub_sub_cancel_right]
-    exact (hS z.1 (by linarith [le_max_left (-S) R]) z.2 hz.2).le
-  · obtain ⟨S, hS⟩ := eventually_atTop.1
-      (eventually_norm_floerJetCoeff_sub_lt ω J₀ hHp₂ hxp.continuous huxp hp hε)
-    refine ⟨max S R, ?_⟩
-    filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hzS
-    rw [hcp z.1 (by linarith [le_max_right S R]), sub_sub_sub_cancel_right]
-    exact (hS z.1 (by linarith [le_max_left S R]) z.2 hz.2).le
+  exact isFredholm_jetOperator_floerJetCoeff_sub_smul_fst_of_cylindrical ω hcyl hu hc hcm hcp
+    (hHm.of_le (by norm_num)) hxm.continuous huxm (hHp.of_le (by norm_num)) hxp.continuous huxp
+    ENNReal.ofNat_ne_top hDm hDp
 
 /-- **The weighted linearized Floer operator along a Floer trajectory is Fredholm in a unitary
 trivialization.** Let `F` be a finite-dimensional complex inner product space whose symplectic
@@ -385,16 +418,6 @@ theorem isFredholm_floerSobolevOperator_of_cylindrical (ω : SymplecticForm F)
     (ω.floerSobolevOperator p
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
         Ks Kt u).IsFredholm := by
-  set J₀ := (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
-  have hHm₂ : ContDiff ℝ 2 (uncurry Hm) := hHm.of_le (by norm_num)
-  have hHp₂ : ContDiff ℝ 2 (uncurry Hp) := hHp.of_le (by norm_num)
-  have hxmc := (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHm.of_le (by norm_num))
-    hxm).continuous
-  have hxpc := (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp.of_le (by norm_num))
-    hxp).continuous
-  -- Far out on the ends the data are those of the Floer trajectories of `H₋` and `H₊`.
-  have hm := eventually_atBot_hamiltonian_eq hcyl
-  have hpos := eventually_atTop_hamiltonian_eq hcyl
   -- The models: the operators at the stationary cylinders over `x₋` and `x₊`, invertible on
   -- `W^{1,p}` since the orbits are nondegenerate.
   have hDm := ω.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt hXm hHm hHmper hxm
@@ -402,38 +425,15 @@ theorem isFredholm_floerSobolevOperator_of_cylindrical (ω : SymplecticForm F)
   have hDp := ω.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt hXp hHp hHpper hxp
     hxpper hω hndp hp hpt
   simp only [floerSobolevOperator_def] at hDm hDp ⊢
-  -- The model coefficients are those of stationary cylinder operators, so they are bounded.
-  have hmodel {H : ℝ → F → ℝ} (hH : ContDiff ℝ 2 (uncurry H)) {x : ℝ → F} (hx : Continuous x) :
-      MemLp (ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2)) ∞
-        stripMeasure := by
-    have hc : ω.floerJetCoeff (fun _ _ ↦ J₀) (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2) =
-        Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-          fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
-      funext fun z ↦ by simpa using ω.floerJetCoeff_sub_smul_fst_eq_stationaryJetCoeff H x 0 z
-    rw [hc]
-    exact Floer.memLp_stationaryJetCoeff continuous_const
-      (ω.continuous_fderiv_hamiltonianVectorField_comp hH hx)
-  -- All three operators have the principal part `∂s + i ∂t`.
-  have hprin {Ks' Kt' : ℝ × ℝ → F → ℝ} {u' : ℝ × ℝ → F} (z : ℝ × ℝ) (a b : F) :
-      ω.floerJetCoeff (fun _ _ ↦ J₀) Ks' Kt' u' z (0, a, b) = a + J₀ b := by
-    simp [floerJetCoeff_apply]
-  refine isFredholm_jetOperator_comp_subtypeL_of_isInvertible hpt
-    (memLp_floerJetCoeff_const ω J₀ hu hcyl.contDiffAt_hamiltonianS hcyl.contDiffAt_hamiltonianT
-      hHm₂ hxmc huxm hm hHp₂ hxpc huxp hpos)
-    (hmodel hHm₂ hxmc) (hmodel hHp₂ hxpc) hDm hDp
-    (.of_forall fun z a b ↦ by rw [hprin, hprin]) (.of_forall fun z a b ↦ by rw [hprin, hprin])
-    (fun ε hε ↦ ?_) (fun ε hε ↦ ?_)
-  -- The coefficient field is asymptotic to the models at the ends.
-  · obtain ⟨S, hS⟩ := eventually_atBot.1
-      (eventually_norm_floerJetCoeff_sub_lt ω J₀ hHm₂ hxmc huxm hm hε)
-    refine ⟨-S, ?_⟩
-    filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hzS
-    exact (hS z.1 (by linarith) z.2 hz.2).le
-  · obtain ⟨S, hS⟩ := eventually_atTop.1
-      (eventually_norm_floerJetCoeff_sub_lt ω J₀ hHp₂ hxpc huxp hpos hε)
-    refine ⟨S, ?_⟩
-    filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hzS
-    exact (hS z.1 hzS.le z.2 hz.2).le
+  -- This is the case of the zero slope.
+  simpa only [zero_smul, sub_zero] using
+    isFredholm_jetOperator_floerJetCoeff_sub_smul_fst_of_cylindrical ω hcyl hu (c := fun _ ↦ 0)
+      continuous_const (δm := 0) (δp := 0) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+      (hHm.of_le (by norm_num)) (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField
+        (hHm.of_le (by norm_num)) hxm).continuous huxm (hHp.of_le (by norm_num))
+      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp.of_le (by norm_num))
+        hxp).continuous huxp hpt (by simpa only [zero_smul, sub_zero] using hDm)
+      (by simpa only [zero_smul, sub_zero] using hDp)
 
 /-- **The linearized Floer operator along a Floer trajectory is Fredholm on `W^{1,p}` in a unitary
 trivialization.** Let `F` be a finite-dimensional complex inner product space whose symplectic
