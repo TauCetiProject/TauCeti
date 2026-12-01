@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.AddChar.CoordinateSpace
 public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.NumberTheory.LocalField.Haar.Module
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
@@ -62,6 +63,8 @@ This file treats nonarchimedean `K` only. The distributional characterization ab
 * `AddChar.weilIndex_comp_linearEquiv`, `AddChar.weilIndex_comp_funCongrLeft`: invariance under
   linear automorphisms of `K^ι` and under reindexing the coordinates.
 * `AddChar.weilIndex_eq_of_isometryEquiv`: isometric quadratic forms have the same Weil index.
+* `AddChar.weilIndex_eq_zero_of_not_nondegenerate`: for degenerate `B_Q`, `γ_ψ(Q)` is the junk
+  value `0`.
 * `AddChar.weilIndex_of_isEmpty`: in dimension zero, `γ_ψ(Q) = 1`.
 * `AddChar.weilIndex_proj_zero_one`: the hyperbolic plane `Q (x, y) = x y` has `γ_ψ(Q) = 1`.
 
@@ -119,7 +122,7 @@ theorem exists_setIntegral_eq_quadraticGaussIntegral (hψ : Continuous ψ) (h1 :
   -- The annihilator of `M` is compact, hence inside a box.
   set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
   have hA : IsUnit A.det :=
-    isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.Nondegenerate.toMatrix' hQ).det_ne_zero
+    isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ)
   have hpolar : ∀ u w, QuadraticMap.polarBilin Q u w = u ⬝ᵥ A *ᵥ w := fun u w ↦ by
     rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
   have hann : ((valuationBox K ι k).characterAnnihilator ψ (QuadraticMap.polarBilin Q) :
@@ -189,6 +192,13 @@ theorem exists_weilIndex_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
   filter_upwards [eventually_ge_atTop m₀.natAbs] with n hn
   exact (hm₀ _ (by omega)).symm
 
+/-- If the polar form of `Q` is degenerate, the Weil index is the junk value `0`, because the
+factor `|det B_Q|^{1/2}` vanishes. -/
+theorem weilIndex_eq_zero_of_not_nondegenerate
+    (hQ : ¬(QuadraticMap.polarBilin Q).Nondegenerate) : ψ.weilIndex Q = 0 := by
+  have hdet := not_not.mp (mt LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mpr hQ)
+  simp [weilIndex_def, hdet]
+
 /-- In dimension zero the Weil index is `1`. -/
 @[simp]
 theorem weilIndex_of_isEmpty [IsEmpty ι] : ψ.weilIndex Q = 1 := by
@@ -255,8 +265,7 @@ theorem weilIndex_proj_zero_one (hψ : Continuous ψ) (h1 : ψ ≠ 1) :
   have hdet : (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det = -1 := by
     simp [hA, Matrix.det_fin_two]
   have hQ : (QuadraticMap.polarBilin Q).Nondegenerate := by
-    refine LinearMap.BilinForm.nondegenerate_toMatrix'_iff.mp
-      (Matrix.nondegenerate_iff_det_ne_zero.mpr ?_)
+    refine LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mpr ?_
     rw [hdet]
     exact neg_ne_zero.mpr one_ne_zero
   have habs : normalizedAbsoluteValue K (-1) = 1 := by simp
