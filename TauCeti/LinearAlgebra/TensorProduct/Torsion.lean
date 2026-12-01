@@ -224,15 +224,16 @@ theorem tmul_eq_zero_of_isOfFinAddOrder {A G : Type*} [AddCommGroup A] [Module �
     _ = 0 := by rw [TensorProduct.smul_tmul, natCast_zsmul, hnm, TensorProduct.tmul_zero]
 
 /-- **Scalar extension to a division ring of characteristic zero detects torsion**: `1 ⊗ m`
-vanishes in `A ⊗[ℤ] G` exactly when `m` has finite additive order. For `m` of infinite order the
-map `n ↦ n • m` from `ℤ` is injective, and stays injective after tensoring with `A`, which is flat
-over `ℤ` because it is torsion-free; it sends `1 ⊗ 1 ≠ 0` to `1 ⊗ m`. So `ℝ ⊗[ℤ] H²(X; ℤ)` sees
-`G` exactly modulo torsion. -/
+vanishes in `A ⊗[ℤ] G` exactly when `m` has finite additive order. For instance
+`ℝ ⊗[ℤ] H²(X; ℤ)` sees `H²(X; ℤ)` exactly modulo torsion. -/
 theorem one_tmul_eq_zero_iff_isOfFinAddOrder {A G : Type*} [DivisionRing A] [CharZero A]
     [AddCommGroup G] [Module ℤ G] {m : G} : (1 : A) ⊗ₜ[ℤ] m = 0 ↔ IsOfFinAddOrder m := by
   -- `G` has only one `ℤ`-module structure.
   obtain rfl : ‹Module ℤ G› = AddCommGroup.toIntModule G := Subsingleton.elim _ _
   refine ⟨fun h ↦ ?_, tmul_eq_zero_of_isOfFinAddOrder 1⟩
+  -- For `m` of infinite order, `n ↦ n • m` is injective on `ℤ` and stays injective after
+  -- tensoring with `A`, which is flat over `ℤ` because it is torsion-free; it sends the nonzero
+  -- `1 ⊗ 1` to `1 ⊗ m`.
   by_contra hm
   have hinj : Function.Injective (LinearMap.toSpanSingleton ℤ G m) := fun a b hab ↦ by
     by_contra hne
