@@ -51,6 +51,9 @@ version is not defined here.
   and injective over `Γ` has dominant dimension at least two.
 * `TauCeti.dominantDimension_eq_top_of_injective`: a left self-injective ring has dominant
   dimension `⊤`.
+* `TauCeti.one_le_dominantDimension_of_faithfulSMul`: an algebra with a faithful
+  projective-injective module that is finitely generated over the base ring has positive dominant
+  dimension.
 * `TauCeti.dominantDimension_int`: `dominantDimension ℤ = 0`.
 
 ## References

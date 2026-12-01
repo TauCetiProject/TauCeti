@@ -23,9 +23,6 @@ left–right symmetry of the QF-3 condition for Artin algebras.
 
 ## Main results
 
-* `TauCeti.one_le_dominantDimension_of_faithfulSMul`: an algebra with a faithful
-  projective-injective module that is finitely generated over the base ring has positive dominant
-  dimension.
 * `TauCeti.one_le_dominantDimension_mulOpposite_iff`: an Artin algebra has positive right dominant
   dimension exactly when it has positive left dominant dimension.
 
