@@ -14,88 +14,80 @@ public import TauCeti.AlgebraicTopology.Sphere.SelfMapDegree
 Serre's mod-two vanishing theorem
 (`TauCeti.isUniquelyTwoDivisible_homotopyGroup_of_subsingleton_singularHomology`) says that a
 simply connected space with the mod-two homology of a point has uniquely two-divisible higher
-homotopy groups. This file checks it on the Moore space `M(ℤ/3, 2) = S² ∪_f D³`
-(`TauCeti.Examples.MooreSpace.mooreSpace`), the mapping cone of a self-map `f` of `S²` of degree
-`3` (`TauCeti.Examples.MooreSpace.degreeThreeMap`), which exists since every integer is the degree
-of a self-map of the sphere (`TauCeti.exists_reducedSingularHomologyFunctor_map_sphere_eq_zsmul`).
+homotopy groups. This file checks it on the Moore space
 
-* `M(ℤ/3, 2)` is simply connected.
-* Its second homotopy group is `ℤ/3`, which is uniquely two-divisible; and so are all its higher
-  homotopy groups, as the theorem predicts.
-* It has the mod-two homology of a point, since the degree `3` of its attaching map is a unit in
-  `ZMod 2`.
-* It does not have the integral homology of a point: `H₂(M(ℤ/3, 2); ℤ) ≅ ℤ/3`. So the theorem
-  applies to spaces whose integral homology is not trivial, as long as it is uniquely
-  two-divisible.
+`M(ℤ/3, 2) = S² ∪₃ D³`,
+
+the sphere `S²` with a `3`-cell attached along the map `TauCeti.sphereMapOfDegree 1 3 : S² → S²` of
+degree `3` (`TauCeti.Examples.MooreSpace.mooreSpace`). The degree hypothesis of the cellular
+computations for `TauCeti.sphereMappingCone` holds for this map with every coefficient ring
+(`TauCeti.reducedSingularHomologyTopCatSphereIso_inv_comp_map_sphereMapOfDegree`), so they apply.
+
+* `M(ℤ/3, 2)` is simply connected
+  (`TauCeti.Examples.MooreSpace.simplyConnectedSpace_mooreSpace`).
+* Its integral homology is not that of a point: `H₂(M(ℤ/3, 2); ℤ) ≅ ℤ/3`
+  (`TauCeti.Examples.MooreSpace.secondHomologyLinearEquiv`).
+* Its mod-two homology is that of a point, since `3` is a unit of `ℤ/2`
+  (`TauCeti.Examples.MooreSpace.isZero_singularHomology_zmod_two`).
+* Its second homotopy group is `π₂(M(ℤ/3, 2)) ≅ ℤ/3`
+  (`TauCeti.Examples.MooreSpace.homotopyGroupTwoAddEquiv`), which is uniquely two-divisible.
+* As the theorem predicts, every higher homotopy group `π_{j+2}(M(ℤ/3, 2))` is uniquely
+  two-divisible (`TauCeti.Examples.MooreSpace.isUniquelyTwoDivisible_homotopyGroup_mooreSpace`).
 
 ## References
 
 * J.-P. Serre, *Groupes d'homotopie et classes de groupes abéliens*, Ann. of Math. 58 (1953),
   258–294, Chapter III, Theorem 1.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Example 2.40 (Moore spaces).
+  Example 2.40 (Moore spaces) and Section 4.2 (the Hurewicz theorem).
 -/
 
-public section
+@[expose] public section
 
 noncomputable section
 
-open CategoryTheory Limits Metric AlgebraicTopology
+open CategoryTheory Limits AlgebraicTopology
 open scoped Topology
 
 namespace TauCeti.Examples.MooreSpace
 
-/-- A self-map of the sphere `S²`, the unit sphere of `EuclideanSpace ℝ (Fin 3)`, of degree `3`
-(`TauCeti.Examples.MooreSpace.degreeThreeMap_spec`). -/
-def degreeThreeMap :
-    C(sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-  Classical.choose (exists_reducedSingularHomologyFunctor_map_sphere_eq_zsmul.{0, 1} 1 3)
-
-/-- `degreeThreeMap` has degree `3`: with coefficients in any ring `k`, it sends the standard
-generator of `H_red₂(S²; k)` to `3` times the generator determined by the standard basis. -/
-theorem degreeThreeMap_spec (k : Type) [Ring k] :
-    (reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) 2).inv ≫
-        (reducedSingularHomologyFunctor (ModuleCat.of k k) 2).map
-          (TopCat.ofHom (degreeThreeMap.comp ⟨ULift.down, continuous_uliftDown⟩)) =
-      (3 : ℤ) • (reducedSingularHomologySphereIso (ModuleCat.of k k)
-        (EuclideanSpace.basisFun (Fin 3) ℝ)).inv :=
-  (Classical.choose_spec (exists_reducedSingularHomologyFunctor_map_sphere_eq_zsmul.{0, 1} 1 3)).2
-    (ModuleCat.of k k)
-
-/-- The Moore space `M(ℤ/3, 2) = S² ∪_f D³`, the mapping cone of the degree-`3` map
-`degreeThreeMap`. -/
-abbrev mooreSpace : Type := sphereMappingCone degreeThreeMap
+/-- The Moore space `M(ℤ/3, 2) = S² ∪₃ D³`: the sphere `S²` with a `3`-cell attached along the map
+`TauCeti.sphereMapOfDegree 1 3` of degree `3`. -/
+abbrev mooreSpace :=
+  sphereMappingCone (sphereMapOfDegree 1 3)
 
 /-- `M(ℤ/3, 2)` is simply connected. -/
-example : SimplyConnectedSpace mooreSpace :=
-  simplyConnectedSpace_sphereMappingCone (n := 1) (by simp) degreeThreeMap one_ne_zero
+theorem simplyConnectedSpace_mooreSpace : SimplyConnectedSpace mooreSpace :=
+  simplyConnectedSpace_sphereMappingCone (Fintype.card_fin _) _ one_ne_zero
 
-/-- The second homotopy group of `M(ℤ/3, 2)` is `ℤ/3`, at every base point. -/
-example (x : mooreSpace) : Additive (π_ 2 mooreSpace x) ≃+ ZMod 3 :=
-  sphereMappingConeHomotopyGroupAddEquiv (n := 0) (by simp) degreeThreeMap
-    (EuclideanSpace.basisFun (Fin 3) ℝ) (degreeThreeMap_spec ℤ) x
-
-/-- `M(ℤ/3, 2)` has the mod-two homology of a point: its homology with coefficients in `ZMod 2`
-vanishes in every positive degree. -/
-example (i : ℕ) (hi : i ≠ 0) :
-    IsZero (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) i).obj
-      (ModuleCat.of (ZMod 2) (ZMod 2))).obj (TopCat.of mooreSpace)) :=
-  isZero_sphereMappingCone_singularHomology_of_isUnit (n := 1) (by simp) (ZMod 2) degreeThreeMap
-    (EuclideanSpace.basisFun (Fin 3) ℝ) (degreeThreeMap_spec (ZMod 2)) (by decide) hi
-
-/-- Every higher homotopy group `π_{j+2}(M(ℤ/3, 2))` is uniquely two-divisible, as Serre's mod-two
-vanishing theorem predicts. -/
-example (x : mooreSpace) (j : ℕ) :
-    IsUniquelyTwoDivisible (Additive (π_ (j + 2) mooreSpace x)) :=
-  isUniquelyTwoDivisible_homotopyGroup_sphereMappingCone (n := 0) (by simp)
-    (RingEquiv.refl (ZMod 2)) degreeThreeMap (EuclideanSpace.basisFun (Fin 3) ℝ)
-    (degreeThreeMap_spec (ZMod 2)) (by decide) x j
-
-/-- `M(ℤ/3, 2)` does not have the integral homology of a point: `H₂(M(ℤ/3, 2); ℤ) ≅ ℤ/3`. -/
-example :
+/-- **`H₂(M(ℤ/3, 2); ℤ) ≅ ℤ/3`**, so the integral homology of `M(ℤ/3, 2)` is not that of a point. -/
+def secondHomologyLinearEquiv :
     ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
         (TopCat.of mooreSpace) ≃ₗ[ℤ] ZMod 3 :=
-  sphereMappingConeSingularHomologyIntLinearEquiv (n := 1) (by simp) degreeThreeMap
-    (EuclideanSpace.basisFun (Fin 3) ℝ) (degreeThreeMap_spec ℤ)
+  sphereMappingConeSingularHomologyIntLinearEquiv (Fintype.card_fin _) _
+    (EuclideanSpace.basisFun _ ℝ)
+    (reducedSingularHomologyTopCatSphereIso_inv_comp_map_sphereMapOfDegree 1 _ 3)
+
+/-- **`M(ℤ/3, 2)` has the mod-two homology of a point**: `Hₖ(M(ℤ/3, 2); ℤ/2) = 0` for `k ≠ 0`. -/
+theorem isZero_singularHomology_zmod_two {k : ℕ} (hk : k ≠ 0) :
+    IsZero (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) k).obj
+      (ModuleCat.of (ZMod 2) (ZMod 2))).obj (TopCat.of mooreSpace)) :=
+  isZero_sphereMappingCone_singularHomology_of_isUnit (Fintype.card_fin _) (ZMod 2) _
+    (EuclideanSpace.basisFun _ ℝ)
+    (reducedSingularHomologyTopCatSphereIso_inv_comp_map_sphereMapOfDegree 1 _ 3) (by decide) hk
+
+/-- **`π₂(M(ℤ/3, 2)) ≅ ℤ/3`**, at every base point. -/
+def homotopyGroupTwoAddEquiv (x : mooreSpace) : Additive (π_ 2 mooreSpace x) ≃+ ZMod 3 :=
+  sphereMappingConeHomotopyGroupAddEquiv (n := 0) (Fintype.card_fin _) _
+    (EuclideanSpace.basisFun _ ℝ)
+    (reducedSingularHomologyTopCatSphereIso_inv_comp_map_sphereMapOfDegree 1 _ 3) x
+
+/-- **The higher homotopy groups of `M(ℤ/3, 2)` are uniquely two-divisible**, as the mod-two
+vanishing theorem predicts. -/
+theorem isUniquelyTwoDivisible_homotopyGroup_mooreSpace (x : mooreSpace) (j : ℕ) :
+    IsUniquelyTwoDivisible (Additive (π_ (j + 2) mooreSpace x)) :=
+  isUniquelyTwoDivisible_homotopyGroup_sphereMappingCone (n := 0) (Fintype.card_fin _)
+    (RingEquiv.refl (ZMod 2)) _ (EuclideanSpace.basisFun _ ℝ)
+    (reducedSingularHomologyTopCatSphereIso_inv_comp_map_sphereMapOfDegree 1 _ 3) (by decide) x j
 
 end TauCeti.Examples.MooreSpace

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
-public import TauCeti.Analysis.PDE.Incompressible.LerayProjection
+public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Parabolic.IntegrableForcing
@@ -104,14 +104,15 @@ variable (μ) in
 matrices are paired by the Hilbert–Schmidt inner product. If `μ` is an additive Haar measure, it
 represents `div F`. For other measures, integration by parts also differentiates `μ`. -/
 def divergenceL : Lp (E →L[ℝ] E) 2 μ →L[ℝ] StrongDual ℝ (SolenoidalW1p E 2 μ) :=
-  -((precomp ℝ (weakFDerivL E 2 μ)).comp ((hilbertSchmidtInnerSL E E).lpPairing μ 2 2))
+  -((precomp ℝ (weakFDerivL E 2 μ)).comp
+    ((hilbertSchmidtInnerSL (W := E) (V := E)).lpPairing μ 2 2))
 
 /-- `divergenceL` sends `v` to `-∫ ⟪F, ∇v⟫`. -/
 @[simp]
 theorem divergenceL_apply_apply (F : Lp (E →L[ℝ] E) 2 μ) (v : SolenoidalW1p E 2 μ) :
     divergenceL μ F v = -∫ x, (F x).hilbertSchmidtInner (weakFDerivL E 2 μ v x) ∂μ := by
   simp only [divergenceL, neg_apply, comp_apply, precomp_apply, lpPairing_eq_integral,
-    hilbertSchmidtInnerSL_apply_apply]
+    hilbertSchmidtInnerSL_apply, hilbertSchmidtInnerL_apply]
 
 variable (μ) in
 /-- The **gradient form** `(u, v) ↦ ∫ ⟪∇u, ∇v⟫ ∂μ` on `H¹_σ(E)`, where matrices are paired by the
@@ -163,9 +164,9 @@ theorem two_mul_divergenceL_le {ν : ℝ} (hν : 0 < ν) (F : Lp (E →L[ℝ] E)
     (u : SolenoidalW1p E 2 μ) :
     2 * divergenceL μ F u ≤
       ν * gradientForm μ u u + ν⁻¹ * ∫ x, (F x).hilbertSchmidtNorm ^ 2 ∂μ := by
-  set Q := (hilbertSchmidtInnerSL E E).lpPairing μ 2 2 with hQ
+  set Q := (hilbertSchmidtInnerSL (W := E) (V := E)).lpPairing μ 2 2 with hQ
   have hQa (A B : Lp (E →L[ℝ] E) 2 μ) : Q A B = ∫ x, (A x).hilbertSchmidtInner (B x) ∂μ := by
-    simp only [hQ, lpPairing_eq_integral, hilbertSchmidtInnerSL_apply_apply]
+    simp only [hQ, lpPairing_eq_integral, hilbertSchmidtInnerSL_apply, hilbertSchmidtInnerL_apply]
   set G := weakFDerivL E 2 μ u
   -- Expand the square `0 ≤ ‖F + ν ∇u‖²`.
   have hsq : 0 ≤ Q (F + ν • G) (F + ν • G) := by
@@ -261,10 +262,10 @@ omit [μ.IsAddHaarMeasure] [BorelSpace E] in
 private theorem integrableOn_integral_sq_hilbertSchmidtNorm
     (hF : MemLp F 2 (volume.restrict (Ioo a b))) :
     IntegrableOn (fun r ↦ ∫ x, (F r x).hilbertSchmidtNorm ^ 2 ∂μ) (Ioo a b) := by
-  set Q := (hilbertSchmidtInnerSL E E).lpPairing μ 2 2
+  set Q := (hilbertSchmidtInnerSL (W := E) (V := E)).lpPairing μ 2 2
   refine Integrable.congr (memLp_one_iff_integrable.1 (Q.memLp_of_bilin 1 hF hF))
     (.of_forall fun r ↦ ?_)
-  simp only [Q, lpPairing_eq_integral, hilbertSchmidtInnerSL_apply_apply,
+  simp only [Q, lpPairing_eq_integral, hilbertSchmidtInnerSL_apply, hilbertSchmidtInnerL_apply,
     hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm]
 
 /-- The pairing of the force with a continuous function of time is integrable. -/
