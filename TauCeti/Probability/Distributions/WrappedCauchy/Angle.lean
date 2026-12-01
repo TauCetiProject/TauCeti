@@ -97,13 +97,37 @@ def wrappedCauchyAnglePDFReal (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : ℝ) 
 def wrappedCauchyAnglePDF (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal (wrappedCauchyAnglePDFReal m γ t)
 
+/-- The extended-real angle density is obtained by applying `ENNReal.ofReal`. -/
+theorem wrappedCauchyAnglePDF_def (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : ℝ) :
+    wrappedCauchyAnglePDF m γ t = ENNReal.ofReal (wrappedCauchyAnglePDFReal m γ t) := by
+  rw [wrappedCauchyAnglePDF]
+
+/-- The value of the real wrapped Cauchy angle density inside the fixed chart. -/
+@[simp]
+theorem wrappedCauchyAnglePDFReal_of_mem (ht : t ∈ Ico (-π) π) :
+    wrappedCauchyAnglePDFReal m γ t = wrappedCauchyPDFReal m γ t / (2 * π) := by
+  simp [wrappedCauchyAnglePDFReal, ht]
+
+/-- The real wrapped Cauchy angle density vanishes outside the fixed chart. -/
+@[simp]
+theorem wrappedCauchyAnglePDFReal_of_notMem (ht : t ∉ Ico (-π) π) :
+    wrappedCauchyAnglePDFReal m γ t = 0 := by
+  simp [wrappedCauchyAnglePDFReal, ht]
+
+/-- At zero scale the real wrapped Cauchy angle density is the zero function. -/
+@[simp]
+theorem wrappedCauchyAnglePDFReal_zero_scale (m : AddCircle (2 * π)) :
+    wrappedCauchyAnglePDFReal m 0 = 0 := by
+  funext t
+  simp [wrappedCauchyAnglePDFReal, wrappedCauchyPDFReal_zero_scale]
+
 /-- The real fixed-chart wrapped Cauchy density is nonnegative. -/
 theorem wrappedCauchyAnglePDFReal_nonneg (m : AddCircle (2 * π)) (γ : ℝ≥0) (t : ℝ) :
     0 ≤ wrappedCauchyAnglePDFReal m γ t := by
   by_cases ht : t ∈ Ico (-π) π
-  · simp [wrappedCauchyAnglePDFReal, ht,
-      div_nonneg (wrappedCauchyPDFReal_nonneg m γ t) two_pi_pos.le]
-  · simp [wrappedCauchyAnglePDFReal, ht]
+  · rw [wrappedCauchyAnglePDFReal_of_mem ht]
+    exact div_nonneg (wrappedCauchyPDFReal_nonneg m γ t) two_pi_pos.le
+  · rw [wrappedCauchyAnglePDFReal_of_notMem ht]
 
 /-- Converting the fixed-chart wrapped Cauchy density to `ℝ≥0∞` and back recovers its real
 value. -/
@@ -132,7 +156,8 @@ theorem wrappedCauchyAngleMeasure_eq_withDensity_volume (m : AddCircle (2 * π))
   congr 1
   funext t
   by_cases ht : t ∈ Ico (-π) π <;>
-    simp [wrappedCauchyAnglePDF, wrappedCauchyAnglePDFReal, ht]
+    simp [wrappedCauchyAnglePDF_def, wrappedCauchyAnglePDFReal_of_mem,
+      wrappedCauchyAnglePDFReal_of_notMem, ht]
 
 /-- The Radon–Nikodym derivative of a positive-scale wrapped Cauchy angle law is its fixed-chart
 density. -/

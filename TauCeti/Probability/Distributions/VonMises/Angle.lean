@@ -89,15 +89,38 @@ def vonMisesAnglePDFReal (m : AddCircle (2 * π)) (κ t : ℝ) : ℝ :=
 def vonMisesAnglePDF (m : AddCircle (2 * π)) (κ t : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal (vonMisesAnglePDFReal m κ t)
 
+/-- The extended-real angle density is obtained by applying `ENNReal.ofReal`. -/
+theorem vonMisesAnglePDF_def (m : AddCircle (2 * π)) (κ t : ℝ) :
+    vonMisesAnglePDF m κ t = ENNReal.ofReal (vonMisesAnglePDFReal m κ t) := by
+  rw [vonMisesAnglePDF]
+
+/-- The value of the real von Mises angle density inside the fixed chart. -/
+@[simp]
+theorem vonMisesAnglePDFReal_of_mem (hκ : 0 ≤ κ) (ht : t ∈ Ico (-π) π) :
+    vonMisesAnglePDFReal m κ t = vonMisesPDFReal m κ t / (2 * π) := by
+  simp [vonMisesAnglePDFReal, hκ, ht]
+
+/-- The real von Mises angle density vanishes outside the fixed chart. -/
+@[simp]
+theorem vonMisesAnglePDFReal_of_notMem (ht : t ∉ Ico (-π) π) :
+    vonMisesAnglePDFReal m κ t = 0 := by
+  simp [vonMisesAnglePDFReal, ht]
+
+/-- At negative concentration the real von Mises angle density is the zero function. -/
+@[simp]
+theorem vonMisesAnglePDFReal_of_neg (hκ : κ < 0) : vonMisesAnglePDFReal m κ = 0 := by
+  funext t
+  simp [vonMisesAnglePDFReal, not_le_of_gt hκ]
+
 /-- The real fixed-chart von Mises density is nonnegative. -/
 theorem vonMisesAnglePDFReal_nonneg (m : AddCircle (2 * π)) (κ t : ℝ) :
     0 ≤ vonMisesAnglePDFReal m κ t := by
   by_cases hκ : 0 ≤ κ
   · by_cases ht : t ∈ Ico (-π) π
-    · simp [vonMisesAnglePDFReal, hκ, ht,
-        div_nonneg (vonMisesPDFReal_pos m κ t).le two_pi_pos.le]
-    · simp [vonMisesAnglePDFReal, hκ, ht]
-  · simp [vonMisesAnglePDFReal, hκ]
+    · rw [vonMisesAnglePDFReal_of_mem hκ ht]
+      exact div_nonneg (vonMisesPDFReal_pos m κ t).le two_pi_pos.le
+    · rw [vonMisesAnglePDFReal_of_notMem ht]
+  · simp [vonMisesAnglePDFReal_of_neg (lt_of_not_ge hκ)]
 
 /-- Converting the fixed-chart von Mises density to `ℝ≥0∞` and back recovers its real
 value. -/
@@ -113,12 +136,11 @@ theorem measurable_vonMisesAnglePDFReal (m : AddCircle (2 * π)) (κ : ℝ) :
   · rw [show vonMisesAnglePDFReal m κ =
         (Ico (-π) π).indicator (fun t ↦ vonMisesPDFReal m κ t / (2 * π)) by
       funext t
-      simp [vonMisesAnglePDFReal, hκ]]
+      by_cases ht : t ∈ Ico (-π) π <;>
+        simp [vonMisesAnglePDFReal_of_mem hκ, vonMisesAnglePDFReal_of_notMem, ht]]
     exact ((measurable_vonMisesPDFReal m κ).comp AddCircle.measurable_mk').div_const _
       |>.indicator measurableSet_Ico
-  · rw [show vonMisesAnglePDFReal m κ = 0 by
-      funext t
-      simp [vonMisesAnglePDFReal, hκ]]
+  · rw [vonMisesAnglePDFReal_of_neg (lt_of_not_ge hκ)]
     exact measurable_const
 
 /-- The `ℝ≥0∞`-valued fixed-chart von Mises density is measurable. -/
@@ -135,11 +157,13 @@ theorem vonMisesAngleMeasure_eq_withDensity_volume (m : AddCircle (2 * π)) (κ 
     congr 1
     funext t
     by_cases ht : t ∈ Ico (-π) π <;>
-      simp [vonMisesAnglePDF, vonMisesAnglePDFReal, hκ, ht]
-  · rw [vonMisesAngleMeasure_of_neg (lt_of_not_ge hκ)]
+      simp [vonMisesAnglePDF_def, vonMisesAnglePDFReal_of_mem hκ,
+        vonMisesAnglePDFReal_of_notMem, ht]
+  · have hκ' : κ < 0 := lt_of_not_ge hκ
+    rw [vonMisesAngleMeasure_of_neg hκ']
     have hpdf : vonMisesAnglePDF m κ = 0 := by
       funext t
-      simp [vonMisesAnglePDF, vonMisesAnglePDFReal, hκ]
+      simp [vonMisesAnglePDF_def, vonMisesAnglePDFReal_of_neg hκ']
     rw [hpdf, withDensity_zero]
 
 /-- The Radon–Nikodym derivative of the von Mises angle law is its fixed-chart density. -/

@@ -101,13 +101,37 @@ def wrappedNormalAnglePDFReal (m : AddCircle (2 * π)) (v : ℝ≥0) (t : ℝ) :
 def wrappedNormalAnglePDF (m : AddCircle (2 * π)) (v : ℝ≥0) (t : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal (wrappedNormalAnglePDFReal m v t)
 
+/-- The extended-real angle density is obtained by applying `ENNReal.ofReal`. -/
+theorem wrappedNormalAnglePDF_def (m : AddCircle (2 * π)) (v : ℝ≥0) (t : ℝ) :
+    wrappedNormalAnglePDF m v t = ENNReal.ofReal (wrappedNormalAnglePDFReal m v t) := by
+  rw [wrappedNormalAnglePDF]
+
+/-- The value of the real wrapped normal angle density inside the fixed chart. -/
+@[simp]
+theorem wrappedNormalAnglePDFReal_of_mem (ht : t ∈ Ico (-π) π) :
+    wrappedNormalAnglePDFReal m v t = wrappedNormalPDFReal m v t / (2 * π) := by
+  simp [wrappedNormalAnglePDFReal, ht]
+
+/-- The real wrapped normal angle density vanishes outside the fixed chart. -/
+@[simp]
+theorem wrappedNormalAnglePDFReal_of_notMem (ht : t ∉ Ico (-π) π) :
+    wrappedNormalAnglePDFReal m v t = 0 := by
+  simp [wrappedNormalAnglePDFReal, ht]
+
+/-- At zero variance the real wrapped normal angle density is the zero function. -/
+@[simp]
+theorem wrappedNormalAnglePDFReal_zero_var (m : AddCircle (2 * π)) :
+    wrappedNormalAnglePDFReal m 0 = 0 := by
+  funext t
+  simp [wrappedNormalAnglePDFReal, wrappedNormalPDFReal_zero_var]
+
 /-- The real fixed-chart wrapped normal density is nonnegative. -/
 theorem wrappedNormalAnglePDFReal_nonneg (m : AddCircle (2 * π)) (v : ℝ≥0) (t : ℝ) :
     0 ≤ wrappedNormalAnglePDFReal m v t := by
   by_cases ht : t ∈ Ico (-π) π
-  · simp [wrappedNormalAnglePDFReal, ht,
-      div_nonneg (wrappedNormalPDFReal_nonneg m v t) two_pi_pos.le]
-  · simp [wrappedNormalAnglePDFReal, ht]
+  · rw [wrappedNormalAnglePDFReal_of_mem ht]
+    exact div_nonneg (wrappedNormalPDFReal_nonneg m v t) two_pi_pos.le
+  · rw [wrappedNormalAnglePDFReal_of_notMem ht]
 
 /-- Converting the fixed-chart wrapped normal density to `ℝ≥0∞` and back recovers its real
 value. -/
@@ -136,7 +160,8 @@ theorem wrappedNormalAngleMeasure_eq_withDensity_volume (m : AddCircle (2 * π))
   congr 1
   funext t
   by_cases ht : t ∈ Ico (-π) π <;>
-    simp [wrappedNormalAnglePDF, wrappedNormalAnglePDFReal, ht]
+    simp [wrappedNormalAnglePDF_def, wrappedNormalAnglePDFReal_of_mem,
+      wrappedNormalAnglePDFReal_of_notMem, ht]
 
 /-- The Radon–Nikodym derivative of a positive-variance wrapped normal angle law is its
 fixed-chart density. -/
