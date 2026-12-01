@@ -394,9 +394,7 @@ theorem _root_.ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup
   let c : GL m K := (diagGL d)⁻¹ * GeneralLinearGroup.map (algebraMap A K) k * diagGL d
   have hc_entry (i j : m) : (c : Matrix m m K) i j =
       ((d i)⁻¹ : Kˣ) * ((k : Matrix m m A) i j : K) * (d j : Kˣ) := by
-    have h1 : c = diagGL d⁻¹ * GeneralLinearGroup.map (algebraMap A K) k * (diagGL d⁻¹)⁻¹ := by
-      simp [c, map_inv]
-    rw [h1, diagGL_mul_mul_inv_apply]; simp
+    simpa [c] using diagGL_inv_mul_mul_apply d (GeneralLinearGroup.map (algebraMap A K) k) i j
   have hc_mem (i j : m) : (c : Matrix m m K) i j ∈ A := by
     rw [hc_entry]
     rcases eq_or_ne b i with rfl | hi <;> rcases eq_or_ne b j with rfl | hj

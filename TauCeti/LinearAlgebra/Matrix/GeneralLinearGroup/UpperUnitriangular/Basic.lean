@@ -43,6 +43,8 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
   upper-unitriangular matrices supported on a set of pairs `i < j`.
 * `TauCeti.upperUnitriangularGroupEquivFun`: `Uₙ(R)` in bijection with the functions on the pairs
   `i < j`, through `TauCeti.upperUnitriangularEntries` and `TauCeti.upperUnitriangularOfEntries`.
+* `TauCeti.exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero`: clearing the `⊥`-row of
+  `u * g` off `(⊥, ⊥)` by some `u ∈ Uₙ(R)` when `g⁻¹ ⊥ ⊥` is a unit.
 
 ## References
 

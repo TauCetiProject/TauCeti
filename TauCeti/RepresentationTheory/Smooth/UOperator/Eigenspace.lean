@@ -8,14 +8,16 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Preservation of line-stabilizer parahoric eigenspaces by `U_t`
 
 For `G = GL_m(K)` over a valued field `K` with valuation subring `𝒪` and finite linearly ordered
-index type `m` with bottom element `⊥`, let `I₁` be the image in `GL_m(K)` of the pro-`p` Iwahori
-subgroup `TauCeti.iwahoriOne m 𝒪`, and let `P` be the image of the line-stabilizer parahoric
-subgroup `TauCeti.parahoricSubgroup (fun i ↦ decide (i = ⊥)) (IsLocalRing.maximalIdeal 𝒪)`.
+index type `m` with bottom element `⊥`, let `I₁` be the image in `GL_m(K)` of the pro-unipotent
+(pro-`p` for a nonarchimedean local field) Iwahori subgroup `TauCeti.iwahoriOne m 𝒪`, and let `P` be
+the image of the line-stabilizer parahoric subgroup
+`TauCeti.parahoricSubgroup (fun i ↦ decide (i = ⊥)) (IsLocalRing.maximalIdeal 𝒪)`.
 Applying `Representation.apply_uOperator_of_forall_exists_conj_mem` with
 `t = TauCeti.diagGL (Pi.mulSingle ⊥ ϖ)` (`Valued.v (ϖ : K) ≤ 1`) and `c k = χ (k ⊥ ⊥)` shows that
 both `U_t` and the double coset operator `[I₁ t I₁]` preserve the `I₁`-fixed vectors on which `P`
@@ -86,14 +88,10 @@ theorem apply_uOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
       χ ((k : Matrix m m K) ⊥ ⊥) •
         ρ.uOperator _ hI₁ (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)) y := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
-  have hant : Antitone (fun i : m ↦ decide (i = (⊥ : m))) := fun a b hab ↦ by
-    by_cases hb : b = ⊥
-    · subst hb; simp [le_bot_iff.mp hab]
-    · simp [hb]
   have hle : (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K)) ≤
       (TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥)) (IsLocalRing.maximalIdeal 𝒪)).map
         (GeneralLinearGroup.map (algebraMap 𝒪 K)) :=
-    Subgroup.map_mono hant.iwahoriOne_le_parahoricSubgroup
+    Subgroup.map_mono TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot
   have hϖ' : 𝒪.valuation (ϖ : K) ≤ 1 :=
     ((Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).le_one_iff_le_one).mp hϖ
   refine apply_uOperator_of_forall_exists_conj_mem ρ _ hI₁ hle hP hyI₁ hyP (fun g hg ↦ ?_) hk
@@ -103,14 +101,7 @@ theorem apply_uOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
   · refine 𝒪.conj_diagGL_mulSingle_mem_map_parahoricSubgroup ⊥ hϖ'
       (Subgroup.mul_mem _ (hle (Subgroup.mem_map_of_mem _ hu₀)) hg) fun j hj ↦ ?_
     rw [← map_mul, GeneralLinearGroup.map_apply, hrow₀ j hj, map_zero]
-  · congr 1
-    have h1 : (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ))⁻¹ *
-        (GeneralLinearGroup.map (algebraMap 𝒪 K) u₀ * GeneralLinearGroup.map (algebraMap 𝒪 K) g₀) *
-        TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ) =
-      TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)⁻¹ *
-        (GeneralLinearGroup.map (algebraMap 𝒪 K) u₀ * GeneralLinearGroup.map (algebraMap 𝒪 K) g₀) *
-        (TauCeti.diagGL (Pi.mulSingle (⊥ : m) ϖ)⁻¹)⁻¹ := by simp [map_inv]
-    rw [h1, TauCeti.diagGL_mul_mul_inv_apply_self]
+  · simp [TauCeti.diagGL_inv_mul_mul_apply_self]
 
 /-- **Invariance of line-stabilizer parahoric eigenspaces under `[I₁ diag(ϖ, 1, …, 1) I₁]`.**
 Under the hypotheses of `apply_uOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup`, compactness
@@ -151,23 +142,16 @@ theorem apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
     (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
   let P : Subgroup (GL m K) := (TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
     (IsLocalRing.maximalIdeal 𝒪)).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
-  have hant : Antitone (fun i : m ↦ decide (i = (⊥ : m))) := fun a b hab ↦ by
-    by_cases hb : b = ⊥
-    · subst hb; simp [le_bot_iff.mp hab]
-    · simp [hb]
-  have hle : I₁ ≤ P := Subgroup.map_mono hant.iwahoriOne_le_parahoricSubgroup
-  have hI₁_open_P : IsOpen ((I₁.subgroupOf P : Subgroup P) : Set P) := by
+  have hle : I₁ ≤ P := Subgroup.map_mono TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot
+  have : CompactSpace I₁ := Subgroup.compactSpace_of_le_of_isOpen_subgroupOf hle <| by
     simpa [I₁, Subgroup.coe_subgroupOf] using
       (TauCeti.isOpen_map_iwahoriOne (K := K) (m := m)).preimage
         (continuous_subtypeVal : Continuous P.subtype)
-  have : CompactSpace I₁ := by
-    refine isCompact_iff_compactSpace.mp ?_
-    have himg : (I₁ : Set (GL m K)) = Subtype.val '' ((I₁.subgroupOf P : Subgroup P) : Set P) := by
-      ext g; exact ⟨fun hg ↦ ⟨⟨g, hle hg⟩, hg, rfl⟩, by rintro ⟨_, hg, rfl⟩; exact hg⟩
-    rw [himg]
-    exact ((I₁.subgroupOf P).isClosed_of_isOpen hI₁_open_P).isCompact.image continuous_subtypeVal
   have hI₁ : TauCeti.HasUnitProOrder A I₁ :=
-    (Subgroup.hasUnitProOrder_subgroupOf_iff hle).mp (hP.of_isOpen hI₁_open_P)
+    hP.mono_openSubgroup
+      (H := ⟨I₁, TauCeti.isOpen_map_iwahoriOne⟩)
+      (K := ⟨P, Subgroup.isOpen_mono hle TauCeti.isOpen_map_iwahoriOne⟩)
+      (isCompact_iff_compactSpace.mpr ‹_›) hle
   rw [doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ I₁ hI₁
       (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hyI₁,
     map_nsmul,

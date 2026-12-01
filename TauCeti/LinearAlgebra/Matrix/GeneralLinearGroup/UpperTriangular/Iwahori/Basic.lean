@@ -41,6 +41,8 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
 * `TauCeti.iwahoriQuotientEquiv`: `Iw ⧸ Iw₁ ≃* (m → kˣ)`.
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
+* `TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot`: `Iw₁` lies in the line-stabilizer
+  parahoric subgroup `parahoricSubgroup (fun i ↦ decide (i = ⊥)) 𝔪`.
 * `TauCeti.exists_mem_iwahoriOne_mul_row_bot_eq_zero`: an element of the line-stabilizer parahoric
   subgroup (`g i ⊥ ∈ 𝔪` for `i ≠ ⊥`) can be left-multiplied by an element of `Iw₁` to clear its
   `⊥`-row off the diagonal.
@@ -101,6 +103,16 @@ theorem _root_.Antitone.iwahoriOne_le_parahoricSubgroup {α : Type*} [LinearOrde
     iwahoriOne m R ≤ parahoricSubgroup τ (maximalIdeal R) :=
   iwahoriOne_le_iwahori.trans
     (hτ.upperTriangularCongruenceSubgroup_le_parahoricSubgroup (maximalIdeal R))
+
+/-- For a linearly ordered type with bottom element `⊥`, the indicator `i ↦ decide (i = ⊥)` is
+antitone, so `iwahoriOne m R` lies in the line-stabilizer parahoric subgroup
+`parahoricSubgroup (fun i ↦ decide (i = ⊥)) (maximalIdeal R)`. -/
+theorem iwahoriOne_le_parahoricSubgroup_decide_eq_bot [OrderBot m] :
+    iwahoriOne m R ≤ parahoricSubgroup (fun i : m ↦ decide (i = ⊥)) (maximalIdeal R) :=
+  Antitone.iwahoriOne_le_parahoricSubgroup fun _ b hab ↦ by
+    by_cases hb : b = ⊥
+    · subst hb; simp [le_bot_iff.mp hab]
+    · simp [hb]
 
 /-- The Iwahori subgroup is the preimage of the upper-triangular subgroup of `GL_m` of the residue
 field. -/
