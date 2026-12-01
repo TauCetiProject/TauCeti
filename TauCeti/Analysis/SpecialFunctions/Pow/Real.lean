@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
@@ -36,6 +37,8 @@ A real power of a nonnegative base can also be written as a power of its square:
 
 For `i < d`, comparing the `(d - i)`-th root `x ^ (1 / (d - i))` with `y` is comparing `x` with
 the natural power `y ^ (d - i)`, the form in which spectral values of polynomials are bounded.
+For `0 ≤ X`, a lower bound `X ^ (1 / J) ≤ x` by a root gives `X ^ (s / J) ≤ x ^ s` for every
+`s ≥ 0`.
 
 For `n ≠ 0`, the `n`-th power of `x ^ (1 - 1/n)` is `x ^ (n - 1)` for nonnegative `x`, the form in
 which the volume factor `V ^ (1 - 1/n)` of an isoperimetric inequality is raised to the `n`-th
@@ -80,6 +83,9 @@ Likewise, if `n ^ b ≤ C * n ^ a` for every natural number `n`, then `b ≤ a`;
 power-law exponent is read off from testing an inequality on `n` copies of one vector.
 If `c ^ e` is bounded for all `c > 0`, then `e = 0`; this is how a scaling argument pins an
 exponent.
+
+On `(0, ∞)` every real power `u ↦ u ^ t` is quasiconvex, being monotone for `t ≥ 0` and antitone
+for `t ≤ 0`.
 
 A two-sided real exponential with positive decay rate is little-o of every real power of
 `|x|` outside compact subsets of the real line.
@@ -126,6 +132,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.rpow_div_two_sq`: `(x ^ (s / 2)) ^ 2 = x ^ s` for `0 ≤ x`.
 * `Real.rpow_one_div_natCast_sub_le_iff`: `x ^ (1 / (d - i)) ≤ y ↔ x ≤ y ^ (d - i)` for `i < d`
   and nonnegative `x`, `y`.
+* `Real.rpow_div_le_rpow_of_rpow_one_div_le`: `X ^ (1 / J) ≤ x → X ^ (s / J) ≤ x ^ s` for
+  `0 ≤ X` and `0 ≤ s`.
 * `Real.rpow_one_sub_inv_natCast_pow`: `(x ^ (1 - 1/n)) ^ n = x ^ (n - 1)` for `0 ≤ x` and
   `n ≠ 0`.
 * `Real.le_div_pow_of_mul_rpow_inv_le`: `n * x ^ (1 / n) ≤ t → x ≤ (t / n) ^ n` for `0 ≤ x`
@@ -179,6 +187,7 @@ with the corresponding integral of `q`-th powers.
 * `Real.rpow_sub_mul_mul_rpow_mul`: `x ^ ((s - a) t) x ^ (a t) = x ^ (s t)` for `0 < x`.
 * `Real.rpow_sub_pow_mul_rpow_mul_natCast`: `(x ^ (s - a)) ^ n x ^ (a n) = x ^ (s n)` for
   `0 < x`.
+* `Real.rpow_neg_natCast_add`: `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`.
 * `Real.rpow_mul_le_rpow_add_one`: `T ^ S * x ≤ R' ^ (S + 1)` for `0 < R' ≤ T`, `x ≤ T` and
   `S + 1 ≤ 0`.
 * `Function.HasFiniteSupport.hasFiniteMulSupport_fun_rpow`: real powers with finitely supported
@@ -193,6 +202,7 @@ with the corresponding integral of `q`-th powers.
   `x ≤ √B * d ^ (β - 1)` for small `d`.
 * `Real.le_rpow_inv_mul_of_rpow_le`: `x ≤ r ^ r⁻¹ n` when `x ^ r ≤ (r - 1) y ^ r + z ^ r` with
   `1 ≤ r` and `0 ≤ y, z ≤ n`, the step turning an `Lʳ` trace inequality into a linear bound.
+* `Real.quasiconvexOn_rpow_Ioi`: `u ↦ u ^ t` is quasiconvex on `(0, ∞)`.
 * `Finsupp.prod_pow_rpow`: `(μ.prod (c · ^ ·)) ^ a = μ.prod fun i k ↦ (c i ^ a) ^ k` for `c`
   nonnegative on `μ.support`.
 * `TauCeti.continuousOn_rpow_mul_comp_add`: continuity on `(0, ∞)` of
@@ -280,6 +290,14 @@ theorem rpow_one_div_natCast_sub_le_iff {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y
     (h : i < d) : x ^ (1 / (d - i : ℝ)) ≤ y ↔ x ≤ y ^ (d - i) := by
   rw [← Nat.cast_sub h.le, one_div,
     rpow_inv_le_iff_of_pos hx hy (by exact_mod_cast Nat.sub_pos_of_lt h), rpow_natCast]
+
+/-- A lower bound by a root transfers to nonnegative powers: if `0 ≤ X` and
+`X ^ (1 / J) ≤ x`, then `X ^ (s / J) ≤ x ^ s` for every `s ≥ 0`. -/
+theorem rpow_div_le_rpow_of_rpow_one_div_le {X x J s : ℝ} (hX : 0 ≤ X)
+    (hx : X ^ (1 / J) ≤ x) (hs : 0 ≤ s) : X ^ (s / J) ≤ x ^ s :=
+  calc
+    X ^ (s / J) = (X ^ (1 / J)) ^ s := by rw [← rpow_mul hX, one_div_mul_eq_div]
+    _ ≤ x ^ s := rpow_le_rpow (rpow_nonneg hX _) hx hs
 
 /-- For `n ≠ 0` and nonnegative `x`, the `n`-th power of `x ^ (1 - 1/n)` is `x ^ (n - 1)`. -/
 theorem rpow_one_sub_inv_natCast_pow {x : ℝ} (hx : 0 ≤ x) {n : ℕ} (hn : n ≠ 0) :
@@ -619,6 +637,12 @@ theorem rpow_sub_pow_mul_rpow_mul_natCast {x : ℝ} (hx : 0 < x) (s a : ℝ) (n 
     (x ^ (s - a)) ^ n * x ^ (a * n) = x ^ (s * n) := by
   rw [← rpow_mul_natCast hx.le, rpow_sub_mul_mul_rpow_mul hx]
 
+/-- Splitting a negative exponent into a natural and a real part:
+`x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`. -/
+theorem rpow_neg_natCast_add {x : ℝ} (hx : 0 < x) (n : ℕ) (a : ℝ) :
+    x ^ (-((n : ℝ) + a)) = x⁻¹ ^ n * x ^ (-a) := by
+  rw [neg_add, rpow_add hx, rpow_neg hx.le, rpow_natCast, inv_pow]
+
 /-- For `0 < x` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`. -/
 theorem pow_div_pow_pow_eq_rpow_of_le {x : ℝ} (hx : 0 < x) {a b : ℕ} (hab : a ≤ b) (M : ℕ) :
     (x ^ a / x ^ b) ^ M = x ^ (-(M * |(b : ℝ) - a|)) := by
@@ -721,6 +745,14 @@ theorem le_rpow_inv_mul_of_rpow_le {r x y z n : ℝ} (hr : 1 ≤ r) (hy : 0 ≤ 
   rw [← rpow_le_rpow_iff hx (by positivity) hr0, mul_rpow (by positivity) hn,
     rpow_inv_rpow hr0.le hr0.ne']
   nlinarith [sub_nonneg.2 hr]
+
+/-- On `(0, ∞)`, every real power `u ↦ u ^ t` is quasiconvex: monotone for `t ≥ 0` and antitone
+for `t ≤ 0`. -/
+theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u : ℝ ↦ u ^ t := by
+  rcases le_total 0 t with ht | ht
+  · exact ((monotoneOn_rpow_Ici_of_exponent_nonneg ht).mono Set.Ioi_subset_Ici_self).quasiconvexOn
+      (convex_Ioi 0)
+  · exact (antitoneOn_rpow_Ioi_of_exponent_nonpos ht).quasiconvexOn (convex_Ioi 0)
 
 end Real
 

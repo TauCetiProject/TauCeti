@@ -42,6 +42,9 @@ zero and one.
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integral_Ioi_inv_pow_succ` and `TauCeti.integrableOn_Ioi_inv_pow_succ`:
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)`, and integrability, for `k ≥ 1` and `0 < c`.
+* `TauCeti.integrableOn_Ioi_inv_sq`, `TauCeti.integral_Ioi_inv_sq` and
+  `TauCeti.integral_Ioc_inv_sq`: the case `k = 1`, `∫_c^∞ dx / x ^ 2 = 1 / c` (for `0 ≤ c`),
+  and its windowed form `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` for `0 < a ≤ b`.
 * `TauCeti.lintegral_Iic_ofReal_exp_mul`, `TauCeti.lintegral_Ioi_ofReal_exp_neg_mul`:
   `∫⁻ s in Iic 0, ofReal (exp (a s)) = ∫⁻ s in Ioi 0, ofReal (exp (-a s)) = ofReal a⁻¹`
   for `0 < a`.
@@ -411,6 +414,29 @@ theorem integrableOn_Ioi_inv_pow_succ {k : ℕ} (hk : 1 ≤ k) {c : ℝ} (hc : 0
   have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
   exact (integrableOn_Ioi_rpow_of_lt (by linarith) hc).congr_fun (eqOn_rpow_neg_inv_pow k hc)
     measurableSet_Ioi
+
+/-- For `0 < c`, the function `x ↦ 1 / x ^ 2` is integrable on `(c, ∞)`: the case `k = 1` of
+`TauCeti.integrableOn_Ioi_inv_pow_succ`. -/
+theorem integrableOn_Ioi_inv_sq {c : ℝ} (hc : 0 < c) :
+    IntegrableOn (fun x : ℝ => (x ^ 2)⁻¹) (Ioi c) := by
+  simpa using integrableOn_Ioi_inv_pow_succ le_rfl hc
+
+/-- **The improper integral of `1 / x ^ 2`**: `∫_c^∞ dx / x ^ 2 = 1 / c` for `0 ≤ c`, the case
+`k = 1` of `TauCeti.integral_Ioi_inv_pow_succ`. At `c = 0` both sides are `0`, the integrand
+not being integrable near `0`. -/
+theorem integral_Ioi_inv_sq {c : ℝ} (hc : 0 ≤ c) : ∫ x in Ioi c, (x ^ 2)⁻¹ = c⁻¹ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · refine (integral_undef fun h ↦ not_integrableOn_Ioi_rpow (-2) ?_).trans inv_zero.symm
+    refine IntegrableOn.congr_fun h (fun x (hx : 0 < x) ↦ ?_) measurableSet_Ioi
+    simp [Real.rpow_neg hx.le]
+  · simpa using integral_Ioi_inv_pow_succ le_rfl hc
+
+/-- `∫_a^b dx / x ^ 2 = 1 / a - 1 / b` over `(a, b]` for `0 < a ≤ b`. -/
+theorem integral_Ioc_inv_sq {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ∫ x in Ioc a b, (x ^ 2)⁻¹ = a⁻¹ - b⁻¹ := by
+  rw [← intervalIntegral.integral_of_le hab,
+    ← intervalIntegral.integral_Ioi_sub_Ioi (integrableOn_Ioi_inv_sq ha) hab,
+    integral_Ioi_inv_sq ha.le, integral_Ioi_inv_sq (ha.le.trans hab)]
 
 /-- `∫_{-∞}^0 e^{a s} ds = 1 / a` for `0 < a`, as a Lebesgue integral. -/
 theorem lintegral_Iic_ofReal_exp_mul {a : ℝ} (ha : 0 < a) :

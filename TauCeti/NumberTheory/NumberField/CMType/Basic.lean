@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Star.Basic
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import Mathlib.Data.Sym.Sym2
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.Algebra.Prod
 
 /-!
 # CM types
@@ -70,6 +71,8 @@ complex. In particular `ℚ` has no CM type.
   to `F`.
 * `TauCeti.CMType.instStarCompCommutePi`: a finite product of rings with `StarCompCommute`, such
   as a finite product of CM fields, has it.
+* `TauCeti.CMType.instStarCompCommuteProd`: a binary product of rings with `StarCompCommute` has
+  it, by `RingHom.exists_eq_comp_fst_or_snd`.
 * `TauCeti.CMType.coe_smul`: `σΦ` is the image of `Φ` under `φ ↦ σ ∘ φ`, so an automorphism
   fixing every embedding acts trivially (`TauCeti.CMType.smul_eq_self_of_forall_comp_eq`), and
   `TauCeti.CMType.star_smul`: `ι(σΦ) = σ(ιΦ)`; complex conjugation acts as `Φ ↦ ιΦ`
@@ -412,6 +415,15 @@ instance instStarCompCommutePi {ι : Type*} [Finite ι] (F : ι → Type*) [∀ 
     ext x
     simpa [RingHom.star_apply, RingHom.comp_apply] using
       RingHom.congr_fun (StarCompCommute.star_comp σ (ψ : F i →+* ℂ)) (x i)
+
+/-- If conjugation commutes with the action on the complex embeddings of both factors, it also
+commutes with the action on the embeddings of their product. -/
+instance instStarCompCommuteProd {E₁ E₂ : Type*} [CommRing E₁] [CommRing E₂]
+    [StarCompCommute E₁] [StarCompCommute E₂] : StarCompCommute (E₁ × E₂) where
+  star_comp σ φ := by
+    rcases φ.exists_eq_comp_fst_or_snd with ⟨ψ, rfl⟩ | ⟨ψ, rfl⟩ <;>
+      rw [← RingHom.comp_assoc, RingHom.star_comp_right (σ.comp ψ),
+        StarCompCommute.star_comp, RingHom.star_comp_right, RingHom.comp_assoc]
 
 section StarCompCommute
 

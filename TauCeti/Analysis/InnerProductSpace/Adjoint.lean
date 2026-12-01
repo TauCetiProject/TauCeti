@@ -61,7 +61,8 @@ Compression is its inverse on this corner, and extension preserves composition a
 
 * `ContinuousLinearMap.compression A X`: the compression `X† A X` of `A` along `X`.
 * `LinearIsometry.cornerEmbedding`: extension by zero `T ↦ e T e†`, an isometric embedding
-  of operator spaces along an isometric inclusion.
+  of operator spaces along an isometric inclusion; `LinearIsometry.cornerNonUnitalStarAlgHom` is
+  the same map bundled as a non-unital star homomorphism.
 * `ContinuousLinearEquiv.adjointEquiv`: the adjoint as a continuous linear equivalence, with the
   same operator norm (`ContinuousLinearEquiv.norm_adjointEquiv`), bounded below by `‖A⁻¹‖⁻¹`
   (`ContinuousLinearEquiv.norm_le_norm_symm_mul_norm_adjointEquiv`).
@@ -733,6 +734,21 @@ theorem cornerEmbedding_comp (e : E →ₗᵢ[𝕜] F) (T S : E →L[𝕜] E) :
 theorem cornerEmbedding_mul (e : E →ₗᵢ[𝕜] F) (T S : E →L[𝕜] E) :
     e.cornerEmbedding (T * S) = e.cornerEmbedding T * e.cornerEmbedding S := by
   simp only [ContinuousLinearMap.mul_def, cornerEmbedding_comp]
+
+/-- Extension by zero as a non-unital star homomorphism of operator algebras. -/
+def cornerNonUnitalStarAlgHom (e : E →ₗᵢ[𝕜] F) : (E →L[𝕜] E) →⋆ₙₐ[𝕜] (F →L[𝕜] F) where
+  toFun := e.cornerEmbedding
+  map_zero' := map_zero _
+  map_add' := map_add _
+  map_smul' := map_smul _
+  map_mul' := e.cornerEmbedding_mul
+  map_star' := e.cornerEmbedding_star
+
+/-- The bundled star homomorphism evaluates as extension by zero. -/
+@[simp]
+theorem cornerNonUnitalStarAlgHom_apply (e : E →ₗᵢ[𝕜] F) (T : E →L[𝕜] E) :
+    e.cornerNonUnitalStarAlgHom T = e.cornerEmbedding T :=
+  (rfl)
 
 /-- The identity extends to the orthogonal projection onto the included space, not in general
  to the ambient identity. -/

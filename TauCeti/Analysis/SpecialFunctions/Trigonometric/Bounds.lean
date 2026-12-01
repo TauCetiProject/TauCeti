@@ -45,6 +45,8 @@ For complex arguments, `(Complex.sin z).re = Real.sin z.re * Real.cosh z.im` (`C
 which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤ ‖Complex.sin z‖`
 (`Complex.abs_sin_re_mul_cosh_im_le_norm_sin`) and the reciprocal exponential decay bound
 `‖(Complex.sin z)⁻¹‖ ≤ 2 / |Real.sin z.re| * Real.exp (-|z.im|)` (`Complex.norm_inv_sin_le`).
+This gives the uniform vertical-line bound `‖Complex.cot z‖ ≤ 2 / |Real.sin z.re|`
+(`Complex.norm_cot_le_two_div_abs_sin_re`).
 -/
 
 public section
@@ -317,5 +319,17 @@ theorem norm_sin_le_exp_abs_im (z : ℂ) : ‖sin z‖ ≤ Real.exp |z.im| := by
     simpa only [norm_exp, mul_I_re] using Real.exp_le_exp.mpr (neg_le_abs z.im)
   rw [Complex.sin, norm_div, norm_mul, norm_I, mul_one, show ‖(2 : ℂ)‖ = 2 by norm_num]
   exact (div_le_iff₀ two_pos).mpr ((norm_sub_le _ _).trans (by linarith))
+
+/-- On a vertical line with `Real.sin z.re ≠ 0`, the norm of cotangent is bounded independently
+of the imaginary part. -/
+theorem norm_cot_le_two_div_abs_sin_re {z : ℂ} (hz : Real.sin z.re ≠ 0) :
+    ‖cot z‖ ≤ 2 / |Real.sin z.re| := by
+  have hc : ‖cos z‖ ≤ Real.exp |z.im| := by
+    simpa [sin_pi_div_two_sub] using norm_sin_le_exp_abs_im ((Real.pi : ℂ) / 2 - z)
+  calc
+    ‖cot z‖ = ‖cos z‖ * ‖(sin z)⁻¹‖ := by rw [cot_eq_cos_div_sin, div_eq_mul_inv, norm_mul]
+    _ ≤ Real.exp |z.im| * (2 / |Real.sin z.re| * Real.exp (-|z.im|)) :=
+      mul_le_mul hc (norm_inv_sin_le hz) (norm_nonneg _) (Real.exp_pos _).le
+    _ = 2 / |Real.sin z.re| := by rw [mul_left_comm, ← Real.exp_add]; simp
 
 end Complex

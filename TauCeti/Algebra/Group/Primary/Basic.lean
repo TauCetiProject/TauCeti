@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Torsion
 
+import TauCeti.Data.Nat.GCD
+
 /-!
 # Basic properties of primary components of commutative groups
 
@@ -21,6 +23,12 @@ This file records foundational properties of Mathlib's `CommGroup.primaryCompone
 * Identification of the `n`-primary component of an `n`-group with the whole group
   (`IsPGroup.primaryComponentEquiv` and its additive counterpart).
 * Every `n`-primary component is an `n`-group (`AddCommGroup.primaryComponent.isAddPGroup`).
+* Elementwise consequences of coprimality to `p`: a `p`-primary element killed by `p ^ N * m`, with
+  `m` prime to `p`, is killed by `p ^ N`
+  (`TauCeti.AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent`); a `p`-primary image of an
+  element of finite order is the image of a `p`-primary element
+  (`TauCeti.exists_mem_primaryComponent_apply_eq`); and a `p`-group has trivial `q`-primary
+  component for every `q` coprime to `p` (`IsAddPGroup.primaryComponent_eq_bot`).
 
 ## Main definitions and statements
 
@@ -28,6 +36,9 @@ This file records foundational properties of Mathlib's `CommGroup.primaryCompone
 * `CommGroup.primaryComponentProdMulEquiv`, `AddCommGroup.primaryComponentProdAddEquiv`
 * `IsPGroup.primaryComponentEquiv`, `IsAddPGroup.primaryComponentEquiv`
 * `AddCommGroup.primaryComponent.isAddPGroup`
+* `TauCeti.AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent`
+* `TauCeti.exists_mem_primaryComponent_apply_eq`
+* `IsAddPGroup.primaryComponent_eq_bot`
 -/
 
 public section
@@ -179,3 +190,48 @@ theorem primaryComponent.isAddPGroup (A : Type*) [AddCommGroup A] (n : ℕ) :
   exact ⟨k, Subtype.ext hk⟩
 
 end AddCommGroup
+
+namespace TauCeti
+
+variable {p : ℕ}
+
+/-- A `p`-primary element killed by `p ^ N * m`, with `m` prime to `p`, is killed by `p ^ N`.
+Here `p` need not be prime, and the ambient monoid need not be a group. -/
+theorem AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent {M : Type*} [AddCommMonoid M]
+    {N m : ℕ} (hm : p.Coprime m) {x : M} (hA : (p ^ N * m) • x = 0)
+    (hx : x ∈ AddCommMonoid.primaryComponent M p) : p ^ N • x = 0 := by
+  obtain ⟨k, hk⟩ := AddCommMonoid.mem_primaryComponent.mp hx
+  have hcop : (addOrderOf x).Coprime m :=
+    Nat.Coprime.coprime_dvd_left (addOrderOf_dvd_of_nsmul_eq_zero hk) (hm.pow_left k)
+  exact addOrderOf_dvd_iff_nsmul_eq_zero.mp
+    (hcop.dvd_of_dvd_mul_right (addOrderOf_dvd_of_nsmul_eq_zero hA))
+
+/-- **A `p`-primary image of an element of finite order has a `p`-primary preimage.** For a
+homomorphism `f` of additive commutative monoids and an element `m` of finite order with `f m` in
+the `p`-primary component, some element of the `p`-primary component has the same image. Here `p`
+need not be prime: the order of `m` splits as `a * c` with `a ∣ p ^ addOrderOf m` and `c` prime to
+`p` (`Nat.exists_eq_mul_dvd_pow_coprime`), and a multiple of `c • m` is the preimage. -/
+theorem exists_mem_primaryComponent_apply_eq {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
+    {F : Type*} [FunLike F M N] [AddMonoidHomClass F M N]
+    (f : F) {m : M} (hm : IsOfFinAddOrder m)
+    (hfm : f m ∈ AddCommMonoid.primaryComponent N p) :
+    ∃ m' ∈ AddCommMonoid.primaryComponent M p, f m' = f m := by
+  obtain ⟨k, hk⟩ := hfm
+  obtain ⟨a, c, hac, hap, hcp⟩ := Nat.exists_eq_mul_dvd_pow_coprime hm.addOrderOf_pos.ne' p
+  have hcop : c.Coprime (addOrderOf (f m)) :=
+    (hcp.pow_right k).of_dvd_right (addOrderOf_dvd_of_nsmul_eq_zero hk)
+  obtain ⟨b, hb⟩ := exists_nsmul_eq_self_of_coprime hcop
+  refine ⟨b • c • m, ⟨addOrderOf m, ?_⟩, by simpa only [map_nsmul] using hb⟩
+  rw [smul_comm _ b, smul_smul (p ^ _) c, addOrderOf_dvd_iff_nsmul_eq_zero.mp
+    ((dvd_of_eq hac).trans (mul_dvd_mul_right hap c)), smul_zero]
+
+end TauCeti
+
+/-- **A `p`-group has no `q`-primary elements** for `q` coprime to `p`, for instance a prime
+`q ≠ p` when `p` is prime: the whole group, a `p`-group, is disjoint from the `q`-primary
+component, a `q`-group (`IsAddPGroup.disjoint_of_coprime`). -/
+theorem IsAddPGroup.primaryComponent_eq_bot {p : ℕ} {M : Type*} [AddCommGroup M]
+    (h : IsAddPGroup p M) {q : ℕ} (hpq : p.Coprime q) :
+    AddCommGroup.primaryComponent M q = ⊥ :=
+  top_disjoint.mp ((h.to_addSubgroup ⊤).disjoint_of_coprime
+    (AddCommGroup.primaryComponent.isAddPGroup M q) hpq)
