@@ -117,15 +117,12 @@ variable {α H : Type*} [Group H]
 endomorphism of `H` is bijective exactly when the images of the basis elements generate `H`. -/
 theorem bijective_iff_closure_range_eq_top (b : FreeGroupBasis α H) [Finite α] (φ : H →* H) :
     Function.Bijective φ ↔ Subgroup.closure (Set.range (φ ∘ b)) = ⊤ := by
-  have hrange : Subgroup.closure (Set.range (φ ∘ b)) = φ.range := by
-    rw [Set.range_comp, ← MonoidHom.map_closure, b.closure_range_eq_top, ← MonoidHom.range_eq_map]
-  rw [hrange, MonoidHom.range_eq_top]
+  rw [Set.range_comp, ← MonoidHom.map_closure, b.closure_range_eq_top, ← MonoidHom.range_eq_map,
+    MonoidHom.range_eq_top]
   refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
-  have hsurj : Function.Surjective (φ.comp (b.repr.symm : FreeGroup α →* H)) :=
-    h.comp b.repr.symm.surjective
-  have hinj := b.injective_of_surjective_of_card_le hsurj le_rfl
-  intro x y hxy
-  have h' := hinj (a₁ := b.repr x) (a₂ := b.repr y) (by simpa using hxy)
-  simpa using h'
+  have hinj := b.injective_of_surjective_of_card_le
+    (f := φ.comp b.repr.symm.toMonoidHom) (h.comp b.repr.symm.surjective) le_rfl
+  rw [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, EquivLike.injective_comp] at hinj
+  exact hinj
 
 end FreeGroupBasis

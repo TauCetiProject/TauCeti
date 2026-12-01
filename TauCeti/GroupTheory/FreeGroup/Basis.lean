@@ -68,24 +68,33 @@ theorem exists_comp_eq_of_surjective (b : FreeGroupBasis ι H) {E G : Type*} [Gr
   ⟨b.lift fun i ↦ (hp (π (b i))).choose, b.ext_hom _ _ fun i ↦ by
     simpa using (hp (π (b i))).choose_spec⟩
 
+/-- The automorphism `b.repr.trans c.repr.symm` attached to two free bases sends `b i` to
+`c i`. -/
+private theorem repr_trans_repr_symm_apply (b c : FreeGroupBasis ι H) (i : ι) :
+    b.repr.trans c.repr.symm (b i) = c i := by
+  rw [MulEquiv.trans_apply, repr_apply_coe, MulEquiv.symm_apply_eq, repr_apply_coe]
+
 /-- The automorphisms of a group `H` with a free basis `b` correspond to the free bases of `H`
 indexed by the same type, through `γ ↦ b.map γ`. -/
 def mulAutEquiv (b : FreeGroupBasis ι H) : MulAut H ≃ FreeGroupBasis ι H where
   toFun γ := b.map γ
   invFun c := b.repr.trans c.repr.symm
   left_inv γ := MulEquiv.toMonoidHom_injective <| b.ext_hom _ _ fun i => by
-    rw [MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, repr_apply_coe,
-      ← (b.map γ).repr_apply_coe i, MulEquiv.symm_apply_apply, map_apply,
-      MulEquiv.coe_toMonoidHom]
+    rw [MulEquiv.coe_toMonoidHom, repr_trans_repr_symm_apply, map_apply, MulEquiv.coe_toMonoidHom]
   right_inv c := DFunLike.ext _ _ fun i => by
-    rw [map_apply, MulEquiv.trans_apply, repr_apply_coe, ← c.repr_apply_coe i,
-      MulEquiv.symm_apply_apply]
+    rw [map_apply, repr_trans_repr_symm_apply]
 
 /-- The basis attached to an automorphism `γ` sends `i` to `γ (b i)`; for the standard basis of a
 free group this is `i ↦ γ (FreeGroup.of i)`. -/
 @[simp]
 theorem mulAutEquiv_apply_apply (b : FreeGroupBasis ι H) (γ : MulAut H) (i : ι) :
     b.mulAutEquiv γ i = γ (b i) := by
-  rw [mulAutEquiv, Equiv.coe_fn_mk, map_apply]
+  simp [mulAutEquiv]
+
+/-- The automorphism attached to a basis `c` sends `b i` to `c i`. -/
+@[simp]
+theorem mulAutEquiv_symm_apply_apply (b c : FreeGroupBasis ι H) (i : ι) :
+    b.mulAutEquiv.symm c (b i) = c i :=
+  repr_trans_repr_symm_apply b c i
 
 end FreeGroupBasis
