@@ -16,6 +16,7 @@ public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
@@ -51,8 +52,8 @@ hypotheses. The operator laws include the Leibniz rule and the chain rule
 `Δ (log f) = Δ f / f - |grad f|² / f²`. On a finite-dimensional normed space whose metric is a
 field of bilinear forms `g`, the Hessian in linear coordinates is `D²f(u, v) - Df(Γ(u, v))` with
 `Γ` the Christoffel symbols of `g`. On a finite-dimensional inner-product space, the operator
-agrees with Mathlib's flat Laplacian, and the Hessian of the squared norm is twice the inner
-product. The Hessian conventions follow Lee, *Introduction to
+agrees with Mathlib's flat Laplacian, constant vector fields have divergence `0`, and the Hessian of
+the squared norm is twice the inner product. The Hessian conventions follow Lee, *Introduction to
 Riemannian Manifolds*, Chapter 3.
 
 The Laplace–Beltrami locality lemmas are adapted from Giada Franz's locality helper.
@@ -1067,7 +1068,8 @@ theorem hessian_model_space_eq_fderiv_sub_christoffelSecondKind
     funext z
     simp only [mvfderiv_eq_fderiv, ContinuousLinearMap.coe_comp, Function.comp_apply, C]
     -- `NormedSpace.fromTangentSpace z` is `tangentSpaceCastModel 𝓘(ℝ, F) z` by definition.
-    simp [NormedSpace.fromTangentSpace]
+    simp only [NormedSpace.fromTangentSpace, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply]
   -- The Levi-Civita derivative of the constant field `C v` in the direction `u` is `Γ(u, v)`.
   have hΓ := leviCivitaConnection_model_space_eq_fderiv_add_christoffelSecondKind
     (V := C v) (x := x) hg (differentiableAt_const v) u
@@ -1125,6 +1127,23 @@ theorem divergence_eq_trace_fderiv_model_space
       _ = e (A v) := (hconj v).symm
   rw [hA]
   exact (LinearMap.trace_conj' _ e.toLinearEquiv).symm
+
+/-- On a finite-dimensional real inner-product space with its standard metric, a constant vector
+field has divergence `0`. -/
+theorem divergence_constVectorFieldSection_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {n : ℕ∞ω} (v x : F) :
+    let _ : RiemannianBundle (fun y : F ↦ TangentSpace (modelWithCornersSelf ℝ F) y) :=
+      ⟨(riemannianMetricVectorSpace F).toRiemannianMetric⟩
+    divergence (modelWithCornersSelf ℝ F) (constVectorFieldSection n v) x = 0 := by
+  intro _
+  -- Each tangent space of `F` is `F` itself, so the field is the constant map `v`.
+  have hV : (constVectorFieldSection n v : ∀ y : F, TangentSpace (modelWithCornersSelf ℝ F) y) =
+      fun _ ↦ v :=
+    funext fun y ↦
+      (constVectorFieldSection_apply v y).trans (NormedSpace.fromTangentSpace_symm_apply y v)
+  rw [hV, divergence_eq_trace_fderiv_model_space (differentiableAt_const v)]
+  simp
 
 /-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
 Hessian is the second Fréchet derivative. -/

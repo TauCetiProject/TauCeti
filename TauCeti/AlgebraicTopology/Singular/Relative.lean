@@ -43,6 +43,10 @@ The five lemma for the ambient spaces, `TopPair.isIso_homologyMap_fst_of_isIso`,
 the zero objects of its form modulo a Serre class, in
 `TauCeti.AlgebraicTopology.Singular.SerreClass`.
 
+A morphism of coefficients `φ : R ⟶ R'` induces maps of relative singular homology
+(`TopPair.singularHomologyCoefficientMap`), compatible with the maps induced by maps of pairs and
+with the connecting morphisms (`TopPair.singularHomologyδ_coefficient_naturality`).
+
 The construction follows the quotient-chain presentation in Eilenberg--Steenrod, *Foundations of
 Algebraic Topology*, Chapters I--III, and is implemented using Mathlib's `SSetPair` relative-chain
 functor.
@@ -880,6 +884,61 @@ lemma isIso_singularHomologyMap_of_isIso {P P' : TopPair.{w}} (f : P ⟶ P') (n 
     inferInstance
 
 end LongExactSequence
+
+section CoefficientMap
+
+variable [CategoryWithHomology C] {R} {R' : C} (φ : R ⟶ R')
+
+/-- The map `Hₙ(X, A; R) ⟶ Hₙ(X, A; R')` of relative singular homology induced by a morphism of
+coefficients `φ : R ⟶ R'`. -/
+def singularHomologyCoefficientMap (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomology R n ⟶ P.singularHomology R' n :=
+  HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor C).map φ).app (toSSetPair.obj P)) n
+
+lemma singularHomologyCoefficientMap_def (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap φ n = HomologicalComplex.homologyMap
+      (((SSetPair.chainComplexFunctor C).map φ).app (toSSetPair.obj P)) n :=
+  (rfl)
+
+@[simp]
+lemma singularHomologyCoefficientMap_id (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap (𝟙 R) n = 𝟙 _ := by
+  simp [singularHomologyCoefficientMap]
+
+@[reassoc]
+lemma singularHomologyCoefficientMap_comp {R'' : C} (φ' : R' ⟶ R'') (P : TopPair.{w}) (n : ℕ) :
+    P.singularHomologyCoefficientMap (φ ≫ φ') n =
+      P.singularHomologyCoefficientMap φ n ≫ P.singularHomologyCoefficientMap φ' n := by
+  simp [singularHomologyCoefficientMap, HomologicalComplex.homologyMap_comp]
+
+/-- The maps of relative singular homology induced by maps of pairs commute with changes of
+coefficients. -/
+@[reassoc]
+lemma singularHomologyMap_singularHomologyCoefficientMap {P P' : TopPair.{w}} (f : P ⟶ P')
+    (n : ℕ) :
+    TopPair.singularHomologyMap f R n ≫ P'.singularHomologyCoefficientMap φ n =
+      P.singularHomologyCoefficientMap φ n ≫ TopPair.singularHomologyMap f R' n := by
+  simp only [singularHomologyCoefficientMap, ← HomologicalComplex.homologyMap_comp]
+  exact congrArg (HomologicalComplex.homologyMap · n)
+    (((SSetPair.chainComplexFunctor C).map φ).naturality (toSSetPair.map f))
+
+section Abelian
+
+variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] {R R' : A}
+  (φ : R ⟶ R')
+
+/-- **The connecting morphism `Hₙ(X, A) ⟶ Hₘ(A)` of a topological pair is natural in the
+coefficients.** -/
+@[reassoc]
+lemma singularHomologyδ_coefficient_naturality (P : TopPair.{w}) (n m : ℕ) (h : m + 1 = n) :
+    P.singularHomologyδ R n m h ≫
+        ((AlgebraicTopology.singularHomologyFunctor A m).map φ).app P.snd =
+      P.singularHomologyCoefficientMap φ n ≫ P.singularHomologyδ R' n m h :=
+  SSetPair.homologyδ_coefficient_naturality φ (toSSetPair.obj P) n m h
+
+end Abelian
+
+end CoefficientMap
 
 section OpenSupport
 

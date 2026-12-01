@@ -20,8 +20,11 @@ For a measure `π` on `α × β` with measurable singletons, the mass that the f
 `π.map Prod.fst` gives to a point `x` is the sum of the masses of the points `(x, y)` of the row
 over `x`, when `β` is finite, and symmetrically for the second marginal. Mathlib records this for
 the extended masses (`MeasureTheory.measure_preimage_fst_singleton_eq_sum`); this file states it
-for the real masses `Measure.real`. A set of zero first-marginal mass carries no mass in any
-rectangle over it (`MeasureTheory.Measure.measure_prod_eq_zero_of_fst_eq_zero`). The graph
+for the real masses `Measure.real`. Restricting the first factor to a measurable set `s` restricts
+the product to `s ×ˢ univ` when only the second factor is s-finite
+(`MeasureTheory.Measure.restrict_prod_eq_prod_univ_of_measurableSet`). A set of zero
+first-marginal mass carries no mass in any rectangle over it
+(`MeasureTheory.Measure.measure_prod_eq_zero_of_fst_eq_zero`). The graph
 `{z | z.2 = f z.1}` of a measurable function is null for `μ.prod ν` whenever `ν` gives no mass to
 points (`MeasureTheory.Measure.prod_graph_eq_zero`). More generally, for an s-finite second factor
 the graph has measure `∑' y, μ (f ⁻¹' {y}) * ν {y}` (`MeasureTheory.Measure.prod_graph`), and the
@@ -75,6 +78,12 @@ by a set `s` gives no first-marginal mass to a point at distance at least `r` fr
 
 Projecting the graph pushforward along `(T, id)` onto the second coordinate recovers the original
 measure (`MeasureTheory.Measure.snd_map_prodMk_id₀` and `MeasureTheory.Measure.snd_map_prodMk_id`).
+
+Product-measure equality cancels a factor admitting a set of finite positive measure
+(`MeasureTheory.Measure.eq_of_prod_eq_right`, `MeasureTheory.Measure.eq_of_prod_eq_left`), yielding
+single-factor invariance from product pushforward invariance
+(`MeasureTheory.Measure.map_eq_self_of_prod_map_left`,
+`MeasureTheory.Measure.map_eq_self_of_prod_map_right`).
 -/
 
 public section
@@ -147,6 +156,18 @@ theorem prod_prod_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   · let := hν
     exact le_of_eq (prod_prod s t)
   · simp [prod_eq_zero_of_not_sfinite hν]
+
+/-- Restricting the first factor of a product measure to a measurable set `s` restricts the
+product to `s ×ˢ univ`. Only the second measure needs to be s-finite; Mathlib's
+`MeasureTheory.Measure.restrict_prod_eq_prod_univ` assumes both are. -/
+theorem restrict_prod_eq_prod_univ_of_measurableSet {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] (μ : Measure α) (ν : Measure β) [SFinite ν] {s : Set α}
+    (hs : MeasurableSet s) : (μ.restrict s).prod ν = (μ.prod ν).restrict (s ×ˢ Set.univ) := by
+  rw [← withDensity_indicator_one hs, prod_withDensity_left (measurable_one.indicator hs),
+    ← withDensity_indicator_one (hs.prod .univ)]
+  congr 1
+  ext z
+  by_cases hz : z.1 ∈ s <;> simp [hz]
 
 /-- A bounded right-closed interval paired with a finite-mass selection has finite product
 mass when the first measure is locally finite. The second measure need not be s-finite. -/
@@ -585,5 +606,45 @@ theorem snd_map_prodMk_id {X S : Type*} [MeasurableSpace X] [MeasurableSpace S]
     {μ : Measure X} {T : X → S} (hT : Measurable T) :
     (μ.map fun x ↦ (T x, x)).snd = μ :=
   snd_map_prodMk_id₀ hT.aemeasurable
+
+/-- Left-factor cancellation for product measures: if `μ'.prod η = μ.prod η` and `η` is `s`-finite
+with a set of finite positive measure, then `μ' = μ`. -/
+theorem eq_of_prod_eq_right {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ μ' : Measure α} {η : Measure β} [SFinite η]
+    (hη : ∃ V, η V ≠ 0 ∧ η V ≠ ⊤) (hprod : μ'.prod η = μ.prod η) :
+    μ' = μ := by
+  obtain ⟨V, hV_ne, hV_fin⟩ := hη
+  refine Measure.ext fun S _ ↦ (ENNReal.mul_left_inj hV_ne hV_fin).1 ?_
+  simpa only [prod_prod] using congrArg (fun m ↦ m (S ×ˢ V)) hprod
+
+/-- Right-factor cancellation for product measures: if `μ.prod η' = μ.prod η`, both `η` and `η'`
+are `s`-finite, and `μ` has a set of finite positive measure, then `η' = η`. -/
+theorem eq_of_prod_eq_left {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {η η' : Measure β} [SFinite η] [SFinite η']
+    (hμ : ∃ U, μ U ≠ 0 ∧ μ U ≠ ⊤) (hprod : μ.prod η' = μ.prod η) :
+    η' = η := by
+  obtain ⟨U, hU_ne, hU_fin⟩ := hμ
+  refine Measure.ext fun T _ ↦ (ENNReal.mul_right_inj hU_ne hU_fin).1 ?_
+  simpa only [prod_prod] using congrArg (fun m ↦ m (U ×ˢ T)) hprod
+
+/-- If `f` is a.e. measurable, `(μ.prod η).map (Prod.map f id) = μ.prod η`, and `η` is `s`-finite
+with a set of finite positive measure, then `μ.map f = μ`. -/
+theorem map_eq_self_of_prod_map_left {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {η : Measure β} [SFinite η] {f : α → α} (hf : AEMeasurable f μ)
+    (hη : ∃ V, η V ≠ 0 ∧ η V ≠ ⊤) (hprod : (μ.prod η).map (Prod.map f id) = μ.prod η) :
+    μ.map f = μ :=
+  eq_of_prod_eq_right hη <| by
+    conv_lhs => rw [← map_id (μ := η)]
+    rw [map_prod_map_of_aemeasurable μ η hf aemeasurable_id, hprod]
+
+/-- If `g` is a.e. measurable, `(μ.prod η).map (Prod.map id g) = μ.prod η`, `η` is `s`-finite, and
+`μ` has a set of finite positive measure, then `η.map g = η`. -/
+theorem map_eq_self_of_prod_map_right {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {η : Measure β} [SFinite η] {g : β → β} (hg : AEMeasurable g η)
+    (hμ : ∃ U, μ U ≠ 0 ∧ μ U ≠ ⊤) (hprod : (μ.prod η).map (Prod.map id g) = μ.prod η) :
+    η.map g = η :=
+  eq_of_prod_eq_left hμ <| by
+    conv_lhs => rw [← map_id (μ := μ)]
+    rw [map_prod_map_of_aemeasurable μ η aemeasurable_id hg, hprod]
 
 end MeasureTheory.Measure

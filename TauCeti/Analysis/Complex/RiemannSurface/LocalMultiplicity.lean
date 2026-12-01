@@ -48,7 +48,9 @@ the degree is part of this file.
 
 * `TauCeti.RiemannSurface.localMultiplicity`: the local multiplicity of `f : X → Y` at `x`.
 * `TauCeti.RiemannSurface.localMultiplicity_eq_analyticOrderNatAt`: it may be computed in any
-  charts of the maximal atlases at `x` and `f x`.
+  charts of the maximal atlases at `x` and `f x`. For complex-valued functions,
+  `TauCeti.RiemannSurface.localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub` uses only a
+  source chart.
 * `TauCeti.RiemannSurface.localMultiplicity_eq_zero_iff` and
   `TauCeti.RiemannSurface.localMultiplicity_pos_iff`: it vanishes exactly at points near which
   `f` is constant; in particular a constant map has local multiplicity `0`
@@ -206,6 +208,16 @@ theorem localMultiplicity_eq_analyticOrderNatAt {e : OpenPartialHomeomorph X ℂ
       _ = analyticOrderAt (fun z ↦ F z - c' (f x)) (c x) := by
           rw [hFcx, hψa.analyticOrderAt_sub_eq_one_of_deriv_ne_zero hψ', one_mul]
   rw [analyticOrderNatAt, analyticOrderNatAt, key]
+
+/-- For a complex-valued function holomorphic near `x`, its local multiplicity is the order of
+vanishing of the representative in any holomorphic source chart, after subtracting `g x`. -/
+theorem localMultiplicity_eq_analyticOrderNatAt_comp_symm_sub {g : X → ℂ}
+    {e : OpenPartialHomeomorph X ℂ} (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source)
+    (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g y) :
+    localMultiplicity g x = analyticOrderNatAt (fun z ↦ g (e.symm z) - g x) (e x) := by
+  simpa only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, id_eq] using
+    localMultiplicity_eq_analyticOrderNatAt he (chart_mem_maximalAtlas (g x)) hx
+      (mem_chart_source ℂ (g x)) hg
 
 /-! ### Vanishing and positivity -/
 

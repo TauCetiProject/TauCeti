@@ -10,13 +10,17 @@ public import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Analysis.Holder.OpenSet.Closure
 
 /-!
-# Compactness of the inclusion `C^{1,α}(Ω) → C^{0,α}(Ω)`
+# Compactness of the Hölder inclusions on open sets
 
 Let `Ω` be a totally bounded convex open set of a real normed space `E`, such as a bounded convex
 open set of a finite-dimensional space, for instance the open unit disc. Let `F` be a proper normed
 space, such as a finite-dimensional one, and `α < 1`. This file proves that the inclusion
 `C^{1,α}(Ω, F) → C^{0,α}(Ω, F)` (`TauCeti.CkHolderSpaceOn.inclusionSuccL`) is a compact operator
-(`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionSuccL`).
+(`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionSuccL`). It also proves that on a totally
+bounded open set `Ω` the inclusion `C^{0,α}(Ω, F) → C^{0,β}(Ω, F)` of a smaller exponent `β < α`
+is compact (`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL`), by the Arzelà–Ascoli
+compactness of the Hölder inclusion of bounded functions
+(`TauCeti.HolderSpace.isCompactOperator_inclusionL_of_totallyBounded`).
 
 On a convex set an element `f` of `C^{1,α}(Ω)` is Lipschitz on `Ω` with constant `‖f‖`
 (`TauCeti.CkHolderSpaceOn.lipschitzOnWith_extend`), so the inclusion factors through the space
@@ -40,6 +44,8 @@ height of the bump from each other.
 
 * `TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionSuccL`: the inclusion
   `C^{1,α}(Ω, F) → C^{0,α}(Ω, F)` is compact.
+* `TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL`: on a totally bounded open set, the
+  inclusion `C^{0,α}(Ω, F) → C^{0,β}(Ω, F)` is compact for `β < α`.
 
 ## References
 
@@ -116,5 +122,23 @@ theorem isCompactOperator_inclusionSuccL [ProperSpace F] (hΩ : TotallyBounded (
   rw [h, ContinuousLinearMap.coe_comp]
   exact ((HolderSpace.isCompactOperator_inclusionL_of_totallyBounded hΩ' hα).comp_clm
     (toLipschitzL hconv)).clm_comp _
+
+/-- **Compactness of `C^{0,α}(Ω) → C^{0,β}(Ω)`.** On a totally bounded open set `Ω`, with values
+in a proper space, the inclusion `C^{0,α}(Ω, F) → C^{0,β}(Ω, F)` is a compact operator for every
+`β < α`. -/
+theorem isCompactOperator_inclusionL [ProperSpace F] (hΩ : TotallyBounded (Ω : Set E))
+    {β : ℝ≥0} (hβα : β < α) :
+    IsCompactOperator (inclusionL (k := 0) (Ω := Ω) (F := F) hβα.le) := by
+  have hΩ' : TotallyBounded (univ : Set Ω) := by
+    have h := totallyBounded_preimage (isUniformInducing_val (Ω : Set E)) hΩ
+    rwa [Subtype.coe_preimage_self] at h
+  -- The inclusion is the Hölder inclusion of bounded functions on `Ω`, read in `C^{0,·}(Ω)`.
+  have h : inclusionL (k := 0) (Ω := Ω) (F := F) hβα.le =
+      (zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L
+        HolderSpace.inclusionL (X := Ω) (Y := F) hβα.le ∘L
+          zeroEquivHolderSpace.toLinearIsometry.toContinuousLinearMap) :=
+    ContinuousLinearMap.ext fun f ↦ ext fun x ↦ by simp
+  rw [h, ContinuousLinearMap.coe_comp]
+  exact ((HolderSpace.isCompactOperator_inclusionL_of_totallyBounded hΩ' hβα).comp_clm _).clm_comp _
 
 end TauCeti.CkHolderSpaceOn

@@ -21,7 +21,7 @@ For a probability-preserving map, the measurable sets whose Boolean indicators h
 rate zero form the Pinsker σ-algebra. Restricting the ambient σ-algebra to the Pinsker σ-algebra
 and trimming the measure yields a factor of measure entropy zero. Every zero-entropy factor
 pulls back its measurable sets to the Pinsker σ-algebra, so the Pinsker factor is maximal among
-zero-entropy factors.
+zero-entropy factors; in particular a system of measure entropy zero is its own Pinsker factor.
 -/
 
 public section
@@ -169,6 +169,19 @@ theorem IsFactorMap.comap_le_pinsker_of_measureEntropy_eq_zero {Y : Type*}
     hπ.partitionEntropyRate_comp hT hS hu.measurable_boolIndicator]
   exact nonpos_iff_eq_zero.1 <|
     (partitionEntropyRate_le_measureEntropy_of_finite S hu.measurable_boolIndicator).trans_eq hz
+
+/-- A measurable quasi-measure-preserving system of measure entropy zero is its own Pinsker
+factor: its Pinsker σ-algebra is the whole σ-algebra. -/
+theorem pinsker_eq_of_measureEntropy_eq_zero (hT : QuasiMeasurePreserving T μ μ)
+    (hTm : Measurable T) (hz : measureEntropy μ T = 0) : pinsker T μ = mX := by
+  refine le_antisymm pinsker_le ?_
+  simpa only [MeasurableSpace.comap_id] using
+    (IsFactorMap.id T μ).comap_le_pinsker_of_measureEntropy_eq_zero hT hTm hz
+
+/-- The identity is its own Pinsker factor. -/
+@[simp]
+theorem pinsker_id : pinsker id μ = mX :=
+  pinsker_eq_of_measureEntropy_eq_zero (.id μ) measurable_id measureEntropy_id
 
 private theorem partitionEntropyRate_pi_bool_eq_zero [IsProbabilityMeasure μ]
     (hT : MeasurePreserving T μ μ) (n : ℕ) (b : Fin n → X → Bool)
