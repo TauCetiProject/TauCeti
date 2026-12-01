@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # Elementary bounds for the real logarithm
@@ -57,6 +59,12 @@ At the stretched-exponential scale `a = x · exp (x ^ ε)`, the logarithm `log (
 `log 2 + log x + x ^ ε`, and each term is at most `x ^ (1 + ε)` for `x ≥ 1` and `ε ≥ 0`, so
 `log (2 a) ≤ 3 x ^ (1 + ε)` (`Real.log_two_mul_mul_exp_rpow_le`).
 
+In base two, the concave function `t ↦ logb 2 (1 + t)` lies above its chord from `(0, 0)` to
+`(1, 1)` and is at least `1` for `t ≥ 1`, so `min 1 t ≤ logb 2 (1 + t)` for every `t ≥ 0`
+(`Real.min_one_le_logb_two_one_add`). Both sides agree at `t = 1`, so the bound fails for every
+base above `2`. It pays for the new edges when two fibres merge in the edge-isoperimetric
+inequality on the Boolean cube.
+
 ## Main results
 
 * `Real.one_lt_log_of_three_le`: `1 < log x` for `3 ≤ x`.
@@ -83,6 +91,7 @@ At the stretched-exponential scale `a = x · exp (x ^ ε)`, the logarithm `log (
   and `log r ≥ 1`.
 * `Real.log_two_mul_mul_exp_rpow_le`: `log (2 x exp (x ^ ε)) ≤ 3 x ^ (1 + ε)` for `x ≥ 1` and
   `ε ≥ 0`.
+* `Real.min_one_le_logb_two_one_add`: `min 1 t ≤ logb 2 (1 + t)` for `t ≥ 0`.
 -/
 
 public section
@@ -244,6 +253,21 @@ theorem log_two_mul_mul_exp_rpow_le {ε x : ℝ} (hε : 0 ≤ ε) (hx : 1 ≤ x)
     le_mul_of_one_le_right (zero_le_one.trans hx) hy,
     le_mul_of_one_le_left (zero_le_one.trans hy) hx,
     one_le_mul_of_one_le_of_one_le hx hy]
+
+/-- The chord bound `min 1 t ≤ logb 2 (1 + t)` for `0 ≤ t`: on `[0, 1]` the concave function
+`t ↦ logb 2 (1 + t)` lies above its chord from `(0, 0)` to `(1, 1)`, and it is at least `1` for
+`t ≥ 1`. -/
+theorem min_one_le_logb_two_one_add {t : ℝ} (ht : 0 ≤ t) : min 1 t ≤ logb 2 (1 + t) := by
+  rcases le_total t 1 with h | h
+  · rw [min_eq_right h, logb, le_div_iff₀ (log_pos one_lt_two)]
+    have := strictConcaveOn_log_Ioi.concaveOn.2 (Set.mem_Ioi.2 one_pos) (Set.mem_Ioi.2 two_pos)
+      (sub_nonneg.2 h) ht (sub_add_cancel 1 t)
+    simp only [log_one, smul_eq_mul, mul_zero, zero_add, mul_one] at this
+    convert this using 2
+    ring
+  · rw [min_eq_left h]
+    exact (logb_self_eq_one one_lt_two).symm.le.trans
+      (logb_le_logb_of_le one_lt_two two_pos (by linarith))
 
 end Real
 
