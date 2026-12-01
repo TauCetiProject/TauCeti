@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Linfty.Basic
 import Mathlib.MeasureTheory.Measure.Count
 
 /-!
@@ -13,9 +13,8 @@ import Mathlib.MeasureTheory.Measure.Count
 
 For counting measure on `ℕ` and the full σ-algebra, the conditional expectation on `L∞` of the
 constant `1` is `1`, while Mathlib's conditional expectation `μ[1 | m]`, defined only for
-integrable functions, is `0`. This is the first Check of SchattenClassesAndSchurMultipliers §2.5:
-for the symbol `1` on `ℕ × ℕ` it is the difference between the identity multiplier and the zero
-multiplier.
+integrable functions, is `0`. For the symbol `1` on `ℕ × ℕ`, this is the difference between the
+identity Schur multiplier and the zero multiplier.
 -/
 
 public section
@@ -24,8 +23,10 @@ open MeasureTheory
 
 namespace TauCeti.Examples
 
-/-- Counting measure on `ℕ` is σ-finite on the full σ-algebra. -/
-instance instSigmaFiniteTrimCountNat : SigmaFinite ((Measure.count : Measure ℕ).trim le_rfl) := by
+/-- Counting measure on `ℕ` is σ-finite on the full σ-algebra; a local instance for the example
+below. -/
+local instance instSigmaFiniteTrimCountNat :
+    SigmaFinite ((Measure.count : Measure ℕ).trim le_rfl) := by
   rw [trim_eq_self]
   infer_instance
 
