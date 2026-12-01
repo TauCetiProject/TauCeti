@@ -185,7 +185,7 @@ theorem eventually_pairIntersectionOrientation_eq_iff_mvfderiv_comp_flow_neg_of_
   -- have its sign.
   filter_upwards [eventually_pairIntersectionOrientation_eq_iff_of_sourceBroken hφp hφa hφr h₀ h
     hf₀ hpa har hy₀ hz₀ op oa or b₀ hw hwl hT hy hv,
-    eventually_pos_mul_apply_iff_of_tendsto_smul (fun _ ↦ Real.exp_pos _)
+    eventually_pos_mul_apply_iff_of_tendsto_smul (.of_forall fun _ ↦ Real.exp_pos _)
       (hX₀.tendsto_exp_smul_mvfderiv_comp_flow_neg_comp_unstableFrame hφp hf₀
         (hf₀.contMDiff.contMDiffAt.of_le (by simp)) hy₀.1 (hwl.mono fun _ hn ↦ hn.1) hy)
       (tendsto_pi_nhds.1 hv 0) hL₀ _] with n hn hsn hC b hb
@@ -278,7 +278,7 @@ theorem eventually_pairIntersectionOrientation_eq_iff_mvfderiv_comp_flow_of_targ
   -- frames near `b`, so they eventually have its sign.
   filter_upwards [eventually_pairIntersectionOrientation_eq_iff_of_targetBroken hφp hφb hφr h₁ h
     hf₀ hf₁ hpb hbr hy₀ hz₀ op ob or e₀ hw hwl hT hz hv,
-    eventually_pos_mul_apply_iff_of_tendsto_smul (fun _ ↦ Real.exp_pos _)
+    eventually_pos_mul_apply_iff_of_tendsto_smul (.of_forall fun _ ↦ Real.exp_pos _)
       (tendsto_exp_smul_mvfderiv_comp_flow_comp_unstableFrame_of_targetBroken hφp hφb hf₀ hf₁ hy₀
         hz₀.1 (hf₁.contMDiff.contMDiffAt.of_le (by simp)) hw (hwl.mono fun _ hn ↦ hn.1) hT hz)
       (tendsto_pi_nhds.1 hv 0) (by simpa only [ContinuousLinearMap.comp_apply] using hL₀) _]
