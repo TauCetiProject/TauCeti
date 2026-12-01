@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+import TauCeti.Algebra.Order.Hom.Finsupp
 
 /-!
 # Bounded integral linear combinations
@@ -95,37 +96,6 @@ theorem isBoundedCombination_iff {S : Subring R} {ν : ι → RingSeminorm R} {v
       ∃ r : α →₀ R, HasBoundedCoeffs S ν A d B r ∧ z = Finsupp.linearCombination R v r :=
   Iff.rfl
 
-/-- The `μ`-sum of the coefficients of a `Finsupp` is subadditive for any zero-preserving
-subadditive function `μ : R → ℝ`. -/
-theorem _root_.Finsupp.sum_seminorm_add_le {α R F : Type*} [AddCommMonoid R] [FunLike F R ℝ]
-    [ZeroHomClass F R ℝ] [SubadditiveHomClass F R ℝ] (μ : F) (f g : α →₀ R) :
-    (f + g).sum (fun _ c ↦ μ c) ≤ f.sum (fun _ c ↦ μ c) + g.sum (fun _ c ↦ μ c) := by
-  classical
-  rw [Finsupp.sum_of_support_subset (f + g) Finsupp.support_add _ fun _ _ ↦ map_zero μ,
-    Finsupp.sum_of_support_subset f Finset.subset_union_left _ fun _ _ ↦ map_zero μ,
-    Finsupp.sum_of_support_subset g Finset.subset_union_right _ fun _ _ ↦ map_zero μ,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun x _ ↦ ?_
-  rw [Finsupp.add_apply]
-  exact map_add_le_add μ (f x) (g x)
-
-/-- The `μ`-sum of the coefficients of a finite sum of `Finsupp`s is at most the sum of their
-`μ`-sums. -/
-theorem _root_.Finsupp.sum_seminorm_finset_sum_le {α β R F : Type*} [AddCommMonoid R]
-    [FunLike F R ℝ] [ZeroHomClass F R ℝ] [SubadditiveHomClass F R ℝ] (μ : F) (s : Finset β)
-    (f : β → α →₀ R) :
-    (∑ j ∈ s, f j).sum (fun _ c ↦ μ c) ≤ ∑ j ∈ s, (f j).sum (fun _ c ↦ μ c) :=
-  Finset.le_sum_of_subadditive (fun g : α →₀ R ↦ g.sum fun _ c ↦ μ c) (by simp)
-    (Finsupp.sum_seminorm_add_le μ) s f
-
-/-- Scaling the coefficients of a `Finsupp` by `c` scales their `μ`-sum by at most `μ c`. -/
-theorem _root_.Finsupp.sum_seminorm_smul_le {α R F : Type*} [Semiring R] [FunLike F R ℝ]
-    [ZeroHomClass F R ℝ] [SubmultiplicativeHomClass F R ℝ] (μ : F) (c : R) (f : α →₀ R) :
-    (c • f).sum (fun _ a ↦ μ a) ≤ μ c * f.sum (fun _ a ↦ μ a) := by
-  rw [Finsupp.sum_smul_index' fun _ ↦ map_zero μ]
-  simp only [Finsupp.sum, smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_le_sum fun x _ ↦ map_mul_le_mul μ c (f x)
-
 namespace HasBoundedCoeffs
 
 variable {S : Subring R} {ν : ι → RingSeminorm R} {A : Set α} {d : R} {B B' : ℝ} {r r' : α →₀ R}
@@ -149,7 +119,7 @@ theorem add (hr : HasBoundedCoeffs S ν A d B r) (hr' : HasBoundedCoeffs S ν A 
     rw [Finsupp.add_apply, mul_add]
     exact S.add_mem (hr.mul_mem x) (hr'.mul_mem x)
   sum_le i :=
-    (Finsupp.sum_seminorm_add_le (ν i) r r').trans (add_le_add (hr.sum_le i) (hr'.sum_le i))
+    (Finsupp.sum_map_add_le (ν i) r r').trans (add_le_add (hr.sum_le i) (hr'.sum_le i))
 
 /-- A finite sum of bounded coefficient families has bound equal to the sum of their bounds. -/
 theorem sum {β : Type*} {s : Finset β} {f : β → α →₀ R} {C : β → ℝ}
@@ -279,7 +249,7 @@ theorem denominator_smul (hz : IsBoundedCombination S ν v A d B z) {C : ℝ}
   obtain ⟨r, hr, rfl⟩ := hz
   refine ⟨d • r, ⟨fun x hx ↦ hr.support_subset (Finsupp.support_smul hx),
     fun x ↦ by simpa using hr.mul_mem x, fun i ↦ ?_⟩, ?_⟩
-  · exact (Finsupp.sum_seminorm_smul_le (ν i) d r).trans <| mul_le_mul (hC i) (hr.sum_le i)
+  · exact (Finsupp.sum_map_smul_le (ν i) d r).trans <| mul_le_mul (hC i) (hr.sum_le i)
       (Finsupp.sum_nonneg' fun _ ↦ apply_nonneg _ _) ((apply_nonneg (ν i) d).trans (hC i))
   · exact (map_smul (Finsupp.linearCombination R v) d r).symm
 
@@ -347,8 +317,8 @@ theorem subst {v' : α' → Z} {A' : Set α'} {d' k : R} {B' C : ℝ}
     exact sum_mem fun x hx ↦ S.mul_mem hk (S.mul_mem (hc.mul_mem x) ((hr x hx).mul_mem y))
   · calc t.sum (fun _ a ↦ ν i a)
         ≤ ∑ x ∈ c.support, ν i (c x) * (r x).sum (fun _ a ↦ ν i a) :=
-            (Finsupp.sum_seminorm_finset_sum_le (ν i) _ _).trans
-              (Finset.sum_le_sum fun x _ ↦ Finsupp.sum_seminorm_smul_le (ν i) (c x) (r x))
+            (Finsupp.sum_map_finsetSum_le (ν i) _ _).trans
+              (Finset.sum_le_sum fun x _ ↦ Finsupp.sum_map_smul_le (ν i) (c x) (r x))
       _ ≤ ∑ x ∈ c.support, ν i (c x) * max B' 0 :=
             Finset.sum_le_sum fun x hx ↦ mul_le_mul_of_nonneg_left
               (((hr x hx).sum_le i).trans (le_max_left _ _)) (apply_nonneg _ _)
