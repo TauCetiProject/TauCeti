@@ -46,6 +46,8 @@ chains, are read as statements about the cubical homology of the space `F'`.
 
 * `TauCeti.cubicalChainModuleCohomologyEquiv_homologyπ`: it sends the class of a cubical cycle to
   the class of the same chain.
+* `TauCeti.op_cubicalChainPoint_smul_cubicalChainModuleCohomologyEquiv`: under it, the point chain
+  of `g` acts as the map induced on homology by the action of `g`.
 * `TauCeti.cubicalChainModule_cohomologyGrading_eq_bot_of_isZero`: the cohomology vanishes in
   degree `-n` when `H_n^□(Y; R)` does.
 * `TauCeti.cubicalChainModule_cohomologyGrading_eq_bot_of_pos`: the cohomology vanishes in positive
@@ -248,6 +250,41 @@ theorem cubicalChainModuleCohomologyEquiv_homologyπ {n : ℕ}
   rw [shiftedModuleComplexHomologyEquiv_homologyπ]
   exact congrArg Submodule.Quotient.mk
     (Subtype.ext (coe_shiftedModuleComplexXEquiv_shiftedXEquiv Y G R n _))
+
+variable {Y G R} in
+/-- **A point acts on homology by its action map**: under the identification
+`TauCeti.cubicalChainModuleCohomologyEquiv`, the class of the point chain `[g]` acts on the
+cohomology of the DG module of cubical chains as the map induced on `H_n^□(Y; R)` by any map `f`
+with `f y = y · g`, such as the action of `g`. -/
+theorem op_cubicalChainPoint_smul_cubicalChainModuleCohomologyEquiv (g : G) (f : C(Y, Y))
+    (hf : ∀ y, f y = MulOpposite.op g • y) {n : ℕ}
+    (x : ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).homology n) :
+    MulOpposite.op (⟨cubicalChainPoint G R g, (cubicalChain_isDGAlgebra G R).mem_cycles.mpr
+        (cubicalChainDifferential_cubicalChainPoint g)⟩ : (cubicalChain_isDGAlgebra G R).cycles) •
+        (cubicalChainModuleCohomologyEquiv Y G R n x :
+          (cubicalChainModule_isDGRightModule Y G R).Cohomology) =
+      cubicalChainModuleCohomologyEquiv Y G R n
+        (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom f))
+          n x) := by
+  have key (c : NormalizedCubicalChain Y R n) :
+      MulOpposite.op (cubicalChainPoint G R g) • cubicalChainModuleLof Y G R n c =
+        cubicalChainModuleLof Y G R n (NormalizedCubicalChain.map R f n c) := by
+    rw [cubicalChainPoint_def, op_lof_smul_cubicalChainModuleLof,
+      NormalizedCubicalChain.act_ofCube_point_right _ g f hf]
+    -- The left side is the inclusion in degree `n + 0`, which is `n` by definition (`Nat.add_zero`
+    -- is `rfl`), as in the statement of `act_ofCube_point_right` itself.
+    rfl
+  obtain ⟨z, rfl⟩ :=
+    ((normalizedCubicalChainComplex R).obj (TopCat.of Y)).moduleCat_homologyπ_surjective n x
+  rw [HomologicalComplex.moduleCat_homologyMap_homologyπ,
+    cubicalChainModuleCohomologyEquiv_homologyπ, cubicalChainModuleCohomologyEquiv_homologyπ,
+    ← Submodule.Quotient.mk_smul]
+  congr 1
+  refine Subtype.ext ?_
+  -- The cycles of the chain algebra act on the cycles of the module through their chains.
+  simp only [Submodule.coe_smul_of_tower, IsDGAlgebra.cycles_op_smul_def,
+    HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
+  exact key _
 
 /-- The cohomology of the DG module of cubical chains vanishes in degree `-n` when the cubical
 homology `H_n^□(Y; R)` vanishes. -/

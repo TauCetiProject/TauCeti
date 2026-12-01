@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Slope
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Frozen
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Frozen.Basic
 public import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!

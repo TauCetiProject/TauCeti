@@ -479,6 +479,15 @@ theorem IsHermitian.rank_eq_card_non_zero_eigenvalues₀ (hA : A.IsHermitian) :
       (fun _ ↦ by rw [hA.eigenvalues₀_equivOfCardEq_symm]))
 
 open Finset in
+/-- Counting the eigenvalues of a Hermitian matrix with a given property, indexed by `ι`, is
+counting the sorted eigenvalues with that property. -/
+theorem IsHermitian.card_eigenvalues_eq_card_eigenvalues₀ (hA : A.IsHermitian) (p : ℝ → Prop)
+    [DecidablePred p] :
+    Fintype.card {i // p (hA.eigenvalues i)} = #{i | p (hA.eigenvalues₀ i)} := by
+  rw [Fintype.card_subtype, card_filter, card_filter]
+  exact hA.sum_comp_eigenvalues (M := ℕ) fun t ↦ if p t then 1 else 0
+
+open Finset in
 /-- For a Hermitian matrix, the multiplicity of the eigenvalue `0` plus the rank is the size of
 the matrix. -/
 theorem IsHermitian.card_eigenvalues₀_eq_zero_add_rank (hA : A.IsHermitian) :

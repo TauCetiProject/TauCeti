@@ -15,6 +15,7 @@ import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.Algebra.Homology.SquareZero.Quotient
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.LinearAlgebra.Finsupp.BaseChange
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
@@ -563,37 +564,19 @@ private noncomputable def extendedDifferential :
       MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains)]
       H.Generator →₀
         MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains) :=
-  Finsupp.linearCombination _ fun x => Finsupp.mapRange (H.sumCircleTimesSphereRingHom r₀)
-    (map_zero _) (H.twistedHatDifferential r χ (Finsupp.single x 1))
+  (H.twistedHatDifferential r χ).finsuppBaseChange (H.sumCircleTimesSphereRingHom r₀)
 
 private theorem extendedDifferential_single (x : H.Generator)
     (a : MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains)) :
     H.extendedDifferential r₀ (χ := χ) r (Finsupp.single x a) =
       a • Finsupp.mapRange (H.sumCircleTimesSphereRingHom r₀) (map_zero _)
-        (H.twistedHatDifferential r χ (Finsupp.single x 1)) := by
-  simp [extendedDifferential]
-
-/-- Extending the coefficients is a chain map. -/
-private theorem extendedDifferential_mapRange
-    (c : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
-    H.extendedDifferential r₀ (χ := χ) r
-        (Finsupp.mapRange (H.sumCircleTimesSphereRingHom r₀) (map_zero _) c) =
-      Finsupp.mapRange (H.sumCircleTimesSphereRingHom r₀) (map_zero _)
-        (H.twistedHatDifferential r χ c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c c' hc hc' => simp only [Finsupp.mapRange_add (map_add _), map_add, hc, hc']
-  | single x a =>
-    ext y
-    simp [extendedDifferential_single, mul_comm]
+        (H.twistedHatDifferential r χ (Finsupp.single x 1)) :=
+  LinearMap.finsuppBaseChange_single _ _ x a
 
 private theorem extendedDifferential_comp_self
     (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0) :
     H.extendedDifferential r₀ (χ := χ) r ∘ₗ H.extendedDifferential r₀ (χ := χ) r = 0 :=
-  Finsupp.lhom_ext fun x a => by
-    rw [LinearMap.comp_apply, extendedDifferential_single, map_smul, extendedDifferential_mapRange,
-      ← LinearMap.comp_apply, hd]
-    simp
+  LinearMap.finsuppBaseChange_comp_self_eq_zero _ hd
 
 variable {r₀} (hr₀ : r₀ ∈ Set.range H.basepoint) (hN : H.IsNice χ) (hW : H.WeaklyAdmissible)
 
