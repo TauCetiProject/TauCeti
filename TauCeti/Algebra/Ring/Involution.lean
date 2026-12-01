@@ -33,13 +33,13 @@ public section
 
 namespace TauCeti
 
-/-- If a ring endomorphism `τ : R →+* R` moves some element `d`, then for any `x : R` there exists
+/-- If a map `τ : R → R` fixes `1` and moves some element `d`, then for any `x : R` there exists
 `z : R` with `z + x * τ z ≠ 0`. -/
-theorem exists_add_mul_apply_ne_zero {R : Type*} [Ring R] {τ : R →+* R} {d : R} (hd : τ d ≠ d)
-    (x : R) : ∃ z : R, z + x * τ z ≠ 0 := by
+theorem exists_add_mul_apply_ne_zero {R : Type*} [Ring R] {τ : R → R} (hτ1 : τ 1 = 1) {d : R}
+    (hd : τ d ≠ d) (x : R) : ∃ z : R, z + x * τ z ≠ 0 := by
   by_cases hx₁ : x = -1
   · exact ⟨d, by simpa [hx₁, sub_eq_add_neg] using sub_ne_zero.mpr hd.symm⟩
-  · exact ⟨1, fun h ↦ hx₁ (eq_neg_of_add_eq_zero_right (by simpa using h))⟩
+  · exact ⟨1, fun h ↦ hx₁ (eq_neg_of_add_eq_zero_right (by simpa [hτ1] using h))⟩
 
 variable {R : Type*} [CommRing R]
 
@@ -50,7 +50,7 @@ nonzero `y`; over a field this says `x = y / τ y`. One can take `y = 1 + x`, or
 theorem exists_ne_zero_mul_apply_eq_of_apply_mul_self_eq_one {τ : R →+* R}
     (hτ : ∀ z, τ (τ z) = z) {d : R} (hd : τ d ≠ d) {x : R} (hx : τ x * x = 1) :
     ∃ y ≠ 0, x * τ y = y := by
-  obtain ⟨z, hz⟩ := exists_add_mul_apply_ne_zero hd x
+  obtain ⟨z, hz⟩ := exists_add_mul_apply_ne_zero (map_one τ) hd x
   refine ⟨z + x * τ z, hz, ?_⟩
   rw [map_add, map_mul, hτ]
   linear_combination z * hx

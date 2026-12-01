@@ -215,25 +215,25 @@ theorem infinite_selfAdjoint {R : Type*} [CommRing R] [NoZeroDivisors R] [StarRi
     exact Infinite.of_injective (fun x : R ↦ (⟨x, h x⟩ : selfAdjoint R))
       fun _ _ hxy ↦ congrArg Subtype.val hxy
 
-/-- In a star module `A` over a star field `L` with nontrivial involution, any `w : A` satisfying
-`w = x • star w` for some `x : L` becomes self-adjoint after scaling by a unit `y : Lˣ`.
+/-- In a star module `A` over a star division ring `L` with nontrivial involution, any `w : A`
+satisfying `w = x • star w` for some `x : L` becomes self-adjoint after scaling by a unit `y : Lˣ`.
 
 Adapted from `New.exists_isSelfAdjoint_principalIdele_mul` in
 `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from
-finite adeles of a CM field to an arbitrary star module over a star field. -/
-theorem exists_isSelfAdjoint_unit_smul {L A : Type*} [Field L] [StarRing L]
+finite adeles of a CM field to an arbitrary star module over a star division ring. -/
+theorem exists_isSelfAdjoint_unit_smul {L A : Type*} [DivisionRing L] [StarRing L]
     [AddCommMonoid A] [StarAddMonoid A] [Module L A] [StarModule L A]
     (hstar : ∃ z : L, star z ≠ z) {x : L} {w : A} (hw : w = x • star w) :
     ∃ y : Lˣ, IsSelfAdjoint ((y : L) • w) := by
   have h_star : star x • w = star w := by
     simpa only [star_smul, star_star] using (congrArg star hw).symm
   obtain ⟨d, hd⟩ := hstar
-  obtain ⟨z, hz⟩ := exists_add_mul_apply_ne_zero (τ := starRingEnd L) hd x
+  obtain ⟨z, hz⟩ := exists_add_mul_apply_ne_zero (star_one L) hd x
   refine ⟨Units.mk0 (star (z + x * star z)) (star_ne_zero.mpr hz), ?_⟩
   have h_scalar : (Units.mk0 (star (z + x * star z)) (star_ne_zero.mpr hz) : L) =
       star z + z * star x := by
-    simp [mul_comm]
+    simp only [Units.val_mk0, star_add, star_mul, star_star]
   rw [h_scalar, add_smul, mul_smul, h_star]
   simpa only [star_smul, star_star] using IsSelfAdjoint.add_star_self (star z • w)
 
