@@ -204,7 +204,7 @@ theorem integrableOn_dotProduct_of_stressDivergence_add_eq_zero {a b : Fin (n + 
 
 /-- **Box work identity.** Integrating the momentum equation against any `C¹` comparison field
 gives the boundary work plus body-force work as the strain-pressure work. -/
-theorem boxBoundaryWork_add_integral_force {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ : ℝ)
+theorem boxBoundaryWork_add_setIntegral_dotProduct {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ : ℝ)
     {u v f : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
     {p : (Fin (n + 1) → ℝ) → ℝ}
     (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 2 u x)
@@ -242,7 +242,7 @@ theorem boxBoundaryWork_add_integral_force {a b : Fin (n + 1) → ℝ} (hab : a 
   linarith
 
 /-- The box work identity with zero body force against an arbitrary `C¹` comparison field. -/
-theorem boxBoundaryWork_eq_integral_of_stressDivergence_eq_zero {a b : Fin (n + 1) → ℝ}
+theorem boxBoundaryWork_eq_setIntegral_of_stressDivergence_eq_zero {a b : Fin (n + 1) → ℝ}
     (hab : a ≤ b) (μ : ℝ)
     {u v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
     {p : (Fin (n + 1) → ℝ) → ℝ}
@@ -255,7 +255,7 @@ theorem boxBoundaryWork_eq_integral_of_stressDivergence_eq_zero {a b : Fin (n + 
       ((coefficientSymmetricPart (velocityGradient u x))ᵀ *
         coefficientSymmetricPart (velocityGradient v x)).trace -
       p x * (velocityGradient v x).trace := by
-  simpa using boxBoundaryWork_add_integral_force hab μ hu hp hv
+  simpa using boxBoundaryWork_add_setIntegral_dotProduct hab μ hu hp hv
     (f := 0) (fun x hx ↦ by simpa using hm x hx)
 
 /-- **Lorentz reciprocity on a box.** The total traction and body-force work of two
@@ -271,10 +271,10 @@ theorem boxBoundaryWork_reciprocity {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) 
     (hvg : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)), IsStokesSolutionAt μ v q g x) :
     boxBoundaryWork a b μ u p v + (∫ x in Icc a b, v x ⬝ᵥ f x) =
       boxBoundaryWork a b μ v q u + (∫ x in Icc a b, u x ⬝ᵥ g x) := by
-  rw [boxBoundaryWork_add_integral_force hab μ hu hp
+  rw [boxBoundaryWork_add_setIntegral_dotProduct hab μ hu hp
       (fun x hx ↦ (hv x hx).of_le (by norm_num))
       (fun x hx ↦ (huf x hx).stressDivergence_add_eq_zero),
-    boxBoundaryWork_add_integral_force hab μ hv hq
+    boxBoundaryWork_add_setIntegral_dotProduct hab μ hv hq
       (fun x hx ↦ (hu x hx).of_le (by norm_num))
       (fun x hx ↦ (hvg x hx).stressDivergence_add_eq_zero)]
   apply integral_congr_ae
@@ -314,7 +314,7 @@ theorem boxBoundaryWork_fin_one (a b : Fin 1 → ℝ) (μ : ℝ)
 
 /-- Boundary work is additive in the comparison field whenever its two work fluxes are
 continuous on the closed box. -/
-theorem boxBoundaryWork_add_comparison {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ : ℝ)
+theorem boxBoundaryWork_add_right {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ : ℝ)
     (u : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ)
     (p : (Fin (n + 1) → ℝ) → ℝ)
     {v w : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
@@ -328,7 +328,7 @@ theorem boxBoundaryWork_add_comparison {a b : Fin (n + 1) → ℝ} (hab : a ≤ 
     (fun i ↦ (continuous_apply i).comp_continuousOn hw)
 
 /-- Scaling the comparison field scales boundary work. -/
-theorem boxBoundaryWork_smul_comparison (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
+theorem boxBoundaryWork_smul_right (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
     (u : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ)
     (p : (Fin (n + 1) → ℝ) → ℝ)
     (v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ) :
@@ -338,7 +338,7 @@ theorem boxBoundaryWork_smul_comparison (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
 
 /-- Boundary work is additive in the velocity-pressure pair when its work fluxes are
 continuous and both velocities are differentiable on the closed box. -/
-theorem boxBoundaryWork_add_pair {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ : ℝ)
+theorem boxBoundaryWork_add_left {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ : ℝ)
     {u w : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
     (p q : (Fin (n + 1) → ℝ) → ℝ)
     (v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ)
@@ -360,7 +360,7 @@ theorem boxBoundaryWork_add_pair {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ
       (fun i ↦ (continuous_apply i).comp_continuousOn hwv)
 
 /-- Scaling a velocity-pressure pair scales boundary work. -/
-theorem boxBoundaryWork_smul_pair (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
+theorem boxBoundaryWork_smul_left (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
     (u : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ)
     (p : (Fin (n + 1) → ℝ) → ℝ)
     (v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ) :
@@ -370,17 +370,17 @@ theorem boxBoundaryWork_smul_pair (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
 
 /-- Boundary work against the zero comparison field vanishes. -/
 @[simp]
-theorem boxBoundaryWork_zero_comparison (a b : Fin (n + 1) → ℝ) (μ : ℝ)
+theorem boxBoundaryWork_zero_right (a b : Fin (n + 1) → ℝ) (μ : ℝ)
     (u : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ) (p : (Fin (n + 1) → ℝ) → ℝ) :
     boxBoundaryWork a b μ u p 0 = 0 := by
   simp [boxBoundaryWork_eq_boxBoundarySum]
 
 /-- The zero velocity-pressure pair does zero boundary work. -/
 @[simp]
-theorem boxBoundaryWork_zero_pair (a b : Fin (n + 1) → ℝ) (μ : ℝ)
+theorem boxBoundaryWork_zero_left (a b : Fin (n + 1) → ℝ) (μ : ℝ)
     (v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ) :
     boxBoundaryWork a b μ 0 0 v = 0 := by
-  simpa using boxBoundaryWork_smul_pair a b μ 0 0 0 v
+  simpa using boxBoundaryWork_smul_left a b μ 0 0 0 v
 
 /-- Constant pressure changes contribute only the constant times total comparison flux. -/
 theorem boxBoundaryWork_add_pressure {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ c : ℝ)
