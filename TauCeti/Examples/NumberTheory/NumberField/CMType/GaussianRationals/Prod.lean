@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Examples.NumberTheory.NumberField.CMType.GaussianRationals.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Prod
-public import TauCeti.RingTheory.Unramified.Prod
+public import TauCeti.RingTheory.Etale.Field
+public import TauCeti.RingTheory.Etale.Idempotent
 
 /-!
 # The reflex norm of a CM type on `ℚ(i) × ℚ(i)`
@@ -36,9 +37,9 @@ namespace TauCeti.GaussianRationalsCMType.Square
 /-- The CM algebra `ℚ(i) × ℚ(i)`. -/
 abbrev E : Type := K × K
 
--- A number field is formally unramified over `ℚ`, so `ℚ(i) × ℚ(i)` is too
--- (`Algebra.FormallyUnramified.prod`) and its reflex norms are defined.
-attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
+-- A number field is étale over `ℚ`, so `ℚ(i) × ℚ(i)` is too (`TauCeti.Algebra.Etale.prod`); hence
+-- it is formally unramified over `ℚ` and its reflex norms are defined.
+attribute [local instance] Algebra.Etale.of_isSeparable
 
 /-- The CM type `Ψ = {φ ∘ fst, ιφ ∘ snd}` on `ℚ(i) × ℚ(i)`: `Φ = {i ↦ I}` on the first factor and
 `ιΦ = {i ↦ -I}` on the second. -/
