@@ -18,8 +18,8 @@ bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)` induces the multili
 `TauCeti.TensorChain.liftₗ b j : M 0 →ₗ[R] (⨂[R] i : Fin j, S i) →ₗ[R] M j` (unbundled as
 `TauCeti.TensorChain.lift b x j`).
 
-`TauCeti.TensorChain.liftInPairs` composes two adjacent steps `b (2 * i)` and `b (2 * i + 1)` into
-a single bilinear step on `S (2 * i) ⊗[R] S (2 * i + 1)`. Meanwhile,
+`TauCeti.MultilinearMap.liftInPairs` composes two adjacent steps `b (2 * i)` and `b (2 * i + 1)`
+into a single bilinear step on `S (2 * i) ⊗[R] S (2 * i + 1)`. Meanwhile,
 `TauCeti.PiTensorProduct.ofPairsMap` (and `TauCeti.PiTensorProduct.ofPairs`) flattens adjacent-pair
 tensor data from `⨂[R] i : Fin p, (S (2 * i) ⊗[R] S (2 * i + 1))` into `⨂[R] k : Fin (2 * p), S k`.
 The bridge theorems `TauCeti.TensorChain.lift_comp_ofPairsMap` and
@@ -36,9 +36,8 @@ specializes this to the ordinary composite of the evaluated double steps `liftIn
   `x : M 0`), with `lift_tprod`, `lift_tprod_nat`, `lift_zero_apply`, `lift_finSnoc`,
   `lift_finSnoc_id`, `lift_comp_map`, `map_eq_lift_finSnoc`, and stagewise equivariance
   `lift_intertwine`.
-* `TauCeti.TensorChain.liftInPairs`, `TauCeti.TensorChain.liftInPairs_tmul`,
-  `TauCeti.TensorChain.liftInPairs_comp_map`: composing adjacent steps `b (2 * i)` and
-  `b (2 * i + 1)` into a double step on `S (2 * i) ⊗[R] S (2 * i + 1)`.
+* `TauCeti.TensorChain.lift_finSnocPair`: applying `lift b x` to `finSnocPair` matches
+  `TauCeti.MultilinearMap.liftInPairs`.
 * `TauCeti.TensorChain.lift_comp_ofPairsMap`, `TauCeti.TensorChain.lift_ofPairsMap_apply`:
   evaluating `lift b x (2 * p)` after flattening an arbitrary grouped tensor agrees with lifting
   the double steps `liftInPairs b`.
@@ -198,56 +197,30 @@ theorem lift_intertwine (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
 
 /-! ### Pair-step composition and bridge to pair flattening -/
 
-/-- Composing two adjacent steps `b (2 * i)` and `b (2 * i + 1)` into a single linear map from
-`S (2 * i) ⊗[R] S (2 * i + 1)` to `M (2 * i) →ₗ[R] M (2 * (i + 1))` sending `s ⊗ₜ s'` to
-`b (2 * i + 1) s' ∘ₗ b (2 * i) s`. -/
-def liftInPairs (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (i : ℕ) :
-    S (2 * i) ⊗[R] S (2 * i + 1) →ₗ[R] M (2 * i) →ₗ[R] M (2 * (i + 1)) :=
-  -- `2 * (i + 1)` is definitionally `(2 * i + 1) + 1`.
-  TensorProduct.lift
-    ((LinearMap.llcomp R (M (2 * i)) (M (2 * i + 1)) (M (2 * i + 1 + 1))).compl₁₂
-      (b (2 * i + 1)) (b (2 * i))).flip
-
-/-- The double step with pure datum `s ⊗ₜ s'` is the composite `b (2 * i + 1) s' ∘ₗ b (2 * i) s`. -/
-@[simp]
-theorem liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (i : ℕ)
-    (s : S (2 * i)) (s' : S (2 * i + 1)) :
-    liftInPairs b i (s ⊗ₜ[R] s') =
-      -- `2 * (i + 1)` is definitionally `(2 * i + 1) + 1`.
-      b (2 * i + 1) s' ∘ₗ b (2 * i) s := by
-  ext y
-  simp [liftInPairs]
-
-/-- Precomposing `liftInPairs b i` with `TensorProduct.map (t (2 * i)) (t (2 * i + 1))` replaces
-each bilinear step `b j` by `b j ∘ₗ t j`. -/
-theorem liftInPairs_comp_map (b : ∀ j : ℕ, S' j →ₗ[R] M j →ₗ[R] M (j + 1))
-    (t : ∀ j : ℕ, S j →ₗ[R] S' j) (i : ℕ) :
-    liftInPairs b i ∘ₗ TensorProduct.map (t (2 * i)) (t (2 * i + 1)) =
-      liftInPairs (fun j ↦ b j ∘ₗ t j) i :=
-  TensorProduct.ext' fun _ _ ↦ LinearMap.ext fun _ ↦ by simp
-
 /-- Applying `lift b x` to a double append `finSnocPair R S p τ r` equals applying the double step
-`liftInPairs b p τ` to `lift b x (2 * p) r`. -/
+`TauCeti.MultilinearMap.liftInPairs b p τ` to `lift b x (2 * p) r`. -/
 @[simp]
 theorem lift_finSnocPair (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (p : ℕ)
     (τ : S (2 * p) ⊗[R] S (2 * p + 1)) (r : ⨂[R] k : Fin (2 * p), S k) :
     lift b x (2 * (p + 1)) (TauCeti.PiTensorProduct.finSnocPair R S p τ r) =
-      liftInPairs b p τ (lift b x (2 * p) r) := by
+      TauCeti.MultilinearMap.liftInPairs b p τ (lift b x (2 * p) r) := by
   induction τ with
   | tmul s s' =>
     -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
-    simp only [TauCeti.PiTensorProduct.finSnocPair_tmul, liftInPairs_tmul, LinearMap.comp_apply]
+    simp only [TauCeti.PiTensorProduct.finSnocPair_tmul, TauCeti.MultilinearMap.liftInPairs_tmul,
+      LinearMap.comp_apply]
     exact (lift_finSnoc b x (2 * p + 1) s'
         (PiTensorProduct.finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s r)).trans
       (congrArg (b (2 * p + 1) s') (lift_finSnoc b x (2 * p) s r))
   | add τ₁ τ₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
 
 /-- Evaluating `lift b x (2 * p)` after flattening along `ofPairsMap R S p` equals lifting the
-double steps `liftInPairs b` directly on `⨂[R] i : Fin p, (S (2 * i) ⊗[R] S (2 * i + 1))`. -/
+double steps `TauCeti.MultilinearMap.liftInPairs b` directly on
+`⨂[R] i : Fin p, (S (2 * i) ⊗[R] S (2 * i + 1))`. -/
 theorem lift_comp_ofPairsMap (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (p : ℕ) :
     lift b x (2 * p) ∘ₗ TauCeti.PiTensorProduct.ofPairsMap R S p =
       lift (S := fun i ↦ S (2 * i) ⊗[R] S (2 * i + 1)) (M := fun i ↦ M (2 * i))
-        (liftInPairs b) x p := by
+        (TauCeti.MultilinearMap.liftInPairs b) x p := by
   induction p with
   | zero =>
     apply PiTensorProduct.ext; ext τ
@@ -266,31 +239,32 @@ theorem lift_comp_ofPairsMap (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j 
     rw [hprev]
 
 /-- Pointwise form of `lift_comp_ofPairsMap`: evaluating `lift b x (2 * p)` on `ofPairsMap R S p z`
-equals lifting the double steps `liftInPairs b` on `z`. -/
+equals lifting the double steps `TauCeti.MultilinearMap.liftInPairs b` on `z`. -/
 @[simp]
 theorem lift_ofPairsMap_apply (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) (x : M 0) (p : ℕ)
     (z : ⨂[R] i : Fin p, (S (2 * i) ⊗[R] S (2 * i + 1))) :
     lift b x (2 * p) (TauCeti.PiTensorProduct.ofPairsMap R S p z) =
       lift (S := fun i ↦ S (2 * i) ⊗[R] S (2 * i + 1)) (M := fun i ↦ M (2 * i))
-        (liftInPairs b) x p z :=
+        (TauCeti.MultilinearMap.liftInPairs b) x p z :=
   LinearMap.congr_fun (lift_comp_ofPairsMap b x p) z
 
 /-- The chain of `2 * p` steps evaluated on flattened pair data `ofPairs R τ p` equals the
-composite of the `p` double steps `liftInPairs b i (τ i)`. -/
+composite of the `p` double steps `TauCeti.MultilinearMap.liftInPairs b i (τ i)`. -/
 @[simp]
 theorem lift_ofPairs (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     (τ : ∀ i : ℕ, S (2 * i) ⊗[R] S (2 * i + 1)) (p : ℕ) (x : M 0) :
     lift b x (2 * p) (TauCeti.PiTensorProduct.ofPairs R τ p) =
       LinearMap.compUpTo (M := fun i ↦ M (2 * i))
-        (fun i ↦ liftInPairs b i (τ i)) p x := by
+        (fun i ↦ TauCeti.MultilinearMap.liftInPairs b i (τ i)) p x := by
   rw [TauCeti.PiTensorProduct.ofPairs_eq_ofPairsMap, lift_ofPairsMap_apply, lift_tprod_nat]
 
-/-- Composing the double steps `liftInPairs b i (f (2 * i) ⊗ₜ f (2 * i + 1))` for `i < p` gives
-the same value at `x` as composing the single steps `b j (f j)` for `j < 2 * p`. -/
+/-- Composing the double steps `TauCeti.MultilinearMap.liftInPairs b i (f (2 * i) ⊗ₜ f (2 * i + 1))`
+for `i < p` gives the same value at `x` as composing the single steps `b j (f j)` for
+`j < 2 * p`. -/
 theorem compUpTo_liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     (f : ∀ j : ℕ, S j) (p : ℕ) (x : M 0) :
     LinearMap.compUpTo (M := fun i ↦ M (2 * i))
-        (fun i ↦ liftInPairs b i (f (2 * i) ⊗ₜ[R] f (2 * i + 1))) p x =
+        (fun i ↦ TauCeti.MultilinearMap.liftInPairs b i (f (2 * i) ⊗ₜ[R] f (2 * i + 1))) p x =
       LinearMap.compUpTo (fun j ↦ b j (f j)) (2 * p) x := by
   simpa only [TauCeti.PiTensorProduct.ofPairs_tmul, lift_tprod_nat] using
     (lift_ofPairs b (fun i ↦ f (2 * i) ⊗ₜ[R] f (2 * i + 1)) p x).symm

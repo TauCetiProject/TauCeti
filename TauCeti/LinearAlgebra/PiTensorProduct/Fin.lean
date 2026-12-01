@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import TauCeti.LinearAlgebra.Multilinear.Comp.Basic
 
 /-!
 # Prepending, appending, and pair-flattening on `Fin`-indexed tensor products
@@ -194,12 +195,8 @@ noncomputable def finSnocPair (R : Type*) [CommSemiring R] (S : ℕ → Type*)
     [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (p : ℕ) :
     S (2 * p) ⊗[R] S (2 * p + 1) →ₗ[R]
       (⨂[R] k : Fin (2 * p), S k) →ₗ[R] ⨂[R] k : Fin (2 * (p + 1)), S k :=
-  -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
-  TensorProduct.lift
-    ((LinearMap.llcomp R (⨂[R] k : Fin (2 * p), S k) (⨂[R] k : Fin (2 * p + 1), S k)
-        (⨂[R] k : Fin (2 * p + 1 + 1), S k)).compl₁₂
-      (finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S k))
-      (finSnoc R (fun k : Fin (2 * p + 1) ↦ S k))).flip
+  TauCeti.MultilinearMap.liftInPairs (M := fun k ↦ ⨂[R] i : Fin k, S i)
+    (fun j ↦ finSnoc R (fun k : Fin (j + 1) ↦ S k)) p
 
 /-- Appending a pure pair `s ⊗ₜ s'` is the composite of two `finSnoc` appends. -/
 @[simp]
@@ -207,9 +204,9 @@ theorem finSnocPair_tmul (p : ℕ) (s : S (2 * p)) (s' : S (2 * p + 1)) :
     finSnocPair R S p (s ⊗ₜ[R] s') =
       -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
       finSnoc R (fun k : Fin (2 * p + 1 + 1) ↦ S k) s' ∘ₗ
-        finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s := by
-  ext z
-  simp [finSnocPair]
+        finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s :=
+  TauCeti.MultilinearMap.liftInPairs_tmul (M := fun k ↦ ⨂[R] i : Fin k, S i)
+    (fun j ↦ finSnoc R (fun k : Fin (j + 1) ↦ S k)) p s s'
 
 /-- `PiTensorProduct.map` commutes with `finSnocPair`. -/
 @[simp]
