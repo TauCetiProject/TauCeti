@@ -12,7 +12,7 @@ public import TauCeti.Analysis.CStarAlgebra.TracePairing.Basic
 # Checks for the trace pairing of the normalized trace of `Mₙ(ℂ)`
 
 Take `A = Mₙ(ℂ)`, `n ≥ 1`, with its normalized trace `τ = tr / n`, a tracial state. The
-rank-one projection `e₀₀ = CStarMatrix.matrixUnit 0 0` of `A`, a `1 × 1` matrix over `A`, pairs
+rank-one projection `e₀₀ = CStarMatrix.single 0 0 (1 : ℂ)` of `A`, a `1 × 1` matrix over `A`, pairs
 to `1 / n`, while the identity of `M_k(A)` pairs to `k`:
 the pairing uses the unnormalized matrix trace over `A`, so the size `k` of the matrix over `A` is
 not divided out, only the normalization of `τ` on `A` itself.
@@ -38,11 +38,12 @@ theorem normalizedTrace_apply (x : CStarMatrix (Fin n) (Fin n) ℂ) :
 
 variable [NeZero n]
 
-/-- The rank-one projection `e₀₀ = CStarMatrix.matrixUnit 0 0`, written as a `1 × 1` matrix over
+/-- The rank-one projection `e₀₀ = CStarMatrix.single 0 0 (1 : ℂ)`, written as a `1 × 1` matrix over
 `Mₙ(ℂ)`, is a projection. -/
-theorem isStarProjection_of_matrixUnit :
-    IsStarProjection (of fun (_ _ : Fin 1) ↦ CStarMatrix.matrixUnit (0 : Fin n) 0) := by
-  have h := CStarMatrix.isStarProjection_matrixUnit (0 : Fin n)
+theorem isStarProjection_of_single :
+    IsStarProjection
+      (of fun (_ _ : Fin 1) ↦ CStarMatrix.single (0 : Fin n) (0 : Fin n) (1 : ℂ)) := by
+  have h := CStarMatrix.isStarProjection_single_one (0 : Fin n) (A := ℂ)
   refine ⟨?_, ?_⟩
   · ext i j
     simp [Matrix.mul_apply, h.isIdempotentElem.eq]
@@ -50,12 +51,12 @@ theorem isStarProjection_of_matrixUnit :
     simp [h.isSelfAdjoint.star_eq]
 
 /-- The rank-one projection `e₀₀` pairs to `1 / n` under the normalized trace. -/
-theorem normalizedTrace_kZeroPairing_of_mk_matrixUnit :
+theorem normalizedTrace_kZeroPairing_of_mk_single :
     (normalizedTrace n).kZeroPairing
-      (GrothendieckAddGroup.of (ProjectionMonoid.mk _ (isStarProjection_of_matrixUnit n))) =
+      (GrothendieckAddGroup.of (ProjectionMonoid.mk _ (isStarProjection_of_single n))) =
         1 / n := by
   rw [PositiveTracialFunctional.kZeroPairing_of_mk]
-  simp [CStarMatrix.normalizedTrace_matrixUnit]
+  simp [CStarMatrix.normalizedTrace_single]
 
 /-- The identity of `M_k(Mₙ(ℂ))` pairs to `k` under the normalized trace. -/
 theorem normalizedTrace_kZeroPairing_of_mk_one (k : ℕ) :

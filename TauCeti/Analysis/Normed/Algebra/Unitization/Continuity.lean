@@ -19,7 +19,8 @@ a homeomorphism (`Unitization.continuous_prodAlgEquiv`,
 of `A` is continuous (`Unitization.continuous_lift_id`).
 
 For the minimal unitization norm, the nonunital coordinate has norm at most twice the
-unitization norm (`Unitization.norm_snd_le_two_mul_norm`).
+unitization norm (`Unitization.norm_snd_le_two_mul_norm`), and unitization conjugation
+`u ↦ u.conjStar x` is continuous (`Unitization.continuous_conjStar`).
 
 The continuity results are stated for the bundled ring homomorphisms, so that they can be supplied
 where continuity of a bundled ring homomorphism is an argument, such as that of
@@ -53,6 +54,18 @@ homomorphism so that it matches the continuity argument of `TauCeti.StableCompon
 theorem continuous_fstHom :
     Continuous (Unitization.fstHom 𝕜 A : Unitization 𝕜 A →+* 𝕜) :=
   Unitization.continuous_fst
+
+omit [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A] in
+/-- Conjugation `u ↦ u.conjStar x` in the normed unitization is continuous. -/
+theorem continuous_conjStar [StarRing 𝕜] [ContinuousStar 𝕜] [StarRing A] [ContinuousStar A]
+    (x : A) : Continuous (fun u : Unitization 𝕜 A ↦ u.conjStar x) := by
+  have heq : (fun u : Unitization 𝕜 A ↦ u.conjStar x) =
+      fun u ↦ star u.fst • (u.fst • x + u.snd * x) + (u.fst • x + u.snd * x) * star u.snd := by
+    ext1 u
+    apply inr_injective (R := 𝕜)
+    rw [inr_conjStar, mul_inr, inr_mul_eq_inr, fst_star, snd_star]
+  rw [heq]
+  fun_prop
 
 end General
 

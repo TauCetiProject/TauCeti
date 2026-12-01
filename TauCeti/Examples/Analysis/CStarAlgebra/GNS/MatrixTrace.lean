@@ -49,32 +49,32 @@ variable {n} [DecidableEq n]
 
 /-- **The tensor functional at a pair of matrix units.** `μ(e_ij ⊗ e_jiᵒᵖ) = tr_n(e_ij e_ji) =
 1/n`. -/
-theorem gnsTensorFunctional_matrixUnit (i j : n) :
+theorem gnsTensorFunctional_single (i j : n) :
     (tr n).gnsTensorFunctional
-      (matrixUnit i j ⊗ₜ op (matrixUnit j i)) = (Fintype.card n : ℂ)⁻¹ := by
-  simp [matrixUnit_mul_matrixUnit]
+      (single i j (1 : ℂ) ⊗ₜ op (single j i (1 : ℂ))) = (Fintype.card n : ℂ)⁻¹ := by
+  simp
 
 /-- The class of a matrix unit in the GNS space of the normalized trace is nonzero. -/
-theorem toGNS_matrixUnit_ne_zero (i j : n) :
-    (tr n).toGNS (matrixUnit i j) ≠ 0 := by
+theorem toGNS_single_ne_zero (i j : n) :
+    (tr n).toGNS (single i j (1 : ℂ)) ≠ 0 := by
   have : Nonempty n := ⟨i⟩
   rw [Ne, toGNS_eq_zero_iff]
   simp [Fintype.card_ne_zero]
 
 /-- **The right representation is right multiplication.** `πᵒᵖ(e_ijᵒᵖ)[e_ii] = [e_ij]`. -/
-theorem gnsRightNonUnitalStarAlgHom_matrixUnit (i j : n) :
-    (tr n).gnsRightNonUnitalStarAlgHom normalizedTraceMap_mul_comm (op (matrixUnit i j))
-      ((tr n).toGNS (matrixUnit i i)) = (tr n).toGNS (matrixUnit i j) := by
-  rw [gnsRightNonUnitalStarAlgHom_apply_toGNS, matrixUnit_mul_matrixUnit]
+theorem gnsRightNonUnitalStarAlgHom_single (i j : n) :
+    (tr n).gnsRightNonUnitalStarAlgHom normalizedTraceMap_mul_comm (op (single i j (1 : ℂ)))
+      ((tr n).toGNS (single i i (1 : ℂ))) = (tr n).toGNS (single i j (1 : ℂ)) := by
+  rw [gnsRightNonUnitalStarAlgHom_apply_toGNS, single_mul_single_same, one_mul]
 
 /-- **`J π(e_ij) J` kills `[e_ii]`.** For `i ≠ j`, `J π(e_ij) J [e_ii] = [e_ii e_ji] = 0`.
-Contrast `gnsRightNonUnitalStarAlgHom_matrixUnit` and `toGNS_matrixUnit_ne_zero`, which give
+Contrast `gnsRightNonUnitalStarAlgHom_single` and `toGNS_single_ne_zero`, which give
 `πᵒᵖ(e_ijᵒᵖ)[e_ii] = [e_ij] ≠ 0`. -/
-theorem gnsConj_gnsNonUnitalStarAlgHom_gnsConj_toGNS_matrixUnit_eq_zero_of_ne {i j : n}
+theorem gnsConj_gnsNonUnitalStarAlgHom_gnsConj_toGNS_single_eq_zero_of_ne {i j : n}
     (h : i ≠ j) :
     J n ((tr n).gnsNonUnitalStarAlgHom
-      (matrixUnit i j) (J n ((tr n).toGNS (matrixUnit i i)))) = 0 := by
-  rw [gnsConj_gnsNonUnitalStarAlgHom_gnsConj_toGNS, star_matrixUnit,
-    matrixUnit_mul_matrixUnit_of_ne i i h, map_zero]
+      (single i j (1 : ℂ)) (J n ((tr n).toGNS (single i i (1 : ℂ))))) = 0 := by
+  rw [gnsConj_gnsNonUnitalStarAlgHom_gnsConj_toGNS, star_single,
+    single_mul_single_of_ne (h := h), map_zero]
 
 end TauCeti.GNSMatrixTraceExample

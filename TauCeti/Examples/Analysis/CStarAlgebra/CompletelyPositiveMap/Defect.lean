@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Rectangular
 public import TauCeti.Analysis.CStarAlgebra.Matrix.CompletelyPositive
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -23,14 +24,15 @@ completely positive contractions into `M₁`, with matrix units `e_ij`:
   `d₂(tr_n, u) = 1 - |tr_n u|²` for a unitary `u`, which is `1` for the matrix of a permutation
   without fixed points.
 
-Indices are written from `0`, so `e₁₂` is `matrixUnit 0 1`.
+Indices are written from `0`, so `e₁₂` is `single 0 1 (1 : ℂ)`.
 -/
 
 public section
 
 noncomputable section
 
-open CStarMatrix CompletelyPositiveMap Matrix
+open CStarMatrix CompletelyPositiveMap
+open Matrix hiding single single_mul_single_same
 open scoped CStarAlgebra ComplexOrder
 
 namespace TauCeti.Examples.DefectChecks
@@ -40,32 +42,36 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 /-! ### The compression `x ↦ x₁₁ : M₂ → M₁` -/
 
 -- At `a = e₁₂`, `b = e₂₁` both sides of the product estimate are `1`.
-example : normalizedTwoNorm (diagEntryCP 0 (matrixUnit (0 : Fin 2) 1 * matrixUnit 1 0) -
-      diagEntryCP 0 (matrixUnit (0 : Fin 2) 1) * diagEntryCP 0 (matrixUnit (1 : Fin 2) 0)) = 1 ∧
-    √((diagEntryCP (0 : Fin 2)).twoNormDefect (star (matrixUnit 0 1))) *
-      ‖matrixUnit (1 : Fin 2) 0‖ = 1 := by
+example :
+    normalizedTwoNorm (diagEntryCP 0 (single (0 : Fin 2) (1 : Fin 2) (1 : ℂ) * single 1 0 1) -
+      diagEntryCP 0 (single (0 : Fin 2) (1 : Fin 2) (1 : ℂ)) *
+        diagEntryCP 0 (single (1 : Fin 2) (0 : Fin 2) (1 : ℂ))) = 1 ∧
+    √((diagEntryCP (0 : Fin 2)).twoNormDefect (star (single 0 1 (1 : ℂ)))) *
+      ‖single (1 : Fin 2) (0 : Fin 2) (1 : ℂ)‖ = 1 := by
   rw [diagEntryCP_def, PositiveLinearMap.normalizedTwoNorm_toCompletelyPositiveMapOfId_mul_sub,
-    PositiveLinearMap.twoNormDefect_toCompletelyPositiveMapOfId, star_star, star_matrixUnit,
-    matrixUnit_mul_matrixUnit, norm_matrixUnit]
+    PositiveLinearMap.twoNormDefect_toCompletelyPositiveMapOfId, star_star, star_single,
+    star_one, single_mul_single_same, one_mul, norm_single]
   simp
 
 -- At `a = e₂₁`, `b = e₁₂` both sides of the product estimate are `0`.
-example : normalizedTwoNorm (diagEntryCP 0 (matrixUnit (1 : Fin 2) 0 * matrixUnit 0 1) -
-      diagEntryCP 0 (matrixUnit (1 : Fin 2) 0) * diagEntryCP 0 (matrixUnit (0 : Fin 2) 1)) = 0 ∧
-    √((diagEntryCP (0 : Fin 2)).twoNormDefect (star (matrixUnit 1 0))) *
-      ‖matrixUnit (0 : Fin 2) 1‖ = 0 := by
+example :
+    normalizedTwoNorm (diagEntryCP 0 (single (1 : Fin 2) (0 : Fin 2) (1 : ℂ) * single 0 1 1) -
+      diagEntryCP 0 (single (1 : Fin 2) (0 : Fin 2) (1 : ℂ)) *
+        diagEntryCP 0 (single (0 : Fin 2) (1 : Fin 2) (1 : ℂ))) = 0 ∧
+    √((diagEntryCP (0 : Fin 2)).twoNormDefect (star (single 1 0 (1 : ℂ)))) *
+      ‖single (0 : Fin 2) (1 : Fin 2) (1 : ℂ)‖ = 0 := by
   rw [diagEntryCP_def, PositiveLinearMap.normalizedTwoNorm_toCompletelyPositiveMapOfId_mul_sub,
-    PositiveLinearMap.twoNormDefect_toCompletelyPositiveMapOfId, star_star, star_matrixUnit,
-    matrixUnit_mul_matrixUnit]
+    PositiveLinearMap.twoNormDefect_toCompletelyPositiveMapOfId, star_star, star_single,
+    star_one, single_mul_single_same]
   simp
 
 /-! ### The normalized trace `tr_n : M_n → M₁` -/
 
 -- The defect of the trace at an off-diagonal matrix unit is `1/n`.
 example {i j : n} (h : i ≠ j) :
-    normalizedTraceCP.twoNormDefect (matrixUnit i j) = (Fintype.card n : ℝ)⁻¹ := by
+    normalizedTraceCP.twoNormDefect (single i j (1 : ℂ)) = (Fintype.card n : ℝ)⁻¹ := by
   rw [normalizedTraceCP_def, PositiveLinearMap.twoNormDefect_toCompletelyPositiveMapOfId,
-    star_matrixUnit, matrixUnit_mul_matrixUnit]
+    star_single, star_one, single_mul_single_same]
   simp [h]
 
 -- At a unitary, the defect of the trace is `1 - |tr_n u|²`.

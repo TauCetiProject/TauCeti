@@ -9,7 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Basic
 
 /-!
 # Cone operations, compression, and the completely positive order on `A₁ →CP A₂`
@@ -256,7 +256,7 @@ instance : IsOrderedAddMonoid (A₁ →CP A₂) where
 def conj (b : A₁) : A₁ →CP A₁ where
   toLinearMap := LinearMap.mulLeftRight ℂ (star b, b)
   map_cstarMatrix_nonneg' k M hM := by
-    let d := CStarMatrix.diagonalNonUnitalStarAlgHom ℂ (Fin k) A₁
+    let d := CStarMatrix.scalarNonUnitalStarAlgHom ℂ (Fin k) A₁
     have hD : M.map (LinearMap.mulLeftRight ℂ (star b, b)) = star (d b) * M * d b := by
       apply CStarMatrix.ofMatrix.symm.injective
       have hd (x : A₁) : CStarMatrix.ofMatrix.symm (d x) = Matrix.diagonal fun _ => x := by

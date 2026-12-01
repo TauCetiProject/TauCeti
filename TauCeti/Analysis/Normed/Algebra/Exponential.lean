@@ -21,7 +21,9 @@ In a complete normed algebra, the exponential agrees with this quadratic truncat
 order at the origin; this file records that estimate in `Asymptotics.IsBigO` form. The exponential
 is also multiplicative on scalar multiples of a fixed element (`NormedSpace.exp_add_smul`).
 The file also bounds the norm of the exponential by a scalar exponential, comparing the exponential
-series termwise with the series of `Real.exp`.
+series termwise with the series of `Real.exp`, and records closed-form exponentials for
+idempotents (`e ^ (n + 1) = e`), collapsing `exp (P * a)` (when `P` commutes with `a`) and
+`exp (z • e)` to linear expressions in the idempotent.
 
 The exponential is analytic at `0` with power series `NormedSpace.expSeries`, so the statement is
 the Taylor formula `HasFPowerSeriesAt.isBigO_sub_partialSum_pow` at `n = 3`, once the third partial
@@ -53,6 +55,8 @@ Baker--Campbell--Hausdorff expansion.
 * `TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le`: if the powers of `exp x` are
   bounded by `C`, then `‖exp (t • x)‖ ≤ C * Real.exp ‖x‖` uniformly in `t ≥ 0`.
 * `TauCeti.norm_exp_smul_one_le`: `‖exp (c • 1)‖ ≤ Real.exp c` for real `c` when `‖1‖ ≤ 1`.
+* `IsIdempotentElem.exp_smul`: closed form `exp (z • e) = 1 + (exp z - 1) • e` for an idempotent
+  `e`.
 -/
 
 public section
@@ -264,3 +268,28 @@ theorem norm_exp_smul_one_le [NormedAlgebra ℝ 𝔸] (h_one : ‖(1 : 𝔸)‖ 
   exact mul_le_of_le_one_right (Real.exp_nonneg c) h_one
 
 end TauCeti
+
+namespace IsIdempotentElem
+
+variable {𝕂 A : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
+  [CompleteSpace 𝕂] [NormedRing A] [NormedAlgebra 𝕂 A] {e : A}
+
+/-- In a normed algebra over a complete characteristic-zero normed field `𝕂` with continuous
+rational scaling (such as `ℝ` or `ℂ`), `exp (z • e) = 1 + (exp z - 1) • e` for any idempotent
+`e`. -/
+theorem exp_smul (he : IsIdempotentElem e) (z : 𝕂) :
+    NormedSpace.exp (z • e) = 1 + (NormedSpace.exp z - 1) • e := by
+  have hseries : HasSum (fun n : ℕ ↦ ((n + 1)! : 𝕂)⁻¹ • (z • e) ^ (n + 1))
+      ((NormedSpace.exp z - 1) • e) := by
+    have hsmul : Continuous (fun c : 𝕂 ↦ c • e) := continuous_id.smul continuous_const
+    have hmap := (NormedSpace.hasSum_exp_sub_one 𝕂 z).map (LinearMap.toSpanSingleton 𝕂 A e) hsmul
+    refine hmap.congr_fun fun n ↦ ?_
+    simp [smul_pow, he.pow_succ_eq, mul_smul]
+  have hfull : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (z • e) ^ n)
+      (1 + (NormedSpace.exp z - 1) • e) := by
+    rw [← hasSum_nat_add_iff' 1]
+    simpa [add_comm] using hseries
+  rw [NormedSpace.exp_eq_tsum 𝕂]
+  exact hfull.tsum_eq
+
+end IsIdempotentElem

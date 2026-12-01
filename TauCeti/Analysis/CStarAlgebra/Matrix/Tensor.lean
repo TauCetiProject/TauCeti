@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.RingTheory.TensorProduct.Basic
-public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Basic
 
 /-!
 # `M_n(ℂ) ⊗[ℂ] A` as `M_n(A)`
@@ -60,7 +60,7 @@ private theorem cstarMatrixTensorBilin_apply (m : CStarMatrix n n ℂ) (a : A) (
 `x ↦ Σᵢⱼ Eᵢⱼ ⊗ xᵢⱼ` (Blackadar II.9.4.2). -/
 def cstarMatrixTensorEquiv : CStarMatrix n n ℂ ⊗[ℂ] A ≃⋆ₐ[ℂ] CStarMatrix n n A where
   toFun := TensorProduct.lift (cstarMatrixTensorBilin n A)
-  invFun x := ∑ i, ∑ j, CStarMatrix.matrixUnit i j ⊗ₜ x i j
+  invFun x := ∑ i, ∑ j, CStarMatrix.single i j (1 : ℂ) ⊗ₜ x i j
   left_inv x := by
     induction x using TensorProduct.inductionOn with
     | add x₁ x₂ h₁ h₂ =>
@@ -68,13 +68,12 @@ def cstarMatrixTensorEquiv : CStarMatrix n n ℂ ⊗[ℂ] A ≃⋆ₐ[ℂ] CStar
         at h₁ h₂ ⊢
       rw [h₁, h₂]
     | tmul m a =>
-      conv_rhs => rw [CStarMatrix.eq_sum_smul_ofMatrix_single_one m]
+      conv_rhs => rw [CStarMatrix.eq_sum_smul_single_one m]
       simp only [TensorProduct.lift.tmul, cstarMatrixTensorBilin_apply, TensorProduct.tmul_smul,
-        TensorProduct.smul_tmul', TensorProduct.sum_tmul, ← CStarMatrix.ofMatrix_symm_matrixUnit,
-        Equiv.apply_symm_apply]
+        TensorProduct.smul_tmul', TensorProduct.sum_tmul]
   right_inv x := by
     refine CStarMatrix.ext fun k l ↦ ?_
-    simp [map_sum, CStarMatrix.sum_apply, CStarMatrix.matrixUnit_apply, ite_smul, ite_and]
+    simp [map_sum, CStarMatrix.sum_apply, CStarMatrix.single_apply, ite_smul, ite_and]
   map_add' := map_add _
   map_smul' := map_smul _
   map_mul' x y := by
@@ -103,7 +102,7 @@ theorem cstarMatrixTensorEquiv_apply_tmul (m : CStarMatrix n n ℂ) (a : A) (i j
 
 /-- The inverse of `TauCeti.cstarMatrixTensorEquiv` is `x ↦ Σᵢⱼ Eᵢⱼ ⊗ xᵢⱼ`. -/
 theorem cstarMatrixTensorEquiv_symm_apply (x : CStarMatrix n n A) :
-    (cstarMatrixTensorEquiv n A).symm x = ∑ i, ∑ j, CStarMatrix.matrixUnit i j ⊗ₜ x i j :=
+    (cstarMatrixTensorEquiv n A).symm x = ∑ i, ∑ j, CStarMatrix.single i j (1 : ℂ) ⊗ₜ x i j :=
   (rfl)
 
 end Equiv

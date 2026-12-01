@@ -166,6 +166,6 @@ theorem vectorFunctional_single_mul_ne :
     vectorFunctional (Pi.single 0 1) (e₁₂ * e₂₁) ≠ vectorFunctional (Pi.single 0 1) (e₂₁ * e₁₂) :=
   by
   rw [vectorFunctional_single, vectorFunctional_single]
-  simp [e₁₂, e₂₁, CStarMatrix.mul_apply, Matrix.single_apply]
+  simp [e₁₂, e₂₁, CStarMatrix.mul_apply, CStarMatrix.single_apply]
 
 end TauCeti.IdealExtensionExample
