@@ -36,7 +36,7 @@ namespace TauCeti
 Dirichlet characters admitting a zero-free box of width `δ` and a height between their level and
 the second search's upper height. This includes the first search's height
 `N * exp (Y ^ (ε / 5))`, which is smaller than the second. -/
-theorem eventually_norm_logDeriv_one_le_four_log_of_auxiliary_box
+theorem eventually_norm_logDeriv_one_le_four_log_of_zeroFree_box
     {ε δ : ℝ} (hε : 0 < ε) (hε₅ : ε < 5) (hδ : ε / 10 < δ) (N : ℕ) :
     ∀ᶠ Y : ℝ in atTop,
       ∀ {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 →
