@@ -38,6 +38,8 @@ of groups `L x ≃+ L y` (`TauCeti.latticeMonodromy`), and around loops at `x` i
 representation of the fundamental group by automorphisms of the lattice `L x`
 (`TauCeti.latticeMonodromyHom`). For a family of full lattices of rank `n`, `AddAut (L x)` is
 `GL(n, ℤ)` after choosing a basis of `L x`: this is the **linear monodromy** of the lattice family.
+Whether it is faithful does not depend on the base point within a path component
+(`TauCeti.latticeMonodromyHom_injective_of_path`).
 
 A continuous section of `L` along a path is a lift of it, so monodromy carries its value at the
 start to its value at the end (`TauCeti.latticeMonodromy_mk_of_continuousOn`). More generally,
@@ -380,6 +382,33 @@ theorem latticeMonodromyHom_apply (x : B) (γ : FundamentalGroup B x) (a : L x) 
     (latticeMonodromyHom hL x γ : L x →ₗ[ℤ] L x) a = latticeMonodromy hL γ.asHom a := by
   rw [← LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap]
   simp [latticeMonodromyHom]
+
+/-- **Faithfulness of the linear monodromy does not depend on the base point.** If the linear
+monodromy of a lattice family is injective at `x`, it is injective at every point `y` joined to `x`
+by a path `p`: a loop `g` at `y` of trivial monodromy gives the loop `p g p⁻¹` at `x` of trivial
+monodromy, so `p g p⁻¹` and then `g` are trivial. -/
+theorem latticeMonodromyHom_injective_of_path {x y : B} (p : Path x y)
+    (hx : Function.Injective (latticeMonodromyHom hL x)) :
+    Function.Injective (latticeMonodromyHom hL y) := by
+  rw [injective_iff_map_eq_one]
+  intro g hg
+  set P : Path.Homotopic.Quotient x y := .mk p
+  have hga (a : L y) : latticeMonodromy hL g.toPath a = a := by
+    rw [← latticeMonodromyHom_apply, hg, Units.val_one, one_apply_eq_self]
+  have hg' : latticeMonodromyHom hL x (.of (P.trans (g.toPath.trans P.symm))) = 1 := by
+    refine Units.ext (LinearMap.ext fun a ↦ ?_)
+    rw [latticeMonodromyHom_apply, Units.val_one, one_apply_eq_self, latticeMonodromy_trans,
+      latticeMonodromy_trans, hga, ← latticeMonodromy_trans, Path.Homotopic.Quotient.trans_symm,
+      latticeMonodromy_refl]
+  -- So `p g p⁻¹` is trivial, and then `g = p⁻¹ (p g p⁻¹) p` is trivial.
+  have h0 : P.trans (g.toPath.trans P.symm) = .refl x :=
+    congrArg CategoryTheory.End.asHom (hx (hg'.trans (map_one _).symm))
+  have h := congrArg (fun q ↦ P.symm.trans (q.trans P)) h0
+  simp only [Path.Homotopic.Quotient.trans_assoc, Path.Homotopic.Quotient.symm_trans,
+    Path.Homotopic.Quotient.trans_refl, Path.Homotopic.Quotient.refl_trans] at h
+  rw [← Path.Homotopic.Quotient.trans_assoc, Path.Homotopic.Quotient.symm_trans,
+    Path.Homotopic.Quotient.refl_trans] at h
+  exact congrArg CategoryTheory.End.of h
 
 /-- **Monodromy follows continuous lifts.** If `s` is a continuous path in the total space over a
 path `γ` from `x` to `y` whose values lie in `L`, then transport along `γ` carries its value at

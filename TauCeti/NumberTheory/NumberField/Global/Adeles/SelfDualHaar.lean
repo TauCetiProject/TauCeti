@@ -40,7 +40,9 @@ gives `𝔸_K / K` volume one.
   fundamental domain of `K` in `𝔸_K`, has self-dual measure one
   (`adeleSelfDualHaar_adeleFundamentalDomain`, `IsAddFundamentalDomain.adeleSelfDualHaar_eq_one`),
   and the self-dual measure is the only
-  additive Haar measure on `𝔸_K` with this property (`eq_adeleSelfDualHaar_iff`).
+  additive Haar measure on `𝔸_K` with this property (`eq_adeleSelfDualHaar_iff`). More
+  generally, an additive Haar measure `μ` is `μ(F × Ô) • adeleSelfDualHaar K`
+  (`eq_measure_adeleFundamentalDomain_smul_adeleSelfDualHaar`).
 
 ## Main definitions
 
@@ -61,6 +63,8 @@ gives `𝔸_K / K` volume one.
   self-dual volume one.
 * `TauCeti.GlobalNumberFields.eq_adeleSelfDualHaar_iff`: the self-dual measure is the unique
   additive Haar measure on `𝔸_K` for which `F × Ô` has mass one.
+* `TauCeti.GlobalNumberFields.eq_measure_adeleFundamentalDomain_smul_adeleSelfDualHaar`: every
+  additive Haar measure on `𝔸_K` is its mass of `F × Ô` times the self-dual measure.
 
 ## References
 
@@ -246,5 +250,19 @@ theorem eq_adeleSelfDualHaar_iff (μ : Measure 𝔸[K]) [μ.IsAddHaarMeasure] :
   have h1 := adeleSelfDualHaar_adeleFundamentalDomain K
   exact isAddLeftInvariant_eq_of_apply_eq μ (adeleSelfDualHaar K) (h1 ▸ one_ne_zero)
     (h1 ▸ ENNReal.one_ne_top) (h.trans h1.symm)
+
+variable {K} in
+/-- An additive Haar measure on `𝔸_K` is `μ(𝔸_K / K)` times the self-dual measure, where
+`μ(𝔸_K / K)` is the mass of the fundamental domain `F × Ô` of `K`. -/
+theorem eq_measure_adeleFundamentalDomain_smul_adeleSelfDualHaar (μ : Measure 𝔸[K])
+    [μ.IsAddHaarMeasure] :
+    μ = (μ (adeleFundamentalDomain K)).toNNReal • adeleSelfDualHaar K := by
+  have h := isAddLeftInvariant_eq_smul μ (adeleSelfDualHaar K)
+  have hc : (μ (adeleFundamentalDomain K)).toNNReal =
+      addHaarScalarFactor μ (adeleSelfDualHaar K) := by
+    conv_lhs => rw [h]
+    simp
+  rw [hc]
+  exact h
 
 end TauCeti.GlobalNumberFields

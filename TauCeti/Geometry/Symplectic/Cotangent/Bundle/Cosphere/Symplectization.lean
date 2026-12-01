@@ -169,10 +169,8 @@ private theorem radial_unradial (q : punctured I M) : radial (unradial q) = q.va
   have hq : 0 < ‖q.val.snd‖ := (norm_pos_iff (a := q.val.snd)).2 (mem_punctured.1 q.property)
   -- The radial map rescales the normalized covector `‖q‖⁻¹ • q` by `e^(log ‖q‖) = ‖q‖`.
   rw [radial, expSMul_apply]
-  refine CotangentBundle.ext (proj_normalize q.val) fun v ↦ ?_
-  simp only [unradial, snd_normalize, Real.exp_log hq]
-  exact congrArg (· v)
-    (NormedSpace.norm_smul_normalize (V := TangentSpace I q.val.proj →L[ℝ] ℝ) q.val.snd)
+  simp only [unradial, Real.exp_log hq]
+  exact mk_norm_smul_normalize q.val
 
 private theorem contMDiff_unradial :
     ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))

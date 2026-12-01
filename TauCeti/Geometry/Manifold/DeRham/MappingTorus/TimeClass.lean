@@ -68,6 +68,8 @@ the one of `TauCeti.AlgebraicTopology.Singular.MappingTorus.CircleProduct`, read
   is minus the time period.
 * `TauCeti.SmoothMappingTorus.intTimePeriodHom_surjective`: for a path-connected fibre the time
   period is onto `ℤ`.
+* `TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff_mem_range`: for a path-connected fibre,
+  a class has time period zero exactly when it comes from the fibre.
 * `TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff`: when `b₁(Y_φ) = 1`, a class has time
   period zero exactly when it has finite order.
 * `TauCeti.SmoothMappingTorus.timeClass`: the integral class `[dt] ∈ H¹(Y_φ; ℤ)`.
@@ -251,6 +253,34 @@ theorem zsmul_timeClass_eq_zero_iff [PathConnectedSpace M] {n : ℤ} :
       0 := by
     rw [h, map_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
   rwa [map_zsmul, ModuleCat.hom_zsmul, LinearMap.smul_apply, hg, smul_eq_mul, mul_one] at hK
+
+/-- **The classes of time period zero come from the fibre.** For a path-connected fibre, a class of
+`H₁(Y_φ; ℤ)` has time period zero exactly when it is the image of a class of `H₁(M; ℤ)` under the
+inclusion `y ↦ [0, y]` of the fibre: by the Wang sequence, the image of the fibre is the kernel of
+the Wang connecting morphism `H₁(Y_φ) → H₀(M)`, and the Wang class is minus the time period. -/
+theorem intTimePeriodHom_eq_zero_iff_mem_range [PathConnectedSpace M]
+    (c : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
+    intTimePeriodHom φ c = 0 ↔
+      c ∈ Set.range (ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ)) := by
+  refine ⟨fun hc ↦ ?_, ?_⟩
+  · set e := homeomorphMappingTorus φ
+    set x := ContinuousMap.singularHomologyMap ℤ 1 ⟨e, e.continuous⟩ c
+    rw [intTimePeriodHom_eq_neg_wangClass, neg_eq_zero] at hc
+    -- `x` lies in the homology of `singularChains ℤ`, the source of `wangClass` only
+    -- definitionally, so the lemma is applied by unification rather than by `rw`.
+    have hδ : x ∈ LinearMap.ker (wangδ φ.toHomeomorph.symm (ModuleCat.of ℤ ℤ) 0).hom :=
+      (wangClass_hom_eq_zero_iff φ.toHomeomorph.symm (ModuleCat.of ℤ ℤ) x).1 hc
+    rw [← range_homologyMap_fibreInclusionChainMap] at hδ
+    obtain ⟨z, hz⟩ := hδ
+    refine ⟨z, Function.LeftInverse.injective e.singularHomologyMap_symm_apply_apply ?_⟩
+    -- Through `Y_φ ≃ₜ T_(φ⁻¹)`, the inclusion of the fibre is the fibre inclusion of `T_(φ⁻¹)`.
+    rw [← ContinuousMap.singularHomologyMap_comp, homeomorphMappingTorus_comp_fiberInclusion]
+    rw [MappingTorus.fibreInclusionChainMap_def] at hz
+    -- `hz` is the goal: `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the
+    -- homology map of the singular chain functor, and `x` is the image of `c` under `e`.
+    exact hz
+  · rintro ⟨z, rfl⟩
+    exact intTimePeriodHom_singularHomologyMap_fiberInclusion φ z
 
 variable [PathConnectedSpace M]
   [Module.Free ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)]

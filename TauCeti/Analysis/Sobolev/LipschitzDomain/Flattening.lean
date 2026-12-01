@@ -63,6 +63,8 @@ compactness, which bounds those of the shear.
 * `TauCeti.exists_isChangeOfVariables_halfSpace_of_contDiff_graph`: the flattening chart fixes the
   boundary point, which lies in the closure of the flat half-space, and maps the part of a
   neighbourhood in that half-space onto the domain near the boundary point.
+* `TauCeti.locallyLipschitz_fderiv_graphFlattening_conj`: for a `C^{1,1}` height, the inverse of
+  that chart has a locally Lipschitz derivative.
 * `TauCeti.mapsTo_closure_of_image_eq` and `TauCeti.mapsTo_setOf_le_inner_of_image_eq`: a
   flattening chart maps the closed half-space part of its domain into the closure of the domain,
   and its inverse maps the closure of the domain back into the closed half-space.
@@ -436,6 +438,36 @@ theorem exists_isChangeOfVariables_halfSpace_of_contDiff_graph [FiniteDimensiona
   · rw [dist_comm, e.symm.dist_map, dist_zero_right]
     simpa [WithLp.prod_norm_eq_of_L2, abs_of_pos hε] using half_lt_self hε
 
+omit [FiniteDimensional ℝ E] in
+/-- **Flattening a `C^{1,1}` graph has a locally Lipschitz derivative.** If `γ` is differentiable
+with locally Lipschitz derivative, the graph flattening `G` of `γ`, conjugated by rigid
+coordinates `e : F ≃ ℝ × E`, has a locally Lipschitz derivative. This is the map
+`Ψ = e⁻¹ ∘ G ∘ e` of `TauCeti.exists_isChangeOfVariables_halfSpace_of_contDiff_graph`, which
+straightens the boundary of a domain above the graph of `γ`; a `C^{1,1}` height need not have a
+second derivative, so `Ψ` need not be a change of variables of order two. -/
+theorem locallyLipschitz_fderiv_graphFlattening_conj [FiniteDimensional ℝ F]
+    {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {γ : E → ℝ} (hγ : Differentiable ℝ γ)
+    (hDγ : LocallyLipschitz (fderiv ℝ γ)) :
+    LocallyLipschitz (fderiv ℝ (e.symm ∘ graphFlattening γ hγ.continuous ∘ e)) := by
+  -- `E` is finite-dimensional, being a factor of `ℝ × E ≃ F`.
+  have : FiniteDimensional ℝ (WithLp 2 (ℝ × E)) :=
+    e.linearIsometryEquiv.toLinearEquiv.finiteDimensional
+  have : FiniteDimensional ℝ E := Module.Finite.of_surjective (WithLp.sndₗ 2 ℝ ℝ E)
+    fun y => ⟨WithLp.toLp 2 (0, y), rfl⟩
+  intro x
+  -- `Dγ` is Lipschitz on the closed unit ball about the tangential coordinate of `e x`, hence so
+  -- is the derivative of `G` above that ball.
+  obtain ⟨M, hM⟩ := hDγ.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
+    (isCompact_closedBall (e x).snd 1)
+  have h := AffineIsometry.holderOnWith_fderiv_comp_comp
+    (s := e ⁻¹' {z | z.snd ∈ closedBall (e x).snd 1}) e.toAffineIsometry e.symm.toAffineIsometry
+    (fun _ hz ↦ hz)
+    (fun y _ ↦ (hasFDerivAt_graphFlattening hγ.continuous (hγ y.snd).hasFDerivAt).differentiableAt)
+    (holderOnWith_fderiv_graphFlattening hγ.continuous (fun y _ ↦ hγ y) (holderOnWith_one.2 hM))
+  rw [AffineIsometryEquiv.coe_toAffineIsometry, AffineIsometryEquiv.coe_toAffineIsometry] at h
+  exact ⟨M, _, e.continuous.continuousAt.preimage_mem_nhds
+    ((WithLp.continuous_snd 2 ℝ E).continuousAt.preimage_mem_nhds (closedBall_mem_nhds _ one_pos)),
+    holderOnWith_one.1 h⟩
 
 /-- **A flattening chart on the closed half-space.** If `Φ` is continuous on an open set `U'` and
 maps the part of `U'` in the open half-space `{c₀ < ⟪y, ν⟫}` onto `Ω ∩ U`, then it maps the part
