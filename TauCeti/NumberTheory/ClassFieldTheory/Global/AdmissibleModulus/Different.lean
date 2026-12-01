@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.ConductorD
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Discriminant
+import TauCeti.NumberTheory.Padics.PadicVal.Nat
 
 /-!
 # The normalized different of an abelian number field extension
@@ -38,6 +39,13 @@ section NumberFields
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   [IsAbelianGalois K L]
 
+/-- An abelian extension `L/K` has exactly `[L : K]` complex characters. -/
+theorem card_monoidHom_gal_units_complex :
+    Nat.card (Gal(L/K) →* ℂˣ) = Module.finrank K L := by
+  have : NeZero (Monoid.exponent Gal(L/K)) := ⟨Monoid.exponent_ne_zero_of_finite⟩
+  open scoped IsMulCommutative in
+  rw [CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity Gal(L/K) ℂ, IsGalois.card_aut_eq_finrank]
+
 /-- The normalized different at `w` is the mean of the conductor exponents at `v` of the
 subextensions cut out by the complex characters of `Gal(L/K)`. -/
 theorem localRootDiscrExp_adicCompletion_eq_mean (v : HeightOneSpectrum (𝓞 K))
@@ -46,20 +54,17 @@ theorem localRootDiscrExp_adicCompletion_eq_mean (v : HeightOneSpectrum (𝓞 K)
       (∑ᶠ χ : Gal(L/K) →* ℂˣ, ((abelianConductor K (fixedField χ.ker)).exponent v : ℚ)) /
         Module.finrank K L := by
   have : NeZero (Monoid.exponent Gal(L/K)) := ⟨Monoid.exponent_ne_zero_of_finite⟩
-  have := Fintype.ofFinite (Gal(L/K) →* ℂˣ)
   let D := MulAction.stabilizer Gal(L/K) w.asIdeal
-  have hD : Nat.card D = Module.finrank (v.adicCompletion K) (w.adicCompletion L) :=
-    HeightOneSpectrum.card_stabilizer_eq_finrank_adicCompletion v w
-  have hdeg : Module.finrank K L = D.index * Nat.card D := by
-    rw [← IsGalois.card_aut_eq_finrank, D.index_mul_card]
+  have hdeg : Module.finrank K L =
+      D.index * Module.finrank (v.adicCompletion K) (w.adicCompletion L) := by
+    rw [← IsGalois.card_aut_eq_finrank, ← D.index_mul_card,
+      HeightOneSpectrum.card_stabilizer_eq_finrank_adicCompletion v w]
   have hindex : (D.index : ℚ) ≠ 0 := by exact_mod_cast D.index_ne_zero_of_finite
-  simp only [finsum_eq_sum_of_fintype, ← Nat.cast_sum]
-  rw [← finsum_eq_sum_of_fintype (f := fun χ : Gal(L/K) →* ℂˣ ↦
-    (abelianConductor K (fixedField χ.ker)).exponent v),
-    ← multiplicity_relDiscr_eq_finsum_exponent_abelianConductor ℂ v,
+  rw [← Nat.cast_finsum, ← multiplicity_relDiscr_eq_finsum_exponent_abelianConductor ℂ v,
     HeightOneSpectrum.multiplicity_relDiscr_eq_index_mul_discriminantExponent v w,
-    localRootDiscrExp_def, hdeg, hD, Nat.cast_mul, Nat.cast_mul,
-    mul_div_mul_left _ _ hindex]
+    localRootDiscrExp_def, hdeg]
+  push_cast
+  exact (mul_div_mul_left _ _ hindex).symm
 
 /-- The normalized different at a place above `v` is bounded by the exponent of `v` in any
 admissible modulus. -/
@@ -67,14 +72,10 @@ theorem IsAdmissibleModulus.localRootDiscrExp_le_exponent {𝔪 : Modulus K}
     (h : IsAdmissibleModulus K L 𝔪) (v : HeightOneSpectrum (𝓞 K))
     (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal] :
     localRootDiscrExp (v.adicCompletion K) (w.adicCompletion L) ≤ (𝔪.exponent v : ℚ) := by
-  have : NeZero (Monoid.exponent Gal(L/K)) := ⟨Monoid.exponent_ne_zero_of_finite⟩
   have := Fintype.ofFinite (Gal(L/K) →* ℂˣ)
-  open scoped IsMulCommutative in
-  have hcard : Fintype.card (Gal(L/K) →* ℂˣ) = Module.finrank K L := by
-    rw [← Nat.card_eq_fintype_card, CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity Gal(L/K) ℂ,
-      IsGalois.card_aut_eq_finrank]
   rw [localRootDiscrExp_adicCompletion_eq_mean v w, finsum_eq_sum_of_fintype,
-    div_le_iff₀ (by exact_mod_cast Module.finrank_pos (R := K) (M := L)), ← hcard]
+    div_le_iff₀ (by exact_mod_cast Module.finrank_pos (R := K) (M := L)),
+    ← card_monoidHom_gal_units_complex, Nat.card_eq_fintype_card]
   simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm] using
     Finset.sum_le_sum (s := Finset.univ) fun (χ : Gal(L/K) →* ℂˣ) _ ↦
       (Nat.cast_le (α := ℚ)).2 <| Modulus.exponent_mono
@@ -95,15 +96,11 @@ theorem localRootDiscrExp_le_logb_of_conductor_factorization
   let p := Ideal.absNorm v.asIdeal
   have hp : p.Prime := Rat.HeightOneSpectrum.prime_absNorm_asIdeal v
   have hSQ : S * Q ≠ 0 := hcond ▸ NeZero.ne _
-  have hS : S ≠ 0 := fun h ↦ hSQ (by simp [h])
   have hQ₀ : Q ≠ 0 := fun h ↦ hSQ (by simp [h])
-  have hpow : 2 ^ S.factorization p ≤ S :=
-    (pow_le_pow_left' hp.two_le _).trans <|
-      Nat.le_of_dvd (Nat.pos_of_ne_zero hS) ((hp.pow_dvd_iff_le_factorization hS).2 le_rfl)
+  have hS : S ≠ 0 := fun h ↦ hSQ (by simp [h])
   have hlog : (S.factorization p : ℝ) ≤ Real.logb 2 S := by
-    rw [← Real.logb_rpow (by norm_num : (0 : ℝ) < 2) (by norm_num : (2 : ℝ) ≠ 1)
-      (x := (S.factorization p : ℝ)), Real.rpow_natCast]
-    exact Real.logb_le_logb_of_le (by norm_num) (by positivity) (by exact_mod_cast hpow)
+    rw [Nat.factorization_def S hp, ← Nat.padicValNat_def]
+    exact TauCeti.padicValNat_le_log_div_log_two p S
   have h := (isAdmissibleModulus_abelianConductor ℚ E).localRootDiscrExp_le_exponent v w
   rw [Modulus.exponent_eq_factorization_absNorm, hcond, Nat.factorization_mul hS hQ₀,
     Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd hQ, add_zero] at h
