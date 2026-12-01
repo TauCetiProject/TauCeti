@@ -289,7 +289,12 @@ theorem _root_.Representation.IntertwiningMap.indVEquivPi_ind [S.FiniteIndex] {V
     rw [Representation.IntertwiningMap.ind_mk, Representation.indVEquivPi_mk,
       Representation.indVEquivPi_mk]
     by_cases h : (QuotientGroup.rightRel S).r q.out g
-    · simp [_root_.Rep.indToCoindAux, dite_eq_left h, f.isIntertwining]
+    · -- `q.out = s * g` for some `s : S`, where both sides are `s` acting on the coordinate `a`.
+      obtain ⟨s, hs⟩ := h
+      rw [← show (s : G) * g = q.out from hs, _root_.Rep.indToCoindAux_mul_snd,
+        _root_.Rep.indToCoindAux_mul_snd, _root_.Rep.indToCoindAux_self,
+        _root_.Rep.indToCoindAux_self]
+      exact (LinearMap.congr_fun (f.isIntertwining' s) a).symm
     · simp [_root_.Rep.indToCoindAux_of_not_rel _ _ _ h]
   exact LinearMap.congr_fun (Representation.IndV.hom_ext
     (f := LinearMap.proj q ∘ₗ (Representation.indVEquivPi τ).toLinearMap ∘ₗ
