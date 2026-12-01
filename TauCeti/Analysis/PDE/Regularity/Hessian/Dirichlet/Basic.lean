@@ -36,8 +36,10 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
 
 * **Gilbarg–Trudinger, Theorem 9.14.** `‖u‖_{W^{2,p}} ≤ C (‖L u‖ + ‖u‖_{Lᵖ})`
   (`TauCeti.exists_norm_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`). The
-  lower-order terms are absorbed by Ehrling's inequality, which holds since `Ω` is a bounded
-  Lipschitz domain (`TauCeti.exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv`).
+  lower-order terms are absorbed by Ehrling's inequality
+  (`TauCeti.Wkp.exists_norm_le_mul_add_of_norm_iteratedGradient_one_le_of_isCompactOperator`),
+  which holds since `Ω` is a bounded Lipschitz domain
+  (`TauCeti.exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv`).
 * **Uniqueness.** For `b = 0`, `c ≤ 0` and `p ≥ n = dim (ℝ × E)`, a solution of `L u = 0` in
   `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` vanishes
   (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero`). This needs neither the
@@ -146,35 +148,9 @@ theorem exists_norm_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph (h
       hp_top hΩ hbdry hA hcont hell hb hbβ hc hcγ
   -- A height function with continuous derivative makes `Ω` a Lipschitz domain.
   obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv hΩ hbdry
-  -- Ehrling's inequality `‖u‖_{W^{1,p}} ≤ ε ‖D²u‖ + C₁ ‖u‖_{Lᵖ}` with `2 C ε ≤ 1 / 2`.
-  set C := max C₀ 0
-  have hC : 0 ≤ C := le_max_right _ _
-  obtain ⟨C₁, hC₁, hE⟩ := exists_norm_lowerOrder_le_of_isCompactOperator
-    (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith (p := p) hL hΩ 1)
-    (by positivity : (0 : ℝ) < (4 * (C + 1))⁻¹)
-  refine ⟨4 * C + 8 * C * C₁ + C₁, fun u f hu0 heq => ?_⟩
-  have h1 := (hC₀ u f hu0 heq).trans (mul_le_mul_of_nonneg_right (le_max_left C₀ 0)
-    (by positivity))
-  have hgrad : C * ‖iteratedGradient 0 (lowerOrder 1 u)‖ ≤ C * ‖lowerOrder 1 u‖ :=
-    mul_le_mul_of_nonneg_left (norm_iteratedGradient_le 0 _) hC
-  have hval : ‖value 2 u‖ ≤ ‖lowerOrder 1 u‖ := by
-    rw [value_succ]
-    exact norm_value_le 1 _
-  have hlo : C * ‖lowerOrder 1 u‖ ≤
-      C * (4 * (C + 1))⁻¹ * ‖iteratedGradient 1 u‖ + C * C₁ * ‖value 2 u‖ := by
-    linarith [mul_le_mul_of_nonneg_left (hE u) hC]
-  have hε : C * (4 * (C + 1))⁻¹ * ‖iteratedGradient 1 u‖ ≤ 1 / 4 * ‖iteratedGradient 1 u‖ := by
-    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-    rw [mul_inv_le_iff₀ (by positivity)]
-    linarith
-  have hε1 : (4 * (C + 1))⁻¹ * ‖iteratedGradient 1 u‖ ≤ ‖iteratedGradient 1 u‖ :=
-    mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ (by linarith))
-  -- `‖D²u‖ ≤ 2 C ‖f‖ + 4 C C₁ ‖u‖_{Lᵖ}`, after absorbing the lower-order part.
-  have hD : ‖iteratedGradient 1 u‖ ≤ 2 * C * ‖f‖ + 4 * C * C₁ * ‖value 2 u‖ := by
-    linarith [mul_le_mul_of_nonneg_left hval hC]
-  have := norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 u
-  linarith [hE u, mul_nonneg (mul_nonneg hC hC₁) (norm_nonneg f),
-    mul_nonneg hC (norm_nonneg (value 2 u)), mul_nonneg hC₁ (norm_nonneg f)]
+  obtain ⟨C, -, hC⟩ := exists_norm_le_mul_add_of_norm_iteratedGradient_one_le_of_isCompactOperator
+    (isCompactOperator_lowerOrderL_of_isLipschitzDomainWith (p := p) hL hΩ 1) C₀
+  exact ⟨C, fun u f hu0 heq => hC u (norm_nonneg f) (hC₀ u f hu0 heq)⟩
 
 /-- The frame of the uniqueness theorems below. Let `Ω ⊆ ℝ × E` be a bounded Lipschitz domain of
 dimension `n`, let `n ≤ p < ∞` and let `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. By Morrey's embedding `u`

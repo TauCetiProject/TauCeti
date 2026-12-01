@@ -47,6 +47,8 @@ lower-order coefficients are bounded:
   on a neighbourhood `V` of each of its points
   (`exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`,
   in the `TauCeti` namespace);
+* `TauCeti.exists_norm_iteratedGradient_le_of_isCompact_closure`: on a set with compact closure,
+  such estimates on neighbourhoods of the points of the closure combine into a global one;
 * on a bounded open set with `C^{1,1}` boundary, `‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)` for every
   `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving the equation
   (`exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`, in
@@ -94,7 +96,8 @@ This is the proof of Gilbarg–Trudinger, Theorem 9.13, by flattening the bounda
   (`TauCeti.exists_isChangeOfVariables_normalHalfSpace_of_locallyLipschitz_fderiv`).
 * **Covering.** Interior points are handled by the same flat estimate on a ball inside `Ω` and
   inside a half-space. Finitely many of the neighbourhoods cover the compact closure of `Ω`, and
-  the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces.
+  the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces
+  (`MeasureTheory.exists_lpNorm_restrict_le_mul_of_isCompact_closure`).
 
 ## References
 
@@ -394,6 +397,38 @@ theorem aestronglyMeasurable_comp_and_ae_norm_apply_sub_sum_le {ι : Type*} [Fin
     ae_restrict_mem hΩ'm] with x hx hxΩ'
   exact e.norm_apply_sub_sum_le (hΨ.norm_fderiv_le _ (hΦU hxΩ'))
     (norm_fderiv_le_of_lipschitzOn ℝ (U'.isOpen.mem_nhds hxΩ'.2) hΦM) (hAΛ _ (hΦ'.mapsTo hxΩ')) hx
+
+/-- **Local estimates near a compact closure give a global one.** Let `Ω` have compact closure. If
+every point of the closure of `Ω` has an open neighbourhood `V` and a constant `C` such that every
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c₀ u = f ∈ Lᵖ(Ω)` almost
+everywhere on `Ω` satisfies `‖D²u‖_{Lᵖ(Ω ∩ V)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)`, then a single constant
+gives `‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)` for all such `u`: finitely many of the
+neighbourhoods cover the closure of `Ω`. -/
+theorem exists_norm_iteratedGradient_le_of_isCompact_closure
+    (hΩ : IsCompact (closure (Omega : Set F))) {A : F → F →L[ℝ] F} {b : F → F} {c₀ : F → ℝ}
+    (h : ∀ x ∈ closure (Omega : Set F), ∃ V, IsOpen V ∧ x ∈ V ∧ ∃ C : ℝ,
+      ∀ (u : Wkp mu Omega p 2) (f : Lp ℝ p (mu.restrict Omega)),
+        firstOrder 1 u ∈ w1p0Submodule mu Omega p →
+        (∀ᵐ y ∂mu.restrict Omega, traceCLM ℝ F (A y ∘L iteratedGradient 1 u y) +
+          ⟪b y, iteratedGradient 0 (lowerOrder 1 u) y⟫_ℝ + c₀ y * value 2 u y = f y) →
+        lpNorm (iteratedGradient 1 u) p (mu.restrict ((Omega : Set F) ∩ V)) ≤
+          C * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖)) :
+    ∃ C : ℝ, ∀ (u : Wkp mu Omega p 2) (f : Lp ℝ p (mu.restrict Omega)),
+      firstOrder 1 u ∈ w1p0Submodule mu Omega p →
+      (∀ᵐ y ∂mu.restrict Omega, traceCLM ℝ F (A y ∘L iteratedGradient 1 u y) +
+        ⟪b y, iteratedGradient 0 (lowerOrder 1 u) y⟫_ℝ + c₀ y * value 2 u y = f y) →
+      ‖iteratedGradient 1 u‖ ≤ C * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) := by
+  obtain ⟨C, hC⟩ := exists_lpNorm_restrict_le_mul_of_isCompact_closure
+    (f := fun q : Wkp mu Omega p 2 × Lp ℝ p (mu.restrict Omega) => iteratedGradient 1 q.1)
+    (R := fun q => ‖q.2‖ + ‖iteratedGradient 0 (lowerOrder 1 q.1)‖ + ‖value 2 q.1‖)
+    (P := fun q => firstOrder 1 q.1 ∈ w1p0Submodule mu Omega p ∧
+      ∀ᵐ y ∂mu.restrict Omega, traceCLM ℝ F (A y ∘L iteratedGradient 1 q.1 y) +
+        ⟪b y, iteratedGradient 0 (lowerOrder 1 q.1) y⟫_ℝ + c₀ y * value 2 q.1 y = q.2 y)
+    (Fact.out : 1 ≤ p) hΩ (fun _ _ => Lp.memLp _) fun x hx => by
+      obtain ⟨V, hV, hxV, C, hC⟩ := h x hx
+      exact ⟨V, hV, hxV, C, fun q hq => hC q.1 q.2 hq.1 hq.2⟩
+  exact ⟨C, fun u f hu heq => (Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)).trans_le
+    (hC (u, f) ⟨hu, heq⟩)⟩
 
 end Transport
 
@@ -889,27 +924,10 @@ theorem exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschit
     · exact hcont x hx
     · exact continuousWithinAt_of_notMem_closure hx
   -- Every point of the closure of `Ω` has a neighbourhood `V` on whose part in `Ω` the estimate
-  -- holds.
-  have hloc := fun x hx => exists_lpNorm_iteratedGradient_le_of_mem_closure hp hp_top hbdry hA
-    hcont' hell hb hbβ hc hcγ (x := x) hx
-  -- Finitely many such neighbourhoods cover the compact closure of `Ω`; sum the estimates.
-  choose! V hxV C hC using hloc
-  obtain ⟨t, htΩ, hcover⟩ := hΩ.isCompact_closure.elim_nhds_subcover (fun x => (V x : Set _))
-    fun x hx => (V x).isOpen.mem_nhds (hxV x hx)
-  refine ⟨∑ x ∈ t, C x, fun u f hu heq => ?_⟩
-  have hcoverΩ : (Omega : Set (WithLp 2 (ℝ × E))) ⊆
-      ⋃ x ∈ t, (Omega : Set (WithLp 2 (ℝ × E))) ∩ V x := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover (subset_closure hy))
-    exact mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
-  calc ‖iteratedGradient 1 u‖
-      = lpNorm (iteratedGradient 1 u) p (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
-        Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)
-    _ ≤ ∑ x ∈ t, lpNorm (iteratedGradient 1 u) p
-          (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ V x)) :=
-        lpNorm_restrict_le_sum_of_subset_biUnion hp.le hcoverΩ fun x _ =>
-          (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
-    _ ≤ ∑ x ∈ t, C x * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) :=
-        Finset.sum_le_sum fun x hxt => hC x (htΩ x hxt) u f hu heq
-    _ = _ := (Finset.sum_mul _ _ _).symm
+  -- holds; finitely many such neighbourhoods cover the compact closure of `Ω`.
+  refine exists_norm_iteratedGradient_le_of_isCompact_closure hΩ.isCompact_closure fun x hx => ?_
+  obtain ⟨V, hxV, C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_mem_closure hp hp_top hbdry hA
+    hcont' hell hb hbβ hc hcγ hx
+  exact ⟨V, V.isOpen, hxV, C, hC⟩
 
 end TauCeti

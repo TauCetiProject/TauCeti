@@ -51,6 +51,10 @@ Rellich theorem.
   inequality `‖D^{k+1} u‖ ≤ ε ‖D^{k+2} u‖ + C ‖u‖_{Lᵖ}`.
 * `TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_le_of_isCompactOperator`: absorption of the
   lower-order terms in an estimate of the top derivative.
+* `TauCeti.Wkp.exists_norm_le_mul_add_of_norm_iteratedGradient_le_of_isCompactOperator`: the same
+  absorption for an estimate asked of one function at a time, and its order-two form
+  `TauCeti.Wkp.exists_norm_le_mul_add_of_norm_iteratedGradient_one_le_of_isCompactOperator`, which
+  turns `‖D²u‖ ≤ C₀ (a + ‖∇u‖ + ‖u‖)` into `‖u‖_{W^{2,p}} ≤ C (a + ‖u‖_{Lᵖ})`, absorbing `‖∇u‖`.
 
 ## References
 
@@ -241,5 +245,62 @@ theorem exists_norm_le_of_norm_iteratedGradient_le_of_isCompactOperator {k : ℕ
   have h := hle u
   rw [ContinuousLinearMap.coe_coe, hval] at h
   nlinarith [norm_nonneg (T u), norm_nonneg (value (k + 1) u), mul_nonneg hA hC]
+
+/-- **Absorbing lower-order terms in an a priori estimate, one function at a time.** If forgetting
+the highest weak derivative `W^{k+1,p}(Ω) → W^{k,p}(Ω)` is compact, then for every `C₀` there is
+`C ≥ 0` such that every `u ∈ W^{k+1,p}(Ω)` with `‖D^{k+1} u‖ ≤ C₀ (a + ‖u‖_{W^{k,p}})` for some
+`a ≥ 0` satisfies `‖u‖_{W^{k+1,p}} ≤ C (a + ‖u‖_{Lᵖ})`. Unlike
+`TauCeti.Wkp.exists_norm_le_of_norm_iteratedGradient_le_of_isCompactOperator`, the estimate is
+asked of `u` alone, so it applies to a priori estimates that hold only for solutions of a boundary
+value problem. -/
+theorem exists_norm_le_mul_add_of_norm_iteratedGradient_le_of_isCompactOperator {k : ℕ}
+    (hK : IsCompactOperator (lowerOrderL (mu := mu) (Omega := Omega) (p := p) k)) (C₀ : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ (u : Wkp mu Omega p (k + 1)) {a : ℝ}, 0 ≤ a →
+      ‖iteratedGradient k u‖ ≤ C₀ * (a + ‖lowerOrder k u‖) →
+      ‖u‖ ≤ C * (a + ‖value (k + 1) u‖) := by
+  -- The excess `T u = max (‖D^{k+1} u‖ / M - ‖u‖_{W^{k,p}}) 0`, `M = max C₀ 1`, satisfies the
+  -- hypothesis of the absorption lemma by construction, and is at most `a` when `u` satisfies the
+  -- estimate.
+  set M := max C₀ 1
+  have hM : 0 < M := zero_lt_one.trans_le (le_max_right _ _)
+  set T : Wkp mu Omega p (k + 1) → ℝ :=
+    fun u => max (‖iteratedGradient k u‖ / M - ‖lowerOrder k u‖) 0
+  obtain ⟨D, hD, hle⟩ := exists_norm_le_of_norm_iteratedGradient_le_of_isCompactOperator hK
+    (T := T) (C₀ := M) fun u => by
+      rw [Real.norm_of_nonneg (le_max_right _ _), ← div_le_iff₀' hM]
+      linarith [le_max_left (‖iteratedGradient k u‖ / M - ‖lowerOrder k u‖) 0]
+  refine ⟨D, hD, fun u a ha h0 => (hle u).trans (mul_le_mul_of_nonneg_left ?_ hD)⟩
+  have hT : ‖iteratedGradient k u‖ / M - ‖lowerOrder k u‖ ≤ a := by
+    rw [sub_le_iff_le_add, div_le_iff₀ hM, mul_comm]
+    exact h0.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  rw [Real.norm_of_nonneg (le_max_right _ _)]
+  exact add_le_add (max_le hT ha) le_rfl
+
+/-- **Absorbing the lower-order terms of a Hessian estimate, one function at a time.** If forgetting
+the second derivatives `W^{2,p}(Ω) → W^{1,p}(Ω)` is compact, as on a bounded Lipschitz domain, then
+for every `C₀` there is `C ≥ 0` such that every `u ∈ W^{2,p}(Ω)` with `‖D²u‖ ≤ C₀ (a + ‖∇u‖ + ‖u‖)`
+for some `a ≥ 0` satisfies `‖u‖_{W^{2,p}(Ω)} ≤ C (a + ‖u‖)`. This is the order-two case of
+`TauCeti.Wkp.exists_norm_le_mul_add_of_norm_iteratedGradient_le_of_isCompactOperator`, with the
+`W^{1,p}` norm split into its gradient and value parts, and is how Gilbarg–Trudinger's Theorem 9.14
+follows from Theorem 9.13. -/
+theorem exists_norm_le_mul_add_of_norm_iteratedGradient_one_le_of_isCompactOperator
+    (hK : IsCompactOperator (lowerOrderL (mu := mu) (Omega := Omega) (p := p) 1)) (C₀ : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ (u : Wkp mu Omega p 2) {a : ℝ}, 0 ≤ a →
+      ‖iteratedGradient 1 u‖ ≤ C₀ * (a + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) →
+      ‖u‖ ≤ C * (a + ‖value 2 u‖) := by
+  obtain ⟨C, hC, hle⟩ :=
+    exists_norm_le_mul_add_of_norm_iteratedGradient_le_of_isCompactOperator hK (2 * max C₀ 0)
+  refine ⟨C, hC, fun u a ha h0 => hle u ha (h0.trans ?_)⟩
+  -- Both `‖∇u‖` and `‖u‖` are at most `‖u‖_{W^{1,p}}`.
+  have hgrad := norm_iteratedGradient_le 0 (lowerOrder 1 u)
+  have hval : ‖value 2 u‖ ≤ ‖lowerOrder 1 u‖ := by
+    rw [value_succ]
+    exact norm_value_le 1 _
+  calc C₀ * (a + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖)
+      ≤ max C₀ 0 * (a + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) :=
+        mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
+    _ ≤ max C₀ 0 * (2 * (a + ‖lowerOrder 1 u‖)) :=
+        mul_le_mul_of_nonneg_left (by linarith) (le_max_right _ _)
+    _ = 2 * max C₀ 0 * (a + ‖lowerOrder 1 u‖) := by ring
 
 end TauCeti.Wkp

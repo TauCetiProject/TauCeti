@@ -34,7 +34,8 @@ splitting `E = ℝ × ν^⊥` used by `TauCeti.graphFlattening`.
 This file records the calculus of this shear. It is `C^m` when `γ` is
 (`TauCeti.contDiff_shearAlong`), its derivative is `id + Dγ(y) ν`
 (`TauCeti.hasFDerivAt_shearAlong`), of norm at most `1 + ‖Dγ(y)‖` when `‖ν‖ ≤ 1`
-(`TauCeti.norm_fderiv_shearAlong_le`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
+(`TauCeti.norm_fderiv_shearAlong_le`), and Lipschitz in `y` with the Lipschitz constant of `Dγ`
+(`TauCeti.lipschitzWith_fderiv_shearAlong`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
 along `ν`, this derivative is a transvection, of Jacobian determinant one
 (`TauCeti.det_fderiv_shearAlong`, and `TauCeti.abs_det_fderiv_shearAlong` for `γ` differentiable
 and invariant along `ν`). For `γ` invariant along `ν` the derivative of the inverse shear at
@@ -236,6 +237,18 @@ theorem norm_fderiv_shearAlong_neg_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : 
     (hγ : DifferentiableAt ℝ γ y) (hK : ‖fderiv ℝ γ y‖ ≤ K) :
     ‖fderiv ℝ (shearAlong (-γ) ν) y‖ ≤ 1 + K :=
   norm_fderiv_shearAlong_le hν hγ.neg (by rwa [fderiv_neg, norm_neg])
+
+/-- The derivative of the shear `shearAlong γ ν`, `‖ν‖ ≤ 1`, by a differentiable function with
+`G`-Lipschitz derivative is `G`-Lipschitz: it is `id + Dγ(y) ν`, whose dependence on `y` is through
+`Dγ(y)` alone. -/
+theorem lipschitzWith_fderiv_shearAlong (hν : ‖ν‖ ≤ 1) {G : ℝ≥0} (hγ : Differentiable ℝ γ)
+    (hG : LipschitzWith G (fderiv ℝ γ)) : LipschitzWith G (fderiv ℝ (shearAlong γ ν)) := by
+  refine LipschitzWith.of_dist_le_mul fun y z => ?_
+  have h : (fderiv ℝ γ y).smulRight ν - (fderiv ℝ γ z).smulRight ν =
+      (fderiv ℝ γ y - fderiv ℝ γ z).smulRight ν := by ext; simp [sub_smul]
+  rw [fderiv_shearAlong (hγ y), fderiv_shearAlong (hγ z), dist_eq_norm, add_sub_add_left_eq_sub, h,
+    ContinuousLinearMap.norm_smulRight_apply, ← dist_eq_norm]
+  exact (mul_le_of_le_one_right dist_nonneg hν).trans (hG.dist_le_mul y z)
 
 /-- For `γ` invariant along `ν`, the derivative of the inverse shear `shearAlong (-γ) ν` at
 `shearAlong γ ν y` is a left inverse of the derivative of the shear `shearAlong γ ν` at `y`. -/

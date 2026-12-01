@@ -47,6 +47,9 @@ compactness, which bounds those of the shear.
 * `TauCeti.Wkp.isChangeOfVariables_graphFlattening` and
   `TauCeti.Wkp.isChangeOfVariables_graphFlattening_symm`: graph flattening by a `Cᵏ` height and
   its inverse are changes of variables of order `k`, with Jacobian determinant one.
+* `TauCeti.Wkp.isChangeOfVariables_one_shearAlong`: the shear `y ↦ y + γ y ν` by a `C¹` function
+  `γ` invariant along a vector `ν` with `‖ν‖ ≤ 1`, whose derivative is bounded by `G`, is a change
+  of variables of order one with constant `1 + G` and Jacobian lower bound one.
 * `TauCeti.Wkp.isChangeOfVariables_shearAlong`: the shear `y ↦ y + γ y ν` by a `C²` function `γ`
   invariant along a vector `ν` with `‖ν‖ ≤ 1`, whose first two derivatives are bounded by `G`, is
   a change of variables of order two with constant `1 + G` and Jacobian lower bound one.
@@ -136,6 +139,26 @@ theorem isChangeOfVariables_graphFlattening_symm {k : ℕ} (hk : 1 ≤ k) {γ : 
   rw [graphFlattening_symm] at hUV ⊢
   exact isChangeOfVariables_graphFlattening (γ := -γ) hk hγ.neg hUV fun i hi hik x hx ↦ by
     simpa [iteratedFDeriv_neg] using hM i hi hik x hx
+
+/-- **A shear is a change of variables of order one.** Let `γ` be `C¹` and invariant along `ν`,
+with `‖ν‖ ≤ 1`, and let `Dγ` be bounded by `G` on an open set `U`. Then the shear
+`shearAlong γ ν`, `y ↦ y + γ y ν`, is a change of variables of order one from `U` into every open
+set `V` into which it maps `U`, with constant `1 + G` and Jacobian lower bound one. -/
+theorem isChangeOfVariables_one_shearAlong {γ : E → ℝ} {ν : E} {G : ℝ≥0} {U V : Opens E}
+    (hν : ‖ν‖ ≤ 1) (hγ : ContDiff ℝ 1 γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hG : ∀ x ∈ (U : Set E), ‖fderiv ℝ γ x‖ ≤ G) (hUV : MapsTo (shearAlong γ ν) U V) :
+    IsChangeOfVariables 1 U V (shearAlong γ ν) (1 + G) 1 where
+  contDiffOn := by exact_mod_cast (contDiff_shearAlong hγ).contDiffOn
+  differentiableOn :=
+    (differentiable_shearAlong (hγ.differentiable one_ne_zero)).differentiableOn
+  injOn := (injective_shearAlong hγν).injOn
+  mapsTo := hUV
+  norm_iteratedFDeriv_le i hi hi1 x hx := by
+    obtain rfl : i = 1 := le_antisymm hi1 hi
+    rw [norm_iteratedFDeriv_one]
+    exact norm_fderiv_shearAlong_le hν (hγ.differentiable one_ne_zero x) (hG x hx)
+  pos := one_pos
+  le_abs_det x _ := (abs_det_fderiv_shearAlong (hγ.differentiable one_ne_zero) hγν x).ge
 
 /-- **A shear is a change of variables of order two.** Let `γ` be `C²` and invariant along `ν`,
 with `‖ν‖ ≤ 1`, and let `Dγ` and `D²γ` be bounded by `G` on an open set `U`. Then the shear

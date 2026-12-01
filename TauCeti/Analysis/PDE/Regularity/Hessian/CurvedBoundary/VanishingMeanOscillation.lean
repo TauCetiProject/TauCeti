@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation
+import TauCeti.Analysis.PDE.Ellipticity.EllipticCLMSet
 
 /-!
 # The Calderón–Zygmund estimate up to a `C^{1,1}` boundary for VMO coefficients
@@ -97,15 +98,8 @@ theorem nondivPullbackPrincipal_mem_ellipticCLMSet {U U' : Opens E} {Φ Ψ : E �
   have hΨn : ‖fderiv ℝ Ψ (Φ x)‖ ≤ L' := hΨ.norm_fderiv_le _ (hΦ.mapsTo hx)
   have hnorm : ‖nondivPullbackPrincipal Φ Ψ A x‖ ≤ L' ^ 2 * Λ :=
     (norm_nondivPullbackPrincipal_le Φ Ψ A x).trans (by gcongr)
-  refine mem_ellipticCLMSet_iff.2 ⟨fun ξ => ?_, fun η ξ => ?_⟩
-  · rw [real_inner_comm]
-    exact (nondivPullbackPrincipal_elliptic (k := 0) hΦ hΨ hΨΦ hΦΨ hx hlam hell).2 ξ
-  · calc |⟪η, nondivPullbackPrincipal Φ Ψ A x ξ⟫_ℝ|
-        ≤ ‖η‖ * ‖nondivPullbackPrincipal Φ Ψ A x ξ‖ := abs_real_inner_le_norm _ _
-      _ ≤ ‖η‖ * (‖nondivPullbackPrincipal Φ Ψ A x‖ * ‖ξ‖) :=
-          mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
-      _ ≤ ‖η‖ * (L' ^ 2 * Λ * ‖ξ‖) := by gcongr
-      _ = L' ^ 2 * Λ * ‖η‖ * ‖ξ‖ := by ring
+  exact mem_ellipticCLMSet_of_le_inner_of_norm_le
+    (nondivPullbackPrincipal_elliptic (k := 0) hΦ hΨ hΨΦ hΦΨ hx hlam hell).2 hnorm
 
 /-- **The flat estimate for the pulled-back equation.** In the setting of
 `TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_lipschitzOnWith_fderiv`, the
