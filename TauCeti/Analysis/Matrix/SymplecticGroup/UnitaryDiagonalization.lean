@@ -40,13 +40,10 @@ eigenvectors of the unitary matrix `M`, so the `uᵢ` have modulus one and `D = 
 unitary. Finally, the unitary factor `W` of the polar decomposition of `P` is symplectic
 (`SymplecticGroup.polarUnitary_mem`), and it still intertwines the unitaries `D` and `M`
 (`Units.polarUnitary_mul_eq_mul_polarUnitary_of_mem_unitary`), so `M W = W D`. This last step holds
-for any two unitary matrices intertwined by a symplectic matrix, and is recorded separately: two
-unitary matrices conjugate in the complex symplectic group are conjugate in `Sp(m)`.
+for any two unitary matrices intertwined by a symplectic matrix
+(`Matrix.exists_mem_unitaryGroup_mem_symplecticGroup_mul_eq_mul`).
 
 ## Main results
-
-* `Matrix.exists_mem_unitaryGroup_mem_symplecticGroup_mul_eq_mul`: unitary matrices intertwined by
-  a symplectic matrix are intertwined by a unitary symplectic matrix.
 
 * `Matrix.exists_mem_unitaryGroup_mem_symplecticGroup_star_mul_mul_eq_diagonal`: a unitary
   symplectic matrix is conjugate, by a unitary symplectic matrix, to
@@ -66,19 +63,6 @@ public section
 open scoped MatrixOrder
 
 namespace Matrix
-
-/-- **Unitary matrices conjugate by a symplectic matrix are conjugate by a unitary symplectic
-matrix.** Over `ℝ` or `ℂ`, if a symplectic matrix `P` intertwines unitary matrices, `M P = P N`,
-then so does the unitary factor `W` of its polar decomposition, which is unitary and
-symplectic. -/
-theorem exists_mem_unitaryGroup_mem_symplecticGroup_mul_eq_mul {l 𝕜 : Type*} [Fintype l]
-    [DecidableEq l] [RCLike 𝕜] {M N P : Matrix (l ⊕ l) (l ⊕ l) 𝕜}
-    (hM : M ∈ unitaryGroup (l ⊕ l) 𝕜) (hN : N ∈ unitaryGroup (l ⊕ l) 𝕜)
-    (hP : P ∈ symplecticGroup l 𝕜) (h : M * P = P * N) :
-    ∃ W ∈ unitaryGroup (l ⊕ l) 𝕜, W ∈ symplecticGroup l 𝕜 ∧ M * W = W * N := by
-  obtain ⟨P, rfl⟩ := (isUnit_iff_isUnit_det P).2 (SymplecticGroup.symplectic_det hP)
-  exact ⟨P.polarUnitary, P.polarUnitary.prop, SymplecticGroup.polarUnitary_mem hP,
-    (P.polarUnitary_mul_eq_mul_polarUnitary_of_mem_unitary hN hM h.symm).symm⟩
 
 variable {m : ℕ}
 

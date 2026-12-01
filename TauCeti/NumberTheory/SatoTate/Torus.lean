@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Diagonal.Basic
 public import TauCeti.NumberTheory.SatoTate.Ambient
 
+import TauCeti.Analysis.Matrix.Polar.Symplectic
 import TauCeti.Analysis.Matrix.SymplecticGroup.UnitaryDiagonalization
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Weyl
