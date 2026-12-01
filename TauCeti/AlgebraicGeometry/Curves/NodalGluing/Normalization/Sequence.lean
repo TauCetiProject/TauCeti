@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Kernels
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.Basic
 public import TauCeti.Topology.Category.TopCat.Quotient
 public import TauCeti.Topology.Sheaves.Cech.OneVanishing
@@ -53,6 +54,9 @@ not derived here from the components.
 
 * `TauCeti.NodalGluing.nodeDifference_app_eq_zero_iff`: its kernel consists of the sections with
   equal values on the two branches of every node.
+* `TauCeti.NodalGluing.mem_range_kernel_ι_nodeDifference_app_iff`,
+  `TauCeti.NodalGluing.kernel_ι_nodeDifference_app_injective`: the sections of the kernel `𝒢_C`
+  are the sections of `ν_* 𝒢` with equal values on the two branches of every node.
 * `TauCeti.NodalGluing.isZero_cechCohomology_one_kernel_nodeDifference`: the vanishing of degree
   one Čech cohomology of the kernel.
 
@@ -154,6 +158,28 @@ theorem nodeDifference_app_eq_zero_iff {W : (Opens (_root_.TopCat.of (GluedCurve
   · rw [← sub_eq_zero, ← nodeDifference_app_apply d G e₁ e₂ s ⟨f, hf⟩, h,
       pointValuesPresheaf_zero_apply]
   · rw [nodeDifference_app_apply, h f f.property, sub_self, pointValuesPresheaf_zero_apply]
+
+/-- The sections of the kernel `𝒢_C` of the normalization sequence over an open set of the glued
+curve are sections of `ν_* 𝒢`: the inclusion of the kernel is injective on sections. -/
+theorem kernel_ι_nodeDifference_app_injective (W : (Opens (_root_.TopCat.of (GluedCurve d)))ᵒᵖ) :
+    Function.Injective ((kernel.ι (nodeDifference d G e₁ e₂)).app W) :=
+  (ModuleCat.mono_iff_injective _).1 inferInstance
+
+/-- **The sections of the kernel of the normalization sequence.** A section of `ν_* 𝒢` over an
+open set of the glued curve comes from a section of the kernel `𝒢_C` exactly when its values on
+the two branches of every node in the open set agree. -/
+theorem mem_range_kernel_ι_nodeDifference_app_iff
+    {W : (Opens (_root_.TopCat.of (GluedCurve d)))ᵒᵖ}
+    (s : G.obj (op ((Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).obj W.unop))) :
+    s ∈ Set.range ((kernel.ι (nodeDifference d G e₁ e₂)).app W) ↔
+      ∀ (f : Flag) (hf : nodeOfFlag d f ∈ W.unop),
+        e₁ f (G.germ _ (fstPoint d f) ((fstPoint_mem_map_quotientMk_iff d).2 hf) s) =
+          e₂ f (G.germ _ (sndPoint d f) ((sndPoint_mem_map_quotientMk_iff d).2 hf) s) := by
+  -- kernels of presheaves are computed on sections
+  rw [← nodeDifference_app_eq_zero_iff]
+  refine ⟨?_, ((evaluation _ _).obj W).exists_map_kernel_ι_eq (nodeDifference d G e₁ e₂) s⟩
+  rintro ⟨y, rfl⟩
+  exact ((evaluation _ _).obj W).map_map_apply_eq_zero (kernel.condition _) y
 
 /-- **Prescribing the differences at the nodes.** If every family of values at the nodes is the
 difference of the branch values of a global section of `𝒢`, then the difference of branch values
