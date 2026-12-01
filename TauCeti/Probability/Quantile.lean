@@ -499,7 +499,8 @@ theorem upperQuantile_def (μ : Measure ℝ) (t : ℝ) :
 
 /-- A positive finite rescaling of a finite measure preserves its upper quantile. -/
 @[simp]
-theorem upperQuantile_nnreal_smul (μ : Measure ℝ) [IsFiniteMeasure μ] (c : NNReal) (hc : c ≠ 0) (t : ℝ) :
+theorem upperQuantile_nnreal_smul (μ : Measure ℝ) [IsFiniteMeasure μ] (c : NNReal) (hc : c ≠ 0)
+    (t : ℝ) :
     (c • μ).upperQuantile t = μ.upperQuantile t := by
   simp only [upperQuantile_def, cdf_nnreal_smul μ c hc]
 
