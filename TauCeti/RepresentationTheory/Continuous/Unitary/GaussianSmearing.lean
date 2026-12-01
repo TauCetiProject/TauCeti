@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gaussian.Concentration
 public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # Complex-time Gaussian smearing for strongly continuous unitary representations
@@ -233,11 +234,8 @@ theorem gaussianSmear_ofReal (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g
     ← integral_add_right_eq_self _ s]
   congr 1 with u; rw [map_smul]; congr 1
   · simp only [Complex.gaussianKernel_def, sub_zero]; push_cast; ring_nf
-  · have hm1 : U (.ofAdd s) * U (.ofAdd u) = U (.ofAdd (u + s)) := by
-      rw [← map_mul, ← ofAdd_add, add_comm]
-    have hm2 : U (.ofAdd (-u)) * U (.ofAdd (-s)) = U (.ofAdd (-(u + s))) := by
-      rw [← map_mul, ← ofAdd_add, neg_add]
-    simp only [mul_apply_eq_comp, ← hm1, ← hm2]
+  · rw [neg_add, add_comm u s, ← U.map_ofAdd_mul_map_ofAdd s u,
+      ← U.map_ofAdd_mul_map_ofAdd (-u) (-s), mul_apply_eq_comp, mul_apply_eq_comp]
 
 /-- As `c → ∞`, the Gaussian smearing at `z = 0` converges strongly to `R`. -/
 theorem tendsto_gaussianSmear_apply (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g => U g v)

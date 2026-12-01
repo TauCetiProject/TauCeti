@@ -149,11 +149,16 @@ theorem normalize_zero : (0 : E →P[ℂ] ℂ).normalize = 0 := by
   ext x
   simp
 
+omit [IsOrderedAddMonoid E] in
+private theorem opNorm_pos_of_ne_zero {ψ : E →P[ℂ] ℂ} (hψ : (ψ : E →L[ℂ] ℂ) ≠ 0) :
+    0 < ‖(ψ : E →L[ℂ] ℂ)‖ :=
+  (ContinuousLinearMap.opNorm_nonneg _).lt_of_ne' fun h =>
+    hψ <| by ext x; simpa [h] using (ψ : E →L[ℂ] ℂ).le_opNorm x
+
 /-- Normalizing a nonzero positive functional yields a norm-one positive functional. -/
 theorem opNorm_normalize (ψ : E →P[ℂ] ℂ) (hψ : (ψ : E →L[ℂ] ℂ) ≠ 0) :
     ‖((ψ.normalize : E →P[ℂ] ℂ) : E →L[ℂ] ℂ)‖ = 1 := by
-  have hnorm : 0 < ‖(ψ : E →L[ℂ] ℂ)‖ := (ContinuousLinearMap.opNorm_nonneg _).lt_of_ne' fun h =>
-    hψ <| by ext x; simpa [h] using (ψ : E →L[ℂ] ℂ).le_opNorm x
+  have hnorm := opNorm_pos_of_ne_zero hψ
   rw [normalize, opNorm_smul, Real.coe_toNNReal _ (inv_nonneg.mpr hnorm.le),
     inv_mul_cancel₀ hnorm.ne']
 
@@ -161,9 +166,7 @@ theorem opNorm_normalize (ψ : E →P[ℂ] ℂ) (hψ : (ψ : E →L[ℂ] ℂ) �
 value `1` at `1`. -/
 theorem normalize_map_one [One E] (ψ : E →P[ℂ] ℂ) (hψ : (ψ : E →L[ℂ] ℂ) ≠ 0)
     (h1 : ψ 1 = (‖(ψ : E →L[ℂ] ℂ)‖ : ℂ)) : ψ.normalize 1 = 1 := by
-  have hnorm : ‖(ψ : E →L[ℂ] ℂ)‖ ≠ 0 := fun h =>
-    hψ <| by ext x; simpa [h] using (ψ : E →L[ℂ] ℂ).le_opNorm x
-  simp [normalize_apply, h1, Complex.ofReal_ne_zero.mpr hnorm]
+  simp [normalize_apply, h1, Complex.ofReal_ne_zero.mpr (opNorm_pos_of_ne_zero hψ).ne']
 
 end Normed
 

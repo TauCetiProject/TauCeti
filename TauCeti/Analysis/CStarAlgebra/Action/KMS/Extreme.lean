@@ -72,8 +72,8 @@ theorem IsKMSState.gnsVectorFunctional_mul_entireExtension_mul_I (hω : α.IsKMS
       ω.toPositiveLinearMap.gnsVectorFunctional z (b * a) := by
   let f := ω.toPositiveLinearMap; let π := f.gnsNonUnitalStarAlgHom
   obtain ⟨hzM, hzM'⟩ := VonNeumannAlgebra.mem_inf.mp hz
-  have hz_comm : z ∈ Set.centralizer (Set.range π) := by
-    simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using hzM'
+  have hz_comm : z ∈ Set.centralizer (Set.range π) :=
+    f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hzM'
   have hz_adj : z ∈ VonNeumannAlgebra.adjoin (Set.range f.gnsStarAlgHom) := by
     rwa [← gnsVonNeumannAlgebra_eq_adjoin_range_gnsStarAlgHom]
   calc f.gnsVectorFunctional z (a * α.entireExtension b (β * I))
@@ -176,8 +176,8 @@ theorem IsKMSState.gnsRadonNikodym_mem_center (hω : α.IsKMSState β ω) {φ : 
         (isEntireAnalytic_entireExtension α c (-(β * I)))).symm
   -- 4. Conclude `B = T` using cyclicity of `Ω`, hence `T ∈ M_ω ⊓ M_ω'`.
   have hBT : B = T := f.eq_of_apply_gnsVector_eq
-    (by simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using hB_comm)
-    (by simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using hT_comm) hBΩ
+    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hB_comm)
+    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hT_comm) hBΩ
   exact VonNeumannAlgebra.mem_inf.mpr ⟨by simpa only [f, T, ← hBT] using hB_vN, hT_comm⟩
 
 /-- Normalizing the vector functional of a positive commutant operator yields a positive
@@ -185,14 +185,14 @@ continuous linear functional. -/
 private def kmsStateOfCentralPositive {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
     (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive) : A →P[ℂ] ℂ :=
   (f.gnsVectorPositiveFunctional
-    (by simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using hy)
+    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy)
     hy_pos).normalize
 
 private theorem opNorm_gnsVectorPositiveFunctional_eq {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
     (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive)
     {t : ℝ} (hyΩ : ⟪f.gnsVector, y f.gnsVector⟫_ℂ = (t : ℂ)) :
     ‖((f.gnsVectorPositiveFunctional
-      (by simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using hy)
+      (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy)
       hy_pos : A →P[ℂ] ℂ) : A →L[ℂ] ℂ)‖ = t :=
   Complex.ofReal_injective <| by
     rw [PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one]
@@ -216,11 +216,11 @@ private theorem isKMSState_kmsStateOfCentralPositive (hω : α.IsKMSState β ω)
       (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp hyZ).2 hy_pos) := by
   have hy_comm := (VonNeumannAlgebra.mem_inf.mp hyZ).2
   have hnorm : ‖((ω.toPositiveLinearMap.gnsVectorPositiveFunctional
-      (by simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using hy_comm)
+      (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy_comm)
       hy_pos : A →P[ℂ] ℂ) : A →L[ℂ] ℂ)‖ = t :=
     opNorm_gnsVectorPositiveFunctional_eq hy_comm hy_pos hyΩ
   have hψ_ne : ((ω.toPositiveLinearMap.gnsVectorPositiveFunctional
-      (by simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using hy_comm)
+      (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy_comm)
       hy_pos : A →P[ℂ] ℂ) : A →L[ℂ] ℂ) ≠ 0 :=
     norm_ne_zero_iff.mp (hnorm ▸ ht_pos.ne')
   refine isKMSState_iff_forall_isEntireAnalytic.mpr
@@ -295,7 +295,7 @@ private theorem eq_smul_one_of_mem_extremePoints_of_bounds (hω : α.IsKMSState 
     (toWeakDual_mem_kmsStates_iff.mpr
       (isKMSState_kmsStateOfCentralPositive hω h1yZ h1y_pos h1t_pos h1yΩ)) hseg
   refine ⟨t, f.eq_of_gnsVectorFunctional_eq
-    (by simpa only [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra] using
+    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp
       (VonNeumannAlgebra.mem_inf.mp hyZ).2)
     (fun _ _ => by simp) ?_⟩
   ext a

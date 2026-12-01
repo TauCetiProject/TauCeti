@@ -95,6 +95,13 @@ theorem coe_commutant_gnsVonNeumannAlgebra :
   rw [gnsVonNeumannAlgebra_def, VonNeumannAlgebra.coe_commutant_adjoin,
     Set.union_eq_left.2 f.star_range_gnsNonUnitalStarAlgHom_subset]
 
+/-- An operator lies in the commutant `M_f'` of the GNS von Neumann algebra exactly when it lies in
+the centralizer of the GNS representation. -/
+theorem mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer {T : f.GNS →L[ℂ] f.GNS} :
+    T ∈ f.gnsVonNeumannAlgebra.commutant ↔
+      T ∈ (Set.range f.gnsNonUnitalStarAlgHom).centralizer := by
+  rw [← SetLike.mem_coe, coe_commutant_gnsVonNeumannAlgebra]
+
 /-- An operator lies in the GNS von Neumann algebra exactly when it lies in the double
 commutant of the GNS representation. -/
 theorem mem_gnsVonNeumannAlgebra_iff {x : f.GNS →L[ℂ] f.GNS} :

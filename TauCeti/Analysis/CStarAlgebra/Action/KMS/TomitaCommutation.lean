@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Action.KMS.ModularConjugation
 import TauCeti.Analysis.Calculus.Deriv.OperatorFamily
 import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Analytic
 import TauCeti.Analysis.CStarAlgebra.GNS.Conjugation.Commutant
+import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.GaussianSmearing
 
 /-!
@@ -121,11 +122,9 @@ private theorem IsAnalyticCommutantFamily.add_ofReal {hω : α.IsKMSState β ω}
     |>.eq_of_ofReal_eq ((U (.ofAdd t)).differentiable.comp (hS.differentiable_apply _))
       fun s => ?_) w
   have heq : S (s + t : ℝ) = U (.ofAdd t) * S s * U (.ofAdd (-t)) := by
-    rw [hS.apply_ofReal (s + t), hS.apply_ofReal s, add_comm s t, neg_add, ofAdd_add, ofAdd_add,
-      map_mul, map_mul]
-    have hcommU : U (.ofAdd (-t)) * U (.ofAdd (-s)) = U (.ofAdd (-s)) * U (.ofAdd (-t)) := by
-      rw [← map_mul U, ← ofAdd_add, add_comm (-t) (-s), ofAdd_add, map_mul U]
-    simp only [U, mul_assoc, hcommU]
+    rw [hS.apply_ofReal (s + t), hS.apply_ofReal s, add_comm s t, neg_add,
+      ← U.map_ofAdd_mul_map_ofAdd, ← U.map_ofAdd_mul_map_ofAdd]
+    simp only [U, mul_assoc, U.map_ofAdd_comm (-t) (-s)]
   simpa [Complex.ofReal_add, mul_apply_eq_comp] using congrArg (fun X => X v) heq
 
 /-- **Key identity for analytic commutant families:** `J₀ (S 0 Ω) = (S (iβ/2))⋆ Ω`. -/
@@ -202,14 +201,12 @@ private theorem IsAnalyticCommutantFamily.mul {hω : α.IsKMSState β ω} {hβ :
   mem_commutant z := mul_mem (h₁.mem_commutant z) (h₂.mem_commutant z)
   apply_ofReal t := by
     let U := kmsUnitary hω hβ
-    have hcancel : U (.ofAdd (-t)) * U (.ofAdd t) = 1 := by
-      rw [← map_mul, ← ofAdd_add, neg_add_cancel, ofAdd_zero, map_one]
     rw [h₁.apply_ofReal t, h₂.apply_ofReal t]
     calc U (.ofAdd t) * S₁ 0 * U (.ofAdd (-t)) * (U (.ofAdd t) * S₂ 0 * U (.ofAdd (-t)))
         = U (.ofAdd t) * S₁ 0 * (U (.ofAdd (-t)) * U (.ofAdd t)) * S₂ 0 * U (.ofAdd (-t)) := by
           simp only [mul_assoc]
       _ = U (.ofAdd t) * (S₁ 0 * S₂ 0) * U (.ofAdd (-t)) := by
-          rw [hcancel, mul_one]; simp [mul_assoc]
+          rw [U.map_ofAdd_neg_mul_map_ofAdd t, mul_one]; simp [mul_assoc]
 
 /-- Shifted adjoint `z ↦ (R'(conj z + iβ/2))⋆` of an analytic commutant family. -/
 private theorem IsAnalyticCommutantFamily.shiftedStar {hω : α.IsKMSState β ω} {hβ : β ≠ 0}
@@ -395,8 +392,7 @@ theorem IsKMSState.modularConjugation_apply_gnsVector_of_commute (hω : α.IsKMS
   IsAnalyticCommutantFamily.modularConjugation_apply_gnsVector (hβ := hβ)
     ⟨fun _ => differentiable_const _, fun _ => differentiable_const _,
       fun _ => ⟨1, one_pos, ‖R‖, fun _ _ => le_rfl⟩, fun _ => hR, fun t => by
-        rw [hcomm (.ofAdd t), mul_assoc, ← map_mul, ← ofAdd_add, add_neg_cancel, ofAdd_zero,
-          map_one, mul_one]⟩
+        rw [hcomm (.ofAdd t), mul_assoc, ContRepresentation.map_ofAdd_mul_map_ofAdd_neg, mul_one]⟩
 
 /-- Tomita commutation for `β ≠ 0`: `J₀ R J₀ ∈ M_ω` for every `R ∈ M_ω'`. -/
 private theorem conjOperator_modularConjugation_mem_gnsVonNeumannAlgebra_of_ne_zero
