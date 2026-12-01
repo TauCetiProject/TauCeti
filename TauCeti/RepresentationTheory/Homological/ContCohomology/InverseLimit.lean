@@ -166,7 +166,7 @@ def _root_.CategoryTheory.Functor.continuousInhomogeneousCochainsSections
 
 /-- Membership in `F.continuousInhomogeneousCochainsSections n` is pointwise compatibility. -/
 @[simp]
-theorem _root_.CategoryTheory.Functor.continuousInhomogeneousCochainsSections_mem_iff
+theorem _root_.CategoryTheory.Functor.mem_continuousInhomogeneousCochainsSections
     (F : J ⥤ TopRep.{w} R G) (n : ℕ) {s : ∀ j, C(Fin n → G, (F.obj j).V)} :
     s ∈ F.continuousInhomogeneousCochainsSections n ↔
       ∀ ⦃i j⦄ (a : i ⟶ j) (g : Fin n → G), (F.map a).hom (s i g) = s j g :=
@@ -178,7 +178,7 @@ def continuousInhomogeneousCochainsInverseLimitEquiv {c : Cone F} (hc : IsLimit 
     C(Fin n → G, c.pt.V) ≃ₗ[R] F.continuousInhomogeneousCochainsSections n where
   toEquiv := Equiv.ofBijective
     (fun f ↦ ⟨fun j ↦ ⟨(c.π.app j).hom ∘ f, (c.π.app j).hom.continuous.comp f.continuous⟩,
-      (F.continuousInhomogeneousCochainsSections_mem_iff n).2 fun {i j} a g ↦
+      (F.mem_continuousInhomogeneousCochainsSections n).2 fun {i j} a g ↦
         congrArg (fun m : c.pt ⟶ F.obj j ↦ m.hom (f g)) (c.w a)⟩)
     (by
       have ht := isLimitOfPreserves U hc
