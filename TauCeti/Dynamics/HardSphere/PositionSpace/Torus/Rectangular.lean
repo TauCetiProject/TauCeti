@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.PositionSpace.Torus
+public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Algebra.Module.ZLattice.Covolume
 
@@ -43,9 +44,25 @@ def twoZTimesZBasis : Basis (Fin 2) ℝ E[2] :=
   (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.isUnitSMul (w := ![2, 1])
     (by intro i; fin_cases i <;> simp)
 
+/-- The first vector of `twoZTimesZBasis` is `(2, 0)`. -/
+@[simp]
+theorem twoZTimesZBasis_zero : twoZTimesZBasis 0 = EuclideanSpace.single 0 2 := by
+  simp only [twoZTimesZBasis, Basis.isUnitSMul_apply]
+  ext i
+  fin_cases i <;> simp
+
+/-- The second vector of `twoZTimesZBasis` is `(0, 1)`. -/
+@[simp]
+theorem twoZTimesZBasis_one : twoZTimesZBasis 1 = EuclideanSpace.single 1 1 := by
+  simp [twoZTimesZBasis, Basis.isUnitSMul_apply]
+
 /-- The lattice `2ℤ × ℤ` of the Euclidean plane: the `ℤ`-span of `(2, 0)` and `(0, 1)`. -/
 def twoZTimesZ : Submodule ℤ E[2] :=
   Submodule.span ℤ (range twoZTimesZBasis)
+
+/-- The `ℤ`-span of `twoZTimesZBasis` is the lattice `2ℤ × ℤ`. -/
+theorem span_twoZTimesZBasis : Submodule.span ℤ (range twoZTimesZBasis) = twoZTimesZ := by
+  rw [twoZTimesZ]
 
 instance instDiscreteTopologyTwoZTimesZ : DiscreteTopology twoZTimesZ :=
   inferInstanceAs (DiscreteTopology (Submodule.span ℤ (range twoZTimesZBasis)))
@@ -63,16 +80,12 @@ theorem mem_twoZTimesZ_iff {x : E[2]} :
     smul_eq_mul, Units.val_inv_eq_inv_val, IsUnit.unit_spec, inv_one, one_mul, algebraMap_int_eq,
     eq_intCast, Set.mem_range]
   refine and_congr ⟨fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨k, ?_⟩⟩
-    ⟨fun ⟨k, hk⟩ ↦ ⟨k, hk.symm⟩, fun ⟨k, hk⟩ ↦ ⟨k, hk.symm⟩⟩
-  · rw [hk]
-    ring
-  · rw [hk]
-    ring
+    ⟨fun ⟨k, hk⟩ ↦ ⟨k, hk.symm⟩, fun ⟨k, hk⟩ ↦ ⟨k, hk.symm⟩⟩ <;> (rw [hk]; ring)
 
 /-- The lattice `2ℤ × ℤ` has covolume `2`. -/
 @[simp]
 theorem covolume_twoZTimesZ : ZLattice.covolume twoZTimesZ volume = 2 := by
-  rw [twoZTimesZ, ZLattice.covolume_eq_measure_fundamentalDomain _ _
+  rw [← span_twoZTimesZBasis, ZLattice.covolume_eq_measure_fundamentalDomain _ _
     (ZSpan.isAddFundamentalDomain twoZTimesZBasis volume),
     ZSpan.measureReal_fundamentalDomain _ _ (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis,
     OrthonormalBasis.volume_real_fundamentalDomain, twoZTimesZBasis, Basis.det_isUnitSMul]
@@ -87,31 +100,22 @@ theorem volume_univ_twoZTimesZ : volume (univ : Set (LatticeTorus twoZTimesZ)) =
 theorem single_one_mem_twoZTimesZ : EuclideanSpace.single 1 (1 : ℝ) ∈ twoZTimesZ :=
   mem_twoZTimesZ_iff.2 ⟨⟨0, by simp⟩, ⟨1, by simp⟩⟩
 
+/-- The lattice `2ℤ × ℤ` is contained in the integer lattice `ℤ²`. -/
+theorem twoZTimesZ_le_lattice : twoZTimesZ ≤ FlatTorus.lattice 2 := fun x hx ↦ by
+  obtain ⟨⟨k, hk⟩, hm⟩ := mem_twoZTimesZ_iff.1 hx
+  exact FlatTorus.mem_lattice_iff.2
+    (Fin.forall_fin_two.2 ⟨⟨2 * k, by rw [hk]; push_cast; ring⟩, hm⟩)
+
 /-- A nonzero vector of `2ℤ × ℤ` has norm at least one. -/
 theorem one_le_norm_of_mem_twoZTimesZ {x : E[2]} (hx : x ∈ twoZTimesZ) (hx0 : x ≠ 0) :
-    1 ≤ ‖x‖ := by
-  obtain ⟨⟨k, hk⟩, ⟨m, hm⟩⟩ := mem_twoZTimesZ_iff.1 hx
-  obtain ⟨i, hi⟩ : ∃ i, x i ≠ 0 := by
-    by_contra! h
-    exact hx0 (PiLp.ext h)
-  refine le_trans ?_ (PiLp.norm_apply_le x i)
-  rw [Real.norm_eq_abs]
-  fin_cases i
-  · have hk0 : k ≠ 0 := by rintro rfl; exact hi (by simpa using hk)
-    have : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk0
-    simp only [Fin.zero_eta, Fin.isValue] at hk ⊢
-    rw [hk, abs_mul]
-    norm_num
-    linarith
-  · have hm0 : m ≠ 0 := by rintro rfl; exact hi (by simpa using hm)
-    simp only [Fin.mk_one, Fin.isValue] at hm ⊢
-    rw [hm]
-    exact_mod_cast Int.one_le_abs hm0
+    1 ≤ ‖x‖ :=
+  FlatTorus.one_le_norm_of_mem_lattice (twoZTimesZ_le_lattice hx) hx0
 
 /-- The first successive minimum of `2ℤ × ℤ` for the closed unit ball is `1`, attained at
 `(0, 1)`. -/
-theorem successiveMin_twoZTimesZ (h : 0 < finrank ℝ E[2]) :
-    ZLattice.successiveMin twoZTimesZ (ConvexBody.closedUnitBall E[2]) ⟨0, h⟩ = 1 := by
+theorem successiveMin_twoZTimesZ :
+    ZLattice.successiveMin twoZTimesZ (ConvexBody.closedUnitBall E[2]) ⟨0, by simp⟩ = 1 := by
+  have h : 0 < finrank ℝ E[2] := by simp
   refine le_antisymm ?_ (ZLattice.le_firstMinimum_of_forall_le_norm twoZTimesZ h
     fun _ hx hx0 ↦ one_le_norm_of_mem_twoZTimesZ hx hx0)
   simpa using ZLattice.firstMinimum_le_norm twoZTimesZ h single_one_mem_twoZTimesZ
@@ -120,8 +124,7 @@ theorem successiveMin_twoZTimesZ (h : 0 < finrank ℝ E[2]) :
 /-- The injectivity radius of the lattice torus of `2ℤ × ℤ` is `1/2`. -/
 theorem injectivityRadius_twoZTimesZ :
     LatticeTorus.injectivityRadius twoZTimesZ = ENNReal.ofReal (1 / 2) := by
-  have h : 0 < finrank ℝ E[2] := by simp
-  rw [LatticeTorus.injectivityRadius_eq_of_finrank_pos _ h, successiveMin_twoZTimesZ h]
+  rw [LatticeTorus.injectivityRadius_eq_of_finrank_pos _ (by simp), successiveMin_twoZTimesZ]
 
 /-- The position-space radius of the lattice torus of `2ℤ × ℤ` is `1/2`. -/
 theorem radius_twoZTimesZ :
@@ -130,10 +133,16 @@ theorem radius_twoZTimesZ :
 
 /-- The covering map of the lattice torus of `2ℤ × ℤ` is injective on the ball `B(0, 1/2)`. -/
 theorem injOn_mk_ball_twoZTimesZ :
-    InjOn (LatticeTorus.mk twoZTimesZ) (ball (0 : E[2]) (1 / 2)) := by
-  refine (LatticeTorus.injOn_mk twoZTimesZ).mono fun a ha ↦ ?_
-  rw [mem_ofPred_eq, injectivityRadius_twoZTimesZ]
-  exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).2 (mem_ball_zero_iff.1 ha)
+    InjOn (LatticeTorus.mk twoZTimesZ) (ball (0 : E[2]) (1 / 2)) :=
+  LatticeTorus.injOn_mk_ball _ injectivityRadius_twoZTimesZ.ge
+
+/-- The ball `B(0, 1/4)` of the plane has volume `π/16`. -/
+private theorem volume_ball_quarter :
+    volume (ball (0 : E[2]) (1 / 4)) = ENNReal.ofReal (π / 16) := by
+  rw [EuclideanSpace.volume_ball_fin_two, ← ENNReal.ofReal_pow (by norm_num),
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  ring
 
 /-- In the lattice torus of `2ℤ × ℤ` the class of the ball `B(0, 1/4)` has the Lebesgue volume
 `π/16` of the ball. -/
@@ -141,11 +150,7 @@ theorem volume_image_mk_ball_twoZTimesZ :
     volume (LatticeTorus.mk twoZTimesZ '' ball (0 : E[2]) (1 / 4)) =
       ENNReal.ofReal (π / 16) := by
   rw [LatticeTorus.volume_image_mk _ measurableSet_ball
-    (injOn_mk_ball_twoZTimesZ.mono (ball_subset_ball (by norm_num))),
-    EuclideanSpace.volume_ball_fin_two, ← ENNReal.ofReal_pow (by norm_num),
-    ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  ring
+    (injOn_mk_ball_twoZTimesZ.mono (ball_subset_ball (by norm_num))), volume_ball_quarter]
 
 /-- The measure of the lattice torus of `2ℤ × ℤ` normalised to total mass one gives the class of
 the ball `B(0, 1/4)` the mass `π/32`. -/
@@ -166,8 +171,7 @@ theorem normalized_volume_image_mk_ball_twoZTimesZ_ne :
     ((volume (univ : Set (LatticeTorus twoZTimesZ)))⁻¹ • volume)
         (LatticeTorus.mk twoZTimesZ '' ball (0 : E[2]) (1 / 4)) ≠
       volume (ball (0 : E[2]) (1 / 4)) := by
-  rw [normalized_volume_image_mk_ball_twoZTimesZ, EuclideanSpace.volume_ball_fin_two,
-    ← ENNReal.ofReal_pow (by norm_num), ← ENNReal.ofReal_mul (by positivity), Ne,
+  rw [normalized_volume_image_mk_ball_twoZTimesZ, volume_ball_quarter, Ne,
     ENNReal.ofReal_eq_ofReal_iff (by positivity) (by positivity)]
   nlinarith [Real.pi_pos]
 

@@ -116,8 +116,7 @@ omit [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology L'] in
 and that of `L' = c • L` is injective on the scaled ball. -/
 private theorem injOn_ball {r : ℝ} (hr : ENNReal.ofReal r < injectivityRadius L) :
     InjOn (mk L) (ball (0 : E[d]) r) ∧ InjOn (mk L') (c • ball (0 : E[d]) r) := by
-  have hB : InjOn (mk L) (ball (0 : E[d]) r) := (injOn_mk L).mono fun z hz ↦
-    (ENNReal.ofReal_le_ofReal (mem_ball_zero_iff.1 hz).le).trans_lt hr
+  have hB : InjOn (mk L) (ball (0 : E[d]) r) := injOn_mk_ball L hr.le
   refine ⟨hB, ?_⟩
   rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
   rw [mk_eq_mk_iff, ← smul_sub, hL, Submodule.smul_mem_pointwise_smul_iff₀ hc.ne',
