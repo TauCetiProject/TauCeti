@@ -8,8 +8,9 @@ module
 public import Mathlib.Probability.Independence.ZeroOne
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Constructions.FullShift.Shift
-import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Dynamics.SymbolicDynamics.Shift
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # K-systems
@@ -23,12 +24,14 @@ after pulling back along the backward iterates of `e`, and has a tail
 * `TauCeti.IsKSystem e μ`: some sub-σ-algebra satisfies them.
 * `TauCeti.not_isKSystem_refl`: the identity is not a K-system as soon as some measurable set
   and its complement both have positive measure.
-* `TauCeti.isKSigmaAlgebra_futureSigma`: for the two-sided Bernoulli shift
-  `(T x) n = x (n + 1)` on `ℤ → A`, the future `σ(x n : n ≥ 0)` satisfies the three conditions,
-  its tail being trivial by Kolmogorov's zero-one law. Hence two-sided Bernoulli shifts are
-  K-systems (`TauCeti.isKSystem_shiftEquiv_infinitePi`).
-* `TauCeti.not_comap_shiftEquiv_pastSigma_le`: on an alphabet with two distinct points, the past
-  `σ(x n : n ≤ 0)` is not mapped into itself by the shift.
+* `TauCeti.isKSigmaAlgebra_cylinderEvents_Ici`: for the two-sided Bernoulli shift
+  `(T x) n = x (n + 1)` on `ℤ → A`, the future `σ(x n : n ≥ 0)` (Mathlib's
+  `cylinderEvents (Ici 0)`) satisfies the three conditions, its tail being trivial by
+  Kolmogorov's zero-one law. Hence two-sided Bernoulli shifts are K-systems
+  (`TauCeti.isKSystem_shiftEquiv_infinitePi`).
+* `TauCeti.not_comap_shiftEquiv_cylinderEvents_Iic_le`: on an alphabet with measurable
+  singletons and two distinct points, the past `σ(x n : n ≤ 0)` is not mapped into itself by
+  the shift.
 
 ## References
 
@@ -70,9 +73,8 @@ theorem isKSystem_iff {e : X ≃ X} {μ : Measure X} :
     IsKSystem e μ ↔ ∃ K : MeasurableSpace X, IsKSigmaAlgebra (mX := mX) e μ K :=
   (Iff.rfl)
 
-/-- **Check.** The identity is not a K-system when some measurable set and its complement both
-have positive measure: a K σ-algebra for the identity is its own tail, so it is trivial, yet it
-must generate every measurable set modulo null sets. -/
+/-- The identity is not a K-system for `μ` when some measurable set and its complement both have
+positive measure. -/
 theorem not_isKSystem_refl {μ : Measure X} {s : Set X} (hs : MeasurableSet s) (h₀ : μ s ≠ 0)
     (h₁ : μ sᶜ ≠ 0) : ¬ IsKSystem (Equiv.refl X) μ := by
   rintro ⟨K, hK⟩
@@ -88,135 +90,78 @@ theorem not_isKSystem_refl {μ : Measure X} {s : Set X} (hs : MeasurableSet s) (
 
 variable {A : Type*} [mA : MeasurableSpace A]
 
-/-- The future σ-algebra `σ(x n : n ≥ 0)` on two-sided sequences. -/
-@[instance_reducible]
-def futureSigma (A : Type*) [MeasurableSpace A] : MeasurableSpace (ℤ → A) :=
-  ⨆ i : ℕ, MeasurableSpace.comap (fun x : ℤ → A ↦ x i) inferInstance
-
-/-- Unfolding `TauCeti.futureSigma`. -/
-theorem futureSigma_def :
-    futureSigma A = ⨆ i : ℕ, MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA :=
-  (rfl)
-
-/-- The past σ-algebra `σ(x n : n ≤ 0)` on two-sided sequences. -/
-@[instance_reducible]
-def pastSigma (A : Type*) [MeasurableSpace A] : MeasurableSpace (ℤ → A) :=
-  ⨆ i : ℕ, MeasurableSpace.comap (fun x : ℤ → A ↦ x (-i)) inferInstance
-
-/-- Unfolding `TauCeti.pastSigma`. -/
-theorem pastSigma_def :
-    pastSigma A = ⨆ i : ℕ, MeasurableSpace.comap (fun x : ℤ → A ↦ x (-i)) mA :=
-  (rfl)
-
-/-- Pulling the future σ-algebra back along the shift by `k` gives `σ(x (k + i) : i ≥ 0)`. -/
-theorem comap_shift_futureSigma (k : ℤ) :
-    MeasurableSpace.comap (shift k) (futureSigma A) =
-      ⨆ i : ℕ, MeasurableSpace.comap (fun x : ℤ → A ↦ x (k + i)) mA := by
-  simp only [futureSigma, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp]
-  rfl
-
-/-- The `n`th iterate of the two-sided shift is the shift by `n`. -/
-theorem coe_shiftEquiv_one_iterate (n : ℕ) :
-    (⇑(shiftEquiv (A := A) (1 : ℤ)).toEquiv)^[n] = shift (n : ℤ) := by
-  rw [MeasurableEquiv.coe_toEquiv, coe_shiftEquiv, shift_iterate, nsmul_one]
-
-/-- The `n`th iterate of the inverse two-sided shift is the shift by `-n`. -/
-theorem coe_shiftEquiv_one_symm_iterate (n : ℕ) :
-    (⇑(shiftEquiv (A := A) (1 : ℤ)).toEquiv.symm)^[n] = shift (-(n : ℤ)) := by
-  rw [MeasurableEquiv.coe_toEquiv_symm, coe_shiftEquiv_symm, shift_iterate, smul_neg, nsmul_one]
-
-/-- The tail of the future σ-algebra under the two-sided shift is the tail σ-algebra of the
-coordinates at nonnegative times. -/
-theorem iInf_comap_shiftEquiv_iterate_futureSigma :
-    (⨅ n : ℕ, MeasurableSpace.comap ((⇑(shiftEquiv (A := A) (1 : ℤ)).toEquiv)^[n])
-      (futureSigma A)) =
-      limsup (fun i : ℕ ↦ MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA) atTop := by
-  rw [limsup_eq_iInf_iSup_of_nat']
-  refine iInf_congr fun n ↦ ?_
-  rw [coe_shiftEquiv_one_iterate, comap_shift_futureSigma]
-  refine iSup_congr fun i ↦ ?_
-  congr 2
-  funext x
-  push_cast
-  rw [add_comm]
-
-/-- **Two-sided Bernoulli shifts.** For the shift `(T x) n = x (n + 1)` on `ℤ → A` with an
-i.i.d. law, the future `σ(x n : n ≥ 0)` is a K σ-algebra: the shift maps it into itself, its
-pullbacks along the backward shifts generate the product σ-algebra, and its tail is trivial by
-Kolmogorov's zero-one law. -/
-theorem isKSigmaAlgebra_futureSigma (p : Measure A) [IsProbabilityMeasure p] :
+/-- **Two-sided Bernoulli shifts.** For every probability law `p` on `A`, the future
+`σ(x n : n ≥ 0)` is a K σ-algebra for the two-sided shift `(T x) n = x (n + 1)` on
+`infinitePi p`. -/
+theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) [IsProbabilityMeasure p] :
     IsKSigmaAlgebra (shiftEquiv (A := A) (1 : ℤ)).toEquiv (Measure.infinitePi fun _ : ℤ ↦ p)
-      (futureSigma A) where
-  le := iSup_le fun i ↦ (measurable_pi_apply (i : ℤ)).comap_le
+      (cylinderEvents (Ici 0)) where
+  le := cylinderEvents_le_pi
   comap_le := by
-    rw [MeasurableEquiv.coe_toEquiv, coe_shiftEquiv, comap_shift_futureSigma]
-    refine iSup_le fun i ↦ le_iSup_of_le (i + 1) ?_
-    simp only [Nat.cast_add, Nat.cast_one, add_comm (1 : ℤ)]
-    exact le_rfl
+    rw [MeasurableEquiv.coe_toEquiv, coe_shiftEquiv, comap_shift_cylinderEvents]
+    refine cylinderEvents_mono ?_
+    rintro _ ⟨i, hi, rfl⟩
+    simp only [mem_Ici] at hi ⊢
+    omega
   generates s hs := by
     refine ⟨s, ?_, Eventually.of_forall fun _ ↦ Iff.rfl⟩
-    have hle : (MeasurableSpace.pi : MeasurableSpace (ℤ → A)) ≤
-        ⨆ n : ℕ, MeasurableSpace.comap
-          ((⇑(shiftEquiv (A := A) (1 : ℤ)).toEquiv.symm)^[n]) (futureSigma A) := by
-      refine iSup_le fun k ↦ le_iSup_of_le k.natAbs ?_
-      rw [coe_shiftEquiv_one_symm_iterate, comap_shift_futureSigma]
-      refine le_iSup_of_le (k + k.natAbs).toNat ?_
-      have hk : -(k.natAbs : ℤ) + ((k + k.natAbs).toNat : ℤ) = k := by omega
-      simp only [hk]
-      exact le_rfl
-    exact hle s hs
+    rw [← cylinderEvents_univ] at hs
+    refine MeasureTheory.cylinderEvents_le_iff.2 (fun k _ ↦ ?_) s hs
+    refine Measurable.mono ?_ (le_iSup _ k.natAbs) le_rfl
+    rw [MeasurableEquiv.coe_toEquiv_symm, coe_shiftEquiv_symm, shift_iterate,
+      comap_shift_cylinderEvents]
+    refine measurable_cylinderEvent_apply ⟨k + k.natAbs, ?_, ?_⟩
+    · rw [mem_Ici]
+      omega
+    · simp only [smul_neg, nsmul_one]
+      omega
   tail_trivial s hs := by
-    let ρ := Measure.infinitePi fun _ : ℤ ↦ p
     have hle (i : ℕ) : MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA ≤ MeasurableSpace.pi :=
       (measurable_pi_apply (i : ℤ)).comap_le
-    have hind : iIndep (fun i : ℕ ↦ MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA) ρ :=
-      ((iIndepFun_infinitePi (P := fun _ : ℤ ↦ p) (X := fun _ ↦ id)
-        fun _ ↦ measurable_id).precomp Nat.cast_injective).iIndep
-    rw [iInf_comap_shiftEquiv_iterate_futureSigma] at hs
-    have hsm : MeasurableSet s :=
-      limsup_le_iSup.trans (iSup_le hle) s hs
-    rcases measure_zero_or_one_of_measurableSet_limsup_atTop hle hind hs with h | h
+    have hind : iIndep (fun i : ℕ ↦ MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA)
+        (Measure.infinitePi fun _ : ℤ ↦ p) :=
+      ((Probability.iIndepFun_eval_infinitePi fun _ : ℤ ↦ p).precomp Nat.cast_injective).iIndep
+    -- The tail lies in the tail σ-algebra of the coordinates at nonnegative times.
+    have htail : MeasurableSet[limsup (fun i : ℕ ↦
+        MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA) atTop] s := by
+      rw [limsup_eq_iInf_iSup_of_nat', MeasurableSpace.measurableSet_iInf]
+      intro n
+      have hn := MeasurableSpace.measurableSet_iInf.1 hs n
+      rw [MeasurableEquiv.coe_toEquiv, coe_shiftEquiv, shift_iterate,
+        comap_shift_cylinderEvents] at hn
+      suffices h : cylinderEvents ((n • (1 : ℤ) + ·) '' Ici 0) ≤
+          ⨆ i : ℕ, MeasurableSpace.comap (fun x : ℤ → A ↦ x ↑(i + n)) mA from h s hn
+      refine MeasureTheory.cylinderEvents_le_iff.2 fun j hj ↦ ?_
+      obtain ⟨i, hi, rfl⟩ := hj
+      lift i to ℕ using hi
+      refine Measurable.of_comap_le (le_iSup_of_le i (le_of_eq ?_))
+      rw [nsmul_one, Nat.cast_add, add_comm]
+    rcases measure_zero_or_one_of_measurableSet_limsup_atTop hle hind htail with h | h
     · exact Or.inl h
-    · exact Or.inr ((prob_compl_eq_zero_iff hsm).2 h)
+    · exact Or.inr ((prob_compl_eq_zero_iff (limsup_le_iSup.trans (iSup_le hle) s htail)).2 h)
 
 /-- **Two-sided Bernoulli shifts are K-systems** (Sarig2023, Proposition 3.5). -/
 theorem isKSystem_shiftEquiv_infinitePi (p : Measure A) [IsProbabilityMeasure p] :
     IsKSystem (shiftEquiv (A := A) (1 : ℤ)).toEquiv (Measure.infinitePi fun _ : ℤ ↦ p) :=
-  ⟨futureSigma A, isKSigmaAlgebra_futureSigma p⟩
+  ⟨cylinderEvents (Ici 0), isKSigmaAlgebra_cylinderEvents_Ici p⟩
 
-/-- **Check.** On an alphabet with two distinct points, the past `σ(x n : n ≤ 0)` is not mapped
-into itself by the two-sided shift `(T x) n = x (n + 1)`: the pullback contains the event
-`x 1 = a`, which the past cannot see. -/
-theorem not_comap_shiftEquiv_pastSigma_le [MeasurableSingletonClass A] {a b : A} (hab : a ≠ b) :
-    ¬ MeasurableSpace.comap (shiftEquiv (A := A) (1 : ℤ)).toEquiv (pastSigma A) ≤
-      pastSigma A := by
+/-- On an alphabet with measurable singletons and two distinct points, the past
+`σ(x n : n ≤ 0)` is not mapped into itself by pulling back along the two-sided shift
+`(T x) n = x (n + 1)`. -/
+theorem not_comap_shiftEquiv_cylinderEvents_Iic_le [MeasurableSingletonClass A] {a b : A}
+    (hab : a ≠ b) :
+    ¬ MeasurableSpace.comap (shiftEquiv (A := A) (1 : ℤ)).toEquiv (cylinderEvents (Iic 0)) ≤
+      cylinderEvents (Iic 0) := by
   intro h
-  have hmem : MeasurableSet[MeasurableSpace.comap (shiftEquiv (A := A) (1 : ℤ)).toEquiv
-      (pastSigma A)] {x : ℤ → A | x 1 = a} := by
-    refine ⟨{y | y 0 = a}, ?_, ?_⟩
-    · refine (le_iSup (fun i : ℕ ↦
-        MeasurableSpace.comap (fun x : ℤ → A ↦ x (-i)) mA) 0) _ ?_
-      exact ⟨{a}, measurableSet_singleton a, by ext; simp⟩
-    · ext x
-      simp [coe_shiftEquiv]
-  have hpast : pastSigma A =
-      MeasurableSpace.comap (fun (x : ℤ → A) (i : ℕ) ↦ x (-i)) MeasurableSpace.pi := by
-    simp only [pastSigma, MeasurableSpace.pi, MeasurableSpace.comap_iSup,
-      MeasurableSpace.comap_comp]
-    rfl
-  have hs := h _ hmem
-  rw [hpast] at hs
-  obtain ⟨t, -, ht⟩ := hs
-  let x : ℤ → A := fun _ ↦ a
-  let y : ℤ → A := Function.update x 1 b
-  have hxy : (fun i : ℕ ↦ x (-i)) = fun i : ℕ ↦ y (-i) := by
-    funext i
-    simp only [y]
+  rw [MeasurableEquiv.coe_toEquiv, coe_shiftEquiv, comap_shift_cylinderEvents] at h
+  have h1 : (1 : ℤ) ∈ (1 + ·) '' Iic (0 : ℤ) := ⟨0, mem_Iic.2 le_rfl, add_zero 1⟩
+  have hmem : MeasurableSet[cylinderEvents (Iic 0)] {x : ℤ → A | x 1 = a} :=
+    h _ (measurable_cylinderEvent_apply (X := fun _ : ℤ ↦ A) h1 (measurableSet_singleton a))
+  have hdep := hmem.dependsOn_of_cylinderEvents (x := fun _ ↦ a)
+    (y := Function.update (fun _ ↦ a) 1 b) fun i hi ↦ ?_
+  · simp only [mem_ofPred_eq, Function.update_self, eq_iff_iff] at hdep
+    exact hab (hdep.1 trivial).symm
+  · rw [mem_Iic] at hi
     rw [Function.update_of_ne (by omega)]
-  have hx : x ∈ {x : ℤ → A | x 1 = a} := rfl
-  have hy : y ∉ {x : ℤ → A | x 1 = a} := by
-    simpa [y] using hab.symm
-  rw [← ht] at hx hy
-  exact hy (by simpa [Set.mem_preimage, ← hxy] using hx)
 
 end TauCeti
