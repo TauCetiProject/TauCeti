@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Echelon.Rows
 public import TauCeti.LinearAlgebra.Matrix.ResidueKernel
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
 public import TauCeti.RepresentationTheory.HeckeOperator
 
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -50,7 +50,8 @@ matrices this gives
 `q^{n-1-r} ψ(ρ(b_r) T_{r+1,j} x) = q^j ψ(T_{r,j+1} x - T_{r+1,j+1} x)`.
 
 This is the inductive step of Satake's formula for the Hecke operators of `GL_n`: for an exponent
-`ψ = ℓ` of `ρ`, on which `ρ(b_r)` acts by a scalar, it is the recursion of the elementary symmetric
+`ψ = ℓ` of `ρ`, once `ℓ(ρ(b_r) T_{r+1,j} x)` has been identified with a scalar multiple of
+`ℓ(T_{r+1,j} x)` on these partial sums, it supplies the recursion of the elementary symmetric
 functions.
 
 ## Main definitions
@@ -67,8 +68,6 @@ functions.
 * `HeckeRing.GLn.partialCosets_zero_left`, `HeckeRing.GLn.partialCosets_zero_right`,
   `HeckeRing.GLn.partialCosets_eq_empty`: the cases `r = 0`, `j = 0`, and `r ≥ n`, `j > 0`.
 * `HeckeRing.GLn.inv_diagGL_mulSingle_mul_mem_partialCosets_iff`: dividing the row `r` by `ϖ`.
-* `Matrix.card_echelonRows_mem_residueKer_transpose`: the number of echelon rows in the kernel of
-  the transposed reduction.
 * `Representation.partialHeckeOperator_hyperplane_count`: the hyperplane count.
 
 ## References
@@ -91,32 +90,6 @@ public section
 
 open Matrix Module IsLocalRing TauCeti Finset
 
-namespace Matrix
-
-variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {n : ℕ} {ϖ : R}
-
-open scoped Classical in
-/-- **Echelon rows in the kernel of `Āᵀ`.** Let `A * B = ϖ • 1` for a uniformizer `ϖ`, with
-`det A` associated to `ϖ ^ (j + 1)`, and let the first `r` columns of `B` be divisible by `ϖ`.
-Among the echelon rows `(0, …, 0, 1, *, …, *)` of `kⁿ` with the `1` at `r`, `q ^ j` lie in the
-kernel of the reduction of `Aᵀ` if the column `r` of `B` is not divisible by `ϖ`, and none
-otherwise. In lattice terms: the lattice `A Rⁿ` contains `e_0, …, e_{r-1}`, the rows `u` counted
-are the linear forms `u ⬝ᵥ ·` vanishing on `A Rⁿ` modulo `ϖ`, and there are none exactly when
-`e_r ∈ A Rⁿ`. -/
-theorem card_echelonRows_mem_residueKer_transpose [Fintype (ResidueField R)]
-    (hϖ : Irreducible ϖ) {A B : Matrix (Fin n) (Fin n) R} (h : A * B = ϖ • 1) {j : ℕ}
-    (hdet : Associated A.det (ϖ ^ (j + 1))) (r : Fin n) (hB : ∀ b < r, ∀ a, ϖ ∣ B a b) :
-    #{u ∈ echelonRows (ResidueField R) r | u ∈ Aᵀ.residueKer} =
-      if ∀ a, ϖ ∣ B a r then 0 else Fintype.card (ResidueField R) ^ j := by
-  have hBA := (mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero)).mp h
-  have hT : Aᵀ * Bᵀ = ϖ • 1 := by rw [← transpose_mul, hBA, transpose_smul, transpose_one]
-  rw [Fin.card_echelonRows_mem_submodule r _ fun u hu i hi ↦
-      (forall_dvd_apply_iff_forall_mem_residueKer_transpose hϖ h i).mp (hB i hi) u hu,
-    finrank_residueKer_eq_of_associated_det hϖ hT (by rwa [det_transpose]), Nat.add_sub_cancel]
-  simp only [← forall_dvd_apply_iff_forall_mem_residueKer_transpose hϖ h r]
-
-end Matrix
-
 namespace HeckeRing.GLn
 
 section Defs
@@ -125,9 +98,10 @@ variable {R : Type*} [CommRing R] (K : Type*) [CommRing K] [Algebra R K] (n : �
 
 /-- The **partial cosets** `𝓛_{r,j}`: the `g ∈ GL_n(K)` with an integral representative `A` and an
 integral `B` with `A * B = ϖ • 1` and `det A` associated to `ϖ ^ j`, such that the first `r` columns
-of `B` are divisible by `ϖ`. For a uniformizer `ϖ` these are the `g` whose lattice `g Rⁿ` lies
-between `ϖ Rⁿ` and `Rⁿ` with colength `j` and contains the first `r` standard basis vectors; it is a
-union of left cosets of `GL_n(R)` (`HeckeRing.GLn.mul_mem_partialCosets_iff`). -/
+of `B` are divisible by `ϖ`. It is a union of left cosets of `GL_n(R)`
+(`HeckeRing.GLn.mul_mem_partialCosets_iff`). When `R → K` is injective and `ϖ` is a uniformizer
+whose image in `K` is a unit, these are the `g` whose lattice `g Rⁿ` lies between `ϖ Rⁿ` and `Rⁿ`
+with colength `j` and contains the first `r` standard basis vectors. -/
 def partialCosets (ϖ : R) (r j : ℕ) : Set (GL (Fin n) K) :=
   {g | ∃ A B : Matrix (Fin n) (Fin n) R, A.map (algebraMap R K) = g ∧ A * B = ϖ • 1 ∧
     Associated A.det (ϖ ^ j) ∧ ∀ b : Fin n, (b : ℕ) < r → ∀ a, ϖ ∣ B a b}
@@ -178,24 +152,10 @@ theorem indicator_partialCosets_mul {S : Type*} [Zero S] [One S] (g : GL (Fin n)
   classical
   simp only [Set.indicator_apply, mul_mem_partialCosets_iff hk, Pi.one_apply]
 
-/-- An invertible matrix whose first `r` columns are those of `1` has the same first `r` columns
-in its inverse. -/
-private theorem inv_apply_eq_one_apply {U : GL (Fin n) R}
-    (hU : ∀ a b : Fin n, (b : ℕ) < r →
-      (U : Matrix (Fin n) (Fin n) R) a b = (1 : Matrix (Fin n) (Fin n) R) a b)
-    (a b : Fin n) (hb : (b : ℕ) < r) :
-    ((U⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) a b =
-      (1 : Matrix (Fin n) (Fin n) R) a b := by
-  have h : ((U⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) * U = 1 := by simp
-  have h' := congrArg (fun M : Matrix (Fin n) (Fin n) R ↦ M a b) h
-  simp only [Matrix.mul_apply, hU _ b hb] at h'
-  simpa [Matrix.one_apply] using h'
-
 /-- The partial cosets are invariant under left multiplication by `GL_n(R)` elements fixing
 the first `r` basis vectors. -/
 private theorem map_mul_mem_partialCosets {U : GL (Fin n) R}
-    (hU : ∀ a b : Fin n, (b : ℕ) < r →
-      (U : Matrix (Fin n) (Fin n) R) a b = (1 : Matrix (Fin n) (Fin n) R) a b)
+    (hU : U ∈ columnRowFixingSubgroup R {b : Fin n | (b : ℕ) < r} ∅)
     (hg : g ∈ partialCosets K n ϖ r j) :
     GeneralLinearGroup.map (algebraMap R K) U * g ∈ partialCosets K n ϖ r j := by
   obtain ⟨A, B, hA, hAB, hdet, hB⟩ := hg
@@ -207,7 +167,8 @@ private theorem map_mul_mem_partialCosets {U : GL (Fin n) R}
     exact (associated_unit_mul_left _ _ (isUnits_det_units U)).trans hdet
   · intro b hb a
     rw [Matrix.mul_apply]
-    simpa [inv_apply_eq_one_apply hU _ b hb, Matrix.one_apply] using hB b hb a
+    simpa [(mem_columnRowFixingSubgroup_iff.mp (inv_mem hU)).1 b hb, Matrix.one_apply] using
+      hB b hb a
 
 /-- The partial cosets are invariant under left multiplication by the elements of `GL_n(R)`
 fixing the first `r` standard basis vectors. -/
@@ -216,8 +177,16 @@ theorem map_mul_mem_partialCosets_iff {U : GL (Fin n) R}
       (U : Matrix (Fin n) (Fin n) R) a b = (1 : Matrix (Fin n) (Fin n) R) a b) :
     GeneralLinearGroup.map (algebraMap R K) U * g ∈ partialCosets K n ϖ r j ↔
       g ∈ partialCosets K n ϖ r j := by
-  refine ⟨fun h ↦ ?_, map_mul_mem_partialCosets hU⟩
-  simpa [← mul_assoc] using map_mul_mem_partialCosets (inv_apply_eq_one_apply hU) h
+  have hU' : U ∈ columnRowFixingSubgroup R {b : Fin n | (b : ℕ) < r} ∅ :=
+    mem_columnRowFixingSubgroup_iff.mpr ⟨fun b hb a ↦ hU a b hb, by simp⟩
+  refine ⟨fun h ↦ ?_, map_mul_mem_partialCosets hU'⟩
+  simpa [← mul_assoc] using map_mul_mem_partialCosets (inv_mem hU') h
+
+/-- If `A` represents `X` and `A * A'` represents `Y`, then `A'` represents `X⁻¹ * Y`. -/
+private theorem coe_inv_mul_eq_map {X Y : GL (Fin n) K} {A A' : Matrix (Fin n) (Fin n) R}
+    (hX : A.map (algebraMap R K) = X) (hY : (A * A').map (algebraMap R K) = Y) :
+    ((X⁻¹ * Y : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) = A'.map (algebraMap R K) := by
+  rw [Units.val_mul, ← hY, Matrix.map_mul, hX, Units.inv_mul_cancel_left]
 
 /-- Membership in the partial cosets read off from any integral representative `A` of `g`, with
 `A * B = ϖ • 1`, when `R → K` is injective. -/
@@ -332,8 +301,7 @@ private theorem inv_diagGL_mulSingle_mul_mem_partialCosets
       simp [A', D, hc]
     · simp [A', D, hi]
   refine ⟨A', B * D, ?_, ?_, ?_, fun b hb a ↦ ?_⟩
-  · rw [Units.val_mul, ← hA, ← hDA, Matrix.map_mul, map_diagonal_mulSingle hπ r,
-      ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul]
+  · exact (coe_inv_mul_eq_map (map_diagonal_mulSingle hπ r) (by rw [hDA, hA])).symm
   · have hϖ0 := mem_nonZeroDivisors_of_ne_zero hϖ
     rw [← Matrix.mul_assoc, (mul_eq_smul_one_comm hϖ0).mp (by rwa [← Matrix.mul_assoc, hDA])]
   · rw [← hDA, det_mul, pow_succ', show D.det = ϖ by simp [D, det_diagonal]] at hdet
@@ -382,9 +350,8 @@ theorem finite_support_indicator_partialCosets {S : Type*} [Zero S] [One S]
     by_contra h
     exact q.property (Set.indicator_of_notMem h _)
   choose A B hA h _ _ using hs
-  have hϖ0 := mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero
-  have hT (q : s) : (A q)ᵀ * (B q)ᵀ = ϖ • 1 := by
-    rw [← transpose_mul, (mul_eq_smul_one_comm hϖ0).mp (h q), transpose_smul, transpose_one]
+  have hT (q : s) : (A q)ᵀ * (B q)ᵀ = ϖ • 1 :=
+    transpose_mul_transpose_eq_smul_one (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero) (h q)
   have : Finite (Submodule (ResidueField R) (Fin n → ResidueField R)) :=
     Finite.of_injective _ SetLike.coe_injective
   -- `A q'ᵀ = U A qᵀ` makes `q.out⁻¹ q'.out` the image of `Uᵀ ∈ GL_n(R)`
@@ -394,9 +361,8 @@ theorem finite_support_indicator_partialCosets {S : Type*} [Zero S] [One S]
       simpa using congrArg transpose hU
     refine Subtype.ext ?_
     rw [← QuotientGroup.out_eq' q.val, ← QuotientGroup.out_eq' q'.val, QuotientGroup.eq]
-    refine mem_integralGL_iff.mpr ⟨(U : Matrix (Fin n) (Fin n) R)ᵀ, by simp, ?_⟩
-    rw [Units.val_mul, ← hA q', hA', Matrix.map_mul, hA q, ← Matrix.mul_assoc, ← Units.val_mul,
-      inv_mul_cancel, Units.val_one, Matrix.one_mul]
+    exact mem_integralGL_iff.mpr ⟨(U : Matrix (Fin n) (Fin n) R)ᵀ, by simp,
+      (coe_inv_mul_eq_map (hA q) (by rw [← hA', hA q'])).symm⟩
   exact Set.toFinite s
 
 end DiscreteValuationRing
@@ -463,8 +429,6 @@ private theorem inv_diagGL_mulSingle_mul_map_mul_mem_partialCosets_iff (hϖ : Ir
   have hUA : ((U : Matrix (Fin n) (Fin n) R) * A).map (algebraMap R K) =
       ((GeneralLinearGroup.map (algebraMap R K) U * g : GL (Fin n) K) : Matrix _ _ K) := by
     simp [Matrix.map_mul, hA]
-  have hdvd (x : R) : ϖ ∣ x ↔ residue R x = 0 := by
-    rw [residue_eq_zero_iff, hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
   -- the row `r` of `U A` reduces to the row `r` of `Ū` times `Ā`
   have hrow (c : Fin n) : residue R (((U : Matrix (Fin n) (Fin n) R) * A) r c) =
       ((fun c ↦ residue R ((U : Matrix (Fin n) (Fin n) R) r c)) ᵥ* A.map (residue R)) c := by
@@ -472,10 +436,10 @@ private theorem inv_diagGL_mulSingle_mul_map_mul_mem_partialCosets_iff (hϖ : Ir
   rw [inv_diagGL_mulSingle_mul_mem_partialCosets_iff hinj hπ, map_mul_mem_partialCosets_iff hU,
     and_iff_right hg, mem_residueKer, transpose_map, mulVec_transpose, funext_iff]
   refine ⟨fun ⟨A', hA', hdiv⟩ c ↦ ?_,
-    fun h ↦ ⟨_, hUA, fun c ↦ (hdvd _).mpr (by simpa [hrow] using h c)⟩⟩
+    fun h ↦ ⟨_, hUA, fun c ↦ (hϖ.residue_eq_zero_iff_dvd _).mp (by simpa [hrow] using h c)⟩⟩
   obtain rfl : (U : Matrix (Fin n) (Fin n) R) * A = A' :=
     Matrix.map_injective hinj (hUA.trans hA'.symm)
-  simpa [hrow] using (hdvd _).mp (hdiv c)
+  simpa [hrow] using (hϖ.residue_eq_zero_iff_dvd _).mpr (hdiv c)
 
 /-- If `b_r⁻¹ n_u g` lies in the partial cosets at `(r + 1, j)`, then `g` lies in those at
 `(r, j + 1)`. -/
@@ -558,9 +522,10 @@ variable {R : Type*} [CommRing R] {K : Type*} [CommRing K] [Algebra R K] {n : �
 /-- The **partial Hecke sum** `T_{r,j} = ∑ ρ(g)` of a representation `ρ` of `GL_n(K)`: the Hecke
 operator of the indicator of the partial cosets `HeckeRing.GLn.partialCosets K n ϖ r j`, a `finsum`
 over the left cosets `g GL_n(R)` in that set at chosen representatives `g` (`0` by the `finsum`
-convention if there are infinitely many such cosets). For a uniformizer `ϖ` these cosets are the
-lattices `ϖ Rⁿ ⊆ L ⊆ Rⁿ` of colength `j` containing the first `r` standard basis vectors; for a
-finite residue field they are finitely many
+convention if there are infinitely many such cosets). When `R → K` is injective and `ϖ` is a
+uniformizer whose image in `K` is a unit, these cosets are the lattices `ϖ Rⁿ ⊆ L ⊆ Rⁿ` of colength
+`j` containing the first `r` standard basis vectors; for a finite residue field they are finitely
+many
 (`HeckeRing.GLn.finite_support_indicator_partialCosets`), and on `GL_n(R)`-invariant vectors the
 sum does not depend on the representatives (`Representation.heckeOperator_apply_eq_sum`). For
 `r = 0` and `j ≤ n` it is the Hecke operator of the minuscule double coset
@@ -640,6 +605,8 @@ private theorem sum_echelonRows_apply_partialHeckeOperator [Fintype (ResidueFiel
   have hinj :=
     TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero (algebraMap R K) hϖ (hπ ▸ π.ne_zero)
   set q : S := Fintype.card (ResidueField R) ^ j
+  -- name the indicators `f` and the translating elements `y` opaquely (through `obtain`, not
+  -- `set`), so that `simp` below neither unfolds the indicators nor rewrites the translates
   obtain ⟨f, hf⟩ : ∃ f : ℕ → ℕ → GL (Fin n) K → S,
       ∀ r j, f r j = (partialCosets K n ϖ r j).indicator 1 := ⟨_, fun _ _ ↦ rfl⟩
   obtain ⟨y, hy⟩ : ∃ y : (Fin n → ResidueField R) → GL (Fin n) K, ∀ u,

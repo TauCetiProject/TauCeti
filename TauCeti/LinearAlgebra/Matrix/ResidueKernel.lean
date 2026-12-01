@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import TauCeti.LinearAlgebra.Matrix.Echelon.Rows
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -34,7 +35,11 @@ its determinant:
 * `Matrix.exists_eq_mul_iff_residueKer_eq`: if `A * B = ϖ • 1` and `A' * B' = ϖ • 1`, then
   `A' = U A` for some `U ∈ GL_n(R)` exactly when `ker Ā = ker Ā'`;
 * `Matrix.exists_residueKer_mul_eq`: right multiplication by `GL_n(R)` moves the kernel of the
-  reduction of any square matrix over a local ring to every subspace of the same dimension.
+  reduction of any square matrix over a local ring to every subspace of the same dimension;
+* `Matrix.forall_dvd_apply_iff_forall_mem_residueKer_transpose`: if `A * B = ϖ • 1`, the column
+  `b` of `B` is divisible by `ϖ` exactly when the kernel of `Āᵀ` vanishes at `b`;
+* `Matrix.card_echelonRows_mem_residueKer_transpose`: the number of echelon rows with pivot at `r`
+  in the kernel of `Āᵀ`, which is `q ^ j` or `0`.
 
 In lattice terms, `A * B = ϖ • 1` says `ϖ Rⁿ ⊆ A Rⁿ ⊆ Rⁿ`, the lattice `A⁻¹ Rⁿ` lies between `Rⁿ`
 and `ϖ⁻¹ Rⁿ`, and `ker Ā` is its image in `ϖ⁻¹ Rⁿ / Rⁿ ≅ kⁿ`. These are the facts behind the
@@ -323,6 +328,25 @@ theorem forall_dvd_apply_iff_forall_mem_residueKer_transpose (hϖ : Irreducible 
         (residue_eq_zero_iff ϖ).mpr hϖ.not_isUnit] using this
     have := hB _ hmem
     rwa [residue_eq_zero_iff, hϖ.maximalIdeal_eq, Ideal.mem_span_singleton] at this
+
+open scoped Classical in
+/-- **Echelon rows in the kernel of `Āᵀ`.** Let `A * B = ϖ • 1` for a uniformizer `ϖ`, with
+`det A` associated to `ϖ ^ (j + 1)`, and let the first `r` columns of `B` be divisible by `ϖ`.
+Among the echelon rows `(0, …, 0, 1, *, …, *)` of `kⁿ` with the `1` at `r`, `q ^ j` lie in the
+kernel of the reduction of `Aᵀ` if the column `r` of `B` is not divisible by `ϖ`, and none
+otherwise. In lattice terms: the lattice `A Rⁿ` contains `e_0, …, e_{r-1}`, the rows `u` counted
+are the linear forms `u ⬝ᵥ ·` vanishing on `A Rⁿ` modulo `ϖ`, and there are none exactly when
+`e_r ∈ A Rⁿ`. -/
+theorem card_echelonRows_mem_residueKer_transpose {n : ℕ} [Fintype (ResidueField R)]
+    (hϖ : Irreducible ϖ) {A B : Matrix (Fin n) (Fin n) R} (h : A * B = ϖ • 1) {j : ℕ}
+    (hdet : Associated A.det (ϖ ^ (j + 1))) (r : Fin n) (hB : ∀ b < r, ∀ a, ϖ ∣ B a b) :
+    Finset.card {u ∈ TauCeti.echelonRows (ResidueField R) r | u ∈ Aᵀ.residueKer} =
+      if ∀ a, ϖ ∣ B a r then 0 else Fintype.card (ResidueField R) ^ j := by
+  have hT := transpose_mul_transpose_eq_smul_one (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero) h
+  rw [Fin.card_echelonRows_mem_submodule r _ fun u hu i hi ↦
+      (forall_dvd_apply_iff_forall_mem_residueKer_transpose hϖ h i).mp (hB i hi) u hu,
+    finrank_residueKer_eq_of_associated_det hϖ hT (by rwa [det_transpose]), Nat.add_sub_cancel]
+  simp only [← forall_dvd_apply_iff_forall_mem_residueKer_transpose hϖ h r]
 
 end DiscreteValuationRing
 
