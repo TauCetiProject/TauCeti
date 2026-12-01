@@ -7,11 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 
 /-!
@@ -53,15 +51,7 @@ private theorem det_diagonal_dvd_pow_sum_card {w : R} {N : ℕ} (d : ι → R)
     refine ⟨fun h ↦ lt_of_not_ge fun hle ↦ h ((he i).trans (pow_dvd_pow w hle)), ?_⟩
     exact Nat.find_min (hex i)
   have hsum : (∑ j ∈ range N, #{i | ¬ d i ∣ w ^ j}) = ∑ i, e i := by
-    simp only [card_eq_sum_ones, sum_filter, hiff]
-    rw [sum_comm]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← sum_filter]
-    have hrange : (range N).filter (· < e i) = range (e i) := by
-      ext j
-      simp only [mem_filter, mem_range]
-      exact and_iff_right_of_imp (fun h ↦ h.trans_le (heN i))
-    simp [hrange]
+    simpa only [hiff] using (Finset.sum_range_card_filter_lt univ e (fun i _ ↦ heN i))
   rw [det_diagonal, hsum, ← prod_pow_eq_pow_sum]
   exact prod_dvd_prod_of_dvd _ _ fun i _ ↦ he i
 
@@ -78,30 +68,27 @@ private theorem card_not_dvd_le_finrank [PreValuationRing R] {κ : Type*}
       (fun k ↦ residue R (x k)) ∈ P) : #{i | ¬ d i ∣ w ^ j} ≤ finrank (ResidueField R) P := by
   classical
   let s : Finset ι := univ.filter fun i ↦ ¬ d i ∣ w ^ j
-  let E := (GeneralLinearGroup.toLin (GeneralLinearGroup.map (residue R) V⁻¹)).toLinearEquiv
-  let b := (Pi.basisFun (ResidueField R) ι).map E
-  have hmem (i : s) : b i ∈ P := by
+  let M := GeneralLinearGroup.map (residue R) V⁻¹
+  have hmem (i : s) : M.val.col (i : ι) ∈ P := by
     have hi : ¬ d i ∣ w ^ j := (mem_filter.mp i.property).2
     obtain ⟨c, hc⟩ := (ValuationRing.dvd_total (d i) (w ^ j)).resolve_left hi
     have hcm : c ∈ maximalIdeal R := (mem_maximalIdeal _).2 fun hu ↦
       hi (hc ▸ (hu.mul_right_dvd).mpr (dvd_refl (w ^ j)))
-    let x : ι → R := V⁻¹.val *ᵥ Pi.single (i : ι) 1
-    have hx : (Q * diagonal d * V.val) *ᵥ x = d i • Q.col i := by
-      simp only [x, mulVec_mulVec, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+    have hx : (Q * diagonal d * V.val) *ᵥ V⁻¹.val.col i = d i • Q.col i := by
+      rw [← mulVec_single_one V⁻¹.val]
+      simp only [mulVec_mulVec, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
       rw [← mulVec_mulVec, diagonal_mulVec_single, mulVec_single, mul_one, op_smul_eq_smul]
-    have h : (fun k ↦ residue R (x k)) ∈ P := by
-      apply hP
-      intro k
-      rw [hx, Pi.smul_apply, smul_eq_mul, hc, mul_assoc]
-      exact Submodule.smul_mem_pointwise_smul _ _ _ (Ideal.mul_mem_right _ _ hcm)
-    simpa only [b, E, Basis.map_apply, Pi.basisFun_apply,
-      LinearMap.GeneralLinearGroup.coe_toLinearEquiv, GeneralLinearGroup.toLin_apply,
-      mulVecLin_apply, GeneralLinearGroup.val_map_apply, mulVec_single_one, col_map,
-      Function.comp_def, x] using h
-  let v : s → P := fun i ↦ ⟨b i, hmem i⟩
-  have hli : LinearIndependent (ResidueField R) v :=
-    (b.linearIndependent.comp (fun i : s ↦ (i : ι)) Subtype.val_injective).of_comp P.subtype
-  simpa only [Fintype.card_coe, s] using hli.fintype_card_le_finrank
+    dsimp only [M]
+    rw [GeneralLinearGroup.val_map_apply, col_map]
+    apply hP (V⁻¹.val.col i)
+    intro k
+    rw [hx, Pi.smul_apply, smul_eq_mul, hc, mul_assoc]
+    exact Submodule.smul_mem_pointwise_smul _ _ _ (Ideal.mul_mem_right _ _ hcm)
+  have hli := (linearIndependent_cols_of_det_ne_zero M.det_ne_zero).comp
+    (fun i : s ↦ (i : ι)) Subtype.val_injective
+  have hcard : Fintype.card s ≤ finrank (ResidueField R) P :=
+    LinearIndependent.fintype_card_le_finrank (M := P) (hli.codRestrict P hmem)
+  simpa only [Fintype.card_coe, s] using hcard
 
 /-- **Determinant budget from reductions of divisibility loci.** Suppose `B * (Q * D) = w ^ N • 1`.
 If, for each `j < N`, the reductions of vectors sent by `Q * D` into `w ^ j • 𝔪` coordinatewise
