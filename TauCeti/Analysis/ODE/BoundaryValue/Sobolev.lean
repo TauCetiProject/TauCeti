@@ -11,7 +11,9 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.ODE.Gronwall.Uniqueness
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -67,6 +69,13 @@ compact, which is `TauCeti.PathSobolev.isCompactOperator_valueL` in
   (`TauCeti.PathSobolev.isInvertible_boundaryValueOperator`). Conversely a nonzero classical
   solution of the homogeneous problem is a nonzero element of the kernel
   (`TauCeti.PathSobolev.disjoint_map_dysonSeriesLeft_of_injective`).
+* **Regularity.** By the fundamental theorem of calculus for weak derivatives
+  (`TauCeti.HasWeakLineDerivOn.exists_ae_eq_add_intervalIntegral`), every element of `H1` has a
+  continuous representative. When `F₀ ∩ F₁ = 0` and `dim F₀ + dim F₁ = dim X`, the derivative is
+  invertible on `H1`, so an element whose derivative is continuous is the jet of the classical
+  solution with the same derivative (`TauCeti.exists_hasDerivAt_and_mem_of_disjoint`); if its
+  derivative is `T` applied to its value, it is `exp (t T) e(0)` on `[0, 1]` by uniqueness of
+  solutions of linear equations.
 
 ## Main definitions
 
@@ -86,6 +95,13 @@ compact, which is `TauCeti.PathSobolev.isCompactOperator_valueL` in
   `Ψ(1) F₀ ∩ F₁ = 0`.
 * `TauCeti.PathSobolev.isInvertible_boundaryValueOperator_iff`: it is invertible exactly when
   `Ψ(1) F₀ ∩ F₁ = 0`, if `dim F₀ + dim F₁ = dim X`.
+* `TauCeti.PathSobolev.exists_continuous_and_valueL_ae_eq`: every element of `H1` has a
+  continuous representative.
+* `TauCeti.PathSobolev.isInvertible_boundaryValueOperator_zero`: `d/dt` is invertible on
+  `H1 F₀ F₁` when `F₀ ∩ F₁ = 0` and `dim F₀ + dim F₁ = dim X`.
+* `TauCeti.PathSobolev.exists_hasDerivAt_and_valueL_ae_eq_of_derivL_eq`: at such boundary
+  conditions, an element of `H1` whose derivative is a fixed operator applied to its value is a
+  classical solution on the line.
 
 ## References
 
@@ -374,6 +390,23 @@ theorem valueL_injective : Injective (valueL F₀ F₁) := by
   filter_upwards [coeFn_valueL x, coeFn_derivL x, hv, hd] with t h₁ h₂ h₃ h₄
   exact Prod.ext (h₁.symm.trans h₃) (h₂.symm.trans h₄)
 
+/-- **Elements of `H1` are continuous.** The value of every element of `H1 F₀ F₁` agrees almost
+everywhere on `(0, 1]` with a continuous path: on `(0, 1)` it is a constant plus the primitive of
+its derivative, by the fundamental theorem of calculus for weak derivatives, and that primitive
+extends continuously to `[0, 1]`, which is then extended constantly to the line. -/
+theorem exists_continuous_and_valueL_ae_eq (x : H1 F₀ F₁) :
+    ∃ v : ℝ → X, Continuous v ∧ (valueL F₀ F₁ x : ℝ → X) =ᵐ[μ₁] v := by
+  have hint : IntegrableOn (derivL F₀ F₁ x : ℝ → X) (Ioc 0 1) :=
+    (Lp.memLp (derivL F₀ F₁ x)).integrable one_le_two
+  obtain ⟨v, hv, hxv⟩ := ((hasWeakLineDerivOn_derivL x).of_restrict measurableSet_Ioc
+    Ioo_subset_Ioc_self).exists_continuousOn_ae_eq (hint.mono_set Ioo_subset_Ioc_self)
+  -- Extend `v` from `[0, 1]` to the line through the projection onto `[0, 1]`.
+  refine ⟨fun t ↦ v (projIcc 0 1 zero_le_one t),
+    hv.comp_continuous (continuous_projIcc (h := zero_le_one)).subtypeVal fun t ↦ Subtype.mem _, ?_⟩
+  refine (ae_restrict_congr_set Ioo_ae_eq_Ioc).1 ?_
+  filter_upwards [hxv, ae_restrict_mem measurableSet_Ioo] with t ht htI
+  rw [ht, projIcc_of_mem zero_le_one (Ioo_subset_Icc_self htI)]
+
 end WeakDeriv
 
 /-! ### The boundary value operator -/
@@ -389,6 +422,12 @@ theorem boundaryValueOperator_apply (A : Lp (X →L[ℝ] X) ∞ μ₁) (x : H1 F
     boundaryValueOperator F₀ F₁ A x =
       derivL F₀ F₁ x - Lp.operatorMultiplication 2 A (valueL F₀ F₁ x) :=
   (rfl)
+
+/-- The boundary value operator of the zero coefficient is the derivative `(w, w') ↦ w'`. -/
+@[simp]
+theorem boundaryValueOperator_zero_apply (x : H1 F₀ F₁) :
+    boundaryValueOperator F₀ F₁ 0 x = derivL F₀ F₁ x := by
+  rw [boundaryValueOperator_apply, map_zero, zero_apply, sub_zero]
 
 /-- On the jet of a classical path `w`, the boundary value operator of a coefficient represented by
 `S` is the class of `w' - S w`. -/
@@ -564,6 +603,87 @@ theorem isInvertible_boundaryValueOperator_iff {A : Lp (X →L[ℝ] X) ∞ μ₁
       Disjoint (F₀.map (↑(dysonSeriesLeft S 1) : X →ₗ[ℝ] X)) F₁ :=
   ⟨fun h ↦ disjoint_map_dysonSeriesLeft_of_injective hA hS h.injective,
     fun hP ↦ isInvertible_boundaryValueOperator hA hS hP hdim⟩
+
+/-! ### Transverse boundary conditions -/
+
+/-- The propagator of the zero coefficient is the identity, so the nondegeneracy condition of the
+zero coefficient is `F₀ ∩ F₁ = 0`. -/
+private theorem disjoint_map_dysonSeriesLeft_zero (hF : Disjoint F₀ F₁) :
+    Disjoint (F₀.map (↑(dysonSeriesLeft (fun _ ↦ (0 : X →L[ℝ] X)) 1) : X →ₗ[ℝ] X)) F₁ := by
+  simpa [dysonSeriesLeft_const, Module.End.one_eq_id, Submodule.map_id] using hF
+
+/-- **The derivative is invertible at transverse boundary conditions.** If `F₀ ∩ F₁ = 0` and
+`dim F₀ + dim F₁ = dim X`, the operator `(w, w') ↦ w'` from `H1 F₀ F₁` to `L²((0, 1], X)` is
+invertible: the chord of the zero coefficient is nondegenerate. -/
+theorem isInvertible_boundaryValueOperator_zero (hF : Disjoint F₀ F₁)
+    (hdim : Module.finrank ℝ F₀ + Module.finrank ℝ F₁ = Module.finrank ℝ X) :
+    (boundaryValueOperator F₀ F₁ (0 : Lp (X →L[ℝ] X) ∞ μ₁)).IsInvertible :=
+  isInvertible_boundaryValueOperator (S := fun _ ↦ 0) (Lp.coeFn_zero ..) continuous_const
+    (disjoint_map_dysonSeriesLeft_zero hF) hdim
+
+/-- At transverse boundary conditions, an element of `H1` whose derivative is a continuous `f` is
+the jet of the classical solution of `w' = f` with `w 0 ∈ F₀` and `w 1 ∈ F₁`, since `d/dt` is
+injective on `H1 F₀ F₁`. -/
+private theorem exists_eq_jetH1_of_derivL_ae_eq (hF : Disjoint F₀ F₁)
+    (hdim : Module.finrank ℝ F₀ + Module.finrank ℝ F₁ = Module.finrank ℝ X) {x : H1 F₀ F₁}
+    {f : ℝ → X} (hf : Continuous f) (hx : (derivL F₀ F₁ x : ℝ → X) =ᵐ[μ₁] f) :
+    ∃ w : boundaryPath F₀ F₁, (∀ t, HasDerivAt (w : ℝ → X) (f t) t) ∧ x = jetH1 F₀ F₁ w := by
+  obtain ⟨w, hw, hw₀, hw₁⟩ := exists_hasDerivAt_and_mem_of_disjoint continuous_const
+    (disjoint_map_dysonSeriesLeft_zero hF) hdim hf
+  have hwB := mem_boundaryPath_of_hasDerivAt continuous_const hf hw hw₀ hw₁
+  refine ⟨⟨w, hwB⟩, fun t ↦ by simpa using hw t,
+    (isInvertible_boundaryValueOperator_zero hF hdim).injective ?_⟩
+  rw [boundaryValueOperator_jetH1_of_hasDerivAt (w := ⟨w, hwB⟩) (Lp.coeFn_zero ..)
+    continuous_const hf hw, boundaryValueOperator_zero_apply]
+  exact Lp.ext (hx.trans (MemLp.coeFn_toLp _).symm)
+
+/-- **Classical solutions in `H1`.** Let `F₀ ∩ F₁ = 0` with `dim F₀ + dim F₁ = dim X`, as for two
+transverse Lagrangian subspaces. If the derivative of an element `x` of `H1 F₀ F₁` is `T` applied
+to its value, for a fixed operator `T`, then the value of `x` is the restriction to `(0, 1]` of a
+solution `e` of `e' = T e` on the whole line with `e 0 ∈ F₀` and `e 1 ∈ F₁`. -/
+theorem exists_hasDerivAt_and_valueL_ae_eq_of_derivL_eq (hF : Disjoint F₀ F₁)
+    (hdim : Module.finrank ℝ F₀ + Module.finrank ℝ F₁ = Module.finrank ℝ X) {T : X →L[ℝ] X}
+    {x : H1 F₀ F₁} (hx : derivL F₀ F₁ x = T.compLpL 2 μ₁ (valueL F₀ F₁ x)) :
+    ∃ e : ℝ → X, (∀ t, HasDerivAt e (T (e t)) t) ∧ e 0 ∈ F₀ ∧ e 1 ∈ F₁ ∧
+      (valueL F₀ F₁ x : ℝ → X) =ᵐ[μ₁] e := by
+  have := FiniteDimensional.completeSpace ℝ X
+  obtain ⟨v, hvc, hxv⟩ := exists_continuous_and_valueL_ae_eq x
+  -- The classical solution of `w' = T v` with the boundary conditions has `x` as its jet.
+  have hTv : Continuous fun t ↦ T (v t) := T.continuous.comp hvc
+  obtain ⟨⟨w, hwB⟩, hw, hxw⟩ := exists_eq_jetH1_of_derivL_ae_eq hF hdim hTv (by
+    rw [hx]
+    filter_upwards [T.coeFn_compLpL (p := 2) (valueL F₀ F₁ x), hxv] with t h1 h2
+    rw [h1, h2])
+  -- So `w = v` on `[0, 1]`, and `w' = T w` there.
+  have hwc : Continuous w := continuous_iff_continuousAt.2 fun t ↦ (hw t).continuousAt
+  have hwv : EqOn w v (Icc 0 1) := by
+    have hae : w =ᵐ[volume.restrict (Ioo 0 1)] v := by
+      refine (ae_restrict_congr_set Ioo_ae_eq_Ioc).2 (hxv.symm.trans ?_).symm
+      rw [hxw, valueL_jetH1]
+      exact MemLp.coeFn_toLp _
+    have h := (Measure.eqOn_open_of_ae_eq hae isOpen_Ioo hwc.continuousOn
+      hvc.continuousOn).closure hwc hvc
+    rwa [closure_Ioo zero_ne_one] at h
+  have hwT (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : HasDerivWithinAt w (T (w t)) (Icc 0 1) t := by
+    simpa [hwv ht] using (hw t).hasDerivWithinAt (s := Icc 0 1)
+  -- The solution `e(t) = exp (t T) w(0)` on the line agrees with `w` on `[0, 1]`.
+  set e : ℝ → X := fun t ↦ dysonSeriesLeft (fun _ ↦ T) t (w 0) with he_def
+  have he (t : ℝ) : HasDerivAt e (T (e t)) t :=
+    hasDerivAt_dysonSeriesLeft_apply continuous_const (w 0) t
+  have hew : EqOn e w (Icc 0 1) :=
+    (convex_Icc 0 1).eqOn_of_hasDerivWithinAt_clm_apply continuousOn_const
+      (fun t _ ↦ (he t).hasDerivWithinAt) hwT (left_mem_Icc.2 zero_le_one)
+      (by simp [he_def])
+  refine ⟨e, he, ?_, ?_, ?_⟩
+  · rw [hew (left_mem_Icc.2 zero_le_one)]
+    exact coe_zero_mem ⟨w, hwB⟩
+  · rw [hew (right_mem_Icc.2 zero_le_one)]
+    exact coe_one_mem ⟨w, hwB⟩
+  · rw [hxw, valueL_jetH1]
+    filter_upwards [MemLp.coeFn_toLp (memLp_coe ⟨w, hwB⟩), ae_restrict_mem measurableSet_Ioc]
+      with t h1 h2
+    rw [h1]
+    exact (hew (Ioc_subset_Icc_self h2)).symm
 
 end PathSobolev
 
