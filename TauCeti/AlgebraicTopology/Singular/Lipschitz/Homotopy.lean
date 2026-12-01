@@ -148,7 +148,7 @@ def Homotopy.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz
 
 /-- The restricted homotopy followed by the Lipschitz inclusion is the native singular
 cylinder on the Lipschitz simplices. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem Homotopy.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz_ι
     (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
     (hH : LocallyLipschitz H) :
