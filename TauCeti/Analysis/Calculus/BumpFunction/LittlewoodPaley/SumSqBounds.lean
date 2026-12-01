@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Sums of squares of Littlewood–Paley cutoffs for a narrow bump function
@@ -64,10 +65,12 @@ theorem littlewoodPaley_nonneg (hφ : φ.rOut ≤ 2 * φ.rIn) (j : ℤ) (ξ : E)
     0 ≤ φ.littlewoodPaley j ξ := by
   rw [littlewoodPaley_apply, sub_nonneg]
   rcases le_or_gt (2 ^ (j - 1) * φ.rOut) ‖ξ‖ with h | h
-  · rw [φ.zero_of_le_dist (by rw [dist_zero_right]; exact le_norm_two_zpow_inv_smul_iff.2 h)]
+  · rw [φ.zero_of_le_dist (by
+      rw [dist_zero_right]; exact (le_norm_inv_smul_iff (zpow_pos two_pos _)).2 h)]
     exact φ.nonneg
-  · rw [φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (norm_two_zpow_inv_smul_le_iff.2
-      (h.le.trans (φ.two_zpow_sub_one_mul_rOut_le hφ j))))]
+  · rw [φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2
+      ((norm_inv_smul_le_iff (zpow_pos two_pos _)).2
+        (h.le.trans (φ.two_zpow_sub_one_mul_rOut_le hφ j))))]
     exact φ.le_one
 
 /-- If `φ.rOut ≤ 2 φ.rIn` and `2^j φ.rIn ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, then `ψⱼ ξ = φ (2^{-j} ξ)` and
@@ -79,9 +82,11 @@ private theorem littlewoodPaley_eq_and_littlewoodPaley_add_one_eq (hφ : φ.rOut
       φ.littlewoodPaley (j + 1) ξ = 1 - φ (((2 : ℝ) ^ j)⁻¹ • ξ) := by
   have hout : φ (((2 : ℝ) ^ (j - 1))⁻¹ • ξ) = 0 := φ.zero_of_le_dist (by
     rw [dist_zero_right]
-    exact le_norm_two_zpow_inv_smul_iff.2 ((φ.two_zpow_sub_one_mul_rOut_le hφ j).trans h₁))
+    exact (le_norm_inv_smul_iff (zpow_pos two_pos _)).2
+      ((φ.two_zpow_sub_one_mul_rOut_le hφ j).trans h₁))
   have hin : φ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) = 1 :=
-    φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (norm_two_zpow_inv_smul_le_iff.2 h₂))
+    φ.one_of_mem_closedBall
+      (mem_closedBall_zero_iff.2 ((norm_inv_smul_le_iff (zpow_pos two_pos _)).2 h₂))
   refine ⟨by rw [littlewoodPaley_apply, hout, sub_zero], ?_⟩
   rw [littlewoodPaley_apply, add_sub_cancel_right, hin]
 
@@ -154,7 +159,8 @@ theorem sumSqLittlewoodPaley_eq_one_of_norm_eq (hφ : φ.rOut ≤ 2 * φ.rIn) {j
     rw [hξ, zpow_add_one₀ two_ne_zero]
     nlinarith [zpow_pos (two_pos (α := ℝ)) j, φ.rIn_pos]
   have hone : φ (((2 : ℝ) ^ j)⁻¹ • ξ) = 1 :=
-    φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (norm_two_zpow_inv_smul_le_iff.2 hξ.le))
+    φ.one_of_mem_closedBall
+      (mem_closedBall_zero_iff.2 ((norm_inv_smul_le_iff (zpow_pos two_pos _)).2 hξ.le))
   obtain ⟨hj, hj'⟩ := φ.littlewoodPaley_eq_and_littlewoodPaley_add_one_eq hφ hξ.ge h₂
   rw [φ.sumSqLittlewoodPaley_eq_sq_add_sq hφ hξ.ge h₂, hj, hj', hone]
   norm_num
