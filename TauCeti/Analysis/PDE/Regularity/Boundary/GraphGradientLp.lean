@@ -1112,9 +1112,9 @@ theorem exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong (hν : ‖ν
 
 namespace Internal
 
-/-- The radii of the local estimate near a curved boundary portion: for `R = ρ / (4 (1 + K))` and
-`θ = min θ₀ 1 / (4 (1 + K)²)`, the shear by a function with `‖Dγ‖ ≤ K` maps `B(Ψ x₀, 2R)` into
-`B(x₀, ρ / 2)`, and its inverse maps `B(x₀, θρ) ⊆ B(x₀, ρ)` into `B(Ψ x₀, θ₀R)`. -/
+/-- For `R = ρ / (4 (1 + K))` and `θ = min θ₀ 1 / (4 (1 + K)²)`: `(1 + K) · 2R = ρ / 2`, `θρ ≤ ρ`
+and `(1 + K) θρ ≤ θ₀R`, the radii conditions for the shear (`‖Dγ‖ ≤ K`) to map `B(Ψ x₀, 2R)` into
+`B(x₀, ρ / 2)` and for its inverse to map `B(x₀, θρ) ⊆ B(x₀, ρ)` into `B(Ψ x₀, θ₀R)`. -/
 theorem one_add_mul_two_mul_div_eq_and_min_div_sq_mul_le (K : ℝ≥0) (θ₀ : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
     (1 + (K : ℝ)) * (2 * (ρ / (4 * (1 + K)))) = ρ / 2 ∧
       min θ₀ 1 / (4 * (1 + K) ^ 2) * ρ ≤ ρ ∧
