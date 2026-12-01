@@ -62,25 +62,14 @@ theorem unique_full_width_optimum (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n
     IsMaxOn objective (feasibleSet A q₀) (canonical A (endpointLimit A q₀)) ∧
     (∀ p, IsFeasible A q₀ p → IsMaxOn objective (feasibleSet A q₀) p →
       p = canonical A (endpointLimit A q₀)) := by
-  have hl := actual_limit A q₀ h
+  have hord (k : ℕ) := (coe_publicRun_nonempty_iff A q₀ k).mp (h k)
   have hfeas : IsFeasible A q₀ (canonical A (endpointLimit A q₀)) :=
-    isFeasible_canonical_iff.mpr ⟨hl.1, hl.2.2.2.1⟩
-  have hwithin (p : Assignment n m) (hp : IsFeasible A q₀ p) :
-      Within p.endpoints (endpointLimit A q₀) :=
-    within_endpointLimit_of_isFixedPt_step (isFeasible_iff.mp hp).2.2
-  refine ⟨hfeas, ?_, ?_⟩
-  · apply isMaxOn_iff.mpr
-    intro p hp
-    simpa only [objective_def, canonical_endpoints] using
-      (hwithin p (mem_feasibleSet.mp hp)).width_le
-  · intro p hp hmax
-    have hle : width (endpointLimit A q₀) ≤ width p.endpoints := by
-      simpa only [objective_def, canonical_endpoints] using
-        (isMaxOn_iff.mp hmax) _ (mem_feasibleSet.mpr hfeas)
-    have he : p.endpoints = endpointLimit A q₀ :=
-      eq_of_within_of_width_eq (hwithin p hp)
-        (le_antisymm (hwithin p hp).width_le hle)
-    rw [hp.eq_canonical, he]
+    isFeasible_canonical_iff.mpr
+      ⟨endpointLimit_fst_le_snd hord, isFixedPt_step_endpointLimit hord⟩
+  refine ⟨hfeas,
+    unique_full_width_optimum_of_within A q₀ (endpointLimit A q₀) hfeas ?_⟩
+  intro p hp
+  exact within_endpointLimit_of_isFixedPt_step (isFeasible_iff.mp hp).2.2
 
 
 end
