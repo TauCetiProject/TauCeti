@@ -43,18 +43,20 @@ neck lengths `L > 4`, and equal to `J₋(L, t)` and `J₊(L, t)` on the two ends
   along any other path of Floer data, cylindrical near the ends with the end Hamiltonians `H_∞`
   and `H_0`, that has the data of the members `a` and `b` at its endpoints
   (`detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_congr`, in the
-  namespace `TauCeti.SymplecticForm`). This is the invariance of transport on the cylinder under
-  homotopies of data with fixed end Hamiltonians
-  (`TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_congr`) applied to the
-  family read at the neck lengths `θ(μ)`, which agrees with the family on the interval of
-  transport (`TauCeti.detLineOrientationTransport_comp_map_eq_of_eqOn`).
-* **Paths of maps.** A moduli space of the family varies the map as well as the neck length. The
-  same holds along the maps `u + d(L, ·)`, for `d` of class `C³` on the neck lengths `L > 4` and
-  vanishing for `|s| ≥ R_d`, compared with any other path of data and maps `u + d'(μ, ·)` with
-  the same endpoints
+  namespace `TauCeti.SymplecticForm`). This is the case `d = d' = 0` of the statement along paths
+  of maps below.
+* **Paths of maps.** A moduli space of the family varies the map as well as the neck length.
+  Transport along the family and the maps `u + d(L, ·)`, for `d` of class `C³` on the neck lengths
+  `L > 4` and vanishing for `|s| ≥ R_d`, agrees with transport along any other path of data and
+  maps `u + d'(μ, ·)` with the same endpoints
   (`detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_fun_add_congr`, in
-  the namespace `TauCeti.SymplecticForm`), by the corresponding statement on the cylinder
-  (`TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_fun_add_congr`).
+  the namespace `TauCeti.SymplecticForm`). Here the continuity in the neck length and the Fredholm
+  property on `[[a, b]]` of the operators `D_{u + d(L, ·)}` are assumed, not derived. This is the
+  invariance of transport on the cylinder under homotopies of data with fixed end Hamiltonians and
+  paths of maps
+  (`TauCeti.SymplecticForm.detLineOrientationTransport_floerSobolevOperator_fun_add_congr`) applied
+  to the family read at the neck lengths `θ(μ)`, which agrees with the family on the interval of
+  transport (`TauCeti.detLineOrientationTransport_comp_map_eq_of_eqOn`).
 
 In particular, the continuation data `TauCeti.Floer.continuationHomotopy H_∞ H_0` have the same end
 Hamiltonians, so the identification of orientations of the determinant lines of a member of the
@@ -117,6 +119,24 @@ private theorem contDiff_cappedCylinder_data {Hb : Puncture → ℝ → V → �
       ((hθ.comp contDiff_fst.fst).prodMk (contDiff_fst.snd.prodMk contDiff_snd))
       fun _ ↦ ⟨hθ4 _, mem_univ _⟩⟩
 
+/-- At a neck length `L > 4` the member of the capping family is cylindrical near the ends along
+any map, with end data `(Jm L, Hb ∞)` at `-∞` and `(Jp L, Hb 0)` at `+∞`. -/
+private theorem isCylindricalNearEnds_cappedCylinderComponent_of_four_lt
+    {Hb : Puncture → ℝ → V → ℝ} (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContDiff ℝ 2 (uncurry (Hb r))) {J : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V}
+    (hJ : ContDiffOn ℝ 1 (fun p : (ℝ × (ℝ × ℝ)) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      ((Ioi 4 ×ˢ univ) ×ˢ univ))
+    {Jm Jp : ℝ → ℝ → V → AlmostComplexStructure V} {R : ℝ}
+    (hJRp : ∀ L ∈ Ioi (4 : ℝ), ∀ s t, R ≤ s → J (L, (s, t)) = Jp L t)
+    (hJRm : ∀ L ∈ Ioi (4 : ℝ), ∀ s t, s ≤ -R → J (L, (s, t)) = Jm L t) {L : ℝ} (hL : 4 < L)
+    (u : ℝ × ℝ → V) :
+    IsCylindricalNearEnds (fun w ↦ J (L, w)) (cappedCylinderComponent Hb L 1)
+      (cappedCylinderComponent Hb L Complex.I) (Jm L) (Jp L) (Hb inf) (Hb zero) (max R 3) u :=
+  isCylindricalNearEnds_cappedCylinderComponent (J := fun w ↦ J (L, w)) hHb hHbs hL
+    (fun _ ↦ (hJ.comp_contDiff (f := fun p : (ℝ × ℝ) × V ↦ ((L, p.1), p.2))
+      ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd)
+      fun _ ↦ ⟨⟨hL, mem_univ _⟩, mem_univ _⟩).contDiffAt) (hJRp L hL) (hJRm L hL)
+
 end Data
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -163,149 +183,14 @@ theorem continuousOn_floerSobolevOperator_cappedCylinderComponent (ω : Symplect
     (Ks := fun p ↦ cappedCylinderComponent Hb (θ p.1) 1 p.2)
     (Kt := fun p ↦ cappedCylinderComponent Hb (θ p.1) Complex.I p.2)
     (Jm := fun μ ↦ Jm (θ μ)) (Jp := fun μ ↦ Jp (θ μ))
-    (fun μ _ ↦ isCylindricalNearEnds_cappedCylinderComponent hHb hHbs (hθ4 μ)
-      (fun _ ↦ (contDiff_comp_prodMap_prodMk_right hJθ μ).contDiffAt)
-      (hJRp _ (hθ4 μ)) (hJRm _ (hθ4 μ)))
+    (fun μ _ ↦ isCylindricalNearEnds_cappedCylinderComponent_of_four_lt hHb hHbs hJ hJRp hJRm
+      (hθ4 μ) _)
     hJθ (hKθ 1) (hKθ Complex.I) hu hxm hxp huxm hδm huxp hδp
   refine ((hfam.continuousAt univ_mem).congr_of_eventuallyEq ?_).continuousWithinAt
   filter_upwards [Ici_mem_nhds (by linarith [mem_Ioi.1 hL] : (4 + L) / 2 < L)] with μ hμ
   simp only [hθL μ hμ]
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
-
-/-- **Orientation transport along the capping family depends only on the endpoints.** Let `F` be
-a finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, let
-`Hb r` be jointly `C²` Hamiltonians of period one in `t`, with `Hb 0` and `Hb ∞` jointly `C³` and
-their suspended vector fields globally Lipschitz, and let `xm` and `xp` be one-periodic orbits of
-`Hb ∞` and `Hb 0` starting at nondegenerate fixed points of the time-one maps. Let `J(L, z)` be
-`ω`-compatible almost complex structures on the cylinder for `L > 4`, `C¹` jointly in the neck
-length, the cylinder point and the target point there, equal to `Jp L t` for `s ≥ R` and to
-`Jm L t` for `s ≤ -R`. Let `u` be a `C¹` map whose loops converge uniformly to `xm` at `-∞` and to
-`xp` at `+∞`, with slice defects tending uniformly to zero at the corresponding ends.
-
-Let `μ ↦ (J'_μ, K'_{s,μ}, K'_{t,μ})` be a path of Floer data, jointly `C¹` in the parameter, the
-point of the cylinder and the target point (with `C²` Hamiltonians), with `ω`-compatible almost
-complex structures, cylindrical near the ends with the end Hamiltonians `Hb ∞` and `Hb 0` for
-`μ ∈ [[a, b]]`, whose operators `D_u` are continuous in `μ` and Fredholm on `[[a, b]]`. Suppose
-`a, b > 4` and that at `μ = a` and at `μ = b` the path has the data of the members `a` and `b` of
-the capping family. Then transporting an orientation of the determinant line of `D_u` for the
-member `a` to the member `b` along the capping family, and along the path, gives the same
-orientation of the determinant line of `D_u` for the member `b`, once the determinant lines of
-the equal operators at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq`. The
-continuity and the Fredholm property along the capping family are
-`continuousOn_floerSobolevOperator_cappedCylinderComponent` and
-`isFredholm_floerSobolevOperator_cappedCylinderComponent`. -/
-theorem detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_congr
-    (ω : SymplecticForm F) (hω : ∀ v w, ω v w = (inner ℂ v w).im) {Hb : Puncture → ℝ → F → ℝ}
-    (hHb : ∀ r, Periodic (Hb r) 1) (hHbs : ∀ r, ContDiff ℝ 2 (uncurry (Hb r)))
-    (hHinf : ContDiff ℝ 3 (uncurry (Hb inf))) (hHzero : ContDiff ℝ 3 (uncurry (Hb zero)))
-    {Km Kp : ℝ≥0}
-    (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension (Hb inf)))
-    (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension (Hb zero))) {xm xp : ℝ → F}
-    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hb inf t) (xm t)) t)
-    (hxmper : Periodic xm 1)
-    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (Hb inf) hXm 0 1)
-      (xm 0))
-    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hb zero t) (xp t)) t)
-    (hxpper : Periodic xp 1)
-    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (Hb zero) hXp 0 1)
-      (xp 0))
-    {J : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F}
-    (hJ : ContDiffOn ℝ 1 (fun p : (ℝ × (ℝ × ℝ)) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-      ((Ioi 4 ×ˢ univ) ×ˢ univ))
-    (hJc : ∀ L ∈ Ioi (4 : ℝ), ∀ z y, ω.Compatible (J (L, z) y))
-    {Jm Jp : ℝ → ℝ → F → AlmostComplexStructure F} {R : ℝ}
-    (hJRp : ∀ L ∈ Ioi (4 : ℝ), ∀ s t, R ≤ s → J (L, (s, t)) = Jp L t)
-    (hJRm : ∀ L ∈ Ioi (4 : ℝ), ∀ s t, s ≤ -R → J (L, (s, t)) = Jm L t)
-    {J' : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks' Kt' : ℝ × (ℝ × ℝ) → F → ℝ}
-    {Jm' Jp' : ℝ → ℝ → F → AlmostComplexStructure F} {R' : ℝ} {u : ℝ × ℝ → F} {a b : ℝ}
-    (ha : 4 < a) (hb : 4 < b)
-    (hcyl' : ∀ μ ∈ uIcc a b, IsCylindricalNearEnds (fun w ↦ J' (μ, w)) (fun w ↦ Ks' (μ, w))
-      (fun w ↦ Kt' (μ, w)) (Jm' μ) (Jp' μ) (Hb inf) (Hb zero) R' u)
-    (hJ' : ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hKs' : ContDiff ℝ 2 (uncurry Ks')) (hKt' : ContDiff ℝ 2 (uncurry Kt'))
-    (hJc' : ∀ p y, ω.Compatible (J' p y)) (hu : ContDiff ℝ 1 u)
-    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
-    (hδm : TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hb inf t)) u (s, t)) 0 atBot
-        (Icc 0 1))
-    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
-    (hδp : TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hb zero t)) u (s, t)) 0 atTop
-        (Icc 0 1))
-    (hJa : ∀ w, J (a, w) = J' (a, w))
-    (hKsa : cappedCylinderComponent Hb a 1 = fun w ↦ Ks' (a, w))
-    (hKta : cappedCylinderComponent Hb a Complex.I = fun w ↦ Kt' (a, w))
-    (hJb : ∀ w, J (b, w) = J' (b, w))
-    (hKsb : cappedCylinderComponent Hb b 1 = fun w ↦ Ks' (b, w))
-    (hKtb : cappedCylinderComponent Hb b Complex.I = fun w ↦ Kt' (b, w))
-    (hT' : ContinuousOn (fun μ ↦ ω.floerSobolevOperator 2
-      (fun w y ↦ (J' (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks' (μ, w))
-      (fun w ↦ Kt' (μ, w)) u) (uIcc a b))
-    (hF' : ∀ μ ∈ uIcc a b, (ω.floerSobolevOperator 2
-      (fun w y ↦ (J' (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks' (μ, w))
-      (fun w ↦ Kt' (μ, w)) u).IsFredholm) :
-    detLineOrientationTransport a b hT' hF' ∘
-        Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hKsa, hKta])) =
-      Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJb, hKsb, hKtb])) ∘
-        detLineOrientationTransport a b
-          (by
-            let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-            exact (ω.continuousOn_floerSobolevOperator_cappedCylinderComponent hHb hHbs hJ hJRp
-              hJRm hu (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt)
-              (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) huxm hδm huxp
-              hδp).mono fun _ hL ↦ lt_min ha hb |>.trans_le hL.1)
-          (fun L hL ↦ ω.isFredholm_floerSobolevOperator_cappedCylinderComponent
-            (J := fun w ↦ J (L, w)) hω hHb hHbs hHinf hHzero (lt_min ha hb |>.trans_le hL.1) hXm
-            hXp hxm hxmper hndm hxp hxpper hndp
-            (hJ.comp_contDiff (f := fun p : (ℝ × ℝ) × F ↦ ((L, p.1), p.2))
-              ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd)
-              fun _ ↦ ⟨⟨lt_min ha hb |>.trans_le hL.1, mem_univ _⟩, mem_univ _⟩)
-            (hJc L (lt_min ha hb |>.trans_le hL.1)) (hJRp L (lt_min ha hb |>.trans_le hL.1))
-            (hJRm L (lt_min ha hb |>.trans_le hL.1)) hu huxm hδm huxp hδp) := by
-  have hab : ∀ L ∈ uIcc a b, 4 < L := fun _ hL ↦ lt_min ha hb |>.trans_le hL.1
-  -- The capping family read at the neck lengths `θ(μ)` is smooth in `μ ∈ ℝ` and is the capping
-  -- family itself on `[[a, b]]`.
-  obtain ⟨θ, hθ, hθ4, hθab⟩ := exists_contDiff_four_lt_and_eq_self (lt_min ha hb)
-  have hθ' : ∀ μ ∈ uIcc a b, θ μ = μ := fun μ hμ ↦ hθab μ hμ.1
-  obtain ⟨hJθ, hKθ⟩ := contDiff_cappedCylinder_data hHb hHbs hJ hθ hθ4
-  have hθa := hθ' a left_mem_uIcc
-  have hθb := hθ' b right_mem_uIcc
-  have heq : EqOn (fun L ↦ ω.floerSobolevOperator 2
-        (fun w y ↦ (J (L, w) y).toLinearMap.toContinuousLinearMap)
-        (cappedCylinderComponent Hb L 1) (cappedCylinderComponent Hb L Complex.I) u)
-      (fun μ ↦ ω.floerSobolevOperator 2
-        (fun w y ↦ (J (θ μ, w) y).toLinearMap.toContinuousLinearMap)
-        (cappedCylinderComponent Hb (θ μ) 1) (cappedCylinderComponent Hb (θ μ) Complex.I) u)
-      (uIcc a b) := fun μ hμ ↦ by simp only [hθ' μ hμ]
-  have hT : ContinuousOn (fun L ↦ ω.floerSobolevOperator 2
-      (fun w y ↦ (J (L, w) y).toLinearMap.toContinuousLinearMap)
-      (cappedCylinderComponent Hb L 1) (cappedCylinderComponent Hb L Complex.I) u) (uIcc a b) := by
-    let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-    exact (ω.continuousOn_floerSobolevOperator_cappedCylinderComponent hHb hHbs hJ hJRp hJRm hu
-      (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt)
-      (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) huxm hδm huxp hδp).mono hab
-  have hF (L : ℝ) (hL : L ∈ uIcc a b) := ω.isFredholm_floerSobolevOperator_cappedCylinderComponent
-    (J := fun w ↦ J (L, w)) hω hHb hHbs hHinf hHzero (hab L hL) hXm hXp hxm hxmper hndm hxp hxpper
-    hndp (hJ.comp_contDiff (f := fun p : (ℝ × ℝ) × F ↦ ((L, p.1), p.2))
-      ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd)
-      fun _ ↦ ⟨⟨hab L hL, mem_univ _⟩, mem_univ _⟩)
-    (hJc L (hab L hL)) (hJRp L (hab L hL)) (hJRm L (hab L hL)) hu huxm hδm huxp hδp
-  exact detLineOrientationTransport_comp_map_eq_of_eqOn heq (eqOn_refl _ _) hT hF hT' hF' _ _
-    (detLineOrientationTransport_floerSobolevOperator_congr ω hω
-    (J₁ := fun p ↦ J (θ p.1, p.2))
-    (Ks₁ := fun p ↦ cappedCylinderComponent Hb (θ p.1) 1 p.2)
-    (Kt₁ := fun p ↦ cappedCylinderComponent Hb (θ p.1) Complex.I p.2)
-    (Jm₁ := fun μ ↦ Jm (θ μ)) (Jp₁ := fun μ ↦ Jp (θ μ))
-    (fun μ _ ↦ isCylindricalNearEnds_cappedCylinderComponent hHb hHbs (hθ4 μ)
-      (fun _ ↦ (contDiff_comp_prodMap_prodMk_right hJθ μ).contDiffAt)
-      (hJRp _ (hθ4 μ)) (hJRm _ (hθ4 μ)))
-    hcyl' hJθ hJ' (hKθ 1) (hKθ Complex.I) hKs' hKt' (fun p y ↦ hJc _ (hθ4 p.1) _ y) hJc' hu
-    hXm hHinf (hHb inf) hxm hxmper hndm huxm hδm hXp hHzero (hHb zero) hxp hxpper hndp huxp
-    hδp (fun w ↦ by simp only [hθa, hJa]) (fun w ↦ by simp only [hθa, hKsa])
-    (fun w ↦ by simp only [hθa, hKta]) (fun w ↦ by simp only [hθb, hJb])
-    (fun w ↦ by simp only [hθb, hKsb]) (fun w ↦ by simp only [hθb, hKtb])
-    (hT.congr heq.symm) (fun μ hμ ↦ by simpa only [hθ' μ hμ] using hF μ hμ) hT' hF')
 
 /-- **Orientation transport along the capping family and paths of maps depends only on the
 endpoints.** Let `F`, `ω`, the Hamiltonians `Hb`, the nondegenerate orbits `xm` and `xp`, the
@@ -417,9 +302,8 @@ theorem detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent
     (Ks₁ := fun p ↦ cappedCylinderComponent Hb (θ p.1) 1 p.2)
     (Kt₁ := fun p ↦ cappedCylinderComponent Hb (θ p.1) Complex.I p.2)
     (Jm₁ := fun μ ↦ Jm (θ μ)) (Jp₁ := fun μ ↦ Jp (θ μ)) (d₁ := fun p ↦ d (θ p.1, p.2))
-    (fun μ _ ↦ isCylindricalNearEnds_cappedCylinderComponent hHb hHbs (hθ4 μ)
-      (fun _ ↦ (contDiff_comp_prodMap_prodMk_right hJθ μ).contDiffAt)
-      (hJRp _ (hθ4 μ)) (hJRm _ (hθ4 μ)))
+    (fun μ _ ↦ isCylindricalNearEnds_cappedCylinderComponent_of_four_lt hHb hHbs hJ hJRp hJRm
+      (hθ4 μ) _)
     hcyl' hJθ hJ' (hKθ 1) (hKθ Complex.I) hKs' hKt' (fun p y ↦ hJc _ (hθ4 p.1) _ y) hJc' hu
     hdθ hd' (fun μ w hw ↦ hd₀ _ (hθ4 μ) w hw) hd₀' hXm hHinf (hHb inf) hxm hxmper hndm huxm hδm
     hXp hHzero (hHb zero) hxp hxpper hndp huxp hδp (fun w ↦ by simp only [hθa, hJa])
@@ -428,5 +312,107 @@ theorem detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent
     (fun w ↦ by simp only [hθb, hKsb]) (fun w ↦ by simp only [hθb, hKtb])
     (fun w ↦ by simp only [hθb, hdb]) (hT.congr heq.symm)
     (fun μ hμ ↦ by simpa only [hθ' μ hμ] using hF μ hμ) hT' hF')
+
+/-- **Orientation transport along the capping family depends only on the endpoints.** Let `F` be
+a finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, let
+`Hb r` be jointly `C²` Hamiltonians of period one in `t`, with `Hb 0` and `Hb ∞` jointly `C³` and
+their suspended vector fields globally Lipschitz, and let `xm` and `xp` be one-periodic orbits of
+`Hb ∞` and `Hb 0` starting at nondegenerate fixed points of the time-one maps. Let `J(L, z)` be
+`ω`-compatible almost complex structures on the cylinder for `L > 4`, `C¹` jointly in the neck
+length, the cylinder point and the target point there, equal to `Jp L t` for `s ≥ R` and to
+`Jm L t` for `s ≤ -R`. Let `u` be a `C¹` map whose loops converge uniformly to `xm` at `-∞` and to
+`xp` at `+∞`, with slice defects tending uniformly to zero at the corresponding ends.
+
+Let `μ ↦ (J'_μ, K'_{s,μ}, K'_{t,μ})` be a path of Floer data, jointly `C¹` in the parameter, the
+point of the cylinder and the target point (with `C²` Hamiltonians), with `ω`-compatible almost
+complex structures, cylindrical near the ends with the end Hamiltonians `Hb ∞` and `Hb 0` for
+`μ ∈ [[a, b]]`, whose operators `D_u` are continuous in `μ` and Fredholm on `[[a, b]]`. Suppose
+`a, b > 4` and that at `μ = a` and at `μ = b` the path has the data of the members `a` and `b` of
+the capping family. Then transporting an orientation of the determinant line of `D_u` for the
+member `a` to the member `b` along the capping family, and along the path, gives the same
+orientation of the determinant line of `D_u` for the member `b`, once the determinant lines of
+the equal operators at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq`. The
+continuity and the Fredholm property along the capping family are
+`continuousOn_floerSobolevOperator_cappedCylinderComponent` and
+`isFredholm_floerSobolevOperator_cappedCylinderComponent`. -/
+theorem detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_congr
+    (ω : SymplecticForm F) (hω : ∀ v w, ω v w = (inner ℂ v w).im) {Hb : Puncture → ℝ → F → ℝ}
+    (hHb : ∀ r, Periodic (Hb r) 1) (hHbs : ∀ r, ContDiff ℝ 2 (uncurry (Hb r)))
+    (hHinf : ContDiff ℝ 3 (uncurry (Hb inf))) (hHzero : ContDiff ℝ 3 (uncurry (Hb zero)))
+    {Km Kp : ℝ≥0}
+    (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension (Hb inf)))
+    (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension (Hb zero))) {xm xp : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hb inf t) (xm t)) t)
+    (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (Hb inf) hXm 0 1)
+      (xm 0))
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hb zero t) (xp t)) t)
+    (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (Hb zero) hXp 0 1)
+      (xp 0))
+    {J : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F}
+    (hJ : ContDiffOn ℝ 1 (fun p : (ℝ × (ℝ × ℝ)) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      ((Ioi 4 ×ˢ univ) ×ˢ univ))
+    (hJc : ∀ L ∈ Ioi (4 : ℝ), ∀ z y, ω.Compatible (J (L, z) y))
+    {Jm Jp : ℝ → ℝ → F → AlmostComplexStructure F} {R : ℝ}
+    (hJRp : ∀ L ∈ Ioi (4 : ℝ), ∀ s t, R ≤ s → J (L, (s, t)) = Jp L t)
+    (hJRm : ∀ L ∈ Ioi (4 : ℝ), ∀ s t, s ≤ -R → J (L, (s, t)) = Jm L t)
+    {J' : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks' Kt' : ℝ × (ℝ × ℝ) → F → ℝ}
+    {Jm' Jp' : ℝ → ℝ → F → AlmostComplexStructure F} {R' : ℝ} {u : ℝ × ℝ → F} {a b : ℝ}
+    (ha : 4 < a) (hb : 4 < b)
+    (hcyl' : ∀ μ ∈ uIcc a b, IsCylindricalNearEnds (fun w ↦ J' (μ, w)) (fun w ↦ Ks' (μ, w))
+      (fun w ↦ Kt' (μ, w)) (Jm' μ) (Jp' μ) (Hb inf) (Hb zero) R' u)
+    (hJ' : ContDiff ℝ 1 fun p : (ℝ × (ℝ × ℝ)) × F ↦ (J' p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKs' : ContDiff ℝ 2 (uncurry Ks')) (hKt' : ContDiff ℝ 2 (uncurry Kt'))
+    (hJc' : ∀ p y, ω.Compatible (J' p y)) (hu : ContDiff ℝ 1 u)
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hb inf t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hb zero t)) u (s, t)) 0 atTop
+        (Icc 0 1))
+    (hJa : ∀ w, J (a, w) = J' (a, w))
+    (hKsa : cappedCylinderComponent Hb a 1 = fun w ↦ Ks' (a, w))
+    (hKta : cappedCylinderComponent Hb a Complex.I = fun w ↦ Kt' (a, w))
+    (hJb : ∀ w, J (b, w) = J' (b, w))
+    (hKsb : cappedCylinderComponent Hb b 1 = fun w ↦ Ks' (b, w))
+    (hKtb : cappedCylinderComponent Hb b Complex.I = fun w ↦ Kt' (b, w))
+    (hT' : ContinuousOn (fun μ ↦ ω.floerSobolevOperator 2
+      (fun w y ↦ (J' (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks' (μ, w))
+      (fun w ↦ Kt' (μ, w)) u) (uIcc a b))
+    (hF' : ∀ μ ∈ uIcc a b, (ω.floerSobolevOperator 2
+      (fun w y ↦ (J' (μ, w) y).toLinearMap.toContinuousLinearMap) (fun w ↦ Ks' (μ, w))
+      (fun w ↦ Kt' (μ, w)) u).IsFredholm) :
+    detLineOrientationTransport a b hT' hF' ∘
+        Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hKsa, hKta])) =
+      Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJb, hKsb, hKtb])) ∘
+        detLineOrientationTransport a b
+          (by
+            -- `continuousOn_floerSobolevOperator_cappedCylinderComponent` is stated over a real
+            -- inner product space: give `F` the real inner product underlying its complex one.
+            let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+            exact (ω.continuousOn_floerSobolevOperator_cappedCylinderComponent hHb hHbs hJ hJRp
+              hJRm hu (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt)
+              (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) huxm hδm huxp
+              hδp).mono fun _ hL ↦ lt_min ha hb |>.trans_le hL.1)
+          (fun L hL ↦ ω.isFredholm_floerSobolevOperator_cappedCylinderComponent
+            (J := fun w ↦ J (L, w)) hω hHb hHbs hHinf hHzero (lt_min ha hb |>.trans_le hL.1) hXm
+            hXp hxm hxmper hndm hxp hxpper hndp
+            (hJ.comp_contDiff (f := fun p : (ℝ × ℝ) × F ↦ ((L, p.1), p.2))
+              ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd)
+              fun _ ↦ ⟨⟨lt_min ha hb |>.trans_le hL.1, mem_univ _⟩, mem_univ _⟩)
+            (hJc L (lt_min ha hb |>.trans_le hL.1)) (hJRp L (lt_min ha hb |>.trans_le hL.1))
+            (hJRm L (lt_min ha hb |>.trans_le hL.1)) hu huxm hδm huxp hδp) := by
+  -- This is the case `d = d' = 0` of the statement along paths of maps.
+  obtain ⟨v, rfl⟩ : ∃ v : ℝ × ℝ → F, u = fun w ↦ v w + 0 := ⟨u, by simp only [add_zero]⟩
+  exact detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_fun_add_congr ω
+    hω hHb hHbs hHinf hHzero hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm (Rd := 0)
+    (d := 0) (d' := 0) ha hb hcyl' hJ' hKs' hKt' hJc' (by simpa only [add_zero] using hu)
+    contDiffOn_const contDiff_const (fun _ _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
+    (by simpa only [add_zero] using huxm) (by simpa only [add_zero] using hδm)
+    (by simpa only [add_zero] using huxp) (by simpa only [add_zero] using hδp) hJa hKsa hKta
+    (fun _ ↦ rfl) hJb hKsb hKtb (fun _ ↦ rfl) _ _ hT' hF'
 
 end TauCeti.SymplecticForm
