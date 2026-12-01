@@ -450,8 +450,11 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
   have : IsAdicComplete (J.map constantCoeff) P.plus := by
     simpa only [J, Ideal.map_span, Set.image_singleton, constantCoeff_apply] using hcomplete
   have : Nontrivial P.plus := CharP.nontrivial_of_char_ne_one hp.out.ne_one
-  have : Fact ¬IsUnit (p : A₀) := ⟨ξ.not_isUnit_natCast_quotient
-    (IsAdicComplete.not_isUnit_of_mem (mem_span_singleton_self _))⟩
+  have hJ : J.map constantCoeff ≠ ⊤ := by
+    have hξ₀ : ¬IsUnit (ξ.coeff 0) := IsAdicComplete.not_isUnit_of_mem (mem_span_singleton_self _)
+    simpa only [J, Ideal.map_span, Set.image_singleton, constantCoeff_apply, ne_eq,
+      span_singleton_eq_top] using hξ₀
+  have : Fact ¬IsUnit (p : A₀) := ⟨J.not_isUnit_natCast_quotient hJ⟩
   intro y
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (isPseudoUniformizer_sharp (J := J) w.isPseudoUniformizer).isTopologicallyNilpotent

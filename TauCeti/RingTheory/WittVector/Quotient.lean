@@ -16,9 +16,10 @@ import TauCeti.RingTheory.QuotSMulTop
 For a perfect ring `S` of characteristic `p` and an ideal `I` of `W(S)`, the zeroth Witt
 coordinate induces an isomorphism
 `(W(S) / I) / p ≃ S / constantCoeff(I)`.
-For a principal ideal, `WittVector.quotientNatCastEquiv` identifies this reduction with
-`S / (ξ.coeff 0)`. Frobenius on this reduction is surjective. These calculations are used to
-recover the integral tilt of a quotient by a primitive Witt vector.
+Frobenius on this reduction is surjective. These calculations are used to recover the integral
+tilt of a quotient by a primitive Witt vector. For any coefficient ring of characteristic `p`,
+`Ideal.not_isUnit_natCast_quotient` shows that `p` is a nonunit in `W(S) / I` if the image of `I`
+under the zeroth Witt coordinate is a proper ideal.
 
 The construction composes Mathlib's `DoubleQuot.quotQuotEquivComm`,
 `WittVector.quotientPEquiv`, and `Ideal.quotientEquiv`.
@@ -76,7 +77,21 @@ namespace Ideal
 
 open WittVector
 
-variable {p : ℕ} [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
+variable {p : ℕ} [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
+
+/-- The prime `p` is a nonunit in a Witt quotient whose ideal has proper image under
+the zeroth Witt coordinate. -/
+theorem not_isUnit_natCast_quotient (I : Ideal (WittVector p S))
+    (hI : I.map constantCoeff ≠ ⊤) : ¬IsUnit (p : WittVector p S ⧸ I) := by
+  have : Nontrivial (S ⧸ I.map constantCoeff) := Ideal.Quotient.nontrivial_iff.mpr hI
+  let f : WittVector p S ⧸ I →+* S ⧸ I.map constantCoeff :=
+    Ideal.quotientMap _ constantCoeff (Ideal.le_comap_map)
+  have hp0 : (p : S ⧸ I.map constantCoeff) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk (I.map constantCoeff)), CharP.cast_eq_zero S p, map_zero]
+  intro hp
+  exact not_isUnit_zero (by simpa only [map_natCast, hp0] using hp.map f)
+
+variable [PerfectRing S p]
 
 /-- **Reduction modulo `p` of a Witt quotient.** For perfect `S` of characteristic `p`,
 `(W(S) / I) / p` is canonically `S / constantCoeff(I)`. -/
@@ -123,44 +138,3 @@ theorem surjective_pow_wittVector_quotient_span_natCast (I : Ideal (WittVector p
     _root_.frobeniusEquiv_symm_pow_p, hs]
 
 end Ideal
-
-namespace WittVector
-
-open Ideal
-
-variable {p : ℕ} [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
-
-/-- Reduction modulo `p` of the quotient by a Witt vector `ξ` is the quotient of the
-coefficient ring by `ξ₀`. This equivalence takes the class of a Witt vector to its zeroth
-coordinate. -/
-noncomputable def quotientNatCastEquiv (ξ : WittVector p S) :
-    (WittVector p S ⧸ span {ξ}) ⧸ span {(p : WittVector p S ⧸ span {ξ})} ≃+*
-      S ⧸ span {ξ.coeff 0} :=
-  (span {ξ}).wittVectorQuotientPEquiv.trans (quotEquivOfEq (by simp [map_span]))
-
-/-- The reduction equivalence acts by the zeroth Witt coordinate on representatives. -/
-@[simp]
-theorem quotientNatCastEquiv_mk_mk (ξ x : WittVector p S) :
-    ξ.quotientNatCastEquiv (Ideal.Quotient.mk _ (Ideal.Quotient.mk _ x)) =
-      Ideal.Quotient.mk _ (x.coeff 0) := by
-  simp [quotientNatCastEquiv]
-
-/-- The inverse of `quotientNatCastEquiv` sends the class of `a` to the class of its
-Teichmüller lift modulo `ξ` and `p`. -/
-@[simp]
-theorem quotientNatCastEquiv_symm_mk (ξ : WittVector p S) (a : S) :
-    ξ.quotientNatCastEquiv.symm (Ideal.Quotient.mk _ a) =
-      Ideal.Quotient.mk _ (Ideal.Quotient.mk _ (teichmuller p a)) := by
-  rw [RingEquiv.symm_apply_eq, quotientNatCastEquiv_mk_mk, teichmuller_coeff_zero]
-
-/-- The prime `p` is a nonunit in the quotient of `W(S)` by an element whose zeroth
-coordinate is a nonunit. -/
-theorem not_isUnit_natCast_quotient (ξ : WittVector p S) (hξ₀ : ¬IsUnit (ξ.coeff 0)) :
-    ¬IsUnit (p : WittVector p S ⧸ span {ξ}) := by
-  have : Nontrivial (S ⧸ span {ξ.coeff 0}) :=
-    Ideal.Quotient.nontrivial_iff.mpr (mt span_singleton_eq_top.mp hξ₀)
-  have hq : Nontrivial ((WittVector p S ⧸ span {ξ}) ⧸ span {(p : WittVector p S ⧸ span {ξ})}) :=
-    ξ.quotientNatCastEquiv.symm.injective.nontrivial
-  exact fun hu ↦ Ideal.Quotient.nontrivial_iff.mp hq (span_singleton_eq_top.mpr hu)
-
-end WittVector
