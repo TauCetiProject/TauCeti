@@ -321,7 +321,8 @@ variable (I) in
 /-- **Generic one-parameter subgroups of a torus are dense in it.** For a torus `T ≤ G` with Lie
 algebra `𝔱`, the `X ∈ 𝔱` whose closed one-parameter subgroup `T_X`, the closure of
 `{exp (t X) | t ∈ ℝ}`, is all of `T` are dense in `𝔱`. A point fixed by the flow `exp (t X)` of
-such an `X` in a continuous action is then fixed by `T` (`closedOneParameterSubgroup_le`). -/
+such an `X` in a continuous action on a T1 space, where stabilizers are closed, is then fixed by `T`
+(`closedOneParameterSubgroup_le`). -/
 theorem IsTorus.dense_setOf_closedOneParameterSubgroup_eq {T : Subgroup G} (hT : IsTorus T) :
     Dense {X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule |
       closedOneParameterSubgroup (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)

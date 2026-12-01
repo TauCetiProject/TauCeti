@@ -58,7 +58,7 @@ Every open chamber `{X ∈ 𝔱 | 0 < α_i(X₀) α_i(X) for every i}` of a regu
 open subset of `𝔱`, so it contains an `X` whose one-parameter subgroup is dense in `T`
 (`TauCeti.Lie.IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq`), since such `X`
 are dense in `𝔱`. The points fixed by the flow `exp (t X)` of such an `X` in a continuous action
-are exactly the points fixed by `T`, because stabilizers are closed
+on a T1 space are exactly the points fixed by `T`, because stabilizers are then closed
 (`TauCeti.Lie.closedOneParameterSubgroup_le`). This needs neither roots nor compactness of `G`.
 
 The same three steps, for any finite group acting linearly with reflections in a family of
