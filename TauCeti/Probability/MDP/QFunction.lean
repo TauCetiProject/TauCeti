@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MDP.Bellman
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Probability.MDP.Optimality
 
 /-!
 # Q-functions of a discounted Markov decision process
@@ -280,9 +281,9 @@ end Supremum
 
 /-! ### The optimal Q-function and the optimal value -/
 
-section Fintype
+section Finite
 
-variable [Fintype A] [Nonempty A] [MeasurableSpace S] (M : MDP S A) [Countable S]
+variable [Finite A] [Nonempty A] [MeasurableSpace S] (M : MDP S A) [Countable S]
   [MeasurableSingletonClass S] {γ : ℝ≥0}
 
 /-- For `γ < 1` the optimal value is the maximum of the optimal Q-function over the actions. -/
@@ -300,13 +301,20 @@ theorem isGreedy_optimalValue_iff (hγ : γ < 1) (π : S → A) :
     M.IsGreedy γ (M.optimalValue γ) π ↔ ∀ s a, M.optimalQ γ (s, a) ≤ M.optimalQ γ (s, π s) := by
   simp only [isGreedy_iff, M.optimalQ_apply hγ]
 
+end Finite
+
+section Fintype
+
+variable [Fintype A] [Nonempty A] [MeasurableSpace S] (M : MDP S A) [Countable S]
+  [MeasurableSingletonClass S] {γ : ℝ≥0}
+
 /-- For `γ < 1` a deterministic policy is optimal if and only if, at every state, its action
 maximizes the optimal Q-function. -/
 theorem value_ofDet_eq_optimalValue_iff (hγ : γ < 1) (π : S → A) :
     M.value γ (ofDet π) = M.optimalValue γ ↔
-      ∀ s a, M.optimalQ γ (s, a) ≤ M.optimalQ γ (s, π s) := by
-  rw [← M.isGreedy_optimalValue_iff hγ, ← M.bellmanEval_ofDet_eq_bellman_iff,
-    M.bellman_optimalValue hγ, M.bellmanEval_eq_self_iff hγ, eq_comm]
+      ∀ s a, M.optimalQ γ (s, a) ≤ M.optimalQ γ (s, π s) :=
+  (M.value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue hγ π).trans
+    (M.isGreedy_optimalValue_iff hγ π)
 
 end Fintype
 
