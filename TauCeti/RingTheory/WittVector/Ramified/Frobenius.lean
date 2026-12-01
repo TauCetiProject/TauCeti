@@ -87,11 +87,6 @@ variable [IsLocalRing O] [Finite (ResidueField O)]
 
 local notation "q" => Nat.card (ResidueField O)
 
-omit [Finite (ResidueField O)] in
-private theorem C_dvd_natCard_residueField {σ : Type*} (hπ : maximalIdeal O = Ideal.span {π}) :
-    C π ∣ (q : MvPolynomial σ O) := by
-  simpa using map_dvd C (dvd_natCard_residueField hπ.le)
-
 private theorem existsUnique_ramifiedFrobeniusPoly (hπ : maximalIdeal O = Ideal.span {π})
     (hreg : π ∈ nonZeroDivisors O) :
     ∃! s : ℕ → MvPolynomial ℕ O, ∀ n,
@@ -101,7 +96,8 @@ private theorem existsUnique_ramifiedFrobeniusPoly (hπ : maximalIdeal O = Ideal
     dsimp only [y]
     rw [ramifiedGhost_succ_X_sub_expand (n + 1), pow_succ]
     exact dvd_mul_of_dvd_left (dvd_mul_right _ _) _
-  obtain ⟨s, hs⟩ := (exists_ramifiedGhost_eq_iff (C_dvd_natCard_residueField hπ)
+  obtain ⟨s, hs⟩ := (exists_ramifiedGhost_eq_iff
+    (by simpa using map_dvd C (dvd_natCard_residueField hπ.le))
     (expand q) (C_dvd_expand_sub_pow hπ) y).2 hy
   exact ⟨s, hs, fun t ht ↦ ramifiedGhost_injective (C_mem_nonZeroDivisors hreg)
     (funext fun n ↦ (ht n).trans (hs n).symm)⟩
@@ -158,7 +154,8 @@ theorem dvd_ramifiedFrobeniusPoly_sub_X_pow (n : ℕ) :
       rw [hdiff]
       refine dvd_add (dvd_mul_right _ _) (Finset.dvd_sum fun i hi ↦ ?_)
       have hin : i < n := Finset.mem_range.mp hi
-      have hpow := pow_succ_dvd_pow_pow_sub_pow_pow (C_dvd_natCard_residueField hπ)
+      have hpow := pow_succ_dvd_pow_pow_sub_pow_pow
+        (by simpa using map_dvd C (dvd_natCard_residueField hπ.le))
         (dvd_sub_comm.1 (ih i hin)) (n - i)
       have hadd : n + 1 = i + (n - i + 1) := by omega
       rw [hadd, pow_add]
@@ -343,7 +340,8 @@ private theorem exists_ghost_eq_frobeniusDiff :
       C π * ramifiedGhost π q n u₀ =
         ramifiedGhost π q (n + 1) (X : ℕ → MvPolynomial ℕ O) -
           ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O) ^ q := by
-  have hq : C π ∣ (q : MvPolynomial ℕ O) := C_dvd_natCard_residueField Fact.out
+  have hq : C π ∣ (q : MvPolynomial ℕ O) := by
+    simpa using map_dvd C (dvd_natCard_residueField (Fact.out : maximalIdeal O = Ideal.span {π}).le)
   have hregC : C π ∈ nonZeroDivisors (MvPolynomial ℕ O) := C_mem_nonZeroDivisors Fact.out
   let z (n : ℕ) : MvPolynomial ℕ O := (dvd_ghost_succ_sub_pow (π := π) n).choose
   have hz (n : ℕ) : C π * z n = ramifiedGhost π q (n + 1) (X : ℕ → MvPolynomial ℕ O) -
@@ -513,6 +511,7 @@ def quotientSpanPiEquiv (hπ : algebraMap O A π = 0)
   (Ideal.quotientEquivAlgOfEq O (ker_ghostComponent_zero_of_surjective hπ hsurj).symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective ghostComponent_zero_surjective)
 
+/-- `quotientSpanPiEquiv` sends the quotient class of a Witt vector to its zeroth coordinate. -/
 @[simp]
 theorem quotientSpanPiEquiv_mk (hπ : algebraMap O A π = 0)
     (hsurj : Function.Surjective (fun a : A ↦ a ^ q)) (x : W A) :
@@ -542,6 +541,8 @@ theorem frobeniusEquiv_apply (hπ : algebraMap O A π = 0)
     frobeniusEquiv hπ hq x = frobenius x :=
   (rfl)
 
+/-- The inverse Frobenius automorphism acts on each Witt coordinate by the inverse
+residue-field Frobenius `TauCeti.IsLocalRing.frobeniusAlgEquiv`. -/
 @[simp]
 theorem coeff_frobeniusEquiv_symm (hπ : algebraMap O A π = 0)
     (hq : Function.Bijective (fun a : A ↦ a ^ q)) (x : W A) (n : ℕ) :

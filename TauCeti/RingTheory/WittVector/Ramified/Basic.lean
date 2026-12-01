@@ -244,9 +244,8 @@ private theorem ramifiedGhost_aeval (n : ℕ) (Φ : MvPolynomial ι O) (x : ι �
   rw [aeval_eq_peval]
   exact ramifiedGhost_aeval_ramifiedWittStructure _ _ _ _ _
 
-/-- Compatibility with polynomial evaluation gives an algebra homomorphism.
-Inlining keeps the resulting function computable when `g` is, even though the Witt operations
-in its proof are noncomputable. -/
+/-- Construct an `O`-algebra homomorphism `W A →ₐ[O] B` from a function preserving
+multivariate polynomial evaluation. -/
 @[expose, macro_inline]
 def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
     (hg : ∀ {ι : Type} (Φ : MvPolynomial ι O) (x : ι → W A),
