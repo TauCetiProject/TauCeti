@@ -81,8 +81,8 @@ submodule.
   `a * x = 0`.
 * `Submodule.torsionBySet_pi`: the submodule of a product annihilated by a set of scalars is the
   product of the submodules annihilated by it.
-* `Submodule.torsionBy_prod`: the `a`-torsion of `M × N` is the product of the `a`-torsion
-  submodules of `M` and `N`.
+* `Submodule.torsionBy_pi`, `Submodule.torsionBy_prod`: the `a`-torsion of `∀ i, M i` or of
+  `M × N` is the product of the `a`-torsion submodules of the factors.
 * `Submodule.forall_pow_smul_mem_iff_forall_smul_mem`: saturation of a submodule with respect to a
   scalar is equivalent to saturation with respect to all powers of that scalar.
 * `Submodule.Quotient.mk_mem_torsionBy_iff`: the class of `x` in `M ⧸ P` is `a`-torsion if and
@@ -492,6 +492,14 @@ theorem torsionBySet_pi {R ι : Type*} [CommSemiring R] {M : ι → Type*}
   simp only [mem_torsionBySet_iff, mem_pi, Set.mem_univ, forall_const, funext_iff,
     Pi.smul_apply, Pi.zero_apply]
   exact forall_comm
+
+/-- The `a`-torsion of a product `∀ i, M i` is the product of the `a`-torsion submodules of the
+factors. -/
+@[simp]
+theorem torsionBy_pi {R ι : Type*} [CommSemiring R] {M : ι → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (a : R) :
+    torsionBy R (∀ i, M i) a = pi Set.univ fun i ↦ torsionBy R (M i) a := by
+  simpa only [torsionBySet_singleton_eq] using torsionBySet_pi (M := M) {a}
 
 /-- The `a`-torsion of a product `M × N` is the product of the `a`-torsion submodules of `M` and
 `N`. -/

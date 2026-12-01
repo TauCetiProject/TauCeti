@@ -958,16 +958,10 @@ theorem length_torsionBy_prod (a : A) :
 theorem length_torsionBy_pi {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
     [∀ i, Module A (M i)] (a : A) :
     Module.length A (torsionBy A (∀ i, M i) a) = ∑ i, Module.length A (torsionBy A (M i) a) := by
-  let e : torsionBy A (∀ i, M i) a ≃ₗ[A] ∀ i, torsionBy A (M i) a :=
-    { toFun x i := ⟨x.val i,
-        (mem_torsionBy_iff _ _).2 (congr_fun ((mem_torsionBy_iff _ _).1 x.property) i)⟩
-      invFun y := ⟨fun i ↦ y i, (mem_torsionBy_iff _ _).2 <|
-        funext fun i ↦ (mem_torsionBy_iff _ _).1 (y i).property⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  rw [e.length_eq, Module.length_pi_of_fintype]
+  -- `pi univ p` is linearly equivalent to `∀ i, p i`, through `Equiv.Set.univPi`
+  let e : pi Set.univ (fun i ↦ torsionBy A (M i) a) ≃ₗ[A] ∀ i, torsionBy A (M i) a :=
+    { Equiv.Set.univPi _ with map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  rw [torsionBy_pi, e.length_eq, Module.length_pi_of_fintype]
 
 /-- A module of finite length is killed by `a` exactly when its `a`-torsion has the length of the
 whole module. -/

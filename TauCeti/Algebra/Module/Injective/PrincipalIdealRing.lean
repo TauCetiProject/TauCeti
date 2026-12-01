@@ -166,12 +166,10 @@ theorem moduleBaer_self (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : IsNilpote
   -- the image of `ϖ ^ j` is killed by `ϖ ^ (k - j)`, so it is divisible by `ϖ ^ j`
   obtain ⟨w, hw⟩ : ϖ ^ j ∣ g ⟨ϖ ^ j, hmem⟩ := by
     have h0 : ϖ ^ (k - j) • (⟨ϖ ^ j, hmem⟩ : I) = 0 := Subtype.ext <| by
-      rw [Submodule.coe_smul, smul_eq_mul, ← pow_add, Nat.sub_add_cancel hjk,
-        pow_nilpotencyClass hn, ZeroMemClass.coe_zero]
-    have h1 := congrArg g h0
-    rw [map_smul, map_zero, smul_eq_mul, mul_comm] at h1
-    have h2 := (mul_pow_eq_zero_iff_dvd hϖ hn (Nat.sub_le k j)).mp h1
-    rwa [← hk, Nat.sub_sub_self hjk] at h2
+      simp [← pow_add, Nat.sub_add_cancel hjk, k, pow_nilpotencyClass hn]
+    have h1 : g ⟨ϖ ^ j, hmem⟩ * ϖ ^ (k - j) = 0 := by
+      simpa only [map_smul, map_zero, smul_eq_mul, mul_comm] using congrArg g h0
+    simpa [← hk, Nat.sub_sub_self hjk] using (mul_pow_eq_zero_iff_dvd hϖ hn (Nat.sub_le k j)).mp h1
   refine ⟨LinearMap.toSpanSingleton R R w, fun x hx ↦ ?_⟩
   obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton'.mp (hj ▸ hx)
   have hs : (⟨s * ϖ ^ j, hx⟩ : I) = s • ⟨ϖ ^ j, hmem⟩ :=

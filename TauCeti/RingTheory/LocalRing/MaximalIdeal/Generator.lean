@@ -207,8 +207,9 @@ theorem mul_pow_eq_zero_iff_dvd (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : I
   have h := maximalIdeal_pow_colon_pow hϖ (Nat.sub_le (nilpotencyClass ϖ) j)
     (pow_pred_nilpotencyClass hn)
   rw [Nat.sub_sub_self hj] at h
-  rw [← mem_maximalIdeal_pow_iff_dvd hϖ, ← h, Submodule.mem_colon_singleton, smul_eq_mul, hϖ,
-    Ideal.span_singleton_pow, pow_nilpotencyClass hn, Ideal.mem_span_singleton, zero_dvd_iff]
+  -- `ϖ ^ (k - j) ∣ r` means `r ∈ 𝔪 ^ (k - j) = (𝔪 ^ k : ϖ ^ j)`, and `𝔪 ^ k = (ϖ ^ k) = 0`
+  rw [← mem_maximalIdeal_pow_iff_dvd hϖ, ← h]
+  simp [Submodule.mem_colon_singleton, hϖ, Ideal.span_singleton_pow, pow_nilpotencyClass hn]
 
 end Powers
 
