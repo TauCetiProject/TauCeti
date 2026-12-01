@@ -66,6 +66,8 @@ integrability hypotheses on `Ω`.
   restrict to weak solutions of the same equation.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_inner`: weak solutions of
   `L u = f + div F` restrict to weak solutions of the same equation.
+* `TauCeti.PDE.setIntegral_sub_setIntegral_inner_le_energyFormH1_restrictL`: weak supersolutions
+  of `L u ≥ f + div F` restrict to weak supersolutions of the same inequality.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_of_forall_testFunction`: if a continuous functional
   `ℓ` on `H¹(B)` agrees with `a(u, ·)` on test functions on `B ⊆ Ω`, then `a(u|_B, v) = ℓ(v)`
   for every `v ∈ H¹₀(B)`.
@@ -233,19 +235,8 @@ theorem energyFormH1_restrictL_nonpos {a : EuclideanSpace ℝ ι → Matrix ι �
         energyFormH1 a b c u (v : W1p mu Omega 2) ≤ 0)
     (v : W1p0 mu U 2) (hv : ∀ᵐ x ∂mu.restrict U, 0 ≤ W1p.value (v : W1p mu U 2) x) :
     energyFormH1 a b c (W1p.restrictL hU u) (v : W1p mu U 2) ≤ 0 := by
-  have hUm := U.isOpen.measurableSet
-  have hUn := hUm.nullMeasurableSet (μ := mu)
   rw [energyFormH1_restrictL]
-  refine hu _ ?_
-  rw [W1p0.value_extendByZeroL]
-  filter_upwards [coeFn_extendByZeroLpₗᵢ ℝ hUn (SetLike.coe_subset_coe.mpr hU)
-      (W1p.value (v : W1p mu U 2)),
-    ae_restrict_of_ae ((ae_restrict_iff' hUm).1 hv)] with x hx hxv
-  rw [hx]
-  by_cases hxU : x ∈ (U : Set (EuclideanSpace ℝ ι))
-  · rw [indicator_of_mem hxU]
-    exact hxv hxU
-  · rw [indicator_of_notMem hxU]
+  exact hu _ (W1p0.ae_nonneg_value_extendByZeroL hU hv)
 
 /-- **Weak supersolutions restrict to weak supersolutions.** If `u ∈ H¹(Ω)` satisfies
 `a(u, v) ≥ 0` for every nonnegative `v ∈ H¹₀(Ω)`, then for every open `U ⊆ Ω` its restriction
@@ -560,6 +551,30 @@ theorem energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_inner
   rw [energyFormH1_restrictL, hu, W1p0.value_extendByZeroL, W1p0.gradient_extendByZeroL,
     setIntegral_extendByZeroLpₗᵢ ℝ _ _ (fun x y => f x * y) (fun _ => mul_zero _),
     setIntegral_extendByZeroLpₗᵢ ℝ _ _ (fun x y => ⟪F x, y⟫_ℝ) (fun _ => inner_zero_right _)]
+
+open scoped InnerProductSpace in
+/-- **Weak supersolutions with a datum `f + div F` restrict to weak supersolutions.** If
+`u ∈ H¹(Ω)` satisfies `∫_Ω f v - ∫_Ω ⟪F, ∇v⟫ ≤ a(u, v)` for every nonnegative `v ∈ H¹₀(Ω)`, that
+is, `L u ≥ f + div F` weakly, then for every open `U ⊆ Ω` its restriction `u|_U` satisfies
+`∫_U f v - ∫_U ⟪F, ∇v⟫ ≤ a(u|_U, v)` for every nonnegative `v ∈ H¹₀(U)`. -/
+theorem setIntegral_sub_setIntegral_inner_le_energyFormH1_restrictL
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} (hU : U ≤ Omega) {u : W1p mu Omega 2}
+    {f : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hu : ∀ v : W1p0 mu Omega 2,
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+          ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu ≤
+            energyFormH1 a b c u (v : W1p mu Omega 2))
+    (v : W1p0 mu U 2) (hv : ∀ᵐ x ∂mu.restrict U, 0 ≤ W1p.value (v : W1p mu U 2) x) :
+    ∫ x in U, f x * W1p.value (v : W1p mu U 2) x ∂mu -
+        ∫ x in U, ⟪F x, W1p.gradient (v : W1p mu U 2) x⟫_ℝ ∂mu ≤
+      energyFormH1 a b c (W1p.restrictL hU u) (v : W1p mu U 2) := by
+  have h := hu _ (W1p0.ae_nonneg_value_extendByZeroL hU hv)
+  rwa [W1p0.value_extendByZeroL, W1p0.gradient_extendByZeroL,
+    setIntegral_extendByZeroLpₗᵢ ℝ _ _ (fun x y => f x * y) (fun _ => mul_zero _),
+    setIntegral_extendByZeroLpₗᵢ ℝ _ _ (fun x y => ⟪F x, y⟫_ℝ) (fun _ => inner_zero_right _),
+    ← energyFormH1_restrictL] at h
 
 /-- **The Dirichlet form of restrictions only sees the gradients.** If `f ∈ H¹(Ω)` and
 `g ∈ H¹(Ω')` have weak gradients agreeing almost everywhere on an open set `U` contained in both,
