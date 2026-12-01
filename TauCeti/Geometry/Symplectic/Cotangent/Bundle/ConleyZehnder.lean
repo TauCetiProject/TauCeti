@@ -673,12 +673,10 @@ theorem exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff {ι : Typ
       hχ.continuous hχS hχL).symm.trans h
   -- `det (P S)` and `det (P T)` are nonzero with the same sign, so their quotient is positive.
   have hdetU : 0 < (P U).det := by
-    have hdetS : (P S).det ≠ 0 := det_fst_comp_comp_inl_ne_zero hSω hSL
     have hdetT : (P T).det ≠ 0 := det_fst_comp_comp_inl_ne_zero hT hTL
-    have hSTmul : 0 < (P S).det * (P T).det := by
-      rcases hdetS.lt_or_gt with hS | hS
-      · exact mul_pos_of_neg_of_neg hS (hdetT.lt_of_le (not_lt.1 (hS.not_gt ∘ hST.2)))
-      · exact mul_pos hS (hST.1 hS)
+    have hSTmul : 0 < (P S).det * (P T).det := mul_pos_iff.2 <|
+      (det_fst_comp_comp_inl_ne_zero hSω hSL).lt_or_gt.symm.imp (fun h ↦ ⟨h, hST.1 h⟩)
+        fun h ↦ ⟨h, hdetT.lt_of_le (not_lt.1 (h.not_gt ∘ hST.2))⟩
     rw [← hmul, ← mul_assoc] at hSTmul
     exact pos_of_mul_pos_right hSTmul (mul_self_nonneg _)
   obtain ⟨A, hA, hA₀, hA₁, hAω, hAL⟩ := exists_path_stdSymplecticForm_of_det_pos hUω hUL hdetU
