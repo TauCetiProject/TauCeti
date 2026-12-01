@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Riemannia
 public import TauCeti.Geometry.Manifold.VectorField.ComplexDerivation
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 import TauCeti.Geometry.Manifold.VectorField.Constant
@@ -100,13 +99,7 @@ theorem integral_inner_complexify_vectorFieldDerivation
       congr 1 with x
       rw [← inner_neg_right]
       congr 1
-      rw [(Derivation.complexify_apply _ v).trans (ContMDiffMap.complexifyLinearMap_apply _ v).symm]
-      simp only [Complex.ext_iff, ContMDiffMap.re_complexifyLinearMap_apply,
-        ContMDiffMap.im_complexifyLinearMap_apply, LinearMap.sub_apply, LinearMap.neg_apply,
-        LinearMap.mulLeft_apply, ContMDiffMap.coe_sub, ContMDiffMap.coe_neg, ContMDiffMap.coe_mul,
-        Pi.sub_apply, Pi.neg_apply, Pi.mul_apply, smoothDivergence_apply, Complex.neg_re,
-        Complex.neg_im, Complex.add_re, Complex.add_im, Complex.re_ofReal_mul,
-        Complex.im_ofReal_mul, ContMDiffMap.re_apply, ContMDiffMap.im_apply]
+      simp [Complex.ext_iff, smoothDivergence_apply]
       constructor <;> ring
 
 /-- **The formal adjoint of a complex first-order operator.** For complex-valued smooth

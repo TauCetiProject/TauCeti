@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Basic
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Topology.Algebra.Support.Complex
 
@@ -88,11 +87,7 @@ theorem IsFormalTranspose.integral_inner_complexifyLinearMap (h : D.IsFormalTran
         ((u.re x * D' v.re x + u.im x * D' v.im x : ℝ) : ℂ) +
           Complex.I * ((u.re x * D' v.im x - u.im x * D' v.re x : ℝ) : ℂ) := by
     constructor <;> ext x <;>
-      simp only [Complex.ext_iff, RCLike.inner_apply, Complex.mul_re, Complex.mul_im,
-        Complex.conj_re, Complex.conj_im, ContMDiffMap.re_complexifyLinearMap_apply,
-        ContMDiffMap.im_complexifyLinearMap_apply, ContMDiffMap.re_apply, ContMDiffMap.im_apply,
-        Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-        Complex.I_im] <;>
+      simp [Complex.ext_iff, RCLike.inner_apply] <;>
       constructor <;> ring
   have iL : Integrable (fun x ↦ D u.re x * v.re x + D u.im x * v.im x) μ := i₁₁.add i₂₂
   have iL' : Integrable (fun x ↦ D u.re x * v.im x - D u.im x * v.re x) μ := i₁₂.sub i₂₁
