@@ -204,7 +204,7 @@ private theorem norm_integral_fract_div_add_sq_le {s : ℂ} (hs : s ∈ slitPlan
     simp only [mul_inv_rev, one_div]
     ring
   rw [heq, intervalIntegral.integral_const_mul,
-    Real.integral_one_div_add_sq hs0 (Nat.cast_nonneg N)]
+    Real.integral_one_div_add_sq (Set.notMem_uIcc_of_lt hs0 (by positivity))]
   have hN : 0 ≤ (‖s‖ + (N : ℝ))⁻¹ := by positivity
   calc
     (c ^ 2)⁻¹ * (‖s‖⁻¹ - (‖s‖ + (N : ℝ))⁻¹) ≤ (c ^ 2)⁻¹ * ‖s‖⁻¹ := by
@@ -428,9 +428,7 @@ theorem norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le {s : ℂ} {δ : �
     ‖digamma s - Complex.log s + (2 * s)⁻¹‖ ≤ 1 / (8 * Real.sin (δ / 2) ^ 3 * ‖s‖ ^ 2) := by
   rcases eq_or_ne s 0 with rfl | hs0
   · simp [digamma_def, logDeriv_apply]
-  have hδπ : δ ≤ Real.pi := by linarith [abs_nonneg s.arg]
-  have : 0 < Real.sin (δ / 2) :=
-    Real.sin_pos_of_pos_of_lt_pi (half_pos hδ) (by linarith [Real.pi_pos])
+  have : 0 < Real.sin (δ / 2) := TauCeti.sin_half_pos_of_abs_arg_le hδ hs
   have : Real.sin (δ / 2) ≤ Real.cos (s.arg / 2) :=
     sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hs
   have : 0 < ‖s‖ := norm_pos_iff.mpr hs0

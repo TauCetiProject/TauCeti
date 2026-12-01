@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import TauCeti.Geometry.Euclidean.SimplexTangent
 
 /-!
 # The tangent space of the simplex and the interface operator
 
-`E^{(q−1)} = {x ∈ ℝ^q : Σ x_i = 0}` (`TauCeti.simplexTangent q`) is the tangent space of the
-probability simplex `Δ^{(q−1)}`, with the Euclidean structure of `EuclideanSpace ℝ (Fin q)`. For
-numbers `A = (A_ij)_{i<j}` the interface operator is
+`E^{(q−1)} = {x ∈ ℝ^q : Σ x_i = 0}` (`TauCeti.simplexTangent (Fin q)`) is the tangent space
+of the probability simplex `Δ^{(q−1)}`, with the Euclidean structure of
+`EuclideanSpace ℝ (Fin q)`. For numbers `A = (A_ij)_{i<j}` the interface operator is
 `L_A = Σ_{i<j} A_ij (e_i − e_j)(e_i − e_j)ᵀ` (`TauCeti.interfaceOperator q A`), reading only the
 entries with `i < j`. As a quadratic form, `⟨a, L_A a⟩ = Σ_{i<j} A_ij (a_i − a_j)²`.
 
@@ -26,7 +27,6 @@ Laplacian of a graph.
 
 ## Main definitions
 
-* `TauCeti.simplexTangent q`: the subspace `{x | Σ x_i = 0}` of `EuclideanSpace ℝ (Fin q)`.
 * `TauCeti.interfaceOperator q A`: the interface operator `L_A`.
 
 ## Main statements
@@ -55,23 +55,6 @@ open scoped InnerProductSpace
 namespace TauCeti
 
 variable {q : ℕ}
-
-/-- The tangent space `E^{(q−1)} = {x ∈ ℝ^q : Σ x_i = 0}` of the probability simplex, with the
-Euclidean structure of `EuclideanSpace ℝ (Fin q)`. -/
-def simplexTangent (q : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin q)) where
-  carrier := {x | ∑ i, x i = 0}
-  add_mem' {x y} hx hy := by
-    simp only [Set.mem_ofPred_eq, PiLp.add_apply, sum_add_distrib] at hx hy ⊢
-    rw [hx, hy, add_zero]
-  zero_mem' := by simp
-  smul_mem' c x hx := by
-    simp only [Set.mem_ofPred_eq, PiLp.smul_apply, smul_eq_mul, ← mul_sum] at hx ⊢
-    rw [hx, mul_zero]
-
-@[simp]
-theorem mem_simplexTangent {x : EuclideanSpace ℝ (Fin q)} :
-    x ∈ simplexTangent q ↔ ∑ i, x i = 0 :=
-  Iff.rfl
 
 /-- The **interface operator** `L_A = Σ_{i<j} A_ij (e_i − e_j)(e_i − e_j)ᵀ` of numbers `A_ij`, as
 a linear map of `EuclideanSpace ℝ (Fin q)`. Only the entries with `i < j` are read. -/
@@ -104,7 +87,7 @@ theorem interfaceOperator_zero (q : ℕ) : interfaceOperator q 0 = 0 := by
 
 /-- The interface operator takes values in the tangent space `E^{(q−1)}` of the simplex. -/
 theorem interfaceOperator_apply_mem_simplexTangent (A : Fin q → Fin q → ℝ)
-    (a : EuclideanSpace ℝ (Fin q)) : interfaceOperator q A a ∈ simplexTangent q := by
+    (a : EuclideanSpace ℝ (Fin q)) : interfaceOperator q A a ∈ simplexTangent (Fin q) := by
   rw [interfaceOperator_apply]
   exact sum_mem fun i _ => sum_mem fun j _ => by
     split_ifs
@@ -175,7 +158,7 @@ then `⟨a, L_A a⟩ > 0` for every nonzero `a ∈ E^{(q−1)}`. -/
 theorem inner_interfaceOperator_self_pos {A : Fin q → Fin q → ℝ}
     (hA : ∀ i j, i < j → 0 ≤ A i j) {G : SimpleGraph (Fin q)} (hG : G.Connected)
     (hGA : ∀ i j, i < j → G.Adj i j → 0 < A i j) {a : EuclideanSpace ℝ (Fin q)}
-    (ha : a ∈ simplexTangent q) (ha0 : a ≠ 0) :
+    (ha : a ∈ simplexTangent (Fin q)) (ha0 : a ≠ 0) :
     0 < ⟪a, interfaceOperator q A a⟫_ℝ := by
   refine (inner_interfaceOperator_self_nonneg hA a).lt_of_ne fun h => ha0 ?_
   have hadj : ∀ i j, G.Adj i j → a i = a j := fun i j hadj => by

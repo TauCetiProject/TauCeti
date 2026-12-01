@@ -135,13 +135,15 @@ def closedUnitBall [ProperSpace E] : ConvexBody E :=
 theorem coe_closedUnitBall [ProperSpace E] :
     (closedUnitBall E : Set E) = Metric.closedBall 0 1 := (rfl)
 
+/-- A vector lies in the closed unit ball exactly when its norm is at most one. -/
+@[simp]
+theorem mem_closedUnitBall [ProperSpace E] {x : E} : x ∈ closedUnitBall E ↔ ‖x‖ ≤ 1 := by
+  rw [← SetLike.mem_coe, coe_closedUnitBall, mem_closedBall_zero_iff]
+
 /-- The closed unit ball is symmetric about zero. -/
 theorem neg_mem_closedUnitBall [ProperSpace E] {x : E} (hx : x ∈ closedUnitBall E) :
     -x ∈ closedUnitBall E := by
-  change -x ∈ (closedUnitBall E : Set E)
-  change x ∈ (closedUnitBall E : Set E) at hx
-  rw [coe_closedUnitBall, mem_closedBall_zero_iff, norm_neg]
-  rwa [coe_closedUnitBall, mem_closedBall_zero_iff] at hx
+  simpa only [mem_closedUnitBall, norm_neg] using hx
 
 variable {K : ConvexBody E}
 

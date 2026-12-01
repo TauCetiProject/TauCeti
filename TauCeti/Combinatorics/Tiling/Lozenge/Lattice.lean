@@ -40,6 +40,8 @@ the translations by `ℤ²` and the rotation `ρ(x, y) = (-y, x - y)` of order t
 * `TauCeti.TriEdge.whiteFace`, `TauCeti.TriEdge.blackFace`, `TauCeti.TriEdge.faces`: the two faces
   containing an edge.
 * `TauCeti.TriFace.across`: the face across the edge of direction `k` of a face.
+* `TauCeti.acrossOffset`: the offsets `δ_k` with `B(p + δ_k)` the face across the edge of
+  direction `k` of `W(p)`.
 * `TauCeti.vertexFaces`: the six faces containing a vertex.
 * `TauCeti.TriEdge.endpoints`: the unordered pair of endpoints of an edge, which determines it
   (`TauCeti.TriEdge.endpoints_injective`).
@@ -412,6 +414,22 @@ theorem edge_mem_edges_iff {f g : TriFace} {k : Fin 3} :
   (eq_across_of_mem_edges ((edge_across f k).symm ▸ f.edge_mem_edges k) (across_ne f k).symm).symm
 
 end TriFace
+
+/-- The offsets `δ = (−e₂, e₁, 0)`: the black face across `W(p)` along direction `k` is
+`B(p + δ_k)`. -/
+def acrossOffset : Fin 3 → ℤ × ℤ :=
+  ![(0, -1), (1, 0), (0, 0)]
+
+@[simp] theorem acrossOffset_zero : acrossOffset 0 = (0, -1) := (rfl)
+
+@[simp] theorem acrossOffset_one : acrossOffset 1 = (1, 0) := (rfl)
+
+@[simp] theorem acrossOffset_two : acrossOffset 2 = (0, 0) := (rfl)
+
+/-- The face across the edge of direction `k` of `W(p)` is `B(p + δ_k)`. -/
+theorem TriFace.across_mk_true_eq_add_acrossOffset (p : ℤ × ℤ) (k : Fin 3) :
+    (⟨p, true⟩ : TriFace).across k = ⟨p + acrossOffset k, false⟩ := by
+  fin_cases k <;> simp [sub_eq_add_neg]
 
 /-! ### The six faces at a vertex -/
 

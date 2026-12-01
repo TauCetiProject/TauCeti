@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Gluing Floer cylinders broken at an orbit
@@ -66,42 +67,6 @@ open StripSobolev (stripMeasure)
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
   {u v : ℝ × ℝ → V}
-
-/-- **The pre-gluing error as an element of `Lᵖ`.** Under the hypotheses of
-`TauCeti.SymplecticForm.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`
-the Floer operator of the pre-glued map is represented, for every large `R`, by an element of
-`Lᵖ` of the strip of norm at most `C' e^{-κ R}`. -/
-private theorem exists_eventually_exists_ae_eq_floerOperator_preglue (ω : SymplecticForm V)
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] {C κ : ℝ} (hH : ContDiff ℝ 2 (uncurry H))
-    (hJ : Continuous (uncurry J)) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hκ : 0 < κ) (hu : Differentiable ℝ u) (hv : Differentiable ℝ v)
-    (hue : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdue : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ u (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * Real.exp (-(κ * s)))
-    (hve : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
-    (hdve : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (H t) (x t))‖ ≤ C * Real.exp (κ * s))
-    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
-      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z = 0)
-    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
-      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0) :
-    ∃ C', ∀ᶠ R in atTop, ∃ c : Lp V p stripMeasure,
-      c =ᵐ[stripMeasure]
-        ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R) ∧
-      ‖c‖ ≤ C' * Real.exp (-(κ * R)) := by
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
-    hH hJ hx hκ hu.continuous hv.continuous (Eventually.of_forall fun _ _ _ ↦ hu _) hue hdue
-    (Eventually.of_forall fun _ _ _ ↦ hv _) hve hdve huF hvF
-  refine ⟨max C' 0, hC'.mono fun R hR ↦ ?_⟩
-  set F := ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R)
-  have hle := (hR p Fact.out).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
-    (le_max_left C' 0) (Real.exp_pos _).le))
-  have hM : MemLp F p stripMeasure := hle.trans_lt ENNReal.ofReal_lt_top
-  exact ⟨hM.toLp _, hM.coeFn_toLp, by
-    rw [Lp.norm_toLp]
-    exact ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
 
 /-- **The Newton correction of an approximate solution for the datum `K = H_t dt`.** Under the
 bounds on `J`, `∂_y J` and `∂_y G` of
@@ -169,10 +134,8 @@ private theorem exists_mem_range_ae_floer_add_iff (ω : SymplecticForm V) {q : �
   -- The zeros of `c + S` are the weak solutions.
   have hiff := add_floerSection_eq_zero_iff (fst_ae_eq_continuousValue hq hqt) hJz.continuous
     hGz.continuous hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y)
-    (fun z ↦ lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJd z y).differentiableAt)
-      fun y ↦ NNReal.coe_le_coe.1 (hJ'K z.2 y))
-    (fun z ↦ lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hGd z y).differentiableAt)
-      fun y ↦ NNReal.coe_le_coe.1 (hG'K z y)) hc η
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJd z) (hJ'K z.2))
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGd z) (hG'K z)) hc η
   simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hiff
   rw [← hiff]
   refine ⟨fun hη ↦ eq_of_add_floerSection_eq_zero (J' := fun z y ↦ fderiv ℝ (J z.2) y)
@@ -250,8 +213,11 @@ theorem exists_eventually_exists_mem_range_ae_floer_preglue_add (ω : Symplectic
   -- The uniform constants: the bound `B'` on `∂t w_R`, the error and the quadratic estimate.
   obtain ⟨B', hB'⟩ := ω.exists_forall_norm_fderiv_preglue_apply_le (hH.of_le one_le_two) hx hxp
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) huB hvB
-  obtain ⟨C'', hC''⟩ := exists_eventually_exists_ae_eq_floerOperator_preglue ω q hH hJ.continuous
-    hx hκ (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hue hdue hve hdve huF hvF
+  obtain ⟨C'', hC''⟩ :=
+    ω.exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero hH
+      hJ.continuous hx hκ hu.continuous hv.continuous
+      (Eventually.of_forall fun _ _ _ ↦ hu.differentiable one_ne_zero _) hue hdue
+      (Eventually.of_forall fun _ _ _ ↦ hv.differentiable one_ne_zero _) hve hdve huF hvF
   set S := ‖Qu‖ + ‖Qv‖
   set Λ := ‖continuousValue (V := V) q‖ * (2 * K + M * B' + N)
   have hB'0 : 0 ≤ B' := (norm_nonneg _).trans (hB' 0 0)
@@ -268,12 +234,14 @@ theorem exists_eventually_exists_mem_range_ae_floer_preglue_add (ω : Symplectic
   refine ⟨2 * (8 * S) * C'', r, by positivity, ?_⟩
   filter_upwards [ω.eventually_exists_rightInverse_floerSobolevOperator_preglue hJ hH hJp hHp hx
     hxp hu hv hux hdux hvx hdvx hQu hQv, hC'', h₁.eventually (gt_mem_nhds one_pos),
-    h₂.eventually (gt_mem_nhds (by positivity : 0 < r))] with R ⟨Q, hQ, hQn⟩ ⟨c, hc, hcn⟩ hR₁ hR₂
+    h₂.eventually (gt_mem_nhds (by positivity : 0 < r))] with R ⟨Q, hQ, hQn⟩ hF hR₁ hR₂
+  obtain ⟨hM, hMn⟩ := hF q Fact.out
+  have hcn : ‖hM.toLp‖ ≤ C'' * Real.exp (-(κ * R)) := by rwa [Lp.norm_toLp]
   have hR₂' : 2 * (8 * S) * (C'' * Real.exp (-(κ * R))) ≤ r := by
     simpa only [mul_assoc] using hR₂.le
   obtain ⟨ξ, hξQ, hξ, hξη⟩ := exists_mem_range_ae_floer_add_iff ω hq hqt hJ hH hJC hJ'K hJ'L hG'K
     hG'L (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
-      (hv.differentiable one_ne_zero)).continuous (hB' R) hQ hc hQn hcn (Λ := Λ) le_rfl
+      (hv.differentiable one_ne_zero)).continuous (hB' R) hQ hM.coeFn_toLp hQn hcn (Λ := Λ) le_rfl
     (by simpa only [mul_assoc] using hR₁) hr₁ hR₂'
   exact ⟨Q, hQ, hQn, ξ, hξQ, by simpa only [mul_assoc] using hξ, hξ.trans hR₂', hξη⟩
 

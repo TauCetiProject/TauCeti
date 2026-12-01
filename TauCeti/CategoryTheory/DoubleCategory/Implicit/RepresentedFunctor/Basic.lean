@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Functor
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 
 /-!
 # Double functors preserving representations
@@ -155,6 +156,37 @@ theorem map_repIso {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
     rfl (R₂.repIso (F.hMap p)).hom (congrArg HorizontalGlobular.mk hp)
   dsimp only [StrictDoubleFunctor.horizontalGlobularFunctor]
   simpa only [eqToHom_refl, Category.id_comp, Iso.trans_hom, eqToIso.hom] using hc.symm
+
+/-- Mapping commutes with replacing a top path by its representative. The target path can
+be specified through its equality with the mapped path. -/
+theorem map_changeTop_repIso {a b c d : O₁} {p : @Quiver.Path O₁ H₁ a b}
+    {q : @Quiver.Path O₁ H₁ c d} {l : @Quiver.Path O₁ V₁ a c}
+    {r : @Quiver.Path O₁ V₁ b d} (p' : @Quiver.Path O₂ H₂ (F.obj a) (F.obj b))
+    (hp : F.hMap p = p') (α : D₁.Cell p q l r) :
+    F.map (D₁.changeTop (R₁.repIso p) α) =
+      (D₂.changeTop (R₂.repIso p') ((F.map α).cast hp rfl rfl rfl)).cast
+        ((F.hMap_toPath (R₁.rep p)).trans
+          (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
+            ((hF.map_rep p).trans (congrArg R₂.rep hp)))).symm rfl rfl rfl := by
+  subst p'
+  rw [StrictDoubleFunctor.map_changeTop, hF.map_repIso, D₂.changeTop_trans,
+    D₂.changeTop_eqToIso]
+  rfl
+
+/-- Mapping commutes with replacing a bottom path by its representative. -/
+theorem map_changeBottom_repIso {a b c d : O₁} {p : @Quiver.Path O₁ H₁ a b}
+    {q : @Quiver.Path O₁ H₁ c d} {l : @Quiver.Path O₁ V₁ a c}
+    {r : @Quiver.Path O₁ V₁ b d} (q' : @Quiver.Path O₂ H₂ (F.obj c) (F.obj d))
+    (hq : F.hMap q = q') (α : D₁.Cell p q l r) :
+    F.map (D₁.changeBottom (R₁.repIso q) α) =
+      (D₂.changeBottom (R₂.repIso q') ((F.map α).cast rfl hq rfl rfl)).cast rfl
+        ((F.hMap_toPath (R₁.rep q)).trans
+          (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _)
+            ((hF.map_rep q).trans (congrArg R₂.rep hq)))).symm rfl rfl := by
+  subst q'
+  rw [StrictDoubleFunctor.map_changeBottom, hF.map_repIso, D₂.changeBottom_trans,
+    D₂.changeBottom_eqToIso]
+  rfl
 
 include hF in
 /-- Preservation of the inverse of the recursive path comparison. -/

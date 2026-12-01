@@ -33,6 +33,9 @@ integration-by-parts arguments:
   continuous bilinear maps applied to an `L^p` function and an `L^q` function is integrable.
 * `MeasureTheory.MemLp.integrable_inner_of_holderConjugate`: Hölder's inequality makes the
   pointwise inner product `⟪h, g⟫` of `h ∈ L^q` and `g ∈ L^{q'}` integrable.
+* `MeasureTheory.MemLp.integrable_inner_apply_mul_inner_apply`: a product `⟪a, A v⟫ ⟪b, B w⟫` of
+  matrix coefficients of operator fields `A ∈ Lᵖ` and `B ∈ L^q` with Hölder conjugate exponents is
+  integrable.
 * `ContinuousLinearMap.lpPairing_mul_eq_integral`: the Hölder pairing
   `ContinuousLinearMap.lpPairing` of the multiplication of a complete normed algebra is the
   integral of the product.
@@ -57,7 +60,8 @@ integration-by-parts arguments:
   `TauCeti.integral_norm_mul_norm_mul_norm_le` and
   `MeasureTheory.MemLp.integrable_norm_mul_norm_mul_norm`: Hölder's inequality in three factors,
   `∫ |w| |g| |f| ≤ ‖w‖_p ‖g‖_r ‖f‖_q` for `1/p + 1/q = 1/s` and `1/r + 1/s = 1`, and the resulting
-  integrability.
+  integrability; `TauCeti.integrable_const_add_norm_mul_norm_mul_norm`: `(C + ‖d‖) ‖g‖ ‖f‖` is
+  integrable for `d ∈ Lᵖ`, `g ∈ L²` and `f ∈ L² ∩ L^q` with `1/p + 1/q = 1/2`.
 * `MeasureTheory.Lp.sum_smul` and `MeasureTheory.Lp.smul_sum`: the heterogeneous scalar
   multiplication `Lᵖ × L^q → Lʳ` distributes over finite sums in each factor.
 * `MeasureTheory.Lp.lpSMul_comm`, `MeasureTheory.Lp.lpSMulₗ`, `MeasureTheory.Lp.tendsto_lpSMul`,
@@ -73,7 +77,8 @@ integration-by-parts arguments:
   target (`ContinuousLinearMap.bochnerDualMap_apply_compLp`). Its isometry and norming properties
   are in `TauCeti.MeasureTheory.Function.Lp.BochnerDual`.
 * `MeasureTheory.Lp.smul_eq_smul_of_ae_eq`: products of almost everywhere equal factors agree,
-  even across different Hölder triples with the same target exponent.
+  even across different Hölder triples with the same target exponent. For different target
+  exponents they agree almost everywhere (`MeasureTheory.Lp.smul_ae_eq_smul_of_ae_eq`).
 -/
 
 public section
@@ -179,6 +184,20 @@ theorem MemLp.integrable_inner_of_holderConjugate {q q' : ℝ≥0∞} [q.HolderC
     Integrable (fun x => ⟪h x, g x⟫_𝕜) μ :=
   memLp_one_iff_integrable.1 <| hh.of_bilin (fun a b => ⟪a, b⟫_𝕜) 1 hg continuous_inner
     (ae_of_all _ fun x => by simpa [← NNReal.coe_le_coe] using norm_inner_le_norm (h x) (g x))
+
+/-- **Products of matrix coefficients of operator fields are integrable.** If `A ∈ Lᵖ` and
+`B ∈ L^q` are fields of continuous linear maps and `p`, `q` are Hölder conjugate, then
+`x ↦ ⟪a, A x v⟫ ⟪b, B x w⟫` is integrable for all fixed vectors `a`, `v`, `b`, `w`. -/
+theorem MemLp.integrable_inner_apply_mul_inner_apply {V W K : Type*} [NormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W] [NormedAddCommGroup K]
+    [InnerProductSpace 𝕜 K] {p q : ℝ≥0∞} [p.HolderConjugate q] {A : α → V →L[𝕜] H}
+    {B : α → W →L[𝕜] K} (hA : MemLp A p μ) (hB : MemLp B q μ) (a : H) (v : V) (b : K) (w : W) :
+    Integrable (fun x ↦ ⟪a, A x v⟫_𝕜 * ⟪b, B x w⟫_𝕜) μ := by
+  have hA' := ((innerSL 𝕜 a).comp (ContinuousLinearMap.apply 𝕜 H v)).comp_memLp' hA
+  have hB' := ((innerSL 𝕜 b).comp (ContinuousLinearMap.apply 𝕜 K w)).comp_memLp' hB
+  simp only [Function.comp_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+    innerSL_apply_apply] at hA' hB'
+  exact hA'.integrable_mul hB'
 
 /-- Hölder's inequality in three factors makes `‖w‖ ‖g‖ ‖f‖` integrable for `w ∈ Lᵖ`, `g ∈ Lʳ`
 and `f ∈ L^q` with `1/p + 1/q = 1/s` and `1/r + 1/s = 1`. -/
@@ -356,15 +375,21 @@ theorem _root_.MeasureTheory.MemLp.toLp_smul_toLp {f : α → 𝕜} {g : α → 
     filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x h₁ h₂
     rw [Pi.smul_apply', h₁, h₂, Pi.smul_apply']
 
+/-- Heterogeneous `Lp` products of almost everywhere equal factors agree almost everywhere, for any
+two Hölder triples `(p, q, r)` and `(p', q', r')`. -/
+theorem smul_ae_eq_smul_of_ae_eq {p' q' r' : ℝ≥0∞} [p'.HolderTriple q' r'] {f : Lp 𝕜 p μ}
+    {g : Lp E q μ} {f' : Lp 𝕜 p' μ} {g' : Lp E q' μ} (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
+    (f • g : Lp E r μ) =ᵐ[μ] (f' • g' : Lp E r' μ) := by
+  filter_upwards [coeFn_lpSMul (r := r) f g, coeFn_lpSMul (r := r') f' g', hf, hg]
+    with x h₁ h₂ h₃ h₄
+  rw [h₁, h₂, Pi.smul_apply', Pi.smul_apply', h₃, h₄]
+
 /-- Heterogeneous `Lp` products of almost everywhere equal factors agree, even when the two
 products are taken in different Hölder triples `(p, q, r)` and `(p', q', r)`. -/
 theorem smul_eq_smul_of_ae_eq {p' q' : ℝ≥0∞} [p'.HolderTriple q' r] {f : Lp 𝕜 p μ}
     {g : Lp E q μ} {f' : Lp 𝕜 p' μ} {g' : Lp E q' μ} (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
     (f • g : Lp E r μ) = f' • g' :=
-  Lp.ext <| by
-    filter_upwards [coeFn_lpSMul (r := r) f g, coeFn_lpSMul (r := r) f' g', hf, hg]
-      with x h₁ h₂ h₃ h₄
-    rw [h₁, h₂, Pi.smul_apply', Pi.smul_apply', h₃, h₄]
+  Lp.ext (smul_ae_eq_smul_of_ae_eq hf hg)
 
 omit [p.HolderTriple q r] in
 /-- The constant one of `L^∞` acts trivially on every `L^q` function. -/
@@ -488,6 +513,18 @@ theorem integral_norm_mul_norm_mul_norm_le {α E F G : Type*} [MeasurableSpace �
     ((lintegral_congr fun x ↦ ?_).trans_le hle)
   rw [ENNReal.ofReal_mul (norm_nonneg _), ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm,
     ofReal_norm, ofReal_norm]
+
+/-- If `d ∈ Lᵖ`, `g ∈ L²` and `f ∈ L² ∩ L^q` with `1/p + 1/q = 1/2`, then `(C + ‖d‖) ‖g‖ ‖f‖` is
+integrable for every constant `C`. -/
+theorem integrable_const_add_norm_mul_norm_mul_norm {α E F G : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G]
+    {d : α → E} {p q : ℝ≥0∞} (C : ℝ) (hd : MemLp d p μ) (hpq : p⁻¹ + q⁻¹ = 2⁻¹) {g : α → F}
+    (hg : MemLp g 2 μ) {f : α → G} (hf : MemLp f 2 μ) (hfq : MemLp f q μ) :
+    Integrable (fun x ↦ (C + ‖d x‖) * (‖g x‖ * ‖f x‖)) μ := by
+  have : p.HolderTriple q 2 := ⟨hpq⟩
+  exact (((hg.norm.integrable_mul hf.norm).const_mul C).add
+    (hd.integrable_norm_mul_norm_mul_norm (r := 2) (s := 2) hg hfq)).congr
+    (ae_of_all _ fun x ↦ by simp only [Pi.add_apply, Pi.mul_apply]; ring)
 
 section Pairing
 

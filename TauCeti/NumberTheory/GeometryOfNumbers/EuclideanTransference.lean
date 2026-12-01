@@ -46,9 +46,8 @@ theorem successiveMin_mul_dual_mul_measureReal_mul_measureReal_le_two_pow
     (hpair : ∀ x ∈ K, ∀ y ∈ J, |⟪y, x⟫| ≤ 1) (i : Fin (finrank ℝ E)) :
     (successiveMin L K i * successiveMin (dual L) J i.rev) *
       (volume.real (K : Set E) * volume.real (J : Set E)) ≤ (2 : ℝ) ^ (2 * finrank ℝ E) := by
-  let V := volume.real (K : Set E)
-  let W := volume.real (J : Set E)
-  change _ * (V * W) ≤ _
+  set V := volume.real (K : Set E)
+  set W := volume.real (J : Set E)
   by_cases hV : V = 0
   · simp [hV]
   by_cases hW : W = 0
@@ -96,17 +95,12 @@ theorem euclidean_dual_transference_upper_of_finrank_le_two
   borelize E
   let p := successiveMin L (ConvexBody.closedUnitBall E) i *
     successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev
-  have hpair : ∀ x ∈ ConvexBody.closedUnitBall E, ∀ y ∈ ConvexBody.closedUnitBall E,
-      |⟪y, x⟫| ≤ 1 := by
-    intro x hx y hy
-    simp only [← SetLike.mem_coe, ConvexBody.coe_closedUnitBall, mem_closedBall_zero_iff] at hx hy
-    exact (abs_real_inner_le_norm y x).trans ((mul_le_of_le_one_left (norm_nonneg x) hy).trans hx)
-  have hsym (x : E) (hx : x ∈ ConvexBody.closedUnitBall E) : -x ∈ ConvexBody.closedUnitBall E :=
-    ConvexBody.neg_mem_closedUnitBall hx
   have hbound : p * (volume.real (ConvexBody.closedUnitBall E : Set E)) ^ 2 ≤
       (2 : ℝ) ^ (2 * finrank ℝ E) := by
     simpa only [pow_two] using
-      successiveMin_mul_dual_mul_measureReal_mul_measureReal_le_two_pow L hsym hsym hpair i
+      successiveMin_mul_dual_mul_measureReal_mul_measureReal_le_two_pow L
+        (fun _ ↦ ConvexBody.neg_mem_closedUnitBall) (fun _ ↦ ConvexBody.neg_mem_closedUnitBall)
+        (fun _ hx _ hy ↦ ConvexBody.abs_inner_le_one_of_mem_closedUnitBall hy hx) i
   have hrank : finrank ℝ E = 1 ∨ finrank ℝ E = 2 := by omega
   rcases hrank with h₁ | h₂
   · have hV : volume.real (ConvexBody.closedUnitBall E : Set E) = 2 := by

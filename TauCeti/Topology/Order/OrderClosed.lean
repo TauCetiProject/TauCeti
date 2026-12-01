@@ -52,6 +52,10 @@ unchanged, since the escaping branch is eventually dominated by the convergent o
 * `TauCeti.inter_closure_subset_setOf_le`: if, inside an open set `U`, a set `Ω` is the strict
   sublevel set `{z | f z < g z}` of two functions continuous on `U`, then inside `U` the closure of
   `Ω` lies in `{z | f z ≤ g z}`. This is the local form of Mathlib's `closure_lt_subset_le`.
+* `TauCeti.frontier_iInter_lt_subset_iUnion_eq`: the frontier of a finite intersection of strict
+  sublevel sets `{x | f j x < g j x}` of continuous functions lies in the union of the level sets
+  `{x | f j x = g j x}`. This is the finite-intersection form of Mathlib's
+  `frontier_lt_subset_eq`.
 -/
 
 public section
@@ -221,5 +225,21 @@ theorem inter_closure_subset_setOf_le {X α : Type*} [TopologicalSpace X] [Topol
   have hcl : y ∈ closure (U ∩ {z | f z < g z}) := hΩ ▸ hU.inter_closure hy
   exact ((hf y hy.1).mono Set.inter_subset_left).closure_le hcl
     ((hg y hy.1).mono Set.inter_subset_left) fun z hz => le_of_lt hz.2
+
+/-- The frontier of a finite intersection of strict sublevel sets `{x | f j x < g j x}` of
+continuous functions lies in the union of the level sets `{x | f j x = g j x}`. This is the
+finite-intersection form of Mathlib's `frontier_lt_subset_eq`. -/
+theorem frontier_iInter_lt_subset_iUnion_eq {X α ι : Type*} [TopologicalSpace X]
+    [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α] [Finite ι] {f g : ι → X → α}
+    (hf : ∀ j, Continuous (f j)) (hg : ∀ j, Continuous (g j)) :
+    frontier (⋂ j, {x | f j x < g j x}) ⊆ ⋃ j, {x | f j x = g j x} := by
+  intro x hx
+  rw [(isOpen_iInter_of_finite fun j ↦ isOpen_lt (hf j) (hg j)).frontier_eq] at hx
+  have hle (j : ι) : f j x ≤ g j x :=
+    closure_lt_subset_le (hf j) (hg j) (closure_mono (Set.iInter_subset _ j) hx.1)
+  have hn : ¬ ∀ j, f j x < g j x := fun h ↦ hx.2 (Set.mem_iInter.2 h)
+  push Not at hn
+  obtain ⟨j, hj⟩ := hn
+  exact Set.mem_iUnion.2 ⟨j, (hle j).antisymm hj⟩
 
 end TauCeti

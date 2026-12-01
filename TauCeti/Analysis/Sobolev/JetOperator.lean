@@ -22,12 +22,13 @@ pointwise, `f ↦ (z ↦ M z (f z))`. For a measure `μ` on the plane, an expone
 (`TauCeti.jetOperator p`), the operator-valued multiplication operator
 `MeasureTheory.Lp.operatorMultiplication p`; otherwise it is `0`, so a coefficient field with a
 nonzero operator is essentially bounded (`TauCeti.memLp_of_jetOperator_ne_zero`). It is additive
-in `M` (`TauCeti.jetOperator_add`), and multiplying `M` by an essentially bounded scalar function
-multiplies its values pointwise (`TauCeti.coeFn_jetOperator_smul`). A coefficient field acting on
-values only and vanishing off a set `s` gives an operator controlled by the value on `s`
-(`TauCeti.norm_jetOperator_apply_le_mul_eLpNorm_restrict`). The constant identity field
-gives the identity (`TauCeti.jetOperator_id`), the operators of two coefficient fields compose to
-that of the pointwise composite (`TauCeti.jetOperator_comp_jetOperator`), and applying an
+in `M` (`TauCeti.jetOperator_add`), negating `M` negates it (`TauCeti.jetOperator_neg`), and
+multiplying `M` by an essentially bounded scalar function multiplies its values pointwise
+(`TauCeti.coeFn_jetOperator_smul`). A coefficient field acting on values only and vanishing off a
+set `s` gives an operator controlled by the value on `s`
+(`TauCeti.norm_jetOperator_apply_le_mul_eLpNorm_restrict`). The constant identity field gives the
+identity (`TauCeti.jetOperator_id`), the operators of two coefficient fields compose to that of the
+pointwise composite (`TauCeti.jetOperator_comp_jetOperator`), and applying an
 essentially bounded field of maps after a first-order operator is the first-order operator of the
 composite field (`TauCeti.jetOperator_comp_eq_operatorMultiplication_comp`). It depends
 Lipschitz-continuously on `M` in `L^∞` (`TauCeti.norm_jetOperator_sub_le`): a measurable change
@@ -131,6 +132,20 @@ theorem jetOperator_add {μ : Measure (ℝ × ℝ)} {M N : ℝ × ℝ → V × V
     coeFn_jetOperator hN f, Lp.coeFn_add (jetOperator p μ M f) (jetOperator p μ N f)]
     with z h h₁ h₂ h₃
   rw [add_apply, h₃, Pi.add_apply, h, h₁, h₂, Pi.add_apply, add_apply]
+
+/-- The first-order operator of the negated coefficient field is the negated operator. Both sides
+vanish when the coefficient field is not essentially bounded. -/
+@[simp]
+theorem jetOperator_neg {μ : Measure (ℝ × ℝ)} (M : ℝ × ℝ → V × V × V →L[ℝ] W) :
+    jetOperator p μ (-M) = -jetOperator p μ M := by
+  by_cases hM : MemLp M ∞ μ
+  · ext1 f
+    refine Lp.ext ?_
+    filter_upwards [coeFn_jetOperator hM.neg f, coeFn_jetOperator hM f,
+      Lp.coeFn_neg (jetOperator p μ M f)] with z h₁ h₂ h₃
+    rw [neg_apply, h₃, Pi.neg_apply, h₁, h₂, Pi.neg_apply, neg_apply]
+  · have hM' : ¬ MemLp (-M) ∞ μ := fun h ↦ hM (by simpa using h.neg)
+    rw [jetOperator_of_not_memLp hM, jetOperator_of_not_memLp hM', neg_zero]
 
 /-- The first-order operator of the constant identity coefficient field is the identity of `Lᵖ`
 jets. -/

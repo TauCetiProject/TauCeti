@@ -28,8 +28,9 @@ cylinder at `cyl (θ, z)`. With the outward unit normal `ν = (cos θ, sin θ, 0
 * `S_ν v = -v₀ e_θ`, so `S_ν e_θ = -e_θ` and `S_ν e_z = 0`
   (`TauCeti.CylinderCheck.immersionShapeOperatorAt_cyl_apply`), and the principal curvatures in
   the outward direction are `0, -1` in decreasing order, with the eigenvalue `0` counted
-  (`TauCeti.CylinderCheck.immersionPrincipalCurvatures_cyl`). Their product, the Gauss curvature,
-  is `(-1) · 0 = 0`, while the unit sphere gives `(-1) · (-1) = 1`. In the inward direction `-ν`
+  (`TauCeti.CylinderCheck.immersionPrincipalCurvatures_cyl`). Their product `det S_ν`, the Gauss
+  curvature, is `(-1) · 0 = 0` (`TauCeti.CylinderCheck.det_immersionShapeOperatorAt_cyl`), while
+  the unit sphere gives `(-1) · (-1) = 1`. In the inward direction `-ν`
   they are `1, 0` (`TauCeti.CylinderCheck.immersionPrincipalCurvatures_cyl_neg`).
 * `tr B = -ν` and `H = -ν / 2`
   (`TauCeti.CylinderCheck.immersionMeanCurvatureVector_cyl`); `H` does not involve a choice of
@@ -276,6 +277,20 @@ theorem immersionPrincipalCurvatures_cyl_neg (x : ℝ²)
   refine (immersionPrincipalCurvatures_neg ht finrank_euclideanSpace_fin (ν x) i).trans ?_
   rw [immersionPrincipalCurvatures_cyl]
   fin_cases i <;> simp
+
+/-- **The Gauss–Kronecker curvature of the unit cylinder is `0`**: the determinant of `S_ν` is
+the product `0 · (-1)` of its principal curvatures, whereas the unit sphere gives
+`(-1) · (-1) = 1` (`TauCeti.det_immersionShapeOperatorAt_subtypeVal_sphere_self`). -/
+theorem det_immersionShapeOperatorAt_cyl (x : ℝ²) :
+    LinearMap.det
+      (immersionShapeOperatorAt (I := 𝓘(ℝ, ℝ²)) (leviCivitaConnection 𝓘(ℝ, ℝ³) ℝ³) cyl x (ν x)) =
+      0 := by
+  have ht : (leviCivitaConnection 𝓘(ℝ, ℝ³) ℝ³).IsTorsionFree :=
+    (isTorsionFree_iff_torsion_eq_zero _).2
+      (isLeviCivitaConnection_leviCivitaConnection 𝓘(ℝ, ℝ³) (M := ℝ³)).torsion
+  rw [det_immersionShapeOperatorAt (f := cyl) (x := x) ht finrank_euclideanSpace_fin (ν x),
+    immersionPrincipalCurvatures_cyl, Fin.prod_univ_two]
+  simp
 
 /-- The standard basis of the plane, as an orthonormal basis of the tangent space at `x`. -/
 private def tangentBasis (x : ℝ²) : OrthonormalBasis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℝ²) x) :=

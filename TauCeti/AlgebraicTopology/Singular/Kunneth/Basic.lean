@@ -58,8 +58,9 @@ The splitting hypotheses hold in two standard situations.
   products of spheres.
 
 Over any commutative ring, with projective coefficients, it follows that `Hₙ(X × Y; M ⊗ N)` is
-free whenever the homology modules of `X` and `Y` are, of finite rank
-`∑_{p + q = n} rank Hₚ(X; M) · rank H_q(Y; N)` when the factors have finite rank.
+free whenever the homology modules of `X` and `Y` are, of rank
+`∑_{p + q = n} rank Hₚ(X; M) · rank H_q(Y; N)`, and of finite rank when the factors have finite
+rank.
 
 ## Main definitions and results
 
@@ -82,8 +83,9 @@ free whenever the homology modules of `X` and `Y` are, of finite rank
   with coefficients in the ring itself.
 * `TopCat.isZero_singularHomology_tensor`: over a commutative semisimple ring, a product of spaces
   with vanishing positive-degree homology has vanishing positive-degree homology.
-* `TopCat.free_singularHomology_tensor` and `TopCat.finrank_singularHomology_tensor`: the
-  homology of a product of spaces with free homology, over any commutative ring.
+* `TopCat.free_singularHomology_tensor`, `TopCat.rank_singularHomology_tensor` and
+  `TopCat.finrank_singularHomology_tensor`: the homology of a product of spaces with free homology,
+  over any commutative ring.
 
 ## References
 
@@ -395,6 +397,19 @@ is free. -/
 instance free_singularHomology_tensor (n : ℕ) :
     Module.Free k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (M ⊗ N)).obj (X ⊗ Y)) :=
   .of_equiv (singularHomologyKunnethDirectSumIso X Y M N n).toLinearEquiv
+
+/-- **The ranks of the homology of a product.**  Over a nontrivial commutative ring, with
+projective coefficients, if `X` and `Y` have free homology, then
+`rank Hₙ(X × Y; M ⊗ N) = ∑_{p + q = n} rank Hₚ(X; M) · rank H_q(Y; N)`, by the Künneth theorem.
+Unlike `TopCat.finrank_singularHomology_tensor`, no finiteness is assumed. -/
+theorem rank_singularHomology_tensor [Nontrivial k] (n : ℕ) :
+    Module.rank k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (M ⊗ N)).obj (X ⊗ Y)) =
+      ∑ x ∈ Finset.antidiagonal n,
+        Module.rank k (((singularHomologyFunctor (ModuleCat.{w} k) x.1).obj M).obj X) *
+          Module.rank k (((singularHomologyFunctor (ModuleCat.{w} k) x.2).obj N).obj Y) :=
+  have := isIso_singularHomologyKunneth_of_projective_homology X Y M N n
+  (asIso (singularHomologyKunneth X Y M N n)).toLinearEquiv.rank_eq.symm.trans
+    (GradedObject.Monoidal.rank_tensorObj _ _ n)
 
 variable [∀ p, Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) p).obj M).obj X)]
   [∀ q, Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) q).obj N).obj Y)]

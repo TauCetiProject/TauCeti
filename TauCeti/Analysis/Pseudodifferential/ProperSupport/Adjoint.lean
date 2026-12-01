@@ -46,7 +46,8 @@ The adjoint symbol is determined by its defining identity
 (`TauCeti.Symbol.eq_properAdjoint_iff`). Consequently it does not depend on the radius `R`, it is
 again properly supported, with kernel within every distance larger than `R` of the diagonal
 (`TauCeti.Symbol.HasNearDiagonalKernel.properAdjoint`), taking adjoint symbols is an involution
-(`TauCeti.Symbol.properAdjoint_properAdjoint`), and for a symbol that also has compact spatial
+(`TauCeti.Symbol.properAdjoint_properAdjoint`), the adjoint of a smoothing symbol is smoothing
+(`TauCeti.Symbol.IsSmoothing.properAdjoint`), and for a symbol that also has compact spatial
 support it is the adjoint symbol `TauCeti.Symbol.adjoint` given by Fourier transforms of the
 position slices (`TauCeti.Symbol.properAdjoint_eq_adjoint`).
 
@@ -71,7 +72,8 @@ triple integral.
 
 * `TauCeti.Symbol.properAdjoint a ha`: the adjoint symbol of a symbol `a` with kernel near the
   diagonal; its quantization is the formal adjoint `TauCeti.Symbol.adjointTestFunctionCLM`
-  (`TauCeti.Symbol.quantizeTestFunctionCLM_properAdjoint`).
+  (`TauCeti.Symbol.quantizeTestFunctionCLM_properAdjoint`), and the formal adjoint of its
+  quantization is `Op(a)` (`TauCeti.Symbol.adjointTestFunctionCLM_properAdjoint`).
 * `TauCeti.Symbol.integral_inner_quantizeTestFunctionCLM_properAdjoint`: the adjoint identity.
 * `TauCeti.Symbol.properAdjoint_eq_leftSymbol_ofRightCutoff`: the formula as the left symbol of the
   right quantization of `a†` cut off near the diagonal.
@@ -130,8 +132,8 @@ namespace Symbol
 
 section RightCutoff
 
-variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
-  [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W] {m R : ℝ}
+variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  [NormedAddCommGroup W] [NormedSpace ℂ W] {m R : ℝ}
 
 /-- If `χ` vanishes outside the ball of radius `R` about the origin, the right quantization of `b`
 with kernel cut off by `χ(x - y)`, the quantization of the left symbol of the amplitude
@@ -142,6 +144,9 @@ theorem hasNearDiagonalKernel_leftSymbol_ofRightCutoff {χ : CoordinateSpace n �
     ((Amplitude.ofRightCutoff χ hχ b).leftSymbol
       (Amplitude.hasProperInputSupport_ofRightCutoff hχ hχs b)).HasNearDiagonalKernel R := by
   refine hasNearDiagonalKernel_iff.2 fun u x hu ↦ ?_
+  by_cases hV : CompleteSpace V; swap
+  · -- When `V` is incomplete, `𝓕 u = 0`, so the quantization is zero identically.
+    simp [quantizeSchwartzValue_def, SchwartzMap.fourier_eq_zero_of_not_completeSpace hV]
   rw [Amplitude.quantizeSchwartzValue_leftSymbol_ofRightCutoff hχ hχs]
   -- The cut-off integrand `y ↦ χ(x - y) b(y, ξ) u(y)` vanishes identically.
   have h (ζ : CoordinateSpace n) :
@@ -301,6 +306,18 @@ theorem properAdjoint_congr {R' : ℝ} (ha : a.HasNearDiagonalKernel R)
       rw [quantizeSchwartzValue_properAdjoint, quantizeSchwartzValue_properAdjoint,
         adjointTestFunctionCLM_apply, adjointTestFunctionCLM_apply]
 
+/-- **The adjoint of a smoothing symbol is smoothing**: for a properly supported smoothing symbol
+`a`, the adjoint symbol `a*` (whose quantization is the formal adjoint of `Op(a)`) is smoothing. -/
+theorem IsSmoothing.properAdjoint (ha : a.HasNearDiagonalKernel R) (has : a.IsSmoothing) :
+    (properAdjoint a ha).IsSmoothing := isSmoothing_iff.2 fun m' ↦ by
+  obtain ⟨b, hb⟩ := isSmoothing_iff.1 has m'
+  have hbR : b.HasNearDiagonalKernel R :=
+    hasNearDiagonalKernel_iff.2 fun u x hu ↦ by rw [hb]; exact hasNearDiagonalKernel_iff.1 ha u x hu
+  refine ⟨b.properAdjoint hbR, coefficient_eq_of_forall_testFunction_quantizeSchwartzValue_eq
+    fun φ ↦ funext fun x ↦ ?_⟩
+  rw [quantizeSchwartzValue_properAdjoint, quantizeSchwartzValue_properAdjoint,
+    adjointTestFunctionCLM_apply, adjointTestFunctionCLM_apply, hb]
+
 /-- **The formula for the adjoint symbol.** For a smooth compactly supported cutoff `χ` equal to
 `1` near the closed ball of radius `R`, the adjoint symbol `a*` is the left symbol of the amplitude
 `χ(x - y) a(y, ξ)†`: the right quantization of the pointwise adjoint with kernel cut off by
@@ -363,6 +380,13 @@ theorem properAdjoint_properAdjoint (ha : a.HasNearDiagonalKernel R) {R' : ℝ} 
   rw [← integral_conj, ← integral_conj] at h
   simp only [inner_conj_symm, quantizeTestFunctionCLM_apply] at h ⊢
   exact h.symm
+
+/-- **The formal adjoint of `Op(a*)` is `Op(a)`**, as operators on test functions. -/
+theorem adjointTestFunctionCLM_properAdjoint (ha : a.HasNearDiagonalKernel R) {R' : ℝ}
+    (hR : R < R') : adjointTestFunctionCLM (ha.properAdjoint hR) = quantizeTestFunctionCLM ha :=
+  ContinuousLinearMap.ext fun φ ↦ TestFunction.ext fun x ↦ by
+    rw [← quantizeSchwartzValue_properAdjoint, properAdjoint_properAdjoint ha hR,
+      quantizeTestFunctionCLM_apply]
 
 /-- **Compactly supported symbols.** If `a` also has compact spatial support, its adjoint symbol is
 the adjoint symbol `TauCeti.Symbol.adjoint` given by the Fourier transforms of the position

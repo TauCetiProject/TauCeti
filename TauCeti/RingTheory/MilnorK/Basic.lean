@@ -77,11 +77,14 @@ Permutation-sign rules and general repeated-entry torsion live in
   length `n`, and is the image of the degree-`n` tensors.
 * `TauCeti.MilnorK.iSup_degree_eq_top`, `TauCeti.MilnorK.span_range_symbol`: the degree
   submodules exhaust `MilnorK R`, and the symbols span it.
+* `TauCeti.MilnorK.induction_on_symbol`: induction on Milnor symbols.
 * `TauCeti.MilnorK.surjective_of_symbol_mem_range`,
   `TauCeti.MilnorK.surjOn_degree_of_symbol_mem_image`: an additive map into `MilnorK R` is onto,
   or onto degree `n`, as soon as it hits every symbol, or every symbol of length `n`.
 * `TauCeti.MilnorK.instGradedMonoidDegree`: the degree submodules make `MilnorK R` a graded monoid.
 * `TauCeti.MilnorK.instCharZero`, `TauCeti.MilnorK.ofUnit_injective`: `ℤ` and `Rˣ` embed.
+* `TauCeti.MilnorK.mem_degree_one_iff`: the degree-one elements are exactly the classes `{a}`
+  of units.
 * `TauCeti.MilnorK.ofUnit_mul_ofUnit_neg_self`, `TauCeti.MilnorK.ofUnit_mul_ofUnit_comm`,
   `TauCeti.MilnorK.ofUnit_mul_ofUnit_self`, `TauCeti.MilnorK.symbol_append_cons_cons_swap`: over a
   field, `{a, -a} = 0`, `{a, b} = -{b, a}`, `{a, a} = {a, -1}`, and swapping adjacent entries
@@ -524,6 +527,23 @@ theorem span_range_symbol : Submodule.span ℤ (Set.range (symbol (R := R))) = �
   ext x
   simp [eq_comm]
 
+/-- Induction on Milnor symbols: a predicate on `MilnorK R` that holds on every symbol and is
+closed under `0`, addition and `ℤ`-scalar multiplication holds everywhere. -/
+@[elab_as_elim]
+theorem induction_on_symbol {motive : MilnorK R → Prop} (x : MilnorK R)
+    (symbol : ∀ l : List Rˣ, motive (symbol l)) (zero : motive 0)
+    (add : ∀ x y, motive x → motive y → motive (x + y))
+    (zsmul : ∀ (n : ℤ) x, motive x → motive (n • x)) : motive x := by
+  have hx : x ∈ Submodule.span ℤ (Set.range (MilnorK.symbol (R := R))) := by
+    simp [span_range_symbol]
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨l, rfl⟩ := hx
+    exact symbol l
+  | zero => exact zero
+  | add x y _ _ hx hy => exact add x y hx hy
+  | smul n x _ hx => exact zsmul n x hx
+
 /-- An additive map into the Milnor K-ring whose image contains every symbol is onto. -/
 theorem surjective_of_symbol_mem_range {M : Type*} [AddCommGroup M] (φ : M →+ MilnorK R)
     (h : ∀ l : List Rˣ, symbol l ∈ Set.range φ) : Function.Surjective φ := by
@@ -753,6 +773,13 @@ theorem degreeOneEquiv_symm_ofUnit (a : Rˣ) :
   ext
   simp
 
+/-- An element of the Milnor K-ring lies in degree one exactly when it is the symbol `{a}` of a
+unit `a`. -/
+theorem mem_degree_one_iff {x : MilnorK R} : x ∈ degree R 1 ↔ ∃ a : Rˣ, ofUnit a = x :=
+  ⟨fun hx ↦ ⟨(degreeOneEquiv.symm ⟨x, hx⟩).toMul, by
+    rw [← coe_degreeOneEquiv, LinearEquiv.apply_symm_apply]⟩,
+    by rintro ⟨a, rfl⟩; exact ofUnit_mem_degree_one a⟩
+
 /-! ### Signs over a field -/
 
 section Field
@@ -810,11 +837,8 @@ theorem symbol_append_cons_cons_self (l₁ l₂ : List Fˣ) (a : Fˣ) :
 /-- Over a field, a degree-one class `{a}` moves past any element `x` at the cost of the grade
 involution: `{a} σ(x) = x {a}`. -/
 theorem ofUnit_mul_involute (a : Fˣ) (x : MilnorK F) : ofUnit a * involute x = x * ofUnit a := by
-  have hx : x ∈ Submodule.span ℤ (Set.range (symbol (R := F))) := by
-    simp [span_range_symbol]
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨l, rfl⟩ := hx
+  induction x using induction_on_symbol with
+  | symbol l =>
     induction l with
     | nil => simp
     | cons b l ih =>
@@ -825,8 +849,8 @@ theorem ofUnit_mul_involute (a : Fˣ) (x : MilnorK F) : ofUnit a * involute x = 
           rw [ofUnit_mul_ofUnit_comm, neg_neg, mul_assoc]
         _ = symbol (b :: l) * ofUnit a := by rw [ih, symbol_cons, mul_assoc]
   | zero => simp
-  | add x y _ _ hx hy => rw [map_add, mul_add, hx, hy, add_mul]
-  | smul r x _ hx => rw [map_zsmul, mul_smul_comm, hx, smul_mul_assoc]
+  | add x y hx hy => rw [map_add, mul_add, hx, hy, add_mul]
+  | zsmul r x hx => rw [map_zsmul, mul_smul_comm, hx, smul_mul_assoc]
 
 /-- Over a field, `{a} x = σ(x) {a}` for every element `x`, where `σ` is the grade involution. -/
 theorem ofUnit_mul_eq_involute_mul (a : Fˣ) (x : MilnorK F) :

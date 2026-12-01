@@ -124,13 +124,17 @@ theorem SolidTorus.isEmbedding_boundaryInclusion : IsEmbedding SolidTorus.bounda
   (IsEmbedding.subtypeVal.codRestrict (closedBall (0 : ℂ) 1)
     fun z : Circle => mem_closedBall_zero_iff.mpr (Circle.norm_coe z).le).prodMap IsEmbedding.id
 
+/-- The inclusion `S¹ × S¹ → D² × S¹` of the boundary torus
+(`TauCeti.SolidTorus.boundaryInclusion`), bundled as a continuous map. -/
+abbrev SolidTorus.boundaryInclusionContinuousMap : C(Circle × Circle, SolidTorus) :=
+  ⟨SolidTorus.boundaryInclusion, SolidTorus.isEmbedding_boundaryInclusion.continuous⟩
+
 /-- The inclusion of the boundary torus into the solid torus extends disjoint open sets: an open
 subset `U` of `S¹ × S¹` is the trace of the open collar of points `(w, z)` with `1 / 2 < ‖w‖` and
 `(w / ‖w‖, z) ∈ U`, and the collars over disjoint sets are disjoint
 (`TauCeti.TopCat.extendsDisjointOpens_of_continuousOn` with the radial projection). -/
 theorem SolidTorus.extendsDisjointOpens_boundaryInclusion :
-    TopCat.extendsDisjointOpens (TopCat.ofHom
-      ⟨SolidTorus.boundaryInclusion, SolidTorus.isEmbedding_boundaryInclusion.continuous⟩) := by
+    TopCat.extendsDisjointOpens (TopCat.ofHom SolidTorus.boundaryInclusionContinuousMap) := by
   have hw : Continuous fun p : SolidTorus ↦ (p.1 : ℂ) := continuous_subtypeVal.comp continuous_fst
   refine TopCat.extendsDisjointOpens_of_continuousOn _
     (μ := fun q : Circle × Circle ↦ ((q.1 : ℂ), q.2)) (IsInducing.subtypeVal.prodMap .id)

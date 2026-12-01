@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Algebra.Module.BigOperators
 
@@ -23,6 +24,7 @@ The Hochschild boundary `b` and Connes' boundary `B` descend to this quotient. T
 transposes are exactly the existing normalized cochain operators, so the cochain identities
 give `b² = B² = bB + Bb = 0` on chains. On a tensor, `B` is the signed sum of cyclic
 rotations with an initial unit. These are the operators used for periodic Chern chains.
+Linear maps of normalized chains commuting with `b` assemble into a chain map, `chainMapOfComm`.
 
 This file uses the quotient-by-degeneracies model. Its identification with the tensor product
 having factors `A / R1` is in `Normalized.TensorCoordinates`. Comparison of its homology with
@@ -418,7 +420,75 @@ theorem chainComplex_d (n : ℕ) :
       (chainComplexXIso R A (n + 1)).hom ≫ ModuleCat.ofHom (b R A n) := by
   simp [chainComplex, chainComplexXIso]
 
+open CategoryTheory in
+/-- Cycles of the normalized Hochschild complex are determined by their underlying chains. -/
+theorem cycles_ext {n : ℕ} {z₁ z₂ : (chainComplex R A).cycles n}
+    (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₁) =
+      (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₂)) : z₁ = z₂ :=
+  (chainComplex R A).moduleCat_iCycles_injective n
+    ((chainComplexXIso R A n).toLinearEquiv.injective h)
+
 end Associative
+
+section ChainMapOfComm
+
+universe u v
+
+variable {R : Type u} {A A' : Type v} [CommRing R] [Ring A] [Ring A'] [Module R A] [Module R A']
+  [IsScalarTower R A A] [SMulCommClass R A A] [IsScalarTower R A' A'] [SMulCommClass R A' A']
+  (φ : ∀ n, normalizedHochschildChains R A n →ₗ[R] normalizedHochschildChains R A' n)
+  (hφ : ∀ n, b R A' n ∘ₗ φ (n + 1) = φ n ∘ₗ b R A n)
+
+open CategoryTheory
+
+/-- The chain map of normalized Hochschild complexes given in degree `n` by a linear map `φ n` of
+normalized chains, for maps `φ n` that commute with the Hochschild boundary. -/
+def chainMapOfComm : chainComplex R A ⟶ chainComplex R A' :=
+  ChainComplex.ofHom (fun n ↦ (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (φ n) ≫
+    (chainComplexXIso R A' n).inv) fun n ↦ by
+      rw [← cancel_mono (chainComplexXIso R A' n).hom]
+      simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+      rw [chainComplex_d_assoc, chainComplex_d, Iso.inv_hom_id_assoc]
+      congr 1
+      exact ModuleCat.hom_ext (hφ n)
+
+/-- The degree-`n` component of `chainMapOfComm φ hφ` is `φ n`. -/
+theorem chainMapOfComm_f (n : ℕ) :
+    (chainMapOfComm φ hφ).f n ≫ (chainComplexXIso R A' n).hom =
+      (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (φ n) := by
+  simp [chainMapOfComm, ChainComplex.ofHom]
+
+/-- The degree-`n` component of `chainMapOfComm φ hφ` is `φ n`, on elements. -/
+theorem chainMapOfComm_f_apply (n : ℕ) (x : (chainComplex R A).X n) :
+    (chainComplexXIso R A' n).hom ((chainMapOfComm φ hφ).f n x) =
+      φ n ((chainComplexXIso R A n).hom x) := by
+  rw [← ConcreteCategory.comp_apply, chainMapOfComm_f, ConcreteCategory.comp_apply,
+    ModuleCat.ofHom_apply]
+
+/-- The underlying chain of the image of a cycle under `chainMapOfComm φ hφ` is the image of its
+underlying chain under `φ n`. -/
+theorem iCycles_cyclesMap_chainMapOfComm (n : ℕ) (z : (chainComplex R A).cycles n) :
+    (chainComplexXIso R A' n).hom ((chainComplex R A').iCycles n
+      (HomologicalComplex.cyclesMap (chainMapOfComm φ hφ) n z)) =
+      φ n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
+  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply, chainMapOfComm_f_apply]
+
+end ChainMapOfComm
+
+section CommutativeComplex
+
+variable (R A : Type*) [CommRing R] [CommRing A] [Module R A]
+  [IsScalarTower R A A] [SMulCommClass R A A]
+
+open CategoryTheory in
+/-- For commutative multiplication, every normalized one-chain is a cycle. -/
+theorem d_one_chainComplexXIso_inv (t : normalizedHochschildChains R A 1) :
+    (chainComplex R A).d 1 0 ((chainComplexXIso R A 1).inv t) = 0 := by
+  rw [← (chainComplexXIso R A 0).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
+    chainComplex_d_apply, Iso.inv_hom_id_apply, b_zero_eq_zero]
+  exact LinearMap.zero_apply t
+
+end CommutativeComplex
 
 end normalizedHochschildChains
 

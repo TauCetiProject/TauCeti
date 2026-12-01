@@ -554,3 +554,25 @@ theorem pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm {ι : Type*} [Fintype ι
   rfl
 
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+variable {n : ℕ} {α : Fin (n + 2) → Type*} [∀ k, MeasurableSpace (α k)]
+
+/-- Splitting off a pair preserves the finite product of coordinatewise sigma-finite measures. -/
+theorem measurePreserving_piFinPair (μ : ∀ k, Measure (α k)) [∀ k, SigmaFinite (μ k)]
+    (i : Fin (n + 2)) (j : Fin (n + 1)) :
+    MeasurePreserving (MeasurableEquiv.piFinPair (α := α) i j) (Measure.pi μ)
+      (((μ i).prod (μ (i.succAbove j))).prod
+        (Measure.pi fun l ↦ μ (i.succAbove (j.succAbove l)))) := by
+  have h := ((measurePreserving_prodAssoc (μ i) (μ (i.succAbove j))
+        (Measure.pi fun l ↦ μ (i.succAbove (j.succAbove l)))).symm MeasurableEquiv.prodAssoc).comp
+    (((MeasurePreserving.id (μ i)).prod
+        (measurePreserving_piFinSuccAbove (fun k ↦ μ (i.succAbove k)) j)).comp
+      (measurePreserving_piFinSuccAbove μ i))
+  refine h.congr (MeasurableEquiv.piFinPair i j).measurable (Filter.Eventually.of_forall ?_)
+  intro z
+  rw [MeasurableEquiv.piFinPair_apply]
+  rfl
+
+end MeasureTheory

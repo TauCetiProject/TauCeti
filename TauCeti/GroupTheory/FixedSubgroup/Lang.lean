@@ -7,14 +7,22 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.GroupTheory.FixedPointFree
+import Mathlib.Tactic.Group
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Group.Basic
 
 /-!
 # Surjective Lang maps and fixed lifts
 
 The Lang map is written in Mathlib's convention as `MonoidHom.commutatorMap F`, namely
-`t ↦ t / F t`. On a commutative group, surjectivity for an iterate of `F` implies
-surjectivity for `F`, by the telescoping product of the iterates. In particular, if an
+`t ↦ t / F t`. The right Lang map `x ↦ F x * x⁻¹` is surjective exactly when
+`MonoidHom.commutatorMap F` is surjective.
+The left defect `x⁻¹ * F x` translates fixedness of `x * y * x⁻¹` into a twisted conjugation
+equation for `y`. For fixed `y`, the right defect translates fixedness of
+`x⁻¹ * y * x` into a commutation condition. For commuting endomorphisms, fixedness of the right
+Lang defect for one is equivalent to fixedness of the left Lang defect for the other, with the
+roles of the endomorphisms exchanged. On a commutative group, surjectivity for an iterate of `F`
+implies surjectivity for `F`, by the telescoping product of the iterates. In particular, if an
 iterate is a power map and the corresponding roots exist, the Lang map is surjective.
 
 A surjective Lang map on an invariant subgroup corrects an element whose Frobenius defect
@@ -72,6 +80,38 @@ section Group
 
 variable {T G : Type*} [Group T] [Group G]
 
+/-- The right Lang map is surjective exactly when Mathlib's Lang map is surjective. -/
+theorem surjective_map_mul_inv_iff_surjective_commutatorMap (F : G →* G) :
+    Function.Surjective (fun x : G ↦ F x * x⁻¹) ↔ Function.Surjective (commutatorMap F) := by
+  have h (x : G) : F x * x⁻¹ = (commutatorMap F x)⁻¹ := by simp [div_eq_mul_inv]
+  simp only [h]
+  exact Function.Surjective.of_comp_iff' (Equiv.inv G).bijective (commutatorMap F)
+
+/-- Conjugation by `x` sends `y` to an `F`-fixed point exactly when the twist by `y`
+fixes the left Lang defect of `x`. -/
+theorem map_conj_eq_self_iff (F : G →* G) {δ x : G} (hx : x⁻¹ * F x = δ) (y : G) :
+    F (x * y * x⁻¹) = x * y * x⁻¹ ↔ y * δ * (F y)⁻¹ = δ := by
+  have hFx : F x = x * δ := by rw [← hx]; group
+  simp only [map_mul, map_inv, hFx]
+  constructor
+  · intro h
+    calc
+      y * δ * (F y)⁻¹ = x⁻¹ * (x * y * x⁻¹) * (x * δ) * (F y)⁻¹ := by group
+      _ = δ := by rw [← h]; group
+  · intro h
+    calc
+      x * δ * F y * (x * δ)⁻¹ = x * (δ * F y) * (x * δ)⁻¹ := by group
+      _ = x * y * x⁻¹ := by nth_rw 1 [← h]; group
+
+/-- Conjugating a fixed point `u` by `x⁻¹` preserves fixedness exactly when `u` commutes
+with the right Lang defect of `x`. -/
+theorem map_inv_conj_eq_self_iff_commute (F : G →* G) (x : G) {u : G} (hu : F u = u) :
+    F (x⁻¹ * u * x) = x⁻¹ * u * x ↔ Commute u (F x * x⁻¹) := by
+  have h : x⁻¹⁻¹ * F x⁻¹ = (F x * x⁻¹)⁻¹ := by
+    simp only [map_inv, mul_inv_rev, inv_inv]
+  have hfix := F.map_conj_eq_self_iff h u
+  rwa [inv_inv, hu, mul_inv_eq_iff_eq_mul, ← commute_iff_eq, Commute.inv_right_iff] at hfix
+
 /-- Correct an element to a fixed element by left multiplication from an invariant
 subgroup with surjective Lang map. The defect must lie in the subgroup's image. -/
 @[to_additive exists_fixed_neg_add_of_surjective_id_sub
@@ -117,6 +157,20 @@ theorem exists_fixed_lift_of_surjective_commutatorMap {H : Type*} [Group H]
 end Group
 
 end MonoidHom
+
+namespace Monoid.End
+
+/-- For commuting endomorphisms `F` and `D`, the right Lang defect for `D` at `x` is fixed
+by `F` exactly when the left Lang defect for `F` at `x` is fixed by `D`. -/
+theorem map_mul_inv_eq_self_iff_map_inv_mul_eq_self {G : Type*} [Group G]
+    (F D : Monoid.End G) (h : Commute F D) (x : G) :
+    F (D x * x⁻¹) = D x * x⁻¹ ↔ D (x⁻¹ * F x) = x⁻¹ * F x := by
+  have hc : F (D x) = D (F x) := by
+    simpa only [coe_mul, Function.comp_apply] using DFunLike.congr_fun h.eq x
+  simp only [map_mul, map_inv, ← hc]
+  exact TauCeti.inv_mul_eq_inv_mul_iff_mul_inv_eq_mul_inv.symm
+
+end Monoid.End
 
 /-- Fixed points in the image of an equivariant additive homomorphism lift when the difference map
 `t ↦ f t - t` is surjective on a group parametrizing its kernel. -/

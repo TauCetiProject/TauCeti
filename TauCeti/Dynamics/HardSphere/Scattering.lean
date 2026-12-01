@@ -39,6 +39,23 @@ theorem scatter_apply (ν v w : E) :
       (v - ⟪v - w, ν⟫_ℝ • ν, w + ⟪v - w, ν⟫_ℝ • ν) := by
   simp [scatter, Module.preReflection_apply, smul_neg, sub_neg_eq_add, real_inner_comm ν]
 
+/-- Scattering depends continuously on the normal and the velocities jointly. -/
+theorem continuous_scatter_uncurry : Continuous fun q : E × (E × E) ↦ scatter q.1 q.2 := by
+  have h : (fun q : E × (E × E) ↦ scatter q.1 q.2) = fun q ↦
+      (q.2.1 - ⟪q.2.1 - q.2.2, q.1⟫_ℝ • q.1, q.2.2 + ⟪q.2.1 - q.2.2, q.1⟫_ℝ • q.1) := by
+    funext ⟨ν, v, w⟩
+    exact scatter_apply ν v w
+  rw [h]
+  fun_prop
+
+/-- Scattering along a continuously varying normal of continuously varying velocities is
+continuous. -/
+@[fun_prop]
+theorem _root_.Continuous.scatter {α : Type*} [TopologicalSpace α] {f : α → E}
+    {g : α → E × E} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun x ↦ scatter (f x) (g x) :=
+  continuous_scatter_uncurry.comp (hf.prodMk hg)
+
 /-- Reversing the line of centers gives the same scattering map. -/
 @[simp]
 theorem scatter_neg (ν : E) : scatter (-ν) = scatter ν := by
@@ -59,6 +76,11 @@ theorem scatter_eq_self_of_inner_sub_eq_zero (ν : E) (p : E × E)
     (h : ⟪p.1 - p.2, ν⟫_ℝ = 0) : scatter ν p = p := by
   obtain ⟨v, w⟩ := p
   simp [scatter_apply, h]
+
+/-- With zero normal no impulse is exchanged, so both velocities are fixed. -/
+@[simp]
+theorem scatter_zero : scatter (0 : E) = LinearMap.id :=
+  LinearMap.ext fun p ↦ scatter_eq_self_of_inner_sub_eq_zero 0 p (inner_zero_right _)
 
 /-- A pair of equal velocities is fixed. -/
 @[simp]

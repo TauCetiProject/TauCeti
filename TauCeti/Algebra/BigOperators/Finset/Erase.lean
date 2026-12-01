@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Algebra.Group.Action.Defs
 
 /-!
 # Comparing finite sums and products after removing one index
@@ -26,6 +27,9 @@ the product with one factor removed by the full product leaves the inverse of th
 * `Finset.prod_eq_of_eq_outside_two`, `Finset.sum_eq_of_eq_outside_two`: two functions on a finite
   set that agree outside `{a, b}` and have equal products (sums) on `{a, b}` have equal products
   (sums) on the whole set.
+* `Fintype.prod_smul_eq_smul_prod_erase_smul`, `Fintype.sum_vadd_eq_vadd_sum_erase_vadd`: scaling
+  a family `x` by the product of all entries of `m` scales each `xᵢ` by `mᵢ` and by the product of
+  the other entries of `m`.
 -/
 
 public section
@@ -89,3 +93,18 @@ theorem prod_eq_of_eq_outside_two {ι M : Type*} [CommMonoid M] {s : Finset ι}
   exact hout i hi.2.2 hi.2.1 hi.1
 
 end Finset
+
+namespace Fintype
+
+/-- **Scaling by a product, one factor at a time.** Scaling a family `x` by the product
+`∏ k, m k` of all entries of `m` scales each `xᵢ` by `mᵢ` and by the product of the other
+entries of `m`. Over a commutative ring, this writes `(∏ k, m k) • x` as `m * y`. -/
+@[to_additive /-- Translating a family `x` by the sum `∑ k, m k` of all entries of `m`
+translates each `xᵢ` by `mᵢ` and by the sum of the other entries of `m`. -/]
+theorem prod_smul_eq_smul_prod_erase_smul {ι M α : Type*} [Fintype ι] [DecidableEq ι]
+    [CommMonoid M] [SMul M α] [IsScalarTower M M α] (m : ι → M) (x : ι → α) :
+    (∏ k, m k) • x = fun i ↦ m i • (∏ k ∈ Finset.univ.erase i, m k) • x i := by
+  funext i
+  rw [Pi.smul_apply, ← smul_assoc, smul_eq_mul, Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+
+end Fintype

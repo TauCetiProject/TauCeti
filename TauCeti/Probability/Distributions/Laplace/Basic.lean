@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.GeneratingFunction
+import TauCeti.Probability.Moments.IntegrableExpMul
 import TauCeti.Probability.HasLaw
 
 /-!
@@ -784,8 +785,7 @@ theorem integrable_exp_mul_laplaceMeasure_iff
 theorem integrableExpSet_laplaceMeasure
     (hX : HasLaw X (laplaceMeasure m b) P) (hb : 0 < b) :
     integrableExpSet X P = Set.Ioo (-b⁻¹) b⁻¹ := by
-  rw [TauCeti.Probability.HasLaw.integrableExpSet_eq hX,
-    TauCeti.Probability.integrableExpSet_id_laplaceMeasure hb m]
+  exact hX.integrableExpSet_eq.trans (TauCeti.Probability.integrableExpSet_id_laplaceMeasure hb m)
 
 /-- On the positive-scale exponential-integrability domain `(-b⁻¹, b⁻¹)`, the
 moment-generating function of a Laplace random variable is an exponential factor times a rational

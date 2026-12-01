@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.FieldTheory.IntermediateField.Lift
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
 # Root discriminants of composita
@@ -44,5 +46,49 @@ theorem rootDiscr_eq_mul_of_isCoprime_discr {L : Type*} [Field L] [NumberField L
   rw [Real.mul_rpow (by positivity) (by positivity)]
   simp only [← Real.rpow_natCast_mul (abs_nonneg (_ : ℝ))]
   congr 2 <;> field_simp
+
+section Sup
+
+open IntermediateField
+
+variable {L : Type*} [Field L] [NumberField L] {K F : IntermediateField ℚ L}
+
+/-- The absolute discriminant of a compositum of fields with coprime discriminants is the
+product of the two absolute discriminants raised to the opposite degrees, if the first field
+is Galois over `ℚ`. The ambient number field need not be the compositum. -/
+theorem natAbs_discr_sup_of_isCoprime_discr [IsGalois ℚ K]
+    (hcop : IsCoprime (discr K) (discr F)) :
+    (discr (K ⊔ F : IntermediateField ℚ L)).natAbs =
+      (discr K).natAbs ^ finrank ℚ F * (discr F).natAbs ^ finrank ℚ K := by
+  let K' := restrict (le_sup_left : K ≤ K ⊔ F)
+  let F' := restrict (le_sup_right : F ≤ K ⊔ F)
+  let eK : K ≃ₐ[ℚ] K' := restrictAlgEquiv _
+  let eF : F ≃ₐ[ℚ] F' := restrictAlgEquiv _
+  have : IsGalois ℚ K' := IsGalois.of_algEquiv eK
+  have hK := _root_.NumberField.discr_eq_discr_of_algEquiv K eK
+  have hF := _root_.NumberField.discr_eq_discr_of_algEquiv F eF
+  have hc : IsCoprime (discr K') (discr F') := hK ▸ hF ▸ hcop
+  have hd := _root_.NumberField.natAbs_discr_eq_natAbs_discr_pow_mul_natAbs_discr_pow
+    (↥(K ⊔ F)) K' F'
+    (_root_.NumberField.linearDisjoint_of_isGalois_isCoprime_discr (↥(K ⊔ F)) K' F' hc)
+    (restrict_sup_restrict_eq_top K F)
+    (_root_.NumberField.isCoprime_differentIdeal_of_isCoprime_discr (↥(K ⊔ F)) hc)
+  rwa [← hK, ← hF, ← eK.toLinearEquiv.finrank_eq, ← eF.toLinearEquiv.finrank_eq] at hd
+
+/-- The root discriminant on the compositum of intermediate fields of coprime discriminants
+is multiplicative if the first field is Galois over `ℚ`. -/
+theorem rootDiscr_sup_eq_mul_of_isCoprime_discr [IsGalois ℚ K]
+    (hcop : IsCoprime (discr K) (discr F)) :
+    rootDiscr (K ⊔ F : IntermediateField ℚ L) = rootDiscr K * rootDiscr F := by
+  let eK := restrictAlgEquiv (le_sup_left : K ≤ K ⊔ F)
+  let eF := restrictAlgEquiv (le_sup_right : F ≤ K ⊔ F)
+  have := IsGalois.of_algEquiv eK
+  rw [eK.toRingEquiv.rootDiscr_eq, eF.toRingEquiv.rootDiscr_eq]
+  have hK := _root_.NumberField.discr_eq_discr_of_algEquiv K eK
+  have hF := _root_.NumberField.discr_eq_discr_of_algEquiv F eF
+  exact rootDiscr_eq_mul_of_isCoprime_discr
+    (restrict_sup_restrict_eq_top K F) (hK ▸ hF ▸ hcop)
+
+end Sup
 
 end TauCeti.NumberField

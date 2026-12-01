@@ -582,7 +582,7 @@ theorem _root_.Module.Basis.setLIntegral_riemannianVolume_image_of_injOn
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_lindelof H M
   obtain ⟨d, hd, hddisj, hcover, hsub⟩ :=
-    exists_disjoint_measurableSet_cover_of_mem_nhds (S := univ) ⟨f 0, mem_univ _⟩
+    exists_disjoint_measurableSet_cover_of_mem_nhds (S := univ) ⟨f 0, mem_univ _⟩ isLindelof_univ
       (fun x : M ↦ (chartAt H x).source) (fun x _ ↦ chart_source_mem_nhds H x)
       (fun x _ ↦ (chartAt H x).open_source.measurableSet)
   choose c _ hcsub using hsub

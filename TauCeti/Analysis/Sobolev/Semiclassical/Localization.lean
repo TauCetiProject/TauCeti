@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal
+public import TauCeti.Analysis.Sobolev.Semiclassical.UniformlyLocal.Basic
 import TauCeti.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Calculus.ContDiff.Bounds

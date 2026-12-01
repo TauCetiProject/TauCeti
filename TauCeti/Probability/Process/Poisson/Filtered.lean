@@ -114,7 +114,7 @@ theorem hasLaw_eval (h : IsFilteredPoissonProcess ℱ α N P) (t : ℝ≥0) :
 /-- A Poisson process has finite moments of every finite order. -/
 theorem memLp_eval (h : IsFilteredPoissonProcess ℱ α N P) (t p : ℝ≥0) :
     MemLp (N t) p P :=
-  (h.hasLaw_eval t).memLp (memLp_id_map_cast_poissonMeasure _ p)
+  (h.hasLaw_eval t).memLp_map_cast_poissonMeasure p
 
 /-- The mean of `N t` is `α * t`. -/
 theorem integral_eval (h : IsFilteredPoissonProcess ℱ α N P) (t : ℝ≥0) :
