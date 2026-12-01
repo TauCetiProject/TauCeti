@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
+import TauCeti.Algebra.Category.ModuleCat.Basic
 import TauCeti.Algebra.Homology.Linear
 import TauCeti.CategoryTheory.Abelian.LeftDerived
 

@@ -352,19 +352,6 @@ theorem liftToModuleCatForgetLinearIso_inv_app_apply (X : D) (x : G.obj X) :
 
 end CategoryTheory.Functor
 
-namespace ModuleCat
-
-variable {R : Type*} [CommRing R]
-
-/-- Forgetting a scalar multiple of the identity gives multiplication by that scalar
-on the underlying abelian group. -/
-theorem forget₂_map_smul_id (M : ModuleCat.{w} R) (r : R) :
-    (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).map (r • 𝟙 M) = (M.smul r).asHom := by
-  ext x
-  simp [ModuleCat.smul]
-
-end ModuleCat
-
 namespace TauCeti
 
 variable {R : Type*} [CommRing R]
