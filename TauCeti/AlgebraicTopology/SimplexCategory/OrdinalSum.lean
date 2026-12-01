@@ -117,10 +117,6 @@ noncomputable def ordinalSumRight :
       (inclusion_obj_ordinalSumRightObj X.1 X.2)
       (inclusion_obj_ordinalSumRightObj Y.1 Y.2)).mp (Functor.map_preimage _ _))
 
-@[simp]
-lemma ordinalSumRight_obj (X : SimplexCategory) (Y : AugmentedSimplexCategory) :
-    ordinalSumRight.obj (X, Y) = ordinalSumRightObj X Y := (rfl)
-
 /-- Including ordinal sum on maps gives the augmented tensor map, after the
 specified boundary identifications. -/
 lemma inclusion_map_ordinalSumRight {X Y : SimplexCategory}
@@ -162,10 +158,6 @@ noncomputable def ordinalSumLeft :
     (fun {X Y} {_} ↦ (conj_eqToHom_iff_heq _ _
       (inclusion_obj_ordinalSumLeftObj X.2 X.1)
       (inclusion_obj_ordinalSumLeftObj Y.2 Y.1)).mp (Functor.map_preimage _ _))
-
-@[simp]
-lemma ordinalSumLeft_obj (Y : SimplexCategory) (X : AugmentedSimplexCategory) :
-    ordinalSumLeft.obj (X, Y) = ordinalSumLeftObj Y X := (rfl)
 
 /-- Including ordinal sum on maps gives the augmented tensor map, after the
 specified boundary identifications. -/
@@ -232,6 +224,14 @@ lemma card_tensorObj (A B : AugmentedSimplexCategory) : (A ⊗ B).card = A.card 
 end AugmentedSimplexCategory
 
 namespace SimplexCategory
+
+@[simp]
+lemma ordinalSumRight_obj (X : SimplexCategory) (Y : AugmentedSimplexCategory) :
+    TauCeti.SimplexCategory.ordinalSumRight.obj (X, Y) = ordinalSumRightObj X Y := (rfl)
+
+@[simp]
+lemma ordinalSumLeft_obj (Y : SimplexCategory) (X : AugmentedSimplexCategory) :
+    TauCeti.SimplexCategory.ordinalSumLeft.obj (X, Y) = ordinalSumLeftObj Y X := (rfl)
 
 /-- Reassociation of an ordinal sum with a nonempty first factor. -/
 lemma ordinalSumRightObj_assoc (X : SimplexCategory) (A B : AugmentedSimplexCategory) :
