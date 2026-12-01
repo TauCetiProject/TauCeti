@@ -13,33 +13,36 @@ public import Mathlib.Order.Int.ConditionallyCompleteOrder
 
 The oriented distance `ρ_R(u, v)` (`TauCeti.orientedDist R u v`) is the least number of positive
 steps (`TauCeti.positiveSteps`) of a walk from `u` to `v` in the edge graph of a region `R`. A
-height function on `R` rises by at most `ρ_R(u, v)` from `u` to `v`
-(`TauCeti.IsHeightFunctionOn.sub_le_orientedDist`).
+height function on `R` rises by at most `ρ_R(u, v)` from `u` to any `v` reachable from `u` in the
+edge graph of `R` (`TauCeti.IsHeightFunctionOn.sub_le_orientedDist`).
 
 Let `R` be finite, and let `h` be a boundary height of `R` (its increment along every
 boundary edge is the neutral one) with `h(v) − h(u) ≤ ρ_R(u, v)` for all boundary vertices `u`,
-`v`. Then `H(v) = min_{u ∈ ∂R} (h(u) + ρ_R(u, v))` (`TauCeti.thurstonHeight R h`) is a height
-function on `R`: along an edge from `v` to `v + e_k`, appending the edge to a walk adds one positive
-step, and appending its reverse adds none, so `H(v) ≤ H(v + e_k) ≤ H(v) + 1`. It agrees with `h` on
-`∂R`, hence is a boundary height, so its free tiling is a tiling of `R`, whose height cochain has
-the primitive `H` on `R`. Conversely, if `R` is connected, the height function of a tiling with
-exact height cochain gives such an `h`. For a simply connected region every tiling has an exact
-height cochain, so `R` is tileable if and only if such an `h` exists.
+`v`. Then `H(v) = min_{u ∈ ∂R} (h(u) + ρ_R(u, v))` (`TauCeti.thurstonHeight R h`; the minimum
+exists as `R` is finite, and `H = 0` if `∂R` is empty) is a height function on `R`: along an edge
+from `v` to `v + e_k`, appending the edge to a walk adds one positive step, and appending its
+reverse adds none, so `H(v) ≤ H(v + e_k) ≤ H(v) + 1`. It agrees with `h` on `∂R`, hence is a
+boundary height, so its free tiling is a tiling of `R`, whose height cochain has the primitive `H`
+on `R`. Conversely, if `R` is connected, the height function of a tiling with exact height cochain
+gives such an `h`. For a simply connected region every tiling has an exact height cochain, so `R`
+is tileable if and only if such an `h` exists.
 
 ## Main definitions
 
 * `TauCeti.orientedDist R u v`: the oriented distance `ρ_R(u, v)`.
-* `TauCeti.thurstonHeight R h`: the height `v ↦ min_{u ∈ ∂R} (h(u) + ρ_R(u, v))`.
+* `TauCeti.thurstonHeight R h`: the height `v ↦ min_{u ∈ ∂R} (h(u) + ρ_R(u, v))` when `R` is
+  finite with a boundary vertex (a junk value otherwise).
 
 ## Main statements
 
 * `TauCeti.IsHeightFunctionOn.sub_le_orientedDist`: `H(v) − H(u) ≤ ρ_R(u, v)` for a height
-  function `H` on `R`.
+  function `H` on `R` and `v` reachable from `u` in the edge graph of `R`.
 * `TauCeti.isHeightFunctionOn_thurstonHeight`, `TauCeti.thurstonHeight_eqOn`,
   `TauCeti.isTiling_tilingOfHeightOn_thurstonHeight`: the construction.
 * `TauCeti.IsHeightFunctionOn.le_thurstonHeight`: on a finite connected region, every height
-  function agreeing with `h` on the boundary vertices lies below Thurston's height of `h`; with
-  `TauCeti.thurstonHeight_eqOn`, it is the greatest such when `h` satisfies the inequalities.
+  function agreeing with `h` on the boundary vertices lies below Thurston's height of `h` at
+  every vertex of `R`; with `TauCeti.thurstonHeight_eqOn`, it is the greatest such when `h`
+  satisfies the inequalities.
 * `TauCeti.exists_isTiling_isExactCochainOn_iff`: a finite connected region has a tiling with
   exact height cochain if and only if it has a boundary height satisfying the inequalities.
 * `TauCeti.thurston_tileable_iff`: **Thurston's criterion**, a finite simply connected region is
@@ -105,7 +108,7 @@ theorem orientedDist_le_add_of_adj (h : (regionGraph R).Adj v w) :
   exact orientedDist_le_positiveSteps _
 
 /-- **Heights and the oriented distance.** A height function on `R` rises by at most `ρ_R(u, v)`
-from `u` to `v`. -/
+from `u` to any `v` reachable from `u` in the edge graph of `R`. -/
 theorem IsHeightFunctionOn.sub_le_orientedDist {H : ℤ × ℤ → ℤ} (hH : IsHeightFunctionOn R H)
     (hr : (regionGraph R).Reachable u v) : H v - H u ≤ orientedDist R u v := by
   obtain ⟨p, hp⟩ := exists_positiveSteps_eq_orientedDist hr
@@ -114,8 +117,10 @@ theorem IsHeightFunctionOn.sub_le_orientedDist {H : ℤ × ℤ → ℤ} (hH : Is
 
 /-! ### Thurston's height -/
 
-/-- Thurston's height of a function `h` on the boundary of `R`:
-`v ↦ min_{u ∈ ∂R} (h(u) + ρ_R(u, v))`, and `0` if `R` has no boundary vertex. -/
+/-- Thurston's height of a function `h` on the boundary of `R`: the infimum of
+`h(u) + ρ_R(u, v)` over `u ∈ ∂R`. When `R` is finite and has a boundary vertex, this is the minimum
+`v ↦ min_{u ∈ ∂R} (h(u) + ρ_R(u, v))`; otherwise it is a junk value (`0` if `R` has no boundary
+vertex). -/
 def thurstonHeight (R : Set TriFace) (h : ℤ × ℤ → ℤ) (v : ℤ × ℤ) : ℤ :=
   sInf ((fun u => h u + orientedDist R u v) '' boundaryVertices R)
 
@@ -160,7 +165,8 @@ theorem isHeightFunctionOn_thurstonHeight (hR : R.Finite) (h : ℤ × ℤ → �
   omega
 
 /-- **Thurston's height is the greatest.** On a finite connected region, every height function
-agreeing with `h` on the boundary vertices lies below Thurston's height of `h`. -/
+agreeing with `h` on the boundary vertices lies below Thurston's height of `h` at every vertex of
+`R`. -/
 theorem IsHeightFunctionOn.le_thurstonHeight {H : ℤ × ℤ → ℤ} (hH : IsHeightFunctionOn R H)
     (hR : R.Finite) (hc : IsConnectedRegion R) (heq : Set.EqOn H h (boundaryVertices R))
     (hv : v ∈ regionVertices R) : H v ≤ thurstonHeight R h v := by
