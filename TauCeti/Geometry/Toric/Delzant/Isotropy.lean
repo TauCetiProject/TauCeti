@@ -310,10 +310,17 @@ theorem natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_activeSet_eq_singleton
         AddAction.stabilizer (ι → AddCircle (2 * π)) x : AddSubgroup (ι → AddCircle (2 * π))) =
       m j := by
   -- The saturation of a primitive vector is the line it spans.
+  have hsat : facetSaturation i u (activeSet (facetPairing i u) c y) =
+      AddSubgroup.zmultiples (u j) := by
+    rw [hA, hi.facetSaturation_singleton hj]
+  -- The labelled lattice is the line spanned by the labelled normal.
+  have hlab : (labeledActiveLattice i u c m y).toAddSubgroup =
+      AddSubgroup.zmultiples (m j • u j) := by
+    rw [labeledActiveLattice_def, hA, image_singleton,
+      Submodule.span_singleton_toAddSubgroup_eq_zmultiples]
   rw [natCard_ker_facetTorusHom_nsmul_inf_stabilizer_eq_relIndex hi.injective hm hy
       (hA ▸ linearIndepOn_singleton_of_isPrimitive hi.injective hj),
-    hA, hi.facetSaturation_singleton hj, labeledActiveLattice_def, hA, image_singleton,
-    Submodule.span_singleton_toAddSubgroup_eq_zmultiples, hj.relIndex_zmultiples_nsmul]
+    hsat, hlab, hj.relIndex_zmultiples_nsmul]
 
 /-- **Over a facet the isotropy group is cyclic.** If `x` lies over a point `y` lying on the
 single facet `j`, whose normal `u j` is primitive, the isotropy group of `x` in the labelled kernel

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Instances.AddCircle.Defs
+public import TauCeti.Geometry.Toric.Algebraic.Cone.Sublattice
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Delzant.Basic
 
@@ -424,16 +425,19 @@ section Saturation
 omit [Fintype ι] in
 variable (i u) in
 /-- The **saturation** of the sublattice spanned by the normals `u j`, `j ∈ s`: the lattice
-vectors whose images lie in the real span of the images of these normals. It contains the
-sublattice they span (`TauCeti.Toric.span_le_facetSaturation`). -/
-def facetSaturation (s : Set ι) : AddSubgroup N :=
-  (Submodule.span ℝ ((fun j ↦ i (u j)) '' s)).toAddSubgroup.comap i
+vectors whose images lie in the real span of the images of these normals
+(`TauCeti.Toric.mem_facetSaturation`). It is the sublattice `TauCeti.Toric.coneSublattice` of the
+cone spanned by these images, so it is saturated, and it contains the sublattice the normals span
+(`TauCeti.Toric.span_le_facetSaturation`). -/
+abbrev facetSaturation (s : Set ι) : AddSubgroup N :=
+  coneSublattice i (PointedCone.hull ℝ ((fun j ↦ i (u j)) '' s))
 
 omit [Fintype ι] in
-@[simp]
+/-- A lattice vector lies in the saturation of the normals in `s` exactly when its image lies in
+the real span of their images. `simp` proves it through `TauCeti.Toric.mem_coneSublattice`. -/
 theorem mem_facetSaturation {s : Set ι} {n : N} :
-    n ∈ facetSaturation i u s ↔ i n ∈ Submodule.span ℝ ((fun j ↦ i (u j)) '' s) :=
-  Iff.rfl
+    n ∈ facetSaturation i u s ↔ i n ∈ Submodule.span ℝ ((fun j ↦ i (u j)) '' s) := by
+  rw [facetSaturation, mem_coneSublattice, Submodule.span_span_of_tower]
 
 omit [Fintype ι] in
 /-- The sublattice spanned by the normals in `s` lies in its saturation. -/
@@ -455,7 +459,7 @@ omit [Fintype ι] in
 theorem facetSaturation_eq_top {s : Set ι}
     (hs : Submodule.span ℝ ((fun j ↦ i (u j)) '' s) = ⊤) : facetSaturation i u s = ⊤ := by
   ext n
-  simp [mem_facetSaturation, hs]
+  simp [hs]
 
 omit [Fintype ι] in
 /-- Rescaling the normals in `s` by nonzero labels does not change their saturation. -/
@@ -500,7 +504,8 @@ omit [Fintype ι] in
 /-- The real coefficients of `i n` in the normals `i (u j)`, `j ∈ s`, extended by zero. -/
 private def saturationCoeff (n : facetSaturation i u s) : ι →₀ ℝ :=
   Finsupp.embDomain (Function.Embedding.subtype (· ∈ s))
-    (hu.linearIndependent.repr ⟨i n, image_eq_range (fun j ↦ i (u j)) s ▸ n.property⟩)
+    (hu.linearIndependent.repr
+      ⟨i n, image_eq_range (fun j ↦ i (u j)) s ▸ mem_facetSaturation.1 n.property⟩)
 
 omit [Fintype ι] in
 private theorem saturationCoeff_add (n n' : facetSaturation i u s) :
@@ -539,13 +544,13 @@ private theorem saturationCoeff_eq_of_linearCombination {n : facetSaturation i u
       (Finsupp.linearEquivFunOnFinite ℝ ℝ ι).symm t := by
     ext j
     by_cases hj : j ∈ s
-    · rw [show j = Function.Embedding.subtype (· ∈ s) ⟨j, hj⟩ from rfl,
-        Finsupp.embDomain_apply_self]
-      simp [l]
+    · have h := Finsupp.embDomain_apply_self (Function.Embedding.subtype (· ∈ s)) l ⟨j, hj⟩
+      rw [Function.Embedding.subtype_apply] at h
+      simp [h, l]
     · rw [Finsupp.embDomain_of_notMem_range _ _ _ (by simpa using hj)]
       simp [hts j hj]
   have hrepr := hu.linearIndependent.repr_eq (l := l)
-    (x := ⟨i n, image_eq_range (fun j ↦ i (u j)) s ▸ n.property⟩) (by
+    (x := ⟨i n, image_eq_range (fun j ↦ i (u j)) s ▸ mem_facetSaturation.1 n.property⟩) (by
       have h := Finsupp.linearCombination_embDomain (R := ℝ) (v' := fun j ↦ i (u j))
         (Function.Embedding.subtype (· ∈ s)) l
       rw [hl, Finsupp.linearCombination_eq_fintype_linearCombination_apply, ht] at h
