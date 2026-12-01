@@ -43,24 +43,24 @@ theorem ae_pos_logNormalMeasure (hX : HasLaw X (logNormalMeasure m v) P) :
 
 /-- A log-normal random variable with positive log-variance has the error-function threshold
 probability, with value zero at nonpositive thresholds. -/
-theorem measureReal_le_of_hasLaw_logNormalMeasure
+theorem measureReal_le_logNormalMeasure
     (hX : HasLaw X (logNormalMeasure m v) P) (hv : v ≠ 0) (x : ℝ) :
     P.real {ω | X ω ≤ x} =
       if x ≤ 0 then 0 else
         (1 + TauCeti.Real.erf ((Real.log x - m) / √(2 * (v : ℝ)))) / 2 := by
   rw [measureReal_le_eq_cdf hX, TauCeti.Probability.cdf_logNormalMeasure_eq m hv]
 
-grind_pattern measureReal_le_of_hasLaw_logNormalMeasure =>
+grind_pattern measureReal_le_logNormalMeasure =>
   HasLaw X (logNormalMeasure m v) P, P.real {ω | X ω ≤ x}, x ≤ 0
 
 /-- At zero log-variance, the threshold probability of a log-normal random variable is the step
 function at `exp m`. -/
-theorem measureReal_le_of_hasLaw_logNormalMeasure_zero_var
+theorem measureReal_le_logNormalMeasure_zero_var
     (hX : HasLaw X (logNormalMeasure m 0) P) (x : ℝ) :
     P.real {ω | X ω ≤ x} = if Real.exp m ≤ x then 1 else 0 := by
   rw [measureReal_le_eq_cdf hX, TauCeti.Probability.cdf_logNormalMeasure_zero_var]
 
-grind_pattern measureReal_le_of_hasLaw_logNormalMeasure_zero_var =>
+grind_pattern measureReal_le_logNormalMeasure_zero_var =>
   HasLaw X (logNormalMeasure m 0) P, P.real {ω | X ω ≤ x}, Real.exp m ≤ x
 
 /-- Every real power of a log-normal random variable is integrable, including negative powers and
