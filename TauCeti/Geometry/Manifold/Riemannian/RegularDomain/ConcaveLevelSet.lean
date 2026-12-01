@@ -125,14 +125,6 @@ theorem IsStrictlyConcaveLevelSetOn.mono {x : N → ℝ} {U V : Set N}
     (h : IsStrictlyConcaveLevelSetOn J x U) (hVU : V ⊆ U) : IsStrictlyConcaveLevelSetOn J x V :=
   fun y hy ↦ h y (hVU hy)
 
-omit [IsManifold J 2 N] [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- If `dx_y ≠ 0`, then `ker dx_y` has codimension one in `T_y N`. -/
-private theorem finrank_ker_mvfderiv_add_one {x : N → ℝ} {y : N} (hx : mvfderiv J x y ≠ 0) :
-    finrank ℝ (LinearMap.ker (mvfderiv J x y).toLinearMap) + 1 =
-      finrank ℝ (TangentSpace J y) :=
-  Module.Dual.finrank_ker_add_one_of_ne_zero (ContinuousLinearMap.coe_injective.ne hx)
-
 /-- **Invariance under increasing reparametrisations.** If `h : ℝ → ℝ` is `C²` at `x y` with
 `h'(x y) > 0` and `x` is `C²` at `y`, then the level set of `h ∘ x` through `y` is strictly concave
 from the superlevel sets iff that of `x` is: on `ker dx_y`, `Hess (h ∘ x) = h'(x y) Hess x`. The
@@ -173,7 +165,7 @@ concave from the superlevel sets whenever `dx_y ≠ 0`, since `ker dx_y = 0`. -/
 theorem isStrictlyConcaveLevelSetAt_of_finrank_eq_one (hF : finrank ℝ F = 1) {x : N → ℝ}
     {y : N} (hx : mvfderiv J x y ≠ 0) : IsStrictlyConcaveLevelSetAt J x y := by
   refine ⟨hx, fun v hv0 hv ↦ absurd ?_ hv0⟩
-  have hk := finrank_ker_mvfderiv_add_one hx
+  have hk := Module.Dual.finrank_ker_add_one_of_ne_zero (ContinuousLinearMap.coe_injective.ne hx)
   have hF' : finrank ℝ (TangentSpace J y) = 1 := (finrank_tangentSpace y).trans hF
   rw [hF', add_eq_right, Submodule.finrank_eq_zero] at hk
   have hmem : v ∈ LinearMap.ker (mvfderiv J x y).toLinearMap := LinearMap.mem_ker.2 hv
@@ -196,21 +188,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
   {j : M → N} {ρ : N → ℝ} {U : Set M} {q : (𝓡∂ (n + 1)).boundary M}
 
-omit [IsManifold (𝓡∂ (n + 1)) 2 M]
-  [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
-    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
-  [FiniteDimensional ℝ F] [IsManifold J 2 N]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- The vectors `dj dι u` with `u ≠ 0` are nonzero. -/
-private theorem mfderiv_mfderiv_ne_zero (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j)
-    {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q} (hu : u ≠ 0) :
-    mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-      (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u) ≠ 0 := by
-  intro h0
-  refine hu (injective_mfderiv_subtypeVal_boundary q ?_)
-  rw [map_zero]
-  exact (hj.isInvertible_mfderiv q).injective (by rw [map_zero]; exact h0)
-
 /-- `II_q(u, u) > 0` for all nonzero `u` iff `Hess (-ρ)(v, v) > 0` for all nonzero
 `v ∈ ker dρ_{j q}`, and likewise with both signs reversed. -/
 private theorem forall_pos_iff (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
@@ -231,7 +208,8 @@ private theorem forall_pos_iff (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j)
     obtain ⟨u, rfl⟩ := hrange.ge (LinearMap.mem_ker.2 hv)
     exact h u fun hu ↦ hv0 (by simp [hu])
   · intro h u hu
-    exact h _ (mfderiv_mfderiv_ne_zero hj hu) (LinearMap.mem_ker.1 (hrange.le ⟨u, rfl⟩))
+    exact h _ (fun h0 ↦ hu (hj.injective_mfderiv_comp_mfderiv_subtypeVal q (by simpa using h0)))
+      (LinearMap.mem_ker.1 (hrange.le ⟨u, rfl⟩))
 
 /-- **Strict convexity of the boundary and concave level sets.** If `j : M → N` is a local
 Riemannian isometry, `ρ` is `C²` at `j q` and `ρ ∘ j` is a boundary defining function of `M` near

@@ -94,10 +94,8 @@ theorem IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subty
     (hj.contMDiff.of_le (by simp)).comp_subtypeVal_boundary q
   have hinj : Function.Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J
       (j ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) q) := by
-    intro u₁ u₂ h
-    rw [mfderiv_comp_apply q hj1 hι, mfderiv_comp_apply q hj1 hι] at h
-    exact injective_mfderiv_subtypeVal_boundary q
-      ((hj.isInvertible_mfderiv q).injective h)
+    rw [mfderiv_comp q hj1 hι]
+    exact hj.injective_mfderiv_comp_mfderiv_subtypeVal q
   have hF : finrank ℝ F = n + 1 := by
     rw [← finrank_euclideanSpace_fin (𝕜 := ℝ) (n := n + 1)]
     exact (hj.isInvertible_mfderiv q).choose.toLinearEquiv.finrank_eq.symm

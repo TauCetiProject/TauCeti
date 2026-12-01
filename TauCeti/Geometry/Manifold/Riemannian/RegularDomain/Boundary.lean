@@ -67,6 +67,20 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
   {j : M → N} {ρ : N → ℝ} {U : Set M} {q : (𝓡∂ (n + 1)).boundary M}
 
+omit [IsManifold (𝓡∂ (n + 1)) 2 M]
+  [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
+    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
+  [FiniteDimensional ℝ F] [IsManifold J 2 N]
+  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
+/-- If `j` is a local Riemannian isometry, then `dj ∘ dι : T_q∂M → T_{j q}N` is injective, where
+`ι : ∂M → M` is the inclusion of the boundary. -/
+theorem IsLocalRiemannianIsometry.injective_mfderiv_comp_mfderiv_subtypeVal
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (q : (𝓡∂ (n + 1)).boundary M) :
+    Function.Injective fun u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q ↦
+      mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+        (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u) :=
+  (hj.mfderiv_injective q).comp (injective_mfderiv_subtypeVal_boundary q)
+
 omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
     (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
