@@ -130,7 +130,8 @@ pseudodifferential operators between bundles applies to elliptic differential op
 * `TauCeti.sectionClassicalPrincipalSymbol_mvfderiv_of_mem_differentialOperators`: the principal
   symbol of a differential operator at `df_x` is `i ^ k / k!` times its `k`-fold commutator with
   `f`, evaluated at `x`.
-* `TauCeti.sectionClassicalPrincipalSymbol_apply_of_map_smul`: a smooth bundle map acting on
+* `TauCeti.sectionClassicalPrincipalSymbol_apply_of_map_smul`,
+  `TauCeti.sectionClassicalPrincipalSymbol_eq_of_map_smul`: a smooth bundle map acting on
   sections has as principal symbol of order `0` its fibre map at every nonzero covector.
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_neg_one_iff_of_map_smul`: in positive
   dimension, a smooth bundle map of order `-1` is zero.
@@ -801,6 +802,24 @@ theorem sectionClassicalPrincipalSymbol_apply_of_map_smul
   rw [hf] at h
   simpa using h
 
+/-- **The principal symbol of a bundle map is its fibre map.** If `P : Γ(E) → Γ(F)` is linear over
+the complex-valued smooth functions and acts at `x` through a linear map `L : E_x → F_x`, that is
+`(P s)(x) = L (s x)` for every smooth section `s`, then `σ₀(P)(x, ξ) = L` at every nonzero
+covector `ξ ∈ T*ₓM`. -/
+theorem sectionClassicalPrincipalSymbol_eq_of_map_smul
+    (hP : ∀ (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) s, P (f • s) = f • P s) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {L : E x →ₗ[ℂ] F x}
+    (hL : ∀ s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, P s x = L (s x)) :
+    sectionClassicalPrincipalSymbol 0 P x ξ = L := by
+  ext v
+  -- `v` is the value at `x` of the cut-off frame section `ρ t⁻¹ (t v)`, with `ρ x = 1`.
+  have hv : (trivializationAt V E x).cutoffFrameSection (frameCutoff (V := V) (W := W) n E F x)
+      (tsupport_frameCutoff_subset_left (V := V) (W := W) n E F x)
+      (trivializationAt V E x ⟨x, v⟩).2 x = v := by
+    rw [Trivialization.cutoffFrameSection_apply, frameCutoff_self, one_smul,
+      (trivializationAt V E x).symm_apply_apply_mk (FiberBundle.mem_baseSet_trivializationAt V E x)]
+  rw [← hv, sectionClassicalPrincipalSymbol_apply_of_map_smul hP hξ, hL]
+
 /-- **Bundle maps of order `-1` vanish.** Over a manifold of positive dimension, an operator
 `P : Γ(E) → Γ(F)` which is linear over the smooth functions, that is a smooth bundle map, is a
 classical pseudodifferential operator of order `-1` only when it is zero: its principal symbol of
@@ -912,21 +931,13 @@ theorem isSectionClassicalEllipticAt_of_subsingleton_fiber [Subsingleton V] [Sub
 omit [FiniteDimensional ℂ W] in
 /-- **The principal symbol of the identity.** The identity of `Γ(E)` has principal symbol of order
 `0` the identity of `E_x` at every nonzero covector `ξ ∈ T*ₓM`: the case `P = id` of
-`TauCeti.sectionClassicalPrincipalSymbol_apply_of_map_smul`. -/
+`TauCeti.sectionClassicalPrincipalSymbol_eq_of_map_smul`. -/
 @[simp]
 theorem sectionClassicalPrincipalSymbol_id (x : M)
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
     sectionClassicalPrincipalSymbol 0 (LinearMap.id : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) x ξ = LinearMap.id := by
-  ext v
-  -- `v` is the value at `x` of the cut-off frame section `ρ t⁻¹ (t v)`, with `ρ x = 1`.
-  have hv : (trivializationAt V E x).cutoffFrameSection (frameCutoff (V := V) (W := V) n E E x)
-      (tsupport_frameCutoff_subset_left (V := V) (W := V) n E E x)
-      (trivializationAt V E x ⟨x, v⟩).2 x = v := by
-    rw [Trivialization.cutoffFrameSection_apply, frameCutoff_self, one_smul,
-      (trivializationAt V E x).symm_apply_apply_mk (FiberBundle.mem_baseSet_trivializationAt V E x)]
-  rw [← hv]
-  exact sectionClassicalPrincipalSymbol_apply_of_map_smul (fun _ _ ↦ rfl) hξ _
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) x ξ = LinearMap.id :=
+  sectionClassicalPrincipalSymbol_eq_of_map_smul (fun _ _ ↦ rfl) hξ fun _ ↦ rfl
 
 omit [FiniteDimensional ℂ W] in
 /-- **The identity is elliptic** of order `0`: its principal symbol at a nonzero covector is the
