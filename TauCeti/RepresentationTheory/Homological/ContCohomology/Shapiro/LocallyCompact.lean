@@ -12,11 +12,11 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution
 /-!
 # Shapiro's lemma for continuous coinduction on locally compact groups
 
-Let `φ : J →ₜ* H` be a continuous homomorphism between locally compact topological groups, and
+Let `φ : J →ₜ* H` be a continuous homomorphism into a locally compact topological group `H`, and
 let `X` be a topological `J`-representation over a topological ring `k`. Suppose `φ` admits a
 continuous `J`-equivariant section-like map `w : C(H, J)` satisfying `w (φ j * h) = j * w h`
-and `w 1 = 1`; for a closed subgroup `J ≤ H` whose quotient `H → H ⧸ J` has a continuous
-section `s : H ⧸ J → H`, such a `w` is supplied by
+and `w 1 = 1` (which automatically forces `J` to be locally compact); for any subgroup `J ≤ H`
+whose quotient `H → H ⧸ J` has a continuous section `s : H ⧸ J → H`, such a `w` is supplied by
 `Subgroup.exists_continuous_rightCosetFactorization_of_section`.
 
 The compatible pair `(φ, TopRep.coindEvalOne φ X)` induces the Shapiro cochain map
@@ -406,6 +406,25 @@ private theorem τ_conj {J H : Type v} [Group J] [Group H] (φ : J →* H) (w : 
 
 end Tau
 
+private theorem locallyCompactSpace_of_equivariant_map
+    {J H : Type v} [Group J] [TopologicalSpace J] [IsTopologicalGroup J]
+    [Group H] [TopologicalSpace H] [LocallyCompactSpace H]
+    (φ : J →ₜ* H) (w : C(H, J)) (hw : ∀ (j : J) (h : H), w (φ j * h) = j * w h) :
+    LocallyCompactSpace J := by
+  let r : H → J := fun h ↦ w h * (w 1)⁻¹
+  have hr : Continuous r := w.continuous.mul continuous_const
+  have hri : Function.LeftInverse r φ := fun j ↦ by
+    dsimp [r]
+    simpa [mul_one] using congrArg (· * (w 1)⁻¹) (hw j 1)
+  refine ⟨fun x n hn ↦ ?_⟩
+  obtain ⟨K, hK_nhds, hKn, hK_comp⟩ :=
+    LocallyCompactSpace.local_compact_nhds (φ x) (r ⁻¹' n)
+      (hr.continuousAt.preimage_mem_nhds (by simpa [hri x] using hn))
+  exact ⟨r '' K, Filter.mem_of_superset (φ.continuous.continuousAt.preimage_mem_nhds hK_nhds)
+    fun y hy ↦ ⟨φ y, hy, hri y⟩, Set.image_subset_iff.mpr hKn, hK_comp.image hr⟩
+
+section InvCochainMap
+
 variable {k : Type u} {J H : Type v} [Ring k] [TopologicalSpace k]
   [Group J] [TopologicalSpace J] [IsTopologicalGroup J] [LocallyCompactSpace J]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
@@ -529,9 +548,38 @@ theorem coindShapiroInvCochainMap_comp_cochainsMap :
   rw [hwj]
   rfl
 
+private theorem cochainsMap_comp_coindShapiroInv_apply_val (n : ℕ)
+    (F : (homogeneousCochains (TopRep.coind φ X)).X n) (a : Fin (n + 1) → H) (x : H) :
+    (resolutionEval (TopRep.coind φ X) (n + 1)
+      (((_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) ≫
+        coindShapiroInvCochainMap φ w hw X).f n) F).val a).val x =
+      (resolutionEval (TopRep.coind φ X) (n + 1) F.val
+        (fun k ↦ τ (φ : J →* H) w x (a k))).val x := by
+  rw [HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
+    resolutionEval_coindShapiroInvCochainMap_apply_val,
+    _root_.ContinuousCohomology.cochainsMap_f]
+  dsimp only [invariantsResMap]
+  rw [ConcreteCategory.hom_ofHom, ContIntertwiningMap.mapInvariantsOfRes_apply,
+    resolutionEval_resolutionMap_apply, TopRep.coindEvalOne_apply]
+  have hinv :
+      (resolutionX (TopRep.coind φ X) (n + 1)).ρ x F.val = F.val := F.property x
+  have hρ := congrArg
+    (fun G ↦
+      (resolutionEval (TopRep.coind φ X) (n + 1) G (fun k ↦ φ (w (x * a k)))).val 1) hinv
+  rw [resolutionEval_ρ_apply, ContRepresentation.coind_apply_coe_apply, one_mul] at hρ
+  exact hρ.symm
+
+end InvCochainMap
+
 /-! #### The prism homotopy on `TopRep.coind φ X` -/
 
-variable [LocallyCompactSpace H]
+section HomotopyEquiv
+
+variable {k : Type u} {J H : Type v} [Ring k] [TopologicalSpace k]
+  [Group J] [TopologicalSpace J] [IsTopologicalGroup J]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
+  (φ : J →ₜ* H) (w : C(H, J)) (hw : ∀ (j : J) (h : H), w (φ j * h) = j * w h)
+  (hw1 : w 1 = 1) (X : TopRep.{max v w} k J)
 
 private noncomputable def coindHomotopyCurryPre (n : ℕ) :
     C(((homogeneousCochains (TopRep.coind φ X)).X (n + 1) × (Fin (n + 1) → H)) × H, X.V) where
@@ -578,7 +626,7 @@ private noncomputable def coindHomotopyMapV (n : ℕ) :
       continuous_toFun :=
         (ContinuousMap.curry (coindHomotopyCurryPre φ w X n)).continuous.subtype_mk _ }
 
-omit [IsTopologicalGroup J] [LocallyCompactSpace J] in
+omit [IsTopologicalGroup J] in
 private theorem resolutionEval_coindHomotopyMapV_apply_val (n : ℕ)
     (F : (homogeneousCochains (TopRep.coind φ X)).X (n + 1)) (a : Fin (n + 1) → H) (x : H) :
     (resolutionEval (TopRep.coind φ X) (n + 1) (coindHomotopyMapV φ w hw X n F) a).val x =
@@ -627,125 +675,107 @@ private noncomputable def coindHomotopyComponent (n : ℕ) :
         simp [prismSum, smul_comm c, Finset.smul_sum]
       cont := (coindHomotopyMapV φ w hw X n).continuous.subtype_mk _ }
 
-omit [IsTopologicalGroup J] [LocallyCompactSpace J] in
+omit [IsTopologicalGroup J] in
 private theorem coindHomotopyComponent_apply_val (n : ℕ)
     (F : (homogeneousCochains (TopRep.coind φ X)).X (n + 1)) :
     ((coindHomotopyComponent φ w hw X n) F).val = coindHomotopyMapV φ w hw X n F :=
   rfl
 
-omit [LocallyCompactSpace H] in
-private theorem cochainsMap_comp_coindShapiroInv_apply_val (n : ℕ)
-    (F : (homogeneousCochains (TopRep.coind φ X)).X n) (a : Fin (n + 1) → H) (x : H) :
-    (resolutionEval (TopRep.coind φ X) (n + 1)
-      (((_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) ≫
-        coindShapiroInvCochainMap φ w hw X).f n) F).val a).val x =
-      (resolutionEval (TopRep.coind φ X) (n + 1) F.val
-        (fun k ↦ τ (φ : J →* H) w x (a k))).val x := by
-  rw [HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
-    resolutionEval_coindShapiroInvCochainMap_apply_val,
-    _root_.ContinuousCohomology.cochainsMap_f]
-  dsimp only [invariantsResMap]
-  rw [ConcreteCategory.hom_ofHom, ContIntertwiningMap.mapInvariantsOfRes_apply,
-    resolutionEval_resolutionMap_apply, TopRep.coindEvalOne_apply]
-  have hinv :
-      (resolutionX (TopRep.coind φ X) (n + 1)).ρ x F.val = F.val := F.property x
-  have hρ := congrArg
-    (fun G ↦
-      (resolutionEval (TopRep.coind φ X) (n + 1) G (fun k ↦ φ (w (x * a k)))).val 1) hinv
-  rw [resolutionEval_ρ_apply, ContRepresentation.coind_apply_coe_apply, one_mul] at hρ
-  exact hρ.symm
-
 private noncomputable def coindHomotopyIdToComp :
+    letI : LocallyCompactSpace J := locallyCompactSpace_of_equivariant_map φ w hw
     Homotopy (𝟙 (homogeneousCochains (TopRep.coind φ X)))
       (_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) ≫
-        coindShapiroInvCochainMap φ w hw X) where
-  hom i j :=
-    if h : j + 1 = i then
-      eqToHom (by subst h; rfl) ≫ coindHomotopyComponent φ w hw X j
-    else 0
-  zero i j hij := by
-    simp only [ComplexShape.up_Rel] at hij
-    exact dite_eq_right fun h ↦ absurd h hij
-  comm i := by
-    cases i with
-    | zero =>
-      rw [dNext_eq _ rfl, prevD_eq_zero _ 0 (by simp), add_zero]
-      refine ConcreteCategory.hom_ext _ _ fun F ↦ Subtype.ext <|
-        resolutionEval_injective (TopRep.coind φ X) 1 <| funext fun a ↦
-          Subtype.ext <| ContinuousMap.ext fun x ↦ ?_
-      simp only [HomologicalComplex.id_f, CategoryTheory.id_apply, TopModuleCat.hom_add,
-        add_apply, ConcreteCategory.comp_apply, dite_eq_left rfl, eqToHom_refl,
-        Category.id_comp]
-      rw [AddMemClass.coe_add, map_add]
-      simp only [Pi.add_apply, AddMemClass.coe_add, ContinuousMap.coe_add]
-      rw [coindHomotopyComponent_apply_val, resolutionEval_coindHomotopyMapV_apply_val,
-        cochainsMap_comp_coindShapiroInv_apply_val]
-      have hd :
-          altFace (fun b ↦ (resolutionEval (TopRep.coind φ X) 1 F.val b).val x) =
-            fun b ↦ (resolutionEval (TopRep.coind φ X) 2
-              (((homogeneousCochains (TopRep.coind φ X)).d 0 1) F).val b).val x := by
-        ext b
-        rw [homogeneousCochains.d_apply, resolutionEval_d_apply]
-        simp [altFace]
-      have h0 := prismSum_altFace_zero
-        (fun b ↦ (resolutionEval (TopRep.coind φ X) 1 F.val b).val x)
-        (fun k ↦ τ (φ : J →* H) w x (a k)) a
-      rw [hd] at h0
-      rw [eq_add_of_sub_eq h0.symm]
-      rfl
-    | succ n =>
-      rw [dNext_eq _ rfl, prevD_eq _ rfl]
-      refine ConcreteCategory.hom_ext _ _ fun F ↦ Subtype.ext <|
-        resolutionEval_injective (TopRep.coind φ X) (n + 2) <| funext fun a ↦
-          Subtype.ext <| ContinuousMap.ext fun x ↦ ?_
-      simp only [HomologicalComplex.id_f, CategoryTheory.id_apply, TopModuleCat.hom_add,
-        add_apply, ConcreteCategory.comp_apply, dite_eq_left rfl, eqToHom_refl,
-        Category.id_comp]
-      rw [AddMemClass.coe_add, AddMemClass.coe_add, map_add, map_add]
-      simp only [Pi.add_apply, AddMemClass.coe_add, ContinuousMap.coe_add]
-      rw [coindHomotopyComponent_apply_val, resolutionEval_coindHomotopyMapV_apply_val,
-        cochainsMap_comp_coindShapiroInv_apply_val]
-      have hid := altFace_prismSum_add_prismSum_altFace
-        (fun b ↦ (resolutionEval (TopRep.coind φ X) (n + 2) F.val b).val x)
-        (fun k ↦ τ (φ : J →* H) w x (a k)) a
-      have hd1 :
-          altFace (fun b ↦ (resolutionEval (TopRep.coind φ X) (n + 2) F.val b).val x) =
-            fun b ↦ (resolutionEval (TopRep.coind φ X) (n + 1 + 2)
-              (((homogeneousCochains (TopRep.coind φ X)).d
-                (n + 1) (n + 1 + 1)) F).val b).val x := by
-        ext b
-        rw [homogeneousCochains.d_apply, resolutionEval_d_apply]
-        simp [altFace]
-      have hd0 :
-          (resolutionEval (TopRep.coind φ X) (n + 2)
-            (((homogeneousCochains (TopRep.coind φ X)).d n (n + 1))
-              ((coindHomotopyComponent φ w hw X n) F)).val a).val x =
-            ∑ j : Fin (n + 2), (-1 : ℤ) ^ (j : ℕ) •
-              prismSum (fun b ↦ (resolutionEval (TopRep.coind φ X) (n + 2) F.val b).val x)
-                ((fun k ↦ τ (φ : J →* H) w x (a k)) ∘ j.succAbove) (a ∘ j.succAbove) := by
-        rw [homogeneousCochains.d_apply, resolutionEval_d_apply]
-        simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-          Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        congr 1
-        rw [coindHomotopyComponent_apply_val, resolutionEval_coindHomotopyMapV_apply_val]
+        coindShapiroInvCochainMap φ w hw X) :=
+  haveI : LocallyCompactSpace J := locallyCompactSpace_of_equivariant_map φ w hw
+  { hom i j :=
+      if h : j + 1 = i then
+        eqToHom (by subst h; rfl) ≫ coindHomotopyComponent φ w hw X j
+      else 0
+    zero i j hij := by
+      simp only [ComplexShape.up_Rel] at hij
+      exact dite_eq_right fun h ↦ absurd h hij
+    comm i := by
+      cases i with
+      | zero =>
+        rw [dNext_eq _ rfl, prevD_eq_zero _ 0 (by simp), add_zero]
+        refine ConcreteCategory.hom_ext _ _ fun F ↦ Subtype.ext <|
+          resolutionEval_injective (TopRep.coind φ X) 1 <| funext fun a ↦
+            Subtype.ext <| ContinuousMap.ext fun x ↦ ?_
+        simp only [HomologicalComplex.id_f, CategoryTheory.id_apply, TopModuleCat.hom_add,
+          add_apply, ConcreteCategory.comp_apply, dite_eq_left rfl, eqToHom_refl,
+          Category.id_comp]
+        rw [AddMemClass.coe_add, map_add]
+        simp only [Pi.add_apply, AddMemClass.coe_add, ContinuousMap.coe_add]
+        rw [coindHomotopyComponent_apply_val, resolutionEval_coindHomotopyMapV_apply_val,
+          cochainsMap_comp_coindShapiroInv_apply_val]
+        have hd :
+            altFace (fun b ↦ (resolutionEval (TopRep.coind φ X) 1 F.val b).val x) =
+              fun b ↦ (resolutionEval (TopRep.coind φ X) 2
+                (((homogeneousCochains (TopRep.coind φ X)).d 0 1) F).val b).val x := by
+          ext b
+          rw [homogeneousCochains.d_apply, resolutionEval_d_apply]
+          simp [altFace]
+        have h0 := prismSum_altFace_zero
+          (fun b ↦ (resolutionEval (TopRep.coind φ X) 1 F.val b).val x)
+          (fun k ↦ τ (φ : J →* H) w x (a k)) a
+        rw [hd] at h0
+        rw [eq_add_of_sub_eq h0.symm]
         rfl
-      rw [hd1] at hid
-      rw [hd0, eq_add_of_sub_eq hid.symm]
-      congr 1
-      apply add_comm
+      | succ n =>
+        rw [dNext_eq _ rfl, prevD_eq _ rfl]
+        refine ConcreteCategory.hom_ext _ _ fun F ↦ Subtype.ext <|
+          resolutionEval_injective (TopRep.coind φ X) (n + 2) <| funext fun a ↦
+            Subtype.ext <| ContinuousMap.ext fun x ↦ ?_
+        simp only [HomologicalComplex.id_f, CategoryTheory.id_apply, TopModuleCat.hom_add,
+          add_apply, ConcreteCategory.comp_apply, dite_eq_left rfl, eqToHom_refl,
+          Category.id_comp]
+        rw [AddMemClass.coe_add, AddMemClass.coe_add, map_add, map_add]
+        simp only [Pi.add_apply, AddMemClass.coe_add, ContinuousMap.coe_add]
+        rw [coindHomotopyComponent_apply_val, resolutionEval_coindHomotopyMapV_apply_val,
+          cochainsMap_comp_coindShapiroInv_apply_val]
+        have hid := altFace_prismSum_add_prismSum_altFace
+          (fun b ↦ (resolutionEval (TopRep.coind φ X) (n + 2) F.val b).val x)
+          (fun k ↦ τ (φ : J →* H) w x (a k)) a
+        have hd1 :
+            altFace (fun b ↦ (resolutionEval (TopRep.coind φ X) (n + 2) F.val b).val x) =
+              fun b ↦ (resolutionEval (TopRep.coind φ X) (n + 1 + 2)
+                (((homogeneousCochains (TopRep.coind φ X)).d
+                  (n + 1) (n + 1 + 1)) F).val b).val x := by
+          ext b
+          rw [homogeneousCochains.d_apply, resolutionEval_d_apply]
+          simp [altFace]
+        have hd0 :
+            (resolutionEval (TopRep.coind φ X) (n + 2)
+              (((homogeneousCochains (TopRep.coind φ X)).d n (n + 1))
+                ((coindHomotopyComponent φ w hw X n) F)).val a).val x =
+              ∑ j : Fin (n + 2), (-1 : ℤ) ^ (j : ℕ) •
+                prismSum (fun b ↦ (resolutionEval (TopRep.coind φ X) (n + 2) F.val b).val x)
+                  ((fun k ↦ τ (φ : J →* H) w x (a k)) ∘ j.succAbove) (a ∘ j.succAbove) := by
+          rw [homogeneousCochains.d_apply, resolutionEval_d_apply]
+          simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
+            Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply]
+          refine Finset.sum_congr rfl fun j _ ↦ ?_
+          congr 1
+          rw [coindHomotopyComponent_apply_val, resolutionEval_coindHomotopyMapV_apply_val]
+          rfl
+        rw [hd1] at hid
+        rw [hd0, eq_add_of_sub_eq hid.symm]
+        congr 1
+        apply add_comm }
 
 /-- **Shapiro's lemma on homogeneous cochain complexes (from a general equivariant section)**:
-given `φ : J →ₜ* H` between locally compact groups and a continuous `J`-equivariant map
-`w : C(H, J)` with `w (φ j * h) = j * w h` and `w 1 = 1`, the Shapiro cochain map
+given `φ : J →ₜ* H` into a locally compact group `H` and a continuous `J`-equivariant map
+`w : C(H, J)` with `w (φ j * h) = j * w h` and `w 1 = 1` (which automatically forces `J` to be
+locally compact), the Shapiro cochain map
 `ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)` is part of a homotopy equivalence
 of homogeneous cochain complexes. -/
 noncomputable def coindShapiroHomotopyEquivOfMap :
-    HomotopyEquiv (homogeneousCochains (TopRep.coind φ X)) (homogeneousCochains X) where
-  hom := _root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)
-  inv := coindShapiroInvCochainMap φ w hw X
-  homotopyHomInvId := (coindHomotopyIdToComp φ w hw X).symm
-  homotopyInvHomId := Homotopy.ofEq (coindShapiroInvCochainMap_comp_cochainsMap φ w hw hw1 X)
+    HomotopyEquiv (homogeneousCochains (TopRep.coind φ X)) (homogeneousCochains X) :=
+  haveI : LocallyCompactSpace J := locallyCompactSpace_of_equivariant_map φ w hw
+  { hom := _root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)
+    inv := coindShapiroInvCochainMap φ w hw X
+    homotopyHomInvId := (coindHomotopyIdToComp φ w hw X).symm
+    homotopyInvHomId := Homotopy.ofEq (coindShapiroInvCochainMap_comp_cochainsMap φ w hw hw1 X) }
 
 /-- The forward map of `coindShapiroHomotopyEquivOfMap` is the Shapiro cochain map. -/
 @[simp]
@@ -758,6 +788,15 @@ theorem coindShapiroHomotopyEquivOfMap_hom :
 @[simp]
 theorem coindShapiroHomotopyEquivOfMap_inv :
     (coindShapiroHomotopyEquivOfMap φ w hw hw1 X).inv =
+      haveI : LocallyCompactSpace J := by
+        refine ⟨fun x n hn ↦ ?_⟩
+        have hri : Function.LeftInverse w φ := fun j ↦ by simpa [mul_one, hw1] using hw j 1
+        obtain ⟨K, hK_nhds, hKn, hK_comp⟩ :=
+          LocallyCompactSpace.local_compact_nhds (φ x) (w ⁻¹' n)
+            (w.continuous.continuousAt.preimage_mem_nhds (by simpa [hri x] using hn))
+        exact ⟨w '' K, Filter.mem_of_superset
+          (φ.continuous.continuousAt.preimage_mem_nhds hK_nhds)
+          fun y hy ↦ ⟨φ y, hy, hri y⟩, Set.image_subset_iff.mpr hKn, hK_comp.image w.continuous⟩
       coindShapiroInvCochainMap φ w hw X :=
   (rfl)
 
@@ -784,6 +823,8 @@ noncomputable def continuousCohomologyCoindEquivOfSection (n : ℕ) :
   haveI := isIso_map_coindEvalOne_of_section φ w hw hw1 X n
   asIso (_root_.ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n)
 
+end HomotopyEquiv
+
 end CoindShapiro
 
 /-! ### Noncompact Shapiro for a subgroup with a continuous quotient section -/
@@ -796,11 +837,11 @@ variable {k : Type u} {H : Type v} [Ring k] [TopologicalSpace k]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
   (J : Subgroup H)
 
-/-- **Shapiro's lemma on homogeneous cochain complexes**: for a locally compact subgroup `J ≤ H`
-such that `H → H ⧸ J` admits a continuous section, the Shapiro cochain map
+/-- **Shapiro's lemma on homogeneous cochain complexes**: for a subgroup `J ≤ H` of a locally
+compact group `H` such that `H → H ⧸ J` admits a continuous section, the Shapiro cochain map
 `cochainsMap (subgroupSubtype J) (TopRep.coindEvalOne (subgroupSubtype J) X)` is a
 quasi-isomorphism. -/
-theorem quasiIso_cochainsMap_coindEvalOne [LocallyCompactSpace J]
+theorem quasiIso_cochainsMap_coindEvalOne
     (s : H ⧸ J → H) (hs : Continuous s)
     (hsec : ∀ x : H ⧸ J, (QuotientGroup.mk (s x) : H ⧸ J) = x)
     (X : TopRep.{max v w} k J) :
@@ -812,11 +853,11 @@ theorem quasiIso_cochainsMap_coindEvalOne [LocallyCompactSpace J]
   exact quasiIso_cochainsMap_coindEvalOne_of_section
     (TauCeti.ContinuousMonoidHom.subgroupSubtype J) ⟨w, hw⟩ hwm hw1 X
 
-/-- **Shapiro's lemma for continuous coinduction**: for a locally compact subgroup `J ≤ H` of a
-locally compact group `H` such that `H → H ⧸ J` admits a continuous section, the compatible-pair
-map of the inclusion `J ↪ H` and evaluation at `1` induces an isomorphism
+/-- **Shapiro's lemma for continuous coinduction**: for a subgroup `J ≤ H` of a locally compact
+group `H` such that `H → H ⧸ J` admits a continuous section, the compatible-pair map of the
+inclusion `J ↪ H` and evaluation at `1` induces an isomorphism
 `Hⁿ(H, Coind_J^H X) ≅ Hⁿ(J, X)` in `TopModuleCat k` in every degree `n`. -/
-theorem continuousCohomology_coind_iso [LocallyCompactSpace J]
+theorem continuousCohomology_coind_iso
     (s : H ⧸ J → H) (hs : Continuous s)
     (hsec : ∀ x : H ⧸ J, (QuotientGroup.mk (s x) : H ⧸ J) = x)
     (X : TopRep.{max v w} k J) (n : ℕ) :
@@ -831,7 +872,7 @@ theorem continuousCohomology_coind_iso [LocallyCompactSpace J]
 /-- **Shapiro's lemma for continuous coinduction**, packaged as an isomorphism
 `continuousCohomology n (TopRep.coind (subgroupSubtype J) X) ≅ continuousCohomology n X` in
 `TopModuleCat k`. -/
-noncomputable def continuousCohomologyCoindEquiv [LocallyCompactSpace J]
+noncomputable def continuousCohomologyCoindEquiv
     (s : H ⧸ J → H) (hs : Continuous s)
     (hsec : ∀ x : H ⧸ J, (QuotientGroup.mk (s x) : H ⧸ J) = x)
     (X : TopRep.{max v w} k J) (n : ℕ) :
@@ -845,7 +886,7 @@ noncomputable def continuousCohomologyCoindEquiv [LocallyCompactSpace J]
 /-- The forward morphism of `continuousCohomologyCoindEquiv` is `ContinuousCohomology.map` along
 the subgroup inclusion and evaluation at `1`. -/
 @[simp]
-theorem continuousCohomologyCoindEquiv_hom [LocallyCompactSpace J]
+theorem continuousCohomologyCoindEquiv_hom
     (s : H ⧸ J → H) (hs : Continuous s)
     (hsec : ∀ x : H ⧸ J, (QuotientGroup.mk (s x) : H ⧸ J) = x)
     (X : TopRep.{max v w} k J) (n : ℕ) :
@@ -854,19 +895,6 @@ theorem continuousCohomologyCoindEquiv_hom [LocallyCompactSpace J]
         (TauCeti.ContinuousMonoidHom.subgroupSubtype J)
         (TopRep.coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X) n :=
   (rfl)
-
-/-- **Shapiro's lemma for continuous coinduction from a closed subgroup**: specialization of
-`continuousCohomology_coind_iso` to a closed subgroup `J ≤ H`, using
-`IsClosed.locallyCompactSpace`. -/
-theorem continuousCohomology_coind_iso_of_isClosed (hJ : IsClosed (J : Set H))
-    (s : H ⧸ J → H) (hs : Continuous s)
-    (hsec : ∀ x : H ⧸ J, (QuotientGroup.mk (s x) : H ⧸ J) = x)
-    (X : TopRep.{max v w} k J) (n : ℕ) :
-    IsIso (_root_.ContinuousCohomology.map
-      (TauCeti.ContinuousMonoidHom.subgroupSubtype J)
-      (TopRep.coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X) n) :=
-  haveI : LocallyCompactSpace J := hJ.locallyCompactSpace
-  continuousCohomology_coind_iso J s hs hsec X n
 
 end SubgroupShapiro
 
