@@ -16,8 +16,9 @@ import TauCeti.Probability.Distributions.Bernoulli.Cdf
 
 The Rademacher law is the probability measure on `ℝ` assigning equal mass to `-1` and `1`.
 This file gives its masses and support, cumulative distribution and quantile, natural moments,
-and moment- and characteristic-function formulas, and the fact that a variable with this law is
-almost surely `±1`.
+and moment- and characteristic-function formulas. The corresponding results in
+`ProbabilityTheory.HasLaw` transfer the carrier, moment, and transform formulas to random
+variables with this law.
 -/
 
 public section
@@ -264,3 +265,87 @@ theorem ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure {Ω : Type*} [Measur
   exact (ae_map_iff hε hset).1 hae
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {Omega : Type*} [MeasurableSpace Omega] {P : Measure Omega} {X : Omega → ℝ}
+
+/-- A random variable with the Rademacher law equals `±1` almost surely. -/
+theorem ae_eq_one_or_eq_neg_one_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
+    ∀ᵐ omega ∂P, X omega = 1 ∨ X omega = -1 :=
+  ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hX.map_eq
+
+/-- Every function of a Rademacher random variable is integrable. -/
+theorem integrable_comp_rademacherMeasure {E : Type*} [NormedAddCommGroup E]
+    (hX : HasLaw X rademacherMeasure P) (f : ℝ → E) :
+    Integrable (fun omega ↦ f (X omega)) P :=
+  hX.integrable_fun_comp (TauCeti.Probability.integrable_rademacherMeasure f)
+
+/-- The expectation of a function of a Rademacher random variable is the average of its values
+at `-1` and `1`. -/
+theorem integral_comp_rademacherMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (hX : HasLaw X rademacherMeasure P) (f : ℝ → E) :
+    ∫ omega, f (X omega) ∂P = (1 / 2 : ℝ) • f (-1) + (1 / 2 : ℝ) • f 1 := by
+  rw [← Function.comp_def (f := f),
+    hX.integral_comp (TauCeti.Probability.integrable_rademacherMeasure f).1,
+    TauCeti.Probability.integral_rademacherMeasure]
+
+/-- Every natural power of a Rademacher random variable is integrable. -/
+theorem integrable_pow_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (n : ℕ) :
+    Integrable (fun omega ↦ X omega ^ n) P := by
+  simpa only [Function.comp_def] using
+    hX.integrable_fun_comp (TauCeti.Probability.integrable_pow_rademacherMeasure n)
+
+/-- The natural raw moments of a Rademacher random variable alternate between zero and one. -/
+theorem integral_pow_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (n : ℕ) :
+    ∫ omega, X omega ^ n ∂P = if Even n then 1 else 0 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ n), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_rademacherMeasure]
+
+/-- A Rademacher random variable is integrable. -/
+theorem integrable_rademacherMeasure (hX : HasLaw X rademacherMeasure P) : Integrable X P := by
+  simpa only [pow_one] using hX.integrable_pow_rademacherMeasure 1
+
+/-- The expectation of a Rademacher random variable is zero. -/
+theorem integral_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
+    ∫ omega, X omega ∂P = 0 := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_rademacherMeasure]
+
+/-- The variance of a Rademacher random variable is one. -/
+theorem variance_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
+    variance X P = 1 := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_rademacherMeasure]
+
+/-- Every exponential moment of a Rademacher random variable is integrable. -/
+theorem integrable_exp_mul_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : ℝ) :
+    Integrable (fun omega ↦ Real.exp (t * X omega)) P := by
+  simpa only [Function.comp_def] using hX.integrable_fun_comp
+    (TauCeti.Probability.integrable_exp_mul_id_rademacherMeasure t)
+
+/-- The exponential-integrability domain of a Rademacher random variable is all of `ℝ`. -/
+theorem integrableExpSet_rademacherMeasure (hX : HasLaw X rademacherMeasure P) :
+    integrableExpSet X P = Set.univ := by
+  ext t
+  simpa only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_univ, iff_true] using
+    hX.integrable_exp_mul_rademacherMeasure t
+
+/-- The moment-generating function of a Rademacher random variable is the hyperbolic cosine. -/
+theorem mgf_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : ℝ) :
+    mgf X P t = Real.cosh t := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_rademacherMeasure]
+
+/-- The cumulant-generating function of a Rademacher random variable is the logarithm of the
+hyperbolic cosine. -/
+theorem cgf_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : ℝ) :
+    cgf X P t = Real.log (Real.cosh t) := by
+  rw [cgf, hX.mgf_rademacherMeasure]
+
+/-- The characteristic function of the law of a Rademacher random variable is the cosine. -/
+theorem charFun_map_rademacherMeasure (hX : HasLaw X rademacherMeasure P) (t : ℝ) :
+    charFun (P.map X) t = Real.cos t := by
+  rw [hX.map_eq, TauCeti.Probability.charFun_rademacherMeasure]
+
+end ProbabilityTheory.HasLaw
