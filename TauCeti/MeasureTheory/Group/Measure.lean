@@ -14,6 +14,8 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
 -- Proof-only: pushing a measure forward along a measurable embedding.
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+-- Proof-only: product-measure factor cancellation.
+import TauCeti.MeasureTheory.Measure.Prod
 -- Proof-only: an open subgroup has finite index in a compact subgroup.
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -304,36 +306,6 @@ instance isMulRightInvariant_volume_prod {G H : Type*} [Mul G] [MeasureSpace G] 
 
 section ProdInvariant
 
-/-- If `f` is a.e. measurable, `(μ.prod η).map (Prod.map f id) = μ.prod η`, and `η` has a
-measurable set of finite positive measure, then `μ.map f = μ`. -/
-private lemma map_eq_self_of_prod_map_left {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
-    {μ : Measure A} {η : Measure B} [SFinite η] {f : A → A} (hf : AEMeasurable f μ)
-    (hη : ∃ V, MeasurableSet V ∧ η V ≠ 0 ∧ η V ≠ ⊤)
-    (hprod : (μ.prod η).map (Prod.map f id) = μ.prod η) : μ.map f = μ := by
-  obtain ⟨V, -, hV_ne, hV_fin⟩ := hη
-  have hmap : (μ.map f).prod η = μ.prod η := by
-    calc (μ.map f).prod η
-        = (μ.map f).prod (η.map id) := by rw [map_id]
-      _ = (μ.prod η).map (Prod.map f id) := map_prod_map_of_aemeasurable μ η hf aemeasurable_id
-      _ = μ.prod η := hprod
-  refine Measure.ext fun S _ ↦ (ENNReal.mul_left_inj hV_ne hV_fin).1 ?_
-  simpa only [prod_prod] using congrArg (fun m ↦ m (S ×ˢ V)) hmap
-
-/-- If `g` is a.e. measurable, `(μ.prod η).map (Prod.map id g) = μ.prod η`, and `μ` has a
-measurable set of finite positive measure, then `η.map g = η`. -/
-private lemma map_eq_self_of_prod_map_right {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
-    {μ : Measure A} {η : Measure B} [SFinite η] {g : B → B} (hg : AEMeasurable g η)
-    (hμ : ∃ U, MeasurableSet U ∧ μ U ≠ 0 ∧ μ U ≠ ⊤)
-    (hprod : (μ.prod η).map (Prod.map id g) = μ.prod η) : η.map g = η := by
-  obtain ⟨U, -, hU_ne, hU_fin⟩ := hμ
-  have hmap : μ.prod (η.map g) = μ.prod η := by
-    calc μ.prod (η.map g)
-        = (μ.map id).prod (η.map g) := by rw [map_id]
-      _ = (μ.prod η).map (Prod.map id g) := map_prod_map_of_aemeasurable μ η aemeasurable_id hg
-      _ = μ.prod η := hprod
-  refine Measure.ext fun T _ ↦ (ENNReal.mul_right_inj hU_ne hU_fin).1 ?_
-  simpa only [prod_prod] using congrArg (fun m ↦ m (U ×ˢ T)) hmap
-
 variable {A B : Type*} [MulOneClass A] [MeasurableSpace A]
   [MulOneClass B] [MeasurableSpace B] {μ : Measure A} {η : Measure B} [SFinite η]
 
@@ -350,11 +322,11 @@ theorem isMulRightInvariant_of_prod (hA : ∀ a : A, AEMeasurable (· * a) μ)
     (hη : ∃ V, MeasurableSet V ∧ η V ≠ 0 ∧ η V ≠ ⊤)
     (h : (μ.prod η).IsMulRightInvariant) :
     μ.IsMulRightInvariant ∧ η.IsMulRightInvariant :=
-  ⟨⟨fun a ↦ map_eq_self_of_prod_map_left (hA a) hη (by
+  ⟨⟨fun a ↦ map_eq_self_of_prod_map_left (hA a) (hη.imp fun _ ⟨_, h1, h2⟩ ↦ ⟨h1, h2⟩) (by
       have h_eq : Prod.map (· * a) (id : B → B) = (· * (a, 1)) :=
         funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
       rw [h_eq]; exact h.map_mul_right_eq_self (a, 1))⟩,
-   ⟨fun b ↦ map_eq_self_of_prod_map_right (hB b) hμ (by
+   ⟨fun b ↦ map_eq_self_of_prod_map_right (hB b) (hμ.imp fun _ ⟨_, h1, h2⟩ ↦ ⟨h1, h2⟩) (by
       have h_eq : Prod.map (id : A → A) (· * b) = (· * (1, b)) :=
         funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
       rw [h_eq]; exact h.map_mul_right_eq_self (1, b))⟩⟩
@@ -372,11 +344,11 @@ theorem isMulLeftInvariant_of_prod (hA : ∀ a : A, AEMeasurable (a * ·) μ)
     (hη : ∃ V, MeasurableSet V ∧ η V ≠ 0 ∧ η V ≠ ⊤)
     (h : (μ.prod η).IsMulLeftInvariant) :
     μ.IsMulLeftInvariant ∧ η.IsMulLeftInvariant :=
-  ⟨⟨fun a ↦ map_eq_self_of_prod_map_left (hA a) hη (by
+  ⟨⟨fun a ↦ map_eq_self_of_prod_map_left (hA a) (hη.imp fun _ ⟨_, h1, h2⟩ ↦ ⟨h1, h2⟩) (by
       have h_eq : Prod.map (a * ·) (id : B → B) = ((a, 1) * ·) :=
         funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
       rw [h_eq]; exact h.map_mul_left_eq_self (a, 1))⟩,
-   ⟨fun b ↦ map_eq_self_of_prod_map_right (hB b) hμ (by
+   ⟨fun b ↦ map_eq_self_of_prod_map_right (hB b) (hμ.imp fun _ ⟨_, h1, h2⟩ ↦ ⟨h1, h2⟩) (by
       have h_eq : Prod.map (id : A → A) (b * ·) = ((1, b) * ·) :=
         funext fun ⟨_, _⟩ ↦ by simp [Prod.mul_def]
       rw [h_eq]; exact h.map_mul_left_eq_self (1, b))⟩⟩
