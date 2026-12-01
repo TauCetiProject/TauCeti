@@ -30,6 +30,7 @@ renaming is the evaluation at the reindexed family: Mathlib has all these operat
 that lets them be compared — `rename_eq_subst`, which says a renaming *is* the substitution
 sending each variable to a variable — but not the comparisons themselves, which is what a caller
 reindexing a series needs.
+Conversely, `killCompl_eq_subst` and its sum specializations express restriction by substitution.
 
 Reading the coefficient of a single-variable monomial through a renaming along an embedding is
 likewise available only through `coeff_embDomain_rename`, which speaks about `Finsupp.embDomain`;
@@ -246,6 +247,22 @@ theorem killCompl_eq_subst (e : σ ↪ τ)
   rw [coeff_subst ha]
   exact finsum_congr fun n ↦ by
     simp only [← coeff_killCompl, map_finsuppProd, map_pow]
+
+/-- Setting the right variables of `p` to zero restricts it to the left summand. -/
+theorem subst_sumElim_X_zero (p : MvPowerSeries (σ ⊕ τ) R) :
+    p.subst (Sum.elim X (fun _ ↦ 0)) = killCompl Function.Embedding.inl p := by
+  refine (congrArg (fun a ↦ p.subst a) ?_).trans (killCompl_eq_subst _ _).symm
+  ext (j | j) : 1
+  · exact (killCompl_X (e := Function.Embedding.inl) j).symm
+  · exact (killCompl_X_eq_zero (e := Function.Embedding.inl) (by simp)).symm
+
+/-- Setting the left variables of `p` to zero restricts it to the right summand. -/
+theorem subst_sumElim_zero_X (p : MvPowerSeries (σ ⊕ τ) R) :
+    p.subst (Sum.elim (fun _ ↦ 0) X) = killCompl Function.Embedding.inr p := by
+  refine (congrArg (fun a ↦ p.subst a) ?_).trans (killCompl_eq_subst _ _).symm
+  ext (j | j) : 1
+  · exact (killCompl_X_eq_zero (e := Function.Embedding.inr) (by simp)).symm
+  · exact (killCompl_X (e := Function.Embedding.inr) j).symm
 
 private theorem rename_unitSumUnitEquivFinTwo_assoc_left_family
     (p : MvPowerSeries (Unit ⊕ Unit) R) :

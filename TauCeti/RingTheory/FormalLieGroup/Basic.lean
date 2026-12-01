@@ -116,29 +116,17 @@ theorem hasSubst_rename_law (e : Fin F.dimension ⊕ Fin F.dimension → σ) :
 @[simp]
 theorem coeff_law_single_inl (i j : Fin F.dimension) :
     coeff (Finsupp.single (Sum.inl j) 1) (F.law i) = if i = j then 1 else 0 := by
-  have he : (fun k ↦ killCompl (R := R) Function.Embedding.inl (X k)) =
-      (Sum.elim X (fun _ ↦ 0) : Fin F.dimension ⊕ Fin F.dimension → _) := by
-    funext k
-    rcases k with k | k
-    · exact killCompl_X (e := Function.Embedding.inl) k
-    · exact killCompl_X_eq_zero (e := Function.Embedding.inl) (by simp)
-  have h := congrArg (coeff (Finsupp.single j 1)) (F.law_zero_right i)
-  rw [← he, ← killCompl_eq_subst, coeff_killCompl, Finsupp.embDomain_single] at h
-  simpa [coeff_index_single_X, eq_comm] using h
+  simpa only [subst_sumElim_X_zero, coeff_killCompl, Finsupp.embDomain_single,
+    Function.Embedding.inl_apply, coeff_index_single_X, eq_comm] using
+    congrArg (coeff (Finsupp.single j 1)) (F.law_zero_right i)
 
 /-- The second block of the linear part is the identity matrix, by the left unit law. -/
 @[simp]
 theorem coeff_law_single_inr (i j : Fin F.dimension) :
     coeff (Finsupp.single (Sum.inr j) 1) (F.law i) = if i = j then 1 else 0 := by
-  have he : (fun k ↦ killCompl (R := R) Function.Embedding.inr (X k)) =
-      (Sum.elim (fun _ ↦ 0) X : Fin F.dimension ⊕ Fin F.dimension → _) := by
-    funext k
-    rcases k with k | k
-    · exact killCompl_X_eq_zero (e := Function.Embedding.inr) (by simp)
-    · exact killCompl_X (e := Function.Embedding.inr) k
-  have h := congrArg (coeff (Finsupp.single j 1)) (F.law_zero_left i)
-  rw [← he, ← killCompl_eq_subst, coeff_killCompl, Finsupp.embDomain_single] at h
-  simpa [coeff_index_single_X, eq_comm] using h
+  simpa only [subst_sumElim_zero_X, coeff_killCompl, Finsupp.embDomain_single,
+    Function.Embedding.inr_apply, coeff_index_single_X, eq_comm] using
+    congrArg (coeff (Finsupp.single j 1)) (F.law_zero_left i)
 
 /-- Associativity of the coordinate law at any three substitutable families. -/
 theorem law_assoc' {f g h : Fin F.dimension → MvPowerSeries σ R}
