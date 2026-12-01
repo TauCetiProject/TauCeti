@@ -155,8 +155,8 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `Matrix.rectVandermonde_one_mulVec` and `Matrix.rectVandermonde_one_mulVec_degreeLTEquiv`: the
   product of a rectangular Vandermonde matrix with a vector is the vector of values of a polynomial
   at the points.
-* `Matrix.rectVandermonde_one_mulVec_eq_zero_iff`: with at least `n` distinct points the
-  rectangular Vandermonde matrix with `n` columns has trivial kernel.
+* `Matrix.rectVandermonde_one_mulVec_eq_zero_iff`: over a domain, with at least `n` distinct
+  points the rectangular Vandermonde matrix with `n` columns has trivial kernel.
 * `Matrix.rank_rectVandermonde_one`: **the rank of a rectangular Vandermonde matrix**
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
 -/
@@ -587,26 +587,26 @@ namespace Matrix
 
 open Polynomial Module
 
-variable {K α : Type*} [Field K] {v : α → K} {n : ℕ}
+variable {R K α : Type*} [CommRing R] [Field K] {n : ℕ}
 
 /-- The product of the rectangular Vandermonde matrix with a vector `ξ` is the vector of values of
 the polynomial `∑ j, ξ j X ^ j` at the points. -/
 @[simp]
-theorem rectVandermonde_one_mulVec (v : α → K) (n : ℕ) (ξ : Fin n → K) (a : α) :
+theorem rectVandermonde_one_mulVec (v : α → R) (n : ℕ) (ξ : Fin n → R) (a : α) :
     (rectVandermonde v 1 n *ᵥ ξ) a = ∑ j, ξ j * v a ^ (j : ℕ) := by
   simp [mulVec, dotProduct, rectVandermonde_apply, mul_comm]
 
 /-- The value of a polynomial of degree less than `n` at a point is the product of the row of the
 rectangular Vandermonde matrix at that point with its coefficients. -/
-theorem rectVandermonde_one_mulVec_degreeLTEquiv (v : α → K) (n : ℕ)
-    (p : degreeLT K n) (a : α) :
-    (rectVandermonde v 1 n *ᵥ degreeLTEquiv K n p) a = (p : K[X]).eval (v a) := by
+theorem rectVandermonde_one_mulVec_degreeLTEquiv (v : α → R) (n : ℕ)
+    (p : degreeLT R n) (a : α) :
+    (rectVandermonde v 1 n *ᵥ degreeLTEquiv R n p) a = (p : R[X]).eval (v a) := by
   rw [rectVandermonde_one_mulVec, eval_eq_sum_degreeLTEquiv p.property]
 
 /-- If there are at least `n` distinct points, the rectangular Vandermonde matrix with `n` columns
 has trivial kernel: a polynomial of degree less than `n` vanishing at `n` points is zero. -/
-theorem rectVandermonde_one_mulVec_eq_zero_iff (hv : Function.Injective v)
-    (hn : (n : ℕ∞) ≤ ENat.card α) {ξ : Fin n → K} :
+theorem rectVandermonde_one_mulVec_eq_zero_iff [IsDomain R] {v : α → R}
+    (hv : Function.Injective v) (hn : (n : ℕ∞) ≤ ENat.card α) {ξ : Fin n → R} :
     rectVandermonde v 1 n *ᵥ ξ = 0 ↔ ξ = 0 := by
   classical
   refine ⟨fun h => ?_, fun h => by simp [h]⟩
@@ -614,8 +614,8 @@ theorem rectVandermonde_one_mulVec_eq_zero_iff (hv : Function.Injective v)
   obtain ⟨t, -, ht⟩ := Set.exists_subset_encard_eq (k := (n : ℕ∞))
     (s := (Set.univ : Set α)) (by rwa [Set.encard_univ])
   have htf : t.Finite := Set.finite_of_encard_eq_coe ht
-  obtain ⟨p, rfl⟩ := (degreeLTEquiv K n).surjective ξ
-  have hp : (p : K[X]) = 0 := by
+  obtain ⟨p, rfl⟩ := (degreeLTEquiv R n).surjective ξ
+  have hp : (p : R[X]) = 0 := by
     refine eq_zero_of_degree_lt_of_eval_finset_eq_zero (htf.toFinset.image v) ?_ ?_
     · have hcard : htf.toFinset.card = n := by
         rw [← Nat.cast_inj (R := ℕ∞), ← Set.encard_coe_eq_coe_finsetCard,
@@ -629,7 +629,7 @@ theorem rectVandermonde_one_mulVec_eq_zero_iff (hv : Function.Injective v)
 
 /-- **The rank of a rectangular Vandermonde matrix.** For distinct points `v : α → K`, the matrix
 with rows `1, v a, …, v a ^ (n - 1)` has rank `min n |α|`. -/
-theorem rank_rectVandermonde_one (hv : Function.Injective v) (n : ℕ) :
+theorem rank_rectVandermonde_one {v : α → K} (hv : Function.Injective v) (n : ℕ) :
     ((rectVandermonde v 1 n).rank : ℕ∞) = min (n : ℕ∞) (ENat.card α) := by
   classical
   rw [← finrank_range_mulVecLin]
