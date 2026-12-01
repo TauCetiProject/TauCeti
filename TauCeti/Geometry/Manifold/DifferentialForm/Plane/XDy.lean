@@ -62,6 +62,7 @@ def realPlaneXDyForm : SmoothForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) ℝ 1 :=
   SmoothForm.funSMulₗ planeFst (SmoothForm.const (_root_.Prod.realPlaneDy 0))
 
 /-- The smooth form `x dy` is the coordinate one-form `Prod.realPlaneXDy` at every point. -/
+@[simp]
 theorem realPlaneXDyForm_val :
     realPlaneXDyForm.val =
       ((fun p ↦ _root_.Prod.realPlaneXDy p) : RoughForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) ℝ 1) := by
