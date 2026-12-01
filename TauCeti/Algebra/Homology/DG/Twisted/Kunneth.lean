@@ -319,16 +319,6 @@ private theorem fromTwisted_apply (n : ℤ) (f : (𝒯).X n) :
       (by ring)).hom (coord hM m n x f ⊗ₜ unitVector c hc hcc x) :=
   LinearMap.sum_apply _ _ _
 
-/-- Morphisms out of the tensor product in degree `n` agree once they agree on the tensor products
-`a ⊗ b` of homogeneous elements. -/
-private theorem tensor_hom_ext {n : ℤ} {Z : ModuleCat.{u} R}
-    {φ ψ : (HomologicalComplex.tensorObj 𝒞 𝒦).X n ⟶ Z}
-    (h : ∀ p q (hpq : p + q = n) (a : (𝒞).X p) (b : (𝒦).X q),
-      φ.hom ((ιTensorObj 𝒞 𝒦 p q n hpq).hom (a ⊗ₜ b)) =
-        ψ.hom ((ιTensorObj 𝒞 𝒦 p q n hpq).hom (a ⊗ₜ b))) :
-    φ = ψ :=
-  mapBifunctor.hom_ext fun p q hpq ↦ ModuleCat.hom_ext <| TensorProduct.ext' (h p q hpq)
-
 /-- The summand inclusions of the tensor product agree on `a ⊗ b` whatever the names of the
 degrees of `a` and `b`. -/
 private theorem ιTensorObj_tmul_congr {p q p' q' n : ℤ} (hp : p' = p) (hq : q' = q)
@@ -384,7 +374,7 @@ open scoped Classical in
 private def degreeIso (n : ℤ) : (𝒞 ⊗ 𝒦).X n ≅ (𝒯).X n where
   hom := toTwisted hM m c hc hcc n
   inv := fromTwisted hM m c hc hcc n
-  hom_inv_id := tensor_hom_ext hM c hc hcc fun p q hpq a b ↦ by
+  hom_inv_id := HomologicalComplex.tensorObj_X_hom_ext _ _ fun p q hpq a b ↦ by
       rw [ModuleCat.hom_comp, LinearMap.comp_apply, fromTwisted_apply]
       simp_rw [ιTensorObj_coord_tmul_unitVector hM m c hc hcc hpq a b]
       have key : ∑ x, (⟨(eK q b : P → R) x • Pi.single x 1,
@@ -422,7 +412,8 @@ twisted differential is the tensor sign of the cochain complexes indexed by `ℤ
 private theorem toTwisted_comm (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
     toTwisted hM m c hc hcc n ≫ (𝒯).d n (n + 1) =
       (HomologicalComplex.tensorObj 𝒞 𝒦).d n (n + 1) ≫ toTwisted hM m c hc hcc (n + 1) := by
-  refine tensor_hom_ext hM c hc hcc fun p q hpq a b ↦ (eT (n + 1)).injective (Subtype.ext ?_)
+  refine HomologicalComplex.tensorObj_X_hom_ext _ _ fun p q hpq a b ↦
+    (eT (n + 1)).injective (Subtype.ext ?_)
   rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
     twistedCochainComplexXEquiv_d, eT_toTwisted_ιTensorObj_tmul,
     eT_toTwisted_d_ιTensorObj_tmul]
