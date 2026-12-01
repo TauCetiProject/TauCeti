@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
-import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Index and coset spaces of product subgroups
@@ -102,14 +102,9 @@ noncomputable def quotientPiEquiv (I : Set ι) (H : ∀ i, Subgroup (G i)) :
       rw [QuotientGroup.leftRel_apply, funext_iff]
       exact ⟨fun h i ↦ QuotientGroup.eq.mpr (h i.val i.property),
         fun h i hi ↦ QuotientGroup.eq.mp (h ⟨i, hi⟩)⟩).trans
-    (Setoid.quotientKerEquivOfSurjective f fun q ↦ by
-      obtain ⟨g, hg⟩ :=
-        MonoidHom.pi_evalMonoidHom_surjective_of_injective (G := G) Subtype.coe_injective
-          (fun i : I ↦ Quotient.out (q i))
-      refine ⟨g, funext fun i ↦ ?_⟩
-      have hgi : g i.val = Quotient.out (q i) := by
-        simpa only [MonoidHom.pi_apply, Pi.coe_evalMonoidHom] using congrFun hg i
-      exact (congrArg QuotientGroup.mk hgi).trans (Quotient.out_eq (q i)))
+    (Setoid.quotientKerEquivOfSurjective f
+      ((Function.Surjective.piMap fun _ : I ↦ QuotientGroup.mk_surjective).comp
+        (Subtype.coe_injective.surjective_pi_comp_right (1 : ∀ i, G i)) : Function.Surjective f))
 
 /-- Evaluating `Set.quotientPiEquiv` on the coset of `g` restricts `g` coordinatewise to the
 local cosets. -/
