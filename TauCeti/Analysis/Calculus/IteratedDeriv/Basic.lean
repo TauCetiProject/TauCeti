@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
 # Basic lemmas on iterated derivatives
@@ -39,8 +38,9 @@ This file collects general results about `iteratedDeriv`:
   function, `r < n`, is its `(r + 1)`-th iterated derivative.
 * `ContDiffOn.differentiableOn_iteratedDeriv`: on an open set, every iterated derivative of order
   `< n` of a `C^n` function is differentiable.
-* `ContDiffAt.iteratedDeriv_two_sub_eq_smul_add`: at a point where `f'' = a f + c` and
-  `g'' = a g + d`, with `f`, `g` of class `C²` there, `(f - g)'' = a (f - g) + (c - d)`.
+* `HasDerivAt.iteratedDeriv_two_sub_eq_smul_add`: if `f'` and `g'` have derivatives `a f + c`
+  and `a g + d` at a point near which `f` and `g` are differentiable, then
+  `(f - g)'' = a (f - g) + (c - d)` there.
 -/
 
 public section
@@ -195,14 +195,18 @@ theorem ContDiff.hasDerivAt_iteratedDeriv {f : 𝕜 → F} {n : ℕ∞ω} {r : �
   rw [iteratedDeriv_succ]
   exact (hf.differentiable_iteratedDeriv r hr x).hasDerivAt
 
-/-- **The difference of two inhomogeneous solutions.** If `f'' = a f + c` and `g'' = a g + d` at
-`z`, with a common coefficient `a` and with `f`, `g` twice continuously differentiable at `z`, then
-`(f - g)'' = a (f - g) + (c - d)` at `z`. -/
-theorem ContDiffAt.iteratedDeriv_two_sub_eq_smul_add {f g : 𝕜 → F} {a z : 𝕜} {c d : F}
-    (hf : ContDiffAt 𝕜 2 f z) (hg : ContDiffAt 𝕜 2 g z) (hf' : iteratedDeriv 2 f z = a • f z + c)
-    (hg' : iteratedDeriv 2 g z = a • g z + d) :
+/-- **The difference of two inhomogeneous solutions.** If `f'` has derivative `a f(z) + c` and `g'`
+has derivative `a g(z) + d` at `z`, with a common coefficient `a`, and `f`, `g` are differentiable
+near `z`, then `(f - g)'' = a (f - g) + (c - d)` at `z`. -/
+theorem HasDerivAt.iteratedDeriv_two_sub_eq_smul_add {f g : 𝕜 → F} {a z : 𝕜} {c d : F}
+    (hf' : HasDerivAt (_root_.deriv f) (a • f z + c) z)
+    (hg' : HasDerivAt (_root_.deriv g) (a • g z + d) z)
+    (hf : ∀ᶠ y in 𝓝 z, DifferentiableAt 𝕜 f y) (hg : ∀ᶠ y in 𝓝 z, DifferentiableAt 𝕜 g y) :
     iteratedDeriv 2 (f - g) z = a • (f - g) z + (c - d) := by
-  rw [iteratedDeriv_sub hf hg, hf', hg', Pi.sub_apply, smul_sub]
+  have h : _root_.deriv (f - g) =ᶠ[𝓝 z] _root_.deriv f - _root_.deriv g :=
+    (hf.and hg).mono fun y hy => by simpa only [Pi.sub_apply] using deriv_sub hy.1 hy.2
+  rw [iteratedDeriv_succ, iteratedDeriv_one, h.deriv_eq, (hf'.sub hg').deriv, Pi.sub_apply,
+    smul_sub]
   abel
 
 end ContDiff
