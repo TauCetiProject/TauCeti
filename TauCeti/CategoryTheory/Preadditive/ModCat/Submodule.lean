@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Order
-public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject.Modular
@@ -504,48 +503,17 @@ theorem eq_zero_of_sigma_π_app_eq_zero {ι : Type*} [DecidableEq ι]
     have h : (fun j ↦ ((Sigma.π B i).hom.app X).hom.comp ((Sigma.ι B j).hom.app X).hom) =
         Pi.single i (AddMonoidHom.id _) := by
       funext j
-      have hcomp := congrArg (fun q : B j ⟶ B i ↦ (q.hom.app X).hom) (Sigma.ι_π B j i)
+      rw [← AddCommGrpCat.hom_comp, ← NatTrans.comp_app,
+        ← ObjectProperty.FullSubcategory.comp_hom]
       by_cases hij : j = i
       · subst j
-        simpa only [dite_eq_left rfl, eqToHom_refl, ObjectProperty.FullSubcategory.comp_hom,
-          NatTrans.comp_app, AddCommGrpCat.hom_comp, ObjectProperty.FullSubcategory.id_hom,
-          NatTrans.id_app, AddCommGrpCat.hom_id, Pi.single_eq_same] using hcomp
-      · simpa [hij, AddCommGrpCat.hom_comp] using hcomp
+        simp [Pi.single_eq_same]
+      · simp [Sigma.ι_π_of_ne _ hij, Pi.single_eq_of_ne hij]
     rw [h, DFinsupp.sumAddHom_piSingle, AddMonoidHom.id_comp]
   have hy (i : ι) : y i = 0 := by
     have hproj : (Sigma.π B i).hom.app X (s y) = y i := DFunLike.congr_fun (he i) y
     exact hproj.symm.trans (hz i)
   rw [show y = 0 from DFinsupp.ext hy, map_zero]
-
-/-- Coproducts of module monomorphisms are monomorphisms whenever the two coproducts exist. -/
-instance monomorphisms_isStableUnderCoproductsOfShape (ι : Type*) :
-    (MorphismProperty.monomorphisms (ModCat.{w} C)).IsStableUnderCoproductsOfShape ι :=
-  MorphismProperty.IsStableUnderCoproductsOfShape.mk _ ι fun A B _ _ a ha ↦ by
-    classical
-    have (i : ι) : Mono (a i) := ha i
-    let p := Limits.Sigma.map a
-    have hp (i : ι) : p ≫ Sigma.π B i = Sigma.π A i ≫ a i := by
-      apply Sigma.hom_ext
-      intro j
-      simp only [p, Sigma.ι_map_assoc]
-      by_cases h : j = i
-      · subst j
-        simp
-      · simp [Sigma.ι_π_of_ne _ h, Sigma.ι_π_of_ne_assoc _ h]
-    let K := (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
-    apply K.mono_of_mono_map
-    refine (NatTrans.mono_iff_mono_app p.hom).2 fun X ↦ ?_
-    apply ConcreteCategory.mono_of_injective
-    apply (injective_iff_map_eq_zero (p.hom.app X).hom).2
-    intro z hz
-    refine eq_zero_of_sigma_π_app_eq_zero A X z fun i ↦ ?_
-    have h := congrArg (fun q : ∐ A ⟶ B i ↦ q.hom.app X z) (hp i)
-    have hzero : (a i).hom.app X ((Sigma.π A i).hom.app X z) = 0 := by
-      simpa only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-        ConcreteCategory.comp_apply, hz, map_zero] using h.symm
-    have hai := (NatTrans.mono_iff_mono_app (a i).hom).1 (K.map_mono (a i)) X
-    exact (injective_iff_map_eq_zero ((a i).hom.app X).hom).1
-      ((AddCommGrpCat.mono_iff_injective _).1 hai) _ hzero
 
 namespace Submodule
 

@@ -56,6 +56,36 @@ theorem range_sigmaMap_smul_ι :
   rw [Submodule.range_sigma]
   simpa only [Sigma.ι_map] using I.iSup_range_smul_ι_comp_sigma_ι F
 
+private theorem mono_sigmaMap_smul_ι :
+    Mono (Limits.Sigma.map fun i ↦ (I.smul (F i)).ι) := by
+  classical
+  let A := fun i ↦ (I.smul (F i)).toModCat
+  let a := fun i ↦ (I.smul (F i)).ι
+  let p := Limits.Sigma.map a
+  have hp (i : ι) : p ≫ Sigma.π F i = Sigma.π A i ≫ a i := by
+    apply Sigma.hom_ext
+    intro j
+    change Sigma.ι A j ≫ p ≫ Sigma.π F i = Sigma.ι A j ≫ Sigma.π A i ≫ a i
+    simp only [p, Sigma.ι_map_assoc]
+    by_cases h : j = i
+    · subst j
+      simp
+    · simp [Sigma.ι_π_of_ne _ h, Sigma.ι_π_of_ne_assoc _ h]
+  apply Preadditive.mono_of_cancel_zero p
+  intro G g hg
+  have hπ (i : ι) : g ≫ Sigma.π A i = 0 := by
+    rw [← cancel_mono (a i), Category.assoc, ← hp, ← Category.assoc, hg, zero_comp, zero_comp]
+  apply ObjectProperty.hom_ext
+  ext X x
+  have hzero : g.hom.app X x = 0 := by
+    refine eq_zero_of_sigma_π_app_eq_zero A X _ fun i ↦ ?_
+    simpa only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      ConcreteCategory.comp_apply, ObjectProperty.zero_hom, NatTrans.app_zero,
+      AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply] using
+      congrArg (fun q : G ⟶ A i ↦ q.hom.app X x) (hπ i)
+  simpa only [ObjectProperty.zero_hom, NatTrans.app_zero, AddCommGrpCat.hom_zero,
+    AddMonoidHom.zero_apply] using hzero
+
 private noncomputable def sigmaSmulMap : (∐ fun i ↦ (I.smul (F i)).toModCat) ⟶
     (I.smul (∐ F)).toModCat :=
   (I.smul (∐ F)).lift (Limits.Sigma.map (fun i ↦ (I.smul (F i)).ι))
@@ -69,6 +99,7 @@ private theorem sigmaSmulMap_comp_ι :
 coproduct of the actions on the summands with the action on the coproduct. -/
 noncomputable def sigmaSmulIso :
     (∐ fun i ↦ (I.smul (F i)).toModCat) ≅ (I.smul (∐ F)).toModCat := by
+  have : Mono (Limits.Sigma.map fun i ↦ (I.smul (F i)).ι) := I.mono_sigmaMap_smul_ι F
   have : Mono (I.sigmaSmulMap F) := mono_of_mono_fac (I.sigmaSmulMap_comp_ι F)
   have : Epi (I.sigmaSmulMap F) := ((I.smul (∐ F)).range_comp_ι_eq_iff _).1 (by
     rw [I.sigmaSmulMap_comp_ι F, I.range_sigmaMap_smul_ι F])

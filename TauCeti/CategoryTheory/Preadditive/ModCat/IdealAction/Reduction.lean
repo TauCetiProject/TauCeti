@@ -20,9 +20,6 @@ submodule `I · F`. For the Jacobson radical, this is the reduction used in Sims
 *On pure global dimension of locally finitely presented Grothendieck categories*,
 Fund. Math. 96 (1977), §1, p. 93 and proof of Theorem 5.4, (7) ⇒ (8), applied to the opposite
 category.
-
-Mathlib's `Quotient.full_whiskeringLeft_functor` and `Quotient.faithful_whiskeringLeft_functor`
-give full faithfulness for the opposite ideal's quotient.
 -/
 
 public section
@@ -41,6 +38,8 @@ noncomputable abbrev restrictModCat : ModCat.{w} I.Quotient ⥤ ModCat.{w} C :=
 
 /-- Restriction along the quotient functor gives a bijection on module homomorphisms. -/
 noncomputable def fullyFaithfulRestrictModCat : I.restrictModCat.{w}.FullyFaithful := by
+  -- Mathlib's `Quotient.full_whiskeringLeft_functor` and `Quotient.faithful_whiskeringLeft_functor`
+  -- give full faithfulness for the opposite ideal's quotient.
   let E := AddCommGrpCat.{w}
   have h : ((Functor.whiskeringLeft Cᵒᵖ I.Quotientᵒᵖ E).obj
       I.quotientFunctor.op).FullyFaithful := by
@@ -147,9 +146,9 @@ noncomputable def reduction : ModCat.{w} C ⥤ ModCat.{w} I.Quotient :=
   Adjunction.leftAdjointOfEquiv I.reductionHomEquiv
     (fun F _ _ g f ↦ I.reductionHomEquiv_naturality F g f)
 
-/-- Reduction modulo a two-sided ideal is left adjoint to restriction. Mathlib's
-`Adjunction.leftAdjointOfEquiv` and `Adjunction.adjunctionOfEquivLeft` assemble the functor and
-adjunction from the cokernel hom equivalence. -/
+-- Mathlib's `Adjunction.leftAdjointOfEquiv` and `Adjunction.adjunctionOfEquivLeft`
+-- assemble reduction and its adjunction from the cokernel hom equivalence.
+/-- Reduction modulo a two-sided ideal is left adjoint to restriction. -/
 noncomputable def reductionRestrictAdjunction : I.reduction.{w} ⊣ I.restrictModCat.{w} :=
   Adjunction.adjunctionOfEquivLeft I.reductionHomEquiv
     (fun F _ _ g f ↦ I.reductionHomEquiv_naturality F g f)
@@ -168,7 +167,8 @@ noncomputable def restrictReductionIsoCokernel (F : ModCat.{w} C) :
 /-- The adjunction unit is the quotient projection after identifying the restricted reduction
 with the cokernel of the ideal action. -/
 @[reassoc (attr := simp)]
-theorem unit_app_comp_restrictReductionIsoCokernel_hom (F : ModCat.{w} C) :
+theorem reductionRestrictAdjunction_unit_app_comp_restrictReductionIsoCokernel_hom
+    (F : ModCat.{w} C) :
     I.reductionRestrictAdjunction.unit.app F ≫ (I.restrictReductionIsoCokernel F).hom =
       cokernel.π (I.toLeftMorphismIdeal.smul F).ι := by
   rw [reductionRestrictAdjunction, Adjunction.adjunctionOfEquivLeft_unit_app]
@@ -183,7 +183,7 @@ theorem kernelSubobject_reductionRestrictAdjunction_unit_app (F : ModCat.{w} C) 
     kernelSubobject (I.reductionRestrictAdjunction.unit.app F) =
       Subobject.mk (I.toLeftMorphismIdeal.smul F).ι := by
   rw [← kernelSubobject_comp_mono _ (I.restrictReductionIsoCokernel F).hom]
-  simp only [I.unit_app_comp_restrictReductionIsoCokernel_hom,
+  simp only [I.reductionRestrictAdjunction_unit_app_comp_restrictReductionIsoCokernel_hom,
     kernelSubobject_cokernel_π_of_isNormalMonoCategory]
 
 /-- The reduction unit is an epimorphism. -/

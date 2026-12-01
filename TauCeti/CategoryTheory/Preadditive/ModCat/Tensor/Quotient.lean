@@ -89,9 +89,9 @@ private noncomputable def quotientPairing (Y : C) :
         -- View the pairing as a composite of a pure tensor, evaluation, and the quotient map.
         change QuotientAddGroup.mk' _ ((yonedaTensorObjIso X F).hom (tmul Y f y)) = 0
         exact (congrArg (QuotientAddGroup.mk' _) (yonedaTensorObjIso_hom_tmul F f y)).trans
-          ((QuotientAddGroup.eq_zero_iff _).2
-            (F.obj.map_mem_actionSubgroup (S := fun Z ↦ {g | g ∈ S.carrier (op Z)})
-              ((hker Y f).mp (LinearMap.mem_ker.mp hf)) y))⟩
+          ((QuotientAddGroup.eq_zero_iff _).2 (by
+            rw [yonedaTensorSubgroup_def]
+            exact F.obj.map_mem_actionSubgroup ((hker Y f).mp (LinearMap.mem_ker.mp hf)) y))⟩
 
 private theorem quotientPairing_apply (Y : C) (f : op Y ⟶ op X) (y : F.obj.obj (op Y)) :
     quotientPairing S π hπ hker F Y (π.hom.app (op (op Y)) f) y =
@@ -140,8 +140,8 @@ private noncomputable def quotientTensorInv : (yonedaTensorQuotient S).obj F ⟶
     QuotientAddGroup.lift (yonedaTensorSubgroup S F)
       ((tmulLinear X (π.hom.app (op (op X)) (𝟙 (op X)))) :
         F.obj.obj (op X) →ₗ[ℤ] tensorObj G F).toAddMonoidHom <| by
-        refine (F.obj.actionSubgroup_le_iff (fun Y ↦ {f | f ∈ S.carrier (op Y)})).2
-          fun Y f hf y ↦ ?_
+        rw [yonedaTensorSubgroup_def]
+        refine (F.obj.actionSubgroup_le_iff _).2 fun Y f hf y ↦ ?_
         apply AddMonoidHom.mem_ker.mpr
         exact (tmul_quotient_id (F := F) π Y.unop f y).trans
           ((congrArg (fun g ↦ tmul Y.unop g y) ((hker Y.unop f).mpr hf)).trans
@@ -185,15 +185,12 @@ private noncomputable def quotientTensorNatIso :
       (ConcreteCategory.congr_hom (α.hom.naturality f) y).symm
     have hquotient := congrArg ((yonedaTensorQuotient S).map α)
       (quotientTensorHom_tmul S π hπ hker F Y f y).symm
-    have hclass := QuotientAddGroup.map_mk' (yonedaTensorSubgroup S F)
-      (yonedaTensorSubgroup S F') (α.hom.app (op X)).hom
-      (by
-        simp only [yonedaTensorSubgroup_def]
-        exact F.obj.actionSubgroup_le_comap (fun Y ↦ {f | f ∈ S.carrier (op Y)}) α.hom)
-      (F.obj.map f y)
+    -- The quotient functor maps a class by applying the component to its representative.
+    change QuotientAddGroup.mk' (yonedaTensorSubgroup S F')
+      (α.hom.app (op X) (F.obj.map f y)) = _ at hquotient
     exact (congrArg (quotientTensorHom S π hπ hker F') hmap).trans <|
       (quotientTensorHom_tmul S π hπ hker F' Y f _).trans <|
-        hnaturality.trans (hclass.symm.trans hquotient))
+        hnaturality.trans hquotient)
 
 end Comparison
 

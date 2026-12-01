@@ -46,6 +46,7 @@ theorem carrier_smul_singleObjOrderIso (I : Ideal A) (M : ModuleCat.{w} A)
     (eqToIso (moduleCatEquivModCat_functor_obj_obj_obj A M Y)).addCommGroupIsoToAddEquiv
   have hmap {Y : (SingleObj Aᵐᵒᵖ)ᵒᵖ} (f : Y ⟶ X) (y : F.obj.obj Y) :
       e X (F.obj.map f y) = MulOpposite.unop (α := A) f.unop • e Y y := by
+    -- The evaluation identifications `e X` and `e Y` are definitionally the identity.
     exact ConcreteCategory.congr_hom (moduleCatEquivModCat_functor_obj_obj_map A M f) y
   suffices h : ((J.smul F).carrier X).map (e X).toAddMonoidHom =
       (I • (⊤ : Submodule A M)).toAddSubgroup by
