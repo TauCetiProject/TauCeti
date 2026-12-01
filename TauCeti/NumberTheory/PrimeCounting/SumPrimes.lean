@@ -57,9 +57,9 @@ theorem tendsto_sum_primesLE_mul_log_div_sq :
     rw [Chebyshev.theta_eq_sum_primesLE, Nat.primesLE_eq_filter_Icc_one, sum_filter,
       inv_mul_eq_div]
   have h := tendsto_rpow_inv_mul_sum_Icc_rpow_mul (τ := 1) (by norm_num) hθ
-  norm_num at h
+  rw [one_add_one_eq_two] at h
   refine h.congr fun x ↦ ?_
-  rw [inv_mul_eq_div, Nat.primesLE_eq_filter_Icc_one, sum_filter]
+  rw [Real.rpow_two, inv_mul_eq_div, Nat.primesLE_eq_filter_Icc_one, sum_filter]
   simp [c, mul_ite]
 
 /-- Splitting the primes at `y > 1`: those `p ≤ y` contribute at most `(y + 1) y`, and every

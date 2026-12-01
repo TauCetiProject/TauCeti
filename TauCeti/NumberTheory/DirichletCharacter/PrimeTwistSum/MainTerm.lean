@@ -66,14 +66,15 @@ theorem tendsto_sum_primeTwistModuli_div {f : ℕ} (hf : f ≠ 0) :
     simpa [div_eq_mul_inv] using (tendsto_const_nhds.add ((tendsto_inv_atTop_zero.comp
       (Real.tendsto_log_atTop.comp hcast)).const_mul (Real.log 2))).inv₀
         (by norm_num : (1 : ℝ) + Real.log 2 * 0 ≠ 0)
-  have hlim := ((hS 2 two_pos).const_mul 4 |>.mul hlog).sub (by simpa using hS 1 one_pos)
-  norm_num at hlim
+  have hlim := ((hS 2 two_pos).const_mul 4 |>.mul hlog).sub
+    (by simpa only [one_mul] using hS 1 one_pos)
+  rw [show (4 : ℝ) * (1 / 2) * 1 - 1 / 2 = 3 / 2 by norm_num] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop f, eventually_ge_atTop 2] with Q hfQ hQ
   have hQ1 : 1 < (Q : ℝ) := by exact_mod_cast hQ
   have hlogQ : 0 < Real.log Q := Real.log_pos hQ1
   rw [primeTwistModuli_eq_sdiff hf hfQ, sum_sdiff_eq_sub (Nat.primesLE_mono (by omega)),
-    Real.log_mul two_ne_zero (by positivity)]
+    Nat.cast_mul, Nat.cast_ofNat, Real.log_mul two_ne_zero (by positivity)]
   simp only [S]
   field_simp
   ring
@@ -134,7 +135,7 @@ theorem tendsto_evenPrimeTwistSum_one_div {f : ℕ} (hf : f ≠ 0)
     gcongr
     exact abs_evenPrimeTwistSum_one_sub_le fun q hq ↦ hR q (mem_primeTwistModuli.mp hq).2.1
   have h := ((tendsto_sum_primeTwistModuli_div hf).div_const 2).add hdiff
-  norm_num at h
+  rw [show (3 / 2 : ℝ) / 2 + 0 = 3 / 4 by norm_num] at h
   exact h.congr fun Q ↦ by ring
 
 end TauCeti.DirichletCharacter
