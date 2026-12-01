@@ -98,33 +98,33 @@ private theorem sq_singularValues_comp_add_le (A B : E →ₗ[𝕜] F) (U : E �
   set M := A ∘ₗ (U : E →ₗ[𝕜] E) + B
   set P := A ∘ₗ adjoint A + B ∘ₗ adjoint B
   have hP : P.IsPositive := A.isPositive_self_comp_adjoint.add B.isPositive_self_comp_adjoint
+  have h2P : (P + P).IsPositive := hP.add hP
   have hσ := P.singularValues_nonneg j
   rcases lt_or_ge j (finrank 𝕜 F) with hj | hj
   swap
   · rw [M.singularValues_of_finrank_le_right hj]
     linarith
   set k : Fin (finrank 𝕜 F) := ⟨j, hj⟩
-  have hPk : hP.isSymmetric.eigenvalues rfl k = P.singularValues j :=
-    hP.eigenvalues_eq_singularValues rfl k
-  rw [M.sq_singularValues_eq_eigenvalues_self_comp_adjoint rfl hj, ← hPk]
-  -- Courant–Fischer: compare the two quadratic forms on one unit vector
-  obtain ⟨V, hV, hMV⟩ :=
-    M.isSymmetric_self_comp_adjoint.exists_submodule_forall_unit_eigenvalue_le_re_inner rfl k
-  obtain ⟨x, hxV, hx, hPx⟩ := hP.isSymmetric.exists_unit_vector_re_inner_le_eigenvalue rfl k V hV
-  have hMM : RCLike.re ⟪(M ∘ₗ adjoint M) x, x⟫_𝕜 = ‖adjoint M x‖ ^ 2 := by
-    rw [comp_apply, ← adjoint_inner_right, inner_self_eq_norm_sq]
-  have hPP : RCLike.re ⟪P x, x⟫_𝕜 = ‖adjoint A x‖ ^ 2 + ‖adjoint B x‖ ^ 2 := by
-    simp only [P, LinearMap.add_apply, comp_apply]
-    rw [inner_add_left, map_add, ← adjoint_inner_right A, ← adjoint_inner_right B,
-      inner_self_eq_norm_sq, inner_self_eq_norm_sq]
-  have hMx : adjoint M x = U.symm (adjoint A x) + adjoint B x := by
-    simp [M, adjoint_comp, U.adjoint_coe_eq_symm]
-  have hle : ‖adjoint M x‖ ^ 2 ≤ 2 * (‖adjoint A x‖ ^ 2 + ‖adjoint B x‖ ^ 2) := by
-    rw [hMx, ← U.symm.norm_map (adjoint A x)]
+  -- the quadratic form of `M M†` is dominated by that of `2 P = P + P`
+  have hle (x : F) :
+      RCLike.re ⟪(M ∘ₗ adjoint M) x, x⟫_𝕜 ≤ RCLike.re ⟪(P + P) x, x⟫_𝕜 := by
+    have hMM : RCLike.re ⟪(M ∘ₗ adjoint M) x, x⟫_𝕜 = ‖adjoint M x‖ ^ 2 := by
+      rw [comp_apply, ← adjoint_inner_right, inner_self_eq_norm_sq]
+    have hPP : RCLike.re ⟪P x, x⟫_𝕜 = ‖adjoint A x‖ ^ 2 + ‖adjoint B x‖ ^ 2 := by
+      simp only [P, LinearMap.add_apply, comp_apply]
+      rw [inner_add_left, map_add, ← adjoint_inner_right A, ← adjoint_inner_right B,
+        inner_self_eq_norm_sq, inner_self_eq_norm_sq]
+    have hMx : adjoint M x = U.symm (adjoint A x) + adjoint B x := by
+      simp [M, adjoint_comp, U.adjoint_coe_eq_symm]
+    rw [hMM, LinearMap.add_apply, inner_add_left, RCLike.re.map_add, hPP, hMx,
+      ← U.symm.norm_map (adjoint A x)]
     nlinarith [norm_add_sq (𝕜 := 𝕜) (U.symm (adjoint A x)) (adjoint B x),
       norm_sub_sq (𝕜 := 𝕜) (U.symm (adjoint A x)) (adjoint B x),
       sq_nonneg ‖U.symm (adjoint A x) - adjoint B x‖]
-  linarith [hMV x hxV hx]
+  have h := M.isSymmetric_self_comp_adjoint.eigenvalue_mono h2P.isSymmetric rfl hle k
+  rwa [← M.sq_singularValues_eq_eigenvalues_self_comp_adjoint rfl hj,
+    h2P.eigenvalues_eq_singularValues rfl k, ← two_smul 𝕜 P, singularValues_smul,
+    Finsupp.smul_apply, smul_eq_mul, RCLike.norm_two] at h
 
 /-- **The arithmetic–geometric mean inequality for singular values** (Bhatia–Kittaneh): for
 linear maps `A B : E →ₗ[𝕜] F`, `2 σⱼ(A† B) ≤ σⱼ(A A† + B B†)` for every `j`. -/
