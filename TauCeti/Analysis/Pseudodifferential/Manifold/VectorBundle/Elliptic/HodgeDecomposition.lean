@@ -85,6 +85,8 @@ set.
 * `TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology`,
   `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range`: harmonic sections
   represent the smooth cohomology, which is finite dimensional.
+* `TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology_symm_mk_eq_iff`: the harmonic
+  representative of the class of `k` is the harmonic `h` with `k - h ∈ range P`.
 
 ## References
 
@@ -381,6 +383,28 @@ theorem IsSectionClassicalElliptic.harmonicSectionsEquivCohomology_apply (hQP : 
     hΔ.harmonicSectionsEquivCohomology hμ hF hP hP' hQ hQ' hPP' hQQ' hm hQP h =
       Submodule.Quotient.mk ⟨h, h.property.2⟩ :=
   (rfl)
+
+/-- **The harmonic representative of a cohomology class.** The inverse of
+`TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology` sends the class of `k ∈ ker Q`
+to the harmonic section `h` exactly when `k - h` lies in the range of `P`. -/
+theorem IsSectionClassicalElliptic.harmonicSectionsEquivCohomology_symm_mk_eq_iff
+    (hQP : Q ∘ₗ P = 0) (k : ↥(LinearMap.ker Q)) (h : ↥(LinearMap.ker P' ⊓ LinearMap.ker Q)) :
+    (hΔ.harmonicSectionsEquivCohomology hμ hF hP hP' hQ hQ' hPP' hQQ' hm hQP).symm
+        (Submodule.Quotient.mk k) = h ↔
+      (k : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) - h ∈ LinearMap.range P := by
+  rw [LinearEquiv.symm_apply_eq, harmonicSectionsEquivCohomology_apply, Submodule.Quotient.eq,
+    Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub]
+
+/-- The harmonic representative
+`(TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology …).symm` of the class of
+`k ∈ ker Q` differs from `k` by an element of the range of `P`. -/
+theorem IsSectionClassicalElliptic.sub_harmonicSectionsEquivCohomology_symm_mk_mem_range
+    (hQP : Q ∘ₗ P = 0) (k : ↥(LinearMap.ker Q)) :
+    (k : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) -
+        ↑((hΔ.harmonicSectionsEquivCohomology hμ hF hP hP' hQ hQ' hPP' hQQ' hm hQP).symm
+          (Submodule.Quotient.mk k)) ∈ LinearMap.range P :=
+  (hΔ.harmonicSectionsEquivCohomology_symm_mk_eq_iff hμ hF hP hP' hQ hQ' hPP' hQQ' hm hQP k
+    _).1 rfl
 
 /-- **The cohomology of an elliptic complex is finite dimensional.** Under the hypotheses of
 `TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`, if `Q ∘ P = 0` the
