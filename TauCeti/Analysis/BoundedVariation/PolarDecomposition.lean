@@ -54,6 +54,9 @@ most one. Testing the definition of `|Du|(U)` as a supremum against this represe
 * `TauCeti.integral_lineDeriv_mul_eq_neg_integral_mul_inner_polarDensity`: its directional form
   `∫ ∂_v φ · u dμ = -∫ φ ⟪v, σ_u⟫ d|Du|` for scalar test functions.
 * `TauCeti.ae_norm_polarDensity_eq_one`: `‖σ_u‖ = 1` at `|Du|`-almost every point.
+* `TauCeti.withDensity_enorm_polarDensity`: hence `|Du|` with density `‖σ_u‖ₑ` is `|Du|`.
+* `TauCeti.ae_norm_polarDensity_le_one`: `‖σ_u‖ ≤ 1` at `|Du|`-almost every point, without
+  hypotheses on `u`.
 * `TauCeti.locallyIntegrable_polarDensity`: `σ_u` is locally integrable with respect to `|Du|`.
 * `TauCeti.ae_eq_polarDensity`: a locally integrable vector field representing `Du` against `|Du|`
   is `σ_u` almost everywhere.
@@ -250,6 +253,27 @@ every point. -/
 theorem ae_norm_polarDensity_eq_one :
     ∀ᵐ x ∂variationMeasure μ Ω u, ‖polarDensity μ Ω u x‖ = 1 :=
   (polarDensity_spec hu hfin).1
+
+/-- Against `|Du|`, the density `‖σ_u‖ₑ` of a function of locally finite variation gives back
+`|Du|`. -/
+theorem withDensity_enorm_polarDensity :
+    (variationMeasure μ Ω u).withDensity (fun x => ‖polarDensity μ Ω u x‖ₑ) =
+      variationMeasure μ Ω u := by
+  conv_rhs => rw [← withDensity_one (μ := variationMeasure μ Ω u)]
+  refine withDensity_congr_ae ?_
+  filter_upwards [ae_norm_polarDensity_eq_one hu hfin] with x hx
+  rw [← ofReal_norm, hx, ENNReal.ofReal_one, Pi.one_apply]
+
+omit hu hfin in
+/-- The polar density has norm at most one at `|Du|`-almost every point. (If `u` is not locally
+integrable with locally finite variation, `|Du| = 0`.) -/
+theorem ae_norm_polarDensity_le_one :
+    ∀ᵐ x ∂variationMeasure μ Ω u, ‖polarDensity μ Ω u x‖ ≤ 1 := by
+  by_cases h : LocallyIntegrableOn u Ω μ ∧ ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞
+  · exact (ae_norm_polarDensity_eq_one h.1 h.2).mono fun _ hx => hx.le
+  · rw [variationMeasure_eq_zero_of_not h]
+    simp
 
 omit hu hfin in
 /-- The polar density is locally integrable with respect to `|Du|`. (If `u` is not locally

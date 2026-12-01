@@ -65,7 +65,7 @@ not a finite vector measure, and `TauCeti.derivativeMeasure μ Ω u` is `0` by c
   `TauCeti.eq_derivativeMeasure`: a vector measure representing the derivative forces finite
   variation, and is `Du`.
 * `TauCeti.derivativeMeasure_congr_ae` and `TauCeti.derivativeMeasure_const_sub`: `Du` only
-  depends on `u` almost everywhere on `Ω`, and `D(c - u) = -Du`.
+  depends on `u` almost everywhere on `Ω`, and, against an additive Haar measure, `D(c - u) = -Du`.
 
 ## References
 
@@ -116,6 +116,12 @@ theorem derivativeMeasure_const_sub [μ.IsAddHaarMeasure] (c : ℝ) :
     ← withDensityᵥ_neg]
   exact WithDensityᵥEq.congr_ae (polarDensity_const_sub c)
 
+omit [BorelSpace E] in
+/-- A function of finite total variation on `Ω` has locally finite variation on `Ω`. -/
+theorem forall_isCompact_exists_totalVariationOn_ne_top (hfin : totalVariationOn μ Ω u ≠ ∞) :
+    ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞ :=
+  fun _ _ hK => ⟨Ω, hK, hfin⟩
+
 section Finite
 
 variable (hu : LocallyIntegrableOn u Ω μ) (hfin : totalVariationOn μ Ω u ≠ ∞)
@@ -124,19 +130,17 @@ include hfin
 /-- A function of finite total variation on `Ω` has a finite variation measure. -/
 theorem isFiniteMeasure_variationMeasure : IsFiniteMeasure (variationMeasure μ Ω u) := by
   by_cases hu : LocallyIntegrableOn u Ω μ
-  · exact ⟨by rw [variationMeasure_univ hu fun _ _ hK => ⟨Ω, hK, hfin⟩]; exact hfin.lt_top⟩
+  · exact ⟨by
+      rw [variationMeasure_univ hu (forall_isCompact_exists_totalVariationOn_ne_top hfin)]
+      exact hfin.lt_top⟩
   · rw [variationMeasure_eq_zero_of_not fun h => hu h.1]
     infer_instance
 
 /-- The polar density of a function of finite total variation on `Ω` is integrable with respect
 to `|Du|`. -/
-theorem integrable_polarDensity : Integrable (polarDensity μ Ω u) (variationMeasure μ Ω u) := by
-  by_cases hu : LocallyIntegrableOn u Ω μ
-  · have := isFiniteMeasure_variationMeasure hfin
-    exact Integrable.of_bound measurable_polarDensity.aestronglyMeasurable 1
-      ((ae_norm_polarDensity_eq_one hu fun _ _ hK => ⟨Ω, hK, hfin⟩).mono fun _ hx => hx.le)
-  · rw [variationMeasure_eq_zero_of_not fun h => hu h.1]
-    exact integrable_zero_measure
+theorem integrable_polarDensity : Integrable (polarDensity μ Ω u) (variationMeasure μ Ω u) :=
+  have := isFiniteMeasure_variationMeasure hfin
+  .of_bound measurable_polarDensity.aestronglyMeasurable 1 ae_norm_polarDensity_le_one
 
 /-- The value of the derivative measure on a measurable set `B ⊆ Ω` is `∫_B σ_u d|Du|`. -/
 theorem derivativeMeasure_apply {s : Set Ω} (hs : MeasurableSet s) :
@@ -149,11 +153,7 @@ theorem variation_derivativeMeasure :
     (derivativeMeasure μ Ω u).variation = variationMeasure μ Ω u := by
   rw [derivativeMeasure_def, Measure.variation_withDensityᵥ (integrable_polarDensity hfin)]
   by_cases hu : LocallyIntegrableOn u Ω μ
-  · -- `‖σ_u‖ = 1` at `|Du|`-almost every point.
-    conv_rhs => rw [← withDensity_one (μ := variationMeasure μ Ω u)]
-    refine withDensity_congr_ae ?_
-    filter_upwards [ae_norm_polarDensity_eq_one hu fun _ _ hK => ⟨Ω, hK, hfin⟩] with x hx
-    rw [← ofReal_norm, hx, ENNReal.ofReal_one, Pi.one_apply]
+  · exact withDensity_enorm_polarDensity hu (forall_isCompact_exists_totalVariationOn_ne_top hfin)
   · rw [variationMeasure_eq_zero_of_not fun h => hu h.1, withDensity_zero_left]
 
 /-- **Integration against `Du`.** For `u` of finite total variation on `Ω`, a function `f` on `Ω`
@@ -174,12 +174,9 @@ total variation, `∫ u div φ dμ = -∫ ⟪φ, dDu⟫` for every test vector f
 theorem integral_divergenceCLM_mul_eq_neg_integral_derivativeMeasure (φ : 𝓓(Ω, E)) :
     ∫ x, divergenceCLM φ x * u x ∂μ = -∫ᵛ x, φ x ∂[innerSL ℝ; derivativeMeasure μ Ω u] := by
   have := isFiniteMeasure_variationMeasure hfin
-  have hφ : Integrable (fun x : Ω => φ x) (variationMeasure μ Ω u) :=
-    φ.toCompactlySupportedContinuousMap.integrable.congr
-      (ae_of_all _ (toCompactlySupportedContinuousMap_apply φ))
-  rw [integral_derivativeMeasure hfin _ hφ,
+  rw [integral_derivativeMeasure hfin _ φ.integrable_subtype,
     integral_divergenceCLM_mul_eq_neg_integral_inner_polarDensity hu
-      fun _ _ hK => ⟨Ω, hK, hfin⟩]
+      (forall_isCompact_exists_totalVariationOn_ne_top hfin)]
   exact congrArg Neg.neg
     (integral_congr_ae (ae_of_all _ fun x => (innerSL_apply_apply ℝ _ _).symm))
 
@@ -191,20 +188,19 @@ theorem integral_lineDeriv_mul_eq_neg_integral_mapRangeL_derivativeMeasure (ψ :
     ∫ x, lineDeriv ℝ (ψ : E → ℝ) x w * u x ∂μ =
       -∫ᵛ x, ψ x ∂[mul ℝ ℝ; VectorMeasure.mapRangeL (innerSL ℝ w) (derivativeMeasure μ Ω u)] := by
   have := isFiniteMeasure_variationMeasure hfin
-  have hψ : Integrable (fun x : Ω => ψ x) (variationMeasure μ Ω u) :=
-    ψ.toCompactlySupportedContinuousMap.integrable.congr
-      (ae_of_all _ (toCompactlySupportedContinuousMap_apply ψ))
+  have hψ : Integrable (fun x : Ω => ψ x) (variationMeasure μ Ω u) := ψ.integrable_subtype
   have hψ' : (derivativeMeasure μ Ω u).Integrable fun x : Ω => ψ x := by
     rwa [VectorMeasure.Integrable, variation_derivativeMeasure hfin]
   have hψσ : Integrable (fun x : Ω => ψ x • polarDensity μ Ω u x) (variationMeasure μ Ω u) :=
-    hψ.smul_of_top_left (memLp_top_of_bound measurable_polarDensity.aestronglyMeasurable 1
-      ((ae_norm_polarDensity_eq_one hu fun _ _ hK => ⟨Ω, hK, hfin⟩).mono fun _ hx => hx.le))
+    hψ.smul_of_top_left <|
+      memLp_top_of_bound measurable_polarDensity.aestronglyMeasurable 1 ae_norm_polarDensity_le_one
   -- The integral against the component `⟪w, Du⟫` is the component of the `E`-valued integral.
   rw [← VectorMeasure.map_integral_comp_eq_integral_mapRangeL _ hψ' (.id ℝ ℝ) (innerSL ℝ w)
       (innerSL ℝ w) (B := lsmul ℝ ℝ) fun a y => by simp]
   simp only [ContinuousLinearMap.coe_id', id_eq]
   rw [integral_derivativeMeasure hfin _ hψ,
-    integral_lineDeriv_mul_eq_neg_integral_mul_inner_polarDensity hu fun _ _ hK => ⟨Ω, hK, hfin⟩,
+    integral_lineDeriv_mul_eq_neg_integral_mul_inner_polarDensity hu
+      (forall_isCompact_exists_totalVariationOn_ne_top hfin),
     innerSL_apply_apply]
   simp only [lsmul_apply]
   rw [← integral_inner hψσ]
@@ -274,10 +270,8 @@ theorem derivativeMeasure_eq_zero_of_totalVariationOn_eq_top (h : totalVariation
     refine withDensityᵥ_of_not_integrable fun hσ => ?_
     have hmass : ∫⁻ x, ‖polarDensity μ Ω u x‖ₑ ∂variationMeasure μ Ω u =
         variationMeasure μ Ω u univ := by
-      rw [← setLIntegral_one, setLIntegral_univ]
-      refine lintegral_congr_ae ?_
-      filter_upwards [ae_norm_polarDensity_eq_one hloc.1 hloc.2] with x hx
-      rw [← ofReal_norm, hx, ENNReal.ofReal_one]
+      rw [← setLIntegral_univ, ← withDensity_apply _ .univ,
+        withDensity_enorm_polarDensity hloc.1 hloc.2]
     have := hσ.2
     rw [HasFiniteIntegral, hmass, variationMeasure_univ hloc.1 hloc.2, h] at this
     exact lt_irrefl _ this
