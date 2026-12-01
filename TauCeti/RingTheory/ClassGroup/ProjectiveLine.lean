@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
 import Mathlib.RingTheory.DedekindDomain.Factorization
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel.Index
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -175,8 +175,8 @@ theorem exists_map_toGL_smul_eq_of_spanFinset_eq {v w : Fin 2 → K} (hv : v ≠
       w 1 * a 0 - b 0 * v 1, w 1 * a 1 + b 0 * v 0], by
     rw [det_fin_two_of]
     linear_combination (b 0 * w 0 + b 1 * w 1) * ha + hb⟩
-  obtain ⟨g, hg⟩ := SpecialLinearGroup.exists_map_eq_of_injective (algebraMap A K)
-    (IsFractionRing.injective A K) M fun i j ↦ (mem_one_iff _).1 <| by
+  obtain ⟨g, hg⟩ := (SpecialLinearGroup.mem_range_map_iff (IsFractionRing.injective A K) M).2
+    fun i j ↦ (mem_one_iff _).1 <| by
       fin_cases i <;> fin_cases j
       exacts [hadd (hwI 0) (haI 0) (hvI 1) (hbI 1), hsub (hwI 0) (haI 1) (hvI 0) (hbI 1),
         hsub (hwI 1) (haI 0) (hvI 1) (hbI 0), hadd (hwI 1) (haI 1) (hvI 0) (hbI 0)]
