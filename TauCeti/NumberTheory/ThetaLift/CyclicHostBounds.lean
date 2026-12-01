@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.FrobeniusRiesz.ArithmeticBounds
+public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+public import TauCeti.NumberTheory.FrobeniusRiesz.DyadicConductor
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CyclotomicLevel
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
@@ -35,7 +36,7 @@ namespace TauCeti.FrobeniusRiesz
 and the polynomial layer bound give the logarithmic conductor and root discriminant bounds
 for the actual two-prime dyadic fixed field. The logarithm budget is the upper bound supplied
 by `eventually_auxiliary_prime_window_bounds` at search scales `Y ≤ x`. -/
-theorem eventually_log_conductor_rootDiscr_dyadicHost {ε : ℝ} (hε : 0 < ε) (f : ℕ) (A : ℝ) :
+theorem eventually_log_conductor_rootDiscr_dyadicHost_le {ε : ℝ} (hε : 0 < ε) (f : ℕ) (A : ℝ) :
     ∀ᶠ x : ℝ in atTop,
       ∀ {N n q d : ℕ} [NeZero N] {L : Type} [Field L] [NumberField L]
         [IsCyclotomicExtension {N} ℚ L] (M : IntermediateField ℚ L),

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.CharacterSubfield
+import TauCeti.FieldTheory.IntermediateField.NormalSubfield.Basic
 
 /-!
 # The finite conductor of a cyclotomic subfield
@@ -29,6 +30,15 @@ namespace TauCeti.ClassFieldTheory
 variable {N : ℕ} [NeZero N] {L : Type} [Field L] [NumberField L]
   [IsCyclotomicExtension {N} ℚ L] [IsAbelianGalois ℚ L]
 
+omit [NeZero N] [IsCyclotomicExtension {N} ℚ L] in
+/-- An intermediate field lies in an `m`-th cyclotomic subfield `F` exactly when its finite
+conductor divides `m`. -/
+theorem le_iff_absNorm_abelianConductor_finitePart_dvd (E F : IntermediateField ℚ L) (m : ℕ)
+    [NeZero m] [IsCyclotomicExtension {m} ℚ F] :
+    E ≤ F ↔ Ideal.absNorm (abelianConductor ℚ E).finitePart ∣ m := by
+  rw [← nonempty_algHom_iff_absNorm_abelianConductor_finitePart_dvd E m F]
+  exact ⟨fun h ↦ ⟨inclusion h⟩, fun ⟨g⟩ ↦ le_of_algHom_of_normal le_rfl g⟩
+
 /-- A cyclotomic subfield has finite conductor equal to the least common multiple of the
 conductors of the characters that cut it out. -/
 theorem absNorm_abelianConductor_finitePart_eq_dirichletConductor
@@ -45,13 +55,8 @@ theorem absNorm_abelianConductor_finitePart_eq_dirichletConductor
       (Nat.div_mul_cancel hmN).symm
     let F := ℚ⟮IsCyclotomicExtension.zeta N ℚ L ^ (N / m)⟯
     have : IsCyclotomicExtension {m} ℚ F := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
-    rw [← nonempty_algHom_iff_absNorm_abelianConductor_finitePart_dvd E m F,
-      ← Y.characterSubfield_le_iff_dirichletConductor_dvd F hmN,
-      OrderIso.symm_apply_apply]
-    refine ⟨fun ⟨g⟩ ↦ ?_, fun h ↦ ⟨inclusion h⟩⟩
-    rw [← (F.val.comp g).fieldRange_of_normal]
-    rintro _ ⟨x, rfl⟩
-    exact (g x).property
+    rw [← le_iff_absNorm_abelianConductor_finitePart_dvd E F m,
+      ← Y.characterSubfield_le_iff_dirichletConductor_dvd F hmN, OrderIso.symm_apply_apply]
   exact Nat.dvd_antisymm ((hcriterion Y.dirichletConductor_dvd_level).mpr dvd_rfl)
     ((hcriterion hfN).mp dvd_rfl)
 
