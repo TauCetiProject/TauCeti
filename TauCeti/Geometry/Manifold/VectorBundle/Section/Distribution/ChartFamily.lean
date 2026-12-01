@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -70,7 +71,11 @@ where the cutoffs are `1`.
   `TauCeti.BundleDistribution.chartReading_sub`).
 * `TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph`: the
   readings transform by pullback along the chart transitions, so they form a compatible family
-  (`TauCeti.BundleDistribution.IsCompatibleChartFamily`).
+  (`TauCeti.BundleDistribution.IsCompatibleChartFamily`, characterized by
+  `TauCeti.BundleDistribution.isCompatibleChartFamily_iff`).
+* `TauCeti.BundleDistribution.chartReading_ofSection`: the reading of the distribution of a
+  locally integrable function is the regular distribution of the function read in the chart, for
+  the Haar measure of `Module.finBasis ℝ E`.
 * `TauCeti.BundleDistribution.ext_restrictCLM_chartReading`: a scalar distribution is determined by
   its readings near each point.
 * `TauCeti.BundleDistribution.existsUnique_restrictCLM_chartReading_eq`,
@@ -481,6 +486,24 @@ theorem restrictCLM_chartReading_apply (T : BundleDistribution I M ℝ (Trivial 
     (Distribution.restrictCLM (T.chartReading α) : 𝓓'(W, ℂ)) φ =
       (T (chartDensityCLM I W α φ) : ℂ) := by
   rw [Distribution.restrictCLM_apply, chartReading_apply, chartDensityCLM_apply]
+
+/-- **Readings of functions.** The reading of the distribution of a locally integrable function
+`u` in the preferred chart at `α` is the regular distribution of `u` read in the chart,
+`y ↦ u (c_α⁻¹ y)`, for the Haar measure of the basis `Module.finBasis ℝ E` of the model: the
+preferred frame of the density line at `α` reads densities in this measure. -/
+theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactSpace M]
+    {u : M → ℝ} (hu : LocallyIntegrableSection I ℝ (W := Trivial M ℝ) u) (α : M) :
+    (ofSection I ℝ (W := Trivial M ℝ) u).chartReading α =
+      ofFun ⟨(scalarDensityChart I α).target, (scalarDensityChart I α).open_target⟩
+        (fun y ↦ (u ((scalarDensityChart I α).symm y) : ℂ)) (Module.finBasis ℝ E).addHaar ⊤ := by
+  rw [chartReading_eq_chartComponent,
+    chartComponent_ofSection _ _ _ (eqOn_baseSetChart_extChartAt _ α) hu]
+  refine ofFun_congr_ae ((MeasureTheory.ae_restrict_iff'
+    (scalarDensityChart I α).open_target.measurableSet).2 (Eventually.of_forall fun y hy ↦ ?_))
+  dsimp only
+  rw [symm_eq_extChartAt_symm (G := ℝ) (W := Trivial M ℝ) _ (baseSetChart_source_subset _ α)
+    (eqOn_baseSetChart_extChartAt _ α) hy]
+  simp [FirstJetBundle.localRep_apply]
 
 /-! ### Gluing compatible chart distributions -/
 

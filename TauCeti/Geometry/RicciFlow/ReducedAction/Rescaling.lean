@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.RicciFlow.ReducedAction
+public import TauCeti.Geometry.RicciFlow.ReducedAction.Basic
 public import TauCeti.Geometry.RicciFlow.ParabolicRescale
 import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
 import TauCeti.Geometry.Manifold.Riemannian.Curve.Reparametrization

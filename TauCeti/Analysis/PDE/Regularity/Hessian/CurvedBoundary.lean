@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -94,7 +95,8 @@ This is the proof of Gilbarg–Trudinger, Theorem 9.13, by flattening the bounda
   (`TauCeti.exists_isChangeOfVariables_normalHalfSpace_of_locallyLipschitz_fderiv`).
 * **Covering.** Interior points are handled by the same flat estimate on a ball inside `Ω` and
   inside a half-space. Finitely many of the neighbourhoods cover the compact closure of `Ω`, and
-  the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces.
+  the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces
+  (`TauCeti.Wkp.exists_norm_iteratedGradient_le_of_forall_mem_closure`).
 
 ## References
 
@@ -894,22 +896,8 @@ theorem exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschit
     hcont' hell hb hbβ hc hcγ (x := x) hx
   -- Finitely many such neighbourhoods cover the compact closure of `Ω`; sum the estimates.
   choose! V hxV C hC using hloc
-  obtain ⟨t, htΩ, hcover⟩ := hΩ.isCompact_closure.elim_nhds_subcover (fun x => (V x : Set _))
-    fun x hx => (V x).isOpen.mem_nhds (hxV x hx)
-  refine ⟨∑ x ∈ t, C x, fun u f hu heq => ?_⟩
-  have hcoverΩ : (Omega : Set (WithLp 2 (ℝ × E))) ⊆
-      ⋃ x ∈ t, (Omega : Set (WithLp 2 (ℝ × E))) ∩ V x := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover (subset_closure hy))
-    exact mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
-  calc ‖iteratedGradient 1 u‖
-      = lpNorm (iteratedGradient 1 u) p (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
-        Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)
-    _ ≤ ∑ x ∈ t, lpNorm (iteratedGradient 1 u) p
-          (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ V x)) :=
-        lpNorm_restrict_le_sum_of_subset_biUnion hp.le hcoverΩ fun x _ =>
-          (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
-    _ ≤ ∑ x ∈ t, C x * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) :=
-        Finset.sum_le_sum fun x hxt => hC x (htΩ x hxt) u f hu heq
-    _ = _ := (Finset.sum_mul _ _ _).symm
+  obtain ⟨C', hC'⟩ := Wkp.exists_norm_iteratedGradient_le_of_forall_mem_closure (mu := volume)
+    (p := p) (k := 1) hΩ (fun x hx => (V x).isOpen.mem_nhds (hxV x hx)) C
+  exact ⟨C', fun u f hu heq => hC' u _ fun x hx => hC x hx u f hu heq⟩
 
 end TauCeti

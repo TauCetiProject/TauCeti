@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.AlmostComplex
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.ComplexReference
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
 
 /-!
 # The determinant sign of the normal operator of a torus
@@ -37,12 +38,25 @@ determinant sign.
 * **Invertible segments.** If every operator of the segment is bijective, the sign is `1`
   (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective`). In particular a
   bijective complex-linear operator `∂bar + ν` has sign `1`
-  (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`).
+  (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`), and a complex-linear operator
+  never has sign `-1` (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one`).
 
 Taubes's label `(σ(C), i(C))` of a torus with nondegenerate twisted normal operators is read from
 these signs: `σ(C)` is the sign of the untwisted operator, and `i(C)` the number of negative signs
-among the three twisted ones (`TauCeti.twistIndex`). The sign is defined here for the operator in
-a fixed phase frame and at a fixed exponent `p`.
+among the three twisted ones (`TauCeti.twistIndex`).
+
+* **Independence of the trivialization.** A change of trivialization by a smooth nowhere vanishing
+  `e` turns `D` into the operator `D'` with coefficients `ν + ∂bar e / e` and `μ conj e / e`, with
+  `D ∘ e = e ∘ D'` (`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv`).
+  Multiplication by `e` commutes with multiplication by `i` and also conjugates the complex-linear
+  references, so the induced isomorphism of determinant lines carries the canonical orientation of
+  `D'` to that of `D` (`TauCeti.map_detLineCongr_torusCanonicalDetLineOrientation`), and the two
+  determinant signs agree
+  (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_frame`). In particular the phase
+  frames of two lifts of a sign character give the same sign
+  (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted`), so the sign of the
+  operator twisted by a sign character depends on the character alone. The sign is defined at a
+  fixed exponent `p`.
 
 ## Main definitions
 
@@ -57,6 +71,11 @@ a fixed phase frame and at a fixed exponent `p`.
   complex-linear operator `∂bar + ν` is its complex orientation.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`: a nondegenerate complex-linear
   operator has determinant sign `1`.
+* `TauCeti.map_detLineCongr_torusCanonicalDetLineOrientation`: a change of trivialization carries
+  the canonical orientation to the canonical orientation.
+* `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_frame`,
+  `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted`: the determinant sign
+  does not depend on the trivialization, nor on the lift of a sign character.
 
 ## References
 
@@ -145,5 +164,117 @@ theorem detLineSign_torusCanonicalDetLineOrientation_zero (hp : 1 < p) (hp_top :
   detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective (A := A) (hν := hν)
     (μ := fun _ ↦ 0) (hμ := contMDiff_const) hp hp_top fun t _ ↦ by
     simpa using hb
+
+/-! ### Independence of the trivialization -/
+
+section Frame
+
+open ComplexConjugate SmoothAlmostComplexStructure
+
+variable {ν' μ' e : ℂ ⧸ Λ → ℂ}
+  (hν's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+  (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e) (he₀ : ∀ x, e x ≠ 0)
+
+/-- **The canonical orientation does not depend on the trivialization.** Let `e` be smooth and
+nowhere vanishing, and let `ν' = ν + ∂bar e / e` and `μ' = μ conj e / e` be the coefficients of
+the normal operator `D = ∂bar + ν + μ conj` in the trivialization changed by `e`, so that
+`D ∘ e = e ∘ D'` (`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv`). Then the
+induced isomorphism of determinant lines (`LinearMap.detLineCongr`) carries the canonical
+orientation of `D'` to that of `D`. Multiplication by `e` commutes with multiplication by `i`
+(`TauCeti.torusFrameSobolevEquiv_almostComplexStructure`,
+`TauCeti.torusFrameZeroOneEquiv_almostComplexStructure`) and conjugates the complex-linear
+references `∂bar + ν'` and `∂bar + ν` as well, so this is the naturality of the canonical
+orientation (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`). -/
+theorem map_detLineCongr_torusCanonicalDetLineOrientation
+    (hν' : ∀ x, ν' x = ν x + (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction e x (1 : ℂ) / e x)
+    (hμ' : ∀ x, μ' x = μ x * conj (e x) / e x) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    Module.Ray.map ((torusCauchyRiemannSobolevL A hν's hμ's p :
+        SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLineCongr
+        (torusFrameSobolevEquiv A p he he₀).toLinearEquiv
+        (torusFrameZeroOneEquiv A p he he₀).toLinearEquiv
+        (LinearMap.ext fun w ↦ torusCauchyRiemannSobolevL_torusFrameSobolevEquiv A hν hμ hν's
+          hμ's he he₀ hν' hμ' hp_top w))
+      (torusCanonicalDetLineOrientation A hν's hμ's hp hp_top) =
+      torusCanonicalDetLineOrientation A hν hμ hp hp_top := by
+  rw [torusCanonicalDetLineOrientation_def, torusCanonicalDetLineOrientation_def]
+  exact IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A hν's p)
+    (isFredholm_torusCauchyRiemannSobolevL A hν's contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν's p hμ's hp_top)
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p)
+    (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
+    (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
+    (torusFrameSobolevEquiv A p he he₀) (torusFrameZeroOneEquiv A p he he₀)
+    (torusFrameSobolevEquiv_almostComplexStructure he he₀ hp_top)
+    (torusFrameZeroOneEquiv_almostComplexStructure he he₀ hp_top)
+    (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν contMDiff_const hν's
+      contMDiff_const he he₀ hν' (fun x ↦ by rw [zero_mul, zero_div]) hp_top)
+    (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's he he₀ hν' hμ'
+      hp_top)
+
+include he he₀ in
+/-- **The determinant sign does not depend on the trivialization.** The normal operators
+`∂bar + ν + μ conj` and `∂bar + ν' + μ' conj` with `ν' = ν + ∂bar e / e` and `μ' = μ conj e / e`,
+for a smooth nowhere vanishing `e`, have the same determinant sign. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_frame
+    (hν' : ∀ x, ν' x = ν x + (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction e x (1 : ℂ) / e x)
+    (hμ' : ∀ x, μ' x = μ x * conj (e x) / e x) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A hν's hμ's hp hp_top).detLineSign =
+      (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign := by
+  rw [← map_detLineCongr_torusCanonicalDetLineOrientation hν's hμ's he he₀ hν' hμ' hp hp_top,
+    Module.Ray.detLineSign_map_detLineCongr]
+
+open Complex
+open scoped Real
+
+/-- **The determinant sign of a twisted operator does not depend on the lift of its sign
+character.** Let `c` and `c'` be real linear forms lifting the same sign character `χ` of `Λ`, and
+let `ν, μ` and `ν', μ'` be the coefficients of `∂bar + ν₀ + μ₀ conj` in the phase frames `e_c` and
+`e_c'` (`TauCeti.phaseKernelEquiv`): `ν = ν₀ + π i (c 1 + i c i)`, `μ = μ₀ e_(-2c)`,
+`ν' = ν₀ + π i (c' 1 + i c' i)` and `μ' = μ₀ e_(-2c')` on `ℂ`. Then the two periodic operators
+have the same determinant sign, since they differ by the change of trivialization by the periodic
+phase `e_(c' - c)` (`TauCeti.torusLinearPhase`). So the determinant sign of the operator twisted by
+`χ` is a function of `χ` alone. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_signTwisted {χ : Λ →+ ZMod 2}
+    {c c' : ℂ →L[ℝ] ℝ}
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
+    (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z)
+    (hν₀' : ∀ z : ℂ, ν' z = ν₀ z + π * I * (c' 1 + I * c' I))
+    (hμ₀' : ∀ z : ℂ, μ' z = μ₀ z * linearPhase (-2 • c') z) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A hν's hμ's hp hp_top).detLineSign =
+      (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign :=
+  detLineSign_torusCanonicalDetLineOrientation_eq_of_frame hν's hμ's
+    (contMDiff_torusLinearPhase (cexp_sub_eq_one_of_signTwisted hc hc'))
+    (torusLinearPhase_ne_zero (cexp_sub_eq_one_of_signTwisted hc hc'))
+    (eq_add_dbarFunction_torusLinearPhase_div hc hc' hν₀ hν₀')
+    (eq_mul_conj_torusLinearPhase_div hc hc' hμ₀ hμ₀') hp hp_top
+
+end Frame
+
+/-- The determinant sign of the canonical orientation depends only on the coefficients, not on the
+proofs of their smoothness. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_congr {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
+    (hνν' : ν = ν') (hμμ' : μ = μ') (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
+      (torusCanonicalDetLineOrientation A hν' hμ' hp hp_top).detLineSign := by
+  subst hνν' hμμ'
+  rfl
+
+/-- **A complex-linear operator has no negative determinant sign.** If `μ = 0`, the normal
+operator `∂bar + ν` is complex linear and its canonical orientation is its complex orientation, so
+its determinant sign is `1` when it is bijective and `0` otherwise, never `-1`. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_ne_neg_one (h : ∀ x, μ x = 0) (hp : 1 < p)
+    (hp_top : p ≠ ⊤) : (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign ≠ -1 := by
+  rw [detLineSign_torusCanonicalDetLineOrientation_congr hν contMDiff_const rfl (funext h) hp
+    hp_top]
+  by_cases hb : Function.Bijective
+    ⇑(torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p)
+  · rw [detLineSign_torusCanonicalDetLineOrientation_zero hp hp_top hb]
+    decide
+  · rw [Module.Ray.detLineSign_of_not_bijective hb]
+    decide
 
 end TauCeti

@@ -81,25 +81,32 @@ near the compact set `closure Ω`
 
 ## The estimate
 
-The regularity statement comes with the estimate of Evans (§6.3.1, Theorem 2), proved here for
-drift and mass of class `Cᵏ` on `Ω` rather than in `W^{k,∞}_loc(Ω)`: for `V` as above there is a
-constant `C`, depending on `k`, `V`, `Ω` and the coefficients, with
+The regularity statement comes with the estimate of Evans (§6.3.1, Theorem 2) and
+Gilbarg–Trudinger (Theorem 8.10), proved here for principal coefficients in `W^{k+1,∞}(Ω)` and drift
+and mass in `W^{k,∞}(Ω)`
+(`TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_wkp_top`): for `V`
+as above there is a constant `C`, depending on `k`, `V`, `Ω` and the coefficients, with
 `‖u‖_{W^{k+2,2}(V)} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{L²(Ω)})` for every weak solution `u` with forcing
-`F`. It is proved in two steps.
+`F`. Coefficients of class `C^{k+1}` and `Cᵏ` on `Ω`, which need not be bounded on `Ω`, lie in
+these spaces on an open set between `V` and `Ω` with compact closure in `Ω`, so the estimate holds
+for them too
+(`TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_contDiffOn`). It
+is proved in two steps.
 
 * **With `‖u‖_{H¹}` on the right.** The bound with `‖u‖_{H¹(W)}` in place of `‖u‖_{L²(Ω)}`, on an
   open `W` between `V` and `Ω` with compact closure in `Ω`, follows from regularity by the closed
-  graph theorem. On `W` the coefficients are bounded, so the energy form is continuous on `H¹(W)`
-  and the solution-forcing pairs `(u, F)` on `W` form a closed subspace of `H¹(W) × W^{k,2}(W)`,
-  a Banach space. Regularity on `W` sends each pair to the element of `W^{k+2,2}(V)` with the
-  value of `u`, and this map has a closed graph because the value map on `W^{k+2,2}(V)` is
-  continuous and injective (`ContinuousLinearMap.exists_norm_le_of_range_le_range`).
+  graph theorem. The coefficients are essentially bounded, so the energy form is continuous on
+  `H¹(W)` and the solution-forcing pairs `(u, F)` on `W` form a closed subspace of
+  `H¹(W) × W^{k,2}(W)`, a Banach space. Regularity on `W` sends each pair to the element of
+  `W^{k+2,2}(V)` with the value of `u`, and this map has a closed graph because the value map on
+  `W^{k+2,2}(V)` is continuous and injective
+  (`ContinuousLinearMap.exists_norm_le_of_range_le_range`).
 * **Removing the gradient.** Caccioppoli's inequality with lower-order terms, on a set at positive
   distance `δ` from `∂Ω` (`TauCeti.PDE.exists_toReal_eLpNorm_gradient_le_of_thickening`), bounds
   `‖∇u‖_{L²(W)}` by `C (δ ‖F‖_{L²(Ω)} / λ + ‖u‖_{L²(Ω)} / δ)`, with `C` depending on the dimension
-  and the bounds of the coefficients on a compact neighbourhood of `closure W` in `Ω`, where they
-  are bounded. Hence `‖u‖_{H¹(W)} ≤ C (‖F‖_{L²(Ω)} + ‖u‖_{L²(Ω)})`
-  (`TauCeti.PDE.UniformlyEllipticOn.exists_norm_restrictL_le_of_continuousOn`).
+  and the essential bounds of the coefficients on a compact neighbourhood of `closure W` in `Ω`.
+  Hence `‖u‖_{H¹(W)} ≤ C (‖F‖_{L²(Ω)} + ‖u‖_{L²(Ω)})`
+  (`TauCeti.PDE.UniformlyEllipticOn.exists_norm_restrictL_le_of_memLpLoc`).
 
 ## Main declarations
 
@@ -137,9 +144,11 @@ constant `C`, depending on `k`, `V`, `Ω` and the coefficients, with
   lower-order coefficients of class `Cᵏ`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL`: its constant-coefficient
   case.
-* `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_contDiffOn`: the
+* `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_wkp_top`: the
   interior `H^{k+2}` estimate `‖u‖_{W^{k+2,2}(V)} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{L²(Ω)})` for
-  principal coefficients of class `C^{k+1}` and drift and mass of class `Cᵏ`.
+  principal coefficients in `W^{k+1,∞}` and drift and mass in `W^{k,∞}`.
+* `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_contDiffOn`: its
+  case of principal coefficients of class `C^{k+1}` and drift and mass of class `Cᵏ`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL`: its
   constant-coefficient case.
 
@@ -563,40 +572,30 @@ private theorem exists_isClosed_and_mem_iff_energyFormH1_eq {W : Opens (Euclidea
       RCLike.inner_apply, conj_trivial]
   rw [hφ, sub_eq_zero]
 
-/-- The interior `H^{k+2}` estimate with the `H¹` norm of the solution on the right: there is an
-open `W` between `V` and `Ω`, with compact closure in `Ω`, such that
-`‖u‖_{W^{k+2,2}(V)} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{H¹(W)})`, by the closed graph theorem. -/
-private theorem UniformlyEllipticOn.exists_norm_le_norm_add_norm_of_value_eq_value_restrictL
-    [DecidableEq ι] {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
-    (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam) (k : ℕ)
-    (hdiff : ∀ i j, ContDiffOn ℝ (k + 1) (fun x => a x i j) Omega)
+/-- **The interior `H^{k+2}` estimate on `W` with the `H¹(W)` norm on the right**, by the closed
+graph theorem. Let the coefficients have an essentially bounded energy density on `W`, so that the
+solution-forcing pairs `(u, F) ∈ H¹(W) × W^{k,2}(W)` form a Banach space, and suppose that the
+restriction to `V ⊆ W` of every weak solution with forcing in `W^{k,2}(W)` is the value of an
+element of `W^{k+2,2}(V)`. Then `‖U‖ ≤ C (‖F‖_{W^{k,2}(W)} + ‖u‖_{H¹(W)})` for every such pair:
+the value map on `W^{k+2,2}(V)` is continuous and injective, so the map from pairs to
+`W^{k+2,2}(V)` has a closed graph (`ContinuousLinearMap.exists_norm_le_of_range_le_range`). -/
+private theorem exists_norm_le_norm_add_norm_of_forall_exists_value_eq
+    {W V : Opens (EuclideanSpace ℝ ι)} (hVW : V ≤ W) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
-    (hb : ContDiffOn ℝ k b Omega) (hc : ContDiffOn ℝ k c Omega)
-    {V : Opens (EuclideanSpace ℝ ι)} (hV : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
-    (hVΩ : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega) :
-    ∃ (W : Opens (EuclideanSpace ℝ ι)) (hWΩ : closure (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega),
-      IsCompact (closure (W : Set (EuclideanSpace ℝ ι))) ∧ ∃ C, 0 ≤ C ∧
-      ∀ (F : Wkp mu Omega 2 k) (u : W1p mu Omega 2),
-        (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
-          ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-        ∀ U : Wkp mu V 2 (k + 2), Wkp.value (k + 2) U =
-          W1p.value (W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ)) u) →
-        ‖U‖ ≤ C * (‖F‖ +
-          ‖W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ)) u‖) := by
-  -- An intermediate open set `W`, on which the coefficients are bounded.
-  obtain ⟨W₀, hW₀, hVW₀, hWΩ₀, hWc⟩ :=
-    exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
-  set W : Opens (EuclideanSpace ℝ ι) := ⟨W₀, hW₀⟩
-  have hWΩ : W ≤ Omega := SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
-  have hVW : V ≤ W := SetLike.coe_subset_coe.mp (subset_closure.trans hVW₀)
-  have hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict W) :=
-    memLp_energyIntegrand_of_continuousOn hWc
-      ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j => (hdiff i j).continuousOn).mono
-        hWΩ₀) (hb.continuousOn.mono hWΩ₀) (hc.continuousOn.mono hWΩ₀)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict W)) (k : ℕ)
+    (hreg : ∀ (F : Wkp mu W 2 k) (u : W1p mu W 2),
+      (∀ v : W1p0 mu W 2, energyFormH1 a b c u (v : W1p mu W 2) =
+        ∫ x in W, Wkp.value k F x * W1p.value (v : W1p mu W 2) x ∂mu) →
+      ∃ U : Wkp mu V 2 (k + 2), Wkp.value (k + 2) U = W1p.value (W1p.restrictL hVW u)) :
+    ∃ C, 0 ≤ C ∧ ∀ (F : Wkp mu W 2 k) (u : W1p mu W 2),
+      (∀ v : W1p0 mu W 2, energyFormH1 a b c u (v : W1p mu W 2) =
+        ∫ x in W, Wkp.value k F x * W1p.value (v : W1p mu W 2) x ∂mu) →
+      ∀ U : Wkp mu V 2 (k + 2), Wkp.value (k + 2) U = W1p.value (W1p.restrictL hVW u) →
+        ‖U‖ ≤ C * (‖F‖ + ‖u‖) := by
   -- The closed subspace of solution-forcing pairs on `W`.
   obtain ⟨S, hS, hmem⟩ := exists_isClosed_and_mem_iff_energyFormH1_eq hcoeff k
   have : CompleteSpace S := hS.completeSpace_coe
-  -- Interior regularity on `W` factors the value map through `W^{k+2,2}(V)`, boundedly.
+  -- Regularity factors the value map of the restriction through `W^{k+2,2}(V)`.
   let f : S →L[ℝ] Lp ℝ 2 (mu.restrict V) :=
     W1p.valueL.comp ((W1p.restrictL hVW).comp ((ContinuousLinearMap.fst ℝ _ _).comp S.subtypeL))
   have hf (p : S) : f p = W1p.value (W1p.restrictL hVW (p : W1p mu W 2 × Wkp mu W 2 k).1) := by
@@ -606,29 +605,94 @@ private theorem UniformlyEllipticOn.exists_norm_le_norm_add_norm_of_value_eq_val
       LinearMap.range (Wkp.valueL (mu := mu) (Omega := V) (p := 2) (k + 2) :
         Wkp mu V 2 (k + 2) →ₗ[ℝ] Lp ℝ 2 (mu.restrict V)) := by
     rintro _ ⟨p, rfl⟩
-    obtain ⟨U, hU⟩ := (ha.mono_set (SetLike.coe_subset_coe.mpr hWΩ))
-      |>.exists_value_eq_value_restrictL_of_contDiffOn k
-      (fun i j => (hdiff i j).mono (SetLike.coe_subset_coe.mpr hWΩ))
-      (hb.mono (SetLike.coe_subset_coe.mpr hWΩ)) (hc.mono (SetLike.coe_subset_coe.mpr hWΩ))
-      ((hmem p).1 p.property) hV hVW₀
+    obtain ⟨U, hU⟩ := hreg _ _ ((hmem p).1 p.property)
     exact ⟨U, by rw [ContinuousLinearMap.coe_coe, Wkp.valueL_apply, hU]; exact (hf p).symm⟩
   have hinj : Function.Injective (Wkp.valueL (mu := mu) (Omega := V) (p := 2) (k + 2)) :=
     fun U U' h => Wkp.ext (k + 2) (by rwa [Wkp.valueL_apply, Wkp.valueL_apply] at h)
   obtain ⟨C, hC0, hC⟩ := ContinuousLinearMap.exists_norm_le_of_range_le_range (𝕜 := ℝ) (E := S)
     (F := Lp ℝ 2 (mu.restrict V)) (G := Wkp mu V 2 (k + 2)) f (Wkp.valueL (k + 2)) hinj hrange
-  refine ⟨W, hWΩ₀, hWc, C, hC0, fun F u hu U hU => ?_⟩
-  -- The restriction of a solution on `Ω` is a solution on `W`.
-  have hp : (W1p.restrictL hWΩ u, Wkp.restrictL hWΩ k F) ∈ S := by
-    refine (hmem _).2 fun v => ?_
-    rw [energyFormH1_restrictL_eq_setIntegral hWΩ hu v]
-    refine integral_congr_ae ?_
-    filter_upwards [Wkp.value_restrictL_ae hWΩ k F] with x hx
-    rw [hx]
-  have hle := hC ⟨_, hp⟩ U (by rw [Wkp.valueL_apply, hf, W1p.restrictL_restrictL, hU])
-  refine hle.trans (mul_le_mul_of_nonneg_left ?_ hC0)
+  refine ⟨C, hC0, fun F u hu U hU => ?_⟩
+  refine (hC ⟨(u, F), (hmem _).2 hu⟩ U (by rw [Wkp.valueL_apply, hf, hU])).trans
+    (mul_le_mul_of_nonneg_left ?_ hC0)
   rw [← Submodule.norm_coe, Prod.norm_def]
-  exact max_le (le_add_of_nonneg_left (norm_nonneg F))
-    ((Wkp.norm_restrictL_le hWΩ k F).trans (le_add_of_nonneg_right (norm_nonneg _)))
+  exact max_le (le_add_of_nonneg_left (norm_nonneg F)) (le_add_of_nonneg_right (norm_nonneg _))
+
+/-- **The interior `H^{k+2}` estimate for coefficients with bounded weak derivatives**
+(Gilbarg–Trudinger, Theorem 8.10; Evans, §6.3.1, Theorem 2). Let `a` be uniformly elliptic on
+`Ω`, with entries in `W^{k+1,∞}(Ω)`, let the components of the drift `b` and the mass `c` lie in
+`W^{k,∞}(Ω)`, all in the sense of agreeing almost everywhere on `Ω` with elements of these spaces,
+and let `V` be an open set whose closure is compact and contained in `Ω`. Then there is a
+constant `C`, depending on `k`, `V`, `Ω` and the coefficients, such that every weak solution
+`u ∈ H¹(Ω)` of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = F` in `Ω`, with `F ∈ W^{k,2}(Ω)`,
+
+satisfies `‖u‖_{W^{k+2,2}(V)} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{L²(Ω)})`. Here the restriction of `u` to
+`V` is identified with the element `U` of `W^{k+2,2}(V)` that has the same value, which exists by
+`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`.
+
+No regularity of `∂Ω`, sign of `c` or smallness of `b` is assumed. At `k = 0` the principal
+coefficients are in `W^{1,∞}`, so locally Lipschitz, and the lower-order coefficients only
+bounded. -/
+theorem UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_wkp_top [DecidableEq ι]
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam) (k : ℕ)
+    (hA : ∀ i j, ∃ A : Wkp mu Omega ∞ (k + 1),
+      (Wkp.value (k + 1) A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+    (hb : ∀ i, ∃ B : Wkp mu Omega ∞ k,
+      (Wkp.value k B : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i)
+    (hc : ∃ C : Wkp mu Omega ∞ k,
+      (Wkp.value k C : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] c)
+    {V : Opens (EuclideanSpace ℝ ι)} (hV : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
+    (hVΩ : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega) :
+    ∃ C, 0 ≤ C ∧ ∀ (F : Wkp mu Omega 2 k) (u : W1p mu Omega 2),
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+      ∀ U : Wkp mu V 2 (k + 2), Wkp.value (k + 2) U =
+        W1p.value (W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ)) u) →
+      ‖U‖ ≤ C * (‖F‖ + ‖W1p.value u‖) := by
+  -- The coefficients are measurable and essentially bounded on `Ω`.
+  have hAm (i j : ι) : MemLp (fun x => a x i j) ⊤ (mu.restrict Omega) :=
+    Wkp.memLp_of_exists_value_ae_eq (hA i j)
+  have hbm : MemLp b ⊤ (mu.restrict Omega) :=
+    memLp_piLp_iff.2 fun i => Wkp.memLp_of_exists_value_ae_eq (hb i)
+  have hcm : MemLp c ⊤ (mu.restrict Omega) := Wkp.memLp_of_exists_value_ae_eq hc
+  have ham : AEStronglyMeasurable a (mu.restrict Omega) :=
+    (aemeasurable_pi_iff.2 fun i => aemeasurable_pi_iff.2 fun j =>
+      (hAm i j).aestronglyMeasurable.aemeasurable).aestronglyMeasurable
+  -- An intermediate open set `W`, with `V ⋐ W ⋐ Ω`.
+  obtain ⟨W₀, hW₀, hVW₀, hWΩ₀, hWc⟩ :=
+    exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
+  set W : Opens (EuclideanSpace ℝ ι) := ⟨W₀, hW₀⟩
+  have hWΩ : W ≤ Omega := SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
+  have hVW : V ≤ W := SetLike.coe_subset_coe.mp (subset_closure.trans hVW₀)
+  have hWm : mu.restrict W ≤ mu.restrict Omega :=
+    Measure.restrict_mono (SetLike.coe_subset_coe.mpr hWΩ) le_rfl
+  -- The `H^{k+2}(V)` norm is bounded by the `H¹(W)` norm, by regularity on `W` …
+  obtain ⟨C₁, hC₁, hW⟩ := exists_norm_le_norm_add_norm_of_forall_exists_value_eq hVW
+    (memLp_energyIntegrand_of_forall_memLp_top (ham.mono_measure hWm)
+      (fun i j => (hAm i j).mono_measure hWm) (hbm.mono_measure hWm) (hcm.mono_measure hWm)) k
+    fun _ _ hu => (ha.mono_set (SetLike.coe_subset_coe.mpr hWΩ))
+      |>.exists_value_eq_value_restrictL_of_wkp_top k
+        (fun i j => Wkp.exists_value_ae_eq_of_le hWΩ (hA i j))
+        (fun i => Wkp.exists_value_ae_eq_of_le hWΩ (hb i)) (Wkp.exists_value_ae_eq_of_le hWΩ hc)
+        hu hV hVW₀
+  -- … and the `H¹(W)` norm by the `L²(Ω)` norms, by Caccioppoli's inequality.
+  obtain ⟨C₂, hC₂, hH1⟩ :=
+    ha.exists_norm_restrictL_le_of_memLpLoc (W := W) ham hbm.memLpLoc hcm.memLpLoc hWc hWΩ₀
+  refine ⟨C₁ * (1 + C₂), by positivity, fun F u hu U hU => ?_⟩
+  calc ‖U‖ ≤ C₁ * (‖Wkp.restrictL hWΩ k F‖ + ‖W1p.restrictL hWΩ u‖) :=
+        hW _ _ (energyFormH1_restrictL_eq_setIntegral_restrictL hWΩ hu) U
+          (by rw [hU, W1p.restrictL_restrictL])
+    _ ≤ C₁ * (‖F‖ + C₂ * (‖F‖ + ‖W1p.value u‖)) := by
+        gcongr
+        · exact Wkp.norm_restrictL_le hWΩ k F
+        · exact (hH1 _ u hu).trans (by gcongr; exact Wkp.norm_value_le k F)
+    _ ≤ C₁ * ((1 + C₂) * (‖F‖ + ‖W1p.value u‖)) := by
+        gcongr
+        linarith [norm_nonneg (W1p.value u)]
+    _ = C₁ * (1 + C₂) * (‖F‖ + ‖W1p.value u‖) := by ring
 
 /-- **The interior `H^{k+2}` estimate** (Evans, §6.3.1, Theorem 2). Let `a` be uniformly elliptic
 on `Ω`, with entries of class `C^{k+1}` on `Ω`, let the drift `b` and the mass `c` be of class `Cᵏ`
@@ -643,7 +707,9 @@ satisfies `‖u‖_{W^{k+2,2}(V)} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{L²(Ω
 `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiffOn`.
 
 As for the regularity statement, no regularity of `∂Ω`, sign of `c` or smallness of `b` is
-assumed, and the coefficients need not be bounded on `Ω`. -/
+assumed, and the coefficients need not be bounded on `Ω`: on an open set between `V` and `Ω` with
+compact closure in `Ω` they lie in `W^{k+1,∞}` and `W^{k,∞}`, so this is a case of
+`TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_wkp_top`. -/
 theorem UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_contDiffOn
     [DecidableEq ι] {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam) (k : ℕ)
@@ -658,21 +724,26 @@ theorem UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_contDi
       ∀ U : Wkp mu V 2 (k + 2), Wkp.value (k + 2) U =
         W1p.value (W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ)) u) →
       ‖U‖ ≤ C * (‖F‖ + ‖W1p.value u‖) := by
-  -- The `H^{k+2}(V)` norm is bounded by the `H¹(W)` norm, and that by the `L²(Ω)` norms.
-  obtain ⟨W, hWΩ, hWc, C₁, hC₁, hW⟩ :=
-    ha.exists_norm_le_norm_add_norm_of_value_eq_value_restrictL (mu := mu) k hdiff hb hc hV hVΩ
-  obtain ⟨C₂, hC₂, hH1⟩ := ha.exists_norm_restrictL_le_of_continuousOn (mu := mu)
-    ((continuousOn_pi.2 fun i => continuousOn_pi.2 fun j => (hdiff i j).continuousOn)
-      |>.aestronglyMeasurable Omega.isOpen.measurableSet) hb.continuousOn hc.continuousOn hWc hWΩ
-  refine ⟨C₁ * (1 + C₂), by positivity, fun F u hu U hU => ?_⟩
-  calc ‖U‖ ≤ _ := hW F u hu U hU
-    _ ≤ C₁ * (‖F‖ + C₂ * (‖F‖ + ‖W1p.value u‖)) := by
-        gcongr
-        exact (hH1 _ u hu).trans (by gcongr; exact Wkp.norm_value_le k F)
-    _ ≤ C₁ * ((1 + C₂) * (‖F‖ + ‖W1p.value u‖)) := by
-        gcongr
-        linarith [norm_nonneg (W1p.value u)]
-    _ = C₁ * (1 + C₂) * (‖F‖ + ‖W1p.value u‖) := by ring
+  -- On an intermediate `W` with compact closure in `Ω`, the coefficients have bounded derivatives.
+  obtain ⟨W₀, hW₀, hVW₀, hWΩ₀, hWc⟩ :=
+    exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
+  set W : Opens (EuclideanSpace ℝ ι) := ⟨W₀, hW₀⟩
+  have hWΩ : W ≤ Omega := SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
+  obtain ⟨C, hC, hW⟩ := (ha.mono_set (SetLike.coe_subset_coe.mpr hWΩ))
+    |>.exists_norm_le_of_value_eq_value_restrictL_of_wkp_top (mu := mu) k
+      (fun i j => Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact _ Omega.isOpen
+        (by exact_mod_cast hdiff i j) hWc subset_closure hWΩ₀)
+      (fun i => Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact k Omega.isOpen
+        ((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).contDiff.comp_contDiffOn hb) hWc
+        subset_closure hWΩ₀)
+      (Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact k Omega.isOpen hc hWc subset_closure
+        hWΩ₀) hV hVW₀
+  refine ⟨C, hC, fun F u hu U hU =>
+    (hW _ _ (energyFormH1_restrictL_eq_setIntegral_restrictL hWΩ hu) U
+      (by rw [hU, W1p.restrictL_restrictL])).trans ?_⟩
+  gcongr
+  · exact Wkp.norm_restrictL_le hWΩ k F
+  · exact W1p.norm_value_restrictL_le hWΩ u
 
 /-- **The interior `H^{k+2}` estimate for a constant principal coefficient.** Let `A` be a
 constant, uniformly elliptic matrix, let the drift `b` and the mass `c` be of class `Cᵏ` on `Ω`,

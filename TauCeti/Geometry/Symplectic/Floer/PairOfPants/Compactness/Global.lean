@@ -528,6 +528,32 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_thricePunc
 
 end TauCeti.SymplecticForm
 
+namespace TauCeti.ThricePuncturedSphere.Puncture
+
+open Floer
+
+/-- A perturbation equal to `h(t) dt` beyond `T₀` on the end `∞` satisfies the hypothesis on the
+output end of the families recentred at `a(p)` for the centre `a = 0`. -/
+theorem eq_smul_endAngularForm_inf_add_zero {X : Type*} {K : ℂ → X → ℂ →L[ℝ] ℝ}
+    {h : ℝ → X → ℝ} {T₀ : ℝ}
+    (hK : ∀ w x, T₀ ≤ Puncture.inf.endSign * (Puncture.inf.endCoord w).re →
+      K w x = h (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w)
+    (w : ℂ) (x : X) (hw : T₀ ≤ -(Puncture.inf.endCoord w).re) :
+    K (w + ((0 : ℝ) : ℂ)) x = h (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w := by
+  simpa using hK w x (by simpa using hw)
+
+/-- Structures equal to `J_∞(t)` beyond `T₀` on the end `∞` satisfy the hypothesis on the output
+end of the families recentred at `a(p)` for the centre `a = 0`. -/
+theorem eq_of_endChart_inf_add_zero {X : Type*} {Y : X → Type*} {J : ℝ × ℝ → (x : X) → Y x}
+    {Jq : ℝ → (x : X) → Y x} {T₀ : ℝ}
+    (hJ : ∀ s t x, T₀ ≤ s → J (endChart .inf (Puncture.inf.endSign * s, t)) x = Jq t x)
+    (s t : ℝ) (x : X) (hs : T₀ ≤ s) :
+    J (endChart .inf (-s, t) + ((0 : ℝ), (0 : ℝ))) x = Jq t x := by
+  rw [Prod.mk_zero_zero, add_zero]
+  simpa using hJ s t x hs
+
+end TauCeti.ThricePuncturedSphere.Puncture
+
 /-! ### A closed manifold target -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
@@ -1296,9 +1322,9 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) :=
   hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_recentered hW hC
     hCW hJ hXs hXt hJt hJc hB (a := fun _ ↦ 0) continuousOn_const (fun p hp q _ ↦ hKH p hp q)
-    (fun p hp w x hw ↦ by simpa using hKH p hp .inf w x (by simpa using hw)) hH hHs
-    (fun p hp q _ ↦ hJe p hp q) (fun p hp s t x hs ↦ by
-      rw [Prod.mk_zero_zero, add_zero]; simpa using hJe p hp .inf s t x hs) he he_inj
+    (fun p hp ↦ Puncture.eq_smul_endAngularForm_inf_add_zero (hKH p hp .inf)) hH hHs
+    (fun p hp q _ ↦ hJe p hp q) (fun p hp ↦ Puncture.eq_of_endChart_inf_add_zero (hJe p hp .inf)) he
+    he_inj
 
 /-- **Floer pairs of pants in a closed manifold converge off finitely many bubbling points on the
 whole domain.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed
