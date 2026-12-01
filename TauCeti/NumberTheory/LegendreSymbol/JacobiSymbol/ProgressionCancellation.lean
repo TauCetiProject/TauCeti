@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.PrimeWindow
-import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Rpow
 import TauCeti.NumberTheory.Chebyshev.PrimeCountAP.Window
 import TauCeti.NumberTheory.Chebyshev.RefinedProgressions
@@ -78,11 +77,10 @@ theorem abs_sum_primesLE_sdiff_filter_jacobiSym_le_of_relative_error {m s : ℕ}
   rw [hu] at hmain
   let t := if (J * χ).FactorsThrough m then (B U - B L) / (m.totient : ℝ) * (J * χ) u else 0
   have hnorm : |t| = if (J * χ).FactorsThrough m then |B U - B L| / (m.totient : ℝ) else 0 := by
+    have hunit : |(J * χ) u| = 1 := by
+      simpa only [Real.norm_eq_abs] using MulChar.norm_apply_unit (J * χ) u
     unfold t
-    split_ifs
-    · rw [abs_mul, abs_div, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) m.totient),
-        ← Real.norm_eq_abs ((J * χ) u), MulChar.norm_apply_unit, mul_one]
-    · exact abs_zero
+    split_ifs <;> simp only [abs_mul, abs_div, hunit, mul_one, Nat.abs_cast, abs_zero]
   rw [← hnorm, hcard]
   have htriangle := abs_add_le ((∑ p ∈ P, (jacobiSym p s : ℝ)) + t) (-t)
   rw [add_neg_cancel_right, abs_neg] at htriangle
@@ -97,38 +95,6 @@ theorem abs_sum_primesLE_sdiff_filter_jacobiSym_le_of_relative_error {m s : ℕ}
   convert hsub using 2
   dsimp only [E]
   ring
-
-private theorem eventually_abs_exceptional_increment_le :
-    ∀ᶠ U : ℝ in atTop, ∀ β ≥ (1 / 2 : ℝ),
-      |logIntegral (U ^ β) - logIntegral ((√U) ^ β)| ≤ 6 * U ^ (β - 1) * (U / log U) := by
-  have hLi := tendsto_logIntegral_mul_log_div_atTop.eventually
-    (eventually_lt_nhds (show (1 : ℝ) < 2 by norm_num))
-  filter_upwards [eventually_ge_atTop (16 : ℝ), hLi, eventually_logIntegral_rpow_le_three_mul]
-    with U hU hLi hpow β hβ
-  have hU₀ : 0 < U := by linarith
-  have hlog : 0 < log U := log_pos (by linarith)
-  have hs₄ : 4 ≤ √U := le_sqrt_of_sq_le (by norm_num; exact hU)
-  have hsu : √U ≤ U := sqrt_le_self_iff.mpr (Or.inr (by linarith))
-  have hb₀ : 0 ≤ β := by linarith
-  have hlo : 2 ≤ (√U) ^ β := calc
-    2 = (4 : ℝ) ^ (1 / 2 : ℝ) := by rw [← sqrt_eq_rpow, eq_comm]; norm_num [sqrt_eq_iff_eq_sq]
-    _ ≤ (√U) ^ β := (rpow_le_rpow (by norm_num) hs₄ (by norm_num)).trans
-      (rpow_le_rpow_of_exponent_le (by linarith) hβ)
-  have hle := rpow_le_rpow (sqrt_nonneg U) hsu hb₀
-  have hinc : 0 ≤ logIntegral (U ^ β) - logIntegral ((√U) ^ β) := by
-    rw [logIntegral_sub_logIntegral_eq_integral_inv_log (one_lt_two.trans_le hlo)
-      (one_lt_two.trans_le (hlo.trans hle))]
-    simpa only [pow_one] using integral_inv_log_pow_nonneg 1 (one_lt_two.trans_le hlo) hle
-  have hupper : logIntegral U ≤ 2 * (U / log U) := by
-    rw [← mul_div_assoc, le_div_iff₀ hlog]
-    exact ((div_lt_iff₀ hU₀).mp hLi).le
-  rw [abs_of_nonneg hinc]
-  calc
-    _ ≤ logIntegral (U ^ β) := sub_le_self _ (logIntegral_nonneg hlo)
-    _ ≤ 3 * U ^ (β - 1) * logIntegral U := hpow β hβ
-    _ ≤ _ := by
-      have hp : 0 ≤ 3 * U ^ (β - 1) := by positivity
-      nlinarith only [mul_le_mul_of_nonneg_left hupper hp]
 
 open scoped Classical in
 /-- On a sufficiently large square-root window, a Jacobi sum is bounded relative to the
@@ -158,7 +124,8 @@ theorem eventually_abs_sum_primesLE_sdiff_filter_jacobiSym_le_of_relative_error 
         (3 * ε / (1 - ε) + (if (J * χ).FactorsThrough m then 24 * |v| * U ^ (β - 1) else 0)) *
           P.card := by
   classical
-  filter_upwards [eventually_ge_atTop (1 : ℝ), eventually_abs_exceptional_increment_le,
+  filter_upwards [eventually_ge_atTop (1 : ℝ),
+    eventually_abs_logIntegral_rpow_sub_logIntegral_sqrt_rpow_le,
     eventually_two_mul_primeCountAP_sqrt_le_of_relative_error (by norm_num : (0 : ℝ) < 1 / 2),
     eventually_le_card_primeCountAP_window_of_relative_error (by norm_num : (0 : ℝ) < 1 / 2)]
     with U hU hinc hsmall hcount
