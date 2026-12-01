@@ -381,22 +381,17 @@ variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSu
 frame of the flat real line of `χ` (`TauCeti.linearPhase_mem_signTwisted`). -/
 theorem exists_cexp_eq_hilbertSign (χ : Λ →+ ZMod 2) :
     ∃ c : ℂ →L[ℝ] ℝ, ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ) := by
-  obtain ⟨L, hL⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ.toIntSubmodule
-  have hmem {x : ℂ} : x ∈ Λ ↔ ∃ m n : ℤ, m * L.ω₁ + n * L.ω₂ = x := by
-    rw [← PeriodPair.mem_lattice, hL, ← Submodule.mem_toAddSubgroup,
-      AddSubgroup.toIntSubmodule_toAddSubgroup]
-  set ω₁ : Λ := ⟨L.ω₁, hmem.2 ⟨1, 0, by simp⟩⟩
-  set ω₂ : Λ := ⟨L.ω₂, hmem.2 ⟨0, 1, by simp⟩⟩
-  have e₁ : L.basis.repr L.ω₁ = Finsupp.single 0 1 := by
-    rw [← PeriodPair.basis_zero, Module.Basis.repr_self]
-  have e₂ : L.basis.repr L.ω₂ = Finsupp.single 1 1 := by
-    rw [← PeriodPair.basis_one, Module.Basis.repr_self]
+  obtain ⟨L, hmem⟩ := Λ.exists_periodPair_mem_iff_of_isZLattice
+  set ω₁ : Λ := ⟨L.ω₁, (hmem _).2 ⟨1, 0, by simp⟩⟩
+  set ω₂ : Λ := ⟨L.ω₂, (hmem _).2 ⟨0, 1, by simp⟩⟩
+  have e₁ : L.basis.repr L.ω₁ = Finsupp.single 0 1 := by simpa using L.basis.repr_self 0
+  have e₂ : L.basis.repr L.ω₂ = Finsupp.single 1 1 := by simpa using L.basis.repr_self 1
   set c : ℂ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
     ((((χ ω₁).val : ℝ) / 2) • L.basis.coord 0 + (((χ ω₂).val : ℝ) / 2) • L.basis.coord 1)
   have hc₁ : c L.ω₁ = ((χ ω₁).val : ℝ) / 2 := by simp [c, e₁]
   have hc₂ : c L.ω₂ = ((χ ω₂).val : ℝ) / 2 := by simp [c, e₂]
   refine ⟨c, fun g ↦ ?_⟩
-  obtain ⟨m, n, hg⟩ := hmem.1 g.property
+  obtain ⟨m, n, hg⟩ := (hmem _).1 g.property
   have hg' : g = m • ω₁ + n • ω₂ := Subtype.ext (by simp [ω₁, ω₂, ← hg, zsmul_eq_mul])
   -- In the basis, `c g = N / 2` and `χ g = N mod 2` for the integer `N = m χ ω₁ + n χ ω₂`.
   set N : ℤ := m * (χ ω₁).val + n * (χ ω₂).val
