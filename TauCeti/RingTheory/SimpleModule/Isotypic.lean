@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.SimpleModule.Isotypic
+public import TauCeti.Algebra.Module.Submodule.LinearMap
 import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
@@ -89,33 +90,31 @@ theorem _root_.LinearMap.apply_mem_isotypicComponent (f : S →ₗ[R] M) (s : S)
   rw [isotypicComponent_self_eq_top] at h
   exact h Submodule.mem_top
 
-variable (k : Type*) [CommSemiring k] [Algebra k R] [Module k M] [IsScalarTower k R M]
+variable (k : Type*) [Semiring k] [SMul k R] [Module k M] [IsScalarTower k R M]
+  [SMulCommClass R k M]
 
 /-- Composition with the inclusion of the `S`-isotypic component is an equivalence of hom
 spaces out of the simple module `S`. Its inverse corestricts a map to that component.
 The equivalence is linear over the scalar semiring acting on the target. -/
 def linearMapIsotypicComponentEquiv :
-    (S →ₗ[R] isotypicComponent R M S) ≃ₗ[k] (S →ₗ[R] M) where
-  toFun g := (isotypicComponent R M S).subtype ∘ₗ g
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun f := f.codRestrict _ f.apply_mem_isotypicComponent
-  left_inv _ := by ext s; rfl
-  right_inv _ := by ext s; rfl
+    (S →ₗ[R] isotypicComponent R M S) ≃ₗ[k] (S →ₗ[R] M) :=
+  (isotypicComponent R M S).linearMapSubtypeEquiv k LinearMap.apply_mem_isotypicComponent
 
 /-- The forward equivalence composes a map into the isotypic component with its inclusion
 into the ambient module. -/
 @[simp]
 theorem linearMapIsotypicComponentEquiv_apply
     (f : S →ₗ[R] isotypicComponent R M S) (s : S) :
-    linearMapIsotypicComponentEquiv k f s = f s := (rfl)
+    linearMapIsotypicComponentEquiv k f s = f s := by
+  simp [linearMapIsotypicComponentEquiv]
 
 /-- The inverse equivalence corestricts a map into the ambient module to its isotypic
 component, preserving its values. -/
 @[simp]
 theorem linearMapIsotypicComponentEquiv_symm_apply (f : S →ₗ[R] M) (s : S) :
     (linearMapIsotypicComponentEquiv k).symm f s =
-      ⟨f s, f.apply_mem_isotypicComponent s⟩ := (rfl)
+      ⟨f s, f.apply_mem_isotypicComponent s⟩ :=
+  Subtype.ext <| Submodule.coe_linearMapSubtypeEquiv_symm_apply k _ _ f s
 
 variable {k} in
 /-- The `finrank` of a hom space out of `S` is unchanged by restricting the target to its
