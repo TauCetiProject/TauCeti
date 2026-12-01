@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
 public import TauCeti.Geometry.Manifold.TangentCone.Prod
 public import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 
 /-!
 # The Morse–Smale condition for a one-parameter family of pairs
@@ -66,6 +68,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `parametrizedPairSlice`: the parametrized intersection of `W^u_{X₀}(a)` with the preimages of
   `W^s_{X₁}(b)` under `Φ λ`, `λ ∈ [0, 1]`.
 * `IsParametrizedMorseSmalePair`: the Morse–Smale condition for the family.
+* `mem_parametrizedPairSlice_neg_iff` and `IsParametrizedMorseSmalePair.neg`: reversing both fields
+  and inverting the family, `(λ, y) ↦ (λ, Φ λ y)` carries the parametrized intersections from `a`
+  to `b` onto the reversed ones from `b` to `a`, and the reversed family is again Morse–Smale.
+* `mk_apply_mem_parametrizedPairSlice_neg_iff`: the same reversal of parametrized intersections
+  for a family `Ψ` of left inverses of `Φ`.
 * `IsParametrizedMorseSmalePair.manifoldMorseIndex_le_add_one` and
   `IsParametrizedMorseSmalePair.parametrizedPairSlice_eq_empty`: the index rises by at most one.
 * `IsParametrizedMorseSmalePair.isDiscrete_parametrizedPairSlice`: rigid parametrized intersections
@@ -139,6 +146,34 @@ theorem isParametrizedMorseSmalePair_iff {hX₀ : IsAdaptedPseudoGradient f₀ X
               (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
           Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
   Iff.rfl
+
+/-- **Reversing a parametrized intersection.** Let `Ψ λ` be a right inverse of `Φ λ` for every
+`λ`. Reversing both fields, a pair `(λ, w)` lies in the parametrized intersection from `b` to `a`
+of `(-X₁, -X₀)` along `Ψ` exactly when `(λ, Ψ λ w)` lies in the parametrized intersection from `a`
+to `b` of `(X₀, X₁)` along `Φ`: the conditions `w ∈ W^u_{-X₁}(b) = W^s_{X₁}(b)` and
+`Ψ λ w ∈ W^s_{-X₀}(a) = W^u_{X₀}(a)` are those on `(λ, Ψ λ w)`, since `Φ λ (Ψ λ w) = w`. -/
+theorem mem_parametrizedPairSlice_neg_iff (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    {Ψ : ℝ → M → M} (hΦΨ : ∀ s w, Φ s (Ψ s w) = w) :
+    z ∈ (hX₁.neg hf₁).parametrizedPairSlice (hX₀.neg hf₀) Ψ b a ↔
+      (z.1, Ψ z.1 z.2) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b := by
+  rw [mem_parametrizedPairSlice, mem_parametrizedPairSlice, hΦΨ,
+    ← hX₁.stableSet_eq_unstableSet_neg hf₁, ← hX₀.unstableSet_eq_stableSet_neg hf₀]
+  exact and_congr_right fun _ ↦ and_comm
+
+/-- **Reversing a parametrized intersection, along a left inverse.** Let `Ψ λ` be a left inverse
+of `Φ λ` for every `λ`. Reversing both fields, `(λ, y)` lies in the parametrized intersection from
+`a` to `b` of `(X₀, X₁)` along `Φ` exactly when `(λ, Φ λ y)` lies in the one from `b` to `a` of
+`(-X₁, -X₀)` along `Ψ`. Unlike `mem_parametrizedPairSlice_neg_iff`, only `Ψ λ ∘ Φ λ = id` is
+needed. -/
+theorem mk_apply_mem_parametrizedPairSlice_neg_iff (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    {Ψ : ℝ → M → M} (hΨΦ : ∀ s y, Ψ s (Φ s y) = y) {s : ℝ} {y : M} :
+    (s, Φ s y) ∈ (hX₁.neg hf₁).parametrizedPairSlice (hX₀.neg hf₀) Ψ b a ↔
+      (s, y) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b := by
+  simp only [mem_parametrizedPairSlice, hΨΦ, ← hX₁.stableSet_eq_unstableSet_neg hf₁,
+    ← hX₀.unstableSet_eq_stableSet_neg hf₀]
+  tauto
 
 /-- A limit `z` of points of the parametrized intersection from `p` to `q` has its point in the
 closure of `W^u_{X₀}(p)` and its image under `(λ, y) ↦ Φ λ y` in the closure of `W^s_{X₁}(q)`. -/
@@ -215,6 +250,26 @@ theorem map_sup_span_mtangentConeAt_eq_top (h : IsParametrizedMorseSmalePair hX�
           (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
   h hz
+
+/-- **Reversing a Morse–Smale family.** Let `Ψ λ` be inverse to `Φ λ` for every `λ`, with
+`(λ, y) ↦ Φ λ y` and `(λ, w) ↦ Ψ λ w` differentiable. If the family `Φ` is Morse–Smale for the
+pair `(X₀, X₁)` of pseudo-gradients adapted to Morse functions `f₀` and `f₁`, then the family `Ψ`
+is Morse–Smale for the reversed pair `(-X₁, -X₀)`, adapted to `(-f₁, -f₀)`. -/
+theorem neg (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {Ψ : ℝ → M → M} (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
+    (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
+    (hΦ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ))
+    (hΨ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Ψ)) :
+    IsParametrizedMorseSmalePair (hX₁.neg hf₁) (hX₀.neg hf₀) Ψ := by
+  -- The parametrized intersections of `Ψ` are those of `Φ` read through `(λ, y) ↦ (λ, Φ λ y)`,
+  -- and the derivative of `(λ, w) ↦ Ψ λ w` undoes that of `(λ, y) ↦ Φ λ y` in the parameter
+  -- direction, which exchanges the two transversality conditions.
+  intro b a z hz
+  have htr := h ((mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΦΨ).1 hz)
+  simp only [hΦΨ] at htr
+  rw [← hX₁.stableSet_eq_unstableSet_neg hf₁, ← hX₀.unstableSet_eq_stableSet_neg hf₀]
+  refine Submodule.map_top_prod_sup_eq_top_of_map_top_prod_sup_eq_top (fun μ v ↦ ?_) htr
+  exact (hΨ z).mfderiv_uncurry_apply_mfderiv_uncurry_apply (hΦ _) hΨΦ (hΦΨ z.1 z.2) μ v
 
 /-- Transversality makes the derivative of `(λ, y) ↦ Φ λ y` on `ℝ × T W^u(a)`, followed by the
 quotient by `T W^s(b)`, onto. -/

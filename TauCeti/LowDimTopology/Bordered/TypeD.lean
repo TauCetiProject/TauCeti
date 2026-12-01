@@ -49,11 +49,14 @@ on matrices entrywise.
   `φ ⬝ F = TauCeti.continuationMap R M F φ` is the action of a matrix on row vectors. It squares to
   zero, and preserves `M ⊗ N` when the idempotents are cycles. Taking `M = A` gives the
   differential left module `A ⊠ N` induced by `N`.
-* **Functoriality.** A morphism `F` acts on box tensor products by `φ ↦ φ ⬝ F`, and
-  `∂ (φ ⬝ F) + (∂ φ) ⬝ F = φ ⬝ ∂F` (`TauCeti.TypeDStructure.boxDifferential_continuationMap`). So
-  homomorphisms induce chain maps, a morphism `H` with `∂H = F + G` induces a chain homotopy
-  between the maps of `F` and `G`, composition is preserved
-  (`TauCeti.continuationMap_matMul`), and the identity morphism acts as the identity on `M ⊗ N`.
+* **Functoriality.** An equivariant map `f : M → M'` acts on box tensor products entrywise,
+  `(f ⊠ 1) φ = f ∘ φ` (`TauCeti.TypeDStructure.boxTensorMap`), and `f ⊠ 1` is a chain map when
+  `f` commutes with the differentials. A morphism `F` acts on box tensor products by
+  `φ ↦ φ ⬝ F`, and `∂ (φ ⬝ F) + (∂ φ) ⬝ F = φ ⬝ ∂F`
+  (`TauCeti.TypeDStructure.boxDifferential_continuationMap`). So homomorphisms induce chain maps,
+  a morphism `H` with `∂H = F + G` induces a chain homotopy between the maps of `F` and `G`,
+  composition is preserved (`TauCeti.continuationMap_matMul`), and the identity morphism acts as
+  the identity on `M ⊗ N`.
 * **Mapping cones.** A homomorphism `F` from `N` to `N'` has a mapping cone
   (`TauCeti.TypeDStructure.cone`), the type `D` structure on the generators `X ⊕ X'` with
   coefficient matrix `fromBlocks δ F 0 δ'`; a morphism `fromCols G H` into it has differential
@@ -97,6 +100,8 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.boxTensor`, `TauCeti.TypeDStructure.boxDifferential`: the box tensor
   product with a right module and its differential, and
   `TauCeti.TypeDStructure.boxTensorDifferential`: the differential restricted to `M ⊗ N`.
+* `TauCeti.TypeDStructure.boxTensorMap`: the map `f ⊠ 1 : M ⊠ N → M' ⊠ N` induced by an
+  equivariant map `f : M → M'`.
 * `TauCeti.TypeDStructure.iteratedCoeff`: the iterates `δᵏ` of a type `D` structure.
 * `TauCeti.TypeDStructure.IsBounded`: the iterates of a type `D` structure vanish eventually.
 
@@ -104,6 +109,8 @@ one and so does not apply to an ungraded differential algebra.
 
 * `TauCeti.TypeDStructure.boxDifferential_boxDifferential`: `∂ ∘ ∂ = 0` on `M ⊠ N`.
 * `TauCeti.TypeDStructure.boxDifferential_mem_boxTensor`: `∂` preserves `M ⊗ N`.
+* `TauCeti.TypeDStructure.boxTensorMap_comp_boxTensorDifferential`: `f ⊠ 1` is a chain map when
+  `f` is.
 * `TauCeti.TypeDStructure.boxDifferential_smul`: `A ⊠ N` is a differential left module.
 * `TauCeti.TypeDStructure.morphismDifferential_morphismDifferential`,
   `TauCeti.TypeDStructure.morphismDifferential_mul`: the morphisms form a differential category.
@@ -636,6 +643,72 @@ theorem boxTensorDifferential_boxTensorDifferential [CharP R 2] (hι : ∀ s, d 
     N.boxTensorDifferential hι hM (N.boxTensorDifferential hι hM φ) = 0 := by
   ext1
   simp [hM]
+
+section BoxTensorMap
+
+open LinearMap
+
+variable {M' M'' : Type*} [AddCommGroup M'] [Module R M'] [Module Aᵐᵒᵖ M']
+  [SMulCommClass R Aᵐᵒᵖ M'] [AddCommGroup M''] [Module R M''] [Module Aᵐᵒᵖ M'']
+  [SMulCommClass R Aᵐᵒᵖ M'']
+
+variable (N) in
+/-- The map `f ⊠ 1 : M ⊠ N → M' ⊠ N` induced by an equivariant map `f : M → M'`, acting on row
+vectors entrywise: `(f ⊠ 1) φ = f ∘ φ`, that is `(f ⊠ 1) (m ⊗ x) = f m ⊗ x`. -/
+def boxTensorMap (f : M →ₗ[R] M') (hf : ∀ (a : A) m, f (op a • m) = op a • f m) :
+    N.boxTensor M →ₗ[R] N.boxTensor M' :=
+  (f.compLeft X).restrict fun φ hφ => mem_boxTensor_iff.mpr fun x => by
+    rw [compLeft_apply, Function.comp_apply, ← hf, mem_boxTensor_iff.mp hφ x]
+
+@[simp]
+theorem coe_boxTensorMap_apply (f : M →ₗ[R] M') (hf : ∀ (a : A) m, f (op a • m) = op a • f m)
+    (φ : N.boxTensor M) :
+    (N.boxTensorMap f hf φ : X → M') = fun x => f ((φ : X → M) x) :=
+  (rfl)
+
+variable (N) in
+/-- The identity of `M` induces the identity of `M ⊠ N`. -/
+@[simp]
+theorem boxTensorMap_id :
+    N.boxTensorMap (LinearMap.id : M →ₗ[R] M) (fun _ _ => rfl) = LinearMap.id :=
+  (rfl)
+
+variable (N) in
+/-- The map induced by a composite is the composite of the induced maps. -/
+theorem boxTensorMap_comp (g : M' →ₗ[R] M'') (f : M →ₗ[R] M')
+    (hg : ∀ (a : A) m, g (op a • m) = op a • g m) (hf : ∀ (a : A) m, f (op a • m) = op a • f m) :
+    N.boxTensorMap (g ∘ₗ f) (fun a m => by rw [comp_apply, hf, hg, comp_apply]) =
+      N.boxTensorMap g hg ∘ₗ N.boxTensorMap f hf :=
+  (rfl)
+
+/-- An equivariant map `f` commuting with the differentials commutes with the box tensor
+differentials on row vectors: `∂ (f ∘ φ) = f ∘ ∂ φ`. -/
+theorem boxDifferential_compLeft {dM : M →ₗ[R] M} {dM' : M' →ₗ[R] M'} (f : M →ₗ[R] M')
+    (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (hfd : f ∘ₗ dM = dM' ∘ₗ f) (φ : X → M) :
+    N.boxDifferential dM' (f.compLeft X φ) = f.compLeft X (N.boxDifferential dM φ) := by
+  ext y
+  simp only [compLeft_apply, Function.comp_apply, boxDifferential_apply, Pi.add_apply,
+    continuationMap_apply (R := R) N.coeff, map_add, map_sum, hf, ← comp_apply dM' f, ← hfd,
+    comp_apply]
+
+/-- **`f ⊠ 1` is a chain map** when `f` is an equivariant map commuting with the differentials. -/
+theorem boxTensorMap_comp_boxTensorDifferential (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M}
+    {dM' : M' →ₗ[R] M'} (hM : IsUngradedDGRightModule d dM)
+    (hM' : IsUngradedDGRightModule d dM') (f : M →ₗ[R] M')
+    (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (hfd : f ∘ₗ dM = dM' ∘ₗ f) :
+    N.boxTensorMap f hf ∘ₗ N.boxTensorDifferential hι hM =
+      N.boxTensorDifferential hι hM' ∘ₗ N.boxTensorMap f hf :=
+  LinearMap.ext fun φ => Subtype.ext <| by
+    simp only [comp_apply, coe_boxTensorMap_apply, coe_boxTensorDifferential_apply]
+    exact (boxDifferential_compLeft f hf hfd (φ : X → M)).symm
+
+/-- The differential of `M ⊠ N` squares to zero, as an equation of linear maps. -/
+theorem boxTensorDifferential_comp_self [CharP R 2] (hι : ∀ s, d (ι s) = 0) {dM : M →ₗ[R] M}
+    (hM : IsUngradedDGRightModule d dM) :
+    N.boxTensorDifferential hι hM ∘ₗ N.boxTensorDifferential hι hM = 0 :=
+  LinearMap.ext (N.boxTensorDifferential_boxTensorDifferential hι hM)
+
+end BoxTensorMap
 
 /-- **Morphisms act on box tensor products compatibly with the differentials:**
 `∂ (φ ⬝ F) + (∂ φ) ⬝ F = φ ⬝ ∂F`. So a homomorphism `F` (`∂F = 0`) induces a chain map

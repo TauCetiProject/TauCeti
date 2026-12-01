@@ -216,12 +216,8 @@ theorem isProbabilityMeasure_dimerBoltzmann {w : G.edgeSet → ℝ} (hw : ∀ e,
 theorem dimerBoltzmann_one (F : Finset G.edgeSet) (ω : G.edgeSet → Bool) :
     G.dimerBoltzmann 1 F ω = ((G.finite_dimerCompletionSet F ω).toFinset.card : ℝ≥0∞)⁻¹ •
       ∑ ω' ∈ (G.finite_dimerCompletionSet F ω).toFinset, Measure.dirac ω' := by
-  rw [dimerBoltzmann_eq_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun ω' _ => ?_
-  rw [dimerWeight_one, dimerPartitionFunction_def]
-  simp only [dimerWeight_one, Finset.sum_const, nsmul_eq_mul, mul_one]
-  rw [one_div, ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 (Finset.card_pos.2 ⟨ω', ‹_›⟩)),
-    ENNReal.ofReal_natCast]
+  rw [dimerBoltzmann_def, show G.dimerWeight 1 F = fun _ => 1 from funext (dimerWeight_one F)]
+  exact finiteBoltzmannMeasure_const _ one_ne_zero
 
 /-! ### Sums over configurations on `F` -/
 

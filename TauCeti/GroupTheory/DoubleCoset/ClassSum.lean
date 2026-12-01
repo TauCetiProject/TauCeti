@@ -184,6 +184,14 @@ theorem doubleCosetClassSum_eq_relIndex_smul_of_le {J : Subgroup G} {f : G → W
   have : (MulAut.conj (1 : G)⁻¹ • J).IsFiniteRelIndex K := by rw [hJ]; infer_instance
   simpa [hJ] using doubleCosetClassSum_comp_mul_right hl hr 1 (by rw [hJ]; exact hJK)
 
+/-- Scalar multiplication commutes with the weighted class sum, even for an infinite class set. -/
+@[simp]
+theorem doubleCosetClassSum_smul {R : Type*} [Semiring R] [IsDomain R] [Module R W]
+    [Module.IsTorsionFree R W] (c : R) (f : G → W) :
+    doubleCosetClassSum Γ K (c • f) = c • doubleCosetClassSum Γ K f := by
+  simp only [doubleCosetClassSum_def, Pi.smul_apply, smul_finsum]
+  exact finsum_congr fun _ ↦ smul_comm _ _ _
+
 /-- Class sums over finitely many classes are additive. -/
 theorem doubleCosetClassSum_add [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (f f' : G → W) :
     doubleCosetClassSum Γ K (f + f') = doubleCosetClassSum Γ K f + doubleCosetClassSum Γ K f' := by
