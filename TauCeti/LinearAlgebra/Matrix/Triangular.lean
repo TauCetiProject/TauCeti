@@ -936,6 +936,7 @@ theorem unitDiagonalMatrixOfEntries_apply [DecidableEq ι] (P : ι × ι → Pro
     unitDiagonalMatrixOfEntries P f i j = if i = j then 1 else if h : P (i, j) then
       f ⟨(i, j), h⟩ else 0 := by
   simp only [unitDiagonalMatrixOfEntries, Matrix.of_apply]
+  -- Splitting on the predicates selects the same branches for classical and supplied decidability.
   split_ifs <;> rfl
 
 /-- The entry of `unitDiagonalMatrixOfEntries P f` at a pair satisfying `P`, off the

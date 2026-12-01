@@ -93,6 +93,7 @@ private theorem splitUpper_symm_apply {n : ℕ} (v : CVec n) (x : UpperEntries n
   simp only [splitUpper, MeasurableEquiv.symm_symm, MeasurableEquiv.trans_apply,
     MeasurableEquiv.piCongrLeft_apply_apply, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
     Equiv.sumPiEquivProdPi_symm_apply]
+  -- The remaining `Sum.rec` is definitionally `Sum.elim` for the constant family `ℂ`.
   rfl
 
 private def pivotMatrix (n : ℕ) (p : ℂ × CVec n × CVec n × CMat n) : CMat (n + 1) :=
@@ -173,7 +174,7 @@ private theorem lintegral_pivotLDU {n : ℕ} {a : ℂ} (ha : a ≠ 0)
       (fun A : CMat n ↦ f (pivotMatrix n (a, a • v, a • (fun i ↦ star (u i)), A))) _).symm
   rw [hscale (fun v ↦ ∫⁻ u : CVec n, ∫⁻ A : CMat n,
     f (pivotMatrix n (a, v, u, A))), lintegral_congr hcol, lintegral_const_mul' _ _ (by simp),
-    ← mul_assoc, ← pow_add, ← add_mul]
+    ← mul_assoc, ← pow_add, ← add_mul, two_add_two_eq_four]
 
 private def splitSides (n : ℕ) :
     UpperEntries (n + 1) × UpperEntries (n + 1) ≃ᵐ CVec n × CVec n ×
