@@ -71,6 +71,8 @@ are used; as for Mathlib's polynomial residue cocycle, `R` is additively torsion
   at a fixed level.
 -/
 
+universe v
+
 public section
 
 noncomputable section

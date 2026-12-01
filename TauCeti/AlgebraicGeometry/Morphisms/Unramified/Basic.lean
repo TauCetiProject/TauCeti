@@ -87,7 +87,7 @@ instance : MorphismProperty.IsMultiplicative @Unramified := by
   rw [unramified_eq]
   exact MorphismProperty.IsMultiplicative.inf
 
-instance unramified_comp {Z : Scheme.{u}} (g : Y ⟶ Z)
+instance unramified_comp {W : Scheme.{u}} {f : W ⟶ Y} {Z : Scheme.{u}} (g : Y ⟶ Z)
     [Unramified f] [Unramified g] : Unramified (f ≫ g) :=
   MorphismProperty.comp_mem _ f g ‹Unramified f› ‹Unramified g›
 

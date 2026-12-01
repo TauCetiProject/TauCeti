@@ -41,11 +41,12 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
   countable commutative ring acting faithfully is its cardinality.
 -/
 
+universe u v w
+
 public section
 
 namespace TauCeti
 
-universe u v w
 
 variable {R : Type u} {S : Type v} {A : Type w}
 variable [CommRing R] [CommRing S] [CommRing A]

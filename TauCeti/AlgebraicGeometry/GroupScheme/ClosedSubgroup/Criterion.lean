@@ -40,6 +40,8 @@ smoothness assumption is needed for the group axioms themselves.
   three scheme morphisms through the closed immersion.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory MonoidalCategory AlgebraicGeometry
@@ -47,7 +49,6 @@ open scoped MonObj
 
 namespace TauCeti.GroupScheme
 
-universe u
 
 variable {S : Scheme.{u}} {H G : Over S} [GrpObj G]
 

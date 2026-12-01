@@ -220,7 +220,9 @@ theorem floerEnergyDensity_eq_inChartAt_sub (ω : SmoothTwoForm I M)
 source of the chart at `α`, and solve the Floer equation for `J(z, u z)` at `z`. Then its energy
 density at `z` is `ω(a, J a)` read in the chart, where `a = ∂ₛv(z) - X_{K_s}` is the chart
 coordinate of `∂ₛu - X_{K_s}` for `v = extChartAt I α ∘ u`. -/
-theorem floerEnergyDensity_eq_inChartAt (ω : SmoothTwoForm I M)
+theorem floerEnergyDensity_eq_inChartAt
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (ω : SmoothTwoForm I M)
     (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z) (hus : u z ∈ (extChartAt I α).source)
     (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
@@ -481,6 +483,7 @@ and coordinate in `K`, whose Floer energy density at `z` is at most `A`, satisfi
 `‖d(extChartAt I α ∘ u)(z)‖ ≤ L`. This is the case of a one-point parameter space of
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_le_parametric`. -/
 theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_le
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hω : ω.IsNondegenerate) (α : M) {D : Set (ℝ × ℝ)} {K : Set E} (hD : IsCompact D)
     (hK : IsCompact K) (hKα : K ⊆ (extChartAt I α).target)
     (hJ : ContinuousOn (Floer.almostComplexInChartAt I α J) (D ×ˢ K))
@@ -517,6 +520,7 @@ the coordinate expressions `extChartAt I α ∘ u_{φ n}` are uniformly bounded 
 of `Ω \ Z`, these coordinate expressions converge to `v` locally uniformly on `Ω \ Z`, and
 `u_{φ n}` converges pointwise on `Ω \ Z` to `(extChartAt I α).symm ∘ v` in `M`. -/
 theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_extChartAt_subseq_off_finset
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hω : ω.IsNondegenerate) (α : M) {W : Set ((ℝ × ℝ) × E)} {D : Set (ℝ × ℝ)} {K : Set E}
     (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J) W)
     (hXs : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks) W)

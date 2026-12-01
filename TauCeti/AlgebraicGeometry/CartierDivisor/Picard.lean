@@ -21,6 +21,8 @@ divisors corresponds to inversion in the Picard group.
 * `Scheme.CartierDivisor.toLineBundleClass_neg`: negation corresponds to the inverse class.
 -/
 
+universe u
+
 public section
 
 open AlgebraicGeometry CategoryTheory Opposite TensorProduct TopologicalSpace
@@ -29,7 +31,6 @@ namespace TauCeti
 namespace AlgebraicGeometry
 namespace Scheme.CartierDivisor
 
-universe u
 
 variable {X : Scheme.{u}} [IsIntegral X]
 

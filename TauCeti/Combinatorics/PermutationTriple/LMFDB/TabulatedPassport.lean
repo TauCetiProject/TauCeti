@@ -212,7 +212,7 @@ end TabulatedPassport
 
 namespace PassportRecord.IsValidAt
 
-variable {r : PassportRecord n} {t : ConnectedTriple n}
+variable {n : ℕ} {r : PassportRecord n} {t : ConnectedTriple n}
 
 open TabulatedPassport
 

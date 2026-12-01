@@ -70,6 +70,8 @@ along relative spectrum.
   convolution points and relative-spectrum points.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory WithConv
@@ -77,7 +79,6 @@ open scoped CategoryTheory.MonObj
 
 namespace TauCeti
 
-universe u
 
 namespace CommHopfAlgCat
 
@@ -519,7 +520,6 @@ namespace CommHopfAlgCat
 
 open TauCeti AlgebraicGeometry Opposite
 
-universe u
 
 variable {R : Type u} [CommRing R]
 

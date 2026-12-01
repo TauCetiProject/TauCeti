@@ -122,6 +122,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   the elements `u` with `u * c = a * b` for some `a ∈ I` and `b ∈ J` generate the unit left ideal.
 -/
 
+universe u
+
 public section
 
 open scoped Pointwise

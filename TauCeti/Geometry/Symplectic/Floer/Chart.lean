@@ -660,6 +660,7 @@ of the chart at `α`. Then `u` solves the Floer equation `∂ₛu - X_{K_s} + J 
 equation `∂ₜv - X_{K_t} = J (∂ₛv - X_{K_s})` at `z`, where `J` and the Hamiltonian vector fields
 are read in the chart. -/
 theorem isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (ω : SmoothTwoForm I M) (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z)
     (hz : u z ∈ (extChartAt I α).source) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))

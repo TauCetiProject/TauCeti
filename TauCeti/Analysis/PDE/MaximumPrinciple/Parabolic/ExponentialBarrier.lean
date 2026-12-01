@@ -24,6 +24,8 @@ uniform in the evaluation point and is used by expanding parabolic comparison ba
 * https://github.com/frenzymath/PoincareConjecture
 -/
 
+universe u
+
 open Set Topology Filter Polynomial
 open scoped ContDiff BigOperators
 noncomputable section

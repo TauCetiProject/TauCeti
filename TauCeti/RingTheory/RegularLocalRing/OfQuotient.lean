@@ -61,13 +61,14 @@ Noetherian ring `R` with `R ⧸ (x)` regular, then `R` is regular at every prime
   `of_quotient_isRegular` extends the same argument to sequences of any length.
 -/
 
+universe u
+
 public section
 
 namespace Ideal
 
 open IsLocalRing RingTheory.Sequence
 
-universe u
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
 

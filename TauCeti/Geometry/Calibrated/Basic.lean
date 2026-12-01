@@ -163,7 +163,7 @@ theorem isCalibration_neg_iff
 
 /-- In positive degree, the absolute comass bound `|φ_x(v)| ≤ 1` in `IsCalibration` is
 equivalent to the one-sided bound `φ_x(v) ≤ 1` on orthonormal frames. -/
-theorem isCalibration_iff_apply_le_one [NeZero k]
+theorem isCalibration_iff_apply_le_one {k : ℕ} [NeZero k]
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (φ : RoughForm I M ℝ k) :
     IsCalibration g φ ↔ IsSmoothForm I ∞ φ ∧ mextDeriv φ = 0 ∧

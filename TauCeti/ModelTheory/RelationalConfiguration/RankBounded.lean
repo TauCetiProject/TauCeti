@@ -36,6 +36,8 @@ countable graphs to isomorphism on `K_α`, which would make the former Borel
   models*, Ann. Pure Appl. Logic 82 (1996), §§4–5.
 -/
 
+universe u v
+
 public section
 
 open FirstOrder Language MeasureTheory Ordinal Set

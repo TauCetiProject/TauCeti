@@ -209,6 +209,9 @@ theorem compCLMOfOpenPartialHomeomorph_eq_compCLMOfContinuousLinearEquiv (L : E 
 
 end General
 
+variable {he : ContDiffOn ℝ (⊤ : ℕ∞) e e.source} {he' : ContDiffOn ℝ (⊤ : ℕ∞) e.symm e.target}
+  {hU : (U : Set E) ⊆ e.source} {hUΩ : MapsTo e U Ω}
+
 /-- The pullback of the point mass at `e x`, for `x` in the source of `e`, is
 `|det D e (x)|⁻¹` times the point mass at `x`. -/
 theorem compCLMOfOpenPartialHomeomorph_delta {x : E} (hx : x ∈ e.source) :

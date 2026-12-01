@@ -68,6 +68,8 @@ laws and with positive-semidefinite covariance kernels over `ℝ`:
   Society Lecture Note Series, Vol. 335, Cambridge University Press, 2006, Lectures 7, 8, and 11.
 -/
 
+universe u
+
 public section
 
 noncomputable section
@@ -76,7 +78,7 @@ open scoped ComplexOrder InnerProductSpace NNReal
 
 namespace TauCeti
 
-universe u v
+universe v
 
 namespace FullFockSpace
 

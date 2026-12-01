@@ -21,6 +21,8 @@ The normality and Lindelöf colimit theorems supply the hypotheses of the regula
 paracompactness theorem; T1 is inherited from the stages and makes the normal colimit regular.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Limits Topology

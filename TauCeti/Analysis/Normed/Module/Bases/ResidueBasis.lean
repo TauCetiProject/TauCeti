@@ -56,6 +56,8 @@ orthonormal bases are the same as linear isometries with model spaces `C₀(I, R
   Series 320 (2007), §2.
 -/
 
+universe u
+
 public section
 
 namespace TauCeti

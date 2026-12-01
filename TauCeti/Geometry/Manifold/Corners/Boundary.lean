@@ -235,12 +235,13 @@ private noncomputable def euclideanQuadrantFrontierHomeomorph :
   ((Homeomorph.refl _).subtype modelWithCornersEuclideanQuadrant_mem_frontier_range_iff).trans
     (euclideanQuadrantBoundaryHomeomorph m)
 
-private theorem euclideanQuadrantFrontierHomeomorph_apply
+private theorem euclideanQuadrantFrontierHomeomorph_apply {m : ℕ}
     (z : {z : EuclideanQuadrant (m + 1) // (𝓡c (m + 1)) z ∈ frontier (range (𝓡c (m + 1)))}) :
     euclideanQuadrantFrontierHomeomorph m z = euclideanQuadrantBoundaryProj m z.val.val :=
   (rfl)
 
-private theorem coe_euclideanQuadrantFrontierHomeomorph_symm_apply (y : EuclideanSpace ℝ (Fin m)) :
+private theorem coe_euclideanQuadrantFrontierHomeomorph_symm_apply {m : ℕ}
+    (y : EuclideanSpace ℝ (Fin m)) :
     ((euclideanQuadrantFrontierHomeomorph m).symm y : EuclideanQuadrant (m + 1)) =
       euclideanQuadrantBoundaryParam m y :=
   (rfl)

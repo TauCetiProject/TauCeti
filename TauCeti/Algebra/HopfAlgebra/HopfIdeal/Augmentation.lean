@@ -45,13 +45,14 @@ Waterhouse, *Introduction to Affine Group Schemes*, §2.1; Milne, *Algebraic Gro
 around Proposition 4.1, where the augmentation ideal cuts out the identity section.
 -/
 
+universe u v w
+
 public section
 
 namespace TauCeti
 
 namespace HopfIdeal
 
-universe u v w
 
 variable (R : Type u) (H : Type v) [CommRing R] [Ring H] [HopfAlgebra R H]
 
@@ -84,7 +85,6 @@ end TauCeti
 
 namespace AlgHom
 
-universe u v w
 
 /-- An algebra morphism that kills the augmentation ideal sends each element to its counit,
 viewed as a scalar in the target. -/

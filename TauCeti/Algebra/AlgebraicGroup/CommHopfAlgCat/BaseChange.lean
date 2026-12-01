@@ -53,13 +53,15 @@ evaluated on `K`-algebras.
 * `Bialgebra.TensorProduct.map`: tensor product map on bialgebras.
 -/
 
+universe u v w
+
 public section
 
 open CategoryTheory TensorProduct WithConv
 
 namespace TauCeti
 
-universe u v w x
+universe x
 
 namespace CommHopfAlgCat
 

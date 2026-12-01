@@ -131,6 +131,8 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * J.-P. Serre, *A Course in Arithmetic*, Chapter IV, §1.3 (orthogonal bases).
 -/
 
+universe u v
+
 public section
 
 namespace LinearMap.BilinForm

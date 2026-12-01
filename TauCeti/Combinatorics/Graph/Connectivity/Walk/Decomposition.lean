@@ -283,7 +283,7 @@ theorem mem_edges_iff_exists_append {p : G.Walk x y} {e : β} :
     simp [edges_append]
 
 /-- A path whose endpoints are joined by an edge that it traverses consists of that edge alone. -/
-theorem IsPath.eq_toWalk_of_isLink_mem_edges {p : G.Walk x y} (hp : p.IsPath)
+theorem IsPath.eq_toWalk_of_isLink_mem_edges {e : β} {p : G.Walk x y} (hp : p.IsPath)
     (h : G.IsLink e x y) (he : e ∈ p.edges) : p = h.toWalk := by
   obtain ⟨u, v, huv, q, r, rfl⟩ := mem_edges_iff_exists_append.1 he
   rw [isPath_def, support_append, support_cons, List.tail_cons, List.nodup_append] at hp
@@ -299,7 +299,7 @@ theorem IsPath.eq_toWalk_of_isLink_mem_edges {p : G.Walk x y} (hp : p.IsPath)
     exact absurd (hp.2.2 x q.start_mem_support x r.start_mem_support rfl) (by simp)
 
 /-- A path cannot traverse a loop edge. -/
-theorem IsPath.not_isLoopAt_of_mem_edges {p : G.Walk x y} (hp : p.IsPath)
+theorem IsPath.not_isLoopAt_of_mem_edges {e : β} {p : G.Walk x y} (hp : p.IsPath)
     (he : e ∈ p.edges) (a : α) : ¬G.IsLoopAt e a := by
   intro hloop
   obtain ⟨u, v, huv, q, r, rfl⟩ := mem_edges_iff_exists_append.1 he

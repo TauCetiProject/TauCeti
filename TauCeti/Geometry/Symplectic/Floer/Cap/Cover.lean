@@ -377,7 +377,7 @@ theorem capCoverDeckEquiv_ofContractibleLoopsHomotopyGroup_apply_mk (x : X)
     (SphericalPeriodGroup.ofContractibleLoopsHomotopyGroup_surjective x) a e
 
 /-- The spherical period group `Γ` acts on the cap cover through its deck group. -/
-noncomputable instance instAddActionCapCover :
+noncomputable instance instAddActionCapCover {x : X} :
     AddAction (SphericalPeriodGroup ω c) (CapCover ω c x) :=
   Deck.addActionOfMulEquiv (capCoverDeckEquiv ω c x)
 
@@ -385,7 +385,7 @@ namespace CapCover
 
 /-- The spherical period group acts on the cap cover by the deck transformations of
 `capCoverDeckEquiv`. -/
-theorem vadd_def (g : SphericalPeriodGroup ω c) (e : CapCover ω c x) :
+theorem vadd_def {x : X} (g : SphericalPeriodGroup ω c) (e : CapCover ω c x) :
     g +ᵥ e = (capCoverDeckEquiv ω c x (Multiplicative.ofAdd g)).val e :=
   Deck.addActionOfMulEquiv_vadd (capCoverDeckEquiv ω c x) g e
 
@@ -395,7 +395,7 @@ open CapCover
 
 /-- The action of the spherical period group preserves the projection of the cap cover. -/
 @[simp]
-theorem capCoverProj_vadd (g : SphericalPeriodGroup ω c) (e : CapCover ω c x) :
+theorem capCoverProj_vadd {x : X} (g : SphericalPeriodGroup ω c) (e : CapCover ω c x) :
     capCoverProj ω c x (g +ᵥ e) = capCoverProj ω c x e :=
   Deck.proj_addActionOfMulEquiv_vadd (capCoverDeckEquiv ω c x) g e
 
@@ -403,7 +403,7 @@ theorem capCoverProj_vadd (g : SphericalPeriodGroup ω c) (e : CapCover ω c x) 
 period class of the torus it sweeps out**: the period class of `a ∈ π₁(𝓛₀X, x)` acts on the cap
 cover as `a` acts on the universal cover of `𝓛₀X`. -/
 @[simp]
-theorem ofContractibleLoopsHomotopyGroup_vadd_mk
+theorem ofContractibleLoopsHomotopyGroup_vadd_mk {x : X}
     (a : HomotopyGroup (Fin 1) (contractibleLoops X) (constContractibleLoop x))
     (e : UniversalCover (constContractibleLoop x)) :
     SphericalPeriodGroup.ofContractibleLoopsHomotopyGroup ω c x (Additive.ofMul a) +ᵥ
@@ -414,7 +414,7 @@ theorem ofContractibleLoopsHomotopyGroup_vadd_mk
 
 /-- **Each fibre of the cap cover is a torsor under the spherical period group** `Γ`: the deck
 group `Γ` of the regular cover acts simply transitively on every fibre. -/
-noncomputable instance instAddTorsorCapCoverFiber (γ : contractibleLoops X) :
+noncomputable instance instAddTorsorCapCoverFiber {x : X} (γ : contractibleLoops X) :
     AddTorsor (SphericalPeriodGroup ω c) (capCoverProj ω c x ⁻¹' {γ}) :=
   Deck.fiberAddTorsorOfMulEquiv (isCoveringMap_capCoverProj x) (isRegular_capCoverProj x)
     (capCoverDeckEquiv ω c x) γ
@@ -422,7 +422,7 @@ noncomputable instance instAddTorsorCapCoverFiber (γ : contractibleLoops X) :
 /-- The action of the spherical period group on a fibre of the cap cover is its action on the
 cap cover. -/
 @[simp]
-theorem CapCover.coe_vadd_fiber {γ : contractibleLoops X} (g : SphericalPeriodGroup ω c)
+theorem CapCover.coe_vadd_fiber {x : X} {γ : contractibleLoops X} (g : SphericalPeriodGroup ω c)
     (e : capCoverProj ω c x ⁻¹' {γ}) :
     ((g +ᵥ e : capCoverProj ω c x ⁻¹' {γ}) : CapCover ω c x) = g +ᵥ (e : CapCover ω c x) :=
   Deck.coe_fiberAddTorsorOfMulEquiv_vadd _ _ (capCoverDeckEquiv ω c x) g e
@@ -430,7 +430,8 @@ theorem CapCover.coe_vadd_fiber {γ : contractibleLoops X} (g : SphericalPeriodG
 /-- The difference of two points of a fibre of the cap cover carries the second to the first on
 the cap cover. -/
 @[simp]
-theorem CapCover.vsub_vadd_coe {γ : contractibleLoops X} (e₁ e₂ : capCoverProj ω c x ⁻¹' {γ}) :
+theorem CapCover.vsub_vadd_coe {x : X} {γ : contractibleLoops X}
+    (e₁ e₂ : capCoverProj ω c x ⁻¹' {γ}) :
     (e₁ -ᵥ e₂) +ᵥ (e₂ : CapCover ω c x) = e₁ := by
   rw [← coe_vadd_fiber, vsub_vadd]
 
@@ -438,7 +439,7 @@ theorem CapCover.vsub_vadd_coe {γ : contractibleLoops X} (e₁ e₂ : capCoverP
 relating them**: transporting `e` around a loop `a` of contractible free loops gives the point
 whose difference from `e` is the period class of `a`. -/
 @[simp]
-theorem CapCover.vsub_mk {γ : contractibleLoops X}
+theorem CapCover.vsub_mk {x : X} {γ : contractibleLoops X}
     (a : HomotopyGroup (Fin 1) (contractibleLoops X) (constContractibleLoop x))
     (e : UniversalCover (constContractibleLoop x))
     (h₁ : (Quotient.mk'' (HomotopyGroup.pi1MulEquivFundamentalGroup a • e) : CapCover ω c x) ∈

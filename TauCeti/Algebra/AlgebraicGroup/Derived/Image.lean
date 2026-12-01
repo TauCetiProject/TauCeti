@@ -35,6 +35,8 @@ The construction uses the existing restriction map in
 * J. S. Milne, *Algebraic Groups* (2017), §6d.
 -/
 
+universe u v w
+
 public section
 
 open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
@@ -44,7 +46,6 @@ open scoped TensorProduct
 
 namespace BialgHom
 
-universe u v w
 
 section Field
 

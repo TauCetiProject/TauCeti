@@ -38,6 +38,8 @@ an open set, then every small enough ball around a point of that set lies in the
 derivative of the product is `β`-Hölder on it (`ContDiff.eventually_holderOnWith_fderiv_smul`).
 -/
 
+universe u uE uA uB uG uP
+
 public section
 
 open Set Metric Filter

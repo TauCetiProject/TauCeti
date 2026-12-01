@@ -48,15 +48,15 @@ open PermutationTriple
   (cyclicTriple n).ribbonGraph
 
 /-- The cyclic dessin is the ribbon graph constructed from the cyclic permutation triple. -/
-theorem cyclicDessin_def : cyclicDessin n = (cyclicTriple n).ribbonGraph := (rfl)
+theorem cyclicDessin_def {n : ℕ} : cyclicDessin n = (cyclicTriple n).ribbonGraph := (rfl)
 
 /-- The cyclic dessin has `n` edges. -/
-@[simp] theorem card_E_cyclicDessin : Fintype.card (cyclicDessin n).E = n := by
+@[simp] theorem card_E_cyclicDessin {n : ℕ} : Fintype.card (cyclicDessin n).E = n := by
   rw [cyclicDessin_def]
   exact PermutationTriple.card_E_ribbonGraph _
 
 /-- In positive degree, the cyclic dessin has one black vertex. -/
-@[simp] theorem card_B_cyclicDessin (hn : n ≠ 0) : Fintype.card (cyclicDessin n).B = 1 := by
+@[simp] theorem card_B_cyclicDessin {n : ℕ} (hn : n ≠ 0) : Fintype.card (cyclicDessin n).B = 1 := by
   rw [cyclicDessin_def, PermutationTriple.card_B_ribbonGraph, ← cycleCounts_σ0,
     cycleCounts_cyclicTriple hn]
 
@@ -65,12 +65,12 @@ theorem cyclicDessin_def : cyclicDessin n = (cyclicTriple n).ribbonGraph := (rfl
   decide
 
 /-- Every edge of the cyclic dessin has its own white vertex. -/
-@[simp] theorem card_W_cyclicDessin : Fintype.card (cyclicDessin n).W = n := by
+@[simp] theorem card_W_cyclicDessin {n : ℕ} : Fintype.card (cyclicDessin n).W = n := by
   rw [cyclicDessin_def, PermutationTriple.card_W_ribbonGraph, cyclicTriple_σ1, orbitCount_one,
     Nat.card_eq_fintype_card, Fintype.card_fin]
 
 /-- In positive degree, the cyclic dessin has one face. -/
-@[simp] theorem faceCount_cyclicDessin (hn : n ≠ 0) : (cyclicDessin n).faceCount = 1 := by
+@[simp] theorem faceCount_cyclicDessin {n : ℕ} (hn : n ≠ 0) : (cyclicDessin n).faceCount = 1 := by
   rw [cyclicDessin_def, PermutationTriple.faceCount_ribbonGraph, ← cycleCounts_σinf,
     cycleCounts_cyclicTriple hn]
 
@@ -79,11 +79,11 @@ theorem cyclicDessin_def : cyclicDessin n = (cyclicTriple n).ribbonGraph := (rfl
   decide
 
 /-- The cyclic dessin is connected exactly in positive degree. -/
-@[simp] theorem isConnected_cyclicDessin_iff : (cyclicDessin n).IsConnected ↔ n ≠ 0 := by
+@[simp] theorem isConnected_cyclicDessin_iff {n : ℕ} : (cyclicDessin n).IsConnected ↔ n ≠ 0 := by
   simp [cyclicDessin_def]
 
 /-- In positive degree, the cyclic dessin has Euler characteristic two. -/
-@[simp] theorem eulerChar_cyclicDessin (hn : n ≠ 0) : (cyclicDessin n).eulerChar = 2 := by
+@[simp] theorem eulerChar_cyclicDessin {n : ℕ} (hn : n ≠ 0) : (cyclicDessin n).eulerChar = 2 := by
   simp [cyclicDessin_def, eulerChar_cyclicTriple hn]
 
 /-- The degree-zero cyclic dessin has Euler characteristic zero. -/
@@ -91,7 +91,7 @@ theorem cyclicDessin_def : cyclicDessin n = (cyclicTriple n).ribbonGraph := (rfl
   decide
 
 /-- In positive degree, the cyclic dessin has genus zero. -/
-@[simp] theorem genus_cyclicDessin (hn : n ≠ 0) : (cyclicDessin n).genus = 0 := by
+@[simp] theorem genus_cyclicDessin {n : ℕ} (hn : n ≠ 0) : (cyclicDessin n).genus = 0 := by
   simp [cyclicDessin_def, genus_cyclicTriple hn]
 
 /-- The truncated genus formula assigns genus one to the degree-zero cyclic dessin. -/

@@ -447,7 +447,7 @@ For `d = 0` and `p = q = 1` this is the cup product `H²(S¹ × Y) × H²(S¹ ×
 summands `pr₂^* H²(Y)` and `pr₁^* θ ⌣ pr₂^* H¹(Y)` are paired by `(b, c') ↦ b ⌣ c' ∈ H³(Y)`, the
 second summand is isotropic, and the first is isotropic whenever `H⁴(Y) = 0`, for instance when
 `Y` is a closed three-manifold (`TauCeti.isZero_singularCohomology_of_compactSpace`). -/
-theorem singularCohomologySphereProdSlantEquiv_singularCup {d : ℕ}
+theorem singularCohomologySphereProdSlantEquiv_singularCup {Y : TopCat} {d : ℕ}
     (x₀ : TopCat.sphere.{w} (d + 1)) (p q : ℕ)
     (bc : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (p + (d + 1)) ×
       Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p)

@@ -41,13 +41,14 @@ for every vertex of a vertex-disjoint union.
   in a union at vertices of only one of the two graphs, with outdegree analogues.
 -/
 
+universe u v
+
 public section
 
 open Finset
 
 namespace Graph.Orientation
 
-universe u v
 
 variable {V : Type u} {E : Type v} {G H K : Graph V E}
 

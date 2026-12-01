@@ -31,7 +31,7 @@ namespace Finset
 
 /-- **Weighted Cauchy--Schwarz.** If nonnegative weights sum to at most one and the weighted
 sum of squares of `f` is at most `ε`, then the weighted sum of `|f|` is at most `√ε`. -/
-theorem weighted_sum_abs_le_sqrt {ι : Type*} (s : Finset ι) (w f : ι → ℝ)
+theorem weighted_sum_abs_le_sqrt {ε : ℝ} {ι : Type*} (s : Finset ι) (w f : ι → ℝ)
     (hw0 : ∀ i ∈ s, 0 ≤ w i) (hw1 : ∑ i ∈ s, w i ≤ 1)
     (hε : ∑ i ∈ s, w i * f i ^ 2 ≤ ε) :
     ∑ i ∈ s, w i * |f i| ≤ √ε := by

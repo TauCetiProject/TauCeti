@@ -26,13 +26,14 @@ H. Derksen and J. Weyman, *An Introduction to Quiver Representations*, Chapter 1
 for extensions described by arrow maps modulo changes of vertex splittings.
 -/
 
+universe u v w t
+
 public section
 
 namespace TauCeti.QuiverRep
 
 open CategoryTheory CategoryTheory.Limits
 
-universe u v w t
 
 variable {k : Type u} {Q : Type v} [Field k] [Quiver.{w} Q]
 variable (M N : QuiverRep.{u, v, w, t} k Q)

@@ -470,7 +470,7 @@ def HasFiniteMoment (p : ℝ≥0∞) (ν : Measure X) : Prop :=
 
 /-- A measure has finite `p`-moment exactly when its distance from some basepoint belongs to
 `L^p`. -/
-theorem hasFiniteMoment_def :
+theorem hasFiniteMoment_def {ν : MeasureTheory.Measure X} :
     HasFiniteMoment p ν ↔ ∃ x : X, MemLp (fun y ↦ edist x y) p ν :=
   Iff.rfl
 
@@ -701,7 +701,7 @@ variable [PseudoMetricSpace X]
 /-- On an ordinary pseudometric space, a finite measure with finite `p`-moment at some basepoint
 has finite `p`-moment at every basepoint whose distance section is almost-everywhere strongly
 measurable. -/
-theorem HasFiniteMoment.memLp
+theorem HasFiniteMoment.memLp {ν : MeasureTheory.Measure X}
     (h : HasFiniteMoment p ν) {x : X}
     (hd : AEStronglyMeasurable (fun y ↦ edist x y) ν)
     [IsFiniteMeasure ν] : MemLp (fun y ↦ edist x y) p ν := by
@@ -1049,7 +1049,9 @@ theorem wassersteinEDist_rpow_eq_transportCost (hd : Measurable fun z : X × X �
 /-- A coupling minimizes the `p`-power transport cost exactly when its `L^p` displacement realizes
 the Wasserstein infimum. This connects Wasserstein minimizers to the existing optimal-coupling
 API. -/
-theorem isOptimalCoupling_edist_rpow_iff (hd : Measurable fun z : X × X ↦ edist z.1 z.2)
+theorem isOptimalCoupling_edist_rpow_iff {π : MeasureTheory.Measure (X × X)}
+    {μ : MeasureTheory.Measure X} {ν : MeasureTheory.Measure X}
+    (hd : Measurable fun z : X × X ↦ edist z.1 z.2)
     (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     IsOptimalCoupling (fun z : X × X ↦ edist z.1 z.2 ^ p.toReal) π μ ν ↔
       IsCoupling π μ ν ∧

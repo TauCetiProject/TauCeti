@@ -51,6 +51,8 @@ end TauCeti
 
 namespace AbstractSimplicialComplex
 
+universe u
+
 variable {ι : Type u}
 
 /-- The geometric realization of every abstract simplicial complex is triangulable. -/

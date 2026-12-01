@@ -158,7 +158,7 @@ theorem hasFDerivWithinAt_inChartAt_mpullback_of_apply_eq_zero {f : M → M'} {x
   exact (hpull.trans_isBigO hbig).trans_isLittleO hAo
 
 /-- At a point, pullback commutes with the exterior derivative. -/
-theorem mpullback_mextDeriv_at {f : M → M'} (hf : ContMDiffAt I I' 2 f x)
+theorem mpullback_mextDeriv_at {x : M} {f : M → M'} (hf : ContMDiffAt I I' 2 f x)
     {φ : RoughForm I' M' F k}
     (hφ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) 1
       (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (φ y)) (f x)) :

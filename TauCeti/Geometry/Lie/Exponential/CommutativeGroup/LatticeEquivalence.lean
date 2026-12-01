@@ -62,6 +62,8 @@ tori `(S¹)ⁿ`, whose models live in the lowest universe, so the equivalence is
   and Prop. 4.58.
 -/
 
+universe u v w
+
 public section
 
 noncomputable section

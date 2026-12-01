@@ -145,7 +145,7 @@ private theorem sum_choose_mul_choose {N K n : ℕ} (hK : K ≤ N) :
     ← Nat.add_choose_eq, Nat.add_sub_of_le hK]
 
 /-- The hypergeometric weights sum to one in the valid parameter range. -/
-theorem sum_hypergeometricWeight (hK : K ≤ N) (hn : n ≤ N) :
+theorem sum_hypergeometricWeight {K : ℕ} {N : ℕ} {n : ℕ} (hK : K ≤ N) (hn : n ≤ N) :
     ∑ k ∈ Finset.range (n + 1), hypergeometricWeight N K n k = 1 := by
   calc
     _ = ∑ k ∈ Finset.range (n + 1),
@@ -170,14 +170,15 @@ theorem sum_hypergeometricWeight (hK : K ≤ N) (hn : n ≤ N) :
       · exact ne_of_lt (ENNReal.natCast_lt_top _)
 
 /-- The hypergeometric law is a probability measure in the classical parameter range. -/
-theorem isProbabilityMeasure_hypergeometricMeasure (hK : K ≤ N) (hn : n ≤ N) :
+theorem isProbabilityMeasure_hypergeometricMeasure {K : ℕ} {N : ℕ} {n : ℕ} (hK : K ≤ N)
+    (hn : n ≤ N) :
     IsProbabilityMeasure (hypergeometricMeasure N K n) := by
   rw [isProbabilityMeasure_iff, hypergeometricMeasure_eq_sum_dirac hK]
   simpa [_root_.sum_apply] using sum_hypergeometricWeight hK hn
 
 /-- When `K ≤ N`, the singleton mass of a hypergeometric law is its defining weight. -/
 @[simp]
-theorem hypergeometricMeasure_singleton (hK : K ≤ N) (k : ℕ) :
+theorem hypergeometricMeasure_singleton {K : ℕ} {N : ℕ} {n : ℕ} (hK : K ≤ N) (k : ℕ) :
     hypergeometricMeasure N K n {k} = hypergeometricWeight N K n k := by
   rw [hypergeometricMeasure_eq_sum_dirac hK, _root_.sum_apply]
   by_cases hk : k ≤ n
@@ -193,7 +194,7 @@ theorem hypergeometricMeasure_singleton (hK : K ≤ N) (k : ℕ) :
       simp [hjk]
 
 /-- When `K ≤ N`, the real singleton mass of a hypergeometric law. -/
-theorem hypergeometricMeasure_real_singleton (hK : K ≤ N) (k : ℕ) :
+theorem hypergeometricMeasure_real_singleton {K : ℕ} {N : ℕ} {n : ℕ} (hK : K ≤ N) (k : ℕ) :
     (hypergeometricMeasure N K n).real {k} =
       if k ≤ n then
         (K.choose k : ℝ) * ((N - K).choose (n - k) : ℝ) / (N.choose n : ℝ)
@@ -206,7 +207,7 @@ theorem hypergeometricMeasure_real_singleton (hK : K ≤ N) (k : ℕ) :
 
 /-- When `K ≤ N`, the singleton mass of a hypergeometric law is nonzero exactly on its classical
 support. -/
-theorem hypergeometricMeasure_singleton_ne_zero_iff (hK : K ≤ N) (k : ℕ) :
+theorem hypergeometricMeasure_singleton_ne_zero_iff {K : ℕ} {N : ℕ} {n : ℕ} (hK : K ≤ N) (k : ℕ) :
     hypergeometricMeasure N K n {k} ≠ 0 ↔
       k ≤ K ∧ k ≤ n ∧ n - k ≤ N - K := by
   rw [hypergeometricMeasure_singleton hK, hypergeometricWeight_ne_zero_iff]
@@ -272,7 +273,8 @@ theorem integrable_map_cast_hypergeometricMeasure {E : Type*} [SeminormedAddGrou
 
 /-- When `K ≤ N`, integration against a hypergeometric measure is the corresponding finite
 weighted sum. -/
-theorem integral_hypergeometricMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem integral_hypergeometricMeasure {K : ℕ} {N : ℕ} {n : ℕ} {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E]
     [CompleteSpace E] (f : ℕ → E) (hK : K ≤ N) :
     ∫ k, f k ∂hypergeometricMeasure N K n =
       ∑ k ∈ Finset.range (n + 1), (hypergeometricWeight N K n k).toReal • f k := by
@@ -287,7 +289,7 @@ theorem integral_hypergeometricMeasure {E : Type*} [NormedAddCommGroup E] [Norme
 /-! ## Cumulative masses -/
 
 /-- The cumulative mass of a hypergeometric law is the finite sum of its singleton masses. -/
-theorem hypergeometricMeasure_real_Iic (k : ℕ) :
+theorem hypergeometricMeasure_real_Iic {N : ℕ} {K : ℕ} {n : ℕ} (k : ℕ) :
     (hypergeometricMeasure N K n).real {j | j ≤ k} =
       ∑ j ∈ Finset.Iic k, (hypergeometricMeasure N K n).real {j} := by
   let _ : IsFiniteMeasure (hypergeometricMeasure N K n) :=
@@ -300,7 +302,7 @@ theorem hypergeometricMeasure_real_Iic (k : ℕ) :
 
 /-- When `K ≤ N`, the cumulative mass of a hypergeometric law as a finite sum of its explicit
 weights. -/
-theorem hypergeometricMeasure_real_Iic_eq_sum (hK : K ≤ N) (k : ℕ) :
+theorem hypergeometricMeasure_real_Iic_eq_sum {K : ℕ} {N : ℕ} {n : ℕ} (hK : K ≤ N) (k : ℕ) :
     (hypergeometricMeasure N K n).real {j | j ≤ k} =
       ∑ j ∈ Finset.Iic k,
         if j ≤ n then
@@ -505,7 +507,8 @@ theorem variance_id_map_cast_hypergeometricMeasure {N K n : ℕ}
 
 /-- When `K ≤ N`, integration against the real-valued cast of a hypergeometric law is a finite
 weighted sum. -/
-theorem integral_map_cast_hypergeometricMeasure {E : Type*} [NormedAddCommGroup E]
+theorem integral_map_cast_hypergeometricMeasure {K : ℕ} {N : ℕ} {n : ℕ} {E : Type*}
+    [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] (f : ℝ → E) (hK : K ≤ N) :
     ∫ x, f x ∂(hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ) =
       ∑ k ∈ Finset.range (n + 1),
@@ -525,7 +528,7 @@ theorem integrableExpSet_id_map_cast_hypergeometricMeasure (N K n : ℕ) :
 
 /-- When `K ≤ N`, the moment-generating function of the real-valued cast of a hypergeometric law,
 as the finite sum of its masses against the exponential kernel. -/
-theorem mgf_id_map_cast_hypergeometricMeasure (hK : K ≤ N) (t : ℝ) :
+theorem mgf_id_map_cast_hypergeometricMeasure {K : ℕ} {N : ℕ} {n : ℕ} (hK : K ≤ N) (t : ℝ) :
     mgf id ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) t =
       ∑ k ∈ Finset.range (n + 1),
         (hypergeometricWeight N K n k).toReal * Real.exp (t * (k : ℝ)) := by
@@ -534,7 +537,7 @@ theorem mgf_id_map_cast_hypergeometricMeasure (hK : K ≤ N) (t : ℝ) :
 
 /-- When `K ≤ N`, the cumulant-generating function of the real-valued cast of a hypergeometric law
 is the real logarithm of its finite-sum moment-generating function. -/
-theorem cgf_id_map_cast_hypergeometricMeasure (hK : K ≤ N) (t : ℝ) :
+theorem cgf_id_map_cast_hypergeometricMeasure {K : ℕ} {N : ℕ} {n : ℕ} (hK : K ≤ N) (t : ℝ) :
     cgf id ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) t =
       Real.log (∑ k ∈ Finset.range (n + 1),
         (hypergeometricWeight N K n k).toReal * Real.exp (t * (k : ℝ))) := by
@@ -542,7 +545,7 @@ theorem cgf_id_map_cast_hypergeometricMeasure (hK : K ≤ N) (t : ℝ) :
 
 /-- When `K ≤ N`, the characteristic function of the real-valued cast of a hypergeometric law, as
 the finite sum of its masses against the complex exponential kernel. -/
-theorem charFun_map_cast_hypergeometricMeasure (hK : K ≤ N) (t : ℝ) :
+theorem charFun_map_cast_hypergeometricMeasure {K : ℕ} {N : ℕ} {n : ℕ} (hK : K ≤ N) (t : ℝ) :
     charFun ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) t =
       ∑ k ∈ Finset.range (n + 1),
         (hypergeometricWeight N K n k).toReal *

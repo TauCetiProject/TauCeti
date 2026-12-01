@@ -827,8 +827,8 @@ calibrated product class `[m! (a₀ ⋯ a_(2m)) • x]`. -/
 @[simp]
 theorem cyclicCohomology.periodicTransition_zero_mkPiRing (m : ℕ) (x : M) :
     cyclicCohomology.periodicTransition R R M 0 (Nat.zero_le m)
-        (cyclicCohomology.mkPiRing R M 0 even_zero x) =
-      (m ! : R) • cyclicCohomology.mkPiRing R M (0 + 2 * m) (even_zero.add (even_two_mul m)) x := by
+        (cyclicCohomology.mkPiRing R M 0 Even.zero x) =
+      (m ! : R) • cyclicCohomology.mkPiRing R M (0 + 2 * m) (Even.zero.add (even_two_mul m)) x := by
   induction m with
   | zero =>
     have h0 : Nat.zero_le 0 = le_refl 0 := rfl
@@ -852,12 +852,12 @@ degree-zero class `[a₀ ↦ a₀ • x]`. -/
 theorem periodicCyclicCohomology.fromCyclicCohomology_factorial_smul_mkPiRing (m : ℕ) (x : M) :
     periodicCyclicCohomology.fromCyclicCohomology R R M 0 m
         ((m ! : R) •
-          cyclicCohomology.mkPiRing R M (0 + 2 * m) (even_zero.add (even_two_mul m)) x) =
+          cyclicCohomology.mkPiRing R M (0 + 2 * m) (Even.zero.add (even_two_mul m)) x) =
       periodicCyclicCohomology.fromCyclicCohomology R R M 0 0
-        (cyclicCohomology.mkPiRing R M 0 even_zero x) := by
+        (cyclicCohomology.mkPiRing R M 0 Even.zero x) := by
   have h := periodicCyclicCohomology.periodicTransition_fromCyclicCohomology_apply
     (R := R) (A := R) (M := M) (n := 0) (Nat.zero_le m)
-    (cyclicCohomology.mkPiRing R M 0 even_zero x)
+    (cyclicCohomology.mkPiRing R M 0 Even.zero x)
   rwa [cyclicCohomology.periodicTransition_zero_mkPiRing] at h
 
 end GroundRingCalibration

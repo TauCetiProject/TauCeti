@@ -81,26 +81,26 @@ theorem Taut.exists_transversal {F : Foliation I n M k} (h : F.Taut) (x : M) :
 variable {F}
 
 /-- The C¹ regularity field of a closed transversal. -/
-theorem IsClosedTransversal.contMDiff (hγ : F.IsClosedTransversal γ) :
+theorem IsClosedTransversal.contMDiff {γ : ℝ → M} (hγ : F.IsClosedTransversal γ) :
     ContMDiff 𝓘(ℝ, ℝ) I 1 γ :=
   hγ.1
 
 /-- The nonzero velocity field of a closed transversal. -/
-theorem IsClosedTransversal.velocity_ne_zero (hγ : F.IsClosedTransversal γ) (t : ℝ) :
+theorem IsClosedTransversal.velocity_ne_zero {γ : ℝ → M} (hγ : F.IsClosedTransversal γ) (t : ℝ) :
     curveVelocity I γ t ≠ 0 :=
   (hγ.2.2 t).1
 
 /-- The complementary-distribution field of a closed transversal. -/
-theorem IsClosedTransversal.isCompl (hγ : F.IsClosedTransversal γ) (t : ℝ) :
+theorem IsClosedTransversal.isCompl {γ : ℝ → M} (hγ : F.IsClosedTransversal γ) (t : ℝ) :
     IsCompl (Submodule.span ℝ {curveVelocity I γ t}) (F.distribution (γ t)) :=
   (hγ.2.2 t).2
 
 /-- A closed transversal is 1-periodic. -/
-theorem IsClosedTransversal.periodic (hγ : F.IsClosedTransversal γ) :
+theorem IsClosedTransversal.periodic {γ : ℝ → M} (hγ : F.IsClosedTransversal γ) :
     Function.Periodic γ 1 := hγ.2.1
 
 /-- The velocity of a closed transversal never belongs to the leaf distribution. -/
-theorem IsClosedTransversal.velocity_not_mem (hγ : F.IsClosedTransversal γ) (t : ℝ) :
+theorem IsClosedTransversal.velocity_not_mem {γ : ℝ → M} (hγ : F.IsClosedTransversal γ) (t : ℝ) :
     curveVelocity I γ t ∉ F.distribution (γ t) := by
   exact (Submodule.disjoint_span_singleton' (hγ.2.2 t).1).mp
     (hγ.2.2 t).2.disjoint.symm

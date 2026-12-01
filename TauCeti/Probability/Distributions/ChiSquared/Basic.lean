@@ -131,27 +131,27 @@ theorem chiSquaredPDF_eq_ofReal (k x : ℝ) :
 /-- On the nonnegative half-line, the candidate real-valued chi-squared density is given by its
 textbook formula. -/
 @[simp]
-theorem chiSquaredPDFReal_of_nonneg (hx : 0 ≤ x) :
+theorem chiSquaredPDFReal_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
     chiSquaredPDFReal k x =
       x ^ (k / 2 - 1) * exp (-x / 2) / (2 ^ (k / 2) * Real.Gamma (k / 2)) := by
   rw [chiSquaredPDFReal, ite_eq_left hx]
 
 /-- Below zero, the candidate real-valued chi-squared density vanishes. -/
 @[simp]
-theorem chiSquaredPDFReal_of_neg (hx : x < 0) : chiSquaredPDFReal k x = 0 := by
+theorem chiSquaredPDFReal_of_neg {x : ℝ} (hx : x < 0) : chiSquaredPDFReal k x = 0 := by
   rw [chiSquaredPDFReal, ite_eq_right (not_le.mpr hx)]
 
 /-- On the nonnegative half-line, the `ℝ≥0∞`-valued candidate chi-squared density is given by its
 textbook formula. -/
 @[simp]
-theorem chiSquaredPDF_of_nonneg (hx : 0 ≤ x) :
+theorem chiSquaredPDF_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
     chiSquaredPDF k x = ENNReal.ofReal
       (x ^ (k / 2 - 1) * exp (-x / 2) / (2 ^ (k / 2) * Real.Gamma (k / 2))) := by
   rw [chiSquaredPDF, chiSquaredPDFReal_of_nonneg hx]
 
 /-- Below zero, the `ℝ≥0∞`-valued candidate chi-squared density vanishes. -/
 @[simp]
-theorem chiSquaredPDF_of_neg (hx : x < 0) : chiSquaredPDF k x = 0 := by
+theorem chiSquaredPDF_of_neg {x : ℝ} (hx : x < 0) : chiSquaredPDF k x = 0 := by
   rw [chiSquaredPDF, chiSquaredPDFReal_of_neg hx, ENNReal.ofReal_zero]
 
 /-- At zero degrees of freedom the real candidate density vanishes identically. -/
@@ -370,7 +370,7 @@ theorem integrable_rpow_chiSquaredMeasure_iff (hk : 0 < k) (q : ℝ) :
 
 /-- The real-power moment of a positive-degree chi-squared law, on its exact integrability
 domain. -/
-theorem integral_rpow_chiSquaredMeasure (hk : 0 < k) (hq : -(k / 2) < q) :
+theorem integral_rpow_chiSquaredMeasure {q : ℝ} (hk : 0 < k) (hq : -(k / 2) < q) :
     ∫ x : ℝ, x ^ q ∂chiSquaredMeasure k =
       2 ^ q * Real.Gamma (k / 2 + q) / Real.Gamma (k / 2) := by
   rw [chiSquaredMeasure_eq_gammaMeasure hk,

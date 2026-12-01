@@ -31,6 +31,8 @@ Adapted from `Mei/RingTheory/FilteredAlgebra/AlgHom.lean` in
 `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
 -/
 
+universe u v
+
 public section
 
 namespace TauCeti.AlgFiltration

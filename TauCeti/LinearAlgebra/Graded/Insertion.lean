@@ -52,6 +52,8 @@ proves that insertion adds the degrees of the outer and inner operations.
 * Bernhard Keller, *Introduction to A-infinity algebras and modules*, Section 3.1.
 -/
 
+universe uA
+
 public section
 
 open scoped BigOperators
@@ -133,7 +135,7 @@ section OneSlot
 variable {R : Type uR} {M : Type uM} {N : Type uN}
   [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
-private def OneSlotArity (β : Type uβ) : α ⊕ (Unit ⊕ γ) → Type uβ
+private def OneSlotArity {α γ : Type*} (β : Type uβ) : α ⊕ (Unit ⊕ γ) → Type uβ
   | .inl _ => ULift.{uβ} Unit
   | .inr (.inl _) => β
   | .inr (.inr _) => ULift.{uβ} Unit

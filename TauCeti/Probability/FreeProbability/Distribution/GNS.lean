@@ -53,6 +53,8 @@ showing that positivity and normalization alone do not imply C⋆-realizability.
 * K. Schmüdgen, *Unbounded Operator Algebras and Representation Theory*, §8.6.
 -/
 
+universe u v
+
 public section
 
 noncomputable section

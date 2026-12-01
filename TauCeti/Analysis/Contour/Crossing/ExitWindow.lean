@@ -89,23 +89,28 @@ def exitCapWindow (γ : ℝ → ℂ) (s : ℂ) (t₀ δ ε : ℝ) (L_R L_L : ℂ
       (γ (firstExitTimeRight γ t₀ δ s ε) - s)
 
 /-- The signed radius of an exit-time cap window is the prescribed spatial exit radius. -/
-@[simp] theorem exitCapWindow_radius : (exitCapWindow γ s t₀ δ ε L_R L_L).radius = ε := (rfl)
+@[simp] theorem exitCapWindow_radius {γ : ℝ → ℂ} {s : ℂ} {t₀ : ℝ} {δ : ℝ} {ε : ℝ} {L_R : ℂ}
+    {L_L : ℂ} : (exitCapWindow γ s t₀ δ ε L_R L_L).radius = ε := (rfl)
 
 /-- The lower endpoint of an exit-time cap window is the left first-exit time. -/
-@[simp] theorem exitCapWindow_lower :
+@[simp] theorem exitCapWindow_lower {γ : ℝ → ℂ} {s : ℂ} {t₀ : ℝ} {δ : ℝ} {ε : ℝ} {L_R : ℂ}
+    {L_L : ℂ} :
     (exitCapWindow γ s t₀ δ ε L_R L_L).lower = firstExitTimeLeft γ t₀ δ s ε := (rfl)
 
 /-- The upper endpoint of an exit-time cap window is the right first-exit time. -/
-@[simp] theorem exitCapWindow_upper :
+@[simp] theorem exitCapWindow_upper {γ : ℝ → ℂ} {s : ℂ} {t₀ : ℝ} {δ : ℝ} {ε : ℝ} {L_R : ℂ}
+    {L_L : ℂ} :
     (exitCapWindow γ s t₀ δ ε L_R L_L).upper = firstExitTimeRight γ t₀ δ s ε := (rfl)
 
 /-- The cap starts at the argument of the left endpoint chord. -/
-@[simp] theorem exitCapWindow_startAngle :
+@[simp] theorem exitCapWindow_startAngle {γ : ℝ → ℂ} {s : ℂ} {t₀ : ℝ} {δ : ℝ} {ε : ℝ} {L_R : ℂ}
+    {L_L : ℂ} :
     (exitCapWindow γ s t₀ δ ε L_R L_L).startAngle =
       (γ (firstExitTimeLeft γ t₀ δ s ε) - s).arg := (rfl)
 
 /-- The cap's terminal angle is its initial angle plus the branch-sensitive crossing sweep. -/
-@[simp] theorem exitCapWindow_endAngle :
+@[simp] theorem exitCapWindow_endAngle {γ : ℝ → ℂ} {s : ℂ} {t₀ : ℝ} {δ : ℝ} {ε : ℝ} {L_R : ℂ}
+    {L_L : ℂ} :
     (exitCapWindow γ s t₀ δ ε L_R L_L).endAngle =
       (γ (firstExitTimeLeft γ t₀ δ s ε) - s).arg +
         crossingCapSweep γ t₀ L_R L_L (γ (firstExitTimeLeft γ t₀ δ s ε) - s)

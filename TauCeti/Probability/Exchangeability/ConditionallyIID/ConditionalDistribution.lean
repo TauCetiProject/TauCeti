@@ -34,7 +34,8 @@ variable {Ω α ι : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
 
 /-- The conditional law of a finite block of distinct coordinates, given the directing measure,
 is the product of that measure. The equality holds for almost every directing-measure value. -/
-theorem ConditionallyIIDWith.condDistrib_block_ae_eq_pi [StandardBorelSpace α] [Nonempty α]
+theorem ConditionallyIIDWith.condDistrib_block_ae_eq_pi {μ : MeasureTheory.Measure Ω}
+    [StandardBorelSpace α] [Nonempty α]
     [IsFiniteMeasure (μ : Measure Ω)]
     {X : ι → Ω → α} {ν : Ω → ProbabilityMeasure α}
     (h : ConditionallyIIDWith μ X ν) {m : ℕ} (k : Fin m → ι) (hk : Function.Injective k) :

@@ -43,6 +43,8 @@ subgroup schemes.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Chapter 10.
 -/
 
+universe u v
+
 public section
 
 open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
@@ -52,7 +54,7 @@ open scoped commutatorElement TensorProduct
 
 namespace TauCeti
 
-universe u v w
+universe w
 
 namespace CommHopfAlgCat
 

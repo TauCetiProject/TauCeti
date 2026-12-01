@@ -27,6 +27,8 @@ integers and extraction of prime parts by their idempotents.
 * `Multiplicative.zpowHat_idem_two_eq_cube_zmod_six`: the `2`-primary part of `x` is `x ^ 3`.
 -/
 
+universe u
+
 public section
 
 open TauCeti

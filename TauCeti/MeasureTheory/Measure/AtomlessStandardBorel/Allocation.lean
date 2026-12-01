@@ -247,7 +247,8 @@ omit [StandardBorelSpace X] [NullSingletonClass μ] hA hAfin in
 /-- Replacing the old sets of the members of level `ℓ` by `(Z i \ occupied) ∪ G i`, with `G i` a
 measurable set of the right mass in the free room of `A i`, keeps an allocation of the levels from
 `ℓ` to `n`. -/
-private theorem isAlloc_reallocate {G W' : ι → Set X}
+private theorem isAlloc_reallocate {n : ℕ} {Z : ι → Set X} {ℓ : ℕ} {W : ι → Set X}
+    {G W' : ι → Set X}
     (hZ : IsAlloc μ A m {i | lvl i < n} Z) (hW : IsAlloc μ A m {i | ℓ + 1 ≤ lvl i ∧ lvl i ≤ n} W)
     (hℓn : ℓ < n) (hGsub : ∀ i, lvl i = ℓ → G i ⊆ A i \ (Z i ∪ occupied A lvl n W i))
     (hGm : ∀ i, lvl i = ℓ → MeasurableSet (G i))

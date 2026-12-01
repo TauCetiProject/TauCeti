@@ -125,7 +125,7 @@ theorem wedgePairing_apply_eq_of_coe_mul_eq (vol : ⋀[R]^(Module.finrank R M) M
 precomposing `wedge` followed by `vol` with the exterior powers of an endomorphism `f` scales it
 by `det f`. -/
 theorem
-    wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul [Module.Free R M]
+    wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul {n : ℕ} [Module.Free R M]
     (hn : Module.finrank R M = n) (hkl : k + l = n) (vol : ⋀[R]^n M →ₗ[R] R)
     (f : M →ₗ[R] M) :
     LinearMap.compl₁₂ ((wedge R M k l).compr₂ (hkl ▸ vol))

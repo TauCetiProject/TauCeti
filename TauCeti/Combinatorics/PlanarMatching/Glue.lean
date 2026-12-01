@@ -549,14 +549,14 @@ private def ins (c l q : ℕ) : ℕ := if q < c then q else q + l
 /-- `x` is the planar matching `f` with the fully nested matching of `2 * j` points inserted before
 position `c`: the inserted points `c, …, c + 2 * j - 1` are joined in nested pairs, and every
 other point keeps its partner in `f`. -/
-private structure IsNestedInsert (x : PlanarMatching K) (f : PlanarMatching N) (c j : ℕ) :
+private structure IsNestedInsert {N : ℕ} (x : PlanarMatching K) (f : PlanarMatching N) (c j : ℕ) :
     Prop where
   card_eq : K = N + 2 * j
   le : c ≤ N
   block : ∀ s < j, pv x (c + s) = c + 2 * j - 1 - s
   outside : ∀ q < N, pv x (ins c (2 * j) q) = ins c (2 * j) (pv f q)
 
-private theorem IsNestedInsert.cast {x : PlanarMatching K} {f : PlanarMatching N} {c j : ℕ}
+private theorem IsNestedInsert.cast {N : ℕ} {x : PlanarMatching K} {f : PlanarMatching N} {c j : ℕ}
     (h : IsNestedInsert x f c j) (hK : K = K') : IsNestedInsert (cast hK x) f c j where
   card_eq := hK ▸ h.card_eq
   le := h.le
@@ -564,7 +564,7 @@ private theorem IsNestedInsert.cast {x : PlanarMatching K} {f : PlanarMatching N
   outside q hq := by rw [pv_cast, h.outside q hq]
 
 /-- With no point inserted, `x` is `f`. -/
-private theorem IsNestedInsert.eq_cast {x : PlanarMatching K} {f : PlanarMatching N} {c : ℕ}
+private theorem IsNestedInsert.eq_cast {N : ℕ} {x : PlanarMatching K} {f : PlanarMatching N} {c : ℕ}
     (h : IsNestedInsert x f c 0) : x = PlanarMatching.cast (by simpa using h.card_eq.symm) f :=
   ext_pv fun q hq => by
     have hK := h.card_eq
@@ -575,7 +575,8 @@ private theorem IsNestedInsert.eq_cast {x : PlanarMatching K} {f : PlanarMatchin
 /-- **Pulling a strand straight from the left.** Joining the last point `c` before an inserted
 nested block to the first point of the block shrinks the block by one arc on each side and moves
 it one step to the left; no circle is closed. -/
-private theorem IsNestedInsert.contract_left {x : PlanarMatching (k + 2)} {f : PlanarMatching N}
+private theorem IsNestedInsert.contract_left {N : ℕ} {x : PlanarMatching (k + 2)}
+    {f : PlanarMatching N}
     {c c' j : ℕ} (h : IsNestedInsert x f c (j + 1)) (a : Fin (k + 1)) (ha : c = a + 1)
     (hc' : c' = a) : IsNestedInsert (x.contract a) f c' j ∧ pv x a ≠ a + 1 := by
   subst ha hc'
@@ -612,7 +613,8 @@ private theorem IsNestedInsert.contract_left {x : PlanarMatching (k + 2)} {f : P
 /-- **Pulling a strand straight from the right.** Joining the last point of an inserted nested
 block to the first point after it shrinks the block by one arc on each side and moves it one step
 to the right; no circle is closed. -/
-private theorem IsNestedInsert.contract_right {x : PlanarMatching (k + 2)} {f : PlanarMatching N}
+private theorem IsNestedInsert.contract_right {N : ℕ} {x : PlanarMatching (k + 2)}
+    {f : PlanarMatching N}
     {c c' j : ℕ} (h : IsNestedInsert x f c (j + 1)) (a : Fin (k + 1)) (ha : (a : ℕ) = c + 2 * j + 1)
     (hc' : c' = c + 1) : IsNestedInsert (x.contract a) f c' j ∧ pv x a ≠ a + 1 := by
   subst hc'

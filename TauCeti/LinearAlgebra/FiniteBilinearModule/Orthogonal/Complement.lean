@@ -220,7 +220,8 @@ theorem orthogonalComplement_orthogonalComplement (H : AddSubgroup A) :
 variable {A} in
 /-- A Lagrangian subgroup of a nondegenerate finite bilinear module has squared order equal to the
 order of the ambient group. -/
-theorem IsLagrangian.card_sq (hH : A.IsLagrangian H) (hA : A.IsNondegenerate) :
+theorem IsLagrangian.card_sq {H : AddSubgroup A.carrier} (hH : A.IsLagrangian H)
+    (hA : A.IsNondegenerate) :
     Nat.card H ^ 2 = Nat.card A := by
   have hEq := A.isLagrangian_def H |>.mp hH
   have hcard : Nat.card H = Nat.card (A.orthogonalComplement H) :=

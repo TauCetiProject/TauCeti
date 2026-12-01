@@ -25,7 +25,7 @@ namespace Finset
 /-- If the cumulative weight up to `u` is at most `C * exp (A * u)` above the common lower
 edge `g`, then the Laplace sum at `L > max 0 A` decays as `exp (-(L - A) * g)`.
 The individual weights need not be nonnegative. -/
-theorem sum_mul_exp_neg_mul_le_of_cumulative_le (s : Finset ι) (d w : ι → ℝ)
+theorem sum_mul_exp_neg_mul_le_of_cumulative_le {ι : Type*} (s : Finset ι) (d w : ι → ℝ)
     {L A C g : ℝ} (hL : 0 < L) (hLA : A < L) (hg : ∀ i ∈ s, g ≤ d i)
     (hcount : ∀ u > g, (∑ i ∈ s.filter (fun i ↦ d i ≤ u), w i) ≤ C * exp (A * u)) :
     ∑ i ∈ s, w i * exp (-L * d i) ≤ C * (L / (L - A)) * exp (-(L - A) * g) := by

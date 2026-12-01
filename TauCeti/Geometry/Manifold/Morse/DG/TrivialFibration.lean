@@ -108,6 +108,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   Applications to cotangent bundles*, arXiv:2404.07953, §2.1.
 -/
 
+universe u
+
 public section
 
 noncomputable section
@@ -117,7 +119,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-universe u uM
+universe uM
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -416,7 +418,6 @@ namespace IsAdaptedPseudoGradient
 
 open CategoryTheory
 
-universe u
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]

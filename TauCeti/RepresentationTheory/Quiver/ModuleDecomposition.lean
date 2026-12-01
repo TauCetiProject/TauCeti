@@ -78,6 +78,8 @@ Assem--Simson--Skowroński, *Elements of the Representation Theory of Associativ
 Ch. III, or Schiffler, *Quiver Representations*, Ch. 5.
 -/
 
+universe w u v
+
 public section
 
 namespace TauCeti

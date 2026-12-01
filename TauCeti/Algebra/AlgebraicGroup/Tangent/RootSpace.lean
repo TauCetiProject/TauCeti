@@ -88,6 +88,8 @@ which `Φ` is read off.
 * B. Conrad, *Reductive Group Schemes* (SGA3 exposition), §3.2.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory WithConv
@@ -100,7 +102,7 @@ open TauCeti
 attribute [local instance] Classical.decEq
 attribute [local instance] adjointComodule
 
-universe u v w
+universe v w
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]

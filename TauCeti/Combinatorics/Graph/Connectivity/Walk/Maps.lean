@@ -54,7 +54,7 @@ theorem mapLe_cons (h : G ≤ H) (e : β) (he : G.IsLink e x y) (p : G.Walk y z)
   (rfl)
 
 @[simp]
-theorem _root_.Graph.IsLink.mapLe_toWalk (h : G ≤ H) (he : G.IsLink e x y) :
+theorem _root_.Graph.IsLink.mapLe_toWalk {e : β} (h : G ≤ H) (he : G.IsLink e x y) :
     he.toWalk.mapLe h = (he.mono h).toWalk :=
   by rw [he.toWalk_eq_cons, (he.mono h).toWalk_eq_cons, mapLe_cons, mapLe_nil]
 
@@ -162,7 +162,7 @@ theorem transfer_congr (hGH : G ≤ H) {p q : H.Walk x y}
   rfl
 
 @[simp]
-theorem _root_.Graph.IsLink.transfer_toWalk (hGH : G ≤ H) (he : H.IsLink e x y)
+theorem _root_.Graph.IsLink.transfer_toWalk {e : β} (hGH : G ≤ H) (he : H.IsLink e x y)
     (hp : ∀ f, f ∈ he.toWalk.edges → f ∈ E(G)) :
     he.toWalk.transfer hGH hp =
       ((hGH.isLink_iff (hp e (by simp))).mpr he).toWalk := by

@@ -256,7 +256,7 @@ theorem cellFrontier_realizationCellEquiv_symm (K : AbstractSimplicialComplex ι
 
 /-- The frontier of a positive-dimensional realization cell is the union of the closed cells
 obtained by deleting one vertex. -/
-theorem cellFrontier_realizationCellEquiv_symm_eq_iUnion_face
+theorem cellFrontier_realizationCellEquiv_symm_eq_iUnion_face {n : ℕ}
     (K : AbstractSimplicialComplex ι) (c : RealizationCell K (n + 1)) :
     letI := realizationCWComplex K
     RelCWComplex.cellFrontier (n + 1) ((realizationCellEquiv K (n + 1)).symm c) =

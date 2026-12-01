@@ -22,6 +22,8 @@ maps of complete Huber pairs, even when the original affinoid presentation was i
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Remarks 8.4 and 8.8.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory TopologicalSpace Topology
@@ -30,7 +32,6 @@ namespace TauCeti.ValuationSpectrum
 
 open Huber Huber.PairOfDefinition ValuationSpectrum
 
-universe u
 
 /-- The pre-adic space of a Huber pair is isomorphic to the pre-adic space of its
 complete Hausdorff model, with the completed plus subring and pair of definition. -/

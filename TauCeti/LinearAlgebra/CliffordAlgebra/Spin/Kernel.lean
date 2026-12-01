@@ -54,13 +54,14 @@ exactly when it is `1` or the canonical scalar `-1`.
 See H. B. Lawson and M.-L. Michelsohn, *Spin Geometry* (1989), Chapter I §2.
 -/
 
+universe u v
+
 public section
 
 namespace CliffordAlgebra
 
 open TauCeti
 
-universe u v
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
   (Q : QuadraticForm R M)
@@ -240,7 +241,7 @@ end CliffordAlgebra
 
 namespace QuadraticMap.Isometry
 
-universe u v w
+universe w
 
 
 variable {K : Type u} [Field K]

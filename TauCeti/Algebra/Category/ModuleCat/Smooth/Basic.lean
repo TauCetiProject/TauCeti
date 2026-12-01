@@ -75,13 +75,15 @@ categories of smooth and of discrete `A`-modules. This file proves:
   modules over a profinite group.
 -/
 
+universe v u
+
 public section
 
 namespace TauCeti
 
 open CategoryTheory Limits Topology Filter
 
-universe v v' u u' w
+universe v' u' w
 
 variable {A : Type u} [Ring A] {ι : Type*}
 

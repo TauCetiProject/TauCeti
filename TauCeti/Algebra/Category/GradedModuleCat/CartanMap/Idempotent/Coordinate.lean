@@ -73,6 +73,8 @@ basis containing the classes `[A fⱼ]`, the graded Cartan matrix has entries
   Grothendieck group and the Cartan matrix.
 -/
 
+universe uI
+
 public section
 
 noncomputable section

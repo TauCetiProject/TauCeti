@@ -80,7 +80,7 @@ theorem isUnit_iff_forall_isUnit_apply_of_isIntegral {ι : Type*} {B : ι → Ty
 /-- **Units in a subalgebra of a finite product**: for a finite index type `ι`, finite
 `O`-algebras `B i`, and a subalgebra `A : Subalgebra O (∀ i, B i)`, an element `y ∈ A` is a unit in
 `A` if and only if every coordinate `y i` is a unit in `B i`. -/
-theorem isUnit_iff_forall_isUnit_apply [Finite ι] {B : ι → Type*} [∀ i, CommRing (B i)]
+theorem isUnit_iff_forall_isUnit_apply {ι : Type*} [Finite ι] {B : ι → Type*} [∀ i, CommRing (B i)]
     [∀ i, Algebra O (B i)] [∀ i, Module.Finite O (B i)] {A : Subalgebra O (∀ i, B i)} {y : A} :
     IsUnit y ↔ ∀ i : ι, IsUnit ((y : ∀ i, B i) i) := by
   have : Algebra.IsIntegral O (∀ i, B i) := Algebra.IsIntegral.of_finite O (∀ i, B i)
@@ -89,7 +89,7 @@ theorem isUnit_iff_forall_isUnit_apply [Finite ι] {B : ι → Type*} [∀ i, Co
 /-- **Product criterion for units in a subalgebra of a finite product**: for a finite index type
 `ι`, a finite `O`-algebra `B`, and `A : Subalgebra O (ι → B)`, `y ∈ A` is a unit in `A` if and only
 if the product `∏ i, y i` is a unit in `B`. -/
-theorem isUnit_iff_isUnit_prod [Fintype ι] {B : Type*} [CommRing B] [Algebra O B]
+theorem isUnit_iff_isUnit_prod {ι : Type*} [Fintype ι] {B : Type*} [CommRing B] [Algebra O B]
     [Module.Finite O B] {A : Subalgebra O (ι → B)} {y : A} :
     IsUnit y ↔ IsUnit (∏ i : ι, (y : ι → B) i) := by
   rw [isUnit_iff_forall_isUnit_apply, IsUnit.prod_univ_iff]

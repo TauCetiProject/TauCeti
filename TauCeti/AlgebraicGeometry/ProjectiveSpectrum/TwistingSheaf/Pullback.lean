@@ -66,6 +66,8 @@ The comparison sends it to `(f a)ⁿ`, which freely generates `Γ(D₊(f a), �
   computation of the pullback of `𝒪(n)`.
 -/
 
+universe u
+
 public section
 
 noncomputable section
@@ -75,7 +77,6 @@ open scoped TensorProduct ChangeOfRings
 
 namespace AlgebraicGeometry.Proj
 
-universe u
 
 variable {A B σ τ : Type u} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
   [CommRing B] [SetLike τ B] [AddSubgroupClass τ B]

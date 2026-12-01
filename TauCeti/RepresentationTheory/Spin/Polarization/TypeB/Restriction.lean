@@ -61,6 +61,8 @@ hypotheses, giving the concrete instance
 * W. Fulton and J. Harris, *Representation Theory: A First Course* (1991), Section 20.2.
 -/
 
+universe u
+
 public section
 
 open CliffordAlgebra
@@ -69,7 +71,7 @@ namespace TauCeti
 
 namespace SpinPolarizationData
 
-universe u v₁ v₂ w
+universe v₁ v₂ w
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 

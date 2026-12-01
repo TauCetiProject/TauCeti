@@ -17,6 +17,8 @@ are positive, agree with the periods of the face permutation, and sum to the num
 These counts provide the face-degree terms in Euler-characteristic arguments.
 -/
 
+universe u
+
 public section
 
 namespace TauCeti.BipartiteRibbonGraph

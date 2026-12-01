@@ -70,6 +70,8 @@ page `r` large compared with `p` and `q`.
   Mathematics 58, Cambridge University Press, 2001, Section 2.2.
 -/
 
+universe v
+
 public section
 
 open CategoryTheory Limits

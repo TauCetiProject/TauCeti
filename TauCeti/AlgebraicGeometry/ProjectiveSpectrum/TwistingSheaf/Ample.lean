@@ -28,6 +28,8 @@ which underlies generation and vanishing after sufficiently positive twisting.
 * The Stacks Project, Tags 01MM and 01PS.
 -/
 
+universe u
+
 public section
 
 noncomputable section
@@ -36,7 +38,6 @@ open CategoryTheory AlgebraicGeometry TopologicalSpace
 
 namespace AlgebraicGeometry.Proj
 
-universe u
 
 variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
   {𝒜 : ℕ → σ} [GradedRing 𝒜]

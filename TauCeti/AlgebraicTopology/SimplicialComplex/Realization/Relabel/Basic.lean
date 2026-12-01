@@ -151,13 +151,13 @@ def relabelingHomeomorph
   continuous_invFun := continuous_relabelingBackward P f hK hL
 
 /-- Every precomplex is contained in the top abstract simplicial complex. -/
-theorem le_top (Q : PreAbstractSimplicialComplex ι) :
+theorem le_top {ι : Type*} (Q : PreAbstractSimplicialComplex ι) :
     Q ≤ (⊤ : AbstractSimplicialComplex ι).toPreAbstractSimplicialComplex :=
   fun _ hσ => TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
     (Q.isRelLowerSet_faces.prop_of_mem hσ)
 
 /-- Changing the ambient abstract complex does not change the polyhedron of a precomplex. -/
-noncomputable def topRealizationHomeomorph
+noncomputable def topRealizationHomeomorph {ι : Type*}
     (P : PreAbstractSimplicialComplex ι)
     {A : AbstractSimplicialComplex ι}
     (hA : P ≤ A.toPreAbstractSimplicialComplex) :

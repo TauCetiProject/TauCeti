@@ -75,11 +75,12 @@ functors and therefore their tensor-automorphism groups. The construction
 * G. M. Kelly, *Doctrinal adjunction*, Lecture Notes in Mathematics 420 (1974).
 -/
 
+universe v₁ v₂ u₁ u₂
+
 public section
 
 namespace CategoryTheory.Functor
 
-universe v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
@@ -365,7 +366,6 @@ namespace CategoryTheory.Adjunction
 
 open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
-universe v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]

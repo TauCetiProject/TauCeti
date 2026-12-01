@@ -17,6 +17,8 @@ morphism from a locally ringed space to an affine spectrum, using Mathlib's
 computes the map on points as comap of `toΓSpecFun` along the same ring map.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Opposite

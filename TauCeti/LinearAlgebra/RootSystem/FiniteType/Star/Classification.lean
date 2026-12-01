@@ -308,7 +308,7 @@ lemma starHasCartanType_iff_reindex (ℓ : α → ℕ) (t : DynkinType) :
   · simpa using congrFun₂ h (e v) (e w)
 
 /-- A star has at most one valid Cartan type. -/
-theorem StarHasCartanType.eq_of_valid (h : StarHasCartanType ℓ t)
+theorem StarHasCartanType.eq_of_valid {t' : TauCeti.DynkinType} (h : StarHasCartanType ℓ t)
     (h' : StarHasCartanType ℓ t') (ht : t.Valid) (ht' : t'.Valid) : t = t' := by
   obtain ⟨e, he⟩ := (starHasCartanType_iff ℓ t).mp h
   obtain ⟨e', he'⟩ := (starHasCartanType_iff ℓ t').mp h'

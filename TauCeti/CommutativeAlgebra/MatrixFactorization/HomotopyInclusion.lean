@@ -82,7 +82,8 @@ theorem homotopyInclusion_obj (X : MatrixFactorization S w) :
 
 /-- On morphisms, the homotopy embedding sends a class to the class of the same
 closed even map, viewed as a map of curved duplexes. -/
-theorem homotopyInclusion_map (f : X ⟶ Y) :
+theorem homotopyInclusion_map {X : TauCeti.MatrixFactorization S w}
+    {Y : TauCeti.MatrixFactorization S w} (f : X ⟶ Y) :
     homotopyInclusion.map
         ((nullHomotopic (S := S) (w := w)).quotientFunctor.map f) ≫
           eqToHom (homotopyInclusion_obj Y) =

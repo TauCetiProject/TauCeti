@@ -487,17 +487,17 @@ def IsNegativeGradient (φ : _root_.Flow ℝ E) (f : E → ℝ) : Prop :=
   ∀ x, IsIntegralCurve (fun t ↦ φ t x) (fun _ y ↦ -∇ f y)
 
 /-- The introduction and elimination rule for a negative-gradient flow. -/
-theorem isNegativeGradient_iff : IsNegativeGradient φ f ↔
+theorem isNegativeGradient_iff {f : E → ℝ} : IsNegativeGradient φ f ↔
     ∀ x, IsIntegralCurve (fun t ↦ φ t x) (fun _ y ↦ -∇ f y) :=
   Iff.rfl
 
 /-- Each orbit curve of a negative gradient flow solves the negative gradient equation. -/
-theorem IsNegativeGradient.isIntegralCurve (hφ : IsNegativeGradient φ f) (x : E) :
+theorem IsNegativeGradient.isIntegralCurve {f : E → ℝ} (hφ : IsNegativeGradient φ f) (x : E) :
     IsIntegralCurve (fun t ↦ φ t x) (fun _ y ↦ -∇ f y) :=
   hφ x
 
 /-- The defining function is antitone along every orbit of its negative gradient flow. -/
-theorem IsNegativeGradient.orbit_antitone (hφ : IsNegativeGradient φ f) (x : E)
+theorem IsNegativeGradient.orbit_antitone {f : E → ℝ} (hφ : IsNegativeGradient φ f) (x : E)
     (hf : ∀ t, DifferentiableAt ℝ f (φ t x)) :
     Antitone (fun t ↦ f (φ t x)) := by
   simpa only [Function.comp_def] using

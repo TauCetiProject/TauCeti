@@ -238,6 +238,8 @@ end TauCeti
 
 namespace TauCeti
 
+variable {R ι κ μ : Type*}
+
 /-! ### Permutation equivalence of linear codes -/
 
 section PermutationEquivalence

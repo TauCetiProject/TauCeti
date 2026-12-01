@@ -74,13 +74,13 @@ namespace Probability
 variable {k lam t : ℝ}
 
 /-- Normalize the quotient used in the superlinear power comparison. -/
-private lemma mul_div_rpow_eq (hx : 0 < x) (hlam : 0 < lam) (k t : ℝ) :
+private lemma mul_div_rpow_eq {x : ℝ} (hx : 0 < x) (hlam : 0 < lam) (k t : ℝ) :
     t * x / (x / lam) ^ k = (t * lam ^ k) * x ^ (-(k - 1)) := by
   rw [Real.div_rpow hx.le hlam.le, Real.rpow_neg hx.le, Real.rpow_sub_one hx.ne']
   field_simp [hx.ne', hlam.ne']
 
 /-- Normalize the quotient used in the sublinear power comparison. -/
-private lemma rpow_div_eq (hx : 0 < x) (hlam : 0 < lam) (k : ℝ) :
+private lemma rpow_div_eq {x : ℝ} (hx : 0 < x) (hlam : 0 < lam) (k : ℝ) :
     (x / lam) ^ k / x = lam ^ (-k) * x ^ (-(1 - k)) := by
   have hsub : 1 - k = -(k - 1) := by ring
   rw [Real.div_rpow hx.le hlam.le, Real.rpow_neg hlam.le, hsub,
@@ -88,7 +88,7 @@ private lemma rpow_div_eq (hx : 0 < x) (hlam : 0 < lam) (k : ℝ) :
   field_simp [hx.ne', hlam.ne']
 
 /-- Normalize the prefactor used in the exponential comparison. -/
-private lemma mul_rpow_mul_exp_eq (hx : 0 < x) (hlam : 0 < lam) (k t : ℝ) :
+private lemma mul_rpow_mul_exp_eq {x : ℝ} (hx : 0 < x) (hlam : 0 < lam) (k t : ℝ) :
     (k / lam) * (x / lam) ^ (k - 1) * Real.exp ((t / 2) * x) =
       ((k / lam) / lam ^ (k - 1)) *
         (Real.exp ((t / 2) * x) / x ^ (1 - k)) := by
@@ -130,7 +130,7 @@ private lemma tendsto_mul_rpow_mul_exp_atTop (hk : 0 < k)
 
 /-- Halving the Weibull decay only rescales the law: it is twice the Weibull density at scale
 `lam * 2 ^ k⁻¹`, whose integrability is `integrable_weibullPDFReal`. -/
-private lemma two_mul_weibullPDFReal_scale_eq (hk : 0 < k) (hlam : 0 < lam) (hx : 0 < x) :
+private lemma two_mul_weibullPDFReal_scale_eq {x : ℝ} (hk : 0 < k) (hlam : 0 < lam) (hx : 0 < x) :
     2 * weibullPDFReal k (lam * 2 ^ k⁻¹) x =
       (k / lam) * (x / lam) ^ (k - 1) * Real.exp (-(x / lam) ^ k / 2) := by
   have hc : (0 : ℝ) < (2 : ℝ) ^ k⁻¹ := Real.rpow_pos_of_pos two_pos _

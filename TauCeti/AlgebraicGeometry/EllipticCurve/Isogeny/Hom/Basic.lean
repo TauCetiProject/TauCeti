@@ -195,24 +195,28 @@ theorem degree_eq_zero_iff (h : Hom W₁ W₂) : h.degree = 0 ↔ h = 0 := by
 /-- **Composition on the carrier.** At a zero argument the composite is the zero map: the zero
 morphism composed either way is the zero morphism, and it has no pullback of functions to
 compose with the other side's, so the value there is stipulated rather than derived. -/
-noncomputable def comp (g : Hom W₂ W₃) (f : Hom W₁ W₂) : Hom W₁ W₃ := by
+noncomputable def comp {W₃ : WeierstrassCurve.Affine F} (g : Hom W₂ W₃)
+    (f : Hom W₁ W₂) : Hom W₁ W₃ := by
   classical
   exact if hg : g = 0 then 0 else if hf : f = 0 then 0 else
     ofIsogeny ((toIsogeny hg).comp (toIsogeny hf))
 
 /-- **The zero map absorbs on the left.** -/
 @[simp]
-theorem zero_comp (f : Hom W₁ W₂) : (0 : Hom W₂ W₃).comp f = 0 := by
+theorem zero_comp {W₃ : WeierstrassCurve.Affine F} (f : Hom W₁ W₂) :
+    (0 : Hom W₂ W₃).comp f = 0 := by
   simp [comp]
 
 /-- **The zero map absorbs on the right.** -/
 @[simp]
-theorem comp_zero (g : Hom W₂ W₃) : g.comp (0 : Hom W₁ W₂) = 0 := by
+theorem comp_zero {W₃ : WeierstrassCurve.Affine F} (g : Hom W₂ W₃) : g.comp
+    (0 : Hom W₁ W₂) = 0 := by
   simp [comp]
 
 /-- **The embedding carries `Isogeny.comp` to carrier composition.** -/
 @[simp]
-theorem ofIsogeny_comp_ofIsogeny (ψ : Isogeny W₂ W₃) (φ : Isogeny W₁ W₂) :
+theorem ofIsogeny_comp_ofIsogeny {W₃ : WeierstrassCurve.Affine F} (ψ : Isogeny W₂ W₃)
+    (φ : Isogeny W₁ W₂) :
     (ofIsogeny ψ).comp (ofIsogeny φ) = ofIsogeny (ψ.comp φ) := by
   classical
   rw [comp]
@@ -224,7 +228,7 @@ theorem ofIsogeny_comp_ofIsogeny (ψ : Isogeny W₂ W₃) (φ : Isogeny W₁ W�
 
 /-- **A composite vanishes exactly when one of its factors does.** -/
 @[simp]
-theorem comp_eq_zero_iff {g : Hom W₂ W₃} {f : Hom W₁ W₂} :
+theorem comp_eq_zero_iff {W₃ : WeierstrassCurve.Affine F} {g : Hom W₂ W₃} {f : Hom W₁ W₂} :
     g.comp f = 0 ↔ g = 0 ∨ f = 0 := by
   refine ⟨fun hc => ?_, fun h => h.elim (fun hg => hg ▸ zero_comp f) fun hf => hf ▸ comp_zero g⟩
   by_contra! hn
@@ -235,7 +239,7 @@ theorem comp_eq_zero_iff {g : Hom W₂ W₃} {f : Hom W₁ W₂} :
 /-- **`deg (g ∘ f) = deg g · deg f`, on the whole carrier.** The tower formula holds at the zero
 map too, and that is what the stipulation `degree 0 = 0` buys: both sides are `0` there. -/
 @[simp]
-theorem degree_comp (g : Hom W₂ W₃) (f : Hom W₁ W₂) :
+theorem degree_comp {W₃ : WeierstrassCurve.Affine F} (g : Hom W₂ W₃) (f : Hom W₁ W₂) :
     (g.comp f).degree = g.degree * f.degree := by
   rcases g.eq_zero_or_exists_ofIsogeny with rfl | ⟨ψ, rfl⟩
   · rw [zero_comp, degree_zero, degree_zero, zero_mul]
@@ -246,7 +250,8 @@ theorem degree_comp (g : Hom W₂ W₃) (f : Hom W₁ W₂) :
 
 /-- **Carrier composition is associative**, the zero map included. -/
 @[simp]
-theorem comp_assoc {W₄ : WeierstrassCurve.Affine F} (h : Hom W₃ W₄) (g : Hom W₂ W₃)
+theorem comp_assoc {W₃ : WeierstrassCurve.Affine F} {W₄ : WeierstrassCurve.Affine F}
+    (h : Hom W₃ W₄) (g : Hom W₂ W₃)
     (f : Hom W₁ W₂) : (h.comp g).comp f = h.comp (g.comp f) := by
   rcases h.eq_zero_or_exists_ofIsogeny with rfl | ⟨χ, rfl⟩
   · simp

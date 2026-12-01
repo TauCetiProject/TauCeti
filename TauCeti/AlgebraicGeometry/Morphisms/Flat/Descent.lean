@@ -30,13 +30,14 @@ instance which instance search does not apply to concrete properties such as `@F
 so that it can be invoked for a given property.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory
 
 namespace AlgebraicGeometry
 
-universe u
 
 /-- If a morphism property of schemes satisfies fpqc descent (`DescendsAlong` surjective, flat,
 quasi-compact morphisms), then it descends along any cartesian square whose base-change morphism

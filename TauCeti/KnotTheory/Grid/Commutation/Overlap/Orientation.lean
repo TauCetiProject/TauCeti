@@ -49,7 +49,8 @@ variable {n : ℕ} (G : GridDiagram n) (C : ColumnTurn n)
 open scoped Classical in
 /-- The off-diagonal rectangle--pentagon overlap sum is the sum of its same-side and mixed-side
 parts. -/
-theorem sum_rectanglePentagon_overlap_eq_sameSide_add_mixedSide
+theorem sum_rectanglePentagon_overlap_eq_sameSide_add_mixedSide {x : TauCeti.GridState n}
+    {z : TauCeti.GridState n}
     {M : Type*} [AddCommMonoid M] (S : Finset (GridRectanglePentagonDecomposition
       C.column C.turnRow x z)) (w : GridRectanglePentagonDecomposition
         C.column C.turnRow x z → M) (hzx : z ≠ x) :
@@ -63,7 +64,8 @@ theorem sum_rectanglePentagon_overlap_eq_sameSide_add_mixedSide
 open scoped Classical in
 /-- The off-diagonal pentagon--rectangle overlap sum is the sum of its same-side and mixed-side
 parts. -/
-theorem sum_pentagonRectangle_overlap_eq_sameSide_add_mixedSide
+theorem sum_pentagonRectangle_overlap_eq_sameSide_add_mixedSide {x : TauCeti.GridState n}
+    {z : TauCeti.GridState n}
     {M : Type*} [AddCommMonoid M] (S : Finset (GridPentagonRectangleDecomposition
       C.column C.turnRow x z)) (w : GridPentagonRectangleDecomposition
         C.column C.turnRow x z → M) (hzx : z ≠ x) :
@@ -77,7 +79,8 @@ theorem sum_pentagonRectangle_overlap_eq_sameSide_add_mixedSide
 open scoped Classical in
 /-- The off-diagonal rectangle--initial-pentagon overlap sum is the sum of its same-side and
 mixed-side parts. -/
-theorem sum_rectangleInitialPentagon_overlap_eq_sameSide_add_mixedSide
+theorem sum_rectangleInitialPentagon_overlap_eq_sameSide_add_mixedSide {x : TauCeti.GridState n}
+    {z : TauCeti.GridState n}
     {M : Type*} [AddCommMonoid M] (S : Finset (GridRectangleInitialPentagonDecomposition
       C.column C.turnRow x z)) (w : GridRectangleInitialPentagonDecomposition
         C.column C.turnRow x z → M) (hzx : z ≠ x) :
@@ -92,7 +95,8 @@ theorem sum_rectangleInitialPentagon_overlap_eq_sameSide_add_mixedSide
 open scoped Classical in
 /-- The off-diagonal initial-pentagon--rectangle overlap sum is the sum of its same-side and
 mixed-side parts. -/
-theorem sum_initialPentagonRectangle_overlap_eq_sameSide_add_mixedSide
+theorem sum_initialPentagonRectangle_overlap_eq_sameSide_add_mixedSide {x : TauCeti.GridState n}
+    {z : TauCeti.GridState n}
     {M : Type*} [AddCommMonoid M] (S : Finset (GridInitialPentagonRectangleDecomposition
       C.column C.turnRow x z)) (w : GridInitialPentagonRectangleDecomposition
         C.column C.turnRow x z → M) (hzx : z ≠ x) :

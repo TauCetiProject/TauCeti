@@ -101,7 +101,8 @@ theorem homotopyGroupMulEquiv_map {Y : Type*} [TopologicalSpace Y] (f : C(X, Y))
 loop `a` of `Y`, the shift of `j_* ⟦a⟧`, with the loop coordinate as the last cube direction, is the
 class of the cube loop `t ↦ (j (a t')).toPath (t none)`, where `t'` is the restriction of `t` to the
 other directions. -/
-theorem exists_congrEquiv_homotopyGroupMulEquiv_map_mk {Y : Type*} [TopologicalSpace Y] {y : Y}
+theorem exists_congrEquiv_homotopyGroupMulEquiv_map_mk {x : X} {Y : Type*} [TopologicalSpace Y]
+    {y : Y}
     (j : C(Y, MooreLoopSpace X x)) (hj : j y = 1) {k : ℕ} (a : Ω^ (Fin (k + 1)) Y y) :
     ∃ γ : Ω^ (Option (Fin (k + 1))) X x,
       (∀ t, γ t = (j (a fun i ↦ t (some i))).toPath (t none)) ∧

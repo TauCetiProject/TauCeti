@@ -55,13 +55,14 @@ automorphism `σ_C` of `C`. This file proves that `σ ↦ σ_C` identifies `G_K`
   1 (1996), §3.6.
 -/
 
+universe u
+
 public section
 
 noncomputable section
 
 namespace TauCeti
 
-universe u
 
 /-- The group isomorphism between the absolute Galois group `G_K` and the group of `K`-algebra
 automorphisms of `SpectralAlgClosure K`. `Field.absoluteGaloisGroup K` is by definition

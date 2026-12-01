@@ -63,6 +63,8 @@ See T. Y. Lam, *A First Course in Noncommutative Rings*, GTM 131, §3, or C. W. 
 I. Reiner, *Representation Theory of Finite Groups and Associative Algebras*, §25.
 -/
 
+universe w'
+
 public section
 
 universe u v w

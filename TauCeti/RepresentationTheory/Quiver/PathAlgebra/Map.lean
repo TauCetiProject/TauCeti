@@ -50,13 +50,9 @@ relation quotients are carried along it in
 `TauCeti/RepresentationTheory/Quiver/Zigzag/Isomorphism.lean`.
 -/
 
-public section
-
-namespace TauCeti
-
 universe u u' u'' v v' v'' w
 
-end TauCeti
+public section
 
 namespace Prefunctor
 

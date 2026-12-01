@@ -22,13 +22,14 @@ This is the affine finite-stage presentation used in the integral base-change
 argument of [Stacks Project, Lemma 59.55.4](https://stacks.math.columbia.edu/tag/0EYP).
 -/
 
+universe u
+
 public noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 
 namespace CommRingCat
 
-universe u
 
 variable (R : CommRingCat.{u}) (A : Type u) [CommRing A] [Algebra R A]
 

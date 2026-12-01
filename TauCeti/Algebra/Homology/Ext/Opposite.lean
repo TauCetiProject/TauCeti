@@ -18,6 +18,8 @@ identifies projective and injective dimension bounds across opposite abelian cat
 (Mitchell, *Rings with several objects*, §9, p. 42).
 -/
 
+universe w₁ w₂
+
 public section
 
 open CategoryTheory Opposite DerivedCategory

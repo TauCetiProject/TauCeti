@@ -71,13 +71,14 @@ and used through their characteristic lemmas.
   `Mathlib/Algebra/Homology/HomotopyCategory/HomComplex.lean`.
 -/
 
+universe v u w
+
 public section
 
 open CategoryTheory Limits CochainComplex CochainComplex.HomComplex
 
 namespace TauCeti
 
-universe v u w
 
 variable (R : Type w) [Ring R] {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C]
 

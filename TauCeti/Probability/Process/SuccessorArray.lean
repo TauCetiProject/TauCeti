@@ -275,7 +275,8 @@ theorem visitedSuccessorProcess_visitCell (X : ℕ → Ω → α) (n : ℕ) (ω 
 omit [MeasurableSpace Ω] [MeasurableSpace α] in
 /-- The cell preimage of a finite window of the visited successor array read at the cells `τ p`:
 the set of outcomes whose visited successor array has the prescribed entries at those cells. -/
-theorem preimage_restrict_visitedSuccessorProcess (τ : α × ℕ → α × ℕ)
+theorem preimage_restrict_visitedSuccessorProcess {Ω₀ : Type*} {X : ℕ → Ω₀ → α}
+    (τ : α × ℕ → α × ℕ)
     (F : Finset (α × ℕ)) (g : F → α) :
     (fun ω ↦ F.restrict fun p : α × ℕ ↦ visitedSuccessorProcess X (τ p) ω) ⁻¹' {g} =
       {ω | ∀ p : F, visitedSuccessorArray (fun n ↦ X n ω) (τ p).1 (τ p).2 = g p} := by

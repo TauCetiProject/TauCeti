@@ -84,13 +84,14 @@ supplied, which is what makes them usable with the `Function.Exact` API.
   `CategoryTheory.Abelian.Ext.induction_of_enoughInjectives` and its projective dual are adapted.
 -/
 
+universe w v u t
+
 public section
 
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Abelian CategoryTheory.Limits
 
-universe w v u t
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
 

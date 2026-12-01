@@ -72,6 +72,8 @@ off.
   attached to a codimension-one point `ξ` with discrete valuation ring stalk.
 -/
 
+universe u
+
 public section
 
 open AlgebraicGeometry IsLocalRing CategoryTheory TopologicalSpace
@@ -82,7 +84,6 @@ namespace AlgebraicGeometry
 
 namespace Scheme
 
-universe u
 
 variable {X : Scheme.{u}} {x y : X}
 

@@ -155,7 +155,8 @@ theorem listMinHeight_nonpos (l : List V) : listMinHeight f l ≤ 0 := by
   cases l <;> simp
 
 /-- A path whose segments all have nonnegative height never goes below its starting height. -/
-theorem listMinHeight_eq_zero_of_forall_nonneg (h : ∀ v ∈ l, 0 ≤ f v) : listMinHeight f l = 0 := by
+theorem listMinHeight_eq_zero_of_forall_nonneg {l : List V}
+    (h : ∀ v ∈ l, 0 ≤ f v) : listMinHeight f l = 0 := by
   induction l with
   | nil => rfl
   | cons v l ih =>

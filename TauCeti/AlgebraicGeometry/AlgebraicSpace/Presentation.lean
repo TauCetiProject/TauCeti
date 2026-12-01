@@ -164,7 +164,8 @@ noncomputable def spacePresentation (hF : Presheaf.IsSheaf Scheme.fppfTopology F
 
 /-- The projection `h_U ⟶ U/(U ×_F U)` followed by `spacePresentation hF ha` is the atlas. -/
 @[reassoc (attr := simp)]
-theorem π_spacePresentation_hom (ha : EtaleAtlas a) :
+theorem π_spacePresentation_hom
+    {hF : Presheaf.IsSheaf Scheme.fppfTopology F} (ha : EtaleAtlas a) :
     TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology
         (ha.relativelyRepresentable.snd a) (ha.relativelyRepresentable.fst' a) ≫
         (spacePresentation hF ha).hom =
@@ -174,7 +175,8 @@ theorem π_spacePresentation_hom (ha : EtaleAtlas a) :
 /-- The atlas followed by the inverse of `spacePresentation hF ha` is the projection
 `h_U ⟶ U/(U ×_F U)`. -/
 @[reassoc (attr := simp)]
-theorem atlasSheafHom_spacePresentation_inv (ha : EtaleAtlas a) :
+theorem atlasSheafHom_spacePresentation_inv
+    {hF : Presheaf.IsSheaf Scheme.fppfTopology F} (ha : EtaleAtlas a) :
     atlasSheafHom hF a ≫ (spacePresentation hF ha).inv =
       TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology
         (ha.relativelyRepresentable.snd a) (ha.relativelyRepresentable.fst' a) :=

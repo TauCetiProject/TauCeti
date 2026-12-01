@@ -284,18 +284,18 @@ private theorem ballRamp_mem_Icc (x₀ : E) (r : ℝ) (y : E) : ballRamp x₀ r 
   ⟨ramp_nonneg _ _ _, ramp_le_one _ _ _⟩
 
 omit [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-private theorem ballRamp_eq_zero (hr : 0 < r) {y : E} (hy : 2 * r ≤ dist y x₀) :
+private theorem ballRamp_eq_zero {r : ℝ} (hr : 0 < r) {y : E} (hy : 2 * r ≤ dist y x₀) :
     ballRamp x₀ r y = 0 :=
   ramp_eq_zero hr.le (by linarith)
 
 omit [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
-private theorem ballRamp_eq_one (hr : 0 < r) {y : E} (hy : y ∈ ball x₀ r) :
+private theorem ballRamp_eq_one {r : ℝ} (hr : 0 < r) {y : E} (hy : y ∈ ball x₀ r) :
     ballRamp x₀ r y = 1 :=
   ramp_eq_one hr (by rw [mem_ball] at hy; linarith)
 
 /-- The cutoff of `b` minus its average over `B(x₀, 2 r)` by the ramp from `1` on `B(x₀, r)` to
 `0` off `B(x₀, 2 r)` is integrable, with BMO seminorm at most `(2 + 20 · 8ⁿ) η_b(16 r)`. -/
-private theorem integrable_ballRamp_smul_sub_and_bmoSeminorm_le (hb : LocallyIntegrable b μ)
+private theorem integrable_ballRamp_smul_sub_and_bmoSeminorm_le {r : ℝ} (hb : LocallyIntegrable b μ)
     (hr : 0 < r) :
     Integrable (fun y => ballRamp x₀ r y • (b y - ⨍ z in ball x₀ (2 * r), b z ∂μ)) μ ∧
       bmoSeminorm (fun y => ballRamp x₀ r y • (b y - ⨍ z in ball x₀ (2 * r), b z ∂μ)) μ ≤
@@ -336,7 +336,7 @@ with a locally integrable function with values in `S` everywhere, whose BMO semi
 `(2 + 20 · 8ⁿ) η_b(16 r)`, where `n` is the dimension of `E` and `η_b` the VMO modulus of `b`. The
 function is `ψ b + (1 - ψ) b_{B(x₀, 2 r)}` for the ramp `ψ` from `1` on `B(x₀, r)` to `0` off
 `B(x₀, 2 r)`. -/
-theorem _root_.MeasureTheory.LocallyIntegrable.exists_forall_mem_and_bmoSeminorm_le_and_eqOn
+theorem _root_.MeasureTheory.LocallyIntegrable.exists_forall_mem_and_bmoSeminorm_le_and_eqOn {r : ℝ}
     {S : Set F} (hS : Convex ℝ S) (hSc : IsClosed S) (hb : LocallyIntegrable b μ) (hr : 0 < r)
     (hbS : ∀ y ∈ ball x₀ (2 * r), b y ∈ S) :
     ∃ b' : E → F, LocallyIntegrable b' μ ∧ (∀ y, b' y ∈ S) ∧

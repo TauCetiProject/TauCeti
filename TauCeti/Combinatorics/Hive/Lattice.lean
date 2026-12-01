@@ -268,6 +268,8 @@ noncomputable def planeLinear : (Fin 3 → ℝ) →L[ℝ] EuclideanSpace ℝ (Fi
 
 namespace Vertex
 
+variable {n : ℕ}
+
 /-- The equilateral planar realization of the triangular lattice. -/
 noncomputable def plane (p : Vertex n) : EuclideanSpace ℝ (Fin 2) :=
   planeLinear p.barycentric
@@ -302,10 +304,13 @@ theorem plane_injective : Function.Injective (plane (n := n)) := by
 
 end Vertex
 
-@[simp] theorem planeLinear_barycentric (p : Vertex n) : planeLinear p.barycentric = p.plane :=
+@[simp] theorem planeLinear_barycentric {n : ℕ}
+    (p : Vertex n) : planeLinear p.barycentric = p.plane :=
   (rfl)
 
 namespace Vertex
+
+variable {n : ℕ}
 
 /-- The `k`-th lattice point along side `s` of the clockwise perimeter `A → B → C → A`:
 `s = 0` traverses `A → B`, `s = 1` traverses `B → C`, and `s = 2` traverses `C → A`. -/

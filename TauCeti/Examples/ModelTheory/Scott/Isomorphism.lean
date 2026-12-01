@@ -19,6 +19,8 @@ fail its Scott sentence. The level-indexed example uses the stabilizing level ze
 finite pure set. The existence theorem is also exercised across structure universes.
 -/
 
+universe u v w
+
 namespace TauCeti
 
 open FirstOrder FirstOrder.Language

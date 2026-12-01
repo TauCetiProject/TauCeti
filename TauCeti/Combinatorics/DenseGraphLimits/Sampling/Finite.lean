@@ -350,7 +350,7 @@ section Constant
 open Classical in
 /-- The sampled mass of a constant graphon is the usual independent-edge mass. -/
 @[simp]
-theorem sampleMass_const (p : I) (G : SimpleGraph (Fin n)) :
+theorem sampleMass_const {n : ℕ} (p : I) (G : SimpleGraph (Fin n)) :
     sampleMass (Graphon.const μ p) G =
       (p : ℝ) ^ G.edgeFinset.card *
         (1 - (p : ℝ)) ^ (n.choose 2 - G.edgeFinset.card) := by

@@ -28,6 +28,8 @@ Together they reduce an existential polynomial condition with arbitrarily many w
 to one with finitely many, as in the finite normal form of Diophantine sets.
 -/
 
+universe u v
+
 public section
 
 namespace MvPolynomial

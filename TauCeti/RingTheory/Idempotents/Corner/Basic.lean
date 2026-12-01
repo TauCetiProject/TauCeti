@@ -78,11 +78,12 @@ See I. Assem, D. Simson, A. Skowroński,
 *Elements of the Representation Theory of Associative Algebras, Vol. 1*, Section I.4.
 -/
 
+universe u v
+
 public section
 
 namespace TauCeti
 
-universe u v
 
 section NonUnitalSemiring
 

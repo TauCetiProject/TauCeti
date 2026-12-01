@@ -173,7 +173,7 @@ variable {a b : ℝ≥0} {f : ℝ → ℝ}
 /-- **Inversion of a Stieltjes representation.**  If `(μ, a, b)` represents `f`, then
 `t ↦ f(t⁻¹) / t` is represented by `(stieltjesInversion μ, b, a)`: the singular and constant
 coefficients are exchanged. -/
-theorem comp_inv_div (h : RepresentsStieltjes μ a b f) :
+theorem comp_inv_div {μ : MeasureTheory.Measure NNReal} (h : RepresentsStieltjes μ a b f) :
     RepresentsStieltjes μ.stieltjesInversion b a (fun t => f t⁻¹ / t) := by
   refine representsStieltjes_iff.mpr ⟨Measure.stieltjesInversion_singleton_zero,
     (Measure.integrable_weight_stieltjesInversion_iff h.measure_singleton_zero).mpr

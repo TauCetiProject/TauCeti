@@ -712,7 +712,7 @@ end QuadraticMap.Nondegenerate
 
 namespace QuadraticMap
 
-variable {K : Type*} [Field K] [AddCommGroup V] [Module K V]
+variable {V K : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- A nondegenerate quadratic space of dimension at least two has an anisotropic vector
 orthogonal to any given anisotropic vector. -/

@@ -44,6 +44,8 @@ generate `q`. For a non-finitely-generated submodule, `spanFinrank` is defined t
   maximal ideal of a local ring to any submodules `p ≤ q` with `p` finitely generated.
 -/
 
+universe u
+
 public section
 
 namespace Submodule

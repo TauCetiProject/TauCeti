@@ -47,6 +47,8 @@ form is behind the normalization of the transfer in group homology.
   Chapter III, §9.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory
@@ -55,7 +57,7 @@ namespace Subgroup
 
 open Rep
 
-universe u v w
+universe v w
 
 variable {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
 
@@ -86,7 +88,7 @@ end Subgroup
 
 namespace Rep
 
-universe u v t
+universe v t
 
 /-- The finite-index induction–coinduction comparison is the native map on each vector. -/
 theorem indCoindIso_hom_hom_apply {k : Type u} {G : Type v} [CommRing k] [Group G]
@@ -101,7 +103,6 @@ namespace TauCeti
 
 open _root_.Rep
 
-universe u
 
 section Generators
 

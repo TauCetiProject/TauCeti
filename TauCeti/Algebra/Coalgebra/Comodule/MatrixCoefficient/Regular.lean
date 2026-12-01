@@ -47,6 +47,8 @@ This is the standard observation that the regular comodule's coefficient space i
 coalgebra; see Sweedler, *Hopf Algebras*, Chapter 2.
 -/
 
+universe u v
+
 public section
 
 open scoped TensorProduct
@@ -56,7 +58,7 @@ namespace TauCeti
 
 namespace Comodule
 
-universe u v w
+universe w
 
 variable {R : Type u} {C : Type v}
 variable [CommSemiring R]

@@ -52,6 +52,8 @@ Clifford invariant of a Witt class forward to the extension field.
 * W. Scharlau, *Quadratic and Hermitian Forms* (1985), Chapter 2, §5.
 -/
 
+universe u v w
+
 public section
 noncomputable section
 
@@ -59,7 +61,6 @@ open QuadraticMap QuadraticForm
 
 namespace TauCeti
 
-universe u v w
 
 variable {K : Type u} {L : Type v} [Field K] [Field L] [Algebra K L]
 

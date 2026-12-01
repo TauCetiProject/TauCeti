@@ -61,6 +61,8 @@ extension, in particular to the completions of a number field.
   the discriminant and the signed discriminant commute with scalar extension.
 -/
 
+universe u v w
+
 public section
 noncomputable section
 
@@ -69,7 +71,6 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v w
 
 variable {K : Type u} {L : Type v} [Field K] [Field L] [Algebra K L]
 variable {M : Type*} [Field M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]

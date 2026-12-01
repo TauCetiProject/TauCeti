@@ -35,6 +35,8 @@ This file completes the global step left open by
 `exists_isUnit_germ_eq` and `Scheme.ord_of_isUnit`. No formalization is vendored.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory _root_.AlgebraicGeometry Order TopologicalSpace
@@ -43,7 +45,6 @@ namespace TauCeti
 
 namespace AlgebraicGeometry
 
-universe u
 
 namespace SchemeWeilDivisor
 

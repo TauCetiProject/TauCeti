@@ -30,13 +30,15 @@ The integer-level convention is that of Joyal and Street, *Planar diagrams and t
 algebra*, §2: the right dual of a letter at level n is at level n + 1.
 -/
 
+universe u
+
 public section
 
 open scoped CategoryTheory.MonoidalCategory
 
 namespace TauCeti
 
-universe u v w
+universe v w
 
 /-- An ordered boundary word, with an integer iterated-dual level on each generator. -/
 abbrev WindingWord (α : Type u) := List (α × ℤ)

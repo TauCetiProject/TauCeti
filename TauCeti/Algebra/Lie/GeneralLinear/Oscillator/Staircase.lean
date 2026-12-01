@@ -239,7 +239,7 @@ end Minor
 
 section Product
 
-variable [DecidableEq I] [DecidableEq I'] {ε' : I' → Bool} {l' : I → ℤ} {l : I' → ℤ}
+variable [DecidableEq I] [DecidableEq I'] {ε' : I' → Bool} {l' : I → ℤ} {l : I' → ℤ} {K : Type*}
 
 variable (ε' K) in
 /-- **The staircase product is not zero** for injective keys. -/

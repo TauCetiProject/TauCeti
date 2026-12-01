@@ -618,7 +618,8 @@ theorem HasWeakLineDerivOn.sum {ι : Type*} [CompleteSpace F] {w w' : ι → E �
       exact key
 
 /-- Weak differentiation commutes with a continuous linear map on the codomain. -/
-theorem HasWeakLineDerivOn.clm_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+theorem HasWeakLineDerivOn.clm_comp {u : E → F} {u' : E → F} {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G]
     [CompleteSpace G] (h : HasWeakLineDerivOn μ Ω u u' v) (L : F →L[ℝ] G) :
     HasWeakLineDerivOn μ Ω (fun x => L (u x)) (fun x => L (u' x)) v := by
   have := h.completeSpace
@@ -655,7 +656,7 @@ theorem HasWeakFDerivOn.sum {ι : Type*} [CompleteSpace F] {w : ι → E → F}
   simpa using HasWeakLineDerivOn.sum s fun i hi => h i hi v
 
 /-- Weak Fréchet differentiation commutes with a continuous linear map on the codomain. -/
-theorem HasWeakFDerivOn.clm_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+theorem HasWeakFDerivOn.clm_comp {u : E → F} {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     [CompleteSpace G] {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U) (L : F →L[ℝ] G) :
     HasWeakFDerivOn μ Ω (fun x => L (u x)) (fun x => L.comp (U x)) := fun v =>
   (h v).clm_comp L

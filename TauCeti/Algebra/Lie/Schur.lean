@@ -72,13 +72,14 @@ needs the morphism-space linear structure and nothing about weights.
   which is unavailable here: Mathlib has no category of Lie modules over a fixed Lie algebra.
 -/
 
+universe u v w w₁
+
 public section
 
 namespace TauCeti.LieModule
 
 open Module (finrank)
 
-universe u v w w₁
 
 /-! ### Over an arbitrary commutative ring -/
 

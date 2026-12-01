@@ -501,7 +501,7 @@ theorem regularizedIncompleteBeta_lt_one_iff (ha : 0 < a) (hb : 0 < b) :
 
 /-- For positive shape parameters, every value strictly between zero and one is attained at a
 unique point of the open unit interval. -/
-theorem exists_unique_regularizedIncompleteBeta_eq (ha : 0 < a) (hb : 0 < b)
+theorem exists_unique_regularizedIncompleteBeta_eq {u : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hu0 : 0 < u) (hu1 : u < 1) :
     ∃! x : ℝ, x ∈ Ioo 0 1 ∧ regularizedIncompleteBeta a b x = u := by
   have hu : u ∈ Ioo (regularizedIncompleteBeta a b 0)
@@ -524,7 +524,7 @@ noncomputable def inverseRegularizedIncompleteBeta (a b u : ℝ) : ℝ :=
 
 /-- Outside its parameter domain, the inverse regularized incomplete beta function is zero. -/
 @[simp]
-theorem inverseRegularizedIncompleteBeta_eq_zero
+theorem inverseRegularizedIncompleteBeta_eq_zero {u : ℝ}
     (h : ¬(0 < a ∧ 0 < b ∧ 0 < u ∧ u < 1)) :
     inverseRegularizedIncompleteBeta a b u = 0 := by
   simp [inverseRegularizedIncompleteBeta, h]
@@ -537,7 +537,7 @@ theorem inverseRegularizedIncompleteBeta_eq_zero_of_not_pos (h : ¬(0 < a ∧ 0 
   funext fun _ => inverseRegularizedIncompleteBeta_eq_zero fun h' => h ⟨h'.1, h'.2.1⟩
 
 /-- At valid parameters, the inverse regularized incomplete beta function lies in `(0, 1)`. -/
-theorem inverseRegularizedIncompleteBeta_mem_Ioo (ha : 0 < a) (hb : 0 < b)
+theorem inverseRegularizedIncompleteBeta_mem_Ioo {u : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hu0 : 0 < u) (hu1 : u < 1) : inverseRegularizedIncompleteBeta a b u ∈ Ioo 0 1 := by
   have hvalid : 0 < a ∧ 0 < b ∧ 0 < u ∧ u < 1 := ⟨ha, hb, hu0, hu1⟩
   rw [inverseRegularizedIncompleteBeta, dite_eq_left hvalid]
@@ -546,7 +546,7 @@ theorem inverseRegularizedIncompleteBeta_mem_Ioo (ha : 0 < a) (hb : 0 < b)
 
 /-- The regularized incomplete beta function is a left inverse of its inverse on `(0, 1)`. -/
 @[simp]
-theorem regularizedIncompleteBeta_inverse (ha : 0 < a) (hb : 0 < b)
+theorem regularizedIncompleteBeta_inverse {u : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hu0 : 0 < u) (hu1 : u < 1) :
     regularizedIncompleteBeta a b (inverseRegularizedIncompleteBeta a b u) = u := by
   have hvalid : 0 < a ∧ 0 < b ∧ 0 < u ∧ u < 1 := ⟨ha, hb, hu0, hu1⟩
@@ -556,7 +556,7 @@ theorem regularizedIncompleteBeta_inverse (ha : 0 < a) (hb : 0 < b)
 
 /-- Comparison with the inverse is equivalent to comparison after applying the regularized
 incomplete beta function. -/
-theorem inverseRegularizedIncompleteBeta_le_iff (ha : 0 < a) (hb : 0 < b)
+theorem inverseRegularizedIncompleteBeta_le_iff {u : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hu0 : 0 < u) (hu1 : u < 1) :
     inverseRegularizedIncompleteBeta a b u ≤ x ↔ u ≤ regularizedIncompleteBeta a b x := by
   have hi := inverseRegularizedIncompleteBeta_mem_Ioo ha hb hu0 hu1
@@ -617,7 +617,7 @@ theorem image_inverseRegularizedIncompleteBeta_Ioo (ha : 0 < a) (hb : 0 < b) :
 
 /-- The inverse regularized incomplete beta function is continuous at every level in `(0, 1)`
 (outside the positive shape parameters it is identically `0`). -/
-theorem continuousAt_inverseRegularizedIncompleteBeta (a b : ℝ)
+theorem continuousAt_inverseRegularizedIncompleteBeta {u : ℝ} (a b : ℝ)
     (hu : u ∈ Ioo (0 : ℝ) 1) : ContinuousAt (inverseRegularizedIncompleteBeta a b) u := by
   by_cases hab : 0 < a ∧ 0 < b
   swap
@@ -725,7 +725,7 @@ theorem regularizedIncompleteBeta_one_left (hb : 0 < b) (hx0 : 0 ≤ x) (hx1 : x
 
 /-- If `y ∈ (0, 1)` satisfies `regularizedIncompleteBeta a b y = u` for positive shape parameters
 `a` and `b`, then the inverse regularized incomplete beta function at `u` equals `y`. -/
-theorem inverseRegularizedIncompleteBeta_eq_of_regularizedIncompleteBeta_eq {y : ℝ}
+theorem inverseRegularizedIncompleteBeta_eq_of_regularizedIncompleteBeta_eq {u : ℝ} {y : ℝ}
     (ha : 0 < a) (hb : 0 < b) (hy0 : 0 < y) (hy1 : y < 1)
     (h : regularizedIncompleteBeta a b y = u) :
     inverseRegularizedIncompleteBeta a b u = y := by
@@ -736,7 +736,7 @@ theorem inverseRegularizedIncompleteBeta_eq_of_regularizedIncompleteBeta_eq {y :
 `0 < a`, `0 < b`, and `0 < u < 1`, swapping the shape parameters reflects both the probability
 level and the output across `1 / 2`. Outside `(0, 1)` the zero junk value breaks the outer
 `1 - ·` reflection. -/
-theorem inverseRegularizedIncompleteBeta_symm (ha : 0 < a) (hb : 0 < b)
+theorem inverseRegularizedIncompleteBeta_symm {u : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hu0 : 0 < u) (hu1 : u < 1) :
     inverseRegularizedIncompleteBeta a b u =
       1 - inverseRegularizedIncompleteBeta b a (1 - u) := by
@@ -751,7 +751,8 @@ theorem inverseRegularizedIncompleteBeta_symm (ha : 0 < a) (hb : 0 < b)
 /-- At second shape parameter `1`, the inverse regularized incomplete beta function on `(0, 1)` is
 the power `u ^ a⁻¹`. -/
 @[simp]
-theorem inverseRegularizedIncompleteBeta_one_right (ha : 0 < a) (hu0 : 0 < u) (hu1 : u < 1) :
+theorem inverseRegularizedIncompleteBeta_one_right {u : ℝ} (ha : 0 < a) (hu0 : 0 < u)
+    (hu1 : u < 1) :
     inverseRegularizedIncompleteBeta a 1 u = u ^ a⁻¹ := by
   have hq : u ^ a⁻¹ ∈ Ioo 0 1 :=
     ⟨Real.rpow_pos_of_pos hu0 _, Real.rpow_lt_one hu0.le hu1 (inv_pos.2 ha)⟩
@@ -762,7 +763,7 @@ theorem inverseRegularizedIncompleteBeta_one_right (ha : 0 < a) (hu0 : 0 < u) (h
 /-- At first shape parameter `1`, the inverse regularized incomplete beta function on `(0, 1)` is
 the complementary power `1 - (1 - u) ^ b⁻¹`. -/
 @[simp]
-theorem inverseRegularizedIncompleteBeta_one_left (hb : 0 < b) (hu0 : 0 < u) (hu1 : u < 1) :
+theorem inverseRegularizedIncompleteBeta_one_left {u : ℝ} (hb : 0 < b) (hu0 : 0 < u) (hu1 : u < 1) :
     inverseRegularizedIncompleteBeta 1 b u = 1 - (1 - u) ^ b⁻¹ := by
   rw [inverseRegularizedIncompleteBeta_symm one_pos hb hu0 hu1,
     inverseRegularizedIncompleteBeta_one_right hb (sub_pos.mpr hu1) (sub_lt_self 1 hu0)]

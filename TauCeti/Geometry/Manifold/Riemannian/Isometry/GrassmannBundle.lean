@@ -104,7 +104,7 @@ def grassmannBundleHomeomorph (Φ : RiemannianIsometry I J M N) :
     Φ.symm.continuousAt_inCoordinates_mfderivToLinearIsometryEquiv
 
 /-- The induced homeomorphism is the map of Grassmann bundles induced by the differentials. -/
-theorem coe_grassmannBundleHomeomorph (Φ : RiemannianIsometry I J M N) :
+theorem coe_grassmannBundleHomeomorph {k : ℕ} (Φ : RiemannianIsometry I J M N) :
     (grassmannBundleHomeomorph k Φ : grassmannBundle E (TangentSpace I : M → Type _) k →
       grassmannBundle F (TangentSpace J : N → Type _) k) =
       grassmannBundle.map Φ Φ.mfderivToLinearIsometryEquiv :=
@@ -112,7 +112,7 @@ theorem coe_grassmannBundleHomeomorph (Φ : RiemannianIsometry I J M N) :
 
 /-- The induced homeomorphism sends `(x, P)` to `(Φ x, dΦ_x P dΦ_x⁻¹)`. -/
 @[simp]
-theorem coe_grassmannBundleHomeomorph_apply (Φ : RiemannianIsometry I J M N)
+theorem coe_grassmannBundleHomeomorph_apply {k : ℕ} (Φ : RiemannianIsometry I J M N)
     (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
     (grassmannBundleHomeomorph k Φ p).val =
       ⟨Φ p.val.proj, (Φ.mfderivToLinearIsometryEquiv p.val.proj).conjStarAlgEquiv p.val.snd⟩ := by
@@ -120,14 +120,14 @@ theorem coe_grassmannBundleHomeomorph_apply (Φ : RiemannianIsometry I J M N)
 
 /-- The induced homeomorphism covers `Φ`. -/
 @[simp]
-theorem proj_grassmannBundleHomeomorph (Φ : RiemannianIsometry I J M N)
+theorem proj_grassmannBundleHomeomorph {k : ℕ} (Φ : RiemannianIsometry I J M N)
     (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
     grassmannBundle.proj (grassmannBundleHomeomorph k Φ p) = Φ (grassmannBundle.proj p) := by
   rw [coe_grassmannBundleHomeomorph, grassmannBundle.proj_map]
 
 /-- The inverse isometry induces the inverse homeomorphism. -/
 @[simp]
-theorem grassmannBundleHomeomorph_symm (Φ : RiemannianIsometry I J M N) :
+theorem grassmannBundleHomeomorph_symm {k : ℕ} (Φ : RiemannianIsometry I J M N) :
     (grassmannBundleHomeomorph k Φ).symm = grassmannBundleHomeomorph k Φ.symm := by
   refine Homeomorph.ext (congrFun ?_)
   rw [coe_grassmannBundleHomeomorph, grassmannBundleHomeomorph,
@@ -146,7 +146,7 @@ theorem grassmannBundleHomeomorph_refl :
 
 /-- **Functoriality**: a composite of isometries induces the composite of the induced
 homeomorphisms. -/
-theorem grassmannBundleHomeomorph_trans [IsManifold K 1 P] [CompleteSpace G]
+theorem grassmannBundleHomeomorph_trans {k : ℕ} [IsManifold K 1 P] [CompleteSpace G]
     (Φ : RiemannianIsometry I J M N) (Ψ : RiemannianIsometry J K N P) :
     grassmannBundleHomeomorph k (Φ.trans Ψ) =
       (grassmannBundleHomeomorph k Φ).trans (grassmannBundleHomeomorph k Ψ) := by

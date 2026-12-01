@@ -670,7 +670,7 @@ def UniformlyEllipticOn (Ω : Set X) (a : X → Matrix n n ℝ) (lam Lam : ℝ) 
         ∀ η ξ : EuclideanSpace ℝ n, |η ⬝ᵥ (a x *ᵥ ξ)| ≤ Lam * ‖η‖ * ‖ξ‖
 
 /-- Characteristic restatement of uniform ellipticity and boundedness on a domain. -/
-lemma uniformlyEllipticOn_iff :
+lemma uniformlyEllipticOn_iff {α : Type*} {Ω : Set α} {a : α → Matrix n n ℝ} {lam Lam : ℝ} :
     UniformlyEllipticOn Ω a lam Lam ↔
       0 < lam ∧ lam ≤ Lam ∧
         ∀ ⦃x⦄, x ∈ Ω →

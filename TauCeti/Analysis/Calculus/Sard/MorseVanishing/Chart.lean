@@ -37,7 +37,7 @@ open scoped ContDiff
 namespace TauCeti.MorseSard
 
 /-- Dropping one coordinate does not increase the sup norm. -/
-theorem norm_sub_le_insertNth (i : Fin (n + 1)) (θ : (Fin n → ℝ) → ℝ) (a b : Fin n → ℝ) :
+theorem norm_sub_le_insertNth {n : ℕ} (i : Fin (n + 1)) (θ : (Fin n → ℝ) → ℝ) (a b : Fin n → ℝ) :
     ‖a - b‖ ≤ ‖Fin.insertNth (α := fun _ => ℝ) i (θ a) a
       - Fin.insertNth (α := fun _ => ℝ) i (θ b) b‖ := by
   refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun j => ?_
@@ -49,7 +49,7 @@ theorem norm_sub_le_insertNth (i : Fin (n + 1)) (θ : (Fin n → ℝ) → ℝ) (
 function `w` with `1 ≤ k`, every zero of `w` is the graph point of a globally `C^k` function `θ`
 of the remaining `n` coordinates.  The chart comes from the `C^k` inverse function theorem
 applied to the map replacing the `i`-th coordinate by `w`. -/
-theorem exists_graph {k : ℕ} (hk : 1 ≤ k) {w : (Fin (n + 1) → ℝ) → ℝ}
+theorem exists_graph {n : ℕ} {k : ℕ} (hk : 1 ≤ k) {w : (Fin (n + 1) → ℝ) → ℝ}
     {x₀ : Fin (n + 1) → ℝ} (hw : ContDiff ℝ k w) (hx₀ : w x₀ = 0) (hd : fderiv ℝ w x₀ ≠ 0) :
     ∃ (i : Fin (n + 1)) (θ : (Fin n → ℝ) → ℝ), ContDiff ℝ k θ ∧
       ∀ᶠ x in 𝓝 x₀, w x = 0 →

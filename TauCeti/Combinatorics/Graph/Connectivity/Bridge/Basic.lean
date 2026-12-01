@@ -206,7 +206,7 @@ theorem IsLink.isBridge_iff_connectedComponentOf_deleteEdges_ne (h : G.IsLink e 
     connectedComponentOf_eq_connectedComponentOf_iff]
 
 /-- Deleting an edge that is not a bridge does not change reachability. -/
-theorem reachable_deleteEdges_iff_of_not_isBridge (he : ¬ G.IsBridge e) :
+theorem reachable_deleteEdges_iff_of_not_isBridge {v : α} (he : ¬ G.IsBridge e) :
     (G.deleteEdges {e}).Reachable u v ↔ G.Reachable u v := by
   refine ⟨Reachable.mono deleteEdges_le, fun huv ↦ ?_⟩
   by_cases heG : e ∈ E(G)

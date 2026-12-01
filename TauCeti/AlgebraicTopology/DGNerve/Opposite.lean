@@ -31,6 +31,8 @@ components, and `CategoryTheory.EnrichedFunctor.mapDGNerve_opIso_hom` gives its 
 * J. Lurie, *Higher Algebra*, Construction 1.3.1.6 and Remark 1.3.1.12.
 -/
 
+universe v u
+
 public section
 
 open CategoryTheory Finset Opposite Simplicial
@@ -39,7 +41,6 @@ namespace TauCeti
 
 namespace DGNerve
 
-universe v u
 
 variable {R : Type v} [CommRing R] {C : Type u} [DGCategory R C] {n : ℕ}
 
@@ -350,7 +351,7 @@ namespace CategoryTheory.EnrichedFunctor
 
 open TauCeti TauCeti.DGNerve
 
-universe v u₁ u₂
+universe u₁ u₂
 
 variable {R : Type v} [CommRing R] {C : Type u₁} {D : Type u₂}
   [DGCategory R C] [DGCategory R D]
@@ -371,7 +372,6 @@ namespace CategoryTheory.EnrichedFunctor
 
 open TauCeti
 
-universe v u
 
 variable {R : Type v} [CommRing R] {C D : Type u} [DGCategory R C] [DGCategory R D]
   (F : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C D)

@@ -29,6 +29,8 @@ inclusion of its image gives an isomorphism with the same morphism
 (`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
 -/
 
+universe u
+
 public section
 
 open CategoryTheory Limits

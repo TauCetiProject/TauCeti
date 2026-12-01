@@ -105,6 +105,8 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 * R. Hartshorne, *Algebraic Geometry*, Chapter II, Section 7.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace MonoidalCategory
@@ -112,7 +114,6 @@ open scoped TensorProduct
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-universe u
 
 variable {X : Scheme.{u}} (M : X.Modules)
   [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]

@@ -48,13 +48,14 @@ type, not `AffineTargetMorphismProperty`, so it cannot be assigned to the out-pa
 properties.
 -/
 
+universe u
+
 public section
 
 open CategoryTheory
 
 namespace AlgebraicGeometry
 
-universe u
 
 /-- A morphism is quasi-compact if its restrictions to a finite open cover of the source are
 quasi-compact. -/
@@ -75,7 +76,6 @@ end AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) [QuasiCompact f]
 

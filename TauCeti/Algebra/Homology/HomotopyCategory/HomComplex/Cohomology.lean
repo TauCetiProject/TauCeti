@@ -20,13 +20,14 @@ morphisms `K ⟶ L⟦n⟧` in the homotopy category is `R`-linear
 (`CochainComplex.HomComplex.CohomologyClass.homLinearEquiv`).
 -/
 
+universe v u
+
 public section
 
 open CategoryTheory Limits CochainComplex CochainComplex.HomComplex
 
 namespace TauCeti
 
-universe v u
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
   {K L : CochainComplex C ℤ}

@@ -39,7 +39,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 /-- **Ball sub-mean inequality for the squared norm of a holomorphic map.** Let `g` take values in
 a complex inner product space, be holomorphic on `B(x, r)`, and continuous on its closure. Then
 `μ (B(x, r)) ‖g x‖² ≤ ∫_{B(x, r)} ‖g‖² dμ` for any additive Haar measure `μ`. -/
-theorem mul_norm_sq_le_setIntegral_ball {V : Type*} [NormedAddCommGroup V]
+theorem mul_norm_sq_le_setIntegral_ball {x : E} {r : ℝ} {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℂ V] {g : E → V} (hg : DifferentiableOn ℂ g (ball x r))
     (hgc : ContinuousOn g (closedBall x r)) :
     μ.real (ball x r) * ‖g x‖ ^ 2 ≤ ∫ u in ball x r, ‖g u‖ ^ 2 ∂μ := by

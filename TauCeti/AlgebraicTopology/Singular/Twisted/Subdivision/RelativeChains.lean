@@ -22,6 +22,8 @@ Both operators are natural in pairs and local coefficients, and
 relative homology (Hatcher, *Algebraic Topology*, §2.1, proof of Proposition 2.21, and §3.H).
 -/
 
+universe u v w
+
 public section
 
 noncomputable section

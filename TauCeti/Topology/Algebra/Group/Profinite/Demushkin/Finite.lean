@@ -177,7 +177,8 @@ end IsDemushkin
 
 /-- **`q(ℤ/2) = 2`**: the `q`-invariant of the finite Demushkin group `ℤ/2`. -/
 @[simp]
-theorem demushkinQ_multiplicative_zmod_two :
+theorem demushkinQ_multiplicative_zmod_two
+    {isDemushkin_multiplicative_zmod_two : TauCeti.IsDemushkin 2 (Multiplicative (ZMod 2))} :
     demushkinQ (p := 2) (G := Multiplicative (ZMod 2)) isDemushkin_multiplicative_zmod_two = 2 :=
   isDemushkin_multiplicative_zmod_two.demushkinQ_eq_two_of_finite
 

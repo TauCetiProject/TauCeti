@@ -450,7 +450,7 @@ private def chartConormalFrame [IsManifold I 1 M] [IsManifold J 1 Q]
 /-- When `U` lies in the overlap of the preferred charts at `q₀` and `i q₀` and `B` remains
 complementary to the coordinate differential of `i` on `U`, each lifted covector section of
 `chartConormalFrame` is `C^n` on `U`. -/
-private theorem contMDiffOn_lift_chartConormalFrame [IsManifold I 1 M] [IsManifold J 1 Q]
+private theorem contMDiffOn_lift_chartConormalFrame {q₀ : Q} [IsManifold I 1 M] [IsManifold J 1 Q]
     {i : Q → M} (hi : ContMDiff J I m i) (hmn : n + 1 ≤ m)
     (hinj : Injective (mfderiv J I i q₀)) {U : Set Q}
     (hUW₀ : U ⊆ (chartAt H' q₀).source ∩ i ⁻¹' (chartAt H (i q₀)).source)

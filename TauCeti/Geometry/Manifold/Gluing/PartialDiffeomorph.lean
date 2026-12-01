@@ -47,6 +47,8 @@ completion of `W`.
   §2(a) (the completion of a Liouville domain).
 -/
 
+universe u
+
 public section
 
 open Set TopologicalSpace
@@ -54,7 +56,6 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-universe u
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} {n : ℕ∞ω}

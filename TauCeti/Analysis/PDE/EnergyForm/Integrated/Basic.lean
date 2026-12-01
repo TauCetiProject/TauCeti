@@ -384,7 +384,7 @@ lemma norm_energyFormIntegral_le_of_bounds (hLam : 0 ≤ Lam)
 
 /-- Integrated Gårding lower bound from a.e. lower ellipticity and a.e. lower-order
 coefficient hypotheses. -/
-lemma garding_energyFormIntegral_self_of_bounds (hlam : 0 < lam)
+lemma garding_energyFormIntegral_self_of_bounds {lam : ℝ} (hlam : 0 < lam)
     (ha : ∀ᵐ x ∂μ, ∀ ξ : EuclideanSpace ℝ n,
       lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
     (hb : ∀ᵐ x ∂μ, ‖b x‖ ≤ beta) (hc : ∀ᵐ x ∂μ, 0 ≤ c x)
@@ -401,7 +401,8 @@ lemma garding_energyFormIntegral_self_of_bounds (hlam : 0 < lam)
 
 /-- The integrated mass-floor Gårding bound with a free positive Young parameter. The
 principal lower bound and both lower-order coefficient bounds need hold only almost everywhere. -/
-lemma garding_energyFormIntegral_self_of_mass_lower_bound_of_bounds_with_parameter
+lemma garding_energyFormIntegral_self_of_mass_lower_bound_of_bounds_with_parameter {lam : ℝ}
+    {mu : ℝ}
     {eps : ℝ} (heps : 0 < eps)
     (ha : ∀ᵐ x ∂μ, ∀ ξ : EuclideanSpace ℝ n,
       lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
@@ -421,7 +422,8 @@ lemma garding_energyFormIntegral_self_of_mass_lower_bound_of_bounds_with_paramet
 
 /-- Integrated Gårding lower bound with a mass floor from a.e. lower ellipticity and a.e.
 lower-order coefficient hypotheses. -/
-lemma garding_energyFormIntegral_self_of_mass_lower_bound_of_bounds (hlam : 0 < lam)
+lemma garding_energyFormIntegral_self_of_mass_lower_bound_of_bounds {lam : ℝ} {mu : ℝ}
+    (hlam : 0 < lam)
     (ha : ∀ᵐ x ∂μ, ∀ ξ : EuclideanSpace ℝ n,
       lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
     (hb : ∀ᵐ x ∂μ, ‖b x‖ ≤ beta) (hc : ∀ᵐ x ∂μ, mu ≤ c x)
@@ -440,7 +442,8 @@ lemma garding_energyFormIntegral_self_of_mass_lower_bound_of_bounds (hlam : 0 < 
 
 /-- Integrated zero-drift diagonal lower bound from an a.e. nonnegative principal quadratic
 lower bound and an arbitrary mass coefficient. -/
-lemma integral_min_lam_mass_mul_norm_sq_le_energyFormIntegral_zero_drift_self (hlam : 0 ≤ lam)
+lemma integral_min_lam_mass_mul_norm_sq_le_energyFormIntegral_zero_drift_self {lam : ℝ}
+    (hlam : 0 ≤ lam)
     (ha : ∀ᵐ x ∂μ, ∀ ξ : EuclideanSpace ℝ n,
       lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
     (hlower : Integrable (fun x ↦ min lam (c x) * ‖U x‖ ^ 2) μ)
@@ -455,7 +458,7 @@ lemma integral_min_lam_mass_mul_norm_sq_le_energyFormIntegral_zero_drift_self (h
 
 /-- An integrated zero-drift energy form dominates the integral of the squared gradient
 component under an a.e. principal quadratic lower bound and nonnegative mass coefficient. -/
-lemma integral_mul_norm_snd_sq_le_energyFormIntegral_zero_drift_self
+lemma integral_mul_norm_snd_sq_le_energyFormIntegral_zero_drift_self {lam : ℝ}
     (ha : ∀ᵐ x ∂μ, ∀ ξ : EuclideanSpace ℝ n,
       lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
     (hc : ∀ᵐ x ∂μ, 0 ≤ c x)
@@ -484,7 +487,8 @@ lemma energyFormIntegral_zero_drift_self_nonneg
 
 /-- Integrated explicit diagonal lower bound from a.e. lower ellipticity, a.e.
 lower-order coefficient hypotheses, allowing a signed mass floor. -/
-lemma integral_min_diagonal_lower_bound_mul_norm_sq_le_energyFormIntegral_self_of_bounds
+lemma integral_min_diagonal_lower_bound_mul_norm_sq_le_energyFormIntegral_self_of_bounds {lam : ℝ}
+    {mu : ℝ}
     (hlam : 0 < lam) (ha : ∀ᵐ x ∂μ, ∀ ξ : EuclideanSpace ℝ n,
       lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ))
     (hb : ∀ᵐ x ∂μ, ‖b x‖ ≤ beta) (hc : ∀ᵐ x ∂μ, mu ≤ c x)

@@ -324,7 +324,7 @@ least `3`. The Green potential of the constant `1` on the unit ball `B` of `ℝ�
 `∫_B G(x, y) dy = (1 - ‖x‖²) / (2(n + 1))` (`TauCeti.PDE.ballTorsionFunction`) for almost every
 `x ∈ B`: it is the solution of `-Δu = 1` in `B`, `u = 0` on the sphere. In `ℝ³` (`n = 2`) this is
 `(1 - ‖x‖²) / 6`. -/
-theorem ae_setIntegral_ballGreenKernel_eq (hn : n ≠ 1) :
+theorem ae_setIntegral_ballGreenKernel_eq {n : ℕ} (hn : n ≠ 1) :
     ∀ᵐ x ∂(volume.restrict (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)),
       ∫ y in ball 0 1, ballGreenKernel (n + 1) x y = PDE.ballTorsionFunction (Fin (n + 1)) x := by
   let Omega : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball 0 1, isOpen_ball⟩
@@ -359,7 +359,7 @@ the boundary values of `v` is this constant, and the Green potential of the cons
 solution of `-Δu = 1` in `B`, `u = 0` on the sphere, is `v` corrected by it:
 `∫_B G(x, y) dy = v(x) - 1 / (N (N - 2))` for almost every `x ∈ B`. In `ℝ³` (`n = 2`) this reads
 `(1 - ‖x‖²) / 6 = (3 - ‖x‖²) / 6 - 1 / 3`. -/
-theorem ae_setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub (hn : n ≠ 1) :
+theorem ae_setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub {n : ℕ} (hn : n ≠ 1) :
     ∀ᵐ x ∂(volume.restrict (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)),
       ∫ y in ball 0 1, ballGreenKernel (n + 1) x y =
         (∫ y in ball 0 1, newtonianKernel (n + 1) (x - y)) -

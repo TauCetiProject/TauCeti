@@ -81,7 +81,7 @@ private theorem intUnits_smul_eq_sphere_smul {r : ℝ} (u : ℤˣ) (x : sphere (
 
 /-- The nontrivial integer unit acts on a sphere as the antipodal map. -/
 @[simp]
-theorem neg_one_smul (x : sphere (0 : E) r) : (-1 : ℤˣ) • x = -x := by
+theorem neg_one_smul {r : ℝ} (x : sphere (0 : E) r) : (-1 : ℤˣ) • x = -x := by
   apply Subtype.ext
   simp
 

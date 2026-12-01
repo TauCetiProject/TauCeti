@@ -115,6 +115,8 @@ along `h ↦ 1 ⊗ h`.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, §16.
 -/
 
+universe x y
+
 public section
 
 open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
@@ -123,7 +125,7 @@ open CategoryTheory TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v w x y
+universe u v w
 
 variable {k : Type u} {K : Type w} [CommRing k] [CommRing K] [Algebra k K]
 variable {H L : _root_.CommHopfAlgCat.{v} k}

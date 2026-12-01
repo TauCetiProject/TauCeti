@@ -299,7 +299,7 @@ theorem ker_mkPiRing (hn : Even n) (hn₀ : n ≠ 0) :
   rw [LinearMap.mem_ker, mkPiRing_eq_zero_iff hn hn₀, Submodule.mem_torsionBy_iff]
 
 /-- In degree zero the class map is injective. -/
-theorem mkPiRing_zero_injective : Function.Injective (mkPiRing R M 0 even_zero) :=
+theorem mkPiRing_zero_injective : Function.Injective (mkPiRing R M 0 Even.zero) :=
   (mk_zero_injective R R M).comp fun _ _ h ↦ MultilinearMap.mkPiRing_eq_iff.1
     (congrArg (fun φ : cyclicCocycles R R M 0 ↦ (φ : cyclicCochains R R M 0).val) h)
 

@@ -30,6 +30,8 @@ inverse give mutually inverse lines, so tensoring with `L` is then an autoequiva
 * `FDRep.ofLinearCharacter_one`: the trivial character is the monoidal unit.
 -/
 
+universe u v
+
 public section
 
 namespace FDRep

@@ -22,11 +22,12 @@ integral lattices, where division by two need not be available. For the quadrati
 itself (`TauCeti.QuadraticMap.orthogonalGroup_toQuadraticMap_eq_isometryGroup`).
 -/
 
+universe u v
+
 public section
 
 namespace TauCeti.QuadraticMap
 
-universe u v
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
 

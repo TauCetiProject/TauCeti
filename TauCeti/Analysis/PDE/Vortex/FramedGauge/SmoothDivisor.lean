@@ -334,7 +334,7 @@ theorem vortexModuliHomeomorph_symm_coeffHomeomorph_symm (hm : 0 < m) (hk : 3 < 
 
 /-- Outside a disc, the section of a continuous field of `A_m^s`, `s > 1`, has norm above `1 / 2`,
 since it tends to the winding phase at infinity. -/
-private theorem exists_forall_le_norm_lt_norm_sectionValue (hs : 1 < s)
+private theorem exists_forall_le_norm_lt_norm_sectionValue {s : ℝ} (hs : 1 < s)
     (x : SobolevFieldSpace f m s) : ∃ R, ∀ z : ℂ, R ≤ ‖z‖ → 1 / 2 < ‖sectionValue x z‖ := by
   have hev := (tendsto_normSq_of_mem_framedFieldSpace hs x.mem_framedFieldSpace
     x.continuous).eventually (lt_mem_nhds (by norm_num : (1 / 4 : ℝ) < 1))

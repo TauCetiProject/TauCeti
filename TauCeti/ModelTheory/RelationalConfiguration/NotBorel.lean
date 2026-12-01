@@ -53,6 +53,8 @@ single countable depth `β` would separate all of them
   unbounded Scott ranks of a Borel complete class.
 -/
 
+universe u v
+
 public section
 
 open FirstOrder Language MeasureTheory Ordinal Set

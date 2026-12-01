@@ -189,7 +189,7 @@ def lipschitzSingularChainCoefficients {n : ℕ} :
 
 /-- Lipschitz pushforward pushes the finitely supported coefficient function
 along the induced map of simplices. -/
-theorem _root_.LipschitzWith.lipschitzSingularChainCoefficients_map {K : ℝ≥0} {g : Y → Z}
+theorem _root_.LipschitzWith.lipschitzSingularChainCoefficients_map {n : ℕ} {K : ℝ≥0} {g : Y → Z}
     (hg : LipschitzWith K g) (c : (lipschitzSingularChainComplex Y).X n) :
     lipschitzSingularChainCoefficients ((hg.lipschitzSingularChainMap).f n c) =
       (lipschitzSingularChainCoefficients c).mapDomain

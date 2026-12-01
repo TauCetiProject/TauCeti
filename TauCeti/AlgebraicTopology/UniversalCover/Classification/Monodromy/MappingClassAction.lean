@@ -33,11 +33,12 @@ mapping-class action on finite covers of punctured surfaces, read off from their
   mapping classes on covers of the punctured complement, and its monodromy equivariance.
 -/
 
+universe u
+
 public section
 
 namespace TauCeti.ConnectedCoverClass
 
-universe u
 
 variable {X : Type u} [TopologicalSpace X] [PathConnectedSpace X] {x : X} {n : ℕ}
 

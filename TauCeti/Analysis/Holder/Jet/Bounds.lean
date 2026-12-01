@@ -47,6 +47,8 @@ every derivative order (`TauCeti.holderWith_iteratedFDeriv_const`), and adding a
 the Hölder constant (`TauCeti.holderOnWith_iteratedFDeriv_add_const`).
 -/
 
+universe u𝕜 uE uF uP uV
+
 public section
 
 open Set Metric Filter

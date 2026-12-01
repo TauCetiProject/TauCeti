@@ -119,7 +119,7 @@ theorem relativeVolumeDensity_homothety
 
 /-- A metric equal to `c² g` at `x`, for a constant `c > 0`, has relative volume density `c^dim`
 with respect to `g` at `x`. -/
-theorem relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul
+theorem relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul {n' : WithTop ℕ∞}
     (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     (g' : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x)) {c : ℝ} (hc : 0 < c)
     {x : M} (h : g'.inner x = c ^ 2 • g.inner x) :

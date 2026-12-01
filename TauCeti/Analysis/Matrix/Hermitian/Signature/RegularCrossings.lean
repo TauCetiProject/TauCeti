@@ -231,7 +231,8 @@ private theorem sigPos_sub_sigNeg_eq_of_sigNeg_eq {B C : E →L[ℝ] E →L[ℝ]
 
 /-- Near a nondegenerate point `t₀` of a path continuous and symmetric on `s`, the path is
 nondegenerate, within `s`, and keeps the signature of `V t₀`. -/
-private theorem eventually_nhdsWithin_sigPos_sub_sigNeg_eq {s : Set ℝ} (hc : ContinuousOn V s)
+private theorem eventually_nhdsWithin_sigPos_sub_sigNeg_eq {t₀ : ℝ} {s : Set ℝ}
+    (hc : ContinuousOn V s)
     (hsymm : ∀ t ∈ s, (V t).toBilinForm.IsSymm) (ht₀ : t₀ ∈ s)
     (hnd : (V t₀).toBilinForm.Nondegenerate) :
     ∀ᶠ t in 𝓝[s] t₀, (sigPos (V t).toBilinForm.toQuadraticMap : ℤ) -

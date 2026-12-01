@@ -313,7 +313,8 @@ theorem isCentralIsogeny_id (H : _root_.CommHopfAlgCat.{v} R) :
   isCentralIsogeny_of_isIso (𝟙 H)
 
 /-- An isogeny is surjective on points valued in an algebraically closed field. -/
-theorem IsIsogeny.mapPointsFunctor_app_surjective (hf : IsIsogeny f)
+theorem IsIsogeny.mapPointsFunctor_app_surjective {A B : _root_.CommHopfAlgCat R} {f : A ⟶ B}
+    (hf : IsIsogeny f)
     (F : Type w) [Field F] [Algebra R F] [IsAlgClosed F] :
     Function.Surjective ((CommHopfAlgCat.Hom.mapPointsFunctor f).app (CommAlgCat.of R F)) :=
   mapPointsFunctor_app_surjective_of_faithfullyFlat F f hf.finiteType hf.faithfullyFlat

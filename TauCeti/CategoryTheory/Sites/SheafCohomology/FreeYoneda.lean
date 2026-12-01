@@ -63,6 +63,8 @@ definitionally by Mathlib's `Sheaf.cohomologyPresheafFunctor`.
 The free-Yoneda section representation is compatible with the actual sheaf adjunction.
 -/
 
+universe u'
+
 public section
 
 open CategoryTheory Limits Opposite

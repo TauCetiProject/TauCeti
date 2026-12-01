@@ -244,7 +244,7 @@ point, and connecting stable and unstable manifolds meet transversally. If that 
 `Wˢ(x)` for `x ≠ q`, then `x :: l` is a finite chain from `x` to `q` of nondegenerate critical
 points. Each consecutive pair `a ≠ b` has a connecting orbit in `Wᵘ(a) ∩ Wˢ(b)`, and the number
 of components `l.length` is at most `morseIndex f x - morseIndex f q`. -/
-theorem exists_isChain_of_mem_closure_stableSet_inter_stableSet
+theorem exists_isChain_of_mem_closure_stableSet_inter_stableSet {q : E}
     (hx : IsNondegenerateCriticalPoint f x) (hfs : ContDiff ℝ 2 f)
     (hf : LipschitzWith K (∇ f)) (hqx : q ≠ x)
     (hy : (closure (Flow.stableSet (negativeGradientFlow f hf) q) ∩
@@ -304,7 +304,7 @@ theorem exists_isChain_of_mem_closure_stableSet_inter_stableSet
 `Wˢ(q)` converges forward to a nondegenerate critical point, and all connecting stable and
 unstable manifolds meet transversally. If that closure meets `Wˢ(x)` for `x ≠ q`, then the
 Morse index of `q` is strictly smaller than that of `x`. -/
-theorem morseIndex_lt_of_mem_closure_stableSet_inter_stableSet
+theorem morseIndex_lt_of_mem_closure_stableSet_inter_stableSet {q : E}
     (hx : IsNondegenerateCriticalPoint f x) (hfs : ContDiff ℝ 2 f)
     (hf : LipschitzWith K (∇ f)) (hqx : q ≠ x)
     (hy : (closure (Flow.stableSet (negativeGradientFlow f hf) q) ∩
@@ -327,7 +327,7 @@ critical point, and connecting stable and unstable manifolds meet transversally.
 meets `Wᵘ(x)` for `x ≠ p`, then `p :: l` is a finite chain from `p` to `x` of nondegenerate
 critical points. Each consecutive pair `a ≠ b` has a connecting orbit in `Wᵘ(a) ∩ Wˢ(b)`, and
 `l.length` is at most `morseIndex f p - morseIndex f x`. -/
-theorem exists_isChain_of_mem_closure_unstableSet_inter_unstableSet
+theorem exists_isChain_of_mem_closure_unstableSet_inter_unstableSet {p : E}
     (hx : IsNondegenerateCriticalPoint f x) (hfs : ContDiff ℝ 2 f)
     (hf : LipschitzWith K (∇ f)) (hpx : p ≠ x)
     (hy : (closure (Flow.unstableSet (negativeGradientFlow f hf) p) ∩
@@ -394,7 +394,7 @@ theorem exists_isChain_of_mem_closure_unstableSet_inter_unstableSet
 unstable manifolds meet transversally. If that closure meets `Wᵘ(x)` for `x ≠ p`, then the
 Morse index of `x` is strictly smaller than that of `p`. This is the backward counterpart of
 `morseIndex_lt_of_mem_closure_stableSet_inter_stableSet`. -/
-theorem morseIndex_lt_of_mem_closure_unstableSet_inter_unstableSet
+theorem morseIndex_lt_of_mem_closure_unstableSet_inter_unstableSet {p : E}
     (hx : IsNondegenerateCriticalPoint f x) (hfs : ContDiff ℝ 2 f)
     (hf : LipschitzWith K (∇ f)) (hpx : p ≠ x)
     (hy : (closure (Flow.unstableSet (negativeGradientFlow f hf) p) ∩
@@ -487,7 +487,7 @@ nondegenerate critical points and that the hypotheses of
 `IsMorseSmale.isClosed_unstableSet_inter_stableSet_inter_level` hold. If the slice is contained in
 a compact set, then it is finite. This is the finiteness needed to define the coefficient of the
 Morse differential. -/
-theorem finite_unstableSet_inter_stableSet_inter_level
+theorem finite_unstableSet_inter_stableSet_inter_level {p : E} {q : E}
     (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
     (hfs : ContDiff ℝ 2 f) (hf : LipschitzWith K (∇ f))
     (hind : morseIndex f p = morseIndex f q + 1) {c : ℝ} (hc : f q < c ∧ c < f p)

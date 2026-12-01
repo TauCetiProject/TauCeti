@@ -40,13 +40,15 @@ iterating them along a chain of short exact sequences gives
 * Charles A. Weibel, *An Introduction to Homological Algebra*, Sections 2.4--2.7.
 -/
 
+universe u v w
+
 public section
 
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Abelian
 
-universe u v w t
+universe t
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
   {S T : ShortComplex C}

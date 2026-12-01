@@ -24,6 +24,8 @@ The Frobenius algebra and saddle conventions follow M. Khovanov,
 The scalar-extension comparisons use Mathlib's `Module.Basis.baseChange`.
 -/
 
+universe u v w
+
 public section
 
 noncomputable section
@@ -32,7 +34,6 @@ open TensorProduct PiTensorProduct DualNumber
 
 namespace TauCeti.Khovanov
 
-universe u v w
 
 variable (R : Type u) (S : Type v) [CommSemiring R] [CommSemiring S] [Algebra R S]
   (ι : Type w) [Finite ι]

@@ -35,13 +35,13 @@ Morita equivalence, identifies the endomorphism algebras:
 `moduleEndAlgEquiv_symm_apply`).
 -/
 
+universe u v
+
 public noncomputable section
 
 open CategoryTheory
 
 namespace TauCeti
-
-universe u v
 
 /-- Left multiplication gives a ring homomorphism to the endomorphisms of the right
 regular module, lifted to the caller's module universe. -/
@@ -63,8 +63,6 @@ theorem rightRegularEnd_asHom {A : Type u} [Ring A] (a : A) :
 end TauCeti
 
 namespace ModuleCat
-
-universe u
 
 variable {R : Type u} [Ring R]
 

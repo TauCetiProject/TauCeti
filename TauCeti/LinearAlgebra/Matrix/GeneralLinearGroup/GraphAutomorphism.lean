@@ -79,15 +79,15 @@ section Ring
 variable [Ring A]
 
 /-- The alternating diagonal signs used to pin the type-`A_r` graph automorphism. -/
-private def typeAGraphSign (i : Fin (r + 1)) : Aˣ := (-1 : Aˣ) ^ (i : ℕ)
+private def typeAGraphSign {r : ℕ} (i : Fin (r + 1)) : Aˣ := (-1 : Aˣ) ^ (i : ℕ)
 
-private theorem typeAGraphSign_inv (i : Fin (r + 1)) :
+private theorem typeAGraphSign_inv {r : ℕ} (i : Fin (r + 1)) :
     (typeAGraphSign (A := A) i)⁻¹ = typeAGraphSign (A := A) i := by
   apply inv_eq_iff_mul_eq_one.mpr
   simp only [typeAGraphSign, ← pow_add, ← two_mul (i : ℕ), pow_mul]
   simp
 
-private theorem coe_typeAGraphSign (i : Fin (r + 1)) :
+private theorem coe_typeAGraphSign {r : ℕ} (i : Fin (r + 1)) :
     ((typeAGraphSign (A := A) i : Aˣ) : A) = (-1 : A) ^ (i : ℕ) := by
   simp [typeAGraphSign]
 

@@ -255,7 +255,7 @@ theorem FundamentalGroup.map_range_eq_bot_iff {Y : Type*} [TopologicalSpace Y] (
 /-- If the source fundamental group is subsingleton, the range of any induced map from it is
 trivial. -/
 @[simp]
-theorem FundamentalGroup.map_range_eq_bot_of_subsingleton
+theorem FundamentalGroup.map_range_eq_bot_of_subsingleton {a₀ : A}
     [Subsingleton (_root_.FundamentalGroup A a₀)] (f : C(A, X)) :
     (_root_.FundamentalGroup.map f a₀).range = ⊥ := by
   have : Subsingleton ((_root_.FundamentalGroup.map f a₀).range) :=
@@ -269,7 +269,7 @@ theorem FundamentalGroup.map_range_eq_bot_of_simplyConnectedSpace [SimplyConnect
 
 /-- If the source fundamental group is subsingleton, its induced-map range lies in any target
 subgroup. -/
-theorem FundamentalGroup.map_range_le_of_subsingleton
+theorem FundamentalGroup.map_range_le_of_subsingleton {a₀ : A}
     [Subsingleton (_root_.FundamentalGroup A a₀)] (f : C(A, X))
     (H : Subgroup (_root_.FundamentalGroup X (f a₀))) :
     (_root_.FundamentalGroup.map f a₀).range ≤ H := by
@@ -279,7 +279,7 @@ theorem FundamentalGroup.map_range_le_of_subsingleton
 /-- If the source fundamental group is subsingleton, the range of the induced map transported to
 a prescribed target basepoint is trivial. -/
 @[simp]
-theorem FundamentalGroup.mapOfEq_range_eq_bot_of_subsingleton
+theorem FundamentalGroup.mapOfEq_range_eq_bot_of_subsingleton {a₀ : A}
     [Subsingleton (_root_.FundamentalGroup A a₀)] (f : C(A, X)) {x : X} (h : f a₀ = x) :
     (_root_.FundamentalGroup.mapOfEq f h).range = ⊥ := by
   have : Subsingleton ((_root_.FundamentalGroup.mapOfEq f h).range) :=
@@ -289,7 +289,7 @@ theorem FundamentalGroup.mapOfEq_range_eq_bot_of_subsingleton
 /-- Two maps into `X` from spaces whose fundamental groups are subsingletons, transported to a
 common basepoint `x`, have the same (trivial) range in `π₁(X, x)`. For instance two simply
 connected covers of `X` recover the same subgroup. -/
-theorem FundamentalGroup.mapOfEq_range_eq_of_subsingleton
+theorem FundamentalGroup.mapOfEq_range_eq_of_subsingleton {a₀ : A} {e₀ : E}
     [Subsingleton (_root_.FundamentalGroup A a₀)] [Subsingleton (_root_.FundamentalGroup E e₀)]
     (f : C(A, X)) (g : C(E, X)) {x : X} (hf : f a₀ = x) (hg : g e₀ = x) :
     (_root_.FundamentalGroup.mapOfEq f hf).range =

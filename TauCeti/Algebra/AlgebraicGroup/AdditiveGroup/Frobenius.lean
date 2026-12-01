@@ -53,6 +53,8 @@ dream `add_pow_expChar`, the symmetric-algebra bialgebra structure, and the bial
 constructor `BialgHom.ofAlgHom` are Mathlib's.
 -/
 
+universe u
+
 public section
 
 open _root_.Coalgebra HopfAlgebra SymmetricAlgebra WithConv
@@ -62,7 +64,7 @@ namespace TauCeti
 
 namespace AdditiveGroup
 
-universe u v w
+universe v w
 
 variable (R : Type u) [CommSemiring R] (p : ℕ)
 

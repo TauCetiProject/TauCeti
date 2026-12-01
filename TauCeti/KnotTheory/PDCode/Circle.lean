@@ -177,7 +177,7 @@ end PDCode
 namespace OrientedPDCode
 
 /-- Adjoin a crossing-free component with the specified orientation. -/
-def adjoinCircle (D : OrientedPDCode n) (orientation : Bool) : OrientedPDCode n where
+def adjoinCircle {n : ℕ} (D : OrientedPDCode n) (orientation : Bool) : OrientedPDCode n where
   toPDCode := D.toPDCode.adjoinCircle
   orientation := D.orientation
   orientation_edgePair := D.orientation_edgePair
@@ -186,35 +186,36 @@ def adjoinCircle (D : OrientedPDCode n) (orientation : Bool) : OrientedPDCode n 
   card_crossinglessComponents := by simp
 
 /-- Forgetting orientation leaves the added circle in the underlying code. -/
-@[simp] theorem toPDCode_adjoinCircle (D : OrientedPDCode n) (orientation : Bool) :
+@[simp] theorem toPDCode_adjoinCircle {n : ℕ} (D : OrientedPDCode n) (orientation : Bool) :
     (OrientedPDCode.adjoinCircle D orientation).toPDCode = D.toPDCode.adjoinCircle := by
   rfl
 
 /-- The directions at existing crossings remain unchanged. -/
-@[simp] theorem orientation_adjoinCircle (D : OrientedPDCode n) (orientation : Bool) :
+@[simp] theorem orientation_adjoinCircle {n : ℕ} (D : OrientedPDCode n) (orientation : Bool) :
     (OrientedPDCode.adjoinCircle D orientation).orientation = D.orientation := by
   rfl
 
 /-- The orientation of the new circle is added to the crossing-free orientation multiset. -/
-@[simp] theorem crossinglessComponents_adjoinCircle (D : OrientedPDCode n) (orientation : Bool) :
+@[simp] theorem crossinglessComponents_adjoinCircle {n : ℕ} (D : OrientedPDCode n)
+    (orientation : Bool) :
     (OrientedPDCode.adjoinCircle D orientation).crossinglessComponents =
       orientation ::ₘ D.crossinglessComponents := by
   rfl
 
 /-- Adjoining a circle leaves every existing crossing sign unchanged. -/
-@[simp] theorem crossingSign_adjoinCircle (D : OrientedPDCode n) (orientation : Bool)
+@[simp] theorem crossingSign_adjoinCircle {n : ℕ} (D : OrientedPDCode n) (orientation : Bool)
     (i : Fin n) :
     (OrientedPDCode.adjoinCircle D orientation).crossingSign i = D.crossingSign i := by
   simp [crossingSign_def]
 
 /-- An isolated circle does not change the writhe. -/
-@[simp] theorem writhe_adjoinCircle (D : OrientedPDCode n) (orientation : Bool) :
+@[simp] theorem writhe_adjoinCircle {n : ℕ} (D : OrientedPDCode n) (orientation : Bool) :
     (OrientedPDCode.adjoinCircle D orientation).writhe = D.writhe := by
   simp [writhe_def]
 
 /-- A code with a crossing-free circle of orientation `o` is obtained by adjoining that circle to
 the code without it. -/
-theorem exists_eq_adjoinCircle_of_mem {D : OrientedPDCode n} {o : Bool}
+theorem exists_eq_adjoinCircle_of_mem {n : ℕ} {D : OrientedPDCode n} {o : Bool}
     (h : o ∈ D.crossinglessComponents) :
     ∃ D₀ : OrientedPDCode n, D = OrientedPDCode.adjoinCircle D₀ o := by
   have hcard : D.crossinglessComponentCount = D.crossinglessComponentCount - 1 + 1 := by
@@ -236,13 +237,13 @@ theorem exists_eq_adjoinCircle_of_mem {D : OrientedPDCode n} {o : Bool}
   · simp [Multiset.cons_erase h]
 
 /-- Mirroring commutes with adjoining an oriented crossing-free circle. -/
-@[simp] theorem mirror_adjoinCircle (D : OrientedPDCode n) (orientation : Bool) :
+@[simp] theorem mirror_adjoinCircle {n : ℕ} (D : OrientedPDCode n) (orientation : Bool) :
     (OrientedPDCode.adjoinCircle D orientation).mirror =
       OrientedPDCode.adjoinCircle D.mirror orientation := by
   apply OrientedPDCode.ext <;> simp
 
 /-- Reversing component directions reverses the direction of an added circle too. -/
-@[simp] theorem reverse_adjoinCircle (D : OrientedPDCode n) (o : Bool) :
+@[simp] theorem reverse_adjoinCircle {n : ℕ} (D : OrientedPDCode n) (o : Bool) :
     (D.adjoinCircle o).reverse = D.reverse.adjoinCircle (!o) := by
   apply OrientedPDCode.ext
   · simp
@@ -251,7 +252,7 @@ theorem exists_eq_adjoinCircle_of_mem {D : OrientedPDCode n} {o : Bool}
 
 /-- Adjoining a circle to a nonempty oriented diagram multiplies the normalized bracket by the
 same loop value as the unoriented bracket, since the writhe is unchanged. -/
-@[simp] theorem normalizedKauffmanBracket_adjoinCircle {R : Type*} [CommRing R]
+@[simp] theorem normalizedKauffmanBracket_adjoinCircle {n : ℕ} {R : Type*} [CommRing R]
     (D : OrientedPDCode n) (orientation : Bool) (h : 0 < D.toPDCode.componentCount)
     (a : Rˣ) :
     (OrientedPDCode.adjoinCircle D orientation).normalizedKauffmanBracket a =
@@ -262,14 +263,14 @@ same loop value as the unoriented bracket, since the writhe is unchanged. -/
 
 /-- Adjoining a crossing-free circle preserves outgoing half-edges while keeping every half-edge
 label fixed. -/
-abbrev adjoinCircleOutgoingEquiv (D : OrientedPDCode n) (o : Bool) :
+abbrev adjoinCircleOutgoingEquiv {n : ℕ} (D : OrientedPDCode n) (o : Bool) :
     {h : Fin (4 * n) // D.orientation h = true} ≃
       {h : Fin (4 * n) // (D.adjoinCircle o).orientation h = true} :=
   Equiv.subtypeEquivRight fun _ ↦ by simp
 
 /-- Adjoining a crossing-free circle conjugates outgoing component traversal along the identity on
 half-edge labels. -/
-@[simp] theorem componentPermOutgoing_adjoinCircle (D : OrientedPDCode n) (o : Bool) :
+@[simp] theorem componentPermOutgoing_adjoinCircle {n : ℕ} (D : OrientedPDCode n) (o : Bool) :
     (D.adjoinCircle o).componentPermOutgoing =
       (D.adjoinCircleOutgoingEquiv o).permCongr D.componentPermOutgoing := by
   ext h
@@ -279,20 +280,20 @@ noncomputable section
 
 /-- Adjoining a crossing-free circle preserves the crossing-bearing components, keeping every
 half-edge representative fixed. -/
-def adjoinCircleCrossingComponentEquiv (D : OrientedPDCode n) (o : Bool) :
+def adjoinCircleCrossingComponentEquiv {n : ℕ} (D : OrientedPDCode n) (o : Bool) :
     D.CrossingComponent ≃ (D.adjoinCircle o).CrossingComponent :=
   (D.adjoinCircleOutgoingEquiv o).sameCycleQuotientCongr (D.componentPermOutgoing_adjoinCircle o)
 
 /-- Adjoining a crossing-free circle sends each outgoing traversal class to the same
 representative class. -/
-@[simp] theorem adjoinCircleCrossingComponentEquiv_mk (D : OrientedPDCode n) (o : Bool)
+@[simp] theorem adjoinCircleCrossingComponentEquiv_mk {n : ℕ} (D : OrientedPDCode n) (o : Bool)
     (h : {h : Fin (4 * n) // D.orientation h = true}) :
     D.adjoinCircleCrossingComponentEquiv o ⟦h⟧ = ⟦D.adjoinCircleOutgoingEquiv o h⟧ :=
   Equiv.sameCycleQuotientCongr_mk _ _ h
 
 /-- Inverse crossing-component transport across `adjoinCircle` sends each outgoing traversal class
 back to the same representative class. -/
-@[simp] theorem adjoinCircleCrossingComponentEquiv_symm_mk (D : OrientedPDCode n) (o : Bool)
+@[simp] theorem adjoinCircleCrossingComponentEquiv_symm_mk {n : ℕ} (D : OrientedPDCode n) (o : Bool)
     (h : {h : Fin (4 * n) // (D.adjoinCircle o).orientation h = true}) :
     (D.adjoinCircleCrossingComponentEquiv o).symm ⟦h⟧ =
       ⟦(D.adjoinCircleOutgoingEquiv o).symm h⟧ := by
@@ -301,7 +302,8 @@ back to the same representative class. -/
 
 /-- Adjoining a crossing-free circle preserves the crossing-bearing component of every half-edge,
 incoming or outgoing. -/
-@[simp] theorem adjoinCircleCrossingComponentEquiv_halfEdge (D : OrientedPDCode n) (o : Bool)
+@[simp] theorem adjoinCircleCrossingComponentEquiv_halfEdge {n : ℕ} (D : OrientedPDCode n)
+    (o : Bool)
     (x : Fin (4 * n)) :
     D.adjoinCircleCrossingComponentEquiv o (D.crossingComponentOfHalfEdge x) =
       (D.adjoinCircle o).crossingComponentOfHalfEdge x :=
@@ -316,7 +318,8 @@ incoming or outgoing. -/
 
 /-- Inverse crossing-component transport across `adjoinCircle` preserves the crossing-bearing
 component of every half-edge. -/
-@[simp] theorem adjoinCircleCrossingComponentEquiv_symm_halfEdge (D : OrientedPDCode n) (o : Bool)
+@[simp] theorem adjoinCircleCrossingComponentEquiv_symm_halfEdge {n : ℕ} (D : OrientedPDCode n)
+    (o : Bool)
     (x : Fin (4 * n)) :
     (D.adjoinCircleCrossingComponentEquiv o).symm
         ((D.adjoinCircle o).crossingComponentOfHalfEdge x) =
@@ -333,7 +336,7 @@ end OrientedPDCode
 namespace FramedOrientedPDCode
 
 /-- Adjoin a crossing-free component with its orientation and Seifert-relative framing. -/
-def adjoinCircle (D : FramedOrientedPDCode n) (orientation : Bool) (framing : ℤ) :
+def adjoinCircle {n : ℕ} (D : FramedOrientedPDCode n) (orientation : Bool) (framing : ℤ) :
     FramedOrientedPDCode n where
   toOrientedPDCode := OrientedPDCode.adjoinCircle D.toOrientedPDCode orientation
   framing := D.framing
@@ -343,20 +346,20 @@ def adjoinCircle (D : FramedOrientedPDCode n) (orientation : Bool) (framing : �
   map_fst_crossinglessFramings := by simp [D.map_fst_crossinglessFramings]
 
 /-- Forgetting framing retains the orientation of the added circle. -/
-@[simp] theorem toOrientedPDCode_adjoinCircle (D : FramedOrientedPDCode n)
+@[simp] theorem toOrientedPDCode_adjoinCircle {n : ℕ} (D : FramedOrientedPDCode n)
     (orientation : Bool) (framing : ℤ) :
     (FramedOrientedPDCode.adjoinCircle D orientation framing).toOrientedPDCode =
       OrientedPDCode.adjoinCircle D.toOrientedPDCode orientation := by
   rfl
 
 /-- Existing framing coefficients are unchanged. -/
-@[simp] theorem framing_adjoinCircle (D : FramedOrientedPDCode n)
+@[simp] theorem framing_adjoinCircle {n : ℕ} (D : FramedOrientedPDCode n)
     (orientation : Bool) (framing : ℤ) :
     (FramedOrientedPDCode.adjoinCircle D orientation framing).framing = D.framing := by
   rfl
 
 /-- The new circle's orientation and framing are recorded together. -/
-@[simp] theorem crossinglessFramings_adjoinCircle (D : FramedOrientedPDCode n)
+@[simp] theorem crossinglessFramings_adjoinCircle {n : ℕ} (D : FramedOrientedPDCode n)
     (orientation : Bool) (framing : ℤ) :
     (FramedOrientedPDCode.adjoinCircle D orientation framing).crossinglessFramings =
       (orientation, framing) ::ₘ D.crossinglessFramings := by
@@ -364,7 +367,7 @@ def adjoinCircle (D : FramedOrientedPDCode n) (orientation : Bool) (framing : �
 
 /-- Mirroring commutes with adjoining a framed oriented crossing-free circle and negates its
 framing. -/
-@[simp] theorem mirror_adjoinCircle (D : FramedOrientedPDCode n) (orientation : Bool)
+@[simp] theorem mirror_adjoinCircle {n : ℕ} (D : FramedOrientedPDCode n) (orientation : Bool)
     (framing : ℤ) :
     (FramedOrientedPDCode.adjoinCircle D orientation framing).mirror =
       FramedOrientedPDCode.adjoinCircle D.mirror orientation (-framing) := by

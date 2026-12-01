@@ -53,6 +53,8 @@ structure `Scheme.algebraOfOver` on sections factors through `R` (`Scheme.algebr
 acts pointwise on the localizations of `R` (`Scheme.spec_sections_smul_apply`).
 -/
 
+universe u
+
 public section
 
 open AlgebraicGeometry CategoryTheory Limits Opposite TopologicalSpace
@@ -61,7 +63,6 @@ namespace TauCeti
 
 namespace AlgebraicGeometry
 
-universe u
 
 variable {R : CommRingCat.{u}} {M N : (Spec R).Modules}
 
@@ -411,7 +412,6 @@ end TauCeti
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-universe u
 
 noncomputable section
 
@@ -502,7 +502,6 @@ end AlgebraicGeometry.Scheme.Modules
 
 namespace AlgebraicGeometry.Scheme
 
-universe u
 
 section SectionsAlgebra
 

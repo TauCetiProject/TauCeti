@@ -75,13 +75,15 @@ the homology of a space exhausted by subspaces whose successive relative homolog
   sequence).
 -/
 
+universe u v
+
 public section
 
 namespace TauCeti
 
 open CategoryTheory Limits DirectSum
 
-universe u v w
+universe w
 
 namespace ModuleCat
 

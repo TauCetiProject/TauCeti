@@ -67,11 +67,12 @@ The decomposition is spelled as `iSupIndep Q` together with `⨆ i, Q i = ⊤` r
 here needs; `DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top` converts between the two.
 -/
 
+universe u v w
+
 public section
 
 namespace TauCeti
 
-universe u v w
 
 variable {A : Type u} {M : Type v} [Ring A] [AddCommGroup M] [Module A M]
 variable {ι : Type w} {Q : ι → Submodule A M}

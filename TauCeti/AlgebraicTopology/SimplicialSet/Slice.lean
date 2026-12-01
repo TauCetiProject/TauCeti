@@ -509,7 +509,7 @@ instance isIso_restrictionMap (i : L ⟶ K) (p : X ⟶ S) [IsIso p] (σ : K ⟶ 
 
 /-- Under the universal property of the slice, the first component of the relative slice map
 restricts the map `T ⋆ K ⟶ X` corresponding to a family of cones `F` along `T ⋆ i`. -/
-lemma homEquiv_comp_restrictionMap_fst_coe {T : SSet.{u}} (F : T ⟶ slice σ) (i : L ⟶ K)
+lemma homEquiv_comp_restrictionMap_fst_coe {σ : K ⟶ X} {T : SSet.{u}} (F : T ⟶ slice σ) (i : L ⟶ K)
     (p : X ⟶ S) :
     (homEquiv (F ≫ restrictionMap i p σ ≫ Limits.pullback.fst _ _)).val =
       join.map (𝟙 T) i ≫ (homEquiv F).val := by
@@ -517,7 +517,7 @@ lemma homEquiv_comp_restrictionMap_fst_coe {T : SSet.{u}} (F : T ⟶ slice σ) (
 
 /-- Under the universal property of the slice, the second component of the relative slice map
 composes the map `T ⋆ K ⟶ X` corresponding to a family of cones `F` with `p`. -/
-lemma homEquiv_comp_restrictionMap_snd_coe {T : SSet.{u}} (F : T ⟶ slice σ) (i : L ⟶ K)
+lemma homEquiv_comp_restrictionMap_snd_coe {σ : K ⟶ X} {T : SSet.{u}} (F : T ⟶ slice σ) (i : L ⟶ K)
     (p : X ⟶ S) :
     (homEquiv (F ≫ restrictionMap i p σ ≫ Limits.pullback.snd _ _)).val =
       (homEquiv F).val ≫ p := by

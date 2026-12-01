@@ -63,7 +63,7 @@ variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {A : ι → Set 
 
 /-- One step of the chain rule: avoiding `A i` and all `A j` with `j ∈ S` has the probability of
 avoiding the `A j` minus that of meeting `A i` while avoiding them. -/
-private lemma measureReal_biInter_compl_insert [DecidableEq ι] [IsFiniteMeasure μ]
+private lemma measureReal_biInter_compl_insert {i : ι} [DecidableEq ι] [IsFiniteMeasure μ]
     (hA : MeasurableSet (A i)) (S : Finset ι) :
     μ.real (⋂ j ∈ insert i S, (A j)ᶜ) =
       μ.real (⋂ j ∈ S, (A j)ᶜ) - μ.real (A i ∩ ⋂ j ∈ S, (A j)ᶜ) := by

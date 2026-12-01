@@ -139,13 +139,15 @@ two orientations of a fibre, and it projects to a loop whose monodromy exchanges
   system).
 -/
 
+universe u uB uι
+
 public section
 
 noncomputable section
 
 open Bundle CategoryTheory Module
 
-universe u uB uE uι
+universe uE
 
 variable {B : Type uB} [TopologicalSpace B]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

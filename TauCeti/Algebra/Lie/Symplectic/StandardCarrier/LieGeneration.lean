@@ -50,54 +50,54 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 private abbrev Mat (n : ℕ) :=
   Matrix (Fin (n + 1) ⊕ Fin (n + 1)) (Fin (n + 1) ⊕ Fin (n + 1)) ℚ
 
-private abbrev difference (i j : Fin (n + 1)) : Mat n :=
+private abbrev difference {n : ℕ} (i j : Fin (n + 1)) : Mat n :=
   TypeDStd.differenceRootMatrix i j
 
 open TypeDStd (differenceRootMatrix_eq_single_sub_single)
 
 -- File-local shorthand for the existing normalized long-root tangent matrices.
-private abbrev upper (i : Fin (n + 1)) : Mat n :=
+private abbrev upper {n : ℕ} (i : Fin (n + 1)) : Mat n :=
   (GLSymplecticFin.RootSubgroupIndex.positiveLong i).tangentMatrix (1 : ℚ)
 
-private abbrev lower (i : Fin (n + 1)) : Mat n :=
+private abbrev lower {n : ℕ} (i : Fin (n + 1)) : Mat n :=
   (GLSymplecticFin.RootSubgroupIndex.negativeLong i).tangentMatrix (1 : ℚ)
 
-private def upperPair (i j : Fin (n + 1)) : Mat n :=
+private def upperPair {n : ℕ} (i j : Fin (n + 1)) : Mat n :=
   single (.inl i) (.inr j) 1 + single (.inl j) (.inr i) 1
 
-private def lowerPair (i j : Fin (n + 1)) : Mat n :=
+private def lowerPair {n : ℕ} (i j : Fin (n + 1)) : Mat n :=
   single (.inr i) (.inl j) 1 + single (.inr j) (.inl i) 1
 
-private theorem lie_difference_upper (i j : Fin (n + 1)) :
+private theorem lie_difference_upper {n : ℕ} (i j : Fin (n + 1)) :
     ⁅difference i j, upper j⁆ = upperPair i j := by
   simp [difference, differenceRootMatrix_eq_single_sub_single, upper, upperPair,
     Ring.lie_def, sub_mul, mul_sub]
 
-private theorem lie_difference_upperPair (i j : Fin (n + 1)) (hij : i ≠ j) :
+private theorem lie_difference_upperPair {n : ℕ} (i j : Fin (n + 1)) (hij : i ≠ j) :
     ⁅difference i j, upperPair i j⁆ = (2 : ℚ) • upper i := by
   simp [difference, differenceRootMatrix_eq_single_sub_single, upper, upperPair,
     Ring.lie_def, sub_mul, mul_sub, mul_add, add_mul,
     hij, Ne.symm hij, two_smul]
 
-private theorem lie_lower_difference (i j : Fin (n + 1)) :
+private theorem lie_lower_difference {n : ℕ} (i j : Fin (n + 1)) :
     ⁅lower j, difference j i⁆ = lowerPair i j := by
   simp [difference, differenceRootMatrix_eq_single_sub_single, lower, lowerPair,
     Ring.lie_def, sub_mul, mul_sub, add_comm]
 
-private theorem lie_lowerPair_difference (i j : Fin (n + 1)) (hij : i ≠ j) :
+private theorem lie_lowerPair_difference {n : ℕ} (i j : Fin (n + 1)) (hij : i ≠ j) :
     ⁅lowerPair i j, difference j i⁆ = (2 : ℚ) • lower i := by
   simp [difference, differenceRootMatrix_eq_single_sub_single, lower, lowerPair,
     Ring.lie_def, sub_mul, mul_sub, mul_add, add_mul,
     hij, Ne.symm hij, two_smul]
 
-private theorem lie_upper_lower (i : Fin (n + 1)) :
+private theorem lie_upper_lower {n : ℕ} (i : Fin (n + 1)) :
     ⁅upper i, lower i⁆ = difference i i := by
   simp [upper, lower, difference, differenceRootMatrix_eq_single_sub_single, Ring.lie_def]
 
 /-- If every off-diagonal difference matrix and the terminal long roots lie in a Lie subalgebra,
 then every long root matrix does: the second bracket has coefficient two, which is invertible over
 the rationals. -/
-private theorem upper_lower_mem_of_difference_mem (S : LieSubalgebra ℚ (Mat n))
+private theorem upper_lower_mem_of_difference_mem {n : ℕ} (S : LieSubalgebra ℚ (Mat n))
     (hd : ∀ i j : Fin (n + 1), i ≠ j → difference i j ∈ S)
     (hu : upper (Fin.last n) ∈ S) (hl : lower (Fin.last n) ∈ S) (i : Fin (n + 1)) :
     upper i ∈ S ∧ lower i ∈ S := by
@@ -118,7 +118,7 @@ private theorem upper_lower_mem_of_difference_mem (S : LieSubalgebra ℚ (Mat n)
       by simpa only [lower, GLSymplecticFin.RootSubgroupIndex.tangentMatrix_negativeLong]
         using hl'⟩
 
-private theorem symplectic_le_of_simple_mem (S : LieSubalgebra ℚ (Mat n))
+private theorem symplectic_le_of_simple_mem {n : ℕ} (S : LieSubalgebra ℚ (Mat n))
     (hpos : ∀ i : Fin n, difference i.castSucc i.succ ∈ S)
     (hneg : ∀ i : Fin n, difference i.succ i.castSucc ∈ S)
     (hu : upper (Fin.last n) ∈ S) (hl : lower (Fin.last n) ∈ S) :

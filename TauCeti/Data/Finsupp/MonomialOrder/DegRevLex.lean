@@ -112,7 +112,7 @@ namespace DegRevLex
 
 open Finsupp
 
-variable [LinearOrder α]
+variable {α : Type*} [LinearOrder α]
 
 /-- The graded reverse lexicographic order on `α →₀ ℕ`: compare total degrees, then compare
 monomials of equal degree by the reverse of the colexicographic order. -/
