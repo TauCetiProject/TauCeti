@@ -349,7 +349,7 @@ theorem parityGrading_dualNumberIntegerGrade_one :
   parityGrading_one_eq_bot_iff.mpr fun _ => dualNumberIntegerGrade_eq_bot R (by omega) (by omega)
 
 /-- `TauCeti.dualNumberIntegerGrade` packaged as an `InternalGrading`. -/
-noncomputable abbrev dualNumberIntegerInternalGrading : InternalGrading R (DualNumber R) ℤ where
+noncomputable def dualNumberIntegerInternalGrading : InternalGrading R (DualNumber R) ℤ where
   piece := dualNumberIntegerGrade R
   isInternal := by
     let _ := dualNumberIntegerGradedAlgebra R
@@ -372,9 +372,13 @@ theorem dualNumberIntegerInternalGrading_piece_eq_bot_of_neg (p : ℤ) (hp : p <
     (dualNumberIntegerInternalGrading R).piece p = ⊥ :=
   dualNumberIntegerGrade_eq_bot_of_neg R hp
 
-/-- Use the integer graded-algebra structure to form the ring on its degree-zero piece. -/
-noncomputable local instance : GradedAlgebra (dualNumberIntegerInternalGrading R).piece :=
+/-- The graded-algebra structure on the pieces of the bundled integer grading. -/
+@[instance_reducible]
+noncomputable def dualNumberIntegerInternalGradedAlgebra :
+    GradedAlgebra (dualNumberIntegerInternalGrading R).piece :=
   dualNumberIntegerGradedAlgebra R
+
+attribute [local instance] dualNumberIntegerInternalGradedAlgebra
 
 /-- The scalar projection identifies the degree-zero ring of the integer grading with the base. -/
 noncomputable def dualNumberIntegerGradeZeroRingEquiv :

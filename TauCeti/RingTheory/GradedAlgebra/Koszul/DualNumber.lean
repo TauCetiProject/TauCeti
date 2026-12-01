@@ -23,9 +23,7 @@ namespace TauCeti
 
 variable (k : Type*) [CommRing k] [Nontrivial k]
 
-/-- Use the existing degree-two grading in the right Koszulity example. -/
-noncomputable local instance : GradedAlgebra (dualNumberIntegerInternalGrading k).piece :=
-  dualNumberIntegerGradedAlgebra k
+attribute [local instance] dualNumberIntegerInternalGradedAlgebra
 
 /-- The grading of the dual numbers with the infinitesimal generator in degree two
 is not right Koszul. -/
