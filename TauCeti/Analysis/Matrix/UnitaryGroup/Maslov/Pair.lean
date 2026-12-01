@@ -100,10 +100,11 @@ matrix `O`, the pair index is the Maslov index relative to `ℝⁿ`. -/
 theorem pairMaslovIndex_refl {U V : unitaryGroup n ℂ} (γ : Path U V) (O : unitaryGroup n ℂ)
     (hO : (O : Matrix n n ℂ) * (O : Matrix n n ℂ)ᵀ = 1) :
     pairMaslovIndex γ (Path.refl O) = maslovIndex γ := by
-  -- `O⁻¹ = Oᵀ` is again real orthogonal.
+  -- `O⁻¹ = Oᵀ` is again real orthogonal: `Oᵀ` is a left inverse and `star O` a right inverse.
   have hOinv : ((O⁻¹ : unitaryGroup n ℂ) : Matrix n n ℂ) = (O : Matrix n n ℂ)ᵀ := by
-    rw [inv_val, ← Matrix.one_mul (star (O : Matrix n n ℂ)), ← mul_eq_one_comm.1 hO,
-      Matrix.mul_assoc, Unitary.mul_star_self_of_mem O.property, Matrix.mul_one]
+    rw [inv_val]
+    exact (left_inv_eq_right_inv (mul_eq_one_comm.1 hO)
+      (Unitary.mul_star_self_of_mem O.property)).symm
   exact (pairMaslovIndex_def _ _).trans (maslovIndex_eq_of_coe_eq_mul γ _ (fun _ ↦ O⁻¹)
     (fun _ ↦ by rw [hOinv, transpose_transpose, mul_eq_one_comm.1 hO]) fun _ ↦ by simp)
 
