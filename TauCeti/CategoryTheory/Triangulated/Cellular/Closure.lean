@@ -103,28 +103,19 @@ instance (G : I → T) : ObjectProperty.IsClosedUnderIsomorphisms (InCellClosure
 theorem InCellClosure.coproduct {J : Type v} (f : J → T) (hf : ∀ j, InCellClosure G (f j)) :
     InCellClosure G (∐ f) := fun P hgen hiso hcop htri ↦ hcop J f fun j ↦ hf j P hgen hiso hcop htri
 
+instance (G : I → T) (J : Type w) [Small.{v} J] :
+    ObjectProperty.IsClosedUnderColimitsOfShape (InCellClosure G) (Discrete J) :=
+  have : ObjectProperty.IsClosedUnderColimitsOfShape (InCellClosure G) (Discrete (Shrink.{v} J)) :=
+    ObjectProperty.IsClosedUnderColimitsOfShape.mk' fun _ ⟨F, hF⟩ ↦
+      (InCellClosure.coproduct (F.obj ∘ Discrete.mk) fun j ↦ hF ⟨j⟩).of_iso
+        (HasColimit.isoOfNatIso Discrete.natIsoFunctor.symm)
+  .of_equivalence (Discrete.equivalence (equivShrink.{v} J).symm)
+
 /-- `InCellClosure G` is closed under coproducts indexed by any `v`-small type (such as `ℕ` or any
 finite type). -/
 theorem InCellClosure.coproduct_of_small {J : Type w} [Small.{v} J] (f : J → T) [HasCoproduct f]
     (hf : ∀ j, InCellClosure G (f j)) : InCellClosure G (∐ f) :=
-  let e : J ≃ Shrink.{v} J := equivShrink.{v} J
-  (InCellClosure.coproduct (G := G) (f ∘ e.symm) fun k ↦ hf (e.symm k)).of_iso
-    (Limits.Sigma.reindex e.symm f)
-
-instance (G : I → T) (J : Type w) [Small.{v} J] :
-    ObjectProperty.IsClosedUnderColimitsOfShape (InCellClosure G) (Discrete J) where
-  colimitsOfShape_le := by
-    rintro _ ⟨h⟩
-    let e : J ≃ Shrink.{v} J := equivShrink.{v} J
-    let f : Shrink.{v} J → T := fun k ↦ h.diag.obj ⟨e.symm k⟩
-    let α : Discrete.functor f ≅ (Discrete.equivalence e.symm).functor ⋙ h.diag :=
-      Discrete.natIso fun ⟨k⟩ ↦ Iso.refl (f k)
-    let hc : IsColimit ((Cocone.precompose α.hom).obj
-        (h.cocone.whisker (Discrete.equivalence e.symm).functor)) :=
-      (IsColimit.precomposeHomEquiv α _).symm
-        (h.isColimit.whiskerEquivalence (Discrete.equivalence e.symm))
-    exact (InCellClosure.coproduct f fun k ↦ h.prop_diag_obj ⟨e.symm k⟩).of_iso
-      ((coproductIsCoproduct f).coconePointUniqueUpToIso hc)
+  ObjectProperty.prop_colimit _ (Discrete.functor f) fun ⟨j⟩ ↦ hf j
 
 /-- Every zero object lies in `InCellClosure G` (as the empty coproduct). -/
 theorem InCellClosure.of_isZero (G : I → T) {Z : T} (hZ : IsZero Z) : InCellClosure G Z := by
