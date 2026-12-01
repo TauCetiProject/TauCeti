@@ -289,6 +289,11 @@ private noncomputable def paramUnit (k : ULift.{0} (Fin (l / 2))) : (ParameterRi
     (Finset.dvd_prod_of_mem (fun j ↦ MvPolynomial.X (Sum.inl j)) (Finset.mem_univ k)))
     (IsLocalization.Away.algebraMap_isUnit (prodVars K l))).unit
 
+private theorem val_paramUnit (k : ULift.{0} (Fin (l / 2))) :
+    (paramUnit K l k : ParameterRing K l) =
+      algebraMap (Parameters K l) (ParameterRing K l) (MvPolynomial.X (Sum.inl k)) :=
+  IsUnit.unit_spec _
+
 /-- The nilpotent coordinates in the parameter ring. -/
 private noncomputable def paramNil (p : Fin l × Fin l) : ParameterRing K l :=
   algebraMap (Parameters K l) (ParameterRing K l) (MvPolynomial.X (Sum.inr p))
@@ -329,6 +334,11 @@ private noncomputable def evaluateParameters : Parameters K l →ₐ[K] coordina
     (fun p ↦ cayleyCoord 1
       (unipotentPart (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1) p.1 p.2))
 
+private theorem evaluateParameters_X_inl (k : ULift.{0} (Fin (l / 2))) :
+    evaluateParameters K l (MvPolynomial.X (Sum.inl k)) =
+      torusPoint (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1 k := by
+  rw [evaluateParameters, MvPolynomial.aeval_X, Sum.elim_inl]
+
 private theorem isUnit_evaluateParameters_prodVars :
     IsUnit (evaluateParameters K l (prodVars K l)) := by
   rw [prodVars, map_prod]
@@ -356,8 +366,8 @@ private theorem evaluateParameterRing_torusCharacter_paramUnit :
           ParameterRing K l →* coordinateHopfAlgebra K l) (paramUnit K l k)) =
       torusPoint (genericMatrix_prop K l).2.2 (genericMatrix_prop K l).2.1 := by
     ext k
-    simpa [paramUnit, evaluateParameters] using
-      evaluateParameterRing_algebraMap K l (MvPolynomial.X (Sum.inl k))
+    rw [Units.coe_map, val_paramUnit]
+    exact (evaluateParameterRing_algebraMap K l _).trans (evaluateParameters_X_inl K l k)
   ext i
   rw [← h]
   exact congrArg Units.val (map_torusCharacter (evaluateParameterRing K l).toRingHom _ _)
