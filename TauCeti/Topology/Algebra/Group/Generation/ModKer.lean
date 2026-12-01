@@ -29,7 +29,7 @@ topological ring `R`, `(κ γ ^ a : R) - 1` divides `(κ g ^ a : R) - 1` for eve
 `g : Γ` (`MonoidHom.IsGeneratorModKer.pow_sub_one_dvd`).
 
 For the existence of a generator modulo the kernel of a continuous `ℓ`-adic character
-`κ : Γ →* ℤ_[ℓ]ˣ`, see `TauCeti/Topology/Algebra/Group/Profinite/PadicCharacter.lean`.
+`κ : Γ →* ℤ_[ℓ]ˣ`, see `TauCeti/Topology/Algebra/Group/Generation/PadicCharacter.lean`.
 
 ## Main definitions
 
