@@ -31,11 +31,10 @@ theorem inv_zpow_apply {G : Type*} [DivisionCommMonoid G] (m : ℤ) (x : G) :
   induction m using Int.induction_on generalizing x with
   | zero => simp
   | succ m ih =>
-    rw [zpow_add_one, MulAut.mul_apply, ih, Int.negOnePow_succ, Units.val_neg, zpow_neg,
-      MulEquiv.inv_apply, inv_zpow]
+    rw [zpow_add_one, MulAut.mul_apply, ih]
+    simp [Int.negOnePow_succ]
   | pred m ih =>
-    rw [zpow_sub_one, MulAut.mul_apply, ih, Int.negOnePow_sub, Int.negOnePow_one, mul_neg,
-      mul_one, Units.val_neg, zpow_neg, MulAut.inv_apply, MulEquiv.inv_symm, MulEquiv.inv_apply,
-      inv_zpow]
+    rw [zpow_sub_one, MulAut.mul_apply, ih]
+    simp [Int.negOnePow_sub]
 
 end MulEquiv

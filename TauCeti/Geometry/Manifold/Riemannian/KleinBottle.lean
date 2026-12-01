@@ -292,6 +292,12 @@ space carrying the flat metric. -/
 theorem mk_eq_comp : mk = WithMetric.toWithMetric flatMetric ∘ Quotient.mk _ :=
   (rfl)
 
+/-- Forgetting the flat metric recovers the orbit projection. -/
+@[simp]
+theorem ofWithMetric_mk (z : ℂ) :
+    WithMetric.ofWithMetric (mk z) = Quotient.mk (MulAction.orbitRel DeckGroup ℂ) z :=
+  (rfl)
+
 /-- Every point of the flat Klein bottle is the image of a point of the plane. -/
 theorem mk_surjective : Surjective mk := by
   rintro ⟨x⟩
@@ -300,6 +306,7 @@ theorem mk_surjective : Surjective mk := by
 
 /-- Two points of the plane have the same image exactly when they lie in one orbit of the deck
 group. -/
+@[simp]
 theorem mk_eq_mk_iff {z w : ℂ} : mk z = mk w ↔ ∃ γ : DeckGroup, γ • w = z := by
   rw [mk, mk, WithMetric.toWithMetric_inj, Quotient.eq, MulAction.orbitRel_apply,
     MulAction.mem_orbit_iff]
@@ -318,6 +325,18 @@ theorem isCoveringMap_mk : IsCoveringMap mk := by
 /-- The projection is continuous. -/
 theorem continuous_mk : Continuous mk :=
   isCoveringMap_mk.continuous
+
+/-- The projection is smooth of every order. -/
+theorem contMDiff_mk {k : ℕ∞ω} : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) k mk := by
+  rw [mk_eq_comp]
+  exact WithMetric.contMDiff_toWithMetric.comp isLocalDiffeomorph_quotientMk.contMDiff
+
+/-- The projection is a local diffeomorphism of every order. -/
+theorem isLocalDiffeomorph_mk {k : ℕ∞ω} : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) k mk := by
+  rw [mk_eq_comp, ← WithMetric.coe_diffeomorph_symm (g := flatMetric) k]
+  intro z
+  exact (isLocalDiffeomorph_quotientMk z).comp 𝓘(ℝ, ℂ) FlatKleinBottle
+    ((WithMetric.diffeomorph flatMetric k).symm.isLocalDiffeomorph _)
 
 /-- The projection is a local Riemannian isometry from the Euclidean plane to the flat Klein
 bottle. -/
