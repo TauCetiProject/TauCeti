@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.RowCode
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Basic
+public import TauCeti.Dynamics.Ergodic.Action.TimeMap
 
 /-!
 # Measures on frozen tilings are lozenge Gibbs
@@ -23,7 +24,11 @@ with `ω'` on `E`. A probability measure carried by frozen tilings is therefore 
 In particular every probability measure carried by the plane tilings `Φ₂` with no lozenge of type
 2 is lozenge Gibbs (`TauCeti.isLozengeGibbs_of_ae_mem_typeTwoFreeTilings`), and the point masses at
 the three frozen tilings by a single type of lozenge are lozenge Gibbs
-(`TauCeti.isLozengeGibbs_dirac_decide_k_eq`).
+(`TauCeti.isLozengeGibbs_dirac_decide_k_eq`). These three tilings are fixed by every translation
+(`TauCeti.vadd_decide_k_eq`), so their point masses are invariant lozenge Gibbs measures
+(`TauCeti.dirac_decide_k_eq_mem_lozengeGibbsInvariant`), ergodic
+(`TauCeti.ergodicVAdd_dirac_decide_k_eq`) and hence extreme points of `𝒢_inv`
+(`TauCeti.dirac_decide_k_eq_mem_extremePoints_lozengeGibbsInvariant`).
 
 ## References
 
@@ -35,6 +40,7 @@ the three frozen tilings by a single type of lozenge are lozenge Gibbs
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -115,5 +121,34 @@ theorem IsFrozenTiling.isLozengeGibbs_dirac {η : TriEdge → Bool} (hη : IsFro
 theorem isLozengeGibbs_dirac_decide_k_eq (k : Fin 3) :
     IsLozengeGibbs (Measure.dirac fun e : TriEdge => decide (e.k = k)) :=
   (isFrozenTiling_decide_k_eq k).isLozengeGibbs_dirac
+
+/-- The frozen tilings are fixed by every translation. -/
+@[simp] theorem vadd_decide_k_eq (w : ℤ × ℤ) (k : Fin 3) :
+    (w +ᵥ fun e : TriEdge => decide (e.k = k)) = fun e => decide (e.k = k) := by
+  funext e
+  simp
+
+/-- The point mass at a frozen tiling is translation-invariant. -/
+instance instVAddInvariantMeasureDiracDecideKEq (k : Fin 3) :
+    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool)
+      (Measure.dirac fun e : TriEdge => decide (e.k = k)) :=
+  vaddInvariantMeasure_dirac_of_forall_vadd_eq fun w => vadd_decide_k_eq w k
+
+/-- The point masses at the frozen tilings are invariant lozenge Gibbs measures. -/
+theorem dirac_decide_k_eq_mem_lozengeGibbsInvariant (k : Fin 3) :
+    Measure.dirac (fun e : TriEdge => decide (e.k = k)) ∈ lozengeGibbsInvariant :=
+  mem_lozengeGibbsInvariant_iff.2 ⟨isLozengeGibbs_dirac_decide_k_eq k, inferInstance⟩
+
+/-- The point masses at the frozen tilings are ergodic. -/
+theorem ergodicVAdd_dirac_decide_k_eq (k : Fin 3) :
+    ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) (Measure.dirac fun e : TriEdge => decide (e.k = k)) :=
+  ergodicVAdd_dirac _
+
+/-- The point masses at the frozen tilings are extreme points of `𝒢_inv`. -/
+theorem dirac_decide_k_eq_mem_extremePoints_lozengeGibbsInvariant (k : Fin 3) :
+    Measure.dirac (fun e : TriEdge => decide (e.k = k)) ∈
+      extremePoints ℝ≥0∞ lozengeGibbsInvariant :=
+  (mem_extremePoints_lozengeGibbsInvariant_iff_ergodicVAdd
+    (dirac_decide_k_eq_mem_lozengeGibbsInvariant k)).2 (ergodicVAdd_dirac_decide_k_eq k)
 
 end TauCeti

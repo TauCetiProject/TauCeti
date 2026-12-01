@@ -25,7 +25,7 @@ variation, satisfies `|ν'| ≪ μ` and agrees with `ν` on `m`-measurable sets.
 `ν' = μ.withDensityᵥ f`, then the conditional expectation `μ[f | m]` is an `m`-measurable density
 of `ν` with respect to `μ.trim hm`. If `X` is not complete, every integral valued in `X` is `0`,
 so the Radon–Nikodým property with respect to a finite measure forces the measure to be `0`
-(`TauCeti.HasRNPWith.eq_zero_of_not_completeSpace`).
+(`TauCeti.HasRNPWith.measure_eq_zero_of_not_completeSpace`).
 
 The σ-finite case reduces to the finite one: `μ` is σ-finite, so the finite measure `μ.toFinite`
 is equivalent to `μ`, and its trim is equivalent to `μ.trim hm`. The Radon–Nikodým property
@@ -59,7 +59,7 @@ private theorem HasRNPWith.trim_of_isFiniteMeasure [IsFiniteMeasure μ] (hm : m 
   by_cases hX : CompleteSpace X
   swap
   · -- In an incomplete space `μ = 0`, so `ν = 0` has the density `0`.
-    obtain rfl := h.eq_zero_of_not_completeSpace hX
+    obtain rfl := h.measure_eq_zero_of_not_completeSpace hX
     rw [zero_trim, Measure.absolutelyContinuous_zero_iff, VectorMeasure.variation_eq_zero] at hac
     exact ⟨0, integrable_zero _ _ _, by rw [hac, withDensityᵥ_zero]⟩
   obtain ⟨f, hf, hfν⟩ := h.exists_density (ν.ofCondExpIndicator hac)

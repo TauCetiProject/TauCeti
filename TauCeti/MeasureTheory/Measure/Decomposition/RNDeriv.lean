@@ -35,6 +35,9 @@ A measure dominated by a multiple of a σ-finite measure, `μ ≤ c • ν`, has
 `dμ/dν ≤ c` holds `ν`-almost everywhere. For `c = ENNReal.ofReal M` this gives a measurable
 real density `f` with `0 ≤ f ≤ M` everywhere and `μ = f ν`.
 
+A measure `μ` is absolutely continuous with respect to `ν` exactly when the reverse density
+`dν/dμ` is positive `μ`-almost everywhere.
+
 ## Main results
 
 * `MeasureTheory.Measure.ofReal_toReal_rnDeriv`: `ENNReal.ofReal ∘ (μ.rnDeriv ν ·).toReal`
@@ -49,6 +52,8 @@ real density `f` with `0 ≤ f ≤ M` everywhere and `μ = f ν`.
   `f` with values in `[0, M]`.
 * `MeasureTheory.Measure.isFiniteMeasure_withDensity_rnDeriv_trim`: for a finite measure `ρ` on a
   sub-σ-algebra `m`, the measure `μ.withDensity (dρ / d(μ.trim hm))` is finite.
+* `MeasureTheory.Measure.absolutelyContinuous_iff_ae_rnDeriv_pos`: `μ ≪ ν` if and only if
+  `0 < dν/dμ` holds `μ`-almost everywhere.
 -/
 
 public section
@@ -130,5 +135,16 @@ instance isFiniteMeasure_withDensity_rnDeriv_trim {S : Type*} {m m0 : Measurable
   isFiniteMeasure_withDensity <| by
     rw [← lintegral_trim hm (measurable_rnDeriv _ _)]
     exact (lintegral_rnDeriv_lt_top _ _).ne
+
+/-- A measure `μ` is absolutely continuous with respect to `ν` exactly when the reverse density
+`dν/dμ` is positive `μ`-almost everywhere. The forward direction is
+`MeasureTheory.Measure.rnDeriv_pos'`; the converse holds for arbitrary measures, since
+`μ ≪ μ.withDensity (dν/dμ) ≤ ν`. -/
+theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesgueDecomposition ν μ]
+    [SigmaFinite μ] : μ ≪ ν ↔ ∀ᵐ x ∂μ, 0 < ν.rnDeriv μ x := by
+  refine ⟨rnDeriv_pos', fun h ↦ ?_⟩
+  refine (withDensity_absolutelyContinuous' (ν.measurable_rnDeriv μ).aemeasurable ?_).trans
+    (withDensity_rnDeriv_le ν μ).absolutelyContinuous
+  filter_upwards [h] with x hx using hx.ne'
 
 end MeasureTheory.Measure

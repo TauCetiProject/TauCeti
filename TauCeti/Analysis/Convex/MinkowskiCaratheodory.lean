@@ -28,8 +28,8 @@ dimension this removes the closure from the Krein–Milman theorem
 
 The proof is an induction on `dim K`. A point `x ∈ K` outside the intrinsic interior of `K` has a
 nontrivial supporting functional
-(`Convex.exists_strongDual_nontrivial_support_of_notMem_intrinsicInterior`), which exposes a face
-of `K` through `x` that is a proper subset, hence of smaller dimension
+(`Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior`), which exposes a
+face of `K` through `x` that is a proper subset, hence of smaller dimension
 (`Convex.exists_isExposed_mem_finrank_vectorSpan_lt`); the extreme points of an exposed face are
 extreme points of `K`. A point of the intrinsic interior lies on a segment between two points of
 the intrinsic frontier, found by following a line through it to the frontier in both directions.
@@ -68,7 +68,7 @@ theorem Convex.exists_isExposed_mem_finrank_vectorSpan_lt {C : Set V} (hC : Conv
     (hx : x ∈ C) (hxi : x ∉ intrinsicInterior ℝ C) :
     ∃ F, IsExposed ℝ C F ∧ x ∈ F ∧ finrank ℝ (vectorSpan ℝ F) < finrank ℝ (vectorSpan ℝ C) := by
   obtain ⟨l, hle, c, hc, hlt⟩ :=
-    hC.exists_strongDual_nontrivial_support_of_notMem_intrinsicInterior hx hxi
+    hC.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior ⟨x, hx⟩ hxi
   have hF : IsExposed ℝ C (l.toExposed C) := ContinuousLinearMap.toExposed.isExposed
   have hxF : x ∈ l.toExposed C := ⟨hx, hle⟩
   -- the exposed face misses `c`, so it lies in the intrinsic frontier of `C`
