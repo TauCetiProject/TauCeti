@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Morse.Generic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Covector
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 public import TauCeti.Geometry.Manifold.Morse.Persistence
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Smoothing
 
 /-!
 # Morse functions are dense
@@ -53,7 +54,9 @@ are nondegenerate.
   topology, and `TauCeti.dense_setOf_isMorseOn` is its smooth form.
 * `TauCeti.dense_setOf_forall_mem_criticalPoints_isManifoldNondegenerateCriticalPoint`: on a compact
   manifold, the `C^n` functions with only nondegenerate critical points are dense.
-* `TauCeti.dense_setOf_isMorse`: on a compact manifold, **Morse functions are dense**.
+* `TauCeti.dense_setOf_isMorse`: on a compact manifold, **Morse functions are dense**, in the
+  `C^n` functions for every `n`, since the smooth functions are
+  (`ContMDiffMap.dense_setOf_contMDiff`).
 * `TauCeti.exists_isMorse`: a compact manifold carries a Morse function.
 
 ## References
@@ -272,17 +275,27 @@ theorem dense_setOf_isMorseOn {K : Set M} (hK : IsCompact K) :
   exact isMorseOn_iff_criticalPoints.trans (and_iff_right f.contMDiff.contMDiffOn)
 
 omit [FiniteDimensional ℝ E] in
-/-- **Morse functions are dense** in the smooth functions on a compact boundaryless
-finite-dimensional Hausdorff manifold, for the weak Whitney topology. -/
+/-- **Morse functions are dense** in the `C^n` functions, for every `n`, on a compact boundaryless
+finite-dimensional Hausdorff manifold, for the weak Whitney topology. The smooth functions are
+dense in the `C^n` functions (`ContMDiffMap.dense_setOf_contMDiff`), and every smooth function is
+a limit of Morse functions in the smooth weak Whitney topology, which is finer than the `C^n` one
+(`ContMDiffMap.continuous_mk_of_le_manifoldWeakWhitney`). -/
 theorem dense_setOf_isMorse [CompactSpace M] :
-    Dense {f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | IsMorse I f} := by
+    Dense {f : C^n⟮I, M; 𝓘(ℝ), ℝ⟯ | IsMorse I f} := by
   rcases isEmpty_or_nonempty M with hM | hM
   · convert dense_univ using 1
     refine eq_univ_of_forall fun f ↦ ?_
     have h : IsMorseOn I (f : M → ℝ) ∅ := isMorseOn_empty
     rwa [← univ_eq_empty_iff.2 hM, isMorseOn_univ] at h
-  · have := FiniteDimensional.of_locallyCompact_manifold M I
+  have := FiniteDimensional.of_locallyCompact_manifold M I
+  have hsmooth : Dense {f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ | IsMorse I f} := by
     simpa only [isMorseOn_univ] using dense_setOf_isMorseOn (I := I) isCompact_univ
+  have hι := ContMDiffMap.continuous_mk_of_le_manifoldWeakWhitney (I := I) (J := 𝓘(ℝ))
+    (M := M) (N := ℝ) (WithTop.coe_le_coe.2 (le_top : n ≤ ⊤))
+  -- Every smooth `C^n` function is a limit of Morse functions.
+  refine fun f ↦ closure_minimal (fun g hg ↦ ?_) isClosed_closure
+    (ContMDiffMap.dense_setOf_contMDiff (I := I) (F := ℝ) f)
+  exact map_mem_closure hι (hsmooth ⟨g, hg⟩) fun _ hh ↦ hh
 
 end WeakWhitney
 
@@ -292,7 +305,7 @@ nondegenerate. -/
 theorem exists_isMorse [IsManifold I ∞ M] [T2Space M] [CompactSpace M] :
     ∃ f : M → ℝ, IsMorse I f := by
   open scoped TauCeti.ManifoldWeakWhitney in
-  obtain ⟨f, hf⟩ := (dense_setOf_isMorse (I := I) (M := M)).nonempty_iff.2
+  obtain ⟨f, hf⟩ := (dense_setOf_isMorse (I := I) (M := M) (n := ⊤)).nonempty_iff.2
     ⟨ContMDiffMap.const 0⟩
   exact ⟨f, hf⟩
 
