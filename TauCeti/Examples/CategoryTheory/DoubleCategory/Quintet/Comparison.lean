@@ -65,11 +65,12 @@ theorem expandedRows_eq_expandedColumns : expandedRows = expandedColumns :=
 
 /-- Evaluating the expanded row-first grid recovers the original grid, with all
 four evaluated boundaries transported to the composite squaring functor. -/
-theorem expandedRows_evaluate :
+theorem cast_expandedRows :
     Cell.cast (D := (quintet Cat).toDoubleCategoryStruct)
       (by simp [squaringPath]) (by simp [squaringPath])
       (by simp [squaringPath]) (by simp [squaringPath]) expandedRows = rows := by
   dsimp only [expandedRows, expandedScalarSquare]
+  -- Expanded cells are indexed by paths; these formulas use their evaluated boundaries.
   erw [(quintet Cat).expand_vComp, (quintet Cat).expand_hComp,
     (quintet Cat).expand_hComp]
   simp only [expandSquareEquiv_symm_apply, Cell.cast_cast]
@@ -85,7 +86,7 @@ theorem expandedRows_component :
         (by simp [squaringPath]) (by simp [squaringPath])
         (by simp [squaringPath]) (by simp [squaringPath]) expandedRows)).toNatTrans.app
         (SingleObj.star ℕ) = (25200 : ℕ) := by
-  rw [expandedRows_evaluate]
+  rw [cast_expandedRows]
   exact rows_component
 
 /-- Paste rows using the extracted square operations and their chosen comparisons.
@@ -114,7 +115,7 @@ theorem extractedRows_eq_extractedColumns : extractedRows = extractedColumns :=
   (quintet Cat).expandRepresentation.extract.interchange _ _ _ _
 
 /-- The first comparison sends the grid pasted after extraction to the original grid. -/
-theorem extractedRows_compare :
+theorem extractExpandIso_hom_map_extractedRows :
     (quintet Cat).extractExpandIso.hom.map extractedRows = rows := by
   dsimp only [extractedRows]
   -- The edge-category wrappers compute to the original boundary arrows.
@@ -125,6 +126,7 @@ theorem extractedRows_compare :
     ImplicitDoubleCategory.Representation.extract_hComp,
     expandSquareEquiv_hComp, expandSquareEquiv_hComp]
   simp only [expandedScalarSquare, Equiv.apply_symm_apply, rows_def]
+  -- Extracted edge composition reduces to the original squaring ≫ squaring boundary.
   rfl
 
 /-- The extracted grid has the same nontrivial component under the first comparison. -/
@@ -133,7 +135,7 @@ theorem extractedRows_component :
       (squaring ≫ squaring) (squaring ≫ squaring)
       ((quintet Cat).extractExpandIso.hom.map extractedRows)).toNatTrans.app
         (SingleObj.star ℕ) = (25200 : ℕ) := by
-  rw [extractedRows_compare]
+  rw [extractExpandIso_hom_map_extractedRows]
   exact rows_component
 
 /-- Paste the images of the four expanded squares after expansion of the extraction.
@@ -160,14 +162,17 @@ noncomputable def reexpandedColumns :
     (E.vComp (F.map (expandedScalarSquare 3)) (F.map (expandedScalarSquare 7)))
 
 /-- The second comparison preserves the grid with nonsingleton boundaries. -/
-theorem expandedRows_compare :
+theorem expandExtractIso_hom_map_expandedRows :
     (quintet Cat).expandRepresentation.expandExtractIso.hom.map expandedRows =
       reexpandedRows := by
+  rw [ImplicitDoubleCategory.Representation.expandExtractIso_hom_map]
   dsimp only [expandedRows, reexpandedRows]
   -- The path-category operation projections have the same free-path boundaries.
   erw [ImplicitDoubleCategory.Representation.expandExtractCellEquiv_vComp,
     ImplicitDoubleCategory.Representation.expandExtractCellEquiv_hComp,
     ImplicitDoubleCategory.Representation.expandExtractCellEquiv_hComp]
+  -- Each scalar image reduces expandExtractIso.hom.map to expandExtractCellEquiv;
+  -- squaringPath reduces to squaring.toPath in the singleton boundary indices.
   rfl
 
 /-- Interchange identifies the two pastings after the second comparison. -/
@@ -176,10 +181,10 @@ theorem reexpandedRows_eq_reexpandedColumns : reexpandedRows = reexpandedColumns
 
 /-- The inverse of the second comparison recovers the expanded grid on its original
 four length-two boundaries. -/
-theorem reexpandedRows_compare_inv :
+theorem expandExtractIso_inv_map_reexpandedRows :
     (quintet Cat).expandRepresentation.expandExtractIso.inv.map reexpandedRows =
       expandedRows := by
-  rw [← expandedRows_compare]
+  rw [← expandExtractIso_hom_map_expandedRows]
   exact eq_of_heq
     ((quintet Cat).expandRepresentation.expandExtractIso.toStrictDoubleIso.inv_map_hom_map_heq
       expandedRows)
@@ -194,7 +199,7 @@ theorem reexpandedRows_component :
         ((quintet Cat).expandRepresentation.expandExtractIso.inv.map
           reexpandedRows))).toNatTrans.app
         (SingleObj.star ℕ) = (25200 : ℕ) := by
-  rw [reexpandedRows_compare_inv]
+  rw [expandExtractIso_inv_map_reexpandedRows]
   exact expandedRows_component
 
 end TauCeti.Examples.Quintet
