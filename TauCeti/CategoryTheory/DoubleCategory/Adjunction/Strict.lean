@@ -13,11 +13,11 @@ public import TauCeti.CategoryTheory.Bicategory.Adj.Strict
 /-!
 # Strictness of represented adjoint squares
 
-When the ambient bicategory is strict, the horizontal generator bicategories of
-left-adjoint and right-adjoint squares are strict as well. This includes their
-derived unitors and associators, not only associativity and units of the chosen
-composition of generators. These instances supply the horizontal strictness
-required to extract ordinary double categories from represented adjoint squares.
+When the ambient bicategory is strict, both the horizontal and vertical generator
+bicategories of left-adjoint and right-adjoint squares are strict as well. This includes
+their derived unitors and associators, not only associativity and units of the chosen
+composition of generators. Together these instances supply the strictness
+hypotheses required to extract ordinary double categories from represented adjoint squares.
 
 The left-adjoint result uses the strictly inverse evaluation and inclusion
 2-functors. The represented double isomorphism of mates transfers it to the
@@ -74,15 +74,16 @@ private theorem verticalGeneratorLeftEvaluation_mapId
     StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso]
   apply Iso.ext
   apply Quiver.Hom.unop_inj
-  -- Compute the composite local functor and its reflexive path transports.
-  erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, Iso.trans_hom,
-    PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_comp,
-    PrelaxFunctor.map₂_eqToHom]
+  -- Expose the local functor maps before simplifying: composite pseudofunctors
+  -- carry endpoint instances that ordinary rewriting does not unfold.
+  dsimp +instances only [Iso.trans, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
+    Functor.mapIso, eqToIso, Pseudofunctor.comp, PrelaxFunctor.comp,
+    PrelaxFunctorStruct.comp, Prefunctor.comp_obj, Prefunctor.comp_map]
   simp only [BicategoryInductionData.inclusion_mapId,
     HorizontalRepresentation.inductionData_mapUnit,
-    Iso.symm_hom]
-  erw [Pseudofunctor.co_map₂, Paths.evaluation_map₂]
-  erw [unop_comp, unop_comp, eqToHom_unop, Quiver.Hom.unop_op]
+    Iso.symm_hom, Pseudofunctor.co_map₂, Paths.evaluation_map₂]
+  -- Singleton inclusion and evaluation wrap the endpoints; unfold them to expose
+  -- the reflexive transports on the identity left adjoint.
   change 𝟙 (𝟙 a.obj) ≫ 𝟙 (𝟙 a.obj) ≫ ((verticalLeftPathEvaluation B).map₂
     (a := ⟨a.obj⟩) (b := ⟨a.obj⟩)
     ((verticalRepresentation B).unitIso a.obj).inv).unop = 𝟙 (𝟙 a.obj)
@@ -105,16 +106,16 @@ private theorem verticalGeneratorLeftEvaluation_mapComp
     StrictPseudofunctor.mapComp_eq_eqToIso]
   apply Iso.ext
   apply Quiver.Hom.unop_inj
-  -- Evaluate the chosen binary comparison before the singleton path comparison.
-  erw [Iso.trans_hom, PrelaxFunctor.map₂Iso_hom, Iso.trans_hom,
-    PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_comp,
-    PrelaxFunctor.map₂_eqToHom]
+  -- Expose the local functor maps before simplifying: composite pseudofunctors
+  -- carry endpoint instances that ordinary rewriting does not unfold.
+  dsimp +instances only [Iso.trans, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor,
+    Functor.mapIso, eqToIso, Pseudofunctor.comp, PrelaxFunctor.comp,
+    PrelaxFunctorStruct.comp, Prefunctor.comp_obj, Prefunctor.comp_map]
   simp only [BicategoryInductionData.inclusion_mapComp,
     HorizontalRepresentation.inductionData_mapMul,
-    Iso.symm_hom]
-  erw [Pseudofunctor.co_map₂, Paths.evaluation_map₂]
-  erw [unop_comp, unop_comp, eqToHom_unop, Quiver.Hom.unop_op]
-  rw [Paths.evaluation_mapComp, Iso.symm_hom]
+    Iso.symm_hom, Pseudofunctor.co_map₂, Paths.evaluation_map₂]
+  -- Singleton inclusion and evaluation wrap the endpoints; unfold them to expose
+  -- the binary left-adjoint composite and its reflexive transport.
   change (Path.evalComp f.l.toPath g.l.toPath).inv ≫ 𝟙 (f.l ≫ g.l) ≫
     ((verticalLeftPathEvaluation B).map₂ (a := ⟨a.obj⟩) (b := ⟨c.obj⟩)
       ((verticalRepresentation B).mulIso f g).inv).unop = 𝟙 _
@@ -155,48 +156,16 @@ private instance verticalGeneratorLeftProjection_faithful
     erw [verticalCellEquiv_projection, verticalCellEquiv_projection]
     exact congrArg (fun σ ↦ eqToHom _ ≫ σ ≫ eqToHom _) h'
 
-/-- Vertical represented adjoint squares are strict when the ambient bicategory is
-strict. The arrow equalities retain the complete specified units and counits; faithfulness
-of the left-component projection also identifies the derived coherence isomorphisms. -/
+/-- The vertical generator bicategory of left-adjoint squares is strict when the
+ambient bicategory is strict: composition of full specified adjunctions is strictly
+unital and associative, and the derived unitors and associators are equality isomorphisms. -/
 instance verticalRepresentation_strict :
-    Bicategory.Strict (verticalRepresentation B).GeneratorBicategory where
-  id_comp {a b} f :=
-    CategoryTheory.Bicategory.Adj.id_comp (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) f
-  comp_id {a b} f :=
-    CategoryTheory.Bicategory.Adj.comp_id (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) f
-  assoc {a b c d} f g h :=
-    CategoryTheory.Bicategory.Adj.assoc (a := ⟨a.obj⟩) (b := ⟨b.obj⟩)
-      (c := ⟨c.obj⟩) (d := ⟨d.obj⟩) f g h
-  leftUnitor_eqToIso {a b} f := by
-    apply Iso.ext
-    apply ((verticalGeneratorLeftProjection B).mapFunctor a b).map_injective
-    -- The generator category computes full adjunction composites under equality transport.
-    erw [PrelaxFunctor.mapFunctor_map, PrelaxFunctor.mapFunctor_map, eqToIso.hom]
-    simp only [Pseudofunctor.map₂_left_unitor,
-      StrictPseudofunctor.mapComp_eq_eqToIso, StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso,
-      Bicategory.Strict.leftUnitor_eqToIso, eqToIso.hom,
-      CategoryTheory.Bicategory.eqToHom_whiskerRight, eqToHom_trans]
-    erw [PrelaxFunctor.map₂_eqToHom]
-  rightUnitor_eqToIso {a b} f := by
-    apply Iso.ext
-    apply ((verticalGeneratorLeftProjection B).mapFunctor a b).map_injective
-    -- The generator category computes full adjunction composites under equality transport.
-    erw [PrelaxFunctor.mapFunctor_map, PrelaxFunctor.mapFunctor_map, eqToIso.hom]
-    simp only [Pseudofunctor.map₂_right_unitor,
-      StrictPseudofunctor.mapComp_eq_eqToIso, StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso,
-      Bicategory.Strict.rightUnitor_eqToIso, eqToIso.hom,
-      CategoryTheory.Bicategory.whiskerLeft_eqToHom, eqToHom_trans]
-    erw [PrelaxFunctor.map₂_eqToHom]
-  associator_eqToIso {a b c d} f g h := by
-    apply Iso.ext
-    apply ((verticalGeneratorLeftProjection B).mapFunctor a d).map_injective
-    -- The generator category computes full adjunction composites under equality transport.
-    erw [PrelaxFunctor.mapFunctor_map, PrelaxFunctor.mapFunctor_map, eqToIso.hom]
-    simp only [Pseudofunctor.map₂_associator,
-      StrictPseudofunctor.mapComp_eq_eqToIso, Bicategory.Strict.associator_eqToIso,
-      eqToIso.hom, eqToIso.inv, CategoryTheory.Bicategory.eqToHom_whiskerRight,
-      CategoryTheory.Bicategory.whiskerLeft_eqToHom, eqToHom_trans]
-    erw [PrelaxFunctor.map₂_eqToHom]
+    Bicategory.Strict (verticalRepresentation B).GeneratorBicategory :=
+  (verticalGeneratorLeftProjection B).strict_of_faithful
+    (fun {a b} f ↦ CategoryTheory.Bicategory.Adj.id_comp (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) f)
+    (fun {a b} f ↦ CategoryTheory.Bicategory.Adj.comp_id (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) f)
+    (fun {a b c d} f g h ↦ CategoryTheory.Bicategory.Adj.assoc
+      (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) (c := ⟨c.obj⟩) (d := ⟨d.obj⟩) f g h)
 
 /-- The vertical part of the bundled left-adjoint representation is strict. -/
 instance representation_vertical_strict :
@@ -208,8 +177,8 @@ end leftAdjointDoubleCategory
 
 namespace rightAdjointDoubleCategory
 
-/-- Mates transfers vertical strictness, including all specified adjunction data and
-the derived coherence, to the bundled right-adjoint representation. -/
+/-- The vertical part of the bundled right-adjoint representation is strict, including
+composition of full specified adjunctions and the derived coherence isomorphisms. -/
 instance representation_vertical_strict :
     Bicategory.Strict (representation B).vertical.GeneratorBicategory :=
   (representedMatesDoubleIso B).vertical_strict_iff.mp inferInstance
