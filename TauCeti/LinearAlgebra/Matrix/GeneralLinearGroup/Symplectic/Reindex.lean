@@ -58,8 +58,8 @@ presentation to `Fin (2 * n)` (`TauCeti.reindex_finCongr_JFin`,
   `Fin (2 * n)` one.
 * `TauCeti.star_mem_GLSymplecticFin`: the `Fin (n + n)` symplectic subgroup is closed under
   transposition.
-* `TauCeti.realifyFin`, `TauCeti.mem_realifyFin_iff`: the realified `GL(n, ℂ)` on `Fin (n + n)`, the
-  centralizer of `TauCeti.JFin`.
+* `TauCeti.realifyRangeFin`, `TauCeti.mem_realifyRangeFin_iff`: the realified `GL(n, ℂ)` on
+  `Fin (n + n)`, the centralizer of `TauCeti.JFin`.
 -/
 
 public section
@@ -259,14 +259,14 @@ theorem map_reindexGL_finCongr_GLSymplecticFin :
 
 /-- **The realification `C_ℝ` of `GL(n, ℂ)` on `Fin (n + n)`**: the realified complex general
 linear group, reindexed along `Fin n ⊕ Fin n ≃ Fin (n + n)`; its elements are the invertible
-real matrices commuting with `TauCeti.JFin` (`TauCeti.mem_realifyFin_iff`). -/
-noncomputable def realifyFin : Subgroup (GL (Fin (n + n)) ℝ) :=
+real matrices commuting with `TauCeti.JFin` (`TauCeti.mem_realifyRangeFin_iff`). -/
+noncomputable def realifyRangeFin : Subgroup (GL (Fin (n + n)) ℝ) :=
   (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range.map
     ((finSumFinEquiv (m := n) (n := n)).reindexGL ℝ : GL (Fin n ⊕ Fin n) ℝ →* GL (Fin (n + n)) ℝ)
 
-/-- Unfolding `TauCeti.realifyFin`. -/
-theorem realifyFin_def :
-    realifyFin n =
+/-- Unfolding `TauCeti.realifyRangeFin`. -/
+theorem realifyRangeFin_def :
+    realifyRangeFin n =
       (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range.map
         ((finSumFinEquiv (m := n) (n := n)).reindexGL ℝ :
           GL (Fin n ⊕ Fin n) ℝ →* GL (Fin (n + n)) ℝ) :=
@@ -274,15 +274,15 @@ theorem realifyFin_def :
 
 variable {n} in
 /-- `C_ℝ` on `Fin (n + n)` is the centralizer of the alternating form `TauCeti.JFin`. -/
-theorem mem_realifyFin_iff {M : GL (Fin (n + n)) ℝ} :
-    M ∈ realifyFin n ↔ Commute (JFin n ℝ) (M : Matrix (Fin (n + n)) (Fin (n + n)) ℝ) := by
-  rw [realifyFin_def, Matrix.GeneralLinearGroup.mem_map_reindexGL_range_realify_iff, reindex_apply,
-    ← JFin_eq_submatrix]
+theorem mem_realifyRangeFin_iff {M : GL (Fin (n + n)) ℝ} :
+    M ∈ realifyRangeFin n ↔ Commute (JFin n ℝ) (M : Matrix (Fin (n + n)) (Fin (n + n)) ℝ) := by
+  rw [realifyRangeFin_def, Matrix.GeneralLinearGroup.mem_map_reindexGL_range_realify_iff,
+    reindex_apply, ← JFin_eq_submatrix]
 
 variable {n} in
 /-- `C_ℝ` on `Fin (n + n)` is closed under transposition. -/
-theorem star_mem_realifyFin {g : GL (Fin (n + n)) ℝ} (hg : g ∈ realifyFin n) :
-    star g ∈ realifyFin n :=
+theorem star_mem_realifyRangeFin {g : GL (Fin (n + n)) ℝ} (hg : g ∈ realifyRangeFin n) :
+    star g ∈ realifyRangeFin n :=
   Matrix.GeneralLinearGroup.star_mem_map_reindexGL_range_realify hg
 
 end TauCeti

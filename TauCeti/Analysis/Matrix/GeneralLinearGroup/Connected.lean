@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Matrix.Polar
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
+import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -31,7 +32,7 @@ surjection onto the general linear group.
 Its realification, the subgroup of `GL (n ⊕ n) ℝ` of invertible real matrices commuting with
 `J` (`Matrix.GeneralLinearGroup.mem_range_realify_iff`), is then path connected as well, being
 the image of `GL n ℂ` under the continuous realification map, and so is its reindexing
-`TauCeti.realifyFin` to `Fin (n + n)`. So is the group of invertible
+`TauCeti.realifyRangeFin` to `Fin (n + n)`. So is the group of invertible
 continuous linear endomorphisms `(F →L[ℂ] F)ˣ` of a finite-dimensional complex normed space `F`,
 which a basis of `F` identifies with `GL n ℂ`. Hence every automorphism of `F` is joined to the
 identity by a path of automorphisms continuous in the operator norm
@@ -83,11 +84,14 @@ instance instPathConnectedSpaceRangeRealify :
     rw [MonoidHom.coe_range]
     exact isPathConnected_range (GeneralLinearGroup.isClosedEmbedding_realify n ℂ).continuous
 
-/-- The realified complex general linear group on `Fin (m + m)`, `TauCeti.realifyFin`, is path
+/-- The realified complex general linear group on `Fin (m + m)`, `TauCeti.realifyRangeFin`, is path
 connected. -/
-instance instPathConnectedSpaceRealifyFin (m : ℕ) : PathConnectedSpace (realifyFin m) := by
-  rw [realifyFin_def]
-  exact Equiv.pathConnectedSpace_map_reindexGL
+instance instPathConnectedSpaceRealifyRangeFin (m : ℕ) :
+    PathConnectedSpace (realifyRangeFin m) := by
+  rw [realifyRangeFin_def]
+  refine Subgroup.pathConnectedSpace_map _ _ ?_
+  rw [MonoidHom.coe_ofClass, ← Matrix.GeneralLinearGroup.coe_reindexContinuousMulEquiv]
+  exact (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv ℝ _).continuous
 
 /-- The group of invertible continuous linear endomorphisms of a finite-dimensional complex
 normed space is path connected, including in dimension zero: a basis identifies it with the

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
@@ -32,7 +31,7 @@ Reindexing rows and columns along an equivalence `e : m ≃ n` is an isomorphism
 groups `GL m A ≃ₜ* GL n A` (`Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`), the continuous
 version of `Matrix.GeneralLinearGroup.reindex`: it is `Units.map` of the reindexing of matrices,
 which is continuous, and so is its inverse. Hence reindexing along `Equiv.reindexGL` carries
-closed and path connected subgroups to closed and path connected subgroups.
+closed subgroups to closed subgroups.
 
 ## Main definitions
 
@@ -41,8 +40,7 @@ closed and path connected subgroups to closed and path connected subgroups.
 
 ## Main results
 
-* `Equiv.isClosed_map_reindexGL`, `Equiv.pathConnectedSpace_map_reindexGL`: the reindexed image
-  of a closed, or path connected, subgroup is closed, or path connected.
+* `Equiv.isClosed_map_reindexGL`: the reindexed image of a closed subgroup is closed.
 * `MonoidHom.continuous_iff_continuous_matrix_elem`: continuity of a homomorphism into `GL n A`
   through its matrix entries.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
@@ -157,16 +155,5 @@ theorem isClosed_map_reindexGL {H : Subgroup (GL n R)} (hH : IsClosed (H : Set (
     IsClosed ((H.map (e.reindexGL R : GL n R →* GL p R) : Subgroup (GL p R)) : Set (GL p R)) := by
   rw [Subgroup.coe_map, MonoidHom.coe_ofClass, ← coe_reindexContinuousMulEquiv]
   exact (reindexContinuousMulEquiv R e).toHomeomorph.isClosedMap _ hH
-
-/-- The reindexed image of a path connected subgroup is path connected. -/
-theorem pathConnectedSpace_map_reindexGL {H : Subgroup (GL n R)} [PathConnectedSpace H] :
-    PathConnectedSpace (H.map (e.reindexGL R : GL n R →* GL p R)) := by
-  refine Function.Surjective.pathConnectedSpace
-    (f := fun h : H ↦ (⟨e.reindexGL R h, h, h.property, rfl⟩ :
-      H.map (e.reindexGL R : GL n R →* GL p R)))
-    ?_ (((coe_reindexContinuousMulEquiv (A := R) e ▸
-      (reindexContinuousMulEquiv R e).continuous).comp continuous_subtypeVal).subtype_mk _)
-  rintro ⟨_, h, hh, rfl⟩
-  exact ⟨⟨h, hh⟩, rfl⟩
 
 end Equiv

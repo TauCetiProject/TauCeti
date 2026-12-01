@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Polar.Symplectic
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 public import TauCeti.Topology.Algebra.Matrix.Realify
+import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.SymplecticGroup
 
@@ -87,6 +88,8 @@ instance instPathConnectedSpaceGLSymplectic : PathConnectedSpace (GLSymplectic n
 instance instPathConnectedSpaceGLSymplecticFin (m : ℕ) :
     PathConnectedSpace (GLSymplecticFin m ℝ) := by
   rw [GLSymplecticFin_eq_map_reindexGL]
-  exact Equiv.pathConnectedSpace_map_reindexGL
+  refine Subgroup.pathConnectedSpace_map _ _ ?_
+  rw [MonoidHom.coe_ofClass, ← Matrix.GeneralLinearGroup.coe_reindexContinuousMulEquiv]
+  exact (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv ℝ _).continuous
 
 end TauCeti
