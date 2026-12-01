@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 public import TauCeti.Analysis.Fredholm.UniversalLevelSet
 public import TauCeti.Analysis.Sobolev.Cylinder.Density
-public import TauCeti.Analysis.Sobolev.Cylinder.Glued.Basic
+public import TauCeti.Analysis.Sobolev.Strip.Glued
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -24,7 +24,7 @@ range of `D` makes the stabilized operator `(ξ, σ) ↦ D ξ + σ` onto, withou
 since `S` meets the range of `D` only in `0`, that kernel is `ker D × {0}`
 (`ContinuousLinearMap.ker_coprod_of_disjoint_range`). This is how the linear gluing of
 Cauchy–Riemann and Floer operators handles pieces with cokernel: the stabilized gluing theorem
-`TauCeti.CylinderSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`
+`TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff`
 needs stabilizers whose sections vanish near the ends that are glued, and bounded linear right
 inverses of the stabilized pieces.
 
@@ -375,7 +375,7 @@ cylinder with essentially bounded coefficient fields `M₁` and `M₂` whose end
 `W^{1,2}` to `L²`. There are stabilizers `S₁` and `S₂` made of `L²` classes of test sections,
 topological complements of the ranges of `D₁` and `D₂`, such that for every sufficiently long neck
 the glued operator `D_R`, stabilized by the translates `j_R` of `S₁` and `S₂` to the two ends of
-the neck (`TauCeti.CylinderSobolev.gluedStabilizer`), has a bounded linear right inverse of norm at
+the neck (`TauCeti.StripSobolev.gluedStabilizer`), has a bounded linear right inverse of norm at
 most a constant `C` independent of `R`. -/
 theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm
     {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W} {M : ℝ → V × V × V →L[ℝ] W}
@@ -410,7 +410,7 @@ cylinder, complementing the ranges of `D₁` and `D₂`, and a constant `C`, suc
 sufficiently long neck `R` the glued operator `D_R` of
 `TauCeti.gluedCoeff (Function.curry M₁) (Function.curry M₂) R`, stabilized by the translates
 `j_R (σ₁, σ₂) = σ₁(· + R, ·) + σ₂(· - R, ·)`
-(`TauCeti.CylinderSobolev.gluedStabilizer`), has a bounded right inverse of norm at most `C`. -/
+(`TauCeti.StripSobolev.gluedStabilizer`), has a bounded right inverse of norm at most `C`. -/
 theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm_smooth
     {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W} {M : ℝ → V × V × V →L[ℝ] W}
     (hM₁ : MemLp M₁ ∞ stripMeasure) (hM₂ : MemLp M₂ ∞ stripMeasure)
