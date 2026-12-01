@@ -71,14 +71,14 @@ theorem lerayProjection_map_of_mem_solenoidalLp_iff [OpensMeasurableSpace E] {μ
     [IsFiniteMeasureOnCompacts μ] (T : Lp E 2 μ ≃ₗᵢ[ℝ] Lp E 2 μ)
     (hT : ∀ v, T v ∈ solenoidalLp E 2 μ ↔ v ∈ solenoidalLp E 2 μ) (u : Lp E 2 μ) :
     lerayProjection μ (T u) = T (lerayProjection μ u) := by
-  rw [lerayProjection_eq_iff ((hT _).2 (lerayProjection_apply_mem u)), ← map_sub,
-    ← orthogonal_solenoidalLp_two, Submodule.mem_orthogonal]
-  intro v hv
-  -- Orthogonality to `v` is orthogonality of `u - ℙu` to the solenoidal field `T⁻¹ v`.
-  have hv' : T.symm v ∈ (solenoidalLp E 2 μ).toSubmodule :=
-    (ClosedSubmodule.mem_toSubmodule_iff _ _).2 ((hT _).1 (by simpa using hv))
-  rw [← T.symm.inner_map_map, T.symm_apply_apply, lerayProjection_def]
-  exact Submodule.sub_starProjection_mem_orthogonal u _ hv'
+  -- By `hT`, `T` maps the solenoidal fields onto themselves.
+  have hK : (solenoidalLp E 2 μ).toSubmodule.map (T.toLinearEquiv : Lp E 2 μ →ₗ[ℝ] Lp E 2 μ) =
+      (solenoidalLp E 2 μ).toSubmodule := by
+    ext v
+    rw [Submodule.mem_map_equiv]
+    simpa using (hT (T.symm v)).symm
+  simpa [lerayProjection_def, hK] using
+    Submodule.starProjection_map_apply T (solenoidalLp E 2 μ).toSubmodule (T u)
 
 variable [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
