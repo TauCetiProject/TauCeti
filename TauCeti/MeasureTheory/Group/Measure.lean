@@ -449,11 +449,10 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
 theorem Subgroup.relIndex_mul_measure_inf (hK : IsCompact (K : Set G)) (hH : IsOpen (H : Set G))
     (μ : Measure G) [μ.IsMulLeftInvariant] :
     H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
-  have hrel : (H ⊓ K).relIndex K = H.relIndex K :=
-    congrArg Subgroup.index (by ext x; simp)
   have : (H ⊓ K).IsFiniteRelIndex K :=
-    ⟨hrel ▸ Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
-  rw [← hrel]
+    ⟨(Subgroup.inf_relIndex_right H K).symm ▸
+      Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
+  rw [← Subgroup.inf_relIndex_right H K]
   exact Subgroup.relIndex_mul_measure_of_le inf_le_right hK.isClosed.measurableSet
     (hH.measurableSet.inter hK.isClosed.measurableSet) μ
 

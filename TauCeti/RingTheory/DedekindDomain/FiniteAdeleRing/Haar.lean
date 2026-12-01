@@ -352,33 +352,28 @@ section CompletedIdeal
 
 variable {R K}
 
-/-- The image of an open ideal of `Ô = integralAdeles R K` in `FiniteAdeleRing R K` is
-measurable. -/
-theorem measurableSet_image_ideal {I : Ideal (integralAdeles R K)}
-    (hopen : IsOpen (I : Set (integralAdeles R K))) :
-    MeasurableSet (((↑) : integralAdeles R K → FiniteAdeleRing R K) ''
-      (I : Set (integralAdeles R K))) :=
-  (MeasurableEmbedding.subtypeVal
-    (isOpen_integralAdeles R K).measurableSet).measurableSet_image.mpr hopen.measurableSet
-
-/-- **The measure of an open finite-index ideal in `Ô`.** Any open ideal `I` of `integralAdeles R K`
-with finite index (`I.cardQuot ≠ 0`) satisfies `I.cardQuot * μ (↑ '' I) = μ Ô` for every additively
-left-invariant measure `μ` on the finite adele ring. -/
+/-- **The measure of a measurable finite-index ideal in `Ô`.** Any measurable ideal `I` of
+`integralAdeles R K` with finite index (`I.cardQuot ≠ 0`) satisfies
+`I.cardQuot * μ (↑ '' I) = μ Ô` for every additively left-invariant measure `μ` on the finite
+adele ring. -/
 theorem cardQuot_mul_measure_image_ideal (μ : Measure (FiniteAdeleRing R K))
     [μ.IsAddLeftInvariant] {I : Ideal (integralAdeles R K)}
-    (hopen : IsOpen (I : Set (integralAdeles R K))) (hI : I.cardQuot ≠ 0) :
+    (hI_meas : MeasurableSet (I : Set (integralAdeles R K))) (hI : I.cardQuot ≠ 0) :
     (I.cardQuot : ℝ≥0∞) * μ (((↑) : integralAdeles R K → FiniteAdeleRing R K) ''
       (I : Set (integralAdeles R K))) = μ (integralAdeles R K) := by
   let O : AddSubgroup (FiniteAdeleRing R K) := (integralAdeles R K).toSubring.toAddSubgroup
   let H : AddSubgroup (FiniteAdeleRing R K) := I.toAddSubgroup.map O.subtype
-  have hHO : H ≤ O := Subtype.coe_image_subset _ _
+  have hHO : H ≤ O := (AddSubgroup.map_le_range _ _).trans_eq O.range_subtype
   have hsub : H.addSubgroupOf O = I.toAddSubgroup :=
     AddSubgroup.comap_map_eq_self_of_injective O.subtype_injective I.toAddSubgroup
   have hrel : H.relIndex O = I.cardQuot := by
     rw [AddSubgroup.relIndex, hsub, ← I.cardQuot_eq_index]
   have : H.IsFiniteRelIndex O := ⟨hrel.symm ▸ hI⟩
+  have hH_meas : MeasurableSet (H : Set (FiniteAdeleRing R K)) :=
+    (MeasurableEmbedding.subtypeVal
+      (isOpen_integralAdeles R K).measurableSet).measurableSet_image.mpr hI_meas
   have h := AddSubgroup.relIndex_mul_measure_of_le hHO (isOpen_integralAdeles R K).measurableSet
-    (measurableSet_image_ideal hopen) μ
+    hH_meas μ
   rwa [hrel] at h
 
 /-- **The measure of a completed ideal.** For a nonzero ideal `N` of `R` with `R ⧸ N` finite, the
@@ -392,7 +387,7 @@ theorem natCard_mul_measure_image_completedIdeal (μ : Measure (FiniteAdeleRing 
   have hcard : (completedIdeal K N).cardQuot = Nat.card (R ⧸ N) := by
     rw [cardQuot_completedIdeal K hN, Submodule.cardQuot_apply]
   rw [← hcard]
-  exact cardQuot_mul_measure_image_ideal μ (isOpen_completedIdeal K hN)
+  exact cardQuot_mul_measure_image_ideal μ (isOpen_completedIdeal K hN).measurableSet
     (hcard ▸ Nat.card_pos.ne')
 
 /-- **The normalization on completed ideals.** For a nonzero ideal `N` of `R` with `R ⧸ N` finite,

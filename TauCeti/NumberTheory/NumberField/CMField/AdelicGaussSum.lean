@@ -341,7 +341,8 @@ private theorem norm_adelicGaussSumOne_sq_le_mul (μ : Measure 𝔸ᶠ[E])
   have hmeas_O : MeasurableSet O := isCompact_integralAdeles.isClosed.measurableSet
   have hS_sub : S ⊆ O := Subtype.coe_image_subset _ _
   have hS_meas : MeasurableSet S :=
-    measurableSet_image_ideal (isOpen_finiteAdeleConductor (b : 𝔸ᶠ[E]))
+    (MeasurableEmbedding.subtypeVal hmeas_O).measurableSet_image.mpr
+      (isOpen_finiteAdeleConductor (b : 𝔸ᶠ[E])).measurableSet
   have hbound : ∀ d ∈ O,
       ‖adelicGaussPhase b d *
         (∫ x in O, (finiteAdeleAddChar E ((b : 𝔸ᶠ[E]) * (star d * x)) : ℂ) ∂μ)‖ ≤
@@ -381,7 +382,7 @@ private theorem cardQuot_mul_norm_adelicGaussSumOne_sq_le (μ : Measure 𝔸ᶠ[
       (μ (integralAdeles (𝓞 E) E)).toReal := by
     simpa [ENNReal.toReal_mul, ENNReal.toReal_natCast, hS_ne, hμO] using
       congrArg ENNReal.toReal (cardQuot_mul_measure_image_ideal μ
-        (isOpen_finiteAdeleConductor (b : 𝔸ᶠ[E]))
+        (isOpen_finiteAdeleConductor (b : 𝔸ᶠ[E])).measurableSet
         (cardQuot_finiteAdeleConductor_ne_zero (b : 𝔸ᶠ[E])))
   calc ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) * ‖adelicGaussSumOne μ b‖ ^ 2
       ≤ ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) *
