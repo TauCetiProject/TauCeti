@@ -47,6 +47,8 @@ similitude of `ψ i` with the common multiplier `algebraMap F K c`; so independe
 
 * `LinearMap.compBilinForm_injective`: transfer along a nonzero functional is injective.
 * `LinearMap.BilinForm.IsAlt.compBilinForm`: transfer preserves alternation.
+* `LinearMap.compBilinForm_prod`: transfer of an orthogonal sum is the orthogonal sum of the
+  transfers.
 * `LinearMap.separatingLeft_compBilinForm_iff`, `LinearMap.separatingRight_compBilinForm_iff`,
   `LinearMap.nondegenerate_compBilinForm_iff`: transfer along a nonzero functional preserves and
   reflects separation and nondegeneracy.
@@ -57,6 +59,8 @@ similitude of `ψ i` with the common multiplier `algebraMap F K c`; so independe
   from `F`.
 * `LinearMap.nondegenerate_trace_compBilinForm_iff`: the trace transfer of a nondegenerate form
   on a nonzero space is nondegenerate exactly for separable extensions.
+* `LinearMap.BilinForm.Nondegenerate.trace_compBilinForm`: for a finite separable extension, the
+  trace transfer of a nondegenerate form is nondegenerate.
 * `LinearMap.compl₁₂_compBilinForm_pi_piMap_eq_smul_iff`: for a nonzero functional, the
   similitudes of the transferred orthogonal sum given by families of `K`-linear maps are the
   families of similitudes with one common multiplier from `F`.
@@ -109,6 +113,14 @@ theorem compBilinForm_smul (f : K →ₗ[F] F) (c : F) (B : BilinForm K M) :
     f.compBilinForm (c • B) = c • f.compBilinForm B := by
   ext x y
   simp [-smul_eq_mul]
+
+/-- Transfer of the orthogonal sum `B.prod C` is the orthogonal sum of the transfers:
+`f ∘ (B.prod C) = (f ∘ B).prod (f ∘ C)`. -/
+@[simp]
+theorem compBilinForm_prod {N : Type*} [AddCommMonoid N] [Module K N] [Module F N]
+    [IsScalarTower F K N] (f : K →ₗ[F] F) (B : BilinForm K M) (C : BilinForm K N) :
+    f.compBilinForm (B.prod C) = (f.compBilinForm B).prod (f.compBilinForm C) :=
+  LinearMap.ext₂ fun x y ↦ by simp
 
 /-- Precomposing a transferred form with `K`-linear maps transfers the precomposed form. -/
 @[simp]
@@ -214,6 +226,13 @@ theorem nondegenerate_trace_compBilinForm_iff [FiniteDimensional F K] [Nontrivia
   by_contra hsep
   rw [Algebra.trace_eq_zero_of_not_isSeparable hsep, zero_compBilinForm] at h
   exact BilinForm.not_nondegenerate_zero F M h
+
+/-- For a finite separable extension `K / F`, the trace transfer `Tr_{K/F} ∘ B` of a
+nondegenerate form is nondegenerate. -/
+theorem BilinForm.Nondegenerate.trace_compBilinForm [FiniteDimensional F K]
+    [Algebra.IsSeparable F K] {B : BilinForm K M} (hB : B.Nondegenerate) :
+    ((Algebra.trace F K).compBilinForm B).Nondegenerate :=
+  (nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero F K)).2 hB
 
 end Trace
 

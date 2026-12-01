@@ -36,9 +36,10 @@ which are continuous linear automorphisms for nondegenerate forms.
   the partial transforms for `ψ_ℂ` of functions on `X × V₂` and `V₁ × Y`.
 * `LinearMap.BilinForm.complexSchwartzPartialFourierSnd`,
   `LinearMap.BilinForm.complexSchwartzPartialFourierFst`: the partial transforms as continuous
-  linear maps of `𝓢(V₁ × V₂, F)`, and `complexSchwartzPartialFourierSndEquiv`,
-  `complexSchwartzPartialFourierFstEquiv`: the continuous linear equivalences for nondegenerate
-  forms.
+  linear maps of `𝓢(V₁ × V₂, F)`, and `complexSchwartzPartialFourierSndCLE`,
+  `complexSchwartzPartialFourierFstCLE`: the continuous linear equivalences for nondegenerate
+  forms, with inverses `complexSchwartzPartialFourierSndCLE_symm_apply`,
+  `complexSchwartzPartialFourierFstCLE_symm_apply`.
 
 ## Main results
 
@@ -53,7 +54,7 @@ which are continuous linear automorphisms for nondegenerate forms.
   the square, with the alternating case, and the same in the first variable.
 * `LinearMap.BilinForm.complexSchwartzPartialFourierSnd_complexSchwartzPartialFourierSnd`,
   `complexSchwartzPartialFourierSnd_bijective`,
-  `complexSchwartzPartialFourierFst_complexSchwartzPartialFourierSnd`,
+  `fourierIntegral_eq_complexSchwartzPartialFourierFst_complexSchwartzPartialFourierSnd`,
   `complexSchwartzPartialFourierFst_complexSchwartzPartialFourierSnd_comm` and their analogues:
   the Schwartz-space statements.
 
@@ -389,18 +390,29 @@ theorem complexSchwartzPartialFourierSnd_bijective {B₂ : BilinForm ℂ V₂}
 
 /-- For nondegenerate `B₂` and complete `F`, the complex partial transform in the second variable
 as a continuous linear equivalence of `𝓢(V₁ × V₂, F)`. -/
-def complexSchwartzPartialFourierSndEquiv {B₂ : BilinForm ℂ V₂} (hB₂ : B₂.Nondegenerate) :
+def complexSchwartzPartialFourierSndCLE {B₂ : BilinForm ℂ V₂} (hB₂ : B₂.Nondegenerate) :
     𝓢(V₁ × V₂, F) ≃L[ℂ] 𝓢(V₁ × V₂, F) :=
-  schwartzPartialFourierSndEquiv hB₂.trace_compBilinForm
+  schwartzPartialFourierSndCLE hB₂.trace_compBilinForm
 
-/-- `complexSchwartzPartialFourierSndEquiv hB` is the complex partial transform in the second
+/-- `complexSchwartzPartialFourierSndCLE hB` is the complex partial transform in the second
 variable. -/
 @[simp]
-theorem coe_complexSchwartzPartialFourierSndEquiv {B₂ : BilinForm ℂ V₂}
+theorem coe_complexSchwartzPartialFourierSndCLE {B₂ : BilinForm ℂ V₂}
     (hB₂ : B₂.Nondegenerate) :
-    ⇑(complexSchwartzPartialFourierSndEquiv (V₁ := V₁) (F := F) hB₂) =
+    ⇑(complexSchwartzPartialFourierSndCLE (V₁ := V₁) (F := F) hB₂) =
       B₂.complexSchwartzPartialFourierSnd :=
-  coe_schwartzPartialFourierSndEquiv _
+  coe_schwartzPartialFourierSndCLE _
+
+/-- The inverse of `complexSchwartzPartialFourierSndCLE`: if `B₂ (τ x) y = B₂ y x`, then
+`(complexSchwartzPartialFourierSndCLE hB₂).symm f` at `(p.1, -τ p.2)` is the complex partial
+transform of `f` in the second variable at `p`. -/
+theorem complexSchwartzPartialFourierSndCLE_symm_apply {B₂ : BilinForm ℂ V₂}
+    (hB₂ : B₂.Nondegenerate) {τ : V₂ → V₂} (hτ : ∀ x y, B₂ (τ x) y = B₂ y x)
+    (f : 𝓢(V₁ × V₂, F)) (p : V₁ × V₂) :
+    (complexSchwartzPartialFourierSndCLE hB₂).symm f (p.1, -τ p.2) =
+      B₂.complexSchwartzPartialFourierSnd f p :=
+  schwartzPartialFourierSndCLE_symm_apply hB₂.trace_compBilinForm
+    (trace_compBilinForm_transpose hτ) f p
 
 end SchwartzSnd
 
@@ -456,18 +468,29 @@ theorem complexSchwartzPartialFourierFst_bijective {B₁ : BilinForm ℂ V₁}
 
 /-- For nondegenerate `B₁` and complete `F`, the complex partial transform in the first variable
 as a continuous linear equivalence of `𝓢(V₁ × V₂, F)`. -/
-def complexSchwartzPartialFourierFstEquiv {B₁ : BilinForm ℂ V₁} (hB₁ : B₁.Nondegenerate) :
+def complexSchwartzPartialFourierFstCLE {B₁ : BilinForm ℂ V₁} (hB₁ : B₁.Nondegenerate) :
     𝓢(V₁ × V₂, F) ≃L[ℂ] 𝓢(V₁ × V₂, F) :=
-  schwartzPartialFourierFstEquiv hB₁.trace_compBilinForm
+  schwartzPartialFourierFstCLE hB₁.trace_compBilinForm
 
-/-- `complexSchwartzPartialFourierFstEquiv hB` is the complex partial transform in the first
+/-- `complexSchwartzPartialFourierFstCLE hB` is the complex partial transform in the first
 variable. -/
 @[simp]
-theorem coe_complexSchwartzPartialFourierFstEquiv {B₁ : BilinForm ℂ V₁}
+theorem coe_complexSchwartzPartialFourierFstCLE {B₁ : BilinForm ℂ V₁}
     (hB₁ : B₁.Nondegenerate) :
-    ⇑(complexSchwartzPartialFourierFstEquiv (V₂ := V₂) (F := F) hB₁) =
+    ⇑(complexSchwartzPartialFourierFstCLE (V₂ := V₂) (F := F) hB₁) =
       B₁.complexSchwartzPartialFourierFst :=
-  coe_schwartzPartialFourierFstEquiv _
+  coe_schwartzPartialFourierFstCLE _
+
+/-- The inverse of `complexSchwartzPartialFourierFstCLE`: if `B₁ (τ x) y = B₁ y x`, then
+`(complexSchwartzPartialFourierFstCLE hB₁).symm f` at `(-τ p.1, p.2)` is the complex partial
+transform of `f` in the first variable at `p`. -/
+theorem complexSchwartzPartialFourierFstCLE_symm_apply {B₁ : BilinForm ℂ V₁}
+    (hB₁ : B₁.Nondegenerate) {τ : V₁ → V₁} (hτ : ∀ x y, B₁ (τ x) y = B₁ y x)
+    (f : 𝓢(V₁ × V₂, F)) (p : V₁ × V₂) :
+    (complexSchwartzPartialFourierFstCLE hB₁).symm f (-τ p.1, p.2) =
+      B₁.complexSchwartzPartialFourierFst f p :=
+  schwartzPartialFourierFstCLE_symm_apply hB₁.trace_compBilinForm
+    (trace_compBilinForm_transpose hτ) f p
 
 end SchwartzFst
 

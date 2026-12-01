@@ -347,11 +347,11 @@ private theorem exists_seminorm_bound_iteratedFDeriv_pfe (n : ℕ) :
   | zero => simpa only [norm_iteratedFDeriv_zero] using exists_seminorm_bound_pfe e
   | succ n ih =>
     intro k
-    choose q hq hC using fun _ : Fin (Module.finrank ℝ V) ↦ ih k
+    obtain ⟨q, hq, hC⟩ := ih k
     set A := fun i ↦ coordSMulRight (V := V) (F := F) i
-    refine ⟨∑ i, ‖A i‖₊ • (q i).comp (pfeDerivBasisLinear e i),
+    refine ⟨∑ i, ‖A i‖₊ • q.comp (pfeDerivBasisLinear e i),
       Seminorm.continuous_finsetSum fun i _ ↦
-        ((hq i).comp (continuous_pfeDerivBasis e i)).const_smul _, fun f v ↦ ?_⟩
+        (hq.comp (continuous_pfeDerivBasis e i)).const_smul _, fun f v ↦ ?_⟩
     have hcd (i) : ContDiff ℝ n fun v ↦ A i (pfe e (pfeDerivBasis e f i) v) :=
       (A i).contDiff.comp (contDiff_pfe e n _)
     rw [← norm_iteratedFDeriv_fderiv, fderiv_pfe, iteratedFDeriv_sum fun i _ ↦ hcd i,
@@ -364,9 +364,9 @@ private theorem exists_seminorm_bound_iteratedFDeriv_pfe (n : ℕ) :
       _ = ∑ i, ‖A i‖ * (‖v‖ ^ k * ‖iteratedFDeriv ℝ n (pfe e (pfeDerivBasis e f i)) v‖) := by
           rw [Finset.mul_sum]
           exact Finset.sum_congr rfl fun _ _ ↦ by ring
-      _ ≤ ∑ i, ‖A i‖ * q i (pfeDerivBasis e f i) := by
+      _ ≤ ∑ i, ‖A i‖ * q (pfeDerivBasis e f i) := by
           gcongr with i
-          exact hC i _ v
+          exact hC _ v
       _ = _ := by simp [NNReal.smul_def, pfeDerivBasisLinear]
 
 /-- The partial transform along `e` of a Schwartz function, as a Schwartz function. -/
@@ -479,9 +479,7 @@ theorem coe_partialFourierSndCLE :
 @[simp]
 theorem partialFourierSndCLE_symm_apply (f : 𝓢(WithLp 2 (E × D), F)) :
     partialFourierSndCLE.symm f = partialFourierSnd (partialFourierSnd (partialFourierSnd f)) := by
-  rw [partialFourierSndCLE, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
-    ContinuousLinearEquiv.coe_ofContinuousLinearMap, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply]
+  simp [partialFourierSndCLE]
 
 end PartialSnd
 
@@ -571,9 +569,7 @@ theorem coe_partialFourierFstCLE :
 @[simp]
 theorem partialFourierFstCLE_symm_apply (f : 𝓢(WithLp 2 (E × D), F)) :
     partialFourierFstCLE.symm f = partialFourierFst (partialFourierFst (partialFourierFst f)) := by
-  rw [partialFourierFstCLE, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
-    ContinuousLinearEquiv.coe_ofContinuousLinearMap, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply]
+  simp [partialFourierFstCLE]
 
 end PartialFst
 

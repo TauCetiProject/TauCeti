@@ -623,12 +623,6 @@ theorem complexSelfDualMeasure_eq_selfDualMeasure (B : BilinForm ℂ V) :
     B.complexSelfDualMeasure = ((Algebra.trace ℝ ℂ).compBilinForm B).selfDualMeasure := by
   rw [complexSelfDualMeasure]
 
-omit [FiniteDimensional ℂ V] [MeasurableSpace V] [BorelSpace V] in
-/-- The real form `Tr_{ℂ/ℝ} ∘ B` of a nondegenerate complex form is nondegenerate. -/
-theorem Nondegenerate.trace_compBilinForm {B : BilinForm ℂ V} (hB : B.Nondegenerate) :
-    ((Algebra.trace ℝ ℂ).compBilinForm B).Nondegenerate :=
-  (LinearMap.nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB
-
 /-- The complex self-dual measure of a nondegenerate form is an additive Haar measure. -/
 theorem isAddHaarMeasure_complexSelfDualMeasure {B : BilinForm ℂ V} (hB : B.Nondegenerate) :
     B.complexSelfDualMeasure.IsAddHaarMeasure :=

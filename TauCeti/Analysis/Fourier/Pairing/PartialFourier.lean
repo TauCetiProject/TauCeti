@@ -46,8 +46,9 @@ of `𝓢(V₁ × V₂, F)` and continuity are transported from the Euclidean cas
   Fourier transforms of functions on `V₁ × V₂`.
 * `LinearMap.BilinForm.schwartzPartialFourierSnd`, `LinearMap.BilinForm.schwartzPartialFourierFst`:
   the partial transforms as continuous linear maps of `𝓢(V₁ × V₂, F)`, and
-  `schwartzPartialFourierSndEquiv`, `schwartzPartialFourierFstEquiv`: the continuous linear
-  equivalences for nondegenerate forms and complete `F`.
+  `schwartzPartialFourierSndCLE`, `schwartzPartialFourierFstCLE`: the continuous linear
+  equivalences for nondegenerate forms and complete `F`, with inverses
+  `schwartzPartialFourierSndCLE_symm_apply`, `schwartzPartialFourierFstCLE_symm_apply`.
 
 ## Main results
 
@@ -555,7 +556,7 @@ omit [MeasurableSpace V₁] [BorelSpace V₁] in
 /-- **The partial Fourier transform in the second variable as a topological automorphism**: for
 nondegenerate `B₂` and complete `F`, `B₂.schwartzPartialFourierSnd` is a continuous linear
 equivalence of `𝓢(V₁ × V₂, F)`. -/
-noncomputable def schwartzPartialFourierSndEquiv {B₂ : BilinForm ℝ V₂} (hB₂ : B₂.Nondegenerate) :
+noncomputable def schwartzPartialFourierSndCLE {B₂ : BilinForm ℝ V₂} (hB₂ : B₂.Nondegenerate) :
     𝓢(V₁ × V₂, F) ≃L[ℂ] 𝓢(V₁ × V₂, F) :=
   SchwartzMap.continuousLinearEquivOfApplyApply B₂.schwartzPartialFourierSnd <| by
     obtain ⟨τ, hτ⟩ := exists_transpose hB₂
@@ -566,17 +567,28 @@ noncomputable def schwartzPartialFourierSndEquiv {B₂ : BilinForm ℝ V₂} (hB
     simp
 
 omit [MeasurableSpace V₁] [BorelSpace V₁] in
-/-- `schwartzPartialFourierSndEquiv hB` is the partial transform in the second variable. -/
+/-- `schwartzPartialFourierSndCLE hB` is the partial transform in the second variable. -/
 @[simp]
-theorem coe_schwartzPartialFourierSndEquiv {B₂ : BilinForm ℝ V₂} (hB₂ : B₂.Nondegenerate) :
-    ⇑(schwartzPartialFourierSndEquiv (V₁ := V₁) (F := F) hB₂) = B₂.schwartzPartialFourierSnd :=
+theorem coe_schwartzPartialFourierSndCLE {B₂ : BilinForm ℝ V₂} (hB₂ : B₂.Nondegenerate) :
+    ⇑(schwartzPartialFourierSndCLE (V₁ := V₁) (F := F) hB₂) = B₂.schwartzPartialFourierSnd :=
   SchwartzMap.coe_continuousLinearEquivOfApplyApply _ _
+
+omit [MeasurableSpace V₁] [BorelSpace V₁] in
+/-- The inverse of `schwartzPartialFourierSndCLE`: if `B₂ (τ x) y = B₂ y x`, then
+`(schwartzPartialFourierSndCLE hB₂).symm f` at `(p.1, -τ p.2)` is the partial transform of `f` in
+the second variable at `p`. -/
+theorem schwartzPartialFourierSndCLE_symm_apply {B₂ : BilinForm ℝ V₂}
+    (hB₂ : B₂.Nondegenerate) {τ : V₂ → V₂} (hτ : ∀ x y, B₂ (τ x) y = B₂ y x)
+    (f : 𝓢(V₁ × V₂, F)) (p : V₁ × V₂) :
+    (schwartzPartialFourierSndCLE hB₂).symm f (p.1, -τ p.2) = B₂.schwartzPartialFourierSnd f p := by
+  rw [← schwartzPartialFourierSnd_schwartzPartialFourierSnd hB₂ hτ,
+    ← coe_schwartzPartialFourierSndCLE hB₂, ContinuousLinearEquiv.apply_symm_apply]
 
 omit [MeasurableSpace V₂] [BorelSpace V₂] in
 /-- **The partial Fourier transform in the first variable as a topological automorphism**: for
 nondegenerate `B₁` and complete `F`, `B₁.schwartzPartialFourierFst` is a continuous linear
 equivalence of `𝓢(V₁ × V₂, F)`. -/
-noncomputable def schwartzPartialFourierFstEquiv {B₁ : BilinForm ℝ V₁} (hB₁ : B₁.Nondegenerate) :
+noncomputable def schwartzPartialFourierFstCLE {B₁ : BilinForm ℝ V₁} (hB₁ : B₁.Nondegenerate) :
     𝓢(V₁ × V₂, F) ≃L[ℂ] 𝓢(V₁ × V₂, F) :=
   SchwartzMap.continuousLinearEquivOfApplyApply B₁.schwartzPartialFourierFst <| by
     obtain ⟨τ, hτ⟩ := exists_transpose hB₁
@@ -587,11 +599,22 @@ noncomputable def schwartzPartialFourierFstEquiv {B₁ : BilinForm ℝ V₁} (hB
     simp
 
 omit [MeasurableSpace V₂] [BorelSpace V₂] in
-/-- `schwartzPartialFourierFstEquiv hB` is the partial transform in the first variable. -/
+/-- `schwartzPartialFourierFstCLE hB` is the partial transform in the first variable. -/
 @[simp]
-theorem coe_schwartzPartialFourierFstEquiv {B₁ : BilinForm ℝ V₁} (hB₁ : B₁.Nondegenerate) :
-    ⇑(schwartzPartialFourierFstEquiv (V₂ := V₂) (F := F) hB₁) = B₁.schwartzPartialFourierFst :=
+theorem coe_schwartzPartialFourierFstCLE {B₁ : BilinForm ℝ V₁} (hB₁ : B₁.Nondegenerate) :
+    ⇑(schwartzPartialFourierFstCLE (V₂ := V₂) (F := F) hB₁) = B₁.schwartzPartialFourierFst :=
   SchwartzMap.coe_continuousLinearEquivOfApplyApply _ _
+
+omit [MeasurableSpace V₂] [BorelSpace V₂] in
+/-- The inverse of `schwartzPartialFourierFstCLE`: if `B₁ (τ x) y = B₁ y x`, then
+`(schwartzPartialFourierFstCLE hB₁).symm f` at `(-τ p.1, p.2)` is the partial transform of `f` in
+the first variable at `p`. -/
+theorem schwartzPartialFourierFstCLE_symm_apply {B₁ : BilinForm ℝ V₁}
+    (hB₁ : B₁.Nondegenerate) {τ : V₁ → V₁} (hτ : ∀ x y, B₁ (τ x) y = B₁ y x)
+    (f : 𝓢(V₁ × V₂, F)) (p : V₁ × V₂) :
+    (schwartzPartialFourierFstCLE hB₁).symm f (-τ p.1, p.2) = B₁.schwartzPartialFourierFst f p := by
+  rw [← schwartzPartialFourierFst_schwartzPartialFourierFst hB₁ hτ,
+    ← coe_schwartzPartialFourierFstCLE hB₁, ContinuousLinearEquiv.apply_symm_apply]
 
 omit [CompleteSpace F]
 
