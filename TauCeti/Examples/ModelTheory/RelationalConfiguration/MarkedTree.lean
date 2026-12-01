@@ -196,7 +196,8 @@ example (u v : ℕ) :
   isClosed_setOf_codeRel_coverGraphCode u v
 
 /-- The closed set of codes in which `0` and `1` are adjacent in the cover graph is not open. It
-contains the star but none of the stars `starInsert n`, `n ≥ 2`, converging to it. -/
+contains the star but none of the trees `starInsert n`, `n ≥ 2` (the star with `n` inserted
+between `0` and `1`), converging to it. -/
 theorem not_isOpen_setOf_codeRel_coverGraphCode :
     ¬ IsOpen {c : RelationalConfiguration Language.order ℕ |
       codeRel adjSymb (coverGraphCode c) 0 1} := by

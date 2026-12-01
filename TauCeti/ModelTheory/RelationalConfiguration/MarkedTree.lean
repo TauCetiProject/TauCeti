@@ -350,8 +350,8 @@ theorem isMarked_coverGraphCode (c : RelationalConfiguration Language.order V) (
     Matrix.cons_val_fin_one]
 
 /-- **Each adjacency coordinate of the cover-graph map is the indicator of a closed set**: the
-codes in which one of `u`, `v` lies strictly below the other with no vertex strictly between, a
-countable intersection of conditions on finitely many coordinates. -/
+codes in which one of `u`, `v` lies strictly below the other with no vertex strictly between, an
+intersection, over the vertices, of conditions on finitely many coordinates. -/
 theorem isClosed_setOf_codeRel_coverGraphCode (u v : V) :
     IsClosed {c : RelationalConfiguration Language.order V |
       codeRel adjSymb (coverGraphCode c) u v} := by
