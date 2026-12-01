@@ -140,14 +140,6 @@ theorem apply_ne_zero (hb : b.IsLorentzian) (hv : b.IsTimelike v) (hw : b.IsCaus
     b v w ≠ 0 := fun hvw ↦ (isCausal_iff.mp hw).1.not_gt
   (hb.apply_self_pos_of_apply_eq_zero (isTimelike_iff.mp hv) hvw hw.ne_zero)
 
-/-- A Lorentzian form is positive semidefinite on the orthogonal complement of a vector `v` with
-`b v v < 0`. -/
-theorem apply_self_nonneg_of_apply_eq_zero (hb : b.IsLorentzian) (hv : b v v < 0)
-    (hvw : b v w = 0) : 0 ≤ b w w := by
-  rcases eq_or_ne w 0 with rfl | hw
-  · simp
-  · exact (hb.apply_self_pos_of_apply_eq_zero hv hvw hw).le
-
 /-- **A causal vector pairs with constant sign on a time cone.** If `y` and `z` are timelike with
 `b y z < 0`, so that they lie in one time cone, then a causal `x` pairs negatively with `y` exactly
 when it pairs negatively with `z`. -/
@@ -255,15 +247,12 @@ theorem apply_mul_apply_eq_sq_iff (hb : b.IsLorentzian) (hv : b.IsTimelike v) :
   rw [isTimelike_iff] at hv
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- `b v w • v - b v v • w` is orthogonal to `v` and isotropic, hence zero.
-    have hz : b v w • v - b v v • w = 0 := by
-      by_contra hz
-      have h' := hb.apply_self_pos_of_apply_eq_zero hv
-        (w := b v w • v - b v v • w) (by simp [mul_comm]) hz
-      rw [apply_smul_sub_smul_sub_eq, hb.isSymm.eq w v, ← sq, h, sub_self, mul_zero] at h'
-      exact h'.false
-    refine Submodule.mem_span_singleton.mpr ⟨b v w / b v v, ?_⟩
+    have hz := hb.eq_zero_of_apply_eq_zero_of_apply_self_nonpos hv
+      (w := b v w • v - b v v • w) (by simp [mul_comm])
+      (by rw [apply_smul_sub_smul_sub_eq, hb.isSymm.eq w v, ← sq, h, sub_self, mul_zero])
     rw [sub_eq_zero] at hz
-    rw [div_eq_inv_mul, mul_smul, hz, smul_smul, inv_mul_cancel₀ hv.ne, one_smul]
+    exact (Submodule.smul_mem_iff _ hv.ne).mp
+      (hz ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v))
   · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp h
     simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
     ring
@@ -277,8 +266,8 @@ theorem apply_mul_apply_lt_sq_iff_linearIndependent (hb : b.IsLorentzian)
     hb.apply_mul_apply_eq_sq_iff hv, Submodule.mem_span_singleton, not_exists]
 
 /-- **Reverse Cauchy–Schwarz inequality for Lorentzian lengths.** For a Lorentzian form, vectors
-`v`, `w` with `b v w ≤ 0` satisfy `√(-b v v) * √(-b w w) ≤ -b v w`. For causal `v`, `w` the
-hypothesis says that they lie in the closure of one time cone. -/
+`v`, `w` with `b v w ≤ 0` satisfy `√(-b v v) * √(-b w w) ≤ -b v w`. In particular this applies
+to causal `v`, `w` in the closure of one time cone. -/
 theorem sqrt_mul_sqrt_le_neg_apply (hb : b.IsLorentzian) (hvw : b v w ≤ 0) :
     √(-b v v) * √(-b w w) ≤ -b v w := by
   rcases le_or_gt (b v v) 0 with hv | hv
@@ -305,8 +294,8 @@ theorem exists_unique_neg_apply_eq_mul_cosh (hb : b.IsLorentzian) (hv : b.IsTime
   rw [← (heq φ).mp h, Real.arcosh_cosh hφ]
 
 /-- **Reverse triangle inequality.** For a Lorentzian form and vectors `v`, `w` with
-`b v v ≤ 0`, `b w w ≤ 0` and `b v w ≤ 0`, that is, causal or zero vectors in the closure of one
-time cone, `√(-b v v) + √(-b w w) ≤ √(-b (v + w) (v + w))`. -/
+`b v v ≤ 0`, `b w w ≤ 0` and `b v w ≤ 0` (these hypotheses include causal vectors in the
+closure of one time cone), `√(-b v v) + √(-b w w) ≤ √(-b (v + w) (v + w))`. -/
 theorem sqrt_add_sqrt_le_sqrt_neg_apply_add (hb : b.IsLorentzian) (hv : b v v ≤ 0)
     (hw : b w w ≤ 0) (hvw : b v w ≤ 0) :
     √(-b v v) + √(-b w w) ≤ √(-b (v + w) (v + w)) := by
@@ -382,14 +371,11 @@ theorem apply_eq_zero_iff_of_apply_neg_of_apply_neg (hb : b.IsLorentzian) (hu : 
         (by rw [hb.isSymm.eq, h])
     refine ⟨isNull_iff.mpr ⟨hvv, hv0⟩, isNull_iff.mpr ⟨hww, hw0⟩, ?_⟩
     -- `b u w • v - b u v • w` is orthogonal to `u` and isotropic, hence zero.
-    have hz : b u w • v - b u v • w = 0 := by
-      by_contra hz
-      have h' := hb.apply_self_pos_of_apply_eq_zero (isTimelike_iff.mp hu)
-        (w := b u w • v - b u v • w) (by simp [mul_comm]) hz
-      simp [hvv, hww, h, hb.isSymm.eq w v] at h'
-    refine Submodule.mem_span_singleton.mpr ⟨b u w / b u v, ?_⟩
+    have hz := hb.eq_zero_of_apply_eq_zero_of_apply_self_nonpos (isTimelike_iff.mp hu)
+      (w := b u w • v - b u v • w) (by simp [mul_comm]) (by simp [hvv, hww, h, hb.isSymm.eq w v])
     rw [sub_eq_zero] at hz
-    rw [div_eq_inv_mul, mul_smul, hz, smul_smul, inv_mul_cancel₀ huv.ne, one_smul]
+    exact (Submodule.smul_mem_iff _ huv.ne).mp
+      (hz ▸ Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v))
   · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hvw
     simp [(isNull_iff.mp hv').1]
 
