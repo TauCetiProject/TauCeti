@@ -20,8 +20,7 @@ import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 /-!
 # Presentability of modules over a preadditive category
 
-Representable modules are `κ`-presentable for every regular cardinal `κ` and form a strong
-generator. For an essentially small source category, a module is `κ`-presentable precisely when
+For an essentially small source category, a module is `κ`-presentable precisely when
 it is a cokernel of a morphism between coproducts of fewer than `κ` representables.
 In particular `ℵ₁`-presentability amounts to having countably many generators and relations.
 
@@ -43,19 +42,6 @@ namespace TauCeti.ModCat
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 attribute [local instance] Cardinal.fact_isRegular_aleph0
-
-/-- Every representable module is `κ`-presentable for every regular cardinal `κ` in the
-hom universe of the source category. -/
-theorem isCardinalPresentable_yoneda_obj (X : C) (κ : Cardinal.{v}) [Fact κ.IsRegular] :
-    IsCardinalPresentable ((yoneda C).obj X) κ :=
-  isCardinalPresentable_of_le (κ := ℵ₀) ((yoneda C).obj X) (Cardinal.IsRegular.aleph0_le Fact.out)
-
-/-- The representable modules form a strong generator of the category of modules. -/
-theorem isStrongGenerator_yoneda :
-    (ObjectProperty.ofObj (yoneda C).obj).IsStrongGenerator := by
-  have hsep := isSeparating_yoneda (C := C)
-  exact ObjectProperty.isStrongGenerator_iff.2
-    ⟨hsep, fun _ _ i _ hi ↦ (hsep.isDetecting.isIso_iff_of_mono i).2 hi⟩
 
 /-- The modules isomorphic to a coproduct of representables indexed by a type satisfying `P`. -/
 def yonedaCoproducts (C : Type u) [Category.{v} C] [Preadditive C] [UnivLE.{w, v}]
@@ -205,17 +191,15 @@ private theorem presented_colimits {κ : Cardinal.{v}} [Fact κ.IsRegular]
       Sigma.desc fun i ↦ D.map i.2 ≫ Sigma.ι D.obj i.1.2
     let t : (∐ fun i : I ↦ D.obj i.1.1) ⟶ ∐ D.obj :=
       Sigma.desc fun i ↦ Sigma.ι D.obj i.1.1
-    let c := colimitCoconeOfCoequalizerAndCoproduct D
+    -- The cokernel of `s - t`, viewed as a cofork of `s` and `t`, is a colimit of `D`.
+    have hc := HasColimitOfHasCoproductsOfHasCoequalizers.buildIsColimit s t
+      (by simp [s]) (by simp [t]) (coproductIsCoproduct _) (coproductIsCoproduct _)
+      (Preadditive.isColimitCoforkOfCokernelCofork (cokernelIsCokernel (s - t)))
     have h := presented_cokernel (C := C) (Cardinal.IsRegular.aleph0_le Fact.out)
       (s - t) (presented_coproduct hI _ fun i ↦ p.prop_diag_obj i.1.1)
       (presented_coproduct hJ' _ p.prop_diag_obj)
-    let e : cokernel (s - t) ≅ coequalizer s t :=
-      IsColimit.coconePointUniqueUpToIso (cokernelIsCokernel _)
-        (Preadditive.isColimitCokernelCoforkOfCofork (coequalizerIsCoequalizer s t))
-    -- The canonical cocone uses these same comparison maps: its `colimit.ι` is `Sigma.ι`.
-    have hc : c.cocone.pt = coequalizer s t := rfl
     exact (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented.prop_of_iso
-      (e ≪≫ eqToIso hc.symm ≪≫ IsColimit.coconePointUniqueUpToIso c.isColimit p.isColimit) h
+      (IsColimit.coconePointUniqueUpToIso hc p.isColimit) h
 
 private theorem isCardinalPresentable_coproduct_yoneda {κ : Cardinal.{v}} [Fact κ.IsRegular]
     {I : Type v} (hI : HasCardinalLT I κ) (X : I → C) :
@@ -235,10 +219,7 @@ theorem isCardinalPresentable_iff_yonedaCoproducts_presented [EssentiallySmall.{
       (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented F := by
   obtain ⟨P, hsmall, hgen, hY⟩ := exists_small_strongGenerator_yoneda (C := C)
   have hκ := Cardinal.IsRegular.aleph0_le (Fact.out : κ.IsRegular)
-  have hP : P ≤ isCardinalPresentable (ModCat.{v} C) κ := hY.trans (by
-    rintro _ ⟨X, ⟨e⟩⟩
-    have := isCardinalPresentable_yoneda_obj X κ
-    exact isCardinalPresentable_of_iso e κ)
+  have hP : P ≤ isCardinalPresentable (ModCat.{v} C) κ := hY.trans le_isCardinalPresentable_yoneda
   constructor
   · intro h
     have h' : isCardinalPresentable (ModCat.{v} C) κ F := h

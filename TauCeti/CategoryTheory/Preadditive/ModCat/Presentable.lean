@@ -72,10 +72,20 @@ theorem isFinitelyPresentable_of_isFinitelyPresentedFunctor {F : ModCat.{v} C}
   exact isCardinalPresentable_of_isColimit' (CokernelCofork.ofπ p hp) hc _
     ((hasCardinalLT_aleph0_iff _).2 inferInstance)
 
-private theorem le_isCardinalPresentable_yoneda :
-    (yoneda C).essImage ≤ isCardinalPresentable (ModCat.{v} C) Cardinal.aleph0.{v} := by
+/-- Every representable module is `κ`-presentable for every regular cardinal `κ` in the
+hom universe of the source category. -/
+theorem isCardinalPresentable_yoneda_obj (X : C) (κ : Cardinal.{v}) [Fact κ.IsRegular] :
+    IsCardinalPresentable ((yoneda C).obj X) κ :=
+  isCardinalPresentable_of_le (κ := Cardinal.aleph0) ((yoneda C).obj X)
+    (Cardinal.IsRegular.aleph0_le Fact.out)
+
+/-- Modules isomorphic to representables are `κ`-presentable for every regular cardinal `κ` in
+the hom universe of the source category. -/
+theorem le_isCardinalPresentable_yoneda {κ : Cardinal.{v}} [Fact κ.IsRegular] :
+    (yoneda C).essImage ≤ isCardinalPresentable (ModCat.{v} C) κ := by
   rintro F ⟨X, ⟨e⟩⟩
-  exact isCardinalPresentable_of_iso e Cardinal.aleph0
+  have := isCardinalPresentable_yoneda_obj X κ
+  exact isCardinalPresentable_of_iso e κ
 
 /-- Over an essentially small preadditive category, the module category is locally finitely
 presentable. -/
@@ -108,7 +118,7 @@ theorem isFinitelyPresentable_iff_isFinitelyPresentedFunctor [EssentiallySmall.{
     exact (isFinitelyPresentedFunctor C).prop_of_iso (ι.mapIso e)
       (isFinitelyPresentedFunctor_of_isFiniteFree (isFiniteFree_yoneda_obj X))
   have he := IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable hgen
-    (hY.trans le_isCardinalPresentable_yoneda)
+    (hY.trans (le_isCardinalPresentable_yoneda (κ := Cardinal.aleph0.{v})))
   have hF' := (isCardinalPresentable_iff (κ := Cardinal.aleph0.{v}) F).2 hF
   rw [he] at hF'
   have hQF := P.colimitsCardinalClosure_le _ hclosed hPQ F hF'
