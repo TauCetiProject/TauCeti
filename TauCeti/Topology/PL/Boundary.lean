@@ -70,15 +70,22 @@ variable {M : Type u} [TopologicalSpace M] {n : ℕ} (s : PLStructure M (n + 1))
   {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [ChartedSpace H M]
 
+/-- Any charted-space model of a nonempty space carrying a PL structure is finite-dimensional. -/
+theorem finiteDimensional_of_nonempty {M : Type u} [TopologicalSpace M] {n : ℕ}
+    (s : PLStructure M n) {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [ChartedSpace H M] [Nonempty M] :
+    FiniteDimensional ℝ E :=
+  letI := s.compactSpace
+  letI := s.t2Space
+  FiniteDimensional.of_locallyCompact_manifold M I
+
 /-- For any `(n + 1)`-dimensional PL structure on a charted space `M`, a point lies on the
 manifold boundary iff its barycentric support lies in `manifoldBoundary`. -/
 theorem isBoundaryPoint_iff (x : M) :
     I.IsBoundaryPoint x ↔
       (s.e.symm x).val.support ∈ manifoldBoundary s.K.toPreAbstractSimplicialComplex := by
   have : Nonempty M := ⟨x⟩
-  have : CompactSpace M := s.compactSpace
-  have : T2Space M := s.t2Space
-  have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
+  have : FiniteDimensional ℝ E := s.finiteDimensional_of_nonempty I
   let := s.isCombinatorialManifold.realizationChartedSpace
   rw [s.e.symm.isBoundaryPoint_iff I (𝓡∂ (n + 1)) x]
   exact s.isCombinatorialManifold.isBoundaryPoint_realizationChartedSpace_iff (s.e.symm x)
@@ -98,9 +105,7 @@ theorem preimage_boundary :
       {x : Realization s.K |
         x.val.support ∈ manifoldBoundary s.K.toPreAbstractSimplicialComplex} := by
   by_cases hM : Nonempty M
-  · have : CompactSpace M := s.compactSpace
-    have : T2Space M := s.t2Space
-    have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
+  · have : FiniteDimensional ℝ E := s.finiteDimensional_of_nonempty I
     let := s.isCombinatorialManifold.realizationChartedSpace
     rw [s.e.preimage_boundary (𝓡∂ (n + 1)) I]
     exact s.isCombinatorialManifold.boundary_realizationChartedSpace
@@ -119,15 +124,9 @@ subpolyhedron. -/
 theorem image_manifoldInterior :
     s.e '' {x : Realization s.K |
       x.val.support ∉ manifoldBoundary s.K.toPreAbstractSimplicialComplex} = I.interior M := by
-  by_cases hM : Nonempty M
-  · have : CompactSpace M := s.compactSpace
-    have : T2Space M := s.t2Space
-    have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
-    let := s.isCombinatorialManifold.realizationChartedSpace
-    rw [← s.isCombinatorialManifold.interior_realizationChartedSpace]
-    exact s.e.image_manifoldInterior (𝓡∂ (n + 1)) I
-  · have : IsEmpty M := not_nonempty_iff.mp hM
-    exact (Set.eq_empty_of_isEmpty _).trans (Set.eq_empty_of_isEmpty _).symm
+  refine (s.e.eq_preimage_iff_image_eq _ _).1 ?_
+  rw [← I.compl_boundary, Set.preimage_compl, Homeomorph.coe_toEquiv,
+    s.preimage_boundary I, Set.compl_ofPred]
 
 /-- The manifold boundary of `M` is empty iff the combinatorial boundary of `s.K` is `⊥`. -/
 theorem boundary_eq_empty_iff :
@@ -155,9 +154,7 @@ definitionally. -/
   e :=
     letI := Classical.propDecidable
     if hM : Nonempty M then
-      have : CompactSpace M := s.compactSpace
-      have : T2Space M := s.t2Space
-      have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
+      have : FiniteDimensional ℝ E := s.finiteDimensional_of_nonempty I
       let := s.isCombinatorialManifold.realizationChartedSpace
       (restrictToVerticesRealizationHomeomorph
         (K := s.K) (manifoldBoundary_le (K := s.K.toPreAbstractSimplicialComplex))).trans
@@ -216,9 +213,7 @@ theorem coe_boundary_e (y : Realization (s.boundary I).K) :
       s.e ⟨Finsupp.mapDomain Subtype.val y.val,
         mapDomain_mem_realization_of_restrictToVertices manifoldBoundary_le y⟩ := by
   have hM : Nonempty M := ⟨((s.boundary I).e y : M)⟩
-  have : CompactSpace M := s.compactSpace
-  have : T2Space M := s.t2Space
-  have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
+  have : FiniteDimensional ℝ E := s.finiteDimensional_of_nonempty I
   let := s.isCombinatorialManifold.realizationChartedSpace
   dsimp only [boundary]
   rw [dite_eq_left hM]

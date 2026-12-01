@@ -77,15 +77,16 @@ theorem fundamentalClassRel_def [CompactSpace X] :
 theorem boundaryRelHomologyMap_fundamentalClassRel_eq_iff (e : X ≃ₜ X) :
     e.boundaryRelHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝓡∂ 2) 2 S.fundamentalClassRel =
         S.fundamentalClassRel ↔
-      S.orientation.comap (e.restrictInterior (𝓡∂ 2)).isOpenEmbedding = S.orientation := by
+      S.orientation.comap (e.restrictInterior (𝓡∂ 2) (𝓡∂ 2)).isOpenEmbedding =
+        S.orientation := by
   have := S.compactSpace
   rw [fundamentalClassRel_def, Homeomorph.boundaryRelHomologyMap_def]
   exact S.orientation.localHomologyMap_fundamentalClassRel_eq_iff _ _ _ _ e _
-    (fun x ↦ (e.coe_restrictInterior_apply (𝓡∂ 2) x).symm) _
+    (fun x ↦ (e.coe_restrictInterior_apply (𝓡∂ 2) (𝓡∂ 2) x).symm) _
 
 /-- An ambient isotopy of the compact surface preserves its interior orientation. -/
 theorem orientation_comap_finalHomeomorph (Φ : AmbientIsotopy X) :
-    S.orientation.comap (Φ.finalHomeomorph.restrictInterior (𝓡∂ 2)).isOpenEmbedding =
+    S.orientation.comap (Φ.finalHomeomorph.restrictInterior (𝓡∂ 2) (𝓡∂ 2)).isOpenEmbedding =
       S.orientation := by
   apply (S.boundaryRelHomologyMap_fundamentalClassRel_eq_iff _).mp
   rw [Φ.boundaryRelHomologyMap_finalHomeomorph, ModuleCat.id_apply]
@@ -112,7 +113,8 @@ theorem mem_orientationPreservingHomeomorphisms_iff_boundaryRelHomologyMap (e : 
 restriction preserves the interior orientation. -/
 theorem mem_orientationPreservingHomeomorphisms_iff (e : X ≃ₜ X) :
     e ∈ S.orientationPreservingHomeomorphisms ↔
-      S.orientation.comap (e.restrictInterior (𝓡∂ 2)).isOpenEmbedding = S.orientation :=
+      S.orientation.comap (e.restrictInterior (𝓡∂ 2) (𝓡∂ 2)).isOpenEmbedding =
+        S.orientation :=
   (S.mem_orientationPreservingHomeomorphisms_iff_boundaryRelHomologyMap e).trans
     (S.boundaryRelHomologyMap_fundamentalClassRel_eq_iff e)
 
@@ -144,9 +146,10 @@ theorem coe_restrictCarrier_apply (e : homeomorphPreservingSet (S.punctures : Se
 restriction preserves the orientation of the punctured carrier. -/
 theorem carrierOrientation_comap_eq_iff
     (e : homeomorphPreservingSet (S.punctures : Set X)) :
-    S.carrierOrientation.comap ((S.restrictCarrier e).restrictInterior (𝓡∂ 2)).isOpenEmbedding =
+    S.carrierOrientation.comap
+        ((S.restrictCarrier e).restrictInterior (𝓡∂ 2) (𝓡∂ 2)).isOpenEmbedding =
         S.carrierOrientation ↔
-    S.orientation.comap (e.val.restrictInterior (𝓡∂ 2)).isOpenEmbedding = S.orientation := by
+    S.orientation.comap (e.val.restrictInterior (𝓡∂ 2) (𝓡∂ 2)).isOpenEmbedding = S.orientation := by
   let I := 𝓡∂ 2
   let j := I.interiorOpensInclusion S.carrier
   let hj := I.isOpenEmbedding_interiorOpensInclusion S.carrier
@@ -154,8 +157,8 @@ theorem carrierOrientation_comap_eq_iff
     rw [DenseRange, I.range_interiorOpensInclusion, coe_carrier]
     exact (S.hasConnectedPunctureBasis.dense_compl S.punctures.finite_toSet).preimage
       ((I.isOpen_interior_of_finiteDimensional X).isOpenEmbedding_subtypeVal).isOpenMap
-  let g := (S.restrictCarrier e).restrictInterior I
-  let f := e.val.restrictInterior I
+  let g := (S.restrictCarrier e).restrictInterior I I
+  let f := e.val.restrictInterior I I
   have hcomp : j ∘ g = f ∘ j := by
     funext x
     apply Subtype.ext
@@ -173,7 +176,8 @@ the interior orientation. -/
 theorem mk_mem_orientationPreservingMappingClasses_iff
     (e : homeomorphPreservingSet (S.punctures : Set X)) :
     QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses ↔
-      S.orientation.comap (e.val.restrictInterior (𝓡∂ 2)).isOpenEmbedding = S.orientation := by
+      S.orientation.comap (e.val.restrictInterior (𝓡∂ 2) (𝓡∂ 2)).isOpenEmbedding =
+        S.orientation := by
   have := S.compactSpace
   have hker :
       (QuotientGroup.mk' (ambientIsotopicToIdRelSubgroup (S.punctures : Set X))).ker ≤
@@ -193,7 +197,8 @@ punctured surface itself. -/
 theorem mk_mem_orientationPreservingMappingClasses_iff_carrier
     (e : homeomorphPreservingSet (S.punctures : Set X)) :
     QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses ↔
-      S.carrierOrientation.comap ((S.restrictCarrier e).restrictInterior (𝓡∂ 2)).isOpenEmbedding =
+      S.carrierOrientation.comap
+          ((S.restrictCarrier e).restrictInterior (𝓡∂ 2) (𝓡∂ 2)).isOpenEmbedding =
         S.carrierOrientation :=
   (S.mk_mem_orientationPreservingMappingClasses_iff e).trans
     (S.carrierOrientation_comap_eq_iff e).symm

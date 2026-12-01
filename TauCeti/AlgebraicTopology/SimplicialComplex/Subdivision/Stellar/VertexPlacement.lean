@@ -251,6 +251,15 @@ end StellarOption
 
 section VertexPlacement
 
+private theorem isCombinatorialManifold_classical_decEq {ι : Type u} [DecidableEq ι]
+    {K : AbstractSimplicialComplex ι} {n : ℕ}
+    (h : PreAbstractSimplicialComplex.IsCombinatorialManifold
+      K.toPreAbstractSimplicialComplex n) :
+    @PreAbstractSimplicialComplex.IsCombinatorialManifold ι (Classical.decEq ι)
+      K.toPreAbstractSimplicialComplex n := by
+  rwa [PreAbstractSimplicialComplex.isCombinatorialManifold_congr_decidableEq
+    (Classical.decEq ι) _]
+
 /-- Given any point `x` in `Realization K`, there exist a complex `K'` (constructed by a single
 stellar subdivision when `x` is not already a vertex) and a homeomorphism
 `e : Realization K' ≃ₜ Realization K` preserving vertex finiteness and combinatorial manifold
@@ -271,10 +280,8 @@ theorem exists_homeomorph_vertex_image {ι : Type u} [DecidableEq ι]
   have hne : x.val.support.Nonempty := K.isRelLowerSet_faces.prop_of_mem hσK
   by_cases hcard : x.val.support.card = 1
   · obtain ⟨v, hv⟩ := Finset.card_eq_one.mp hcard
-    refine ⟨ι, K, Homeomorph.refl _, id, fun _ h => ?_,
+    exact ⟨ι, K, Homeomorph.refl _, id, fun _ => isCombinatorialManifold_classical_decEq,
       ⟨v, (Realization.eq_vertex_of_support_eq K x hv).symm⟩, fun w => ⟨w, rfl⟩⟩
-    rwa [PreAbstractSimplicialComplex.isCombinatorialManifold_congr_decidableEq
-      (Classical.decEq ι) _]
   · have hgt : 1 < x.val.support.card :=
       lt_of_le_of_ne (Finset.card_pos.mpr hne) (Ne.symm hcard)
     let K' := K.stellarSubdivisionOption hσK hgt
@@ -285,11 +292,10 @@ theorem exists_homeomorph_vertex_image {ι : Type u} [DecidableEq ι]
     have hb : b.val.support = x.val.support :=
       support_faceBarycenter K ⟨x.val.support, hσK⟩
     let move := K.simplexMoveHomeomorph b x hb rfl
-    refine ⟨Option ι, K', est.trans move, fun _ => inferInstance, fun _ hK => ?_,
+    refine ⟨Option ι, K', est.trans move, fun _ => inferInstance,
+      fun _ hK => isCombinatorialManifold_classical_decEq
+        (K.isCombinatorialManifold_stellarSubdivisionOption hσK hgt hK),
       ⟨none, ?_⟩, fun w => ⟨some w, ?_⟩⟩
-    · rw [PreAbstractSimplicialComplex.isCombinatorialManifold_congr_decidableEq
-        (Classical.decEq (Option ι)) inferInstance]
-      exact K.isCombinatorialManifold_stellarSubdivisionOption hσK hgt hK
     · have hest : est (K'.vertex none) = b :=
         Subtype.ext (K.stellarSubdivisionOptionHomeomorph_vertex_none hσK hgt)
       simp [hest, move]
@@ -315,9 +321,8 @@ theorem exists_homeomorph_finset_vertex_image {ι : Type u} [DecidableEq ι]
   classical
   induction S using Finset.induction_on with
   | empty =>
-    refine ⟨ι, K, Homeomorph.refl _, id, fun _ h => ?_, fun _ h => by simp at h⟩
-    rwa [PreAbstractSimplicialComplex.isCombinatorialManifold_congr_decidableEq
-      (Classical.decEq ι) _]
+    exact ⟨ι, K, Homeomorph.refl _, id, fun _ => isCombinatorialManifold_classical_decEq,
+      fun _ h => by simp at h⟩
   | @insert x S₀ _ ih =>
     obtain ⟨ι₀, K₀, e₀, hfin₀, hman₀, hvert₀⟩ := ih
     obtain ⟨ι₁, K₁, e₁, hfin₁, hman₁, ⟨u, hu⟩, hkeep⟩ :=

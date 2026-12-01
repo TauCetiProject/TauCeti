@@ -70,7 +70,7 @@ private theorem isCompact_closedStarRealization_of_link_homeomorph
     obtain ⟨x, hx⟩ := exists_support_eq (link_le hσ)
     refine Finset.mem_powerset.mpr ?_
     rw [← hx]
-    exact hV x (show x.val.support ∈ K.link {v} by rw [hx]; exact hσ)
+    exact hV x (Set.mem_ofPred.mpr (hx ▸ hσ))
   exact K.isCompact_closedStarRealization (finite_faces_closedStar_iff.mpr hfin_link)
 
 private def linkBallToOrthogonalBall (n : ℕ) :
@@ -82,9 +82,21 @@ private def linkBallToOrthogonalBall (n : ℕ) :
   (OrthonormalBasis.fromOrthogonalSpanSingleton (𝕜 := ℝ) n hp).repr.symm.toHomeomorph.subtype
     fun x => by simp
 
+private theorem norm_linkBallToOrthogonalBall (n : ℕ)
+    (u : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
+    ‖(linkBallToOrthogonalBall n u :
+        (ℝ ∙ (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1))))ᗮ)‖ =
+      ‖(u : EuclideanSpace ℝ (Fin n))‖ := by
+  simp [linkBallToOrthogonalBall]
+
 private def linkSetCongr (K : AbstractSimplicialComplex ι) (v : ι) :
     geometricLink K v ≃ₜ {x : Realization K | x.val.support ∈ K.link {v}} :=
   Homeomorph.setCongr (Set.ext (mem_geometricLink_iff K v))
+
+private theorem linkSetCongr_apply (K : AbstractSimplicialComplex ι) (v : ι)
+    (y : geometricLink K v) :
+    linkSetCongr K v y = ⟨y.val, (mem_geometricLink_iff K v _).mp y.property⟩ :=
+  Subtype.ext rfl
 
 private def linkToHemisphere
     (a : {x : Realization K | x.val.support ∈ K.link {v}} ≃ₜ
@@ -110,10 +122,8 @@ private theorem coe_linkToHemisphere_apply
         (a ⟨y.val, (mem_geometricLink_iff K v _).mp y.property⟩) :
         (ℝ ∙ (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1))))ᗮ)‖ ^ 2) •
         (unitAxisZero n : EuclideanSpace ℝ (Fin (n + 1))) := by
-  rw [linkToHemisphere, Homeomorph.trans_apply, Homeomorph.trans_apply, Homeomorph.trans_apply]
-  have hr : linkSetCongr K v y = ⟨y.val, (mem_geometricLink_iff K v _).mp y.property⟩ := by
-    simp [linkSetCongr, Homeomorph.setCongr]
-  rw [hr]
+  rw [linkToHemisphere, Homeomorph.trans_apply, Homeomorph.trans_apply, Homeomorph.trans_apply,
+    linkSetCongr_apply]
   exact TauCeti.coe_hemisphereHomeomorph_symm_apply (unitAxisZero n) _
 
 private def halfBallToEuclideanHalfSpace (n : ℕ) :
@@ -192,11 +202,8 @@ theorem coe_openStarHomeomorphHalfBallOfLink_apply_zero
       (linkBallToOrthogonalBall n (a ry)).val.property
   have hpp : ⟪(unitAxisZero n : E), (unitAxisZero n : E)⟫ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere (unitAxisZero n), one_pow]
-  have hnorm : ‖(linkBallToOrthogonalBall n (a ry) : (ℝ ∙ (unitAxisZero n : E))ᗮ)‖ =
-      ‖(a ry : EuclideanSpace ℝ (Fin n))‖ := by
-    simp [linkBallToOrthogonalBall]
   rw [coe_linkToHemisphere_apply, inner_add_left, real_inner_smul_left, horth, hpp, zero_add,
-    mul_one, hnorm]
+    mul_one, norm_linkBallToOrthogonalBall]
 
 /-- Away from the vertex `v`, `openStarHomeomorphHalfBallOfLink` hits the boundary hyperplane
 `z 0 = 0` iff the link projection maps to the boundary sphere `‖a (starLinkProjection x)‖ = 1`. -/

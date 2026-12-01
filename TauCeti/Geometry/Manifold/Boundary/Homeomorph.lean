@@ -6,29 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Invariance
-public import TauCeti.Geometry.Manifold.InvarianceOfDomain
 
 /-!
-# Invariance of interior and boundary under homeomorphisms
+# Invariance of boundary under homeomorphisms
 
 By topological invariance of interior and boundary points under partial homeomorphisms
 (`OpenPartialHomeomorph.isInteriorPoint_iff` and `OpenPartialHomeomorph.isBoundaryPoint_iff`)
 together with invariance of dimension (`Homeomorph.finrank_eq_of_chartedSpace`), any global
 homeomorphism `e : M ≃ₜ N` between charted spaces modelled with corners on finite-dimensional
-normed spaces preserves the manifold interior and boundary, and restricts to homeomorphisms between
-their interiors and between their boundaries.
+normed spaces preserves the manifold interior and boundary, and restricts to a homeomorphism
+between their boundaries (complementing `Homeomorph.isInteriorPoint_iff` and
+`Homeomorph.restrictInterior` in `TauCeti.Geometry.Manifold.Boundary.Invariance`).
 
 ## Main declarations
 
-* `Homeomorph.isInteriorPoint_iff'` and `Homeomorph.isBoundaryPoint_iff`: pointwise
-  preservation of interior and boundary points across potentially distinct models `I` and `I'`.
+* `Homeomorph.isBoundaryPoint_iff`: pointwise preservation of boundary points across potentially
+  distinct models `I` and `I'`.
 * `Homeomorph.preimage_manifoldInterior`, `Homeomorph.image_manifoldInterior`,
   `Homeomorph.preimage_boundary`, and `Homeomorph.image_boundary`: set-level invariance of the
   interior and boundary.
 * `Homeomorph.boundarylessManifold` and `Homeomorph.boundarylessManifold_iff`: being a
   boundaryless manifold is invariant under homeomorphism.
-* `Homeomorph.manifoldInteriorHomeomorph` and `Homeomorph.boundaryHomeomorph`: the restricted
-  homeomorphisms between the interiors and between the boundaries.
+* `Homeomorph.boundaryHomeomorph`: the restricted homeomorphism between the boundaries.
 -/
 
 public section
@@ -45,33 +44,20 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H E' H' : Type*} [Norm
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
   [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 E']
 
-/-- **Topological invariance of interior points under homeomorphisms.** A homeomorphism between
-charted spaces modelled with corners on finite-dimensional normed spaces (possibly with distinct
-models `I` and `I'`) preserves interior points. Extends `Homeomorph.isInteriorPoint_iff` from
-`TauCeti.Geometry.Manifold.Boundary.Invariance`. -/
-theorem isInteriorPoint_iff' (e : M ≃ₜ N) (x : M) :
-    I.IsInteriorPoint x ↔ I'.IsInteriorPoint (e x) := by
-  by_cases h𝕜 : IsRCLikeNormedField 𝕜
-  · have : Nonempty M := ⟨x⟩
-    exact e.toOpenPartialHomeomorph.isInteriorPoint_iff I I'
-      (e.finrank_eq_of_chartedSpace I I') (mem_univ x)
-  · simp [ModelWithCorners.IsInteriorPoint, I.range_eq_univ_of_not_isRCLikeNormedField h𝕜,
-      I'.range_eq_univ_of_not_isRCLikeNormedField h𝕜]
-
 /-- **Topological invariance of boundary points under homeomorphisms.** A homeomorphism between
 charted spaces modelled with corners on finite-dimensional normed spaces preserves boundary
 points. -/
 theorem isBoundaryPoint_iff (e : M ≃ₜ N) (x : M) :
     I.IsBoundaryPoint x ↔ I'.IsBoundaryPoint (e x) := by
-  rw [I.isBoundaryPoint_iff_not_isInteriorPoint, I'.isBoundaryPoint_iff_not_isInteriorPoint,
-    e.isInteriorPoint_iff' I I' x]
+  rw [I.isBoundaryPoint_iff_not_isInteriorPoint, I'.isBoundaryPoint_iff_not_isInteriorPoint]
+  exact not_congr (e.isInteriorPoint_iff I I' x).symm
 
 /-- The preimage of the manifold interior under a homeomorphism is the manifold interior of the
 domain. -/
 theorem preimage_manifoldInterior (e : M ≃ₜ N) :
     e ⁻¹' I'.interior N = I.interior M := by
   ext x
-  exact (e.isInteriorPoint_iff' I I' x).symm
+  exact e.isInteriorPoint_iff I I' x
 
 /-- The image of the manifold interior under a homeomorphism is the manifold interior of the
 codomain. -/
@@ -117,23 +103,6 @@ theorem boundarylessManifold_iff (e : M ≃ₜ N) :
     BoundarylessManifold I M ↔ BoundarylessManifold I' N :=
   ⟨fun _ => e.boundarylessManifold I I',
     fun _ => e.symm.boundarylessManifold I' I⟩
-
-/-- The restriction of a homeomorphism to the manifold interiors of its domain and codomain. -/
-def manifoldInteriorHomeomorph (e : M ≃ₜ N) :
-    I.interior M ≃ₜ I'.interior N :=
-  e.subtype (e.isInteriorPoint_iff' I I')
-
-/-- The underlying map of `Homeomorph.manifoldInteriorHomeomorph` agrees with `e`. -/
-@[simp]
-theorem coe_manifoldInteriorHomeomorph_apply (e : M ≃ₜ N)
-    (x : I.interior M) : (e.manifoldInteriorHomeomorph I I' x : N) = e x :=
-  (rfl)
-
-/-- The inverse of `Homeomorph.manifoldInteriorHomeomorph` agrees with `e.symm`. -/
-@[simp]
-theorem coe_manifoldInteriorHomeomorph_symm_apply (e : M ≃ₜ N)
-    (y : I'.interior N) : ((e.manifoldInteriorHomeomorph I I').symm y : M) = e.symm y :=
-  (rfl)
 
 /-- The restriction of a homeomorphism to the manifold boundaries of its domain and codomain. -/
 def boundaryHomeomorph (e : M ≃ₜ N) :

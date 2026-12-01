@@ -136,17 +136,10 @@ private theorem isBoundaryPoint_ball_zero {K : AbstractSimplicialComplex ι}
   rw [ModelWithCorners.isBoundaryPoint_iff_mem_frontier_range_of_finiteDimensional hxs,
     TauCeti.modelWithCornersEuclideanHalfSpace_mem_frontier_range_iff]
   have hcoord : (c x).val 0 = 0 ↔ x.val v = 1 := by
-    rw [← TauCeti.EuclideanHalfSpace.eq_zero_iff]
     have hnorm : ‖(c x).val‖ = 1 - x.val v := hrad ⟨x, hx⟩
-    constructor
-    · intro hcz
-      rw [hcz, ← modelWithCornersEuclideanHalfSpace_apply 1,
-        modelWithCornersEuclideanHalfSpace_zero, norm_zero] at hnorm
-      linarith
-    · intro hx1
-      apply Subtype.ext
-      apply norm_eq_zero.mp
-      linarith [hnorm]
+    have h0 : (c x).val 0 = 0 ↔ (c x).val = 0 := by
+      simp [PiLp.ext_iff, Fin.forall_fin_one]
+    rw [h0, ← norm_eq_zero, hnorm, sub_eq_zero, eq_comm]
   rw [hcoord]
   constructor
   · intro hx1
@@ -278,7 +271,6 @@ theorem IsCombinatorialManifold.interior_realizationChartedSpace {n : ℕ}
       {x : Realization K |
         x.val.support ∉ manifoldBoundary K.toPreAbstractSimplicialComplex} := by
   let := h.realizationChartedSpace
-  rw [← ModelWithCorners.compl_boundary, h.boundary_realizationChartedSpace]
-  rfl
+  rw [← ModelWithCorners.compl_boundary, h.boundary_realizationChartedSpace, Set.compl_ofPred]
 
 end PreAbstractSimplicialComplex

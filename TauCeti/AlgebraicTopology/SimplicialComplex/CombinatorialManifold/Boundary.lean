@@ -250,6 +250,32 @@ private theorem sdiff_eq_singleton_and_mem_link_of_subset_card
   · rw [← hw, Finset.sdiff_union_of_subset hστ]
     exact hτK
 
+private theorem link_eq_simplex_singleton_of_existsUnique
+    {K : PreAbstractSimplicialComplex ι} {σ τ : Finset ι} {n : ℕ}
+    (hcard_le : ∀ {ρ}, ρ ∈ K → ρ.card ≤ n + 1) (hσcard : σ.card = n)
+    (hτK : τ ∈ K) (hστ : σ ⊆ τ) (hτcard : τ.card = n + 1)
+    (huniq : ∀ τ', τ' ∈ K ∧ σ ⊆ τ' ∧ τ'.card = n + 1 → τ' = τ) :
+    ∃ w, link K σ = simplex {w} := by
+  obtain ⟨w, hw, hwlink⟩ := sdiff_eq_singleton_and_mem_link_of_subset_card hτK hστ hσcard hτcard
+  refine ⟨w, PreAbstractSimplicialComplex.ext ?_⟩
+  ext ρ
+  rw [faces_simplex_singleton, Set.mem_singleton_iff]
+  refine ⟨fun hρ => ?_, fun hρ => hρ ▸ hwlink⟩
+  obtain ⟨hρne, hdisj, hmem⟩ := mem_link_nonempty.mp hρ
+  have hcardle : (ρ ∪ σ).card ≤ n + 1 := hcard_le hmem
+  have hρcard : ρ.card = 1 := by
+    have := Finset.card_union_of_disjoint hdisj
+    have := hρne.card_pos
+    omega
+  obtain ⟨u, rfl⟩ := Finset.card_eq_one.mp hρcard
+  have huσ : u ∉ σ := Finset.disjoint_singleton_left.mp hdisj
+  have hτ' : insert u σ = τ := huniq (insert u σ)
+    ⟨by rwa [← Finset.singleton_union], Finset.subset_insert u σ,
+      by rw [Finset.card_insert_of_notMem huσ, hσcard]⟩
+  have huτ : u ∈ τ \ σ := Finset.mem_sdiff.mpr ⟨hτ' ▸ Finset.mem_insert_self u σ, huσ⟩
+  rw [hw, Finset.mem_singleton] at huτ
+  rw [huτ]
+
 /-- A codimension-one face (`σ.card = n`) of a combinatorial `n`-manifold belongs to
 `manifoldBoundary K` precisely when it is contained in a unique `n`-simplex (`τ.card = n + 1`) of
 `K`. -/
@@ -258,17 +284,18 @@ theorem IsCombinatorialManifold.codimOne_mem_manifoldBoundary_iff
     σ ∈ manifoldBoundary K ↔
       σ ∈ K ∧ ∃! τ : Finset ι, τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1 := by
   rw [hK.mem_manifoldBoundary_iff, hcard, Nat.sub_self, isCombinatorialBall_zero_iff]
-  refine ⟨fun ⟨hσ, w, hlink⟩ =>
-      ⟨hσ, insert w σ, ?_, fun τ ⟨hτK, hστ, hτcard⟩ => ?_⟩,
+  refine ⟨fun ⟨hσ, w, hlink⟩ => ⟨hσ, insert w σ, ?_, fun τ ⟨hτK, hστ, hτcard⟩ => ?_⟩,
     fun ⟨hσ, τ, ⟨hτK, hστ, hτcard⟩, huniq⟩ => ⟨hσ, ?_⟩⟩
-  · have hwmem : ({w} : Finset ι) ∈ link K σ := by
+  · -- Forward existence: `insert w σ` is a top-dimensional coface of `σ`.
+    have hwmem : ({w} : Finset ι) ∈ link K σ := by
       rw [hlink]
       exact mem_simplex.mpr ⟨Finset.singleton_nonempty w, Finset.Subset.rfl⟩
     obtain ⟨_, hdisj, hmem⟩ := mem_link_nonempty.mp hwmem
     have hw : w ∉ σ := Finset.disjoint_singleton_left.mp hdisj
     refine ⟨?_, Finset.subset_insert w σ, by rw [Finset.card_insert_of_notMem hw, hcard]⟩
     rwa [← Finset.singleton_union]
-  · obtain ⟨u, hu, hulink⟩ := sdiff_eq_singleton_and_mem_link_of_subset_card hτK hστ hcard hτcard
+  · -- Forward uniqueness: any `(n + 1)`-coface `τ` differs from `σ` by a vertex in `link K σ`.
+    obtain ⟨u, hu, hulink⟩ := sdiff_eq_singleton_and_mem_link_of_subset_card hτK hστ hcard hτcard
     rw [hlink, mem_simplex] at hulink
     obtain rfl : u = w :=
       Finset.singleton_injective ((Finset.subset_singleton_iff.mp hulink.2).resolve_left
@@ -277,29 +304,9 @@ theorem IsCombinatorialManifold.codimOne_mem_manifoldBoundary_iff
       τ = (τ \ σ) ∪ σ := (Finset.sdiff_union_of_subset hστ).symm
       _ = {u} ∪ σ := by rw [hu]
       _ = insert u σ := Finset.singleton_union u σ
-  · obtain ⟨w, hw, hwlink⟩ := sdiff_eq_singleton_and_mem_link_of_subset_card hτK hστ hcard hτcard
-    refine ⟨w, PreAbstractSimplicialComplex.ext ?_⟩
-    ext ρ
-    rw [faces_simplex_singleton]
-    refine ⟨fun hρ => ?_, fun hρ => ?_⟩
-    · rw [Set.mem_singleton_iff]
-      obtain ⟨hρne, hdisj, hmem⟩ := mem_link_nonempty.mp hρ
-      have hcardle : (ρ ∪ σ).card ≤ n + 1 := hK.isPure.card_le hmem
-      have hρcard : ρ.card = 1 := by
-        have := Finset.card_union_of_disjoint hdisj
-        have := hρne.card_pos
-        omega
-      obtain ⟨u, rfl⟩ := Finset.card_eq_one.mp hρcard
-      have huσ : u ∉ σ := Finset.disjoint_singleton_left.mp hdisj
-      have hτ' : insert u σ = τ := huniq (insert u σ) ⟨by rwa [← Finset.singleton_union],
-        Finset.subset_insert u σ, by rw [Finset.card_insert_of_notMem huσ, hcard]⟩
-      have huτ : u ∈ τ \ σ := by
-        rw [Finset.mem_sdiff]
-        exact ⟨hτ' ▸ Finset.mem_insert_self u σ, huσ⟩
-      rw [hw, Finset.mem_singleton] at huτ
-      rw [huτ]
-    · rw [Set.mem_singleton_iff] at hρ
-      rwa [hρ]
+  · -- Backward: a unique `(n + 1)`-coface forces `link K σ` to be a singleton vertex simplex.
+    exact link_eq_simplex_singleton_of_existsUnique (fun {_} h => hK.isPure.card_le h)
+      hcard hτK hστ hτcard huniq
 
 /-- A zero-dimensional combinatorial manifold has void boundary. -/
 theorem IsCombinatorialManifold.manifoldBoundary_eq_bot_of_zero
