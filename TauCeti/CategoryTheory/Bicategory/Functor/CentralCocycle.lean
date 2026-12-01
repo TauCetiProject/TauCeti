@@ -110,8 +110,8 @@ private lemma centralUnitIso_hom_whiskerRight_id (z : (CatCenter C)ˣ) :
 /-- Left whiskering a central automorphism by the identity functor leaves it unchanged. -/
 private lemma centralUnitIso_id_whiskerLeft_hom (z : (CatCenter C)ˣ) :
     𝟙 (Cat.of C) ◁ (centralUnitIso C z).hom = (centralUnitIso C z).hom := by
-  simp only [id_whiskerLeft, unitors_equal, unitors_inv_equal, Cat.rightUnitor_hom,
-    Cat.rightUnitor_inv, Category.id_comp, Category.comp_id]
+  simp only [id_whiskerLeft, Cat.leftUnitor_hom, Cat.leftUnitor_inv, Category.id_comp,
+    Category.comp_id]
 
 @[simp]
 lemma centralUnitIso_one : centralUnitIso C 1 = Iso.refl _ :=
@@ -164,8 +164,8 @@ unit comparison `centralUnitIso C u`, evaluated at `g`, is `c (g, 1) * u = 1`. -
 lemma centralUnitIso_left_unitor_iff (c : G × G → (CatCenter C)ˣ) (u : (CatCenter C)ˣ) (g : G) :
     (centralUnitIso C (c (g, 1))).hom ≫ (centralUnitIso C u).hom ▷ 𝟙 (Cat.of C) ≫
         (λ_ (𝟙 (Cat.of C))).hom = 𝟙 _ ↔ c (g, 1) * u = 1 := by
-  simp only [centralUnitIso_hom_whiskerRight_id, unitors_equal, Cat.rightUnitor_hom,
-    Category.comp_id, centralUnitIso_hom_comp_hom, centralUnitIso_hom_eq_id_iff]
+  simp only [centralUnitIso_hom_whiskerRight_id, Cat.leftUnitor_hom, Category.comp_id,
+    centralUnitIso_hom_comp_hom, centralUnitIso_hom_eq_id_iff]
 
 /-- The right unit condition of a pseudofunctor out of `LocallyDiscrete (SingleObj G)` with
 identity `1`-cells, central compositors `centralUnitIso C (c (h, g))` at `g ≫ h = h * g` and
@@ -239,8 +239,7 @@ lemma centralUnitIso_naturality_id_iff (b : G → (CatCenter C)ˣ) (u u' : (CatC
           (ρ_ (𝟙 (Cat.of C))).inv ↔
       b 1 * u' = u := by
   simp only [centralUnitIso_hom_whiskerRight_id, centralUnitIso_id_whiskerLeft_hom,
-    unitors_equal, Cat.rightUnitor_hom, Cat.rightUnitor_inv, Category.comp_id,
-    centralUnitIso_hom_comp_hom]
+    Cat.leftUnitor_hom, Cat.rightUnitor_inv, Category.comp_id, centralUnitIso_hom_comp_hom]
   rw [centralUnitIso_hom_inj]
 
 /-- The composition condition of a strong transformation with identity components and
