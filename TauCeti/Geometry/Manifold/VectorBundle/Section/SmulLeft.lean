@@ -40,6 +40,9 @@ how regularity properties of `f T` are read off from those of `T` chart by chart
   many functions whose sum is one on its support.
 * `TauCeti.BundleTest.smulLeftDualCLM`: the product `f T` of a functional on bundle tests with a
   smooth function, and `TauCeti.BundleTest.smulLeftDualCLM_delta`: `f δ_x ℓ = f(x) δ_x ℓ`.
+* `Bundle.Trivialization.smulLeftCLM_chartTestCLM`,
+  `Bundle.Trivialization.smulLeftCLM_chartTestCLM_congr`: multiplication of chart extensions of
+  test functions.
 * `Bundle.Trivialization.restrictCLM_chartDistributionCLM_smulLeftDualCLM`,
   `Bundle.Trivialization.exists_forall_restrictCLM_chartDistributionCLM_smulLeftDualCLM`: the local
   representative of `f T`.
@@ -222,6 +225,19 @@ theorem smulLeftCLM_chartTestCLM (f : C^∞⟮I, M; ℝ⟯) (φ : 𝓓(⟨c.targ
     by_cases hφ : φ (c x) = 0
     · simp [hφ]
     · rw [hgφ hφ, comp_apply, c.left_inv hx]
+  · simp [chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
+
+/-- Multiplied by a smooth function `f`, the chart extensions of two test functions on the chart
+target agree if the test functions agree on the image of the support of `f`. -/
+theorem smulLeftCLM_chartTestCLM_congr (f : C^∞⟮I, M; ℝ⟯)
+    {φ₁ φ₂ : 𝓓(⟨c.target, c.open_target⟩, F)} (h : ∀ x ∈ support f, φ₁ (c x) = φ₂ (c x)) :
+    smulLeftCLM f (t.chartTestCLM c hc hct φ₁) = smulLeftCLM f (t.chartTestCLM c hc hct φ₂) := by
+  ext x
+  rw [smulLeftCLM_apply, smulLeftCLM_apply]
+  by_cases hx : x ∈ c.source
+  · by_cases hfx : f x = 0
+    · simp [hfx]
+    rw [chartTestCLM_apply_of_mem _ _ _ _ _ hx, chartTestCLM_apply_of_mem _ _ _ _ _ hx, h x hfx]
   · simp [chartTestCLM_apply_of_notMem _ _ _ _ _ hx]
 
 variable [FiniteDimensional ℝ F] {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.LinearAlgebra.PiTensorProduct.DFinsupp
 public import Mathlib.RingTheory.Finiteness.Projective
+import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 
 /-!
 # The tensor product of hom modules is the hom module of the tensor products
@@ -49,6 +50,10 @@ power of the endomorphism algebra.
 * `PiTensorProduct.piTensorHomMap_bijective`: bijectivity for finite projective source modules.
 * `PiTensorProduct.piTensorHomEquiv_tprod_comp_tprod`: the equivalence turns the factorwise
   composition of two pure tensors of linear maps into the composition of their images.
+* `PiTensorProduct.span_range_map_eq_top`: consequently the factorwise maps `⨂ᵢ gᵢ(cᵢ)`, with
+  each family `gᵢ` spanning `Mᵢ →ₗ Nᵢ`, span `⨂ᵢ Mᵢ →ₗ ⨂ᵢ Nᵢ`. For endomorphisms this says that
+  the external tensor product of representations `ρᵢ` of groups `Gᵢ`, a representation of the
+  product group `∏ᵢ Gᵢ`, has image spanning the endomorphisms when each `ρᵢ` does.
 
 ## References
 
@@ -182,6 +187,21 @@ theorem piTensorHomEquiv_tprod_comp_tprod (f : ∀ i, N i →ₗ[R] P i) (g : �
   simp [map_comp]
 
 end Comp
+
+/-- **The factorwise maps span the linear maps between the tensor products.** If for every `i`
+the linear maps `g i c`, `c : γ i`, span `Mᵢ →ₗ Nᵢ`, the index type is finite and every `Mᵢ` is
+finite projective, then the maps `⨂ᵢ g i (c i)`, `c : ∀ i, γ i`, span `⨂ᵢ Mᵢ →ₗ ⨂ᵢ Nᵢ`. -/
+theorem span_range_map_eq_top {γ : ι → Type*} {g : ∀ i, γ i → (M i →ₗ[R] N i)}
+    (hg : ∀ i, Submodule.span R (Set.range (g i)) = ⊤) :
+    Submodule.span R (Set.range fun c : ∀ i, γ i ↦ map fun i ↦ g i (c i)) = ⊤ := by
+  -- The pure tensors of the `g i (c i)` span `⨂ᵢ (Mᵢ →ₗ Nᵢ)`, which the comparison equivalence
+  -- carries onto the maps `⨂ᵢ g i (c i)`.
+  have hrange : (Set.range fun c : ∀ i, γ i ↦ map fun i ↦ g i (c i)) =
+      piTensorHomEquiv R M N '' Set.range fun c : ∀ i, γ i ↦ tprod R fun i ↦ g i (c i) := by
+    rw [← Set.range_comp]
+    simp [Function.comp_def]
+  rw [hrange, ← LinearEquiv.coe_toLinearMap, Submodule.span_image,
+    submodule_span_eq_top (g := fun i ↦ g i) hg, Submodule.map_top, LinearEquiv.range]
 
 end Bijective
 

@@ -17,7 +17,9 @@ Postcomposing a process `u` with a state-space map `f` pulls back the target set
 `MeasureTheory.hittingAfter` along `f` (`MeasureTheory.hittingAfter_comp`), and whenever `f` maps
 `s` into `t`, the postcomposed process hits `t` no later than the original process hits `s`
 (`Set.MapsTo.hittingAfter_comp_le`). Applying an injective map (such as `Subtype.val`) to the
-state space preserves the hitting time of a singleton.
+state space preserves the hitting time of a singleton. In discrete time, a process outside the
+target at time `m` hits it after time `m` exactly when it hits it after time `m + 1`
+(`MeasureTheory.hittingAfter_succ_of_notMem`).
 
 ## Main statements
 
@@ -25,6 +27,8 @@ state space preserves the hitting time of a singleton.
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
   maps.
+* `MeasureTheory.hittingAfter_succ_of_notMem`: starting the search one step later does not
+  change the hitting time of a set the process is not in.
 -/
 
 public section
@@ -49,6 +53,27 @@ theorem _root_.Function.Injective.hittingAfter_singleton {f : α → β} (hf : F
   rw [hittingAfter_comp, ← Set.image_singleton, hf.preimage_image]
 
 end Composition
+
+section DiscreteTime
+
+variable {Ω β : Type*} {u : ℕ → Ω → β} {s : Set β} {m : ℕ} {ω : Ω}
+
+/-- A process outside `s` at time `m` enters `s` after time `m` exactly when it enters it after
+time `m + 1`. -/
+theorem hittingAfter_succ_of_notMem (h : u m ω ∉ s) :
+    hittingAfter u s (m + 1) ω = hittingAfter u s m ω := by
+  refine eq_of_forall_ge_iff fun c => ?_
+  induction c using WithTop.recTopCoe with
+  | top => simp
+  | coe i =>
+    rw [hittingAfter_le_iff, hittingAfter_le_iff]
+    refine ⟨fun ⟨j, hj, hjs⟩ => ⟨j, ⟨by grind, hj.2⟩, hjs⟩,
+      fun ⟨j, hj, hjs⟩ => ⟨j, ⟨?_, hj.2⟩, hjs⟩⟩
+    rcases hj.1.eq_or_lt with rfl | hlt
+    · exact absurd hjs h
+    · exact hlt
+
+end DiscreteTime
 
 end MeasureTheory
 
