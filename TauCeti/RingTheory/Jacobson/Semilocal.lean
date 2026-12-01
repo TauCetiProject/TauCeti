@@ -27,7 +27,7 @@ ring in a semilocal preadditive category, `TauCeti.IsSemilocalCategory`.
 
 ## Main results
 
-* `TauCeti.IsSemilocalRing.of_surjective`: the image of a semilocal ring under a surjective ring
+* `RingHom.isSemilocalRing_of_surjective`: the image of a semilocal ring under a surjective ring
   homomorphism is semilocal.
 * `TauCeti.isSemilocalRing_mulOpposite_iff`: semilocality is left-right symmetric.
 * `TauCeti.isSemilocalRing_iff_finite_maximalSpectrum`: a commutative ring is semilocal iff it has
@@ -58,7 +58,7 @@ attribute [instance] IsSemilocalRing.isSemisimpleRing
 variable {R : Type u} {S : Type v} [Ring R] [Ring S]
 
 /-- **A surjective image of a semilocal ring is semilocal** (Lam, Proposition (20.7)). -/
-theorem IsSemilocalRing.of_surjective [IsSemilocalRing R] (f : R →+* S)
+theorem _root_.RingHom.isSemilocalRing_of_surjective [IsSemilocalRing R] (f : R →+* S)
     (hf : Function.Surjective f) : IsSemilocalRing S := by
   have : RingHomSurjective f := ⟨hf⟩
   -- The radical of `R` maps into the radical of `S`, so `S ⧸ Ring.jacobson S` is a quotient of
@@ -73,7 +73,7 @@ theorem IsSemilocalRing.of_surjective [IsSemilocalRing R] (f : R →+* S)
 
 /-- Semilocality transfers along a ring isomorphism. -/
 theorem _root_.RingEquiv.isSemilocalRing [IsSemilocalRing R] (e : R ≃+* S) : IsSemilocalRing S :=
-  .of_surjective e.toRingHom e.surjective
+  e.toRingHom.isSemilocalRing_of_surjective e.surjective
 
 /-- Semilocality is invariant under ring isomorphism. -/
 theorem _root_.RingEquiv.isSemilocalRing_iff (e : R ≃+* S) :
@@ -82,6 +82,7 @@ theorem _root_.RingEquiv.isSemilocalRing_iff (e : R ≃+* S) :
 
 variable (R) in
 /-- **Semilocality is left-right symmetric**: `Rᵐᵒᵖ` is semilocal iff `R` is. -/
+@[simp]
 theorem isSemilocalRing_mulOpposite_iff : IsSemilocalRing Rᵐᵒᵖ ↔ IsSemilocalRing R := by
   rw [isSemilocalRing_iff, isSemilocalRing_iff,
     Ring.isSemisimpleRing_quotient_jacobson_mulOpposite_iff]
@@ -112,15 +113,10 @@ theorem isSemilocalRing_iff_finite_maximalSpectrum (R : Type u) [CommRing R] :
   refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
   · -- Every maximal ideal of `R` is pulled back from a maximal ideal of `R ⧸ Ring.jacobson R`.
     refine Finite.of_surjective (fun I : MaximalSpectrum (R ⧸ Ring.jacobson R) ↦
-      ⟨I.asIdeal.comap _, Ideal.comap_isMaximal_of_surjective _ hmk⟩) fun I ↦ ?_
-    have hcomap : (I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson R))).comap
-        (Ideal.Quotient.mk (Ring.jacobson R)) = I.asIdeal := by
-      rw [Ideal.comap_map_of_surjective _ hmk, ← RingHom.ker_eq_comap_bot, Ideal.mk_ker,
-        sup_eq_left]
-      exact Ring.jacobson_le_of_isMaximal _
-    obtain h | h := Ideal.map_eq_top_or_isMaximal_of_surjective _ hmk I.isMaximal
-    · exact absurd (by rw [← hcomap, h, Ideal.comap_top]) I.isMaximal.ne_top
-    · exact ⟨⟨_, h⟩, MaximalSpectrum.ext hcomap⟩
+      ⟨I.asIdeal.comap _, Ideal.comap_isMaximal_of_surjective _ hmk⟩) fun ⟨I, hI⟩ ↦ ?_
+    have hJI : Ring.jacobson R ≤ I := Ring.jacobson_le_of_isMaximal I
+    exact ⟨⟨_, .map_of_surjective_of_ker_le hmk (by rwa [Ideal.mk_ker])⟩,
+      MaximalSpectrum.ext (Ideal.comap_map_mk hJI)⟩
   · -- By the Chinese remainder theorem `R ⧸ Ring.jacobson R` is a finite product of fields.
     have := Fintype.ofFinite (MaximalSpectrum R)
     have (I : MaximalSpectrum R) : IsSemisimpleRing (R ⧸ I.asIdeal) :=

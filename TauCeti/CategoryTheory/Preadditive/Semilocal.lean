@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.Radical.QuotientCategory
+public import TauCeti.CategoryTheory.Preadditive.Radical.Quotient.Category
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
 public import TauCeti.RingTheory.Jacobson.Semilocal
@@ -100,6 +100,7 @@ theorem isSemilocalCategory_op_iff : IsSemilocalCategory Cᵒᵖ ↔ IsSemilocal
     (End.opRingEquiv X).symm.isSemilocalRing⟩, fun _ ↦ inferInstance⟩
 
 /-- **The one-object category of a ring is semilocal exactly when the ring is semilocal.** -/
+@[simp]
 theorem isSemilocalCategory_singleObj_iff (A : Type*) [Ring A] :
     IsSemilocalCategory (SingleObj A) ↔ IsSemilocalRing A :=
   ⟨fun _ ↦ (SingleObj.toEndRingEquiv A).symm.isSemilocalRing,
