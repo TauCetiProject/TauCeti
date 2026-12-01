@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.End
-public import Mathlib.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.Center.Induction.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 public import TauCeti.CategoryTheory.Semisimple.Multiplicity
@@ -36,14 +34,18 @@ adjunction `Center.forget C ⊣ Center.induction k C`.
 
 ## Main declarations
 
+* `CategoryTheory.Center.inductionSummandTransport`: the transport isomorphism
+  `Y ⊗ X ⊗ Yᘁ ≅ Z ⊗ X ⊗ Zᘁ` induced by an isomorphism `Y ≅ Z`;
 * `CategoryTheory.Center.inductionEndπ`: the canonical dinatural end projection
   `inductionObj X ⟶ Y ⊗ X ⊗ Yᘁ`, with dinaturality
   `CategoryTheory.Center.inductionEndπ_dinatural`, evaluation
+  `CategoryTheory.Center.inductionEndπ_of_simple` on simple objects and
   `CategoryTheory.Center.inductionEndπ_repr` on simple representatives, dual-basis expansion
   `CategoryTheory.Center.ι_comp_inductionEndπ` on summand inclusions, and naturality
   `CategoryTheory.Center.inductionMap_comp_inductionEndπ` in `X`;
 * `CategoryTheory.Center.inductionMapLift`,
   `CategoryTheory.Center.inductionMapLift_comp_map_π`,
+  `CategoryTheory.Center.inductionEndπ_comp_decompProj_whiskerRight`,
   `CategoryTheory.Center.inductionMapLift_comp_map_endπ`,
   `CategoryTheory.Center.inductionObj_map_hom_ext`, and
   `CategoryTheory.Center.inductionObj_map_hom_ext_endπ`: simple-summand assembly into
@@ -51,13 +53,7 @@ adjunction `Center.forget C ⊣ Center.induction k C`.
   `F : C ⥤ D`, and uniqueness principles;
 * `CategoryTheory.Center.biproduct_lift_comp_inductionEndπ` and
   `CategoryTheory.Center.inductionObj_hom_ext_endπ`: universal end factorization via
-  `biproduct.lift` and uniqueness principles in `C`;
-* `CategoryTheory.Center.inductionBifunctorFunctor`, `CategoryTheory.Center.inductionBifunctor`,
-  `CategoryTheory.Center.inductionWedge`, `CategoryTheory.Center.isLimitInductionWedge`,
-  `CategoryTheory.Center.hasEnd_inductionBifunctor`, and
-  `CategoryTheory.Center.inductionObjIsoEnd`: the functor `X ↦ ((Y', Y) ↦ Y ⊗ X ⊗ Y'ᘁ)`, the
-  bundled bifunctor `inductionBifunctor X`, its wedge on `inductionObj X`, its `IsLimit`
-  and `HasEnd` witnesses, and its natural comparison isomorphism with Mathlib's `Limits.end_`.
+  `biproduct.lift` and uniqueness principles in `C`.
 
 ## References
 
@@ -432,168 +428,5 @@ theorem biproduct_lift_comp_inductionEndπ {W X : C} (w : ∀ Y : C, W ⟶ Y ⊗
   exact inductionMapLift_comp_map_endπ (F := 𝟭 C) w hw Y
 
 end UniversalEnd
-
-section End
-
-section Bifunctor
-
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-
-/-- The functor `C ⥤ Cᵒᵖ ⥤ C ⥤ C` sending `X` to `inductionBifunctor X`, i.e.
-`(Y', Y) ↦ Y ⊗ X ⊗ Y'ᘁ`. -/
-@[expose] def inductionBifunctorFunctor : C ⥤ Cᵒᵖ ⥤ C ⥤ C :=
-  curriedTensor C ⋙
-    (Functor.whiskeringRight C C (C ⥤ C)).obj (curriedTensor C).flip ⋙
-    (Functor.whiskeringLeft Cᵒᵖ C (C ⥤ C)).obj (rightDualFunctor C ⋙ unmopFunctor Cᵒᵖ).leftOp
-
-/-- The bifunctor `Cᵒᵖ ⥤ C ⥤ C` sending `(Y', Y)` to `Y ⊗ X ⊗ Y'ᘁ`. When `C` is a finite
-semisimple right rigid `k`-linear abelian monoidal category over an algebraically closed field `k`,
-with finitely many simple isomorphism classes and finite-dimensional simple endomorphism spaces,
-its end (`CategoryTheory.Center.isLimitInductionWedge`) and coend
-(`CategoryTheory.Center.isColimitInductionCowedge` in
-`TauCeti.CategoryTheory.Monoidal.Center.Induction.Coend`) are both `inductionObj X`. -/
-@[expose] def inductionBifunctor (X : C) : Cᵒᵖ ⥤ C ⥤ C :=
-  (inductionBifunctorFunctor (C := C)).obj X
-
-/-- Evaluating `inductionBifunctorFunctor` at `X` gives `inductionBifunctor X`. -/
-@[simp]
-theorem inductionBifunctorFunctor_obj (X : C) :
-    (inductionBifunctorFunctor (C := C)).obj X = inductionBifunctor X :=
-  rfl
-
-/-- The bifunctor `inductionBifunctor X` evaluates on `(op Y', Y)` to `Y ⊗ X ⊗ Y'ᘁ`. -/
-@[simp]
-theorem inductionBifunctor_obj_obj (X : C) (Y' : Cᵒᵖ) (Y : C) :
-    ((inductionBifunctor X).obj Y').obj Y = Y ⊗ X ⊗ Y'.unopᘁ :=
-  rfl
-
-/-- On covariant morphisms `f : Y₁ ⟶ Y₂`, `inductionBifunctor X` acts by `f ▷ (X ⊗ Y'ᘁ)`. -/
-@[simp]
-theorem inductionBifunctor_obj_map (X : C) (Y' : Cᵒᵖ) {Y₁ Y₂ : C} (f : Y₁ ⟶ Y₂) :
-    ((inductionBifunctor X).obj Y').map f = f ▷ (X ⊗ Y'.unopᘁ) :=
-  rfl
-
-/-- On contravariant morphisms `g : Y₁' ⟶ Y₂'`, `inductionBifunctor X` acts by
-`Y ◁ X ◁ g.unopᘁ`. -/
-@[simp]
-theorem inductionBifunctor_map_app (X : C) {Y₁' Y₂' : Cᵒᵖ} (g : Y₁' ⟶ Y₂') (Y : C) :
-    ((inductionBifunctor X).map g).app Y = Y ◁ X ◁ g.unopᘁ :=
-  rfl
-
-/-- The component of `inductionBifunctorFunctor.map f` at `(op Y', Y)` is `Y ◁ f ▷ Y'ᘁ`. -/
-@[simp]
-theorem inductionBifunctorFunctor_map_app_app {X X' : C} (f : X ⟶ X') (Y' : Cᵒᵖ) (Y : C) :
-    (((inductionBifunctorFunctor (C := C)).map f).app Y').app Y = Y ◁ f ▷ Y'.unopᘁ :=
-  (rfl)
-
-end Bifunctor
-
-section Wedge
-
-variable (k : Type w) [Field k] [IsAlgClosed k]
-variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
-  [Linear k C] [MonoidalLinear k C] [RightRigidCategory C] [IsFiniteSemisimpleCategory C]
-  [Fintype (SimpleClasses C)] [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
-
-include k
-
-/-- The wedge for `inductionBifunctor X` with point `inductionObj X` and projections
-`inductionEndπ X`. -/
-@[expose] def inductionWedge (X : C) : Limits.Wedge (inductionBifunctor X) :=
-  Limits.Wedge.mk (inductionObj X) (inductionEndπ X) fun _ _ g ↦
-    inductionEndπ_dinatural k X g
-
-/-- The cone point of `inductionWedge k X` is `inductionObj X`. -/
-@[simp]
-theorem inductionWedge_pt (X : C) : (inductionWedge k X).pt = inductionObj X :=
-  (rfl)
-
-/-- The `Y`-projection of `inductionWedge k X` is `inductionEndπ X Y`. -/
-@[simp]
-theorem inductionWedge_ι (X Y : C) : (inductionWedge k X).ι Y = inductionEndπ X Y :=
-  (rfl)
-
-/-- `inductionWedge k X` is a limit wedge, realizing `inductionObj X` as the categorical end
-`∫_{Y ∈ C} Y ⊗ X ⊗ Yᘁ`. -/
-def isLimitInductionWedge (X : C) : Limits.IsLimit (inductionWedge k X) :=
-  Limits.Multifork.IsLimit.mk (inductionWedge k X)
-    (fun s ↦ biproduct.lift (f := inductionSummand X) fun S : SimpleClasses C ↦ s.ι S.repr)
-    (fun s Y ↦ biproduct_lift_comp_inductionEndπ (fun Y' : C ↦ s.ι Y')
-      (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ Limits.Wedge.condition s g) Y)
-    (fun s _m hm ↦ inductionObj_hom_ext_endπ fun Y ↦
-      (hm Y).trans (biproduct_lift_comp_inductionEndπ (fun Y' : C ↦ s.ι Y')
-        (fun {Y₁ Y₂ : C} (g : Y₁ ⟶ Y₂) ↦ Limits.Wedge.condition s g) Y).symm)
-
-/-- The lift of a wedge `s` through `isLimitInductionWedge k X` is `biproduct.lift` on the simple
-representative legs of `s`. -/
-@[simp]
-theorem isLimitInductionWedge_lift (X : C) (s : Limits.Wedge (inductionBifunctor X)) :
-    (isLimitInductionWedge k X).lift s =
-      biproduct.lift (f := inductionSummand X) fun S : SimpleClasses C ↦ s.ι S.repr :=
-  (rfl)
-
-omit [Fintype (SimpleClasses C)] in
-/-- `inductionBifunctor X` admits a categorical end. -/
-theorem hasEnd_inductionBifunctor [Finite (SimpleClasses C)] (X : C) :
-    Limits.HasEnd (inductionBifunctor X) := by
-  let := Fintype.ofFinite (SimpleClasses C)
-  exact Limits.HasLimit.mk ⟨inductionWedge k X, isLimitInductionWedge k X⟩
-
-/-- Canonical comparison isomorphism between `inductionObj X` and Mathlib's chosen end
-`Limits.end_ (inductionBifunctor X)`. -/
-def inductionObjIsoEnd (X : C) [Limits.HasEnd (inductionBifunctor X)] :
-    inductionObj X ≅ Limits.end_ (inductionBifunctor X) :=
-  (isLimitInductionWedge k X).conePointUniqueUpToIso (Limits.limit.isLimit _)
-
-/-- Composing the forward comparison isomorphism with Mathlib's chosen end projection
-`Limits.end_.π (inductionBifunctor X) Y` recovers `inductionEndπ X Y`. -/
-@[reassoc (attr := simp)]
-theorem inductionObjIsoEnd_hom_comp_end_π (X Y : C)
-    [Limits.HasEnd (inductionBifunctor X)] :
-    (inductionObjIsoEnd k X).hom ≫ Limits.end_.π (inductionBifunctor X) Y =
-      inductionEndπ X Y :=
-  (isLimitInductionWedge k X).conePointUniqueUpToIso_hom_comp
-    (Limits.limit.isLimit _) (Limits.WalkingMulticospan.left Y)
-
-/-- Composing the inverse comparison isomorphism with `inductionEndπ X Y` recovers Mathlib's
-chosen end projection `Limits.end_.π (inductionBifunctor X) Y`. -/
-@[reassoc (attr := simp)]
-theorem inductionObjIsoEnd_inv_comp_inductionEndπ (X Y : C)
-    [Limits.HasEnd (inductionBifunctor X)] :
-    (inductionObjIsoEnd k X).inv ≫ inductionEndπ X Y =
-      Limits.end_.π (inductionBifunctor X) Y :=
-  (isLimitInductionWedge k X).conePointUniqueUpToIso_inv_comp
-    (Limits.limit.isLimit _) (Limits.WalkingMulticospan.left Y)
-
-/-- `inductionObjIsoEnd` is natural in `X`: `inductionMap f` corresponds to
-`Limits.end_.map ((inductionBifunctorFunctor (C := C)).map f)`. -/
-@[reassoc (attr := simp)]
-theorem inductionMap_comp_inductionObjIsoEnd_hom {X X' : C} (f : X ⟶ X')
-    [Limits.HasEnd (inductionBifunctor X)] [Limits.HasEnd (inductionBifunctor X')] :
-    inductionMap f ≫ (inductionObjIsoEnd k X').hom =
-      (inductionObjIsoEnd k X).hom ≫
-        Limits.end_.map (F := inductionBifunctor X) (F' := inductionBifunctor X')
-          ((inductionBifunctorFunctor (C := C)).map f) := by
-  refine Limits.end_.hom_ext fun Y ↦ ?_
-  rw [Category.assoc, inductionObjIsoEnd_hom_comp_end_π, Category.assoc,
-    Limits.end_.map_π (F := inductionBifunctor X) (F' := inductionBifunctor X')
-      ((inductionBifunctorFunctor (C := C)).map f) Y,
-    inductionObjIsoEnd_hom_comp_end_π_assoc, inductionBifunctorFunctor_map_app_app]
-  exact inductionMap_comp_inductionEndπ f Y
-
-/-- Inverse comparison form of naturality for `inductionObjIsoEnd`:
-`Limits.end_.map ((inductionBifunctorFunctor (C := C)).map f)` corresponds to `inductionMap f`. -/
-@[reassoc (attr := simp)]
-theorem end_map_comp_inductionObjIsoEnd_inv {X X' : C} (f : X ⟶ X')
-    [Limits.HasEnd (inductionBifunctor X)] [Limits.HasEnd (inductionBifunctor X')] :
-    Limits.end_.map (F := inductionBifunctor X) (F' := inductionBifunctor X')
-        ((inductionBifunctorFunctor (C := C)).map f) ≫ (inductionObjIsoEnd k X').inv =
-      (inductionObjIsoEnd k X).inv ≫ inductionMap f := by
-  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp,
-    inductionMap_comp_inductionObjIsoEnd_hom]
-
-end Wedge
-
-end End
 
 end CategoryTheory.Center

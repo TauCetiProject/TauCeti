@@ -63,16 +63,13 @@ reciprocity yields `dim(Center C) = (dim C)²`.
 * `CategoryTheory.Center.isFiniteSemisimpleCategory_of_charZero` and
   `CategoryTheory.Center.finite_simpleClasses_of_charZero`: the same conclusions for a pivotal
   fusion category over a field of characteristic zero;
-* `CategoryTheory.Center.isFiniteSemisimpleCategory_of_globalDim_ne_zero` and
-  `CategoryTheory.Center.finite_simpleClasses_of_globalDim_ne_zero`: Maschke semisimplicity and
-  finiteness of simple classes for a pivotal fusion category when `globalDim C ≠ 0`;
+* `CategoryTheory.Center.isFiniteSemisimpleCategory_of_globalDim_ne_zero`: Maschke semisimplicity
+  for a pivotal fusion category when `globalDim C ≠ 0`;
 * `CategoryTheory.Center.leftDim_induction_obj_f`, `CategoryTheory.Center.rightDim_induction_obj_f`,
-  `CategoryTheory.Center.leftDim_inductionObj`, `CategoryTheory.Center.rightDim_inductionObj`,
-  `CategoryTheory.Center.endAlgEquivOfSimple_globalDim`,
-  `CategoryTheory.Center.globalDim_eq_smul_id`, `CategoryTheory.Center.globalDim_f` (along with
-  `_of_globalDim_ne_zero` and `_of_charZero` variants): left and right dimensions of
-  `(induction k C).obj X` (`globalDim C ≫ leftDim X` and `globalDim C ≫ rightDim X`) and, when
-  `Center C` is finite semisimple with finitely many simple classes, `dim(Center C) = (dim C)²`.
+  `CategoryTheory.Center.endAlgEquivOfSimple_globalDim`, `CategoryTheory.Center.globalDim_f`:
+  left and right dimensions of `(induction k C).obj X` (`globalDim C ≫ leftDim X` and
+  `globalDim C ≫ rightDim X`) and, when `Center C` is finite semisimple with finitely many simple
+  classes, `dim(Center C) = (dim C)²`.
 
 ## References
 
@@ -108,41 +105,6 @@ theorem finite_simpleClasses (k : Type w) [Field k] [IsAlgClosed k]
   classical
   let _ := Fintype.ofFinite (SimpleClasses C)
   exact (forget C).finite_simpleClasses_of_faithful_leftAdjoint (forgetInductionAdjunction k C)
-
-section InductionObjDim
-
-variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
-  [RigidCategory C] [PivotalCategory C] [Fintype (SimpleClasses C)]
-
-private theorem dim_inductionObj (X : C) (d : C → (𝟙_ C ⟶ 𝟙_ C))
-    (hd_biprod : d (⨁ inductionSummand X) = ∑ T, d (inductionSummand X T))
-    (hd_tensor : ∀ A B : C, d (A ⊗ B) = d A ≫ d B)
-    (hd_dual : ∀ T : SimpleClasses C, d T.repr ≫ d T.reprᘁ = leftDim T.repr ≫ rightDim T.repr) :
-    d (inductionObj X) = d X ≫ globalDim C := by
-  rw [inductionObj, hd_biprod, globalDim_eq_sum_leftDim_comp_rightDim, Preadditive.comp_sum]
-  refine Finset.sum_congr rfl fun T _ ↦ ?_
-  calc d (inductionSummand X T)
-      = d T.repr ≫ (d X ≫ d T.reprᘁ) := by rw [inductionSummand, hd_tensor, hd_tensor]
-    _ = (d T.repr ≫ d T.reprᘁ) ≫ d X := by rw [scalar_comm (d X) (d T.reprᘁ), Category.assoc]
-    _ = d X ≫ (leftDim T.repr ≫ rightDim T.repr) := by rw [hd_dual, scalar_comm]
-
-variable {R : Type w} [CommSemiring R] [MonoidalPreadditive C] [Linear R C] [MonoidalLinear R C]
-
-/-- The left pivotal dimension of `inductionObj X` is `leftDim X` composed with `globalDim C`,
-whenever scalars from `R` surject onto `End (𝟙_ C)`. -/
-theorem leftDim_inductionObj (h : Function.Surjective (algebraMap R (End (𝟙_ C)))) (X : C) :
-    leftDim (inductionObj X) = leftDim X ≫ globalDim C :=
-  dim_inductionObj X leftDim leftDim_biproduct
-    (leftDim_tensor_eq_comp_of_surjective h) fun T ↦ by rw [leftDim_rightDual]
-
-/-- The right pivotal dimension of `inductionObj X` is `rightDim X` composed with `globalDim C`,
-whenever scalars from `R` surject onto `End (𝟙_ C)`. -/
-theorem rightDim_inductionObj (h : Function.Surjective (algebraMap R (End (𝟙_ C)))) (X : C) :
-    rightDim (inductionObj X) = rightDim X ≫ globalDim C :=
-  dim_inductionObj X rightDim rightDim_biproduct
-    (rightDim_tensor_eq_comp_of_surjective h) fun T ↦ by rw [rightDim_rightDual, scalar_comm]
-
-end InductionObjDim
 
 variable (k : Type w) [Field k] [IsAlgClosed k]
 variable {C : Type u} [Category.{v} C] [Abelian C] [Linear k C] [MonoidalCategory C]
@@ -289,27 +251,35 @@ theorem isFiniteSemisimpleCategory_of_globalDim_ne_zero (hdim : globalDim C ≠ 
   isFiniteSemisimpleCategory_of_normGlobalDim_ne_zero k (fun S ↦ pivotalIsoApp S.repr)
     (normGlobalDim_pivotalIsoApp_ne_zero k hdim)
 
-include k in
-/-- **Finiteness of simple classes in the Drinfeld centre (nondegenerate global dimension)**: if
-`globalDim C ≠ 0`, then `Center C` has finitely many simple isomorphism classes. -/
-theorem finite_simpleClasses_of_globalDim_ne_zero (hdim : globalDim C ≠ 0) :
-    Finite (SimpleClasses (Center C)) :=
-  finite_simpleClasses_of_normGlobalDim_ne_zero k (fun S ↦ pivotalIsoApp S.repr)
-    (normGlobalDim_pivotalIsoApp_ne_zero k hdim)
+omit [Simple (𝟙_ C)] in
+private theorem dim_induction_obj_f (X : C) (d : C → (𝟙_ C ⟶ 𝟙_ C))
+    (hd_biprod : d (⨁ inductionSummand X) = ∑ T, d (inductionSummand X T))
+    (hd_tensor : ∀ A B : C, d (A ⊗ B) = d A ≫ d B)
+    (hd_dual : ∀ T : SimpleClasses C, d T.repr ≫ d T.reprᘁ = leftDim T.repr ≫ rightDim T.repr) :
+    d ((induction k C).obj X).1 = globalDim C ≫ d X := by
+  rw [induction_obj, inductionCenterObj_fst, hd_biprod,
+    globalDim_eq_sum_leftDim_comp_rightDim, Preadditive.sum_comp]
+  refine Finset.sum_congr rfl fun T _ ↦ ?_
+  calc d (inductionSummand X T)
+      = d T.repr ≫ (d X ≫ d T.reprᘁ) := by rw [inductionSummand, hd_tensor, hd_tensor]
+    _ = (d T.repr ≫ d T.reprᘁ) ≫ d X := by rw [scalar_comm (d X) (d T.reprᘁ), Category.assoc]
+    _ = (leftDim T.repr ≫ rightDim T.repr) ≫ d X := by rw [hd_dual]
 
 /-- In a pivotal fusion category `C` over an algebraically closed field `k`, the left dimension of
 `(induction k C).obj X`, read in `C`, is `globalDim C ≫ leftDim X`. -/
 theorem leftDim_induction_obj_f (X : C) :
-    (leftDim ((induction k C).obj X)).f = globalDim C ≫ leftDim X := by
-  rw [leftDim_f, induction_obj, inductionCenterObj_fst,
-    leftDim_inductionObj (bijective_algebraMap_end_of_simple k (𝟙_ C)).surjective X, scalar_comm]
+    (leftDim ((induction k C).obj X)).f = globalDim C ≫ leftDim X :=
+  (leftDim_f ((induction k C).obj X)).trans <|
+    dim_induction_obj_f k X leftDim leftDim_biproduct
+      (leftDim_tensor_eq_comp_of_simple k) fun T ↦ by rw [leftDim_rightDual]
 
 /-- In a pivotal fusion category `C` over an algebraically closed field `k`, the right dimension of
 `(induction k C).obj X`, read in `C`, is `globalDim C ≫ rightDim X`. -/
 theorem rightDim_induction_obj_f (X : C) :
-    (rightDim ((induction k C).obj X)).f = globalDim C ≫ rightDim X := by
-  rw [rightDim_f, induction_obj, inductionCenterObj_fst,
-    rightDim_inductionObj (bijective_algebraMap_end_of_simple k (𝟙_ C)).surjective X, scalar_comm]
+    (rightDim ((induction k C).obj X)).f = globalDim C ≫ rightDim X :=
+  (rightDim_f ((induction k C).obj X)).trans <|
+    dim_induction_obj_f k X rightDim rightDim_biproduct
+      (rightDim_tensor_eq_comp_of_simple k) fun T ↦ by rw [rightDim_rightDual, scalar_comm]
 
 omit [IsFiniteSemisimpleCategory C] [Fintype (SimpleClasses C)] in
 private theorem leftDimChar_center_of
@@ -379,16 +349,6 @@ theorem endAlgEquivOfSimple_globalDim [IsFiniteSemisimpleCategory (Center C)]
             rw [sum_simpleMultiplicities_mul_leftDimChar_eq k S, mul_assoc],
           ← Finset.mul_sum, ← hd, sq]
 
-/-- **Global dimension of the Drinfeld centre (scalar multiplication form)**: whenever `Center C`
-is finite semisimple with finitely many simple classes, `globalDim (Center C)` acts on
-`𝟙_ (Center C)` as scalar multiplication by `(dim C)²`. -/
-theorem globalDim_eq_smul_id [IsFiniteSemisimpleCategory (Center C)]
-    [Fintype (SimpleClasses (Center C))] :
-    globalDim (Center C) =
-      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 • 𝟙 (𝟙_ (Center C)) :=
-  (endAlgEquivOfSimple_apply_eq_iff (End.of (globalDim (Center C))) _).mp
-    (endAlgEquivOfSimple_globalDim k C)
-
 include k in
 /-- For a pivotal fusion category `C` over an algebraically closed field `k` such that `Center C`
 is finite semisimple with finitely many simple classes, on underlying endomorphisms of the unit
@@ -400,59 +360,10 @@ theorem globalDim_f [IsFiniteSemisimpleCategory (Center C)]
   have hd : globalDim C = d • 𝟙 (𝟙_ C) :=
     (endAlgEquivOfSimple_smul_id (k := k) (End.of (globalDim C))).symm
   have hZ : (globalDim (Center C)).f = d ^ 2 • 𝟙 (𝟙_ C) := by
-    have h1 := congrArg Hom.f (globalDim_eq_smul_id k C)
-    rwa [smul_f, id_f] at h1
+    have h1 := congrArg Hom.f
+      (endAlgEquivOfSimple_smul_id (k := k) (End.of (globalDim (Center C)))).symm
+    rwa [endAlgEquivOfSimple_globalDim k C, smul_f, id_f] at h1
   rw [hZ, hd, Linear.smul_comp, Linear.comp_smul, Category.id_comp, smul_smul, sq]
-
-/-- **Global dimension of the Drinfeld centre (scalar form, nondegenerate global dimension)**:
-whenever `globalDim C ≠ 0`, `dim(Center C) = dim(C)²`. -/
-theorem endAlgEquivOfSimple_globalDim_of_globalDim_ne_zero
-    [Fintype (SimpleClasses (Center C))] (hdim : globalDim C ≠ 0) :
-    endAlgEquivOfSimple k (𝟙_ (Center C)) (End.of (globalDim (Center C))) =
-      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 := by
-  have := isFiniteSemisimpleCategory_of_globalDim_ne_zero k hdim
-  exact endAlgEquivOfSimple_globalDim k C
-
-/-- **Global dimension of the Drinfeld centre (scalar multiplication form, nondegenerate global
-dimension)**: whenever `globalDim C ≠ 0`, `globalDim (Center C) = (dim C)² • 𝟙 (𝟙_ (Center C))`. -/
-theorem globalDim_eq_smul_id_of_globalDim_ne_zero
-    [Fintype (SimpleClasses (Center C))] (hdim : globalDim C ≠ 0) :
-    globalDim (Center C) =
-      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 • 𝟙 (𝟙_ (Center C)) := by
-  have := isFiniteSemisimpleCategory_of_globalDim_ne_zero k hdim
-  exact globalDim_eq_smul_id k C
-
-include k in
-/-- **Global dimension of the Drinfeld centre (morphism form, nondegenerate global dimension)**:
-whenever `globalDim C ≠ 0`, `(globalDim (Center C)).f = globalDim C ≫ globalDim C`. -/
-theorem globalDim_f_of_globalDim_ne_zero
-    [Fintype (SimpleClasses (Center C))] (hdim : globalDim C ≠ 0) :
-    (globalDim (Center C)).f = globalDim C ≫ globalDim C := by
-  have := isFiniteSemisimpleCategory_of_globalDim_ne_zero k hdim
-  exact globalDim_f k C
-
-/-- **Global dimension of the Drinfeld centre in characteristic zero (scalar form)**:
-`dim(Center C) = dim(C)²`. -/
-theorem endAlgEquivOfSimple_globalDim_of_charZero
-    [Fintype (SimpleClasses (Center C))] [CharZero k] :
-    endAlgEquivOfSimple k (𝟙_ (Center C)) (End.of (globalDim (Center C))) =
-      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 :=
-  endAlgEquivOfSimple_globalDim_of_globalDim_ne_zero k C (globalDim_ne_zero k C)
-
-/-- **Global dimension of the Drinfeld centre in characteristic zero (scalar multiplication
-form)**: `globalDim (Center C) = (dim C)² • 𝟙 (𝟙_ (Center C))`. -/
-theorem globalDim_eq_smul_id_of_charZero
-    [Fintype (SimpleClasses (Center C))] [CharZero k] :
-    globalDim (Center C) =
-      endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) ^ 2 • 𝟙 (𝟙_ (Center C)) :=
-  globalDim_eq_smul_id_of_globalDim_ne_zero k C (globalDim_ne_zero k C)
-
-/-- **Global dimension of the Drinfeld centre in characteristic zero (morphism form)**:
-`(globalDim (Center C)).f = globalDim C ≫ globalDim C`. -/
-theorem globalDim_f_of_charZero
-    [Fintype (SimpleClasses (Center C))] [CharZero k] :
-    (globalDim (Center C)).f = globalDim C ≫ globalDim C :=
-  globalDim_f_of_globalDim_ne_zero k C (globalDim_ne_zero k C)
 
 end Pivotal
 
