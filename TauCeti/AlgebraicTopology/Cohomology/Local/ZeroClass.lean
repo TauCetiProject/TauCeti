@@ -48,8 +48,10 @@ line `E ≃ O(Σ mₐ Cₐ)` of a limit of Seiberg–Witten solutions in Taubes'
 
 The multiplicity law is the action of the power map `z ↦ z ^ m` on `H²(ℂ, ℂ ∖ {0}; ℤ)`, which is
 multiplication by its local index `m` at the origin
-(`Orientation.singularCohomologyMap_localCohomologyClass_eq_localIndex_smul`,
-`TauCeti.HomologicalOrientation.localIndex_pow`). Gauge invariance factors `u * g` through the pair
+(`TauCeti.singularCohomologyMap_pow_localCohomologyClass`, from
+`Orientation.singularCohomologyMap_localCohomologyClass_eq_localIndex_smul` and
+`TauCeti.HomologicalOrientation.localIndex_pow`). The zero class of the identity of `ℂ` is the
+generator itself (`ContinuousMap.zeroClass_id`). Gauge invariance factors `u * g` through the pair
 `(ℂ* × ℂ, ℂ* × ℂ*)`, the Thom pair of the product bundle `ℂ* × ℂ → ℂ*` (`TauCeti.prodThomPair`),
 on which multiplication `(w, z) ↦ w z` and the projection `(w, z) ↦ z` pull back the generator to
 the same class: classes of that pair in degree two are determined on the fibres
@@ -62,10 +64,13 @@ the same class: classes of that pair in degree two are determined on the fibres
 
 ## Main results
 
+* `ContinuousMap.zeroClass_id`: the zero class of the identity of `ℂ` is the generator.
 * `ContinuousMap.singularCohomologyMap_zeroClass`: naturality.
 * `ContinuousMap.zeroClass_eq_zero_of_forall_ne_zero`: the vacuum law.
 * `ContinuousMap.zeroClass_mul_left`: invariance under nowhere vanishing factors.
 * `ContinuousMap.zeroClass_pow`, `ContinuousMap.zeroClass_mul_pow`: the multiplicity law.
+* `TauCeti.singularCohomologyMap_pow_localCohomologyClass`: the power map `z ↦ z ^ m` acts on
+  `H²(ℂ, ℂ ∖ {0}; ℤ)` by multiplication by `m`.
 
 ## References
 
@@ -108,6 +113,15 @@ theorem zeroClass_def (g : C(B, ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z, g b ≠ 0) 
       (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) :=
   (rfl)
 
+/-- The zero class of the identity of `ℂ`, nonzero off the origin, is the generator of
+`H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation. -/
+@[simp]
+theorem zeroClass_id :
+    (ContinuousMap.id ℂ).zeroClass (Z := {0}) (fun _ hz ↦ by simpa using hz) =
+      Complex.orientation.localCohomologyClass Complex.finrank_real_complex := by
+  rw [zeroClass_def, show TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.id ℂ)) _ = 𝟙 _ from
+    TopPair.ofSubsetMap_id _, TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply]
+
 /-- **Naturality of the zero class.** Pulling the zero class of `g` back along a map of pairs
 `h : (B', B' ∖ Z') ⟶ (B, B ∖ Z)` gives the zero class of `g ∘ h`. -/
 theorem singularCohomologyMap_zeroClass {B' : Type} [TopologicalSpace B'] (h : C(B', B))
@@ -144,24 +158,39 @@ end ContinuousMap
 
 namespace TauCeti
 
-/-- The power map `z ↦ z ^ m` of `ℂ`, for `m ≠ 0`, maps `ℂ ∖ {0}` to itself. -/
-private theorem mapsTo_pow (m : ℕ) :
-    MapsTo (⟨(· ^ m), continuous_pow m⟩ : C(ℂ, ℂ)) ({0}ᶜ : Set ℂ) {0}ᶜ :=
-  fun _ hz ↦ pow_ne_zero m hz
-
-/-- The power map `z ↦ z ^ m`, `m ≠ 0`, of the pair `(ℂ, ℂ ∖ {0})` pulls the generator selected by
-the complex orientation back to `m` times that generator: it acts by its local index `m`. -/
-private theorem singularCohomologyMap_pow_localCohomologyClass {m : ℕ} (hm : m ≠ 0) :
+/-- A map `f : ℂ → ℂ` vanishing at the origin and nowhere else, whose local index at the origin
+is `c` for every homological orientation of `ℂ`, pulls the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)`
+selected by the complex orientation back to `c` times that generator. -/
+private theorem singularCohomologyMap_localCohomologyClass_of_localIndex (f : C(ℂ, ℂ))
+    (hf₀ : f 0 = 0) (hf : f ⁻¹' {0} ⊆ {0}) {c : ℤ}
+    (hc : ∀ o : HomologicalOrientation ℂ ℂ 2, o.localIndex o f 0 = c) :
     TopPair.singularCohomologyMap
-        (TopPair.ofSubsetMap (TopCat.ofHom ⟨(· ^ m), continuous_pow m⟩) (mapsTo_pow m)) 2
+        (TopPair.ofSubsetMap (X := TopCat.of ℂ) (Y := TopCat.of ℂ) (B := {0}ᶜ) (B' := {0}ᶜ)
+          (TopCat.ofHom f) ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 hf))) 2
+        (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) =
+      c • Complex.orientation.localCohomologyClass Complex.finrank_real_complex := by
+  have h := Complex.orientation.singularCohomologyMap_localCohomologyClass_eq_localIndex_smul
+    Complex.finrank_real_complex (.ofSimplyConnectedSpace 0
+      (Complex.orientation.localOrientation Complex.finrank_real_complex))
+    (HomologicalOrientation.ofSimplyConnectedSpace_apply_self _ _) f hf₀ hf
+  rwa [hc] at h
+
+/-- **The power map acts on `H²(ℂ, ℂ ∖ {0}; ℤ)` by `m`.** The power map `z ↦ z ^ m` of the pair
+`(ℂ, ℂ ∖ {0})` pulls the generator selected by the complex orientation back to `m` times that
+generator: for `m ≠ 0` it acts by its local index `m` at the origin. -/
+theorem singularCohomologyMap_pow_localCohomologyClass (m : ℕ) :
+    TopPair.singularCohomologyMap
+        (TopPair.ofSubsetMap (TopCat.ofHom ⟨(· ^ m), continuous_pow m⟩)
+          (fun _ hz ↦ pow_ne_zero m hz)) 2
         (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) =
       (m : ℤ) • Complex.orientation.localCohomologyClass Complex.finrank_real_complex := by
-  let oC : HomologicalOrientation ℂ ℂ 2 := .ofSimplyConnectedSpace 0
-    (Complex.orientation.localOrientation Complex.finrank_real_complex)
-  have h := Complex.orientation.singularCohomologyMap_localCohomologyClass_eq_localIndex_smul
-    Complex.finrank_real_complex oC (HomologicalOrientation.ofSimplyConnectedSpace_apply_self _ _)
-    ⟨(· ^ m), continuous_pow m⟩ (zero_pow hm) fun z hz ↦ (pow_eq_zero_iff hm).1 hz
-  rwa [HomologicalOrientation.localIndex_pow] at h
+  rcases eq_or_ne m 0 with rfl | hm
+  · -- The map `z ↦ z ^ 0` vanishes nowhere.
+    rw [Nat.cast_zero, zero_smul]
+    exact ContinuousMap.zeroClass_eq_zero_of_forall_ne_zero ⟨(· ^ 0), continuous_pow 0⟩
+      (Z := {0}) (fun _ hz ↦ pow_ne_zero 0 hz) fun _ ↦ by simp
+  exact singularCohomologyMap_localCohomologyClass_of_localIndex ⟨(· ^ m), continuous_pow m⟩
+    (zero_pow hm) (fun _ hz ↦ (pow_eq_zero_iff hm).1 hz) fun o ↦ o.localIndex_pow m
 
 /-- Multiplication `(w, z) ↦ w z` on `ℂ* × ℂ`. -/
 private def mulMap : C({z : ℂ // z ≠ 0} × ℂ, ℂ) := ⟨fun p ↦ p.1.val * p.2, by fun_prop⟩
@@ -190,15 +219,12 @@ private theorem singularCohomologyMap_mulMap_localCohomologyClass :
     subst hd
     exact singularCohomology_prodThomPair_ext h
   refine key Complex.finrank_real_complex fun w ↦ ?_
-  let oC : HomologicalOrientation ℂ ℂ 2 := .ofSimplyConnectedSpace 0
-    (Complex.orientation.localOrientation Complex.finrank_real_complex)
   let μ : C(ℂ, ℂ) := ⟨(w.val * ·), continuous_const.mul continuous_id⟩
   have hμ : μ ⁻¹' {0} ⊆ {0} := fun z hz ↦ (mul_eq_zero.1 hz).resolve_left w.property
-  have h := Complex.orientation.singularCohomologyMap_localCohomologyClass_eq_localIndex_smul
-    Complex.finrank_real_complex oC (HomologicalOrientation.ofSimplyConnectedSpace_apply_self _ _)
-    μ (mul_zero _) hμ
-  rw [oC.localIndex_eq_one_of_hasDerivAt ((hasDerivAt_id (0 : ℂ)).const_mul w.val)
-    (by simpa using w.property), one_smul] at h
+  have h := singularCohomologyMap_localCohomologyClass_of_localIndex μ (mul_zero _) hμ fun o ↦
+    o.localIndex_eq_one_of_hasDerivAt ((hasDerivAt_id (0 : ℂ)).const_mul w.val)
+      (by simpa using w.property)
+  rw [one_smul] at h
   -- On the fibre over `w`, multiplication is the map of pairs of `μ`.
   have hfib : prodThomPairFiberMap ℂ w ≫
       TopPair.ofSubsetMap (X := TopCat.of ({z : ℂ // z ≠ 0} × ℂ)) (Y := TopCat.of ℂ)
@@ -221,14 +247,15 @@ variable {B : Type} [TopologicalSpace B]
 /-- **Gauge invariance of the zero class.** Multiplying `g` by a function `u` vanishing nowhere does
 not change its zero class. No hypothesis on `B` is needed: `u` need not have a logarithm. -/
 theorem zeroClass_mul_left (u g : C(B, ℂ)) (hu : ∀ b, u b ≠ 0) {Z : Set B}
-    (hZ : ∀ b ∉ Z, g b ≠ 0) (huZ : ∀ b ∉ Z, (u * g) b ≠ 0) :
-    (u * g).zeroClass huZ = g.zeroClass hZ := by
+    (hZ : ∀ b ∉ Z, g b ≠ 0) :
+    (u * g).zeroClass (fun b hb ↦ mul_ne_zero (hu b) (hZ b hb)) = g.zeroClass hZ := by
   -- Factor both maps of pairs through `b ↦ (u b, g b) : (B, B ∖ Z) ⟶ (ℂ* × ℂ, ℂ* × ℂ*)`.
   let ug : C(B, {z : ℂ // z ≠ 0} × ℂ) := ⟨fun b ↦ (⟨u b, hu b⟩, g b), by fun_prop⟩
   have hug : MapsTo ug Zᶜ {p | p.2 ≠ 0} := fun b hb ↦ hZ b hb
   let ψ : TopPair.ofSubset (Zᶜ : Set (TopCat.of B)) ⟶ prodThomPair {z : ℂ // z ≠ 0} ℂ :=
     TopPair.ofSubsetMap (TopCat.ofHom ug) hug
-  have hmul : TopPair.ofSubsetMap (TopCat.ofHom (u * g)) ((u * g).mapsTo_compl_compl_zero huZ) =
+  have hmul : TopPair.ofSubsetMap (TopCat.ofHom (u * g))
+      ((u * g).mapsTo_compl_compl_zero fun b hb ↦ mul_ne_zero (hu b) (hZ b hb)) =
       ψ ≫ TopPair.ofSubsetMap (X := TopCat.of ({z : ℂ // z ≠ 0} × ℂ)) (Y := TopCat.of ℂ)
         (TopCat.ofHom mulMap) mapsTo_mulMap :=
     (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (by ext; rfl)).symm
@@ -243,17 +270,14 @@ theorem zeroClass_mul_left (u g : C(B, ℂ)) (hu : ∀ b, u b ≠ 0) {Z : Set B}
 
 /-- **The multiplicity law of the zero class.** The zero class of `g ^ m` is `m` times the zero
 class of `g`. -/
-theorem zeroClass_pow (g : C(B, ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z, g b ≠ 0) (m : ℕ)
-    (hZm : ∀ b ∉ Z, (g ^ m) b ≠ 0) :
-    (g ^ m).zeroClass hZm = m • g.zeroClass hZ := by
-  rcases eq_or_ne m 0 with rfl | hm
-  · rw [zero_smul]
-    exact zeroClass_eq_zero_of_forall_ne_zero _ _ fun b ↦ by simp
+theorem zeroClass_pow (g : C(B, ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z, g b ≠ 0) (m : ℕ) :
+    (g ^ m).zeroClass (fun b hb ↦ by simpa using pow_ne_zero m (hZ b hb)) =
+      m • g.zeroClass hZ := by
   -- The map of pairs of `g ^ m` is that of `g` followed by the power map of `ℂ`.
   rw [zeroClass_def, zeroClass_def, ← TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq
     (g := TopCat.ofHom g) (g' := TopCat.ofHom ⟨(· ^ m), continuous_pow m⟩)
-    (g.mapsTo_compl_compl_zero hZ) (mapsTo_pow m) _ (by ext; simp),
-    TopPair.singularCohomologyMap_comp_apply, singularCohomologyMap_pow_localCohomologyClass hm,
+    (g.mapsTo_compl_compl_zero hZ) (fun _ hz ↦ pow_ne_zero m hz) _ (by ext; simp),
+    TopPair.singularCohomologyMap_comp_apply, singularCohomologyMap_pow_localCohomologyClass m,
     map_zsmul, natCast_zsmul]
 
 /-- **The zero class of a section vanishing to order `m`.** If `u` vanishes nowhere, the zero class
@@ -261,9 +285,11 @@ of `u * g ^ m` is `m` times the zero class of `g`: a function which is, up to a 
 power of a defining function of its zero set has `m` times the zero class of that defining
 function. -/
 theorem zeroClass_mul_pow (u g : C(B, ℂ)) (hu : ∀ b, u b ≠ 0) {Z : Set B}
-    (hZ : ∀ b ∉ Z, g b ≠ 0) (m : ℕ) (hZm : ∀ b ∉ Z, (u * g ^ m) b ≠ 0) :
-    (u * g ^ m).zeroClass hZm = m • g.zeroClass hZ := by
-  have hZm' : ∀ b ∉ Z, (g ^ m) b ≠ 0 := fun b hb ↦ by simpa using pow_ne_zero m (hZ b hb)
-  rw [zeroClass_mul_left u (g ^ m) hu hZm' hZm, zeroClass_pow g hZ m hZm']
+    (hZ : ∀ b ∉ Z, g b ≠ 0) (m : ℕ) :
+    (u * g ^ m).zeroClass
+        (fun b hb ↦ by simpa using mul_ne_zero (hu b) (pow_ne_zero m (hZ b hb))) =
+      m • g.zeroClass hZ := by
+  rw [zeroClass_mul_left u (g ^ m) hu fun b hb ↦ by simpa using pow_ne_zero m (hZ b hb),
+    zeroClass_pow g hZ m]
 
 end ContinuousMap

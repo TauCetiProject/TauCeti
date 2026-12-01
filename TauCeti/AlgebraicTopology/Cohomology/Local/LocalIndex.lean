@@ -25,7 +25,8 @@ local homology (`TauCeti.HomologicalOrientation.localIndex_eq_iff_of_preimage_su
 (`Orientation.localCohomology_ext`), and by naturality of the Kronecker pairing the pull-back of
 the generator pairs with that local orientation as the generator pairs with its image under `f`.
 It computes pull-backs of Thom classes along sections read in local coordinates; for instance the
-power map `z ↦ z ^ m` of `ℂ` multiplies the generator by `m`.
+power map `z ↦ z ^ m` of `ℂ` multiplies the generator by `m`
+(`TauCeti.singularCohomologyMap_pow_localCohomologyClass`).
 
 ## References
 

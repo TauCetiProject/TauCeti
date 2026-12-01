@@ -49,6 +49,8 @@ has invertible derivative
 
 * `TauCeti.VectorBundleOrientation.fiberCoord`: the fibre coordinate of a section in a
   trivialization.
+* `TauCeti.VectorBundleOrientation.sectionThomPairOverMap`: a section nonzero off a set `S ⊆ U`,
+  as a map of pairs `(U, U ∖ S) ⟶ (E|_U, E₀|_U)` into the Thom pair of `E` over `U`.
 
 ## Main results
 
@@ -115,51 +117,53 @@ theorem fiberCoord_preimage_subset {z : M} {U : Set M} (hz : z ∈ U)
     fiberCoord hs e hUe ⁻¹' {0} ⊆ {⟨z, hz⟩} := fun x hx ↦
   Subtype.ext (hUz x.val x.property ((fiberCoord_eq_zero_iff hs e hUe x).1 hx))
 
-/-- The section `s` on `U`, as a map of pairs `(U, U ∖ {z}) ⟶ (E|_U, E₀|_U)`. -/
-private def sectionThomPairOverMap {z : M} {U : Set M} (hz : z ∈ U)
-    (hUz : ∀ x ∈ U, s x = 0 → x = z) :
-    TopPair.ofSubset ({⟨z, hz⟩}ᶜ : Set (TopCat.of U)) ⟶ thomPairOver F E U :=
+omit [T2Space M] in
+/-- The section `s` on `U`, nonzero off a set `S ⊆ U`, as a map of pairs
+`(U, U ∖ S) ⟶ (E|_U, E₀|_U)` into the Thom pair of `E` over `U`. -/
+def sectionThomPairOverMap {U : Set M} {S : Set U} (hS : ∀ x ∉ S, s x.val ≠ 0) :
+    TopPair.ofSubset (Sᶜ : Set (TopCat.of U)) ⟶ thomPairOver F E U :=
   TopPair.ofHom
     (TopCat.ofHom ⟨fun x ↦ ⟨TotalSpace.mk' F x.val (s x.val), x.property⟩,
       (hs.comp continuous_subtypeVal).subtype_mk _⟩)
     (TopCat.ofHom ⟨fun x ↦ ⟨TotalSpace.mk' F x.val.val (s x.val.val), x.val.property,
-      mem_zeroSectionCompl.2 fun h0 ↦ x.property (Subtype.ext (hUz x.val.val x.val.property h0))⟩,
+      mem_zeroSectionCompl.2 (hS x.val x.property)⟩,
       ((hs.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)⟩)
     (by ext; rfl)
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)]
   [FiberBundle F E] [T2Space M] [VectorBundle ℝ F E] in
-private theorem sectionThomPairOverMap_comp {z : M} {U : Set M} (hz : z ∈ U)
-    (hUz : ∀ x ∈ U, s x = 0 → x = z) :
-    sectionThomPairOverMap hs hz hUz ≫ thomPairOverMap F E (subset_univ U) ≫
+/-- Followed by the inclusion of the Thom pair over `U` into the Thom pair of `E`, the section
+`s` on `U` is the map of pairs `(U, U ∖ S) ⟶ (E, E₀)` of its restriction to `U`. -/
+theorem sectionThomPairOverMap_comp {U : Set M} {S : Set U} (hS : ∀ x ∉ S, s x.val ≠ 0) :
+    sectionThomPairOverMap hs hS ≫ thomPairOverMap F E (subset_univ U) ≫
         (thomPairOverUnivIso F E).hom =
       thomPairMapOfNeZero ⟨fun x : U ↦ TotalSpace.mk' F x.val (s x.val),
-        hs.comp continuous_subtypeVal⟩ (S := {⟨z, hz⟩})
-        fun x hx h0 ↦ hx (mem_singleton_iff.2 (Subtype.ext (hUz x.val x.property h0))) :=
+        hs.comp continuous_subtypeVal⟩ hS :=
   TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
     -- The carriers of the pairs agree with `U` and the subspaces of the total space only up to
     -- unfolding, so `rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]` leaves the
     -- evaluation lemmas unable to match; split the composite into its evaluations instead.
     change TopPair.Hom.fst (thomPairOverUnivIso F E).hom (TopPair.Hom.fst
       (thomPairOverMap F E (subset_univ U))
-        (TopPair.Hom.fst (sectionThomPairOverMap hs hz hUz) x)) = _
+        (TopPair.Hom.fst (sectionThomPairOverMap hs hS) x)) = _
     erw [thomPairOverMap_fst_apply, thomPairOverUnivIso_hom_fst_apply,
       thomPairMapOfNeZero_fst_apply]
     rfl)
 
 omit [T2Space M] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E] in
-private theorem sectionThomPairOverMap_comp_thomPairOverIso {z : M} {U : Set M} (hz : z ∈ U)
-    (hUz : ∀ x ∈ U, s x = 0 → x = z) (hUe : U ⊆ e.baseSet) :
-    sectionThomPairOverMap hs hz hUz ≫ (e.thomPairOverIso ℝ hUe).hom ≫ prodThomPairSnd U F =
+/-- Read in the trivialization `e`, the section `s` on `U` is its fibre coordinate, as a map of
+pairs `(U, U ∖ S) ⟶ (F, F ∖ {0})`. -/
+theorem sectionThomPairOverMap_comp_thomPairOverIso {U : Set M} {S : Set U}
+    (hS : ∀ x ∉ S, s x.val ≠ 0) (hUe : U ⊆ e.baseSet) :
+    sectionThomPairOverMap hs hS ≫ (e.thomPairOverIso ℝ hUe).hom ≫ prodThomPairSnd U F =
       TopPair.ofSubsetMap (TopCat.ofHom (fiberCoord hs e hUe))
-        ((mapsTo_preimage _ _).mono_left
-          (compl_subset_compl.2 (fiberCoord_preimage_subset hs e hz hUz hUe))) :=
+        fun x hx ↦ (fiberCoord_eq_zero_iff hs e hUe x).not.2 (hS x hx) :=
   TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
     -- The carriers of the pairs agree with `U`, `F` and the subspaces of the total space only up
     -- to unfolding, so `rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]` leaves the
     -- evaluation lemmas unable to match; split the composite into its evaluations instead.
     change TopPair.Hom.fst (prodThomPairSnd U F) (TopPair.Hom.fst (e.thomPairOverIso ℝ hUe).hom
-      (TopPair.Hom.fst (sectionThomPairOverMap hs hz hUz) x)) = _
+      (TopPair.Hom.fst (sectionThomPairOverMap hs hS) x)) = _
     erw [prodThomPairSnd_fst_apply, TopPair.ofSubsetMap_fst_apply,
       Trivialization.thomPairOverIso_hom_fst_apply]
     rfl)
@@ -178,10 +182,12 @@ private theorem sectionIndex_eq_singularKronecker {z : M} {U : Set M} (hU : IsOp
           (fiberCoord_preimage_subset hs e hz hUz hUe) (n + 1)
           ((hU.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm
             (oM z)).val)).down := by
+  have hUz' : ∀ x ∉ ({⟨z, hz⟩} : Set U), s x.val ≠ 0 := fun x hx h0 ↦
+    hx (Subtype.ext (hUz x.val x.property h0))
   -- The mathematical input: the pull-back of the Thom class along `s` is the pull-back of the
   -- generator selected by `ω` along the fibre coordinate.
   have hclass : TopPair.singularCohomologyMap
-      (sectionThomPairOverMap hs hz hUz ≫ thomPairOverMap F E (subset_univ U) ≫
+      (sectionThomPairOverMap hs hUz' ≫ thomPairOverMap F E (subset_univ U) ≫
         (thomPairOverUnivIso F E).hom) (n + 1) (o.thomClass hF) =
       TopPair.singularCohomologyMap
         (TopPair.ofSubsetMap (TopCat.ofHom (fiberCoord hs e hUe))
@@ -191,8 +197,8 @@ private theorem sectionIndex_eq_singularKronecker {z : M} {U : Set M} (hU : IsOp
     rw [TopPair.singularCohomologyMap_comp_apply,
       o.singularCohomologyMap_thomPairOver_thomClass hF e hUe ho,
       ← TopPair.singularCohomologyMap_comp_apply,
-      sectionThomPairOverMap_comp_thomPairOverIso hs e hz hUz hUe]
-  rw [sectionIndex_eq o hF oM hs hU hz hUz, ← sectionThomPairOverMap_comp hs hz hUz, hclass,
+      sectionThomPairOverMap_comp_thomPairOverIso hs e hUz' hUe]
+  rw [sectionIndex_eq o hF oM hs hU hz hUz, ← sectionThomPairOverMap_comp hs hUz', hclass,
     TopPair.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply,
     IsOpenEmbedding.coe_localOrientationEquiv_symm, localHomologyMap_def]
 

@@ -54,12 +54,6 @@ noncomputable section
 
 open Bundle CategoryTheory Module Set
 
-/-- The inclusion of `V` maps the complement of `Z ∩ V` in `V` into the complement of `Z`: the
-map of pairs `(V, V ∖ Z) ⟶ (B, B ∖ Z)` restricting relative classes to `V`. -/
-theorem Set.mapsTo_subtypeVal_compl_preimage {B : Type*} [TopologicalSpace B] (V Z : Set B) :
-    MapsTo (⟨Subtype.val, continuous_subtypeVal⟩ : C(V, B)) (Subtype.val ⁻¹' Z)ᶜ Zᶜ :=
-  fun _ hx ↦ hx
-
 namespace TauCeti
 
 namespace VectorBundleOrientation
@@ -70,54 +64,6 @@ variable {B : Type} [TopologicalSpace B] {E : B → Type} [TopologicalSpace (Tot
   {s : ∀ b, E b} (hs : Continuous fun b ↦ TotalSpace.mk' ℂ b (s b))
   (e : Trivialization ℂ (π ℂ E)) [e.IsLinear ℝ]
 
-/-- The section `s` on `V`, as a map of pairs `(V, V ∖ Z) ⟶ (E|_V, E₀|_V)`. -/
-private def sectionThomPairOverMap {Z : Set B} (hZ : ∀ b ∉ Z, s b ≠ 0) (V : Set B) :
-    TopPair.ofSubset ((Subtype.val ⁻¹' Z)ᶜ : Set (TopCat.of V)) ⟶ thomPairOver ℂ E V :=
-  TopPair.ofHom
-    (TopCat.ofHom ⟨fun x ↦ ⟨TotalSpace.mk' ℂ x.val (s x.val), x.property⟩,
-      (hs.comp continuous_subtypeVal).subtype_mk _⟩)
-    (TopCat.ofHom ⟨fun x ↦ ⟨TotalSpace.mk' ℂ x.val.val (s x.val.val), x.val.property,
-      mem_zeroSectionCompl.2 (hZ x.val.val x.property)⟩,
-      ((hs.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)⟩)
-    (by ext; rfl)
-
-omit [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle ℂ E]
-  [VectorBundle ℝ ℂ E] in
-private theorem sectionThomPairOverMap_comp {Z : Set B} (hZ : ∀ b ∉ Z, s b ≠ 0) (V : Set B) :
-    sectionThomPairOverMap hs hZ V ≫ thomPairOverMap ℂ E (subset_univ V) ≫
-        (thomPairOverUnivIso ℂ E).hom =
-      TopPair.ofSubsetMap (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
-          (Set.mapsTo_subtypeVal_compl_preimage V Z) ≫
-        thomPairMapOfNeZero ⟨fun b ↦ TotalSpace.mk' ℂ b (s b), hs⟩ hZ :=
-  TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
-    -- The carriers of the pairs agree with `V` and the subspaces of the total space only up to
-    -- unfolding, so `rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]` leaves the
-    -- evaluation lemmas unable to match; split the composites into their evaluations instead.
-    change TopPair.Hom.fst (thomPairOverUnivIso ℂ E).hom (TopPair.Hom.fst
-      (thomPairOverMap ℂ E (subset_univ V))
-        (TopPair.Hom.fst (sectionThomPairOverMap hs hZ V) x)) =
-      TopPair.Hom.fst (thomPairMapOfNeZero ⟨fun b ↦ TotalSpace.mk' ℂ b (s b), hs⟩ hZ)
-        (TopPair.Hom.fst (TopPair.ofSubsetMap (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
-          (Set.mapsTo_subtypeVal_compl_preimage V Z)) x)
-    erw [thomPairOverMap_fst_apply, thomPairOverUnivIso_hom_fst_apply,
-      thomPairMapOfNeZero_fst_apply, TopPair.ofSubsetMap_fst_apply]
-    rfl)
-
-omit [∀ b, TopologicalSpace (E b)] [FiberBundle ℂ E] [VectorBundle ℝ ℂ E] in
-private theorem sectionThomPairOverMap_comp_thomPairOverIso {Z : Set B}
-    (hZ : ∀ b ∉ Z, s b ≠ 0) {V : Set B} (hVe : V ⊆ e.baseSet)
-    (hVZ : ∀ x ∉ (Subtype.val ⁻¹' Z : Set V), fiberCoord hs e hVe x ≠ 0) :
-    sectionThomPairOverMap hs hZ V ≫ (e.thomPairOverIso ℝ hVe).hom ≫ prodThomPairSnd V ℂ =
-      TopPair.ofSubsetMap (TopCat.ofHom (fiberCoord hs e hVe))
-        ((fiberCoord hs e hVe).mapsTo_compl_compl_zero hVZ) :=
-  TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
-    -- As above, the composite has to be split into its evaluations.
-    change TopPair.Hom.fst (prodThomPairSnd V ℂ) (TopPair.Hom.fst (e.thomPairOverIso ℝ hVe).hom
-      (TopPair.Hom.fst (sectionThomPairOverMap hs hZ V) x)) = _
-    erw [prodThomPairSnd_fst_apply, TopPair.ofSubsetMap_fst_apply,
-      Trivialization.thomPairOverIso_hom_fst_apply]
-    exact (fiberCoord_apply hs e hVe x).symm)
-
 /-- **The relative Euler class in a local trivialization is the zero class of the fibre
 coordinate.** Let `e` be a linear trivialization of the oriented plane bundle `E` reading the
 orientation of every fibre over a set `V` as the complex orientation of `ℂ`, and let `s` be a
@@ -125,19 +71,28 @@ continuous section nonzero off `Z`. Restricted to the pair `(V, V ∖ Z)`, the r
 `s^* U ∈ H²(B, B ∖ Z; ℤ)` is the zero class of the fibre coordinate `x ↦ (e (s x)).2` of `s`. -/
 theorem singularCohomologyMap_thomClass_eq_zeroClass_fiberCoord {Z : Set B}
     (hZ : ∀ b ∉ Z, s b ≠ 0) {V : Set B} (hVe : V ⊆ e.baseSet)
-    (ho : ∀ b (hb : b ∈ V), e.mapOrientation (Fin 2) (hVe hb) (o b) = Complex.orientation)
-    (hVZ : ∀ x ∉ (Subtype.val ⁻¹' Z : Set V), fiberCoord hs e hVe x ≠ 0) :
+    (ho : ∀ b (hb : b ∈ V), e.mapOrientation (Fin 2) (hVe hb) (o b) = Complex.orientation) :
     TopPair.singularCohomologyMap
-        (TopPair.ofSubsetMap (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
-          (Set.mapsTo_subtypeVal_compl_preimage V Z)) 2
+        (TopPair.ofSubsetMap (B := (Subtype.val ⁻¹' Z)ᶜ)
+          (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (mapsTo_preimage Subtype.val Zᶜ)) 2
         (TopPair.singularCohomologyMap (thomPairMapOfNeZero ⟨_, hs⟩ hZ) 2
           (o.thomClass Complex.finrank_real_complex)) =
-      (fiberCoord hs e hVe).zeroClass hVZ := by
-  rw [← TopPair.singularCohomologyMap_comp_apply, ← sectionThomPairOverMap_comp hs hZ V,
-    TopPair.singularCohomologyMap_comp_apply,
+      (fiberCoord hs e hVe).zeroClass fun x hx ↦
+        (fiberCoord_eq_zero_iff hs e hVe x).not.2 (hZ x.val hx) := by
+  have hVZ : ∀ x ∉ (Subtype.val ⁻¹' Z : Set V), s x.val ≠ 0 := fun x hx ↦ hZ x.val hx
+  -- Restricted to `V`, the section is the section `s` on `V` followed by the inclusion of the
+  -- Thom pair over `V`.
+  have hmap : TopPair.ofSubsetMap (B := (Subtype.val ⁻¹' Z)ᶜ)
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (mapsTo_preimage Subtype.val Zᶜ) ≫
+        thomPairMapOfNeZero ⟨_, hs⟩ hZ =
+      sectionThomPairOverMap hs hVZ ≫ thomPairOverMap ℂ E (subset_univ V) ≫
+        (thomPairOverUnivIso ℂ E).hom :=
+    (ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq _ hZ _ _ rfl hVZ).trans
+      (sectionThomPairOverMap_comp hs hVZ).symm
+  rw [← TopPair.singularCohomologyMap_comp_apply, hmap, TopPair.singularCohomologyMap_comp_apply,
     o.singularCohomologyMap_thomPairOver_thomClass Complex.finrank_real_complex e hVe ho,
     ← TopPair.singularCohomologyMap_comp_apply,
-    sectionThomPairOverMap_comp_thomPairOverIso hs e hZ hVe hVZ, ContinuousMap.zeroClass_def]
+    sectionThomPairOverMap_comp_thomPairOverIso hs e hVZ hVe, ContinuousMap.zeroClass_def]
 
 /-- **The relative Euler class of a section vanishing to order `m`.** Let `e` be a linear
 trivialization of the oriented plane bundle `E` reading the orientation of every fibre over a set
@@ -151,18 +106,15 @@ theorem singularCohomologyMap_thomClass_eq_nsmul_zeroClass {Z : Set B}
     (u g : C(V, ℂ)) (hu : ∀ x, u x ≠ 0) (hgZ : ∀ x ∉ (Subtype.val ⁻¹' Z : Set V), g x ≠ 0)
     (m : ℕ) (hsug : ∀ x : V, (e (TotalSpace.mk' ℂ x.val (s x.val))).2 = u x * g x ^ m) :
     TopPair.singularCohomologyMap
-        (TopPair.ofSubsetMap (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
-          (Set.mapsTo_subtypeVal_compl_preimage V Z)) 2
+        (TopPair.ofSubsetMap (B := (Subtype.val ⁻¹' Z)ᶜ)
+          (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) (mapsTo_preimage Subtype.val Zᶜ)) 2
         (TopPair.singularCohomologyMap (thomPairMapOfNeZero ⟨_, hs⟩ hZ) 2
           (o.thomClass Complex.finrank_real_complex)) =
       m • g.zeroClass hgZ := by
   have hfib : fiberCoord hs e hVe = u * g ^ m := ContinuousMap.ext fun x ↦ by simp [hsug]
-  have hVZ : ∀ x ∉ (Subtype.val ⁻¹' Z : Set V), fiberCoord hs e hVe x ≠ 0 := fun x hx ↦
-    (fiberCoord_eq_zero_iff hs e hVe x).not.2 (hZ x.val hx)
-  rw [o.singularCohomologyMap_thomClass_eq_zeroClass_fiberCoord hs e hZ hVe ho hVZ]
-  have hVZ' : ∀ x ∉ (Subtype.val ⁻¹' Z : Set V), (u * g ^ m) x ≠ 0 := hfib ▸ hVZ
+  rw [o.singularCohomologyMap_thomClass_eq_zeroClass_fiberCoord hs e hZ hVe ho]
   simp_rw [hfib]
-  exact ContinuousMap.zeroClass_mul_pow u g hu hgZ m hVZ'
+  exact ContinuousMap.zeroClass_mul_pow u g hu hgZ m
 
 end VectorBundleOrientation
 
