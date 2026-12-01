@@ -424,6 +424,22 @@ theorem form_typeE₇SimpleRoot_typeE₇SimpleRoot (i j : Fin 7) :
   rw [typeE₇SimpleRoot, typeE₇SimpleRoot, typeE₇RootLattice]
   exact form_ofGramMatrix_basisFun_basisFun _ _ i j
 
+/-- The simple roots, as a `ℤ`-basis of the type `E₇` root lattice. -/
+noncomputable def typeE₇SimpleRootBasis : Module.Basis (Fin 7) ℤ typeE₇RootLattice :=
+  ofGramMatrix.basis (Pi.basisFun ℚ (Fin 7)) (CartanMatrix.E 7) (CartanMatrix.E_isSymm 7)
+
+/-- The simple-root basis agrees with the ambient simple roots. -/
+@[simp]
+theorem coe_typeE₇SimpleRootBasis_apply (i : Fin 7) :
+    (typeE₇SimpleRootBasis i : Fin 7 → ℚ) = typeE₇SimpleRoot i :=
+  ofGramMatrix.coe_basis _ _ _ i
+
+/-- The Gram matrix in the simple-root basis is the type `E₇` Cartan matrix. -/
+@[simp]
+theorem gramMatrix_typeE₇SimpleRootBasis :
+    typeE₇RootLattice.gramMatrix typeE₇SimpleRootBasis = CartanMatrix.E 7 :=
+  gramMatrix_ofGramMatrix _ _ _
+
 /-- A vector belongs to the type `E₇` root lattice exactly when all of its simple-root coordinates
 are integers. -/
 @[simp]
