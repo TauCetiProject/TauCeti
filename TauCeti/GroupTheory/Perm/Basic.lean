@@ -408,8 +408,9 @@ theorem IsCycleOn.permCongr {σ : Perm α} {β : Type*} (e : α ≃ β) {s : Set
 
 /-- A permutation agreeing on `s` with a permutation that is one cycle on `s` is itself one cycle
 on `s`. -/
-theorem IsCycleOn.congr {σ τ : Perm α} {s : Set α} (h : σ.IsCycleOn s) (hστ : Set.EqOn τ σ s) :
+theorem IsCycleOn.congr {σ τ : Perm α} {s : Set α} (h : σ.IsCycleOn s) (hστ : Set.EqOn σ τ s) :
     τ.IsCycleOn s := by
+  replace hστ : Set.EqOn τ σ s := hστ.symm
   have hmem : ∀ x, τ x ∈ s ↔ x ∈ s := by
     intro x
     refine ⟨fun hx => ?_, fun hx => hστ hx ▸ h.1.mapsTo hx⟩
