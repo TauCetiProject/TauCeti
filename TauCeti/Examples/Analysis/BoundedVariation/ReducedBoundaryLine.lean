@@ -15,6 +15,7 @@ A worked example of the reduced boundary on the line. In `ℝ`, let `s = (0, 1) 
 (`reducedBoundary_twoIntervals`), each of these points is a unit atom of the perimeter measure
 `|Dχ_s|` (`variationMeasure_singleton_twoIntervals`), and `|Dχ_s|` has total mass `4`
 (`variationMeasure_univ_twoIntervals`), the number of these points, as `H⁰` is counting measure.
+Indeed `|Dχ_s|` is counting measure on `{0, 1, 2, 3}` (`variationMeasure_twoIntervals`).
 -/
 
 public section
@@ -104,5 +105,12 @@ theorem variationMeasure_univ_twoIntervals :
   rwa [← Real.perimeter_eq_encard_essentialBoundary_inter
     measurableSet_twoIntervals.nullMeasurableSet, perimeter_twoIntervals, Opens.coe_top,
     preimage_univ] at h
+
+/-- **The perimeter measure of `(0, 1) ∪ (2, 3)` is counting measure on `{0, 1, 2, 3}`.** -/
+theorem variationMeasure_twoIntervals :
+    variationMeasure volume ⊤ (twoIntervals.indicator 1) =
+      Measure.count.restrict (((↑) : (⊤ : Opens ℝ) → ℝ) ⁻¹' {0, 1, 2, 3}) := by
+  rw [Real.variationMeasure_eq_count_restrict measurableSet_twoIntervals.nullMeasurableSet
+    locallyFinite_perimeter_twoIntervals, essentialBoundary_twoIntervals]
 
 end TauCeti.Examples.ReducedBoundaryLine
