@@ -84,10 +84,11 @@ theorem continuous_homeomorph_symm : Continuous fun f : X ≃ₜ Y ↦ f.symm :=
     ⟨continuous_homeomorph_symm_toContinuousMap, continuous_homeomorph_toContinuousMap⟩
 
 /-- Pointwise composition `z ↦ (f z).trans (g z)` of continuous families of homeomorphisms is
-continuous when `Y` is locally compact. -/
+continuous when `Y` is locally compact (relative to `Z` and to `X`). -/
 @[fun_prop]
-theorem _root_.Continuous.homeomorph_trans [LocallyCompactSpace Y] {T : Type*} [TopologicalSpace T]
-    {f : T → X ≃ₜ Y} {g : T → Y ≃ₜ Z} (hf : Continuous f) (hg : Continuous g) :
+theorem _root_.Continuous.homeomorph_trans [LocallyCompactPair Y Z] [LocallyCompactPair Y X]
+    {T : Type*} [TopologicalSpace T] {f : T → X ≃ₜ Y} {g : T → Y ≃ₜ Z} (hf : Continuous f)
+    (hg : Continuous g) :
     Continuous fun t ↦ (f t).trans (g t) :=
   continuous_homeomorph_iff.2
     ⟨(continuous_homeomorph_toContinuousMap.comp hg).compCM
@@ -95,8 +96,9 @@ theorem _root_.Continuous.homeomorph_trans [LocallyCompactSpace Y] {T : Type*} [
       (continuous_homeomorph_symm_toContinuousMap.comp hf).compCM
         (continuous_homeomorph_symm_toContinuousMap.comp hg)⟩
 
-/-- Composition `(X ≃ₜ Y) × (Y ≃ₜ Z) → X ≃ₜ Z` is continuous when `Y` is locally compact. -/
-theorem continuous_homeomorph_trans [LocallyCompactSpace Y] :
+/-- Composition `(X ≃ₜ Y) × (Y ≃ₜ Z) → X ≃ₜ Z` is continuous when `Y` is locally compact
+(relative to `Z` and to `X`). -/
+theorem continuous_homeomorph_trans [LocallyCompactPair Y Z] [LocallyCompactPair Y X] :
     Continuous fun p : (X ≃ₜ Y) × (Y ≃ₜ Z) ↦ p.1.trans p.2 :=
   continuous_fst.homeomorph_trans continuous_snd
 
