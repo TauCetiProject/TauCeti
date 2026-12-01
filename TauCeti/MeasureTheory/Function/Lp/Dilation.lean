@@ -41,6 +41,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.dilateLp`: the normalized dilation of `Lᵖ`, and
   `MeasureTheory.Measure.eLpNorm_dilateLp`, its effect `r ^ (n / q - n / p)` on every `Lᵠ`
   seminorm.
+* `MeasureTheory.Measure.dilateLp_toL1`: on `L¹` it sends the class of an integrable `k` to the
+  class of the dilated kernel `r⁻ⁿ k(r⁻¹ • ·)`.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv`:
   `‖u ∘ e‖_p = |det e|^(-1 / p) * ‖u‖_p`.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage`: the same identity
@@ -283,6 +285,17 @@ theorem dilateLp_symm (hr : 0 < r) :
   refine LinearIsometryEquiv.ext fun f ↦ (dilateLp μ 𝕜 p r hr).injective ?_
   rw [LinearIsometryEquiv.apply_symm_apply, ← LinearIsometryEquiv.trans_apply, ← dilateLp_mul]
   simp only [mul_inv_cancel₀ hr.ne', dilateLp_one]
+
+/-- On `L¹` the normalized dilation by `r > 0` of the class of an integrable function `k` is the
+class of the dilation `r⁻ⁿ k(r⁻¹ • ·)`, where `n` is the dimension of `E`. This identifies
+statements about the `L¹` classes of dilated kernels with statements about `dilateLp`. -/
+theorem dilateLp_toL1 (hr : 0 < r) {k : E → F} (hk : Integrable k μ)
+    (hkr : Integrable (fun x ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • x)) μ) :
+    dilateLp μ 𝕜 1 r hr (hk.toL1 k) = hkr.toL1 _ := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_dilateLp_of_ae_eq (𝕜 := 𝕜) hr hk.coeFn_toL1, hkr.coeFn_toL1]
+    with x h₁ h₂
+  rw [h₁, h₂, ENNReal.toReal_one, div_one, Real.rpow_neg hr.le, Real.rpow_natCast]
 
 end MeasureTheory.Measure
 

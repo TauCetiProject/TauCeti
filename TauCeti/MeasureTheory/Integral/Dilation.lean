@@ -32,13 +32,16 @@ factors. The Bochner integral is rescaled by the same factor, for all factors
 `MeasureTheory.Measure.integral_comp_linearMap` for the diagonal matrix.
 
 For `ε > 0` the dilation `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` of a kernel `k`, where `d` is the dimension
-of `E`, has the same integral as `k`. Its `L¹` norm is that of `k` for every `ε ≠ 0`, and `k_ε`
-is integrable along with `k` for every real `ε`. Substituting `y = ε • z` turns the average of a
-function `g` against `k_ε` into the average of `z ↦ g (ε • z)` against `k`. When `g` is bounded
+of `E`, has the same integral as `k`. For every `ε ≠ 0` the integral of its norm is that of
+`k`, so for integrable `k` the two have the same `L¹` norm; for every real `ε`, including `ε = 0`,
+it is at most that of `k`, and `k_ε` is integrable along with `k`. Substituting `y = ε • z`
+turns the average of a function `g` against `k_ε` into the average of `z ↦ g (ε • z)` against
+`k`. When `g` is bounded
 and continuous at `0`, these averages converge to `(∫ k) • g 0` as `ε → 0⁺` by dominated
 convergence, with no sign, normalization or support condition on the real or complex kernel `k`.
-Applied to the translates of an `Lᵖ` function, this gives the approximate-identity property of
-dilated kernels in `TauCeti.MeasureTheory.Function.Lp.Convolution`.
+Applied to the translates of an `Lᵖ` function, this gives the strong convergence
+`k_ε ⋆ f → (∫ k) • f` of convolutions with dilated kernels in
+`TauCeti.MeasureTheory.Function.Lp.Convolution`, an approximate identity when `∫ k = 1`.
 
 On the plane `ℝ × ℝ`, the Bochner case `MeasureTheory.Measure.setIntegral_comp_smul` of a set
 integral is restated with its Jacobian computed: substituting `z = c • z'` contributes the factor
@@ -59,7 +62,8 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
 * `TauCeti.integral_pow_inv_smul_comp_inv_smul` and
   `TauCeti.integral_norm_pow_inv_smul_comp_inv_smul`: the dilation `ε⁻ᵈ g(ε⁻¹ • y)` preserves the
-  integral for `ε > 0` and the integral of the norm for `ε ≠ 0`.
+  integral for `ε > 0` and the integral of the norm for `ε ≠ 0`;
+  `TauCeti.integral_norm_pow_inv_smul_comp_inv_smul_le` bounds the latter for every real `ε`.
 * `MeasureTheory.Integrable.pow_inv_smul_comp_inv_smul`: the dilation of an integrable function is
   integrable, for every real `ε`.
 * `TauCeti.integral_comp_inv_smul_smul`: the average of a function against the dilation
@@ -210,20 +214,38 @@ variable [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- **Dilations preserve integrals.** For `ε > 0`, the dilation `ε⁻ᵈ g(ε⁻¹ • y)` of a function
 `g` has the same integral as `g`, where `d` is the dimension of `E`. -/
+@[simp]
 theorem integral_pow_inv_smul_comp_inv_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     {ε : ℝ} (hε : 0 < ε) (g : E → G) :
     ∫ y, (ε ^ finrank ℝ E)⁻¹ • g (ε⁻¹ • y) ∂μ = ∫ y, g y ∂μ := by
   rw [integral_smul, Measure.integral_comp_inv_smul_of_nonneg μ g hε.le,
     inv_smul_smul₀ (pow_ne_zero _ hε.ne')]
 
-/-- For `ε ≠ 0`, the dilation `ε⁻ᵈ k(ε⁻¹ • y)` of a function `k` has the same `L¹` norm as `k`,
-where `d` is the dimension of `E`. -/
+/-- For `ε ≠ 0`, the Bochner integral of the norm of the dilation `ε⁻ᵈ k(ε⁻¹ • y)` of a function
+`k` is that of `‖k‖`, where `d` is the dimension of `E`. When `k` is integrable, this says that
+`k` and its dilation have the same `L¹` norm. -/
+@[simp]
 theorem integral_norm_pow_inv_smul_comp_inv_smul {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] {ε : ℝ} (hε : ε ≠ 0) (k : E → G) :
     ∫ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ∂μ = ∫ y, ‖k y‖ ∂μ := by
   simp_rw [norm_smul, norm_inv, Real.norm_eq_abs]
   rw [integral_const_mul, Measure.integral_comp_inv_smul μ (fun y ↦ ‖k y‖) ε, smul_eq_mul,
     inv_mul_cancel_left₀ (abs_ne_zero.2 (pow_ne_zero _ hε))]
+
+/-- For every real `ε`, the Bochner integral of the norm of the dilation `ε⁻ᵈ k(ε⁻¹ • y)` of a
+function `k` is at most that of `‖k‖`, where `d` is the dimension of `E`. It is an equality for
+`ε ≠ 0` (`TauCeti.integral_norm_pow_inv_smul_comp_inv_smul`); for `ε = 0` the dilation is `k`
+itself in dimension zero and the zero function in positive dimension. -/
+theorem integral_norm_pow_inv_smul_comp_inv_smul_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (ε : ℝ) (k : E → G) :
+    ∫ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ∂μ ≤ ∫ y, ‖k y‖ ∂μ := by
+  rcases ne_or_eq ε 0 with hε | rfl
+  · exact (integral_norm_pow_inv_smul_comp_inv_smul hε k).le
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hd | hd
+  · have : Subsingleton E := Module.finrank_zero_iff.1 hd
+    refine (integral_congr_ae (ae_of_all _ fun y ↦ ?_)).le
+    simp only [hd, pow_zero, inv_one, one_smul, Subsingleton.elim ((0 : ℝ)⁻¹ • y) y]
+  · simpa [zero_pow hd.ne'] using integral_nonneg fun y ↦ norm_nonneg (k y)
 
 /-- The dilation `ε⁻ᵈ k(ε⁻¹ • y)` of an integrable function `k` is integrable for every real `ε`,
 where `d` is the dimension of `E`. For `ε = 0` it is `k` itself in dimension zero and the zero
