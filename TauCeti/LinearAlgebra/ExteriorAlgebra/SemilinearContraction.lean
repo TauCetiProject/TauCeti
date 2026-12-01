@@ -35,6 +35,7 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
   `TauCeti.ExteriorAlgebra.semilinearMap_linearMap`, `TauCeti.ExteriorAlgebra.semilinearMap_id`,
   `TauCeti.ExteriorAlgebra.semilinearMap_comp`, `TauCeti.ExteriorAlgebra.semilinearMap_comp_apply`,
   `TauCeti.ExteriorAlgebra.map_semilinearMap`,
+  `TauCeti.ExteriorAlgebra.semilinearMap_involute`,
   `TauCeti.ExteriorAlgebra.algebraMapInv_semilinearMap`: semilinear functoriality of
   `ExteriorAlgebra` and its compatibility with `ExteriorAlgebra.map`, identity, composition, and
   `algebraMapInv`.
@@ -89,6 +90,7 @@ variable {R : Type u₁} {R' : Type u₂} {M : Type v₁} {M' : Type v₂}
 `a`-semilinear map `f : M →ₛₗ[a] M'`. -/
 noncomputable def semilinearMap (f : M →ₛₗ[a] M') :
     _root_.ExteriorAlgebra R M →+* _root_.ExteriorAlgebra R' M' :=
+  -- Under `Algebra.compHom _ a`, `r • y = a r • y` definitionally, so `ι R' ∘ₛₗ f` is `R`-linear.
   let : Algebra R (_root_.ExteriorAlgebra R' M') := Algebra.compHom _ a
   (_root_.ExteriorAlgebra.lift R
     ⟨⟨(_root_.ExteriorAlgebra.ι R' ∘ₛₗ f).toAddHom,
@@ -129,6 +131,15 @@ theorem semilinearMap_comp_apply {R'' : Type u₃} {M'' : Type v₃} [CommRing R
     (g : M' →ₛₗ[b] M'') (f : M →ₛₗ[a] M') (x : _root_.ExteriorAlgebra R M) :
     semilinearMap (g ∘ₛₗ f) x = semilinearMap g (semilinearMap f x) :=
   DFunLike.congr_fun (semilinearMap_comp g f) x
+
+/-- `semilinearMap f` commutes with the grade involution `CliffordAlgebra.involute`. -/
+@[simp]
+theorem semilinearMap_involute (f : M →ₛₗ[a] M') (x : _root_.ExteriorAlgebra R M) :
+    semilinearMap f (involute x) = involute (semilinearMap f x) := by
+  have h : (semilinearMap f).comp involute.toRingHom =
+      involute.toRingHom.comp (semilinearMap f) :=
+    ringHom_ext (fun _ ↦ by simp) (fun _ ↦ by simp)
+  exact DFunLike.congr_fun h x
 
 /-- `semilinearMap f` acts on the scalar (degree-zero) component via `a`. -/
 @[simp]
