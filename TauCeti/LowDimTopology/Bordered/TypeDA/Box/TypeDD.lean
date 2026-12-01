@@ -388,8 +388,8 @@ variable {P} in
 and the idempotents of `C` are orthogonal, then `P ⊗ [I_C]` is strictly unital for the right
 idempotents `(idemA y, u)` of its generators `y ⊗ u` and the idempotents `ιA t ⊗ ιC v` of `A ⊗ C`.
 The operation `δ¹₂(y ⊗ u, ιA t ⊗ ιC v)` has the coefficient `δ¹₂(y, ιA t) y' ⊗ ιC u * ιC v * ιC u'`
-at `y' ⊗ u'`, and an operation with at least two inputs, one of them `ιA t ⊗ ιC v`, is on pure
-tensors in the other inputs an operation of `P` with the input `ιA t`, hence zero. -/
+at `y' ⊗ u'`, and the operations with at least two inputs vanish when one input is
+`ιA t ⊗ ιC v`. -/
 theorem IsStrictlyUnital.rTensor [DecidableEq Y] [DecidableEq U] {T : Type*} [DecidableEq T]
     {ιA : T → A} {idemA : Y → T} (hPu : P.IsStrictlyUnital ιA idemA)
     (hιo : ∀ u v, u ≠ v → ιC u * ιC v = 0) :
@@ -413,31 +413,11 @@ theorem IsStrictlyUnital.rTensor [DecidableEq Y] [DecidableEq U] {T : Type*} [De
         · rw [mul_assoc, hιo _ _ h, mul_zero, TensorProduct.tmul_zero]
     · rw [ite_eq_right hy, TensorProduct.zero_tmul, ite_eq_right fun h => hy ⟨h.1.1, h.2.1⟩]
   coeff_eq_zero {n} hn x i s hi := by
-    -- With the input `ιA s.1 ⊗ ιC s.2` at `i` fixed, the operation is multilinear in the other
-    -- inputs, and it vanishes on their pure tensors by the strict unitality of `P`.
-    set e := ιA s.1 ⊗ₜ[R] ιC s.2
-    set f := (P.rTensor ιC hC hι hιι hsum).coeff n
-    have hres : f.domDomRestrict (· ≠ i) (fun _ => e) = 0 := MultilinearMap.ext_tmul fun a c => by
-      set a' : Fin n → A := fun j => if h : j ≠ i then a ⟨j, h⟩ else ιA s.1
-      set c' : Fin n → C := fun j => if h : j ≠ i then c ⟨j, h⟩ else ιC s.2
-      have hac : (fun j => if h : j ≠ i then a ⟨j, h⟩ ⊗ₜ[R] c ⟨j, h⟩ else e) =
-          fun j => a' j ⊗ₜ[R] c' j := by
-        funext j
-        simp only [a', c']
-        split_ifs <;> rfl
-      ext p q
-      rw [MultilinearMap.domDomRestrict_apply, hac, rTensor_coeff_tmul_apply,
-        hPu.coeff_eq_zero hn a' i s.1 (by simp [a']), Matrix.zero_apply, TensorProduct.zero_tmul]
-      rfl
-    calc f x = f.domDomRestrict (· ≠ i) (fun _ => e) (fun j => x j) := by
-          rw [MultilinearMap.domDomRestrict_apply]
-          congr 1
-          funext j
-          by_cases h : j = i
-          · subst h
-            simp [hi]
-          · simp [h]
-      _ = 0 := by rw [hres, _root_.zero_apply]
+    -- The operations of `P ⊗ [I_C]` are `P.coeff n` tensored with the product in `C`, and
+    -- `P.coeff n` vanishes when its input `i` is `ιA s.1`.
+    rw [rTensor_coeff, rTensorCoeff, LinearMap.compMultilinearMap_apply,
+      MultilinearMap.tensorMap_apply_eq_zero _ (fun a ha => hPu.coeff_eq_zero hn a i s.1 ha) hi,
+      map_zero]
 
 end RTensor
 

@@ -569,8 +569,7 @@ theorem reindex_mem_morphisms_reindex_iff (e₁ : Z ≃ Z') {F : Matrix X Z A} :
 
 variable (N₁) in
 /-- **Relabelling commutes with the differential of morphisms**: the differential of the
-relabelling of `F` is the relabelling of `∂F`, since relabelling the generators is compatible with
-the matrix products in `∂F = d F + F * δ₁ + δ * F`. -/
+relabelling of `F` is the relabelling of `∂F`. -/
 theorem morphismDifferential_reindex (e₁ : Z ≃ Z') (F : Matrix X Z A) :
     morphismDifferential (N.reindex e) (N₁.reindex e₁) (Matrix.reindex e e₁ F) =
       Matrix.reindex e e₁ (morphismDifferential N N₁ F) := by
