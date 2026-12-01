@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Signature and diagonalization of the graded Gram matrix
@@ -30,7 +31,10 @@ for every sign vector `ε : X ⊕ Fin s → ℤˣ` having exactly `(s + 1) / 2` 
 ## Main definitions and results
 
 * `TauCeti.gradedStringSign`: the sign assignment on `Fin s`, `-1` on the first `⌊(s + 1) / 2⌋`
-  indices and `1` on the rest, with `TauCeti.card_gradedStringSign_eq_neg_one`.
+  indices and `1` on the rest, with `TauCeti.gradedStringSign_eq_neg_one_iff`,
+  `TauCeti.gradedStringSign_eq_one_iff`, `TauCeti.gradedStringSign_eq_neg_one_of_eq_rev`,
+  `TauCeti.gradedStringSign_mul_rev`, `TauCeti.gradedStringSign_rev_eq_neg`, and
+  `TauCeti.card_filter_gradedStringSign_eq_neg_one`.
 * `TauCeti.gradedStringFrame`, `TauCeti.gradedFrame`: explicit frames diagonalizing the string
   block and the full graded Gram matrix `TauCeti.gradedGram X s N`, with block/entry lemmas
   `TauCeti.gradedFrame_eq_fromBlocks`, `TauCeti.gradedFrame_inl_inl`, `TauCeti.gradedFrame_inl_inr`,
@@ -52,8 +56,10 @@ for every sign vector `ε : X ⊕ Fin s → ℤˣ` having exactly `(s + 1) / 2` 
   and `New.Seesaw.exists_conjTranspose_mul_gradedGram_mul_eq_signMatrix` in
   `src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), generalized
-  from `ℂ` and `N : ℕ` to arbitrary commutative star rings with `2 * t ^ 2 = 1` and `r ^ 2 * N = 1`
-  for the explicit frames, and to `[RCLike 𝕜]` with `N : ℝ` (`0 < N`) for the existence theorem.
+  from `ℂ` and `N : ℕ` to arbitrary star rings (with `2 * t ^ 2 = 1` and `r ^ 2 = 1`) for the
+  explicit frames and unitarity, to commutative star rings (with `2 * t ^ 2 = 1` and
+  `r ^ 2 * N = 1`) for Gram diagonalization, and to `[RCLike 𝕜]` with `N : ℝ` (`0 < N`) for the
+  existence theorem.
 -/
 
 public section
@@ -71,11 +77,24 @@ indices and `1` at the remaining indices. -/
 def gradedStringSign (s : ℕ) (b : Fin s) : ℤˣ :=
   if (b : ℕ) < (s + 1) / 2 then -1 else 1
 
+/-- `gradedStringSign s b = -1` if and only if `(b : ℕ) < (s + 1) / 2`. -/
+@[simp]
+theorem gradedStringSign_eq_neg_one_iff {s : ℕ} {b : Fin s} :
+    gradedStringSign s b = -1 ↔ (b : ℕ) < (s + 1) / 2 := by
+  unfold gradedStringSign
+  split_ifs with h <;> simp [h]
+
+/-- `gradedStringSign s b = 1` if and only if `(s + 1) / 2 ≤ (b : ℕ)`. -/
+@[simp]
+theorem gradedStringSign_eq_one_iff {s : ℕ} {b : Fin s} :
+    gradedStringSign s b = 1 ↔ (s + 1) / 2 ≤ (b : ℕ) := by
+  unfold gradedStringSign
+  split_ifs with h <;> simp [h, not_lt.mp]
+
 /-- At the middle index `b = b.rev` of an odd-length string, `gradedStringSign s b = -1`. -/
 theorem gradedStringSign_eq_neg_one_of_eq_rev {s : ℕ} {b : Fin s} (hb : b = b.rev) :
-    gradedStringSign s b = -1 := by
-  have hlt : (b : ℕ) < (s + 1) / 2 := by grind
-  simp [gradedStringSign, hlt]
+    gradedStringSign s b = -1 :=
+  gradedStringSign_eq_neg_one_iff.mpr (by grind)
 
 /-- Paired indices `b ≠ b.rev` carry opposite signs: `σ b * σ b.rev = -1`. -/
 theorem gradedStringSign_mul_rev {s : ℕ} {b : Fin s} (hb : b ≠ b.rev) :
@@ -84,28 +103,27 @@ theorem gradedStringSign_mul_rev {s : ℕ} {b : Fin s} (hb : b ≠ b.rev) :
   simp only [gradedStringSign, hiff]
   split_ifs <;> decide
 
+/-- Paired indices `b ≠ b.rev` satisfy `gradedStringSign s b.rev = -gradedStringSign s b`. -/
+theorem gradedStringSign_rev_eq_neg {s : ℕ} {b : Fin s} (hb : b ≠ b.rev) :
+    gradedStringSign s b.rev = -gradedStringSign s b := by
+  have h := gradedStringSign_mul_rev hb
+  rcases Int.units_eq_one_or (gradedStringSign s b) with h1 | h1 <;>
+    rcases Int.units_eq_one_or (gradedStringSign s b.rev) with h2 | h2 <;>
+    simp [h1, h2] at h ⊢
+
 /-- Exactly `⌊(s + 1) / 2⌋` indices of `Fin s` have `gradedStringSign s b = -1`. -/
-theorem card_gradedStringSign_eq_neg_one (s : ℕ) :
+theorem card_filter_gradedStringSign_eq_neg_one (s : ℕ) :
     (Finset.univ.filter fun b : Fin s ↦ gradedStringSign s b = -1).card = (s + 1) / 2 := by
   have hset : (Finset.univ.filter fun b : Fin s ↦ gradedStringSign s b = -1) =
       (Finset.univ.filter fun b : Fin s ↦ (b : ℕ) < (s + 1) / 2) := by
     ext b
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, gradedStringSign]
-    by_cases h : (b : ℕ) < (s + 1) / 2 <;> simp [h]
-  rw [hset]
-  have hle : (s + 1) / 2 ≤ s := by omega
-  have hbij : (Finset.univ.filter fun b : Fin s ↦ (b : ℕ) < (s + 1) / 2).card =
-      (Finset.range ((s + 1) / 2)).card :=
-    Finset.card_bij (fun b _ ↦ (b : ℕ))
-      (fun _ hb ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hb).2)
-      (fun _ _ _ _ h ↦ Fin.ext h)
-      (fun n hn ↦ ⟨⟨n, lt_of_lt_of_le (Finset.mem_range.mp hn) hle⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hn⟩, rfl⟩)
-  rw [hbij, Finset.card_range]
+    simp
+  rw [hset, Fin.card_filter_val_lt]
+  omega
 
 end Signs
 
-/-! ### Explicit frames over a commutative star ring -/
+/-! ### Explicit frames and unitarity over a ring -/
 
 section FrameDefs
 
@@ -141,7 +159,7 @@ def gradedFrame (X : Type*) [DecidableEq X] (s : ℕ) (t r : R) :
 /-- `gradedFrame` as a block-diagonal matrix. -/
 theorem gradedFrame_eq_fromBlocks (X : Type*) [DecidableEq X] (s : ℕ) (t r : R) :
     gradedFrame X s t r = fromBlocks 1 0 0 (gradedStringFrame s t r) := by
-  rfl
+  simp [gradedFrame]
 
 /-- The `(inl x, inl y)` entry of `gradedFrame` is the Kronecker delta. -/
 @[simp]
@@ -206,10 +224,10 @@ theorem conjTranspose_gradedStringFrame_mul_self [StarRing R] {s : ℕ} {t r : R
     · rw [gradedStringFrame_apply_of_ne_rev hb, gradedStringFrame_apply_of_ne_rev hb]
       have hcross : (gradedStringSign s b.rev : R) * t * t + t * ((gradedStringSign s b : R) * t) =
           0 := by
-        have h := gradedStringSign_mul_rev hb
-        rcases Int.units_eq_one_or (gradedStringSign s b) with h1 | h1 <;>
-          rcases Int.units_eq_one_or (gradedStringSign s b.rev) with h2 | h2 <;>
-          simp [h1, h2] at h ⊢
+        rw [gradedStringSign_rev_eq_neg hb]
+        push_cast
+        rw [← mul_assoc, (Int.cast_commute _ t).symm.eq]
+        simp
       have := hsq (gradedStringSign s a)
       have h2t : t ^ 2 + t ^ 2 = 1 := by simpa [two_mul] using ht
       grind [Fin.rev_rev]
@@ -223,6 +241,8 @@ theorem conjTranspose_gradedFrame_mul_self [StarRing R] {X : Type*} [Fintype X] 
   simp [conjTranspose_gradedStringFrame_mul_self ht_star hr_star ht hr]
 
 end FrameDefs
+
+/-! ### Diagonalization over a commutative star ring -/
 
 section AlgebraicFrame
 
@@ -266,10 +286,9 @@ theorem conjTranspose_gradedStringFrame_mul_mul {s : ℕ} {t r N : R}
       grind [Fin.rev_rev]
     · rw [gradedStringFrame_apply_of_ne_rev hb, gradedStringFrame_apply_of_ne_rev hb]
       have hmul : (gradedStringSign s b.rev : R) * (gradedStringSign s b : R) = -1 := by
-        have h := gradedStringSign_mul_rev hb
-        rcases Int.units_eq_one_or (gradedStringSign s b) with h1 | h1 <;>
-          rcases Int.units_eq_one_or (gradedStringSign s b.rev) with h2 | h2 <;>
-          simp [h1, h2] at h ⊢
+        rw [gradedStringSign_rev_eq_neg hb]
+        push_cast
+        rcases Int.units_eq_one_or (gradedStringSign s b) with h1 | h1 <;> simp [h1]
       grind [Fin.rev_rev]
 
 /-- **Diagonalization of the graded Gram matrix.** Over any commutative star ring `R` with
@@ -298,29 +317,6 @@ end AlgebraicFrame
 
 section RCLikeSignature
 
-private theorem exists_equiv_comp_eq_of_card_neg_one_eq {α β : Type*} [Fintype α] [Fintype β]
-    {σ : α → ℤˣ} {ε : β → ℤˣ} (hcard : Fintype.card α = Fintype.card β)
-    (hneg : (Finset.univ.filter fun a ↦ σ a = -1).card =
-      (Finset.univ.filter fun b ↦ ε b = -1).card) :
-    ∃ e : β ≃ α, ∀ b, σ (e b) = ε b := by
-  classical
-  have hfib (u : ℤˣ) : Fintype.card {b // ε b = u} = Fintype.card {a // σ a = u} := by
-    rcases Int.units_eq_one_or u with rfl | rfl
-    · have h1 : Fintype.card {a // σ a = 1} = Fintype.card α - Fintype.card {a // σ a = -1} := by
-        have heq : {a // σ a = 1} ≃ {a // ¬ (σ a = -1)} :=
-          Equiv.subtypeEquivRight fun a ↦ by
-            rcases Int.units_eq_one_or (σ a) with h | h <;> simp [h]
-        rw [Fintype.card_congr heq, Fintype.card_subtype_compl]
-      have h2 : Fintype.card {b // ε b = 1} = Fintype.card β - Fintype.card {b // ε b = -1} := by
-        have heq : {b // ε b = 1} ≃ {b // ¬ (ε b = -1)} :=
-          Equiv.subtypeEquivRight fun b ↦ by
-            rcases Int.units_eq_one_or (ε b) with h | h <;> simp [h]
-        rw [Fintype.card_congr heq, Fintype.card_subtype_compl]
-      simp only [h1, h2, hcard, Fintype.card_subtype, hneg]
-    · simpa [Fintype.card_subtype] using hneg.symm
-  refine ⟨Equiv.ofFiberEquiv fun u ↦ Fintype.equivOfCardEq (hfib u), fun b ↦ ?_⟩
-  exact (Fintype.equivOfCardEq (hfib (ε b)) ⟨b, rfl⟩).property
-
 /-- **Signature of the graded Gram matrix over `ℝ` or `ℂ`.** Let `𝕜` be an `[RCLike 𝕜]` field,
 `X` a finite type, `s : ℕ`, and `N : ℝ` positive. For every sign assignment `ε : X ⊕ Fin s → ℤˣ`
 with exactly `(s + 1) / 2` entries equal to `-1`, there exists `y` on `X ⊕ Fin s` over `𝕜`
@@ -335,25 +331,26 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_diagonal_sign
         (N = 1 → yᴴ * y = 1) := by
   let σ : X ⊕ Fin s → ℤˣ := Sum.elim (fun _ ↦ 1) (gradedStringSign s)
   have hσ_neg : (Finset.univ.filter fun i ↦ σ i = -1).card = (s + 1) / 2 := by
-    rw [← card_gradedStringSign_eq_neg_one s]
-    exact Finset.card_bij (fun i hi ↦ match i with | .inl _ => by simp [σ] at hi | .inr b => b)
-      (fun i hi ↦ match i, hi with
-        | .inl _, hi => by simp [σ] at hi
-        | .inr _, hi => by simpa [σ] using hi)
-      (fun i₁ hi₁ i₂ hi₂ h ↦ match i₁, i₂, hi₁, hi₂ with
-        | .inl _, _, hi₁, _ => by simp [σ] at hi₁
-        | _, .inl _, _, hi₂ => by simp [σ] at hi₂
-        | .inr _, .inr _, _, _ => congrArg Sum.inr h)
-      (fun b hb ↦ ⟨.inr b, by simpa [σ] using hb, rfl⟩)
-  obtain ⟨e, hσe⟩ := exists_equiv_comp_eq_of_card_neg_one_eq rfl (hσ_neg.trans hε.symm)
+    rw [← card_filter_gradedStringSign_eq_neg_one s, Finset.card_filter, Finset.card_filter,
+      Fintype.sum_sum_type]
+    simp [σ]
+  have hocc_sum (f : X ⊕ Fin s → ℤˣ) :
+      Function.occCount f 1 + Function.occCount f (-1) = Nat.card (X ⊕ Fin s) := by
+    simpa [Finset.sum_pair (by decide : (1 : ℤˣ) ≠ -1)] using
+      Function.sum_occCount_eq_card f (T := ({1, -1} : Finset ℤˣ)) fun i ↦ by
+        rcases Int.units_eq_one_or (f i) with h | h <;> simp [h]
+  obtain ⟨e, he⟩ := Function.exists_perm_of_occCount_eq (u := ε) (v := σ) fun u ↦ by
+    have hneg : Function.occCount ε (-1) = Function.occCount σ (-1) := by
+      rw [Function.occCount_eq_card_filter, Function.occCount_eq_card_filter, hε, hσ_neg]
+    rcases Int.units_eq_one_or u with rfl | rfl
+    · have := hocc_sum ε; have := hocc_sum σ; omega
+    · exact hneg
+  have hσe : ∀ i, σ (e i) = ε i := congrFun he
   let t : 𝕜 := ((Real.sqrt 2)⁻¹ : ℝ)
   let r : 𝕜 := ((Real.sqrt N)⁻¹ : ℝ)
   have hsq_ofReal {x : ℝ} (hx : 0 < x) : (((Real.sqrt x)⁻¹ : ℝ) : 𝕜) ^ 2 * (x : 𝕜) = 1 := by
-    have h1 : ((Real.sqrt x)⁻¹) ^ 2 * x = 1 := by
-      rw [inv_pow, Real.sq_sqrt hx.le, inv_mul_cancel₀ hx.ne']
-    calc (((Real.sqrt x)⁻¹ : ℝ) : 𝕜) ^ 2 * (x : 𝕜) = algebraMap ℝ 𝕜 (((Real.sqrt x)⁻¹) ^ 2 * x) :=
-          by simp only [map_mul, map_pow, RCLike.algebraMap_eq_ofReal]
-      _ = 1 := by rw [h1, map_one]
+    rw [← RCLike.ofReal_pow, ← RCLike.ofReal_mul, inv_pow, Real.sq_sqrt hx.le,
+      inv_mul_cancel₀ hx.ne', RCLike.ofReal_one]
   have ht : 2 * t ^ 2 = 1 := by
     simpa [t, mul_comm, RCLike.ofReal_ofNat] using hsq_ofReal (by norm_num : (0 : ℝ) < 2)
   have hr : r ^ 2 * (N : 𝕜) = 1 := hsq_ofReal hN
