@@ -19,7 +19,7 @@ a discrete group with trivial coefficients `μ = ℤ/2`.
 * `G = ℤ/4`, `N = 2ℤ/4` (`TauCeti.Examples.CyclicFour.twoSubgroup`): the nonzero character of
   `N` is conjugation-invariant but does not extend to `G`, since every homomorphism `ℤ/4 → ℤ/2`
   kills `2` (`not_exists_extension_charTwoZModFour`). Its transgression is therefore nonzero
-  (`discreteTransgression_charTwoZModFour_ne_zero`), and the transgression is injective on
+  (`discreteTransgression_classTwoZModFour_ne_zero`), and the transgression is injective on
   `H¹(N, ℤ/2)^{G ⧸ N}` (`discreteTransgression_eq_zero_iff_zModFour`).
 * `G = ℤ/2 × ℤ/2`, `N = ℤ/2 × 0`: `N` is a retract of `G`, the nonzero character of `N` extends by
   the first projection, and every transgression vanishes (`discreteTransgression_eq_zero_kleinFour`,
@@ -86,7 +86,7 @@ theorem not_exists_extension_charTwoZModFour :
 
 /-- **The transgression of the nonzero character of `2ℤ/4` is nonzero** in
 `H²(ℤ/4 ⧸ 2ℤ/4, ℤ/2)`. -/
-theorem discreteTransgression_charTwoZModFour_ne_zero :
+theorem discreteTransgression_classTwoZModFour_ne_zero :
     discreteTransgression (Multiplicative (ZMod 4)) (ZMod 2) twoSubgroup classTwoZModFour ≠ 0 := by
   rw [Ne, discreteTransgression_eq_zero_iff_exists_extension smul_eq_self_zModFour]
   simpa [classTwoZModFour] using not_exists_extension_charTwoZModFour
