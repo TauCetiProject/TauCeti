@@ -40,6 +40,7 @@ variable (A : Type*) [Category* A]
 /-- **Associativity of inverse image**, on components. For `W --f--> X --g--> Y --k--> Z` and
 factorizations `fg = f ≫ g`, `gk = g ≫ k` and `fgk = fg ≫ k = f ≫ gk`, the identifications
 `f⁻¹ g⁻¹ k⁻¹ F ≅ fg⁻¹ k⁻¹ F ≅ fgk⁻¹ F` and `f⁻¹ g⁻¹ k⁻¹ F ≅ f⁻¹ gk⁻¹ F ≅ fgk⁻¹ F` agree. -/
+@[reassoc]
 theorem sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app {W X Y Z : Scheme.{u}}
     (f : W ⟶ X) (g : X ⟶ Y) (k : Y ⟶ Z) (fg : W ⟶ Y) (gk : X ⟶ Z) (fgk : W ⟶ Z)
     (hfg : fg = f ≫ g) (hgk : gk = g ≫ k) (hfgk : fgk = fg ≫ k) (hfgk' : fgk = f ≫ gk)

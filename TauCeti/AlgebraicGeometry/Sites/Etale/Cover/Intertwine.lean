@@ -46,6 +46,7 @@ variable {X Y X' Y' : Scheme.{u}} (p : Y ⟶ X) (p' : Y' ⟶ X') (g : X' ⟶ X) 
 /-- The coefficient isomorphisms of `a^♮`, `a'^♮` and `h^♯` are compatible with the square
 comparison `φ : a⁻¹ ⋙ h⁻¹ ≅ h⁻¹ ⋙ a'⁻¹` of `a' ≫ h = h ≫ a`: the two identifications
 `h⁻¹ a⁻¹ p⁻¹ F ≅ p'⁻¹ g⁻¹ F`, through `a⁻¹ p⁻¹ ≅ p⁻¹` and through `a'⁻¹ p'⁻¹ ≅ p'⁻¹`, agree. -/
+@[reassoc]
 theorem map_smallEtalePullbackOverIso_comp_smallEtalePullbackSquareIso (A : Type*) [Category* A]
     [(p.smallEtalePushforward A).IsRightAdjoint] [(p'.smallEtalePushforward A).IsRightAdjoint]
     [(g.smallEtalePushforward A).IsRightAdjoint] [(h.smallEtalePushforward A).IsRightAdjoint]
@@ -58,28 +59,33 @@ theorem map_smallEtalePullbackOverIso_comp_smallEtalePullbackSquareIso (A : Type
           (p'.smallEtalePullbackOverIso a' ha' A).hom.app ((g.smallEtalePullback A).obj F) := by
   have := h.isRightAdjoint_smallEtalePushforward_comp a A
   have := h.isRightAdjoint_smallEtalePushforward_comp p A
+  -- Write every comparison through the composition comparisons onto the diagonal `h ≫ p`.
   rw [smallEtalePullbackSquareIso_eq_sheafPullbackComp',
     smallEtalePullbackSquareIso_eq_sheafPullbackComp',
     smallEtalePullbackOverIso_eq_sheafPullbackComp',
     smallEtalePullbackOverIso_eq_sheafPullbackComp']
-  have t1 := sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app A h a p (h ≫ a) p (h ≫ p) rfl
-    ha.symm (by rw [Category.assoc, ha]) rfl F
-  have t2 := sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app A a' h p (h ≫ a) (h ≫ p)
-    (h ≫ p) hh.symm rfl (by rw [Category.assoc, ha]) (by rw [w, ← Category.assoc, ha', ← w]) F
-  have t3 := sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app A a' p' g p' (h ≫ p) (h ≫ p)
-    ha'.symm w w (by rw [w, ← Category.assoc, ha']) F
   simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.map_comp, Category.assoc]
-  rw [← reassoc_of% t1]
+  -- The rest is three instances of associativity. Left side, for `h, a, p`: it turns the
+  -- comparisons along `a, p` and `h, p` into those along `h, a` and `h ≫ a, p`, and the
+  -- common first factor cancels.
+  rw [← sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app_assoc A h a p (h ≫ a) p (h ≫ p) rfl
+    ha.symm (by rw [Category.assoc, ha]) rfl F]
   congr 1
+  -- Square comparison of `hh`, for `a', h, p`: precompose with the comparison along `a', h`, and
+  -- the next common factor cancels.
   rw [← cancel_epi ((sheafPullbackComp' (smallEtaleBaseChangeComp a' h (h ≫ a) hh.symm).symm A
     (smallEtaleTopology Y) (smallEtaleTopology Y') (smallEtaleTopology Y')).hom.app _),
-    Iso.hom_inv_id_app_assoc, reassoc_of% t2]
+    Iso.hom_inv_id_app_assoc,
+    sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app_assoc A a' h p (h ≫ a) (h ≫ p) (h ≫ p)
+      hh.symm rfl (by rw [Category.assoc, ha]) (by rw [w, ← Category.assoc, ha', ← w]) F]
   congr 1
+  -- Right side, for `a', p', g`: postcompose with the comparison along `p', g`.
   rw [← cancel_mono ((sheafPullbackComp' (smallEtaleBaseChangeComp p' g (h ≫ p) w).symm A
     (smallEtaleTopology X) (smallEtaleTopology X') (smallEtaleTopology Y')).hom.app F)]
   simp only [Category.assoc, Iso.inv_hom_id_app, Category.comp_id]
-  rw [t3, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id,
-    Category.id_comp]
+  rw [sheafPullbackComp'_smallEtaleBaseChangeComp_assoc_app A a' p' g p' (h ≫ p) (h ≫ p) ha'.symm
+      w w (by rw [w, ← Category.assoc, ha']) F,
+    ← Functor.map_comp_assoc, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id, Category.id_comp]
 
 noncomputable section
 
@@ -97,10 +103,10 @@ theorem smallEtaleCoverAction_smallEtaleCoverMap
       smallEtaleCoverMap p p' g h w F n (p.smallEtaleCoverAction a ha F n x) := by
   rw [smallEtaleCoverAction_eq_coverAction, smallEtaleCoverAction_eq_coverAction,
     smallEtaleCoverMap_eq_coverMap]
-  exact Sheaf.H.coverAction_coverMap _ _ _ _ _ _ _ _ _ _ _ _
-    (h.smallEtalePullbackSquareIso a h a' AddCommGrpCat.{u} hh.symm)
-    (map_smallEtalePullbackOverIso_comp_smallEtalePullbackSquareIso p p' g h w a ha a' ha' hh
-      AddCommGrpCat.{u}) F x
+  exact Sheaf.H.coverAction_coverMap
+    (φ := h.smallEtalePullbackSquareIso a h a' AddCommGrpCat.{u} hh.symm)
+    (hφ := map_smallEtalePullbackOverIso_comp_smallEtalePullbackSquareIso p p' g h w a ha a' ha' hh
+      AddCommGrpCat.{u}) ..
 
 end
 
