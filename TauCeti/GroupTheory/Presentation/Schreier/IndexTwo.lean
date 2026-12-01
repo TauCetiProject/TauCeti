@@ -536,9 +536,7 @@ private theorem lift_semidirectLetter_mk (L : PresentationWord α) :
       rw [schreierWord_cons_eq_append, ← FreeGroup.mul_mk, map_mul, mk_mk_schreierWord_singleton,
         Bool.not_false]
       congr 1
-      -- By definition, `schreierInvHom` (a `PresentedGroup.toGroup`) sends the class of a
-      -- free-group word `w` to `FreeGroup.lift (fun y ↦ (of y)⁻¹) w`; Mathlib has no `toGroup`
-      -- lemma for this.
+      rw [schreierInvHom, PresentedGroup.toGroup_mk]
       exact lift_inv_mk_schreierWord a e false L
     · simp only [semidirectLetter, SemidirectProduct.mul_right, List.length_cons, Nat.cast_succ,
         ofAdd_add]
