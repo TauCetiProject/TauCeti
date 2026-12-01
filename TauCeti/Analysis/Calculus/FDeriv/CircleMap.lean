@@ -10,8 +10,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Topology.MetricSpace.Bounded
+import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
@@ -46,6 +48,8 @@ by the derivative of `u` within that set.
 * `TauCeti.tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto`: if `u` is differentiable near
   `z₀` (except possibly at `z₀`) and `|z - z₀| ‖du(z)‖ → 0` as `z → z₀`, then the diameter of
   the image of the circle of radius `ρ` about `z₀` tends to `0` as `ρ → 0`.
+* `TauCeti.tendsto_diam_image_sphere_comp_equivRealProdCLM_nhdsGT_zero`: the same for a map on
+  `ℝ × ℝ`, read in the complex coordinate `Complex.equivRealProdCLM`.
 * `TauCeti.norm_sub_le_of_norm_fderiv_le_annulus`: if `‖du‖ ≤ L` on the closed annulus
   `r₁ ≤ |z - z₀| ≤ r₂`, then any two of its points have images at distance at most
   `L (π r₂ + (r₂ - r₁))`, joining them by an arc of a circle and a segment of a ray.
@@ -194,6 +198,39 @@ theorem tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto
       exact diam_image_sphere_le_of_norm_fderiv_le hρ.le hu hM)
     (by simpa only [← compl_eq_univ_sdiff, differentiableWithinAt_univ] using hu)
     (by simpa only [← compl_eq_univ_sdiff, fderivWithin_univ] using hd)
+
+/-- `TauCeti.tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto` for a map `f` on `ℝ × ℝ` read in
+the complex coordinate `Complex.equivRealProdCLM`: if `f` is differentiable near `p`, except
+possibly at `p`, and `‖z - p‖ ‖df(z)‖ → 0` as `z → p`, then the image under `f` of the circle of
+radius `ρ` about the point with real coordinates `p` has diameter tending to `0` as `ρ → 0⁺`. -/
+theorem tendsto_diam_image_sphere_comp_equivRealProdCLM_nhdsGT_zero {f : ℝ × ℝ → E}
+    {p : ℝ × ℝ} (hf : ∀ᶠ z in 𝓝[≠] p, DifferentiableAt ℝ f z)
+    (hd : Tendsto (fun z ↦ ‖z - p‖ * ‖fderiv ℝ f z‖) (𝓝[≠] p) (𝓝 0)) :
+    Tendsto (fun ρ ↦ diam ((fun w ↦ f (equivRealProdCLM w)) '' sphere (equivRealProdCLM.symm p) ρ))
+      (𝓝[>] 0) (𝓝 0) := by
+  have hmap : map equivRealProdCLM (𝓝[≠] (equivRealProdCLM.symm p)) = 𝓝[≠] p := by
+    simpa using equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq (equivRealProdCLM.symm p)
+  rw [← hmap] at hf hd
+  refine tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto
+    ((eventually_map.1 hf).mono fun w hw ↦ hw.comp w equivRealProdCLM.differentiableAt) ?_
+  -- `‖w - w₀‖ ≤ 2 ‖z - p‖` and `‖d(f ∘ equivRealProdCLM)(w)‖ ≤ ‖df(z)‖ ‖equivRealProdCLM‖` at the
+  -- point `z` with complex coordinate `w`.
+  set C := ‖(equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖
+  have h := (tendsto_map'_iff.1 hd).const_mul (2 * C)
+  rw [mul_zero] at h
+  refine squeeze_zero (fun _ ↦ by positivity) (fun w ↦ ?_) h
+  have hle : ‖w - equivRealProdCLM.symm p‖ ≤ 2 * ‖equivRealProdCLM w - p‖ := by
+    simpa only [map_sub, ContinuousLinearEquiv.symm_apply_apply] using
+      norm_equivRealProdCLM_symm_le_two_mul (equivRealProdCLM w - p)
+  have hfd : fderiv ℝ (fun w ↦ f (equivRealProdCLM w)) w =
+      (fderiv ℝ f (equivRealProdCLM w)).comp (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) :=
+    equivRealProdCLM.comp_right_fderiv
+  rw [hfd]
+  calc ‖w - equivRealProdCLM.symm p‖ *
+        ‖(fderiv ℝ f (equivRealProdCLM w)).comp (equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ)‖
+      ≤ (2 * ‖equivRealProdCLM w - p‖) * (‖fderiv ℝ f (equivRealProdCLM w)‖ * C) :=
+        mul_le_mul hle (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _) (by positivity)
+    _ = 2 * C * (‖equivRealProdCLM w - p‖ * ‖fderiv ℝ f (equivRealProdCLM w)‖) := by ring
 
 /-- If `u : ℂ → E` is differentiable on the closed annulus `r₁ ≤ |z - z₀| ≤ r₂`, with
 `‖du‖ ≤ L` there, then any two points of the annulus have images at distance at most

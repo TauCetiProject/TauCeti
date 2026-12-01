@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Puncture
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Calculus.FDeriv.CircleMap
 import TauCeti.Analysis.RCLike.OperatorNorm
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.PolarCompatible
 import TauCeti.Geometry.Symplectic.Floer.Chart
@@ -203,55 +204,8 @@ private theorem contDiffAt_and_fderiv_I_eq_chartStructure [FiniteDimensional ℝ
       chartStructure_apply]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, L.symm_apply_apply]
     -- The structure read in the chart does not depend on the domain point.
-    have hJ0 := (Floer.almostComplexInChartAt_comp (I := I) (α := q)
-      (J := fun (_ : Unit) x ↦ J₀.almostComplexStructureAt x) (fun (_ : ℝ × ℝ) ↦ ())
-        (equivRealProdCLM w, extChartAt I q (u (equivRealProdCLM w)))).trans
-      (Floer.almostComplexInChartAt_comp (J := fun (_ : Unit) x ↦ J₀.almostComplexStructureAt x)
-        (fun (_ : ℝ × ℝ) ↦ ()) (0, extChartAt I q (u (equivRealProdCLM w)))).symm
-    rw [Function.comp_apply, hJ0] at h
+    rw [Function.comp_apply, Floer.almostComplexInChartAt_const _ _ (0 : ℝ × ℝ)] at h
     exact congrArg L h
-
-/-- **Separation through an injective map.** If `X` is compact and `e : X → Y` is continuous and
-injective, then the points of `X` mapped by `e` close enough to the image of a closed set `S` lie
-in any open set `O` containing `S`. -/
-private theorem exists_pos_forall_dist_lt_mem_of_subset {X Y : Type*} [TopologicalSpace X]
-    [CompactSpace X] [MetricSpace Y] {e : X → Y} (hecont : Continuous e) (he_inj : Injective e)
-    {S O : Set X} (hS : IsClosed S) (hO : IsOpen O) (hSO : S ⊆ O) :
-    ∃ ε > 0, ∀ x y, y ∈ S → dist (e x) (e y) < ε → x ∈ O := by
-  -- Apply the Lebesgue number of the open cover `{O, Sᶜ}`.
-  obtain ⟨ε, hε, h⟩ := exists_pos_forall_dist_lt_exists_mem hecont he_inj
-    (W := fun b : Bool ↦ bif b then O else Sᶜ) (fun b ↦ by cases b <;> simp [hO, hS.isOpen_compl])
-    fun x _ ↦ by
-      by_cases hx : x ∈ S
-      · exact mem_iUnion.2 ⟨true, hSO hx⟩
-      · exact mem_iUnion.2 ⟨false, hx⟩
-  refine ⟨ε, hε, fun x y hy hxy ↦ ?_⟩
-  obtain ⟨b, hxb, hyb⟩ := h x y hxy
-  cases b
-  · exact absurd hy hyb
-  · exact hxb
-
-omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] in
-/-- The points of the chart source at `q` whose coordinates, in linear coordinates `L`, lie in a
-closed ball inside the chart target form a closed set. -/
-private theorem isClosed_extChartAt_source_inter_preimage_closedBall [T2Space M] (q : M)
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [ProperSpace W] (L : E ≃L[ℝ] W) {y₀ : W}
-    {ρ : ℝ} (hρ : closedBall y₀ ρ ⊆ L.symm ⁻¹' (extChartAt I q).target) :
-    IsClosed ((extChartAt I q).source ∩ (fun x ↦ L (extChartAt I q x)) ⁻¹' closedBall y₀ ρ) := by
-  set φ := extChartAt I q
-  have hmaps : MapsTo L.symm (closedBall y₀ ρ) φ.target := hρ
-  have hSeq : φ.source ∩ (fun x ↦ L (φ x)) ⁻¹' closedBall y₀ ρ =
-      (φ.symm ∘ L.symm) '' closedBall y₀ ρ := by
-    ext x
-    constructor
-    · rintro ⟨hx, hxb⟩
-      exact ⟨L (φ x), hxb, by simp [φ.left_inv hx]⟩
-    · rintro ⟨y, hy, rfl⟩
-      refine ⟨φ.map_target (hmaps hy), ?_⟩
-      simpa [φ.right_inv (hmaps hy)] using hy
-  rw [hSeq]
-  exact ((isCompact_closedBall y₀ ρ).image_of_continuousOn
-    ((continuousOn_extChartAt_symm q).comp L.symm.continuous.continuousOn hmaps)).isClosed
 
 /-- **The energy density bounds the derivative in a chart.** On a compact set `D` of the domain,
 where a `J₀`-holomorphic map `u` lies in the chart `φ` at `q` with coordinates, in linear
@@ -329,6 +283,165 @@ private theorem exists_pos_neck_bound_le {r B δ : ℝ} (hr : 0 < r) (hB : 0 ≤
       _ = r / 16 := by field_simp
   linarith
 
+/-- **Decay of the scaled derivative.** Let `v : ℂ → W` satisfy `‖dv(w)‖ ≤ C ‖∂ₛv(w)‖` and
+`‖∂ₛv(w)‖² ≤ A ρ(z) + B` on a set `T`, where `z` has complex coordinate `w` and `ρ(z) ≥ 0`. If
+`‖z - z₀‖² ρ(z) → 0` as `z → z₀`, then near the point `w₀` with real coordinates `z₀`,
+`‖w - w₀‖ ‖dv(w)‖ ≤ η` on `T`. -/
+private theorem eventually_norm_sub_mul_norm_fderiv_le {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {v : ℂ → W} {ρ : ℝ × ℝ → ℝ} {z₀ : ℝ × ℝ} {T : Set ℂ} {A B C η : ℝ}
+    (hA : 0 ≤ A) (hC : 0 < C) (hη : 0 < η)
+    (hdecay : Tendsto (fun z ↦ ‖z - z₀‖ ^ 2 * ρ z) (𝓝[≠] z₀) (𝓝 0))
+    (hρ : ∀ w ∈ T, 0 ≤ ρ (equivRealProdCLM w))
+    (hbound : ∀ w ∈ T, ‖fderiv ℝ v w 1‖ ^ 2 ≤ A * ρ (equivRealProdCLM w) + B)
+    (hop : ∀ w ∈ T, ‖fderiv ℝ v w‖ ≤ C * ‖fderiv ℝ v w 1‖) :
+    ∀ᶠ w in 𝓝[≠] equivRealProdCLM.symm z₀, w ∈ T →
+      ‖w - equivRealProdCLM.symm z₀‖ * ‖fderiv ℝ v w‖ ≤ η := by
+  have hmap : map equivRealProdCLM (𝓝[≠] (equivRealProdCLM.symm z₀)) = 𝓝[≠] z₀ := by
+    simpa using equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq (equivRealProdCLM.symm z₀)
+  rw [← hmap] at hdecay
+  set w₀ := equivRealProdCLM.symm z₀
+  have hsq : Tendsto (fun w ↦ ‖w - w₀‖ ^ 2) (𝓝[≠] w₀) (𝓝 0) := by
+    have h : Continuous fun w : ℂ ↦ ‖w - w₀‖ ^ 2 := by fun_prop
+    simpa using (h.tendsto w₀).mono_left nhdsWithin_le_nhds
+  have hlim : Tendsto (fun w ↦ A * (4 * (‖equivRealProdCLM w - z₀‖ ^ 2 * ρ (equivRealProdCLM w))) +
+      B * ‖w - w₀‖ ^ 2) (𝓝[≠] w₀) (𝓝 0) := by
+    simpa using (((tendsto_map'_iff.1 hdecay).const_mul 4).const_mul A).add (hsq.const_mul B)
+  filter_upwards [hlim.eventually (gt_mem_nhds (by positivity : 0 < (η / C) ^ 2))] with w hgw hw
+  -- `‖w - w₀‖ ≤ 2 ‖z - z₀‖`, so `(‖w - w₀‖ ‖∂ₛv(w)‖)² < (η / C)²`.
+  have h4 : ‖w - w₀‖ ^ 2 ≤ 4 * ‖equivRealProdCLM w - z₀‖ ^ 2 := by
+    have h : ‖w - w₀‖ ≤ 2 * ‖equivRealProdCLM w - z₀‖ := by
+      simpa only [map_sub, ContinuousLinearEquiv.symm_apply_apply] using
+        norm_equivRealProdCLM_symm_le_two_mul (equivRealProdCLM w - z₀)
+    nlinarith [norm_nonneg (w - w₀), norm_nonneg (equivRealProdCLM w - z₀)]
+  have hsq' : (‖w - w₀‖ * ‖fderiv ℝ v w 1‖) ^ 2 < (η / C) ^ 2 := by
+    calc (‖w - w₀‖ * ‖fderiv ℝ v w 1‖) ^ 2 = ‖w - w₀‖ ^ 2 * ‖fderiv ℝ v w 1‖ ^ 2 := by ring
+      _ ≤ ‖w - w₀‖ ^ 2 * (A * ρ (equivRealProdCLM w) + B) := by gcongr; exact hbound w hw
+      _ = A * (‖w - w₀‖ ^ 2 * ρ (equivRealProdCLM w)) + B * ‖w - w₀‖ ^ 2 := by ring
+      _ ≤ A * (4 * (‖equivRealProdCLM w - z₀‖ ^ 2 * ρ (equivRealProdCLM w))) +
+          B * ‖w - w₀‖ ^ 2 := by
+          have := mul_le_mul_of_nonneg_right h4 (hρ w hw)
+          exact add_le_add_left (mul_le_mul_of_nonneg_left (by linarith) hA) _
+      _ < (η / C) ^ 2 := hgw
+  have hlt : ‖w - w₀‖ * ‖fderiv ℝ v w 1‖ < η / C := lt_of_pow_lt_pow_left₀ 2 (by positivity) hsq'
+  calc ‖w - w₀‖ * ‖fderiv ℝ v w‖ ≤ ‖w - w₀‖ * (C * ‖fderiv ℝ v w 1‖) := by
+        gcongr
+        exact hop w hw
+    _ = C * (‖w - w₀‖ * ‖fderiv ℝ v w 1‖) := by ring
+    _ ≤ C * (η / C) := by gcongr
+    _ = η := by field_simp
+
+/-- **Small energy on small annuli.** Let `0 ≤ F ≤ g` on a set `T`, with `g` integrable on the disc
+`B_R(w₀)` and nonnegative on the punctured disc. For every `ε > 0`, the integral of `F` over every
+annulus about `w₀` contained in `T`, of outer radius small enough, is less than `ε`. -/
+private theorem eventually_setIntegral_setOf_le_norm_sub_le_lt {F g : ℂ → ℝ} {w₀ : ℂ} {R : ℝ}
+    {T : Set ℂ} (hR : 0 < R) (hg : IntegrableOn g (ball w₀ R))
+    (hg0 : ∀ w ∈ ball w₀ R \ {w₀}, 0 ≤ g w) (hF0 : ∀ w, 0 ≤ F w) (hFg : ∀ w ∈ T, F w ≤ g w)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ b in 𝓝[>] 0, ∀ a ρ, 0 < a → ρ < b → {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} ⊆ T →
+      ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, F z < ε := by
+  -- The integral of `g` over small discs about `w₀` is small.
+  obtain ⟨b₀, hb₀, hb₀s⟩ := Metric.eventually_nhds_iff.1
+    ((hg.tendsto_setIntegral_ball_nhds_zero w₀).eventually (gt_mem_nhds hε))
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hR hb₀)] with b hb a ρ ha hρ hT
+  have hbR : b ≤ R := hb.2.le.trans (min_le_left _ _)
+  have hAsub : {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} ⊆ ball w₀ b \ {w₀} :=
+    setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha hρ
+  have hAm : MeasurableSet {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} :=
+    (isCompact_setOf_le_norm_sub_le w₀ a ρ).isClosed.measurableSet
+  have hgb : IntegrableOn g (ball w₀ b) := hg.mono_set (ball_subset_ball hbR)
+  have hg0b : ∀ᵐ w ∂volume.restrict (ball w₀ b), 0 ≤ g w := by
+    have hne : ∀ᵐ w ∂(volume : Measure ℂ), w ∈ ({w₀} : Set ℂ)ᶜ :=
+      compl_mem_ae_iff.2 (measure_singleton w₀)
+    filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae hne] with w hw hw'
+    exact hg0 w ⟨ball_subset_ball hbR hw, hw'⟩
+  have hgsmall : ∫ w in ball w₀ b, g w < ε := by
+    have hbb₀ : b < b₀ := hb.2.trans_le (min_le_right _ _)
+    have h := hb₀s (by rwa [Real.dist_eq, sub_zero, abs_of_pos hb.1] : dist b 0 < b₀)
+    rwa [Measure.restrict_restrict measurableSet_ball, inter_eq_left.2 (ball_subset_ball hbR)] at h
+  calc ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, F z
+      ≤ ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, g z :=
+        integral_mono_of_nonneg (Eventually.of_forall hF0)
+          (hgb.mono_set (hAsub.trans sdiff_subset))
+          ((ae_restrict_iff' hAm).2 (Eventually.of_forall fun z hz ↦ hFg z (hT hz)))
+    _ ≤ ∫ w in ball w₀ b, g w :=
+        setIntegral_mono_set hgb hg0b (hAsub.trans sdiff_subset).eventuallySubset
+    _ < ε := hgsmall
+
+/-- **Localization.** Let `e` be a continuous injective map from a compact space `X` to a metric
+space and `ψ` a map continuous on an open set `s ⊆ X`, such that the pieces
+`S ρ = s ∩ ψ⁻¹ (closedBall y₀ ρ)` are closed for `ρ ≤ r`. Let `f` be continuous on a punctured disc
+`B_R(w₀) \ {w₀}` of `ℂ`, and suppose that
+* `f` takes values in `s ∩ ψ⁻¹ (ball y₀ (r / 8))` arbitrarily close to `w₀`,
+* the images of the circles about `w₀` under `e ∘ f` have diameter tending to `0`, and
+* below some radius, every annulus about `w₀` mapped by `f` into `S r` has image under `ψ ∘ f` of
+  diameter at most `r / 4`.
+
+Then `f` maps a whole punctured disc about `w₀` into `S (3 r / 8)`. -/
+private theorem exists_pos_forall_mem_of_tendsto_diam {X Y W : Type*} [TopologicalSpace X]
+    [CompactSpace X] [MetricSpace Y] [NormedAddCommGroup W] {e : X → Y} (he : Continuous e)
+    (he_inj : Injective e) {s : Set X} (hs : IsOpen s) {ψ : X → W} (hψ : ContinuousOn ψ s)
+    {y₀ : W} {r : ℝ} (hr : 0 < r) (hS : ∀ ρ ≤ r, IsClosed (s ∩ ψ ⁻¹' closedBall y₀ ρ))
+    {f : ℂ → X} {w₀ : ℂ} {R : ℝ} (hR : 0 < R) (hf : ContinuousOn f (ball w₀ R \ {w₀}))
+    (hfreq : ∃ᶠ w in 𝓝[≠] w₀, f w ∈ s ∩ ψ ⁻¹' ball y₀ (r / 8))
+    (hcirc : Tendsto (fun ρ ↦ diam ((fun w ↦ e (f w)) '' sphere w₀ ρ)) (𝓝[>] 0) (𝓝 0))
+    (hneck : ∀ᶠ b in 𝓝[>] 0, ∀ a ρ, 0 < a → ρ < b →
+      MapsTo f {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ} (s ∩ ψ ⁻¹' closedBall y₀ r) →
+      ∀ z ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ}, ∀ z' ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ},
+        ‖ψ (f z) - ψ (f z')‖ ≤ r / 4) :
+    ∃ b, 0 < b ∧ b ≤ R ∧ ∀ w ∈ ball w₀ b \ {w₀}, f w ∈ s ∩ ψ ⁻¹' closedBall y₀ (3 * r / 8) := by
+  set S : ℝ → Set X := fun ρ ↦ s ∩ ψ ⁻¹' closedBall y₀ ρ
+  set O : ℝ → Set X := fun ρ ↦ s ∩ ψ ⁻¹' ball y₀ ρ
+  have hO (ρ : ℝ) : IsOpen (O ρ) := hψ.isOpen_inter_preimage hs isOpen_ball
+  have hSO {ρ ρ' : ℝ} (h : ρ < ρ') : S ρ ⊆ O ρ' := fun x hx ↦ ⟨hx.1, closedBall_subset_ball h hx.2⟩
+  have hOS {ρ ρ' : ℝ} (h : ρ ≤ ρ') : O ρ ⊆ S ρ' :=
+    fun x hx ↦ ⟨hx.1, ball_subset_closedBall.trans (closedBall_subset_closedBall h) hx.2⟩
+  have hOO {ρ ρ' : ℝ} (h : ρ ≤ ρ') : O ρ ⊆ O ρ' := fun x hx ↦ ⟨hx.1, ball_subset_ball h hx.2⟩
+  -- **Separation.** Points close, through `e`, to a point of `S (r / 8)` lie in `O (r / 4)`.
+  obtain ⟨εe, hεe, hsep⟩ := exists_pos_forall_dist_lt_mem_of_subset he he_inj
+    (hS (r / 8) (by linarith)) (hO (r / 4)) (hSO (by linarith))
+  -- **The radius.** Below `b` the circles have small image through `e`, and the annuli small image
+  -- through `ψ`.
+  obtain ⟨b₃, hb₃, hb₃s⟩ :=
+    mem_nhdsGT_iff_exists_Ioo_subset.1 (hcirc.eventually (gt_mem_nhds hεe))
+  obtain ⟨b, hbn, hb⟩ := (hneck.and (Ioo_mem_nhdsGT (lt_min hR hb₃))).exists
+  have hbR : b < R := hb.2.trans_le (min_le_left _ _)
+  have hb₃' : b < b₃ := hb.2.trans_le (min_le_right _ _)
+  refine ⟨b, hb.1, hbR.le, fun w hw ↦ ?_⟩
+  /- Start from a point `w₁` closer to `w₀`, mapped into `O (r / 8)`, whose circle is mapped into
+  `O (r / 4)`, and induct on the outer radius of the annulus about `w₀` from it. -/
+  have hwpos : 0 < ‖w - w₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hw.2)
+  have hwb : ‖w - w₀‖ < b := mem_ball_iff_norm.1 hw.1
+  have hev : ∀ᶠ w' in 𝓝[≠] w₀, w' ∈ ball w₀ ‖w - w₀‖ ∧ w' ≠ w₀ :=
+    Filter.Eventually.and (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds w₀ hwpos))
+      self_mem_nhdsWithin
+  obtain ⟨w₁, hw₁O, hw₁b, hw₁ne⟩ := (hfreq.and_eventually hev).exists
+  set a := ‖w₁ - w₀‖
+  have ha : 0 < a := norm_pos_iff.2 (sub_ne_zero.2 hw₁ne)
+  have haw : a < ‖w - w₀‖ := mem_ball_iff_norm.1 hw₁b
+  have hann {z : ℂ} (hz₁ : a ≤ ‖z - w₀‖) (hz₂ : ‖z - w₀‖ ≤ ‖w - w₀‖) : z ∈ ball w₀ R \ {w₀} :=
+    setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha (hwb.trans hbR) ⟨hz₁, hz₂⟩
+  refine mapsTo_setOf_le_norm_sub_le_of_forall_mapsTo (O := O (r / 2)) (S := S (3 * r / 8)) ha.le
+    (hO _) (hS _ (by linarith)) (hSO (by linarith)) (hf.mono fun z hz ↦ hann hz.1 hz.2)
+    (fun z hz ↦ ?_) (fun ρ' hρ' hmapsO z hz ↦ ?_) ⟨haw.le, le_rfl⟩
+  · -- The circle of radius `a` has small image through `e`, so it is mapped into `O (r / 4)`.
+    have hcont : ContinuousOn (fun w ↦ e (f w)) (sphere w₀ a) :=
+      he.comp_continuousOn (hf.mono fun z' hz' ↦
+        hann (mem_sphere_iff_norm.1 hz').ge ((mem_sphere_iff_norm.1 hz').trans_le haw.le))
+    refine hOO (by linarith) (hsep _ _ (hOS le_rfl hw₁O) ?_)
+    exact (dist_le_diam_of_mem ((isCompact_sphere w₀ a).image_of_continuousOn
+      hcont).isBounded (mem_image_of_mem _ (mem_sphere_iff_norm.2 hz))
+      (mem_image_of_mem _ (mem_sphere_iff_norm.2 rfl))).trans_lt
+      (hb₃s ⟨ha, (haw.trans hwb).trans hb₃'⟩)
+  · -- An annulus mapped into `O (r / 2)` has image within `r / 4` of `ψ (f w₁)`.
+    have hd := hbn a ρ' ha (hρ'.trans_lt hwb) (fun z' hz' ↦ hOS (by linarith) (hmapsO hz')) z hz
+      w₁ ⟨le_rfl, hz.1.trans hz.2⟩
+    have h2 : ‖ψ (f w₁) - y₀‖ < r / 8 := mem_ball_iff_norm.1 hw₁O.2
+    refine ⟨(hmapsO hz).1, ?_⟩
+    rw [mem_preimage, mem_closedBall_iff_norm]
+    calc ‖ψ (f z) - y₀‖ ≤ ‖ψ (f z) - ψ (f w₁)‖ + ‖ψ (f w₁) - y₀‖ :=
+          norm_sub_le_norm_sub_add_norm_sub _ _ _
+      _ ≤ 3 * r / 8 := by linarith
+
 section Closed
 
 variable [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -348,6 +461,14 @@ private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_finite_energy
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
     (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z₀ R)) :
     ∃ q : M, Tendsto u (𝓝[≠] z₀) (𝓝 q) := by
+  /- The proof chooses a chart at a limit point `q` of `u` in which `J₀` is tamed by a constant
+  form, and reads `u` there as `v` in the complex coordinate `w`. Near the puncture, the scaled
+  derivative of `v` decays (`eventually_norm_sub_mul_norm_fderiv_le`), the energy on small annuli
+  is small (`eventually_setIntegral_setOf_le_norm_sub_le_lt`), so the neck estimate makes small
+  annuli mapped into the chart have small image; and small circles have small image in `M`
+  (`TauCeti.tendsto_diam_image_sphere_comp_equivRealProdCLM_nhdsGT_zero`). Then
+  `exists_pos_forall_mem_of_tendsto_diam` maps a punctured disc into the chart, where the
+  vector-space theorem gives the limit. -/
   /- **Setup.** The domain is read in the complex coordinate `w`, with `z = L' w` and
   `w₀ = L'⁻¹ z₀`; Euclidean discs about `w₀` lie in the sup-norm discs about `z₀`. -/
   have hecont : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
@@ -360,14 +481,10 @@ private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_finite_energy
   have hle₁ (w : ℂ) : ‖L' w - z₀‖ ≤ ‖w - w₀‖ := by
     have h := norm_le_norm_equivRealProdCLM_symm (L' (w - w₀))
     rwa [L'.symm_apply_apply, ← hL'sub] at h
-  have hle₂ (w : ℂ) : ‖w - w₀‖ ≤ 2 * ‖L' w - z₀‖ := by
-    have h := norm_equivRealProdCLM_symm_le_two_mul (L' (w - w₀))
-    rwa [L'.symm_apply_apply, ← hL'sub] at h
-  have hpunct {b : ℝ} (hb : b ≤ R) {w : ℂ} (hw : w ∈ ball w₀ b \ {w₀}) :
-      L' w ∈ ball z₀ R \ {z₀} := by
+  have hpunct {w : ℂ} (hw : w ∈ ball w₀ R \ {w₀}) : L' w ∈ ball z₀ R \ {z₀} := by
     refine ⟨?_, fun h ↦ hw.2 ?_⟩
     · rw [mem_ball, dist_eq_norm]
-      exact (hle₁ w).trans_lt ((mem_ball_iff_norm.1 hw.1).trans_le hb)
+      exact (hle₁ w).trans_lt (mem_ball_iff_norm.1 hw.1)
     · simpa [w₀] using congrArg L'.symm (mem_singleton_iff.1 h)
   -- A limit point `q` of `u` at the puncture, and the chart at `q`.
   obtain ⟨q, hq⟩ := exists_clusterPt_of_compactSpace (map u (𝓝[≠] z₀))
@@ -384,28 +501,25 @@ private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_finite_energy
   obtain ⟨δ, hδ, hneck⟩ :=
     SymplecticForm.exists_pos_forall_norm_sub_le_annulus_of_norm_sub_mul_norm_fderiv_le hg hWo
       (contDiffOn_chartStructure J₀ q L) (isCompact_closedBall y₀ r) hrsub hJWsq
-  /- **The chart pieces of `M`.** `S ρ` and `O ρ` are the points of the chart source whose
-  coordinates lie in the closed and the open ball of radius `ρ` about `y₀`. -/
+  /- **The chart pieces of `M`.** `S ρ` is the set of points of the chart source whose
+  coordinates lie in the closed ball of radius `ρ` about `y₀`, the image under the inverse chart of
+  a compact set. -/
   set ψ : M → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := fun x ↦ L (φ x)
   set S : ℝ → Set M := fun ρ ↦ φ.source ∩ ψ ⁻¹' closedBall y₀ ρ
-  set O : ℝ → Set M := fun ρ ↦ φ.source ∩ ψ ⁻¹' ball y₀ ρ
-  have hOopen (ρ : ℝ) : IsOpen (O ρ) :=
-    (L.continuous.comp_continuousOn (continuousOn_extChartAt q)).isOpen_inter_preimage
-      (isOpen_extChartAt_source q) isOpen_ball
-  have hScl {ρ : ℝ} (hρ : ρ ≤ r) : IsClosed (S ρ) :=
-    isClosed_extChartAt_source_inter_preimage_closedBall q L
-      fun y hy ↦ hrsub (closedBall_subset_closedBall hρ hy)
-  have hSO {ρ ρ' : ℝ} (h : ρ < ρ') : S ρ ⊆ O ρ' := fun x hx ↦ ⟨hx.1, closedBall_subset_ball h hx.2⟩
-  have hOS {ρ ρ' : ℝ} (h : ρ ≤ ρ') : O ρ ⊆ S ρ' :=
-    fun x hx ↦ ⟨hx.1, ball_subset_closedBall.trans (closedBall_subset_closedBall h) hx.2⟩
-  have hOO {ρ ρ' : ℝ} (h : ρ ≤ ρ') : O ρ ⊆ O ρ' := fun x hx ↦ ⟨hx.1, ball_subset_ball h hx.2⟩
+  have hψ : ContinuousOn ψ φ.source := L.continuous.comp_continuousOn (continuousOn_extChartAt q)
+  have hScl {ρ : ℝ} (hρ : ρ ≤ r) : IsClosed (S ρ) := by
+    have hK : L.symm '' closedBall y₀ ρ ⊆ φ.target :=
+      image_subset_iff.2 fun y hy ↦ hrsub (closedBall_subset_closedBall hρ hy)
+    have h := ((isCompact_closedBall y₀ ρ).image L.symm.continuous).isClosed_extChartAt_symm_image
+      q hK
+    rwa [φ.symm_image_eq_source_inter_preimage hK, L.image_symm_eq_preimage] at h
   /- **The coordinate expression** `v = L ∘ φ ∘ u ∘ L'` is `C³` and `J`-holomorphic where `u`
   lies in the chart, for the structure `J = chartStructure J₀ q L` read in the chart. -/
   set v : ℂ → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := fun w ↦ L (φ (u (L' w)))
   have hvchart {w : ℂ} (hw : w ∈ ball w₀ R \ {w₀}) (hwS : u (L' w) ∈ φ.source) :
       ContDiffAt ℝ 3 v w ∧ fderiv ℝ v w Complex.I = JW (v w) (fderiv ℝ v w 1) :=
     contDiffAt_and_fderiv_I_eq_chartStructure ω J₀ q L (isOpen_ball.sdiff isClosed_singleton) hu
-      hhol (hpunct le_rfl hw) hwS
+      hhol (hpunct hw) hwS
   /- **The energy density bounds the derivative of `v`.** In the chart, on the compact set of
   coordinates `L⁻¹ (closedBall y₀ r)`, `‖∂ₛ(φ ∘ u)‖² ≤ A ρ + B'` for the energy density `ρ`. -/
   set ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u
@@ -414,197 +528,73 @@ private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_finite_energy
   obtain ⟨Ac, hAc, Bc, hBc, hcmp⟩ := hω.exists_forall_norm_fderiv_chart_sq_le J₀ hJ₀ q L
     (isCompact_closedBall y₀ r) hrsub (isCompact_closedBall z₀ R)
   set g : ℂ → ℝ := fun w ↦ Ac * ρ (L' w) + Bc
-  have hbound {w : ℂ} (hw : w ∈ ball w₀ R \ {w₀}) (hwS : u (L' w) ∈ S r) :
-      ‖fderiv ℝ v w 1‖ ^ 2 ≤ g w := by
-    have hz := hpunct le_rfl hw
+  set T : Set ℂ := {w | w ∈ ball w₀ R \ {w₀} ∧ u (L' w) ∈ S r}
+  have hbound {w : ℂ} (hw : w ∈ T) : ‖fderiv ℝ v w 1‖ ^ 2 ≤ g w := by
+    have hz := hpunct hw.1
     have hmd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (L' w) :=
       (hu.mdifferentiableOn (by norm_num)).mdifferentiableAt
         ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hz)
     have hv : v = (fun z ↦ L (φ (u z))) ∘ L' := rfl
     rw [hv, fderiv_comp_equivRealProdCLM_one]
-    exact hcmp (ball_subset_closedBall hz.1) hwS.1 hwS.2 hmd (hhol _ hz)
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB y₀ (mem_closedBall_self hr.le))
-  /- **Decay of the scaled derivative.** Since `|z - z₀|² ρ(z) → 0`, where `u` lies in the chart,
-  `|w - w₀| ‖dv(w)‖ → 0`. -/
-  have hscaled {η : ℝ} (hη : 0 < η) : ∀ᶠ w in 𝓝[≠] w₀, w ∈ ball w₀ R \ {w₀} →
-      u (L' w) ∈ S r → ‖w - w₀‖ * ‖fderiv ℝ v w‖ ≤ η := by
-    have hdecay : Tendsto (fun w ↦ ‖L' w - z₀‖ ^ 2 * ρ (L' w)) (𝓝[≠] w₀) (𝓝 0) := by
-      have h := hω.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE J₀ hJ₀ he he_inj hc hJc hR
-        hu hhol hint
-      rw [← hmap] at h
-      exact tendsto_map'_iff.1 h
-    have hsq : Tendsto (fun w ↦ ‖w - w₀‖ ^ 2) (𝓝[≠] w₀) (𝓝 0) := by
-      have h : Continuous fun w : ℂ ↦ ‖w - w₀‖ ^ 2 := by fun_prop
-      simpa using (h.tendsto w₀).mono_left nhdsWithin_le_nhds
-    have hlim : Tendsto (fun w ↦ Ac * (4 * (‖L' w - z₀‖ ^ 2 * ρ (L' w))) + Bc * ‖w - w₀‖ ^ 2)
-        (𝓝[≠] w₀) (𝓝 0) := by
-      simpa using ((hdecay.const_mul 4).const_mul Ac).add (hsq.const_mul Bc)
-    filter_upwards [hlim.eventually (gt_mem_nhds (by positivity : 0 < (η / (1 + B)) ^ 2))]
-      with w hgw hw hwS
-    have h4 : ‖w - w₀‖ ^ 2 ≤ 4 * ‖L' w - z₀‖ ^ 2 := by
-      nlinarith [hle₂ w, norm_nonneg (w - w₀), norm_nonneg (L' w - z₀)]
-    have hsq' : (‖w - w₀‖ * ‖fderiv ℝ v w 1‖) ^ 2 < (η / (1 + B)) ^ 2 := by
-      calc (‖w - w₀‖ * ‖fderiv ℝ v w 1‖) ^ 2 = ‖w - w₀‖ ^ 2 * ‖fderiv ℝ v w 1‖ ^ 2 := by ring
-        _ ≤ ‖w - w₀‖ ^ 2 * g w := by gcongr; exact hbound hw hwS
-        _ = Ac * (‖w - w₀‖ ^ 2 * ρ (L' w)) + Bc * ‖w - w₀‖ ^ 2 := by ring
-        _ ≤ Ac * (4 * (‖L' w - z₀‖ ^ 2 * ρ (L' w))) + Bc * ‖w - w₀‖ ^ 2 := by
-            have := mul_le_mul_of_nonneg_right h4 (hρ0 (hpunct le_rfl hw))
-            exact add_le_add_left (mul_le_mul_of_nonneg_left (by linarith) hAc) _
-        _ < (η / (1 + B)) ^ 2 := hgw
-    have hlt : ‖w - w₀‖ * ‖fderiv ℝ v w 1‖ < η / (1 + B) :=
-      lt_of_pow_lt_pow_left₀ 2 (by positivity) hsq'
-    have hop : ‖fderiv ℝ v w‖ ≤ (1 + B) * ‖fderiv ℝ v w 1‖ :=
-      (fderiv ℝ v w).norm_le_of_apply_I_eq (hvchart hw hwS.1).2 (hB _ hwS.2) le_rfl
-    calc ‖w - w₀‖ * ‖fderiv ℝ v w‖ ≤ ‖w - w₀‖ * ((1 + B) * ‖fderiv ℝ v w 1‖) := by gcongr
-      _ = (1 + B) * (‖w - w₀‖ * ‖fderiv ℝ v w 1‖) := by ring
-      _ ≤ (1 + B) * (η / (1 + B)) := by gcongr
-      _ = η := by field_simp
-  /- **Small energy near the puncture.** The bound `g` of `‖∂ₛv‖²` is integrable near `w₀`, so
-  its integral over small discs about `w₀` tends to `0`. -/
+    exact hcmp (ball_subset_closedBall hz.1) hw.2.1 hw.2.2 hmd (hhol _ hz)
   have hgint : IntegrableOn g (ball w₀ R) := by
     have h1 : IntegrableOn (fun w ↦ ρ (L' w)) (ball w₀ R) :=
       ((volume_preserving_equiv_real_prod.integrableOn_comp_preimage
         measurableEquivRealProd.measurableEmbedding).2 hint).mono_set fun w hw ↦
           (mem_ball_iff_norm.2 ((hle₁ w).trans_lt (mem_ball_iff_norm.1 hw)) : L' w ∈ ball z₀ R)
     exact (h1.const_mul Ac).add (integrableOn_const (C := Bc) measure_ball_lt_top.ne)
-  have hg0 {b : ℝ} (hb : b ≤ R) : ∀ᵐ w ∂volume.restrict (ball w₀ b), 0 ≤ g w := by
-    have hne : ∀ᵐ w ∂(volume : Measure ℂ), w ∈ ({w₀} : Set ℂ)ᶜ :=
-      compl_mem_ae_iff.2 (measure_singleton w₀)
-    filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae hne] with w hw hw'
-    have := hρ0 (hpunct hb ⟨hw, hw'⟩)
-    positivity
-  -- The energy of `v` over an annulus about `w₀` mapped into the chart is at most `∫ g` over a
-  -- disc containing it.
-  have henergy {a b' b : ℝ} (hb : b ≤ R) (ha : 0 < a) (hb' : b' < b)
-      (hA : ∀ z, a ≤ ‖z - w₀‖ → ‖z - w₀‖ ≤ b' → u (L' z) ∈ S r) :
-      ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ b'}, ‖fderiv ℝ v z 1‖ ^ 2 ≤
-        ∫ w in ball w₀ b, g w := by
-    have hAsub : {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ b'} ⊆ ball w₀ b \ {w₀} :=
-      setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha hb'
-    have hAm : MeasurableSet {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ b'} :=
-      (isCompact_setOf_le_norm_sub_le w₀ a b').isClosed.measurableSet
-    calc ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ b'}, ‖fderiv ℝ v z 1‖ ^ 2
-        ≤ ∫ z in {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ b'}, g z :=
-          integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
-            (hgint.mono_set (hAsub.trans (sdiff_subset.trans (ball_subset_ball hb))))
-            ((ae_restrict_iff' hAm).2 (Eventually.of_forall fun z hz ↦
-              hbound ⟨ball_subset_ball hb (hAsub hz).1, (hAsub hz).2⟩ (hA z hz.1 hz.2)))
-      _ ≤ ∫ w in ball w₀ b, g w :=
-          setIntegral_mono_set (hgint.mono_set (ball_subset_ball hb)) (hg0 hb)
-            (hAsub.trans sdiff_subset).eventuallySubset
-  have hgsmall : Tendsto (fun b ↦ ∫ w in ball w₀ b, g w ∂volume.restrict (ball w₀ R)) (𝓝 0)
-      (𝓝 0) := MeasureTheory.IntegrableOn.tendsto_setIntegral_ball_nhds_zero hgint w₀
-  have hgrestrict {b : ℝ} (hb : b ≤ R) :
-      ∫ w in ball w₀ b, g w ∂volume.restrict (ball w₀ R) = ∫ w in ball w₀ b, g w := by
-    rw [Measure.restrict_restrict measurableSet_ball, inter_eq_left.2 (ball_subset_ball hb)]
-  /- **Small circles have small image in `M`**, measured through `e`: by
-  `IsNondegenerate.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE`. -/
-  have hmd {w : ℂ} (hw : w ∈ ball w₀ R \ {w₀}) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (L' w) :=
-    (hu.mdifferentiableOn (by norm_num)).mdifferentiableAt
-      ((isOpen_ball.sdiff isClosed_singleton).mem_nhds (hpunct le_rfl hw))
-  have hcirc : Tendsto (fun ρ ↦ diam ((fun w ↦ e (u (L' w))) '' sphere w₀ ρ)) (𝓝[>] 0)
-      (𝓝 0) := by
-    refine tendsto_diam_image_sphere_nhdsGT_zero_of_tendsto ?_ ?_
-    · filter_upwards [sdiff_mem_nhdsWithin_compl (ball_mem_nhds w₀ hR) {w₀}] with w hw
-      exact (mdifferentiableAt_iff_differentiableAt.1 ((he _).comp _ (hmd hw))).comp w
-        L'.differentiableAt
-    · have h := hω.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE J₀ hJ₀ he he_inj hc hJc hR hu
-        hhol hint
-      rw [← hmap] at h
-      have h' := (tendsto_map'_iff.1 h).const_mul (2 * ‖(L' : ℂ →L[ℝ] ℝ × ℝ)‖)
-      rw [mul_zero] at h'
-      refine squeeze_zero (fun _ ↦ by positivity) (fun w ↦ ?_) h'
-      have hfd : fderiv ℝ (fun w ↦ e (u (L' w))) w =
-          (fderiv ℝ (e ∘ u) (L' w)).comp (L' : ℂ →L[ℝ] ℝ × ℝ) :=
-        L'.comp_right_fderiv (f := e ∘ u)
-      rw [hfd]
-      calc ‖w - w₀‖ * ‖(fderiv ℝ (e ∘ u) (L' w)).comp (L' : ℂ →L[ℝ] ℝ × ℝ)‖
-          ≤ (2 * ‖L' w - z₀‖) * (‖fderiv ℝ (e ∘ u) (L' w)‖ * ‖(L' : ℂ →L[ℝ] ℝ × ℝ)‖) :=
-            mul_le_mul (hle₂ w) (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _)
-              (by positivity)
-        _ = 2 * ‖(L' : ℂ →L[ℝ] ℝ × ℝ)‖ * (‖L' w - z₀‖ * ‖fderiv ℝ (e ∘ u) (L' w)‖) := by ring
-  /- **Separation.** Points of `M` close, through `e`, to a point of `S (r / 8)` lie in
-  `O (r / 4)`. -/
-  obtain ⟨εe, hεe, hsep⟩ := exists_pos_forall_dist_lt_mem_of_subset hecont he_inj
-    (hScl (ρ := r / 8) (by linarith)) (hOopen (r / 4)) (hSO (by linarith))
-  /- **Constants.** An annulus of energy below `εE`, on which the scaled derivative is at most
-  `η₀`, has image of diameter at most `r / 4`. -/
-  obtain ⟨η₀, hη₀, εE, hεE, hεEδ, hdiam⟩ := exists_pos_neck_bound_le hr hB0 hδ
-  -- **The radius.** Below `b₁` the scaled derivative, the circles and the energy are small.
-  obtain ⟨b₂, hb₂, hb₂s⟩ := Metric.mem_nhdsWithin_iff.1 (hscaled hη₀)
-  obtain ⟨b₃, hb₃, hb₃s⟩ :=
-    mem_nhdsGT_iff_exists_Ioo_subset.1 (hcirc.eventually (gt_mem_nhds hεe))
-  obtain ⟨b₄, hb₄, hb₄s⟩ := Metric.eventually_nhds_iff.1 (hgsmall.eventually (gt_mem_nhds hεE))
-  set b₁ := min (min R b₂) (min b₃ b₄) / 2
-  have hm : 0 < min (min R b₂) (min b₃ b₄) := lt_min (lt_min hR hb₂) (lt_min hb₃ hb₄)
-  have hb₁ : 0 < b₁ := half_pos hm
-  have hb₁m : b₁ < min (min R b₂) (min b₃ b₄) := half_lt_self hm
-  have hb₁R : b₁ < R := hb₁m.trans_le ((min_le_left _ _).trans (min_le_left _ _))
-  have hb₁₂ : b₁ < b₂ := hb₁m.trans_le ((min_le_left _ _).trans (min_le_right _ _))
-  have hb₁₃ : b₁ < b₃ := hb₁m.trans_le ((min_le_right _ _).trans (min_le_left _ _))
-  have hb₁₄ : b₁ < b₄ := hb₁m.trans_le ((min_le_right _ _).trans (min_le_right _ _))
-  have hEb₁ : ∫ w in ball w₀ b₁, g w < εE := by
-    rw [← hgrestrict hb₁R.le]
-    exact hb₄s (by rwa [Real.dist_eq, sub_zero, abs_of_pos hb₁])
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB y₀ (mem_closedBall_self hr.le))
+  /- **Small annuli have small image in the chart.** Near `w₀` the scaled derivative of `v` and
+  its energy on annuli in `T` are small, so the neck estimate bounds the image under `v` of every
+  small annulus mapped into `S r` by `r / 4`. -/
+  have hannulus : ∀ᶠ b in 𝓝[>] 0, ∀ a ρ', 0 < a → ρ' < b →
+      MapsTo (fun w ↦ u (L' w)) {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ'} (S r) →
+      ∀ z ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ'}, ∀ z' ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ'},
+        ‖v z - v z'‖ ≤ r / 4 := by
+    obtain ⟨η₀, hη₀, εE, hεE, hεEδ, hdiam⟩ := exists_pos_neck_bound_le hr hB0 hδ
+    have hscaled : ∀ᶠ w in 𝓝[≠] w₀, w ∈ T → ‖w - w₀‖ * ‖fderiv ℝ v w‖ ≤ η₀ :=
+      eventually_norm_sub_mul_norm_fderiv_le hAc (by positivity : 0 < 1 + B) hη₀
+        (hω.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE J₀ hJ₀ he he_inj hc hJc hR hu hhol
+          hint) (fun w hw ↦ hρ0 (hpunct hw.1)) (fun w hw ↦ hbound hw)
+        fun w hw ↦ (fderiv ℝ v w).norm_le_of_apply_I_eq (hvchart hw.1 hw.2.1).2 (hB _ hw.2.2) le_rfl
+    obtain ⟨b₂, hb₂, hb₂s⟩ := Metric.mem_nhdsWithin_iff.1 hscaled
+    filter_upwards [eventually_setIntegral_setOf_le_norm_sub_le_lt
+      (F := fun w ↦ ‖fderiv ℝ v w 1‖ ^ 2) hR hgint
+      (fun w hw ↦ add_nonneg (mul_nonneg hAc (hρ0 (hpunct hw))) hBc) (fun _ ↦ sq_nonneg _)
+      (fun w hw ↦ hbound hw) hεE, Ioo_mem_nhdsGT (lt_min hR hb₂)]
+      with b hE hb a ρ' ha hρ' hmaps z hz z' hz'
+    have hA {y : ℂ} (hy : y ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ'}) : y ∈ T :=
+      ⟨setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha
+        (hρ'.trans (hb.2.trans_le (min_le_left _ _))) hy, hmaps hy⟩
+    have hE' := hE a ρ' ha hρ' fun y hy ↦ hA hy
+    have hd := hneck (u := v) (z₀ := w₀) (a := a) (b := ρ') (c := 1 / 2) (M := B) (η := η₀) ha
+      one_half_pos (fun y hy ↦ (hvchart (hA hy).1 (hA hy).2.1).1)
+      (fun y hy ↦ (hvchart (hA hy).1 (hA hy).2.1).2)
+      (fun y hy ↦ htame _ (hA hy).2.2) (fun y hy ↦ hB _ (hA hy).2.2)
+      (fun y hy ↦ (hA hy).2.2) (hE'.trans_le hεEδ)
+      (fun y hy ↦ hb₂s ⟨mem_ball_iff_norm.2 (hy.2.trans_lt
+        (hρ'.trans (hb.2.trans_le (min_le_right _ _)))), (hA hy).1.2⟩ (hA hy)) z hz z' hz'
+    exact hd.trans (hdiam _ hE')
+  /- **Localization.** Small circles about `w₀` have small image in `M`, measured through `e`,
+  and `u` comes back near `q` arbitrarily close to `z₀`, so a punctured disc is mapped into
+  `S (3 r / 8)`. -/
+  have hdiff : ∀ᶠ z in 𝓝[≠] z₀, DifferentiableAt ℝ (e ∘ u) z := by
+    filter_upwards [sdiff_mem_nhdsWithin_compl (ball_mem_nhds z₀ hR) {z₀}] with z hz
+    exact mdifferentiableAt_iff_differentiableAt.1 ((he _).comp _
+      ((hu.mdifferentiableOn (by norm_num)).mdifferentiableAt
+        ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hz)))
+  have hcirc := tendsto_diam_image_sphere_comp_equivRealProdCLM_nhdsGT_zero hdiff
+    (hω.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE J₀ hJ₀ he he_inj hc hJc hR hu hhol hint)
+  have hfreq : ∃ᶠ w in 𝓝[≠] w₀, u (L' w) ∈ φ.source ∩ ψ ⁻¹' ball y₀ (r / 8) := by
+    have hO : IsOpen (φ.source ∩ ψ ⁻¹' ball y₀ (r / 8)) :=
+      hψ.isOpen_inter_preimage (isOpen_extChartAt_source q) isOpen_ball
+    have h1 := hq.frequently (hO.mem_nhds ⟨mem_extChartAt_source q, mem_ball_self (by positivity)⟩)
+    rwa [Filter.frequently_map, ← hmap, Filter.frequently_map] at h1
+  obtain ⟨b₁, hb₁, hb₁R, hloc⟩ := exists_pos_forall_mem_of_tendsto_diam (f := fun w ↦ u (L' w))
+    hecont he_inj (isOpen_extChartAt_source q) hψ hr (fun ρ hρ ↦ hScl hρ) hR
+    (hu.continuousOn.comp L'.continuous.continuousOn fun w hw ↦ hpunct hw) hfreq hcirc hannulus
   have hpw {w : ℂ} (hw : w ∈ ball w₀ b₁ \ {w₀}) : w ∈ ball w₀ R \ {w₀} :=
-    ⟨ball_subset_ball hb₁R.le hw.1, hw.2⟩
-  /- **Localization.** Every point of the punctured disc of radius `b₁` is mapped into
-  `S (3 r / 8)`: start from a point `w₁` closer to `w₀`, mapped near `q`, whose circle is mapped
-  into `O (r / 4)`, and induct on the outer radius of the annulus about `w₀` from it. -/
-  have hloc (w : ℂ) (hw : w ∈ ball w₀ b₁ \ {w₀}) : u (L' w) ∈ S (3 * r / 8) := by
-    have hwpos : 0 < ‖w - w₀‖ := norm_pos_iff.2 (sub_ne_zero.2 hw.2)
-    have hwb : ‖w - w₀‖ < b₁ := mem_ball_iff_norm.1 hw.1
-    have hfreq : ∃ᶠ w' in 𝓝[≠] w₀, u (L' w') ∈ O (r / 8) := by
-      have h1 := hq.frequently ((hOopen (r / 8)).mem_nhds
-        ⟨mem_extChartAt_source q, mem_ball_self (by positivity)⟩)
-      rw [Filter.frequently_map, ← hmap, Filter.frequently_map] at h1
-      exact h1
-    have hev : ∀ᶠ w' in 𝓝[≠] w₀, w' ∈ ball w₀ ‖w - w₀‖ ∧ w' ≠ w₀ :=
-      Filter.Eventually.and (mem_nhdsWithin_of_mem_nhds (ball_mem_nhds w₀ hwpos))
-        self_mem_nhdsWithin
-    obtain ⟨w₁, hw₁O, hw₁b, hw₁ne⟩ := (hfreq.and_eventually hev).exists
-    set a := ‖w₁ - w₀‖
-    have ha : 0 < a := norm_pos_iff.2 (sub_ne_zero.2 hw₁ne)
-    have haw : a < ‖w - w₀‖ := mem_ball_iff_norm.1 hw₁b
-    have hann {z : ℂ} (hz₁ : a ≤ ‖z - w₀‖) (hz₂ : ‖z - w₀‖ ≤ ‖w - w₀‖) :
-        z ∈ ball w₀ b₁ \ {w₀} :=
-      setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha hwb ⟨hz₁, hz₂⟩
-    refine mapsTo_setOf_le_norm_sub_le_of_forall_mapsTo (f := u ∘ L') (O := O (r / 2))
-      (S := S (3 * r / 8)) ha.le (hOopen _) (hScl (by linarith)) (hSO (by linarith))
-      (hu.continuousOn.comp L'.continuous.continuousOn fun z hz ↦
-        hpunct le_rfl (hpw (hann hz.1 hz.2))) (fun z hz ↦ ?_) (fun ρ' hρ' hmapsO z hz ↦ ?_)
-      ⟨haw.le, le_rfl⟩
-    · -- The circle of radius `a` has small image through `e`, so it is mapped into `O (r / 4)`.
-      have hsph : sphere w₀ a ⊆ ball w₀ b₁ \ {w₀} := fun z' hz' ↦
-        hann (mem_sphere_iff_norm.1 hz').ge ((mem_sphere_iff_norm.1 hz').trans_le haw.le)
-      have hcontS : ContinuousOn (fun w ↦ e (u (L' w))) (sphere w₀ a) :=
-        hecont.comp_continuousOn (hu.continuousOn.comp L'.continuous.continuousOn
-          fun z' hz' ↦ hpunct le_rfl (hpw (hsph hz')))
-      refine hOO (by linarith) (hsep _ _ (hOS le_rfl hw₁O) ?_)
-      exact (dist_le_diam_of_mem ((isCompact_sphere w₀ a).image_of_continuousOn
-        hcontS).isBounded (mem_image_of_mem _ (mem_sphere_iff_norm.2 hz))
-        (mem_image_of_mem _ (mem_sphere_iff_norm.2 rfl))).trans_lt
-        (hb₃s ⟨ha, (haw.trans hwb).trans hb₁₃⟩)
-    · -- An annulus mapped into `O (r / 2)` has image within `r / 4` of `v w₁`.
-      have haρ : a ≤ ρ' := hz.1.trans hz.2
-      have hA {z' : ℂ} (hz' : z' ∈ {z : ℂ | a ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ρ'}) :
-          z' ∈ ball w₀ b₁ \ {w₀} ∧ u (L' z') ∈ S r :=
-        ⟨hann hz'.1 (hz'.2.trans hρ'), hOS (by linarith) (hmapsO hz')⟩
-      have hE' := (henergy hb₁R.le ha (hρ'.trans_lt hwb) fun z' h1 h2 ↦
-        (hA ⟨h1, h2⟩).2).trans_lt hEb₁
-      have hd := hneck (u := v) (z₀ := w₀) (a := a) (b := ρ') (c := 1 / 2) (M := B) (η := η₀) ha
-        one_half_pos (fun z' hz' ↦ (hvchart (hpw (hA hz').1) (hA hz').2.1).1)
-        (fun z' hz' ↦ (hvchart (hpw (hA hz').1) (hA hz').2.1).2)
-        (fun z' hz' ↦ htame _ (hA hz').2.2) (fun z' hz' ↦ hB _ (hA hz').2.2)
-        (fun z' hz' ↦ (hA hz').2.2) (hE'.trans_le hεEδ)
-        (fun z' hz' ↦ hb₂s ⟨ball_subset_ball hb₁₂.le (hA hz').1.1, (hA hz').1.2⟩
-          (hpw (hA hz').1) (hA hz').2) z hz w₁ ⟨le_rfl, haρ⟩
-      refine ⟨(hmapsO hz).1, ?_⟩
-      have h1 := hdiam _ hE'
-      have h2 : ‖v w₁ - y₀‖ < r / 8 := mem_ball_iff_norm.1 hw₁O.2
-      rw [mem_preimage, Function.comp_apply, mem_closedBall_iff_norm]
-      calc ‖v z - y₀‖ ≤ ‖v z - v w₁‖ + ‖v w₁ - y₀‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-        _ ≤ 3 * r / 8 := by linarith
+    ⟨ball_subset_ball hb₁R hw.1, hw.2⟩
   /- **Conclusion.** On the punctured disc of radius `b₁`, `v` is a finite-energy
   pseudoholomorphic map into the compact ball `closedBall y₀ r`, so it has a limit at `w₀` by the
   vector-space theorem, and so does `u`. -/
@@ -619,11 +609,11 @@ private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_finite_energy
       ((measure_mono sdiff_subset).trans_lt measure_ball_lt_top).ne
       ((((hv3.continuousOn_fderiv_of_isOpen (isOpen_ball.sdiff isClosed_singleton)
         (by norm_num)).clm_apply continuousOn_const).norm.pow 2).aestronglyMeasurable hS')
-      (hgint.mono_set (sdiff_subset.trans (ball_subset_ball hb₁R.le)))
+      (hgint.mono_set (sdiff_subset.trans (ball_subset_ball hb₁R)))
       (fun _ _ ↦ sq_nonneg _) fun w hw ↦ ?_).congr_set_ae
         (sdiff_null_ae_eq_self (measure_singleton _)).symm
     rw [one_mul, add_zero]
-    exact hbound (hpw hw) (hlocS hw)
+    exact hbound ⟨hpw hw, hlocS hw⟩
   obtain ⟨q', hq'K, hlim, -⟩ := SymplecticForm.exists_continuousOn_update_of_finite_energy hg
     one_half_pos hb₁ hWo (contDiffOn_chartStructure J₀ q L) (isCompact_closedBall y₀ r) hrsub
     hJWsq hv3 (fun w hw ↦ (hvchart (hpw hw) (hloc w hw).1).2) (fun w hw ↦ (hlocS hw).2)

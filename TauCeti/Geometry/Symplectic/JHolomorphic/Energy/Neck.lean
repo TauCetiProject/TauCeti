@@ -755,7 +755,7 @@ theorem exists_pos_forall_norm_sub_le_annulus_of_norm_sub_mul_norm_fderiv_le
   -- The middle of the neck has image of diameter at most `2 D`.
   have hmid := hdiam ha hc hu hCR htame hJM huK hE le_rfl (by linarith) p₁ hp₁ p₂ hp₂
   rw [div_self (by positivity : 2 * a ≠ 0),
-    show 3 * (2 * b / 3) / (2 * b) = 1 by field_simp; exact div_self (by linarith),
+    show 3 * (2 * b / 3) / (2 * b) = 1 by field_simp [(by linarith : b ≠ 0)],
     Real.one_rpow] at hmid
   calc ‖u w₁ - u w₂‖ ≤ ‖u w₁ - u p₁‖ + ‖u p₁ - u p₂‖ + ‖u p₂ - u w₂‖ :=
         (norm_sub_le_norm_sub_add_norm_sub _ (u p₂) _).trans

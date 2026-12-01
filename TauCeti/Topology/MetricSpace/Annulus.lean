@@ -114,22 +114,21 @@ theorem mapsTo_setOf_le_norm_sub_le_of_forall_mapsTo {E X : Type*} [NormedAddCom
     linarith [hw'.2]
   -- `z₁` is the limit of the points `c + t (z₁ - c)`, `t → 1⁻`, of radius `t ρ₁ < ρ₁`.
   have hρ₁0 : 0 < ρ₁ := ha.trans_lt hρ₁
+  have hrad : ∀ᶠ t in 𝓝[<] (1 : ℝ), a ≤ ‖c + t • (z₁ - c) - c‖ ∧ ‖c + t • (z₁ - c) - c‖ < ρ₁ := by
+    filter_upwards [Ioo_mem_nhdsLT ((div_lt_one hρ₁0).2 hρ₁)] with t ht
+    have ht₀ : 0 < t := (div_nonneg ha hρ₁0.le).trans_lt ht.1
+    rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht₀.le]
+    exact ⟨(div_le_iff₀ hρ₁0).1 ht.1.le, by nlinarith [ht.2]⟩
   have hray : Tendsto (fun t : ℝ ↦ c + t • (z₁ - c)) (𝓝[<] 1) (𝓝[A] z₁) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
     · have h : Continuous fun t : ℝ ↦ c + t • (z₁ - c) := by fun_prop
       simpa using (h.tendsto 1).mono_left nhdsWithin_le_nhds
-    · filter_upwards [Ioo_mem_nhdsLT ((div_lt_one hρ₁0).2 hρ₁)] with t ht
-      have ht₀ : 0 < t := (div_nonneg ha hρ₁0.le).trans_lt ht.1
-      simp only [A, mem_ofPred_eq, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht₀.le]
-      exact ⟨(div_le_iff₀ hρ₁0).1 ht.1.le, by nlinarith [hz₁.1.2, ht.2]⟩
+    · filter_upwards [hrad] with t ht
+      exact ⟨ht.1, ht.2.le.trans hz₁.1.2⟩
   have hfz₁ : f z₁ ∈ S := by
     refine hS.mem_of_tendsto ((hf z₁ hz₁.1).tendsto.comp hray) ?_
-    filter_upwards [Ioo_mem_nhdsLT ((div_lt_one hρ₁0).2 hρ₁)] with t ht
-    have ht₀ : 0 < t := (div_nonneg ha hρ₁0.le).trans_lt ht.1
-    refine hlow _ ?_ ?_ <;>
-      simp only [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht₀.le]
-    · exact (div_le_iff₀ hρ₁0).1 ht.1.le
-    · nlinarith [ht.2]
+    filter_upwards [hrad] with t ht
+    exact hlow _ ht.1 ht.2
   exact hz₁.2 (hSO hfz₁)
 
 end TauCeti
