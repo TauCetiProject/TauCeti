@@ -17,6 +17,7 @@ import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
@@ -131,20 +132,6 @@ open _root_.NumberField.Units
 
 variable {K : Type*} [Field K]
 
-/-- If `K` contains `n` `n`-th roots of unity (`n ≠ 0`), then `n` divides `torsionOrder K`. -/
-private theorem dvd_torsionOrder_of_card_rootsOfUnity {n : ℕ} [NeZero n]
-    (hcard : Nat.card {x // x ∈ rootsOfUnity n K} = n) : n ∣ torsionOrder K := by
-  have hcardO : Nat.card (rootsOfUnity n (𝓞 K)) = n :=
-    (Nat.card_congr (TauCeti.rootsOfUnityMulEquiv (𝓞 K) K n).toEquiv).trans hcard
-  let f : rootsOfUnity n (𝓞 K) →* torsion K :=
-    { toFun := fun ξ ↦ ⟨(ξ : (𝓞 K)ˣ), (CommGroup.mem_torsion _).2
-        (isOfFinOrder_iff_pow_eq_one.2 ⟨n, NeZero.pos n, (mem_rootsOfUnity n _).1 ξ.property⟩)⟩
-      map_one' := rfl
-      map_mul' := fun _ _ ↦ rfl }
-  have hfinj : Function.Injective f := fun a b h ↦
-    Subtype.ext (congrArg (fun x : torsion K ↦ (x : (𝓞 K)ˣ)) h)
-  exact hcardO ▸ Subgroup.card_dvd_of_injective f hfinj
-
 variable [NumberField K]
 
 /-- For a prime `p`, every torsion unit of `𝓞 K` is a `p`-th power in `(𝓞 K)ˣ` if and only if
@@ -158,7 +145,7 @@ theorem torsion_le_range_pow_iff {p : ℕ} (hp : p.Prime) :
     obtain ⟨μ, hμ⟩ := exists_zpow_surjective (torsion K)
     have hμord : orderOf μ = torsionOrder K :=
       orderOf_eq_card_of_zpowers_eq_top (eq_top_iff.2 fun x _ ↦ hμ x)
-    have hdvd : p ∣ torsionOrder K := dvd_torsionOrder_of_card_rootsOfUnity hζ.card_rootsOfUnity
+    have hdvd : p ∣ torsionOrder K := dvd_torsionOrder_of_isPrimitiveRoot hζ
     obtain ⟨w, hw⟩ := h μ.property
     have hw' : w ^ p = (μ : (𝓞 K)ˣ) := hw
     have hwf : IsOfFinOrder w := isOfFinOrder_iff_pow_eq_one.2 ⟨p * torsionOrder K,
@@ -203,7 +190,8 @@ theorem mapRingEquiv_torsion_mul_inv_pow_mem_range_pow {n : ℕ} [NeZero n]
     Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom η *
         (η ^ ((modularCyclotomicCharacter K hcard f : (ZMod n)ˣ) : ZMod n).val)⁻¹ ∈
       (powMonoidHom n : (𝓞 K)ˣ →* (𝓞 K)ˣ).range := by
-  have hdvd : n ∣ torsionOrder K := dvd_torsionOrder_of_card_rootsOfUnity hcard
+  obtain ⟨ζ, hζ⟩ := card_rootsOfUnity_eq_iff_exists_isPrimitiveRoot.1 hcard
+  have hdvd : n ∣ torsionOrder K := dvd_torsionOrder_of_isPrimitiveRoot hζ
   obtain ⟨μ, hμ⟩ := exists_zpow_surjective (torsion K)
   have hμord : orderOf μ = torsionOrder K :=
     orderOf_eq_card_of_zpowers_eq_top (eq_top_iff.2 fun x _ ↦ hμ x)
@@ -323,19 +311,13 @@ theorem mem_torsion_sup_range_pow_of_algebraMap_mul_complexConj_mem {n : ℕ} (h
   apply RingOfIntegers.coe_injective
   rw [powMonoidHom_apply, Units.val_pow_eq_pow_val, map_pow, hv, hpow]
 
-/-- `-1` is a primitive `2`-nd root of unity in any field of characteristic zero. -/
-private theorem neg_one_isPrimitiveRoot_two {K : Type*} [Field K] [CharZero K] :
-    IsPrimitiveRoot (-1 : K) 2 :=
-  (IsPrimitiveRoot.iff_def (-1 : K) 2).2 ⟨by norm_num, fun _ hl ↦
-    even_iff_two_dvd.1 ((neg_one_pow_eq_one_iff_even (by norm_num)).1 hl)⟩
-
 /-- In a CM number field containing no primitive `p`-th root of unity (`p` prime), every
 anti-invariant unit modulo `p`-th powers is a `p`-th power. -/
 theorem mem_range_pow_of_mul_unitsComplexConj_mem_of_not_isPrimitiveRoot {p : ℕ} (hp : p.Prime)
     (hno : ¬ ∃ ζ : K, IsPrimitiveRoot ζ p) {u : (𝓞 K)ˣ}
     (hu : u * unitsComplexConj K u ∈ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range) :
     u ∈ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range := by
-  have hp2 : p ≠ 2 := fun h ↦ hno ⟨-1, h ▸ neg_one_isPrimitiveRoot_two⟩
+  have hp2 : p ≠ 2 := fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one 0 (by norm_num)⟩
   have hu' := mem_torsion_sup_range_pow_of_mul_unitsComplexConj_mem (hp.odd_of_ne_two hp2) hu
   have hle : torsion K ≤ (powMonoidHom p : (𝓞 K)ˣ →* (𝓞 K)ˣ).range :=
     (torsion_le_range_pow_iff hp).2 hno
@@ -537,7 +519,7 @@ of complex conjugation on `k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ
 theorem ker_id_add_unitPowClassAction_complexConj_eq_bot_of_not_isPrimitiveRoot {p : ℕ}
     [Algebra (ZMod p) k] (hp : p.Prime) (hno : ¬ ∃ ζ : K, IsPrimitiveRoot ζ p) :
     LinearMap.ker (LinearMap.id + unitPowClassAction k K p (complexConj K).toRingEquiv) = ⊥ := by
-  have hp2 : p ≠ 2 := fun h ↦ hno ⟨-1, h ▸ neg_one_isPrimitiveRoot_two⟩
+  have hp2 : p ≠ 2 := fun h ↦ hno ⟨-1, h ▸ IsPrimitiveRoot.neg_one 0 (by norm_num)⟩
   rw [eq_bot_iff]
   intro x hx
   have hxmem := mem_span_torsion_of_mem_ker_id_add hp hp2 hx
