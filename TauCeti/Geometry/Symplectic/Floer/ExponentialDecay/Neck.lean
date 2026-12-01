@@ -81,8 +81,8 @@ All constants depend only on `ω`, `H`, `J`, `K` and `x`, not on the solution or
 neck. This is the counterpart along a neck of
 `TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp` at a
 cylindrical end: it bounds the distance in `C¹` between a Floer cylinder that is about to break and
-the stationary cylinder over the breaking orbit along the whole neck, the estimate on which the
-comparison of solutions near a broken trajectory with pre-glued maps rests.
+the stationary cylinder over the breaking orbit on the neck away from collars of fixed width `ρ` at
+its ends, an estimate used in comparing solutions near a broken trajectory with pre-glued maps.
 
 ## Main results
 
