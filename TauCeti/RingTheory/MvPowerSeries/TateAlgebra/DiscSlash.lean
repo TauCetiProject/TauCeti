@@ -63,7 +63,7 @@ with restriction: the slash actions commute with change of radius and refinement
 * `TauCeti.MvPowerSeries.RestrictedAutomorphyFactor.factor_sigma0DiscMatrix`: when the chart factors
   are one, the factor of `γ_D` is the factor of `γ` restricted to `D`.
 * `TauCeti.MvPowerSeries.AnalyticWeight.factor_sigma0Chart`,
-  `TauCeti.MvPowerSeries.AnalyticWeight.subst_automorphyFactor_sigma0Chart`: for an analytic weight
+  `TauCeti.MvPowerSeries.AnalyticWeight.automorphyFactor_subst_sigma0Chart`: for an analytic weight
   the charts act by the substitution `zᵢ = σᵢ(x) + σᵢ(π) wᵢ` with factor one.
 
 ## References
@@ -191,8 +191,8 @@ theorem factor_sigma0DiscMatrix (hπ : IsRegular π)
   have key := congrFun (A.toDiscs_slash s hπ hs γ 1) a
   have hone : A.toDiscs s 1 = 1 := funext fun b ↦ by
     rw [A.toDiscs_apply_of_factor_sigma0Chart s (h _), map_one, Pi.one_apply]
-  rwa [slash_apply, map_one, mul_one, hone, discSlash_apply, Pi.one_apply, slash_apply, map_one,
-    mul_one, eq_comm] at key
+  -- slashing the constant function `1` recovers the factor, on both sides of `key`
+  rwa [slash_apply_one, hone, discSlash_apply, Pi.one_apply, slash_apply_one, eq_comm] at key
 
 end ToDiscs
 
@@ -211,7 +211,8 @@ noncomputable def refineDiscs :
       (O ⧸ Ideal.span {π * π'} → IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :=
   ContinuousLinearMap.pi fun b ↦
     (A.slash (op (sigma0RefineChart π π' s hs s' hs' b))).comp
-      (ContinuousLinearMap.proj (Ideal.Quotient.factor (span_mul_le_span π π') b))
+      (ContinuousLinearMap.proj (Ideal.Quotient.factor
+        (Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right π π')) b))
 
 @[simp]
 theorem refineDiscs_apply
@@ -219,7 +220,8 @@ theorem refineDiscs_apply
     (b : O ⧸ Ideal.span {π * π'}) :
     A.refineDiscs π' s hs s' hs' f b =
       A.slash (op (sigma0RefineChart π π' s hs s' hs' b))
-        (f (Ideal.Quotient.factor (span_mul_le_span π π') b)) :=
+        (f (Ideal.Quotient.factor
+          (Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right π π')) b)) :=
   (rfl)
 
 /-- Restricting to the discs of `π` and then refining is restricting to the discs of `π π'`. -/
@@ -259,7 +261,7 @@ theorem factor_sigma0Chart (π x : O) : κ.factor hσI (sigma0Chart (hI := hI) �
   rw [hu, map_one, map_one]
 
 /-- The substitution of a chart `!![π, x; 0, 1]` is the affine map `zᵢ = σᵢ(x) + σᵢ(π) wᵢ`. -/
-theorem subst_automorphyFactor_sigma0Chart (π x : O) (i : Fin k) :
+theorem automorphyFactor_subst_sigma0Chart (π x : O) (i : Fin k) :
     (κ.automorphyFactor (hI := hI) hσ hσI hr).subst (sigma0Chart π x) i =
       σ i π • ⟨X i, isRestricted_monomial _ (Finsupp.single i 1) 1⟩ + algebraMap R _ (σ i x) := by
   rw [automorphyFactor_subst, moebius_eq_moebiusNum_of_eq_zero_of_eq_one i (by simp) (by simp),
@@ -267,7 +269,7 @@ theorem subst_automorphyFactor_sigma0Chart (π x : O) (i : Fin k) :
   simp
 
 /-- For an analytic weight, restriction to the residue discs does not increase norms. -/
-theorem norm_toDiscs_automorphyFactor_apply_le {π : O} [Fintype (O ⧸ Ideal.span {π})]
+theorem norm_automorphyFactor_toDiscs_apply_le {π : O} [Fintype (O ⧸ Ideal.span {π})]
     (s : O ⧸ Ideal.span {π} → O) (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :
     ‖(κ.automorphyFactor (hI := hI) hσ hσI hr).toDiscs s f‖ ≤ ‖f‖ := by
   simpa using (κ.automorphyFactor (hI := hI) hσ hσI hr).norm_toDiscs_apply_le s zero_le_one
@@ -275,7 +277,7 @@ theorem norm_toDiscs_automorphyFactor_apply_le {π : O} [Fintype (O ⧸ Ideal.sp
 
 /-- For an analytic weight whose character is bounded by `C`, the slash operators on finitely many
 residue discs are bounded by `C ‖N‖`, where `N` is the expansion of the weight. -/
-theorem norm_discSlash_automorphyFactor_apply_le {π : O} [Fintype (O ⧸ Ideal.span {π})]
+theorem norm_automorphyFactor_discSlash_apply_le {π : O} [Fintype (O ⧸ Ideal.span {π})]
     (hπ : IsRegular π) (s : O ⧸ Ideal.span {π} → O)
     (hs : ∀ a, Ideal.Quotient.mk (Ideal.span {π}) (s a) = a) {C : ℝ} (hn : ∀ u, ‖κ.char u‖ ≤ C)
     (γ : sigma0Submonoid I hI)

@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.LinearAlgebra.Matrix.Sigma0.Basic
 
 import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # The action of `Σ₀(I)` on residue discs and its local matrices
@@ -50,13 +49,16 @@ of a given radius, the coefficient modules of overconvergent automorphic forms; 
 * `TauCeti.Matrix.sigma0DiscMap`: the action of `Σ₀(I)` on `O ⧸ J`.
 * `TauCeti.Matrix.sigma0Chart`: the chart matrix `!![π, x; 0, 1]`.
 * `TauCeti.Matrix.sigma0DiscMatrix`: the local matrix `γ_D` of `γ` at the disc `D`.
-* `TauCeti.Matrix.sigma0RefineChart`: the chart of a disc of `π π'` inside a disc of `π`.
+* `TauCeti.Matrix.sigma0RefineOffset`, `TauCeti.Matrix.sigma0RefineChart`: the offset and the
+  chart of a disc of `π π'` inside a disc of `π`.
 
 ## Main results
 
 * `TauCeti.Matrix.sigma0Moebius_mul`: `w_{γ δ} = w_γ ∘ w_δ`.
 * `TauCeti.Matrix.sigma0Moebius_sub_sigma0Moebius`: the difference formula.
 * `TauCeti.Matrix.sigma0Chart_mul_sigma0DiscMatrix`: `γ g_D = g_{γ D} γ_D`.
+* `TauCeti.Matrix.sigma0Moebius_sigma0DiscMatrix`: `γ` maps `D` into `γ D` by the Möbius map of
+  `γ_D`.
 * `TauCeti.Matrix.sigma0DiscMatrix_one`, `TauCeti.Matrix.sigma0DiscMatrix_mul`: the cocycle laws.
 * `TauCeti.Matrix.sigma0DiscMatrix_mul_sigma0RefineChart`: the local matrices of the two covers
   are intertwined by the refining charts.
@@ -74,15 +76,6 @@ namespace TauCeti.Matrix
 variable {O : Type*} [CommRing O] {I : Ideal O} {hI : I ≤ Ring.jacobson O}
 
 section Moebius
-
-/-- The denominator `c x + d` of an element of `Σ₀(I)` is a unit at every `x ∈ O`. -/
-theorem isUnit_lowerLeft_mul_add_lowerRight_of_mem_sigma0Submonoid
-    {γ : Matrix (Fin 2) (Fin 2) O} (hγ : γ ∈ sigma0Submonoid I hI) (x : O) :
-    IsUnit (γ 1 0 * x + γ 1 1) := by
-  rw [add_comm]
-  exact (Ring.isUnit_add_iff_of_mem_jacobson
-    (hI (I.mul_mem_right x (lowerLeft_mem_of_mem_sigma0Submonoid hγ)))).2
-    (isUnit_lowerRight_of_mem_sigma0Submonoid hγ)
 
 /-- The denominator `c x + d` of `γ ∈ Σ₀(I)` at `x ∈ O`, as a unit. -/
 noncomputable def sigma0Denom (γ : sigma0Submonoid I hI) (x : O) : Oˣ :=
@@ -324,17 +317,24 @@ theorem sigma0Chart_mul_sigma0DiscMatrix (γ : sigma0Submonoid I hI) (a : O ⧸ 
   have he := sigma0DiscOffset_mul π s hs γ a
   have hw := sigma0Moebius_mul_lowerLeft_mul_add_lowerRight γ (s a)
   refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
-  fin_cases i <;> fin_cases j <;>
-    simp only [sigma0DiscMatrix, Submonoid.coe_mul, coe_sigma0Chart, Matrix.mul_apply,
-      Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.empty_val', Fin.zero_eta,
-      Fin.mk_one, Fin.isValue]
-  -- only the upper right entry uses the defining equations of `e` and of `w_γ(s(D))`
+  fin_cases i <;> fin_cases j <;> simp [sigma0DiscMatrix, Matrix.mul_apply, Fin.sum_univ_two]
+  -- the lower right entry is closed by `simp`; only the upper right entry uses the defining
+  -- equations of `e` and of `w_γ(s(D))`
   · ring
   · linear_combination
       ((γ : Matrix (Fin 2) (Fin 2) O) 1 0 * s a + (γ : Matrix (Fin 2) (Fin 2) O) 1 1) * he + hw
   · ring
-  · ring
+
+/-- In the coordinates of the charts, `γ` maps the disc `D` into the disc `γ D` by the Möbius map
+of the local matrix `γ_D`: `s(γ D) + π w_{γ_D}(w) = w_γ(s(D) + π w)`. -/
+@[simp]
+theorem sigma0Moebius_sigma0DiscMatrix (γ : sigma0Submonoid I hI) (a : O ⧸ Ideal.span {π})
+    (w : O) :
+    s (sigma0DiscMap _ γ a) + π * sigma0Moebius (sigma0DiscMatrix π s hs γ a) w =
+      sigma0Moebius γ (s a + π * w) := by
+  rw [← sigma0Moebius_sigma0Chart (hI := hI) π (s (sigma0DiscMap _ γ a)),
+    ← sigma0Moebius_sigma0Chart (hI := hI) π (s a) w, ← sigma0Moebius_mul, ← sigma0Moebius_mul,
+    sigma0Chart_mul_sigma0DiscMatrix]
 
 variable {π}
 
@@ -369,34 +369,43 @@ variable (π π' : O) (s : O ⧸ Ideal.span {π} → O)
   (s' : O ⧸ Ideal.span {π * π'} → O)
   (hs' : ∀ b, Ideal.Quotient.mk (Ideal.span {π * π'}) (s' b) = b)
 
-/-- Every disc of radius `|π π'|` lies in a disc of radius `|π|`. -/
-theorem span_mul_le_span : Ideal.span {π * π'} ≤ Ideal.span {π} :=
-  Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right π π')
-
 include hs hs' in
 /-- The centre of a disc `E` of radius `|π π'|` lies in the disc of radius `|π|` containing `E`. -/
-theorem sub_mem_span_of_refine (b : O ⧸ Ideal.span {π * π'}) :
-    s' b - s (Ideal.Quotient.factor (span_mul_le_span π π') b) ∈ Ideal.span {π} := by
+private theorem sub_mem_span_singleton_factor (b : O ⧸ Ideal.span {π * π'}) :
+    s' b - s (Ideal.Quotient.factor
+      (Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right π π')) b) ∈ Ideal.span {π} := by
   rw [← Ideal.Quotient.eq, hs]
   conv_rhs => rw [← hs' b]
   rw [Ideal.Quotient.factor_mk]
 
+/-- The **refining offset** `e` with `e π = s'(E) - s(D)` of the centre of a disc `E` of radius
+`|π π'|` from the centre of the disc `D` of radius `|π|` containing it. -/
+noncomputable def sigma0RefineOffset (b : O ⧸ Ideal.span {π * π'}) : O :=
+  (Ideal.mem_span_singleton'.1 (sub_mem_span_singleton_factor π π' s hs s' hs' b)).choose
+
+theorem sigma0RefineOffset_mul (b : O ⧸ Ideal.span {π * π'}) :
+    sigma0RefineOffset π π' s hs s' hs' b * π =
+      s' b - s (Ideal.Quotient.factor
+        (Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right π π')) b) :=
+  (Ideal.mem_span_singleton'.1 (sub_mem_span_singleton_factor π π' s hs s' hs' b)).choose_spec
+
 /-- The **refining chart** of a disc `E` of radius `|π π'|` inside the disc `D` of radius `|π|`
-containing it: `!![π', e; 0, 1]` with `s(D) + π e = s'(E)`, so that the chart of `E` is the chart of
-`D` followed by this one (`TauCeti.Matrix.sigma0Chart_mul_sigma0RefineChart`). -/
+containing it: `!![π', e; 0, 1]` with `s(D) + π e = s'(E)`, where `e` is the offset
+`TauCeti.Matrix.sigma0RefineOffset`, so that the chart of `E` is the chart of `D` followed by this
+one (`TauCeti.Matrix.sigma0Chart_mul_sigma0RefineChart`). -/
 noncomputable def sigma0RefineChart (b : O ⧸ Ideal.span {π * π'}) : sigma0Submonoid I hI :=
-  sigma0Chart π' (Ideal.mem_span_singleton'.1 (sub_mem_span_of_refine π π' s hs s' hs' b)).choose
+  sigma0Chart π' (sigma0RefineOffset π π' s hs s' hs' b)
 
 /-- The chart of a disc of radius `|π π'|` factors through the chart of the disc of radius `|π|`
 containing it. -/
 theorem sigma0Chart_mul_sigma0RefineChart (b : O ⧸ Ideal.span {π * π'}) :
-    sigma0Chart π (s (Ideal.Quotient.factor (span_mul_le_span π π') b)) *
+    sigma0Chart π (s (Ideal.Quotient.factor
+        (Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right π π')) b)) *
         (sigma0RefineChart π π' s hs s' hs' b : sigma0Submonoid I hI) =
       sigma0Chart (π * π') (s' b) := by
   rw [sigma0RefineChart, sigma0Chart_mul_sigma0Chart]
   congr 1
-  linear_combination
-    (Ideal.mem_span_singleton'.1 (sub_mem_span_of_refine π π' s hs s' hs' b)).choose_spec
+  linear_combination sigma0RefineOffset_mul π π' s hs s' hs' b
 
 variable {π}
 
@@ -405,16 +414,23 @@ variable {π}
 `γ_D h_E = h_{γ E} γ_E` for `E ⊆ D`. -/
 theorem sigma0DiscMatrix_mul_sigma0RefineChart (hπ : IsRegular π) (γ : sigma0Submonoid I hI)
     (b : O ⧸ Ideal.span {π * π'}) :
-    sigma0DiscMatrix π s hs γ (Ideal.Quotient.factor (span_mul_le_span π π') b) *
+    sigma0DiscMatrix π s hs γ (Ideal.Quotient.factor
+        (Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right π π')) b) *
         sigma0RefineChart π π' s hs s' hs' b =
       sigma0RefineChart π π' s hs s' hs' (sigma0DiscMap _ γ b) *
         sigma0DiscMatrix (π * π') s' hs' γ b := by
-  refine isLeftRegular_sigma0Chart hπ
-    (s (sigma0DiscMap _ γ (Ideal.Quotient.factor (span_mul_le_span π π') b))) ?_
-  simp only
-  rw [← mul_assoc, sigma0Chart_mul_sigma0DiscMatrix, mul_assoc, sigma0Chart_mul_sigma0RefineChart,
-    ← factor_sigma0DiscMap, ← mul_assoc, sigma0Chart_mul_sigma0RefineChart,
-    sigma0Chart_mul_sigma0DiscMatrix]
+  -- cancel the chart of the disc `γ D` on the left
+  refine isLeftRegular_sigma0Chart hπ (s (sigma0DiscMap _ γ (Ideal.Quotient.factor
+    (Ideal.span_singleton_le_span_singleton.2 (dvd_mul_right π π')) b))) ?_
+  -- `IsLeftRegular g` is injectivity of `fun x ↦ g * x`; beta-reduce to an equation of products
+  beta_reduce
+  -- both sides equal `γ g_E`, by the chart identities of the two covers and the refining chart
+  calc _ = γ * sigma0Chart (π * π') (s' b) := by
+        rw [← mul_assoc, sigma0Chart_mul_sigma0DiscMatrix, mul_assoc,
+          sigma0Chart_mul_sigma0RefineChart]
+    _ = _ := by
+        rw [← factor_sigma0DiscMap, ← mul_assoc, sigma0Chart_mul_sigma0RefineChart,
+          sigma0Chart_mul_sigma0DiscMatrix]
 
 end Refine
 
