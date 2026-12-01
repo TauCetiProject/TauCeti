@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 
 /-!
@@ -35,6 +36,8 @@ injective on the GNS commutant (`PositiveLinearMap.injOn_gnsVectorFunctional`).
 
 * `PositiveLinearMap.gnsVectorFunctional_nonneg`: positive commutant operators induce positive
   functionals.
+* `PositiveLinearMap.opNorm_gnsVectorPositiveFunctional`: operator norm of
+  `gnsVectorPositiveFunctional`.
 * `PositiveLinearMap.gnsVectorFunctional_le` and
   `PositiveLinearMap.gnsVectorFunctional_le_opNorm_mul`: domination bounds for commutant operators.
 * `PositiveLinearMap.eq_of_gnsVectorFunctional_eq` and
@@ -145,6 +148,17 @@ theorem gnsVectorPositiveFunctional_apply (f : B →ₚ[ℂ] ℂ) {T : f.GNS →
     (a : B) :
     f.gnsVectorPositiveFunctional hT hTpos a = f.gnsVectorFunctional T a :=
   (rfl)
+
+/-- The operator norm of `f.gnsVectorPositiveFunctional hT hTpos` is
+`(⟪Ω_f, T Ω_f⟫).re`. -/
+theorem opNorm_gnsVectorPositiveFunctional (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
+    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
+    ‖(f.gnsVectorPositiveFunctional hT hTpos : B →L[ℂ] ℂ)‖ =
+      (⟪f.gnsVector, T f.gnsVector⟫_ℂ).re := by
+  have h1 := (f.gnsVectorPositiveFunctional hT hTpos).ofReal_opNorm_eq_map_one
+  simp only [gnsVectorPositiveFunctional_apply, gnsVectorFunctional_apply, map_one,
+    one_apply_eq_self] at h1
+  simpa using congrArg Complex.re h1
 
 /-- If `T` lies in the GNS commutant and `C • 1 - T` is positive, then the vector functional of `T`
 is dominated by `C • f`. -/

@@ -37,8 +37,8 @@ in `Z`.
 
 * `TauCeti.CStarAction.IsKMSState.gnsVectorFunctional_mul_entireExtension_mul_I`: vector functionals
   of central operators satisfy the analytic β-KMS identity.
-* `TauCeti.CStarAction.IsKMSState.gnsRadonNikodym_mem_center`: the GNS Radon–Nikodym operator of a
-  dominated β-KMS functional lies in `M ⊓ M.commutant`.
+* `TauCeti.CStarAction.IsKMSState.gnsRadonNikodym_mem_inf_commutant`: the GNS Radon–Nikodym
+  operator of a dominated β-KMS functional lies in `M ⊓ M.commutant`.
 * `TauCeti.CStarAction.mem_extremePoints_kmsStates_iff`: a β-KMS state is an extreme point of
   `α.kmsStates β` if and only if its GNS von Neumann algebra `M` is a factor.
 
@@ -138,7 +138,7 @@ private theorem comm_entireExtension_mul_I_of_gnsRadonNikodym (hω : α.IsKMSSta
 /-- **Dominated KMS functionals have central Radon–Nikodym operators.** If `ω` is a β-KMS state
 and `φ` is a positive linear functional dominated by a scalar multiple of `ω` that satisfies the
 analytic β-KMS identity, then its GNS Radon–Nikodym operator lies in the centre `M_ω ⊓ M_ω'`. -/
-theorem IsKMSState.gnsRadonNikodym_mem_center (hω : α.IsKMSState β ω) {φ : A →ₚ[ℂ] ℂ}
+theorem IsKMSState.gnsRadonNikodym_mem_inf_commutant (hω : α.IsKMSState β ω) {φ : A →ₚ[ℂ] ℂ}
     {C : ℝ} (hφ : ∀ a, 0 ≤ a → φ a ≤ (C : ℂ) * ω a)
     (hkms : ∀ a, α.IsEntireAnalytic a → ∀ b, α.IsEntireAnalytic b →
       φ (a * α.entireExtension b (β * I)) = φ (b * a)) :
@@ -188,23 +188,14 @@ private def kmsStateOfCentralPositive {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[�
     (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy)
     hy_pos).normalize
 
-private theorem opNorm_gnsVectorPositiveFunctional_eq {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
-    (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive)
-    {t : ℝ} (hyΩ : ⟪f.gnsVector, y f.gnsVector⟫_ℂ = (t : ℂ)) :
-    ‖((f.gnsVectorPositiveFunctional
-      (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy)
-      hy_pos : A →P[ℂ] ℂ) : A →L[ℂ] ℂ)‖ = t :=
-  Complex.ofReal_injective <| by
-    rw [PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one]
-    simpa [← gnsVector_def] using hyΩ
-
 @[simp]
 private theorem kmsStateOfCentralPositive_apply {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
     (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive)
     {t : ℝ} (hyΩ : ⟪f.gnsVector, y f.gnsVector⟫_ℂ = (t : ℂ)) (a : A) :
     kmsStateOfCentralPositive hy hy_pos a = ((t⁻¹ : ℝ) : ℂ) * f.gnsVectorFunctional y a := by
   rw [kmsStateOfCentralPositive, PositiveContinuousLinearMap.normalize_apply,
-    opNorm_gnsVectorPositiveFunctional_eq hy hy_pos hyΩ, gnsVectorPositiveFunctional_apply]
+    f.opNorm_gnsVectorPositiveFunctional, hyΩ, Complex.ofReal_re,
+    gnsVectorPositiveFunctional_apply]
 
 private theorem isKMSState_kmsStateOfCentralPositive (hω : α.IsKMSState β ω)
     {y : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
@@ -215,10 +206,10 @@ private theorem isKMSState_kmsStateOfCentralPositive (hω : α.IsKMSState β ω)
     α.IsKMSState β
       (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp hyZ).2 hy_pos) := by
   have hy_comm := (VonNeumannAlgebra.mem_inf.mp hyZ).2
-  have hnorm : ‖((ω.toPositiveLinearMap.gnsVectorPositiveFunctional
+  have hnorm : ‖(ω.toPositiveLinearMap.gnsVectorPositiveFunctional
       (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy_comm)
-      hy_pos : A →P[ℂ] ℂ) : A →L[ℂ] ℂ)‖ = t :=
-    opNorm_gnsVectorPositiveFunctional_eq hy_comm hy_pos hyΩ
+      hy_pos : A →L[ℂ] ℂ)‖ = t := by
+    rw [ω.toPositiveLinearMap.opNorm_gnsVectorPositiveFunctional, hyΩ, Complex.ofReal_re]
   have hψ_ne : ((ω.toPositiveLinearMap.gnsVectorPositiveFunctional
       (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy_comm)
       hy_pos : A →P[ℂ] ℂ) : A →L[ℂ] ℂ) ≠ 0 :=
@@ -362,7 +353,7 @@ private theorem mem_extremePoints_kmsStates_of_isFactor (hω : α.IsKMSState β 
   have hdom : ∀ a, 0 ≤ a → φ a ≤ (1 : ℂ) * ω a := fun a ha => by
     rw [one_mul, hφ_apply, ← hcomb_apply a, le_add_iff_nonneg_right]
     exact mul_nonneg (Complex.le_def.mpr ⟨ht.le, by simp⟩) (ω₂.map_nonneg ha)
-  have hT_center := VonNeumannAlgebra.mem_inf.mp (hω.gnsRadonNikodym_mem_center hdom
+  have hT_center := VonNeumannAlgebra.mem_inf.mp (hω.gnsRadonNikodym_mem_inf_commutant hdom
     fun a _ b hb => by simp only [hφ_apply, hω₁.apply_mul_entireExtension_mul_I a hb])
   obtain ⟨c, hc⟩ := hfactor.exists_eq_smul_one hT_center.1 hT_center.2
   have hval (a : A) : (s : ℂ) * ω₁ a = c * ω a := by
