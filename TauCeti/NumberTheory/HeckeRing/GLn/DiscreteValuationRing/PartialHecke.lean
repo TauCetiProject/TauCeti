@@ -25,13 +25,17 @@ these lattices (`HeckeRing.GLn.mem_doubleCoset_minusculeDiag_iff`). The **partia
 `HeckeRing.GLn.partialCosets K n ϖ r j` are those `g` whose lattice also contains the first `r`
 standard basis vectors `e_0, …, e_{r-1}`, and the **partial Hecke sum**
 `Representation.partialHeckeOperator ρ ϖ r j` of a representation `ρ` of `GL_n(K)` is
-`T_{r,j} = ∑ ρ(g)`, summed over the cosets `g K₀` in that set.
+`T_{r,j} = ∑ ρ(g)`, a `finsum` over the cosets `g K₀` in that set at chosen representatives `g`
+(by the `finsum` convention it is `0` if there are infinitely many such cosets). For a finite
+residue field there are finitely many (`HeckeRing.GLn.finite_support_indicator_partialCosets`), and
+on `K₀`-invariant vectors the sum does not depend on the representatives
+(`Representation.heckeOperator_apply_eq_sum`).
 
 In terms of an integral representative `A` of `g` and the integral matrix `B` with
 `A * B = ϖ • 1` (so `B` represents `π g⁻¹`), the lattice of `g` contains `e_b` exactly when the
-column `b` of `B` is divisible by `ϖ`. For `r = 0` the partial sum is the Hecke operator of the
-minuscule double coset, for `j = 0` it is the identity on `K₀`-invariant vectors, and for `r ≥ n`
-and `j > 0` it vanishes.
+column `b` of `B` is divisible by `ϖ`. For `r = 0` and `j ≤ n` the partial sum is the Hecke
+operator of the minuscule double coset, for `j = 0` it is the identity on `K₀`-invariant vectors,
+and for `r ≥ n` and `j > 0` it vanishes.
 
 The **hyperplane count** relates the partial sums at `r` and `r + 1`. Let `b_r` be the diagonal
 matrix with `π` at the place `r` and `1` elsewhere, and `x` a `K₀`-invariant vector. Dividing the
@@ -551,10 +555,15 @@ section Defs
 variable {R : Type*} [CommRing R] {K : Type*} [CommRing K] [Algebra R K] {n : ℕ}
   {S V : Type*} [CommSemiring S] [AddCommMonoid V] [Module S V]
 
-/-- The **partial Hecke sum** `T_{r,j} = ∑ ρ(g)` of a representation `ρ` of `GL_n(K)`, summed over
-the left cosets `g GL_n(R)` in the partial cosets `HeckeRing.GLn.partialCosets K n ϖ r j`: for a
-uniformizer `ϖ`, over the lattices `ϖ Rⁿ ⊆ L ⊆ Rⁿ` of colength `j` containing the first `r`
-standard basis vectors. For `r = 0` it is the Hecke operator of the minuscule double coset
+/-- The **partial Hecke sum** `T_{r,j} = ∑ ρ(g)` of a representation `ρ` of `GL_n(K)`: the Hecke
+operator of the indicator of the partial cosets `HeckeRing.GLn.partialCosets K n ϖ r j`, a `finsum`
+over the left cosets `g GL_n(R)` in that set at chosen representatives `g` (`0` by the `finsum`
+convention if there are infinitely many such cosets). For a uniformizer `ϖ` these cosets are the
+lattices `ϖ Rⁿ ⊆ L ⊆ Rⁿ` of colength `j` containing the first `r` standard basis vectors; for a
+finite residue field they are finitely many
+(`HeckeRing.GLn.finite_support_indicator_partialCosets`), and on `GL_n(R)`-invariant vectors the
+sum does not depend on the representatives (`Representation.heckeOperator_apply_eq_sum`). For
+`r = 0` and `j ≤ n` it is the Hecke operator of the minuscule double coset
 (`Representation.partialHeckeOperator_zero_left`). -/
 noncomputable def partialHeckeOperator (ρ : Representation S (GL (Fin n) K) V) (ϖ : R)
     (r j : ℕ) : Module.End S V :=
