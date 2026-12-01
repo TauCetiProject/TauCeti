@@ -89,16 +89,6 @@ theorem coe_realSpinContMDiffMonoidMorphismUnitsRange (n : ℕ) :
       realCliffordSpinContinuousMulEquivUnitsRange n := by
   simp [realSpinContMDiffMonoidMorphismUnitsRange]
 
-/-- Automatic smoothness on `realCliffordSpinContinuousMulEquivUnitsRange` recovers
-`realSpinContMDiffMonoidMorphismUnitsRange`. -/
-theorem toContMDiffMonoidMorphism_realCliffordSpinContinuousMulEquivUnitsRange (n : ℕ) :
-    (realCliffordSpinContinuousMulEquivUnitsRange n :
-        spinGroup (realCliffordForm n 0) →ₜ*
-          MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm n 0))).toContMDiffMonoidMorphism
-        𝓘(ℝ, realSpinLieModel n) 𝓘(ℝ, realSpinLieModel n) =
-      realSpinContMDiffMonoidMorphismUnitsRange n :=
-  (rfl)
-
 /-- The isomorphism of compact `Spin(n)` with its range in the Clifford units is a local
 diffeomorphism. -/
 theorem isLocalDiffeomorph_realSpinContMDiffMonoidMorphismUnitsRange (n : ℕ) :
@@ -132,13 +122,6 @@ def realSpinLieEquivSo (n : ℕ) :
       LieAlgebra.Orthogonal.so (Fin n) ℝ :=
   (realSpinToSpecialOrthogonalLieEquiv n).trans (realCliffordSpecialOrthogonalLieEquivSo n)
 
-/-- `realSpinLieEquivSo` factors as `realSpinToSpecialOrthogonalLieEquiv` followed by
-`realCliffordSpecialOrthogonalLieEquivSo`. -/
-theorem realSpinLieEquivSo_eq (n : ℕ) :
-    realSpinLieEquivSo n =
-      (realSpinToSpecialOrthogonalLieEquiv n).trans (realCliffordSpecialOrthogonalLieEquivSo n) :=
-  (rfl)
-
 /-- `TauCeti.CliffordAlgebra.realSpinLieEquivSo` is the Lie map of the projection of compact
 `Spin(n)` onto the range of `SO(n)` in the matrix units, read in skew-symmetric-matrix
 coordinates. -/
@@ -148,8 +131,7 @@ theorem realSpinLieEquivSo_apply (n : ℕ)
       (lieMap ((realCliffordSpinToSpecialOrthogonalSmoothRange n).comp
         (realSpinContMDiffMonoidMorphismUnitsRange n)) X) := by
   simp [realSpinLieEquivSo, lieMap_comp, realCliffordSpinToSpecialOrthogonalRangeLieMap_eq_lieMap,
-    ContinuousMonoidHom.lieMap_def,
-    toContMDiffMonoidMorphism_realCliffordSpinContinuousMulEquivUnitsRange]
+    ContinuousMonoidHom.lieMap_def, realSpinContMDiffMonoidMorphismUnitsRange]
 
 /-- Compatibility of the quadratic-Clifford and skew-matrix Lie coordinates on native compact
 `Spin(n)`. -/

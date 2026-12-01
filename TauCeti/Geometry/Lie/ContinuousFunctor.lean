@@ -22,8 +22,6 @@ the smooth Lie functor.
 * `ContinuousMonoidHom.lieMap_one`, `ContinuousMonoidHom.lieMap_comp`, and
   `ContinuousMonoidHom.lieMap_comp_apply` give its trivial-morphism and composition laws.
 * `ContinuousMonoidHom.lieMap_injective` gives faithfulness on preconnected sources.
-* `ContinuousMonoidHom.isLocalDiffeomorph_iff_lieMap_bijective` characterizes smooth local
-  diffeomorphisms via bijectivity of `lieMap`.
 * `ContinuousMonoidHom.lieMap_apply_eq_of_lieExp`: a real-linear map `φ` with
   `exp ∘ φ = f ∘ exp` is the Lie map of `f`.
 * `ContinuousMulEquiv.lieEquiv` is the Lie-algebra equivalence induced by a continuous
@@ -161,13 +159,6 @@ theorem isLocalDiffeomorph_of_lieMap_bijective (f : G →ₜ* G')
     IsLocalDiffeomorph I I' ∞ f := by
   rw [← ContinuousMonoidHom.coe_toContMDiffMonoidMorphism (I := I) (I' := I') f]
   exact (f.toContMDiffMonoidMorphism I I').isLocalDiffeomorph_of_lieMap_bijective hf
-
-/-- A continuous homomorphism of finite-dimensional real Lie groups is a smooth local
-diffeomorphism if and only if its Lie map is bijective. -/
-theorem isLocalDiffeomorph_iff_lieMap_bijective (f : G →ₜ* G') :
-    IsLocalDiffeomorph I I' ∞ f ↔ Function.Bijective (lieMap (I := I) (I' := I') f) :=
-  ⟨fun hf ↦ lieMap_bijective_of_isLocalDiffeomorphAt f (hf 1),
-    isLocalDiffeomorph_of_lieMap_bijective f⟩
 
 /-- A left inverse pair of continuous homomorphisms induces a left inverse pair of Lie maps. -/
 theorem leftInverse_lieMap (f : G →ₜ* G') (g : G' →ₜ* G)

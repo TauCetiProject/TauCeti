@@ -19,7 +19,6 @@ evaluation at the identity.
 ## Main results
 
 * `ContMDiffMonoidMorphism.lieMap_Ad`: `lieMap φ (Ad g X) = Ad (φ g) (lieMap φ X)`.
-* `ContMDiffMonoidMorphism.lieMap_comp_Ad`: operator form of adjoint equivariance for `lieMap`.
 * `ContinuousMonoidHom.lieMap_Ad`: the corresponding identity for continuous homomorphisms.
 -/
 
@@ -57,15 +56,6 @@ theorem ContMDiffMonoidMorphism.lieMap_Ad
     TauCeti.Lie.leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, hmap,
     TauCeti.Lie.tangentAd_apply, TauCeti.Lie.tangentAd_apply]
   exact φ.toMonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap g (e X)
-
-/-- Operator form of adjoint equivariance for the Lie map of a smooth homomorphism. -/
-theorem ContMDiffMonoidMorphism.lieMap_comp_Ad
-    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (g : G) :
-    (lieMap φ).comp (TauCeti.Lie.Ad (I := I) g).toLieHom =
-      (TauCeti.Lie.Ad (I := I') (φ g)).toLieHom.comp (lieMap φ) := by
-  apply LieHom.ext
-  intro X
-  simpa only [LieHom.comp_apply, LieEquiv.coe_coe] using φ.lieMap_Ad g X
 
 /-- The Lie map of a continuous homomorphism between finite-dimensional real Lie groups
 intertwines the group adjoint actions. -/

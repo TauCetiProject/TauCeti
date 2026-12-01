@@ -256,12 +256,14 @@ private noncomputable def realThreeToWeightedSumSquaresOne :
     (realCliffordForm 3 0).IsometryEquiv (weightedSumSquares ℝ ![(1 : ℝ), 1, 1]) :=
   (realCliffordFormZeroIsometryWeightedSumSquares 3).trans
     (_root_.QuadraticForm.weightedSumSquaresCongr <| by
-      rw [Matrix.vec_single_eq_const, Matrix.vecCons_const, Matrix.vecCons_const]
-      rfl)
+      ext i
+      fin_cases i <;> rfl)
 
 private theorem realThreeToWeightedSumSquaresOne_apply (v : Fin 3 → ℝ) :
     realThreeToWeightedSumSquaresOne v = v := by
-  simp [realThreeToWeightedSumSquaresOne, QuadraticForm.weightedSumSquaresCongr]
+  rw [realThreeToWeightedSumSquaresOne, QuadraticMap.IsometryEquiv.trans_apply,
+    realCliffordFormZeroIsometryWeightedSumSquares_apply]
+  -- `QuadraticForm.weightedSumSquaresCongr` has underlying linear equivalence `LinearEquiv.refl`.
   rfl
 
 private noncomputable def realThreeTransportedEvenEquiv :

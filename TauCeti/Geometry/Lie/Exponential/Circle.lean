@@ -143,15 +143,15 @@ noncomputable def circleLieEquivAbelian :
 @[simp]
 theorem circleLieEquivAbelian_apply (X : LeftInvariantDerivation (𝓡 1) Circle) :
     circleLieEquivAbelian X =
-      (TauCeti.AbelianLieAlgebra.equiv ℝ ℝ).symm (circleLieAlgebraEquiv X) := by
-  rw [circleLieEquivAbelian]
-  rfl
+      (TauCeti.AbelianLieAlgebra.equiv ℝ ℝ).symm (circleLieAlgebraEquiv X) :=
+  -- Holds by construction of `circleLieEquivAbelian` via `__ := LinearEquiv.trans ...`.
+  (rfl)
 
 /-- The inverse of `circleLieEquivAbelian` unwraps `TauCeti.AbelianLieAlgebra ℝ` and applies
 `circleLieAlgebraEquiv.symm`. -/
 @[simp]
 theorem circleLieEquivAbelian_symm_apply (a : TauCeti.AbelianLieAlgebra ℝ) :
     circleLieEquivAbelian.symm a =
-      circleLieAlgebraEquiv.symm (TauCeti.AbelianLieAlgebra.equiv ℝ ℝ a) := by
-  rw [circleLieEquivAbelian]
-  rfl
+      circleLieAlgebraEquiv.symm (TauCeti.AbelianLieAlgebra.equiv ℝ ℝ a) :=
+  -- Holds by construction of `circleLieEquivAbelian` via `__ := LinearEquiv.trans ...`.
+  (rfl)
