@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.VerticalStrip.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Complex.UpperHalfPlane.Log
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
@@ -37,6 +37,10 @@ Continuous boundary functions sharing common limits at `±∞` glue to a continu
   `TauCeti.unitDiscToStrip_stripToUnitDisc`, `TauCeti.injOn_stripToUnitDisc`,
   `TauCeti.surjOn_stripToUnitDisc`, `TauCeti.bijOn_stripToUnitDisc`.
 * `TauCeti.stripToUnitDisc_one_add_mul_I_mem_sphere`, `TauCeti.stripToUnitDisc_mul_I_mem_sphere`,
+  `TauCeti.rightBoundaryAngle`, `TauCeti.leftBoundaryAngle`,
+  `TauCeti.circleMap_rightBoundaryAngle`, `TauCeti.circleMap_leftBoundaryAngle`,
+  `TauCeti.strictMono_rightBoundaryAngle`, `TauCeti.strictAnti_leftBoundaryAngle`,
+  `TauCeti.range_rightBoundaryAngle`, `TauCeti.range_leftBoundaryAngle`,
   `TauCeti.range_stripToUnitDisc_one_add_mul_I`, `TauCeti.range_stripToUnitDisc_mul_I`, and the
   boundary limit lemmas at `±∞`.
 * `TauCeti.exists_continuousOn_sphere_comp_stripToUnitDisc`: gluing continuous strip-boundary data
@@ -216,12 +220,29 @@ theorem stripToUnitDisc_mul_I_mem_sphere {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : 
 
 /-! ### Boundary angle parametrizations, ranges, and limits -/
 
-private def rightBoundaryAngle (θ t : ℝ) : ℝ :=
+/-- The angle parametrization `t ↦ cayleyAngle (-(exp (-π t) + cos (π θ)) / sin (π θ))`
+along the right boundary line `1 + t * I` of the vertical strip (`0 < θ < 1`), mapping `ℝ` onto
+`(0, 2πθ)` (`range_rightBoundaryAngle`). -/
+def rightBoundaryAngle (θ t : ℝ) : ℝ :=
   cayleyAngle (-((Real.exp (-π * t) + Real.cos (π * θ)) / Real.sin (π * θ)))
 
-private def leftBoundaryAngle (θ t : ℝ) : ℝ := 2 * π - rightBoundaryAngle (1 - θ) t
+/-- Explicit formula for `rightBoundaryAngle`. -/
+theorem rightBoundaryAngle_def (θ t : ℝ) :
+    rightBoundaryAngle θ t =
+      cayleyAngle (-((Real.exp (-π * t) + Real.cos (π * θ)) / Real.sin (π * θ))) := (rfl)
 
-private theorem circleMap_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
+/-- The angle parametrization `t ↦ 2π - rightBoundaryAngle (1 - θ) t` along the left boundary
+line `t * I` of the vertical strip (`0 < θ < 1`), mapping `ℝ` onto `(2πθ, 2π)`
+(`range_leftBoundaryAngle`). -/
+def leftBoundaryAngle (θ t : ℝ) : ℝ := 2 * π - rightBoundaryAngle (1 - θ) t
+
+/-- Explicit formula for `leftBoundaryAngle`. -/
+theorem leftBoundaryAngle_def (θ t : ℝ) :
+    leftBoundaryAngle θ t = 2 * π - rightBoundaryAngle (1 - θ) t := (rfl)
+
+/-- For `0 < θ < 1`, `rightBoundaryAngle θ t` parametrizes `stripToUnitDisc θ (1 + t * I)` on the
+unit circle. -/
+theorem circleMap_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     circleMap 0 1 (rightBoundaryAngle θ t) = stripToUnitDisc θ (1 + t * I) := by
   rw [circleMap_zero_one, rightBoundaryAngle, exp_cayleyAngle_mul_I,
     stripToUnitDisc_eq_cayley_expNorm hθ, ← I_mul_pi_mul, exp_I_mul_pi_one_add_mul_I]
@@ -231,7 +252,9 @@ private theorem circleMap_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (
     ring
   rw [hexp]
 
-private theorem circleMap_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
+/-- For `0 < θ < 1`, `leftBoundaryAngle θ t` parametrizes `stripToUnitDisc θ (t * I)` on the unit
+circle. -/
+theorem circleMap_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     circleMap 0 1 (leftBoundaryAngle θ t) = stripToUnitDisc θ (t * I) := by
   rw [← star_stripToUnitDisc_one_sub_one_add_mul_I,
     ← circleMap_rightBoundaryAngle (sub_mem_Ioo_zero_iff_right.2 hθ),
@@ -239,7 +262,8 @@ private theorem circleMap_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t
     ← periodic_circleMap 0 1 (-rightBoundaryAngle (1 - θ) t),
     neg_add_eq_sub, leftBoundaryAngle]
 
-private theorem strictMono_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
+/-- For `0 < θ < 1`, `rightBoundaryAngle θ` is strictly increasing. -/
+theorem strictMono_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     StrictMono (rightBoundaryAngle θ) := by
   intro a b hab
   have hs : 0 < Real.sin (π * θ) := sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2
@@ -250,6 +274,11 @@ private theorem strictMono_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) 
     neg_lt_neg (div_lt_div_of_pos_right (by linarith) hs)
   simp only [rightBoundaryAngle, cayleyAngle_def]
   linarith [Real.arctan_strictMono harg]
+
+/-- For `0 < θ < 1`, `leftBoundaryAngle θ` is strictly decreasing. -/
+theorem strictAnti_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
+    StrictAnti (leftBoundaryAngle θ) := fun _ _ hab ↦
+  sub_lt_sub_left (strictMono_rightBoundaryAngle (sub_mem_Ioo_zero_iff_right.2 hθ) hab) _
 
 private theorem tendsto_rightBoundaryAngle_atBot {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     Tendsto (rightBoundaryAngle θ) atBot (𝓝 0) := by
@@ -289,7 +318,8 @@ private theorem tendsto_leftBoundaryAngle_atTop {θ : ℝ} (hθ : θ ∈ Ioo 0 1
   exact hlim ▸ (tendsto_const_nhds (x := 2 * π)).sub
     (tendsto_rightBoundaryAngle_atTop (sub_mem_Ioo_zero_iff_right.2 hθ))
 
-private theorem range_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
+/-- For `0 < θ < 1`, the range of `rightBoundaryAngle θ` is `(0, 2πθ)`. -/
+theorem range_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     range (rightBoundaryAngle θ) = Ioo 0 (2 * π * θ) := by
   have hmono := strictMono_rightBoundaryAngle hθ
   have hbot := tendsto_rightBoundaryAngle_atBot hθ
@@ -306,7 +336,8 @@ private theorem range_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     lt_of_lt_of_le (hmono (lt_add_one t)) (ge_of_tendsto htop ((eventually_ge_atTop (t + 1)).mono
       fun _ hx ↦ hmono.monotone hx))⟩
 
-private theorem range_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
+/-- For `0 < θ < 1`, the range of `leftBoundaryAngle θ` is `(2πθ, 2π)`. -/
+theorem range_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
     range (leftBoundaryAngle θ) = Ioo (2 * π * θ) (2 * π) := by
   ext y
   have h : y ∈ range (leftBoundaryAngle θ) ↔ 2 * π - y ∈ range (rightBoundaryAngle (1 - θ)) :=

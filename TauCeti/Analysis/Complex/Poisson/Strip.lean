@@ -11,7 +11,6 @@ import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -32,6 +31,8 @@ whole-circle formula `circleAverage_eq_integral_stripPoissonKernel_smul_add`.
   `TauCeti.integrable_stripPoissonMeasure₀_iff`, `TauCeti.integrable_stripPoissonMeasure₁_iff`,
   `TauCeti.integral_stripPoissonMeasure₀`, `TauCeti.integral_stripPoissonMeasure₁`: the normalized
   strip Poisson measures and their integrability and integration formulas for `0 < θ < 1`.
+* `TauCeti.hasDerivAt_rightBoundaryAngle`, `TauCeti.hasDerivAt_leftBoundaryAngle`: derivatives of
+  the strip boundary angle parametrizations in terms of the strip Poisson kernels.
 * `TauCeti.integrableOn_circleMap_Ioo_iff_integrable_stripPoissonKernel₁_smul`,
   `TauCeti.setIntegral_circleMap_Ioo_eq_stripPoissonKernel₁_smul`,
   `TauCeti.integrableOn_circleMap_Ioo_iff_integrable_stripPoissonKernel₀_smul`,
@@ -128,47 +129,15 @@ theorem continuous_stripPoissonKernel₀ {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
 
 /-! ### Boundary angle derivatives and single-arc pullbacks -/
 
-private def rightBoundaryAngle (θ t : ℝ) : ℝ :=
-  cayleyAngle (-((Real.exp (-π * t) + Real.cos (π * θ)) / Real.sin (π * θ)))
-
-private def leftBoundaryAngle (θ t : ℝ) : ℝ := 2 * π - rightBoundaryAngle (1 - θ) t
-
-private theorem circleMap_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
-    circleMap 0 1 (rightBoundaryAngle θ t) = stripToUnitDisc θ (1 + t * I) := by
-  have hs : Complex.sin (↑π * ↑θ) ≠ 0 := by
-    rw [← Complex.ofReal_mul, ← Complex.ofReal_sin]
-    exact ofReal_ne_zero.2 (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
-  have hexp_t : exp (I * π * (1 + t * I)) = -(Real.exp (-π * t) : ℂ) := by
-    have harg : I * ↑π * (1 + ↑t * I) = ((-π * t : ℝ) : ℂ) + ↑π * I := by
-      push_cast; linear_combination (π * t : ℂ) * I_mul_I
-    rw [harg, Complex.exp_add, exp_pi_mul_I, ofReal_exp, mul_neg_one]
-  have hexp_p : exp (I * π * θ) = (Real.cos (π * θ) : ℂ) + Real.sin (π * θ) * I := by
-    have harg : I * ↑π * ↑θ = ((π * θ : ℝ) : ℂ) * I := by push_cast; ring
-    rw [harg, exp_ofReal_mul_I]
-  have hexp_m : exp (-I * π * θ) = (Real.cos (π * θ) : ℂ) - Real.sin (π * θ) * I := by
-    have harg : -I * ↑π * ↑θ = ((-(π * θ) : ℝ) : ℂ) * I := by push_cast; ring
-    rw [harg, exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg, ofReal_neg]; ring
-  rw [circleMap_zero_one, rightBoundaryAngle, exp_cayleyAngle_mul_I,
-    stripToUnitDisc_def, hexp_t, hexp_p, hexp_m]
-  push_cast
-  field_simp [hs]
-  congr 1 <;> ring
-
-private theorem circleMap_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
-    circleMap 0 1 (leftBoundaryAngle θ t) = stripToUnitDisc θ (t * I) := by
-  rw [← star_stripToUnitDisc_one_sub_one_add_mul_I,
-    ← circleMap_rightBoundaryAngle (sub_mem_Ioo_zero_iff_right.2 hθ),
-    RCLike.star_def, conj_circleMap_zero,
-    ← periodic_circleMap 0 1 (-rightBoundaryAngle (1 - θ) t),
-    neg_add_eq_sub, leftBoundaryAngle]
-
-private theorem hasDerivAt_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
+/-- For `0 < θ < 1`, the derivative of `rightBoundaryAngle θ` at `t` is
+`2 * π * stripPoissonKernel₁ θ t`. -/
+theorem hasDerivAt_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     HasDerivAt (rightBoundaryAngle θ) (2 * π * stripPoissonKernel₁ θ t) t := by
   set s := Real.sin (π * θ); set c := Real.cos (π * θ)
   have hu := ((((Real.hasDerivAt_exp _).comp t ((hasDerivAt_id t).const_mul (-π))).add_const
     c).div_const s).neg
   refine (((hasDerivAt_cayleyAngle _).comp t hu).congr_of_eventuallyEq (.of_forall fun x ↦ by
-    simp [rightBoundaryAngle, s, c, neg_mul])).congr_deriv ?_
+    simp [rightBoundaryAngle_def, s, c, neg_mul])).congr_deriv ?_
   have hs : s ≠ 0 := (sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2).ne'
   have hden : 0 < Real.cosh (π * t) + c := cosh_add_cos_pos hθ t
   have h1 : 1 + (-((Real.exp (-π * t) + c) / s)) ^ 2 ≠ 0 := by positivity
@@ -178,59 +147,12 @@ private theorem hasDerivAt_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) 
   rw [Real.cosh_eq, Real.exp_neg, Real.sin_sq]
   field_simp [Real.exp_ne_zero (π * t)]; ring
 
-private theorem hasDerivAt_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
+/-- For `0 < θ < 1`, the derivative of `leftBoundaryAngle θ` at `t` is
+`-(2 * π * stripPoissonKernel₀ θ t)`. -/
+theorem hasDerivAt_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (t : ℝ) :
     HasDerivAt (leftBoundaryAngle θ) (-(2 * π * stripPoissonKernel₀ θ t)) t := by
-  rw [stripPoissonKernel₀_eq_stripPoissonKernel₁_one_sub]
+  rw [funext (leftBoundaryAngle_def θ), stripPoissonKernel₀_eq_stripPoissonKernel₁_one_sub]
   exact (hasDerivAt_rightBoundaryAngle (sub_mem_Ioo_zero_iff_right.2 hθ) t).const_sub (2 * π)
-
-private theorem strictMono_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
-    StrictMono (rightBoundaryAngle θ) :=
-  strictMono_of_deriv_pos fun t ↦ (hasDerivAt_rightBoundaryAngle hθ t).deriv.symm ▸
-    mul_pos two_pi_pos (stripPoissonKernel₁_pos hθ t)
-
-private theorem strictAnti_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
-    StrictAnti (leftBoundaryAngle θ) := fun _ _ hab ↦
-  sub_lt_sub_left (strictMono_rightBoundaryAngle (sub_mem_Ioo_zero_iff_right.2 hθ) hab) _
-
-private theorem range_rightBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
-    range (rightBoundaryAngle θ) = Ioo 0 (2 * π * θ) := by
-  have hval : cayleyAngle (-((0 + Real.cos (π * θ)) / Real.sin (π * θ))) = 2 * π * θ := by
-    rw [cayleyAngle_def, zero_add, Real.arctan_neg,
-      ← Real.sin_pi_div_two_sub (π * θ), ← Real.cos_pi_div_two_sub (π * θ),
-      ← Real.tan_eq_sin_div_cos, Real.arctan_tan (by nlinarith [pi_pos, hθ.2])
-        (by nlinarith [pi_pos, hθ.1])]; ring
-  have hsub : range (rightBoundaryAngle θ) ⊆ Ioo 0 (2 * π * θ) := by
-    rintro _ ⟨t, rfl⟩
-    refine ⟨?_, ?_⟩
-    · have hmem : rightBoundaryAngle θ t ∈ range cayleyAngle := ⟨_, rfl⟩
-      rw [range_cayleyAngle] at hmem
-      exact hmem.1
-    · rw [← hval]
-      have hs : 0 < Real.sin (π * θ) := sin_pi_mul_pos_of_pos_of_lt_one hθ.1 hθ.2
-      have harg : -((Real.exp (-π * t) + Real.cos (π * θ)) / Real.sin (π * θ)) <
-          -((0 + Real.cos (π * θ)) / Real.sin (π * θ)) :=
-        neg_lt_neg (div_lt_div_of_pos_right (by linarith [Real.exp_pos (-π * t)]) hs)
-      simp only [rightBoundaryAngle, cayleyAngle_def]
-      linarith [Real.arctan_strictMono harg]
-  refine Subset.antisymm hsub fun y hy ↦ ?_
-  have hy' : circleMap 0 1 y ∈ circleMap 0 1 '' Ioo 0 (2 * π * θ) := mem_image_of_mem _ hy
-  rw [← range_stripToUnitDisc_one_add_mul_I hθ] at hy'
-  obtain ⟨t, ht⟩ := hy'
-  dsimp only at ht
-  rw [← circleMap_rightBoundaryAngle hθ t] at ht
-  refine ⟨t, injOn_circleMap_of_abs_sub_le' one_ne_zero (sub_zero (2 * π)).le ?_ ?_ ht⟩
-  · have hmem := hsub ⟨t, rfl⟩
-    exact ⟨hmem.1.le, hmem.2.trans (mul_lt_of_lt_one_right two_pi_pos hθ.2)⟩
-  · exact ⟨hy.1.le, hy.2.trans (mul_lt_of_lt_one_right two_pi_pos hθ.2)⟩
-
-private theorem range_leftBoundaryAngle {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
-    range (leftBoundaryAngle θ) = Ioo (2 * π * θ) (2 * π) := by
-  ext y
-  have h : y ∈ range (leftBoundaryAngle θ) ↔ 2 * π - y ∈ range (rightBoundaryAngle (1 - θ)) :=
-    exists_congr fun _ ↦ by simp only [leftBoundaryAngle]; constructor <;> intro h <;> linarith
-  have hsub : 2 * π - 2 * π * (1 - θ) = 2 * π * θ := by ring
-  rw [h, range_rightBoundaryAngle (sub_mem_Ioo_zero_iff_right.2 hθ), sub_mem_Ioo_iff_right,
-    sub_zero, hsub]
 
 private theorem boundary_pullback {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {g d k : ℝ → ℝ} {b : ℝ → ℂ} {s : Set ℝ} (ψ : ℂ → E)
