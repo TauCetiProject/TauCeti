@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Intertwining
-public import TauCeti.RepresentationTheory.Intertwining.Tprod
 public import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace
 
 /-!
@@ -77,10 +76,7 @@ weight space of `χ`; the inverse sends a weight vector `u` to `c ↦ c • u`. 
 noncomputable def intertwiningMapOfLinearCharacterEquiv (χ : G →* kˣ)
     (τ : Representation k G U) :
     IntertwiningMap (ofLinearCharacter χ) τ ≃ₗ[k] τ.weightSpace ((Units.coeHom k).comp χ) where
-  toFun f := ⟨f 1, mem_weightSpace.2 fun g ↦ by
-    rw [← f.isIntertwining, ofLinearCharacter_apply, mul_one, MonoidHom.comp_apply,
-      Units.coeHom_apply]
-    simpa using f.toLinearMap.map_smul (χ g : k) 1⟩
+  toFun f := ⟨f 1, mem_weightSpace.2 fun g ↦ by simp [← f.isIntertwining, ← map_smul]⟩
   invFun u := (LinearMap.toSpanSingleton k U u).intertwiningMap_of_isIntertwiningMap _ _
     fun g c ↦ by
       have hu := mem_weightSpace.1 u.property g
