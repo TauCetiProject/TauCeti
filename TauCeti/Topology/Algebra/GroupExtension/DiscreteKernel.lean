@@ -47,6 +47,8 @@ is realized.
   extensions of topological groups of `G` by `M` up to continuous equivalence.**
 * `TauCeti.TopologicalGroupExtension.cohomFpClass`: the class of an extension by `𝔽_p` with
   trivial action, read in `cohomFp p G 2` when `G` is locally compact.
+* `TauCeti.TopologicalGroupExtension.cohomFpClassEquiv`: the classification bijection read on
+  `cohomFp p G 2`.
 
 ## Main results
 
@@ -394,17 +396,32 @@ theorem exists_cohomFpClass_eq (c : cohomFp p G 2) :
   obtain ⟨X, hX⟩ := exists_contCohomologyClass_eq (cohomFpAddEquivH2Additive p G htriv c)
   exact ⟨X, by rw [cohomFpClass_def, hX, AddEquiv.symm_apply_apply]⟩
 
+/-- **`H²(G, 𝔽_p)` classifies the extensions of topological groups of `G` by `𝔽_p`** with
+trivial action: the class descends to a bijection from those extensions modulo continuous
+equivalence onto `cohomFp p G 2`, the bijection
+`TauCeti.TopologicalGroupExtension.contCohomologyClassEquiv` read on `cohomFp p G 2`. -/
+noncomputable def cohomFpClassEquiv :
+    Quotient (continuousEquivSetoid G (Multiplicative (ZMod p))) ≃ cohomFp p G 2 :=
+  (contCohomologyClassEquiv G (Multiplicative (ZMod p))).trans
+    (cohomFpAddEquivH2Additive p G htriv).symm.toEquiv
+
+@[simp]
+theorem cohomFpClassEquiv_apply_mk :
+    cohomFpClassEquiv htriv (Quotient.mk _ X) = X.cohomFpClass htriv :=
+  (rfl)
+
 /-- **`H²(G, 𝔽_p)` vanishes when every extension of topological groups of `G` by `𝔽_p` splits
-continuously**, for a locally compact nonarchimedean group `G` acting trivially on `𝔽_p`. This
-reduces the vanishing of continuous `H²(G, 𝔽_p)` to a statement about topological central
-extensions with discrete kernel, the form in which Moore's theory computes it. -/
+continuously**, for a locally compact nonarchimedean group `G` acting trivially on `𝔽_p`:
+`TauCeti.TopologicalGroupExtension.subsingleton_H2_of_forall_exists_splitting` read on
+`cohomFp p G 2`. This reduces the vanishing of continuous `H²(G, 𝔽_p)` to a statement about
+topological central extensions with discrete kernel, the form in which Moore's theory computes
+it. -/
 theorem subsingleton_cohomFp_two_of_forall_exists_splitting
     (h : ∀ X : TopologicalGroupExtension G (Multiplicative (ZMod p)),
       ∃ s : X.toGroupExtension.Splitting, Continuous ⇑s) :
-    Subsingleton (cohomFp p G 2) := by
-  refine subsingleton_of_forall_eq 0 fun c ↦ ?_
-  obtain ⟨X, rfl⟩ := exists_cohomFpClass_eq htriv c
-  exact (cohomFpClass_eq_zero_iff htriv X).2 (h X)
+    Subsingleton (cohomFp p G 2) :=
+  have := subsingleton_H2_of_forall_exists_splitting h
+  (cohomFpAddEquivH2Additive p G htriv).toEquiv.subsingleton
 
 end CohomFp
 
