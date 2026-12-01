@@ -55,18 +55,26 @@ private def yonedaSubmoduleToRightIdeal (S : Submodule ((yoneda C).obj X)) : Ide
     change a.unop.asHom ≫ b.unop.asHom ∈ S.carrier (op X)
     exact S.map_mem a.unop.asHom.op hb
 
+private def yonedaRightIdealCarrier (I : Ideal (End X)ᵐᵒᵖ) (Y : Cᵒᵖ) :
+    AddSubgroup (((yoneda C).obj X).obj.obj Y) :=
+  ⨅ g : X ⟶ unop Y, I.toAddSubgroup.comap
+    ((Preadditive.homSelfLinearEquivEndMulOpposite X).toAddMonoidHom.comp
+      (Preadditive.leftComp X g))
+
+private theorem mem_yonedaRightIdealCarrier (I : Ideal (End X)ᵐᵒᵖ)
+    {Y : Cᵒᵖ} (f : ((yoneda C).obj X).obj.obj Y) :
+    f ∈ yonedaRightIdealCarrier X I Y ↔
+      ∀ g : X ⟶ unop Y, MulOpposite.op (End.of (g ≫ f)) ∈ I :=
+  -- The comap precomposes by `g` and identifies the composite with an opposite endomorphism.
+  AddSubgroup.mem_iInf
+
 private def yonedaSubmoduleOfRightIdeal (I : Ideal (End X)ᵐᵒᵖ) : Submodule ((yoneda C).obj X) where
-  carrier Y :=
-    ⨅ g : X ⟶ unop Y, I.toAddSubgroup.comap
-      ((Preadditive.homSelfLinearEquivEndMulOpposite X).toAddMonoidHom.comp
-        (Preadditive.leftComp X g))
+  carrier := yonedaRightIdealCarrier X I
   map_mem {Y Z} f {x} hx := by
-    apply AddSubgroup.mem_iInf.mpr
+    rw [mem_yonedaRightIdealCarrier] at hx ⊢
     intro g
-    have hg := AddSubgroup.mem_iInf.mp hx (g ≫ f.unop)
-    -- Both memberships use the same endomorphism of `X`, with different parentheses.
-    change MulOpposite.op (End.of (g ≫ f.unop ≫ x)) ∈ I
-    exact (Category.assoc g f.unop x) ▸ hg
+    -- The representable's map is precomposition by `f.unop`.
+    exact (Category.assoc g f.unop x) ▸ hx (g ≫ f.unop)
 
 private theorem mem_yonedaSubmodule_carrier_of_forall_comp_mem [IsVonNeumannRegularCategory C]
     (S : Submodule ((yoneda C).obj X)) {Y : Cᵒᵖ} (f : unop Y ⟶ X)
@@ -84,17 +92,18 @@ def yonedaSubmoduleOrderIsoRightIdeal [IsVonNeumannRegularCategory C] :
   invFun := yonedaSubmoduleOfRightIdeal X
   left_inv S := by
     ext Y f
-    refine AddSubgroup.mem_iInf.trans ?_
-    -- Each comap tests whether the precomposite, viewed as an endomorphism, belongs at `X`.
+    refine (mem_yonedaRightIdealCarrier X _ f).trans ?_
+    -- The forward ideal tests the underlying endomorphism in the carrier at `X`.
     change (∀ g : X ⟶ unop Y, g ≫ f ∈ S.carrier (op X)) ↔ f ∈ S.carrier Y
     exact ⟨mem_yonedaSubmodule_carrier_of_forall_comp_mem X S f, fun hf g ↦ S.map_mem g.op hf⟩
   right_inv I := by
     ext a
     -- The forward map tests membership at `X`, so the inverse condition ranges over `End X`.
-    change a.unop.asHom ∈ (yonedaSubmoduleOfRightIdeal X I).carrier (op X) ↔ a ∈ I
-    refine AddSubgroup.mem_iInf.trans ⟨fun h ↦ ?_, fun h g ↦ ?_⟩
-    · have h₁ : MulOpposite.op (End.of (𝟙 X ≫ a.unop.asHom)) ∈ I := h (𝟙 X)
-      rwa [Category.id_comp] at h₁
+    refine (mem_yonedaRightIdealCarrier X I (Y := op X) a.unop.asHom).trans
+      ⟨fun h ↦ ?_, fun h g ↦ ?_⟩
+    · have hid := h (𝟙 X)
+      rw [Category.id_comp] at hid
+      exact hid
     · -- Opposite multiplication reverses the product in `End X`, whose product reverses
       -- composition. Thus `op (End.of g) * a` is the endomorphism `g ≫ a.unop.asHom` in `I`.
       exact I.mul_mem_left (MulOpposite.op (End.of g)) h
@@ -121,7 +130,7 @@ theorem mem_yonedaSubmoduleOrderIsoRightIdeal_symm [IsVonNeumannRegularCategory 
     (I : Ideal (End X)ᵐᵒᵖ) {Y : Cᵒᵖ} (f : ((yoneda C).obj X).obj.obj Y) :
     f ∈ ((yonedaSubmoduleOrderIsoRightIdeal X).symm I).carrier Y ↔
       ∀ g : X ⟶ unop Y, MulOpposite.op (End.of (g ≫ f)) ∈ I :=
-  AddSubgroup.mem_iInf
+  mem_yonedaRightIdealCarrier X I f
 
 end ModCat
 
