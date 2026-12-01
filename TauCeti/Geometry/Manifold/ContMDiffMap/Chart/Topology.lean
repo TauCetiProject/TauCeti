@@ -24,8 +24,9 @@ with `f` near every compact set converge to `f`
 (`ContMDiffMap.tendsto_manifoldWeakWhitney_of_eventually_eventuallyEq_nhdsSet`), however far they
 move points outside it.
 Evaluation is continuous, so the map space is Hausdorff when the target is Hausdorff. For a
-boundaryless model and a vector target, the weak Whitney topology is finer than the compact-open
-topology (`ContMDiffMap.continuous_toContinuousMap_manifoldWeakWhitney`).
+boundaryless model with a locally compact model space and a vector target, the weak Whitney
+topology is finer than the compact-open topology
+(`ContMDiffMap.continuous_toContinuousMap_manifoldWeakWhitney`).
 The topology is not a global function-space instance; use `open scoped
 TauCeti.ManifoldWeakWhitney` to select it, which also supplies the Hausdorff instance.
 

@@ -21,14 +21,14 @@ support, so they are all the smooth maps `M → F`
 maps `M → F`, such as pseudodifferential operators on a compact manifold, act on bundle tests, and
 by transposition on the functionals on bundle tests, which include the distributions on `M`.
 
-The identification is continuous in both directions for the weak Whitney topology on smooth maps
-(`TauCeti.BundleTest.continuous_contMDiffMapEquiv`,
+For a locally compact model space, the identification is continuous in both directions for the
+weak Whitney topology on smooth maps (`TauCeti.BundleTest.continuous_contMDiffMapEquiv`,
 `TauCeti.BundleTest.continuous_contMDiffMapEquiv_symm`): both are checked on the fixed-support
 stages of the test topology, whose frame topology maps continuously to the weak Whitney topology
-of smooth maps and back. So bundle tests are in particular continuous maps, continuously for the
-sup norm on `C(M, F)` (`TauCeti.BundleTest.toContinuousMapCLM`). Composed with
-`ContinuousLinearMap.continuousMapIntegralCLM`, the sup-norm reading makes the pairings
-`s ↦ ∫ x, B (s x) (g x) ∂μ` of tests with integrable weights continuous.
+of smooth maps and back. So for a boundaryless model, bundle tests are in particular continuous
+maps, continuously for the sup norm on `C(M, F)` (`TauCeti.BundleTest.toContinuousMapCLM`).
+Composed with `ContinuousLinearMap.continuousMapIntegralCLM`, the sup-norm reading makes the
+pairings `s ↦ ∫ x, B (s x) (g x) ∂μ` of tests with integrable weights continuous.
 Postcomposition with a continuous linear map of the fibres acts continuously on bundle tests
 (`TauCeti.BundleTest.postcompCLM`), for instance the inclusion of real tests into complex ones.
 
@@ -41,8 +41,8 @@ Postcomposition with a continuous linear map of the fibres acts continuously on 
 * `TauCeti.BundleTest.continuous_contMDiffMapEquiv`,
   `TauCeti.BundleTest.continuous_contMDiffMapEquiv_symm`: the identification is continuous in both
   directions.
-* `TauCeti.BundleTest.toContinuousMapCLM`: bundle tests as continuous maps, a continuous linear
-  map into `C(M, F)`.
+* `TauCeti.BundleTest.toContinuousMapCLM`: for a boundaryless model, bundle tests as continuous
+  maps, a continuous linear map into `C(M, F)`.
 * `TauCeti.BundleTest.postcompCLM`: postcomposition of bundle tests with a continuous linear map
   `F →L[ℝ] F'`.
 -/
