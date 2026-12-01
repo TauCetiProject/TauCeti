@@ -368,8 +368,8 @@ theorem presentationLimitRationalIso_map_apply (hAplus : ∀ ⦃a⦄, a ∈ Aplu
   refine (congrArg (fun g ↦ (eqToHom (completionLocObj_obj ..)).val (g.hom.val z)) key).trans ?_
   rw [ObjectProperty.FullSubcategory.comp_hom, restrictionObjHom_eq_completionLocObjHom,
     completionLocObjHom_hom]
-  exact TopCommRingCat.eqToHom_apply_eqToHom_symm_apply
-    (completionLocObj_obj P q.num q.den _ q.hasDenominatorPower) _
+  exact (eqToIso
+    (completionLocObj_obj P q.num q.den _ q.hasDenominatorPower).symm).hom_inv_id_apply _
 
 section RationalSection
 variable (P : PairOfDefinition A) {Aplus : Subring A}
@@ -498,9 +498,12 @@ theorem rationalSectionRingEquiv_symm_algebraMap
       ((presentationLimitRationalIso Aplus hAplus p hT).inv.hom.val w) = w :=
     congrArg (fun m ↦ m.hom.val w) (presentationLimitRationalIso Aplus hAplus p hT).inv_hom_id
   rw [RingEquiv.symm_apply_eq, rationalSectionRingEquiv_apply, hinv,
-    Presentation.toCompletionLocObjHom_hom, TopCommRingCat.comp_val_apply,
-    TopCommRingCat.comp_val_apply, TopCommRingCat.eqToHom_apply_eqToHom_symm_apply,
-    TopCommRingCat.eqToHom_apply_eqToHom_symm_apply]
-  dsimp only; rw [← algebraMap_ratLoc, hB.ratLocEquiv.commutes]
+    Presentation.toCompletionLocObjHom_hom]
+  refine (hB.ratLocEquiv.commutes r).symm.trans (congrArg hB.ratLocEquiv ?_)
+  refine (RingHom.congr_fun (algebraMap_ratLoc P T s _) r).trans ?_
+  exact ((congrArg (P.toCompletionLoc p.num p.den _ p.hasDenominatorPower)
+    ((eqToIso (CompleteSeparatedTopCommRingCat.of_obj A).symm).hom_inv_id_apply r)).symm.trans
+    ((eqToIso (completionLocObj_obj P p.num p.den _
+      p.hasDenominatorPower).symm).hom_inv_id_apply _).symm)
 end TauCeti.ValuationSpectrum
 end

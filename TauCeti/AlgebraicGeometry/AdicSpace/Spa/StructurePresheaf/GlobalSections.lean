@@ -266,7 +266,8 @@ theorem presentationLimitRationalIso_map_top_apply
       (presentationLimitRationalIso Aplus hAplus p hp).hom = p.toCompletionLocObjHom := by simp
   refine (congrArg (fun g ↦ (eqToHom (completionLocObj_obj ..)).val (g.hom.val c)) key).trans ?_
   rw [Presentation.toCompletionLocObjHom_hom]
-  exact TopCommRingCat.eqToHom_apply_eqToHom_symm_apply _ _
+  exact (eqToIso
+    (completionLocObj_obj P p.num p.den _ p.hasDenominatorPower).symm).hom_inv_id_apply _
 /-- Under `presentationLimitRationalIso`, `c : A` restricts to `z` over `R(p)` iff `toCompletionLoc`
 sends `c` to the image of `z`. -/
 theorem presentationLimitMap_apply_toPresentationLimit_apply_eq_iff

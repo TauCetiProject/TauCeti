@@ -130,11 +130,10 @@ theorem injective_presentationLimitMap_laurentCoverOpen_of_injective_toCompletio
     ((presentationLimitMap_apply_toPresentationLimit_apply_eq_iff Aplus hAplus (p b) (hp b)).1
       (congrFun hcd b)).trans
       (presentationLimitRationalIso_map_top_apply Aplus hAplus (p b) (hp b) d)
-  rw [← TopCommRingCat.eqToHom_apply_eqToHom_symm_apply
-      (CompleteSeparatedTopCommRingCat.of_obj A).symm c,
-    ← TopCommRingCat.eqToHom_apply_eqToHom_symm_apply
-      (CompleteSeparatedTopCommRingCat.of_obj A).symm d,
-    hinj (p false).hasDenominatorPower <| Prod.ext (key true) (key false)]
+  exact ((eqToIso (CompleteSeparatedTopCommRingCat.of_obj A)).hom_inv_id_apply c).symm.trans
+    ((congrArg (eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm).val
+      (hinj (p false).hasDenominatorPower <| Prod.ext (key true) (key false))).trans
+    ((eqToIso (CompleteSeparatedTopCommRingCat.of_obj A)).hom_inv_id_apply d))
 
 /-- **The topology of Laurent restriction transported to the presentation-limit presheaf.**
 Let `A` be a complete Hausdorff Huber ring, `A⁺` a subring of power-bounded elements and
@@ -279,8 +278,13 @@ private theorem exists_toCompletionLoc_eq_of_laurentCoverOpen
       hT₂] at h
   obtain ⟨c, hc⟩ := (hexact (p false).hasDenominatorPower (_, _)).1 (sub_eq_zero.2 h)
   refine ⟨(eqToHom (CompleteSeparatedTopCommRingCat.of_obj A).symm).val c, fun b ↦ ?_⟩
-  rw [TopCommRingCat.eqToHom_apply_eqToHom_symm_apply]
-  exact b.rec (congrArg Prod.snd hc) (congrArg Prod.fst hc)
+  cases b
+  · exact (congrArg _ ((eqToIso
+      (CompleteSeparatedTopCommRingCat.of_obj A).symm).hom_inv_id_apply c)).trans
+      (congrArg Prod.snd hc)
+  · exact (congrArg _ ((eqToIso
+      (CompleteSeparatedTopCommRingCat.of_obj A).symm).hom_inv_id_apply c)).trans
+      (congrArg Prod.fst hc)
 
 /-- **Laurent gluing transported to the presentation-limit presheaf.** Let `A` be a complete
 Hausdorff Huber ring, `A⁺` a subring of power-bounded elements and `f ∈ A`. If the ring-level
