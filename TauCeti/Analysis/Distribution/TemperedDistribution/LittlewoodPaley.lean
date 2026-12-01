@@ -144,7 +144,8 @@ blocks `Δⱼ u`.
   `Lʳ` norms grow like `2^{j n (1 - 1/r)}`;
   `ContDiffBump.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero`,
   `ContDiffBump.norm_toLp_fourierInv_inhomogeneousLittlewoodPaleySchwartz_pos`: each kernel `𝓕⁻ ψⱼ`
-  is nonzero in every `Lʳ`.
+  is nonzero in every `Lʳ`, and `ContDiffBump.eLpNorm_fourierInv_littlewoodPaley_ne_zero`: so is
+  the kernel of every homogeneous cutoff `φ.littlewoodPaley j`, `j ∈ ℤ`.
 * `ContDiffBump.integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ` and
   `ContDiffBump.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le`: the
   `k`-th moments of the kernels `𝓕⁻ ψⱼ` are `O(2^{-jk})`.
@@ -461,6 +462,22 @@ theorem norm_toLp_fourierInv_inhomogeneousLittlewoodPaleySchwartz_pos [Nontrivia
   refine ENNReal.toReal_pos ?_ (SchwartzMap.eLpNorm_lt_top _ r volume).ne
   rw [SchwartzMap.fourierInv_coe, φ.coe_inhomogeneousLittlewoodPaleySchwartz]
   exact φ.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero j hr
+
+open MeasureTheory in
+/-- **The homogeneous kernels are nonzero.** On a nontrivial space, each kernel `𝓕⁻ ψⱼ` of a
+homogeneous cutoff `ψⱼ`, `j ∈ ℤ`, has nonzero `Lʳ` norm for every `r ≠ 0`, since it is a dilate,
+by a positive finite factor, of the kernel `𝓕⁻ ψ₁` of the inhomogeneous piece `ψ₁`. -/
+theorem eLpNorm_fourierInv_littlewoodPaley_ne_zero [Nontrivial E] (j : ℤ) {r : ENNReal}
+    (hr : r ≠ 0) :
+    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) r volume ≠ 0 := by
+  -- The kernel `𝓕⁻ ψ₀` is nonzero, since `𝓕⁻ ψ₁` is a multiple of it.
+  have h0 : eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) r volume ≠ 0 := by
+    have h1 := φ.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero 1 hr
+    rw [φ.inhomogeneousLittlewoodPaley_of_ne_zero (j := 1) one_ne_zero,
+      φ.eLpNorm_fourierInv_littlewoodPaley ((1 : ℕ) : ℤ)] at h1
+    exact right_ne_zero_of_mul h1
+  rw [φ.eLpNorm_fourierInv_littlewoodPaley j]
+  exact mul_ne_zero (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos (zpow_pos two_pos j) _)).ne' h0
 
 end ContDiffBump
 
