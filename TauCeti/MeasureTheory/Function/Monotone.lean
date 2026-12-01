@@ -9,15 +9,16 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
-# Measurability of partially monotone functions
+# Measurability and almost-everywhere rigidity of partially monotone functions
 
 This file gives measurability criteria for partially monotone functions between linearly ordered
 spaces: functions that are monotone on an open interval and constant away from its endpoints (such
 as quantile functions), and compositions `x ↦ g (f x)` where `g` is monotone on a set containing the
 values of a measurable map `f`.
 
-A real function that is monotone on an open interval and agrees almost everywhere there with a
-continuous function agrees with it everywhere on the interval
+A function of a real variable, with values in an order-closed partially ordered space, that is
+monotone on an open interval and agrees almost everywhere there with a continuous function agrees
+with it everywhere on the interval
 (`MonotoneOn.eqOn_of_ae_eq`, `AntitoneOn.eqOn_of_ae_eq`): a monotone function has no removable
 discontinuities.
 -/
@@ -68,7 +69,7 @@ open MeasureTheory Filter Topology
 
 /-- The set where two functions disagree almost everywhere on `Ioo a b` contains no open
 interval inside `Ioo a b`. -/
-private theorem not_Ioo_subset_of_ae_eq {f g : ℝ → ℝ} {a b l r : ℝ}
+private theorem not_Ioo_subset_of_ae_eq {γ : Type*} {f g : ℝ → γ} {a b l r : ℝ}
     (h : f =ᵐ[volume.restrict (Ioo a b)] g) (hlr : l < r) (hsub : Ioo l r ⊆ Ioo a b) :
     ¬ Ioo l r ⊆ {s | ¬ (s ∈ Ioo a b ∧ f s = g s)} := by
   intro hc
@@ -81,10 +82,11 @@ private theorem not_Ioo_subset_of_ae_eq {f g : ℝ → ℝ} {a b l r : ℝ}
   rw [Real.volume_Ioo, ENNReal.ofReal_eq_zero, sub_nonpos] at hlr0
   exact hlr0.not_gt hlr
 
-/-- **A monotone function has no removable discontinuities.** A real function that is monotone on
-an open interval and agrees almost everywhere there with a function continuous on the interval
-agrees with it at every point of the interval. -/
-theorem MonotoneOn.eqOn_of_ae_eq {f g : ℝ → ℝ} {a b : ℝ} (hf : MonotoneOn f (Ioo a b))
+/-- **A monotone function has no removable discontinuities.** A function of a real variable that
+is monotone on an open interval and agrees almost everywhere there with a function continuous on
+the interval agrees with it at every point of the interval. -/
+theorem MonotoneOn.eqOn_of_ae_eq {γ : Type*} [PartialOrder γ] [TopologicalSpace γ]
+    [OrderClosedTopology γ] {f g : ℝ → γ} {a b : ℝ} (hf : MonotoneOn f (Ioo a b))
     (hg : ContinuousOn g (Ioo a b)) (h : f =ᵐ[volume.restrict (Ioo a b)] g) :
     EqOn f g (Ioo a b) := by
   intro r hr
@@ -109,12 +111,14 @@ theorem MonotoneOn.eqOn_of_ae_eq {f g : ℝ → ℝ} {a b : ℝ} (hf : MonotoneO
   · exact hfg ▸ hf hr hs (le_of_lt hrs)
   · exact hfg ▸ hf hs hr (le_of_lt hsr)
 
-/-- **An antitone function has no removable discontinuities.** A real function that is antitone
-on an open interval and agrees almost everywhere there with a function continuous on the interval
-agrees with it at every point of the interval. -/
-theorem AntitoneOn.eqOn_of_ae_eq {f g : ℝ → ℝ} {a b : ℝ} (hf : AntitoneOn f (Ioo a b))
+/-- **An antitone function has no removable discontinuities.** A function of a real variable that
+is antitone on an open interval and agrees almost everywhere there with a function continuous on
+the interval agrees with it at every point of the interval. -/
+theorem AntitoneOn.eqOn_of_ae_eq {γ : Type*} [PartialOrder γ] [TopologicalSpace γ]
+    [OrderClosedTopology γ] {f g : ℝ → γ} {a b : ℝ} (hf : AntitoneOn f (Ioo a b))
     (hg : ContinuousOn g (Ioo a b)) (h : f =ᵐ[volume.restrict (Ioo a b)] g) :
-    EqOn f g (Ioo a b) := fun _ hr ↦
-  neg_injective (hf.neg.eqOn_of_ae_eq hg.neg (h.fun_comp Neg.neg) hr)
+    EqOn f g (Ioo a b) :=
+  hf.dual_right.eqOn_of_ae_eq (continuous_toDual.comp_continuousOn hg)
+    (h.fun_comp OrderDual.toDual)
 
 end Real

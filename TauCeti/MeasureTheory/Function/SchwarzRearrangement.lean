@@ -494,11 +494,11 @@ theorem _root_.MeasureTheory.Integrable.ae_schwarzRearrangement_ofReal_ne_top
 
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- **Finiteness of the radial profile.** If the Schwarz rearrangement of `f` is finite almost
-everywhere, its radial profile is finite at every positive radius: the ball of radius `r > 0` has
-positive measure, so it contains a point where the rearrangement is finite, and the profile is
-nonincreasing. -/
+everywhere, its radial profile is finite at every positive radius. -/
 theorem schwarzProfile_ne_top_of_ae_ne_top (h : ∀ᵐ x ∂μ, schwarzRearrangement μ f x ≠ ∞)
     {r : ℝ} (hr : 0 < r) : schwarzProfile μ f r ≠ ∞ := by
+  -- The ball of radius `r > 0` has positive measure, so it contains a point where the
+  -- rearrangement is finite, and the profile is nonincreasing.
   have : (ae (μ.restrict (ball (0 : E) r))).NeBot :=
     ae_restrict_neBot.2 (measure_ball_pos μ 0 hr).ne'
   obtain ⟨x, hx, hxr⟩ := ((ae_restrict_of_ae (s := ball (0 : E) r) h).and

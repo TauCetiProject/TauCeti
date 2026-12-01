@@ -12,8 +12,10 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Group.CompactSupport
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Weak derivatives of radial functions
@@ -106,9 +108,10 @@ private def radialField (k : ℝ → ℝ) (hk : ContDiff ℝ ∞ k) (hkc : HasCo
     subset_univ _⟩
 
 omit [MeasurableSpace E] [BorelSpace E] in
-private theorem radialField_apply {hk : ContDiff ℝ ∞ k} {hkc : HasCompactSupport k}
-    {hks : tsupport k ⊆ Ioi 0} (x : E) :
-    radialField k hk hkc hks x = k ‖x‖ • x :=
+/-- The test vector field `radialField k _ _ _`, as a function, is `x ↦ k ‖x‖ • x`. -/
+private theorem coe_radialField {hk : ContDiff ℝ ∞ k} {hkc : HasCompactSupport k}
+    {hks : tsupport k ⊆ Ioi 0} :
+    ⇑(radialField k hk hkc hks) = fun x : E ↦ k ‖x‖ • x :=
   rfl
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -118,10 +121,10 @@ private theorem divergenceCLM_radialField {hk : ContDiff ℝ ∞ k} {hkc : HasCo
     {hks : tsupport k ⊆ Ioi 0} (x : E) :
     divergenceCLM (radialField k hk hkc hks) x =
       finrank ℝ E * k ‖x‖ + ‖x‖ * deriv k ‖x‖ := by
-  rw [divergenceCLM_apply]
+  rw [divergenceCLM_apply, coe_radialField]
   rcases eq_or_ne x 0 with rfl | hx
   · -- Near the origin the field vanishes, so its derivative and the right side are `0`.
-    have h0 : (radialField k hk hkc hks : E → E) =ᶠ[𝓝 0] fun _ ↦ 0 :=
+    have h0 : (fun y : E ↦ k ‖y‖ • y) =ᶠ[𝓝 0] fun _ ↦ 0 :=
       eventuallyEq_zero_radialField hks
     rw [h0.fderiv_eq, fderiv_const_apply, norm_zero,
       Function.notMem_support.1 fun h ↦ (lt_irrefl 0) (hks (subset_tsupport k h))]
@@ -133,7 +136,7 @@ private theorem divergenceCLM_radialField {hk : ContDiff ℝ ∞ k} {hkc : HasCo
         (deriv k ‖x‖ • fderiv ℝ (‖·‖) x).smulRight x) x :=
     ((hk.differentiable (by simp) ‖x‖).hasDerivAt.comp_hasFDerivAt x
       hn.hasFDerivAt).smul (hasFDerivAt_id x)
-  rw [show (radialField k hk hkc hks : E → E) = fun y ↦ k ‖y‖ • y from rfl, hd.fderiv]
+  rw [hd.fderiv]
   simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
     map_smul, ContinuousLinearMap.coe_id, LinearMap.trace_id, ContinuousLinearMap.coe_smulRight,
     LinearMap.trace_smulRight, LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
@@ -193,10 +196,9 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
 /-- The radial component `G x (‖x‖⁻¹ • x)` of an operator-valued map is controlled by its
 norm. -/
 private theorem norm_apply_radial_le (G : E → E →L[ℝ] ℝ) (x : E) :
-    ‖G x (‖x‖⁻¹ • x)‖ ≤ ‖G x‖ := by
-  refine ((G x).le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg _) ?_)
-  rw [norm_smul, norm_inv, norm_norm]
-  exact inv_mul_le_one_of_le₀ le_rfl (norm_nonneg _)
+    ‖G x (‖x‖⁻¹ • x)‖ ≤ ‖G x‖ :=
+  ((G x).le_opNorm _).trans (mul_le_of_le_one_right (norm_nonneg _)
+    (by simpa using norm_div_norm_smul_le x 1))
 
 omit [Nontrivial E] in
 /-- The radial component of a locally integrable operator-valued map is locally integrable. -/
@@ -232,68 +234,6 @@ private theorem integral_apply_radialField {G : E → E →L[ℝ] ℝ} (hG : Loc
   refine setIntegral_congr_fun isClosed_sphere.measurableSet fun y hy ↦ ?_
   rw [mem_sphere_zero_iff_norm.1 hy, smul_eq_mul]
 
-/-! ### Local integrability on the half-line -/
-
-/-- The profile of a locally integrable radial function is locally integrable on `(0, ∞)`. -/
-private theorem locallyIntegrableOn_Ioi_of_comp_norm {V : ℝ → ℝ}
-    (hw : LocallyIntegrable (fun x : E ↦ V ‖x‖) volume) :
-    LocallyIntegrableOn V (Ioi 0) := by
-  refine (locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed).2 fun K hK hKc ↦ ?_
-  obtain ⟨b, hb⟩ := hKc.bddAbove
-  have hKb : K ⊆ Ioo 0 (b + 1) := fun r hr ↦ ⟨hK hr, (hb hr).trans_lt (lt_add_one b)⟩
-  -- By polar integration, `r ^ (n - 1) * V r` is integrable on `(0, b + 1)`.
-  have hball : IntegrableOn (fun r ↦ r ^ (finrank ℝ E - 1) • V r) K :=
-    ((integrableOn_fun_norm_addHaar volume).1
-      ((hw.integrableOn_isCompact (isCompact_closedBall (0 : E) (b + 1))).mono_set
-        ball_subset_closedBall)).mono_set hKb
-  refine (hball.continuousOn_mul (((continuous_pow (finrank ℝ E - 1)).continuousOn).inv₀ fun r hr ↦
-    pow_ne_zero _ (hK hr).ne') hKc).congr_fun (fun r hr ↦ ?_) hKc.measurableSet
-  simp only [Pi.inv_apply, smul_eq_mul, inv_mul_cancel_left₀ (pow_ne_zero _ (hK hr).ne')]
-
-omit [Nontrivial E] in
-/-- The unit ball has positive finite volume. -/
-private theorem measureReal_ball_pos : 0 < volume.real (ball (0 : E) 1) := by
-  rw [measureReal_def]
-  exact ENNReal.toReal_pos (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne
-
-omit [Nontrivial E] in
-/-- The mean over `sphere 0 r` against `Hⁿ⁻¹` is the integral divided by the area
-`n ω_n rⁿ⁻¹` of the sphere. -/
-private theorem setAverage_sphere_eq (f : E → ℝ) {r : ℝ} (hr : 0 < r) :
-    ⨍ y in sphere (0 : E) r, f y ∂μHE[finrank ℝ E - 1] =
-      (finrank ℝ E * volume.real (ball (0 : E) 1) * r ^ (finrank ℝ E - 1))⁻¹ *
-        ∫ y in sphere (0 : E) r, f y ∂μHE[finrank ℝ E - 1] := by
-  rw [setAverage_eq, measureReal_def, euclideanHausdorffMeasure_sphere 0 hr, smul_eq_mul,
-    ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hr.le,
-    ENNReal.toReal_natCast, measureReal_def]
-
-/-- The spherical means of the radial component of a locally integrable `G` are locally
-integrable in the radius on `(0, ∞)`. -/
-private theorem locallyIntegrableOn_Ioi_setAverage_sphere {G : E → E →L[ℝ] ℝ}
-    (hG : LocallyIntegrable G volume) :
-    LocallyIntegrableOn
-      (fun r ↦ ⨍ y in sphere (0 : E) r, G y (‖y‖⁻¹ • y) ∂μHE[finrank ℝ E - 1]) (Ioi 0) := by
-  refine (locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed).2 fun K hK hKc ↦ ?_
-  obtain ⟨b, hb⟩ := hKc.bddAbove
-  -- Cut the radial component off outside `closedBall 0 b`, which contains every sphere meeting
-  -- `K`, to apply polar integration to an integrable function.
-  have hf : Integrable ((closedBall (0 : E) b).indicator fun y ↦ G y (‖y‖⁻¹ • y)) :=
-    ((locallyIntegrable_apply_radial hG).integrableOn_isCompact
-      (isCompact_closedBall 0 b)).integrable_indicator measurableSet_closedBall
-  have hT : IntegrableOn
-      (fun r ↦ ∫ y in sphere (0 : E) r, G y (‖y‖⁻¹ • y) ∂μHE[finrank ℝ E - 1]) K := by
-    refine ((integrableOn_Ioi_setIntegral_sphere 0 hf).mono_set hK).congr_fun
-      (fun r hr ↦ setIntegral_congr_fun isClosed_sphere.measurableSet fun y hy ↦ ?_)
-      hKc.measurableSet
-    rw [indicator_of_mem]
-    rw [mem_closedBall_zero_iff, mem_sphere_zero_iff_norm.1 hy]
-    exact hb hr
-  refine (hT.continuousOn_mul ((continuousOn_const.mul (continuousOn_id.pow _)).inv₀
-    fun r hr ↦ ?_) hKc).congr_fun (fun r hr ↦ (setAverage_sphere_eq _ (hK hr)).symm)
-    hKc.measurableSet
-  exact mul_ne_zero (mul_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne') measureReal_ball_pos.ne')
-    (pow_ne_zero _ (hK hr).ne')
-
 /-- **Weak derivative of the profile of a radial function.** In a nontrivial finite-dimensional
 real inner product space `E` of dimension `n`, if the radial function `x ↦ V ‖x‖` has weak
 derivative `G` on `E`, then its profile `V` has weak derivative on `(0, ∞)` the spherical mean
@@ -306,17 +246,18 @@ theorem HasWeakFDerivOn.hasWeakLineDerivOn_Ioi_of_comp_norm {V : ℝ → ℝ} {G
     locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn_deriv)
   have hw : LocallyIntegrable (fun x : E ↦ V ‖x‖) volume :=
     locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn)
-  refine (hasWeakLineDerivOn_iff (locallyIntegrableOn_Ioi_of_comp_norm hw)
-    (locallyIntegrableOn_Ioi_setAverage_sphere hG)).2 fun χ hχ hχc hχs ↦ ?_
+  refine (hasWeakLineDerivOn_iff hw.locallyIntegrableOn_Ioi_of_comp_norm
+    (locallyIntegrableOn_Ioi_setAverage_sphere 0 (locallyIntegrable_apply_radial hG))).2
+    fun χ hχ hχc hχs ↦ ?_
   have hn : finrank ℝ E ≠ 0 := finrank_pos.ne'
   have hc : (finrank ℝ E * volume.real (ball (0 : E) 1) : ℝ) ≠ 0 :=
-    mul_ne_zero (Nat.cast_ne_zero.2 hn) measureReal_ball_pos.ne'
+    mul_ne_zero (Nat.cast_ne_zero.2 hn) (Metric.measureReal_ball_pos volume 0 one_pos).ne'
   -- Test the weak derivative of `x ↦ V ‖x‖` against `Φ x = (χ ‖x‖ / ‖x‖ⁿ) • x`.
   have hks : tsupport (fun r ↦ χ r * (r ^ finrank ℝ E)⁻¹) ⊆ Ioi 0 :=
     tsupport_mul_subset_left.trans hχs
   have key := h.integral_divergenceCLM_smul_eq_neg_integral
     (radialField _ (contDiff_div_pow hχ hχs _) hχc.mul_right hks)
-  simp_rw [radialField_apply] at key
+  simp_rw [coe_radialField] at key
   rw [integral_divergenceCLM_radialField_smul hχ,
     integral_apply_radialField hG (contDiff_div_pow hχ hχs _) hχc.mul_right] at key
   -- Both sides of the claim vanish off `(0, ∞)`, where `χ` vanishes near every point.
@@ -339,7 +280,7 @@ theorem HasWeakFDerivOn.hasWeakLineDerivOn_Ioi_of_comp_norm {V : ℝ → ℝ} {G
           ∫ y in sphere (0 : E) r, G y (‖y‖⁻¹ • y) ∂μHE[finrank ℝ E - 1] := by
     rw [← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
-    rw [setAverage_sphere_eq _ hr]
+    rw [setAverage_sphere_eq 0 _ hr, smul_eq_mul]
     obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero hn
     have hr0 : r ≠ 0 := (mem_Ioi.1 hr).ne'
     rw [hm, Nat.add_sub_cancel]
