@@ -6,95 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Filtration.Graded
-public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Hom
+public import TauCeti.Algebra.Homology.SpectralSequence.ZeroDifferentials
 
 /-!
-# Check: compatibility with the comparison isomorphisms is a real condition
+# Compatibility with the comparison isomorphisms is a real condition
 
-A family `X` of objects indexed by `κ` is a spectral sequence with zero differentials
-(`ofZeroDifferentials X`): every page is `HomologicalComplex.graded`, that is `X` with zero
-differentials, and the homology of a page is identified with `X` through
-`HomologicalComplex.XIsoHomologyOfDEqZero`. A family of morphisms `X pq ⟶ Y pq` is a morphism of
-such spectral sequences (`ofZeroDifferentialsMap`, through `HomologicalComplex.gradedMap`). Every
-position stabilises from the first page, so the limit page exists everywhere
-(`hasLimitPageAt_ofZeroDifferentials`).
-
-The Check (roadmap `SpectralSequencesAndConvergence`, §3.3, second Check): take `E` with
-`E^{0,0} = ℤ` and every other object zero, on every page, converging weakly in degree `0`
-(cohomological assignment, first page `2`) to `H^0 = ℤ` with `F^p = ℤ` for `p ≤ 0` and
-`F^p = 0` for `p ≥ 1` (`pointConverging`). The pair of `−1` on every page and the identity of
-`H^0` is not a morphism of weakly converging spectral sequences (`not_exists_hom_neg_one_id`):
-compatibility with the comparison isomorphism `β` at `(0, 0)` would give `−β = β`, so `2 = 0` on
-`E_∞^{0,0} ≅ ℤ`.
+Take the spectral sequence with zero differentials
+(`CategoryTheory.SpectralSequence.ofZeroDifferentials`) with `E^{0,0} = ℤ` and every other object
+zero, on every page, converging weakly in degree `0` (cohomological assignment, first page `2`) to
+`H^0 = ℤ` with `F^p = ℤ` for `p ≤ 0` and `F^p = 0` for `p ≥ 1` (`pointConverging`). The pair of
+`−1` on every page and the identity of `H^0` is not a morphism of weakly converging spectral
+sequences (`not_exists_hom_neg_one_id`): compatibility with the comparison isomorphism `β` at
+`(0, 0)` would give `−β = β`, so `2 = 0` on `E_∞^{0,0} ≅ ℤ`.
 -/
 
 @[expose] public section
 
-open CategoryTheory Limits FilteredObject
+open CategoryTheory Limits FilteredObject SpectralSequence
 
 namespace TauCeti.Examples.ZeroDifferentials
-
-section General
-
-variable {C : Type*} [Category* C] [Abelian C] {κ : Type*} {c : ℤ → ComplexShape κ} {r₀ : ℤ}
-
-variable (c r₀) in
-/-- The spectral sequence with every page `X` and zero differentials. -/
-noncomputable def ofZeroDifferentials (X : κ → C) : SpectralSequence C c r₀ where
-  page r _ := HomologicalComplex.graded (c r) X
-  iso r _ pq _ _ := ((HomologicalComplex.graded (c r) X).XIsoHomologyOfDEqZero pq rfl rfl).symm
-
-variable (c r₀) in
-/-- The morphism of spectral sequences with zero differentials induced by a family of
-morphisms. -/
-noncomputable def ofZeroDifferentialsMap {X Y : κ → C} (f : ∀ pq, X pq ⟶ Y pq) :
-    ofZeroDifferentials c r₀ X ⟶ ofZeroDifferentials c r₀ Y where
-  hom r _ := HomologicalComplex.gradedMap (c r) f
-  comm r _ pq hrr' _ := by
-    subst hrr'
-    have h := HomologicalComplex.XIsoHomologyOfDEqZero_hom_naturality
-      (HomologicalComplex.gradedMap (c r) f) pq rfl rfl rfl rfl
-    rw [HomologicalComplex.gradedMap_f] at h
-    simp only [ofZeroDifferentials, Iso.symm_hom, HomologicalComplex.gradedMap_f]
-    rw [Iso.eq_inv_comp, ← Category.assoc, Iso.comp_inv_eq, h]
-
-/-- A spectral sequence with zero differentials stabilises at every position from its first
-page. -/
-lemma stabilisesAt_ofZeroDifferentials (X : κ → C) (pq : κ) :
-    (ofZeroDifferentials c r₀ X).StabilisesAt pq r₀ le_rfl :=
-  ((ofZeroDifferentials c r₀ X).stabilisesAt_iff_forall_d_eq_zero pq r₀ le_rfl).mpr
-    fun _ _ _ ↦ ⟨rfl, rfl⟩
-
-/-- A spectral sequence with zero differentials has a limit page at every position. -/
-instance hasLimitPageAt_ofZeroDifferentials (X : κ → C) (pq : κ) :
-    (ofZeroDifferentials c r₀ X).HasLimitPageAt pq :=
-  SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq le_rfl
-    (stabilisesAt_ofZeroDifferentials X pq)
-
-/-- The limit page of a spectral sequence with zero differentials is its object. -/
-noncomputable def limitPageIsoOfZeroDifferentials (X : κ → C) (pq : κ) :
-    (ofZeroDifferentials c r₀ X).limitPage pq ≅ X pq :=
-  (ofZeroDifferentials c r₀ X).limitPageIsoPageX pq r₀ le_rfl
-    (stabilisesAt_ofZeroDifferentials X pq)
-
-/-- Through `limitPageIsoOfZeroDifferentials`, the map induced on limit pages by a family of
-morphisms is that family. -/
-lemma limitPageMap_ofZeroDifferentialsMap {X Y : κ → C} (f : ∀ pq, X pq ⟶ Y pq) (pq : κ) :
-    (ofZeroDifferentialsMap c r₀ f).limitPageMap pq =
-      (limitPageIsoOfZeroDifferentials X pq).hom ≫ f pq ≫
-        (limitPageIsoOfZeroDifferentials Y pq).inv := by
-  rw [← Category.assoc, Iso.eq_comp_inv, ← HomologicalComplex.gradedMap_f (c r₀) f pq]
-  exact (ofZeroDifferentialsMap c r₀ f).limitPageMap_comp_limitPageIsoPageX_hom pq r₀ le_rfl
-    (stabilisesAt_ofZeroDifferentials X pq) (stabilisesAt_ofZeroDifferentials Y pq)
-
-end General
-
-section Check
 
 /-- `ℤ` at the position `(0, 0)` and `0` elsewhere. -/
 noncomputable def pointObj (pq : ℤ × ℤ) : ModuleCat.{0} ℤ :=
   if pq = (0, 0) then ModuleCat.of ℤ ℤ else ModuleCat.of ℤ PUnit
+
+lemma pointObj_zero : pointObj (0, 0) = ModuleCat.of ℤ ℤ := by
+  rw [pointObj, ite_eq_left rfl]
 
 lemma isZero_pointObj {pq : ℤ × ℤ} (h : pq ≠ (0, 0)) : IsZero (pointObj pq) := by
   rw [pointObj, ite_eq_right h]
@@ -109,9 +47,19 @@ noncomputable abbrev pointSpectralSequence : E₂CohomologicalSpectralSequence (
 def pointSteps (p : ℤ) : Submodule ℤ ℤ :=
   if p ≤ 0 then ⊤ else ⊥
 
-lemma antitone_pointSteps : Antitone pointSteps := fun p q hpq ↦ by
-  unfold pointSteps
-  split_ifs <;> first | exact le_top | exact bot_le | lia
+lemma pointSteps_of_nonpos {p : ℤ} (hp : p ≤ 0) : pointSteps p = ⊤ := ite_eq_left hp
+
+lemma pointSteps_of_pos {p : ℤ} (hp : 0 < p) : pointSteps p = ⊥ := ite_eq_right (by lia)
+
+/-- `pointSteps q ≤ pointSteps p` whenever `q ≤ 0` forces `p ≤ 0`. -/
+lemma pointSteps_le_pointSteps {p q : ℤ} (h : q ≤ 0 → p ≤ 0) : pointSteps q ≤ pointSteps p := by
+  rcases le_or_gt q 0 with hq | hq
+  · rw [pointSteps_of_nonpos hq, pointSteps_of_nonpos (h hq)]
+  · rw [pointSteps_of_pos hq]
+    exact bot_le
+
+lemma antitone_pointSteps : Antitone pointSteps := fun _ _ hpq ↦
+  pointSteps_le_pointSteps fun h ↦ hpq.trans h
 
 /-- `ℤ` with the filtration `F^p = ℤ` for `p ≤ 0` and `F^p = 0` for `p ≥ 1`. -/
 noncomputable abbrev pointFiltration : FilteredObject (ModuleCat.{0} ℤ) ℤᵒᵖ :=
@@ -120,19 +68,16 @@ noncomputable abbrev pointFiltration : FilteredObject (ModuleCat.{0} ℤ) ℤᵒ
 lemma isZero_gr_pointFiltration {p : ℤ} (hp : p ≠ 0) : IsZero ((gr p).obj pointFiltration) := by
   have : Subsingleton (↥(pointSteps p) ⧸ (pointSteps (p + 1)).comap (pointSteps p).subtype) := by
     refine Submodule.Quotient.subsingleton_iff.mpr (Submodule.comap_subtype_eq_top.mpr ?_)
-    unfold pointSteps
-    split_ifs <;> first | exact le_top | exact bot_le | lia
+    exact pointSteps_le_pointSteps fun h ↦ by lia
   exact IsZero.of_iso (ModuleCat.isZero_of_subsingleton _)
     (grIsoOfAntitone _ antitone_pointSteps p)
 
 lemma nonempty_gr_zero_pointFiltration_iso :
     Nonempty ((gr 0).obj pointFiltration ≅ ModuleCat.of ℤ ℤ) := by
-  have h₀ : pointSteps 0 = ⊤ := ite_eq_left le_rfl
   have h₁ : (pointSteps (0 + 1)).comap (pointSteps 0).subtype = ⊥ := by
-    rw [show pointSteps (0 + 1) = ⊥ from ite_eq_right (by lia), Submodule.comap_bot,
-      Submodule.ker_subtype]
+    rw [pointSteps_of_pos (p := 0 + 1) (by lia), Submodule.comap_bot, Submodule.ker_subtype]
   exact ⟨grIsoOfAntitone _ antitone_pointSteps 0 ≪≫ (Submodule.quotEquivOfEqBot _ h₁ ≪≫ₗ
-    LinearEquiv.ofEq _ _ h₀ ≪≫ₗ Submodule.topEquiv).toModuleIso⟩
+    LinearEquiv.ofEq _ _ (pointSteps_of_nonpos le_rfl) ≪≫ₗ Submodule.topEquiv).toModuleIso⟩
 
 lemma nonempty_limitPage_iso_gr (pq : ℤ × ℤ) (hpq : pq.1 + pq.2 = 0) :
     Nonempty (pointSpectralSequence.limitPage pq ≅ (gr pq.1).obj pointFiltration) := by
@@ -140,10 +85,10 @@ lemma nonempty_limitPage_iso_gr (pq : ℤ × ℤ) (hpq : pq.1 + pq.2 = 0) :
   · subst h
     obtain ⟨e⟩ := nonempty_gr_zero_pointFiltration_iso
     exact ⟨limitPageIsoOfZeroDifferentials pointObj (0, 0) ≪≫
-      eqToIso (ite_eq_left rfl) ≪≫ e.symm⟩
+      eqToIso pointObj_zero ≪≫ e.symm⟩
   · have hp : pq.1 ≠ 0 := fun hp ↦ h (Prod.ext hp (by lia))
-    exact ⟨IsZero.iso (SpectralSequence.isZero_limitPage_of_isZero_page_X _ pq 2 le_rfl
-      (isZero_pointObj h)) (isZero_gr_pointFiltration hp)⟩
+    exact ⟨IsZero.iso (isZero_limitPage_of_isZero_page_X _ pq 2 le_rfl
+      (by simpa using isZero_pointObj h)) (isZero_gr_pointFiltration hp)⟩
 
 /-- `pointSpectralSequence`, converging weakly in degree `0` (cohomological assignment) to
 `H^0 = ℤ` with `F^0 = ℤ` and `F^1 = 0`. -/
@@ -173,8 +118,8 @@ theorem not_exists_hom_neg_one_id :
       β.hom = β.hom := by
     have h := φ.comm (0, 0) hmem
     dsimp only at h
-    have hh' : φ.h ((BidegreeAssignment.cohomological 2).deg (0, 0)) = 𝟙 _ := hh
-    rw [hf, hh', CategoryTheory.Functor.map_id, Category.comp_id] at h
+    rw [BidegreeAssignment.cohomological_deg, add_zero] at h
+    rw [hf, hh, CategoryTheory.Functor.map_id, Category.comp_id] at h
     exact h
   simp only [limitPageMap_ofZeroDifferentialsMap, Preadditive.neg_comp, Preadditive.comp_neg,
     Category.id_comp, Iso.hom_inv_id] at hc
@@ -185,7 +130,5 @@ theorem not_exists_hom_neg_one_id :
   simp only [Preadditive.comp_neg, Iso.inv_hom_id, ModuleCat.hom_neg, ModuleCat.hom_id,
     LinearMap.neg_apply, LinearMap.id_apply] at h3
   lia
-
-end Check
 
 end TauCeti.Examples.ZeroDifferentials
