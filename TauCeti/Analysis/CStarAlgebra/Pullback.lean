@@ -14,8 +14,13 @@ public import TauCeti.Analysis.CStarAlgebra.Quotient
 For `⋆`-homomorphisms `φ : A →⋆ₙₐ[ℂ] C` and `ψ : B →⋆ₙₐ[ℂ] C` of complex C⋆-algebras, the pullback
 `TauCeti.CStarPullback φ ψ` is the closed `⋆`-subalgebra `{(a, b) ∈ A × B | φ a = ψ b}` of the
 product, with the supremum norm `‖(a, b)‖ = max ‖a‖ ‖b‖`. It is the C⋆-algebra underlying mapping
-cones (CStarAlgebras C5.5, where `ψ` is evaluation at `1` on the cone) and the pullback
-Mayer–Vietoris sequence of operator `K`-theory.
+cones (where `ψ` is evaluation at `1` on the cone of `B`) and the pullback Mayer–Vietoris sequence
+of operator `K`-theory.
+
+The carrier, `lift`, `map` and the kernel identification generalize, from evaluation at `1` on the
+cone to an arbitrary second leg, the mapping-cone construction of the Tau Ceti contributors in
+https://github.com/TauCetiProject/TauCeti/pull/41355 (paths, cones, suspensions, mapping cones and
+homotopies of C⋆-algebras).
 
 ## Main declarations
 
@@ -39,22 +44,26 @@ open scoped CStarAlgebra
 
 namespace NonUnitalStarAlgHom
 
-variable {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-  [NonUnitalCStarAlgebra C]
+variable {R A B C : Type*} [CommSemiring R]
+  [NonUnitalNonAssocSemiring A] [Module R A] [Star A]
+  [NonUnitalNonAssocSemiring B] [Module R B] [Star B]
+  [NonUnitalNonAssocSemiring C] [Module R C] [Star C]
 
-/-- The closed `⋆`-subalgebra `{(a, b) ∈ A × B | φ a = ψ b}` underlying the pullback of
-`φ : A →⋆ₙₐ[ℂ] C` and `ψ : B →⋆ₙₐ[ℂ] C`. -/
-def pullbackSubalgebra (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C) :
-    NonUnitalStarSubalgebra ℂ (A × B) :=
-  equalizer (φ.comp (fst ℂ A B)) (ψ.comp (snd ℂ A B))
+/-- The `⋆`-subalgebra `{(a, b) ∈ A × B | φ a = ψ b}` underlying the pullback of
+`φ : A →⋆ₙₐ[R] C` and `ψ : B →⋆ₙₐ[R] C`. -/
+def pullbackSubalgebra (φ : A →⋆ₙₐ[R] C) (ψ : B →⋆ₙₐ[R] C) :
+    NonUnitalStarSubalgebra R (A × B) :=
+  equalizer (φ.comp (fst R A B)) (ψ.comp (snd R A B))
 
 @[simp]
-theorem mem_pullbackSubalgebra (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C) (p : A × B) :
+theorem mem_pullbackSubalgebra (φ : A →⋆ₙₐ[R] C) (ψ : B →⋆ₙₐ[R] C) (p : A × B) :
     p ∈ pullbackSubalgebra φ ψ ↔ φ p.1 = ψ p.2 := Iff.rfl
 
-instance isClosed_pullbackSubalgebra (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C) :
-    IsClosed (pullbackSubalgebra φ ψ : Set (A × B)) :=
-  isClosed_eq ((map_continuous φ).comp continuous_fst) ((map_continuous ψ).comp continuous_snd)
+/-- The pullback `⋆`-subalgebra of continuous maps into a Hausdorff space is closed. -/
+theorem isClosed_pullbackSubalgebra [TopologicalSpace A] [TopologicalSpace B]
+    [TopologicalSpace C] [T2Space C] {φ : A →⋆ₙₐ[R] C} {ψ : B →⋆ₙₐ[R] C} (hφ : Continuous φ)
+    (hψ : Continuous ψ) : IsClosed (pullbackSubalgebra φ ψ : Set (A × B)) :=
+  isClosed_eq (hφ.comp continuous_fst) (hψ.comp continuous_snd)
 
 end NonUnitalStarAlgHom
 
@@ -72,11 +81,13 @@ namespace CStarPullback
 
 instance instNonUnitalCStarAlgebra (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C) :
     NonUnitalCStarAlgebra (CStarPullback φ ψ) :=
+  haveI := NonUnitalStarAlgHom.isClosed_pullbackSubalgebra (map_continuous φ) (map_continuous ψ)
   inferInstanceAs (NonUnitalCStarAlgebra (NonUnitalStarAlgHom.pullbackSubalgebra φ ψ))
 
 instance instNonUnitalCommCStarAlgebra {A B C : Type*} [NonUnitalCommCStarAlgebra A]
     [NonUnitalCommCStarAlgebra B] [NonUnitalCommCStarAlgebra C] (φ : A →⋆ₙₐ[ℂ] C)
     (ψ : B →⋆ₙₐ[ℂ] C) : NonUnitalCommCStarAlgebra (CStarPullback φ ψ) :=
+  haveI := NonUnitalStarAlgHom.isClosed_pullbackSubalgebra (map_continuous φ) (map_continuous ψ)
   inferInstanceAs (NonUnitalCommCStarAlgebra (NonUnitalStarAlgHom.pullbackSubalgebra φ ψ))
 
 section Basic
@@ -159,20 +170,15 @@ end Basic
 
 section Lift
 
-variable {D : Type*} [NonUnitalNonAssocSemiring D] [DistribMulAction ℂ D] [Star D]
+variable {D : Type*} [NonUnitalNonAssocSemiring D] [Module ℂ D] [Star D]
 variable {φ : A →⋆ₙₐ[ℂ] C} {ψ : B →⋆ₙₐ[ℂ] C}
 
 variable (φ ψ) in
 /-- The universal property of the pullback: `⋆`-homomorphisms `α : D →⋆ₙₐ[ℂ] A` and
 `β : D →⋆ₙₐ[ℂ] B` with `φ ∘ α = ψ ∘ β` factor through `CStarPullback φ ψ`. -/
 def lift (α : D →⋆ₙₐ[ℂ] A) (β : D →⋆ₙₐ[ℂ] B) (h : φ.comp α = ψ.comp β) :
-    D →⋆ₙₐ[ℂ] CStarPullback φ ψ where
-  toFun d := ⟨(α.prod β) d, DFunLike.congr_fun h d⟩
-  map_smul' c d := Subtype.ext (map_smul (α.prod β) c d)
-  map_zero' := Subtype.ext (map_zero (α.prod β))
-  map_add' d₁ d₂ := Subtype.ext (map_add (α.prod β) d₁ d₂)
-  map_mul' d₁ d₂ := Subtype.ext (map_mul (α.prod β) d₁ d₂)
-  map_star' d := Subtype.ext (map_star (α.prod β) d)
+    D →⋆ₙₐ[ℂ] CStarPullback φ ψ :=
+  (α.prod β).codRestrict (NonUnitalStarAlgHom.pullbackSubalgebra φ ψ) (DFunLike.congr_fun h)
 
 @[simp] theorem fst_lift_apply (α : D →⋆ₙₐ[ℂ] A) (β : D →⋆ₙₐ[ℂ] B) (h : φ.comp α = ψ.comp β)
     (d : D) : (lift φ ψ α β h d).fst = α d := (rfl)
@@ -215,9 +221,9 @@ variable {φ : A →⋆ₙₐ[ℂ] C} {ψ : B →⋆ₙₐ[ℂ] C} {φ' : A' →
 def map (α : A →⋆ₙₐ[ℂ] A') (β : B →⋆ₙₐ[ℂ] B') (γ : C →⋆ₙₐ[ℂ] C')
     (hφ : φ'.comp α = γ.comp φ) (hψ : ψ'.comp β = γ.comp ψ) :
     CStarPullback φ ψ →⋆ₙₐ[ℂ] CStarPullback φ' ψ' :=
-  lift φ' ψ' (α.comp (fstHom φ ψ)) (β.comp (sndHom φ ψ)) <| by
-    rw [← NonUnitalStarAlgHom.comp_assoc, hφ, NonUnitalStarAlgHom.comp_assoc, comp_fstHom_eq,
-      ← NonUnitalStarAlgHom.comp_assoc, ← hψ, NonUnitalStarAlgHom.comp_assoc]
+  lift φ' ψ' (α.comp (fstHom φ ψ)) (β.comp (sndHom φ ψ)) <| NonUnitalStarAlgHom.ext fun x =>
+    (DFunLike.congr_fun hφ x.fst).trans <|
+      (congrArg γ x.condition).trans (DFunLike.congr_fun hψ x.snd).symm
 
 @[simp] theorem fst_map_apply (α : A →⋆ₙₐ[ℂ] A') (β : B →⋆ₙₐ[ℂ] B') (γ : C →⋆ₙₐ[ℂ] C')
     (hφ : φ'.comp α = γ.comp φ) (hψ : ψ'.comp β = γ.comp ψ) (x : CStarPullback φ ψ) :
@@ -246,10 +252,10 @@ theorem map_comp {A'' B'' C'' : Type*} [NonUnitalCStarAlgebra A''] [NonUnitalCSt
     (hφ : φ'.comp α = γ.comp φ) (hψ : ψ'.comp β = γ.comp ψ)
     (hφ' : φ''.comp α' = γ'.comp φ') (hψ' : ψ''.comp β' = γ'.comp ψ') :
     map (α'.comp α) (β'.comp β) (γ'.comp γ)
-        (by rw [← NonUnitalStarAlgHom.comp_assoc, hφ', NonUnitalStarAlgHom.comp_assoc, hφ,
-          NonUnitalStarAlgHom.comp_assoc])
-        (by rw [← NonUnitalStarAlgHom.comp_assoc, hψ', NonUnitalStarAlgHom.comp_assoc, hψ,
-          NonUnitalStarAlgHom.comp_assoc]) =
+        (NonUnitalStarAlgHom.ext fun a =>
+          (DFunLike.congr_fun hφ' (α a)).trans (congrArg γ' (DFunLike.congr_fun hφ a)))
+        (NonUnitalStarAlgHom.ext fun b =>
+          (DFunLike.congr_fun hψ' (β b)).trans (congrArg γ' (DFunLike.congr_fun hψ b))) =
       (map α' β' γ' hφ' hψ').comp (map α β γ hφ hψ) :=
   (rfl)
 
@@ -304,18 +310,24 @@ def inr : TwoSidedIdeal.ker ψ →⋆ₙₐ[ℂ] CStarPullback φ ψ :=
 theorem inr_injective : Function.Injective (inr φ ψ) := fun _ _ h =>
   Subtype.ext (by simpa using congrArg snd h)
 
-/-- The range of `inr` is the kernel of the first projection. -/
-theorem mem_range_inr_iff {x : CStarPullback φ ψ} : x ∈ Set.range (inr φ ψ) ↔ x.fst = 0 := by
-  refine ⟨fun ⟨b, hb⟩ => hb ▸ fst_inr_apply φ ψ b, fun hx => ?_⟩
-  refine ⟨⟨x.snd, (TwoSidedIdeal.mem_ker ψ).mpr ?_⟩, ext hx.symm (by simp)⟩
+variable {φ ψ} in
+/-- If the first coordinate of an element of the pullback vanishes, its second coordinate lies in
+the kernel of `ψ`. -/
+theorem apply_snd_eq_zero_of_fst_eq_zero {x : CStarPullback φ ψ} (hx : x.fst = 0) :
+    ψ x.snd = 0 := by
   rw [← x.condition, hx, map_zero]
+
+/-- The range of `inr` is the kernel of the first projection. -/
+theorem mem_range_inr_iff {x : CStarPullback φ ψ} : x ∈ Set.range (inr φ ψ) ↔ x.fst = 0 :=
+  ⟨fun ⟨b, hb⟩ => hb ▸ fst_inr_apply φ ψ b, fun hx =>
+    ⟨⟨x.snd, (TwoSidedIdeal.mem_ker ψ).mpr (apply_snd_eq_zero_of_fst_eq_zero hx)⟩,
+      ext hx.symm (by simp)⟩⟩
 
 /-- The kernel of the first projection of the pullback is `⋆`-isomorphic to `ker ψ`. -/
 def equivKerFstHom : TwoSidedIdeal.ker ψ ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (fstHom φ ψ) where
   toFun b := ⟨inr φ ψ b, (TwoSidedIdeal.mem_ker _).mpr rfl⟩
-  invFun x := ⟨(x : CStarPullback φ ψ).snd, (TwoSidedIdeal.mem_ker ψ).mpr <| by
-    rw [← (x : CStarPullback φ ψ).condition, show (x : CStarPullback φ ψ).fst = 0 from
-      (TwoSidedIdeal.mem_ker _).mp x.property, map_zero]⟩
+  invFun x := ⟨(x : CStarPullback φ ψ).snd, (TwoSidedIdeal.mem_ker ψ).mpr <|
+    apply_snd_eq_zero_of_fst_eq_zero ((TwoSidedIdeal.mem_ker _).mp x.property)⟩
   left_inv b := Subtype.ext (by simp)
   right_inv x := Subtype.ext <| ext ((TwoSidedIdeal.mem_ker _).mp x.property).symm (by simp)
   map_mul' b₁ b₂ := Subtype.ext (map_mul (inr φ ψ) b₁ b₂)
