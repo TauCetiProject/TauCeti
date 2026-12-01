@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+public import Mathlib.Topology.Sheaves.Stalks
 
 /-!
 # Sheaves of values at points
@@ -29,6 +30,8 @@ sheaf of functions vanishing there.
 ## Main definitions
 
 * `TauCeti.Topology.pointValuesPresheaf`: the sheaf of values at a family of points.
+* `TauCeti.Topology.pointValuesPresheaf.lift`: the morphism into it given by value maps on the
+  stalks at the points.
 
 ## Main results
 
@@ -129,6 +132,41 @@ theorem pointValuesPresheaf_ext {U : (Opens X)ᵒᵖ} {t t' : (pointValuesPreshe
     (h : ∀ i, (t : (i : {i // p i ∈ U.unop}) → T i) i = (t' : (i : {i // p i ∈ U.unop}) → T i) i) :
     t = t' :=
   funext h
+
+/-- **The universal property of the sheaf of values at the points.** A family of value maps
+`φ i : G_{p i} ⟶ T i` on the stalks of a presheaf `G` gives the morphism
+`G ⟶ pointValuesPresheaf p T` sending a section over `U` to the values of its germs at the points
+`p i ∈ U`. -/
+def pointValuesPresheaf.lift (G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X)
+    (φ : ∀ i, G.stalk (p i) ⟶ T i) : G ⟶ pointValuesPresheaf p T where
+  app U := ConcreteCategory.ofHom (C := ModuleCat.{u} R) (X := G.obj U)
+    (Y := (pointValuesPresheaf p T).obj U) <|
+    LinearMap.pi fun i ↦ (φ i).hom ∘ₗ (G.germ U.unop (p i) i.property).hom
+  naturality U V h := ModuleCat.hom_ext <| LinearMap.ext fun s ↦
+    pointValuesPresheaf_ext fun i ↦ by
+      -- restricting a section does not change its germs at the points that remain
+      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, pointValuesPresheaf_map_apply]
+      exact congrArg (φ i).hom (G.germ_res_apply h.unop (p i) i.property s)
+
+/-- The value at a point of the image of a section under `pointValuesPresheaf.lift` is the value
+map applied to its germ. -/
+@[simp]
+theorem pointValuesPresheaf.lift_app_apply (G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X)
+    (φ : ∀ i, G.stalk (p i) ⟶ T i) {U : (Opens X)ᵒᵖ} (s : G.obj U) (i : {i // p i ∈ U.unop}) :
+    ((pointValuesPresheaf.lift G φ).app U s : (i : {i // p i ∈ U.unop}) → T i) i =
+      φ i (G.germ U.unop (p i) i.property s) :=
+  (rfl)
+
+/-- Two morphisms into the sheaf of values at the points are equal when they assign the same values
+to every section. -/
+theorem pointValuesPresheaf.hom_ext {G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X}
+    {g g' : G ⟶ pointValuesPresheaf p T}
+    (h : ∀ (U : (Opens X)ᵒᵖ) (s : G.obj U) (i : {i // p i ∈ U.unop}),
+      (g.app U s : (i : {i // p i ∈ U.unop}) → T i) i =
+        (g'.app U s : (i : {i // p i ∈ U.unop}) → T i) i) :
+    g = g' :=
+  NatTrans.ext <| funext fun U ↦ ModuleCat.hom_ext <| LinearMap.ext fun s ↦
+    pointValuesPresheaf_ext (h U s)
 
 variable (p T)
 

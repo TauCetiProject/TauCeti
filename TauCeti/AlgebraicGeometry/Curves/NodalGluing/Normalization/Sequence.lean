@@ -109,23 +109,20 @@ in `W`, where `e₁ f` and `e₂ f` are the value maps of `𝒢` at the two bran
 `f`. -/
 def nodeDifference :
     (Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).op ⋙ G ⟶
-      pointValuesPresheaf (nodeOfFlag d) T where
-  app W := ConcreteCategory.ofHom (C := ModuleCat.{u} R)
-    (X := ((Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).op ⋙ G).obj W)
-    (Y := (pointValuesPresheaf (nodeOfFlag d) T).obj W) <| LinearMap.pi fun f ↦
-    (e₁ f).hom ∘ₗ (G.germ _ (fstPoint d f) ((fstPoint_mem_map_quotientMk_iff d).2 f.property)).hom -
-      (e₂ f).hom ∘ₗ (G.germ _ (sndPoint d f) ((sndPoint_mem_map_quotientMk_iff d).2 f.property)).hom
-  naturality _ _ h := ModuleCat.hom_ext <| LinearMap.ext fun s ↦ pointValuesPresheaf_ext fun f ↦ by
-    -- restriction of values forgets the nodes outside the smaller open set, and restriction of
-    -- sections commutes with taking germs at the two branches of a node
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, pointValuesPresheaf_map_apply]
-    exact congrArg₂ (· - ·)
-      (congrArg (e₁ f).hom (G.germ_res_apply
-        ((Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).map h.unop) (fstPoint d f)
-        ((fstPoint_mem_map_quotientMk_iff d).2 f.property) s))
-      (congrArg (e₂ f).hom (G.germ_res_apply
-        ((Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).map h.unop) (sndPoint d f)
-        ((sndPoint_mem_map_quotientMk_iff d).2 f.property) s))
+      pointValuesPresheaf (nodeOfFlag d) T :=
+  -- the value maps of `ν_* 𝒢` at a node: pass to the stalks of `𝒢` at its two branches through
+  -- the equalities `ν (fstPoint d f) = nodeOfFlag d f` and `ν (sndPoint d f) = nodeOfFlag d f`
+  pointValuesPresheaf.lift
+    ((_root_.TopCat.Presheaf.pushforward _ (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).obj G)
+    fun f ↦
+      _root_.TopCat.Presheaf.stalkSpecializes _
+          (specializes_of_eq ((TauCeti.TopCat.quotientMk_apply _ _).trans (mk_fstPoint d f))) ≫
+          G.stalkPushforward _ (TauCeti.TopCat.quotientMk (gluedRelSetoid d)) (fstPoint d f) ≫
+            e₁ f -
+        _root_.TopCat.Presheaf.stalkSpecializes _
+          (specializes_of_eq ((TauCeti.TopCat.quotientMk_apply _ _).trans (mk_sndPoint d f))) ≫
+          G.stalkPushforward _ (TauCeti.TopCat.quotientMk (gluedRelSetoid d)) (sndPoint d f) ≫
+            e₂ f
 
 /-- The difference of the branch values of a section at a node it covers. Not a `simp` lemma: the
 type of the coercion on its left-hand side contains `Functor.comp_obj`, which `simp` rewrites
@@ -135,8 +132,14 @@ theorem nodeDifference_app_apply {W : (Opens (_root_.TopCat.of (GluedCurve d)))�
     (f : {f // nodeOfFlag d f ∈ W.unop}) :
     ((nodeDifference d G e₁ e₂).app W s : (f : {f // nodeOfFlag d f ∈ W.unop}) → T f) f =
       e₁ f (G.germ _ (fstPoint d f) ((fstPoint_mem_map_quotientMk_iff d).2 f.property) s) -
-        e₂ f (G.germ _ (sndPoint d f) ((sndPoint_mem_map_quotientMk_iff d).2 f.property) s) :=
-  (rfl)
+        e₂ f (G.germ _ (sndPoint d f) ((sndPoint_mem_map_quotientMk_iff d).2 f.property) s) := by
+  -- the germ at the node, transported to a branch and pulled back along `ν`, is the germ of `𝒢`
+  -- at that branch
+  rw [nodeDifference, pointValuesPresheaf.lift_app_apply]
+  simp only [ModuleCat.hom_sub, LinearMap.sub_apply, ← ConcreteCategory.comp_apply,
+    _root_.TopCat.Presheaf.germ_stalkSpecializes_assoc]
+  rw [_root_.TopCat.Presheaf.stalkPushforward_germ_assoc,
+    _root_.TopCat.Presheaf.stalkPushforward_germ_assoc]
 
 /-- **The kernel of the normalization sequence.** A section of `ν_* 𝒢` over an open set of the
 glued curve lies in the kernel of the difference of branch values exactly when its values on the
