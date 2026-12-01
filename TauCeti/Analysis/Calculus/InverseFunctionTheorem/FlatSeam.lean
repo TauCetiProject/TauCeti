@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Family
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
-import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.FDeriv.Hyperplane
 
 /-!
 # Common inverse charts at a flat seam
 
-A family of maps preserving a flat seam and converging in `Cⁿ` has a common inverse
-neighbourhood on the closed side of the seam, provided the limit derivative is invertible
-and its transverse component is positive. The ambient inverse jets converge on one common
+A family of maps preserving a flat seam and converging in `Cⁿ`, whose limit derivative is
+invertible with positive transverse component, has common ambient inverse charts around a seam
+point. The common source is open and straddles the seam, and each chart maps the closed side
+`0 ≤ ρ` onto `0 ≤ σ` and the seam onto the seam. The ambient inverse jets converge on one common
 target across the seam. Side preservation is stated with `OpenPartialHomeomorph.IsImage`, so
 `IsImage.symm_apply_mem_iff` gives it for the inverses on their targets.
 -/
@@ -71,20 +72,22 @@ private theorem exists_common_open_flatSeam_preserved {ι : Type*} {l : Filter �
   filter_upwards [hpa, hΦ, hseam] with i hi hc hse
   exact hxsign (Φ i) hc hse fun x hx => hpab hi (hrB x hx).1.1
 
-/-- The inverse function theorem on the closed side of a flat seam. A common ambient source
-preserves both the seam and the closed side, and one open target around the limit image admits
-all eventual inverses, and on the common target the inverse jets converge through order `n`.
-The limit chart and each eventual chart map the closed side `0 ≤ ρ` onto the closed side
-`0 ≤ σ` and the seam `ρ = 0` onto the seam `σ = 0`, in the sense of
-`OpenPartialHomeomorph.IsImage`. -/
+/-- The inverse function theorem at a flat seam. Let `Φ i` converge to `Φ₀` in `Cⁿ` (`n ≥ 1`)
+at every point of an open set `s` along a nontrivial filter, let each eventual `Φ i` send the
+seam `ρ = 0` in `s` into the seam `σ = 0`, and let `x₀ ∈ s` lie on the seam, with `DΦ₀ x₀`
+invertible and positive transverse derivative `σ (DΦ₀ x₀ v)` for some `v` with `ρ v = 1`.
+Then the limit and all eventual maps are charts with one common open source around `x₀`, which
+straddles the seam, and one common open target `T` around `Φ₀ x₀`. Each chart maps the closed
+side `0 ≤ ρ` onto the closed side `0 ≤ σ` and the seam `ρ = 0` onto the seam `σ = 0`, in the
+sense of `OpenPartialHomeomorph.IsImage`, and the inverse jets converge through order `n` on
+`T`. -/
 theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [CompleteSpace E]
-    {ι : Type*} {l : Filter ι} {n : ℕ∞}
+    {ι : Type*} {l : Filter ι} [l.NeBot] {n : ℕ∞}
     {ρ : E →L[ℝ] ℝ} {σ : F →L[ℝ] ℝ} {v x₀ : E} (hv : ρ v = 1)
     {s : Set E} (hs : IsOpen s) (hx₀ : x₀ ∈ s) (hρ₀ : ρ x₀ = 0) (hn : 1 ≤ n)
     {Φ : ι → E → F} {Φ₀ : E → F}
     (hΦ : ∀ᶠ i in l, ContDiffOn ℝ n (Φ i) s) (hΦ₀ : ContDiffOn ℝ n Φ₀ s)
     (hseam : ∀ᶠ i in l, ∀ x ∈ s, ρ x = 0 → σ (Φ i x) = 0)
-    (hseam₀ : ∀ x ∈ s, ρ x = 0 → σ (Φ₀ x) = 0)
     (hconv : ∀ x ∈ s, TendstoContDiffAt ℝ n Φ Φ₀ l x)
     (hinv : (fderiv ℝ Φ₀ x₀).IsInvertible)
     (hpos₀ : 0 < σ (fderiv ℝ Φ₀ x₀ v)) :
@@ -97,6 +100,10 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
         (e i).IsImage {x | 0 ≤ ρ x} {y | 0 ≤ σ y} ∧
         (e i).IsImage {x | ρ x = 0} {y | σ y = 0}) ∧
       ∀ y ∈ T, TendstoContDiffAt ℝ n (fun i => ⇑(e i).symm) e₀.symm l y := by
+  have hseam₀ : ∀ x ∈ s, ρ x = 0 → σ (Φ₀ x) = 0 := fun x hx hρ =>
+    (isClosed_eq σ.continuous continuous_const).mem_of_tendsto
+      ((hconv x hx).tendsto.comp (tendsto_id.prodMk tendsto_const_nhds))
+      (hseam.mono fun _ hi => hi x hx hρ)
   obtain ⟨U, hU, hxU, hUs, hs₀, hsF⟩ :=
     exists_common_open_flatSeam_preserved hv hs hx₀ hρ₀ hn hΦ hΦ₀ hseam hseam₀
       (hconv x₀ hx₀) hpos₀
