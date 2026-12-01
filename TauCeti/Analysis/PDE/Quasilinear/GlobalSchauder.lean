@@ -29,7 +29,7 @@ whose coefficient matrix depends on the solution, with the boundary values attai
 that `u - g ∈ H¹₀(Ω)`. Suppose that on `closure Ω` every `A(·, s)` is uniformly elliptic with
 constants `λ, Λ`, that `A` is `α`-Hölder in `x` uniformly in `s` and Lipschitz in `s` uniformly in
 `x`, that `G` is `α`-Hölder on `closure Ω`, that `f ∈ L^q(Ω)` with `q ≥ 2`, and that `g ∈ H¹(Ω)`
-is bounded and Lipschitz on `Ω` with `∇g` `α`-Hölder on `closure Ω`. This file proves that the
+is Lipschitz on `Ω` with `∇g` `α`-Hölder on `closure Ω`. This file proves that the
 gradient of every weak solution `u ∈ H¹(Ω)` agrees almost everywhere on `Ω` with a function that
 is `β`-Hölder on `closure Ω`, for every `0 < β < 1` with `β ≤ α` and `β ≤ 1 - (n + 1) / q`
 (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq`;
@@ -55,7 +55,7 @@ A weak solution `u` solves the linear equation with the frozen coefficient `a(x)
   (`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`) makes `u` agree almost
   everywhere with a function `v₁` which is `γ₀`-Hölder on `closure Ω`, for some `γ₀ > 0`
   (`TauCeti.PDE.exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq`,
-  stated more generally for boundary values given by a function bounded and Lipschitz on `Ω`).
+  stated more generally for boundary values given by a function Lipschitz on `Ω`).
 * **Schauder.** Then `x ↦ A(x, v₁(x))` is Hölder on `closure Ω` with exponent `min γ₀ β`, and the
   gradient estimate up to the boundary for quasilinear equations with Hölder solutions
   (`TauCeti.PDE.exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith`)
@@ -125,7 +125,7 @@ and let `A(x, s)` be a field of matrices which, on `closure Ω`, is uniformly el
 `λ, Λ` in `x` for every `s`, `α`-Hölder in `x` with a constant independent of `s`, and Lipschitz in
 `s` with a constant independent of `x`. Let `G` be `α`-Hölder on `closure Ω`, let `f ∈ L^q(Ω)`
 with `2 ≤ q` and `n + 1 < q`, and let `g ∈ H¹(Ω)` agree almost everywhere on `Ω` with a function
-`w` that is bounded and Lipschitz on `Ω`. If `u ∈ H¹(Ω)` is a weak solution of
+`w` that is Lipschitz on `Ω`. If `u ∈ H¹(Ω)` is a weak solution of
 
 `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = g` on `∂Ω`,
 
@@ -144,9 +144,8 @@ theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasi
     (hG : HolderOnWith KG α G (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
     (hq2 : 2 ≤ q) (hqn : (n : ℝ≥0∞) + 1 < q) (hf : MemLp f q (volume.restrict Ω))
     {u g : W1p volume Ω 2} (hug : u - g ∈ w1p0Submodule volume Ω 2)
-    {w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {K₀ K₁ : ℝ≥0}
+    {w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {K₁ : ℝ≥0}
     (hgw : W1p.value g =ᵐ[volume.restrict Ω] w) (hwL : LipschitzOnWith K₁ w Ω)
-    (hw0 : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |w x| ≤ K₀)
     (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u
         (W1p.ofTestFunctionₗ volume Ω 2 φ) =
       (∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) + ∫ x in Ω, f x * φ x) :
@@ -176,9 +175,12 @@ theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasi
       (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp)
   have hw := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl hint hu
     (hGtop.mono_exponent le_top) (hf.mono_exponent hq2)
-  obtain ⟨v₀, huv₀, hv₀⟩ := hDG (u := u) (g := g) (G := w) (K₀ := K₀) (K₁ := K₁)
+  -- `w` is Lipschitz on the bounded set `Ω`, so it is bounded there.
+  obtain ⟨K₀, hw0⟩ := ((holderOnWith_one.2 hwL).isBounded_image hΩ).exists_norm_le
+  obtain ⟨v₀, huv₀, hv₀⟩ := hDG (u := u) (g := g) (G := w) (K₀ := K₀.toNNReal) (K₁ := K₁)
     (F := fun x => -G x) hAΩ hAm hAc (hf.mono_exponent hrq.le) (hGtop.neg.mono_exponent le_top)
-    hug (fun φ => by simpa only [W1p.restrictL_self] using hw φ) hgw hwL hw0
+    hug (fun φ => by simpa only [W1p.restrictL_self] using hw φ) hgw hwL
+    fun x hx => (hw0 _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)
   obtain ⟨v₁, hv₁₀, hv₁⟩ := hv₀.exists_eqOn_holderOnWith_closure hγ₀
   exact ⟨γ₀, _, v₁, hγ₀, huv₀.trans (ae_restrict_of_forall_mem Ω.isOpen.measurableSet
     fun x hx => (hv₁₀ hx).symm), hv₁⟩
@@ -191,7 +193,7 @@ half-height `h₀` and radius `r₀`, `Ω` is the region above the graph of a `C
 uniformly elliptic with constants `λ, Λ` in `x` for every `s`, `α`-Hölder in `x` with a constant
 independent of `s`, and Lipschitz in `s` with a constant independent of `x`. Let `G` be `α`-Hölder
 on `closure Ω` and `f ∈ L^q(Ω)` with `q ≥ 2`. Let `g ∈ H¹(Ω)` agree almost everywhere on `Ω` with
-a function `w` that is bounded and Lipschitz on `Ω`, with `∇g` almost everywhere equal to a field
+a function `w` that is Lipschitz on `Ω`, with `∇g` almost everywhere equal to a field
 `Dg` that is `α`-Hölder on `closure Ω`. If `u ∈ H¹(Ω)` is a weak solution of
 
 `-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`, `u = g` on `∂Ω`,
@@ -216,9 +218,8 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasili
     (hG : HolderOnWith KG α G (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
     (hq2 : 2 ≤ q) (hf : MemLp f q (volume.restrict Ω))
     {u g : W1p volume Ω 2} (hug : u - g ∈ w1p0Submodule volume Ω 2)
-    {w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {K₀ K₁ : ℝ≥0}
+    {w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {K₁ : ℝ≥0}
     (hgw : W1p.value g =ᵐ[volume.restrict Ω] w) (hwL : LipschitzOnWith K₁ w Ω)
-    (hw0 : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |w x| ≤ K₀)
     {Dg : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {Kg : ℝ≥0}
     (hDg : ⇑(W1p.gradient g) =ᵐ[volume.restrict Ω] Dg)
     (hDgK : HolderOnWith Kg α Dg (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))))
@@ -241,7 +242,7 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasili
       exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.contDiffAt, hgraph⟩
   obtain ⟨γ₀, C₀, v₁, hγ₀, huv₁, hv₁⟩ :=
     exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq hΩ hLip hα hA
-      hAx hAs hG hq2 hqn hf hug hgw hwL hw0 hu
+      hAx hAs hG hq2 hqn hf hug hgw hwL hu
   -- **Schauder**: `∇u` agrees with a function `g₁`, Hölder on `closure Ω`.
   have hβ₁ : 0 < min γ₀ β := lt_min hγ₀ hβ
   obtain ⟨g₁, C₁, hg₁, hg₁H⟩ :=
@@ -252,7 +253,7 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasili
   -- **Lipschitz**: `v₁` is Lipschitz on `Ω`.
   obtain ⟨-, -, Kv, hv₁L⟩ :=
     W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hΩ hLip hγ₀ hβ₁ huv₁
-      (hv₁.mono hΩΩ) hg₁ hg₁H
+      (hv₁.mono hΩΩ) hg₁ (hg₁H.mono hΩΩ)
   -- **Schauder again**, with the coefficient frozen at the Lipschitz function `v₁`.
   obtain ⟨h, C, hh, hhH⟩ :=
     exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith hβ hβ1 hβα hβ1.le
@@ -301,9 +302,9 @@ theorem exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_
         EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume.restrict Ω] g ∧
       ∃ C : ℝ≥0, HolderOnWith C β g (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
   exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq hΩ hbdry hA hAx
-    hAs hG hq2 hf (u := u) (g := 0) (w := 0) (K₀ := 0) (K₁ := 0) (Dg := 0) (Kg := 0) (by simp)
+    hAs hG hq2 hf (u := u) (g := 0) (w := 0) (K₁ := 0) (Dg := 0) (Kg := 0) (by simp)
     (by rw [W1p.value_zero]; exact Lp.coeFn_zero ..) (LipschitzWith.const 0).lipschitzOnWith
-    (fun _ _ => by simp) (by rw [W1p.gradient_zero]; exact Lp.coeFn_zero ..)
+    (by rw [W1p.gradient_zero]; exact Lp.coeFn_zero ..)
     (fun _ _ _ _ => by simp) hu hβ hβ1 hβα hβq
 
 /-- **Existence of weak solutions that are `C^{1,β}` up to the boundary.** Under the hypotheses of

@@ -42,7 +42,7 @@ problem with `φ = 0` has a solution in `C^{2,α}(Ω)`. No uniqueness is claimed
 ## The bootstrap
 
 * **The boundary values.** On the Lipschitz domain `Ω`, the bounded derivatives of `φ` make it
-  bounded and Lipschitz on `Ω`, with gradient `α`-Hölder on `Ω`
+  Lipschitz on `Ω`, with gradient `α`-Hölder on `Ω`
   (`TauCeti.CkHolderSpaceOn.exists_lipschitzOnWith_of_isLipschitzDomain`,
   `TauCeti.CkHolderSpaceOn.exists_holderOnWith_fderiv_of_isLipschitzDomain`).
 * **`C^{1,α}` up to the boundary.** De Giorgi's estimate up to the boundary for quasilinear
@@ -92,9 +92,8 @@ variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))
   {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
 
 /-- **Boundary values in `C^{2,α}(Ω)`.** On a bounded Lipschitz domain `Ω`, for `0 < α ≤ 1`,
-an element `φ` of `C^{2,α}(Ω)` is bounded by `‖φ‖` and Lipschitz on `Ω`, and the gradient of
-every `g ∈ H¹(Ω)` representing it agrees almost everywhere on `Ω` with a field that is `α`-Hölder on
-`closure Ω`. -/
+an element `φ` of `C^{2,α}(Ω)` is Lipschitz on `Ω`, and the gradient of every `g ∈ H¹(Ω)`
+representing it agrees almost everywhere on `Ω` with a field that is `α`-Hölder on `closure Ω`. -/
 private theorem exists_lipschitzOnWith_and_holderOnWith_gradient
     (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain
@@ -102,9 +101,7 @@ private theorem exists_lipschitzOnWith_and_holderOnWith_gradient
     (φ : CkHolderSpaceOn 2 α Ω ℝ) {g : W1p volume Ω 2}
     (hg : W1p.value g =ᵐ[volume.restrict Ω] φ.extend) :
     ∃ (K₁ KD : ℝ≥0) (D : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
-      LipschitzOnWith K₁ φ.extend Ω ∧
-        (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |φ.extend x| ≤ ‖φ‖₊) ∧
-        ⇑(W1p.gradient g) =ᵐ[volume.restrict Ω] D ∧
+      LipschitzOnWith K₁ φ.extend Ω ∧ ⇑(W1p.gradient g) =ᵐ[volume.restrict Ω] D ∧
         HolderOnWith KD α D (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
   have hd : ContDiffOn ℝ 2 φ.extend Ω := φ.contDiffOn_extend
   -- On the Lipschitz domain `Ω`, the bounded derivatives make `φ` Lipschitz and `Dφ` `α`-Hölder.
@@ -116,9 +113,7 @@ private theorem exists_lipschitzOnWith_and_holderOnWith_gradient
   obtain ⟨D, hD, hDK⟩ :=
     ((toDual ℝ (EuclideanSpace ℝ (Fin (n + 1)))).symm.lipschitzWith.comp_holderOnWith
       hDφ).exists_eqOn_holderOnWith_closure hα
-  have hφb (x : EuclideanSpace ℝ (Fin (n + 1))) (hx : x ∈ (Ω : Set _)) : |φ.extend x| ≤ ‖φ‖₊ := by
-    simpa using φ.norm_iteratedFDeriv_extend_le (i := 0) (by norm_num) ⟨x, hx⟩
-  exact ⟨_, _, D, hφL, hφb,
+  exact ⟨_, _, D, hφL,
     (W1p.gradient_ae_eq_of_contDiffOn g (hd.of_le (by norm_num)) hg).trans
       (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => (hD hx).symm), hDK⟩
 
@@ -163,22 +158,22 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
         (∫ x in Ω, ⟪(0 : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))) x,
           ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) + ∫ x in Ω, f x * ψ x := fun ψ => by
     simp [hu ψ]
-  -- **The boundary values**: `φ` is bounded and Lipschitz on `Ω`, and `∇g` is `α`-Hölder.
-  obtain ⟨K₁, KD, D, hφL, hφb, hgD, hDK⟩ :=
+  -- **The boundary values**: `φ` is Lipschitz on `Ω`, and `∇g` is `α`-Hölder.
+  obtain ⟨K₁, KD, D, hφL, hgD, hDK⟩ :=
     exists_lipschitzOnWith_and_holderOnWith_gradient hb hLip hα hα1.le φ hg
   -- **De Giorgi up to the boundary**: `u` agrees with a function `v`, Hölder on `closure Ω`.
   obtain ⟨γ₀, Cv, v, hγ₀, huv, hv⟩ :=
     exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq hb hLip hα hA
-      hAx hAs hG le_top (by simp) hftop hug hg hφL hφb hu'
+      hAx hAs hG le_top (by simp) hftop hug hg hφL hu'
   -- **`C^{1,α}` up to the boundary**: `∇u` agrees with a field `h`, `α`-Hölder on `closure Ω`, so
   -- `v` is `C¹` and Lipschitz on `Ω` with `∇v = h`.
   obtain ⟨h, hh, C, hhH⟩ :=
     exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq hb
       (fun x hx => hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hα1.le hx) hA hAx
-      hAs hG le_top hftop hug hg hφL hφb hgD hDK hu' hα hα1 le_rfl (by simpa using hα1.le)
+      hAs hG le_top hftop hug hg hφL hgD hDK hu' hα hα1 le_rfl (by simpa using hα1.le)
   obtain ⟨hvC, hder, Kv, hvL⟩ :=
     W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb hLip hγ₀ hα huv
-      (hv.mono hΩΩ) hh hhH
+      (hv.mono hΩΩ) hh (hhH.mono hΩΩ)
   obtain ⟨M₀, hM₀⟩ := (hv.isBounded_image hb.closure).exists_norm_le
   exact ⟨v, h, M₀, Kv, C, huv, hvC, hder,
     fun x hx => by simpa using hM₀ _ (mem_image_of_mem _ (hΩΩ hx)), hvL, hhH.mono hΩΩ⟩
