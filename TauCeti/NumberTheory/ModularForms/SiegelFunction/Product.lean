@@ -90,21 +90,8 @@ private theorem prod_leadingCoeff_zero_first {N : ℕ} [NeZero N] :
         fun ⟨h0, hp1⟩ ↦ ⟨hp1, fun hp2 ↦ h0 (by ext i; fin_cases i <;> simp [hp1, hp2])⟩⟩
     · have hp1 : p.1 = 0 := Finset.mem_singleton.mp (Finset.mem_product.mp hp).1
       simp [piFinTwoEquiv_symm_apply, hp1]
-  rw [hprod]
-  let g : ℕ → ℂ := fun k ↦ if k = 0 then 1 else 1 - ζ ^ k
-  have hval : ∏ y ∈ (Finset.univ : Finset (ZMod (n + 1))).erase 0, (1 - ζ ^ y.val) =
-      ∏ k ∈ Finset.range n, (1 - ζ ^ (k + 1)) := by
-    have h1 : ∏ y ∈ (Finset.univ : Finset (ZMod (n + 1))).erase 0, (1 - ζ ^ y.val) =
-        ∏ y : ZMod (n + 1), g y.val := by
-      rw [← Finset.mul_prod_erase Finset.univ (fun y : ZMod (n + 1) ↦ g y.val)
-          (Finset.mem_univ 0), show g (0 : ZMod (n + 1)).val = 1 by simp [g], one_mul]
-      refine Finset.prod_congr rfl fun y hy ↦ ?_
-      have hy' : y.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hy).1
-      simp [g, hy']
-    rw [h1, ZMod.prod_val_eq_prod_range g, Finset.prod_range_succ',
-      show g 0 = 1 by simp [g], mul_one]
-    exact Finset.prod_congr rfl fun k _ ↦ by simp [g]
-  rw [hval, (Complex.isPrimitiveRoot_exp (n + 1) (Nat.succ_ne_zero n)).prod_one_sub_pow_eq_order]
+  rw [hprod, ZMod.prod_erase_zero_val_eq_prod_range (fun k ↦ 1 - ζ ^ k),
+    (Complex.isPrimitiveRoot_exp (n + 1) (Nat.succ_ne_zero n)).prod_one_sub_pow_eq_order]
   simp only [Nat.cast_succ]
 
 private theorem prod_leadingCoeff_ne_zero_first {N : ℕ} [NeZero N] :
@@ -159,8 +146,10 @@ private theorem analyticAt_and_coeff_zero_prod_siegelPower {N : ℕ} [NeZero N] 
   refine ⟨han, ?_⟩
   have hL : laurentQExpansion N (∏ v ∈ S, f v) = ∏ v ∈ S, laurentQExpansion N (f v) :=
     laurentQExpansion_prod fun v _ ↦ hf_mer v
-  rw [← HahnSeries.order_eq_of_orderTop_eq ((orderTop_laurentQExpansion hF_mer).trans hord),
-    ← HahnSeries.leadingCoeff_eq, hL, HahnSeries.leadingCoeff_prod,
+  have hordTop : (laurentQExpansion N (∏ v ∈ S, f v)).orderTop = (0 : ℤ) :=
+    (orderTop_laurentQExpansion hF_mer).trans hord
+  rw [← (WithTop.untop_eq_iff (by rw [hordTop]; exact WithTop.coe_ne_top)).mpr hordTop,
+    HahnSeries.coeff_untop_eq_leadingCoeff, hL, HahnSeries.leadingCoeff_prod,
     Finset.prod_congr rfl fun v _ ↦
       leadingCoeff_laurentQExpansion_siegelFunction_zmod_pow_twelve_mul v,
     ← Finset.prod_filter_mul_prod_filter_not S (fun v ↦ v 0 = 0),
@@ -205,8 +194,8 @@ theorem natCast_div_siegelFunction_div_pow_twelve_mul_eq_prod_erase {N : ℕ} [N
         siegelFunction (fun i ↦ ((w i).val : ℝ) / N) τ ^ (12 * N) := by
   set v : Fin 2 → ZMod N := fun i ↦ (a i : ZMod N)
   have hne : siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * N) ≠ 0 :=
-    pow_ne_zero _ (mt (siegelFunction_div_eq_zero_iff (fun i ↦ ((v i).val : ℤ)) τ.im_pos).mp
-      (by simpa [ZMod.natCast_zmod_val] using hv))
+    pow_ne_zero _ (siegelFunction_div_ne_zero
+      (by simpa [v, ZMod.natCast_zmod_val] using hv) τ.im_pos)
   rw [div_pow, siegelFunction_div_pow_twelve_mul_eq_zmod (dvd_mul_left N 6) a τ.im_pos,
     ← prod_siegelFunction_zmod_pow_twelve_mul_eq N τ,
     ← Finset.mul_prod_erase _ _ (Finset.mem_erase.mpr ⟨hv, Finset.mem_univ v⟩),

@@ -15,16 +15,14 @@ import TauCeti.RingTheory.QCalculus.Series
 /-!
 # Formal shifted `q`-Pochhammer power series
 
-`TauCeti.shiftedQPochhammerSeries N c x` is defined by reusing `TauCeti.integralQPochhammer R`:
-for `0 < N`, we map the inner `q`-variable along `PowerSeries.expand N` (sending `q ↦ X ^ N`)
-and evaluate the outer variable at `C x * X ^ c` when `0 < c`, splitting off `1 - C x` at `c = 0`
-via `(1 - C x) * shiftedQPochhammerSeries N N x` (for `N = 0`, it is the finite degree-indexed
-truncation `∏_{n ≤ m} (1 - x X^c)`).
+`TauCeti.shiftedQPochhammerSeries N c x` is defined for `[NeZero N]` by reusing
+`TauCeti.integralQPochhammer R`: we map the inner `q`-variable along `PowerSeries.expand N`
+(sending `q ↦ X ^ N`) and evaluate the outer variable at `C x * X ^ c` when `0 < c`, splitting off
+`1 - C x` at `c = 0` via `(1 - C x) * shiftedQPochhammerSeries N N x`.
 
-When `0 < N` (for every `c : ℕ`, including `c = 0`), coefficient stabilization of
-`integralQPochhammer` (`coeff_coeff_integralQPochhammer_eq_of_lt`) identifies the `m`-th
-coefficient of `shiftedQPochhammerSeries N c x` with that of any partial product
-`∏ n ∈ Finset.range K, (1 - C x * X ^ (N * n + c))` for `K ≥ m + 1`
+Coefficient stabilization of `integralQPochhammer` (`coeff_coeff_integralQPochhammer_eq_of_lt`)
+identifies the `m`-th coefficient of `shiftedQPochhammerSeries N c x` with that of any partial
+product `∏ n ∈ Finset.range K, (1 - C x * X ^ (N * n + c))` for `K ≥ m + 1`
 (`coeff_shiftedQPochhammerSeries_eq_coeff_prod_range`), so the partial products converge in the
 coefficientwise topology (`hasProd_shiftedQPochhammerSeries`) and
 `shiftedQPochhammerSeries N c x` satisfies `shiftedQPochhammerSeries_eq_one_sub_mul` and
@@ -45,17 +43,15 @@ private noncomputable def shiftedQPochhammerPos {R : Type*} [CommRing R] {N : �
   PowerSeries.aeval (PowerSeries.HasEval.C_mul_X_pow x hc)
     ((integralQPochhammer R).map (PowerSeries.expand N hN).toRingHom)
 
-/-- The formal shifted `q`-Pochhammer power series over a commutative ring `R`. For `0 < N`, it is
-obtained from `integralQPochhammer R` by expanding the inner variable via `PowerSeries.expand N`
-and evaluating the outer variable at `C x * X ^ c` when `0 < c` (splitting off `1 - C x` at
-`c = 0`); for `N = 0`, it is the degree-indexed truncation `∏_{n ≤ m} (1 - x X^c)`. -/
-def shiftedQPochhammerSeries (N c : ℕ) (x : R) : PowerSeries R :=
-  if hN : N = 0 then
-    PowerSeries.mk fun m ↦ PowerSeries.coeff m ((1 - PowerSeries.C x * PowerSeries.X ^ c) ^ (m + 1))
-  else if hc : c = 0 then
-    (1 - PowerSeries.C x) * shiftedQPochhammerPos hN hN x
+/-- The formal shifted `q`-Pochhammer power series `∏_{n ≥ 0} (1 - C x * X ^ (N * n + c))` over a
+commutative ring `R`, for `[NeZero N]`. It is obtained from `integralQPochhammer R` by expanding
+the inner variable via `PowerSeries.expand N` and evaluating the outer variable at `C x * X ^ c`
+when `0 < c` (splitting off `1 - C x` at `c = 0`). -/
+def shiftedQPochhammerSeries (N : ℕ) [NeZero N] (c : ℕ) (x : R) : PowerSeries R :=
+  if hc : c = 0 then
+    (1 - PowerSeries.C x) * shiftedQPochhammerPos (NeZero.ne N) (NeZero.ne N) x
   else
-    shiftedQPochhammerPos hN hc x
+    shiftedQPochhammerPos (NeZero.ne N) hc x
 
 private theorem coeff_shiftedQPochhammerPos_eq_coeff_prod_range {N : ℕ} (hN : N ≠ 0) {c : ℕ}
     (hc : c ≠ 0) (x : R) {m K : ℕ} (hmK : m + 1 ≤ K) :
@@ -69,49 +65,38 @@ private theorem coeff_shiftedQPochhammerPos_eq_coeff_prod_range {N : ℕ} (hN : 
   let φ : PowerSeries R →+* PowerSeries R := (PowerSeries.expand N hN).toRingHom
   let P : Polynomial (PowerSeries R) :=
     qPochhammer Polynomial.X (Polynomial.C (PowerSeries.X ^ N)) K
-  have hsum := (PowerSeries.hasSum_aeval ha ((integralQPochhammer R).map φ)).map
-    (PowerSeries.coeff (R := R) m) (PowerSeries.WithPiTopology.continuous_coeff R m)
-  have htail : ∀ d ∉ Finset.range (m + 1),
-      PowerSeries.coeff m (PowerSeries.coeff d ((integralQPochhammer R).map φ) • a ^ d) = 0 := by
-    intro d hd
-    have hdm : m + 1 ≤ d := by simpa [Finset.mem_range, not_lt] using hd
-    have hmc : m < c * d := by nlinarith [Nat.pos_of_ne_zero hc]
-    rw [smul_eq_mul, mul_pow, ← pow_mul, ← map_pow PowerSeries.C x d, mul_left_comm,
-      PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow']
-    simp [Nat.not_le.mpr hmc]
-  have hF : (shiftedQPochhammerPos hN hc x).coeff m =
-      ∑ d ∈ Finset.range (m + 1), PowerSeries.coeff m
-        (PowerSeries.coeff d ((integralQPochhammer R).map φ) * a ^ d) := by
-    simpa [shiftedQPochhammerPos, φ, a, smul_eq_mul] using
-      hsum.unique (hasSum_sum_of_ne_finset_zero htail)
-  have hP_eval : P.eval a =
+  have hcoeff_aeval (f : PowerSeries (PowerSeries R)) :
+      PowerSeries.coeff m (PowerSeries.aeval ha f) =
+        ∑ d ∈ Finset.range (m + 1), PowerSeries.coeff m (PowerSeries.coeff d f * a ^ d) := by
+    have hsum := (PowerSeries.hasSum_aeval ha f).map
+      (PowerSeries.coeff (R := R) m) (PowerSeries.WithPiTopology.continuous_coeff R m)
+    have htail : ∀ d ∉ Finset.range (m + 1),
+        PowerSeries.coeff m (PowerSeries.coeff d f • a ^ d) = 0 := by
+      intro d hd
+      have hdm : m + 1 ≤ d := by simpa [Finset.mem_range, not_lt] using hd
+      have hmc : m < c * d := by nlinarith [Nat.pos_of_ne_zero hc]
+      rw [smul_eq_mul, mul_pow, ← pow_mul, ← map_pow PowerSeries.C x d, ← mul_assoc,
+        PowerSeries.coeff_mul_X_pow']
+      exact ite_eq_right (Nat.not_le.mpr hmc)
+    simpa [smul_eq_mul] using hsum.unique (hasSum_sum_of_ne_finset_zero htail)
+  have hP_eval : PowerSeries.aeval ha (P : PowerSeries (PowerSeries R)) =
       ∏ n ∈ Finset.range K, (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + c)) := by
-    rw [Polynomial.eval_qPochhammer, Polynomial.eval_X, Polynomial.eval_C, qPochhammer_def]
+    rw [PowerSeries.aeval_coe, Polynomial.aeval_def, Algebra.algebraMap_self, Polynomial.eval₂_id,
+      Polynomial.eval_qPochhammer, Polynomial.eval_X, Polynomial.eval_C, qPochhammer_def]
     refine Finset.prod_congr rfl fun n _ ↦ ?_
     rw [← pow_mul, mul_assoc, ← pow_add, add_comm c (N * n)]
   have hP_map : P = (qPochhammer (Polynomial.X : Polynomial (PowerSeries R))
       (Polynomial.C (PowerSeries.X : PowerSeries R)) K).map φ := by
     rw [← Polynomial.coe_mapRingHom, map_qPochhammer]
     simp [P, φ, PowerSeries.expand_X]
-  have hP_sum : PowerSeries.coeff m (P.eval a) =
-      ∑ d ∈ Finset.range (m + 1), PowerSeries.coeff m (P.coeff d * a ^ d) := by
-    rw [Polynomial.eval_eq_sum_range' (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _)),
-      map_sum]
-    refine (Finset.sum_subset (Finset.range_subset_range.mpr (le_max_left _ _))
-      fun d _ hd ↦ ?_).symm
-    have hdm : m + 1 ≤ d := by simpa [Finset.mem_range, not_lt] using hd
-    have hmc : m < c * d := by nlinarith [Nat.pos_of_ne_zero hc]
-    dsimp only [a]
-    rw [mul_pow, ← pow_mul, ← map_pow PowerSeries.C x d, mul_left_comm,
-      PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow']
-    simp [Nat.not_le.mpr hmc]
-  rw [hF, ← hP_eval, hP_sum]
+  rw [shiftedQPochhammerPos, hcoeff_aeval ((integralQPochhammer R).map φ), ← hP_eval,
+    hcoeff_aeval (P : PowerSeries (PowerSeries R))]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
   rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
   have hp1 : p.1 ≤ m := by have := Finset.HasAntidiagonal.mem_antidiagonal.mp hp; omega
   congr 1
-  rw [hP_map, Polynomial.coeff_map, PowerSeries.coeff_map]
+  rw [Polynomial.coeff_coe, hP_map, Polynomial.coeff_map, PowerSeries.coeff_map]
   dsimp [φ]
   rw [PowerSeries.coeff_expand, PowerSeries.coeff_expand]
   split_ifs with hd
@@ -119,16 +104,17 @@ private theorem coeff_shiftedQPochhammerPos_eq_coeff_prod_range {N : ℕ} (hN : 
       ((Nat.div_le_self p.1 N).trans_lt (hp1.trans_lt hmK))
   · rfl
 
-/-- For `0 < N`, the `m`-th coefficient of `shiftedQPochhammerSeries N c x` agrees with that of
+/-- For `[NeZero N]`, the `m`-th coefficient of `shiftedQPochhammerSeries N c x` agrees with that of
 the partial product of any length `K ≥ m + 1`. -/
-theorem coeff_shiftedQPochhammerSeries_eq_coeff_prod_range {N : ℕ} (hN : 0 < N) (c : ℕ) (x : R)
+theorem coeff_shiftedQPochhammerSeries_eq_coeff_prod_range {N : ℕ} [NeZero N] (c : ℕ) (x : R)
     {m K : ℕ} (hmK : m + 1 ≤ K) :
     (shiftedQPochhammerSeries N c x).coeff m = PowerSeries.coeff m
       (∏ n ∈ Finset.range K, (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + c))) := by
-  have hN0 : N ≠ 0 := hN.ne'
+  have hN0 : N ≠ 0 := NeZero.ne N
+  have hN : 0 < N := NeZero.pos N
   by_cases hc : c = 0
   · subst hc
-    simp only [shiftedQPochhammerSeries, hN0, ↓reduceDIte]
+    simp only [shiftedQPochhammerSeries, ↓reduceDIte]
     have hsub : (1 - PowerSeries.C x) *
         ∏ n ∈ Finset.range K, (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + N)) =
         ∏ n ∈ Finset.range (K + 1), (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + 0)) := by
@@ -150,35 +136,34 @@ theorem coeff_shiftedQPochhammerSeries_eq_coeff_prod_range {N : ℕ} (hN : 0 < N
     rcases hnK with rfl
     simpa only [add_zero] using PowerSeries.X_pow_dvd_one_sub_C_mul_X_pow_sub_one
       (by nlinarith : m + 1 ≤ N * n + 0) x
-  · simp only [shiftedQPochhammerSeries, hN0, hc, ↓reduceDIte]
+  · simp only [shiftedQPochhammerSeries, hc, ↓reduceDIte]
     exact coeff_shiftedQPochhammerPos_eq_coeff_prod_range hN0 hc x hmK
 
 /-- The `m`-th coefficient of `shiftedQPochhammerSeries N c x` is that of the partial product over
 `n < m + 1`. -/
-theorem coeff_shiftedQPochhammerSeries (N c : ℕ) (x : R) (m : ℕ) :
+theorem coeff_shiftedQPochhammerSeries (N : ℕ) [NeZero N] (c : ℕ) (x : R) (m : ℕ) :
     (shiftedQPochhammerSeries N c x).coeff m = PowerSeries.coeff m
-      (∏ n ∈ Finset.range (m + 1), (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + c))) := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp [shiftedQPochhammerSeries]
-  · exact coeff_shiftedQPochhammerSeries_eq_coeff_prod_range (Nat.pos_of_ne_zero hN) c x le_rfl
+      (∏ n ∈ Finset.range (m + 1), (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + c))) :=
+  coeff_shiftedQPochhammerSeries_eq_coeff_prod_range c x le_rfl
 
 /-- For `0 < c`, the constant coefficient of `shiftedQPochhammerSeries N c x` is `1`. -/
 @[simp]
-theorem constantCoeff_shiftedQPochhammerSeries_of_pos_shift {N c : ℕ} (hc : 0 < c) (x : R) :
+theorem constantCoeff_shiftedQPochhammerSeries_of_pos_shift {N c : ℕ} [NeZero N] (hc : 0 < c)
+    (x : R) :
     PowerSeries.constantCoeff (shiftedQPochhammerSeries N c x) = 1 := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff, coeff_shiftedQPochhammerSeries]
   simp [hc.ne']
 
 /-- At `c = 0`, the constant coefficient of `shiftedQPochhammerSeries N 0 x` is `1 - x`. -/
 @[simp]
-theorem constantCoeff_shiftedQPochhammerSeries_zero_shift (N : ℕ) (x : R) :
+theorem constantCoeff_shiftedQPochhammerSeries_zero_shift (N : ℕ) [NeZero N] (x : R) :
     PowerSeries.constantCoeff (shiftedQPochhammerSeries N 0 x) = 1 - x := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff, coeff_shiftedQPochhammerSeries]
   simp
 
 /-- Mapping coefficients along a ring homomorphism commutes with `shiftedQPochhammerSeries`. -/
 @[simp]
-theorem map_shiftedQPochhammerSeries (f : R →+* S) (N c : ℕ) (x : R) :
+theorem map_shiftedQPochhammerSeries (f : R →+* S) (N : ℕ) [NeZero N] (c : ℕ) (x : R) :
     (shiftedQPochhammerSeries N c x).map f = shiftedQPochhammerSeries N c (f x) := by
   ext m
   rw [PowerSeries.coeff_map, coeff_shiftedQPochhammerSeries, coeff_shiftedQPochhammerSeries,
@@ -187,15 +172,15 @@ theorem map_shiftedQPochhammerSeries (f : R →+* S) (N c : ℕ) (x : R) :
 
 /-- At `x = 0`, `shiftedQPochhammerSeries N c 0 = 1`. -/
 @[simp]
-theorem shiftedQPochhammerSeries_zero (N c : ℕ) :
+theorem shiftedQPochhammerSeries_zero (N : ℕ) [NeZero N] (c : ℕ) :
     shiftedQPochhammerSeries N c (0 : R) = 1 := by
   ext m
   simp [coeff_shiftedQPochhammerSeries]
 
 open scoped PowerSeries.WithPiTopology in
-/-- For `0 < N` and any topology on `R`, `shiftedQPochhammerSeries N c x` is the infinite product
-`∏_{n ≥ 0} (1 - C x * X ^ (N * n + c))` in the coefficientwise topology. -/
-theorem hasProd_shiftedQPochhammerSeries [TopologicalSpace R] {N : ℕ} (hN : 0 < N)
+/-- For `[NeZero N]` and any topology on `R`, `shiftedQPochhammerSeries N c x` is the infinite
+product `∏_{n ≥ 0} (1 - C x * X ^ (N * n + c))` in the coefficientwise topology. -/
+theorem hasProd_shiftedQPochhammerSeries [TopologicalSpace R] {N : ℕ} [NeZero N]
     (c : ℕ) (x : R) :
     HasProd (fun n : ℕ ↦ 1 - PowerSeries.C x * PowerSeries.X ^ (N * n + c))
       (shiftedQPochhammerSeries N c x) := by
@@ -206,11 +191,12 @@ theorem hasProd_shiftedQPochhammerSeries [TopologicalSpace R] {N : ℕ} (hN : 0 
   rw [h]
   exact PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one (fun m ↦ Finset.range (m + 1))
     fun m n hn ↦ PowerSeries.X_pow_dvd_one_sub_C_mul_X_pow_sub_one (by
-      have := Nat.mul_le_mul hN (by simpa [Finset.mem_range, not_lt] using hn : m + 1 ≤ n)
+      have := Nat.mul_le_mul (NeZero.pos N)
+        (by simpa [Finset.mem_range, not_lt] using hn : m + 1 ≤ n)
       omega) x
 
-/-- Splitting off the first `k` factors of `shiftedQPochhammerSeries N c x` for `0 < N`. -/
-theorem shiftedQPochhammerSeries_eq_prod_range_mul {N : ℕ} (hN : 0 < N) (c k : ℕ) (x : R) :
+/-- Splitting off the first `k` factors of `shiftedQPochhammerSeries N c x`. -/
+theorem shiftedQPochhammerSeries_eq_prod_range_mul {N : ℕ} [NeZero N] (c k : ℕ) (x : R) :
     shiftedQPochhammerSeries N c x =
       (∏ n ∈ Finset.range k, (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + c))) *
         shiftedQPochhammerSeries N (N * k + c) x := by
@@ -219,16 +205,15 @@ theorem shiftedQPochhammerSeries_eq_prod_range_mul {N : ℕ} (hN : 0 < N) (c k :
   open scoped PowerSeries.WithPiTopology in
   have hshift : HasProd (fun n : ℕ ↦ 1 - PowerSeries.C x * PowerSeries.X ^ (N * (n + k) + c))
       (shiftedQPochhammerSeries N (N * k + c) x) := by
-    convert hasProd_shiftedQPochhammerSeries hN (N * k + c) x using 2 with n
+    convert hasProd_shiftedQPochhammerSeries (N * k + c) x using 2 with n
     ring_nf
-  exact (hasProd_shiftedQPochhammerSeries hN c x).unique hshift.prod_range_mul
+  exact (hasProd_shiftedQPochhammerSeries c x).unique hshift.prod_range_mul
 
-/-- **Shift recurrence for `shiftedQPochhammerSeries`.** For `0 < N`, splitting off the `n = 0`
-factor gives
+/-- **Shift recurrence for `shiftedQPochhammerSeries`.** Splitting off the `n = 0` factor gives
 `shiftedQPochhammerSeries N c x = (1 - C x * X ^ c) * shiftedQPochhammerSeries N (N + c) x`. -/
-theorem shiftedQPochhammerSeries_eq_one_sub_mul {N : ℕ} (hN : 0 < N) (c : ℕ) (x : R) :
+theorem shiftedQPochhammerSeries_eq_one_sub_mul {N : ℕ} [NeZero N] (c : ℕ) (x : R) :
     shiftedQPochhammerSeries N c x =
       (1 - PowerSeries.C x * PowerSeries.X ^ c) * shiftedQPochhammerSeries N (N + c) x := by
-  simpa using shiftedQPochhammerSeries_eq_prod_range_mul hN c 1 x
+  simpa using shiftedQPochhammerSeries_eq_prod_range_mul c 1 x
 
 end TauCeti

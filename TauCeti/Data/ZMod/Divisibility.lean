@@ -61,8 +61,11 @@ and the name places the divisibility in Mathlib's operand order.
 * `ZMod.unitsEquivPi_apply`, `ZMod.unitsMap_unitsEquivPi_symm`: the same for `ZMod.unitsEquivPi`.
 * `ZMod.dvd_of_forall_mul_eq_zero`: divisibility inside `ZMod n` from annihilators: if every `r`
   with `r d = 0` has `r x = 0`, then `d ∣ x`.
-* `TauCeti.exists_div_eq_intCast_iff_zmod_eq_zero`: a vector `a / N` in a characteristic-zero
-  division ring is integral iff `a ≡ 0 (mod N)`.
+* `TauCeti.forall_dvd_iff_zmod_eq_zero`: a family of integers is coordinatewise divisible by
+  `N` iff its reduction modulo `N` vanishes.
+* `TauCeti.exists_div_eq_intCast_iff_zmod_eq_zero`,
+  `TauCeti.div_ne_intCast_of_zmod_ne_zero`: a vector `a / N` in a characteristic-zero division
+  ring is integral iff `a ≡ 0 (mod N)`, and when `a ≢ 0 (mod N)` it equals no integer vector.
 -/
 
 public section
@@ -239,6 +242,12 @@ end ZMod
 
 namespace TauCeti
 
+/-- A family of integers is coordinatewise divisible by `N` if and only if its reduction modulo
+`N` vanishes. -/
+theorem forall_dvd_iff_zmod_eq_zero {ι : Type*} {N : ℕ} (a : ι → ℤ) :
+    (∀ j, (N : ℤ) ∣ a j) ↔ (fun j ↦ (a j : ZMod N)) = 0 := by
+  simp_rw [funext_iff, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
+
 /-- For `N ≠ 0`, a vector `a / N` in a characteristic-zero division ring `K` equals an integer
 vector cast to `K` if and only if `a ≡ 0 (mod N)`. -/
 theorem exists_div_eq_intCast_iff_zmod_eq_zero {ι K : Type*} [DivisionRing K] [CharZero K]
@@ -246,11 +255,19 @@ theorem exists_div_eq_intCast_iff_zmod_eq_zero {ι K : Type*} [DivisionRing K] [
     (∃ s : ι → ℤ, (fun i ↦ (a i : K) / N) = fun i ↦ (s i : K)) ↔
       (fun i ↦ (a i : ZMod N)) = 0 := by
   have hNK : (N : K) ≠ 0 := Nat.cast_ne_zero.mpr hN
-  refine ⟨fun ⟨s, hs⟩ ↦ funext fun i ↦ ?_, fun h0 ↦ ?_⟩
+  rw [← forall_dvd_iff_zmod_eq_zero a]
+  refine ⟨fun ⟨s, hs⟩ i ↦ ?_, fun h0 ↦ ?_⟩
   · have hZ : a i = s i * N := by exact_mod_cast (div_eq_iff hNK).mp (congrFun hs i)
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd (a i) N).mpr ⟨s i, hZ.trans (mul_comm _ _)⟩
-  · choose s hs using fun i ↦ (ZMod.intCast_zmod_eq_zero_iff_dvd (a i) N).mp (congrFun h0 i)
+    exact ⟨s i, hZ.trans (mul_comm _ _)⟩
+  · choose s hs using h0
     refine ⟨s, funext fun i ↦ (div_eq_iff hNK).mpr ?_⟩
     exact_mod_cast (hs i).trans (mul_comm _ _)
+
+/-- For `N ≠ 0`, if `a ≢ 0 (mod N)`, then the vector `a / N` in a characteristic-zero division ring
+`K` is not an integer vector. -/
+theorem div_ne_intCast_of_zmod_ne_zero {ι K : Type*} [DivisionRing K] [CharZero K]
+    {N : ℕ} (hN : N ≠ 0) {a : ι → ℤ} (ha : (fun i ↦ (a i : ZMod N)) ≠ 0) (s : ι → ℤ) :
+    (fun i ↦ (a i : K) / N) ≠ fun i ↦ (s i : K) :=
+  fun hs ↦ ha ((exists_div_eq_intCast_iff_zmod_eq_zero hN a).mp ⟨s, hs⟩)
 
 end TauCeti

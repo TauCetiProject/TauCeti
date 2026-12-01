@@ -24,6 +24,8 @@ function of the least nonnegative representative is a sum or product over `range
   `(ZMod.finEquiv n).symm z` of `z : ZMod n` has natural value `z.val`.
 * `ZMod.prod_val_eq_prod_range`, `ZMod.sum_val_eq_sum_range`: multiplying or summing a function
   of the representatives over `range n`.
+* `ZMod.prod_erase_zero_val_eq_prod_range`, `ZMod.sum_erase_zero_val_eq_sum_range`: the same over
+  the nonzero residues modulo `n + 1`, indexed by `k ∈ range n` as `f (k + 1)`.
 * `ZMod.prod_val_sub_eq_prod_range`, `ZMod.sum_val_sub_eq_sum_range`: the same for the
   representatives of a shift `x - c`.
 * `TauCeti.mulModEquiv`: multiplication by `d` modulo `p` as a permutation of `Fin p`, for `d`
@@ -70,6 +72,36 @@ theorem prod_val_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n] (
     ∏ x : ZMod n, f x.val = ∏ i ∈ Finset.range n, f i := by
   rw [Finset.prod_range, ← (finEquiv n).symm.toEquiv.prod_comp]
   simp
+
+/-- **Multiplying over the nonzero representatives.** A function of the least nonnegative
+representative multiplied over the nonzero residues modulo `n + 1` is its product over
+`1, ..., n`. -/
+@[to_additive /-- **Summing over the nonzero representatives.** A function of the least
+nonnegative representative summed over the nonzero residues modulo `n + 1` is its sum over
+`1, ..., n`. -/]
+theorem prod_erase_zero_val_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] (f : ℕ → M) :
+    ∏ x ∈ (Finset.univ : Finset (ZMod (n + 1))).erase 0, f x.val =
+      ∏ k ∈ Finset.range n, f (k + 1) := by
+  refine Finset.prod_bij (fun x _ ↦ x.val - 1) ?_ ?_ ?_ ?_
+  · intro x hx
+    have hx0 : x.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hx).1
+    have hlt : x.val < n + 1 := x.val_lt
+    exact Finset.mem_range.mpr (by omega)
+  · intro x hx y hy hxy
+    have hx0 : x.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hx).1
+    have hy0 : y.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hy).1
+    exact ZMod.val_injective (n + 1) (by omega)
+  · intro k hk
+    have hk' : k < n := Finset.mem_range.mp hk
+    refine ⟨((k + 1 : ℕ) : ZMod (n + 1)), Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩, ?_⟩
+    · intro h0
+      have := congrArg ZMod.val h0
+      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at this
+      omega
+    · rw [ZMod.val_natCast_of_lt (by omega)]; omega
+  · intro x hx
+    have hx0 : x.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hx).1
+    exact congrArg f (by omega)
 
 /-- **Multiplying over shifted representatives.** For `n > 0`, a function of the representative
 of `x - c` multiplied over the residues modulo `n` is its product over `range n`. -/

@@ -74,12 +74,13 @@ private theorem qExpansion_shiftedQPochhammerFun_eq_prod_range_mul (hh : 0 < h) 
   exact Finset.prod_congr rfl fun n _ ↦
     _root_.TauCeti.UpperHalfPlane.qExpansion_one_sub_mul_qParam_pow hh (N * n + c) w
 
-/-- **The `q`-expansion of a shifted `q`-Pochhammer product.** For `0 < h` and `0 < N`, the
+/-- **The `q`-expansion of a shifted `q`-Pochhammer product.** For `0 < h` and `[NeZero N]`, the
 `q`-expansion of `τ ↦ ∏_{n ≥ 0} (1 - w 𝕢 h τ^{N n + c})` equals the formal power series
 `shiftedQPochhammerSeries N c w`. -/
-theorem qExpansion_shiftedQPochhammerFun (hh : 0 < h) {N : ℕ} (hN : 0 < N) (c : ℕ) (w : ℂ) :
+theorem qExpansion_shiftedQPochhammerFun (hh : 0 < h) {N : ℕ} [NeZero N] (c : ℕ) (w : ℂ) :
     qExpansion h (fun τ : ℍ ↦ shiftedQPochhammerFun N c w (𝕢 h τ)) =
       shiftedQPochhammerSeries N c w := by
+  have hN : 0 < N := NeZero.pos N
   ext m
   set c' := N * (m + 1) + c
   have hc' : m < c' := by have := Nat.mul_le_mul_right (m + 1) hN; omega

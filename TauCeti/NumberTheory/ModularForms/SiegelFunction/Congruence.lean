@@ -54,7 +54,11 @@ For modular units one additionally excludes integral parameters.
   `siegelFunction_zmod_pow_twelve_mul_smul`,
   `prod_comp_siegelFunction_zmod_pow_twelve_mul_smul`: congruence modulo `N` and `SL₂(ℤ)`-action
   on `g_{a/N}^{12 k}`, `g_{v/N}^{12 k}`, and products over `(ℤ/Nℤ)² \ {0}` for `N ∣ 6 * k`.
-* `TauCeti.ModularForm.siegelFunction_div_eq_zero_iff`: for `0 < N`, `g_{a/N}(τ) = 0 ↔ a ∈ N ℤ²`.
+* `TauCeti.ModularForm.siegelFunction_div_eq_zero_iff`,
+  `TauCeti.ModularForm.siegelFunction_div_ne_zero`,
+  `TauCeti.ModularForm.mdifferentiable_prod_siegelFunction`: for `0 < N`,
+  `g_{a/N}(τ) = 0 ↔ a ∈ N ℤ²`, its nonvanishing form, and holomorphy of products
+  `∏ g_{aᵢ/N}^{mᵢ}` with `aᵢ ≢ 0 (mod N)`.
 * `TauCeti.ModularForm.prod_siegelFunction_div_zpow_smul_eq_zpow_mul`: under the quadratic
   relations, `∏ g_{aᵢ/N}^{mᵢ}` is multiplied by `ε ^ ∑ mᵢ` under `γ ∈ Γ(N)`.
 * `TauCeti.ModularForm.pow_twelve_div_gcd_eq_one_of_mem_Gamma`: the multiplier of `γ ∈ Γ(N)`
@@ -73,7 +77,7 @@ public section
 
 open Complex Matrix
 open UpperHalfPlane hiding I
-open scoped Real MatrixGroups
+open scoped Real Manifold MatrixGroups
 
 namespace TauCeti.ModularForm
 
@@ -224,8 +228,7 @@ theorem prod_comp_siegelFunction_zmod_pow_twelve_mul_smul {M : Type*} [CommMonoi
     (fun w ↦ H (siegelFunction (fun i ↦ ((w i).val : ℝ) / N) τ ^ (12 * k)))
     fun v _ ↦ by
       rw [siegelFunction_zmod_pow_twelve_mul_smul hk]
-      simp [e, Matrix.SpecialLinearGroup.toLin'_apply, Matrix.toLin'_apply,
-        Matrix.mulVec_transpose]
+      simp [e]
 
 /-- For `[NeZero N]` and `τ` in the upper half-plane, `g_{a/N}(τ) = 0` if and only if
 `a ≡ 0 (mod N)`. -/
@@ -234,6 +237,25 @@ theorem siegelFunction_div_eq_zero_iff {N : ℕ} [NeZero N] (a : Fin 2 → ℤ)
     siegelFunction (fun i ↦ (a i : ℝ) / N) τ = 0 ↔ (fun i ↦ (a i : ZMod N)) = 0 := by
   rw [siegelFunction_eq_zero_iff hτ,
     TauCeti.exists_div_eq_intCast_iff_zmod_eq_zero (K := ℝ) (NeZero.ne N) a]
+
+/-- For `[NeZero N]` and `τ` in the upper half-plane, if `a ≢ 0 (mod N)` then `g_{a/N}(τ) ≠ 0`. -/
+theorem siegelFunction_div_ne_zero {N : ℕ} [NeZero N] {a : Fin 2 → ℤ}
+    (ha : (fun i ↦ (a i : ZMod N)) ≠ 0) {τ : ℂ} (hτ : 0 < τ.im) :
+    siegelFunction (fun i ↦ (a i : ℝ) / N) τ ≠ 0 :=
+  mt (siegelFunction_div_eq_zero_iff a hτ).mp ha
+
+/-- For `[NeZero N]`, a product `∏ g_{aᵢ/N}^{mᵢ}` with no `aᵢ ≡ 0 (mod N)` is holomorphic on the
+upper half-plane. -/
+theorem mdifferentiable_prod_siegelFunction {N : ℕ} [NeZero N] {ι : Type*} (s : Finset ι)
+    (a : ι → Fin 2 → ℤ) (m : ι → ℤ) (ha : ∀ i ∈ s, (fun j ↦ (a i j : ZMod N)) ≠ 0) :
+    MDiff fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i := by
+  rw [UpperHalfPlane.mdifferentiable_iff]
+  refine DifferentiableOn.congr
+    (f := fun z : ℂ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) z ^ m i)
+    (DifferentiableOn.fun_finsetProd fun i hi ↦ (differentiableOn_siegelFunction _).zpow
+      (.inl fun z hz ↦ siegelFunction_div_ne_zero (ha i hi) hz))
+    fun z hz ↦ ?_
+  simp [Function.comp_apply, ofComplex_apply_of_im_pos hz]
 
 /-! ### Products of Siegel functions and the quadratic relations -/
 
