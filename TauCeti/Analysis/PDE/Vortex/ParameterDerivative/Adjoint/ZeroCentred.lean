@@ -61,9 +61,11 @@ weight (`exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse`,
 `exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse`). For the derivatives of every
 order, the induction on `n` through
 `(Q†)ₙ g = -∑_{i<n} C(n,i) (Q†)ᵢ (Z(a_(n-i), ·)† (Q† g) + π_(n-i) y₀)` holds for every weight
-(`exists_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le`); it takes the first
-two estimates above and the zero-centred weighted Sobolev estimates for the derivatives `πⱼ` of the
-kernel projections
+(`exists_norm_exp_mul_smul_iteratedDeriv_adjoint_orthogonalRightInverse_le`); it takes the
+estimate for `Q†` (`exists_forall_norm_exp_mul_softMinDist_smul_adjoint_orthogonalRightInverse_le`),
+the decay estimate for `y₀`
+(`exists_forall_exists_mem_ker_inner_sub_eq_zero_and_inclusionLp_ae_eq_softMinDist`) and the
+zero-centred weighted Sobolev estimates for the derivatives `πⱼ` of the kernel projections
 (`exists_forall_norm_exp_mul_softMinDist_smul_iteratedDeriv_orthogonalKerProjection_le`).
 
 ## References
