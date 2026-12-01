@@ -64,7 +64,7 @@ along `u + d(μ, ·)` is that along `u` of the data read at the target point mov
 data along `u + d(μ, ·)`, because `d` is `C³`, and they are the original data far out on the ends,
 where `d` vanishes. So the two paths of operators are paths of operators along
 `u` for the moved paths of data, and transport along paths of operators which agree on the
-interval of transport agrees (`TauCeti.detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn`).
+interval of transport agrees (`TauCeti.detLineOrientationTransport_comp_map_eq_of_eqOn`).
 
 ## Main results
 
@@ -293,24 +293,6 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_eq
 
 /-! ### Paths of data and maps -/
 
-/-- The almost complex structures of a path of data read at the target point moved by a family
-`d` of maps: `(μ, z, y) ↦ J (μ, z) (y + d (μ, z))`. -/
-private def movedAlmostComplex (J : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V)
-    (d : ℝ × (ℝ × ℝ) → V) : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V :=
-  fun p y ↦ J p (y + d p)
-
-/-- The `ds`-Hamiltonians of a path of data read at the target point moved by a family `d` of
-maps. -/
-private def movedHamiltonian (K : ℝ × (ℝ × ℝ) → V → ℝ) (d : ℝ × (ℝ × ℝ) → V) :
-    ℝ × (ℝ × ℝ) → V → ℝ :=
-  fun p y ↦ K p (y + d p)
-
-/-- The `dt`-Hamiltonians of a path of data read at the target point moved by a family `d` of
-maps, corrected by the linear function `-ω(∂t d(μ, z), ·)`. -/
-private def movedTimeHamiltonian (ω : SymplecticForm V) (K : ℝ × (ℝ × ℝ) → V → ℝ)
-    (d : ℝ × (ℝ × ℝ) → V) : ℝ × (ℝ × ℝ) → V → ℝ :=
-  fun p y ↦ K p (y + d p) - ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y
-
 /-- **Moving the maps of a path is moving its data.** Let `μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` be a path
 of pair-of-pants data and `d` a family of maps, jointly `C³`, with every `d(μ, ·)` vanishing beyond
 the height `R₀` of every end. Along `u`, the data read at the target point moved by `d(μ, z)`, with
@@ -377,49 +359,29 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
     obtain ⟨hd₂, hd₁⟩ := eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord
       (d := fun w ↦ d (μ, w)) (q := q) (hd₀ μ hμ) hz
       (by linarith [le_max_left R₀ 0, le_max_right R₁ (max R₀ 0 + 1)])
-    refine ⟨funext fun y ↦ ?_, funext fun y ↦ ?_, funext fun y ↦ ?_⟩ <;>
-      simp [movedAlmostComplex, movedHamiltonian, movedTimeHamiltonian, hd₁, hd₂]
+    exact ⟨movedAlmostComplex_eq_of_eq_zero J hd₂, movedHamiltonian_eq_of_eq_zero Ks hd₂,
+      ω.movedTimeHamiltonian_eq_of_eq_zero_of_fderiv_eq_zero Kt hd₂ hd₁⟩
   refine ⟨hdata, fun μ hμ q ζ hζ ↦ ?_, fun μ hμ q z hz hzR ↦ ?_, fun μ hμ z hz ↦ ?_,
-    fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ hc μ hμ z hz, fun μ hμ ↦ ?_⟩
+    fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ ↦ ?_⟩
   · have hpos : 0 < ζ.1 := by linarith [le_max_right R₀ 0, le_max_right R₁ (max R₀ 0 + 1)]
     rw [(hdata μ hμ q _ (positiveEndChart_mem_thricePuncturedSphereReal hpos)
       (by rwa [fst_positiveEndCoord_positiveEndChart])).1,
       hJeq μ hμ q ζ ((le_max_left _ _).trans hζ)]
   · rw [(hdata μ hμ q z hz hzR).2.1, (hdata μ hμ q z hz hzR).2.2]
     exact hK μ hμ q z hz ((le_max_left _ _).trans hzR)
-  · exact ContDiffAt.comp_prodMk_add (g := fun p : (ℝ × (ℝ × ℝ)) × V ↦
-      (J p.1 p.2).toLinearMap.toContinuousLinearMap) (hJ μ hμ z hz)
-      ((hd μ hμ z hz).of_le (by norm_num))
-  · exact ContDiffAt.comp_prodMk_add (g := uncurry Ks) (hKs μ hμ z hz)
-      ((hd μ hμ z hz).of_le (by norm_num))
-  · exact ω.contDiffAt_uncurry_comp_add_sub_fderiv (hKt μ hμ z hz) (hd μ hμ z hz) (by norm_num)
+  · exact contDiffAt_movedAlmostComplex (hJ μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
+  · exact contDiffAt_movedHamiltonian (hKs μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
+  · exact ω.contDiffAt_movedTimeHamiltonian (hKt μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
+  · rw [movedAlmostComplex_apply]
+    exact hc μ hμ z hz
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
-    exact floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right ω
-      (Kt := fun z ↦ Kt (μ, z)) (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
-      (fun z hz ↦ (((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
-        (by norm_num))) fun z hz ↦ (hKt μ hμ z hz).comp (z, u z + d (μ, z))
-        ((contDiffAt_const.prodMk contDiffAt_fst).prodMk contDiffAt_snd)
-
-/-- Where the data of a path read at the moved target point are the original data, a map solving
-the Floer equation of the original data solves that of the moved data. -/
-private theorem isComplexLinearMap_moved {ω : SymplecticForm V}
-    {J : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V} {Ks Kt : ℝ × (ℝ × ℝ) → V → ℝ} {R₁ R : ℝ}
-    {u : ℝ × ℝ → V} {d : ℝ × (ℝ × ℝ) → V} {I : Set ℝ} (hR : R₁ ≤ R)
-    (hdata : ∀ μ ∈ I, ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
-      movedAlmostComplex J d (μ, z) = J (μ, z) ∧ movedHamiltonian Ks d (μ, z) = Ks (μ, z) ∧
-        movedTimeHamiltonian ω Kt d (μ, z) = Kt (μ, z))
-    (hF : ∀ μ ∈ I, ∀ q, ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (μ, z) (u z))
-        (ω.perturbedFDeriv (fun w ↦ Ks (μ, w)) (fun w ↦ Kt (μ, w)) u z : ℝ × ℝ →ₗ[ℝ] V))
-    (μ : ℝ) (hμ : μ ∈ I) (q : Puncture) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
-    (hzR : R ≤ (positiveEndCoord q z).1) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (movedAlmostComplex J d (μ, z) (u z))
-      (ω.perturbedFDeriv (fun w ↦ movedHamiltonian Ks d (μ, w))
-        (fun w ↦ movedTimeHamiltonian ω Kt d (μ, w)) u z : ℝ × ℝ →ₗ[ℝ] V) := by
-  obtain ⟨hJ', hKs', hKt'⟩ := hdata μ hμ q z hz hzR
-  rw [hJ', ω.perturbedFDeriv_congr u (Ks' := fun w ↦ Ks (μ, w)) (Kt' := fun w ↦ Kt (μ, w)) hKs'
-    hKt']
-  exact hF μ hμ q z hz (hR.trans hzR)
+    exact ω.floerConformalSobolevOperator_fun_add_eq_moved
+      isOpen_thricePuncturedSphereReal.measurableSet _ _ _ μ
+      (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
+      (fun z hz ↦ ((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
+        (by norm_num)) fun z hz ↦ (((hKt μ hμ z hz).comp (u z + d (μ, z))
+          (contDiffAt_const.prodMk contDiffAt_id)).eventually (by simp)).mono
+            fun y hy ↦ hy.differentiableAt (by norm_num)
 
 /-- **Orientation transport for the pair-of-pants operator depends only on the endpoints of the
 path of data and maps.** Let `H_q`, `J_q(t)`, `u` and the orbits `x_q` be as in
@@ -532,14 +494,16 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fu
   -- Along `u`, transport along the two moved paths of data agrees.
   have key := detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_congr ω hH hHs
     hX hx hnd hJe hJex hJeq₁' hJeq₂' hK₁' hK₂' hJ₁' hJ₂' hKs₁' hKt₁' hKs₂' hKt₂'
-    (fun p y ↦ hJt₁ p _) (fun p y ↦ hJt₂ p _) hc₁' hc₂' hu
-    (isComplexLinearMap_moved (le_max_left _ _) hdata₁ hF₁) hux hδ
-    (fun w ↦ by unfold movedAlmostComplex; simp only [hJa, hda])
-    (fun w ↦ by unfold movedHamiltonian; simp only [hKsa, hda])
-    (fun w ↦ by unfold movedTimeHamiltonian; simp only [hKta, hda])
-    (fun w ↦ by unfold movedAlmostComplex; simp only [hJb, hdb])
-    (fun w ↦ by unfold movedHamiltonian; simp only [hKsb, hdb])
-    (fun w ↦ by unfold movedTimeHamiltonian; simp only [hKtb, hdb])
+    (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₁ p _)
+    (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₂ p _) hc₁' hc₂' hu
+    (fun μ hμ q z hz hzR ↦ isComplexLinearMap_movedAlmostComplex_of_eq (hdata₁ μ hμ q z hz hzR)
+      (hF₁ μ hμ q z hz ((le_max_left _ _).trans hzR))) hux hδ
+    (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJa, hda])
+    (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsa, hda])
+    (fun w ↦ funext fun y ↦ by simp only [movedTimeHamiltonian_apply, hKta, hda])
+    (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJb, hdb])
+    (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsb, hdb])
+    (fun w ↦ funext fun y ↦ by simp only [movedTimeHamiltonian_apply, hKtb, hdb])
     (hT₁.congr fun μ hμ ↦ (heq₁ μ hμ).symm) (fun μ hμ ↦ heq₁ μ hμ ▸ hFr₁ μ hμ)
     (hT₂.congr fun μ hμ ↦ (heq₂ μ hμ).symm) (fun μ hμ ↦ heq₂ μ hμ ▸ hFr₂ μ hμ)
   -- Transport along each path of maps is transport along its moved path of data.
