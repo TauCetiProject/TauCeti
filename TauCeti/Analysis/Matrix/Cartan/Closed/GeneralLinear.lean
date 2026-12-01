@@ -93,14 +93,8 @@ theorem val_generalLinear_cartanHomeomorph_apply
 /-- **The Cartan automorphism of the model `GL(N, ℝ)` is the transpose-inverse** `g ↦ (gᵀ)⁻¹`. -/
 theorem generalLinear_cartanInvolution_apply (g : GL (Fin N) ℝ) :
     (generalLinear N).cartanInvolution g = (star g)⁻¹ := by
-  have h := (generalLinear N).eq_cartanInvolution (θ := fun g ↦ (star g)⁻¹)
-    (by fun_prop) (fun g ↦ by
-      ext1; rw [Subgroup.coe_restrictStarInv_apply, val_generalLinear_π, val_generalLinear_π])
-    fun k hk ↦ by
-      rw [generalLinear_compactSubgroup] at hk
-      rw [← TauCeti.starInv_apply]
-      exact (TauCeti.mem_unitarySubgroup_iff_starInv_eq _).1 hk
-  exact (congrFun h g).symm
+  have := congrArg Subtype.val ((generalLinear N).map_cartanInvolution g)
+  rwa [val_generalLinear_π, Subgroup.coe_restrictStarInv_apply, val_generalLinear_π] at this
 
 /-- The Cartan automorphism of the model `GL(N, ℝ)` on matrices: `g ↦ (gᵀ)⁻¹`. -/
 @[simp]
