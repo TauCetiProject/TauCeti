@@ -18,7 +18,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
-import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.AlmostDiagonal
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.MeasureTheory.Function.Jacobian
@@ -1054,6 +1053,7 @@ theorem translateEquiv_add (a b : E) :
 
 /-- **Translation commutes with the Littlewood–Paley blocks.** The `j`-th block of the translate
 `u (· + a)` is the translate of the `j`-th block of `u`, as an `Lᵖ` function. -/
+@[simp]
 theorem block_translateEquiv (a : E) (u : BesovSpace F φ s p q) (j : ℕ) :
     (translateEquiv F φ s p q a u).block j =
       Lp.compMeasurePreserving (· + a) (measurePreserving_add_right volume a) (u.block j) := by
