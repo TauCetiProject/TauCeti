@@ -29,7 +29,7 @@ every coordinate of a block is at most the average of `|x|` over the preceding b
   value.
 * `EuclideanSpace.sum_norm_toLp_indicator_succ_le`,
   `EuclideanSpace.restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator`: the norm estimates of the
-  block argument, `∑ₖ ‖x_{Bₖ₊₁}‖ ≤ ‖x‖₁ / √s` and `‖x_S‖₁ ≤ √s ‖x_{B₀}‖` for `|S| ≤ s`.
+  block argument, `∑ₖ ‖x_{Bₖ₊₁}‖ ≤ ‖x‖₁ / √s` and `‖x_S‖₁ ≤ √s ‖x_{B₀}‖` for `#S ≤ s`.
 
 ## References
 
@@ -104,26 +104,31 @@ theorem sum_norm_toLp_indicator_succ_le (x : EuclideanSpace ℝ ι) [Fintype ι]
         simp only [restrictedL1Norm_def]
         exact sum_fiberwise_le_sum_of_sum_fiber_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ abs_nonneg _
 
-/-- **The leading block.** Let `ℓ` cut the coordinates of `x` into blocks of at most `s`
-coordinates, decreasing in `|x|`, the first block being full if another block is nonempty. Then
+/-- **The leading block.** Let `ℓ` cut the coordinates of `x` into blocks decreasing in `|x|`,
+the first block having exactly `s` coordinates if another block is nonempty. Then
 `‖x_S‖₁ ≤ √s ‖x_{B₀}‖` for every set `S` of at most `s` coordinates, where `B₀` is the first
-block: it carries the `min s (card ι)` largest coordinates of `|x|` (all of them if there are
-fewer than `s`). -/
+block: it carries the `s` largest coordinates of `|x|`, or all of them if no other block is
+nonempty. -/
 theorem restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator (x : EuclideanSpace ℝ ι) [Fintype ι]
-    {s : ℕ} {ℓ : ι → ℕ} (hcmp : ∀ i j, ℓ j < ℓ i → |x i| ≤ |x j|) (hcard : #{j | ℓ j = 0} ≤ s)
+    {s : ℕ} {ℓ : ι → ℕ} (hcmp : ∀ i j, ℓ j < ℓ i → |x i| ≤ |x j|)
     (hfull : (∃ i, 0 < ℓ i) → #{j | ℓ j = 0} = s) {S : Finset ι} (hS : #S ≤ s) :
     x.restrictedL1Norm S ≤
       √(s : ℝ) * ‖WithLp.toLp 2 (((({j | ℓ j = 0} : Finset ι)) : Set ι).indicator
         (WithLp.ofLp x))‖ := by
-  refine (x.restrictedL1Norm_le_of_card_le ?_ fun i hi j hj ↦ hcmp j i ?_).trans
-    ((x.restrictedL1Norm_le_sqrt_card_mul_norm _).trans (by gcongr))
-  · by_cases h : ∃ i, 0 < ℓ i
-    · rw [hfull h]; exact hS
-    · push Not at h
-      rw [filter_true_of_mem fun j _ ↦ Nat.le_zero.1 (h j)]
-      exact card_le_univ S
-  · simp only [mem_filter, mem_univ, true_and] at hi hj
+  by_cases h : ∃ i, 0 < ℓ i
+  · -- The first block has `s` coordinates and dominates every other coordinate.
+    refine (x.restrictedL1Norm_le_of_card_le (hfull h ▸ hS) fun i hi j hj ↦ hcmp j i ?_).trans
+      ((x.restrictedL1Norm_le_sqrt_card_mul_norm _).trans (by rw [hfull h]))
+    simp only [mem_filter, mem_univ, true_and] at hi hj
     omega
+  · -- The first block is everything, so `‖x_S‖₁ ≤ √#S ‖x_S‖ ≤ √s ‖x‖`.
+    push Not at h
+    rw [filter_true_of_mem fun j _ ↦ Nat.le_zero.1 (h j)]
+    refine (x.restrictedL1Norm_le_sqrt_card_mul_norm S).trans ?_
+    gcongr
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_toLp_indicator,
+      norm_sq_toLp_indicator]
+    exact sum_le_sum_of_subset_of_nonneg (subset_univ S) fun _ _ _ ↦ sq_nonneg _
 
 /-- **Blocks of decreasing coordinates.** For `s > 0` there is a map `ℓ : ι → ℕ`, the index of
 the block of each coordinate, such that the coordinates of `|x|` decrease from block to block,
@@ -154,8 +159,11 @@ theorem exists_decreasing_blocks (x : EuclideanSpace ℝ ι) [Fintype ι] {s : �
       by_contra h
       exact absurd (Nat.div_le_div_right (c := s) (Fin.val_fin_lt.2 (not_le.1 h)).le)
         (not_le.2 hij)
-    have := hanti hle
-    simpa only [Function.comp, f, r, Equiv.apply_symm_apply, Equiv.symm_apply_apply] using this
+    -- The sorted value at the rank of a coordinate is its absolute value.
+    have hf (j : ι) : f (σ (r j)) = |x j| := by
+      simp only [f, r, Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+    rw [← hf i, ← hf j]
+    exact hanti hle
   -- A block followed by a nonempty block contains the `s` ranks `k s, …, k s + s - 1`.
   refine le_antisymm (hcard k) ?_
   have hbound : (k + 1) * s ≤ (r i : ℕ) :=
@@ -163,17 +171,14 @@ theorem exists_decreasing_blocks (x : EuclideanSpace ℝ ι) [Fintype ι] {s : �
   have hlt (t : ℕ) (ht : t < s) : k * s + t < Fintype.card ι := by
     have := (r i).isLt
     nlinarith
-  calc s = #(range s) := (card_range s).symm
+  calc s = #(univ : Finset (Fin s)) := (card_fin s).symm
     _ ≤ _ := by
-        refine card_le_card_of_injOn (fun t ↦ if ht : t < s then e.symm (σ ⟨k * s + t, hlt t ht⟩)
-          else e.symm (σ ⟨0, by omega⟩)) (fun t ht ↦ ?_) fun t ht t' ht' h ↦ ?_
-        · have ht' : t < s := mem_range.1 ht
-          simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, ht', dite_true, ℓ, r,
+        refine card_le_card_of_injOn (fun t : Fin s ↦ e.symm (σ ⟨k * s + t, hlt t t.isLt⟩))
+          (fun t _ ↦ ?_) fun t _ t' _ h ↦ ?_
+        · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq, ℓ, r,
             Equiv.apply_symm_apply, Equiv.symm_apply_apply]
           rw [show k * s + t = t + k * s by ring, Nat.add_mul_div_right _ _ hs,
-            Nat.div_eq_of_lt ht', zero_add]
-        · simp only [mem_coe, mem_range] at ht ht'
-          simp only [ht, ht', dite_true] at h
-          simpa using congrArg Fin.val (σ.injective (e.symm.injective h))
+            Nat.div_eq_of_lt t.isLt, zero_add]
+        · simpa [Fin.ext_iff] using congrArg Fin.val (σ.injective (e.symm.injective h))
 
 end EuclideanSpace

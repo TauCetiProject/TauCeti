@@ -39,8 +39,8 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
 * `EuclideanSpace.restrictedL1Norm_toLp_indicator`: on `T`, the restricted norm of the
   truncation of `x` to `S` is the restricted norm of `x` on `T ∩ S`.
 * `EuclideanSpace.toLp_indicator_apply_of_notMem`, `EuclideanSpace.norm_sq_toLp_indicator`: the
-  truncation of `x` to `B` vanishes off `B`, and its squared norm is `∑_{j ∈ B} xⱼ²`; by
-  `TauCeti.hammingNorm_indicator_le` it is `#B`-sparse.
+  truncation of `x` to `B` vanishes off `B`, and its squared norm is `∑_{j ∈ B} xⱼ²`;
+  `EuclideanSpace.hammingNorm_toLp_indicator_le`: it is `#B`-sparse.
 * `EuclideanSpace.restrictedL1Norm_le_sqrt_card_mul_norm`: `‖x_B‖₁ ≤ √#B ‖x_B‖`.
 * `EuclideanSpace.norm_toLp_indicator_le_div_sqrt`: if `#B ≤ s`, `c ≥ 0` and `s |xⱼ| ≤ c` on
   `B`, then `‖x_B‖ ≤ c / √s`.
@@ -220,6 +220,12 @@ theorem toLp_indicator_apply_of_notMem (x : EuclideanSpace ℝ ι) {B : Finset �
 
 variable [Fintype ι]
 
+/-- The truncation of `x` to `B` is `#B`-sparse. -/
+theorem hammingNorm_toLp_indicator_le (x : EuclideanSpace ℝ ι) (B : Finset ι) :
+    hammingNorm (WithLp.ofLp (WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x)))) ≤ #B := by
+  rw [WithLp.ofLp_toLp]
+  exact TauCeti.hammingNorm_indicator_le B _
+
 /-- The squared norm of the truncation of `x` to `B` is `∑_{j ∈ B} xⱼ²`. -/
 @[simp]
 theorem norm_sq_toLp_indicator (x : EuclideanSpace ℝ ι) (B : Finset ι) :
@@ -358,8 +364,7 @@ theorem exists_hammingNorm_le_card_and_restrictedL1Norm_sub_eq_restrictedL1Norm_
     ∃ y : EuclideanSpace ℝ ι, hammingNorm (WithLp.ofLp y) ≤ #T ∧
       (x - y).restrictedL1Norm univ = x.restrictedL1Norm Tᶜ := by
   refine ⟨WithLp.toLp 2 ((T : Set ι).indicator (WithLp.ofLp x)), ?_, ?_⟩
-  · rw [WithLp.ofLp_toLp]
-    exact TauCeti.hammingNorm_indicator_le T _
+  · exact x.hammingNorm_toLp_indicator_le T
   · -- The residual `x - y` is the truncation of `x` to `Tᶜ`.
     have hres : WithLp.ofLp (x - WithLp.toLp 2 ((T : Set ι).indicator (WithLp.ofLp x))) =
         ((Tᶜ : Finset ι) : Set ι).indicator (WithLp.ofLp x) := by

@@ -74,17 +74,16 @@ theorem one_sub_mul_restrictedL1Norm_le (hA : A.HasRIP (2 * s) δ) (hs : 0 < s)
     WithLp.toLp 2 (((({j | ℓ j = k} : Finset ι)) : Set ι).indicator (WithLp.ofLp v)) with hu_def
   have hs' : (0 : ℝ) < √(s : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hs)
   have hX := v.sum_norm_toLp_indicator_succ_le hcmp hcard hfull N
-  have hSB := v.restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator hcmp (hcard 0) (hfull 0) hS
+  have hSB := v.restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator hcmp (hfull 0) hS
   -- The restricted isometry step on the leading block.
   have hdecomp : u 0 + ∑ k ∈ range N, u (k + 1) = v := by
     rw [add_comm, ← sum_range_succ']
     exact v.sum_toLp_indicator_fiber fun j ↦ (hℓ j).trans (Nat.lt_succ_self N)
   have hA' : A.HasRIP (s + s) δ := two_mul s ▸ hA
   have hstep := hA'.one_sub_mul_norm_le
-    (by simpa only [hu_def, WithLp.ofLp_toLp] using
-      (TauCeti.hammingNorm_indicator_le _ _).trans (hcard 0))
-    (fun k _ ↦ by simpa only [hu_def, WithLp.ofLp_toLp] using
-      (TauCeti.hammingNorm_indicator_le _ _).trans (hcard (k + 1)))
+    (by simpa only [hu_def] using (v.hammingNorm_toLp_indicator_le _).trans (hcard 0))
+    (fun k _ ↦ by
+      simpa only [hu_def] using (v.hammingNorm_toLp_indicator_le _).trans (hcard (k + 1)))
     (fun k _ j ↦ by
       simp only [hu_def]
       by_cases h : ℓ j = 0

@@ -44,8 +44,8 @@ coordinate type along an equivalence, and evaluates a product over the coordinat
 only depends on which coordinates vanish; this is how weight monomials `X^(n - wt x) Y^(wt x)`
 factor over the coordinates. For set indicators, weight is cardinality and distance is the
 cardinality of the symmetric difference; the restriction `(B : Set ι).indicator x` of a word to a
-finite set `B` has weight at most `#B`, and a word with one nonzero coordinate has weight at most
-`1`.
+finite set `B` has weight at most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so
+its weight is at most `1`.
 
 Finally, for a binary word `c : ι → Bool` and any `x` in a commutative semiring,
 `∑ y, x ^ hammingDist y c = (1 + x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and for every
@@ -125,7 +125,7 @@ theorem hammingNorm_indicator_le (B : Finset ι) (x : ι → A) :
   rw [hammingNorm_eq_ncard_support, ← Set.ncard_coe_finset B]
   exact Set.ncard_le_ncard Set.support_indicator_subset B.finite_toSet
 
-/-- A word with one nonzero coordinate has weight at most `1`. -/
+/-- `Pi.single i a` has at most one nonzero coordinate, so its weight is at most `1`. -/
 theorem hammingNorm_single_le_one [DecidableEq ι] (i : ι) (a : A) :
     hammingNorm (Pi.single i a : ι → A) ≤ 1 := by
   rw [hammingNorm_eq_ncard_support, ← Set.ncard_singleton i]
