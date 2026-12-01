@@ -11,15 +11,18 @@ public import Mathlib.Data.Pi.Interval
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # The iterated matrix Leibniz rule on the integer lattice
 
-For a lattice function `w : (Fin n → ℤ) → M` with values in a real vector space, `fwdQuotFunₗ h d`
-is the forward difference quotient `h⁻¹ (w(· + d) − w)`, and for a multi-index `α : Fin n → ℕ`,
-`fwdQuotFunPow h α = ∏ᵢ D₊ᵢ^{αᵢ}` is the iterated forward quotient in the coordinate directions
-(`D₊ᵢ = fwdQuotFunₗ h (Pi.single i 1)`). This is the plain-function counterpart of the iterated
-quotient `fwdQuotPow` of finitely supported states; it applies to lattice matrix fields.
+For lattice functions `w : (Fin n → ℤ) → M` with values in a real vector space, `fwdQuotFunₗ h d`
+is the forward difference quotient `fwdQuotFun h d w = h⁻¹ (w(· + d) − w)` as a linear
+endomorphism, and for a multi-index `α : Fin n → ℕ`, `fwdQuotFunPow h α = ∏ᵢ D₊ᵢ^{αᵢ}` is the
+iterated forward quotient in the coordinate directions (`D₊ᵢ = fwdQuotFunₗ h (Pi.single i 1)`),
+the monomial `TauCeti.multiIndexPow` in these commuting quotients. This is the plain-function
+counterpart of the iterated quotient `fwdQuotPow` of finitely supported states; it applies to
+lattice matrix fields.
 
 The main result is the iterate of the matrix Leibniz rule `fwdQuot_fieldMulVec_apply`: for a
 lattice matrix field `a` and a state `v`, with `(a v)(j) = a j *ᵥ v j`,
@@ -42,116 +45,51 @@ variable {n N : ℕ} {M : Type*} [AddCommGroup M] [Module ℝ M]
 
 /-! ### Iterated forward quotients of lattice functions -/
 
-/-- The forward difference quotient `w ↦ h⁻¹ (w(· + d) − w)` in direction `d` of lattice
-functions with values in a real vector space, as a linear endomorphism. -/
+/-- The forward difference quotient `fwdQuotFun h d` of lattice functions with values in a real
+vector space, as a linear endomorphism. -/
 noncomputable def fwdQuotFunₗ (h : ℝ) (d : Fin n → ℤ) : Module.End ℝ ((Fin n → ℤ) → M) where
-  toFun w j := h⁻¹ • (w (j + d) - w j)
+  toFun := fwdQuotFun h d
   map_add' v w := by
     ext j
-    simp only [Pi.add_apply]
+    simp only [fwdQuotFun_apply, Pi.add_apply]
     module
   map_smul' c w := by
     ext j
-    simp only [Pi.smul_apply, RingHom.id_apply]
+    simp only [fwdQuotFun_apply, Pi.smul_apply, RingHom.id_apply]
     module
 
-/-- Evaluation of the forward difference quotient of a lattice function. -/
-@[simp] theorem fwdQuotFunₗ_apply (h : ℝ) (d j : Fin n → ℤ) (w : (Fin n → ℤ) → M) :
-    fwdQuotFunₗ h d w j = h⁻¹ • (w (j + d) - w j) :=
+/-- Applying `fwdQuotFunₗ` is taking the forward difference quotient. -/
+@[simp] theorem fwdQuotFunₗ_apply (h : ℝ) (d : Fin n → ℤ) (w : (Fin n → ℤ) → M) :
+    fwdQuotFunₗ h d w = fwdQuotFun h d w :=
   (rfl)
-
-/-- The forward quotient of a lattice function is the mesh-scaled Mathlib forward difference. -/
-theorem fwdQuotFunₗ_eq_smul_fwdDiff (h : ℝ) (d : Fin n → ℤ) (w : (Fin n → ℤ) → M) :
-    fwdQuotFunₗ h d w = h⁻¹ • fwdDiff d w := by
-  ext j
-  simp [fwdDiff]
 
 /-- Forward difference quotients of lattice functions in two directions commute. -/
 theorem commute_fwdQuotFunₗ (h : ℝ) (d d' : Fin n → ℤ) :
     Commute (fwdQuotFunₗ (M := M) h d) (fwdQuotFunₗ h d') := by
   refine LinearMap.ext fun w ↦ funext fun j ↦ ?_
-  simp only [mul_apply_eq_comp, fwdQuotFunₗ_apply, add_right_comm j d d']
+  simp only [mul_apply_eq_comp, fwdQuotFunₗ_apply, fwdQuotFun_apply, add_right_comm j d d']
   module
-
-/-- Powers of the coordinate forward quotients of lattice functions commute pairwise. -/
-theorem pairwise_commute_fwdQuotFunₗ_pow (h : ℝ) (α : Fin n → ℕ) (s : Set (Fin n)) :
-    s.Pairwise
-      (Function.onFun Commute fun i ↦ fwdQuotFunₗ (M := M) h (Pi.single i 1) ^ α i) :=
-  fun _ _ _ _ _ ↦ (commute_fwdQuotFunₗ h _ _).pow_pow _ _
 
 /-- The iterated forward difference quotient `D₊^α = ∏ᵢ D₊ᵢ^{αᵢ}` of lattice functions with values
 in a real vector space, for a multi-index `α`, where `D₊ᵢ = fwdQuotFunₗ h (Pi.single i 1)`. -/
 noncomputable def fwdQuotFunPow (h : ℝ) (α : Fin n → ℕ) : Module.End ℝ ((Fin n → ℤ) → M) :=
-  Finset.univ.noncommProd (fun i ↦ fwdQuotFunₗ h (Pi.single i 1) ^ α i)
-    (pairwise_commute_fwdQuotFunₗ_pow h α _)
-
-/-- The iterated quotient is the product over the coordinates of the powers of `D₊ᵢ`. -/
-theorem fwdQuotFunPow_def (h : ℝ) (α : Fin n → ℕ) :
-    fwdQuotFunPow (M := M) h α =
-      Finset.univ.noncommProd (fun i ↦ fwdQuotFunₗ h (Pi.single i 1) ^ α i)
-        (pairwise_commute_fwdQuotFunₗ_pow h α _) := by
-  rw [fwdQuotFunPow]
+  multiIndexPow (fun i ↦ fwdQuotFunₗ h (Pi.single i 1)) (fun _ _ ↦ commute_fwdQuotFunₗ h _ _) α
 
 /-- The iterated quotient of order zero is the identity. -/
-@[simp] theorem fwdQuotFunPow_zero (h : ℝ) : fwdQuotFunPow (M := M) (n := n) h 0 = 1 := by
-  rw [fwdQuotFunPow_def, Finset.noncommProd_eq_pow_card _ _ _ 1 fun i _ ↦ by simp, one_pow]
-
-/-- Iterated quotients compose by adding multi-indices: `D₊^{α + β} = D₊^α D₊^β`. -/
-theorem fwdQuotFunPow_add (h : ℝ) (α β : Fin n → ℕ) :
-    fwdQuotFunPow (M := M) h (α + β) = fwdQuotFunPow h α * fwdQuotFunPow h β := by
-  rw [fwdQuotFunPow_def, fwdQuotFunPow_def, fwdQuotFunPow_def,
-    ← Finset.noncommProd_mul_distrib _ _ _ _
-      fun _ _ _ _ _ ↦ (commute_fwdQuotFunₗ h _ _).pow_pow _ _]
-  exact Finset.noncommProd_congr rfl (fun i _ ↦ by simp [pow_add]) _
-
-/-- The iterated quotient for the unit multi-index at `i` is the forward quotient `D₊ᵢ`. -/
-@[simp] theorem fwdQuotFunPow_single (h : ℝ) (i : Fin n) :
-    fwdQuotFunPow (M := M) h (Pi.single i 1) = fwdQuotFunₗ h (Pi.single i 1) := by
-  classical
-  rw [fwdQuotFunPow_def, ← Finset.mul_noncommProd_erase _ (Finset.mem_univ i) _ _
-      (pairwise_commute_fwdQuotFunₗ_pow h _ _),
-    Finset.noncommProd_eq_pow_card _ _ _ 1 fun l hl ↦ by
-      simp [Finset.ne_of_mem_erase hl], one_pow, mul_one]
-  simp
+@[simp] theorem fwdQuotFunPow_zero (h : ℝ) : fwdQuotFunPow (M := M) (n := n) h 0 = 1 :=
+  multiIndexPow_zero _ _
 
 /-- Adding the unit multi-index at `i` applies one more forward quotient in direction `i`. -/
 theorem fwdQuotFunPow_add_single (h : ℝ) (α : Fin n → ℕ) (i : Fin n) (w : (Fin n → ℤ) → M) :
-    fwdQuotFunPow h (α + Pi.single i 1) w =
-      fwdQuotFunₗ h (Pi.single i 1) (fwdQuotFunPow h α w) := by
-  rw [add_comm, fwdQuotFunPow_add, mul_apply_eq_comp, fwdQuotFunPow_single]
-
-/-- Induction on multi-indices: a property of `0` that passes from `α` to `α + eᵢ` holds for
-every multi-index. -/
-@[elab_as_elim]
-theorem multiIndex_induction {P : (Fin n → ℕ) → Prop} (zero : P 0)
-    (add_single : ∀ α i, P α → P (α + Pi.single i 1)) (α : Fin n → ℕ) : P α := by
-  induction hs : ∑ i, α i generalizing α with
-  | zero =>
-    obtain rfl : α = 0 := funext fun i ↦ by
-      simpa using (Finset.sum_eq_zero_iff.1 hs) i (Finset.mem_univ i)
-    exact zero
-  | succ s ih =>
-    obtain ⟨i, hi⟩ : ∃ i, α i ≠ 0 := by
-      by_contra! h0
-      simp [h0] at hs
-    have hα : α - Pi.single i 1 + Pi.single i 1 = α := by
-      ext l
-      by_cases hl : l = i
-      · subst hl
-        simp only [Pi.add_apply, Pi.sub_apply, Pi.single_eq_same]
-        omega
-      · simp [Pi.single_eq_of_ne hl]
-    rw [← hα]
-    refine add_single _ i (ih _ ?_)
-    have := congrArg (fun β : Fin n → ℕ ↦ ∑ l, β l) hα
-    simp only [Pi.add_apply, Finset.sum_add_distrib, hs] at this
-    simpa using this
+    fwdQuotFunPow h (α + Pi.single i 1) w = fwdQuotFun h (Pi.single i 1) (fwdQuotFunPow h α w) := by
+  rw [fwdQuotFunPow, multiIndexPow_add_single', mul_apply_eq_comp, fwdQuotFunₗ_apply]
+  rfl
 
 /-- The iterated quotient of a finitely supported state agrees with that of its underlying lattice
 function. -/
 theorem coe_fwdQuotPow (h : ℝ) (α : Fin n → ℕ) (v : State n N) :
     (fwdQuotPow h α v : (Fin n → ℤ) → Fin N → ℝ) = fwdQuotFunPow h α v := by
-  induction α using multiIndex_induction with
+  induction α using multiIndex_induction_add_single with
   | zero => simp
   | add_single α i ih =>
     rw [fwdQuotPow_add_single, fwdQuotFunPow_add_single, ← ih]
@@ -268,7 +206,7 @@ theorem fwdQuotPow_fieldMulVec_apply (h : ℝ) (α : Fin n → ℕ)
       ∑ β ∈ Finset.Iic α, multiIndexChoose α β •
         (fwdQuotFunPow h (α - β) a (j + fun l ↦ (β l : ℤ)) *ᵥ fwdQuotPow h β v j) := by
   classical
-  induction α using multiIndex_induction generalizing j with
+  induction α using multiIndex_induction_add_single generalizing j with
   | zero =>
     have h0 : Finset.Iic (0 : Fin n → ℕ) = {0} := by
       ext β
@@ -293,7 +231,7 @@ theorem fwdQuotPow_fieldMulVec_apply (h : ℝ) (α : Fin n → ℕ)
       simp only [Pi.add_apply, Pi.sub_apply]
       exact Nat.sub_add_comm (hβα l)
     rw [h1, h2, natCast_add_single, fwdQuotPow_add_single, fwdQuotFunPow_add_single,
-      fwdQuot_apply, fwdQuotFunₗ_apply, add_right_comm j, ← add_assoc]
+      fwdQuot_apply, fwdQuotFun_apply, add_right_comm j, ← add_assoc]
     simp only [smul_mulVec, mulVec_smul, mulVec_sub, sub_mulVec, smul_sub, smul_comm h⁻¹]
     module
 
