@@ -87,6 +87,11 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   `TauCeti.DualWeylModule.trace_schurMatrix_diagonal_mul_det`: the character is the Schur
   polynomial, and Weyl's character formula in the cross-multiplied form: the character times the
   alternant `det (x_a ^ (N - 1 - b))` is the alternant `det (x_a ^ (μ.rowLen b + N - 1 - b))`.
+* `TauCeti.DualWeylModule.trace_schurMatrix_eq_of_mul_eq_mul`: the character is a class function.
+* `TauCeti.DualWeylModule.trace_schurMatrix_eq_eval_of_mul_eq_mul_diagonal` and
+  `TauCeti.DualWeylModule.trace_schurMatrix_mul_det_of_mul_eq_mul_diagonal`: the same two formulas
+  at a conjugate `P * diagonal x * P⁻¹` of a diagonal matrix, the second for `μ` with at most `N`
+  rows.
 * `TauCeti.DualWeylModule.schurMatrix_eq_det_pow_smul_submatrix`,
   `TauCeti.DualWeylModule.submatrix_schurMatrix_eq_iff`,
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_bideterminant_eq_pow_mul`,
@@ -341,6 +346,35 @@ theorem trace_schurMatrix_diagonal_mul_det (hμ : μ.colLen 0 ≤ N) (x : Fin N 
   rw [map_mul, eval_alternant, eval_alternant] at h
   simp only [YoungDiagram.betaNumber_def] at h
   rw [trace_schurMatrix_diagonal, h]
+
+/-! ### The character at conjugates of diagonal matrices -/
+
+/-- **The character is a class function.** If `A * P = P * B` for an invertible `P`, the Schur
+matrices of `A` and `B` have the same trace. -/
+theorem trace_schurMatrix_eq_of_mul_eq_mul {A B : Matrix (Fin N) (Fin N) R} {P : GL (Fin N) R}
+    (h : A * P = P * B) : trace (schurMatrix μ A) = trace (schurMatrix μ B) := by
+  classical
+  have hc := trace_units_conj' (Units.map (schurMatrixHom μ) P) (schurMatrix μ A)
+  rw [Units.coe_map_inv, Units.coe_map, schurMatrixHom_apply, schurMatrixHom_apply] at hc
+  rw [(Units.eq_inv_mul_iff_mul_eq P).2 h.symm, ← mul_assoc, schurMatrix_mul, schurMatrix_mul, hc]
+
+/-- **The character at a conjugate of a diagonal matrix.** If `A * P = P * diagonal x` for an
+invertible `P`, the trace of the Schur matrix of `A` is the Schur polynomial of `μ` evaluated at
+`x`. -/
+theorem trace_schurMatrix_eq_eval_of_mul_eq_mul_diagonal {A : Matrix (Fin N) (Fin N) R}
+    {P : GL (Fin N) R} {x : Fin N → R} (h : A * P = P * diagonal x) :
+    trace (schurMatrix μ A) = eval x (diagramSchurPoly N R μ) := by
+  rw [trace_schurMatrix_eq_of_mul_eq_mul μ h, trace_schurMatrix_diagonal]
+
+/-- **Weyl's character formula at a conjugate of a diagonal matrix.** If `A * P = P * diagonal x`
+for an invertible `P` and `μ` has at most `N` rows, the trace of the Schur matrix of `A` times the
+alternant `det (x a ^ (N - 1 - b))` is the alternant `det (x a ^ (μ.rowLen b + N - 1 - b))`. -/
+theorem trace_schurMatrix_mul_det_of_mul_eq_mul_diagonal (hμ : μ.colLen 0 ≤ N)
+    {A : Matrix (Fin N) (Fin N) R} {P : GL (Fin N) R} {x : Fin N → R}
+    (h : A * P = P * diagonal x) :
+    trace (schurMatrix μ A) * det (of fun a b : Fin N => x a ^ (N - 1 - (b : ℕ))) =
+      det (of fun a b : Fin N => x a ^ (μ.rowLen b + (N - 1 - b))) := by
+  rw [trace_schurMatrix_eq_of_mul_eq_mul μ h, trace_schurMatrix_diagonal_mul_det μ hμ]
 
 end SchurMatrix
 

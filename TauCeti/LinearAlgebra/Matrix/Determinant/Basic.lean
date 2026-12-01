@@ -65,6 +65,8 @@ differences of the remaining columns.
   `det (1 - A)` divides `det (1 - Aᵏ)` (`Matrix.det_one_sub_dvd_det_one_sub_pow`). Hence
   `det (1 - Aⁿᵏ) ≠ 0` gives `det (1 - Aⁿ) ≠ 0` (`Matrix.det_one_sub_pow_ne_zero_of_mul`) and
   `det (1 - Aⁿ) ≠ 0` gives `det (1 - A) ≠ 0` (`Matrix.det_one_sub_ne_zero_of_pow`).
+* `Matrix.det_of_comp_eq_zero_of_not_injective`: a matrix whose row `i` is `f (x i)` for a
+  non-injective `x` has two equal rows, hence determinant zero.
 * `RingHom.det_map_ne_zero_of_isUnit_det`: the image of a matrix with unit determinant under a ring
   homomorphism to a nontrivial commutative ring has nonzero determinant.
 * `RingHom.det_map_eq_one`: the image of a matrix of determinant one under a ring homomorphism has
@@ -299,6 +301,14 @@ theorem det_updateRow_zero_update_zero {R : Type*} [CommRing R] {n : ℕ}
   simp only [← Fin.succAbove_zero, submatrix_updateRow_succAbove]
   simp only [Fin.succAbove_zero, updateRow_self, Function.update_self, hentry, Fin.val_zero,
     pow_zero, one_mul, zero_mul, zero_add]
+
+/-- A square matrix whose row `i` is `f (x i)` has determinant zero when `x` is not injective: two
+equal values of `x` give two equal rows. -/
+theorem det_of_comp_eq_zero_of_not_injective {n α R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] (f : α → n → R) {x : n → α} (hx : ¬Function.Injective x) :
+    det (of fun i j => f (x i) j) = 0 :=
+  detRowAlternating.map_eq_zero_of_not_injective _ fun h =>
+    hx (Function.Injective.of_comp (f := f) h)
 
 end Matrix
 
