@@ -112,6 +112,12 @@ theorem blockCocharacter_apply (ϖ : Lˣ) (a : β → ℤ) (i j : I) :
     blockCocharacter b ϖ a i j = if i = j then ((ϖ ^ a (b i) : Lˣ) : L) else 0 :=
   diagGL_apply _ i j
 
+/-- The value `ν_a(ϖ)` depends only on the exponents `a ∘ b` of the rows. -/
+theorem blockCocharacter_congr (ϖ : Lˣ) {a a' : β → ℤ} (h : a ∘ b = a' ∘ b) :
+    blockCocharacter b ϖ a = blockCocharacter b ϖ a' := by
+  rw [blockCocharacter_def, blockCocharacter_def]
+  exact congrArg diagGL (funext fun i ↦ congrArg (ϖ ^ ·) (congrFun h i))
+
 @[simp]
 theorem blockCocharacter_zero (ϖ : Lˣ) : blockCocharacter b ϖ 0 = 1 := by
   simp [blockCocharacter]
