@@ -86,6 +86,8 @@ works on a concrete signature, and a public characteristic lemma
   characterisations of the reciprocal sum against `TauCeti.orbifoldEulerChar_def`.
 * `TauCeti.isSphericalSignature_rows_iff`, `TauCeti.isSphericalParameterSignature_rows_iff`,
   `TauCeti.isEuclideanSignature_rows_iff`: the rows of each classified list, as simp lemmas.
+* `TauCeti.IsSphericalParameterSignature.orbifoldEulerChar_pos`: every row of the spherical table
+  has positive orbifold Euler characteristic.
 * `TauCeti.isSphericalParameterSignature_iff`, `TauCeti.isEuclideanSignature_iff`: the
   classification of the two finite lists of presentation parameters, under `1 ≤ a ≤ b ≤ c`.
 * `TauCeti.parameterSignature_trichotomy`: every sorted positive signature is spherical, Euclidean
@@ -272,6 +274,25 @@ private theorem first_le_three_of_one_le_reciprocal_sum {a b c : ℕ} (ha : (0 :
   have hlt : (a : ℚ) ≤ 3 := by linarith [(le_div_iff₀ ha).mp h3']
   exact_mod_cast hlt
 
+/-- Every row of the spherical table has positive orbifold Euler characteristic. -/
+theorem IsSphericalParameterSignature.orbifoldEulerChar_pos {a b c : ℕ}
+    (h : IsSphericalParameterSignature a b c) : 0 < orbifoldEulerChar a b c := by
+  rcases isSphericalParameterSignature_rows_iff a b c |>.mp h with
+    ⟨h₁, h₂, h₃, h | h | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩
+  · -- the cyclic row: `χᵒʳᵇ(1, b, c) = 1/b + 1/c > 0`
+    subst h
+    have hb : (0 : ℚ) < b := by exact_mod_cast (by omega)
+    have hc : (0 : ℚ) < c := by exact_mod_cast (by omega)
+    simp only [orbifoldEulerChar]
+    linarith [inv_pos.mpr hb, inv_pos.mpr hc]
+  · -- the dihedral row: `χᵒʳᵇ(2, 2, c) = 1/c > 0`
+    obtain ⟨rfl, rfl⟩ := h
+    have hc : (0 : ℚ) < c := by exact_mod_cast (by omega)
+    simp only [orbifoldEulerChar]
+    linarith [inv_pos.mpr hc]
+  -- the three polyhedral rows
+  all_goals norm_num [orbifoldEulerChar]
+
 /-- **The spherical classification, on presentation parameters.** For a sorted positive
 signature the orbifold Euler characteristic is positive exactly when the parameters are a row of
 the spherical table: a first parameter `1`, a repeated `2`, or one of the three polyhedral triples
@@ -281,22 +302,7 @@ the exact signatures of `TauCeti.IsSphericalSignature`, in which the cyclic row 
 theorem isSphericalParameterSignature_iff {a b c : ℕ} (h₁ : 1 ≤ a) (h₂ : a ≤ b) (h₃ : b ≤ c) :
     IsSphericalParameterSignature a b c ↔ 0 < orbifoldEulerChar a b c := by
   constructor
-  · intro h
-    rcases isSphericalParameterSignature_rows_iff a b c |>.mp h with
-      ⟨-, -, -, h | h | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩
-    · -- the cyclic row: `χᵒʳᵇ(1, b, c) = 1/b + 1/c > 0`
-      subst h
-      have hb : (0 : ℚ) < b := by exact_mod_cast (by omega)
-      have hc : (0 : ℚ) < c := by exact_mod_cast (by omega)
-      simp only [orbifoldEulerChar]
-      linarith [inv_pos.mpr hb, inv_pos.mpr hc]
-    · -- the dihedral row: `χᵒʳᵇ(2, 2, c) = 1/c > 0`
-      obtain ⟨rfl, rfl⟩ := h
-      have hc : (0 : ℚ) < c := by exact_mod_cast (by omega)
-      simp only [orbifoldEulerChar]
-      linarith [inv_pos.mpr hc]
-    -- the three polyhedral rows
-    all_goals norm_num [orbifoldEulerChar]
+  · exact IsSphericalParameterSignature.orbifoldEulerChar_pos
   · intro h
     have hsum : 1 < 1 / (a : ℚ) + 1 / (b : ℚ) + 1 / (c : ℚ) := by
       simpa only [orbifoldEulerChar, div_eq_mul_inv, one_mul] using
