@@ -61,13 +61,14 @@ The orbits that never reach `{r > R}` stay in the compact truncation `{r ≤ R}`
 there with `ε f` for a fixed `C²` function `f`, then `X_F = ε X_f` along them, and for `ε` below a
 bound depending only on `f` and `R` they are constant, by Yorke's theorem on short periodic orbits
 (`TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact`). On the end, the
-orbits on a level with `φ'(c) = 0` are constant too, since `X_F` vanishes there. Together: every
-`1`-periodic orbit of such a Hamiltonian is either constant at a point `x`, with action `-F(x)`,
-or has action greater than `ε`
+orbits on a level with `φ'(c) = 0` are constant too, since `X_F` vanishes there. Together, for an
+action threshold `ε'`, independent of the scaling `ε`, with `ε' + φ(R) < R T` for every Reeb
+period `T`: every `1`-periodic orbit of such a Hamiltonian is either constant at a point `x`, with
+action `-F(x)`, or has action greater than `ε'`
 (`TauCeti.IsLiouvilleCompletion.exists_pos_forall_eq_const_or_neg_pathIntegral_sub_integral_gt`).
 This is the splitting of the generators of the Floer complex of a Hamiltonian that is `C²`-small
-on `W` and convex on the end into constant orbits, of action in `(-ε, ε)` when `|F| < ε` at the
-zeros of `X_F`, and nonconstant ones, of action greater than `ε`, along which symplectic homology
+on `W` and convex on the end into constant orbits, of action in `(-ε', ε')` when `|F| < ε'` at the
+zeros of `X_F`, and nonconstant ones, of action greater than `ε'`, along which symplectic homology
 splits into its zero-energy and positive parts.
 
 ## Main results
@@ -86,7 +87,7 @@ splits into its zero-energy and positive parts.
   `φ`, a `1`-periodic orbit on the end has action `-φ(R)` or action greater than `ε`.
 * `TauCeti.IsLiouvilleCompletion.exists_pos_forall_eq_const_or_neg_pathIntegral_sub_integral_gt`:
   for `F` a small multiple of a fixed function on `{r ≤ R}` and convex radial beyond, every
-  `1`-periodic orbit is constant or has action greater than `ε`.
+  `1`-periodic orbit is constant or has action greater than `ε'`.
 
 ## References
 
