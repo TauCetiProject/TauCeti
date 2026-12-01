@@ -41,10 +41,11 @@ and `X₀`, `Y₀` satisfy `IsBaseChange S`, extension and restriction are mutua
 * `RootPairing.mem_latticeAut_iff`, `RootPairing.mem_latticeAut_iff_forall`, and
   `RootPairing.IsDualLatticePair.weylGroup_le_latticeAut`: characterizations of `latticeAut` and
   invariance of dual lattices under `P.weylGroup`.
-* `RootPairing.IsDualLatticePair.weylGroup_subgroupOf_map_restrictAutHom`,
+* `RootPairing.IsDualLatticePair.restrictAutHom_injective`,
+  `RootPairing.IsDualLatticePair.weylGroup_subgroupOf_map_restrictAutHom`,
   `RootPairing.IsDualLatticePair.restrictAutHom_mem_weylGroup_iff`, and
-  `RootPairing.IsDualLatticePair.extendAutHom_mem_weylGroup_iff`: image and membership reflection
-  for the Weyl group under lattice restriction and extension.
+  `RootPairing.IsDualLatticePair.extendAutHom_mem_weylGroup_iff`: injectivity, image, and
+  membership reflection for the Weyl group under lattice restriction and extension.
 * `RootPairing.IsDualLatticePair.restrictAutHom_extendAutHom` and `extendAutHom_restrictAutHom`:
   scalar extension and restriction of automorphisms are mutually inverse.
 * `RootPairing.isDualLatticePair_range_mk_one` and `RootPairing.range_autBaseChangeHom`: the
@@ -351,6 +352,90 @@ theorem weylGroup_subgroupOf_map_restrictAutHom :
     MonoidHom.map_closure, ← range_comp, weylGroup]
   exact congrArg Subgroup.closure <| congrArg range <| funext hXY.restrictAutHom_reflection
 
+section IsBaseChangeWeight
+
+variable (hX : IsBaseChange S X₀.subtype)
+include hX
+
+/-- Lattice restriction of automorphisms is injective when `X₀.subtype` exhibits `M` as a base
+change along `R → S`. -/
+theorem restrictAutHom_injective : Injective hXY.restrictAutHom := by
+  intro g₁ g₂ hg
+  refine Subtype.ext <| Equiv.weightHom_injective P <| LinearEquiv.toLinearMap_injective <|
+    hX.algHom_ext _ _ fun x ↦ ?_
+  have hcoe (g : P.latticeAut X₀ Y₀) :
+      (Equiv.weightHom P (g : P.Aut) : M →ₗ[S] M) (X₀.subtype x) =
+        ((hXY.restrictAutHom g • x : X₀) : M) :=
+    (hXY.coe_restrictAutHom_smul g x).symm
+  rw [hcoe, hcoe, hg]
+
+/-- Restriction reflects and preserves membership in the Weyl group when `X₀.subtype` exhibits
+`M` as a base change along `R → S`. -/
+@[simp] theorem restrictAutHom_mem_weylGroup_iff {g : P.latticeAut X₀ Y₀} :
+    hXY.restrictAutHom g ∈ hXY.restrict.weylGroup ↔ (g : P.Aut) ∈ P.weylGroup := by
+  rw [← hXY.weylGroup_subgroupOf_map_restrictAutHom,
+    Subgroup.mem_map_iff_mem (hXY.restrictAutHom_injective hX), Subgroup.mem_subgroupOf]
+
+/-- **Lattice restriction identifies `hXY.restrict.weylGroup` with `P.weylGroup`** when
+`X₀.subtype` satisfies `IsBaseChange S`. -/
+noncomputable def weylGroupMulEquiv : hXY.restrict.weylGroup ≃* P.weylGroup :=
+  ((Subgroup.subgroupOfEquivOfLe hXY.weylGroup_le_latticeAut).symm.trans
+    ((Subgroup.equivMapOfInjective _ hXY.restrictAutHom (hXY.restrictAutHom_injective hX)).trans
+      (MulEquiv.subgroupCongr hXY.weylGroup_subgroupOf_map_restrictAutHom))).symm
+
+/-- Coercing `(hXY.weylGroupMulEquiv hX).symm w` to `hXY.restrict.Aut` applies
+`hXY.restrictAutHom`. -/
+@[simp] theorem coe_weylGroupMulEquiv_symm_apply (w : P.weylGroup) :
+    ((hXY.weylGroupMulEquiv hX).symm w : hXY.restrict.Aut) =
+      hXY.restrictAutHom ⟨w.val, hXY.weylGroup_le_latticeAut w.property⟩ := by
+  simp [weylGroupMulEquiv, Subgroup.subgroupOfEquivOfLe]
+
+/-- `hXY.weylGroupMulEquiv hX` extends the weight action of `w` on `X₀`. -/
+@[simp] theorem weylGroupMulEquiv_smul_coe (w : hXY.restrict.weylGroup) (x : X₀) :
+    ((hXY.weylGroupMulEquiv hX w : P.Aut) • (x : M)) = ((w • x : X₀) : M) := by
+  have hw := congrArg (fun u : hXY.restrict.weylGroup ↦ ((u • x : X₀) : M))
+    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w)
+  nth_rw 1 [Subgroup.smul_def] at hw
+  rw [coe_weylGroupMulEquiv_symm_apply, coe_restrictAutHom_smul] at hw
+  exact hw
+
+/-- `hXY.weylGroupMulEquiv hX` extends the contravariant coweight map of `w` on `Y₀`. -/
+@[simp] theorem weylGroupMulEquiv_coweightMap_coe (w : hXY.restrict.weylGroup) (y : Y₀) :
+    (hXY.weylGroupMulEquiv hX w : P.Aut).coweightMap (y : N) =
+      ((w : hXY.restrict.Aut).coweightMap y : N) := by
+  have hw := congrArg (fun u : hXY.restrict.weylGroup ↦ ((u : hXY.restrict.Aut).coweightMap y : N))
+    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w).symm
+  simpa only [coe_weylGroupMulEquiv_symm_apply, coe_restrictAutHom_coweightMap] using hw.symm
+
+/-- `hXY.weylGroupMulEquiv hX` extends the forward coweight action of `w` on `Y₀`. -/
+@[simp] theorem weylGroupMulEquiv_coweightEquiv_symm_coe (w : hXY.restrict.weylGroup) (y : Y₀) :
+    ((hXY.weylGroupMulEquiv hX w : P.Aut).coweightEquiv.symm (y : N)) =
+      ((w : hXY.restrict.Aut).coweightEquiv.symm y : N) := by
+  have hw := congrArg
+    (fun u : hXY.restrict.weylGroup ↦ ((u : hXY.restrict.Aut).coweightEquiv.symm y : N))
+    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w).symm
+  simpa only [coe_weylGroupMulEquiv_symm_apply, coe_restrictAutHom_coweightEquiv_symm] using hw.symm
+
+/-- `hXY.weylGroupMulEquiv hX` preserves the root-index permutation. -/
+@[simp] theorem weylGroupMulEquiv_indexEquiv (w : hXY.restrict.weylGroup) :
+    (hXY.weylGroupMulEquiv hX w : P.Aut).indexEquiv = (w : hXY.restrict.Aut).indexEquiv := by
+  have hw := congrArg (fun u : hXY.restrict.weylGroup ↦ (u : hXY.restrict.Aut).indexEquiv)
+    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w).symm
+  simpa only [coe_weylGroupMulEquiv_symm_apply, restrictAutHom_indexEquiv] using hw.symm
+
+/-- `(hXY.weylGroupMulEquiv hX).symm` sends each indexed reflection of `P` to that of
+`hXY.restrict`. -/
+@[simp] theorem weylGroupMulEquiv_symm_ofIdx (i : ι) :
+    (hXY.weylGroupMulEquiv hX).symm (weylGroup.ofIdx P i) = weylGroup.ofIdx hXY.restrict i :=
+  Subtype.ext (by rw [coe_weylGroupMulEquiv_symm_apply]; exact hXY.restrictAutHom_reflection i)
+
+/-- `hXY.weylGroupMulEquiv hX` preserves indexed reflections. -/
+@[simp] theorem weylGroupMulEquiv_ofIdx (i : ι) :
+    hXY.weylGroupMulEquiv hX (weylGroup.ofIdx hXY.restrict i) = weylGroup.ofIdx P i :=
+  ((hXY.weylGroupMulEquiv hX).eq_symm_apply).mp (hXY.weylGroupMulEquiv_symm_ofIdx hX i).symm
+
+end IsBaseChangeWeight
+
 section IsBaseChange
 
 variable [Free R Y₀] [Module.Finite R Y₀]
@@ -497,18 +582,10 @@ noncomputable def autMulEquiv : hXY.restrict.Aut ≃* P.latticeAut X₀ Y₀ whe
       Equiv.reflection P i := by
   rw [← hXY.restrictAutHom_reflection i, hXY.extendAutHom_restrictAutHom]
 
-include hX hY in
-/-- Restriction reflects and preserves membership in the Weyl group. -/
-@[simp] theorem restrictAutHom_mem_weylGroup_iff {g : P.latticeAut X₀ Y₀} :
-    hXY.restrictAutHom g ∈ hXY.restrict.weylGroup ↔ (g : P.Aut) ∈ P.weylGroup := by
-  rw [← hXY.weylGroup_subgroupOf_map_restrictAutHom,
-    Subgroup.mem_map_iff_mem (hXY.autMulEquiv hX hY).symm.injective, Subgroup.mem_subgroupOf]
-
-include hX hY in
 /-- Extension preserves and reflects membership in the Weyl group. -/
 @[simp] theorem extendAutHom_mem_weylGroup_iff {u : hXY.restrict.Aut} :
     (hXY.extendAutHom hX hY u : P.Aut) ∈ P.weylGroup ↔ u ∈ hXY.restrict.weylGroup := by
-  rw [← hXY.restrictAutHom_mem_weylGroup_iff hX hY, hXY.restrictAutHom_extendAutHom]
+  rw [← hXY.restrictAutHom_mem_weylGroup_iff hX, hXY.restrictAutHom_extendAutHom]
 
 /-- Extension maps `hXY.restrict.weylGroup` onto `P.weylGroup` viewed inside
 `P.latticeAut X₀ Y₀`. -/
@@ -518,38 +595,19 @@ theorem weylGroup_map_extendAutHom :
   (Subgroup.map_symm_eq_iff_map_eq (K := _) (e := hXY.autMulEquiv hX hY)).mp
     hXY.weylGroup_subgroupOf_map_restrictAutHom
 
-include hX hY in
-/-- **Scalar extension and lattice restriction identify `hXY.restrict.weylGroup` with
-`P.weylGroup`** when `Y₀` is finite free over `R` and `X₀.subtype`, `Y₀.subtype` satisfy
-`IsBaseChange S`. -/
-noncomputable def weylGroupMulEquiv : hXY.restrict.weylGroup ≃* P.weylGroup :=
-  ((hXY.autMulEquiv hX hY).subgroupMap hXY.restrict.weylGroup).trans
-    ((MulEquiv.subgroupCongr (hXY.weylGroup_map_extendAutHom hX hY)).trans
-      (Subgroup.subgroupOfEquivOfLe hXY.weylGroup_le_latticeAut))
+/-- Coercing `hXY.weylGroupMulEquiv hX w` to `P.Aut` applies `hXY.extendAutHom hX hY`.
 
-/-- Coercing `hXY.weylGroupMulEquiv hX hY w` to `P.Aut` applies `hXY.extendAutHom hX hY`. -/
-@[simp] theorem coe_weylGroupMulEquiv_apply (w : hXY.restrict.weylGroup) :
-    (hXY.weylGroupMulEquiv hX hY w : P.Aut) = hXY.extendAutHom hX hY w :=
-  congrArg (fun x : P.latticeAut X₀ Y₀ ↦ (x : P.Aut))
-    ((MulEquiv.coe_subgroupMap_apply _ _ w).trans (hXY.autMulEquiv_apply hX hY w))
-
-/-- Coercing `(hXY.weylGroupMulEquiv hX hY).symm w` to `hXY.restrict.Aut` applies
-`hXY.restrictAutHom`. -/
-@[simp] theorem coe_weylGroupMulEquiv_symm_apply (w : P.weylGroup) :
-    ((hXY.weylGroupMulEquiv hX hY).symm w : hXY.restrict.Aut) =
-      hXY.restrictAutHom ⟨w.val, hXY.weylGroup_le_latticeAut w.property⟩ :=
-  hXY.autMulEquiv_symm_apply hX hY ⟨w.val, hXY.weylGroup_le_latticeAut w.property⟩
-
-/-- `hXY.weylGroupMulEquiv hX hY` preserves indexed reflections. -/
-@[simp] theorem weylGroupMulEquiv_ofIdx (i : ι) :
-    hXY.weylGroupMulEquiv hX hY (weylGroup.ofIdx hXY.restrict i) = weylGroup.ofIdx P i :=
-  Subtype.ext (hXY.extendAutHom_reflection hX hY i)
-
-/-- `(hXY.weylGroupMulEquiv hX hY).symm` sends each indexed reflection of `P` to that of
-`hXY.restrict`. -/
-@[simp] theorem weylGroupMulEquiv_symm_ofIdx (i : ι) :
-    (hXY.weylGroupMulEquiv hX hY).symm (weylGroup.ofIdx P i) = weylGroup.ofIdx hXY.restrict i :=
-  Subtype.ext (hXY.restrictAutHom_reflection i)
+Not a `simp` lemma: the right-hand side requires `hY`, `[Free R Y₀]`, and `[Module.Finite R Y₀]`;
+use `weylGroupMulEquiv_smul_coe`, `weylGroupMulEquiv_coweightMap_coe`,
+`weylGroupMulEquiv_coweightEquiv_symm_coe`, and `weylGroupMulEquiv_indexEquiv` for
+hypothesis-free `simp` evaluation. -/
+theorem coe_weylGroupMulEquiv_apply (w : hXY.restrict.weylGroup) :
+    (hXY.weylGroupMulEquiv hX w : P.Aut) = hXY.extendAutHom hX hY w := by
+  have hw := congrArg (fun x : hXY.restrict.weylGroup ↦ (x : hXY.restrict.Aut))
+    ((hXY.weylGroupMulEquiv hX).symm_apply_apply w).symm
+  rw [hXY.coe_weylGroupMulEquiv_symm_apply hX] at hw
+  exact congrArg (fun g : P.latticeAut X₀ Y₀ ↦ (g : P.Aut))
+    ((congrArg (hXY.extendAutHom hX hY) hw).trans (hXY.extendAutHom_restrictAutHom hX hY _)).symm
 
 end IsBaseChange
 

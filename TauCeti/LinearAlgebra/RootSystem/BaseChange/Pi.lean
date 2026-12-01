@@ -55,6 +55,7 @@ proved over the new base ring rather than transported.
 * `TauCeti.rootPairingBaseChangeEquiv_weightEquiv`,
   `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm`,
   `TauCeti.rootPairingBaseChangeEquiv_indexEquiv`,
+  `TauCeti.rootPairingBaseChangeEquiv_weightMap_one_tmul`,
   `TauCeti.rootPairingBaseChangeEquiv_weightEquiv_one_tmul`,
   `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul`, and
   `TauCeti.rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap`: formulas for the weight,
@@ -256,15 +257,21 @@ noncomputable def rootPairingBaseChangeEquiv :
   (rfl)
 
 /-- On unit tensors, the weight map of `rootPairingBaseChangeEquiv` applies `Pi.algebraMap`. -/
-theorem rootPairingBaseChangeEquiv_weightEquiv_one_tmul (x : κ → R) :
-    (rootPairingBaseChangeEquiv S P hP).weightEquiv (1 ⊗ₜ[R] x) = Pi.algebraMap κ R S x := by
+@[simp] theorem rootPairingBaseChangeEquiv_weightMap_one_tmul (x : κ → R) :
+    (rootPairingBaseChangeEquiv S P hP).toHom.weightMap (1 ⊗ₜ[R] x) =
+      Pi.algebraMap κ R S x := by
   classical
-  rw [rootPairingBaseChangeEquiv_weightEquiv]
   exact TensorProduct.piScalarRight_one_tmul R S κ x
+
+/-- On unit tensors, the weight equivalence of `rootPairingBaseChangeEquiv` applies
+`Pi.algebraMap`. -/
+theorem rootPairingBaseChangeEquiv_weightEquiv_one_tmul (x : κ → R) :
+    (rootPairingBaseChangeEquiv S P hP).weightEquiv (1 ⊗ₜ[R] x) = Pi.algebraMap κ R S x :=
+  rootPairingBaseChangeEquiv_weightMap_one_tmul S P hP x
 
 /-- On unit tensors, the forward coweight map of `rootPairingBaseChangeEquiv` applies
 `Pi.algebraMap`. -/
-theorem rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul (y : κ → R) :
+@[simp] theorem rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul (y : κ → R) :
     (rootPairingBaseChangeEquiv S P hP).coweightEquiv.symm (1 ⊗ₜ[R] y) =
       Pi.algebraMap κ R S y := by
   classical
