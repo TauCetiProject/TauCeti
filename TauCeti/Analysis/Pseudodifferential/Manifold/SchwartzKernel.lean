@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Kernel
 public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.ContinuousMap
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 
 /-!
@@ -45,7 +45,8 @@ Suppose that `μ` has a smooth nonvanishing density in every chart, as the Riema
   `K_P Φ = ∫ p, Φ p • k p ∂(μ.prod μ)` for every test `Φ` supported in `U`
   (`TauCeti.BundleTest.exists_contMDiff_pseudodifferentialKernel_eq_integral_of_ne`). Choose
   smooth cutoffs `f`, `g` equal to `1` near `x` and `y`, and `f₁`, `g₁` equal to `1` on their
-  supports, with `f₁` and `g₁` supported in disjoint sets. The operator `Q = f₁ P g₁` has order
+  supports, with `f₁` and `g₁` supported in disjoint sets
+  (`IsOpen.exists_nested_contMDiffMap_cutoffs`). The operator `Q = f₁ P g₁` has order
   `-∞` by pseudolocality
   (`TauCeti.mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators`), so its kernel is
   a smooth function `k`, and `f P g = f Q g`. So `K_P` and `K_Q` agree on the tests
@@ -181,24 +182,6 @@ theorem exists_contMDiff_pseudodifferentialKernel_eq_integral [NeZero n]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp [mul_comm]
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [MeasurableSpace M] [OpensMeasurableSpace M] in
-/-- Around a point `x` of an open set `O`, a smooth cutoff `f` equal to `1` near `x`, and a smooth
-cutoff `f₁` equal to `1` on the support of `f` and supported in the closure of `O`. -/
-private theorem exists_cutoff_cutoff [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {x : M} {O : Set M}
-    (hO : IsOpen O) (hx : x ∈ O) :
-    ∃ f f₁ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯, (∀ᶠ z in 𝓝 x, f z = 1) ∧
-      (∀ z ∈ tsupport f, f₁ z = 1) ∧ tsupport f₁ ⊆ closure O := by
-  obtain ⟨C, hCx, hCc, hCO⟩ := exists_mem_nhds_isClosed_subset (hO.mem_nhds hx)
-  obtain ⟨D, hDx, hDc, hDC⟩ := exists_mem_nhds_isClosed_subset (interior_mem_nhds.2 hCx)
-  obtain ⟨f, hf1, hf0, -⟩ := exists_contMDiffMap_one_nhds_of_subset_interior
-    𝓘(ℝ, CoordinateSpace n) (n := (⊤ : ℕ∞)) hDc hDC
-  obtain ⟨f₁, hf₁1, hf₁0, -⟩ := exists_contMDiffMap_one_nhds_of_subset_interior
-    𝓘(ℝ, CoordinateSpace n) (n := (⊤ : ℕ∞)) hCc (hO.interior_eq.symm ▸ hCO)
-  have hfC : tsupport f ⊆ C := closure_minimal (fun w hw ↦ by_contra fun h ↦ hw (hf0 w h)) hCc
-  have hf₁O : Function.support f₁ ⊆ O := fun w hw ↦ by_contra fun h ↦ hw (hf₁0 w h)
-  exact ⟨f, f₁, hf1.filter_mono (nhds_le_nhdsSet (mem_of_mem_nhds hDx)),
-    fun z hz ↦ hf₁1.self_of_nhdsSet z (hfC hz), closure_mono hf₁O⟩
-
 /-- **Localizing the kernel.** If `f₁ = 1` on the support of `f` and `g₁ = 1` on the support of
 `g`, then `f P g = f Q g` for `Q = f₁ P g₁`, so the kernels of `P` and `Q` agree on the tests
 `(f ⊗ g) Φ`. -/
@@ -252,15 +235,17 @@ theorem exists_contMDiff_pseudodifferentialKernel_eq_integral_of_ne [NeZero n]
           (Bundle.Trivial (M × M) ℝ), closure {p | Φ p ≠ 0} ⊆ U →
           pseudodifferentialKernel μ hP Φ = ∫ p, (Φ p : ℝ) • k p ∂μ.prod μ := by
   obtain ⟨O₁, hxO₁, hO₁, O₂, hyO₂, hO₂, hO⟩ := exists_open_nhds_disjoint_closure hxy
-  obtain ⟨f, f₁, hf, hff₁, hf₁⟩ := exists_cutoff_cutoff (n := n) hO₁ hxO₁
-  obtain ⟨g, g₁, hg, hgg₁, hg₁⟩ := exists_cutoff_cutoff (n := n) hO₂ hyO₂
+  obtain ⟨f, f₁, hf, hff₁, hf₁⟩ :=
+    hO₁.exists_nested_contMDiffMap_cutoffs 𝓘(ℝ, CoordinateSpace n) hxO₁
+  obtain ⟨g, g₁, hg, hgg₁, hg₁⟩ :=
+    hO₂.exists_nested_contMDiffMap_cutoffs 𝓘(ℝ, CoordinateSpace n) hyO₂
   -- By pseudolocality `Q = f₁ P g₁` has order `-∞`, so its kernel is a smooth function `k`.
   set Q := LinearMap.mulLeft ℂ (ContMDiffMap.ofReal f₁) ∘ₗ P ∘ₗ
     LinearMap.mulLeft ℂ (ContMDiffMap.ofReal g₁)
   have hQS : Q ∈ smoothingPseudodifferentialOperators :=
     mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators hP (by
       rw [ContMDiffMap.tsupport_ofReal, ContMDiffMap.tsupport_ofReal]
-      exact hO.mono hf₁ hg₁)
+      exact hO.mono (hf₁.trans subset_closure) (hg₁.trans subset_closure))
   have hQ := mem_smoothingPseudodifferentialOperators_iff.1 hQS m
   obtain ⟨k, hk, hQk⟩ := exists_contMDiff_pseudodifferentialKernel_eq_integral hμ hQ hQS
   -- The kernels of `P` and `Q` agree on the tests `(f ⊗ g) Φ`, since `f P g = f Q g`.

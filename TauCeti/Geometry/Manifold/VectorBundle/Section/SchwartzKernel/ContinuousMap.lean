@@ -157,6 +157,12 @@ theorem schwartzKernelWith_add (A B : BundleTest J ℝ (Bundle.Trivial N ℝ) �
       schwartzKernelWith_tensor]
     exact (integral_add (integrable_smul μ φ (A ψ)) (integrable_smul μ φ (B ψ))).symm).symm
 
+/-- The Schwartz kernel of the zero operator is zero. -/
+@[simp]
+theorem schwartzKernelWith_zero :
+    (0 : BundleTest J ℝ (Bundle.Trivial N ℝ) →L[ℝ] C(M, G)).schwartzKernelWith I μ = 0 :=
+  (eq_schwartzKernelWith_iff.2 fun φ ψ ↦ by simp).symm
+
 /-- The Schwartz kernel is homogeneous in the operator. -/
 theorem schwartzKernelWith_smul (c : ℝ) (A : BundleTest J ℝ (Bundle.Trivial N ℝ) →L[ℝ] C(M, G)) :
     (c • A).schwartzKernelWith I μ = c • A.schwartzKernelWith I μ :=

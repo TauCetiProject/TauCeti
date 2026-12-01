@@ -19,7 +19,9 @@ On a Hausdorff manifold modelled on a finite-dimensional real space, a compact s
 open set `W` has a smooth cutoff function: a smooth `σ : M → [0, 1]`, equal to `1` on a
 neighbourhood of `K`, whose support is a compact subset of `W`
 (`IsCompact.exists_contMDiff_one_nhds_tsupport_subset`), also as a bundled smooth map
-(`IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport`).
+(`IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport`). Applied twice around a point of an
+open set `O`, it gives nested cutoffs: `f = 1` near the point and `f₁ = 1` on the support of `f`,
+with `f₁` supported in `O` (`IsOpen.exists_nested_contMDiffMap_cutoffs`).
 
 Mathlib's smooth Urysohn lemma `exists_contMDiffMap_one_nhds_of_subset_interior` gives such a
 function for a closed set, but assumes the manifold σ-compact and does not make the support
@@ -105,6 +107,22 @@ theorem IsCompact.exists_contMDiffMap_one_nhds_hasCompactSupport {K : Set M} (hK
   obtain ⟨χ, hχ, h1, hc, -, -⟩ :=
     hK.exists_contMDiff_one_nhds_tsupport_subset I isOpen_univ (subset_univ _)
   exact ⟨⟨χ, hχ⟩, hc, h1⟩
+
+variable (I) in
+/-- **Nested smooth cutoffs at a point.** Around a point `x` of an open set `O` of a Hausdorff
+manifold modelled on a finite-dimensional space, there are smooth functions `f` and `f₁` with
+`f = 1` on a neighbourhood of `x`, `f₁ = 1` on the topological support of `f`, and the topological
+support of `f₁` contained in `O`. -/
+theorem IsOpen.exists_nested_contMDiffMap_cutoffs {O : Set M} (hO : IsOpen O) {x : M}
+    (hx : x ∈ O) :
+    ∃ f f₁ : C^∞⟮I, M; ℝ⟯, (∀ᶠ z in 𝓝 x, f z = 1) ∧ (∀ z ∈ tsupport f, f₁ z = 1) ∧
+      tsupport f₁ ⊆ O := by
+  obtain ⟨f, hf, hf1, hfc, hfO, -⟩ :=
+    isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset I hO (singleton_subset_iff.2 hx)
+  obtain ⟨f₁, hf₁, hf₁1, -, hf₁O, -⟩ :=
+    hfc.isCompact.exists_contMDiff_one_nhds_tsupport_subset I hO hfO
+  exact ⟨⟨f, hf⟩, ⟨f₁, hf₁⟩, nhdsSet_singleton (x := x) ▸ hf1,
+    fun z hz ↦ hf₁1.self_of_nhdsSet z hz, hf₁O⟩
 
 end
 

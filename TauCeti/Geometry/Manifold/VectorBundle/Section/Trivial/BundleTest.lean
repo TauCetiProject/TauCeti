@@ -21,13 +21,14 @@ support, so they are all the smooth maps `M → F`
 maps `M → F`, such as pseudodifferential operators on a compact manifold, act on bundle tests, and
 by transposition on the functionals on bundle tests, which include the distributions on `M`.
 
-The identification is continuous from the smooth maps with the weak Whitney topology to the
-bundle tests (`TauCeti.BundleTest.continuous_contMDiffMapEquiv_symm`), and bundle tests are in
-particular continuous maps, continuously for the sup norm on `C(M, F)`
-(`TauCeti.BundleTest.toContinuousMapCLM`). Both are checked on the fixed-support stages of the
-test topology, whose frame topology maps continuously to the weak Whitney topology of smooth maps
-and back. Composed with `ContinuousLinearMap.continuousMapIntegralCLM`, the sup-norm reading makes
-the pairings `s ↦ ∫ x, B (s x) (g x) ∂μ` of tests with integrable weights continuous.
+The identification is continuous in both directions for the weak Whitney topology on smooth maps
+(`TauCeti.BundleTest.continuous_contMDiffMapEquiv`,
+`TauCeti.BundleTest.continuous_contMDiffMapEquiv_symm`): both are checked on the fixed-support
+stages of the test topology, whose frame topology maps continuously to the weak Whitney topology
+of smooth maps and back. So bundle tests are in particular continuous maps, continuously for the
+sup norm on `C(M, F)` (`TauCeti.BundleTest.toContinuousMapCLM`). Composed with
+`ContinuousLinearMap.continuousMapIntegralCLM`, the sup-norm reading makes the pairings
+`s ↦ ∫ x, B (s x) (g x) ∂μ` of tests with integrable weights continuous.
 Postcomposition with a continuous linear map of the fibres acts continuously on bundle tests
 (`TauCeti.BundleTest.postcompCLM`), for instance the inclusion of real tests into complex ones.
 
@@ -37,6 +38,9 @@ Postcomposition with a continuous linear map of the fibres acts continuously on 
   the bundle tests of the trivial bundle with fibre `F` with the smooth maps `M → F`, which keeps
   the values (`TauCeti.BundleTest.contMDiffMapEquiv_apply`,
   `TauCeti.BundleTest.contMDiffMapEquiv_symm_apply`).
+* `TauCeti.BundleTest.continuous_contMDiffMapEquiv`,
+  `TauCeti.BundleTest.continuous_contMDiffMapEquiv_symm`: the identification is continuous in both
+  directions.
 * `TauCeti.BundleTest.toContinuousMapCLM`: bundle tests as continuous maps, a continuous linear
   map into `C(M, F)`.
 * `TauCeti.BundleTest.postcompCLM`: postcomposition of bundle tests with a continuous linear map
@@ -102,6 +106,16 @@ theorem continuous_contMDiffMapEquiv_symm : Continuous (contMDiffMapEquiv I M F)
   simp only [contMDiffMapEquiv_symm_apply, Function.comp_apply, coe_ofCompactlySupported,
     ofSupportedIn_apply, trivialEquiv_symm_apply]
 
+/-- On a compact manifold, reading a bundle test of the trivial bundle as a smooth map `M → F` is
+continuous for the weak Whitney topology on smooth maps. -/
+theorem continuous_contMDiffMapEquiv : Continuous (contMDiffMapEquiv I M F) := by
+  let := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F (Bundle.Trivial M F) x)
+    (fun x ↦ ⟨_, (trivializationAt F (Bundle.Trivial M F) x).open_baseSet⟩) fun _ ↦ subset_rfl
+  refine (continuous_iff_continuous_comp (contMDiffMapEquiv I M F).toLinearMap).2 fun K ↦
+    (continuous_trivialEquiv_frameTopology.comp continuous_subtypeVal).congr fun s ↦
+      ContMDiffMap.ext fun x ↦ ?_
+  simp [ofSupportedIn_apply]
+
 variable [I.Boundaryless]
 
 variable (I M F) in
@@ -109,14 +123,7 @@ variable (I M F) in
 fibre `F` are continuous maps `M → F`, continuously for the sup norm on `C(M, F)`. -/
 def toContinuousMapCLM : BundleTest I F (Bundle.Trivial M F) →L[ℝ] C(M, F) where
   toLinearMap := toContinuousMapₗ
-  cont := by
-    let := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F (Bundle.Trivial M F) x)
-      (fun x ↦ ⟨_, (trivializationAt F (Bundle.Trivial M F) x).open_baseSet⟩) fun _ ↦ subset_rfl
-    refine (continuous_iff_continuous_comp (G := C(M, F)) toContinuousMapₗ).2 fun K ↦
-      (ContMDiffMap.continuous_coe_continuousMap.comp
-        (continuous_trivialEquiv_frameTopology.comp continuous_subtypeVal)).congr fun s ↦
-          ContinuousMap.ext fun x ↦ ?_
-    simp [toContinuousMapₗ]
+  cont := ContMDiffMap.continuous_coe_continuousMap.comp continuous_contMDiffMapEquiv
 
 @[simp]
 theorem toContinuousMapCLM_apply (s : BundleTest I F (Bundle.Trivial M F)) (x : M) :
@@ -164,16 +171,9 @@ bundle tests of the trivial bundle with fibre `F'`. -/
 def postcompCLM (L : F →L[ℝ] F') :
     BundleTest I F (Bundle.Trivial M F) →L[ℝ] BundleTest I F' (Bundle.Trivial M F') where
   toLinearMap := postcompₗ L
-  cont := by
-    let := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F (Bundle.Trivial M F) x)
-      (fun x ↦ ⟨_, (trivializationAt F (Bundle.Trivial M F) x).open_baseSet⟩) fun _ ↦ subset_rfl
-    refine (continuous_iff_continuous_comp (postcompₗ L)).2 fun K ↦
-      (continuous_contMDiffMapEquiv_symm.comp
-        ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney (smoothMap L)).comp
-          (continuous_trivialEquiv_frameTopology.comp continuous_subtypeVal))).congr fun s ↦
-        BundleTest.ext fun x ↦ ?_
-    -- Both sides are `L` applied to the values of the test.
-    simp [postcompₗ_apply, trivialEquiv_apply, smoothMap_apply, ofSupportedIn_apply]
+  cont := continuous_contMDiffMapEquiv_symm.comp
+    ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney (smoothMap L)).comp
+      continuous_contMDiffMapEquiv)
 
 @[simp]
 theorem postcompCLM_apply (L : F →L[ℝ] F') (s : BundleTest I F (Bundle.Trivial M F)) (x : M) :
