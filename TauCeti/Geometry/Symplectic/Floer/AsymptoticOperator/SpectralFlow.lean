@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Circle.LinearODE.DeterminantLine
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Eigenbasis
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ConleyZehnder
+import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
@@ -48,7 +49,9 @@ the two counts and so expresses both operator invariants as Conley–Zehnder dif
   element is a periodic solution of `ζ' = (S_t - δ J₀) ζ`, determined by its fixed initial value
   (`TauCeti.CircleSobolev.kerLoopOperatorEquiv`). In particular `A - δ ι` is invertible exactly
   when `Ψ_δ(1)` has no nonzero fixed vector
-  (`TauCeti.Floer.isInvertible_I_smul_loopOperator_sub_smul_iff`).
+  (`TauCeti.Floer.isInvertible_I_smul_loopOperator_sub_smul_iff`). These two statements hold for
+  a loop of any period `T` in any finite-dimensional complex normed space, with return map
+  `Ψ_δ(T)`; only the Conley–Zehnder statements below use period one and the inner product.
 * **Spectral flow.** For weights `δ₀ ≤ δ₁` at which `A - δᵢ ι` is invertible, the spectral flow of
   `δ ↦ A - δ ι` from `δ₀` to `δ₁` is `CZ(Ψ_δ₁) - CZ(Ψ_δ₀)`
   (`TauCeti.Floer.domainSpectralFlow_I_smul_loopOperator_sub_smul_eq_conleyZehnderIndex_sub`).
@@ -95,71 +98,60 @@ namespace TauCeti.Floer
 
 local notation "μ₀" => (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
-  {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
+private local instance {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [FiniteDimensional ℂ F] : CompleteSpace F :=
+  FiniteDimensional.completeSpace ℂ F
 
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
+section Period
 
-omit [FiniteDimensional ℂ F] in
-/-- The kernel of `1 - f` is the space of fixed vectors of `f`. -/
-private theorem ker_one_sub_eq_eigenspace (f : F →ₗ[ℝ] F) :
-    LinearMap.ker (1 - f) = End.eigenspace f 1 := by
-  ext x
-  rw [LinearMap.mem_ker, End.mem_eigenspace_iff, one_smul, LinearMap.sub_apply, sub_eq_zero,
-    eq_comm]
-  rfl
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {T : ℝ} [Fact (0 < T)] {S : C(AddCircle T, F →L[ℝ] F)}
 
+omit [Fact (0 < T)] in
 /-- The loop `S - δ J₀` read on the real line is the field `S_t - δ J₀` of the propagators. -/
 private theorem coe_sub_smul_const_I (δ : ℝ) :
-    (fun t : ℝ ↦ (S - δ • ContinuousMap.const (AddCircle (1 : ℝ)) (I • ContinuousLinearMap.id ℝ F) :
-        C(AddCircle (1 : ℝ), F →L[ℝ] F)) t) =
+    (fun t : ℝ ↦ (S - δ • ContinuousMap.const (AddCircle T) (I • ContinuousLinearMap.id ℝ F) :
+        C(AddCircle T, F →L[ℝ] F)) t) =
       fun r : ℝ ↦ S r - δ •
         LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap := by
   funext r
   ext v
   simp [AlmostComplexStructure.ofComplexModule_apply]
 
-omit [FiniteDimensional ℂ F] in
-/-- Multiplying by `I` does not change the kernel. -/
-private theorem ker_I_smul (L : CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) :
-    (I • L).ker = L.ker := by
-  ext x
-  simp [I_ne_zero]
-
 /-- **Eigenvalue multiplicities of the asymptotic operator are fixed-space dimensions.** Let
-`A = J₀ (d/dt - S_t)` be the asymptotic operator of a loop `S` of period one and `ι : H¹ → H⁰` the
+`A = J₀ (d/dt - S_t)` be the asymptotic operator of a loop `S` of period `T` and `ι : H¹ → H⁰` the
 inclusion. For every weight `δ`, the multiplicity of `δ` as an eigenvalue of the pencil
 `A x = δ ι x`, the dimension of the kernel of `A - δ ι`, is the dimension of the space of fixed
-vectors of the return map `Ψ_δ(1)` of the propagator of `ζ' = (S_t - δ J₀) ζ`. -/
+vectors of the return map `Ψ_δ(T)` of the propagator of `ζ' = (S_t - δ J₀) ζ`. -/
 theorem finrank_ker_I_smul_loopOperator_sub_smul_eq_finrank_eigenspace (δ : ℝ) :
-    finrank ℝ (I • CircleSobolev.loopOperator 1 S -
+    finrank ℝ (I • CircleSobolev.loopOperator T S -
         δ • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).ker =
       finrank ℝ (End.eigenspace ((dysonSeriesLeft (fun r ↦ S r - δ •
         LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap)
-          1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1) := by
-  rw [← CircleSobolev.I_smul_loopOperator_sub_smul_const_I, ker_I_smul, ← coe_sub_smul_const_I,
-    ← ker_one_sub_eq_eigenspace]
-  exact (CircleSobolev.kerLoopOperatorEquiv 1 _).finrank_eq
+          T : F →L[ℝ] F) : F →ₗ[ℝ] F) 1) := by
+  rw [← CircleSobolev.I_smul_loopOperator_sub_smul_const_I, ContinuousLinearMap.ker_I_smul,
+    ← coe_sub_smul_const_I, ← End.ker_one_sub_eq_eigenspace_one]
+  exact (CircleSobolev.kerLoopOperatorEquiv T _).finrank_eq
 
 /-- **A weight is an eigenvalue exactly when the weighted return map has fixed vectors.** The shift
-`A - δ ι` of the asymptotic operator `A = J₀ (d/dt - S_t)` of a loop `S` of period one is
-invertible from `H¹` onto `H⁰` exactly when the return map `Ψ_δ(1)` of the propagator of
+`A - δ ι` of the asymptotic operator `A = J₀ (d/dt - S_t)` of a loop `S` of period `T` is
+invertible from `H¹` onto `H⁰` exactly when the return map `Ψ_δ(T)` of the propagator of
 `ζ' = (S_t - δ J₀) ζ` has no nonzero fixed vector. -/
 theorem isInvertible_I_smul_loopOperator_sub_smul_iff (δ : ℝ) :
-    (I • CircleSobolev.loopOperator 1 S -
+    (I • CircleSobolev.loopOperator T S -
         δ • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ).IsInvertible ↔
       End.eigenspace ((dysonSeriesLeft (fun r ↦ S r - δ •
         LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule F).toLinearMap)
-          1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 = ⊥ := by
-  set S' : C(AddCircle (1 : ℝ), F →L[ℝ] F) :=
-    S - δ • ContinuousMap.const _ (I • ContinuousLinearMap.id ℝ F)
+          T : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 = ⊥ := by
   rw [← CircleSobolev.I_smul_loopOperator_sub_smul_const_I,
-    ContinuousLinearMap.isInvertible_I_smul_iff, ← coe_sub_smul_const_I,
-    ← ker_one_sub_eq_eigenspace, LinearMap.ker_eq_bot, ← CircleSobolev.injective_loopOperator_iff]
-  -- A Fredholm operator of index zero is invertible exactly when it is injective.
-  exact ⟨fun h ↦ h.injective, fun h ↦
-    (CircleSobolev.isFredholm_loopOperator 1 S').isInvertible_of_injective_of_index_eq_zero h
-      (CircleSobolev.index_loopOperator 1 S')⟩
+    ContinuousLinearMap.isInvertible_I_smul_iff,
+    CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero, ← coe_sub_smul_const_I, Ne,
+    LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, End.ker_one_sub_eq_eigenspace_one]
+
+end Period
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+  {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
 
 /-- The multiplicity of an eigenvalue of the asymptotic operator at a weight where its shift is
 invertible is zero, so the return map there has no nonzero fixed vector. -/
