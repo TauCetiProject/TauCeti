@@ -167,6 +167,15 @@ theorem mem_levelSubMulAction_prod_neg_coadjointOrbitForm
       μ p.1 = (Lie.coadjointRepresentation ℝ I G).orbitMap c p.2 := by
   rw [mem_levelSubMulAction, sub_eq_zero]
 
+/-- **The section of the zero level of the shifting moment map**: for `x` in the level `μ⁻¹(c)`,
+the pair `(x, G_c)` lies in `Ψ⁻¹(0)`, since `ι_O(G_c) = c = μ(x)`. -/
+theorem prodMk_one_mem_levelSubMulAction_prod_neg_coadjointOrbitForm [FiniteDimensional ℝ E']
+    (x : h.levelSubMulAction c) :
+    ((x : M), ((1 : G) : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)) ∈
+      (h.prod_neg_coadjointOrbitForm c).levelSubMulAction 0 :=
+  h.mem_levelSubMulAction_prod_neg_coadjointOrbitForm.2 ((h.apply_eq_orbitMap_iff (g := 1)).2
+    (by simpa using h.mem_levelSubMulAction.1 x.property))
+
 /-- **Zero is a regular value of the shifting moment map** `Ψ(x, o) = μ(x) - ι_O(o)` when `c` is a
 regular value of `μ`. -/
 theorem forall_differential_surjective_prod_neg_coadjointOrbitForm
@@ -633,6 +642,29 @@ theorem shiftingReducedSpaceDiffeomorph_comp_quotientMk :
       h.orbitFiberProductProj c b ∘ h.levelDiffeomorphOrbitFiberProduct hreg hn₀ b :=
   funext (h.shiftingReducedSpaceDiffeomorph_quotientMk hreg hn d hn₀ d₀ b)
 
+omit [ProperSMul G M]
+  [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
+/-- **The map `Ψ⁻¹(0) → μ⁻¹(c) ⧸ G_c` on an explicit point**: `q_W (j (x, g G_c)) = [g⁻¹ • x]`,
+where `j` identifies `Ψ⁻¹(0)` with the orbit fibre product `W_O`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelDiffeomorphOrbitFiberProduct`). -/
+@[simp]
+theorem orbitFiberProductProj_levelDiffeomorphOrbitFiberProduct_mk (x : M) (g : G)
+    (hx : ((x, (g : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)) :
+      M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) ∈
+        (h.prod_neg_coadjointOrbitForm c).levelSubMulAction 0) :
+    letI := (h.prod_neg_coadjointOrbitForm c).levelSubMulActionChartedSpace 0
+      (h.forall_differential_surjective_prod_neg_coadjointOrbitForm hreg) hn₀
+    letI := h.orbitFiberProductChartedSpace c hreg b
+    h.orbitFiberProductProj c b (h.levelDiffeomorphOrbitFiberProduct hreg hn₀ b ⟨_, hx⟩) =
+      Quotient.mk _ ⟨g⁻¹ • x, h.mem_levelSubMulAction.2 (h.apply_eq_orbitMap_iff.1
+        (h.mem_levelSubMulAction_prod_neg_coadjointOrbitForm.1 hx))⟩ := by
+  let _ := (h.prod_neg_coadjointOrbitForm c).levelSubMulActionChartedSpace 0
+    (h.forall_differential_surjective_prod_neg_coadjointOrbitForm hreg) hn₀
+  let _ := h.orbitFiberProductChartedSpace c hreg b
+  rw [h.orbitFiberProductProj_eq _ _
+      (congrArg Prod.snd (h.coe_levelDiffeomorphOrbitFiberProduct hreg hn₀ _ ⟨_, hx⟩)).symm]
+  exact congrArg _ (Subtype.ext (by simp))
+
 /-- **The formula for the shifting diffeomorphism**: `Φ [(x, g G_c)] = [g⁻¹ • x]`. -/
 @[simp]
 theorem shiftingReducedSpaceDiffeomorph_mk (x : M) (g : G)
@@ -657,9 +689,7 @@ theorem shiftingReducedSpaceDiffeomorph_mk (x : M) (g : G)
   let _ := h.orbitRelQuotientChartedSpace c hreg hn d
   rw [h.shiftingReducedSpaceDiffeomorph_quotientMk hreg hn d hn₀ d₀
       (Module.finBasis ℝ (GroupLieAlgebra I G)),
-    h.orbitFiberProductProj_eq _ _
-      (congrArg Prod.snd (h.coe_levelDiffeomorphOrbitFiberProduct hreg hn₀ _ ⟨_, hx⟩)).symm]
-  exact congrArg _ (Subtype.ext (by simp))
+    orbitFiberProductProj_levelDiffeomorphOrbitFiberProduct_mk]
 
 /-- **The inverse of the shifting diffeomorphism** sends the orbit `[z]` of a point `z` of the
 level `μ⁻¹(c)` to the orbit of `(z, G_c)`. -/
@@ -671,9 +701,7 @@ theorem shiftingReducedSpaceDiffeomorph_symm_mk (z : h.levelSubMulAction c) :
       (h.forall_differential_surjective_prod_neg_coadjointOrbitForm hreg) hn₀ d₀
     letI := h.orbitRelQuotientChartedSpace c hreg hn d
     (h.shiftingReducedSpaceDiffeomorph c hreg hn d hn₀ d₀).symm (Quotient.mk _ z) =
-      Quotient.mk _ ⟨((z : M), ((1 : G) : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)),
-        h.mem_levelSubMulAction_prod_neg_coadjointOrbitForm.2 ((h.apply_eq_orbitMap_iff (g := 1)).2
-          (by simpa using h.mem_levelSubMulAction.1 z.property))⟩ := by
+      Quotient.mk _ ⟨_, h.prodMk_one_mem_levelSubMulAction_prod_neg_coadjointOrbitForm z⟩ := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have := h.isCancelSMul_levelSubMulAction_prod_neg_coadjointOrbitForm (c := c)
   let _ := (h.prod_neg_coadjointOrbitForm c).orbitRelQuotientChartedSpace 0
@@ -778,9 +806,7 @@ theorem mpullback_shiftingReducedSpaceDiffeomorph :
   -- The section `j z = (z, G_c)` of the zero level over the level `μ⁻¹(c)`; by the inverse
   -- formula, `Φ⁻¹ ∘ π = π₀ ∘ j`.
   let j : h.levelSubMulAction c → (h.prod_neg_coadjointOrbitForm c).levelSubMulAction 0 :=
-    fun z ↦ ⟨((z : M), ((1 : G) : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)),
-      (h.prod_neg_coadjointOrbitForm c).mem_levelSubMulAction.2 (sub_eq_zero.2
-        (h.apply_eq_orbitMap_iff.2 (by simpa using h.mem_levelSubMulAction.1 z.property)))⟩
+    fun z ↦ ⟨_, h.prodMk_one_mem_levelSubMulAction_prod_neg_coadjointOrbitForm z⟩
   have hj : ContMDiff 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n₀ → ℝ) ∞ j :=
     hi₀.contMDiff_iff_comp.2 (hi.contMDiff.prodMk contMDiff_const)
   have hΦj : ⇑(h.shiftingReducedSpaceDiffeomorph c hreg hn d hn₀ d₀).symm ∘ Quotient.mk _ =
