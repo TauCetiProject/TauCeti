@@ -14,8 +14,8 @@ public import TauCeti.Analysis.CStarAlgebra.Quotient
 For `⋆`-homomorphisms `φ : A →⋆ₙₐ[ℂ] C` and `ψ : B →⋆ₙₐ[ℂ] C` of complex C⋆-algebras, the pullback
 `TauCeti.CStarPullback φ ψ` is the closed `⋆`-subalgebra `{(a, b) ∈ A × B | φ a = ψ b}` of the
 product, with the supremum norm `‖(a, b)‖ = max ‖a‖ ‖b‖`. It is the C⋆-algebra underlying mapping
-cones (where `ψ` is evaluation at `1` on the cone of `B`) and the pullback Mayer–Vietoris sequence
-of operator `K`-theory.
+cones (where `B` is the cone of `C` and `ψ : B → C` is evaluation at `1`) and the pullback
+Mayer–Vietoris sequence of operator `K`-theory.
 
 The carrier, `lift`, `map` and the kernel identification generalize, from evaluation at `1` on the
 cone to an arbitrary second leg, the mapping-cone construction of the Tau Ceti contributors in
