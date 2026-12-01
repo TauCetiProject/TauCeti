@@ -32,10 +32,9 @@ This file identifies the domains of the powers with the Sobolev spaces: for ever
 
 `dom A^s = H^{s m}(M)`
 
-(`TauCeti.IsClassicalElliptic.domain_posPow_chartSobolevRealization`, and
-`TauCeti.IsClassicalElliptic.domain_posPow_natCast_chartSobolevRealization` for `s = k : ℕ`), and
-the graph norm of `A^s` with the norm of `H^{s m}(M)`: there is `C` with
-`‖x‖_{H^{s m}} ≤ C ‖A^s x‖` and `‖A^s x‖ ≤ C ‖x‖_{H^{s m}}`
+(`TauCeti.IsClassicalElliptic.domain_posPow_chartSobolevRealization`), and the graph norm of `A^s`
+with the norm of `H^{s m}(M)`: there is `C` with `‖x‖_{H^{s m}} ≤ C ‖A^s x‖` and
+`‖A^s x‖ ≤ C ‖x‖_{H^{s m}}`
 (`TauCeti.IsClassicalElliptic.exists_norm_le_mul_norm_posPow`). Equivalently, `A^{-s}` is an
 isomorphism of `L²(M, μ)` onto `H^{s m}(M)`
 (`TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow`), and more
@@ -49,8 +48,9 @@ that `A^{-σ}` gains exactly `σ m` orders
 circle with `A = 1 - ∂²`, `dom A^s = H^{2 s}`, and `‖A^s u‖`, the `ℓ²` norm of the Fourier
 coefficients `(1 + j²)^s û(j)`, is equivalent to the norm of `H^{2 s}`.
 
-The positivity hypothesis enters only through `A^{-k} = G^k`; the description of the range of
-`G^k` (`TauCeti.IsClassicalElliptic.range_greenOperator_pow_chartSobolevRealization`) needs only
+For integer powers, the positivity hypothesis enters only through `A^{-k} = G^k`; the
+description of the range of `G^k`
+(`TauCeti.IsClassicalElliptic.range_greenOperator_pow_chartSobolevRealization`) needs only
 `ker A = 0`. It follows by induction on `k` from elliptic regularity on the Sobolev scale
 (`TauCeti.IsClassicalElliptic.exists_chartSobolevInclusion_eq`): if `x ∈ H^s(M)` with `s ≥ 0`,
 then `G x ∈ H^m(M)` satisfies `P (G x) = x ∈ H^s(M)`, so `G x ∈ H^{s + m}(M)`
@@ -109,8 +109,7 @@ bounded `L²(M, μ) → H^{s m}(M)`, uniformly in `t`, describes `A^{-σ}` modul
 * `TauCeti.IsClassicalElliptic.range_greenOperator_pow_chartSobolevRealization`: the range of
   `G^k` is `H^{k m}(M)`.
 * `TauCeti.IsClassicalElliptic.domain_posPow_chartSobolevRealization`: the domain of `A^s` is
-  `H^{s m}(M)` for every real `s ≥ 0`;
-  `TauCeti.IsClassicalElliptic.domain_posPow_natCast_chartSobolevRealization` for `s = k : ℕ`.
+  `H^{s m}(M)` for every real `s ≥ 0`.
 * `TauCeti.IsClassicalElliptic.posPow_natCast_chartSobolevRealization_toLp`: on smooth
   functions, `A^k` is `P^k`.
 * `TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow`:
@@ -328,26 +327,10 @@ theorem IsClassicalElliptic.range_greenOperator_pow_chartSobolevRealization
         chartSobolevSpace hc ψ (k * m) →ₗ[ℂ] _) :=
   hPe.range_greenOperator_pow_eq_of_eq hA h hker k _ rfl
 
-/-! ### The domains of the integer powers -/
+/-! ### Real powers -/
 
 variable (hpos : ∀ u : (chartSobolevRealization hμ hc ψ hψ P hm).domain,
     0 ≤ RCLike.re ⟪chartSobolevRealization hμ hc ψ hψ P hm u, (u : Lp ℂ 2 μ)⟫_ℂ)
-
-include hpos in
-/-- **The domain of `A^k` is `H^{k m}(M)`.** Let `P` be elliptic of order `m ≥ 0`, with a
-strictly positive self-adjoint realization `A` in `L²(M, μ)` that has compact resolvent. For
-every `k : ℕ`, the domain of the spectral power `A^k` is the image of `H^{k m}(M)` in
-`L²(M, μ)`. -/
-theorem IsClassicalElliptic.domain_posPow_natCast_chartSobolevRealization
-    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
-    (k : ℕ) :
-    ((chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h k).domain =
-      LinearMap.range (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm) :
-        chartSobolevSpace hc ψ (k * m) →ₗ[ℂ] _) := by
-  rw [LinearPMap.posPow_domain, LinearPMap.negPow_natCast hpos,
-    hPe.range_greenOperator_pow_chartSobolevRealization hA h hker]
-
-/-! ### Real powers -/
 
 include hpos in
 /-- `A^{-1}` is an isomorphism of `L²(M, μ)` onto `H^m(M)`: the second space `dom A` of the
