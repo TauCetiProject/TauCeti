@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.LinearAlgebra.Multilinear.CompSplit
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
+import TauCeti.RingTheory.Idempotents.Corner.Peirce
 public import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
@@ -96,7 +97,7 @@ section RTensor
 variable (ιC) in
 /-- The bilinear map `(M, c) ↦ M ⊗ₖₜ (ιC u * c * ιC u')_{u, u'}`, the Kronecker product of a
 coefficient matrix of `P` with the idempotent blocks of an element of `C`
-(`TauCeti.TypeDAStructure.blockLinear`): a coefficient matrix of `P ⊗ [I_C]`. -/
+(`TauCeti.blockLinear`): a coefficient matrix of `P ⊗ [I_C]`. -/
 private noncomputable def blockTensor :
     Matrix Y Y B →ₗ[R] C →ₗ[R] Matrix (Y × U) (Y × U) (B ⊗[R] C) :=
   (Matrix.kroneckerTMulBilinear (R := R) R).compl₂ (blockLinear ιC)

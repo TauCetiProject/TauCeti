@@ -10,6 +10,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Multilinear.Family
+import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
 /-!
 # Type `DA` bimodules and associativity of the box tensor product
@@ -960,30 +961,6 @@ section Identity
 variable {d : A →ₗ[R] A} {ι : S → A}
 
 variable (ι) in
-/-- The map `a ↦ (ι s * a * ι t)_{s, t}` cutting an element of `A` into its idempotent blocks. -/
-noncomputable def blockLinear : A →ₗ[R] Matrix S S A where
-  toFun a := Matrix.of fun s t => ι s * a * ι t
-  map_add' a b := by ext; simp [mul_add, add_mul]
-  map_smul' r a := by ext; simp
-
-variable (ι) in
-@[simp]
-theorem blockLinear_apply (a : A) (s t : S) : blockLinear (R := R) ι a s t = ι s * a * ι t :=
-  (rfl)
-
-/-- **Products of blocks.** For idempotents `ι s` summing to `1`,
-`∑ u, (ι s * a * ι u) * (ι u * a' * ι t) = ι s * (a * a') * ι t`. -/
-theorem blockLinear_mul_blockLinear [Fintype S] (hιι : ∀ s, ι s * ι s = ι s)
-    (hsum : ∑ s, ι s = 1) (a a' : A) :
-    blockLinear (R := R) ι a * blockLinear (R := R) ι a' = blockLinear (R := R) ι (a * a') := by
-  ext s t
-  simp only [Matrix.mul_apply, blockLinear_apply]
-  calc ∑ u, ι s * a * ι u * (ι u * a' * ι t)
-      = ι s * a * (∑ u, ι u * ι u) * a' * ι t := by
-        simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
-    _ = ι s * (a * a') * ι t := by simp only [hιι, hsum, mul_one, mul_assoc]
-
-variable (ι) in
 /-- The operations of the identity bimodule: `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`, all others
 zero. -/
 private noncomputable def identityCoeff :
@@ -994,12 +971,12 @@ private noncomputable def identityCoeff :
 
 private theorem identityCoeff_one_apply (a : Fin 1 → A) (s t : S) :
     identityCoeff (R := R) ι 1 a s t = ι s * a 0 * ι t :=
-  (rfl)
+  blockLinear_apply ι (a 0) s t
 
 private theorem identityCoeff_apply_of_eq_one {n : ℕ} (hn : n = 1) (a : Fin n → A) (s t : S) :
     identityCoeff (R := R) ι n a s t = ι s * a ⟨0, by omega⟩ * ι t := by
   subst hn
-  rfl
+  exact identityCoeff_one_apply a s t
 
 private theorem identityCoeff_eq_zero {n : ℕ} (hn : n ≠ 1) :
     identityCoeff (R := R) ι n = 0 := by
@@ -1096,7 +1073,7 @@ theorem identity_idem (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
 theorem identity_coeff_one_apply (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
     (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) (a : Fin 1 → A) (s t : S) :
     (identity ι hd hι hιι hsum).coeff 1 a s t = ι s * a 0 * ι t :=
-  (rfl)
+  identityCoeff_one_apply a s t
 
 /-- The operations of the identity bimodule other than `δ¹₂` vanish. -/
 theorem identity_coeff_eq_zero (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
