@@ -146,8 +146,12 @@ instance : Kernel.IsIrreducible Measure.count (cycleKernel n) := by
 /-- A measure is invariant for the finite cycle exactly when every state has the mass of the
 previous one, that is when all states have the same mass. -/
 @[simp] theorem cycleKernel_invariant_iff (π : Measure (Fin n)) :
-    (cycleKernel n).Invariant π ↔ ∀ x, π {x + 1} = π {x} :=
-  Kernel.invariant_deterministic_equiv_iff (Equiv.addRight 1) (measurable_of_countable _)
+    (cycleKernel n).Invariant π ↔ ∀ x, π {x + 1} = π {x} := by
+  -- The step `x ↦ x + 1` of the cycle is the bijection `Equiv.addRight 1`.
+  have h := Kernel.invariant_deterministic_equiv_iff (π := π) (Equiv.addRight (1 : Fin n))
+    (measurable_of_countable _)
+  simp only [Equiv.coe_addRight] at h
+  rwa [cycleKernel]
 
 /-- The uniform law is stationary for the deterministic finite cycle. -/
 theorem cycleKernel_invariant_uniformOn :
