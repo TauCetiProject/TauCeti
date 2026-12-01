@@ -40,7 +40,7 @@ open scoped Quaternion
 
 namespace TauCeti.Examples.RepresentationTheory.NormalizedExtensionQuaternion
 
-open InvariantCharacters SU2
+open Automorphism SU2
 
 /-- **Extensions of `quaternionGroupTwoRep` are determined up to a scalar.** Let `A` act on `Q₈`
 through `φ`, `ρ'` a representation of `Q₈ ⋊[φ] A` on `Fin 2 → ℂ` extending `quaternionGroupTwoRep`,

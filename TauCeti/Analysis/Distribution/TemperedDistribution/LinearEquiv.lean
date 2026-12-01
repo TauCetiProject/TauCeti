@@ -57,8 +57,9 @@ space side.
   `compCLMOfContinuousLinearEquiv_toTemperedDistributionCLM`, and functoriality
   `compCLMOfContinuousLinearEquiv_trans`, `compCLMOfContinuousLinearEquiv_refl` and
   `compCLMOfContinuousLinearEquiv_symm_apply_apply`,
-  `compCLMOfContinuousLinearEquiv_apply_symm_apply`, and its interaction
-  `compCLMOfContinuousLinearEquiv_smulLeftCLM` with multiplication by a function.
+  `compCLMOfContinuousLinearEquiv_apply_symm_apply`, its interaction
+  `compCLMOfContinuousLinearEquiv_smulLeftCLM` with multiplication by a function, and the chain
+  rule `lineDerivOp_compCLMOfContinuousLinearEquiv`: `∂_v (e^* T) = e^* (∂_{e v} T)`.
 * `exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq`:
   on `Lᵖ`, the pullback is the precomposition `u ↦ u ∘ e`, of norm `|det e|^{-1/p} ‖u‖_p`.
 * `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv_eq_smul` and
@@ -88,7 +89,7 @@ space side.
 public noncomputable section
 
 open MeasureTheory FourierTransform SchwartzMap
-open scoped ENNReal
+open scoped ENNReal LineDeriv
 
 namespace TemperedDistribution
 
@@ -183,6 +184,17 @@ theorem compCLMOfContinuousLinearEquiv_smulLeftCLM (e : E ≃L[ℝ] E) {g : E �
     compCLMOfContinuousLinearEquiv F e (smulLeftCLM F g T) =
       smulLeftCLM F (g ∘ e) (compCLMOfContinuousLinearEquiv F e T) := by
   rw [compCLMOfContinuousLinearEquiv, compCLM_smulLeftCLM, ContinuousLinearEquiv.coe_toEquiv]
+
+/-- **The chain rule for a linear change of variables.** The derivative of `e^* T` in the
+direction `v` is the pullback of the derivative of `T` in the direction `e v`:
+`∂_v (T ∘ e) = (∂_{e v} T) ∘ e`. -/
+theorem lineDerivOp_compCLMOfContinuousLinearEquiv (e : E ≃L[ℝ] E) (T : 𝓢'(E, F)) (v : E) :
+    ∂_{v} (compCLMOfContinuousLinearEquiv F e T) =
+      compCLMOfContinuousLinearEquiv F e (∂_{e v} T) := by
+  ext f
+  rw [lineDerivOp_apply_apply, compCLMOfContinuousLinearEquiv_apply_apply,
+    compCLMOfContinuousLinearEquiv_apply_apply, lineDerivOp_apply_apply, map_neg,
+    SchwartzMap.lineDerivOp_compCLMOfContinuousLinearEquiv, e.symm_apply_apply]
 
 end Pullback
 
