@@ -537,6 +537,16 @@ private theorem sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum {σ : blackFaces R 
   · rw [hε ρ hρ]
   · rw [prod_kasteleynMatrix_eq_zero hρ, mul_zero, mul_zero]
 
+/-- When the bijections joining every white face to an adjacent black face all have the sign `ε`
+along `σ`, the determinant of the Kasteleyn matrix squared along `σ` is `ε` times the partition
+function. -/
+private theorem det_kasteleynMatrix_eq_mul_partitionFunction_of_sign
+    {σ : blackFaces R ≃ whiteFaces R} {ε : ℤˣ}
+    (hε : ∀ ρ ∈ adjEquivs R, Equiv.Perm.sign (ρ.trans σ) = ε) (w : TriEdge → ℝ) :
+    ((kasteleynMatrix R w).submatrix id σ.symm).det = ((ε : ℤ) : ℝ) * partitionFunction R w := by
+  rw [Matrix.det_submatrix_id_symm_eq_sum, partitionFunction_eq_sum_prod_kasteleynMatrix]
+  exact sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum hε w Finset.univ
+
 /-- **Kasteleyn's theorem, signed form.** For a finite simply connected region `R` and a bijection
 `σ` from its black onto its white faces, there is a sign `ε`, independent of the weight, such that
 for every edge weight `w` the determinant of the Kasteleyn matrix squared along `σ` is `ε` times
@@ -546,9 +556,7 @@ theorem IsSimplyConnectedRegion.exists_det_kasteleynMatrix_eq_mul_partitionFunct
     ∃ ε : ℤˣ, ∀ w : TriEdge → ℝ,
       ((kasteleynMatrix R w).submatrix id σ.symm).det = ((ε : ℤ) : ℝ) * partitionFunction R w := by
   obtain ⟨ε, hε⟩ := hR.exists_sign_trans_eq σ
-  refine ⟨ε, fun w => ?_⟩
-  rw [Matrix.det_submatrix_id_symm_eq_sum, partitionFunction_eq_sum_prod_kasteleynMatrix]
-  exact sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum hε w Finset.univ
+  exact ⟨ε, det_kasteleynMatrix_eq_mul_partitionFunction_of_sign hε⟩
 
 /-- **Kasteleyn's theorem.** For a finite simply connected region `R`, a nonnegative edge weight
 `w` and any bijection `σ` from the black onto the white faces of `R`, the partition function of `R`
@@ -596,11 +604,10 @@ theorem IsSimplyConnectedRegion.lozenge_correlation_eq_det
     exact (hg ((hρ i).symm.trans (hij ▸ hρ j))).elim
   set A := (kasteleynMatrix R w).submatrix id σ.symm with hA
   obtain ⟨ε, hε⟩ := hR.exists_sign_trans_eq σ
-  have hdet : A.det = ((ε : ℤ) : ℝ) * partitionFunction R w := by
-    rw [hA, Matrix.det_submatrix_id_symm_eq_sum, partitionFunction_eq_sum_prod_kasteleynMatrix]
-    exact sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum hε w Finset.univ
+  have hdet : A.det = ((ε : ℤ) : ℝ) * partitionFunction R w :=
+    det_kasteleynMatrix_eq_mul_partitionFunction_of_sign hε w
   have hε2 : ((ε : ℤ) : ℝ) * ((ε : ℤ) : ℝ) = 1 := by
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
+    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
   have hunit : IsUnit A.det :=
     hdet ▸ isUnit_iff_ne_zero.2 (mul_ne_zero (left_ne_zero_of_mul_eq_one hε2) hZ)
   -- The terms of the bijections `ρ` with `ρ (f i) = g i` are the restricted Leibniz sum of `A`,
@@ -618,11 +625,10 @@ theorem IsSimplyConnectedRegion.lozenge_correlation_eq_det
   rw [Matrix.sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv A hunit f (σ ∘ g) hf,
     sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum hε] at hsum
   rw [hdet] at hsum
+  -- Both sides of `hsum` carry the sign `ε`, which cancels since `ε * ε = 1`.
   rw [div_eq_iff hZ]
-  linear_combination ((ε : ℤ) : ℝ) * hsum + ((∏ i, kasteleynMatrix R w (f i) (g i)) *
-    (A⁻¹.submatrix (σ ∘ g) f).det * partitionFunction R w -
-      ∑ ρ : whiteFaces R ≃ blackFaces R with ∀ i, ρ (f i) = g i,
-        ∏ x, kasteleynMatrix R w x (ρ x)) * hε2
+  refine mul_left_cancel₀ (left_ne_zero_of_mul_eq_one hε2) (hsum.trans ?_)
+  ring
 
 end Bijection
 

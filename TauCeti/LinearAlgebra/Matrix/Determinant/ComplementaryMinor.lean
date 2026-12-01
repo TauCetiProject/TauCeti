@@ -201,15 +201,13 @@ theorem sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv [Fintype n] [Deci
   set U : Matrix n k R := (1 : Matrix n n R).submatrix id f with hU
   set V : Matrix k n R := (1 : Matrix n n R).submatrix h id - A.submatrix f id with hV
   have hVU : 1 + V * A⁻¹ * U = A⁻¹.submatrix h f := by
-    have h₁ : (1 : Matrix n n R).submatrix h id * A⁻¹ = A⁻¹.submatrix h id := by
-      ext i y
-      simp [Matrix.mul_apply, Matrix.one_apply]
+    have h₁ : (1 : Matrix n n R).submatrix h id * A⁻¹ = A⁻¹.submatrix h id :=
+      one_submatrix_mul h (Equiv.refl n) A⁻¹
     have h₂ : A.submatrix f id * A⁻¹ = (1 : Matrix n n R).submatrix f id := by
       rw [← submatrix_id_id A⁻¹, ← submatrix_mul _ _ f id id Function.bijective_id,
         mul_nonsing_inv _ hA]
-    have h₃ (B : Matrix k n R) : B * U = B.submatrix id f := by
-      ext i j
-      simp [hU, Matrix.mul_apply, Matrix.one_apply]
+    have h₃ (B : Matrix k n R) : B * U = B.submatrix id f :=
+      mul_submatrix_one (Equiv.refl n) f B
     rw [hV, Matrix.sub_mul, h₁, h₂, h₃]
     ext i j
     simp [Matrix.one_apply, hf.eq_iff]
