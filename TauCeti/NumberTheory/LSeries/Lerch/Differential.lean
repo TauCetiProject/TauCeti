@@ -99,16 +99,12 @@ theorem lerchSeries_neg_nat_middle_eq_iterate (m : ℕ) {z : ℂ} (hz : ‖z‖ 
     (hc : ∀ n : ℕ, (n : ℂ) + c ≠ 0) :
     lerchSeries z (-(m : ℂ)) c =
       ((shiftedEulerOp c)^[m]) (fun w => (1 - w)⁻¹) z := by
-  induction m generalizing z with
-  | zero => simpa using lerchSeries_zero_middle hz c
-  | succ m ih =>
-    rw [Function.iterate_succ_apply', shiftedEulerOp_apply]
-    have hloc : ((shiftedEulerOp c)^[m]) (fun w => (1 - w)⁻¹) =ᶠ[𝓝 z]
-        fun w => lerchSeries w (-(m : ℂ)) c := by
-      filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hz)] with w hw
-      exact (ih (mem_ball_zero_iff.mp hw)).symm
-    have hcast : -(m : ℂ) - 1 = -((m + 1 : ℕ) : ℂ) := by push_cast; ring
-    rw [hloc.deriv_eq, ← ih hz, mul_deriv_lerchSeries_left_add_mul hz (-(m : ℂ)) hc, hcast]
+  have hloc : (fun w => lerchSeries w 0 c) =ᶠ[𝓝 z] fun w => (1 - w)⁻¹ := by
+    filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hz)] with w hw
+    exact lerchSeries_zero_middle (mem_ball_zero_iff.mp hw) c
+  have h := iterate_shiftedEulerOp_lerchSeries m hz (-(m : ℂ)) hc
+  rw [neg_add_cancel] at h
+  rw [← h, (hloc.iterate_shiftedEulerOp c m).eq_of_nhds]
 
 /-- Rational formula for `Φ(z, -m, c)` on `‖z‖ < 1` whenever `(n : ℂ) + c ≠ 0` for all `n : ℕ`. -/
 theorem lerchSeries_neg_nat_middle_eq_div (m : ℕ) {z : ℂ} (hz : ‖z‖ < 1) {c : ℂ}
