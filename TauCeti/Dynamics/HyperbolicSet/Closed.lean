@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HyperbolicSet.Uniqueness
+public import TauCeti.Topology.VectorBundle.ClosedComplementRank
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
@@ -54,23 +55,25 @@ variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M} (S : HyperbolicSplitting I f 
 
 /-- The stable bundle of a hyperbolic splitting: the tangent vectors `v` with base point `x ∈ Λ`
 and `v ∈ E^s_x`. -/
+@[expose]
 def stableBundle : Set (TangentBundle I M) :=
-  {v | ∃ hx : v.proj ∈ Λ, v.snd ∈ S.stable ⟨v.proj, hx⟩}
+  subspaceFamilySet E S.stable
 
 /-- The unstable bundle of a hyperbolic splitting: the tangent vectors `v` with base point
 `x ∈ Λ` and `v ∈ E^u_x`. -/
+@[expose]
 def unstableBundle : Set (TangentBundle I M) :=
-  {v | ∃ hx : v.proj ∈ Λ, v.snd ∈ S.unstable ⟨v.proj, hx⟩}
+  subspaceFamilySet E S.unstable
 
 @[simp]
 theorem mem_stableBundle {v : TangentBundle I M} :
     v ∈ S.stableBundle ↔ ∃ hx : v.proj ∈ Λ, v.snd ∈ S.stable ⟨v.proj, hx⟩ :=
-  Iff.rfl
+  mem_subspaceFamilySet
 
 @[simp]
 theorem mem_unstableBundle {v : TangentBundle I M} :
     v ∈ S.unstableBundle ↔ ∃ hx : v.proj ∈ Λ, v.snd ∈ S.unstable ⟨v.proj, hx⟩ :=
-  Iff.rfl
+  mem_subspaceFamilySet
 
 /-- The unstable bundle of `f` is the stable bundle of the splitting of `f⁻¹`. -/
 @[simp]
