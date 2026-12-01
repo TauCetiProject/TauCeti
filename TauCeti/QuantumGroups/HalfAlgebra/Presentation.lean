@@ -446,29 +446,28 @@ theorem halfSerreRemoveRight_halfSerreScale (i : I) (c : I → K) (x : HalfSerre
 hold in `f`. -/
 def halfSerreToHalf :
     HalfSerre D q →ₐ[K] Half (cartanBraiding D q) (cartanBraiding_symm D q) :=
-  halfSerreLift D q (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q))
-    fun i j hij => serreSum_halfGenerator_eq_zero D q hij (hfac i j hij)
+  Ideal.Quotient.liftₐ (halfSerreIdeal D q) (halfMk (cartanBraiding D q) (cartanBraiding_symm D q))
+    fun _ hx => (halfMk_eq_zero_iff _ _ _).2 <|
+      (mem_halfIdeal _ _).1 (halfSerreIdeal_le_halfIdeal D q hfac hx)
 
 /-- The surjection `T / I_S → f` on a free representative. -/
 @[simp]
 theorem halfSerreToHalf_halfSerreMk (x : FreeAlgebra K I) :
     halfSerreToHalf D q hfac (halfSerreMk D q x) =
-      halfMk (cartanBraiding D q) (cartanBraiding_symm D q) x := by
-  rw [halfSerreToHalf, halfSerreLift_halfSerreMk]
-  exact DFunLike.congr_fun (FreeAlgebra.hom_ext (funext fun i => by simp)) x
+      halfMk (cartanBraiding D q) (cartanBraiding_symm D q) x :=
+  Ideal.Quotient.liftₐ_apply _ _ _ _
 
 /-- The surjection `T / I_S → f` sends simple generators to simple generators. -/
 @[simp]
 theorem halfSerreToHalf_generator (i : I) :
     halfSerreToHalf D q hfac (halfSerreGenerator D q i) =
-      halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i :=
-  halfSerreLift_generator D q _ _ i
+      halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i := by
+  rw [← halfSerreMk_ι, halfSerreToHalf_halfSerreMk, halfMk_ι]
 
 /-- **`T / I_S` maps onto the half quantum algebra `f`.** -/
-theorem halfSerreToHalf_surjective : Function.Surjective (halfSerreToHalf D q hfac) := by
-  intro y
-  obtain ⟨x, rfl⟩ := halfMk_surjective (cartanBraiding D q) (cartanBraiding_symm D q) y
-  exact ⟨halfSerreMk D q x, halfSerreToHalf_halfSerreMk D q hfac x⟩
+theorem halfSerreToHalf_surjective : Function.Surjective (halfSerreToHalf D q hfac) :=
+  Ideal.Quotient.lift_surjective_of_surjective _ _
+    (halfMk_surjective (cartanBraiding D q) (cartanBraiding_symm D q))
 
 /-- The kernel of `T / I_S → f` is the image of the radical `J` of Lusztig's form. -/
 theorem halfSerreToHalf_halfSerreMk_eq_zero_iff (x : FreeAlgebra K I) :
