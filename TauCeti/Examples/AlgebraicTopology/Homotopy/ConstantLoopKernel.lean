@@ -44,8 +44,8 @@ these statements on examples.
   On `S²` the first case holds instead: a copy of `ℤ` in degree zero.
 * **The third case asks for a group annihilated by no power of `d`.** For `d = 2` the group `ℤ/4`
   is not `2`-torsion, but `2²` kills it. So if every higher homotopy group of `Q` is `ℤ/4` or
-  trivial, the third alternative of `TauCeti.HomotopyGroupsDetectDegree` fails for `d = 2`; the
-  weaker reading "some `π_ℓ(Q)`, `ℓ ≥ 3`, is not `d`-torsion" would wrongly accept such a `Q`.
+  trivial, the third alternative of `TauCeti.HomotopyGroupsDetectDegree` fails for `d = 2`, although
+  such a `Q` satisfies the weaker reading "some `π_ℓ(Q)`, `ℓ ≥ 3`, is not `d`-torsion".
 * **Path-connectedness is needed in Lemma 3.41.** For the two-point space `Bool`, every path is
   constant, so `Ω²Bool` is a point and has the homology of a point, and the inclusion of path
   spaces is injective on homology. But `Bool` is not path connected, hence not aspherical. So
@@ -201,11 +201,12 @@ every element of every `π_{ℓ+3}(Q, x)` satisfies `a⁴ = 1`, as when each of 
 or trivial, then the power `2²` kills them all, so the third alternative of
 `TauCeti.HomotopyGroupsDetectDegree Q x 2` fails, although `ℤ/4` is not `2`-torsion. -/
 example {Q : Type} [TopologicalSpace Q] (x : Q) (h : ∀ ℓ, ∀ a : π_ (ℓ + 3) Q x, a ^ 4 = 1) :
-    ¬∃ ℓ : ℕ, ∀ m : ℕ, 1 ≤ m → ∃ a : π_ (ℓ + 3) Q x, a ^ (2 ^ m) ≠ 1 := by
-  rintro ⟨ℓ, hℓ⟩
-  obtain ⟨a, ha⟩ := hℓ 2 (by norm_num)
-  norm_num at ha
-  exact ha (h ℓ a)
+    ¬∃ ℓ : ℕ, ∀ m : ℕ, 1 ≤ m → ∃ a : π_ (ℓ + 3) Q x, a ^ ((2 : ℤ) ^ m) ≠ 1 := fun ⟨ℓ, hℓ⟩ ↦
+  not_forall_exists_zpow_pow_ne_one_of_isKilledBySomePower
+    ((AddCommGrpCat.prop_isKilledBySomePower_iff _ _).2
+      ⟨2, fun (a : Additive (π_ (ℓ + 3) Q x)) ↦ by
+        rw [← ofMul_toMul a, ← ofMul_zpow]
+        simp [h]⟩) dvd_rfl hℓ
 
 /-! ### Two points: path-connectedness is needed -/
 
