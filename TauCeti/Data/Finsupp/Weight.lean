@@ -75,6 +75,7 @@ at `h` of the pushforward `Finsupp.mapDomain b`.
 * `Finsupp.weight_smul_left`: scaling the weight vector scales the weight.
 * `Finsupp.weight_add_const`: translating the weight vector `c` by `m` adds `degree w • m` to
   the weight of `w`.
+* `Finsupp.weight_eq_linearCombination`: the weight of `u` for `w` is `linearCombination R w u`.
 * `Finsupp.weight_comp`: the weight of `u` for the weights `f ∘ w` is `f (weight w u)`, for an
   additive map `f`.
 * `Finsupp.weight_lt_weight_of_toLex_lt`: for integer weights `y ≥ 0` with `B * y j < y i`
@@ -286,6 +287,12 @@ theorem weight_add_const {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (m : M) (w : σ →₀ R) : weight (fun i ↦ c i + m) w = weight c w + w.degree • m := by
   simp [weight_apply, degree_apply, Finsupp.sum, smul_add, Finset.sum_add_distrib,
     Finset.sum_smul]
+
+/-- The weight of `u` for the weights `w` is the linear combination `∑ i, u i • w i`. This holds by
+definition: Mathlib defines `weight w` as `linearCombination R w` viewed as an additive map. -/
+theorem weight_eq_linearCombination {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (w : σ → M) (u : σ →₀ R) : weight w u = linearCombination R w u :=
+  rfl
 
 /-- The weight of `u` for the weights `f ∘ w` is the image under `f` of the weight of `u` for
 `w`. -/
