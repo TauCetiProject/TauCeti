@@ -60,8 +60,8 @@ then gives:
 form a finite-dimensional space (`TauCeti.finiteDimensional_ker_inf_ker_of_exact`), as the
 kernel of the elliptic operator `Δ` on a compact manifold
 (`TauCeti.finiteDimensional_ker_comp_add_comp`). Identifying them with the cohomology
-`ker Q / range P` needs in addition the Hodge decomposition, from a Green operator of `Δ` on the
-orthogonal complement of its kernel.
+`ker Q / range P` needs in addition the Hodge decomposition; for bundles with Hermitian fibres
+this is `TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology`.
 
 On a compact manifold of positive dimension the formal adjoints `P'` and `Q'` exist, and are
 classical pseudodifferential operators of order `m`
