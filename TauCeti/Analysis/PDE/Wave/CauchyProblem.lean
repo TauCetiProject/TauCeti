@@ -344,12 +344,11 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block {q : �
 the pairs `(∞, r)`.** Let `E` be nontrivial of dimension `n`, let `Pⱼ` be the homogeneous
 Littlewood–Paley blocks built from `φ`, let `2 ≤ r ≤ ∞` and `γ = n / 2 - n / r`. Let `(q₁, r₁)` be
 wave-admissible with `2 ≤ q₁ ≤ ∞` and `2 ≤ r₁`, with Hölder conjugates `p₁` and `r₁'`, where
-`q₁ = 2` only if `1 + (n - 1) / r₁ = (n - 1) / 2` in dimension `n ≥ 4`, and put
-`γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such that the following holds for every `T`, all
-data `f ∈ \dot B^γ_{2,1}` and `g ∈ \dot B^{γ - 1}_{2,1}`, and every family `F(s)` of tempered
-distributions whose blocks `Gⱼ(s) = Pⱼ F(s)` at the times `s ∈ [0, T]` are `L²` functions,
-integrable on `[0, T]`, with `∑ⱼ 2^{j(γ + γ₁ - 1)} ‖Gⱼ‖_{L^{p₁}([0, T]; L^{r₁'}_x)} < ∞`: the
-dyadic series
+`q₁ = 2` only in dimension `n ≥ 4`, and put `γ₁ = n / 2 - n / r₁ - 1 / q₁`. There is `C` such
+that the following holds for every `T`, all data `f ∈ \dot B^γ_{2,1}` and
+`g ∈ \dot B^{γ - 1}_{2,1}`, and every family `F(s)` of tempered distributions whose blocks
+`Gⱼ(s) = Pⱼ F(s)` at the times `s ∈ [0, T]` are `L²` functions, integrable on `[0, T]`, with
+`∑ⱼ 2^{j(γ + γ₁ - 1)} ‖Gⱼ‖_{L^{p₁}([0, T]; L^{r₁'}_x)} < ∞`: the dyadic series
 
 `∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g + ∫₀ᵗ D⁻¹ sin((t - s)D) Gⱼ(s) ds)`
 
@@ -365,8 +364,7 @@ theorem exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block {r 
     [r₁'.HolderConjugate r₁] (hq₁ : 2 ≤ q₁) (hr₁ : 2 ≤ r₁)
     (hqr₁ : 2 * (q₁⁻¹).toReal + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2)
-    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E ∧
-      1 + ((Module.finrank ℝ E : ℝ) - 1) * (r₁⁻¹).toReal = ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    (hq₁2 : q₁ = 2 → 3 < Module.finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ (T : ℝ) (f : HomogeneousBesovSpace ℂ φ ((Module.finrank ℝ E : ℝ) / 2 -
         Module.finrank ℝ E * (r⁻¹).toReal) 2 1)
       (g : HomogeneousBesovSpace ℂ φ ((Module.finrank ℝ E : ℝ) / 2 -
