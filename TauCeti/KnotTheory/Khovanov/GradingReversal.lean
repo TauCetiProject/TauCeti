@@ -102,13 +102,6 @@ theorem quantumGrading_baseChange_map :
     isHomogeneous_baseChangeCoalgEquiv R S
   simpa using (he.linearEquiv_mem_piece_iff p ((baseChangeCoalgEquiv R S).symm y)).symm
 
-/-- Reversing the positive circle convention commutes with the actual Frobenius
-scalar-extension comparison, including in positive characteristic. -/
-theorem reverse_circle_baseChange_map :
-    ((((dualNumberIntegerInternalGrading R).shift 1).baseChange S).reverse).map
-        (baseChangeCoalgEquiv R S).toLinearEquiv = quantumGrading S := by
-  simpa using quantumGrading_baseChange_map R S
-
 end BaseChange
 
 end TauCeti.Khovanov
