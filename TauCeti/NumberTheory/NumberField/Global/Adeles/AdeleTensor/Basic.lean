@@ -21,9 +21,11 @@ Let `K` be a number field with adele ring `𝔸` and let `V` be a finite-dimensi
 space. This file collects topological facts about `V_𝔸 = 𝔸 ⊗[K] V` with its module topology over
 `𝔸`, all obtained coordinatewise from the case `V = K` through a basis of `V`:
 
-* `V_𝔸` is locally compact and σ-compact
-  (`TauCeti.GlobalNumberFields.locallyCompactSpace_adeleTensor`,
-  `TauCeti.GlobalNumberFields.sigmaCompactSpace_adeleTensor`);
+* `V_𝔸` is a topological additive group, locally compact, σ-compact and second countable
+  (`TauCeti.GlobalNumberFields.isTopologicalAddGroup_adeleTensor`,
+  `TauCeti.GlobalNumberFields.locallyCompactSpace_adeleTensor`,
+  `TauCeti.GlobalNumberFields.sigmaCompactSpace_adeleTensor`,
+  `TauCeti.GlobalNumberFields.secondCountableTopology_adeleTensor`);
 * the base change of a bilinear form on `V` is jointly continuous on `V_𝔸`
   (`TauCeti.GlobalNumberFields.continuous_baseChange_adele`);
 * `V`, embedded as `v ↦ 1 ⊗ v`, is discrete and cocompact in `V_𝔸`: a compact set meets it in
@@ -50,6 +52,11 @@ variable {K : Type*} [Field K] [NumberField K]
   {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   [TopologicalSpace (𝔸[K] ⊗[K] V)] [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)]
 
+omit [FiniteDimensional K V] in
+/-- `V_𝔸 = 𝔸 ⊗[K] V` is a topological additive group for its module topology. -/
+instance isTopologicalAddGroup_adeleTensor : IsTopologicalAddGroup (𝔸[K] ⊗[K] V) :=
+  IsModuleTopology.isTopologicalAddGroup 𝔸[K] _
+
 /-- `V_𝔸 = 𝔸 ⊗[K] V` is locally compact for its module topology. -/
 instance locallyCompactSpace_adeleTensor : LocallyCompactSpace (𝔸[K] ⊗[K] V) :=
   TauCeti.ModuleTopology.locallyCompactSpace ((Module.finBasis K V).baseChange 𝔸[K])
@@ -57,6 +64,10 @@ instance locallyCompactSpace_adeleTensor : LocallyCompactSpace (𝔸[K] ⊗[K] V
 /-- `V_𝔸 = 𝔸 ⊗[K] V` is σ-compact for its module topology. -/
 instance sigmaCompactSpace_adeleTensor : SigmaCompactSpace (𝔸[K] ⊗[K] V) :=
   TauCeti.ModuleTopology.sigmaCompactSpace ((Module.finBasis K V).baseChange 𝔸[K])
+
+/-- `V_𝔸 = 𝔸 ⊗[K] V` is second countable for its module topology. -/
+instance secondCountableTopology_adeleTensor : SecondCountableTopology (𝔸[K] ⊗[K] V) :=
+  TauCeti.ModuleTopology.secondCountableTopology ((Module.finBasis K V).baseChange 𝔸[K])
 
 /-- The base change of a bilinear form to `V_𝔸 = 𝔸 ⊗[K] V` is jointly continuous for the module
 topology. -/
@@ -72,7 +83,7 @@ theorem finite_preimage_one_tmul_of_isCompact {s : Set (𝔸[K] ⊗[K] V)} (hs :
   let e := TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])
   refine ((finite_setOf_comp_mem_of_isCompact (hs.image e.continuous)).preimage
     b.equivFun.injective.injOn).subset fun w hw ↦ ⟨_, hw, funext fun i ↦ ?_⟩
-  simp [e, Basis.baseChange_repr_one_tmul]
+  simp [e]
 
 /-- **`V` is cocompact in `V_𝔸`**: there is a compact subset `D` of `V_𝔸 = 𝔸 ⊗[K] V` such that every
 element of `V_𝔸` is translated into `D` by some `1 ⊗ w` with `w ∈ V`. -/

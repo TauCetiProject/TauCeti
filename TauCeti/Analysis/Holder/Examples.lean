@@ -14,7 +14,10 @@ import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Log
+import TauCeti.MeasureTheory.Function.Campanato.BoundedMeanOscillation
 import TauCeti.Topology.Instances.Real.Sign
 
 /-!
@@ -45,6 +48,14 @@ hypotheses of the general theorems are needed.
   (`TauCeti.campanatoSeminormPow_abs_rpow_Ioo_eq_top`), the space the two-dimensional value
   `n = 2` of the dimension would give. The second fact is read off from the characterization
   itself: membership in `𝓛^{2,2+2α}` would make `|x|^α` Hölder of exponent `α + 1/2`.
+* **The endpoint `λ = n`.** On a space of dimension `n` with an additive Haar measure, `log ‖x‖`
+  lies in the Campanato space `𝓛^{1,n}(Ω)` of every set `Ω`
+  (`TauCeti.campanatoSeminormPow_log_norm_ne_top`), because `𝓛^{1,n}` contains the functions of
+  bounded mean oscillation. Yet on no neighbourhood of the origin does it agree almost everywhere
+  with a Hölder function (`TauCeti.not_exists_holderOnWith_ae_eq_log_norm`), since it is
+  unbounded there, and on the whole space it lies in no `𝓛^{1,n+α}` with `α > 0`
+  (`TauCeti.campanatoSeminormPow_univ_log_norm_eq_top`). So Campanato's characterization
+  `𝓛^{p,n + p α} = C^{0,α}` needs `α > 0`.
 
 The exponents above one are treated in general beside the definitions: on a preconnected open
 set a Hölder bound of exponent `r > 1` forces constancy (`HolderOnWith.eq_of_one_lt`), so
@@ -280,5 +291,58 @@ theorem campanatoSeminormPow_abs_rpow_Ioo_eq_top {α : ℝ≥0} (hα : 0 < α) :
     (lt_add_of_pos_right α (by norm_num)) fun x hx y hy ↦ ?_
   rw [heq hx, heq hy]
   exact hg x hx y hy
+
+/-! ### The logarithm at the endpoint `λ = n` -/
+
+section LogNorm
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- On a space of dimension `n` with an additive Haar measure, `log ‖x‖` lies in the Campanato
+space `𝓛^{1,n}(Ω)` of every set `Ω`, since it has bounded mean oscillation. -/
+theorem campanatoSeminormPow_log_norm_ne_top (Ω : Set E) :
+    campanatoSeminormPow μ Ω 1 (Module.finrank ℝ E) (fun x : E ↦ Real.log ‖x‖) ≠ ⊤ :=
+  memBMO_log_norm.campanatoSeminormPow_ne_top Ω
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
+/-- On a nontrivial real normed space, for a measure that is positive on nonempty open sets,
+`log ‖x‖` does not agree almost everywhere on any neighbourhood `Ω` of the origin with a function
+Hölder continuous on `Ω`, of any exponent: such a function is bounded near the origin, where
+`log ‖x‖` tends to `-∞`. -/
+theorem not_exists_holderOnWith_ae_eq_log_norm [Nontrivial E] [OpensMeasurableSpace E]
+    [μ.IsOpenPosMeasure] {Ω : Set E} (hΩ : Ω ∈ 𝓝 0) :
+    ¬ ∃ (K α : ℝ≥0) (g : E → ℝ), HolderOnWith K α g Ω ∧
+      (fun x : E ↦ Real.log ‖x‖) =ᵐ[μ.restrict Ω] g := by
+  rintro ⟨K, α, g, hg, hfg⟩
+  -- On the bounded open neighbourhood `U = interior Ω ∩ B(0, 1)` of the origin, `g` is bounded.
+  set U := interior Ω ∩ ball (0 : E) 1
+  have hUΩ : U ⊆ Ω := inter_subset_left.trans interior_subset
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1
+    ((hg.mono hUΩ).isBounded_image (isBounded_ball.subset inter_subset_right))
+  have hfgU : (fun x : E ↦ Real.log ‖x‖) =ᵐ[μ.restrict U] g :=
+    ae_mono (Measure.restrict_mono hUΩ le_rfl) hfg
+  refine not_memLp_top_log_norm_restrict (μ := μ)
+    (inter_mem (interior_mem_nhds.2 hΩ) (ball_mem_nhds 0 one_pos))
+    (memLp_top_of_bound (measurable_norm.log.aestronglyMeasurable) C ?_)
+  filter_upwards [hfgU, ae_restrict_mem (isOpen_interior.inter isOpen_ball).measurableSet]
+    with y hy hyU
+  rw [hy]
+  exact hC _ (mem_image_of_mem g hyU)
+
+/-- On a nontrivial finite-dimensional space with an additive Haar measure, `log ‖x‖` lies in no
+Campanato space `𝓛^{1,n+α}` of the whole space with `α > 0`, where `n` is the dimension: by
+Campanato's characterization it would agree almost everywhere with an `α`-Hölder function. -/
+theorem campanatoSeminormPow_univ_log_norm_eq_top [Nontrivial E] {α : ℝ≥0} (hα : 0 < α) :
+    campanatoSeminormPow μ univ 1 (Module.finrank ℝ E + α) (fun x : E ↦ Real.log ‖x‖) = ⊤ := by
+  by_contra hfin
+  rw [← one_mul (α : ℝ)] at hfin
+  obtain ⟨K, g, hg, hfg⟩ := (exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top
+    (c := 1) hα le_rfl one_pos nullMeasurableSet_univ
+    (by rw [Measure.restrict_univ]; exact locallyIntegrable_log_norm)
+    fun x _ r _ _ ↦ by rw [inter_univ, ENNReal.coe_one, one_mul]).2 hfin
+  exact not_exists_holderOnWith_ae_eq_log_norm univ_mem ⟨K, α, g, hg, hfg⟩
+
+end LogNorm
 
 end TauCeti
