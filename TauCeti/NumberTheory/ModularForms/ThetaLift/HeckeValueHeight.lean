@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
+public import TauCeti.NumberTheory.Height.RatioProducts
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -76,7 +76,7 @@ theorem heightLe_inv_of_mul_eq_mul_of_norm_lower_bounds
     HeightLe (fun ι ↦ (ratio ι)⁻¹) (c_untw + β_tot + 2 * c_ram + 2 * c_arch + c_fin) := by
   have hpair := heightLe_sq_div_mul_of_norm_lower_bounds ha₁ ha₂ harch₁ harch₂ hP₁ hP₂ hS
   have hprod := ((h_untw.mul hQ).mul (h_ram.pow 2)).mul hpair
-  refine (hprod.rpow_mul Nm (fun ι ↦ (-e ι : ℤ)) hNm).mono (by push_cast; linarith) fun ι ↦ ?_
+  refine (hprod.zpow_mul Nm (fun ι ↦ -e ι) hNm).mono (by push_cast; linarith) fun ι ↦ ?_
   have hpos : (0 : ℝ) < ι.prime := by exact_mod_cast ι.fact_prime.out.pos
   have hne {a P : ℂ} (ha : a ≠ 0)
       (hP : ‖ι.iso (a * r₂ ι)‖ * (ι.prime : ℝ) ^ (-S_p ι.prime) ≤ ‖ι.iso P‖) : P ≠ 0 := by
@@ -91,39 +91,13 @@ theorem heightLe_inv_of_mul_eq_mul_of_norm_lower_bounds
     rw [hratio ι, mul_inv, inv_div, ← hfactor ι]
     congr 1
     field_simp [left_ne_zero_of_mul hnonzero, right_ne_zero_of_mul hnonzero, hr₂ ι]
-  simp only [hEq, Rat.cast_intCast, Real.rpow_intCast, Complex.ofReal_inv, Complex.ofReal_zpow,
-    Complex.ofReal_natCast, zpow_neg, Pi.mul_apply, Pi.pow_apply, le_refl]
+  simp only [hEq, zpow_neg, Pi.mul_apply, Pi.pow_apply, le_refl]
 
-/-- Inverse height bound for a squared product of main and ramified ratios up to coprime integer
-powers. -/
-theorem heightLe_inv_of_eq_zpow_mul_prod_sq {α β : Type*} [Fintype α] [Fintype β]
-    {main : α → PrimePadicIso → ℂ} {ram : β → PrimePadicIso → ℂ}
-    {Γ_ratio : PrimePadicIso → ℂ}
-    {Nm : PrimePadicIso → ℕ} {e : PrimePadicIso → ℤ}
-    {c_main c_ram : ℝ}
-    (hNm : ∀ ι : PrimePadicIso, ι.prime.Coprime (Nm ι))
-    (hΓ : ∀ ι, Γ_ratio ι = (Nm ι : ℂ) ^ (e ι) * ((∏ a, main a ι) * (∏ b, ram b ι)) ^ 2)
-    (hmain : ∀ a, HeightLe (fun ι ↦ (main a ι)⁻¹) c_main)
-    (hram : ∀ b, HeightLe (fun ι ↦ (ram b ι)⁻¹) c_ram) :
-    HeightLe (fun ι ↦ (Γ_ratio ι)⁻¹)
-      (2 * (Fintype.card β : ℝ) * c_ram + 2 * (Fintype.card α : ℝ) * c_main) := by
-  have hM : HeightLe (∏ a : α, fun ι ↦ (main a ι)⁻¹) ((Fintype.card α : ℝ) * c_main) := by
-    simpa [Finset.sum_const, nsmul_eq_mul] using
-      HeightLe.prod (s := (Finset.univ : Finset α)) fun a _ ↦ hmain a
-  have hR : HeightLe (∏ b : β, fun ι ↦ (ram b ι)⁻¹) ((Fintype.card β : ℝ) * c_ram) := by
-    simpa [Finset.sum_const, nsmul_eq_mul] using
-      HeightLe.prod (s := (Finset.univ : Finset β)) fun b _ ↦ hram b
-  have hsq := (hR.mul hM).pow 2
-  refine (hsq.rpow_mul Nm (fun ι ↦ (-e ι : ℤ)) hNm).mono (by push_cast; linarith) fun ι ↦ ?_
-  have hinv : (((∏ a, main a ι) * (∏ b, ram b ι)) ^ 2)⁻¹ =
-      ((∏ b, (ram b ι)⁻¹) * (∏ a, (main a ι)⁻¹)) ^ 2 := by
-    simp [← inv_pow, Finset.prod_inv_distrib, mul_comm]
-  rw [hΓ ι, mul_inv, hinv]
-  simp only [Rat.cast_intCast, Real.rpow_intCast, Complex.ofReal_inv, Complex.ofReal_zpow,
-    Complex.ofReal_natCast, zpow_neg, Pi.pow_apply, Pi.mul_apply, Finset.prod_apply, le_refl]
-
-/-- In the product of the three exchange factors, split `r_star` at `z_cut` into ramified
-and main factors. The factors `r_plus` and `r_minus` are wholly ramified. -/
+/-- Given `z_cut ≤ z_star`, the inverse of the exchange product `Γ_ratio` has height at most
+`2 (z_cut + z_plus + z_minus) c_ram + 2 (z_star - z_cut) c_main`. The `r_star` factors below
+`z_cut` and all `r_plus` and `r_minus` factors have ramified cost `c_ram`. The other `r_star`
+factors have main cost `c_main`. The coprime integer power in `Γ_ratio` leaves the bound unchanged.
+-/
 theorem heightLe_inv_of_eq_zpow_mul_prod_sq_of_cutoff {z_cut z_star z_plus z_minus : ℕ}
     (hcut : z_cut ≤ z_star)
     {r_star : Fin z_star → PrimePadicIso → ℂ}

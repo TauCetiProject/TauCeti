@@ -39,8 +39,12 @@ finite set `S` of primes. Only this upper bound is defined.
   `|ι(y_ι)|`.
 * `TauCeti.PrimePadicIso.HeightLe.rpow_mul`: multiplying each `y_ι` by a real power `N_ι ^ e_ι`,
   with `e_ι ∈ ℚ` and `N_ι` prime to `ℓ(ι)`, keeps the bound.
+* `TauCeti.PrimePadicIso.HeightLe.zpow_mul`: the same bound for integer powers in `ℂ`.
 * `TauCeti.PrimePadicIso.HeightLe.of_mul_le`: a bound `|ι(H y_ι)| ≤ e^{e_{ℓ(ι)}}` with real
   exponents of any sign gives a height bound.
+* `TauCeti.PrimePadicIso.heightLe_div_of_norm_lower_bound`: local bounds
+  `|ι(a r_ι)| ℓ^{-loss_ℓ} ≤ |ι(P_ι)|` and an archimedean bound on `a` give a height bound for
+  `r/P` by the sum of the archimedean cost and the total finite loss.
 * `TauCeti.PrimePadicIso.HeightLe.inv_const`: the constant family `H⁻¹` has height at most `c`
   when `|σ(H)| ≤ e^c` for every `σ`; `TauCeti.PrimePadicIso.heightLe_one`,
   `TauCeti.PrimePadicIso.heightLe_zero`: the constant families `1` and `0` have heights at most
@@ -161,6 +165,14 @@ theorem HeightLe.rpow_mul (hy : HeightLe y c) (N : PrimePadicIso → ℕ) (e : P
     HeightLe (fun ι ↦ (((N ι : ℝ) ^ (e ι : ℝ) : ℝ) : ℂ) * y ι) c :=
   hy.mono le_rfl fun ι ↦ by rw [map_mul, norm_mul, norm_rpow_ratCast_eq_one ι (hN ι), one_mul]
 
+/-- Multiplying each `y_ι` by an integer power in `ℂ` of a natural number prime to `ℓ(ι)`
+preserves the height bound. -/
+theorem HeightLe.zpow_mul (hy : HeightLe y c) (N : PrimePadicIso → ℕ) (e : PrimePadicIso → ℤ)
+    (hN : ∀ ι : PrimePadicIso, ι.prime.Coprime (N ι)) :
+    HeightLe (fun ι ↦ (N ι : ℂ) ^ e ι * y ι) c := by
+  simpa only [Rat.cast_intCast, Real.rpow_intCast, Complex.ofReal_zpow, Complex.ofReal_natCast]
+    using hy.rpow_mul N (fun ι ↦ (e ι : ℚ)) hN
+
 /-- A height bound from bounds `|ι(H y_ι)| ≤ e^{e_{ℓ(ι)}}` with real exponents `e_ℓ` of any sign:
 if `H ≠ 0`, `|σ(H)| ≤ e^α` for every `σ` and `α + ∑_{ℓ ∈ S} e_ℓ ≤ c` for every finite set `S` of
 primes, then `y` has height at most `c`. -/
@@ -205,11 +217,18 @@ theorem heightLe_div_of_norm_lower_bound {P r : PrimePadicIso → ℂ} {a : ℂ}
   · simp [hzero, (Real.exp_pos _).le]
   have hp : (0 : ℝ) < ι.prime := by exact_mod_cast ι.fact_prime.out.pos
   have hnorm : 0 < ‖ι.iso (P ι)‖ := norm_pos_iff.mpr ((map_ne_zero ι.iso).mpr hne)
-  have hlocal := hP ι
-  rw [Real.rpow_neg hp.le, ← div_eq_mul_inv, div_le_iff₀ (Real.rpow_pos_of_pos hp _)] at hlocal
+  have hpow : (ι.prime : ℝ) ^ loss ι.prime =
+      Real.exp (loss ι.prime * Real.log ι.prime) := by
+    rw [Real.rpow_def_of_pos hp, mul_comm]
+  have hlocal : ‖ι.iso (a * r ι)‖ ≤
+      ‖ι.iso (P ι)‖ * Real.exp (loss ι.prime * Real.log ι.prime) := by
+    have h := hP ι
+    rwa [Real.rpow_neg hp.le, ← div_eq_mul_inv, div_le_iff₀ (Real.rpow_pos_of_pos hp _),
+      hpow] at h
   rw [mul_div_assoc', map_div₀, norm_div, div_le_iff₀ hnorm]
-  rw [Real.rpow_def_of_pos hp] at hlocal
-  simpa only [mul_comm (Real.log _), mul_comm (Real.exp _)] using hlocal
+  calc
+    _ ≤ ‖ι.iso (P ι)‖ * Real.exp (loss ι.prime * Real.log ι.prime) := hlocal
+    _ = _ := mul_comm _ _
 
 /-- The constant family `0` has height at most `c` for every `c`: take for the multiplier a
 positive rational number below `e^c`. -/

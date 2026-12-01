@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
-# Embedding a space onto the hyperplane orthogonal to a vector
+# Orthogonal projection onto a line and its orthogonal hyperplane
 
 Let `E` be an inner product space of dimension `n + 1` and `v` a nonzero vector of `E`. Its
 orthogonal hyperplane `(𝕜 ∙ v)ᗮ` has dimension `n`, so every space `W` of dimension `n` maps
@@ -21,6 +21,10 @@ In dimension at least two, `(𝕜 ∙ v)ᗮ` contains a nonzero vector.
 The orthogonal projection onto `(𝕜 ∙ v)ᗮ` takes values orthogonal to `v`, and for a unit vector
 `e` every `z` is `⟪e, z⟫ e` plus its projection onto `(𝕜 ∙ e)ᗮ`.
 
+For the projection `P` onto the line `𝕜 ∙ φ`, the identity
+`‖φ‖² ⟪P Ξ, P Ξ'⟫ = ⟪Ξ, φ⟫ ⟪φ, Ξ'⟫` factors the projected pairing. If the projected pairing is
+nonzero, dividing gives a formula for `‖φ‖²`.
+
 ## Main results
 
 * `TauCeti.exists_leftInverse_inner_eq_zero_of_finrank_eq`: maps `L : W → E` with values
@@ -32,6 +36,9 @@ The orthogonal projection onto `(𝕜 ∙ v)ᗮ` takes values orthogonal to `v`,
   `(𝕜 ∙ v)ᗮ`, or onto `(𝕜 ∙ c v)ᗮ` for `c ≠ 0`, is orthogonal to `v`.
 * `TauCeti.inner_smul_add_starProjection_eq`: `⟪e, z⟫ e + P z = z` for a unit vector `e` and the
   projection `P` onto `(𝕜 ∙ e)ᗮ`.
+* `TauCeti.norm_sq_mul_inner_starProjection_singleton`: the factorization for the line projection.
+* `TauCeti.inner_mul_inner_div_inner_starProjection_singleton`: the squared norm as a quotient
+  of pairings.
 -/
 
 public section
@@ -101,7 +108,7 @@ end Projection
 
 /-- Pairing two vectors projected onto the line spanned by `φ`, then scaling by the
 squared norm of `φ`, factors as the product of their pairings with `φ`. -/
-theorem norm_sq_mul_inner_starProjection_span_singleton (φ Ξ Ξ' : E) :
+theorem norm_sq_mul_inner_starProjection_singleton (φ Ξ Ξ' : E) :
     (‖φ‖ : 𝕜) ^ 2 * ⟪(𝕜 ∙ φ).starProjection Ξ, (𝕜 ∙ φ).starProjection Ξ'⟫_𝕜 =
       ⟪Ξ, φ⟫_𝕜 * ⟪φ, Ξ'⟫_𝕜 := by
   rw [← inner_smul_right, ← RCLike.ofReal_pow, Submodule.smul_starProjection_singleton,
@@ -110,11 +117,11 @@ theorem norm_sq_mul_inner_starProjection_span_singleton (φ Ξ Ξ' : E) :
 
 /-- The squared norm of the spanning vector is the product of the two original pairings
 divided by the nonzero projected pairing. -/
-theorem inner_mul_inner_div_inner_starProjection_span_singleton {φ Ξ Ξ' : E}
+theorem inner_mul_inner_div_inner_starProjection_singleton {φ Ξ Ξ' : E}
     (h : ⟪(𝕜 ∙ φ).starProjection Ξ, (𝕜 ∙ φ).starProjection Ξ'⟫_𝕜 ≠ 0) :
     ⟪Ξ, φ⟫_𝕜 * ⟪φ, Ξ'⟫_𝕜 / ⟪(𝕜 ∙ φ).starProjection Ξ, (𝕜 ∙ φ).starProjection Ξ'⟫_𝕜 =
       (‖φ‖ : 𝕜) ^ 2 := by
-  rw [← norm_sq_mul_inner_starProjection_span_singleton (𝕜 := 𝕜) φ Ξ Ξ',
+  rw [← norm_sq_mul_inner_starProjection_singleton (𝕜 := 𝕜) φ Ξ Ξ',
     mul_div_cancel_right₀ _ h]
 
 end TauCeti
