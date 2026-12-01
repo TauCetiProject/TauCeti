@@ -9,10 +9,10 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.Morse.MinCriticalCount
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Hessian
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
+public import TauCeti.LinearAlgebra.CrossProduct.Rodrigues
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.IntegralCurve.Sphere
 import TauCeti.LinearAlgebra.CrossProduct
-import TauCeti.LinearAlgebra.CrossProduct.Rodrigues
 
 /-!
 # The Hamiltonian flows of the heights of the two-sphere
@@ -23,11 +23,11 @@ height `H(y) = a ⟪y, v⟫` (`TauCeti.sphereHeight`). Its Hamiltonian vector fi
 convention `ι_{X_H} σ = dH`, is the rotation field `x ↦ a v × x`
 (`TauCeti.mvfderiv_hamiltonianVectorField_sphereAreaForm`). This file integrates it: the
 Hamiltonian flow of `H` turns the sphere about the axis `v` at angular speed `a`, and its time-`t`
-map is the rotation of angle `a t` given by Rodrigues' formula
+map is the rotation of angle `a t` given by Rodrigues' formula (`TauCeti.rodriguesRotation`)
 
 `φₜ(x) = x + sin (a t) (v × x) + (1 - cos (a t)) (v × (v × x))`
 
-(`TauCeti.coe_flowOf_hamiltonianVectorField_mul_sphereHeight`). As the Hamiltonian does not
+(`TauCeti.ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight`). As the Hamiltonian does not
 depend on time, its time-dependent flow from time `s` to time `t` is the same rotation, of angle
 `a (t - s)` (`TauCeti.timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight`).
 
@@ -58,8 +58,8 @@ diffeomorphisms and the critical points of functions on `S²`, whose least numbe
 
 ## Main results
 
-* `TauCeti.coe_flowOf_hamiltonianVectorField_mul_sphereHeight`: the Hamiltonian flow of `a h_v`
-  is the rotation about `v` of angle `a t`, by Rodrigues' formula.
+* `TauCeti.ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight`: the Hamiltonian flow of
+  `a h_v` is the rotation about `v` of angle `a t`, by Rodrigues' formula.
 * `TauCeti.timeDependentFlowOf_hamiltonianVectorField_mul_sphereHeight`: its time-dependent flow
   is the same rotation.
 * `TauCeti.flowOf_hamiltonianVectorField_mul_sphereHeight_eq_self_iff`: its fixed points are the
@@ -123,15 +123,13 @@ private theorem contMDiff_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v :
   isSymplectic_sphereAreaForm.isNondegenerate.contMDiff_hamiltonianVectorField (by simp)
     (contMDiff_const.mul (contMDiff_sphereHeight v))
 
-/-- The curve of rotated points `t ↦ x + sin (a t) (v × x) + (1 - cos (a t)) (v × (v × x))` in
-`ℝ³`. -/
+/-- The curve in `ℝ³` of the rotations of `x` about `v` by the angles `a t`. -/
 private def rotationCurve (a : ℝ) (v x : S²) (t : ℝ) : ℝ³ :=
-  (x : ℝ³) + sin (a * t) • toLp 2 (ofLp (v : ℝ³) ⨯₃ ofLp (x : ℝ³)) +
-    (1 - cos (a * t)) • toLp 2 (ofLp (v : ℝ³) ⨯₃ (ofLp (v : ℝ³) ⨯₃ ofLp (x : ℝ³)))
+  toLp 2 (rodriguesRotation (ofLp (v : ℝ³)) (a * t) (ofLp (x : ℝ³)))
 
 private theorem ofLp_rotationCurve (a : ℝ) (v x : S²) (t : ℝ) :
-    ofLp (rotationCurve a v x t) = rodriguesRotation (ofLp (v : ℝ³)) (a * t) (ofLp (x : ℝ³)) := by
-  simp [rotationCurve, rodriguesRotation_def]
+    ofLp (rotationCurve a v x t) = rodriguesRotation (ofLp (v : ℝ³)) (a * t) (ofLp (x : ℝ³)) :=
+  ofLp_toLp 2 _
 
 private theorem rotationCurve_mem_sphere (a : ℝ) (v x : S²) (t : ℝ) :
     rotationCurve a v x t ∈ S² := by
@@ -152,30 +150,27 @@ read through the inclusion of the sphere. -/
 private theorem isMIntegralCurve_rotationCurve (a : ℝ) (v x : S²) :
     IsMIntegralCurve (codRestrict (rotationCurve a v x) S² (rotationCurve_mem_sphere a v x))
       (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) := by
-  refine isMIntegralCurve_codRestrict_sphere (by unfold rotationCurve; fun_prop)
+  refine isMIntegralCurve_codRestrict_sphere
+    ((PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 3 ↦ ℝ).symm.contDiff.comp
+      (by simp only [rodriguesRotation_def]; fun_prop))
     (rotationCurve_mem_sphere a v x) fun t ↦ ?_
   rw [mul_sphereHeight_eq, mvfderiv_hamiltonianVectorField_sphereAreaForm]
-  have h := (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 3 ↦ ℝ).symm.hasFDerivAt.comp_hasDerivAt t
+  exact (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 3 ↦ ℝ).symm.hasFDerivAt.comp_hasDerivAt t
     (hasDerivAt_rodriguesRotation
       (EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere v.property) (ofLp (x : ℝ³)) a t)
-  convert h using 1
-  · funext s
-    simp [← ofLp_rotationCurve]
-  · simp [ofLp_rotationCurve]
 
 /-- **The Hamiltonian flow of a height of `S²` is a rotation.** For the area form of `S²`, the
 time-`t` map of the Hamiltonian flow of `a h_v`, `h_v(y) = ⟪y, v⟫`, is the rotation of angle `a t`
 about the axis `v`, given by Rodrigues' formula. -/
-theorem coe_flowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v x : S²) (t : ℝ) :
-    ((flowOf (I := 𝓡 2)
+theorem ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v x : S²) (t : ℝ) :
+    ofLp ((flowOf (I := 𝓡 2)
       (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) t x : S²) : ℝ³) =
-      x + sin (a * t) • toLp 2 (ofLp (v : ℝ³) ⨯₃ ofLp (x : ℝ³)) +
-        (1 - cos (a * t)) • toLp 2 (ofLp (v : ℝ³) ⨯₃ (ofLp (v : ℝ³) ⨯₃ ofLp (x : ℝ³))) := by
+      rodriguesRotation (ofLp (v : ℝ³)) (a * t) (ofLp (x : ℝ³)) := by
   conv_lhs => rw [← codRestrict_rotationCurve_zero a v x]
   rw [flowOf_eq_of_isMIntegralCurve (I := 𝓡 2)
     (contMDiff_hamiltonianVectorField_mul_sphereHeight a v)
     (isMIntegralCurve_rotationCurve a v x) t,
-    val_codRestrict_apply, rotationCurve]
+    val_codRestrict_apply, ofLp_rotationCurve]
 
 /-- The flow of `a h_v` is the time-independent case of its time-dependent Hamiltonian flow: the
 evolution from time `s` to time `t` is the time-`(t - s)` map, the rotation of angle
@@ -202,17 +197,12 @@ theorem flowOf_hamiltonianVectorField_mul_sphereHeight_eq_self_iff {a t : ℝ} {
       cos (a * t) = 1 ∨ x = v ∨ x = -v := by
   have hv := EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere v.property
   have hx := EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property
-  -- Read in coordinates, the time-`t` map is Rodrigues' rotation of angle `a t`.
-  have hflow : ofLp ((flowOf (I := 𝓡 2) (sphereAreaForm.hamiltonianVectorField
-      fun y : S² ↦ a * sphereHeight v y) t x : S²) : ℝ³) =
-      rodriguesRotation (ofLp (v : ℝ³)) (a * t) (ofLp (x : ℝ³)) := by
-    rw [coe_flowOf_hamiltonianVectorField_mul_sphereHeight]
-    simp [rodriguesRotation_def]
   have hpole : (ofLp (x : ℝ³) = ofLp (v : ℝ³) ∨ ofLp (x : ℝ³) = -ofLp (v : ℝ³)) ↔
       (x = v ∨ x = -v) := by
     rw [Subtype.ext_iff, Subtype.ext_iff, coe_neg_sphere, ← ofLp_neg, (ofLp_injective 2).eq_iff,
       (ofLp_injective 2).eq_iff]
-  rw [Subtype.ext_iff, ← (ofLp_injective 2).eq_iff, hflow, rodriguesRotation_eq_self_iff hv,
+  rw [Subtype.ext_iff, ← (ofLp_injective 2).eq_iff,
+    ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight, rodriguesRotation_eq_self_iff hv,
     cross_eq_zero_iff_eq_or_eq_neg (hv.trans hx.symm), hpole]
 
 /-- A rotation of `S²` of angle `a t` with `cos (a t) ≠ 1` fixes exactly the poles `±v`. -/
@@ -259,8 +249,11 @@ theorem criticalPoints_ssubset_fixedPoints_flowOf_hamiltonianVectorField_mul_sph
     norm_num
   intro hall
   have hmem : x ∈ ({v, -v} : Set S²) := hall ▸ mem_univ x
-  rcases hmem with rfl | rfl
-  all_goals simp at hx
+  rcases hmem with h | h
+  · rw [h, sphereHeight_self] at hx
+    exact one_ne_zero hx
+  · rw [h, sphereHeight_neg_self] at hx
+    exact neg_ne_zero.2 one_ne_zero hx
 
 end Sphere
 
