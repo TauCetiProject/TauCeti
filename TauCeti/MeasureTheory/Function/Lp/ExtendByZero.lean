@@ -248,14 +248,12 @@ theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero 
     (hs : NullMeasurableSet s μ) {f : Lp F p μ} (hf : ∀ᵐ x ∂μ, x ∉ s → f x = 0) :
     castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
       (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) (LpToLpRestrictCLM α F 𝕜 μ p s f)) = f := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs (LpToLpRestrictCLM α F 𝕜 μ p s f),
-    (ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 (LpToLpRestrictCLM_coeFn 𝕜 s f), hf]
-    with x h1 h2 h3
-  rw [h1, h2]
-  by_cases hx : x ∈ s
-  · rw [indicator_of_mem hx]
-  · rw [indicator_of_notMem hx, h3 hx]
+  rw [castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM 𝕜 hs f]
+  refine Lp.ext ((MemLp.coeFn_toLp _).trans ?_)
+  filter_upwards [hf] with x hx
+  by_cases hxs : x ∈ s
+  · rw [indicator_of_mem hxs]
+  · rw [indicator_of_notMem hxs, hx hxs]
 
 /-- **Exhaustion in `Lᵖ`.** Along a monotone family of open sets `U k`, indexed by a directed
 order, that covers a locally compact space, the part `f - 1_{U k} f` of `f ∈ Lᵖ(μ)` outside `U k`
