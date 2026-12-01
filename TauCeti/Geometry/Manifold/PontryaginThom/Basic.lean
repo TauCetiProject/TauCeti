@@ -67,6 +67,8 @@ induced by `A⁻¹` (`TauCeti.pontryaginThomSphereMap_comp_prodUnitsHomeomorph_c
   relative to the points outside every tube of the isotopy.
 * `TauCeti.pontryaginThomCollapseMap_homotopic`: isotopic tubes have homotopic collapses.
 * `TauCeti.pontryaginThomSphereMap`: the collapse onto the sphere `Sᵏ`.
+* `TauCeti.pontryaginThomSphereMap_homeomorph_comp`: following the tube by a homeomorphism `e`
+  of the ambient space precomposes the collapse with `e⁻¹`.
 
 ## References
 
@@ -408,5 +410,21 @@ theorem pontryaginThomSphereMap_comp_prodUnitsHomeomorph_const {k : ℕ} [Compac
     ContinuousLinearEquiv.onePointSphereHomeomorph_onePointHomeomorphSphere, hA]
 
 end Framing
+
+/-- **Transport of the collapse onto the sphere along a homeomorphism.** The collapse onto `Sᵏ` of
+the tube `e ∘ τ`, for a homeomorphism `e : M ≃ₜ M'`, is the collapse of `τ` precomposed with
+`e⁻¹`. -/
+theorem pontryaginThomSphereMap_homeomorph_comp {M' : Type*} [TopologicalSpace S]
+    [TopologicalSpace M] [TopologicalSpace M'] [CompactSpace S] [T2Space M] [T2Space M'] {k : ℕ}
+    {τ : S × (Fin k → ℝ) → M} (hτ : IsOpenEmbedding τ) (e : M ≃ₜ M')
+    (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
+    pontryaginThomSphereMap (e.isOpenEmbedding.comp hτ) s₀ =
+      (pontryaginThomSphereMap hτ s₀).comp (e.symm : C(M', M)) := by
+  have h := onePointCollapse_equiv_comp (g := Prod.snd) hτ.injective e.toEquiv
+  rw [Homeomorph.coe_toEquiv, ← pontryaginThomCollapse_eq_onePointCollapse,
+    ← pontryaginThomCollapse_eq_onePointCollapse] at h
+  ext1 m
+  simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap, ContinuousMap.coe_ofClass,
+    comp_apply, h, Homeomorph.coe_symm_toEquiv]
 
 end TauCeti
