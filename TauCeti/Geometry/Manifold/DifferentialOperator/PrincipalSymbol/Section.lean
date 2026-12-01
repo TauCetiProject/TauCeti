@@ -231,7 +231,7 @@ theorem sectionPrincipalSymbol_smul_covector (hx : I.IsInteriorPoint x) {m : ℕ
 
 /-- The principal symbol of an operator of positive order vanishes at the zero covector. -/
 @[simp]
-theorem sectionPrincipalSymbol_apply_zero_covector (hx : I.IsInteriorPoint x) {m : ℕ}
+theorem sectionPrincipalSymbol_zero_covector (hx : I.IsInteriorPoint x) {m : ℕ}
     (hm : m ≠ 0)
     (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
     sectionPrincipalSymbol I hx P 0 = 0 := by

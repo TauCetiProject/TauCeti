@@ -72,7 +72,11 @@ theorem sectionClassicalPrincipalSymbol_eq_I_smul_baseChange_of_intertwining
     have hnorm := sectionClassicalPrincipalSymbol_apply_of_mem_differentialOperators
       hQ x hξ ((1 : ℂ) ⊗ₜ[ℝ] v)
     simp only [Nat.cast_one, pow_one] at hnorm
-    rw [hnorm, sectionPrincipalSymbol_one_tmul_of_intertwining h
+    have hR : ∀ s, (Q.restrictScalars ℝ) (oneTmulLinearMap I₀ F ∞ V s) =
+        oneTmulLinearMap I₀ G ∞ W ((D : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯) s) := by
+      simpa only [LinearMap.coe_restrictScalars] using h
+    rw [hnorm, sectionPrincipalSymbol_one_tmul_of_intertwining
+      (P := ⟨Q.restrictScalars ℝ, restrictScalars_mem_differentialOperators_of_complex hQ⟩) hR
       BoundarylessManifold.isInteriorPoint, LinearMap.smul_apply, LinearMap.baseChange_tmul]
   refine TensorProduct.AlgebraTensorModule.ext fun z v ↦ ?_
   rw [show z ⊗ₜ[ℝ] v = z • ((1 : ℂ) ⊗ₜ[ℝ] v) by simp [TensorProduct.smul_tmul'],
