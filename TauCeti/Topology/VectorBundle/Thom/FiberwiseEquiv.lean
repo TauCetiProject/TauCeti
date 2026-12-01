@@ -20,7 +20,11 @@ On the fibre over `b'` it is the isomorphism of fibre pairs induced by `φ b'`
 (`TauCeti.thomPairMapOfFiberwise_fst_comp_thomPairProj`), and it carries the zero section over
 `g` to the zero section (`TauCeti.zeroSectionHom_comp_thomPairMapOfFiberwise_fst`). Composed with
 the map of pairs `(X, X ∖ S) ⟶ (E', E'₀)` of a map `f` nonzero off `S`, it is the map of pairs of
-`φ ∘ f` (`TauCeti.thomPairMapOfNeZero_comp_thomPairMapOfFiberwise_of_comp_eq`).
+`φ ∘ f` (`TauCeti.thomPairMapOfNeZero_comp_thomPairMapOfFiberwise_of_comp_eq`). Over the identity
+of the base, when the total-space map of the inverses `(φ b)⁻¹` is continuous as well, the two maps
+of Thom pairs are mutually inverse
+(`TauCeti.thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm`), so they form an isomorphism of
+Thom pairs `(E', E'₀) ≅ (E, E₀)` (`TauCeti.thomPairIsoOfFiberwise`).
 
 Hence it pulls Thom classes of `E` back to Thom classes of `E'`
 (`TauCeti.IsThomClass.thomPairMapOfFiberwise`), and it intertwines the Euler class maps
@@ -122,6 +126,64 @@ theorem thomPairMapOfFiberwise_fst_comp_thomPairProj
       (congrArg g (thomPairProj_apply F' E' v).symm)
 
 end Map
+
+section Iso
+
+variable {B : Type w} [TopologicalSpace B] {F : Type*} {E : B → Type w}
+  [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
+  [∀ b, TopologicalSpace (E b)] {F' : Type*} {E' : B → Type w}
+  [TopologicalSpace (TotalSpace F' E')] [∀ b, AddCommMonoid (E' b)] [∀ b, Module ℝ (E' b)]
+  [∀ b, TopologicalSpace (E' b)] {φ : ∀ b, E' b ≃L[ℝ] E b}
+
+/-- The maps of Thom pairs of a fibrewise isomorphism `φ` over the identity of `B` and of its
+inverses compose to the identity of `(E', E'₀)`. -/
+@[reassoc (attr := simp)]
+theorem thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ ≫
+      thomPairMapOfFiberwise (g := ContinuousMap.id B) (φ := fun b ↦ (φ b).symm) hφ' = 𝟙 _ :=
+  TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ by
+    simp only [TopPair.Hom.fst_comp, TopPair.Hom.fst_id, CategoryTheory.comp_apply,
+      CategoryTheory.id_apply]
+    refine ((congrArg _ (thomPairMapOfFiberwise_fst_apply hφ v)).trans
+      (thomPairMapOfFiberwise_fst_apply hφ' _)).trans ?_
+    exact congrArg (TotalSpace.mk v.proj) ((φ v.proj).symm_apply_apply v.snd))
+
+/-- **The isomorphism of Thom pairs of a fibrewise isomorphism.** A family of continuous linear
+equivalences `φ b : E'_b ≃ E_b` of the fibres of two vector bundles over `B`, whose total-space map
+and that of its inverse are both continuous, is an isomorphism of Thom pairs
+`(E', E'₀) ≅ (E, E₀)`. Its components are the maps of Thom pairs of `φ` and of the inverses
+`(φ b)⁻¹` (`TauCeti.thomPairMapOfFiberwise`). -/
+def thomPairIsoOfFiberwise
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    thomPair F' E' ≅ thomPair F E where
+  hom := thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ
+  inv := thomPairMapOfFiberwise (g := ContinuousMap.id B) (φ := fun b ↦ (φ b).symm) hφ'
+  hom_inv_id := thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm hφ hφ'
+  inv_hom_id := by
+    -- The inverses of the inverses are the original isomorphisms.
+    have := thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm
+      (φ := fun b ↦ (φ b).symm) hφ' (by simpa using hφ)
+    simpa using this
+
+@[simp]
+theorem thomPairIsoOfFiberwise_hom
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    (thomPairIsoOfFiberwise hφ hφ').hom = thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ :=
+  (rfl)
+
+@[simp]
+theorem thomPairIsoOfFiberwise_inv
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    (thomPairIsoOfFiberwise hφ hφ').inv =
+      thomPairMapOfFiberwise (g := ContinuousMap.id B) (φ := fun b ↦ (φ b).symm) hφ' :=
+  (rfl)
+
+end Iso
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R : C}
   {k : Type*} [Ring k] [Linear k C] {M : C}
