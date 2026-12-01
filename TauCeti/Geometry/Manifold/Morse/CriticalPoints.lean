@@ -280,13 +280,6 @@ theorem criticalPoints_neg : criticalPoints I (-f) = criticalPoints I f := by
   ext x
   rw [mem_criticalPoints, mem_criticalPoints, mvfderiv_neg, neg_eq_zero]
 
-/-- A value `c` is regular for `-f` exactly when `-c` is regular for `f`. -/
-@[simp]
-theorem isRegularValue_neg_iff {c : ℝ} :
-    IsRegularValue I 𝓘(ℝ) (-f) c ↔ IsRegularValue I 𝓘(ℝ) f (-c) := by
-  simp only [isRegularValue_iff_notMem_image_criticalPoints, criticalPoints_neg, mem_image,
-    Pi.neg_apply, neg_eq_iff_eq_neg]
-
 /-- No critical point has a regular value `b`, so the critical points with values in `[a, b)` are
 those with values in `[a, b]`. -/
 theorem criticalPoints_inter_preimage_Ico_eq_Icc {a b : ℝ} (hb : IsRegularValue I 𝓘(ℝ) f b) :

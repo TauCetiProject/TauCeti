@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.Algebra.Category.LieAlgCat.Basic
+public import TauCeti.Geometry.Lie.AutomaticSmoothness
 public import TauCeti.Geometry.Lie.Functor
 public import TauCeti.Geometry.Lie.Integration
 import TauCeti.Geometry.Lie.Faithfulness
@@ -38,6 +39,10 @@ to every simply connected object.
 * `TauCeti.LieGroupCat.Hom.hom`, `TauCeti.LieGroupCat.ofHom`: conversions between categorical
   morphisms and smooth homomorphisms, with `hom_id`, `hom_comp`, `hom_ofHom`, `ofHom_hom` and
   `hom_ext`, and `ofHom_id` and `ofHom_comp` for conversion of identities and composites.
+* `TauCeti.LieGroupCat.toContinuousMonoidHom_hom_injective`,
+  `TauCeti.LieGroupCat.toContinuousMonoidHom_hom_inj`: a morphism is determined by its underlying
+  continuous homomorphism `(f.hom : G →ₜ* K)`, through Mathlib's coercion
+  `ContinuousMonoidHom.toContinuousMonoidHom`.
 * `TauCeti.LieGroupCat.lieAlgebra`: the finite-dimensional Lie algebra of a bundled group.
 * `TauCeti.LieGroupCat.isoMk`: construct an isomorphism from inverse smooth homomorphisms,
   with `isoMk_hom_hom` and `isoMk_inv_hom`.
@@ -120,6 +125,10 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 instance (G : LieGroupCat.{u, v, w}) : T2Space G :=
   G.modelWithCorners.t2Space_of_lieGroup ∞
 
+/-- Bundled Lie groups are topological groups. -/
+instance (G : LieGroupCat.{u, v, w}) : IsTopologicalGroup G :=
+  topologicalGroup_of_lieGroup G.modelWithCorners ∞
+
 /-- Bundle a finite-dimensional smooth real Lie group. -/
 abbrev of {E : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type w} [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [I.Boundaryless]
@@ -199,6 +208,18 @@ theorem ofHom_comp
 /-- Categorical morphisms are equal if their underlying smooth homomorphisms agree. -/
 @[ext]
 theorem hom_ext {f g : G ⟶ K} (h : f.hom = g.hom) : f = g := ConcreteCategory.ext h
+
+/-- A morphism is determined by its underlying continuous homomorphism. -/
+theorem toContinuousMonoidHom_hom_injective :
+    Function.Injective (fun f : G ⟶ K ↦ (f.hom : G →ₜ* K)) := fun f g h ↦
+  hom_ext (DFunLike.coe_injective (by
+    rw [← ContinuousMonoidHom.coe_coe f.hom, ← ContinuousMonoidHom.coe_coe g.hom]
+    exact congrArg DFunLike.coe h))
+
+@[simp]
+theorem toContinuousMonoidHom_hom_inj {f g : G ⟶ K} :
+    (f.hom : G →ₜ* K) = (g.hom : G →ₜ* K) ↔ f = g :=
+  toContinuousMonoidHom_hom_injective.eq_iff
 
 private theorem ofHom_comp_eq_id_of_leftInverse
     (f : ContMDiffMonoidMorphism G.modelWithCorners K.modelWithCorners ∞ G K)
