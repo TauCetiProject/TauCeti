@@ -12,8 +12,6 @@ import Mathlib.Topology.UrysohnsLemma
 /-!
 # Compactly supported approximation of functions vanishing at infinity
 
-* `CompactlySupportedContinuousMap.coe_zeroAtInfty_apply`: coercing a compactly supported
-  function into `C₀(X, β)` keeps its values.
 * `ZeroAtInftyContinuousMap.exists_compactlySupported_norm_sub_le`: on a locally compact regular
   space, every `g : C₀(X, E)` is uniformly within `ε` of a compactly supported function, obtained by
   cutting `g` off outside a compact set.
@@ -23,17 +21,6 @@ public section
 
 open Filter Topology
 open scoped ZeroAtInfty CompactlySupported
-
-namespace CompactlySupportedContinuousMap
-
-variable {X β : Type*} [TopologicalSpace X] [TopologicalSpace β] [Zero β]
-
-/-- Coercing a compactly supported function into `C₀(X, β)` keeps its values. -/
-@[simp]
-theorem coe_zeroAtInfty_apply (f : C_c(X, β)) (x : X) : (f : C₀(X, β)) x = f x :=
-  (rfl)
-
-end CompactlySupportedContinuousMap
 
 namespace ZeroAtInftyContinuousMap
 

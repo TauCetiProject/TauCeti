@@ -181,13 +181,7 @@ theorem denseRange_zeroAtInftySMulTensorHom :
   refine ⟨∑ i : s, r i ⊗ₜ (i.val.val : B), ?_⟩
   have happ (x : X) : zeroAtInftySMulTensorHom X B (∑ i : s, r i ⊗ₜ (i.val.val : B)) x =
       ∑ i : s, ρ i x • (i.val.val : B) := by
-    refine (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom_apply ℂ B x _).symm.trans ?_
-    rw [map_sum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom_apply, zeroAtInftySMulTensorHom_tmul_apply]
-    rw [CompactlySupportedContinuousMap.coe_zeroAtInfty_apply,
-      CompactlySupportedContinuousMap.realToRCLike_apply]
-    exact (RCLike.real_smul_eq_coe_smul (K := ℂ) (E := B) _ _).symm
+    simp [r]
   rw [← ZeroAtInftyContinuousMap.dist_toBCF_eq_dist]
   refine lt_of_le_of_lt ((BoundedContinuousFunction.dist_le (by positivity)).2 fun x ↦ ?_)
     (by linarith : 2 * (ε / 3) < ε)
