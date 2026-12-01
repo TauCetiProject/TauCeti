@@ -46,8 +46,9 @@ times integrals of `ψ ∘ Q` over the compact subgroups `g (P ^ m)^ι`, while t
 of `Q ∘ g` is `det g ^ 2 det B_Q`; so isometric forms have the same Weil index
 (`AddChar.weilIndex_eq_of_isometryEquiv`).
 
-This file treats nonarchimedean `K` only. The distributional characterization above,
-`|γ_ψ(Q)| = 1` and the Gauss-sum formula are not formalized here.
+This file treats nonarchimedean `K` only. The identity `|γ_ψ(Q)| = 1` is
+`AddChar.norm_weilIndex` in `TauCeti/NumberTheory/LocalField/AddChar/WeilIndex/Norm.lean`. The
+distributional characterization above and the Gauss-sum formula are not formalized here.
 
 ## Main definitions
 
