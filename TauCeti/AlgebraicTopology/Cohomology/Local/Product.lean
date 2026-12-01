@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Compactification.OnePoint.Sphere
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Cross
-public import TauCeti.AlgebraicTopology.Cohomology.Local.OpenEmbedding
+public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Extension
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Sphere
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
@@ -42,8 +42,9 @@ The proof compares relative with absolute classes on compact spaces.
 * A space `V` of dimension `p ≥ 1` is an open subset of its one-point compactification, the sphere
   `Sᵖ` (`onePointEquivSphereOfFinrankEq`), whose standard generator of `Hₚ(Sᵖ; K)` is a
   fundamental class (`TauCeti.isFundamentalClass_singularHomologyTopCatSphereGenerator`); in
-  dimension `0` the space is a point. Local cohomology is unchanged along open embeddings
-  (`TauCeti.isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding`), and the product of the
+  dimension `0` the space is a point. Local cohomology is unchanged along open embeddings into
+  Hausdorff spaces, by excision for the compact set `{x}`
+  (`TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map`), and the product of the
   open embeddings `V₁ → M₁` and `V₂ → M₂` carries the product of classes on `M₁ × M₂` to the
   product on `V₁ × V₂`.
 
@@ -83,18 +84,6 @@ variable {M₁ M₂ : Type w} [TopologicalSpace M₁] [T1Space M₁] [Topologica
   {E₁ E₂ : Type w} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
   [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
 
-omit [T1Space M₁] [T1Space M₂] in
-/-- A point of `M₁ × M₂` other than `(x₁, x₂)` has a first coordinate other than `x₁` or a second
-coordinate other than `x₂`. -/
-theorem compl_singleton_prod_subset (x₁ : M₁) (x₂ : M₂) :
-    ({(x₁, x₂)}ᶜ : Set ↑(TopCat.of M₁ ⊗ TopCat.of M₂)) ⊆
-      CartesianMonoidalCategory.fst (TopCat.of M₁) (TopCat.of M₂) ⁻¹' {x₁}ᶜ ∪
-        CartesianMonoidalCategory.snd (TopCat.of M₁) (TopCat.of M₂) ⁻¹' {x₂}ᶜ := by
-  intro z hz
-  by_contra hc
-  simp only [mem_union, mem_preimage, mem_compl_singleton_iff, not_or, not_not] at hc
-  exact hz (Prod.ext hc.1 hc.2)
-
 /-- **The product of generators of local cohomology at points carrying local fundamental classes
 is a generator.** Let `x₁ ∈ M₁` and `x₂ ∈ M₂` be points of `T₁` spaces with charts to real normed
 spaces `E₁` and `E₂` of dimensions `p` and `q`, and let `μ₁ ∈ Hₚ(M₁; K)` and `μ₂ ∈ H_q(M₂; K)` map
@@ -124,8 +113,15 @@ theorem span_singularRelativeCupPullback_fst_snd_eq_top (φ₁ : OpenPartialHome
       isOpen_compl_singleton (compl_singleton_prod_subset x₁ x₂) _ _ _ Module.finrank_prod.symm
       a₁ a₂)} = ⊤ := by
   -- Evaluation on the image `w` of `μ₁ × μ₂` in local homology is a linear form, which takes the
-  -- value `⟨a₁, μ₁⟩ ⟨a₂, μ₂⟩` on the product, a unit of `K`.
+  -- value `⟨a₁, μ₁⟩ ⟨a₂, μ₂⟩` on the product, a unit of `K`. The Kronecker pairing lemma writes the
+  -- coefficients as `𝟙_ (ModuleCat K)`, which is by definition `ModuleCat.of K K`, the form used in
+  -- the statement; `w` and `hev` use the former and the classes `μᵢ`, `aᵢ` the latter.
   let P := TopPair.ofSubset ({(x₁, x₂)}ᶜ : Set ↑(TopCat.of M₁ ⊗ TopCat.of M₂))
+  let c := TopCat.singularRelativeCupPullback K (λ_ (𝟙_ (ModuleCat.{w} K))).inv
+    (λ_ (𝟙_ (ModuleCat.{w} K))).hom (CartesianMonoidalCategory.fst (TopCat.of M₁) (TopCat.of M₂))
+    (CartesianMonoidalCategory.snd (TopCat.of M₁) (TopCat.of M₂)) isOpen_compl_singleton
+    isOpen_compl_singleton (compl_singleton_prod_subset x₁ x₂) _ _ _ Module.finrank_prod.symm a₁ a₂
+  change Submodule.span K {c} = ⊤
   let w := P.singularHomologyπ (𝟙_ (ModuleCat.{w} K)) (finrank ℝ (E₁ × E₂))
     (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) _).map
       (λ_ (𝟙_ (ModuleCat.{w} K))).hom).app _
@@ -139,11 +135,7 @@ theorem span_singularRelativeCupPullback_fst_snd_eq_top (φ₁ : OpenPartialHome
   refine LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top ev
     (singularCohomologyComplSingletonFinrankEquivSelf (ModuleCat.of K K) (φ₁.prod φ₂)
       (x := (x₁, x₂)) ⟨hx₁, hx₂⟩) (LinearEquiv.refl K K) ?_
-  have hev : ev (TopCat.singularRelativeCupPullback K (λ_ (𝟙_ (ModuleCat.{w} K))).inv
-      (λ_ (𝟙_ (ModuleCat.{w} K))).hom (CartesianMonoidalCategory.fst (TopCat.of M₁) (TopCat.of M₂))
-      (CartesianMonoidalCategory.snd (TopCat.of M₁) (TopCat.of M₂)) isOpen_compl_singleton
-      isOpen_compl_singleton (compl_singleton_prod_subset x₁ x₂) _ _ _ Module.finrank_prod.symm
-      a₁ a₂) = _ :=
+  have hev : ev c = _ :=
     TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCross _ _ _ _ _ _
       _ _ μ₁ μ₂
   rw [hev, Ideal.span_singleton_eq_top]
@@ -154,13 +146,13 @@ end Points
 
 section VectorSpace
 
-/-- A finite-dimensional real normed space `V` embeds openly into a `T₁` space with a class of
+/-- A finite-dimensional real normed space `V` embeds openly into a Hausdorff space with a class of
 homology in degree `dim V` mapping to a generator of the local homology at the image of `0`: the
 space `V` itself, a point, in dimension `0`, and otherwise its one-point compactification, the
 sphere of dimension `dim V`, with its fundamental class. -/
 private theorem exists_isOpenEmbedding_span_singularHomologyπ_eq_top (V : Type w)
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] :
-    ∃ (M : Type w) (_ : TopologicalSpace M) (_ : T1Space M) (e : C(V, M)), IsOpenEmbedding e ∧
+    ∃ (M : Type w) (_ : TopologicalSpace M) (_ : T2Space M) (e : C(V, M)), IsOpenEmbedding e ∧
       ∃ μ, Submodule.span K {((TopPair.ofSubset ({e 0}ᶜ : Set (TopCat.of M))).singularHomologyπ
         (ModuleCat.of K K) (finrank ℝ V) μ)} = ⊤ := by
   rcases eq_or_ne (finrank ℝ V) 0 with h | h
@@ -193,34 +185,6 @@ private theorem exists_isOpenEmbedding_span_singularHomologyπ_eq_top (V : Type 
 
 variable {V₁ V₂ : Type w} [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
   [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂]
-
-/-- Pulling back along an open embedding `e : X → Y` into a `T₁` space is a linear isomorphism of
-local cohomology `Hⁿ(Y, Y ∖ {e x}; K) ≃ Hⁿ(X, X ∖ {x}; K)`, by excision. -/
-private def singularCohomologyLinearEquivOfIsOpenEmbedding {X Y : Type w} [TopologicalSpace X]
-    [TopologicalSpace Y] [T1Space Y] {e : C(X, Y)} (he : IsOpenEmbedding e) (x : X) (n : ℕ) :
-    (TopPair.ofSubset ({e x}ᶜ : Set (TopCat.of Y))).singularCohomology (ModuleCat.of K K) K
-        (ModuleCat.of K K) n ≃ₗ[K]
-      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of X))).singularCohomology (ModuleCat.of K K) K
-        (ModuleCat.of K K) n :=
-  have := isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding (R := ModuleCat.of K K)
-    (k := K) (M := ModuleCat.of K K) e he
-    (by rw [← image_singleton, he.injective.preimage_image]) isClosed_singleton
-    (singleton_subset_iff.2 (mem_range_self x)) n
-  (asIso (TopPair.singularCohomologyMap (R := ModuleCat.of K K) (k := K) (M := ModuleCat.of K K)
-    (TopPair.ofSubsetMap (X := TopCat.of X) (Y := TopCat.of Y) (B := {x}ᶜ) (B' := {e x}ᶜ)
-      (TopCat.ofHom e) fun _ hy h ↦ hy (he.injective h)) n)).toLinearEquiv
-
-/-- The linear isomorphism `singularCohomologyLinearEquivOfIsOpenEmbedding` is the pull-back
-along `e`. -/
-private theorem singularCohomologyLinearEquivOfIsOpenEmbedding_apply {X Y : Type w}
-    [TopologicalSpace X] [TopologicalSpace Y] [T1Space Y] {e : C(X, Y)} (he : IsOpenEmbedding e)
-    (x : X) (n : ℕ)
-    (c : (TopPair.ofSubset ({e x}ᶜ : Set (TopCat.of Y))).singularCohomology (ModuleCat.of K K) K
-      (ModuleCat.of K K) n) :
-    singularCohomologyLinearEquivOfIsOpenEmbedding he x n c =
-      TopPair.singularCohomologyMap (TopPair.ofSubsetMap (X := TopCat.of X) (Y := TopCat.of Y)
-        (B := {x}ᶜ) (B' := {e x}ᶜ) (TopCat.ofHom e) fun _ hy h ↦ hy (he.injective h)) n c :=
-  (rfl)
 
 omit [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂] in
 /-- For injective continuous maps `e₁ : V₁ → M₁` and `e₂ : V₂ → M₂`, the product of the
@@ -287,9 +251,26 @@ theorem span_complZeroPairCross_eq_top
     exists_isOpenEmbedding_span_singularHomologyπ_eq_top (K := K) V₁
   obtain ⟨M₂, _, _, e₂, he₂, μ₂, hμ₂⟩ :=
     exists_isOpenEmbedding_span_singularHomologyπ_eq_top (K := K) V₂
-  -- Pulling back along `e₁` and `e₂` is bijective, so `gᵢ = eᵢ^* ĝᵢ` for generators `ĝᵢ`.
-  let f₁ := singularCohomologyLinearEquivOfIsOpenEmbedding (K := K) he₁ 0 (finrank ℝ V₁)
-  let f₂ := singularCohomologyLinearEquivOfIsOpenEmbedding (K := K) he₂ 0 (finrank ℝ V₂)
+  -- Pulling back along an open embedding `e` into a Hausdorff space is bijective on local
+  -- cohomology at `e x`, by excision for the compact set `{x}`.
+  have hiso {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y] {e : C(X, Y)}
+      (he : IsOpenEmbedding e) (x : X) (n : ℕ) :
+      IsIso (TopPair.singularCohomologyMap (R := ModuleCat.of K K) (k := K) (M := ModuleCat.of K K)
+        (TopPair.ofSubsetMap (X := TopCat.of X) (Y := TopCat.of Y) (B := {x}ᶜ) (B' := {e x}ᶜ)
+          (TopCat.ofHom e) fun _ hy h ↦ hy (he.injective h)) n) := by
+    -- The image `e '' {x}` of the compact set is `{e x}` only propositionally, so the excision
+    -- theorem is stated for a set `T` equal to `{e x}`, which is then substituted.
+    obtain ⟨T, hT, hTiso⟩ : ∃ T : Set (TopCat.of Y), T = {e x} ∧ ∀ hm,
+        IsIso (TopPair.singularCohomologyMap (R := ModuleCat.of K K) (k := K)
+          (M := ModuleCat.of K K) (TopPair.ofSubsetMap (X := TopCat.of X) (Y := TopCat.of Y)
+            (B := {x}ᶜ) (B' := Tᶜ) (TopCat.ofHom e) hm) n) :=
+      ⟨_, image_singleton, fun _ ↦ TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map
+        (f := TopCat.ofHom e) he {x} n⟩
+    subst hT
+    exact hTiso _
+  -- So `gᵢ = eᵢ^* ĝᵢ` for generators `ĝᵢ`.
+  let f₁ := (@asIso _ _ _ _ _ (hiso he₁ 0 (finrank ℝ V₁))).toLinearEquiv
+  let f₂ := (@asIso _ _ _ _ _ (hiso he₂ 0 (finrank ℝ V₂))).toLinearEquiv
   obtain ⟨ĝ₁, rfl⟩ := f₁.surjective g₁
   obtain ⟨ĝ₂, rfl⟩ := f₂.surjective g₂
   -- Read in the charts `eᵢ⁻¹` of `Mᵢ`, the product of `ĝ₁` and `ĝ₂` generates.
@@ -300,15 +281,13 @@ theorem span_complZeroPairCross_eq_top
     hμ₂ (f₁.span_singleton_apply_eq_top_iff.1 hg₁) (f₂.span_singleton_apply_eq_top_iff.1 hg₂)
   -- Its pull-back along the open embedding `e₁ × e₂` is the product of `g₁` and `g₂`.
   have hj : IsOpenEmbedding (e₁.prodMap e₂) := he₁.prodMap he₂
-  have key := complZeroPairCross_singularCohomologyMap_ofSubsetMap (K := K) he₁.injective
-    he₂.injective Module.finrank_prod.symm ĝ₁ ĝ₂
-  rw [← singularCohomologyLinearEquivOfIsOpenEmbedding_apply he₁,
-    ← singularCohomologyLinearEquivOfIsOpenEmbedding_apply he₂] at key
+  have key : complZeroPairCross K V₁ V₂ _ _ _ _ _ _ (f₁ ĝ₁) (f₂ ĝ₂) = _ :=
+    complZeroPairCross_singularCohomologyMap_ofSubsetMap (K := K) he₁.injective he₂.injective
+      Module.finrank_prod.symm ĝ₁ ĝ₂
   rw [key]
-  -- The isomorphism `singularCohomologyLinearEquivOfIsOpenEmbedding hj 0` is the pull-back along
-  -- `e₁ × e₂` (`singularCohomologyLinearEquivOfIsOpenEmbedding_apply`), whose target pair is that
-  -- of `M₁ × M₂` at `(e₁ 0, e₂ 0)`.
-  exact (singularCohomologyLinearEquivOfIsOpenEmbedding hj 0 _).span_singleton_apply_eq_top_iff.2 hA
+  -- The pull-back along `e₁ × e₂` is an isomorphism, whose source is the local cohomology of
+  -- `M₁ × M₂` at `(e₁ 0, e₂ 0)`.
+  exact (@asIso _ _ _ _ _ (hiso hj 0 _)).toLinearEquiv.span_singleton_apply_eq_top_iff.2 hA
 
 /-- **The product of generators of local cohomology at the origin is a generator**, for topological
 vector spaces `W₁` and `W₂` with continuous linear equivalences `f₁ : W₁ ≃L[ℝ] V₁` and

@@ -33,7 +33,8 @@ vector spaces and coefficients in a commutative ring, it carries generators to a
 
 ## Main results
 
-* `TauCeti.compl_zero_prod_subset`: a nonzero vector of `V₁ × V₂` has a nonzero component.
+* `TauCeti.compl_singleton_prod_subset` and `TauCeti.compl_zero_prod_subset`: a point of a product
+  other than `(x₁, x₂)`, or a nonzero vector of `V₁ × V₂`, differs in some coordinate.
 * `TauCeti.complZeroPairCross_singularCohomologyMap_complZeroPairIso_hom`: naturality of the
   product under products of continuous linear equivalences.
 
@@ -52,17 +53,26 @@ universe w v u
 
 namespace TauCeti
 
+/-- A point of `M₁ × M₂` other than `(x₁, x₂)` has a first coordinate other than `x₁` or a second
+coordinate other than `x₂`. -/
+theorem compl_singleton_prod_subset {M₁ M₂ : Type w} [TopologicalSpace M₁] [TopologicalSpace M₂]
+    (x₁ : M₁) (x₂ : M₂) :
+    ({(x₁, x₂)}ᶜ : Set ↑(TopCat.of M₁ ⊗ TopCat.of M₂)) ⊆
+      CartesianMonoidalCategory.fst (TopCat.of M₁) (TopCat.of M₂) ⁻¹' {x₁}ᶜ ∪
+        CartesianMonoidalCategory.snd (TopCat.of M₁) (TopCat.of M₂) ⁻¹' {x₂}ᶜ := by
+  intro z hz
+  by_contra hc
+  simp only [mem_union, mem_preimage, mem_compl_singleton_iff, not_or, not_not] at hc
+  exact hz (Prod.ext hc.1 hc.2)
+
 /-- If a vector of a product of two spaces with zero is nonzero, then one of its components is
 nonzero. -/
 theorem compl_zero_prod_subset (V₁ V₂ : Type w) [TopologicalSpace V₁] [TopologicalSpace V₂]
     [Zero V₁] [Zero V₂] :
     ({0}ᶜ : Set (TopCat.of (V₁ × V₂))) ⊆
       (TopCat.ofHom (ContinuousMap.fst : C(V₁ × V₂, V₁))) ⁻¹' {0}ᶜ ∪
-        (TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂))) ⁻¹' {0}ᶜ := by
-  intro v hv
-  by_contra hc
-  simp only [mem_union, mem_preimage, mem_compl_singleton_iff, not_or, not_not] at hc
-  exact hv (Prod.ext hc.1 hc.2)
+        (TopCat.ofHom (ContinuousMap.snd : C(V₁ × V₂, V₂))) ⁻¹' {0}ᶜ :=
+  compl_singleton_prod_subset (0 : V₁) (0 : V₂)
 
 section ComplZeroPairCross
 
