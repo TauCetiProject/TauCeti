@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.CurlFree
-public import TauCeti.Analysis.PDE.Incompressible.LerayProjection
+public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 import TauCeti.Analysis.PDE.Incompressible.Annihilator
 import TauCeti.Analysis.Sobolev.D1p0.Wasserstein
 
