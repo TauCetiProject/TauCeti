@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Order.Filter.Pi
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.MeasureTheory.Measure.Real
+public import TauCeti.Dynamics.Ergodic.Action.Mixing
 
 /-!
 # Mixing of higher order for a map
@@ -21,8 +22,8 @@ Let `T` preserve a probability measure `μ`. For `k : ℕ`, `T` is *mixing of or
 
 as `n_0 = 0` and the gaps `n_(i+1) - n_i` all tend to infinity. The times are the partial sums
 `n_i = Fin.partialSum g i` of a gap vector `g : Fin k → ℕ`, and the limit is taken along the
-product `Filter.pi (fun _ ↦ atTop)` of the `atTop` filters on the gaps. Order `1` is the strong
-mixing condition `μ.real (A ∩ T^[n] ⁻¹' B) → μ.real A * μ.real B`
+product `Filter.pi (fun _ ↦ atTop)` of the `atTop` filters on the gaps. Order `1` is strong
+mixing, `TauCeti.MixingAlong` for the iterates of `T` along `atTop`
 (`TauCeti.isMixingOfOrder_one_iff`), and order `0` holds for every measure-preserving map.
 Mixing of order `k + 1` implies mixing of order `k` (`TauCeti.IsMixingOfOrder.of_succ`), so the
 orders form a decreasing chain of conditions (`TauCeti.IsMixingOfOrder.mono`).
@@ -61,6 +62,7 @@ structure IsMixingOfOrder (T : X → X) (μ : Measure X) (k : ℕ) : Prop
       (Filter.pi fun _ ↦ atTop) (𝓝 (∏ i, μ.real (A i)))
 
 /-- Every measure-preserving map is mixing of order `0`. -/
+@[simp]
 theorem isMixingOfOrder_zero_iff : IsMixingOfOrder T μ 0 ↔ MeasurePreserving T μ μ := by
   refine ⟨fun h ↦ h.toMeasurePreserving, fun h ↦ ⟨h, fun A _ ↦ ?_⟩⟩
   have hA (g : Fin 0 → ℕ) : μ.real (⋂ i, T^[Fin.partialSum g i] ⁻¹' A i) = ∏ i, μ.real (A i) := by
@@ -72,13 +74,14 @@ theorem isMixingOfOrder_zero_iff : IsMixingOfOrder T μ 0 ↔ MeasurePreserving 
   exact tendsto_const_nhds
 
 /-- **Order one is strong mixing.** `T` is mixing of order `1` exactly when it preserves `μ` and
-`μ.real (A ∩ T^[n] ⁻¹' B) → μ.real A * μ.real B` for all measurable `A`, `B`. -/
+the action of its iterates is mixing along `atTop`, that is,
+`μ.real (A ∩ T^[n] ⁻¹' B) → μ.real A * μ.real B` for all measurable `A`, `B`
+(`TauCeti.mixingAlong_iterateMulAct_iff`). -/
 theorem isMixingOfOrder_one_iff : IsMixingOfOrder T μ 1 ↔ MeasurePreserving T μ μ ∧
-    ∀ ⦃A B : Set X⦄, MeasurableSet A → MeasurableSet B →
-      Tendsto (fun n ↦ μ.real (A ∩ T^[n] ⁻¹' B)) atTop (𝓝 (μ.real A * μ.real B)) := by
+    MixingAlong (IterateMulAct T) X μ (map IterateMulAct.mk atTop) := by
+  rw [mixingAlong_iterateMulAct_iff]
   have hpi : (Filter.pi fun _ : Fin 1 ↦ (atTop : Filter ℕ)) = comap (fun g ↦ g 0) atTop := by
-    simp only [Filter.pi, iInf_unique]
-    rfl
+    simp only [Filter.pi, iInf_unique, Fin.default_eq_zero]
   have hset (A : Fin 2 → Set X) (g : Fin 1 → ℕ) :
       ⋂ i, T^[Fin.partialSum g i] ⁻¹' A i = A 0 ∩ T^[g 0] ⁻¹' A 1 := by
     have h₁ : Fin.partialSum g 1 = g 0 := by simpa using Fin.partialSum_succ g 0
@@ -105,7 +108,7 @@ theorem isMixingOfOrder_one_iff : IsMixingOfOrder T μ 1 ↔ MeasurePreserving T
     exact htend.2 (h (hA 0) (hA 1))
 
 /-- **Order `k + 1` implies order `k`.** For a probability measure, mixing of order `k + 1`
-implies mixing of order `k`: take the last set to be the whole space. -/
+implies mixing of order `k`. -/
 theorem IsMixingOfOrder.of_succ [IsProbabilityMeasure μ] (h : IsMixingOfOrder T μ (k + 1)) :
     IsMixingOfOrder T μ k := by
   rcases k with _ | k
