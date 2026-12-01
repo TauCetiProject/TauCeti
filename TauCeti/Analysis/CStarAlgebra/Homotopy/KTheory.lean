@@ -23,8 +23,7 @@ the pointwise homotopy invariance `TauCeti.UnitizationKZero.map_eq_of_continuous
 * a contractible C⋆-algebra (`TauCeti.IsContractibleCStarAlgebra`) has `K₀ = 0` and `K₁ = 0`, and
   every star homomorphism homotopic to `0` induces the zero map.
 
-These are the homotopy-invariance clause of OperatorKTheory §2.2 and the input "cone
-contractibility" of §2.3 for the cone of CStarAlgebras §5.5.
+The `K₀` statements only need `A` to be a complex star algebra, not a C⋆-algebra.
 -/
 
 public section
@@ -33,8 +32,10 @@ open scoped CStarAlgebra
 
 namespace NonUnitalStarAlgHom.Homotopic
 
-variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-  {φ₀ φ₁ : A →⋆ₙₐ[ℂ] B}
+section KZero
+
+variable {A B : Type*} [NonUnitalSemiring A] [StarRing A] [Module ℂ A] [IsScalarTower ℂ A A]
+  [SMulCommClass ℂ A A] [StarModule ℂ A] [NonUnitalCStarAlgebra B] {φ₀ φ₁ : A →⋆ₙₐ[ℂ] B}
 
 /-- **Homotopic star homomorphisms induce the same map on `K₀`.** -/
 theorem unitizationKZero_map_eq (h : Homotopic φ₀ φ₁) :
@@ -43,19 +44,28 @@ theorem unitizationKZero_map_eq (h : Homotopic φ₀ φ₁) :
   simpa using TauCeti.UnitizationKZero.map_eq_of_continuous (φ := H.eval)
     H.continuous_eval_apply 0 1
 
+/-- A star homomorphism homotopic to `0` induces the zero map on `K₀`. -/
+theorem unitizationKZero_map_eq_zero (h : Homotopic φ₀ 0) : TauCeti.UnitizationKZero.map φ₀ = 0 :=
+  h.unitizationKZero_map_eq.trans TauCeti.UnitizationKZero.map_zero
+
+end KZero
+
+section KOne
+
+variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+  {φ₀ φ₁ : A →⋆ₙₐ[ℂ] B}
+
 /-- **Homotopic star homomorphisms induce the same map on `K₁`.** -/
 theorem unitizationKOne_map_eq (h : Homotopic φ₀ φ₁) :
     TauCeti.UnitizationKOne.map φ₀ = TauCeti.UnitizationKOne.map φ₁ := by
   obtain ⟨H⟩ := h
   simpa using TauCeti.UnitizationKOne.map_eq_of_continuous (φ := H.eval) H.continuous_eval_apply
 
-/-- A star homomorphism homotopic to `0` induces the zero map on `K₀`. -/
-theorem unitizationKZero_map_eq_zero (h : Homotopic φ₀ 0) : TauCeti.UnitizationKZero.map φ₀ = 0 :=
-  h.unitizationKZero_map_eq.trans TauCeti.UnitizationKZero.map_zero
-
 /-- A star homomorphism homotopic to `0` induces the trivial map on `K₁`. -/
 theorem unitizationKOne_map_eq_one (h : Homotopic φ₀ 0) : TauCeti.UnitizationKOne.map φ₀ = 1 :=
   h.unitizationKOne_map_eq.trans TauCeti.UnitizationKOne.map_zero_eq_one
+
+end KOne
 
 end NonUnitalStarAlgHom.Homotopic
 
@@ -113,21 +123,16 @@ variable {A : Type*} [NonUnitalCStarAlgebra A]
 /-- **A contractible C⋆-algebra has `K₀ = 0`.** -/
 theorem subsingleton_unitizationKZero (hA : IsContractibleCStarAlgebra A) :
     Subsingleton (UnitizationKZero ℂ A) := by
-  refine ⟨fun x y ↦ ?_⟩
   have h := hA.unitizationKZero_map_eq_zero
   rw [UnitizationKZero.map_id] at h
-  rw [← AddMonoidHom.id_apply (M := UnitizationKZero ℂ A) x,
-    ← AddMonoidHom.id_apply (M := UnitizationKZero ℂ A) y, h, AddMonoidHom.zero_apply,
-    AddMonoidHom.zero_apply]
+  exact subsingleton_of_forall_eq 0 fun x ↦ by simpa using DFunLike.congr_fun h x
 
 /-- **A contractible C⋆-algebra has `K₁ = 0`.** -/
 theorem subsingleton_unitizationKOne (hA : IsContractibleCStarAlgebra A) :
     Subsingleton (UnitizationKOne ℂ A) := by
-  refine ⟨fun x y ↦ ?_⟩
   have h := hA.unitizationKOne_map_eq_one
   rw [UnitizationKOne.map_id] at h
-  rw [← MonoidHom.id_apply (UnitizationKOne ℂ A) x, ← MonoidHom.id_apply (UnitizationKOne ℂ A) y,
-    h, MonoidHom.one_apply, MonoidHom.one_apply]
+  exact subsingleton_of_forall_eq 1 fun x ↦ by simpa using DFunLike.congr_fun h x
 
 end IsContractibleCStarAlgebra
 
