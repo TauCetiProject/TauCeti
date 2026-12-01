@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Network.Augmentation
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Order.Group.Int
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Path–cycle decomposition of nonnegative arrow assignments
@@ -410,6 +411,14 @@ theorem pathAssignment_le : D.pathAssignment ≤ f := by
   conv_rhs => rw [← D.pathAssignment_add_cycleAssignment]
   exact le_add_of_nonneg_right D.cycleAssignment_nonneg
 
+/-- The path components of a decomposition contribute at most the decomposed assignment to every
+arrow sum. -/
+theorem sum_arrowSum_assignment_le (S T : Finset V) :
+    ∑ i : Fin D.paths.length, arrowSum D.paths[(i : ℕ)].assignment S T ≤ arrowSum f S T :=
+  calc _ = arrowSum D.pathAssignment S T := by
+        rw [D.pathAssignment_def, ← Fin.sum_univ_fun_getElem, arrowSum_sum]
+    _ ≤ _ := arrowSum_mono D.pathAssignment_le _ _
+
 /-- The cycle components of a decomposition sum to at most the decomposed assignment. -/
 theorem cycleAssignment_le : D.cycleAssignment ≤ f := by
   conv_rhs => rw [← D.pathAssignment_add_cycleAssignment]
@@ -476,6 +485,17 @@ theorem target_eq_of_mem_paths [Preorder K] {f : Flow cap s t}
     have h : p.target = p.source := hs.trans (D.source_eq_of_mem_paths hp).symm
     exact lt_asymm (D.excessAt_source_neg p hp) (h ▸ D.excessAt_target_pos p hp)
   exact (D.excessAt_target_pos p hp).ne' (f.conserve _ hs ht)
+
+/-- Every path of a decomposition of an ordinary `s`–`t` flow is the weighted version of an
+`s`–`t` path. -/
+theorem exists_isPath_walkAssignment_eq_assignment [Preorder K] {f : Flow cap s t}
+    (D : PathCycleDecomposition f.toFun) {p : WeightedWalk Q K} (hp : p ∈ D.paths) :
+    ∃ q : ArrowWalk Q s t, q.IsPath ∧ walkAssignment q p.weight = p.assignment ∧
+      q.arrows = p.walk.arrows := by
+  obtain ⟨x, y, w, q⟩ := p
+  obtain rfl : x = s := D.source_eq_of_mem_paths hp
+  obtain rfl : y = t := D.target_eq_of_mem_paths hp
+  exact ⟨w, D.isPath_walk _ hp, (WeightedWalk.assignment_def ⟨_, _, w, q⟩).symm, rfl⟩
 
 /-- The path weights of a decomposition of an ordinary `s`–`t` flow add up to its value. -/
 theorem sum_weight_paths_eq_val [Preorder K] {f : Flow cap s t}
@@ -624,8 +644,9 @@ private theorem hasBoundedDecomposition_of_forall_nonpos (H : AddSubgroup K) (hf
   exact ⟨⟨[], [], by simp, by simp, by simp, by simp, by simp, by simp, by simp⟩,
     by simp, by simp, by simp⟩
 
-/-- If some cycle consists of positive arrows, peeling it off and applying the induction
-hypothesis `ih` decomposes `f`. -/
+/-- **Bounded decomposition through a positive cycle.** A nonnegative `H`-valued assignment `f` that
+has a cycle of positive arrows has a bounded decomposition, provided every nonnegative `H`-valued
+assignment with fewer positive arrows has one (`ih`). -/
 private theorem hasBoundedDecomposition_of_transGen (H : AddSubgroup K) (hf : 0 ≤ f)
     (hH : ∀ ⦃x y : V⦄ (e : Q x y), f e ∈ H)
     (ih : ∀ g : Assignment Q K, 0 ≤ g → (∀ ⦃x y : V⦄ (e : Q x y), g e ∈ H) →
@@ -773,14 +794,6 @@ theorem pairwise_disjoint_arrows (hf : ∀ ⦃x y : V⦄ (e : Q x y), f e ≤ 1)
   have : D.pathAssignment e ≤ 1 := (D.pathAssignment_le x y e).trans (hf e)
   omega
 
-/-- The path components of a decomposition of an integer assignment contribute at most the
-assignment to every arrow sum. -/
-private theorem sum_arrowSum_assignment_le (S T : Finset V) :
-    ∑ i : Fin D.paths.length, arrowSum D.paths[(i : ℕ)].assignment S T ≤ arrowSum f S T :=
-  calc _ = arrowSum D.pathAssignment S T := by
-        rw [D.pathAssignment_def, ← Fin.sum_univ_fun_getElem, arrowSum_sum]
-    _ ≤ _ := arrowSum_mono D.pathAssignment_le _ _
-
 end PathCycleDecomposition
 
 /-- An integer `s`–`t` flow carrying at most one unit on every arrow carries as many directed
@@ -792,15 +805,8 @@ theorem Flow.exists_paths_card_eq_val {cap : Assignment Q ℤ} {s t : V}
       (∀ i, ∀ a ∈ (P i).arrows, f.toFun a.2.2 = 1) ∧
       Pairwise fun i j ↦ (P i).arrows.Disjoint (P j).arrows := by
   obtain ⟨D⟩ := nonempty_pathCycleDecomposition (f := f.toFun) fun _ _ e ↦ f.nonneg e
-  -- Every path of the decomposition runs from `s` to `t`.
-  have hwalk (p : WeightedWalk Q ℤ) (hp : p ∈ D.paths) :
-      ∃ q : ArrowWalk Q s t, q.IsPath ∧ q.arrows = p.walk.arrows := by
-    obtain ⟨x, y, w, q⟩ := p
-    obtain rfl : x = s := D.source_eq_of_mem_paths hp
-    obtain rfl : y = t := D.target_eq_of_mem_paths hp
-    exact ⟨w, D.isPath_walk _ hp, rfl⟩
-  choose P hP hPa using fun i : Fin D.paths.length ↦
-    hwalk D.paths[(i : ℕ)] (List.getElem_mem _)
+  choose P hP _ hPa using fun i : Fin D.paths.length ↦
+    D.exists_isPath_walkAssignment_eq_assignment (p := D.paths[(i : ℕ)]) (List.getElem_mem _)
   refine ⟨D.paths.length, P, ?_, hP, fun i ⟨x, y, e⟩ ha ↦ ?_, fun i j hij ↦ ?_⟩
   · rw [← D.sum_weight_paths_eq_val,
       List.map_congr_left fun p hp ↦ D.weight_eq_one_of_mem_paths hf hp, List.map_const',
@@ -808,38 +814,6 @@ theorem Flow.exists_paths_card_eq_val {cap : Assignment Q ℤ} {s t : V}
   · rw [hPa] at ha
     exact D.apply_eq_one_of_mem_arrows hf (List.getElem_mem _) ha
   · simpa only [hPa] using D.pairwise_disjoint_arrows hf hij
-
-/-- Repeating each of `n` items `c i` times, in some enumeration `e`, the members `j` whose item
-satisfies `P` number `∑ i with P i, c i`. -/
-private theorem card_filter_equiv_sigma {n k : ℕ} {c : Fin n → ℕ}
-    (e : (Σ i : Fin n, Fin (c i)) ≃ Fin k) (P : Fin n → Prop) [DecidablePred P] :
-    #{j : Fin k | P (e.symm j).1} = ∑ i ∈ {i | P i}, c i := by
-  rw [card_equiv e.symm (t := {x : (Σ i : Fin n, Fin (c i)) | P x.1}) (by simp), card_eq_sum_ones,
-    sum_filter, Fintype.sum_sigma, sum_filter]
-  exact sum_congr rfl fun i _ ↦ by split_ifs <;> simp
-
-/-- Every path of a decomposition of an integer `s`–`t` flow is the weighted version of an
-`s`–`t` path. -/
-private theorem Flow.exists_isPath_walkAssignment_eq_assignment
-    {cap : Assignment Q ℤ} {s t : V} {f : Flow cap s t} (D : PathCycleDecomposition f.toFun)
-    {p : WeightedWalk Q ℤ} (hp : p ∈ D.paths) :
-    ∃ q : ArrowWalk Q s t, q.IsPath ∧ walkAssignment q p.weight = p.assignment := by
-  obtain ⟨x, y, w, q⟩ := p
-  obtain rfl : x = s := D.source_eq_of_mem_paths hp
-  obtain rfl : y = t := D.target_eq_of_mem_paths hp
-  exact ⟨w, D.isPath_walk _ hp, (WeightedWalk.assignment_def ⟨_, _, w, q⟩).symm⟩
-
-/-- A path weighted by `w` brings the weight `w` into every vertex `v ≠ s` it visits. -/
-private theorem arrowSum_walkAssignment_univ_singleton_eq_of_mem_vertices
-    {s t : V} {q : ArrowWalk Q s t} (hq : q.IsPath) {w : ℤ} {v : V} (hv : v ≠ s)
-    (hvq : v ∈ q.vertices) : arrowSum (walkAssignment q w) univ {v} = w := by
-  classical
-  rw [arrowSum_walkAssignment_univ_singleton, ← ArrowWalk.map_target_arrows,
-    List.count_eq_one_of_mem, one_nsmul]
-  · rw [ArrowWalk.map_target_arrows]
-    exact ((ArrowWalk.isPath_def _).1 hq).tail
-  · rw [ArrowWalk.vertices_eq_cons_map_target_arrows, List.mem_cons] at hvq
-    exact hvq.resolve_left hv
 
 /-- An integer `s`–`t` flow carries a family of directed `s`–`t` paths, repetitions allowed, with
 as many members as its value: the members, each weighted by one, add up to at most the flow on every
@@ -851,9 +825,8 @@ theorem Flow.exists_paths_card_eq_val_card_filter_le [DecidableEq V] {cap : Assi
       (∑ i, walkAssignment (P i) (1 : ℤ)) ≤ f.toFun ∧
       ∀ v, v ≠ s → (#{i | v ∈ (P i).vertices} : ℤ) ≤ arrowSum f.toFun univ {v} := by
   obtain ⟨D⟩ := nonempty_pathCycleDecomposition (f := f.toFun) fun _ _ e ↦ f.nonneg e
-  choose W hW hWa using fun i : Fin D.paths.length ↦
-    Flow.exists_isPath_walkAssignment_eq_assignment D
-      (p := D.paths[(i : ℕ)]) (List.getElem_mem _)
+  choose W hW hWa _ using fun i : Fin D.paths.length ↦
+    D.exists_isPath_walkAssignment_eq_assignment (p := D.paths[(i : ℕ)]) (List.getElem_mem _)
   have hpos (i : Fin D.paths.length) : 0 < D.paths[(i : ℕ)].weight :=
     D.weight_pos_of_mem_paths _ (List.getElem_mem _)
   -- Repeat the `i`-th path as often as its weight.
@@ -875,7 +848,8 @@ theorem Flow.exists_paths_card_eq_val_card_filter_le [DecidableEq V] {cap : Assi
   -- The members through `v` are the repetitions of the paths through `v`, each of which brings its
   -- weight into `v`.
   let F : Finset (Fin D.paths.length) := {i | v ∈ (W i).vertices}
-  rw [card_filter_equiv_sigma e (fun i ↦ v ∈ (W i).vertices), Nat.cast_sum]
+  rw [Fintype.card_filter_equiv_sigma e (fun i ↦ v ∈ (W i).vertices)]
+  simp only [Fintype.card_fin, Nat.cast_sum]
   calc ∑ i ∈ F, (D.paths[(i : ℕ)].weight.toNat : ℤ)
       = ∑ i ∈ F, arrowSum D.paths[(i : ℕ)].assignment univ {v} :=
         sum_congr rfl fun i hi ↦ by

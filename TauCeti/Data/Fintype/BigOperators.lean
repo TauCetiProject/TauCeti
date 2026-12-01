@@ -523,4 +523,14 @@ theorem pow_card_mul_pow_card_insert_mul_pow_card_filter_lt_notMem {ι R : Type*
   rw [card_insert_of_notMem hj, pow_succ, ← hcard, pow_add]
   ac_rfl
 
+/-- Repeating each index `i` of `ι` as often as the cardinality of `κ i`, in some enumeration `e` of
+the resulting sigma type, the members `a` whose index satisfies `P` number
+`∑ i with P i, Fintype.card (κ i)`. -/
+theorem card_filter_equiv_sigma {ι α : Type*} {κ : ι → Type*} [Fintype ι] [∀ i, Fintype (κ i)]
+    [Fintype α] (e : (Σ i, κ i) ≃ α) (P : ι → Prop) [DecidablePred P] :
+    #{a : α | P (e.symm a).1} = ∑ i ∈ {i | P i}, Fintype.card (κ i) := by
+  rw [Finset.card_equiv e.symm (t := {x : (Σ i, κ i) | P x.1}) (by simp), Finset.card_eq_sum_ones,
+    Finset.sum_filter, Fintype.sum_sigma, Finset.sum_filter]
+  exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+
 end Fintype
