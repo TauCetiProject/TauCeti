@@ -218,7 +218,7 @@ theorem exists_differentiable_eqOn_gammaFactor_of_ramified (hψ : Continuous ψ)
       EqOn (gammaFactor ω μ ψ) G {s | s.re + characterExponent K ω < 1} := by
   have hω' : ¬ unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
   have hl := isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ μ
-  have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω hψ h1 μ
+  have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω h1 μ
   obtain ⟨P, hP, hzP⟩ := exists_differentiable_eqOn_localZetaIntegral_of_ramified (unitsHaar K)
     hω' hl hc
   refine ⟨fun s ↦ P (1 - s) / (unitsHaar K).real
@@ -238,7 +238,7 @@ theorem exists_differentiable_eqOn_mul_gammaFactor_of_unramified (hψ : Continuo
         {s | s.re + characterExponent K ω < 1} := by
   have hω' : unitFiltration K 0 ≤ (ω⁻¹).ker := by rwa [ContinuousMonoidHom.ker_inv]
   have hl := isLocallyConstant_fourierIntegral_gammaTestFunction ω hψ μ
-  have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω hψ h1 μ
+  have hc := hasCompactSupport_fourierIntegral_gammaTestFunction ω h1 μ
   obtain ⟨P, hP, hzP⟩ := exists_differentiable_eqOn_mul_localZetaIntegral_of_unramified
     (unitsHaar K) hω' hϖ hl hc
   refine ⟨fun s ↦ P (1 - s) / (unitsHaar K).real
