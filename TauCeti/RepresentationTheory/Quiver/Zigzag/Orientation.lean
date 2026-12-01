@@ -230,7 +230,7 @@ theorem edge_edgeEquiv_symm_apply (e : G.edgeSet) : (o.edgeEquiv.symm e).val.edg
   rw [← coe_edgeEquiv_apply, Equiv.apply_symm_apply]
 
 /-- A sum over the chosen darts of a function of their edges is the sum over the edges. -/
-theorem sum_edge [Fintype V] [DecidableRel G.Adj] [Fintype o.carrier] {M : Type*}
+theorem sum_edge [Fintype G.edgeSet] [Fintype o.carrier] {M : Type*}
     [AddCommMonoid M] (f : Sym2 V → M) :
     ∑ d : o.carrier, f d.val.edge = ∑ e ∈ G.edgeFinset, f e := by
   rw [← Finset.sum_coe_sort G.edgeFinset]
@@ -238,7 +238,7 @@ theorem sum_edge [Fintype V] [DecidableRel G.Adj] [Fintype o.carrier] {M : Type*
     fun _ => rfl
 
 /-- An orientation chooses as many darts as the graph has edges. -/
-theorem card_carrier [Fintype V] [DecidableRel G.Adj] [Fintype o.carrier] :
+theorem card_carrier [Fintype G.edgeSet] [Fintype o.carrier] :
     Fintype.card o.carrier = G.edgeFinset.card := by
   rw [Fintype.card_congr o.edgeEquiv, SimpleGraph.edgeFinset_card]
 

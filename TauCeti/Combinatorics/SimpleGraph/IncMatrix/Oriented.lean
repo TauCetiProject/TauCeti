@@ -44,6 +44,8 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 * `SimpleGraph.transpose_orientedIncMatrix_mulVec_apply`: `(Bᵀ f) d = f d.fst - f d.snd`.
 * `SimpleGraph.incidenceBoundary_eq_neg_mulVec`: the incidence boundary of the Serre graph of `G`
   on the chosen darts is `-B`.
+* `SimpleGraph.ker_incidenceBoundary_eq_comap`: the cycle module of the Serre graph of `G` on the
+  chosen darts is the kernel of `B`.
 * `SimpleGraph.finrank_ker_mulVecLin_orientedIncMatrix_add_card`: `dim ker B + n = m + c` over
   every nontrivial commutative ring.
 * `SimpleGraph.rank_orientedIncMatrix`: over a field, `B` has rank `n - c`.
@@ -174,20 +176,17 @@ theorem orientedIncMatrix_mulVec_apply [Fintype O.carrier] (c : O.carrier → R)
 orientation. -/
 theorem orientedIncMatrix_mul_transpose [Fintype V] [DecidableRel G.Adj] [Fintype O.carrier] :
     G.orientedIncMatrix O R * (G.orientedIncMatrix O R)ᵀ = G.lapMatrix R := by
+  -- `L = S Sᵀ - S Tᵀ` is a sum over all darts.
+  have hL : G.lapMatrix R = G.dartFstMatrix R * (G.dartFstMatrix R - G.dartSndMatrix R)ᵀ := by
+    rw [transpose_sub, Matrix.mul_sub, dartFstMatrix_mul_transpose_dartFstMatrix,
+      dartFstMatrix_mul_transpose_dartSndMatrix, lapMatrix]
+  -- Split it into the chosen darts and their reversals: the reversal of `d` contributes the
+  -- remaining terms of `B x d * B y d`.
   ext x y
-  -- Write `L = S Sᵀ - S Tᵀ` as a sum over all darts, and split it into the chosen darts and
-  -- their reversals: the reversal of `d` contributes the remaining terms of `B x d * B y d`.
-  have h := O.sum_add_sum_symm fun d =>
-    G.dartFstMatrix R x d * (G.dartFstMatrix R y d - G.dartSndMatrix R y d)
-  rw [← sum_add_distrib] at h
-  rw [lapMatrix, ← dartFstMatrix_mul_transpose_dartFstMatrix,
-    ← dartFstMatrix_mul_transpose_dartSndMatrix, Matrix.sub_apply, Matrix.mul_apply,
-    Matrix.mul_apply, Matrix.mul_apply, ← sum_sub_distrib]
-  simp_rw [transpose_apply, ← mul_sub]
-  rw [← h]
+  simp only [hL, Matrix.mul_apply, ← O.sum_add_sum_symm, ← sum_add_distrib]
   refine sum_congr rfl fun d _ => ?_
-  simp only [orientedIncMatrix_apply, dartFstMatrix_apply, dartSndMatrix_apply,
-    Dart.symm_toProd, Prod.fst_swap, Prod.snd_swap]
+  simp only [orientedIncMatrix_apply, transpose_apply, Matrix.sub_apply, dartFstMatrix_apply,
+    dartSndMatrix_apply, Dart.symm_toProd, Prod.fst_swap, Prod.snd_swap]
   split_ifs <;> simp
 
 end NonAssocRing
@@ -206,6 +205,18 @@ theorem incidenceBoundary_eq_neg_mulVec [Fintype O.carrier] {R : Type*} [Ring R]
   refine sum_congr rfl fun d _ => ?_
   split_ifs <;> simp
 
+/-- The cycle module of the Serre graph of `G` on the chosen darts of `O` is the kernel of the
+oriented incidence matrix, read on finitely supported functions on the chosen darts. -/
+theorem ker_incidenceBoundary_eq_comap [Fintype O.carrier] (R : Type*) [CommRing R] :
+    (G.toSerreGraph.incidenceBoundary O.carrier R).ker =
+      (LinearMap.ker (G.orientedIncMatrix O R).mulVecLin).comap
+        (Finsupp.linearEquivFunOnFinite R R O.carrier).toLinearMap := by
+  ext c
+  have hb := incidenceBoundary_eq_neg_mulVec (G := G) (O := O) (R := R) c
+  simp only [Finsupp.equivFunOnFinite_symm_coe] at hb
+  simp only [LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb, Finsupp.coe_zero, neg_eq_zero]
+  rfl
+
 /-- **The dimension of the cycle space.** Over a nontrivial commutative ring, the kernel of the
 oriented incidence matrix has dimension `m - n + c`, stated additively: its dimension plus the
 number of vertices is the number of edges plus the number of connected components. -/
@@ -213,23 +224,13 @@ theorem finrank_ker_mulVecLin_orientedIncMatrix_add_card [Fintype V] [DecidableR
     [Fintype O.carrier] (R : Type*) [CommRing R] [Nontrivial R] :
     Module.finrank R (LinearMap.ker (G.orientedIncMatrix O R).mulVecLin) + Fintype.card V =
       #G.edgeFinset + Nat.card G.ConnectedComponent := by
-  -- The kernel is the cycle module of the Serre graph of `G` on the chosen darts.
-  have hker : (G.toSerreGraph.incidenceBoundary O.carrier R).ker =
-      (LinearMap.ker (G.orientedIncMatrix O R).mulVecLin).comap
-        (Finsupp.linearEquivFunOnFinite R R O.carrier).toLinearMap := by
-    ext c
-    have hb := incidenceBoundary_eq_neg_mulVec (G := G) (O := O) (R := R) c
-    rw [Finsupp.equivFunOnFinite_symm_coe] at hb
-    have hc : Finsupp.linearEquivFunOnFinite R R O.carrier c = ⇑c := by
-      ext
-      simp
-    rw [LinearMap.mem_ker, Submodule.mem_comap, LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb,
-      Finsupp.coe_zero, neg_eq_zero, LinearEquiv.coe_coe, hc, mulVecLin_apply]
   have h := SerreGraph.finrank_ker_incidenceBoundary_add_card (Γ := G.toSerreGraph)
     (O := O.carrier) (R := R)
-  rw [hker, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
-    O.supportGraph_toSerreGraph, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
-    O.card_carrier] at h
+  -- The kernel occurs in the type of the module whose rank is taken, so `simp` cannot rewrite it.
+  rw [ker_incidenceBoundary_eq_comap, Submodule.comap_equiv_eq_map_symm,
+    LinearEquiv.finrank_map_eq] at h
+  simp only [O.supportGraph_toSerreGraph, Nat.card_eq_fintype_card (α := G.toSerreGraph.V),
+    Nat.card_eq_fintype_card (α := O.carrier), O.card_carrier] at h
   exact h
 
 /-- **The rank of the oriented incidence matrix.** Over a field, the oriented incidence matrix of
