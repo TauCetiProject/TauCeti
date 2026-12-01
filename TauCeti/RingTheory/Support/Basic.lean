@@ -149,9 +149,7 @@ theorem exists_notMem_forall_smul_eq_zero {P : Ideal A} [P.IsPrime] (M : Type*)
 /-- **A surjection that localizes to a map between isomorphic modules is injective at the prime.**
 Let `q : M → N` be a surjective `A`-linear map, and let `f : M → M'` and `g : N → N'` be
 localizations at a prime `P`, with `Aₚ` the localization of `A` at `P`. If `M'` and `N'` are
-isomorphic `Aₚ`-modules and `N'` is finite over `Aₚ`, then the kernel of `q` vanishes at `P`: the
-localization `M' → N'` of `q` is a surjection between isomorphic finite modules over a commutative
-ring, hence injective. -/
+isomorphic `Aₚ`-modules and `N'` is finite over `Aₚ`, then the kernel of `q` vanishes at `P`. -/
 theorem notMem_support_ker_of_isLocalizedModule {P : Ideal A} [P.IsPrime] (Aₚ : Type*)
     [CommRing Aₚ] [Algebra A Aₚ] [IsLocalization.AtPrime Aₚ P] {M N M' N' : Type*}
     [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N] [AddCommGroup M'] [Module A M']

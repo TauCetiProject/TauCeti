@@ -85,10 +85,7 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 /-- **A free quotient of the differentials is an isomorphism at the minimal primes.** Let `X` be a
 scheme, locally of finite type and pure of dimension `d` over a field `k`, whose smooth locus is
 dense (for instance `X` reduced and `k` perfect), and let `q : Ω[𝒪_{X,x}⁄k] → 𝒪_{X,x}ᵈ` be
-surjective. Then the kernel of `q` vanishes at every minimal prime of `𝒪_{X,x}`. Such a prime comes
-from the generic point `η` of an irreducible component through `x`, which lies in the dense smooth
-locus, where `Ω[𝒪_{X,η}⁄k]` is free of rank `d`; and `𝒪_{X,η}` is the localization of `𝒪_{X,x}`
-at that prime. -/
+surjective. Then the kernel of `q` vanishes at every minimal prime of `𝒪_{X,x}`. -/
 theorem notMem_support_ker_of_mem_minimalPrimes_stalk (h : IsPureDimensional d X)
     (hsm : Dense ((X ↘ Spec (.of k)).smoothLocus : Set X)) {x : X}
     {q : Ω[X.presheaf.stalk x⁄k] →ₗ[X.presheaf.stalk x] (Fin d → X.presheaf.stalk x)}
@@ -119,8 +116,7 @@ theorem notMem_support_ker_of_mem_minimalPrimes_stalk (h : IsPureDimensional d X
 
 variable (k X d) in
 /-- **A smooth scheme has a locally free quotient of its differentials.** If `X` is smooth over a
-field `k` and pure of dimension `d`, then `X` is smooth of relative dimension `d`, and the identity
-of `Ω_{X/k}` is a locally free quotient of rank `d`. -/
+field `k` and pure of dimension `d`, then `Ω_{X/k}` admits a locally free quotient of rank `d`. -/
 theorem hasLocallyFreeQuotientOfDifferentials_of_smooth [Smooth (X ↘ Spec (.of k))]
     (h : IsPureDimensional d X) : HasLocallyFreeQuotientOfDifferentials k X d := by
   have : SmoothOfRelativeDimension d (X ↘ Spec (.of k)) := smoothLocusOfDim_eq_top_iff.mp <| by
@@ -130,9 +126,7 @@ theorem hasLocallyFreeQuotientOfDifferentials_of_smooth [Smooth (X ↘ Spec (.of
 /-- **A free quotient of the differentials forces smoothness** in characteristic zero. Let `X` be
 a reduced scheme, locally of finite type and pure of dimension `d` over a field `k` of
 characteristic zero. If `Ω_{X/k}` admits a locally free quotient of rank `d`, then `X` is smooth
-over `k`. At a closed point `x`, the stalk of the quotient is a surjection
-`Ω[𝒪_{X,x}⁄k] → 𝒪_{X,x}ᵈ`, which Nobile's argument shows to be an isomorphism, and then
-`𝒪_{X,x}` is regular. -/
+over `k`. -/
 theorem HasLocallyFreeQuotientOfDifferentials.smooth_of_charZero [CharZero k] [IsReduced X]
     (h : IsPureDimensional d X) (hq : HasLocallyFreeQuotientOfDifferentials k X d) :
     Smooth (X ↘ Spec (.of k)) := by
