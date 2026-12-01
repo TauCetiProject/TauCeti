@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -640,6 +641,23 @@ theorem curveVelocity_comp_add_right (γ : 𝕜 → M) (t c : 𝕜) :
   rw [curveVelocity_apply, curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt hshift,
     mfderiv_zero_of_not_mdifferentiableAt hγ]
   exact (zero_apply _).trans (zero_apply _).symm
+
+variable (I) in
+/-- Dividing the parameter by `c` scales the velocity by `c⁻¹`, also at nondifferentiable
+points and when `c = 0`. -/
+theorem curveVelocity_comp_div (γ : 𝕜 → M) (c t : 𝕜) :
+    curveVelocity I (fun s ↦ γ (s / c)) t = c⁻¹ • curveVelocity I γ (t / c) := by
+  have harg (s : 𝕜) : 0 + c⁻¹ • s = s / c := by
+    rw [zero_add, smul_eq_mul, div_eq_mul_inv, mul_comm]
+  have hcurve : (fun s : 𝕜 ↦ γ (0 + c⁻¹ • s)) = fun s ↦ γ (s / c) :=
+    funext fun s ↦ congrArg γ (harg s)
+  -- Both tangent fibres are definitionally the model space, so the curve rewrite
+  -- can use a fixed target type.
+  change (curveVelocity I (fun s ↦ γ (s / c)) t : E) =
+    (c⁻¹ • curveVelocity I γ (t / c) : E)
+  rw [← hcurve, ← harg t]
+  simpa only [curveVelocity_apply] using
+    (mfderiv_comp_const_add_smul_apply (I := I) γ 0 t c⁻¹ (1 : 𝕜))
 
 /-- Reflecting the parameter negates the velocity, including at nondifferentiable points. -/
 theorem curveVelocity_comp_const_sub (γ : 𝕜 → M) (d t : 𝕜) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Basic
 import Mathlib.Analysis.Asymptotics.Lemmas
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -35,6 +36,8 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
 * passage to larger orders (`IsSymbolAtInfinity.mono`), limits of maps of negative order
   (`IsSymbolAtInfinity.tendsto_zero`, `IsSymbolAtInfinity.tendsto_of_sub`), and differentiation
   with the regularity counted in `ℕ` (`IsSymbolAtInfinity.fderiv`);
+* on a proper space, global bounds by powers of `1 + ‖x‖` on the derivatives of a symbol that is
+  `Cᵏ` everywhere (`IsSymbolAtInfinity.exists_norm_iteratedFDeriv_le`);
 * **composition with a map smooth at the limit**: if `f - c` has negative order `ℓ` and `G` is
   `Cᵏ` at `c`, then `G ∘ f` has order `0` (`IsSymbolAtInfinity.comp_of_contDiffAt`), and if `G`
   is moreover `C^(max k 1)` at `c`, then `G ∘ f - G c` has order `ℓ`
@@ -127,6 +130,40 @@ one. -/
 protected theorem fderiv (hf : IsSymbolAtInfinity (k + 1) ℓ f) :
     IsSymbolAtInfinity k (ℓ - 1) (fderiv ℝ f) :=
   IsSymbolAlong.fderiv (by exact_mod_cast hf)
+
+/-- **Global bounds on a symbol at infinity.** On a proper space, the derivatives of a symbol of
+order `ℓ` at infinity that is `Cᵏ` everywhere satisfy `‖D^j f(x)‖ ≤ C (1 + ‖x‖) ^ (ℓ - j)` at every
+point, including the bounded region on which being a symbol imposes no bound. -/
+theorem exists_norm_iteratedFDeriv_le [ProperSpace E] (hf : IsSymbolAtInfinity k ℓ f)
+    (hfc : ContDiff ℝ k f) {j : ℕ} (hj : j ≤ k) :
+    ∃ C, ∀ x, ‖iteratedFDeriv ℝ j f x‖ ≤ C * (1 + ‖x‖) ^ (ℓ - j) := by
+  have hpos : ∀ x : E, 0 < 1 + ‖x‖ := fun x ↦ by positivity
+  -- The normalized derivative is continuous and `O(1)` at infinity, hence bounded.
+  let g : E → E [×j]→L[ℝ] F := fun x ↦ (1 + ‖x‖) ^ (-(ℓ - j)) • iteratedFDeriv ℝ j f x
+  have hg : Continuous g :=
+    ((continuous_const.add continuous_norm).rpow_const fun x ↦ Or.inl (hpos x).ne').smul
+      (hfc.continuous_iteratedFDeriv (by exact_mod_cast hj))
+  have hgO : g =O[cocompact E] (1 : E → ℝ) := by
+    rw [← Metric.cobounded_eq_cocompact]
+    have hΘ : (fun x : E ↦ 1 + ‖x‖) =Θ[cobounded E] fun x ↦ ‖x‖ :=
+      ⟨IsBigO.of_bound 2 ((eventually_cobounded_le_norm 1).mono fun x hx ↦ by
+          rw [norm_norm, Real.norm_of_nonneg (hpos x).le]
+          linarith),
+        IsBigO.of_norm_le fun x ↦ by
+          rw [norm_norm]
+          linarith⟩
+    refine (((hΘ.rpow (r := -(ℓ - j)) (.of_forall fun x ↦ (hpos x).le)
+      (.of_forall fun x ↦ norm_nonneg x)).isBigO).smul
+        (hf.isBigO_iteratedFDeriv hj)).trans_eventuallyEq ?_
+    filter_upwards [eventually_cobounded_le_norm 1] with x hx
+    rw [smul_eq_mul, ← Real.rpow_add (one_pos.trans_le hx), neg_add_cancel, Real.rpow_zero,
+      Pi.one_apply]
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 (hg.isBounded_range_iff_isBigO.2 hgO)
+  refine ⟨C, fun x ↦ ?_⟩
+  have h := hC _ (mem_range_self x)
+  rw [norm_smul, Real.norm_of_nonneg (by have := hpos x; positivity),
+    Real.rpow_neg (hpos x).le, inv_mul_le_iff₀ (Real.rpow_pos_of_pos (hpos x) _)] at h
+  rwa [mul_comm]
 
 end IsSymbolAtInfinity
 

@@ -99,6 +99,11 @@ In the namespace `TauCeti.SmoothEmbedding.IsCriticalSubmanifold`:
   sphere bundles onto negative disc and sphere bundles.
 * `comp_apply_comapNormalBundlePartialDiffeomorph`: a Morse–Bott normal form of `f` pulls back to
   one of `f ∘ σ`.
+* `comp_apply_comapNormalBundlePartialDiffeomorph_of_mem_negativeDiscBundle` and
+  `continuousOn_comapNormalBundlePartialDiffeomorph_negativeDiscBundle`: for corresponding fibre
+  metrics, a normal form of `f` that is continuous on a negative disc bundle pulls back to one of
+  `f ∘ σ` with the same properties on the corresponding negative disc bundle, as the
+  characteristic maps of the attachments require.
 * `image_image_comapNormalBundlePartialDiffeomorph_negativeDiscBundle` and
   `image_image_comapNormalBundlePartialDiffeomorph_negativeSphereBundle`: `σ` carries the attached
   disc and sphere bundles of `f ∘ σ` onto those of `f`.
@@ -504,7 +509,12 @@ of `f ∘ σ` along `i` with the same critical value
 is `Θ ∘ dσ`, the set that crossing the critical level attaches for `f ∘ σ`, the image of a negative
 disc bundle, is carried by `σ` onto the one attached for `f`
 (`IsCriticalSubmanifold.image_image_comapNormalBundlePartialDiffeomorph_negativeDiscBundle`). This
-is the compatibility of the Morse–Bott attachment with diffeomorphisms. -/
+is the compatibility of the Morse–Bott attachment with diffeomorphisms. When `Θ` is continuous on a
+negative disc bundle of `f` and a normal form there, `σ⁻¹ ∘ Θ ∘ dσ` is continuous on the
+corresponding negative disc bundle of `f ∘ σ` and a normal form there
+(`IsCriticalSubmanifold.continuousOn_comapNormalBundlePartialDiffeomorph_negativeDiscBundle` and
+`IsCriticalSubmanifold.comp_apply_comapNormalBundlePartialDiffeomorph_of_mem_negativeDiscBundle`),
+so both have characteristic maps across the level. -/
 
 namespace TauCeti.SmoothEmbedding.IsCriticalSubmanifold
 
@@ -612,21 +622,62 @@ include h h' hm2 in
 /-- **Morse–Bott normal forms pull back along a diffeomorphism.** Let `σ : M → M'` be a
 diffeomorphism with `σ ∘ i = i'`, where `i` is a critical submanifold of `f ∘ σ` and `i'` one of
 `f`, and let `Θ` be a partial diffeomorphism from the normal bundle of `i'` to `M'` putting `f` in
-the Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)` on its source, with `Hessₛ` the normal
-Hessian of `f` along `i'`. Then the pulled-back partial diffeomorphism `Θ_σ = σ⁻¹ ∘ Θ ∘ dσ`
-(`TauCeti.SmoothEmbedding.comapNormalBundlePartialDiffeomorph`) puts `f ∘ σ` in the Morse–Bott
-normal form `(f ∘ σ) (Θ_σ v) = c + ½ Hessₛ (v, v)` on its source, with `Hessₛ` now the
-normal Hessian of `f ∘ σ` along `i`. -/
+the Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)` on a set `A` of normal vectors, with
+`Hessₛ` the normal Hessian of `f` along `i'`. Then the pulled-back partial diffeomorphism
+`Θ_σ = σ⁻¹ ∘ Θ ∘ dσ` (`TauCeti.SmoothEmbedding.comapNormalBundlePartialDiffeomorph`) puts `f ∘ σ`
+in the Morse–Bott normal form `(f ∘ σ) (Θ_σ v) = c + ½ Hessₛ (v, v)` on the preimage of `A` under
+the map of normal bundles induced by `dσ`, with `Hessₛ` now the normal Hessian of `f ∘ σ` along
+`i`. For `A` the source of `Θ` this preimage is the source of `Θ_σ`
+(`TauCeti.SmoothEmbedding.comapNormalBundlePartialDiffeomorph_source`). -/
 theorem comp_apply_comapNormalBundlePartialDiffeomorph {c : ℝ}
-    (hΘ : ∀ x ∈ Θ.source, f (Θ x) = c + 2⁻¹ * h'.normalHessian hn' x.proj x.snd x.snd) :
-    ∀ x ∈ (i.comapNormalBundlePartialDiffeomorph i' hn hn' hnr hnr' hdim hdim' σ hm hσi Θ).source,
+    {A : Set (TotalSpace P' fun s ↦ i'.isImmersion.NormalSpace s hn')}
+    (hΘ : ∀ x ∈ A, f (Θ x) = c + 2⁻¹ * h'.normalHessian hn' x.proj x.snd x.snd) :
+    ∀ x ∈ i.normalBundleMap (K := P) (K' := P') i' hn hn' (u := fun s ↦ s) hσi ⁻¹' A,
       (f ∘ σ) (i.comapNormalBundlePartialDiffeomorph i' hn hn' hnr hnr' hdim hdim' σ hm hσi Θ x) =
         c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd := by
   intro x hx
-  rw [comapNormalBundlePartialDiffeomorph_source, Set.mem_preimage] at hx
   rw [Function.comp_apply, apply_comapNormalBundlePartialDiffeomorph, hΘ _ hx,
     normalBundleMap_apply,
     h.normalHessian_normalMap hn hn' hσi h' (σ.contMDiff.of_le hm2).contMDiffAt]
+
+include h h' hm2 in
+/-- **Morse–Bott normal forms on negative disc bundles pull back along a diffeomorphism.** In the
+setting of `comp_apply_comapNormalBundlePartialDiffeomorph`, let the fibre metrics `g` on the
+normal bundle of `i` and `g'` on that of `i'` correspond under the normal maps induced by `dσ`. If
+`Θ` puts `f` in the Morse–Bott normal form on the negative disc bundle `D_ε(f)` of size `ε`
+relative to `g'`, then `σ⁻¹ ∘ Θ ∘ dσ` puts `f ∘ σ` in the Morse–Bott normal form on the negative
+disc bundle `D_ε(f ∘ σ)` of size `ε` relative to `g`. These are the hypotheses on the normal form
+of `IsCriticalSubmanifold.negativeDiscCharacteristicMap`. -/
+theorem comp_apply_comapNormalBundlePartialDiffeomorph_of_mem_negativeDiscBundle {c ε : ℝ}
+    (hg : ∀ s v w, g'.inner s (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v)
+      (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) w) = g.inner s v w)
+    (hΘ : ∀ x ∈ h'.negativeDiscBundle hn' P' g' ε,
+      f (Θ x) = c + 2⁻¹ * h'.normalHessian hn' x.proj x.snd x.snd) :
+    ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      (f ∘ σ) (i.comapNormalBundlePartialDiffeomorph i' hn hn' hnr hnr' hdim hdim' σ hm hσi Θ x) =
+        c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd := by
+  rw [← h.preimage_normalBundleMap_negativeDiscBundle hn hn' hσi h'
+    (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
+    (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) hg]
+  exact h.comp_apply_comapNormalBundlePartialDiffeomorph hn hn' hnr hnr' hdim hdim' σ hm hm2 hσi
+    h' Θ hΘ
+
+include h h' hm2 in
+/-- **Continuity of a pulled-back normal form on the negative disc bundle.** In the setting of
+`comp_apply_comapNormalBundlePartialDiffeomorph_of_mem_negativeDiscBundle`, if `Θ` is continuous
+on the negative disc bundle `D_ε(f)` relative to `g'`, then `σ⁻¹ ∘ Θ ∘ dσ` is continuous on the
+negative disc bundle `D_ε(f ∘ σ)` relative to `g`. -/
+theorem continuousOn_comapNormalBundlePartialDiffeomorph_negativeDiscBundle {ε : ℝ}
+    (hg : ∀ s v w, g'.inner s (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v)
+      (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) w) = g.inner s v w)
+    (hΘ : ContinuousOn Θ (h'.negativeDiscBundle hn' P' g' ε)) :
+    ContinuousOn (i.comapNormalBundlePartialDiffeomorph i' hn hn' hnr hnr' hdim hdim' σ hm hσi Θ)
+      (h.negativeDiscBundle hn P g ε) := by
+  rw [← h.preimage_normalBundleMap_negativeDiscBundle hn hn' hσi h'
+    (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
+    (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) hg]
+  exact continuousOn_comapNormalBundlePartialDiffeomorph i i' hn hn' hnr hnr' hdim hdim' σ hm hσi
+    Θ hΘ
 
 include h h' hm2 in
 /-- **The Morse–Bott attachment is compatible with diffeomorphisms.** In the setting of

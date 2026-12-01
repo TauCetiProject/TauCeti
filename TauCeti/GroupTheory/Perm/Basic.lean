@@ -33,7 +33,9 @@ orbit, the orbit relation of an involution, a positive-power representative of a
 periodic orbit, a function whose difference `z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
 (`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), the
 vanishing sum of such a difference over a finite type and summation by parts along a permutation
-(`Equiv.Perm.sum_comp_symm_sub_eq_zero`, `Equiv.Perm.two_mul_sum_comp_symm_sub_mul_self`), a
+(`Equiv.Perm.sum_comp_symm_sub_eq_zero`, `Equiv.Perm.two_mul_sum_comp_symm_sub_mul_self`), the
+functions that are such differences when `σ` is a single cycle on each fibre of a map, namely those
+summing to zero on every fibre (`Equiv.Perm.exists_comp_symm_sub_eq_iff_forall_sum_eq_zero`), a
 transposition of the only two points of a type forming one cycle on each fibre over a
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
@@ -318,6 +320,46 @@ theorem exists_comp_symm_sub_eq_sum [DecidableEq α] {ι M : Type*} [Fintype ι]
   refine ⟨∑ i, c i, funext fun z => ?_⟩
   simp only [Finset.sum_apply, Pi.sub_apply, ← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl fun i _ => congrFun (hc i) z
+
+open _root_.Finset in
+/-- If `σ` is a single cycle on each fibre of `g`, then a function `b` is a difference
+`x ↦ c (σ⁻¹ x) - c x` exactly when it sums to zero over every fibre of `g`. -/
+theorem exists_comp_symm_sub_eq_iff_forall_sum_eq_zero [Fintype α] {ι M : Type*} [DecidableEq ι]
+    [AddCommGroup M] {g : α → ι} (hσ : ∀ i, σ.IsCycleOn {x | g x = i}) (b : α → M) :
+    (∃ c : α → M, ∀ x, c (σ.symm x) - c x = b x) ↔ ∀ i, ∑ x with g x = i, b x = 0 := by
+  classical
+  constructor
+  · rintro ⟨c, hc⟩ i
+    have hsymm (x : α) : g (σ.symm x) = g x := by
+      simpa using ((hσ (g (σ.symm x))).1.mapsTo (rfl : g (σ.symm x) = _)).symm
+    rw [← sum_congr rfl fun x _ => hc x, sum_sub_distrib, sub_eq_zero]
+    exact sum_equiv σ.symm (fun x => by simp [hsymm]) fun _ _ => rfl
+  · intro hb
+    rcases isEmpty_or_nonempty α with hα | hα
+    · exact ⟨0, fun x => isEmptyElim x⟩
+    -- Join every point to the representative `r x` of its fibre, with weight `b x`.
+    set r : α → α := fun x => Function.invFun g (g x)
+    have hgr (x : α) : g (r x) = g x := Function.invFun_eq ⟨x, rfl⟩
+    have hr {x w : α} : r x = w ↔ g x = g w ∧ r w = w := by
+      constructor
+      · rintro rfl
+        exact ⟨(hgr x).symm, by simp only [r, hgr]⟩
+      · rintro ⟨h, hw⟩
+        simpa only [r, h] using hw
+    obtain ⟨c, hc⟩ := exists_comp_symm_sub_eq_sum (σ := σ) (u := r) (v := id)
+      (fun x => (hσ (g x)).2 (hgr x) rfl) b
+    refine ⟨c, fun x => ?_⟩
+    have hzero : ∑ y, (Pi.single (r y) (b y) : α → M) x = 0 := by
+      have hcond (y : α) : x = r y ↔ g y = g x ∧ r x = x := by rw [eq_comm, hr]
+      by_cases hx : r x = x
+      · rw [← hb (g x), sum_filter]
+        exact sum_congr rfl fun y _ => by
+          rw [Pi.single_apply]
+          exact if_congr ((hcond y).trans (and_iff_left hx)) rfl rfl
+      · exact sum_eq_zero fun y _ => by
+          rw [Pi.single_apply]
+          exact ite_eq_right_iff.mpr fun h => absurd ((hcond y).mp h).2 hx
+    simpa [Finset.sum_apply, Finset.univ_sum_single, hzero] using congrFun hc x
 
 /-- A permutation commuting with a cycle can be corrected by a power of that cycle to fix its
 support pointwise, without changing it outside the support. -/

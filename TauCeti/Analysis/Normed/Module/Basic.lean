@@ -66,7 +66,9 @@ normed spaces:
   distance by `‖r‖ₑ`.
 * `TauCeti.norm_div_norm_smul_le`: for a bounded real scalar action, rescaling a vector `y` by
   `τ / ‖y‖` gives a vector of norm at most `‖τ‖`, for any real `τ` (exactly `‖τ‖` when `‖y‖ ≠ 0`
-  and the action preserves norms; `0` when `‖y‖ = 0`).
+  and the action preserves norms; `0` when `‖y‖ = 0`). In particular
+  `TauCeti.norm_inv_norm_smul_le_one`: normalizing `y` by its norm gives a vector of norm at
+  most `1`.
 * `Continuous.div_norm_smul`: for a continuous real scalar action and continuous `τ` and `y`, the
   radial rescaling `p ↦ (τ p / ‖y p‖) • y p` is continuous as long as `τ` vanishes on the frontier
   of the locus where `‖y‖` vanishes.
@@ -372,6 +374,12 @@ theorem norm_div_norm_smul_le {F : Type*} [SeminormedAddGroup F] [SMulZeroClass 
     rw [norm_div, Real.norm_of_nonneg (norm_nonneg y), div_eq_mul_inv, mul_assoc]
     exact mul_le_of_le_one_right (norm_nonneg τ) inv_mul_le_one
 
+/-- For a bounded real scalar action, normalizing a vector `y` by its norm gives a vector of norm
+at most `1` (exactly `1` when `‖y‖ ≠ 0` and the action preserves norms; `0` when `‖y‖ = 0`). -/
+theorem norm_inv_norm_smul_le_one {F : Type*} [SeminormedAddGroup F] [SMulZeroClass ℝ F]
+    [IsBoundedSMul ℝ F] (y : F) : ‖‖y‖⁻¹ • y‖ ≤ 1 := by
+  simpa using norm_div_norm_smul_le y 1
+
 /-- The norm of `x` is at most the sum of the norms of the midpoint `2⁻¹ • (x + y)` and the half
 difference `2⁻¹ • (x - y)`, which add up to `x`
 (`TauCeti.inv_two_smul_add_add_inv_two_smul_sub`). -/
@@ -387,6 +395,19 @@ theorem nonneg_of_forall_norm_eq_abs_le {E : Type*} [NormedAddCommGroup E] [Norm
     0 ≤ M := by
   obtain ⟨z, hz⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).2 hR
   exact (abs_nonneg _).trans (hbd z (mem_sphere_zero_iff_norm.1 hz))
+
+
+/-- **Dividing out a positive scalar.** If `‖J • x - B • y‖ ≤ S` with `0 < J`, then
+`x - (B / J) • y` has norm at most `D * S` for every `D ≥ J⁻¹`. -/
+theorem norm_sub_div_smul_le_of_norm_smul_sub_smul_le {V : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace ℝ V] {J : ℝ} (hJ : 0 < J) {D S B : ℝ} {x y : V} (hD : J⁻¹ ≤ D) (hS : 0 ≤ S)
+    (h : ‖J • x - B • y‖ ≤ S) : ‖x - (B / J) • y‖ ≤ D * S := by
+  have hmul : J • (x - (B / J) • y) = J • x - B • y := by
+    rw [smul_sub, smul_smul, mul_div_cancel₀ _ hJ.ne']
+  rw [← hmul, norm_smul, Real.norm_of_nonneg hJ.le] at h
+  have hh := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hJ.le)
+  rw [← mul_assoc, inv_mul_cancel₀ hJ.ne', one_mul] at hh
+  exact hh.trans (mul_le_mul_of_nonneg_right hD hS)
 
 end TauCeti
 
