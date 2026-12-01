@@ -402,7 +402,6 @@ theorem milnorShortComplex_g (ht : Triangle.mk X.sequenceDifference ψ δ ∈ di
 /-- The contravariant morphism of Milnor short complexes
 `F.milnorShortComplex htY ⟶ F.milnorShortComplex htX` induced by a morphism of Milnor triangles
 `φ` extending a natural transformation `α : X ⟶ Y`. -/
-@[expose]
 def milnorShortComplexMap {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M' : T}
     {ψ' : (∐ Y.obj) ⟶ M'} {δ' : M' ⟶ (∐ Y.obj)⟦(1 : ℤ)⟧}
     (htX : Triangle.mk X.sequenceDifference ψ δ ∈ distTriang T)
@@ -435,7 +434,7 @@ theorem milnorShortComplexMap_τ₁ {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M' : T
     (F.milnorShortComplexMap htX htY α φ hφ₁ hφ₂).τ₁ =
       ModuleCat.ofHom (ModuleTower.limOneMap (Functor.whiskerRight
         (NatTrans.op (Functor.whiskerRight α (shiftFunctor T (1 : ℤ)))) F)) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem milnorShortComplexMap_τ₂ {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M' : T}
@@ -449,7 +448,7 @@ theorem milnorShortComplexMap_τ₂ {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M' : T
     (hφ₁ : φ.hom₁ = Limits.Sigma.map fun n ↦ α.app n)
     (hφ₂ : φ.hom₂ = Limits.Sigma.map fun n ↦ α.app n) :
     (F.milnorShortComplexMap htX htY α φ hφ₁ hφ₂).τ₂ = F.map φ.hom₃.op :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem milnorShortComplexMap_τ₃ {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M' : T}
@@ -464,7 +463,7 @@ theorem milnorShortComplexMap_τ₃ {Y : ℕ ⥤ T} [HasCoproduct Y.obj] {M' : T
     (hφ₂ : φ.hom₂ = Limits.Sigma.map fun n ↦ α.app n) :
     (F.milnorShortComplexMap htX htY α φ hφ₁ hφ₂).τ₃ =
       ModuleCat.ofHom (ModuleTower.limMap (Functor.whiskerRight (NatTrans.op α) F)) :=
-  rfl
+  (rfl)
 
 end Additive
 

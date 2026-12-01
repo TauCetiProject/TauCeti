@@ -79,28 +79,16 @@ private lemma sequenceDifference_op :
         (opCoproductIsoProduct X.obj).inv :=
   rfl
 
-omit [Preadditive T] in
-@[reassoc (attr := simp)]
-private lemma opCoproductIsoProduct_inv_comp_ι_op (n : ℕ) :
-    (opCoproductIsoProduct X.obj).inv ≫ (Sigma.ι X.obj n).op =
-      Pi.π (fun k : ℕ ↦ X.op.obj (op k)) n :=
-  opCoproductIsoProduct_inv_comp_ι X.obj n
-
-omit [Preadditive T] in
-@[reassoc]
-private lemma opCoproductIsoProduct_hom_comp_π_op (n : ℕ) :
-    (opCoproductIsoProduct X.obj).hom ≫ Pi.π (fun k : ℕ ↦ X.op.obj (op k)) n =
-      (Sigma.ι X.obj n).op :=
-  opCoproductIsoProduct_hom_comp_π n
-
 @[reassoc (attr := simp)]
 lemma ι_sequenceDifference (n : ℕ) :
     Sigma.ι X.obj n ≫ X.sequenceDifference =
       Sigma.ι X.obj n - X.map (homOfLE (Nat.le_add_right n 1)) ≫ Sigma.ι X.obj (n + 1) :=
   Quiver.Hom.op_inj <| by
+    have hπ := X.op.towerDifference_π n
+    simp only [Functor.op_obj] at hπ
     simp only [op_comp, op_sub, sequenceDifference_op, Category.assoc,
-      opCoproductIsoProduct_inv_comp_ι_op, X.op.towerDifference_π, Preadditive.comp_sub,
-      opCoproductIsoProduct_hom_comp_π_op, opCoproductIsoProduct_hom_comp_π_op_assoc,
+      opCoproductIsoProduct_inv_comp_ι X.obj, hπ, Preadditive.comp_sub,
+      opCoproductIsoProduct_hom_comp_π, opCoproductIsoProduct_hom_comp_π_assoc,
       Functor.op_map, Quiver.Hom.unop_op]
 
 private lemma towerDifference_eq_zero_of_sequenceDifference_comp_eq_zero {Y : T}
