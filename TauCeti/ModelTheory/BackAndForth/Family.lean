@@ -137,8 +137,11 @@ theorem realize_boundedFormula (hF : IsBackAndForth F) {f : M ≃ₚ[L] N} (hf :
       have hi : Subtype.val ∘ Substructure.inclusion hle = Subtype.val := by
         rw [Substructure.coe_inclusion]
         exact Set.val_comp_inclusion hle
-      simpa only [Fin.comp_snoc, ← Function.comp_assoc,
-        PartialEquiv.toEmbedding_comp_inclusion hfg, hi] using
+      -- `toEmbedding` is by definition `subtype _` composed with `toEquiv.toEmbedding`, so
+      -- Mathlib's `subtype_toEquiv_inclusion` says `g` restricts to `f` along the inclusion.
+      have hfg' : g.toEmbedding ∘ Substructure.inclusion hle = f.toEmbedding :=
+        congrArg DFunLike.coe (PartialEquiv.subtype_toEquiv_inclusion hfg)
+      simpa only [Fin.comp_snoc, ← Function.comp_assoc, hfg', hi] using
         ih hg (Substructure.inclusion hle ∘ v) (Fin.snoc (Substructure.inclusion hle ∘ xs) c)
     simp only [BoundedFormula.realize_all]
     constructor
