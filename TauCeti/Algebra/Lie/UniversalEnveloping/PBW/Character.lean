@@ -13,7 +13,6 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.Algebra.Lie.Subalgebra.Character
 import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.Data.Finsupp.MapDomain
-import TauCeti.LinearAlgebra.Basis.SumExtend
 
 /-!
 # Modules induced from a character of a Lie subalgebra
@@ -530,6 +529,41 @@ variable {K : Type u} {L : Type v} [Field K] [LieRing L] [LieAlgebra K L]
 
 local notation "UK" => _root_.UniversalEnvelopingAlgebra K L
 
+/-- The family `v`, indexed on `s`, is part of a basis of a complement of `B`, indexed by the
+lexicographic sum of `s` and a basis of a complement of the span of `v` and `B`. -/
+private theorem exists_adapted_basis {B : LieSubalgebra K L} {ι : Type w₁} [LinearOrder ι]
+    {v : ι → L} {s : Set ι} (hv : LinearIndepOn K v s)
+    (hvB : Disjoint (Submodule.span K (v '' s)) (B : Submodule K L)) :
+    ∃ (σ : Type (max w₁ v)) (_ : LinearOrder σ) (A : Submodule K L) (_ : IsCompl A B)
+      (bA : Basis σ K A) (inl : s ↪o σ), ∀ i : s, (bA (inl i) : L) = v i := by
+  -- A basis of the span `V` of the family, extended by a basis of a complement `A'` of `V ⊔ B`,
+  -- is a basis of the complement `V ⊔ A'` of `B`.
+  set V := Submodule.span K (Set.range fun i : s ↦ v i)
+  let bV : Basis s K V := Basis.span hv
+  rw [Set.image_eq_range] at hvB
+  obtain ⟨A', hA'⟩ := Submodule.exists_isCompl (V ⊔ (B : Submodule K L))
+  let f : V × A' →ₗ[K] L := V.subtype.coprod A'.subtype
+  have hf : Function.Injective f := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_coprod_of_disjoint_range, Submodule.ker_subtype,
+      Submodule.ker_subtype, Submodule.prod_bot]
+    simpa using hA'.disjoint.mono_left le_sup_left
+  have hA : IsCompl (LinearMap.range f) (B : Submodule K L) := by
+    rw [LinearMap.range_coprod, Submodule.range_subtype, Submodule.range_subtype]
+    refine ⟨(hvB.symm.disjoint_sup_right_of_disjoint_sup_left ?_).symm, ?_⟩
+    · rw [sup_comm]
+      exact hA'.disjoint
+    · rw [codisjoint_iff, sup_right_comm]
+      exact hA'.codisjoint.eq_top
+  let _ : LinearOrder (Module.Free.ChooseBasisIndex K A') := IsWellOrder.linearOrder WellOrderingRel
+  let bA := ((bV.prod (Module.Free.chooseBasis K A')).map
+    (LinearEquiv.ofInjective f hf)).reindex (toLex : s ⊕ _ ≃ _)
+  exact ⟨_, inferInstance, _, hA, bA,
+    ⟨⟨fun i ↦ toLex (Sum.inl i), fun _ _ h ↦ Sum.inl_injective (toLex.injective h)⟩,
+      Sum.Lex.inl_le_inl_iff⟩, fun i ↦ by
+      -- `inl i` unfolds by definition to `toLex (Sum.inl i)`, so `change` exposes it to `simp`.
+      change (bA (toLex (Sum.inl i)) : L) = v i
+      simp [bA, f, bV, Basis.span_apply hv i]⟩
+
 /-- The `OrderEmbedding.subtype` form of `Finsupp.mapDomain_subtypeDomain_subtype`: an exponent
 vector supported on `s` is the push-forward of its restriction along the inclusion `s ↪o ι`. -/
 private theorem mapDomain_subtypeDomain_orderEmbedding_subtype {ι : Type*} [LinearOrder ι]
@@ -569,8 +603,7 @@ theorem _root_.LieAlgebra.LieCharacter.linearIndepOn_mkQ_pbwMonomial {B : LieSub
         _root_.UniversalEnvelopingAlgebra.ι K (x : L) - algebraMap K UK (χ x))).restrictScalars K ⊔
           pbwFiltrationPrevious K L d).mkQ (pbwMonomial K L v (α.toMultiset.sort (· ≤ ·))))
       {α | α.degree = d ∧ ↑α.support ⊆ s} := by
-  obtain ⟨σ, _, A, hA, bA, inl, hbA⟩ :=
-    Submodule.exists_ordered_basis_isCompl (B := (B : Submodule K L)) hv hvB
+  obtain ⟨σ, _, A, hA, bA, inl, hbA⟩ := exists_adapted_basis (B := B) hv hvB
   let _ : LinearOrder (Module.Free.ChooseBasisIndex K B) := IsWellOrder.linearOrder WellOrderingRel
   let bB := Module.Free.chooseBasis K B
   classical
