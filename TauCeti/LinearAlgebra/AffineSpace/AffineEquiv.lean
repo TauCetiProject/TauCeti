@@ -93,9 +93,9 @@ section FixingSubgroup
 variable {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P]
 
 variable (k) in
-/-- The subgroup of affine automorphisms of `P` fixing each point of `s`. This is the analogue of
-the pointwise fixer `_root_.fixingSubgroup` of a group action; Mathlib does not make the affine
-group act on `P` by a `MulAction` instance, so that construction does not apply. -/
+/-- The subgroup of affine automorphisms of `P` fixing each point of `s`. It is the pointwise
+fixer `_root_.fixingSubgroup` of `s` under the action of `P ≃ᵃ[k] P` on `P` by evaluation: see
+`AffineEquiv.fixingSubgroup_eq`. -/
 def fixingSubgroup (s : Set P) : Subgroup (P ≃ᵃ[k] P) where
   carrier := {f | ∀ p ∈ s, f p = p}
   mul_mem' {f g} hf hg p hp := by simp [hg p hp, hf p hp]
