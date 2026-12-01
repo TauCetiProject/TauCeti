@@ -105,6 +105,17 @@ variable [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B → M}
   (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s)
 
+/-- Near a point where a smooth map `s'` is the section moved by a one-form `a`, it pulls `σ`
+back to `s^* σ - da` there. -/
+private theorem mpullback_apply_of_eventuallyEq_sectionMapGraph {s' : B → M}
+    (hs'm : ContMDiff J I ∞ s') {a : SmoothForm J B ℝ 1} {y : B}
+    (hy : s' =ᶠ[𝓝 y] h.sectionMapGraph hσc hs a) :
+    (SmoothForm.mpullback s' hs'm σ).val y =
+      (SmoothForm.mpullback s hsm σ).val y - (mextDerivₗ J 1 a).val y := by
+  rw [SmoothForm.coe_mpullback, hy.mpullback_eq, ← SmoothForm.coe_mpullback _
+    (h.contMDiff_sectionMapGraph hσc hs hsm a), h.mpullback_sectionMapGraph hσc hs hsm,
+    AddSubgroupClass.coe_sub, Pi.sub_apply]
+
 include hsm in
 /-- **A smooth Lagrangian section is locally the section moved by a one-form `a` with
 `da = s^* σ`**: near every point `b`, `s' = Φ_s ∘ a` for a smooth one-form `a` on `B` whose
@@ -129,14 +140,10 @@ private theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : Cont
       rw [sectionMapGraph_apply, hy.1, hcmk y hy.2, (hcW y hy.2).2]
   refine ⟨a, (eventually_eventually_nhds.2 hga).mono
     fun y (hy : h.sectionMapGraph hσc hs a =ᶠ[𝓝 y] s') ↦ ⟨hy.self_of_nhds, ?_⟩⟩
-  -- The moved section pulls `σ` back to `s^* σ - da`, and to `0` like `s'`, at `y`.
-  have h0 : (SmoothForm.mpullback (h.sectionMapGraph hσc hs a)
-      (h.contMDiff_sectionMapGraph hσc hs hsm a) σ).val y = 0 := by
-    rw [SmoothForm.coe_mpullback, hy.mpullback_eq, ← SmoothForm.coe_mpullback _ hs'm,
-      (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).1 hL, ZeroMemClass.coe_zero,
-      Pi.zero_apply]
-  rw [h.mpullback_sectionMapGraph hσc hs hsm, AddSubgroupClass.coe_sub, Pi.sub_apply,
-    sub_eq_zero] at h0
+  -- `s'` pulls `σ` back to `s^* σ - da` at `y`, like the moved section, and to `0`.
+  have h0 := h.mpullback_apply_of_eventuallyEq_sectionMapGraph hσc hs hsm hs'm hy.symm
+  rw [(h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).1 hL, ZeroMemClass.coe_zero,
+    Pi.zero_apply, eq_comm, sub_eq_zero] at h0
   exact h0.symm
 
 variable {ι : Type*} {U : ι → Opens (TopCat.of B)} {α : ι → SmoothForm J B ℝ 1}
@@ -273,13 +280,9 @@ theorem exists_isLagrangianMap_of_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i
   refine ⟨s', hs'm, hs', ?_⟩
   rw [h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm]
   refine Subtype.ext (funext fun b ↦ ?_)
-  -- Near `b`, `s'` is the section moved by `g b`, which pulls `σ` back to `s^* σ - dg b`.
-  have hpull := congrArg (fun φ : SmoothForm J B ℝ 2 ↦ φ.val b)
-    (h.mpullback_sectionMapGraph hσc hs hsm (g b))
-  simp only [AddSubgroupClass.coe_sub, Pi.sub_apply, hdg b, sub_self] at hpull
-  have hgb : s' =ᶠ[𝓝 b] h.sectionMapGraph hσc hs (g b) := hg b
-  rw [SmoothForm.coe_mpullback, hgb.mpullback_eq, ← SmoothForm.coe_mpullback _
-    (h.contMDiff_sectionMapGraph hσc hs hsm (g b)), hpull, ZeroMemClass.coe_zero, Pi.zero_apply]
+  -- Near `b`, `s'` is the section moved by `g b`, so it pulls `σ` back to `s^* σ - dg b = 0`.
+  rw [h.mpullback_apply_of_eventuallyEq_sectionMapGraph hσc hs hsm hs'm (hg b), hdg b, sub_self,
+    ZeroMemClass.coe_zero, Pi.zero_apply]
 
 include hs in
 /-- **The Lagrangian class is the obstruction to a Lagrangian section.** Let `s` be a smooth section

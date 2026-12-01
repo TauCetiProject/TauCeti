@@ -138,7 +138,7 @@ theorem coe_closedFormModSectionsRestrict_apply {V W : Set B} (hWV : W ⊆ V)
 open set `V`, the classes modulo `Λ` of local closed one-forms
 (`TauCeti.closedFormModSections`), with
 restriction of families. -/
-@[expose] def closedFormModPresheaf : (Opens (TopCat.of B))ᵒᵖ ⥤ ModuleCat.{max u v} ℤ where
+def closedFormModPresheaf : (Opens (TopCat.of B))ᵒᵖ ⥤ ModuleCat.{max u v} ℤ where
   obj V := ModuleCat.of ℤ (closedFormModSections J Λ (V.unop : Set B))
   map f := ModuleCat.ofHom (closedFormModSectionsRestrict J Λ f.unop.le).toIntLinearMap
   map_id _ := ModuleCat.hom_ext (LinearMap.ext fun τ ↦ Subtype.ext (funext fun y ↦
@@ -212,6 +212,13 @@ theorem closedFormModPresheaf_add_apply {V : (Opens (TopCat.of B))ᵒᵖ}
     (τ τ' : (closedFormModPresheaf J Λ).obj V) (y : (V.unop : Set B)) :
     closedFormModPresheaf.val (τ + τ') y =
       closedFormModPresheaf.val τ y + closedFormModPresheaf.val τ' y :=
+  (rfl)
+
+/-- Negatives in `Z¹/Λ` are pointwise negatives of classes. -/
+@[simp]
+theorem closedFormModPresheaf_neg_apply {V : (Opens (TopCat.of B))ᵒᵖ}
+    (τ : (closedFormModPresheaf J Λ).obj V) (y : (V.unop : Set B)) :
+    closedFormModPresheaf.val (-τ) y = -closedFormModPresheaf.val τ y :=
   (rfl)
 
 /-- Differences in `Z¹/Λ` are pointwise differences of classes. -/
