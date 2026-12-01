@@ -31,8 +31,9 @@ section:
   (`TauCeti.SmoothEmbedding.exists_compatible_symplecticNormalSpaceForm_contMDiff`), the polar
   normalization of `Ω` for a smooth bundle metric (`TauCeti.Bundle.exists_compatible_contMDiff`);
 * a smooth **symplectic connection**, a smooth covariant derivative `∇` on `TM^σ` for which `Ω` is
-  parallel, `∇Ω = 0` (`exists_contMDiffCovariantDerivative_symplecticNormalSpaceFlat`, in the
-  namespace `TauCeti.SmoothEmbedding`): the symplectic part of any smooth connection
+  parallel, `∇Ω = 0`
+  (`exists_contMDiffCovariantDerivative_derivBilinearTensor_symplecticNormalSpaceFlat_eq_zero`,
+  in the namespace `TauCeti.SmoothEmbedding`): the symplectic part of any smooth connection
   (`CovariantDerivative.exists_contMDiffCovariantDerivative_derivBilinearTensor_eq_zero`). By
   `CovariantDerivative.derivBilinearTensor_eq_zero_iff`, `Ω` then satisfies the product rule
   `v (Ω(s, s')) = Ω(∇_v s, s') + Ω(s, ∇_v s')` for sections differentiable at the base point of
@@ -53,8 +54,9 @@ structure of the intrinsic normal bundle
 
 * `TauCeti.SmoothEmbedding.exists_compatible_symplecticNormalSpaceForm_contMDiff`: `TM^σ` carries
   a smooth complex structure compatible with its fibre form.
-* `TauCeti.SmoothEmbedding.exists_contMDiffCovariantDerivative_symplecticNormalSpaceFlat`: `TM^σ`
-  carries a smooth connection for which its fibre form is parallel.
+* `exists_contMDiffCovariantDerivative_derivBilinearTensor_symplecticNormalSpaceFlat_eq_zero`
+  (in the namespace `TauCeti.SmoothEmbedding`): `TM^σ` carries a smooth connection for which its
+  fibre form is parallel.
 
 ## References
 
@@ -117,7 +119,7 @@ theorem exists_compatible_symplecticNormalSpaceForm_contMDiff :
 embedding of a σ-compact Hausdorff symplectic submanifold with `dim N = dim M + r`, the symplectic
 normal bundle `TM^σ` carries a smooth covariant derivative `∇` for which the restriction `Ω` of
 `σ` to its fibres is parallel, `∇Ω = 0`. -/
-theorem exists_contMDiffCovariantDerivative_symplecticNormalSpaceFlat :
+theorem exists_contMDiffCovariantDerivative_derivBilinearTensor_symplecticNormalSpaceFlat_eq_zero :
     letI := f.symplecticNormalFiberBundle h hn (m := ∞) (by simpa using hn') (by simp) hr
     letI := f.symplecticNormalVectorBundle h hn (m := ∞) (by simpa using hn') (by simp) hr
     haveI := f.symplecticNormalContMDiffVectorBundle h hn (m := ∞) (by simpa using hn') (by simp) hr
