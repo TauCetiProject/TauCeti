@@ -86,7 +86,7 @@ of graphs is `∑ j, (sign (a_j 1) - sign (a_j 0)) / 2`, half the change of the 
 The index is natural under the real orthogonal group, which preserves `ℝⁿ`: moving a path of
 frames by a fixed real orthogonal matrix does not change it
 (`Matrix.UnitaryGroup.maslovIndex_map_mul_left`), nor does moving it pointwise by real orthogonal
-matrices `O t` (`Matrix.UnitaryGroup.maslovIndex_eq_of_coe_eq_mul`), with no continuity assumption
+matrices `O t` (`Matrix.UnitaryGroup.maslovIndex_eq_of_apply_eq_mul`), with no continuity assumption
 on `O`. The localization axiom for nondiagonal `A` is
 deduced from the diagonal case in `TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Localization`.
 For paths of graphs, the comparison with the definition of the index by crossing forms is in
@@ -594,7 +594,7 @@ theorem maslovIndex_eq_of_coe_eq_submatrix {U V : unitaryGroup n ℂ} {U' V' : u
 unitary matrices `O t` with `O t (O t)ᵀ = 1`, that is, real orthogonal matrices, which preserve
 `ℝⁿ`, does not change its Maslov index. No continuity of `O` is assumed: it follows from that of
 the two paths of frames. -/
-theorem maslovIndex_eq_of_coe_eq_mul {U V U' V' : unitaryGroup n ℂ} (γ : Path U V)
+theorem maslovIndex_eq_of_apply_eq_mul {U V U' V' : unitaryGroup n ℂ} (γ : Path U V)
     (γ' : Path U' V') (O : I → unitaryGroup n ℂ)
     (hO : ∀ t, (O t : Matrix n n ℂ) * (O t : Matrix n n ℂ)ᵀ = 1) (h : ∀ t, γ' t = O t * γ t) :
     maslovIndex γ' = maslovIndex γ := by
@@ -618,7 +618,7 @@ determinants and spectra. -/
 theorem maslovIndex_map_mul_left {U V : unitaryGroup n ℂ} (O : unitaryGroup n ℂ)
     (hO : (O : Matrix n n ℂ) * (O : Matrix n n ℂ)ᵀ = 1) (γ : Path U V) :
     maslovIndex (γ.map (continuous_const_mul O)) = maslovIndex γ :=
-  maslovIndex_eq_of_coe_eq_mul γ _ (fun _ ↦ O) (fun _ ↦ hO) fun _ ↦ by simp
+  maslovIndex_eq_of_apply_eq_mul γ _ (fun _ ↦ O) (fun _ ↦ hO) fun _ ↦ by simp
 
 /-- **Complex conjugation negates the Maslov index.** Conjugating a path of frames reflects the path
 of Lagrangians `γ t ℝⁿ` by the anti-symplectic involution `z ↦ conj z` of `ℂⁿ`, which fixes `ℝⁿ`.

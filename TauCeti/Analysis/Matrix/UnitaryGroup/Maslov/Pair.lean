@@ -39,7 +39,7 @@ It has the properties of the Robbin–Salamon index of pairs:
   (`Matrix.UnitaryGroup.pairMaslovIndex_eq_of_homotopy_of_finrank_eq`).
 
 Two properties of the index of a single path go into these proofs. Its invariance under moving the
-frames pointwise by real orthogonal matrices (`Matrix.UnitaryGroup.maslovIndex_eq_of_coe_eq_mul`)
+frames pointwise by real orthogonal matrices (`Matrix.UnitaryGroup.maslovIndex_eq_of_apply_eq_mul`)
 makes the pair index independent of the frames of `Λ'`: other frames `δ t O t` of `Λ' t` replace
 `(δ t)⁻¹ γ t` by `(O t)⁻¹ (δ t)⁻¹ γ t`. Inverting the frames negates the index
 (`Matrix.UnitaryGroup.maslovIndex_inv`), which gives the antisymmetry, since `(γ t)⁻¹ δ t` is the
@@ -52,8 +52,8 @@ inverse of `(δ t)⁻¹ γ t`.
 * `Matrix.UnitaryGroup.pairMaslovIndex_eq_of_homotopic`: the homotopy axiom.
 * `Matrix.UnitaryGroup.pairMaslovIndex_trans`, `Matrix.UnitaryGroup.pairMaslovIndex_sum`: the
   catenation and direct-sum axioms.
-* `Matrix.UnitaryGroup.finrank_realImage_inv_mul_inf`: moving the second Lagrangian of a pair to
-  `ℝⁿ` preserves the dimension of their intersection.
+* `Matrix.UnitaryGroup.finrank_realImage_inv_mul_inf_realSubspace`: moving the second Lagrangian
+  of a pair to `ℝⁿ` preserves the dimension of their intersection.
 * `Matrix.UnitaryGroup.pairMaslovIndex_eq_zero_of_finrank_eq`: the zero axiom.
 * `Matrix.UnitaryGroup.pairMaslovIndex_swap`: antisymmetry.
 
@@ -106,7 +106,7 @@ theorem pairMaslovIndex_eq_of_souriau_eq {U V U' V' X Y X' Y' : unitaryGroup n �
     maslovIndex_eq_of_souriau_eq _ _ fun t ↦ Subtype.ext <| by
       simp only [Path.mul_apply, Path.inv_apply, coe_souriau_mul_left, hγ t]
   -- Changing the frames of `δ` moves `t ↦ (δ t)⁻¹ γ t` by real orthogonal matrices.
-  refine (maslovIndex_eq_of_coe_eq_mul _ _ (fun t ↦ (δ' t)⁻¹ * δ t) (fun t ↦ ?_)
+  refine (maslovIndex_eq_of_apply_eq_mul _ _ (fun t ↦ (δ' t)⁻¹ * δ t) (fun t ↦ ?_)
     fun t ↦ ?_).symm.trans hγ'
   · exact inv_mul_mul_transpose_eq_one_of_souriau_eq (hδ t)
   · simp [mul_assoc]
@@ -192,7 +192,7 @@ theorem pairMaslovIndex_self {U V : unitaryGroup n ℂ} (γ : Path U V) :
 /-- The unitary matrix `A⁻¹` carries `B ℝⁿ ∩ A ℝⁿ` onto `A⁻¹ B ℝⁿ ∩ ℝⁿ`, so the two intersections
 have the same dimension: the intersections of a pair of Lagrangians and of its image under
 `A⁻¹`, which moves the second Lagrangian to `ℝⁿ`. -/
-theorem finrank_realImage_inv_mul_inf (A B : unitaryGroup n ℂ) :
+theorem finrank_realImage_inv_mul_inf_realSubspace (A B : unitaryGroup n ℂ) :
     finrank ℝ (((A⁻¹ * B : unitaryGroup n ℂ) : Matrix n n ℂ).realImage ⊓ realSubspace n :
         Submodule ℝ (EuclideanSpace ℂ n)) =
       finrank ℝ ((B : Matrix n n ℂ).realImage ⊓ (A : Matrix n n ℂ).realImage :
@@ -207,7 +207,8 @@ theorem pairMaslovIndex_eq_zero_of_finrank_eq {U V U' V' : unitaryGroup n ℂ} (
     (h : ∀ t, finrank ℝ ((γ t : Matrix n n ℂ).realImage ⊓ (δ t : Matrix n n ℂ).realImage :
       Submodule ℝ (EuclideanSpace ℂ n)) = k) :
     pairMaslovIndex γ δ = 0 :=
-  maslovIndex_eq_zero_of_finrank_eq _ fun t ↦ (finrank_realImage_inv_mul_inf _ _).trans (h t)
+  maslovIndex_eq_zero_of_finrank_eq _ fun t ↦
+    (finrank_realImage_inv_mul_inf_realSubspace _ _).trans (h t)
 
 /-- **The homotopy axiom, with moving endpoints.** Let `F` and `G` be homotopies, with moving
 endpoints, from `γ₀` to `γ₁` and from `δ₀` to `δ₁`, such that the intersections
@@ -229,7 +230,7 @@ theorem pairMaslovIndex_eq_of_homotopy_of_finrank_eq
       (G (s, x) : Matrix n n ℂ).realImage : Submodule ℝ (EuclideanSpace ℂ n)) = k) (s : I) :
       (souriau (H (s, x)) : Matrix n n ℂ).charpoly.rootMultiplicity 1 = k :=
     (rootMultiplicity_one_charpoly_souriau _).trans
-      ((finrank_realImage_inv_mul_inf _ _).trans (hx s))
+      ((finrank_realImage_inv_mul_inf_realSubspace _ _).trans (hx s))
   rw [pairMaslovIndex_def, pairMaslovIndex_def]
   exact maslovIndex_eq_of_homotopy_of_rootMultiplicity_eq _ _ H (fun t ↦ by simp [H, hF₀, hG₀])
     (fun t ↦ by simp [H, hF₁, hG₁]) (hk 0 k₀ hk₀) (hk 1 k₁ hk₁)
