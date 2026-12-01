@@ -21,15 +21,15 @@ is recovered from those of the finite levels `U ⧸ I ^ m U`, and the filtration
 exhaustive, `U_i = U`, as soon as it is exhaustive at every level.
 
 The filtration of `U` then controls the filtration of every representation spanned by an image of
-`U`: if `S` is an `R`-algebra, `σ` is a representation of `G` over `S` on `V` and `f : U → V` is
-an `R`-linear map intertwining `ρ` with `σ` whose image spans `V` over `S`, then `V_i` contains
-the `S`-span of `f (U_i)`, for the image of `χ` in `Sˣ`. Taking `R = ℤ_p`, `S = ℚ_p`, `V` a
-finite-dimensional `p`-adic representation and `U` a `G`-stable lattice in it, which is
-`p`-adically separated, an exhaustive filtration on every `U ⧸ p ^ m U` gives an exhaustive
-filtration on `V`. Fontaine passes from finite Galois modules of `p`-power order to `p`-adic
-representations of the absolute Galois group of `ℚ` by choosing compatible witnesses at the finite
-levels, using compactness of inverse limits of finite sets. The argument here avoids that choice:
-the defining congruences are linear, so each term is an intersection of preimages.
+`U`: if `S` is an `R`-algebra, `σ` is a representation of `G` over `S` on `V` and `f : U → V` is an
+intertwining map from `ρ` to `σ` read over `R` (`Representation.restrictScalars`) whose image spans
+`V` over `S`, then `V_i` contains the `S`-span of `f (U_i)`, for the image of `χ` in `Sˣ`. Taking
+`R = ℤ_p`, `S = ℚ_p`, `V` a finite-dimensional `p`-adic representation and `U` a `G`-stable lattice
+in it, which is `p`-adically separated, an exhaustive filtration on every `U ⧸ p ^ m U` gives an
+exhaustive filtration on `V`. Fontaine passes from finite Galois modules of `p`-power order to
+`p`-adic representations of the absolute Galois group of `ℚ` by choosing compatible witnesses at the
+finite levels, using compactness of inverse limits of finite sets. The argument here avoids that
+choice: the defining congruences are linear, so each term is an intersection of preimages.
 
 ## Main results
 
@@ -120,41 +120,41 @@ section Span
 variable {S V : Type*} [CommRing S] [Algebra R S] [AddCommGroup V] [Module R V] [Module S V]
   [IsScalarTower R S V] {σ : Representation S G V}
 
-/-- Let `f : U → V` be an `R`-linear map intertwining `ρ` with a representation `σ` over an
-`R`-algebra `S`. Then the `S`-span of the image of each term `U_i` of the character filtration of
+/-- Let `f` be an intertwining map from `ρ` to a representation `σ` over an `R`-algebra `S`, read
+over `R`. Then the `S`-span of the image of each term `U_i` of the character filtration of
 `χ` lies in the corresponding term of the filtration of `σ` for the image of `χ` in `Sˣ`. -/
-theorem span_image_charFiltration_le (f : U →ₗ[R] V) (hf : ∀ g u, f (ρ g u) = σ g (f u))
-    (n i : ℕ) :
+theorem span_image_charFiltration_le (f : IntertwiningMap ρ (σ.restrictScalars R)) (n i : ℕ) :
     Submodule.span S (f '' ρ.charFiltration χ n i) ≤
       σ.charFiltration ((Units.map (algebraMap R S : R →* S)).comp χ) n i :=
   Submodule.span_le.2 fun _ ⟨u, hu, hfu⟩ ↦ (Submodule.restrictScalars_mem _ _ _).1
-    (map_charFiltration_le_restrictScalars f hf n i (Submodule.mem_map.2 ⟨u, hu, hfu⟩))
+    (map_charFiltration_le_restrictScalars f n i
+      (Submodule.mem_map.2 ⟨u, hu, (IntertwiningMap.toLinearMap_apply _ _ f u).trans hfu⟩))
 
-/-- Let `f : U → V` be an `R`-linear map intertwining `ρ` with a representation `σ` over an
-`R`-algebra `S`, whose image spans `V` over `S`. If the character filtration of `U` has `i`-th
+/-- Let `f` be an intertwining map from `ρ` to a representation `σ` over an `R`-algebra `S`, read
+over `R`, whose image spans `V` over `S`. If the character filtration of `U` has `i`-th
 term everything, then so does the filtration of `V` for the image of `χ` in `Sˣ`. -/
-theorem charFiltration_eq_top_of_span_range_eq_top (f : U →ₗ[R] V)
-    (hf : ∀ g u, f (ρ g u) = σ g (f u)) (hspan : Submodule.span S (Set.range f) = ⊤) {n i : ℕ}
+theorem charFiltration_eq_top_of_span_range_eq_top (f : IntertwiningMap ρ (σ.restrictScalars R))
+    (hspan : Submodule.span S (Set.range f) = ⊤) {n i : ℕ}
     (h : ρ.charFiltration χ n i = ⊤) :
     σ.charFiltration ((Units.map (algebraMap R S : R →* S)).comp χ) n i = ⊤ := by
   refine eq_top_iff.2 <| hspan ▸
-    (Submodule.span_mono ?_).trans (span_image_charFiltration_le f hf n i)
+    (Submodule.span_mono ?_).trans (span_image_charFiltration_le f n i)
   simp [h]
 
 /-- **From the finite levels of a lattice to the representation it spans.** Let `U` be
-`I`-adically separated and let `f : U → V` be an `R`-linear map intertwining `ρ` with a
-representation `σ` over an `R`-algebra `S`, whose image spans `V` over `S`. If the character
+`I`-adically separated and let `f` be an intertwining map from `ρ` to a representation `σ` over
+an `R`-algebra `S`, read over `R`, whose image spans `V` over `S`. If the character
 filtration of every finite level `U ⧸ I ^ m U` has `i`-th term everything, then so does the
 filtration of `V` for the image of `χ` in `Sˣ`. For a `G`-stable `ℤ_p`-lattice in a
 finite-dimensional `ℚ_p`-representation this deduces `V_0 = V` from `(U ⧸ p ^ m U)_0 = U ⧸ p ^ m U`
 for every `m`. -/
 theorem charFiltration_eq_top_of_isHausdorff_of_span_range_eq_top (I : Ideal R) [IsHausdorff I U]
-    (f : U →ₗ[R] V) (hf : ∀ g u, f (ρ g u) = σ g (f u))
-    (hspan : Submodule.span S (Set.range f) = ⊤) {n i : ℕ}
+    (f : IntertwiningMap ρ (σ.restrictScalars R)) (hspan : Submodule.span S (Set.range f) = ⊤)
+    {n i : ℕ}
     (h : ∀ m : ℕ, (ρ.quotient (I ^ m • ⊤) fun g ↦
       Submodule.smul_top_le_comap_smul_top _ (ρ g)).charFiltration χ n i = ⊤) :
     σ.charFiltration ((Units.map (algebraMap R S : R →* S)).comp χ) n i = ⊤ :=
-  charFiltration_eq_top_of_span_range_eq_top f hf hspan (charFiltration_eq_top_of_isHausdorff I h)
+  charFiltration_eq_top_of_span_range_eq_top f hspan (charFiltration_eq_top_of_isHausdorff I h)
 
 end Span
 
