@@ -127,16 +127,33 @@ theorem existsUnique_sub_one_tmul_mem_adeleTensorFundamentalDomain {ι : Type*} 
   rw [← hcu _ ((key w).1 hw), LinearEquiv.symm_apply_apply]
 
 variable [TopologicalSpace (𝔸[K] ⊗[K] V)] [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)]
-  [MeasurableSpace (𝔸[K] ⊗[K] V)] [BorelSpace (𝔸[K] ⊗[K] V)]
+
+private theorem coe_equivFunHomeomorph_baseChange {ι : Type*} [Finite ι] (b : Basis ι K V) :
+    ⇑(TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])) =
+      (b.baseChange 𝔸[K]).equivFun :=
+  funext (TauCeti.ModuleTopology.equivFunHomeomorph_apply _)
+
+private theorem coe_equivFunHomeomorph_baseChange_symm {ι : Type*} [Finite ι] (b : Basis ι K V) :
+    ⇑(TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])).symm =
+      (b.baseChange 𝔸[K]).equivFun.symm :=
+  funext (TauCeti.ModuleTopology.equivFunHomeomorph_symm_apply _)
+
+private theorem continuous_baseChange_equivFun {ι : Type*} [Finite ι] (b : Basis ι K V) :
+    Continuous (b.baseChange 𝔸[K]).equivFun :=
+  coe_equivFunHomeomorph_baseChange b ▸ (TauCeti.ModuleTopology.equivFunHomeomorph _).continuous
+
+private theorem continuous_baseChange_equivFun_symm {ι : Type*} [Finite ι] (b : Basis ι K V) :
+    Continuous (b.baseChange 𝔸[K]).equivFun.symm :=
+  coe_equivFunHomeomorph_baseChange_symm b ▸
+    (TauCeti.ModuleTopology.equivFunHomeomorph _).symm.continuous
+
+variable [MeasurableSpace (𝔸[K] ⊗[K] V)] [BorelSpace (𝔸[K] ⊗[K] V)]
 
 /-- `adeleTensorFundamentalDomain b` is measurable. -/
 theorem measurableSet_adeleTensorFundamentalDomain {ι : Type*} [Finite ι] (b : Basis ι K V) :
     MeasurableSet (adeleTensorFundamentalDomain b) :=
-  have := Fintype.ofFinite ι
-  have hc : Continuous (b.baseChange 𝔸[K]).equivFun :=
-    (TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])).continuous.congr
-      (TauCeti.ModuleTopology.equivFunHomeomorph_apply _)
-  hc.measurable (MeasurableSet.univ_pi fun _ ↦ measurableSet_adeleFundamentalDomain K)
+  (continuous_baseChange_equivFun b).measurable
+    (MeasurableSet.univ_pi fun _ ↦ measurableSet_adeleFundamentalDomain K)
 
 variable (V) in
 /-- **`(F × Ô)^ι` is a fundamental domain of `V` in `V_𝔸`**, in the coordinates of any basis of `V`
@@ -156,21 +173,15 @@ private def basisHaar {ι : Type*} [Fintype ι] (b : Basis ι K V) : Measure (�
 private instance isAddHaarMeasure_basisHaar {ι : Type*} [Fintype ι] (b : Basis ι K V) :
     (basisHaar b).IsAddHaarMeasure :=
   AddEquiv.isAddHaarMeasure_map _ (b.baseChange 𝔸[K]).equivFun.symm.toAddEquiv
-    ((TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])).symm.continuous.congr
-      (TauCeti.ModuleTopology.equivFunHomeomorph_symm_apply _))
-    ((TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])).continuous.congr
-      (TauCeti.ModuleTopology.equivFunHomeomorph_apply _))
+    (continuous_baseChange_equivFun_symm b) (continuous_baseChange_equivFun b)
 
 private theorem basisHaar_adeleTensorFundamentalDomain {ι : Type*} [Fintype ι]
     (b : Basis ι K V) : basisHaar b (adeleTensorFundamentalDomain b) = 1 := by
   have h : (b.baseChange 𝔸[K]).equivFun.symm ⁻¹' adeleTensorFundamentalDomain b =
       Set.univ.pi fun _ ↦ adeleFundamentalDomain K := by
     ext; simp [Set.mem_pi]
-  have hc : Continuous (b.baseChange 𝔸[K]).equivFun.symm :=
-    (TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])).symm.continuous.congr
-      (TauCeti.ModuleTopology.equivFunHomeomorph_symm_apply _)
-  rw [basisHaar, map_apply hc.measurable (measurableSet_adeleTensorFundamentalDomain b), h,
-    Measure.pi_pi]
+  rw [basisHaar, map_apply (continuous_baseChange_equivFun_symm b).measurable
+    (measurableSet_adeleTensorFundamentalDomain b), h, Measure.pi_pi]
   simp
 
 variable [FiniteDimensional K V]
@@ -231,9 +242,8 @@ theorem measurePreserving_equivFunHomeomorph_baseChange {ι : Type*} [Fintype ι
       (adeleTensorSelfDualHaar K V) (Measure.pi fun _ : ι ↦ adeleSelfDualHaar K) := by
   set e := TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])
   refine ⟨e.toMeasurableEquiv.measurable, ?_⟩
-  have he : ⇑(b.baseChange 𝔸[K]).equivFun.symm = e.symm :=
-    funext fun c ↦ (TauCeti.ModuleTopology.equivFunHomeomorph_symm_apply _ c).symm
-  rw [← map_equivFun_symm_pi_adeleSelfDualHaar b, he, Homeomorph.toMeasurableEquiv_coe,
+  rw [← map_equivFun_symm_pi_adeleSelfDualHaar b, ← coe_equivFunHomeomorph_baseChange_symm,
+    Homeomorph.toMeasurableEquiv_coe,
     map_map e.continuous.measurable e.symm.continuous.measurable, e.self_comp_symm, map_id]
 
 /-- **Invariance of the self-dual measure**: a `K`-linear isomorphism `f : V ≃ W` carries the
@@ -252,10 +262,8 @@ theorem map_baseChange_adeleTensorSelfDualHaar {W : Type*} [AddCommGroup W] [Mod
       LinearEquiv.apply_symm_apply]
   have hcont : Continuous (f.baseChange K 𝔸[K] V W) :=
     IsModuleTopology.continuous_of_linearMap (f.baseChange K 𝔸[K] V W).toLinearMap
-  have hc : Continuous (b.baseChange 𝔸[K]).equivFun.symm :=
-    (TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])).symm.continuous.congr
-      (TauCeti.ModuleTopology.equivFunHomeomorph_symm_apply _)
-  rw [← map_equivFun_symm_pi_adeleSelfDualHaar b, map_map hcont.measurable hc.measurable, hf,
+  rw [← map_equivFun_symm_pi_adeleSelfDualHaar b,
+    map_map hcont.measurable (continuous_baseChange_equivFun_symm b).measurable, hf,
     map_equivFun_symm_pi_adeleSelfDualHaar]
 
 end TauCeti.GlobalNumberFields
