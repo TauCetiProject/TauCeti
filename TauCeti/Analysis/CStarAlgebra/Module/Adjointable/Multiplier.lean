@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Strict.Topology
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
+import TauCeti.Analysis.Normed.Algebra.Multiplier.Ideal
 import TauCeti.Topology.ApproximateUnit
 import TauCeti.Topology.Constructions.Basic
 
