@@ -45,7 +45,8 @@ derivative of real Gamma, and relates it to Mathlib's `Complex.digamma`.
   `Complex.isBigO_digamma_ofReal_sub_log`: for `x > 0`, `|ψ(x) - log x| ≤ 1 / x`, so complex
   digamma differs from the logarithm by `O(1 / x)` on the positive real axis.
 * `TauCeti.contDiffOn_digamma_Ioi`, `TauCeti.iteratedDeriv_digamma_ofReal`: `C^∞` smoothness of
-  `Real.digamma` on `(0, ∞)` and coercion of higher derivatives from `Complex.digamma`.
+  `Real.digamma` on `(0, ∞)`, and coercion of higher derivatives from `Complex.digamma` at every
+  real point off the poles.
 
 The positive-axis bounds come from the log-convexity of Gamma (Bohr–Mollerup): `ψ(x)` and
 `ψ(x + 1)` are the derivatives of the convex function `log ∘ Gamma` at the endpoints of
@@ -290,12 +291,18 @@ theorem contDiffOn_digamma_Ioi : ContDiffOn ℝ ∞ Real.digamma (Ioi 0) :=
   differentiableOn_digamma_slitPlane.contDiffOn_ofReal isOpen_slitPlane
     (fun _ ht ↦ ofReal_mem_slitPlane.mpr ht) fun _ _ ↦ Complex.digamma_ofReal
 
-/-- On `(0, ∞)`, every complex iterated derivative of `Complex.digamma` is the coercion of the
-corresponding real iterated derivative of `Real.digamma`. -/
+/-- At every real point off the poles `0, -1, -2, …`, in particular on `(0, ∞)`, every complex
+iterated derivative of `Complex.digamma` is the coercion of the corresponding real iterated
+derivative of `Real.digamma`. -/
 @[simp]
-theorem iteratedDeriv_digamma_ofReal (k : ℕ) {x : ℝ} (hx : 0 < x) :
-    iteratedDeriv k Complex.digamma (x : ℂ) = ((iteratedDeriv k Real.digamma x : ℝ) : ℂ) :=
-  differentiableOn_digamma_slitPlane.iteratedDeriv_ofReal isOpen_slitPlane isOpen_Ioi
-    (fun _ ht ↦ ofReal_mem_slitPlane.mpr ht) (fun _ _ ↦ Complex.digamma_ofReal) k hx
+theorem iteratedDeriv_digamma_ofReal (k : ℕ) {x : ℝ} (hx : ∀ m : ℕ, x ≠ -m) :
+    iteratedDeriv k Complex.digamma (x : ℂ) = ((iteratedDeriv k Real.digamma x : ℝ) : ℂ) := by
+  have hdiff : DifferentiableOn ℂ Complex.digamma {w : ℂ | ∀ m : ℕ, w ≠ -m} :=
+    fun w hw ↦ (Complex.analyticAt_digamma hw).differentiableAt.differentiableWithinAt
+  refine hdiff.iteratedDeriv_ofReal
+    (isOpen_iff_mem_nhds.2 fun w hw ↦ Complex.eventually_ne_neg_natCast hw)
+    (isOpen_iff_mem_nhds.2 fun y hy ↦ Real.eventually_ne_neg_natCast hy) (fun y hy m hm ↦ hy m ?_)
+    (fun _ _ ↦ Complex.digamma_ofReal) k hx
+  exact_mod_cast hm
 
 end TauCeti

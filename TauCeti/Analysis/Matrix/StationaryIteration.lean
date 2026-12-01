@@ -34,6 +34,8 @@ need not have norm less than one in a given operator norm: `!![1/2, 1; 0, 1/2]` 
   error is `x k - x = G ^ k *ᵥ (x₀ - x)`.
 * `Matrix.isFixedPt_mulVec_add_nonsing_inv_mulVec_iff`: for a splitting `M * G = M - A` with `M`
   invertible, the fixed points of `x ↦ G *ᵥ x + M⁻¹ *ᵥ b` are the solutions of `A *ᵥ x = b`.
+* `Matrix.tendsto_stationaryIterate_of_isFixedPt`: if `G` is topologically nilpotent, the iterates
+  tend to every fixed point of `y ↦ G *ᵥ y + c`.
 * `Matrix.tendsto_stationaryIterate`: if `G` is topologically nilpotent, that is `G ^ k → 0`,
   the iterates tend to `(1 - G)⁻¹ *ᵥ c` from
   every starting vector.
@@ -134,6 +136,16 @@ theorem isTopologicallyNilpotent_of_forall_exists_tendsto_stationaryIterate [Dec
   rw [sub_self] at hlim
   rw [zero_mulVec]
   exact hlim.congr hdiff
+
+/-- If `G` is topologically nilpotent, that is its powers tend to zero, and `x` is a fixed point
+of `y ↦ G *ᵥ y + c`, then the stationary iterates tend to `x` from every starting vector. -/
+theorem tendsto_stationaryIterate_of_isFixedPt [DecidableEq ι] (hG : IsTopologicallyNilpotent G)
+    {x : ι → R} (hx : Function.IsFixedPt (G *ᵥ · + c) x) :
+    Tendsto (stationaryIterate G c x₀) atTop (𝓝 x) := by
+  have h := tendsto_iff_forall_tendsto_mulVec.1 hG (x₀ - x)
+  rw [zero_mulVec] at h
+  exact tendsto_sub_nhds_zero_iff.1
+    (h.congr fun k ↦ (stationaryIterate_sub_of_isFixedPt G c x₀ hx k).symm)
 
 end Ring
 
