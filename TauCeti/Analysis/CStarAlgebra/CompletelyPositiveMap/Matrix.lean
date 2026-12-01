@@ -289,11 +289,8 @@ theorem normalizedTrace_compression_orthonormalBasis (K : Submodule ℂ H)
     CStarMatrix.normalizedTrace (compression (fun i => (b i : H)) T) =
       (Module.finrank ℂ K : ℂ)⁻¹ *
         LinearMap.trace ℂ K (K.orthogonalProjectionOnto ∘L T ∘L K.subtypeL : K →L[ℂ] K) := by
-  rw [normalizedTrace_compression, Module.finrank_eq_card_basis b.toBasis,
-    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
-    Submodule.toLinearMap_subtypeL,
-    LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner (T : H →ₗ[ℂ] H) K b]
-  simp
+  rw [normalizedTrace_compression, Module.finrank_eq_card_basis b.toBasis]
+  simp [LinearMap.trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner _ K b]
 
 end Compression
 
