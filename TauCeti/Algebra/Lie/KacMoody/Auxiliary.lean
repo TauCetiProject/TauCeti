@@ -126,14 +126,15 @@ open scoped Classical in
 private theorem auxRep_auxPosHom_one (lam : Module.Dual K H) (b : FreeLieAlgebra K I) :
     auxRep R lam (auxPosHom R b) (1 : K[FreeMonoid I]) = 0 := by
   have hcomp : (auxRep R lam).comp (auxPosHom R) =
-      FreeLieAlgebra.lift K (raising R.root lam R.coroot) :=
+      FreeLieAlgebra.lift K (wordRaising R.root lam R.coroot) :=
     FreeLieAlgebra.hom_ext fun i => by simp [auxRep, auxPosHom]
   have hmem : auxRep R lam (auxPosHom R b) ∈ LieSubalgebra.lieSpan K
-      (Module.End K K[FreeMonoid I]) (Set.range (raising R.root lam R.coroot)) := by
+      (Module.End K K[FreeMonoid I]) (Set.range (wordRaising R.root lam R.coroot)) := by
     rw [← LieHom.comp_apply, hcomp, ← TauCeti.FreeLieAlgebra.range_lift_eq_lieSpan]; exact ⟨b, rfl⟩
   exact (TauCeti.mem_lieAnnihilator K _).1 (TauCeti.lieSpan_le_lieAnnihilator K
-    (Module.End K K[FreeMonoid I]) (s := Set.range (raising R.root lam R.coroot))
-    (v := (1 : K[FreeMonoid I])) (by rintro _ ⟨i, rfl⟩; exact raising_one R.root lam R.coroot i)
+    (Module.End K K[FreeMonoid I]) (s := Set.range (wordRaising R.root lam R.coroot))
+    (v := (1 : K[FreeMonoid I]))
+    (by rintro _ ⟨i, rfl⟩; exact wordRaising_one R.root lam R.coroot i)
     hmem)
 
 open scoped Classical in
@@ -150,7 +151,7 @@ private theorem auxRep_auxNegHom_apply_one_coeff_one_eq_zero (lam : Module.Dual 
       auxLift_mk_negative]
     induction v using MonoidAlgebra.induction_on with
     | of w =>
-      rw [MonoidAlgebra.of_apply, lowering_single]
+      rw [MonoidAlgebra.of_apply, wordLowering_single]
       have hne : FreeMonoid.of i * w ≠ 1 := fun h => by simpa using congrArg FreeMonoid.toList h
       simp [hne]
     | add _ _ hu hw => simp [map_add, hu, hw]
@@ -169,7 +170,7 @@ private theorem auxRep_auxNegHom_apply_one_injective (lam : Module.Dual K H) :
     FreeLieAlgebra.lift K fun i => MonoidAlgebra.of K (FreeMonoid I) (.of i)
   have hcomp : (auxRep R lam).comp (auxNegHom R) =
       (Algebra.lmul K K[FreeMonoid I]).toLieHom.comp emb :=
-    FreeLieAlgebra.hom_ext fun i => by simp [auxRep, auxNegHom, lowering_eq_lmul, emb]
+    FreeLieAlgebra.hom_ext fun i => by simp [auxRep, auxNegHom, wordLowering_eq_lmul, emb]
   have hpt (a : FreeLieAlgebra K I) :
       auxRep R lam (auxNegHom R a) (1 : K[FreeMonoid I]) = emb a := by
     simpa [Algebra.coe_lmul_eq_mul] using LinearMap.congr_fun (DFunLike.congr_fun hcomp a) 1
@@ -185,7 +186,7 @@ private theorem eq_zero_of_auxTriangular_sum_eq_zero {a b : FreeLieAlgebra K I} 
       LinearMap.zero_apply, coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
       auxRep_auxNegHom_apply_one_coeff_one_eq_zero, auxRep_auxPosHom_one, add_zero, zero_add] at h0
     have hcart : auxRep R lam (auxCartan R x) (1 : K[FreeMonoid I]) = lam x • 1 := by
-      simp [auxRep, MonoidAlgebra.one_def, cartanAction_single, FreeMonoid.weightSum_one]
+      simp [auxRep, MonoidAlgebra.one_def, wordCartanAction_single, FreeMonoid.weightSum_one]
     rw [hcart] at h0; simpa [MonoidAlgebra.one_def] using h0
   subst hx; simp only [map_zero, add_zero] at h
   have ha : a = 0 := auxRep_auxNegHom_apply_one_injective R 0 <| by

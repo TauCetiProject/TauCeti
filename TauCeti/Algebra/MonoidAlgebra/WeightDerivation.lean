@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RingTheory.Derivation.Basic
+public import TauCeti.Algebra.FreeMonoid.WeightSum
 import Mathlib.Data.Finsupp.Pointwise
 
 /-!
@@ -24,7 +25,8 @@ For a multiplicative (not necessarily commutative) monoid `G` and a monoid homom
 `w : G →* Multiplicative R`, the same diagonal action `single g r ↦ single g ((w g).toAdd * r)` is a
 linear endomorphism `MonoidAlgebra.weightLinearMap w` satisfying the noncommutative Leibniz rule
 (`MonoidAlgebra.weightLinearMap_mul`). Specializing to `G = FreeMonoid I` and a family of weights
-`α` gives `FreeMonoid.weightSum` and `MonoidAlgebra.wordWeightLinearMap`.
+`α` (using `FreeMonoid.weightSum` from `TauCeti/Algebra/FreeMonoid/WeightSum.lean`) gives
+`MonoidAlgebra.wordWeightLinearMap`.
 
 For the Laurent polynomial ring `R[x₁^{±1}, …, x_n^{±1}] = R[ℤⁿ]` and the `i`-th coordinate
 `m ↦ m i`, the weight derivation is the Euler derivation `x_i ∂/∂x_i` of the torus; for
@@ -35,7 +37,6 @@ For the Laurent polynomial ring `R[x₁^{±1}, …, x_n^{±1}] = R[ℤⁿ]` and 
 * `AddMonoidAlgebra.weightDerivation w`: the derivation `single g r ↦ single g (w g * r)`.
 * `MonoidAlgebra.weightLinearMap w`: the linear endomorphism
   `single g r ↦ single g ((w g).toAdd * r)`.
-* `FreeMonoid.weightSum α`: the sum of a weight family `α` along a word in `FreeMonoid I`.
 * `MonoidAlgebra.wordWeightLinearMap α`: the linear endomorphism on `R[FreeMonoid I]` scaling
   each word by `FreeMonoid.weightSum α w`.
 
@@ -47,8 +48,9 @@ For the Laurent polynomial ring `R[x₁^{±1}, …, x_n^{±1}] = R[ℤⁿ]` and 
   endomorphisms.
 * `MonoidAlgebra.weightLinearMap_single`, `MonoidAlgebra.coeff_weightLinearMap`, and
   `MonoidAlgebra.weightLinearMap_mul`: monomial action and noncommutative Leibniz rule on `R[G]`.
-* `FreeMonoid.weightSum_one`, `FreeMonoid.weightSum_of_mul`, `FreeMonoid.weightSum_of`, and
-  `FreeMonoid.weightSum_mul`: evaluation and additivity of `FreeMonoid.weightSum`.
+* `MonoidAlgebra.wordWeightLinearMap_single`, `MonoidAlgebra.coeff_wordWeightLinearMap`, and
+  `MonoidAlgebra.wordWeightLinearMap_mul`: monomial action and noncommutative Leibniz rule on
+  `R[FreeMonoid I]`.
 -/
 
 public section
@@ -108,34 +110,6 @@ theorem commute_weightDerivation (w v : G →+ R) :
     ext g; simp only [mul_apply_eq_comp, Derivation.coeFn_coe, coeff_weightDerivation]; ring
 
 end AddMonoidAlgebra
-
-namespace FreeMonoid
-
-variable {I A : Type*} [AddCommMonoid A] (α : I → A)
-
-/-- The sum of the weights `α` along a word in `FreeMonoid I`. -/
-def weightSum (w : FreeMonoid I) : A := (FreeMonoid.lift (Multiplicative.ofAdd ∘ α) w).toAdd
-
-/-- The weight sum of the empty word is zero. -/
-@[simp] theorem weightSum_one : weightSum α (1 : FreeMonoid I) = 0 := by simp [weightSum]
-
-/-- Prepending a letter adds its weight to the weight sum. -/
-theorem weightSum_of_mul (i : I) (w : FreeMonoid I) :
-    weightSum α (.of i * w) = α i + weightSum α w := by simp [weightSum]
-
-/-- The weight sum of a single-letter word is its weight `α i`. -/
-@[simp] theorem weightSum_of (i : I) : weightSum α (.of i) = α i := by simp [weightSum]
-
-/-- The weight sum is additive under word concatenation. -/
-@[simp] theorem weightSum_mul (w w' : FreeMonoid I) :
-    weightSum α (w * w') = weightSum α w + weightSum α w' := by simp [weightSum]
-
-/-- An additive monoid homomorphism commutes with taking the weight sum along a word. -/
-theorem map_weightSum {B : Type*} [AddCommMonoid B] (f : A →+ B) (w : FreeMonoid I) :
-    f (weightSum α w) = weightSum (fun i => f (α i)) w :=
-  FreeMonoid.inductionOn' w (by simp) fun i w ih => by simp [ih]
-
-end FreeMonoid
 
 namespace MonoidAlgebra
 

@@ -17,10 +17,10 @@ and `μ : Module.Dual K H`, this file defines Kac's operators on the tensor alge
 
 On a word `w = j₁ ⋯ jₛ`:
 
-* `lowering i` (`fᵢ`) acts by left multiplication by the letter `i`;
-* `cartanAction α μ x` (`x ∈ H`) acts by the scalar `(μ - α(w))(x)`, where `α(w)` is the sum
+* `wordLowering i` (`fᵢ`) acts by left multiplication by the letter `i`;
+* `wordCartanAction α μ x` (`x ∈ H`) acts by the scalar `(μ - α(w))(x)`, where `α(w)` is the sum
   `FreeMonoid.weightSum α w` of the functionals `α j` along `w`;
-* `raising α μ h k` (`eₖ`) acts by `eₖ 1 = 0` and
+* `wordRaising α μ h k` (`eₖ`) acts by `eₖ 1 = 0` and
   `eₖ (j w) = j (eₖ w) + δⱼₖ (μ - α(w))(hₖ) w`.
 
 For a `TauCeti.CartanRealization` `R` over a field `K`, specializing `α = R.root` and
@@ -37,21 +37,22 @@ representation with a nonzero highest-weight vector of weight `μ`
 
 ## Main definitions
 
-* `TauCeti.KacMoody.wordWeightLinearMap`: the linear operator on `K[FreeMonoid I]` scaling each
+* `TauCeti.KacMoody.wordWeightOperator`: the linear operator on `K[FreeMonoid I]` scaling each
   word `w` by `FreeMonoid.weightSum α w x`.
-* `TauCeti.KacMoody.cartanAction`, `TauCeti.KacMoody.lowering`, and `TauCeti.KacMoody.raising`:
-  the Cartan, lowering, and raising operators on `K[FreeMonoid I]`.
+* `TauCeti.KacMoody.wordCartanAction`, `TauCeti.KacMoody.wordLowering`, and
+  `TauCeti.KacMoody.wordRaising`: the Cartan, lowering, and raising operators on `K[FreeMonoid I]`.
 
 ## Main results
 
-* `TauCeti.KacMoody.wordWeightLinearMap_mul` and `TauCeti.KacMoody.wordWeightLinearMap_lie`:
-  `wordWeightLinearMap α x` is a derivation for both the associative product and commutator bracket.
-* `TauCeti.KacMoody.raising_one`, `TauCeti.KacMoody.raising_single_of`,
-  `TauCeti.KacMoody.raising_single_of_mul`, and
-  `TauCeti.KacMoody.wordWeightLinearMap_raising_single`: action of `raising` on the empty word, on
-  single-letter words, and on prepended basis words, together with its weight shift.
-* `TauCeti.KacMoody.satisfiesAuxRelations_wordRep`: `cartanAction R.root μ`,
-  `raising R.root μ R.coroot`, and `lowering` satisfy `TauCeti.KacMoody.SatisfiesAuxRelations R`.
+* `TauCeti.KacMoody.wordWeightOperator_mul` and `TauCeti.KacMoody.wordWeightOperator_lie`:
+  `wordWeightOperator α x` is a derivation for both the associative product and commutator bracket.
+* `TauCeti.KacMoody.wordRaising_one`, `TauCeti.KacMoody.wordRaising_single_of`,
+  `TauCeti.KacMoody.wordRaising_single_of_mul`, and
+  `TauCeti.KacMoody.wordWeightOperator_wordRaising_single`: action of `wordRaising` on the empty
+  word, on single-letter words, and on prepended basis words, together with its weight shift.
+* `TauCeti.KacMoody.satisfiesAuxRelations_wordRep`: `wordCartanAction R.root μ`,
+  `wordRaising R.root μ R.coroot`, and `wordLowering` satisfy
+  `TauCeti.KacMoody.SatisfiesAuxRelations R`.
 
 ## References
 
@@ -72,36 +73,35 @@ namespace KacMoody
 
 section Lowering
 
-open MonoidAlgebra hiding wordWeightLinearMap coeff_wordWeightLinearMap
-  wordWeightLinearMap_single wordWeightLinearMap_one wordWeightLinearMap_mul
+open MonoidAlgebra
 
 variable {I K : Type*} [CommRing K]
 
-/-- The lowering operator: left multiplication by a letter. -/
-noncomputable def lowering (i : I) : Module.End K K[FreeMonoid I] :=
+/-- The lowering operator on `K[FreeMonoid I]`: left multiplication by a letter. -/
+noncomputable def wordLowering (i : I) : Module.End K K[FreeMonoid I] :=
   Algebra.lmul K K[FreeMonoid I] (single (FreeMonoid.of i) 1)
 
-/-- `TauCeti.KacMoody.lowering` equals left multiplication by the single-letter basis element. -/
-theorem lowering_eq_lmul (i : I) : lowering (K := K) i =
+/-- `TauCeti.KacMoody.wordLowering` equals left multiplication by the single-letter basis
+element. -/
+theorem wordLowering_eq_lmul (i : I) : wordLowering (K := K) i =
     Algebra.lmul K K[FreeMonoid I] (MonoidAlgebra.of K (FreeMonoid I) (.of i)) := by
-  rw [lowering, MonoidAlgebra.of_apply]
+  rw [wordLowering, MonoidAlgebra.of_apply]
 
-/-- `TauCeti.KacMoody.lowering` acts by left multiplication by the single-letter monomial. -/
-theorem lowering_apply (i : I) (y : K[FreeMonoid I]) :
-    lowering i y = single (FreeMonoid.of i) 1 * y := by
-  rw [lowering, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
+/-- `TauCeti.KacMoody.wordLowering` acts by left multiplication by the single-letter monomial. -/
+theorem wordLowering_apply (i : I) (y : K[FreeMonoid I]) :
+    wordLowering i y = single (FreeMonoid.of i) 1 * y := by
+  rw [wordLowering, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
 
-/-- Action of `TauCeti.KacMoody.lowering` on a monomial. -/
-@[simp] theorem lowering_single (i : I) (w : FreeMonoid I) (c : K) :
-    lowering i (single w c) = single (FreeMonoid.of i * w) c := by
-  rw [lowering_apply, single_mul_single, one_mul]
+/-- Action of `TauCeti.KacMoody.wordLowering` on a monomial. -/
+@[simp] theorem wordLowering_single (i : I) (w : FreeMonoid I) (c : K) :
+    wordLowering i (single w c) = single (FreeMonoid.of i * w) c := by
+  rw [wordLowering_apply, single_mul_single, one_mul]
 
 end Lowering
 
 section WordRep
 
-open MonoidAlgebra hiding wordWeightLinearMap coeff_wordWeightLinearMap
-  wordWeightLinearMap_single wordWeightLinearMap_one wordWeightLinearMap_mul
+open MonoidAlgebra
 
 variable {I K H : Type*} [CommRing K] [AddCommGroup H] [Module K H]
   (α : I → Module.Dual K H)
@@ -112,7 +112,7 @@ private theorem weightSum_apply (x : H) (w : FreeMonoid I) :
 
 /-- The linear operator on the tensor algebra multiplying each word by the value at `x` of the
 sum of `α` along it, as a linear function of `x ∈ H`. -/
-noncomputable def wordWeightLinearMap : H →ₗ[K] Module.End K K[FreeMonoid I] where
+noncomputable def wordWeightOperator : H →ₗ[K] Module.End K K[FreeMonoid I] where
   toFun x := MonoidAlgebra.wordWeightLinearMap fun i => α i x
   map_add' x y := LinearMap.ext fun f => by
     ext w; rw [LinearMap.add_apply, MonoidAlgebra.coeff_wordWeightLinearMap, ← weightSum_apply,
@@ -121,62 +121,62 @@ noncomputable def wordWeightLinearMap : H →ₗ[K] Module.End K K[FreeMonoid I]
     ext w; rw [RingHom.id_apply, LinearMap.smul_apply, MonoidAlgebra.coeff_wordWeightLinearMap,
       ← weightSum_apply, map_smul]; simp [← weightSum_apply, mul_assoc]
 
-/-- Action of `TauCeti.KacMoody.wordWeightLinearMap` on a monomial. -/
-@[simp] theorem wordWeightLinearMap_single (x : H) (w : FreeMonoid I) (c : K) :
-    wordWeightLinearMap α x (single w c) = FreeMonoid.weightSum α w x • single w c := by
+/-- Action of `TauCeti.KacMoody.wordWeightOperator` on a monomial. -/
+@[simp] theorem wordWeightOperator_single (x : H) (w : FreeMonoid I) (c : K) :
+    wordWeightOperator α x (single w c) = FreeMonoid.weightSum α w x • single w c := by
   change MonoidAlgebra.wordWeightLinearMap (fun i => α i x) (single w c) = _
   simp [← weightSum_apply]
 
-/-- `TauCeti.KacMoody.wordWeightLinearMap` satisfies the Leibniz rule for multiplication on the
+/-- `TauCeti.KacMoody.wordWeightOperator` satisfies the Leibniz rule for multiplication on the
 tensor algebra. -/
-theorem wordWeightLinearMap_mul (x : H) (y z : K[FreeMonoid I]) :
-    wordWeightLinearMap α x (y * z) =
-      wordWeightLinearMap α x y * z + y * wordWeightLinearMap α x z :=
+theorem wordWeightOperator_mul (x : H) (y z : K[FreeMonoid I]) :
+    wordWeightOperator α x (y * z) =
+      wordWeightOperator α x y * z + y * wordWeightOperator α x z :=
   MonoidAlgebra.wordWeightLinearMap_mul (fun i => α i x) y z
 
-/-- `TauCeti.KacMoody.wordWeightLinearMap` satisfies the Leibniz rule for the commutator bracket on
+/-- `TauCeti.KacMoody.wordWeightOperator` satisfies the Leibniz rule for the commutator bracket on
 the tensor algebra. -/
-theorem wordWeightLinearMap_lie (x : H) (a b : K[FreeMonoid I]) :
-    wordWeightLinearMap α x ⁅a, b⁆ =
-      ⁅wordWeightLinearMap α x a, b⁆ + ⁅a, wordWeightLinearMap α x b⁆ := by
-  simp only [Ring.lie_def, map_sub, wordWeightLinearMap_mul]; abel
+theorem wordWeightOperator_lie (x : H) (a b : K[FreeMonoid I]) :
+    wordWeightOperator α x ⁅a, b⁆ =
+      ⁅wordWeightOperator α x a, b⁆ + ⁅a, wordWeightOperator α x b⁆ := by
+  simp only [Ring.lie_def, map_sub, wordWeightOperator_mul]; abel
 
-/-- `D_x fⱼ = fⱼ D_x + αⱼ(x) fⱼ` for `D_x = wordWeightLinearMap α x`. -/
-theorem wordWeightLinearMap_lowering (x : H) (j : I) (y : K[FreeMonoid I]) :
-    wordWeightLinearMap α x (lowering j y) =
-      lowering j (wordWeightLinearMap α x y) + α j x • lowering j y := by
-  rw [lowering_apply, lowering_apply, wordWeightLinearMap_mul, wordWeightLinearMap_single,
+/-- `D_x fⱼ = fⱼ D_x + αⱼ(x) fⱼ` for `D_x = wordWeightOperator α x`. -/
+theorem wordWeightOperator_wordLowering (x : H) (j : I) (y : K[FreeMonoid I]) :
+    wordWeightOperator α x (wordLowering j y) =
+      wordLowering j (wordWeightOperator α x y) + α j x • wordLowering j y := by
+  rw [wordLowering_apply, wordLowering_apply, wordWeightOperator_mul, wordWeightOperator_single,
     FreeMonoid.weightSum_of, add_comm, smul_mul_assoc]
 
 variable (μ : Module.Dual K H)
 
-/-- The Cartan operators: `x ∈ H` acts on a word `w` by `(μ - α(w))(x)`, where `α(w)` is the sum
-of `α` along `w`. -/
-noncomputable def cartanAction : H →ₗ[K] Module.End K K[FreeMonoid I] :=
-  μ.smulRight 1 - wordWeightLinearMap α
+/-- The Cartan operators on `K[FreeMonoid I]`: `x ∈ H` acts on a word `w` by `(μ - α(w))(x)`,
+where `α(w)` is the sum of `α` along `w`. -/
+noncomputable def wordCartanAction : H →ₗ[K] Module.End K K[FreeMonoid I] :=
+  μ.smulRight 1 - wordWeightOperator α
 
-/-- Action of `TauCeti.KacMoody.cartanAction` on any element of the tensor algebra. -/
-theorem cartanAction_apply (x : H) (y : K[FreeMonoid I]) :
-    cartanAction α μ x y = μ x • y - wordWeightLinearMap α x y := by simp [cartanAction]
+/-- Action of `TauCeti.KacMoody.wordCartanAction` on any element of the tensor algebra. -/
+theorem wordCartanAction_apply (x : H) (y : K[FreeMonoid I]) :
+    wordCartanAction α μ x y = μ x • y - wordWeightOperator α x y := by simp [wordCartanAction]
 
-/-- Action of `TauCeti.KacMoody.cartanAction` on a monomial. -/
-@[simp] theorem cartanAction_single (x : H) (w : FreeMonoid I) (c : K) :
-    cartanAction α μ x (single w c) = (μ x - FreeMonoid.weightSum α w x) • single w c := by
-  simp [cartanAction, wordWeightLinearMap_single, sub_smul]
+/-- Action of `TauCeti.KacMoody.wordCartanAction` on a monomial. -/
+@[simp] theorem wordCartanAction_single (x : H) (w : FreeMonoid I) (c : K) :
+    wordCartanAction α μ x (single w c) = (μ x - FreeMonoid.weightSum α w x) • single w c := by
+  simp [wordCartanAction, wordWeightOperator_single, sub_smul]
 
 /-- The Cartan operators on the tensor algebra commute. -/
-theorem lie_cartanAction_cartanAction (x y : H) :
-    ⁅cartanAction α μ x, cartanAction α μ y⁆ = 0 := by
+theorem lie_wordCartanAction_wordCartanAction (x y : H) :
+    ⁅wordCartanAction α μ x, wordCartanAction α μ y⁆ = 0 := by
   refine (MonoidAlgebra.basis (FreeMonoid I) K).ext fun w => ?_
   simp only [basis_apply, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    cartanAction_single, map_smul, smul_smul, mul_comm, sub_self, LinearMap.zero_apply]
+    wordCartanAction_single, map_smul, smul_smul, mul_comm, sub_self, LinearMap.zero_apply]
 
-/-- The commutator between `cartanAction` and `lowering`: `⁅h(x), fⱼ⁆ = -αⱼ(x) fⱼ`. -/
-theorem lie_cartanAction_lowering (x : H) (j : I) :
-    ⁅cartanAction α μ x, lowering j⁆ = -(α j x • lowering (K := K) j) := by
+/-- The commutator between `wordCartanAction` and `wordLowering`: `⁅h(x), fⱼ⁆ = -αⱼ(x) fⱼ`. -/
+theorem lie_wordCartanAction_wordLowering (x : H) (j : I) :
+    ⁅wordCartanAction α μ x, wordLowering j⁆ = -(α j x • wordLowering (K := K) j) := by
   refine (MonoidAlgebra.basis (FreeMonoid I) K).ext fun w => ?_
   simp only [basis_apply, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    LinearMap.neg_apply, LinearMap.smul_apply, lowering_single, cartanAction_single,
+    LinearMap.neg_apply, LinearMap.smul_apply, wordLowering_single, wordCartanAction_single,
     map_smul, FreeMonoid.weightSum_of_mul, LinearMap.add_apply]; module
 
 variable (h : I → H) [DecidableEq I]
@@ -187,75 +187,75 @@ private noncomputable def raisingWord (k : I) (w : FreeMonoid I) : K[FreeMonoid 
   w.mulRecOn 0 fun j w r => single (FreeMonoid.of j) 1 * r +
     if j = k then (μ (h k) - FreeMonoid.weightSum α w (h k)) • single w 1 else 0
 
-/-- The raising operator `eₖ`, extended linearly from words. -/
-noncomputable def raising (k : I) : Module.End K K[FreeMonoid I] :=
+/-- The raising operator `eₖ` on `K[FreeMonoid I]`, extended linearly from words. -/
+noncomputable def wordRaising (k : I) : Module.End K K[FreeMonoid I] :=
   (MonoidAlgebra.basis (FreeMonoid I) K).constr K (raisingWord α μ h k)
 
-private theorem raising_single_one (k : I) (w : FreeMonoid I) :
-    raising α μ h k (single w 1) = raisingWord α μ h k w := by
-  rw [raising, ← basis_apply, Module.Basis.constr_basis]
+private theorem wordRaising_single_one (k : I) (w : FreeMonoid I) :
+    wordRaising α μ h k (single w 1) = raisingWord α μ h k w := by
+  rw [wordRaising, ← basis_apply, Module.Basis.constr_basis]
 
-/-- `TauCeti.KacMoody.raising` kills the empty word `1`. -/
-@[simp] theorem raising_one (k : I) : raising α μ h k (1 : K[FreeMonoid I]) = 0 := by
-  rw [MonoidAlgebra.one_def, raising_single_one]; simp [raisingWord]
+/-- `TauCeti.KacMoody.wordRaising` kills the empty word `1`. -/
+@[simp] theorem wordRaising_one (k : I) : wordRaising α μ h k (1 : K[FreeMonoid I]) = 0 := by
+  rw [MonoidAlgebra.one_def, wordRaising_single_one]; simp [raisingWord]
 
-/-- Recursive formula for `TauCeti.KacMoody.raising` on a nonempty basis word. -/
-@[simp] theorem raising_single_of_mul (k j : I) (w : FreeMonoid I) :
-    raising α μ h k (single (.of j * w) 1) =
-      single (FreeMonoid.of j) 1 * raising α μ h k (single w 1) +
+/-- Recursive formula for `TauCeti.KacMoody.wordRaising` on a nonempty basis word. -/
+@[simp] theorem wordRaising_single_of_mul (k j : I) (w : FreeMonoid I) :
+    wordRaising α μ h k (single (.of j * w) 1) =
+      single (FreeMonoid.of j) 1 * wordRaising α μ h k (single w 1) +
         if j = k then (μ (h k) - FreeMonoid.weightSum α w (h k)) • single w 1 else 0 := by
-  simp [raising_single_one, raisingWord]
+  simp [wordRaising_single_one, raisingWord]
 
-/-- Action of `TauCeti.KacMoody.raising` on a single-letter basis word. -/
-@[simp] theorem raising_single_of (k j : I) : raising α μ h k (single (.of j) 1) =
+/-- Action of `TauCeti.KacMoody.wordRaising` on a single-letter basis word. -/
+@[simp] theorem wordRaising_single_of (k j : I) : wordRaising α μ h k (single (.of j) 1) =
     if j = k then μ (h k) • (1 : K[FreeMonoid I]) else 0 := by
-  have h1 := raising_single_of_mul α μ h k j 1; rw [mul_one] at h1
+  have h1 := wordRaising_single_of_mul α μ h k j 1; rw [mul_one] at h1
   simpa [← MonoidAlgebra.one_def] using h1
 
 /-- `eₖ fⱼ = fⱼ eₖ + δⱼₖ hₖ` on the tensor algebra. -/
-theorem raising_lowering (k j : I) (y : K[FreeMonoid I]) :
-    raising α μ h k (lowering j y) = lowering j (raising α μ h k y) +
-      if j = k then cartanAction α μ (h k) y else 0 := by
-  have key : raising α μ h k ∘ₗ lowering j = lowering j ∘ₗ raising α μ h k +
-      if j = k then cartanAction α μ (h k) else 0 :=
+theorem wordRaising_wordLowering (k j : I) (y : K[FreeMonoid I]) :
+    wordRaising α μ h k (wordLowering j y) = wordLowering j (wordRaising α μ h k y) +
+      if j = k then wordCartanAction α μ (h k) y else 0 := by
+  have key : wordRaising α μ h k ∘ₗ wordLowering j = wordLowering j ∘ₗ wordRaising α μ h k +
+      if j = k then wordCartanAction α μ (h k) else 0 :=
     (MonoidAlgebra.basis (FreeMonoid I) K).ext fun w => by
       rw [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.comp_apply, basis_apply,
-        lowering_single, raising_single_of_mul, lowering_apply]
-      split_ifs <;> simp [cartanAction_single, sub_smul]
+        wordLowering_single, wordRaising_single_of_mul, wordLowering_apply]
+      split_ifs <;> simp [wordCartanAction_single, sub_smul]
   have := LinearMap.congr_fun key y; split_ifs at this ⊢ <;> simpa using this
 
 /-- The raising operator decreases the word's root sum by `αₖ`, and therefore increases its Cartan
 weight `μ - α(w)` by `αₖ`. -/
-theorem wordWeightLinearMap_raising_single (x : H) (k : I) (w : FreeMonoid I) :
-    wordWeightLinearMap α x (raising α μ h k (single w 1)) =
-      (FreeMonoid.weightSum α w x - α k x) • raising α μ h k (single w 1) := by
+theorem wordWeightOperator_wordRaising_single (x : H) (k : I) (w : FreeMonoid I) :
+    wordWeightOperator α x (wordRaising α μ h k (single w 1)) =
+      (FreeMonoid.weightSum α w x - α k x) • wordRaising α μ h k (single w 1) := by
   induction w using FreeMonoid.inductionOn' with
   | one => simp [← MonoidAlgebra.one_def]
   | of_mul j w ih =>
-    rw [raising_single_of_mul, map_add, ← lowering_apply, wordWeightLinearMap_lowering, ih,
-      FreeMonoid.weightSum_of_mul]
+    rw [wordRaising_single_of_mul, map_add, ← wordLowering_apply,
+      wordWeightOperator_wordLowering, ih, FreeMonoid.weightSum_of_mul]
     split_ifs with hjk
-    · subst hjk; simp only [map_smul, wordWeightLinearMap_single, LinearMap.add_apply, smul_add,
-        smul_smul, lowering_apply]; module
-    · simp only [map_zero, add_zero, map_smul, lowering_apply, LinearMap.add_apply]; module
+    · subst hjk; simp only [map_smul, wordWeightOperator_single, LinearMap.add_apply, smul_add,
+        smul_smul, wordLowering_apply]; module
+    · simp only [map_zero, add_zero, map_smul, wordLowering_apply, LinearMap.add_apply]; module
 
 /-- Bracket of a Cartan operator with a raising operator: `⁅h(x), eₖ⁆ = αₖ(x) eₖ`. -/
-theorem lie_cartanAction_raising (x : H) (k : I) :
-    ⁅cartanAction α μ x, raising α μ h k⁆ = α k x • raising α μ h k := by
+theorem lie_wordCartanAction_wordRaising (x : H) (k : I) :
+    ⁅wordCartanAction α μ x, wordRaising α μ h k⁆ = α k x • wordRaising α μ h k := by
   refine (MonoidAlgebra.basis (FreeMonoid I) K).ext fun w => ?_
   simp only [basis_apply, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
-    LinearMap.smul_apply, cartanAction_single, map_smul]
-  rw [cartanAction_apply, wordWeightLinearMap_raising_single]; module
+    LinearMap.smul_apply, wordCartanAction_single, map_smul]
+  rw [wordCartanAction_apply, wordWeightOperator_wordRaising_single]; module
 
 /-- Bracket of matching raising and lowering operators: `⁅eₖ, fₖ⁆ = h(hₖ)`. -/
-theorem lie_raising_lowering_self (k : I) :
-    ⁅raising α μ h k, lowering k⁆ = cartanAction α μ (h k) :=
-  LinearMap.ext fun y => by simp [Ring.lie_def, raising_lowering]
+theorem lie_wordRaising_wordLowering_self (k : I) :
+    ⁅wordRaising α μ h k, wordLowering k⁆ = wordCartanAction α μ (h k) :=
+  LinearMap.ext fun y => by simp [Ring.lie_def, wordRaising_wordLowering]
 
 /-- Distinct raising and lowering operators commute: `⁅eₖ, fⱼ⁆ = 0` for `k ≠ j`. -/
-theorem lie_raising_lowering_of_ne {k j : I} (hkj : k ≠ j) :
-    ⁅raising α μ h k, lowering (K := K) j⁆ = 0 :=
-  LinearMap.ext fun y => by simp [Ring.lie_def, raising_lowering, Ne.symm hkj]
+theorem lie_wordRaising_wordLowering_of_ne {k j : I} (hkj : k ≠ j) :
+    ⁅wordRaising α μ h k, wordLowering (K := K) j⁆ = 0 :=
+  LinearMap.ext fun y => by simp [Ring.lie_def, wordRaising_wordLowering, Ne.symm hkj]
 
 end WordRep
 
@@ -267,13 +267,13 @@ variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I
 /-- The Cartan, raising, and lowering operators on `K[FreeMonoid I]` satisfy the auxiliary
 Kac–Moody relations `TauCeti.KacMoody.SatisfiesAuxRelations`. -/
 theorem satisfiesAuxRelations_wordRep :
-    SatisfiesAuxRelations R (cartanAction R.root μ) (raising R.root μ R.coroot)
-      (lowering (K := K)) where
-  lie_cartan_cartan := lie_cartanAction_cartanAction R.root μ
-  lie_cartan_positive := lie_cartanAction_raising R.root μ R.coroot
-  lie_cartan_negative := lie_cartanAction_lowering R.root μ
-  lie_positive_negative_self := lie_raising_lowering_self R.root μ R.coroot
-  lie_positive_negative_of_ne _ _ := lie_raising_lowering_of_ne R.root μ R.coroot
+    SatisfiesAuxRelations R (wordCartanAction R.root μ) (wordRaising R.root μ R.coroot)
+      (wordLowering (K := K)) where
+  lie_cartan_cartan := lie_wordCartanAction_wordCartanAction R.root μ
+  lie_cartan_positive := lie_wordCartanAction_wordRaising R.root μ R.coroot
+  lie_cartan_negative := lie_wordCartanAction_wordLowering R.root μ
+  lie_positive_negative_self := lie_wordRaising_wordLowering_self R.root μ R.coroot
+  lie_positive_negative_of_ne _ _ := lie_wordRaising_wordLowering_of_ne R.root μ R.coroot
 
 end Realization
 

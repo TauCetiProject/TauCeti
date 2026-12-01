@@ -75,34 +75,35 @@ include hA in
 /-- The raising Serre relations hold on the tensor algebra: a raising Serre element kills `1` and
 commutes with the lowering operators, which generate the tensor algebra from `1`. -/
 private theorem ad_pow_lie_raising_raising (i j : I) :
-    (ad K _ (raising R.root μ R.coroot i) ^ (-A i j).toNat)
-      ⁅raising R.root μ R.coroot i, raising R.root μ R.coroot j⁆ = 0 := by
+    (ad K _ (wordRaising R.root μ R.coroot i) ^ (-A i j).toNat)
+      ⁅wordRaising R.root μ R.coroot i, wordRaising R.root μ R.coroot j⁆ = 0 := by
   have haux := satisfiesAuxRelations_wordRep R μ
   have hcomm (k : I) := hA.lie_ad_pow_lie_eq_zero (K := K)
-    (C := fun i => cartanAction R.root μ (R.coroot i))
+    (C := fun i => wordCartanAction R.root μ (R.coroot i))
     (fun a b => by simp [haux.lie_cartan_positive, Int.cast_smul_eq_zsmul])
     haux.lie_positive_negative_self (fun _ _ h => haux.lie_positive_negative_of_ne _ _ h) i j k
-  have hone : ((ad K _ (raising R.root μ R.coroot i) ^ (-A i j).toNat)
-      ⁅raising R.root μ R.coroot i, raising R.root μ R.coroot j⁆) (single 1 1) = 0 := by
+  have hone : ((ad K _ (wordRaising R.root μ R.coroot i) ^ (-A i j).toNat)
+      ⁅wordRaising R.root μ R.coroot i, wordRaising R.root μ R.coroot j⁆) (single 1 1) = 0 := by
     let S := LieSubalgebra.lieSpan K (Module.End K K[FreeMonoid I])
-      (Set.range (raising R.root μ R.coroot))
-    have hmem : (ad K _ (raising R.root μ R.coroot i) ^ (-A i j).toNat)
-        ⁅raising R.root μ R.coroot i, raising R.root μ R.coroot j⁆ ∈ S := by
-      have hi : raising R.root μ R.coroot i ∈ S := LieSubalgebra.subset_lieSpan ⟨i, rfl⟩
-      have hbr : ⁅raising R.root μ R.coroot i, raising R.root μ R.coroot j⁆ ∈ S :=
+      (Set.range (wordRaising R.root μ R.coroot))
+    have hmem : (ad K _ (wordRaising R.root μ R.coroot i) ^ (-A i j).toNat)
+        ⁅wordRaising R.root μ R.coroot i, wordRaising R.root μ R.coroot j⁆ ∈ S := by
+      have hi : wordRaising R.root μ R.coroot i ∈ S := LieSubalgebra.subset_lieSpan ⟨i, rfl⟩
+      have hbr : ⁅wordRaising R.root μ R.coroot i, wordRaising R.root μ R.coroot j⁆ ∈ S :=
         LieSubalgebra.lie_mem _ hi (LieSubalgebra.subset_lieSpan ⟨j, rfl⟩)
       induction (-A i j).toNat with
       | zero => simpa using hbr
       | succ n ih => rw [ad_pow_succ_apply']; exact LieSubalgebra.lie_mem _ hi ih
     have hle := TauCeti.lieSpan_le_lieAnnihilator K (Module.End K K[FreeMonoid I])
-      (s := Set.range (raising R.root μ R.coroot)) (v := (1 : K[FreeMonoid I]))
-      (by rintro _ ⟨k, rfl⟩; exact raising_one R.root μ R.coroot k)
+      (s := Set.range (wordRaising R.root μ R.coroot)) (v := (1 : K[FreeMonoid I]))
+      (by rintro _ ⟨k, rfl⟩; exact wordRaising_one R.root μ R.coroot k)
     rw [← MonoidAlgebra.one_def]; exact (TauCeti.mem_lieAnnihilator K _).1 (hle hmem)
   refine (MonoidAlgebra.basis (FreeMonoid I) K).ext fun w => ?_
   rw [basis_apply, LinearMap.zero_apply]
   induction w using FreeMonoid.inductionOn' with
   | one => exact hone
-  | of_mul k w ih => simpa [ih, lowering_single] using LinearMap.congr_fun (hcomm k) (single w 1)
+  | of_mul k w ih =>
+    simpa [ih, wordLowering_single] using LinearMap.congr_fun (hcomm k) (single w 1)
 
 variable (K A) in
 /-- The lowering Serre element `(ad i) ^ (-Aᵢⱼ) ⁅i, j⁆` of the tensor algebra. -/
@@ -114,9 +115,10 @@ omit [DecidableEq I] in
 /-- The lowering Serre relators act on the tensor algebra by left multiplication by the lowering
 Serre elements. -/
 private theorem ad_pow_lie_lowering_lowering (i j : I) :
-    (ad K _ (lowering (K := K) i) ^ (-A i j).toNat) ⁅lowering (K := K) i, lowering (K := K) j⁆ =
+    (ad K _ (wordLowering (K := K) i) ^ (-A i j).toNat)
+      ⁅wordLowering (K := K) i, wordLowering (K := K) j⁆ =
       Algebra.lmul K K[FreeMonoid I] (serreElement K A i j) := by
-  simp only [lowering_eq_lmul, MonoidAlgebra.of_apply, serreElement, ← AlgHom.toLieHom_apply,
+  simp only [wordLowering_eq_lmul, MonoidAlgebra.of_apply, serreElement, ← AlgHom.toLieHom_apply,
     ← LieHom.map_lie, LieHom.map_ad_pow]
 
 variable (K A) in
@@ -152,61 +154,62 @@ private theorem one_notMem_serreIdeal : (1 : K[FreeMonoid I]) ∉ serreIdeal K A
 
 omit [DecidableEq I] in
 private theorem lowering_mem_serreIdeal (k : I) {t : K[FreeMonoid I]} (ht : t ∈ serreIdeal K A) :
-    lowering k t ∈ serreIdeal K A :=
+    wordLowering k t ∈ serreIdeal K A :=
   map_mem_serreIdeal _ (fun a c i j => by
-    rw [lowering_apply, ← mul_assoc, ← mul_assoc]; exact mul_serreElement_mul_mem _ _ _ _) ht
+    rw [wordLowering_apply, ← mul_assoc, ← mul_assoc]; exact mul_serreElement_mul_mem _ _ _ _) ht
 
 omit [DecidableEq I] in
-/-- The word-weight linear map `TauCeti.KacMoody.wordWeightLinearMap` acts on each lowering
+/-- The word-weight operator `TauCeti.KacMoody.wordWeightOperator` acts on each lowering
 Serre element by a scalar. -/
-private theorem exists_wordWeightLinearMap_serreElement (x : H) (i j : I) :
-    ∃ c : K, wordWeightLinearMap R.root x (serreElement K A i j) = c • serreElement K A i j := by
-  have ha : wordWeightLinearMap R.root x (single (FreeMonoid.of i) 1) =
+private theorem exists_wordWeightOperator_serreElement (x : H) (i j : I) :
+    ∃ c : K, wordWeightOperator R.root x (serreElement K A i j) = c • serreElement K A i j := by
+  have ha : wordWeightOperator R.root x (single (FreeMonoid.of i) 1) =
       R.root i x • single (FreeMonoid.of i) 1 := by
-    rw [wordWeightLinearMap_single, FreeMonoid.weightSum_of]
-  have hb : wordWeightLinearMap R.root x
+    rw [wordWeightOperator_single, FreeMonoid.weightSum_of]
+  have hb : wordWeightOperator R.root x
         ⁅single (FreeMonoid.of i) (1 : K), single (FreeMonoid.of j) 1⁆ =
       (R.root i x + R.root j x) •
         ⁅single (FreeMonoid.of i) (1 : K), single (FreeMonoid.of j) 1⁆ := by
-    rw [wordWeightLinearMap_lie, ha, wordWeightLinearMap_single, FreeMonoid.weightSum_of, smul_lie,
+    rw [wordWeightOperator_lie, ha, wordWeightOperator_single, FreeMonoid.weightSum_of, smul_lie,
       lie_smul, add_smul]
-  suffices ∀ (n : ℕ) (b : K[FreeMonoid I]) (q : K), wordWeightLinearMap R.root x b = q • b →
-      wordWeightLinearMap R.root x ((ad K _ (single (FreeMonoid.of i) 1) ^ n) b) =
+  suffices ∀ (n : ℕ) (b : K[FreeMonoid I]) (q : K), wordWeightOperator R.root x b = q • b →
+      wordWeightOperator R.root x ((ad K _ (single (FreeMonoid.of i) 1) ^ n) b) =
         (n * R.root i x + q) • (ad K _ (single (FreeMonoid.of i) 1) ^ n) b from ⟨_, this _ _ _ hb⟩
   intro n b q hq; induction n with
   | zero => simpa using hq
   | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, ad_apply, wordWeightLinearMap_lie, ha, ih, smul_lie,
+    rw [pow_succ', mul_apply_eq_comp, ad_apply, wordWeightOperator_lie, ha, ih, smul_lie,
       lie_smul, ← add_smul]; congr 1; push_cast; ring
 
 omit [DecidableEq I] in
 private theorem cartanAction_mem_serreIdeal (x : H) {t : K[FreeMonoid I]}
-    (ht : t ∈ serreIdeal K A) : cartanAction R.root μ x t ∈ serreIdeal K A := by
-  have hD : wordWeightLinearMap R.root x t ∈ serreIdeal K A :=
+    (ht : t ∈ serreIdeal K A) : wordCartanAction R.root μ x t ∈ serreIdeal K A := by
+  have hD : wordWeightOperator R.root x t ∈ serreIdeal K A :=
     map_mem_serreIdeal _ (fun a c i j => by
-      obtain ⟨σ, hσ⟩ := exists_wordWeightLinearMap_serreElement R x i j
-      rw [wordWeightLinearMap_mul, wordWeightLinearMap_mul, hσ, mul_smul_comm, add_mul,
+      obtain ⟨σ, hσ⟩ := exists_wordWeightOperator_serreElement R x i j
+      rw [wordWeightOperator_mul, wordWeightOperator_mul, hσ, mul_smul_comm, add_mul,
         smul_mul_assoc]
       exact add_mem (add_mem (mul_serreElement_mul_mem _ _ _ _)
         (Submodule.smul_mem _ _ (mul_serreElement_mul_mem _ _ _ _)))
         (mul_serreElement_mul_mem _ _ _ _)) ht
-  simpa [cartanAction_apply] using sub_mem (Submodule.smul_mem _ (μ x) ht) hD
+  simpa [wordCartanAction_apply] using sub_mem (Submodule.smul_mem _ (μ x) ht) hD
 
 include hA in
 /-- The raising operators preserve the Serre ideal: a raising operator commutes with the lowering
 Serre elements, and its commutator with a lowering operator is a Cartan operator. -/
 private theorem raising_mem_serreIdeal (k : I) {t : K[FreeMonoid I]} (ht : t ∈ serreIdeal K A) :
-    raising R.root μ R.coroot k t ∈ serreIdeal K A := by
+    wordRaising R.root μ R.coroot k t ∈ serreIdeal K A := by
   have hcomm (i j : I) :
-      ⁅raising R.root μ R.coroot k, Algebra.lmul K K[FreeMonoid I] (serreElement K A i j)⁆ = 0 := by
+      ⁅wordRaising R.root μ R.coroot k,
+        Algebra.lmul K K[FreeMonoid I] (serreElement K A i j)⁆ = 0 := by
     rw [← ad_pow_lie_lowering_lowering]
-    refine hA.lie_ad_pow_lie_eq_zero (C := fun i => -cartanAction R.root μ (R.coroot i))
+    refine hA.lie_ad_pow_lie_eq_zero (C := fun i => -wordCartanAction R.root μ (R.coroot i))
       (fun a b => by
-        rw [neg_lie, lie_cartanAction_lowering, neg_neg, R.root_coroot, Matrix.map_apply]
-        exact Int.cast_smul_eq_zsmul K (A a b) (lowering b))
-      (fun a => by rw [← lie_skew, lie_raising_lowering_self])
+        rw [neg_lie, lie_wordCartanAction_wordLowering, neg_neg, R.root_coroot, Matrix.map_apply]
+        exact Int.cast_smul_eq_zsmul K (A a b) (wordLowering b))
+      (fun a => by rw [← lie_skew, lie_wordRaising_wordLowering_self])
       (fun a b h => by
-        rw [← lie_skew, lie_raising_lowering_of_ne R.root μ R.coroot (Ne.symm h), neg_zero])
+        rw [← lie_skew, lie_wordRaising_wordLowering_of_ne R.root μ R.coroot (Ne.symm h), neg_zero])
       i j k
   refine map_mem_serreIdeal _ (fun a c i j => ?_) ht
   induction a using MonoidAlgebra.induction_on with
@@ -219,8 +222,8 @@ private theorem raising_mem_serreIdeal (k : I) {t : K[FreeMonoid I]} (ht : t ∈
       rw [← MonoidAlgebra.one_def, one_mul, h, ← one_mul (serreElement K A i j)]
       exact mul_serreElement_mul_mem _ _ _ _
     | of_mul j' w ih =>
-      rw [← lowering_single, lowering_apply, mul_assoc, mul_assoc, ← lowering_apply,
-        raising_lowering, ← mul_assoc]; refine add_mem (lowering_mem_serreIdeal _ ih) ?_
+      rw [← wordLowering_single, wordLowering_apply, mul_assoc, mul_assoc, ← wordLowering_apply,
+        wordRaising_wordLowering, ← mul_assoc]; refine add_mem (lowering_mem_serreIdeal _ ih) ?_
       split_ifs
       · exact cartanAction_mem_serreIdeal R μ _ (mul_serreElement_mul_mem _ _ _ _)
       · exact zero_mem _
@@ -233,15 +236,16 @@ private theorem raising_mem_serreIdeal (k : I) {t : K[FreeMonoid I]} (ht : t ∈
 lowering operators. -/
 private noncomputable def operatorAlgebra : LieSubalgebra K (Module.End K K[FreeMonoid I]) :=
   LieSubalgebra.lieSpan K _
-    (Set.range (cartanAction R.root μ) ∪ Set.range (raising R.root μ R.coroot) ∪ Set.range lowering)
+    (Set.range (wordCartanAction R.root μ) ∪ Set.range (wordRaising R.root μ R.coroot) ∪
+      Set.range wordLowering)
 
 private theorem cartanAction_mem_operatorAlgebra (x : H) :
-    cartanAction R.root μ x ∈ operatorAlgebra R μ :=
+    wordCartanAction R.root μ x ∈ operatorAlgebra R μ :=
   LieSubalgebra.subset_lieSpan (Or.inl (Or.inl ⟨x, rfl⟩))
 private theorem raising_mem_operatorAlgebra (k : I) :
-    raising R.root μ R.coroot k ∈ operatorAlgebra R μ :=
+    wordRaising R.root μ R.coroot k ∈ operatorAlgebra R μ :=
   LieSubalgebra.subset_lieSpan (Or.inl (Or.inr ⟨k, rfl⟩))
-private theorem lowering_mem_operatorAlgebra (k : I) : lowering k ∈ operatorAlgebra R μ :=
+private theorem lowering_mem_operatorAlgebra (k : I) : wordLowering k ∈ operatorAlgebra R μ :=
   LieSubalgebra.subset_lieSpan (Or.inr ⟨k, rfl⟩)
 
 include hA in
@@ -294,19 +298,19 @@ private theorem satisfiesRelations_quotient :
   lie_cartan_cartan x y := by
     rw [quotientCartan_apply, quotientCartan_apply, ← LieHom.map_lie,
       ← map_zero (quotientAction R μ hA)]
-    exact congrArg _ (Subtype.ext (lie_cartanAction_cartanAction R.root μ x y))
+    exact congrArg _ (Subtype.ext (lie_wordCartanAction_wordCartanAction R.root μ x y))
   lie_cartan_positive x j := by
     rw [quotientCartan_apply, quotientRaising, ← LieHom.map_lie, ← map_smul]
-    exact congrArg _ (Subtype.ext (lie_cartanAction_raising R.root μ R.coroot x j))
+    exact congrArg _ (Subtype.ext (lie_wordCartanAction_wordRaising R.root μ R.coroot x j))
   lie_cartan_negative x j := by
     rw [quotientCartan_apply, quotientLowering, ← LieHom.map_lie, ← map_smul, ← map_neg]
-    exact congrArg _ (Subtype.ext (lie_cartanAction_lowering R.root μ x j))
+    exact congrArg _ (Subtype.ext (lie_wordCartanAction_wordLowering R.root μ x j))
   lie_positive_negative_self i := by
     rw [quotientCartan_apply, quotientRaising, quotientLowering, ← LieHom.map_lie]
-    exact congrArg _ (Subtype.ext (lie_raising_lowering_self R.root μ R.coroot i))
+    exact congrArg _ (Subtype.ext (lie_wordRaising_wordLowering_self R.root μ R.coroot i))
   lie_positive_negative_of_ne i j hij := by
     rw [quotientRaising, quotientLowering, ← LieHom.map_lie, ← map_zero (quotientAction R μ hA)]
-    exact congrArg _ (Subtype.ext (lie_raising_lowering_of_ne R.root μ R.coroot hij))
+    exact congrArg _ (Subtype.ext (lie_wordRaising_wordLowering_of_ne R.root μ R.coroot hij))
   serre_positive i j := by
     rw [quotientRaising, quotientRaising, ← LieHom.map_lie, ← LieHom.map_ad_pow,
       ← map_zero (quotientAction R μ hA)]
@@ -325,12 +329,12 @@ private theorem quotientCartan_mk_one (x : H) :
       μ x • LieSubmodule.Quotient.mk' (serreSubmodule R μ hA) 1 := by
   rw [quotientCartan_apply, quotientAction, LieSubmodule.Quotient.toEnd_mk',
     LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply, MonoidAlgebra.one_def,
-    cartanAction_single, FreeMonoid.weightSum_one, LinearMap.zero_apply, sub_zero, map_smul]
+    wordCartanAction_single, FreeMonoid.weightSum_one, LinearMap.zero_apply, sub_zero, map_smul]
 
 private theorem quotientRaising_mk_one (k : I) :
     quotientRaising R μ hA k (LieSubmodule.Quotient.mk' _ 1) = 0 := by
   rw [quotientRaising, quotientAction, LieSubmodule.Quotient.toEnd_mk',
-    LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply, raising_one, map_zero]
+    LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply, wordRaising_one, map_zero]
 
 end TensorAlgebra
 
