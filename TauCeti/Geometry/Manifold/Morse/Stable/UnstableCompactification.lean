@@ -68,6 +68,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `W^u(p)`.
 * `exists_mem_morseBrokenUnstableRecords`: every broken half-trajectory has a record on regular
   levels.
+* `value_fst_le_of_mem_morseBrokenUnstableRecords`: the end of a broken half-trajectory lies below
+  its start.
 * `tendsto_upperLevelPoint_of_tendsto_broken`: broken convergence gives convergence of the records.
 * `IsMorseSmale.closure_morseUnstableRecords`: the compactified unstable manifold is the space of
   broken half-trajectories.
@@ -244,6 +246,23 @@ theorem exists_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ}
     ∃ w, (y, w) ∈ hX.morseBrokenUnstableRecords p c :=
   have ⟨w, hw⟩ := hX.exists_forall_apply_eq_max_of_chain hreg hc hx0 hxc hz hy
   ⟨w, k, x, z, hx0, hxc, hxne, hz, hy, hw⟩
+
+/-- **The backward orbit of the end of a broken half-trajectory stays below the start.** If
+`(y, w)` records a broken half-trajectory leaving `p`, on any levels, then `f` is at most `f p`
+along the orbit of `y`: the backward orbit of `y` comes from the last critical point of the chain,
+and `f` decreases along the chain. -/
+theorem apply_flow_le_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ} {yw : M × (ι → M)}
+    (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) (t : ℝ) : f (hX.flow t yw.1) ≤ f p := by
+  obtain ⟨k, x, z, rfl, -, -, hz, hy, -⟩ := hX.mem_morseBrokenUnstableRecords.1 hyw
+  exact (Flow.le_of_mem_unstableSet_of_antitone ((Flow.apply_mem_unstableSet_iff _ t).2 hy)
+    hX.mdifferentiable.continuous.continuousAt (hX.antitone_flow _)).trans
+      (hX.antitone_apply_of_chain hz (Fin.zero_le _))
+
+/-- **The end of a broken half-trajectory lies below its start.** If `(y, w)` records a broken
+half-trajectory leaving `p`, on any levels, then `f y ≤ f p`. -/
+theorem value_fst_le_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ} {yw : M × (ι → M)}
+    (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) : f yw.1 ≤ f p := by
+  simpa only [Flow.map_zero_apply] using hX.apply_flow_le_of_mem_morseBrokenUnstableRecords hyw 0
 
 /-- **Broken convergence gives convergence of the records.** Let `(y, w)` record a broken
 half-trajectory from `p`, with chain `x` and components `z j`, on levels `c i < f p` containing no
