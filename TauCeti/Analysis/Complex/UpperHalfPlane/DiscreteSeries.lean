@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 import Mathlib.NumberTheory.ModularForms.Petersson
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The holomorphic discrete series action on weighted Bergman spaces
@@ -74,23 +75,17 @@ theorem discreteSeriesFun_def (n : ℕ) (g : SL(2, ℝ)) (f : ℂ → ℂ) (z : 
 
 variable {n : ℕ}
 
-/-- The image of `g ∈ SL(2, ℝ)` in `GL(2, ℝ)` has positive determinant: the hypothesis of
-`coe_smul_of_det_pos` and `UpperHalfPlane.σ_apply_of_det_pos`. -/
-private theorem val_det_mapGL_pos (g : SL(2, ℝ)) : 0 < (mapGL ℝ g).det.val := by
-  rw [det_mapGL, Units.val_one]
-  exact one_pos
-
 /-- On the upper half-plane, `(π_n(g) f)(τ) = j(g⁻¹, τ) ^ (-n) f(g⁻¹ • τ)`. -/
 theorem discreteSeriesFun_coe (g : SL(2, ℝ)) (f : ℂ → ℂ) (τ : ℍ) :
     discreteSeriesFun n g f τ = (denom (mapGL ℝ g⁻¹) τ ^ n)⁻¹ * f ↑(g⁻¹ • τ) := by
-  rw [discreteSeriesFun_def, ← mapGL_smul, coe_smul_of_det_pos (val_det_mapGL_pos g⁻¹)]
+  rw [discreteSeriesFun_def, ← mapGL_smul, coe_smul_of_det_pos (val_det_mapGL_pos ℝ g⁻¹)]
 
 /-- On the upper half-plane, `π_n(g) f` is Mathlib's weight-`n` slash action of `g⁻¹ ∈ GL(2, ℝ)`
 on the restriction of `f` to `ℍ`. -/
 theorem discreteSeriesFun_coe_eq_slash (g : SL(2, ℝ)) (f : ℂ → ℂ) (τ : ℍ) :
     discreteSeriesFun n g f τ = ((f ∘ ((↑) : ℍ → ℂ)) ∣[(n : ℤ)] mapGL ℝ g⁻¹) τ := by
   rw [discreteSeriesFun_coe, ModularForm.slash_apply,
-    UpperHalfPlane.σ_apply_of_det_pos (val_det_mapGL_pos g⁻¹), det_mapGL, mapGL_smul]
+    UpperHalfPlane.σ_apply_of_det_pos (val_det_mapGL_pos ℝ g⁻¹), det_mapGL, mapGL_smul]
   simp [zpow_neg, mul_comm]
 
 /-- The identity acts trivially on the upper half-plane. -/
@@ -126,7 +121,7 @@ theorem ofReal_im_pow_mul_enorm_discreteSeriesFun_sq (g : SL(2, ℝ)) (f : ℂ �
       τ.im ^ n * ‖discreteSeriesFun n g f τ‖ ^ 2 = (g⁻¹ • τ).im ^ n * ‖f ↑(g⁻¹ • τ)‖ ^ 2 := by
     have h := petersson_slash (n : ℤ) (f ∘ (↑)) (f ∘ (↑)) (mapGL ℝ g⁻¹) τ
     simp only [petersson, Complex.conj_mul', ← discreteSeriesFun_coe_eq_slash,
-      mapGL_smul, UpperHalfPlane.σ_apply_of_det_pos (val_det_mapGL_pos g⁻¹)] at h
+      mapGL_smul, UpperHalfPlane.σ_apply_of_det_pos (val_det_mapGL_pos ℝ g⁻¹)] at h
     simpa [mul_comm, ← Complex.ofReal_pow, ← Complex.ofReal_mul] using h
   simp only [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
     ← ENNReal.ofReal_mul (pow_nonneg (UpperHalfPlane.im_pos _).le _), h']
