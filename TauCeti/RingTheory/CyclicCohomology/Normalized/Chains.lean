@@ -431,13 +431,17 @@ section Homology
 
 open CategoryTheory CategoryTheory.Limits
 
+/-- Connes' boundary applied to the underlying chain of a cycle, as a morphism into the native
+complex in the next degree. -/
+private def cyclesBAux (n : ℕ) : (chainComplex R A).cycles n ⟶ (chainComplex R A).X (n + 1) :=
+  (chainComplex R A).iCycles n ≫ (chainComplexXIso R A n).hom ≫ ModuleCat.ofHom (B R A n) ≫
+    (chainComplexXIso R A (n + 1)).inv
+
 private theorem cyclesB_cond (n : ℕ) :
-    ((chainComplex R A).iCycles n ≫ (chainComplexXIso R A n).hom ≫
-      ModuleCat.ofHom (B R A n) ≫ (chainComplexXIso R A (n + 1)).inv) ≫
-        (chainComplex R A).d (n + 1) n = 0 := by
+    cyclesBAux R A n ≫ (chainComplex R A).d (n + 1) n = 0 := by
   rw [← cancel_mono (chainComplexXIso R A n).hom, zero_comp]
   ext z
-  simp only [Category.assoc, ConcreteCategory.comp_apply, ModuleCat.hom_ofHom,
+  simp only [cyclesBAux, Category.assoc, ConcreteCategory.comp_apply, ModuleCat.hom_ofHom,
     ModuleCat.hom_zero, LinearMap.zero_apply]
   rw [chainComplex_d_apply, Iso.inv_hom_id_apply]
   cases n with
@@ -454,20 +458,17 @@ private theorem cyclesB_cond (n : ℕ) :
 
 /-- Connes' boundary sends normalized Hochschild cycles to cycles. -/
 private def cyclesB (n : ℕ) : (chainComplex R A).cycles n ⟶ (chainComplex R A).cycles (n + 1) :=
-  (chainComplex R A).liftCycles ((chainComplex R A).iCycles n ≫ (chainComplexXIso R A n).hom ≫
-      ModuleCat.ofHom (B R A n) ≫ (chainComplexXIso R A (n + 1)).inv) n
-    (ChainComplex.next_nat_succ n) (cyclesB_cond R A n)
+  (chainComplex R A).liftCycles (cyclesBAux R A n) n (ChainComplex.next_nat_succ n)
+    (cyclesB_cond R A n)
 
 private theorem iCycles_cyclesB (n : ℕ) (z : (chainComplex R A).cycles n) :
     (chainComplexXIso R A (n + 1)).hom ((chainComplex R A).iCycles (n + 1) (cyclesB R A n z)) =
       B R A n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
-  have h := ConcreteCategory.congr_hom ((chainComplex R A).liftCycles_i
-    ((chainComplex R A).iCycles n ≫ (chainComplexXIso R A n).hom ≫
-      ModuleCat.ofHom (B R A n) ≫ (chainComplexXIso R A (n + 1)).inv) n
+  have h := ConcreteCategory.congr_hom ((chainComplex R A).liftCycles_i (cyclesBAux R A n) n
     (ChainComplex.next_nat_succ n) (cyclesB_cond R A n)) z
   simp only [ConcreteCategory.comp_apply] at h
   rw [cyclesB, h]
-  simp
+  simp [cyclesBAux]
 
 private theorem toCycles_cyclesB (n : ℕ) :
     (chainComplex R A).toCycles (n + 1) n ≫ cyclesB R A n =
@@ -496,12 +497,17 @@ def homologyB (n : ℕ) :
       rw [← Category.assoc, toCycles_cyclesB, Category.assoc,
         HomologicalComplex.toCycles_comp_homologyπ, comp_zero])).val.hom
 
+/-- Connes' operator on homology factors the descent of `cyclesB` through the cokernel
+`homologyπ`; this is the defining property of the cokernel descent in `homologyB`. -/
+private theorem homologyπ_homologyB (n : ℕ) :
+    (chainComplex R A).homologyπ n ≫ ModuleCat.ofHom (homologyB R A n) =
+      cyclesB R A n ≫ (chainComplex R A).homologyπ (n + 1) :=
+  Cofork.IsColimit.π_desc ((chainComplex R A).homologyIsCokernel (n + 1) n _)
+
 private theorem homologyB_homologyπ (n : ℕ) (z : (chainComplex R A).cycles n) :
     homologyB R A n ((chainComplex R A).homologyπ n z) =
       (chainComplex R A).homologyπ (n + 1) (cyclesB R A n z) :=
-  ConcreteCategory.congr_hom (CokernelCofork.IsColimit.desc' ((chainComplex R A).homologyIsCokernel
-    (n + 1) n (ChainComplex.prev ℕ n)) (cyclesB R A n ≫ (chainComplex R A).homologyπ (n + 1))
-    _).property z
+  ConcreteCategory.congr_hom (homologyπ_homologyB R A n) z
 
 /-- Connes' operator on homology is computed by `B` on any representing cycles. -/
 theorem homologyB_homologyπ_of_chain {n : ℕ} {z : (chainComplex R A).cycles n}

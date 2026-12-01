@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Antisymmetrization
 public import TauCeti.RingTheory.DeRham.Differential
-import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Connes' operator is the de Rham differential under HKR
@@ -88,8 +88,8 @@ theorem hkrProjection_B (n : ℕ) (x : normalizedHochschildChains R A n) :
       rw [hkrProjection_tensor]
       simp only [Fin.cons_zero, Fin.cons_succ, one_smul]
       rw [← Function.comp_def (KaehlerDifferential.D R A), ← Function.comp_assoc,
-        AlternatingMap.map_perm, Perm.sign_symm, map_pow, sign_finRotate]
-      simp [Units.smul_def, pow_mul, Function.comp_def]
+        AlternatingMap.map_perm, Perm.sign_finRotate_pow_symm]
+      simp [Units.smul_def, Function.comp_def]
     have hd : TauCeti.DeRham.d R A n (hkrProjection R A n (tensor R A n a)) =
         exteriorPower.ιMulti A (n + 1) (fun i ↦ KaehlerDifferential.D R A (a i)) := by
       rw [hkrProjection_tensor, ← TauCeti.DeRham.elementary_def, TauCeti.DeRham.d_elementary]

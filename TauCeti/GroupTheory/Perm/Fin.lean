@@ -482,14 +482,19 @@ theorem rotatedLift_symm_apply_snd (n : ℕ) (τ : Perm (Fin (n + 1))) :
   rw [← rotatedLift_symm_apply_fst, Equiv.symm_apply_apply, rotatedLift_apply, mul_assoc,
     ← Perm.inv_def, inv_mul_cancel, mul_one, Equiv.apply_symm_apply]
 
+/-- The inverse of the `k`-th power of the rotation `finRotate (n + 1)`, a cycle of length
+`n + 1`, has sign `(-1) ^ (n k)`. -/
+theorem sign_finRotate_pow_symm (n k : ℕ) :
+    sign ((finRotate (n + 1) ^ k).symm) = (-1) ^ (n * k) := by
+  rw [sign_symm, map_pow, sign_finRotate, Nat.add_sub_cancel, pow_mul]
+
 /-- The sign of `rotatedLift n (k, σ)` is `sign σ · (-1) ^ (n k)`: the sign of the `k`-th power of
 a cycle of length `n + 1` is `(-1) ^ (n k)`. -/
 @[simp]
 theorem sign_rotatedLift (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
     sign (rotatedLift n p) = sign p.2 * (-1) ^ (n * (p.1 : ℕ)) := by
-  rw [rotatedLift_apply, sign_mul, sign_symm, map_pow, sign_finRotate,
-    Equiv.Perm.decomposeFin.symm_sign]
-  simp [pow_mul]
+  rw [rotatedLift_apply, sign_mul, sign_finRotate_pow_symm, Equiv.Perm.decomposeFin.symm_sign]
+  simp
 
 end Equiv.Perm
 
