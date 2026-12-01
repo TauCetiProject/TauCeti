@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import TauCeti.Order.Hom.Set
 
 /-!
 # Complementary arctangents at the corners of a rectangle, and bounds on `arctan`
@@ -56,8 +57,8 @@ namespace Real
 /-- Evaluation of Mathlib's `Real.tanOrderIso`, which has no evaluation lemma there: it is `tan`.
 -/
 @[simp] theorem tanOrderIso_apply (x : Set.Ioo (-(π / 2)) (π / 2)) :
-    tanOrderIso x = tan x :=
-  rfl
+    tanOrderIso x = tan x := by
+  simp [tanOrderIso]
 
 /-- Evaluation of the inverse of `Real.tanOrderIso`: it is `arctan`, which Mathlib defines as
 this inverse. -/
