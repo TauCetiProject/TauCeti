@@ -58,8 +58,10 @@ decides which `q ^ k + 1` are divisible by `p`.
   order of `a` modulo `ℓ ^ r` for all large `r`.
 * `ZMod.two_pow_le_mul_succ_of_pow_eq_one`: if `a > 1` and `a ^ n ≡ 1` modulo `2 ^ (s + 1)`
   for `n > 0`, then `2 ^ s ≤ n * (a + 1)`.
-* `ZMod.two_pow_dvd_orderOf_neg_natCast`: the order of `-a` at a level divisible by
-  `2 ^ (3 * e)` is divisible by `2 ^ e` if `a` is neither sign modulo `2 ^ e`.
+* `ZMod.orderOf_natCast_two_pow_of_mod_four_eq_three`: for `q ≡ 3 mod 4` and `m ≥ 2`, the order
+  of `q` modulo `2 ^ m` is `2 ^ max 1 (m - v₂(q + 1))`.
+* `TauCeti.two_pow_dvd_orderOf_neg_natCast`: the order of `-a` at a level divisible by
+  `2 ^ (2 * e - 1)` is divisible by `2 ^ e` if `a` is neither sign modulo `2 ^ e`.
 * `ZMod.two_dvd_exponent_units`: for `n ≠ 1, 2`, `2` divides the exponent of `(ℤ/n)ˣ`.
 * `ZMod.isUnit_of_orderOf_eq_totient`, `ZMod.zpowers_eq_top_of_orderOf_eq_totient`: a residue of
   order `φ(n)` is a unit, and generates `(ℤ/n)ˣ`.
@@ -141,6 +143,23 @@ theorem dvd_pow_sub_one_iff_orderOf_natCast_dvd {n q : ℕ} (hq : 0 < q) (k : �
   rw [orderOf_dvd_iff_pow_eq_one, ← natCast_eq_zero_iff]
   simp [Nat.cast_sub (Nat.one_le_pow _ _ hq), sub_eq_zero]
 
+/-- A residue of finite multiplicative order at an even modulus has an odd natural base. -/
+private theorem odd_of_pow_eq_one_of_two_dvd {a n k : ℕ} (hn : 2 ∣ n) (hk : 0 < k)
+    (h : (a : ZMod n) ^ k = 1) : Odd a := by
+  have horder := (isOfFinOrder_iff_pow_eq_one.mpr ⟨k, hk, h⟩).orderOf_pos
+  exact ((orderOf_natCast_pos_iff.mp horder).of_dvd_right hn).odd_of_right
+
+/-- At most one of the two neighboring integers is a multiple of four. -/
+private theorem multiplicity_two_add_one_or_sub_one_le_one (a : ℕ) :
+    multiplicity 2 (a + 1) ≤ 1 ∨ multiplicity 2 (a - 1) ≤ 1 := by
+  have hcases : ¬4 ∣ a + 1 ∨ ¬4 ∣ a - 1 := by omega
+  have hval (b : ℕ) (h4 : ¬4 ∣ b) : multiplicity 2 b ≤ 1 := by
+    have hb : b ≠ 0 := fun h ↦ h4 (h ▸ dvd_zero 4)
+    have hnot : ¬2 ≤ multiplicity 2 b := fun hh ↦
+      h4 ((Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1) hb).2 hh)
+    omega
+  exact hcases.imp (hval _) (hval _)
+
 /-- If a positive power of an integer `a > 1` is one modulo `2^(s+1)`, then the exponent
 times `a + 1` is at least `2^s`. -/
 theorem two_pow_le_mul_succ_of_pow_eq_one {a n s : ℕ} (ha : 1 < a) (hn : 0 < n)
@@ -148,11 +167,7 @@ theorem two_pow_le_mul_succ_of_pow_eq_one {a n s : ℕ} (ha : 1 < a) (hn : 0 < n
   have hd : 2 ^ (s + 1) ∣ a ^ n - 1 :=
     (dvd_pow_sub_one_iff_orderOf_natCast_dvd (by omega) n).2 (orderOf_dvd_of_pow_eq_one h)
   have hpow : 1 < a ^ n := Nat.one_lt_pow hn.ne' ha
-  have hao : Odd a := by
-    refine Nat.not_even_iff_odd.mp fun he => ?_
-    have h₁ := (dvd_pow_self 2 (by omega : s + 1 ≠ 0)).trans hd
-    have h₂ := dvd_pow (even_iff_two_dvd.1 he) hn.ne'
-    omega
+  have hao := odd_of_pow_eq_one_of_two_dvd (dvd_pow_self 2 (Nat.succ_ne_zero s)) hn h
   have hle := (Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1)
     (Nat.sub_ne_zero_of_lt hpow)).1 hd
   have hminus : 2 ^ multiplicity 2 (a - 1) ≤ a - 1 :=
@@ -167,15 +182,8 @@ theorem two_pow_le_mul_succ_of_pow_eq_one {a n s : ℕ} (ha : 1 < a) (hn : 0 < n
       _ ≤ a + 1 := hminus.trans (by omega)
       _ ≤ n * (a + 1) := Nat.le_mul_of_pos_left _ hn
   have hv := Nat.multiplicity_pow_two_sub_one ha hao.not_two_dvd_nat hn.ne' hne
-  have hlow : multiplicity 2 (a + 1) ≤ 1 ∨ multiplicity 2 (a - 1) ≤ 1 := by
-    have hcases : ¬4 ∣ a + 1 ∨ ¬4 ∣ a - 1 := by omega
-    have hval (b : ℕ) (hb : b ≠ 0) (h4 : ¬4 ∣ b) : multiplicity 2 b ≤ 1 := by
-      have hnot : ¬2 ≤ multiplicity 2 b := fun hh =>
-        h4 ((Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1) hb).2 hh)
-      omega
-    exact hcases.imp (hval _ (by omega)) (hval _ (by omega))
   have hn' : 2 ^ multiplicity 2 n ≤ n := Nat.le_of_dvd hn (pow_multiplicity_dvd _ _)
-  rcases hlow with hl | hl
+  rcases multiplicity_two_add_one_or_sub_one_le_one a with hl | hl
   · calc
       2 ^ s ≤ 2 ^ (multiplicity 2 n + multiplicity 2 (a - 1)) :=
         Nat.pow_le_pow_right (by decide) (by omega)
@@ -186,45 +194,6 @@ theorem two_pow_le_mul_succ_of_pow_eq_one {a n s : ℕ} (ha : 1 < a) (hn : 0 < n
       2 ^ s ≤ 2 ^ (multiplicity 2 n + multiplicity 2 (a + 1)) :=
         Nat.pow_le_pow_right (by decide) (by omega)
       _ ≤ n * (a + 1) := by rw [pow_add]; gcongr
-
-/-- If `2 ^ e` divides neither `a - 1` nor `a + 1`, the order of `-a` at a level divisible by
-`2 ^ (3 * e)` is divisible by `2 ^ e`. This also holds when the order is zero. -/
-theorem two_pow_dvd_orderOf_neg_natCast {a e q : ℕ} (hq : 2 ^ (3 * e) ∣ q)
-    (hsub : ¬ 2 ^ e ∣ a - 1) (hadd : ¬ 2 ^ e ∣ a + 1) :
-    2 ^ e ∣ orderOf (-(a : ZMod q)) := by
-  let o := orderOf (-(a : ZMod q))
-  by_cases ho : o = 0
-  · have h : 2 ^ e ∣ o := ho.symm ▸ dvd_zero _
-    exact h
-  have ha : 1 < a := by
-    by_contra! ha
-    exact hsub (by simp [Nat.sub_eq_zero_of_le ha])
-  have he : e ≠ 0 := by rintro rfl; exact hsub (by simp)
-  have hpow : (a : ZMod q) ^ (2 * o) = 1 := calc
-    (a : ZMod q) ^ (2 * o) = (-(a : ZMod q)) ^ (2 * o) := by simp only [pow_mul, neg_sq]
-    _ = 1 := by rw [mul_comm, pow_mul, pow_orderOf_eq_one, one_pow]
-  have hdiv : 2 ^ (3 * e) ∣ a ^ (2 * o) - 1 :=
-    hq.trans ((dvd_pow_sub_one_iff_orderOf_natCast_dvd (by omega) _).mpr
-      (orderOf_dvd_of_pow_eq_one hpow))
-  have hao : Odd a := by
-    by_contra! h
-    have h₂ := dvd_pow (even_iff_two_dvd.mp h) (by omega : 2 * o ≠ 0)
-    have h₁ := (dvd_pow_self 2 (by omega : 3 * e ≠ 0)).trans hdiv
-    have hA : a ^ (2 * o) - (a ^ (2 * o) - 1) = 1 :=
-      Nat.sub_sub_self (Nat.one_le_pow _ _ (by omega))
-    exact (by decide : ¬ 2 ∣ 1) (hA ▸ Nat.dvd_sub h₂ h₁)
-  have hle := (Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1)
-    (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow (by omega) ha))).mp hdiv
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  -- Lifting the exponent writes the valuation of the unsigned power in terms of `o`.
-  have hv := Nat.multiplicity_pow_two_sub_one ha hao.not_two_dvd_nat
-    (by omega : 2 * o ≠ 0) (even_two_mul o)
-  rw [Nat.multiplicity_mul (by decide : (2 : ℕ) ≠ 0) ho, Nat.Prime.multiplicity_self] at hv
-  have hminus := mt (Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1)
-    (by omega : a - 1 ≠ 0)).mpr hsub
-  have hplus := mt (Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1)
-    (by omega : a + 1 ≠ 0)).mpr hadd
-  exact (Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1) ho).mpr (by omega)
 
 /-- The case of `eventually_pow_dvd_orderOf_natCast` where `ℓ` is a prime not dividing `a`. -/
 private theorem eventually_pow_dvd_orderOf_natCast_of_prime {ℓ : ℕ} (hℓ : ℓ.Prime) {a : ℕ}
@@ -266,6 +235,38 @@ private theorem eventually_pow_dvd_orderOf_natCast_of_prime {ℓ : ℕ} (hℓ : 
   have := Nat.le_of_dvd haB ((dvd_pow_sub_one_iff_orderOf_natCast_dvd (by omega) B).2 hoB)
   have hlt : r < ℓ ^ r := Nat.lt_pow_self hℓ.one_lt
   omega
+
+/-- For `q ≡ 3 mod 4` and `m ≥ 2`, the order of `q` modulo `2^m` is two until `m` reaches
+`v₂(q+1)+1`, and then doubles at each step. -/
+theorem orderOf_natCast_two_pow_of_mod_four_eq_three {q m : ℕ} (hq : q % 4 = 3) (hm : 2 ≤ m) :
+    orderOf (q : ZMod (2 ^ m)) = 2 ^ max 1 (m - multiplicity 2 (q + 1)) := by
+  let v := multiplicity 2 (q + 1)
+  have hq₁ : 1 < q := by omega
+  -- The order is never odd at these levels, so it is the least `2 ^ (k + 1)` with
+  -- `m ≤ v₂(q ^ 2 ^ (k + 1) - 1) = v + k + 1`.
+  have hcriterion (k : ℕ) :
+      orderOf (q : ZMod (2 ^ m)) ∣ 2 ^ (k + 1) ↔ m ≤ v + (k + 1) := by
+    have hn : (2 ^ (k + 1) : ℕ) ≠ 0 := by positivity
+    rw [← dvd_pow_sub_one_iff_orderOf_natCast_dvd (by omega : 0 < q),
+      Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1)
+        (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hn hq₁)),
+      Nat.multiplicity_two_pow_two_pow_sub_one_of_mod_four_eq_three hq k]
+  have hne : orderOf (q : ZMod (2 ^ m)) ≠ 1 := by
+    intro h
+    have h4 : 4 ∣ (2 : ℕ) ^ m := Nat.pow_dvd_pow 2 hm
+    have hdiv : 2 ^ m ∣ q - 1 := by
+      simpa only [pow_one] using
+        (dvd_pow_sub_one_iff_orderOf_natCast_dvd (by omega : 0 < q) 1).2 (by simp [h])
+    have := h4.trans hdiv
+    omega
+  let k := m - (v + 1)
+  have hdiv := (hcriterion k).mpr (by dsimp [k]; omega)
+  obtain ⟨j, hj, hord⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdiv
+  have hj₀ : j ≠ 0 := fun hj₀ ↦ hne (by simp [hord, hj₀])
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj₀
+  have hi := (hcriterion i).mp (by rw [hord, Nat.succ_eq_add_one])
+  have heq : i + 1 = max 1 (m - v) := by dsimp [k] at hj; omega
+  rw [hord, Nat.succ_eq_add_one, heq]
 
 /-- For natural numbers `ℓ` and `a ≠ 1`, every power `ℓ ^ j` divides the multiplicative order of
 `a` modulo `ℓ ^ r` for all large `r`. For a prime `ℓ` not dividing `a`, this order is positive, so
@@ -402,6 +403,58 @@ theorem orderOf_natCast_prime_pow_eq_totient {p g : ℕ} (hp : p.Prime) (hp2 : p
   rw [Nat.totient_prime_pow_succ hp, ← hpow, Nat.div_mul_cancel hdvd]
 
 end ZMod
+
+namespace TauCeti
+
+/-- If `2 ^ e` divides neither `a - 1` nor `a + 1`, then `2 ^ e` divides the order of `-a`
+at any level divisible by `2 ^ (2 * e - 1)`. This includes residues of order zero.
+
+This generalizes `New.Data.IsExceptional.m_dvd_orderOf` in `MarkedPrimes.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`. -/
+theorem two_pow_dvd_orderOf_neg_natCast {a e q : ℕ} (hq : 2 ^ (2 * e - 1) ∣ q)
+    (hsub : ¬ 2 ^ e ∣ a - 1) (hadd : ¬ 2 ^ e ∣ a + 1) :
+    2 ^ e ∣ orderOf (-(a : ZMod q)) := by
+  let o := orderOf (-(a : ZMod q))
+  change 2 ^ e ∣ o
+  by_cases ho : o = 0
+  · exact ho.symm ▸ dvd_zero _
+  have ha : 1 < a := by
+    by_contra! ha
+    exact hsub (by simp [Nat.sub_eq_zero_of_le ha])
+  have he : e ≠ 0 := by rintro rfl; exact hsub (by simp)
+  have horder : (-(a : ZMod q)) ^ o = 1 := pow_orderOf_eq_one _
+  have hpow : (a : ZMod q) ^ (2 * o) = 1 := calc
+    (a : ZMod q) ^ (2 * o) = (-(a : ZMod q)) ^ (2 * o) := by simp only [pow_mul, neg_sq]
+    _ = 1 := by rw [mul_comm 2 o, pow_mul, horder, one_pow]
+  have hao := ZMod.odd_of_pow_eq_one_of_two_dvd
+    ((dvd_pow_self 2 (by omega : 2 * e - 1 ≠ 0)).trans hq) (by omega) hpow
+  have he' : 2 ≤ e := by
+    by_contra! h
+    have : e = 1 := by omega
+    exact hadd (by simpa [this] using hao.add_odd odd_one |>.two_dvd)
+  have hval {b k : ℕ} (hb : b ≠ 0) : 2 ^ k ∣ b ↔ k ≤ multiplicity 2 b :=
+    Nat.pow_dvd_iff_le_multiplicity (by decide) hb
+  have hminus := mt (hval (by omega : a - 1 ≠ 0)).mpr hsub
+  have hplus := mt (hval (by omega : a + 1 ≠ 0)).mpr hadd
+  have hsum : multiplicity 2 (a - 1) + multiplicity 2 (a + 1) ≤ e :=
+    (ZMod.multiplicity_two_add_one_or_sub_one_le_one a).elim (fun h ↦ by omega) (fun h ↦ by omega)
+  have hbound {k : ℕ} (hk : k ≠ 0) (hke : Even k) (h : (a : ZMod q) ^ k = 1) :
+      2 * e ≤ multiplicity 2 (a + 1) + multiplicity 2 (a - 1) + multiplicity 2 k := by
+    have hd := (ZMod.dvd_pow_sub_one_iff_orderOf_natCast_dvd (by omega) k).mpr
+      (orderOf_dvd_of_pow_eq_one h)
+    have hle := (hval (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hk ha))).mp (hq.trans hd)
+    have hlte := Nat.multiplicity_pow_two_sub_one ha hao.not_two_dvd_nat hk hke
+    omega
+  -- The bound for `2 * o` forces `o` to be even, so the bound for `o` itself is stronger.
+  have h₂o := hbound (by omega : 2 * o ≠ 0) (even_two_mul o) hpow
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  rw [Nat.multiplicity_mul (by decide : (2 : ℕ) ≠ 0) ho, Nat.Prime.multiplicity_self] at h₂o
+  have hoe : Even o := even_iff_two_dvd.mpr (by
+    simpa only [pow_one] using (hval (k := 1) ho).mpr (by omega))
+  have hₒ := hbound ho hoe (by simpa only [hoe.neg_pow] using horder)
+  exact (hval ho).mpr (by omega)
+
+end TauCeti
 
 namespace TauCeti.ZMod
 
