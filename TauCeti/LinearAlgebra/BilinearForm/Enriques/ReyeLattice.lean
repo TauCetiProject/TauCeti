@@ -75,19 +75,6 @@ namespace LinearMap.BilinForm.IsotropicTenSequence
 
 variable {M : Type*} [AddCommGroup M] {B : LinearMap.BilinForm ℤ M} (s : IsotropicTenSequence B)
 
-/-! ### The roots in terms of the sequence -/
-
-/- `simp` cannot apply `reyeRoot_succ` to a numeral index, so the nine roots `βᵢ` with `i ≥ 1` are
-unfolded one by one. -/
-private theorem reyeRoot_numerals :
-    s.reyeRoot 1 = s.f 0 - s.f 1 ∧ s.reyeRoot 2 = s.f 1 - s.f 2 ∧
-      s.reyeRoot 3 = s.f 2 - s.f 3 ∧ s.reyeRoot 4 = s.f 3 - s.f 4 ∧
-      s.reyeRoot 5 = s.f 4 - s.f 5 ∧ s.reyeRoot 6 = s.f 5 - s.f 6 ∧
-      s.reyeRoot 7 = s.f 6 - s.f 7 ∧ s.reyeRoot 8 = s.f 7 - s.f 8 ∧
-      s.reyeRoot 9 = s.f 8 - s.f 9 :=
-  ⟨s.reyeRoot_succ 0, s.reyeRoot_succ 1, s.reyeRoot_succ 2, s.reyeRoot_succ 3, s.reyeRoot_succ 4,
-    s.reyeRoot_succ 5, s.reyeRoot_succ 6, s.reyeRoot_succ 7, s.reyeRoot_succ 8⟩
-
 /-! ### The hyperbolic pair -/
 
 /-- The hyperbolic pair `u = f₉ + f₁₀ - δ`, `v = f₈ + f₁₀ - δ` of the Reye lattice:
@@ -108,23 +95,21 @@ theorem reyeHyperbolic_zero_eq_sum :
       (2 : ℤ) • s.reyeRoot 0 + s.reyeRoot 1 + (2 : ℤ) • s.reyeRoot 2 + (3 : ℤ) • s.reyeRoot 3 +
         (4 : ℤ) • s.reyeRoot 4 + (3 : ℤ) • s.reyeRoot 5 + (2 : ℤ) • s.reyeRoot 6 +
           s.reyeRoot 7 := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, -⟩ := s.reyeRoot_numerals
   have h := s.three_smul_δ
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.reduceSucc, Fin.succ_zero_eq_one,
     add_zero] at h
-  rw [reyeHyperbolic_zero, reyeRoot_zero, h1, h2, h3, h4, h5, h6, h7]
+  rw [reyeHyperbolic_zero, reyeRoot_zero, reyeRoot_one, reyeRoot_two, reyeRoot_three,
+    reyeRoot_four, reyeRoot_five, reyeRoot_six, reyeRoot_seven]
   linear_combination (norm := module) (-1 : ℤ) • h
 
 /-- `v = u + β₈`. -/
 theorem reyeHyperbolic_one_eq_add : s.reyeHyperbolic 1 = s.reyeHyperbolic 0 + s.reyeRoot 8 := by
-  obtain ⟨-, -, -, -, -, -, -, h8, -⟩ := s.reyeRoot_numerals
-  rw [reyeHyperbolic_zero, reyeHyperbolic_one, h8]
+  rw [reyeHyperbolic_zero, reyeHyperbolic_one, reyeRoot_eight]
   abel
 
 /-- `r = β₉ - u`. -/
 theorem extraRoot_eq_sub : s.extraRoot = s.reyeRoot 9 - s.reyeHyperbolic 0 := by
-  obtain ⟨-, -, -, -, -, -, -, -, h9⟩ := s.reyeRoot_numerals
-  rw [extraRoot_def, reyeHyperbolic_zero, h9]
+  rw [extraRoot_def, reyeHyperbolic_zero, reyeRoot_nine]
   module
 
 /-- The hyperbolic pair lies in the Reye lattice. -/
@@ -374,15 +359,6 @@ private theorem ofModel_modelImage (j : Fin 10) : s.ofModel (modelImage j) = s.r
   · rw [extraRoot_eq_sub]
     abel
 
-/-- The restriction of `B` to the Reye lattice, read through `ofModel`, is the form of
-`U ⊕ E₇(-1) ⊕ ⟨-2⟩`. -/
-private theorem compl₁₂_ofModel :
-    (B.restrict s.reyeLattice).compl₁₂ s.ofModel s.ofModel = (𝕃).integralForm :=
-  LinearMap.BilinForm.ext_basis (𝔟) fun a b ↦ by
-    rw [LinearMap.compl₁₂_apply, ofModel_basis, ofModel_basis,
-      LinearMap.BilinForm.restrict_apply, integralForm_basis]
-    exact s.apply_normalVec_normalVec a b
-
 private theorem toModel_comp_ofModel : s.toModel ∘ₗ s.ofModel = LinearMap.id :=
   (𝔟).ext fun a ↦ by
     rw [LinearMap.comp_apply, ofModel_basis, toModel_normalVec, LinearMap.id_apply]
@@ -391,25 +367,36 @@ private theorem ofModel_comp_toModel : s.ofModel ∘ₗ s.toModel = LinearMap.id
   s.reyeBasis.ext fun j ↦ by
     rw [LinearMap.comp_apply, toModel_reyeBasis, ofModel_modelImage, LinearMap.id_apply]
 
+/-- The basis `u, v`, `α₁, …, α₇`, `r` of the Reye lattice, the image of the standard basis of
+`U ⊕ E₇(-1) ⊕ ⟨-2⟩` under `ofModel`. -/
+private noncomputable def normalBasis : Basis (Fin 2 ⊕ (Fin 7 ⊕ Fin 1)) ℤ s.reyeLattice :=
+  (𝔟).map (LinearEquiv.ofLinearMap s.ofModel s.toModel s.ofModel_comp_toModel
+    s.toModel_comp_ofModel)
+
+private theorem normalBasis_apply (a : Fin 2 ⊕ (Fin 7 ⊕ Fin 1)) :
+    s.normalBasis a = ⟨s.normalVec a, s.normalVec_mem a⟩ := by
+  rw [normalBasis, Basis.map_apply, LinearEquiv.coe_ofLinearMap, ofModel_basis]
+
 /-- **The Reye lattice is isometric to `U ⊕ E₇(-1) ⊕ ⟨-2⟩`**: the restriction of `B` to the span
 `R` of `β₀, …, β₉` is isometric to the orthogonal sum of the hyperbolic plane, the `E₇` root lattice
 with its form negated and the rank-one lattice of norm `-2`. The inverse sends the isotropic basis
 of the hyperbolic plane to `u = f₉ + f₁₀ - δ` and `v = f₈ + f₁₀ - δ`, the simple roots of `E₇` to
 `β₆, β₀, β₅, β₄, β₃, β₂, β₁`, and the generator of `⟨-2⟩` to `r = δ - 2 f₁₀`. -/
 noncomputable def reyeLatticeIsometry :
-    (B.restrict s.reyeLattice).IsometryEquiv (𝕃).integralForm where
-  toLinearEquiv := LinearEquiv.ofLinearMap s.toModel s.ofModel s.toModel_comp_ofModel
-    s.ofModel_comp_toModel
-  map_app' x y := by
-    have h (z : s.reyeLattice) : s.ofModel (s.toModel z) = z :=
-      LinearMap.congr_fun s.ofModel_comp_toModel z
-    rw [← s.compl₁₂_ofModel]
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
-      LinearEquiv.coe_ofLinearMap, LinearMap.compl₁₂_apply, h]
+    (B.restrict s.reyeLattice).IsometryEquiv (𝕃).integralForm :=
+  s.normalBasis.isometryEquivOfToMatrixEq 𝔟 <| by
+    ext a b
+    rw [LinearMap.BilinForm.toMatrix_apply, LinearMap.BilinForm.toMatrix_apply, normalBasis_apply,
+      normalBasis_apply, LinearMap.BilinForm.restrict_apply, integralForm_basis]
+    exact s.apply_normalVec_normalVec a b
 
 private theorem reyeLatticeIsometry_apply (x : s.reyeLattice) :
-    s.reyeLatticeIsometry x = s.toModel x :=
-  (rfl)
+    s.reyeLatticeIsometry x = s.toModel x := by
+  rw [reyeLatticeIsometry, Basis.isometryEquivOfToMatrixEq_apply]
+  refine LinearMap.congr_fun (s.normalBasis.ext (f₁ := (s.normalBasis.equiv 𝔟 (.refl _) :
+    s.reyeLattice →ₗ[ℤ] 𝕃)) fun a ↦ ?_) x
+  rw [LinearEquiv.coe_coe, Basis.equiv_apply, normalBasis_apply, ← ofModel_basis,
+    ← LinearMap.comp_apply, toModel_comp_ofModel, Equiv.refl_apply, LinearMap.id_apply]
 
 /-- The inclusion in `U ⊕ E₇(-1) ⊕ ⟨-2⟩` of the isotropic basis vector `e` or `f` of `U`. -/
 local notation "𝔲 " j:max =>
@@ -428,7 +415,9 @@ local notation "𝔯" =>
 
 private theorem reyeLatticeIsometry_symm_apply (y : 𝕃) :
     s.reyeLatticeIsometry.symm y = s.ofModel y :=
-  (rfl)
+  (s.reyeLatticeIsometry : s.reyeLattice ≃ₗ[ℤ] 𝕃).symm_apply_eq.2 <| by
+    rw [LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv, reyeLatticeIsometry_apply,
+      ← LinearMap.comp_apply, toModel_comp_ofModel, LinearMap.id_apply]
 
 /-- The inverse isometry sends the isotropic basis `e, f` of the hyperbolic plane to `u, v`. -/
 @[simp]
