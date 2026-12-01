@@ -57,6 +57,20 @@ private theorem leftFunctor_map_apply {X Y : SingleObj Aᵐᵒᵖ} (f : X ⟶ Y)
   erw [AddCommGrpCat.ofHom_apply _ (n : N), DistribSMul.toAddMonoidHom_apply N _ (n : N)]
   rfl
 
+private theorem rightFunctor_map_hom_app_apply {M' : ModuleCat.{v} Aᵐᵒᵖ} (f : M ⟶ M')
+    (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ) (m : (rightFunctor M).obj.obj X) :
+    ((moduleCatMulOppositeEquivModCatOp A).functor.map f).hom.app X m = f.hom (m : M) := by
+  rw [moduleCatMulOppositeEquivModCatOp_functor_map_hom_app]
+  exact (AddCommGrpCat.ofHom_apply f.hom.toAddMonoidHom (m : M)).trans
+    (congrFun (LinearMap.toAddMonoidHom_coe f.hom) (m : M))
+
+private theorem leftFunctor_map_hom_app_apply {N' : ModuleCat.{v} A} (g : N ⟶ N')
+    (X : (SingleObj Aᵐᵒᵖ)ᵒᵖ) (n : (leftFunctor N).obj.obj X) :
+    ((moduleCatEquivModCat A).functor.map g).hom.app X n = g.hom (n : N) := by
+  rw [moduleCatEquivModCat_functor_map_hom_app]
+  exact (AddCommGrpCat.ofHom_apply g.hom.toAddMonoidHom (n : N)).trans
+    (congrFun (LinearMap.toAddMonoidHom_coe g.hom) (n : N))
+
 variable [Small.{v} A]
 
 private noncomputable def fromCoend :
@@ -113,10 +127,11 @@ noncomputable def tensorObjSingleObjIso (M : ModuleCat.{v} Aᵐᵒᵖ) (N : Modu
     apply AddMonoidHom.toIntLinearMap_injective
     apply BalancedTensorProduct.hom_ext
     intro m n
-    -- Interpret the integer-linear maps as applications of the original group morphisms.
-    change (toCoend ≫ fromCoend) (tmul ℤ A m n) =
-      (𝟙 (AddCommGrpCat.of (BalancedTensorProduct ℤ A M N))) (tmul ℤ A m n)
-    rw [AddCommGrpCat.comp_apply, toCoend_tmul, fromCoend_tmul, AddCommGrpCat.id_apply]
+    -- The balanced tensor's integer module structure agrees with its canonical one.
+    erw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_toIntLinearMap]
+    rw [← AddCommGrpCat.ofHom_apply (toCoend ≫ fromCoend).hom,
+      AddCommGrpCat.ofHom_hom, AddCommGrpCat.comp_apply, toCoend_tmul, fromCoend_tmul,
+      AddCommGrpCat.hom_id, AddMonoidHom.id_apply]
 
 -- Apply the pure-tensor rules before simplifying the bundled group-morphism applications.
 /-- The comparison sends a coend pure tensor to the balanced pure tensor. -/
@@ -153,14 +168,9 @@ theorem tensorObjSingleObjIso_naturality (M : ModuleCat.{v} Aᵐᵒᵖ)
   intro X m n
   simp only [CategoryTheory.comp_apply]
   rw [ModCat.tensor_map_app_tmul, ModCat.tensor_obj_map_tmul,
-    moduleCatMulOppositeEquivModCatOp_functor_map_hom_app,
-    moduleCatEquivModCat_functor_map_hom_app]
-  -- Match the application and pure-tensor rules across the functor values and underlying groups.
-  erw [AddCommGrpCat.ofHom_apply f.hom.toAddMonoidHom (m : M),
-    AddCommGrpCat.ofHom_apply g.hom.toAddMonoidHom (n : N)]
-  rw [AddCommGrpCat.ofHom_apply, LinearMap.toAddMonoidHom_coe f.hom,
-    LinearMap.toAddMonoidHom_coe g.hom, LinearMap.toAddMonoidHom_coe]
-  erw [M'.tensorObjSingleObjIso_hom_tmul X (f.hom (m : M)) (g.hom (n : N)),
+    rightFunctor_map_hom_app_apply, leftFunctor_map_hom_app_apply, AddCommGrpCat.ofHom_apply,
+    LinearMap.toAddMonoidHom_coe]
+  rw [M'.tensorObjSingleObjIso_hom_tmul X (f.hom (m : M)) (g.hom (n : N)),
     M.tensorObjSingleObjIso_hom_tmul X (m : M) (n : N)]
   exact (BalancedTensorProduct.map_tmul (A := A) (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
     _ _ (m : M) (n : N)).symm
