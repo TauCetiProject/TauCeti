@@ -22,10 +22,8 @@ exterior derivatives are closed, as is a form differing from a closed form by an
 derivative (`TauCeti.SmoothForm.IsClosed.of_mextDeriv_eq_sub`) and a one-form equal to a constant
 multiple of a differential (`TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_smul_mfderiv`,
 with the coordinate form `TauCeti.SmoothForm.isClosed_of_degreeOneEquiv_eq_mul_mfderiv_apply`).
-Pointwise, the exterior derivative of a difference is the difference of exterior derivatives
-(`TauCeti.SmoothForm.mextDerivₗ_sub_apply`), so two forms with the same exterior derivative at a
-point differ by a form whose exterior derivative vanishes there
-(`TauCeti.SmoothForm.mextDerivₗ_sub_apply_eq_zero`).
+Two forms with the same exterior derivative at a point differ by a form whose exterior derivative
+vanishes there (`TauCeti.SmoothForm.mextDerivₗ_sub_apply_eq_zero`).
 The degree-two specialization in `TwoForm.Closed` supplies a constant-form convenience theorem.
 Since pullback commutes with the exterior derivative, smooth pullback sends closed forms to closed
 forms (`TauCeti.SmoothForm.IsClosed.mpullback`).
@@ -183,12 +181,6 @@ theorem isClosed_iff_mextDerivₗ_eq_zero (form : SmoothForm I M F k) :
 theorem isClosed_mextDerivₗ (form : SmoothForm I M F k) :
     (mextDerivₗ I k form).IsClosed := by
   rw [isClosed_def, mextDerivₗ_apply, SmoothForm.mextDeriv_mextDeriv]
-
-/-- The exterior derivative of a difference of forms at `x` is the difference of their exterior
-derivatives at `x`. (Not a simp lemma: `simp` proves it through `map_sub`.) -/
-theorem mextDerivₗ_sub_apply (φ ψ : SmoothForm I M F k) (x : M) :
-    (mextDerivₗ I k (φ - ψ)).val x = (mextDerivₗ I k φ).val x - (mextDerivₗ I k ψ).val x := by
-  rw [map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply]
 
 /-- Two forms with the same exterior derivative at `x`, such as two local primitives of one form,
 differ by a form whose exterior derivative vanishes at `x`. -/
