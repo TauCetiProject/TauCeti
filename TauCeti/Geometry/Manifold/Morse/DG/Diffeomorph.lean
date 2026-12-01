@@ -199,6 +199,36 @@ def dgMorseComplexChainSystemPullbackIso
     (fun x y ↦ (barraudCorneaCocycle_chainSystemPullback_m hX hX' hσX hf hdense hc hθ S' x y).symm)
     𝓕.isDGRightModule
 
+/-- The isomorphism of DG Morse complexes under a diffeomorphism is the isomorphism of twisted
+complexes of the bijection of critical points. -/
+@[simp]
+theorem dgMorseComplexChainSystemPullbackIso_hom
+    (S' : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f' ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ)) (hX'.morseBrokenTrajectorySpaceComp hc) R)
+    (𝓕 : DGLocalSystem Y y₀ R) :
+    (hX.dgMorseComplexChainSystemPullbackIso hX' hσX hf hdense hc hθ S' 𝓕).hom =
+      (TwistingCocycle.twistedCochainComplexIsoOfEquiv (criticalPointsEquivOfComp rfl)
+        (fun x ↦ congrArg Nat.cast (hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x))
+        (fun x y ↦
+          (barraudCorneaCocycle_chainSystemPullback_m hX hX' hσX hf hdense hc hθ S' x y).symm)
+        𝓕.isDGRightModule).hom :=
+  (rfl)
+
+/-- The inverse of the isomorphism of DG Morse complexes under a diffeomorphism is the inverse of
+the isomorphism of twisted complexes of the bijection of critical points. -/
+@[simp]
+theorem dgMorseComplexChainSystemPullbackIso_inv
+    (S' : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f' ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ)) (hX'.morseBrokenTrajectorySpaceComp hc) R)
+    (𝓕 : DGLocalSystem Y y₀ R) :
+    (hX.dgMorseComplexChainSystemPullbackIso hX' hσX hf hdense hc hθ S' 𝓕).inv =
+      (TwistingCocycle.twistedCochainComplexIsoOfEquiv (criticalPointsEquivOfComp rfl)
+        (fun x ↦ congrArg Nat.cast (hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x))
+        (fun x y ↦
+          (barraudCorneaCocycle_chainSystemPullback_m hX hX' hσX hf hdense hc hθ S' x y).symm)
+        𝓕.isDGRightModule).inv :=
+  (rfl)
+
 end IsAdaptedPseudoGradient
 
 end TauCeti
