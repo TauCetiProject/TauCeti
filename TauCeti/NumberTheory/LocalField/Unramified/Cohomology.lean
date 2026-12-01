@@ -457,11 +457,11 @@ theorem exists_apply_unramifiedQuotientFrobenius_eq_of_isOfFinAddOrder
       f.val (unramifiedQuotientFrobenius K) = m := by
   let e := quotientSeparableClosureInertiaSubgroupEquivZHat K
   obtain ⟨f, hf⟩ := zHat.exists_apply_gen_eq_of_isOfFinAddOrder.{u} hm
-  refine ⟨cocyclesMap1 zHat.{u} _ _ _ e (AddMonoidHom.id _) continuous_id (fun q x ↦ ?_) f, ?_⟩
-  · rw [AddMonoidHom.id_apply, AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+  refine ⟨cocyclesMap1 zHat.{u} _ _ _ e.toContinuousMonoidHom (AddMonoidHom.id _) continuous_id (fun q x ↦ ?_) f, ?_⟩
+  · rw [AddMonoidHom.id_apply, AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
       MulAction.compHom_smul_def e.symm.toMonoidHom]
     exact congrArg (· • x) (e.symm_apply_apply q)
-  · rw [cocyclesMap1_apply, AddMonoidHom.id_apply, ContinuousMonoidHom.coe_coe,
+  · rw [cocyclesMap1_apply, AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
       quotientSeparableClosureInertiaSubgroupEquivZHat_unramifiedQuotientFrobenius, hf]
 
 /-- **Unramified `H¹` is the Frobenius coinvariant quotient of `M^{I_K}`**: for a topological

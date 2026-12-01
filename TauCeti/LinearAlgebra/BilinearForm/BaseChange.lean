@@ -273,7 +273,7 @@ theorem baseChange_self_eq_compl₁₂_lid (B : LinearMap.BilinForm R M) :
     B.baseChange R = B.compl₁₂ (TensorProduct.lid R M).toLinearMap
       (TensorProduct.lid R M).toLinearMap := by
   refine TensorProduct.ext' fun a x ↦ TensorProduct.ext' fun b y ↦ ?_
-  simp only [baseChange_tmul, compl₁₂_apply, LinearEquiv.coe_coe, lid_tmul, map_smul,
+  simp only [baseChange_tmul, compl₁₂_apply, LinearEquiv.coe_toLinearMap, lid_tmul, map_smul,
     LinearMap.smul_apply, smul_eq_mul]
   ring
 
