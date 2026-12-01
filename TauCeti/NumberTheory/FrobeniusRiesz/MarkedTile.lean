@@ -13,8 +13,9 @@ import TauCeti.Data.Fin.Parity
 # Marked tiles of Bernoulli-selected tops
 
 A tile has alternating empty and occupied cells, starting and ending with an empty cell.
-Each occupied cell must have exactly one top, in an even one-based position. The probability
-of this pattern has a uniform lower bound even when the selection probabilities differ.
+Each occupied cell must have exactly one top, at an even position in the full orbit.
+The probability of this pattern has a uniform lower bound even when the tile starts at an odd
+position or the selection probabilities differ.
 
 This is the marked-tile event in Levent Alpöge's `Formalism.G0.TileConditionFailureProbBound`
 (<https://github.com/leanprover-community/riemann-hypothesis>), allowing a nonconstant
@@ -27,45 +28,51 @@ open Finset MeasureTheory ProbabilityTheory Set
 
 namespace TauCeti.FrobeniusRiesz
 
-/-- The configurations marking a tile with `2 * k + 1` cells of width `u`. Indices are
-zero-based: an odd index denotes an even one-based cell or position. -/
-def markedTile (k u : ℕ) : Set (Fin (2 * k + 1) → Fin u → Bool) :=
+/-- The configurations marking a tile starting at `start`, with `2 * k + 1` cells of width `u`.
+The cell indices are zero-based, and selected positions in the full orbit must be even. -/
+def markedTile (start k u : ℕ) : Set (Fin (2 * k + 1) → Fin u → Bool) :=
   {x | (∀ j, Even j.val → ∀ i, x j i = false) ∧
-    (∀ j, Odd j.val → ∃ i, Odd i.val ∧ ∀ i', x j i' = true ↔ i' = i)}
+    (∀ j, Odd j.val → ∃ i, Even (start + j.val * u + i.val) ∧ ∀ i', x j i' = true ↔ i' = i)}
 
-/-- Read the marked-tile condition as emptiness in the odd one-based cells and a unique top
-at an even one-based position in each even one-based cell. -/
-@[simp] theorem mem_markedTile {k u : ℕ} {x : Fin (2 * k + 1) → Fin u → Bool} :
-    x ∈ markedTile k u ↔ (∀ j, Even j.val → ∀ i, x j i = false) ∧
-      (∀ j, Odd j.val → ∃ i, Odd i.val ∧ ∀ i', x j i' = true ↔ i' = i) := (Iff.rfl)
+/-- Read the marked-tile condition as emptiness in the even-indexed cells and a unique top
+at an even global position in each odd-indexed cell. -/
+@[simp] theorem mem_markedTile {start k u : ℕ} {x : Fin (2 * k + 1) → Fin u → Bool} :
+    x ∈ markedTile start k u ↔ (∀ j, Even j.val → ∀ i, x j i = false) ∧
+      (∀ j, Odd j.val → ∃ i, Even (start + j.val * u + i.val) ∧
+        ∀ i', x j i' = true ↔ i' = i) := (Iff.rfl)
+
+/-- The marked-tile event factors into independent conditions at the cells. -/
+private theorem markedTile_eq_pi (start k u : ℕ) :
+    let E (j : Fin (2 * k + 1)) : Set (Fin u → Bool) :=
+      if Odd j.val then {x | ∃ i, Even (start + j.val * u + i.val) ∧ ∀ i', x i' = true ↔ i' = i}
+      else {fun _ ↦ false}
+    markedTile start k u = Set.univ.pi E := by
+  intro E
+  ext x
+  simp only [mem_markedTile, Set.mem_univ_pi]
+  constructor
+  · rintro ⟨he, ho⟩ j
+    by_cases h : Odd j.val
+    · simpa [E, h] using ho j h
+    · simp [E, h, funext_iff, he j (Nat.not_odd_iff_even.mp h)]
+  · intro h
+    refine ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩
+    · have hn := Nat.not_odd_iff_even.mpr hj
+      simpa [E, hn, funext_iff] using h j
+    · simpa [E, hj] using h j
 
 /-- Under the independent cell laws, the probability of a marked tile is bounded below by
 one empty-cell factor for each of the `k + 1` empty cells and one unique-success factor for
 each of the `k` occupied cells. -/
-theorem le_measureReal_markedTile {k u : ℕ}
+theorem le_measureReal_markedTile {k u : ℕ} (start : ℕ)
     (p : Fin (2 * k + 1) → Fin u → unitInterval) (δ q : unitInterval)
     (hp : ∀ j i, (p j i : ℝ) ≤ δ)
-    (hq : ∀ j, Odd j.val → ∀ i, Odd i.val → (q : ℝ) ≤ p j i) :
+    (hq : ∀ j, Odd j.val → ∀ i, Even (start + j.val * u + i.val) → (q : ℝ) ≤ p j i) :
     (1 - (δ : ℝ)) ^ (u * (k + 1)) *
         ((u / 2 : ℕ) * (q : ℝ) * (1 - (δ : ℝ)) ^ (u - 1)) ^ k ≤
       (Measure.pi fun j ↦ Measure.pi fun i ↦ bernoulliMeasure true false (p j i)).real
-        (markedTile k u) := by
-  let E (j : Fin (2 * k + 1)) : Set (Fin u → Bool) :=
-    if Odd j.val then {x | ∃ i, Odd i.val ∧ ∀ i', x i' = true ↔ i' = i} else {fun _ ↦ false}
-  have ht : markedTile k u = Set.univ.pi E := by
-    ext x
-    simp only [mem_markedTile, Set.mem_univ_pi]
-    constructor
-    · rintro ⟨he, ho⟩ j
-      by_cases h : Odd j.val
-      · simpa [E, h] using ho j h
-      · simp [E, h, funext_iff, he j (Nat.not_odd_iff_even.mp h)]
-    · intro h
-      refine ⟨fun j hj ↦ ?_, fun j hj ↦ ?_⟩
-      · have hn := Nat.not_odd_iff_even.mpr hj
-        simpa [E, hn, funext_iff] using h j
-      · simpa [E, hj] using h j
-  rw [ht, measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
+        (markedTile start k u) := by
+  rw [markedTile_eq_pi, measureReal_def, Measure.pi_pi, ENNReal.toReal_prod]
   simp only [← measureReal_def]
   let b : ℝ := 1 - (δ : ℝ)
   let v : ℝ := ((u / 2 : ℕ) : ℝ) * (q : ℝ) * b ^ (u - 1)
@@ -85,12 +92,17 @@ theorem le_measureReal_markedTile {k u : ℕ}
     _ ≤ _ := by
       refine Finset.prod_le_prod₀ (fun j _ ↦ by split_ifs <;> positivity) fun j _ ↦ ?_
       by_cases hj : Odd j.val
-      · simpa only [hj, ite_true, E, Finset.mem_filter, Finset.mem_univ, true_and,
-          Fin.card_filter_odd, Fintype.card_fin, v, b] using
-          le_measureReal_pi_bernoulliMeasure_existsUnique_mem (p j)
-            (Finset.univ.filter fun i : Fin u ↦ Odd i.val) δ
-            (fun i hi ↦ hq j hj i (Finset.mem_filter.mp hi).2) (hp j)
-      · simp only [E, hj, ite_false, measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
+      · let S : Finset (Fin u) := univ.filter fun i ↦ Even (start + j.val * u + i.val)
+        have hcard : u / 2 ≤ S.card := Fin.div_two_le_card_filter_even_add _ _
+        have hS := le_measureReal_pi_bernoulliMeasure_existsUnique_mem (p j) S δ
+          (fun i hi ↦ hq j hj i (mem_filter.mp hi).2) (hp j)
+        have hv' : v ≤ (S.card : ℝ) * (q : ℝ) * (1 - (δ : ℝ)) ^ (u - 1) :=
+          mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) q.prop.1) (pow_nonneg hb _)
+        rw [Fintype.card_fin] at hS
+        rw [ite_eq_left hj]
+        simpa [hj, S] using hv'.trans hS
+      · simp only [hj, ite_false, measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
         simp only [← measureReal_def]
         calc
           b ^ u = ∏ _ : Fin u, b := by simp
@@ -99,22 +111,22 @@ theorem le_measureReal_markedTile {k u : ℕ}
 
 /-- The marked-tile lower bound also holds in a larger independent Bernoulli sample. The
 embedding lists the distinct positions of all the cells of a complete tile. -/
-theorem le_measureReal_preimage_markedTile {ι : Type*} [Fintype ι] {k u : ℕ}
+theorem le_measureReal_preimage_markedTile {ι : Type*} [Fintype ι] {k u : ℕ} (start : ℕ)
     (e : Fin (2 * k + 1) × Fin u ↪ ι) (p : ι → unitInterval) (δ q : unitInterval)
     (hp : ∀ j i, (p (e (j, i)) : ℝ) ≤ δ)
-    (hq : ∀ j, Odd j.val → ∀ i, Odd i.val → (q : ℝ) ≤ p (e (j, i))) :
+    (hq : ∀ j, Odd j.val → ∀ i, Even (start + j.val * u + i.val) → (q : ℝ) ≤ p (e (j, i))) :
     (1 - (δ : ℝ)) ^ (u * (k + 1)) *
         ((u / 2 : ℕ) * (q : ℝ) * (1 - (δ : ℝ)) ^ (u - 1)) ^ k ≤
       (Measure.pi fun a ↦ bernoulliMeasure true false (p a)).real
-        ((fun x j i ↦ x (e (j, i))) ⁻¹' markedTile k u) := by
+        ((fun x j i ↦ x (e (j, i))) ⁻¹' markedTile start k u) := by
   let μ (j : Fin (2 * k + 1)) (i : Fin u) := bernoulliMeasure true false (p (e (j, i)))
   have he : MeasurePreserving (fun (x : ι → Bool) j i ↦ x (e (j, i)))
       (Measure.pi fun a ↦ bernoulliMeasure true false (p a))
       (Measure.pi fun j ↦ Measure.pi (μ j)) :=
     (TauCeti.measurePreserving_curry μ).comp
       (TauCeti.measurePreserving_pi_comp_embedding (fun a ↦ bernoulliMeasure true false (p a)) e)
-  have hs : MeasurableSet (markedTile k u) := .of_discrete
+  have hs : MeasurableSet (markedTile start k u) := .of_discrete
   rw [he.measureReal_preimage hs.nullMeasurableSet]
-  exact le_measureReal_markedTile (fun j i ↦ p (e (j, i))) δ q hp hq
+  exact le_measureReal_markedTile start (fun j i ↦ p (e (j, i))) δ q hp hq
 
 end TauCeti.FrobeniusRiesz

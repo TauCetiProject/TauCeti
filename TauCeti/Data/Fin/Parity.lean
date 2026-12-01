@@ -11,9 +11,10 @@ public import Mathlib.Data.Fintype.Card
 /-!
 # Parity on initial segments
 
-The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`. A Boolean sequence
-on `Fin (k + 1)` whose consecutive values differ takes its initial value exactly at the even
-indices (`Fin.apply_eq_apply_zero_iff_even`).
+The odd indices of `Fin n` are in bijection with the indices of `Fin (n / 2)`; at least that
+many indices have even parity after an arbitrary shift. A Boolean sequence on `Fin (k + 1)`
+whose consecutive values differ takes its initial value exactly at the even indices
+(`Fin.apply_eq_apply_zero_iff_even`).
 -/
 
 public section
@@ -39,6 +40,18 @@ namespace Fin
       rw [heval]
       exact (by omega : 2 * (i.val / 2) + 1 = i.val)
   rw [← he, Finset.card_map, Finset.card_univ, Fintype.card_fin]
+
+/-- An initial segment of length `n` contains at least `⌊n / 2⌋` indices of even parity
+relative to any starting offset. -/
+theorem div_two_le_card_filter_even_add (start n : ℕ) :
+    n / 2 ≤ (Finset.univ.filter fun i : Fin n ↦ Even (start + i.val)).card := by
+  by_cases h : Odd start
+  · simp [Nat.even_add', h]
+  · simp only [Nat.even_add', h, false_iff]
+    have hc := Finset.card_filter_add_card_filter_not
+      (s := (Finset.univ : Finset (Fin n))) (p := fun i ↦ Odd i.val)
+    simp only [card_filter_odd, Finset.card_univ, Fintype.card_fin] at hc
+    omega
 
 /-- **A Boolean sequence whose consecutive values differ alternates**: it takes its initial value
 exactly at the even indices. -/

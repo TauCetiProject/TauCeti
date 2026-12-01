@@ -19,7 +19,7 @@ Partition the cyclically ordered positions into complete tiles of equal width, s
 incomplete suffix when cycling through the tiles. If each tile is marked with probability at
 least `q`, a run of `M + 1` unmarked tiles has conditional probability at most `(1 - q)^M`
 given that a specified position is selected. A union bound costs one factor of the number of
-complete tiles. The bound can be used with any marking rule depending only on its tile.
+complete tiles. The marking rule can vary from tile to tile but only reads its own tile.
 
 This is the marked-tile term of Levent Alpöge's `Formalism.G0.TileConditionFailureProbBound`
 ([statement][tile-condition]), proved in
@@ -52,17 +52,18 @@ theorem val_completeTileEmbedding {n w : ℕ} (t : Fin (n / w)) (j : Fin w) :
 
 /-- The event that some cyclic run of `M + 1` complete tiles has no mark.
 Addition on `Fin (n / w)` wraps at the last complete tile, not at the incomplete suffix. -/
-def cyclicUnmarkedRun {n w M : ℕ} (hM : M + 1 ≤ n / w) (A : Set (Fin w → Bool)) :
-    Set (Fin n → Bool) :=
+def cyclicUnmarkedRun {n w M : ℕ} (hM : M + 1 ≤ n / w)
+    (A : Fin (n / w) → Set (Fin w → Bool)) : Set (Fin n → Bool) :=
   {x | ∃ t : Fin (n / w), ∀ i : Fin (M + 1),
-    (fun j ↦ x (completeTileEmbedding n w (t + Fin.castLE hM i, j))) ∉ A}
+    (fun j ↦ x (completeTileEmbedding n w (t + Fin.castLE hM i, j))) ∉ A (t + Fin.castLE hM i)}
 
 /-- A sample belongs to the gap event exactly when all tiles in some run are unmarked. -/
 @[simp]
 theorem mem_cyclicUnmarkedRun {n w M : ℕ} (hM : M + 1 ≤ n / w)
-    {A : Set (Fin w → Bool)} {x : Fin n → Bool} :
+    {A : Fin (n / w) → Set (Fin w → Bool)} {x : Fin n → Bool} :
     x ∈ cyclicUnmarkedRun hM A ↔ ∃ t : Fin (n / w), ∀ i : Fin (M + 1),
-      (fun j ↦ x (completeTileEmbedding n w (t + Fin.castLE hM i, j))) ∉ A := (Iff.rfl)
+      (fun j ↦ x (completeTileEmbedding n w (t + Fin.castLE hM i, j))) ∉ A (t + Fin.castLE hM i) :=
+  (Iff.rfl)
 
 /-- The complete tiles occupy pairwise disjoint sets of positions. -/
 private theorem pairwise_disjoint_range_completeTileEmbedding (n w : ℕ) :
@@ -98,10 +99,10 @@ private theorem measurableSet_blockSigma_selected {n : ℕ} (a : Fin n) :
 has no mark is at most the selection probability times `(n / w) * (1 - q)^M`. -/
 theorem measureReal_selected_inter_cyclicUnmarkedRun_le {n w M : ℕ}
     (hM : M + 1 ≤ n / w) (p : Fin n → unitInterval) (a : Fin n)
-    (A : Set (Fin w → Bool)) (q : unitInterval)
+    (A : Fin (n / w) → Set (Fin w → Bool)) (q : unitInterval)
     (hmark : ∀ t : Fin (n / w), (q : ℝ) ≤
       (Measure.pi fun i ↦ bernoulliMeasure true false (p i)).real
-        ((fun x j ↦ x (completeTileEmbedding n w (t, j))) ⁻¹' A)) :
+        ((fun x j ↦ x (completeTileEmbedding n w (t, j))) ⁻¹' A t)) :
     (Measure.pi fun i ↦ bernoulliMeasure true false (p i)).real
       ({x | x a = true} ∩ cyclicUnmarkedRun hM A) ≤
         (p a : ℝ) * ((n / w : ℕ) * (1 - (q : ℝ)) ^ M) := by
@@ -110,17 +111,18 @@ theorem measureReal_selected_inter_cyclicUnmarkedRun_le {n w M : ℕ}
   rw [← Probability.measureReal_pi_bernoulliMeasure_eval_eq_true p a]
   exact hX.measureReal_inter_exists_cyclic_window_failure_le hM
     (pairwise_disjoint_range_completeTileEmbedding n w) (fun _ i _ ↦ measurable_pi_apply i)
-    (measurableSet_blockSigma_completeTile A) (measurable_pi_apply a)
+    (fun t ↦ measurableSet_blockSigma_completeTile (A t) t) (measurable_pi_apply a)
     (measurableSet_blockSigma_selected a) hmark
 
 /-- Conditional on selecting `a`, the probability of a cyclic run of `M + 1` unmarked
 complete tiles is bounded by the number of complete tiles times `(1 - q)^M`.
 For a null selection event the conditional measure is zero. -/
 theorem cond_real_cyclicUnmarkedRun_le {n w M : ℕ} (hM : M + 1 ≤ n / w)
-    (p : Fin n → unitInterval) (a : Fin n) (A : Set (Fin w → Bool)) (q : unitInterval)
+    (p : Fin n → unitInterval) (a : Fin n)
+    (A : Fin (n / w) → Set (Fin w → Bool)) (q : unitInterval)
     (hmark : ∀ t : Fin (n / w), (q : ℝ) ≤
       (Measure.pi fun i ↦ bernoulliMeasure true false (p i)).real
-        ((fun x j ↦ x (completeTileEmbedding n w (t, j))) ⁻¹' A)) :
+        ((fun x j ↦ x (completeTileEmbedding n w (t, j))) ⁻¹' A t)) :
     (ProbabilityTheory.cond (Measure.pi fun i ↦ bernoulliMeasure true false (p i))
       {x | x a = true}).real (cyclicUnmarkedRun hM A) ≤
         (n / w : ℕ) * (1 - (q : ℝ)) ^ M := by
@@ -128,7 +130,7 @@ theorem cond_real_cyclicUnmarkedRun_le {n w M : ℕ} (hM : M + 1 ≤ n / w)
     fun _ ↦ aemeasurable_id
   exact hX.cond_real_exists_cyclic_window_failure_le hM
     (pairwise_disjoint_range_completeTileEmbedding n w) (fun _ i _ ↦ measurable_pi_apply i)
-    (measurableSet_blockSigma_completeTile A) (measurable_pi_apply a)
+    (fun t ↦ measurableSet_blockSigma_completeTile (A t) t) (measurable_pi_apply a)
     (measurableSet_blockSigma_selected a) hmark
 
 end TauCeti
