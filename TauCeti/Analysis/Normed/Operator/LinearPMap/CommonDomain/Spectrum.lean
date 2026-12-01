@@ -269,7 +269,7 @@ theorem mem_spectrum_domainOperator_iff [CompleteSpace D] [CompleteSpace H]
     obtain ⟨hy, hAy⟩ := LinearPMap.mem_ker_subScalar_iff.1 hy
     obtain ⟨x, rfl⟩ := (LinearMap.mem_domain_domainOperator_iff _ _ hι).1 hy
     rw [LinearMap.domainOperator_apply_mk] at hAy
-    have hAx : A x = c • ι x := hAy
+    have hAx : A x = c • ι x := by simpa using hAy
     have hx : x = 0 := hinj (by rw [map_zero, sub_apply, smul_apply, hAx, sub_self])
     simp [hx]
   · -- If `(c • ι - A) x = 0`, then `ι x` is an eigenvector, hence `0`.
@@ -277,7 +277,7 @@ theorem mem_spectrum_domainOperator_iff [CompleteSpace D] [CompleteSpace H]
     have hmem : ι x ∈ ((ι.toLinearMap.domainOperator A.toLinearMap hι).subScalar c).ker :=
       LinearPMap.mem_ker_subScalar_iff.2 ⟨LinearMap.apply_mem_domain_domainOperator _ _ hι x,
         (LinearMap.domainOperator_apply_mk _ _ hι x _).trans
-          (sub_eq_zero.1 hx).symm⟩
+          (by simpa using (sub_eq_zero.1 hx).symm)⟩
     rw [hker, Submodule.mem_bot] at hmem
     rw [hmem, map_zero]
 

@@ -74,7 +74,7 @@ theorem reCLM_compLp_smul (c : 𝕜) (f : Lp 𝕜 p μ) :
     Lp.coeFn_smul (RCLike.im c) ((RCLike.imCLM (K := 𝕜)).compLp f),
     (RCLike.reCLM (K := 𝕜)).coeFn_compLp f, (RCLike.imCLM (K := 𝕜)).coeFn_compLp f]
     with x h₁ h₂ h₃ h₄ h₅ h₆ h₇
-  rw [h₁, h₃, Pi.sub_apply, h₄, h₅, Pi.smul_apply, Pi.smul_apply, h₆, h₇, h₂, Pi.smul_apply]
+  simp only [*, Pi.sub_apply, Pi.smul_apply]
   simp [RCLike.mul_re]
 
 /-- The imaginary part of `c • f` in `Lp 𝕜 p μ` is `re c` times the imaginary part of `f` plus
@@ -91,7 +91,7 @@ theorem imCLM_compLp_smul (c : 𝕜) (f : Lp 𝕜 p μ) :
     Lp.coeFn_smul (RCLike.im c) ((RCLike.reCLM (K := 𝕜)).compLp f),
     (RCLike.reCLM (K := 𝕜)).coeFn_compLp f, (RCLike.imCLM (K := 𝕜)).coeFn_compLp f]
     with x h₁ h₂ h₃ h₄ h₅ h₆ h₇
-  rw [h₁, h₃, Pi.add_apply, h₄, h₅, Pi.smul_apply, Pi.smul_apply, h₆, h₇, h₂, Pi.smul_apply]
+  simp only [*, Pi.add_apply, Pi.smul_apply]
   simp [RCLike.mul_im]
 
 /-- Taking the real part in `Lp 𝕜 p μ` does not increase the norm. -/
