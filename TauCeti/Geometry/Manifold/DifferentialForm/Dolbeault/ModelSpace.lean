@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Opens.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Forms
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 
 /-!
 # Dolbeault differentiation on a complex vector space
