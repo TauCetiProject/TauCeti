@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-public import TauCeti.Geometry.Manifold.Morse.Bott.Basic
-public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Basic
+public import TauCeti.Geometry.Manifold.Morse.Bott.Coordinates
 public import TauCeti.Geometry.Manifold.VectorBundle.VerticalLinearization
 
 /-!
@@ -86,8 +85,7 @@ private theorem rescale_quadratic {c t x y : ℝ} (ht : t ≠ 0)
 /-- The rescalings of the transition `Θ₀⁻¹ ∘ Θ₁` between two normal forms, on a neighbourhood `W`
 of the zero section: they are jointly continuous for `t ∈ [0, 1]`, stay in the source of `Θ₀`,
 and read through `Θ₀` they keep the value of `f`. -/
-private theorem exists_verticalRescale_normalForm (h : i.IsCriticalSubmanifold f)
-    (hf : Continuous f) {c : ℝ}
+private theorem exists_verticalRescale_normalForm (h : i.IsCriticalSubmanifold f) {c : ℝ}
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hk : 1 ≤ k)
     (Θ₀ Θ₁ : letI := i.normalSpaceFiberBundle hn hdim
       PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
@@ -142,25 +140,29 @@ private theorem exists_verticalRescale_normalForm (h : i.IsCriticalSubmanifold f
     exact rescale_quadratic ht.1.ne' h₁
   refine ⟨W, hWo, hzW, fun v hv ↦ (hWO hv).2, hWc, fun v hv t ht ↦
     ⟨(hWm (mk_mem_prod ht hv)).1, ?_⟩⟩
-  -- At `t = 0` the value follows by continuity in `t`.
+  -- At `t = 0` the value follows by continuity in `t`: read through `Θ₀`, `f` is the continuous
+  -- function `c + ½ Hessₛ (v, v)` of the normal vector.
+  have : IsManifold I (0 + 2) M := by rwa [zero_add]
+  have : IsManifold J (0 + 1) S := by rwa [zero_add]
   have hg : ContinuousOn (fun t ↦ f (Θ₀ (verticalRescale T t v))) (Icc 0 1) :=
-    hf.comp_continuousOn (Θ₀.contMDiffOn.continuousOn.comp
-      (hWc.comp (continuous_id.prodMk continuous_const).continuousOn fun t ht ↦ ⟨ht, hv⟩)
-      fun t ht ↦ (hWm (mk_mem_prod ht hv)).1)
+    ((continuous_const.add (continuous_const.mul (h.contMDiff_normalHessian_apply_self hn (k := 0)
+      (by simpa using ENat.one_le_iff_ne_zero_withTop.mpr hn) (by simpa using h.contMDiffAt)
+      hdim).continuous)).comp_continuousOn
+      (hWc.comp (continuous_id.prodMk continuous_const).continuousOn fun t ht ↦ ⟨ht, hv⟩)).congr
+      fun t ht ↦ hΘ₀f _ (hWm (mk_mem_prod ht hv)).1
   refine Set.EqOn.of_subset_closure (fun t ht ↦ hfR v hv t ht) hg continuousOn_const
     Ioc_subset_Icc_self ?_ ht
   rw [closure_Ioc zero_ne_one]
 
 /-- **Two Morse–Bott normal forms differ, near the zero section, by the vertical linearization of
-their transition.** Let `i : S → M` be a critical submanifold of a continuous function `f`, and let
+their transition.** Let `i : S → M` be a critical submanifold of a function `f`, and let
 `Θ₀` and `Θ₁` be `C^k` partial diffeomorphisms (`k ≥ 1`) from the total space of its normal bundle
 to `M`, each defined on a neighbourhood of the zero section and sending `0_s` to `i s`, which put
 `f` in the Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)`. Let `L` be the vertical
 linearization of the transition `Θ₀⁻¹ ∘ Θ₁` along the zero section. Then on some open
 neighbourhood `W` of the zero section there is a homotopy `H` from `Θ₁` to `v ↦ Θ₀ (L v)` along
 which `f` is constant at each point: `f (H (t, v)) = f (Θ₁ v)`. -/
-theorem exists_homotopy_normalForm_verticalLinearization (h : i.IsCriticalSubmanifold f)
-    (hf : Continuous f) {c : ℝ}
+theorem exists_homotopy_normalForm_verticalLinearization (h : i.IsCriticalSubmanifold f) {c : ℝ}
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hk : 1 ≤ k)
     (Θ₀ Θ₁ : letI := i.normalSpaceFiberBundle hn hdim
       PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
@@ -181,7 +183,7 @@ theorem exists_homotopy_normalForm_verticalLinearization (h : i.IsCriticalSubman
         ∀ t v, f (H (t, v)) = f (Θ₁ v) := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  obtain ⟨W, hWo, hzW, hWO, hWc, hWm⟩ := exists_verticalRescale_normalForm hn h hf hdim hk Θ₀ Θ₁
+  obtain ⟨W, hWo, hzW, hWO, hWc, hWm⟩ := exists_verticalRescale_normalForm hn h hdim hk Θ₀ Θ₁
     hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f
   set T := fun w ↦ Θ₀.symm (Θ₁ w)
   have hmem (p : unitInterval × W) : ((unitInterval.symm p.1 : ℝ), (p.2 : TotalSpace P _)) ∈
@@ -204,8 +206,7 @@ the normal Hessian.** Under the hypotheses of
 `exists_homotopy_normalForm_verticalLinearization`, the vertical linearization `L` of
 `Θ₀⁻¹ ∘ Θ₁` along the zero section satisfies `Hessₛ (L u, L u) = Hessₛ (u, u)` for every normal
 vector `u` at every point `s`. -/
-theorem normalHessian_verticalLinearization (h : i.IsCriticalSubmanifold f)
-    (hf : Continuous f) {c : ℝ}
+theorem normalHessian_verticalLinearization (h : i.IsCriticalSubmanifold f) {c : ℝ}
     (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') (hk : 1 ≤ k)
     (Θ₀ Θ₁ : letI := i.normalSpaceFiberBundle hn hdim
       PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
@@ -223,7 +224,7 @@ theorem normalHessian_verticalLinearization (h : i.IsCriticalSubmanifold f)
       (verticalLinearization (fun w ↦ Θ₀.symm (Θ₁ w)) s u) = h.normalHessian hn s u u := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  obtain ⟨W, hWo, hzW, hWO, -, hWm⟩ := exists_verticalRescale_normalForm hn h hf hdim hk Θ₀ Θ₁
+  obtain ⟨W, hWo, hzW, hWO, -, hWm⟩ := exists_verticalRescale_normalForm hn h hdim hk Θ₀ Θ₁
     hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f
   set T := fun w ↦ Θ₀.symm (Θ₁ w)
   set e := trivializationAt P (fun s ↦ i.isImmersion.NormalSpace s hn) s
