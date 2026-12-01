@@ -186,10 +186,9 @@ section Id
 variable {R : Type u₁} {M : Type v₁} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- The identity linear map induces the identity ring homomorphism on `ExteriorAlgebra R M`. -/
-@[simp]
 theorem semilinearMap_id :
     semilinearMap (LinearMap.id : M →ₗ[R] M) = RingHom.id (_root_.ExteriorAlgebra R M) := by
-  simp [semilinearMap_linearMap]
+  simp
 
 end Id
 
