@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Huber.Adic
 public import TauCeti.RingTheory.WittVector.Complete
 
+import TauCeti.RingTheory.WittVector.Regular.Basic
+
 /-!
 # Witt vectors with the `(p, [ϖ])`-adic topology: Huber structure and Tate criterion
 
@@ -65,6 +67,6 @@ theorem isTateRing_adicTopology_span_p_teichmuller_iff [CharP R p] (ϖ : R) :
   let _ :=
     (Ideal.span {(p : _root_.WittVector p R), _root_.WittVector.teichmuller p ϖ}).adicTopology
   rw [isTateRing_iff_eq_top_of_isAdic rfl,
-    _root_.WittVector.span_p_teichmuller_eq_top_iff]
+    _root_.WittVector.span_pair_natCast_eq_top_iff, _root_.WittVector.teichmuller_coeff_zero]
 
 end TauCeti.Huber.WittVector
