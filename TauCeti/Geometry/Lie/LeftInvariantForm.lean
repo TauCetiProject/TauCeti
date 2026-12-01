@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import TauCeti.Algebra.Lie.Cohomology.FiniteDimensional
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import TauCeti.Geometry.Lie.Tangent.Differential
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
