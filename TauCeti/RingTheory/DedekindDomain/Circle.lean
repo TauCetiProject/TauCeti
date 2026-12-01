@@ -546,6 +546,12 @@ theorem chartToOverlap_algebraMap (hε : ε ^ 2 = 1) (a : CircleRing k) :
     chartToOverlap hε (algebraMap (CircleRing k) _ a) = algebraMap (CircleRing k) _ a := by
   simp [chartToOverlap]
 
+/-- `(CircleRing k)[y⁻¹]` is also a localization away from `y²`. -/
+private theorem isLocalization_away_y_sq :
+    IsLocalization.Away (y ^ 2 : CircleRing k) (Localization.Away (y : CircleRing k)) := by
+  rw [sq (y : CircleRing k)]
+  exact IsLocalization.Away.mul_of_isUnit _ _ (algebraMap_isUnit _)
+
 /-- `chartToOverlap` sends `a / (1 + εx)` to `a(1 - εx) / y²` as a `divBy` over `y²`. -/
 private theorem chartToOverlap_divBy_sq
     [IsLocalization.Away (y ^ 2 : CircleRing k) (Localization.Away (y : CircleRing k))]
@@ -560,8 +566,7 @@ private theorem chartToOverlap_divBy_sq
 theorem chartToOverlap_divBy (hε : ε ^ 2 = 1) (a : CircleRing k) :
     chartToOverlap hε (divBy a (1 + ε • x : CircleRing k)) =
       algebraMap (CircleRing k) _ (a * (1 - ε • x)) * invSelf (y : CircleRing k) ^ 2 := by
-  have : IsLocalization.Away (y ^ 2 : CircleRing k) (Localization.Away (y : CircleRing k)) :=
-    sq (y : CircleRing k) ▸ IsLocalization.Away.mul_of_isUnit _ _ (algebraMap_isUnit _)
+  have := isLocalization_away_y_sq (k := k)
   rw [chartToOverlap_divBy_sq hε a, divBy_def]
   have hmk : IsLocalization.mk' (Localization.Away (y : CircleRing k)) (a * (1 - ε • x))
         (⟨y ^ 2, Submonoid.mem_powers (y ^ 2)⟩ : Submonoid.powers (y ^ 2 : CircleRing k)) =
@@ -612,10 +617,10 @@ theorem isLocalization_away_chartToOverlap (hε : ε ^ 2 = 1) :
       (divBy (y : CircleRing k) (1 + ε • x) : Localization.Away (1 + ε • x : CircleRing k))
       (Localization.Away (y : CircleRing k)) := by
   let := (chartToOverlap hε).toRingHom.toAlgebra
+  have := isLocalization_away_y_chartToOverlap hε
   rw [← algebraMap_mul_invSelf]
-  exact @IsLocalization.Away.of_associated _ _ _ _ _ _ _
+  exact .of_associated
     (associated_mul_unit_right _ _ (IsUnit.of_mul_eq_one_right _ (mul_invSelf _)))
-    (isLocalization_away_y_chartToOverlap hε)
 
 /-- **Overlap compatibility of the explicit stereographic coordinates.** On `(CircleRing k)[y⁻¹]`,
 the localized coordinates `y / (1 + εx)` and `y / (1 - εx)` for `ε² = 1` are mutually inverse,
@@ -626,13 +631,12 @@ theorem stereographic_overlap_coord_of_sq_eq_one (hε : ε ^ 2 = 1) :
       chartToOverlap ((neg_sq ε).trans hε)
         (divBy (y : CircleRing k) (1 + (-ε) • x) :
           Localization.Away (1 + (-ε) • x : CircleRing k)) = 1 := by
-  have : IsLocalization.Away (y ^ 2 : CircleRing k) (Localization.Away (y : CircleRing k)) :=
-    sq (y : CircleRing k) ▸ IsLocalization.Away.mul_of_isUnit _ _ (algebraMap_isUnit _)
+  have := isLocalization_away_y_sq (k := k)
   rw [chartToOverlap_divBy_sq hε y, chartToOverlap_divBy_sq ((neg_sq ε).trans hε) y,
     neg_smul, sub_neg_eq_add,
     ← divBy_mul_divBy_of_eq_mul (S := Localization.Away (y : CircleRing k))
       (y ^ 2 : CircleRing k) (one_add_smul_x_mul_one_sub_smul_x hε).symm y y,
-    show (y : CircleRing k) * y = y ^ 2 from (sq _).symm, divBy_self]
+    ← sq, divBy_self]
 
 /-- **Overlap compatibility of the stereographic charts.** On `(CircleRing k)[y⁻¹]`, the
 stereographic coordinates `t_ε = y / (1 + εx)` and `t_{-ε} = y / (1 - εx)` for `ε² = 1` are
