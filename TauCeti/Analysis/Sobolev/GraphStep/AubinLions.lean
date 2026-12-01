@@ -355,8 +355,7 @@ theorem norm_le_mul_norm_restrictBaseL {c : ℝ} (hc : 0 ≤ c)
     rwa [h₁, h₂]
   have hle := eLpNorm_le_mul_eLpNorm_of_ae_le_mul
     ((Lp.aestronglyMeasurable f).restrict.mono_measure (by rw [hμW])) hR p
-  rw [Lp.norm_def, Lp.norm_def, ← eLpNorm_restrict_eq_of_ae_compl_eq_zero
-    measurableSet_Ioo.nullMeasurableSet hf₀, hμW]
+  rw [Lp.norm_def, Lp.norm_def, ← eLpNorm_restrict_eq_of_ae_compl_eq_zero hf₀, hμW]
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _))
     hle).trans_eq ?_
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hc]

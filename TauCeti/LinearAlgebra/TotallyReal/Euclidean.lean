@@ -46,6 +46,8 @@ Lagrangian subspace transverse to `ℝⁿ` arises in this way, as the graph of a
   `M ℝⁿ`, so the image of `ℝⁿ` under `M.map star` depends only on `M ℝⁿ`.
 * `Matrix.realImage_symplecticSum_congr`: the image of the real points under a symplectic direct
   sum of invertible matrices only depends on their images under the blocks.
+* `Matrix.realImage_submatrix`: reindexing `M` along an equivalence of the index types permutes the
+  coordinates of `M ℝⁿ`.
 * `Matrix.GeneralLinearGroup.realImage_ofEuclideanCLE`: the image of `ℝⁿ` under the matrix of a
   continuous linear automorphism of `ℂⁿ` is its image under the automorphism.
 * `TauCeti.im_inner_eq_zero_of_mem_realImage`: the subspace `U ℝⁿ` is isotropic for
@@ -248,6 +250,25 @@ theorem realImage_map_ofReal {N : Matrix n n ℝ} (hN : IsUnit N) :
 theorem realImage_mul_map_ofReal (M : Matrix n n ℂ) {N : Matrix n n ℝ} (hN : IsUnit N) :
     (M * N.map ((↑) : ℝ → ℂ)).realImage = M.realImage := by
   rw [realImage_mul, realImage_map_ofReal hN, realImage]
+
+/-- **Reindexing permutes the image of `ℝⁿ`.** Reindexing a matrix `M` along an equivalence
+`e : m ≃ n` of the index types reindexes the coordinates of `M ℝⁿ` along `e`. -/
+theorem realImage_submatrix {m : Type*} [Fintype m] [DecidableEq m] (M : Matrix n n ℂ)
+    (e : m ≃ n) :
+    (M.submatrix e e).realImage = M.realImage.map
+      ((LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ e.symm).toLinearEquiv.toLinearMap.restrictScalars
+        ℝ) := by
+  ext v
+  simp only [Submodule.mem_map, mem_realImage_iff_exists_mulVec]
+  constructor
+  · rintro ⟨x, rfl⟩
+    refine ⟨_, ⟨x ∘ e.symm, rfl⟩, ?_⟩
+    ext i
+    simp [submatrix_mulVec_equiv, Function.comp_def]
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    refine ⟨x ∘ e, ?_⟩
+    ext i
+    simp [submatrix_mulVec_equiv, Function.comp_def]
 
 /-- **Conjugating the entries preserves equality of the images of `ℝⁿ`.** On a real vector `x`,
 the matrix `M.map star` takes the value `conj (M x)`, so `(M.map star) ℝⁿ` is the conjugate of

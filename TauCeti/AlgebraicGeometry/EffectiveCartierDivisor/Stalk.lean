@@ -190,8 +190,9 @@ theorem exists_eq_span_singleton_of_map_germ_eq_span_singleton [IsLocallyNoether
   obtain ⟨r, hrP, hrI, hrt⟩ := Ideal.exists_notMem_smul_le_span_singleton_of_map_eq
     (P := (U.property.primeIdealOf ⟨x, hx⟩).asIdeal) _ hIt ht
   have := U.property.isLocalization_basicOpen r
-  refine ⟨X.affineBasicOpen r, ?_, _, (IsLocalization.Away.isSMulRegular_algebraMap hrt :
-    IsSMulRegular Γ(X, X.basicOpen r) (algebraMap Γ(X, U) _ t)), ?_⟩
+  refine ⟨X.affineBasicOpen r, ?_, _,
+    (IsLocalization.Away.isSMulRegular_algebraMap_iff.mpr fun b hb ↦ ⟨1, by simpa using hrt b hb⟩ :
+      IsSMulRegular Γ(X, X.basicOpen r) (algebraMap Γ(X, U) _ t)), ?_⟩
   · exact (X.mem_basicOpen r x hx).mpr
       ((IsLocalization.AtPrime.isUnit_to_map_iff (X.presheaf.stalk x) _ r).mpr hrP)
   · rw [← I.map_ideal_basicOpen]

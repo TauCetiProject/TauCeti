@@ -50,6 +50,8 @@ similitude of `ψ i` with the common multiplier `algebraMap F K c`; so independe
 * `LinearMap.separatingLeft_compBilinForm_iff`, `LinearMap.separatingRight_compBilinForm_iff`,
   `LinearMap.nondegenerate_compBilinForm_iff`: transfer along a nonzero functional preserves and
   reflects separation and nondegeneracy.
+* `LinearMap.injective_flip_compBilinForm_iff`: transfer along a nonzero functional preserves and
+  reflects injectivity of `y ↦ B (·, y)`.
 * `LinearMap.compl₁₂_compBilinForm_eq_smul_iff`: for a nonzero functional, the `K`-linear
   similitudes of the transferred form are the similitudes of the original form with a multiplier
   from `F`.
@@ -180,6 +182,21 @@ theorem compl₁₂_compBilinForm_pi_piMap_eq_smul_iff (hf : f ≠ 0) {ψ : ∀ 
   simp only [Pi.smul_apply]
 
 end Field
+
+section Ring
+
+variable {F K M : Type*} [CommRing F] [Field K] [Algebra F K] [AddCommGroup M] [Module K M]
+  [Module F M] [IsScalarTower F K M] {f : K →ₗ[F] F}
+
+/-- Along a nonzero functional, `y ↦ (f ∘ B) (·, y)` is injective exactly when `y ↦ B (·, y)`
+is: this is right separation, which transfer preserves and reflects. -/
+theorem injective_flip_compBilinForm_iff (hf : f ≠ 0) {B : BilinForm K M} :
+    Function.Injective (LinearMap.flip (f.compBilinForm B)) ↔
+      Function.Injective (LinearMap.flip B) := by
+  rw [← ker_eq_bot, ← separatingRight_iff_flip_ker_eq_bot, separatingRight_compBilinForm_iff hf,
+    separatingRight_iff_flip_ker_eq_bot, ker_eq_bot]
+
+end Ring
 
 section Trace
 

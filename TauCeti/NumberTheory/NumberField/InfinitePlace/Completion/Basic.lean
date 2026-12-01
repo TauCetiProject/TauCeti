@@ -22,7 +22,8 @@ idele norm.
 `NumberField.InfinitePlace.Completion.abs_extensionEmbeddingOfIsReal` say that the embeddings of
 the completion into `ℂ` and, at a real place, into `ℝ` preserve norms.
 `NumberField.InfinitePlace.Completion.norm_algebraMap` compares the completion norm with the place
-absolute value on the dense base field, and
+absolute value on the dense base field (so natural numbers and numerals keep their usual
+absolute value, `NumberField.InfinitePlace.Completion.norm_natCast`), and
 `NumberField.InfinitePlace.Completion.extensionEmbeddingOfIsReal_algebraMap` the real embedding of
 the completion at a real place with the real embedding of the place. Moreover
 `NumberField.InfinitePlace.Completion.funext_of_continuous` says that continuous maps out of the
@@ -125,6 +126,17 @@ theorem Completion.norm_algebraMap (w : InfinitePlace K) (x : K) :
     ‖algebraMap K w.Completion x‖ = w x := by
   rw [Completion.algebraMap_apply_eq_coe]
   exact AbsoluteValue.Completion.norm_coe (WithAbs.toAbs w.val x)
+
+/-- A natural number has its usual absolute value in an archimedean completion. -/
+@[simp]
+theorem Completion.norm_natCast (w : InfinitePlace K) (n : ℕ) : ‖(n : w.Completion)‖ = n := by
+  rw [← map_natCast (algebraMap K w.Completion), Completion.norm_algebraMap, w.map_natCast]
+
+/-- A numeral has its usual absolute value in an archimedean completion. -/
+@[simp]
+theorem Completion.norm_ofNat (w : InfinitePlace K) (n : ℕ) [n.AtLeastTwo] :
+    ‖(ofNat(n) : w.Completion)‖ = ofNat(n) :=
+  Completion.norm_natCast w n
 
 /-- Two continuous maps out of an archimedean completion `K_w` into a Hausdorff space agree once
 they agree on `K`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Artinian.Module
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
@@ -31,8 +32,10 @@ maximal ideal `m'` of `Q'`, a homomorphism from a residue field of `Q` to `Q' �
 Conversely, a maximal ideal `p` of a ring `R` extends along `f : R →+* Q` to a maximal ideal of a
 reduced Artinian ring `Q`, unless the extension is the unit ideal, provided distinct primes of `Q`
 contract to distinct primes of `R` (`IsArtinianRing.isMaximal_map_of_injective_comap`). Then
-`Q ⧸ p Q` is a single residue field of `Q`: when `Q` is finite free over `R`, the residue field
-`R ⧸ p` has exactly one field component above it.
+`Q ⧸ p Q` is a single residue field of `Q`. The extension is never the unit ideal when `Q` is a
+faithfully flat `R`-algebra, for instance free and nontrivial
+(`IsArtinianRing.isMaximal_map_of_faithfullyFlat`): then the residue field `R ⧸ p` has exactly one
+field component above it.
 -/
 
 public section
@@ -111,5 +114,15 @@ theorem isMaximal_map_of_injective_comap {R : Type*} [CommRing R] (f : R →+* Q
     rw [← hrad.radical, Ideal.radical_eq_sInf]
     exact le_sInf fun P ⟨hle, hP⟩ ↦ (hunique hP hle).ge
   exact hq' ▸ hq
+
+/-- **Extensions of maximal ideals to a faithfully flat reduced Artinian algebra.** Let `Q` be a
+reduced Artinian `R`-algebra that is faithfully flat over `R`, for instance free and nontrivial,
+such that distinct primes of `Q` contract to distinct primes of `R`. Then the extension `p Q` of a
+maximal ideal `p` of `R` is a maximal ideal of `Q`, the unique prime of `Q` over `p`. -/
+theorem isMaximal_map_of_faithfullyFlat {R : Type*} [CommRing R] [Algebra R Q]
+    [Module.FaithfullyFlat R Q] (hf : Function.Injective (PrimeSpectrum.comap (algebraMap R Q)))
+    (p : Ideal R) [hp : p.IsMaximal] : (p.map (algebraMap R Q)).IsMaximal :=
+  isMaximal_map_of_injective_comap _ hf fun h ↦ hp.ne_top <| by
+    rw [← p.comap_map_eq_self_of_faithfullyFlat (B := Q), h, Ideal.comap_top]
 
 end IsArtinianRing

@@ -39,7 +39,9 @@ The clamped affine segment `Set.convexSegment` joins two points of any convex se
 topology or norm required. It agrees with the affine line map on `[0, 1]` and is constant outside
 that interval. Its smoothness in convex open subsets is developed in
 `TauCeti/Geometry/Manifold/ContMDiff/Subtype.lean`, and its Riemannian length in
-`TauCeti/Geometry/Manifold/Riemannian/Convex.lean`.
+`TauCeti/Geometry/Manifold/Riemannian/Convex.lean`. With the same clamped parameter, the point
+`x + projIcc 0 1 t • (y - x)` lies on the segment between `x` and `y` for every `t`; this keeps the
+members of a segment of maps, reparametrized over all of `ℝ`, on the pointwise segments.
 
 In a linear ordered field, Mathlib identifies the segment between `a` and `b` with the unordered
 interval `[[a, b]]` (`segment_eq_uIcc`) and places the affine line map at times in `[0, 1]` on that
@@ -55,6 +57,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
 ## Main results
 
 * `Set.convexSegment` — an affine segment in a convex set, clamped to `[0, 1]`.
+* `Set.add_projIcc_smul_sub_mem_segment` — `x + projIcc 0 1 t • (y - x)` lies on the segment
+  between `x` and `y`.
 * `Set.sub_mul_add_mem_uIcc` — `(b - a) * t + a ∈ [[a, b]]` for `t ∈ [0, 1]`, in a linear
   ordered field.
 * `Set.image_comp_lineMap_uIcc_zero_one` — reparametrizing a function on `[a, b]` by `lineMap a b`
@@ -148,6 +152,13 @@ theorem convexSegment_one (hs : Convex 𝕜 s) (x y : s) :
     convexSegment s hs x y 1 = y := by
   apply Subtype.ext
   simp
+
+/-- The point `x + c(t) (y - x)`, with the parameter clamped to `[0, 1]` by `c = projIcc 0 1`,
+lies on the segment between `x` and `y`. -/
+theorem add_projIcc_smul_sub_mem_segment (x y : E) (t : 𝕜) :
+    x + (projIcc 0 1 zero_le_one t : 𝕜) • (y - x) ∈ segment 𝕜 x y :=
+  (convex_segment x y).add_smul_sub_mem (left_mem_segment 𝕜 x y) (right_mem_segment 𝕜 x y)
+    (projIcc 0 1 zero_le_one t).prop
 
 end ClampedSegment
 

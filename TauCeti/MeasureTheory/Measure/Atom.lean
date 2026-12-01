@@ -52,12 +52,16 @@ atom while vanishing on every singleton.
   measure without atoms;
 * `MeasureTheory.Measure.IsAtom.measure_ne_top` — an atom on which the measure is σ-finite has
   finite mass;
+* `MeasureTheory.Measure.isAtom_restrict_iff_of_subset`,
+  `MeasureTheory.Measure.IsAtom.inter_of_restrict` — atoms of a restricted measure;
 * `MeasureTheory.Measure.IsAtom.exists_measure_sdiff_singleton_eq_zero_of_measure_ne_top`,
   `MeasureTheory.Measure.IsAtom.exists_measure_sdiff_singleton_eq_zero` — a finite-mass atom, in
   particular an atom on which the measure is σ-finite, of a measure on a countably separated
   space (such as `ℝ` with its Borel σ-algebra) is concentrated on one of its points;
-* `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a σ-finite measure on a countably
-  separated space with zero mass on every singleton has no atoms.
+* `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass_of_measure_ne_top`,
+  `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a measure on a countably separated
+  space with zero mass on every singleton has no finite-mass atoms, and in particular no atoms on
+  which the measure is σ-finite.
 -/
 
 public section
@@ -206,6 +210,34 @@ theorem IsAtom.measure_ne_top {s : Set X} [SigmaFinite (μ.restrict s)] (hs : μ
   rw [restrict_apply ht, inter_eq_left.2 hts] at ht₀ htop
   exact (hs t hts ht).resolve_left ht₀.ne' ▸ htop.ne
 
+/-- A set contained in `t` is an atom of the restriction `μ.restrict t` exactly when it is an atom
+of `μ`. -/
+theorem isAtom_restrict_iff_of_subset {s t : Set X} (hst : s ⊆ t) :
+    (μ.restrict t).IsAtom s ↔ μ.IsAtom s := by
+  simp only [isAtom_iff]
+  refine and_congr_right fun _ ↦ ?_
+  rw [restrict_eq_self μ hst]
+  refine and_congr_right fun _ ↦ forall₂_congr fun u hus ↦ imp_congr_right fun _ ↦ ?_
+  rw [restrict_eq_self μ (hus.trans hst)]
+
+/-- A measurable subset of positive mass of an atom is an atom. -/
+theorem IsAtom.of_subset {s t : Set X} (hs : μ.IsAtom s) (hts : t ⊆ s) (ht : MeasurableSet t)
+    (ht₀ : μ t ≠ 0) : μ.IsAtom t := by
+  have hμ : μ t = μ s := (hs.measure_eq_zero_or_eq' t hts ht).resolve_left ht₀
+  refine ⟨ht, hμ ▸ hs.pos, fun u hut hu ↦ ?_⟩
+  rw [hμ]
+  exact hs.measure_eq_zero_or_eq' u (hut.trans hts) hu
+
+/-- If `s` is an atom of the restriction of `μ` to a measurable set `t`, then `s ∩ t` is an atom
+of `μ`. -/
+theorem IsAtom.inter_of_restrict {s t : Set X} (hs : (μ.restrict t).IsAtom s)
+    (ht : MeasurableSet t) : μ.IsAtom (s ∩ t) := by
+  refine (isAtom_restrict_iff_of_subset inter_subset_right).1
+    (hs.of_subset inter_subset_left (hs.measurableSet.inter ht) ?_)
+  rw [restrict_apply (hs.measurableSet.inter ht), inter_assoc, inter_self,
+    ← restrict_apply hs.measurableSet]
+  exact hs.measure_ne_zero
+
 /-- **A finite-mass atom does not split a set.** Almost every point of a finite-mass atom `s` lies
 in a given null-measurable set `U`, or almost every point of `s` lies outside `U`. -/
 theorem IsAtom.ae_mem_or_ae_notMem_restrict {s U : Set X} (hs : μ.IsAtom s) (hfin : μ s ≠ ∞)
@@ -236,13 +268,19 @@ theorem IsAtom.exists_measure_sdiff_singleton_eq_zero [CountablySeparated X] {s 
     [SigmaFinite (μ.restrict s)] (hs : μ.IsAtom s) : ∃ x ∈ s, μ (s \ {x}) = 0 :=
   hs.exists_measure_sdiff_singleton_eq_zero_of_measure_ne_top hs.measure_ne_top
 
-/-- A σ-finite measure on a countably separated measurable space with zero mass on every singleton
-has no atoms. -/
-theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [SigmaFinite μ]
-    [NullSingletonClass μ] (s : Set X) : ¬ μ.IsAtom s := fun hs ↦ by
-  obtain ⟨x, -, hx⟩ := hs.exists_measure_sdiff_singleton_eq_zero
+/-- A measure on a countably separated measurable space with zero mass on every singleton has no
+finite-mass atoms. -/
+theorem not_isAtom_of_nullSingletonClass_of_measure_ne_top [CountablySeparated X]
+    [NullSingletonClass μ] {s : Set X} (hfin : μ s ≠ ∞) : ¬ μ.IsAtom s := fun hs ↦ by
+  obtain ⟨x, -, hx⟩ := hs.exists_measure_sdiff_singleton_eq_zero_of_measure_ne_top hfin
   exact hs.pos.ne'
     (measure_mono_null (subset_sdiff_union s {x}) (measure_union_null hx (measure_singleton x)))
+
+/-- A measure on a countably separated measurable space with zero mass on every singleton has no
+atoms on which the measure is σ-finite. -/
+theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [NullSingletonClass μ] (s : Set X)
+    [SigmaFinite (μ.restrict s)] : ¬ μ.IsAtom s := fun hs ↦
+  not_isAtom_of_nullSingletonClass_of_measure_ne_top hs.measure_ne_top hs
 
 end MeasureTheory.Measure
 

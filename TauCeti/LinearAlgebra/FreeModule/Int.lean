@@ -43,6 +43,8 @@ abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a non
 * `Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`: the cokernel of a square integer
   matrix `A` has `Nat.card` equal to `|det A|`, which is `0` exactly when the cokernel is
   infinite.
+* `Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero`: the cokernel of a square integer matrix
+  of nonzero determinant is finite.
 * `Module.Basis.card_quotient_span_range_nsmul`: rescaling the vectors of a finite integral basis
   by natural numbers `m k`, the quotient by the span of the `m k • b k` has `Nat.card` equal to
   `∏ k, m k`.
@@ -139,6 +141,14 @@ theorem Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det {ι : Type*} [Fint
   refine (AddSubgroup.index_eq_card _).symm.trans ?_
   simpa [LinearMap.toMatrix_eq_toMatrix'] using
     LinearMap.index_range_eq_natAbs_det_toMatrix (Pi.basisFun ℤ ι) (Pi.basisFun ℤ ι) A.toLin'
+
+/-- The cokernel `ℤ^ι ⧸ A ℤ^ι` of a square integer matrix with `det A ≠ 0` is finite. -/
+theorem Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
+    Finite ((ι → ℤ) ⧸ LinearMap.range A.mulVecLin) :=
+  Nat.finite_of_card_ne_zero (by
+    rw [A.natCard_quotient_range_mulVecLin_eq_natAbs_det]
+    exact Int.natAbs_ne_zero.2 hA)
 
 /-! ### Rescaled bases -/
 
