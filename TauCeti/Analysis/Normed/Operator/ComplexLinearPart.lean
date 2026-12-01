@@ -360,10 +360,7 @@ theorem complexAntilinearPart_ofRealCLM_comp_innerSL_apply
     rw [← hmetric, ← hmetric, inner_smul_right]
     calc
       _ = conj (inner ℂ g w) := by
-        apply Complex.ext <;>
-          simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im,
-            Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, conj_re, conj_im,
-            zero_mul, mul_zero, one_mul, zero_sub, sub_zero, zero_add, add_zero]
+        apply Complex.ext <;> simp [-inner_conj_symm]
       _ = inner ℂ w g := inner_conj_symm w g
   rw [ContinuousLinearMap.complexAntilinearPart_apply]
   simp only [ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply, innerSL_apply_apply,

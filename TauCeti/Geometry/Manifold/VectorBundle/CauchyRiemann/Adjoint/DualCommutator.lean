@@ -84,7 +84,8 @@ theorem smul_innerSL_formalAdjoint_smul_sub_eq_dbarFunction_smul_innerSL
       j.dbarFunction (fun y ↦ (f y : ℂ)) x w • innerSL ℂ (η x v) := by
   have hdf : j.dbarFunction (fun y ↦ (f y : ℂ)) x w =
       (Complex.ofRealCLM.comp (mvfderiv I f x)).complexAntilinearPart w := by
-    have hofReal : (fun y ↦ (f y : ℂ)) = Complex.ofRealCLM ∘ f := rfl
+    have hofReal : (fun y ↦ (f y : ℂ)) = Complex.ofRealCLM ∘ f :=
+      funext fun y ↦ (Complex.ofRealCLM_apply (f y)).symm
     rw [hofReal, j.dbarFunction_apply, hJ, Complex.ofRealCLM.mvfderiv_comp_apply hf,
       Complex.ofRealCLM.mvfderiv_comp_apply hf, ContinuousLinearMap.complexAntilinearPart_apply]
     simp only [ContinuousLinearMap.comp_apply]
@@ -104,10 +105,12 @@ theorem smul_innerSL_formalAdjoint_smul_sub_eq_dbarFunction_smul_innerSL
         rw [RingHom.id_apply, hηanti, ← hVsmul]
         exact (inner_smul_left (𝕜 := ℂ) _ e (conj c)).trans (by rw [conj_conj, smul_eq_mul]) }
   have hswap : inner ℂ w v * inner ℂ (η x g) e = inner ℂ w g * inner ℂ (η x v) e := by
-    have h : inner ℂ w v * L g = inner ℂ w g * L v := by
-      simpa [mul_comm] using
-        congr($(Module.Dual.apply_smul_eq_apply_smul_of_finrank_eq_one hT (innerₛₗ ℂ w) L v) g)
-    -- `L u` is `⟪η x u, e⟫` by the definition of `L`.
+    have hL (u : TangentSpace I x) : L u = inner ℂ (η x u) e := rfl
+    have h := LinearMap.congr_fun
+      (Module.Dual.apply_smul_eq_apply_smul_of_finrank_eq_one hT (innerₛₗ ℂ w) L v) g
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, innerₛₗ_apply_apply,
+      innerₛₗ_apply_apply, hL, hL] at h
+    rw [mul_comm (inner ℂ w g)]
     exact h
   rw [mul_assoc, hswap, ← mul_assoc]
 
