@@ -416,9 +416,9 @@ private theorem continuousAt_hamiltonianVectorField_uncurry_const (ω : SmoothTw
       (⟨q.2, ω.hamiltonianVectorField (uncurry (fun (_ : Unit) ↦ K) q.1) q.2⟩ :
         TangentBundle I M)) (((), z₀), x₀) := by
   -- The family is `K` composed with the projection forgetting the parameter.
-  have h := hK.comp (x := (((), z₀), x₀)) (f := fun q : (Unit × (ℝ × ℝ)) × M ↦ (q.1.2, q.2))
-    (continuous_fst.snd.prodMk continuous_snd).continuousAt
-  exact h
+  simpa only [uncurry_def, comp_def] using
+    hK.comp (x := (((), z₀), x₀)) (f := fun q : (Unit × (ℝ × ℝ)) × M ↦ (q.1.2, q.2))
+      (continuous_fst.snd.prodMk continuous_snd).continuousAt
 
 /-- **The energy densities of rescaled maps converge to the area density of the limit, for
 converging data.** Let the perturbations `K_p` depend on a parameter `p` of a topological space
