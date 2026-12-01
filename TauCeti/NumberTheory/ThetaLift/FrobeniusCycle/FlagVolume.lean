@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
 import Mathlib.Algebra.Field.GeomSum
@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Index
 In exponent coordinates, the Pieri region of a Frobenius cycle occupies the fraction
 of each degree slab given by the reciprocal of the complete flag index. The index is
 in the general linear group of the source local ring; lower triangularity is expressed
-by reversing the order of the rows.
+by using the order dual `(Fin k)ᵒᵈ` for both rows and columns.
 
 This identifies the flag factor used in `New.FrobeniusCycle.index_mul_finrank_defectConditions_le`
 in `New/UpperBound/ElementaryDivisors/DefectCount.lean` of [lsernau/grh-lean][short-proof].
@@ -51,10 +51,13 @@ theorem index_iwahori_mul_volume_real_inter_degreeSlab
     simp only [Fintype.card_orderDual, Fintype.card_fin, T.card_residueField_eq_q, T.q_def,
       Nat.cast_prod, Nat.cast_sum, Nat.cast_pow, ← Fin.prod_univ_eq_prod_range,
       geom_sum_eq hq]
-  have hdet : LinearMap.det (pieriStepMap (k := k) T.isEven (T.P : ℝ) 1) ≠ 0 :=
-    det_pieriStepMap_ne_zero T.isEven (by simpa [abs_of_pos (zero_lt_one.trans hP)] using hP.ne') 1
-  have hinj : Function.Injective (pieriStepMap (k := k) T.isEven (T.P : ℝ) 1) :=
-    LinearMap.ker_eq_bot.mp (not_ne_iff.mp (mt LinearMap.det_eq_zero_iff_ker_ne_bot.mpr hdet))
+  let f := pieriStepMap (k := k) T.isEven (T.P : ℝ) 1
+  have hPabs : |(T.P : ℝ)| ≠ 1 := by
+    simpa only [abs_of_pos (zero_lt_one.trans hP)] using hP.ne'
+  have hdet : IsUnit f.det := isUnit_iff_ne_zero.mpr (det_pieriStepMap_ne_zero T.isEven hPabs 1)
+  have hinj : Function.Injective f := by
+    simpa only [← LinearEquiv.coe_coe, LinearMap.coe_equivOfIsUnitDet] using
+      (f.equivOfIsUnitDet hdet).injective
   rw [hindex]
   exact prod_mul_volume_real_inter_degreeSlab hP D (hinj.preimage_image _)
 
