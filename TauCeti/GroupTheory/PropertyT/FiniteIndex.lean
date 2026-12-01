@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.PropertyT.KazhdanPair
+public import TauCeti.GroupTheory.PropertyT.PositiveDefinite
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced
 import TauCeti.GroupTheory.PositiveDefinite.Bounds
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.GroupTheory.PositiveDefinite.Induced
-import TauCeti.GroupTheory.PropertyT.PositiveDefinite
 import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
@@ -46,6 +46,8 @@ Relative property (T) is insensitive to passing to and from subgroups of finite 
 * `Subgroup.relativePropertyT_iff_of_isFiniteRelIndex_of_normal`,
   `Subgroup.relativePropertyT_subgroupOf_iff_of_normal`: universe-`v` finite-index equivalences for
   normal subgroups without countability.
+* `Subgroup.HasUniformPosSemidefApprox.subgroupOf`: uniform positive-definite approximation passes
+  to `Λ.subgroupOf H` for finite-index `H` without countability.
 * `Subgroup.RelativePropertyT.of_isFiniteRelIndex`,
   `Subgroup.relativePropertyT_iff_of_isFiniteRelIndex`,
   `Subgroup.relativePropertyT_subgroupOf_iff`: finite-index transfer and equivalences for
@@ -182,32 +184,13 @@ theorem relativePropertyT_top_iff_of_finiteIndex (K : Subgroup Γ) [K.FiniteInde
   rw [relativePropertyT_max_iff (⊤ : Subgroup Γ), relativePropertyT_max_iff (⊤ : Subgroup K),
     ← relativePropertyT_subgroupOf_iff_of_normal (⊤ : Subgroup Γ) K, top_subgroupOf]
 
-/-! ### Arbitrary subgroups in countable discrete groups -/
-
-section Countable
-
-/-- **Finite-relative-index permanence.** In a countable discrete group `Γ`, if `K` has finite
-relative index in `Λ` (`K.IsFiniteRelIndex Λ`) and `K` has relative property (T), then `Λ` has
-relative property (T) (without requiring `K ≤ Λ`). -/
-theorem RelativePropertyT.of_isFiniteRelIndex [Countable Γ] {K : Subgroup Γ}
-    (hK : K.RelativePropertyT.{u}) (Λ : Subgroup Γ) [K.IsFiniteRelIndex Λ] :
-    Λ.RelativePropertyT.{u} := by
-  obtain ⟨F₁, δ₁, hδ₁, hF₁⟩ :=
-    (K.relativePropertyT_iff_forall_exists_invariant_norm_sub_lt.{u}).mp hK (1 / 4) (by norm_num)
-  exact relativePropertyT_of_exists_invariant_norm_sub_quarter hδ₁ hF₁
-
-/-- In a countable discrete group `Γ`, if `K ≤ Λ` has finite relative index in `Λ`, then `K` has
-relative property (T) if and only if `Λ` does. -/
-theorem relativePropertyT_iff_of_isFiniteRelIndex [Countable Γ] {K Λ : Subgroup Γ}
-    (hKL : K ≤ Λ) [K.IsFiniteRelIndex Λ] :
-    K.RelativePropertyT.{u} ↔ Λ.RelativePropertyT.{u} :=
-  ⟨fun hK ↦ hK.of_isFiniteRelIndex Λ, fun hΛ ↦ hΛ.mono hKL⟩
+/-! ### Uniform positive-definite approximation -/
 
 /-- Inducing positive-definite functions from a finite-index subgroup `H ≤ Γ` via
 `TauCeti.inducedFun` transfers quantitative approximation by normalized positive-definite functions
-from `Λ` to `Λ.subgroupOf H`. -/
-private theorem hasUniformPosSemidefApprox_subgroupOf {Λ H : Subgroup Γ} [H.FiniteIndex]
-    (hΛ : Λ.HasUniformPosSemidefApprox) :
+from `Λ` to `Λ.subgroupOf H`, without requiring countability or normality. -/
+theorem HasUniformPosSemidefApprox.subgroupOf {Λ : Subgroup Γ}
+    (hΛ : Λ.HasUniformPosSemidefApprox) (H : Subgroup Γ) [H.FiniteIndex] :
     (Λ.subgroupOf H).HasUniformPosSemidefApprox := by
   classical
   let : Fintype (Γ ⧸ H) := Subgroup.fintypeQuotientOfFiniteIndex
@@ -243,6 +226,27 @@ private theorem hasUniformPosSemidefApprox_subgroupOf {Λ H : Subgroup Γ} [H.Fi
     RCLike.norm_sub_one_sq_le_of_norm_le_one (hφ.norm_apply_le_one h1 h)
   exact (sq_lt_sq₀ (norm_nonneg _) hε.le).mp (by linarith)
 
+/-! ### Arbitrary subgroups in countable discrete groups -/
+
+section Countable
+
+/-- **Finite-relative-index permanence.** In a countable discrete group `Γ`, if `K` has finite
+relative index in `Λ` (`K.IsFiniteRelIndex Λ`) and `K` has relative property (T), then `Λ` has
+relative property (T) (without requiring `K ≤ Λ`). -/
+theorem RelativePropertyT.of_isFiniteRelIndex [Countable Γ] {K : Subgroup Γ}
+    (hK : K.RelativePropertyT.{u}) (Λ : Subgroup Γ) [K.IsFiniteRelIndex Λ] :
+    Λ.RelativePropertyT.{u} := by
+  obtain ⟨F₁, δ₁, hδ₁, hF₁⟩ :=
+    (K.relativePropertyT_iff_forall_exists_invariant_norm_sub_lt.{u}).mp hK (1 / 4) (by norm_num)
+  exact relativePropertyT_of_exists_invariant_norm_sub_quarter hδ₁ hF₁
+
+/-- In a countable discrete group `Γ`, if `K ≤ Λ` has finite relative index in `Λ`, then `K` has
+relative property (T) if and only if `Λ` does. -/
+theorem relativePropertyT_iff_of_isFiniteRelIndex [Countable Γ] {K Λ : Subgroup Γ}
+    (hKL : K ≤ Λ) [K.IsFiniteRelIndex Λ] :
+    K.RelativePropertyT.{u} ↔ Λ.RelativePropertyT.{u} :=
+  ⟨fun hK ↦ hK.of_isFiniteRelIndex Λ, fun hΛ ↦ hΛ.mono hKL⟩
+
 /-- **Ambient finite-index invariance of relative property (T).** For any subgroup `Λ` and any
 finite-index subgroup `H` of a countable discrete group `Γ`, `Λ.subgroupOf H` has relative property
 (T) in `H` if and only if `Λ` has relative property (T) in `Γ`. -/
@@ -256,8 +260,7 @@ theorem relativePropertyT_subgroupOf_iff [Countable Γ] (Λ H : Subgroup Γ) [H.
       IsFiniteRelIndex.inf inferInstance isFiniteRelIndex_of_finiteIndex
     exact hinfT.of_isFiniteRelIndex Λ
   · exact ((Λ.subgroupOf H).relativePropertyT_iff_hasUniformPosSemidefApprox.{u}).mpr
-      (hasUniformPosSemidefApprox_subgroupOf
-        ((Λ.relativePropertyT_iff_hasUniformPosSemidefApprox.{u}).mp hΛ))
+      (((Λ.relativePropertyT_iff_hasUniformPosSemidefApprox.{u}).mp hΛ).subgroupOf H)
 
 end Countable
 
