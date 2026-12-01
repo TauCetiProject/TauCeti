@@ -39,6 +39,11 @@ These are the chart-level facts used to transport the Morse complex along `σ`
 * `TauCeti.MorseChart.manifoldMorseIndex_criticalPointsEquivOfComp_symm`: the same, read along the
   bijection of critical points.
 * `TauCeti.MorseChart.coord_mfderiv_pullback`: linear fields pull back to linear fields.
+* `TauCeti.ne_apply_of_comp`, `TauCeti.Ioo_subset_closure_range_of_comp`: values avoiding the
+  critical values of `f'`, or dense between any two of them, do the same for `f`, whose critical
+  values are the same.
+* `TauCeti.comp_apply_eq_of_comp`: a map constant on the critical points of `f'`, composed with
+  `σ`, is constant on the critical points of `f`.
 -/
 
 public section
@@ -76,6 +81,34 @@ theorem coe_criticalPointsEquivOfComp_apply (p : criticalPoints 𝓘(ℝ, E) f) 
 theorem coe_criticalPointsEquivOfComp_symm_apply (p' : criticalPoints 𝓘(ℝ, E) f') :
     ((criticalPointsEquivOfComp hf).symm p' : M) = σ.symm p' :=
   rfl
+
+include hf in
+/-- **Critical values under a diffeomorphism.** If `f' ∘ σ = f`, values `c i` avoiding the critical
+values of `f'` avoid those of `f`, which are the same. -/
+theorem ne_apply_of_comp {ι : Type*} {c : ι → ℝ}
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f'), c i ≠ f' x) (i : ι)
+    (x : criticalPoints 𝓘(ℝ, E) f) : c i ≠ f x := by
+  subst hf
+  exact hc i (criticalPointsEquivOfComp rfl x)
+
+include hf in
+/-- **Maps constant on the critical points under a diffeomorphism.** If `f' ∘ σ = f` and `θ` sends
+every critical point of `f'` to `y₀`, then `θ ∘ σ` sends every critical point of `f` to `y₀`. -/
+theorem comp_apply_eq_of_comp {Y : Type*} [TopologicalSpace Y] {θ : C(M', Y)} {y₀ : Y}
+    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f', θ x = y₀) (x : criticalPoints 𝓘(ℝ, E) f) :
+    θ.comp (σ : C(M, M')) x = y₀ := by
+  subst hf
+  exact hθ (criticalPointsEquivOfComp rfl x)
+
+include hf in
+/-- **Dense values under a diffeomorphism.** If `f' ∘ σ = f` and the values `c i` are dense between
+any two critical values of `f'`, they are dense between any two critical values of `f`, which are
+the same. -/
+theorem Ioo_subset_closure_range_of_comp {ι : Type*} {c : ι → ℝ}
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f', Ioo (f' y) (f' x) ⊆ closure (range c))
+    (x y : criticalPoints 𝓘(ℝ, E) f) : Ioo (f y) (f x) ⊆ closure (range c) := by
+  subst hf
+  exact hdense (criticalPointsEquivOfComp rfl x) (criticalPointsEquivOfComp rfl y)
 
 include hf in
 /-- **The bijection of critical points preserves Morse indices.** If `f' ∘ σ = f` and `f'` is `C²`
