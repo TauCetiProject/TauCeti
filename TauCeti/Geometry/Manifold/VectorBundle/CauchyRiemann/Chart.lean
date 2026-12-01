@@ -52,6 +52,8 @@ bounded operator between Sobolev spaces of sections, whose chart data are
 * `TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_eq_coord_tangentHom`: on the image of chart `i`,
   `Zᵢ v` is the reading of `D` on the section reading as the constant `v` in the trivialization of
   chart `i`, so it does not depend on the basis used to define it.
+* `TauCeti.FiniteBundleAtlas.chartZeroOrder_I_smul`: the zeroth-order term of a complex-linear
+  real Cauchy–Riemann operator is complex linear on the chart image.
 * `TauCeti.FiniteBundleAtlas.complexAntilinearPartL_fderiv_coordChangeL_add_chartZeroOrder`: the
   zeroth-order terms of two charts on their overlap.
 * `TauCeti.FiniteBundleAtlas.exists_norm_complexAntilinearPartL_fderiv_coord_le`: a `C¹`
@@ -239,6 +241,26 @@ theorem chartZeroOrder_apply_eq_coord_tangentHom
     (Manifold.mdifferentiableAt_symm_of_mem_baseSet v
       (A.dom_subset_baseSet i (A.symm_mem_dom hz))),
     hc.fderiv_eq, fderiv_const_apply, map_zero, zero_add, A.coord_triv_symm v hz]
+
+/-- **The zeroth-order term of a complex-linear operator is complex linear.** On the image of
+chart `i`, the zeroth-order term `Zᵢ` of a real Cauchy–Riemann operator commuting with
+multiplication by `i` satisfies `Zᵢ (i • v) = i • Zᵢ v`. -/
+theorem chartZeroOrder_I_smul (hD : IsRealCauchyRiemannOperator F (ofComplexManifold E M) D)
+    (hDc : IsComplexLinearOperator F D) {i : Fin A.n} {z : E} (hz : z ∈ A.image i) (v : F) :
+    A.chartZeroOrder D i z (Complex.I • v) = Complex.I • A.chartZeroOrder D i z v := by
+  have hb := A.dom_subset_baseSet i (A.symm_mem_dom hz)
+  -- Near the base point the section reading as `i • v` is `i` times the one reading as `v`.
+  have hs : ∀ᶠ x in 𝓝 ((A.chart i).symm z),
+      (Complex.I • fun x ↦ (A.triv i).symm x v) x = (A.triv i).symm x (Complex.I • v) := by
+    filter_upwards [(A.triv i).open_baseSet.mem_nhds hb] with x hx
+    rw [Pi.smul_apply, ← (A.triv i).symmₗ_apply (R := ℂ) hx,
+      ← (A.triv i).symmₗ_apply (R := ℂ) hx, map_smul]
+  have hD' := hDc.complex_I_smul (σ := fun x ↦ (A.triv i).symm x v) (x := (A.chart i).symm z)
+    (Manifold.mdifferentiableAt_symm_of_mem_baseSet v hb)
+  rw [hD.apply_eq_of_eventuallyEq (Manifold.mdifferentiableAt_symm_of_mem_baseSet _ hb) hs] at hD'
+  rw [A.chartZeroOrder_apply_eq_coord_tangentHom hD hz,
+    A.chartZeroOrder_apply_eq_coord_tangentHom hD hz, coord_tangentHom, coord_tangentHom, hD',
+    ContinuousLinearMap.inCoordinates_smul]
 
 /-- **Change of chart.** On the overlap of charts `i` and `i'`, let `g` be the coordinate change of
 `V` from the trivialization of chart `i` to that of chart `i'`, read in chart `i'`, and let `τ` be
