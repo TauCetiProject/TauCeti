@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import TauCeti.Topology.Covering.Convex
 import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Distance
 
 /-!
@@ -38,8 +37,6 @@ distance `d(π t, b)` from any given real `t`
 * `TauCeti.FlatTorus.exists_circleMk_eq_and_abs_sub_eq`: the distance of the flat circle is
   attained by lifts.
 * `TauCeti.FlatTorus.isCoveringMap_circleMk`: the projection is a covering map.
-* `TauCeti.FlatTorus.exists_circleMk_comp_eq`: continuous maps from `ℝ≥0`, such as Moore paths,
-  lift through the projection.
 * `TauCeti.FlatTorus.sub_eq_sub_of_circleMk_comp_eq_circleMk_comp`: two lifts of the same map out
   of a preconnected space have the same displacements.
 
@@ -53,8 +50,7 @@ public section
 
 noncomputable section
 
-open Function Set
-open scoped NNReal
+open Function
 
 namespace TauCeti.FlatTorus
 
@@ -143,18 +139,6 @@ theorem isCoveringMap_circleMk : IsCoveringMap circleMk := by
     rfl
   rw [he]
   exact isCoveringMap_mk.comp_homeomorph e
-
-/-- **Paths of the flat circle lift to `ℝ`**: every continuous map `f` from the times `ℝ≥0` to the
-flat circle, such as a Moore path, lifts through the covering `ℝ → S¹`, from any lift of its
-starting point. -/
-theorem exists_circleMk_comp_eq (f : C(ℝ≥0, FlatTorus 1)) {s : ℝ} (hs : circleMk s = f 0) :
-    ∃ Γ : C(ℝ≥0, ℝ), Γ 0 = s ∧ circleMk ∘ Γ = f := by
-  obtain ⟨F, hF, hF0, hFf⟩ := isCoveringMap_circleMk.exists_continuousOn_lift_of_convex
-    (convex_Ici 0) (f.continuous.comp continuous_real_toNNReal).continuousOn (mem_Ici.2 le_rfl)
-    (e := s) (by rw [hs, Function.comp_apply, Real.toNNReal_zero])
-  refine ⟨⟨fun t ↦ F t, hF.comp_continuous NNReal.continuous_coe fun t ↦ t.property⟩, hF0,
-    funext fun t ↦ ?_⟩
-  simpa using hFf (show (t : ℝ) ∈ Ici 0 from t.property)
 
 /-- **Two lifts to `ℝ` of the same map into the flat circle have the same displacements**: on a
 preconnected space, two continuous `f, g : X → ℝ` with `π ∘ f = π ∘ g` differ by a constant

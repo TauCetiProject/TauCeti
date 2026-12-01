@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Circle.Cut
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.HomotopyClass
 import TauCeti.Topology.Covering.Convex
+import TauCeti.Topology.PathSpace.Moore.Covering
 
 /-!
 # The free loop space of the flat circle from its broken-geodesic approximation
@@ -22,7 +23,7 @@ with the broken geodesics and the maps of the sequence of cuts.
 
 * **The winding number of a tuple is that of its broken geodesic.** Let `π : ℝ → S¹` be the
   projection (`TauCeti.FlatTorus.circleMk`). Every Moore path of `S¹` lifts through `π`
-  (`TauCeti.FlatTorus.exists_circleMk_comp_eq`), and when every cut-off is below `1 / 2` every
+  (`IsCoveringMap.mooreLiftingFunction`), and when every cut-off is below `1 / 2` every
   lift `Γ` of the closed broken geodesic `geoⁿ(q)`, a loop of duration `L`, has displacement
   `Γ(L) - Γ(0)` equal to the winding number `k` of `q`
   (`TauCeti.FlatTorus.cyclicDistanceCutWinding_eq_sub_of_circleMk_comp_eq`). Indeed on each arc
@@ -109,6 +110,15 @@ private theorem exists_lift_path {γ γ' : MooreFreeLoopSpace (FlatTorus 1)} (p 
   have h := hFg (hmem (u, t))
   simp only [Function.comp_apply, Real.toNNReal_coe, Path.extend_extends'] at h
   exact h
+
+/-- A Moore path of the flat circle lifts to `ℝ`, by the lifting function of the covering
+`π : ℝ → S¹` on Moore paths. -/
+private theorem exists_circleMk_comp_eq_toMoorePath (γ : MoorePath (FlatTorus 1)) :
+    ∃ Γ : C(ℝ≥0, ℝ), circleMk ∘ Γ = γ := by
+  obtain ⟨s, hs⟩ := circleMk_surjective γ.source
+  let p : C(ℝ, FlatTorus 1) := ⟨circleMk, continuous_circleMk⟩
+  exact ⟨((isCoveringMap_circleMk : IsCoveringMap p).mooreLiftingFunction.lift s γ
+    hs.symm).toContinuousMap, funext fun t ↦ MooreLiftingFunction.apply_lift (p := p) _ _ _ _ t⟩
 
 /-- **Joined free loops of the flat circle have the same winding number**: lifts to `ℝ` of two free
 loops joined by a path in the free loop space have the same displacement over the duration of the
@@ -213,7 +223,7 @@ include hr in
 when every cut-off is less than `1 / 2`, every lift `Γ` to `ℝ` of the closed broken geodesic
 `geoⁿ(q)` through a tuple `q` of the distance cut of the flat circle, a loop of duration `L`, has
 displacement `Γ(L) - Γ(0)` the winding number of `q`. Such lifts exist
-(`TauCeti.FlatTorus.exists_circleMk_comp_eq`). -/
+(`IsCoveringMap.mooreLiftingFunction`). -/
 theorem cyclicDistanceCutWinding_eq_sub_of_circleMk_comp_eq {n : ℕ} {δ : Fin (n + 1) → ℝ}
     (hδr : ∀ i, δ i < r) (hδ : ∀ i, δ i < 1 / 2) (q : cyclicDistanceCut (X := FlatTorus 1) δ)
     {Γ : C(ℝ≥0, ℝ)} (hΓ : circleMk ∘ Γ = (cyclicDistanceCutBrokenGeodesic hr hδr q).toMoorePath) :
@@ -372,17 +382,15 @@ theorem mooreFreeLoopZerothHomotopyEquiv_mk {n : ℕ}
 
 /-- **The component of a free loop of the flat circle is indexed by its winding number**: for
 every lift `Γ` to `ℝ` of a free loop `γ` of duration `L`, the index of the component of `γ` is the
-displacement `Γ(L) - Γ(0)`. Such lifts exist (`TauCeti.FlatTorus.exists_circleMk_comp_eq`). -/
+displacement `Γ(L) - Γ(0)`. Such lifts exist (`IsCoveringMap.mooreLiftingFunction`). -/
 theorem mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub (γ : MooreFreeLoopSpace (FlatTorus 1))
     {Γ : C(ℝ≥0, ℝ)} (hΓ : circleMk ∘ Γ = γ.toMoorePath) :
     (mooreFreeLoopZerothHomotopyEquiv hr hpos hlt hhalf hδ (ZerothHomotopy.mk γ) : ℝ) =
       Γ γ.length - Γ 0 := by
   -- `γ` is joined to a broken geodesic, whose lifts have displacement the winding number.
   obtain ⟨n, q, hq⟩ := exists_joined_cyclicDistanceCutBrokenGeodesic hr hpos hlt hδ γ
-  obtain ⟨s, hs⟩ := circleMk_surjective
-    ((cyclicDistanceCutBrokenGeodesic hr (hlt n) q).toMoorePath 0)
-  obtain ⟨Λ, -, hΛ⟩ := exists_circleMk_comp_eq
-    (cyclicDistanceCutBrokenGeodesic hr (hlt n) q).toMoorePath.toContinuousMap hs
+  obtain ⟨Λ, hΛ⟩ := exists_circleMk_comp_eq_toMoorePath
+    (cyclicDistanceCutBrokenGeodesic hr (hlt n) q).toMoorePath
   rw [← ZerothHomotopy.sound hq.somePath, mooreFreeLoopZerothHomotopyEquiv_mk,
     cyclicDistanceCutWinding_eq_sub_of_circleMk_comp_eq hr (hlt n) (hhalf n) q hΛ]
   exact sub_eq_sub_of_joined hq hΛ hΓ
@@ -398,8 +406,7 @@ theorem mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv {r'
       mooreFreeLoopZerothHomotopyEquiv hr' hpos' hlt' hhalf' hδ' := by
   ext x
   induction x with | mk γ =>
-  obtain ⟨s, hs⟩ := circleMk_surjective (γ.toMoorePath 0)
-  obtain ⟨Γ, -, hΓ⟩ := exists_circleMk_comp_eq γ.toMoorePath.toContinuousMap hs
+  obtain ⟨Γ, hΓ⟩ := exists_circleMk_comp_eq_toMoorePath γ.toMoorePath
   exact_mod_cast (mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub hr hpos hlt hhalf hδ γ hΓ).trans
     (mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub hr' hpos' hlt' hhalf' hδ' γ hΓ).symm
 
