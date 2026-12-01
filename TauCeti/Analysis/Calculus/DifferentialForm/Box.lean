@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Box
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Calculus.DifferentialForm.Coordinates
+import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 
 /-!
 # Stokes' theorem on a coordinate box

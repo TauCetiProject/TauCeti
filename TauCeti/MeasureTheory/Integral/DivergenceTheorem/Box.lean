@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 public import TauCeti.Analysis.BoxIntegral.Integrability
+import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -27,7 +28,6 @@ This file provides the algebraic and geometric calculus of `boxBoundarySum`:
   `boxBoundarySum_update_add_boxBoundarySum_update_of_continuousOn`) when a box is split along
   `x k = t`, with cancellation of the paired internal facets;
 * compatibility (`boxBoundarySum_eq_boxIntegral`) with `BoxIntegral.integral` on `Box.face`;
-* `ae_restrict_Icc_mem_pi_Ioo`, giving almost-everywhere membership in the open box;
 * `integral_divergence_eq_boxBoundarySum`, expressing the integral of the divergence
   of a field in terms of its boundary flux;
 * `boxBoundarySum_eq_zero_of_hasFDerivAt`, giving vanishing boundary flux for a continuous field
@@ -281,12 +281,6 @@ theorem boxBoundarySum_eq_boxIntegral [CompleteSpace E] (I : BoxIntegral.Box (Fi
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [I.integral_face_eq_setIntegral_Icc (hFu i) l,
     I.integral_face_eq_setIntegral_Icc (hFl i) l]
-
-/-- Almost every point for volume restricted to a closed coordinate box lies in the open box. -/
-theorem ae_restrict_Icc_mem_pi_Ioo {ι : Type*} [Fintype ι] {a b : ι → ℝ} :
-    ∀ᵐ x ∂volume.restrict (Icc a b), x ∈ pi univ (fun i ↦ Ioo (a i) (b i)) := by
-  rw [volume_pi, ← Measure.restrict_congr_set Measure.univ_pi_Ioo_ae_eq_Icc]
-  exact ae_restrict_mem (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)
 
 /-- For a field continuous on a closed box and differentiable in the open box outside a
 countable set, the integral of its integrable divergence equals its oriented boundary flux.

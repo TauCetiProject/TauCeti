@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Stokes.LocalIdentities
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Box
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
+import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -24,6 +25,10 @@ viscosity this gives Lorentz reciprocity with body forces. The velocities and pr
 the required regularity at every point of the closed box, and the equations hold in its interior.
 The results allow degenerate boxes. A constant pressure shift changes boundary work by a
 multiple of the total comparison flux.
+
+`boxBoundaryWork_sub_eq_boxBoundarySum_reciprocalFlux` identifies the difference of the two
+work integrals with the boundary flux of the reciprocal field. The stress-gradient pairing,
+strain-pressure work and work-flux divergence are integrable on arbitrary compact sets.
 
 ## References
 
@@ -58,6 +63,22 @@ theorem boxBoundaryWork_eq_boxBoundarySum (a b : Fin (n + 1) → ℝ) (μ : ℝ)
     boxBoundaryWork a b μ u p v =
       boxBoundarySum a b (fun i x ↦ (stress μ u p x *ᵥ v x) i) := (rfl)
 
+/-- The boundary flux of the reciprocal field is the difference of the two boundary works. -/
+theorem boxBoundaryWork_sub_eq_boxBoundarySum_reciprocalFlux {a b : Fin (n + 1) → ℝ}
+    (hab : a ≤ b) (μ : ℝ) {u v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    {p q : (Fin (n + 1) → ℝ) → ℝ}
+    (huv : ContinuousOn (fun x ↦ stress μ u p x *ᵥ v x) (Icc a b))
+    (hvu : ContinuousOn (fun x ↦ stress μ v q x *ᵥ u x) (Icc a b)) :
+    boxBoundaryWork a b μ u p v - boxBoundaryWork a b μ v q u =
+      boxBoundarySum a b (fun i x ↦ reciprocalFlux μ u p v q x i) := by
+  have hadd := boxBoundarySum_add_of_continuousOn hab
+    (F := fun i x ↦ (stress μ u p x *ᵥ v x) i)
+    (G := fun i x ↦ -(stress μ v q x *ᵥ u x) i)
+    (fun i ↦ (continuous_apply i).comp_continuousOn huv)
+    (fun i ↦ ((continuous_apply i).comp_continuousOn hvu).neg)
+  simpa only [boxBoundaryWork_eq_boxBoundarySum, reciprocalFlux_eq_sub, Pi.sub_apply,
+    sub_eq_add_neg, boxBoundarySum_neg] using hadd.symm
+
 /-- The coordinate component of the work flux is the pairing with the coordinate traction. -/
 private theorem stress_mulVec_apply_eq_dotProduct (μ : ℝ)
     (u : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ)
@@ -65,8 +86,7 @@ private theorem stress_mulVec_apply_eq_dotProduct (μ : ℝ)
     (v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ) (x : Fin (n + 1) → ℝ)
     (i : Fin (n + 1)) :
     (stress μ u p x *ᵥ v x) i = v x ⬝ᵥ (stress μ u p x *ᵥ Pi.single i 1) := by
-  have hs : (stress μ u p x).IsSymm := transpose_stress μ u p x
-  rw [hs.dotProduct_mulVec_comm (x := v x) (y := Pi.single i 1), single_one_dotProduct]
+  rw [← dotProduct_single_one (stress μ u p x *ᵥ v x) i, stress_mulVec_dotProduct]
 
 /-- Opposing face formula for boundary work. The minus sign on the back face is its outward
 normal orientation. -/
@@ -84,20 +104,9 @@ theorem boxBoundaryWork_eq_sum_faceIntegrals (a b : Fin (n + 1) → ℝ) (μ : �
   simp only [boxBoundaryWork_eq_boxBoundarySum, boxBoundarySum_def,
     stress_mulVec_apply_eq_dotProduct]
 
-/-- The work flux is continuous on the closed box for a `C¹` velocity and continuous pressure
-and comparison field. -/
-theorem continuousOn_stress_mulVec {a b : Fin (n + 1) → ℝ} (μ : ℝ)
-    {u v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
-    {p : (Fin (n + 1) → ℝ) → ℝ}
-    (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 u x)
-    (hp : ContinuousOn p (Icc a b)) (hv : ContinuousOn v (Icc a b)) :
-    ContinuousOn (fun x ↦ stress μ u p x *ᵥ v x) (Icc a b) :=
-  continuousOn_iff_continuous_domRestrict.mpr
-    ((continuousOn_stress μ hu hp).domRestrict.matrix_mulVec hv.domRestrict)
-
 /-- All coordinate traction pairings are integrable on every closed coordinate slice of the
 box. The pressure and the comparison field only need continuity. -/
-theorem integrableOn_boxBoundaryWork_face {a b : Fin (n + 1) → ℝ} (μ : ℝ)
+theorem integrableOn_dotProduct_stress_mulVec_insertNth {a b : Fin (n + 1) → ℝ} (μ : ℝ)
     {u v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
     {p : (Fin (n + 1) → ℝ) → ℝ}
     (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 u x)
@@ -110,20 +119,46 @@ theorem integrableOn_boxBoundaryWork_face {a b : Fin (n + 1) → ℝ} (μ : ℝ)
   exact ((continuous_apply i).comp_continuousOn
     (continuousOn_stress_mulVec μ hu hp hv)).integrableOn_insertNth_Icc (μ := volume) i hc
 
-/-- The trace pairing of the stress with the comparison velocity gradient is integrable for
-`C¹` velocities and continuous pressure on the closed box. -/
-theorem integrableOn_trace_transpose_stress_mul_velocityGradient
-    {a b : Fin (n + 1) → ℝ} (μ : ℝ)
-    {u v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
-    {p : (Fin (n + 1) → ℝ) → ℝ}
-    (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 u x)
-    (hp : ContinuousOn p (Icc a b)) (hv : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 v x) :
-    IntegrableOn (fun x ↦ ((stress μ u p x)ᵀ * velocityGradient v x).trace) (Icc a b) := by
+section Compact
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {s : Set (ι → ℝ)}
+  {ρ : Measure (ι → ℝ)} [IsFiniteMeasureOnCompacts ρ]
+  {u v : (ι → ℝ) → ι → ℝ} {p : (ι → ℝ) → ℝ}
+
+/-- The trace pairing of the stress with the comparison velocity gradient is integrable on a
+compact set for `C¹` velocities and continuous pressure. -/
+theorem integrableOn_trace_transpose_stress_mul_velocityGradient (hs : IsCompact s) (μ : ℝ)
+    (hu : ∀ x ∈ s, ContDiffAt ℝ 1 u x) (hp : ContinuousOn p s)
+    (hv : ∀ x ∈ s, ContDiffAt ℝ 1 v x) :
+    IntegrableOn (fun x ↦ ((stress μ u p x)ᵀ * velocityGradient v x).trace) s ρ := by
   have hc : ContinuousOn (fun x ↦ ((stress μ u p x)ᵀ * velocityGradient v x).trace)
-      (Icc a b) := continuousOn_iff_continuous_domRestrict.mpr
+      s := continuousOn_iff_continuous_domRestrict.mpr
     (((continuousOn_stress μ hu hp).domRestrict.matrix_transpose).matrix_mul
       (continuousOn_velocityGradient hv).domRestrict).matrix_trace
-  exact hc.integrableOn_compact isCompact_Icc
+  exact hc.integrableOn_compact hs
+
+/-- The strain-pressure work density is integrable on a compact set for `C¹` velocities
+and continuous pressure. -/
+theorem integrableOn_strainPressureWork (hs : IsCompact s) (μ : ℝ)
+    (hu : ∀ x ∈ s, ContDiffAt ℝ 1 u x) (hp : ContinuousOn p s)
+    (hv : ∀ x ∈ s, ContDiffAt ℝ 1 v x) :
+    IntegrableOn (fun x ↦ 2 * μ * ((coefficientSymmetricPart (velocityGradient u x))ᵀ *
+      coefficientSymmetricPart (velocityGradient v x)).trace -
+        p x * (velocityGradient v x).trace) s ρ := by
+  simpa only [stress_def, trace_transpose_newtonianStress_mul] using
+    integrableOn_trace_transpose_stress_mul_velocityGradient (ρ := ρ) hs μ hu hp hv
+
+/-- The divergence of the work flux is integrable on a compact set for a `C²` velocity,
+`C¹` pressure and `C¹` comparison field. -/
+theorem integrableOn_trace_velocityGradient_stress_mulVec (hs : IsCompact s) (μ : ℝ)
+    (hu : ∀ x ∈ s, ContDiffAt ℝ 2 u x) (hp : ∀ x ∈ s, ContDiffAt ℝ 1 p x)
+    (hv : ∀ x ∈ s, ContDiffAt ℝ 1 v x) :
+    IntegrableOn (fun x ↦ (velocityGradient (fun y ↦ stress μ u p y *ᵥ v y) x).trace) s ρ := by
+  simpa only [trace_velocityGradient] using
+    (continuousOn_trace_fderiv fun x hx ↦ contDiffAt_stress_mulVec μ (hu x hx) (hp x hx)
+      (hv x hx)).integrableOn_compact (μ := ρ) hs
+
+end Compact
 
 private theorem ae_trace_velocityGradient_stress_mulVec {a b : Fin (n + 1) → ℝ} (μ : ℝ)
     {u v f : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
@@ -146,7 +181,7 @@ private theorem ae_trace_velocityGradient_stress_mulVec {a b : Fin (n + 1) → �
 
 /-- The body-force work is integrable for any force satisfying the momentum equation in the box
 interior. Its pairing agrees almost everywhere with a difference of continuous densities. -/
-theorem integrableOn_dotProduct_force_of_momentum {a b : Fin (n + 1) → ℝ} (μ : ℝ)
+theorem integrableOn_dotProduct_of_stressDivergence_add_eq_zero {a b : Fin (n + 1) → ℝ} (μ : ℝ)
     {u v f : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
     {p : (Fin (n + 1) → ℝ) → ℝ}
     (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 2 u x)
@@ -155,14 +190,11 @@ theorem integrableOn_dotProduct_force_of_momentum {a b : Fin (n + 1) → ℝ} (�
     (hm : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)),
       stressDivergence (stress μ u p) x + f x = 0) :
     IntegrableOn (fun x ↦ v x ⬝ᵥ f x) (Icc a b) := by
-  have hi := integrableOn_trace_transpose_stress_mul_velocityGradient μ
+  have hi := integrableOn_strainPressureWork (ρ := volume) isCompact_Icc μ
     (fun x hx ↦ (hu x hx).of_le (by norm_num))
     (fun x hx ↦ (hp x hx).continuousAt.continuousWithinAt) hv
-  simp only [stress_def, trace_transpose_newtonianStress_mul] at hi
-  have hd := (continuousOn_trace_fderiv fun x hx ↦
-    contDiffAt_stress_mulVec μ (hu x hx) (hp x hx) (hv x hx)).integrableOn_compact
-    (μ := volume) isCompact_Icc
-  simp only [← trace_velocityGradient] at hd
+  have hd := integrableOn_trace_velocityGradient_stress_mulVec (ρ := volume) isCompact_Icc μ
+    hu hp hv
   refine (hi.sub hd).congr ((ae_trace_velocityGradient_stress_mulVec μ hu hp hv hm).mono ?_)
   intro x hx
   simp only [Pi.sub_apply]
@@ -189,8 +221,9 @@ theorem boxBoundaryWork_add_integral_force {a b : Fin (n + 1) → ℝ} (hab : a 
   have hc := continuousOn_stress_mulVec μ (fun x hx ↦ (hu x hx).of_le (by norm_num))
     (fun x hx ↦ (hp x hx).continuousAt.continuousWithinAt)
     (fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt)
-  have hdiv := (continuousOn_trace_fderiv hflux).integrableOn_compact (μ := volume) isCompact_Icc
-  simp only [← trace_velocityGradient, trace_velocityGradient_eq_sum] at hdiv
+  have hdiv := integrableOn_trace_velocityGradient_stress_mulVec (ρ := volume) isCompact_Icc μ
+    hu hp hv
+  simp only [trace_velocityGradient_eq_sum] at hdiv
   have hd := integral_divergence_eq_boxBoundarySum hab countable_empty
     (continuousOn_pi.1 hc)
     (fun x hx ↦ hasFDerivAt_pi'.1
@@ -198,12 +231,11 @@ theorem boxBoundaryWork_add_integral_force {a b : Fin (n + 1) → ℝ} (hab : a 
         one_ne_zero).hasFDerivAt) hdiv
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
     ← trace_velocityGradient_eq_sum] at hd
-  have hi := integrableOn_trace_transpose_stress_mul_velocityGradient μ
+  have hi := integrableOn_strainPressureWork (ρ := volume) isCompact_Icc μ
     (fun x hx ↦ (hu x hx).of_le (by norm_num))
     (fun x hx ↦ (hp x hx).continuousAt.continuousWithinAt) hv
-  simp only [stress_def, trace_transpose_newtonianStress_mul] at hi
   rw [integral_congr_ae (ae_trace_velocityGradient_stress_mulVec μ hu hp hv hm), integral_sub
-    hi (integrableOn_dotProduct_force_of_momentum μ hu hp hv hm)] at hd
+    hi (integrableOn_dotProduct_of_stressDivergence_add_eq_zero μ hu hp hv hm)] at hd
   rw [boxBoundaryWork_eq_boxBoundarySum]
   linarith
 

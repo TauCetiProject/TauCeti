@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Quaternion.AffineFace
 public import TauCeti.Analysis.Quaternion.Cutoff
 import TauCeti.Analysis.Quaternion.Cauchy.Concentration
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
-import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Box
+import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 
 /-!
 # The Cauchy–Fueter formulas on affine parallelepipeds
