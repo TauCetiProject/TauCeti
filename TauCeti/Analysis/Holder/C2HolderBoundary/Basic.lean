@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.InnerProductSpace.GraphPatch
 import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Sets with `C^{2,α}` boundary
@@ -96,8 +96,8 @@ theorem HasC2HolderBoundary.hasC11GraphBoundary {Ω : Set E} {α : ℝ≥0}
   refine hasC11GraphBoundary_iff.2 fun z hz => ?_
   obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG1, hG2, -, hr, hpatch⟩ := h z hz
   exact ⟨ν, γ, G, r, hν, hγ.of_le (by norm_num), hγν, hG1,
-    lipschitzWith_of_nnNorm_fderiv_le ((hγ.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero)
-      fun x => by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG2 x, hr,
+    TauCeti.lipschitzWith_of_norm_hasFDerivAt_le (fun x => ((hγ.fderiv_right (m := 1)
+      le_rfl).differentiable one_ne_zero x).hasFDerivAt) hG2, hr,
     by rw [inter_comm, hpatch, inter_comm]⟩
 
 end Set

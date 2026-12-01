@@ -12,7 +12,7 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.Order.OrderClosed
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
@@ -392,8 +392,8 @@ theorem HasC1GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC1G
     Ω.HasLipschitzGraphBoundary := by
   refine hasLipschitzGraphBoundary_iff.2 fun x hx => ?_
   obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG, hr, hpatch⟩ := hasC1GraphBoundary_iff.1 h x hx
-  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable one_ne_zero)
-    fun z => by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG z, hγν, hr, hpatch⟩
+  exact ⟨ν, γ, G, r, hν, TauCeti.lipschitzWith_of_norm_hasFDerivAt_le
+    (fun z => (hγ.differentiable one_ne_zero z).hasFDerivAt) hG, hγν, hr, hpatch⟩
 
 open Metric in
 /-- A set `Ω` has **`C^{1,1}` graph boundary** if near every point `x` of its frontier, in some

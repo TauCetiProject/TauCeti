@@ -29,7 +29,9 @@ piece is in `Lᵖ` on the covered set (`MeasureTheory.MemLp.restrict_of_subset_i
 compactness, a function in `Lᵖ` on a neighbourhood within a compact set of each of its points is
 in `Lᵖ` on the compact set (`IsCompact.memLp_restrict_of_forall_nhdsWithin`).
 For a function in `Lᵖ` on each piece, the same subadditivity holds for the real-valued norm
-`lpNorm` (`MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`).
+`lpNorm` (`MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`), so local bounds near each point
+of a compact closure give a global one
+(`MeasureTheory.exists_lpNorm_restrict_le_mul_of_isCompact_closure`).
 On a countable union of sets the `L^∞` seminorm is the supremum of the `L^∞` seminorms on the
 pieces (`MeasureTheory.eLpNorm_exponent_top_restrict_iUnion`).
 
@@ -60,6 +62,8 @@ the `Lᵖ` norm of `f` on `t` is at most that of `ψ • f`
   `Lᵖ` on the covered set.
 * `MeasureTheory.lpNorm_restrict_le_sum_of_subset_biUnion`: subadditivity of `lpNorm` over a
   finite cover.
+* `MeasureTheory.exists_lpNorm_restrict_le_mul_of_isCompact_closure`: local `lpNorm` bounds near
+  each point of a compact closure give a global bound.
 * `IsCompact.memLp_restrict_of_forall_nhdsWithin`: `Lᵖ` on a neighbourhood within a compact set
   of each of its points gives `Lᵖ` on the compact set.
 -/
@@ -238,6 +242,32 @@ theorem lpNorm_restrict_le_sum_of_subset_biUnion {E ι : Type*} [NormedAddCommGr
           ((eLpNorm_mono_measure f (Measure.restrict_mono_set μ hu)).trans
             (eLpNorm_restrict_biUnion_finset_le f hp t s))
     _ = ∑ i ∈ t, lpNorm f p (μ.restrict (s i)) := ENNReal.toReal_sum hfin
+
+/-- **Local `lpNorm` bounds near a compact closure give a global one.** Let `1 ≤ p`, let `s` have
+compact closure, and let `f i`, `i ∈ ι`, be functions in `Lᵖ` on `s`. If every point of the closure
+of `s` has an open neighbourhood `V` and a constant `C` with
+`lpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * R i` for every `i`, then a single constant bounds
+`lpNorm (f i) p (μ.restrict s)` by a multiple of `R i` for every `i`. This is how local a priori
+estimates near each point of a bounded domain become a global one. -/
+theorem exists_lpNorm_restrict_le_mul_of_isCompact_closure [TopologicalSpace α] {E ι : Type*}
+    [NormedAddCommGroup E] {f : ι → α → E} {R : ι → ℝ} (hp : 1 ≤ p) {s : Set α}
+    (hs : IsCompact (closure s)) (hf : ∀ i, MemLp (f i) p (μ.restrict s))
+    (h : ∀ x ∈ closure s, ∃ V, IsOpen V ∧ x ∈ V ∧ ∃ C : ℝ,
+      ∀ i, lpNorm (f i) p (μ.restrict (s ∩ V)) ≤ C * R i) :
+    ∃ C : ℝ, ∀ i, lpNorm (f i) p (μ.restrict s) ≤ C * R i := by
+  -- Finitely many of the neighbourhoods cover the closure of `s`; sum the local estimates.
+  choose! V hVo hxV C hC using h
+  obtain ⟨t, hts, hcover⟩ := hs.elim_nhds_subcover V fun x hx => (hVo x hx).mem_nhds (hxV x hx)
+  refine ⟨∑ x ∈ t, C x, fun i => ?_⟩
+  have hcover' : s ⊆ ⋃ x ∈ t, s ∩ V x := fun y hy => by
+    obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.1 (hcover (subset_closure hy))
+    exact Set.mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
+  calc lpNorm (f i) p (μ.restrict s)
+      ≤ ∑ x ∈ t, lpNorm (f i) p (μ.restrict (s ∩ V x)) :=
+        lpNorm_restrict_le_sum_of_subset_biUnion hp hcover' fun x _ =>
+          (hf i).mono_measure (Measure.restrict_mono Set.inter_subset_left le_rfl)
+    _ ≤ ∑ x ∈ t, C x * R i := Finset.sum_le_sum fun x hxt => hC x (hts x hxt) i
+    _ = (∑ x ∈ t, C x) * R i := (Finset.sum_mul _ _ _).symm
 
 /-- A function in `Lᵖ` on each of finitely many sets is in `Lᵖ` on every set they cover. -/
 theorem MemLp.restrict_of_subset_iUnion {ι : Type*} [Finite ι] {f : α → ε} {s : Set α}

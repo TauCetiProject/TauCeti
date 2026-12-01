@@ -9,6 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.GraphPatch
 public import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.VanishingMeanOscillation
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
+import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.PDE.Ellipticity.EllipticCLMSet
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
@@ -59,12 +61,13 @@ The constants depend on `Ω`, `p` and the coefficients, not on `u` or `f`.
   (`TauCeti.PDE.exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq`) applies with no
   boundary condition.
 * **Covering.** Finitely many of these neighbourhoods cover the compact closure of `Ω`, and the
-  `Lᵖ` norm on `Ω` is at most the sum of those on the pieces.
+  `Lᵖ` norm on `Ω` is at most the sum of those on the pieces
+  (`MeasureTheory.exists_lpNorm_restrict_le_mul_of_isCompact_closure`).
 * **Absorbing the gradient.** A set with `C^{1,1}` graph boundary has Lipschitz graph boundary,
   so it is a Lipschitz domain and the Rellich–Kondrachov theorem
   (`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomain`) gives Ehrling's inequality
   `‖u‖_{W^{1,p}} ≤ ε ‖D²u‖ + C_ε ‖u‖`, which absorbs `‖∇u‖` into the left side
-  (`TauCeti.exists_norm_le_mul_add_of_norm_iteratedGradient_le`).
+  (`TauCeti.Wkp.exists_norm_le_mul_add_of_norm_iteratedGradient_one_le_of_isCompactOperator`).
 
 The restriction `p > 2` comes from the estimate near a flat boundary portion.
 
@@ -149,8 +152,8 @@ private theorem exists_lpNorm_iteratedGradient_le_of_ball_inter_eq {p : ℝ≥0�
     (continuous_id.inner continuous_const)⟩
   have hH : (H : Set E) = Φ ⁻¹' {z | φ z < ⟪z, ν⟫_ℝ} :=
     Opens.coe_mk.trans (preimage_shearAlong_setOf_lt_inner hν hφν).symm
-  have hφG : LipschitzWith G φ := lipschitzWith_of_nnNorm_fderiv_le hφd fun z => by
-    rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG z
+  have hφG : LipschitzWith G φ :=
+    lipschitzWith_of_norm_hasFDerivAt_le (fun z => (hφd z).hasFDerivAt) hG
   -- The inverse shear is the shear by `-φ`, which satisfies the same bounds.
   have hφn : ContDiff ℝ 1 (-φ) := hφ.neg
   have hφnL : LipschitzWith G (fderiv ℝ (-φ)) := by
@@ -217,13 +220,8 @@ private theorem exists_lpNorm_iteratedGradient_le_of_ball_subset {p : ℝ≥0∞
     linarith [(abs_le.1 h).1]
   have hΩU : (Omega : Set E) ∩ U = (H : Set E) ∩ U := by
     rw [inter_eq_right.2 (by rw [hU]; exact hρΩ), inter_eq_right.2 hUH]
-  have hell' : ∀ y ∈ (U : Set E), A y ∈ ellipticCLMSet lam Λ := fun y hy => by
-    rw [hU] at hy
-    refine mem_ellipticCLMSet_iff.2 ⟨fun ξ => by rw [real_inner_comm]; exact hell y hy ξ,
-      fun η ξ => (abs_real_inner_le_norm _ _).trans ?_⟩
-    calc ‖η‖ * ‖A y ξ‖ ≤ ‖η‖ * (‖A y‖ * ‖ξ‖) := by gcongr; exact (A y).le_opNorm ξ
-      _ ≤ ‖η‖ * (Λ * ‖ξ‖) := by gcongr; exact hAΛ y
-      _ = Λ * ‖η‖ * ‖ξ‖ := by ring
+  have hell' : ∀ y ∈ (U : Set E), A y ∈ ellipticCLMSet lam Λ := fun y hy =>
+    mem_ellipticCLMSet_of_le_inner_of_norm_le (hell y (by rwa [hU] at hy)) (hAΛ y)
   obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_memVMO_of_inter_eq hp hp_top hA hlam
     (norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero)) (fun _ => Opens.mem_mk) hΩU hell'
     (isCompact_closedBall x (ρ / 2)) (by rw [hU]; exact closedBall_subset_ball (half_lt_self hρ))
@@ -301,25 +299,21 @@ theorem exists_norm_iteratedGradient_le_of_memVMO_of_hasC11GraphBoundary {p : �
         traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
           ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x) →
       ‖iteratedGradient 1 u‖ ≤ C * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) := by
-  have hloc := fun x hx => exists_lpNorm_iteratedGradient_le_of_mem_closure hp hp_top hbdry hA
-    hAΛ hlam hW hΩW hell hb hbβ hc hcγ (x := x) hx
-  -- Finitely many such neighbourhoods cover the compact closure of `Ω`; sum the estimates.
-  choose! V hVo hxV C hC using hloc
-  obtain ⟨t, htΩ, hcover⟩ := hΩ.isCompact_closure.elim_nhds_subcover V
-    fun x hx => (hVo x hx).mem_nhds (hxV x hx)
-  refine ⟨∑ x ∈ t, C x, fun u f hu heq => ?_⟩
-  have hcoverΩ : (Omega : Set E) ⊆ ⋃ x ∈ t, (Omega : Set E) ∩ V x := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover (subset_closure hy))
-    exact mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
-  calc ‖iteratedGradient 1 u‖
-      = lpNorm (iteratedGradient 1 u) p (volume.restrict (Omega : Set E)) :=
-        Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)
-    _ ≤ ∑ x ∈ t, lpNorm (iteratedGradient 1 u) p (volume.restrict ((Omega : Set E) ∩ V x)) :=
-        lpNorm_restrict_le_sum_of_subset_biUnion (one_le_two.trans hp.le) hcoverΩ fun x _ =>
-          (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
-    _ ≤ ∑ x ∈ t, C x * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) :=
-        Finset.sum_le_sum fun x hxt => hC x (htΩ x hxt) u f hu heq
-    _ = _ := (Finset.sum_mul _ _ _).symm
+  -- Finitely many of the neighbourhoods of the points of the compact closure of `Ω` cover it; sum
+  -- the estimates on them, uniformly over the solutions `(u, f)`.
+  obtain ⟨C, hC⟩ := exists_lpNorm_restrict_le_mul_of_isCompact_closure
+    (ι := {q : Wkp volume Omega p 2 × Lp ℝ p (volume.restrict (Omega : Set E)) //
+      firstOrder 1 q.fst ∈ w1p0Submodule volume Omega p ∧ ∀ᵐ x ∂volume.restrict (Omega : Set E),
+        traceCLM ℝ E (A x ∘L iteratedGradient 1 q.fst x) +
+          ⟪b x, iteratedGradient 0 (lowerOrder 1 q.fst) x⟫_ℝ + c x * value 2 q.fst x = q.snd x})
+    (f := fun q => iteratedGradient 1 q.val.fst) (R := fun q => ‖q.val.snd‖ +
+      ‖iteratedGradient 0 (lowerOrder 1 q.val.fst)‖ + ‖value 2 q.val.fst‖)
+    (one_le_two.trans hp.le) hΩ.isCompact_closure (fun _ => Lp.memLp _) fun x hx => by
+      obtain ⟨V, hV, hxV, C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_mem_closure hp hp_top
+        hbdry hA hAΛ hlam hW hΩW hell hb hbβ hc hcγ hx
+      exact ⟨V, hV, hxV, C, fun ⟨_, hu, heq⟩ => hC _ _ hu heq⟩
+  exact ⟨C, fun u f hu heq => (Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)).trans_le
+    (hC ⟨(u, f), hu, heq⟩)⟩
 
 /-- **The global `W^{2,p}` estimate on a bounded `C^{1,1}` domain for VMO coefficients**
 (Gilbarg–Trudinger, Theorem 9.14, for coefficients of vanishing mean oscillation). Under the
@@ -353,7 +347,8 @@ theorem exists_norm_le_of_memVMO_of_hasC11GraphBoundary {p : ℝ≥0∞} [Fact (
       (W1p.isCompactOperator_valueL_of_isLipschitzDomain
         (hbdry.hasC1GraphBoundary.hasLipschitzGraphBoundary.isLipschitzDomain
           (finrank_euclideanSpace_fin (𝕜 := ℝ))) hΩ) 1
-  obtain ⟨C, hC⟩ := exists_norm_le_mul_add_of_norm_iteratedGradient_le hK C₀
+  obtain ⟨C, -, hC⟩ :=
+    exists_norm_le_mul_add_of_norm_iteratedGradient_one_le_of_isCompactOperator hK C₀
   exact ⟨C, fun u f hu0 heq => hC u (norm_nonneg f) (hC₀ u f hu0 heq)⟩
 
 end PDE
