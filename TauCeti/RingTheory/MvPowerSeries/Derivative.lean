@@ -55,6 +55,14 @@ series only; here the substituted series may have any number of variables.
 * `MvPowerSeries.pderiv_substAlgHom`: the chain rule for substitution over a coefficient algebra.
 * `PowerSeries.pderiv_subst`: the chain rule for substitution of a multivariate power series into
   a one-variable power series.
+
+## Implementation notes
+
+The uniqueness of solutions of the transport equation,
+`MvPowerSeries.eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero`, follows
+`New.CMLattice.eq_of_pderiv_sub_eq_of_rescale_eq` in `grh/src/Lib/CM/Integrality/LogTheta.lean`
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean), revision
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -153,10 +161,11 @@ theorem eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero [DecidableEq σ] {i j : σ}
     have hd : d + single i 1 = n := sub_add_single_one_cancel hn
     have hj : coeff (d + single j 1) f = 0 :=
       ih _ (by simp [d, hij.symm, hk])
-    have := congrArg (coeff d) h₀
-    rw [coeff_pderiv, coeff_pderiv, hd, hj, zero_mul, mul_comm, ← Nat.cast_succ,
-      ← nsmul_eq_mul, nsmul_eq_zero_iff, or_iff_left (Nat.succ_ne_zero _)] at this
-    simpa using this
+    have hdi : d i = k := by simp [d, hk]
+    have h : (k + 1) • coeff n f = 0 := by
+      simpa [coeff_pderiv, hd, hj, hdi, nsmul_eq_mul, mul_comm] using congrArg (coeff d) h₀
+    -- `(k + 1) • coeff n f = 0`, so `coeff n f = 0` by torsion-freeness
+    simpa using (nsmul_eq_zero_iff_right k.succ_ne_zero).mp h
 
 end MvPowerSeries
 

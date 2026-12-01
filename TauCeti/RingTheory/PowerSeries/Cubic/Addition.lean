@@ -269,6 +269,7 @@ theorem _root_.RingHom.exists_map_subst_eq_subst_add_of_cubic_series {S : Type*}
   rw [← hΦ, map_eulerAddition, hΦX, hΦX, hΦf, hΦf,
     subst_add_eq_eulerAddition_of_cubic_series hx hy h hd (u := Φ ↑U⁻¹)]
   · simp [Φ]
-  · rw [← hΦf, ← hΦf, ← map_mul, ← map_one Φ, ← map_sub, ← map_mul, ← hU, Units.inv_mul]
+  -- `Φ` maps `U⁻¹ * (1 - f(z₀) f(z₁)) = 1` to the condition on `u`
+  · simpa [hU, hΦf] using congrArg Φ U.inv_mul
 
 end TauCeti
