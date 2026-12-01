@@ -161,6 +161,49 @@ theorem graphPermD_ne_one (n : ℕ) (hn : 2 ≤ n) : graphPermD n hn ≠ 1 := by
 @[simp] theorem orderOf_graphPermD (n : ℕ) (hn : 2 ≤ n) : orderOf (graphPermD n hn) = 2 :=
   orderOf_eq_prime (graphPermD_sq n hn) (graphPermD_ne_one n hn)
 
+namespace DynkinType
+
+/-- The exchange of the two fork nodes in Bourbaki's numbering, the final two indices. -/
+def typeDBourbakiForkSwap (n : ℕ) (hn : 2 ≤ n) : Equiv.Perm (Fin n) :=
+  Equiv.swap ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩
+
+/-- The Bourbaki fork swap sends index `n - 2` to index `n - 1`. -/
+@[simp] lemma typeDBourbakiForkSwap_apply_left (n : ℕ) (hn : 2 ≤ n) :
+    typeDBourbakiForkSwap n hn ⟨n - 2, by omega⟩ = ⟨n - 1, by omega⟩ := by
+  simp [typeDBourbakiForkSwap]
+
+/-- The Bourbaki fork swap sends index `n - 1` to index `n - 2`. -/
+@[simp] lemma typeDBourbakiForkSwap_apply_right (n : ℕ) (hn : 2 ≤ n) :
+    typeDBourbakiForkSwap n hn ⟨n - 1, by omega⟩ = ⟨n - 2, by omega⟩ := by
+  simp [typeDBourbakiForkSwap]
+
+/-- The Bourbaki fork swap fixes every index except `n - 2` and `n - 1`. -/
+@[simp] lemma typeDBourbakiForkSwap_apply_of_ne_of_ne (n : ℕ) (hn : 2 ≤ n) (i : Fin n)
+    (hi : (i : ℕ) ≠ n - 2) (hi' : (i : ℕ) ≠ n - 1) : typeDBourbakiForkSwap n hn i = i := by
+  apply Equiv.swap_apply_of_ne_of_ne <;> simpa [Fin.ext_iff]
+
+/-- The Bourbaki fork swap is `TauCeti.graphPermD` conjugated by the reversal of `Fin n`. -/
+theorem typeDBourbakiForkSwap_apply_rev (n : ℕ) (hn : 2 ≤ n) (i : Fin n) :
+    typeDBourbakiForkSwap n hn i.rev = (graphPermD n hn i).rev := by
+  by_cases h0 : (i : ℕ) = 0
+  · have hi : i = ⟨0, by omega⟩ := Fin.ext h0
+    rw [hi, graphPermD_apply_left]
+    have : (⟨0, by omega⟩ : Fin n).rev = ⟨n - 1, by omega⟩ := Fin.ext (by simp [Fin.val_rev])
+    rw [this, typeDBourbakiForkSwap_apply_right]
+    exact Fin.ext (by simp [Fin.val_rev])
+  · by_cases h1 : (i : ℕ) = 1
+    · have hi : i = ⟨1, by omega⟩ := Fin.ext h1
+      rw [hi, graphPermD_apply_right]
+      have : (⟨1, by omega⟩ : Fin n).rev = ⟨n - 2, by omega⟩ := Fin.ext (by simp [Fin.val_rev])
+      rw [this, typeDBourbakiForkSwap_apply_left]
+      exact Fin.ext (by simp [Fin.val_rev])
+    · rw [graphPermD_apply_of_ne_of_ne n hn i h0 h1,
+        typeDBourbakiForkSwap_apply_of_ne_of_ne n hn _ (by simp [Fin.val_rev]; omega)
+          (by simp [Fin.val_rev]; omega)]
+
+
+end DynkinType
+
 /-- The `E₆` graph permutation sends node `0` to node `5`. -/
 @[simp] lemma graphPermE6_apply_zero : graphPermE6 0 = 5 := by decide
 /-- The `E₆` graph permutation fixes node `1`. -/
