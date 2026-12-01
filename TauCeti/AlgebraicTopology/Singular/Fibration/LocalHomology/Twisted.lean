@@ -90,7 +90,7 @@ then `TauCeti.TopCat.singularHomologyComplFiberIso`.
 * `TauCeti.TopCat.twistedHomologyComplFiberConstantIso_hom_naturality`,
   `TauCeti.TopCat.twistedHomologyComplFiberIso_hom_naturality`: the two identifications are natural
   in maps over `B`.
-* `fiberLocalization_comp_twistedHomologyComplFiberIso_hom_naturality`, in the namespace
+* `homologyMap_comp_fiberLocalization_comp_twistedHomologyComplFiberIso_hom`, in the namespace
   `TauCeti.LocalCoefficientSystem`: the twisted shriek map of the inclusion of `b` commutes with
   maps of fibrations over `B`.
 * `livesOverFundamentalClass_homologyMap_overTwistedChainComplexMap_iff`, in the namespace
@@ -286,17 +286,6 @@ section Naturality
 
 variable {E' : _root_.TopCat.{u}} {p' : E' ⟶ B} {f : E ⟶ E'}
 
-omit [NormedSpace ℝ V] [T1Space B] in
-/-- Transport in `L` along two paths to the same point which start at equal points and agree at
-every time is the same, after identifying the fibres at the starting points. -/
-private lemma eqToHom_comp_map_eq_map_of_forall_apply_eq {x x' : B} (h : x = x')
-    (hL : L.obj (FundamentalGroupoid.mk x) = L.obj (FundamentalGroupoid.mk x'))
-    (γ : Path x' b) (γ' : Path x b) (hγ : ∀ t, γ t = γ' t) :
-    eqToHom hL ≫ L.map (⟦γ⟧ : FundamentalGroupoid.mk x' ⟶ FundamentalGroupoid.mk b) =
-      L.map (⟦γ'⟧ : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk b) := by
-  subst h
-  rw [eqToHom_refl, Category.id_comp, Path.ext (funext hγ)]
-
 omit [T1Space B] in
 /-- For a map `f : E ⟶ E'` over `B`, the excision onto the part of `E` over a set `U` followed by
 the map of pairs `(E, E ∖ p⁻¹(b)) ⟶ (E', E' ∖ p'⁻¹(b))` is the restriction of `f` to the parts
@@ -324,6 +313,57 @@ private lemma singularHomologyMap_excisionMap_comp_ofSubsetMap (M : ModuleCat.{u
   rw [← TopPair.singularHomologyMap_comp, ← TopPair.interPairMap_comp_excisionMap,
     TopPair.singularHomologyMap_comp]
 
+omit [T1Space B] in
+/-- On the part of `E` over the chart ball, the coefficient comparison for `f ≫ p'` is the change
+of coefficients along `f` followed by the coefficient comparison for `p'` pulled back along the
+restriction `TopPair.interPairMap f hU hB` of `f`: both are transport by `L` along the
+straight-line contraction to `b`, which for `f ≫ p'` traces the same path from `p' (f z)`. -/
+private lemma pullbackMap_comp_chartBallPullbackIsoConstant_interPairMap
+    (hU : MapsTo f ((f ≫ p') ⁻¹' e.chartBall b ε) (p' ⁻¹' e.chartBall b ε))
+    (hB : MapsTo f ((f ≫ p') ⁻¹' {b})ᶜ (p' ⁻¹' {b})ᶜ) :
+    (pullback (TopPair.Hom.fst
+        (TopPair.excisionMap (X := E) ((f ≫ p') ⁻¹' e.chartBall b ε) ((f ≫ p') ⁻¹' {b})ᶜ)).hom).map
+        (eqToIso (congrArg (fun g : E ⟶ B ↦ (pullback g.hom).obj L) (rfl : f ≫ p' = f ≫ p')) ≪≫
+          (pullbackCompIso (TopPair.Hom.fst
+            (fiberComplPairMap (p := ⇑(f ≫ p')) (p' := ⇑p') f rfl b)).hom p'.hom).app L).hom ≫
+      ((TopPair.fstPullbackCompIso
+          (TopPair.excisionMap (X := E) ((f ≫ p') ⁻¹' e.chartBall b ε) ((f ≫ p') ⁻¹' {b})ᶜ)
+          (fiberComplPairMap (p := ⇑(f ≫ p')) (p' := ⇑p') f rfl b) ((pullback p'.hom).obj L)).inv ≫
+        eqToHom (congrArg (fun h ↦ (pullback (TopPair.Hom.fst h).hom).obj ((pullback p'.hom).obj L))
+          (excisionMap_comp_fiberComplPairMap hU hB))) ≫
+      (TopPair.fstPullbackCompIso (TopPair.interPairMap f hU hB)
+          (TopPair.excisionMap (X := E') (p' ⁻¹' e.chartBall b ε) (p' ⁻¹' {b})ᶜ)
+          ((pullback p'.hom).obj L)).hom ≫
+      (pullback (TopPair.Hom.fst (TopPair.interPairMap f hU hB)).hom).map
+          (chartBallPullbackIsoConstant (p := p') L e hb hε).hom ≫
+      (pullbackConstantIso (TopPair.Hom.fst (TopPair.interPairMap f hU hB)).hom
+          (L.obj (FundamentalGroupoid.mk b))).hom =
+    (chartBallPullbackIsoConstant (p := f ≫ p') L e hb hε).hom := by
+  refine NatTrans.ext (funext fun z ↦ ?_)
+  -- The components are stated on the ambient space of the excised pair, which is the fibre of the
+  -- composite natural transformations only after unfolding `TopPair.interPair`, so `erw` is needed.
+  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
+    NatTrans.comp_app, NatTrans.comp_app]
+  simp only [eqToIso.hom, eqToHom_app, Iso.app_hom, pullback_map_app,
+    chartBallPullbackIsoConstant_hom_app, pullbackConstantIso_hom_app, Category.assoc]
+  -- The comparisons of iterated pullbacks are stated for the ambient maps `TopPair.Hom.fst` of
+  -- composite pair maps, which match the goal only after unfolding `TopPair.Hom.fst_comp`.
+  erw [pullbackCompIso_hom_app_app, TopPair.fstPullbackCompIso_inv_app,
+    TopPair.fstPullbackCompIso_hom_app, Category.comp_id, Category.id_comp, Category.id_comp,
+    Category.comp_id]
+  -- The remaining transport `eqToHom` is between definitionally equal fibres of `L`, and the two
+  -- paths agree since `p' ∘ f = p`.
+  erw [Category.id_comp]
+  have hx := (congrArg p' (TopPair.interPairMap_fst_apply f hU hB z.as)).symm
+  refine (congrArg (· ≫ _) (eqToHom_map L (congrArg FundamentalGroupoid.mk hx)).symm).trans
+    ((L.map_comp _ _).symm.trans (congrArg L.map ?_))
+  refine Path.Homotopic.Quotient.eqToHom_comp_mk_eq_mk_of_forall_apply_eq hx _ _ fun t ↦ ?_
+  -- Both paths are the straight line in the chart from `p' (f x) = p x` to `e b`; the evaluation
+  -- lemmas are stated for homotopies of bundled maps, which the trace unfolds to.
+  erw [ContinuousMap.Homotopy.evalAt_apply, ContinuousMap.Homotopy.evalAt_apply,
+    OpenPartialHomeomorph.chartBallHomotopy_apply, OpenPartialHomeomorph.chartBallHomotopy_apply]
+  exact congrArg (fun y ↦ e.symm (e b + (1 - (t : ℝ)) • (e y - e b))) hx.symm
+
 /-- **Local homology along a fibre with pulled-back coefficients is natural in maps over the
 base.** Let `p : E ⟶ B` and `p' : E' ⟶ B` be continuous maps to a `T₁` space, `L` a local
 coefficient system on `B`, `e` a chart at `b`, and `f : E ⟶ E'` a map over `B`. Under the
@@ -343,8 +383,9 @@ theorem twistedHomologyComplFiberConstantIso_hom_naturality (hε₀ : 0 < ε) (h
   have hB : MapsTo f ((f ≫ p') ⁻¹' {b})ᶜ (p' ⁻¹' {b})ᶜ := fun _ hx ↦ hx
   -- After excision onto the parts of `E` and `E'` over the chart ball, `f` restricts to a map
   -- `g` of the excised pairs. The coefficient systems here are typed on the ambient spaces of the
-  -- pairs only up to unfolding, so the squares are composed with `whisker_eq` rather than by
-  -- rewriting.
+  -- pairs only up to unfolding: `rw` with these squares does not find their left-hand sides, and
+  -- `simp only` makes no progress since the goal is type-correct only after that unfolding. The
+  -- squares are instead composed as terms, `whisker_eq` placing each one in the composite.
   have := isIso_twistedHomologyMap_excisionMap_chartBall (p := f ≫ p') e hb hε₀
     ((pullback (f ≫ p').hom).obj L) m
   refine (cancel_epi (TopPair.twistedHomologyMap
@@ -352,6 +393,9 @@ theorem twistedHomologyComplFiberConstantIso_hom_naturality (hε₀ : 0 < ε) (h
       ((pullback (f ≫ p').hom).obj L) m)).1 ?_
   rw [twistedHomologyMap_excisionMap_comp_twistedHomologyComplFiberConstantIso_hom_assoc,
     fiberComplTwistedHomologyMap_def_assoc]
+  -- The naturality square is stated for the pullback along `TopPair.Hom.fst` of the excision,
+  -- which the coefficient change of `fiberComplTwistedHomologyMap` matches only after unfolding
+  -- `TopPair.interPair`, so `erw` is needed.
   erw [TopPair.twistedHomologyMap_naturality_assoc]
   dsimp only [Functor.comp_obj]
   have h₁ := TopPair.twistedHomologyMap_comp_of_comp_eq_assoc
@@ -389,24 +433,7 @@ theorem twistedHomologyComplFiberConstantIso_hom_naturality (hε₀ : 0 < ε) (h
     (TopPair.twistedHomologyCoefficientMap_comp_assoc _ _ _ _ _ _).symm).trans ?_
   refine (TopPair.twistedHomologyCoefficientMap_comp_assoc _ _ _ _ _ _).symm.trans ?_
   congr 2
-  refine NatTrans.ext (funext fun z ↦ ?_)
-  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
-    NatTrans.comp_app, NatTrans.comp_app]
-  simp only [eqToIso.hom, eqToHom_app, Iso.app_hom, pullback_map_app,
-    chartBallPullbackIsoConstant_hom_app, pullbackConstantIso_hom_app, Category.assoc]
-  erw [pullbackCompIso_hom_app_app, TopPair.fstPullbackCompIso_inv_app,
-    TopPair.fstPullbackCompIso_hom_app, Category.comp_id, Category.id_comp, Category.id_comp,
-    Category.comp_id]
-  -- The remaining transport `eqToHom` is between definitionally equal fibres of `L`, and the two
-  -- paths agree since `p' ∘ f = p`.
-  erw [Category.id_comp]
-  refine eqToHom_comp_map_eq_map_of_forall_apply_eq L
-    (congrArg p' (TopPair.interPairMap_fst_apply f hU hB z.as)).symm _ _ _ fun t ↦ ?_
-  -- Both paths are the straight line in the chart from `p' (f x) = p x` to `e b`.
-  erw [ContinuousMap.Homotopy.evalAt_apply, ContinuousMap.Homotopy.evalAt_apply,
-    OpenPartialHomeomorph.chartBallHomotopy_apply, OpenPartialHomeomorph.chartBallHomotopy_apply]
-  exact congrArg (fun y ↦ e.symm (e b + (1 - (t : ℝ)) • (e y - e b)))
-    (congrArg p' (TopPair.interPairMap_fst_apply f hU hB z.as))
+  exact pullbackMap_comp_chartBallPullbackIsoConstant_interPairMap L e hb hε hU hB
 
 end Naturality
 
@@ -595,7 +622,7 @@ the localization at the fibre followed by `TauCeti.TopCat.twistedHomologyComplFi
 commutes with `f`: `j_! ∘ f_* = f_* ∘ j_!`, where on the left `f` acts on `Hₙ₊ᵣ(E; p*L) →
 Hₙ₊ᵣ(E'; p'*L)` as a map over `B`, and on the right through its restriction `p⁻¹(b) ⟶ p'⁻¹(b)`. -/
 @[reassoc]
-theorem fiberLocalization_comp_twistedHomologyComplFiberIso_hom_naturality :
+theorem homologyMap_comp_fiberLocalization_comp_twistedHomologyComplFiberIso_hom :
     HomologicalComplex.homologyMap (overTwistedChainComplexMap L f hf) m ≫
         ((pullback p'.hom).obj L).fiberLocalization p' b m ≫
           (TopCat.twistedHomologyComplFiberIso L e hb hε hε₀ hp' n m h).hom =
@@ -624,7 +651,8 @@ theorem livesOverFundamentalClass_homologyMap_overTwistedChainComplexMap_iff
         ((TopCat.twistedHomologyComplFiberIso L e hb hε hε₀ hp n m h).hom.hom
           ((((pullback p.hom).obj L).fiberLocalization p b m).hom α)) ≠ 0 := by
   have h' := congrArg (fun φ ↦ φ.hom α)
-    (fiberLocalization_comp_twistedHomologyComplFiberIso_hom_naturality e hb hε hε₀ hp hp' hf h)
+    (homologyMap_comp_fiberLocalization_comp_twistedHomologyComplFiberIso_hom e hb hε hε₀ hp hp'
+      hf h)
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h'
   rw [livesOverFundamentalClass_iff_twistedHomologyComplFiberIso_hom_ne_zero e hb hε hε₀ hp' h, h']
 
