@@ -131,7 +131,7 @@ theorem _root_.OpenPartialHomeomorph.uliftIntSingularHomologyIso_hom_localOrient
         (φ.localOrientationOfOrientedChart hx o hE).val =
       (singularHomologyComplSingletonIsoOfOrientation (ModuleCat.of ℤ ℤ) φ hx o hE).inv 1 := by
   rw [OpenPartialHomeomorph.coe_localOrientationOfOrientedChart,
-    TopPair.uliftIntSingularHomologyIso_hom, ← TopPair.singularHomologyCoefficientMap_def,
+    TopPair.uliftIntSingularHomologyIso_hom,
     ← ConcreteCategory.comp_apply,
     singularHomologyComplSingletonIsoOfOrientation_inv_coefficient_naturality,
     ConcreteCategory.comp_apply, uliftIntIso_hom_apply, ULift.one_down]
