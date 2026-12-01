@@ -214,8 +214,13 @@ theorem ker_incidenceBoundary_eq_comap [Fintype O.carrier] (R : Type*) [CommRing
   ext c
   have hb := incidenceBoundary_eq_neg_mulVec (G := G) (O := O) (R := R) c
   simp only [Finsupp.equivFunOnFinite_symm_coe] at hb
-  simp only [LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb, Finsupp.coe_zero, neg_eq_zero]
-  rfl
+  simp only [LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb, Finsupp.coe_zero, neg_eq_zero,
+    Submodule.mem_comap, LinearEquiv.coe_coe, Matrix.mulVecLin_apply]
+  -- The goal is now `B *ᵥ ⇑c = 0 ↔ B *ᵥ linearEquivFunOnFinite c = 0`, closed by
+  -- `Finsupp.linearEquivFunOnFinite_apply`. That lemma cannot fire here: `c` is indexed by
+  -- `O.carrier` as a set of edges of `G.toSerreGraph` and the equivalence by `O.carrier` as a set
+  -- of darts, and these types agree only after unfolding `toSerreGraph`.
+  exact Iff.rfl
 
 /-- **The dimension of the cycle space.** Over a nontrivial commutative ring, the kernel of the
 oriented incidence matrix has dimension `m - n + c`, stated additively: its dimension plus the
