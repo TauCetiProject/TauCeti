@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Finance.MarketImpact.FeedbackVolatility
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
 
 /-!
@@ -49,49 +50,6 @@ open Filter Topology
 
 namespace TauCeti.Finance
 
-/-! ### Derivatives of slices of a map of three real variables -/
-
-section Slices
-
-variable {G : ℝ × ℝ × ℝ → ℝ} {a b c : ℝ}
-
-/-- The derivative of `G` along the first axis is its Fréchet derivative applied to `(1, 0, 0)`. -/
-private theorem hasDerivAt_slice₀ (hG : DifferentiableAt ℝ G (a, b, c)) :
-    HasDerivAt (fun s ↦ G (s, b, c)) (fderiv ℝ G (a, b, c) (1, 0, 0)) a :=
-  hG.hasFDerivAt.comp_hasDerivAt a ((hasDerivAt_id a).prodMk (hasDerivAt_const a (b, c)))
-
-/-- The derivative of `G` along the second axis is its Fréchet derivative applied to `(0, 1, 0)`. -/
-private theorem hasDerivAt_slice₁ (hG : DifferentiableAt ℝ G (a, b, c)) :
-    HasDerivAt (fun s ↦ G (a, s, c)) (fderiv ℝ G (a, b, c) (0, 1, 0)) b :=
-  hG.hasFDerivAt.comp_hasDerivAt b
-    ((hasDerivAt_const b a).prodMk ((hasDerivAt_id b).prodMk (hasDerivAt_const b c)))
-
-/-- The derivative of `G` along the third axis is its Fréchet derivative applied to `(0, 0, 1)`. -/
-private theorem hasDerivAt_slice₂ (hG : DifferentiableAt ℝ G (a, b, c)) :
-    HasDerivAt (fun s ↦ G (a, b, s)) (fderiv ℝ G (a, b, c) (0, 0, 1)) c :=
-  hG.hasFDerivAt.comp_hasDerivAt c
-    ((hasDerivAt_const c a).prodMk ((hasDerivAt_const c b).prodMk (hasDerivAt_id c)))
-
-/-- A property holding near `(a, b, c)` holds near `a` on the slice through `(a, b, c)` parallel to
-the first axis. -/
-private theorem eventually_slice₀ {P : ℝ × ℝ × ℝ → Prop} (h : ∀ᶠ q in 𝓝 (a, b, c), P q) :
-    ∀ᶠ s in 𝓝 a, P (s, b, c) :=
-  ((by fun_prop : Continuous fun s : ℝ ↦ (s, b, c)).tendsto a).eventually h
-
-/-- A property holding near `(a, b, c)` holds near `b` on the slice through `(a, b, c)` parallel to
-the second axis. -/
-private theorem eventually_slice₁ {P : ℝ × ℝ × ℝ → Prop} (h : ∀ᶠ q in 𝓝 (a, b, c), P q) :
-    ∀ᶠ s in 𝓝 b, P (a, s, c) :=
-  ((by fun_prop : Continuous fun s : ℝ ↦ (a, s, c)).tendsto b).eventually h
-
-/-- A property holding near `(a, b, c)` holds near `c` on the slice through `(a, b, c)` parallel to
-the third axis. -/
-private theorem eventually_slice₂ {P : ℝ × ℝ × ℝ → Prop} (h : ∀ᶠ q in 𝓝 (a, b, c), P q) :
-    ∀ᶠ s in 𝓝 c, P (a, b, s) :=
-  ((by fun_prop : Continuous fun s : ℝ ↦ (a, b, s)).tendsto c).eventually h
-
-end Slices
-
 /-- Near a point where the uncurried map `(s, y, u) ↦ C s y u` is `C²`, its partial derivatives in
 each variable, and the second partial derivative in the middle variable, are its iterated
 directional derivatives along the coordinate axes. -/
@@ -114,21 +72,13 @@ private theorem eventually_deriv_eq_iteratedFDerivAlong {C : ℝ → ℝ → ℝ
       (hq.iteratedFDerivAlong (m := 1) _ (by norm_num)).differentiableAt one_ne_zero⟩
   filter_upwards [hd, hd.eventually_nhds] with ⟨s, y, u⟩ ⟨hq₀, hq₁⟩ hnear
   simp only [iteratedFDerivAlong_cons_apply (vs := []), iteratedFDerivAlong_nil]
-  refine ⟨hasDerivAt_slice₀ hq₀, hasDerivAt_slice₁ hq₀, ?_, hasDerivAt_slice₂ hq₀⟩
+  refine ⟨hasDerivAt_slice_left hq₀, hasDerivAt_slice_right_left hq₀, ?_,
+    hasDerivAt_slice_right_right hq₀⟩
   rw [iteratedFDerivAlong_cons_apply]
-  refine (hasDerivAt_slice₁ hq₁).congr_of_eventuallyEq ?_
-  filter_upwards [eventually_slice₁ hnear] with y' hy'
-  simpa using (hasDerivAt_slice₁ hy'.1).deriv
-
-/-- For a map which is `C³` at `p`, differentiating along a list `l` of at most two directions and
-then along `v` is the same at `p` as differentiating along `v` first. -/
-private theorem iteratedFDerivAlong_append_singleton_apply {g : ℝ × ℝ × ℝ → ℝ} {p : ℝ × ℝ × ℝ}
-    (hg : ContDiffAt ℝ 3 g p) {l : List (ℝ × ℝ × ℝ)} (hl : l.length ≤ 2) (v : ℝ × ℝ × ℝ) :
-    iteratedFDerivAlong ℝ (l ++ [v]) g p = iteratedFDerivAlong ℝ (v :: l) g p := by
-  refine (List.perm_middle.trans (by simp)).iteratedFDerivAlong_eq_of_contDiffAt hg ?_
-  rw [minSmoothness_of_isRCLikeNormedField]
-  simp only [List.length_append, List.length_singleton]
-  exact_mod_cast (by omega : l.length + 1 ≤ 3)
+  refine (hasDerivAt_slice_right_left hq₁).congr_of_eventuallyEq ?_
+  filter_upwards [((by fun_prop : Continuous fun y' : ℝ ↦ (s, y', u)).tendsto y).eventually hnear]
+    with y' hy'
+  simpa using (hasDerivAt_slice_right_left hy'.1).deriv
 
 /-- The Black–Scholes residual of the first variation `(y, u) ↦ ∂_ρ C(0, y, u)` of a family
 `C(ρ, y, u)` which is `C³` at `(0, x, t)`, written with iterated directional derivatives in which
@@ -155,8 +105,10 @@ private theorem residual_deriv_eq_iteratedFDerivAlong {C : ℝ → ℝ → ℝ �
   have hA (l : List (ℝ × ℝ × ℝ)) (hl : l.length ≤ 2) :
       iteratedFDerivAlong ℝ l (fun q : ℝ × ℝ × ℝ ↦ C' q.1 q.2.1 q.2.2) (0, x, t) =
         iteratedFDerivAlong ℝ ((1, 0, 0) :: l) g (0, x, t) := by
-    rw [(hC'.iteratedFDerivAlong l).eq_of_nhds, ← iteratedFDerivAlong_append,
-      iteratedFDerivAlong_append_singleton_apply hC hl]
+    rw [(hC'.iteratedFDerivAlong l).eq_of_nhds, ← iteratedFDerivAlong_append]
+    refine (List.perm_middle.trans (by simp)).iteratedFDerivAlong_eq_of_contDiffAt hC ?_
+    rw [minSmoothness_of_isRCLikeNormedField, List.length_append, List.length_singleton]
+    exact_mod_cast (by omega : l.length + 1 ≤ 3)
   obtain ⟨h₀, -⟩ := (eventually_deriv_eq_iteratedFDerivAlong (hC.of_le (by norm_num))).self_of_nhds
   obtain ⟨-, h₁, h₁₁, h₂⟩ := (eventually_deriv_eq_iteratedFDerivAlong hC'2).self_of_nhds
   simp only [C'] at h₁ h₁₁ h₂
@@ -192,7 +144,7 @@ private theorem iteratedFDerivAlong_feedback_eq_zero
   have hA (j : ι) (l : List (ℝ × ℝ × ℝ)) (hl : l.length ≤ 2) :
       HasDerivAt (A j l) (iteratedFDerivAlong ℝ ((1, 0, 0) :: l) (g j) (0, x, t)) 0 := by
     rw [iteratedFDerivAlong_cons_apply]
-    refine hasDerivAt_slice₀
+    refine hasDerivAt_slice_left
       (((hF j).iteratedFDerivAlong (m := 1) l ?_).differentiableAt one_ne_zero)
     have hl' : l.length + 1 ≤ 3 := by omega
     rw [add_comm]
@@ -203,7 +155,8 @@ private theorem iteratedFDerivAlong_feedback_eq_zero
       (ρ * ∑ j, w j t * A j [(0, 1, 0), (0, 1, 0)] ρ) ^ 2 / 2 * A i [(0, 1, 0), (0, 1, 0)] ρ +
     r * (x * A i [(0, 1, 0)] ρ - A i [] ρ)
   have hΦ : Φ =ᶠ[𝓝 0] 0 := by
-    filter_upwards [hres, eventually_slice₀ (eventually_all.2 fun j ↦
+    filter_upwards [hres, ((by fun_prop : Continuous fun ρ : ℝ ↦ (ρ, x, t)).tendsto 0).eventually
+      (eventually_all.2 fun j ↦
       eventually_deriv_eq_iteratedFDerivAlong (C := fun s y u ↦ F s j y u)
         ((hF j).of_le (by norm_num)))] with ρ hρ hq
     have hH : HasDerivAt (fun z ↦ ρ * ∑ j, w j t * deriv (fun y ↦ F ρ j y t) z)
