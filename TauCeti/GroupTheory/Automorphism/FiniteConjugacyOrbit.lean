@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Group.End
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.Automorphism.Outer
 import TauCeti.GroupTheory.Finiteness
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Finite orbits of conjugacy classes of homomorphisms
@@ -61,7 +63,7 @@ theorem hasFiniteConjugacyOrbitUnder_iff_exists_finite :
     refine ⟨Quotient.out '' orbit H ρ.conjugacyClass, h.image _, fun φ hφ ↦ ?_⟩
     have hmem : (ρ.comp φ.toMonoidHom).conjugacyClass ∈ orbit H ρ.conjugacyClass :=
       ⟨(⟨φ, hφ⟩ : H)⁻¹, by
-        simp [Subgroup.smul_def, MulAut.inv_symm]⟩
+        simp [Subgroup.smul_def, MulAut.inv_symm, MonoidHom.mulAut_smul_def]⟩
     refine ⟨_, ⟨_, hmem, rfl⟩, conjugacyClass_eq_iff.mp ?_⟩
     exact (ConjugacyClass.out_conjugacyClass _).symm
   · rintro ⟨S, hS, hcover⟩
@@ -70,13 +72,13 @@ theorem hasFiniteConjugacyOrbitUnder_iff_exists_finite :
     obtain ⟨σ, hσ, hk⟩ := hcover ((φ⁻¹ : H) : MulAut G) (φ⁻¹ : H).property
     exact ⟨σ, hσ, (conjugacyClass_eq_iff.mpr hk).symm.trans (by
       dsimp only
-      rw [Subgroup.smul_def, ConjugacyClass.smul_conjugacyClass, Subgroup.coe_inv, MulAut.inv_def])⟩
+      rw [Subgroup.smul_def, ConjugacyClass.smul_conjugacyClass, MonoidHom.mulAut_smul_def,
+        Subgroup.coe_inv, MulAut.inv_def])⟩
 
 /-- A conjugacy class has finite pullback orbit precisely when its stabilizer has finite index. -/
 theorem hasFiniteConjugacyOrbitUnder_iff_finiteIndex :
-    HasFiniteConjugacyOrbitUnder H ρ ↔ (stabilizer H ρ.conjugacyClass).FiniteIndex := by
-  rw [HasFiniteConjugacyOrbitUnder, ← Set.finite_coe_iff, Subgroup.finiteIndex_iff_finite_quotient]
-  exact (orbitEquivQuotientStabilizer H ρ.conjugacyClass).finite_iff
+    HasFiniteConjugacyOrbitUnder H ρ ↔ (stabilizer H ρ.conjugacyClass).FiniteIndex :=
+  finite_orbit_iff_finiteIndex_stabilizer _
 
 namespace HasFiniteConjugacyOrbitUnder
 
@@ -87,17 +89,13 @@ theorem congr (h : HasFiniteConjugacyOrbitUnder H ρ)
 
 /-- Passing to a smaller subgroup preserves finiteness of the orbit. -/
 theorem mono (h : HasFiniteConjugacyOrbitUnder H ρ) (hLH : L ≤ H) :
-    HasFiniteConjugacyOrbitUnder L ρ := by
-  refine h.subset ?_
-  rintro _ ⟨φ, rfl⟩
-  exact ⟨⟨φ, hLH φ.property⟩, rfl⟩
+    HasFiniteConjugacyOrbitUnder L ρ :=
+  h.subset (orbit_subgroup_mono hLH _)
 
 /-- Finiteness for a subgroup of finite index implies finiteness for the larger group. -/
 theorem of_finiteRelIndex (h : HasFiniteConjugacyOrbitUnder L ρ)
-    (hLH : L.IsFiniteRelIndex H) : HasFiniteConjugacyOrbitUnder H ρ := by
-  rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex, ← stabilizer_subgroupOf,
-    ← Subgroup.isFiniteRelIndex_iff_finiteIndex] at h ⊢
-  exact h.trans hLH
+    (hLH : L.IsFiniteRelIndex H) : HasFiniteConjugacyOrbitUnder H ρ :=
+  finite_orbit_of_isFiniteRelIndex h hLH
 
 /-- Postcomposition by a group homomorphism preserves finite conjugacy orbits. -/
 theorem comp (h : HasFiniteConjugacyOrbitUnder H ρ) (f : K →* K') :
