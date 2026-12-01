@@ -61,9 +61,12 @@ theorem sum_primeWeight_mul_max_mem_Icc_of_two_cutoffs {ι : Type*} [DecidableEq
     let κ (j : ι) := if j ∈ t then b else x * b / x₁
     (∑ n ∈ Ioc 0 (x * b), primeWeight d 1 n * max (y / n - κ (next n i)) 0) ∈
       Set.Icc 0 (4 * y * Real.log x₁) := by
-  have h (n : ℕ) : max (-(↑(if next n i ∈ t then b else x * b / x₁) : ℝ)) 0 = 0 :=
-    max_eq_right (neg_nonpos.mpr (Nat.cast_nonneg _))
-  simpa only [zero_div, zero_sub, h, mul_zero, sum_const_zero, sub_zero] using
-    sum_primeWeight_mul_max_sub_mem_Icc_of_two_cutoffs d t next i hx hdiv hy₀ hy
+  intro κ
+  have hzero := sum_mul_max_zero_order_eq_zero (s := Ioc 0 (x * b)) (a := primeWeight d 1)
+    (w := fun n ↦ (κ (next n i) : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _)
+  have h := sum_primeWeight_mul_max_sub_mem_Icc_of_two_cutoffs d t next i hx hdiv hy₀ hy
+  dsimp only at h
+  rw [hzero] at h
+  simpa only [sub_zero] using h
 
 end TauCeti.OneSidedBound

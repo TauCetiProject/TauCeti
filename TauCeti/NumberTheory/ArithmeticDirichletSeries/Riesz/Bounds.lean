@@ -78,6 +78,13 @@ theorem sum_prime_weight_mul_max_sub_mem_Icc {a w : ℕ → ℝ} {N : ℕ} {y z 
     have hzdiv := (div_le_div_of_nonneg_right hzy n.cast_nonneg).trans hdiv
     rw [hzero, max_eq_right (sub_nonpos.mpr hzdiv), sub_self, mul_zero]
 
+/-- A finite sum of weighted Riesz ramps vanishes at order zero when the cutoffs are
+nonnegative on the summation set. -/
+theorem sum_mul_max_zero_order_eq_zero {s : Finset ℕ} {a w : ℕ → ℝ}
+    (hw : ∀ n ∈ s, 0 ≤ w n) :
+    ∑ n ∈ s, a n * max (0 / n - w n) 0 = 0 :=
+  sum_eq_zero fun n hn ↦ by simp [max_eq_right (neg_nonpos.mpr (hw n hn))]
+
 /-- Nonnegative prime weights bounded by twice von Mangoldt give a capped sum in
 `[0, 4y log X]` when `X * w n ≥ y` at each summation index. -/
 theorem sum_prime_weight_mul_max_mem_Icc {a w : ℕ → ℝ} {N : ℕ} {y X : ℝ}
@@ -86,9 +93,7 @@ theorem sum_prime_weight_mul_max_mem_Icc {a w : ℕ → ℝ} {N : ℕ} {y X : �
     (hw : ∀ n ∈ Ioc 0 N, y ≤ X * w n) :
     (∑ n ∈ Ioc 0 N, a n * max (y / n - w n) 0) ∈ Set.Icc 0 (4 * y * Real.log X) := by
   have hw₀ n hn := nonneg_of_mul_nonneg_right (hy.trans (hw n hn)) (zero_lt_one.trans_le hX)
-  have hzero : (∑ n ∈ Ioc 0 N, a n * max (0 / n - w n) 0) = 0 := by
-    exact sum_eq_zero fun n hn ↦ by simp [max_eq_right (neg_nonpos.mpr (hw₀ n hn))]
-  simpa only [hzero, sub_zero, mul_sub, mul_zero] using
+  simpa only [sum_mul_max_zero_order_eq_zero (a := a) hw₀, sub_zero] using
     sum_prime_weight_mul_max_sub_mem_Icc hy hX ha hw₀ hw
 
 end TauCeti
