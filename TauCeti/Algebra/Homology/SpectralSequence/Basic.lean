@@ -99,16 +99,71 @@ def Hom.fromPage {E E' : SpectralSequence C c r₀} (f : E ⟶ E') (s : ℤ)
 lemma Hom.fromPage_hom {E E' : SpectralSequence C c r₀} (f : E ⟶ E') (s : ℤ) (hs : r₀ ≤ s)
     (r : ℤ) (hr : s ≤ r) : (f.fromPage s hs).hom r hr = f.hom r (hs.trans hr) := (rfl)
 
+@[simp]
+lemma Hom.fromPage_id (E : SpectralSequence C c r₀) (s : ℤ) (hs : r₀ ≤ s) :
+    (𝟙 E : E ⟶ E).fromPage s hs = 𝟙 (E.fromPage s hs) :=
+  (rfl)
+
+@[simp]
+lemma Hom.fromPage_comp {E E' E'' : SpectralSequence C c r₀} (f : E ⟶ E') (g : E' ⟶ E'')
+    (s : ℤ) (hs : r₀ ≤ s) :
+    (f ≫ g).fromPage s hs = f.fromPage s hs ≫ g.fromPage s hs :=
+  (rfl)
+
+@[simp]
+lemma Hom.fromPage_self {E E' : SpectralSequence C c r₀} (f : E ⟶ E') :
+    f.fromPage r₀ le_rfl = f :=
+  (rfl)
+
+@[simp]
+lemma Hom.fromPage_fromPage {E E' : SpectralSequence C c r₀} {s t : ℤ}
+    (hs : r₀ ≤ s) (hst : s ≤ t) (f : E ⟶ E') :
+    (f.fromPage s hs).fromPage t hst = f.fromPage t (hs.trans hst) :=
+  (rfl)
+
 /-- Rebasing spectral sequences from page `r₀` to page `s ≥ r₀`, as a functor. -/
-@[expose, simps]
 def fromPageFunctor (C : Type u) [Category.{v} C] [Abelian C] {κ : Type*}
     (c : ℤ → ComplexShape κ) (r₀ s : ℤ) (hs : r₀ ≤ s := by lia) :
     SpectralSequence C c r₀ ⥤ SpectralSequence C c s where
   obj E := E.fromPage s hs
   map f := f.fromPage s hs
 
+@[simp]
+lemma fromPageFunctor_obj {s : ℤ} {hs : r₀ ≤ s} (E : SpectralSequence C c r₀) :
+    (fromPageFunctor C c r₀ s hs).obj E = E.fromPage s hs :=
+  (rfl)
+
+@[simp]
+lemma fromPageFunctor_map {s : ℤ} {hs : r₀ ≤ s} {E E' : SpectralSequence C c r₀} (f : E ⟶ E') :
+    (fromPageFunctor C c r₀ s hs).map f =
+      eqToHom (fromPageFunctor_obj E) ≫ f.fromPage s hs ≫
+        eqToHom (fromPageFunctor_obj E').symm := by
+  change f.fromPage s hs = eqToHom rfl ≫ f.fromPage s hs ≫ eqToHom rfl
+  simp
+
+@[simp]
+lemma fromPage_self : E.fromPage r₀ le_rfl = E := rfl
+
 lemma fromPage_fromPage (s t : ℤ) (hs : r₀ ≤ s) (hst : s ≤ t) :
     (E.fromPage s hs).fromPage t hst = E.fromPage t (hs.trans hst) := rfl
+
+@[simp]
+lemma fromPageFunctor_self :
+    fromPageFunctor C c r₀ r₀ le_rfl = 𝟭 (SpectralSequence C c r₀) :=
+  Functor.ext (fun _ ↦ rfl) (fun _ _ f ↦ by
+    -- `eqToHom` endpoints are only definitionally equal after unfolding `fromPageFunctor`.
+    change f.fromPage r₀ le_rfl = eqToHom rfl ≫ f ≫ eqToHom rfl
+    simp)
+
+@[simp]
+lemma fromPageFunctor_comp_fromPageFunctor {s t : ℤ} (hs : r₀ ≤ s) (hst : s ≤ t) :
+    fromPageFunctor C c r₀ s hs ⋙ fromPageFunctor C c s t hst =
+      fromPageFunctor C c r₀ t (hs.trans hst) :=
+  Functor.ext (fun _ ↦ rfl) (fun _ _ f ↦ by
+    -- `eqToHom` endpoints are only definitionally equal after unfolding `fromPageFunctor`.
+    change (f.fromPage s hs).fromPage t hst =
+      eqToHom rfl ≫ f.fromPage t (hs.trans hst) ≫ eqToHom rfl
+    simp)
 
 end FromPage
 
