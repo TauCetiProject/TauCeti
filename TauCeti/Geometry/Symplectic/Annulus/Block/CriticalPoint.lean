@@ -192,12 +192,9 @@ private theorem continuousOn_exitTime_and_exitTime_eq_zero_iff
   set W : ZMod n → Set (ℝ × ℝ) := fun k ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)
   have hinj := injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN
   have hKc : IsCompact (quotientCyclicBlock W) :=
-    isCompact_quotientCyclicBlock_image_stripTwistCoord (F := fun k : ZMod n ↦ F k.val)
-      (J := Icc 0 1) isCompact_Icc (fun k ↦ by simpa only [univ_prod] using hc k.val k.val_lt)
-      fun k ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht
+    isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc hc hF
   have hmk : QuotientAddGroup.mk ⁻¹' quotientCyclicBlock W = cyclicBlock W :=
-    Set.ext (coe_mem_quotientCyclicBlock_iff fun k ↦ add_mem_image_stripTwistCoord_iff
-      fun ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht)
+    Set.ext (coe_mem_quotientCyclicBlock_iff (add_mem_image_stripTwistCoord_Icc_iff hF))
   have hV' := AddSubgroup.isCompleteVectorField_quotientMk hVc
   have hproj := AddSubgroup.quotientMk_globalFlow hV hVc
   -- the open set of configurations near the block on which the lifted field is `-grad W`
@@ -252,10 +249,7 @@ theorem two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero :
   classical
   let := diagonalQuotientRiemannianBundle (ZMod n)
   set W : ZMod n → Set (ℝ × ℝ) := fun k ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)
-  have hKc := isCompact_quotientCyclicBlock_image_stripTwistCoord
-    (F := fun k : ZMod n ↦ F k.val) (J := Icc 0 1) isCompact_Icc
-    (fun k ↦ by simpa only [univ_prod] using hc k.val k.val_lt)
-    fun k ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht
+  have hKc := isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc hc hF
   -- the cut-off negative gradient field and its open set of agreement
   obtain ⟨V, hV, hVc, hVeq, hVmul, C, -, hCU, hV0⟩ :=
     exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction hS (n := 1) le_rfl
@@ -315,8 +309,7 @@ theorem exists_periodic_prodMap_coe_ne_of_stripClosingDefect :
   obtain ⟨q, hq, rfl⟩ := hy
   obtain ⟨q', hq', rfl⟩ := hy'
   obtain ⟨z, z', hz, hz', -, -, hzz'⟩ := exists_periodic_prodMap_coe_ne_of_isStripGenerating hgen hS
-    (fun k ↦ add_mem_image_stripTwistCoord_iff fun ⟨x, t⟩ ht ↦ by
-      simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht)
+    (add_mem_image_stripTwistCoord_Icc_iff hF)
     ⟨hq, (mvfderiv_quotientCyclicAction_eq_zero_iff hS q).1 hcq⟩
     ⟨hq', (mvfderiv_quotientCyclicAction_eq_zero_iff hS q').1 hcq'⟩ hne
   exact ⟨z, z', hz, hz', hzz'⟩

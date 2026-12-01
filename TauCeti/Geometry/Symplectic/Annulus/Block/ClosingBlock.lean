@@ -512,6 +512,33 @@ theorem injOn_fst_of_strictMonoOn_of_strictAntiOn {J : Set ℝ}
     ∀ k < n, ∀ x, InjOn (fun t ↦ (F k (x, t)).1) J := fun k hk x ↦
   (em (k ∈ P)).elim (fun h ↦ (hP k hk h x).injOn) fun h ↦ (hN k hk h x).injOn
 
+include hF in
+/-- The deck translation of the first components, for the factors indexed by `ZMod n` and read on
+points of the strip. -/
+private theorem fst_apply_add_one_zero (k : ZMod n) :
+    ∀ q ∈ Prod.snd ⁻¹' Icc (0 : ℝ) 1, (F k.val (q + (1, 0))).1 = (F k.val q).1 + 1 :=
+  fun ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht
+
+include hF in
+/-- **The bands are invariant under the diagonal translation.** Since the first components of the
+factors commute with the deck translation, the band `{(x, X_k(x, y)) | y ∈ [0, 1]}` of each factor
+is invariant under `(x, X) ↦ (x + 1, X + 1)`. -/
+theorem add_mem_image_stripTwistCoord_Icc_iff (k : ZMod n) (z : ℝ × ℝ) :
+    z + (1, 1) ∈ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) ↔
+      z ∈ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) :=
+  add_mem_image_stripTwistCoord_iff (fst_apply_add_one_zero hF k) z
+
+include hc hF in
+/-- **The block of configurations is compact.** This is
+`TauCeti.isCompact_quotientCyclicBlock_image_stripTwistCoord` for `J = [0, 1]`, whose hypotheses
+the first components of the factors satisfy. -/
+theorem isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc :
+    IsCompact (quotientCyclicBlock fun k : ZMod n ↦
+      stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) :=
+  isCompact_quotientCyclicBlock_image_stripTwistCoord (F := fun k : ZMod n ↦ F k.val)
+    isCompact_Icc (fun k ↦ by simpa only [univ_prod] using hc k.val k.val_lt)
+    (fst_apply_add_one_zero hF)
+
 variable (hx : ∀ k < n, ∀ t ∈ Icc (0 : ℝ) 1, StrictMono fun x ↦ (F k (x, t)).1)
   (hP : ∀ k < n, k ∈ P → ∀ x, StrictMonoOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
   (hN : ∀ k < n, k ∉ P → ∀ x, StrictAntiOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
@@ -579,10 +606,8 @@ theorem exists_bijective_relativeCohomologyCup_quotientCyclicBlock {R : Type*} [
             stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) Λ j ↦
           relativeCohomologyCup R Λ _ j (Fintype.card {i : Fin n // (i : ℕ) ∉ P})
             (j + Fintype.card {i : Fin n // (i : ℕ) ∉ P}) rfl w u := by
-  have := isCompact_iff_compactSpace.1 <| isCompact_quotientCyclicBlock_image_stripTwistCoord
-    (F := fun k : ZMod n ↦ F k.val) (J := Icc 0 1) isCompact_Icc
-    (fun k ↦ by simpa only [univ_prod] using hc k.val k.val_lt)
-    fun k ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht
+  have := isCompact_iff_compactSpace.1
+    (isCompact_quotientCyclicBlock_image_stripTwistCoord_Icc hc hF)
   exact exists_bijective_relativeCohomologyCup_preimage_cubeBoundary
     (annulusQuotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁)
 

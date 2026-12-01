@@ -54,15 +54,14 @@ theorem contMDiff_vectorField_quotientMk {n : ℕ∞ω}
 
 /-- **The lift of a complete field is complete.** The projection `π : E → E ⧸ N` is a covering
 map and a local diffeomorphism whose differential is the identity, so it relates the lift
-`z ↦ V (π z)` to `V`, and completeness ascends along it
+`z ↦ V (π z)` to `V` (`AddSubgroup.mfderiv_quotientMk_apply`), and completeness ascends along it
 (`IsCoveringMap.isCompleteVectorField_of_isLocalDiffeomorph`). -/
 theorem isCompleteVectorField_quotientMk (hVc : TauCeti.IsCompleteVectorField V) :
     TauCeti.IsCompleteVectorField (I := 𝓘(ℝ, E)) (fun z : E ↦ (V z : E)) :=
   (N.isAddQuotientCoveringMap (isDiscrete_iff_discreteTopology.2 ‹_›)).isCoveringMap
     |>.isCompleteVectorField_of_isLocalDiffeomorph
       (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1)) one_ne_zero
-      -- the differential is the identity of `E`, which is every tangent space by definition
-      (fun z ↦ by rw [N.mfderiv_quotientMk]; rfl) hVc
+      (fun z ↦ N.mfderiv_quotientMk_apply z (V z)) hVc
 
 section GlobalFlow
 
@@ -80,7 +79,7 @@ theorem quotientMk_globalFlow
     (TauCeti.globalFlow (fun z : E ↦ (V z : E)) (contMDiff_vectorField_quotientMk hV)
       (isCompleteVectorField_quotientMk hVc) t z : E ⧸ N) = TauCeti.globalFlow V hV hVc t z := by
   have h := (N.isLocalDiffeomorph_quotientMk (n := 1)).mdifferentiable one_ne_zero
-    |>.apply_flowOf hV (fun z ↦ by rw [N.mfderiv_quotientMk]; rfl)
+    |>.apply_flowOf hV (fun z ↦ N.mfderiv_quotientMk_apply z (V z))
     ((isCompleteVectorField_quotientMk hVc).mem_flowDomain t z)
   rwa [TauCeti.flowOf_eq_globalFlow hV hVc, TauCeti.flowOf_eq_globalFlow
     (contMDiff_vectorField_quotientMk hV) (isCompleteVectorField_quotientMk hVc)] at h
