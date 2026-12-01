@@ -25,14 +25,14 @@ near `t₀`; no regularity in time beyond continuity is assumed.
 
 * `IsPicardLindelof.exists_eq_forall_mem_Icc_hasDerivWithinAt_and_mem`: the Picard–Lindelöf
   solution through a point of the inner ball stays in the outer ball.
-* `ContDiffAt.exists_forall_mem_ball_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem`: for a `C^1`
-  autonomous vector field and a neighbourhood `u` of `c`, there are a radius `r > 0` and a time
-  `ε > 0` such that, for every initial time `t₀`, every initial point of `ball c r` carries a
-  solution on `Ioo (t₀ - ε) (t₀ + ε)` staying in `u`.
 * `TauCeti.exists_forall_mem_Ioo_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem`:
   near a point `(t₀, x₀)`, solutions of a nonautonomous ODE through all nearby initial states at
   all nearby initial times exist on one common interval around `t₀` and stay in a prescribed
   neighbourhood.
+* `ContDiffAt.exists_forall_mem_ball_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem`: for a `C^1`
+  autonomous vector field and a neighbourhood `u` of `c`, there are a radius `r > 0` and a time
+  `ε > 0` such that, for every initial time `t₀`, every initial point of `ball c r` carries a
+  solution on `Ioo (t₀ - ε) (t₀ + ε)` staying in `u`.
 * `LocallyLipschitz.exists_eq_forall_mem_Icc_hasDerivWithinAt`: for an autonomous locally
   Lipschitz vector field, every initial point carries a solution on `Icc (t₀ - ε) (t₀ + ε)` for
   every initial time `t₀`, with `ε > 0` depending only on the initial point.
@@ -68,50 +68,6 @@ theorem exists_eq_forall_mem_Icc_hasDerivWithinAt_and_mem {f : ℝ → E → E}
   rw [FunSpace.compProj_of_mem ht', FunSpace.next_apply]
 
 end IsPicardLindelof
-
-namespace ContDiffAt
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {g : E → E} {c : E} {u : Set E}
-
-/-- **Uniform time of existence.** For an autonomous vector field `g` that is `C^1` at `c` and a
-neighbourhood `u` of `c`, there are a radius `r > 0` and a time `ε > 0` such that, for every
-initial time `t₀`, every initial point in `ball c r` carries a solution of `f' t = g (f t)` on all
-of `Ioo (t₀ - ε) (t₀ + ε)`, which moreover stays inside `u`.
-
-Picard–Lindelöf alone gives a time of existence depending on the initial point; the content here
-is that it can be chosen uniformly, and that the solutions do not escape a prescribed
-neighbourhood. -/
-theorem exists_forall_mem_ball_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem
-    (hg : ContDiffAt ℝ 1 g c) (hu : u ∈ 𝓝 c) :
-    ∃ r > (0 : ℝ), ∃ ε > (0 : ℝ), ∀ t₀ : ℝ, ∀ x ∈ ball c r, ∃ f : ℝ → E, f t₀ = x ∧
-      ∀ t ∈ Ioo (t₀ - ε) (t₀ + ε), HasDerivAt f (g (f t)) t ∧ f t ∈ u := by
-  obtain ⟨ε₀, hε₀, a, r₀, L, K, hr₀, hpl⟩ := IsPicardLindelof.of_contDiffAt_one hg
-  obtain ⟨ρ, hρ, hρu⟩ := nhds_basis_closedBall.mem_iff.mp hu
-  -- the ball of radius `a` on which the Picard–Lindelöf data lives is nondegenerate
-  have ha : 0 < a := by
-    have h := (hpl 0).mul_max_le
-    simp only [zero_add, zero_sub, sub_zero, neg_neg, max_self] at h
-    have : (0 : ℝ) < r₀ := hr₀
-    have : (0 : ℝ) ≤ L * ε₀ := by positivity
-    exact_mod_cast (by linarith : (0 : ℝ) < a)
-  -- shrink the ball so that it sits inside `u`, and shrink the time accordingly
-  set a' : ℝ≥0 := min a ρ.toNNReal
-  have ha' : 0 < a' := lt_min ha (Real.toNNReal_pos.mpr hρ)
-  have ha'u : closedBall c a' ⊆ u :=
-    (closedBall_subset_closedBall (by simp [a', hρ.le])).trans hρu
-  obtain ⟨ε, hε, hpl'⟩ :=
-    (hpl 0).exists_shrink_radius hε₀ (min_le_left a _) (half_lt_self ha')
-  refine ⟨a' / 2, by positivity, ε, hε, fun t₀ x hx ↦ ?_⟩
-  obtain ⟨α, hα0, hα⟩ :=
-    hpl'.exists_eq_forall_mem_Icc_hasDerivWithinAt_and_mem (ball_subset_closedBall hx)
-  -- solve with initial time `0`, then translate to initial time `t₀`: the field is autonomous
-  refine ⟨fun t ↦ α (t - t₀), by simpa using hα0, fun t ht ↦ ?_⟩
-  have hs : t - t₀ ∈ Ioo (0 - ε) (0 + ε) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  obtain ⟨hd, hm⟩ := hα _ (Ioo_subset_Icc_self hs)
-  exact ⟨(hd.hasDerivAt (Icc_mem_nhds hs.1 hs.2)).comp_sub_const t t₀, ha'u hm⟩
-
-end ContDiffAt
 
 namespace TauCeti
 
@@ -178,6 +134,41 @@ theorem exists_forall_mem_Ioo_forall_mem_closedBall_exists_eq_forall_mem_Ioo_has
   exact (hz t (Ioo_subset_Icc_self ht)).1.hasDerivAt (Icc_mem_nhds ht.1 ht.2)
 
 end TauCeti
+
+namespace ContDiffAt
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {g : E → E} {c : E} {u : Set E}
+
+/-- **Uniform time of existence.** For an autonomous vector field `g` that is `C^1` at `c` and a
+neighbourhood `u` of `c`, there are a radius `r > 0` and a time `ε > 0` such that, for every
+initial time `t₀`, every initial point in `ball c r` carries a solution of `f' t = g (f t)` on all
+of `Ioo (t₀ - ε) (t₀ + ε)`, which moreover stays inside `u`.
+
+Picard–Lindelöf alone gives a time of existence depending on the initial point; the content here
+is that it can be chosen uniformly, and that the solutions do not escape a prescribed
+neighbourhood. -/
+theorem exists_forall_mem_ball_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem
+    (hg : ContDiffAt ℝ 1 g c) (hu : u ∈ 𝓝 c) :
+    ∃ r > (0 : ℝ), ∃ ε > (0 : ℝ), ∀ t₀ : ℝ, ∀ x ∈ ball c r, ∃ f : ℝ → E, f t₀ = x ∧
+      ∀ t ∈ Ioo (t₀ - ε) (t₀ + ε), HasDerivAt f (g (f t)) t ∧ f t ∈ u := by
+  -- view `g` as the time-independent field `fun p ↦ g p.2` and apply the nonautonomous result
+  have hsnd : Tendsto Prod.snd (𝓝 ((0 : ℝ), c)) (𝓝 c) := continuous_snd.continuousAt
+  obtain ⟨K, s, hs, hK⟩ := hg.exists_lipschitzOnWith
+  obtain ⟨r, hr, ε, hε, h⟩ :=
+    TauCeti.exists_forall_mem_Ioo_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem
+      (V := fun p ↦ g p.2) (t₀ := 0)
+      ((hsnd.eventually (hg.eventually (by simp))).mono fun p hp ↦
+        hp.continuousAt.comp continuous_snd.continuousAt)
+      ⟨K, Prod.snd ⁻¹' s, hsnd hs, fun _ ↦ hK⟩ (hsnd hu)
+  refine ⟨r, hr, ε, hε, fun t₀ x hx ↦ ?_⟩
+  obtain ⟨z, hz0, hz⟩ := h 0 (by simpa using hε) x (ball_subset_closedBall hx)
+  -- solve with initial time `0`, then translate to initial time `t₀`: the field is autonomous
+  refine ⟨fun t ↦ z (t - t₀), by simpa using hz0, fun t ht ↦ ?_⟩
+  have ht' : t - t₀ ∈ Ioo (0 - ε) (0 + ε) := ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  exact ⟨(hz _ ht').1.comp_sub_const t t₀, (hz _ ht').2⟩
+
+end ContDiffAt
 
 /-- **Picard–Lindelöf for a locally Lipschitz field.** An autonomous locally Lipschitz field
 on a complete space has, from every initial point and at every initial time `t₀`, a solution on
