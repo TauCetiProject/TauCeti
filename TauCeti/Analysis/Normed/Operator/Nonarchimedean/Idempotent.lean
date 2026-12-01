@@ -223,7 +223,8 @@ theorem IsRowCompact.charPowerSeries_matrixCoeff_mul_eq_projectiveCharpolyRev
     ext ⟨_, y, rfl⟩ : 1
     apply Subtype.ext
     simpa only [comp_apply, Submodule.subtypeL_apply, coe_rangeRestrict,
-      Set.subtypeVal_rangeFactorization, id_apply, coe_coe, mul_apply_eq_comp] using congr($he'.eq y)
+      Set.subtypeVal_rangeFactorization, id_apply, coe_coe,
+          mul_apply_eq_comp] using congr($he'.eq y)
   have hM : TauCeti.HasPr R e.range :=
     (isPrCompact_iff_isRowCompact.2 he).hasPr_source.of_retract
       e.range.subtypeL e.rangeRestrict hri

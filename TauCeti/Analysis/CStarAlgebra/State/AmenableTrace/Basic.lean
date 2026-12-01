@@ -342,7 +342,7 @@ private theorem exists_blockDiagonal_approximant {k₁ k₂ : ℕ}
       ρ (blockDiagonal φ b) = ρ (CStarMatrix.ofMatrix (Matrix.blockDiagonal' fun i =>
         CStarMatrix.ofMatrix.symm (φ i (a * b) - φ i a * φ i b))) := by
     rw [← map_mul, ← map_sub, blockDiagonal_map_mul_sub]
-  refine ⟨_, (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap ρ).comp (blockDiagonal φ),
+  refine ⟨_, (CompletelyPositiveMap.ofClass ρ).comp (blockDiagonal φ),
     ?_, ?_, ?_, ?_⟩ <;>
     simp only [CompletelyPositiveMap.comp_apply,
       CompletelyPositiveMapClass.coe_toCompletelyPositiveLinearMap]

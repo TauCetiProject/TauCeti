@@ -38,7 +38,8 @@ Dr. Gotthelf. That source uses half the usual real kernel with weight
 `1 / π`;
 here the kernel is normalized against probability Haar measure for every positive period.
 
-[PNTFejer]: https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/dc6e36e/PrimeNumberTheoremAnd/Unused/Fejer_I_know_this_is_dirty_but_it_typechecks.lean
+[PNTFejer]:
+https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/dc6e36e/PrimeNumberTheoremAnd/Unused/Fejer_I_know_this_is_dirty_but_it_typechecks.lean
 -/
 
 public section
@@ -52,11 +53,11 @@ variable {T : ℝ}
 
 /-- The Fejér kernel of order `N` on the circle. Order zero is the zero kernel. -/
 noncomputable def fejerKernel (N : ℕ) (x : AddCircle T) : ℝ :=
-  (N : ℝ)⁻¹ * ‖∑ j ∈ Finset.range N, fourier (j : ℤ) x‖ ^ 2
+  (N : ℝ)⁻¹ * ‖∑ j ∈ Finset.range N, AddCircle.fourier (j : ℤ) x‖ ^ 2
 
 /-- The Fejér kernel is the normalized squared norm of the first `N` Fourier monomials. -/
 theorem fejerKernel_def (N : ℕ) (x : AddCircle T) :
-    fejerKernel N x = (N : ℝ)⁻¹ * ‖∑ j ∈ Finset.range N, fourier (j : ℤ) x‖ ^ 2 := by
+    fejerKernel N x = (N : ℝ)⁻¹ * ‖∑ j ∈ Finset.range N, AddCircle.fourier (j : ℤ) x‖ ^ 2 := by
   rfl
 
 /-- The Fejér kernel is nonnegative. -/
@@ -91,9 +92,9 @@ theorem fejerKernel_apply_zero (N : ℕ) : fejerKernel N (0 : AddCircle T) = N :
 /-- Multiplying the Fejér kernel by `‖fourier 1 x - 1‖²` gives
 `N⁻¹ * ‖fourier N x - 1‖²`, by the geometric-sum identity. -/
 theorem fejerKernel_mul_norm_sq (N : ℕ) (x : AddCircle T) :
-    fejerKernel N x * ‖fourier 1 x - 1‖ ^ 2 =
-      (N : ℝ)⁻¹ * ‖fourier (N : ℤ) x - 1‖ ^ 2 := by
-  have hg := congrArg (fun z : ℂ ↦ ‖z‖ ^ 2) (geom_sum_mul (fourier 1 x) N)
+    fejerKernel N x * ‖AddCircle.fourier 1 x - 1‖ ^ 2 =
+      (N : ℝ)⁻¹ * ‖AddCircle.fourier (N : ℤ) x - 1‖ ^ 2 := by
+  have hg := congrArg (fun z : ℂ ↦ ‖z‖ ^ 2) (geom_sum_mul (AddCircle.fourier 1 x) N)
   simp only [norm_mul, mul_pow] at hg
   simp only [fejerKernel_def, ← fourier_one_pow_apply]
   rw [mul_assoc, hg]
@@ -106,11 +107,11 @@ theorem natCast_mul_fejerKernel_coe (M : ℕ) {t : ℝ} (ht : Real.sin (Real.pi 
   rcases Nat.eq_zero_or_pos M with rfl | hM
   · simp
   have hnorm (m : ℤ) :
-      ‖fourier (T := T) m (t : AddCircle T) - 1‖ =
+      ‖AddCircle.fourier (T := T) m (t : AddCircle T) - 1‖ =
         2 * |Real.sin (Real.pi * (m : ℝ) * t / T)| := by
-    have hexp : fourier (T := T) m (t : AddCircle T) =
+    have hexp : AddCircle.fourier (T := T) m (t : AddCircle T) =
         Complex.exp (Complex.I * ((2 * (Real.pi * (m : ℝ) * t / T) : ℝ) : ℂ)) := by
-      rw [fourier_coe_apply]
+      rw [AddCircle.fourier_coe_apply]
       congr 1; push_cast; ring
     rw [hexp, Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs,
       mul_div_cancel_left₀ _ two_ne_zero, abs_mul, abs_two]
@@ -135,16 +136,16 @@ theorem natCast_mul_fejerKernel_coe (M : ℕ) {t : ℝ} (ht : Real.sin (Real.pi 
   linarith
 
 /-- Away from the identity, the Fejér kernels satisfy a bound of order `1 / N`. -/
-theorem fejerKernel_le (N : ℕ) (x : AddCircle T) (hx : fourier 1 x ≠ 1) :
-    fejerKernel N x ≤ (4 / N : ℝ) / ‖fourier 1 x - 1‖ ^ 2 := by
-  have hd : 0 < ‖fourier 1 x - 1‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.mpr
+theorem fejerKernel_le (N : ℕ) (x : AddCircle T) (hx : AddCircle.fourier 1 x ≠ 1) :
+    fejerKernel N x ≤ (4 / N : ℝ) / ‖AddCircle.fourier 1 x - 1‖ ^ 2 := by
+  have hd : 0 < ‖AddCircle.fourier 1 x - 1‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.mpr
     (sub_ne_zero.mpr hx))
-  have hb : ‖fourier (N : ℤ) x - 1‖ ≤ 2 := by
+  have hb : ‖AddCircle.fourier (N : ℤ) x - 1‖ ≤ 2 := by
     simpa only [norm_fourier_apply, norm_one, one_add_one_eq_two] using
-      norm_sub_le (fourier (N : ℤ) x) (1 : ℂ)
+      norm_sub_le (AddCircle.fourier (N : ℤ) x) (1 : ℂ)
   rw [le_div_iff₀ hd, fejerKernel_mul_norm_sq]
-  have hsq : ‖fourier (N : ℤ) x - 1‖ ^ 2 ≤ 4 := by
-    nlinarith [norm_nonneg (fourier (N : ℤ) x - 1)]
+  have hsq : ‖AddCircle.fourier (N : ℤ) x - 1‖ ^ 2 ≤ 4 := by
+    nlinarith [norm_nonneg (AddCircle.fourier (N : ℤ) x - 1)]
   calc
     _ ≤ (N : ℝ)⁻¹ * 4 := mul_le_mul_of_nonneg_left hsq (by positivity)
     _ = _ := by ring
@@ -153,26 +154,26 @@ theorem fejerKernel_le (N : ℕ) (x : AddCircle T) (hx : fourier 1 x ≠ 1) :
 theorem ofReal_fejerKernel (N : ℕ) (x : AddCircle T) :
     (fejerKernel N x : ℂ) =
       (N : ℂ)⁻¹ * ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-        fourier ((i : ℤ) - j) x := by
+        AddCircle.fourier ((i : ℤ) - j) x := by
   simp only [fejerKernel, Complex.ofReal_mul, Complex.ofReal_inv,
     Complex.ofReal_natCast, Complex.ofReal_pow]
   rw [← Complex.mul_conj']
-  simp only [map_sum, Finset.sum_mul, Finset.mul_sum, ← fourier_neg, sub_eq_add_neg,
-    ← fourier_add]
+  simp only [map_sum, Finset.sum_mul, Finset.mul_sum, ← AddCircle.fourier_neg, sub_eq_add_neg,
+    ← AddCircle.fourier_add]
   rw [Finset.sum_comm]
 
 /-- For `M ≤ K`, the triangular Fourier polynomial over `[-K, K]` equals `M` times the
 Fejér kernel `fejerKernel M x`. -/
 theorem sum_Icc_max_sub_abs_mul_fourier {M K : ℕ} (hMK : M ≤ K) (x : AddCircle T) :
     ∑ n ∈ Finset.Icc (-(K : ℤ)) K,
-        ((max (0 : ℝ) ((M : ℝ) - |(n : ℝ)|) : ℝ) : ℂ) * fourier n x =
+        ((max (0 : ℝ) ((M : ℝ) - |(n : ℝ)|) : ℝ) : ℂ) * AddCircle.fourier n x =
       (M : ℂ) * (fejerKernel M x : ℂ) := by
   rcases Nat.eq_zero_or_pos M with rfl | hM
   · simp [fejerKernel_zero]
   have hMne : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hM.ne'
   have hexp :
       (M : ℂ) * (fejerKernel M x : ℂ) =
-        ∑ p ∈ Finset.range M ×ˢ Finset.range M, fourier ((p.1 : ℤ) - p.2) x := by
+        ∑ p ∈ Finset.range M ×ˢ Finset.range M, AddCircle.fourier ((p.1 : ℤ) - p.2) x := by
     rw [ofReal_fejerKernel, ← mul_assoc, mul_inv_cancel₀ hMne, one_mul, Finset.sum_product]
   have hmem : ∀ p ∈ Finset.range M ×ˢ Finset.range M,
       ((p.1 : ℤ) - p.2) ∈ Finset.Icc (-(K : ℤ)) K := by
@@ -181,7 +182,7 @@ theorem sum_Icc_max_sub_abs_mul_fourier {M K : ℕ} (hMK : M ≤ K) (x : AddCirc
     rw [Finset.mem_range] at hi hj
     exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
   rw [hexp, ← sum_card_filter_nsmul_eq_sum_comp (t := Finset.Icc (-(K : ℤ)) K) hmem
-      (fun n ↦ fourier n x)]
+      (fun n ↦ AddCircle.fourier n x)]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   have hcount :
       ((Finset.range M ×ˢ Finset.range M).filter fun p ↦ (p.1 : ℤ) - p.2 = n).card =
@@ -246,10 +247,10 @@ plus twice the sum of the norms of its positive-frequency exponential sums. -/
 theorem _root_.Finset.sum_fejerKernel_le_card_add {ι : Type*} (s : Finset ι)
     (x : ι → AddCircle T) (N : ℕ) :
     ∑ i ∈ s, fejerKernel N (x i) ≤
-      (s.card : ℝ) + 2 * ∑ k ∈ Finset.Icc (1 : ℤ) N, ‖∑ i ∈ s, fourier k (x i)‖ := by
+      (s.card : ℝ) + 2 * ∑ k ∈ Finset.Icc (1 : ℤ) N, ‖∑ i ∈ s, AddCircle.fourier k (x i)‖ := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
-  let F : ℤ → ℂ := fun k ↦ ∑ i ∈ s, fourier k (x i)
+  let F : ℤ → ℂ := fun k ↦ ∑ i ∈ s, AddCircle.fourier k (x i)
   let w : ℤ → ℝ := fun k ↦ max 0 ((N : ℝ) - |(k : ℝ)|)
   let J := Finset.Icc (-(N : ℤ)) N
   have hN' : 0 < (N : ℝ) := Nat.cast_pos'.mpr hN
@@ -272,9 +273,10 @@ theorem _root_.Finset.sum_fejerKernel_le_card_add {ι : Type*} (s : Finset ι)
         gcongr
   have heven : Function.Even (fun k ↦ ‖F k‖) := by
     intro k
-    simp only [F, fourier_neg, ← map_sum, Complex.norm_conj]
+    simp only [F, AddCircle.fourier_neg, ← map_sum, Complex.norm_conj]
   have hzero : ‖F 0‖ = (s.card : ℝ) := by
-    simp only [F, fourier_zero, Finset.sum_const, nsmul_eq_mul, mul_one, Complex.norm_natCast]
+    simp only [F, AddCircle.fourier_zero, Finset.sum_const, nsmul_eq_mul, mul_one,
+        Complex.norm_natCast]
   have hsplit : ∑ k ∈ J, ‖F k‖ = (s.card : ℝ) + 2 * ∑ k ∈ Finset.Icc (1 : ℤ) N, ‖F k‖ := by
     have hpos : ∑ k ∈ Finset.Icc (1 : ℤ) N, ‖F k‖ =
         ∑ k ∈ Finset.range N, ‖F (1 + (k : ℤ))‖ := by
@@ -294,7 +296,7 @@ theorem _root_.Finset.card_filter_norm_lt_le_sum_norm_fourier {ι : Type*} (s : 
     (hδ : ((H : ℝ) - 1) * δ ≤ 1 / 8) :
     ((s.filter fun i ↦ ‖x i‖ < δ).card : ℝ) ≤
       2 / (H : ℝ) * s.card + 4 / (H : ℝ) *
-        ∑ k ∈ Finset.Icc (1 : ℤ) H, ‖∑ i ∈ s, fourier k (x i)‖ := by
+        ∑ k ∈ Finset.Icc (1 : ℤ) H, ‖∑ i ∈ s, AddCircle.fourier k (x i)‖ := by
   have hH' : 0 < (H : ℝ) := Nat.cast_pos'.mpr hH
   have hkernel (i : ι) (hi : ‖x i‖ < δ) : (H : ℝ) / 2 ≤ fejerKernel H (x i) := by
     by_cases hOne : H = 1
@@ -328,31 +330,32 @@ variable [Fact (0 < T)]
 /-- The Fourier coefficients of the Fejér kernel are the triangular weights. Natural
 subtraction makes the coefficient zero when the frequency has magnitude at least `N`. -/
 theorem fourierCoeff_fejerKernel (N : ℕ) (k : ℤ) :
-    fourierCoeff (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) k =
+    AddCircle.fourierCoeff (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) k =
       ((N - k.natAbs : ℕ) : ℂ) / N := by
   have hpoly : (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) = fun x ↦
       (N : ℂ)⁻¹ * ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-        fourier ((i : ℤ) - j) x := funext (ofReal_fejerKernel N)
-  rw [hpoly, fourierCoeff.const_mul]
-  have hint (m : ℤ) : Integrable (fourier (T := T) m) haarAddCircle :=
-    (fourier m).continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hcalc : fourierCoeff (fun x : AddCircle T ↦
-      ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, fourier ((i : ℤ) - j) x) k =
+        AddCircle.fourier ((i : ℤ) - j) x := funext (ofReal_fejerKernel N)
+  rw [hpoly, AddCircle.fourierCoeff_const_mul]
+  have hint (m : ℤ) : Integrable (AddCircle.fourier (T := T) m) haarAddCircle :=
+    (AddCircle.fourier m).continuous.integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+  have hcalc : AddCircle.fourierCoeff (fun x : AddCircle T ↦
+      ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, AddCircle.fourier ((i : ℤ) - j) x) k =
       ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
         if (i : ℤ) - j = k then (1 : ℂ) else 0 := by
     have hs : (fun x : AddCircle T ↦
-        ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, fourier ((i : ℤ) - j) x) =
+        ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N, AddCircle.fourier ((i : ℤ) - j) x) =
         ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
-          (fourier ((i : ℤ) - j) : AddCircle T → ℂ) := by
+          (AddCircle.fourier ((i : ℤ) - j) : AddCircle T → ℂ) := by
       ext x
       simp only [Finset.sum_apply]
-    rw [hs, fourierCoeff.sum _ _ (fun i _ ↦
+    rw [hs, AddCircle.fourierCoeff_sum _ _ (fun i _ ↦
       integrable_finsetSum' _ (fun j _ ↦ hint _))]
     simp only [Finset.sum_apply]
     apply Finset.sum_congr rfl
     intro i _
-    rw [fourierCoeff.sum _ _ (fun j _ ↦ hint _)]
-    simp only [Finset.sum_apply, fourierCoeff_fourier, Pi.single_apply, eq_comm]
+    rw [AddCircle.fourierCoeff_sum _ _ (fun j _ ↦ hint _)]
+    simp only [Finset.sum_apply, AddCircle.fourierCoeff_fourier, Pi.single_apply, eq_comm]
   rw [hcalc, Finset.sum_range_sum_range_ite_int_sub_eq_nsmul, nsmul_eq_mul, mul_one]
   ring
 

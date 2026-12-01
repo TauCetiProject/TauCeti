@@ -172,7 +172,7 @@ theorem volumeFormL_compContinuousLinearMap (oV : Orientation ℝ V (Fin n))
       oV.orientedJacobian oW A.toLinearMap • oV.volumeFormL := by
   ext v
   simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.smul_apply, volumeFormL_apply, smul_eq_mul,
+    smul_apply, volumeFormL_apply, smul_eq_mul,
     ← ContinuousLinearMap.coe_coe]
   exact oV.volumeForm_comp_eq oW A.toLinearMap v
 

@@ -476,7 +476,7 @@ private theorem hasDerivAt_secondOrder_vec_at {f g w : ℂ → ℂ} {U : Set ℂ
   fin_cases i
   · simpa [secondOrderMatrix_mulVec] using (hw.differentiableAt (hU.mem_nhds hz)).hasDerivAt
   · refine (hwd.differentiableAt (hU.mem_nhds hz)).hasDerivAt.congr_deriv ?_
-    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply', Matrix.mulVecLin_apply,
       secondOrderMatrix_mulVec, Pi.add_apply, Fin.mk_one, Fin.isValue, one_ne_zero, ↓reduceIte]
     linear_combination hode
 

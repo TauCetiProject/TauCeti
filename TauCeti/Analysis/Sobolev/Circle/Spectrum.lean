@@ -240,7 +240,8 @@ private theorem exists_algHom_apply_eq_zero {a : CircleSobolev s A} (ha : ¬IsUn
   have he : ¬IsUnit (mulOperatorEquiv a) := fun h ↦ ha <| by
     simpa using h.map (mulOperatorEquiv (s := s) (A := A)).symm
   obtain ⟨χ, hχ⟩ := WeakDual.CharacterSpace.exists_apply_eq_zero he
-  exact ⟨(WeakDual.CharacterSpace.equivAlgHom χ).comp mulOperatorEquiv.toAlgHom, hχ⟩
+  exact ⟨(WeakDual.CharacterSpace.equivAlgHom χ).comp
+    (mulOperatorEquiv (s := s) (A := A)).toAlgHom, hχ⟩
 
 /-! ### Wiener's lemma -/
 
