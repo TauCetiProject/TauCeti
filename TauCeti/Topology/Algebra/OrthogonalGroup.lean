@@ -160,9 +160,11 @@ namespace Matrix.SpecialOrthogonalGroup
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] {m : ℕ}
 
 /-- **The centralizer of `diag(1, -1, …, -1)` in `SO(m + 1)` is `O(m)` as a topological group**,
-through `B ↦ diag(det B, B)`, when two is a non-zero-divisor and `u = diag(1, -1, …, -1)` is
-special orthogonal. Its inverse takes the lower-right block of a matrix
-(`Matrix.SpecialOrthogonalGroup.coe_centralizerMulEquiv_apply`). -/
+when two is a non-zero-divisor and `u = diag(1, -1, …, -1)` is special orthogonal. It sends a
+matrix of the centralizer to its lower-right block
+(`Matrix.SpecialOrthogonalGroup.coe_centralizerContinuousMulEquiv_apply`), and its inverse is
+`B ↦ diag(det B, B)`
+(`Matrix.SpecialOrthogonalGroup.coe_centralizerContinuousMulEquiv_symm_apply`). -/
 noncomputable def centralizerContinuousMulEquiv (h2 : IsRegular (2 : R))
     {u : specialOrthogonalGroup (Fin (m + 1)) R}
     (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1)) :
@@ -178,6 +180,27 @@ noncomputable def centralizerContinuousMulEquiv (h2 : IsRegular (2 : R))
     exact (Continuous.matrix_fromBlocks
       (continuous_pi fun _ ↦ continuous_subtypeVal.matrix_det).matrix_diagonal continuous_const
       continuous_const continuous_subtypeVal).matrix_reindex _ _
+
+/-- `centralizerContinuousMulEquiv` sends a matrix of the centralizer to its lower-right block. -/
+@[simp]
+theorem coe_centralizerContinuousMulEquiv_apply (h2 : IsRegular (2 : R))
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1))
+    (g : Subgroup.centralizer {u}) :
+    (centralizerContinuousMulEquiv h2 hu g : Matrix (Fin m) (Fin m) R) =
+      ((g : specialOrthogonalGroup (Fin (m + 1)) R) :
+        Matrix (Fin (m + 1)) (Fin (m + 1)) R).submatrix Fin.succ Fin.succ :=
+  coe_centralizerMulEquiv_apply h2 hu g
+
+/-- The inverse of `centralizerContinuousMulEquiv` is `B ↦ diag(det B, B)`. -/
+@[simp]
+theorem coe_centralizerContinuousMulEquiv_symm_apply (h2 : IsRegular (2 : R))
+    {u : specialOrthogonalGroup (Fin (m + 1)) R}
+    (hu : (u : Matrix (Fin (m + 1)) (Fin (m + 1)) R) = diagonal (Fin.cons 1 fun _ ↦ -1))
+    (B : orthogonalGroup (Fin m) R) :
+    ((centralizerContinuousMulEquiv h2 hu).symm B : specialOrthogonalGroup (Fin (m + 1)) R) =
+      detBlockSucc R m B :=
+  coe_centralizerMulEquiv_symm_apply h2 hu B
 
 /-- **The centralizer of `diag(1, -1, …, -1)` in `SO(m + 1)` is disconnected** for `m ≥ 1`, over
 a `T₁` topological commutative ring without zero divisors in which `2 ≠ 0`, such as `ℝ`: it is

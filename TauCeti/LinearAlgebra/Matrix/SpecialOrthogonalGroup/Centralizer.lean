@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
 /-!
@@ -87,62 +88,59 @@ namespace SpecialOrthogonalGroup
 
 attribute [local instance] starRingOfComm
 
-/-- The determinant of an orthogonal matrix, as a unitary element for the trivial star. -/
-private def detUnitary (B : orthogonalGroup (Fin m) R) : unitary R :=
-  ⟨(B : Matrix (Fin m) (Fin m) R).det, det_of_mem_unitary B.property⟩
-
 variable (R m) in
 /-- The **embedding** `B ↦ diag(det B, B)` of the orthogonal group `O(m)` in the special orthogonal
 group `SO(m + 1)`: the determinant of `B` occupies the corner indexed by `0`, and `B` the indices
 `Fin.succ`. It is `Matrix.UnitaryGroup.prodBlockSucc` applied to `(det B, B)`, for the trivial
 star. -/
-def detBlockSucc : orthogonalGroup (Fin m) R →* specialOrthogonalGroup (Fin (m + 1)) R where
-  toFun B := ⟨UnitaryGroup.prodBlockSucc R m (detUnitary B, B),
-    mem_specialOrthogonalGroup_iff.2 ⟨(UnitaryGroup.prodBlockSucc R m (detUnitary B, B)).property,
-      by
-        rw [UnitaryGroup.coe_prodBlockSucc, det_reindex_self, det_fromBlocks_zero₂₁, det_diagonal,
-          Fin.prod_univ_one]
-        exact Unitary.star_mul_self_of_mem (det_of_mem_unitary B.property)⟩⟩
-  map_one' := Subtype.ext <| by
-    have : (detUnitary (1 : orthogonalGroup (Fin m) R), (1 : orthogonalGroup (Fin m) R)) = 1 :=
-      Prod.ext (Subtype.ext (by simp [detUnitary])) rfl
-    simp only [this, map_one]
-    rfl
-  map_mul' A B := Subtype.ext <| by
-    have : (detUnitary (A * B), A * B) = (detUnitary A, A) * (detUnitary B, B) :=
-      Prod.ext (Subtype.ext (by simp [detUnitary, det_mul])) rfl
-    simp only [this, map_mul]
-    rfl
+def detBlockSucc : orthogonalGroup (Fin m) R →* specialOrthogonalGroup (Fin (m + 1)) R :=
+  (((unitaryGroup (Fin (m + 1)) R).subtype.comp ((UnitaryGroup.prodBlockSucc R m).comp
+    (UnitaryGroup.detUnitary.prod (MonoidHom.id _)))).codRestrict _ fun B ↦
+      mem_specialOrthogonalGroup_iff.2
+        ⟨(UnitaryGroup.prodBlockSucc R m (UnitaryGroup.detUnitary B, B)).property, by
+          rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.prod_apply,
+            MonoidHom.id_apply, Submonoid.coe_subtype, UnitaryGroup.coe_prodBlockSucc,
+            det_reindex_self, det_fromBlocks_zero₂₁, det_diagonal, Fin.prod_univ_one,
+            UnitaryGroup.coe_detUnitary]
+          exact Unitary.star_mul_self_of_mem (det_of_mem_unitary B.property)⟩)
+
+/-- The matrix `diag(det B, B)` is `Matrix.UnitaryGroup.prodBlockSucc` applied to `(det B, B)`. -/
+theorem coe_detBlockSucc_eq_prodBlockSucc (B : orthogonalGroup (Fin m) R) :
+    (detBlockSucc R m B : Matrix (Fin (m + 1)) (Fin (m + 1)) R) =
+      UnitaryGroup.prodBlockSucc R m (UnitaryGroup.detUnitary B, B) :=
+  (rfl)
 
 theorem coe_detBlockSucc (B : orthogonalGroup (Fin m) R) :
     (detBlockSucc R m B : Matrix (Fin (m + 1)) (Fin (m + 1)) R) =
       reindex (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
         (finSumFinEquiv.trans (finCongr (add_comm 1 m)))
         (fromBlocks (diagonal fun _ ↦ (B : Matrix (Fin m) (Fin m) R).det) 0 0
-          (B : Matrix (Fin m) (Fin m) R)) :=
-  UnitaryGroup.coe_prodBlockSucc (detUnitary B, B)
+          (B : Matrix (Fin m) (Fin m) R)) := by
+  rw [coe_detBlockSucc_eq_prodBlockSucc, UnitaryGroup.coe_prodBlockSucc,
+    UnitaryGroup.coe_detUnitary]
 
 @[simp]
 theorem detBlockSucc_apply_zero_zero (B : orthogonalGroup (Fin m) R) :
     (detBlockSucc R m B : Matrix (Fin (m + 1)) (Fin (m + 1)) R) 0 0 =
-      (B : Matrix (Fin m) (Fin m) R).det :=
-  UnitaryGroup.prodBlockSucc_apply_zero_zero (detUnitary B, B)
+      (B : Matrix (Fin m) (Fin m) R).det := by
+  rw [coe_detBlockSucc_eq_prodBlockSucc, UnitaryGroup.prodBlockSucc_apply_zero_zero]
+  exact UnitaryGroup.coe_detUnitary B
 
 @[simp]
 theorem detBlockSucc_apply_zero_succ (B : orthogonalGroup (Fin m) R) (j : Fin m) :
-    (detBlockSucc R m B : Matrix (Fin (m + 1)) (Fin (m + 1)) R) 0 j.succ = 0 :=
-  UnitaryGroup.prodBlockSucc_apply_zero_succ (detUnitary B, B) j
+    (detBlockSucc R m B : Matrix (Fin (m + 1)) (Fin (m + 1)) R) 0 j.succ = 0 := by
+  rw [coe_detBlockSucc_eq_prodBlockSucc, UnitaryGroup.prodBlockSucc_apply_zero_succ]
 
 @[simp]
 theorem detBlockSucc_apply_succ_zero (B : orthogonalGroup (Fin m) R) (i : Fin m) :
-    (detBlockSucc R m B : Matrix (Fin (m + 1)) (Fin (m + 1)) R) i.succ 0 = 0 :=
-  UnitaryGroup.prodBlockSucc_apply_succ_zero (detUnitary B, B) i
+    (detBlockSucc R m B : Matrix (Fin (m + 1)) (Fin (m + 1)) R) i.succ 0 = 0 := by
+  rw [coe_detBlockSucc_eq_prodBlockSucc, UnitaryGroup.prodBlockSucc_apply_succ_zero]
 
 @[simp]
 theorem detBlockSucc_apply_succ_succ (B : orthogonalGroup (Fin m) R) (i j : Fin m) :
     (detBlockSucc R m B : Matrix (Fin (m + 1)) (Fin (m + 1)) R) i.succ j.succ =
-      (B : Matrix (Fin m) (Fin m) R) i j :=
-  UnitaryGroup.prodBlockSucc_apply_succ_succ (detUnitary B, B) i j
+      (B : Matrix (Fin m) (Fin m) R) i j := by
+  rw [coe_detBlockSucc_eq_prodBlockSucc, UnitaryGroup.prodBlockSucc_apply_succ_succ]
 
 /-- The lower-right block of `diag(det B, B)` is `B`. -/
 theorem submatrix_succ_succ_detBlockSucc (B : orthogonalGroup (Fin m) R) :
@@ -183,12 +181,13 @@ theorem mem_range_detBlockSucc_iff {g : specialOrthogonalGroup (Fin (m + 1)) R} 
   -- For the trivial star, `star (det B) * det B = 1` reads `(det B)² = 1`.
   have hB : (B : Matrix (Fin m) (Fin m) R).det * (B : Matrix (Fin m) (Fin m) R).det = 1 :=
     Unitary.star_mul_self_of_mem (det_of_mem_unitary B.property)
-  have hc : c = detUnitary B := Subtype.ext <| by
+  have hc : c = UnitaryGroup.detUnitary B := Subtype.ext <| by
+    rw [UnitaryGroup.coe_detUnitary]
     calc (c : R) = c * ((B : Matrix (Fin m) (Fin m) R).det *
           (B : Matrix (Fin m) (Fin m) R).det) := by
           rw [hB, mul_one]
       _ = (B : Matrix (Fin m) (Fin m) R).det := by rw [← mul_assoc, hdet, one_mul]
-  exact ⟨B, Subtype.ext (by rw [← hcoe, hc]; rfl)⟩
+  exact ⟨B, Subtype.ext (by rw [coe_detBlockSucc_eq_prodBlockSucc, ← hc, hcoe])⟩
 
 /-- **The centralizer of `diag(1, -1, …, -1)` in `SO(m + 1)` is `O(m)`.** When two is a
 non-zero-divisor and `u` is the special orthogonal matrix `diag(1, -1, …, -1)`, as for `m` even,
@@ -200,11 +199,7 @@ theorem range_detBlockSucc_eq_centralizer (h2 : IsRegular (2 : R))
     (detBlockSucc R m).range = Subgroup.centralizer {u} := by
   ext g
   rw [Subgroup.mem_centralizer_singleton_iff, mem_range_detBlockSucc_iff]
-  have hcomm : Commute g u ↔
-      Commute (g : Matrix (Fin (m + 1)) (Fin (m + 1)) R) (diagonal (Fin.cons 1 fun _ ↦ -1)) := by
-    rw [← hu, Commute, SemiconjBy, Subtype.ext_iff, Submonoid.coe_mul, Submonoid.coe_mul]
-    rfl
-  rw [hcomm, commute_diagonal_cons_one_neg_one_iff h2]
+  rw [← Submonoid.commute_coe_coe, hu, commute_diagonal_cons_one_neg_one_iff h2]
   refine ⟨fun hg ↦ ⟨hg, ?_⟩, And.left⟩
   obtain ⟨B, rfl⟩ := mem_range_detBlockSucc_iff.2 hg
   exact detBlockSucc_apply_zero_succ B

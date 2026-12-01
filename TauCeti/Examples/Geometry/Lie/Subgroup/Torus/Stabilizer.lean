@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.CoordinateRotation
 public import TauCeti.Topology.Algebra.OrthogonalGroup
 
 /-!
@@ -43,20 +44,21 @@ namespace TauCeti.Examples
 
 namespace SpecialOrthogonalThree
 
-/-- The rotation `diag(1, -1, -1)` of `ℝ³` by the angle `π` about the first coordinate axis. -/
+/-- The rotation `diag(1, -1, -1)` of `ℝ³` by the angle `π` about the first coordinate axis: the
+coordinate half-turn negating the coordinates `1` and `2`. -/
 def halfTurn : specialOrthogonalGroup (Fin 3) ℝ :=
-  ⟨diagonal (Fin.cons 1 fun _ ↦ -1), mem_specialOrthogonalGroup_iff.2
-    ⟨(mem_orthogonalGroup_iff _ _).2 (by
-      rw [diagonal_transpose, diagonal_mul_diagonal, ← diagonal_one]
-      congr 1
-      funext i
-      refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp),
-    by simp [det_diagonal, Fin.prod_univ_succ]⟩⟩
+  TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn 1 2 (by decide)
 
 @[simp]
 theorem coe_halfTurn :
     (halfTurn : Matrix (Fin 3) (Fin 3) ℝ) = diagonal (Fin.cons 1 fun _ ↦ -1) :=
-  (rfl)
+  ext_of_mulVec_single fun k ↦ funext fun l ↦ by
+    rw [halfTurn, TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn_mulVec,
+      mulVec_diagonal]
+    refine Fin.cases ?_ (fun j ↦ ?_) l
+    · simp
+    · rw [Fin.cons_succ]
+      fin_cases j <;> simp
 
 /-- **The centralizer of `diag(1, -1, -1)` in `SO(3)` is `O(2)`**, as a topological group, through
 `B ↦ diag(det B, B)`. -/
@@ -64,6 +66,22 @@ def centralizerHalfTurnContinuousMulEquiv :
     Subgroup.centralizer {halfTurn} ≃ₜ* orthogonalGroup (Fin 2) ℝ :=
   SpecialOrthogonalGroup.centralizerContinuousMulEquiv (IsRegular.of_ne_zero two_ne_zero)
     coe_halfTurn
+
+/-- `centralizerHalfTurnContinuousMulEquiv` sends a matrix of the centralizer to its lower-right
+block. -/
+@[simp]
+theorem coe_centralizerHalfTurnContinuousMulEquiv_apply (g : Subgroup.centralizer {halfTurn}) :
+    (centralizerHalfTurnContinuousMulEquiv g : Matrix (Fin 2) (Fin 2) ℝ) =
+      ((g : specialOrthogonalGroup (Fin 3) ℝ) : Matrix (Fin 3) (Fin 3) ℝ).submatrix Fin.succ
+        Fin.succ :=
+  SpecialOrthogonalGroup.coe_centralizerContinuousMulEquiv_apply _ _ g
+
+/-- The inverse of `centralizerHalfTurnContinuousMulEquiv` is `B ↦ diag(det B, B)`. -/
+@[simp]
+theorem coe_centralizerHalfTurnContinuousMulEquiv_symm_apply (B : orthogonalGroup (Fin 2) ℝ) :
+    (centralizerHalfTurnContinuousMulEquiv.symm B : specialOrthogonalGroup (Fin 3) ℝ) =
+      SpecialOrthogonalGroup.detBlockSucc ℝ 2 B :=
+  SpecialOrthogonalGroup.coe_centralizerContinuousMulEquiv_symm_apply _ _ B
 
 /-- **The centralizer of `diag(1, -1, -1)` in `SO(3)` is not connected**, although `SO(3)` is
 connected: it is a copy of `O(2)`, whose determinant takes both values `±1`. -/

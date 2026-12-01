@@ -26,6 +26,9 @@ unitarity along a possibly rectangular matrix whose conjugate transpose is a two
 `Matrix.map_mem_unitary` says that a star-preserving ring homomorphism applied entrywise preserves
 unitary matrices.
 
+`Matrix.UnitaryGroup.detUnitary` is the determinant of a unitary matrix, as a monoid morphism
+to the unitary scalars.
+
 `Matrix.diagonal_update_one_mem_unitary_iff` says that a diagonal matrix with all diagonal entries
 `1` except one is unitary exactly when that entry is. Multiplying one column `j` of a unitary
 matrix `A` by `star (det A)` therefore keeps it unitary and makes its determinant
@@ -120,6 +123,15 @@ namespace UnitaryGroup
 
 variable {R : Type u} [CommRing R] [StarRing R]
 variable {n : Type v} [Fintype n] [DecidableEq n]
+
+/-- The determinant of a unitary matrix, as a unitary scalar (`Matrix.det_of_mem_unitary`). -/
+def detUnitary : unitaryGroup n R →* unitary R :=
+  (detMonoidHom.comp (unitaryGroup n R).subtype).codRestrict (unitary R) fun A ↦
+    det_of_mem_unitary A.property
+
+@[simp]
+theorem coe_detUnitary (A : unitaryGroup n R) : (detUnitary A : R) = (A : Matrix n n R).det :=
+  (rfl)
 
 /-- The unitary matrix `A` with its column `j` multiplied by `star (det A)`. It is unitary, and its
 determinant is `det A * star (det A) = 1` since `det A` is a unitary scalar, so it is special
