@@ -45,9 +45,8 @@ This file supplies that transport.
   (`detLineOrientationTransport_floerConformalSobolevOperator_sphereWeight_congr`, in the
   namespace `TauCeti.SymplecticForm`) applied to the family.
 * **The collar.** Across the collar `2/3 ≤ R ≤ 3/2` transport is the identification of the
-  determinant lines of the equal operators
-  (`detLineOrientationTransport_floerConformalSobolevOperator_cappedComparison_of_mem_Icc`, in
-  the namespace `TauCeti.SymplecticForm`).
+  determinant lines of the equal operators (in the namespace `TauCeti.SymplecticForm`,
+  `detLineOrientationTransport_floerConformalSobolevOperator_cappedComparison_eq_map_of_mem_Icc`).
 
 ## References
 
@@ -194,7 +193,7 @@ the hypotheses of `isFredholm_floerConformalSobolevOperator_cappedComparison`, f
 `2/3 ≤ R ≤ 3/2`, where the data of the family do not depend on `R`, transporting an orientation
 of the determinant line of `D_u` from the member `a` to the member `b` along the family is the
 identification of the determinant lines of the equal operators. -/
-theorem detLineOrientationTransport_floerConformalSobolevOperator_cappedComparison_of_mem_Icc
+theorem detLineOrientationTransport_floerConformalSobolevOperator_cappedComparison_eq_map_of_mem_Icc
     (ω : SymplecticForm V) (h₀ : ω.Compatible J₀) (hJ : ∀ q t x, ω.Tames (J q t x))
     (hJc : ∀ q t x, ω.Compatible (J q t x)) (hJp : ∀ q, Periodic (J q) 1)
     (hJs : ∀ q, ContDiff ℝ 3 fun p : ℝ × V ↦ (J q p.1 p.2).toLinearMap.toContinuousLinearMap)
