@@ -65,8 +65,10 @@ The cells `U x`, in Morse theory the compactified unstable manifolds of the crit
 only faces `M x y × U y` whose first factor is a space of trajectories, so they are discharged as
 the left faces of continuation trajectories are. Over a representing twisting chain system,
 representing cell chain systems of fundamental classes exist
-(`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`); their push-forwards to the
-Moore paths of the base solve the cocycle equation of the Barraud–Cornea cocycle.
+(`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`). Every cell chain system,
+evaluated equivariantly into the Moore paths of the base, solves the cocycle equation of the
+Barraud–Cornea cocycle (`TauCeti.CellChainSystem.linearCombination_evaluatedChain`); representing
+the fundamental classes rel boundary is the extra input that the fibration comparison needs.
 
 No orientations enter: with integral coefficients the face condition compares the boundary
 orientation of each face with its product orientation, which is not done here.
@@ -376,10 +378,10 @@ an open subset `o x y (O x y)`. Suppose that:
   `∂ M x y × U y ∪ M x y × ∂ U y` of the product off the interior of its face.
 
 Then some cell chain system over `S` represents the classes `ν`. For the compactified unstable
-manifolds of the critical points of a Morse function, this is the existence over `ℤ/2` of the
-fundamental chains whose push-forwards to the Moore paths of the base compare the DG Morse complex
-with coefficients in the chains on the fibre of a fibration with the chains on its total space
-(BDHO, Chapter 7). -/
+manifolds of the critical points of a Morse function, this is the existence over `ℤ/2` of
+representing cell chain systems of the fundamental classes rel boundary, the input to the
+comparison of the DG Morse complex with coefficients in the chains on the fibre of a fibration with
+the chains on its total space (BDHO, Chapter 7), which is not proved here. -/
 theorem CellChainSystem.exists_isRepresenting_of_subsingleton_units [Subsingleton kˣ]
     [∀ x y, T1Space (M x y)] [∀ x, T2Space (U x)] [∀ x, CompactSpace (U x)]
     {O : P → P → Type u} [∀ x y, TopologicalSpace (O x y)] {o : ∀ x y, O x y → M x y}

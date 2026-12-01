@@ -36,8 +36,11 @@ A cell chain system (`TauCeti.CellChainSystem`) over a twisting chain system **r
 `ν x` of the relative homology `H_{ind x}(U x, B x)` of spaces `U x`, in Morse theory the
 compactified unstable manifolds of the critical points with their boundaries, when each chain
 `σ x` with `0 ≤ ind x` is a relative cycle with class `ν x`
-(`TauCeti.CellChainSystem.IsRepresenting`). Evaluated into the Moore paths of the base, these are
-the chains that solve the cocycle equation of the Barraud–Cornea cocycle.
+(`TauCeti.CellChainSystem.IsRepresenting`). Every cell chain system, evaluated equivariantly into
+the Moore paths of the base, solves the cocycle equation of the Barraud–Cornea cocycle
+(`TauCeti.CellChainSystem.linearCombination_evaluatedChain`); representing the fundamental classes
+rel boundary is the extra input that the comparison with the chains of the total space of a
+fibration needs.
 
 All four are constructed by the same induction on the dimension
 (`TauCeti.exists_forall_cubicalChainDifferential_eq_and_isRepresentingChain`): the boundary of
@@ -386,8 +389,10 @@ variable (B) in
 /-- A cell chain system **represents** the classes `ν x` of the relative cubical homology
 `H_{ind x}(U x, B x)` when the chain of every cell `x` with `0 ≤ ind x` represents `ν x`. When `U x`
 is the compactified unstable manifold of a critical point `x` of a Morse function, `B x` its
-boundary and `ν x` its fundamental class rel boundary, the push-forwards of these chains to the
-Moore paths of the manifold solve the cocycle equation of the Barraud–Cornea cocycle. -/
+boundary and `ν x` its fundamental class rel boundary, these are the fundamental chains. Every
+cell chain system, evaluated equivariantly, solves the cocycle equation of the Barraud–Cornea
+cocycle (`TauCeti.CellChainSystem.linearCombination_evaluatedChain`); representing the fundamental
+classes rel boundary is the extra input that the fibration comparison needs. -/
 def IsRepresenting (C : CellChainSystem κ S)
     (ν : ∀ x, ((TopPair.ofSubset (B x)).cubicalChainComplex k).homology (ind x).toNat) : Prop :=
   ∀ x, 0 ≤ ind x → IsRepresentingChain (C.chain x) (ν x)
