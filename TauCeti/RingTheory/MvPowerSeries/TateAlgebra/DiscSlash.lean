@@ -183,16 +183,14 @@ theorem norm_toDiscs_apply_le [Fintype (O ⧸ Ideal.span {π})] {C : ℝ} (hC : 
 
 /-- **The factor of a local matrix** is the factor of `γ` restricted to the disc: when the chart
 factors are one, `j(γ_D)(w) = j(γ)(s(D) + π w)`. -/
-theorem factor_sigma0DiscMatrix (hπ : IsRegular π)
-    (hs : ∀ a, Ideal.Quotient.mk (Ideal.span {π}) (s a) = a)
-    (h : ∀ x, A.factor (sigma0Chart π x) = 1) (γ : sigma0Submonoid I hI)
+theorem factor_sigma0DiscMatrix (hs : ∀ a, Ideal.Quotient.mk (Ideal.span {π}) (s a) = a)
+    (h : ∀ a, A.factor (sigma0Chart π (s a)) = 1) (γ : sigma0Submonoid I hI)
     (a : O ⧸ Ideal.span {π}) :
     A.factor (sigma0DiscMatrix π s hs γ a) = A.toDiscs s (A.factor γ) a := by
-  have key := congrFun (A.toDiscs_slash s hπ hs γ 1) a
-  have hone : A.toDiscs s 1 = 1 := funext fun b ↦ by
-    rw [A.toDiscs_apply_of_factor_sigma0Chart s (h _), map_one, Pi.one_apply]
-  -- slashing the constant function `1` recovers the factor, on both sides of `key`
-  rwa [slash_apply_one, hone, discSlash_apply, Pi.one_apply, slash_apply_one, eq_comm] at key
+  -- both sides are slashes of the constant function `1`, related by the chart identity
+  rw [toDiscs_apply, ← slash_apply_one A γ, ← slash_mul_apply,
+    ← sigma0Chart_mul_sigma0DiscMatrix π s hs, slash_mul_apply, slash_apply_one, h,
+    slash_apply_one]
 
 end ToDiscs
 
