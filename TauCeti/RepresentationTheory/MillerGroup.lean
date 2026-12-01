@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Analytic.OfScalars
-import TauCeti.Analysis.SpecialFunctions.Laguerre.GeneratingFunction
+import TauCeti.Analysis.SpecialFunctions.Exponential.MulPow
 
 /-!
 # Miller's group `G(0, 1)` and the Laguerre addition theorem
@@ -37,7 +37,8 @@ gives their addition theorem `∑_j B_{lj}(g) B_{jk}(h) = B_{lk}(gh)` ((4.23), (
 * `TauCeti.MillerGroup.hasSum_millerMatrixElement_mul`: the addition theorem.
 
 The Laguerre generating function `e^{-xz} (1 + z)^m = ∑ₙ L_n^{(m-n)}(x) zⁿ` ((4.27)) is
-`Polynomial.hasSum_laguerre_generating`.
+`Polynomial.hasSum_laguerre_generating`, in
+`TauCeti.Analysis.SpecialFunctions.Laguerre.GeneratingFunction`.
 
 The group law and the proofs are adapted from lean-SFVK
 (<https://github.com/bjbraams/lean-SFVK>): `SFVK/AffineHeisenberg/Basic.lean` (the group) and
