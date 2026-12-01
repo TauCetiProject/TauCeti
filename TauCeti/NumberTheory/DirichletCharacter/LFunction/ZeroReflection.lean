@@ -84,6 +84,9 @@ reads pointwise values there, and so excludes the pole `1` of the principal char
   (`Development/AutomorphicArithmetic/DedekindLFunctions/LandauTheorems/GchiConj.lean`) of the Lean
   formalization of the Riemann hypothesis for Dirichlet L-functions,
   https://github.com/leanprover-community/riemann-hypothesis.
+* The reflection for every character off `re s = 0` follows
+  `New.gammaFactor_eq_zero_or_LFunction_one_sub_eq_zero` (`src/Lib/Analytic/ZeroSymmetry.lean`) of
+  grh-lean, https://github.com/lsernau/grh-lean, commit `72fead1`.
 * D. Loeffler, M. Stoll, `Mathlib.NumberTheory.LSeries.DirichletContinuation`, for the
   functional equation.
 -/
