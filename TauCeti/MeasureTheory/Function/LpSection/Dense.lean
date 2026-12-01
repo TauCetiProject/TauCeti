@@ -69,9 +69,8 @@ piece is at most a constant times the distance from `g` to `g'`.
 * `ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq`: if `Q` is a formal adjoint
   of an operator `P` on smooth sections of bundles with Hermitian fibres, then `P` is a formal
   adjoint of `Q`.
-* `ContMDiffSection.integral_inner_comp_add_comp_eq`: for formally adjoint pairs `P`, `P'` and
-  `Q`, `Q'` over a compact base, the Laplacian `P P' + Q' Q` is formally self-adjoint.
-* `ContMDiffSection.ker_comp_add_comp_eq_inf_ker`: its kernel is `ker P' ⊓ ker Q`.
+* `ContMDiffSection.ker_comp_add_comp_eq_inf_ker`: for formally adjoint pairs `P`, `P'` and `Q`,
+  `Q'` over a compact base, the kernel of the Laplacian `P P' + Q' Q` is `ker P' ⊓ ker Q`.
 * `ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`: the range of `P` meets the
   kernel of its formal adjoint only in `0`.
 
@@ -501,26 +500,10 @@ variable {EB HB B : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [Topolog
   [∀ x, InnerProductSpace ℂ (E'' x)] [FiberBundle F'' E''] [VectorBundle ℝ F'' E'']
   [VectorBundle ℂ F'' E'']
 
-/-- **The Laplacian of formally adjoint pairs is formally self-adjoint.** Over a compact base with
-a finite measure `μ`, let `P : Γ(E) → Γ(E')` and `Q : Γ(E') → Γ(E'')` have formal adjoints `P'`
-and `Q'` for `μ` and the Hermitian metrics. Then `P P' + Q' Q : Γ(E') → Γ(E')` is formally
-self-adjoint: `∫ ⟪(P P' + Q' Q) u, v⟫ dμ = ∫ ⟪u, (P P' + Q' Q) v⟫ dμ`. -/
-theorem integral_inner_comp_add_comp_eq {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
-    {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯} {Q : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F'', E''⟯}
-    {Q' : Cₛ^∞⟮I; F'', E''⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (u v : Cₛ^∞⟮I; F', E'⟯) :
-    ∫ x, ⟪(P ∘ₗ P' + Q' ∘ₗ Q) u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, (P ∘ₗ P' + Q' ∘ₗ Q) v x⟫_ℂ ∂μ := by
-  -- Split the integrals through the `L²` inner product, where they are additive.
-  simp only [← inner_toLp, LinearMap.add_apply, LinearMap.comp_apply, map_add, inner_add_left,
-    inner_add_right]
-  simp only [inner_toLp]
-  rw [hPP' (P' u) v, integral_inner_symm_of_forall_integral_inner_eq hQQ' (Q u) v,
-    integral_inner_symm_of_forall_integral_inner_eq hPP' u (P' v), hQQ' u (Q v)]
-
 /-- **The kernel of the Laplacian of formally adjoint pairs.** For a measure positive on nonempty
-open sets, under the hypotheses of `ContMDiffSection.integral_inner_comp_add_comp_eq`, a smooth
-section `u` of `E'` satisfies `(P P' + Q' Q) u = 0` exactly when `P' u = 0` and `Q u = 0`, since
+open sets, let `P : Γ(E) → Γ(E')` and `Q : Γ(E') → Γ(E'')` have formal adjoints `P'` and `Q'`
+for `μ` and the Hermitian metrics. Then a smooth section `u` of `E'` satisfies
+`(P P' + Q' Q) u = 0` exactly when `P' u = 0` and `Q u = 0`, since
 `∫ ⟪(P P' + Q' Q) u, u⟫ dμ = ∫ ‖P' u‖² dμ + ∫ ‖Q u‖² dμ`. -/
 theorem ker_comp_add_comp_eq_inf_ker [μ.IsOpenPosMeasure] [TauCeti.ContinuousFiberNorm F E]
     [TauCeti.ContinuousFiberNorm F'' E''] {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
