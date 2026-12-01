@@ -75,11 +75,6 @@ namespace Polynomial
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
 
-private theorem residue_ne_zero_iff_isUnit_dvr {a : O} :
-    residue O a ≠ 0 ↔ IsUnit a := by
-  rw [ne_eq, IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-    not_not]
-
 private theorem exists_min_addVal_coeff {P : O[X]} (hP : P ≠ 0) :
     ∃ (m : ℕ) (j : ℕ), addVal O (P.coeff j) = m ∧
       ∀ i, (m : ℕ∞) ≤ addVal O (P.coeff i) := by
@@ -155,7 +150,7 @@ theorem exists_finset_addVal_eval_le (P : O[X]) (k : ℕ) :
     intro h0
     have hcoeff : Qbar.coeff j = 0 := by simp [h0]
     rw [Polynomial.coeff_map] at hcoeff
-    exact (residue_ne_zero_iff_isUnit_dvr.mpr hj_unit) hcoeff
+    exact ((IsLocalRing.residue_ne_zero_iff_isUnit _).mpr hj_unit) hcoeff
   refine ⟨Qbar.roots.toFinset, ?_, fun a ha ↦ ?_⟩
   · calc Qbar.roots.toFinset.card
         ≤ Qbar.roots.card := Multiset.toFinset_card_le _
@@ -166,7 +161,7 @@ theorem exists_finset_addVal_eval_le (P : O[X]) (k : ℕ) :
       intro hev
       exact ha (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hQbar_ne).mpr hev))
     have hres : residue O (Q.eval a) ≠ 0 := by rwa [← Polynomial.eval_map_apply]
-    have hunit : IsUnit (Q.eval a) := residue_ne_zero_iff_isUnit_dvr.mp hres
+    have hunit : IsUnit (Q.eval a) := (IsLocalRing.residue_ne_zero_iff_isUnit _).mp hres
     calc addVal O (P.eval a)
         = addVal O (ϖ ^ m * Q.eval a) := by rw [hPQ, Polynomial.eval_mul, Polynomial.eval_C]
       _ = m := by simp [addVal_uniformizer hϖ, addVal_eq_zero_iff.mpr hunit]
@@ -180,35 +175,19 @@ section TiltingHelpers
 
 variable {O ι : Type*} [CommRing O]
 
-private theorem coeff_mul_of_natDegree_le {p q : O[X]} {a b : ℕ}
-    (hp : p.natDegree ≤ a) (hq : q.natDegree ≤ b) :
-    (p * q).coeff (a + b) = p.coeff a * q.coeff b := by
-  rw [Polynomial.coeff_mul, Finset.sum_eq_single (a, b)]
-  · intro x hx hne
-    have hsum : x.1 + x.2 = a + b := Finset.mem_antidiagonal.mp hx
-    by_cases h1 : a < x.1
-    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hp.trans_lt h1), zero_mul]
-    · have h2 : b < x.2 := by
-        have : x.1 ≠ a ∨ x.2 ≠ b := by
-          by_contra h; push Not at h; exact hne (Prod.ext h.1 h.2)
-        omega
-      rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hq.trans_lt h2), mul_zero]
-  · intro h; exact absurd (Finset.mem_antidiagonal.mpr (rfl : a + b = a + b)) h
-
-private theorem natDegree_and_coeff_prod_le (s : Finset ι) (p : ι → O[X]) (d : ι → ℕ)
+private theorem coeff_prod_sum_of_natDegree_le (s : Finset ι) (p : ι → O[X]) (d : ι → ℕ)
     (hd : ∀ i ∈ s, (p i).natDegree ≤ d i) :
-    (∏ i ∈ s, p i).natDegree ≤ ∑ i ∈ s, d i ∧
-      (∏ i ∈ s, p i).coeff (∑ i ∈ s, d i) = ∏ i ∈ s, (p i).coeff (d i) := by
+    (∏ i ∈ s, p i).coeff (∑ i ∈ s, d i) = ∏ i ∈ s, (p i).coeff (d i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
     have hd_a : (p a).natDegree ≤ d a := hd a (Finset.mem_insert_self a s)
     have hd_s : ∀ i ∈ s, (p i).natDegree ≤ d i := fun i hi ↦ hd i (Finset.mem_insert_of_mem hi)
-    obtain ⟨hdeg_s, hcoeff_s⟩ := ih hd_s
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, Finset.prod_insert ha]
-    refine ⟨(Polynomial.natDegree_mul_le).trans (Nat.add_le_add hd_a hdeg_s), ?_⟩
-    rw [coeff_mul_of_natDegree_le hd_a hdeg_s, hcoeff_s]
+    have hdeg_s : (∏ i ∈ s, p i).natDegree ≤ ∑ i ∈ s, d i :=
+      (Polynomial.natDegree_prod_le _ _).trans (Finset.sum_le_sum hd_s)
+    rw [Finset.prod_insert ha, Finset.sum_insert ha, Finset.prod_insert ha,
+      Polynomial.coeff_mul_add_eq_of_natDegree_le hd_a hdeg_s, ih hd_s]
 
 private theorem pencil_perm_prod_natDegree_and_coeff [Fintype ι] [DecidableEq ι] (S : Finset ι)
     (u v w : ι → ι → O) (σ : Equiv.Perm ι) :
@@ -231,7 +210,9 @@ private theorem pencil_perm_prod_natDegree_and_coeff [Fintype ι] [DecidableEq �
       exact (Polynomial.natDegree_sub_le _ _).trans
         (max_le ((Polynomial.natDegree_C_mul_le _ _).trans Polynomial.natDegree_X_le) (by simp))
     · simp [A, d, hσ]
-  obtain ⟨hdeg, hcoeff⟩ := natDegree_and_coeff_prod_le Finset.univ (fun i ↦ A (σ i) i) d hd
+  have hdeg : (∏ i : ι, A (σ i) i).natDegree ≤ ∑ i : ι, d i :=
+    (Polynomial.natDegree_prod_le _ _).trans (Finset.sum_le_sum hd)
+  have hcoeff := coeff_prod_sum_of_natDegree_le Finset.univ (fun i ↦ A (σ i) i) d hd
   rw [hd_sum] at hdeg hcoeff
   refine ⟨hdeg, hcoeff.trans (Finset.prod_congr rfl fun i _ ↦ ?_)⟩
   by_cases hσ : σ i ∈ S
@@ -275,21 +256,6 @@ section LengthHelpers
 variable {O M N ι : Type*} [CommRing O] [AddCommGroup M] [Module O M]
   [AddCommGroup N] [Module O N]
 
-private theorem length_eq_of_linearEquiv (e : M ≃ₗ[O] N) :
-    Module.length O M = Module.length O N :=
-  le_antisymm (Module.length_le_of_injective e.toLinearMap e.injective)
-    (Module.length_le_of_surjective e.toLinearMap e.surjective)
-
-private theorem length_ker_domRestrict_eq_inf (f : M →ₗ[O] N) (M₀ : Submodule O M) :
-    Module.length O ↥(LinearMap.ker f ⊓ M₀) = Module.length O ↥(LinearMap.ker (f.domRestrict M₀)) :=
-  length_eq_of_linearEquiv
-    { toFun := fun ⟨x, hx⟩ ↦ ⟨⟨x, hx.2⟩, hx.1⟩
-      invFun := fun ⟨⟨x, hxM⟩, hxf⟩ ↦ ⟨x, ⟨hxf, hxM⟩⟩
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-
 private theorem length_ker_smul_sub_le_of_quotient_le (f g : M →ₗ[O] N)
     (hN : Module.length O N ≠ ⊤) (a : O)
     (hquot :
@@ -302,39 +268,41 @@ private theorem length_ker_smul_sub_le_of_quotient_le (f g : M →ₗ[O] N)
   let M₀ : Submodule O M := Submodule.comap g (LinearMap.range f)
   let f₀ : M₀ →ₗ[O] N := f.domRestrict M₀
   let h₀ : M₀ →ₗ[O] N := (a • f - g).domRestrict M₀
-  have hker_le : LinearMap.ker (a • f - g) ≤ M₀ := fun x hx ↦ by
-    have heq : g x = a • f x := (sub_eq_zero.mp hx).symm
-    exact ⟨a • x, by rw [map_smul, ← heq]⟩
+  have hker_dom (k : M →ₗ[O] N) :
+      Module.length O ↥(LinearMap.ker k ⊓ M₀) =
+        Module.length O ↥(LinearMap.ker (k.domRestrict M₀)) := by
+    have hsub : (LinearMap.ker k ⊓ M₀).comap M₀.subtype = LinearMap.ker (k.domRestrict M₀) := by
+      rw [Submodule.comap_inf, Submodule.comap_subtype_self, inf_top_eq, LinearMap.ker_domRestrict]
+    rw [← hsub]
+    exact (Submodule.comapSubtypeEquivOfLe (inf_le_right : _ ≤ M₀)).length_eq.symm
+  have hker_le : LinearMap.ker (a • f - g) ≤ M₀ := fun x hx ↦
+    ⟨a • x, (map_smul f a x).trans (sub_eq_zero.mp hx)⟩
   have hker_eq : Module.length O (LinearMap.ker (a • f - g)) =
       Module.length O (LinearMap.ker h₀) := by
-    rw [← length_ker_domRestrict_eq_inf (a • f - g) M₀, inf_eq_left.mpr hker_le]
+    rw [← hker_dom (a • f - g), inf_eq_left.mpr hker_le]
   have hN_f := Module.length_eq_add_of_exact _ _ (LinearMap.range f₀).injective_subtype
     (LinearMap.range f₀).mkQ_surjective (LinearMap.exact_subtype_mkQ _)
   have hN_h := Module.length_eq_add_of_exact _ _ (LinearMap.range h₀).injective_subtype
     (LinearMap.range h₀).mkQ_surjective (LinearMap.exact_subtype_mkQ _)
+  have hq_fin : Module.length O (N ⧸ LinearMap.range h₀) ≠ ⊤ :=
+    ne_top_of_le_ne_top hN (Module.length_le_of_surjective _ (LinearMap.range h₀).mkQ_surjective)
   have hrange_le : Module.length O (LinearMap.range f₀) ≤ Module.length O (LinearMap.range h₀) := by
-    have hle : Module.length O (LinearMap.range f₀) + Module.length O (N ⧸ LinearMap.range h₀) ≤
-        Module.length O (LinearMap.range h₀) + Module.length O (N ⧸ LinearMap.range h₀) := by
-      calc Module.length O (LinearMap.range f₀) + Module.length O (N ⧸ LinearMap.range h₀)
-          ≤ Module.length O (LinearMap.range f₀) + Module.length O (N ⧸ LinearMap.range f₀) :=
-            add_le_add le_rfl hquot
-        _ = Module.length O N := hN_f.symm
-        _ = Module.length O (LinearMap.range h₀) + Module.length O (N ⧸ LinearMap.range h₀) := hN_h
-    have hq_fin : Module.length O (N ⧸ LinearMap.range h₀) ≠ ⊤ :=
-      ne_top_of_le_ne_top hN (Module.length_le_of_surjective _ (LinearMap.range h₀).mkQ_surjective)
-    exact (WithTop.add_le_add_iff_right hq_fin).mp hle
-  rw [hker_eq, length_ker_domRestrict_eq_inf f M₀]
+    refine (WithTop.add_le_add_iff_right hq_fin).mp ?_
+    calc Module.length O (LinearMap.range f₀) + Module.length O (N ⧸ LinearMap.range h₀)
+        ≤ Module.length O (LinearMap.range f₀) + Module.length O (N ⧸ LinearMap.range f₀) :=
+          add_le_add le_rfl hquot
+      _ = Module.length O N := hN_f.symm
+      _ = Module.length O (LinearMap.range h₀) + Module.length O (N ⧸ LinearMap.range h₀) := hN_h
+  rw [hker_eq, hker_dom f]
   have hr_fin : Module.length O (LinearMap.range f₀) ≠ ⊤ :=
     ne_top_of_le_ne_top hN (Module.length_le_of_injective _ (LinearMap.range f₀).injective_subtype)
-  have hle : Module.length O (LinearMap.ker h₀) + Module.length O (LinearMap.range f₀) ≤
-      Module.length O (LinearMap.ker f₀) + Module.length O (LinearMap.range f₀) := by
-    calc Module.length O (LinearMap.ker h₀) + Module.length O (LinearMap.range f₀)
-        ≤ Module.length O (LinearMap.ker h₀) + Module.length O (LinearMap.range h₀) :=
-          add_le_add le_rfl hrange_le
-      _ = Module.length O M₀ := h₀.length_eq_length_ker_add_length_range.symm
-      _ = Module.length O (LinearMap.ker f₀) + Module.length O (LinearMap.range f₀) :=
-          f₀.length_eq_length_ker_add_length_range
-  exact (WithTop.add_le_add_iff_right hr_fin).mp hle
+  refine (WithTop.add_le_add_iff_right hr_fin).mp ?_
+  calc Module.length O (LinearMap.ker h₀) + Module.length O (LinearMap.range f₀)
+      ≤ Module.length O (LinearMap.ker h₀) + Module.length O (LinearMap.range h₀) :=
+        add_le_add le_rfl hrange_le
+    _ = Module.length O M₀ := h₀.length_eq_length_ker_add_length_range.symm
+    _ = Module.length O (LinearMap.ker f₀) + Module.length O (LinearMap.range f₀) :=
+        f₀.length_eq_length_ker_add_length_range
 
 private theorem length_quotient_comap_of_surjective (π : (ι → O) →ₗ[O] N)
     (hπ : Function.Surjective π) (P : Submodule O N) :
@@ -343,8 +311,8 @@ private theorem length_quotient_comap_of_surjective (π : (ι → O) →ₗ[O] N
   have hq : Function.Surjective q := P.mkQ_surjective.comp hπ
   have hker : LinearMap.ker q = Submodule.comap π P := by
     ext x; simp [q, LinearMap.mem_ker, Submodule.Quotient.mk_eq_zero]
-  exact length_eq_of_linearEquiv
-    ((Submodule.quotEquivOfEq _ _ hker.symm).trans (LinearMap.quotKerEquivOfSurjective q hq))
+  exact ((Submodule.quotEquivOfEq _ _ hker.symm).trans
+    (LinearMap.quotKerEquivOfSurjective q hq)).length_eq
 
 private theorem span_range_lifts_eq_comap_range {M₀ : Submodule O M} (f₀ : M₀ →ₗ[O] N)
     (π : (ι → O) →ₗ[O] N) (u : M₀ → (ι → O)) (hu : ∀ x, π (u x) = f₀ x) :
@@ -502,10 +470,7 @@ theorem exists_isUnit_length_ker_smul_sub_le (f g : M →ₗ[O] N) (hN : Module.
   obtain ⟨a, rfl⟩ := residue_surjective r
   have hr0 : residue O a ≠ 0 := fun h0 ↦ hr (h0 ▸ Finset.mem_insert_self 0 B)
   have hrB : residue O a ∉ B := fun h ↦ hr (Finset.mem_insert_of_mem h)
-  have hunit : IsUnit a := by
-    rwa [ne_eq, IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-      not_not] at hr0
-  obtain ⟨u, rfl⟩ := hunit
+  obtain ⟨u, rfl⟩ := (IsLocalRing.residue_ne_zero_iff_isUnit a).mp hr0
   exact ⟨u, hB u hrB⟩
 
 /-- **Tilting lemma for finite products of quotients `ι → O ⧸ I`.** For any nonzero ideal `I` of a
