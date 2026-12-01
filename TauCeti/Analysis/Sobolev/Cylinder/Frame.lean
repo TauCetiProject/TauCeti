@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
+import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # Changes of frame on the Sobolev space of the cylinder
@@ -52,7 +53,9 @@ together, with equal indices
 `MeasureTheory.Lp.isInvertible_operatorMultiplication_of_comp_eq_id`.
 A `C¹` frame of invertible maps that, far out on each end, does not depend on `s` is bounded
 together with its derivative and its inverses
-(`TauCeti.CylinderSobolev.exists_forall_norm_le_of_eq_comp_snd`), as these bounds require.
+(`TauCeti.CylinderSobolev.exists_forall_norm_le_of_eq_comp_snd`), as these bounds require, and so
+is one whose values, inverses and derivatives converge uniformly at both ends
+(`TauCeti.CylinderSobolev.exists_forall_norm_le_of_tendstoUniformlyOn_frame`).
 
 For a linearized Floer operator `∂s + J ∂t + C` written in a trivialization along a cylinder, this
 says that its Fredholm property and index do not depend on the trivialization. For a loop of
@@ -283,6 +286,34 @@ theorem exists_forall_norm_le_of_eq_comp_snd [CompleteSpace V] {Φ : ℝ × ℝ 
     (eventually_atTop.2 ⟨R + 1, fun s hs t ↦
       hd R (s, t) (eventuallyEq_comp_snd_of_gt hp (by simp only; linarith))⟩)
   exact ⟨B, B', D, hB, hB', hD⟩
+
+/-- A `C¹` family `Φ` of invertible maps on the cylinder, of period one in `t`, whose values,
+inverses and derivatives in `s` and `t` converge uniformly on `[0, 1]` at both ends, is bounded
+together with its derivative and its inverses. Frames that do not depend on `s` far out are
+`TauCeti.CylinderSobolev.exists_forall_norm_le_of_eq_comp_snd`. -/
+theorem exists_forall_norm_le_of_tendstoUniformlyOn_frame [CompleteSpace V]
+    {Φ : ℝ × ℝ → V →L[ℝ] W} (hΦ : ContDiff ℝ 1 Φ) (hΦi : ∀ z, (Φ z).IsInvertible)
+    (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t))
+    {fm fp : ℝ → (V →L[ℝ] W) × (W →L[ℝ] V) × (V →L[ℝ] W) × (V →L[ℝ] W)}
+    (hfm : TendstoUniformlyOn (fun s t ↦ (Φ (s, t), (Φ (s, t)).inverse,
+      fderiv ℝ Φ (s, t) (1, 0), fderiv ℝ Φ (s, t) (0, 1))) fm atBot (Set.Icc 0 1))
+    (hfp : TendstoUniformlyOn (fun s t ↦ (Φ (s, t), (Φ (s, t)).inverse,
+      fderiv ℝ Φ (s, t) (1, 0), fderiv ℝ Φ (s, t) (0, 1))) fp atTop (Set.Icc 0 1)) :
+    ∃ B B' D : ℝ, (∀ z, ‖Φ z‖ ≤ B) ∧ (∀ z, ‖fderiv ℝ Φ z‖ ≤ B') ∧
+      ∀ z, ‖(Φ z).inverse‖ ≤ D := by
+  have hdΦ := hΦ.continuous_fderiv one_ne_zero
+  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn
+    (f := fun z ↦ (Φ z, (Φ z).inverse, fderiv ℝ Φ z (1, 0), fderiv ℝ Φ z (0, 1)))
+    (hΦ.continuous.prodMk ((hΦ.clm_inverse hΦi).continuous.prodMk
+      ((hdΦ.clm_apply continuous_const).prodMk (hdΦ.clm_apply continuous_const))))
+    (fun s t ↦ by simp only [hΦp, fderiv_add_snd_of_periodic_snd (𝕜 := ℝ) hΦp]) hfm hfp
+  refine ⟨C, C + C, C, fun z ↦ (_root_.norm_fst_le _).trans (hC z), fun z ↦ ?_,
+    fun z ↦ ((_root_.norm_fst_le _).trans (_root_.norm_snd_le _)).trans (hC z)⟩
+  exact (fderiv ℝ Φ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one.trans (add_le_add
+    ((((_root_.norm_fst_le _).trans (_root_.norm_snd_le _)).trans
+      (_root_.norm_snd_le _)).trans (hC z))
+    ((((_root_.norm_snd_le _).trans (_root_.norm_snd_le _)).trans
+      (_root_.norm_snd_le _)).trans (hC z)))
 
 /-! ### Fredholm operators in a frame -/
 

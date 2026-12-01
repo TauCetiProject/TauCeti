@@ -18,8 +18,6 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
-import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # The linearized Floer operator is Fredholm for every compatible structure: weights and `W^{1,p}`
@@ -56,7 +54,8 @@ estimate fails. Instead the operator is read in unitary frames.
   (`TauCeti.CylinderSobolev.firstOrderJetCoeff_frame_loop_eq`), that is `∂s + i (∂t - T±_t)` for the
   trivialized loop `T±`. Its return map is conjugate to that of `S±_t - δ± J±_t`
   (`TauCeti.SymplecticForm.exists_loop_eq_trivializedCoeff`), so this model is invertible
-  (`TauCeti.Floer.stationarySobolevEquiv`). The parametrix of the cylinder
+  (`TauCeti.Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL` at `p = 2`). The
+  parametrix of the cylinder
   (`TauCeti.CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_of_isInvertible`) then makes the
   operator read in the frame Fredholm.
 
@@ -447,8 +446,9 @@ private theorem isFredholm_floerWeightedSobolevOperator_of_eq_comp_snd (ω : Sym
   rw [floerWeightedSobolevOperator_def, hfo]
   rw [hfo] at hM
   -- Far out the operator in the frame is the model, so it is within every `ε` of it.
-  have hle {N N' : F × F × F →L[ℝ] F} (h : N = N') {ε : ℝ} (hε : 0 < ε) : ‖N - N'‖ ≤ ε :=
-    h ▸ (sub_self N ▸ norm_zero (E := F × F × F →L[ℝ] F)).trans_le hε.le
+  have hle {N N' : F × F × F →L[ℝ] F} (h : N = N') {ε : ℝ} (hε : 0 < ε) : ‖N - N'‖ ≤ ε := by
+    rw [h, sub_self]
+    exact (norm_zero (E := F × F × F →L[ℝ] F)).trans_le hε.le
   refine isFredholm_jetOperator_firstOrderJetCoeff_of_frame ENNReal.ofNat_ne_top hΦ hΦp hΦi hB hB'
     hD hM hΦJ hDm hDp (fun ε hε ↦ ⟨R, fun z _ hz ↦ hle ?_ hε⟩)
     (fun ε hε ↦ ⟨R, fun z _ hz ↦ hle ?_ hε⟩)
@@ -644,17 +644,23 @@ private theorem exists_continuous_frame_eq (ω : SymplecticForm F)
   have hP₂ : Continuous P₂ :=
     (hdκ.comp hπ).clm_apply (continuous_const.prodMk continuous_snd.snd.snd)
   have hκq := hκ.continuous.comp hπ
+  have hκinvq := hκinv.continuous.comp hπ
   -- The operator read in the frames: `Ψ ∘ g ∘` the change of frame by `κ`, `P₁` and `P₂`.
+  have hgq : Continuous fun q : ℝ × F × F × F ↦ g ((c, q.1), q.2.1, q.2.2.2) :=
+    hg.comp (by fun_prop)
+  have hκκ : Continuous fun q : ℝ × F × F × F ↦
+      (κ (q.1, q.2.1)).prodMap ((κ (q.1, q.2.1)).prodMap (κ (q.1, q.2.1))) :=
+    hκq.prod_mapL ℝ (hκq.prod_mapL ℝ hκq)
+  have hP : Continuous fun q ↦
+      (inr ℝ F (F × F)).comp (((P₁ q).prod (P₂ q)).comp (fst ℝ F (F × F))) :=
+    continuous_const.clm_comp
+      (((ContinuousLinearMap.prodL ℝ).continuous.comp (hP₁.prodMk hP₂)).clm_comp continuous_const)
   refine ⟨fun q ↦ ((κ (q.1, q.2.1)).inverse.comp (g ((c, q.1), q.2.1, q.2.2.2))).comp
       ((κ (q.1, q.2.1)).prodMap ((κ (q.1, q.2.1)).prodMap (κ (q.1, q.2.1))) +
         (inr ℝ F (F × F)).comp (((P₁ q).prod (P₂ q)).comp (fst ℝ F (F × F)))),
-    ((hκinv.continuous.comp hπ).clm_comp (hg.comp ((continuous_const.prodMk continuous_fst).prodMk
-      (continuous_snd.fst.prodMk continuous_snd.snd.snd)))).clm_comp
-      (((hκq.prod_mapL ℝ) (hκq.prod_mapL ℝ hκq)).add (continuous_const.clm_comp
-        (((ContinuousLinearMap.prodL ℝ).continuous.comp (hP₁.prodMk hP₂)).clm_comp
-          continuous_const))),
+    (hκinvq.clm_comp hgq).clm_comp (hκκ.add hP),
     fun q ↦ (κ (q.1, q.2.1), (κ (q.1, q.2.1)).inverse, P₁ q, P₂ q),
-    hκq.prodMk ((hκinv.continuous.comp hπ).prodMk (hP₁.prodMk hP₂)), fun v z hz hv ↦ ?_⟩
+    hκq.prodMk (hκinvq.prodMk (hP₁.prodMk hP₂)), fun v z hz hv ↦ ?_⟩
   obtain ⟨h₀, h₁, h₂⟩ :=
     frame_eq_and_fderiv_frame_eq hU hJU (hκ.differentiable (by norm_num)) hz hv
   refine ⟨ContinuousLinearMap.ext fun a ↦ ?_, by simp only [h₀, h₁, h₂, κ, P₁, P₂]⟩
@@ -930,39 +936,6 @@ private theorem tendstoUniformlyOn_frame_and_exists_isInvertible_atTop (ω : Sym
     (ω.det_one_sub_dysonSeriesLeft_sub_zero_smul_ne_zero_of_isNondegenerateFixedPt hXp
       (hHp.of_le (by norm_num)) hxp hndp _) hu huxp husp hδp hp hpt
 
-/-- A `C²` frame on the cylinder, of period one in `t`, whose values, inverses and derivatives in
-`s` and `t` converge uniformly on `[0, 1]` at both ends, is bounded together with its derivative
-and its inverses. -/
-private theorem exists_forall_norm_le_of_tendstoUniformlyOn_frame {Φ : ℝ × ℝ → F →L[ℝ] F}
-    (hΦ : ContDiff ℝ 2 Φ) (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t)) (hΦi : ∀ z, (Φ z).IsInvertible)
-    {fm fp : ℝ → (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F)}
-    (hfm : TendstoUniformlyOn (fun s t ↦ (Φ (s, t), (Φ (s, t)).inverse,
-      fderiv ℝ Φ (s, t) (1, 0), fderiv ℝ Φ (s, t) (0, 1))) fm atBot (Icc 0 1))
-    (hfp : TendstoUniformlyOn (fun s t ↦ (Φ (s, t), (Φ (s, t)).inverse,
-      fderiv ℝ Φ (s, t) (1, 0), fderiv ℝ Φ (s, t) (0, 1))) fp atTop (Icc 0 1)) :
-    ∃ B B' D : ℝ, (∀ z, ‖Φ z‖ ≤ B) ∧ (∀ z, ‖fderiv ℝ Φ z‖ ≤ B') ∧
-      ∀ z, ‖(Φ z).inverse‖ ≤ D := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-  -- The derivative has period one in `t`, as `Φ` has.
-  have hshift : (fun z : ℝ × ℝ ↦ Φ (z + (0, 1))) = Φ := funext fun ⟨s, t⟩ ↦ by
-    simpa using hΦp s t
-  have hdper (s t : ℝ) : fderiv ℝ Φ (s, t + 1) = fderiv ℝ Φ (s, t) :=
-    calc fderiv ℝ Φ (s, t + 1) = fderiv ℝ Φ ((s, t) + (0, 1)) := by simp
-      _ = fderiv ℝ Φ (s, t) := by rw [← fderiv_comp_add_right, hshift]
-  have hdΦ := hΦ.continuous_fderiv (by norm_num)
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn
-    (f := fun z ↦ (Φ z, (Φ z).inverse, fderiv ℝ Φ z (1, 0), fderiv ℝ Φ z (0, 1)))
-    (hΦ.continuous.prodMk ((hΦ.clm_inverse hΦi).continuous.prodMk
-      ((hdΦ.clm_apply continuous_const).prodMk (hdΦ.clm_apply continuous_const))))
-    (fun s t ↦ by simp only [hΦp, hdper]) hfm hfp
-  refine ⟨C, C + C, C, fun z ↦ (_root_.norm_fst_le _).trans (hC z), fun z ↦ ?_,
-    fun z ↦ ((_root_.norm_fst_le _).trans (_root_.norm_snd_le _)).trans (hC z)⟩
-  exact (fderiv ℝ Φ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one.trans (add_le_add
-    ((((_root_.norm_fst_le _).trans (_root_.norm_snd_le _)).trans
-      (_root_.norm_snd_le _)).trans (hC z))
-    ((((_root_.norm_snd_le _).trans (_root_.norm_snd_le _)).trans
-      (_root_.norm_snd_le _)).trans (hC z)))
-
 /-- **The linearized Floer operator on `W^{1,p}` is Fredholm for every compatible almost complex
 structure.** Let `F` be a finite-dimensional complex inner product space whose symplectic form `ω`
 is `Im ⟪·, ·⟫`, and let the Floer data `(J, K_s, K_t)` be `C²`, with `J` of period one in `t` and
@@ -1015,7 +988,6 @@ theorem isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_periodic
   have hΦJ (z : ℝ × ℝ) (v : F) : J z (u z) (Φ z v) = Φ z (Complex.I • v) :=
     (hG _ (hJc z (u z))).2.1 v
   have hΦp (s t : ℝ) : Φ (s, t + 1) = Φ (s, t) := by simp only [Φ, hJper, hup]
-  -- The coefficient field is a continuous function of the value and the slice velocity.
   -- Near each end, `D_u` read in the frames tends to an invertible model.
   obtain ⟨⟨fm, hfm⟩, Tm, hDm, hconvm⟩ := tendstoUniformlyOn_frame_and_exists_isInvertible_atBot ω
     hGs' hG hcyl hJ hJper hKs hKt hJc hXm hHm hHmper hxm hxmper hndm (hu.of_le one_le_two) huxm
@@ -1025,7 +997,7 @@ theorem isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_periodic
     husp hδp hp hpt
   -- The frames, their inverses and their derivatives are bounded.
   obtain ⟨B, B', D, hB, hB', hD⟩ :=
-    exists_forall_norm_le_of_tendstoUniformlyOn_frame hΦ hΦp hΦi hfm hfp
+    exists_forall_norm_le_of_tendstoUniformlyOn_frame (hΦ.of_le one_le_two) hΦi hΦp hfm hfp
   -- The coefficient field of `D_u` is that of `∂s + J(z, u z) ∂t + A(z)`, and it is bounded.
   have hM := ω.memLp_floerJetCoeff_of_cylindrical hcyl (hu.of_le one_le_two)
     (hcyl.contDiff_endData_neg hJ₁ hKt).2 (hcyl.contDiff_endData_neg hJ₁ hKt).1 huxm hδm
