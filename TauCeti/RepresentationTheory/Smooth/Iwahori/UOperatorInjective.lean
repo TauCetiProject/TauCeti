@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Permutation
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
 
 import TauCeti.Data.Finset.Inversions
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
 
 /-!
@@ -214,7 +212,7 @@ theorem iwahoriUOperatorHom_inv_uniformizer_injective {N : ℕ}
   let y : V := ρ n x
   have hy : y ∈ invariants (ρ.comp I₁.subtype) := fun k ↦ by
     have hk' := congrArg (ρ n) (x.prop ⟨n⁻¹ * k.val * n,
-      TauCeti.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne 𝒪 hϖ hϖ_max a k.prop⟩)
+      𝒪.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne hϖ hϖ_max a k.prop⟩)
     have hkn : n * (n⁻¹ * k.val * n) = k.val * n := by group
     simp only [MonoidHom.comp_apply, Subgroup.coe_subtype] at hk' ⊢
     rwa [← mul_apply_eq_comp, ← map_mul, hkn, map_mul, mul_apply_eq_comp] at hk'
@@ -282,11 +280,6 @@ theorem exists_strictMono_iwahoriUOperatorHom_injective {N : ℕ}
       Function.Injective f := by
     simp only [List.mem_map]; rintro _ ⟨_, ⟨a, -, rfl⟩, rfl⟩
     exact iwahoriUOperatorHom_inv_uniformizer_injective ρ hI hϖ hϖ_max a
-  generalize ((List.finRange N).map ds).map (ρ.iwahoriUOperatorHom hI) = l at hmem ⊢
-  induction l with
-  | nil => exact Function.injective_id
-  | cons f l ih =>
-    rw [List.prod_cons]
-    exact (hmem f List.mem_cons_self).comp (ih fun g hg ↦ hmem g (List.mem_cons_of_mem f hg))
+  exact List.prod_induction _ (fun _ _ hf hg ↦ hf.comp hg) Function.injective_id hmem
 
 end Representation
