@@ -92,9 +92,7 @@ base point `a` acts on the coordinates of a point by conjugation: it sends `n �
 `(g * n * g⁻¹) • a`. -/
 theorem smul_regularEquiv_of_mem_stabilizer {g : G} (hg : g ∈ stabilizer G a) (n : N) :
     g • regularEquiv N a n = regularEquiv N a (MulAut.conjNormal g n) := by
-  rw [regularEquiv_apply, regularEquiv_apply, Subgroup.smul_def, Subgroup.smul_def,
-    MulAut.conjNormal_apply, mul_smul, mul_smul,
-    inv_smul_eq_iff.mpr (mem_stabilizer_iff.mp hg).symm]
+  simp [regularEquiv_apply, Subgroup.smul_def, mul_smul, mem_stabilizer_iff.mp (inv_mem hg)]
 
 /-- For a normal subgroup `N` of `G` acting regularly on `Ω` and a point `a`, the base-point
 bijection `n ↦ n • a` restricted to the elements of `N` other than `1`, which it sends to the
@@ -122,6 +120,16 @@ theorem coe_regularEquivOfStabilizer_symm_apply (b : SubMulAction.ofStabilizer G
     ((regularEquivOfStabilizer N a).symm b : N) = (regularEquiv N a).symm b :=
   (rfl)
 
+omit [IsPretransitive N Ω] [IsCancelSMul N Ω] in
+variable {N a} in
+/-- The image in `MulAut N` of an element `g` of the stabilizer of `a` acts on the normal subgroup
+`N` by conjugation by `g`. -/
+@[simp]
+theorem subgroupMap_conjNormal_smul (g : stabilizer G a) (n : N) :
+    MonoidHom.subgroupMap (MulAut.conjNormal (H := N)) (stabilizer G a) g • n =
+      MulAut.conjNormal (g : G) n :=
+  (rfl)
+
 /-- The bijection `regularEquivOfStabilizer N a` carries conjugation by an element `g` of the
 stabilizer of `a` to the action of `g` on the points other than `a`. -/
 theorem regularEquivOfStabilizer_smul (g : stabilizer G a)
@@ -131,8 +139,7 @@ theorem regularEquivOfStabilizer_smul (g : stabilizer G a)
         (MonoidHom.subgroupMap (MulAut.conjNormal (H := N)) (stabilizer G a) g • n) =
       g • regularEquivOfStabilizer N a n :=
   Subtype.ext <| by
-    simpa [Subgroup.smul_def, MulAut.smul_def] using
-      (smul_regularEquiv_of_mem_stabilizer g.property (n : N)).symm
+    simpa [Subgroup.smul_def] using (smul_regularEquiv_of_mem_stabilizer g.property (n : N)).symm
 
 /-- For a normal subgroup `N` of `G` acting regularly on `Ω` and a point `a`, the map sending a
 point other than `a` to its coordinate in `N`, the inverse of `regularEquivOfStabilizer N a`, as
@@ -192,13 +199,14 @@ theorem isMultiplyPretransitive_two_iff_of_regular_normal :
       ∃ g ∈ stabilizer G a, MulAut.conjNormal g m = n := by
   rw [isMultiplyPretransitive_succ_iff_of_regular_normal N a 1, is_one_pretransitive_iff]
   refine ⟨fun h m n hm hn ↦ ?_, fun h ↦ ⟨fun m n ↦ ?_⟩⟩
-  · obtain ⟨⟨_, g, hg, rfl⟩, he⟩ := h.exists_smul_eq
+  · obtain ⟨σ, he⟩ := h.exists_smul_eq
       ⟨m, SubMulAction.mem_complFixedPoint.mpr hm⟩ ⟨n, SubMulAction.mem_complFixedPoint.mpr hn⟩
-    exact ⟨g, hg, by simpa [Subgroup.smul_def, MulAut.smul_def] using Subtype.ext_iff.mp he⟩
+    obtain ⟨g, rfl⟩ := MonoidHom.subgroupMap_surjective MulAut.conjNormal (stabilizer G a) σ
+    exact ⟨g, g.property, by simpa using Subtype.ext_iff.mp he⟩
   · obtain ⟨g, hg, hmn⟩ := h m n (SubMulAction.mem_complFixedPoint.mp m.property)
       (SubMulAction.mem_complFixedPoint.mp n.property)
     exact ⟨MonoidHom.subgroupMap MulAut.conjNormal (stabilizer G a) ⟨g, hg⟩,
-      Subtype.ext (by simpa [Subgroup.smul_def, MulAut.smul_def] using hmn)⟩
+      Subtype.ext (by simpa using hmn)⟩
 
 /-- For a normal subgroup `N` of `G` acting regularly on `Ω` and a point `a`, the subgroups of `N`
 closed under conjugation by the elements of the stabilizer of `a` correspond to the blocks of `G`
@@ -259,11 +267,14 @@ theorem isPreprimitive_iff_of_regular_normal :
   have htriv (M : {M : Subgroup N // ∀ g ∈ stabilizer G a, ∀ m ∈ M, MulAut.conjNormal g m ∈ M}) :
       IsTrivialBlock (invariantSubgroupOrderIsoBlockMem N a M : Set Ω) ↔
         M.val = ⊥ ∨ M.val = ⊤ := by
-    rw [coe_invariantSubgroupOrderIsoBlockMem_apply, IsTrivialBlock,
-      (regularEquiv N a).injective.subsingleton_image_iff, ← (regularEquiv N a).range_eq_univ,
-      ← Set.image_univ, (regularEquiv N a).image_eq_iff_eq, coe_eq_univ]
-    exact or_congr_left ⟨fun h ↦ (eq_bot_iff_forall _).mpr fun m hm ↦ h hm M.val.one_mem,
-      fun h ↦ h ▸ Set.subsingleton_singleton⟩
+    have hbot : (regularEquiv N a '' (M.val : Set N)).Subsingleton ↔ M.val = ⊥ :=
+      (regularEquiv N a).injective.subsingleton_image_iff.trans
+        ⟨fun h ↦ (eq_bot_iff_forall _).mpr fun m hm ↦ h hm M.val.one_mem,
+          fun h ↦ h ▸ Set.subsingleton_singleton⟩
+    have htop : regularEquiv N a '' (M.val : Set N) = Set.univ ↔ M.val = ⊤ := by
+      rw [← coe_eq_univ, ← (regularEquiv N a).image_eq_iff_eq (s := (M.val : Set N)),
+        Set.image_univ, Equiv.range_eq_univ]
+    rw [coe_invariantSubgroupOrderIsoBlockMem_apply, IsTrivialBlock, hbot, htop]
   refine ⟨fun h M hM ↦ (htriv ⟨M, hM⟩).mp (h.isTrivialBlock_of_isBlock
       (invariantSubgroupOrderIsoBlockMem N a ⟨M, hM⟩).property.2),
     fun h ↦ IsPreprimitive.of_isTrivialBlock_base a fun hb hB ↦ ?_⟩
