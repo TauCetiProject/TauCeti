@@ -32,8 +32,8 @@ entries of degree `g y - f x` are the matrices of twisting and continuation cocy
   identity matrix.
 * `Matrix.signTwist_apply_mem`: the sign twist keeps each entry in its graded piece.
 * `Matrix.signTwist_signTwist`: the sign twist is an involution.
-* `Matrix.signTwist_add`, `Matrix.signTwist_neg`, `Matrix.signTwist_sub`: the sign twist is
-  additive.
+* `Matrix.signTwist_zero`, `Matrix.signTwist_add`, `Matrix.signTwist_neg`,
+  `Matrix.signTwist_sub`: the sign twist is additive.
 * `Matrix.map_signTwist`: the sign twist commutes with additive maps applied entrywise.
 * `TauCeti.IsDGAlgebra.map_mul_matrix_of_mem`: `d (F G) = (d F) G + τ(F) (d G)`.
 * `TauCeti.IsDGAlgebra.map_one_matrix_eq_zero`: the differential of the identity matrix vanishes.
@@ -89,16 +89,28 @@ theorem signTwist_signTwist (F : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) :
   rw [signTwist_apply, signTwist_apply, smul_smul, ← Int.negOnePow_add, ← two_mul,
     Int.negOnePow_two_mul, one_smul]
 
+/-- The sign twist of the zero matrix is zero. -/
+@[simp]
+theorem signTwist_zero (f : P → ℤ) (g : Q → ℤ) : (0 : Matrix P Q A).signTwist f g = 0 := by
+  ext x y
+  simp only [signTwist_apply, Matrix.zero_apply, smul_zero]
+
+/-- The sign twist is additive. -/
+@[simp]
 theorem signTwist_add (F G : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) :
     (F + G).signTwist f g = F.signTwist f g + G.signTwist f g := by
   ext x y
   simp only [signTwist_apply, Matrix.add_apply, smul_add]
 
+/-- The sign twist commutes with negation. -/
+@[simp]
 theorem signTwist_neg (F : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) :
     (-F).signTwist f g = -F.signTwist f g := by
   ext x y
   simp only [signTwist_apply, Matrix.neg_apply, smul_neg]
 
+/-- The sign twist commutes with subtraction. -/
+@[simp]
 theorem signTwist_sub (F G : Matrix P Q A) (f : P → ℤ) (g : Q → ℤ) :
     (F - G).signTwist f g = F.signTwist f g - G.signTwist f g := by
   ext x y

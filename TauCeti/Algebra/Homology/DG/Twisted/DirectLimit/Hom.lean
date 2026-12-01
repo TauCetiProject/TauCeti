@@ -24,13 +24,12 @@ morphism induces, for every differential graded right module, a natural transfor
 the cohomology functors (`TauCeti.ContinuationSystem.homologyMap`), functorially, and hence a map
 between the direct limits. Morphisms whose continuation cocycles are joined by parametrized
 cocycles induce the same maps, so a morphism with an inverse up to such homotopies induces
-isomorphisms. In particular the identity morphism induces the identity
-(`TauCeti.ContinuationSystem.homologyMap_id`). The Viterbo transfer of an exact embedding of
-Liouville domains is the direct limit of such a morphism, from the system of the larger domain to
-a reindexing of that of the smaller one. That the transfer of the identity embedding is the
-identity is not proved here: it needs the transfer morphism itself, and a proof that it is joined
-by parametrized cocycles to `TauCeti.ContinuationSystem.toComap` or to the identity
-(`TauCeti.ContinuationSystem.homologyMap_eq_of_nonempty`).
+isomorphisms. The identity morphism induces the identity
+(`TauCeti.ContinuationSystem.homologyMap_id`), so by
+`TauCeti.ContinuationSystem.homologyMap_eq_of_nonempty` so does any morphism joined to it by
+parametrized cocycles. The Viterbo transfer of an exact embedding of Liouville domains is the
+direct limit of such a morphism, from the system of the larger domain to a reindexing of that of
+the smaller one.
 
 A continuation system over `ι'` restricts along a monotone map `f : ι →o ι'`
 (`TauCeti.ContinuationSystem.comap`), with cohomology functors the composites with `f`. When
@@ -38,9 +37,11 @@ A continuation system over `ι'` restricts along a monotone map `f : ι →o ι'
 `S ⟶ S.comap f` (`TauCeti.ContinuationSystem.toComap`). Followed by the comparison of direct
 limits `TauCeti.ContinuationSystem.colimitPreComap`, Mathlib's `colimit.pre`, its direct limit is
 the identity (`TauCeti.ContinuationSystem.colimMap_homologyMap_toComap_comp_colimitPreComap`). So
-when `f` is moreover cofinal, the direct limit of `S` is computed by the subsystem along `f`
-through the continuation maps (`TauCeti.ContinuationSystem.isIso_colimMap_homologyMap_toComap`):
-symplectic homology may be computed along any cofinal sequence of slopes.
+when the functor of `f` is moreover final (`CategoryTheory.Functor.Final`), for example when `ι` is
+directed and the image of `f` is cofinal, the direct limit of `S` is computed by the subsystem
+along `f` through the continuation maps
+(`TauCeti.ContinuationSystem.isIso_colimMap_homologyMap_toComap`): symplectic homology may be
+computed along any cofinal sequence of slopes.
 
 ## Main definitions
 
@@ -66,8 +67,8 @@ symplectic homology may be computed along any cofinal sequence of slopes.
 * `TauCeti.ContinuationSystem.colimMap_homologyMap_toComap_comp_colimitPreComap`: the
   continuation maps to a reindexing along an inflationary map, followed by the comparison of
   direct limits, induce the identity of the direct limit.
-* `TauCeti.ContinuationSystem.isIso_colimMap_homologyMap_toComap`: along a cofinal inflationary
-  map they induce an isomorphism of direct limits.
+* `TauCeti.ContinuationSystem.isIso_colimMap_homologyMap_toComap`: along an inflationary map whose
+  functor is final they induce an isomorphism of direct limits.
 
 ## References
 
@@ -304,7 +305,8 @@ theorem ι_colimitPreComap (hM : IsDGRightModule h ℳ dM) (n : ℤ) (i : ι) :
       colimit.ι (S.homologyFunctor hM n) (f i) :=
   colimit.ι_pre (S.homologyFunctor hM n) f.monotone.functor i
 
-/-- Along a cofinal monotone map, the comparison of direct limits is an isomorphism. -/
+/-- Along a monotone map whose functor is final (`Functor.Final`), for example a map with cofinal
+image into a directed preorder, the comparison of direct limits is an isomorphism. -/
 instance isIso_colimitPreComap [f.monotone.functor.Final] (hM : IsDGRightModule h ℳ dM)
     (n : ℤ) :
     IsIso (S.colimitPreComap f hM n) :=
@@ -345,7 +347,8 @@ theorem colimMap_homologyMap_toComap_comp_colimitPreComap (hM : IsDGRightModule 
   exact (colimit.w (S.homologyFunctor hM n) (homOfLE (hf i))).trans (Category.comp_id _).symm
 
 /-- **The direct limit along a cofinal sequence**: for an inflationary monotone map `f` whose
-image is cofinal, the continuation maps `ν (i ≤ f i)` induce an isomorphism from the direct limit
+functor is final (`Functor.Final`), for example when `ι` is directed and the image of `f` is
+cofinal, the continuation maps `ν (i ≤ f i)` induce an isomorphism from the direct limit
 of a continuation system to the direct limit of its restriction along `f`. Its inverse is the
 comparison of direct limits, by `colimMap_homologyMap_toComap_comp_colimitPreComap`. -/
 theorem isIso_colimMap_homologyMap_toComap [f.monotone.functor.Final]
