@@ -108,9 +108,6 @@ variable {X : Type*} [TopologicalSpace X]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
 
-/-- The finite-dimensional model fibre is complete, as `TauCeti.exists_continuous_frame` needs. -/
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-
 /-- The **relative clutching number** of `E` along a map `u : I² → X`, relative to a boundary frame
 `τ y : F ≃ E (u y)`: the degree around the boundary of the square of the normalized determinant of
 the transition `(φ y)⁻¹ ∘ τ y`, for a frame `φ` of `E` along `u`. It is the relative first Chern

@@ -287,12 +287,12 @@ private theorem exists_contactizationToInnerProductChart {K : Type*} [NormedAddC
       SmoothForm.mpullback_comp _ _
         ((contactizationShift 𝓘(ℝ, V × V) hg).contMDiff.comp (he_B.prodMap contMDiff_id))
         (contMDiff_subtypeVal.prodMap contMDiff_id),
-      LinearMap.comp_apply, SmoothForm.mpullback_prodMap_id_contactization _ contMDiff_subtypeVal,
+      LinearMap.comp_apply, SmoothForm.mpullback_prodMap_contactization contMDiff_subtypeVal _,
       SmoothForm.mpullback_comp _ _ (he_B.prodMap contMDiff_id)
         (contactizationShift 𝓘(ℝ, V × V) hg).contMDiff,
       LinearMap.comp_apply, mpullback_contactizationShift_contactization hg hshift_coe,
-      SmoothForm.mpullback_prodMap_id_contactization (-β_B) he_B,
-      SmoothForm.mpullback_prodMap_id_contactization (-β) contMDiff_subtypeVal]
+      SmoothForm.mpullback_prodMap_contactization he_B (-β_B),
+      SmoothForm.mpullback_prodMap_contactization contMDiff_subtypeVal (-β)]
     congr 1
     rw [map_neg, map_neg,
       SmoothForm.mpullback_inclusion_mpullback_toDiffeomorphSourceTarget hBU he_B

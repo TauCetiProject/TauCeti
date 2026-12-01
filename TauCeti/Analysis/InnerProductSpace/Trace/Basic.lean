@@ -104,6 +104,14 @@ theorem metricTrace_eq_sum {ι : Type*} [Fintype ι] (B : BilinMap ℝ W N)
   rw [metricTrace_apply, InnerProductSpace.canonicalCovariantTensor_eq_sum W b, map_sum]
   simp only [TensorProduct.lift.tmul]
 
+/-- On a real inner product line, the metric trace is the value on any unit vector
+in both slots. -/
+theorem metricTrace_eq_apply_of_finrank_eq_one (B : BilinMap ℝ W N)
+    (hW : Module.finrank ℝ W = 1) {ν : W} (hν : ‖ν‖ = 1) :
+    metricTrace B = B ν ν := by
+  simpa only [FiniteDimensional.orthonormalBasisSingleton_apply, Fin.sum_univ_one] using
+    metricTrace_eq_sum B (FiniteDimensional.orthonormalBasisSingleton (Fin 1) ℝ hW ν hν)
+
 /-- In an arbitrary basis `b`, the metric trace is `∑ᵢ B(bᵢ, b'ᵢ)`, where `b'` is the dual basis of
 `b` for the inner product. The basis need not be orthogonal. -/
 theorem metricTrace_eq_sum_dualBasis {ι : Type*} [Fintype ι] [DecidableEq ι]

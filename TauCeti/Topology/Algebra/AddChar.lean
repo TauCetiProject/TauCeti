@@ -25,7 +25,8 @@ the arc of angles less than `π / 2`, and the only subgroup of the circle inside
 trivial. The condition is also preserved by the shifts `x ↦ ψ (b * x)` of a character of a
 topological ring. Conversely, a character of an additive group with continuous translations that
 is trivial on a neighbourhood of `0` is constant on a neighbourhood of every point, so it is locally
-constant and continuous for every topology on its values.
+constant and continuous for every topology on its values. Finally, the inverse `ψ⁻¹ = ψ ∘ neg` of
+a continuous character is continuous.
 
 ## Main results
 
@@ -35,6 +36,7 @@ constant and continuous for every topology on its values.
   on a neighbourhood of `0` is again trivial on a neighbourhood of `0`.
 * `AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero`: a character of an additive group with
   continuous translations which is trivial on a neighbourhood of `0` is locally constant.
+* `AddChar.continuous_inv`: the inverse `x ↦ ψ (-x)` of a continuous character is continuous.
 -/
 
 public section
@@ -76,5 +78,11 @@ theorem isLocallyConstant_of_setOf_eq_one_mem_nhds_zero {G M : Type*} [AddGroup 
     (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : G)) : IsLocallyConstant ψ :=
   (ψ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker
     (ψ.toAddMonoidHom.ker.isOpen_of_mem_nhds h0)).comp Additive.toMul
+
+/-- The inverse `x ↦ ψ (-x)` of a continuous additive character is continuous. -/
+theorem continuous_inv {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [ContinuousNeg G]
+    [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} (hψ : Continuous ψ) :
+    Continuous ⇑ψ⁻¹ :=
+  (continuous_congr fun x ↦ (inv_apply ψ x).symm).1 (hψ.comp continuous_neg)
 
 end AddChar
