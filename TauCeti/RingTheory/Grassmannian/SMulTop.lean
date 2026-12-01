@@ -25,7 +25,7 @@ Pulling it back along the quotient map gives a submodule `x.comapMkQ` of `M`, th
 * `Module.Grassmannian.map_mkQ_comapMkQ`: the image of `x.comapMkQ` in `M ⧸ I • M` is `x`.
 -/
 
-@[expose] public section
+public section
 
 namespace Module.Grassmannian
 
@@ -36,6 +36,11 @@ variable {A : Type*} [CommRing A] {I : Ideal A} {M : Type*} [AddCommGroup M] [Mo
 the vectors of `M` whose class lies in `x`: the kernel of `M → (M ⧸ I • M) ⧸ x`. -/
 def comapMkQ (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k) : Submodule A M :=
   (x.toSubmodule.restrictScalars A).comap (I • ⊤ : Submodule A M).mkQ
+
+/-- Unfolds `Module.Grassmannian.comapMkQ`. -/
+theorem comapMkQ_def (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) k) :
+    x.comapMkQ = (x.toSubmodule.restrictScalars A).comap (I • ⊤ : Submodule A M).mkQ :=
+  (rfl)
 
 /-- A vector lies in `x.comapMkQ` exactly when its class modulo `I • M` lies in `x`. -/
 @[simp]

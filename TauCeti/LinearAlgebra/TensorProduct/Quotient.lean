@@ -186,9 +186,11 @@ theorem quotTensorQuotEquivQuotQuot_mk_tmul_mk {I : Ideal R} {P : Submodule R M}
   simp only [quotTensorQuotEquivQuotQuot, LinearEquiv.extendScalarsOfSurjective_apply,
     LinearEquiv.trans_apply, quotTensorEquivQuotSMul_mk_tmul, Submodule.quotEquivOfEqBot_apply_mk]
   rw [map_smul, map_smul, map_smul, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul]
-  -- The inverse of `Submodule.quotientQuotientEquivQuotient` is defined as `mapQ _ _ (mkQ _)`,
-  -- so it sends `[x]` to `[[x]]` by definition; Mathlib states no lemma for it.
-  rfl
+  -- Mathlib states no `_symm_mk` lemma for `Submodule.quotientQuotientEquivQuotient`; its forward
+  -- map is `quotientQuotientEquivQuotientAux`, which sends `[[x]]` to `[x]`.
+  rw [(LinearEquiv.symm_apply_eq _).2
+      (Submodule.quotientQuotientEquivQuotientAux_mk_mk _ _ hP x).symm,
+    Submodule.quotEquivOfEq_mk, Submodule.Quotient.restrictScalarsEquiv_mk]
 
 /-- The inverse of `TensorProduct.quotTensorQuotEquivQuotQuot` sends `[[x]]` to `1 ⊗ [x]`. -/
 @[simp]

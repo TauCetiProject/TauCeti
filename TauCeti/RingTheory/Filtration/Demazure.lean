@@ -14,7 +14,6 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.RingTheory.Grassmannian.SMulTop
 import Mathlib.Data.Nat.Count
-import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Module.Submodule.Quotient
@@ -328,7 +327,7 @@ theorem restrictScalars_toGrassmannian :
 
 @[simp]
 theorem comapMkQ_toGrassmannian : F.toGrassmannian.comapMkQ = F.N 1 := by
-  rw [Grassmannian.comapMkQ, restrictScalars_toGrassmannian, Submodule.comap_map_mkQ,
+  rw [Grassmannian.comapMkQ_def, restrictScalars_toGrassmannian, Submodule.comap_map_mkQ,
     sup_eq_right.2 F.smul_top_le_N_one]
 
 /-- The first step of `F` is the Grassmannian point `x` exactly when `N 1 = x.comapMkQ`. -/
@@ -446,7 +445,7 @@ noncomputable def cons : I.DemazureFiltration μ M where
       have hx : x.toSubmodule = ⊤ := Submodule.Quotient.subsingleton_iff.1
         (rankAtStalk_eq_zero_iff_subsingleton.1 hrank)
       have htop : x.comapMkQ = ⊤ := by
-        rw [Grassmannian.comapMkQ, hx, Submodule.restrictScalars_top, Submodule.comap_top]
+        rw [Grassmannian.comapMkQ_def, hx, Submodule.restrictScalars_top, Submodule.comap_top]
       exact htop.symm.trans Submodule.eq_bot_of_subsingleton
     | i + 1, hi => by
       rw [consN, G.N_eq_bot_of_forall_le i ((forall_sub_one_le_iff i).2 hi), Submodule.map_bot]
