@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.Primitive
-public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
+public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.GroupTheory.Perm.Centralizer.Basic
-import TauCeti.Algebra.GroupAction.CosetRepresentation
+import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.Primitive
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
@@ -35,8 +34,6 @@ commutative, `C = H`. When `H` is primitive and does not act freely, `C` is triv
 
 ## Main results
 
-* `Subgroup.isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive`: in a group acting
-  faithfully, the centralizer of a transitive subgroup acts freely.
 * `Subgroup.normalizerQuotientStabilizerMulEquivCentralizer_mk_smul`: the class of `n` sends `h • a`
   to `(h * n⁻¹) • a`.
 * `Subgroup.orbit_centralizer_eq_setOf_stabilizer_eq`: the orbit of `a` under the centralizer of
@@ -74,31 +71,6 @@ namespace Subgroup
 open MulAction
 
 variable {G Ω : Type*}
-
-section Faithful
-
-variable [Group G] [MulAction G Ω] (K : Subgroup G)
-
-/-- Elements of a subgroup and its centralizer act by commuting permutations. -/
-theorem centralizer_smul_comm (c : centralizer (K : Set G)) (k : K) (a : Ω) :
-    c • (k • a) = k • (c • a) := by
-  simp only [Subgroup.smul_def, ← mul_smul, mem_centralizer_iff.mp c.property k k.property]
-
-/-- Translating a point by the centralizer preserves its stabilizer in the subgroup. -/
-theorem _root_.MulAction.stabilizer_centralizer_smul (c : centralizer (K : Set G)) (a : Ω) :
-    stabilizer K (c • a) = stabilizer K a := by
-  ext k
-  rw [mem_stabilizer_iff, mem_stabilizer_iff, ← centralizer_smul_comm K c k]
-  exact (MulAction.injective c).eq_iff
-
-/-- The centralizer of a transitive subgroup of a faithfully acting group acts freely. -/
-theorem isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive [FaithfulSMul G Ω]
-    [IsPretransitive K Ω] : IsCancelSMul (centralizer (K : Set G)) Ω := by
-  refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun c a ha ↦ eq_of_smul_eq_smul fun (b : Ω) ↦ ?_
-  obtain ⟨k, rfl⟩ := exists_smul_eq K a b
-  rw [one_smul, centralizer_smul_comm, ha]
-
-end Faithful
 
 section OrbitTransport
 
@@ -139,9 +111,9 @@ private theorem orbitTransport_orbitTransport (hab : stabilizer G a = stabilizer
   by_cases hxb : x ∈ orbit G b
   · obtain ⟨g, rfl⟩ := mem_orbit_iff.mp hxb
     -- If `g • a` lay in the orbit of `b`, the two orbits would coincide.
-    exact (congrArg _ (orbitTransport_smul_of_notMem hab g hxa)).trans
-      (orbitTransport_smul_of_notMem hab.symm g fun hmem ↦
-        hxa (((orbit_smul g a).symm.trans (orbit_eq_iff.mpr hmem)) ▸ mem_orbit b g))
+    rw [orbitTransport_smul_of_notMem hab g hxa]
+    exact orbitTransport_smul_of_notMem hab.symm g fun hmem ↦
+      hxa (((orbit_smul g a).symm.trans (orbit_eq_iff.mpr hmem)) ▸ mem_orbit b g)
   · rw [orbitTransport_of_notMem hxa hxb, orbitTransport_of_notMem hxb hxa]
 
 private theorem orbitTransport_smul_apply (hab : stabilizer G a = stabilizer G b) (g : G) (x : Ω) :
@@ -181,8 +153,7 @@ theorem orbit_centralizer_eq_setOf_stabilizer_eq (a : Ω) :
     rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
     exact key.symm
   · rw [Subgroup.mk_smul, Equiv.Perm.smul_def]
-    exact (congrArg (orbitTransport H a b) (one_smul H a).symm).trans
-      ((orbitTransport_smul hab.symm 1).trans (one_smul H b))
+    simpa only [σ, Equiv.coe_fn_mk, one_smul] using orbitTransport_smul hab.symm (1 : H)
 
 section Pretransitive
 
@@ -207,13 +178,30 @@ noncomputable def normalizerQuotientStabilizerMulEquivCentralizer (a : Ω) :
       (MulEquiv.subgroupCongr (congrArg centralizer
         (range_quotientStabilizerEquiv_permutationRepresentation H a)))
 
-/-- The permutation attached to a class `q` of the normalizer quotient is the one that the
-centralizer of the coset representation attaches to `q⁻¹`. -/
-private theorem coe_normalizerQuotientStabilizerMulEquivCentralizer (a : Ω)
-    (q : (stabilizer H a).normalizerQuotient) :
-    (normalizerQuotientStabilizerMulEquivCentralizer H a q : Equiv.Perm Ω) =
-      (TauCeti.quotientStabilizerEquiv H a
-        ).centralizerPermutationRepresentationQuotientMulEquiv.symm (MulOpposite.op q⁻¹) :=
+/-- The centralizer of the coset representation, read on `Ω` through
+`TauCeti.quotientStabilizerEquiv`: the permutation attached to the class of a normalizer element
+`n` sends the translate `h • a` to `(h * n) • a`. -/
+private theorem coe_centralizerPermutationRepresentationQuotientMulEquiv_symm_smul (a : Ω)
+    (n : normalizer (stabilizer H a : Set H)) (h : H) :
+    ((TauCeti.quotientStabilizerEquiv H a).centralizerPermutationRepresentationQuotientMulEquiv.symm
+      (MulOpposite.op (n : (stabilizer H a).normalizerQuotient)) : Equiv.Perm Ω) (h • a) =
+        (h * (n : H)) • a := by
+  simp only [← TauCeti.quotientStabilizerEquiv_mk H a,
+    Equiv.coe_centralizerPermutationRepresentationQuotientMulEquiv_symm_apply]
+
+/-- The class of a normalizer element `n` acts as the permutation that the centralizer of the
+coset representation attaches to the class of `n⁻¹`. -/
+private theorem normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_eq (a : Ω)
+    (n : normalizer (stabilizer H a : Set H)) (x : Ω) :
+    normalizerQuotientStabilizerMulEquivCentralizer H a (n : (stabilizer H a).normalizerQuotient) •
+      x = ((TauCeti.quotientStabilizerEquiv H a
+        ).centralizerPermutationRepresentationQuotientMulEquiv.symm (MulOpposite.op
+          ((n⁻¹ : normalizer (stabilizer H a : Set H)) : (stabilizer H a).normalizerQuotient)) :
+        Equiv.Perm Ω) x :=
+  -- This exposes the definition of `normalizerQuotientStabilizerMulEquivCentralizer` as a
+  -- composite: inversion, then the inverse of the coset-representation equivalence, then a
+  -- `MulEquiv.subgroupCongr`, which does not change the underlying permutation. The centralizer
+  -- acts on `Ω` by applying that permutation.
   rfl
 
 /-- The class of a normalizer element `n` acts on the translate `h • a` by right multiplication
@@ -223,10 +211,8 @@ theorem normalizerQuotientStabilizerMulEquivCentralizer_mk_smul (a : Ω)
     (n : normalizer (stabilizer H a : Set H)) (h : H) :
     normalizerQuotientStabilizerMulEquivCentralizer H a
       (n : (stabilizer H a).normalizerQuotient) • (h • a) = (h * (n : H)⁻¹) • a := by
-  rw [Subgroup.smul_def, Equiv.Perm.smul_def, coe_normalizerQuotientStabilizerMulEquivCentralizer,
-    ← QuotientGroup.mk_inv, ← TauCeti.quotientStabilizerEquiv_mk H a h,
-    Equiv.coe_centralizerPermutationRepresentationQuotientMulEquiv_symm_apply,
-    TauCeti.quotientStabilizerEquiv_mk, coe_inv]
+  rw [normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_eq,
+    coe_centralizerPermutationRepresentationQuotientMulEquiv_symm_smul, coe_inv]
 
 /-- For a finite point stabilizer, the orbit under the centralizer is its fixed-point set.
 In particular this holds on a finite set of points. -/
@@ -306,18 +292,29 @@ noncomputable def regularMulEquivCentralizer [IsPretransitive H Ω] [IsCancelSMu
       (normalizerQuotientCongr (IsCancelSMul.stabilizer_eq_bot (G := H) a)).symm.trans <|
         normalizerQuotientStabilizerMulEquivCentralizer H a
 
+/-- The isomorphism of a regular group with its centralizer sends an element `n`, taken in the
+normalizer of the stabilizer of `a`, to the image of the class of `n` under
+`normalizerQuotientStabilizerMulEquivCentralizer`. -/
+private theorem regularMulEquivCentralizer_coe [IsPretransitive H Ω] [IsCancelSMul H Ω] (a : Ω)
+    (n : normalizer (stabilizer H a : Set H)) :
+    regularMulEquivCentralizer H a n = normalizerQuotientStabilizerMulEquivCentralizer H a
+      (n : (stabilizer H a).normalizerQuotient) :=
+  -- This exposes the definition of `regularMulEquivCentralizer` as a composite: each of
+  -- `QuotientGroup.quotientBot`, `normalizerQuotientEquivQuotientOfNormal` and
+  -- `normalizerQuotientCongr` sends the class of an element to the class of the same element.
+  rfl
+
 /-- The centralizer isomorphism acts in regular coordinates by right multiplication by
 the inverse. -/
 @[simp]
 theorem regularMulEquivCentralizer_apply_smul [IsPretransitive H Ω] [IsCancelSMul H Ω]
     (a : Ω) (h k : H) :
     regularMulEquivCentralizer H a h • (k • a) = (k * h⁻¹) • a := by
-  rw [regularMulEquivCentralizer, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    MulEquiv.trans_apply, QuotientGroup.quotientBot_symm_apply,
-    ← QuotientGroup.mk'_apply, normalizerQuotientEquivQuotientOfNormal_symm_mk,
-    normalizerQuotientCongr_symm_mk, normalizerQuotientMk_apply,
-    normalizerQuotientStabilizerMulEquivCentralizer_mk_smul,
-    MulEquiv.subgroupCongr_apply]
+  have hh : h ∈ normalizer (stabilizer H a : Set H) := by
+    rw [IsCancelSMul.stabilizer_eq_bot, normalizer_eq_top]
+    exact mem_top h
+  lift h to normalizer (stabilizer H a : Set H) using hh
+  rw [regularMulEquivCentralizer_coe, normalizerQuotientStabilizerMulEquivCentralizer_mk_smul]
 
 /-- A primitive permutation group with a nontrivial stabilizer has trivial centralizer. -/
 theorem centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul [IsPreprimitive H Ω]
