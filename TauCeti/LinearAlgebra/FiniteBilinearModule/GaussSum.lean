@@ -325,9 +325,9 @@ theorem gaussSum_eq_natCard_of_isLagrangian {H : AddSubgroup A} (hH : A.IsLagran
   classical
   obtain ⟨_⟩ := nonempty_fintype A
   let : Fintype (A.restrict H) := inferInstanceAs (Fintype H)
-  rw [← A.gaussSum_restrict_orthogonalComplement (IsLagrangian.isIsotropic A hH),
-    ← IsLagrangian.eq_orthogonalComplement A hH, gaussSum_eq_sum]
-  have hq := (A.isIsotropic_def).mp (IsLagrangian.isIsotropic A hH)
+  rw [← A.gaussSum_restrict_orthogonalComplement hH.isIsotropic,
+    ← hH.eq_orthogonalComplement, gaussSum_eq_sum]
+  have hq := (A.isIsotropic_def).mp hH.isIsotropic
   calc ∑ x : A.restrict H, expCircle ((A.restrict H).quadratic x)
       = ∑ _ : H, (1 : ℂ) := Fintype.sum_equiv (Equiv.refl _) _ _ fun x ↦ by
         rw [A.restrict_quadratic H x, hq x.val x.property, AddChar.map_zero_eq_one]
@@ -343,7 +343,7 @@ theorem gaussSum_eq_sqrt_natCard_of_isMetabolic (hA : A.IsNondegenerate) (h : A.
   obtain ⟨H, hH⟩ := (isMetabolic_def A).1 h
   rw [gaussSum_eq_natCard_of_isLagrangian hH,
     ← FiniteBilinearModule.IsLagrangian.card_sq
-      (IsLagrangian.toFiniteBilinearModule A hH) hA, Nat.cast_pow,
+      hH.toFiniteBilinearModule hA, Nat.cast_pow,
     Real.sqrt_sq (Nat.cast_nonneg _), ofReal_natCast]
 
 /-- Dividing by a subgroup in the quadratic radical divides the Gauss sum by its order.

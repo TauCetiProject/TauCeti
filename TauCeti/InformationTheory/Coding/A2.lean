@@ -204,8 +204,7 @@ theorem isIsotropic_typeA2 :
 theorem isLagrangian_typeA2 :
     ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower (Fin 4)).IsLagrangian
       tetracode.toAddSubgroup := by
-  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq
-    ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower (Fin 4)) isIsotropic_typeA2
+  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq isIsotropic_typeA2
     (FiniteQuadraticModule.IsNondegenerate.coordinatePower
       (IntegralLattice.isNondegenerate_typeAStandardQuadraticModule 2) (Fin 4))
   -- Unfolding the specialized type-`A` carrier exposes the concrete ternary word space.
@@ -240,8 +239,7 @@ alphabet. -/
 theorem isLagrangian_typeA2 :
     ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower (Fin 12)).IsLagrangian
       code.toAddSubgroup := by
-  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq
-    ((IntegralLattice.typeAStandardQuadraticModule 2).coordinatePower (Fin 12)) isIsotropic_typeA2
+  apply FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq isIsotropic_typeA2
     (FiniteQuadraticModule.IsNondegenerate.coordinatePower
       (IntegralLattice.isNondegenerate_typeAStandardQuadraticModule 2) (Fin 12))
   -- Unfolding the specialized type-`A` carrier exposes the concrete ternary word space.

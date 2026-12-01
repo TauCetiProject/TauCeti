@@ -792,19 +792,13 @@ theorem Isometry.map_orthogonalComplement {B : FiniteBilinearModule} (f : Isomet
     (A.orthogonalComplement H).map f.toAddEquiv =
       B.orthogonalComplement (H.map f.toAddEquiv) := by
   ext y
-  rw [AddSubgroup.mem_map]
-  constructor
-  · rintro ⟨x, hx, rfl⟩
-    have := f.toHom.map_mem_orthogonalComplement_of_le_map (K := H.map f.toAddEquiv)
-      (by rw [toHom_toAddMonoidHom]) hx
-    rwa [toHom_apply] at this
-  · intro hy
-    rw [B.mem_orthogonalComplement_iff] at hy
-    refine ⟨f.symm y, ?_, f.apply_symm_apply y⟩
-    rw [A.mem_orthogonalComplement_iff]
-    intro z hz
-    rw [← f.map_pairing (f.symm y) z, f.apply_symm_apply]
-    exact hy (f z) (AddSubgroup.mem_map.mpr ⟨z, hz, rfl⟩)
+  rw [← AddEquiv.toAddMonoidHom_eq_coe, AddSubgroup.mem_map_equiv, A.mem_orthogonalComplement_iff,
+    B.mem_orthogonalComplement_iff]
+  refine ⟨fun hy w hw ↦ ?_, fun hy z hz ↦ ?_⟩
+  · rw [AddSubgroup.mem_map_equiv] at hw
+    exact (f.symm.map_pairing y w).symm.trans (hy _ hw)
+  · rw [← symm_toAddEquiv, coe_toAddEquiv, ← f.map_pairing, f.apply_symm_apply]
+    exact hy (f z) (AddSubgroup.mem_map_of_mem _ hz)
 
 variable {A} in
 /-- The inverse image of an orthogonal complement under an isometry is the orthogonal complement
@@ -840,7 +834,9 @@ variable {A} in
 @[simp]
 theorem Isometry.coe_orthogonalComplementEquiv_apply {B : FiniteBilinearModule}
     (f : Isometry A B) (H : AddSubgroup A) (x : A.orthogonalComplement H) :
-    (f.orthogonalComplementEquiv H x : B) = f (x : A) := (rfl)
+    (f.orthogonalComplementEquiv H x : B) = f (x : A) := by
+  rw [orthogonalComplementEquiv, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply,
+    AddEquiv.coe_addSubgroupMap_apply, coe_toAddEquiv]
 
 variable {A} in
 /-- The inverse restricted equivalence of orthogonal complements acts by the inverse isometry. -/
@@ -848,7 +844,9 @@ variable {A} in
 theorem Isometry.coe_orthogonalComplementEquiv_symm_apply {B : FiniteBilinearModule}
     (f : Isometry A B) (H : AddSubgroup A)
     (y : B.orthogonalComplement (H.map f.toAddEquiv)) :
-    ((f.orthogonalComplementEquiv H).symm y : A) = f.symm (y : B) := (rfl)
+    ((f.orthogonalComplementEquiv H).symm y : A) = f.symm (y : B) := by
+  rw [orthogonalComplementEquiv, AddEquiv.symm_trans_apply, AddEquiv.addSubgroupMap_symm_apply,
+    Subtype.coe_mk, AddEquiv.addSubgroupCongr_symm_apply, ← symm_toAddEquiv, coe_toAddEquiv]
 
 variable {A} in
 /-- An isometry carries an element of the orthogonal complement of `H` into the orthogonal

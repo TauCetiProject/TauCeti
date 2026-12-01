@@ -204,7 +204,7 @@ theorem isUnimodular_gluedLattice_iff_natCard_sq_eq :
   rw [isUnimodular_gluedLattice_iff]
   exact ⟨fun h ↦ FiniteBilinearModule.IsLagrangian.card_sq h.toFiniteBilinearModule
       (isNondegenerate_pi_glueAlphabet t ht),
-    hH.isLagrangian_of_card_sq_eq _ (isNondegenerate_pi_glueAlphabet t ht)⟩
+    hH.isLagrangian_of_card_sq_eq (isNondegenerate_pi_glueAlphabet t ht)⟩
 
 /-- Gluing along the zero subgroup of glue words returns the orthogonal sum of root lattices. -/
 @[simp]

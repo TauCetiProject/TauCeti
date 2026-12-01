@@ -293,18 +293,9 @@ private theorem map_toIntSubmodule_addSubgroupOf_orthogonalComplement
     y ∈ (H.map f.toAddEquiv).addSubgroupOf
       (B.orthogonalComplement (H.map f.toAddEquiv))
   rw [AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_addSubgroupOf,
-    Isometry.coe_orthogonalComplementEquiv_symm_apply f H]
-  constructor
-  · intro hy
-    exact ⟨f.symm (y : B), hy, f.apply_symm_apply (y : B)⟩
-  · rintro ⟨x, hx, hxy⟩
-    rw [← hxy]
-    rw [← Isometry.coe_toAddEquiv (f := f.symm), Isometry.symm_toAddEquiv]
-    -- The preceding isometry lemmas leave an application through the induced `AddEquiv`; expose
-    -- it explicitly so the standard inverse/application cancellation lemma matches.
-    change f.toAddEquiv.symm (f.toAddEquiv x) ∈ H
-    rw [f.toAddEquiv.symm_apply_apply]
-    exact hx
+    Isometry.coe_orthogonalComplementEquiv_symm_apply f H, ← Isometry.coe_toAddEquiv (f := f.symm),
+    Isometry.symm_toAddEquiv]
+  exact (AddSubgroup.mem_map_equiv (f := f.toAddEquiv) (K := H) (x := (y : B))).symm
 
 /-- The additive equivalence of orthogonal quotients when the target subgroup is exactly the
 image. -/
@@ -341,12 +332,8 @@ private noncomputable def orthogonalQuotientMap (f : Isometry A B) (H : AddSubgr
     | mk x =>
       induction r using orthogonalQuotient_induction_on with
       | mk y =>
-        rw [orthogonalQuotientAddEquiv_orthogonalQuotientMk,
-          orthogonalQuotientAddEquiv_orthogonalQuotientMk,
-          B.orthogonalQuotient_pairing_mk, A.orthogonalQuotient_pairing_mk,
-          Isometry.coe_orthogonalComplementEquiv_apply f H,
-          Isometry.coe_orthogonalComplementEquiv_apply f H,
-          f.map_pairing]
+        simp only [orthogonalQuotientAddEquiv_orthogonalQuotientMk, orthogonalQuotient_pairing_mk,
+          Isometry.coe_orthogonalComplementEquiv_apply, f.map_pairing]
 
 /-- The image-subgroup transport sends the class of `x ∈ H⊥` to the class of `f x`. -/
 @[simp]

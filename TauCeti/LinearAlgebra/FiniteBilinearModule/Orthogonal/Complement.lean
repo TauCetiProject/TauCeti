@@ -111,12 +111,8 @@ complement multiply to the order of the ambient module. -/
 theorem IsNondegenerate.card_mul_card_orthogonalComplement (hA : A.IsNondegenerate)
     (H : AddSubgroup A) :
     Nat.card H * Nat.card (A.orthogonalComplement H) = Nat.card A := by
-  have hs := hA.pairingRestrict_surjective H
-  have hindex : (A.pairingRestrict H).ker.index = Nat.card H := by
-    rw [AddSubgroup.index_ker, AddMonoidHom.range_eq_top.mpr hs]
-    simp
-  rw [mul_comm, ← A.pairingRestrict_ker H, ← hindex]
-  exact (A.pairingRestrict H).ker.card_mul_index
+  have h := AddSubgroup.card_ker_mul_card_of_surjective (hA.pairingRestrict_surjective H)
+  rwa [A.pairingRestrict_ker, natCard_characterModule, Nat.mul_comm] at h
 
 variable {A} in
 /-- An isotropic subgroup of a nondegenerate finite bilinear module is Lagrangian when its
@@ -163,8 +159,10 @@ theorem IsNondegenerate.orthogonalComplement_ker_zsmul (hA : A.IsNondegenerate) 
   refine AddSubgroup.eq_of_le_of_card_ge ?_ ?_
   · rintro _ ⟨y, rfl⟩
     refine (A.mem_orthogonalComplement_iff _ _).2 fun h hh ↦ ?_
-    rw [zsmulAddGroupHom_apply, A.pairing_comm, map_zsmul, ← A.pairing_comm, ← map_zsmul,
-      ← zsmulAddGroupHom_apply, AddMonoidHom.mem_ker.mp hh, map_zero]
+    have hnh : n • h = 0 := AddMonoidHom.mem_ker.mp hh
+    calc A.pairing (n • y) h = n • A.pairing y h := by rw [map_zsmul, smul_apply]
+      _ = A.pairing y (n • h) := (map_zsmul (A.pairing y) n h).symm
+      _ = 0 := by rw [hnh, map_zero]
   · have h := hA.card_mul_card_orthogonalComplement
       (zsmulAddGroupHom (α := A) n).ker
     rw [← AddSubgroup.card_ker_mul_card_range (zsmulAddGroupHom (α := A) n)] at h

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.IsApply
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
@@ -16,7 +17,6 @@ The characters `CharacterModule M = M →+ AddCircle (1 : ℚ)` of an abelian gr
 points, and when `M` is finite its character module is finite with as many elements as `M`; when
 `M` is infinite, so is its character module:
 
-* `TauCeti.CharacterModule.zero_apply`: the zero character vanishes everywhere;
 * `TauCeti.CharacterModule.eval_injective`: evaluation embeds `M` in its double character module;
 * instances `Finite (CharacterModule M)` and `Finite (M →+ AddCircle (1 : ℚ))` for finite `M`;
 * `TauCeti.natCard_characterModule`: `Nat.card (CharacterModule M) = Nat.card M` for every abelian
@@ -31,8 +31,11 @@ nonzero element of finite order this character detects it, taking a nonzero valu
 * `TauCeti.CharacterModule.exists_apply_eq_inv_addOrderOf`: some character of the whole group
   takes `a` to `1 / addOrderOf a`.
 
-The simp lemmas `CharacterModule.zero_apply`, `add_apply`, `neg_apply`, `sub_apply`, `nsmul_apply`
-and `zsmul_apply` evaluate the group operations of `CharacterModule M` pointwise.
+The group operations of `CharacterModule M`, including the scalar actions of `ℕ` and `ℤ`, are
+computed pointwise. The `IsZeroApply`, `IsAddApply`, `IsNegApply`, `IsSubApply` and
+`IsSMulApply` instances record this, so that the generic `FunLike` simp lemmas `zero_apply`,
+`add_apply`, `neg_apply`, `sub_apply` and `smul_apply`, and lemmas such as `sum_apply`, evaluate
+characters.
 -/
 
 public section
@@ -41,33 +44,29 @@ namespace CharacterModule
 
 variable {G : Type*} [AddCommGroup G]
 
-@[simp]
-theorem zero_apply (x : G) : (0 : CharacterModule G) x = 0 := rfl
+/-- The zero character vanishes everywhere, so the generic `zero_apply` evaluates it. -/
+instance : IsZeroApply (CharacterModule G) where
 
-@[simp]
-theorem add_apply (f g : CharacterModule G) (x : G) : (f + g) x = f x + g x := rfl
+/-- Characters add pointwise, so the generic `add_apply` and `sum_apply` evaluate sums. -/
+instance : IsAddApply (CharacterModule G) where
 
-@[simp]
-theorem neg_apply (f : CharacterModule G) (x : G) : (-f) x = -f x := rfl
+/-- Characters negate pointwise, so the generic `neg_apply` evaluates negatives. -/
+instance : IsNegApply (CharacterModule G) where
 
-@[simp]
-theorem sub_apply (f g : CharacterModule G) (x : G) : (f - g) x = f x - g x := rfl
+/-- Characters subtract pointwise, so the generic `sub_apply` evaluates differences. -/
+instance : IsSubApply (CharacterModule G) where
 
-@[simp]
-theorem nsmul_apply (n : ℕ) (f : CharacterModule G) (x : G) : (n • f) x = n • f x := rfl
+/-- Natural multiples of characters are computed pointwise, so the generic `smul_apply` evaluates
+them. -/
+instance : IsSMulApply ℕ (CharacterModule G) where
 
-@[simp]
-theorem zsmul_apply (n : ℤ) (f : CharacterModule G) (x : G) : (n • f) x = n • f x := rfl
+/-- Integer multiples of characters are computed pointwise, so the generic `smul_apply` evaluates
+them. -/
+instance : IsSMulApply ℤ (CharacterModule G) where
 
 end CharacterModule
 
 namespace TauCeti
-
-/-- The zero character vanishes everywhere. -/
-@[simp]
-theorem CharacterModule.zero_apply {A : Type*} [AddCommGroup A] (a : A) :
-    (0 : CharacterModule A) a = 0 :=
-  rfl
 
 /-- The character module of a finite abelian group is finite. -/
 instance (M : Type*) [AddCommGroup M] [Finite M] : Finite (CharacterModule M) :=
