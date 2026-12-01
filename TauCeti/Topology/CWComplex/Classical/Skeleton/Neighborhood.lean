@@ -189,7 +189,7 @@ lemma map_mem_skeletonNeighborhood_iff {n : ℕ} (j : cell C n) {y : Fin n → �
     · intro h
       refine mem_skeletonNeighborhood.2 ⟨map_mem_skeletonLT_succ j hy.le, ?_⟩
       intro i z hz heq
-      obtain ⟨_, rfl⟩ := (map_eq_map_iff (hz.trans (by norm_num)) hy).1 heq
+      obtain ⟨_, rfl⟩ := (map_eq_map_iff (hz.le.trans (by norm_num)) hy).1 heq
       exact (not_lt.2 h) hz
   · -- A point of the boundary sphere lands in the cell frontier, inside `Xⁿ⁻¹`.
     refine iff_of_true (skeletonLT_subset_skeletonNeighborhood n ?_) (by rw [hy]; norm_num)
@@ -281,7 +281,7 @@ lemma skeletonNeighborhoodHomotopy_mem {n : ℕ} (t : I)
   rcases (norm_radialPush_le_one (r := 2⁻¹) t hy.le).lt_or_eq with
       hz1 | hz1
   · refine mem_skeletonNeighborhood.2 ⟨map_mem_skeletonLT_succ j hz1.le, fun i w hw h ↦ ?_⟩
-    obtain ⟨-, rfl⟩ := (map_eq_map_iff (hw.trans (by norm_num)) hz1).1 h
+    obtain ⟨-, rfl⟩ := (map_eq_map_iff (hw.le.trans (by norm_num)) hz1).1 h
     linarith
   · exact skeletonLT_subset_skeletonNeighborhood n
       (map_mem_skeletonLT_of_norm_eq_one j hz1)

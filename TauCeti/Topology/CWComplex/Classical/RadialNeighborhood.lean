@@ -222,7 +222,7 @@ private lemma map_mem_radialNeighborhood_iff_of_norm_lt {n : ℕ} (j : cell C n)
   · rintro (h | h)
     · exact absurd (radialNeighborhoodLT_subset_skeletonLT A n h) (map_notMem_skeletonLT j hy)
     obtain ⟨i, z, ⟨hz, hzA⟩, hzy⟩ := mem_iUnion.1 h
-    obtain ⟨rfl, rfl⟩ := (map_eq_map_iff hz hy).1 hzy
+    obtain ⟨rfl, rfl⟩ := (map_eq_map_iff hz.le hy).1 hzy
     refine hzA.imp_right fun ⟨h2, h⟩ ↦ ⟨h2, ?_⟩
     exact (map_mem_radialNeighborhood_iff_of_norm_eq_one A i
       (norm_inv_norm_smul_of_half_le h2.le)).2 h

@@ -173,7 +173,7 @@ theorem exists_continuousMap_closedCell_comp_map {n : ℕ} (j : cell C n)
         ‖(c : Fin n → ℝ)‖ < 1 ∨ (c : Fin n → ℝ) ∈ sphere (0 : Fin n → ℝ) 1 :=
       (mem_closedBall_zero_iff.1 c.property).lt_or_eq.imp_right mem_sphere_zero_iff_norm.2
     rcases hsph a with ha | ha <;> rcases hsph b with hb | hb
-    · simp only [((map_eq_map_iff ha hb).1 hab').2]
+    · simp only [((map_eq_map_iff ha.le hb).1 hab').2]
     · exact absurd (hab' ▸ cellFrontier_subset_skeletonLT n j ⟨b, hb, rfl⟩)
         (map_notMem_skeletonLT j ha)
     · exact absurd (hab'.symm ▸ cellFrontier_subset_skeletonLT n j ⟨a, ha, rfl⟩)

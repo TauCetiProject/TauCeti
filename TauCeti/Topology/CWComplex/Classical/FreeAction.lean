@@ -132,7 +132,7 @@ private lemma subsingleton_openCell_inter_orbit {n : ℕ} (r : cell (univ : Set 
   have h2 : g' * g⁻¹ = 1 :=
     eq_one_of_mem_openCell_of_smul_mem hcell hfree ⟨v, mem_ball_zero_iff.2 hv, rfl⟩ hw'
   rw [h2, one_smul] at h1
-  exact ((map_eq_map_iff hv hw).1 h1).2
+  exact ((map_eq_map_iff hv.le hw).1 h1).2
 
 variable [T2Space E]
 

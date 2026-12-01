@@ -68,16 +68,36 @@ lemma coe_cellMap_apply {n : ℕ} (j : cell C n) (y : closedBall (0 : Fin n → 
     (cellMap j y : X) = map n j y :=
   (rfl)
 
-/-- Two points of open unit balls with the same image under characteristic maps of `n`-cells come
-from the same cell and are equal. -/
-lemma map_eq_map_iff {n : ℕ} {i j : cell C n} {y z : Fin n → ℝ} (hy : ‖y‖ < 1)
+/-- The frontier of an `m`-cell misses every open `n`-cell with `m ≤ n`: it lies in the base and in
+open cells of dimension below `m`. -/
+lemma disjoint_cellFrontier_openCell {m n : ℕ} (hmn : m ≤ n) {i : cell C m} {j : cell C n} :
+    Disjoint (cellFrontier m i) (openCell n j) := by
+  obtain ⟨I, hI⟩ := cellFrontier_subset_finite_openCell m i
+  refine Disjoint.mono_left hI (disjoint_union_left.2 ⟨(disjointBase n j).symm, ?_⟩)
+  simp_rw [disjoint_iUnion₂_left]
+  exact fun k hk l _ ↦ disjoint_openCell_of_ne fun h ↦ (hk.trans_le hmn).ne (Sigma.mk.inj_iff.1 h).1
+
+/-- A point of the closed unit ball and a point of the open unit ball with the same image under
+characteristic maps of `n`-cells come from the same cell and are equal. -/
+lemma map_eq_map_iff {n : ℕ} {i j : cell C n} {y z : Fin n → ℝ} (hy : ‖y‖ ≤ 1)
     (hz : ‖z‖ < 1) : map n i y = map n j z ↔ i = j ∧ y = z := by
   refine ⟨fun h ↦ ?_, fun ⟨hij, hyz⟩ ↦ hij ▸ hyz ▸ rfl⟩
-  obtain rfl : i = j := by
-    by_contra hne
-    refine (disjoint_openCell_of_ne (by simpa using hne)).ne_of_mem
-      ⟨y, mem_ball_zero_iff.2 hy, rfl⟩ ⟨z, mem_ball_zero_iff.2 hz, rfl⟩ h
-  refine ⟨rfl, (map n i).injOn ?_ ?_ h⟩ <;> rw [source_eq] <;> simpa
+  have hzj : map n j z ∈ openCell n j := ⟨z, mem_ball_zero_iff.2 hz, rfl⟩
+  rcases hy.lt_or_eq with hy | hy
+  · obtain rfl : i = j := by
+      by_contra hne
+      exact (disjoint_openCell_of_ne (by simpa using hne)).ne_of_mem
+        ⟨y, mem_ball_zero_iff.2 hy, rfl⟩ hzj h
+    refine ⟨rfl, (map n i).injOn ?_ ?_ h⟩ <;> rw [source_eq] <;> simpa
+  -- On the unit sphere `χᵢ` lands in the cell frontier, which misses the open cell of `j`.
+  exact ((disjoint_cellFrontier_openCell le_rfl).notMem_of_mem_left
+    ⟨y, mem_sphere_zero_iff_norm.2 hy, rfl⟩ (h ▸ hzj)).elim
+
+/-- On the closed unit ball, the characteristic map of an `n`-cell takes the value at the centre
+only at the centre. -/
+lemma map_eq_map_zero_iff {n : ℕ} (j : cell C n) {y : Fin n → ℝ} (hy : ‖y‖ ≤ 1) :
+    map n j y = map n j 0 ↔ y = 0 :=
+  (map_eq_map_iff hy (by simp)).trans (and_iff_right rfl)
 
 variable (C) in
 /-- The path along a `1`-cell `j`: its characteristic map read on `[-1, 1]`, from the end point
@@ -219,17 +239,6 @@ lemma coe_zeroCellCenter (k : cell C 0) : (zeroCellCenter C k : X) = map 0 k 0 :
 lemma map_zero_notMem_skeletonLT {n : ℕ} (j : cell C n) :
     map n j 0 ∉ (skeletonLT C (n : ℕ∞) : Set X) :=
   map_notMem_skeletonLT j (by simp)
-
-/-- On the closed unit ball, the characteristic map of an `n`-cell takes the value at the centre
-only at the centre: it is injective on the open ball, and it sends the boundary sphere into
-`skeletonLT C n`, which the centre avoids. -/
-lemma map_eq_map_zero_iff {n : ℕ} (j : cell C n) {y : Fin n → ℝ} (hy : ‖y‖ ≤ 1) :
-    map n j y = map n j 0 ↔ y = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  rcases hy.lt_or_eq with hy | hy
-  · exact (map n j).injOn (by rw [source_eq]; exact mem_ball_zero_iff.2 hy)
-      (by rw [source_eq]; exact mem_ball_self one_pos) h
-  · exact (map_zero_notMem_skeletonLT j (h ▸ map_mem_skeletonLT_of_norm_eq_one j hy)).elim
 
 variable (C) in
 /-- The end points `χⱼ(-1)` and `χⱼ(1)` of a `1`-cell `j` lie in the `0`-skeleton. -/
