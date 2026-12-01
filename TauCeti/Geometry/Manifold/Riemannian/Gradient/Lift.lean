@@ -39,9 +39,9 @@ in general it is a linear combination of the gradients of the coordinates of `μ
   operator `G` of the gradients `grad μᵢ`; `G` is invertible at the regular points, and inverting
   it is smooth.
 * **Naturality.** A map `f` with `μ ∘ f = μ` whose differential preserves the inner product, such
-  as an isometry, carries the gradient lift at a regular point `x` to the gradient lift at `f x`
-  (`TauCeti.Manifold.mfderiv_gradientLift`), since its differential carries the kernel of `dμ_x`
-  onto that of `dμ_(f x)` and preserves orthogonality. In particular the gradient
+  as an isometry, carries the gradient lift at any point `x` to the gradient lift at `f x`
+  (`TauCeti.Manifold.mfderiv_gradientLift`), since its differential carries the kernel and image
+  of `dμ_x` onto those of `dμ_(f x)` and preserves orthogonality. In particular the gradient
   lift is invariant under every group acting by isometries and preserving `μ`.
 
 So `x ↦ gradientLift I μ w x` is a smooth vector field near the regular points along which `μ`
@@ -336,14 +336,13 @@ end Coordinates
 /-! ### Naturality -/
 
 /-- **Naturality of the gradient lift.** Let `f : M → M` preserve `μ`, `μ ∘ f = μ`, and let its
-differential at a regular point `x` of `μ` preserve the inner product, as for an isometry. Then
+differential at `x` preserve the inner product, as for an isometry. Then
 `df_x` carries the gradient lift of `w` at `x` to the gradient lift of `w` at `f x`. In particular
 gradient lifts are invariant under isometric group actions preserving `μ`. -/
 theorem mfderiv_gradientLift {f : M → M} (hf : MDifferentiableAt I I f x)
     (hinner : ∀ v w : TangentSpace I x,
       inner ℝ (mfderiv I I f x v) (mfderiv I I f x w) = inner ℝ v w)
-    (hμf : μ ∘ f = μ) (hμ : MDifferentiableAt I 𝓘(ℝ, F) μ (f x))
-    (hx : IsRegularPoint I 𝓘(ℝ, F) μ x) (w : F) :
+    (hμf : μ ∘ f = μ) (hμ : MDifferentiableAt I 𝓘(ℝ, F) μ (f x)) (w : F) :
     mfderiv I I f x (gradientLift I μ w x) = gradientLift I μ w (f x) := by
   have hchain (v : TangentSpace I x) :
       mvfderiv I μ (f x) (mfderiv I I f x v) = mvfderiv I μ x v := by
@@ -353,7 +352,16 @@ theorem mfderiv_gradientLift {f : M → M} (hf : MDifferentiableAt I I f x)
     exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).1
       (LinearMap.isometryOfInner (mfderiv I I f x : TangentSpace I x →ₗ[ℝ] TangentSpace I (f x))
         hinner).injective
-  refine eq_gradientLift ?_ (by rw [hchain, mvfderiv_gradientLift hx])
+  -- Both differentials have the same image, so `w` has a preimage at `x` iff it has one at `f x`.
+  by_cases hw : w ∈ (mvfderiv I μ x).range
+  swap
+  · have hw' : w ∉ (mvfderiv I μ (f x)).range := by
+      rintro ⟨v, rfl⟩
+      obtain ⟨v', rfl⟩ := hsurj v
+      exact hw ⟨v', (hchain v').symm⟩
+    rw [gradientLift_eq_zero_of_notMem_range hw, map_zero,
+      gradientLift_eq_zero_of_notMem_range hw']
+  refine eq_gradientLift ?_ (by rw [hchain, mvfderiv_gradientLift_of_mem_range hw])
   -- The differential of `f` maps `ker dμ_x` onto `ker dμ_(f x)` and preserves orthogonality.
   rw [Submodule.mem_orthogonal]
   intro k hk

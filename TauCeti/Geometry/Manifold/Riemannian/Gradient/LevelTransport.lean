@@ -122,18 +122,14 @@ private theorem mvfderiv_cutoffLift {ρ : F → ℝ} (hρU : tsupport ρ ⊆ U)
 
 /-- An isometry preserving `μ` preserves the cut-off gradient lift. -/
 private theorem mfderiv_cutoffLift {ρ : F → ℝ} (hμ : ContMDiff I 𝓘(ℝ, F) ∞ μ)
-    (hρU : tsupport ρ ⊆ U) (hreg : ∀ x, μ x ∈ U → IsRegularPoint I 𝓘(ℝ, F) μ x)
     {f : M → M} (hf : MDifferentiable I I f)
     (hinner : ∀ x (v w : TangentSpace I x),
       inner ℝ (mfderiv I I f x v) (mfderiv I I f x w) = inner ℝ v w)
     (hμf : μ ∘ f = μ) (w : F) (x : M) :
     mfderiv I I f x (cutoffLift μ ρ w x) = cutoffLift μ ρ w (f x) := by
   have hρf : ρ (μ (f x)) = ρ (μ x) := by rw [← comp_apply (f := μ), hμf]
-  by_cases hx : μ x ∈ U
-  · rw [cutoffLift, cutoffLift, map_smul, hρf, mfderiv_gradientLift (hf x) (hinner x) hμf
-      (hμ.mdifferentiableAt (by simp)) (hreg x hx)]
-  have hρ0 : ρ (μ x) = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hx (hρU h)
-  rw [cutoffLift, cutoffLift, hρf, hρ0, zero_smul, zero_smul, map_zero]
+  rw [cutoffLift, cutoffLift, map_smul, hρf, mfderiv_gradientLift (hf x) (hinner x) hμf
+    (hμ.mdifferentiableAt (by simp))]
 
 variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [FiniteDimensional ℝ F]
@@ -208,7 +204,7 @@ theorem exists_flow_apply_eq_add_smul (hμ : ContMDiff I 𝓘(ℝ, F) ∞ μ) (h
       rw [isMIntegralCurve_iff_isMIntegralCurveOn]
       exact (isMIntegralCurve_iff_isMIntegralCurveOn.1 (isMIntegralCurve_globalFlow hV1 hcomplete x)
         ).map_of_mfderiv_eq (fun s _ ↦ hf _) fun s _ ↦
-          mfderiv_cutoffLift hμ hρU hreg hf hinner hμf w _
+          mfderiv_cutoffLift hμ hf hinner hμf w _
     have h := globalFlow_eq_of_isMIntegralCurve hV1 hcomplete hγ t
     simpa [ψ] using h.symm
 
