@@ -296,7 +296,8 @@ theorem _root_.QuotientGroup.inv_mul_mul_list_prod_map_mul_mem {ι : Type*} (K :
   have hprod : ∀ l : List ι, (((l.map fun i ↦ t i * u i).prod : G) : G ⧸ K) =
       ((l.map t).prod : G ⧸ K) * ((l.map u).prod : G ⧸ K) := fun l ↦ by
     simpa [Function.comp_def] using
-      List.prod_map_mul_of_mem_center l (fun i ↦ ((t i : G) : G ⧸ K)) _ fun i _ ↦ hu i
+      List.prod_map_mul_of_pairwise_commute (l := l) (f := fun i ↦ ((t i : G) : G ⧸ K))
+        (List.pairwise_of_forall fun i j ↦ (Submonoid.mem_center_iff.mp (hu i) _).symm)
   have hUcen : ∀ l : List ι, (((l.map u).prod : G) : G ⧸ K) ∈ Submonoid.center _ := fun l ↦ by
     rw [QuotientGroup.mk_list_prod, List.map_map]
     exact Submonoid.list_prod_mem _ fun x hx ↦ by

@@ -81,7 +81,8 @@ applies to solutions in `W^{1,p}(ℝ^{n+1})` that are not in `H¹(ℝ^{n+1})`.
   of the gradient `H` of the Newtonian potential of `f 1_B`, with `‖H‖_{Lᵖ(B)} ≤ 4 (n + 1) R
   ‖f‖_{Lᵖ(B)}`
   (`TauCeti.exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq`). So on `B`
-  the restricted solution solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div (G + H)`, and the interior estimate in
+  the restricted solution solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div (G + H)`
+  (`TauCeti.PDE.exists_field_forall_energyFormH1_restrictL_eq`), and the interior estimate in
   divergence form (`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le`)
   applies.
 * **The whole space.** The shifted equation is the unshifted one with the scalar datum `f - κ u`.
@@ -145,10 +146,11 @@ private def ballOpens (x₀ : EuclideanSpace ℝ (Fin (n + 1))) (r : ℝ) :
 /-- On the ball `B(x₀, 2R) ⊆ Ω`, a solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` on `Ω` solves
 `-∂ᵢ(aⁱʲ ∂ⱼu) = -div (G + H)` for a field `H` with `‖H‖_{Lᵖ(B(x₀, 2R))} ≤ 4 (n + 1) R
 ‖f‖_{Lᵖ(B(x₀, 2R))}` for every `1 ≤ p`. -/
-private theorem exists_field_forall_energyFormH1_restrictL_eq
+theorem exists_field_forall_energyFormH1_restrictL_eq
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hR : 0 < R) (hΩ : ballOpens x₀ (2 * R) ≤ Ω)
+    (hR : 0 < R)
+    (hΩ : (⟨ball x₀ (2 * R), isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) ≤ Ω)
     (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict (ball x₀ (2 * R))))
     {u : W1p volume Ω 2} {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
     {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hG : MemLp G 2 (volume.restrict (ball x₀ (2 * R))))
@@ -159,13 +161,12 @@ private theorem exists_field_forall_energyFormH1_restrictL_eq
     ∃ H : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)),
       (∀ {p : ℝ≥0∞}, 1 ≤ p → eLpNorm H p (volume.restrict (ball x₀ (2 * R))) ≤
         ENNReal.ofReal (4 * (n + 1) * R) * eLpNorm f p (volume.restrict (ball x₀ (2 * R)))) ∧
-      ∀ φ : 𝓓(ballOpens x₀ (2 * R), ℝ),
+      ∀ φ : 𝓓(⟨ball x₀ (2 * R), isOpen_ball⟩, ℝ),
         energyFormH1 a 0 0 (W1p.restrictL hΩ u)
-            (W1p.ofTestFunctionₗ volume (ballOpens x₀ (2 * R)) 2 φ) =
-          ∫ x in ballOpens x₀ (2 * R),
-            ⟪G x + H x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ := by
+            (W1p.ofTestFunctionₗ volume ⟨ball x₀ (2 * R), isOpen_ball⟩ 2 φ) =
+          ∫ x in ball x₀ (2 * R), ⟪G x + H x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ := by
+  set U : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball x₀ (2 * R), isOpen_ball⟩
   set B := ball x₀ (2 * R)
-  have hBc : (ballOpens x₀ (2 * R) : Set (EuclideanSpace ℝ (Fin (n + 1)))) = B := rfl
   have : IsFiniteMeasure (volume.restrict B) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   obtain ⟨H, -, hHle, hHφ⟩ := exists_eLpNorm_restrict_ball_le_and_setIntegral_inner_gradient_eq
@@ -181,20 +182,20 @@ private theorem exists_field_forall_energyFormH1_restrictL_eq
       (hf.integrable one_le_two)).eLpNorm_lt_top)
   -- The weak equation on the ball, tested against `φ`.
   have hres := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hΩ ha hu hG
-    hf ⟨W1p.ofTestFunctionₗ volume (ballOpens x₀ (2 * R)) 2 φ,
+    hf ⟨W1p.ofTestFunctionₗ volume U 2 φ,
       W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
-  have h1 : ∫ x in (ballOpens x₀ (2 * R) : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      f x * W1p.value (W1p.ofTestFunctionₗ volume (ballOpens x₀ (2 * R)) 2 φ) x =
+  have h1 : ∫ x in (U : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      f x * W1p.value (W1p.ofTestFunctionₗ volume U 2 φ) x =
       ∫ x in B, f x * φ x :=
     integral_congr_ae ((W1p.value_ofTestFunctionₗ_ae (p := 2) φ).mono
       fun x hx => congrArg (f x * ·) hx)
-  have h2 : ∫ x in (ballOpens x₀ (2 * R) : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      ⟪-G x, W1p.gradient (W1p.ofTestFunctionₗ volume (ballOpens x₀ (2 * R)) 2 φ) x⟫_ℝ =
+  have h2 : ∫ x in (U : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      ⟪-G x, W1p.gradient (W1p.ofTestFunctionₗ volume U 2 φ) x⟫_ℝ =
       -∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ := by
     rw [← integral_neg]
     exact integral_congr_ae ((gradientTestFunctionLp_apply_ae (mu := volume) 2 φ).mono
       fun x hx => by dsimp only; rw [W1p.gradient_ofTestFunctionₗ, hx, inner_neg_left])
-  rw [hres, h1, h2, sub_neg_eq_add, add_comm, hBc]
+  rw [hres, h1, h2, sub_neg_eq_add, add_comm]
   simp only [inner_add_left]
   rw [integral_add (integrable_inner_gradient_testFunction hG φ)
     (integrable_inner_gradient_testFunction hH1 φ)]
@@ -263,31 +264,9 @@ theorem exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le {p : 
     (W1p.restrictL hΩ u) (fun x => G x + H x) hHeq ((hgrad.ae_eq hgradR.symm))
   rw [eLpNorm_congr_ae (hsub (ρ := R / 2) (by linarith) (W1p.gradient_restrictL_ae hΩ u)),
     eLpNorm_congr_ae (hsub (ρ := 2 * R) le_rfl (W1p.value_restrictL_ae hΩ u))] at key
-  refine key.trans ?_
-  set c : ℝ≥0∞ := ((4 * (n + 1) : ℝ≥0) : ℝ≥0∞)
-  have hc1 : 1 ≤ c := by
-    simp only [c, ENNReal.one_le_coe_iff]
-    exact one_le_mul_of_one_le_of_one_le (by norm_num) le_add_self
-  have hcR : ENNReal.ofReal (4 * (n + 1) * R) = c * ENNReal.ofReal R := by
-    rw [ENNReal.ofReal_mul (by positivity), show (4 * ((n : ℝ) + 1)) = ((4 * (n + 1) : ℝ≥0) : ℝ)
-      by push_cast; ring, ENNReal.ofReal_coe_nnreal]
-  calc (C₁ : ℝ≥0∞) * (eLpNorm (fun x => G x + H x) p (volume.restrict (ball x₀ (2 * R))) +
-        ENNReal.ofReal R⁻¹ * eLpNorm (W1p.value u) p (volume.restrict (ball x₀ (2 * R))))
-      ≤ C₁ * (c * eLpNorm G p (volume.restrict (ball x₀ (2 * R))) +
-          c * (ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ (2 * R)))) +
-          c * (ENNReal.ofReal R⁻¹ *
-            eLpNorm (W1p.value u) p (volume.restrict (ball x₀ (2 * R))))) := by
-        refine mul_le_mul_right (add_le_add ?_ (le_mul_of_one_le_left' hc1)) _
-        refine (eLpNorm_add_le (f := G) (g := H) hp1).trans ?_
-        rw [← mul_assoc, ← hcR]
-        exact add_le_add (le_mul_of_one_le_left' hc1) (hHle hp1)
-    _ = ((C₁ * (4 * (n + 1)) : ℝ≥0) : ℝ≥0∞) *
-          (eLpNorm G p (volume.restrict (ball x₀ (2 * R))) +
-            ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ (2 * R))) +
-            ENNReal.ofReal R⁻¹ *
-              eLpNorm (W1p.value u) p (volume.restrict (ball x₀ (2 * R)))) := by
-        rw [ENNReal.coe_mul]
-        ring
+  exact key.trans (mul_eLpNorm_add_le_of_eLpNorm_le hp1 C₁ (4 * (n + 1))
+    (one_le_mul_of_one_le_of_one_le (by norm_num) le_add_self)
+    ((hHle hp1).trans_eq (by push_cast; ring_nf)))
 
 /-- The radius `κ^{-1/2}` is admissible for the oscillation radius `r₀` once `κ ≥ 16 / r₀²`. -/
 private theorem four_mul_inv_sqrt_le {r₀ κ : ℝ} (hr₀ : 0 < r₀) (hκ : 16 / r₀ ^ 2 ≤ κ) :
