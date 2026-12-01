@@ -44,8 +44,9 @@ In degree zero this map is the inclusion `A^U ⊆ A^{U'}` of ground levels
 Restrictions compose (`LayerRestriction.trans`), and along a tower `F ⊆ E ⊆ E' ⊆ K` the relative
 degree is multiplicative, the homomorphisms of Galois groups compose, and restriction of
 cohomology is functorial. Inside the finite quotient system the same tower structure is indexed by
-an inclusion `K ≤ H` of subgroups of `Γ`. The restriction to `K` factors through the restriction
-to `H` by `NormalLayer.subgroupRestriction_trans`. A subgroup of the Galois group of the layer of
+an inclusion `K ≤ H` of subgroups of `Γ`. The Galois group homomorphism from the layer of `K`
+to the original layer factors through the Galois group of the layer of `H`
+(`NormalLayer.galHom_subgroupRestriction_trans`). A subgroup of the Galois group of the layer of
 `H` gives back a layer of the system (`NormalLayer.subgroupLayer_subgroupLayer`), so a statement
 quantified over all subgroups of `Γ` can be applied inside the layer of any one of them — which is
 how Tate's theorem is used downstream.
@@ -647,11 +648,12 @@ theorem subgroupLayerRestriction (h : K ≤ H) :
     LayerRestriction (L.subgroupLayer K) (L.subgroupLayer H) :=
   ⟨rfl, OpenSubgroup.toSubgroup_le.1 (L.subgroupGround_mono h)⟩
 
-/-- For `K ≤ H`, restricting `L` directly to the layer of `K` agrees with restricting first to
-`L.subgroupLayer H` and then along `L.subgroupLayerRestriction h`. -/
-theorem subgroupRestriction_trans (h : K ≤ H) :
-    (L.subgroupLayerRestriction h).trans (L.subgroupRestriction H) = L.subgroupRestriction K :=
-  Subsingleton.elim _ _
+/-- For `K ≤ H`, the Galois group homomorphism from the layer of `K` to `L` factors
+through the Galois group of the layer of `H`. -/
+theorem galHom_subgroupRestriction_trans (h : K ≤ H) :
+    (L.subgroupRestriction K).galHom =
+      (L.subgroupRestriction H).galHom.comp (L.subgroupLayerRestriction h).galHom :=
+  (L.subgroupLayerRestriction h).galHom_trans (L.subgroupRestriction H)
 
 /-- **The homomorphism of Galois groups of a tower inside the finite quotient system is the
 inclusion of subgroups**, read through `subgroupGalEquiv`. -/
@@ -661,8 +663,7 @@ theorem subgroupGalEquiv_galHom_subgroupLayerRestriction_apply (h : K ≤ H)
       Subgroup.inclusion h (L.subgroupGalEquiv K γ) := by
   refine Subtype.ext ?_
   rw [subgroupGalEquiv_apply_coe, Subgroup.coe_inclusion, subgroupGalEquiv_apply_coe,
-    ← MonoidHom.comp_apply, ← LayerRestriction.galHom_trans (L.subgroupLayerRestriction h)
-      (L.subgroupRestriction H), L.subgroupRestriction_trans h]
+    ← MonoidHom.comp_apply, ← L.galHom_subgroupRestriction_trans h]
 
 /-- **The relative degree of a tower inside the finite quotient system is the relative index of
 the two subgroups.** -/
