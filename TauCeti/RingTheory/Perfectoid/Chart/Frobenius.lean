@@ -170,8 +170,12 @@ theorem frobenius_pow_z (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, ih, map_pow, frobenius_z, ← pow_mul,
-      pow_succ']
+    calc (c.frobenius ^ (n + 1)) ⟨c.z, c.z_mem_S⟩
+        = c.frobenius ((c.frobenius ^ n) ⟨c.z, c.z_mem_S⟩) := by
+          simp only [pow_succ', RingHom.mul_def, RingHom.comp_apply]
+      _ = (c.frobenius ⟨c.z, c.z_mem_S⟩) ^ p ^ n := by rw [ih, map_pow]
+      _ = (⟨c.z, c.z_mem_S⟩ ^ p) ^ p ^ n := by rw [frobenius_z]
+      _ = ⟨c.z, c.z_mem_S⟩ ^ p ^ (n + 1) := by rw [← pow_mul, pow_succ']
 
 /-- The shifted Eisenstein element `φⁿ(E)` in the chart ring `c.S`. -/
 noncomputable def frobE (n : ℕ) : c.S :=
