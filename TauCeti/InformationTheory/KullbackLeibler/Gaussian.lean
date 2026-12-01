@@ -225,7 +225,7 @@ theorem llr_multivariateGaussian_ae_eq {ι : Type*} [Fintype ι] [DecidableEq ι
     field_simp
     ring
   filter_upwards [llr_add_llr
-      (Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian hS b a) hb,
+      (Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian hS hS b a) hb,
     hb.ae_le (hdens a), hb.ae_le (hdens b)] with x hx hxa hxb
   rw [Pi.add_apply, hxa, hxb] at hx
   linarith [hlog x]
@@ -242,7 +242,7 @@ theorem klDiv_multivariateGaussian_eq_add {ι : Type*} [Fintype ι] [DecidableEq
         ENNReal.ofReal (‖a - ∫ y, y ∂ν‖ ^ 2 / (2 * v)) := by
   set b := ∫ y, y ∂ν
   have hS : (v • (1 : Matrix ι ι ℝ)).PosDef := Matrix.PosDef.one.smul hv
-  have hac := Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian hS
+  have hac := Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian hS hS
   by_cases hνb : ν ≪ multivariateGaussian b (v • 1)
   swap
   · -- Otherwise `ν` is not absolutely continuous with respect to either (mutually absolutely
