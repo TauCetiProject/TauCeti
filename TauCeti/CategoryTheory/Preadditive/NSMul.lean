@@ -67,15 +67,15 @@ theorem Iso.eq_zsmul_id_of_zsmul_id_comp_hom {X Y : C} (e : X ≅ Y) (d : ℤ) {
 /-- Multiplication by an integer `m` vanishes on isomorphic objects simultaneously. -/
 theorem Iso.zsmul_id_eq_zero_iff {X Y : C} (e : X ≅ Y) (m : ℤ) : m • 𝟙 X = 0 ↔ m • 𝟙 Y = 0 := by
   have aux {X Y : C} (e : X ≅ Y) (h : m • 𝟙 X = 0) : m • 𝟙 Y = 0 := by
-    rw [← cancel_epi e.hom, Limits.comp_zero, Preadditive.comp_zsmul, Category.comp_id,
-      ← Category.id_comp e.hom, ← Preadditive.zsmul_comp, h, Limits.zero_comp]
+    rw [← cancel_epi e.hom]
+    simpa [Preadditive.zsmul_comp, Preadditive.comp_zsmul] using h =≫ e.hom
   exact ⟨aux e, aux e.symm⟩
 
 /-- Multiplication by `a` and by `b` are compatible with an isomorphism `e`, `a • e = e ≫ b`, if
 and only if `b − a` kills the target of `e`. -/
 theorem Iso.zsmul_hom_eq_hom_comp_zsmul_iff {X Y : C} (e : X ≅ Y) (a b : ℤ) :
     a • e.hom = e.hom ≫ (b • 𝟙 Y) ↔ (b - a) • 𝟙 Y = 0 := by
-  rw [Preadditive.comp_zsmul, Category.comp_id, ← cancel_epi e.hom, Limits.comp_zero,
-    Preadditive.comp_zsmul, Category.comp_id, sub_smul, sub_eq_zero, eq_comm]
+  rw [← cancel_epi e.hom]
+  simp [Preadditive.comp_zsmul, sub_smul, sub_eq_zero, eq_comm]
 
 end CategoryTheory

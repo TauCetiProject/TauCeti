@@ -102,9 +102,7 @@ theorem exists_hom_zsmul_iff (F : FilteredObject C ℤᵒᵖ) (a b : ℤ) :
   · rintro ⟨φ, hf, hh⟩ p
     have hmem : assignment.deg (p, -p) ∈ ({0} : Set ℤ) := by simp
     have hh' : φ.h (assignment.deg (p, -p)) = zsmulHom b F := by
-      have hdeg : assignment.deg (p, -p) = 0 := by simp
-      rw [hdeg]
-      exact hh
+      rw [show assignment.deg (p, -p) = 0 by simp]; exact hh
     have h := φ.comm (p, -p) hmem
     dsimp only at h
     rw [hf, key, hh', gr_map_zsmulHom] at h
@@ -130,8 +128,8 @@ noncomputable abbrev adic (ℓ : ℤ) : FilteredObject (ModuleCat.{0} ℤ) ℤ�
 lemma zsmul_mk_eq_zero_iff (m p : ℤ) (x : ↥(Ideal.span {ℓ} ^ p.toNat • (⊤ : Submodule ℤ ℤ))) :
     m • Submodule.Quotient.mk (p := (Ideal.span {ℓ} ^ (p + 1).toNat • (⊤ : Submodule ℤ ℤ)).comap
       (Submodule.subtype _)) x = 0 ↔ ℓ ^ (p + 1).toNat ∣ m • (x : ℤ) := by
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap,
-    Submodule.coe_subtype, SetLike.val_smul, Ideal.mem_span_singleton_pow_smul_top_iff]
+  simp [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton]
 
 /-- An integer `m` kills every graded piece `ℓ^p ℤ / ℓ^{p+1} ℤ` of the `ℓ`-adic filtration of `ℤ`
 if and only if `ℓ ∣ m`. -/
