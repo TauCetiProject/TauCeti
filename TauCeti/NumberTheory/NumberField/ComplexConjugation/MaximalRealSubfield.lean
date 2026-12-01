@@ -219,6 +219,21 @@ theorem map_maximalRealSubfield {K K' : Type*} [Field K] [Field K'] (σ : K ≃+
   · have := hy (φ.comp (σ.symm : K' →+* K))
     simpa using this
 
+/-- A field isomorphism preserves the rational degree of the maximal real subfield. -/
+theorem _root_.RingEquiv.finrank_maximalRealSubfield_eq {K K' : Type*}
+    [Field K] [CharZero K] [Field K'] [CharZero K'] (e : K ≃+* K') :
+    Module.finrank ℚ (maximalRealSubfield K) = Module.finrank ℚ (maximalRealSubfield K') := by
+  have he := map_maximalRealSubfield e
+  let f : maximalRealSubfield K →+* maximalRealSubfield K' :=
+    (e.toRingHom.comp (maximalRealSubfield K).subtype).codRestrict _ fun x ↦
+      he ▸ ⟨x, x.property, rfl⟩
+  have hf : Function.Surjective f := by
+    intro y
+    have hy : (y : K') ∈ (maximalRealSubfield K).map e.toRingHom := he.symm ▸ y.property
+    obtain ⟨x, hx, hxy⟩ := Subfield.mem_map.mp hy
+    exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
+  exact (RingEquiv.ofBijective f ⟨f.injective, hf⟩).toRatAlgEquiv.toLinearEquiv.finrank_eq
+
 end NumberField
 
 namespace NumberField.CMExtension
