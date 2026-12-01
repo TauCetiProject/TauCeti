@@ -1365,6 +1365,9 @@ private theorem orthogonalQuotientMap_orthogonalQuotientMk (f : Isometry A B)
         ⟨f (x : A), FiniteBilinearModule.Isometry.map_mem_orthogonalComplement_of_map_eq
           f.toFiniteBilinearModule
           (by rw [f.toFiniteBilinearModule_toAddEquiv]) x.property⟩ :=
+  -- By definition, the `toLinearEquiv` field of `orthogonalQuotientMap` is the `ℤ`-linear form
+  -- (`toIntLinearEquiv`) of `orthogonalQuotientMapAddEquiv`, whose coercion is that of the
+  -- additive equivalence, so the additive-equivalence formula applies.
   orthogonalQuotientMapAddEquiv_orthogonalQuotientMk f H hH
     ((f.isIsotropic_map_iff (H := H)).mpr hH) x
 
