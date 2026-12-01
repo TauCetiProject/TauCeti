@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 public import TauCeti.MeasureTheory.Integral.Dilation
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -471,9 +472,19 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
 with values in a nontrivially normed field, such as `ℝ` or `ℂ`, `1 ≤ p < ∞` and `f ∈ Lᵖ`, the
 `Lᵖ`-valued integral `∫ y, k(y) • f(· - y) dμ(y)` is represented almost everywhere by the
 classical convolution `(k ⋆ f)(x) = ∫ y, k(y) • f(x - y) dμ(y)`. -/
-theorem integral_smul_translateLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞)
-    {k : E → 𝕜} (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ) :
+theorem integral_smul_translateLp_ae_eq_convolution (hp : p ≠ ∞) {k : E → 𝕜}
+    (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ) :
     ⇑(∫ y, k y • μ.translateLp p (-y) (hf.toLp f) ∂μ) =ᵐ[μ] k ⋆[lsmul 𝕜 𝕜, μ] f := by
+  -- If `F` is not complete, neither is `Lᵖ(μ; F)` unless it is trivial, and both sides vanish.
+  by_cases hF : CompleteSpace F
+  swap
+  · have h0 : (∫ y, k y • μ.translateLp p (-y) (hf.toLp f) ∂μ : Lp F p μ) = 0 := by
+      rcases subsingleton_or_nontrivial (Lp F p μ) with _ | _
+      · exact Subsingleton.elim _ _
+      · exact integral_of_not_completeSpace fun _ ↦ hF (completeSpace_of_completeSpace_Lp F p μ)
+    rw [h0]
+    filter_upwards [Lp.coeFn_zero F p μ] with x hx
+    exact hx.trans (integral_of_not_completeSpace hF).symm
   refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
     (fun s _ hμs ↦ ?_) (fun s _ hμs ↦ ?_) fun s _ hμs ↦ ?_
   · have _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
@@ -503,8 +514,8 @@ theorem integral_smul_translateLp_ae_eq_convolution [CompleteSpace F] (hp : p �
 nontrivially normed field, such as `ℝ` or `ℂ`, and `1 ≤ p < ∞`, the `Lᵖ`-valued integral
 `∫ y, k(y) • f(· - y) dμ(y)` of the translates of `f ∈ Lᵖ` is the bilinear convolution
 `MeasureTheory.Lp.addConvolutionL` of `f` with the `L¹` class of `k`. -/
-theorem integral_smul_translateLp_eq_addConvolutionL [SMulCommClass ℝ 𝕜 F] [CompleteSpace F]
-    (hp : p ≠ ∞) {k : E → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
+theorem integral_smul_translateLp_eq_addConvolutionL [SMulCommClass ℝ 𝕜 F] (hp : p ≠ ∞)
+    {k : E → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
     ∫ y, k y • μ.translateLp p (-y) f ∂μ = Lp.addConvolutionL μ p (hk.toL1 k) f := by
   have h₁ := integral_smul_translateLp_ae_eq_convolution hp hk (Lp.memLp f)
   have h₂ := Lp.coeFn_addConvolutionL_toL1_toLp hk (Lp.memLp f)
@@ -516,7 +527,7 @@ end Representative
 /-- **The pointwise representative of `convolutionLp`.** For an integrable kernel `k` and
 `f ∈ Lᵖ`, the `Lᵖ` class `convolutionLp hp k μ f` is represented almost everywhere by the
 classical convolution `(k ⋆ f)(x) = ∫ y, k(y) • f(x - y) dμ(y)`. -/
-theorem convolutionLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞) {k : E → ℝ}
+theorem convolutionLp_ae_eq_convolution (hp : p ≠ ∞) {k : E → ℝ}
     (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ) :
     convolutionLp hp k μ (hf.toLp f) =ᵐ[μ] k ⋆[lsmul ℝ ℝ, μ] f := by
   rw [convolutionLp_apply hp hk]
@@ -524,14 +535,14 @@ theorem convolutionLp_ae_eq_convolution [CompleteSpace F] (hp : p ≠ ∞) {k : 
 
 /-- The pointwise representative of `convolutionLp` applied to an element `f` of `Lᵖ`: the class
 `convolutionLp hp k μ f` is represented almost everywhere by `k ⋆ f`, for integrable `k`. -/
-theorem convolutionLp_ae_eq_convolution_coeFn [CompleteSpace F] (hp : p ≠ ∞) {k : E → ℝ}
+theorem convolutionLp_ae_eq_convolution_coeFn (hp : p ≠ ∞) {k : E → ℝ}
     (hk : Integrable k μ) (f : Lp F p μ) :
     convolutionLp hp k μ f =ᵐ[μ] k ⋆[lsmul ℝ ℝ, μ] (f : E → F) := by
   simpa only [Lp.toLp_coeFn] using convolutionLp_ae_eq_convolution hp hk (Lp.memLp f)
 
 /-- For a real kernel and `p < ∞`, convolution with `k` is the bilinear convolution
 `MeasureTheory.Lp.addConvolutionL` with the `L¹` class of `k`. -/
-theorem convolutionLp_eq_addConvolutionL [CompleteSpace F] (hp : p ≠ ∞) {k : E → ℝ}
+theorem convolutionLp_eq_addConvolutionL (hp : p ≠ ∞) {k : E → ℝ}
     (hk : Integrable k μ) (f : Lp F p μ) :
     convolutionLp hp k μ f = Lp.addConvolutionL μ p (hk.toL1 k) f := by
   rw [convolutionLp_apply hp hk, integral_smul_translateLp_eq_addConvolutionL hp hk f]
