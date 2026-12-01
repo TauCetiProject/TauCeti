@@ -74,6 +74,8 @@ theorem IsTNilpotent.isNilpotent {I : LeftMorphismIdeal C} (hI : I.IsTNilpotent)
     | succ n ih =>
       rw [Functor.ofSequence_map_homOfLE_le_succ _ (Nat.zero_le n), ih, pow_succ', End.mul_asHom]
   obtain ⟨n, hn⟩ := hI (fun _ ↦ X) (fun _ ↦ f.asHom) fun _ ↦ hf
-  exact ⟨n, End.ext ((hpow n).symm.trans hn)⟩
+  refine ⟨n, End.addEquiv.injective ?_⟩
+  rw [map_zero, End.addEquiv_apply]
+  exact (hpow n).symm.trans hn
 
 end TauCeti.LeftMorphismIdeal
