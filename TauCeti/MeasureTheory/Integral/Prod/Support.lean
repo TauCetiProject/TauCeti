@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Measure.Restrict.Basic
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -24,12 +24,14 @@ against `μ` and `ν` are the iterated integrals against `μ.restrict A` and `ν
 which the s-finite theorems apply. In particular, the product measure
 `(μ.restrict A).prod (ν.restrict B)` plays the part of the product measure.
 
-* **Tonelli.** For `g : α × β → ℝ≥0∞`, the iterated lower integral is the lower integral against
-  the restricted product measure (`TauCeti.lintegral_lintegral_eq_lintegral_prod_restrict`), and
+* **Tonelli.** For `g : α × β → ℝ≥0∞` that is almost everywhere measurable for the restricted
+  product measure, the iterated lower integral is the lower integral against the restricted
+  product measure (`TauCeti.lintegral_lintegral_eq_lintegral_prod_restrict`), and
   the two iterated lower integrals agree (`TauCeti.lintegral_lintegral_swap_of_support_subset`).
-* **Integrability.** `F` is integrable for the restricted product measure exactly when either
-  iterated integral of `‖F‖ₑ` is finite (`TauCeti.integrable_prod_restrict_iff_of_support_subset`
-  and `TauCeti.integrable_prod_restrict_iff_of_support_subset'`). Almost every section is then
+* **Integrability.** If `F` is almost everywhere strongly measurable for the restricted product
+  measure, then `F` is integrable for it exactly when either iterated integral of `‖F‖ₑ` is
+  finite (`TauCeti.integrable_prod_restrict_iff_of_support_subset` and
+  `TauCeti.integrable_prod_restrict_iff_of_support_subset'`). Almost every section is then
   integrable and both partial integrals are integrable, for the original measures
   (`MeasureTheory.Integrable.prod_right_ae_of_support_subset`,
   `MeasureTheory.Integrable.prod_left_ae_of_support_subset`,
@@ -67,8 +69,8 @@ namespace TauCeti
 /-! ### Tonelli's theorem -/
 
 /-- **Tonelli's theorem** for a function supported in `A ×ˢ B`, where `ν.restrict B` is
-s-finite and `μ` is arbitrary: the iterated lower integral is the lower integral against the
-product of the restricted measures. -/
+s-finite and `μ` is arbitrary: for a function almost everywhere measurable for the product of the
+restricted measures, the iterated lower integral is the lower integral against that product. -/
 theorem lintegral_lintegral_eq_lintegral_prod_restrict [SFinite (ν.restrict B)]
     {g : α × β → ℝ≥0∞} (hg : AEMeasurable g ((μ.restrict A).prod (ν.restrict B)))
     (hgAB : support g ⊆ A ×ˢ B) :
@@ -79,8 +81,8 @@ theorem lintegral_lintegral_eq_lintegral_prod_restrict [SFinite (ν.restrict B)]
   exact (setLIntegral_eq_of_support_subset (f := fun y ↦ g (x, y)) fun y hy ↦ (hgAB hy).2).symm
 
 /-- **Tonelli's theorem** for a function supported in `A ×ˢ B`, where `μ.restrict A` and
-`ν.restrict B` are s-finite and `μ` and `ν` are arbitrary: the two iterated lower integrals
-agree. -/
+`ν.restrict B` are s-finite and `μ` and `ν` are arbitrary: for a function almost everywhere
+measurable for the product of the restricted measures, the two iterated lower integrals agree. -/
 theorem lintegral_lintegral_swap_of_support_subset [SFinite (μ.restrict A)]
     [SFinite (ν.restrict B)] {g : α × β → ℝ≥0∞}
     (hg : AEMeasurable g ((μ.restrict A).prod (ν.restrict B))) (hgAB : support g ⊆ A ×ˢ B) :
@@ -93,9 +95,9 @@ theorem lintegral_lintegral_swap_of_support_subset [SFinite (μ.restrict A)]
 
 variable [NormedAddCommGroup E] {F : α × β → E}
 
-/-- A function supported in `A ×ˢ B`, where `ν.restrict B` is s-finite, is integrable for the
-product of the restricted measures exactly when its iterated integral `∫⁻ x, ∫⁻ y, ‖F (x, y)‖ₑ`
-is finite. -/
+/-- A function supported in `A ×ˢ B`, where `ν.restrict B` is s-finite, and almost everywhere
+strongly measurable for the product of the restricted measures, is integrable for that product
+exactly when its iterated integral `∫⁻ x, ∫⁻ y, ‖F (x, y)‖ₑ` is finite. -/
 theorem integrable_prod_restrict_iff_of_support_subset [SFinite (ν.restrict B)]
     (hF : AEStronglyMeasurable F ((μ.restrict A).prod (ν.restrict B)))
     (hFAB : support F ⊆ A ×ˢ B) :
@@ -104,9 +106,9 @@ theorem integrable_prod_restrict_iff_of_support_subset [SFinite (ν.restrict B)]
     fun z hz ↦ hFAB (by simpa using hz), ← hasFiniteIntegral_iff_eNorm]
   exact ⟨Integrable.hasFiniteIntegral, fun h ↦ ⟨hF, h⟩⟩
 
-/-- A function supported in `A ×ˢ B`, where `μ.restrict A` and `ν.restrict B` are s-finite, is
-integrable for the product of the restricted measures exactly when its iterated integral
-`∫⁻ y, ∫⁻ x, ‖F (x, y)‖ₑ` is finite. -/
+/-- A function supported in `A ×ˢ B`, where `μ.restrict A` and `ν.restrict B` are s-finite, and
+almost everywhere strongly measurable for the product of the restricted measures, is integrable
+for that product exactly when its iterated integral `∫⁻ y, ∫⁻ x, ‖F (x, y)‖ₑ` is finite. -/
 theorem integrable_prod_restrict_iff_of_support_subset' [SFinite (μ.restrict A)]
     [SFinite (ν.restrict B)] (hF : AEStronglyMeasurable F ((μ.restrict A).prod (ν.restrict B)))
     (hFAB : support F ⊆ A ×ˢ B) :
@@ -126,11 +128,12 @@ where `ν.restrict B` is s-finite, then the section `y ↦ F (x, y)` is `ν`-int
 theorem prod_right_ae_of_support_subset [SFinite (ν.restrict B)]
     (hF : Integrable F ((μ.restrict A).prod (ν.restrict B))) (hFAB : support F ⊆ A ×ˢ B) :
     ∀ᵐ x ∂μ, Integrable (fun y ↦ F (x, y)) ν := by
-  refine ae_of_ae_restrict_of_forall_notMem (s := A) ?_ fun x hx ↦ ?_
-  · filter_upwards [((integrable_prod_iff hF.aestronglyMeasurable).1 hF).1] with x hx
-    exact (integrableOn_iff_integrable_of_support_subset (f := fun y ↦ F (x, y))
-      fun y hy ↦ (hFAB hy).2).1 hx
-  · simp [support_subset_iff'.1 hFAB (x, _) fun h ↦ hx h.1]
+  filter_upwards [ae_imp_of_ae_restrict ((integrable_prod_iff hF.aestronglyMeasurable).1 hF).1]
+    with x hx
+  by_cases hxA : x ∈ A
+  · exact (integrableOn_iff_integrable_of_support_subset (f := fun y ↦ F (x, y))
+      fun y hy ↦ (hFAB hy).2).1 (hx hxA)
+  · simp [support_subset_iff'.1 hFAB (x, _) fun h ↦ hxA h.1]
 
 /-- If `F` is supported in `A ×ˢ B` and integrable for the product of the restricted measures,
 where `μ.restrict A` and `ν.restrict B` are s-finite, then the section `x ↦ F (x, y)` is
@@ -169,15 +172,46 @@ namespace TauCeti
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] {F : α × β → E}
 
-/-- **Fubini's theorem** for a function supported in `A ×ˢ B`, where `μ.restrict A` and
-`ν.restrict B` are s-finite and `μ` and `ν` are arbitrary: the iterated Bochner integral of a
-function integrable for the product of the restricted measures is its integral against that
-product. -/
-theorem integral_integral_eq_integral_prod_restrict [SFinite (μ.restrict A)]
-    [SFinite (ν.restrict B)] (hF : Integrable F ((μ.restrict A).prod (ν.restrict B)))
-    (hFAB : support F ⊆ A ×ˢ B) :
+/-- **Fubini's theorem** for a function supported in `A ×ˢ B`, where `ν.restrict B` is
+s-finite and `μ` is arbitrary: the iterated Bochner integral of a function integrable for the
+product of the restricted measures is its integral against that product.
+
+No s-finiteness of `μ.restrict A` is needed: the sections of `F` have nonzero norm integral only
+on a set `t` on which `μ.restrict A` is σ-finite, and `F` vanishes almost everywhere off
+`t ×ˢ univ`, so Mathlib's s-finite theorem applies to `(μ.restrict A).restrict t`. -/
+theorem integral_integral_eq_integral_prod_restrict [SFinite (ν.restrict B)]
+    (hF : Integrable F ((μ.restrict A).prod (ν.restrict B))) (hFAB : support F ⊆ A ×ˢ B) :
     ∫ x, ∫ y, F (x, y) ∂ν ∂μ = ∫ z, F z ∂(μ.restrict A).prod (ν.restrict B) := by
-  rw [integral_prod _ hF, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := A)
+  obtain ⟨hsec, hnorm⟩ := (integrable_prod_iff hF.aestronglyMeasurable).1 hF
+  have hg := hnorm.aefinStronglyMeasurable
+  have ht : MeasurableSet hg.sigmaFiniteSet := hg.measurableSet
+  have hnorm0 : ∀ᵐ x ∂μ.restrict A, x ∉ hg.sigmaFiniteSet →
+      ∫ y, ‖F (x, y)‖ ∂ν.restrict B = 0 := ae_imp_of_ae_restrict hg.ae_eq_zero_compl
+  have hprod : ((μ.restrict A).restrict hg.sigmaFiniteSet).prod (ν.restrict B) =
+      ((μ.restrict A).prod (ν.restrict B)).restrict (hg.sigmaFiniteSet ×ˢ univ) := by
+    ext s hs
+    rw [Measure.restrict_apply hs, Measure.prod_apply hs,
+      Measure.prod_apply (hs.inter (ht.prod .univ)), ← lintegral_indicator ht]
+    refine lintegral_congr fun x ↦ ?_
+    by_cases hx : x ∈ hg.sigmaFiniteSet <;> simp [hx, preimage_inter]
+  have hF0 : ∀ᵐ z ∂(μ.restrict A).prod (ν.restrict B), z ∉ hg.sigmaFiniteSet ×ˢ univ →
+      F z = 0 := by
+    have hind := hF.aestronglyMeasurable.eNorm.indicator (ht.prod .univ).compl
+    have : ∫⁻ z, (hg.sigmaFiniteSet ×ˢ univ)ᶜ.indicator (‖F ·‖ₑ) z
+        ∂(μ.restrict A).prod (ν.restrict B) = 0 := by
+      rw [lintegral_prod _ hind]
+      refine (lintegral_congr_ae ?_).trans lintegral_zero
+      filter_upwards [hsec, hnorm0] with x hx hx0
+      by_cases hxt : x ∈ hg.sigmaFiniteSet
+      · simp [hxt]
+      · simp [hxt, ← ofReal_integral_norm_eq_lintegral_eNorm hx, hx0 hxt]
+    filter_upwards [(lintegral_eq_zero_iff' hind).1 this] with z hz hzt
+    simpa [hzt] using hz
+  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero hF0, ← hprod,
+    integral_prod _ (hprod ▸ hF.restrict), setIntegral_eq_integral_of_ae_compl_eq_zero
+      (hnorm0.mono fun x hx hxt ↦ norm_le_zero_iff.1 <|
+        (norm_integral_le_integral_norm _).trans (hx hxt).le),
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := A)
     fun x hx ↦ by simp [support_subset_iff'.1 hFAB (x, _) fun h ↦ hx h.1]]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   exact (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦

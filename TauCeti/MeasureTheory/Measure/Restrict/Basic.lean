@@ -16,17 +16,14 @@ any `OpensMeasurableSpace`. Consequently `f =ᵐ[μ.restrict sᶜ] 0` without an
 assumption on `s` or `f`.
 
 The file also records that almost every point under `μ.restrict s` belongs to `closure s` whether
-or not `s` is measurable, that a property holding almost everywhere on `s` and at every point
-off `s` holds almost everywhere, again for an arbitrary set `s`, the total mass of a rescaled
-restriction, and that normalized restrictions to sets of positive mass, scaled by the smallest
-mass over their number, sum to at most the measure.
+or not `s` is measurable, the total mass of a rescaled restriction, and that normalized
+restrictions to sets of positive mass, scaled by the smallest mass over their number, sum to at
+most the measure.
 
 ## Main results
 
 * `MeasureTheory.ae_restrict_mem_closure`: almost every point under `μ.restrict s` lies in
   `closure s`.
-* `MeasureTheory.ae_of_ae_restrict_of_forall_notMem`: a property holding almost everywhere for
-  `μ.restrict s` and at every point outside `s` holds `μ`-almost everywhere.
 * `MeasureTheory.Measure.smul_restrict_univ`: `(s • μ.restrict A) univ = s * μ A`.
 * `MeasureTheory.Measure.smul_sum_inv_smul_restrict_le`: the normalized restrictions of a measure
   to finitely many sets, scaled by the smallest mass over their number, sum to at most the
@@ -49,15 +46,6 @@ theorem ae_restrict_mem_closure {α : Type*} [TopologicalSpace α] [MeasurableSp
     ∀ᵐ x ∂μ.restrict s, x ∈ closure s :=
   ae_restrict_of_ae_restrict_of_subset subset_closure
     (ae_restrict_mem isClosed_closure.measurableSet)
-
-/-- A property holding almost everywhere for `μ.restrict s` and at every point outside `s` holds
-`μ`-almost everywhere, whether or not `s` is measurable. -/
-theorem ae_of_ae_restrict_of_forall_notMem {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {s : Set α} {p : α → Prop} (h : ∀ᵐ x ∂μ.restrict s, p x) (h' : ∀ x ∉ s, p x) :
-    ∀ᵐ x ∂μ, p x := by
-  have hs : {x | ¬p x} ∩ s = {x | ¬p x} := inter_eq_left.2 fun x hx ↦ by_contra (hx <| h' x ·)
-  rw [ae_iff, ← hs]
-  exact nonpos_iff_eq_zero.1 ((Measure.le_restrict_apply s _).trans (ae_iff.1 h).le)
 
 /-- A function whose topological support lies in `s` vanishes almost everywhere on `sᶜ`. -/
 theorem ae_restrict_compl_eq_zero_of_tsupport_subset {α β : Type*} [MeasurableSpace α]
