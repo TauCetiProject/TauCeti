@@ -9,10 +9,10 @@ public import TauCeti.Combinatorics.Enumerative.Eulerian
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Data.List.GetD
 import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.Data.Nat.Sqrt
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Data.List.GetD
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -88,19 +88,6 @@ private lemma eulerianRow_length (n : ℕ) : (eulerianRow n).length = n + 1 := b
   | succ n ih =>
     rw [eulerianRow_succ, eulerianRowStep, List.length_cons, eulerianRowStep_tail_length, ih]
 
-private lemma list_drop_one_append_zero_getElem (row : List ℕ) {k : ℕ} (hk : k < row.length) :
-    (row.drop 1 ++ [0])[k]'(by
-      simp only [List.length_append, List.length_drop, List.length_singleton]; omega) =
-      row.getD (k + 1) 0 := by
-  rw [List.getD_eq_getElem?_getD]
-  rcases lt_or_ge (k + 1) row.length with hk1 | hk1
-  · have hlt_drop : k < (row.drop 1).length := by simp; omega
-    rw [List.getElem_append_left hlt_drop, List.getElem_drop,
-      List.getElem?_eq_getElem hk1, Option.getD_some]
-    congr 1; omega
-  · rw [List.getElem_append_right (by simp only [List.length_drop]; omega)]
-    simp [List.getElem?_eq_none hk1]
-
 private lemma eulerianRow_succ_getD_succ (n k : ℕ) :
     (eulerianRow (n + 1)).getD (k + 1) 0 =
       if k < (eulerianRow n).length then
@@ -115,7 +102,7 @@ private lemma eulerianRow_succ_getD_succ (n k : ℕ) :
   · have hk' : k < (List.zipWith _ _ _).length := (eulerianRowStep_tail_length row).symm ▸ hk
     rw [List.getElem?_eq_getElem hk', Option.getD_some, List.getElem_zipWith]
     simp only [List.getElem_range, List.getElem_zip]
-    rw [list_drop_one_append_zero_getElem row hk, List.getD_eq_getElem?_getD,
+    rw [List.getElem_drop_one_append_singleton, List.getD_eq_getElem?_getD,
       List.getElem?_eq_getElem hk, Option.getD_some]
   · rw [List.getElem?_eq_none (by rw [eulerianRowStep_tail_length]; exact Nat.le_of_not_lt hk),
       Option.getD_none]
