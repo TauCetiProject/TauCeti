@@ -484,7 +484,7 @@ theorem fingerMove_betaRight_betaNext_symm_inl (q : Point) :
 /-- The boundary of a `1`-chain on the `α`-arcs of the new diagram that is constant on the three
 arcs into which the finger cuts the old `α`-arc starting at `p` is the old boundary, with no
 coefficient at the new points. -/
-theorem alphaArcBoundary_fingerMove_sum_elim (c : Point → ℤ) :
+theorem alphaArcBoundary_fingerMove_sumElim (c : Point → ℤ) :
     (H.fingerMove p hp).alphaArcBoundary (Sum.elim c fun _ => c p) =
       Sum.elim (H.alphaArcBoundary c) 0 := by
   ext (q | k)
@@ -497,7 +497,7 @@ theorem alphaArcBoundary_fingerMove_sum_elim (c : Point → ℤ) :
 /-- The boundary of a `1`-chain on the `β`-arcs of the new diagram that is constant on the three
 arcs into which the finger cuts the old `β`-arc starting at `p` is the old boundary, with no
 coefficient at the new points. -/
-theorem betaArcBoundary_fingerMove_sum_elim (c : Point → ℤ) :
+theorem betaArcBoundary_fingerMove_sumElim (c : Point → ℤ) :
     (H.fingerMove p hp).betaArcBoundary (Sum.elim c fun _ => c p) =
       Sum.elim (H.betaArcBoundary c) 0 := by
   ext (q | k)
@@ -669,8 +669,8 @@ theorem isDomainBetween_fingerMove_fingerMoveDomain_iff {D : Region → ℤ} :
     (H.fingerMove p hp).IsDomainBetween (H.fingerMoveGenerator p hp x)
         (H.fingerMoveGenerator p hp y) (H.fingerMoveDomain p D) ↔ H.IsDomainBetween x y D := by
   simp only [isDomainBetween_iff, alphaBoundary_fingerMove_fingerMoveDomain,
-    betaBoundary_fingerMove_fingerMoveDomain, alphaArcBoundary_fingerMove_sum_elim,
-    betaArcBoundary_fingerMove_sum_elim, generatorChain_fingerMoveGenerator]
+    betaBoundary_fingerMove_fingerMoveDomain, alphaArcBoundary_fingerMove_sumElim,
+    betaArcBoundary_fingerMove_sumElim, generatorChain_fingerMoveGenerator]
   constructor
   · rintro ⟨h₁, h₂⟩
     exact ⟨funext fun q => by simpa using congrFun h₁ (Sum.inl q),
@@ -700,8 +700,8 @@ one. -/
 theorem fingerMoveDomain_mem_periodicDomains_fingerMove_iff {P : Region → ℤ} :
     H.fingerMoveDomain p P ∈ (H.fingerMove p hp).periodicDomains ↔ P ∈ H.periodicDomains := by
   simp only [mem_periodicDomains_iff, alphaBoundary_fingerMove_fingerMoveDomain,
-    betaBoundary_fingerMove_fingerMoveDomain, alphaArcBoundary_fingerMove_sum_elim,
-    betaArcBoundary_fingerMove_sum_elim, fingerMove_basepoint, comp_apply, fingerMoveDomain_inl]
+    betaBoundary_fingerMove_fingerMoveDomain, alphaArcBoundary_fingerMove_sumElim,
+    betaArcBoundary_fingerMove_sumElim, fingerMove_basepoint, comp_apply, fingerMoveDomain_inl]
   constructor
   · rintro ⟨h₀, h₁, h₂⟩
     exact ⟨h₀, funext fun q => by simpa using congrFun h₁ (Sum.inl q),
