@@ -68,6 +68,7 @@ theorem frameVarifold_comap_inclusion (μ : Measure Ω) {τ : E → Fin k → E}
     · simpa [i, e, j, e', ← hx] using congrArg Prod.snd hEq
 
 /-- Forgetting the orientation commutes with restriction to a smaller open set. -/
+@[simp]
 theorem IsIntegerRectifiable.toVarifold_comp_monoCLM {T : C(Ω)} (hT : IsIntegerRectifiable T)
     (h : Ω' ≤ Ω) :
     (hT.comp_monoCLM h).toVarifold = Euclidean.restrictOpens hT.toVarifold h := by
@@ -89,13 +90,6 @@ theorem IsIntegerRectifiable.toVarifold_comp_monoCLM {T : C(Ω)} (hT : IsInteger
     (by simp [ContinuousLinearMap.coe_comp]),
     massMeasure_congr (T := T) (ContinuousLinearMap.coe_coe _).symm]
   exact massMeasure_comp_monoCLM hT.hasLocallyFiniteMass h
-
-/-- Restricting a locally integral current restricts its varifold to the same open set. -/
-theorem IsLocallyIntegral.toVarifold_comp_monoCLM {T : C(Ω)} (hT : IsLocallyIntegral T)
-    (h : Ω' ≤ Ω) :
-    (hT.comp_monoCLM h).toVarifold = Euclidean.restrictOpens hT.toVarifold h := by
-  simpa only [IsLocallyIntegral.toVarifold_def] using
-    hT.isIntegerRectifiable.toVarifold_comp_monoCLM h
 
 /-- Scaling the position measure scales its frame graph measure. -/
 theorem frameVarifold_smul (μ : Measure Ω) {τ : E → Fin k → E}
@@ -131,12 +125,6 @@ theorem IsIntegerRectifiable.toVarifold_zsmul {T : C(Ω)} (hT : IsIntegerRectifi
   simp only [Real.eNorm_eq_ofReal_abs, ← Int.cast_abs, ← Int.natCast_natAbs,
     Int.cast_natCast, ENNReal.ofReal_natCast]
 
-/-- Integer scaling multiplies the varifold by the absolute value of the scalar. -/
-@[simp]
-theorem IsLocallyIntegral.toVarifold_zsmul {T : C(Ω)} (hT : IsLocallyIntegral T) (n : ℤ) :
-    (hT.zsmul n).toVarifold = (n.natAbs : ℝ≥0∞) • hT.toVarifold := by
-  simpa only [IsLocallyIntegral.toVarifold_def] using hT.isIntegerRectifiable.toVarifold_zsmul n
-
 /-- Reversing orientation preserves the associated varifold. -/
 @[simp]
 theorem IsIntegerRectifiable.toVarifold_neg {T : C(Ω)} (hT : IsIntegerRectifiable T) :
@@ -145,23 +133,11 @@ theorem IsIntegerRectifiable.toVarifold_neg {T : C(Ω)} (hT : IsIntegerRectifiab
   simpa only [Int.natAbs_neg, Int.natAbs_one, Nat.cast_one, one_smul] using
     hT.toVarifold_zsmul (-1)
 
-/-- Reversing orientation preserves a locally integral current's varifold. -/
-@[simp]
-theorem IsLocallyIntegral.toVarifold_neg {T : C(Ω)} (hT : IsLocallyIntegral T) :
-    hT.neg.toVarifold = hT.toVarifold := by
-  simpa only [IsLocallyIntegral.toVarifold_def] using hT.isIntegerRectifiable.toVarifold_neg
-
 /-- Natural scaling multiplies the associated varifold by the scalar. -/
 @[simp]
 theorem IsIntegerRectifiable.toVarifold_nsmul {T : C(Ω)} (hT : IsIntegerRectifiable T) (n : ℕ) :
     (hT.nsmul n).toVarifold = (n : ℝ≥0∞) • hT.toVarifold := by
   rw [← (hT.zsmul (n : ℤ)).toVarifold_congr (hT.nsmul n) (natCast_zsmul T n)]
   simpa only [Int.natAbs_natCast] using hT.toVarifold_zsmul (n : ℤ)
-
-/-- Natural scaling multiplies a locally integral current's varifold by the scalar. -/
-@[simp]
-theorem IsLocallyIntegral.toVarifold_nsmul {T : C(Ω)} (hT : IsLocallyIntegral T) (n : ℕ) :
-    (hT.nsmul n).toVarifold = (n : ℝ≥0∞) • hT.toVarifold := by
-  simpa only [IsLocallyIntegral.toVarifold_def] using hT.isIntegerRectifiable.toVarifold_nsmul n
 
 end Distribution

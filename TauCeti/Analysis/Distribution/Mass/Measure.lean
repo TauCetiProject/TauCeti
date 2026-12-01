@@ -448,8 +448,8 @@ theorem massMeasure_smul (a : ℝ) (S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) :
     have : (‖a‖ₑ • massMeasure S).OuterRegular :=
       Measure.OuterRegular.smul _ eNorm_ne_top
     refine (eq_massMeasure_of_preimage_coe hS' _ fun U hU ↦ ?_).symm
-    rw [smul_apply, massMeasure_preimage_coe hS hU, FunLike.coe_smul, localMass_smul]
-    rfl
+    rw [smul_apply, massMeasure_preimage_coe hS hU, FunLike.coe_smul, localMass_smul,
+      smul_eq_mul]
   · have hS' : ¬HasLocallyFiniteMass (a • S) := fun h ↦ hS (by
       simpa [smul_smul, ha] using h.smul a⁻¹)
     rw [massMeasure_of_not_hasLocallyFiniteMass hS, massMeasure_of_not_hasLocallyFiniteMass hS']

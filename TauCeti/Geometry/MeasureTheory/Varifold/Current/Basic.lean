@@ -6,7 +6,7 @@ Authors: Riccardo Brasca
 module
 
 public import TauCeti.Analysis.Distribution.Mass.Support
-public import TauCeti.Analysis.Distribution.Rectifiable.Integral
+public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
 public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
 public import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
 public import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 The mass of a rectifiable current is carried by the nonzero multiplicity of any of its
 oriented frame representations. Mapping that mass to pairs of positions and unoriented
 frame spans gives a measure on the native Grassmann product over the open domain.
+For a locally integral current `hT`, use `hT.isIntegerRectifiable.toVarifold`.
 
 ## References
 
@@ -113,16 +114,6 @@ theorem weight_frameVarifold (μ : Measure Ω) {τ : E → Fin k → E} (hτ : M
     Euclidean.weight (frameVarifold μ τ) = μ.map ((↑) : Ω → E) := by
   rw [Euclidean.weight_eq_map_map_fst, map_fst_frameVarifold μ hτ hτi]
 
-/-- Local finiteness of the position measure gives local finiteness of the frame varifold
-on the Grassmann product. -/
-theorem isFiniteMeasureOnCompacts_frameVarifold (μ : Measure Ω) [IsFiniteMeasureOnCompacts μ]
-    {τ : E → Fin k → E} (hτ : Measurable τ) (hτi : ∀ᵐ x : Ω ∂μ, LinearIndependent ℝ (τ x)) :
-    IsFiniteMeasureOnCompacts (frameVarifold μ τ) := by
-  have : IsFiniteMeasureOnCompacts ((frameVarifold μ τ).map Prod.fst) := by
-    rw [map_fst_frameVarifold μ hτ hτi]
-    infer_instance
-  exact Measure.isFiniteMeasureOnCompacts_of_map _ continuous_fst measurable_fst
-
 /-- The tangent-plane measure of an integer-rectifiable current is independent of the
 frame representation under the rectifiability and approximate-tangent hypotheses. -/
 theorem frameVarifold_eq_of_frameCurrent_eq {T : C}
@@ -157,16 +148,10 @@ theorem frameVarifold_eq_of_frameCurrent_eq {T : C}
       (fun x hx ↦ hτo₁ x (by exact_mod_cast hx))
   have h₁ : ∀ᵐ x : Ω ∂massMeasure T, θ₁ x ≠ 0 := by
     rw [hT₁]
-    simpa only [Int.cast_ne_zero] using
-      ae_ne_zero_massMeasure_frameCurrent (θ := fun x ↦ (θ₁ x : ℝ))
-        (measurable_from_top.comp hθ₁m) hθ₁ hτ₁
-        (fun x hx ↦ hτo₁ x (by exact_mod_cast hx))
+    exact ae_ne_zero_massMeasure_frameCurrent_intCast hθ₁m hθ₁ hτ₁ hτo₁
   have h₂ : ∀ᵐ x : Ω ∂massMeasure T, θ₂ x ≠ 0 := by
     rw [hT₂]
-    simpa only [Int.cast_ne_zero] using
-      ae_ne_zero_massMeasure_frameCurrent (θ := fun x ↦ (θ₂ x : ℝ))
-        (measurable_from_top.comp hθ₂m) hθ₂ hτ₂
-        (fun x hx ↦ hτo₂ x (by exact_mod_cast hx))
+    exact ae_ne_zero_massMeasure_frameCurrent_intCast hθ₂m hθ₂ hτ₂ hτo₂
   have hlift : frameLift (Ω := Ω) τ₁ =ᵐ[massMeasure T] frameLift τ₂ := by
     filter_upwards [hq.ae hU, h₁, h₂] with x hx hx₁ hx₂
     simp only [frameLift_apply]
@@ -179,16 +164,6 @@ frame representation. -/
 noncomputable def IsIntegerRectifiable.toVarifold {T : C} (hT : IsIntegerRectifiable T) :
     Measure (Ω × G) :=
   frameVarifold (massMeasure T) ((isIntegerRectifiable_iff.mp hT).choose_spec.choose)
-
-/-- The varifold of a locally integral current, obtained by forgetting its orientation. -/
-noncomputable def IsLocallyIntegral.toVarifold {T : C} (hT : IsLocallyIntegral T) :
-    Measure (Ω × G) :=
-  hT.isIntegerRectifiable.toVarifold
-
-/-- Forgetting local integrality gives the same associated varifold. -/
-theorem IsLocallyIntegral.toVarifold_def {T : C} (hT : IsLocallyIntegral T) :
-    hT.toVarifold = hT.isIntegerRectifiable.toVarifold :=
-  (rfl)
 
 /-- Equal integer-rectifiable currents have equal associated varifolds. -/
 theorem IsIntegerRectifiable.toVarifold_congr {T S : C}
@@ -213,46 +188,22 @@ theorem IsIntegerRectifiable.toVarifold_eq_frameVarifold {T : C} (hT : IsInteger
   exact frameVarifold_eq_of_frameCurrent_eq hθ'm hτ' hS' hθ' hτo' hc' hTf'
     hθm hτ hS hθ hτo hc hTf
 
-/-- The associated varifold is given by the graph of the tangent planes in any
-integer-rectifiable frame representation of the current. -/
-theorem IsLocallyIntegral.toVarifold_eq_frameVarifold {T : C} (hT : IsLocallyIntegral T)
-    {θ : E → ℤ} {τ : E → Fin k → E} (hθm : Measurable θ) (hτ : Measurable τ)
-    (hS : CountablyRectifiable k {x | θ x ≠ 0})
-    (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k])
-    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x))
-    (hc : ∀ᵐ x ∂μHE[k], x ∈ Ω → θ x ≠ 0 →
-      DensityZeroOutsideCones k {y | θ y ≠ 0} x (Submodule.span ℝ (range (τ x))))
-    (hTf : T = frameCurrent (fun x ↦ (θ x : ℝ)) τ) :
-    hT.toVarifold = frameVarifold (massMeasure T) τ := by
-  rw [hT.toVarifold_def]
-  exact hT.isIntegerRectifiable.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf
-
 /-- The first marginal of the varifold is the current's mass measure on the open domain. -/
+@[simp]
 theorem IsIntegerRectifiable.map_fst_toVarifold {T : C} (hT : IsIntegerRectifiable T) :
     hT.toVarifold.map Prod.fst = massMeasure T := by
   obtain ⟨θ, τ, hθm, hτ, hS, hθ, hτo, hc, hTf⟩ := isIntegerRectifiable_iff.mp hT
   rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf]
   apply map_fst_frameVarifold _ hτ
   rw [hTf]
-  exact (ae_orthonormal_massMeasure_frameCurrent (θ := fun x ↦ (θ x : ℝ))
-    (measurable_from_top.comp hθm) hθ hτ
-    (fun x hx ↦ hτo x (by exact_mod_cast hx))).mono fun _ hx ↦ hx.linearIndependent
-
-/-- The first marginal of a locally integral current's varifold is its mass measure. -/
-theorem IsLocallyIntegral.map_fst_toVarifold {T : C} (hT : IsLocallyIntegral T) :
-    hT.toVarifold.map Prod.fst = massMeasure T := by
-  rw [hT.toVarifold_def, hT.isIntegerRectifiable.map_fst_toVarifold]
+  exact (ae_ne_zero_massMeasure_frameCurrent_intCast hθm hθ hτ hτo).mono
+    fun x hx ↦ (hτo x hx).linearIndependent
 
 /-- The weight of the associated varifold is the ambient mass measure of the current. -/
+@[simp]
 theorem IsIntegerRectifiable.weight_toVarifold {T : C} (hT : IsIntegerRectifiable T) :
     Euclidean.weight hT.toVarifold = (massMeasure T).map ((↑) : Ω → E) := by
-  obtain ⟨θ, τ, hθm, hτ, hS, hθ, hτo, hc, hTf⟩ := isIntegerRectifiable_iff.mp hT
-  rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf]
-  apply weight_frameVarifold _ hτ
-  rw [hTf]
-  exact (ae_orthonormal_massMeasure_frameCurrent (θ := fun x ↦ (θ x : ℝ))
-    (measurable_from_top.comp hθm) hθ hτ
-    (fun x hx ↦ hτo x (by exact_mod_cast hx))).mono fun _ hx ↦ hx.linearIndependent
+  rw [Euclidean.weight_eq_map_map_fst, hT.map_fst_toVarifold]
 
 /-- In an integer frame representation the weight is Hausdorff measure with the absolute
 multiplicity as its density, restricted to the open domain. -/
@@ -265,11 +216,6 @@ theorem IsIntegerRectifiable.weight_toVarifold_eq_withDensity {T : C}
       (μHE[k].withDensity fun x ↦ ((θ x).natAbs : ℝ≥0∞)).restrict Ω := by
   rw [hT.weight_toVarifold, hTf, massMeasure_frameCurrent_intCast hθ hτ hτo]
   exact map_comap_subtypeVal Ω.isOpen.measurableSet _
-
-/-- The weight of the varifold of a locally integral current is its ambient mass measure. -/
-theorem IsLocallyIntegral.weight_toVarifold {T : C} (hT : IsLocallyIntegral T) :
-    Euclidean.weight hT.toVarifold = (massMeasure T).map ((↑) : Ω → E) :=
-  hT.isIntegerRectifiable.weight_toVarifold
 
 /-- On open sets the varifold's weight equals the local mass of the current. -/
 theorem IsIntegerRectifiable.weight_toVarifold_apply {T : C} (hT : IsIntegerRectifiable T)
@@ -292,37 +238,12 @@ theorem IsIntegerRectifiable.support_weight_toVarifold {T : C} (hT : IsIntegerRe
       (hT.weight_toVarifold_apply hU).trans ((localMass_eq_zero_iff_isVanishingOn T U).2 hvan)⟩
 
 /-- The total weight equals the total mass, including the case of infinite mass. -/
+@[simp]
 theorem IsIntegerRectifiable.toVarifold_univ {T : C} (hT : IsIntegerRectifiable T) :
     hT.toVarifold univ = mass T := by
   rw [← Euclidean.weight_univ, hT.weight_toVarifold, Measure.map_apply measurable_subtypeVal
       MeasurableSet.univ, preimage_univ,
     massMeasure_univ hT.hasLocallyFiniteMass]
-
-/-- In an integer frame representation the weight has density the absolute multiplicity. -/
-theorem IsLocallyIntegral.weight_toVarifold_eq_withDensity {T : C}
-    (hT : IsLocallyIntegral T) {θ : E → ℤ} {τ : E → Fin k → E}
-    (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k])
-    (hτ : Measurable τ) (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x))
-    (hTf : T = frameCurrent (fun x ↦ (θ x : ℝ)) τ) :
-    Euclidean.weight hT.toVarifold =
-      (μHE[k].withDensity fun x ↦ ((θ x).natAbs : ℝ≥0∞)).restrict Ω :=
-  hT.isIntegerRectifiable.weight_toVarifold_eq_withDensity hθ hτ hτo hTf
-
-/-- On open sets the varifold's weight equals the local mass of the current. -/
-theorem IsLocallyIntegral.weight_toVarifold_apply {T : C} (hT : IsLocallyIntegral T)
-    {U : Set E} (hU : IsOpen U) :
-    Euclidean.weight hT.toVarifold U = localMass T U :=
-  hT.isIntegerRectifiable.weight_toVarifold_apply hU
-
-/-- The support of the weight is the distributional support of the locally integral current. -/
-theorem IsLocallyIntegral.support_weight_toVarifold {T : C} (hT : IsLocallyIntegral T) :
-    (Euclidean.weight hT.toVarifold).support = dsupport T :=
-  hT.isIntegerRectifiable.support_weight_toVarifold
-
-/-- The total weight equals the total mass, including the case of infinite mass. -/
-theorem IsLocallyIntegral.toVarifold_univ {T : C} (hT : IsLocallyIntegral T) :
-    hT.toVarifold univ = mass T :=
-  hT.isIntegerRectifiable.toVarifold_univ
 
 /-- The varifold of an integer-rectifiable current is finite on compact subsets
 of the Grassmann product over the open domain. -/
@@ -331,11 +252,6 @@ instance IsIntegerRectifiable.isFiniteMeasureOnCompacts_toVarifold {T : C}
   have : IsFiniteMeasureOnCompacts (hT.toVarifold.map Prod.fst) := by
     rw [hT.map_fst_toVarifold]
     infer_instance
-  exact Measure.isFiniteMeasureOnCompacts_of_map _ continuous_fst measurable_fst
-
-/-- The varifold of a locally integral current is finite on compact sets in its open domain. -/
-instance IsLocallyIntegral.isFiniteMeasureOnCompacts_toVarifold {T : C}
-    (hT : IsLocallyIntegral T) : IsFiniteMeasureOnCompacts hT.toVarifold :=
-  hT.isIntegerRectifiable.isFiniteMeasureOnCompacts_toVarifold
+  exact Measure.isFiniteMeasureOnCompacts_of_map _ continuous_fst measurable_fst.aemeasurable
 
 end Distribution

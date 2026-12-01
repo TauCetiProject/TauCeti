@@ -102,6 +102,18 @@ theorem ae_ne_zero_massMeasure_frameCurrent (hθm : Measurable θ)
     simp
   rw [hd, measure_empty]
 
+/-- The mass of an integer-multiplicity frame current is concentrated on its nonzero
+multiplicity. -/
+theorem ae_ne_zero_massMeasure_frameCurrent_intCast {θ : V → ℤ}
+    (hθm : Measurable θ) (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k])
+    (hτ : Measurable τ) (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    ∀ᵐ x : Ω ∂massMeasure
+      (frameCurrent (fun x ↦ (θ x : ℝ)) τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ),
+      θ x ≠ 0 := by
+  simpa only [Int.cast_ne_zero] using
+    ae_ne_zero_massMeasure_frameCurrent (θ := fun x ↦ (θ x : ℝ))
+      (measurable_from_top.comp hθm) hθ hτ (fun x hx ↦ hτo x (by exact_mod_cast hx))
+
 /-- The ambient position map sends frame-current mass absolutely continuously to Hausdorff
 measure. -/
 theorem quasiMeasurePreserving_massMeasure_frameCurrent
