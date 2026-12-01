@@ -329,13 +329,8 @@ theorem center_eq_bot_of_le {H : Subgroup (D.points K)}
   intro g hg
   rw [D.mem_center_iff_of_le K hEH hHE] at hg
   obtain ⟨s, hgs, hroot⟩ := hg
-  have hs_ann : s ∈ torusAnnihilator (R := K) (Submodule.span ℤ (Set.range D.coordinateRoot)) :=
-    (mem_torusAnnihilator_span_iff D.coordinateRoot s).mpr hroot
-  rw [hspan] at hs_ann
-  have hs1 : s = 1 := by
-    funext i
-    simpa only [torusCharacter_single, zpow_one, Pi.one_apply] using
-      (mem_torusAnnihilator ⊤ s).mp hs_ann (Pi.single i 1) trivial
+  have hs1 : s = 1 :=
+    eq_of_span_eq_top_of_torusCharacter_eq hspan fun γ => by rw [hroot γ, torusCharacter_one]
   apply Subgroup.mem_bot.mpr
   apply Subtype.ext
   rw [hgs, hs1, map_one, Subgroup.coe_one]
