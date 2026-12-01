@@ -18,11 +18,11 @@ import TauCeti.Analysis.PDE.Ellipticity.ConstantCoefficient
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Ball
 import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
@@ -651,8 +651,7 @@ private theorem setAverage_norm_iteratedGradient_sub_rpow_le_of_contraction
   have hHγ : MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
       EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
       (ENNReal.ofReal γ) (volume.restrict (ball c r)) :=
-    ((Lp.memLp (Wkp.iteratedGradient 1 u)).mono_measure
-      (Measure.restrict_mono (fun _ _ => trivial) le_rfl)).mono_exponent hγs
+    Wkp.memLp_iteratedGradient_restrict 1 u hγs (fun _ _ => trivial) measure_ball_lt_top.ne
   obtain ⟨hT1, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ
     (le_mul_of_one_le_left hρ.le hκ) hHγ (Lp.memLp _) (Lp.memLp _) hsplit
   rw [show r / ρ = κ by rw [hr_def]; field_simp] at hT1

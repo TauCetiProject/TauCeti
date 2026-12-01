@@ -39,6 +39,8 @@ is unchanged up to almost everywhere equality.
   `TauCeti.Wkp.restrictL_ofExponentLEL`: compatibility with lower-order and order-truncation
   projections and with restriction.
 * `TauCeti.Wkp.ofExponentLEL_injective`: the inclusion is injective.
+* `TauCeti.Wkp.memLp_iteratedGradient_restrict`: on any subset of `Ω` of finite measure, even when
+  `Ω` itself has infinite measure, the highest weak derivative lies in `L^q` for `q ≤ p`.
 * `TauCeti.Wkp.opNorm_ofExponentLEL_le`, `TauCeti.Wkp.norm_ofExponentLEL_apply_le`: the bound
   `μ(Ω) ^ (1/p - 1/q)` on the operator norm.
 * `TauCeti.Wkp.norm_ofExponentLEL_le_norm_rpow_mul_norm_rpow`: the norms are logarithmically
@@ -303,6 +305,16 @@ theorem iteratedGradient_toOrderL_ofExponentLEL_ae (hpq : p ≤ q) {j k : ℕ} (
       iteratedGradient j (toOrderL h u) := by
   rw [toOrderL_ofExponentLEL]
   exact iteratedGradient_ofExponentLEL_ae hpq j (toOrderL h u)
+
+omit [Fact (1 ≤ q)] [IsFiniteMeasure (mu.restrict (Omega : Set E))] in
+/-- The highest weak derivative of `u ∈ W^{k+1,p}(Ω)` lies in `L^q` on every subset of `Ω` of finite
+measure, for `q ≤ p`. -/
+theorem memLp_iteratedGradient_restrict (k : ℕ) (u : Wkp mu Omega p (k + 1)) (hqp : q ≤ p)
+    {s : Set E} (hsΩ : s ⊆ Omega) (hs : mu s ≠ ⊤) :
+    MemLp (iteratedGradient k u : E → IteratedGradient E k) q (mu.restrict s) := by
+  have : IsFiniteMeasure (mu.restrict s) := isFiniteMeasure_restrict.2 hs
+  exact ((Lp.memLp (iteratedGradient k u)).mono_measure
+    (Measure.restrict_mono hsΩ le_rfl)).mono_exponent hqp
 
 end Wkp
 

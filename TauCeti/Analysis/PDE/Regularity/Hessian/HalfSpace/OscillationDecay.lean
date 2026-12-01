@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
+import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
@@ -1121,18 +1122,6 @@ private theorem setAverage_ball_norm_contraction_rpow_eq {ν z : EuclideanSpace 
   exact setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
     (ae_of_all _ fun x hx => by rw [hmemH x hx.2])
 
-/-- The Hessian of `u ∈ W^{2,p}(H)` lies in `L^γ` on every subset of `H` of finite measure, for
-`γ ≤ p`. -/
-private theorem memLp_iteratedGradient_restrict {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : Wkp volume H p 2) {γ : ℝ} (hγp : ENNReal.ofReal γ ≤ p)
-    {s : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hsH : s ⊆ H) (hs : volume s ≠ ⊤) :
-    MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
-      (ENNReal.ofReal γ) (volume.restrict s) := by
-  have : IsFiniteMeasure (volume.restrict s) := isFiniteMeasure_restrict.2 hs
-  exact ((Lp.memLp (Wkp.iteratedGradient 1 u)).mono_measure
-    (Measure.restrict_mono hsH le_rfl)).mono_exponent hγp
-
 /-- **The estimate with a right-hand side for a matrix compatible with the reflection.** Let
 `1 < γ` and `0 < λ`. There is `K ≥ 0` with the following property. If the form of a constant
 matrix `B`, uniformly elliptic with constants `λ, Λ`, is invariant under the reflection in `ν⊥`,
@@ -1183,7 +1172,7 @@ private theorem exists_setAverage_ball_inter_le_add_of_reflection {lB : ℝ} (hl
     exact average_congr (hae.mono fun x hx => by dsimp only; rw [hx])
   rw [havg ((Lp.memLp (Wkp.iteratedGradient 1 V)).integrableOn_norm_rpow_of_subset hγ0 hγp
     (hsub _) measure_ball_lt_top.ne), h5] at hosc'
-  obtain ⟨t, ht⟩ := hosc hγ.le (memLp_iteratedGradient_restrict V hγp (hsub ρ)
+  obtain ⟨t, ht⟩ := hosc hγ.le (Wkp.memLp_iteratedGradient_restrict 1 V hγp (hsub ρ)
     measure_ball_lt_top.ne)
   exact ⟨t, ht.trans (mul_le_mul_of_nonneg_left hosc' (by positivity))⟩
 
@@ -1314,7 +1303,7 @@ private theorem exists_setAverage_ball_inter_le_add_of_le {lam Lam γ : ℝ} (hl
   have hA1 := setAverage_ball_inter_norm_apply_sub_rpow_le_of_transvectionL hν hH hz hz' hτ hs hκ
     hLi hM hzz hD hγ0.le hρ
       (((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin (n + 1))) τ).comp_memLp'
-        (memLp_iteratedGradient_restrict w hγp inter_subset_right
+        (Wkp.memLp_iteratedGradient_restrict 1 w hγp inter_subset_right
           (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne))
       |>.integrable_norm_sub_const_rpow hγ0 (t • ν))
   -- The Hessian and the right-hand side on the right side.
