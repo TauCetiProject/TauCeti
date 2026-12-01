@@ -179,6 +179,13 @@ private theorem false_of_intCast_mem_Ioo {a b : ℤ} (h₀ : (b : ℝ) < a) (h�
   have h₁' : a < b + 1 := by exact_mod_cast h₁
   omega
 
+/-- An integer strictly between `-1` and `1` is `0`. -/
+private theorem eq_zero_of_intCast_mem_Ioo {a : ℤ} (h₀ : (-1 : ℝ) < a) (h₁ : (a : ℝ) < 1) :
+    a = 0 := by
+  have h₀' : (-1 : ℤ) < a := by exact_mod_cast h₀
+  have h₁' : a < 1 := by exact_mod_cast h₁
+  omega
+
 /-- **The regions are pairwise disjoint.** Two lifts of a common point differ by an integer
 vector `(n₀, n₁)`; the conditions `0 < v₁ < 1` force `n₁ = 0`, and then `p v₀ - m v₁` moves by
 `p n₀`, which keeps it between consecutive integers of the same class only for `n₀ = 0`. -/
@@ -190,28 +197,16 @@ theorem pairwise_disjoint_lensSpaceTorusRegion [NeZero p] :
   obtain ⟨w, hw, hw₀, hw₁, hw₂, hw₃⟩ := mem_lensSpaceTorusRegion_iff.1 hk
   obtain ⟨n, rfl⟩ := UnitAddTorus.coe_eq_coe_iff.1 hw.symm
   simp only [Pi.add_apply] at hw₀ hw₁ hw₂ hw₃
-  have hn₁ : n 1 = 0 := by
-    have h₀ : (-1 : ℝ) < n 1 := by linarith
-    have h₁ : (n 1 : ℝ) < 1 := by linarith
-    have h₀' : (-1 : ℤ) < n 1 := by exact_mod_cast h₀
-    have h₁' : n 1 < 1 := by exact_mod_cast h₁
-    omega
+  have hn₁ : n 1 = 0 := eq_zero_of_intCast_mem_Ioo (by linarith) (by linarith)
   rw [hn₁, Int.cast_zero, add_zero] at hw₂ hw₃
-  -- Now `k.val - j.val - p n₀` is an integer strictly between `-1` and `1`.
-  have hd₀ : ((k.val : ℤ) - j.val - p * n 0 : ℤ) < 1 := by
-    have : ((k.val : ℤ) - j.val - p * n 0 : ℝ) < 1 := by push_cast; linarith
-    exact_mod_cast this
-  have hd₁ : (-1 : ℤ) < (k.val : ℤ) - j.val - p * n 0 := by
-    have : (-1 : ℝ) < ((k.val : ℤ) - j.val - p * n 0 : ℝ) := by push_cast; linarith
-    exact_mod_cast this
+  -- Now `k.val - j.val - p n₀` is an integer strictly between `-1` and `1`, so it is `0`, and
+  -- `k.val - j.val` is a multiple of `p` strictly between `-p` and `p`.
+  have hd : (k.val : ℤ) - j.val - p * n 0 = 0 :=
+    eq_zero_of_intCast_mem_Ioo (by push_cast; linarith) (by push_cast; linarith)
   have hj' : (j.val : ℤ) < p := by exact_mod_cast ZMod.val_lt j
   have hk' : (k.val : ℤ) < p := by exact_mod_cast ZMod.val_lt k
-  have hp : (0 : ℤ) < p := by exact_mod_cast NeZero.pos p
-  have hn₀ : n 0 = 0 := by
-    have h₀ : n 0 < 1 := by nlinarith
-    have h₁ : -1 < n 0 := by nlinarith
-    omega
-  rw [hn₀, mul_zero, sub_zero] at hd₀ hd₁
+  have hjk' : (k.val : ℤ) - j.val = 0 :=
+    Int.eq_zero_of_abs_lt_dvd (m := p) ⟨n 0, by linarith⟩ (abs_lt.2 ⟨by omega, by omega⟩)
   exact ZMod.val_injective p (by omega)
 
 /-- A point `[v]` of the torus lies on `α`, the straight circle of direction `(1, 0)`, exactly when
@@ -427,10 +422,13 @@ theorem eventually_mem_lensSpaceTorusRegion_alphaLeft (j : ZMod p) {s : ℝ} (hs
     mem_nhdsWithin_of_mem_nhds (eventually_alpha_pushoff_mem_Ioo (m := m) hs₀ hs)]
     with ε (hε : 0 < ε) ⟨h₁, h₂⟩
   have h := lensSpaceTorusPoint_add_add_mem (m := m) j ![1, 0] ![0, 1] (s := s) (ε := ε) 0 j.val
-    (by simpa using hε) (by simpa using h₁.2) (by simp; linarith [h₂.1])
-    (by simp; linarith [h₂.2])
-  rw [lensSpace_alphaLeft]
-  rwa [Int.cast_natCast, ZMod.natCast_zmod_val] at h
+    ?_ ?_ ?_ ?_
+  · rw [lensSpace_alphaLeft]
+    rwa [Int.cast_natCast, ZMod.natCast_zmod_val] at h
+  all_goals
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_zero, Int.cast_one,
+      Int.cast_natCast]
+    linarith [h₁.2, h₂.1, h₂.2]
 
 /-- **The region to the right of an arc of `α`.** For an integer `m` lifting `q`, the points of the
 arc of `α` from `x_j` to `x_{j+1}` moved by `ε (0, 1)` for a small `ε < 0`, that is, pushed off in
@@ -447,10 +445,13 @@ theorem eventually_mem_lensSpaceTorusRegion_alphaRight (hm : (m : ZMod p) = q) (
     with ε (hε : ε < 0) ⟨h₁, h₂⟩
   -- The lift `(j / p + s, 1 + ε)` lies in the parallelogram of `j - m`.
   have h := lensSpaceTorusPoint_add_add_mem (m := m) j ![1, 0] ![0, 1] (s := s) (ε := ε) 1
-    (j.val - m) (by simp; linarith [h₁.1]) (by simpa using hε)
-    (by simp; linarith [h₂.1]) (by simp; linarith [h₂.2])
-  rw [lensSpace_alphaRight, ← hm]
-  rwa [Int.cast_sub, Int.cast_natCast, ZMod.natCast_zmod_val] at h
+    (j.val - m) ?_ ?_ ?_ ?_
+  · rw [lensSpace_alphaRight, ← hm]
+    rwa [Int.cast_sub, Int.cast_natCast, ZMod.natCast_zmod_val] at h
+  all_goals
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_zero, Int.cast_one,
+      Int.cast_sub, Int.cast_natCast]
+    linarith [h₁.1, h₂.1, h₂.2]
 
 /-- **The region to the left of an arc of `β`.** The points pushed off the arc of the straight
 circle `β` of direction `(m, p)` from `x_j` by a small `ε > 0` in its left normal direction
@@ -467,11 +468,13 @@ theorem eventually_mem_lensSpaceTorusRegion_betaLeft (j : ZMod p) {s : ℝ} (hs�
     with ε (hε : 0 < ε) ⟨h₁, h₂⟩
   -- The lift `(j / p + m s - p ε, p s + m ε)` has `p v₀ - m v₁ = j - (p² + m²) ε`.
   have h := lensSpaceTorusPoint_add_add_mem (m := m) j ![m, (p : ℤ)] ![-(p : ℤ), m] (s := s)
-    (ε := ε) 0 (j.val - 1) (by simpa using h₂.1) (by simpa using h₂.2)
-    (by simp; linarith [h₁.2])
-    (by simp; linarith [mul_pos (natCast_sq_add_sq_pos (p := p) (m := m)) hε])
-  rw [lensSpace_betaLeft]
-  rwa [Int.cast_sub, Int.cast_natCast, ZMod.natCast_zmod_val, Int.cast_one] at h
+    (ε := ε) 0 (j.val - 1) ?_ ?_ ?_ ?_
+  · rw [lensSpace_betaLeft]
+    rwa [Int.cast_sub, Int.cast_natCast, ZMod.natCast_zmod_val, Int.cast_one] at h
+  all_goals
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_zero, Int.cast_one,
+      Int.cast_neg, Int.cast_sub, Int.cast_natCast]
+    linarith [h₁.2, h₂.1, h₂.2, mul_pos (natCast_sq_add_sq_pos (p := p) (m := m)) hε]
 
 /-- **The region to the right of an arc of `β`.** The points of the arc of the straight circle `β`
 of direction `(m, p)` from `x_j` moved by `ε (-p, m)` for a small `ε < 0`, that is, pushed off in
@@ -487,11 +490,13 @@ theorem eventually_mem_lensSpaceTorusRegion_betaRight (j : ZMod p) {s : ℝ} (hs
     mem_nhdsWithin_of_mem_nhds (eventually_beta_pushoff_mem_Ioo (m := m) hs₀ hs)]
     with ε (hε : ε < 0) ⟨h₁, h₂⟩
   have h := lensSpaceTorusPoint_add_add_mem (m := m) j ![m, (p : ℤ)] ![-(p : ℤ), m] (s := s)
-    (ε := ε) 0 j.val (by simpa using h₂.1) (by simpa using h₂.2)
-    (by simp; linarith [mul_neg_of_pos_of_neg (natCast_sq_add_sq_pos (p := p) (m := m)) hε])
-    (by simp; linarith [h₁.1])
-  rw [lensSpace_betaRight]
-  rwa [Int.cast_natCast, ZMod.natCast_zmod_val] at h
+    (ε := ε) 0 j.val ?_ ?_ ?_ ?_
+  · rw [lensSpace_betaRight]
+    rwa [Int.cast_natCast, ZMod.natCast_zmod_val] at h
+  all_goals
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Int.cast_zero, Int.cast_neg,
+      Int.cast_natCast]
+    linarith [h₁.1, h₂.1, h₂.2, mul_neg_of_pos_of_neg (natCast_sq_add_sq_pos (p := p) (m := m)) hε]
 
 end HeegaardRegionSystem
 
