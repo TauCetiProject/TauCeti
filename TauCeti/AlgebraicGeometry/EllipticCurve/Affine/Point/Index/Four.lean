@@ -256,6 +256,42 @@ private theorem exists_root_of_mem_farPoints_even {ϖ : v.valuationSubring}
   exact ⟨residue _ X,
     by simpa using (residue_eq_zero_iff _).2 ((mem_maximalIdeal_iff_dvd hϖ).2 hq)⟩
 
+/-- Over a Henselian local ring with maximal ideal `(ϖ)`, a root `z₀` modulo `ϖ` of a quadratic
+`A₂ T² + A₄ T + A₆` whose discriminant is prime to `ϖ` lifts to a root `z` of the cubic
+`ϖ e T³ + A₂ T² + A₄ T + A₆`, at which the derivative `2 A₂ z + A₄ + 3 ϖ e z²` is a unit. -/
+private theorem exists_cubic_root_of_not_dvd_discrim {R : Type*} [CommRing R]
+    [HenselianLocalRing R] {ϖ : R} (hϖ : maximalIdeal R = Ideal.span {ϖ}) (e : R) {A₂ A₄ A₆ : R}
+    (hD : ¬ ϖ ∣ discrim A₂ A₄ A₆) {z₀ : R} (hz₀ : ϖ ∣ A₂ * z₀ ^ 2 + A₄ * z₀ + A₆) :
+    ∃ z : R, ϖ * (e * z ^ 3) + (A₂ * z ^ 2 + A₄ * z + A₆) = 0 ∧
+      IsUnit (2 * A₂ * z + A₄ + ϖ * (3 * e * z ^ 2)) := by
+  -- the discriminant is prime to `ϖ`, so `2 A₂ z + A₄` is a unit at a root `z` modulo `ϖ`
+  have hsimple (z : R) (hz : ϖ ∣ A₂ * z ^ 2 + A₄ * z + A₆) :
+      IsUnit (2 * A₂ * z + A₄) :=
+    (isUnit_iff_not_dvd hϖ).2
+      (TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim hD (by rwa [← sq]))
+  -- the cubic and its derivative
+  set f : R[X] := C (ϖ * e) * X ^ 3 + C A₂ * X ^ 2 + C A₄ * X + C A₆ with hf
+  have heval (z : R) :
+      f.eval z = ϖ * (e * z ^ 3) + (A₂ * z ^ 2 + A₄ * z + A₆) := by
+    simp only [hf, eval_add, eval_mul, eval_pow, eval_C, eval_X]
+    ring
+  have hder (z : R) :
+      f.derivative.eval z = 2 * A₂ * z + A₄ + ϖ * (3 * e * z ^ 2) := by
+    simp only [hf, derivative_add, derivative_C_mul_X_pow, derivative_C_mul_X, derivative_C,
+      eval_add, eval_mul, eval_C, eval_pow, eval_X, eval_zero]
+    push_cast
+    ring
+  have hderUnit : IsUnit (f.derivative.eval z₀) := by
+    rw [hder]
+    exact isUnit_add_of_dvd hϖ (hsimple z₀ hz₀) (dvd_mul_right _ _)
+  obtain ⟨z, hz, -⟩ := Polynomial.exists_isRoot_sub_mem f
+    (a₀ := z₀) (by rw [heval, mem_maximalIdeal_iff_dvd hϖ]; exact dvd_add (dvd_mul_right _ _) hz₀)
+    (hderUnit.map _)
+  have hroot := hz.eq_zero
+  rw [heval] at hroot
+  exact ⟨z, hroot, isUnit_add_of_dvd hϖ
+    (hsimple z ⟨-(e * z ^ 3), by linear_combination hroot⟩) (dvd_mul_right _ _)⟩
+
 /-- At `I*_{2k+2}`, with `a₂ = ϖ A₂`, `a₄ = ϖ^(k+3) A₄` and `a₆ = ϖ^(2k+5) A₆`, a root `t` of the
 residue quadratic `A₂ T² + A₄ T + A₆` gives a point `(ϖ^(k+2) X, 0)`, when the valuation ring is
 Henselian: the discriminant `A₄² − 4 A₂ A₆` is `(a₄² − 4 a₂ a₆) / ϖ^(2k+6)`, a unit by the stopping
@@ -272,42 +308,17 @@ private theorem exists_mem_farPoints_even [HenselianLocalRing v.valuationSubring
   set Wo := integralModel v.valuationSubring W
   obtain ⟨hp, -⟩ := stage_data v hϖ (h.isTateOddStage_zero_of_IStar)
   obtain ⟨-, hdisc⟩ := h.isTateEvenStage_of_IStar_two_mul_add_two
-  -- the discriminant `A₄² − 4 A₂ A₆` is a unit, so `2 A₂ z + A₄` is a unit at a root `z`
+  -- the discriminant `A₄² − 4 A₂ A₆` is `(a₄² − 4 a₂ a₆) / ϖ^(2k+6)`, a unit
   have hD : ¬ ϖ ∣ discrim A₂ A₄ A₆ := by
     rw [discrim]
     rintro ⟨e, he⟩
     exact hdisc ⟨e, by rw [discrim, h₂, h₄, h₆]; linear_combination ϖ ^ (2 * k + 6) * he⟩
-  have hsimple (z : v.valuationSubring) (hz : ϖ ∣ A₂ * z ^ 2 + A₄ * z + A₆) :
-      IsUnit (2 * A₂ * z + A₄) :=
-    (isUnit_iff_not_dvd hϖ).2
-      (TauCeti.not_dvd_two_mul_mul_add_of_not_dvd_discrim hD (by rwa [← sq]))
-  -- the cubic `ϖ^(k+1) T³ + A₂ T² + A₄ T + A₆` and its derivative
-  set f : v.valuationSubring[X] := C (ϖ ^ (k + 1)) * X ^ 3 + C A₂ * X ^ 2 + C A₄ * X + C A₆ with hf
-  have heval (z : v.valuationSubring) :
-      f.eval z = ϖ * (ϖ ^ k * z ^ 3) + (A₂ * z ^ 2 + A₄ * z + A₆) := by
-    simp only [hf, eval_add, eval_mul, eval_pow, eval_C, eval_X]
-    ring
-  have hder (z : v.valuationSubring) :
-      f.derivative.eval z = 2 * A₂ * z + A₄ + ϖ * (3 * ϖ ^ k * z ^ 2) := by
-    simp only [hf, derivative_add, derivative_C_mul_X_pow, derivative_C_mul_X, derivative_C,
-      eval_add, eval_mul, eval_C, eval_pow, eval_X, eval_zero]
-    push_cast
-    ring
   obtain ⟨X₀, rfl⟩ := residue_surjective t
   have hX₀ : ϖ ∣ A₂ * X₀ ^ 2 + A₄ * X₀ + A₆ := by
     rw [← mem_maximalIdeal_iff_dvd hϖ, ← residue_eq_zero_iff]
     simpa using ht
-  have hderUnit : IsUnit (f.derivative.eval X₀) := by
-    rw [hder]
-    exact isUnit_add_of_dvd hϖ (hsimple X₀ hX₀) (dvd_mul_right _ _)
-  obtain ⟨X, hX, -⟩ := Polynomial.exists_isRoot_sub_mem f
-    (a₀ := X₀) (by rw [heval, mem_maximalIdeal_iff_dvd hϖ]; exact dvd_add (dvd_mul_right _ _) hX₀)
-    (hderUnit.map _)
-  have hroot := hX.eq_zero
-  rw [heval] at hroot
-  have hu : IsUnit (2 * A₂ * X + A₄ + ϖ * (3 * ϖ ^ k * X ^ 2)) :=
-    isUnit_add_of_dvd hϖ (hsimple X ⟨-(ϖ ^ k * X ^ 3), by linear_combination hroot⟩)
-      (dvd_mul_right _ _)
+  -- lift `X₀` to a root `X` of `ϖ^(k+1) T³ + A₂ T² + A₄ T + A₆`
+  obtain ⟨X, hroot, hu⟩ := exists_cubic_root_of_not_dvd_discrim hϖ (ϖ ^ k) hD hX₀
   -- the point `(ϖ^(k+2) X, 0)`
   have hns : Wo.toAffine.Nonsingular (ϖ ^ (k + 2) * X) 0 := by
     rw [nonsingular_iff']
