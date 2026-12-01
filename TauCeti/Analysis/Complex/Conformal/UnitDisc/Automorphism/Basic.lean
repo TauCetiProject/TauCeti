@@ -179,11 +179,11 @@ lemma eq_zero_and_eq_one_of_unitDiscStandardAutomorphismFormula_eq_self_of_norm_
 
 /-- The standard disc-automorphism formula `w ↦ u (w - a) / (1 - conj a w)` is continuous at every
 point of the closed unit disc, where its denominator does not vanish. -/
-lemma continuousAt_unitDiscStandardAutomorphismFormula (u : Circle) (a : Complex.UnitDisc)
+lemma continuousAt_unitDiscStandardAutomorphismFormula (u : ℂ) {a : ℂ} (ha : ‖a‖ < 1)
     {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1) :
-    ContinuousAt (fun w : ℂ => (u : ℂ) * ((w - a) / (1 - conj (a : ℂ) * w))) ζ :=
+    ContinuousAt (fun w : ℂ => u * ((w - a) / (1 - conj a * w))) ζ :=
   continuousAt_const.mul (ContinuousAt.div (by fun_prop) (by fun_prop)
-    (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hζ a.norm_lt_one))
+    (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hζ ha))
 
 /-- A standard disc automorphism `ζ ↦ u (ζ - a) / (1 - conj a ζ)` which agrees on the disc with a
 map tending to `1` at `1` and to `-1` at `-1` has `u = 1` and real `a`. The formula is continuous
@@ -197,7 +197,8 @@ lemma coe_eq_one_and_conj_eq_of_tendsto {f : ℂ → ℂ} {u : Circle} {a : Comp
   -- At a point of the unit circle, `M` is continuous, so its value is the limit of `f`.
   have hfix (ζ₀ : ℂ) (hζ₀ : ‖ζ₀‖ = 1) (hf₀ : Tendsto f (𝓝[ball 0 1] ζ₀) (𝓝 ζ₀)) :
       M ζ₀ = ζ₀ := by
-    have hM : ContinuousAt M ζ₀ := continuousAt_unitDiscStandardAutomorphismFormula u a hζ₀.le
+    have hM : ContinuousAt M ζ₀ :=
+      continuousAt_unitDiscStandardAutomorphismFormula (u : ℂ) a.norm_lt_one hζ₀.le
     have : (𝓝[ball (0 : ℂ) 1] ζ₀).NeBot := mem_closure_iff_nhdsWithin_neBot.mp
       (by rw [closure_ball _ one_ne_zero]; simp [hζ₀])
     exact tendsto_nhds_unique (hM.tendsto.mono_left nhdsWithin_le_nhds)

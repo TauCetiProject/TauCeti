@@ -95,8 +95,9 @@ theorem tendsto_unitDiscStandardAutomorphismEquiv_comap_nhds (u : Circle) (a : C
     Tendsto (fun z ↦ (unitDiscStandardAutomorphismEquiv u a z : ℂ)) (comap (↑) (𝓝 (ζ : ℂ)))
       (𝓝 (unitDiscStandardAutomorphismBoundary u a ζ : ℂ)) := by
   rw [coe_unitDiscStandardAutomorphismBoundary]
-  exact ((continuousAt_unitDiscStandardAutomorphismFormula u a ζ.norm_coe.le).tendsto.comp
-    tendsto_comap).congr fun z ↦ (coe_unitDiscStandardAutomorphismEquiv_apply u a z).symm
+  exact ((continuousAt_unitDiscStandardAutomorphismFormula (u : ℂ) a.norm_lt_one
+    ζ.norm_coe.le).tendsto.comp tendsto_comap).congr fun z ↦
+      (coe_unitDiscStandardAutomorphismEquiv_apply u a z).symm
 
 /-! ### The action of `Aut(𝔻)` on the unit circle -/
 
