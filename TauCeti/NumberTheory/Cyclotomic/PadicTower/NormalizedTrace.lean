@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Field.NormalizedTrace
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-
 /-!
 # The normalized trace on the completed cyclotomic tower
 
@@ -21,13 +19,13 @@ The retraction splits the completed tower as `ℚ_p × ker R₀`.
 The trace-zero projection is the second coordinate of
 `cyclotomicCompletionNormalizedTraceEquiv`, with formula
 `cyclotomicCompletionNormalizedTraceEquiv_snd`. The algebraic trace-zero elements are dense in
-the completed trace kernel (`denseRange_cyclotomicCompletionNormalizedTrace_ker`), with inclusion
+the completed trace kernel (`denseRange_cyclotomicCompletionNormalizedTraceKer`), with inclusion
 bundled as `cyclotomicCompletionNormalizedTraceKer`. This permits extending bounded operators
 from the algebraic trace-zero tower to the completed kernel.
 
 The carrier is Mathlib's uniform completion of the full cyclotomic tower, retaining its
 finite torsion Galois action. Its identification with the closure in `ℂ_p` is an instance of
-`IntermediateField.completionEmbedding`, in `TauCeti.Analysis.Normed.Field.IntermediateField`.
+`IntermediateField.completionEmbedding`, in `TauCeti.Analysis.Normed.Field.Completion`.
 
 ## References
 
@@ -50,11 +48,6 @@ variable (p : ℕ) [Fact p.Prime]
 local notation "F" => cyclotomicTower p ℚ_[p] (PadicAlgCl p)
 local notation "Fhat" => Completion F
 
-private theorem norm_cyclotomicNormalizedTrace_apply_le (x : F) :
-    ‖normalizedTrace ℚ_[p] F x‖ ≤ p * ‖x‖ := by
-  simpa [← normalizedTrace_intermediateField ℚ_[p] (PadicAlgCl p) x] using
-    PadicAlgCl.norm_normalizedTrace_le x.property
-
 /-- Tate's normalized trace `R₀ : completion of ℚ_p(μ_{p^∞}) → ℚ_p`. -/
 noncomputable def cyclotomicCompletionNormalizedTrace : Fhat →L[ℚ_[p]] ℚ_[p] :=
   normalizedTraceCompletion ℚ_[p] F p (norm_cyclotomicNormalizedTrace_apply_le p)
@@ -65,14 +58,12 @@ theorem cyclotomicCompletionNormalizedTrace_coe (x : F) :
     cyclotomicCompletionNormalizedTrace p (x : Fhat) = normalizedTrace ℚ_[p] F x := by
   simp [cyclotomicCompletionNormalizedTrace]
 
-/-- On any finite extension mapped into the tower, `R₀` divides by the actual degree. -/
-theorem cyclotomicCompletionNormalizedTrace_coe_algHom
-    {E : Type*} [Field E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E]
-    (f : E →ₐ[ℚ_[p]] F) (x : E) :
-    cyclotomicCompletionNormalizedTrace p (f x : Fhat) =
-      (Module.finrank ℚ_[p] E : ℚ_[p])⁻¹ • Algebra.trace ℚ_[p] E x :=
-  normalizedTraceCompletion_coe_algHom ℚ_[p] F p
-    (norm_cyclotomicNormalizedTrace_apply_le p) f x
+/-- A continuous map agreeing with the algebraic trace is Tate's completed trace. -/
+theorem eq_cyclotomicCompletionNormalizedTrace_of_continuous {f : Fhat → ℚ_[p]}
+    (hf : Continuous f) (hf_coe : ∀ x : F, f x = normalizedTrace ℚ_[p] F x) :
+    f = ⇑(cyclotomicCompletionNormalizedTrace p) :=
+  eq_normalizedTraceCompletion_of_continuous ℚ_[p] F p
+    (norm_cyclotomicNormalizedTrace_apply_le p) hf hf_coe
 
 /-- The operator norm of `R₀` is at most `p`. -/
 theorem norm_cyclotomicCompletionNormalizedTrace_le :
@@ -138,7 +129,7 @@ theorem coe_cyclotomicCompletionNormalizedTraceKer (x : (normalizedTrace ℚ_[p]
   coe_normalizedTraceCompletionKer ℚ_[p] F p (norm_cyclotomicNormalizedTrace_apply_le p) x
 
 /-- Algebraic trace-zero elements are dense in the completed trace-zero summand. -/
-theorem denseRange_cyclotomicCompletionNormalizedTrace_ker :
+theorem denseRange_cyclotomicCompletionNormalizedTraceKer :
     DenseRange (cyclotomicCompletionNormalizedTraceKer p) :=
   denseRange_normalizedTraceCompletionKer ℚ_[p] F p (norm_cyclotomicNormalizedTrace_apply_le p)
 
