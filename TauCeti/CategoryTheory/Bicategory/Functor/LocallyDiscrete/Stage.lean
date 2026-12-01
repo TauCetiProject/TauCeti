@@ -113,7 +113,8 @@ lemma stageArrowSquareIso_comp_app {a b c : Arrow I} (f : a ⟶ b) (g : b ⟶ c)
     (congrArg Quiver.Hom.toLoc (D.map_comp f.left g.left).symm)
     (congrArg Quiver.Hom.toLoc (D.map_comp f.right g.right).symm) X
 
-/-- The square between identity arrows is the unit comparison. -/
+/-- Over the square between identity arrows given by `f` on both sides, the square comparison
+followed by the target unit comparison is the transition of the source unit comparison. -/
 theorem stageArrowSquareIso_diagonal {i j : I} (f : i ⟶ j)
     (V : F.obj (.mk (D.obj i))) :
     (F.stageArrowSquareIso D
