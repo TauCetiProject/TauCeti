@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
+import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # The norm square of a moment map
@@ -51,7 +52,9 @@ the differential of the component of `μ` along the frozen element `β x`:
   is `2 J (β x)_M x` (`TauCeti.SmoothTwoForm.IsMomentMap.mgradient_momentNormSq`). This is the
   vector field whose negative flow drives the norm-square stratification.
 
-The norm square is smooth (`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_momentNormSq`). For a
+The norm square is smooth (`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_momentNormSq`), and so
+is `x ↦ ‖T (μ x)‖²` for a linear map `T : 𝔤* → V` into a real inner product space
+(`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_norm_apply_sq`). For a
 representation `ρ` of a group on `𝔤`, a `ρ.dual`-equivariant `μ` and a `K` intertwining `ρ.dual`
 with `ρ`, as the inverse of a nondegenerate `ρ`-invariant form does
 (`TauCeti.Representation.IsInvariantForm.toDual_symm_dual_apply`), `f` is invariant under the
@@ -148,6 +151,21 @@ theorem contMDiff_momentNormSq (h : σ.IsMomentMap a μ) :
   let b := Module.finBasis ℝ 𝔤
   rw [momentNormSq_eq_sum b μ K]
   exact contMDiff_finsetSum fun i _ ↦ (h.contMDiff (b i)).mul (h.contMDiff (K (b.coord i)))
+
+/-- **The norm square of a moment map through a linear map is smooth.** For a moment map
+`μ : M → 𝔤*` and a linear map `T : 𝔤* → V` into a real inner product space, the function
+`x ↦ ‖T (μ x)‖ ^ 2` is smooth. -/
+theorem contMDiff_norm_apply_sq {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    (h : σ.IsMomentMap a μ) (T : Module.Dual ℝ 𝔤 →ₗ[ℝ] V) :
+    ContMDiff I 𝓘(ℝ) ∞ fun x ↦ ‖T (μ x)‖ ^ 2 := by
+  let b := Module.finBasis ℝ 𝔤
+  -- Expanding `μ x` in the dual basis of `b` writes `T (μ x)` as `Σ i, ⟨μ x, b i⟩ T (b.coord i)`.
+  have hT (x : M) : T (μ x) = ∑ i, μ x (b i) • T (b.coord i) := by
+    conv_lhs => rw [← b.sum_dual_apply_smul_coord (μ x)]
+    simp only [map_sum, map_smul]
+  simp_rw [hT]
+  exact (contDiff_norm_sq ℝ).contMDiff.comp
+    (contMDiff_finsetSum fun i _ ↦ (h.contMDiff (b i)).smul contMDiff_const)
 
 /-- **The differential of the norm square of a moment map.** For a symmetric `K`, the
 differential of `‖μ‖² = ⟨μ, K μ⟩` at `x` is twice the differential of the component `μ^{β x}` of
