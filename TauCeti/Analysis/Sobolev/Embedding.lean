@@ -310,6 +310,12 @@ theorem one_le_of_inv_add_eq_inv {r : ENNReal} (hexp : pstar⁻¹ + r = p⁻¹) 
     _ = p⁻¹ := hexp
     _ ≤ 1 := ENNReal.inv_le_one.2 hp1
 
+/-- If `2 ≤ q` then `1 ≤ q` in `ℝ≥0∞`. This gives the `Fact (1 ≤ q)` instance that `L^q` needs in
+order to be a normed space, and so it occurs in the *type* of
+`TauCeti.W1p0.planarLpEmbeddingL`. -/
+theorem one_le_coe_of_two_le {q : ℝ≥0} (hq : 2 ≤ q) : (1 : ℝ≥0∞) ≤ q :=
+  ENNReal.one_le_coe_iff.2 (one_le_two.trans hq)
+
 /-- For `q < ∞` and any `s`, there is an exponent `r < ∞` with `1/r = 1/q + s`: the intermediate
 exponent of a chain of Sobolev embeddings ending in `L^q`. -/
 theorem exists_inv_eq_inv_add_of_ne_top {q : ENNReal} (hq : q ≠ ∞) (s : ENNReal) :

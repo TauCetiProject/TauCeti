@@ -324,12 +324,6 @@ theorem W1p.eLpNorm_value_le_mul_enorm_of_finrank_eq_two (hE : finrank ℝ E = 2
     _ = planarGagliardoNirenbergConst q * ‖u‖ₑ := by
         rw [mul_assoc, ENNReal.rpow_mul_rpow_one_sub _ (by positivity) (sub_nonneg.1 hθ)]
 
-/-- If `2 ≤ q` then `1 ≤ q` in `ℝ≥0∞`. This gives the `Fact (1 ≤ q)` instance that `L^q` needs in
-order to be a normed space, and so it occurs in the *type* of
-`TauCeti.W1p0.planarLpEmbeddingL`. -/
-theorem one_le_coe_of_two_le {q : ℝ≥0} (hq : 2 ≤ q) : (1 : ℝ≥0∞) ≤ q :=
-  ENNReal.one_le_coe_iff.2 (one_le_two.trans hq)
-
 /-- **The embedding `W^{1,2}_0(Ω) → L^q(Ω)` in dimension two**, for `2 ≤ q < ∞` and any open set
 `Ω`, as a continuous linear map. It sends `u` to its own class in `L^q(Ω)`
 (`TauCeti.W1p0.coeFn_planarLpEmbeddingL`). -/
