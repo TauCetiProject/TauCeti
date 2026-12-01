@@ -126,21 +126,6 @@ theorem hasLocallyFreeQuotientOfDifferentials_of_smooth [Smooth (X ↘ Spec (.of
     rw [smoothLocusOfDim_eq_smoothLocus h, Scheme.Hom.smoothLocus_eq_top]
   exact hasLocallyFreeQuotientOfDifferentials_of_smoothOfRelativeDimension k X d
 
-/-- At a closed point of a scheme locally of finite type over a perfect field `k`, the residue
-field is formally étale over `k`: it is algebraic over `k`, hence separable. -/
-private theorem formallyEtale_residueField_of_isClosed [PerfectField k] {x : X}
-    (hx : IsClosed {x}) :
-    Algebra.FormallyEtale k (ResidueField (X.presheaf.stalk x)) := by
-  -- A closed point has height zero, so its residue field has transcendence degree zero.
-  have hmin : IsMin x := fun y (hy : x ⤳ y) ↦ (Set.mem_singleton_iff.mp (hy.mem_closed hx rfl)).ge
-  have h0 := height_eq_toNat_trdeg_residueField k x
-  rw [Order.height_eq_zero.mpr hmin] at h0
-  have htr : Algebra.trdeg k (X.residueField x) = 0 := by
-    rw [← Cardinal.cast_toNat_of_lt_aleph0 (trdeg_residueField_lt_aleph0 k x)]
-    exact_mod_cast h0.symm
-  have : Algebra.IsAlgebraic k (X.residueField x) := trdeg_eq_zero_iff.mp htr
-  exact Algebra.FormallyEtale.of_isSeparable (K := k) (L := X.residueField x)
-
 /-- **A free quotient of the differentials forces smoothness** in characteristic zero. Let `X` be
 a reduced scheme, locally of finite type and pure of dimension `d` over a field `k` of
 characteristic zero. If `Ω_{X/k}` admits a locally free quotient of rank `d`, then `X` is smooth
@@ -154,7 +139,12 @@ theorem HasLocallyFreeQuotientOfDifferentials.smooth_of_charZero [CharZero k] [I
   obtain ⟨q, hsurj⟩ := hq.exists_surjective_stalk x
   have : IsNoetherianRing (X.presheaf.stalk x) :=
     Algebra.EssFiniteType.isNoetherianRing k (X.presheaf.stalk x)
-  have := formallyEtale_residueField_of_isClosed (k := k) hx
+  -- `κ(x)` is algebraic over `k` as `x` is closed, hence formally étale as `k` is perfect. Here
+  -- `X.residueField x` is by definition the bundled `ResidueField (X.presheaf.stalk x)`, and its
+  -- `k`-algebra structure is the one through the stalk, so the two types agree by unfolding.
+  have : Algebra.IsAlgebraic k (ResidueField (X.presheaf.stalk x)) :=
+    isAlgebraic_residueField_of_isClosed k hx
+  have : Algebra.FormallyEtale k (ResidueField (X.presheaf.stalk x)) := .of_isSeparable k _
   refine KaehlerDifferential.isRegularLocalRing_of_surjective_of_charZero q hsurj
     (fun p hp ↦ notMem_support_ker_of_mem_minimalPrimes_stalk h
       (X ↘ Spec (.of k)).dense_smoothLocus_of_perfectField hsurj hp)
