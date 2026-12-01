@@ -123,8 +123,9 @@ private theorem norm_truncatedSum_replicate_two_mul_pow_le (N m : ℕ) (y : ℂ)
     refine (Real.prod_one_add_le_exp_sum _ fun j ↦ by positivity).trans (Real.exp_le_exp.mpr ?_)
     simpa [div_eq_mul_one_div t, ← mul_sum] using mul_le_mul_of_nonneg_left hzeta ht
   rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg (hnonneg m),
-    le_div_iff₀ (by positivity), mul_assoc, ← mul_pow, mul_comm ‖y‖ 2]
-  exact hterm.trans hprod
+    le_div_iff₀ (by positivity)]
+  convert hterm.trans hprod using 1
+  ring
 
 end MultipleZeta
 
@@ -189,10 +190,10 @@ theorem multipleZeta_replicate_two (m : ℕ) :
       exact h.trans (div_le_self (Real.exp_pos _).le (one_le_pow₀ one_le_two))
   have hrb : 0 < (ofScalars ℂ b).radius :=
     ofScalars_radius_pos_of_bound (Real.exp Real.pi) fun n ↦ by
-      rw [Complex.norm_real, Real.norm_of_nonneg (by positivity), pow_mul]
-      refine (div_le_div_of_nonneg_left (by positivity) (by positivity)
-        (Nat.cast_le.mpr (Nat.factorial_le (Nat.le_succ (2 * n))))).trans ?_
-      simpa [← pow_mul] using Real.pow_div_factorial_le_exp _ Real.pi_pos.le (2 * n)
+      rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+      calc Real.pi ^ (2 * n) / ((2 * n + 1).factorial : ℝ)
+          ≤ Real.pi ^ (2 * n) / (2 * n).factorial := by gcongr; exact Nat.le_succ _
+        _ ≤ Real.exp Real.pi := Real.pow_div_factorial_le_exp _ Real.pi_pos.le _
   -- The two sums agree everywhere, in particular near `0`: both are `sin(πz) / (πz)` at `-z²`.
   have hsum : (ofScalars ℂ a).sum = (ofScalars ℂ b).sum := by
     funext y
