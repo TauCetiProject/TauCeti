@@ -219,24 +219,25 @@ theorem comp_mfderiv_ne_zero_of_surjective (hf : ∀ x, Surjective (mfderiv I J 
   exact congr($hη u)
 
 omit [T2Space X] [T2Space Y] in
-/-- At a point `x` of the source of the preferred chart `c_α`, the transpose of the derivative of
-the coordinate expression `κ_α = c_(f α) ∘ f ∘ c_α⁻¹` sends a covector `η` at `f x` read in
-`c_(f α)` to `η ∘ D f(x)` read in `c_α`. -/
-private theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X}
-    (hx : x ∈ (scalarDensityChart I α).source) (hfx : f x ∈ (scalarDensityChart J (f α)).source)
+/-- **Covectors pulled back along `f`, read in charts.** At a point `x` of the source of the
+preferred chart `c_α` with `f x` in the source of the preferred chart `c_β`, the transpose of the
+derivative of the coordinate expression `c_β ∘ f ∘ c_α⁻¹` sends a covector `η` at `f x` read in
+`c_β` to `η ∘ D f(x)` read in `c_α`. -/
+theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X} {β : Y}
+    (hx : x ∈ (scalarDensityChart I α).source) (hfx : f x ∈ (scalarDensityChart J β).source)
     (η : TangentSpace J (f x) →L[ℝ] ℝ) :
-    (fderiv ℝ (scalarDensityChart J (f α) ∘ f ∘ (scalarDensityChart I α).symm)
+    (fderiv ℝ (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
         (scalarDensityChart I α x)).adjoint ((toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J
-          (scalarDensityChart J (f α)).symm (scalarDensityChart J (f α) (f x)))) =
+          (scalarDensityChart J β).symm (scalarDensityChart J β (f x)))) =
       (toDual ℝ E).symm ((η ∘L mfderiv I J f x) ∘L
         mfderiv 𝓘(ℝ, E) I (scalarDensityChart I α).symm (scalarDensityChart I α x)) :=
   OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hx hfx
     ((mdifferentiable_scalarDensityChart α).symm.mdifferentiableAt
       ((scalarDensityChart I α).map_source hx))
     (f.contMDiff.mdifferentiableAt (by simp))
-    ((mdifferentiable_scalarDensityChart (f α)).mdifferentiableAt hfx)
-    ((mdifferentiable_scalarDensityChart (f α)).symm.mdifferentiableAt
-      ((scalarDensityChart J (f α)).map_source hfx)) η
+    ((mdifferentiable_scalarDensityChart β).mdifferentiableAt hfx)
+    ((mdifferentiable_scalarDensityChart β).symm.mdifferentiableAt
+      ((scalarDensityChart J β).map_source hfx)) η
 
 omit [T2Space Y] in
 /-- At a point `y` of the source of the preferred chart `c_β` at `β`, every vector `ζ`, viewed as a
