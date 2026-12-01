@@ -424,7 +424,7 @@ theorem cgf_weibullMeasure_of_one_lt (hX : HasLaw X (weibullMeasure k lam) P)
     (hk : 1 < k) (hlam : 0 < lam) (t : ℝ) :
     cgf X P t = Real.log
       (∑' n : ℕ, (t * lam) ^ n * Real.Gamma (1 + (n : ℝ) / k) / n.factorial) := by
-  rw [cgf, (hX.hasSum_mgf_weibullMeasure_of_one_lt hk hlam t).tsum_eq.symm]
+  rw [hX.cgf_eq, TauCeti.Probability.cgf_id_weibullMeasure_of_one_lt hk hlam t]
 
 /-- For positive scale, the moment-generating function of a shape-one Weibull random variable at a
 rate strictly below the reciprocal scale. -/
@@ -439,6 +439,6 @@ a rate strictly below the reciprocal scale. -/
 theorem cgf_weibullMeasure_one (hX : HasLaw X (weibullMeasure 1 lam) P)
     (hlam : 0 < lam) (ht : t < lam⁻¹) :
     cgf X P t = -Real.log (1 - lam * t) := by
-  rw [cgf, hX.mgf_weibullMeasure_one hlam ht, Real.log_inv]
+  rw [hX.cgf_eq, TauCeti.Probability.cgf_id_weibullMeasure_one hlam ht]
 
 end ProbabilityTheory.HasLaw
