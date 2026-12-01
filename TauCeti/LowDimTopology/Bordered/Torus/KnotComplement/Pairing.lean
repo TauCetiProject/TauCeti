@@ -454,7 +454,7 @@ theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card (hlen : �
       P.vecMulLinear ∘ₗ T ∘ₗ LinearMap.funLeft R R C.horizSource ∘ₗ
         (↑C.basisChange⁻¹ : Matrix G G R).vecMulLinear := by
     refine LinearMap.ext fun ψ ↦ funext fun b ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     have he : e (d (e.symm ψ)) b = (C.typeD n).typeABoxDifferential (torusRho₃Rho₂TypeA R)
         (Sum.elim ψ 0) (.inl b) := by
       simp [e, d, typeABoxTensorTorusRho₃Rho₂TypeAEquiv_apply,
