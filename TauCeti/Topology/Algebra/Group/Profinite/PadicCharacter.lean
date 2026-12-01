@@ -40,10 +40,13 @@ This is used in Selmer-module and Galois-representation arguments to control the
 
 ## Main results
 
-* `MonoidHom.isGeneratorModKer_iff`, `MonoidHom.IsGeneratorModKer.eq_top`,
-  `MonoidHom.IsGeneratorModKer.inv_iff`: characteristic, elimination, and inversion lemmas.
+* `MonoidHom.isGeneratorModKer_iff`,
+  `MonoidHom.isGeneratorModKer_iff_topologicalClosure_sup_eq_top`,
+  `MonoidHom.IsGeneratorModKer.eq_top`, `MonoidHom.IsGeneratorModKer.inv_iff`: characteristic,
+  topological-closure, elimination, and inversion lemmas.
 * `MonoidHom.IsGeneratorModKer.exists_mul_eq`, `MonoidHom.IsGeneratorModKer.pow_sub_one_dvd`:
-  factorization modulo the kernel and divisibility of `(κ g ^ a) - 1` by `(κ γ ^ a) - 1`.
+  factorization modulo the kernel and divisibility of `(κ g ^ a : R) - 1` by `(κ γ ^ a : R) - 1`
+  for any compact Hausdorff commutative topological ring `R`.
 * `MonoidHom.isGeneratorModKer_of_topologicalClosure_zpowers_eq_range`: for a continuous
   homomorphism `κ : Γ →* A` from a compact group `Γ` into a Hausdorff topological group `A`,
   topological generation of `κ.range` by `κ γ` implies `κ.IsGeneratorModKer γ`.
@@ -79,6 +82,20 @@ theorem isGeneratorModKer_iff {Γ A : Type*} [Group Γ] [TopologicalSpace Γ] [G
       ∀ S : Subgroup Γ, IsClosed (S : Set Γ) → κ.ker ≤ S → γ ∈ S → S = ⊤ :=
   Iff.rfl
 
+/-- In a topological group `Γ`, `γ` generates `Γ` modulo `κ.ker` if and only if
+`(κ.ker ⊔ zpowers γ).topologicalClosure = ⊤`. -/
+theorem isGeneratorModKer_iff_topologicalClosure_sup_eq_top
+    {Γ A : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [Group A]
+    {κ : Γ →* A} {γ : Γ} :
+    κ.IsGeneratorModKer γ ↔ (κ.ker ⊔ Subgroup.zpowers γ).topologicalClosure = ⊤ := by
+  refine ⟨fun h ↦ h _ (Subgroup.isClosed_topologicalClosure _)
+      (le_sup_left.trans (Subgroup.le_topologicalClosure _))
+      (Subgroup.le_topologicalClosure _ (mem_sup_right (mem_zpowers γ))),
+    fun h S hS hker hγ ↦ eq_top_iff.mpr ?_⟩
+  rw [← h]
+  exact Subgroup.topologicalClosure_minimal _
+    (sup_le hker (Subgroup.zpowers_le.mpr hγ)) hS
+
 namespace IsGeneratorModKer
 
 variable {Γ A : Type*} [Group Γ] [TopologicalSpace Γ] [Group A]
@@ -107,18 +124,20 @@ theorem exists_mul_eq [IsTopologicalGroup Γ] [CompactSpace Γ] {κ : Γ →* A}
     hγ _ hclosed le_sup_left (mem_sup_right (le_topologicalClosure _ (mem_zpowers γ)))
   exact Subgroup.mem_sup_of_normal_left.mp (htop.ge (mem_top g))
 
-/-- If `γ` generates `Γ` modulo the kernel of a continuous character `κ : Γ →* ℤ_[ℓ]ˣ`, then
-`(κ γ ^ a : ℤ_[ℓ]) - 1` divides `(κ g ^ a : ℤ_[ℓ]) - 1` for every `a : ℕ` and `g : Γ`. -/
-theorem pow_sub_one_dvd {ℓ : ℕ} [Fact ℓ.Prime] {κ : Γ →* ℤ_[ℓ]ˣ} {γ : Γ}
+/-- If `γ` generates `Γ` modulo the kernel of a continuous homomorphism `κ : Γ →* Rˣ` into the
+units of a compact Hausdorff commutative topological ring `R`, then `(κ γ ^ a : R) - 1` divides
+`(κ g ^ a : R) - 1` for every `a : ℕ` and `g : Γ`. -/
+theorem pow_sub_one_dvd {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+    [CompactSpace R] [T2Space R] {κ : Γ →* Rˣ} {γ : Γ}
     (hγ : κ.IsGeneratorModKer γ) (hκ : Continuous κ) (a : ℕ) (g : Γ) :
-    (κ γ ^ a : ℤ_[ℓ]) - 1 ∣ (κ g ^ a : ℤ_[ℓ]) - 1 := by
-  let d : ℤ_[ℓ] := (κ γ ^ a : ℤ_[ℓ]) - 1
-  let I : Ideal ℤ_[ℓ] := Ideal.span {d}
+    (κ γ ^ a : R) - 1 ∣ (κ g ^ a : R) - 1 := by
+  let d : R := (κ γ ^ a : R) - 1
+  let I : Ideal R := Ideal.span {d}
   let S : Subgroup Γ := ((Units.map (Ideal.Quotient.mk I).toMonoidHom).comp (κ ^ a)).ker
-  have hmem_S (x : Γ) : x ∈ S ↔ (κ x ^ a : ℤ_[ℓ]) - 1 ∈ I := by
+  have hmem_S (x : Γ) : x ∈ S ↔ (κ x ^ a : R) - 1 ∈ I := by
     simp [S, Units.ext_iff, ← Ideal.Quotient.eq]
   have hS_closed : IsClosed (S : Set Γ) := by
-    rw [show (S : Set Γ) = (fun x ↦ (κ x ^ a : ℤ_[ℓ]) - 1) ⁻¹' (I : Set ℤ_[ℓ]) from
+    rw [show (S : Set Γ) = (fun x ↦ (κ x ^ a : R) - 1) ⁻¹' (I : Set R) from
       Set.ext hmem_S]
     exact (Ideal.isClosed_span_singleton_of_compactSpace d).preimage
       ((Units.continuous_val.comp (hκ.pow a)).sub continuous_const)
@@ -161,7 +180,8 @@ theorem exists_isGeneratorModKer {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Prime] [Grou
     simpa [MonoidHom.coe_range] using isCompact_univ.image hκ
   have hex : ∃ u : ℤ_[ℓ]ˣ, (Subgroup.zpowers u).topologicalClosure = κ.range := by
     obtain hℓ | rfl := ne_or_eq ℓ 2
-    · exact TauCeti.exists_topologicalClosure_zpowers_eq_of_isCompact_of_ne_two hℓ hrange_compact
+    · exact TauCeti.exists_topologicalClosure_zpowers_eq_of_isClosed_of_ne_two hℓ
+        hrange_compact.isClosed
     · exact (TauCeti.exists_topologicalClosure_zpowers_eq_iff_of_isClosed
         hrange_compact.isClosed).mpr (hκ_two rfl)
   obtain ⟨u, hu⟩ := hex
