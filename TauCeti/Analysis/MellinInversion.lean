@@ -107,6 +107,8 @@ the integral sign.
   `TauCeti.differentiableOn_integral_cpow_neg_smul`,
   `TauCeti.analyticOnNhd_integral_cpow_neg_smul`: complex differentiability and holomorphy on
   `{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}`.
+* `TauCeti.continuous_add_mul_I`, `TauCeti.verticalIntegrable_of_norm_le`: continuity along, and
+  integrability on, a vertical line from pointwise continuity and an integrable majorant.
 * `TauCeti.continuousOn_mellinInv`: the Mellin inverse on an integrable line is continuous on
   `(0, ∞)`.
 * `TauCeti.mellin_mellinInv_eq`: Mellin inversion in the order opposite to Mathlib's
@@ -621,6 +623,20 @@ section MellinOfMellinInv
 
 open scoped FourierTransform
 
+/-- A function continuous at every point of the vertical line `re s = σ` is continuous along
+it. -/
+theorem continuous_add_mul_I {E : Type*} [TopologicalSpace E] {G : ℂ → E} {σ : ℝ}
+    (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) : Continuous fun t : ℝ ↦ G (σ + t * I) :=
+  continuous_iff_continuousAt.2 fun t ↦ (hG _ (by simp)).comp (by fun_prop)
+
+/-- A function continuous at every point of the vertical line `re s = σ` and dominated there by an
+integrable function of `im s` is integrable on that line. -/
+theorem verticalIntegrable_of_norm_le {E : Type*} [NormedAddCommGroup E] {G : ℂ → E}
+    {φ : ℝ → ℝ} {σ : ℝ} (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) (hφ : Integrable φ)
+    (hGφ : ∀ s : ℂ, s.re = σ → ‖G s‖ ≤ φ s.im) : VerticalIntegrable G σ :=
+  hφ.mono' (continuous_add_mul_I hG).aestronglyMeasurable
+    (Eventually.of_forall fun t ↦ by simpa using hGφ (σ + t * I) (by simp))
+
 /-- A function integrable on the vertical line `re s = σ` stays integrable after the linear
 reparametrization `y ↦ 2πy` of the line used by Mathlib's Mellin–Fourier dictionary. -/
 private theorem integrable_two_pi_mul_of_verticalIntegrable {E : Type*} [NormedAddCommGroup E]
@@ -628,6 +644,18 @@ private theorem integrable_two_pi_mul_of_verticalIntegrable {E : Type*} [NormedA
     Integrable fun y : ℝ ↦ G (σ + 2 * π * y * I) :=
   (hG.comp_mul_left' (by positivity : (2 * π : ℝ) ≠ 0)).congr
     (Eventually.of_forall fun y ↦ by simp [mul_assoc])
+
+/-- A complex power of `exp x` with real exponent `a` acts on a vector as the real scalar
+`exp (a x)`. -/
+private theorem ofReal_exp_cpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (x a : ℝ) (v : E) : ((Real.exp x : ℂ) ^ (a : ℂ)) • v = Real.exp (a * x) • v := by
+  rw [ofReal_exp_cpow, ← ofReal_mul, ← Complex.ofReal_exp, Complex.coe_smul, mul_comm]
+
+/-- For `x > 0`, the complex powers `x ^ c` and `x⁻¹ ^ c` cancel. -/
+private theorem ofReal_cpow_mul_ofReal_inv_cpow {x : ℝ} (hx : 0 < x) (c : ℂ) :
+    (x : ℂ) ^ c * ((x⁻¹ : ℝ) : ℂ) ^ c = 1 := by
+  rw [← ofReal_mul_cpow hx.le]
+  simp [hx.ne']
 
 /-- The Mellin inverse of a function integrable on a vertical line is continuous on `(0, ∞)`. -/
 theorem continuousOn_mellinInv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -655,18 +683,15 @@ theorem mellin_mellinInv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
   -- On a logarithmic scale, the Mellin inverse is the Fourier transform of `g`.
   have hkey (x : ℝ) : 𝓕 g x = Real.exp (σ * x) • mellinInv σ G (Real.exp x) := by
     rw [mellinInv_eq_fourierInv σ G (Real.exp_pos x), Real.log_exp,
-      Real.fourierInv_eq_fourier_neg, neg_neg, ofReal_exp_cpow, ← Complex.coe_smul, smul_smul,
-      Complex.ofReal_exp, ← Complex.exp_add]
-    have h0 : ((σ * x : ℝ) : ℂ) + x * -σ = 0 := by push_cast; ring
-    rw [h0, Complex.exp_zero, one_smul]
+      Real.fourierInv_eq_fourier_neg, neg_neg, ← ofReal_neg, ofReal_exp_cpow_smul, smul_smul,
+      ← Real.exp_add]
+    simp [g]
   have hFg : Integrable (𝓕 g) := by
     refine ((integrable_comp_exp _).2 hconv).congr (Eventually.of_forall fun x ↦ ?_)
+    have hσ1 : (σ : ℂ) - 1 = ((σ - 1 : ℝ) : ℂ) := by push_cast; ring
     dsimp only
-    rw [hkey, ofReal_exp_cpow, ← Complex.coe_smul, ← Complex.coe_smul, smul_smul,
-      Complex.ofReal_exp, Complex.ofReal_exp, ← Complex.exp_add]
-    congr 3
-    push_cast
-    ring
+    rw [hσ1, ofReal_exp_cpow_smul, smul_smul, ← Real.exp_add, hkey]
+    ring_nf
   have hgc : ContinuousAt g (s.im / (2 * π)) := by
     have : g = (fun t : ℝ ↦ G (σ + t * I)) ∘ fun y ↦ 2 * π * y := by
       funext y; simp [g, mul_assoc]
@@ -691,13 +716,11 @@ theorem integral_cpow_add_mul_eq_mellinInv {E : Type*} [NormedAddCommGroup E] [N
     (G : ℂ → E) (σ c : ℝ) {Z : ℝ} (hZ : 0 < Z) :
     (2 * π)⁻¹ • ∫ t : ℝ, (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I) =
       (Z : ℂ) ^ (c : ℂ) • mellinInv σ G Z⁻¹ := by
-  have hZ0 : (Z : ℂ) ≠ 0 := ofReal_ne_zero.2 hZ.ne'
-  have harg : (Z : ℂ).arg ≠ π := by
-    rw [arg_ofReal_of_nonneg hZ.le]
-    exact Real.pi_pos.ne
+  have harg : (Z : ℂ).arg ≠ π := by simp [arg_ofReal_of_nonneg hZ.le, Real.pi_ne_zero.symm]
   have hpt (t : ℝ) : (Z : ℂ) ^ ((σ : ℂ) + t * I + c) • G (σ + t * I) =
       (Z : ℂ) ^ (c : ℂ) • ((((Z⁻¹ : ℝ) : ℂ) ^ (-((σ : ℂ) + t * I))) • G (σ + t * I)) := by
-    rw [smul_smul, cpow_add _ _ hZ0, ofReal_inv, inv_cpow _ _ harg, cpow_neg, inv_inv, mul_comm]
+    simp [smul_smul, cpow_add _ _ (ofReal_ne_zero.2 hZ.ne'), inv_cpow _ _ harg, cpow_neg,
+      mul_comm]
   simp_rw [hpt, integral_smul, mellinInv, one_div]
   rw [smul_comm]
 
@@ -717,8 +740,7 @@ theorem mellinInv_isBigO_of_integral_cpow_add_mul_isBigO {E : Type*} [NormedAddC
   · filter_upwards [eventually_mem_nhdsWithin] with x (hx : 0 < x)
     simp only [Function.comp_apply]
     rw [integral_cpow_add_mul_eq_mellinInv G σ c (inv_pos.2 hx), inv_inv, smul_smul,
-      ← ofReal_mul_cpow hx.le, ← ofReal_mul, mul_inv_cancel₀ hx.ne', ofReal_one, one_cpow,
-      one_smul]
+      ofReal_cpow_mul_ofReal_inv_cpow hx, one_smul]
   · filter_upwards [eventually_mem_nhdsWithin] with x (hx : 0 < x)
     simp only [Function.comp_apply, smul_eq_mul]
     rw [Real.inv_rpow hx.le, ← Real.rpow_neg hx.le, ← Real.rpow_add hx]
