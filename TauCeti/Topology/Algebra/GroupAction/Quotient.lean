@@ -38,6 +38,9 @@ quotient manifold is read off from a compact fundamental domain upstairs.
 * `TauCeti.continuous_section_orbitRelQuotientRec_iff`: the descent of a `G`-invariant section of
   the pullback of a family `V` over the orbit space is continuous, as a map into the total space,
   exactly when the section upstairs is.
+* `MulActionHom.continuous_orbitRelQuotientMap` and
+  `MulActionHom.orbitRelQuotientContinuousMap`: a continuous equivariant map descends to a
+  continuous map of orbit spaces (with additive versions).
 * `MulActionHom.isEmbedding_orbitRelQuotientMap`: an equivariant embedding descends to an
   embedding of orbit spaces when the acting-group map is surjective and the target action is by
   homeomorphisms.
@@ -77,6 +80,8 @@ variable {G X Y : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [Topolog
   {f : X → Y} {hf : ∀ (g : G) (x : X), f (g • x) = f x}
 
 /-- The descent of a `G`-invariant map to the orbit space is continuous exactly when the map is. -/
+@[to_additive AddAction.continuous_orbitRelQuotientLift_iff /-- The descent of an additive
+`G`-invariant map to the orbit space is continuous exactly when the map is. -/]
 theorem continuous_orbitRelQuotientLift_iff :
     Continuous (MulAction.orbitRelQuotientLift f hf) ↔ Continuous f := by
   have hq : Topology.IsQuotientMap (Quotient.mk (MulAction.orbitRel G X)) := isQuotientMap_quot_mk
@@ -97,6 +102,20 @@ theorem continuous_section_orbitRelQuotientRec_iff {F : Type*}
 
 end Lift
 
+end TauCeti
+
+namespace TauCeti
+
+/-- A continuous equivariant map descends to a continuous map of orbit spaces. -/
+@[to_additive (attr := fun_prop) /-- A continuous equivariant map descends to a continuous map of
+additive orbit spaces. -/]
+theorem _root_.MulActionHom.continuous_orbitRelQuotientMap
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} {φ : X →ₑ[σ] Y}
+    (hφ : Continuous φ) : Continuous φ.orbitRelQuotientMap := by
+  unfold MulActionHom.orbitRelQuotientMap
+  exact TauCeti.continuous_orbitRelQuotientLift_iff.2 (continuous_quot_mk.comp hφ)
+
 section Slice
 
 open Set Topology
@@ -111,11 +130,9 @@ theorem _root_.SubMulAction.isOpenEmbedding_orbitRelQuotientMap {H : Subgroup G}
     (hS : ∀ (g : G) (y : X), y ∈ S → g • y ∈ S → g ∈ H) :
     IsOpenEmbedding S.orbitRelQuotientMap := by
   -- Composed with the orbit projection of `S`, the map is the orbit projection of `X` on `S`.
-  have hcont : Continuous S.orbitRelQuotientMap := by
-    rw [isQuotientMap_quotient_mk'.continuous_iff]
-    exact S.orbitRelQuotientMap_comp_mk ▸ continuous_quot_mk.comp continuous_subtypeVal
-  refine .of_continuous_injective_isOpenMap hcont (S.orbitRelQuotientMap_injective hS)
-    fun U hU ↦ ?_
+  refine .of_continuous_injective_isOpenMap
+    (MulActionHom.continuous_orbitRelQuotientMap continuous_subtypeVal)
+    (S.orbitRelQuotientMap_injective hS) fun U hU ↦ ?_
   -- The image of `U` is the image in `X / G` of the open set of points of `S` lying over `U`.
   rw [← Quotient.mk_surjective.image_preimage U, ← image_comp, S.orbitRelQuotientMap_comp_mk,
     image_comp]
@@ -123,6 +140,50 @@ theorem _root_.SubMulAction.isOpenEmbedding_orbitRelQuotientMap {H : Subgroup G}
     (hS_open.isOpenMap_subtypeVal _ (hU.preimage continuous_quot_mk))
 
 end Slice
+
+/-- A continuous equivariant map descends to a bundled continuous map of orbit spaces. -/
+@[expose, to_additive /-- A continuous equivariant map descends to a bundled continuous map of
+additive orbit spaces. -/]
+def _root_.MulActionHom.orbitRelQuotientContinuousMap
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} (φ : X →ₑ[σ] Y)
+    (hφ : Continuous φ) : C(MulAction.orbitRel.Quotient G X, MulAction.orbitRel.Quotient H Y) :=
+  ⟨φ.orbitRelQuotientMap, _root_.MulActionHom.continuous_orbitRelQuotientMap hφ⟩
+
+/-- The underlying function of `MulActionHom.orbitRelQuotientContinuousMap` is
+`MulActionHom.orbitRelQuotientMap`. -/
+@[to_additive (attr := simp) /-- The underlying function of
+`AddActionHom.orbitRelQuotientContinuousMap` is `AddActionHom.orbitRelQuotientMap`. -/]
+theorem _root_.MulActionHom.coe_orbitRelQuotientContinuousMap
+    {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y]
+    [TopologicalSpace X] [TopologicalSpace Y] {σ : G → H} (φ : X →ₑ[σ] Y)
+    (hφ : Continuous φ) :
+    ⇑(φ.orbitRelQuotientContinuousMap hφ) = φ.orbitRelQuotientMap :=
+  (rfl)
+
+/-- The identity equivariant map induces the identity continuous map on the orbit space. -/
+@[to_additive (attr := simp) /-- The identity additive equivariant map induces the identity
+continuous map on the additive orbit space. -/]
+theorem _root_.MulActionHom.orbitRelQuotientContinuousMap_id
+    {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] :
+    (MulActionHom.id G (X := X)).orbitRelQuotientContinuousMap continuous_id =
+      ContinuousMap.id _ :=
+  DFunLike.coe_injective MulActionHom.orbitRelQuotientMap_id
+
+/-- The continuous map on orbit spaces induced by a composite of continuous equivariant maps is
+the composite of the induced continuous maps. -/
+@[to_additive /-- The continuous map on additive orbit spaces induced by a composite of
+continuous equivariant maps is the composite of the induced continuous maps. -/]
+theorem _root_.MulActionHom.orbitRelQuotientContinuousMap_comp
+    {G H K X Y Z : Type*} [Group G] [Group H] [Group K]
+    [MulAction G X] [MulAction H Y] [MulAction K Z]
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+    {σ : G → H} {τ : H → K} {χ : G → K} [CompTriple σ τ χ]
+    {ψ : Y →ₑ[τ] Z} {φ : X →ₑ[σ] Y}
+    (hψ : Continuous ψ) (hφ : Continuous φ) :
+    (ψ.comp φ).orbitRelQuotientContinuousMap (hψ.comp hφ) =
+      (ψ.orbitRelQuotientContinuousMap hψ).comp (φ.orbitRelQuotientContinuousMap hφ) :=
+  DFunLike.coe_injective (MulActionHom.orbitRelQuotientMap_comp ψ φ)
 
 /-- An equivariant embedding descends to an embedding of orbit spaces when the map of acting
 groups is surjective and the target action is by homeomorphisms. -/

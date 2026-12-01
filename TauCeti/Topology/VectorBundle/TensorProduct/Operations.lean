@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.TensorProduct.Associator
+public import TauCeti.Topology.Algebra.Module.TensorProduct
 public import TauCeti.Topology.VectorBundle.Dual
 public import TauCeti.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
@@ -15,10 +16,11 @@ public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
 
 For finite-rank topological vector bundles over a complete nontrivially normed field `𝕜`, this file
 constructs the universal property (`TauCeti.bundleTensorLift`, `TauCeti.eq_bundleTensorLift_iff`,
-`TauCeti.continuous_bundleTensorLift_iff`) into any normed-fibre (not necessarily finite-rank)
-vector bundle, functoriality (`TauCeti.bundleTensorMap`, `TauCeti.bundleTensorCongrHomeomorph`),
-symmetry and associativity homeomorphisms, and the dual-tensor-Hom isomorphism
-(`TauCeti.bundleDualTensorHomHomeomorph`).
+`TauCeti.continuous_bundleTensorLift_iff`, lifting `ContinuousLinearMap.tensorLift`) into any
+vector bundle with a normed model fibre (not necessarily finite-rank), functoriality
+(`TauCeti.bundleTensorMap`, `TauCeti.bundleTensorCongrHomeomorph`, from
+`ContinuousLinearMap.tensorMap`), symmetry and associativity homeomorphisms, and the dual-tensor-Hom
+isomorphism (`TauCeti.bundleDualTensorHomHomeomorph`).
 
 The constant-coordinate Hom-bundle continuity method and total-space homeomorphism arguments follow
 Mathlib's Hom-bundle construction in `Mathlib.Topology.VectorBundle.Hom` by Floris van Doorn and
@@ -46,16 +48,21 @@ variable [∀ x, TopologicalSpace (E₁ x ⊗[𝕜] E₂ x)] [∀ x, IsModuleTop
 /-- Fibrewise universal property of the tensor product: a family of continuous bilinear maps
 `Φ x : E₁ x →L[𝕜] E₂ x →L[𝕜] E₃ x` lifts to continuous linear maps `E₁ x ⊗[𝕜] E₂ x →L[𝕜] E₃ x`. -/
 def bundleTensorLift (Φ : ∀ x, E₁ x →L[𝕜] E₂ x →L[𝕜] E₃ x) (x : B) : E₁ x ⊗[𝕜] E₂ x →L[𝕜] E₃ x :=
-  ⟨_root_.TensorProduct.lift (Φ x).toLinearMap₁₂, IsModuleTopology.continuous_of_linearMap _⟩
+  (Φ x).tensorLift
+
+/-- Fibrewise `bundleTensorLift` at `x` is `(Φ x).tensorLift`. -/
+theorem bundleTensorLift_eq (Φ : ∀ x, E₁ x →L[𝕜] E₂ x →L[𝕜] E₃ x) (x : B) :
+    bundleTensorLift Φ x = (Φ x).tensorLift := (rfl)
+
 @[simp] theorem bundleTensorLift_tmul (Φ : ∀ x, E₁ x →L[𝕜] E₂ x →L[𝕜] E₃ x) (x : B)
     (v : E₁ x) (w : E₂ x) : bundleTensorLift Φ x (v ⊗ₜ[𝕜] w) = Φ x v w := by simp [bundleTensorLift]
 /-- A continuous linear map out of `E₁ x ⊗[𝕜] E₂ x` equals `bundleTensorLift Φ x` if and only if
 it agrees with `Φ x` on pure tensors. -/
 theorem eq_bundleTensorLift_iff {Φ : ∀ x, E₁ x →L[𝕜] E₂ x →L[𝕜] E₃ x} {x : B}
     {ψ : E₁ x ⊗[𝕜] E₂ x →L[𝕜] E₃ x} :
-    ψ = bundleTensorLift Φ x ↔ ∀ v w, ψ (v ⊗ₜ[𝕜] w) = Φ x v w :=
-  ⟨fun h v w ↦ by simp [h],
-    fun h ↦ ContinuousLinearMap.coe_injective (_root_.TensorProduct.lift.unique h)⟩
+    ψ = bundleTensorLift Φ x ↔ ∀ v w, ψ (v ⊗ₜ[𝕜] w) = Φ x v w := by
+  rw [bundleTensorLift_eq]
+  exact (Φ x).eq_tensorLift_iff
 end LiftFiber
 section DualTensorHomFiber
 variable [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)]
@@ -92,11 +99,34 @@ variable [∀ x, TopologicalSpace (E₁ x)] [∀ x, TopologicalSpace (E₁' x)]
 /-- Fibrewise tensor product of two families of continuous linear maps. -/
 def bundleTensorMap (f : ∀ x, E₁ x →L[𝕜] E₁' x) (g : ∀ x, E₂ x →L[𝕜] E₂' x) (x : B) :
     E₁ x ⊗[𝕜] E₂ x →L[𝕜] E₁' x ⊗[𝕜] E₂' x :=
-  ⟨_root_.TensorProduct.map (f x).toLinearMap (g x).toLinearMap,
-    IsModuleTopology.continuous_of_linearMap _⟩
+  (f x).tensorMap (g x)
+
+/-- Fibrewise `bundleTensorMap` at `x` is `(f x).tensorMap (g x)`. -/
+theorem bundleTensorMap_eq (f : ∀ x, E₁ x →L[𝕜] E₁' x) (g : ∀ x, E₂ x →L[𝕜] E₂' x) (x : B) :
+    bundleTensorMap f g x = (f x).tensorMap (g x) := (rfl)
+
 @[simp] theorem bundleTensorMap_tmul (f : ∀ x, E₁ x →L[𝕜] E₁' x) (g : ∀ x, E₂ x →L[𝕜] E₂' x)
     (x : B) (v : E₁ x) (w : E₂ x) :
     bundleTensorMap f g x (v ⊗ₜ[𝕜] w) = f x v ⊗ₜ[𝕜] g x w := by simp [bundleTensorMap]
+
+/-- Fibrewise tensor product of identity maps is the identity on each tensor fibre. -/
+@[simp] theorem bundleTensorMap_id (x : B) :
+    bundleTensorMap (fun y ↦ ContinuousLinearMap.id 𝕜 (E₁ y))
+        (fun y ↦ ContinuousLinearMap.id 𝕜 (E₂ y)) x =
+      ContinuousLinearMap.id 𝕜 (E₁ x ⊗[𝕜] E₂ x) := by
+  rw [bundleTensorMap_eq, ContinuousLinearMap.tensorMap_id]
+
+/-- Fibrewise tensor product of continuous linear maps respects composition on each fibre. -/
+theorem bundleTensorMap_comp {E₁'' E₂'' : B → Type*}
+    [∀ x, AddCommGroup (E₁'' x)] [∀ x, Module 𝕜 (E₁'' x)] [∀ x, TopologicalSpace (E₁'' x)]
+    [∀ x, AddCommGroup (E₂'' x)] [∀ x, Module 𝕜 (E₂'' x)] [∀ x, TopologicalSpace (E₂'' x)]
+    [∀ x, TopologicalSpace (E₁'' x ⊗[𝕜] E₂'' x)] [∀ x, IsModuleTopology 𝕜 (E₁'' x ⊗[𝕜] E₂'' x)]
+    (f₂ : ∀ x, E₁' x →L[𝕜] E₁'' x) (g₂ : ∀ x, E₂' x →L[𝕜] E₂'' x)
+    (f₁ : ∀ x, E₁ x →L[𝕜] E₁' x) (g₁ : ∀ x, E₂ x →L[𝕜] E₂' x) (x : B) :
+    bundleTensorMap (fun y ↦ (f₂ y).comp (f₁ y)) (fun y ↦ (g₂ y).comp (g₁ y)) x =
+      (bundleTensorMap f₂ g₂ x).comp (bundleTensorMap f₁ g₁ x) := by
+  rw [bundleTensorMap_eq, bundleTensorMap_eq, bundleTensorMap_eq,
+    ContinuousLinearMap.tensorMap_comp]
 variable (e₁ : ∀ x, E₁ x ≃L[𝕜] E₁' x) (e₂ : ∀ x, E₂ x ≃L[𝕜] E₂' x)
 /-- Fibrewise continuous linear equivalence of tensor products induced by two families of
 continuous linear equivalences. -/

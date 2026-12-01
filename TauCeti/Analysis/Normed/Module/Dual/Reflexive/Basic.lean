@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Module.Annihilator
+import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 
 /-!
 # Reflexivity and the continuous dual
@@ -107,6 +108,35 @@ theorem apply_inclusionInDoubleDualEquiv_symm (Φ : StrongDual 𝕜 (StrongDual 
     (f : StrongDual 𝕜 E) : f ((inclusionInDoubleDualEquiv 𝕜 E).symm Φ) = Φ f := by
   conv_rhs => rw [← (inclusionInDoubleDualEquiv 𝕜 E).apply_symm_apply Φ]
   rw [inclusionInDoubleDualEquiv_apply, dual_def]
+
+variable (𝕜) in
+/-- Left inverse to `ContinuousLinearMap.precomp 𝕜 : (F →L[𝕜] E) → (StrongDual 𝕜 E →L[𝕜]
+StrongDual 𝕜 F)` when `E` is finite-dimensional over a complete field `𝕜`: flip arguments and
+compose with `(TauCeti.inclusionInDoubleDualEquiv 𝕜 E).symm`. -/
+noncomputable def precompLeftInv {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] :
+    (StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 F) →L[𝕜] (F →L[𝕜] E) :=
+  -- Cache double-dual normed instances so `compL` synthesizes `TopologicalSpace`.
+  let _ : NormedAddCommGroup (StrongDual 𝕜 (StrongDual 𝕜 E)) := inferInstance
+  let _ : NormedSpace 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 E)) := inferInstance
+  (ContinuousLinearMap.compL 𝕜 F (StrongDual 𝕜 (StrongDual 𝕜 E)) E
+      (inclusionInDoubleDualEquiv 𝕜 E).symm.toContinuousLinearMap).comp
+    (ContinuousLinearMap.flipₗᵢ 𝕜 (StrongDual 𝕜 E) F 𝕜).toLinearIsometry.toContinuousLinearMap
+
+/-- `TauCeti.precompLeftInv` is a left inverse to `ContinuousLinearMap.precomp 𝕜`. -/
+@[simp]
+theorem precompLeftInv_precomp {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (T : F →L[𝕜] E) :
+    precompLeftInv 𝕜 (ContinuousLinearMap.precomp 𝕜 T) = T := by
+  -- Cache double-dual normed instances so `compL` synthesizes `TopologicalSpace`.
+  let _ : NormedAddCommGroup (StrongDual 𝕜 (StrongDual 𝕜 E)) := inferInstance
+  let _ : NormedSpace 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 E)) := inferInstance
+  ext v
+  simp only [precompLeftInv, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    ContinuousLinearMap.coe_flipₗᵢ, ContinuousLinearMap.flip_precomp,
+    ContinuousLinearMap.compL_apply]
+  rw [← toContinuousLinearMap_inclusionInDoubleDualEquiv (𝕜 := 𝕜) (E := E)]
+  exact (inclusionInDoubleDualEquiv 𝕜 E).symm_apply_apply (T v)
 
 end FiniteDimensional
 

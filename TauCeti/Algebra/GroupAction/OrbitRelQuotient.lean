@@ -1016,6 +1016,13 @@ theorem MulAction.orbitRelQuotientRec_mk (x : X) :
     MulAction.orbitRelQuotientRec t ht (Quotient.mk (MulAction.orbitRel G X) x) = t x :=
   (rfl)
 
+/-- A fibrewise predicate `P` holds on every fibre for `MulAction.orbitRelQuotientRec t ht` iff it
+holds upstairs on every fibre for `t`. -/
+theorem MulAction.forall_orbitRelQuotientRec_iff (P : ∀ q, V q → Prop) :
+    (∀ q, P q (MulAction.orbitRelQuotientRec t ht q)) ↔
+      ∀ x, P (Quotient.mk (MulAction.orbitRel G X) x) (t x) :=
+  Quotient.mk_surjective.forall.trans (by simp only [MulAction.orbitRelQuotientRec_mk])
+
 /-- **Uniqueness of the descent of a section**: a section over the orbit space is the descent of
 `t` exactly when its value at the orbit of every `x` is `t x`. -/
 theorem MulAction.eq_orbitRelQuotientRec_iff {s : ∀ q : MulAction.orbitRel.Quotient G X, V q} :
@@ -1280,9 +1287,9 @@ variable {G X : Type*} [Group G] [MulAction G X] {H Y : Type*} [Group H] [MulAct
 /-- **The map of orbit spaces induced by an equivariant map.** A map `φ : X → Y` carrying the
 `G`-action to the `H`-action along `σ : G → H` sends `G`-orbits into `H`-orbits, so it descends to
 a map of orbit spaces. -/
-@[to_additive /-- **The map of orbit spaces induced by an equivariant map.** A map `φ : X → Y`
-carrying the `G`-action to the `H`-action along `σ : G → H` sends `G`-orbits into `H`-orbits, so it
-descends to a map of orbit spaces. -/]
+@[expose, to_additive /-- **The map of orbit spaces induced by an equivariant map.**
+A map `φ : X → Y` carrying the `G`-action to the `H`-action along `σ : G → H` sends `G`-orbits
+into `H`-orbits, so it descends to a map of orbit spaces. -/]
 def orbitRelQuotientMap (φ : X →ₑ[σ] Y) :
     MulAction.orbitRel.Quotient G X → MulAction.orbitRel.Quotient H Y :=
   MulAction.orbitRelQuotientLift (fun x ↦ Quotient.mk (MulAction.orbitRel H Y) (φ x))
@@ -1369,7 +1376,7 @@ variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} (S : SubMulAct
 
 /-- **The orbit map of an invariant subset.** For a subgroup `H` of `G` and an `H`-invariant
 subset `S` of `X`, the map sending the `H`-orbit of a point of `S` to its `G`-orbit in `X`. -/
-@[to_additive /-- **The orbit map of an invariant subset.** For a subgroup `H` of `G` and an
+@[expose, to_additive /-- **The orbit map of an invariant subset.** For a subgroup `H` of `G` and an
 `H`-invariant subset `S` of `X`, the map sending the `H`-orbit of a point of `S` to its `G`-orbit
 in `X`. -/]
 def orbitRelQuotientMap : orbitRel.Quotient H S → orbitRel.Quotient G X :=
