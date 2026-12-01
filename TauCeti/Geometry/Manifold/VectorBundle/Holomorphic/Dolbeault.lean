@@ -88,21 +88,17 @@ private theorem dbarFunction_trivialization_eq {e e' : Trivialization F (π F V)
     (ofComplexManifold E M).dbarFunction (fun y ↦ (e' ⟨y, σ y⟩).2) x v =
       e.coordChangeL ℂ e' x
         ((ofComplexManifold E M).dbarFunction (fun y ↦ (e ⟨y, σ y⟩).2) x v) := by
-  let A : M → F →L[ℂ] F := fun y ↦ e.coordChangeL ℂ e' y
-  let f : M → F := fun y ↦ (e ⟨y, σ y⟩).2
-  let f' : M → F := fun y ↦ (e' ⟨y, σ y⟩).2
-  have hA : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, F →L[ℂ] F) A x :=
+  have hA : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, F →L[ℂ] F)
+      (fun y ↦ (e.coordChangeL ℂ e' y : F →L[ℂ] F)) x :=
     (contMDiffAt_coordChangeL (IB := 𝓘(ℂ, E)) (n := ∞) hx hx').mdifferentiableAt (by simp)
-  have hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) f x :=
+  have hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (fun y ↦ (e ⟨y, σ y⟩).2) x :=
     (e.mdifferentiableAt_section_iff 𝓘(ℝ, E) σ hx).1 hσ
-  have hread : f' =ᶠ[𝓝 x] fun y ↦ A y (f y) := by
+  have hread : (fun y ↦ (e' ⟨y, σ y⟩).2) =ᶠ[𝓝 x]
+      fun y ↦ e.coordChangeL ℂ e' y (e ⟨y, σ y⟩).2 := by
     filter_upwards [e.open_baseSet.mem_nhds hx, e'.open_baseSet.mem_nhds hx'] with y hy hy'
     exact (e.coordChangeL_apply_snd ℂ e' hy hy').symm
-  have htransition : (ofComplexManifold E M).dbarFunction f' x v =
-      A x ((ofComplexManifold E M).dbarFunction f x v) := by
-    rw [dbarFunction_apply, hread.mvfderiv_eq (I := 𝓘(ℝ, E)), ← dbarFunction_apply]
-    exact dbarFunction_clm_apply_of_holomorphic hA hf v
-  exact htransition
+  rw [dbarFunction_apply, hread.mvfderiv_eq (I := 𝓘(ℝ, E)), ← dbarFunction_apply]
+  exact dbarFunction_clm_apply_of_holomorphic hA hf v
 
 /-- In every holomorphic bundle chart, the native Dolbeault operator is the coefficientwise
 Cauchy–Riemann derivative carried back by the inverse fibre trivialization. -/
@@ -123,7 +119,7 @@ theorem bundleDolbeault_eq_symmL_comp_dbarFunction {e : Trivialization F (π F V
 
 /-- Reading the native Dolbeault operator in a holomorphic bundle chart gives the
 Cauchy–Riemann derivative of the section's coefficient function. -/
-theorem continuousLinearMapAt_bundleDolbeault {e : Trivialization F (π F V)}
+theorem continuousLinearMapAt_comp_bundleDolbeault {e : Trivialization F (π F V)}
     [MemTrivializationAtlas e] {x : M} (hx : x ∈ e.baseSet) {σ : Π x, V x}
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
     (e.continuousLinearMapAt ℝ x).comp (bundleDolbeault (F := F) (E := E) σ x) =
@@ -145,7 +141,7 @@ theorem bundleDolbeault_eq_zero_iff {σ : Π x, V x} {x : M}
     ← dbarFunction_ofComplexManifold_eq_zero_iff hf]
   constructor
   · intro h
-    rw [← continuousLinearMapAt_bundleDolbeault hx hσ, h, ContinuousLinearMap.comp_zero]
+    rw [← continuousLinearMapAt_comp_bundleDolbeault hx hσ, h, ContinuousLinearMap.comp_zero]
   · intro h
     rw [bundleDolbeault_eq_symmL_comp_dbarFunction hx hσ, h, ContinuousLinearMap.comp_zero]
 
@@ -159,7 +155,7 @@ variable {ι : Type*} [Fintype ι] {e : Trivialization F (π F V)} [MemTrivializ
 
 /-- The flat frame operator takes the coefficientwise Cauchy–Riemann derivative and returns it
 to the native fibre. -/
-theorem frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction
+theorem Manifold.frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction
     (b : Module.Basis ι ℝ F) (hx : x ∈ e.baseSet)
     (hσ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% σ) x) :
     Manifold.frameCauchyRiemannOperator (ofComplexManifold E M) b e σ x =
@@ -184,7 +180,7 @@ theorem frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction
       j.zeroOnePart_apply ((e.symmL ℝ x).comp d) v
     _ = e.symmL ℝ x (j.dbarFunction f x v) := by
       rw [j.dbarFunction_apply f x v, hd, hd, map_smul, map_add,
-        e.symmL_restrictScalars_smul ℝ ℂ]
+        e.symmL_smul_of_tower ℝ ℂ]
     _ = _ := ContinuousLinearMap.comp_apply _ _ _ |>.symm
 
 /-- The native Dolbeault operator agrees with the real Cauchy–Riemann operator of a
@@ -195,7 +191,7 @@ theorem bundleDolbeault_eq_frameCauchyRiemannOperator
     bundleDolbeault (E := E) (F := F) σ x =
       Manifold.frameCauchyRiemannOperator (ofComplexManifold E M) b e σ x :=
   (bundleDolbeault_eq_symmL_comp_dbarFunction hx hσ).trans
-    (frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction b hx hσ).symm
+    (Manifold.frameCauchyRiemannOperator_eq_symmL_comp_dbarFunction b hx hσ).symm
 
 end LocalFrame
 
@@ -209,7 +205,7 @@ theorem isRealCauchyRiemannOperator_bundleDolbeault :
     intro v
     simp only [bundleDolbeault_def, ContinuousLinearMap.comp_apply,
       dbarFunction_apply_almostComplex, map_neg]
-    exact congrArg Neg.neg ((trivializationAt F V x).symmL_restrictScalars_smul ℝ ℂ x _ _)
+    exact congrArg Neg.neg ((trivializationAt F V x).symmL_smul_of_tower ℝ ℂ x _ _)
   add {σ τ x} hσ hτ := by
     let b := Module.Basis.ofVectorSpace ℝ F
     let e := trivializationAt F V x
@@ -231,23 +227,22 @@ theorem isComplexLinearOperator_bundleDolbeault :
     IsComplexLinearOperator F (I := 𝓘(ℝ, E)) (bundleDolbeault (F := F) (V := V)) := by
   refine isRealCauchyRiemannOperator_bundleDolbeault.isComplexLinearOperator ?_
   intro σ x _
-  let e := trivializationAt F V x
-  have hx : x ∈ e.baseSet := mem_baseSet_trivializationAt F V x
-  let f : M → F := fun y ↦ (e ⟨y, σ y⟩).2
-  let g : M → F := fun y ↦ (e ⟨y, (Complex.I • σ) y⟩).2
-  have hread : g =ᶠ[𝓝 x] Complex.I • f := by
-    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-    simp only [g, f, Pi.smul_apply, ← e.continuousLinearMapAt_apply_of_mem (R := ℂ) hy, map_smul]
-  have hd : (ofComplexManifold E M).dbarFunction g x =
-      (ofComplexManifold E M).dbarFunction (Complex.I • f) x := by
+  have hx : x ∈ (trivializationAt F V x).baseSet := mem_baseSet_trivializationAt F V x
+  have hread : (fun y ↦ (trivializationAt F V x ⟨y, (Complex.I • σ) y⟩).2) =ᶠ[𝓝 x]
+      Complex.I • fun y ↦ (trivializationAt F V x ⟨y, σ y⟩).2 := by
+    filter_upwards [(trivializationAt F V x).open_baseSet.mem_nhds hx] with y hy
+    simp only [Pi.smul_apply,
+      ← (trivializationAt F V x).continuousLinearMapAt_apply_of_mem (R := ℂ) hy, map_smul]
+  have hd : (ofComplexManifold E M).dbarFunction
+      (fun y ↦ (trivializationAt F V x ⟨y, (Complex.I • σ) y⟩).2) x =
+      Complex.I • (ofComplexManifold E M).dbarFunction
+        (fun y ↦ (trivializationAt F V x ⟨y, σ y⟩).2) x := by
+    rw [← dbarFunction_const_smul]
     simp only [dbarFunction_eq_zeroOnePart, hread.mvfderiv_eq (I := 𝓘(ℝ, E))]
-  rw [bundleDolbeault_def, bundleDolbeault_def]
+  rw [bundleDolbeault_def, bundleDolbeault_def, hd]
   ext v
-  simp only [ContinuousLinearMap.comp_apply, smul_apply]
-  rw [show (ofComplexManifold E M).dbarFunction
-    (fun y ↦ (trivializationAt F V x ⟨y, (Complex.I • σ) y⟩).2) x =
-    (ofComplexManifold E M).dbarFunction (Complex.I • f) x from hd,
-    dbarFunction_const_smul, smul_apply, e.symmL_restrictScalars_smul ℝ ℂ]
+  simp only [ContinuousLinearMap.comp_apply, smul_apply,
+    (trivializationAt F V x).symmL_smul_of_tower ℝ ℂ]
 
 /-- The native Dolbeault operator sends `C^(n + 1)` sections to `C^n` bundle-valued
 one-forms. -/

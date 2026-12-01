@@ -71,6 +71,7 @@ variable {B : Type*} [TopologicalSpace B] (𝕜' 𝕜 : Type*)
 
 /-- The inverse fibre map over the smaller field is the restriction of the inverse fibre map
 over the larger field, including its value off the base set. -/
+@[simp]
 theorem restrictScalars_symmL :
     (e.symmL 𝕜 x).restrictScalars 𝕜' = e.symmL 𝕜' x := by
   ext v
@@ -79,8 +80,8 @@ theorem restrictScalars_symmL :
   · rw [e.symmL_apply hx, e.symmL_apply hx]
   · rw [e.symmL_apply_of_notMem hx, e.symmL_apply_of_notMem hx]
 
-/-- Restricting the inverse fibre map preserves its linearity over the larger field. -/
-theorem symmL_restrictScalars_smul (a : 𝕜) (v : F) :
+/-- The inverse fibre map over the smaller field is still linear over the larger field. -/
+theorem symmL_smul_of_tower (a : 𝕜) (v : F) :
     e.symmL 𝕜' x (a • v) = a • e.symmL 𝕜' x v := by
   simp only [← e.restrictScalars_symmL 𝕜' 𝕜 x, ContinuousLinearMap.coe_restrictScalars', map_smul]
 
