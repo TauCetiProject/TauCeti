@@ -152,7 +152,6 @@ theorem norm_jetOperator_cutoffL_sub_le {G N : ℝ × ℝ → V × V × V →L[�
   set v := (x : Lp (V × V × V) p stripMeasure) z
   have hβζ : ζ z = β z.1 • N z v := by rw [h₅, h₄]
   have hd0 : 0 ≤ d := (abs_nonneg _).trans (hd 0)
-  have hsv : ‖sSlot V v‖ ≤ ‖v‖ := by simp [Prod.norm_def]
   have key : G z (cutoffCoeff V β z v) - β z.1 • N z v =
       β z.1 • (G z - N z) v + deriv β z.1 • G z (sSlot V v) := by
     simp only [cutoffCoeff_def, add_apply, smul_apply,
@@ -170,8 +169,9 @@ theorem norm_jetOperator_cutoffL_sub_le {G N : ℝ × ℝ → V × V × V →L[�
               (mul_le_mul_of_nonneg_right (h₇ hβ0) (norm_nonneg v))) (norm_nonneg _) zero_le_one
         _ = ε * ‖v‖ := one_mul _
   · calc |deriv β z.1| * ‖G z (sSlot V v)‖ ≤ d * (B * ‖v‖) :=
-          mul_le_mul (hd _) (((G z).le_opNorm _).trans (mul_le_mul h₆ hsv (norm_nonneg _)
-            ((norm_nonneg _).trans h₆))) (norm_nonneg _) hd0
+          mul_le_mul (hd _) (((G z).le_opNorm _).trans
+            (mul_le_mul h₆ (norm_sSlot_apply_le v) (norm_nonneg _) ((norm_nonneg _).trans h₆)))
+            (norm_nonneg _) hd0
       _ = d * B * ‖v‖ := by ring
 
 /-- The error of one piece of the spliced inverse: let `Q` be a right inverse of the stabilized
@@ -481,6 +481,31 @@ theorem ae_translateLp_eq_zero_of_lt_neg_sub {S : Type*} [NormedAddCommGroup S]
     (measurePreserving_add_strip a).quasiMeasurePreserving.ae (hι σ)] with z h₁ h₂ hz
   rw [h₁]
   exact h₂ (by rw [Prod.fst_add]; linarith)
+
+/-- If the sections `ι σ` vanish for `s > T` and the sections `ι' σ'` for `s > T'`, then the sums
+`(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s > max T T'`. -/
+theorem ae_coprod_apply_eq_zero_of_max_lt {S S' : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
+    [NormedAddCommGroup S'] [NormedSpace ℝ S'] {ι : S →L[ℝ] Lp W p stripMeasure}
+    {ι' : S' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι σ z = 0)
+    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, T' < z.1 → ι' σ z = 0) (σ : S × S') :
+    ∀ᵐ z ∂stripMeasure, max T T' < z.1 → ι.coprod ι' σ z = 0 := by
+  filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
+  rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply, h ((le_max_left T T').trans_lt hz),
+    h' ((le_max_right T T').trans_lt hz), add_zero]
+
+/-- If the sections `ι σ` vanish for `s < -T` and the sections `ι' σ'` for `s < -T'`, then the
+sums `(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s < -max T T'`. -/
+theorem ae_coprod_apply_eq_zero_of_lt_neg_max {S S' : Type*} [NormedAddCommGroup S]
+    [NormedSpace ℝ S] [NormedAddCommGroup S'] [NormedSpace ℝ S']
+    {ι : S →L[ℝ] Lp W p stripMeasure} {ι' : S' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι σ z = 0)
+    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T' → ι' σ z = 0) (σ : S × S') :
+    ∀ᵐ z ∂stripMeasure, z.1 < -max T T' → ι.coprod ι' σ z = 0 := by
+  filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
+  rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply,
+    h (hz.trans_le (neg_le_neg (le_max_left T T'))),
+    h' (hz.trans_le (neg_le_neg (le_max_right T T'))), add_zero]
 
 /-! ### Cut-offs beyond the neck -/
 
