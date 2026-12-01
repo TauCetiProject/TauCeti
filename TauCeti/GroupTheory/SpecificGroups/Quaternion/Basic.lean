@@ -80,8 +80,8 @@ form used by its explicit Dixon-prime certificate.
   `QuaternionGroup (2 ^ k)` contains `QuaternionGroup.a (2 ^ k)`, so only `⊥` and `⊤` admit
   complements.
 * `TauCeti.exponent_quaternionGroup_two`: `QuaternionGroup 2` has exponent four.
-* `TauCeti.quaternionGroup_a_two_mem_commutator`: in `QuaternionGroup 2`, `-1 = a 2` is a
-  commutator.
+* `TauCeti.quaternionGroup_a_two_mul_mem_commutator`: `a (2 * i)` is a commutator; in
+  `QuaternionGroup 2`, so is `-1 = a 2`.
 * `QuaternionGroup.semiconjBy_of_generators`, `QuaternionGroup.monoidHom_ext`: for nonzero `n`,
   homomorphisms out of `QuaternionGroup n` are determined by their values on `a 1` and `xa 0`.
 
@@ -261,17 +261,6 @@ theorem exponent_quaternionGroup_two : Monoid.exponent (QuaternionGroup 2) = 4 :
   rw [QuaternionGroup.exponent]
   decide
 
-/-- `-1 = a 2` is the commutator of `i = a 1` and `j = xa 0` in the quaternion group of order
-eight. -/
-theorem quaternionGroup_a_two_mem_commutator :
-    (QuaternionGroup.a 2 : QuaternionGroup 2) ∈ commutator (QuaternionGroup 2) := by
-  have h := Subgroup.commutator_mem_commutator
-    (Subgroup.mem_top (QuaternionGroup.a 1 : QuaternionGroup 2))
-    (Subgroup.mem_top (QuaternionGroup.xa 0 : QuaternionGroup 2))
-  rw [← commutator_def] at h
-  convert h using 1
-  decide
-
 open scoped IsMulCommutative
 
 /-! ## Involutions, centre, and subgroup complements -/
@@ -287,6 +276,22 @@ theorem inv_quaternionGroup_a (i : ZMod (2 * n)) :
 theorem inv_quaternionGroup_xa (i : ZMod (2 * n)) :
     (QuaternionGroup.xa i : QuaternionGroup n)⁻¹ = QuaternionGroup.xa ((n : ZMod (2 * n)) + i) :=
   inv_eq_of_mul_eq_one_left (by simp [sub_self])
+
+/-- The rotation `a (2 * i)` is the commutator of `a i` and `xa 0`; for `n = 2` and `i = 1` this is
+`-1 = a 2` as the commutator of `i = a 1` and `j = xa 0`. -/
+theorem quaternionGroup_a_two_mul_mem_commutator (i : ZMod (2 * n)) :
+    (QuaternionGroup.a (2 * i) : QuaternionGroup n) ∈ commutator (QuaternionGroup n) := by
+  have h := Subgroup.commutator_mem_commutator
+    (Subgroup.mem_top (QuaternionGroup.a i : QuaternionGroup n))
+    (Subgroup.mem_top (QuaternionGroup.xa 0 : QuaternionGroup n))
+  rw [← commutator_def, commutatorElement_def, QuaternionGroup.a_mul_xa, inv_quaternionGroup_a,
+    QuaternionGroup.xa_mul_a, inv_quaternionGroup_xa, QuaternionGroup.xa_mul_xa] at h
+  convert h using 2
+  have hn : ((n : ZMod (2 * n)) + n) = 0 := by
+    rw [← two_mul]
+    exact_mod_cast ZMod.natCast_self (2 * n)
+  rw [add_zero, hn]
+  simp [two_mul]
 
 /-- `QuaternionGroup n` has cardinality `4 * n` for every `n : ℕ`, including `n = 0` where both
 sides are zero. -/

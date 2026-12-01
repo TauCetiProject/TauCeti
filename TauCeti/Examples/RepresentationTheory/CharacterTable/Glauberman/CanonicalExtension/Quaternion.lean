@@ -156,7 +156,7 @@ example (x : SL23) : ∃ q : ℚ, naturalRep.character x = q := by
   have hχ : IntermediateField.adjoin ℚ (Set.range χ₂) = ⊥ := by
     refine le_bot_iff.1 (IntermediateField.adjoin_le_iff.2 ?_)
     rintro _ ⟨g, rfl⟩
-    rw [χ₂, character_quaternionGroupTwoRep_apply']
+    rw [χ₂, character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix]
     split_ifs
     · exact ⟨2, by simp⟩
     · exact ⟨-2, by simp⟩
@@ -179,11 +179,11 @@ example : naturalRep.character 1 = 2 ∧ naturalRep.character (inl (a 2)) = -2 �
     character_inl_a_two_mul_inr_cycleGen _ naturalRep_inl (det_naturalRep_inr _)⟩
   · have h1 := hinl 1
     rw [map_one] at h1
-    rw [h1, χ₂, character_quaternionGroupTwoRep_apply']
+    rw [h1, χ₂, character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix]
     simp
-  · rw [hinl, χ₂, character_quaternionGroupTwoRep_apply']
+  · rw [hinl, χ₂, character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix]
     simp [show (a 2 : QuaternionGroup 2) ≠ 1 by decide]
-  · rw [hinl, χ₂, character_quaternionGroupTwoRep_apply']
+  · rw [hinl, χ₂, character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix]
     simp [show (a 1 : QuaternionGroup 2) ≠ 1 by decide,
       show (a 1 : QuaternionGroup 2) ≠ a 2 by decide]
 

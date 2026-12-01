@@ -34,8 +34,7 @@ Its commutant is the scalars, it is irreducible, and its character is `2` at `1`
 * `TauCeti.quaternionGroupTwoMatrix_eq_toComplexMatrix`: its matrices in quaternion coordinates.
 * `TauCeti.exists_eq_algebraMap_of_commute_quaternionGroupTwoRep`: its commutant is the scalars.
 * `TauCeti.isIrreducible_quaternionGroupTwoRep`: it is irreducible.
-* `TauCeti.trace_quaternionGroupTwoMatrix`, `TauCeti.character_quaternionGroupTwoRep_apply'`: its
-  character values.
+* `TauCeti.trace_quaternionGroupTwoMatrix`: its character values.
 * `TauCeti.character_quaternionGroupTwoRep_mulAut_apply`: its character is invariant under every
   automorphism of `Q₈`.
 -/
@@ -153,8 +152,9 @@ theorem exists_eq_algebraMap_of_commute_quaternionGroupTwoRep (f : Module.End �
 /-- **The two-dimensional representation of `Q₈` is irreducible**: `-1 = a 2` is a commutator and
 acts by `-1`, a primitive square root of unity. -/
 theorem isIrreducible_quaternionGroupTwoRep : quaternionGroupTwoRep.IsIrreducible := by
-  refine Representation.isIrreducible_of_mem_commutator quaternionGroup_a_two_mem_commutator
-    (ζ := -1) ?_ ?_
+  have h := quaternionGroup_a_two_mul_mem_commutator (n := 2) 1
+  rw [mul_one] at h
+  refine Representation.isIrreducible_of_mem_commutator h (ζ := -1) ?_ ?_
   · rw [Module.finrank_fin_fun]
     exact IsPrimitiveRoot.neg_one 0 (by norm_num)
   · ext v i
@@ -183,12 +183,6 @@ theorem trace_quaternionGroupTwoMatrix (g : QuaternionGroup 2) :
   · rw [ite_eq_right (by revert i; decide), ite_eq_right (by revert i; decide),
       quaternionGroupTwoMatrix_eq_toComplexMatrix, Quaternion.trace_toComplexMatrix]
     simp [Quaternion.coe_ofComplex, Quaternion.coeComplex]
-
-/-- The character of `quaternionGroupTwoRep` is `2` at `1`, `-2` at `-1 = a 2` and `0`
-elsewhere. -/
-theorem character_quaternionGroupTwoRep_apply' (g : QuaternionGroup 2) :
-    quaternionGroupTwoRep.character g = if g = 1 then 2 else if g = a 2 then -2 else 0 :=
-  (character_quaternionGroupTwoRep_apply g).trans (trace_quaternionGroupTwoMatrix g)
 
 /-- **The character of `quaternionGroupTwoRep` is invariant under every automorphism of `Q₈`.** -/
 @[simp]
