@@ -11,11 +11,14 @@ public import TauCeti.RingTheory.Idempotents.SquareRootOne
 /-!
 # Volume idempotents in even Clifford algebras
 
-For an even-length list, `CliffordAlgebra.halfOneAdd_evenVectorProduct_mem_center_even`
-uses centrality of the volume of a pairwise orthogonal spanning list.
-`CliffordAlgebra.isIdempotentElem_halfOneAdd_evenVectorProduct` uses the square formula for
-orthogonal products and `TauCeti.isIdempotentElem_halfOneAdd` when the signed product of
-the quadratic values is `1`. Spanning is not needed for idempotence.
+Assume `2` is invertible and let `ω` be the Clifford product of an even-length,
+pairwise orthogonal list. If the list spans, `½(1 + ω)` is central in the even Clifford
+algebra (`CliffordAlgebra.halfOneAdd_evenVectorProduct_mem_center_even`).
+If the signed product of the quadratic values is `1`, then `½(1 + ω)` is idempotent
+(`CliffordAlgebra.isIdempotentElem_halfOneAdd_evenVectorProduct`), even without spanning.
+
+When `ω` is central and `ω² = 1`, the complementary central idempotents `½(1 ± ω)`
+give a product decomposition of the even Clifford algebra.
 -/
 
 public section
