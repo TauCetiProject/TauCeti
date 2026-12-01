@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Weibull.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.Exponential.Basic
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -392,6 +393,13 @@ open TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
   {k lam t : ℝ}
 
+/-- Every nonpositive exponential rate is integrable for a Weibull random variable. -/
+theorem integrable_exp_mul_weibullMeasure_of_nonpos
+    (hX : HasLaw X (weibullMeasure k lam) P) (ht : t ≤ 0) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P :=
+  hX.integrable_fun_comp
+    (TauCeti.Probability.integrable_exp_mul_id_weibullMeasure_of_nonpos k lam ht)
+
 /-- Every real exponential rate is integrable for a Weibull random variable of shape greater
 than one. -/
 theorem integrable_exp_mul_weibullMeasure_of_one_lt
@@ -399,6 +407,25 @@ theorem integrable_exp_mul_weibullMeasure_of_one_lt
     Integrable (fun ω ↦ Real.exp (t * X ω)) P :=
   hX.integrable_fun_comp
     (TauCeti.Probability.integrable_exp_mul_id_weibullMeasure_of_one_lt hk t)
+
+/-- A positive-scale sublinear Weibull random variable has an exponential moment exactly at
+nonpositive rates. -/
+theorem integrable_exp_mul_weibullMeasure_iff_of_lt_one
+    (hX : HasLaw X (weibullMeasure k lam) P) (hk : 0 < k) (hk' : k < 1)
+    (hlam : 0 < lam) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t ≤ 0 := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_weibullMeasure_iff_of_lt_one hk hk' hlam t)
+
+/-- A positive-scale shape-one Weibull random variable has an exponential moment exactly below
+the reciprocal scale. -/
+theorem integrable_exp_mul_weibullMeasure_one_iff
+    (hX : HasLaw X (weibullMeasure 1 lam) P) (hlam : 0 < lam) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t < lam⁻¹ := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_weibullMeasure_one_iff hlam t)
 
 /-- For positive shape and scale, the exact exponential-integrability domain of a Weibull random
 variable. -/
@@ -417,6 +444,14 @@ theorem hasSum_mgf_weibullMeasure_of_one_lt (hX : HasLaw X (weibullMeasure k lam
       (t * lam) ^ n * Real.Gamma (1 + (n : ℝ) / k) / n.factorial) (mgf X P t) := by
   rw [hX.mgf_eq]
   exact TauCeti.Probability.hasSum_mgf_id_weibullMeasure_of_one_lt hk hlam t
+
+/-- For positive scale, the moment-generating function of a superlinear Weibull random variable
+is its Gamma-coefficient series. -/
+theorem mgf_weibullMeasure_of_one_lt (hX : HasLaw X (weibullMeasure k lam) P)
+    (hk : 1 < k) (hlam : 0 < lam) (t : ℝ) :
+    mgf X P t =
+      ∑' n : ℕ, (t * lam) ^ n * Real.Gamma (1 + (n : ℝ) / k) / n.factorial := by
+  rw [hX.mgf_eq, TauCeti.Probability.mgf_id_weibullMeasure_of_one_lt hk hlam t]
 
 /-- For positive scale, the cumulant-generating function of a superlinear Weibull random variable
 is the logarithm of its Gamma-coefficient series. -/
