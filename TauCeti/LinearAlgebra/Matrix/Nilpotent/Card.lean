@@ -292,7 +292,7 @@ private theorem sum_pow_div_natCard_GL (n : ℕ) :
       Nat.card (GL (Fin m) K) * (Nat.card K : ℚ) ^ m * ((Nat.card K : ℚ) ^ (m + 1) - 1) := by
     rw [natCard_GL_fin_succ]
     push_cast [Nat.one_le_pow _ _ Nat.card_pos]
-    rfl
+    ring
   induction n with
   | zero => simp
   | succ n ih =>
