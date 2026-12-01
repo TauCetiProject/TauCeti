@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.PhaseSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.Dual.Annihilator
 
@@ -88,16 +89,15 @@ private theorem range_mvfderiv_eq_map_ker (x : sphericalPendulumPhaseSpace) :
         (fderiv ℝ sphericalPendulumEnergyMomentum x : _ →ₗ[ℝ] ℝ × ℝ) := by
   have hval := isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff.mdifferentiableAt
     (x := x) (by simp)
-  have hF : DifferentiableAt ℝ sphericalPendulumEnergyMomentum x :=
-    (contDiff_sphericalPendulumEnergyMomentum (n := 1)).differentiable one_ne_zero _
-  rw [← range_mfderiv_coe_sphericalPendulumPhaseSpace]
-  refine Eq.trans ?_ (LinearMap.range_comp (mfderiv 𝓘(ℝ, Fin 4 → ℝ)
-    𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) Subtype.val x).toLinearMap
-    (fderiv ℝ sphericalPendulumEnergyMomentum x).toLinearMap)
-  congr 1
-  ext u : 1
-  exact (mvfderiv_comp_apply_of_differentiableAt hF hval u).trans
-    (congrArg _ (mvfderiv_apply_eq_mfderiv_apply _ _ _))
+  have hF : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
+      𝓘(ℝ, ℝ × ℝ) sphericalPendulumEnergyMomentum x :=
+    (contDiff_sphericalPendulumEnergyMomentum (n := 1)).contMDiff.mdifferentiableAt one_ne_zero
+  have h := range_mfderiv_comp hF hval
+  rw [range_mfderiv_coe_sphericalPendulumPhaseSpace, mfderiv_eq_fderiv] at h
+  rw [← Submodule.map_top, Submodule.map_mvfderiv_eq_map_mfderiv, Submodule.map_top]
+  -- `F` on the phase space is `F ∘ Subtype.val`, and the tangent spaces of the model spaces
+  -- `ℝ³ × ℝ³` and `ℝ × ℝ` are these spaces themselves.
+  exact h
 
 /-- A point of the phase space is a regular point of the energy–momentum map `F = (H, J)` on the
 phase space exactly when the differential of `F` maps the tangent space `ker dg` onto `ℝ²`. -/
