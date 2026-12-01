@@ -80,10 +80,11 @@ theorem exists_finset_homogeneous_span {A B M ι : Type*} [DecidableEq ι] [Semi
     simp [G]
 
 /-- Any `m ∈ ℳ d` in the `B`-span of homogeneous elements `G` decomposes as a sum over those
-elements of degree `≤ d` with homogeneous coefficients of degree `(d - p.1).toNat`. -/
-theorem exists_eq_sum_filter_decompose_smul {A B M : Type*} [Semiring A] [Semiring B]
-    [Module A B] (ℬ : ℕ → Submodule A B) [DirectSum.Decomposition ℬ]
-    [AddCommMonoid M] [Module A M] [Module B M] (ℳ : ℤ → Submodule A M)
+elements of degree `≤ d` with homogeneous coefficients of degree `(d - p.1).toNat`. Both gradings
+may be by arbitrary additive subobjects. -/
+theorem exists_eq_sum_filter_decompose_smul {B M σB σM : Type*} [Semiring B] [SetLike σB B]
+    [AddSubmonoidClass σB B] (ℬ : ℕ → σB) [DirectSum.Decomposition ℬ]
+    [AddCommMonoid M] [Module B M] [SetLike σM M] [AddSubmonoidClass σM M] (ℳ : ℤ → σM)
     [DirectSum.Decomposition ℳ]
     (hgraded : ∀ (i : ℕ) (j : ℤ) (b : B), b ∈ ℬ i → ∀ m ∈ ℳ j, b • m ∈ ℳ (j + i))
     {G : Finset (ℤ × M)} (hGmem : ∀ p ∈ G, p.2 ∈ ℳ p.1)
@@ -95,7 +96,7 @@ theorem exists_eq_sum_filter_decompose_smul {A B M : Type*} [Semiring A] [Semiri
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun B).mp hm_span
   refine ⟨c, ?_⟩
   conv_lhs => rw [← decompose_of_mem_same ℳ hm, decompose_sum, DFinsupp.finsetSum_apply,
-    Submodule.coe_sum]
+    AddSubmonoidClass.coe_finsetSum]
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun p : G ↦ p.val.1 ≤ d)]
   have hzero : ∑ p ∈ Finset.univ.filter (fun p : G ↦ ¬ p.val.1 ≤ d),
       (decompose ℳ (c p • p.val.2) d : M) = 0 :=
