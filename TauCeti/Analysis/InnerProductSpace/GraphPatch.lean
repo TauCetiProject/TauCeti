@@ -396,7 +396,7 @@ theorem HasC1GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC1G
   refine hasLipschitzGraphBoundary_iff.2 fun x hx => ?_
   obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG, hr, hΩr⟩ := hasC1GraphBoundary_iff.1 h x hx
   exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable one_ne_zero)
-    fun z => hG z, hγν, hr, hΩr⟩
+    fun z => mod_cast hG z, hγν, hr, hΩr⟩
 
 open Metric in
 /-- A set `Ω` has **`C^{1,1}` graph boundary** if near every point `x` of its frontier, in some
@@ -425,7 +425,8 @@ theorem HasC11GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC1
     Ω.HasLipschitzGraphBoundary := by
   refine hasLipschitzGraphBoundary_iff.2 fun x hx => ?_
   obtain ⟨ν, γ, G, -, r, hν, hγ, hγν, hG, -, hr, hΩr⟩ := hasC11GraphBoundary_iff.1 h x hx
-  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le hγ fun z => hG z, hγν, hr, hΩr⟩
+  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le hγ fun z => mod_cast hG z, hγν,
+    hr, hΩr⟩
 
 /-- A set with `C^{1,1}` graph boundary has `C¹` graph boundary: a differentiable height function
 with Lipschitz, hence continuous, derivative is `C¹`. -/
