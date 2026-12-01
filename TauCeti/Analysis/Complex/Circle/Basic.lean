@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
@@ -67,7 +68,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   along the direction `e`, and equals `r` at the point `r i e`.
 * `Circle.exp_pow_eq_neg_one` and `Circle.mixed_power_rotation_factor`: power identities for
   complex exponentials on the circle.
-* `Circle.exists_pow_nat_eq`: every point of the circle has an `n`-th root on the circle.
+* `Circle.exists_pow_nat_eq` and `Circle.instRootableByNat`: the circle group has roots of every
+  positive integral degree.
 * `Circle.isSquare`: every point of the circle is a square.
 * `Circle.exp_pow_eq_one_iff`: `exp (i θ)` is an `n`-th root of unity exactly when `θ` is an
   integer multiple of `2π / n`.
@@ -78,6 +80,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`.
 * `Circle.inv_eq_self_iff`: the points of the circle equal to their inverses are `1` and `-1`,
   and `Circle.sq_eq_one_iff`: so are its square roots of unity.
+* `Circle.instInfinite`: the circle is infinite.
 * `Circle.finite_setOf_sq_eq_one_pi`, `Circle.infinite_setOf_sq_eq_one_pi`: a power of the circle
   has finitely many elements of order at most two exactly when the exponent is finite. Hence an
   infinite power of the circle does not embed in a finite one
@@ -238,6 +241,10 @@ theorem mixed_power_rotation_factor {p q : ℕ} (hpq : p ≠ q) :
 theorem exists_pow_nat_eq (z : Circle) {n : ℕ} (hn : n ≠ 0) : ∃ y : Circle, y ^ n = z :=
   ⟨exp (Complex.arg z / n), by
     rw [← exp_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), exp_arg]⟩
+
+/-- Every element of the complex unit circle has a root of each positive integral degree. -/
+noncomputable instance instRootableByNat : RootableBy Circle ℕ :=
+  rootableByOfPowLeftSurj Circle ℕ fun hn z ↦ z.exists_pow_nat_eq hn
 
 /-- **The `n`-th roots of unity among the exponentials.** For `n ≠ 0`, `exp (i θ) ^ n = 1` exactly
 when `θ` is an integer multiple of `2π / n`. -/
@@ -537,6 +544,11 @@ theorem sq_mul_inv_ne_one {d e : Circle} (hde : d ≠ e) (hde' : d ≠ -e) : (d 
   rintro (h | h)
   · exact hde (mul_inv_eq_one.1 h)
   · exact hde' (by rw [mul_inv_eq_iff_eq_mul.1 h, neg_one_mul])
+
+/-- The circle is infinite: `AddCircle (2π)` embeds in it by `AddCircle.toCircle`. -/
+instance instInfinite : Infinite Circle :=
+  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  .of_injective _ (AddCircle.injective_toCircle Real.two_pi_pos.ne')
 
 /-- Every finite subgroup of the circle is cyclic: it is a finite group of units of `ℂ`. -/
 instance isCyclic_of_finite (H : Subgroup Circle) [Finite H] : IsCyclic H :=
