@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 public import TauCeti.RingTheory.SeparabilityIdempotent
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.Tactic.LinearCombination
@@ -35,6 +36,10 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
   in positive degree every cocycle is a coboundary.
 * `TauCeti.hochschildBimoduleCohomology.subsingleton_succ_of_isSeparabilityIdempotent`:
   `HHⁿ⁺¹(A, M) = 0`.
+* `TauCeti.IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_range`: every derivation
+  `A → M` is inner.
+* `TauCeti.IsSeparabilityIdempotent.finrank_hochschildBimoduleCocycles_one_add_finrank_zero`:
+  over a field, `dim Der(A, M) + dim Z(M) = dim M`.
 
 ## References
 
@@ -158,5 +163,50 @@ theorem subsingleton_succ_of_isSeparabilityIdempotent {e : A ⊗[R] A}
   exact he.hochschildBimoduleCocycles_succ_le_hochschildBimoduleCoboundaries R A M n ψ.property
 
 end hochschildBimoduleCohomology
+
+section DegreeOne
+
+variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [AddCommGroup M]
+  [Module R M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
+  [SMulCommClass A Aᵐᵒᵖ M]
+
+variable (M) in
+/-- **Every derivation of a separable algebra is inner.** For a separability idempotent, the
+degree-one Hochschild cocycles, the derivations `A → M`, are exactly the coboundaries of the
+degree-zero cochains, the inner derivations `a ↦ a • m - op a • m`. -/
+theorem IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_range {e : A ⊗[R] A}
+    (he : IsSeparabilityIdempotent R A e) :
+    hochschildBimoduleCocycles R A M 1 =
+      LinearMap.range (hochschildBimoduleCoboundary R A M 0) := by
+  rw [← hochschildBimoduleCoboundaries_succ]
+  exact le_antisymm (he.hochschildBimoduleCocycles_succ_le_hochschildBimoduleCoboundaries R A M 0)
+    (hochschildBimoduleCoboundaries_le_hochschildBimoduleCocycles R A M 1)
+
+end DegreeOne
+
+section Finrank
+
+variable {K A M : Type*} [Field K] [Semiring A] [Algebra K A] [AddCommGroup M]
+  [Module K M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower K A M] [IsScalarTower K Aᵐᵒᵖ M]
+  [SMulCommClass A Aᵐᵒᵖ M] [FiniteDimensional K M]
+
+variable (M) in
+/-- Over a field, for a separable algebra and a finite-dimensional bimodule `M`, the dimensions of
+the derivations `A → M` (the degree-one cocycles) and of the centre of `M` (the degree-zero
+cocycles) add up to the dimension of `M`: the derivations are the image of
+`m ↦ (a ↦ a • m - op a • m)`, whose kernel is the centre. -/
+theorem IsSeparabilityIdempotent.finrank_hochschildBimoduleCocycles_one_add_finrank_zero
+    {e : A ⊗[K] A} (he : IsSeparabilityIdempotent K A e) :
+    Module.finrank K (hochschildBimoduleCocycles K A M 1) +
+        Module.finrank K (hochschildBimoduleCocycles K A M 0) = Module.finrank K M := by
+  let c := MultilinearMap.constLinearEquivOfIsEmpty K (RingHom.id K) (fun _ : Fin 0 ↦ A) M
+  have : FiniteDimensional K ((Fin 0 → A) →ₘₗ[K] M) := c.finiteDimensional
+  have h₀ : hochschildBimoduleCocycles K A M 0 =
+      LinearMap.ker (hochschildBimoduleCoboundary K A M 0) :=
+    Submodule.ext fun _ ↦ mem_hochschildBimoduleCocycles_iff
+  rw [he.hochschildBimoduleCocycles_one_eq_range M, h₀, LinearMap.finrank_range_add_finrank_ker,
+    ← c.finrank_eq]
+
+end Finrank
 
 end TauCeti
