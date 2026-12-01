@@ -98,14 +98,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {G : Type*} [Group G] [MulAction G M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
 
-/-- The pullback of `α` by the action of `a`, at `x`, read as an alternating map on the model
-vector space. -/
-private def pullbackSMulForm (α : SmoothForm I M F k) (a : G) (x : M) : E [⋀^Fin k]→L[ℝ] F :=
-  -- `TangentSpace I x` is definitionally `E` and `Trivial M F x` is `F`. The `@id` ascription reads
-  -- the value as an alternating map on `E`, so that it can be integrated in the fixed normed space
-  -- `E [⋀^Fin k]→L[ℝ] F`, which carries the norm that the fibre `T_x M [⋀^Fin k]→L[ℝ] F` lacks.
-  @id (E [⋀^Fin k]→L[ℝ] F) (mpullback I I (a • ·) α.val x)
-
 section Rough
 
 variable [MeasurableSpace G] (μ : Measure G)
@@ -116,19 +108,10 @@ private def averageForm (α : SmoothForm I M F k) : RoughForm I M F k :=
   RoughForm.parametricIntegral μ fun a ↦ mpullback I I (a • ·) α.val
 
 /-- Averaging the pullbacks is homogeneous. -/
-private theorem averageForm_smul (c : ℝ) (α : SmoothForm I M F k) (x : M) :
-    @id (E [⋀^Fin k]→L[ℝ] F) (averageForm μ (c • α) x) =
-      c • @id (E [⋀^Fin k]→L[ℝ] F) (averageForm μ α x) := by
-  have h (a : G) : pullbackSMulForm (c • α) a x = c • pullbackSMulForm α a x := by
-    unfold pullbackSMulForm
-    rw [Submodule.coe_smul, mpullback_smul, Pi.smul_apply]
-    -- The sides differ only by the `@id` ascription in `pullbackSMulForm`, which reads the
-    -- fibre `T_x M [⋀^Fin k]→L[ℝ] F` as `E [⋀^Fin k]→L[ℝ] F` definitionally.
-    exact id_eq _
-  rw [averageForm, averageForm, RoughForm.parametricIntegral_def,
-    RoughForm.parametricIntegral_def]
-  -- The integrands are the `pullbackSMulForm`s, definitionally.
-  exact (integral_congr_ae (Eventually.of_forall h)).trans (integral_smul c _)
+private theorem averageForm_smul (c : ℝ) (α : SmoothForm I M F k) :
+    averageForm μ (c • α) = c • averageForm μ α := by
+  simp only [averageForm, Submodule.coe_smul, mpullback_smul]
+  exact RoughForm.parametricIntegral_smul μ _ c
 
 end Rough
 
@@ -161,25 +144,15 @@ variable [MeasurableSpace G] [CompactSpace G] [T2Space G] [OpensMeasurableSpace 
   (μ : Measure G) [IsFiniteMeasure μ]
 
 /-- Averaging the pullbacks is additive. -/
-private theorem averageForm_add (α β : SmoothForm I M F k) (x : M) :
-    @id (E [⋀^Fin k]→L[ℝ] F) (averageForm μ (α + β) x) =
-      @id (E [⋀^Fin k]→L[ℝ] F) (averageForm μ α x) +
-        @id (E [⋀^Fin k]→L[ℝ] F) (averageForm μ β x) := by
-  have h (a : G) :
-      pullbackSMulForm (α + β) a x = pullbackSMulForm α a x + pullbackSMulForm β a x := by
-    unfold pullbackSMulForm
-    rw [Submodule.coe_add, mpullback_add, Pi.add_apply]
-    -- The sides differ only by the `@id` ascription in `pullbackSMulForm`, which reads the
-    -- fibre `T_x M [⋀^Fin k]→L[ℝ] F` as `E [⋀^Fin k]→L[ℝ] F` definitionally.
-    exact id_eq _
-  have hint (γ : SmoothForm I M F k) : Integrable (fun a : G ↦ pullbackSMulForm γ a x) μ :=
+private theorem averageForm_add (α β : SmoothForm I M F k) :
+    averageForm μ (α + β) = averageForm μ α + averageForm μ β := by
+  have hint (γ : SmoothForm I M F k) (x : M) :
+      Integrable (fun a : G ↦ @id (E [⋀^Fin k]→L[ℝ] F) (mpullback I I (a • ·) γ.val x)) μ :=
     integrableOn_univ.1 <| isCompact_univ.integrableOn_apply_family (measure_ne_top μ univ)
       (θ := fun a ↦ mpullback I I (a • ·) γ.val) fun a _ ↦
         (contMDiff_mpullback_smul J γ (a, x)).of_le (by simp)
-  rw [averageForm, averageForm, averageForm, RoughForm.parametricIntegral_def,
-    RoughForm.parametricIntegral_def, RoughForm.parametricIntegral_def]
-  -- The integrands are the `pullbackSMulForm`s, definitionally.
-  exact (integral_congr_ae (Eventually.of_forall h)).trans (integral_add (hint α) (hint β))
+  simp only [averageForm, Submodule.coe_add, mpullback_add]
+  exact RoughForm.parametricIntegral_add μ _ _ (hint α) (hint β)
 
 /-- The averaged form is a smooth form. -/
 private theorem isSmoothForm_averageForm (α : SmoothForm I M F k) :
@@ -201,8 +174,8 @@ When `μ` is right-invariant, for instance the normalized Haar measure `TauCeti.
 element of `G` preserves the averaged form (`TauCeti.SmoothForm.mpullback_smul_measureAverage`). -/
 def measureAverage : SmoothForm I M F k →ₗ[ℝ] SmoothForm I M F k where
   toFun α := ⟨averageForm μ α, (isSmoothForm_averageForm J μ α).mem_smoothBundleForms⟩
-  map_add' α β := Subtype.ext <| funext fun x ↦ averageForm_add J μ α β x
-  map_smul' c α := Subtype.ext <| funext fun x ↦ averageForm_smul μ c α x
+  map_add' α β := Subtype.ext <| averageForm_add J μ α β
+  map_smul' c α := Subtype.ext <| averageForm_smul μ c α
 
 /-- The underlying rough form of the averaged form is `averageForm`. -/
 private theorem val_measureAverage (α : SmoothForm I M F k) :

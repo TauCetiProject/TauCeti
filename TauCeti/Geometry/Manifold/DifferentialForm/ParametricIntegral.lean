@@ -43,9 +43,8 @@ family (`TauCeti.contMDiff_mpullback_prodMk_form`). Then:
   parameter line, the family is jointly continuous in the parameter and the time
   (`ContMDiffAt.mpullback_form_family_of_family`).
 
-The chart-reading argument was first written for the average of a form over a compact group
-action, `TauCeti.SmoothForm.measureAverage`, which is the parametric integral over the whole group
-of the family of pullbacks `(a •)^* α`.
+The average `TauCeti.SmoothForm.measureAverage` of a form over a compact group action is the
+parametric integral over the whole group of the family of pullbacks `(a •)^* α`.
 
 ## Main definitions
 
@@ -53,6 +52,8 @@ of the family of pullbacks `(a •)^* α`.
 
 ## Main results
 
+* `TauCeti.RoughForm.parametricIntegral_smul`, `TauCeti.RoughForm.parametricIntegral_add`: the
+  integral is linear in the family.
 * `TauCeti.RoughForm.parametricIntegral_apply`: the value of the integral on tangent vectors is
   the integral of the values.
 * `TauCeti.RoughForm.inChartAt_parametricIntegral_eventuallyEq`: on a boundaryless manifold, the
@@ -104,6 +105,22 @@ theorem parametricIntegral_def (x : M) :
     @id (E [⋀^Fin k]→L[ℝ] F) (parametricIntegral μ θ x) =
       ∫ a, @id (E [⋀^Fin k]→L[ℝ] F) (θ a x) ∂μ :=
   (rfl)
+
+/-- The parametric integral is homogeneous in the family. -/
+theorem parametricIntegral_smul (c : ℝ) :
+    parametricIntegral μ (fun a ↦ c • θ a) = c • parametricIntegral μ θ :=
+  funext fun x ↦ integral_smul c fun a ↦ @id (E [⋀^Fin k]→L[ℝ] F) (θ a x)
+
+/-- The parametric integral is additive in the family, when the values at every point are
+integrable. -/
+theorem parametricIntegral_add (η : N → RoughForm I M F k)
+    (hθ : ∀ x, Integrable (fun a ↦ @id (E [⋀^Fin k]→L[ℝ] F) (θ a x)) μ)
+    (hη : ∀ x, Integrable (fun a ↦ @id (E [⋀^Fin k]→L[ℝ] F) (η a x)) μ) :
+    parametricIntegral μ (fun a ↦ θ a + η a) =
+      parametricIntegral μ θ + parametricIntegral μ η :=
+  -- `integral_add` is elaborated on its own, in `E [⋀^Fin k]→L[ℝ] F`: against the goal it would
+  -- look for a norm on the fibre `T_x M [⋀^Fin k]→L[ℝ] F`, which has none.
+  funext fun x ↦ (integral_add (hθ x) (hη x) :)
 
 variable [CompleteSpace F]
 
