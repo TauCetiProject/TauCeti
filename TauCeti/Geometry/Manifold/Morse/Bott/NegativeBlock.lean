@@ -37,8 +37,9 @@ component of `L` is contracted. The negative block `P⁻ ∘ L` restricted to `�
   `Hessₛ` on `ν⁻`, neither does its negative block (`normalHessian_negativeBlock_apply_self_le`).
   So the negative block of a linear map preserving `Hessₛ` is a linear automorphism of each fibre
   of `ν⁻` which expands the norm `√(-Hessₛ)`. For a family `L`, the negative blocks are continuous
-  linear automorphisms (`negativeBlockContinuousLinearEquiv`), continuous on the total space of
-  `ν⁻` when `L` is continuous on that of the normal bundle
+  linear automorphisms (`negativeBlockContinuousLinearEquiv`). For a smooth fibre metric, `f`
+  smooth along `i` and the normal bundle of the expected rank, they are continuous on the total
+  space of `ν⁻` when `L` is continuous on that of the normal bundle
   (`continuous_negativeBlockContinuousLinearEquiv`).
 * For a continuous function `Θ` in the normal form `f (Θ x) = c + ½ Hessₛ (x, x)` on an open
   neighbourhood `O` of the zero section, and `L` continuous on the total space, the straight-line
@@ -163,8 +164,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 Hessian negative on the nonzero negative normal vectors, as a family of continuous linear
 automorphisms of the negative normal spaces: at each `s` it is `negativeBlockEquiv`, which is
 continuous since the fibres are finite-dimensional. On the total space of `ν⁻` it is continuous
-when `L` is (`continuous_negativeBlockContinuousLinearEquiv`), so it induces a map of Thom pairs of
-`ν⁻` (`TauCeti.thomPairMapOfFiberwise`). -/
+when `L` is continuous, `f` is smooth along `i` and `g` is a smooth fibre metric
+(`continuous_negativeBlockContinuousLinearEquiv`), so it then induces a map of Thom pairs of `ν⁻`
+(`TauCeti.thomPairMapOfFiberwise`). -/
 def negativeBlockContinuousLinearEquiv
     (hL : ∀ s, ∀ v ∈ h.negativeNormalSpace hn g s, v ≠ 0 →
       h.normalHessian hn s (L s v) (L s v) < 0) (s : S) :
@@ -224,9 +226,12 @@ private theorem continuous_negativeNormalProjection_add_smul
     (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul_totalSpace
       ((hL.comp continuous_snd).sub_totalSpace ℝ hPL)
 
-/-- **The negative blocks of a continuous fibrewise linear map are continuous.** Let `L` be a
-fibrewise linear map of the normal bundle, continuous on the total space, which keeps the normal
-Hessian negative on the nonzero negative normal vectors. Then its negative blocks
+/-- **The negative blocks of a continuous fibrewise linear map are continuous.** Let `f` be smooth
+along the nondegenerate critical submanifold `i`, whose normal bundle has rank
+`dim P = dim M - dim S` (`hdim`), and let `g` be a smooth fibre metric on it, so that the projection
+`P⁻` onto `ν⁻` is continuous. Let `L` be a fibrewise linear map of the normal bundle, continuous on
+the total space, which keeps the normal Hessian negative on the nonzero negative normal vectors.
+Then its negative blocks
 (`negativeBlockContinuousLinearEquiv`) form a continuous map of the total space of the negative
 normal bundle `ν⁻`, with the topology of a subspace of the normal bundle
 (`TauCeti.subbundleTopology`), whatever model fibre `F''` labels it. -/

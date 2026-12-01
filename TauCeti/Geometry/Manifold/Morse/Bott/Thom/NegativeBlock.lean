@@ -165,7 +165,21 @@ private theorem negativeDiscRescale_fst_apply (h : i.IsNondegenerateCriticalSubm
         h.negativeComponentRescale hn g.toRiemannianMetric T ⟨v.val.proj, v.val.snd⟩ :=
   fun v ↦ by
     rw [negativeDiscRescale, TopPair.ofInclusionMap_fst_apply]
+    -- `R'` only repackages the rescaled vector `R ⟨v.proj, v.snd⟩` as `⟨proj, ⟨snd, _⟩⟩`, so
+    -- reading it back in the normal bundle is the eta rule of `TotalSpace` and `Subtype`.
     rfl
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold J ∞ S] in
+/-- On the sphere bundle of the gauge of size `ε > 0` of the negative normal bundle,
+`-½ Hessₛ (v, v) = ε`. -/
+private theorem neg_half_normalHessian_eq_of_mem_gaugeSphereBundle
+    (h : i.IsNondegenerateCriticalSubmanifold f)
+    {g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn} {F'' : Type*} {ε : ℝ}
+    (hε : 0 < ε) {v : TotalSpace F'' fun s ↦ h.negativeNormalSpace hn g s}
+    (hv : v ∈ gaugeSphereBundle (h.negativeNormalGauge hn g F'' ε)) :
+    -(2⁻¹ * h.normalHessian hn v.proj v.snd v.snd) = ε := by
+  rwa [mem_gaugeSphereBundle, IsCriticalSubmanifold.negativeNormalGauge_apply, Real.sqrt_eq_one,
+    div_eq_one_iff_eq hε.ne'] at hv
 
 /-- **`Θ ∘ T` attaches the negative disc bundle as `Θ` composed with the rescaling, in homology.**
 Let `ψ` be a map of pairs `(D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` from the disc-sphere pair of
@@ -260,10 +274,12 @@ private theorem singularHomologyMap_eq_negativeDiscRescale_comp
   -- Along it the sphere bundle stays in `{f ≤ c - ε}`, where `-½ Hessₛ (v, v) = ε`.
   have hhom := (TopPair.ofInclusionHomotopy (hst := gaugeSphereBundle_subset_gaugeDiscBundle ρ)
       (hst' := sublevel_mono f (by linarith : c - ε ≤ c + ε)) F fun t v hv ↦ by
-    have hS := ((IsCriticalSubmanifold.mem_negativeSphereBundle hn).1
-      ((IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge hn hε (P := P)).1 hv)).2
+    have hS := h.neg_half_normalHessian_eq_of_mem_gaugeSphereBundle hn hε hv
     have h₁ : f (H (t, ι v)) ≤ c + 2⁻¹ * h.normalHessian hn v.val.proj v.val.snd v.val.snd :=
       hHf t (ι v)
+    -- The goal is membership of `F (t, v)` in the sublevel `{x | f x ≤ c - ε}`, an applied
+    -- set-builder whose element is the value `⟨H (t, ι v), _⟩` of the structure `F`; `change`
+    -- unfolds both, which `Set.mem_ofPred_eq` alone does not, so that `linarith` sees `h₁`.
     change f (H (t, ι v)) ≤ c - ε
     linarith).congr_singularHomologyMap R n
   rw [← TopPair.singularHomologyMap_comp]
@@ -331,19 +347,18 @@ private theorem singularHomologyMap_negativeDiscRescale_comp_gaugeDiscSpherePair
         (Pm v.val.proj (L v.val.proj v.val.snd)))) (fun x ↦ ?_) (fun x ↦ ?_) (fun x ↦ ?_)
     R n).symm
   · rw [TopPair.Hom.fst_comp, TopCat.comp_app]
-    erw [gaugeDiscSpherePairMap_fst_apply hρ x, thomPairMapOfFiberwise_fst_apply]
-    rfl
+    exact (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id S) _))
+      (gaugeDiscSpherePairMap_fst_apply hρ x)).trans
+        (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id S) _ _)
   · rw [TopPair.Hom.fst_comp, TopCat.comp_app]
-    erw [gaugeDiscSpherePairMap_fst_apply hρ]
+    refine (gaugeDiscSpherePairMap_fst_apply hρ _).trans ?_
     have := h.negativeDiscRescale_fst_apply hn hfs hdim g (Fin r → ℝ) hε hLc.continuousOn hTH x
     rw [negativeComponentRescale_def] at this
     refine injective_totalSpace_subbundle P (Fin r → ℝ) _ (this.trans ?_)
     simp [A, Pm, TotalSpace.mk']
   -- On the sphere bundle `Hessₛ (v, v) = -2ε < 0`, and `P⁻ (L v) = A v` is a nonzero negative
   -- normal vector, so `Hessₛ (P⁻ (L v), P⁻ (L v)) < 0` too.
-  · have hS := ((IsCriticalSubmanifold.mem_negativeSphereBundle hn).1
-      ((IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge hn hε (P := P)).1
-        x.property)).2
+  · have hS := h.neg_half_normalHessian_eq_of_mem_gaugeSphereBundle hn hε x.property
     have hq : h.normalHessian hn x.val.proj x.val.snd x.val.snd < 0 := by linarith
     have hv0 : x.val.snd ≠ 0 := fun h0 ↦ by simp [h0] at hq
     have hp := h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn g.toRiemannianMetric
