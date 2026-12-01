@@ -1,0 +1,98 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.NumberField.Units.Basic
+public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+import TauCeti.NumberTheory.NumberField.Quadratic.Units
+
+/-!
+# The unit index `u` of an imaginary quadratic field
+
+Heights of Heegner points and the Gross–Zagier formula carry a factor `u²`, where `u` is the
+order of `𝓞_K^× / {±1}` for an imaginary quadratic field `K`: the number of units up to sign,
+which is also the order of the effective stabilizer of a CM point. This is half the number
+`w = torsionOrder K` of roots of unity in `K`, not `w` itself.
+
+We define `halfTorsionOrder K := torsionOrder K / 2` in `ℚ` for every number field `K`.
+For an imaginary quadratic field every unit is a root of unity, and the definition is the index
+of `{±1}` in the units. From the count of roots of unity it is `3` at discriminant `-3`, `2` at
+discriminant `-4`, and `1` otherwise.
+
+## Main definitions and results
+
+* `TauCeti.NumberField.Units.halfTorsionOrder`: half the number of roots of unity, in `ℚ`.
+* `TauCeti.NumberField.Units.two_mul_halfTorsionOrder`: `2 * u = w`.
+* `TauCeti.NumberField.Units.halfTorsionOrder_ne_torsionOrder`: `u ≠ w`.
+* `TauCeti.NumberField.Units.halfTorsionOrder_eq_index_zpowers_neg_one`: for an imaginary
+  quadratic field, `u` is the index of `{±1}` in the units of the ring of integers.
+* `TauCeti.NumberField.Units.halfTorsionOrder_eq_of_finrank_eq_two`: for a quadratic field of
+  discriminant `D`, `u` is `2` if `D = -4`, `3` if `D = -3`, and `1` otherwise.
+
+## References
+
+* B. Gross and D. Zagier, *Heegner points and derivatives of L-series*, Invent. Math. 84 (1986),
+  Chapter I, §6.
+* L. Cai, J. Shu and Y. Tian, *Explicit Gross–Zagier and Waldspurger formulae*, §1.
+-/
+
+public section
+
+open NumberField NumberField.Units Module
+open scoped NumberField
+
+namespace TauCeti.NumberField.Units
+
+variable (K : Type*) [Field K]
+
+/-- Half the number of roots of unity of a number field `K`, as a rational number. For an
+imaginary quadratic field this is the unit index `u = #(𝓞_K^× / {±1})` of the Gross–Zagier
+formula (`halfTorsionOrder_eq_index_zpowers_neg_one`). For a real quadratic field the unit group
+is infinite and this is not that index. -/
+@[expose] noncomputable def halfTorsionOrder : ℚ :=
+  (torsionOrder K : ℚ) / 2
+
+theorem halfTorsionOrder_def : halfTorsionOrder K = (torsionOrder K : ℚ) / 2 := rfl
+
+/-- `2u = w`. -/
+theorem two_mul_halfTorsionOrder : 2 * halfTorsionOrder K = torsionOrder K := by
+  rw [halfTorsionOrder]
+  ring
+
+/-- The unit index is never the full number of roots of unity: `w ≠ 0`, so `w / 2 ≠ w`. -/
+theorem halfTorsionOrder_ne_torsionOrder [NumberField K] :
+    halfTorsionOrder K ≠ torsionOrder K := by
+  have hw : (torsionOrder K : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (torsionOrder_ne_zero K)
+  rw [halfTorsionOrder]
+  intro h
+  exact hw (by linarith)
+
+variable {K} [NumberField K]
+
+/-- **The unit index of a quadratic field from its discriminant.** A quadratic field of
+discriminant `D` has `u = 2` if `D = -4`, `u = 3` if `D = -3`, and `u = 1` otherwise. -/
+theorem halfTorsionOrder_eq_of_finrank_eq_two (hK : finrank ℚ K = 2) :
+    halfTorsionOrder K = if discr K = -4 then 2 else if discr K = -3 then 3 else 1 := by
+  rw [halfTorsionOrder, torsionOrder_eq_of_finrank_eq_two hK]
+  split_ifs <;> norm_num
+
+/-- **The unit index is the index of `{±1}`.** For an imaginary quadratic field every unit is a
+root of unity, so `u = w / 2` is the index of the subgroup `{±1}` in `𝓞_K^×`. -/
+theorem halfTorsionOrder_eq_index_zpowers_neg_one [IsTotallyComplex K] (hK : finrank ℚ K = 2) :
+    halfTorsionOrder K = (Subgroup.zpowers (-1 : (𝓞 K)ˣ)).index := by
+  have hcard : Nat.card (𝓞 K)ˣ = torsionOrder K := by
+    rw [torsionOrder, torsion_eq_top_of_isTotallyComplex hK, Subgroup.card_top]
+  have hord : orderOf (-1 : (𝓞 K)ˣ) = 2 := by
+    rw [← orderOf_units, Units.val_neg, Units.val_one, orderOf_neg_one, ringChar.eq_zero]
+    norm_num
+  have h := Subgroup.card_mul_index (Subgroup.zpowers (-1 : (𝓞 K)ˣ))
+  rw [Nat.card_zpowers, hord, hcard] at h
+  rw [halfTorsionOrder, ← h]
+  push_cast
+  ring
+
+end TauCeti.NumberField.Units
