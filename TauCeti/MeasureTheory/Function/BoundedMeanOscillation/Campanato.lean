@@ -65,13 +65,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
-/-- `r^(-n) (2 r)^n = 2^n` for `r > 0`. -/
-private theorem ofReal_rpow_neg_mul_ofReal_pow {n : ℕ} {r : ℝ} (hr : 0 < r) :
-    ENNReal.ofReal (r ^ (-(n : ℝ))) * ENNReal.ofReal ((2 * r) ^ n) = 2 ^ n := by
-  rw [← ENNReal.ofReal_mul (by positivity), mul_pow, Real.rpow_neg hr.le, Real.rpow_natCast,
-    mul_left_comm, inv_mul_cancel₀ (by positivity), mul_one, ENNReal.ofReal_pow zero_le_two,
-    ENNReal.ofReal_ofNat]
-
 /-- **Functions of bounded mean oscillation lie in `𝓛^{1,n}`.** On a finite-dimensional real
 normed space of dimension `n` with an additive Haar measure `μ`, the Campanato seminorm of `f`
 with exponents `p = 1` and `λ = n` on any set `Ω` is at most `2ⁿ⁺¹ μ(B(0, 1))` times the BMO
@@ -109,7 +102,12 @@ theorem campanatoSeminormPow_one_finrank_le_mul_bmoSeminorm {Ω : Set E} {f : E 
         rw [Measure.addHaar_ball_of_pos μ x (by positivity)]
         ring
     _ = 2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) * bmoSeminorm f μ := by
-        rw [ofReal_rpow_neg_mul_ofReal_pow hr, pow_succ, mul_comm 2 (2 ^ _)]
+        have h2 : r ^ (-(finrank ℝ E : ℝ)) * (2 * r) ^ finrank ℝ E = 2 ^ finrank ℝ E := by
+          rw [Real.rpow_neg hr.le, Real.rpow_natCast, mul_pow]
+          field_simp
+        rw [← ENNReal.ofReal_mul (by positivity), h2, ENNReal.ofReal_pow zero_le_two,
+          ENNReal.ofReal_ofNat]
+        ring
 
 /-- **`𝓛^{1,n}(E)` lies in BMO.** On a finite-dimensional real normed space of dimension `n` with
 an additive Haar measure `μ`, the BMO seminorm of `f`, taken over open balls, is controlled by
@@ -120,12 +118,10 @@ theorem mul_bmoSeminorm_le_two_mul_campanatoSeminormPow {f : E → F}
     μ (ball (0 : E) 1) * bmoSeminorm f μ ≤ 2 * campanatoSeminormPow μ univ 1 (finrank ℝ E) f := by
   set n := finrank ℝ E
   set A := campanatoSeminormPow μ univ 1 n f
-  have h1 : μ (ball (0 : E) 1) ≠ 0 := (measure_ball_pos μ 0 one_pos).ne'
-  have h1' : μ (ball (0 : E) 1) ≠ ∞ := measure_ball_lt_top.ne
-  suffices h : bmoSeminorm f μ ≤ (μ (ball (0 : E) 1))⁻¹ * (2 * A) by
-    calc μ (ball (0 : E) 1) * bmoSeminorm f μ
-        ≤ μ (ball (0 : E) 1) * ((μ (ball (0 : E) 1))⁻¹ * (2 * A)) := by gcongr
-      _ = 2 * A := by rw [← mul_assoc, ENNReal.mul_inv_cancel h1 h1', one_mul]
+  set ω := μ (ball (0 : E) 1)
+  have hω : ω ≠ 0 := (measure_ball_pos μ 0 one_pos).ne'
+  have hω' : ω ≠ ∞ := measure_ball_lt_top.ne
+  rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl hω) (Or.inl hω')]
   refine bmoSeminorm_le fun x r => ?_
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr]
@@ -134,14 +130,9 @@ theorem mul_bmoSeminorm_le_two_mul_campanatoSeminormPow {f : E → F}
   have hrn : ENNReal.ofReal (r ^ n) ≠ 0 := by simp [hr]
   -- The Campanato seminorm bounds the integral over the closed ball `s` by `rⁿ A`.
   have hs : ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ ≤ ENNReal.ofReal (r ^ n) * A := by
-    have h := le_campanatoSeminormPow (μ := μ) (p := 1) (lam := n) (f := f) (mem_univ x) hr
-    simp_rw [ENNReal.rpow_one, Measure.restrict_univ] at h
-    calc ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ
-        = ENNReal.ofReal (r ^ n) * (ENNReal.ofReal (r ^ (-(n : ℝ))) *
-            ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ) := by
-          rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_natCast,
-            ← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one, one_mul]
-      _ ≤ ENNReal.ofReal (r ^ n) * A := by gcongr
+    simpa [Real.rpow_natCast] using
+      setLIntegral_enorm_sub_setAverage_rpow_le_mul_campanatoSeminormPow (μ := μ) (p := 1)
+        (lam := n) (f := f) (mem_univ x) hr
   -- Replacing the average over `B` by the average over `s ⊇ B` costs a factor `2`.
   have hB : ∫⁻ y in B, ‖f y - ⨍ z in B, f z ∂μ‖ₑ ∂μ ≤ 2 * (ENNReal.ofReal (r ^ n) * A) :=
     calc ∫⁻ y in B, ‖f y - ⨍ z in B, f z ∂μ‖ₑ ∂μ
@@ -150,15 +141,16 @@ theorem mul_bmoSeminorm_le_two_mul_campanatoSeminormPow {f : E → F}
       _ ≤ 2 * ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ :=
           mul_le_mul_right (lintegral_mono_set ball_subset_closedBall) 2
       _ ≤ 2 * (ENNReal.ofReal (r ^ n) * A) := by gcongr
-  rw [setLAverage_eq, Measure.addHaar_ball_of_pos μ x hr, ENNReal.div_eq_inv_mul,
-    ENNReal.mul_inv (Or.inl hrn) (Or.inl ENNReal.ofReal_ne_top)]
-  calc (ENNReal.ofReal (r ^ n))⁻¹ * (μ (ball (0 : E) 1))⁻¹ *
-        ∫⁻ y in B, ‖f y - ⨍ z in B, f z ∂μ‖ₑ ∂μ
-      ≤ (ENNReal.ofReal (r ^ n))⁻¹ * (μ (ball (0 : E) 1))⁻¹ *
-          (2 * (ENNReal.ofReal (r ^ n) * A)) := by gcongr
-    _ = (μ (ball (0 : E) 1))⁻¹ * (2 * A) := by
-        rw [mul_comm (ENNReal.ofReal (r ^ n))⁻¹, mul_assoc, mul_left_comm _ 2, ← mul_assoc _ _ A,
-          ENNReal.inv_mul_cancel hrn ENNReal.ofReal_ne_top, one_mul]
+  -- Since `μ B = rⁿ ω`, dividing by `rⁿ` gives the bound on the mean oscillation.
+  rw [ENNReal.le_div_iff_mul_le (Or.inl hω) (Or.inl hω'),
+    ← ENNReal.mul_le_mul_iff_right hrn ENNReal.ofReal_ne_top]
+  calc ENNReal.ofReal (r ^ n) * ((⨍⁻ y in B, ‖f y - ⨍ z in B, f z ∂μ‖ₑ ∂μ) * ω)
+      = μ B * ⨍⁻ y in B, ‖f y - ⨍ z in B, f z ∂μ‖ₑ ∂μ := by
+        rw [Measure.addHaar_ball_of_pos μ x hr]
+        ring
+    _ = ∫⁻ y in B, ‖f y - ⨍ z in B, f z ∂μ‖ₑ ∂μ := measure_mul_setLAverage _ measure_ball_lt_top.ne
+    _ ≤ 2 * (ENNReal.ofReal (r ^ n) * A) := hB
+    _ = ENNReal.ofReal (r ^ n) * (2 * A) := by ring
 
 /-- **`𝓛^{1,n}(E)` is BMO.** On a finite-dimensional real normed space of dimension `n` with an
 additive Haar measure, a locally integrable function has bounded mean oscillation exactly when
