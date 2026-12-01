@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.RingTheory.LocalRing.Herbrand.Basic
-public import TauCeti.RingTheory.Valuation.RamificationGroup
+public import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.FieldTheory.Galois.FiniteLevel
 
 /-!

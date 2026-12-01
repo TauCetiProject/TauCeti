@@ -65,7 +65,7 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`.
 * `twoVectorContraction_kahlerForm`: the contraction by `ω` is `J`, `v ⌟ ω = J v`.
 * `inner_kahlerForm_self`: `⟪ω, ω⟫ = dim V / 2`, so `‖ω‖² = 2` in dimension four
-  (`norm_kahlerForm_sq_eq_two`).
+  (`norm_kahlerForm_sq_eq_two`) and `ω ≠ 0` on a nonzero space (`kahlerForm_ne_zero`).
 * `norm_ιMulti_apply_sq`: `‖v ∧ J v‖² = ‖v‖⁴`.
 * `lieMap_kahlerForm`: `D_J ω = 0`.
 * `map_kahlerForm_of_isComplexLinearMap`: complex-linear isometries preserve `ω`.
@@ -247,6 +247,12 @@ theorem norm_kahlerForm_sq : ‖J.kahlerForm‖ ^ 2 = finrank ℝ V / 2 := by
 theorem norm_kahlerForm_sq_eq_two [Fact (finrank ℝ V = 4)] : ‖J.kahlerForm‖ ^ 2 = 2 := by
   rw [norm_kahlerForm_sq hJ, Fact.out (p := finrank ℝ V = 4)]
   norm_num
+
+/-- The Kähler two-vector of an orthogonal `J` on a nonzero space is nonzero, since
+`‖ω‖² = dim V / 2`. -/
+theorem kahlerForm_ne_zero [Nontrivial V] : J.kahlerForm ≠ 0 := by
+  rw [← norm_ne_zero_iff, ← pow_ne_zero_iff two_ne_zero, norm_kahlerForm_sq hJ]
+  exact div_ne_zero (Nat.cast_ne_zero.2 Module.finrank_pos.ne') two_ne_zero
 
 /-- `‖v ∧ J v‖² = ‖v‖⁴` for an orthogonal `J`, since `J v` is orthogonal to `v` and has the same
 norm. -/
