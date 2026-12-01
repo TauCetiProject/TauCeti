@@ -172,8 +172,8 @@ open FreeRigid
 variable (σ : Substitution S T)
 
 /-- The strong monoidal functor `S.FreeRigid ⥤ T.FreeRigid` induced by a raw substitution, defined
-as the universal lift of `σ.obj` and the quotient morphisms of `σ.coupon`. Exposed on objects so
-that dependent morphism types over substituted endpoints reduce on constructors. -/
+as the universal lift of `σ.obj` and the quotient morphisms of `σ.coupon`. -/
+-- Exposed so that dependent morphism types over substituted endpoints reduce on constructors.
 @[expose] def toFunctor : S.FreeRigid ⥤ T.FreeRigid :=
   FreeRigid.lift σ.obj (fun g ↦ FreeRigid.homMk (σ.coupon g))
 
@@ -264,7 +264,8 @@ theorem hext {σ σ' : Substitution S T} (hobj : σ.obj = σ'.obj)
 
 variable (S) in
 /-- The identity substitution, replacing each generating object and each coupon of `S` by
-itself. Exposed so that dependent morphism types over substituted endpoints reduce. -/
+itself. -/
+-- Exposed so that dependent morphism types over substituted endpoints reduce.
 @[expose] def id : Substitution S S where
   obj := FreeRigid.of
   coupon g := cast (by rw [FreeRigid.eval_of, FreeRigid.eval_of]) (Hom.coupon g)
@@ -287,8 +288,8 @@ theorem id_coupon (g : S.Coupon) :
   (rfl)
 
 /-- The diagrammatic composite of `σ` and `τ`: each generating object and coupon of `S` is
-replaced by its replacement under `σ`, into which `τ` is substituted. Exposed so that dependent
-morphism types over substituted endpoints reduce. -/
+replaced by its replacement under `σ`, into which `τ` is substituted. -/
+-- Exposed so that dependent morphism types over substituted endpoints reduce.
 @[expose] def comp (σ : Substitution S T) (τ : Substitution T U) : Substitution S U where
   obj a := RigidObject.eval τ.obj (σ.obj a).as
   coupon g := cast (by rw [FreeRigid.eval_eval, FreeRigid.eval_eval]) ((σ.coupon g).subst τ)
@@ -541,8 +542,8 @@ def comp (r : Renaming S T) (s : Renaming T U) : Renaming S U where
 
 /-- The typed substitution induced by a boundary-preserving renaming, sending each generating
 object `a` to `FreeRigid.of (r.obj a)` and transporting each coupon
-`FreeRigid.Hom.coupon (r.coupon g)` across the preserved boundaries. Exposed so that dependent
-morphism types over substituted endpoints reduce. -/
+`FreeRigid.Hom.coupon (r.coupon g)` across the preserved boundaries. -/
+-- Exposed so that dependent morphism types over substituted endpoints reduce.
 @[expose] def toSubstitution (r : Renaming S T) : Substitution S T where
   obj a := FreeRigid.of (r.obj a)
   coupon g :=

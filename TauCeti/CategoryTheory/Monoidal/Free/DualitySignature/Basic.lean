@@ -778,9 +778,9 @@ theorem natTrans_ext {F G : S.FreeRigid ⥤ D} [F.Monoidal] [G.LaxMonoidal] {α 
     refine Eq.trans ?_ (NatTrans.IsMonoidal.tensor (τ := β) ⟨X⟩ ⟨Y⟩).symm
     rw [hX, hY]
   | rightDual X hX =>
-    exact NatTrans.app_right_eq_of_exactPairing (⟨X⟩ : S.FreeRigid) (⟨X⟩ : S.FreeRigid)ᘁ hX
+    exact NatTrans.app_right_eq_of_app_left_eq (⟨X⟩ : S.FreeRigid) (⟨X⟩ : S.FreeRigid)ᘁ hX
   | leftDual X hX =>
-    exact NatTrans.app_left_eq_of_exactPairing (ᘁ(⟨X⟩ : S.FreeRigid)) ⟨X⟩ hX
+    exact NatTrans.app_left_eq_of_app_right_eq (ᘁ(⟨X⟩ : S.FreeRigid)) ⟨X⟩ hX
 
 variable (F G : S.FreeRigid ⥤ D) [F.Monoidal] [G.Monoidal] (e : ∀ a, F.obj (of a) ≅ G.obj (of a))
 
@@ -1346,7 +1346,7 @@ variable (S : TensorSignature.{u, v})
 /-- Interpreting a dual-free monoidal word via the generating objects of
 `S.toDualitySignature.FreeRigid` produces the object whose underlying `RigidObject` is
 `W.toRigidObject`. -/
-theorem projectObj_of_eq (W : FreeMonoidalCategory S.Obj) :
+theorem projectObj_freeRigidOf (W : FreeMonoidalCategory S.Obj) :
     FreeMonoidalCategory.projectObj (fun a : S.Obj ↦
       DualitySignature.FreeRigid.of (S := S.toDualitySignature) a) W = ⟨W.toRigidObject⟩ := by
   -- `mk_unit`/`mk_tensor` are `@[simp]`, but `W.toRigidObject` has type `RigidObject S.Obj`
@@ -1362,14 +1362,14 @@ theorem projectObj_of_eq (W : FreeMonoidalCategory S.Obj) :
 `FreeMonoidal`. -/
 @[expose] def toFreeRigid : S.FreeMonoidal ⥤ S.toDualitySignature.FreeRigid :=
   FreeMonoidal.lift (fun a : S.Obj ↦ DualitySignature.FreeRigid.of (S := S.toDualitySignature) a)
-    fun g ↦ eqToHom (projectObj_of_eq S (S.src g)) ≫
+    fun g ↦ eqToHom (projectObj_freeRigidOf S (S.src g)) ≫
       DualitySignature.FreeRigid.coupon (S := S.toDualitySignature) g ≫
-      eqToHom (projectObj_of_eq S (S.tgt g)).symm
+      eqToHom (projectObj_freeRigidOf S (S.tgt g)).symm
 
 instance : (toFreeRigid S).Monoidal := inferInstanceAs (FreeMonoidal.lift _ _).Monoidal
 
 @[simp] theorem toFreeRigid_obj (X : S.FreeMonoidal) :
-    (toFreeRigid S).obj X = ⟨X.as.toRigidObject⟩ := projectObj_of_eq S X.as
+    (toFreeRigid S).obj X = ⟨X.as.toRigidObject⟩ := projectObj_freeRigidOf S X.as
 @[simp] theorem toFreeRigid_obj_of (a : S.Obj) :
     (toFreeRigid S).obj (of a) = DualitySignature.FreeRigid.of a := rfl
 

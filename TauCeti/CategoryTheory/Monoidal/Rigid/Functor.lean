@@ -32,8 +32,8 @@ transformation `τ : F ⟶ G` satisfies `τ_{Xᘁ} ≫ δ^G_X ≫ (τ_X)ᘁ = δ
 (`CategoryTheory.Functor.mapLeftDualIso`), characterized through the two evaluations. Even when `G`
 is only lax monoidal, the component of a monoidal natural transformation `F ⟶ G` at one member of
 an exact pairing determines its component at the other
-(`CategoryTheory.NatTrans.app_right_eq_of_exactPairing` and
-`CategoryTheory.NatTrans.app_left_eq_of_exactPairing`).
+(`CategoryTheory.NatTrans.app_right_eq_of_app_left_eq` and
+`CategoryTheory.NatTrans.app_left_eq_of_app_right_eq`).
 
 Between right rigid categories, applying the comparison twice gives the bidual comparison
 `κ_X = δ_{Xᘁ} ≫ ((δ_X)ᘁ)⁻¹ : F.obj Xᘁᘁ ≅ (F.obj X)ᘁᘁ`
@@ -102,8 +102,8 @@ equivalence.
   exact pairing is inverse to the mate of its component at the other member, with respect to the
   image pairings. More generally, when the target is only lax monoidal, two monoidal natural
   transformations from a strong monoidal functor which agree at one member of an exact pairing
-  agree at the other (`CategoryTheory.NatTrans.app_right_eq_of_exactPairing` and
-  `CategoryTheory.NatTrans.app_left_eq_of_exactPairing`);
+  agree at the other (`CategoryTheory.NatTrans.app_right_eq_of_app_left_eq` and
+  `CategoryTheory.NatTrans.app_left_eq_of_app_right_eq`);
 * `TauCeti.doubleRightDualFunctor_mapRightDualIso`: the comparison is the identity for the double
   right dual functor, so that `CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom` specializes to
   the Freyd–Yetter identity `CategoryTheory.Iso.hom_app_rightDual` for a monoidal natural
@@ -664,7 +664,7 @@ theorem NatTrans.tensorHom_comp_μ_comp_map_evaluation {H : C ⥤ D} [H.LaxMonoi
 /-- If two monoidal natural transformations from a strong monoidal functor `F` to a lax monoidal
 functor `H` agree on the left member `X` of an exact pairing `(X, Y)`, then they agree on the right
 member `Y`. -/
-theorem NatTrans.app_right_eq_of_exactPairing {H : C ⥤ D} [H.LaxMonoidal] {α β : F ⟶ H}
+theorem NatTrans.app_right_eq_of_app_left_eq {H : C ⥤ D} [H.LaxMonoidal] {α β : F ⟶ H}
     [α.IsMonoidal] [β.IsMonoidal] (X Y : C) [ExactPairing X Y] (h : α.app X = β.app X) :
     α.app Y = β.app Y := by
   let _ : ExactPairing (F.obj X) (F.obj Y) := F.mapExactPairing X Y
@@ -704,7 +704,7 @@ theorem NatTrans.app_right_eq_of_exactPairing {H : C ⥤ D} [H.LaxMonoidal] {α 
 /-- If two monoidal natural transformations from a strong monoidal functor `F` to a lax monoidal
 functor `H` agree on the right member `Y` of an exact pairing `(X, Y)`, then they agree on the left
 member `X`. -/
-theorem NatTrans.app_left_eq_of_exactPairing {H : C ⥤ D} [H.LaxMonoidal] {α β : F ⟶ H}
+theorem NatTrans.app_left_eq_of_app_right_eq {H : C ⥤ D} [H.LaxMonoidal] {α β : F ⟶ H}
     [α.IsMonoidal] [β.IsMonoidal] (X Y : C) [ExactPairing X Y] (h : α.app Y = β.app Y) :
     α.app X = β.app X := by
   let _ : ExactPairing (F.obj X) (F.obj Y) := F.mapExactPairing X Y
