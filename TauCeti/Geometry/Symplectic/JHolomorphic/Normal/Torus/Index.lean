@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DbarKernel
 import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.SmoothInverse
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
@@ -56,6 +57,8 @@ So the realization of `∂bar + κ` is bijective and has index `0`.
 
 * `TauCeti.index_torusCauchyRiemannSobolevL_eq_zero`: the normal operator of a torus on the
   trivial line has index `0`.
+* `TauCeti.finrank_cokernel_torusCauchyRiemannSobolevL_zero`: with zero coefficients, the
+  cokernel has real dimension `2`.
 * `TauCeti.bijective_torusCauchyRiemannSobolevL_of_ker_eq_bot`: an injective realization is
   bijective.
 
@@ -350,6 +353,23 @@ theorem bijective_torusCauchyRiemannSobolevL_of_ker_eq_bot (hp : 1 < p) (hp_top 
   have := (isFredholm_torusCauchyRiemannSobolevL A hν hμ p hp hp_top).finite_coker
   exact ContinuousLinearMap.bijective_of_injective_of_index_eq_zero _ (LinearMap.ker_eq_bot.1 h)
     (index_torusCauchyRiemannSobolevL_eq_zero A hν hμ hp hp_top)
+
+/-- For a full lattice `L ⊆ ℂ` and `1 < p < ∞`, the cokernel of the realization of `∂bar` on
+functions over `ℂ ⧸ L`, the normal operator with zero coefficients, has real dimension `2`, like
+its kernel (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_zero`). -/
+theorem finrank_cokernel_torusCauchyRiemannSobolevL_zero {L : Submodule ℤ ℂ} [DiscreteTopology L]
+    [IsZLattice ℝ L]
+    (A : FiniteBundleAtlas ℂ (ℂ ⧸ L.toAddSubgroup) ℂ (Trivial (ℂ ⧸ L.toAddSubgroup) ℂ))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    Module.finrank ℝ (_ ⧸ (torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) (μ := fun _ ↦ 0)
+      contMDiff_const contMDiff_const p).range) = 2 := by
+  have : IsZLattice ℝ L.toAddSubgroup.toIntSubmodule :=
+    ⟨by rw [Submodule.toAddSubgroup_toIntSubmodule]; exact IsZLattice.span_top⟩
+  have h := ContinuousLinearMap.index_eq_finrank_sub (torusCauchyRiemannSobolevL A
+    (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const contMDiff_const p)
+  rw [index_torusCauchyRiemannSobolevL_eq_zero A contMDiff_const contMDiff_const hp hp_top,
+    finrank_ker_torusCauchyRiemannSobolevL_zero A hp] at h
+  omega
 
 end Index
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TrivialDbar
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Index
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DbarKernel
 
 /-!
@@ -55,12 +55,6 @@ example (hp : 1 < p) (hp_top : p ≠ ⊤) :
     finrank ℝ (_ ⧸ (((j).isRealCauchyRiemannOperator_dbarFunction (F := ℂ)).sobolevL A
       ((j).contMDiffCovariantDerivativeOn_dbarFunction (F := ℂ) le_rfl) volume p).range) = 2 := by
   rw [← torusCauchyRiemannSobolevL_zero_eq_sobolevL_dbarFunction]
-  have h := ContinuousLinearMap.index_eq_finrank_sub
-    (torusCauchyRiemannSobolevL A (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) contMDiff_const
-      contMDiff_const p)
-  have hk := finrank_ker_torusCauchyRiemannSobolevL_zero A hp
-  rw [index_torusCauchyRiemannSobolevL_eq_zero A contMDiff_const contMDiff_const hp hp_top] at h
-  rw [hk] at h
-  omega
+  exact finrank_cokernel_torusCauchyRiemannSobolevL_zero A hp hp_top
 
 end TauCeti.SquareTorusIndex
