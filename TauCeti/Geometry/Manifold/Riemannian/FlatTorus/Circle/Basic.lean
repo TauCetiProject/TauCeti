@@ -30,8 +30,15 @@ distance `d(π t, b)` from any given real `t`
 * `TauCeti.FlatTorus.circleMk_eq_circleMk_iff`: two reals have the same image exactly when they
   differ by an integer.
 * `TauCeti.FlatTorus.dist_circleMk_circleMk_le`: the projection does not increase distances.
+* `TauCeti.FlatTorus.dist_circleMk_circleMk_of_abs_sub_le`: it is isometric on pairs at distance
+  at most `1 / 2`.
+* `TauCeti.FlatTorus.eq_of_circleMk_eq_of_abs_sub_lt_one`: it is injective on pairs at distance
+  less than `1`.
 * `TauCeti.FlatTorus.exists_circleMk_eq_and_abs_sub_eq`: the distance of the flat circle is
   attained by lifts.
+* `TauCeti.FlatTorus.isCoveringMap_circleMk`: the projection is a covering map.
+* `TauCeti.FlatTorus.sub_eq_sub_of_circleMk_comp_eq_circleMk_comp`: two lifts of the same map out
+  of a preconnected space have the same displacements.
 
 ## References
 
@@ -86,6 +93,22 @@ theorem dist_circleMk_circleMk_le (s t : ℝ) : dist (circleMk s) (circleMk t) �
   simpa [circleMk, Real.dist_eq] using dist_mk_mk_le (EuclideanSpace.single (0 : Fin 1) s)
     (EuclideanSpace.single (0 : Fin 1) t)
 
+/-- Two reals at distance less than `1` with the same image in the flat circle are equal. -/
+theorem eq_of_circleMk_eq_of_abs_sub_lt_one {s t : ℝ} (h : circleMk s = circleMk t)
+    (hst : |s - t| < 1) : s = t := by
+  obtain ⟨k, rfl⟩ := circleMk_eq_circleMk_iff.1 h
+  rw [add_sub_cancel_left] at hst
+  have hk : k = 0 := Int.abs_lt_one_iff.1 (by exact_mod_cast hst)
+  rw [hk, Int.cast_zero, add_zero]
+
+/-- **The projection onto the flat circle is isometric on pairs at distance at most `1 / 2`.** -/
+theorem dist_circleMk_circleMk_of_abs_sub_le {s t : ℝ} (h : |s - t| ≤ 1 / 2) :
+    dist (circleMk s) (circleMk t) = |s - t| := by
+  have hd : dist (EuclideanSpace.single (0 : Fin 1) s) (EuclideanSpace.single (0 : Fin 1) t) =
+      |s - t| := by
+    rw [PiLp.dist_single_same, Real.dist_eq]
+  rw [circleMk, circleMk, dist_mk_mk_of_dist_le (hd ▸ h), hd]
+
 /-- **The distance of the flat circle is attained by lifts.** Every point `b` of the flat circle
 lifts to a real `s` at distance `d(π t, b)` from `t`. -/
 theorem exists_circleMk_eq_and_abs_sub_eq (t : ℝ) (b : FlatTorus 1) :
@@ -101,5 +124,32 @@ theorem exists_circleMk_eq_and_abs_sub_eq (t : ℝ) (b : FlatTorus 1) :
       conv_lhs => rw [hz0]
       rw [PiLp.dist_single_same, Real.dist_eq, abs_sub_comm]
     exact hz'.symm.trans htz
+
+/-- **The projection `ℝ → S¹` is a covering map**: it is the projection of the flat torus
+`ℝ¹ → ℝ¹ / ℤ¹` composed with the identification of `ℝ` with `ℝ¹`. -/
+theorem isCoveringMap_circleMk : IsCoveringMap circleMk := by
+  set e : ℝ ≃ₜ EuclideanSpace ℝ (Fin 1) :=
+    ((PiLp.homeomorph 2 fun _ : Fin 1 ↦ ℝ).trans (Homeomorph.funUnique (Fin 1) ℝ)).symm
+  have he : circleMk = mk ∘ e := funext fun t ↦ by
+    rw [circleMk_def, Function.comp_apply]
+    congr 1
+    ext i
+    rw [Subsingleton.elim i 0, PiLp.single_apply, ite_eq_left rfl]
+    -- The inverse of `PiLp.homeomorph` is `WithLp.toLp`, inverse to `ofLp` by definition.
+    rfl
+  rw [he]
+  exact isCoveringMap_mk.comp_homeomorph e
+
+/-- **Two lifts to `ℝ` of the same map into the flat circle have the same displacements**: on a
+preconnected space, two continuous `f, g : X → ℝ` with `π ∘ f = π ∘ g` differ by a constant
+integer, by uniqueness of lifts through the covering `π`. -/
+theorem sub_eq_sub_of_circleMk_comp_eq_circleMk_comp {X : Type*} [TopologicalSpace X]
+    [PreconnectedSpace X] {f g : X → ℝ} (hf : Continuous f) (hg : Continuous g)
+    (h : circleMk ∘ f = circleMk ∘ g) (x y : X) : f y - f x = g y - g x := by
+  obtain ⟨c, hc⟩ := circleMk_eq_circleMk_iff.1 (congrFun h x)
+  have hfg : f = fun z ↦ g z + c := isCoveringMap_circleMk.eq_of_comp_eq hf
+    (hg.add continuous_const) (h.trans (funext fun z ↦ (circleMk_add_intCast (g z) c).symm)) x hc
+  rw [hfg]
+  ring
 
 end TauCeti.FlatTorus
