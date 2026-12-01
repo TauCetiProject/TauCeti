@@ -1250,9 +1250,14 @@ noncomputable def prodSubAdd (h2 : IsUnit (2 : Module.End R V)) : (V × V) ≃�
   -- Halving the sum and the difference of `x - y` and `x + y` recovers `x` and `y`.
   have half : ∀ x y : V, (↑h2.unit⁻¹ : Module.End R V) ((x + y) + (x - y)) = x ∧
       (↑h2.unit⁻¹ : Module.End R V) ((x + y) - (x - y)) = y := fun x y ↦ by
-    constructor
-    · convert Module.End.isUnit_inv_apply_apply_of_isUnit h2 x using 2; simp; abel
-    · convert Module.End.isUnit_inv_apply_apply_of_isUnit h2 y using 2; simp; abel
+    -- The sum and the difference are the doubles of `x` and `y`.
+    have hx : (x + y) + (x - y) = (2 : Module.End R V) x := by
+      rw [Module.End.ofNat_apply, two_nsmul]; abel
+    have hy : (x + y) - (x - y) = (2 : Module.End R V) y := by
+      rw [Module.End.ofNat_apply, two_nsmul]; abel
+    rw [hx, hy]
+    exact ⟨Module.End.isUnit_inv_apply_apply_of_isUnit h2 x,
+      Module.End.isUnit_inv_apply_apply_of_isUnit h2 y⟩
   { toLinearMap := LinearMap.prodSubAdd R V
     invFun p :=
       ((↑h2.unit⁻¹ : Module.End R V) (p.2 + p.1), (↑h2.unit⁻¹ : Module.End R V) (p.2 - p.1))
