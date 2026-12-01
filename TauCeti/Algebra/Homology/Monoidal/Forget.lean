@@ -8,12 +8,13 @@ module
 public import Mathlib.Algebra.Homology.Monoidal
 
 /-!
-# Forgetting the differential as a monoidal functor
+# The degree-zero unit comparison for forgetting the differential
 
-The graded object underlying a tensor product of complexes is the tensor product of the
-underlying graded objects. The comparison at the unit identifies the two objects concentrated
-in degree zero. Mathlib's `HomologicalComplex.Monoidal.inducingFunctorData` packages both
-comparisons and their coherence laws.
+The lemma `tensorUnit₀_inv_forget_ε` computes the unit comparison of the monoidal functor
+`HomologicalComplex.forget` on the canonical copy of the ground tensor unit in degree zero.
+Mathlib's `HomologicalComplex.Monoidal.inducingFunctorData` supplies this comparison. The formula
+lets us identify a transported enriched identity with the original enriched identity in complexes
+at degree zero.
 -/
 
 public section
