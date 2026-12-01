@@ -290,6 +290,11 @@ theorem restrictLinearMap_apply (U : Opens M) (s : Cₛ^n⟮I; F, V⟯) :
     dsimp% only [ContinuousMap.coe_mk]
       (restrictLinearMap I F n V U s = s.restrict U) := (rfl)
 
+@[simp]
+theorem restrict_sum {ι : Type*} (t : Finset ι) (f : ι → Cₛ^n⟮I; F, V⟯) (U : Opens M) :
+    (∑ i ∈ t, f i).restrict U = ∑ i ∈ t, (f i).restrict U :=
+  map_sum (restrictLinearMap I F n V U) f t
+
 /-! ### Functions with values in a normed algebra -/
 
 section NormedAlgebra

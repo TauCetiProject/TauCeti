@@ -74,7 +74,7 @@ private theorem dense_regular_cutoffAffineFamily [SecondCountableTopology M] {ι
       Surjective (sectionLinearization (F := F) 𝓘(ℝ, X) id
         (affineFamily (s₀.restrict U) (fun i ↦ (t i).restrict U) a) y) :=
     (isRegularSectionParameter_iff.mp ha) y
-  rw [affineFamily_restrict, sectionLinearization_restrict (by simp)] at hr
+  rw [← affineFamily_restrict, sectionLinearization_restrict (by simp)] at hr
   exact Surjective.of_comp (hr ((hread _ y).trans hx))
 
 end FiniteDimensionalBase
