@@ -49,7 +49,7 @@ coordinate at least `Rₖ + 1 > T` on it
 `TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_image_endShift_iff`), and the energy
 accounting for finitely many sequences of densities with a joint bound
 (`TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`)
-applies.
+applies, in its `_of_concentration` form giving masses at least `δ` at the bubbling points.
 
 ## Main results
 
@@ -212,6 +212,30 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le
     hH hHs hB (by linarith) hu
     (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
     hfl hint hcurv harea _)
+
+/-- The energy densities of maps converging in `C¹` on an open set `S ⊆ U` converge locally
+uniformly there, for a perturbation whose components `z ↦ K_z(w)` are `C³` jointly on `U × M`:
+`TauCeti.SmoothTwoForm.tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo` in the closed
+manifold `M`, with the Hamiltonian vector fields continuous in every chart. -/
+private theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
+    (hω : ω.IsNondegenerate) {U : Set (ℝ × ℝ)} {K : ℝ × ℝ → M → ℂ → ℝ}
+    (hK : ∀ w, ∀ z ∈ U, ∀ x,
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 3 (uncurry fun z x ↦ K z x w) (z, x))
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {S : Set (ℝ × ℝ)}
+    (hS : IsOpen S) (hSU : S ⊆ U) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S)
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
+    (hdconv : ∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
+    TendstoLocallyUniformlyOn
+      (fun n ↦ ω.floerEnergyDensity (fun z x ↦ K z x 1) (fun z x ↦ K z x Complex.I) (u n))
+      (ω.floerEnergyDensity (fun z x ↦ K z x 1) (fun z x ↦ K z x Complex.I) v) atTop S := by
+  have hX (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
+    (fun z hz x ↦ (hK w z hz x).of_le (by norm_num)) α
+  exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
+    (fun α _ ↦ (hX 1 α).continuousOn) (fun α _ ↦ (hX Complex.I α).continuousOn)
+    (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hS hSU hu
+    (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
 
 /-- **No energy is created at the long-neck end of the capped comparison family.** Under the
 hypotheses of
@@ -378,52 +402,38 @@ theorem
   obtain ⟨Φ, Z, Z', v, v', hΦ, hZ, -, hconc, hvC, hv, hvp, hvd, hvfl, hcap⟩ :=
     h0 hΩ hΩT hΩ' hΩ'D hΩ'q hR2 hRT' hu hfl hint hcurv harea
   choose hZ' _hcard' hconc' hvC' hv' hvp' hvd' hvfl' using hcap
-  -- The data of the pieces: Hamiltonian vector fields in the charts of `M`, Floer equations and
-  -- energy densities.
-  have hΩS : Ω ⊆ thricePuncturedSphereReal :=
-    hΩT.trans (hD₀T.trans (preimage_truncation_subset_thricePuncturedSphereReal T))
-  have hXP (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-    (fun z hz x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x w).of_le
-      (by norm_num)) α
-  have hXC (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2)
-    (U := (univ : Set (ℝ × ℝ)))
-    (fun _ _ _ ↦ (contMDiff_cappedPerturbation_apply hH hHs 1 0 w).contMDiffAt) α
+  -- The energy densities of the solutions and of the limits on the four pieces, indexed by
+  -- `Option Puncture`: `none` for the pair of pants and `some q` for the cap of the PSS plane at
+  -- `q`, read through the translation `χ_q` by the neck length.
+  let P (w : ℝ × ℝ → M) := ω.floerEnergyDensity
+    (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) w
+  let C (w : ℝ × ℝ → M) := ω.floerEnergyDensity
+    (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
+    (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I) w
   have hHs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)) :=
     (hHs r).of_le (by norm_num)
-  have hflP (k : ℕ) (y : ℝ × ℝ) (hy : y ∈ Ω) :=
-    ω.isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation h₀ (hR2 k)
-      (hRT' k) (hD₀T (hΩT hy)) (hfl k y)
-  have hflC (k : ℕ) (q : Puncture) (w : ℝ × ℝ) (hw : w ∈ Ω' q) :=
-    ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift h₀ (hJp q) hH hHs1 (hR2 k)
-      (hΩ'q q w hw) ((hu k).mdifferentiable (by simp) _) (hfl k _)
-  -- The energy accounting for the four pieces together, indexed by `Option Puncture`: `none` for
-  -- the pair of pants and `some q` for the cap of the PSS plane at `q`.
-  obtain ⟨ψ, M', hψ, hfint, hmass, hsum⟩ :=
-    exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le
+  -- The energy accounting for the four pieces together. Its hypotheses are checked piece by
+  -- piece: nonnegativity from the Floer equations, integrability and the joint bound from the
+  -- energy of the solutions, and convergence from the `C¹` convergence.
+  obtain ⟨ψ, M', hψ, hfint, hconcψ, hδM, hmass, hsum⟩ := (
+  exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le_of_concentration
       (μ := volume) (E := A + 2 * ∑ q, B q) (W := fun i : Option Puncture ↦ i.elim Ω Ω')
       (Z := fun i : Option Puncture ↦ i.elim Z Z')
-      (e := fun (i : Option Puncture) n ↦ i.elim
-        (ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u (Φ n)))
-        fun q ↦ ω.floerEnergyDensity
-          (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I)
-          (u (Φ n) ∘ realChart (q.endShift (R (Φ n) - 1))))
-      (f := fun i : Option Puncture ↦ i.elim
-        (ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
-        fun q ↦ ω.floerEnergyDensity
-          (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I) (v' q))
+      (e := fun (i : Option Puncture) n ↦
+        i.elim (P (u (Φ n))) fun q ↦ C (u (Φ n) ∘ realChart (q.endShift (R (Φ n) - 1))))
+      (f := fun i : Option Puncture ↦ i.elim (P v) fun q ↦ C (v' q))
       (by rintro (_ | q); exacts [hΩ, hΩ' q]) (by rintro (_ | q); exacts [hZ, hZ' q])
       (by
         rintro (_ | q) n y hy
         · exact floerEnergyDensity_nonneg hω
             (h₀.isNondegenerate.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 T _) _)
-            (hflP (Φ n) y hy)
+            (ω.isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation h₀
+              (hR2 _) (hRT' _) (hD₀T (hΩT hy)) (hfl _ y))
         · exact floerEnergyDensity_nonneg hω
             (h₀.isNondegenerate.tames_iff.1 (h₀.tames_cappedAlmostComplex J hJ 1 0 _) _)
-            (hflC (Φ n) q y hy))
+            (ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift h₀ (hJp q) hH hHs1
+              (hR2 _) (hΩ'q q y hy) ((hu _).mdifferentiable (by simp) _) (hfl _ _)))
       (by
         rintro (_ | q) n
         · exact (hint (Φ n)).integrableOn.congr_fun (fun y hy ↦
@@ -439,42 +449,25 @@ theorem
           hΩ'q ((hu _).of_le (by norm_num)) (hfl _) (hint _) (hcurv _) (harea _))
       (by
         rintro (_ | q)
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
-            (fun α _ ↦ (hXP 1 α).continuousOn) (fun α _ ↦ (hXP Complex.I α).continuousOn)
-            (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn
-            (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS)
-            (fun n ↦ ((hu (Φ n)).mdifferentiable (by simp)).mdifferentiableOn)
-            (fun _ ↦ mapsTo_univ _ _) hvC (mapsTo_univ _ _) hv fun α _ ↦ hvd α
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
-            (fun α _ ↦ (hXC 1 α).continuousOn) (fun α _ ↦ (hXC Complex.I α).continuousOn)
-            (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn
-            ((hΩ' q).sdiff (Z' q).finite_toSet.isClosed) (subset_univ _)
+        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt hω
+            (fun w z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x w) he he_inj
+            (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans (hΩT.trans (hD₀T.trans
+              (preimage_truncation_subset_thricePuncturedSphereReal T))))
+            (fun n ↦ ((hu (Φ n)).mdifferentiable (by simp)).mdifferentiableOn) hvC hv hvd
+        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt hω (U := univ)
+            (fun w _ _ _ ↦ (contMDiff_cappedPerturbation_apply hH hHs 1 0 w).contMDiffAt) he
+            he_inj ((hΩ' q).sdiff (Z' q).finite_toSet.isClosed) (subset_univ _)
             (fun n ↦ (((hu (Φ n)).comp (q.contDiff_realChart_endShift
               (R (Φ n) - 1)).contMDiff).mdifferentiable (by simp)).mdifferentiableOn)
-            (fun _ ↦ mapsTo_univ _ _) (hvC' q) (mapsTo_univ _ _) (hv' q)
-            fun α _ ↦ hvd' q α)
+            (hvC' q) (hv' q) (hvd' q))
+      (by rintro (_ | q); exacts [hconc, hconc' q]))
   rw [Fintype.sum_option] at hsum
-  -- Energy `δ` concentrates at every bubbling point, so every mass is at least `δ`.
-  have hδP (z : ℝ × ℝ) (hz : z ∈ Z) : δ ≤ M' none z := by
-    obtain ⟨r, hr, -, hrS⟩ :=
-      exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet (hZ hz)
-    exact le_of_tendsto_setIntegral_ball hΩ (hZ hz) hr ((hfint none).mono_set hrS)
-      (hmass none z hz) fun ε hε ↦ hψ.tendsto_atTop.eventually (hconc z hz ε hε)
-  have hδC (q : Puncture) (z : ℝ × ℝ) (hz : z ∈ Z' q) : δ ≤ M' (some q) z := by
-    obtain ⟨r, hr, -, hrS⟩ := exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff
-      (hΩ' q) (Z' q).finite_toSet (hZ' q hz)
-    exact le_of_tendsto_setIntegral_ball (hΩ' q) (hZ' q hz) hr
-      ((hfint (some q)).mono_set hrS) (hmass (some q) z hz)
-      fun ε hε ↦ hψ.tendsto_atTop.eventually (hconc' q z hz ε hε)
   have hψt := hψ.tendsto_atTop
-  exact ⟨Φ ∘ ψ, Z, Z', v, v', M' none, fun q ↦ M' (some q), hΦ.comp hψ, hZ,
-    fun z hz ε hε ↦ hψt.eventually (hconc z hz ε hε), hvC, (hv.comp_tendsto hψt :),
-    fun z hz ↦ (hvp z hz).comp hψt, fun α ↦ ((hvd α).comp_tendsto hψt :),
-    hvfl, hfint none, hδP, hmass none,
-    fun q ↦ ⟨hZ' q, fun z hz ε hε ↦ hψt.eventually (hconc' q z hz ε hε),
-      hvC' q, ((hv' q).comp_tendsto hψt :),
-      fun z hz ↦ (hvp' q z hz).comp hψt,
-      fun α ↦ ((hvd' q α).comp_tendsto hψt :), hvfl' q,
-      hfint (some q), hδC q, hmass (some q)⟩, hsum⟩
+  exact ⟨Φ ∘ ψ, Z, Z', v, v', M' none, fun q ↦ M' (some q), hΦ.comp hψ, hZ, hconcψ none, hvC,
+    (hv.comp_tendsto hψt :), fun z hz ↦ (hvp z hz).comp hψt, fun α ↦ ((hvd α).comp_tendsto hψt :),
+    hvfl, hfint none, hδM none, hmass none,
+    fun q ↦ ⟨hZ' q, hconcψ (some q), hvC' q, ((hv' q).comp_tendsto hψt :),
+      fun z hz ↦ (hvp' q z hz).comp hψt, fun α ↦ ((hvd' q α).comp_tendsto hψt :), hvfl' q,
+      hfint (some q), hδM (some q), hmass (some q)⟩, hsum⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

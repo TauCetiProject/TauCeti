@@ -88,6 +88,8 @@ The same accounting holds for finitely many sequences of densities `e i` on open
 whose energies together are at most `E`: along one subsequence each point of each `Z i` carries a
 mass, and the energies of all the limits off the `Z i` and all the masses together are at most
 `E` (`TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`).
+Where energy `δ` concentrates, each mass is at least `δ`, by its variant
+`exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le_of_concentration`.
 For a sequence of maps breaking into several pieces read in different moving coordinates, this
 says that no energy is created by the pieces together.
 
@@ -121,7 +123,8 @@ says that no energy is created by the pieces together.
 * `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`:
   the masses along a subsequence, each at least `δ` at points where energy `δ` concentrates.
 * `TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`:
-  the masses of finitely many sequences along one subsequence, with a joint energy bound.
+  the masses of finitely many sequences along one subsequence, with a joint energy bound, and its
+  `_of_concentration` variant, each mass at least `δ` at points where energy `δ` concentrates.
 * `TauCeti.eventually_tendsto_setIntegral_ball_congr`: the mass at a point only depends on the
   densities near it.
 
@@ -718,6 +721,39 @@ theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le
       (fun n ↦ (Fintype.sum_unique _).trans_le (hE n)) fun _ ↦ hlim
   exact ⟨ψ, m (), hψ, hf (), hm (), (Fintype.sum_unique _).symm.trans_le hmE⟩
 
+/-- **Energy masses of finitely many sequences at energy concentration points.** In
+`TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`, suppose
+moreover that energy at least `δ` concentrates at every point of each `Z i`: for every `ε > 0`,
+eventually `δ ≤ ∫_{B_ε(z) ∩ W i} e i n`. Then the concentration persists along the subsequence `ψ`,
+and every point of `Z i` carries a mass `m i z ≥ δ` (`TauCeti.le_of_tendsto_setIntegral_ball`). -/
+theorem
+exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le_of_concentration
+    {ι : Type*} [Fintype ι] {W : ι → Set X} {e : ι → ℕ → X → ℝ} {f : ι → X → ℝ}
+    {Z : ι → Finset X} (hW : ∀ i, IsOpen (W i)) (hZW : ∀ i, ↑(Z i) ⊆ W i)
+    (he : ∀ i n, ∀ y ∈ W i, 0 ≤ e i n y) (hint : ∀ i n, IntegrableOn (e i n) (W i) μ)
+    (hE : ∀ n, ∑ i, ∫ y in W i, e i n y ∂μ ≤ E)
+    (hlim : ∀ i, TendstoLocallyUniformlyOn (e i) (f i) atTop (W i \ ↑(Z i)))
+    (hconc : ∀ i, ∀ z ∈ Z i, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ W i, e i n y ∂μ) :
+    ∃ (ψ : ℕ → ℕ) (m : ι → X → ℝ), StrictMono ψ ∧ (∀ i, IntegrableOn (f i) (W i \ ↑(Z i)) μ) ∧
+      (∀ i, ∀ z ∈ Z i, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ W i, e i (ψ n) y ∂μ) ∧
+      (∀ i, ∀ z ∈ Z i, δ ≤ m i z) ∧
+      (∀ i, ∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, e i (ψ n) y ∂μ) atTop
+        (𝓝 (m i z + ∫ y in ball z ε \ {z}, f i y ∂μ))) ∧
+      ∑ i, (∫ y in W i \ ↑(Z i), f i y ∂μ + ∑ z ∈ Z i, m i z) ≤ E := by
+  obtain ⟨ψ, m, hψ, hf, hm, hmE⟩ :=
+    exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le hW hZW he hint
+      hE hlim
+  have hconcψ (i : ι) (z : X) (hz : z ∈ Z i) (ε : ℝ) (hε : 0 < ε) :
+      ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ W i, e i (ψ n) y ∂μ :=
+    hψ.tendsto_atTop.eventually (hconc i z hz ε hε)
+  refine ⟨ψ, m, hψ, hf, hconcψ, fun i z hz ↦ ?_, hm, hmE⟩
+  -- A punctured ball about `z` avoids the other points of `Z i`, so `f i` is integrable there.
+  obtain ⟨r, hr, -, hrS⟩ :=
+    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff (hW i) (Z i).finite_toSet
+      (hZW i hz)
+  exact le_of_tendsto_setIntegral_ball (hW i) (hZW i hz) hr ((hf i).mono_set hrS) (hm i z hz)
+    (hconcψ i z hz)
+
 /-- **Energy masses at energy concentration points.** In
 `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le`, suppose moreover
 that energy at least `δ` concentrates at every point of `Z`: for every `ε > 0`, eventually
@@ -734,16 +770,12 @@ theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of
       (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, e (ψ n) y ∂μ) atTop
         (𝓝 (m z + ∫ y in ball z ε \ {z}, f y ∂μ))) ∧
       ∫ y in Ω \ ↑Z, f y ∂μ + ∑ z ∈ Z, m z ≤ E := by
-  obtain ⟨ψ, m, hψ, hf, hm, hmE⟩ :=
-    exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le hΩ hZΩ he hint hE hlim
-  have hconcψ (z : X) (hz : z ∈ Z) (ε : ℝ) (hε : 0 < ε) :
-      ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, e (ψ n) y ∂μ :=
-    hψ.tendsto_atTop.eventually (hconc z hz ε hε)
-  refine ⟨ψ, m, hψ, hf, hconcψ, fun z hz ↦ ?_, hm, hmE⟩
-  -- A punctured ball about `z` avoids the other points of `Z`, so `f` is integrable there.
-  obtain ⟨r, hr, -, hrS⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet (hZΩ hz)
-  exact le_of_tendsto_setIntegral_ball hΩ (hZΩ hz) hr (hf.mono_set hrS) (hm z hz) (hconcψ z hz)
+  obtain ⟨ψ, m, hψ, hf, hconcψ, hδm, hm, hmE⟩ := (
+  exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le_of_concentration
+      (ι := Unit) (W := fun _ ↦ Ω) (e := fun _ ↦ e) (f := fun _ ↦ f) (Z := fun _ ↦ Z)
+      (fun _ ↦ hΩ) (fun _ ↦ hZΩ) (fun _ ↦ he) (fun _ ↦ hint)
+      (fun n ↦ (Fintype.sum_unique _).trans_le (hE n)) (fun _ ↦ hlim) fun _ ↦ hconc)
+  exact ⟨ψ, m (), hψ, hf (), hconcψ (), hδm (), hm (), (Fintype.sum_unique _).symm.trans_le hmE⟩
 
 end Mass
 
