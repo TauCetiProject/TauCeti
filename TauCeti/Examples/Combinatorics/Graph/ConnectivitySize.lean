@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.Graph.Connectivity.Whitney
+import TauCeti.Combinatorics.Graph.Connectivity.EdgeConnectivity
+import TauCeti.Combinatorics.Graph.Connectivity.VertexConnectivity
 
 /-!
 # Small examples of multigraph connectivity
