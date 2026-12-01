@@ -230,10 +230,11 @@ theorem ramificationIdxAt_specMap {R S : Type u} [CommRing R] [CommRing S] [Alge
   have := q.isPrime
   let φ := CommRingCat.ofHom (algebraMap R S)
   let p := PrimeSpectrum.comap φ.hom q
-  have : p.asIdeal.IsPrime := p.isPrime; have : q.asIdeal.LiesOver p.asIdeal := ⟨rfl⟩
-  let Rp := Localization.AtPrime p.asIdeal; let Sq := Localization.AtPrime q.asIdeal
-  let fLoc : Rp →+* Sq := Localization.localRingHom p.asIdeal q.asIdeal φ.hom rfl
-  let : Algebra Rp Sq := fLoc.toAlgebra
+  have : p.asIdeal.IsPrime := p.isPrime
+  have : q.asIdeal.LiesOver p.asIdeal := ⟨rfl⟩
+  let Rp := Localization.AtPrime p.asIdeal
+  let Sq := Localization.AtPrime q.asIdeal
+  let : Algebra Rp Sq := (Localization.localRingHom p.asIdeal q.asIdeal φ.hom rfl).toAlgebra
   have : IsScalarTower R Rp Sq := .of_algebraMap_eq fun r ↦
     (Localization.localRingHom_to_map p.asIdeal q.asIdeal φ.hom rfl r).symm
   have : IsLocalHom (algebraMap Rp Sq) :=
@@ -241,19 +242,12 @@ theorem ramificationIdxAt_specMap {R S : Type u} [CommRing R] [CommRing S] [Alge
   let SR := (Spec (.of R)).presheaf.stalk ((Spec.map φ) q)
   let SS := (Spec (.of S)).presheaf.stalk q
   let : Algebra SR SS := ((Spec.map φ).stalkMap q).hom.toAlgebra
-  let ep : CommRingCat.of Rp ≅ SR := (AlgebraicGeometry.Spec.stalkIso (.of R) p).symm
-  let eq : CommRingCat.of Sq ≅ SS := (AlgebraicGeometry.Spec.stalkIso (.of S) q).symm
-  have he : ∀ r : Rp, eq.commRingCatIsoToRingEquiv (algebraMap Rp Sq r) =
-      algebraMap SR SS (ep.commRingCatIsoToRingEquiv r) := fun r ↦ by
-    have hsq : ep.hom ≫ (Spec.map φ).stalkMap q = CommRingCat.ofHom fLoc ≫ eq.hom :=
-      ((Iso.eq_inv_comp (AlgebraicGeometry.Spec.stalkIso (.of R) p)).mpr
-        (Scheme.localRingHom_comp_stalkIso φ q)).symm
-    have heR : (ep.commRingCatIsoToRingEquiv : Rp →+* SR) = ep.hom.hom :=
-      Iso.commRingCatIsoToRingEquiv_toRingHom ep
-    have heS : (eq.commRingCatIsoToRingEquiv : Sq →+* SS) = eq.hom.hom :=
-      Iso.commRingCatIsoToRingEquiv_toRingHom eq
-    simpa [RingHom.algebraMap_toAlgebra, ← RingEquiv.coe_toRingHom, heR, heS] using
-      congr($(hsq).hom r).symm
+  let e := (Scheme.arrowStalkMapSpecIso φ q).symm
+  let ep : Rp ≃+* SR := (Arrow.leftFunc.mapIso e).commRingCatIsoToRingEquiv
+  let eq : Sq ≃+* SS := (Arrow.rightFunc.mapIso e).commRingCatIsoToRingEquiv
+  have he : ∀ r : Rp, eq (algebraMap Rp Sq r) = algebraMap SR SS (ep r) := fun r ↦ by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra]
+    exact congr($(e.hom.w) r).symm
   rw [ramificationIdxAt_def, Ideal.ramificationIdx_maximalIdeal_eq_of_ringEquiv_square _ _ he,
     Ideal.ramificationIdx_maximalIdeal_localization_of_liesOver p.asIdeal q.asIdeal]
 

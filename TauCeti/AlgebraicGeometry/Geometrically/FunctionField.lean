@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.RingTheory.TensorProduct.Nontrivial
-public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.FieldTheory.AlgebraicClosure
@@ -93,24 +93,6 @@ universe u
 
 section
 
-/-- Base change an affine chart `U` of `X` along `k → L` into an open chart `Spec (Γ(X, U) ⊗[k] L)`
-of `Y`. -/
-private lemma exists_isOpenImmersion_tensorProduct_chart
-    {k L : Type u} [Field k] [Field L] [Algebra k L]
-    {X Y : Scheme.{u}} {pX : X ⟶ Spec (.of k)} {pY : Y ⟶ Spec (.of L)} {g : Y ⟶ X}
-    (H : IsPullback g pY pX (Spec.map (CommRingCat.ofHom (algebraMap k L))))
-    {U : X.Opens} (hU : IsAffineOpen U) [Algebra k Γ(X, U)]
-    (hw : hU.fromSpec ≫ pX = Spec.map (CommRingCat.ofHom (algebraMap k Γ(X, U)))) :
-    ∃ ι : Spec (.of (Γ(X, U) ⊗[k] L)) ⟶ Y, IsOpenImmersion ι ∧
-      ι ≫ g = Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom) ≫ hU.fromSpec ∧
-      ι ≫ pY = Spec.map (CommRingCat.ofHom
-        (Algebra.TensorProduct.includeRight : L →ₐ[k] Γ(X, U) ⊗[k] L).toRingHom) := by
-  have := hU.isOpenImmersion_fromSpec
-  obtain ⟨ι, hι, h₁, h₂, -⟩ := exists_isOpenImmersion_spec_tensorProduct_of_isPullback H.flip
-    (iY := 𝟙 (Spec (.of k))) (iY' := hU.fromSpec) (iX := 𝟙 (Spec (.of L)))
-    ((Category.comp_id _).trans hw.symm) ((Category.comp_id _).trans (Category.id_comp _).symm)
-  exact ⟨ι, hι, h₁, h₂.trans (Category.comp_id _)⟩
-
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [GeometricallyIntegral (X ↘ Spec (.of k))]
 
@@ -127,8 +109,9 @@ instance isDomain_functionField_tensorProduct_of_geometricallyIntegral (L : Type
   have : Nontrivial (Γ(X, U) ⊗[k] L) :=
     Algebra.TensorProduct.nontrivial_of_algebraMap_injective_of_isDomain k _ _
       (algebraMap k Γ(X, U)).injective (algebraMap k L).injective
-  obtain ⟨ι, _, -, -⟩ := exists_isOpenImmersion_tensorProduct_chart
-    (IsPullback.of_hasPullback (X ↘ Spec (.of k)) s) hU hw
+  have := hU.isOpenImmersion_fromSpec
+  obtain ⟨ι, _, -, -⟩ := exists_isOpenImmersion_tensorProduct_of_isPullback hw
+    (IsPullback.of_hasPullback (X ↘ Spec (.of k)) s)
   have : IsIntegral (Spec (.of (Γ(X, U) ⊗[k] L))) := isIntegral_of_isOpenImmersion ι
   have : IsDomain (Γ(X, U) ⊗[k] L) := (affine_isIntegral_iff _).mp this
   exact isDomain_tensorProduct_of_isLocalization (nonZeroDivisors Γ(X, U)) le_rfl
@@ -157,7 +140,8 @@ theorem nonempty_functionField_algEquiv_of_isPullback {K : Type u} [Field K] [Al
   have := GeometricallyIntegral.geometrically_isIntegral _ _ _ H
   obtain ⟨U, hU, _, _, _, _, hw⟩ := exists_affineOpen_isFractionRing (k := k) (X := X)
   -- the base change `Spec (Γ(X, U) ⊗[k] K)` of `U` is an open subscheme of `Y` over `Spec K`
-  obtain ⟨ι, _, -, hι⟩ := exists_isOpenImmersion_tensorProduct_chart H hU hw
+  have := hU.isOpenImmersion_fromSpec
+  obtain ⟨ι, _, -, hι⟩ := exists_isOpenImmersion_tensorProduct_of_isPullback hw H
   let _ : Algebra K (Γ(X, U) ⊗[k] K) := Algebra.TensorProduct.rightAlgebra
   -- and `F' = k(X) · K` is a fraction field of `Γ(X, U) ⊗[k] K`
   let _ : Algebra (Γ(X, U) ⊗[k] K) F' := (((Algebra.TensorProduct.productMap
@@ -286,7 +270,8 @@ private lemma exists_chart_to_baseChange_functionField {U : X.Opens} (hU : IsAff
   have := isDominant_of_isPullback_spec H
   let A := Γ(X, U)
   -- Base change the affine chart `U` to an affine open chart `ι : Spec (A ⊗[k] K) ⟶ Y`.
-  obtain ⟨ι, _, hιg, hιK⟩ := exists_isOpenImmersion_tensorProduct_chart H hU hw
+  have := hU.isOpenImmersion_fromSpec
+  obtain ⟨ι, _, hιg, hιK⟩ := exists_isOpenImmersion_tensorProduct_of_isPullback hw H
   have : IsIntegral (Spec (.of (A ⊗[k] K))) := isIntegral_of_isOpenImmersion ι
   have hDomR : IsDomain (A ⊗[k] K) := (affine_isIntegral_iff (.of (A ⊗[k] K))).mp this
   -- Transport `IsFractionRing` from `Spec (A ⊗[k] K)` to `Y.functionField`.
@@ -298,7 +283,7 @@ private lemma exists_chart_to_baseChange_functionField {U : X.Opens} (hU : IsAff
         Spec.map (X.germToFunctionField U ≫ g.functionFieldMap) ≫ hU.fromSpec := by
       rw [Spec.map_comp_assoc, ← hιg, ← Category.assoc, hSpecα,
         ← g.SpecMap_functionFieldMap_fromSpecStalk, Spec.map_comp_assoc,
-        hU.specMap_germToFunctionField_fromSpec]
+        hU.SpecMap_germToFunctionField_fromSpec]
     exact congr($(Spec.map_injective ((cancel_mono hU.fromSpec).mp h1)) a)
   · -- Compatibility with `algebraMap K Y.functionField` on the right factor `K`.
     have h2 : Spec.map (CommRingCat.ofHom

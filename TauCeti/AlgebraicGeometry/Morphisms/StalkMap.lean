@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 public import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 public import TauCeti.AlgebraicGeometry.Restrict
@@ -182,9 +183,11 @@ theorem _root_.RingHom.RespectsIso.stalkMap_comp_isOpenImmersion_right_iff
     {Q : ∀ {R S : Type u} [CommRing R] [CommRing S], (R →+* S) → Prop}
     (hQ : RingHom.RespectsIso Q) {X₀ Y₀ Y : Scheme.{u}} (h : X₀ ⟶ Y₀) (j : Y₀ ⟶ Y)
     [IsOpenImmersion j] (q : X₀) :
-    Q ((h ≫ j).stalkMap q).hom ↔ Q (h.stalkMap q).hom :=
-  Iff.trans (by rw [← CommRingCat.hom_comp, ← Scheme.Hom.stalkMap_comp]; exact Iff.rfl)
-    (hQ.cancel_left_isIso (j.stalkMap (h q)) (h.stalkMap q))
+    Q ((h ≫ j).stalkMap q).hom ↔ Q (h.stalkMap q).hom := by
+  refine Iff.trans ?_ (hQ.cancel_left_isIso (j.stalkMap (h q)) (h.stalkMap q))
+  rw [← CommRingCat.hom_comp, ← Scheme.Hom.stalkMap_comp]
+  -- The stalks at `(h ≫ j) q` and `j (h q)` agree definitionally, but not reducibly.
+  exact Iff.rfl
 
 /-- In a commutative square `ι ≫ f' = h ≫ j` with open immersions `ι` and `j`, any
 isomorphism-invariant ring-hom property holds for `f'.stalkMap (ι q)` iff it holds for
@@ -540,10 +543,14 @@ theorem residueFieldMap_toAlgebra_eq_residueField_algebra :
         (ResidueField (X.presheaf.stalk x))) := by
   let := (f.stalkMap x).hom.toAlgebra
   have := isLocalHom_stalkMap_toAlgebra f x
+  -- `X.residueField x` is definitionally `CommRingCat.of (ResidueField (X.presheaf.stalk x))`,
+  -- so both `Algebra` structures live on the same carrier types.
   refine Algebra.algebra_ext _ _ fun r ↦ ?_
   obtain ⟨a, rfl⟩ := Y.residue_surjective (f x) r
   have hL : (f.residueFieldMap x).hom (Y.residue (f x) a) = X.residue x ((f.stalkMap x).hom a) :=
     congr($(Scheme.residue_residueFieldMap f x) a)
+  -- `Scheme.residue` is definitionally `CommRingCat.ofHom (IsLocalRing.residue _)`, and Mathlib
+  -- provides no separate rewrite lemma relating the two.
   dsimp only [Scheme.residue, CommRingCat.hom_ofHom, RingHom.coe_coe] at hL
   have hR : algebraMap (ResidueField (Y.presheaf.stalk (f x)))
         (ResidueField (X.presheaf.stalk x)) (IsLocalRing.residue _ a) =
@@ -564,6 +571,8 @@ theorem isSeparable_residueFieldMap_iff :
         (ResidueField (X.presheaf.stalk x))) := by
   let := (f.stalkMap x).hom.toAlgebra
   have := isLocalHom_stalkMap_toAlgebra f x
+  -- Transport `Algebra.IsSeparable` along the equality of `Algebra` instances on the
+  -- definitionally equal residue field types `X.residueField x` and `ResidueField _`.
   exact iff_of_eq <| congrArg
     (fun inst ↦ @Algebra.IsSeparable (Y.residueField (f x)) (X.residueField x) _ _ inst)
     (residueFieldMap_toAlgebra_eq_residueField_algebra f x)

@@ -17,11 +17,9 @@ and irreducibility is pushed forward by surjectivity.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open AlgebraicGeometry
 
-namespace TauCeti
-
-namespace AlgebraicGeometry
+namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
@@ -33,6 +31,4 @@ theorem isIntegral_of_flat_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat 
   have := f.surjective.irreducibleSpace f.continuous
   isIntegral_of_irreducibleSpace_of_isReduced Y
 
-end AlgebraicGeometry
-
-end TauCeti
+end AlgebraicGeometry.Scheme.Hom

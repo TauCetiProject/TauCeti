@@ -17,6 +17,10 @@ This file proves that primes of a pushout `B = L ⊗[k] A` along any field exten
 ramification index `1` over `A` when `κ(q ∩ A)` is separable over `k` (or algebraic over perfect
 `k`), with no finite-type or Noetherian assumptions:
 
+* `Ideal.Fiber.isReduced_of_isPushout_of_isSeparable`: the fiber `p.Fiber B` is reduced when
+  `κ(p)` is separable over `k`.
+* `Ideal.Fiber.krullDimLE_zero_of_isPushout_of_isAlgebraic`: the fiber `p.Fiber B` has Krull
+  dimension `≤ 0` when `κ(p)` is algebraic over `k`.
 * `Ideal.ramificationIdx_eq_one_of_isPushout_of_isSeparable`,
   `Ideal.ramificationIdx_eq_one_of_isPushout_of_isAlgebraic`: `q.ramificationIdx A = 1` in any
   field pushout `B = L ⊗[k] A` when `κ(q ∩ A)` is separable (or algebraic over perfect `k`).
@@ -35,6 +39,40 @@ variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
   [IsScalarTower k L B] [IsScalarTower k A B] [hP : Algebra.IsPushout k L A B]
 
 include hL hP in
+private noncomputable def Fiber.equivOfIsPushout (p : Ideal A) [p.IsPrime] :
+    (L ⊗[k] p.ResidueField) ≃ₐ[k] p.Fiber B :=
+  have : Algebra.IsPushout k A L B := .symm inferInstance
+  (Algebra.TensorProduct.comm k L p.ResidueField).trans <|
+    ((Algebra.TensorProduct.cancelBaseChange k A p.ResidueField p.ResidueField L).symm.trans
+      (Algebra.TensorProduct.congr AlgEquiv.refl
+        (Algebra.IsPushout.equiv k A L B))).restrictScalars k
+
+include hL hP in
+/-- In a field pushout `B = L ⊗[k] A`, the fiber `p.Fiber B` over any prime `p` of `A` whose
+residue field `κ(p)` is separable over `k` is reduced. -/
+theorem Fiber.isReduced_of_isPushout_of_isSeparable (p : Ideal A) [p.IsPrime]
+    (hsep : Algebra.IsSeparable k p.ResidueField) :
+    IsReduced (p.Fiber B) :=
+  have : Algebra.IsSeparable k p.ResidueField := hsep
+  let eFiber : (L ⊗[k] p.ResidueField) ≃ₐ[k] p.Fiber B := Fiber.equivOfIsPushout k L p
+  isReduced_of_injective eFiber.symm eFiber.symm.injective
+
+include hL hP in
+/-- In a field pushout `B = L ⊗[k] A`, the fiber `p.Fiber B` over any prime `p` of `A` whose
+residue field `κ(p)` is algebraic over `k` has Krull dimension `≤ 0`. -/
+theorem Fiber.krullDimLE_zero_of_isPushout_of_isAlgebraic (p : Ideal A) [p.IsPrime]
+    (halg : Algebra.IsAlgebraic k p.ResidueField) :
+    Ring.KrullDimLE 0 (p.Fiber B) := by
+  have : Algebra.IsAlgebraic k p.ResidueField := halg
+  let eFiber : (L ⊗[k] p.ResidueField) ≃ₐ[k] p.Fiber B := Fiber.equivOfIsPushout k L p
+  refine Ring.krullDimLE_zero_iff.mpr fun P hP ↦ ?_
+  let P' := P.comap eFiber.toRingHom
+  have : P'.IsPrime := hP.comap _
+  have : P'.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := L) P'
+    (by rw [Ideal.eq_bot_of_prime (P'.under L)]; exact Ideal.bot_isMaximal)
+  exact (Ideal.isMaximal_comap_iff_of_bijective _ eFiber.bijective).mp this
+
+include hL hP in
 /-- In a pushout `B = L ⊗[k] A` along an arbitrary field extension `L / k`, every prime `q` of `B`
 whose contraction `q ∩ A` has residue field separable over `k` has ramification index `1` over `A`.
 No finite-type or Noetherian assumption is needed on `A` or `L`. -/
@@ -42,27 +80,15 @@ theorem ramificationIdx_eq_one_of_isPushout_of_isSeparable (q : Ideal B) [q.IsPr
     (hsep : Algebra.IsSeparable k (q.under A).ResidueField) :
     q.ramificationIdx A = 1 := by
   let p := q.under A
-  have : Algebra.IsSeparable k p.ResidueField := hsep
-  have : Algebra.IsAlgebraic k p.ResidueField := Algebra.IsSeparable.isAlgebraic k p.ResidueField
-  have : Algebra.IsPushout k A L B := .symm inferInstance
-  let eFiber : (L ⊗[k] p.ResidueField) ≃ₐ[k] p.Fiber B :=
-    (Algebra.TensorProduct.comm k L p.ResidueField).trans <|
-      ((Algebra.TensorProduct.cancelBaseChange k A p.ResidueField p.ResidueField L).symm.trans
-        (Algebra.TensorProduct.congr AlgEquiv.refl
-          (Algebra.IsPushout.equiv k A L B))).restrictScalars k
-  have : IsReduced (p.Fiber B) := isReduced_of_injective eFiber.symm eFiber.symm.injective
-  have hmax : ∀ P : Ideal (p.Fiber B), P.IsPrime → P.IsMaximal := fun P hP ↦ by
-    let P' := P.comap eFiber.toRingHom
-    have : P'.IsPrime := hP.comap _
-    have : P'.IsMaximal := Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := L) P'
-      (by rw [Ideal.eq_bot_of_prime (P'.under L)]; exact Ideal.bot_isMaximal)
-    exact (Ideal.isMaximal_comap_iff_of_bijective _ eFiber.bijective).mp this
+  have : IsReduced (p.Fiber B) := Fiber.isReduced_of_isPushout_of_isSeparable k L p hsep
+  have : Ring.KrullDimLE 0 (p.Fiber B) :=
+    Fiber.krullDimLE_zero_of_isPushout_of_isAlgebraic k L p
+      (Algebra.IsSeparable.isAlgebraic k p.ResidueField)
   let Q : PrimeSpectrum (p.Fiber B) :=
     PrimeSpectrum.primesOverOrderIsoFiber A B p ⟨q, ⟨inferInstance, ⟨rfl⟩⟩⟩
   have hQunder : Q.asIdeal.comap Algebra.TensorProduct.includeRight = q :=
     congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber A B p).symm_apply_apply
       ⟨q, ⟨inferInstance, ⟨rfl⟩⟩⟩)
-  have : Ring.KrullDimLE 0 (p.Fiber B) := Ring.krullDimLE_zero_iff.mpr hmax
   have hQmin : Q.asIdeal ∈ minimalPrimes (p.Fiber B) :=
     Ideal.mem_minimalPrimes_iff_isPrime.mpr Q.isPrime
   have : Ring.KrullDimLE 0 (Localization.AtPrime Q.asIdeal) :=

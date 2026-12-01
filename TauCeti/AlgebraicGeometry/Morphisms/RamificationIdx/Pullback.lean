@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 public import TauCeti.RingTheory.RamificationInertia.BaseChange
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
 # Pointwise ramification indices under base change and closed-fibre comparison

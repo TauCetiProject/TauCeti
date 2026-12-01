@@ -323,8 +323,8 @@ theorem fractionFieldTowerBasis_apply [Algebra.IsAlgebraic E F]
 
 include k K in
 /-- Extending constants via fraction fields of tensor products preserves `[F : E]` for any
-algebraic extension `F/E`. -/
-theorem finrank_fractionRing_tensorProduct_eq [Algebra.IsAlgebraic E F]
+extension `F/E`, with no algebraicity or finiteness assumption. -/
+theorem finrank_fractionRing_tensorProduct_eq
     (hcomm : ∀ e : E, algebraMap Q₁ Q₂ (algebraMap E Q₁ e) = algebraMap F Q₂ (algebraMap E F e)) :
     Module.finrank Q₁ Q₂ = Module.finrank E F :=
   finrank_eq_of_linearDisjoint_tower (linearDisjoint_of_isFractionRing_tensorProduct (k := k))

@@ -48,6 +48,9 @@ with model `Spec (ι → F)` and compatibility with both pullback projections.
   with explicit projections and range.
 * `TauCeti.AlgebraicGeometry.exists_isOpenImmersion_spec_tensorProduct_at_of_isPullback`: pointwise
   affine chart extraction on a pullback square with projected prime identification.
+* `TauCeti.AlgebraicGeometry.exists_isOpenImmersion_tensorProduct_of_isPullback`: the base change
+  of an affine chart along `Spec L ⟶ Spec k` is an affine chart of the base change, compatible
+  with both projections.
 * `TauCeti.AlgebraicGeometry.isPullback_SpecMap_polynomial`: `Spec S[X]` is the base change of
   `Spec R[X]` along `Spec S ⟶ Spec R`.
 * `TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv`: an algebra equivalence
@@ -157,6 +160,25 @@ theorem exists_isOpenImmersion_spec_tensorProduct_at_of_isPullback
   refine ⟨ι, hι, q, Spec.map φR q, rfl, h₁, h₂,
     by simpa only [Scheme.Hom.comp_apply] using congrArg (fun k : _ ⟶ X ↦ k q) h₂,
     (congrArg PrimeSpectrum.asIdeal (Spec.map_apply φR q)).trans (PrimeSpectrum.comap_asIdeal _ q)⟩
+
+/-- **The base change of an affine chart is an affine chart of the base change.** Let
+`φ : Spec A ⟶ X` be an open immersion of schemes over `Spec k`, and let `Y = X ×_k Spec L` be a
+base change of `X` along `Spec L ⟶ Spec k`. Then `Spec (A ⊗[k] L)` is an open subscheme of `Y`,
+compatible with both projections. -/
+theorem exists_isOpenImmersion_tensorProduct_of_isPullback {k A L : Type u} [CommRing k]
+    [CommRing A] [CommRing L] [Algebra k A] [Algebra k L] {X Y : Scheme.{u}}
+    {pX : X ⟶ Spec (.of k)} {φ : Spec (.of A) ⟶ X} [IsOpenImmersion φ]
+    (hφ : φ ≫ pX = Spec.map (CommRingCat.ofHom (algebraMap k A))) {g : Y ⟶ X}
+    {pY : Y ⟶ Spec (.of L)}
+    (H : IsPullback g pY pX (Spec.map (CommRingCat.ofHom (algebraMap k L)))) :
+    ∃ ι : Spec (.of (A ⊗[k] L)) ⟶ Y, IsOpenImmersion ι ∧
+      ι ≫ g = Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom) ≫ φ ∧
+      ι ≫ pY = Spec.map (CommRingCat.ofHom
+        (Algebra.TensorProduct.includeRight : L →ₐ[k] A ⊗[k] L).toRingHom) := by
+  obtain ⟨ι, hι, h₁, h₂, -⟩ := exists_isOpenImmersion_spec_tensorProduct_of_isPullback H.flip
+    (iY := 𝟙 (Spec (.of k))) (iY' := φ) (iX := 𝟙 (Spec (.of L)))
+    ((Category.comp_id _).trans hφ.symm) ((Category.comp_id _).trans (Category.id_comp _).symm)
+  exact ⟨ι, hι, h₁, h₂.trans (Category.comp_id _)⟩
 
 section Polynomial
 

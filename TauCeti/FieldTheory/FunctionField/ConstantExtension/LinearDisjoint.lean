@@ -54,7 +54,7 @@ a shared transcendental parameter `x` (or over `k(t)`) recovers linear disjointn
 * `TauCeti.towerCompositumRingEquiv`, `TauCeti.coe_towerCompositumRingEquiv_apply`,
   `TauCeti.constantExtensionTowerBasis`, `TauCeti.constantExtensionTowerBasis_apply`, and
   `TauCeti.finrank_eq_of_linearDisjoint_tower`: external-base compositum identification, basis
-  transport, and algebraic degree preservation.
+  transport, and relative degree preservation (with no algebraicity or finiteness assumption).
 * `TauCeti.minpoly_map_of_constantCompositum_eq_top_of_linearDisjoint`,
   `TauCeti.finrank_eq_of_constantCompositum_eq_top_of_linearDisjoint`, and
   `TauCeti.isSeparable_iff_of_constantCompositum_eq_top_of_linearDisjoint`: preservation of
@@ -369,16 +369,55 @@ theorem constantExtensionTowerBasis_apply [Algebra.IsAlgebraic E F]
     constantExtensionTowerBasis H h hE' hcomm b i = algebraMap F F' (b i) := by
   simp [constantExtensionTowerBasis]
 
-/-- Linearly disjoint constant extension preserves the degree over any algebraic base field `E`:
-if `F' = F · K` and `E' = E · K` compatibly, then `[F' : E'] = [F : E]`. -/
-theorem finrank_eq_of_linearDisjoint_tower [Algebra.IsAlgebraic E F]
+omit [Algebra k K] [Algebra k F'] [IsScalarTower k K F'] [IsScalarTower k F F'] in
+/-- Ring isomorphism identifying `E'` with `K(image of E)` inside `F'`. -/
+private noncomputable def towerAdjoinRingEquiv
+    (hE' : constantCompositum E K E' = ⊤)
+    (hcomm : ∀ e : E, algebraMap E' F' (algebraMap E E' e) = algebraMap F F' (algebraMap E F e)) :
+    E' ≃+* IntermediateField.adjoin K
+      (Set.range (algebraMap (IsScalarTower.toAlgHom k E F).fieldRange F')) :=
+  (towerCompositumRingEquiv (k := k) (F := F) hE' hcomm).trans
+    (RingEquiv.subfieldCongr (constantCompositum_toSubfield_eq_adjoin_toSubfield _ K F'))
+
+omit [Algebra k K] [Algebra k F'] [IsScalarTower k K F'] [IsScalarTower k F F'] in
+/-- Coercing `towerAdjoinRingEquiv` to `F'` recovers `algebraMap E' F'`. -/
+@[simp]
+private theorem coe_towerAdjoinRingEquiv_apply
+    (hE' : constantCompositum E K E' = ⊤)
+    (hcomm : ∀ e : E, algebraMap E' F' (algebraMap E E' e) = algebraMap F F' (algebraMap E F e))
+    (y : E') :
+    (towerAdjoinRingEquiv (k := k) (F := F) (F' := F') hE' hcomm y : F') =
+      algebraMap E' F' y := by
+  rw [towerAdjoinRingEquiv, RingEquiv.trans_apply, RingEquiv.coe_subfieldCongr_apply,
+    coe_towerCompositumRingEquiv_apply]
+
+/-- Linearly disjoint constant extension preserves the relative degree `[F' : E'] = [F : E]`
+when `F' = F · K` and `E' = E · K` compatibly, with no algebraicity or finiteness assumption
+on `K / k` or `F / E`. -/
+theorem finrank_eq_of_linearDisjoint_tower
     (H : (IsScalarTower.toAlgHom k K F').fieldRange.LinearDisjoint F)
     (h : constantCompositum F K F' = ⊤) (hE' : constantCompositum E K E' = ⊤)
     (hcomm : ∀ e : E, algebraMap E' F' (algebraMap E E' e) = algebraMap F F' (algebraMap E F e)) :
     Module.finrank E' F' = Module.finrank E F := by
-  let b := Module.Basis.ofVectorSpace E F
-  exact (Module.finrank_eq_nat_card_basis (constantExtensionTowerBasis H h hE' hcomm b)).trans
-    (Module.finrank_eq_nat_card_basis b).symm
+  by_cases hAlg : Algebra.IsAlgebraic E F
+  · let b := Module.Basis.ofVectorSpace E F
+    exact (Module.finrank_eq_nat_card_basis (constantExtensionTowerBasis H h hE' hcomm b)).trans
+      (Module.finrank_eq_nat_card_basis b).symm
+  · have hnE : ¬ Module.Finite E F := fun hf ↦ hAlg (Algebra.IsAlgebraic.of_finite E F)
+    rw [Module.finrank_of_not_finite hnE]
+    refine Module.finrank_of_not_finite fun hf' ↦ hnE ?_
+    let f := IsScalarTower.toAlgHom k E F
+    let C := f.fieldRange
+    let C' := IntermediateField.adjoin K (Set.range (algebraMap C F'))
+    have hfinC' : Module.Finite C' F' :=
+      Module.Finite.of_equiv_equiv (towerAdjoinRingEquiv (k := k) (F := F) hE' hcomm)
+        (RingEquiv.refl F') <| RingHom.ext fun c ↦ by simp [C', C, f]
+    have hlt : Cardinal.lift (Module.rank C F) < Cardinal.aleph0 :=
+      (H.lift_rank_le_lift_rank_adjoin_algebraMap C).trans_lt
+        (by simpa using Module.rank_lt_aleph0 C' F')
+    have hfinC : Module.Finite C F := Module.rank_lt_aleph0_iff.mp (by simpa using hlt)
+    exact Module.Finite.of_equiv_equiv f.equivFieldRange.symm.toRingEquiv (RingEquiv.refl F) <|
+      RingHom.ext fun c ↦ f.apply_equivFieldRange_symm_apply c
 
 section RelativeExtension
 
@@ -390,24 +429,6 @@ omit [Algebra k K] [Algebra k E] [Algebra k F] [IsScalarTower k E F]
 private lemma algebraMap_tower_comm (e : E) :
     algebraMap E' F' (algebraMap E E' e) = algebraMap F F' (algebraMap E F e) := by
   rw [← IsScalarTower.algebraMap_apply E E' F', ← IsScalarTower.algebraMap_apply E F F']
-
-omit [Algebra k K] [Algebra k F'] [IsScalarTower k K F'] [IsScalarTower k F F'] in
-/-- Ring isomorphism identifying `E'` with `K(image of E)` inside `F'`. -/
-private noncomputable def towerAdjoinRingEquiv
-    (hE : constantCompositum E K E' = ⊤) :
-    E' ≃+* IntermediateField.adjoin K
-      (Set.range (algebraMap (IsScalarTower.toAlgHom k E F).fieldRange F')) :=
-  (towerCompositumRingEquiv (k := k) (F := F) hE algebraMap_tower_comm).trans
-    (RingEquiv.subfieldCongr (constantCompositum_toSubfield_eq_adjoin_toSubfield _ K F'))
-
-omit [Algebra k K] [Algebra k F'] [IsScalarTower k K F'] [IsScalarTower k F F'] in
-/-- Coercing `towerAdjoinRingEquiv` to `F'` recovers `algebraMap E' F'`. -/
-@[simp]
-private theorem coe_towerAdjoinRingEquiv_apply
-    (hE : constantCompositum E K E' = ⊤) (y : E') :
-    (towerAdjoinRingEquiv (k := k) (F := F) (F' := F') hE y : F') = algebraMap E' F' y := by
-  rw [towerAdjoinRingEquiv, RingEquiv.trans_apply, RingEquiv.coe_subfieldCongr_apply,
-    coe_towerCompositumRingEquiv_apply]
 
 /-- **Linearly disjoint constant extension preserves minimal polynomials over subextensions.**
 Let `F' = F · K` with `K` linearly disjoint from `F` over `k`, and let `E' = E · K` for a field
@@ -428,7 +449,8 @@ theorem minpoly_map_of_constantCompositum_eq_top_of_linearDisjoint
     (hliE.map_of_injective_injective f.equivFieldRange.symm (AddMonoidHom.id F)
       (by simp) (by simp) fun c y ↦ by simp [Algebra.smul_def, hcoeff c])
   have hliE' : LinearIndependent E' (fun i : Fin pb.dim ↦ algebraMap F F' x ^ (i : ℕ)) := by
-    convert hliC'.map_of_injective_injective (towerAdjoinRingEquiv (k := k) (F := F) hE)
+    convert hliC'.map_of_injective_injective
+      (towerAdjoinRingEquiv (k := k) (F := F) hE algebraMap_tower_comm)
       (AddMonoidHom.id F') (by simp) (by simp)
       (fun c y ↦ by simp [Algebra.smul_def]) with i; simp
   let x' := algebraMap F F' x
@@ -448,24 +470,8 @@ Then `[F' : E'] = [F : E]`, with no algebraicity or finiteness assumption on `K 
 theorem finrank_eq_of_constantCompositum_eq_top_of_linearDisjoint
     (H : (IsScalarTower.toAlgHom k K F').fieldRange.LinearDisjoint F)
     (hE : constantCompositum E K E' = ⊤) (hF : constantCompositum F K F' = ⊤) :
-    Module.finrank E' F' = Module.finrank E F := by
-  by_cases hAlg : Algebra.IsAlgebraic E F
-  · exact finrank_eq_of_linearDisjoint_tower H hF hE algebraMap_tower_comm
-  · have hnE : ¬ Module.Finite E F := fun hf ↦ hAlg (Algebra.IsAlgebraic.of_finite E F)
-    rw [Module.finrank_of_not_finite hnE]
-    refine Module.finrank_of_not_finite fun hf' ↦ hnE ?_
-    let f := IsScalarTower.toAlgHom k E F
-    let C := f.fieldRange
-    let C' := IntermediateField.adjoin K (Set.range (algebraMap C F'))
-    have hfinC' : Module.Finite C' F' :=
-      Module.Finite.of_equiv_equiv (towerAdjoinRingEquiv (k := k) (F := F) hE)
-        (RingEquiv.refl F') <| RingHom.ext fun c ↦ by simp [C', C, f]
-    have hlt : Cardinal.lift (Module.rank C F) < Cardinal.aleph0 :=
-      (H.lift_rank_le_lift_rank_adjoin_algebraMap C).trans_lt
-        (by simpa using Module.rank_lt_aleph0 C' F')
-    have hfinC : Module.Finite C F := Module.rank_lt_aleph0_iff.mp (by simpa using hlt)
-    exact Module.Finite.of_equiv_equiv f.equivFieldRange.symm.toRingEquiv (RingEquiv.refl F) <|
-      RingHom.ext fun c ↦ f.apply_equivFieldRange_symm_apply c
+    Module.finrank E' F' = Module.finrank E F :=
+  finrank_eq_of_linearDisjoint_tower H hF hE algebraMap_tower_comm
 
 /-- **Linearly disjoint constant extension preserves separability of algebraic relative
 extensions.** Let `F' = F · K` with `K` linearly disjoint from `F` over `k`, and `E' = E · K`
