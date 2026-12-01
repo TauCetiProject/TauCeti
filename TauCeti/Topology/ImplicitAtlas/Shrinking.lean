@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ImplicitAtlas.Boundary.Basic
-public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Basic
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 
 /-!
 # Shrinkings of implicit atlases
@@ -16,8 +14,8 @@ A *shrinking* of an implicit atlas `𝒜` on `X` (Pardon, Section 5.2) keeps its
 groups and obstruction spaces and replaces its thickenings `X_I` and regular loci `X_I^reg` by
 open subsets. Shrinkings appear whenever two atlases are compared: refinements and common
 refinements pass through atlases whose charts have been cut down, and Pardon shows that the virtual
-class does not change under them. This file constructs the two kinds of shrinking and shows that
-they preserve local orientability.
+class does not change under them. This file constructs the two kinds of shrinking; that they
+preserve local orientability is in `TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Shrinking`.
 
 * **Shrinking the thickenings** (`TauCeti.ImplicitAtlas.restrictThickening`). Let `O_I ⊆ X_I` be
   open `Γ_I`-invariant subsets with `ψ_IJ⁻¹(O_I) = Z_IJ ∩ O_J`, that is, an open subthickening
@@ -43,14 +41,6 @@ they preserve local orientability.
   `TauCeti.ImplicitAtlasWithBoundary.restrictRegLocus`). Both shrinkings apply to implicit atlases
   with boundary. Shrinking the thickenings gives boundaries `∂X_I ∩ O_I` over the boundary
   `∂X ∩ Y` of the base, and the half-space charts restrict to the `O_J` as well.
-* **Local orientability** (`TauCeti.ImplicitAtlas.IsLocallyOrientable.restrictThickening`,
-  `TauCeti.ImplicitAtlas.IsLocallyOrientable.restrictRegLocus`). Local orientability is a
-  condition at each regular zero `x` of each thickening: every element of `Γ_I` fixing `x` acts on
-  the local orientation line `Hₙ(X_I, X_I ∖ {x}; ℤ)` by the sign of its determinant on `E_I`. A
-  shrinking of the regular loci only removes regular zeros. For a shrinking of the thickenings,
-  the inclusion `O_I → X_I` is an open embedding, so it identifies the local homology of `O_I` at
-  `x` with that of `X_I` (`TauCeti.localHomologyIsoOfIsOpenEmbedding`), compatibly with the
-  action of the stabilizer.
 
 ## References
 
@@ -62,7 +52,7 @@ they preserve local orientability.
 
 public section
 
-open CategoryTheory Set Topology
+open Set Topology
 
 universe w
 
@@ -76,6 +66,26 @@ variable {A : Type*} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] 
   {X : Type*} [TopologicalSpace X] {d : ℤ}
 
 /-! ### Shrinking the thickenings -/
+
+/-- **Product charts restrict to open subthickenings.** Let `e` be a chart of `X_J` around a point
+`x` of an open subthickening `O_J` whose second component is the extra obstruction map `s_(J \ I)`
+of `𝒜`. Its restriction to `O_J` is a chart around `x` whose second component is the extra
+obstruction map of the restriction of `𝒜` to the subthickening
+(`TauCeti.ImplicitAtlas.Core.restrictThickening`). -/
+theorem Core.mem_source_subtypeRestr_and_snd_eq {𝒜 : ImplicitAtlas.Core Γ E ρ T act X}
+    {O : ∀ I : Finset A, Set (T I)} (hO : 𝒜.IsSubthickening O) {Y : Set X}
+    (hY : O ∅ = 𝒜.baseHomeomorph ⁻¹' Y) {I J : Finset A} (hOJ : IsOpen (O J)) {Z : Type*}
+    [TopologicalSpace Z] {e : OpenPartialHomeomorph (T J) (Z × ((α : ↥(J \ I)) → E α))}
+    {x : O J} (hx : x.val ∈ e.source)
+    (he : ∀ y ∈ e.source, (e y).2 = kuranishiSdiff 𝒜.kuranishi I J y) :
+    x ∈ (e.subtypeRestr (s := ⟨O J, hOJ⟩) ⟨x⟩).source ∧
+      ∀ y ∈ (e.subtypeRestr (s := ⟨O J, hOJ⟩) ⟨x⟩).source,
+        (e.subtypeRestr (s := ⟨O J, hOJ⟩) ⟨x⟩ y).2 =
+          kuranishiSdiff (𝒜.restrictThickening hO Y hY).kuranishi I J y := by
+  rw [OpenPartialHomeomorph.subtypeRestr_source]
+  refine ⟨hx, fun y hy ↦ ?_⟩
+  rw [OpenPartialHomeomorph.subtypeRestr_coe, Set.domRestrict_apply, he _ hy,
+    Core.kuranishiSdiff_restrictThickening]
 
 section Thickening
 
@@ -95,11 +105,7 @@ noncomputable def restrictThickening :
     simp only [Core.regLocus_restrictThickening, mem_preimage,
       Core.coe_footprintMap_restrictThickening] at hx
     obtain ⟨n, hn, e, hxe, he⟩ := 𝒜.exists_openPartialHomeomorph h _ hx
-    refine ⟨n, hn, e.subtypeRestr (s := ⟨O J, hO' J⟩) ⟨x.val⟩,
-      by rwa [OpenPartialHomeomorph.subtypeRestr_source], fun y hy ↦ ?_⟩
-    rw [OpenPartialHomeomorph.subtypeRestr_source] at hy
-    rw [OpenPartialHomeomorph.subtypeRestr_coe, Set.domRestrict_apply, he _ hy,
-      Core.kuranishiSdiff_restrictThickening]
+    exact ⟨n, hn, _, Core.mem_source_subtypeRestr_and_snd_eq hO hY (hO' J) hxe he⟩
 
 /-- The data of the shrinking other than its product charts are the restrictions of those of `𝒜`
 (`TauCeti.ImplicitAtlas.Core.restrictThickening`); for instance its regular footprints are the
@@ -209,46 +215,6 @@ theorem toCore_restrictRegLocus (𝒜 : ImplicitAtlas Γ E ρ T act X d)
     (𝒜.restrictRegLocus hR).toCore = 𝒜.toCore.restrictRegLocus hR :=
   (rfl)
 
-/-! ### Local orientability -/
-
-variable {𝒜 : ImplicitAtlas Γ E ρ T act X d}
-
-/-- **Local orientability of shrinkings of the regular loci.** Shrinking the regular loci of a
-locally orientable implicit atlas keeps it locally orientable (Pardon, Lemma 5.2.3): it only
-removes regular zeros. -/
-theorem IsLocallyOrientable.restrictRegLocus (h : 𝒜.IsLocallyOrientable)
-    (hR : 𝒜.toCore.IsRegLocusShrinking R) : (𝒜.restrictRegLocus hR).IsLocallyOrientable :=
-  isLocallyOrientable_iff.2 fun _ _ hx hx₀ _ hg _ hn ↦
-    h.localHomologyMap_eq (hR.subset_regLocus _ hx)
-      ((Core.mem_kuranishiZeroSet_restrictRegLocus hR).1 hx₀) hg hn
-
-/-- **Local orientability of shrinkings of the thickenings.** Shrinking the thickenings of a
-locally orientable implicit atlas to open subthickenings keeps it locally orientable (Pardon,
-Lemma 5.2.3): the inclusion `O_I → X_I` is an open embedding, which identifies the local homology
-of `O_I` at a point with that of `X_I`, compatibly with the action of the stabilizer. -/
-theorem IsLocallyOrientable.restrictThickening (h : 𝒜.IsLocallyOrientable)
-    {O : ∀ I : Finset A, Set (T I)} (hO : 𝒜.toCore.IsSubthickening O) (hO' : ∀ I, IsOpen (O I))
-    (Y : Set X) (hY : O ∅ = 𝒜.baseHomeomorph ⁻¹' Y) :
-    (𝒜.restrictThickening hO hO' Y hY).IsLocallyOrientable := by
-  refine isLocallyOrientable_iff.2 fun I x hx hx₀ g hg n hn ↦ ?_
-  rw [toCore_restrictThickening, Core.regLocus_restrictThickening, mem_preimage] at hx
-  rw [toCore_restrictThickening, Core.mem_kuranishiZeroSet_restrictThickening] at hx₀
-  have hgx : act I g x = x := by simpa using congrArg Subtype.val hg
-  -- The inclusion `ι : O_I → X_I` identifies the local homology groups at `x`, and it intertwines
-  -- the actions of `g` on `O_I` and on `X_I`.
-  have hι := (hO' I).isOpenEmbedding_subtypeVal
-  let φ := localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{w} ℤ)) hι x n
-  have hcomm : (⟨Subtype.val, continuous_subtypeVal⟩ : C(O I, T I)).comp
-      (restrictAct act O hO.act_mem I g : C(O I, O I)) =
-      (act I g : C(T I, T I)).comp ⟨Subtype.val, continuous_subtypeVal⟩ :=
-    ContinuousMap.ext fun _ ↦ coe_restrictAct_apply _ _
-  refine (cancel_mono φ.hom).1 ?_
-  rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_comp,
-    localHomologyMap_congr _ hcomm,
-    ← localHomologyMap_comp (h' := act_preimage_singleton_subset hgx),
-    h.localHomologyMap_eq hx hx₀ hgx hn,
-    Linear.comp_smul, Linear.smul_comp, Category.comp_id, Category.id_comp]
-
 end TauCeti.ImplicitAtlas
 
 /-! ### Shrinking atlases with boundary -/
@@ -293,21 +259,15 @@ noncomputable def restrictThickening :
     -- The charts of `𝒜` restrict to the open subsets `O_J`.
     rcases 𝒜.exists_openPartialHomeomorph h _ hx with
       ⟨n, hn, e, hxe, hdisj, he⟩ | ⟨n, hn, e, hxe, hbd, he⟩
-    · refine Or.inl ⟨n, hn, e.subtypeRestr (s := ⟨O J, hO' J⟩) ⟨x.val⟩,
-        by rwa [OpenPartialHomeomorph.subtypeRestr_source], ?_, fun y hy ↦ ?_⟩
-      · rw [OpenPartialHomeomorph.subtypeRestr_source]
-        exact disjoint_left.2 fun y hy ↦ disjoint_left.1 hdisj hy
-      · rw [OpenPartialHomeomorph.subtypeRestr_source] at hy
-        rw [OpenPartialHomeomorph.subtypeRestr_coe, Set.domRestrict_apply, he _ hy,
-          Core.kuranishiSdiff_restrictThickening]
-    · refine Or.inr ⟨n, hn, e.subtypeRestr (s := ⟨O J, hO' J⟩) ⟨x.val⟩,
-        by rwa [OpenPartialHomeomorph.subtypeRestr_source], fun y hy ↦ ?_, fun y hy ↦ ?_⟩
-      · rw [OpenPartialHomeomorph.subtypeRestr_source] at hy
-        rw [OpenPartialHomeomorph.subtypeRestr_coe, Set.domRestrict_apply]
-        exact hbd _ hy
-      · rw [OpenPartialHomeomorph.subtypeRestr_source] at hy
-        rw [OpenPartialHomeomorph.subtypeRestr_coe, Set.domRestrict_apply, he _ hy,
-          Core.kuranishiSdiff_restrictThickening]
+    · obtain ⟨hxe', he'⟩ := Core.mem_source_subtypeRestr_and_snd_eq hO hY (hO' J) hxe he
+      refine Or.inl ⟨n, hn, _, hxe', ?_, he'⟩
+      rw [OpenPartialHomeomorph.subtypeRestr_source]
+      exact disjoint_left.2 fun y hy ↦ disjoint_left.1 hdisj hy
+    · obtain ⟨hxe', he'⟩ := Core.mem_source_subtypeRestr_and_snd_eq hO hY (hO' J) hxe he
+      refine Or.inr ⟨n, hn, _, hxe', fun y hy ↦ ?_, he'⟩
+      rw [OpenPartialHomeomorph.subtypeRestr_source] at hy
+      rw [OpenPartialHomeomorph.subtypeRestr_coe, Set.domRestrict_apply]
+      exact hbd _ hy
 
 /-- The data of the shrinking other than its boundaries and product charts are the restrictions of
 those of `𝒜` (`TauCeti.ImplicitAtlas.Core.restrictThickening`). -/
