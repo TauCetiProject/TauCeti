@@ -22,9 +22,10 @@ over `G₀` is its value at `0` times (or plus) its product (or sum) over `G₀�
 
 * `TauCeti.multipliable_notMem_of_subset`, `TauCeti.summable_notMem_of_subset`: restricting a
   multipliable or summable family from `{i // i ∉ S}` to `{i // i ∉ T}` for `S ⊆ T`.
-* `tprod_units_eq_tprod_update_zero`, `tsum_units_eq_tsum_update_zero`: the product or sum over
-  the units of a group with zero, with no convergence hypothesis.
-* `Multipliable.tprod_eq_mul_tprod_units`, `Summable.tsum_eq_add_tsum_units`:
+* `TauCeti.tprod_units_eq_tprod_update_zero`, `TauCeti.tsum_units_eq_tsum_update_zero`: the
+  product or sum over the units of a group with zero, with no convergence hypothesis.
+* `Multipliable.tprod_eq_mul_tprod_units`, `Summable.tsum_eq_add_tsum_units` (in the root
+  namespace, for dot notation on `hf : Multipliable f` / `hf : Summable f`):
   `∏' x, f x = f 0 * ∏' u : G₀ˣ, f u` and `∑' x, f x = f 0 + ∑' u : G₀ˣ, f u`.
 -/
 
@@ -42,8 +43,6 @@ theorem multipliable_notMem_of_subset {ι α : Type*} [CommGroup α] [UniformSpa
     Multipliable fun i : {i // i ∉ T} ↦ g i.val :=
   let incl : {i // i ∉ T} → {i // i ∉ S} := fun i ↦ ⟨i.val, fun h ↦ i.property (hST h)⟩
   hconv.comp_injective (i := incl) fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
-
-end TauCeti
 
 section Units
 
@@ -63,6 +62,14 @@ theorem tprod_units_eq_tprod_update_zero [DecidableEq G₀] [CommMonoid α] [Top
   · have hx0 : x ≠ 0 := by rintro rfl; exact hx (Function.update_self ..)
     exact ⟨Units.mk0 x hx0, rfl⟩
 
+end Units
+
+end TauCeti
+
+section Units
+
+variable {G₀ α : Type*} [GroupWithZero G₀]
+
 /-- In a Hausdorff commutative group with continuous multiplication, a multipliable family indexed
 by a group with zero `G₀` is its value at `0` times its product over the units `G₀ˣ`. -/
 @[to_additive (dont_translate := G₀) Summable.tsum_eq_add_tsum_units /-- In a Hausdorff
@@ -75,7 +82,7 @@ protected theorem Multipliable.tprod_eq_mul_tprod_units [CommGroup α] [Topologi
   have hu : Multipliable (Function.update f 0 1) :=
     ((hasProd_ite_eq 0 (f 0)⁻¹).mul hf.hasProd).multipliable.congr fun x ↦ by
       by_cases hx : x = 0 <;> simp [hx]
-  rw [Multipliable.tprod_eq_mul_tprod_ite' 0 hu, tprod_units_eq_tprod_update_zero]
+  rw [Multipliable.tprod_eq_mul_tprod_ite' 0 hu, TauCeti.tprod_units_eq_tprod_update_zero]
   congr 1
   exact tprod_congr fun x ↦ by by_cases hx : x = 0 <;> simp [hx, Function.update_of_ne]
 
