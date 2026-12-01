@@ -17,9 +17,9 @@ Let `F` be a number field, `a ≠ 0` in `F^alg = AlgebraicClosure F` a square ro
 (`TauCeti.exists_continuousMonoidHom_apply_eq_zsmul_of_sq_eq`). The rank-one representation
 `TauCeti.ContinuousRep.ofCharacter η` on the discrete module `ℤ` is unramified outside `S` exactly
 when `a` lies in the maximal extension `K_S` unramified outside `S`
-(`TauCeti.ContinuousRep.isUnramifiedOutside_ofCharacter_iff_mem_maxUnramifiedOutside`), and it is
-unramified outside `S` exactly when it factors through the restriction `G_F → G_{F,S}`
-(`TauCeti.ContinuousRep.isUnramifiedOutside_iff_exists_res_eq`).
+(`TauCeti.ContinuousRep.isUnramifiedOutside_ofCharacter_iff_mem_maxUnramifiedOutside`), that is,
+exactly when it factors through the restriction `G_F → G_{F,S}`
+(`TauCeti.ContinuousRep.exists_res_eq_ofCharacter_iff_mem_maxUnramifiedOutside`).
 
 For `F = ℚ` and `S` the places above `2`:
 
@@ -45,9 +45,7 @@ theorem not_exists_res_eq_ofCharacter_of_sq_eq_three {a : AlgebraicClosure ℚ}
     (hη : ∀ g : Gal(AlgebraicClosure ℚ/ℚ), g a = (η g : ℤ) • a) :
     ¬ ∃ ρ : ContinuousRep (galoisGroupS ℚ (AlgebraicClosure ℚ) {v | (2 : 𝓞 ℚ) ∈ v.asIdeal}) ℤ ℤ,
       ρ.res (restrictionS ℚ (AlgebraicClosure ℚ) _) = ofCharacter η := by
-  rw [← isUnramifiedOutside_iff_exists_res_eq,
-    isUnramifiedOutside_ofCharacter_iff_mem_maxUnramifiedOutside (by rintro rfl; norm_num at hsq)
-      hη]
+  rw [exists_res_eq_ofCharacter_iff_mem_maxUnramifiedOutside (by rintro rfl; norm_num at hsq) hη]
   exact notMem_maxUnramifiedOutside_two_of_sq_eq_three hsq
 
 /-- **The character of `ℚ(i)` factors through `G_{ℚ,S}`**, `S` the places above `2`: the line `ℤ`
@@ -58,9 +56,7 @@ theorem exists_res_eq_ofCharacter_of_sq_eq_neg_one {a : AlgebraicClosure ℚ}
     (hη : ∀ g : Gal(AlgebraicClosure ℚ/ℚ), g a = (η g : ℤ) • a) :
     ∃ ρ : ContinuousRep (galoisGroupS ℚ (AlgebraicClosure ℚ) {v | (2 : 𝓞 ℚ) ∈ v.asIdeal}) ℤ ℤ,
       ρ.res (restrictionS ℚ (AlgebraicClosure ℚ) _) = ofCharacter η := by
-  rw [← isUnramifiedOutside_iff_exists_res_eq,
-    isUnramifiedOutside_ofCharacter_iff_mem_maxUnramifiedOutside (by rintro rfl; norm_num at hsq)
-      hη]
+  rw [exists_res_eq_ofCharacter_iff_mem_maxUnramifiedOutside (by rintro rfl; norm_num at hsq) hη]
   exact mem_maxUnramifiedOutside_two_of_sq_eq_neg_one hsq
 
 /-- Some character of `G_ℚ` cutting out `ℚ(√3)` exists, and it does not factor through

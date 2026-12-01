@@ -27,6 +27,8 @@ factors through the restriction `G_F → G_{F,S}`.
 
 * `TauCeti.ContinuousRep.isUnramifiedOutside_ofCharacter_iff_mem_maxUnramifiedOutside`: the line
   of the sign character of `a` is unramified outside `S` iff `a ∈ K_S`.
+* `TauCeti.ContinuousRep.exists_res_eq_ofCharacter_iff_mem_maxUnramifiedOutside`: the line of the
+  sign character of `a` factors through `G_{F,S}` iff `a ∈ K_S`.
 -/
 
 public section
@@ -56,5 +58,17 @@ theorem isUnramifiedOutside_ofCharacter_iff_mem_maxUnramifiedOutside (ha : a ≠
     Representation.ker_ofLinearCharacter, ← adjoin_simple_le_iff, ← hfix,
     ← forall_mem_eq_one_iff_le_fixingSubgroup_adjoin ha two_ne_zero hη]
   exact forall₂_congr fun _ _ ↦ MonoidHom.mem_ker
+
+/-- **A quadratic character factors through `G_{F,S}` exactly when its square root is in `K_S`.**
+If `g a = η(g) a` for every `g ∈ G_F` and `a ≠ 0`, the line `ℤ` on which `G_F` acts through `η` is
+the restriction of a continuous representation of `G_{F,S}` exactly when `a` lies in the maximal
+extension unramified outside `S`. -/
+theorem exists_res_eq_ofCharacter_iff_mem_maxUnramifiedOutside (ha : a ≠ 0)
+    (hη : ∀ g : Gal(AlgebraicClosure F/F), g a = (η g : ℤ) • a) :
+    (∃ ρ : ContinuousRep (galoisGroupS F (AlgebraicClosure F) S) ℤ ℤ,
+      ρ.res (restrictionS F (AlgebraicClosure F) S) = ofCharacter η) ↔
+      a ∈ maxUnramifiedOutside F (AlgebraicClosure F) S :=
+  isUnramifiedOutside_iff_exists_res_eq.symm.trans
+    (isUnramifiedOutside_ofCharacter_iff_mem_maxUnramifiedOutside ha hη)
 
 end TauCeti.ContinuousRep
