@@ -30,11 +30,11 @@ For the holomorphic discrete series of `SL(2, ℝ)` of weight `n` on `y ^ (n - 2
 the nonvanishing of the representation space for `n ≥ 2`
 (`TauCeti.weightedBergmanSpace_upperHalfPlaneWeightedMeasure_natCast_sub_two_ne_bot`); there
 `(z + i) ^ (-n)` is square integrable by
-`TauCeti.memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure` with `m = n`.
+`TauCeti.memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure` with `m = n`.
 
 ## Main results
 
-* `TauCeti.memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure`: `(z + i) ^ (-m)` lies in
+* `TauCeti.memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure`: `(z + i) ^ (-m)` lies in
   `L²(y ^ α dx dy)` when `-1 < α` and `α + 2 < 2 m`.
 * `TauCeti.weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot`: the weighted Bergman space
   of `y ^ α dx dy` is nonzero for `α > -1`.
@@ -56,7 +56,7 @@ namespace TauCeti
 
 /-- The product bound `(x ^ 2 + b ^ 2) ^ (-m) ≤ (1 + x ^ 2) ^ (-r / 2) · b ^ (-(2 m - r))` for
 `b ≥ 1` and `0 ≤ r ≤ 2 m`. -/
-private theorem inv_sq_add_sq_pow_le {x b r : ℝ} {m : ℕ} (hb : 1 ≤ b) (hr0 : 0 ≤ r)
+private theorem sq_add_sq_pow_inv_le {x b r : ℝ} {m : ℕ} (hb : 1 ≤ b) (hr0 : 0 ≤ r)
     (hrm : r ≤ 2 * m) :
     ((x ^ 2 + b ^ 2) ^ m)⁻¹ ≤ (1 + x ^ 2) ^ (-r / 2) * b ^ (-(2 * m - r)) := by
   have hb0 : 0 < b := one_pos.trans_le hb
@@ -77,7 +77,7 @@ private theorem inv_sq_add_sq_pow_le {x b r : ℝ} {m : ℕ} (hb : 1 ≤ b) (hr0
 
 /-- The integrand `‖(z + i) ^ (-m)‖ ^ 2 = (x ^ 2 + (y + 1) ^ 2) ^ (-m)`, for `z = x + i y`, as an
 extended nonnegative real. -/
-private theorem enorm_inv_add_I_pow_sq (z : ℂ) (m : ℕ) :
+private theorem enorm_add_I_pow_inv_sq (z : ℂ) (m : ℕ) :
     ‖((z + I) ^ m)⁻¹‖ₑ ^ (2 : ℝ≥0∞).toReal =
       ENNReal.ofReal ((z.re ^ 2 + (z.im + 1) ^ 2) ^ m)⁻¹ := by
   have hsq : ‖z + I‖ ^ 2 = z.re ^ 2 + (z.im + 1) ^ 2 := by
@@ -91,7 +91,7 @@ private theorem enorm_inv_add_I_pow_sq (z : ℂ) (m : ℕ) :
 
 /-- The function `(z + i) ^ (-m)` is square integrable on the upper half-plane for the measure
 `y ^ α dx dy` when `-1 < α` and `α + 2 < 2 m`. -/
-theorem memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 < α) {m : ℕ}
+theorem memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 < α) {m : ℕ}
     (hm : α + 2 < 2 * m) :
     MemLp (fun z : ℂ ↦ ((z + I) ^ m)⁻¹) 2 (upperHalfPlaneWeightedMeasure α) := by
   set r : ℝ := (2 * m - α) / 2 with hr_def
@@ -120,9 +120,9 @@ theorem memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 <
         ENNReal.ofReal (G (measurableEquivRealProd z)) := by
     intro z hz
     have hy : 0 < z.im := hz
-    have hle := inv_sq_add_sq_pow_le (x := z.re) (m := m) (by linarith : 1 ≤ z.im + 1)
+    have hle := sq_add_sq_pow_inv_le (x := z.re) (m := m) (by linarith : 1 ≤ z.im + 1)
       (by linarith) hrm
-    rw [enorm_inv_add_I_pow_sq, ← ENNReal.ofReal_mul (Real.rpow_nonneg hy.le _)]
+    rw [enorm_add_I_pow_inv_sq, ← ENNReal.ofReal_mul (Real.rpow_nonneg hy.le _)]
     refine ENNReal.ofReal_le_ofReal ?_
     simp only [hG_def, measurableEquivRealProd_apply, Real.norm_eq_abs, sq_abs,
       abs_of_pos hy, add_comm (1 : ℝ) z.im]
@@ -144,7 +144,7 @@ variable (F : Type*) [NormedAddCommGroup F] [NormedSpace ℂ F] [Nontrivial F]
 
 /-- **The weighted Bergman space of `y ^ α dx dy` on the upper half-plane is nonzero** for
 `α > -1` and every nontrivial complex normed space `F` of values, since `(z + i) ^ (-m)` is square
-integrable for `m` with `α + 2 < 2 m` (`memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure`), and
+integrable for `m` with `α + 2 < 2 m` (`memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure`), and
 so is `z ↦ (z + i) ^ (-m) • v` for a nonzero `v : F`. -/
 theorem weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot {α : ℝ} (hα : -1 < α) :
     weightedBergmanSpace F upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure α) ≠ ⊥ := by
@@ -157,7 +157,7 @@ theorem weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot {α : ℝ} (h�
     exact ((((differentiableAt_id.add_const I).pow m).inv (pow_ne_zero m hz')).smul_const
       v).differentiableWithinAt
   have hmem : MemLp (fun z : ℂ ↦ ((z + I) ^ m)⁻¹ • v) 2 (upperHalfPlaneWeightedMeasure α) :=
-    (memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure hα hm').smul (memLp_top_const v)
+    (memLp_add_I_pow_inv_upperHalfPlaneWeightedMeasure hα hm').smul (memLp_top_const v)
   intro hbot
   have hu : WeightedBergmanSpace.of _ hdiff hmem = 0 :=
     Subtype.ext ((Submodule.eq_bot_iff _).1 hbot _ (WeightedBergmanSpace.of _ hdiff hmem).property)
