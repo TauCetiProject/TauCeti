@@ -296,9 +296,9 @@ theorem IsArtinRees.exists_pow_smul_inf_le {I : Ideal R} (hI : I.IsArtinRees) {N
   obtain ⟨c, hc⟩ := (isArtinRees_iff I).mp hI (Shrink.{u} N) (M.comap e.toLinearMap)
     (by rw [Submodule.comap_equiv_eq_map_symm]; exact hM.map _) n
   refine ⟨c, ?_⟩
-  have := Submodule.map_mono (f := e.toLinearMap) hc
-  rwa [Submodule.map_inf _ e.injective, Submodule.map_smul'', Submodule.map_smul'',
-    Submodule.map_top, LinearEquiv.range, Submodule.map_comap_eq_of_surjective e.surjective] at this
+  simpa [Submodule.map_inf _ e.injective, Submodule.map_smul'',
+    Submodule.map_comap_eq_of_surjective e.surjective] using
+    Submodule.map_mono (f := e.toLinearMap) hc
 
 /-- **Artin–Rees lemma**: every ideal of a noetherian ring has the Artin–Rees property. -/
 theorem isArtinRees_of_isNoetherianRing [IsNoetherianRing R] (I : Ideal R) : I.IsArtinRees := by

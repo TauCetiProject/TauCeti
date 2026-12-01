@@ -622,22 +622,28 @@ theorem Module.IsCoherent.quotient_span_singleton_pow {f : R} (hf : f ∈ nonZer
       (dvd_pow_self f n.succ_ne_zero))
     refine Module.IsCoherent.of_exact_middle φ ψ ?_ (Submodule.factor_surjective _) ?_
     · rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-      rintro ⟨x⟩ hx
-      have hx : f * x ∈ Ideal.span {f ^ (n + 1)} := (Submodule.Quotient.mk_eq_zero _).mp hx
-      obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp hx
+      intro y hy
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+      simp only [φ, LinearMap.mem_ker, Submodule.mapQ_apply, LinearMap.mulLeft_apply,
+        Submodule.Quotient.mk_eq_zero] at hy
+      obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp hy
       refine (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton'.mpr ⟨y, ?_⟩)
       rw [pow_succ', mul_left_comm] at hy
       exact (mul_cancel_left_mem_nonZeroDivisors hf).mp hy
     · intro y
       obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
       refine ⟨fun hz ↦ ?_, ?_⟩
-      · obtain ⟨x, rfl⟩ := Ideal.mem_span_singleton'.mp ((Submodule.Quotient.mk_eq_zero _).mp hz)
-        exact ⟨Submodule.Quotient.mk x, congrArg Submodule.Quotient.mk (mul_comm f x)⟩
+      · simp only [ψ, Submodule.mapQ_apply, LinearMap.id_apply,
+          Submodule.Quotient.mk_eq_zero] at hz
+        obtain ⟨x, rfl⟩ := Ideal.mem_span_singleton'.mp hz
+        refine ⟨Submodule.Quotient.mk x, ?_⟩
+        simp only [φ, Submodule.mapQ_apply, LinearMap.mulLeft_apply, mul_comm f x]
       · rintro ⟨y, hy⟩
         obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
         rw [← hy]
-        exact (Submodule.Quotient.mk_eq_zero _).mpr
-          (Ideal.mul_mem_right x _ (Ideal.mem_span_singleton_self f))
+        simp only [φ, ψ, Submodule.mapQ_apply, LinearMap.mulLeft_apply, LinearMap.id_apply,
+          Submodule.Quotient.mk_eq_zero]
+        exact Ideal.mul_mem_right x _ (Ideal.mem_span_singleton_self f)
 
 /-! ### Localization of coherent modules and rings -/
 
