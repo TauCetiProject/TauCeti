@@ -43,7 +43,9 @@ blocks, and the last `2 k_f` carry focus-focus pairs. Then:
 * the Williamson blocks of a Darboux basis with `m + 2 f` planes and elliptic planes `u` have type
   `(|u|, m - |u|, f)` (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_williamsonBlocks`);
   in particular the elliptic blocks of a Darboux basis with `n` planes have type `(n, 0, 0)`
-  (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_elliptic`).
+  (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_elliptic`), and the focus-focus block
+  of a Darboux basis with two planes has type `(0, 0, 1)`
+  (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_focusFocus`).
 
 The type of a nondegenerate singular point of an integrable system is the type of its family of
 transversal Hessians, in `TauCeti.Geometry.Symplectic.Hamiltonian.SingularPoint.Williamson`.
@@ -125,6 +127,25 @@ theorem IsDarbouxBasis.hasWilliamsonType_elliptic {n : ℕ} {b : Basis (Fin n ×
   rintro ⟨k | ⟨j, -⟩, rfl⟩
   · exact ⟨k, (hk k).symm⟩
   · exact j.elim0
+
+/-- **The focus-focus type.** The focus-focus block `q₁ p₁ + q₂ p₂`, `q₁ p₂ - q₂ p₁` of a Darboux
+basis with two planes has Williamson type `(0, 0, 1)`. -/
+theorem IsDarbouxBasis.hasWilliamsonType_focusFocus {b : Basis (Fin 2 × Fin 2) ℝ V}
+    (hb : ω.IsDarbouxBasis b) : ω.HasWilliamsonType (focusFocus b) 0 0 1 := by
+  have h := hb.hasWilliamsonType_williamsonBlocks (m := 0) (f := 1) ∅
+  refine (hasWilliamsonType_iff_of_span_eq (congrArg _ ?_)).1 h
+  -- There are no elliptic or hyperbolic planes, and the only focus-focus pair is that of `b`.
+  have hl (l : Fin 1 × Fin 2) :
+      williamsonBlocks (m := 0) (f := 1) b ∅ (.inr l) = focusFocus b l.2 := by
+    obtain ⟨j, i⟩ := l
+    obtain rfl : j = 0 := Subsingleton.elim _ _
+    ext x
+    fin_cases i <;> simp [finProdFinEquiv]
+  ext R
+  refine ⟨?_, fun ⟨i, hR⟩ ↦ ⟨.inr (0, i), hR ▸ hl (0, i)⟩⟩
+  rintro ⟨k | l, rfl⟩
+  · exact k.elim0
+  · exact ⟨l.2, (hl l).symm⟩
 
 /-- **Uniqueness of the Williamson type.** A family has at most one Williamson type: the numbers of
 elliptic, hyperbolic and focus-focus blocks of a normal form are determined by its span. -/
