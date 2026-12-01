@@ -54,8 +54,9 @@ sequences in `ℓᵖ` of norm at most `(1 - r)⁻¹ ‖f‖` and `r (1 - r)⁻¹
 arising when each dyadic piece interacts with all pieces of higher or lower index with
 geometrically decaying weights.
 
-When `g : ι' → ι` is injective, precomposing a (possibly dependent) family on `ι` with `g` or
-extending a sequence by zero along `g` preserves `ℓᵖ` membership without increasing the norm
+When `g : ι' → ι` is injective, precomposing a (possibly dependent) family on `ι` with `g`
+preserves `ℓᵖ` membership, and so does extending a sequence by zero along any map `g`, without
+increasing the norm
 (`Memℓp.comp_injective`, `Memℓp.extend_zero`, `Function.Injective.memℓp_extend_zero_iff`,
 `lp.norm_le_of_forall_norm_eq_comp`, `lp.norm_le_of_forall_eq_comp`). In particular, when
 `e : ι' ≃ ι` is a bijection between index types (possibly in different universes), precomposing a
@@ -354,21 +355,20 @@ theorem Memℓp.comp_injective {α : Type*} {β : Type*} {E : β → Type*}
   rw [← memℓp_norm_iff]
   simpa [Function.comp_def] using hf.norm.indicator_comp (s := Set.univ) hg.injOn
 
-/-- Extending a sequence in `ℓᵖ` by zero along an injective map (possibly between different
-universes) preserves membership in `ℓᵖ`. -/
+/-- Extending a sequence in `ℓᵖ` by zero along a map (possibly between different universes)
+preserves membership in `ℓᵖ`: the extension takes the value at a chosen preimage on the range of
+`e`, and `0` off it. -/
 theorem Memℓp.extend_zero {α : Type*} {β : Type*} {H : Type*} [NormedAddCommGroup H] {q : ℝ≥0∞}
-    {f : α → H} (hf : Memℓp f q) {e : α → β} (he : Function.Injective e) :
-    Memℓp (Function.extend e f 0) q := by
+    {f : α → H} (hf : Memℓp f q) {e : α → β} : Memℓp (Function.extend e f 0) q := by
   classical
   rcases isEmpty_or_nonempty α with hα | hα
   · have h0 : Function.extend e f 0 = 0 := funext fun j ↦ Function.extend_apply' _ _ _ (by simp)
     rw [h0]; exact zero_memℓp
-  · have hinv : (Set.range e).InjOn (Function.invFun e) := by
-      rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ h
-      rw [Function.leftInverse_invFun he, Function.leftInverse_invFun he] at h; rw [h]
+  · have hinv : (Set.range e).InjOn (Function.invFun e) := fun j hj k hk h ↦ by
+      rw [← Function.invFun_eq (Set.mem_range.1 hj), ← Function.invFun_eq (Set.mem_range.1 hk), h]
     have heq : Function.extend e f 0 = (Set.range e).indicator (f ∘ Function.invFun e) := by
       ext j; by_cases h : j ∈ Set.range e
-      · obtain ⟨i, rfl⟩ := h; simp [he.extend_apply, Function.leftInverse_invFun he i]
+      · simp [Function.extend_def, Function.invFun, Set.mem_range.1 h]
       · simp [h, Function.extend_apply' _ _ _ h]
     rw [heq]; exact hf.indicator_comp hinv
 
@@ -378,7 +378,7 @@ theorem Function.Injective.memℓp_extend_zero_iff {α : Type*} {β : Type*} {H 
     [NormedAddCommGroup H] {q : ℝ≥0∞} {f : α → H} {e : α → β} (he : Function.Injective e) :
     Memℓp (Function.extend e f 0) q ↔ Memℓp f q :=
   ⟨fun h ↦ by simpa [he.extend_apply] using h.comp_injective he,
-   fun h ↦ h.extend_zero he⟩
+   fun h ↦ h.extend_zero⟩
 
 /-- Precomposing a (possibly dependent) sequence in `ℓᵖ` with an equivalence of index types
 (possibly in different universes) preserves membership in `ℓᵖ`. -/
@@ -616,26 +616,27 @@ end LinearIsometryEquiv
 
 end Equiv
 
-/-- **Weighted summability over the nonpositive integers.** Let `bⱼ ≥ 0`, `j ∈ ℤ`, be a sequence
-in `ℓᵖ`. If `s < e`, or `s = e` and `p ≤ 1`, then `2^{(e - s) j} bⱼ` is summable over the
+/-- **Weighted summability over the nonpositive integers.** Let `bⱼ`, `j ∈ ℤ`, be a real
+sequence in `ℓᵖ`. If `s < e`, or `s = e` and `p ≤ 1`, then `2^{(e - s) j} bⱼ` is summable over the
 nonpositive indices `j = -k`: the weights decay geometrically as `j → -∞` when `s < e`, and
 otherwise `b` itself is summable. -/
-theorem Memℓp.summable_two_rpow_mul_neg {b : ℤ → ℝ} (hb : Memℓp b p) (hb0 : ∀ j, 0 ≤ b j)
-    {s e : ℝ} (hs : s < e ∨ (s = e ∧ p ≤ 1)) :
+theorem Memℓp.summable_two_rpow_mul_neg {b : ℤ → ℝ} (hb : Memℓp b p) {s e : ℝ}
+    (hs : s < e ∨ (s = e ∧ p ≤ 1)) :
     Summable fun k : ℕ ↦ (2 : ℝ) ^ ((e - s) * ((-k : ℤ) : ℝ)) * b (-k) := by
   rcases hs with hs | ⟨rfl, hp⟩
   · -- The weights decay geometrically and the sequence is bounded.
     obtain ⟨M, hM⟩ := memℓp_infty_iff.1 (hb.of_exponent_ge le_top)
     have hr : (2 : ℝ) ^ (-(e - s)) < 1 :=
       Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (by linarith)
-    refine Summable.of_nonneg_of_le (fun k ↦ mul_nonneg (by positivity) (hb0 _)) (fun k ↦ ?_)
-      ((summable_geometric_of_lt_one (by positivity) hr).mul_left M)
-    have hbM : b (-k) ≤ M := (Real.le_norm_self _).trans (hM ⟨-k, rfl⟩)
+    refine Summable.of_norm_bounded ((summable_geometric_of_lt_one (by positivity) hr).mul_left M)
+      (fun k ↦ ?_)
+    have hbM : ‖b (-k)‖ ≤ M := hM ⟨-k, rfl⟩
     have hw : (2 : ℝ) ^ ((e - s) * ((-k : ℤ) : ℝ)) = (2 ^ (-(e - s))) ^ k := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two]
       push_cast
       ring_nf
-    rw [hw, mul_comm]
+    rw [norm_mul, Real.norm_of_nonneg (r := (2 : ℝ) ^ ((e - s) * ((-k : ℤ) : ℝ))) (by positivity),
+      hw, mul_comm]
     exact mul_le_mul_of_nonneg_right hbM (by positivity)
   · -- At the critical regularity the sequence itself is summable.
     have h1 := (memℓp_gen_iff (by simp : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).1
