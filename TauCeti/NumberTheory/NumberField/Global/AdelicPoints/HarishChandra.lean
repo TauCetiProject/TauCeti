@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
 
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Topology.Instances.NNReal
 
 /-!
 # The Harish-Chandra map of an adelic group
