@@ -136,7 +136,7 @@ theorem isGibbs_unique_iff_tendsto (hγ : γ.IsQuasilocal) (μ : Measure X) :
       huniq _ inferInstance (isGibbs_of_mapClusterPt hγ hΛ ω hμ₀)
     have hlim := tendsto_toProbabilityMeasure_kernel_of_forall_eq hγ
       (fun ν hν => Subtype.ext ((huniq _ inferInstance hν).trans hμ₀μ.symm)) hΛ ω
-    have hC := ((Subshift.continuous_measure_preimage_cylinder s t).tendsto _).comp hlim
+    have hC := ((continuous_measure_preimage_cylinder s t).tendsto _).comp hlim
     simp only [Function.comp_def, Measure.coe_toProbabilityMeasure, hμ₀μ] at hC
     exact hC
   · obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset I))
