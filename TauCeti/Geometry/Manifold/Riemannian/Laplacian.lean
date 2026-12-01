@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
@@ -1230,12 +1231,7 @@ theorem _root_.Submodule.hessian_norm_sq_starProjection
     hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) x v w =
       2 * inner ℝ (K.starProjection (NormedSpace.fromTangentSpace x v))
         (NormedSpace.fromTangentSpace x w) := by
-  have hf : (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) =
-      fun y ↦ inner ℝ (K.starProjection y) y := by
-    funext y
-    rw [← real_inner_self_eq_norm_sq, K.inner_starProjection_left_eq_right, real_inner_comm]
-    exact congrArg (inner ℝ · y) (DFunLike.congr_fun K.isIdempotentElem_starProjection.eq y)
-  rw [hf]
+  rw [funext K.norm_sq_starProjection_eq_inner]
   exact K.starProjection_isSymmetric.hessian_inner_apply_self_model_space x v w
 
 /-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
