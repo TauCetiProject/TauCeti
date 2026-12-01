@@ -1,0 +1,194 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+
+/-!
+# Ideal property and invariances of the extended Schatten gauge
+
+For `1 ≤ p ≤ ∞`, the extended Schatten gauge `‖X‖_p` (`TauCeti.schattenGauge`) depends only on
+the approximation numbers `aₙ(X)` and is monotone in them: if `aₙ(Y) ≤ c aₙ(X)` for every `n`,
+then `‖Y‖_p ≤ c ‖X‖_p` (`TauCeti.schattenGauge_le_of_singularValue_le`). For `p < ∞` this is
+monotonicity of `(Σ' aₙ^p)^(1/p)`; at `p = ∞`, `Y` is compact when `X` is, its approximation
+numbers tending to zero, and `‖Y‖ = a₀(Y) ≤ c a₀(X) = c‖X‖`.
+
+Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the adjoint invariance
+`aₙ(X†) = aₙ(X)`, this gives, for bounded operators between Hilbert spaces in any universes:
+
+* `‖V X W‖_p ≤ ‖V‖ ‖X‖_p ‖W‖` (`TauCeti.schattenGauge_comp_comp_le`);
+* `‖X†‖_p = ‖X‖_p` (`TauCeti.schattenGauge_adjoint`);
+* `‖U X W†‖_p = ‖X‖_p` for isometries `U`, `W`, in particular `‖U X U†‖_p = ‖X‖_p`
+  (`TauCeti.schattenGauge_linearIsometry_comp_comp_adjoint`): `X = U†(U X W†)W`;
+* finite-rank operators lie in every `S_p` (`TauCeti.schattenGauge_lt_top_of_rank_le`), their
+  approximation numbers vanishing from the rank on.
+
+The corresponding statements for the Schatten classes are
+`TauCeti.comp_comp_mem_finiteSubmodule_schattenOperatorGauge`,
+`TauCeti.adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff` and
+`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_rank_le`.
+
+## References
+
+* B. Simon, *Trace Ideals and Their Applications*, second edition, AMS, 2005, Chapter 2.
+* I. C. Gohberg, M. G. Krein, *Introduction to the Theory of Linear Nonselfadjoint Operators*,
+  Translations of Mathematical Monographs 18, AMS, 1969, Chapter III.
+-/
+
+public section
+
+noncomputable section
+
+open Filter ContinuousLinearMap
+open scoped ENNReal InnerProduct NNReal Topology
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [RCLike 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
+  {E F E' F' : Type*}
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+  [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] [CompleteSpace E']
+  [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F'] [CompleteSpace F']
+
+/-- The `∞` case of `schattenGauge_le_of_singularValue_le`. -/
+private theorem schattenGauge_top_le_of_singularValue_le {X : E →L[𝕜] F} {Y : E' →L[𝕜] F'}
+    {c : ℝ≥0} (h : ∀ n, Y.singularValue n ≤ c * X.singularValue n) :
+    schattenGauge ∞ Y ≤ c * schattenGauge ∞ X := by
+  by_cases hX : IsCompactOperator X
+  · have hY : IsCompactOperator Y := by
+      refine isCompactOperator_of_tendsto_singularValue
+        (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ bot_le) h)
+      simpa using hX.tendsto_singularValue.const_mul c
+    rw [schattenGauge_top_of_isCompactOperator hX, schattenGauge_top_of_isCompactOperator hY,
+      eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← singularValue_zero, ← singularValue_zero,
+      ← ENNReal.coe_mul]
+    exact ENNReal.coe_le_coe.2 (h 0)
+  · rw [schattenGauge_top_of_not_isCompactOperator hX]
+    rcases eq_or_ne c 0 with rfl | hc
+    · have hY0 : Y = 0 := by
+        rw [← nnNorm_eq_zero, ← singularValue_zero]
+        simpa using h 0
+      rw [hY0, schattenGauge_top_of_isCompactOperator isCompactOperator_zero]
+      simp
+    · rw [ENNReal.mul_top (ENNReal.coe_ne_zero.2 hc)]
+      exact le_top
+
+/-- **Monotonicity in the approximation numbers.** If `aₙ(Y) ≤ c aₙ(X)` for every `n`, then
+`‖Y‖_p ≤ c ‖X‖_p`. -/
+theorem schattenGauge_le_of_singularValue_le {X : E →L[𝕜] F} {Y : E' →L[𝕜] F'} {c : ℝ≥0}
+    (h : ∀ n, Y.singularValue n ≤ c * X.singularValue n) :
+    schattenGauge p Y ≤ c * schattenGauge p X := by
+  by_cases hp' : p = ∞
+  · subst hp'
+    exact schattenGauge_top_le_of_singularValue_le h
+  have hr : 0 < p.toReal :=
+    zero_lt_one.trans_le ((ENNReal.dichotomy p).resolve_left hp')
+  rw [schattenGauge_eq_tsum_of_ne_top p hp', schattenGauge_eq_tsum_of_ne_top p hp']
+  calc (∑' n, (Y.singularValue n : ℝ≥0∞) ^ p.toReal) ^ (1 / p.toReal)
+      ≤ (∑' n, ((c : ℝ≥0∞) * X.singularValue n) ^ p.toReal) ^ (1 / p.toReal) := by
+        gcongr with n
+        exact_mod_cast h n
+    _ = ((c : ℝ≥0∞) ^ p.toReal * ∑' n, (X.singularValue n : ℝ≥0∞) ^ p.toReal) ^
+          (1 / p.toReal) := by
+        simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ENNReal.tsum_mul_left]
+    _ = c * (∑' n, (X.singularValue n : ℝ≥0∞) ^ p.toReal) ^ (1 / p.toReal) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+          mul_one_div_cancel hr.ne', ENNReal.rpow_one]
+
+/-- Operators with the same approximation numbers have the same extended Schatten gauges. -/
+theorem schattenGauge_eq_of_singularValue_eq {X : E →L[𝕜] F} {Y : E' →L[𝕜] F'}
+    (h : ∀ n, Y.singularValue n = X.singularValue n) :
+    schattenGauge p Y = schattenGauge p X := by
+  refine le_antisymm ?_ ?_
+  · simpa using schattenGauge_le_of_singularValue_le p (c := 1) fun n ↦ by simp [h n]
+  · simpa using schattenGauge_le_of_singularValue_le p (c := 1) fun n ↦ by simp [h n]
+
+/-- **Ideal property.** `‖V X W‖_p ≤ ‖V‖ ‖X‖_p ‖W‖` for bounded `V` and `W`. -/
+theorem schattenGauge_comp_comp_le (V : F →L[𝕜] F') (X : E →L[𝕜] F) (W : E' →L[𝕜] E) :
+    schattenGauge p (V ∘L X ∘L W) ≤ ‖V‖ₑ * schattenGauge p X * ‖W‖ₑ := by
+  have := schattenGauge_le_of_singularValue_le p (X := X) (Y := V ∘L X ∘L W)
+    (c := ‖V‖₊ * ‖W‖₊) fun n ↦ (singularValue_comp_comp_le V X W n).trans_eq (by ring)
+  rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm]
+  calc _ ≤ _ := this
+    _ = _ := by push_cast; ring
+
+/-- **Adjoint invariance.** `‖X†‖_p = ‖X‖_p`. -/
+@[simp]
+theorem schattenGauge_adjoint (X : E →L[𝕜] F) : schattenGauge p (X†) = schattenGauge p X :=
+  schattenGauge_eq_of_singularValue_eq p (singularValue_adjoint X)
+
+/-- **Isometry invariance.** For isometries `U` and `W`, `‖U X W†‖_p = ‖X‖_p`; in particular
+`‖U X U†‖_p = ‖X‖_p`. -/
+theorem schattenGauge_linearIsometry_comp_comp_adjoint (U : F →ₗᵢ[𝕜] F') (X : E →L[𝕜] F)
+    (W : E →ₗᵢ[𝕜] E') :
+    schattenGauge p (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) =
+      schattenGauge p X := by
+  have hU := (norm_map_iff_adjoint_comp_self U.toContinuousLinearMap).1 U.norm_map
+  have hW := (norm_map_iff_adjoint_comp_self W.toContinuousLinearMap).1 W.norm_map
+  refine le_antisymm ?_ ?_
+  · simpa using schattenGauge_le_of_singularValue_le p (c := 1) fun n ↦ by
+      simpa using singularValue_comp_comp_le_of_norm_le_one
+        U.norm_toContinuousLinearMap_le
+        ((LinearIsometryEquiv.norm_map adjoint _).trans_le W.norm_toContinuousLinearMap_le) X n
+  · have hX : X = U.toContinuousLinearMap† ∘L
+        (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
+          W.toContinuousLinearMap := by
+      simp only [← comp_assoc, hU]
+      rw [comp_assoc, hW, one_def, one_def, id_comp, comp_id]
+    calc schattenGauge p X
+        = schattenGauge p (U.toContinuousLinearMap† ∘L
+            (U.toContinuousLinearMap ∘L X ∘L W.toContinuousLinearMap†) ∘L
+              W.toContinuousLinearMap) := congrArg _ hX
+      _ ≤ _ := by
+        simpa using schattenGauge_le_of_singularValue_le p (c := 1) fun n ↦ by
+          simpa using singularValue_comp_comp_le_of_norm_le_one
+            ((LinearIsometryEquiv.norm_map adjoint _).trans_le U.norm_toContinuousLinearMap_le)
+            W.norm_toContinuousLinearMap_le _ n
+
+/-- **Finite-rank operators lie in every Schatten class.** -/
+theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.rank ≤ k) :
+    schattenGauge p X < ∞ := by
+  by_cases hp' : p = ∞
+  · subst hp'
+    rw [schattenGauge_top_lt_top_iff]
+    have : Module.Finite 𝕜 (LinearMap.range (X : E →ₗ[𝕜] F)) :=
+      Module.rank_lt_aleph0_iff.mp (hX.trans_lt (Cardinal.natCast_lt_aleph0))
+    exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp this)
+  have hr : 0 < p.toReal :=
+    zero_lt_one.trans_le ((ENNReal.dichotomy p).resolve_left hp')
+  have hsum : Summable fun n ↦ X.singularValue n ^ p.toReal := by
+    refine summable_of_ne_finset_zero (s := Finset.range k) fun n hn ↦ ?_
+    rw [singularValue_eq_zero_of_rank_le
+      (hX.trans (by exact_mod_cast (not_lt.1 (Finset.mem_range.not.1 hn)))),
+      NNReal.zero_rpow hr.ne']
+  simpa only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] using
+    (mem_finiteSubmodule_schattenOperatorGauge_iff p hp' X).2 hsum
+
+/-- Finite-rank operators lie in every Schatten class `S_p`. -/
+theorem mem_finiteSubmodule_schattenOperatorGauge_of_rank_le {X : E →L[𝕜] F} {k : ℕ}
+    (hX : X.rank ≤ k) : X ∈ (schattenOperatorGauge p E F).finiteSubmodule :=
+  OperatorGauge.mem_finiteSubmodule.2 <| by
+    simpa only [schattenOperatorGauge_apply] using schattenGauge_lt_top_of_rank_le p hX
+
+/-- The Schatten classes form a two-sided ideal: `X ∈ S_p` implies `V X W ∈ S_p`. -/
+theorem comp_comp_mem_finiteSubmodule_schattenOperatorGauge (V : F →L[𝕜] F') {X : E →L[𝕜] F}
+    (hX : X ∈ (schattenOperatorGauge p E F).finiteSubmodule) (W : E' →L[𝕜] E) :
+    V ∘L X ∘L W ∈ (schattenOperatorGauge p E' F').finiteSubmodule := by
+  rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at hX ⊢
+  refine (schattenGauge_comp_comp_le p V X W).trans_lt ?_
+  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hX) eNorm_lt_top
+
+/-- An operator lies in `S_p` exactly when its adjoint does. -/
+theorem adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff (X : E →L[𝕜] F) :
+    X† ∈ (schattenOperatorGauge p F E).finiteSubmodule ↔
+      X ∈ (schattenOperatorGauge p E F).finiteSubmodule := by
+  simp only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply,
+    schattenGauge_adjoint]
+
+end TauCeti
