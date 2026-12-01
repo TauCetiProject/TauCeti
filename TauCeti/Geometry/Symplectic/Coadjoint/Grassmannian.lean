@@ -38,9 +38,9 @@ orbit. For lines, the corresponding statement on the projective space `CPⁿ⁻�
   coadjoint orbit of `⟨diag(1_s), ·⟩` (`Euclidean.grassmannian.range_unitaryCovector`). The
   coadjoint stabilizer of `μ(V)` is the stabilizer of `V`
   (`Euclidean.grassmannian.mem_stabilizer_unitaryCoadjointRepresentation_unitaryCovector_iff`),
-  and the orbit has real dimension `2 k (n - k)`
-  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator`), that of the
-  Grassmannian of `k`-planes in `ℂⁿ`.
+  and the tangent model `𝔲(n)/𝔲(n)_μ` of the orbit has real dimension `2 k (n - k)`
+  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator`), the dimension
+  of the Grassmannian of `k`-planes in `ℂⁿ`.
 * **Complements.** Passing to the orthogonal complement `Π_(V^⊥) = 1 - Π_V` subtracts the covector
   from the invariant covector `⟨1, ·⟩`
   (`Euclidean.grassmannian.unitaryCovector_grassmannianOrthogonalHomeomorph`). So the affine map
@@ -197,7 +197,7 @@ the Grassmannian of `|s|`-planes is the orbit of `⟨diag(1_s), ·⟩` under the
 representation of `U(n)`, since `μ` is equivariant, sends the coordinate plane of `s` to
 `⟨diag(1_s), ·⟩`, and `U(n)` acts transitively on `G(ℂⁿ, |s|)`. With
 `Euclidean.grassmannian.unitaryCovector_injective`, `μ` is a bijection of `G(ℂⁿ, |s|)` onto this
-orbit, which has real dimension `2 |s| (n - |s|)`
+orbit, whose tangent model `𝔲(n)/𝔲(n)_μ` has real dimension `2 |s| (n - |s|)`
 (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator`). -/
 theorem range_unitaryCovector (s : Finset ι) :
     range (unitaryCovector (ι := ι) (k := s.card)) =

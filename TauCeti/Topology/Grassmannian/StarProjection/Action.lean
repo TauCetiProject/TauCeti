@@ -27,6 +27,11 @@ Mathlib's `Unitary.conjStarAlgAut`: Mathlib's `Unitary.conjStarAlgEquiv_unitaryL
 identifies it with conjugation by the linear isometry equivalence `Unitary.linearIsometryEquiv u`,
 which is how `Euclidean.grassmannian.coe_smul` reads `u • P` as `u P u*`.
 
+For finite-dimensional `E` the action is transitive on each `G(E, k)`
+(`Euclidean.grassmannian.exists_unitary_smul_eq`,
+`Euclidean.grassmannian.instIsPretransitiveUnitary`): an isometry between two `k`-planes extends to
+a unitary operator of `E`.
+
 The `k`-planes of `E` as orthogonal projections follow L. Simon, *Lectures on Geometric Measure
 Theory*, §38.
 -/
