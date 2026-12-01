@@ -123,7 +123,7 @@ variable {V : Type*} {G : SimpleGraph V} {k : ℕ}
 theorem encard_setOf_adj_dist_eq_add_two_le {x v : V} {i : ℕ} (hv : G.dist x v = i + 1)
     (hdeg : (G.neighborSet v).encard ≤ k) :
     {w ∈ G.neighborSet v | G.dist x w = i + 2}.encard ≤ (k - 1 : ℕ) := by
-  obtain ⟨u, hadj, hu⟩ := exists_adj_dist_eq_of_dist_eq_add_one hv
+  obtain ⟨u, hadj, hu⟩ := exists_adj_dist_add_one_eq (by omega : G.dist x v ≠ 0)
   have hsub : {w ∈ G.neighborSet v | G.dist x w = i + 2} ⊆ G.neighborSet v \ {u} :=
     fun w hw => ⟨hw.1, fun (h : w = u) => by subst h; have := hw.2; omega⟩
   calc {w ∈ G.neighborSet v | G.dist x w = i + 2}.encard ≤ (G.neighborSet v \ {u}).encard :=
@@ -146,9 +146,9 @@ theorem encard_setOf_dist_eq_add_one_le (hdeg : ∀ v, (G.neighborSet v).encard 
     have hfin := Set.finite_of_encard_le_coe ih
     have hsub : {v | G.dist x v = i + 1 + 1} ⊆
         ⋃ v ∈ hfin.toFinset, {w ∈ G.neighborSet v | G.dist x w = i + 2} := by
-      intro w hw
-      obtain ⟨u, hadj, hu⟩ := exists_adj_dist_eq_of_dist_eq_add_one hw
-      exact Set.mem_biUnion (hfin.mem_toFinset.mpr hu) ⟨hadj, hw⟩
+      intro w (hw : G.dist x w = i + 1 + 1)
+      obtain ⟨u, hadj, hu⟩ := exists_adj_dist_add_one_eq (by omega : G.dist x w ≠ 0)
+      exact Set.mem_biUnion (hfin.mem_toFinset.mpr (show G.dist x u = i + 1 by omega)) ⟨hadj, hw⟩
     calc {v | G.dist x v = i + 1 + 1}.encard
         ≤ ∑ v ∈ hfin.toFinset, {w ∈ G.neighborSet v | G.dist x w = i + 2}.encard :=
           (Set.encard_le_encard hsub).trans (set_encard_biUnion_le _ _)

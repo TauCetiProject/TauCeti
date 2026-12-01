@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -27,9 +28,14 @@ Over a commutative ring and for invertible `A`, the inverse of `g ∈ unitaryGro
 `A⁻¹ * star g * A`, so every matrix preserving the form is invertible
 (`Matrix.unitaryGroupOf.ofMatrix`).
 
+For a hermitian Gram matrix `A`, skew-adjointness for its form is equivalent to
+skew-hermiticity of `A * X`. Multiplication by `A⁻¹` sends skew-hermitian matrices
+to skew-adjoint matrices, including for singular `A`, whose totalized inverse is zero.
+These coordinates are used in Cayley charts and approximation of unitary groups.
+
 These are the facts shared by the indefinite unitary groups `U(p, q)`
 (`TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup`), the topology of the unitary groups
-(`TauCeti.Topology.Algebra.Matrix.UnitaryGroup`) and the adelic unitary groups of a CM field.
+(`TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`) and the adelic unitary groups of a CM field.
 
 ## Main definitions
 
@@ -49,6 +55,10 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.map_mem_unitaryGroupOf`: a ring homomorphism commuting with the involutions maps
   `unitaryGroupOf A` into `unitaryGroupOf (A.map f)`.
 * `Matrix.val_inv_of_mem_unitaryGroupOf`: the inverse of `g` is `A⁻¹ * star g * A`.
+Base change along a star-preserving ring map is bundled as `Matrix.unitaryGroupOf.map`.
+A change of frame is bundled as `Matrix.unitaryGroupOf.frameEquiv`, over any star semiring;
+it does not require an algebra over a scalar field. Their coercion lemmas expose the underlying
+maps on general linear groups.
 -/
 
 public section
@@ -138,6 +148,39 @@ theorem inv_mul_mul_mem_unitaryGroupOf {B : Matrix n n R} {x : GL n R}
     ← star_eq_conjTranspose (x : Matrix n n R), hx] at h'
   simpa only [y, Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using h'
 
+namespace unitaryGroupOf
+
+/-- Change of frame for unitary groups over a star semiring. The forward map is
+`g ↦ x⁻¹ g x`, where `star x * A * x = B`. -/
+def frameEquiv {B : Matrix n n R} {x : GL n R}
+    (hx : star (x : Matrix n n R) * A * x = B) : unitaryGroupOf A ≃* unitaryGroupOf B :=
+  have hx' : star ((x⁻¹ : GL n R) : Matrix n n R) * B * (x⁻¹ : GL n R) = A := by
+    have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx
+      ((x⁻¹ : GL n R) : Matrix n n R) ((x⁻¹ : GL n R) : Matrix n n R)
+    simpa only [Units.mul_inv, conjTranspose_one, Matrix.one_mul, Matrix.mul_one,
+      star_eq_conjTranspose] using h.symm
+  { toFun g := ⟨x⁻¹ * g * x, inv_mul_mul_mem_unitaryGroupOf hx g.property⟩
+    invFun g := ⟨x * g * x⁻¹, by
+      simpa only [inv_inv] using inv_mul_mul_mem_unitaryGroupOf hx' g.property⟩
+    left_inv g := Subtype.ext (by simp [mul_assoc])
+    right_inv g := Subtype.ext (by simp [mul_assoc])
+    map_mul' g h := Subtype.ext (by simp [mul_assoc]) }
+
+@[simp]
+theorem coe_frameEquiv {B : Matrix n n R} {x : GL n R}
+    (hx : star (x : Matrix n n R) * A * x = B) (g : unitaryGroupOf A) :
+    (frameEquiv hx g : GL n R) = x⁻¹ * g * x :=
+  (rfl)
+
+/-- The inverse change of frame sends `g` to `x * g * x⁻¹`. -/
+@[simp]
+theorem coe_frameEquiv_symm {B : Matrix n n R} {x : GL n R}
+    (hx : star (x : Matrix n n R) * A * x = B) (g : unitaryGroupOf B) :
+    ((frameEquiv hx).symm g : GL n R) = x * g * x⁻¹ :=
+  (rfl)
+
+end unitaryGroupOf
+
 /-- If `x` pulls the form of Gram matrix `A` back to the form of Gram matrix `B`, that is
 `star x * A * x = B`, then so does `x * g` for every `g ∈ unitaryGroupOf B`. -/
 theorem star_mul_mul_mul_eq_of_mem_unitaryGroupOf {B x : Matrix n n R}
@@ -173,6 +216,18 @@ theorem map_mem_unitaryGroupOf {S : Type*} [CommRing S] [StarRing S] {f : R →+
 
 namespace unitaryGroupOf
 
+/-- Base change of unitary groups along a ring homomorphism commuting with star. -/
+def map {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
+    (hf : ∀ r, f (star r) = star (f r)) : unitaryGroupOf A →* unitaryGroupOf (A.map f) :=
+  ((GeneralLinearGroup.map f).comp (unitaryGroupOf A).subtype).codRestrict _
+    fun g ↦ map_mem_unitaryGroupOf hf g.property
+
+@[simp]
+theorem coe_map {S : Type*} [CommRing S] [StarRing S] {f : R →+* S}
+    (hf : ∀ r, f (star r) = star (f r)) (g : unitaryGroupOf A) :
+    (map hf g : GL n S) = GeneralLinearGroup.map f (g : GL n R) :=
+  (rfl)
+
 /-- A matrix preserving the form of an invertible Gram matrix `A` is invertible, with inverse
 `A⁻¹ * star M * A`: this is the element of `unitaryGroupOf A` it defines. -/
 noncomputable def ofMatrix (hA : IsUnit A) (M : Matrix n n R) (hM : star M * A * M = A) :
@@ -190,5 +245,29 @@ theorem val_ofMatrix (hA : IsUnit A) (M : Matrix n n R) (hM : star M * A * M = A
 end unitaryGroupOf
 
 end CommRing
+
+section Skew
+
+omit [DecidableEq n] in
+/-- For a hermitian Gram matrix `A`, a matrix `X` is skew-adjoint for the form of `A`
+exactly when `A * X` is skew-hermitian. -/
+theorem star_mul_add_mul_eq_zero_iff {R : Type*} [Ring R] [StarRing R]
+    {A X : Matrix n n R} (hA : A.IsHermitian) :
+    star X * A + A * X = 0 ↔ star (A * X) = -(A * X) := by
+  rw [star_mul, star_eq_conjTranspose A, hA.eq, add_eq_zero_iff_eq_neg]
+
+/-- For hermitian `A` and skew-hermitian `Y`, `A⁻¹ * Y` is skew-adjoint for
+its form. For singular `A`, the totalized inverse is zero. -/
+theorem star_inv_mul_mul_add {R : Type*} [CommRing R] [StarRing R]
+    {A Y : Matrix n n R} (hA : A.IsHermitian) (hY : star Y = -Y) :
+    star (A⁻¹ * Y) * A + A * (A⁻¹ * Y) = 0 := by
+  by_cases hA' : IsUnit A
+  · rw [star_mul_add_mul_eq_zero_iff hA,
+      mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det _).1 hA')]
+    exact hY
+  · rw [nonsing_inv_apply_not_isUnit A (mt (isUnit_iff_isUnit_det A).2 hA')]
+    simp
+
+end Skew
 
 end Matrix

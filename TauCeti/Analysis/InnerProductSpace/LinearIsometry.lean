@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Normed.Module.Span
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
@@ -242,6 +243,25 @@ theorem eq_extendOrthogonalComplement_iff
   · simpa using hfx
   · simpa using hf
 
+/-- If `T` is injective and anticommutes with an involutive linear isometry equivalence `R`,
+then a vector `v` is fixed by `R` whenever `T v` is orthogonal to every fixed vector of `R`. -/
+theorem apply_eq_self_of_forall_inner_eq_zero_of_anticomm {R : E ≃ₗᵢ[𝕜] E}
+    (hR : Function.Involutive R) {T : E → E} (hT : Function.Injective T)
+    (hRT : ∀ w, R (T w) = -T (R w)) {v : E}
+    (horth : ∀ w, R w = w → ⟪w, T v⟫_𝕜 = 0) : R v = v := by
+  let w := T v + R (T v)
+  have hw : R w = w := by simp [w, hR (T v), add_comm]
+  have hleft : ⟪w, T v⟫_𝕜 = 0 := horth w hw
+  have hright : ⟪w, R (T v)⟫_𝕜 = 0 := by
+    simpa only [hw] using (R.inner_map_map w (T v)).trans hleft
+  have hww : ⟪w, w⟫_𝕜 = 0 := by
+    calc
+      _ = ⟪w, T v⟫_𝕜 + ⟪w, R (T v)⟫_𝕜 := inner_add_right _ _ _
+      _ = _ := by rw [hleft, hright, add_zero]
+  have hw0 : T v + R (T v) = 0 := inner_self_eq_zero.mp hww
+  rw [hRT, ← sub_eq_add_neg] at hw0
+  exact hT (sub_eq_zero.mp hw0).symm
+
 end LinearIsometryEquiv
 
 namespace LinearIsometryEquiv
@@ -391,6 +411,24 @@ theorem inner_add_smul (e : E) (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (t : ℝ)
     ⟪e, (y : E) + t • e⟫ = t := by
   rw [← orthogonalLineEquiv_apply e he, ← orthogonalLineEquiv_symm_snd e he,
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
+transverse factor and with height along the given vector as the last coordinate. -/
+theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
+    (hE : Module.finrank ℝ E = n + 1) (e : E) (he : ‖e‖ = 1) :
+    ∃ f : WithLp 2 (EuclideanSpace ℝ (Fin n) × ℝ) ≃ₗᵢ[ℝ] E,
+      ∀ p : EuclideanSpace ℝ (Fin n) × ℝ, ⟪e, f (WithLp.toLp 2 p)⟫ = p.2 := by
+  have hne : e ≠ 0 := by
+    intro h
+    simp [h] at he
+  let : Fact (Module.finrank ℝ E = n + 1) := ⟨hE⟩
+  let b : OrthonormalBasis (Fin n) ℝ (ℝ ∙ e)ᗮ := .fromOrthogonalSpanSingleton n hne
+  let f := (LinearIsometryEquiv.withLpProdCongr 2 b.repr.symm (.refl ℝ ℝ)).trans
+    (orthogonalLineIsometry e he)
+  refine ⟨f, fun ⟨y, t⟩ ↦ ?_⟩
+  simp only [f, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.withLpProdCongr_apply,
+    WithLp.toLp_fst, WithLp.toLp_snd, LinearIsometryEquiv.coe_refl, id_eq]
+  rw [orthogonalLineIsometry_apply e he, inner_add_smul e he]
 
 end TauCeti
 

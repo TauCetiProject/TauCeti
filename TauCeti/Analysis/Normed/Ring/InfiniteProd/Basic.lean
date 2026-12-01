@@ -46,6 +46,8 @@ and Siegel functions on the upper half-plane, the exact zero-set characterizatio
   under `NormOneClass`.
 * `TauCeti.norm_pow_sub_one_le`: the power case `‖xⁿ - 1‖ ≤ (1 + ‖x - 1‖)ⁿ - 1`, in any
   seminormed ring.
+* `TauCeti.norm_one_add_pow_sub_one_le_mul_exp`: `‖(1 + z)ⁿ - 1‖ ≤ n ‖z‖ exp (n ‖z‖)`, in any
+  seminormed ring.
 * `HasProd.norm_le_exp_of_sum_le`: exponential norm bound for a supplied infinite product from
   factor bounds `‖f i‖ ≤ exp (b i)` and finite-sum bounds `∑ i ∈ s, b i ≤ B`.
 * `TauCeti.norm_tprod_one_add_sub_one_le_tprod_one_add_norm_sub_one`: sharp infinite-product
@@ -147,6 +149,24 @@ theorem norm_pow_sub_one_le {R : Type*} [SeminormedRing R] (x : R) (n : ℕ) :
           gcongr
           exact (norm_mul_le _ _).trans (by gcongr)
       _ = (1 + ‖x - 1‖) ^ (n + 1) - 1 := by ring
+
+/-- **The distance of a power of `1 + z` from one.** In any seminormed ring,
+`‖(1 + z)ⁿ - 1‖ ≤ n ‖z‖ exp (n ‖z‖)`. -/
+theorem norm_one_add_pow_sub_one_le_mul_exp {R : Type*} [SeminormedRing R] (z : R) (n : ℕ) :
+    ‖(1 + z) ^ n - 1‖ ≤ n * ‖z‖ * Real.exp (n * ‖z‖) := by
+  have hpow : (1 + ‖z‖) ^ n ≤ Real.exp (n * ‖z‖) := by
+    rw [Real.exp_natCast_mul, add_comm]
+    exact pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) n
+  -- `exp t - 1 ≤ t exp t`, from `1 - t ≤ exp (-t)` multiplied by `exp t`.
+  have hexp : Real.exp (n * ‖z‖) - 1 ≤ n * ‖z‖ * Real.exp (n * ‖z‖) := by
+    have h := mul_le_mul_of_nonneg_right (Real.one_sub_le_exp_neg (n * ‖z‖))
+      (Real.exp_pos (n * ‖z‖)).le
+    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero] at h
+    linarith
+  calc ‖(1 + z) ^ n - 1‖ ≤ (1 + ‖z‖) ^ n - 1 := by
+        simpa only [add_sub_cancel_left] using norm_pow_sub_one_le (1 + z) n
+    _ ≤ Real.exp (n * ‖z‖) - 1 := sub_le_sub_right hpow 1
+    _ ≤ n * ‖z‖ * Real.exp (n * ‖z‖) := hexp
 
 section SeminormedCommRing
 

@@ -113,6 +113,10 @@ instance [SFinite ν] (n : ℕ) : SFinite (ν.gwKernel n) := by
 theorem gwKernel_dirac (m n : ℕ) : (dirac m).gwKernel n = dirac (n * m) := by
   rw [gwKernel_apply, convolutionPower_dirac, smul_eq_mul]
 
+/-- An empty population has no offspring. -/
+theorem gwKernel_zero : ν.gwKernel 0 = dirac 0 := by
+  rw [gwKernel_apply, convolutionPower_zero]
+
 /-- A single individual has offspring with law `ν`. -/
 theorem gwKernel_one [SFinite ν] : ν.gwKernel 1 = ν := by
   rw [gwKernel_apply, convolutionPower_one]
@@ -134,12 +138,8 @@ theorem gwKernel_pow_apply_add [SFinite ν] (n j k : ℕ) :
 
 /-- The state `0` is absorbing: a population with no individuals stays extinct. -/
 @[simp]
-theorem gwKernel_pow_apply_zero (n : ℕ) : (ν.gwKernel ^ n) 0 = dirac 0 := by
-  induction n with
-  | zero => simp [Kernel.one_def, Kernel.id_apply]
-  | succ n ih =>
-    rw [Nat.add_comm n 1, Kernel.pow_add, pow_one, Kernel.comp_apply, ih,
-      dirac_bind (Kernel.measurable _), gwKernel_apply, convolutionPower_zero]
+theorem gwKernel_pow_apply_zero (n : ℕ) : (ν.gwKernel ^ n) 0 = dirac 0 :=
+  Kernel.pow_apply_eq_dirac_of_apply_eq_dirac gwKernel_zero n
 
 /-- After `n` generations, the descendants of `j` individuals have the law of the sum of `j`
 independent copies of the descendants of one individual. -/
