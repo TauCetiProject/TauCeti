@@ -337,10 +337,25 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/checkout-merge-policy
 
+      # The merge gate counts only the scoreboards of the signers team, and the workflow token
+      # cannot list an organization team. This token can do nothing else, and only the listing
+      # uses it: every other read below stays on the workflow token's own budget.
+      - uses: actions/create-github-app-token@29824e69f54612133e76f7eaac726eef6c875baf # v2.2.1; v1 ignores permission-* inputs
+        if: env.REFRESH_SITE_DATA == 'true'
+        id: signers-token
+        continue-on-error: true
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: TauCetiProject
+          repositories: TauCeti
+          permission-members: read
+
       - name: Derive pipeline health from the same snapshot
         if: env.REFRESH_SITE_DATA == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAUCETI_SIGNERS_TOKEN: ${{ steps.signers-token.outputs.token }}
           MERGE_POLICY_OUTCOME: ${{ steps.merge-policy.outcome }}
         working-directory: ${{ github.workspace }}
         run: |
