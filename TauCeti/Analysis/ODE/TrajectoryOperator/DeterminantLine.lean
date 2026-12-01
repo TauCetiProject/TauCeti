@@ -96,7 +96,7 @@ def kerTrajectoryOperatorInfEquiv [CompleteSpace F] (hA : Continuous A)
 
 /-- `TauCeti.WeakDerivStep.kerTrajectoryOperatorInfEquiv` evaluates at time `0` any continuous
 representative of the value of a kernel element. -/
-theorem coe_kerTrajectoryOperatorInfEquiv [CompleteSpace F] (hA : Continuous A)
+theorem kerTrajectoryOperatorInfEquiv_apply [CompleteSpace F] (hA : Continuous A)
     (AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A)
     (u : (trajectoryOperator (p := 2) AL).ker) {v : ℝ → F} (hv : Continuous v)
@@ -153,16 +153,6 @@ section InnerProduct
 
 variable [FiniteDimensional ℝ E]
 
-/-- The value map of the weak-derivative graph over `L²(ℝ, E)` is injective, by
-`TauCeti.WeakDerivStep.ext`. -/
-private theorem prevL_injective :
-    Function.Injective ((prevL (ContinuousLinearMap.id ℝ
-      (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
-        WeakDerivStep volume ⊤ 2 (ContinuousLinearMap.id ℝ
-          (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) →ₗ[ℝ]
-          Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) := fun _ _ h ↦
-  ext (by simpa only [ContinuousLinearMap.coe_coe, prevL_apply] using h)
-
 /-- An `L∞` class `BL` of the pointwise adjoint of `AL`, with `-BL` an `L∞` class of
 `s ↦ -A(s)†`. -/
 private def adjointClass (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
@@ -184,28 +174,6 @@ private theorem neg_adjointClass_ae_eq
       fun s ↦ -ContinuousLinearMap.adjoint (A s) :=
   (exists_ae_eq_adjoint_and_neg_ae_eq_neg_adjoint AL hAL).choose_spec.2
 
-/-- A path orthogonal to the range of `D_A` is the value of a unique element of the kernel of
-`D_{-A†}`. -/
-private def orthogonalRangeKerEquiv
-    (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A) :
-    ↥(trajectoryOperator (p := 2) AL).rangeᗮ ≃ₗ[ℝ]
-      (trajectoryOperator (p := 2) (-adjointClass AL hAL)).ker :=
-  LinearEquiv.ofEq _ _ (orthogonal_range_trajectoryOperator_eq_map_ker
-      (adjointClass_ae_eq AL hAL)) ≪≫ₗ
-    (Submodule.equivMapOfInjective _ prevL_injective _).symm
-
-private theorem prev_orthogonalRangeKerEquiv
-    (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
-    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A)
-    (v : ↥(trajectoryOperator (p := 2) AL).rangeᗮ) :
-    prev (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))
-      (orthogonalRangeKerEquiv AL hAL v).val = v := by
-  rw [← prevL_apply]
-  exact congrArg Subtype.val ((Submodule.equivMapOfInjective _ prevL_injective _).apply_symm_apply
-    (LinearEquiv.ofEq _ _ (orthogonal_range_trajectoryOperator_eq_map_ker
-      (adjointClass_ae_eq AL hAL)) v))
-
 /-- The orthogonal complement of the range of `D_A` is identified with the orthogonal complement
 of `U⁻ ⊔ S⁺` by evaluating the solutions of the adjoint equation at time `0`. -/
 private def orthogonalRangeEquiv (hA : Continuous A) {Aminus Aplus : E →L[ℝ] E}
@@ -215,7 +183,7 @@ private def orthogonalRangeEquiv (hA : Continuous A) {Aminus Aplus : E →L[ℝ]
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] A) :
     ↥(trajectoryOperator (p := 2) AL).rangeᗮ ≃ₗ[ℝ]
       ↥(squareIntegrableSolutionsOn A (Iio 0) ⊔ squareIntegrableSolutionsOn A (Ioi 0))ᗮ :=
-  orthogonalRangeKerEquiv AL hAL ≪≫ₗ
+  orthogonalRangeTrajectoryOperatorEquivKer (adjointClass_ae_eq AL hAL) ≪≫ₗ
     kerTrajectoryOperatorEquiv hA.clm_adjoint.neg (-adjointClass AL hAL)
       (neg_adjointClass_ae_eq AL hAL) ≪≫ₗ
     LinearEquiv.ofEq _ _ (squareIntegrableSolutions_neg_adjoint_eq_orthogonal_sup hA hminus hplus
@@ -233,8 +201,9 @@ private theorem coe_orthogonalRangeEquiv (hA : Continuous A) {Aminus Aplus : E �
       =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] w) :
     (orthogonalRangeEquiv hA hminus hplus hbot htop AL hAL v : E) = w 0 :=
   kerTrajectoryOperatorEquiv_apply hA.clm_adjoint.neg (-adjointClass AL hAL)
-    (neg_adjointClass_ae_eq AL hAL) (orthogonalRangeKerEquiv AL hAL v) hw
-    ((prev_orthogonalRangeKerEquiv AL hAL v).symm ▸ hvw)
+    (neg_adjointClass_ae_eq AL hAL)
+    (orthogonalRangeTrajectoryOperatorEquivKer (adjointClass_ae_eq AL hAL) v) hw
+    ((prev_orthogonalRangeTrajectoryOperatorEquivKer (adjointClass_ae_eq AL hAL) v).symm ▸ hvw)
 
 /-- **The cokernel of the trajectory operator.** Let `A` be a continuous family of operators on a
 finite-dimensional real inner product space `E` whose limits at `±∞` have Lyapunov forms, with
