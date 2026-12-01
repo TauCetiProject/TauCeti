@@ -149,8 +149,10 @@ private theorem inner_toMatrix_negPart (π : A →⋆ₐ[ℂ] CStarMatrix n n �
     rw [← map_sub, CFC.posPart_sub_negPart a ha]
   rw [hdecomp, inner_sub_right, ← mul_one (toMatrix π a⁺), inner_toMatrix_mul_left,
     (CFC.posPart_nonneg a).isSelfAdjoint.star_eq, CFC.posPart_mul_negPart, map_zero,
-    inner_zero_left, inner_self_eq_norm_sq_to_K, zero_sub]
-  rfl
+    inner_zero_left, zero_sub]
+  -- `inner_self_eq_norm_sq_to_K` is stated over a general `RCLike` field; unification matches its
+  -- norm and coercion to `ℂ` with the `Complex` instances of the statement.
+  exact congrArg Neg.neg (inner_self_eq_norm_sq_to_K _)
 
 private theorem expectationₗ_nonneg (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
     (hπ : Function.Injective π) {x : CStarMatrix n n ℂ} (hx : 0 ≤ x) :
@@ -163,9 +165,11 @@ private theorem expectationₗ_nonneg (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ
   obtain ⟨s, hs⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (CFC.negPart_nonneg a)
   obtain ⟨y, hy⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hx
   have hz : ⟪toMatrix π a⁻, ofMatrix.symm x⟫_ℂ = (‖toMatrix π s * (ofMatrix.symm y)ᴴ‖ : ℂ) ^ 2 := by
-    rw [hs, hy, map_mul, map_star, ofMatrix_symm_mul, ofMatrix_symm_star,
-      Matrix.star_eq_conjTranspose, Matrix.frobenius_inner_conjTranspose_mul_self]
-    rfl
+    simp only [hs, hy, map_mul, map_star, ofMatrix_symm_mul, ofMatrix_symm_star,
+      Matrix.star_eq_conjTranspose]
+    -- As above, unification matches the `RCLike` norm and coercion of the lemma with the
+    -- `Complex` instances of the goal.
+    exact Matrix.frobenius_inner_conjTranspose_mul_self _ _
   have key := inner_expectationₗ π hπ x a⁻
   rw [inner_toMatrix_negPart π ha, hz] at key
   have hsq : ‖toMatrix π a⁻‖ ^ 2 = 0 := by
