@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Exponential.Triangular.Log
-public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 
@@ -43,21 +43,14 @@ section Computations
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
-/-- The exponential of a complex number is `Complex.exp`. -/
-private theorem exp_complex (z : ℂ) : exp z = Complex.exp z := by
-  rw [Complex.exp_eq_exp_ℂ]
-
 /-- `n = 1`: the exponential of a real scalar `(t)` is `(e^t)`. -/
 theorem exp_one_by_one (t : ℝ) :
     exp (!![(t : ℂ)] : Matrix (Fin 1) (Fin 1) ℂ) = !![(Real.exp t : ℂ)] := by
-  have h : (!![(t : ℂ)] : Matrix (Fin 1) (Fin 1) ℂ) = diagonal ![(t : ℂ)] := by
-    ext i j
-    fin_cases i; fin_cases j
-    rfl
-  rw [h, exp_diagonal]
-  ext i j
-  fin_cases i; fin_cases j
-  simp [exp_complex, Complex.ofReal_exp]
+  rw [← diagonal_vec1, ← diagonal_vec1, exp_diagonal]
+  congr 1
+  ext i
+  fin_cases i
+  simp [← Complex.exp_eq_exp_ℂ, Complex.ofReal_exp]
 
 /-- `n = 1`: the logarithm of a positive real scalar `(r)` is `(log r)`. -/
 theorem triangularLog_one_by_one (r : ℝ) :
@@ -71,68 +64,42 @@ theorem triangularLog_one_by_one (r : ℝ) :
 theorem exp_one_by_one_two_pi_I :
     exp (!![2 * Real.pi * Complex.I] : Matrix (Fin 1) (Fin 1) ℂ) =
       exp (!![0] : Matrix (Fin 1) (Fin 1) ℂ) := by
-  have h (z : ℂ) : (!![z] : Matrix (Fin 1) (Fin 1) ℂ) = diagonal ![z] := by
-    ext i j
-    fin_cases i; fin_cases j
-    rfl
-  rw [h, h, exp_diagonal, exp_diagonal]
+  rw [← diagonal_vec1, ← diagonal_vec1, exp_diagonal, exp_diagonal]
   congr 1
   ext i
   fin_cases i
-  simp [exp_complex, Complex.exp_two_pi_mul_I]
+  simp [← Complex.exp_eq_exp_ℂ, Complex.exp_two_pi_mul_I]
+
+/-- `n = 2`, any real diagonal: `exp [[a, x], [0, b]] = [[eᵃ, x · dslope exp a b], [0, eᵇ]]`,
+read off entrywise from `Matrix.IsUpperTriangular.exp_apply_eq_dslope_mul_add`. -/
+private theorem exp_two (a b : ℝ) (x : ℂ) :
+    exp (!![(a : ℂ), x; 0, (b : ℂ)] : Matrix (Fin 2) (Fin 2) ℂ) =
+      !![(Real.exp a : ℂ), x * (dslope Real.exp a b : ℝ); 0, (Real.exp b : ℂ)] := by
+  have hX : (!![(a : ℂ), x; 0, (b : ℂ)] : Matrix (Fin 2) (Fin 2) ℂ).IsUpperTriangular := by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> simp_all
+  ext i j
+  fin_cases i <;> fin_cases j
+  · simpa [← Complex.exp_eq_exp_ℂ, Complex.ofReal_exp] using hX.exp_apply_diag 0
+  · have h := hX.exp_apply_eq_dslope_mul_add 0 1 (by decide) fun k _ ↦ by fin_cases k <;> simp
+    rw [triangularExpRemainder_eq_zero_of_gap_one _ 0 1 _ rfl, add_zero, mul_comm] at h
+    simpa using h
+  · exact hX.exp (show (0 : Fin 2) < 1 by decide)
+  · simpa [← Complex.exp_eq_exp_ℂ, Complex.ofReal_exp] using hX.exp_apply_diag 1
 
 /-- **`n = 2`, distinct diagonal entries**: for real `a ≠ b` and complex `x`,
 `exp [[a, x], [0, b]] = [[eᵃ, x (eᵃ - eᵇ) / (a - b)], [0, eᵇ]]`. -/
 theorem exp_two_of_ne {a b : ℝ} (hab : a ≠ b) (x : ℂ) :
     exp (!![(a : ℂ), x; 0, (b : ℂ)] : Matrix (Fin 2) (Fin 2) ℂ) =
       !![(Real.exp a : ℂ), x * ((Real.exp a - Real.exp b) / (a - b) : ℝ); 0, (Real.exp b : ℂ)] := by
-  have hba : (b : ℂ) - a ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hab.symm)
-  set c : ℂ := x / ((b : ℂ) - a)
-  let P : Matrix (Fin 2) (Fin 2) ℂ := !![1, c; 0, 1]
-  let Q : Matrix (Fin 2) (Fin 2) ℂ := !![1, -c; 0, 1]
-  have hPQ : P * Q = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [P, Q, Matrix.mul_apply, Fin.sum_univ_two]
-  have hinv : P⁻¹ = Q := Matrix.inv_eq_right_inv hPQ
-  have hP : IsUnit P := (Matrix.isUnit_iff_isUnit_det P).2 (Matrix.isUnit_det_of_right_inverse hPQ)
-  -- diagonalize: `[[a, x], [0, b]] = P diag(a, b) P⁻¹`
-  have hX : (!![(a : ℂ), x; 0, (b : ℂ)] : Matrix (Fin 2) (Fin 2) ℂ) =
-      P * diagonal ![(a : ℂ), (b : ℂ)] * P⁻¹ := by
-    rw [hinv]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [P, Q, c, Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul_diagonal]
-    field_simp
-    ring
-  rw [hX, exp_conj P _ hP, exp_diagonal, hinv]
-  have hab' : (a : ℂ) - b ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hab)
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [P, Q, c, Matrix.mul_apply, Fin.sum_univ_two, Matrix.vecMul_diagonal, exp_complex,
-      Complex.ofReal_exp]
-  field_simp
-  ring
+  rw [exp_two, dslope_of_ne _ hab.symm, slope_def_field, ← neg_div_neg_eq, neg_sub, neg_sub]
 
 /-- **`n = 2`, equal diagonal entries**: the removable value, `exp [[a, x], [0, a]] =
 [[eᵃ, x eᵃ], [0, eᵃ]]`. -/
 theorem exp_two_self (a : ℝ) (x : ℂ) :
     exp (!![(a : ℂ), x; 0, (a : ℂ)] : Matrix (Fin 2) (Fin 2) ℂ) =
       !![(Real.exp a : ℂ), x * Real.exp a; 0, (Real.exp a : ℂ)] := by
-  let N : Matrix (Fin 2) (Fin 2) ℂ := !![0, x; 0, 0]
-  let D : Matrix (Fin 2) (Fin 2) ℂ := diagonal fun _ ↦ (a : ℂ)
-  have hX : (!![(a : ℂ), x; 0, (a : ℂ)] : Matrix (Fin 2) (Fin 2) ℂ) = D + N := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [D, N]
-  have hcomm : Commute D N := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [D, N, Matrix.mul_apply, Fin.sum_univ_two, mul_comm]
-  have hN : N ^ 2 = 0 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [N, sq, Matrix.mul_apply, Fin.sum_univ_two]
-  rw [hX, exp_add_of_commute _ _ hcomm, exp_diagonal, exp_eq_one_add_of_sq_eq_zero ℂ hN]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [N, Matrix.mul_apply, Fin.sum_univ_two, exp_complex, Complex.ofReal_exp, mul_comm]
+  rw [exp_two, dslope_same, Real.deriv_exp]
 
 /-- `n = 2`, `a = 1`, `b = 0`, `x = 1`: `exp [[1, 1], [0, 0]] = [[e, e - 1], [0, 1]]`. -/
 theorem exp_two_one_one_zero :
@@ -166,7 +133,6 @@ theorem exp_ne_diagonal_neg_one_one {X : Matrix (Fin 2) (Fin 2) ℂ} (hX : X.IsU
   have hpos : (0 : ℂ) < diagonal ![(-1 : ℂ), 1] 0 0 := by
     convert Matrix.IsUpperTriangular.exp_apply_diag_pos hX 0 (hreal 0) using 1
     exact congrFun (congrFun h.symm 0) 0
-  simp at hpos
   norm_num at hpos
 
 end TauCeti.TriangularExponential
