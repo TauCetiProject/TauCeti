@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Matrices with separable characteristic polynomial
@@ -62,11 +63,12 @@ theorem exists_mul_eq_mul_diagonal_of_isRoot_charpoly {F : Type*} [Field F] (M :
   have hli : LinearIndependent F v := Module.End.eigenvectors_linearIndependent' f x hx v hv
   let b := basisOfLinearIndependentOfCardEqFinrank hli (by simp)
   let _ := (Pi.basisFun F ι).invertibleToMatrix b
+  have hd : LinearMap.toMatrix b b f = diagonal x :=
+    (b.toMatrix_eq_diagonal_iff b f x).2 fun i ↦ by simpa [b] using (hv i).apply_eq_smul
   refine ⟨unitOfInvertible ((Pi.basisFun F ι).toMatrix b), ?_⟩
-  ext r c
-  have h := congrFun (hv c).apply_eq_smul r
-  simp only [f, Matrix.toLin'_apply, mulVec, dotProduct] at h
-  simp [Matrix.mul_apply, Module.Basis.toMatrix_apply, b, h, diagonal_apply, mul_comm]
+  change M * (Pi.basisFun F ι).toMatrix b = (Pi.basisFun F ι).toMatrix b * diagonal x
+  rw [← hd, basis_toMatrix_mul_linearMap_toMatrix,
+    mul_basis_toMatrix (Pi.basisFun F ι) b (Pi.basisFun F ι), Matrix.toLin_eq_toLin']
 
 /-- **A matrix with split separable characteristic polynomial is diagonalizable**: there are an
 invertible `P` and a diagonal matrix `diagonal d` with `M * P = P * diagonal d`. -/
