@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Complex.IntegerCompl
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 
@@ -34,8 +33,8 @@ functions.
 
 * `Complex.integral_sin_pow_mul_exp_mul_I`, `Complex.integral_sin_pow_mul_cos_mul`,
   `Complex.integral_sin_pow_mul_sin_mul`: the three moments.
-* `Complex.hasSum_integral_sin_pow_mul`: termwise integration over `[0, π]` of a series in powers
-  of `sin θ` against an integrable function.
+* `IntervalIntegrable.hasSum_integral_sin_pow_mul`: termwise integration over `[a, b]` of a
+  series in powers of `sin θ` against an integrable function.
 
 ## Implementation notes
 
@@ -43,9 +42,10 @@ Two integrations by parts give
 `((n + 2)² - ν²) ∫₀^π sinⁿ⁺²θ g(θ) dθ = (n + 2)(n + 1) ∫₀^π sinⁿθ g(θ) dθ` for every solution of
 `g'' = -ν² g`, here `g(θ) = e^{iνθ}`, and the closed form satisfies the same recurrence. Off the
 integers the factor `(n + 2)² - ν²` is nonzero, so the moments follow by induction from the cases
-`n = 0, 1`; both sides are continuous in `ν`, and the integers have dense complement, so the
-identity holds for all `ν`. The moments of `cos νθ` and `sin νθ` are the even and odd parts in
-`ν`, since the closed form without `e^{iπν/2}` is even in `ν`.
+`n = 0, 1`; both sides are continuous in `ν`, and the integers have dense complement
+(`Complex.dense_integerComplement`), so the identity holds for all `ν`. The moments of `cos νθ`
+and `sin νθ` are the even and odd parts in `ν`, since the closed form without `e^{iπν/2}` is even
+in `ν`.
 
 The proofs are adapted from `integral_sinPow_mul_cos`, `integral_sinPow_mul_sin` and
 `hasSum_integral_sinPow` in `DLMF/Struve/AngerWeber/IntegralAndSeries.lean` of B. Braams'
@@ -107,7 +107,8 @@ private theorem one_sub_sq_mul_sinPowMomentFactor_one (ν : ℂ) :
   rw [one_div_Gamma_eq_self_mul_one_div_Gamma_add_one ((1 + ν) / 2),
     one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 - (1 + ν) / 2)] at h
   have hs : sin (π * ((1 + ν) / 2)) = cos (π * ν / 2) := by
-    rw [show (π : ℂ) * ((1 + ν) / 2) = π * ν / 2 + π / 2 by ring, sin_add_pi_div_two]
+    have e : (π : ℂ) * ((1 + ν) / 2) = π * ν / 2 + π / 2 := by ring
+    rw [e, sin_add_pi_div_two]
   have e₁ : 1 + (((1 : ℕ) : ℂ) + ν) / 2 = (1 + ν) / 2 + 1 := by push_cast; ring
   have e₂ : 1 + (((1 : ℕ) : ℂ) - ν) / 2 = 1 - (1 + ν) / 2 + 1 := by push_cast; ring
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
@@ -133,8 +134,11 @@ private theorem integral_sin_pow_add_two_mul {ν : ℂ} {g g₁ : ℝ → ℂ}
       ((((hs.pow (m + 1)).const_mul ((m : ℂ) + 2)).mul hc).mul (hg θ)) using 1
     have hpy : (Real.sin θ : ℂ) ^ 2 + (Real.cos θ : ℂ) ^ 2 = 1 := by
       exact_mod_cast Real.sin_sq_add_cos_sq θ
+    -- `HasDerivAt.pow` writes the derivative of `sinᵏ` with the exponent `k - 1`.
+    have e₂ : m + 2 - 1 = m + 1 := rfl
+    have e₁ : m + 1 - 1 = m := rfl
     simp only [Pi.mul_apply, Pi.pow_apply, ofReal_neg, Nat.cast_add, Nat.cast_ofNat, Nat.cast_one,
-      show m + 2 - 1 = m + 1 by omega, show m + 1 - 1 = m by omega]
+      e₂, e₁]
     linear_combination ((m : ℂ) + 2) * ((m : ℂ) + 1) * (Real.sin θ : ℂ) ^ m * g θ * hpy
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ => hd θ)
     ((by fun_prop : Continuous fun θ : ℝ =>
@@ -149,14 +153,12 @@ private theorem integral_sin_pow_add_two_mul {ν : ℂ} {g g₁ : ℝ → ℂ}
     and_false, not_false_eq_true, zero_pow, zero_mul] at hint
   linear_combination hint
 
-/-- The zeroth moment: `-ν² ∫₀^π g(θ) dθ = g₁(π) - g₁(0)` for `g'' = -ν² g`. -/
-private theorem neg_sq_mul_integral {ν : ℂ} {g g₁ : ℝ → ℂ} (hg : ∀ θ, HasDerivAt g (g₁ θ) θ)
+/-- The zeroth moment: `-ν² ∫₀^π g(θ) dθ = g₁(π) - g₁(0)` when `g₁' = -ν² g`. -/
+private theorem neg_sq_mul_integral {ν : ℂ} {g g₁ : ℝ → ℂ} (hg : IntervalIntegrable g volume 0 π)
     (hg₁ : ∀ θ, HasDerivAt g₁ (-ν ^ 2 * g θ) θ) :
     -ν ^ 2 * ∫ θ in (0 : ℝ)..π, g θ = g₁ π - g₁ 0 := by
-  have hgc : Continuous g := continuous_iff_continuousAt.2 fun θ => (hg θ).continuousAt
   rw [← intervalIntegral.integral_const_mul]
-  exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ => hg₁ θ)
-    ((by fun_prop : Continuous fun θ : ℝ => -ν ^ 2 * g θ).intervalIntegrable 0 π)
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ => hg₁ θ) (hg.const_mul _)
 
 /-- The first moment: `(1 - ν²) ∫₀^π sin θ g(θ) dθ = g(π) + g(0)` for `g'' = -ν² g`. -/
 private theorem one_sub_sq_mul_integral_sin_mul {ν : ℂ} {g g₁ : ℝ → ℂ}
@@ -175,12 +177,6 @@ private theorem one_sub_sq_mul_integral_sin_mul {ν : ℂ} {g g₁ : ℝ → ℂ
       (1 - ν ^ 2) * ((Real.sin θ : ℂ) * g θ)).intervalIntegrable 0 π)]
   simp
 
-/-- Continuous functions of the order that agree off the integers agree everywhere. -/
-private theorem eq_of_forall_ne_intCast {f g : ℂ → ℂ} (hf : Continuous f) (hg : Continuous g)
-    (h : ∀ ν : ℂ, (∀ n : ℤ, ν ≠ n) → f ν = g ν) (ν : ℂ) : f ν = g ν :=
-  congrFun (hf.ext_on ((countable_range ((↑) : ℤ → ℂ)).dense_compl ℂ) hg
-    fun μ hμ => h μ fun n hn => hμ ⟨n, hn.symm⟩) ν
-
 /-- The sine-power moments of `e^{iνθ}`: for every complex `ν` and natural `n`,
 `∫₀^π sinⁿθ e^{iνθ} dθ = π n! e^{iπν/2} / (2ⁿ Γ(1 + (n + ν)/2) Γ(1 + (n - ν)/2))`,
 with reciprocal Gamma factors, so that the right side vanishes where `(n ± ν)/2` is a negative
@@ -190,10 +186,9 @@ theorem integral_sin_pow_mul_exp_mul_I (ν : ℂ) (n : ℕ) :
       π * n ! / 2 ^ n * exp (π * ν / 2 * I) *
         ((Gamma (1 + (n + ν) / 2))⁻¹ * (Gamma (1 + (n - ν) / 2))⁻¹) := by
   -- Off the integers, induction on `n` in steps of two from the cases `n = 0, 1`.
-  have key (ν : ℂ) (hν : ∀ m : ℤ, ν ≠ m) (n : ℕ) :
+  have key (ν : ℂ) (hx : ν ∈ integerComplement) (n : ℕ) :
       ∫ θ in (0 : ℝ)..π, (Real.sin θ : ℂ) ^ n * exp (ν * θ * I) =
         exp (π * ν / 2 * I) * sinPowMomentFactor ν n := by
-    have hx : ν ∈ integerComplement := fun ⟨m, hm⟩ => hν m hm.symm
     have hsq (k : ℕ) : (k : ℂ) ^ 2 - ν ^ 2 ≠ 0 := by
       simpa using sub_ne_zero.mpr (integerComplement_pow_two_ne_pow_two hx k).symm
     have hg (θ : ℝ) : HasDerivAt (fun t : ℝ => exp (ν * t * I)) (ν * I * exp (ν * θ * I)) θ := by
@@ -207,7 +202,7 @@ theorem integral_sin_pow_mul_exp_mul_I (ν : ℂ) (n : ℕ) :
       rw [← exp_add, ← add_mul, add_neg_cancel, zero_mul, exp_zero]
     induction n using Nat.twoStepInduction with
     | zero =>
-      have h := neg_sq_mul_integral hg hg₁
+      have h := neg_sq_mul_integral (Continuous.intervalIntegrable (by fun_prop) _ _) hg₁
       simp only [pow_zero, one_mul, ofReal_zero, mul_zero, zero_mul, exp_zero, mul_one] at h ⊢
       apply mul_left_cancel₀ (by simpa using hsq 0 : -ν ^ 2 ≠ 0)
       linear_combination h + (ν * exp (π * ν / 2 * I)) * mul_sinPowMomentFactor_zero ν +
@@ -224,13 +219,21 @@ theorem integral_sin_pow_mul_exp_mul_I (ν : ℂ) (n : ℕ) :
       rw [integral_sin_pow_add_two_mul hg hg₁ m, ih]
       linear_combination -exp (π * ν / 2 * I) * sinPowMomentFactor_add_two ν m
   -- Both sides are continuous in `ν`, and the integers have dense complement.
-  have h := eq_of_forall_ne_intCast
-    (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by fun_prop) _ _)
+  have h := congrFun ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (by fun_prop) _ _).ext_on dense_integerComplement
     ((by fun_prop : Continuous fun ν : ℂ => exp (π * ν / 2 * I)).mul
-      (continuous_sinPowMomentFactor n)) (fun ν hν => key ν hν n) ν
+      (continuous_sinPowMomentFactor n)) fun ν hν => key ν hν n) ν
   simp only [Pi.mul_apply, sinPowMomentFactor] at h
   rw [h]
   ring
+
+/-- The sine-power moments of `e^{-iνθ}`, the moments of `e^{iνθ}` at the order `-ν`. -/
+private theorem integral_sin_pow_mul_exp_neg_mul_I (ν : ℂ) (n : ℕ) :
+    ∫ θ in (0 : ℝ)..π, (Real.sin θ : ℂ) ^ n * exp (-ν * θ * I) =
+      π * n ! / 2 ^ n * exp (-(π * ν / 2) * I) *
+        ((Gamma (1 + (n + ν) / 2))⁻¹ * (Gamma (1 + (n - ν) / 2))⁻¹) := by
+  rw [integral_sin_pow_mul_exp_mul_I, ← sub_eq_add_neg, sub_neg_eq_add, mul_neg, neg_div,
+    mul_comm (Gamma (1 + (n - ν) / 2))⁻¹]
 
 /-- The sine-power moments of `cos νθ`: for every complex `ν` and natural `n`,
 `∫₀^π sinⁿθ cos νθ dθ = π n! cos(πν/2) / (2ⁿ Γ(1 + (n + ν)/2) Γ(1 + (n - ν)/2))`,
@@ -240,16 +243,14 @@ theorem integral_sin_pow_mul_cos_mul (ν : ℂ) (n : ℕ) :
     ∫ θ in (0 : ℝ)..π, (Real.sin θ : ℂ) ^ n * cos (ν * θ) =
       π * n ! / 2 ^ n * cos (π * ν / 2) *
         ((Gamma (1 + (n + ν) / 2))⁻¹ * (Gamma (1 + (n - ν) / 2))⁻¹) := by
-  have hneg := integral_sin_pow_mul_exp_mul_I (-ν) n
-  rw [show (n : ℂ) + -ν = n - ν by ring, show (n : ℂ) - -ν = n + ν by ring,
-    show (π : ℂ) * -ν / 2 * I = -(π * ν / 2) * I by ring] at hneg
   have hc (θ : ℝ) : (Real.sin θ : ℂ) ^ n * cos (ν * θ) = 2⁻¹ * ((Real.sin θ : ℂ) ^ n *
       exp (ν * θ * I) + (Real.sin θ : ℂ) ^ n * exp (-ν * θ * I)) := by
     rw [neg_mul ν]
     linear_combination (2⁻¹ * (Real.sin θ : ℂ) ^ n) * two_cos (ν * θ)
   rw [intervalIntegral.integral_congr fun θ _ => hc θ, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _), integral_sin_pow_mul_exp_mul_I, hneg]
+    (Continuous.intervalIntegrable (by fun_prop) _ _), integral_sin_pow_mul_exp_mul_I,
+    integral_sin_pow_mul_exp_neg_mul_I]
   linear_combination -(π * n ! / 2 ^ n / 2 *
     ((Gamma (1 + (n + ν) / 2))⁻¹ * (Gamma (1 + (n - ν) / 2))⁻¹)) * two_cos (π * ν / 2)
 
@@ -261,43 +262,44 @@ theorem integral_sin_pow_mul_sin_mul (ν : ℂ) (n : ℕ) :
     ∫ θ in (0 : ℝ)..π, (Real.sin θ : ℂ) ^ n * sin (ν * θ) =
       π * n ! / 2 ^ n * sin (π * ν / 2) *
         ((Gamma (1 + (n + ν) / 2))⁻¹ * (Gamma (1 + (n - ν) / 2))⁻¹) := by
-  have hneg := integral_sin_pow_mul_exp_mul_I (-ν) n
-  rw [show (n : ℂ) + -ν = n - ν by ring, show (n : ℂ) - -ν = n + ν by ring,
-    show (π : ℂ) * -ν / 2 * I = -(π * ν / 2) * I by ring] at hneg
   have hs (θ : ℝ) : (Real.sin θ : ℂ) ^ n * sin (ν * θ) = 2⁻¹ * I * ((Real.sin θ : ℂ) ^ n *
       exp (-ν * θ * I) - (Real.sin θ : ℂ) ^ n * exp (ν * θ * I)) := by
     rw [neg_mul ν]
     linear_combination (2⁻¹ * (Real.sin θ : ℂ) ^ n) * two_sin (ν * θ)
   rw [intervalIntegral.integral_congr fun θ _ => hs θ, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _), hneg, integral_sin_pow_mul_exp_mul_I]
+    (Continuous.intervalIntegrable (by fun_prop) _ _), integral_sin_pow_mul_exp_neg_mul_I,
+    integral_sin_pow_mul_exp_mul_I]
   linear_combination -(π * n ! / 2 ^ n / 2 *
     ((Gamma (1 + (n + ν) / 2))⁻¹ * (Gamma (1 + (n - ν) / 2))⁻¹)) * two_sin (π * ν / 2)
 
-/-- Termwise integration over `[0, π]` of a series in powers of `sin θ` against an integrable
-function `g`: if `f(θ) = ∑ₖ cₖ sin^{pₖ} θ` for every `θ`, then
-`∫₀^π g f = ∑ₖ cₖ ∫₀^π sin^{pₖ} θ g(θ) dθ`. The series converges unconditionally at `θ = π/2`,
-where it is `∑ₖ cₖ`, so the coefficients are absolutely summable and dominate the series. -/
-theorem hasSum_integral_sin_pow_mul {g : ℝ → ℂ} (hg : IntervalIntegrable g volume 0 π)
-    {c : ℕ → ℂ} (p : ℕ → ℕ) {f : ℝ → ℂ}
-    (hf : ∀ θ : ℝ, HasSum (fun k => c k * (Real.sin θ : ℂ) ^ p k) (f θ)) :
-    HasSum (fun k => c k * ∫ θ in (0 : ℝ)..π, (Real.sin θ : ℂ) ^ p k * g θ)
-      (∫ θ in (0 : ℝ)..π, g θ * f θ) := by
-  have hc : Summable fun k => ‖c k‖ :=
-    summable_norm_iff.2 ((hf (π / 2)).summable.congr fun k => by simp)
+/-- Termwise integration over `[a, b]` of a series in powers of `sin θ` against an integrable
+function `g`: if `f(θ) = ∑ₖ cₖ sin^{pₖ} θ` for every `θ` in `[a, b]`, then
+`∫ₐᵇ g f = ∑ₖ cₖ ∫ₐᵇ sin^{pₖ} θ g(θ) dθ`. The series converges unconditionally, hence absolutely,
+at a point `θ₀` of `[a, b]` where `|sin θ|` is largest, and `∑ₖ ‖cₖ‖ |sin θ₀|^{pₖ} ‖g‖` dominates
+it on `[a, b]`. -/
+theorem _root_.IntervalIntegrable.hasSum_integral_sin_pow_mul {g : ℝ → ℂ} {a b : ℝ}
+    (hg : IntervalIntegrable g volume a b) {c : ℕ → ℂ} (p : ℕ → ℕ) {f : ℝ → ℂ}
+    (hf : ∀ θ ∈ uIcc a b, HasSum (fun k => c k * (Real.sin θ : ℂ) ^ p k) (f θ)) :
+    HasSum (fun k => c k * ∫ θ in a..b, (Real.sin θ : ℂ) ^ p k * g θ)
+      (∫ θ in a..b, g θ * f θ) := by
+  obtain ⟨θ₀, hθ₀, hmax⟩ := isCompact_uIcc.exists_isMaxOn nonempty_uIcc
+    (Real.continuous_sin.abs.continuousOn (s := uIcc a b))
+  have hc : Summable fun k => ‖c k‖ * |Real.sin θ₀| ^ p k :=
+    (summable_norm_iff.2 (hf θ₀ hθ₀).summable).congr fun k => by
+      rw [norm_mul, norm_pow, norm_real, Real.norm_eq_abs]
   simp_rw [← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.hasSum_integral_of_dominated_convergence (fun k θ => ‖c k‖ * ‖g θ‖)
-    (fun k => ?_) (fun k => Filter.Eventually.of_forall fun θ _ => ?_)
+  refine intervalIntegral.hasSum_integral_of_dominated_convergence
+    (fun k θ => ‖c k‖ * |Real.sin θ₀| ^ p k * ‖g θ‖) (fun k => ?_)
+    (fun k => Filter.Eventually.of_forall fun θ hθ => ?_)
     (Filter.Eventually.of_forall fun θ _ => hc.mul_right _) ?_
-    (Filter.Eventually.of_forall fun θ _ => ((hf θ).mul_left (g θ)).congr_fun fun k => by ring)
+    (Filter.Eventually.of_forall fun θ hθ =>
+      ((hf θ (uIoc_subset_uIcc hθ)).mul_left (g θ)).congr_fun fun k => by ring)
   · exact (((hg.continuousOn_mul (by fun_prop : ContinuousOn
-      (fun θ : ℝ => (Real.sin θ : ℂ) ^ p k) (uIcc 0 π))).const_mul (c k)).def').1
-  · rw [norm_mul, norm_mul, norm_pow, norm_real, Real.norm_eq_abs]
-    gcongr
-    calc |Real.sin θ| ^ p k * ‖g θ‖ ≤ 1 * ‖g θ‖ := by
-          gcongr
-          exact pow_le_one₀ (abs_nonneg _) (Real.abs_sin_le_one θ)
-      _ = ‖g θ‖ := one_mul _
+      (fun θ : ℝ => (Real.sin θ : ℂ) ^ p k) (uIcc a b))).const_mul (c k)).def').1
+  · rw [norm_mul, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, ← mul_assoc]
+    gcongr ‖c k‖ * ?_ ^ p k * ‖g θ‖
+    exact isMaxOn_iff.1 hmax θ (uIoc_subset_uIcc hθ)
   · simp_rw [tsum_mul_right]
     exact hg.norm.const_mul _
 
