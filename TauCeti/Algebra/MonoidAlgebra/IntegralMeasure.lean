@@ -20,7 +20,7 @@ conjugating coefficients and inverting basis elements represents complex conjuga
 
 ## Main declarations
 
-* `MonoidAlgebra.IsIntegralMeasure` is closed under algebra operations, conjugation, and squared
+* `Subring.IsIntegralMeasure` is closed under algebra operations, conjugation, and squared
   modulus.
 
 ## References
@@ -32,7 +32,7 @@ The integral-measure argument follows [ShortProof](https://github.com/lsernau/gr
 
 public noncomputable section
 
-namespace MonoidAlgebra
+namespace Subring
 
 /-- A character function is an integral measure if it is the evaluation of one integral
 monoid-algebra element throughout `S`. -/
@@ -141,16 +141,15 @@ theorem IsIntegralMeasure.conj {R : Subring ℂ} {G : Type*} [Group G]
   let χ := (Units.coeHom ℂ).comp ϑ
   let χu := χ.codRestrict (unitary ℂ) fun u ↦
     TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hS ϑ hϑ u)
-  have heval : (starLift R G ℂ χu : MonoidAlgebra R G →ₐ[R] ℂ) = MonoidAlgebra.lift R ℂ G χ := by
+  have heval : (MonoidAlgebra.starLift R G ℂ χu : MonoidAlgebra R G →ₐ[R] ℂ) =
+      MonoidAlgebra.lift R ℂ G χ := by
     apply MonoidAlgebra.algHom_ext
     · intro g
       simp [χu, MonoidAlgebra.lift_single]
     · exact Subsingleton.elim _ _
   rw [Pi.star_apply, hμ ϑ hϑ]
-  have hstar := (map_star (starLift R G ℂ χu) μ).symm
-  change star ((starLift R G ℂ χu : MonoidAlgebra R G →ₐ[R] ℂ) μ) =
-    (starLift R G ℂ χu : MonoidAlgebra R G →ₐ[R] ℂ) (star μ) at hstar
-  rwa [heval] at hstar
+  simpa only [← StarAlgHom.coe_toAlgHom, heval] using
+    (map_star (MonoidAlgebra.starLift R G ℂ χu) μ).symm
 
 /-- Squared modulus of an integral measure is an integral measure on unitary characters. -/
 theorem IsIntegralMeasure.norm_sq {R : Subring ℂ} {G : Type*} [Group G]
@@ -161,4 +160,4 @@ theorem IsIntegralMeasure.norm_sq {R : Subring ℂ} {G : Type*} [Group G]
   simpa only [Pi.mul_def, Pi.star_apply, Complex.star_def, Complex.mul_conj'] using
     hF.mul (hF.conj hR hS)
 
-end MonoidAlgebra
+end Subring
