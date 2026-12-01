@@ -162,26 +162,12 @@ theorem quantizeAmplitudeValue_def (a : E × E × E → V →L[ℂ] W) (u : 𝓢
     quantizeAmplitudeValue a u x = ∫ ζ, 𝐞 ⟪ζ, x⟫ • 𝓕 (fun y ↦ a (x, y, (2 * π) • ζ) (u y)) ζ :=
   (rfl)
 
-/-- Two amplitude-function pairs whose applied input slices agree at output position `x` quantize
-to the same value at `x`. -/
-theorem quantizeAmplitudeValue_congr_apply_at {V₁ V₂ : Type*} [NormedAddCommGroup V₁]
-    [NormedSpace ℂ V₁] [NormedAddCommGroup V₂] [NormedSpace ℂ V₂]
-    {a₁ : E × E × E → V₁ →L[ℂ] W} {a₂ : E × E × E → V₂ →L[ℂ] W}
-    {u₁ : 𝓢(E, V₁)} {u₂ : 𝓢(E, V₂)} {x : E}
-    (h : ∀ y ξ, a₁ (x, y, ξ) (u₁ y) = a₂ (x, y, ξ) (u₂ y)) :
-    quantizeAmplitudeValue a₁ u₁ x = quantizeAmplitudeValue a₂ u₂ x := by
-  simp only [quantizeAmplitudeValue_def]
-  refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
-  dsimp only
-  rw [funext fun y ↦ h y ((2 * π) • ζ)]
-
-/-- Quantization of an amplitude is homogeneous in the input Schwartz function. -/
-@[simp]
-theorem quantizeAmplitudeValue_smul_right {a : E × E × E → V →L[ℂ] W} {x : E}
-    (c : ℂ) (u : 𝓢(E, V)) :
-    quantizeAmplitudeValue a (c • u) x = c • quantizeAmplitudeValue a u x := by
-  simp only [quantizeAmplitudeValue_def, Real.fourier_eq, smul_apply, map_smul,
-    smul_comm _ c, integral_smul]
+/-- Into a space which is not complete, `quantizeAmplitudeValue` vanishes because the Bochner
+integral defining it is `0`. -/
+theorem quantizeAmplitudeValue_of_not_completeSpace (hW : ¬CompleteSpace W)
+    (a : E × E × E → V →L[ℂ] W) (u : 𝓢(E, V)) :
+    quantizeAmplitudeValue a u = 0 :=
+  funext fun x ↦ by simp [quantizeAmplitudeValue_def, integral_of_not_completeSpace hW]
 
 /-- An amplitude `a(x, y, ξ) = b(x, ξ)` independent of the input position quantizes to the
 quantization of the symbol `b` (for complete `V`, with both sides vanishing when `W` is
@@ -190,7 +176,8 @@ theorem quantizeAmplitudeValue_eq_quantizeSchwartzValue [CompleteSpace V]
     (b : E × E → V →L[ℂ] W) (u : 𝓢(E, V)) (x : E) :
     quantizeAmplitudeValue (fun p ↦ b (p.1, p.2.2)) u x = quantizeSchwartzValue b u x := by
   by_cases hW : CompleteSpace W; swap
-  · simp [quantizeAmplitudeValue_def, quantizeSchwartzValue_def, integral_of_not_completeSpace hW]
+  · simp only [quantizeAmplitudeValue_of_not_completeSpace hW,
+      quantizeSchwartzValue_of_not_completeSpace hW, Pi.zero_apply]
   rw [quantizeAmplitudeValue_def, quantizeSchwartzValue_def]
   refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
   have hint : Integrable fun y ↦ (𝐞 (-⟪y, ζ⟫) : ℂ) • u y := by

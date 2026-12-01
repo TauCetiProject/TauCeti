@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Calculus.CoordinateDeriv.ParametricIntegral
 import TauCeti.Analysis.Fourier.Parametric
-import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -24,16 +23,11 @@ stays in a compact set, is a left quantization. Its *left symbol*
 `c(x, ξ) = ∫ exp(2πi ⟪θ, x⟫) â(x, θ, ξ + 2πθ) dθ`,
 
 where `â(x, θ, ξ)` is the Fourier transform (with Mathlib's phase `exp(-2πi ⟪y, θ⟫)`) of the
-compactly supported input slice `y ↦ a(x, y, ξ)`. This symbol `TauCeti.Amplitude.leftSymbol` has
-order `m` unconditionally on `V` and `W`; when `V` is complete, its quantization agrees with the
-quantization of `a` on Schwartz functions (`TauCeti.Amplitude.quantizeSchwartzValue_leftSymbol`,
-with both quantizations vanishing when `W` is incomplete).
-By extending coefficients to the completion of `V`, amplitudes with proper input support map
-Schwartz functions to smooth functions
-(`TauCeti.Amplitude.HasProperInputSupport.contDiff_quantizeAmplitudeValue`) without completeness
-hypotheses on `V` or `W`.
-
-In angular frequency, `c(x, ξ) = (2π)⁻ⁿ ∫∫ exp(i ⟪x - y, η - ξ⟫) a(x, y, η) dy dη`.
+compactly supported input slice `y ↦ a(x, y, ξ)`, is a symbol of order `m` unconditionally on `V`
+and `W`; when `V` is complete, its quantization agrees with the quantization of `a` on Schwartz
+functions (`TauCeti.Amplitude.quantizeSchwartzValue_leftSymbol`, with both quantizations vanishing
+when `W` is incomplete). In angular frequency,
+`c(x, ξ) = (2π)⁻ⁿ ∫∫ exp(i ⟪x - y, η - ξ⟫) a(x, y, η) dy dη`.
 
 ## Main declarations
 
@@ -48,9 +42,6 @@ In angular frequency, `c(x, ξ) = (2π)⁻ⁿ ∫∫ exp(i ⟪x - y, η - ξ⟫)
   complete `V`, with both quantizations vanishing when `W` is incomplete), and
   `TauCeti.Amplitude.coefficient_eq_coefficient_leftSymbol_of_forall_quantizeSchwartzValue_eq`:
   `c` is the only symbol with this property (for complete `V` and `W`).
-* `TauCeti.Amplitude.HasProperInputSupport.contDiff_quantizeAmplitudeValue` and
-  `TauCeti.Amplitude.HasProperInputSupport.quantizeAmplitudeValue_add_right`: smoothness and
-  additivity of `Op(a) u` without completeness assumptions on `V` or `W`.
 * `TauCeti.Amplitude.leftSymbol_ofRight_ofSpatial`: the right quantization of multiplication by a
   compactly supported `f(y)` has left symbol `f(x)` (for complete `W`).
 
@@ -64,18 +55,14 @@ of `∂_{ξ_j} a`; the derivative of the phase `exp(2πi ⟪θ, x⟫)` in `x_j` 
 `∂_{x_j} a + ∂_{y_j} a`. Smoothness and the symbol estimates follow by induction on the number of
 derivatives. The identity `Op(c) = Op(a)` follows from the convolution formula
 `𝓕(a(x, ·, η) u)(ζ) = ∫ â(x, ζ - ζ', η) û(ζ') dζ'`, Fubini's theorem for an integrand dominated by
-a convolution of integrable functions, and the change of frequency `ζ = ζ' + θ`. Extending `a`
-to the completion of `V` deduces smoothness of `Op(a) u` without completeness assumptions. The
-construction parallels that of the adjoint symbol `TauCeti.Symbol.adjoint`: the formal adjoint of
-the quantization of a symbol `b(x, ξ)` is the right quantization of the pointwise adjoint
-`b(y, ξ)†`.
+a convolution of integrable functions, and the change of frequency `ζ = ζ' + θ`. The construction
+parallels that of the adjoint symbol `TauCeti.Symbol.adjoint`: the formal adjoint of the
+quantization of a symbol `b(x, ξ)` is the right quantization of the pointwise adjoint `b(y, ξ)†`.
 
 ## References
 
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I,
   (1.21)–(1.28).
-* M. E. Taylor, *Pseudodifferential Operators*, Princeton University Press, 1981, Chapter II,
-  §§1–2.
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1.
 -/
 
@@ -577,7 +564,8 @@ theorem quantizeSchwartzValue_leftSymbol [CompleteSpace V] {a : Amplitude n V W 
     quantizeSchwartzValue (a.leftSymbol ha).coefficient u x =
       quantizeAmplitudeValue a.coefficient u x := by
   by_cases hW : CompleteSpace W; swap
-  · simp [quantizeSchwartzValue_def, quantizeAmplitudeValue_def, integral_of_not_completeSpace hW]
+  · simp only [quantizeSchwartzValue_of_not_completeSpace hW,
+      quantizeAmplitudeValue_of_not_completeSpace hW, Pi.zero_apply]
   set G : CoordinateSpace n → CoordinateSpace n → W := fun ζ ζ' ↦ 𝐞 ⟪ζ, x⟫ •
     𝓕 (fun y ↦ a.coefficient (x, y, (2 * π) • ζ)) (ζ - ζ') (𝓕 u ζ') with hGdef
   have hG : Integrable (fun q : CoordinateSpace n × CoordinateSpace n ↦ G q.1 q.2)
@@ -629,92 +617,6 @@ theorem leftSymbol_ofRight_ofSpatial [CompleteSpace W]
   have hgf : ⇑g = f := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
   simp_rw [← hgf, ← SchwartzMap.fourier_coe, ← Circle.smul_def]
   rw [← Real.fourierInv_eq, ← SchwartzMap.fourierInv_coe, fourierInv_fourier_eq, hgf]
-
-/-! ### Smoothness without completeness hypotheses -/
-
-private noncomputable def fromCompletionRealL (V W : Type*) [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W] :
-    (V →L[ℂ] W) →L[ℝ] (UniformSpace.Completion V →L[ℂ] W) :=
-  ContinuousLinearMap.restrictScalars ℝ
-    (ContinuousLinearMap.fromCompletionL (σ₁₂ := RingHom.id ℂ) (E := V) (F := W))
-
-private def extendCompletion [CompleteSpace W] (a : Amplitude n V W m) :
-    Amplitude n (UniformSpace.Completion V) W m where
-  coefficient p := fromCompletionRealL V W (a.coefficient p)
-  contDiff_coefficient := (fromCompletionRealL V W).contDiff.comp a.contDiff_coefficient
-  exists_bound K hK α γ β := by
-    obtain ⟨C, hC0, hC⟩ := a.exists_bound K hK α γ β
-    refine ⟨‖fromCompletionRealL V W‖ * C,
-      mul_nonneg (norm_nonneg (fromCompletionRealL V W)) hC0, fun x y hxy ξ ↦ ?_⟩
-    rw [(fromCompletionRealL V W).iteratedFDerivAlong_comp_left a.contDiff_coefficient
-      (amplitudeDirections α γ β) (by simp), mul_assoc]
-    exact (ContinuousLinearMap.le_opNorm _ _).trans
-      (mul_le_mul_of_nonneg_left (hC x y hxy ξ) (norm_nonneg (fromCompletionRealL V W)))
-
-@[simp]
-private theorem coefficient_extendCompletion [CompleteSpace W] (a : Amplitude n V W m)
-    (p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) :
-    (extendCompletion a).coefficient p =
-      ContinuousLinearMap.fromCompletionL (σ₁₂ := RingHom.id ℂ) (a.coefficient p) := by
-  simp [extendCompletion, fromCompletionRealL]
-
-private theorem HasProperInputSupport.extendCompletion_support [CompleteSpace W]
-    {a : Amplitude n V W m} (ha : a.HasProperInputSupport) :
-    (Amplitude.extendCompletion a).HasProperInputSupport :=
-  hasProperInputSupport_iff.2 fun K hK ↦ by
-    obtain ⟨L, hL, hLa⟩ := hasProperInputSupport_iff.1 ha K hK
-    refine ⟨L, hL, fun x hx y hy ξ ↦ ?_⟩
-    rw [coefficient_extendCompletion, hLa x hx y hy ξ, map_zero]
-
-private theorem quantizeAmplitudeValue_eq_quantizeSchwartzValue_extendCompletion [CompleteSpace W]
-    {a : Amplitude n V W m} (ha : a.HasProperInputSupport) (u : 𝓢(CoordinateSpace n, V)) :
-    quantizeAmplitudeValue a.coefficient u = quantizeSchwartzValue
-      ((extendCompletion a).leftSymbol ha.extendCompletion_support).coefficient
-      (u.postcompCLM (UniformSpace.Completion.toComplL : V →L[ℂ] UniformSpace.Completion V)) := by
-  let uExt : 𝓢(CoordinateSpace n, UniformSpace.Completion V) :=
-    u.postcompCLM (UniformSpace.Completion.toComplL : V →L[ℂ] UniformSpace.Completion V)
-  funext x
-  rw [quantizeSchwartzValue_leftSymbol ha.extendCompletion_support uExt x]
-  refine quantizeAmplitudeValue_congr_apply_at fun y ξ ↦ ?_
-  have hcoe : uExt y = (u y : UniformSpace.Completion V) := SchwartzMap.postcompCLM_apply _ u y
-  rw [hcoe, coefficient_extendCompletion, ContinuousLinearMap.fromCompletionL_apply_coe]
-
-/-- **Proper input support implies smooth outputs.** Unconditional on completeness of `V` and `W`:
-for any amplitude `a` with proper input support and any Schwartz function `u`, `Op(a) u` is `C^∞`
-on `ℝⁿ`. -/
-theorem HasProperInputSupport.contDiff_quantizeAmplitudeValue
-    {a : Amplitude n V W m} (ha : a.HasProperInputSupport) (u : 𝓢(CoordinateSpace n, V)) :
-    ContDiff ℝ ∞ (quantizeAmplitudeValue a.coefficient u) := by
-  by_cases hW : CompleteSpace W; swap
-  · have hzero : quantizeAmplitudeValue a.coefficient u = 0 :=
-      funext fun x ↦ by rw [quantizeAmplitudeValue_def, integral_of_not_completeSpace hW]; rfl
-    rw [hzero]
-    exact contDiff_const
-  rw [quantizeAmplitudeValue_eq_quantizeSchwartzValue_extendCompletion ha u]
-  exact ((extendCompletion a).leftSymbol ha.extendCompletion_support
-    ).contDiff_quantizeSchwartzValue _
-
-/-- Quantization of an amplitude with proper input support is additive in the input Schwartz
-function, unconditionally on completeness of `V` and `W`. -/
-theorem HasProperInputSupport.quantizeAmplitudeValue_add_right
-    {a : Amplitude n V W m} (ha : a.HasProperInputSupport) (u v : 𝓢(CoordinateSpace n, V))
-    (x : CoordinateSpace n) :
-    quantizeAmplitudeValue a.coefficient (u + v) x =
-      quantizeAmplitudeValue a.coefficient u x + quantizeAmplitudeValue a.coefficient v x := by
-  by_cases hW : CompleteSpace W; swap
-  · simp [quantizeAmplitudeValue_def, integral_of_not_completeSpace hW]
-  have h_eq (w : 𝓢(CoordinateSpace n, V)) : quantizeAmplitudeValue a.coefficient w x =
-      quantizeSchwartzValue
-        ((extendCompletion a).leftSymbol ha.extendCompletion_support).coefficient
-        (w.postcompCLM (UniformSpace.Completion.toComplL : V →L[ℂ] UniformSpace.Completion V))
-        x :=
-    congrFun (quantizeAmplitudeValue_eq_quantizeSchwartzValue_extendCompletion ha w) x
-  obtain ⟨C, -, hC⟩ :=
-    ((extendCompletion a).leftSymbol ha.extendCompletion_support).exists_bound_coefficient_slice x
-  rw [h_eq (u + v), h_eq u, h_eq v, map_add]
-  exact quantizeSchwartzValue_add_right
-    (((extendCompletion a).leftSymbol ha.extendCompletion_support
-      ).continuous_coefficient_slice x).aestronglyMeasurable hC _ _
 
 end Amplitude
 
