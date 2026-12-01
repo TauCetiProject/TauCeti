@@ -44,7 +44,8 @@ convolution almost everywhere.
 
 * `TauCeti.rightRegularIntegral_apply`, `TauCeti.norm_rightRegularIntegral_le`: the defining
   integral and the bound `‖ρ(e)‖ ≤ ∫ ‖e‖`; `TauCeti.rightRegularIntegral_of_not_integrable`: the
-  operator is `0` for non-integrable `e`.
+  operator is `0` for non-integrable `e`; `TauCeti.norm_integral_mul_apply_mul_le`: the pointwise
+  form of the bound, with no hypothesis on the topology.
 * `TauCeti.rightRegularIntegral_congr_ae`, `TauCeti.rightRegularIntegral_add`,
   `TauCeti.rightRegularIntegral_smul`: `ρ(e)` depends only on the class of `e` modulo null sets,
   and linearly on integrable `e`.
@@ -88,7 +89,9 @@ private theorem integrable_mul_apply_mul [Mul G] [SeparatelyContinuousMul G]
     (Eventually.of_forall fun g => F.norm_coe_le_norm (x * g))
 
 omit [Semigroup G] [SeparatelyContinuousMul G] [OpensMeasurableSpace G] in
-private theorem norm_integral_mul_apply_mul_le [Mul G] (he : Integrable e μ) (F : G →ᵇ ℂ)
+/-- The pointwise bound `‖∫ g, e g * F (x * g) ∂μ‖ ≤ (∫ ‖e‖) * ‖F‖` behind the bound on `ρ(e)`,
+for integrable `e` and bounded continuous `F`; it needs no hypothesis on the topology of `G`. -/
+theorem norm_integral_mul_apply_mul_le [Mul G] (he : Integrable e μ) (F : G →ᵇ ℂ)
     (x : G) : ‖∫ g, e g * F (x * g) ∂μ‖ ≤ (∫ g, ‖e g‖ ∂μ) * ‖F‖ := by
   rw [← integral_mul_const]
   exact norm_integral_le_of_norm_le (he.norm.mul_const _)

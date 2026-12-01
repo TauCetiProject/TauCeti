@@ -55,10 +55,15 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
   `TauCeti.IsIdempotentKernel.integral_norm_sq_pos`: `e 1 = ∫ ‖e‖² > 0`, for any `μ`.
 * `TauCeti.IsIdempotentKernel.norm_apply_le`: `‖e y‖ ≤ ‖e 1‖`, for a left-invariant `μ`, so that
   an idempotent kernel is bounded.
+* `TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`,
+  `TauCeti.IsIdempotentKernel.continuous_of_convolution_eq`: an integrable `x` with `e ⋆ x = x`
+  is bounded and continuous, for a measure invariant under left translations and inversion.
 * `TauCeti.IsIdempotentKernel.isIdempotentElem_rightRegularIntegral`: `ρ(e)` is idempotent, for
   an s-finite left-invariant `μ`.
 * `TauCeti.IsIdempotentKernel.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral`:
   `ρ(e) R_x ρ(e) = (e x⁻¹ / e 1) • ρ(e)`, for an s-finite left-invariant `μ`.
+* `TauCeti.IsIdempotentKernel.eq_div_mul_of_integral_mul_eq`: a bounded continuous function
+  reproduced by `e` from both sides is a multiple of `t ↦ e t⁻¹`.
 
 ## Provenance
 
@@ -163,6 +168,37 @@ theorem norm_apply_le [IsTopologicalGroup G] [BorelSpace G] [μ.IsMulLeftInvaria
         Complex.norm_real, Real.norm_of_nonneg he.integral_norm_sq_pos.le]
       simp only [Real.rpow_two]
 
+section Reproduced
+
+variable [IsTopologicalGroup G] [BorelSpace G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
+  {x : G → ℂ}
+
+/-- An integrable function `x` with `e ⋆ x = x`, that is
+`∫ a, x a⁻¹ * e (y * a) ∂μ = x y` for all `y`, is bounded: `‖x y‖ ≤ ‖e 1‖ * ∫ ‖x‖`. -/
+theorem norm_le_of_convolution_eq (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
+    (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (y : G) :
+    ‖x y‖ ≤ ‖e 1‖ * ∫ a, ‖x a‖ ∂μ := by
+  have h := norm_integral_mul_apply_mul_le hx.comp_inv
+    (.ofNormedAddCommGroup e he.continuous _ he.norm_apply_le) y
+  rw [BoundedContinuousFunction.coe_ofNormedAddCommGroup, hex,
+    integral_inv_eq_self (fun a => ‖x a‖) μ] at h
+  rw [mul_comm]
+  exact h.trans (mul_le_mul_of_nonneg_left
+    (BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (norm_nonneg _) _)
+    (integral_nonneg fun _ => norm_nonneg _))
+
+/-- An integrable function `x` with `e ⋆ x = x` is continuous: it is `ρ(x ∘ inv) e`, for the
+operator `ρ` of `TauCeti.rightRegularIntegral`. -/
+theorem continuous_of_convolution_eq [FirstCountableTopology G] (he : IsIdempotentKernel e μ)
+    (hx : Integrable x μ) (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) : Continuous x := by
+  set F : G →ᵇ ℂ := .ofNormedAddCommGroup e he.continuous _ he.norm_apply_le
+  have h : ⇑(rightRegularIntegral (fun a => x a⁻¹) μ F) = x := funext fun y => by
+    rw [rightRegularIntegral_apply hx.comp_inv, ← hex]
+    rfl
+  exact h ▸ (rightRegularIntegral (fun a => x a⁻¹) μ F).continuous
+
+end Reproduced
+
 variable [IsTopologicalGroup G] [FirstCountableTopology G] [BorelSpace G] [MeasurableMul₂ G]
   [μ.IsMulLeftInvariant] [SFinite μ]
 
@@ -192,6 +228,23 @@ theorem rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral
     rightRegularIntegral_apply he.integrable, smul_eq_mul, ← integral_const_mul]
   refine integral_congr_ae (Eventually.of_forall fun k => ?_)
   simp only [← mul_assoc, ← mul_inv_rev, he.integral_mul_mul_inv_mul]
+
+/-- A bounded continuous function `K` reproduced by `e` from the left and from the right,
+`K t = ∫ s, e s * K (s * t)` and `K t = ∫ s, e s * K (t * s)`, is the multiple
+`K t = e t⁻¹ / e 1 * K 1` of the reflected kernel `t ↦ e t⁻¹`. This is the minimality of the
+idempotent `e`, read on functions reproduced by `e` on both sides; it is the sandwich law
+`TauCeti.IsIdempotentKernel.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral`
+evaluated at `1`. -/
+theorem eq_div_mul_of_integral_mul_eq (he : IsIdempotentKernel e μ) {K : G → ℂ}
+    (hKc : Continuous K) {C : ℝ} (hKb : ∀ t, ‖K t‖ ≤ C) (hL : ∀ t, K t = ∫ s, e s * K (s * t) ∂μ)
+    (hR : ∀ t, K t = ∫ s, e s * K (t * s) ∂μ) (t : G) : K t = e t⁻¹ / e 1 * K 1 := by
+  set Kb : G →ᵇ ℂ := .ofNormedAddCommGroup K hKc C hKb
+  have hρ : rightRegularIntegral e μ Kb = Kb := by
+    ext y
+    simp [rightRegularIntegral_apply he.integrable, Kb, ← hR]
+  have h := congrArg (· 1)
+    (he.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral Kb t)
+  simpa [hρ, rightRegularIntegral_apply he.integrable, Kb, ← hL] using h
 
 end IsIdempotentKernel
 
