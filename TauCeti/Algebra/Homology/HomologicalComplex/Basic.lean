@@ -26,7 +26,9 @@ import TauCeti.CategoryTheory.Abelian.Images
 
 This file records additivity of the cycles functor, that components and homology maps of a
 finite sum of morphisms of complexes are the sums of those of the summands
-(`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), degreewise recursion for
+(`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), that a cocycle pulls back to a
+cocycle along a morphism of complexes (`HomologicalComplex.d_comp_f_comp_eq_zero`), degreewise
+recursion for
 powers of a complex endomorphism, vanishing of the abelian image of a differential between
 unrelated degrees (`HomologicalComplex.isZero_abelianImage_d_of_not_rel`), and the existence of
 coproducts of complexes, computed degreewise. It also records the basic properties of the maps
@@ -117,6 +119,11 @@ theorem Hom.comm_apply {FC : C → C → Type*} {CC : C → Type w}
     {K L : HomologicalComplex C c} (φ : K ⟶ L) (i j : ι) (x : ToType (K.X i)) :
     L.d i j (φ.f i x) = φ.f j (K.d i j x) := by
   rw [← ConcreteCategory.comp_apply, φ.comm, ConcreteCategory.comp_apply]
+
+/-- A cocycle pulls back to a cocycle along a chain map: if `φ ∘ ∂ = 0`, then `φ ∘ f ∘ ∂ = 0`. -/
+lemma d_comp_f_comp_eq_zero {K L : HomologicalComplex C c} (f : K ⟶ L) {M : C} {i j : ι}
+    {φ : L.X j ⟶ M} (hφ : L.d i j ≫ φ = 0) : K.d i j ≫ f.f j ≫ φ = 0 := by
+  rw [← f.comm_assoc, hφ, comp_zero]
 
 /-- Degreewise recursion for the powers of a chain endomorphism. -/
 lemma pow_f_succ (m : ℕ) (i : ι) :

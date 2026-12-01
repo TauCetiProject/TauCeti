@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The finite adelic unitary group at a split place
@@ -176,20 +175,26 @@ theorem continuous_ofSplitPlace : Continuous (ofSplitPlace E ι w hw) := by
   exact continuous_induced_rng.2 <|
     (continuous_congr (coe_ofSplitPlace hw)).2 (hy.mul hy.star.inv)
 
-/-- **The image of `ι_w`** is the set of elements of `G_f` supported on `{w, conj w}`: those whose
-component at every place other than `w` and `conj w` is `1`. -/
+/-- The split-place embedding is supported on the place and its conjugate. -/
+theorem ofSplitPlace_mem_supportedOn (g : GL ι (w.adicCompletion E)) :
+    ofSplitPlace E ι w hw g ∈ supportedOn E ι {w, w.conjPlace} := by
+  refine mem_supportedOn_iff.mpr fun u hu ↦ ?_
+  obtain ⟨hu₁, hu₂⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
+  exact proj_ofSplitPlace_of_ne hw hu₁ hu₂ g
+
+/-- **The image of `ι_w`** is the subgroup of `G_f` supported on `{w, conj w}`. -/
 theorem range_ofSplitPlace :
-    Set.range (ofSplitPlace E ι w hw) =
-      {g | ∀ u, u ≠ w → u ≠ w.conjPlace → proj E ι u g = 1} := by
+    (ofSplitPlace E ι w hw).range = supportedOn E ι {w, w.conjPlace} := by
   ext x
+  rw [MonoidHom.mem_range]
   refine ⟨?_, fun hx ↦ ⟨proj E ι w x, ext_proj fun u ↦ ?_⟩⟩
-  · rintro ⟨g, rfl⟩ u hu hu'
-    exact proj_ofSplitPlace_of_ne hw hu hu' g
+  · rintro ⟨g, rfl⟩
+    exact ofSplitPlace_mem_supportedOn hw g
   rcases eq_or_ne u w with rfl | hu
   · exact proj_ofSplitPlace_self hw _
   rcases eq_or_ne u w.conjPlace with rfl | hu'
   · rw [proj_conjPlace_ofSplitPlace, proj_conjPlace]
-  · rw [proj_ofSplitPlace_of_ne hw hu hu', hx u hu hu']
+  · rw [proj_ofSplitPlace_of_ne hw hu hu', mem_supportedOn_iff.mp hx u (by simp [hu, hu'])]
 
 /-- **`ι_w(g)` lies in `K₀` exactly when `g ∈ GL_n(𝒪_w)`.** -/
 theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicCompletion E)} :
@@ -197,20 +202,13 @@ theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicComple
       g ∈ (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
   rw [mem_integralAdelicUnitaryGroup_iff_forall_place]
   refine ⟨fun h ↦ proj_ofSplitPlace_self hw g ▸ h w, fun hg u ↦ ?_⟩
+  have hwg : proj E ι w (ofSplitPlace E ι w hw g) ∈
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
+    rwa [proj_ofSplitPlace_self]
   rcases eq_or_ne u w with rfl | hu
-  · rwa [proj_ofSplitPlace_self]
+  · exact hwg
   rcases eq_or_ne u w.conjPlace with rfl | hu'
-  · -- The transport `σ` carries `GL_n(𝒪_w)` into `GL_n(𝒪_{conj w})`, and the inverse transpose
-    -- preserves `GL_n(𝒪_{conj w})`.
-    obtain ⟨k, hk⟩ :=
-      (GeneralLinearGroup.map_mem_range_map_subtype_iff
-        (f := adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w))
-        (r := (w.adicCompletionIntegers E).toSubring)
-        (s := (w.conjPlace.adicCompletionIntegers E).toSubring)
-        fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff _).2 hg
-    rw [proj_conjPlace_ofSplitPlace]
-    exact ⟨GeneralLinearGroup.inverseTranspose k,
-      (GeneralLinearGroup.map_inverseTranspose _ k).trans (congrArg _ hk)⟩
+  · exact proj_conjPlace_mem_range_of_mem hwg
   · rw [proj_ofSplitPlace_of_ne hw hu hu']
     exact one_mem _
 

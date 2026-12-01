@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Set.Image
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -83,7 +84,9 @@ The statements on supports, `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn
 `TauCeti.finiteAdelicUnitaryGroup.eq_top_of_integralAdelicUnitaryGroup_le`, are those of
 `New.Gf.exists_supportedOn_mul_trivialOn` and `New.Gf.mem_of_stdLevel_le_of_supportedOn_le` in
 the file `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` of grh-lean
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The statements
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The integrality
+criterion on a union of conjugate pairs follows `New.Gf.mem_stdLevel_iff_of_supportedOn` there.
+The statements
 on open subgroups,
 `TauCeti.finiteAdelicUnitaryGroup.exists_finset_inf_supportedOn_compl_le_and_forall_iff` and
 `TauCeti.finiteAdelicUnitaryGroup.eventually_inf_supportedOn_le`, follow
@@ -118,6 +121,43 @@ theorem mem_supportedOn_iff {S : Set (HeightOneSpectrum (𝓞 E))}
     {g : finiteAdelicUnitaryGroup E ι} :
     g ∈ supportedOn E ι S ↔ ∀ w ∉ S, proj E ι w g = 1 := by
   simp only [supportedOn, Subgroup.mem_iInf, MonoidHom.mem_ker, Set.mem_compl_iff]
+
+/-- If a unitary adele has an integral component at a place, its component at the conjugate
+place is also integral. -/
+theorem proj_conjPlace_mem_range_of_mem {g : finiteAdelicUnitaryGroup E ι}
+    {w : HeightOneSpectrum (𝓞 E)}
+    (hw : proj E ι w g ∈
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range) :
+    proj E ι w.conjPlace g ∈
+      (GeneralLinearGroup.map (n := ι) (w.conjPlace.adicCompletionIntegers E).subtype).range := by
+  obtain ⟨k, hk⟩ :=
+    (GeneralLinearGroup.map_mem_range_map_subtype_iff
+      (f := adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w))
+      (r := (w.adicCompletionIntegers E).toSubring)
+      (s := (w.conjPlace.adicCompletionIntegers E).toSubring)
+      fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff _).2 hw
+  rw [proj_conjPlace]
+  exact ⟨GeneralLinearGroup.inverseTranspose k,
+    (GeneralLinearGroup.map_inverseTranspose _ k).trans (congrArg _ hk)⟩
+
+/-- An adele supported on a union of conjugate pairs is integral if and only if its components
+at the chosen places are integral. The family of places can be infinite or have repetitions. -/
+theorem mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion {σ : Type*}
+    {w : σ → HeightOneSpectrum (𝓞 E)} {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace})) :
+    g ∈ integralAdelicUnitaryGroup E ι ↔
+      ∀ i, proj E ι (w i) g ∈
+        (GeneralLinearGroup.map (n := ι) ((w i).adicCompletionIntegers E).subtype).range := by
+  rw [mem_integralAdelicUnitaryGroup_iff_forall_place]
+  refine ⟨fun h i ↦ h (w i), fun h u ↦ ?_⟩
+  by_cases hu : u ∈ ⋃ i, ({w i, (w i).conjPlace} : Set (HeightOneSpectrum (𝓞 E)))
+  · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hu
+    rw [Set.mem_insert_iff, Set.mem_singleton_iff] at hi
+    rcases hi with rfl | rfl
+    · exact h i
+    · exact proj_conjPlace_mem_range_of_mem (h i)
+  · rw [mem_supportedOn_iff.mp hg u hu]
+    exact one_mem _
 
 /-- Being supported on a set of places is inherited by larger sets. -/
 theorem supportedOn_mono : Monotone (supportedOn E ι) := fun _ _ hST ↦
