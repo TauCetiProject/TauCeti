@@ -40,8 +40,7 @@ theorem tsum_mul_perronStep_div_eq_sum_Ioc_sub (f : ℕ → ℂ) {x : ℝ} (hx :
         ring
   · have hlt : (⌊x⌋₊ : ℝ) < x := lt_of_le_of_ne (Nat.floor_le hx.le) (Ne.symm he)
     have hc : ⌈x⌉₊ = ⌊x⌋₊ + 1 :=
-      le_antisymm (Nat.ceil_le.mpr (by simpa using (Nat.lt_floor_add_one x).le))
-        (Nat.lt_ceil.mpr hlt)
+      le_antisymm (Nat.ceil_le_floor_add_one x) (Nat.lt_ceil.mpr hlt)
     rw [ite_eq_right he, sub_zero, tsum_mul_perronStep_div f (fun n _ hn ↦ he (by simp [hn])),
       hc, Ico_add_one_right_eq_Icc, hI]
 
