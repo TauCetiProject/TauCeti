@@ -52,6 +52,8 @@ vectors span `S` (`Submodule.span_setOf_isSupportMinimal`).
 * `Submodule.IsSupportMinimal.apply_eq_apply_of_smul_mem`: **scalar rigidity**, a coordinate
   rescaling `f` with `f • v ∈ S` is constant on the support of a support-minimal `v`.
 * `Submodule.isSupportMinimal_smul_iff`: support minimality is invariant under nonzero scalars.
+* `Submodule.isSupportMinimal_single_iff`: a single-coordinate vector is support-minimal exactly
+  when it is a nonzero vector of `S`.
 * `Submodule.isSupportMinimal_span_singleton_iff`, `Submodule.isSupportMinimal_top_iff`: the
   support-minimal vectors of a line are its nonzero vectors, and those of the whole space are the
   nonzero multiples of the basis vectors.
@@ -136,6 +138,21 @@ theorem isSupportMinimal_iff_minimal :
     exact hw0 (Finsupp.support_eq_empty.mp (hwv.trans Finsupp.support_zero))
   · intro w hw hw0 hwv
     exact le_antisymm hwv (hmin.2 ⟨w, hw, hw0, rfl⟩ hwv)
+
+/-- The zero vector is not support-minimal. -/
+@[simp]
+theorem not_isSupportMinimal_zero : ¬ S.IsSupportMinimal 0 := fun h ↦ h.ne_zero rfl
+
+/-- A single-coordinate vector is support-minimal in `S` exactly when it is a nonzero vector
+of `S`. -/
+@[simp]
+theorem isSupportMinimal_single_iff {i : ι} {c : R} :
+    S.IsSupportMinimal (Finsupp.single i c) ↔ Finsupp.single i c ∈ S ∧ c ≠ 0 := by
+  refine ⟨fun h ↦ ⟨h.mem, Finsupp.single_ne_zero.mp h.ne_zero⟩, fun ⟨hmem, hc⟩ ↦
+    ⟨hmem, Finsupp.single_ne_zero.mpr hc, fun w _ hw0 hwv ↦ ?_⟩⟩
+  rw [Finsupp.support_single _ hc] at hwv ⊢
+  exact (subset_singleton_iff.mp hwv).resolve_left
+    (Finsupp.support_nonempty_iff.mpr hw0).ne_empty
 
 /-- A support-minimal vector has nonempty support. -/
 theorem IsSupportMinimal.support_nonempty (hv : S.IsSupportMinimal v) : v.support.Nonempty :=
@@ -240,10 +257,7 @@ theorem isSupportMinimal_top_iff :
       (hsingle ▸ singleton_subset_iff.mpr hi)
     exact ⟨i, v i, hvi, Finsupp.eq_single_iff.mpr ⟨(heq.symm.trans hsingle).subset, rfl⟩⟩
   · rintro ⟨i, c, hc, rfl⟩
-    refine ⟨mem_top, Finsupp.single_ne_zero.mpr hc, fun w _ hw0 hwv ↦ ?_⟩
-    rw [Finsupp.support_single _ hc] at hwv ⊢
-    exact (subset_singleton_iff.mp hwv).resolve_left
-      (Finsupp.support_nonempty_iff.mpr hw0).ne_empty
+    exact isSupportMinimal_single_iff.mpr ⟨mem_top, hc⟩
 
 /-- The support-minimal vectors of `S` span `S`. -/
 theorem span_setOf_isSupportMinimal (S : Submodule K (ι →₀ K)) :
