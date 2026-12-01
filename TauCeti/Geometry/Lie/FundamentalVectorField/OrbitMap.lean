@@ -99,7 +99,8 @@ theorem mfderiv_smul_const_apply (g : G) (x : M) (v : TangentSpace I g) :
   have hfun : (fun h : G ↦ h • x) = (fun h : G ↦ h • g • x) ∘ ((· * g⁻¹) : G → G) :=
     funext fun h ↦ by simp [mul_smul]
   rw [hfun]
-  exact mfderiv_comp_apply_of_eq g (ContMDiffSMul.mdifferentiableAt_smul_const (g • x) 1)
+  exact mfderiv_comp_apply_of_eq g
+    (ContMDiffSMul.mdifferentiableAt_smul_const one_ne_zero (g • x) 1)
     (mdifferentiableAt_mul_right (a := g⁻¹)) (mul_inv_cancel g) v
 
 omit [ContMDiffMul I 1 G] [ContMDiffSMul I I' 1 G M] in

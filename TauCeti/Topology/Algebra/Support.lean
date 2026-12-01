@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.ProperSpace
@@ -32,6 +33,9 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `Homeomorph.tsupport_comp_symm_subset_interior_image`: support in the interior of a set is
   transported to support in the interior of its image, with multiplicative version
   `Homeomorph.mulTSupport_comp_symm_subset_interior_image`.
+* `TauCeti.eq_zero_of_notMem_tsupport_norm`: a section of a family of normed groups vanishes off
+  the topological support of its fibre norm, and `TauCeti.tsupport_norm_smul_subset_left`: the
+  topological support of the fibre norm of `c • X` lies in that of `c`.
 * `Continuous.smul_of_continuousOn_of_tsupport_subset`: a continuous function supported
   in `U`, times a function continuous on `U`, is continuous.
 * `Continuous.continuousOn_smul_comp_snd_of_continuousAt`: for `f` continuous,
@@ -134,6 +138,21 @@ theorem disjoint_mulTSupport_iff_eventuallyEq {Y M : Type*} [TopologicalSpace Y]
     {f : Y → M} {s : Set Y} : Disjoint s (mulTSupport f) ↔ f =ᶠ[𝓝ˢ s] 1 := by
   simp only [Set.disjoint_left, Filter.EventuallyEq, eventually_nhdsSet_iff_forall,
     notMem_mulTSupport_iff_eventuallyEq]
+
+/-- A section of a family of normed groups vanishes off the closed support of its fibre norm. -/
+theorem eq_zero_of_notMem_tsupport_norm {B : Type*} [TopologicalSpace B] {E : B → Type*}
+    [∀ x, NormedAddCommGroup (E x)] {X : ∀ x, E x} {x : B}
+    (hx : x ∉ tsupport fun x ↦ ‖X x‖) : X x = 0 :=
+  norm_eq_zero.1 (image_eq_zero_of_notMem_tsupport (f := fun x ↦ ‖X x‖) hx)
+
+/-- The closed support of the fibre norm of `c • X`, for a section `X` of a family of real normed
+spaces, lies in the closed support of `c`. -/
+theorem tsupport_norm_smul_subset_left {B : Type*} [TopologicalSpace B] {E : B → Type*}
+    [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℝ (E x)] (c : B → ℝ) (X : ∀ x, E x) :
+    tsupport (fun x ↦ ‖c x • X x‖) ⊆ tsupport c :=
+  closure_mono fun x hx ↦ by
+    simp only [Function.mem_support, ne_eq, norm_smul, mul_eq_zero, not_or, norm_eq_zero] at hx ⊢
+    exact hx.1
 
 end TauCeti
 

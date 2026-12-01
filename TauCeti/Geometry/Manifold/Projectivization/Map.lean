@@ -47,7 +47,11 @@ A linear map `G : 𝕜ᵐ⁺¹ → 𝕜ⁿ⁺¹` which is not injective still in
 open set where `G` does not vanish, and it is `C^r` there
 (`Projectivization.contMDiffOn_linearProjection`). Read through the derivative of the projection
 `𝕜ᵐ⁺¹ ∖ 0 → ℙᵐ`, its derivative at `[v]` sends `mfderivMk v w` to `mfderivMk (G v) (G w)`
-(`Projectivization.mfderiv_linearProjection_mfderivMk`).
+(`Projectivization.mfderiv_linearProjection_mfderivMk`). For injective `G` this is the derivative
+of `Projectivization.map G` (`Projectivization.mfderiv_map_mfderivMk`), and the range of the
+derivative of `Projectivization.map G` at a point `[u]` of its image is the image of `range G` under
+the derivative of the projection at `u` (`Projectivization.range_mfderiv_map`): this is the
+tangent space at `[u]` of the linearly embedded projective space `ℙ(range G)`.
 
 ## Main declarations
 
@@ -59,6 +63,8 @@ open set where `G` does not vanish, and it is `C^r` there
   the linear map does not vanish.
 * `Projectivization.mfderiv_linearProjection_mfderivMk`: the derivative of the map
   `[w] ↦ [G w]` induced by a linear map `G`, read through the projection.
+* `Projectivization.mfderiv_map_mfderivMk`, `Projectivization.range_mfderiv_map`: the derivative
+  of the map induced by an injective linear map, and its range.
 * `Projectivization.isSmoothEmbedding_map`: over `ℝ` or `ℂ`, the map induced by an injective
   linear map is a `C^r` embedding for every `r ≥ 1`.
 * `Projectivization.mapDiffeomorph`: the `C^r` diffeomorphism induced by a linear equivalence.
@@ -208,6 +214,44 @@ theorem mfderiv_linearProjection_mfderivMk (G : (Fin (m + 1) → 𝕜) →ₗ[�
   -- `(linearProjection G ∘ g) v`, whose module structure is that of the model space only
   -- definitionally.
   exact DFunLike.congr_fun h w
+
+/-- **The derivative of the map induced by an injective linear map.** For injective `f` and
+`v ≠ 0`, the derivative at `[v]` of `Projectivization.map f`, applied to the image of a vector `w`
+under the derivative of the projection at `v`, is the image of `f w` under the derivative of the
+projection at `f v`. -/
+theorem mfderiv_map_mfderivMk (f : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    (hf : Function.Injective f) {v : Fin (m + 1) → 𝕜} (hv : v ≠ 0) (w : Fin (m + 1) → 𝕜) :
+    mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) (mk 𝕜 v hv) (mfderivMk v w) =
+      mfderivMk (f v) (f w) := by
+  rw [← linearProjection_eq_map f hf]
+  exact mfderiv_linearProjection_mfderivMk f hv ((map_ne_zero_iff f hf).2 hv) w
+
+/-- **The tangent spaces of a linearly embedded projective space.** For injective `f`, the range
+of the derivative of `Projectivization.map f` at a point `x` with image `[u]` is the image of the
+range of `f` under the derivative of the projection at `u`. So the image `ℙ(range f)` of
+`Projectivization.map f`, a submanifold over `ℝ` or `ℂ` by `Projectivization.isSmoothEmbedding_map`,
+has tangent space at `[u]` the image of `range f` under the derivative of `w ↦ [w]` at `u`. -/
+theorem range_mfderiv_map (f : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜)
+    (hf : Function.Injective f) {x : ℙ 𝕜 (Fin (m + 1) → 𝕜)} {u : Fin (n + 1) → 𝕜} (hu : u ≠ 0)
+    (hx : map f hf x = mk 𝕜 u hu) :
+    LinearMap.range (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) x).toLinearMap =
+      (LinearMap.range f).map (mfderivMk u).toLinearMap := by
+  induction x using ind with
+  | h v hv =>
+  rw [map_mk, mk_eq_mk_iff'] at hx
+  obtain ⟨c, hc⟩ := hx
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact (map_ne_zero_iff f hf).2 hv (by rw [← hc, zero_smul])
+  rw [← map_mfderivMk_smul hu hc0, hc]
+  have h : (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) (mk 𝕜 v hv)).toLinearMap ∘ₗ
+      (mfderivMk v).toLinearMap = (mfderivMk (f v)).toLinearMap ∘ₗ f :=
+    LinearMap.ext (mfderiv_map_mfderivMk f hf hv)
+  rw [← LinearMap.range_comp, ← h]
+  -- Not a rewrite: the codomain of `mfderivMk v` is the tangent space at `[v]` only
+  -- definitionally, so the rewrite motive would not typecheck.
+  exact (LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.2 (surjective_mfderivMk hv))).symm
 
 /-! ### Diffeomorphisms induced by linear equivalences -/
 

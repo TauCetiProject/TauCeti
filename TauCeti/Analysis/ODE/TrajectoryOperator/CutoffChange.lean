@@ -149,7 +149,7 @@ theorem hasDerivAt_cutoffChangePath {A : ℝ → F →L[ℝ] F} {s : ℝ} (hw : 
     (hχ : ∀ i, DifferentiableAt ℝ (χ i) s) (hχ' : ∀ i, DifferentiableAt ℝ (χ' i) s)
     (v : Π i, K i) :
     HasDerivAt (cutoffChangePath w χ χ' v)
-      (∑ i, endTail w (χ i) A (v i) s - ∑ i, endTail w (χ' i) A (v i) s -
+      (∑ i, endTail w (χ i) (.id ℝ F) A (v i) s - ∑ i, endTail w (χ' i) (.id ℝ F) A (v i) s -
         (A s - w' s • ContinuousLinearMap.id ℝ F) (cutoffChangePath w χ χ' v s)) s := by
   have hS : HasDerivAt (fun s ↦ ∑ i, (χ i s - χ' i s) • (v i : F))
       (∑ i, (deriv (χ i) s - deriv (χ' i) s) • (v i : F)) s :=
@@ -288,11 +288,12 @@ theorem trajectoryOperator_cutoffChangeL
     {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - deriv w s • ContinuousLinearMap.id ℝ F)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
-    (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) A v) p) (v : Π i, K i) :
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) p)
+    (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) (.id ℝ F) A v) p) (v : Π i, K i) :
     trajectoryOperator AL (cutoffChangeL hw hχ hχ' hsupp v) =
-      endTailL w χ A hmem v - endTailL w χ' A hmem' v := by
-  have hg : MemLp (fun s ↦ ∑ i, endTail w (χ i) A (v i) s - ∑ i, endTail w (χ' i) A (v i) s) p :=
+      endTailL w χ (.id ℝ F) A hmem v - endTailL w χ' (.id ℝ F) A hmem' v := by
+  have hg : MemLp (fun s ↦ ∑ i, endTail w (χ i) (.id ℝ F) A (v i) s -
+      ∑ i, endTail w (χ' i) (.id ℝ F) A (v i) s) p :=
     (memLp_finsetSum _ fun i _ ↦ hmem i (v i) (v i).property).sub
       (memLp_finsetSum _ fun i _ ↦ hmem' i (v i) (v i).property)
   obtain ⟨u, hDu, hu⟩ := exists_trajectoryOperator_ae_eq_of_hasDerivAt hAL
@@ -303,7 +304,8 @@ theorem trajectoryOperator_cutoffChangeL
       (hasCompactSupport_cutoffChangePath hsupp v)) hg
   rw [cutoffChangeL_eq_of_prev_ae_eq hu]
   refine Lp.ext ?_
-  filter_upwards [hDu, Lp.coeFn_sub (endTailL w χ A hmem v) (endTailL w χ' A hmem' v),
+  filter_upwards [hDu,
+    Lp.coeFn_sub (endTailL w χ (.id ℝ F) A hmem v) (endTailL w χ' (.id ℝ F) A hmem' v),
     endTailL_apply_ae hmem v, endTailL_apply_ae hmem' v] with s h h₁ h₂ h₃
   rw [h, h₁, Pi.sub_apply, h₂, h₃]
 
@@ -349,11 +351,11 @@ theorem coprod_endTailL_comp_cutoffChangeEquiv
     {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - deriv w s • ContinuousLinearMap.id ℝ F)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
-    (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) A v) p) :
-    ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).comp
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) p)
+    (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) (.id ℝ F) A v) p) :
+    ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).comp
         (cutoffChangeEquiv (p := p) (K := K) hw hχ hχ' hsupp).toContinuousLinearMap =
-      (trajectoryOperator AL).coprod (endTailL w χ A hmem) := by
+      (trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem) := by
   refine ContinuousLinearMap.ext fun x ↦ ?_
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, cutoffChangeEquiv_apply]
   simp only [ContinuousLinearMap.coprod_apply, map_add,
@@ -392,8 +394,8 @@ section Consequences
 variable {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
   (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
     fun s ↦ A s - deriv w s • ContinuousLinearMap.id ℝ F)
-  (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
-  (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) A v) p)
+  (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) p)
+  (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) (.id ℝ F) A v) p)
 
 include hAL
 
@@ -402,8 +404,8 @@ on a compact set. -/
 theorem range_coprod_endTailL_eq_of_hasCompactSupport_sub (hw : ContDiff ℝ 1 w)
     (hχ : ∀ i, ContDiff ℝ 1 (χ i)) (hχ' : ∀ i, ContDiff ℝ 1 (χ' i))
     (hsupp : ∀ i, HasCompactSupport (χ i - χ' i)) :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).range =
-      ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).range := by
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).range =
+      ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).range := by
   rw [← coprod_endTailL_comp_cutoffChangeEquiv (hw := hw) (hχ := hχ) (hχ' := hχ') (hsupp := hsupp)
     hAL hmem hmem']
   exact LinearEquiv.range_comp (cutoffChangeEquiv hw hχ hχ' hsupp).toLinearEquiv _
@@ -411,9 +413,9 @@ theorem range_coprod_endTailL_eq_of_hasCompactSupport_sub (hw : ContDiff ℝ 1 w
 /-- **The kernels of the extended operators correspond under the change of cutoffs**: the shear
 `(ξ, v) ↦ (ξ + g, v)` maps the kernel for the cutoffs `χ` onto the kernel for the cutoffs `χ'`. -/
 theorem map_ker_coprod_endTailL_cutoffChangeEquiv :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).ker.map
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).ker.map
         (cutoffChangeEquiv (p := p) (K := K) hw hχ hχ' hsupp).toLinearEquiv.toLinearMap =
-      ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).ker := by
+      ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).ker := by
   rw [← coprod_endTailL_comp_cutoffChangeEquiv (hw := hw) (hχ := hχ) (hχ' := hχ') (hsupp := hsupp)
     hAL hmem hmem']
   rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.ker_comp]
@@ -425,8 +427,8 @@ on a compact set. -/
 theorem index_coprod_endTailL_eq_of_hasCompactSupport_sub (hw : ContDiff ℝ 1 w)
     (hχ : ∀ i, ContDiff ℝ 1 (χ i)) (hχ' : ∀ i, ContDiff ℝ 1 (χ' i))
     (hsupp : ∀ i, HasCompactSupport (χ i - χ' i)) :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).index =
-      ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).index := by
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).index =
+      ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).index := by
   rw [← coprod_endTailL_comp_cutoffChangeEquiv (hw := hw) (hχ := hχ) (hχ' := hχ') (hsupp := hsupp)
     hAL hmem hmem', ContinuousLinearMap.index_comp_equiv]
 
@@ -435,8 +437,8 @@ differ on a compact set. -/
 theorem isFredholm_coprod_endTailL_iff_of_hasCompactSupport_sub (hw : ContDiff ℝ 1 w)
     (hχ : ∀ i, ContDiff ℝ 1 (χ i)) (hχ' : ∀ i, ContDiff ℝ 1 (χ' i))
     (hsupp : ∀ i, HasCompactSupport (χ i - χ' i)) :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).IsFredholm ↔
-      ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).IsFredholm := by
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).IsFredholm ↔
+      ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).IsFredholm := by
   rw [← coprod_endTailL_comp_cutoffChangeEquiv (hw := hw) (hχ := hχ) (hχ' := hχ') (hsupp := hsupp)
     hAL hmem hmem', ContinuousLinearMap.isFredholm_comp_equiv]
 

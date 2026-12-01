@@ -187,12 +187,8 @@ does in Serre's algebra. -/
 private theorem quotMk_ofUnit_mul_residueHom (x : MilnorK (IsLocalRing.ResidueField
     v.valuationSubring)) :
     v.quotMk (ofUnit t) * v.residueHom x = v.residueHom (involute x) * v.quotMk (ofUnit t) := by
-  have hx : x ∈ Submodule.span ℤ (Set.range (symbol (R := IsLocalRing.ResidueField
-      v.valuationSubring))) := by
-    simp [span_range_symbol]
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨l, rfl⟩ := hx
+  induction x using induction_on_symbol with
+  | symbol l =>
     induction l with
     | nil => simp
     | cons c l ih =>
@@ -208,8 +204,8 @@ private theorem quotMk_ofUnit_mul_residueHom (x : MilnorK (IsLocalRing.ResidueFi
         involute_ofUnit, _root_.map_neg]
       simp only [neg_mul, mul_assoc]
   | zero => simp
-  | add x y _ _ hx hy => rw [map_add, map_add, mul_add, hx, hy, map_add, add_mul]
-  | smul r x _ hx => rw [map_zsmul, map_zsmul, mul_smul_comm, hx, map_zsmul, smul_mul_assoc]
+  | add x y hx hy => rw [map_add, map_add, mul_add, hx, hy, map_add, add_mul]
+  | zsmul r x hx => rw [map_zsmul, map_zsmul, mul_smul_comm, hx, map_zsmul, smul_mul_assoc]
 
 /-- The class of `{t}` satisfies the relation `Π Π = {-1} Π` of Serre's algebra. -/
 private theorem quotMk_ofUnit_mul_self :

@@ -20,7 +20,8 @@ The algebraic maps connecting the matrix groups of the modular theory to `PSL(2,
   (`sl2zToPSL2R_neg`).
 * `psl2zToPSL2R : PSL(2, ℤ) →* PSL(2, ℝ)` — the injective descent
   (`psl2zToPSL2R_injective`); both maps have the same range
-  (`TauCeti.range_sl2zToPSL2R_eq_range_psl2zToPSL2R`), so the image of every subgroup of
+  (`TauCeti.range_sl2zToPSL2R_eq_range_psl2zToPSL2R`), the projection of the image of `SL(2, ℤ)`
+  in `SL(2, ℝ)` (`TauCeti.range_psl2zToPSL2R_eq_map_range`), so the image of every subgroup of
   `SL(2, ℤ)` lies in that range (`Subgroup.map_sl2zToPSL2R_le_range_psl2zToPSL2R`).
 * The image of `H ≤ SL(2, ℤ)` has index `[SL(2, ℤ) : ±H]` in the level-one group
   (`Subgroup.relIndex_map_sl2zToPSL2R`). When `H` is normal, its image is normalized by the image
@@ -161,6 +162,14 @@ theorem range_sl2zToPSL2R_eq_range_psl2zToPSL2R :
   · rintro ⟨g, rfl⟩
     induction g using QuotientGroup.induction_on with
     | H g => exact ⟨g, by simp⟩
+
+/-- The image of `PSL(2, ℤ)` in `PSL(2, ℝ)` is the projection of the image of `SL(2, ℤ)` in
+`SL(2, ℝ)`. -/
+theorem range_psl2zToPSL2R_eq_map_range :
+    psl2zToPSL2R.range =
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) : SL(2, ℤ) →* SL(2, ℝ)).range.map
+        (QuotientGroup.mk' (Subgroup.center SL(2, ℝ))) := by
+  rw [← range_sl2zToPSL2R_eq_range_psl2zToPSL2R, MonoidHom.map_range, sl2zToPSL2R]
 
 /-- The image in `PSL(2, ℝ)` of a subgroup of `SL(2, ℤ)` lies in the effective level-one
 group `psl2zToPSL2R.range`. -/

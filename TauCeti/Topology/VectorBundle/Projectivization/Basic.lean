@@ -322,9 +322,8 @@ theorem isProperMap_proj :
 /-- In rank at most one, each fibre of `P(E)` has at most one point. -/
 theorem subsingleton_of_finrank_le_one (h : finrank 𝕜 F ≤ 1) (b : B) :
     Subsingleton (ProjectiveBundle 𝕜 F E V b) :=
-  have : Subsingleton (ℙ 𝕜 V) := Projectivization.subsingleton_of_rank_le_one <| by
-    rw [← Module.finrank_eq_rank, hV.out]
-    exact_mod_cast h
+  have : Subsingleton (ℙ 𝕜 V) := TauCeti.projectivization_subsingleton_iff_rank_le_one.2 <| by
+    simpa using (FiniteDimensional.finrank_le_iff_rank_le (n := 1)).1 (hV.out.trans_le h)
   TauCeti.subsingleton_fiber_of_subsingleton (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b
 
 /-- In rank one, the projection of `P(E)` is bijective: each fibre is a single point. -/
