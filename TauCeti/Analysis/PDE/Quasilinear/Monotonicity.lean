@@ -106,8 +106,11 @@ private theorem le_matrixBilinearForm_add_add_sub_of_norm_le {M N : Matrix ι ι
           gcongr
           exact abs_add_le a c
       _ = L * K * (|a| * ‖g‖) + L * K * |c| * ‖g‖ := by ring
-  rw [show g + k + h = g + h + k by abel, map_add, add_sub_right_comm,
-    matrixBilinearForm_add_sub_matrixBilinearForm, matrixBilinearForm_apply]
+  have hsplit : matrixBilinearForm M g (g + k + h) - matrixBilinearForm N g h =
+      (matrixBilinearForm M g (g + h) - matrixBilinearForm N g h) + g ⬝ᵥ (M *ᵥ k) := by
+    simp only [map_add, matrixBilinearForm_apply]
+    ring
+  rw [hsplit, matrixBilinearForm_add_sub_matrixBilinearForm]
   linarith [neg_abs_le (g ⬝ᵥ ((M - N) *ᵥ h)), neg_abs_le (g ⬝ᵥ (M *ᵥ k))]
 
 /-- The pointwise form of the monotonicity estimate: almost everywhere on `Ω`, with
@@ -192,12 +195,12 @@ private theorem integral_le_energyFormH1_quasilinear_sub {K : ℝ}
   -- Integrate the pointwise inequality.
   have hmono := integral_mono_ae hlow ((hint u hAu).sub (hint v hAv))
     (ae_le_matrixBilinearForm_sub hA hlip hL hvK)
-  simp only [Pi.sub_apply] at hmono
-  rw [integral_sub h2 (hdv.const_mul (L * K)), integral_sub h1 (hdg.const_mul Lam),
-    integral_sub (hsq.const_mul lam) (hprod.const_mul (L * K)),
-    integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul,
-    integral_sub (hint u hAu) (hint v hAv), Lp.integral_norm_sq_eq_norm_sq] at hmono
-  rwa [energyFormH1_zero_zero_eq_setIntegral, energyFormH1_zero_zero_eq_setIntegral]
+  -- Split both integrals by linearity, whatever the nesting of the terms.
+  simp only [Pi.sub_apply, integral_sub, integral_const_mul, Lp.integral_norm_sq_eq_norm_sq, h1,
+    h2, hsq.const_mul lam, hprod.const_mul (L * K), hdg.const_mul Lam, hdv.const_mul (L * K),
+    hint u hAu, hint v hAv] at hmono
+  rw [energyFormH1_zero_zero_eq_setIntegral, energyFormH1_zero_zero_eq_setIntegral]
+  linarith
 
 /-- **Strong monotonicity of the quasilinear operator near a function with bounded gradient, for
 different boundary values.** Let `A(x, s)` be uniformly elliptic with constants `λ, Λ` on `Ω` for
@@ -355,10 +358,10 @@ theorem norm_sub_le_add_norm_sub_of_forall_energyFormH1_quasilinear_eq {P K : �
   have hwle : ‖w‖ ≤ (P ^ 2 + 1) * (‖ℓ - ℓ'‖ + (Lam + L * K) * ‖d‖) / (lam - L * K * P) := by
     refine le_div_of_mul_sq_le (sub_pos.2 hLKP) (by positivity) (by positivity) (norm_nonneg _)
       ?_ (W1p.norm_sq_le_mul_norm_gradient_sq_of_norm_value_le (hpoincare ⟨w, hw⟩))
-    have := mul_norm_gradient_sub_sub_sq_le_energyFormH1_quasilinear_sub_add hA hlip hL hK
+    have hmono := mul_norm_gradient_sub_sub_sq_le_energyFormH1_quasilinear_sub_add hA hlip hL hK
       hpoincare hAu hAv hvK hw
-    have := energyFormH1_sub_le_opNorm_mul_norm hw hu hv
-    nlinarith
+    have hlin := energyFormH1_sub_le_opNorm_mul_norm hw hu hv
+    linarith [hmono, hlin, hd]
   calc ‖u - v‖ = ‖w + d‖ := by simp only [w, sub_add_cancel]
     _ ≤ ‖w‖ + ‖d‖ := norm_add_le w d
     _ ≤ _ := by gcongr
