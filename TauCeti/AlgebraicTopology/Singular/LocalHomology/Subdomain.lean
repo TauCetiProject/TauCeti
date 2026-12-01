@@ -532,11 +532,14 @@ private theorem subdomainShriek_comp_localHomologyMap_eq_id
     (hκ : IsOpenEmbedding (e.toContinuousMap ∘ ι))
     (hS' : range (e.toContinuousMap ∘ ι) ⊆ range ι) :
     subdomainShriek (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (by rw [Homeomorph.coe_toContinuousMap]; exact e.isClosedEmbedding) hι hf
-        hιf hκ hS' n ≫ localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) e.toContinuousMap hS n =
+        (by rw [Homeomorph.coe_toContinuousMap]; exact e.continuous.isClosedEmbedding e.injective)
+        hι hf hιf hκ hS' n ≫ localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) e.toContinuousMap hS
+            n =
       𝟙 _ := by
   rw [← localHomologyMap_comp_localHomologyRestriction _ e.toContinuousMap
-      (range_comp_eq e g he).symm.subset (e.injective.preimage_range_comp ι).subset,
+      ((congrArg (fun φ : X → X ↦ range ι ⊆ range (φ ∘ ι)) e.coe_toContinuousMap).mpr
+        (range_comp_eq e g he).symm.subset)
+      (by rw [Homeomorph.coe_toContinuousMap]; exact (e.injective.preimage_range_comp ι).subset),
     subdomainShriek_comp_localHomologyMap_assoc, localHomologyRestriction_comp,
     localHomologyRestriction_refl]
 

@@ -144,7 +144,7 @@ private theorem gradedCohomologyClass_eq_trivialF2Map {n : ℕ}
     (TopRep.gradedResolutionContraction
         (isSmoothDiscrete_trivialF2 (V.toSubgroup.subgroupOf U.toSubgroup))).gradedCohomologyClass
         w hw hwinv hdw =
-      trivialF2Map (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : _ →ₜ* V.toSubgroup) n
+      trivialF2Map (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom n
         ((trivialF2 V.toSubgroup).cochainClass n z hz) := by
   subst hwz
   -- Read the class of `z` on the total resolution.
@@ -219,7 +219,7 @@ private theorem coeffMap_normHom_smoothTensorInducedDiagonalClass {n : ℕ}
       (⟨V.toSubgroup.subgroupOf U.toSubgroup,
         U.toSubgroup.subgroupOf_isOpen V.toSubgroup V.isOpen'⟩ :
           OpenSubgroup U.toSubgroup).evensNorm
-        (trivialF2Map (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : _ →ₜ* V.toSubgroup) n
+        (trivialF2Map (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom n
           ((trivialF2 V.toSubgroup).cochainClass n z hz)) := by
   -- Identify the restricted coefficients with `𝔽₂`, then multiply the tensor factors.
   refine (ConcreteCategory.congr_hom (ContinuousCohomology.coeffMap_comp _ _ _) _).trans
@@ -284,7 +284,7 @@ private theorem coeffMap_smoothTensorInducedDiagonalClass_normHom
       U.evensNorm ((⟨V.toSubgroup.subgroupOf U.toSubgroup,
         U.toSubgroup.subgroupOf_isOpen V.toSubgroup V.isOpen'⟩ :
           OpenSubgroup U.toSubgroup).evensNorm
-        (trivialF2Map (Subgroup.subgroupOfContinuousMulEquivOfLe hVU : _ →ₜ* V.toSubgroup) n
+        (trivialF2Map (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom n
           ((trivialF2 V.toSubgroup).cochainClass n z hz))) := by
   have hdy' := (TopRep.gradedResolutionTopRepDifferential_apply _ _).trans hdy
   -- Normalize the intermediate coefficients inside the outer norm, which is then `N_U^G`.
@@ -391,7 +391,7 @@ theorem evensNorm_trans {n : ℕ} (x : continuousCohomology n (trivialF2 V.toSub
           U.toSubgroup.subgroupOf_isOpen V.toSubgroup V.isOpen'⟩ :
             OpenSubgroup U.toSubgroup).evensNorm
           (trivialF2Map (Subgroup.subgroupOfContinuousMulEquivOfLe
-            (OpenSubgroup.toSubgroup_le.2 hVU) : _ →ₜ* V.toSubgroup) n x))) := by
+            (OpenSubgroup.toSubgroup_le.2 hVU)).toContinuousMonoidHom n x))) := by
   -- Represent `x` by a cocycle `z`, restrict it to `V.subgroupOf U` and take the norm `y` of the
   -- restriction on the total resolution of `Ind⊗_V^U 𝔽₂`. The two private lemmas above compute
   -- the two sides from `y`.

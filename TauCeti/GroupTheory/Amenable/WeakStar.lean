@@ -139,7 +139,7 @@ theorem continuous_toWeakDual : Continuous (toWeakDual : Mean G → WeakDual ℝ
 /-- Evaluation of means at a fixed function is weak-* continuous. -/
 instance : ContinuousEvalConst (Mean G) (UCB G) ℝ where
   continuous_eval_const f := by
-    simpa only [Function.comp_def, toWeakDual_apply] using
+    simpa only [Function.comp_def, id_eq, toWeakDual_apply] using
       (WeakDual.continuous_eval continuous_id f).comp continuous_toWeakDual
 
 instance : T2Space (Mean G) :=
@@ -154,9 +154,8 @@ instance : CompactSpace (Mean G) :=
 theorem tendsto_iff_forall_apply_tendsto {ι : Type*} {l : Filter ι} {ms : ι → Mean G}
     {m : Mean G} : Tendsto ms l (𝓝 m) ↔ ∀ f, Tendsto (fun i => ms i f) l (𝓝 (m f)) := by
   rw [isEmbedding_toWeakDual.isInducing.tendsto_nhds_iff,
-    tendsto_iff_forall_eval_tendsto_topDualPairing]
-  -- `topDualPairing ℝ (UCB G) φ f` is `φ f` by definition of the canonical pairing.
-  exact forall_congr' fun f => by simp only [← toWeakDual_apply]; rfl
+    WeakDual.tendsto_iff_forall_eval_tendsto]
+  exact forall_congr' fun f => by simp only [← toWeakDual_apply, Function.comp_apply]
 
 /-! ### Invariant means -/
 

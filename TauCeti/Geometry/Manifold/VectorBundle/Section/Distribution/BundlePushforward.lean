@@ -124,7 +124,7 @@ def cutoffCompCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : 
     let e : Y → Trivialization F (π F V) := fun y ↦ trivializationAt F V y
     let U : Y → Opens Y := fun y ↦ ⟨_, (e y).open_baseSet⟩
     let eX := fun y ↦ (e y).pullback (ContinuousMap.ofClass f)
-    let UX := fun y ↦ Opens.comap (f : C(X, Y)) (U y)
+    let UX := fun y ↦ Opens.comap (ContinuousMap.ofClass f) (U y)
     have hUX : ∀ y, (UX y : Set X) ⊆ (eX y).baseSet := fun _ _ hx ↦ hx
     have hframe : frameTopology (I := I) (n := ∞) eX UX hUX =
         frameTopology (I := I) (n := ∞)
@@ -326,7 +326,7 @@ theorem cutoffPushforwardCLM_delta (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompact
       (cutoffPushforwardCLM χ hχ f (delta (I := I) (F := F) (V := (ContinuousMap.ofClass f) *ᵖ V) x ℓ) =
         χ x • delta (I := J) (F := F) (V := V) (f x) ℓ) := by
   -- Work with the statement before `ContinuousMap.coe_mk` normalizes the pullback-bundle type.
-  change cutoffPushforwardCLM χ hχ f (delta (I := I) (F := F) (V := (f : C(X, Y)) *ᵖ V) x ℓ) =
+  change cutoffPushforwardCLM χ hχ f (delta (I := I) (F := F) (V := (ContinuousMap.ofClass f) *ᵖ V) x ℓ) =
     χ x • delta (I := J) (F := F) (V := V) (f x) ℓ
   ext s
   rw [cutoffPushforwardCLM_apply]

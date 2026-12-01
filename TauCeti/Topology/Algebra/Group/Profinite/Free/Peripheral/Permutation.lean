@@ -228,7 +228,7 @@ theorem IsPeripheralPermAut.unique (hr : 2 ≤ r) {σ σ' : Equiv.Perm (Fin (r +
     -- in `ℤ_p ^ r` the `p`-adic power by `l` is the scalar action of `l`
     rw [MonoidHom.coe_ofClass, hF.map_padicPow_pi, hF.map_padicPow_pi,
       ofAdd.injective.eq_iff] at hf
-    simp only [f, ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.coe_ofClass,
+    simp only [f, ContinuousMonoidHom.comp_toFun,
       ContinuousMulEquiv.coe_toContinuousMonoidHom,
       toAdd_exponentSum_peripheralTuple] at hf
     exact eq_and_eq_of_smul_eq_smul hr hf
