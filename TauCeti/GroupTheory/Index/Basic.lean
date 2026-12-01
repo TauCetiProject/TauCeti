@@ -399,13 +399,13 @@ theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer 
   let e := quotientSubgroupOfEmbeddingOfLE H (le_sup_right : N ≤ H ⊔ N)
   refine (Nat.card_congr (Equiv.ofBijective e ⟨e.injective, ?_⟩)).symm
   -- Write `g = n * h` with `n ∈ N` and `h ∈ H`.
-  rintro ⟨g, hg⟩
+  intro q
+  obtain ⟨⟨g, hg⟩, rfl⟩ := QuotientGroup.mk_surjective q
   rw [sup_comm, ← SetLike.mem_coe, coe_mul_of_right_le_normalizer_left N H hH] at hg
   obtain ⟨n, hn, h, hh, rfl⟩ := hg
-  have hh' : (⟨h, (le_sup_left : H ≤ H ⊔ N) hh⟩ : ↥(H ⊔ N)) ∈ H.subgroupOf (H ⊔ N) := hh
   refine ⟨QuotientGroup.mk ⟨n, hn⟩, ?_⟩
-  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk]
-  exact (QuotientGroup.mk_mul_of_mem (⟨n, (le_sup_right : N ≤ H ⊔ N) hn⟩ : ↥(H ⊔ N)) hh').symm
+  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf]
+  simpa using hh
 
 /-- If `H` normalizes `N` and `[G : H]` is coprime to `Nat.card N`, then `N ≤ H`. Neither
 `H.index` nor `N` need be finite (`H.index = 0` forces `Nat.card N = 1`, while `Nat.card N = 0`
