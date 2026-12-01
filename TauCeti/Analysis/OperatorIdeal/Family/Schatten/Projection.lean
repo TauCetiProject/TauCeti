@@ -49,24 +49,17 @@ theorem schattenGauge_eq_of_singularValue_eq_ite {X : E →L[𝕜] F} {k : ℕ}
     (hX : ∀ n, X.singularValue n = if n < k then 1 else 0) :
     schattenGauge p X =
       if p = ∞ then (if 0 < k then 1 else 0) else (k : ℝ≥0∞) ^ (1 / p.toReal) := by
-  split_ifs with hp' hk
+  have hc : IsCompactOperator X := by
+    refine isCompactOperator_of_tendsto_singularValue (tendsto_atTop_of_eventually_const
+      (i₀ := k) fun n hn ↦ ?_)
+    rw [hX n, ite_eq_right (not_lt.2 hn)]
+  by_cases hp' : p = ∞
   · subst hp'
-    have hc : IsCompactOperator X := by
-      refine isCompactOperator_of_tendsto_singularValue (tendsto_atTop_of_eventually_const
-        (i₀ := k) fun n hn ↦ ?_)
-      rw [hX n, ite_eq_right (not_lt.2 hn)]
     rw [schattenGauge_top_of_isCompactOperator hc, eNorm_eq_nnNorm, ← singularValue_zero, hX 0,
-      ite_eq_left hk, ENNReal.coe_one]
-  · subst hp'
-    have hc : IsCompactOperator X := by
-      refine isCompactOperator_of_tendsto_singularValue (tendsto_atTop_of_eventually_const
-        (i₀ := k) fun n hn ↦ ?_)
-      rw [hX n, ite_eq_right (not_lt.2 hn)]
-    rw [schattenGauge_top_of_isCompactOperator hc, eNorm_eq_nnNorm, ← singularValue_zero, hX 0,
-      ite_eq_right hk, ENNReal.coe_zero]
-  · have hr : 0 < p.toReal :=
-      zero_lt_one.trans_le ((ENNReal.dichotomy p).resolve_left hp')
-    rw [schattenGauge_eq_tsum_of_ne_top p hp']
+      ite_eq_left rfl]
+    split_ifs <;> simp
+  · have hr : 0 < p.toReal := ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp'
+    rw [ite_eq_right hp', schattenGauge_eq_tsum_of_ne_top p hp']
     congr 1
     rw [tsum_eq_sum (s := Finset.range k) fun n hn ↦ by
       rw [hX n, ite_eq_right (by simpa using hn), ENNReal.coe_zero, ENNReal.zero_rpow_of_pos hr]]
@@ -84,8 +77,7 @@ theorem schattenGauge_eq_top_of_singularValue_eq_one {X : E →L[𝕜] F}
     have h := hc.tendsto_singularValue
     rw [show X.singularValue = fun _ ↦ 1 from funext hX] at h
     exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h)
-  · have hr : 0 < p.toReal :=
-      zero_lt_one.trans_le ((ENNReal.dichotomy p).resolve_left hp')
+  · have hr : 0 < p.toReal := ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp'
     rw [schattenGauge_eq_tsum_of_ne_top p hp']
     simp only [hX, ENNReal.coe_one, ENNReal.one_rpow, ENNReal.tsum_one,
       ENat.card_eq_top_of_infinite, ENat.toENNReal_top]
