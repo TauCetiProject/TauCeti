@@ -153,12 +153,6 @@ private theorem two_smul_standardContactForm_val (p : ℝ × ℝ × ℝ) :
     ((2 : ℝ) • standardContactForm).val p = (fun _ ↦ (2 : ℝ)) p • standardContactForm.val p := by
   rw [Submodule.coe_smul, Pi.smul_apply]
 
-/-- A Hamiltonian `c g` is the product of the constant multiplier `c` with `g`. -/
-private theorem const_mul_eq_mul (c : ℝ) (g : ℝ × ℝ × ℝ → ℝ) :
-    (fun q ↦ c * g q) = (fun _ ↦ c) * g := by
-  funext q
-  rw [Pi.mul_apply]
-
 /-- **`X_x` in the trivialization `α' = 2α`.** The contact Hamiltonian vector field of `2x` for
 `α' = 2 (dz - x dy)` is `X_x = -∂_y`, the field of `x` for `dz - x dy`
 (`TauCeti.contactHamiltonianVectorField_standardContactForm_x`). So the section of the contact
@@ -166,7 +160,7 @@ line represented by `x` for `α` is represented by `2x`, not by `x / 2`, for `α
 theorem contactHamiltonianVectorField_two_smul_standardContactForm_two_mul_x :
     ((2 : ℝ) • standardContactForm).contactHamiltonianVectorField (fun q ↦ 2 * q.1) =
       standardContactForm.contactHamiltonianVectorField fun q ↦ q.1 := by
-  rw [const_mul_eq_mul 2 fun q ↦ q.1]
+  -- `fun q ↦ 2 * q.1` is `(fun _ ↦ 2) * fun q ↦ q.1` by `Pi.mul_def`.
   exact isContactForm_standardContactForm.contactHamiltonianVectorField_of_eq_smul
     contMDiff_const (fun _ ↦ two_ne_zero) two_smul_standardContactForm_val
     (contDiff_fst.contMDiff.mdifferentiable one_ne_zero)
@@ -191,8 +185,8 @@ theorem jacobiBracket_two_smul_standardContactForm_two_mul_x_two_mul_y :
     (contDiff_fst.contMDiff.mdifferentiable one_ne_zero)
     (contDiff_snd.fst.contMDiff.mdifferentiable one_ne_zero) p
   rw [jacobiBracket_standardContactForm_x_y] at h
-  rw [const_mul_eq_mul 2 fun q ↦ q.1, const_mul_eq_mul 2 fun q ↦ q.2.1, h]
-  norm_num
+  -- The Hamiltonians `fun q ↦ 2 * g q` of the goal are `(fun _ ↦ 2) * g` of `h` by `Pi.mul_def`.
+  exact h.trans (by norm_num)
 
 /-- **The rule `f ↦ f / h` is wrong.** For `α' = 2 (dz - x dy)`, the contact Hamiltonian vector
 field of `x / 2` is `-¼ ∂_y`, not `X_x = -∂_y`. -/
