@@ -89,6 +89,12 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
 
+/-- The adele ring of a number field is nontrivial. Mathlib defines `𝔸_K` as the product
+`K_∞ × 𝔸_K,f`, whose first factor is nontrivial; this instance records that, since instance search
+does not see through the definition. -/
+instance nontrivial_adeleRing : Nontrivial 𝔸[K] :=
+  inferInstanceAs (Nontrivial (InfiniteAdeleRing K × _))
+
 /-! ### Primitivity of the infinite and finite characters -/
 
 /-- The standard character of the finite adeles is primitive: if `ψ_f (x z) = 1` for every finite
@@ -354,8 +360,7 @@ theorem adeleRing_selfDual :
           y ∈ Set.range (algebraMap K (AdeleRing (𝓞 K) K)) := by
   refine ⟨⟨(adeleAddChar K).toPontryaginDual continuous_adeleAddChar, fun h ↦ ?_,
     fun ξ ↦ by simp⟩, fun ψ h1 hK ↦ ?_⟩
-  · have : Nontrivial 𝔸[K] := inferInstanceAs (Nontrivial (InfiniteAdeleRing K × _))
-    exact (isPrimitive_adeleAddChar (K := K)).ne_one ((toPontryaginDual_eq_one_iff _).1 h)
+  · exact (isPrimitive_adeleAddChar (K := K)).ne_one ((toPontryaginDual_eq_one_iff _).1 h)
   have h1' : ψ.toAddChar ≠ 1 := by rwa [Ne, PontryaginDual.toAddChar_eq_one_iff]
   have hK' (ξ : K) : ψ.toAddChar (algebraMap K 𝔸[K] ξ) = 1 := by
     rw [PontryaginDual.toAddChar_apply, hK]

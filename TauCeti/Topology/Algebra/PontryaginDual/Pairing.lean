@@ -393,7 +393,7 @@ locally compact and σ-compact, `y ↦ (x ↦ ψ (B x y))` is an isomorphism of 
 def pairingContinuousMulEquiv (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
     (h1 : ψ ≠ 1) (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
     (hB' : Injective B.flip) : Multiplicative V ≃ₜ* PontryaginDual (Multiplicative V) :=
-  addPairingContinuousMulEquiv ψ _ (hψ.comp hB) (pairingDual_bijective hψ hB h1 hF hB')
+  pairingContinuousMulEquivOfBijective ψ B hψ hB (pairingDual_bijective hψ hB h1 hF hB')
 
 @[simp]
 theorem pairingContinuousMulEquiv_apply_apply (hψ : Continuous ψ)
@@ -401,7 +401,7 @@ theorem pairingContinuousMulEquiv_apply_apply (hψ : Continuous ψ)
     (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
     (hB' : Injective B.flip) (y x : V) :
     pairingContinuousMulEquiv ψ B hψ hB h1 hF hB' (.ofAdd y) (.ofAdd x) = ψ (B x y) :=
-  (rfl)
+  pairingContinuousMulEquivOfBijective_apply_apply ..
 
 end OpenMapping
 

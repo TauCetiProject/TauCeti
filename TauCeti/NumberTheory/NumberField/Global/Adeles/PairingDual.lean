@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.PontryaginDual
 public import TauCeti.Topology.Algebra.PontryaginDual.Pairing
 
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
 # Pontryagin self-duality of adelic vector spaces
@@ -29,11 +27,8 @@ character `ψ` of `𝔸` trivial on `K`, for instance the standard character `ad
 * hence every continuous character of `V_𝔸` trivial on `V` is `x ↦ ψ (B_𝔸 x (1 ⊗ w))` for exactly
   one `w ∈ V` (`TauCeti.GlobalNumberFields.existsUnique_eq_baseChange_one_tmul`).
 
-Independently of `B` and `ψ`, `V` is discrete and cocompact in `V_𝔸`: a compact set meets it in
-finitely many points and a compact set of representatives exists
-(`TauCeti.GlobalNumberFields.finite_preimage_one_tmul_of_isCompact`,
-`TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_sub_one_tmul_mem`); both follow
-coordinatewise from the case of `K ⊆ 𝔸`.
+The topology of `V_𝔸` (local compactness, σ-compactness, continuity of `B_𝔸`, and discreteness
+and cocompactness of `V`) is in `TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor`.
 
 The case `V = K`, `B (x, y) = x y` is `TauCeti.GlobalNumberFields.adeleRing_selfDual`, and the
 general case reduces to it through a basis of `V`. Every continuous character of `𝔸` is `ψ (a ·)`
@@ -55,9 +50,6 @@ the annihilator `K` of `K` in `𝔸`.
 * `TauCeti.GlobalNumberFields.forall_baseChange_one_tmul_eq_one_iff`: `V^⊥ = V`.
 * `TauCeti.GlobalNumberFields.existsUnique_eq_baseChange_one_tmul`: the continuous characters
   of `V_𝔸` trivial on `V` are the `ψ (B_𝔸 (·, 1 ⊗ w))`, `w ∈ V`, each for exactly one `w`.
-* `TauCeti.GlobalNumberFields.finite_preimage_one_tmul_of_isCompact`,
-  `TauCeti.GlobalNumberFields.exists_isCompact_forall_exists_sub_one_tmul_mem`: `V` is discrete
-  and cocompact in `V_𝔸`.
 * `TauCeti.GlobalNumberFields.adeleTensor_selfDual`: the self-duality of `V_𝔸` and `V^⊥ = V` for
   every nontrivial continuous character of `𝔸` trivial on `K`, in the form of `adeleRing_selfDual`.
 
@@ -87,13 +79,6 @@ variable {K : Type*} [Field K] [NumberField K]
   [TopologicalSpace (𝔸[K] ⊗[K] V)] [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)]
   {ψ : AddChar 𝔸[K] Circle} {B : LinearMap.BilinForm K V}
 
-variable (B) in
-/-- The base change of a bilinear form to `V_𝔸 = 𝔸 ⊗[K] V` is jointly continuous for the module
-topology. -/
-theorem continuous_baseChange_adele :
-    Continuous fun p : (𝔸[K] ⊗[K] V) × (𝔸[K] ⊗[K] V) ↦ B.baseChange 𝔸[K] p.1 p.2 :=
-  IsModuleTopology.continuous_bilinear_of_finite_left (B.baseChange 𝔸[K])
-
 /-- **The adelic pairing map is bijective**: for a nontrivial continuous character `ψ` of `𝔸`
 trivial on `K` and a nondegenerate form `B` on `V`, every continuous character of `V_𝔸` is
 `x ↦ ψ (B_𝔸 x y)` for exactly one `y ∈ V_𝔸`. -/
@@ -105,14 +90,6 @@ theorem adeleTensorPairingDual_bijective (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (isPrimitive_of_forall_algebraMap_eq_one hψ h1 hK)
     (fun _ ↦ exists_eq_mulShift_of_forall_algebraMap_eq_one hψ h1 hK)
     (LinearMap.BilinForm.bijective_flip_baseChange hB)
-
-/-- `V_𝔸 = 𝔸 ⊗[K] V` is locally compact for its module topology. -/
-instance locallyCompactSpace_adeleTensor : LocallyCompactSpace (𝔸[K] ⊗[K] V) :=
-  TauCeti.ModuleTopology.locallyCompactSpace ((Module.finBasis K V).baseChange 𝔸[K])
-
-/-- `V_𝔸 = 𝔸 ⊗[K] V` is σ-compact for its module topology. -/
-instance sigmaCompactSpace_adeleTensor : SigmaCompactSpace (𝔸[K] ⊗[K] V) :=
-  TauCeti.ModuleTopology.sigmaCompactSpace ((Module.finBasis K V).baseChange 𝔸[K])
 
 variable (ψ B) in
 /-- **Pontryagin self-duality of `V_𝔸`**: for a nontrivial continuous character `ψ` of `𝔸` trivial
@@ -151,9 +128,8 @@ theorem forall_baseChange_one_tmul_eq_one_iff (hψ : Continuous ψ) (h1 : ψ ≠
     have hc (i : Fin (finrank K V)) : E.repr y i ∈ Set.range (algebraMap K 𝔸[K]) := by
       refine (forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one hψ h1 hK _).1
         fun t ↦ ?_
-      have := hy (t • B.dualBasis hB b i)
-      rwa [TensorProduct.tmul_smul, ← algebraMap_smul 𝔸[K] t, map_smul, LinearMap.smul_apply,
-        smul_eq_mul, LinearMap.BilinForm.baseChange_one_tmul_dualBasis] at this
+      simpa [TensorProduct.tmul_smul, LinearMap.BilinForm.baseChange_one_tmul_dualBasis,
+        Algebra.smul_def] using hy (t • B.dualBasis hB b i)
     choose k hk using hc
     refine ⟨b.equivFun.symm k, E.ext_elem fun i ↦ ?_⟩
     rw [Basis.baseChange_repr_tmul, ← hk, Algebra.smul_def, mul_one,
@@ -170,7 +146,6 @@ theorem existsUnique_eq_baseChange_one_tmul (hψ : Continuous ψ) (h1 : ψ ≠ 1
     (χ : PontryaginDual (Multiplicative (𝔸[K] ⊗[K] V)))
     (hχ : ∀ v : V, χ (.ofAdd (1 ⊗ₜ v)) = 1) :
     ∃! w : V, ∀ x, χ (.ofAdd x) = ψ (B.baseChange 𝔸[K] x (1 ⊗ₜ w)) := by
-  have : Nontrivial 𝔸[K] := inferInstanceAs (Nontrivial (InfiniteAdeleRing K × _))
   have hbij := adeleTensorPairingDual_bijective hψ h1 hK hB
   obtain ⟨y, rfl⟩ := hbij.2 χ
   obtain ⟨y, rfl⟩ := Multiplicative.ofAdd.surjective y
@@ -181,41 +156,6 @@ theorem existsUnique_eq_baseChange_one_tmul (hψ : Continuous ψ) (h1 : ψ ≠ 1
   refine Multiplicative.ofAdd.injective (hbij.1 (PontryaginDual.ext fun x ↦ ?_))
   obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
   exact (AddChar.pairingDual_apply_apply ..).trans (hw' x).symm
-
-/-! ### `V` is discrete and cocompact in `V_𝔸` -/
-
-omit [FiniteDimensional K V] [TopologicalSpace (𝔸[K] ⊗[K] V)]
-  [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)] in
-/-- The coordinates of `1 ⊗ w` in a base-changed basis are the images of those of `w`. -/
-private theorem equivFun_baseChange_one_tmul (b : Basis (Fin (finrank K V)) K V) (w : V) :
-    (b.baseChange 𝔸[K]).equivFun (1 ⊗ₜ w) = algebraMap K 𝔸[K] ∘ b.equivFun w := by
-  ext i
-  simp [Algebra.smul_def]
-
-/-- **`V` is discrete in `V_𝔸`**: a compact subset of `V_𝔸 = 𝔸 ⊗[K] V` contains `1 ⊗ w` for only
-finitely many `w ∈ V`. -/
-theorem finite_preimage_one_tmul_of_isCompact {s : Set (𝔸[K] ⊗[K] V)} (hs : IsCompact s) :
-    {w : V | (1 : 𝔸[K]) ⊗ₜ[K] w ∈ s}.Finite := by
-  let b := Module.finBasis K V
-  let e := TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])
-  refine ((finite_setOf_comp_mem_of_isCompact (hs.image e.continuous)).preimage
-    b.equivFun.injective.injOn).subset fun w hw ↦ ⟨_, hw, ?_⟩
-  rw [TauCeti.ModuleTopology.equivFunHomeomorph_apply, equivFun_baseChange_one_tmul]
-
-/-- **`V` is cocompact in `V_𝔸`**: there is a compact subset `D` of `V_𝔸 = 𝔸 ⊗[K] V` such that every
-element of `V_𝔸` is translated into `D` by some `1 ⊗ w` with `w ∈ V`. -/
-theorem exists_isCompact_forall_exists_sub_one_tmul_mem :
-    ∃ D : Set (𝔸[K] ⊗[K] V), IsCompact D ∧ ∀ y, ∃ w : V, y - (1 : 𝔸[K]) ⊗ₜ[K] w ∈ D := by
-  obtain ⟨D, hD, hDK⟩ := exists_isCompact_forall_exists_sub_algebraMap_mem K
-  let b := Module.finBasis K V
-  let e := TauCeti.ModuleTopology.equivFunHomeomorph (b.baseChange 𝔸[K])
-  refine ⟨e ⁻¹' Set.univ.pi fun _ ↦ D,
-    e.isCompact_preimage.2 (isCompact_univ_pi fun _ ↦ hD), fun y ↦ ?_⟩
-  choose ξ hξ using fun i ↦ hDK ((b.baseChange 𝔸[K]).equivFun y i)
-  refine ⟨b.equivFun.symm ξ, fun i _ ↦ ?_⟩
-  rw [TauCeti.ModuleTopology.equivFunHomeomorph_apply, map_sub, equivFun_baseChange_one_tmul,
-    LinearEquiv.apply_symm_apply]
-  exact hξ i
 
 variable (K) in
 /-- **Self-duality of `V_𝔸`**: for a nondegenerate bilinear form `B` on a finite-dimensional
@@ -234,9 +174,7 @@ theorem adeleTensor_selfDual (B : LinearMap.BilinForm K V) (hB : B.Nondegenerate
     rw [PontryaginDual.toAddChar_apply, hK]
   refine ⟨Homeomorph.ofAdd.trans (adeleTensorPairingContinuousMulEquiv ψ.toAddChar B
     ψ.continuous_toAddChar h1' hK' hB).toHomeomorph, fun x y ↦ ?_, fun y ↦ ?_⟩
-  · rw [Homeomorph.trans_apply, Homeomorph.ofAdd_apply, ContinuousMulEquiv.toHomeomorph_eq_coe,
-      Homeomorph.coe_ofClass, adeleTensorPairingContinuousMulEquiv_apply_apply,
-      PontryaginDual.toAddChar_apply]
+  · simp
   simpa only [PontryaginDual.toAddChar_apply] using
     forall_baseChange_one_tmul_eq_one_iff ψ.continuous_toAddChar h1' hK' hB y
 
