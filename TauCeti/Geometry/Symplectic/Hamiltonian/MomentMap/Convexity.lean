@@ -757,31 +757,9 @@ theorem isConnected_preimage
     {s : Set (StrongDual ℝ E)} (hs : IsConnected s)
     (hsμ : s ⊆ range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :
     IsConnected ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' s) := by
-  set f : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
-  have hf : Continuous f := h.contMDiff_toContinuousLinearMap.continuous
-  -- The restriction `r : μ⁻¹(s) → s` is a quotient map, being a closed continuous surjection.
-  set r : f ⁻¹' s → s := s.restrictPreimage f
-  have hr : Topology.IsQuotientMap r := (hf.isClosedMap.restrictPreimage s).isQuotientMap
-    hf.restrictPreimage fun ⟨_, hv⟩ ↦ by
-      obtain ⟨y, rfl⟩ := hsμ hv
-      exact ⟨⟨y, hv⟩, rfl⟩
-  -- Its fibres are the fibres of `μ`, which are connected.
-  have hfib (t : s) : IsConnected (r ⁻¹' {t}) := by
-    obtain ⟨_, hv⟩ := t
-    obtain ⟨y, rfl⟩ := hsμ hv
-    refine ⟨⟨⟨y, hv⟩, rfl⟩, ?_⟩
-    rw [← Topology.IsInducing.subtypeVal.isPreconnected_image]
-    convert h.isPreconnected_preimage_singleton_toContinuousLinearMap hσ hG (f y) using 1
-    ext z
-    refine ⟨?_, fun hz ↦ ⟨⟨z, mem_preimage.2 ((show f z = f y from hz) ▸ hv)⟩,
-      mem_singleton_iff.2 (Subtype.ext hz), rfl⟩⟩
-    rintro ⟨⟨w, hw⟩, hwz, rfl⟩
-    exact congrArg Subtype.val (mem_singleton_iff.1 hwz)
-  -- The whole of `s` is connected, hence so is its preimage, the whole of `μ⁻¹(s)`.
-  have : ConnectedSpace s := isConnected_iff_connectedSpace.1 hs
-  have hc := hr.isCoinducing.isConnected_preimage_of_isClosed hfib isClosed_univ isConnected_univ
-  rw [preimage_univ, ← connectedSpace_iff_univ] at hc
-  exact isConnected_iff_connectedSpace.2 hc
+  have hf := h.contMDiff_toContinuousLinearMap.continuous
+  exact hf.isClosedMap.isConnected_preimage hf
+    (fun y _ ↦ h.isPreconnected_preimage_singleton_toContinuousLinearMap hσ hG y) hs hsμ
 
 /-- **Local minima of the components of a torus moment map are global.** Let a compact commutative
 Lie group `G` act smoothly on a compact preconnected symplectic manifold `(M, σ)` without
