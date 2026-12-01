@@ -78,30 +78,30 @@ theorem frameVarifold_def (μ : Measure Ω) (τ : E → Fin k → E) :
   rfl
 
 /-- The frame varifold recovers the measure of the graph in the ambient projection space
-when the frame is orthonormal almost everywhere. -/
+when the frame is linearly independent almost everywhere. -/
 theorem map_prodMap_subtypeVal_frameVarifold (μ : Measure Ω) {τ : E → Fin k → E} (hτ : Measurable τ)
-    (hτo : ∀ᵐ x : Ω ∂μ, Orthonormal ℝ (τ x)) :
+    (hτi : ∀ᵐ x : Ω ∂μ, LinearIndependent ℝ (τ x)) :
     (frameVarifold μ τ).map (Prod.map id Subtype.val) = μ.map (frameLift τ) := by
   rw [frameVarifold, Euclidean.measurableEmbedding_prodMap_id_subtypeVal.map_comap]
   refine Measure.restrict_eq_self_of_ae_mem ?_
   exact (mem_ae_map_iff (measurable_frameLift hτ).aemeasurable
     Euclidean.measurableEmbedding_prodMap_id_subtypeVal.measurableSet_range).2 <|
-    hτo.mono fun x hx ↦ by
+    hτi.mono fun x hx ↦ by
       refine ⟨(x, ⟨(Submodule.span ℝ (range (τ x))).starProjection, ?_⟩), rfl⟩
       exact Euclidean.grassmannian.starProjection_mem (by
-        simpa using finrank_span_eq_card hx.linearIndependent)
+        simpa using finrank_span_eq_card hx)
 
 /-- The projection of the frame varifold to positions in the open domain is its given
 position measure. -/
 theorem map_fst_frameVarifold (μ : Measure Ω) {τ : E → Fin k → E} (hτ : Measurable τ)
-    (hτo : ∀ᵐ x : Ω ∂μ, Orthonormal ℝ (τ x)) :
+    (hτi : ∀ᵐ x : Ω ∂μ, LinearIndependent ℝ (τ x)) :
     (frameVarifold μ τ).map Prod.fst = μ := by
   let e : Ω × G → Ω × (E →L[ℝ] E) := Prod.map id Subtype.val
   -- The inclusion changes only the plane coordinate, so its first projection is unchanged.
   change (frameVarifold μ τ).map (Prod.fst ∘ e) = μ
   rw [← Measure.map_map measurable_fst
       Euclidean.measurableEmbedding_prodMap_id_subtypeVal.measurable,
-    map_prodMap_subtypeVal_frameVarifold μ hτ hτo,
+    map_prodMap_subtypeVal_frameVarifold μ hτ hτi,
     Measure.map_map measurable_fst (measurable_frameLift hτ)]
   -- The frame lift keeps its position coordinate.
   simp only [Function.comp_def, frameLift_apply, Measure.map_id']
@@ -109,17 +109,17 @@ theorem map_fst_frameVarifold (μ : Measure Ω) {τ : E → Fin k → E} (hτ : 
 /-- The weight on the ambient Euclidean space is the position measure carried by the open
 domain. -/
 theorem weight_frameVarifold (μ : Measure Ω) {τ : E → Fin k → E} (hτ : Measurable τ)
-    (hτo : ∀ᵐ x : Ω ∂μ, Orthonormal ℝ (τ x)) :
+    (hτi : ∀ᵐ x : Ω ∂μ, LinearIndependent ℝ (τ x)) :
     Euclidean.weight (frameVarifold μ τ) = μ.map ((↑) : Ω → E) := by
-  rw [Euclidean.weight_eq_map_map_fst, map_fst_frameVarifold μ hτ hτo]
+  rw [Euclidean.weight_eq_map_map_fst, map_fst_frameVarifold μ hτ hτi]
 
 /-- Local finiteness of the position measure gives local finiteness of the frame varifold
 on the Grassmann product. -/
 theorem isFiniteMeasureOnCompacts_frameVarifold (μ : Measure Ω) [IsFiniteMeasureOnCompacts μ]
-    {τ : E → Fin k → E} (hτ : Measurable τ) (hτo : ∀ᵐ x : Ω ∂μ, Orthonormal ℝ (τ x)) :
+    {τ : E → Fin k → E} (hτ : Measurable τ) (hτi : ∀ᵐ x : Ω ∂μ, LinearIndependent ℝ (τ x)) :
     IsFiniteMeasureOnCompacts (frameVarifold μ τ) := by
   have : IsFiniteMeasureOnCompacts ((frameVarifold μ τ).map Prod.fst) := by
-    rw [map_fst_frameVarifold μ hτ hτo]
+    rw [map_fst_frameVarifold μ hτ hτi]
     infer_instance
   exact Measure.isFiniteMeasureOnCompacts_of_map _ continuous_fst measurable_fst
 
@@ -234,8 +234,9 @@ theorem IsIntegerRectifiable.map_fst_toVarifold {T : C} (hT : IsIntegerRectifiab
   rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf]
   apply map_fst_frameVarifold _ hτ
   rw [hTf]
-  exact ae_orthonormal_massMeasure_frameCurrent (measurable_from_top.comp hθm) hθ hτ
-    (fun x hx ↦ hτo x (by exact_mod_cast hx))
+  exact (ae_orthonormal_massMeasure_frameCurrent (θ := fun x ↦ (θ x : ℝ))
+    (measurable_from_top.comp hθm) hθ hτ
+    (fun x hx ↦ hτo x (by exact_mod_cast hx))).mono fun _ hx ↦ hx.linearIndependent
 
 /-- The first marginal of a locally integral current's varifold is its mass measure. -/
 theorem IsLocallyIntegral.map_fst_toVarifold {T : C} (hT : IsLocallyIntegral T) :
@@ -249,8 +250,9 @@ theorem IsIntegerRectifiable.weight_toVarifold {T : C} (hT : IsIntegerRectifiabl
   rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf]
   apply weight_frameVarifold _ hτ
   rw [hTf]
-  exact ae_orthonormal_massMeasure_frameCurrent (measurable_from_top.comp hθm) hθ hτ
-    (fun x hx ↦ hτo x (by exact_mod_cast hx))
+  exact (ae_orthonormal_massMeasure_frameCurrent (θ := fun x ↦ (θ x : ℝ))
+    (measurable_from_top.comp hθm) hθ hτ
+    (fun x hx ↦ hτo x (by exact_mod_cast hx))).mono fun _ hx ↦ hx.linearIndependent
 
 /-- In an integer frame representation the weight is Hausdorff measure with the absolute
 multiplicity as its density, restricted to the open domain. -/

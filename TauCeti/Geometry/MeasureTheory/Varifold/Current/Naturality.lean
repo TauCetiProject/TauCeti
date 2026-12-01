@@ -127,7 +127,9 @@ theorem IsIntegerRectifiable.toVarifold_zsmul {T : C(Ω)} (hT : IsIntegerRectifi
       (frameCurrent_smul (fun x ↦ (θ x : ℝ)) τ (n : ℝ)).symm
   rw [(hT.zsmul n).toVarifold_eq_frameVarifold hθ'm hτ hdata.1 hθ' hτo' hdata.2 hT',
     hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf,
-    hT', hTf, massMeasure_frameCurrent_intCast_mul hθ hτ hτo n, frameVarifold_smul _ hτ]
+    ← Int.cast_smul_eq_zsmul ℝ, massMeasure_smul, frameVarifold_smul _ hτ]
+  simp only [Real.eNorm_eq_ofReal_abs, ← Int.cast_abs, ← Int.natCast_natAbs,
+    Int.cast_natCast, ENNReal.ofReal_natCast]
 
 /-- Integer scaling multiplies the varifold by the absolute value of the scalar. -/
 @[simp]

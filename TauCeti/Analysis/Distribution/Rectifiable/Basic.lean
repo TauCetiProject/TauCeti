@@ -237,6 +237,7 @@ theorem frameCurrent_zero (τ : V → Fin k → V) :
 
 /-- Scaling the multiplicity scales its frame current, including the convention of zero
 for a nonintegrable frame density. -/
+@[simp]
 theorem frameCurrent_smul (θ : V → ℝ) (τ : V → Fin k → V) (a : ℝ) :
     (frameCurrent (a • θ) τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
       a • frameCurrent θ τ := by

@@ -433,6 +433,28 @@ theorem massMeasure_add_le {S₁ S₂ : 𝓓^{n}(Ω, F) →L[ℝ] ℝ} (h₁ : H
   exact (eNorm_add_le _ _).trans (add_le_add (enorm_apply_le_lintegral_massMeasure h₁ φ)
     (enorm_apply_le_lintegral_massMeasure h₂ φ))
 
+/-- Scaling a functional scales its mass measure by the absolute value of the scalar,
+including the convention of zero for functionals without locally finite mass. -/
+@[simp]
+theorem massMeasure_smul (a : ℝ) (S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) :
+    massMeasure (a • S) = ‖a‖ₑ • massMeasure S := by
+  by_cases ha : a = 0
+  · subst a
+    simp only [zero_smul, eNorm_zero]
+    rw [← Measure.measure_univ_eq_zero, massMeasure_univ hasLocallyFiniteMass_zero]
+    exact mass_zero
+  by_cases hS : HasLocallyFiniteMass S
+  · have hS' : HasLocallyFiniteMass (a • S) := hS.smul a
+    have : (‖a‖ₑ • massMeasure S).OuterRegular :=
+      Measure.OuterRegular.smul _ eNorm_ne_top
+    refine (eq_massMeasure_of_preimage_coe hS' _ fun U hU ↦ ?_).symm
+    rw [smul_apply, massMeasure_preimage_coe hS hU, FunLike.coe_smul, localMass_smul]
+    rfl
+  · have hS' : ¬HasLocallyFiniteMass (a • S) := fun h ↦ hS (by
+      simpa [smul_smul, ha] using h.smul a⁻¹)
+    rw [massMeasure_of_not_hasLocallyFiniteMass hS, massMeasure_of_not_hasLocallyFiniteMass hS']
+    simp
+
 /-- The mass measure is invariant under negation: `‖-S‖ = ‖S‖`. -/
 @[simp]
 theorem massMeasure_neg (S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) : massMeasure (-S) = massMeasure S := by

@@ -85,25 +85,6 @@ theorem massMeasure_frameCurrent_intCast {θ : V → ℤ} {τ : V → Fin k → 
   simp only [Real.eNorm_eq_ofReal_abs, ← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast,
     ENNReal.ofReal_natCast]
 
-/-- Multiplying an integer frame multiplicity scales its mass by the absolute scalar. -/
-theorem massMeasure_frameCurrent_intCast_mul {θ : V → ℤ}
-    (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k]) (hτ : Measurable τ)
-    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) (m : ℤ) :
-    massMeasure (frameCurrent (fun x ↦ ((m * θ x : ℤ) : ℝ)) τ :
-      𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
-      (m.natAbs : ℝ≥0∞) • massMeasure (frameCurrent (fun x ↦ (θ x : ℝ)) τ :
-        𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  have hθ' : LocallyIntegrableOn (fun x ↦ ((m * θ x : ℤ) : ℝ)) Ω μHE[k] := by
-    simpa only [Int.cast_mul, Pi.smul_def, smul_eq_mul] using hθ.smul (m : ℝ)
-  have hτo' (x : V) (hx : m * θ x ≠ 0) : Orthonormal ℝ (τ x) :=
-    hτo x (mul_ne_zero_iff.mp hx).2
-  rw [massMeasure_frameCurrent_intCast hθ' hτ hτo',
-    massMeasure_frameCurrent_intCast hθ hτ hτo, ← Measure.comap_smul,
-    ← withDensity_smul' (m.natAbs : ℝ≥0∞) (fun x ↦ ((θ x).natAbs : ℝ≥0∞)) (by simp)]
-  congr 2
-  funext x
-  simp [Int.natAbs_mul, smul_eq_mul]
-
 /-- The mass of a frame current is concentrated on its nonzero multiplicity. -/
 theorem ae_ne_zero_massMeasure_frameCurrent (hθm : Measurable θ)
     (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
