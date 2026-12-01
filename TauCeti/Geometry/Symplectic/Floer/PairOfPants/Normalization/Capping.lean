@@ -91,14 +91,6 @@ namespace Floer
 
 variable {M N : Type*}
 
-/-- The Hamiltonian family which is a target-independent `e` on the end `∞` and zero elsewhere
-is the target-independent family of the scalar functions `Pi.single ∞ e`. -/
-private theorem single_inf_const_target (e : ℝ → ℝ) :
-    (Pi.single inf (fun t (_ : M) ↦ e t) : Puncture → ℝ → M → ℝ) =
-      fun q t _ ↦ (Pi.single inf e : Puncture → ℝ → ℝ) q t := by
-  funext q
-  exact (Pi.apply_single (fun _ (e : ℝ → ℝ) t (_ : M) ↦ e t) (fun _ ↦ rfl) inf e q).symm
-
 /-- **Normalizing the Hamiltonians of the capped cylinder.** Adding functions `d_r` of time to the
 Hamiltonians `Hb r` adds the capped datum of the target-independent Hamiltonians `d_r`. -/
 theorem cappedCylinderComponent_add_const (Hb : Puncture → ℝ → M → ℝ) (d : Puncture → ℝ → ℝ)
@@ -119,7 +111,7 @@ theorem cappedCylinderComponent_const_target (d : Puncture → ℝ → ℝ) (L :
     (z : ℝ × ℝ) (x : M) (y : N) :
     cappedCylinderComponent (fun r t (_ : M) ↦ d r t) L v z x =
       cappedCylinderComponent (fun r t (_ : N) ↦ d r t) L v z y := by
-  simp only [cappedCylinderComponent_def, single_inf_const_target,
+  simp only [cappedCylinderComponent_def, pi_single_const_target,
     plumbedPerturbation_const_target _ _ _ _ _ x y]
 
 /-- The components of the normalized capped datum are those of the original one plus those of the
@@ -175,7 +167,7 @@ theorem cappedExchangePerturbation_const_target (d : Puncture → ℝ → ℝ) (
     (y : N) :
     cappedExchangePerturbation (fun q t (_ : M) ↦ d q t) L c w x =
       cappedExchangePerturbation (fun q t (_ : N) ↦ d q t) L c w y := by
-  simp only [cappedExchangePerturbation_def, single_inf_const_target, update_inf_zero_const_target,
+  simp only [cappedExchangePerturbation_def, pi_single_const_target, update_inf_zero_const_target,
     plumbedPerturbation_const_target _ _ _ _ _ x y, negativePlanePerturbation_def]
 
 /-- The components of the normalized capped family are those of the original one plus those of

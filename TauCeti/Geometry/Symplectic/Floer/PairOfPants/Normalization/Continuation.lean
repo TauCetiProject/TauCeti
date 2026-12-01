@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Complex.Line
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Continuation
@@ -75,11 +76,12 @@ namespace Floer
 
 variable {M : Type*} {c : Puncture → ℝ → ℝ} {L : Puncture → ℝ}
 
-/-- A periodic function `h` of time gives a target-independent Hamiltonian of the same
-period. -/
-theorem _root_.Function.Periodic.const_target {h : ℝ → ℝ} {T : ℝ} (hh : Periodic h T) :
-    Periodic (fun t (_ : M) ↦ h t) T :=
-  fun t ↦ funext fun _ ↦ hh t
+/-- A target-independent Hamiltonian placed at a puncture `q` is the target-independent family of
+its time function placed there. -/
+theorem pi_single_const_target (q : Puncture) (e : ℝ → ℝ) :
+    (Pi.single q (fun t (_ : M) ↦ e t) : Puncture → ℝ → M → ℝ) =
+      fun r t _ ↦ (Pi.single q e : Puncture → ℝ → ℝ) r t :=
+  funext fun r ↦ (Pi.apply_single (fun _ (e : ℝ → ℝ) t (_ : M) ↦ e t) (fun _ ↦ rfl) q e r).symm
 
 /-- Periodic normalizations `c_q` give target-independent Hamiltonians of the same period. -/
 theorem periodic_const_target {T : ℝ} (hc : ∀ q, Periodic (c q) T) (q : Puncture) :
@@ -99,14 +101,6 @@ theorem contDiff_uncurry_const_target {V : Type*} [NormedAddCommGroup V] [Normed
     {n : WithTop ℕ∞} (hcs : ∀ q, ContDiff ℝ n (c q)) (q : Puncture) :
     ContDiff ℝ n (uncurry fun t (_ : V) ↦ c q t) :=
   (hcs q).comp contDiff_fst
-
-/-- A `Cⁿ` function `h` of time gives a `Cⁿ` target-independent Hamiltonian on a manifold
-`M`. -/
-theorem _root_.ContDiff.contMDiff_uncurry_const_target {E G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
-    [ChartedSpace G M] {n : WithTop ℕ∞} {h : ℝ → ℝ} (hh : ContDiff ℝ n h) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry fun t (_ : M) ↦ h t) :=
-  hh.contMDiff.comp contMDiff_fst
 
 /-- `Cⁿ` normalizations `c_q` give `Cⁿ` target-independent Hamiltonians on a manifold `M`. -/
 theorem contMDiff_uncurry_const_target {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

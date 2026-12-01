@@ -37,6 +37,8 @@ slice.
   one of the last two factors of a three-factor product preserves joint regularity.
 * `ContMDiffAt.differentiableAt_slice_fst`: a jointly differentiable family is differentiable
   in its scalar variable at a fixed manifold parameter.
+* `ContDiff.contMDiff_uncurry_const_target`: a `C^n` map of the first factor, read as a map from
+  a product with a manifold, is `C^n`.
 * `TauCeti.contMDiff_prod_prod_modelWithCornersSelf_iff`,
   `TauCeti.contMDiffOn_prod_prod_modelWithCornersSelf_iff`,
   `TauCeti.contMDiffAt_prod_prod_modelWithCornersSelf_iff`: the same bridge on the left factor of
@@ -124,6 +126,12 @@ theorem ContMDiffAt.differentiableAt_slice_fst
     (hk : k ≠ 0) :
     DifferentiableAt 𝕜 (fun s ↦ u s x) t :=
   (hu.comp t (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt.differentiableAt hk
+
+/-- A `C^n` map `h : E₁ → E₂`, read as the family `(t, x) ↦ h t` which does not depend on the
+manifold point `x`, is `C^n` on `E₁ × M`. -/
+theorem ContDiff.contMDiff_uncurry_const_target {h : E₁ → E₂} (hh : ContDiff 𝕜 n h) :
+    ContMDiff (𝓘(𝕜, E₁).prod I') 𝓘(𝕜, E₂) n (Function.uncurry fun t (_ : M) ↦ h t) :=
+  hh.contMDiff.comp contMDiff_fst
 
 namespace TauCeti
 

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Complex.Line
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Normalization.Continuation
 import TauCeti.Topology.Separation.Basic
@@ -82,13 +84,6 @@ namespace TauCeti
 namespace Floer
 
 variable {M : Type*}
-
-/-- A target-independent neck Hamiltonian placed at a puncture is the target-independent family of
-its time function placed there. -/
-private theorem pi_single_const_target (q : Puncture) (c : ℝ → ℝ) :
-    (Pi.single q (fun t (_ : M) ↦ c t) : Puncture → ℝ → M → ℝ) =
-      fun r t _ ↦ (Pi.single q c : Puncture → ℝ → ℝ) r t :=
-  funext fun r ↦ (Pi.apply_single (fun _ (c : ℝ → ℝ) t (_ : M) ↦ c t) (fun _ ↦ rfl) q c r).symm
 
 /-- **Normalizing the Hamiltonians of the associativity family.** Adding functions `k i`, `kout`,
 `kG` and `kG'` of time to the input, output and neck Hamiltonians adds the member of the family of

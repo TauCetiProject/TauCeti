@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Ring.Periodic
 
 /-!
 # Periodicity under integer combinations of two periods, in a product coordinate, under reflection,
-of single-index families and of subgroup indicators
+of single-index families, of parameter-independent families and of subgroup indicators
 
 A function periodic under `c₁` and `c₂` is periodic under every integer combination
 `m c₁ + n c₂` (`Function.Periodic.int_mul_add_int_mul`). For the periods `1` and `i` of a
@@ -30,7 +30,10 @@ A function with period `c` composed with the reflection `x ↦ -x` still has per
 (`Function.Periodic.comp_neg`).
 
 The family which is a `c`-periodic function `g` at one index and zero at the others is
-`c`-periodic at every index (`Function.Periodic.piSingle_apply`).
+`c`-periodic at every index (`Function.Periodic.piSingle_apply`). A `c`-periodic function `h`,
+read as the family `t ↦ (fun _ ↦ h t)` which does not depend on its second argument, is still
+`c`-periodic (`Function.Periodic.const_target`); for instance a periodic function of time is a
+periodic Hamiltonian on any target.
 
 Restricting a `u`-periodic function to an additive subgroup containing `u` keeps the period `u`
 (`Function.Periodic.indicator_addSubgroup`); for instance the indicator of a lattice is periodic
@@ -90,6 +93,12 @@ theorem Periodic.piSingle_apply {ι γ δ : Type*} [DecidableEq ι] [Add γ] [Ze
   · simpa using hg
   · rw [Pi.single_eq_of_ne h]
     exact fun _ ↦ rfl
+
+/-- A `c`-periodic function `h`, read as a family `t ↦ (fun _ ↦ h t)` of constant functions on
+`M`, is `c`-periodic. -/
+theorem Periodic.const_target {γ δ M : Type*} [Add γ] {h : γ → δ} {c : γ}
+    (hh : Periodic h c) : Periodic (fun t (_ : M) ↦ h t) c :=
+  fun t ↦ funext fun _ ↦ hh t
 
 /-- The lift of a periodic function, composed with the quotient map, is the function itself. -/
 @[simp]
