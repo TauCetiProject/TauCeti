@@ -45,6 +45,8 @@ convention `∑_(j ≥ i) M_j` would give `3, 2, 2, 1, 1`.
 
 ## Main results
 
+* `TauCeti.mem_weightFiltration_iff`: the elements of the `i`-th step are the finite sums of
+  eigenvectors of `h` at integers `j ≤ i`.
 * `TauCeti.weightFiltration_mono`: the filtration is increasing.
 * `TauCeti.weightFiltration_eq_sup`, `TauCeti.disjoint_weightFiltration_eigenspace` and
   `TauCeti.finrank_weightFiltration_sub_one_add_finrank_eigenspace`: the `i`-th step is the direct
@@ -59,8 +61,11 @@ convention `∑_(j ≥ i) M_j` would give `3, 2, 2, 1, 1`.
   `TauCeti.IsSl2TripleOrZero.lie_mem_weightFiltration_sub_two`, `TauCeti.lie_mem_weightFiltration`
   and `TauCeti.lie_sub_smul_mem_weightFiltration_sub_one`: `e`, `f` and `h` move the `i`-th step
   into the `(i + 2)`-th, the `(i - 2)`-th and itself, and `h - i` moves it into the `(i - 1)`-th.
-* `TauCeti.weightFiltration_zero_of_nonneg` and `TauCeti.weightFiltration_zero_of_neg`: the
-  filtration of the zero triple has its only jump at `0`.
+* `TauCeti.weightFiltration_zero_eq_top_of_nonneg` and
+  `TauCeti.weightFiltration_zero_eq_bot_of_neg`: the filtration of the zero triple has its only
+  jump at `0`.
+* `TauCeti.map_weightFiltration_le_of_eigenspace_shift`: a linear map moving each eigenspace at `j`
+  into the eigenspace at `j + k` moves the `i`-th step into the `(i + k)`-th.
 * `TauCeti.map_weightFiltration_le_of_intertwine`, `TauCeti.map_weightFiltration_eq_of_intertwine`,
   `TauCeti.finrank_weightFiltration_eq_of_intertwine` and `LieModuleHom.map_weightFiltration_le`:
   functoriality.
@@ -97,7 +102,29 @@ end Definition
 section CommRing
 
 variable {K L M : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [AddCommGroup M] [Module K M]
-  [LieRingModule L M] [LieModule K L M] {h : L} {i j : ℤ} {v : M}
+  [LieRingModule L M] [LieModule K L M] {h : L} {i j k : ℤ} {v : M}
+
+/-- The defining formula of the `i`-th step: the sum of the eigenspaces of `h` at the integers
+`j ≤ i`. -/
+theorem weightFiltration_def (i : ℤ) :
+    weightFiltration K h M i = ⨆ (j : ℤ) (_ : j ≤ i), (toEnd K L M h).eigenspace (j : K) :=
+  (rfl)
+
+/-- **Membership in a step.** A vector lies in the `i`-th step exactly when it is a finite sum of
+eigenvectors of `h` at integers `j ≤ i`. -/
+theorem mem_weightFiltration_iff :
+    v ∈ weightFiltration K h M i ↔ ∃ g : ℤ →₀ M,
+      (∀ j : ℤ, g j ∈ (toEnd K L M h).eigenspace (j : K)) ∧ (∀ j, i < j → g j = 0) ∧
+        (g.sum fun _ w ↦ w) = v := by
+  rw [weightFiltration_def, Submodule.mem_iSup_iff_exists_finsupp]
+  refine exists_congr fun g ↦ ?_
+  have key (j : ℤ) : g j ∈ ⨆ (_ : j ≤ i), (toEnd K L M h).eigenspace (j : K) ↔
+      g j ∈ (toEnd K L M h).eigenspace (j : K) ∧ (i < j → g j = 0) := by
+    rcases le_or_gt j i with hj | hj
+    · simp [hj, hj.not_gt]
+    · simp only [iSup_neg hj.not_ge, Submodule.mem_bot, hj, true_imp_iff]
+      exact ⟨fun h0 ↦ ⟨h0 ▸ zero_mem _, h0⟩, And.right⟩
+  simp only [key, forall_and, and_assoc]
 
 /-- The eigenspace at an integer `j ≤ i` lies in the `i`-th step. -/
 theorem eigenspace_le_weightFiltration (hj : j ≤ i) :
@@ -113,6 +140,13 @@ theorem weightFiltration_le_iff {N : Submodule K M} :
 /-- **The weight filtration is increasing.** -/
 theorem weightFiltration_mono : Monotone (weightFiltration K h M) := fun _ _ hik ↦
   weightFiltration_le_iff.2 fun _ hj ↦ eigenspace_le_weightFiltration (hj.trans hik)
+
+/-- The `i`-th step lies in the `k`-th step for `i ≤ k`; the form of `TauCeti.weightFiltration_mono`
+used by `gcongr`. -/
+@[gcongr]
+theorem weightFiltration_le_weightFiltration (hik : i ≤ k) :
+    weightFiltration K h M i ≤ weightFiltration K h M k :=
+  weightFiltration_mono hik
 
 /-- The `i`-th step vanishes exactly when the eigenspaces at all integers `j ≤ i` do. -/
 theorem weightFiltration_eq_bot_iff :
@@ -136,36 +170,18 @@ theorem weightFiltration_eq_bot_of_lt_neg {N : ℕ}
     weightFiltration K h M i = ⊥ :=
   weightFiltration_eq_bot_iff.2 fun j hj ↦ hN j (lt_abs.2 (Or.inr (by omega)))
 
-/-- **The action of `h` preserves every step.** -/
-theorem lie_mem_weightFiltration (hv : v ∈ weightFiltration K h M i) :
-    ⁅h, v⁆ ∈ weightFiltration K h M i := by
-  refine (weightFiltration_le_iff (N := (weightFiltration K h M i).comap (toEnd K L M h))).2
-    (fun j hj w hw ↦ ?_) hv
-  rw [Submodule.mem_comap, toEnd_apply_apply]
-  exact eigenspace_le_weightFiltration hj (lie_mem_eigenspace hw)
-
-/-- **`h` acts by `i` on the `i`-th successive quotient.** For `v` in the `i`-th step,
-`⁅h, v⁆ - i • v` lies in the `(i - 1)`-th step. -/
-theorem lie_sub_smul_mem_weightFiltration_sub_one (hv : v ∈ weightFiltration K h M i) :
-    ⁅h, v⁆ - (i : K) • v ∈ weightFiltration K h M (i - 1) := by
-  rw [weightFiltration_eq_sup] at hv
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hv
-  rw [End.mem_eigenspace_iff, toEnd_apply_apply] at hb
-  rw [lie_add, hb, smul_add, add_sub_add_comm, sub_self, add_zero]
-  exact sub_mem (lie_mem_weightFiltration ha) (Submodule.smul_mem _ _ ha)
-
 /-- **The filtration of `0`.** For `i ≥ 0` the `i`-th step of the filtration of `0` is
 everything: the eigenspace of the zero endomorphism at `0` is the whole module. -/
 @[simp]
-theorem weightFiltration_zero_of_nonneg (hi : 0 ≤ i) : weightFiltration K (0 : L) M i = ⊤ :=
+theorem weightFiltration_zero_eq_top_of_nonneg (hi : 0 ≤ i) : weightFiltration K (0 : L) M i = ⊤ :=
   eq_top_iff.2 <| (by simp : ⊤ ≤ (toEnd K L M 0).eigenspace ((0 : ℤ) : K)).trans
     (eigenspace_le_weightFiltration hi)
 
 /-- **The filtration of `0`.** For `i < 0` the `i`-th step of the filtration of `0` vanishes: the
 zero endomorphism has no eigenvalue other than `0`. -/
 @[simp]
-theorem weightFiltration_zero_of_neg [IsDomain K] [CharZero K] [IsTorsionFree K M] (hi : i < 0) :
-    weightFiltration K (0 : L) M i = ⊥ :=
+theorem weightFiltration_zero_eq_bot_of_neg [IsDomain K] [CharZero K] [IsTorsionFree K M]
+    (hi : i < 0) : weightFiltration K (0 : L) M i = ⊥ :=
   weightFiltration_eq_bot_iff.2 fun j hj ↦ by
     rw [map_zero]
     exact End.zero_eigenspace_eq_bot (by exact_mod_cast (by omega : j ≠ 0))
@@ -180,16 +196,24 @@ variable {K L L' M M' : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [LieRin
   [LieAlgebra K L'] [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
   [AddCommGroup M'] [Module K M'] [LieRingModule L' M'] [LieModule K L' M'] {h : L} {h' : L'}
 
+/-- **Eigenspace shifts give filtration shifts.** A linear map `φ : M → M'` that moves the
+eigenspace of `h` at each integer `j` into the eigenspace of `h'` at `j + k` moves the `i`-th step
+for `h` into the `(i + k)`-th step for `h'`. -/
+theorem map_weightFiltration_le_of_eigenspace_shift {φ : M →ₗ[K] M'} {k : ℤ}
+    (hφ : ∀ j : ℤ, ∀ w ∈ (toEnd K L M h).eigenspace (j : K),
+      φ w ∈ (toEnd K L' M' h').eigenspace ((j + k : ℤ) : K)) (i : ℤ) :
+    (weightFiltration K h M i).map φ ≤ weightFiltration K h' M' (i + k) := by
+  rw [Submodule.map_le_iff_le_comap, weightFiltration_le_iff]
+  exact fun j hj w hw ↦ eigenspace_le_weightFiltration (by omega) (hφ j w hw)
+
 /-- **Intertwining maps respect the filtration.** A linear map `φ : M → M'` with
 `φ ⁅h, m⁆ = ⁅h', φ m⁆` sends the `i`-th step for `h` into the `i`-th step for `h'`. -/
 theorem map_weightFiltration_le_of_intertwine {φ : M →ₗ[K] M'}
     (hφ : ∀ m, φ ⁅h, m⁆ = ⁅h', φ m⁆) (i : ℤ) :
     (weightFiltration K h M i).map φ ≤ weightFiltration K h' M' i := by
-  rw [Submodule.map_le_iff_le_comap, weightFiltration_le_iff]
-  intro j hj
-  rw [← Submodule.map_le_iff_le_comap]
-  exact (End.map_genEigenspace_le φ (LinearMap.ext fun m ↦ by simp [hφ]) _ 1).trans
-    (eigenspace_le_weightFiltration hj)
+  have hcomm : toEnd K L' M' h' ∘ₗ φ = φ ∘ₗ toEnd K L M h := LinearMap.ext fun m ↦ by simp [hφ]
+  simpa using map_weightFiltration_le_of_eigenspace_shift (k := 0)
+    (fun j w hw ↦ by simpa using End.map_genEigenspace_le φ hcomm (j : K) 1 ⟨w, hw, rfl⟩) i
 
 /-- **Intertwining isomorphisms identify the filtrations.** A linear isomorphism `φ : M ≃ M'` with
 `φ ⁅h, m⁆ = ⁅h', φ m⁆` carries the `i`-th step for `h` onto the `i`-th step for `h'`. -/
@@ -218,6 +242,31 @@ theorem _root_.LieModuleHom.map_weightFiltration_le {K L M M' : Type*} [CommRing
     (g : M →ₗ⁅K,L⁆ M') (h : L) (i : ℤ) :
     (weightFiltration K h M i).map (g : M →ₗ[K] M') ≤ weightFiltration K h M' i :=
   map_weightFiltration_le_of_intertwine (fun m ↦ g.map_lie h m) i
+
+/-! ### The action of the element itself -/
+
+section Action
+
+variable {K L M : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [AddCommGroup M] [Module K M]
+  [LieRingModule L M] [LieModule K L M] {h : L} {i : ℤ} {v : M}
+
+/-- **The action of `h` preserves every step.** -/
+theorem lie_mem_weightFiltration (hv : v ∈ weightFiltration K h M i) :
+    ⁅h, v⁆ ∈ weightFiltration K h M i := by
+  simpa using map_weightFiltration_le_of_eigenspace_shift (φ := toEnd K L M h) (h' := h) (k := 0)
+    (fun _ _ hw ↦ by simpa using lie_mem_eigenspace hw) i ⟨v, hv, rfl⟩
+
+/-- **`h` acts by `i` on the `i`-th successive quotient.** For `v` in the `i`-th step,
+`⁅h, v⁆ - i • v` lies in the `(i - 1)`-th step. -/
+theorem lie_sub_smul_mem_weightFiltration_sub_one (hv : v ∈ weightFiltration K h M i) :
+    ⁅h, v⁆ - (i : K) • v ∈ weightFiltration K h M (i - 1) := by
+  rw [weightFiltration_eq_sup] at hv
+  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hv
+  rw [End.mem_eigenspace_iff, toEnd_apply_apply] at hb
+  rw [lie_add, hb, smul_add, add_sub_add_comm, sub_self, add_zero]
+  exact sub_mem (lie_mem_weightFiltration ha) (Submodule.smul_mem _ _ ha)
+
+end Action
 
 /-! ### Exactness of the successive quotients -/
 
@@ -264,24 +313,18 @@ variable (K : Type*) {L M : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [Ad
 /-- **The raising operator raises the index by two.** For `v` in the `i`-th step, `⁅e, v⁆` lies in
 the `(i + 2)`-th step. -/
 theorem lie_mem_weightFiltration_add_two (t : IsSl2TripleOrZero h e f)
-    (hv : v ∈ weightFiltration K h M i) : ⁅e, v⁆ ∈ weightFiltration K h M (i + 2) := by
-  refine (weightFiltration_le_iff (N := (weightFiltration K h M (i + 2)).comap
-    (toEnd K L M e))).2 (fun j hj w hw ↦ ?_) hv
-  rw [Submodule.mem_comap, toEnd_apply_apply]
-  refine eigenspace_le_weightFiltration (j := j + 2) (by omega) ?_
-  rw [Int.cast_add, Int.cast_ofNat]
-  exact t.lie_mem_eigenspace_add_two hw
+    (hv : v ∈ weightFiltration K h M i) : ⁅e, v⁆ ∈ weightFiltration K h M (i + 2) :=
+  map_weightFiltration_le_of_eigenspace_shift (φ := toEnd K L M e) (h' := h)
+    (fun _ _ hw ↦ by simpa using t.lie_mem_eigenspace_add_two hw) i ⟨v, hv, rfl⟩
 
 /-- **The lowering operator lowers the index by two.** For `v` in the `i`-th step, `⁅f, v⁆` lies in
 the `(i - 2)`-th step. -/
 theorem lie_mem_weightFiltration_sub_two (t : IsSl2TripleOrZero h e f)
     (hv : v ∈ weightFiltration K h M i) : ⁅f, v⁆ ∈ weightFiltration K h M (i - 2) := by
-  refine (weightFiltration_le_iff (N := (weightFiltration K h M (i - 2)).comap
-    (toEnd K L M f))).2 (fun j hj w hw ↦ ?_) hv
-  rw [Submodule.mem_comap, toEnd_apply_apply]
-  refine eigenspace_le_weightFiltration (j := j - 2) (by omega) ?_
-  rw [Int.cast_sub, Int.cast_ofNat]
-  exact t.lie_mem_eigenspace_sub_two hw
+  rw [sub_eq_add_neg]
+  exact map_weightFiltration_le_of_eigenspace_shift (φ := toEnd K L M f) (h' := h)
+    (fun _ _ hw ↦ by simpa [← sub_eq_add_neg] using t.lie_mem_eigenspace_sub_two hw) i
+    ⟨v, hv, rfl⟩
 
 end CommRing
 
