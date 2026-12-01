@@ -11,6 +11,7 @@ public import Mathlib.Data.Fintype.EquivFin
 public import Mathlib.Topology.Category.TopCat.Opens
 public import Mathlib.Topology.Sets.OpenCover
 public import Mathlib.Topology.ShrinkingLemma
+public import TauCeti.Topology.Maps.IsInducing
 
 /-!
 # Small cofinal systems of open covers
@@ -44,6 +45,10 @@ Homeomorphisms transport point-neighborhood covers and actual refinements
 preorders (`Homeomorph.pointOpenCoverOrderIso`) and categories
 (`Homeomorph.pointOpenCoverEquivalence`). For a homeomorphism `h` in `TopCat`, the original cover
 refines the preimage along `h` of its transported cover (`Homeomorph.cechPullbackRefinement`).
+An inducing map `f : X → Y` with closed range extends point covers of a nonempty `X` to point
+covers of `Y` (`PointOpenCover.extend`), assigning to each point the extension
+`f V ∪ (range f)ᶜ` of an open `V` of `X` (`Topology.IsInducing.extendOpens`); the inverse image
+of the extended cover refines the original cover (`PointOpenCover.extendRefinement`).
 
 The cover-refinement description follows the Stacks Project, Cohomology of Sheaves, §20.15
 (tag 09UY). Finite cofinality is the compactness argument of J. Pardon, arXiv:1309.2370v6,
@@ -285,6 +290,47 @@ def _root_.Homeomorph.cechPullbackRefinement {X Y : TopCat.{u}} (h : X ≃ₜ Y)
 theorem _root_.Homeomorph.cechPullbackRefinement_f {X Y : TopCat.{u}} (h : X ≃ₜ Y)
     (U : PointOpenCover X) (y : Y) : (h.cechPullbackRefinement U).f y = h.symm y := by
   rfl
+
+section Extend
+
+variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
+
+namespace PointOpenCover
+
+/-- Extend a point-neighborhood cover `V` of a nonempty space `X` along an inducing map `f` with
+closed range: the point `y` is assigned the extension (`Topology.IsInducing.extendOpens`) of the
+open of `V` at `invFun f y`. This is a preimage of `y` when there is one, and otherwise an arbitrary
+point of `X`; then `y` lies in the complement of the range. -/
+noncomputable def extend [Nonempty X] (V : PointOpenCover X) (hf : IsInducing f)
+    (hr : IsClosed (Set.range f)) : PointOpenCover Y where
+  opens y := hf.extendOpens hr (V.opens (Function.invFun f y))
+  mem_opens y := by
+    by_cases hy : y ∈ Set.range f
+    · exact (hf.mem_extendOpens hr).2 (Or.inl ⟨_, V.mem_opens _, Function.invFun_eq hy⟩)
+    · exact (hf.mem_extendOpens hr).2 (Or.inr hy)
+
+/-- The open assigned to `y` by the extended cover. -/
+@[simp]
+theorem extend_opens [Nonempty X] (V : PointOpenCover X) (hf : IsInducing f)
+    (hr : IsClosed (Set.range f)) (y : Y) :
+    (V.extend hf hr).opens y = hf.extendOpens hr (V.opens (Function.invFun f y)) := (rfl)
+
+/-- The inverse image of the extension of `V` along `f` refines `V` through `invFun f`. -/
+noncomputable def extendRefinement {X Y : TopCat.{u}} {f : X ⟶ Y} [Nonempty X]
+    (V : PointOpenCover X) (hf : IsInducing f) (hr : IsClosed (Set.range f)) :
+    FormalCoproduct.mk Y (fun y ↦ (Opens.map f).obj ((V.extend hf hr).opens y)) ⟶
+      V.toFormalCoproduct :=
+  ⟨Function.invFun f, fun _ ↦ homOfLE (Opens.ext (hf.preimage_extendOpens hr _)).le⟩
+
+/-- The refinement of the extension reads a point `y` at `invFun f y`. -/
+@[simp]
+theorem extendRefinement_f {X Y : TopCat.{u}} {f : X ⟶ Y} [Nonempty X] (V : PointOpenCover X)
+    (hf : IsInducing f) (hr : IsClosed (Set.range f)) :
+    (V.extendRefinement hf hr).f = Function.invFun f := (rfl)
+
+end PointOpenCover
+
+end Extend
 
 /-- A finite indexed open cover. The lifted index type lives in the universe of `X`, so the
 collection of all these covers is small in that same universe. Repetitions are allowed. -/

@@ -45,7 +45,12 @@ Consequently:
   `s_j ≠ s_k` (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion`), and the
   stabilizer the number of pairs with `s_j = s_k`
   (`TauCeti.finrank_lieAnnihilator_unitaryTorusDualInclusion`). If the distinct values of `s`
-  have multiplicities `m₁, …, m_r`, these are `n² - ∑ mᵢ²` and `∑ mᵢ²`.
+  have multiplicities `m₁, …, m_r`, these are `n² - ∑ mᵢ²` and `∑ mᵢ²`. For pairwise distinct
+  values the orbit has dimension `n (n - 1)`
+  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_of_injective`), and for a
+  single nonzero value, `s = (0, …, a, …, 0)`, it has dimension `2 (n - 1)`
+  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_single`); for `U(n + 1)` and
+  `s = (1, 0, …, 0)`, the orbit of a rank-one projector, this is `2 n`.
 * **Compatible complex structure.** Since every coefficient `2 (s_j - s_k)` is positive,
   multiplication of the coordinates by `i` (`TauCeti.unitaryRootComplexStructure s`) is a complex
   structure compatible with `ω_s` (`TauCeti.compatible_unitaryRootComplexStructure`).
@@ -97,6 +102,18 @@ def unitaryRootVector (j k : ι) : ℂ →ₗ[ℝ] unitaryLieAlgebra ι where
 theorem coe_unitaryRootVector_apply (j k : ι) (z : ℂ) :
     (unitaryRootVector j k z : Matrix ι ι ℂ) = single j k z - single k j (conj z) :=
   (rfl)
+
+/-- The entries of the root vector `z E_(j k) - conj z E_(k j)`. -/
+theorem coe_unitaryRootVector_apply_apply (j k a b : ι) (z : ℂ) :
+    (unitaryRootVector j k z : Matrix ι ι ℂ) a b =
+      (if j = a ∧ k = b then z else 0) - if k = a ∧ j = b then conj z else 0 := by
+  simp [single]
+
+/-- The root vectors of a pair `j ≠ k` are injective in `z`: the entry `(j, k)` recovers `z`. -/
+theorem unitaryRootVector_injective {j k : ι} (hjk : j ≠ k) :
+    Function.Injective (unitaryRootVector j k) := fun z w h ↦ by
+  have := congrArg (fun X : unitaryLieAlgebra ι ↦ (X : Matrix ι ι ℂ) j k) h
+  simpa [coe_unitaryRootVector_apply_apply, hjk] using this
 
 /-- For pairs `(j, k)` and `(a, b)` on which `s` decreases, the root vector of `(j, k)` has entry
 `z` at `(j, k)` and vanishes at every other such pair. -/
@@ -332,6 +349,50 @@ theorem finrank_lieAnnihilator_unitaryTorusDualInclusion :
     rw [← Fintype.card_sum]
     exact Fintype.card_congr (Equiv.sumCompl fun p : ι × ι => s p.1 = s p.2)
   omega
+
+/-- **The orbit through a rank-one diagonal covector has dimension `2 (n - 1)`**: for `a ≠ 0`, the
+tangent model of the orbit of `U(n)` through `⟨diag(0, …, a, …, 0), ·⟩` has real dimension
+`2 (n - 1)`. The pairs `(j, k)` with `s_j ≠ s_k` are the `(i, k)` and `(k, i)` with `k ≠ i`. For
+`U(n + 1)` and `s = (1, 0, …, 0)`, the orbit of a rank-one projector, this is `2 n`, the
+dimension of `CPⁿ`. -/
+theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_single (i : ι) {a : ℝ}
+    (ha : a ≠ 0) :
+    finrank ℝ (unitaryLieAlgebra ι ⧸
+        (lieAnnihilator ℝ (unitaryLieAlgebra ι)
+          (unitaryTorusDualInclusion ι (Pi.single i a))).toSubmodule) =
+      2 * (Fintype.card ι - 1) := by
+  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion]
+  -- `s j ≠ s k` for `s = Pi.single i a` exactly when one of `j`, `k` is `i` and the other is not.
+  have hs (p : ι × ι) : (Pi.single i a : ι → ℝ) p.1 ≠ (Pi.single i a : ι → ℝ) p.2 ↔
+      p.1 = i ∧ p.2 ≠ i ∨ p.2 = i ∧ p.1 ≠ i := by
+    rcases eq_or_ne p.1 i with h₁ | h₁ <;> rcases eq_or_ne p.2 i with h₂ | h₂ <;>
+      simp [*, ha.symm]
+  rw [Fintype.card_congr (Equiv.subtypeEquivRight hs),
+    Fintype.card_subtype_or_disjoint _ _ fun _ hp hq x hx => (hq x hx).2 (hp x hx).1,
+    Fintype.card_congr ((Equiv.prodComm ι ι).subtypeEquiv fun _ => Iff.rfl :
+      {p : ι × ι // p.2 = i ∧ p.1 ≠ i} ≃ {p : ι × ι // p.1 = i ∧ p.2 ≠ i}),
+    ← two_mul]
+  congr 1
+  exact (Fintype.card_congr
+    { toFun := fun p ↦ ⟨p.val.2, p.property.2⟩
+      invFun := fun k ↦ ⟨(i, k.val), rfl, k.property⟩
+      left_inv := by rintro ⟨⟨j, k⟩, rfl, -⟩; rfl
+      right_inv := fun _ ↦ rfl : {p : ι × ι // p.1 = i ∧ p.2 ≠ i} ≃ {k : ι // k ≠ i}}).trans
+    (by simp)
+
+/-- **The regular coadjoint orbits of `U(n)` have dimension `n (n - 1)`**: for pairwise distinct
+`s₁, …, sₙ`, the tangent model of the orbit through `⟨diag(s), ·⟩` has real dimension `n (n - 1)`,
+twice the number of positive roots. For `U(3)` and `s = (1, 0, -1)` this is `6`. -/
+theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_of_injective
+    (hs : Function.Injective s) :
+    finrank ℝ (unitaryLieAlgebra ι ⧸
+        (lieAnnihilator ℝ (unitaryLieAlgebra ι) (unitaryTorusDualInclusion ι s)).toSubmodule) =
+      Fintype.card ι * (Fintype.card ι - 1) := by
+  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion,
+    Fintype.card_congr (Equiv.subtypeEquivRight fun p : ι × ι ↦ hs.ne_iff),
+    Fintype.card_subtype_compl, Fintype.card_prod,
+    Fintype.card_congr (Equiv.subtypeProdEquivSigmaSubtype fun a b : ι ↦ a = b)]
+  simp [Nat.mul_sub_one]
 
 /-! ### The compatible complex structure and the orientation -/
 
