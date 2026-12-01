@@ -176,12 +176,10 @@ theorem isClosed_holderSections :
     simp only [SetLike.mem_coe, mem_holderSections_iff_forall_eqOn, mem_iInter, EqOn,
       mem_ofPred_eq]
   rw [hset]
-  refine isClosed_iInter fun i ↦ isClosed_iInter fun i' ↦ isClosed_biInter fun y hy ↦
-    isClosed_eq ((CkHolderSpaceOn.continuous_extend_apply
-      (A.overlap_subset_image i i' hy)).comp (continuous_apply i')) ?_
+  refine isClosed_iInter fun i ↦ isClosed_iInter fun i' ↦ isClosed_biInter fun y _ ↦
+    isClosed_eq ((CkHolderSpaceOn.continuous_extend_apply _).comp (continuous_apply i')) ?_
   exact ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y)).continuous.comp
-    ((CkHolderSpaceOn.continuous_extend_apply
-      (A.overlap_subset_image i' i (A.transition_mem_overlap hy))).comp (continuous_apply i))
+    ((CkHolderSpaceOn.continuous_extend_apply _).comp (continuous_apply i))
 
 end FiniteBundleAtlas
 
@@ -278,7 +276,7 @@ theorem norm_coord_toSection_le (w : HolderSection A k α) (i : Fin A.n) (y : A.
 a chart depends continuously on the element. -/
 theorem continuous_coord_toSection {i : Fin A.n} {y : E} (hy : y ∈ A.image i) :
     Continuous fun w : HolderSection A k α ↦ A.coord i (toSection w) y := by
-  refine ((CkHolderSpaceOn.continuous_extend_apply hy).comp
+  refine ((CkHolderSpaceOn.continuous_extend_apply y).comp
     ((continuous_apply i).comp continuous_subtypeVal)).congr fun w ↦ ?_
   rw [Function.comp_apply, Function.comp_apply, coord_toSection w i ⟨y, hy⟩,
     ← CkHolderSpaceOn.extend_apply]
