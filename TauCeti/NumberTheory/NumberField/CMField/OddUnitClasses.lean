@@ -457,9 +457,9 @@ open NumberField.Units TauCeti.NumberField.Units
 
 variable {k K : Type*} [CommRing k] [Field K] [NumberField K] [IsCMField K]
 
-/-- For an odd prime `p` and any `ZMod p`-algebra `k`, `1 - c` sends every element of
+/-- For an odd prime `p` and any commutative ring `k`, `1 - c` sends every element of
 `k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)` into the `k`-span of `Units.torsion K`. -/
-private theorem sub_conj_mem_span_torsion {p : ℕ} [Algebra (ZMod p) k] (hp : p.Prime)
+private theorem sub_conj_mem_span_torsion {p : ℕ} (hp : p.Prime)
     (hodd : p ≠ 2) (y : k ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ)) :
     y - unitPowClassAction k K p (complexConj K).toRingEquiv y ∈
       Submodule.span k (Set.range fun ζ : torsion K ↦
