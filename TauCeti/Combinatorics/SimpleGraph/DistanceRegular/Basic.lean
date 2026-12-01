@@ -212,7 +212,7 @@ private theorem card_adj_dist_congr {x y x' y' : V} (h : G.dist x y = G.dist x' 
     #{z | G.Adj y z ∧ G.dist x z = j} = #{z | G.Adj y' z ∧ G.dist x' z = j} := by
   obtain ⟨hc, hb⟩ := hG.2 x y x' y' h
   have hdeg : G.degree y = G.degree y' := by
-    rw [← card_adj_dist_eq_one, ← card_adj_dist_eq_one]
+    rw [← card_adj_dist_eq_one_eq_degree, ← card_adj_dist_eq_one_eq_degree]
     simpa only [dist_self, zero_add] using (hG.2 y y y' y' (by simp)).2
   -- Rewrite the count at `j` as the count `c` (if `j + 1` is the distance) or `b` (if `j` is one
   -- more than the distance).
@@ -266,7 +266,8 @@ theorem card_adj_dist_sub_one_eq_intersectionC (x y : V) :
 
 /-- A distance-regular graph is regular of degree `b_0`. -/
 theorem isRegularOfDegree : G.IsRegularOfDegree (G.intersectionB 0) := fun v ↦ by
-  rw [← card_adj_dist_eq_one, hG.card_adj_dist_eq_intersectionCount, dist_self, intersectionB_def]
+  rw [← card_adj_dist_eq_one_eq_degree, hG.card_adj_dist_eq_intersectionCount, dist_self,
+    intersectionB_def]
 
 /-- **Parameter identities.** In a distance-regular graph `a_i + b_i + c_i = b_0` for every
 `i ≤ diam`. -/
@@ -275,7 +276,7 @@ theorem intersectionA_add_intersectionB_add_intersectionC {i : ℕ} (hi : i ≤ 
   have := hG.connected.nonempty
   obtain ⟨x, y, rfl⟩ := exists_dist_eq_of_le_diam hi
   have e := card_adj_dist_add_card_add_card (G := G) x y
-  rw [card_adj_dist_add_one_eq_card_sub_one hG.connected.preconnected,
+  rw [card_adj_dist_add_one_eq_card_sub_one (hG.connected.preconnected x y),
     hG.card_adj_dist_sub_one_eq_intersectionC, hG.card_adj_dist_eq_intersectionA,
     hG.card_adj_dist_add_one_eq_intersectionB, hG.isRegularOfDegree.degree_eq] at e
   omega

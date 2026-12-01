@@ -21,10 +21,12 @@ step further away.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
 * `SimpleGraph.card_adj_dist_add_card_add_card`: the degree of `y` is the number of its
-  neighbours at distance `dist x y - 1`, `dist x y` and `dist x y + 1` from `x`.
-* `SimpleGraph.card_adj_dist_eq_one`: the neighbours of `y` are the vertices at distance `1`.
-* `SimpleGraph.card_adj_dist_add_one_eq_card_sub_one`: on a preconnected graph, the neighbours of
-  `y` one step closer to `x` are those at distance `dist x y - 1` from `x`.
+  neighbours `z` with `dist x z + 1 = dist x y` (one step closer to `x`), `dist x z = dist x y`
+  and `dist x z = dist x y + 1` (one step further away).
+* `SimpleGraph.card_adj_dist_eq_one_eq_degree`: the neighbours of `y` are the vertices at
+  distance `1`, so there are `degree y` of them.
+* `SimpleGraph.card_adj_dist_add_one_eq_card_sub_one`: if `y` is reachable from `x`, the
+  neighbours of `y` one step closer to `x` are those at distance `dist x y - 1` from `x`.
 -/
 
 public section
@@ -79,20 +81,21 @@ theorem card_adj_dist_add_card_add_card (x y : V) :
     omega
 
 /-- The neighbours of `y` are exactly the vertices at distance `1` from `y`. -/
-theorem card_adj_dist_eq_one (y : V) : #{z | G.Adj y z ∧ G.dist y z = 1} = G.degree y := by
+theorem card_adj_dist_eq_one_eq_degree (y : V) :
+    #{z | G.Adj y z ∧ G.dist y z = 1} = G.degree y := by
   rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
   exact congrArg card (filter_congr fun z _ ↦ by simp [dist_eq_one_iff_adj])
 
-/-- On a preconnected graph, the neighbours of `y` one step closer to `x` are those at distance
-`dist x y - 1` from `x`; for `x = y` both sets are empty. -/
-theorem card_adj_dist_add_one_eq_card_sub_one (hG : G.Preconnected) (x y : V) :
+/-- If `y` is reachable from `x`, the neighbours of `y` one step closer to `x` are those at
+distance `dist x y - 1` from `x`; for `x = y` both sets are empty. -/
+theorem card_adj_dist_add_one_eq_card_sub_one {x y : V} (hxy : G.Reachable x y) :
     #{z | G.Adj y z ∧ G.dist x z + 1 = G.dist x y} =
       #{z | G.Adj y z ∧ G.dist x z = G.dist x y - 1} := by
   refine congrArg card (filter_congr fun z _ ↦ and_congr_right fun hyz ↦ ⟨by omega, fun h ↦ ?_⟩)
-  obtain hxy | hxy := eq_or_ne (G.dist x y) 0
-  · rw [hxy, Nat.zero_sub, (hG x z).dist_eq_zero_iff] at h
-    rw [(hG x y).dist_eq_zero_iff] at hxy
-    exact absurd (hxy ▸ h) hyz.ne
+  obtain hd | hd := eq_or_ne (G.dist x y) 0
+  · rw [hd, Nat.zero_sub, (hxy.trans hyz.reachable).dist_eq_zero_iff] at h
+    rw [hxy.dist_eq_zero_iff] at hd
+    exact absurd (hd ▸ h) hyz.ne
   · omega
 
 end Count
