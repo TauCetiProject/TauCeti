@@ -5,12 +5,12 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Localization.Monoidal.Braided
 public import Mathlib.Condensed.Discrete.Basic
 public import TauCeti.CategoryTheory.Monoidal.Closed.Functor
 public import TauCeti.CategoryTheory.Sites.Monoidal
 public import TauCeti.Condensed.Light.Solid.Reflection
 
+import TauCeti.CategoryTheory.Localization.Monoidal.Closed
 import TauCeti.Condensed.Light.Solid.Discrete
 
 /-!
@@ -37,29 +37,9 @@ namespace TauCeti
 
 variable (R : Type u) [CommRing R]
 
-/-- A solid equivalence remains a solid equivalence after tensoring on the left. -/
-private lemma isLightSolid_isLocal_whiskerLeft (X : LightCondMod R)
-    {Y Z : LightCondMod R} (f : Y ⟶ Z) (hf : (IsLightSolid (R := R)).isLocal f) :
-    (IsLightSolid (R := R)).isLocal (X ◁ f) := by
-  intro M hM
-  let eY := (ihom.adjunction X).homEquiv Y M
-  let eZ := (ihom.adjunction X).homEquiv Z M
-  have h : (fun g : X ⊗ Z ⟶ M ↦ (X ◁ f) ≫ g) =
-      eY.symm ∘ (fun g ↦ f ≫ g) ∘ eZ := by
-    funext g
-    apply eY.injective
-    simpa only [Equiv.apply_symm_apply, Function.comp_apply, eY, eZ,
-      MonoidalClosed.homEquiv_apply_eq] using MonoidalClosed.curry_natural_left f g
-  rw [h, Equiv.comp_bijective, Equiv.bijective_comp]
-  exact hf _ (isLightSolid_ihom X hM)
-
 /-- The maps inverted by solidification form a monoidal morphism property. -/
-instance isLightSolid_isLocal_isMonoidal : (IsLightSolid (R := R)).isLocal.IsMonoidal where
-  whiskerLeft X _ _ f hf := isLightSolid_isLocal_whiskerLeft R X f hf
-  whiskerRight {X Y} f hf Z := by
-    exact ((IsLightSolid (R := R)).isLocal.arrow_mk_iso_iff
-      (Arrow.isoMk (β_ X Z) (β_ Y Z))).2
-        (isLightSolid_isLocal_whiskerLeft R Z f hf)
+instance isLightSolid_isLocal_isMonoidal : (IsLightSolid (R := R)).isLocal.IsMonoidal :=
+  (IsLightSolid (R := R)).isLocal_isMonoidal_of_ihom isLightSolid_ihom
 
 /-- The solidification of the ambient unit is the discrete coefficient ring as a solid module.
 The comparison comes from the constant-sheaf unit isomorphism and the reflective counit. -/
@@ -87,10 +67,8 @@ its tensor unit. -/
 private lemma lightSolid_tensorUnit_eq :
     𝟙_ (IsLightSolid (R := R)).FullSubcategory =
       ⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
-        ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ := by
-  -- The public instance is transported from this localization with its chosen unit.
-  exact (show 𝟙_ (LocalizedMonoidal (L := (IsLightSolid (R := R)).ι.leftAdjoint)
-    (W := (IsLightSolid (R := R)).isLocal) (lightSolidUnitIso R)) = _ from rfl)
+        ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ :=
+  rfl
 
 /-- The symmetry of the solid tensor product is induced by the ambient symmetry. -/
 noncomputable instance isLightSolidSymmetricCategory :
@@ -153,9 +131,7 @@ instance isIso_lightSolid_ι_ihomComparison
 /-- The solid tensor product is the solidification of the ambient tensor product. -/
 noncomputable def lightSolidTensorIso (X Y : (IsLightSolid (R := R)).FullSubcategory) :
     X ⊗ Y ≅ (IsLightSolid (R := R)).ι.leftAdjoint.obj (X.obj ⊗ Y.obj) :=
-  let adj := Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι
-  (asIso (adj.counit.app X) ⊗ᵢ asIso (adj.counit.app Y)).symm ≪≫
-    Functor.Monoidal.μIso (IsLightSolid (R := R)).ι.leftAdjoint _ _
+  (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).tensorIsoOfIsIsoCounit X Y
 
 /-- The tensor comparison is given by inverse reflection counits and the strong tensor map. -/
 lemma lightSolidTensorIso_hom (X Y : (IsLightSolid (R := R)).FullSubcategory) :
@@ -163,7 +139,7 @@ lemma lightSolidTensorIso_hom (X Y : (IsLightSolid (R := R)).FullSubcategory) :
       (inv ((Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit.app X) ⊗ₘ
         inv ((Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit.app Y)) ≫
       Functor.LaxMonoidal.μ (IsLightSolid (R := R)).ι.leftAdjoint X.obj Y.obj := by
-  simp only [lightSolidTensorIso, Iso.trans_hom, Iso.symm_hom, tensorIso_inv, asIso_inv,
-    Functor.Monoidal.μIso_hom, ObjectProperty.ι_obj]
+  simpa only [lightSolidTensorIso, ObjectProperty.ι_obj] using
+    (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).tensorIsoOfIsIsoCounit_hom X Y
 
 end TauCeti

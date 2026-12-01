@@ -42,6 +42,10 @@ isomorphisms between left adjoints, such as the composition isomorphism of pullb
 shown to respect their oplax monoidal structures from the corresponding facts about the right
 adjoints.
 
+When the relevant counit and tensorator components are invertible,
+`CategoryTheory.Adjunction.tensorIsoOfIsIsoCounit` identifies the target tensor product
+with the left adjoint applied to the tensor product of the right-adjoint images.
+
 Along a monoidal adjunction `F ⊣ G`, transposition carries the oplax unit and tensor comparisons
 of `F` to the lax ones of `G` (`CategoryTheory.Adjunction.homEquiv_η_comp` and
 `CategoryTheory.Adjunction.homEquiv_δ_comp_tensorHom_comp`). These are the equations by which
@@ -369,6 +373,35 @@ universe v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
+
+section TensorIso
+
+variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) [F.LaxMonoidal]
+  (X Y : D) [IsIso (adj.counit.app X)] [IsIso (adj.counit.app Y)]
+  [IsIso (μ F (G.obj X) (G.obj Y))]
+
+/-- The tensor of two objects with invertible counits is the left adjoint applied
+to the tensor of their right-adjoint images, provided its tensorator is invertible there. -/
+noncomputable def tensorIsoOfIsIsoCounit : X ⊗ Y ≅ F.obj (G.obj X ⊗ G.obj Y) :=
+  (asIso (adj.counit.app X) ⊗ᵢ asIso (adj.counit.app Y)).symm ≪≫
+    asIso (μ F (G.obj X) (G.obj Y))
+
+/-- The tensor comparison first applies the inverse counits and then the lax tensorator. -/
+theorem tensorIsoOfIsIsoCounit_hom :
+    (adj.tensorIsoOfIsIsoCounit X Y).hom =
+      (inv (adj.counit.app X) ⊗ₘ inv (adj.counit.app Y)) ≫ μ F (G.obj X) (G.obj Y) := by
+  simp only [tensorIsoOfIsIsoCounit, Iso.trans_hom, Iso.symm_hom, tensorIso_inv,
+    asIso_inv, asIso_hom]
+
+/-- The inverse tensor comparison first applies the inverse tensorator and then the counits. -/
+theorem tensorIsoOfIsIsoCounit_inv :
+    (adj.tensorIsoOfIsIsoCounit X Y).inv =
+      inv (μ F (G.obj X) (G.obj Y)) ≫ (adj.counit.app X ⊗ₘ adj.counit.app Y) := by
+  simp only [tensorIsoOfIsIsoCounit, Iso.trans_inv, Iso.symm_inv, tensorIso_hom,
+    asIso_inv, asIso_hom]
+
+end TensorIso
+
 variable {F₁ F₂ : C ⥤ D} {G₁ G₂ : D ⥤ C} (adj₁ : F₁ ⊣ G₁) (adj₂ : F₂ ⊣ G₂)
   [F₁.OplaxMonoidal] [F₂.OplaxMonoidal] [G₁.LaxMonoidal] [G₂.LaxMonoidal]
   [adj₁.IsMonoidal] [adj₂.IsMonoidal] {σ : F₂ ⟶ F₁} {τ : G₁ ⟶ G₂} [NatTrans.IsMonoidal τ]
