@@ -225,20 +225,11 @@ theorem exists_d₀₁_eq_primitiveCochain_of_isLagrangianMap {s' : B → M}
     ∃ β, Topology.CechOne.d₀₁ (closedFormModPresheaf J (h.periodLattice hσc)) U β =
       primitiveCochain (h.periodLattice hσc) U α _ hα := by
   -- The zero forms are primitives of `s'^* σ = 0`, with zero primitive cochain.
-  have h0 : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 ((0 : ι → SmoothForm J B ℝ 1) i)).val y =
+  have h0 : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (0 : SmoothForm J B ℝ 1)).val y =
       (SmoothForm.mpullback s' hs'm σ).val y := fun _ _ _ ↦ by
-    rw [(h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).1 hL, Pi.zero_apply, map_zero]
+    rw [(h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).1 hL, map_zero]
   obtain ⟨β, hβ⟩ := h.exists_d₀₁_eq_primitiveCochain_sub_of_section hσc hs hsm hα hs'm hs' h0
-  have hz (i j : ι) (y : B) : SmoothForm.degreeOneEquiv
-      ((0 : ι → SmoothForm J B ℝ 1) j - (0 : ι → SmoothForm J B ℝ 1) i) y = 0 := by
-    simp
-  -- `periodLattice` is typed over `F →L[ℝ] ℝ`, so rewriting in the classes of `Z¹/Λ` is not
-  -- type-correct at reducible transparency; compose the equations instead.
-  exact ⟨β, hβ.trans (sub_eq_self.2 (funext fun i ↦ funext fun j ↦
-    closedFormModPresheaf.ext fun y ↦ (primitiveCochain_apply _ h0 i j y).trans
-      ((congrArg (QuotientAddGroup.mk (s := h.periodLattice hσc y)) (hz i j y)).trans
-        ((QuotientAddGroup.mk_zero _).trans
-          (closedFormModPresheaf_zero_apply J (h.periodLattice hσc) y).symm))))⟩
+  exact ⟨β, hβ.trans (sub_eq_self.2 (primitiveCochain_const _ _ h0))⟩
 
 variable {hα} {β : ∀ i, (closedFormModPresheaf J (h.periodLattice hσc)).obj (op (U i))}
 
