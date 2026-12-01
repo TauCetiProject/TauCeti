@@ -34,6 +34,8 @@ normalization is assumed here beyond what each statement uses.
 ## Main results
 
 * `QuadraticMap.setIntegral_char_polar_eq_zero`: `∫_M ψ (B v m) dm = 0` for `v ∉ M⊥`.
+* `QuadraticMap.setIntegral_char_polar_eq_indicator`: `∫_M ψ (B v m) dm` is `vol M` for `v ∈ M⊥`
+  and `0` otherwise.
 * `QuadraticMap.setIntegral_char_add_eq_zero`: `∫_{v + M} ψ ∘ Q = 0` for `v ∉ M⊥` when `ψ ∘ Q`
   is trivial on `M`.
 * `QuadraticMap.setIntegral_char_eq_of_le`: `∫_{L₂} ψ ∘ Q = ∫_{L₁} ψ ∘ Q` for `M ≤ L₁ ≤ L₂`
@@ -76,6 +78,20 @@ theorem setIntegral_char_polar_eq_zero {M : AddSubgroup V} (hM : MeasurableSet (
   · rw [indicator_of_mem hm, indicator_of_mem hm, polarBilin_apply_apply, polar_neg_right,
       neg_neg, polar_comm, Circle.smul_def, smul_eq_mul, mul_one]
   · rw [indicator_of_notMem hm, indicator_of_notMem hm, smul_zero]
+
+/-- The character `m ↦ ψ (B v m)` of `M` integrates over `M` to the volume of `M` when `v` lies in
+the annihilator of `M` for the polar form of `Q`, and to zero otherwise. -/
+theorem setIntegral_char_polar_eq_indicator {M : AddSubgroup V} (hM : MeasurableSet (M : Set V))
+    (v : V) :
+    ∫ m in M, (ψ (polar Q v m) : ℂ) ∂μ =
+      (M.characterAnnihilator ψ (polarBilin Q) : Set V).indicator (fun _ ↦ (μ.real M : ℂ)) v := by
+  by_cases hv : v ∈ (M.characterAnnihilator ψ (polarBilin Q) : Set V)
+  · rw [indicator_of_mem hv, setIntegral_congr_fun hM (g := fun _ ↦ (1 : ℂ)) fun m hm ↦ by
+      have h := AddSubgroup.mem_characterAnnihilator.mp hv m hm
+      rw [polarBilin_apply_apply, polar_comm] at h
+      simp [h], setIntegral_const, Complex.real_smul, mul_one]
+  · rw [indicator_of_notMem hv]
+    exact setIntegral_char_polar_eq_zero ψ Q μ hM hv
 
 /-- On a coset `v + M` with `v` outside the annihilator of `M`, `ψ ∘ Q` has integral zero when
 it is trivial on `M`. -/

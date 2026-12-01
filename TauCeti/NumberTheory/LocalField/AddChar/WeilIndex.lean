@@ -118,8 +118,8 @@ theorem exists_setIntegral_eq_quadraticGaussIntegral (hψ : Continuous ψ) (h1 :
       Q ⁻¹' {a | ψ a = 1} ∈ 𝓝 (0 : ι → K))
   -- The annihilator of `M` is compact, hence inside a box.
   set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
-  have hA : IsUnit A.det := isUnit_iff_ne_zero.mpr <| by
-    rwa [← Matrix.nondegenerate_iff_det_ne_zero, LinearMap.BilinForm.nondegenerate_toMatrix'_iff]
+  have hA : IsUnit A.det :=
+    isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.Nondegenerate.toMatrix' hQ).det_ne_zero
   have hpolar : ∀ u w, QuadraticMap.polarBilin Q u w = u ⬝ᵥ A *ᵥ w := fun u w ↦ by
     rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
   have hann : ((valuationBox K ι k).characterAnnihilator ψ (QuadraticMap.polarBilin Q) :

@@ -20,6 +20,8 @@ invariance, and swapping the two integrals (Fubini) gives the integrals over the
 
 ## Main results
 
+* `MeasureTheory.setIntegral_add_left_of_mem`: translating by an element of a subgroup `M` does
+  not change an integral over `M`.
 * `MeasureTheory.setIntegral_eq_zero_of_forall_setIntegral_add_eq_zero`: the integral over `S`
   vanishes when the integral over every coset in `S` does.
 -/
@@ -31,8 +33,22 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
-variable {V E : Type*} [AddGroup V] [MeasurableSpace V] [MeasurableAdd₂ V]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure V) [μ.IsAddRightInvariant] [SFinite μ]
+variable {V E : Type*} [AddGroup V] [MeasurableSpace V] [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Translating by an element `y` of a subgroup `M` does not change an integral over `M` for a
+left-invariant measure. -/
+theorem setIntegral_add_left_of_mem [MeasurableAdd V] {μ : Measure V} [μ.IsAddLeftInvariant]
+    {M : AddSubgroup V} (hM : MeasurableSet (M : Set V)) (f : V → E) {y : V} (hy : y ∈ M) :
+    ∫ v in M, f (y + v) ∂μ = ∫ v in M, f v ∂μ := by
+  rw [← integral_indicator hM, ← integral_indicator hM]
+  conv_rhs => rw [← integral_add_left_eq_self (μ := μ) _ y]
+  congr 1 with v
+  have hv : y + v ∈ (M : Set V) ↔ v ∈ (M : Set V) := M.add_mem_cancel_left hy
+  by_cases h : v ∈ (M : Set V)
+  · rw [indicator_of_mem (hv.mpr h), indicator_of_mem h]
+  · rw [indicator_of_notMem (fun h' ↦ h (hv.mp h')), indicator_of_notMem h]
+
+variable [MeasurableAdd₂ V] (μ : Measure V) [μ.IsAddRightInvariant] [SFinite μ]
 
 /-- **Averaging over a subgroup.** If `S` is a union of cosets of `M`, with `M` of positive finite
 measure, and a strongly measurable `f`, integrable on `S`, has integral zero over every coset
