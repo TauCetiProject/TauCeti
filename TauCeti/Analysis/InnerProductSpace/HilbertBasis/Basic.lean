@@ -18,8 +18,10 @@ orthogonal eigenspaces be assembled into a spectral basis of the ambient space. 
 space, only `0` is orthogonal to every vector of a Hilbert basis
 (`HilbertBasis.eq_zero_of_forall_inner_eq_zero`).
 
-A space with a Hilbert basis is complete (`HilbertBasis.completeSpace`), and every nonzero vector
-has a nonzero inner product with at least one basis element (`HilbertBasis.exists_inner_ne_zero`).
+A space with a Hilbert basis is complete (`HilbertBasis.completeSpace`), the finite linear
+combinations of the basis vectors are dense (`HilbertBasis.denseRange_linearCombination`), and
+every nonzero vector has a nonzero inner product with at least one basis element
+(`HilbertBasis.exists_inner_ne_zero`).
 
 It also expands the value of a continuous semilinear map in a Hilbert basis: the series
 `∑ᵢ σ ⟪bᵢ, x⟫ • T bᵢ` converges to `T x` (`HilbertBasis.hasSum_inner_smul_apply`). A continuous
@@ -57,6 +59,13 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductS
 /-- A space with a Hilbert basis is complete, being isometric to `ℓ²`. -/
 theorem completeSpace (b : HilbertBasis ι 𝕜 E) : CompleteSpace E :=
   b.repr.toIsometryEquiv.completeSpace
+
+/-- The finite linear combinations of the vectors of a Hilbert basis are dense. -/
+theorem denseRange_linearCombination (b : HilbertBasis ι 𝕜 E) :
+    DenseRange (Finsupp.linearCombination 𝕜 b) := by
+  have hd : Dense (Submodule.span 𝕜 (Set.range b) : Set E) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span
+  rwa [← Finsupp.range_linearCombination, LinearMap.coe_range] at hd
 
 /-- A nonzero vector has a nonzero inner product with at least one member of any Hilbert basis. -/
 theorem exists_inner_ne_zero (b : HilbertBasis ι 𝕜 E) {x : E} (hx : x ≠ 0) :
