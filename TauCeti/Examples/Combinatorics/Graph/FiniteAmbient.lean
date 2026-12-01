@@ -63,9 +63,7 @@ theorem componentCount_graph : graph.componentCount = 1 := by
 
 /-- The graph is not three-edge-connected: deleting both actual edges separates its vertices. -/
 theorem not_isEdgeConnected_three : ¬graph.IsEdgeConnected 3 := by
-  rw [Graph.isEdgeConnected_iff_le_edgeConnectivity, graph,
-    Graph.edgeConnectivity_banana (by decide : (0 : ℕ) ≠ 1),
-    Set.encard_pair (by decide : (37 : ℕ) ≠ 42)]
-  norm_num
+  rw [graph, Graph.isEdgeConnected_banana_iff (by decide : (0 : ℕ) ≠ 1)]
+  norm_num [Set.encard_pair]
 
 end TauCeti.Examples.FiniteAmbientGraph
