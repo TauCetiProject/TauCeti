@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.CategoryTheory.Generator.GeneratorCogenerator
 public import TauCeti.CategoryTheory.Preadditive.AdditiveGenerator
-public import TauCeti.RingTheory.DominantDimension
+public import TauCeti.RingTheory.DominantDimension.Basic
 
 import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.Category.FGModuleCat.End

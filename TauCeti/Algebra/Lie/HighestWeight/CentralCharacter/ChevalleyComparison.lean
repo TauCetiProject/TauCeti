@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Isomorphism
 public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Map
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 
 /-!
 # The centre of the enveloping algebra and the invariant polynomials
@@ -47,6 +49,9 @@ a weight `λ` is the central character `χ_{λ - ρ}(z)`.
 * `TauCeti.harishChandraChevalleyIso_sub_mem_wordFiltrationPrevious`: on the symmetrization of a
   homogeneous invariant `p` of degree `n`, the isomorphism returns `p` up to degree strictly less
   than `n`. So the isomorphism induces the symbol map on associated graded pieces.
+* `TauCeti.harishChandraChevalleyIso_symm_sub_pbwSymmetrizationMap_mem_pbwFiltrationPrevious`: the
+  same for the inverse and any invariant of degree at most `n`, not necessarily homogeneous: the
+  central element attached to `p` is its symmetrization up to PBW degree strictly less than `n`.
 -/
 
 public section
@@ -79,6 +84,13 @@ theorem lieChevalleyRestrictionIso_harishChandraChevalleyIso_apply
     (z : Subalgebra.center K (U L)) :
     H.lieChevalleyRestrictionIso (harishChandraChevalleyIso b z) = harishChandraLinearIso b z :=
   AlgEquiv.apply_symm_apply _ _
+
+/-- The inverse isomorphism is the inverse of the linear Harish-Chandra isomorphism after the
+Chevalley restriction isomorphism. -/
+theorem harishChandraChevalleyIso_symm_apply (p : lieInvariants K L L) :
+    (harishChandraChevalleyIso b).symm p =
+      (harishChandraLinearIso b).symm (H.lieChevalleyRestrictionIso p) :=
+  (rfl)
 
 /-- **The restriction to `H` of the invariant attached to `z` is the linear Harish-Chandra
 projection of `z`.** -/
@@ -171,5 +183,55 @@ theorem harishChandraChevalleyIso_sub_mem_wordFiltrationPrevious {n : ℕ}
     LieSubalgebra.coe_lieChevalleyRestrictionIso_apply, hqq, map_sub,
     lieCartanRestriction_harishChandraChevalleyIso_apply]
   exact hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn p hz
+
+/-- The homogeneous case of
+`TauCeti.harishChandraChevalleyIso_symm_sub_pbwSymmetrizationMap_mem_pbwFiltrationPrevious`. -/
+private theorem harishChandraChevalleyIso_symm_sub_pbwSymmetrizationMap_of_mem_homogeneous
+    {n : ℕ} (p : lieInvariants K L L)
+    (hp : (p : _root_.SymmetricAlgebra K L) ∈ homogeneousSubmodule K L n) :
+    (((harishChandraChevalleyIso b).symm p : Subalgebra.center K (U L)) : U L) -
+        UniversalEnvelopingAlgebra.pbwSymmetrizationMap K L p ∈
+      UniversalEnvelopingAlgebra.pbwFiltrationPrevious K L n := by
+  have hn := IsUnit.natCast_factorial_of_algebra ℚ (A := K) n
+  let z : Subalgebra.center K (U L) :=
+    ⟨UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization K L n hn ⟨p, hp⟩,
+      (UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization_mem_center_iff K L n hn).2
+        p.property⟩
+  have hz := harishChandraChevalleyIso_sub_mem_wordFiltrationPrevious b hn ⟨p, hp⟩ (z := z) rfl
+  -- `Φ (z - Φ⁻¹ p) = Φ z - p` has degree below `n`, hence so does `z - Φ⁻¹ p`
+  have hw := (harishChandraChevalleyIso_mem_wordFiltrationPrevious_iff b
+    (z := z - (harishChandraChevalleyIso b).symm p)).1 (by
+      rwa [map_sub, AlgEquiv.apply_symm_apply, Subalgebra.coe_sub])
+  rw [UniversalEnvelopingAlgebra.pbwSymmetrizationMap_of_mem K L hp, ← neg_sub]
+  exact neg_mem (by simpa [z] using hw)
+
+/-- **The inverse isomorphism `S(L)^L ≃ Z(U(L))` is symmetrization up to lower degree**: for an
+invariant polynomial `p` of degree at most `n`, the central element attached to `p` and the
+symmetrization of `p` differ in PBW degree strictly less than `n`. -/
+theorem harishChandraChevalleyIso_symm_sub_pbwSymmetrizationMap_mem_pbwFiltrationPrevious
+    {n : ℕ} (p : lieInvariants K L L)
+    (hp : (p : _root_.SymmetricAlgebra K L) ∈ wordFiltration (_root_.SymmetricAlgebra.ι K L) n) :
+    (((harishChandraChevalleyIso b).symm p : Subalgebra.center K (U L)) : U L) -
+        UniversalEnvelopingAlgebra.pbwSymmetrizationMap K L p ∈
+      UniversalEnvelopingAlgebra.pbwFiltrationPrevious K L n := by
+  induction n generalizing p with
+  | zero =>
+    -- an invariant of degree zero is its own constant term
+    have h := sub_decompose_mem_wordFiltrationPrevious hp
+    rw [wordFiltrationPrevious_zero, Submodule.mem_bot, sub_eq_zero] at h
+    exact harishChandraChevalleyIso_symm_sub_pbwSymmetrizationMap_of_mem_homogeneous b p
+      (h ▸ SetLike.coe_mem _)
+  | succ n ih =>
+    -- split off the top homogeneous component, which is again invariant
+    let q : lieInvariants K L L := ⟨_, decompose_mem_lieInvariants p.property (n + 1)⟩
+    have hpq := sub_decompose_mem_wordFiltrationPrevious hp
+    rw [wordFiltrationPrevious_succ] at hpq
+    have h₁ := ih (p - q) hpq
+    have h₂ := harishChandraChevalleyIso_symm_sub_pbwSymmetrizationMap_of_mem_homogeneous b q
+      (SetLike.coe_mem _)
+    have h₁' := UniversalEnvelopingAlgebra.pbwFiltrationPrevious_le K L n h₁
+    rw [← UniversalEnvelopingAlgebra.pbwFiltrationPrevious_succ] at h₁'
+    have := add_mem h₁' h₂
+    simpa only [map_sub, Subalgebra.coe_sub, sub_add_sub_comm, sub_add_cancel] using this
 
 end TauCeti

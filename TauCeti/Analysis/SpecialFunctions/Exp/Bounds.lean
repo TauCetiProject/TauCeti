@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Elementary bounds for the real exponential
@@ -50,6 +51,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.abs_mul_exp_add_mul_le`: for `0 < δ` and `|t - t₀| ≤ δ`,
+  `|b exp (a + t b)| ≤ δ⁻¹ (exp (a + (t₀ + 2δ) b) + exp (a + (t₀ - 2δ) b))`.
 * `TauCeti.exists_rpow_mul_exp_neg_mul_le`: `x ^ σ exp (-c x)` is bounded on `x ≥ 0`, for `0 ≤ σ`,
   `0 < c`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp_abs`: `|exp t - 1| ≤ |t| exp |t|` for every real `t`.
@@ -64,6 +67,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.two_mul_exp_two_pi_mul_add_one_le`: `2 exp (2π s) + 1 ≤ 2 exp (2π (s + 1))` for
   `s ≥ -1`.
 * `Real.abs_exp_sub_exp_le`: `|exp a - exp b| ≤ exp M * |a - b|` for `a, b ≤ M`.
+* `TauCeti.prod_range_one_add_le_exp_mul_one_add`: `∏_{j < K} (1 + a j) ≤ exp c * (1 + A)` for
+  `0 ≤ a j ≤ A` whose partial sums before each nonzero term are at most `c`.
 * `TauCeti.pow_mul_exp_neg_mul_le`: `t ^ m exp (-a t) ≤ m! / a ^ m` for `0 < a`, `0 ≤ t`.
 * `TauCeti.pow_mul_exp_neg_mul_div_factorial_le_profile`: a sharper bound for the factorial-
   normalized kernel, expressed in the rescaled coordinate `t = a u / k`.
@@ -90,6 +95,8 @@ is bounded on `x ≥ 0`.
   profiles `C * (1 + |y|) ^ R * exp (α * |y|)` with signed rates.
 * `TauCeti.exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`: `exp (c u) ≤ exp (|c| A) exp (c v)`
   for `|u - v| ≤ A`, with its squared form `TauCeti.sq_exp_mul_le_of_abs_sub_le`.
+* `TauCeti.one_add_abs_add_rpow_mul_exp_le`: for `|a| ≤ m`,
+  `(1 + |a + y|) ^ q exp (c |a + y|) ≤ (1 + m) ^ |q| exp (|c| m) (1 + |y|) ^ q exp (c |y|)`.
 * `TauCeti.two_mul_mul_exp_lt_of_le_two_pow`: numerical exponential bound
   `2 * cardI * q * exp (-2 * (η * N)² / N) < 1` when `cardI ≤ 2 ^ m` and `m + q + 1 ≤ 2 η² N`
   (used as a union bound at deviation threshold `|η| * N`).
@@ -279,6 +286,37 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
 
+/-- For `0 < δ` and `|t - t₀| ≤ δ`, `|b * exp (a + t * b)|` is at most `δ⁻¹` times the sum of
+`exp (a + (t₀ + 2 * δ) * b)` and `exp (a + (t₀ - 2 * δ) * b)`. This bound, uniform in `t` near
+`t₀`, dominates the `t`-derivative of `exp (a + t * b)` when differentiating under an integral. -/
+theorem abs_mul_exp_add_mul_le {a b t t₀ δ : ℝ} (hδ : 0 < δ) (ht : |t - t₀| ≤ δ) :
+    |b * exp (a + t * b)| ≤ δ⁻¹ * (exp (a + (t₀ + 2 * δ) * b) + exp (a + (t₀ - 2 * δ) * b)) := by
+  -- The bound `|b| ≤ δ⁻¹ exp (δ |b|)` gives `|b e^(a + t b)| ≤ δ⁻¹ e^(a + t₀ b) e^|2 δ b|`, and
+  -- `e^|x| ≤ e^x + e^(-x)`.
+  have hv1 : |b| ≤ δ⁻¹ * exp (δ * |b|) := le_inv_mul_exp |b| hδ
+  have htv : t * b ≤ t₀ * b + δ * |b| := by
+    have : (t - t₀) * b ≤ δ * |b| := by
+      calc (t - t₀) * b ≤ |(t - t₀) * b| := le_abs_self _
+        _ = |t - t₀| * |b| := abs_mul _ _
+        _ ≤ δ * |b| := by gcongr
+    linarith
+  rw [abs_mul, abs_exp]
+  calc |b| * exp (a + t * b)
+      ≤ δ⁻¹ * exp (δ * |b|) * exp (a + t * b) := by gcongr
+    _ = δ⁻¹ * exp (a + t * b + δ * |b|) := by
+      rw [mul_assoc, ← exp_add]; ring_nf
+    _ ≤ δ⁻¹ * exp (a + t₀ * b + 2 * δ * |b|) := by
+      gcongr δ⁻¹ * exp ?_
+      linarith
+    _ = δ⁻¹ * (exp (a + t₀ * b) * exp |2 * δ * b|) := by
+      rw [abs_mul, abs_of_pos (by positivity : 0 < 2 * δ), ← exp_add]
+    _ ≤ δ⁻¹ * (exp (a + t₀ * b) * (exp (2 * δ * b) + exp (-(2 * δ * b)))) := by
+      gcongr
+      exact exp_abs_le _
+    _ = _ := by
+      rw [mul_add, ← exp_add, ← exp_add]
+      ring_nf
+
 /-- For `0 ≤ σ` and `0 < c`, the function `x ↦ x ^ σ exp (-c x)` is bounded on `x ≥ 0`: it tends
 to `0` at infinity, and on a bounded interval `x ^ σ` is bounded. -/
 theorem exists_rpow_mul_exp_neg_mul_le {σ c : ℝ} (hσ : 0 ≤ σ) (hc : 0 < c) :
@@ -381,6 +419,35 @@ theorem _root_.Real.abs_exp_sub_exp_le {a b M : ℝ} (ha : a ≤ M) (hb : b ≤ 
   rw [h2]
   exact (mul_le_mul_of_nonneg_left h1 (exp_pos a).le).trans
     (mul_le_mul_of_nonneg_right (exp_le_exp.2 ha) (sub_nonneg.2 hba))
+
+/-- **Products stopped below a level.** Let `0 ≤ a j ≤ A` for `j < K`, and suppose the partial
+sum `∑_{i < j} a i` is at most `c` before every nonzero `a j`. Then
+`∏_{j < K} (1 + a j) ≤ exp c * (1 + A)`: the factors before the last nonzero one contribute at
+most `exp c`, and the last one at most `1 + A`. -/
+theorem prod_range_one_add_le_exp_mul_one_add {a : ℕ → ℝ} {c A : ℝ} {K : ℕ} (hc : 0 ≤ c)
+    (hA : 0 ≤ A) (ha : ∀ j < K, 0 ≤ a j) (haA : ∀ j < K, a j ≤ A)
+    (hstop : ∀ j < K, a j ≠ 0 → ∑ i ∈ Finset.range j, a i ≤ c) :
+    ∏ j ∈ Finset.range K, (1 + a j) ≤ exp c * (1 + A) := by
+  induction K with
+  | zero => simpa using one_le_mul_of_one_le_of_one_le (one_le_exp hc) (by linarith)
+  | succ K ih =>
+    rw [Finset.prod_range_succ]
+    by_cases h0 : a K = 0
+    · rw [h0, add_zero, mul_one]
+      exact ih (fun j hj ↦ ha j (by omega)) (fun j hj ↦ haA j (by omega))
+        (fun j hj ↦ hstop j (by omega))
+    have hprod : ∏ j ∈ Finset.range K, (1 + a j) ≤ exp (∑ i ∈ Finset.range K, a i) := by
+      rw [exp_sum]
+      refine Finset.prod_le_prod₀ (fun j hj ↦ ?_) fun j _ ↦ ?_
+      · linarith [ha j (by have := Finset.mem_range.1 hj; omega)]
+      · linarith [add_one_le_exp (a j)]
+    calc (∏ j ∈ Finset.range K, (1 + a j)) * (1 + a K)
+        ≤ exp (∑ i ∈ Finset.range K, a i) * (1 + A) :=
+          mul_le_mul hprod (by linarith [haA K (by omega)]) (by linarith [ha K (by omega)])
+            (exp_pos _).le
+      _ ≤ exp c * (1 + A) := by
+          gcongr
+          exact hstop K (by omega) h0
 
 /-- For `0 < a` and `0 ≤ t`, `t ^ m * exp (-a * t) ≤ m! / a ^ m`. -/
 theorem pow_mul_exp_neg_mul_le {a t : ℝ} (ha : 0 < a) (ht : 0 ≤ t) (m : ℕ) :
@@ -598,6 +665,26 @@ theorem exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le {c u v A : ℝ} (h : |u - v
   have := le_abs_self (c * (u - v))
   rw [abs_mul] at this
   nlinarith [abs_nonneg c]
+
+/-- Shifting the argument by `a` with `|a| ≤ m` multiplies the weight
+`(1 + |y|) ^ q * exp (c * |y|)` by at most `(1 + m) ^ |q| * exp (|c| * m)`. -/
+theorem one_add_abs_add_rpow_mul_exp_le {a m : ℝ} (ham : |a| ≤ m) (q c y : ℝ) :
+    (1 + |a + y|) ^ q * Real.exp (c * |a + y|) ≤
+      (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by
+  have hm : 0 ≤ m := (abs_nonneg a).trans ham
+  have hrp : (1 + |a + y|) ^ q ≤ (1 + m) ^ |q| * (1 + |y|) ^ q := by
+    have h := one_add_norm_add_rpow_le_mul q a y
+    simp only [Real.norm_eq_abs] at h
+    refine h.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+    exact Real.rpow_le_rpow (by positivity) (by linarith) (abs_nonneg q)
+  -- The exponents `|a + y|` and `|y|` differ by at most `|a| ≤ m`.
+  have hexp : Real.exp (c * |a + y|) ≤ Real.exp (|c| * m) * Real.exp (c * |y|) :=
+    exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le
+      ((abs_abs_sub_abs_le_abs_sub _ _).trans (by simpa using ham))
+  calc (1 + |a + y|) ^ q * Real.exp (c * |a + y|)
+      ≤ ((1 + m) ^ |q| * (1 + |y|) ^ q) * (Real.exp (|c| * m) * Real.exp (c * |y|)) :=
+        mul_le_mul hrp hexp (Real.exp_pos _).le (by positivity)
+    _ = (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by ring
 
 /-- The squared form of `exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`, comparing the squared
 weights that enter weighted `L²` norms: `exp (c u)² ≤ exp (|c| A)² exp (c v)²` for
