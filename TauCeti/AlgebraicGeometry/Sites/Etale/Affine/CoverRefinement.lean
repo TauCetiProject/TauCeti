@@ -32,6 +32,42 @@ universe u
 
 namespace CategoryTheory.Functor
 
+/-- A family of affine-source étale arrows at a stage that covers after base change to the limit
+already covers after base change to some later stage. -/
+theorem exists_ofArrows_affineEtalePseudofunctor_map_mem_of_isLimit
+    {I : Type u} [SmallCategory I] [IsCofiltered I]
+    (D : I ⥤ AffineScheme.{u}) {c : Cone D} (hc : IsLimit c) {i : I}
+    {V : (D.obj i).obj.AffineEtaleSource} {ι : Type*} {W : ι → (D.obj i).obj.AffineEtaleSource}
+    (g : ∀ l, W l ⟶ V)
+    (hg : Sieve.ofArrows _ (fun l ↦ (affineEtaleConeStage D c i).map (g l)) ∈
+      c.pt.obj.affineEtaleSourceTopology ((affineEtaleConeStage D c i).obj V)) :
+    ∃ (j : I) (q : j ⟶ i),
+      Sieve.ofArrows _
+          (fun l ↦ (affineEtalePseudofunctor.map (D.map q).op.toLoc).toFunctor.map (g l)) ∈
+        (D.obj j).obj.affineEtaleSourceTopology
+          ((affineEtalePseudofunctor.map (D.map q).op.toLoc).toFunctor.obj V) := by
+  let D₀ := D ⋙ AffineScheme.forgetToScheme
+  let c₀ := AffineScheme.forgetToScheme.mapCone c
+  let S := (D.obj i).obj
+  let p : c.pt ⟶ D.obj i := c.π.app i
+  have hc₀ := isLimitOfPreserves AffineScheme.forgetToScheme hc
+  have (j : I) : IsAffine (D₀.obj j) := inferInstanceAs (IsAffine (D.obj j).obj)
+  have {j k : I} (q : j ⟶ k) : IsAffineHom (D₀.map q) := isAffineHom_of_isAffine _
+  let V₀ := S.affineEtaleSource.ι.obj V
+  have : IsAffine V₀.left := V.property
+  have : IsAffine c₀.pt := inferInstanceAs (IsAffine c.pt.obj)
+  have : IsAffineHom (c₀.π.app i) := isAffineHom_of_isAffine (X := c₀.pt) _
+  -- Forgetting the affine structure sends the cone projections to their scheme morphisms.
+  have hLB : affineEtaleConeStage D c i = (c₀.π.app i).affineEtaleSourceBaseChange :=
+    affineEtalePseudofunctor_map_toFunctor p
+  rw [hLB] at hg
+  have hFull := ((c₀.π.app i).ofArrows_affineEtaleSourceBaseChange_map_mem_iff g).mp hg
+  obtain ⟨j, q, hq⟩ := AlgebraicGeometry.Scheme.exists_ofArrows_smallEtaleBaseChange_mem_of_isLimit
+    (hc := hc₀) (V := V₀) (f := fun l ↦ S.affineEtaleSource.ι.map (g l)) hFull
+  refine ⟨j, q, ?_⟩
+  rw [affineEtalePseudofunctor_map_toFunctor (D.map q)]
+  exact ((D₀.map q).ofArrows_affineEtaleSourceBaseChange_map_mem_iff g).mpr hq
+
 /-- Every affine-source covering sieve at the limit is refined by the base change of a
 finite covering family at a stage over any prescribed original stage. -/
 theorem exists_affineEtaleStageCover_le_of_mem_affineEtaleSourceTopology
@@ -49,31 +85,8 @@ theorem exists_affineEtaleStageCover_le_of_mem_affineEtaleSourceTopology
   let L := affineEtaleConeStage D c a.left
   have hL : Sieve.ofArrows _ (fun l ↦ L.map (g l)) ∈ c.pt.obj.affineEtaleSourceTopology (L.obj V) :=
     (GrothendieckTopology.ofArrows_mem_iff_of_iso _ E.f _ e eW he).mpr hCover
-  let D₀ := D ⋙ AffineScheme.forgetToScheme
-  let c₀ := AffineScheme.forgetToScheme.mapCone c
-  let S := (D.obj a.left).obj
-  let p : c.pt ⟶ D.obj a.left := c.π.app a.left
-  have hc₀ := isLimitOfPreserves AffineScheme.forgetToScheme hc
-  have (j : I) : IsAffine (D₀.obj j) := inferInstanceAs (IsAffine (D.obj j).obj)
-  have {j k : I} (q : j ⟶ k) : IsAffineHom (D₀.map q) := isAffineHom_of_isAffine _
-  let V₀ := S.affineEtaleSource.ι.obj V
-  have : IsAffine V₀.left := V.property
-  have : IsAffine c₀.pt := inferInstanceAs (IsAffine c.pt.obj)
-  have : IsAffineHom (c₀.π.app a.left) := isAffineHom_of_isAffine (X := c₀.pt) _
-  -- Forgetting the affine structure sends the cone projections to their scheme morphisms.
-  have hLB : L = (c₀.π.app a.left).affineEtaleSourceBaseChange :=
-    affineEtalePseudofunctor_map_toFunctor p
-  rw [hLB] at hL
-  have hFull := ((c₀.π.app a.left).ofArrows_affineEtaleSourceBaseChange_map_mem_iff g).mp hL
-  obtain ⟨j, q, hq⟩ := AlgebraicGeometry.Scheme.exists_ofArrows_smallEtaleBaseChange_mem_of_isLimit
-    (hc := hc₀) (V := V₀) (f := fun l ↦ S.affineEtaleSource.ι.map (g l)) hFull
+  obtain ⟨j, q, hE'⟩ := D.exists_ofArrows_affineEtalePseudofunctor_map_mem_of_isLimit hc g hL
   let Q := (affineEtalePseudofunctor.map (D.map q).op.toLoc).toFunctor
-  have hQ : Q = (D₀.map q).affineEtaleSourceBaseChange :=
-    affineEtalePseudofunctor_map_toFunctor (D.map q)
-  have hE' : Sieve.ofArrows _ (fun l ↦ Q.map (g l)) ∈
-      (D.obj j).obj.affineEtaleSourceTopology (Q.obj V) := by
-    rw [hQ]
-    exact ((D₀.map q).ofArrows_affineEtaleSourceBaseChange_map_mem_iff g).mpr hq
   let eo := affineEtaleConeStageCompIso D q (c := c)
   let e' := eo.app V ≪≫ e
   let E₀ : PreZeroHypercover.{u} V := { I₀ := E.I₀, X := W, f := g }
