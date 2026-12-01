@@ -14,9 +14,8 @@ import TauCeti.CategoryTheory.Limits.Shapes.NormalMono.Basic
 /-!
 # Additional limit and colimit lemmas for subobjects
 
-Lemmas relating `Subobject` to kernels, cokernels, images, products, and coproducts. A morphism
-restricts to a monomorphism on any subobject disjoint from its kernel, and the image subobject of
-a morphism from a simple object is an atom exactly when the morphism is nonzero.
+Lemmas relating `Subobject` to kernels, cokernels, images, products, and coproducts. The image
+subobject of a morphism from a simple object is an atom exactly when the morphism is nonzero.
 -/
 
 public section
@@ -79,18 +78,6 @@ end CategoryTheory.Limits
 namespace CategoryTheory.Subobject
 
 variable {C : Type u} [Category.{v} C]
-
-/-- A morphism is monic on a subobject disjoint from its kernel. -/
-theorem mono_arrow_comp_of_disjoint_kernelSubobject [Preadditive C] [HasZeroObject C]
-    [HasPullbacks C] {X Y : C} (S : Subobject X) (q : X ⟶ Y) [HasKernel q]
-    (h : Disjoint S (kernelSubobject q)) : Mono (S.arrow ≫ q) := by
-  apply Preadditive.mono_of_cancel_zero
-  intro Z g hg
-  apply zero_of_comp_mono S.arrow
-  apply (bot_factors_iff_zero _).mp
-  rw [← h.eq_bot, inf_factors]
-  exact ⟨factors_comp_arrow g,
-    kernelSubobject_factors _ _ (by simpa only [Category.assoc] using hg)⟩
 
 /-- If `(Subobject.exists f).obj S ≤ T`, then `S.arrow ≫ f` factors through `T`. -/
 theorem factors_of_exists_le [HasImages C] {X Y : C} {f : X ⟶ Y}
