@@ -10,8 +10,9 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.Perfectoid.Chart
 
 import Mathlib.RingTheory.WittVector.Frobenius
+import TauCeti.RingTheory.AdicCompletion.Perfection
+import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.Perfectoid.Untilt
 import TauCeti.RingTheory.PowerSeries.AdicHom
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
@@ -74,33 +75,15 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A
 /-- `W(PreTilt A p)` is `(c.z)`-adically Hausdorff for any chart `c`. -/
 theorem isHausdorff_span_z : IsHausdorff (span {c.z}) (WittVector p (PreTilt A p)) where
   haus' x hx := by
-    refine teichmullerCoeff_injective <| funext fun k ↦ PreTilt.ext fun m ↦ ?_
-    have hz0 : (0 : WittVector p (PreTilt A p)).teichmullerCoeff k = 0 := by
-      rw [teichmullerCoeff_eq_iff, zero_coeff,
-        zero_pow (pow_ne_zero k (Nat.Prime.ne_zero Fact.out))]
-    rw [hz0, map_zero, PreTilt.coeff_eq_mk_untilt_iterate]
-    suffices h0 :
-        (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.teichmullerCoeff k)).untilt = 0 by
-      rw [h0, map_zero]
-    refine IsHausdorff.haus' (I := span {(p : A)}) _ fun r ↦ SModEq.zero.mpr ?_
-    rw [Ideal.mem_span_singleton_pow_smul_top_iff]
-    have hzn : teichmuller p (c.uniformizer ^ (p ^ m * c.e * r)) ∣ x := by
+    have := PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow
+      c.natCast_dvd_untilt_uniformizer_pow
+    refine teichmullerCoeff_injective <| funext fun k ↦ ?_
+    rw [zero_teichmullerCoeff]
+    refine IsHausdorff.eq_zero_of_forall_pow_dvd c.uniformizer fun n ↦ ?_
+    have hzn : teichmuller p (c.uniformizer ^ n) ∣ x := by
       simpa [c.z_def, map_pow] using
-        (Ideal.mem_span_singleton_pow_smul_top_iff c.z x (p ^ m * c.e * r)).mp
-          (SModEq.zero.mp (hx _))
-    have hshift :
-        (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) c.uniformizer) ^ (p ^ m * c.e * r) ∣
-          ((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.teichmullerCoeff k) := by
-      simpa [RingHom.coe_pow] using
-        map_dvd ((_root_.frobeniusEquiv (PreTilt A p) p).symm.toRingHom ^ m)
-          (teichmuller_dvd_iff.mp hzn k)
-    obtain ⟨w, hw⟩ := hshift
-    have hu_eq :
-        (((_root_.frobeniusEquiv (PreTilt A p) p).symm^[m]) (x.teichmullerCoeff k)).untilt =
-          (c.uniformizer.untilt ^ c.e) ^ r * w.untilt := by
-      simpa [mul_assoc, pow_mul, PreTilt.untilt_iterate_frobeniusEquiv_symm_pow] using
-        congrArg PreTilt.untilt hw
-    exact (pow_dvd_pow_of_dvd c.natCast_dvd_untilt_uniformizer_pow r).trans ⟨w.untilt, hu_eq⟩
+        (Ideal.mem_span_singleton_pow_smul_top_iff c.z x n).mp (SModEq.zero.mp (hx n))
+    exact teichmuller_dvd_iff.mp hzn k
 
 /-- The Witt-vector Frobenius `φ` acts on chart power series by applying Witt Frobenius to the
 coefficients and substituting `X ^ p` for `X`. -/
@@ -148,7 +131,7 @@ noncomputable def frobenius : c.S →+* c.S :=
 @[simp]
 theorem coe_frobenius_apply (s : c.S) :
     (c.frobenius s : WittVector p (PreTilt A p)) = frobeniusEquiv p (PreTilt A p) s := by
-  rfl
+  simp [frobenius]
 
 /-- Coercing `(c.frobenius ^ n) s` to `W(A♭)` applies `WittVector.frobeniusEquiv p A♭ ^ n`. -/
 @[simp]
@@ -193,8 +176,8 @@ theorem frobE_succ (n : ℕ) : c.frobE (n + 1) = c.frobenius (c.frobE n) := by
 /-- Coercing `c.frobE n` to `W(A♭)` yields `(WittVector.frobeniusEquiv p A♭ ^ n) c.E`. -/
 @[simp]
 theorem coe_frobE (n : ℕ) :
-    (c.frobE n : WittVector p (PreTilt A p)) = (frobeniusEquiv p (PreTilt A p) ^ n) c.E :=
-  c.coe_frobenius_pow n ⟨c.E, c.E_mem_S⟩
+    (c.frobE n : WittVector p (PreTilt A p)) = (frobeniusEquiv p (PreTilt A p) ^ n) c.E := by
+  simpa only [frobE] using c.coe_frobenius_pow n ⟨c.E, c.E_mem_S⟩
 
 /-- In the chart ring `c.S`, `z` divides `φⁿ(E) - p` for every `n`. -/
 theorem z_dvd_frobE_sub_p (n : ℕ) : ⟨c.z, c.z_mem_S⟩ ∣ c.frobE n - p := by
@@ -207,6 +190,7 @@ theorem z_dvd_frobE_sub_p (n : ℕ) : ⟨c.z, c.z_mem_S⟩ ∣ c.frobE n - p := 
     exact dvd_mul_of_dvd_left (dvd_pow_self _ c.e_ne_zero) _
   have hmap := map_dvd (c.frobenius ^ n) hzE
   rw [frobenius_pow_z, map_sub, map_natCast] at hmap
-  exact (dvd_pow_self _ (pow_ne_zero n (Nat.Prime.ne_zero Fact.out))).trans hmap
+  simpa only [frobE] using
+    (dvd_pow_self _ (pow_ne_zero n (Nat.Prime.ne_zero Fact.out))).trans hmap
 
 end TauCeti.Perfectoid.Chart
