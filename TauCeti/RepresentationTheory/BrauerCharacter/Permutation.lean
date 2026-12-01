@@ -79,16 +79,9 @@ theorem brauerCharacter_ofMulAction [HasEnoughRootsOfUnity k m] {g : G}
     Multiset.map_congr rfl fun d hd ↦ by
       have h : (X ^ d - 1 : k[X]).roots = nthRoots d 1 := by simp [nthRoots]
       rw [h, sum_map_rootsOfUnityLift_nthRoots_one τ (hdvd hd)]
-  have hcount (s : Multiset ℕ) :
-      (s.map fun d ↦ if d = 1 then (1 : L) else 0).sum = s.count 1 := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons a s ih =>
-      by_cases ha : a = 1
-      · simp [ha, ih, add_comm]
-      · simp [ha, ih, Ne.symm ha]
-  rw [hsum, hcount, Equiv.Perm.count_one_fullCycleType_eq_card_filter,
-    Nat.card_eq_fintype_card, Fintype.card_subtype]
+  rw [hsum, Multiset.sum_map_eq_nsmul_single 1 fun d hd _ ↦ ite_eq_right hd, ite_eq_left rfl,
+    nsmul_one, Equiv.Perm.count_one_fullCycleType_eq_card_filter, Nat.card_eq_fintype_card,
+    Fintype.card_subtype]
   simp [hπ, MulAction.mem_fixedBy]
 
 /-- **The induction formula for the trivial module.** The permutation module `k[G ⧸ H]` is the
