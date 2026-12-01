@@ -33,12 +33,12 @@ covering frames when the model space is locally compact, and, on a Lindelöf man
 finite-dimensional model, is completely metrizable, so that the `Cⁿ` almost complex structures form
 a Baire space.
 
-Let `σ` be a nondegenerate smooth two-form. The `Cⁿ` almost complex structures tamed by `σ` at
-every point form an open set on a compact manifold and a `G_δ` set on a Lindelöf manifold, and those
-leaving `σ` invariant at every point a closed set. So, on a Lindelöf manifold with
-finite-dimensional model, the `Cⁿ` structures tamed by `σ` and those compatible with `σ` are
-completely metrizable Baire spaces. These are the spaces of structures that the Cayley charts
-`TauCeti.ContMDiffAlmostComplexStructure.tameCayleyEquiv` and
+Let `σ` be a nondegenerate smooth two-form. For a finite-dimensional model, the `Cⁿ` almost complex
+structures tamed by `σ` at every point form an open set on a compact manifold and a `G_δ` set on a
+Lindelöf manifold. Those leaving `σ` invariant at every point form a closed set. So, on a Lindelöf
+manifold with finite-dimensional model, the `Cⁿ` structures tamed by `σ` and those compatible with
+`σ` are completely metrizable Baire spaces. These are the spaces of structures that the Cayley
+charts `TauCeti.ContMDiffAlmostComplexStructure.tameCayleyEquiv` and
 `TauCeti.ContMDiffAlmostComplexStructure.compatibleCayleyEquiv` parametrize. The sections of
 `End(TM)` anticommuting with a structure `J₀` at every point, the model of its Cayley chart, form a
 closed set, and so do those that are moreover skew-adjoint for `σ`, the variations of `J₀` among
@@ -58,8 +58,8 @@ the structures compatible with `σ`.
   finite-dimensional model, the `Cⁿ` almost complex structures form a completely metrizable space
   and a Baire space.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isOpen_setOf_tames_frameTopology`,
-  `TauCeti.SmoothTwoForm.IsNondegenerate.isGδ_setOf_tames_frameTopology`: tameness is open on a
-  compact manifold and `G_δ` on a Lindelöf manifold.
+  `TauCeti.SmoothTwoForm.IsNondegenerate.isGδ_setOf_tames_frameTopology`: for a finite-dimensional
+  model, tameness is open on a compact manifold and `G_δ` on a Lindelöf manifold.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isClosed_setOf_invariant_frameTopology`: invariance is
   closed.
 * In the namespace `TauCeti.ContMDiffAlmostComplexStructure`,

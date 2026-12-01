@@ -39,8 +39,8 @@ for a
 nondegenerate form on a Hausdorff σ-compact manifold is
 `TauCeti.SmoothTwoForm.IsNondegenerate.exists_compatible`.
 
-These conditions are pointwise conditions on the endomorphism section, closed or open among the
-`Cⁿ` sections of `End(TM)` for every regularity `n`
+These conditions are pointwise conditions on the endomorphism section, closed, open or `G_δ` among
+the `Cⁿ` sections of `End(TM)` for every regularity `n`
 (`TauCeti.isClosed_setOf_forall_comp_self_eq_neg_contMDiffSection_frameTopology`,
 `TauCeti.SmoothTwoForm.isClosed_setOf_forall_eval₂_eq_contMDiffSection_frameTopology`,
 `TauCeti.SmoothTwoForm.isOpen_setOf_forall_mem_eval₂_pos_contMDiffSection_frameTopology`,
