@@ -14,7 +14,7 @@ import TauCeti.Algebra.MvPolynomial.AevalConstX
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.MvPolynomial.Quotient.Regular
-import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
 
 /-!

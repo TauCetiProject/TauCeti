@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Polynomial.Resultant.FormDiscriminant
 public import TauCeti.RingTheory.MvPolynomial.StronglyDvd
 
 import TauCeti.RingTheory.MvPolynomial.SquareModFour
-import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Normalization
 
 /-!
@@ -22,8 +22,8 @@ so divisibility by four at one representative is strong divisibility throughout 
 In particular, no integral binary-form discriminant has valuation exactly one at two.
 
 The monic case (`Polynomial.Monic.exists_discr_eq_sq_sub_four_mul`, in
-`TauCeti.RingTheory.Polynomial.Resultant.FreeMonic`) uses `MvPolynomial.vietaAlgEquiv` to descend
-the even and odd parts argument from the roots, adapting the number-field proof in
+`TauCeti.RingTheory.Polynomial.Resultant.FreeMonic.Basic`) uses `MvPolynomial.vietaAlgEquiv` to
+descend the even and odd parts argument from the roots, adapting the number-field proof in
 `TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger`. The identity
 `Polynomial.discr_integralNormalization` then reduces the universal binary-form case to
 cancelling an even power of the leading variable.

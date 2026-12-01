@@ -37,8 +37,14 @@ degree `n` specializes to every monic polynomial `p` of `natDegree` `n` over a c
 `R`-algebra `S`, at `cᵢ = p.coeff i`. -/
 theorem map_aeval_coeff_freeMonic {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
     {n : ℕ} {p : S[X]} (hp : p.Monic) (hdeg : p.natDegree = n) :
-    (freeMonic R n).map (MvPolynomial.aeval fun i : Fin n ↦ p.coeff i).toRingHom = p :=
-  congrArg Subtype.val ((MvPolynomial.mapEquivMonic R S n).apply_symm_apply (.mk p hp hdeg))
+    (freeMonic R n).map (MvPolynomial.aeval fun i : Fin n ↦ p.coeff i).toRingHom = p := by
+  ext i
+  rw [coeff_map, coeff_freeMonic]
+  split_ifs with hi hin
+  · simp
+  · rw [hin, ← hdeg, hp.coeff_natDegree, map_one]
+  · rw [map_zero, coeff_eq_zero_of_natDegree_lt]
+    omega
 
 end Polynomial
 
