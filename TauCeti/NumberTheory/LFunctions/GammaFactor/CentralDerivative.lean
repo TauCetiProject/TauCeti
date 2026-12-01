@@ -71,12 +71,6 @@ private lemma cpow_half_one {N : ℝ} (hN : 0 ≤ N) : (N : ℂ) ^ ((1 : ℂ) / 
   rw [Real.sqrt_eq_rpow, ofReal_cpow hN]
   norm_num
 
-private lemma differentiableAt_Gamma_one : DifferentiableAt ℂ Complex.Gamma 1 :=
-  differentiableAt_Gamma 1 fun m h ↦ by
-    have := congrArg re h
-    simp at this
-    linarith [(m.cast_nonneg : (0 : ℝ) ≤ m)]
-
 /-- At conductor `0` the completion vanishes near `1`, since `0 ^ (s / 2) = 0` for `s ≠ 0`. -/
 private lemma deriv_zero_cpow_mul_at_one (F : ℂ → ℂ) :
     deriv (fun s ↦ (0 : ℂ) ^ (s / 2) * F s) 1 = 0 := by
@@ -97,7 +91,7 @@ theorem deriv_cpow_mul_Gammaℂ_mul_at_one {N : ℝ} (hN : 0 ≤ N) {L : ℂ →
     simp only [funext Gammaℂ_def]
     exact ((differentiableAt_const _).mul
       ((differentiableAt_id.neg).const_cpow (Or.inl (by norm_num [pi_ne_zero])))).mul
-      differentiableAt_Gamma_one
+      Complex.differentiableAt_Gamma_one
   rw [deriv_mul_at_one_of_eq_zero hG ?_ h0, cpow_half_one hN.le, Gammaℂ_one]
   · ring
   rw [cpow_half_one hN.le, Gammaℂ_one]
@@ -117,7 +111,7 @@ theorem deriv_cpow_mul_cpow_mul_Gamma_mul_at_one {N : ℝ} (hN : 0 ≤ N) {L : �
   have hG : DifferentiableAt ℂ (fun s ↦ (N : ℂ) ^ (s / 2) * ((2 * π) ^ (-s) * Complex.Gamma s)) 1 :=
     (differentiableAt_cpow_half hN).mul
       (((differentiableAt_id.neg).const_cpow (Or.inl (by norm_num [pi_ne_zero]))).mul
-        differentiableAt_Gamma_one)
+        Complex.differentiableAt_Gamma_one)
   rw [deriv_mul_at_one_of_eq_zero hG ?_ h0, cpow_half_one hN.le, Complex.Gamma_one,
     cpow_neg_one]
   · field_simp
