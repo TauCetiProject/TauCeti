@@ -73,6 +73,11 @@ with the differentials.
   complexes of modules, `(-1)^(μ + n)` on the cap lines.
 * `TauCeti.Floer.capPairing_coevaluation_f` and `TauCeti.Floer.capPairing_coevaluation_f_of_eq`:
   the same Koszul sign for the sewing coevaluation.
+* `TauCeti.Floer.capPairing_evaluation_exactPairingCongrRight` and
+  `TauCeti.Floer.capPairing_coevaluation_exactPairingCongrRight`: changing the dual of `o` along an
+  isomorphism changes the cap pairing and its coevaluation by that isomorphism on the factor of
+  `C⁻`. The cap pairing of the line regraded into the cochain grading of a Floer complex is
+  computed from this in `TauCeti.Geometry.Symplectic.Floer.Cap.OrientationLine.Regrade`.
 
 ## References
 
@@ -123,6 +128,47 @@ theorem capPairing_coevaluation :
         (β_ (o ⊗ l) (l' ⊗ o')).hom := by
   rw [capPairing, TwistedPairing.swap_coevaluation, TwistedPairing.tensor_coevaluation,
     ← SymmetricCategory.braiding_swap_eq_inv_braiding (l' ⊗ o') (o ⊗ l)]
+
+/-- **Changing the dual.** If the dual `o''` of `o` is identified with `o'` by `i : o'' ≅ o'`, with
+the exact pairing `CategoryTheory.exactPairingCongrRight i`, then the cap pairing of
+`C⁻ = λ' ⊗ o''` is that of `λ' ⊗ o'` after `i` on the dual factor. -/
+theorem capPairing_evaluation_exactPairingCongrRight {o'' : C} (i : o'' ≅ o') :
+    (@capPairing C _ _ _ o o'' (exactPairingCongrRight i) _ _ _ P).evaluation =
+      (o ⊗ l) ◁ (l' ◁ i.hom) ≫ (capPairing o o' P).evaluation := by
+  let := exactPairingCongrRight (X := o) i
+  -- Mathlib states no lemma for the evaluation of `exactPairingCongrRight`; this is its definition.
+  have hε : ε_ o o'' = i.hom ▷ o ≫ ε_ o o' := rfl
+  rw [capPairing_evaluation, capPairing_evaluation, braiding_naturality_right_assoc, hε]
+  congr 1
+  monoidal
+
+/-- **Changing the dual.** If the dual `o''` of `o` is identified with `o'` by `i : o'' ≅ o'`, with
+the exact pairing `CategoryTheory.exactPairingCongrRight i`, then the sewing coevaluation into
+`C⁻ = λ' ⊗ o''` is that into `λ' ⊗ o'` followed by `i⁻¹` on the dual factor. -/
+theorem capPairing_coevaluation_exactPairingCongrRight {o'' : C} (i : o'' ≅ o') :
+    (@capPairing C _ _ _ o o'' (exactPairingCongrRight i) _ _ _ P).coevaluation =
+      (capPairing o o' P).coevaluation ≫ (l' ◁ i.inv) ▷ (o ⊗ l) := by
+  let := exactPairingCongrRight (X := o) i
+  -- Mathlib states no lemma for the coevaluation of `exactPairingCongrRight`; this is its
+  -- definition.
+  have hη : η_ o o'' = η_ o o' ≫ o ◁ i.inv := rfl
+  rw [capPairing_coevaluation, capPairing_coevaluation, hη]
+  -- Slide `i⁻¹` past the braiding with `V`, past the coevaluation of `P` and past the
+  -- interchange of `C⁺` and `C⁻`.
+  calc _ = (λ_ V).inv ≫ η_ o o' ▷ V ⊗≫
+          o ◁ ((i.inv ▷ V ≫ (β_ o'' V).hom) ≫ P.coevaluation ▷ o'') ⊗≫
+            (β_ (o ⊗ l) (l' ⊗ o'')).hom := by
+        monoidal
+    _ = (λ_ V).inv ≫ η_ o o' ▷ V ⊗≫
+          o ◁ ((β_ o' V).hom ≫ P.coevaluation ▷ o' ≫ (l ⊗ l') ◁ i.inv) ⊗≫
+            (β_ (o ⊗ l) (l' ⊗ o'')).hom := by
+        rw [braiding_naturality_left, Category.assoc, whisker_exchange]
+    _ = (λ_ V).inv ≫ η_ o o' ▷ V ⊗≫ o ◁ ((β_ o' V).hom ≫ P.coevaluation ▷ o') ⊗≫
+          (o ⊗ l) ◁ (l' ◁ i.inv) ≫ (β_ (o ⊗ l) (l' ⊗ o'')).hom := by
+        monoidal
+    _ = _ := by
+        rw [braiding_naturality_right]
+        monoidal
 
 end Symmetric
 
