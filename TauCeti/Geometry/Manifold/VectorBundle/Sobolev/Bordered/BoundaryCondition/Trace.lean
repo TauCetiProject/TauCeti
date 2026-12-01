@@ -58,41 +58,11 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ClosedUpperHalfPlane M]
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   (A : FiniteBundleAtlas ClosedUpperHalfPlane M F V) {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-section ChartData
-
-variable {S : Type*} [AddCommGroup S] [Module ℝ S] (C : SectionChartData ℂ F S)
-
-/-- Applying a model-fibre functional to the order-one data in a chart. -/
-private def chartFunctionalL (i : Fin C.n) (ℓ : F →L[ℝ] ℝ) :
-    C.SobolevData volume p 1 →L[ℝ] Wkp volume (C.image i) p 1 :=
-  ∑ j, ℓ (finBasis ℝ F j) •
-    ((ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun _ : Fin (finrank ℝ F) ↦ Wkp volume (C.image i) p 1) j).comp
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun a : Fin C.n ↦
-        ∀ _ : Fin (finrank ℝ F), Wkp volume (C.image a) p 1) i))
-
-private theorem value_chartFunctionalL_ae (i : Fin C.n) (ℓ : F →L[ℝ] ℝ)
-    (w : C.SobolevData volume p 1) :
-    W1p.value (chartFunctionalL C i ℓ w) =ᵐ[volume.restrict (C.image i : Set ℂ)]
-      fun z ↦ ℓ (C.chartValueL volume p 1 i w z) := by
-  have h : chartFunctionalL C i ℓ w = ∑ j, ℓ (finBasis ℝ F j) • w i j := by
-    simp only [chartFunctionalL, FunLike.coe_sum, Finset.sum_apply, smul_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
-  rw [h, ← Wkp.value_one]
-  filter_upwards [Wkp.value_finsetSum_ae (mu := volume) 1 Finset.univ
-      (fun j ↦ ℓ (finBasis ℝ F j) • w i j),
-    C.chartValueL_apply_ae volume p 1 i w,
-    ae_all_iff.2 fun j ↦ Wkp.value_smul_ae (mu := volume) 1 (ℓ (finBasis ℝ F j)) (w i j)]
-    with z hz hv hsmul
-  rw [hz, hv, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [hsmul j, Pi.smul_apply, map_smul, smul_eq_mul, smul_eq_mul, mul_comm]
-
-end ChartData
-
 omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
-private theorem upperHalfDisc_le_halfImage (i : Fin A.n) {x : ℂ} {r : ℝ}
+/-- An upper half-disc whose closure in the closed upper half-plane lies in the closed image of a
+chart lies in the open image of that chart. -/
+theorem upperHalfDisc_le_halfImage (i : Fin A.n) {x : ℂ} {r : ℝ}
     (hxr : closedBall x r ∩ {z | 0 ≤ z.im} ⊆ A.halfClosedImage i) :
     upperHalfDisc x r ≤ A.halfImage i :=
   fun _ hz ↦ A.mem_halfImage.2 ⟨(A.mem_halfClosedImage.1
@@ -106,8 +76,17 @@ def halfDiscChartFunctionalL (i : Fin A.n) {x : ℂ} (hx : x.im = 0) {r : ℝ}
     BorderedSobolevSection A p 1 →L[ℝ] W1p volume (halfDisc r) p :=
   (W1p.compAffineIsometryEquivL (halfDiscChart x).symm (halfDiscChart_symm_preimage hx r)).comp
     ((Wkp.restrictL (upperHalfDisc_le_halfImage A i hxr) 1).comp
-      ((chartFunctionalL A.halfSectionChartData i ℓ).comp
-        (A.halfSectionChartData.sobolevSections volume p 1).subtypeL))
+      (A.halfSectionChartData.chartFunctionalL volume p 1 i ℓ))
+
+/-- The half-disc chart reading is the transported restriction of the scalar chart reading. -/
+theorem halfDiscChartFunctionalL_apply (i : Fin A.n) {x : ℂ} (hx : x.im = 0) {r : ℝ}
+    (hxr : closedBall x r ∩ {z | 0 ≤ z.im} ⊆ A.halfClosedImage i) (ℓ : F →L[ℝ] ℝ)
+    (w : BorderedSobolevSection A p 1) :
+    halfDiscChartFunctionalL A i hx hxr ℓ w =
+      W1p.compAffineIsometryEquivL (halfDiscChart x).symm (halfDiscChart_symm_preimage hx r)
+        (Wkp.restrictL (upperHalfDisc_le_halfImage A i hxr) 1
+          (A.halfSectionChartData.chartFunctionalL volume p 1 i ℓ w)) :=
+  (rfl)
 
 /-- Transport and restriction give exactly the scalar chart reading on the model half-disc. -/
 theorem value_halfDiscChartFunctionalL_ae (i : Fin A.n) {x : ℂ} (hx : x.im = 0) {r : ℝ}
@@ -117,16 +96,21 @@ theorem value_halfDiscChartFunctionalL_ae (i : Fin A.n) {x : ℂ} (hx : x.im = 0
       volume.restrict (halfDisc r : Set (WithLp 2 (ℝ × ℝ)))]
       fun y ↦ ℓ (A.halfSectionChartData.chartValueL volume p 1 i w ((halfDiscChart x).symm y)) := by
   let hsub := upperHalfDisc_le_halfImage A i hxr
-  let u : Wkp volume (A.halfImage i) p 1 := chartFunctionalL A.halfSectionChartData i ℓ w.val
+  let u : Wkp volume (A.halfImage i) p 1 :=
+    A.halfSectionChartData.chartFunctionalL volume p 1 i ℓ w
   have hres : W1p.value (Wkp.restrictL hsub 1 u) =ᵐ[volume.restrict (upperHalfDisc x r)]
       W1p.value u := by
     rw [← Wkp.value_one (Wkp.restrictL hsub 1 u), ← Wkp.value_one u]
     exact Wkp.value_restrictL_ae hsub 1 u
+  have hval : W1p.value u =ᵐ[volume.restrict (A.halfImage i : Set ℂ)]
+      fun z ↦ ℓ (A.halfSectionChartData.chartValueL volume p 1 i w z) := by
+    rw [← Wkp.value_one u]
+    exact A.halfSectionChartData.value_chartFunctionalL_ae volume p 1 i ℓ w
+  rw [halfDiscChartFunctionalL_apply]
   exact (W1p.value_compAffineIsometryEquivL_ae (halfDiscChart x).symm
     (halfDiscChart_symm_preimage hx r) (Wkp.restrictL hsub 1 u)).trans
     (ae_eq_comp_halfDiscChart_symm hx (r := r) subset_rfl (hres.trans
-      (ae_restrict_of_ae_restrict_of_subset hsub
-        (value_chartFunctionalL_ae A.halfSectionChartData i ℓ w.val))))
+      (ae_restrict_of_ae_restrict_of_subset hsub hval)))
 
 /-- The bounded trace of the scalar reading of a bordered Sobolev section, on the flat segment
 of the model half-disc around a point on the real axis of one chart. -/
