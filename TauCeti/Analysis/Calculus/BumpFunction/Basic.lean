@@ -17,11 +17,16 @@ import TauCeti.Analysis.Normed.Module.Ball
 # Bump functions with support in a ball
 
 On a real normed space with smooth bump functions, every open ball contains the topological
-support of a smooth bump function centred at its centre. Multiplying the identity by such a bump
-gives a smooth map into the ball that is the identity near its centre; composing with it turns a
-map defined only on a ball into a globally defined map with the same germ at the centre.
-Conversely, the rescaled bump `φ (R⁻¹ ·)` of a bump `φ` centred at `0` vanishes off the ball of
-radius `R φ.rOut`.
+support of a smooth bump function centred at its centre. This file defines the explicit concentric
+bump parameters `TauCeti.ballBump` (`rIn = ρ / 4`, `rOut = ρ / 2`) together with the existential
+witness `TauCeti.exists_contDiffBump_tsupport_subset_ball`. Multiplying the identity by such a bump
+gives a smooth map into the ball that is the identity near its centre; composing with it turns a map
+defined only on a ball into a globally defined map with the same germ at the centre. Conversely, the
+rescaled bump `φ (R⁻¹ ·)` of a bump `φ` centred at `0` vanishes off the ball of radius `R φ.rOut`.
+
+## Main definitions
+
+* `TauCeti.ballBump`: smooth bump parameters centered at `x₀` with `rIn = ρ / 4` and `rOut = ρ / 2`.
 
 A bump function centred at `0` can be dilated by any factor `c > 0`: scaling both radii by `c`
 gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
@@ -30,6 +35,8 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 
 * `TauCeti.exists_contDiffBump_tsupport_subset_ball`: a bump centred at `c` whose topological
   support lies in the ball of radius `r` around `c`.
+* `ContDiffBump.continuousWithinAt_of_mul`: recover continuity at the centre of a bump
+  from continuity of its product with a function.
 * `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`: a smooth map into the ball of radius
   `r` about `0` which is the identity near `0`.
 * `ContDiff.exists_contDiff_bdd_deriv_eventuallyEq`: a `C¹` function on `ℝ` agrees near `[-M, M]`
@@ -43,19 +50,33 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 
 public section
 
-open Metric Filter
+open Metric Filter Set
 open scoped ContDiff NNReal Topology
 
 namespace TauCeti
+
+/-- Smooth bump parameters centered at `x₀` with inner radius `ρ / 4` and outer radius `ρ / 2`, so
+`Metric.closedBall x₀ (ρ / 2)` sits strictly inside `Metric.ball x₀ ρ`. -/
+noncomputable def ballBump {E : Type*} (x₀ : E) {ρ : ℝ} (hρ : 0 < ρ) : ContDiffBump x₀ :=
+  ⟨ρ / 4, ρ / 2, by positivity, by linarith⟩
+
+@[simp]
+theorem ballBump_rIn {E : Type*} (x₀ : E) {ρ : ℝ} (hρ : 0 < ρ) :
+    (ballBump x₀ hρ).rIn = ρ / 4 :=
+  (rfl)
+
+@[simp]
+theorem ballBump_rOut {E : Type*} (x₀ : E) {ρ : ℝ} (hρ : 0 < ρ) :
+    (ballBump x₀ hρ).rOut = ρ / 2 :=
+  (rfl)
 
 /-- A smooth bump function centred at `c` whose topological support lies in the ball of radius
 `r > 0` around `c`. -/
 theorem exists_contDiffBump_tsupport_subset_ball {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [HasContDiffBump E] (c : E) {r : ℝ} (hr : 0 < r) :
     ∃ b : ContDiffBump c, tsupport b ⊆ ball c r :=
-  -- the bump of radii `r / 4` and `r / 2`
-  ⟨⟨r / 4, r / 2, by positivity, by linarith⟩, by
-    rw [ContDiffBump.tsupport_eq]
+  ⟨ballBump c hr, by
+    rw [ContDiffBump.tsupport_eq, ballBump_rOut]
     exact closedBall_subset_ball (half_lt_self hr)⟩
 
 /-- A smooth self-map of a real normed space with smooth bump functions which is the identity near
@@ -107,6 +128,17 @@ variable {E : Type*} [NormedAddCommGroup E]
 theorem apply_center [NormedSpace ℝ E] [HasContDiffBump E] {c : E} (φ : ContDiffBump c) :
     φ c = 1 :=
   φ.one_of_mem_closedBall (mem_closedBall_self φ.rIn_pos.le)
+
+/-- Continuity of a bump-localized product at the center implies continuity of the
+original function there, within the same set. -/
+theorem continuousWithinAt_of_mul [NormedSpace ℝ E] [HasContDiffBump E]
+    {g : E → ℝ} {s : Set E} {t₀ : E} (φ : ContDiffBump t₀)
+    (hcont : ContinuousWithinAt (fun t ↦ φ t * g t) s t₀) :
+    ContinuousWithinAt g s t₀ := by
+  refine hcont.congr_of_eventuallyEq ?_
+    (by rw [φ.eventuallyEq_one.eq_of_nhds, Pi.one_apply, one_mul])
+  filter_upwards [φ.eventuallyEq_one.filter_mono nhdsWithin_le_nhds] with t ht
+  rw [ht, Pi.one_apply, one_mul]
 
 /-- The **dilation** of a bump function centred at `0` by a factor `c > 0`: the bump function with
 radii `c * φ.rIn` and `c * φ.rOut`, whose value at `ξ` is `φ (c⁻¹ • ξ)`

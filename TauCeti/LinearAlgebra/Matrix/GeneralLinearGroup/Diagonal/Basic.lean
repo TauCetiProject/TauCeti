@@ -285,6 +285,14 @@ section CommSemiring
 
 variable [CommSemiring k]
 
+/-- Over a commutative semiring, conjugation by a diagonal matrix leaves diagonal entries
+unchanged. -/
+@[simp]
+theorem diagGL_mul_mul_inv_apply_self (t : ι → kˣ) (g : GL ι k) (i : ι) :
+    ((diagGL t * g * (diagGL t)⁻¹ : GL ι k) : Matrix ι ι k) i i =
+      ((g : GL ι k) : Matrix ι ι k) i i := by
+  rw [diagGL_mul_mul_inv_apply, mul_right_comm, Units.mul_inv, one_mul]
+
 /-- The diagonal torus is commutative. -/
 instance instIsMulCommutativeDiagonalTorus : IsMulCommutative (diagonalTorus k n) :=
   Subgroup.range_isMulCommutative _
@@ -416,6 +424,10 @@ theorem det_diagGL (t : ι → kˣ) :
     Matrix.GeneralLinearGroup.det (diagGL t) = ∏ i, t i := by
   apply Units.ext
   simp [Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_diagonal]
+
+/-- The determinant of `diag(1, d)` is `d`. -/
+theorem det_diagGL_one_left (d : kˣ) : Matrix.GeneralLinearGroup.det (diagGL ![1, d]) = d := by
+  simp [Fin.prod_univ_two]
 
 /-- Mapping the entries of `diagGL t` along a ring homomorphism gives the diagonal matrix of the
 mapped units. -/

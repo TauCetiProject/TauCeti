@@ -20,7 +20,7 @@ public noncomputable section
 
 open Bundle
 open TauCeti.Manifold
-open scoped ContDiff Manifold
+open scoped ContDiff InnerProductSpace Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -51,8 +51,28 @@ theorem inner_ricciEndomorphism
     (x : M) (v w : TangentSpace I x) :
     g x (cov.ricciEndomorphism g x v) w = cov.ricciTensor x v w := by
   rw [ricciEndomorphism_def, ContinuousLinearMap.comp_apply]
-  have hinv := g.isInvertible x
+  have hinv := g.isStrong.isInvertible x
   rw [hinv.self_apply_inverse]
   rfl
+
+variable [RiemannianBundle (TangentSpace I : M → Type _)]
+  [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)]
+
+local notation "g" => ContMDiffNondegenerateMetric.ofRiemannianBundle I M
+
+/-- Lowering the index of the Ricci endomorphism of the tangent metric recovers Ricci. -/
+@[simp]
+theorem inner_ricciEndomorphism_ofRiemannianBundle (x : M) (u v : TangentSpace I x) :
+    ⟪cov.ricciEndomorphism g x u, v⟫_ℝ = cov.ricciTensor x u v := by
+  simpa only [ContMDiffNondegenerateMetric.ofRiemannianBundle_apply] using
+    cov.inner_ricciEndomorphism g x u v
+
+/-- Raising one index of Ricci curvature gives a smooth endomorphism field. -/
+theorem contMDiff_ricciEndomorphism_ofRiemannianBundle :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun x : M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun y ↦ TangentSpace I y →L[ℝ] TangentSpace I y) x (cov.ricciEndomorphism g x)) := by
+  have hInv := (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).isStrong.contMDiff_inverse
+  simpa only [ricciEndomorphism_def] using hInv.clm_bundle_comp cov.contMDiff_ricciTensor
 
 end CovariantDerivative

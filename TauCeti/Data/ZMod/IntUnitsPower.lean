@@ -129,6 +129,10 @@ theorem hilbertSign_add (x y : ZMod 2) : hilbertSign (x + y) = hilbertSign x * h
   ((AddEquiv.toMultiplicativeRight additiveIntUnitsAddEquiv).symm.map_mul
     (Multiplicative.ofAdd x) (Multiplicative.ofAdd y))
 
+/-- Adding `1` to a mod-two invariant flips its sign. -/
+theorem hilbertSign_add_one (x : ZMod 2) : hilbertSign (x + 1) = -hilbertSign x := by
+  rw [hilbertSign_add, hilbertSign_one, mul_neg_one]
+
 /-- The sign dictionary turns a finite sum of mod-two invariants into the product of their
 signs. -/
 theorem hilbertSign_sum {ι : Type*} (s : Finset ι) (f : ι → ZMod 2) :
@@ -148,6 +152,12 @@ theorem coe_hilbertSign (x : ZMod 2) : (hilbertSign x : ℤ) = (-1 : ℤ) ^ x.va
   rcases (by decide : ∀ y : ZMod 2, y = 0 ∨ y = 1) x with rfl | rfl
   · simp
   · simp [hilbertSign_one, ZMod.val_one]
+
+/-- The sign of the parity of an integer `n` is `Int.negOnePow n = (-1) ^ n`. -/
+@[simp]
+theorem hilbertSign_intCast (n : ℤ) : hilbertSign n = n.negOnePow := by
+  refine ((eq_hilbertSign_iff _ _).2 ?_).symm
+  rw [Int.negOnePow_eq_one_iff, ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat, even_iff_two_dvd]
 
 /-- The sign dictionary `TauCeti.hilbertSign` is injective. -/
 theorem hilbertSign_injective : Function.Injective hilbertSign :=

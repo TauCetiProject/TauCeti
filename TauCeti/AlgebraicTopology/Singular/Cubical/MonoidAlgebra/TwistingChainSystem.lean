@@ -46,6 +46,13 @@ the system is a representing chain system, `G` is the Moore loops of a space `B`
 trajectories into loops, this is the **Barraud–Cornea cocycle**, the input of the Morse complex
 with coefficients in a DG local system.
 
+A twisting chain system can be pushed forward along maps `g x y : M x y → M' x y` compatible with
+the composition maps (`TauCeti.TwistingChainSystem.map`), and its twisting cocycle is then that of
+the system itself evaluated by the composites `q ∘ g`
+(`TauCeti.TwistingChainSystem.twistingCocycle_map`). This is how a homeomorphism of the
+compactified trajectory spaces compatible with breaking, such as a change of the levels on which
+broken trajectories are recorded, carries chain systems and their cocycles.
+
 ## Main definitions
 
 * `TauCeti.twistingChainSum`: the twisting sum `Σ_z (-1) ^ (ind x - ind z) • ι_* (s x z × s z y)`.
@@ -60,6 +67,11 @@ with coefficients in a DG local system.
 * `TauCeti.twistingChainSum_eq_zero_of_le`: the twisting sum of a graded family vanishes when
   `ind x ≤ ind y`, and so does the chain of `(x, y)` in a twisting chain system
   (`TauCeti.TwistingChainSystem.chain_eq_zero_of_le`).
+* `TauCeti.twistingChainSum_eq_zero_of_isEmpty`, `TauCeti.twistingChainSum_eq_zero_of_eq_empty`:
+  the twisting sum of `(x, y)` vanishes when nothing composes into `M x y`, for instance when the
+  composition maps land in an empty set `A x y`; the chain of `(x, y)` of a twisting chain system
+  is then a cycle
+  (`TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_eq_empty`).
 * `TauCeti.twistingChainSum_eq_sum_subtype`, `TauCeti.twistingChainSum_congr`: only the `z`
   strictly between `y` and `x` in index contribute to the twisting sum of `(x, y)`, which therefore
   only depends on the chains of the pairs `(x, z)` and `(z, y)` for those `z`.
@@ -69,6 +81,8 @@ with coefficients in a DG local system.
   the composition maps.
 * `TauCeti.TwistingChainSystem.map_id`, `TauCeti.TwistingChainSystem.map_map`: push-forwards of
   twisting chain systems are functorial.
+* `TauCeti.TwistingChainSystem.twistingCocycle_map`: the twisting cocycle of a push-forward is the
+  twisting cocycle of the system for the composite evaluations.
 
 ## References
 
@@ -183,6 +197,54 @@ theorem chain_eq_zero_of_le (S : TwistingChainSystem ind ι R) {x y : P} (hxy : 
   eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (S.mem_graded x y)
 
 end TwistingChainSystem
+
+/-! ### Vanishing when nothing composes -/
+
+section Empty
+
+variable (ind ι R) in
+/-- **The twisting sum vanishes when nothing composes.** If every product `M x z × M z y` is
+empty, then every term `ι_* (s x z × s z y)` of the twisting sum of `(x, y)` is zero, since one of
+the two factors is a chain of an empty space. -/
+theorem twistingChainSum_eq_zero_of_isEmpty {x y : P} (hM : ∀ z, IsEmpty (M x z × M z y))
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R) :
+    twistingChainSum ind ι R s x y = 0 := by
+  rw [twistingChainSum_def]
+  refine Finset.sum_eq_zero fun z _ ↦ ?_
+  rcases isEmpty_prod.1 (hM z) with h | h
+  · rw [Subsingleton.elim (s x z) 0, map_zero, LinearMap.zero_apply, smul_zero]
+  · rw [Subsingleton.elim (s z y) 0, map_zero, smul_zero]
+
+variable (ind R) in
+/-- **The twisting sum vanishes when the composition maps land in an empty set.** If the
+composition maps land in the sets `A x y` and `A x y` is empty, then every product
+`M x z × M z y` is empty, so the twisting sum of `(x, y)` vanishes. -/
+theorem twistingChainSum_eq_zero_of_eq_empty {A : ∀ x y, Set (M x y)}
+    (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅)
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R) :
+    twistingChainSum ind ι R s x y = 0 :=
+  twistingChainSum_eq_zero_of_isEmpty ind ι R
+    (fun z ↦ ⟨fun p ↦ by simpa [hxy] using hA x z y p⟩) s
+
+namespace TwistingChainSystem
+
+/-- When nothing composes into `M x y`, the chain of `(x, y)` of a twisting chain system is a
+cycle. -/
+theorem cubicalChainDifferential_chain_eq_zero_of_isEmpty (S : TwistingChainSystem ind ι R)
+    {x y : P} (hM : ∀ z, IsEmpty (M x z × M z y)) :
+    cubicalChainDifferential (M x y) R (S.chain x y) = 0 := by
+  rw [S.twisting, twistingChainSum_eq_zero_of_isEmpty ind ι R hM]
+
+/-- When the composition maps land in the sets `A x y` and `A x y` is empty, the chain of `(x, y)`
+of a twisting chain system is a cycle. -/
+theorem cubicalChainDifferential_chain_eq_zero_of_eq_empty (S : TwistingChainSystem ind ι R)
+    {A : ∀ x y, Set (M x y)} (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅) :
+    cubicalChainDifferential (M x y) R (S.chain x y) = 0 := by
+  rw [S.twisting, twistingChainSum_eq_zero_of_eq_empty ind R hA hxy]
+
+end TwistingChainSystem
+
+end Empty
 
 /-! ### The twisting sum is a cycle -/
 
@@ -380,6 +442,19 @@ theorem map_map {L : P → P → Type*} [∀ x y, TopologicalSpace (L x y)]
         simp only [ContinuousMap.comp_apply, hφ, hψ] :=
   ext fun x y ↦ by
     rw [map_chain, map_chain, map_chain, cubicalChainSumMap_comp, LinearMap.comp_apply]
+
+variable {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] {q : ∀ x y, C(N x y, G)}
+
+/-- **The twisting cocycle of a push-forward** along `φ`, evaluated by `q`, is the twisting cocycle
+of the system itself evaluated by the composites `q x y ∘ φ x y`. -/
+theorem twistingCocycle_map (S : TwistingChainSystem ind ι R)
+    (hq : ∀ x z y (u : N x z) (v : N z y), q x y (κ x z y (u, v)) = q x z u * q z y v) :
+    (S.map φ hφ).twistingCocycle q hq =
+      S.twistingCocycle (fun x y ↦ (q x y).comp (φ x y))
+        fun x z y u v ↦ by simp only [ContinuousMap.comp_apply, hφ, hq] := by
+  ext x y
+  rw [twistingCocycle_m, twistingCocycle_m, map_chain, cubicalChainSumMap_comp,
+    LinearMap.comp_apply]
 
 end TwistingChainSystem
 

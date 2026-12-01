@@ -19,7 +19,8 @@ the composite in matrix language: a scalar lies in the spectrum of a matrix over
 when the matrix has a nonzero eigenvector for it, and the eigenspace at `μ` is trivial when
 `A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
 the same dimension, and that an endomorphism and its matrix in a basis have eigenspaces of the same
-dimension.
+dimension; the coordinates of the basis identify the eigenspace of the endomorphism at `μ` with
+the kernel of its matrix minus `μ • 1`.
 
 ## Main results
 
@@ -31,6 +32,11 @@ dimension.
   have the same dimension.
 * `LinearMap.finrank_eigenspace_toLin'_toMatrix`: the eigenspaces of an endomorphism and of its
   matrix in a basis have the same dimension.
+
+## Main definitions
+
+* `Module.Basis.eigenspaceEquivKer`: the coordinates of a basis `b` identify the eigenspace of an
+  endomorphism `f` at `μ` with the kernel of `[f]_b - μ • 1`.
 -/
 
 public section
@@ -95,3 +101,36 @@ theorem finrank_eigenspace_toLin'_toMatrix (b : Module.Basis n R M) (f : Module.
     Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
 
 end LinearMap
+
+namespace Module.Basis
+
+variable {n R M : Type*} [Fintype n] [DecidableEq n] [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The coordinates of a basis `b` carry the eigenspace of an endomorphism `f` at `μ` onto the
+kernel of `[f]_b - μ • 1`, the eigenvectors of the matrix of `f` in `b`. -/
+noncomputable def eigenspaceEquivKer (b : Basis n R M) (f : Module.End R M) (μ : R) :
+    Module.End.eigenspace f μ ≃ₗ[R]
+      LinearMap.ker (LinearMap.toMatrix b b f - μ • 1).mulVecLin :=
+  b.equivFun.ofSubmodules _ _ <| by
+    rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := b.equivFun)
+      (g := Matrix.toLin' (LinearMap.toMatrix b b f))
+      (fun x ↦ by simp [LinearMap.toMatrix_mulVec_repr]) μ,
+      Submodule.map_comap_eq_of_surjective b.equivFun.surjective]
+    ext x
+    simp [sub_eq_zero]
+
+/-- `Module.Basis.eigenspaceEquivKer` takes an eigenvector to its coordinates. -/
+@[simp]
+theorem coe_eigenspaceEquivKer_apply (b : Basis n R M) (f : Module.End R M) (μ : R)
+    (v : Module.End.eigenspace f μ) : (b.eigenspaceEquivKer f μ v : n → R) = b.repr v :=
+  (rfl)
+
+/-- The inverse of `Module.Basis.eigenspaceEquivKer` takes coordinates to the corresponding linear
+combination of the basis vectors. -/
+@[simp]
+theorem coe_eigenspaceEquivKer_symm_apply (b : Basis n R M) (f : Module.End R M) (μ : R)
+    (x : LinearMap.ker (LinearMap.toMatrix b b f - μ • 1).mulVecLin) :
+    ((b.eigenspaceEquivKer f μ).symm x : M) = ∑ i, (x : n → R) i • b i :=
+  b.equivFun_symm_apply x
+
+end Module.Basis

@@ -93,6 +93,10 @@ derivative bounds; it localizes operators to the frequencies of a single block.
 * `ContDiffBump.littlewoodPaleyOverlap`, `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero`,
   and `ContDiffBump.exists_inhomogeneousLittlewoodPaley_mul_eq_zero`: explicit overlap width and
   finite overlap of the pieces, also between the partitions of two bump functions.
+* `ContDiffBump.sum_Ico_inhomogeneousLittlewoodPaley_mul` and
+  `ContDiffBump.mul_one_sub_sum_range_eq_sum_Ico`: with the overlap width `L`, only the pieces
+  `ψᵢ` with `k - L ≤ i < k + L` meet `ψₖ`, so `∑_{k - L ≤ i < k + L} ψₖ ψᵢ = ψₖ`, and the tail
+  `ψₖ (1 - ∑_{i < N} ψᵢ)` is the sum of the products `ψₖ ψᵢ` over that window with `N ≤ i`.
 * `ContDiffBump.two_pow_le_of_inhomogeneousLittlewoodPaley_add_ne_zero`: a piece `ψⱼ` translated
   by `θ` meets only pieces `ψₖ` with `2^j ≤ c (1 + ‖θ‖) 2^k`, so that
   `ContDiffBump.inhomogeneousLittlewoodPaley_add_mul_eq_zero`: the product `ψⱼ (ζ + θ) ψₖ ζ`
@@ -165,18 +169,6 @@ namespace ContDiffBump
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Rescaling by `2^{-j}` turns an upper bound `‖ξ‖ ≤ 2^j r` into `‖2^{-j} ξ‖ ≤ r`. -/
-private lemma norm_two_zpow_inv_smul_le_iff {j : ℤ} {ξ : E} {r : ℝ} :
-    ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ ≤ r ↔ ‖ξ‖ ≤ 2 ^ j * r := by
-  rw [norm_inv_smul_of_nonneg (zpow_nonneg zero_le_two _), div_le_iff₀ (zpow_pos two_pos _),
-    mul_comm]
-
-/-- Rescaling by `2^{-j}` turns a lower bound `2^j r ≤ ‖ξ‖` into `r ≤ ‖2^{-j} ξ‖`. -/
-private lemma le_norm_two_zpow_inv_smul_iff {j : ℤ} {ξ : E} {r : ℝ} :
-    r ≤ ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ ↔ 2 ^ j * r ≤ ‖ξ‖ := by
-  rw [norm_inv_smul_of_nonneg (zpow_nonneg zero_le_two _), le_div_iff₀ (zpow_pos two_pos _),
-    mul_comm]
-
 /-- Rescaling by `2^{-j}` shrinks a vector at least as much as rescaling by `2^{1-j}`. -/
 private lemma norm_two_zpow_inv_smul_le_sub_one (j : ℤ) (ξ : E) :
     ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ ≤ ‖((2 : ℝ) ^ (j - 1))⁻¹ • ξ‖ := by
@@ -222,7 +214,7 @@ theorem contDiff_ofReal_littlewoodPaley {n : ℕ∞} (j : ℤ) :
 are `1`. -/
 theorem littlewoodPaley_eq_zero_of_norm_le {j : ℤ} {ξ : E}
     (hξ : ‖ξ‖ ≤ 2 ^ (j - 1) * φ.rIn) : φ.littlewoodPaley j ξ = 0 := by
-  have h1 : ‖((2 : ℝ) ^ (j - 1))⁻¹ • ξ‖ ≤ φ.rIn := norm_two_zpow_inv_smul_le_iff.2 hξ
+  have h1 : ‖((2 : ℝ) ^ (j - 1))⁻¹ • ξ‖ ≤ φ.rIn := (norm_inv_smul_le_iff (zpow_pos two_pos _)).2 hξ
   have h2 := (norm_two_zpow_inv_smul_le_sub_one j ξ).trans h1
   rw [littlewoodPaley_apply, φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h1),
     φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h2), sub_self]
@@ -236,7 +228,7 @@ theorem littlewoodPaley_apply_zero (j : ℤ) : φ.littlewoodPaley j 0 = 0 :=
 are `0`. -/
 theorem littlewoodPaley_eq_zero_of_le_norm {j : ℤ} {ξ : E}
     (hξ : 2 ^ j * φ.rOut ≤ ‖ξ‖) : φ.littlewoodPaley j ξ = 0 := by
-  have h1 : φ.rOut ≤ ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ := le_norm_two_zpow_inv_smul_iff.2 hξ
+  have h1 : φ.rOut ≤ ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ := (le_norm_inv_smul_iff (zpow_pos two_pos _)).2 hξ
   have h2 := h1.trans (norm_two_zpow_inv_smul_le_sub_one j ξ)
   rw [littlewoodPaley_apply, φ.zero_of_le_dist (by rwa [dist_zero_right]),
     φ.zero_of_le_dist (by rwa [dist_zero_right]), sub_self]
@@ -255,7 +247,8 @@ theorem exists_littlewoodPaley_pos [Nontrivial E] (j : ℤ) : ∃ ξ, 0 < φ.lit
   obtain ⟨ξ, hξ⟩ := exists_norm_eq E (mul_pos (zpow_pos two_pos (j - 1)) φ.rOut_pos).le
   refine ⟨ξ, ?_⟩
   have h1 : φ (((2 : ℝ) ^ (j - 1))⁻¹ • ξ) = 0 :=
-    φ.zero_of_le_dist (by rw [dist_zero_right]; exact le_norm_two_zpow_inv_smul_iff.2 hξ.ge)
+    φ.zero_of_le_dist (by
+      rw [dist_zero_right]; exact (le_norm_inv_smul_iff (zpow_pos two_pos _)).2 hξ.ge)
   rw [littlewoodPaley_apply, h1, sub_zero]
   refine φ.pos_of_mem_ball (mem_ball_zero_iff.2 ?_)
   rw [norm_inv_smul_of_nonneg (zpow_nonneg zero_le_two _), hξ, zpow_sub_one₀ two_ne_zero,
@@ -351,8 +344,10 @@ private lemma exists_Ioc_littlewoodPaley {ξ : E} (hξ : ξ ≠ 0) :
       (mul_lt_mul_of_pos_left φ.rIn_lt_rOut (zpow_pos two_pos _)))
     exact ((zpow_lt_zpow_iff_right₀ one_lt_two).1 (lt_of_mul_lt_mul_right h φ.rOut_pos.le)).le
   refine ⟨a, b + 1, hab, fun j hj ↦ φ.littlewoodPaley_eq_zero_of_notMem_Ioc ha' hb' hj, ?_, ?_⟩
-  · exact φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 (norm_two_zpow_inv_smul_le_iff.2 hb'))
-  · exact φ.zero_of_le_dist (by rw [dist_zero_right]; exact le_norm_two_zpow_inv_smul_iff.2 ha')
+  · exact φ.one_of_mem_closedBall
+      (mem_closedBall_zero_iff.2 ((norm_inv_smul_le_iff (zpow_pos two_pos _)).2 hb'))
+  · exact φ.zero_of_le_dist (by
+      rw [dist_zero_right]; exact (le_norm_inv_smul_iff (zpow_pos two_pos _)).2 ha')
 
 /-- **The Littlewood–Paley partition of unity.** For `ξ ≠ 0`, `∑ⱼ ψⱼ ξ = 1`, the sum having
 only finitely many nonzero terms. -/
@@ -568,9 +563,10 @@ theorem inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le {j : ℕ} {ξ : E}
 theorem inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le {j : ℕ} {ξ : E}
     (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) :
     φ.inhomogeneousLittlewoodPaley (j + 1) ξ = 1 := by
-  have h₁' : φ.rOut ≤ ‖((2 : ℝ) ^ (j : ℤ))⁻¹ • ξ‖ := le_norm_two_zpow_inv_smul_iff.2 (by simpa)
+  have h₁' : φ.rOut ≤ ‖((2 : ℝ) ^ (j : ℤ))⁻¹ • ξ‖ :=
+    (le_norm_inv_smul_iff (zpow_pos two_pos _)).2 (by simpa)
   have h₂' : ‖((2 : ℝ) ^ ((j + 1 : ℕ) : ℤ))⁻¹ • ξ‖ ≤ φ.rIn :=
-    norm_two_zpow_inv_smul_le_iff.2 (by simpa)
+    (norm_inv_smul_le_iff (zpow_pos two_pos _)).2 (by simpa)
   rw [zpow_natCast] at h₁' h₂'
   rw [inhomogeneousLittlewoodPaley_succ_apply,
     φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h₂'),
@@ -773,6 +769,60 @@ theorem exists_inhomogeneousLittlewoodPaley_mul_eq_zero (φ' : ContDiffBump (0 :
     ∃ L : ℕ, ∀ j k : ℕ, j + L ≤ k → ∀ ξ : E,
       φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0 :=
   ⟨φ.littlewoodPaleyOverlap φ', fun _ _ hjk ξ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ' hjk ξ⟩
+
+/-- **Finite overlap in a window.** The pieces `ψₖ` and `ψᵢ` of the partition have disjoint
+supports unless `i` lies in the window `k - L ≤ i < k + L`, for the overlap width
+`L = φ.littlewoodPaleyOverlap φ`. -/
+theorem inhomogeneousLittlewoodPaley_mul_eq_zero_of_notMem_Ico {k i : ℕ}
+    (hi : i ∉ Finset.Ico (k - φ.littlewoodPaleyOverlap φ) (k + φ.littlewoodPaleyOverlap φ))
+    (ξ : E) : φ.inhomogeneousLittlewoodPaley k ξ * φ.inhomogeneousLittlewoodPaley i ξ = 0 := by
+  rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hi
+  rcases hi with hi | hi
+  · rw [mul_comm]
+    exact φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ (by omega) ξ
+  · exact φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ hi ξ
+
+/-- **The partition of unity seen by one piece.** `∑_{k - L ≤ i < k + L} ψₖ ψᵢ = ψₖ` for the overlap
+width `L = φ.littlewoodPaleyOverlap φ`: the pieces sum to one, and only those in the window meet
+`ψₖ`. -/
+theorem sum_Ico_inhomogeneousLittlewoodPaley_mul (k : ℕ) (ξ : E) :
+    ∑ i ∈ Finset.Ico (k - φ.littlewoodPaleyOverlap φ) (k + φ.littlewoodPaleyOverlap φ),
+      φ.inhomogeneousLittlewoodPaley k ξ * φ.inhomogeneousLittlewoodPaley i ξ =
+      φ.inhomogeneousLittlewoodPaley k ξ := by
+  rw [← Finset.mul_sum, mul_comm]
+  refine sum_mul_eq_right_of_mul_eq_zero (e := Nat.cast)
+    (fun i j h ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ (by exact_mod_cast h) ξ)
+    (fun _ ↦ φ.hasSum_inhomogeneousLittlewoodPaley ξ) fun i hi ↦ ?_
+  rw [abs_sub_lt_iff] at hi
+  rw [Finset.mem_Ico]
+  omega
+
+/-- **The tail of the partition seen by one piece.** For the overlap width
+`L = φ.littlewoodPaleyOverlap φ`, `ψₖ (1 - ∑_{i < N} ψᵢ) = ∑_{k - L ≤ i < k + L, N ≤ i} ψₖ ψᵢ`: the
+pieces `ψᵢ` with `i` at least `L` away from `k` do not meet `ψₖ`. -/
+theorem mul_one_sub_sum_range_eq_sum_Ico (k N : ℕ) (ξ : E) :
+    φ.inhomogeneousLittlewoodPaley k ξ *
+        (1 - ∑ i ∈ Finset.range N, φ.inhomogeneousLittlewoodPaley i ξ) =
+      ∑ i ∈ Finset.Ico (k - φ.littlewoodPaleyOverlap φ) (k + φ.littlewoodPaleyOverlap φ),
+        if N ≤ i then φ.inhomogeneousLittlewoodPaley k ξ * φ.inhomogeneousLittlewoodPaley i ξ
+        else 0 := by
+  set W := Finset.Ico (k - φ.littlewoodPaleyOverlap φ) (k + φ.littlewoodPaleyOverlap φ)
+  have hN : ∑ i ∈ Finset.range N,
+      φ.inhomogeneousLittlewoodPaley k ξ * φ.inhomogeneousLittlewoodPaley i ξ =
+      ∑ i ∈ W, if i < N then
+        φ.inhomogeneousLittlewoodPaley k ξ * φ.inhomogeneousLittlewoodPaley i ξ else 0 := by
+    rw [← Finset.sum_filter]
+    refine (Finset.sum_subset (fun i hi ↦ ?_) fun i hi hi' ↦
+      φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_notMem_Ico (fun hiW ↦ hi' ?_) ξ).symm
+    · simp only [Finset.mem_filter, Finset.mem_range] at hi ⊢
+      exact hi.2
+    · simp only [Finset.mem_filter, Finset.mem_range] at hi ⊢
+      exact ⟨hiW, hi⟩
+  rw [mul_sub, mul_one, Finset.mul_sum, hN]
+  nth_rw 1 [← φ.sum_Ico_inhomogeneousLittlewoodPaley_mul k ξ]
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  split_ifs <;> first | omega | ring
 
 /-- **Translated pieces meet only pieces of comparable size.** If the translate `ψⱼ (· + θ)` and
 the piece `ψₖ` are both nonzero at `ζ`, then `2^j ≤ c (1 + ‖θ‖) 2^k` with

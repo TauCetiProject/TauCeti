@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Tactic.Module
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -42,14 +43,19 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   A section that is bounded on a box `[-R, R] × [0, 1]` and vanishes outside it lies in every `Lᵖ`
   of the strip (`TauCeti.StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero`), in particular a
   continuous section vanishing for `|s|` large
-  (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`); so does `z ↦ Y (t, u z) (δ z)` for
-  `δ` in `Lᵖ`, `u` continuous and `Y (t, x)` a continuous field vanishing for `x` outside a compact
-  set (`TauCeti.StripSobolev.memLp_apply_of_eventually_eq_zero`).
+  (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`), such as a product section `φ(s) ψ(t)`
+  with `φ` compactly supported (`TauCeti.StripSobolev.memLp_smul_of_hasCompactSupport`); so does
+  `z ↦ Y (t, u z) (δ z)` for `δ` in `Lᵖ`, `u` continuous and `Y (t, x)` a continuous field
+  vanishing for `x` outside a compact set
+  (`TauCeti.StripSobolev.memLp_apply_of_eventually_eq_zero`).
 * The **jet** of a section is `TauCeti.StripSobolev.jet ξ = (ξ, ∂s ξ, ∂t ξ)`. It is continuous for
   `C¹` maps, linear on differentiable maps, vanishes where the section vanishes near a point,
   bounds each of its components (`TauCeti.StripSobolev.norm_le_norm_jet`,
   `TauCeti.StripSobolev.norm_fderiv_one_zero_le_norm_jet`,
-  `TauCeti.StripSobolev.norm_fderiv_zero_one_le_norm_jet`), and is in `Lᵖ` on the strip for a
+  `TauCeti.StripSobolev.norm_fderiv_zero_one_le_norm_jet`), is bounded in turn by the section
+  plus the derivative (`TauCeti.StripSobolev.norm_jet_le_norm_add_norm_fderiv`), so that the jet
+  of a difference is bounded by `C¹` distances (`TauCeti.StripSobolev.norm_jet_sub_le`,
+  `TauCeti.StripSobolev.norm_jet_sub_le_add`), and is in `Lᵖ` on the strip for a
   `C¹` map vanishing for `|s|` large (`TauCeti.StripSobolev.memLp_jet_of_contDiff`). For a
   section vanishing for `s ∉ (a, b)`, a function vanishing wherever the jet does has the same
   integral over the strip and over `[a, b] × [0, 1]`
@@ -60,16 +66,19 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   (`TauCeti.StripSobolev.integrable_inner_apply_jet`). The jet also
   bounds the whole derivative (`TauCeti.StripSobolev.norm_fderiv_le_two_mul_norm_jet`), so a `C¹`
   cutoff supported in a set `P` multiplies a section into a map whose derivative is bounded in
-  `Lᵖ(ℝ²)` by the jet on `P` (`TauCeti.eLpNorm_fderiv_smul_le_of_tsupport_subset`).
-* The **restricted value** `TauCeti.StripSobolev.restrictValue T` takes an `L²` jet on the strip
-  to its value on the compact piece `[-T, T] × [0, 1]`, the operator whose compactness is
+  `Lᵖ(ℝ²)` by the jet on `P` (`TauCeti.eLpNorm_fderiv_smul_le_of_tsupport_subset`). A map
+  whose jet is in `Lᵖ` has its directional derivatives in `Lᵖ`
+  (`MeasureTheory.MemLp.fderiv_apply_of_jet`).
+* The **restricted value** `TauCeti.StripSobolev.restrictValue p T` takes an `Lᵖ` jet on the
+  strip to its value on the compact piece `[-T, T] × [0, 1]`, the operator whose compactness is
   Rellich's theorem on the cylinder and on the strip.
 * **Multiplication by a function `β(s)`** acts on jets through the coefficient field
   `TauCeti.StripSobolev.cutoffCoeff`, `(ξ, ξ_s, ξ_t) ↦ (β ξ, β ξ_s + β' ξ, β ξ_t)`, the change of
   frame by `β(s) • id` (`TauCeti.StripSobolev.cutoffCoeff_eq_frameJetCoeff` and
   `TauCeti.StripSobolev.jet_frame_eq_frameJetCoeff`), which is multiplicative and additive in
   `β` and essentially bounded on the strip when `β` is `C¹` with `β` and `β'` bounded
-  (`TauCeti.StripSobolev.memLp_cutoffCoeff`).
+  (`TauCeti.StripSobolev.memLp_cutoffCoeff`). A linear map applied to it splits into `β` and `β'`
+  terms (`ContinuousLinearMap.apply_cutoffCoeff`).
 * **Translation in the `s` direction** preserves the strip measure
   (`TauCeti.StripSobolev.measurePreserving_add_strip`) and commutes with taking jets
   (`TauCeti.StripSobolev.jet_comp_add`). It acts on `Lᵖ` of the strip by linear isometric
@@ -91,7 +100,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter Topology
-open scoped ENNReal
+open scoped ENNReal BoundedContinuousFunction
 
 namespace TauCeti.StripSobolev
 
@@ -157,6 +166,42 @@ theorem norm_fderiv_le_two_mul_norm_jet (ξ : ℝ × ℝ → V) (z : ℝ × ℝ)
     ‖fderiv ℝ ξ z‖ ≤ 2 * ‖jet ξ z‖ := by
   linarith [(fderiv ℝ ξ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one,
     norm_fderiv_one_zero_le_norm_jet ξ z, norm_fderiv_zero_one_le_norm_jet ξ z]
+
+/-- The jet is bounded by the section plus any common bound on the two partial derivatives. -/
+theorem norm_jet_le_norm_add_of_le {ξ : ℝ × ℝ → V} {z : ℝ × ℝ} {c : ℝ}
+    (h₁ : ‖fderiv ℝ ξ z (1, 0)‖ ≤ c) (h₂ : ‖fderiv ℝ ξ z (0, 1)‖ ≤ c) :
+    ‖jet ξ z‖ ≤ ‖ξ z‖ + c := by
+  rw [jet_apply, Prod.norm_mk, Prod.norm_mk]
+  exact max_le (le_add_of_nonneg_right ((norm_nonneg _).trans h₁))
+    (max_le (h₁.trans (le_add_of_nonneg_left (norm_nonneg _)))
+      (h₂.trans (le_add_of_nonneg_left (norm_nonneg _))))
+
+/-- The jet is bounded by the section plus the operator norm of the derivative; a converse to
+`norm_le_norm_jet` and `norm_fderiv_le_two_mul_norm_jet`. -/
+theorem norm_jet_le_norm_add_norm_fderiv (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖jet ξ z‖ ≤ ‖ξ z‖ + ‖fderiv ℝ ξ z‖ :=
+  norm_jet_le_norm_add_of_le
+    (((fderiv ℝ ξ z).le_opNorm_of_le (by simp)).trans_eq (mul_one _))
+    (((fderiv ℝ ξ z).le_opNorm_of_le (by simp)).trans_eq (mul_one _))
+
+/-- The jet of `f - g` at a point where both are differentiable is bounded by the `C¹` distance of
+`f` and `g` at that point. -/
+theorem norm_jet_sub_le {f g : ℝ × ℝ → V} {z : ℝ × ℝ} (hf : DifferentiableAt ℝ f z)
+    (hg : DifferentiableAt ℝ g z) :
+    ‖jet (f - g) z‖ ≤ ‖f z - g z‖ + ‖fderiv ℝ f z - fderiv ℝ g z‖ := by
+  simpa [fderiv_sub hf hg] using norm_jet_le_norm_add_norm_fderiv (f - g) z
+
+/-- The jet of `f - g` is bounded by the sum of the `C¹` distances of `f` and of `g` from a value
+`y` and a derivative `L`, such as those of a stationary cylinder. -/
+theorem norm_jet_sub_le_add {f g : ℝ × ℝ → V} {z : ℝ × ℝ} (hf : DifferentiableAt ℝ f z)
+    (hg : DifferentiableAt ℝ g z) (y : V) (L : ℝ × ℝ →L[ℝ] V) :
+    ‖jet (f - g) z‖ ≤
+      ‖f z - y‖ + ‖fderiv ℝ f z - L‖ + (‖g z - y‖ + ‖fderiv ℝ g z - L‖) := by
+  have h₁ := norm_sub_le_norm_sub_add_norm_sub (f z) y (g z)
+  have h₂ := norm_sub_le_norm_sub_add_norm_sub (fderiv ℝ f z) L (fderiv ℝ g z)
+  rw [norm_sub_rev y] at h₁
+  rw [norm_sub_rev L] at h₂
+  linarith [norm_jet_sub_le hf hg]
 
 variable {ξ η : ℝ × ℝ → V}
 
@@ -256,6 +301,16 @@ theorem memLp_stripMeasure_of_continuous {u : ℝ × ℝ → V} (hu : Continuous
   exact memLp_stripMeasure_of_bound_of_eq_zero hu.aestronglyMeasurable
     (fun z hz ↦ hC z ⟨mem_univ _, hz.2⟩) hR p
 
+/-- A product section `φ(s) ψ(t)`, with `φ` continuous of compact support and `ψ` continuous,
+lies in every `Lᵖ` of the strip. -/
+theorem memLp_smul_of_hasCompactSupport {φ : ℝ → ℝ} (hφ : Continuous φ)
+    (hφc : HasCompactSupport φ) {ψ : ℝ → V} (hψ : Continuous ψ) (p : ℝ≥0∞) :
+    MemLp (fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2) p stripMeasure := by
+  obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
+  exact memLp_stripMeasure_of_continuous (u := fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2)
+    ((hφ.comp continuous_fst).smul (hψ.comp continuous_snd)) (R := R)
+    (fun z hz ↦ by rw [hR z.1 (by rw [Real.norm_eq_abs]; exact hz.le), zero_smul]) p
+
 omit [NormedSpace ℝ V] in
 /-- The variation `z ↦ Y (t, u z) (δ z)` of a continuous field `Y (t, x)` vanishing for `x` outside
 a compact set lies in `Lᵖ` of the strip when `δ` does. -/
@@ -306,18 +361,24 @@ theorem integral_strip_eq_setIntegral_of_jet_eq_zero {E : Type*} [NormedAddCommG
 
 /-! ### The restricted value -/
 
-/-- The value of an `L²` jet on the strip, restricted to the compact piece `[-T, T] × [0, 1]`. -/
-def restrictValue (T : ℝ) :
-    Lp (V × V × V) 2 stripMeasure →L[ℝ]
-      Lp V 2 (stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)) :=
-  (LpToLpRestrictCLM (ℝ × ℝ) V ℝ stripMeasure 2 (Icc (-T) T ×ˢ Icc 0 1)).comp
-    ((ContinuousLinearMap.fst ℝ V (V × V)).compLpL 2 stripMeasure)
+section RestrictValue
 
-/-- The restricted value of an `L²` jet is represented by the first component of the jet. -/
-theorem coeFn_restrictValue (T : ℝ) (f : Lp (V × V × V) 2 stripMeasure) :
-    restrictValue T f =ᵐ[stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)] fun z ↦ (f z).1 :=
+variable (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+/-- The value of an `Lᵖ` jet on the strip, restricted to the compact piece `[-T, T] × [0, 1]`. -/
+def restrictValue (T : ℝ) :
+    Lp (V × V × V) p stripMeasure →L[ℝ]
+      Lp V p (stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)) :=
+  (LpToLpRestrictCLM (ℝ × ℝ) V ℝ stripMeasure p (Icc (-T) T ×ˢ Icc 0 1)).comp
+    ((ContinuousLinearMap.fst ℝ V (V × V)).compLpL p stripMeasure)
+
+/-- The restricted value of an `Lᵖ` jet is represented by the first component of the jet. -/
+theorem coeFn_restrictValue (T : ℝ) (f : Lp (V × V × V) p stripMeasure) :
+    restrictValue p T f =ᵐ[stripMeasure.restrict (Icc (-T) T ×ˢ Icc 0 1)] fun z ↦ (f z).1 :=
   (LpToLpRestrictCLM_coeFn ℝ _ _).trans
     (ae_restrict_of_ae ((ContinuousLinearMap.fst ℝ V (V × V)).coeFn_compLpL f))
+
+end RestrictValue
 
 /-! ### Multiplication by a function of `s` -/
 
@@ -333,6 +394,16 @@ def sSlot : V × V × V →L[ℝ] V × V × V :=
 @[simp]
 theorem sSlot_apply (v : V × V × V) : sSlot V v = (0, v.1, 0) := by
   simp [sSlot]
+
+/-- `sSlot V` does not increase norms. -/
+theorem norm_sSlot_apply_le (v : V × V × V) : ‖sSlot V v‖ ≤ ‖v‖ := by
+  simp [Prod.norm_def]
+
+variable (V) in
+/-- `sSlot V` has operator norm at most `1`. -/
+theorem opNorm_sSlot_le : ‖sSlot V‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
+    simpa using norm_sSlot_apply_le v
 
 variable (V) in
 /-- The coefficient field of multiplication by a function `β(s)` of the first variable, acting
@@ -354,6 +425,14 @@ theorem cutoffCoeff_apply (β : ℝ → ℝ) (z : ℝ × ℝ) (v : V × V × V) 
     cutoffCoeff V β z v = (β z.1 • v.1, β z.1 • v.2.1 + deriv β z.1 • v.1, β z.1 • v.2.2) := by
   obtain ⟨a, b, c⟩ := v
   simp [cutoffCoeff]
+
+/-- A linear map `L` applied to the jet `cutoffCoeff V β z v` is `β` times `L v` plus `β'` times
+`L` applied to the value of `v` placed in the `s`-derivative slot. -/
+theorem _root_.ContinuousLinearMap.apply_cutoffCoeff {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] (L : V × V × V →L[ℝ] W) (β : ℝ → ℝ) (z : ℝ × ℝ) (v : V × V × V) :
+    L (cutoffCoeff V β z v) = β z.1 • L v + deriv β z.1 • L (0, v.1, 0) := by
+  simp only [cutoffCoeff_def, add_apply, smul_apply,
+    ContinuousLinearMap.id_apply, sSlot_apply, map_add, map_smul]
 
 /-- Where `β` is locally constant, equal to `b`, multiplication by `β(s)` is multiplication by `b`:
 the derivative term vanishes. -/
@@ -394,9 +473,7 @@ theorem norm_cutoffCoeff_le (β : ℝ → ℝ) (z : ℝ × ℝ) :
     ‖cutoffCoeff V β z‖ ≤ |β z.1| + |deriv β z.1| := by
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_eq_abs]
   · exact mul_le_of_le_one_right (abs_nonneg _) ContinuousLinearMap.norm_id_le
-  · refine mul_le_of_le_one_right (abs_nonneg _) ?_
-    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
-    simp [Prod.norm_def]
+  · exact mul_le_of_le_one_right (abs_nonneg _) (opNorm_sSlot_le V)
 
 /-- For a `C¹` function `β` with `β` and `β'` bounded, the coefficient field of multiplication by
 `β(s)` is essentially bounded. -/
@@ -566,6 +643,14 @@ theorem eLpNorm_fderiv_le_two_mul_eLpNorm_jet {μ : Measure (ℝ × ℝ)}
   (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hξ
     (.of_forall (norm_fderiv_le_two_mul_norm_jet ξ)) p).trans_eq (by simp)
 
+/-- The directional derivatives of a map whose jet is in `Lᵖ` are in `Lᵖ`, in every direction. -/
+theorem _root_.MeasureTheory.MemLp.fderiv_apply_of_jet {μ : Measure (ℝ × ℝ)} {p : ℝ≥0∞}
+    (h : MemLp (jet ξ) p μ) (e : ℝ × ℝ) : MemLp (fun z ↦ fderiv ℝ ξ z e) p μ := by
+  have he : e = e.1 • ((1 : ℝ), (0 : ℝ)) + e.2 • ((0 : ℝ), (1 : ℝ)) := by ext <;> simp
+  rw [he]
+  simpa only [map_add, map_smul, jet_apply, Pi.add_def, Pi.smul_def] using
+    (h.snd.fst.const_smul e.1).add (h.snd.snd.const_smul e.2)
+
 /-! ### The `Lᵖ` jets of a space of sections and their closure -/
 
 /-- A space `S` of maps `ξ : ℝ × ℝ → V` whose elements are differentiable with jet in `Lᵖ` of the
@@ -641,7 +726,7 @@ theorem sq_norm_jetLp_le_integral [HasLpJets 2 S] (ξ : S) (hξ : ContDiff ℝ 1
 /-- The squared norm of the restricted value of the jet of an element `ξ` of `S` is the integral
 of `‖ξ‖²` over `[-T, T] × [0, 1]`. -/
 theorem sq_norm_restrictValue_jetLp [HasLpJets 2 S] (T : ℝ) (ξ : S) :
-    ‖restrictValue T (jetLp 2 S ξ)‖ ^ 2 =
+    ‖restrictValue 2 T (jetLp 2 S ξ)‖ ^ 2 =
       ∫ z in Icc (-T) T ×ˢ Icc (0 : ℝ) 1, ‖(ξ : ℝ × ℝ → V) z‖ ^ 2 := by
   -- On subsets of the strip, the strip measure is Lebesgue measure.
   have hμ : stripMeasure.restrict (Icc (-T) T ×ˢ Icc (0 : ℝ) 1) =
@@ -650,7 +735,7 @@ theorem sq_norm_restrictValue_jetLp [HasLpJets 2 S] (T : ℝ) (ξ : S) :
       inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
   rw [← Lp.integral_norm_sq_eq_norm_sq, ← hμ]
   refine integral_congr_ae ?_
-  filter_upwards [coeFn_restrictValue T (jetLp 2 S ξ), ae_restrict_of_ae (coeFn_jetLp 2 ξ)]
+  filter_upwards [coeFn_restrictValue 2 T (jetLp 2 S ξ), ae_restrict_of_ae (coeFn_jetLp 2 ξ)]
     with z h₁ h₂
   rw [h₁, h₂, jet_apply]
 
@@ -740,6 +825,48 @@ theorem jetClosure_induction₂ {P : jetClosure p S → jetClosure p S → Prop}
     (h : ∀ ξ η : S, P (toJetClosure p S ξ) (toJetClosure p S η)) (x y : jetClosure p S) :
     P x y :=
   (denseRange_toJetClosure p S).induction_on₂ hP h x y
+
+/-- Every element of `jetClosure p S` is the limit of the jets of a sequence of elements of
+`S`. -/
+theorem exists_seq_tendsto_toJetClosure (x : jetClosure p S) :
+    ∃ ξ : ℕ → S, Tendsto (fun n ↦ toJetClosure p S (ξ n)) atTop (𝓝 x) := by
+  obtain ⟨y, hy, hlim⟩ := mem_closure_iff_seq_limit.1 (denseRange_toJetClosure p S x)
+  choose ξ hξ using hy
+  exact ⟨ξ, by simpa only [hξ] using hlim⟩
+
+/-- Limits of bounded continuous functions depending continuously on `x : jetClosure p S` pass
+from the jets of the elements of `S` to all of `jetClosure p S`: if `T x` tends to `w` along `l`
+whenever `x` is the jet of an element of `S`, then it does so for every `x`, since `T x` is a
+uniform limit of such functions. -/
+theorem tendsto_of_forall_tendsto_toJetClosure {X W : Type*} [TopologicalSpace X]
+    [PseudoMetricSpace W] {T : jetClosure p S → X →ᵇ W} (hT : Continuous T) {l : Filter X}
+    {w : W} (h : ∀ ξ : S, Tendsto (T (toJetClosure p S ξ)) l (𝓝 w)) (x : jetClosure p S) :
+    Tendsto (T x) l (𝓝 w) := by
+  obtain ⟨ξ, hξ⟩ := exists_seq_tendsto_toJetClosure x
+  exact (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1
+    ((hT.tendsto x).comp hξ)).tendsto_of_eventually_tendsto (L := fun _ ↦ w)
+    (Eventually.of_forall fun n ↦ h (ξ n)) tendsto_const_nhds
+
+/-- Continuous representatives pass from the jets of the elements of `S` to all of
+`jetClosure p S`: if `T x`, read through `φ`, agrees almost everywhere on the strip with the value
+of `x`, the first component of its `Lᵖ` jet, whenever `x` is the jet of an element of `S`, then it
+does so for every `x`. -/
+theorem fst_ae_eq_of_forall_toJetClosure {X : Type*} [TopologicalSpace X]
+    {T : jetClosure p S → X →ᵇ V} (hT : Continuous T) {φ : ℝ × ℝ → X}
+    (h : ∀ ξ : S, (fun z ↦ ((toJetClosure p S ξ : Lp (V × V × V) p stripMeasure) z).1)
+      =ᵐ[stripMeasure] fun z ↦ T (toJetClosure p S ξ) (φ z))
+    (x : jetClosure p S) :
+    (fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).1) =ᵐ[stripMeasure] fun z ↦ T x (φ z) := by
+  obtain ⟨ξ, hξ⟩ := exists_seq_tendsto_toJetClosure x
+  -- The jets converge in `Lᵖ`, so a subsequence converges almost everywhere.
+  obtain ⟨ns, hmono, hns⟩ := (tendstoInMeasure_of_tendsto_Lp
+    ((continuous_subtypeVal.tendsto x).comp hξ)).exists_seq_tendsto_ae
+  -- The functions `T` of the jets converge uniformly, so pointwise.
+  have hT' := ((hT.tendsto x).comp hξ).comp hmono.tendsto_atTop
+  filter_upwards [hns, ae_all_iff.2 fun n ↦ h (ξ (ns n))] with z hz hzn
+  refine tendsto_nhds_unique ((continuous_fst.tendsto _).comp hz) ?_
+  exact (((continuous_eval_const (φ z)).tendsto _).comp hT').congr
+    fun n ↦ (hzn n).symm
 
 end JetLp
 

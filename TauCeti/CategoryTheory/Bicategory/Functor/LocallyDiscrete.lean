@@ -28,6 +28,9 @@ Consequently, pulling `F : LocallyDiscrete Λ ⥤ᵖ C` back along the identity 
 composite `f ⋙ g` instead of first along `g` and then along `f`, does not change its unit and
 composition comparisons. The restriction `F.over U` of `F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` to the
 slice `Over U` is the instance `P = (Over.forget U).op.toPseudofunctor` of such a composite.
+The constant pseudofunctor `CategoryTheory.Pseudofunctor.constant C D` on `C` with fibre a
+category `D` is Mathlib's `Functor.toPseudofunctor'` of the constant functor at `D`: its pullback
+functors and its unit and composition isomorphisms are identities.
 
 Finally, `CategoryTheory.LocallyDiscrete.mkCatPseudofunctor` builds a pseudofunctor
 `LocallyDiscrete B₀ ⥤ᵖ Cat` from functors, unit isomorphisms and composition isomorphisms
@@ -176,6 +179,47 @@ abbrev over : LocallyDiscrete (Over U)ᵒᵖ ⥤ᵖ Cat.{v', u'} :=
   (Over.forget U).op.toPseudofunctor.comp F
 
 end Over
+
+/-! ### The constant pseudofunctor -/
+
+section Constant
+
+universe v u v' u'
+
+variable (C : Type u) [Category.{v} C] (D : Type u') [Category.{v'} D]
+
+/-- The **constant pseudofunctor** on `C` with fibre `D`: every fibre is `D` and every pullback
+functor is the identity. -/
+def constant : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'} :=
+  ((Functor.const Cᵒᵖ).obj (Cat.of D)).toPseudofunctor'
+
+variable {C D}
+
+-- Not `@[simp]`: `simp` would rewrite the fibre inside the types of objects and arrows of the
+-- fibres, such as those of central sections, so left-hand sides mentioning them would not be in
+-- normal form.
+/-- The fibres of the constant pseudofunctor are `D`. -/
+theorem constant_obj (X : LocallyDiscrete Cᵒᵖ) : (constant C D).obj X = Cat.of D :=
+  rfl
+
+/-- The pullback functors of the constant pseudofunctor are the identity. -/
+@[simp]
+theorem constant_map {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) :
+    (constant C D).map f = 𝟙 (Cat.of D) :=
+  rfl
+
+/-- The unit isomorphisms of the constant pseudofunctor are identities. -/
+@[simp]
+theorem constant_mapId (X : LocallyDiscrete Cᵒᵖ) : (constant C D).mapId X = Iso.refl _ :=
+  rfl
+
+/-- The composition isomorphisms of the constant pseudofunctor are identities. -/
+@[simp]
+theorem constant_mapComp {X Y Z : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (constant C D).mapComp f g = Iso.refl _ :=
+  rfl
+
+end Constant
 
 end CategoryTheory.Pseudofunctor
 
@@ -608,3 +652,63 @@ lemma map_map_eq_iff_map_comp {X Y Z : B₀} (f : X ⟶ Y) (g : Y ⟶ Z)
     ← P.compIso_naturality_1 f g (f ≫ g) rfl ψ, cancel_epi, cancel_mono]
 
 end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.Functor
+
+open Bicategory
+
+/-- Composing the locally discrete promotion with the promoted identity of the strict target
+recovers the direct promotion. The comparison is propositional because composition introduces
+additional unit and composition isomorphisms. -/
+theorem toPseudofunctor_comp_id_eq_toPseudofunctor' {D B : Type*} [Category* D]
+    [Bicategory B] [Strict B] (F : D ⥤ B) :
+    F.toPseudofunctor.comp (𝟭 B).toPseudofunctor' = F.toPseudofunctor' := by
+  have hext (P Q : LocallyDiscrete D ⥤ᵖ B)
+      (h : P.toPrelaxFunctor = Q.toPrelaxFunctor) (hi : HEq P.mapId Q.mapId)
+      (hc : HEq (@Pseudofunctor.mapComp _ _ _ _ P) (@Pseudofunctor.mapComp _ _ _ _ Q)) :
+      P = Q := by
+    cases P
+    cases Q
+    rw [@Pseudofunctor.mk.injEq]
+    exact ⟨h, hi, hc⟩
+  apply hext
+  · -- The object and arrow maps agree. Local discreteness then determines all 2-cell maps.
+    have prelaxExt (P Q : PrelaxFunctor (LocallyDiscrete D) B)
+        (h : P.toPrelaxFunctorStruct.toPrefunctor = Q.toPrelaxFunctorStruct.toPrefunctor) :
+        P = Q := by
+      cases P with
+      | mk ps pi pc =>
+        cases Q with
+        | mk qs qi qc =>
+          cases ps
+          cases qs
+          rw [@PrelaxFunctor.mk.injEq, @PrelaxFunctorStruct.mk.injEq]
+          obtain rfl := h
+          refine ⟨rfl, heq_of_eq ?_⟩
+          funext a b f g η
+          obtain rfl := LocallyDiscrete.eq_of_hom η
+          rw [Subsingleton.elim η (𝟙 f)]
+          exact (pi f).trans (qi f).symm
+    exact prelaxExt _ _ rfl
+  · apply heq_of_eq
+    funext a
+    apply Iso.ext
+    obtain ⟨a⟩ := a
+    rw [Pseudofunctor.comp_mapId_eq_mapId']
+    simp only [Pseudofunctor.mapId', PrelaxFunctor.map₂Iso_eqToIso, Functor.toPseudofunctor'_mapId,
+      eqToIso.hom]
+    exact Category.comp_id _
+  · apply heq_of_eq
+    funext a b c f g
+    apply Iso.ext
+    obtain ⟨a⟩ := a
+    obtain ⟨b⟩ := b
+    obtain ⟨c⟩ := c
+    obtain ⟨f⟩ := f
+    obtain ⟨g⟩ := g
+    rw [Pseudofunctor.comp_mapComp_eq_mapComp']
+    simp only [Pseudofunctor.mapComp', PrelaxFunctor.map₂Iso_eqToIso,
+      Functor.toPseudofunctor'_mapComp, eqToIso.hom]
+    exact Category.comp_id _
+
+end CategoryTheory.Functor

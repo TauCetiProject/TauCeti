@@ -169,9 +169,7 @@ private theorem homotopy_mapDomain (w : ({x, y}ᶜ : Set ι) →₀ R) :
 
 private theorem subtypeDomain_homotopy (z : ι →₀ R) :
     (d.gaussianEliminationHomotopy x y z).subtypeDomain (· ∈ ({x, y}ᶜ : Set ι)) = 0 := by
-  ext ⟨j, hj⟩
-  have hjx : j ≠ x := fun h ↦ hj (by simp [h])
-  simp [gaussianEliminationHomotopy_apply, single_eq_of_ne hjx]
+  simp [gaussianEliminationHomotopy_apply]
 
 variable (hd : d ∘ₗ d = 0) (hxy : x ≠ y) (hu : IsUnit (d (Finsupp.single x 1) y))
 
