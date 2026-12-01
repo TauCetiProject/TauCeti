@@ -369,30 +369,16 @@ private theorem exists_seminorm_bound_iteratedFDeriv_pfe (n : ℕ) :
           exact hC _ v
       _ = _ := by simp [NNReal.smul_def, pfeDerivBasisLinear]
 
-/-- The partial transform along `e` of a Schwartz function, as a Schwartz function. -/
-private def pfeSchwartz (f : 𝓢(V, F)) : 𝓢(V, F) where
-  toFun := pfe e f
-  smooth' := contDiff_infty.mpr fun n ↦ contDiff_pfe e n f
-  decay' k n := by
-    obtain ⟨q, -, hq⟩ := exists_seminorm_bound_iteratedFDeriv_pfe (F := F) e n k
-    exact ⟨q f, hq f⟩
-
-/-- The partial transform along `e`, as a linear map of Schwartz space. -/
-private def pfeLinear : 𝓢(V, F) →ₗ[ℂ] 𝓢(V, F) where
-  toFun := pfeSchwartz e
-  map_add' f g := ext fun v ↦ congrFun (pfe_add e f g) v
-  map_smul' c f := ext fun v ↦ congrFun (pfe_smul e c f) v
-
 /-- The partial transform along `e`, as a continuous linear map of Schwartz space: each Schwartz
-seminorm of `pfe e f` is bounded by a continuous seminorm of `f`. -/
-private def pfeCLM : 𝓢(V, F) →L[ℂ] 𝓢(V, F) where
-  toLinearMap := pfeLinear e
-  cont := by
-    refine WithSeminorms.continuous_of_continuous_comp (schwartz_withSeminorms ℂ V F)
-      (pfeLinear e) fun m ↦ ?_
-    obtain ⟨q, hq, hb⟩ := exists_seminorm_bound_iteratedFDeriv_pfe (F := F) e m.2 m.1
-    exact Seminorm.continuous_of_le hq fun f ↦
-      seminorm_le_bound ℂ m.1 m.2 (pfeSchwartz e f) (apply_nonneg q f) (hb f)
+seminorm of `pfe e f` is bounded by a continuous seminorm of `f`, hence by a finite combination of
+Schwartz seminorms of `f`. -/
+private def pfeCLM : 𝓢(V, F) →L[ℂ] 𝓢(V, F) :=
+  mkCLM (fun f ↦ pfe e f) (fun f g v ↦ congrFun (pfe_add e f g) v)
+    (fun c f v ↦ congrFun (pfe_smul e c f) v)
+    (fun f ↦ contDiff_infty.mpr fun n ↦ contDiff_pfe e n f) fun m ↦ by
+      obtain ⟨q, hq, hb⟩ := exists_seminorm_bound_iteratedFDeriv_pfe (F := F) e m.2 m.1
+      obtain ⟨s, C, -, hqC⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℂ V F) q hq
+      exact ⟨s, C, C.property, fun f v ↦ (hb f v).trans (hqC f)⟩
 
 private theorem pfeCLM_apply (f : 𝓢(V, F)) (v : V) : pfeCLM e f v = pfe e f v :=
   (rfl)
