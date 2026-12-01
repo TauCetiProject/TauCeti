@@ -233,8 +233,8 @@ private theorem bijective_coadjointOrbitSphereMap :
     have hy : r • ofLp (y : ℝ³) ⬝ᵥ r • ofLp (y : ℝ³) =
         r • ofLp (x₀ : ℝ³) ⬝ᵥ r • ofLp (x₀ : ℝ³) := by
       simp only [smul_dotProduct, dotProduct_smul,
-        EuclideanSpace.dotProduct_ofLp_self_of_mem_sphere y.property,
-        EuclideanSpace.dotProduct_ofLp_self_of_mem_sphere x₀.property]
+        EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere y.property,
+        EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x₀.property]
     obtain ⟨g, hg⟩ :=
       specialOrthogonalThreeDualEquiv_mem_range_coadjointRepresentation_iff.2 hy
     dsimp only at hg

@@ -10,6 +10,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Multilinear.Family
+import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
 /-!
 # Type `DA` bimodules and associativity of the box tensor product
@@ -960,13 +961,6 @@ section Identity
 variable {d : A →ₗ[R] A} {ι : S → A}
 
 variable (ι) in
-/-- The map `a ↦ (ι s * a * ι t)_{s, t}` cutting an element of `A` into its idempotent blocks. -/
-private noncomputable def blockLinear : A →ₗ[R] Matrix S S A where
-  toFun a := Matrix.of fun s t => ι s * a * ι t
-  map_add' a b := by ext; simp [mul_add, add_mul]
-  map_smul' r a := by ext; simp
-
-variable (ι) in
 /-- The operations of the identity bimodule: `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`, all others
 zero. -/
 private noncomputable def identityCoeff :
@@ -977,12 +971,12 @@ private noncomputable def identityCoeff :
 
 private theorem identityCoeff_one_apply (a : Fin 1 → A) (s t : S) :
     identityCoeff (R := R) ι 1 a s t = ι s * a 0 * ι t :=
-  (rfl)
+  blockLinear_apply ι (a 0) s t
 
 private theorem identityCoeff_apply_of_eq_one {n : ℕ} (hn : n = 1) (a : Fin n → A) (s t : S) :
     identityCoeff (R := R) ι n a s t = ι s * a ⟨0, by omega⟩ * ι t := by
   subst hn
-  rfl
+  exact identityCoeff_one_apply a s t
 
 private theorem identityCoeff_eq_zero {n : ℕ} (hn : n ≠ 1) :
     identityCoeff (R := R) ι n = 0 := by
@@ -1005,14 +999,8 @@ private theorem identityCoeff_stasheff_two [Fintype S] [CharP R 2] (hιι : ∀ 
   have hmid : (identityCoeff (R := R) ι ((1 : Fin 3) : ℕ) fun l => a ⟨l, by omega⟩) *
       (identityCoeff (R := R) ι (2 - ((1 : Fin 3) : ℕ)) fun l =>
         a ⟨((1 : Fin 3) : ℕ) + l, by omega⟩) =
-      identityCoeff (R := R) ι 1 fun _ => a 0 * a 1 := by
-    ext s t
-    simp only [Matrix.mul_apply, identityCoeff_apply_of_eq_one rfl]
-    calc ∑ u, ι s * a 0 * ι u * (ι u * a 1 * ι t)
-        = ι s * a 0 * (∑ u, ι u * ι u) * a 1 * ι t := by
-          simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
-      _ = ι s * (a 0 * a 1) * ι t := by
-          simp only [hιι, hsum, mul_one, mul_assoc]
+      identityCoeff (R := R) ι 1 fun _ => a 0 * a 1 :=
+    blockLinear_mul_blockLinear (R := R) hιι hsum (a 0) (a 1)
   have hmul : Fin.contractNth (0 : Fin 1).castSucc (· * ·) a = fun _ => a 0 * a 1 :=
     funext fun l => by
       rw [Fin.fin_one_eq_zero l, Fin.contractNth_apply_of_eq _ _ _ _ rfl, Fin.castSucc_zero,
@@ -1085,7 +1073,7 @@ theorem identity_idem (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
 theorem identity_coeff_one_apply (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
     (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) (a : Fin 1 → A) (s t : S) :
     (identity ι hd hι hιι hsum).coeff 1 a s t = ι s * a 0 * ι t :=
-  (rfl)
+  identityCoeff_one_apply a s t
 
 /-- The operations of the identity bimodule other than `δ¹₂` vanish. -/
 theorem identity_coeff_eq_zero (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)

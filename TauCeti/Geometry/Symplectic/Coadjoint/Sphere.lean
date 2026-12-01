@@ -159,7 +159,8 @@ private theorem isHamiltonianVectorField_rotationTangent (ξ : Fin 3 → ℝ) :
   -- `x ⬝ ((ξ × x) × w) = (ξ ⬝ w) (x ⬝ x) - (x ⬝ w) (x ⬝ ξ) = ξ ⬝ w` for `w ⊥ x`.
   rw [eval₂_sphereAreaForm, mvfderiv_rotationTangent, ofLp_toLp, cross_cross_eq_smul_sub_smul,
     mvfderiv_height]
-  simp_all [EuclideanSpace.dotProduct_ofLp_self_of_mem_sphere, dotProduct_comm ξ]
+  simp_all [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property,
+    dotProduct_comm ξ]
 
 private theorem hamiltonianVectorField_height (ξ : Fin 3 → ℝ) :
     sphereAreaForm.hamiltonianVectorField (fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ ξ) = rotationTangent ξ :=
@@ -264,7 +265,7 @@ theorem orbitTangent_sphereRotationAction (x : S²) : sphereRotationAction.orbit
   -- `(x × v) × x = (x ⬝ x) v - (v ⬝ x) x = v` for `v ⊥ x`.
   rw [mvfderiv_sphereRotationAction_apply, coe_soThreeEquiv, crossProductMatrix_mulVec,
     cross_cross_eq_smul_sub_smul, hxv]
-  simp [EuclideanSpace.dotProduct_ofLp_self_of_mem_sphere]
+  simp [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property]
 
 /-- **The scaled sphere is a coadjoint orbit of `SO(3)`.** For every `r` and every `x₀ ∈ S²`, the
 functionals `ν_(r x)` for `x ∈ S²` are exactly the coadjoint orbit of `SO(3)` through
@@ -279,10 +280,11 @@ theorem range_soThreeDualEquiv_smul_sphere (r : ℝ) (x₀ : S²) :
   refine Set.ext fun ν ↦ ⟨?_, ?_⟩
   · rintro ⟨x, rfl⟩
     refine ⟨r • ofLp (x : ℝ³), ?_, rfl⟩
-    simp [EuclideanSpace.dotProduct_ofLp_self_of_mem_sphere]
+    simp [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property,
+      EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x₀.property]
   · rintro ⟨p, hp, rfl⟩
-    simp only [Set.mem_ofPred_eq, smul_dotProduct, dotProduct_smul,
-      EuclideanSpace.dotProduct_ofLp_self_of_mem_sphere x₀.property, smul_eq_mul, mul_one] at hp
+    simp only [Set.mem_ofPred_eq, smul_dotProduct, dotProduct_smul, smul_eq_mul, mul_one,
+      EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x₀.property] at hp
     rcases eq_or_ne r 0 with rfl | hr
     · rw [mul_zero, dotProduct_self_eq_zero] at hp
       exact ⟨x₀, by simp [hp]⟩
