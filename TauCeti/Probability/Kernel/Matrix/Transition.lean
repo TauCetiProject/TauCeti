@@ -152,15 +152,15 @@ order. -/
 @[simp]
 theorem transitionMatrix_comp (κ η : Kernel S S) [IsFiniteKernel κ] [IsFiniteKernel η] :
     (η ∘ₖ κ).transitionMatrix = κ.transitionMatrix * η.transitionMatrix := by
-  rw [transitionMatrix, toMatrix_comp]
-  exact Matrix.map_mul (f := NNReal.toRealHom)
+  simp only [transitionMatrix_def, toMatrix_comp]
+  rw [← NNReal.coe_toRealHom, Matrix.map_mul]
 
 /-- Kernel powers give the powers of the real transition matrix. -/
 @[simp]
 theorem transitionMatrix_pow [DecidableEq S] (κ : Kernel S S) [IsFiniteKernel κ] (n : ℕ) :
     (κ ^ n).transitionMatrix = κ.transitionMatrix ^ n := by
-  rw [transitionMatrix, toMatrix_pow]
-  exact Matrix.map_pow _ NNReal.toRealHom n
+  simp only [transitionMatrix_def, toMatrix_pow]
+  rw [← NNReal.coe_toRealHom, Matrix.map_pow]
 
 /-- A finite measure is invariant for a finite kernel exactly when its real mass row vector is
 fixed by the real transition matrix: `Σ_x π {x} · P x y = π {y}` for every `y`. -/
