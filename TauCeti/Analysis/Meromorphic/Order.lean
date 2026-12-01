@@ -63,6 +63,9 @@ meromorphic order to every point of `closedBall c R`.
   scalar functions.
 * `le_meromorphicOrderAt_sum`: a common lower bound on the orders of finitely many meromorphic
   summands bounds the order of their sum.
+* `meromorphicAt_and_neg_le_meromorphicOrderAt_of_pow_sub_mul`: if `(z - c) ^ k * f z` agrees
+  on a punctured neighbourhood of `c` with a function analytic at `c`, then `f` is meromorphic at
+  `c` of order at least `-k`.
 -/
 
 public section
@@ -331,5 +334,23 @@ theorem le_meromorphicOrderAt_sum {𝕜 E ι : Type*} [NontriviallyNormedField �
         (meromorphicOrderAt_add (hf i (Finset.mem_cons_self i s)) (MeromorphicAt.sum hf'))
 
 end Sum
+
+/-- If `(z - c) ^ k * f z` agrees on a punctured neighbourhood of `c` with a function `f₀` analytic
+at `c`, then `f` is meromorphic at `c` with `meromorphicOrderAt f c ≥ -k`. -/
+theorem meromorphicAt_and_neg_le_meromorphicOrderAt_of_pow_sub_mul
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f f₀ : 𝕜 → 𝕜} {c : 𝕜} (k : ℕ)
+    (hf₀ : AnalyticAt 𝕜 f₀ c) (heq : (fun z ↦ (z - c) ^ k * f z) =ᶠ[𝓝[≠] c] f₀) :
+    MeromorphicAt f c ∧ (-(k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f c := by
+  have hev : f =ᶠ[𝓝[≠] c] fun z ↦ ((z - c) ^ k)⁻¹ * f₀ z := by
+    filter_upwards [heq, self_mem_nhdsWithin] with z hzf (hzc : z ≠ c)
+    rw [← hzf, inv_mul_cancel_left₀ (pow_ne_zero k (sub_ne_zero.2 hzc))]
+  have hpow : MeromorphicAt (fun z : 𝕜 ↦ (z - c) ^ k) c := by fun_prop
+  have hinv : MeromorphicAt (fun z : 𝕜 ↦ ((z - c) ^ k)⁻¹) c := hpow.inv
+  have hmf : MeromorphicAt f c := (hinv.mul hf₀.meromorphicAt).congr hev.symm
+  refine ⟨hmf, ?_⟩
+  rw [meromorphicOrderAt_congr hev, fun_meromorphicOrderAt_mul hinv hf₀.meromorphicAt,
+    fun_meromorphicOrderAt_inv (f := fun z : 𝕜 ↦ (z - c) ^ k),
+    fun_meromorphicOrderAt_pow_id_sub_const]
+  exact le_add_of_nonneg_right hf₀.meromorphicOrderAt_nonneg
 
 end
