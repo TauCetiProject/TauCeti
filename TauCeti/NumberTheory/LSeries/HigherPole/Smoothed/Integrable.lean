@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 with Laplace transform satisfying `PoleBoundary` has integrable smoothing on `[0, ∞)`
 after weighting by `delangeWeight` and normalizing by `exp (-a * t)`, for every bandwidth
 and center.
-`PoleBoundary.tendsto_integral_regularizedRemainder_mul_triangle` gives the boundary limit of
+`PoleBoundary.exists_tendsto_integral_regularizedRemainder_mul_triangle` gives the boundary limit of
 the regularized remainder integrated against the Fourier triangle and phase, with a locally
 integrable trace. This makes the undamped smoothing well-defined and supplies a boundary
 integral for the large-center limit in Delange’s argument.
@@ -39,7 +39,7 @@ namespace HigherPoleTauberian
 /-- Under `PoleBoundary`, there is a locally integrable trace of `regularizedRemainder`
 that gives the limit of its integrals against the Fourier triangle and phase,
 for every bandwidth magnitude and center. -/
-theorem PoleBoundary.tendsto_integral_regularizedRemainder_mul_triangle
+theorem PoleBoundary.exists_tendsto_integral_regularizedRemainder_mul_triangle
     {F : ℂ → ℂ} {a A : ℝ} {k : ℕ} (h : PoleBoundary F a k A) :
     ∃ b : ℝ → ℂ, (∀ L : ℝ, 0 < L → IntegrableOn b (Icc (-L) L)) ∧ ∀ ell T : ℝ,
       Tendsto (fun ε : ℝ ↦ ∫ y in (-(2 * |ell|))..(2 * |ell|),
@@ -114,7 +114,7 @@ theorem integrableOn_delangeWeight_mul_exp_mul_squaredSinc_sub {α : ℝ → ℝ
     refine (integrableOn_exp_mul_delangeWeight_mul_squaredSinc_sub (A := A) k hF hε |ell| T).congr
       (.of_forall fun t ↦ ?_)
     exact delange_damping_eq _ _ _ _ _ _ _ _
-  obtain ⟨b, -, hb⟩ := h.tendsto_integral_regularizedRemainder_mul_triangle
+  obtain ⟨b, -, hb⟩ := h.exists_tendsto_integral_regularizedRemainder_mul_triangle
   have hlim := (hb ell T).const_mul (1 / (2 * (π : ℂ)))
   have htend := (continuous_re.tendsto _).comp hlim
   have heq (ε : ℝ) (hε : 0 < ε) :
