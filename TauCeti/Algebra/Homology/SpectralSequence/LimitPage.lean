@@ -26,6 +26,8 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
 * Functoriality (`Hom.limitPageMap`, `limitPageIsoOfIso`), rebasing invariance
   (`hasLimitPageAt_fromPage_iff`, `limitPageIsoFromPage`), and vanishing propagation
   (`isZero_limitPage_of_isZero_page_X`).
+* The zero spectral sequence (`zero`) has a limit page at every position
+  (`hasLimitPageAt_zero`).
 
 ## References
 
@@ -673,5 +675,15 @@ theorem Hom.limitPageMap_comp_limitPageIsoFromPage_hom {E E' : SpectralSequence 
   exact congrArg (_ ≫ ·) (hmaps.mapInduced_eq _ _)
 
 end Rebasing
+
+section Zero
+
+/-- The zero spectral sequence has a limit page at every position. -/
+theorem hasLimitPageAt_zero (pq : κ) : (zero C c r₀).HasLimitPageAt pq :=
+  (zero C c r₀).hasLimitPageAt_of_stabilisesAt pq le_rfl <|
+    ((zero C c r₀).stabilisesAt_iff pq r₀ le_rfl).mpr fun r _ ↦
+      ⟨(isZero_zero_page_X r _ pq).eq_of_src _ _, (isZero_zero_page_X r _ pq).eq_of_tgt _ _⟩
+
+end Zero
 
 end CategoryTheory.SpectralSequence
