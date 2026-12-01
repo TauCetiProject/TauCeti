@@ -27,6 +27,7 @@ subgroup, so that `Ind_Γ^Γ` is literally `TauCeti.ContinuousRep.ind ⊤`.
 ## Main results
 
 * `TauCeti.ContinuousRep.indTopIso_apply`: `indTopIso ρ f = f 1`.
+* `TauCeti.ContinuousRep.indTopIso_symm_apply`: the inverse is `resIndHomEquiv (Hom.id _)`.
 * `TauCeti.ContinuousRep.indTopIso_symm_apply_apply`: the inverse sends `u` to `x ↦ ρ x u`.
 -/
 
@@ -65,18 +66,27 @@ noncomputable def indTopIso (ρ : ContinuousRep Γ A U) :
   continuous_toFun := (continuous_eval_const (1 : Γ)).comp continuous_subtypeVal
   continuous_invFun := map_continuous (resIndHomEquiv (Hom.id _))
 
+/-- **Evaluation at `1`**: `indTopIso ρ` sends `f` to `f 1`. -/
 @[simp]
 theorem indTopIso_apply (ρ : ContinuousRep Γ A U)
     (f : indV ⊤ (ρ.res (ContinuousMonoidHom.subgroupSubtype ⊤))) :
     indTopIso ρ f = (f : C(Γ, U)) 1 :=
   (rfl)
 
+/-- The inverse of `indTopIso ρ` is Frobenius reciprocity `resIndHomEquiv` applied to the
+identity of the restriction. -/
+theorem indTopIso_symm_apply (ρ : ContinuousRep Γ A U) (u : U) :
+    (indTopIso ρ).symm u = resIndHomEquiv (Hom.id _) u :=
+  -- This is the `invFun` field, but `Iso.symm` is not exposed outside its module, so `rfl` fails;
+  -- compare both sides under the injective forward map, using the `right_inv` field.
+  (indTopIso ρ).injective <| ((indTopIso ρ).apply_symm_apply u).trans
+    ((indTopIso ρ).right_inv u).symm
+
+/-- **The inverse of `indTopIso`** sends `u` to the orbit map `x ↦ ρ x u`. -/
 @[simp]
 theorem indTopIso_symm_apply_apply (ρ : ContinuousRep Γ A U) (u : U) (x : Γ) :
     ((indTopIso ρ).symm u : C(Γ, U)) x = ρ x u := by
-  have h : (indTopIso ρ).symm u = resIndHomEquiv (Hom.id _) u := by
-    simpa using (indTopIso ρ).symm_apply_apply (resIndHomEquiv (Hom.id _) u)
-  simp [h]
+  rw [indTopIso_symm_apply, resIndHomEquiv_apply_apply_apply, Hom.id_apply]
 
 end ContinuousRep
 
