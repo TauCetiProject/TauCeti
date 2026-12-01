@@ -11,11 +11,11 @@ public import TauCeti.Algebra.Order.AsymptoticSpectrum.Cancellation
 # Extending a Strassen preorder by one inequality
 
 Given a relation `le` and elements `a` and `b`, the relation `extendLE le a b` puts `x ≤' y` when
-`x + s * b ≤ y + s * a` for some `s`. It contains `le` and makes `a ≤' b`. If `le` is a closed
-Strassen preorder (it contains its asymptotic preorder) and `b` is not below `a`, then
-`extendLE le a b` is again a Strassen preorder: the only field that needs an argument is that the
-natural numbers stay ordered as in `ℕ`, and it follows from additive and multiplicative
-cancellation in the closed preorder `le`.
+`x + s * b ≤ y + s * a` for some `s`. When `le` is a Strassen preorder, the extension contains
+`le` and makes `a ≤' b`. If `le` is a closed Strassen preorder (it contains its asymptotic
+preorder) and `b` is not below `a`, then `extendLE le a b` is again a Strassen preorder: the only
+field that needs an argument is that the natural numbers stay ordered as in `ℕ`, and it follows
+from additive and multiplicative cancellation in the closed preorder `le`.
 
 This is the step by which a Strassen preorder that is not total can be enlarged, and so the
 reason a maximal Strassen preorder is total; with Zorn's lemma it leads to Strassen's duality

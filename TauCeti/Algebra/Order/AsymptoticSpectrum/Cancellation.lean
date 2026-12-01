@@ -38,7 +38,6 @@ subexponential in `N`, and closedness then gives `x ≤ y`.
 * `TauCeti.IsStrassenPreorder.le_of_mul_le_mul_right`: multiplicative cancellation.
 * `TauCeti.IsStrassenPreorder.le_of_forall_unaryCast_mul_le_add`: `n * a ≤ n * b + c` for all
   `n` implies `a ≤ b`.
-* `TauCeti.asympLE_zero_iff`: `a ≲ 0` exactly when `a ≤ 0`.
 * `TauCeti.asympLE_cancel`: the three laws for the asymptotic preorder.
 
 ## References
@@ -224,13 +223,6 @@ theorem le_of_forall_unaryCast_mul_le_add (hc : ∀ a b, asympLE le a b → le a
 end IsStrassenPreorder
 
 /-! ### Cancellation in the asymptotic preorder -/
-
-/-- An element is asymptotically below `0` exactly when it is below `0`. -/
-theorem asympLE_zero_iff (hP : IsStrassenPreorder le) {a : R} : asympLE le a 0 ↔ le a 0 := by
-  refine ⟨fun h => ?_, asympLE_of_le hP⟩
-  obtain ⟨f, -, h⟩ := (asympLE_iff_toClasses hP).1 h
-  rw [← hP.toClasses_le_toClasses, IsStrassenPreorder.toClasses_zero]
-  simpa using h 1
 
 /-- Cancellation in the asymptotic preorder of a Strassen preorder: `a + c ≲ b + c` implies
 `a ≲ b`; `a * c ≲ b * c` implies `a ≲ b` when `c` is not below `0`; and if
