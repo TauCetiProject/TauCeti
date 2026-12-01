@@ -22,10 +22,6 @@ preserves them: the imaginary part of `⟪s, r⟫_ℂ` is `-⟪s, i r⟫`, and `
 
 ## Main results
 
-* `ContMDiffSection.re_integral_complexInnerSection`: the real part of `∫ ⟪s, r⟫_ℂ dμ` is
-  `∫ ⟪s, r⟫ dμ`.
-* `ContMDiffSection.eq_zero_of_integral_complexInnerSection_self_eq_zero`: a compactly supported
-  section `s` with `∫ ⟪s, s⟫_ℂ dμ = 0` vanishes, for a measure positive on nonempty open sets.
 * `LinearMap.IsFormalAdjoint.integral_complexInnerSection_eq`: if `Q` is a formal adjoint of `P`
   for the real inner products, then `∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for compactly supported
   sections `a` and `b`.
@@ -57,32 +53,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace ℝ (W x)] [∀ x, Module ℂ (W x)]
   [∀ x, IsScalarTower ℝ ℂ (W x)] [FiberBundle F' W] [VectorBundle ℝ F' W] [VectorBundle ℂ F' W]
   [IsContMDiffRiemannianBundle I ∞ F' W]
-
-namespace ContMDiffSection
-
-/-- The real part of the integral of the complex pairing `⟪s, r⟫_ℂ`
-(`ContMDiffSection.complexInnerSection`) of two sections, one of which has compact support, is
-the integral `∫ ⟪s x, r x⟫ dμ` of the real inner products. -/
-theorem re_integral_complexInnerSection [MeasurableSpace M] [OpensMeasurableSpace M]
-    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {s r : Cₛ^∞⟮I; F, V⟯}
-    (h : IsCompact s.tsupport ∨ IsCompact r.tsupport) :
-    (∫ x, complexInnerSection s r x ∂μ).re = ∫ x, ⟪s x, r x⟫ ∂μ := by
-  rw [← RCLike.re_to_complex, ← integral_re (integrable_complexInnerSection h)]
-  simp [TauCeti.extendRCLike_innerₗ_apply]
-
-/-- A compactly supported section `s` with `∫ ⟪s, s⟫_ℂ dμ = 0` for the complex pairing
-(`ContMDiffSection.complexInnerSection`), for a measure that is finite on compact sets and positive
-on nonempty open sets, vanishes. -/
-theorem eq_zero_of_integral_complexInnerSection_self_eq_zero [MeasurableSpace M]
-    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
-    {s : Cₛ^∞⟮I; F, V⟯} (hs : IsCompact s.tsupport)
-    (h : ∫ x, complexInnerSection s s x ∂μ = 0) : s = 0 := by
-  have : IsContinuousRiemannianBundle F V :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  exact eq_zero_of_integral_inner_self_eq_zero (μ := μ) hs
-    (by rw [← re_integral_complexInnerSection (.inl hs), h, Complex.zero_re])
-
-end ContMDiffSection
 
 namespace LinearMap
 
