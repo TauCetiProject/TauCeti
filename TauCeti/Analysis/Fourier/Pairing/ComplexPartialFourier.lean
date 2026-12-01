@@ -75,12 +75,6 @@ open LinearMap (BilinForm)
 
 namespace LinearMap.BilinForm
 
-/-- A transpose of a complex form is a transpose of its real trace form. -/
-private theorem trace_compBilinForm_transpose {V : Type*} [AddCommGroup V] [Module ℂ V]
-    {B : BilinForm ℂ V} {τ : V → V} (hτ : ∀ x y, B (τ x) y = B y x) (x y : V) :
-    (Algebra.trace ℝ ℂ).compBilinForm B (τ x) y = (Algebra.trace ℝ ℂ).compBilinForm B y x := by
-  simp only [LinearMap.compBilinForm_apply_apply, hτ]
-
 /-! ### The partial transform in the second variable -/
 
 section Snd
@@ -155,7 +149,7 @@ theorem complexPartialFourierSnd_complexPartialFourierSnd {B : BilinForm ℂ V}
   rw [complexSelfDualMeasure_eq_selfDualMeasure] at hf
   simp only [complexPartialFourierSnd_eq_partialFourierSnd]
   exact partialFourierSnd_partialFourierSnd hB.trace_compBilinForm
-    (trace_compBilinForm_transpose hτ) hf hf' hc
+    ((Algebra.trace ℝ ℂ).compBilinForm_transpose hτ) hf hf' hc
 
 /-- For a nondegenerate alternating complex `B`, applying the complex partial transform in the
 second variable twice is the identity at points where the fibre and its transform are integrable
@@ -249,7 +243,7 @@ theorem complexPartialFourierFst_complexPartialFourierFst {B : BilinForm ℂ V}
   rw [complexSelfDualMeasure_eq_selfDualMeasure] at hf
   simp only [complexPartialFourierFst_eq_partialFourierFst]
   exact partialFourierFst_partialFourierFst hB.trace_compBilinForm
-    (trace_compBilinForm_transpose hτ) hf hf' hc
+    ((Algebra.trace ℝ ℂ).compBilinForm_transpose hτ) hf hf' hc
 
 /-- For a nondegenerate alternating complex `B`, applying the complex partial transform in the
 first variable twice is the identity at points where the fibre and its transform are integrable
@@ -371,7 +365,7 @@ theorem complexSchwartzPartialFourierSnd_complexSchwartzPartialFourierSnd {B₂ 
     B₂.complexSchwartzPartialFourierSnd (B₂.complexSchwartzPartialFourierSnd f) p =
       f (p.1, -τ p.2) :=
   schwartzPartialFourierSnd_schwartzPartialFourierSnd hB₂.trace_compBilinForm
-    (trace_compBilinForm_transpose hτ) f p
+    ((Algebra.trace ℝ ℂ).compBilinForm_transpose hτ) f p
 
 /-- For a nondegenerate alternating complex `B₂`, applying the complex partial transform in the
 second variable twice is the identity on Schwartz space. -/
@@ -412,7 +406,7 @@ theorem complexSchwartzPartialFourierSndCLE_symm_apply {B₂ : BilinForm ℂ V�
     (complexSchwartzPartialFourierSndCLE hB₂).symm f (p.1, -τ p.2) =
       B₂.complexSchwartzPartialFourierSnd f p :=
   schwartzPartialFourierSndCLE_symm_apply hB₂.trace_compBilinForm
-    (trace_compBilinForm_transpose hτ) f p
+    ((Algebra.trace ℝ ℂ).compBilinForm_transpose hτ) f p
 
 end SchwartzSnd
 
@@ -449,7 +443,7 @@ theorem complexSchwartzPartialFourierFst_complexSchwartzPartialFourierFst {B₁ 
     B₁.complexSchwartzPartialFourierFst (B₁.complexSchwartzPartialFourierFst f) p =
       f (-τ p.1, p.2) :=
   schwartzPartialFourierFst_schwartzPartialFourierFst hB₁.trace_compBilinForm
-    (trace_compBilinForm_transpose hτ) f p
+    ((Algebra.trace ℝ ℂ).compBilinForm_transpose hτ) f p
 
 /-- For a nondegenerate alternating complex `B₁`, applying the complex partial transform in the
 first variable twice is the identity on Schwartz space. -/
@@ -490,7 +484,7 @@ theorem complexSchwartzPartialFourierFstCLE_symm_apply {B₁ : BilinForm ℂ V�
     (complexSchwartzPartialFourierFstCLE hB₁).symm f (-τ p.1, p.2) =
       B₁.complexSchwartzPartialFourierFst f p :=
   schwartzPartialFourierFstCLE_symm_apply hB₁.trace_compBilinForm
-    (trace_compBilinForm_transpose hτ) f p
+    ((Algebra.trace ℝ ℂ).compBilinForm_transpose hτ) f p
 
 end SchwartzFst
 
@@ -500,14 +494,6 @@ variable {V₁ V₂ F : Type*}
   [NormedAddCommGroup V₁] [NormedSpace ℂ V₁] [FiniteDimensional ℂ V₁] [MeasurableSpace V₁]
   [BorelSpace V₁] [NormedAddCommGroup V₂] [NormedSpace ℂ V₂] [FiniteDimensional ℂ V₂]
   [MeasurableSpace V₂] [BorelSpace V₂] [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-- Schwartz functions on `V₁ × V₂` are integrable for the complex self-dual measure of
-`B₁.prod B₂`. -/
-private theorem integrable_complexSelfDualMeasure_prod (B₁ : BilinForm ℂ V₁) (B₂ : BilinForm ℂ V₂)
-    (f : 𝓢(V₁ × V₂, F)) :
-    Integrable f (B₁.prod B₂).complexSelfDualMeasure := by
-  rw [complexSelfDualMeasure_eq_selfDualMeasure]
-  exact integrable_selfDualMeasure _ f
 
 /-- **Fubini on Schwartz space** for complex pairings: the transform for `ψ_ℂ`, `B₁.prod B₂` and
 its complex self-dual measure is the complex partial transform in the second variable followed by
@@ -519,7 +505,7 @@ theorem fourierIntegral_eq_complexSchwartzPartialFourierFst_complexSchwartzParti
       B₁.complexSchwartzPartialFourierFst (B₂.complexSchwartzPartialFourierSnd f) := by
   rw [coe_complexSchwartzPartialFourierFst, coe_complexSchwartzPartialFourierSnd,
     fourierIntegral_eq_complexPartialFourierFst_complexPartialFourierSnd
-      (integrable_complexSelfDualMeasure_prod B₁ B₂ f)]
+      (integrable_complexSelfDualMeasure (B₁.prod B₂) f)]
 
 /-- **Fubini on Schwartz space** for complex pairings: the transform for `ψ_ℂ`, `B₁.prod B₂` and
 its complex self-dual measure is the complex partial transform in the first variable followed by
@@ -531,7 +517,7 @@ theorem fourierIntegral_eq_complexSchwartzPartialFourierSnd_complexSchwartzParti
       B₂.complexSchwartzPartialFourierSnd (B₁.complexSchwartzPartialFourierFst f) := by
   rw [coe_complexSchwartzPartialFourierSnd, coe_complexSchwartzPartialFourierFst,
     fourierIntegral_eq_complexPartialFourierSnd_complexPartialFourierFst
-      (integrable_complexSelfDualMeasure_prod B₁ B₂ f)]
+      (integrable_complexSelfDualMeasure (B₁.prod B₂) f)]
 
 /-- The complex partial Fourier transforms in the two variables commute on Schwartz space. -/
 theorem complexSchwartzPartialFourierFst_complexSchwartzPartialFourierSnd_comm
@@ -541,7 +527,7 @@ theorem complexSchwartzPartialFourierFst_complexSchwartzPartialFourierSnd_comm
   ext p
   simp only [coe_complexSchwartzPartialFourierFst, coe_complexSchwartzPartialFourierSnd]
   exact congrFun (complexPartialFourierFst_complexPartialFourierSnd_comm
-    (integrable_complexSelfDualMeasure_prod B₁ B₂ f)) p
+    (integrable_complexSelfDualMeasure (B₁.prod B₂) f)) p
 
 end Schwartz
 

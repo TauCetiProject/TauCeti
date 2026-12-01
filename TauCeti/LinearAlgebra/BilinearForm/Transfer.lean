@@ -47,6 +47,7 @@ similitude of `ψ i` with the common multiplier `algebraMap F K c`; so independe
 
 * `LinearMap.compBilinForm_injective`: transfer along a nonzero functional is injective.
 * `LinearMap.BilinForm.IsAlt.compBilinForm`: transfer preserves alternation.
+* `LinearMap.compBilinForm_transpose`: a transpose of a form is a transpose of every transfer.
 * `LinearMap.compBilinForm_prod`: transfer of an orthogonal sum is the orthogonal sum of the
   transfers.
 * `LinearMap.separatingLeft_compBilinForm_iff`, `LinearMap.separatingRight_compBilinForm_iff`,
@@ -87,6 +88,13 @@ variable {F K M : Type*} [CommSemiring F] [CommSemiring K] [Algebra F K] [AddCom
 theorem BilinForm.IsAlt.compBilinForm {B : BilinForm K M} (hB : B.IsAlt) (f : K →ₗ[F] F) :
     (f.compBilinForm B).IsAlt := fun x ↦ by
   simp [hB.self_eq_zero x]
+
+/-- A transpose `τ` of `B`, that is `B (τ x) y = B y x`, is a transpose of every transfer
+`f ∘ B`. -/
+theorem compBilinForm_transpose (f : K →ₗ[F] F) {B : BilinForm K M} {τ : M → M}
+    (hτ : ∀ x y, B (τ x) y = B y x) (x y : M) :
+    f.compBilinForm B (τ x) y = f.compBilinForm B y x := by
+  simp only [compBilinForm_apply_apply, hτ]
 
 /-- Transfer along the zero functional is zero. -/
 @[simp]
