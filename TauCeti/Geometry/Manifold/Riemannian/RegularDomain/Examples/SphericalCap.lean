@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Weingarten.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CotangentSign
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
 
@@ -20,9 +21,8 @@ Let `E` be a real inner product space of dimension `n + 2`, so that the unit sph
 vector and `0 < R < π`. The cap `C_R = {⟪x, p⟫ ≥ cos R}` of geodesic radius `R` about `p` is the
 sublevel `{⟪-p, x⟫ ≤ -cos R}` of the height function `x ↦ ⟪-p, x⟫`, and `-cos R` is a regular value
 (`TauCeti.isRegularValue_capHeight`): the round gradient of the height has squared length
-`1 - ⟪p, x⟫² = sin² R` on the level (`TauCeti.norm_mgradient_capHeight_of_mem_boundary`). The round
-Hessian of the height is `⟪p, x⟫ g = cos R · g` there, so for the pulled-back metric
-(RiemannianManifoldsWithConvexBoundary §6.3):
+`1 - ⟪p, x⟫² = sin² R`, so length `sin R`, on the level (`TauCeti.norm_mgradient_capHeight_of_eq`).
+The round Hessian of the height is `⟪p, x⟫ g = cos R · g` there, so for the pulled-back metric:
 
 * `II = cot R · h` (`TauCeti.boundarySecondFundamentalForm_sphericalCap`), `S = cot R · id`
   (`TauCeti.boundaryWeingarten_sphericalCap`), every principal curvature is `cot R`
@@ -59,10 +59,18 @@ spherical cap `{⟪x, p⟫ ≥ cos R}`. -/
 def capHeight (p : E) (x : sphere (0 : E) 1) : ℝ :=
   inner ℝ (-p) (x : E)
 
+/-- The height `TauCeti.capHeight p` at `x` is `⟪-p, x⟫`. -/
+@[simp]
+theorem capHeight_apply (p : E) (x : sphere (0 : E) 1) : capHeight p x = ⟪-p, (x : E)⟫ := (rfl)
+
+/-- The height `TauCeti.capHeight p` is the function `x ↦ ⟪-p, x⟫`. -/
+theorem capHeight_eq (p : E) : capHeight p = fun x : sphere (0 : E) 1 ↦ ⟪-p, (x : E)⟫ := (rfl)
+
 /-- The height function `x ↦ ⟪-p, x⟫` on the unit sphere is smooth. -/
 theorem contMDiff_capHeight (p : E) :
-    ContMDiff (𝓡 (n + 1)) 𝓘(ℝ) ∞ (capHeight p : sphere (0 : E) 1 → ℝ) :=
-  (contMDiff_inner_coe_sphere (n := n + 1) (-p)).of_le le_top
+    ContMDiff (𝓡 (n + 1)) 𝓘(ℝ) ∞ (capHeight p : sphere (0 : E) 1 → ℝ) := by
+  rw [capHeight_eq]
+  exact (contMDiff_inner_coe_sphere (n := n + 1) (-p)).of_le le_top
 
 variable {p : E} (hp : ‖p‖ = 1) {R : ℝ} (hR₀ : 0 < R) (hRπ : R < Real.pi)
 
@@ -71,11 +79,11 @@ include hp hR₀ hRπ in
 theorem norm_mgradient_capHeight_of_eq {x : sphere (0 : E) 1} (hx : capHeight p x = -Real.cos R) :
     ‖Manifold.mgradient (𝓡 (n + 1)) (capHeight p) x‖ = Real.sin R := by
   have h := norm_mgradient_inner_coe_sphere_sq (n := n + 1) (-p) x
-  have hx' : inner ℝ (-p) (x : E) = -Real.cos R := hx
-  rw [hx', norm_neg, hp] at h
+  rw [capHeight_apply] at hx
+  rw [← capHeight_eq, hx, norm_neg, hp] at h
   have hsin : 0 < Real.sin R := Real.sin_pos_of_pos_of_lt_pi hR₀ hRπ
   refine (sq_eq_sq₀ (norm_nonneg _) hsin.le).1 ?_
-  rw [Real.sin_sq, show capHeight p = fun q : sphere (0 : E) 1 ↦ inner ℝ (-p) (q : E) from rfl, h]
+  rw [Real.sin_sq, h]
   ring
 
 include hp hR₀ hRπ in
@@ -106,27 +114,19 @@ theorem isManifold_sphericalCap :
   isManifold_scalarRegularSublevel (isRegularValue_capHeight hp hR₀ hRπ)
     finrank_euclideanSpace_fin ENat.LEInfty.out (contMDiff_capHeight p)
 
-/-- The round metric pulled back to the spherical cap along its inclusion:
-`TauCeti.scalarRegularSublevelMetric` for the height at `-cos R`. -/
-abbrev sphericalCapMetric :
-    letI := sphericalCapChartedSpace (n := n) hp hR₀ hRπ
-    haveI := isManifold_sphericalCap (n := n) hp hR₀ hRπ
-    ContMDiffRiemannianMetric (𝓡∂ (n + 1)) ∞ (EuclideanSpace ℝ (Fin (n + 1)))
-      (fun x : {x : sphere (0 : E) 1 | capHeight p x ≤ -Real.cos R} ↦
-        TangentSpace (𝓡∂ (n + 1)) x) :=
-  scalarRegularSublevelMetric (contMDiff_capHeight p) (isRegularValue_capHeight hp hR₀ hRπ)
-    finrank_euclideanSpace_fin
-
-/-- The Riemannian structure of the spherical cap given by `TauCeti.sphericalCapMetric`. -/
+/-- The round metric pulled back to the spherical cap along its inclusion
+(`TauCeti.scalarRegularSublevelMetric` for the height at `-cos R`), as a Riemannian bundle
+structure. -/
 abbrev sphericalCapRiemannianBundle :
     letI := sphericalCapChartedSpace (n := n) hp hR₀ hRπ
     RiemannianBundle (fun x : {x : sphere (0 : E) 1 | capHeight p x ≤ -Real.cos R} ↦
       TangentSpace (𝓡∂ (n + 1)) x) :=
   letI := sphericalCapChartedSpace (n := n) hp hR₀ hRπ
   haveI := isManifold_sphericalCap (n := n) hp hR₀ hRπ
-  ⟨(sphericalCapMetric (n := n) hp hR₀ hRπ).toRiemannianMetric⟩
+  ⟨(scalarRegularSublevelMetric (contMDiff_capHeight p) (isRegularValue_capHeight hp hR₀ hRπ)
+    finrank_euclideanSpace_fin).toRiemannianMetric⟩
 
-/-- The metric `TauCeti.sphericalCapMetric` of the spherical cap is smooth. -/
+/-- The pulled-back round metric of the spherical cap is smooth. -/
 theorem isContMDiffRiemannianBundle_sphericalCap :
     letI := sphericalCapChartedSpace (n := n) hp hR₀ hRπ
     haveI := isManifold_sphericalCap (n := n) hp hR₀ hRπ
@@ -134,12 +134,8 @@ theorem isContMDiffRiemannianBundle_sphericalCap :
     IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) ∞ (EuclideanSpace ℝ (Fin (n + 1)))
       (fun x : {x : sphere (0 : E) 1 | capHeight p x ≤ -Real.cos R} ↦
         TangentSpace (𝓡∂ (n + 1)) x) :=
-  letI := sphericalCapChartedSpace (n := n) hp hR₀ hRπ
-  haveI := isManifold_sphericalCap (n := n) hp hR₀ hRπ
-  letI := sphericalCapRiemannianBundle (n := n) hp hR₀ hRπ
-  ⟨(sphericalCapMetric (n := n) hp hR₀ hRπ).inner,
-    (sphericalCapMetric (n := n) hp hR₀ hRπ).contMDiff,
-    fun _ _ _ ↦ rfl⟩
+  isContMDiffRiemannianBundle_scalarRegularSublevel (contMDiff_capHeight p)
+    (isRegularValue_capHeight hp hR₀ hRπ) finrank_euclideanSpace_fin
 
 /-- A boundary point `x` of the spherical cap lies on the circle `⟪x, p⟫ = cos R`, read as
 `⟪-p, x⟫ = -cos R`. -/
@@ -167,21 +163,15 @@ theorem boundarySecondFundamentalForm_sphericalCap
   let := sphericalCapRiemannianBundle (n := n) hp hR₀ hRπ
   have := isContMDiffRiemannianBundle_sphericalCap (n := n) hp hR₀ hRπ
   have hx := capHeight_eq_of_mem_boundary_sphericalCap hp hR₀ hRπ q
-  have hx' : inner ℝ (-p) (((q : {x : sphere (0 : E) 1 | capHeight p x ≤ -Real.cos R}) :
-      sphere (0 : E) 1) : E) = -Real.cos R := hx
-  have hH (v w : TangentSpace (𝓡 (n + 1))
-      ((q : {x : sphere (0 : E) 1 | capHeight p x ≤ -Real.cos R}) : sphere (0 : E) 1)) :
-      Manifold.hessian (𝓡 (n + 1)) (capHeight p)
-        ((q : {x : sphere (0 : E) 1 | capHeight p x ≤ -Real.cos R}) : sphere (0 : E) 1) v w =
-        Real.cos R * inner ℝ v w := by
-    have h := hessian_inner_coe_sphere (n := n + 1) (-p)
-      ((q : {x : sphere (0 : E) 1 | capHeight p x ≤ -Real.cos R}) : sphere (0 : E) 1) v w
-    rw [hx', neg_neg] at h
-    exact h
+  have hH (x : sphere (0 : E) 1) (v w : TangentSpace (𝓡 (n + 1)) x) :
+      Manifold.hessian (𝓡 (n + 1)) (capHeight p) x v w = -capHeight p x * inner ℝ v w := by
+    rw [capHeight_eq]
+    exact hessian_inner_coe_sphere (-p) x v w
   ext u w
   rw [boundarySecondFundamentalForm_scalarRegularSublevel_apply (contMDiff_capHeight p)
       (isRegularValue_capHeight hp hR₀ hRπ) finrank_euclideanSpace_fin q u w,
-    norm_mgradient_capHeight_of_eq hp hR₀ hRπ hx, hH, LinearMap.smul_apply, LinearMap.smul_apply,
+    norm_mgradient_capHeight_of_eq hp hR₀ hRπ hx, hH, hx, neg_neg, LinearMap.smul_apply,
+    LinearMap.smul_apply,
     boundaryInducedForm_apply,
     ← (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel (contMDiff_capHeight p)
       (isRegularValue_capHeight hp hR₀ hRπ) finrank_euclideanSpace_fin).inner_mfderiv,
@@ -236,31 +226,6 @@ theorem boundaryMeanCurvature_sphericalCap [NeZero n]
   exact boundaryMeanCurvature_eq_of_boundaryWeingarten_eq_smul
     (boundaryWeingarten_sphericalCap hp hR₀ hRπ q)
 
-include hR₀ hRπ in
-/-- On `(0, π)`, `cot R > 0` iff `R < π/2`. -/
-private theorem cot_pos_iff : 0 < Real.cot R ↔ R < Real.pi / 2 := by
-  have hsin : 0 < Real.sin R := Real.sin_pos_of_pos_of_lt_pi hR₀ hRπ
-  rw [Real.cot_eq_cos_div_sin, div_pos_iff_of_pos_right hsin]
-  constructor
-  · intro h
-    by_contra hR
-    exact (Real.cos_nonpos_of_pi_div_two_le_of_le (not_lt.1 hR) (by linarith)).not_gt h
-  · intro h
-    exact Real.cos_pos_of_mem_Ioo ⟨by linarith, h⟩
-
-include hR₀ hRπ in
-/-- On `(0, π)`, `cot R < 0` iff `π/2 < R`. -/
-private theorem cot_neg_iff : Real.cot R < 0 ↔ Real.pi / 2 < R := by
-  have hsin : 0 < Real.sin R := Real.sin_pos_of_pos_of_lt_pi hR₀ hRπ
-  rw [Real.cot_eq_cos_div_sin, div_neg_iff]
-  constructor
-  · rintro (⟨-, h⟩ | ⟨h, -⟩)
-    · exact absurd h (not_lt.2 hsin.le)
-    · by_contra hR
-      exact (Real.cos_nonneg_of_mem_Icc ⟨by linarith, not_lt.1 hR⟩).not_gt h
-  · intro h
-    exact Or.inr ⟨Real.cos_neg_of_pi_div_two_lt_of_lt h (by linarith), hsin⟩
-
 /-- **Check: convexity of spherical caps.** For `n ≥ 1`, the boundary of the spherical cap of
 radius `R` is strictly convex iff `R < π/2`. -/
 theorem isStrictlyConvexAt_sphericalCap_iff [NeZero n]
@@ -279,7 +244,7 @@ theorem isStrictlyConvexAt_sphericalCap_iff [NeZero n]
     (fun u ↦ by
       rw [boundarySecondFundamentalForm_sphericalCap hp hR₀ hRπ q, LinearMap.smul_apply,
         LinearMap.smul_apply, smul_eq_mul]),
-    cot_pos_iff hR₀ hRπ]
+    Real.cot_pos_iff_of_mem_Ioo ⟨hR₀, hRπ⟩]
 
 /-- **Check: concavity of spherical caps.** For `n ≥ 1`, the boundary of the spherical cap of
 radius `R` is strictly concave iff `π/2 < R`. -/
@@ -299,7 +264,7 @@ theorem isStrictlyConcaveAt_sphericalCap_iff [NeZero n]
     (fun u ↦ by
       rw [boundarySecondFundamentalForm_sphericalCap hp hR₀ hRπ q, LinearMap.smul_apply,
         LinearMap.smul_apply, smul_eq_mul]),
-    cot_neg_iff hR₀ hRπ]
+    Real.cot_neg_iff_of_mem_Ioo ⟨hR₀, hRπ⟩]
 
 /-- **Check: the hemisphere.** At `R = π/2` the boundary of the cap, a great sphere, has
 `II = 0`. -/
