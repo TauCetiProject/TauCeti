@@ -201,6 +201,13 @@ theorem isBigO_one_add_cpow_sub_sum (c : ℂ) (K : ℕ) :
   simp only [zero_add, FormalMultilinearSeries.partialSum, binomialSeries_apply, List.ofFn_const,
     List.prod_replicate, smul_eq_mul, mul_comm]
 
+/-- The first-order binomial approximation to `(1 + z) ^ n` has remainder `O(z ^ 2)` as
+`z → 0`. -/
+theorem isBigO_one_add_pow_sub_one_add_mul (n : ℕ) :
+    (fun z : ℂ ↦ (1 + z) ^ n - (1 + (n : ℂ) * z)) =O[𝓝 0] fun z ↦ z ^ 2 := by
+  simpa [Complex.cpow_natCast, Finset.sum_range_succ, Ring.choose_zero_right,
+    Ring.choose_one_right] using isBigO_one_add_cpow_sub_sum (n : ℂ) 2
+
 section NormedAlgebra
 
 variable {𝕂 : Type*} [RCLike 𝕂] {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸]
