@@ -76,6 +76,47 @@ private def pullbackExteriorPowerStalkTarget (y : Y) (n : ℕ) :
   (TauCeti.exteriorPower.equivBaseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) n).symm.trans
     ((pullbackStalkEquiv φ M y).exteriorPower n)
 
+private lemma pullbackExteriorPowerStalkSource_eq (y : Y) (n : ℕ) :
+    pullbackExteriorPowerStalkSource φ M y n =
+      letI := stalkAlgebra φ y
+      (M.exteriorPowerStalkEquiv (f y) n).symm.baseChange _ _ ≪≫ₗ
+        pullbackStalkEquiv φ ((exteriorPower 𝒪X n).obj M) y :=
+  rfl
+
+private lemma pullbackExteriorPowerStalkTarget_eq (y : Y) (n : ℕ) :
+    pullbackExteriorPowerStalkTarget φ M y n =
+      letI := stalkAlgebra φ y
+      (TauCeti.exteriorPower.equivBaseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) n).symm.trans
+        ((pullbackStalkEquiv φ M y).exteriorPower n) :=
+  rfl
+
+private lemma pullbackExteriorPowerStalkTarget_tmul_ιMulti_germ (y : Y) (n : ℕ)
+    (U : Opens X) (hy : f y ∈ U)
+    (s : Fin n → PresheafOfModulesOfCommRing.obj (R := 𝒪X.obj) M.val (op U)) :
+    letI := stalkAlgebra φ y
+    pullbackExteriorPowerStalkTarget φ M y n
+      (1 ⊗ₜ exteriorPower.ιMulti ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) n
+        (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i))) =
+      exteriorPower.ιMulti ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) n
+        (fun i ↦ TopCat.Presheaf.germ ((pullback φ).obj M).val.presheaf
+          ((Opens.map f).obj U) y hy (pullbackUnitApp φ M U (s i))) := by
+  let := stalkAlgebra φ y
+  have h0 :
+      (TauCeti.exteriorPower.equivBaseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) n).symm
+        (1 ⊗ₜ exteriorPower.ιMulti ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) n
+          (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i))) =
+      exteriorPower.ιMulti ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) n
+        (fun i ↦ (1 : ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)) ⊗ₜ
+          TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i)) :=
+    (TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti _ _ _).trans (one_smul _ _)
+  refine (LinearEquiv.trans_apply _).trans ?_
+  refine (congrArg ((pullbackStalkEquiv φ M y).exteriorPower n) h0).trans ?_
+  refine (LinearEquiv.exteriorPower_apply_ιMulti _ _ _).trans ?_
+  congr 1
+  funext i
+  exact (pullbackStalkEquiv_tmul_germ φ M y 1 U hy (s i)).trans
+    (one_smul ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) _)
+
 private lemma pullbackExteriorPowerStalk_germ (y : Y) (n : ℕ)
     (U : Opens X) (hy : f y ∈ U)
     (s : Fin n → PresheafOfModulesOfCommRing.obj (R := 𝒪X.obj) M.val (op U)) :
@@ -94,55 +135,38 @@ private lemma pullbackExteriorPowerStalk_germ (y : Y) (n : ℕ)
   let B := ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
   let c := PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
     ((pullbackExteriorPowerComparison (pullbackPushforwardAdjunction.{u} φ) n).app M).val
-  -- First reduce the left-hand side via the exterior stalk inverse, the pullback stalk
-  -- equivalence, the stalk map of the comparison, and its action on unit-wedge sections.
-  have h1 : (M.exteriorPowerStalkEquiv (f y) n).symm
-      (exteriorPower.ιMulti A n
-        (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i))) =
-      TopCat.Presheaf.germ ((exteriorPower 𝒪X n).obj M).val.presheaf U (f y) hy
-        ((exteriorPowerIso n M).inv.val.app (op U)
-          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf 𝒪X).obj)).unit.app
-            ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app (op U)
-              (ModuleCat.exteriorPower.mk
-                (M := PresheafOfModulesOfCommRing.obj (R := 𝒪X.obj) M.val (op U)) s))) :=
-    M.exteriorPowerStalkEquiv_symm_ιMulti_germ (f y) n U hy s
-  have h2 : pullbackExteriorPowerStalkSource φ M y n
+  have h1 : pullbackExteriorPowerStalkSource φ M y n
       (1 ⊗ₜ exteriorPower.ιMulti A n
         (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i))) =
       TopCat.Presheaf.germ ((pullback φ).obj ((exteriorPower 𝒪X n).obj M)).val.presheaf
         ((Opens.map f).obj U) y hy
-        (pullbackUnitApp φ ((exteriorPower 𝒪X n).obj M) U
-          ((exteriorPowerIso n M).inv.val.app (op U)
-            (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf 𝒪X).obj)).unit.app
-              ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app (op U)
-                (ModuleCat.exteriorPower.mk
-                  (M := PresheafOfModulesOfCommRing.obj (R := 𝒪X.obj) M.val (op U)) s)))) := by
-    change pullbackStalkEquiv φ ((exteriorPower 𝒪X n).obj M) y
-      (1 ⊗ₜ (M.exteriorPowerStalkEquiv (f y) n).symm _) = _
-    rw [h1]
+        (pullbackUnitApp φ ((exteriorPower 𝒪X n).obj M) U (M.exteriorPowerSectionMk n U s)) := by
+    have h1a : ((M.exteriorPowerStalkEquiv (f y) n).symm.baseChange _ _)
+        (1 ⊗ₜ exteriorPower.ιMulti A n
+          (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i))) =
+        (1 : B) ⊗ₜ TopCat.Presheaf.germ ((exteriorPower 𝒪X n).obj M).val.presheaf U (f y) hy
+          (M.exteriorPowerSectionMk n U s) := by
+      refine (LinearEquiv.baseChange_tmul _ _ _ _ _ _).trans ?_
+      exact congrArg (1 ⊗ₜ ·) (M.exteriorPowerStalkEquiv_symm_ιMulti_germ (f y) n U hy s)
+    refine (LinearEquiv.trans_apply _).trans ?_
+    refine (congrArg (pullbackStalkEquiv φ ((exteriorPower 𝒪X n).obj M) y) h1a).trans ?_
     exact (pullbackStalkEquiv_tmul_germ φ ((exteriorPower 𝒪X n).obj M) y 1 U hy _).trans
       (one_smul B _)
-  have h3 : c (pullbackExteriorPowerStalkSource φ M y n
+  have h2 : c (pullbackExteriorPowerStalkSource φ M y n
       (1 ⊗ₜ exteriorPower.ιMulti A n
         (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i)))) =
       TopCat.Presheaf.germ ((exteriorPower 𝒪Y n).obj ((pullback φ).obj M)).val.presheaf
         ((Opens.map f).obj U) y hy
-        ((exteriorPowerIso n ((pullback φ).obj M)).inv.val.app (op ((Opens.map f).obj U))
-          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf 𝒪Y).obj)).unit.app
-            ((PresheafOfModulesOfCommRing.exteriorPower n).obj ((pullback φ).obj M).val)).app
-              (op ((Opens.map f).obj U))
-            (ModuleCat.exteriorPower.mk
-              (M := PresheafOfModulesOfCommRing.obj (R := 𝒪Y.obj) ((pullback φ).obj M).val
-                (op ((Opens.map f).obj U)))
-              (fun i ↦ pullbackUnitApp φ M U (s i))))) := by
-    rw [h2]
+        (((pullback φ).obj M).exteriorPowerSectionMk n ((Opens.map f).obj U)
+          (fun i ↦ pullbackUnitApp φ M U (s i))) := by
+    rw [h1]
     refine (PresheafOfModules.stalkMapCommRing_germ (S := 𝒪Y.obj) y _
       ((Opens.map f).obj U) hy _).trans ?_
-    exact congrArg (fun t ↦ TopCat.Presheaf.germ
-        ((exteriorPower 𝒪Y n).obj ((pullback φ).obj M)).val.presheaf ((Opens.map f).obj U) y hy t)
-      (pullbackExteriorPowerComparison_app_val_app_unit_mk (pullbackPushforwardAdjunction.{u} φ)
-        n M (op U) s)
-  have h4 : (((pullback φ).obj M).exteriorPowerStalkEquiv y n).toLinearMap
+    congr 1
+    rw [M.exteriorPowerSectionMk_def, ((pullback φ).obj M).exteriorPowerSectionMk_def]
+    exact pullbackExteriorPowerComparison_app_val_app_unit_mk (pullbackPushforwardAdjunction.{u} φ)
+      n M (op U) s
+  have h3 : (((pullback φ).obj M).exteriorPowerStalkEquiv y n).toLinearMap
       (c (pullbackExteriorPowerStalkSource φ M y n
         (1 ⊗ₜ exteriorPower.ιMulti A n
           (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i))))) =
@@ -150,28 +174,10 @@ private lemma pullbackExteriorPowerStalk_germ (y : Y) (n : ℕ)
         (fun i ↦ TopCat.Presheaf.germ ((pullback φ).obj M).val.presheaf
           ((Opens.map f).obj U) y hy (pullbackUnitApp φ M U (s i))) := by
     dsimp only [LinearEquiv.coe_toLinearMap]
-    rw [h3, exteriorPowerStalkEquiv_apply]
+    rw [h2, exteriorPowerStalkEquiv_apply]
     exact ((pullback φ).obj M).exteriorPowerStalkComparison_germ_unit_mk y n
       ((Opens.map f).obj U) hy _
-  -- On the right-hand side, compute the base-change equivalence and the induced equivalence on
-  -- exterior powers at `1 ⊗ₜ ιMulti`.
-  have h5 : pullbackExteriorPowerStalkTarget φ M y n
-      (1 ⊗ₜ exteriorPower.ιMulti A n
-        (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i))) =
-      exteriorPower.ιMulti B n
-        (fun i ↦ TopCat.Presheaf.germ ((pullback φ).obj M).val.presheaf
-          ((Opens.map f).obj U) y hy (pullbackUnitApp φ M U (s i))) := by
-    change ((pullbackStalkEquiv φ M y).exteriorPower n)
-      ((TauCeti.exteriorPower.equivBaseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) n).symm
-        (1 ⊗ₜ[↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))]
-          exteriorPower.ιMulti ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y)) n
-            (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U (f y) hy (s i)))) = _
-    rw [TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti, one_smul,
-      LinearEquiv.exteriorPower_apply_ιMulti]
-    congr 1
-    funext i
-    exact (pullbackStalkEquiv_tmul_germ φ M y 1 U hy (s i)).trans (one_smul B _)
-  exact h4.trans h5.symm
+  exact h3.trans (pullbackExteriorPowerStalkTarget_tmul_ιMulti_germ φ M y n U hy s).symm
 
 /-- On stalks, the pullback exterior-power comparison acts by extending scalars on exterior
 powers along `𝒪_{X,f(y)} → 𝒪_{Y,y}`, read through the canonical stalk equivalences. -/
@@ -185,11 +191,7 @@ theorem pullbackExteriorPowerComparison_stalk (y : Y) (n : ℕ) :
       ((TauCeti.exteriorPower.equivBaseChange ↑(TopCat.Presheaf.stalk 𝒪Y.obj y) n).symm.trans
         ((pullbackStalkEquiv φ M y).exteriorPower n)).toLinearMap := by
   let := stalkAlgebra φ y
-  change (((pullback φ).obj M).exteriorPowerStalkEquiv y n).toLinearMap ∘ₗ
-      PresheafOfModules.stalkMapCommRing (S := 𝒪Y.obj) y
-        ((pullbackExteriorPowerComparison (pullbackPushforwardAdjunction.{u} φ) n).app M).val ∘ₗ
-      (pullbackExteriorPowerStalkSource φ M y n).toLinearMap =
-    (pullbackExteriorPowerStalkTarget φ M y n).toLinearMap
+  rw [← pullbackExteriorPowerStalkSource_eq, ← pullbackExteriorPowerStalkTarget_eq]
   let A := ↑(TopCat.Presheaf.stalk 𝒪X.obj (f y))
   let B := ↑(TopCat.Presheaf.stalk 𝒪Y.obj y)
   let T := ⋀[B]^n ↑(TopCat.Presheaf.stalk ((pullback φ).obj M).val.presheaf y)

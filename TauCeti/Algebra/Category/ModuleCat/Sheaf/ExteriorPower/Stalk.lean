@@ -24,6 +24,8 @@ The comparison composes the sectionwise stalk comparison
 
 ## Main declarations
 
+* `SheafOfModules.exteriorPowerSectionMk`: the sheafified wedge of local sections in
+  `(⋀ⁿ M)(U)`;
 * `SheafOfModules.exteriorPowerStalkComparison`: the canonical `R_x`-linear map
   `(⋀ⁿ M)_x →ₗ[R_x] ⋀[R_x]^n M_x`;
 * `SheafOfModules.exteriorPowerStalkComparison_apply`: its description as the composite above;
@@ -49,6 +51,30 @@ namespace SheafOfModules
 
 variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
   (M : SheafOfModules.{u} (ringCatSheaf R)) (x : X) (n : ℕ)
+
+omit x in
+/-- The sheafified wedge `m₁ ∧ ⋯ ∧ mₙ` in `((exteriorPower R n).obj M)(U)`, transported along
+`exteriorPowerIso`. -/
+def exteriorPowerSectionMk (U : Opens X)
+    (m : Fin n → PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) :
+    ((exteriorPower R n).obj M).val.obj (op U) :=
+  (exteriorPowerIso n M).inv.val.app (op U)
+    (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+      ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app (op U)
+        (ModuleCat.exteriorPower.mk
+          (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) m))
+
+omit x in
+/-- Unfolding lemma for `exteriorPowerSectionMk`. -/
+theorem exteriorPowerSectionMk_def (U : Opens X)
+    (m : Fin n → PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) :
+    M.exteriorPowerSectionMk n U m =
+      (exteriorPowerIso n M).inv.val.app (op U)
+        (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+          ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app (op U)
+            (ModuleCat.exteriorPower.mk
+              (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) m)) :=
+  (rfl)
 
 /-- The canonical linear map from the stalk of the `n`-th exterior power of a sheaf of modules
 to the `n`-th exterior power of its stalk, over the ring stalk. -/
@@ -82,38 +108,43 @@ theorem exteriorPowerStalkComparison_germ_unit_mk (U : Opens X) (hx : x ∈ U)
       sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     (M.exteriorPowerStalkComparison x n
       (TopCat.Presheaf.germ ((exteriorPower R n).obj M).val.presheaf U x hx
-        ((exteriorPowerIso n M).inv.val.app (op U)
-          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
-            ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app (op U)
-              (ModuleCat.exteriorPower.mk
-                (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) m)))) =
+        (M.exteriorPowerSectionMk n U m)) =
       exteriorPower.ιMulti ↑(TopCat.Presheaf.stalk R.obj x) n
         (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U x hx (m i))) := by
-  rw [exteriorPowerStalkComparison_apply]
-  -- `M.val` lives over `(ringCatSheaf R).obj`, while the presheaf germ lemmas use
-  -- `R.obj ⋙ forget₂ CommRingCat RingCat`, which agrees after unfolding `ringCatSheaf`.
-  erw [PresheafOfModules.stalkMapCommRing_germ,
-    ((evaluation _ (op U)).mapIso (exteriorPowerIso n M)).inv_hom_id_apply,
-    PresheafOfModules.sheafificationStalkEquiv_symm_germ_unit,
-    PresheafOfModules.exteriorPowerStalkComparison_germ_mk]
-  rfl
-
-/-- The canonical exterior stalk comparison is bijective for arbitrary sheaves of modules. -/
-theorem exteriorPowerStalkComparison_bijective :
-    Function.Bijective (M.exteriorPowerStalkComparison x n) := by
-  unfold exteriorPowerStalkComparison
-  have hpres : Function.Bijective (PresheafOfModules.exteriorPowerStalkComparison M.val x n) := by
-    have hfn : ⇑(PresheafOfModules.exteriorPowerStalkComparison M.val x n) =
-        ⇑(PresheafOfModules.exteriorPowerStalkEquiv M.val x n) :=
-      funext fun t ↦ (PresheafOfModules.exteriorPowerStalkEquiv_apply M.val x n t).symm
-    exact hfn ▸ (PresheafOfModules.exteriorPowerStalkEquiv M.val x n).bijective
-  apply hpres.comp
-  apply (((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val).sheafificationStalkEquiv
-    R x).symm.bijective.comp
-  have : IsIso (exteriorPowerIso n M).hom.val :=
-    inferInstanceAs (IsIso ((forget _).map (exteriorPowerIso n M).hom))
-  exact (PresheafOfModules.bijective_stalkMapCommRing_iff_isIso
-    (S := R.obj) x (exteriorPowerIso n M).hom.val).mpr inferInstance
+  let P := (PresheafOfModulesOfCommRing.exteriorPower (R := R.obj) n).obj M.val
+  let u := ((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app P).app
+    (op U) (ModuleCat.exteriorPower.mk
+      (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) m)
+  have h1 : dsimp% only [PresheafOfModules.presheaf_obj_coe, Functor.id_obj,
+        sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+      (PresheafOfModules.stalkMapCommRing (S := R.obj) x (exteriorPowerIso n M).hom.val
+        (TopCat.Presheaf.germ ((exteriorPower R n).obj M).val.presheaf U x hx
+          (M.exteriorPowerSectionMk n U m)) =
+        TopCat.Presheaf.germ ((PresheafOfModules.sheafification
+          (𝟙 (ringCatSheaf R).obj)).obj P).val.presheaf U x hx u) := by
+    refine (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x (exteriorPowerIso n M).hom.val
+      U hx (M.exteriorPowerSectionMk n U m)).trans ?_
+    congr 1
+    exact ((evaluation _ (op U)).mapIso (exteriorPowerIso n M)).inv_hom_id_apply u
+  have h2 : dsimp% only [PresheafOfModules.presheaf_obj_coe, Functor.id_obj,
+        sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+      ((P.sheafificationStalkEquiv R x).symm
+        (TopCat.Presheaf.germ ((PresheafOfModules.sheafification
+          (𝟙 (ringCatSheaf R).obj)).obj P).val.presheaf U x hx u) =
+        TopCat.Presheaf.germ P.presheaf U x hx
+          (ModuleCat.exteriorPower.mk
+            (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) m)) :=
+    P.sheafificationStalkEquiv_symm_germ_unit R x U hx _
+  have h3 : dsimp% only [PresheafOfModules.presheaf_obj_coe, Functor.id_obj,
+        sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+      (PresheafOfModules.exteriorPowerStalkComparison M.val x n
+        (TopCat.Presheaf.germ P.presheaf U x hx
+          (ModuleCat.exteriorPower.mk
+            (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) m)) =
+        exteriorPower.ιMulti ↑(TopCat.Presheaf.stalk R.obj x) n
+          (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U x hx (m i))) :=
+    PresheafOfModules.exteriorPowerStalkComparison_germ_mk M.val x n U hx m
+  rw [exteriorPowerStalkComparison_apply, h1, h2, h3]
 
 /-- The stalk of the `n`-th exterior power of a sheaf of modules is canonically the `n`-th
 exterior power of its stalk over the ring stalk. Its forward map is
@@ -122,15 +153,25 @@ def exteriorPowerStalkEquiv :
     ↑(TopCat.Presheaf.stalk ((exteriorPower R n).obj M).val.presheaf x) ≃ₗ[
       ↑(TopCat.Presheaf.stalk R.obj x)]
       ⋀[↑(TopCat.Presheaf.stalk R.obj x)]^n ↑(TopCat.Presheaf.stalk M.val.presheaf x) :=
-  LinearEquiv.ofBijective (M.exteriorPowerStalkComparison x n)
-    (M.exteriorPowerStalkComparison_bijective x n)
+  PresheafOfModules.stalkLinearEquivCommRing (S := R.obj) x
+      ((SheafOfModules.forget _).mapIso (exteriorPowerIso n M)) ≪≫ₗ
+    (((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val).sheafificationStalkEquiv
+      R x).symm ≪≫ₗ
+    PresheafOfModules.exteriorPowerStalkEquiv M.val x n
 
 /-- The exterior stalk equivalence is the canonical comparison. -/
 @[simp]
 theorem exteriorPowerStalkEquiv_apply
     (t : ↑(TopCat.Presheaf.stalk ((exteriorPower R n).obj M).val.presheaf x)) :
-    M.exteriorPowerStalkEquiv x n t = M.exteriorPowerStalkComparison x n t :=
-  (rfl)
+    M.exteriorPowerStalkEquiv x n t = M.exteriorPowerStalkComparison x n t := by
+  refine (LinearEquiv.trans_apply t).trans ?_
+  refine (congrArg _ (LinearEquiv.trans_apply _)).trans ?_
+  refine (PresheafOfModules.exteriorPowerStalkEquiv_apply M.val x n _).trans ?_
+  exact congrArg (fun u ↦ PresheafOfModules.exteriorPowerStalkComparison M.val x n
+    ((((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val).sheafificationStalkEquiv
+      R x).symm u))
+    (PresheafOfModules.stalkLinearEquivCommRing_apply (S := R.obj) x
+      ((SheafOfModules.forget _).mapIso (exteriorPowerIso n M)) t)
 
 /-- The inverse exterior stalk equivalence sends a wedge of germs to the germ of the
 sheafified wedge of representatives on a common neighbourhood. -/
@@ -143,12 +184,9 @@ theorem exteriorPowerStalkEquiv_symm_ιMulti_germ (U : Opens X) (hx : x ∈ U)
       (exteriorPower.ιMulti ↑(TopCat.Presheaf.stalk R.obj x) n
         (fun i ↦ TopCat.Presheaf.germ M.val.presheaf U x hx (m i))) =
       TopCat.Presheaf.germ ((exteriorPower R n).obj M).val.presheaf U x hx
-        ((exteriorPowerIso n M).inv.val.app (op U)
-          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
-            ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app (op U)
-              (ModuleCat.exteriorPower.mk
-                (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) m)))) := by
+        (M.exteriorPowerSectionMk n U m)) := by
   apply (M.exteriorPowerStalkEquiv x n).symm_apply_eq.mpr
+  rw [exteriorPowerStalkEquiv_apply]
   exact (M.exteriorPowerStalkComparison_germ_unit_mk x n U hx m).symm
 
 /-- Linear maps out of the stalk of a sheaf exterior power are determined on germs of
@@ -160,17 +198,9 @@ theorem exteriorPowerStalk_hom_ext {T : Type*} [AddCommGroup T]
     (h : ∀ (U : Opens X) (hx : x ∈ U)
       (m : Fin n → PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)),
       f (TopCat.Presheaf.germ ((exteriorPower R n).obj M).val.presheaf U x hx
-        ((exteriorPowerIso n M).inv.val.app (op U)
-          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
-            ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app (op U)
-              (ModuleCat.exteriorPower.mk
-                (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) m)))) =
+        (M.exteriorPowerSectionMk n U m)) =
       g (TopCat.Presheaf.germ ((exteriorPower R n).obj M).val.presheaf U x hx
-        ((exteriorPowerIso n M).inv.val.app (op U)
-          (((PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
-            ((PresheafOfModulesOfCommRing.exteriorPower n).obj M.val)).app (op U)
-              (ModuleCat.exteriorPower.mk
-                (M := PresheafOfModulesOfCommRing.obj (R := R.obj) M.val (op U)) m))))) :
+        (M.exteriorPowerSectionMk n U m))) :
     f = g := by
   apply (LinearMap.cancel_right (M.exteriorPowerStalkEquiv x n).symm.surjective).mp
   apply exteriorPower.linearMap_ext
@@ -179,8 +209,10 @@ theorem exteriorPowerStalk_hom_ext {T : Type*} [AddCommGroup T]
   obtain ⟨U, _, hx, m, hs⟩ :=
     TopCat.Presheaf.exists_le_germ_eq_family M.val.presheaf v (V := ⊤) (by trivial)
   rw [← funext hs]
-  simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
-  erw [M.exteriorPowerStalkEquiv_symm_ιMulti_germ x n U hx m]
+  dsimp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    PresheafOfModules.presheaf_obj_coe, Functor.id_obj, sheafCompose_obj_obj,
+    Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+  rw [M.exteriorPowerStalkEquiv_symm_ιMulti_germ x n U hx m]
   exact h U hx m
 
 /-- The exterior stalk equivalence is natural in the sheaf of modules. -/
@@ -198,10 +230,12 @@ theorem exteriorPowerStalkEquiv_naturality
   refine (congrArg (fun t ↦ (N.exteriorPowerStalkEquiv x n)
     (TopCat.Presheaf.germ ((exteriorPower R n).obj N).val.presheaf U x hx t))
       (exteriorPower_map_val_app_mk n f (op U) m)).trans ?_
+  rw [exteriorPowerStalkEquiv_apply]
   refine (N.exteriorPowerStalkComparison_germ_unit_mk x n U hx _).trans ?_
   refine Eq.trans ?_ (congrArg (exteriorPower.map n
     (PresheafOfModules.stalkMapCommRing (S := R.obj) x f.val))
-      (M.exteriorPowerStalkComparison_germ_unit_mk x n U hx m).symm)
+      ((M.exteriorPowerStalkEquiv_apply x n _).trans
+        (M.exteriorPowerStalkComparison_germ_unit_mk x n U hx m)).symm)
   refine Eq.trans ?_ (exteriorPower.map_apply_ιMulti _ _).symm
   congr 1
   funext i

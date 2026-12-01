@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.LocallyConstant
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.LocallyConstantRank
+import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Coherence
 -- Proof-only: the bodies of the full-subcategory lifts `determinant`, `FixedRank.pullback` and
 -- `FiniteLocallyFreeSheaf.pullback` are not exposed.
 import all TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
@@ -18,9 +19,8 @@ import all TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 # Pullback of the determinant of a vector bundle
 
 Let `f : X ⟶ Y` be a morphism of schemes and `E` a finite locally free sheaf of constant rank `r`
-on `Y`. Since `E` is quasicoherent, the canonical exterior-power comparison
-`f^* (⋀ʳ E) ⟶ ⋀ʳ (f^* E)` is an isomorphism
-(`TauCeti.AlgebraicGeometry.isIso_pullbackExteriorPowerComparison_app`). It therefore gives an
+on `Y`. The canonical exterior-power comparison `f^* (⋀ʳ E) ⟶ ⋀ʳ (f^* E)` is an isomorphism
+(`AlgebraicGeometry.Scheme.Modules.isIso_pullbackExteriorPowerComparison`). It therefore gives an
 isomorphism of invertible sheaves `f^* (det E) ≅ det (f^* E)`, natural in `E`.
 
 These comparisons are coherent: along the identity the comparison is induced by the identity
@@ -31,8 +31,7 @@ fixed-rank sheaves.
 Without a constant rank, the determinant `det E = ⋀^{rank E} E` is the exterior power in the
 locally constant degree `rank E`. Its pullback is compared with `det (f^* E)` through the
 exterior-power comparison `f^* (⋀^{rank E} E) ⟶ ⋀^{rank E ∘ f} (f^* E)`, again an isomorphism
-since `E` is quasicoherent
-(`TauCeti.AlgebraicGeometry.isIso_pullbackLocallyConstantExteriorPowerComparison_app`), and the
+(`TauCeti.AlgebraicGeometry.isIso_pullbackLocallyConstantExteriorPowerComparison`), and the
 identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullback`).
 
 ## Main declarations

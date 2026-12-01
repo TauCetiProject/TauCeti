@@ -26,11 +26,10 @@ sheaf associated with any `R`-module. The comparison is natural in the module an
 require flatness, finite presentation, or local freeness. It combines the affine computation
 of exterior powers with the identification of pullback with extension of scalars.
 
-This is the affine calculation used to descend exterior-power pullback comparisons on schemes.
-It includes finite projective modules and therefore the affine charts of finite locally free
-sheaves. The forward component is characterized as the composite of the existing affine
-comparisons and the scalar-extension map, whose value on a decomposable wedge is explicit in
-`TauCeti.extendScalarsExteriorPowerIso_hom_tmul_mk`.
+This gives an explicit description of the comparison on associated sheaves via scalar extension,
+including for finite projective modules. The forward component is characterized as the composite
+of the existing affine comparisons and the scalar-extension map, whose value on a decomposable wedge
+is explicit in `TauCeti.extendScalarsExteriorPowerIso_hom_tmul_mk`.
 
 ## References
 
@@ -130,8 +129,8 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 /-- The canonical comparison `f^* (⋀ⁿ M) ⟶ ⋀ⁿ (f^* M)` for modules on schemes:
 `SheafOfModules.pullbackExteriorPowerComparison` along `f.toRingCatSheafHom`. -/
 def pullbackExteriorPowerComparison (n : ℕ) :
-    SheafOfModules.exteriorPower Y.sheaf n ⋙ pullback f ⟶
-      pullback f ⋙ SheafOfModules.exteriorPower X.sheaf n :=
+    (SheafOfModules.exteriorPower Y.sheaf n ⋙ pullback f : Y.Modules ⥤ X.Modules) ⟶
+      (pullback f ⋙ SheafOfModules.exteriorPower X.sheaf n : Y.Modules ⥤ X.Modules) :=
   SheafOfModules.pullbackExteriorPowerComparison (pullbackPushforwardAdjunction f) n
 
 /-- The scheme comparison is the sheaf comparison for the scheme pullback adjunction. -/
@@ -170,11 +169,6 @@ theorem pullbackExteriorPowerComparison_app_comp_exteriorPowerOneIso (M : Y.Modu
   SheafOfModules.pullbackExteriorPowerComparison_app_comp_exteriorPowerOneIso
     (pullbackPushforwardAdjunction f) M
 
-/-- The pullback comparison for modules on schemes is an isomorphism in degree one. -/
-instance isIso_pullbackExteriorPowerComparison_one :
-    IsIso (pullbackExteriorPowerComparison f 1) :=
-  SheafOfModules.isIso_pullbackExteriorPowerComparison_one (pullbackPushforwardAdjunction f)
-
 /-- In degree zero, the pullback comparison for modules on schemes is the identification
 `f^* 𝒪_Y ⟶ 𝒪_X` of `SheafOfModules.pullbackObjUnitToUnit`, read through the identifications
 `⋀⁰ M ≅ 𝒪`. -/
@@ -186,14 +180,6 @@ theorem pullbackExteriorPowerComparison_app_comp_exteriorPowerZeroIso (M : Y.Mod
         SheafOfModules.pullbackObjUnitToUnit f.toRingCatSheafHom :=
   SheafOfModules.pullbackExteriorPowerComparison_app_comp_exteriorPowerZeroIso
     (pullbackPushforwardAdjunction f) M
-
-/-- The pullback comparison for modules on schemes is an isomorphism in degree zero, at every
-module and not only at quasi-coherent ones. -/
-instance isIso_pullbackExteriorPowerComparison_zero :
-    IsIso (pullbackExteriorPowerComparison f 0) :=
-  -- Instance search does not find Mathlib's `IsIso` instance for `pullbackObjUnitToUnit`.
-  SheafOfModules.isIso_pullbackExteriorPowerComparison_zero (pullbackPushforwardAdjunction f)
-    (SheafOfModules.instIsIsoPullbackObjUnitToUnitOfFinal _)
 
 /-- The pullback comparison for modules on schemes is an isomorphism in every degree, at every
 module and not only at quasi-coherent ones. -/

@@ -27,7 +27,7 @@ one the comparison is an isomorphism for every such adjunction. In degree zero i
 is invertible in every degree when the functor of sites is also cocontinuous and the
 coefficient-ring map is an isomorphism.
 
-As for exterior powers in `TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Pullback`,
+As for exterior powers in `TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Pullback.Basic`,
 the pushforward comparison and its degree-one computation are instances of
 `TauCeti.SheafOfModules.sheafifyPushforwardComparison`, applied to the symmetric-power comparison
 of underlying presheaves.
