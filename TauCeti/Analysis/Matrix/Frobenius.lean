@@ -32,8 +32,9 @@ and the inner product together.
 * `Matrix.re_trace_mul_conjTranspose_self` — the real trace of `X * Xᴴ` is the sum of the
   squared entry norms, and it vanishes only for `X = 0`
   (`Matrix.re_trace_mul_conjTranspose_self_eq_zero_iff`).
-* `Matrix.re_trace_conjTranspose_mul_self` — the real trace of `Xᴴ * X` is the squared
-  Frobenius norm of `X`.
+* `Matrix.re_trace_conjTranspose_mul_self`,
+  `Matrix.re_trace_mul_conjTranspose_self_eq_frobenius_norm_sq` — the real traces of `Xᴴ * X`
+  and of `X * Xᴴ` are the squared Frobenius norm of `X`.
 * `Matrix.frobeniusInnerProductSpace` — the Frobenius inner product, compatible with
   `Matrix.frobeniusSeminormedAddCommGroup`.
 * `Matrix.frobenius_inner_def` — the inner product is the sum of the entrywise inner products.
@@ -74,8 +75,8 @@ and the inner product together.
   is `∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`; for the coordinate projection onto the indices
   satisfying `p` it is the sum of the squared norms of the two off-diagonal blocks of `A`
   (`Matrix.frobenius_norm_lie_diagonal_ite_sq`).
-* `Matrix.frobenius_norm_toBlock_not_eq_of_mem_unitaryGroup` — the two off-diagonal blocks of a
-  unitary matrix have the same norm.
+* `Matrix.frobenius_norm_toBlock_not_left_eq_toBlock_not_right_of_mem_unitaryGroup` — the two
+  off-diagonal blocks of a unitary matrix have the same norm.
 * `Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq` — if `Aᴴ * A = 1 + Bᴴ * B`,
   the squared Frobenius norm of `A` is its number of columns plus the squared Frobenius norm of `B`.
 * `Matrix.abs_apply_le_sqrt_trace_mul_transpose` — each entry of a real matrix is bounded in
@@ -235,6 +236,11 @@ theorem frobenius_inner_eq_trace_conjTranspose_mul (A B : Matrix m n 𝕜) :
 theorem re_trace_conjTranspose_mul_self (M : Matrix m n 𝕜) :
     RCLike.re (Mᴴ * M).trace = ‖M‖ ^ 2 := by
   rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq]
+
+/-- The real part of the trace of `M * Mᴴ` is the squared Frobenius norm of `M`. -/
+theorem re_trace_mul_conjTranspose_self_eq_frobenius_norm_sq (M : Matrix m n 𝕜) :
+    RCLike.re (M * Mᴴ).trace = ‖M‖ ^ 2 := by
+  rw [re_trace_mul_conjTranspose_self, frobenius_norm_sq_eq_sum_norm_sq]
 
 /-- The Frobenius norm of a matrix with a single entry is the norm of that entry. -/
 @[simp]
@@ -428,8 +434,8 @@ theorem frobenius_norm_sq_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [Decidab
 
 /-- The squared Frobenius norm of the commutator of a diagonal matrix `diagonal d` with `A` is
 the sum of `‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`. -/
-theorem frobenius_norm_lie_diagonal_sq {K : Type*} [NormedField K] [DecidableEq n] (d : n → K)
-    (A : Matrix n n K) :
+theorem frobenius_norm_lie_diagonal_sq {K : Type*} [SeminormedCommRing K] [NormMulClass K]
+    [DecidableEq n] (d : n → K) (A : Matrix n n K) :
     ‖⁅diagonal d, A⁆‖ ^ 2 = ∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2 := by
   rw [frobenius_norm_sq_eq_sum_norm_sq]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -454,21 +460,22 @@ theorem frobenius_norm_toBlock_sq_eq_sum_ite [SeminormedAddCommGroup E] (A : Mat
 /-- The squared Frobenius norm of the commutator of `A` with the coordinate projection onto the
 indices satisfying `p` is the sum of the squared Frobenius norms of the two off-diagonal blocks
 of `A`. -/
-theorem frobenius_norm_lie_diagonal_ite_sq {K : Type*} [NormedField K] [DecidableEq n]
+theorem frobenius_norm_lie_diagonal_ite_sq {K : Type*} [SeminormedRing K] [DecidableEq n]
     (A : Matrix n n K) (p : n → Prop) [DecidablePred p] :
     ‖⁅diagonal fun i ↦ if p i then (1 : K) else 0, A⁆‖ ^ 2 =
       ‖A.toBlock p fun i ↦ ¬p i‖ ^ 2 + ‖A.toBlock (fun i ↦ ¬p i) p‖ ^ 2 := by
-  rw [frobenius_norm_lie_diagonal_sq, frobenius_norm_toBlock_sq_eq_sum_ite,
+  rw [frobenius_norm_sq_eq_sum_norm_sq, frobenius_norm_toBlock_sq_eq_sum_ite,
     frobenius_norm_toBlock_sq_eq_sum_ite, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases hi : p i <;> by_cases hj : p j <;> simp [hi, hj]
+  by_cases hi : p i <;> by_cases hj : p j <;>
+    simp [hi, hj, Ring.lie_def, diagonal_mul, mul_diagonal]
 
 /-- The two off-diagonal blocks of a unitary matrix, on rows `p` and columns not in `p` and on
 rows not in `p` and columns `p`, have the same Frobenius norm. -/
-theorem frobenius_norm_toBlock_not_eq_of_mem_unitaryGroup [DecidableEq n] {U : Matrix n n 𝕜}
-    (hU : U ∈ unitaryGroup n 𝕜) (p : n → Prop) [DecidablePred p] :
+theorem frobenius_norm_toBlock_not_left_eq_toBlock_not_right_of_mem_unitaryGroup [DecidableEq n]
+    {U : Matrix n n 𝕜} (hU : U ∈ unitaryGroup n 𝕜) (p : n → Prop) [DecidablePred p] :
     ‖U.toBlock (fun i ↦ ¬p i) p‖ = ‖U.toBlock p fun i ↦ ¬p i‖ := by
   have hrow : (U * Uᴴ).toBlock p p = 1 := by
     rw [← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hU, toBlock_one_self]
@@ -478,9 +485,8 @@ theorem frobenius_norm_toBlock_not_eq_of_mem_unitaryGroup [DecidableEq n] {U : M
   simp only [toBlock, ← conjTranspose_submatrix] at hrow hcol ⊢
   have hr := congrArg (fun M ↦ RCLike.re M.trace) hrow
   have hc := congrArg (fun M ↦ RCLike.re M.trace) hcol
-  simp only [trace_add, map_add] at hr hc
-  rw [trace_mul_comm (U.submatrix _ _), trace_mul_comm (U.submatrix _ _)] at hr
-  simp only [re_trace_conjTranspose_mul_self] at hr hc
+  simp only [trace_add, map_add, re_trace_mul_conjTranspose_self_eq_frobenius_norm_sq,
+    re_trace_conjTranspose_mul_self] at hr hc
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   linarith
 

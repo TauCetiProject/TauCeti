@@ -292,12 +292,18 @@ theorem PosSemidef.card_mul_re_det_rpow_le_re_trace {N : Matrix n n 𝕜} (hN : 
     _ = ∑ i, μ i := by field_simp
 
 /-- **The exponential determinant–trace inequality.** For a positive-semidefinite `n × n` matrix
-`N`, `Re det N ≤ exp (Re tr N - n)`. For `n = 0` both sides are `1`. -/
+`N`, `Re det N ≤ exp (Re tr N - n)`. For `n = 0` both sides are `1`.
+
+This generalizes the eigenvalue argument of `New.DiscreteSeries.norm_det_sq_le_exp`, stated there
+for Gram matrices `Yᴴ * Y` over `ℂ`, in the formal proof of the Riemann hypothesis for Dirichlet
+`L`-functions (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC), file
+https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Appendix/DiscreteSeries/OneMinor.lean -/
 theorem PosSemidef.re_det_le_exp_re_trace_sub_card {N : Matrix n n 𝕜} (hN : N.PosSemidef) :
     RCLike.re N.det ≤ Real.exp (RCLike.re N.trace - Fintype.card n) := by
+  have hcard : (Fintype.card n : ℝ) = ∑ _i : n, (1 : ℝ) := by simp
   rw [hN.isHermitian.re_det_eq_prod_eigenvalues, hN.isHermitian.re_trace_eq_sum_eigenvalues,
-    ← Finset.card_univ, ← nsmul_one, ← Finset.sum_const, ← Finset.sum_sub_distrib,
-    Real.exp_sum]
+    hcard, ← Finset.sum_sub_distrib, Real.exp_sum]
   refine Finset.prod_le_prod₀ (fun i _ ↦ hN.eigenvalues_nonneg i) fun i _ ↦ ?_
   linarith [Real.add_one_le_exp (hN.isHermitian.eigenvalues i - 1)]
 
