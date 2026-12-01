@@ -315,7 +315,7 @@ theorem surjective_cyclicTotalHomologyPeriodicity_of_isZero {m : ℕ}
   have := ModuleCat.isZero_iff_subsingleton.1 h
   exact (LinearMap.surjective_iff_eq_zero_of_exact
     (exact_cyclicTotalHomologyPeriodicity_homologyMap_cyclicTotalComplexToHochschild
-      R A M m)).2 (LinearMap.ext fun c ↦ Subsingleton.elim _ _)
+      R A M m)).2 (Subsingleton.eq_zero _)
 
 end Unital
 
@@ -452,7 +452,7 @@ theorem injective_cyclicTotalHomologyPeriodicity_of_isZero {m : ℕ}
   have := ModuleCat.isZero_iff_subsingleton.1 h
   exact (LinearMap.injective_iff_eq_zero_of_exact
     (exact_cyclicTotalHomologyConnesB_cyclicTotalHomologyPeriodicity R A M m)).2
-    (LinearMap.ext fun b ↦ by rw [Subsingleton.elim b 0, map_zero, LinearMap.zero_apply])
+    (Subsingleton.eq_zero _)
 
 variable (R A M) in
 /-- **Exactness of `HC^(m+1) → HH^(m+1) → HC^m`.** For a unital algebra over a ring in which

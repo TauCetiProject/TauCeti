@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing
 
 /-!
@@ -376,16 +377,15 @@ between the two conventions is `neg_log_valuation_eq_one_iff` in
 theorem not_isSquare_adicCompletion_of_valuation_eq_exp_of_not_even
     (a : K) (n : ℤ) (hn : ¬ Even n) (ha : v.valuation K a = WithZero.exp n) :
     ¬IsSquare (algebraMap K (v.adicCompletion K) a) := by
-  rintro ⟨y, hy⟩
+  intro hsq
   have hval : Valued.v (algebraMap K (v.adicCompletion K) a) = WithZero.exp n := by
     rw [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation']
     exact ha
-  -- Taking logarithms (`WithZero.log_pow` holds unconditionally), the order of vanishing is a sum
-  -- of two equal integers, so it is even.
-  apply hn
-  refine ⟨WithZero.log (Valued.v y), ?_⟩
-  simpa only [hy, ← pow_two, map_pow, WithZero.log_pow, two_nsmul, WithZero.log_exp] using
-    congrArg WithZero.log hval.symm
+  -- The adic value of a square is a square in `ℤᵐ⁰`, hence has even logarithm.
+  have hsq' : IsSquare (WithZero.exp n) := hval ▸ hsq.map Valued.v
+  have h2 := TauCeti.two_dvd_log_iff.mpr ((isSquare_iff_exists_sq _).1 hsq')
+  rw [WithZero.log_exp] at h2
+  exact hn (even_iff_two_dvd.mpr h2)
 
 end IsDedekindDomain.HeightOneSpectrum
 
