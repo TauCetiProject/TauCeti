@@ -241,14 +241,14 @@ def transportCostBddBelow (c : X × Y → EReal) (μ : Measure X) (ν : Measure 
   ⨅ (π : Measure (X × Y)) (hπ : IsCoupling π μ ν), planCostBddBelow π hπ h
 
 /-- The characteristic formula for the bounded-below signed transport cost. -/
-theorem transportCostBddBelow_def {h : TauCeti.IntegrableSplitLowerBound c μ ν} :
+theorem transportCostBddBelow_def {h : IntegrableSplitLowerBound c μ ν} :
     transportCostBddBelow c μ ν h =
       ⨅ (π : Measure (X × Y)) (hπ : IsCoupling π μ ν),
         planCostBddBelow π hπ h :=
   (rfl)
 
 /-- The signed transport cost is bounded above by the normalized cost of every feasible plan. -/
-theorem transportCostBddBelow_le {π : MeasureTheory.Measure (X × Y)} (hπ : IsCoupling π μ ν)
+theorem transportCostBddBelow_le {π : Measure (X × Y)} (hπ : IsCoupling π μ ν)
     (h : IntegrableSplitLowerBound c μ ν) :
     transportCostBddBelow c μ ν h ≤ planCostBddBelow π hπ h :=
   iInf₂_le π hπ
@@ -318,7 +318,7 @@ private theorem residual_add_lowerBoundParts
 
 /-- The residuals of two split lower bounds on a coupling differ by the marginal integrals of the
 positive and negative parts of the change of normalization. -/
-private theorem lintegral_residual_add_lintegral_eq {π : MeasureTheory.Measure (X × Y)}
+private theorem lintegral_residual_add_lintegral_eq {π : Measure (X × Y)}
     (h k : IntegrableSplitLowerBound c μ ν) (hπ : IsCoupling π μ ν) :
     (∫⁻ z, h.residual z ∂π) + (∫⁻ x, ENNReal.ofReal (h.fst x - k.fst x) ∂μ) +
         (∫⁻ y, ENNReal.ofReal (h.snd y - k.snd y) ∂ν) =
@@ -359,7 +359,7 @@ private theorem lintegral_residual_add_lintegral_eq {π : MeasureTheory.Measure 
     residual_add_lowerBoundParts h k z
 
 /-- On a coupling, the signed plan cost is independent of the chosen split lower bound. -/
-theorem planCostBddBelow_congr_lowerBound {π : MeasureTheory.Measure (X × Y)}
+theorem planCostBddBelow_congr_lowerBound {π : Measure (X × Y)}
     (h k : IntegrableSplitLowerBound c μ ν) (hπ : IsCoupling π μ ν) :
     planCostBddBelow π hπ h = planCostBddBelow π hπ k := by
   simp only [planCostBddBelow]
