@@ -8,20 +8,15 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Normed.Group.Ultra
 
-import Mathlib.Data.Matrix.Mul
-
 /-!
-# Sup-norm bounds for matrix–vector and matrix–matrix products over ultrametric rings
+# Sup-norm bounds for matrix–vector products over ultrametric rings
 
 Over an ultrametric non-unital seminormed ring `K`
 (`[NonUnitalSeminormedRing K] [IsUltrametricDist K]`), the triangle inequality
-`‖∑ j, a j‖ ≤ sup_j ‖a j‖` removes all dimension factors from matrix–vector and entrywise
-matrix–matrix sup-norm estimates:
+`‖∑ j, a j‖ ≤ sup_j ‖a j‖` removes all dimension factors from matrix–vector sup-norm estimates:
 
 * `Matrix.norm_mulVec_le_of_nonneg`: if `0 ≤ c` and `‖M i j‖ ≤ c` for all `i, j`, then
   `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm on `m → K` and `l → K`.
-* `Matrix.norm_mul_apply_le_of_nonneg`: if `0 ≤ c₁`, `0 ≤ c₂`, `‖A i j‖ ≤ c₁`, and `‖B j k‖ ≤ c₂`,
-  then `‖(A * B) i k‖ ≤ c₁ * c₂`.
 * `Matrix.elementwise_norm_mulVec_le_of_isUltrametricDist`: with the elementwise sup norm on
   matrices (`Matrix.Norms.Elementwise`), `‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖`.
 
@@ -31,15 +26,14 @@ matrix–matrix sup-norm estimates:
 `grh/src/Lib/General/LinearAlgebra/MatrixNormBounds.lean`
 (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/LinearAlgebra/MatrixNormBounds.lean)
 of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `[NormedField K]` to
-`[NonUnitalSeminormedRing K]` and paired with the corresponding entrywise product and elementwise
-sup-norm bounds.
+`[NonUnitalSeminormedRing K]` and paired with its elementwise sup-norm corollary.
 -/
 
 public section
 
 namespace Matrix
 
-variable {K l m n : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
+variable {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
 
 /-- **Ultrametric matrix–vector sup-norm bound.** Over an ultrametric non-unital seminormed ring,
 a matrix whose entries have norm at most `c ≥ 0` multiplies the sup norm of a vector by at most
@@ -52,17 +46,6 @@ theorem norm_mulVec_le_of_nonneg [Fintype l] [Fintype m] {M : Matrix l m K} {c :
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hc (norm_nonneg x))
     fun j _ ↦ ?_
   exact (norm_mul_le _ _).trans (mul_le_mul (hM i j) (norm_le_pi_norm x j) (norm_nonneg _) hc)
-
-/-- **Ultrametric entrywise product bound.** Over an ultrametric non-unital seminormed ring, if
-every entry of `A` has norm at most `c₁ ≥ 0` and every entry of `B` has norm at most `c₂ ≥ 0`,
-then every entry of `A * B` has norm at most `c₁ * c₂`. -/
-theorem norm_mul_apply_le_of_nonneg [Fintype m] {A : Matrix l m K} {B : Matrix m n K}
-    {c₁ c₂ : ℝ} (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂)
-    (hA : ∀ i j, ‖A i j‖ ≤ c₁) (hB : ∀ j k, ‖B j k‖ ≤ c₂) (i : l) (k : n) :
-    ‖(A * B) i k‖ ≤ c₁ * c₂ := by
-  rw [Matrix.mul_apply]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (mul_nonneg hc₁ hc₂) fun j _ ↦ ?_
-  exact (norm_mul_le _ _).trans (mul_le_mul (hA i j) (hB j k) (norm_nonneg _) hc₁)
 
 section Elementwise
 
