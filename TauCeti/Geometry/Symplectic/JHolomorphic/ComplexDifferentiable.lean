@@ -30,10 +30,6 @@ constant-structure `J`-holomorphicity is complex differentiability
 `TauCeti.isConstStructureJHolomorphicWithinAt_ofComplexModule_iff`,
 `TauCeti.isConstStructureJHolomorphicOn_ofComplexModule_iff`). This turns `J`-holomorphic
 functions on discs into holomorphic functions, to which complex analysis applies.
-
-For a real derivative out of `ℂ`, `LinearMap.isComplexLinearMap_iff_apply_I_eq_smul_apply_one`
-reduces the intertwining identity to the relation between its values at `1` and `Complex.I`,
-using `LinearMap.apply_mul_I_eq_of_apply_I_eq`.
 -/
 
 public section
@@ -79,25 +75,6 @@ theorem DifferentiableOn.isConstStructureJHolomorphicOn_ofComplexModule
     (hf x hx).isConstStructureJHolomorphicWithinAt_ofComplexModule
 
 namespace TauCeti
-
-/-- A real-linear map `L` out of `ℂ` into a compatible complex module intertwines the standard
-complex structures exactly when `L Complex.I = Complex.I • L 1`. -/
-theorem LinearMap.isComplexLinearMap_iff_apply_I_eq_smul_apply_one
-    {E : Type*} [AddCommGroup E] [Module ℝ E] [Module ℂ E] [IsScalarTower ℝ ℂ E]
-    (L : ℂ →ₗ[ℝ] E) :
-    IsComplexLinearMap (AlmostComplexStructure.ofComplexModule ℂ)
-      (AlmostComplexStructure.ofComplexModule E) L ↔ L Complex.I = Complex.I • L 1 := by
-  rw [isComplexLinearMap_iff_apply]
-  refine ⟨fun h ↦ ?_, fun h z ↦ ?_⟩
-  · simpa only [AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul, mul_one] using h 1
-  · have hI : L Complex.I = (AlmostComplexStructure.ofComplexModule E).toLinearMap (L 1) := by
-      simpa only [AlmostComplexStructure.ofComplexModule_apply] using h
-    have hsq (v : E) :
-        (AlmostComplexStructure.ofComplexModule E).toLinearMap
-          ((AlmostComplexStructure.ofComplexModule E).toLinearMap v) = -v :=
-      (AlmostComplexStructure.ofComplexModule E).apply_apply v
-    simpa only [AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul, mul_comm Complex.I] using
-      L.apply_mul_I_eq_of_apply_I_eq hI hsq z
 
 /-- For the structures `v ↦ i v`, a map is constant-structure `J`-holomorphic at `x` exactly when it
 is complex differentiable at `x`. -/
