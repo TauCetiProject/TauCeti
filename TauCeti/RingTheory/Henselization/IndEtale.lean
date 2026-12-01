@@ -57,7 +57,7 @@ example (I : Ideal R) : Module.Flat R (algebra I) := inferInstance
 
 /-- The henselization of `(R, I)` is faithfully flat over `R` when `I` lies in the Jacobson
 radical of `R`, for instance when `R` is local and `I` is proper. -/
-theorem faithfullyFlat_of_le_jacobson (I : Ideal R) (hI : I ≤ (⊥ : Ideal R).jacobson) :
+theorem faithfullyFlat_of_le_jacobson (I : Ideal R) (hI : I ≤ Ring.jacobson R) :
     Module.FaithfullyFlat R (algebra I) :=
   .of_le_jacobson_of_algHom ((Ideal.pow_le_self one_ne_zero).trans hI)
     (((quotientPowEquiv I 1).symm : _ →ₐ[R] _).comp (Ideal.Quotient.mkₐ R (extended I ^ 1)))

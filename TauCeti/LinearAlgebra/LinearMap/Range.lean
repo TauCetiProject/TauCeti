@@ -7,15 +7,26 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
-# Ranges in commuting squares of linear maps
+# Ranges of linear maps
 
-In a commuting square `g ∘ e₁ = e₂ ∘ f` with semilinear horizontal sides and linear vertical
-sides, `e₂` sends the range of `f` into the range of `g`, and onto it if `e₁` is surjective.
-When `e₂` is a linear isomorphism, the two ranges have the same dimension
-(`LinearMap.finrank_range_eq_of_comp_eq`). A semilinear map whose range contains a spanning
-family of the target is surjective (`LinearMap.surjective_of_span_range_eq_top`).
+In a commuting square `g ∘ e₁ = e₂ ∘ f` with linear horizontal sides and semilinear vertical sides,
+if `e₁` is surjective then `e₂` carries the range of `f` onto the range of `g`
+(`LinearMap.map_range_eq_range_of_comp_eq`). For a square of linear maps in which `e₁` is
+surjective and `e₂` is an isomorphism, the ranges have the same dimension
+(`LinearMap.finrank_range_eq_of_comp_eq`). Without surjectivity, the right side still sends the
+range of the upper side into the range of the lower side
+(`LinearMap.range_le_comap_range_of_comp_eq`), so it induces a map of cokernels.
+A semilinear map whose range contains a spanning family of the target is surjective
+(`LinearMap.surjective_of_span_range_eq_top`). The equivalence
+`Submodule.rangeEqEquivSurjective` uses `LinearMap.codRestrict` to identify maps with a
+prescribed range with surjections onto that submodule.
+
+A linear map is bijective exactly when its kernel and its cokernel are trivial
+(`LinearMap.bijective_iff_subsingleton_ker_and_subsingleton_quotient_range`), so bijectivity is
+invariant under isomorphisms of kernels and cokernels (`LinearMap.bijective_iff_of_kerCokerEquiv`).
 -/
 
 public section
@@ -76,4 +87,63 @@ theorem surjective_of_span_range_eq_top
   rintro _ ⟨j, rfl⟩
   exact h j
 
+section Bijective
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- **A linear map is bijective exactly when its kernel and its cokernel are trivial.** -/
+theorem bijective_iff_subsingleton_ker_and_subsingleton_quotient_range {f : M →ₗ[R] N} :
+    Function.Bijective f ↔ Subsingleton (ker f) ∧ Subsingleton (N ⧸ range f) :=
+  (Submodule.subsingleton_iff_eq_bot.trans ker_eq_bot).symm.and
+    (Submodule.Quotient.subsingleton_iff.trans range_eq_top).symm
+
+/-- **Bijectivity is read off the kernel and the cokernel.** Given isomorphisms of the kernels and
+of the cokernels of `f` and `g`, the map `f` is bijective exactly when `g` is. -/
+theorem bijective_iff_of_kerCokerEquiv {M' N' : Type*} [AddCommGroup M'] [Module R M']
+    [AddCommGroup N'] [Module R N'] {f : M →ₗ[R] N} {g : M' →ₗ[R] N'} (eK : ker f ≃ₗ[R] ker g)
+    (eC : (N ⧸ range f) ≃ₗ[R] N' ⧸ range g) :
+    Function.Bijective f ↔ Function.Bijective g := by
+  rw [bijective_iff_subsingleton_ker_and_subsingleton_quotient_range,
+    bijective_iff_subsingleton_ker_and_subsingleton_quotient_range,
+    eK.toEquiv.subsingleton_congr, eC.toEquiv.subsingleton_congr]
+
+end Bijective
+
 end LinearMap
+
+namespace Submodule
+
+variable {R S M N : Type*} [Semiring R] [Semiring S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N]
+  {σ : R →+* S} [RingHomSurjective σ] (W : Submodule S N)
+
+/-- Semilinear maps with range `W` are equivalent to surjective semilinear maps into `W`.
+The equivalence restricts the codomain and its inverse composes with `W.subtype`. -/
+def rangeEqEquivSurjective :
+    {f : M →ₛₗ[σ] N // f.range = W} ≃ {g : M →ₛₗ[σ] W // Function.Surjective g} where
+  toFun f := ⟨f.val.codRestrict W (fun x ↦ f.property.le (LinearMap.mem_range_self f.val x)), by
+    rw [← LinearMap.range_eq_top, LinearMap.range_codRestrict, f.property, comap_subtype_self]⟩
+  invFun g := ⟨W.subtype.comp g.val, by
+    rw [LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr g.property),
+      range_subtype]⟩
+  left_inv f := Subtype.ext (LinearMap.subtype_comp_codRestrict ..)
+  right_inv g := by
+    apply Subtype.ext
+    exact (LinearMap.cancel_left W.subtype_injective).mp (LinearMap.subtype_comp_codRestrict ..)
+
+/-- The forward equivalence is the bundled codomain restriction to `W`. -/
+@[simp]
+theorem rangeEqEquivSurjective_apply_val
+    (f : {f : M →ₛₗ[σ] N // f.range = W}) :
+    (W.rangeEqEquivSurjective f).val =
+      f.val.codRestrict W (fun x ↦ f.property.le (LinearMap.mem_range_self f.val x)) :=
+  (rfl)
+
+/-- The inverse equivalence composes with the submodule inclusion. -/
+@[simp]
+theorem rangeEqEquivSurjective_symm_apply_coe
+    (g : {g : M →ₛₗ[σ] W // Function.Surjective g}) :
+    (W.rangeEqEquivSurjective.symm g).val = W.subtype.comp g.val :=
+  (rfl)
+
+end Submodule

@@ -62,6 +62,17 @@ piece is at most a constant times the distance from `g` to `g'`.
   on nonempty open sets.
 * `TauCeti.LpSection.inner_ofCompactlySupported`: for `p = 2`, the inner product of two such
   classes is the integral of the fibre inner product.
+* `ContMDiffSection.toLp`: for a complex vector bundle over a compact manifold and a finite
+  measure, the complex-linear map sending a smooth section to its class in `Lᵖ(E, μ)`, with dense
+  range for `1 ≤ p < ∞` (`ContMDiffSection.denseRange_toLp`) and, for `p = 2`, the inner product
+  `ContMDiffSection.inner_toLp`.
+* `ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq`: if `Q` is a formal adjoint
+  of an operator `P` on smooth sections of bundles with Hermitian fibres, then `P` is a formal
+  adjoint of `Q`.
+* `ContMDiffSection.ker_comp_add_comp_eq_inf_ker`: for formally adjoint pairs `P`, `P'` and `Q`,
+  `Q'` over a compact base, the kernel of the Laplacian `P P' + Q' Q` is `ker P' ⊓ ker Q`.
+* `ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`: the range of `P` meets the
+  kernel of its formal adjoint only in `0`.
 
 ## References
 
@@ -364,3 +375,173 @@ end LpSection
 end Approximation
 
 end TauCeti
+
+/-! ### Smooth sections in `Lᵖ` -/
+
+namespace ContMDiffSection
+
+variable {EB HB B F : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+  {I : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B] [T2Space B]
+  [CompactSpace B] [SecondCountableTopology B] [MeasurableSpace B] [BorelSpace B]
+  (p : ℝ≥0∞) (μ : Measure B) [IsFiniteMeasure μ] [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+section Normed
+
+variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, NormedSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+  [TauCeti.ContinuousFiberNorm F E]
+
+/-- The **class in `Lᵖ`** of a smooth section `u` of a complex vector bundle `E` with continuous
+fibre norms over a compact manifold, for a finite measure `μ`: the class of `u` in `Lᵖ(E, μ)`
+(`TauCeti.LpSection`). It is represented by `u` (`ContMDiffSection.coeFn_toLp`), its norm is the
+`Lᵖ(μ)` norm of `x ↦ ‖u x‖` (`ContMDiffSection.norm_toLp`), and for `p = 2` and Hermitian fibres
+the inner product of two classes is `∫ ⟪u x, v x⟫ dμ` (`ContMDiffSection.inner_toLp`). -/
+def toLp : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] TauCeti.LpSection ℂ F E p μ where
+  toFun u := TauCeti.LpSection.ofCompactlySupported ℂ I p μ ⟨u, by simp⟩
+  map_add' u v := map_add (TauCeti.LpSection.ofCompactlySupported ℂ I p μ) ⟨u, by simp⟩
+    ⟨v, by simp⟩
+  map_smul' c u := by
+    rw [TauCeti.LpSection.ext_iff]
+    filter_upwards [TauCeti.LpSection.coeFn_ofCompactlySupported (𝕜 := ℂ) (p := p) (μ := μ)
+        ⟨c • u, by simp⟩,
+      TauCeti.LpSection.coeFn_smul (c := c)
+        (f := TauCeti.LpSection.ofCompactlySupported ℂ I p μ ⟨u, by simp⟩),
+      TauCeti.LpSection.coeFn_ofCompactlySupported (𝕜 := ℂ) (p := p) (μ := μ) ⟨u, by simp⟩]
+      with x h1 h2 h3
+    simp [h1, h2, h3]
+
+/-- `ContMDiffSection.toLp` is the class `TauCeti.LpSection.ofCompactlySupported` of the section,
+which is compactly supported since the base is compact. -/
+theorem toLp_apply (u : Cₛ^∞⟮I; F, E⟯) :
+    toLp p μ u = TauCeti.LpSection.ofCompactlySupported ℂ I p μ ⟨u, by simp⟩ :=
+  (rfl)
+
+/-- The class in `Lᵖ` of a smooth section is represented by the section. -/
+theorem coeFn_toLp (u : Cₛ^∞⟮I; F, E⟯) : ∀ᵐ x ∂μ, toLp p μ u x = u x :=
+  TauCeti.LpSection.coeFn_ofCompactlySupported _
+
+/-- The `Lᵖ` norm of the class of a smooth section is the `Lᵖ` norm of its fibre norm. -/
+@[simp]
+theorem norm_toLp (u : Cₛ^∞⟮I; F, E⟯) : ‖toLp p μ u‖ = (eLpNorm (fun x ↦ ‖u x‖) p μ).toReal :=
+  TauCeti.LpSection.norm_ofCompactlySupported _
+
+/-- For a measure positive on nonempty open sets, a smooth section is determined by its class in
+`Lᵖ`. -/
+theorem toLp_injective [μ.IsOpenPosMeasure] :
+    Function.Injective (toLp p μ : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] _) := fun _ _ h ↦
+  congrArg Subtype.val (TauCeti.LpSection.ofCompactlySupported_injective h)
+
+variable [FiniteDimensional ℝ EB] [IsManifold I ∞ B] [FiniteDimensional ℂ F]
+  [ContMDiffVectorBundle ∞ F E I]
+
+/-- The classes of smooth sections are dense in `Lᵖ(E, μ)` for `1 ≤ p < ∞`. -/
+theorem denseRange_toLp [Fact (1 ≤ p)] (hp : p ≠ ⊤) :
+    DenseRange (toLp p μ : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] _) :=
+  (TauCeti.LpSection.denseRange_ofCompactlySupported (𝕜 := ℂ) (I := I) (p := p) (μ := μ)
+    (F := F) (E := E) hp).mono (by rintro _ ⟨s, rfl⟩; exact ⟨s.val, rfl⟩)
+
+end Normed
+
+variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+  [TauCeti.ContinuousFiberNorm F E]
+
+/-- The `L²` inner product of the classes of two smooth sections of a bundle with Hermitian fibres
+is the integral of their fibre inner product. -/
+theorem inner_toLp (u v : Cₛ^∞⟮I; F, E⟯) :
+    ⟪toLp 2 μ u, toLp 2 μ v⟫_ℂ = ∫ x, ⟪u x, v x⟫_ℂ ∂μ :=
+  TauCeti.LpSection.inner_ofCompactlySupported _ _
+
+end ContMDiffSection
+
+/-! ### Formal adjoints of operators on smooth sections -/
+
+namespace ContMDiffSection
+
+variable {EB HB B F F' : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+  {I : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B] [MeasurableSpace B]
+  {μ : Measure B} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedAddCommGroup F']
+  [NormedSpace ℂ F'] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E]
+  [VectorBundle ℝ F E] [VectorBundle ℂ F E] {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')]
+  [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℂ (E' x)] [FiberBundle F' E']
+  [VectorBundle ℝ F' E'] [VectorBundle ℂ F' E']
+
+/-- **Symmetry of the formal adjoint of sections.** If `Q : Γ(E') → Γ(E)` is a formal adjoint of
+`P : Γ(E) → Γ(E')` for `μ` and the Hermitian metrics, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, then `P` is
+a formal adjoint of `Q`: conjugating the identity swaps the two factors of each inner product.
+This is the bundle counterpart of `TauCeti.integral_inner_symm_of_forall_integral_inner_eq`. -/
+theorem integral_inner_symm_of_forall_integral_inner_eq
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {Q : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) (v u) :
+    ∫ x, ⟪Q v x, u x⟫_ℂ ∂μ = ∫ x, ⟪v x, P u x⟫_ℂ ∂μ := by
+  -- The fibres `E x` and `E' x` vary with `x`, so conjugate under the integral pointwise.
+  simpa only [← integral_conj, inner_conj_symm] using congr_arg (starRingEnd ℂ) (hPQ u v).symm
+
+end ContMDiffSection
+
+/-! ### Laplacians of formally adjoint pairs -/
+
+namespace ContMDiffSection
+
+variable {EB HB B : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
+  {I : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B] [T2Space B]
+  [CompactSpace B] [SecondCountableTopology B] [MeasurableSpace B] [BorelSpace B]
+  {μ : Measure B} [IsFiniteMeasure μ]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {E : B → Type*}
+  [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [VectorBundle ℂ F E]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F'] {E' : B → Type*}
+  [TopologicalSpace (TotalSpace F' E')] [∀ x, NormedAddCommGroup (E' x)]
+  [∀ x, InnerProductSpace ℂ (E' x)] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+  [VectorBundle ℂ F' E'] [TauCeti.ContinuousFiberNorm F' E']
+  {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℂ F''] {E'' : B → Type*}
+  [TopologicalSpace (TotalSpace F'' E'')] [∀ x, NormedAddCommGroup (E'' x)]
+  [∀ x, InnerProductSpace ℂ (E'' x)] [FiberBundle F'' E''] [VectorBundle ℝ F'' E'']
+  [VectorBundle ℂ F'' E'']
+
+/-- **The kernel of the Laplacian of formally adjoint pairs.** For a measure positive on nonempty
+open sets, let `P : Γ(E) → Γ(E')` and `Q : Γ(E') → Γ(E'')` have formal adjoints `P'` and `Q'`
+for `μ` and the Hermitian metrics. Then a smooth section `u` of `E'` satisfies
+`(P P' + Q' Q) u = 0` exactly when `P' u = 0` and `Q u = 0`, since
+`∫ ⟪(P P' + Q' Q) u, u⟫ dμ = ∫ ‖P' u‖² dμ + ∫ ‖Q u‖² dμ`. -/
+theorem ker_comp_add_comp_eq_inf_ker [μ.IsOpenPosMeasure] [TauCeti.ContinuousFiberNorm F E]
+    [TauCeti.ContinuousFiberNorm F'' E''] {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯} {Q : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F'', E''⟯}
+    {Q' : Cₛ^∞⟮I; F'', E''⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) :
+    LinearMap.ker (P ∘ₗ P' + Q' ∘ₗ Q) = LinearMap.ker P' ⊓ LinearMap.ker Q := by
+  ext u
+  simp only [LinearMap.mem_ker, Submodule.mem_inf, LinearMap.add_apply, LinearMap.comp_apply]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h.1, h.2]⟩
+  -- The quadratic form `‖P' u‖² + ‖Q u‖²` of the Laplacian vanishes at `u`.
+  have h0 : ‖toLp 2 μ (P' u)‖ ^ 2 + ‖toLp 2 μ (Q u)‖ ^ 2 = 0 := by
+    have hq : ⟪toLp 2 μ (P' u), toLp 2 μ (P' u)⟫_ℂ + ⟪toLp 2 μ (Q u), toLp 2 μ (Q u)⟫_ℂ =
+        ⟪toLp 2 μ u, toLp 2 μ (P (P' u) + Q' (Q u))⟫_ℂ := by
+      simp only [map_add, inner_add_right, inner_toLp]
+      rw [integral_inner_symm_of_forall_integral_inner_eq hPP' u (P' u), hQQ' u (Q u)]
+    have : ⟪toLp 2 μ (P' u), toLp 2 μ (P' u)⟫_ℂ + ⟪toLp 2 μ (Q u), toLp 2 μ (Q u)⟫_ℂ = 0 := by
+      rw [hq, h, map_zero, inner_zero_right]
+    rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at this
+    exact Complex.ofReal_eq_zero.1 (by push_cast; exact this)
+  have h' := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h0
+  refine ⟨toLp_injective 2 μ ?_, toLp_injective 2 μ ?_⟩
+  · rw [map_zero, ← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, h'.1]
+  · rw [map_zero, ← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, h'.2]
+
+/-- **The range of an operator meets the kernel of its formal adjoint trivially.** For a measure
+positive on nonempty open sets, if `P' : Γ(E') → Γ(E)` is a formal adjoint of
+`P : Γ(E) → Γ(E')`, then `P' (P u) = 0` forces `P u = 0`, since
+`∫ ‖P u‖² dμ = ∫ ⟪u, P' (P u)⟫ dμ`. -/
+theorem disjoint_range_ker_of_forall_integral_inner_eq [μ.IsOpenPosMeasure]
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) :
+    Disjoint (LinearMap.range P) (LinearMap.ker P') := by
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨u, rfl⟩ hu
+  refine toLp_injective 2 μ ?_
+  rw [map_zero, ← inner_self_eq_zero (𝕜 := ℂ), inner_toLp, hPP', LinearMap.mem_ker.1 hu]
+  simp
+
+end ContMDiffSection

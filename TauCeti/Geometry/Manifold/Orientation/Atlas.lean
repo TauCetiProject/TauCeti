@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
-import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.LinearAlgebra.Reflection

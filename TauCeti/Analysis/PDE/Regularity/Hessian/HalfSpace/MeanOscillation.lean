@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Boundary.MeanOscillation
 public import TauCeti.Analysis.PDE.Regularity.Hessian.MeanOscillation
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.TangentialPart
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.Sobolev.W1p.TangentialDerivative
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -484,28 +486,6 @@ private theorem setIntegral_norm_iteratedGradient_sub_setAverage_sq_le
       ((hgsq _).const_mul _), integral_const_mul, integral_const_mul,
     integral_finsetSum _ fun j _ => (hTτ _).integrableOn_norm_sub_sq_of_subset htΩ htf _]
 
-/-- For `w = ‖ν‖⁻¹ ν` the tangential parts `eⱼ - ⟪eⱼ, w⟫ w` of the coordinate vectors are
-orthogonal to `ν`. -/
-private theorem inner_single_sub_inner_smul_eq_zero {ν : EuclideanSpace ℝ (Fin (n + 1))}
-    (hν : ν ≠ 0) (j : Fin (n + 1)) :
-    ⟪EuclideanSpace.single j (1 : ℝ) - ⟪EuclideanSpace.single j (1 : ℝ), ‖ν‖⁻¹ • ν⟫_ℝ •
-      (‖ν‖⁻¹ • ν), ν⟫_ℝ = 0 := by
-  have hν0 : ‖ν‖ ≠ 0 := norm_ne_zero_iff.2 hν
-  simp only [inner_sub_left, inner_smul_left, inner_smul_right, real_inner_self_eq_norm_sq,
-    RCLike.conj_to_real]
-  field_simp
-  ring
-
-/-- For a unit vector `w`, the tangential parts `eⱼ - ⟪eⱼ, w⟫ w` have norm at most `2`. -/
-private theorem norm_single_sub_inner_smul_le_two {w : EuclideanSpace ℝ (Fin (n + 1))}
-    (hw : ‖w‖ = 1) (j : Fin (n + 1)) :
-    ‖EuclideanSpace.single j (1 : ℝ) - ⟪EuclideanSpace.single j (1 : ℝ), w⟫_ℝ • w‖ ≤ 2 := by
-  have h1 := abs_real_inner_le_norm (EuclideanSpace.single j (1 : ℝ)) w
-  rw [PiLp.norm_single, norm_one, hw, mul_one] at h1
-  refine (norm_sub_le _ _).trans ?_
-  rw [norm_smul, hw, mul_one, Real.norm_eq_abs, PiLp.norm_single, norm_one]
-  linarith
-
 /-- A column `D²u τ` with `‖τ‖ ≤ 2` has at most four times the `L²` mass of `D²u` on a set
 `s ⊆ Ω` of finite measure. -/
 private theorem setIntegral_norm_iteratedGradient_apply_sq_le
@@ -608,13 +588,12 @@ theorem exists_setIntegral_ball_inter_norm_iteratedGradient_sub_setAverage_sq_le
   -- The unit normal `w` and the tangential parts `τⱼ = eⱼ - ⟪eⱼ, w⟫ w` of the coordinate vectors.
   set w := ‖ν‖⁻¹ • ν
   have hw : ‖w‖ = 1 := norm_smul_inv_norm hν
-  have hAw : lam ≤ matrixBilinearForm A w w := by
-    have := hA.lower_bound hz w
-    rwa [← matrixBilinearForm_self, hw, one_pow, mul_one] at this
+  have hAw : lam ≤ matrixBilinearForm A w w := hA.le_matrixBilinearForm_of_norm_eq_one hz hw
   obtain ⟨τ, hτ⟩ : ∃ τ : Fin (n + 1) → EuclideanSpace ℝ (Fin (n + 1)), ∀ j,
       τ j = EuclideanSpace.single j 1 - ⟪EuclideanSpace.single j 1, w⟫_ℝ • w := ⟨_, fun _ => rfl⟩
-  have hτν : ∀ j, ⟪τ j, ν⟫_ℝ = 0 := fun j => hτ j ▸ inner_single_sub_inner_smul_eq_zero hν j
-  have hτ2 : ∀ j, ‖τ j‖ ≤ 2 := fun j => hτ j ▸ norm_single_sub_inner_smul_le_two hw j
+  have hτν : ∀ j, ⟪τ j, ν⟫_ℝ = 0 := fun j => hτ j ▸ inner_sub_inner_smul_eq_zero ν _
+  have hτ2 : ∀ j, ‖τ j‖ ≤ 2 := fun j => hτ j ▸ (norm_sub_inner_smul_le _ hw.le).trans
+    (by rw [PiLp.norm_single, norm_one]; norm_num)
   have hts : ball z ρ ∩ (H : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ ball z r ∩ H :=
     inter_subset_inter_left _ (ball_subset_ball hρr)
   have hsm : MeasurableSet (ball z r ∩ (H : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=

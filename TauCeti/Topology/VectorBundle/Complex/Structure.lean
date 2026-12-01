@@ -79,6 +79,8 @@ nowhere opposite.
   is homeomorphic to that of `V`, by the identity on fibres.
 * `TauCeti.Bundle.ContinuousComplexStructure.fiberCongr`: the complex linear isomorphisms
   `J₀ b + J₁ b` between the fibres of nowhere opposite complex structures.
+* `TauCeti.Bundle.ContinuousComplexStructure.fiberEquivOfIntertwines`: real linear isomorphisms
+  of fibres intertwining two complex structures, as complex linear isomorphisms.
 
 ## References
 
@@ -228,6 +230,10 @@ instance (b : B) : ContinuousSMul ℝ (J.Fiber b) :=
 def coord (b₀ b : B) : F →L[ℝ] F :=
   ContinuousLinearMap.inCoordinates F V F V b₀ b b₀ b (J b)
 
+theorem coord_eq_inCoordinates (b₀ b : B) :
+    J.coord b₀ b = ContinuousLinearMap.inCoordinates F V F V b₀ b b₀ b (J b) :=
+  (rfl)
+
 theorem continuousOn_coord (b₀ : B) :
     ContinuousOn (J.coord b₀) (trivializationAt F V b₀).baseSet := by
   rw [← inter_self (trivializationAt F V b₀).baseSet]
@@ -365,6 +371,45 @@ private def coordAt (b₀ : B) : TauCeti.AlmostComplexStructure F where
   square_neg := LinearMap.ext fun w ↦ by
     simp [J.coord_coord_apply (mem_baseSet_trivializationAt F V b₀)]
 
+/-! ### Isomorphisms intertwining complex structures -/
+
+section Intertwines
+
+variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)] [∀ b, TopologicalSpace (W b)]
+  [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  (K : ContinuousComplexStructure F' W) {f : B → B'} (e : ∀ b, V b ≃L[ℝ] W (f b))
+  (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+
+/-- A family of real linear isomorphisms `e b : V b ≃ W (f b)` intertwining the complex structures
+`J b` and `K (f b)`, as complex linear isomorphisms `J.Fiber b ≃ K.Fiber (f b)`. -/
+def fiberEquivOfIntertwines (b : B) : J.Fiber b ≃L[ℂ] K.Fiber (f b) where
+  toFun v := (K.fiberEquiv (f b)).symm (e b (J.fiberEquiv b v))
+  invFun v := (J.fiberEquiv b).symm ((e b).symm (K.fiberEquiv (f b) v))
+  map_add' v w := by simp
+  map_smul' z v := by
+    apply (K.fiberEquiv (f b)).injective
+    simp only [ContinuousLinearEquiv.apply_symm_apply, RingHom.id_apply, fiberEquiv_smul, map_add,
+      map_smul, he]
+  left_inv v := by simp
+  right_inv v := by simp
+  continuous_toFun := (K.fiberEquiv (f b)).symm.continuous.comp
+    ((e b).continuous.comp (J.fiberEquiv b).continuous)
+  continuous_invFun := (J.fiberEquiv b).symm.continuous.comp
+    ((e b).symm.continuous.comp (K.fiberEquiv (f b)).continuous)
+
+theorem fiberEquivOfIntertwines_apply (b : B) (v : J.Fiber b) :
+    J.fiberEquivOfIntertwines K e he b v = (K.fiberEquiv (f b)).symm (e b (J.fiberEquiv b v)) :=
+  (rfl)
+
+@[simp]
+theorem fiberEquiv_fiberEquivOfIntertwines (b : B) (v : J.Fiber b) :
+    K.fiberEquiv (f b) (J.fiberEquivOfIntertwines K e he b v) = e b (J.fiberEquiv b v) :=
+  (rfl)
+
+end Intertwines
+
 /-! ### Nowhere opposite complex structures -/
 
 section FiberCongr
@@ -389,19 +434,9 @@ private theorem addEquiv_apply (b : B) (v : V b) : addEquiv J₀ J₁ h b v = J�
 with the complex structure `J₁ b`, since `(J₀ + J₁) J₀ = J₁ J₀ - 1 = J₁ (J₀ + J₁)`. This holds for
 any two almost complex structures tamed by a common symplectic form
 (`TauCeti.SymplecticForm.Tames.injective_add`). -/
-def fiberCongr (b : B) : J₀.Fiber b ≃L[ℂ] J₁.Fiber b where
-  toFun v := (J₁.fiberEquiv b).symm (addEquiv J₀ J₁ h b (J₀.fiberEquiv b v))
-  invFun v := (J₀.fiberEquiv b).symm ((addEquiv J₀ J₁ h b).symm (J₁.fiberEquiv b v))
-  map_add' v w := by simp
-  map_smul' z v := by
-    apply (J₁.fiberEquiv b).injective
-    simp only [RingHom.id_apply, fiberEquiv_smul, ContinuousLinearEquiv.apply_symm_apply,
-      addEquiv_apply, map_add, map_smul, apply_apply]
-    module
-  left_inv v := by simp
-  right_inv v := by simp
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
+def fiberCongr (b : B) : J₀.Fiber b ≃L[ℂ] J₁.Fiber b :=
+  J₀.fiberEquivOfIntertwines J₁ (f := id) (addEquiv J₀ J₁ h)
+    (fun b v ↦ by simp only [id_eq, addEquiv_apply, apply_apply, map_add]; abel) b
 
 theorem fiberCongr_apply (b : B) (v : J₀.Fiber b) :
     J₀.fiberCongr J₁ h b v =
@@ -446,6 +481,23 @@ def fiberMap (b₀ b : B) : V b →L[ℝ] G :=
   ((J.modelEquiv G b₀).symm : F →L[ℝ] G).comp
     ((Ring.inverse (J.complexLinearPart b₀ b)).comp
       ((trivializationAt F V b₀).continuousLinearMapAt ℝ b))
+
+/-- On the base set of the trivialization of `V` at `b₀`, the fibre map of the complex
+trivialization at `b₀` reads a vector in the trivialization of `V` at `b₀`, then applies the inverse
+of `J.complexLinearPart b₀ b` and the identification of `F` with `G`. -/
+theorem fiberMap_apply_of_mem {b₀ b : B} (hb : b ∈ (trivializationAt F V b₀).baseSet) (v : V b) :
+    J.fiberMap G b₀ b v = (J.modelEquiv G b₀).symm
+      (Ring.inverse (J.complexLinearPart b₀ b) (trivializationAt F V b₀ ⟨b, v⟩).2) := by
+  simp only [fiberMap, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hb]
+
+/-- Where `J.complexLinearPart b₀ b` is invertible, the coordinate of a vector in the trivialization
+of `V` at `b₀` is recovered from the fibre map of the complex trivialization at `b₀`. -/
+theorem complexLinearPart_modelEquiv_fiberMap {b₀ b : B} (hb : b ∈ J.unitSet b₀) (v : V b) :
+    J.complexLinearPart b₀ b (J.modelEquiv G b₀ (J.fiberMap G b₀ b v)) =
+      (trivializationAt F V b₀ ⟨b, v⟩).2 := by
+  rw [J.fiberMap_apply_of_mem G (J.unitSet_subset b₀ hb), ContinuousLinearEquiv.apply_symm_apply,
+    J.complexLinearPart_inverse_complexLinearPart_apply hb]
 
 /-- The fibre maps of the complex trivialization at `b₀` carry `J` to multiplication by `i`. -/
 theorem fiberMap_J_apply_eq_I_smul {b₀ b : B} (hb : b ∈ J.unitSet b₀) (v : V b) :
@@ -602,6 +654,16 @@ instance : FiberBundle G J.Fiber := (J.vectorPrebundle G).toFiberBundle
 /-- `J.Fiber` is a complex vector bundle with model fibre `G`. -/
 instance : VectorBundle ℂ G J.Fiber := (J.vectorPrebundle G).toVectorBundle
 
+/-- The atlas of the induced complex bundle consists of its preferred trivializations. -/
+theorem exists_eq_trivializationAt (e : Trivialization G (π G J.Fiber))
+    [he : MemTrivializationAtlas e] : ∃ b, e = trivializationAt G J.Fiber b := by
+  obtain ⟨p, hp, rfl⟩ := he.out
+  -- The atlas of `J.Fiber` is by definition that of `J.vectorPrebundle G`, whose
+  -- pretrivialization atlas is `range (J.pretrivializationAt G)`.
+  change p ∈ range (J.pretrivializationAt G) at hp
+  obtain ⟨b, rfl⟩ := hp
+  exact ⟨b, rfl⟩
+
 @[simp]
 theorem trivializationAt_apply (b₀ : B) (p : TotalSpace G J.Fiber) :
     trivializationAt G J.Fiber b₀ p = (p.proj, J.fiberMap G b₀ p.proj (J.fiberEquiv p.proj p.snd))
@@ -615,6 +677,26 @@ theorem trivializationAt_symm_apply {b₀ b : B} (hb : b ∈ J.unitSet b₀) (z 
     J.fiberEquiv b ((trivializationAt G J.Fiber b₀).symm b z) =
       (trivializationAt F V b₀).symm b (J.complexLinearPart b₀ b (J.modelEquiv G b₀ z)) :=
   J.pretrivializationAt_symm_apply G hb z
+
+/-- On the overlap of the preferred complex trivializations at `b₀` and `b₁`, the coordinate change
+of `J.Fiber` is the composite of the identification `J.modelEquiv G b₀`, the correction
+`J.complexLinearPart b₀ b` at the source, the coordinate change of `V` between its preferred
+trivializations at `b₀` and `b₁`, the inverse of the correction `J.complexLinearPart b₁ b` at the
+target, and the inverse of the identification `J.modelEquiv G b₁`. -/
+theorem coordChangeL_trivializationAt_apply {b₀ b₁ b : B}
+    (hb : b ∈ J.unitSet b₀ ∩ J.unitSet b₁) (z : G) :
+    (trivializationAt G J.Fiber b₀).coordChangeL ℂ (trivializationAt G J.Fiber b₁) b z =
+      (J.modelEquiv G b₁).symm (Ring.inverse (J.complexLinearPart b₁ b)
+        ((trivializationAt F V b₀).coordChangeL ℝ (trivializationAt F V b₁) b
+          (J.complexLinearPart b₀ b (J.modelEquiv G b₀ z)))) := by
+  have hb' : b ∈ (trivializationAt G J.Fiber b₀).baseSet ∩
+      (trivializationAt G J.Fiber b₁).baseSet := by
+    rwa [baseSet_trivializationAt, baseSet_trivializationAt]
+  have hbV : b ∈ (trivializationAt F V b₀).baseSet ∩ (trivializationAt F V b₁).baseSet :=
+    ⟨J.unitSet_subset b₀ hb.1, J.unitSet_subset b₁ hb.2⟩
+  rw [Trivialization.coordChangeL_apply _ _ hb', trivializationAt_apply,
+    J.trivializationAt_symm_apply G hb.1, J.fiberMap_apply_of_mem G hbV.2,
+    Trivialization.coordChangeL_apply _ _ hbV]
 
 /-- The identity of the fibres, from the total space of `V` to that of `J.Fiber`, is continuous.
 -/
@@ -639,10 +721,8 @@ private theorem continuous_ofTotalSpace :
   refine ((J.modelEquiv G q₀.proj).symm.continuous.continuousAt.comp
     (hA.clm_apply he)).congr_of_eventuallyEq ?_
   filter_upwards [(FiberBundle.continuous_proj F V).continuousAt.preimage_mem_nhds hU] with q hq
-  have hq' : q.proj ∈ (trivializationAt F V q₀.proj).baseSet := J.unitSet_subset _ hq
-  simp only [Function.comp_apply, trivializationAt_apply, fiberMap, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hq']
+  rw [trivializationAt_apply, ContinuousLinearEquiv.apply_symm_apply,
+    J.fiberMap_apply_of_mem G (J.unitSet_subset _ hq), Function.comp_apply]
 
 /-- `J.Fiber` as a real vector bundle, by restriction of scalars. -/
 local instance : VectorBundle ℝ G J.Fiber := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
@@ -681,6 +761,31 @@ theorem continuous_fiberCongr :
   simp [fiberCongr_apply]
 
 end FiberCongr
+
+section Intertwines
+
+variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  [FiniteDimensional ℝ F'] {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)]
+  [∀ b, TopologicalSpace (W b)] [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  (K : ContinuousComplexStructure F' W) {f : B → B'} (e : ∀ b, V b ≃L[ℝ] W (f b))
+  (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+  (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+  [Fact (finrank ℝ F' = 2 * finrank ℂ G')]
+
+/-- The complex linear isomorphisms `J.fiberEquivOfIntertwines K e he` are continuous on total
+spaces whenever the real linear isomorphisms `e` are, for any complex model fibres `G` of `J.Fiber`
+and `G'` of `K.Fiber`. -/
+theorem continuous_fiberEquivOfIntertwines
+    (hc : Continuous fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
+    Continuous fun p : TotalSpace G J.Fiber ↦
+      TotalSpace.mk' G' (f p.proj) (J.fiberEquivOfIntertwines K e he p.proj p.snd) :=
+  (((K.totalSpaceHomeomorph G').symm.continuous.comp hc).comp
+    (J.totalSpaceHomeomorph G).continuous).congr fun p ↦ by
+      rw [Function.comp_apply, Function.comp_apply, totalSpaceHomeomorph_apply,
+        totalSpaceHomeomorph_symm_apply, fiberEquivOfIntertwines_apply]
+
+end Intertwines
 
 end Model
 

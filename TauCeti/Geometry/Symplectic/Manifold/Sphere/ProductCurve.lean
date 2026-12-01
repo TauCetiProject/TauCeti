@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.MappingDegree
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Prod.Area
-import TauCeti.Algebra.Order.Ring.IntMul
+import TauCeti.Algebra.Order.Ring.Int.Mul
 
 /-!
 # Pseudoholomorphic spheres in `S² × S²` for the product structure
@@ -325,9 +325,6 @@ variable {F H' M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [Topologica
 /-- The maps `z ↦ (g • z, t)` from the Riemann sphere to `S² × M` are smooth. -/
 theorem contMDiff_smul_prodMk_const (g : GL (Fin 2) ℂ) (t : M) :
     ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod I') ∞ (fun z : OnePoint ℂ ↦ (g • z, t)) :=
-  -- The Möbius action is holomorphic, hence smooth for the underlying real structure.
-  haveI := ContMDiffConstSMul.restrictScalars ℝ
-    (inferInstance : ContMDiffConstSMul 𝓘(ℂ) ∞ (GL (Fin 2) ℂ) (OnePoint ℂ))
   (contMDiff_const_smul g).prodMk contMDiff_const
 
 /-- The maps `z ↦ (g • z, t)` from the Riemann sphere to `S² × M` are pseudoholomorphic for the
@@ -345,9 +342,6 @@ theorem isPseudoholomorphic_smul_prodMk_const [FiniteDimensional ℝ F] [IsManif
 /-- The maps `z ↦ (w, g • z)` from the Riemann sphere to `M × S²` are smooth. -/
 theorem contMDiff_const_prodMk_smul (w : M) (g : GL (Fin 2) ℂ) :
     ContMDiff 𝓘(ℝ, ℂ) (I'.prod 𝓘(ℝ, ℂ)) ∞ (fun z : OnePoint ℂ ↦ (w, g • z)) :=
-  -- The Möbius action is holomorphic, hence smooth for the underlying real structure.
-  haveI := ContMDiffConstSMul.restrictScalars ℝ
-    (inferInstance : ContMDiffConstSMul 𝓘(ℂ) ∞ (GL (Fin 2) ℂ) (OnePoint ℂ))
   contMDiff_const.prodMk (contMDiff_const_smul g)
 
 /-- The maps `z ↦ (w, g • z)` from the Riemann sphere to `M × S²` are pseudoholomorphic for the

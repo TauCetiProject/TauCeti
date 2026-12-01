@@ -50,9 +50,8 @@ variable {C : Type*} [Category* C] [Abelian C] {K : CochainComplex C ℤ} (F : �
 /-- The abutment `H^n(⊥ ≤ ⊤)` of the spectral object of a filtration of `K` is `H^n(K)`. -/
 noncomputable def filtrationAbutmentIso (n : ℤ) :
     (spectralObject (filtrationFunctor F hF)).abutment n ≅ K.homology n :=
-  spectralObjectHIsoCokernel _ _ n ≪≫ HomologicalComplex.homologyMapIso
-    (cokernelIsoOfEq (filtrationFunctor_map_bot F hF ⊤) ≪≫ cokernelZeroIsoTarget ≪≫
-      asIso (filtrationFunctorArrow F hF ⊤)) n
+  spectralObjectHBotIso F hF ⊤ n ≪≫
+    HomologicalComplex.homologyMapIso (asIso (filtrationFunctorArrow F hF ⊤)) n
 
 /-- The isomorphism `filtrationAbutmentIso` is induced by the map from the cokernel of
 `F_⊥ ⟶ K`, which is zero, to `K`. -/
@@ -60,7 +59,8 @@ lemma filtrationAbutmentIso_hom (n : ℤ) :
     (filtrationAbutmentIso F hF n).hom = (spectralObjectHIsoCokernel _ _ n).hom ≫
       HomologicalComplex.homologyMap (cokernel.desc _ (filtrationFunctorArrow F hF ⊤)
         (by rw [filtrationFunctor_map_bot, zero_comp])) n := by
-  rw [filtrationAbutmentIso, Iso.trans_hom, HomologicalComplex.homologyMapIso_hom]
+  rw [filtrationAbutmentIso, Iso.trans_hom, spectralObjectHBotIso_hom, Category.assoc,
+    HomologicalComplex.homologyMapIso_hom, asIso_hom, ← HomologicalComplex.homologyMap_comp]
   congr 2
   refine coequalizer.hom_ext ?_
   simp [cokernelZeroIsoTarget_hom]

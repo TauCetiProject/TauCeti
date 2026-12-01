@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Geometry.Manifold.Density.Regularity
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -66,17 +67,23 @@ in charts are Mathlib's `TestFunction.integralAgainstBilinCLM`, the map underlyi
 * `TauCeti.LocallyIntegrableSection`: local integrability of a section, with
   `TauCeti.locallyIntegrableSection_def`, `TauCeti.LocallyIntegrableSection.locallyIntegrableOn`,
   `TauCeti.LocallyIntegrableSection.zero`, `TauCeti.LocallyIntegrableSection.add`,
-  `TauCeti.LocallyIntegrableSection.smul`, and
+  `TauCeti.LocallyIntegrableSection.smul`, `TauCeti.LocallyIntegrableSection.sum`, and
   `TauCeti.LocallyIntegrableSection.locallyIntegrableOn_target` in restrictions of preferred charts.
-  Continuous sections are locally integrable (`Continuous.locallyIntegrableSection`).
+  Continuous sections are locally integrable (`Continuous.locallyIntegrableSection`), since their
+  readings are continuous where they are defined (`Continuous.continuousOn_localRep`), in
+  particular continuous functions as sections of the trivial bundle
+  (`Continuous.locallyIntegrableSection_trivial`).
 * `TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`,
   `TauCeti.localRep_ae_eq_of_iUnion_eq_univ`: local integrability and almost everywhere equality of
   readings from a chart cover.
 * `TauCeti.BundleDistribution.ofSection`: the distributional section of a section, zero unless
   the section is locally integrable, with `TauCeti.BundleDistribution.ofSection_apply`,
-  `TauCeti.BundleDistribution.ofSection_zero`, `TauCeti.BundleDistribution.ofSection_add` and
-  `TauCeti.BundleDistribution.ofSection_smul`; it only depends on the readings almost everywhere
-  (`TauCeti.BundleDistribution.ofSection_congr_ae`).
+  `TauCeti.BundleDistribution.ofSection_zero`, `TauCeti.BundleDistribution.ofSection_add`,
+  `TauCeti.BundleDistribution.ofSection_smul` and `TauCeti.BundleDistribution.ofSection_sum`; it
+  only depends on the readings almost everywhere (`TauCeti.BundleDistribution.ofSection_congr_ae`).
+* `TauCeti.trivializationAt_scalarDensity_apply_one`, `TauCeti.coordChangeL_scalarDensity_apply`:
+  the preferred frames of the scalar dual densities `ℝ →L |Λ|` read a dual density through its value
+  at `1`, and change by the absolute determinant of the chart transition.
 * `TauCeti.integralDensity_chartTestCLM`: the pairing with a test extended through a restriction
   of a preferred chart.
 * `TauCeti.chartDistributionCLM_ofSection_apply_apply`: the local representative.
@@ -122,25 +129,50 @@ theorem RoughDensity.inChartAt_pairing (φ : (x : M) → W x →L[ℝ] DensityBu
     RoughDensity.inChartAt (fun x ↦ φ x (u x)) (Module.finBasis ℝ E) α y =
       (𝒯 α ⟨(extChartAt I α).symm y, φ ((extChartAt I α).symm y)⟩).2
         (trivializationAt G W α ⟨(extChartAt I α).symm y, u ((extChartAt I α).symm y)⟩).2 := by
-  have hx : (extChartAt I α).symm y ∈ (chartAt H α).source := by
-    simpa only [extChartAt_source] using (extChartAt I α).map_target hy
   have hxd : (extChartAt I α).symm y ∈ (trivializationAt ℝ (DensityBundle I M) α).baseSet := by
-    simpa [TauCeti.Density.trivializationAt_eq] using hx
-  rw [RoughDensity.inChartAt_of_mem_target _ _ _ hy, hom_trivializationAt_apply,
+    simpa [TauCeti.Density.trivializationAt_eq, ← extChartAt_source] using
+      (extChartAt I α).map_target hy
+  rw [RoughDensity.inChartAt_finBasis_eq_trivializationAt _ α hy, hom_trivializationAt_apply,
     ContinuousLinearMap.inCoordinates_eq hyb hxd,
     Trivialization.apply_eq_prod_continuousLinearEquivAt ℝ _ _ hyb]
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.symm_apply_apply]
-  rw [Trivialization.continuousLinearEquivAt_apply, TauCeti.Density.trivializationAt_eq]
-  beta_reduce
-  rw [Trivialization.density_apply]
-  congr 1
-  funext i
-  rw [← Trivialization.symmL_apply (R := ℝ) _ (by simpa using hx),
-    TangentBundle.symmL_trivializationAt hx, (extChartAt I α).right_inv hy]
-  -- The two sides differ only in reading `Module.finBasis ℝ E i` as a vector of
-  -- `TangentSpace 𝓘(ℝ, E) y`, which unfolds to `E`.
-  rfl
+  rw [Trivialization.continuousLinearEquivAt_apply]
+
+/-- In the preferred frame at `α`, a scalar dual density `L : ℝ →L |Λ|` at a point of the chart
+domain is read through its value `L 1`, read in the preferred frame of the density line. -/
+theorem trivializationAt_scalarDensity_apply_one {α x : M} (hα : x ∈ (extChartAt I α).source)
+    (L : Trivial M ℝ x →L[ℝ] DensityBundle I M x) :
+    (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α
+      ⟨x, L⟩).2 1 = (trivializationAt ℝ (DensityBundle I M) α ⟨x, L 1⟩).2 := by
+  classical
+  -- The paired densities in a chart only see the value of the section at the point.
+  let φ : (y : M) → Trivial M ℝ y →L[ℝ] DensityBundle I M y := Pi.single x L
+  have h := RoughDensity.inChartAt_pairing (G := ℝ) (W := Trivial M ℝ) φ (fun _ ↦ (1 : ℝ)) α
+    ((extChartAt I α).map_source hα) (by simp)
+  rw [RoughDensity.inChartAt_finBasis_eq_trivializationAt _ α ((extChartAt I α).map_source hα),
+    (extChartAt I α).left_inv hα] at h
+  simpa [φ] using h.symm
+
+/-- The preferred frames of the scalar dual densities at `α` and `β` differ by the absolute
+determinant of the derivative of the chart transition `ext_β ∘ ext_α⁻¹`. -/
+theorem coordChangeL_scalarDensity_apply {α β x : M}
+    (hα : x ∈ (extChartAt I α).source) (hβ : x ∈ (extChartAt I β).source) (w : ℝ →L[ℝ] ℝ) :
+    (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) β).coordChangeL
+      ℝ (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α) x w =
+      |(fderivWithin ℝ (extChartAt I β ∘ (extChartAt I α).symm) (range I)
+        (extChartAt I α x)).det| • w := by
+  have hb (γ : M) (hγ : x ∈ (extChartAt I γ).source) : x ∈ (trivializationAt (ℝ →L[ℝ] ℝ)
+      (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) γ).baseSet := by
+    rw [hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
+      Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
+    exact ⟨by simp, by rwa [← extChartAt_source (I := I)]⟩
+  ext
+  rw [Trivialization.coordChangeL_apply _ _ ⟨hb β hβ, hb α hα⟩,
+    trivializationAt_scalarDensity_apply_one hα,
+    DensityBundle.trivializationAt_apply_eq_abs_det_mul hα hβ,
+    ← trivializationAt_scalarDensity_apply_one hβ, Trivialization.apply_mk_symm _ (hb β hβ)]
+  simp
 
 section Measure
 
@@ -213,6 +245,14 @@ omit [IsManifold I ∞ M] in
 theorem LocallyIntegrableSection.zero : LocallyIntegrableSection I G fun x ↦ (0 : W x) :=
   .of_eq (fun _ ↦ locallyIntegrableOn_zero) fun α _ hy ↦ by
     rw [FirstJetBundle.localRep_apply, ((trivializationAt G W α).linear ℝ hy).map_zero]
+
+omit [IsManifold I ∞ M] in
+/-- Finite sums of locally integrable sections are locally integrable. -/
+theorem LocallyIntegrableSection.sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
+    (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
+    LocallyIntegrableSection I G fun x ↦ ∑ i ∈ t, u i x := by
+  rw [← Finset.sum_fn]
+  exact Finset.sum_induction _ (LocallyIntegrableSection I G) (fun _ _ ↦ .add) .zero hu
 
 /-! ### Changes of chart -/
 
@@ -394,16 +434,18 @@ variable (I) in
 /-- A continuous section is locally integrable: its readings are continuous where they are
 defined. -/
 theorem _root_.Continuous.locallyIntegrableSection {u : (x : M) → W x}
-    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) : LocallyIntegrableSection I G u := by
-  refine locallyIntegrableSection_def.2 fun α ↦ ContinuousOn.locallyIntegrableOn ?_
+    (hu : Continuous fun x ↦ TotalSpace.mk' G x (u x)) : LocallyIntegrableSection I G u :=
+  locallyIntegrableSection_def.2 fun α ↦ (hu.continuousOn_localRep I α).locallyIntegrableOn
     ((isChartMeasurable_def _).1
       ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)
-  have hs : ContinuousOn (fun x ↦ (trivializationAt G W α ⟨x, u x⟩).2)
-      (trivializationAt G W α).baseSet :=
-    continuous_snd.comp_continuousOn ((trivializationAt G W α).continuousOn.comp
-      hu.continuousOn fun _ hy ↦ (trivializationAt G W α).mem_source.2 hy)
-  exact (hs.comp ((continuousOn_extChartAt_symm α).mono inter_subset_left)
-    fun _ hy ↦ hy.2).congr fun z _ ↦ FirstJetBundle.localRep_apply I G u α z
+
+omit [IsManifold I ∞ M] [NormedSpace ℝ G] in
+variable (I) in
+/-- A continuous function `g : M → G` is a locally integrable section of the trivial bundle. -/
+theorem _root_.Continuous.locallyIntegrableSection_trivial {g : M → G} (hg : Continuous g) :
+    LocallyIntegrableSection I G (W := Trivial M G) g :=
+  Continuous.locallyIntegrableSection I
+    ((Trivial.homeomorphProd M G).symm.continuous.comp (continuous_id.prodMk hg))
 
 variable [ContMDiffVectorBundle ∞ G W I] [T2Space M]
   {u : (x : M) → W x} {α : M}
@@ -438,7 +480,7 @@ omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Spa
 include hct hcα in
 /-- The target of a restriction of the preferred chart at `α` lies where the readings at `α` are
 defined. -/
-private theorem target_subset_inter_preimage_baseSet :
+theorem target_subset_inter_preimage_baseSet :
     c.target ⊆ (extChartAt I α).target ∩
       (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
   intro y hy
@@ -761,6 +803,21 @@ theorem BundleDistribution.ofSection_smul (u : (x : M) → W x) (a : ℝ) :
     · rw [BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection hu, smul_zero]
       refine BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection fun h ↦ hu ?_
       simpa [smul_smul, inv_mul_cancel₀ ha] using h.smul a⁻¹
+
+/-- The distributional section of a finite sum of locally integrable sections is the sum of their
+distributional sections. -/
+theorem BundleDistribution.ofSection_sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
+    (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
+    BundleDistribution.ofSection I G (fun x ↦ ∑ i ∈ t, u i x) =
+      ∑ i ∈ t, BundleDistribution.ofSection I G (u i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih =>
+    have hu' (i : ι) (hi : i ∈ t) := hu i (Finset.mem_insert_of_mem hi)
+    simp_rw [Finset.sum_insert ha]
+    rw [BundleDistribution.ofSection_add (hu a (Finset.mem_insert_self a t))
+      (LocallyIntegrableSection.sum t hu'), ih hu']
 
 end Global
 

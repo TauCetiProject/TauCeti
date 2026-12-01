@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Eve
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminants
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+import TauCeti.Data.Int.DivMod
+import TauCeti.NumberTheory.LegendreSymbol.NormForm
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum.LegendreSymbol
 
@@ -55,6 +57,9 @@ to Eisenstein*, §2.2.
 * `TauCeti.Multiquadratic.primeDiscriminantCharFun_eq_legendreSym`: at an odd prime `q` its value
   is the Legendre symbol `legendreSym q P`.
 * `TauCeti.Multiquadratic.primeDiscriminantCharFun_two`: its value at `2` is `χ₈ P`.
+* `TauCeti.Multiquadratic.primeDiscriminantCharFun_eq_one_of_four_mul_eq_sq_sub_mul_sq`:
+  the character is trivial on coprime integers satisfying the principal-form norm equation, with
+  a separate specialization for even prime discriminants.
 * `TauCeti.Multiquadratic.primeDiscriminantCharFun_neg_one`: its value at `-1` is the sign of `P`.
 * `TauCeti.Multiquadratic.primeDiscriminantCharFun_eq_kroneckerSym`: at a prime discriminant it is
   the Kronecker symbol `(P / ·)`.
@@ -324,5 +329,69 @@ theorem exists_primeDiscriminantCharFun_eq {P : ℤ} (hP : IsPrimeDiscriminant P
   rcases Int.units_eq_one_or ε with rfl | rfl
   · exact ⟨1, by simp⟩
   · simpa using exists_primeDiscriminantCharFun_eq_neg_one hP
+
+/-! ### Values of the character on the principal form -/
+
+/-- **The even half of the genus-character relation.** Let `P` be an even prime discriminant and
+`Q ≡ 1 (mod 4)`. If an odd integer `n` satisfies `4n = x² - P * Q * y²`, then the character of `P`
+is trivial at `n`.
+
+Halving `x` — which is even, because `4 ∣ P` — rewrites the hypothesis as
+`n = u² - (P / 4) * Q * y²`, and the value of `n` modulo `8` is then forced into the kernel of the
+corresponding character. -/
+theorem primeDiscriminantCharFun_eq_one_of_isEvenPrimeDiscriminant_of_four_mul_eq_sq_sub_mul_sq
+    {P Q n x y : ℤ} (hP : IsEvenPrimeDiscriminant P) (hQ : Q % 4 = 1) (hn : ¬ (2 ∣ n))
+    (h : 4 * n = x ^ 2 - P * Q * y ^ 2) : primeDiscriminantCharFun P n = 1 := by
+  obtain ⟨R, hR⟩ : (4 : ℤ) ∣ P := by rcases hP with rfl | rfl | rfl <;> norm_num
+  rw [hR] at h
+  have hx4 : (4 : ℤ) ∣ x ^ 2 := ⟨n + R * (Q * y ^ 2), by linear_combination -h⟩
+  have h24 : (2 : ℤ) ∣ 4 := by norm_num
+  obtain ⟨u, rfl⟩ := Int.prime_two.dvd_of_dvd_pow (h24.trans hx4)
+  have hn' : n = u ^ 2 - R * (Q * y ^ 2) :=
+    mul_left_cancel₀ (a := (4 : ℤ)) (by norm_num) (by linear_combination h)
+  have hQ8 : Q % 8 = 1 ∨ Q % 8 = 5 := by omega
+  have key : n % 8 = (u ^ 2 % 8 - R % 8 * ((Q % 8) * (y ^ 2 % 8) % 8) % 8) % 8 := by
+    rw [hn', Int.sub_emod, Int.mul_emod R (Q * y ^ 2) 8, Int.mul_emod Q (y ^ 2) 8]
+  rcases hP with rfl | rfl | rfl
+  · have hR1 : R = -1 := by omega
+    subst hR1
+    rw [primeDiscriminantCharFun_neg_four]
+    refine ZMod.χ₄_int_one_mod_four ?_
+    rcases Int.sq_emod_eight u with hu | hu | hu <;>
+      rcases Int.sq_emod_eight y with hy | hy | hy <;>
+      rcases hQ8 with hq | hq <;> rw [hu, hy, hq] at key <;> omega
+  · have hR1 : R = 2 := by omega
+    subst hR1
+    rw [primeDiscriminantCharFun_eight, ZMod.χ₈_int_eq_if_mod_eight]
+    have hn8 : n % 8 = 1 ∨ n % 8 = 7 := by
+      rcases Int.sq_emod_eight u with hu | hu | hu <;>
+        rcases Int.sq_emod_eight y with hy | hy | hy <;>
+        rcases hQ8 with hq | hq <;> rw [hu, hy, hq] at key <;> omega
+    rw [ite_eq_right (by omega), ite_eq_left hn8]
+  · have hR1 : R = -2 := by omega
+    subst hR1
+    rw [primeDiscriminantCharFun_neg_eight, ZMod.χ₈'_int_eq_if_mod_eight]
+    have hn8 : n % 8 = 1 ∨ n % 8 = 3 := by
+      rcases Int.sq_emod_eight u with hu | hu | hu <;>
+        rcases Int.sq_emod_eight y with hy | hy | hy <;>
+        rcases hQ8 with hq | hq <;> rw [hu, hy, hq] at key <;> omega
+    rw [ite_eq_right (by omega), ite_eq_left hn8]
+
+/-- **The genus-character relation for a single prime discriminant.** Let `P` be a prime
+discriminant and `Q` an integer, congruent to `1` modulo `4` when `P` is even. An integer `n`
+coprime to `P` and satisfying `4n = x² - P * Q * y²` has trivial character at `P`. When `P * Q`
+is supplied as an actual discriminant factorization, this equation says that `n` is represented by
+the principal form of discriminant `P * Q`. -/
+theorem primeDiscriminantCharFun_eq_one_of_four_mul_eq_sq_sub_mul_sq {P Q n x y : ℤ}
+    (hP : IsPrimeDiscriminant P) (hQ : IsEvenPrimeDiscriminant P → Q % 4 = 1)
+    (hcop : IsCoprime n P) (h : 4 * n = x ^ 2 - P * Q * y ^ 2) :
+    primeDiscriminantCharFun P n = 1 := by
+  rcases isPrimeDiscriminant_iff.mp hP with hP | ⟨p, -, hodd, rfl⟩
+  · exact primeDiscriminantCharFun_eq_one_of_isEvenPrimeDiscriminant_of_four_mul_eq_sq_sub_mul_sq
+      hP (hQ hP) ((isCoprime_evenPrimeDiscriminant_iff_not_two_dvd hP).mp hcop) h
+  · have hpP : (p : ℤ) ∣ oddPrimeDiscriminant p := dvd_oddPrimeDiscriminant_iff.mpr dvd_rfl
+    rw [primeDiscriminantCharFun_oddPrimeDiscriminant hodd]
+    exact jacobiSym_eq_one_of_dvd_of_four_mul_eq_sq_sub_mul_sq (hpP.mul_right Q)
+      (Int.isCoprime_iff_gcd_eq_one.mp (hcop.of_isCoprime_of_dvd_right hpP)) h
 
 end TauCeti.Multiquadratic

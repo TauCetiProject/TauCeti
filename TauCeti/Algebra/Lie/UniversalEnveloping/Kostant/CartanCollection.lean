@@ -121,12 +121,11 @@ theorem toAddSubgroup_kostantForm_eq_closure_root_mul_cartan
     exact hprod ha (C.mul_mem hb hc)
   apply le_antisymm
   · intro u hu
-    -- Left multipliers on the opposite ring are right multipliers on the original ring.
-    let M := (P.comap (MulOpposite.opAddEquiv.symm.toAddMonoidHom)).multiplierRing.unop
+    -- `Uᵐᵒᵖ` acts on `U` by right multiplication, so its multiplier ring consists of the right
+    -- multipliers of `P`.
+    let M := (P.multiplierRing Uᵐᵒᵖ).unop
     have hM {x : U} : x ∈ M ↔ ∀ p ∈ P, p * x ∈ P := by
-      rw [Subring.mem_unop, AddSubgroup.mem_multiplierRing]
-      -- Reindex the opposite-ring condition by the original ring's elements.
-      exact MulOpposite.op_surjective.forall
+      simp only [M, Subring.mem_unop, AddSubgroup.mem_multiplierRing, op_smul_eq_mul]
     have hstable : kostantForm e h ≤ M := by
       apply (kostantForm_le_iff e h M).2
       constructor

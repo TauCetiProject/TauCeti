@@ -13,7 +13,10 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 
 import Mathlib.Algebra.Module.LocalizedModule.Away
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Submodule
+import Mathlib.AlgebraicGeometry.Morphisms.Flat
+import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
 # Quasi-coherent submodules from submodules of sections over affine opens
@@ -33,6 +36,11 @@ a basic open `D(f)` of an affine open `U` is the localization at `f` of the subm
 a section over `U` whose restrictions to the members of a cover of `U` by basic opens lie in the
 given submodules lies in `N(U)` after multiplication by a power of each `f`, hence in `N(U)`. The
 same localization statement makes `N` quasi-coherent.
+
+Two such families have an intersection `D₁ ⊓ D₂`, given over each affine open by the intersection
+of the two submodules: restriction of sections between affine opens `V ≤ U` is a base change along
+the flat map `Γ(X, U) → Γ(X, V)`, which commutes with intersections of submodules. The submodule
+of `M` it determines is the intersection of those determined by `D₁` and `D₂`.
 
 The cokernel `M ⟶ M / N` is then a quasi-coherent quotient of `M` whose sections over each affine
 open `U` are `Γ(M, U) ⧸ N(U)`. This is how quotients of a quasi-coherent module with prescribed
@@ -57,8 +65,12 @@ submodules of a quasi-coherent `M`.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.quotient D`: the quotient `M / N`, with its
   projection `AffineSubmoduleData.π D` and the factorization `AffineSubmoduleData.desc D` of
   morphisms killing `N`.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sectionsEquiv D U`: over an affine open
+  `U`, the sections of the submodule are `N(U)`.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sectionsQuotientEquiv D U`: over an affine
   open `U`, the sections of the quotient are `Γ(M, U) ⧸ N(U)`.
+* `D₁ ⊓ D₂` for `D₁ D₂ : M.AffineSubmoduleData`: the intersection, with
+  `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.submodule_inf`.
 
 ## Main results
 
@@ -76,6 +88,9 @@ submodules of a quasi-coherent `M`.
   quasi-coherent, and so is the quotient.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.isColimit`: the quotient is the cokernel
   of the inclusion `N ⟶ M`.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.sections_inf` and
+  `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.toSubmodule_submoduleSheaf_inf`: the
+  submodule determined by `D₁ ⊓ D₂` is the intersection of those determined by `D₁` and `D₂`.
 -/
 
 public section
@@ -290,6 +305,19 @@ theorem range_sectionsFunctor_map_ι (U : X.affineOpens) :
   (SetLike.coe_injective ((LinearMap.coe_range ((sectionsFunctor (U : X.Opens)).map D.ι).hom).trans
     (D.range_ι_app U))).trans (D.sections_eq U)
 
+/-- **Sections of the submodule over an affine open.** Over an affine open `U`, the inclusion
+identifies the sections of the submodule determined by `D` with `D.submodule U`,
+`Γ(X, U)`-linearly. -/
+def sectionsEquiv (U : X.affineOpens) : Γ(D.sheaf, U) ≃ₗ[Γ(X, U)] D.submodule U :=
+  (LinearEquiv.ofInjective ((sectionsFunctor (U : X.Opens)).map D.ι).hom
+    (D.ι_app_injective U)).trans (LinearEquiv.ofEq _ _ (D.range_sectionsFunctor_map_ι U))
+
+/-- Under `sectionsEquiv`, a section of the submodule is sent to its image in `M`. -/
+@[simp]
+theorem coe_sectionsEquiv_apply (U : X.affineOpens) (s : Γ(D.sheaf, U)) :
+    (D.sectionsEquiv U s : Γ(M, U)) = D.ι.app U s :=
+  (rfl)
+
 /-- **The submodule determined by `D` is quasi-coherent**: over a basic open `D(f)` of an affine
 open `U`, its sections are the localization at `f` of its sections over `U`, because the given
 submodule over `D(f)` is spanned by the restrictions of the given submodule over `U` and
@@ -372,6 +400,56 @@ theorem sectionsQuotientEquiv_π_app (U : X.affineOpens) (s : Γ(M, U)) :
   -- `simp`) produces ill-typed motives; we compose the two named lemmas instead.
   (congrArg (Submodule.quotEquivOfEq _ _ (D.range_sectionsFunctor_map_ι U))
     (sectionsCokernelEquiv_π_app D.ι U.property s)).trans (Submodule.quotEquivOfEq_mk _ _ _ _)
+
+/-- Restriction of sections between affine opens `V ≤ U` is a flat base change, so the spans of
+the restrictions of submodules over `U` commute with intersections. -/
+private theorem span_map_image_inf {U V : X.affineOpens} (h : (V : X.Opens) ≤ U)
+    (P₁ P₂ : Submodule Γ(X, U) Γ(M, U)) :
+    Submodule.span Γ(X, V) (M.presheaf.map (homOfLE h).op '' ↑(P₁ ⊓ P₂)) =
+      Submodule.span Γ(X, V) (M.presheaf.map (homOfLE h).op '' P₁) ⊓
+        Submodule.span Γ(X, V) (M.presheaf.map (homOfLE h).op '' P₂) := by
+  let := (X.presheaf.map (homOfLE h).op).hom.toAlgebra
+  -- Sections over `V` are `Γ(X, U)`-modules by restriction of scalars.
+  let _ : Module Γ(X, U) Γ(M, V) := Module.compHom _ (algebraMap Γ(X, U) Γ(X, V))
+  have _ : IsScalarTower Γ(X, U) Γ(X, V) Γ(M, V) := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : Module.Flat Γ(X, U) Γ(X, V) := Flat.flat_appLE (𝟙 X) U.property V.property h
+  have hρ : ⇑(M.sectionsRestrictionLinearMap h fun _ ↦ rfl) = M.presheaf.map (homOfLE h).op :=
+    funext (M.sectionsRestrictionLinearMap_apply h fun _ ↦ rfl)
+  simpa only [hρ] using (M.isBaseChange_sectionsRestrictionLinearMap U.property V.property h
+    fun _ ↦ rfl).span_image_inf_of_flat P₁ P₂
+
+/-- The **intersection** of two families of submodules over affine opens: over each affine open
+`U` it is `D₁.submodule U ⊓ D₂.submodule U`. It is again compatible with restriction because
+restriction of sections between affine opens is a flat base change. The quasi-coherent submodule
+it determines is the intersection of those determined by `D₁` and `D₂`
+(`AffineSubmoduleData.toSubmodule_submoduleSheaf_inf`). -/
+instance : Min M.AffineSubmoduleData where
+  min D₁ D₂ :=
+    { submodule U := D₁.submodule U ⊓ D₂.submodule U
+      submodule_eq_span h := by
+        rw [span_map_image_inf h, ← D₁.submodule_eq_span h, ← D₂.submodule_eq_span h] }
+
+/-- Over an affine open, the intersection of two families of submodules is the intersection of
+the two submodules. -/
+@[simp]
+theorem submodule_inf (D₁ D₂ : M.AffineSubmoduleData) (U : X.affineOpens) :
+    (D₁ ⊓ D₂).submodule U = D₁.submodule U ⊓ D₂.submodule U :=
+  (rfl)
+
+/-- Over every open, the sections of the intersection are the intersection of the sections. -/
+@[simp]
+theorem sections_inf (D₁ D₂ : M.AffineSubmoduleData) (W : X.Opens) :
+    (D₁ ⊓ D₂).sections W = D₁.sections W ⊓ D₂.sections W := by
+  ext s
+  simp only [Submodule.mem_inf, mem_sections_iff, submodule_inf]
+  exact forall₂_and
+
+/-- **The submodule determined by `D₁ ⊓ D₂` is the intersection** of the submodules of `M`
+determined by `D₁` and `D₂`. -/
+theorem toSubmodule_submoduleSheaf_inf (D₁ D₂ : M.AffineSubmoduleData) :
+    (D₁ ⊓ D₂).submoduleSheaf.toSubmodule =
+      D₁.submoduleSheaf.toSubmodule ⊓ D₂.submoduleSheaf.toSubmodule :=
+  PresheafOfModules.Submodule.ext fun W ↦ sections_inf D₁ D₂ W.unop
 
 end Quasicoherent
 

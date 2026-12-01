@@ -113,13 +113,9 @@ include hD hDs in
 kernel of the realization `W^{1,p}(Σ, V) → Lᵖ(Σ, Λ^{0,1} ⊗ V)`, for every `1 ≤ p ≤ ∞`. -/
 theorem sobolevL_ofContMDiffSection_eq_zero {s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯} (hs : ∀ x, D s x = 0) :
     hD.sobolevL A hDs volume p (SobolevSection.ofContMDiffSection A volume p 1 s) = 0 := by
-  refine Subtype.ext (SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ ?_)
-  refine (ae_image_tangentHom_iff A volume i).2 ?_
-  filter_upwards [chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs volume p s i,
-    chartValueL_zero_zeroOneSobolevSections_ae (A := A) (μ := volume) (p := p) (k := 0) i,
-    ae_restrict_mem (A.image i).isOpen.measurableSet] with y h₁ h₂ hy
-  rw [h₁, h₂, show D s = 0 from funext hs]
-  exact A.tangentHom.coord_zero (i := (i : Fin A.tangentHom.n)) (A.image_tangentHom i ▸ hy)
+  refine Subtype.ext ((coe_sobolevL_ofContMDiffSection A hD hDs volume p (η := 0)
+    fun x ↦ by simp [hs x]).trans ?_)
+  rw [map_zero, ZeroMemClass.coe_zero]
 
 include hD hDs in
 /-- **The kernel equation for smooth sections.** If the Sobolev section of a `C¹` section `s` that

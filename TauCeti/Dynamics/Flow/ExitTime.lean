@@ -60,13 +60,14 @@ index pair `(P, L)` in the Conley–Zehnder argument, the stopped flow is theref
 the pair `(P, L)` homotopic to the identity relative to `L` which carries `E_t` into `L`.
 
 Finally the forward-trapped set `S⁺` is carried by the flow towards the maximal invariant subset
-`Inv(P) = {x | ∀ t, ϕ t x ∈ P}`: when `P` is compact and `α` is Hausdorff, `S⁺` is eventually
-carried into every open neighbourhood of `Inv(P)`
-(`Flow.eventually_mapsTo_setOf_exitTime_eq_top`), by the attraction of sets eventually mapped
-into `P` (`Flow.eventually_mapsTo_of_isCompact_of_isOpen` in
-`TauCeti/Dynamics/Flow/OmegaLimit.lean`). On the forward invariant set `S⁺`
-(`Flow.isForwardInvariant_setOf_exitTime_eq_top`), each time-`t` map with `t ≥ 0` is homotopic to
-the identity (`Flow.homotopic_id_restrict` in `TauCeti/Dynamics/Flow/Basic.lean`).
+`Inv(P) = {x | ∀ t, ϕ t x ∈ P}`, which is closed when `P` is
+(`Flow.isClosed_setOf_forall_apply_mem` in `TauCeti/Dynamics/Flow/OmegaLimit.lean`): when `P` is
+compact and `α` is Hausdorff, `S⁺` is eventually carried into every open neighbourhood of
+`Inv(P)` (`Flow.eventually_mapsTo_setOf_exitTime_eq_top`), by the attraction of sets eventually
+mapped into `P` (`Flow.eventually_mapsTo_of_isCompact_of_isOpen` in the same file). On the
+forward invariant set `S⁺` (`Flow.isForwardInvariant_setOf_exitTime_eq_top`), each time-`t` map
+with `t ≥ 0` is homotopic to the identity (`Flow.homotopic_id_restrict` in
+`TauCeti/Dynamics/Flow/Basic.lean`).
 
 ## Main definitions
 
@@ -83,6 +84,7 @@ the identity (`Flow.homotopic_id_restrict` in `TauCeti/Dynamics/Flow/Basic.lean`
 * `Flow.isClosed_setOf_le_exitTime`, `Flow.isClosed_setOf_exitTime_le`: the sets `N_t` and `E_t`
   are closed.
 * `Flow.exitTime_eq_zero_iff_frequently`: the exit time vanishes exactly at immediate exits.
+* `Flow.exitTime_preimage`: exit times are preserved by semiconjugacies of flows.
 * `Flow.upperSemicontinuous_exitTime`: the exit time from a closed set is upper semicontinuous.
 * `Flow.lowerSemicontinuousWithinAt_exitTime`, `Flow.continuousOn_exitTime`: lower
   semicontinuity at a point with an interior trajectory and a common initial interval in `P` for
@@ -248,6 +250,14 @@ theorem ofReal_le_exitTime {t : ℝ} (h : ∀ s ∈ Icc (0 : ℝ) t, ϕ s x ∈ 
   rcases lt_or_ge t 0 with ht | ht
   · simp [ENNReal.ofReal_of_nonpos ht.le]
   · exact le_exitTime fun s hs ↦ h s ⟨hs.1, hs.2.trans_eq (Real.coe_toNNReal t ht)⟩
+
+/-- **Exit times under a semiconjugacy.** If `f` carries the trajectories of a flow `ψ` to those
+of `ϕ`, the exit time of `y` from `f ⁻¹' P` under `ψ` is the exit time of `f y` from `P` under
+`ϕ`. -/
+theorem exitTime_preimage {β : Type*} [TopologicalSpace β] {ψ : Flow ℝ β} {f : β → α}
+    (hf : ∀ t y, f (ψ t y) = ϕ t (f y)) (y : β) :
+    ψ.exitTime (f ⁻¹' P) y = ϕ.exitTime P (f y) := by
+  simp only [exitTime, mem_preimage, hf]
 
 /-- A trajectory lying outside `P` at a time `s ≥ 0` leaves `P` by time `s`. -/
 theorem exitTime_le_of_apply_notMem {s : ℝ} (hs : 0 ≤ s) (h : ϕ s x ∉ P) :

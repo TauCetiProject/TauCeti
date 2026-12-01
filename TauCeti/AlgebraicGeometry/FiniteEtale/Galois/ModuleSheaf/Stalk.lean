@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Basic
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.ModuleSheaf.Basic
-public import TauCeti.AlgebraicGeometry.Sites.Etale.GaloisStalk
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Galois.Stalk
 
 /-!
 # The stalk of the étale sheaf of a Galois representation
