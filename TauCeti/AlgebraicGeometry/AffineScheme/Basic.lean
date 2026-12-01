@@ -404,12 +404,13 @@ mapping it along `φ : A ⟶ A'` is the same as restricting it to the image `V` 
 reading it as an element of `A'`. -/
 theorem Scheme.ΓSpecIso_appIso_hom_map_eq_restrict {X : Scheme.{u}} {A A' : CommRingCat.{u}}
     (φ : A ⟶ A') (ι : Spec A ⟶ X) (j : Spec A' ⟶ X) [IsOpenImmersion ι]
-    [IsOpenImmersion (Spec.map φ)] [IsOpenImmersion j] (h : Spec.map φ ≫ ι = j) {V : X.Opens}
+    [IsOpenImmersion j] (h : Spec.map φ ≫ ι = j) {V : X.Opens}
     (hle : V ≤ ι ''ᵁ ⊤) (hV : j ''ᵁ ⊤ = V) (a : Γ(X, ι ''ᵁ ⊤)) :
     φ ((Scheme.ΓSpecIso A).hom ((ι.appIso ⊤).hom a)) =
       (Scheme.ΓSpecIso A').hom ((j.appIso ⊤).hom
         (X.presheaf.map (eqToHom hV).op (X.presheaf.map (homOfLE hle).op a))) := by
   subst h hV
+  have := IsOpenImmersion.of_comp (Spec.map φ) ι
   simp only [← CommRingCat.comp_apply, Category.assoc]
   congr 2
   rw [← Scheme.ΓSpecIso_naturality, Scheme.Hom.comp_appIso]
