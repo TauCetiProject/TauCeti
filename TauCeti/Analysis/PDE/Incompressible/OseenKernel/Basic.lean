@@ -17,26 +17,30 @@ import TauCeti.Topology.Algebra.Module.Trace
 /-!
 # The Oseen kernel
 
-On a finite-dimensional real inner product space `E` of dimension `d`, the operator
-`e^{tΔ} ℙ div`, the heat evolution of the Leray projection of the divergence of a matrix field
-`F : E → E →L[ℝ] E` (divergence in the second index), is convolution with the **Oseen kernel**
-`O_t`. Since `e^{tΔ} ℙ` has the matrix kernel `K_t 1 + ∫_t^∞ ∇²K_s ds`, with symbol
-`e^{-4π²t‖ξ‖²}(1 - ξ ⊗ ξ/‖ξ‖²)`, and `K_s` is the explicit Gaussian heat kernel, `O_t(x)` is an
-explicit linear map of the matrix `A = F(y)` built from `K_t(x)` and the two time integrals
-`∫_t^∞ K_s(x)/s² ds` and `∫_t^∞ K_s(x)/s³ ds`. This file defines `O_t`, checks it against the
-two cases where `e^{tΔ} ℙ div` vanishes, and proves that `O_t` is smooth, with the decay estimates
-of all its derivatives. Its integrability makes `e^{tΔ} ℙ div` bounded from `Lᵖ` to `L^q` for all
-`1 ≤ p ≤ q ≤ ∞`, including the endpoints where, for `d ≥ 2`, `ℙ` alone is unbounded. These
-estimates drive the bilinear estimates for mild solutions of the Navier–Stokes equations. The
-relation of `O_t` to the Leray projection is proved in
-`TauCeti.Analysis.PDE.Incompressible.OseenKernel.LerayProjection`.
+On a finite-dimensional real inner product space `E` of dimension `d`, the **Oseen kernel** `O_t`
+is an explicit kernel, with values in the linear maps from matrices to vectors, that is convolved
+with matrix fields `F : E → E →L[ℝ] E`. The value `O_t(x) A` at a matrix `A` is built from the
+Gaussian heat kernel `K_t(x)` and the two time integrals `∫_t^∞ K_s(x)/s² ds` and
+`∫_t^∞ K_s(x)/s³ ds`. The formula comes from the matrix kernel `K_t 1 + ∫_t^∞ ∇²K_s ds`, whose
+symbol is `e^{-4π²t‖ξ‖²}(1 - ξ ⊗ ξ/‖ξ‖²)`.
+
+This file defines `O_t` by its formula. It proves that `O_t` annihilates the identity matrix and
+vanishes in dimension one, and that `O_t` is smooth, with the decay estimates of all its
+derivatives. Since `O_t` is integrable, convolution with it is bounded from `Lᵖ` to `L^q` for all
+`1 ≤ p ≤ q ≤ ∞`. This includes the endpoints where, for `d ≥ 2`, the Leray projection `ℙ` is
+unbounded. These estimates drive the bilinear estimates for mild solutions of the Navier–Stokes
+equations.
+
+The results in this file do not use the Leray projection.
+`TauCeti.Analysis.PDE.Incompressible.OseenKernel.LerayProjection` proves that `O_t ⋆ F` is
+`ℙ e^{tΔ} div F` when `F` and its weak divergence, taken in the second index, are in `L²`.
 
 ## Main declarations
 
 * `TauCeti.oseenKernel`, `TauCeti.oseenKernel_apply`: the kernel and its defining formula.
-* `TauCeti.oseenKernel_apply_id`: `O_t` annihilates the identity matrix, since `div (φ 1) = ∇φ`
-  and `ℙ` kills gradients; `TauCeti.oseenKernel_eq_zero_of_finrank_eq_one`: on the line, where
-  `ℙ = 0`, the kernel vanishes.
+* `TauCeti.oseenKernel_apply_id`: `O_t` annihilates the identity matrix, which corresponds to
+  `div (φ 1) = ∇φ` and `ℙ ∇φ = 0`; `TauCeti.oseenKernel_eq_zero_of_finrank_eq_one`: on the line,
+  where `ℙ = 0`, the kernel vanishes.
 * `TauCeti.oseenKernel_eq_smul_oseenKernel_one`: parabolic scaling,
   `O_t(x) = t^(-(d+1)/2) O_1(x/√t)`.
 * `TauCeti.contDiff_oseenKernel`, `TauCeti.isSymbolAtInfinity_oseenKernel`: `O_t` is smooth, and
@@ -87,12 +91,11 @@ section Kernel
 
 variable [FiniteDimensional ℝ E]
 
-/-- The **Oseen kernel** `O_t(x)`, a linear map from matrices to vectors. The operator
-`e^{tΔ} ℙ` is convolution with the matrix kernel `K_t 1 + ∫_t^∞ ∇²K_s ds`, whose symbol is
-`e^{-4π²t‖ξ‖²}(1 - ξ ⊗ ξ/‖ξ‖²)`. For a matrix field `F : E → E →L[ℝ] E` with divergence taken in
-the second index, `(div F)ⱼ = ∂ₖFⱼₖ`, moving the divergence onto this kernel writes
-`e^{tΔ} ℙ div F` as the convolution `∫ O_t(x - y) (F y) dy`, where `O_t(x) A` is
-`A(∇K_t(x)) + ∫_t^∞ ∇³K_s(x) ds` contracted with `A`. With the Gaussian `K_s` this is
+/-- The **Oseen kernel** `O_t(x)`, a linear map from matrices to vectors. It comes from the
+matrix kernel `K_t 1 + ∫_t^∞ ∇²K_s ds`, whose symbol is `e^{-4π²t‖ξ‖²}(1 - ξ ⊗ ξ/‖ξ‖²)`, by
+moving onto this kernel the divergence in the second index, `(div F)ⱼ = ∂ₖFⱼₖ`, of a matrix field
+`F : E → E →L[ℝ] E`. The value `O_t(x) A` is then the sum of `A(∇K_t(x))` and of
+`∫_t^∞ ∇³K_s(x) ds` contracted with `A`. With the Gaussian `K_s` this is
 `-(K_t(x)/(2t)) A x + (∫_t^∞ K_s(x)/s² ds / 4) (tr A x + A x + A† x)
   - (∫_t^∞ K_s(x)/s³ ds / 8) ⟪x, A x⟫ x`,
 which is the definition used here. It is meaningful for `t > 0`. -/
@@ -115,7 +118,8 @@ theorem oseenKernel_apply (t : ℝ) (x : E) (A : E →L[ℝ] E) :
     ContinuousLinearMap.apply_apply, ContinuousLinearEquiv.coe_coe,
     starL'_apply, ContinuousLinearMap.star_eq_adjoint, innerSL_apply_apply, mul_smul]
 
-/-- The Oseen kernel annihilates the identity matrix: `e^{tΔ} ℙ div (φ 1) = e^{tΔ} ℙ ∇φ = 0`. -/
+/-- The Oseen kernel annihilates the identity matrix. This corresponds to `div (φ 1) = ∇φ` and
+`ℙ ∇φ = 0` for the Leray projection `ℙ`. -/
 @[simp]
 theorem oseenKernel_apply_id {t : ℝ} (ht : 0 < t) (x : E) :
     oseenKernel t x (ContinuousLinearMap.id ℝ E) = 0 := by
@@ -295,10 +299,11 @@ theorem exists_eLpNorm_oseenKernel_le :
         gcongr
         exact hMb (sqrt_pos.2 ht) hr
 
-/-- **The `Lᵖ`–`L^q` estimate for `e^{tΔ} ℙ div`.** There is a constant `C`, independent of `t`,
-`p`, `q` and `F`, such that, for all `t > 0`, all `1 ≤ p ≤ q ≤ ∞` and every matrix field `F`,
+/-- **The `Lᵖ`–`L^q` estimate for convolution with the Oseen kernel.** There is a constant
+`C`, independent of `t`, `p`, `q` and `F`, such that, for all `t > 0`, all `1 ≤ p ≤ q ≤ ∞` and
+every almost everywhere strongly measurable matrix field `F`,
 `‖O_t ⋆ F‖_q ≤ C t^(-1/2 - (d/2)(1/p - 1/q)) ‖F‖_p`. The endpoints `p = 1` and `q = ∞` are
-included, although for `d ≥ 2` the Leray projection alone is unbounded there. -/
+included, although for `d ≥ 2` the Leray projection is unbounded on `L¹` and on `L^∞`. -/
 theorem exists_eLpNorm_oseenKernel_convolution_le :
     ∃ C, 0 ≤ C ∧ ∀ ⦃t : ℝ⦄, 0 < t → ∀ ⦃p q : ℝ≥0∞⦄, 1 ≤ p → p ≤ q →
       ∀ ⦃F : E → E →L[ℝ] E⦄, AEStronglyMeasurable F volume →
