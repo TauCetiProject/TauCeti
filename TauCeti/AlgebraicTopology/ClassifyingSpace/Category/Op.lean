@@ -94,7 +94,7 @@ lemma opHomeomorph_symm_toTopObjMk {n : ℕ} (G : (nerve C) _⦋n⦌)
       SSet.toTopObjMk ((nerve.opIso C).inv.app _ ((nerve C).opObjEquiv.symm G))
         (w.map Fin.rev) := by
   rw [Homeomorph.symm_apply_eq, opHomeomorph_toTopObjMk, Iso.inv_hom_id_app_apply,
-    Equiv.apply_symm_apply, StdSimplex.map_fin_rev_map_fin_rev]
+    Equiv.apply_symm_apply, StdSimplex.map_finRev_map_finRev]
 
 /-- The homeomorphism `B(Cᵒᵖ) ≃ₜ BC` sends the vertex `[op X]` to the vertex `[X]`. -/
 @[simp]

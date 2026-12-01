@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Convex.ConvexSpace.Defs
 Values of Mathlib's homeomorphism `Convexity.StdSimplex.homeomorphI` between the standard
 `1`-simplex and the unit interval: it is the last weight (`homeomorphI_apply_eq_mk`), its inverse
 has weights `1 - t` and `t` (`homeomorphI_symm_weights_zero`, `homeomorphI_symm_weights_one`), so
-reversing the two vertices reverses the parameter (`map_fin_rev_homeomorphI_symm`), and it sends
+reversing the two vertices reverses the parameter (`map_finRev_homeomorphI_symm`), and it sends
 the two faces of the standard `1`-simplex, its vertices, to `1` and `0`
 (`homeomorphI_map_succAbove_zero`, `homeomorphI_map_succAbove_one`).
 
@@ -52,7 +52,7 @@ lemma homeomorphI_symm_weights_zero (t : unitInterval) :
 /-- Reversing the vertices of the standard `1`-simplex reverses its parametrization by the unit
 interval. -/
 @[simp]
-lemma map_fin_rev_homeomorphI_symm (t : unitInterval) :
+lemma map_finRev_homeomorphI_symm (t : unitInterval) :
     (homeomorphI.symm t).map Fin.rev = homeomorphI.symm (unitInterval.symm t) := by
   apply homeomorphI.injective
   ext

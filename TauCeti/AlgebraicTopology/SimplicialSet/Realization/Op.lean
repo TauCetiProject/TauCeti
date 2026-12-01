@@ -41,7 +41,8 @@ variable {R : Type*} [PartialOrder R] [Semiring R] [IsStrictOrderedRing R]
 
 /-- Reversing the vertices of a point of a standard simplex intertwines the action of a map `f`
 of the simplex category with the action of its reverse `SimplexCategory.rev.map f`. -/
-lemma map_rev_map_fin_rev {m n : SimplexCategory} (f : m ⟶ n) (w : StdSimplex R (Fin (m.len + 1))) :
+lemma map_finRev_map_rev_map {m n : SimplexCategory} (f : m ⟶ n)
+    (w : StdSimplex R (Fin (m.len + 1))) :
     (w.map Fin.rev).map (SimplexCategory.rev.map f) = (w.map f).map Fin.rev := by
   rw [map_map, map_map]
   congr 1
@@ -74,7 +75,7 @@ private noncomputable def opToToSSetObjToTop : X.op ⟶ TopCat.toSSet.obj |X| wh
     refine (congrArg _ (ContinuousMap.ext fun w ↦ ?_)).trans
       (TopCat.toSSetObjEquiv_symm_naturality f.unop _).symm
     rw [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.coe_mk, ContinuousMap.coe_mk,
-      X.op_map, Equiv.apply_symm_apply, toTopObjMk_map, StdSimplex.map_rev_map_fin_rev]
+      X.op_map, Equiv.apply_symm_apply, toTopObjMk_map, StdSimplex.map_finRev_map_rev_map]
 
 /-- The continuous map `|X.op| ⟶ |X|` sending the point of an `n`-simplex `x` of `X.op` with
 barycentric coordinates `w` to the point of `x`, as a simplex of `X`, with the reversed
@@ -139,7 +140,7 @@ path of `e` traversed backwards. -/
 -- Not a simp lemma: `SSet.Edge.toTopPath_apply` rewrites the edge path first.
 lemma toTopOpIso_hom_opEquiv_toTopPath {x₀ x₁ : X _⦋0⦌} (e : X.Edge x₀ x₁) (t : unitInterval) :
     (toTopOpIso X).hom ((Edge.opEquiv e).toTopPath t) = e.toTopPath.symm t := by
-  rw [Edge.toTopPath_apply, toTopOpIso_hom_toTopObjMk, StdSimplex.map_fin_rev_homeomorphI_symm,
+  rw [Edge.toTopPath_apply, toTopOpIso_hom_toTopObjMk, StdSimplex.map_finRev_homeomorphI_symm,
     _root_.Path.symm_apply, Function.comp_apply, Edge.toTopPath_apply, Edge.opEquiv_edge,
     Equiv.apply_symm_apply]
 

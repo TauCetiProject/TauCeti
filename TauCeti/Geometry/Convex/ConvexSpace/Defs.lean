@@ -29,7 +29,7 @@ takes that value wherever some weight vanishes.  Two facets, opposite `j < k`, m
 codimension-two face opposite both: a common point of the two facets comes from that face through
 both composites of face maps, the two sides of the simplicial identity
 `SimplexCategory.δ_comp_δ`. Reversing the vertices of a point of `StdSimplex R (Fin n)` is an
-involution (`StdSimplex.map_fin_rev_map_fin_rev`).
+involution (`StdSimplex.map_finRev_map_finRev`).
 
 The weight vectors of the standard simplex are the vectors with nonnegative coordinates summing to
 one (`StdSimplex.mem_range_toFun_comp_weights_iff`), include the vertices `Pi.single x 1`, and form
@@ -300,7 +300,7 @@ theorem exists_map_succAbove_of_map_succAbove_eq {n : ℕ} {j k : Fin (n + 2)} (
 
 /-- Reversing the vertices of a point of a standard simplex twice gives back the point. -/
 @[simp]
-lemma map_fin_rev_map_fin_rev {n : ℕ} (w : StdSimplex R (Fin n)) :
+lemma map_finRev_map_finRev {n : ℕ} (w : StdSimplex R (Fin n)) :
     (w.map Fin.rev).map Fin.rev = w := by
   rw [map_map]
   simp only [Fin.rev_rev]
