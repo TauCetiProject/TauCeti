@@ -85,7 +85,7 @@ theorem exists_positiveSteps_eq_orientedDist (h : (regionGraph R).Reachable u v)
   Nat.eq_zero_of_le_zero ((orientedDist_le_positiveSteps .nil).trans_eq positiveSteps_nil)
 
 /-- Without a walk from `u` to `v`, the oriented distance is `0`. -/
-theorem orientedDist_of_not_reachable (h : ¬ (regionGraph R).Reachable u v) :
+theorem orientedDist_eq_zero_of_not_reachable (h : ¬ (regionGraph R).Reachable u v) :
     orientedDist R u v = 0 := by
   rw [orientedDist_def, Set.range_eq_empty_iff.2 (not_nonempty_iff.1 h), Nat.sInf_empty]
 
@@ -95,7 +95,7 @@ theorem orientedDist_le_add_of_adj (h : (regionGraph R).Adj v w) :
     orientedDist R u w ≤ orientedDist R u v + if IsPositiveStep v w then 1 else 0 := by
   by_cases hr : (regionGraph R).Reachable u v
   swap
-  · rw [orientedDist_of_not_reachable fun h' => hr (h'.trans h.symm.reachable)]
+  · rw [orientedDist_eq_zero_of_not_reachable fun h' => hr (h'.trans h.symm.reachable)]
     exact Nat.zero_le _
   obtain ⟨p, hp⟩ := exists_positiveSteps_eq_orientedDist hr
   rw [← hp, ← positiveSteps_concat p h]
@@ -122,8 +122,8 @@ theorem thurstonHeight_def (R : Set TriFace) (h : ℤ × ℤ → ℤ) (v : ℤ �
 
 variable {h : ℤ × ℤ → ℤ}
 
-theorem thurstonHeight_of_boundaryVertices_eq_empty (hb : boundaryVertices R = ∅) (v : ℤ × ℤ) :
-    thurstonHeight R h v = 0 := by
+theorem thurstonHeight_eq_zero_of_boundaryVertices_eq_empty (hb : boundaryVertices R = ∅)
+    (v : ℤ × ℤ) : thurstonHeight R h v = 0 := by
   rw [thurstonHeight_def, hb, Set.image_empty, Int.csInf_empty]
 
 theorem thurstonHeight_le (hR : R.Finite) (hu : u ∈ boundaryVertices R) (v : ℤ × ℤ) :
@@ -142,7 +142,7 @@ theorem isHeightFunctionOn_thurstonHeight (hR : R.Finite) (h : ℤ × ℤ → �
     IsHeightFunctionOn R (thurstonHeight R h) := by
   refine isHeightFunctionOn_def.2 fun e he => ?_
   rcases (boundaryVertices R).eq_empty_or_nonempty with hb | hb
-  · simp [thurstonHeight_of_boundaryVertices_eq_empty hb]
+  · simp [thurstonHeight_eq_zero_of_boundaryVertices_eq_empty hb]
   have hadj := adj_of_mem_regionEdges he
   have hpos : IsPositiveStep e.v e.target := by
     cases e
