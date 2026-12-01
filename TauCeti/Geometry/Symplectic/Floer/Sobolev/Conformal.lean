@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Analysis.Fredholm.SemiFredholm
@@ -52,7 +53,9 @@ coefficient field over `U` (`TauCeti.SymplecticForm.floerConformalSobolevOperato
 Moving the map `u` by `d` is moving the data: the realization along `u + d` is that along `u` of
 the data read at the moved target point `y + d(z)`, with `K_t` corrected by the linear function
 `-ω(∂t d(z), ·)`
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`).
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). For families
+of data and maps, the corrected `K_t` is as regular along `u` as the original one along `u + d`
+(`TauCeti.SymplecticForm.contDiffAt_uncurry_comp_add_sub_fderiv`).
 
 An estimate of the weighted energy of test sections by `∫ ‖D_u ξ‖²` and an `L²` norm on a compact
 set gives the estimate of Peetre's argument
@@ -531,6 +534,20 @@ theorem floerConformalSobolevOperator_fun_add_eq_comp_add_right (ω : Symplectic
         (fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) u :=
   ω.floerConformalSobolevOperator_congr_of_eqOn hU fun z hz ↦
     ω.floerConformalJetCoeff_fun_add_eq_comp_add_right ρ J Ks Kt (hu z hz) (hd z hz) (hKt z hz)
+
+/-- **The moved `K_t` of a family is as regular as the original one along the moved map.** For
+families `K` of Hamiltonians and `d` of maps on the plane depending on a parameter in `P`, the
+Hamiltonians `(q, y) ↦ K q (y + d q) - ω(∂t d(q), y)` of
+`floerConformalSobolevOperator_fun_add_eq_comp_add_right`, read along the family, are `C^n` at
+`(p, y)` when `K` is `C^n` at `(p, y + d p)` and `d` is `C^m` at `p`, for `n + 1 ≤ m`. -/
+theorem contDiffAt_uncurry_comp_add_sub_fderiv (ω : SymplecticForm V) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {K : P × (ℝ × ℝ) → V → ℝ} {d : P × (ℝ × ℝ) → V}
+    {p : P × (ℝ × ℝ)} {y : V} {m n : WithTop ℕ∞} (hK : ContDiffAt ℝ n (uncurry K) (p, y + d p))
+    (hd : ContDiffAt ℝ m d p) (hnm : n + 1 ≤ m) :
+    ContDiffAt ℝ n (uncurry fun q x ↦
+      K q (x + d q) - ω (fderiv ℝ (fun w ↦ d (q.1, w)) q.2 stdComplexLineImag) x) (p, y) :=
+  (ContDiffAt.comp_prodMk_add (g := uncurry K) hK (hd.of_le (le_self_add.trans hnm))).sub
+    (ω.contDiffAt_apply_clm_apply stdComplexLineImag y (hd.fderiv_slice hnm))
 
 /-- When the coefficient field on conformal jets is essentially bounded on `U`, the conformal
 Sobolev realization of the linearized Floer operator acts pointwise on an `L²` jet `x ∈ H1` by the

@@ -49,7 +49,7 @@ orbit of period `1` through the fixed point `0`, and `j : T = ℤⁱ / (1 - A) �
 injective map induced by the inclusion of the fibre (`TauCeti.SmoothMappingTorus.fiberCokernelHom`).
 The closed orbit through a point `y` of period `n` has class `n • [γ₀] - j (τₙ y)`, where `τₙ y` is
 its torsion label (`TauCeti.SmoothMappingTorus.`
-`closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero`), and `(c, n) ↦ n • [γ₀] - j c` is
+`closedOrbitHomologyClass_eq_nsmul_sub_fiberCokernelHom`), and `(c, n) ↦ n • [γ₀] - j c` is
 injective. So the orbit zeta function is the pushforward of the torsion-labelled one
 (`AddCircle.orbitZeta_torsionLabel_eq`), and
 
@@ -65,7 +65,10 @@ The nonconstant coefficients of `ζ_A` are thus shared equally among the `|det (
 over each period, and the refined series is not the univariate one placed on the multiples of
 `[γ₀]`, unless `det (1 - A) = ±1`. Then `T` is trivial, as for the cat map, and
 `ζ_orb = ζ_A (e^[γ₀])` (`TauCeti.SmoothMappingTorus.`
-`orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one`).
+`orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one`). For the cat map,
+`det (1 - P) = -1`, and the refined series is `1 - e^[γ₀] - 2 e^(2 [γ₀]) - 3 e^(3 [γ₀]) - ⋯`,
+with vacuum coefficient `1` (`TauCeti.SmoothMappingTorus.`
+`orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul`).
 
 The statements are about any choice of points `x i`, one on each periodic orbit of `φ`, of least
 periods `d i`; such a choice exists
@@ -94,6 +97,9 @@ periods `d i`; such a choice exists
 * `TauCeti.SmoothMappingTorus.`
   `orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one`: when
   `det (1 - A) = ±1` it is `ζ_A (e^[γ₀])`.
+* `TauCeti.SmoothMappingTorus.`
+  `orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul`: for the cat map
+  it is the image at `e^[γ₀]` of `1 - t - 2 t² - 3 t³ - ⋯`.
 
 ## References
 
@@ -289,12 +295,8 @@ private theorem closedOrbitHomologyClass_eq_torsionPeriodHom (i : κ) :
       (Matrix.torsionLabel p (A : Matrix ι ι ℤ) (d i) (hA _ (hd i)) (Fact.out : 0 < p).ne'
         ⟨x i, (AddCircle.isPeriodicPt_generalLinearGroup_smul_iff p A _).1 (hφ ▸ hxd i)⟩,
         (d i : ℤ)) := by
-  have h0d : IsPeriodicPt φ (d i) 0 := by simpa using h0.const_mul (d i)
-  have h := closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ (hA _ (hd i)) (hxd i) h0d
-  rw [closedOrbitHomologyClass_congr h0d (h0.const_mul (d i)) (mul_one (d i)).symm,
-    closedOrbitHomologyClass_const_mul h0 (d i), sub_eq_iff_eq_add] at h
-  rw [h, torsionPeriodHom_apply, natCast_zsmul]
-  abel
+  rw [closedOrbitHomologyClass_eq_nsmul_sub_fiberCokernelHom hφ (hA _ (hd i)) (hxd i) h0,
+    torsionPeriodHom_apply, natCast_zsmul]
 
 include hφ in
 /-- The Lefschetz sign of a fixed point of an iterate of `φ` is `sgn det (1 - Aᵐ)`. -/
@@ -471,5 +473,35 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one
   simp
 
 end Homology
+
+/-- **The orbit zeta function of the mapping torus of Arnold's cat map, indexed by `H₁`.** Let `φ`
+be the cat map `x ↦ P • x` of the torus `Fin 2 → AddCircle p`, `P = !![2, 1; 1, 1]`, and let `x i`
+be points of least periods `d i`, one on each periodic orbit of `φ`. Since `det (1 - P) = -1`, the
+orbit zeta function of the mapping torus of `φ`, with each closed orbit at its class in
+`H₁(Y_φ; ℤ)`, is the image at `e^[γ₀]` of `(1 - 3 t + t²) / (1 - t)² = 1 - t - 2 t² - 3 t³ - ⋯`,
+where `[γ₀]` is the class of the closed orbit of period `1` through `0`. -/
+theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_coe_eq_catMapUnit_smul
+    {φ : (Fin 2 → AddCircle p) ≃ₘ⟮ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ),
+      ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)⟯ (Fin 2 → AddCircle p)}
+    (hφ : ⇑φ = fun y ↦ catMapUnit • y) {x : κ → Fin 2 → AddCircle p}
+    (hxd : ∀ i, IsPeriodicPt φ (d i) (x i)) (hd : ∀ i, 0 < d i)
+    (hmin : ∀ i, minimalPeriod φ (x i) = d i)
+    (hrep : ∀ y ∈ periodicPts φ, ∃! i, ∃ j, (⇑φ)^[j] (x i) = y) (h0 : IsPeriodicPt φ 1 0) :
+    orbitZeta ℚ (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
+        (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
+          fixedPointDerivative (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) (⇑φ)^[d i * n]
+            ⟨x i, ((hxd i).mul_const n).eq⟩))) =
+      ofPowerSeries (closedOrbitHomologyClass h0)
+        (timePeriodHom_closedOrbitHomologyClass_pos h0 one_pos)
+        (PowerSeries.mk fun n ↦ if n = 0 then 1 else -(n : ℚ)) := by
+  have hA (n : ℕ) (hn : 0 < n) : (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ) ^ n).det ≠ 0 := by
+    rw [coe_catMapUnit]
+    exact (det_one_sub_catMap_pow_neg hn.ne').ne
+  rw [orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one hφ hA hxd hd hmin
+    hrep h0 ℚ (by rw [coe_catMapUnit, det_one_sub_catMap]; rfl), coe_catMapUnit,
+    ← subst_exp_two_sub_trace_catMap_pow]
+  congr 3
+  ext n
+  rw [det_one_sub_catMap_pow, Int.cast_sub, Int.cast_ofNat]
 
 end TauCeti.SmoothMappingTorus
