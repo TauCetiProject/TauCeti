@@ -189,6 +189,7 @@ noncomputable def hatChainGrading :
 
 /-- A chain of generators has bidegree `p` exactly when every generator in its support comes from
 a grid state of bidegree `p`. -/
+@[simp]
 theorem mem_hatChainGrading_piece_iff {p : ℤ × ℤ}
     {c : G.val.heegaardRegionSystem.Generator →₀ F} :
     c ∈ G.hatChainGrading.piece p ↔
