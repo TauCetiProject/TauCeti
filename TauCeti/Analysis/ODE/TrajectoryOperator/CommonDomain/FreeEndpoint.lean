@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.WeightCrossing
 public import TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint
-import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Fredholm
 import TauCeti.Analysis.Sobolev.Leibniz
 
 /-!
@@ -33,19 +32,19 @@ Multiplication by `exp w` identifies the weighted spaces with the unweighted one
 `D_A` to the trajectory operator of `A - w' ι`. In these coordinates a free variable `v ∈ D` at an
 end with cutoff `χ` contributes the *end tail*
 
-`TauCeti.domainEndTail w χ ι A v = exp w • (χ' • ι v + χ • A v)`,
+`TauCeti.endTail w χ ι A v = exp w • (χ' • ι v + χ • A v)`,
 
-the weighted image of `χ • v` under `D_A`, defined alongside its finite-dimensional case
-`TauCeti.endTail` (`TauCeti.domainEndTail_id`). For a finite family of ends `i` with cutoffs `χ i`
-and spaces of free variables `K i ⊆ D`, `TauCeti.WeakDerivStep.domainEndTailL` sends `(v i)ᵢ` to
-the class of `∑ i, domainEndTail w (χ i) ι A (v i)` in `Lᵖ(ℝ, H)`, and the extended operator is
+the weighted image of `χ • v` under `D_A`. For a finite family of ends `i` with cutoffs `χ i` and
+spaces of free variables `K i ⊆ D`, `TauCeti.WeakDerivStep.endTailL` sends `(v i)ᵢ` to the class
+of `∑ i, endTail w (χ i) ι A (v i)` in `Lᵖ(ℝ, H)`, and the extended operator is
 
-`(familyDomainTrajectoryOperator ι AL).coprod (domainEndTailL w χ ι A hmem)`,
+`(familyDomainTrajectoryOperator ι AL).coprod (endTailL w χ ι A hmem)`,
 
-with `AL` the class of `A - w' • ι`. The results are:
+with `AL` the class of `A - w' • ι`. The end tail, the map `endTailL` and the index formula
+below are shared with the case `ι = id` and live in
+`TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint`. The results are:
 
-* **the weighted-tail condition** (`TauCeti.memLp_domainEndTail`, proved together with its
-  finite-dimensional case): if `A₀ v = 0` and
+* **the weighted-tail condition** (`TauCeti.memLp_endTail`): if `A₀ v = 0` and
   `exp w * |χ| * ‖A - A₀‖` is bounded by a two-sided exponential `C exp (-ε |s|)`, then the end
   tail of `v` lies in every `Lᵖ`. The bound holds when `‖A - A₀‖` decays at a rate `κ` larger than
   the growth rate `δ` of the weight on the support of the cutoff
@@ -56,24 +55,26 @@ with `AL` the class of `A - w' • ι`. The results are:
   `u = exp (-w) • ξ + S` solves `(ι ∘ u)' + A u = 0` weakly, for any `S` with weak derivative
   `(ι ∘ S)' = S'`;
 * **the kernel of the extended operator**
-  (`TauCeti.WeakDerivStep.coprod_domainEndTailL_eq_zero_iff`): `(ξ, v)` lies in it exactly when
-  `u = exp (-w) • ξ + ∑ i, χ i • v i` solves `(ι ∘ u)' + A u = 0` weakly. Conversely, every weak
-  solution `u` whose weighted difference `exp w • (u - ∑ i, χ i • v i)` lies in `Lᵖ(ℝ, D)` comes
-  from the kernel
-  (`TauCeti.WeakDerivStep.exists_coprod_domainEndTailL_eq_zero_of_hasWeakLineDerivOn`);
-* **the index** (`TauCeti.WeakDerivStep.index_coprod_domainEndTailL`): when the weighted operator
-  is Fredholm, so is the extended operator
+  (`TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff_hasWeakLineDerivOn`): `(ξ, v)` lies in it
+  exactly when `u = exp (-w) • ξ + ∑ i, χ i • v i` solves `(ι ∘ u)' + A u = 0` weakly.
+  Conversely, every weak solution `u` whose weighted difference `exp w • (u - ∑ i, χ i • v i)`
+  lies in `Lᵖ(ℝ, D)` comes from the kernel
+  (`TauCeti.WeakDerivStep.exists_coprod_endTailL_eq_zero_of_hasWeakLineDerivOn`);
+* **the index** (`TauCeti.WeakDerivStep.index_coprod_endTailL`, for any Fredholm operator into
+  `Lᵖ(ℝ, H)`): when the weighted operator is Fredholm, so is the extended operator
   (`ContinuousLinearMap.IsFredholm.coprod_of_finiteDimensional`), and its index is
   `index D_{A - w' ι} + ∑ i, dim K i`.
 
-**Paths of shifts.** For an operator `B` symmetric through a compact embedding `ι` and a weight
-whose slope `w'` tends at `±∞` to values `c±` at which `B - c± ι` is invertible, the weighted
-operator, the trajectory operator of the path of shifts `B - w' ι`, is Fredholm
-(`TauCeti.WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_sub_smul`). Its index is the
+**Paths of shifts.** For `p = 2`, with `H` a real Hilbert space and `D` complete, let `B` be
+symmetric through a compact embedding `ι` and let the slope `w'` of the weight tend at `±∞` to
+values `c±` at which `B - c± ι` is invertible. Then the weighted operator, the trajectory operator
+`L²(ℝ, D) ∩ W^{1,2}(ℝ, H) → L²(ℝ, H)` of the path of shifts `B - w' ι`, is Fredholm
+(`TauCeti.WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_sub_smul`, in
+`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.WeightCrossing`). Its index is the
 signed number of eigenvalues of the pencil `B x = c ι x` between `c₋` and `c₊`
 (`TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum`), so
 the extended operator has that index plus `∑ i, dim K i`
-(`TauCeti.WeakDerivStep.index_coprod_domainEndTailL_sub_smul_eq_finsum_sub_finsum_add`). For a
+(`TauCeti.WeakDerivStep.index_coprod_endTailL_sub_smul_eq_finsum_sub_finsum_add`). For a
 decay weight below the nonzero spectral gaps of `B` and the free variables `ker B` at both ends,
 this is `dim ker B`, the dimension of the family of constant solutions.
 
@@ -156,47 +157,6 @@ variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddComm
 
 local notation "μ⊤" => volume.restrict ((⊤ : Opens ℝ) : Set ℝ)
 
-omit [CompleteSpace H] [Fact (1 ≤ p)] [∀ i, FiniteDimensional ℝ (K i)] in
-/-- The sum of the end tails of a family of free variables lies in `Lᵖ`. -/
-private theorem memLp_sum_domainEndTail
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (domainEndTail w (χ i) ι A v) p) (v : Π i, K i) :
-    MemLp (fun s ↦ ∑ i, domainEndTail w (χ i) ι A (v i) s) p μ⊤ :=
-  (memLp_finsetSum _ fun i _ ↦ hmem i (v i) (v i).property).restrict _
-
-/-- The **free endpoint variables** of a finite family of ends over a common domain: the map
-sending `(v i)ᵢ`, with `v i` in the space `K i ⊆ D` of free variables at the end `i` with cutoff
-`χ i`, to the class in `Lᵖ(ℝ, H)` of the sum of their end tails. Adjoining it to the weighted
-trajectory operator gives the extended operator
-`(familyDomainTrajectoryOperator ι AL).coprod (domainEndTailL w χ ι A hmem)`. -/
-def domainEndTailL (w : ℝ → ℝ) (χ : κ → ℝ → ℝ) (ι : D →L[ℝ] H) (A : ℝ → D →L[ℝ] H)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (domainEndTail w (χ i) ι A v) p) :
-    (Π i, K i) →L[ℝ] Lp H p μ⊤ :=
-  LinearMap.toContinuousLinearMap
-    { toFun v := (memLp_sum_domainEndTail hmem v).toLp _
-      map_add' v v' := by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ (.of_forall fun s ↦ ?_)
-        simp [domainEndTail_add, Finset.sum_add_distrib]
-      map_smul' c v := by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ (.of_forall fun s ↦ ?_)
-        simp [domainEndTail_smul, Finset.smul_sum] }
-
-omit [CompleteSpace H] in
-theorem domainEndTailL_apply_ae (hmem : ∀ i, ∀ v ∈ K i, MemLp (domainEndTail w (χ i) ι A v) p)
-    (v : Π i, K i) :
-    domainEndTailL w χ ι A hmem v =ᵐ[μ⊤] fun s ↦ ∑ i, domainEndTail w (χ i) ι A (v i) s :=
-  MemLp.coeFn_toLp (memLp_sum_domainEndTail hmem v)
-
-omit [CompleteSpace H] [∀ i, FiniteDimensional ℝ (K i)] in
-/-- The end tails of a family of free variables add up to the weighted image
-`exp w • (S' + A S)` of `S = ∑ i, χ i • v i` under `u ↦ (ι ∘ u)' + A u`, where
-`S' = ∑ i, χ i' • ι v i`. -/
-private theorem sum_domainEndTail_apply (v : Π i, K i) (s : ℝ) :
-    ∑ i, domainEndTail w (χ i) ι A (v i) s = Real.exp (w s) •
-      (∑ i, deriv (χ i) s • ι (v i) + A s (∑ i, χ i s • (v i : D))) := by
-  simp [domainEndTail_apply, Finset.smul_sum, Finset.sum_add_distrib, map_sum]
-
 omit [∀ i, FiniteDimensional ℝ (K i)] in
 /-- The cutoff extension `S = ∑ i, χ i • v i` of a family of free variables has weak derivative
 `(ι ∘ S)' = ∑ i, χ i' • ι v i`. -/
@@ -215,21 +175,21 @@ private theorem hasWeakLineDerivOn_sum_cutoff (hχ : ∀ i, ContDiff ℝ 1 (χ i
 private theorem hasWeakLineDerivOn_compLpL_iff (hw : ContDiff ℝ 1 w)
     (hχ : ∀ i, ContDiff ℝ 1 (χ i)) {AL : Lp (D →L[ℝ] H) ∞ μ⊤}
     (hAL : AL =ᵐ[μ⊤] fun s ↦ A s - deriv w s • ι)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (domainEndTail w (χ i) ι A v) p) (x : Lp D p μ⊤)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι A v) p) (x : Lp D p μ⊤)
     (v : Π i, K i) :
     HasWeakLineDerivOn volume ⊤ (ι.compLpL p μ⊤ x)
-        (fun s ↦ (-domainEndTailL w χ ι A hmem v) s - AL s (x s)) 1 ↔
+        (fun s ↦ (-endTailL w χ ι A hmem v) s - AL s (x s)) 1 ↔
       HasWeakLineDerivOn volume ⊤ (fun s ↦ ι (Real.exp (-w s) • x s + ∑ i, χ i s • (v i : D)))
         (fun s ↦ -A s (Real.exp (-w s) • x s + ∑ i, χ i s • (v i : D))) 1 := by
   rw [← hasWeakLineDerivOn_iff_hasWeakLineDerivOn_exp_neg_smul_add hw
     (hasWeakLineDerivOn_sum_cutoff hχ v)]
   have hx : ⇑(ι.compLpL p μ⊤ x) =ᵐ[μ⊤] fun s ↦ ι (x s) := ι.coeFn_compLpL x
-  have hd : (fun s ↦ (-domainEndTailL w χ ι A hmem v) s - AL s (x s)) =ᵐ[μ⊤]
+  have hd : (fun s ↦ (-endTailL w χ ι A hmem v) s - AL s (x s)) =ᵐ[μ⊤]
       fun s ↦ deriv w s • ι (x s) - A s (x s) - Real.exp (w s) •
         (∑ i, deriv (χ i) s • ι (v i) + A s (∑ i, χ i s • (v i : D))) := by
-    filter_upwards [Lp.coeFn_neg (domainEndTailL w χ ι A hmem v),
-      domainEndTailL_apply_ae hmem v, hAL] with s hneg hE hA
-    rw [hneg, Pi.neg_apply, hE, hA, sum_domainEndTail_apply]
+    filter_upwards [Lp.coeFn_neg (endTailL w χ ι A hmem v),
+      endTailL_apply_ae hmem v, hAL] with s hneg hE hA
+    rw [hneg, Pi.neg_apply, hE, hA, sum_endTail_apply]
     simp only [sub_apply, smul_apply]
     abel
   exact ⟨fun h ↦ (h.congr_ae hx).congr_ae_deriv hd,
@@ -239,12 +199,12 @@ private theorem hasWeakLineDerivOn_compLpL_iff (hw : ContDiff ℝ 1 w)
 operator on the weighted space conjugated by `exp w`. A pair `(ξ, v)` of a path
 `ξ ∈ Lᵖ(ℝ, D) ∩ W^{1,p}(ℝ, H)` and free endpoint variables `v` lies in the kernel of the extended
 operator exactly when `u = exp (-w) • ξ + ∑ i, χ i • v i` solves `(ι ∘ u)' + A u = 0` weakly. -/
-theorem coprod_domainEndTailL_eq_zero_iff (hw : ContDiff ℝ 1 w)
+theorem coprod_endTailL_eq_zero_iff_hasWeakLineDerivOn (hw : ContDiff ℝ 1 w)
     (hχ : ∀ i, ContDiff ℝ 1 (χ i)) {AL : Lp (D →L[ℝ] H) ∞ μ⊤}
     (hAL : AL =ᵐ[μ⊤] fun s ↦ A s - deriv w s • ι)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (domainEndTail w (χ i) ι A v) p)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι A v) p)
     (ξ : WeakDerivStep volume ⊤ p (ι.compLpL p μ⊤)) (v : Π i, K i) :
-    (familyDomainTrajectoryOperator ι AL).coprod (domainEndTailL w χ ι A hmem) (ξ, v) = 0 ↔
+    (familyDomainTrajectoryOperator ι AL).coprod (endTailL w χ ι A hmem) (ξ, v) = 0 ↔
       HasWeakLineDerivOn volume ⊤
         (fun s ↦ ι (Real.exp (-w s) • prev (ι.compLpL p μ⊤) ξ s + ∑ i, χ i s • (v i : D)))
         (fun s ↦ -A s (Real.exp (-w s) • prev (ι.compLpL p μ⊤) ξ s + ∑ i, χ i s • (v i : D)))
@@ -257,15 +217,15 @@ theorem coprod_domainEndTailL_eq_zero_iff (hw : ContDiff ℝ 1 w)
 `A - w' • ι`. If `u` solves `(ι ∘ u)' + A u = 0` weakly and its weighted difference
 `exp w • (u - ∑ i, χ i • v i)` from the free endpoint variables `v` lies in `Lᵖ(ℝ, D)`, then that
 difference is the value of a path `ξ` with `(ξ, v)` in the kernel of the extended operator. This is
-the converse of `TauCeti.WeakDerivStep.coprod_domainEndTailL_eq_zero_iff`. -/
-theorem exists_coprod_domainEndTailL_eq_zero_of_hasWeakLineDerivOn (hw : ContDiff ℝ 1 w)
+the converse of `TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff_hasWeakLineDerivOn`. -/
+theorem exists_coprod_endTailL_eq_zero_of_hasWeakLineDerivOn (hw : ContDiff ℝ 1 w)
     (hχ : ∀ i, ContDiff ℝ 1 (χ i)) {AL : Lp (D →L[ℝ] H) ∞ μ⊤}
     (hAL : AL =ᵐ[μ⊤] fun s ↦ A s - deriv w s • ι)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (domainEndTail w (χ i) ι A v) p) {u : ℝ → D}
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι A v) p) {u : ℝ → D}
     (hu : HasWeakLineDerivOn volume ⊤ (fun s ↦ ι (u s)) (fun s ↦ -A s (u s)) 1) (v : Π i, K i)
     (hv : MemLp (fun s ↦ Real.exp (w s) • (u s - ∑ i, χ i s • (v i : D))) p μ⊤) :
     ∃ ξ : WeakDerivStep volume ⊤ p (ι.compLpL p μ⊤),
-      (familyDomainTrajectoryOperator ι AL).coprod (domainEndTailL w χ ι A hmem) (ξ, v) = 0 ∧
+      (familyDomainTrajectoryOperator ι AL).coprod (endTailL w χ ι A hmem) (ξ, v) = 0 ∧
         ⇑(prev (ι.compLpL p μ⊤) ξ) =ᵐ[μ⊤]
           fun s ↦ Real.exp (w s) • (u s - ∑ i, χ i s • (v i : D)) := by
   set x := hv.toLp
@@ -286,18 +246,6 @@ theorem exists_coprod_domainEndTailL_eq_zero_of_hasWeakLineDerivOn (hw : ContDif
   refine ⟨ξ, ?_, hξ ▸ hv.coeFn_toLp⟩
   rw [ContinuousLinearMap.coprod_apply, hDξ, neg_add_cancel]
 
-/-- **The index of the extended operator.** If the weighted trajectory operator over the common
-domain is Fredholm, adjoining the free endpoint variables raises its index by their number of
-dimensions. -/
-theorem index_coprod_domainEndTailL {AL : Lp (D →L[ℝ] H) ∞ μ⊤}
-    (hD : (familyDomainTrajectoryOperator (p := p) ι AL).IsFredholm)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (domainEndTail w (χ i) ι A v) p) :
-    ((familyDomainTrajectoryOperator (p := p) ι AL).coprod (domainEndTailL w χ ι A hmem)).index =
-      (familyDomainTrajectoryOperator (p := p) ι AL).index + ∑ i, (Module.finrank ℝ (K i) : ℤ) := by
-  have := hD.finite_ker
-  have := hD.finite_coker
-  rw [ContinuousLinearMap.index_coprod, Module.finrank_pi_fintype, Nat.cast_sum]
-
 section PathOfShifts
 
 variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [CompleteSpace D]
@@ -306,55 +254,29 @@ variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [CompleteSpace
 
 open scoped InnerProductSpace
 
-/-- **The path of shifts of a symmetric operator is Fredholm.** Let `ι` be compact and `B` symmetric
-through `ι`, and let `λ` be a continuous function with limits `c₋` at `-∞` and `c₊` at `∞`, at which
-the shifts `B - c₋ • ι` and `B - c₊ • ι` are invertible. Then `u ↦ (ι ∘ u)' + (B - λ(s) • ι) u` is
-Fredholm. -/
-theorem isFredholm_familyDomainTrajectoryOperator_sub_smul (hι : IsCompactOperator ι)
-    (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) (hlam : Continuous lam)
-    (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop))
-    (hBbot : (B - cbot • ι).IsInvertible) (hBtop : (B - ctop • ι).IsInvertible)
-    {AL : Lp (D →L[ℝ] H) ∞ μ⊤} (hAL : AL =ᵐ[μ⊤] fun s ↦ B - lam s • ι) :
-    (familyDomainTrajectoryOperator (p := 2) ι AL).IsFredholm := by
-  refine isFredholm_familyDomainTrajectoryOperator_of_forall_symm hι (fun s x y ↦ ?_) hBbot hBtop
-    hAL (tendsto_const_nhds.sub (hbot.smul_const ι)) (tendsto_const_nhds.sub (htop.smul_const ι))
-    fun T ↦ ?_
-  · simp [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right, hSymm]
-  -- On a bounded interval the shifts differ from `B - c₊ • ι` by a bounded multiple of `ι`.
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (-T) T) hlam.continuousOn
-  refine ⟨C + |ctop|, .of_forall fun s hs x ↦ ?_⟩
-  have hdiff : ((B - lam s • ι) - (B - ctop • ι)) x = (ctop - lam s) • ι x := by
-    simp [sub_smul]
-  rw [hdiff, norm_smul, Real.norm_eq_abs]
-  gcongr
-  calc |ctop - lam s| ≤ |ctop| + |lam s| := abs_sub _ _
-    _ ≤ C + |ctop| := by
-      rw [add_comm]
-      gcongr
-      exact Real.norm_eq_abs _ ▸ hC s (Ioo_subset_Icc_self hs)
-
-/-- **The index of the extended operator of a path of shifts.** Let `ι` be compact and `B`
-symmetric through `ι`, and let `λ` be a continuous function with limits `c₋` at `-∞` and `c₊` at
-`∞`, at which the shifts `B - c₋ • ι` and `B - c₊ • ι` are invertible; for `λ = w'` the operator
-`u ↦ (ι ∘ u)' + (B - λ(s) • ι) u` is the trajectory operator of `B` on the spaces weighted by
-`exp w`. Adjoining free endpoint variables `K i` gives an operator of index the number of
+/-- **The index of the extended operator of a path of shifts.** Let `H` be a real Hilbert space,
+`ι : D → H` compact and `B` symmetric through `ι`, and let `λ` be a continuous function with limits
+`c₋` at `-∞` and `c₊` at `∞`, at which the shifts `B - c₋ • ι` and `B - c₊ • ι` are invertible;
+for `λ = w'` the operator `u ↦ (ι ∘ u)' + (B - λ(s) • ι) u` from `L²(ℝ, D) ∩ W^{1,2}(ℝ, H)` to
+`L²(ℝ, H)` is the trajectory operator of `B` on the spaces weighted by `exp w`, for `p = 2`.
+Adjoining free endpoint variables `K i` gives an operator of index the number of
 eigenvalues of the pencil `B x = c • ι x` in `(c₊, c₋)`, minus the number in `(c₋, c₊)`, plus
 `∑ i, dim K i`. For a weight with slopes `c₋ < 0 < c₊` below the nonzero spectral gaps of `B` and
 the free variables `ker B` at both ends, this is `-dim ker B + 2 dim ker B = dim ker B`, the
 dimension of the family of constant solutions. -/
-theorem index_coprod_domainEndTailL_sub_smul_eq_finsum_sub_finsum_add (hι : IsCompactOperator ι)
+theorem index_coprod_endTailL_sub_smul_eq_finsum_sub_finsum_add (hι : IsCompactOperator ι)
     (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) (hlam : Continuous lam)
     (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop))
     (hBbot : (B - cbot • ι).IsInvertible) (hBtop : (B - ctop • ι).IsInvertible)
     {AL : Lp (D →L[ℝ] H) ∞ μ⊤} (hAL : AL =ᵐ[μ⊤] fun s ↦ B - lam s • ι) {w : ℝ → ℝ}
     {A : ℝ → D →L[ℝ] H} {κ : Type*} [Fintype κ] {χ : κ → ℝ → ℝ} {K : κ → Submodule ℝ D}
     [∀ i, FiniteDimensional ℝ (K i)]
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (domainEndTail w (χ i) ι A v) 2) :
-    ((familyDomainTrajectoryOperator (p := 2) ι AL).coprod (domainEndTailL w χ ι A hmem)).index =
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι A v) 2) :
+    ((familyDomainTrajectoryOperator (p := 2) ι AL).coprod (endTailL w χ ι A hmem)).index =
       ∑ᶠ c ∈ Ioo ctop cbot, (Module.finrank ℝ (B - c • ι).ker : ℤ) -
         ∑ᶠ c ∈ Ioo cbot ctop, (Module.finrank ℝ (B - c • ι).ker : ℤ) +
           ∑ i, (Module.finrank ℝ (K i) : ℤ) := by
-  rw [index_coprod_domainEndTailL (isFredholm_familyDomainTrajectoryOperator_sub_smul hι hSymm
+  rw [index_coprod_endTailL (isFredholm_familyDomainTrajectoryOperator_sub_smul hι hSymm
     hlam hbot htop hBbot hBtop hAL) hmem,
     index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam hbot htop
       hBbot hBtop AL hAL]
