@@ -82,8 +82,7 @@ theorem sum_smul_eq_zero_of_smul_eq_neg {G M : Type*} [Group G] [Fintype G] [Add
   obtain ⟨q, hq⟩ := hord
   rw [hq, ← two_mul, Finset.sum_range_mul_eq_sum_sum]
   exact Finset.sum_eq_zero fun k _ ↦ by
-    change ∑ l ∈ Finset.range (1 + 1), g ^ (2 * k + l) • m = 0
-    rw [Finset.sum_range_succ, Finset.sum_range_one]
+    rw [← one_add_one_eq_two, Finset.sum_range_succ, Finset.sum_range_one]
     simp [pow_succ', mul_smul, hneg]
 
 end TauCeti

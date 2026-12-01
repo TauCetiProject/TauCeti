@@ -56,8 +56,8 @@ theorem relabelCohomologyIso_cohomologyClass_factorSet {E : Type*} [Group E]
   rw [← cohomologyClass_factorSet_eq (σ.relabel eM eG) σ' hσr hσ' hact',
     FactorSet.cohomologyClass_def, FactorSet.cohomologyClass_def]
   refine eM.relabelCohomologyIso_hom_H2π eG hsmul _ _ fun g₁' g₂' ↦ ?_
-  simp [FactorSet.coe_toCocycles₂, coe_factorSet, -Rep.toAdditive_apply, σ.factorSetFun_relabel]
-  rfl
+  rw [Rep.toAdditive_apply, Rep.toAdditive_apply]
+  simp [FactorSet.coe_toCocycles₂, coe_factorSet, σ.factorSetFun_relabel]
 
 end Cohomology
 
