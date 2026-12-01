@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
+public import TauCeti.RingTheory.DominantDimension.Basic
 import TauCeti.Algebra.Algebra.Frobenius.Basic
 import TauCeti.Algebra.DualNumber.Trace
 import TauCeti.Examples.RepresentationTheory.ArtinAlgebra.UpperTriangularNakayama
-public import Mathlib.LinearAlgebra.Matrix.Block
-public import TauCeti.RingTheory.DominantDimension.Basic
+import TauCeti.RingTheory.Morita.Tachikawa.Basic
 
 /-!
 # Tests: dominant dimensions of small rings
@@ -28,7 +29,9 @@ for four rings.
   copies of it and `dom.dim T₂(k) ≥ 1`. The cokernel of the injective envelope of the first column
   is the simple module at the second vertex. It is killed by the first diagonal idempotent and by
   the upper matrix unit, and no nonzero element of a projective module is, so this cokernel embeds
-  into no projective module and `dom.dim T₂(k) < 2`.
+  into no projective module and `dom.dim T₂(k) < 2`. Consequently `T₂(k)` is not the
+  endomorphism ring of a generator-cogenerator of `mod A` for any Artin algebra `A` (a check of
+  the Morita-Tachikawa correspondence).
 
 ## References
 
@@ -179,6 +182,15 @@ example : dominantDimension T₂ = 1 := by
   refine le_antisymm (not_lt.1 fun h ↦ not_two_le_dominantDimension k ?_)
     (one_le_dominantDimension k)
   simpa [one_add_one_eq_two] using Order.add_one_le_of_lt h
+
+/-- *not_ringEquiv_end_upperTriangular*: `T₂(k)` is not the endomorphism ring of a
+generator-cogenerator of `mod A` for any Artin algebra `A`, since such endomorphism rings have
+dominant dimension at least `2` (the forward Morita-Tachikawa direction). -/
+example (R : Type*) [CommRing R] [IsArtinianRing R] (A : Type u) [Ring A] [Algebra R A]
+    [Module.Finite R A] (M : FGModuleCat.{u} A) (hM : IsGeneratorCogenerator M) :
+    IsEmpty (Module.End A M.obj ≃+* T₂) :=
+  ⟨fun e ↦ not_two_le_dominantDimension k
+    (e.dominantDimension_eq ▸ two_le_dominantDimension_end R M hM)⟩
 
 end UpperTriangularTwo
 
