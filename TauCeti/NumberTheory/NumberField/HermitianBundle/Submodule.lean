@@ -216,6 +216,14 @@ theorem quotientLift_eq {σ : K →+* ℂ} {v : Codomain σ ⊗[𝓞 K] E}
   h.eq_of_isOrthogonalFiber F' (h.isOrthogonalFiber_quotientLift F' σ _) hv
     (h.baseChange_mkQ_quotientLift F' σ _)
 
+/-- Every vector of `E_σ` is its orthogonal lift through `(E ⧸ F)_σ` plus a vector of `F_σ`. -/
+theorem exists_eq_quotientLift_add (σ : K →+* ℂ) (v : Codomain σ ⊗[𝓞 K] E) :
+    ∃ w, v = h.quotientLift F' σ (F'.mkQ.baseChange (Codomain σ) v) +
+      F'.subtype.baseChange (Codomain σ) w := by
+  obtain ⟨w, hw⟩ := (exact_baseChange F' σ (v - h.quotientLift F' σ
+    (F'.mkQ.baseChange (Codomain σ) v))).1 (by rw [map_sub, baseChange_mkQ_quotientLift, sub_self])
+  exact ⟨w, by rw [hw, add_sub_cancel]⟩
+
 omit [Module.Finite (𝓞 K) E] in
 /-- Complex conjugation of fibres maps vectors orthogonal to `F_σ` to vectors orthogonal to
 `F_{conj σ}`. -/
