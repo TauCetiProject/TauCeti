@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
 import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.SmoothInverse
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.LinearAlgebra.Complex.Determinant
