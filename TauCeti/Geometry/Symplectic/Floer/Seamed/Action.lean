@@ -205,6 +205,13 @@ def toUniversalCover (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
     UniversalCover (pathComponentSelf γ₀) :=
   UniversalCover.mk ⟨γ, hu.mem_pathComponent⟩ (Path.Homotopic.Quotient.mk hu.componentPath)
 
+/-- The point of the universal cover of a reference cylinder is the class of its backwards path of
+seamed paths. -/
+theorem toUniversalCover_def (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
+    hu.toUniversalCover =
+      UniversalCover.mk ⟨γ, hu.mem_pathComponent⟩ (Path.Homotopic.Quotient.mk hu.componentPath) :=
+  (rfl)
+
 /-- **Two reference cylinders differ by the loop they bound.** The point of `u'` is obtained from
 the point of `u` by the action of the loop of seamed paths that runs from `γ₀` backwards through `u`
 to `γ`, and then forwards through `u'` back to `γ₀`. -/
@@ -213,7 +220,7 @@ theorem toUniversalCover_eq_smul (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u
     hu'.toUniversalCover = FundamentalGroup.fromPath
       (Path.Homotopic.Quotient.mk (hu.componentPath.trans hu'.componentPath.symm)) •
         hu.toUniversalCover := by
-  rw [toUniversalCover, toUniversalCover, smul_mk, FundamentalGroup.inv_def]
+  rw [toUniversalCover_def, toUniversalCover_def, smul_mk, FundamentalGroup.inv_def]
   congr 1
   rw [← Path.Homotopic.Quotient.mk_symm, Path.trans_symm, Path.symm_symm,
     Path.Homotopic.Quotient.mk_trans, Path.Homotopic.Quotient.mk_symm,
@@ -563,6 +570,14 @@ def torusClassCoverAction (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm
     SmoothMappingTorus.areaTransgression hσ hσc
       (e -ᵥ hu.toTorusClassCover : seamedTorusClassGroup γ₀)
 
+/-- The defining formula of the action on a fibre of the torus-class cover. -/
+theorem torusClassCoverAction_def (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (Ham : ℝ → M → ℝ) (e : torusClassCoverProj γ₀ ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) :
+    hu.torusClassCoverAction hσ hσc Ham e = cylinderAction σ.val Ham u -
+      SmoothMappingTorus.areaTransgression hσ hσc
+        (e -ᵥ hu.toTorusClassCover : seamedTorusClassGroup γ₀) :=
+  (rfl)
+
 /-- The action on a fibre of the torus-class cover is the action of the reference cylinder at its
 point. -/
 @[simp]
@@ -571,7 +586,7 @@ theorem torusClassCoverAction_toTorusClassCover
     (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') (Ham : ℝ → M → ℝ) :
     hu.torusClassCoverAction hσ hσc Ham hu'.toTorusClassCover = cylinderAction σ.val Ham u' := by
   have h := cylinderAction_sub_cylinderAction_eq_neg_areaTransgression hσ hσc hu hu' Ham
-  rw [torusClassCoverAction]
+  rw [torusClassCoverAction_def]
   linarith
 
 /-- **The recapping law of the action on a fibre of the torus-class cover**: translating a point by
@@ -581,7 +596,8 @@ theorem torusClassCoverAction_vadd (hu : IsSmoothReferenceCylinder I φ.toHomeom
     (e : torusClassCoverProj γ₀ ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) :
     hu.torusClassCoverAction hσ hσc Ham (g +ᵥ e) =
       hu.torusClassCoverAction hσ hσc Ham e - SmoothMappingTorus.areaTransgression hσ hσc g := by
-  rw [torusClassCoverAction, torusClassCoverAction, vadd_vsub_assoc, AddSubgroup.coe_add, map_add]
+  rw [torusClassCoverAction_def, torusClassCoverAction_def, vadd_vsub_assoc, AddSubgroup.coe_add,
+    map_add]
   ring
 
 /-- The action on a fibre of the torus-class cover does not depend on the reference cylinder used
@@ -592,7 +608,7 @@ theorem torusClassCoverAction_eq_torusClassCoverAction
     hu.torusClassCoverAction hσ hσc Ham = hu'.torusClassCoverAction hσ hσc Ham := by
   funext e
   have h := cylinderAction_sub_cylinderAction_eq_neg_areaTransgression hσ hσc hu hu' Ham
-  rw [torusClassCoverAction, torusClassCoverAction,
+  rw [torusClassCoverAction_def, torusClassCoverAction_def,
     ← vsub_add_vsub_cancel e hu'.toTorusClassCover hu.toTorusClassCover, AddSubgroup.coe_add,
     map_add]
   linarith
@@ -617,6 +633,15 @@ def referenceCylinderCoverAction (hu : IsSmoothReferenceCylinder I φ.toHomeomor
   cylinderAction σ.val Ham u -
     ((e -ᵥ hu.toReferenceCylinderCover _ Ic : seamedPeriodGroup γ₀ _ Ic) : ℝ × ℤ).1
 
+/-- The defining formula of the action on a fibre of the reference-cylinder cover. -/
+theorem referenceCylinderCoverAction_def
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u) (Ham : ℝ → M → ℝ)
+    (e : referenceCylinderCoverProj γ₀ (SmoothMappingTorus.areaTransgression hσ hσc) Ic ⁻¹'
+      {⟨γ, hu.mem_pathComponent⟩}) :
+    hu.referenceCylinderCoverAction hσ hσc Ic Ham e = cylinderAction σ.val Ham u -
+      ((e -ᵥ hu.toReferenceCylinderCover _ Ic : seamedPeriodGroup γ₀ _ Ic) : ℝ × ℤ).1 :=
+  (rfl)
+
 /-- The action on a fibre of the reference-cylinder cover is the action of the reference cylinder
 at its point. -/
 @[simp]
@@ -626,7 +651,7 @@ theorem referenceCylinderCoverAction_toReferenceCylinderCover
     hu.referenceCylinderCoverAction hσ hσc Ic Ham (hu'.toReferenceCylinderCover _ Ic) =
       cylinderAction σ.val Ham u' := by
   have h := cylinderAction_sub_cylinderAction_eq_neg_fst hσ hσc Ic hu hu' Ham
-  rw [referenceCylinderCoverAction]
+  rw [referenceCylinderCoverAction_def]
   linarith
 
 /-- **The recapping law of the action on a fibre of the reference-cylinder cover**: translating a
@@ -638,7 +663,7 @@ theorem referenceCylinderCoverAction_vadd
       {⟨γ, hu.mem_pathComponent⟩}) :
     hu.referenceCylinderCoverAction hσ hσc Ic Ham (g +ᵥ e) =
       hu.referenceCylinderCoverAction hσ hσc Ic Ham e - (g : ℝ × ℤ).1 := by
-  rw [referenceCylinderCoverAction, referenceCylinderCoverAction, vadd_vsub_assoc,
+  rw [referenceCylinderCoverAction_def, referenceCylinderCoverAction_def, vadd_vsub_assoc,
     AddSubgroup.coe_add, Prod.fst_add]
   ring
 
@@ -651,7 +676,7 @@ theorem referenceCylinderCoverAction_eq_referenceCylinderCoverAction
       hu'.referenceCylinderCoverAction hσ hσc Ic Ham := by
   funext e
   have h := cylinderAction_sub_cylinderAction_eq_neg_fst hσ hσc Ic hu hu' Ham
-  rw [referenceCylinderCoverAction, referenceCylinderCoverAction,
+  rw [referenceCylinderCoverAction_def, referenceCylinderCoverAction_def,
     ← vsub_add_vsub_cancel e (hu'.toReferenceCylinderCover _ Ic) (hu.toReferenceCylinderCover _ Ic),
     AddSubgroup.coe_add, Prod.fst_add]
   linarith
