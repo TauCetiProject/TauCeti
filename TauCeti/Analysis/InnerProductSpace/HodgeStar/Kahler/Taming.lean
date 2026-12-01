@@ -150,6 +150,19 @@ variable [Fact (finrank ℝ V = 4)] {o : Orientation ℝ V (Fin 4)} (hkl : 2 + 2
   {T Ω : X → V [⋀^Fin 2]→L[ℝ] ℝ}
 
 include hkl hb in
+/-- The two-vector of `Ω` pairs with `⋆ξ_T` to `(T ∧ Ω)(b)`. -/
+private theorem inner_hodgeStar_eq_wedge (α β : V [⋀^Fin 2]→L[ℝ] ℝ) :
+    ⟪(alternatingFormEquiv V 2).symm β, o.hodgeStar hkl ((alternatingFormEquiv V 2).symm α)⟫ =
+      α.wedge β b :=
+  (o.wedge_apply_orthonormalBasis_eq_inner even_two hkl b hb α β).symm
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- A field of two-forms that tames `J` almost everywhere, read on two-vectors. -/
+private theorem ae_le_inner_ιMulti (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ Ω x ![v, J x v]) :
+    ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪(alternatingFormEquiv V 2).symm (Ω x), ιMulti ℝ 2 ![v, J x v]⟫ :=
+  hΩ.mono fun _ hx v ↦ by rw [inner_alternatingFormEquiv_symm_ιMulti]; exact hx v
+
+include hkl hb in
 /-- **Mass control of a field of two-forms by its wedge pairing with a taming form.** Let `T` and
 `Ω` be fields of two-forms on an oriented four-dimensional real inner product space, and write
 `ξ_T` for the two-vector representing `T`, `T(u, w) = ⟪ξ_T, u ∧ w⟫`, so that `⋆ξ_T` is the
@@ -171,16 +184,11 @@ theorem mul_integral_norm_le_mul_integral_wedge_add_mul_integral_infDist_hodgeSt
       (K * B + c₀) * ∫ x, infDist (o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x)))
         ((J x).complexLineCone : Set (⋀[ℝ]^2 V)) ∂μ := by
   -- Apply the two-vector estimate to `⋆ξ_T`, which pairs with the two-vector of `Ω` to `T ∧ Ω`.
-  have hnorm (x : X) : ‖o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x))‖ =
-      ‖(alternatingFormEquiv V 2).symm (T x)‖ := o.norm_hodgeStar hkl _
-  have hpair (x : X) : ⟪(alternatingFormEquiv V 2).symm (Ω x),
-      o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x))⟫ = (T x).wedge (Ω x) b :=
-    (o.wedge_apply_orthonormalBasis_eq_inner even_two hkl b hb (T x) (Ω x)).symm
   have h := mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist
     (ξ := fun x ↦ o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x))) hc₀
-    (hΩ.mono fun x hx v ↦ by rw [inner_alternatingFormEquiv_symm_ιMulti]; exact hx v) hK hB
-    (by simpa only [hnorm] using hT) (by simpa only [hpair] using hP) hD
-  simpa only [hnorm, hpair] using h
+    (ae_le_inner_ιMulti hΩ) hK hB (by simpa only [o.norm_hodgeStar] using hT)
+    (by simpa only [inner_hodgeStar_eq_wedge hkl hb] using hP) hD
+  simpa only [o.norm_hodgeStar, inner_hodgeStar_eq_wedge hkl hb] using h
 
 include hkl hb in
 /-- **Absorption of a small multiple of the mass, for the wedge pairing.** Under the hypotheses of
@@ -204,17 +212,12 @@ theorem integral_norm_le_mul_integral_wedge_add_mul_div_of_integral_infDist_hodg
     ∫ x, ‖(alternatingFormEquiv V 2).symm (T x)‖ ∂μ ≤
       (K * ∫ x, (T x).wedge (Ω x) b ∂μ + (K * B + c₀) * ε) / (c₀ - (K * B + c₀) * δ) := by
   -- Apply the two-vector absorption to `⋆ξ_T`, which pairs with the two-vector of `Ω` to `T ∧ Ω`.
-  have hnorm (x : X) : ‖o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x))‖ =
-      ‖(alternatingFormEquiv V 2).symm (T x)‖ := o.norm_hodgeStar hkl _
-  have hpair (x : X) : ⟪(alternatingFormEquiv V 2).symm (Ω x),
-      o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x))⟫ = (T x).wedge (Ω x) b :=
-    (o.wedge_apply_orthonormalBasis_eq_inner even_two hkl b hb (T x) (Ω x)).symm
   have h := integral_norm_le_div_of_integral_infDist_le
     (ξ := fun x ↦ o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (T x))) hc₀
-    (hΩ.mono fun x hx v ↦ by rw [inner_alternatingFormEquiv_symm_ιMulti]; exact hx v) hK hA hB
-    (by simpa only [hnorm] using hT) (by simpa only [hpair] using hP) hD
-    (by simpa only [hnorm] using hDle) hδ
-  simpa only [hnorm, hpair] using h
+    (ae_le_inner_ιMulti hΩ) hK hA hB (by simpa only [o.norm_hodgeStar] using hT)
+    (by simpa only [inner_hodgeStar_eq_wedge hkl hb] using hP) hD
+    (by simpa only [o.norm_hodgeStar] using hDle) hδ
+  simpa only [o.norm_hodgeStar, inner_hodgeStar_eq_wedge hkl hb] using h
 
 omit [FiniteDimensional ℝ V] [Fact (finrank ℝ V = 4)] in
 /-- An almost complex structure with a unitary frame is orthogonal, so `K = 1` bounds it. -/

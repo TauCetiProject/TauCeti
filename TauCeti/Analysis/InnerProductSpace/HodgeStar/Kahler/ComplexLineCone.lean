@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone
 import TauCeti.Analysis.InnerProductSpace.InfDist
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
@@ -261,21 +262,6 @@ theorem mul_norm_le_mul_inner_of_mem_complexLineCone {Ω κ : ⋀[ℝ]^2 V} {c�
   exact (mul_le_mul_of_nonneg_left (norm_sum_le _ _) hc₀).trans
     (by rw [Finset.mul_sum]; exact Finset.sum_le_sum fun i _ ↦ hline (v i))
 
-omit [FiniteDimensional ℝ V] in
-/-- A bound `‖J v‖ ≤ K ‖v‖` for every `v` with `K < 0` forces `V = 0`, so every two-vector
-vanishes. This is the degenerate case of the norm estimates below, in which `K` is otherwise
-nonnegative. -/
-theorem eq_zero_of_forall_norm_apply_le_of_neg {K : ℝ} (hK : ∀ v, ‖J v‖ ≤ K * ‖v‖)
-    (hK₀ : K < 0) (η : ⋀[ℝ]^2 V) : η = 0 := by
-  have hv (v : V) : v = 0 := by
-    have := (norm_nonneg _).trans (hK v)
-    exact norm_eq_zero.1 (le_antisymm (by nlinarith [norm_nonneg v]) (norm_nonneg v))
-  have : Subsingleton V := ⟨fun v w ↦ (hv v).trans (hv w).symm⟩
-  -- The empty family spans `V = 0`, so `⋀² V` is trivial.
-  have := subsingleton_of_span_eq_top_of_card_lt (R := ℝ) (Fin.elim0 : Fin 0 → V)
-    (Subsingleton.elim _ _) 2 (by simp)
-  exact Subsingleton.elim η 0
-
 /-- **Norm control by a taming form and the distance to the cone of complex lines**: if
 `Ω(v, J v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0` and `‖J v‖ ≤ K ‖v‖` for every `v`, and `‖Ω‖ ≤ B`, then every
 two-vector `η` satisfies `c₀ ‖η‖ ≤ K ⟪Ω, η⟫ + (K B + c₀) dist(η, cone)`. No orthogonality of `J`
@@ -287,8 +273,13 @@ theorem mul_norm_le_mul_inner_add_mul_infDist_complexLineCone {Ω : ⋀[ℝ]^2 V
     c₀ * ‖η‖ ≤ K * ⟪Ω, η⟫ +
       (K * B + c₀) * infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V)) := by
   rcases lt_or_ge K 0 with hK₀ | hK₀
-  · simp [eq_zero_of_forall_norm_apply_le_of_neg hK hK₀ η, infDist_zero_of_mem
-      (s := (J.complexLineCone : Set (⋀[ℝ]^2 V))) (zero_mem _)]
+  · -- A bound `‖J v‖ ≤ K ‖v‖` with `K < 0` forces `V = 0`, so `⋀² V` is trivial and `η = 0`.
+    have hv (v : V) : v = 0 :=
+      norm_eq_zero.1 (le_antisymm (by nlinarith [norm_nonneg v, norm_nonneg (J v), hK v])
+        (norm_nonneg v))
+    have : Subsingleton V := ⟨fun v w ↦ (hv v).trans (hv w).symm⟩
+    simp [exteriorPower.eq_zero_of_finrank_lt 2 (by simp [finrank_zero_of_subsingleton]) η,
+      infDist_zero_of_mem (s := (J.complexLineCone : Set (⋀[ℝ]^2 V))) (zero_mem _)]
   have h := TauCeti.mul_norm_le_inner_add_mul_infDist ⟨0, zero_mem J.complexLineCone⟩ hc₀
     (y := K • Ω) (fun κ hκ ↦ by
       rw [real_inner_smul_left]
