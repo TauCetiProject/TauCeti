@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
-import TauCeti.Data.ZMod.OrderOf.Basic
+import TauCeti.Data.ZMod.OrderOf
 
 /-!
 # `ℤ/k` and the `k`-th roots of unity

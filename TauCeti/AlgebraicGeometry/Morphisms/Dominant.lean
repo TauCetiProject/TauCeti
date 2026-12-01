@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.Topology.Sober
 
 /-!
 # Dominant morphisms and rational functions
@@ -53,6 +54,10 @@ the generic point, and a dominant one by its pullback of rational functions.
   schemes sending the generic point to the generic point is dominant.
 * `AlgebraicGeometry.eq_genericPoint_of_mem_range_fromSpecStalk`: the only point in the image of
   the canonical morphism `Spec K(Y) ⟶ Y` is the generic point of `Y`.
+* `AlgebraicGeometry.Scheme.closure_mem_irreducibleComponents_of_isField_stalk`: a point whose
+  stalk is a field is the generic point of an irreducible component, the converse of Mathlib's
+  `AlgebraicGeometry.isField_stalk_of_closure_mem_irreducibleComponents`;
+  `AlgebraicGeometry.Scheme.eq_genericPoint_of_isField_stalk` is the irreducible case.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_SpecMap_fromSpecStalk`: a morphism of irreducible
   schemes whose action on the generic point is given by a homomorphism of generic stalks is
   dominant.
@@ -196,6 +201,26 @@ theorem eq_genericPoint_of_mem_range_fromSpecStalk {y : Y}
     (hy : y ∈ Set.range (Y.fromSpecStalk (genericPoint Y))) : y = genericPoint Y := by
   rw [Scheme.range_fromSpecStalk] at hy
   exact (hy.antisymm (genericPoint_specializes _)).eq
+
+omit [IrreducibleSpace X] in
+/-- **A point whose stalk is a field is the generic point of an irreducible component**: it has no
+proper generization. This is the converse of Mathlib's
+`AlgebraicGeometry.isField_stalk_of_closure_mem_irreducibleComponents`. -/
+theorem Scheme.closure_mem_irreducibleComponents_of_isField_stalk {x : X}
+    (hx : IsField (X.presheaf.stalk x)) : closure {x} ∈ irreducibleComponents X := by
+  -- the generizations of `x` are the image of `Spec 𝒪_{X,x}`, a single point
+  refine TauCeti.mem_genericPoints_iff.mpr fun y hy ↦ ?_
+  obtain ⟨z, rfl⟩ : y ∈ Set.range (X.fromSpecStalk x) := by
+    rwa [Scheme.range_fromSpecStalk]
+  let := hx.toField
+  rw [Subsingleton.elim (α := PrimeSpectrum (X.presheaf.stalk x)) z (IsLocalRing.closedPoint _),
+    Scheme.fromSpecStalk_closedPoint]
+
+/-- **A point whose stalk is a field is the generic point** of an irreducible scheme. -/
+theorem Scheme.eq_genericPoint_of_isField_stalk {x : X} (hx : IsField (X.presheaf.stalk x)) :
+    x = genericPoint X := by
+  have : x ∈ genericPoints X := closure_mem_irreducibleComponents_of_isField_stalk hx
+  rwa [genericPoints_eq_singleton] at this
 
 namespace Scheme.Hom
 

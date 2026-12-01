@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 public import TauCeti.NumberTheory.Cyclotomic.OddLevel
 import TauCeti.Data.Nat.GCD
 import TauCeti.Data.Nat.Totient
-import TauCeti.Data.ZMod.OrderOf.Basic
+import TauCeti.Data.ZMod.OrderOf
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.RingTheory.Ideal.LiesOver
 

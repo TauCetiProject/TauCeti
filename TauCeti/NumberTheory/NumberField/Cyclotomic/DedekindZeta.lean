@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.GroupWithZero.Divisibility
-import TauCeti.Data.ZMod.OrderOf.Basic
+import TauCeti.Data.ZMod.OrderOf
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.BellSeries
 import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
 import TauCeti.NumberTheory.DirichletCharacter.BellSeries

@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import TauCeti.GroupTheory.FiniteAbelian.EulerFactor
 import TauCeti.Algebra.GroupWithZero.Divisibility
-import TauCeti.Data.ZMod.OrderOf.Basic
+import TauCeti.Data.ZMod.OrderOf
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 

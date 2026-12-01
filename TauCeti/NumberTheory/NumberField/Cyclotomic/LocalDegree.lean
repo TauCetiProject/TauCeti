@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
-import TauCeti.Data.ZMod.OrderOf.Basic
+import TauCeti.Data.ZMod.OrderOf
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 import TauCeti.NumberTheory.RamificationInertia.Tower
 
