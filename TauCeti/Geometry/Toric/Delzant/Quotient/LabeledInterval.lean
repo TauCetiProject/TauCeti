@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AddCircle
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Basic
 public import TauCeti.Geometry.Toric.WeightedCircle.Basic
 
+import TauCeti.Geometry.Toric.Delzant.Isotropy
+
 /-!
 # The Delzant quotient of a labeled interval is a weighted projective line
 
@@ -51,20 +53,22 @@ with coordinates `z_j = q_j + i p_j`, under the torus `(ℝ / 2πℤ)²` acting 
   (`DelzantQuotient.reducedMomentMap_labeledIntervalHomeomorph_symm_apply_one_eq_zero_iff`,
   `DelzantQuotient.reducedMomentMap_labeledIntervalHomeomorph_symm_apply_one_eq_iff`, in the
   namespace `TauCeti.Toric`).
-* **Isotropy.** The kernel torus does not act freely on the level. For any labels, a nonzero
+* **Isotropy.** The kernel torus does not act freely on the level. For positive labels, a nonzero
   point of the level whose coordinate `z_j` vanishes has a stabilizer of order `m j` in the kernel
-  torus (`TauCeti.Toric.natCard_stabilizer_ker_facetTorusHom_labeledInterval`); for `a > 0` these
-  are the points over the endpoints of the interval. This is the order `m j` of the structure
+  torus (`TauCeti.Toric.natCard_stabilizer_ker_facetTorusHom_labeledInterval`, the facet case of
+  `TauCeti.Toric.natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_activeSet_eq_singleton`); for
+  `m j = 0` this stabilizer is infinite, and its `Nat.card` is `0`. For `a > 0` these are the
+  points over the endpoints of the interval. This is the order `m j` of the structure
   group that Lerman–Tolman attach to the endpoint with label `m j`, computed combinatorially by
   `TauCeti.Toric.card_quotient_labeledActiveLattice_interval_of_eq_zero` and
   `TauCeti.Toric.card_quotient_labeledActiveLattice_interval_of_eq`. Over the interior of the
   interval both coordinates are nonzero, and there, for coprime labels, the weighted circle acts
   freely (`TauCeti.Toric.stabilizer_weightedEllipsoid_eq_bot`).
 
-Thus, for coprime labels, the topological space underlying the toric orbifold of the labeled
-interval is a sphere, with two cone points whose isotropy has the orders of the labels. The
-homeomorphism with `ℂP¹` is only topological: for labels other than `1` the quotient is not the
-smooth manifold `ℂP¹`, and its orbifold structure is the one of the slice charts in
+Thus, for coprime positive labels and `a > 0`, the topological space underlying the toric orbifold
+of the labeled interval is a sphere, with two cone points whose isotropy has the orders of the
+labels. The homeomorphism with `ℂP¹` is only topological: for labels other than `1` the quotient is
+not the smooth manifold `ℂP¹`, and its orbifold structure is the one of the slice charts in
 `TauCeti.Geometry.Toric.WeightedCircle.Slice`.
 
 ## Main results
@@ -106,10 +110,11 @@ theorem mem_ker_facetTorusHom_labeledInterval_iff {θ : Fin 2 → AddCircle (2 *
       m 0 • θ 0 = m 1 • θ 1 := by
   choose t ht using fun j ↦ QuotientAddGroup.mk_surjective (θ j)
   obtain rfl : (fun j ↦ (t j : AddCircle (2 * π))) = θ := funext ht
-  rw [AddMonoidHom.mem_ker, facetTorusHom_coe, QuotientAddGroup.eq_zero_iff,
-    AddMonoidHom.mem_range, ← sub_eq_zero, ← AddCircle.coe_nsmul, ← AddCircle.coe_nsmul,
-    ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
-  simp [Fintype.linearCombination_apply, Fin.sum_univ_two, mul_comm, sub_eq_add_neg]
+  rw [← sub_eq_zero]
+  simp only [AddMonoidHom.mem_ker, facetTorusHom_coe, QuotientAddGroup.eq_zero_iff,
+    AddMonoidHom.mem_range, ← AddCircle.coe_nsmul, ← AddCircle.coe_sub]
+  simp [AddSubgroup.mem_zmultiples_iff, Fintype.linearCombination_apply, Fin.sum_univ_two, mul_comm,
+    sub_eq_add_neg]
 
 /-- **The kernel torus of a labeled interval with coprime labels is the weighted circle**: the
 angles `(m 1 • v, m 0 • v)` for `v ∈ ℝ / 2πℤ`. -/
@@ -121,6 +126,10 @@ theorem mem_ker_facetTorusHom_labeledInterval_iff_exists (hm : (m 0).Coprime (m 
   refine exists_congr fun v ↦ ⟨fun ⟨h₀, h₁⟩ ↦ ?_, fun h ↦ ⟨by simp [h], by simp [h]⟩⟩
   ext j
   fin_cases j <;> simp [h₀, h₁]
+
+/-- If the labels `m 0, m 1` are not both zero and `m 0` is zero, then `m 1` is not. -/
+private theorem natCast_ne_zero_of_eq_zero (hm : m ≠ 0) (h₀ : m 0 = 0) : (m 1 : ℝ) ≠ 0 := by
+  exact_mod_cast fun h₁ ↦ hm (funext fun j ↦ by fin_cases j <;> assumption)
 
 /-- **The level of the labeled interval is a weighted ellipsoid.** For labels `m 0, m 1`, not both
 zero, a point `z = q + i p` of `ℂ²` lies on the level of the moment map of the kernel torus of the
@@ -144,24 +153,29 @@ theorem mem_delzantLevel_labeledInterval_iff (hm : m ≠ 0)
     -- point `a - |z₁|² / (2 m 1)`.
     intro h
     by_cases h₀ : m 0 = 0
-    · have h₁ : (m 1 : ℝ) ≠ 0 := by
-        exact_mod_cast fun h₁ ↦ hm (funext fun j ↦ by fin_cases j <;> assumption)
+    · have h₁ := natCast_ne_zero_of_eq_zero hm h₀
       rw [h₀, Nat.cast_zero, zero_mul, add_zero, zero_mul, zero_mul, mul_zero,
         mul_eq_zero, or_iff_right h₁] at h
       refine mem_delzantLevel_of_forall_eq
         (y := (a - (x.1 1 ^ 2 + x.2 1 ^ 2) / (2 * m 1)) • ContinuousLinearMap.id ℝ ℝ) fun j ↦ ?_
       fin_cases j
       · simp [h₀, h]
-      · simp
+      · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_neg,
+          Int.nsmul_eq_mul, mul_one, Int.coe_castAddHom, Int.cast_neg, Int.cast_natCast,
+          smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
         field_simp
         ring
     · have h₀' : (m 0 : ℝ) ≠ 0 := by exact_mod_cast h₀
       refine mem_delzantLevel_of_forall_eq
         (y := ((x.1 0 ^ 2 + x.2 0 ^ 2) / (2 * m 0)) • ContinuousLinearMap.id ℝ ℝ) fun j ↦ ?_
       fin_cases j
-      · simp
+      · simp only [Fin.zero_eta, Matrix.cons_val_zero, mul_zero, add_zero, Int.nsmul_eq_mul,
+          mul_one, Int.coe_castAddHom, Int.cast_natCast, smul_apply, ContinuousLinearMap.id_apply,
+          smul_eq_mul]
         field_simp
-      · simp
+      · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_neg,
+          Int.nsmul_eq_mul, mul_one, Int.coe_castAddHom, Int.cast_neg, Int.cast_natCast,
+          smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
         field_simp
         linear_combination h
 
@@ -190,6 +204,16 @@ theorem coe_labeledIntervalLevelHomeomorph_apply (hm : m ≠ 0)
           (x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).2 1 * I) := by
   simp [labeledIntervalLevelHomeomorph]
 
+/-- The inverse of `labeledIntervalLevelHomeomorph` sends complex coordinates `(z₀, z₁)` to their
+real parts `q` and imaginary parts `p`. -/
+@[simp]
+theorem coe_labeledIntervalLevelHomeomorph_symm_apply (hm : m ≠ 0)
+    (z : weightedEllipsoid (m 1) (m 0) (m 0 * m 1 * a)) :
+    ((labeledIntervalLevelHomeomorph hm).symm z :
+        EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) =
+      (!₂[(z : ℂ × ℂ).1.re, (z : ℂ × ℂ).2.re], !₂[(z : ℂ × ℂ).1.im, (z : ℂ × ℂ).2.im]) := by
+  ext j <;> fin_cases j <;> simp [labeledIntervalLevelHomeomorph]
+
 /-- **The kernel torus acts by weighted rotations.** In the complex coordinates of the level, the
 element `(m 1 • v, m 0 • v)` of the kernel torus of the labeled interval acts as the rotation by
 `exp(-i v)` with the weights `m 1, m 0`, `(z₀, z₁) ↦ (exp(-i v) ^ m 1 z₀, exp(-i v) ^ m 0 z₁)`. -/
@@ -204,8 +228,8 @@ theorem labeledIntervalLevelHomeomorph_vadd (hm : m ≠ 0) (v : AddCircle (2 * �
     ext j
     fin_cases j <;> simp [← nsmul_eq_mul]
   have hu : (AddCircle.toCircle (-(s : AddCircle (2 * π))) : ℂ) = Complex.exp (-s * I) := by
-    rw [← AddCircle.coe_neg, AddCircle.toCircle_apply_mk, div_self (by positivity), one_mul,
-      Circle.coe_exp, Complex.ofReal_neg]
+    rw [← AddCircle.coe_neg, AddCircle.toCircle_apply_mk]
+    simp [pi_ne_zero, Complex.exp_neg]
   -- The rotation by the angle `n s` is the `n`-th power of the rotation by `s`.
   have hpow (n : ℕ) :
       (Real.cos (-(n * s)) + Real.sin (-(n * s)) * I : ℂ) = Complex.exp (-s * I) ^ n := by
@@ -229,6 +253,12 @@ theorem labeledIntervalLevelHomeomorph_vadd (hm : m ≠ 0) (v : AddCircle (2 * �
 
 /-! ### The quotient -/
 
+/-- Coprime labels `m 0, m 1` are not both zero, as `TauCeti.Toric.labeledIntervalLevelHomeomorph`
+requires. -/
+theorem ne_zero_of_coprime (hm : (m 0).Coprime (m 1)) : m ≠ 0 := by
+  rintro rfl
+  simp at hm
+
 namespace DelzantQuotient
 
 /-- **Orbits of the kernel torus of the labeled interval.** For coprime labels, two points of the
@@ -237,8 +267,8 @@ one orbit of the weighted circle. -/
 theorem mk_eq_mk_iff_exists_smul_labeledIntervalLevelHomeomorph (hm : (m 0).Coprime (m 1))
     {x y : delzantLevel (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
       (fun j ↦ m j * ![0, -a] j)} :
-    mk x = mk y ↔ ∃ u : Circle, u • labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm) y =
-      labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm) x := by
+    mk x = mk y ↔ ∃ u : Circle, u • labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) y =
+      labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) x := by
   rw [mk_eq_mk_iff]
   constructor
   · rintro ⟨θ, hθ, rfl⟩
@@ -249,7 +279,7 @@ theorem mk_eq_mk_iff_exists_smul_labeledIntervalLevelHomeomorph (hm : (m 0).Copr
     obtain ⟨s, rfl⟩ := Circle.exp_surjective u
     refine ⟨![m 1 • (-s : AddCircle (2 * π)), m 0 • (-s : AddCircle (2 * π))],
       (mem_ker_facetTorusHom_labeledInterval_iff_exists hm).2 ⟨_, rfl⟩,
-      (labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm)).injective ?_⟩
+      (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).injective ?_⟩
     rw [labeledIntervalLevelHomeomorph_vadd, ← hu, neg_neg, AddCircle.toCircle_apply_mk,
       div_self (by positivity), one_mul]
 
@@ -262,11 +292,11 @@ def labeledIntervalOrbitHomeomorph (hm : (m 0).Coprime (m 1)) :
         (fun j ↦ m j * ![0, -a] j) ≃ₜ
       MulAction.orbitRel.Quotient Circle (weightedEllipsoid (m 1) (m 0) (m 0 * m 1 * a)) where
   toFun := lift
-    (fun x ↦ Quotient.mk _ (labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm) x))
+    (fun x ↦ Quotient.mk _ (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) x))
     fun θ hθ x ↦ Quotient.sound <| MulAction.orbitRel_apply.2 <| MulAction.mem_orbit_iff.2 <|
       (mk_eq_mk_iff_exists_smul_labeledIntervalLevelHomeomorph hm).1 (mk_vadd_of_mem_ker hθ x)
   invFun := Quotient.lift
-    (fun z ↦ mk ((labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm)).symm z))
+    (fun z ↦ mk ((labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).symm z))
     fun z w h ↦ by
       obtain ⟨u, hu⟩ := MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 h)
       refine (mk_eq_mk_iff_exists_smul_labeledIntervalLevelHomeomorph hm).2 ⟨u, ?_⟩
@@ -278,9 +308,9 @@ def labeledIntervalOrbitHomeomorph (hm : (m 0).Coprime (m 1)) :
     induction q using Quotient.inductionOn with | h z =>
     simp [lift_mk]
   continuous_toFun := continuous_lift _ (continuous_quot_mk.comp
-    (labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm)).continuous)
+    (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).continuous)
   continuous_invFun := continuous_quot_lift _ (continuous_mk.comp
-    (labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm)).symm.continuous)
+    (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).symm.continuous)
 
 /-- The homeomorphism `labeledIntervalOrbitHomeomorph` sends the class of a point of the level to
 the orbit of its complex coordinates. -/
@@ -289,7 +319,7 @@ theorem labeledIntervalOrbitHomeomorph_mk (hm : (m 0).Coprime (m 1))
     (x : delzantLevel (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
       (fun j ↦ m j * ![0, -a] j)) :
     labeledIntervalOrbitHomeomorph hm (mk x) =
-      Quotient.mk _ (labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm) x) := by
+      Quotient.mk _ (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) x) := by
   simp [labeledIntervalOrbitHomeomorph, lift_mk]
 
 /-- The inverse of `labeledIntervalOrbitHomeomorph` sends the orbit of a point of the ellipsoid to
@@ -298,8 +328,8 @@ the class of the point of the level with these complex coordinates. -/
 theorem labeledIntervalOrbitHomeomorph_symm_mk (hm : (m 0).Coprime (m 1))
     (z : weightedEllipsoid (m 1) (m 0) (m 0 * m 1 * a)) :
     (labeledIntervalOrbitHomeomorph hm).symm (Quotient.mk _ z) =
-      mk ((labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm)).symm z) :=
-  (rfl)
+      mk ((labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm)).symm z) := by
+  simp [labeledIntervalOrbitHomeomorph]
 
 /-- **The Delzant quotient of a labeled interval is a topological sphere.** For `a > 0` and
 coprime positive labels `m 0, m 1`, the map `[z] ↦ [z₀ ^ m 0 : z₁ ^ m 1]` is a homeomorphism from
@@ -319,7 +349,7 @@ theorem labeledIntervalHomeomorph_mk (hm : (m 0).Coprime (m 1)) (h₀ : 0 < m 0)
       (fun j ↦ m j * ![0, -a] j)) :
     labeledIntervalHomeomorph hm h₀ h₁ ha (mk x) =
       weightedHopf (by positivity)
-        (labeledIntervalLevelHomeomorph (by rintro rfl; simp at hm) x) := by
+        (labeledIntervalLevelHomeomorph (ne_zero_of_coprime hm) x) := by
   simp [labeledIntervalHomeomorph]
 
 end DelzantQuotient
@@ -334,13 +364,18 @@ theorem surjective_linearCombination_labeledInterval (hm : m ≠ 0) :
       fun j ↦ Int.castAddHom ℝ (m j • ![(1 : ℤ), -1] j)) := by
   intro v
   by_cases h₀ : m 0 = 0
-  · have h₁ : (m 1 : ℝ) ≠ 0 := by
-      exact_mod_cast fun h₁ ↦ hm (funext fun j ↦ by fin_cases j <;> assumption)
+  · have h₁ := natCast_ne_zero_of_eq_zero hm h₀
     refine ⟨![0, -v / m 1], ?_⟩
-    simp [Fintype.linearCombination_apply, Fin.sum_univ_two]
+    simp only [Int.nsmul_eq_mul, Int.coe_castAddHom, Int.cast_mul, Int.cast_natCast,
+      Fintype.linearCombination_apply, smul_eq_mul, Fin.sum_univ_two, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, Int.cast_one, Int.cast_neg, mul_one, mul_neg,
+      zero_mul, zero_add]
     field_simp
   · refine ⟨![v / m 0, 0], ?_⟩
-    simp [Fintype.linearCombination_apply, Fin.sum_univ_two]
+    simp only [Int.nsmul_eq_mul, Int.coe_castAddHom, Int.cast_mul, Int.cast_natCast,
+      Fintype.linearCombination_apply, smul_eq_mul, Fin.sum_univ_two, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, Int.cast_one, Int.cast_neg, mul_one, mul_neg,
+      zero_mul, neg_zero, add_zero]
     field_simp
 
 namespace DelzantQuotient
@@ -375,11 +410,8 @@ theorem reducedMomentMap_labeledIntervalHomeomorph_symm_apply_one_eq_zero_iff
   obtain ⟨q, rfl⟩ := (labeledIntervalHomeomorph hm h₀ h₁ ha).surjective p
   induction q using DelzantQuotient.inductionOn with | h x =>
   rw [Homeomorph.symm_apply_apply, labeledIntervalHomeomorph_mk,
-    weightedHopf_eq_mk_iff_fst_eq_zero h₀, reducedMomentMap_labeledInterval_mk_apply_one h₀.ne',
-    coe_labeledIntervalLevelHomeomorph_apply, div_eq_zero_iff, ← Complex.normSq_eq_zero,
-    Complex.normSq_add_mul_I]
-  have : (m 0 : ℝ) ≠ 0 := by positivity
-  simp [this]
+    weightedHopf_eq_mk_iff_fst_eq_zero h₀, reducedMomentMap_labeledInterval_mk_apply_one h₀.ne']
+  simp [← Complex.normSq_eq_zero, Complex.normSq_add_mul_I, h₀.ne']
 
 /-- **The endpoint `a` is the pole `[1 : 0]`.** For `a > 0` and coprime positive labels, the
 reduced moment map of the labeled interval `[0, a]` takes the value `a` exactly at the point of
@@ -392,7 +424,7 @@ theorem reducedMomentMap_labeledIntervalHomeomorph_symm_apply_one_eq_iff
   obtain ⟨q, rfl⟩ := (labeledIntervalHomeomorph hm h₀ h₁ ha).surjective p
   induction q using DelzantQuotient.inductionOn with | h x =>
   have hx := mem_weightedEllipsoid.1
-    (labeledIntervalLevelHomeomorph (a := a) (by rintro rfl; simp at hm) x).property
+    (labeledIntervalLevelHomeomorph (a := a) (ne_zero_of_coprime hm) x).property
   rw [Homeomorph.symm_apply_apply, labeledIntervalHomeomorph_mk,
     weightedHopf_eq_mk_iff_snd_eq_zero h₁, reducedMomentMap_labeledInterval_mk_apply_one h₀.ne',
     ← Complex.normSq_eq_zero]
@@ -414,42 +446,34 @@ end DelzantQuotient
 
 /-! ### Isotropy over the endpoints -/
 
-/-- For `j ≠ k`, a point of the level whose coordinate `z_j` vanishes and whose coordinate `z_k`
-does not is fixed by `θ` in the kernel torus exactly when `θ_k = 0` and `m j • θ_j = 0`. -/
-private theorem mem_ker_facetTorusHom_labeledInterval_and_vadd_eq_iff {j k : Fin 2} (hjk : j ≠ k)
+/-- For a zero label `m j`, every angle supported on `j` lies in the kernel torus of the labeled
+interval and fixes a point of the level whose coordinate `z_j` vanishes, so the stabilizer of this
+point in the kernel torus is infinite. -/
+private theorem infinite_stabilizer_ker_facetTorusHom_labeledInterval {j : Fin 2} (hmj : m j = 0)
     {x : delzantLevel (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
       (fun j ↦ m j * ![0, -a] j)}
     (hj : (x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).1 j = 0 ∧
-      (x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).2 j = 0)
-    (hk : (x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).1 k ≠ 0 ∨
-      (x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).2 k ≠ 0)
-    (θ : Fin 2 → AddCircle (2 * π)) :
-    θ ∈ (facetTorusHom (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j) (2 * π)).ker ∧
-        θ +ᵥ x = x ↔ θ k = 0 ∧ m j • θ j = 0 := by
-  rw [mem_ker_facetTorusHom_labeledInterval_iff, Subtype.ext_iff, coe_vadd_delzantLevel,
-    torusRotation_apply_eq_self_iff]
-  -- The rotation fixes `z_j = 0` whatever `θ_j` is, and fixes `z_k ≠ 0` exactly when `θ_k = 0`.
-  have hfix : (∀ l, ((x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).1 l ≠ 0 ∨
-      (x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).2 l ≠ 0) → θ l = 0) ↔
-        θ k = 0 := by
-    refine ⟨fun h ↦ h k hk, fun h l hl ↦ ?_⟩
-    obtain rfl | rfl : l = j ∨ l = k := by omega
-    · simp [hj.1, hj.2] at hl
-    · exact h
-  rw [hfix]
-  -- With `θ_k = 0`, the kernel condition `m 0 • θ₀ = m 1 • θ₁` reads `m j • θ_j = 0`, up to the
-  -- side on which `0` appears.
-  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : j = 0 ∧ k = 1 ∨ j = 1 ∧ k = 0 := by omega
-  · refine ⟨fun ⟨h, hk⟩ ↦ ⟨hk, ?_⟩, fun ⟨hk, h⟩ ↦ ⟨by rw [h, hk, smul_zero], hk⟩⟩
-    rwa [hk, smul_zero] at h
-  · refine ⟨fun ⟨h, hk⟩ ↦ ⟨hk, ?_⟩, fun ⟨hk, h⟩ ↦ ⟨by rw [h, hk, smul_zero], hk⟩⟩
-    rw [hk, smul_zero] at h
-    exact h.symm
+      (x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).2 j = 0) :
+    Infinite (AddAction.stabilizer
+      (facetTorusHom (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j) (2 * π)).ker x) :=
+  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+  Infinite.of_injective
+    (fun t ↦ ⟨⟨Pi.single j t, mem_ker_facetTorusHom_labeledInterval_iff.2 <| by
+        obtain rfl | rfl : j = 0 ∨ j = 1 := by omega
+        all_goals simp [hmj]⟩,
+      Subtype.ext <| (torusRotation_apply_eq_self_iff _ _).2 fun l hl ↦ by
+        obtain rfl | hlj := eq_or_ne l j
+        · simp [hj.1, hj.2] at hl
+        · exact Pi.single_eq_of_ne hlj _⟩)
+    fun s t h ↦ by simpa using congrArg (fun θ ↦ θ.val.val j) h
 
-/-- **The isotropy of the labeled interval over its endpoints.** For any labels `m 0, m 1`, a
-nonzero point of the level of the labeled interval whose coordinate `z_j` vanishes has a
-stabilizer of order `m j` in the kernel torus. For `a > 0` the points with `z₀ = 0` lie over the
-endpoint `0` of the interval and those with `z₁ = 0` over the endpoint `a`. -/
+/-- **The isotropy of the labeled interval over its endpoints.** For positive labels `m 0, m 1`,
+a nonzero point of the level of the labeled interval whose coordinate `z_j` vanishes has a
+stabilizer of order `m j` in the kernel torus: the point lies over the facet `j` alone, so this is
+`TauCeti.Toric.natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_activeSet_eq_singleton`. For
+`a > 0` the points with `z₀ = 0` lie over the endpoint `0` of the interval and those with `z₁ = 0`
+over the endpoint `a`. The statement holds for any labels: if `m j = 0`, the stabilizer contains
+every angle supported on `j`, so it is infinite and its `Nat.card` is `0`. -/
 theorem natCard_stabilizer_ker_facetTorusHom_labeledInterval (j : Fin 2)
     {x : delzantLevel (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
       (fun j ↦ m j * ![0, -a] j)}
@@ -459,7 +483,6 @@ theorem natCard_stabilizer_ker_facetTorusHom_labeledInterval (j : Fin 2)
     Nat.card (AddAction.stabilizer
         (facetTorusHom (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j) (2 * π)).ker x) =
       m j := by
-  have : NeZero (2 * π) := ⟨by positivity⟩
   -- The other coordinate `z_k` of `x` is nonzero.
   obtain ⟨k, hjk, hk⟩ : ∃ k, j ≠ k ∧
       ((x : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)).1 k ≠ 0 ∨
@@ -468,22 +491,43 @@ theorem natCard_stabilizer_ker_facetTorusHom_labeledInterval (j : Fin 2)
     refine hx (Prod.ext (PiLp.ext fun l ↦ ?_) (PiLp.ext fun l ↦ ?_)) <;>
       obtain rfl | hl := eq_or_ne j l
     exacts [hj.1, (h l hl).1, hj.2, (h l hl).2]
-  have hmem := mem_ker_facetTorusHom_labeledInterval_and_vadd_eq_iff hjk hj hk
-  -- The stabilizer is the `m j`-torsion of the circle, through the coordinate `θ ↦ θ_j`.
-  refine (Nat.card_congr ?_).trans (AddCircle.natCard_torsionBy (2 * π))
-  exact
-    { toFun θ := ⟨(θ : Fin 2 → AddCircle (2 * π)) j,
-        AddSubgroup.torsionBy.nsmul_iff.2 ((hmem _).1 ⟨θ.val.property, θ.property⟩).2⟩
-      invFun t := ⟨⟨Pi.single j t, ((hmem _).2 ⟨by simp [hjk.symm],
-          by simpa using AddSubgroup.torsionBy.nsmul_iff.1 t.property⟩).1⟩,
-        ((hmem _).2 ⟨by simp [hjk.symm],
-          by simpa using AddSubgroup.torsionBy.nsmul_iff.1 t.property⟩).2⟩
-      left_inv θ := by
-        refine Subtype.ext (Subtype.ext (funext fun l ↦ ?_))
-        obtain rfl | hl := eq_or_ne j l
-        · simp
-        · obtain rfl : l = k := by omega
-          simp [hl.symm, ((hmem _).1 ⟨θ.val.property, θ.property⟩).1]
-      right_inv t := by simp }
+  have hl (l : Fin 2) : l = j ∨ l = k := by omega
+  obtain ⟨y, hy⟩ := mem_delzantLevel_iff.1 x.property
+  by_cases hmj : m j = 0
+  · have := infinite_stabilizer_ker_facetTorusHom_labeledInterval hmj hj
+    rw [hmj]
+    exact Nat.card_eq_zero_of_infinite
+  -- If `m k = 0`, the level forces `z_k = 0` as well.
+  have hmk : m k ≠ 0 := by
+    rintro hmk
+    have := hy k
+    simp only [hmk, zero_smul, map_zero, Nat.cast_zero, zero_mul, add_zero] at this
+    rcases hk with hk | hk
+    · nlinarith [sq_pos_of_ne_zero hk, sq_nonneg (x.val.2 k)]
+    · nlinarith [sq_pos_of_ne_zero hk, sq_nonneg (x.val.1 k)]
+  have hm (l : Fin 2) : m l ≠ 0 := by
+    obtain rfl | rfl := hl l <;> assumption
+  -- The point `x` lies over the facet `j` alone, whose normal `±1` is a basis of `ℤ`.
+  have hA : activeSet (facetPairing (Int.castAddHom ℝ) ![1, -1]) ![0, -a] y = {j} := by
+    rw [← activeSet_nsmul hm, activeSet_eq_of_forall_eq hy]
+    ext l
+    obtain rfl | rfl := hl l
+    · simpa using hj
+    · simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, hjk.symm, iff_false, not_and_or]
+      exact hk
+  have hu (l : Fin 2) : IsUnit (![(1 : ℤ), -1] l) := by
+    fin_cases l <;> simp
+  have hs : ∃ b : Module.Basis ({j} : Set (Fin 2)) ℤ ℤ, ∀ l, b l = ![(1 : ℤ), -1] l :=
+    ⟨(Module.Basis.singleton _ ℤ).isUnitSMul (w := fun l ↦ ![(1 : ℤ), -1] l) fun l ↦ hu l,
+      fun l ↦ by simp [Module.Basis.isUnitSMul_apply]⟩
+  rw [← natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_activeSet_eq_singleton
+    isIntegralLattice_castAddHom hm hy hA.subset hs hA]
+  -- The stabilizer of `x` in the kernel torus is its isotropy group, the intersection of the
+  -- kernel torus with the stabilizer of `x` in the whole torus.
+  exact Nat.card_congr
+    { toFun θ := ⟨θ, θ.val.property, θ.property⟩
+      invFun θ := ⟨⟨θ, θ.property.1⟩, θ.property.2⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
 
 end TauCeti.Toric
