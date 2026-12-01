@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Coupling.NormalForm
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 
 /-!
@@ -42,7 +42,6 @@ theorem sum_natCast_mul_linearForm_pow_eq_coupling_pow {R : Type*} [CommRing R] 
     ∑ i, (m i : MvPowerSeries (Φ × c) R) *
         ((∑ x, C (a i x) * X x) ^ p ^ e * (∑ x, C (a i x) * X x)) ^ p ^ j =
       coupling p pr e ^ p ^ j := by
-  let : ExpChar (MvPowerSeries (Φ × c) R) p := expChar_of_injective_ringHom C_injective p
   let L (i : ι) : MvPowerSeries (Φ × c) R := ∑ y, C (a i y) * X y
   have resolve (x : Φ × c) : ∑ i, C ((m i : R) * b i x) * L i = X x := by
     simp only [L, Finset.mul_sum, ← mul_assoc, ← map_mul]
