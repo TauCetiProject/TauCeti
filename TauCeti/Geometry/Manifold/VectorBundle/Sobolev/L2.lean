@@ -325,11 +325,41 @@ theorem sectionChartSobolevToLpSection_zero :
   rw [sectionChartSobolevToLpSection, sectionChartSobolevInclusion_self,
     ContinuousLinearMap.one_def, ContinuousLinearMap.comp_id]
 
+/-- `TauCeti.sectionChartSobolevToLpSection` is compatible with the inclusions: for `0 ≤ r ≤ s`,
+the image in `L²(E, μ)` of the inclusion in `H^r(M; E)` of `x ∈ H^s(M; E)` is the image of `x`. -/
+@[simp]
+theorem sectionChartSobolevToLpSection_sectionChartSobolevInclusion {r s : ℝ} (hr : 0 ≤ r)
+    (h : r ≤ s) (x : sectionChartSobolevSpace he ψ t ρ hρ b s) :
+    sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hr
+        (sectionChartSobolevInclusion he ψ t ρ hρ b h x) =
+      sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (hr.trans h) x := by
+  rw [sectionChartSobolevToLpSection_apply, sectionChartSobolevToLpSection_apply,
+    ← ContinuousLinearMap.comp_apply,
+    sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion]
+
 /-- For `s ≥ 0`, an element of `H^s(M; E)` is determined by its image in `L²(E, μ)`. -/
 theorem sectionChartSobolevToLpSection_injective {s : ℝ} (hs : 0 ≤ s) :
     Function.Injective (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) :=
   (sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).injective.comp
     (sectionChartSobolevInclusion_injective he ψ t ρ hρ b hs)
+
+/-- **The Sobolev spaces are nested in `L²`.** For `0 ≤ s ≤ u`, the image of `H^u(M; E)` in
+`L²(E, μ)` is contained in that of `H^s(M; E)`. -/
+theorem range_sectionChartSobolevToLpSection_subset {s u : ℝ} (hs : 0 ≤ s) (hsu : s ≤ u) :
+    range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (hs.trans hsu)) ⊆
+      range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hsu x,
+    sectionChartSobolevToLpSection_sectionChartSobolevInclusion ..⟩
+
+/-- Equal Sobolev orders have equal images in `L²(E, μ)`, for orders that are equal but not
+definitionally so, such as `u + 0 * m` and `u`. -/
+theorem range_sectionChartSobolevToLpSection_congr {s s' : ℝ} (h : s = s') (hs : 0 ≤ s)
+    (hs' : 0 ≤ s') :
+    range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) =
+      range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs') := by
+  subst h
+  rfl
 
 /-- **The Rellich theorem in `L²`.** For `s > 0`, the inclusion `H^s(M; E) ⊆ L²(E, μ)` is a compact
 operator. -/

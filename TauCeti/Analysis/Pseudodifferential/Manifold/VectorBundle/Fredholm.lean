@@ -75,6 +75,10 @@ to the other, so the index does not depend on the data either.
   range of `P` do not depend on the Sobolev order.
 * `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq`: the index of
   `P : H^s(M; E) → H^{s - m}(M; F)` does not depend on `s`.
+* `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_bijective_of_bijective`: if
+  `P : H^s(M; E) → H^{s - m}(M; F)` is bijective for one `s`, it is bijective for every `s`, and
+  then so is every power of an operator `Γ(E) → Γ(E)`
+  (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective_of_bijective`).
 * `TauCeti.index_sectionChartSobolevExtension_congr_eq_of_mem`: the index of the extension of a
   classical pseudodifferential operator does not depend on the chart and frame data.
 
@@ -268,6 +272,29 @@ theorem IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq [Compa
     (b := b) (t' := t') (hχ := hχ) (b' := b') hP hQ hψ hρψ hφ hχφ le_rfl (by linarith)]
   simp
 
+/-- **Elliptic regularity on the Sobolev scale, with the orders given by equations.** On a compact
+manifold, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`.
+If the extension of `P` maps `x ∈ H^s(M; E)` into `H^q(M; F) ⊆ H^r(M; F)`, where `r + m = s` and
+`q + m = u`, then `x` lies in `H^u(M; E)`. This is
+`TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq` for orders `r` and `q`
+that are equal to `s - m` and `u - m` but not definitionally so. -/
+theorem IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq_of_add_eq
+    [CompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {r s q u : ℝ} (hrs : r + m = s)
+    (hqu : q + m = u) (hrq : r ≤ q) {x : sectionChartSobolevSpace he ψ t ρ hρ b s}
+    {z : sectionChartSobolevSpace he' φ t' χ hχ b' q}
+    (hxz : sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s r x =
+      sectionChartSobolevInclusion he' φ t' χ hχ b' hrq z) :
+    ∃ x' : sectionChartSobolevSpace he ψ t ρ hρ b u,
+      sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith) x' = x := by
+  obtain rfl : r = s - m := by linarith
+  obtain rfl : q = u - m := by linarith
+  exact hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ _ hxz
+
 /-- **The kernel of an elliptic operator does not depend on the Sobolev order.** On a compact
 manifold, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`,
 and let `s ≤ u`. The inclusion `H^u(M; E) ⊆ H^s(M; E)` maps the kernel of the extension
@@ -331,6 +358,81 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq [Compac
     (sectionChartSobolevInclusion_injective he' φ t' χ hχ b' _)
     (LinearMap.denseRange_rangeClosureMap (piMap_inclusion_sectionChartReading he' φ t' χ hχ b' _))
     fun _ _ h ↦ hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hφ hχφ hsu h
+
+/-- **Invertibility does not depend on the Sobolev order.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`. If its
+extension `H^s(M; E) → H^{s - m}(M; F)` is bijective for one real `s`, then so is its extension
+`H^u(M; E) → H^{u - m}(M; F)` for every real `u`: the kernels at the two orders correspond through
+an inclusion, and the two extensions have the same index. -/
+theorem IsSectionClassicalElliptic.sectionChartSobolevExtension_bijective_of_bijective
+    [CompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {s : ℝ}
+    (hb : Function.Bijective
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m))) (u : ℝ) :
+    Function.Bijective
+      (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P u (u - m)) := by
+  have := (hPe.isFredholm_sectionChartSobolevExtension (t := t) (hρ := hρ) (b := b) (t' := t')
+    (hχ := hχ) (b' := b') hP hψ hρψ hφ hχφ u).finite_coker
+  refine ContinuousLinearMap.bijective_of_injective_of_index_eq_zero _ ?_ ?_
+  · have hs : LinearMap.ker
+        (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).toLinearMap =
+          ⊥ :=
+      LinearMap.ker_eq_bot.2 hb.1
+    rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot]
+    rcases le_total s u with hsu | hus
+    · rw [← hPe.map_ker_sectionChartSobolevExtension hP hψ hρψ hφ hχφ hsu] at hs
+      exact Submodule.map_injective_of_injective
+        (sectionChartSobolevInclusion_injective he ψ t ρ hρ b hsu)
+        (hs.trans (Submodule.map_bot _).symm)
+    · rw [← hPe.map_ker_sectionChartSobolevExtension hP hψ hρψ hφ hχφ hus, hs, Submodule.map_bot]
+  · rw [hPe.index_sectionChartSobolevExtension_eq hP hψ hρψ hφ hχφ s u]
+    exact ContinuousLinearMap.index_eq_zero_of_bijective _ hb
+
+/-- **Powers of an invertible elliptic operator are invertible on the Sobolev scale.** On a compact
+manifold, let `T : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m`
+whose extension `H^s(M; E) → H^{s - m}(M; E)` is bijective for one real `s`. Then for every
+`k : ℕ` and every real `u` the extension of `T^k` to `H^u(M; E) → H^{u - k m}(M; E)` is
+bijective: it is the composite of the extensions of `T` to
+`H^{u - j m}(M; E) → H^{u - (j + 1) m}(M; E)` for `j < k`, each bijective
+(`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_bijective_of_bijective`). -/
+theorem IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective_of_bijective
+    [CompactSpace M]
+    {T : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hT : T ∈ sectionClassicalPseudodifferentialOperators m) (hTe : IsSectionClassicalElliptic m T)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s : ℝ}
+    (hTb : Function.Bijective
+      (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b T s (s - m)))
+    (k : ℕ) (u : ℝ) :
+    Function.Bijective
+      (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (T ^ k) u (u - k * m)) := by
+  -- The target order is a variable so that it can be matched after each step.
+  suffices key : ∀ (k : ℕ) (u r : ℝ), r = u - k * m → Function.Bijective
+      (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (T ^ k) u r) from key k u _ rfl
+  intro k
+  induction k with
+  | zero =>
+    rintro u r hr
+    obtain rfl : r = u := by simpa using hr
+    have h1 : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (T ^ 0) r r = 1 := by
+      rw [pow_zero, Module.End.one_eq_id]
+      exact LinearMap.rangeClosureExtension_id_self
+    rw [h1]
+    exact Function.bijective_id
+  | succ k ih =>
+    rintro u r hr
+    -- `T^{k + 1} = T^k ∘ T`, extended through `H^{u - m}(M; E)`.
+    rw [pow_succ T k, Module.End.mul_eq_comp, ← sectionChartSobolevExtension_comp_of_mem
+      (t' := t) (hχ := hρ) (b' := b) (t'' := t) (hσ := hρ) (b'' := b) hT
+      (pow_mem_sectionClassicalPseudodifferentialOperators hT k) hψ hρψ hψ hρψ le_rfl
+      (by rw [hr]; push_cast; linarith)]
+    exact (ih (u - m) r (by rw [hr]; push_cast; ring)).comp
+      (hTe.sectionChartSobolevExtension_bijective_of_bijective (t' := t) (hχ := hρ) (b' := b) hT
+        hψ hρψ hψ hρψ hTb u)
 
 /-- **The index does not depend on the chart and frame data.** Let `P : Γ(E) → Γ(F)` be a classical
 pseudodifferential operator of order `m` and `q ≤ s - m`. The extensions `H^s(M; E) → H^q(M; F)`
