@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Holder.Iterated
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 import TauCeti.Analysis.Holder.IsBigO
@@ -779,9 +780,14 @@ def toBoundedContinuousFunctionCLM : CkHolderSpaceOn k α Ω F →L[ℝ] (Ω →
 theorem toBoundedContinuousFunctionCLM_apply (f : CkHolderSpaceOn k α Ω F) :
     toBoundedContinuousFunctionCLM f = f.toBoundedContinuousFunction := (rfl)
 
-/-- Evaluating the extension by zero at a point of `Ω` is continuous on `C^{k,α}(Ω)`. -/
-theorem continuous_extend_apply {x : E} (hx : x ∈ Ω) :
+/-- Evaluating the extension by zero at a point of `E` is continuous on `C^{k,α}(Ω)`: at a point
+outside `Ω` it is the constant `0`. -/
+theorem continuous_extend_apply (x : E) :
     Continuous fun f : CkHolderSpaceOn k α Ω F ↦ f.extend x := by
+  by_cases hx : x ∈ Ω
+  swap
+  · simp only [extend_apply_of_notMem _ hx]
+    exact continuous_const
   have h := (BoundedContinuousFunction.evalCLM ℝ (⟨x, hx⟩ : Ω)).continuous.comp
     (toBoundedContinuousFunctionCLM (k := k) (α := α) (F := F)).continuous
   convert h using 2 with f
@@ -1271,17 +1277,19 @@ theorem _root_.ContDiffOn.exists_ckHolderSpaceOn_ball
     {P : Type uP} {V : Type uV} [NormedAddCommGroup P] [NormedSpace ℝ P]
     [NormedAddCommGroup V] [NormedSpace ℝ V] {φ : P → V} {s : Set P} {a : P}
     {n : ℕ} {α C : ℝ≥0} (hf : ContDiffOn ℝ n φ s) (hs : s ∈ 𝓝 a)
-    (hα : α ≤ 1) (hH : HolderOnWith C α (_root_.iteratedFDeriv ℝ n φ) s) :
+    (hH : HolderOnWith C α (_root_.iteratedFDeriv ℝ n φ) s) :
     ∃ r > 0, ball a r ⊆ s ∧
       ∃ g : CkHolderSpaceOn n α ⟨ball a r, isOpen_ball⟩ V, ∀ x, g x = φ x := by
-  obtain ⟨ρ, hρ, hρs, M, _, hb, _⟩ :=
-    hf.exists_ball_bounds_and_holderOnWith_iteratedFDeriv hs hα hH
+  obtain ⟨r, hr, A, hA⟩ := ContDiffAt.exists_ball_bound_iteratedFDeriv (hf.contDiffAt hs)
+  obtain ⟨ρ, hρ, hρs⟩ := Metric.eventually_nhds_iff_ball.mp
+    (Filter.Eventually.and (ball_mem_nhds a hr) hs)
+  have hρs' : ball a ρ ⊆ s := fun x hx ↦ (hρs x hx).2
   let Ω : Opens P := ⟨ball a ρ, isOpen_ball⟩
   have hbound : ∀ j ≤ n, ∃ A, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ j φ x‖ ≤ A :=
-    fun j hj ↦ ⟨(M : ℝ), fun x ↦ hb j hj x x.property⟩
+    fun j hj ↦ ⟨A, fun x ↦ hA j hj x (hρs x x.property).1⟩
   have hholder : MemHolder α (fun x : Ω ↦ _root_.iteratedFDeriv ℝ n φ x) :=
-    ⟨C, fun x y ↦ hH x (hρs x.property) y (hρs y.property)⟩
-  exact ⟨ρ, hρ, hρs, CkHolderSpaceOn.ofContDiffOn φ (hf.mono hρs) hbound hholder,
-    fun x ↦ CkHolderSpaceOn.ofContDiffOn_apply φ (hf.mono hρs) hbound hholder x⟩
+    ⟨C, fun x y ↦ hH x (hρs' x.property) y (hρs' y.property)⟩
+  exact ⟨ρ, hρ, hρs', CkHolderSpaceOn.ofContDiffOn φ (hf.mono hρs') hbound hholder,
+    fun x ↦ CkHolderSpaceOn.ofContDiffOn_apply φ (hf.mono hρs') hbound hholder x⟩
 
 end TauCeti
