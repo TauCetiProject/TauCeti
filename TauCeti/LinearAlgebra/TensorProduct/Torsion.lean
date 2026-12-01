@@ -37,11 +37,11 @@ without `I`-power torsion has no `IS`-power torsion.
 Extending the scalars of an abelian group `G` to a `ℚ`-vector space `A`, for instance a division
 ring of characteristic zero, kills its elements of finite additive order
 (`TauCeti.tmul_eq_zero_of_isOfFinAddOrder`), so `A ⊗[ℤ] G` sees `G` only modulo torsion; for
-instance `ℝ ⊗[ℤ] H²(X; ℤ)` forgets torsion classes. When `A` is a division ring of characteristic
-zero, which is flat over `ℤ`, these are the only elements `m` with `1 ⊗ m = 0`
-(`TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder`). In particular, when `A` is moreover a ring, a
+instance `ℝ ⊗[ℤ] H²(X; ℤ)` forgets torsion classes. In particular, when `A` is moreover a ring, a
 set generating `G` modulo torsion spans `A ⊗[ℤ] G` over `A`
-(`TauCeti.span_one_tmul_eq_top_of_isOfFinAddOrder`).
+(`TauCeti.span_one_tmul_eq_top_of_isOfFinAddOrder`). When `A` is a division ring of
+characteristic zero, which is flat over `ℤ`, the elements of finite additive order are the only
+elements `m` with `1 ⊗ m = 0` (`TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder`).
 
 Over a commutative ring without zero divisors, the tensor product of a nontrivial flat module with
 a nontrivial torsion-free module is nontrivial
