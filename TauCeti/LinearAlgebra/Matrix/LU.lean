@@ -35,6 +35,8 @@ column `t` (an elementary transvection, undone on `U`) gives a second factorizat
 
 ## Main results
 
+* `Matrix.IsLU.leadingBlock`: the leading blocks of the factors of an LU factorization form an LU
+  factorization of the leading block.
 * `Matrix.IsLU.det_leadingBlock`: the leading minor of order `k` is the product of the first `k`
   diagonal entries of `U`.
 * `Matrix.exists_isLU_of_isUnit_det_leadingBlock`: existence when the proper leading minors are
@@ -77,6 +79,12 @@ def leadingBlock (A : Matrix (Fin n) (Fin n) α) (k : ℕ) (hk : k ≤ n) :
     Matrix (Fin k) (Fin k) α :=
   A.submatrix (Fin.castLE hk) (Fin.castLE hk)
 
+/-- The leading principal block of order `k` is the submatrix on the rows and columns
+`Fin.castLE hk`. -/
+theorem leadingBlock_eq_submatrix (A : Matrix (Fin n) (Fin n) α) (k : ℕ) (hk : k ≤ n) :
+    A.leadingBlock k hk = A.submatrix (Fin.castLE hk) (Fin.castLE hk) :=
+  (rfl)
+
 @[simp]
 theorem leadingBlock_apply (A : Matrix (Fin n) (Fin n) α) (k : ℕ) (hk : k ≤ n) (i j : Fin k) :
     A.leadingBlock k hk i j = A (Fin.castLE hk i) (Fin.castLE hk j) :=
@@ -97,6 +105,51 @@ theorem leadingBlock_transpose (A : Matrix (Fin n) (Fin n) α) (k : ℕ) (hk : k
 theorem leadingBlock_conjTranspose [Star α] (A : Matrix (Fin n) (Fin n) α) (k : ℕ)
     (hk : k ≤ n) : Aᴴ.leadingBlock k hk = (A.leadingBlock k hk)ᴴ :=
   (rfl)
+
+/-- The leading principal block of the identity matrix is the identity matrix. -/
+@[simp]
+theorem leadingBlock_one [Zero α] [One α] (k : ℕ) (hk : k ≤ n) :
+    (1 : Matrix (Fin n) (Fin n) α).leadingBlock k hk = 1 :=
+  submatrix_one _ (Fin.castLE_injective hk)
+
+/-- The leading principal block of an upper triangular matrix is upper triangular. -/
+theorem IsUpperTriangular.leadingBlock [Zero α] {A : Matrix (Fin n) (Fin n) α}
+    (hA : A.IsUpperTriangular) (k : ℕ) (hk : k ≤ n) : (A.leadingBlock k hk).IsUpperTriangular :=
+  hA.submatrix_of_strictMono (Fin.strictMono_castLE hk)
+
+/-- The leading principal block of a lower triangular matrix is lower triangular. -/
+theorem IsLowerTriangular.leadingBlock [Zero α] {A : Matrix (Fin n) (Fin n) α}
+    (hA : A.IsLowerTriangular) (k : ℕ) (hk : k ≤ n) : (A.leadingBlock k hk).IsLowerTriangular :=
+  fun _ _ hij ↦ hA (toDual_lt_toDual.mpr (Fin.strictMono_castLE hk (toDual_lt_toDual.mp hij)))
+
+/-- An index of `Fin n` outside the range of `Fin.castLE hk` lies after every index in it. -/
+private theorem castLE_lt_of_notMem_range {k : ℕ} (hk : k ≤ n) {l : Fin n}
+    (hl : l ∉ Set.range (Fin.castLE hk)) (i : Fin k) : Fin.castLE hk i < l := by
+  rw [Fin.lt_def, Fin.val_castLE]
+  by_contra hli
+  exact hl ⟨⟨l, by have := i.isLt; omega⟩, Fin.ext (Fin.val_castLE hk _)⟩
+
+/-- The leading principal block of `A * B` is the product of the leading blocks when `A` is
+lower triangular: the first `k` rows of `A` vanish outside the first `k` columns. -/
+theorem leadingBlock_mul_of_isLowerTriangular [NonUnitalNonAssocSemiring α]
+    {A B : Matrix (Fin n) (Fin n) α} (hA : A.IsLowerTriangular) (k : ℕ) (hk : k ≤ n) :
+    (A * B).leadingBlock k hk = A.leadingBlock k hk * B.leadingBlock k hk := by
+  ext i j
+  rw [leadingBlock_apply, Matrix.mul_apply, Matrix.mul_apply]
+  refine (Fintype.sum_of_injective _ (Fin.castLE_injective hk) _ _ (fun l hl ↦ ?_)
+    fun _ ↦ rfl).symm
+  rw [hA (toDual_lt_toDual.mpr (castLE_lt_of_notMem_range hk hl i)), zero_mul]
+
+/-- The leading principal block of `A * B` is the product of the leading blocks when `B` is
+upper triangular: the first `k` columns of `B` vanish outside the first `k` rows. -/
+theorem leadingBlock_mul_of_isUpperTriangular [NonUnitalNonAssocSemiring α]
+    {A B : Matrix (Fin n) (Fin n) α} (hB : B.IsUpperTriangular) (k : ℕ) (hk : k ≤ n) :
+    (A * B).leadingBlock k hk = A.leadingBlock k hk * B.leadingBlock k hk := by
+  ext i j
+  rw [leadingBlock_apply, Matrix.mul_apply, Matrix.mul_apply]
+  refine (Fintype.sum_of_injective _ (Fin.castLE_injective hk) _ _ (fun l hl ↦ ?_)
+    fun _ ↦ rfl).symm
+  rw [hB (show id (Fin.castLE hk j) < id l from castLE_lt_of_notMem_range hk hl j), mul_zero]
 
 end LeadingBlock
 
@@ -135,6 +188,16 @@ theorem IsLU.blockUnitriangular [Semiring R] [DecidableEq m] {A L U : Matrix m m
 
 end IsLU
 
+/-- The leading principal blocks of the factors of an LU factorization of `A` form an LU
+factorization of the leading principal block of `A`. -/
+theorem IsLU.leadingBlock [Semiring R] {n : ℕ} {A L U : Matrix (Fin n) (Fin n) R}
+    (h : IsLU A L U) (k : ℕ) (hk : k ≤ n) :
+    IsLU (A.leadingBlock k hk) (L.leadingBlock k hk) (U.leadingBlock k hk) where
+  isLowerTriangular := h.isLowerTriangular.leadingBlock k hk
+  left_apply_self i := by rw [leadingBlock_apply, h.left_apply_self]
+  isUpperTriangular := h.isUpperTriangular.leadingBlock k hk
+  mul_eq := by rw [← leadingBlock_mul_of_isUpperTriangular h.isUpperTriangular, h.mul_eq]
+
 section CommRing
 
 variable [CommRing R] {n : ℕ} {A L U L' U' : Matrix (Fin n) (Fin n) R}
@@ -143,11 +206,9 @@ variable [CommRing R] {n : ℕ} {A L U L' U' : Matrix (Fin n) (Fin n) R}
 principal minor of order `k` of `A` is the product of the first `k` diagonal entries of `U`. -/
 theorem IsLU.det_leadingBlock (h : IsLU A L U) (k : ℕ) (hk : k ≤ n) :
     (A.leadingBlock k hk).det = ∏ i : Fin k, U (Fin.castLE hk i) (Fin.castLE hk i) := by
-  have hUk : (U.leadingBlock k hk).IsUpperTriangular :=
-    h.isUpperTriangular.submatrix_of_strictMono (Fin.strictMono_castLE hk)
-  rw [← h.mul_eq, ← Matrix.mul_one (L * U), leadingBlock,
+  rw [← h.mul_eq, ← Matrix.mul_one (L * U), leadingBlock_eq_submatrix,
     det_submatrix_castLE_mul_mul h.blockUnitriangular blockUnitriangular_one hk,
-    ← leadingBlock, det_of_isUpperTriangular hUk]
+    ← leadingBlock_eq_submatrix, det_of_isUpperTriangular (h.isUpperTriangular.leadingBlock k hk)]
   simp
 
 /-- In an LU factorization `A = L * U`, the diagonal entry `U j j` is nonzero when the leading
@@ -168,7 +229,7 @@ theorem exists_isLU_of_isUnit_det_leadingBlock (A : Matrix (Fin n) (Fin n) R)
   -- Row reduction by a lower unitriangular `P` makes `P * A` upper triangular.
   obtain ⟨P, hP, hPA⟩ := exists_blockUnitriangular_mul_blockTriangular (b := id) A fun i ↦ by
     have hi := hA i i.isLt
-    rw [leadingBlock, det_submatrix_castLE_eq_det_toSquareBlockProp] at hi
+    rw [leadingBlock_eq_submatrix, det_submatrix_castLE_eq_det_toSquareBlockProp] at hi
     -- `j < i` on `Fin n` is by definition `(j : ℕ) < i`
     exact hi
   refine ⟨P⁻¹, P * A, ⟨hP.inv.blockTriangular, fun i ↦ ?_, hPA, ?_⟩⟩
@@ -234,7 +295,9 @@ private theorem IsLU.exists_ne_of_right_apply_self_eq_zero [Nontrivial R] (h : I
   · -- only row `q` changes, and it loses row `t`, which vanishes up to column `t`
     by_cases ha : a = q
     · rw [ha] at hab ⊢
-      have hbt : b ≤ t := Fin.le_iff_val_le_val.mpr (Nat.lt_succ_iff.mp hab)
+      -- `hab : id b < id q` with `q = t + 1`, so `b ≤ t`
+      have hbq : (b : ℕ) < t + 1 := by simpa only [id_eq, Fin.lt_def, q] using hab
+      have hbt : b ≤ t := Fin.le_iff_val_le_val.mpr (by omega)
       rw [transvection_mul_apply_same, h.isUpperTriangular hab]
       rcases hbt.lt_or_eq with hbt | rfl
       · rw [h.isUpperTriangular hbt, mul_zero, add_zero]
@@ -307,7 +370,7 @@ theorem IsLU.conjTranspose [StarRing K] {A L U : Matrix (Fin n) (Fin n) K} (h : 
   refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_, fun i j hij ↦ ?_, ?_⟩
   · rw [conjTranspose_apply, hDU (toDual_lt_toDual.mp hij), star_zero]
   · rw [conjTranspose_apply, hDU1, star_one]
-  · have hij : j < i := hij
+  · have hij : j < i := by simpa only [id_eq] using hij
     rw [← conjTranspose_mul, conjTranspose_apply,
       (h.isLowerTriangular.mul (blockTriangular_diagonal _)) (toDual_lt_toDual.mpr hij),
       star_zero]
