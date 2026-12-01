@@ -45,9 +45,14 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
 * `ContMDiffSection.innerSection`: pairing with a fixed section, linear over the smooth functions.
 * `ContMDiffSection.complexInnerSection`: the complex pairing with a fixed section of a complex
   bundle, complex-linear.
+* `ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra`: it is linear over the
+  complex-valued `C^n` functions.
 * `ContMDiffSection.integrable_inner`: the pointwise inner product of two sections, one of which
   has compact support, is integrable; `ContMDiff.integrable_inner_bundle` is its form for sections
-  given as functions.
+  given as functions; `ContMDiffSection.integrable_complexInnerSection` is its form for the complex
+  pairing.
+* `ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero`: a compactly supported section with
+  `∫ ‖s‖² dμ = 0` vanishes.
 * `ContMDiffSection.eq_zero_of_forall_integral_inner_eq_zero`: the fundamental lemma for sections,
   a smooth section pairing to zero with every compactly supported smooth section vanishes.
 * `ContMDiffSection.sum_complexInnerSection_smul_eq`: the expansion `u = ∑ₖ ⟪s k, u⟫_ℂ • s k` of a
@@ -119,6 +124,17 @@ theorem integrable_inner [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Meas
     {s t : Cₛ^n⟮I; F, V⟯} (h : IsCompact s.tsupport ∨ IsCompact t.tsupport) :
     Integrable (fun x ↦ ⟪s x, t x⟫) μ :=
   (continuous_inner s t).integrable_of_hasCompactSupport (hasCompactSupport_inner h)
+
+/-- A compactly supported section `s` of a continuous Riemannian bundle with `∫ ‖s‖² dμ = 0`, for
+a measure that is finite on compact sets and positive on nonempty open sets, vanishes. -/
+theorem eq_zero_of_integral_inner_self_eq_zero [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] {s : Cₛ^n⟮I; F, V⟯}
+    (hs : IsCompact s.tsupport) (h : ∫ x, ⟪s x, s x⟫ ∂μ = 0) : s = 0 := by
+  ext x
+  by_contra hx
+  exact ((continuous_inner s s).integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
+    (hasCompactSupport_inner (.inl hs)) (fun _ ↦ real_inner_self_nonneg)
+    (by simpa using hx)).ne' h
 
 /-- The pointwise inner product of two `C^n` sections of a continuous Riemannian bundle, given as
 functions, one of which has compact support, is integrable for a measure that is finite on compact
@@ -204,6 +220,26 @@ noncomputable def complexInnerSection (s : Cₛ^n⟮I; F, V⟯) :
 theorem complexInnerSection_apply (s r : Cₛ^n⟮I; F, V⟯) (x : M) :
     complexInnerSection s r x = Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s x)) (r x) :=
   (rfl)
+
+/-- The complex pairing with a fixed section is linear over the complex-valued `C^n` functions:
+`⟪s, f r⟫_ℂ = f ⟪s, r⟫_ℂ`. -/
+theorem complexInnerSection_smul_function_of_normedAlgebra (s : Cₛ^n⟮I; F, V⟯)
+    (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (r : Cₛ^n⟮I; F, V⟯) :
+    complexInnerSection s (f • r) = f * complexInnerSection s r := by
+  ext x
+  simp [smul_apply_of_normedAlgebra]
+
+/-- The complex pairing `x ↦ ⟪s x, r x⟫_ℂ` of two sections of a complex bundle, one of which has
+compact support, is integrable for a measure that is finite on compact sets. -/
+theorem integrable_complexInnerSection [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {s r : Cₛ^n⟮I; F, V⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact r.tsupport) :
+    Integrable (fun x ↦ complexInnerSection s r x) μ := by
+  refine (complexInnerSection s r).contMDiff.continuous.integrable_of_hasCompactSupport ?_
+  rcases h with h | h
+  · exact .intro' h s.isClosed_tsupport fun x hx ↦ by
+      simp [Module.Dual.extendRCLike_apply, s.eq_zero_of_notMem_tsupport hx]
+  · exact .intro' h r.isClosed_tsupport fun x hx ↦ by simp [r.eq_zero_of_notMem_tsupport hx]
 
 /-- **Expansion of sections in a Parseval frame.** If sections `s k` satisfy
 `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre, then every section `u` is the

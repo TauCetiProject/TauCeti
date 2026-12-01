@@ -44,7 +44,7 @@ theorem inner_interfaceOperator_threeIntervals (p r : ℝ) (a : EuclideanSpace �
 /-- For `p, r > 0`, the interface operator of three cells in a row is positive definite on
 `E^{(2)}`: the edges `{1, 2}` and `{2, 3}` form the connected path graph. -/
 theorem inner_interfaceOperator_threeIntervals_pos {p r : ℝ} (hp : 0 < p) (hr : 0 < r)
-    {a : EuclideanSpace ℝ (Fin 3)} (ha : a ∈ simplexTangent 3) (ha0 : a ≠ 0) :
+    {a : EuclideanSpace ℝ (Fin 3)} (ha : a ∈ simplexTangent (Fin 3)) (ha0 : a ≠ 0) :
     0 < ⟪a, interfaceOperator 3 (threeIntervals p r) a⟫_ℝ := by
   refine inner_interfaceOperator_self_pos (fun i j _ => ?_)
     (SimpleGraph.connected_pathGraph_add_one 2) (fun i j hij hadj => ?_) ha ha0

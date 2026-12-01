@@ -11,13 +11,11 @@ public import TauCeti.Analysis.PDE.Wave.Propagator
 import TauCeti.Analysis.Fourier.Bernstein
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Schwartz
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.Calculus.SmoothSeries
-import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.MeasureTheory.Function.Lp.Duality
-import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Analysis.PDE.Wave.MixedNorm
 import TauCeti.Analysis.PDE.Wave.TimeExponentTwo
 import TauCeti.Analysis.PDE.Wave.WeakSolution
@@ -420,40 +418,27 @@ private theorem exists_summable_norm_inner_waveCosPropagator_block_le
     (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2) (ψ : 𝓢(E, ℂ)) (g : HomogeneousBesovSpace ℂ φ σ 2 1) :
     ∃ u : ℤ → ℝ, Summable u ∧ ∀ (j : ℤ) (t : ℝ),
       ‖⟪ψ.toLp 2, waveCosPropagator ℂ t (g.block j)⟫_ℂ‖ ≤ u j := by
-  obtain ⟨C, hC⟩ := ψ.exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le φ
-    (s := -σ) (by linarith)
   set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
     (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
   obtain ⟨L, hL⟩ := HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq
     (G := ℂ) (s := σ) (q := 1) φ
-  -- `‖Pₖ ψ‖₂ ≤ C 2^{kσ}`.
-  have hψ (k : ℤ) : ‖Lp.fourierMultiplierCLM ℂ (m k) (ψ.toLp 2)‖ ≤ C * (2 : ℝ) ^ (σ * k) := by
-    have h := hC k (m k) (hm k)
-    rw [neg_mul, Real.rpow_neg zero_le_two, inv_mul_le_iff₀ (by positivity)] at h
-    linarith
-  set K := C * ∑ d ∈ Finset.Ico (-(L : ℤ)) L, (2 : ℝ) ^ (σ * d)
+  obtain ⟨K, hK⟩ := ψ.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq φ hσ L
   refine ⟨fun j ↦ K * ‖g.weightedBlocks j‖,
-    by simpa using ((lp.memℓp g.weightedBlocks).summable (by simp)).mul_left K, fun j t ↦ ?_⟩
-  dsimp only [K]
-  rw [← hL hm g j, map_sum, inner_sum, HomogeneousBesovSpace.norm_weightedBlocks_apply,
-    Finset.mul_sum, Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ ?_)
-  -- Move `P_{d + j}` onto `ψ`, then use `‖cos(tD)‖ ≤ 1`.
-  have hsym (x y : Lp ℂ 2 (volume : Measure E)) :
-      ⟪x, Lp.fourierMultiplierCLM ℂ (m (d + j)) y⟫_ℂ =
-        ⟪Lp.fourierMultiplierCLM ℂ (m (d + j)) x, y⟫_ℂ :=
-    ((Lp.isSelfAdjoint_fourierMultiplierCLM
-      (Lp.star_eq_self_of_ae_eq_ofReal (hm (d + j)))).isSymmetric x y).symm
-  rw [← fourierMultiplierCLM_waveCosPropagator_apply, hsym]
-  refine (norm_inner_le_norm _ _).trans ?_
+    by simpa using ((lp.memℓp g.weightedBlocks).summable (by simp)).mul_left (K : ℝ),
+    fun j t ↦ ?_⟩
+  -- `cos(tD) Pⱼ g` is reproduced by the blocks that reproduce `Pⱼ g`, and `‖cos(tD)‖ ≤ 1`.
+  have hv : ∑ d ∈ Finset.Ico (-(L : ℤ)) L,
+      Lp.fourierMultiplierCLM ℂ (m (d + j)) (waveCosPropagator ℂ t (g.block j)) =
+        waveCosPropagator ℂ t (g.block j) := by
+    simp_rw [fourierMultiplierCLM_waveCosPropagator_apply, ← map_sum, hL hm g j]
   have hcos : ‖waveCosPropagator ℂ t (g.block j)‖ ≤ ‖g.block j‖ :=
     ((waveCosPropagator ℂ t).le_opNorm _).trans
       (mul_le_of_le_one_left (norm_nonneg _) (norm_waveCosPropagator_le t))
-  have h2 : C * (2 : ℝ) ^ (σ * ((d + j : ℤ) : ℝ)) = C * 2 ^ (σ * d) * 2 ^ (σ * j) := by
-    rw [Int.cast_add, mul_add, Real.rpow_add two_pos, mul_assoc]
-  rw [← mul_assoc, ← h2]
-  exact mul_le_mul (hψ (d + j)) hcos (norm_nonneg _) ((norm_nonneg _).trans (hψ (d + j)))
+  refine (hK hm j _ hv).trans ?_
+  dsimp only
+  rw [HomogeneousBesovSpace.norm_weightedBlocks_apply, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_left hcos (by positivity)
 
 /-- **The velocity of the `D⁻¹ sin(tD)` evolution of Besov data.** Let `σ ≤ n / 2`, let
 `g ∈ \dot B^σ_{2,1}`, and let `U : ℝ → L^r` be such that for every `t` the dyadic series
@@ -470,8 +455,6 @@ theorem hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block
     HasDerivAt (fun t ↦ ∫ x, ⟪ψ x, U t x⟫_ℂ)
       (∑' j, ∫ x, ⟪ψ x, waveCosPropagator ℂ t (g.block j) x⟫_ℂ) t := by
   have := (ENNReal.HolderConjugate.conjExponent (Fact.out : (1 : ℝ≥0∞) ≤ r)).symm
-  have hpair (h : Lp ℂ 2 (volume : Measure E)) : ∫ x, ⟪ψ x, h x⟫_ℂ = ⟪ψ.toLp 2, h⟫_ℂ :=
-    (L2.toLp_inner_of_ae_eq (ψ.memLp 2 volume) .rfl).symm
   -- At every time the pairing of `U(τ)` is the sum of the pairings of the pieces.
   have hsum (τ : ℝ) : HasSum (fun j ↦ ⟪ψ.toLp 2, waveSinPropagator ℂ τ (g.block j)⟫_ℂ)
       (∫ x, ⟪ψ x, U τ x⟫_ℂ) := by
@@ -481,7 +464,7 @@ theorem hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block
     rw [HasSum, tendsto_iff_edist_tendsto_0]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
       fun s ↦ ?_
-    rw [← inner_sum, ← hpair, edist_comm, eDist_eq_eNorm_sub,
+    rw [← inner_sum, ← ψ.integral_inner_eq_inner_toLp, edist_comm, eDist_eq_eNorm_sub,
       ← integral_sub ((ψ.memLp (ENNReal.conjExponent r) volume).integrable_inner_of_holderConjugate
         (Lp.memLp (U τ)))
       ((ψ.memLp 2 volume).integrable_inner_of_holderConjugate (Lp.memLp _))]
@@ -497,7 +480,7 @@ theorem hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block
   have heq : (fun τ ↦ ∫ x, ⟪ψ x, U τ x⟫_ℂ) =
       fun τ ↦ ∑' j, ⟪ψ.toLp 2, waveSinPropagator ℂ τ (g.block j)⟫_ℂ :=
     funext fun τ ↦ (hsum τ).tsum_eq.symm
-  rw [heq, tsum_congr fun j ↦ hpair (waveCosPropagator ℂ t (g.block j))]
+  rw [heq, tsum_congr fun j ↦ ψ.integral_inner_eq_inner_toLp (waveCosPropagator ℂ t (g.block j))]
   exact hasDerivAt_tsum hu hder hK (hsum 0).summable t
 
 /-- **The `D⁻¹ sin(tD)` evolution of Besov data attains its initial velocity.** Let `σ ≤ n / 2`, let
@@ -530,25 +513,8 @@ theorem hasDerivAt_integral_mul_of_tendsto_sum_waveSinPropagator_block
   · ext t
     rw [hconj]
   -- The realisation of `g` is the sum of its blocks, which converges absolutely against `ψ`.
-  obtain ⟨u, hu, hK⟩ := φ.exists_summable_norm_inner_waveCosPropagator_block_le hσ χ g
-  have hsummable : Summable fun j ↦ ∫ x, ⟪χ x, g.block j x⟫_ℂ := by
-    refine Summable.of_norm_bounded hu fun j ↦ ?_
-    rw [← (L2.toLp_inner_of_ae_eq (χ.memLp 2 volume) .rfl :
-      ⟪χ.toLp 2, g.block j⟫_ℂ = ∫ x, ⟪χ x, g.block j x⟫_ℂ)]
-    simpa using hK j 0
-  have htsum : Tendsto (fun s : Finset ℤ ↦ ∑ j ∈ s, ∫ x, ⟪χ x, g.block j x⟫_ℂ) atTop
-      (𝓝 (∑' j, ∫ x, ⟪χ x, g.block j x⟫_ℂ)) :=
-    hsummable.hasSum
-  refine tendsto_nhds_unique (((continuous_eval_const ψ).tendsto _).comp
-    (HomogeneousBesovSpace.tendsto_sum_realization _ g))
-    ((htsum.comp Finset.tendsto_Ioc_atBot_prod_atTop).congr fun ab ↦ ?_)
-  have heval (u : ℤ → 𝓢'(E, ℂ)) (s : Finset ℤ) : (∑ j ∈ s, u j) ψ = ∑ j ∈ s, u j ψ :=
-    map_sum (PointwiseConvergenceCLM.evalCLM (RingHom.id ℂ) ℂ ψ) u s
-  simp only [Function.comp_apply, heval]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← HomogeneousBesovSpace.coe_block, Lp.toTemperedDistribution_apply]
-  simp_rw [smul_eq_mul]
-  rw [hconj]
+  rw [← (HomogeneousBesovSpace.hasSum_integral_mul_block hσ g ψ).tsum_eq]
+  exact tsum_congr fun j ↦ by rw [hconj]
 
 end Velocity
 

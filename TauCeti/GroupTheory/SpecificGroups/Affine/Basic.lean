@@ -29,7 +29,8 @@ elements are Frobenius groups; their Frobenius kernels are identified in
 * `TauCeti.affineAction`: multiplication by a unit on the additive group of a ring.
 * `TauCeti.AffineGroup`: the semidirect product `F ⋊ Fˣ` for this action, acting faithfully on
   `F` by affine maps (`TauCeti.AffineGroup.smul_def`).
-* `TauCeti.AffineGroup.map`: the homomorphism of affine groups induced by a ring homomorphism.
+* `TauCeti.AffineGroup.map`: the homomorphism of affine groups induced by a ring homomorphism;
+  it sends the dilation by `a` to the dilation by `f a` (`TauCeti.AffineGroup.map_inr`).
 * `TauCeti.affineTranslationSubgroup` and `TauCeti.affineLinearSubgroup`: the two canonical
   factors.
 * `TauCeti.AffineGroup.toAdd_mul_mul_inv_left` and `TauCeti.AffineGroup.mul_mul_inv_right`: over
@@ -120,6 +121,13 @@ theorem AffineGroup.toAdd_map_left {F E : Type*} [Ring F] [Ring E] (f : F →+* 
 theorem AffineGroup.coe_map_right {F E : Type*} [Ring F] [Ring E] (f : F →+* E)
     (g : AffineGroup F) : ((AffineGroup.map f g).right : E) = f g.right :=
   (rfl)
+
+/-- `AffineGroup.map f` sends the dilation by a unit `a` to the dilation by its image. -/
+@[simp]
+theorem AffineGroup.map_inr {F E : Type*} [Ring F] [Ring E] (f : F →+* E) (a : Fˣ) :
+    AffineGroup.map f (SemidirectProduct.inr a) =
+      SemidirectProduct.inr (Units.map (f : F →* E) a) :=
+  SemidirectProduct.map_inr _ _ _ a
 
 /-- The homomorphism of affine groups induced by an injective ring homomorphism is injective. -/
 theorem AffineGroup.map_injective {F E : Type*} [Ring F] [Ring E] {f : F →+* E}
