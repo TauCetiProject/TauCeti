@@ -276,6 +276,21 @@ private theorem isIntegral_pow_mul_prod_alpha {K : Type*} [CommRing K] {ι : Typ
   simpa only [one_mul] using
     IsIntegral.pow_mul_mul_pow (a := 1) (by simpa using hα o) (Commute.all _ _) ((e o : ℕ) * l)
 
+private theorem pow_mul_auxiliaryCoeff_eq {K : Type*} [CommSemiring K] {ι : Type*} [Fintype ι]
+    (αK : Option ι → K) (βK : ι → K) (βK₀ : K) (δ L m₀ : ℕ) (m : ι → ℕ) (l : ℕ)
+    (t : Fin (L + 1) × (Option ι → Fin (L + 1))) :
+    (δ : K) ^ (m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l) *
+        auxiliaryCoeff αK βK βK₀ m₀ m l t =
+      ((δ : K) ^ (∑ i : ι, m i) *
+          ∏ i : ι, ((t.2 (some i) : K) + (t.2 none : K) * βK i) ^ m i) *
+        ((δ : K) ^ m₀ *
+          (expDerivFactor ((t.2 none : K) * βK₀) m₀ (X ^ (t.1 : ℕ))).eval (l : K)) *
+        ((δ : K) ^ ((Fintype.card ι + 1) * L * l) *
+          ∏ o : Option ι, αK o ^ ((t.2 o : ℕ) * l)) := by
+  rw [auxiliaryCoeff_def]
+  simp only [pow_add]
+  ring
+
 /-- **Integrality of a single term of `A_m(l)`** (Baker's Lemma 3, integrality part):
 `δ ^ (m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l)` clears the denominators of
 `auxiliaryCoeff`. -/
@@ -287,13 +302,10 @@ theorem isIntegral_pow_mul_auxiliaryCoeff {K : Type*} [CommRing K] {ι : Type*} 
     IsIntegral ℤ
       ((δ : K) ^ (m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l) *
         auxiliaryCoeff αK βK βK₀ m₀ m l t) := by
-  have h1 := isIntegral_pow_mul_prod_gamma hβ t.2 m
-  have h2 := isIntegral_pow_mul_eval_expDerivFactor hβ₀ (t.2 none : ℕ) (t.1 : ℕ) m₀ l
-  have h3 := isIntegral_pow_mul_prod_alpha hα t.2 l
-  convert (h1.mul h2).mul h3 using 1
-  rw [auxiliaryCoeff_def]
-  simp only [pow_add]
-  ring
+  rw [pow_mul_auxiliaryCoeff_eq]
+  exact ((isIntegral_pow_mul_prod_gamma hβ t.2 m).mul
+    (isIntegral_pow_mul_eval_expDerivFactor hβ₀ (t.2 none : ℕ) (t.1 : ℕ) m₀ l)).mul
+    (isIntegral_pow_mul_prod_alpha hα t.2 l)
 
 /-- **Integrality of `A_m(l)`** (Baker's Lemma 3, integrality part): when `P` has integral
 coefficients, `δ ^ (m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l) * A_m(l)` is an algebraic
@@ -416,15 +428,7 @@ theorem house_pow_mul_auxiliaryCoeff_le {K : Type*} [Field K] [NumberField K] {�
   have h2 := house_pow_mul_eval_expDerivFactor_le hδ hβ₀ (m₀ := m₀)
     (Nat.le_of_lt_succ t.1.isLt) (Nat.le_of_lt_succ (t.2 none).isLt) hl
   have h3 := house_pow_mul_prod_alpha_le hδ hα t.2 l
-  have hmul : (δ : K) ^ (m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l) *
-      auxiliaryCoeff αK βK βK₀ m₀ m l t =
-      ((δ : K) ^ (∑ i : ι, m i) * ∏ i : ι, ((t.2 (some i) : K) + (t.2 none : K) * βK i) ^ m i) *
-      ((δ : K) ^ m₀ * (expDerivFactor ((t.2 none : K) * βK₀) m₀ (X ^ (t.1 : ℕ))).eval (l : K)) *
-      ((δ : K) ^ ((Fintype.card ι + 1) * L * l) * ∏ o : Option ι, αK o ^ ((t.2 o : ℕ) * l)) := by
-    rw [auxiliaryCoeff_def]
-    simp only [pow_add]
-    ring
-  rw [hmul]
+  rw [pow_mul_auxiliaryCoeff_eq]
   refine (house_mul_le_of_le (house_mul_le_of_le h1 h2) h3).trans_eq ?_
   rw [pow_add]
   ring
