@@ -36,28 +36,6 @@ universe v u
 variable {I B : Type*} [Category I] [Category B]
 variable (F : LocallyDiscrete B ⥤ᵖ Cat.{v, u}) {D : I ⥤ B} (c : Cocone D)
 
-private theorem baseChangedStageSquare {a b : Arrow I} (q : a ⟶ b)
-    (V : F.obj (.mk (D.obj a.left))) :
-    (F.stageLimitFunctor c b.right).map ((F.stageArrowSquareIso D q).hom.app V) ≫
-        (F.stageLimitFunctorIso c b.hom).hom.app ((F.stageFunctor D q.left).obj V) ≫
-        (F.stageLimitFunctorIso c q.left).hom.app V =
-      (F.stageLimitFunctorIso c q.right).hom.app ((F.stageFunctor D a.hom).obj V) ≫
-        (F.stageLimitFunctorIso c a.hom).hom.app V := by
-  let r := a.hom ≫ q.right
-  let R := stageFunctorFactorization F (D := D) a.hom q.right r rfl
-  let S := stageFunctorFactorization F (D := D) q.left b.hom r q.w
-  have h : (F.stageArrowSquareIso D q).hom.app V = R.inv.app V ≫ S.hom.app V :=
-    F.stageArrowSquareIso_hom_app_factor D q r rfl q.w V
-  let L := F.stageLimitFunctor c b.right
-  apply (cancel_epi (L.map (R.hom.app V))).mp
-  rw [h]
-  simp only [Functor.map_comp, Category.assoc]
-  have cancel : L.map (R.hom.app V) ≫ L.map (R.inv.app V) = 𝟙 _ := by
-    rw [← Functor.map_comp, Iso.hom_inv_id_app, Functor.map_id]
-  rw [reassoc_of% cancel]
-  exact (F.stageLimitFunctorIso_factor c q.left b.hom r q.w V).trans
-    (F.stageLimitFunctorIso_factor c a.hom q.right r rfl V).symm
-
 variable (U : ∀ i, F.obj (.mk (D.obj i))) (X : F.obj (.mk c.pt))
 variable (δ : ∀ i, X ⟶ (F.stageLimitFunctor c i).obj (U i))
 
@@ -148,7 +126,7 @@ theorem stageArrowLimitWeightComparison_naturality
     (F.stageLimitFunctorIso c q.right).hom.app (U a.right) ≫
       (F.stageLimitFunctor c a.right).map g at hn
   simp only [F.stageArrowWeightMap_app_apply, Functor.map_comp, Category.assoc,
-    baseChangedStageSquare, Iso.inv_hom_id_app, Category.comp_id]
+    stageLimitFunctorIso_stageArrowSquareIso, Iso.inv_hom_id_app, Category.comp_id]
   rw [reassoc_of% hn]
   rw [reassoc_of% (hδ q.right)]
 
