@@ -148,8 +148,10 @@ theorem even_degree_of_odd_weight {P : Parameters} (hneg : -P = P) (hw : Odd P.w
     rcases P.count_α_eq_zero_or_count_β_eq_zero 0 with h | h
     · exact ⟨h ▸ Even.zero, by rwa [h, zero_add] at heven0⟩
     · exact ⟨by rwa [h, add_zero] at heven0, h ▸ Even.zero⟩
-  have hcα := card_eq_two_mul_add_count_zero_add_half (congrArg Parameters.α hneg)
-  have hcβ := card_eq_two_mul_add_count_zero_add_half (congrArg Parameters.β hneg)
+  have hcα := card_eq_two_mul_add_count_zero_add_half
+    (by simpa only [neg_α] using congrArg Parameters.α hneg)
+  have hcβ := card_eq_two_mul_add_count_zero_add_half
+    (by simpa only [neg_β] using congrArg Parameters.β hneg)
   rcases P.count_α_eq_zero_or_count_β_eq_zero ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) with h | h
   · rw [← card_α, hcα, h, add_zero]
     exact (even_two_mul _).add hαβ.1
@@ -229,12 +231,9 @@ theorem hodgeTwist_eq_neg_minHeight_sub_multOneA :
       D.multOneA_eq_zero_iff.mpr (by simp [hA])]
     simp
   · have h2 := congrArg (Nat.cast : ℕ → ℤ) (D.two_mul_hodgeTwist hd)
-    have hsum := Parameters.minHeight_add_maxHeight_of_neg_eq D.neg_toParameters
+    have hid := Parameters.two_dvd_weight_add_one_sub_count_zero D.neg_toParameters
       (by rwa [degree_toParameters])
-    have hw : (D.weight : ℤ) = D.toParameters.maxHeight - D.toParameters.minHeight := by
-      rw [weight_def]
-      exact D.toParameters.natCast_weight
-    rw [D.count_zero_toParameters_α, D.count_zero_toParameters_β] at hsum
+    rw [← weight_def, D.count_zero_toParameters_α, D.count_zero_toParameters_β] at hid
     push_cast at h2
     linarith
 
@@ -266,12 +265,14 @@ theorem type_default : (default : CyclotomicData).type = .orthogonal :=
 theorem type_swap : D.swap.type = D.type := by
   simp [type_def]
 
+@[simp]
 theorem type_eq_orthogonal_iff : D.type = .orthogonal ↔ Even D.weight := by
   rw [type_def]
   split_ifs with hw
   · exact iff_of_true rfl hw
   · exact iff_of_false (by decide) hw
 
+@[simp]
 theorem type_eq_symplectic_iff : D.type = .symplectic ↔ Odd D.weight := by
   rw [type_def]
   split_ifs with hw

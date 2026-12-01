@@ -8,6 +8,7 @@ module
 public import TauCeti.Examples.NumberTheory.Hypergeometric.Hodge.Vector
 public import TauCeti.NumberTheory.Hypergeometric.Hodge.Symmetry
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.AddCircle
 
 /-!
 # Examples of Hodge symmetry
@@ -20,19 +21,9 @@ import Mathlib.Tactic.NormNum
 
 public section
 
-open Set TauCeti.Hypergeometric
+open TauCeti.Hypergeometric
 
 namespace TauCeti.Hypergeometric.Examples
-
-private theorem coe_ne_coe {x y : ℚ} (hx : x ∈ Ioc (0 : ℚ) 1) (hy : y ∈ Ioc (0 : ℚ) 1)
-    (hxy : x ≠ y) : (x : AddCircle (1 : ℚ)) ≠ y :=
-  (AddCircle.coe_eq_coe_iff_of_mem_Ioc (a := 0) (by simpa using hx) (by simpa using hy)).not.2 hxy
-
-private theorem neg_coe_eq_coe {a b : ℚ} (h : -a - b = -1) :
-    -((a : ℚ) : AddCircle (1 : ℚ)) = b := by
-  refine sub_eq_zero.mp ?_
-  rw [← AddCircle.coe_neg, ← AddCircle.coe_sub, h, AddCircle.coe_neg, AddCircle.coe_period,
-    neg_zero]
 
 -- Negating `zigzagHalfQuarter` fixes it, so swapping preserves its Hodge vector.
 example : zigzagHalfQuarter.swap.hodgeVector = [1, 1] := by
@@ -40,10 +31,11 @@ example : zigzagHalfQuarter.swap.hodgeVector = [1, 1] := by
     ext1
     · simp only [Parameters.neg_α, zigzagHalfQuarter_α, Multiset.insert_eq_cons, Multiset.map_cons,
         Multiset.map_singleton]
-      rw [neg_coe_eq_coe (b := 1 / 2) (by norm_num)]
+      rw [AddCircle.neg_coe_eq_coe_of_add_eq (b := 1 / 2) (by norm_num)]
     · simp only [Parameters.neg_β, zigzagHalfQuarter_β, Multiset.insert_eq_cons, Multiset.map_cons,
         Multiset.map_singleton]
-      rw [neg_coe_eq_coe (b := 3 / 4) (by norm_num), neg_coe_eq_coe (b := 1 / 4) (by norm_num)]
+      rw [AddCircle.neg_coe_eq_coe_of_add_eq (b := 3 / 4) (by norm_num),
+        AddCircle.neg_coe_eq_coe_of_add_eq (b := 1 / 4) (by norm_num)]
       exact Multiset.pair_comm _ _
   rw [Parameters.hodgeVector_swap_of_neg_eq hneg, hodgeVector_zigzagHalfQuarter]
 
@@ -66,10 +58,10 @@ private theorem countingFunction_asymmetricQuarter {x : ℚ} (hx : x = 1 / 4 ∨
     asymmetricQuarter.countingFunction x = 2 := by
   simp only [Parameters.countingFunction_def, asymmetricQuarter, Multiset.insert_eq_cons,
     Multiset.filter_cons, Multiset.filter_singleton,
-    rep_coe_of_mem (show (1 / 4 : ℚ) ∈ Ioc 0 1 by norm_num), rep_half,
-    rep_coe_of_mem (show (1 / 3 : ℚ) ∈ Ioc 0 1 by norm_num),
-    rep_coe_of_mem (show (2 / 3 : ℚ) ∈ Ioc 0 1 by norm_num),
-    rep_coe_of_mem (show (1 : ℚ) ∈ Ioc 0 1 by norm_num)]
+    rep_coe_of_mem (q := 1 / 4) (by norm_num), rep_half,
+    rep_coe_of_mem (q := 1 / 3) (by norm_num),
+    rep_coe_of_mem (q := 2 / 3) (by norm_num),
+    rep_coe_of_mem (q := 1) (by norm_num)]
   rcases hx with rfl | rfl <;> norm_num
 
 private theorem recordedHeights_asymmetricQuarter :
@@ -80,8 +72,8 @@ private theorem recordedHeights_asymmetricQuarter :
       {((1 / 4 : ℚ) : AddCircle (1 : ℚ)), ((1 / 4 : ℚ) : AddCircle (1 : ℚ)),
         ((1 / 2 : ℚ) : AddCircle (1 : ℚ))} := (rfl)
   simp [Parameters.recordedHeights_def, hα, Finset.sum_pair hne, hne, hne.symm,
-    rep_coe_of_mem (show (4⁻¹ : ℚ) ∈ Ioc 0 1 by norm_num),
-    rep_coe_of_mem (show (2⁻¹ : ℚ) ∈ Ioc 0 1 by norm_num),
+    rep_coe_of_mem (q := 4⁻¹) (by norm_num),
+    rep_coe_of_mem (q := 2⁻¹) (by norm_num),
     countingFunction_asymmetricQuarter (x := 4⁻¹) (.inl (by norm_num)),
     countingFunction_asymmetricQuarter (x := 2⁻¹) (.inr (by norm_num)),
     Multiset.range_succ, Multiset.insert_eq_cons]

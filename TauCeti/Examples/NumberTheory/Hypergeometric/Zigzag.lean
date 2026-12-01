@@ -26,7 +26,8 @@ open TauCeti.Hypergeometric Set
 
 namespace TauCeti.Hypergeometric.Examples
 
-private theorem coe_ne_coe {x y : ℚ} (hx : x ∈ Ioc (0 : ℚ) 1) (hy : y ∈ Ioc (0 : ℚ) 1)
+/-- Distinct rationals in `(0, 1]` represent distinct classes in `ℚ/ℤ`. -/
+theorem coe_ne_coe {x y : ℚ} (hx : x ∈ Ioc (0 : ℚ) 1) (hy : y ∈ Ioc (0 : ℚ) 1)
     (hxy : x ≠ y) : (x : AddCircle (1 : ℚ)) ≠ y :=
   (AddCircle.coe_eq_coe_iff_of_mem_Ioc (a := 0) (by simpa using hx) (by simpa using hy)).not.2 hxy
 

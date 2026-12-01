@@ -47,9 +47,9 @@ example : oneTwoHodge.degree = 1 ∧ oneTwoHodge.weight = 0 ∧ oneTwoHodge.hodg
   have hdeg : oneTwoHodge.degree = 1 := by
     rw [← CyclotomicData.sum_map_totient_A, oneTwoHodge_A]
     simp
+  have hfilter : (Finset.Icc 1 1).filter (Nat.Coprime 1) = {1} := by decide
   have hα : oneTwoHodge.toParameters.α = {0} := by
-    rw [CyclotomicData.toParameters_α, oneTwoHodge_A, primitiveClasses_singleton,
-      show (Finset.Icc 1 1).filter (Nat.Coprime 1) = {1} by decide]
+    rw [CyclotomicData.toParameters_α, oneTwoHodge_A, primitiveClasses_singleton, hfilter]
     simp [AddCircle.coe_period]
   have hrec : oneTwoHodge.toParameters.recordedHeights = {-1} := by
     rw [Parameters.recordedHeights_def, hα, Multiset.toFinset_singleton, Finset.sum_singleton]
@@ -83,13 +83,13 @@ private theorem twoTwoFour_A : twoTwoFour.A = {2, 2} := (rfl)
 private theorem twoTwoFour_B : twoTwoFour.B = {4} := (rfl)
 
 private theorem twoTwoFour_toParameters : twoTwoFour.toParameters = zigzagHalfQuarter := by
+  have hfilter2 : (Finset.Icc 1 2).filter (Nat.Coprime 2) = {1} := by decide
+  have hfilter4 : (Finset.Icc 1 4).filter (Nat.Coprime 4) = {1, 3} := by decide
   ext x
   · rw [CyclotomicData.toParameters_α, twoTwoFour_A, Multiset.insert_eq_cons,
-      ← Multiset.singleton_add, primitiveClasses_add, primitiveClasses_singleton,
-      show (Finset.Icc 1 2).filter (Nat.Coprime 2) = {1} by decide]
+      ← Multiset.singleton_add, primitiveClasses_add, primitiveClasses_singleton, hfilter2]
     simp [zigzagHalfQuarter_α]
-  · rw [CyclotomicData.toParameters_β, twoTwoFour_B, primitiveClasses_singleton,
-      show (Finset.Icc 1 4).filter (Nat.Coprime 4) = {1, 3} by decide]
+  · rw [CyclotomicData.toParameters_β, twoTwoFour_B, primitiveClasses_singleton, hfilter4]
     simp [zigzagHalfQuarter_β]
 
 example : twoTwoFour.degree = 2 ∧ twoTwoFour.weight = 1 ∧ twoTwoFour.hodgeVector = [1, 1] ∧

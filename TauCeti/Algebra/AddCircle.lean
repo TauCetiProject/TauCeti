@@ -45,7 +45,8 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.coe_add_intCast`: adding an integer does not change a class in
   `AddCircle (1 : 𝕜)`.
 * `AddCircle.coe_add_int_mul_period`: adding an integer multiple of the period does not change
-  a class in `AddCircle p`.
+  a class in `AddCircle p`, and `AddCircle.neg_coe_eq_coe_of_add_eq`: elements summing to the
+  period are negatives in `AddCircle p`.
 * `AddCircle.coe_eq_coe_iff_exists_zsmul`: two elements have the same class in `AddCircle p`
   exactly when they differ by an integer multiple of `p`, and
   `AddCircle.eq_of_coe_eq_of_abs_sub_lt`: two such elements closer than `p` are equal.
@@ -156,6 +157,11 @@ theorem coe_add_int_mul_period {𝕜 : Type*} [Ring 𝕜] (p x : 𝕜) (k : ℤ)
 theorem coe_add_intCast {𝕜 : Type*} [Ring 𝕜] (x : 𝕜) (n : ℤ) :
     ((x + n : 𝕜) : AddCircle (1 : 𝕜)) = (x : AddCircle (1 : 𝕜)) := by
   simpa only [mul_one] using coe_add_int_mul_period (1 : 𝕜) x n
+
+/-- Two elements summing to the period are negatives of each other in `AddCircle p`. -/
+theorem neg_coe_eq_coe_of_add_eq {𝕜 : Type*} [AddCommGroup 𝕜] {p a b : 𝕜} (h : a + b = p) :
+    -(a : AddCircle p) = b := by
+  rw [neg_eq_iff_add_eq_zero, ← coe_add, h, coe_period]
 
 /-- Two elements have the same class in `AddCircle p` exactly when they differ by an integer
 multiple of the period. -/
