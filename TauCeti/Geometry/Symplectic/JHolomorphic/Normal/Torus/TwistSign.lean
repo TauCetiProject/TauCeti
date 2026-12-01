@@ -220,8 +220,10 @@ operator of a torus are the same for any two finite bundle atlases `A` and `A'` 
 line. -/
 theorem torusTwistSign_eq_of_atlas (A' : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ))
     (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    torusTwistSign A' hν hμ hp hp_top = torusTwistSign A hν hμ hp hp_top :=
-  funext fun _ ↦ detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas A A' hp hp_top
+    torusTwistSign A' hν hμ hp hp_top = torusTwistSign A hν hμ hp hp_top := by
+  funext χ
+  rw [torusTwistSign_def, torusTwistSign_def]
+  exact detLineSign_torusCanonicalDetLineOrientation_eq_of_atlas A A' hp hp_top
 
 /-- **Complex-linear operators have no negative twisted sign.** If `μ = 0`, every twist of the
 normal operator is complex linear, so its determinant sign is never `-1`. -/
