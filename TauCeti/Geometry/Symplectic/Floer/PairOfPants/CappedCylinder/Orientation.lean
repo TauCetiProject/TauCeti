@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Orientation
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
