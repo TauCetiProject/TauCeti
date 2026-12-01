@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 
-import TauCeti.MeasureTheory.Constructions.EuclideanSpace
+import TauCeti.MeasureTheory.Constructions.PiLp
 
 /-!
 # One-dimensional Gaussian laws and conditioning on one coordinate
@@ -83,7 +83,7 @@ theorem multivariateGaussian_eq_map_single [Unique ι] [DecidableEq ι]
       (gaussianReal (μ default) (S default default).toNNReal).map
         (EuclideanSpace.single default) := by
   by_cases hS : S.PosSemidef
-  · rw [← (measurePreserving_eval_multivariateGaussian hS).map_eq, map_single_map_eval]
+  · rw [← (measurePreserving_eval_multivariateGaussian hS).map_eq, PiLp.map_single_map_eval]
   · have hdiag : S default default ≤ 0 := by
       refine le_of_not_gt fun hpos => hS ?_
       have hS' : S = Matrix.diagonal fun _ : ι => S default default := by
@@ -93,7 +93,7 @@ theorem multivariateGaussian_eq_map_single [Unique ι] [DecidableEq ι]
       rw [hS', Matrix.posSemidef_diagonal_iff]
       simp [hpos.le]
     rw [multivariateGaussian_of_not_posSemidef _ hS, Real.toNNReal_of_nonpos hdiag,
-      gaussianReal_zero_var, Measure.map_dirac' (measurable_single default)]
+      gaussianReal_zero_var, Measure.map_dirac' (PiLp.measurable_single (β := fun _ ↦ ℝ) default)]
     congr 1
     ext i
     simp [Unique.eq_default i]

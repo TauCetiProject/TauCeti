@@ -30,7 +30,8 @@ statement about completed group algebras.
 * `MonoidAlgebra.comapDomain_smul`: `comapDomain` commutes with scalar multiplication.
 * `MonoidAlgebra.comapDomainLinearMap`: along an injective monoid homomorphism, `comapDomain` as
   an `R`-linear map, with its coefficients, `MonoidAlgebra.comapDomainLinearMap_id`,
-  `MonoidAlgebra.comapDomainLinearMap_comp` and `MonoidAlgebra.comapDomainLinearMap_one`.
+  `MonoidAlgebra.comapDomainLinearMap_comp` and `MonoidAlgebra.comapDomainLinearMap_one`, and
+  its commutation with a change of coefficients, `MonoidAlgebra.comapDomainLinearMap_mapRingHom`.
 * `MonoidAlgebra.comapDomain_mapDomain`: `comapDomain f` is a retraction of `mapDomain f`.
 * `MonoidAlgebra.mapDomain_comapDomain_eq_comapDomain_mapDomain`: `comapDomain` commutes with
   `mapDomain` along a commutative square in which every point mapped into the range of one
@@ -139,6 +140,15 @@ theorem comapDomainLinearMap_one (f : H →* G) (hf : Function.Injective f) :
     comapDomainLinearMap f hf (1 : MonoidAlgebra R G) = 1 := by
   ext h
   simpa [one_def] using Finsupp.single_apply_left hf (1 : H) h (1 : R)
+
+/-- Restriction of coefficients commutes with applying a ring homomorphism to the coefficients. -/
+@[simp]
+theorem comapDomainLinearMap_mapRingHom {S : Type*} [Semiring S] (f : R →+* S) (ι : H →* G)
+    (hι : Function.Injective ι) (x : MonoidAlgebra R G) :
+    comapDomainLinearMap ι hι (mapRingHom G f x) =
+      mapRingHom H f (comapDomainLinearMap ι hι x) := by
+  ext h
+  simp
 
 end LinearMap
 

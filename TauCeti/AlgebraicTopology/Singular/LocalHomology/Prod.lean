@@ -121,6 +121,28 @@ faces of compactified trajectory spaces.
 The generator is not compared here with the local orientation of the product orientation
 `TauCeti.LocalOrientation.prod`; only the generator property is proved.
 
+## The local cross product
+
+For subsets `S ⊆ M` and `T ⊆ N`, the pairs `(M, M ∖ S)` and `(N, N ∖ T)` have the product pair
+`(M × N, (M ∖ S) × N ∪ M × (N ∖ T))`, and the second set is the complement of `S × T`. The Künneth
+map of a product of pairs (`TauCeti.singularHomologyKunnethPair`), read with integral coefficients
+through `TopPair.uliftIntSingularHomologyIso`, is therefore a map of integral local homology groups
+
+`Hₘ(M, M ∖ S; ℤ) ⊗ Hₙ(N, N ∖ T; ℤ) ⟶ Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`,
+
+the local cross product (`TauCeti.localHomologyCross`). It commutes with restriction to smaller
+sets (`TauCeti.localHomologyCross_comp_localHomologyRestriction`). At a point `(x, y)` with a chart
+of `M` at `x`, the Künneth map is an isomorphism onto the local homology of `M × N` at `(x, y)`,
+so the cross product of two local orientations is a local orientation
+(`TauCeti.IsLocalOrientation.localHomologyCross`).
+
+## Main definitions
+
+* `TauCeti.prodPairIso`: the product of the pairs `(M, M ∖ S)` and `(N, N ∖ T)` is the pair
+  `(M × N, M × N ∖ S × T)`.
+* `TauCeti.localHomologyCross`: the local cross product
+  `Hₘ(M, M ∖ S; ℤ) ⊗ Hₙ(N, N ∖ T; ℤ) ⟶ Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`.
+
 ## Main results
 
 * `TauCeti.IsFundamentalClass.singularHomologyCross`: the cross product of fundamental classes of
@@ -139,6 +161,12 @@ The generator is not compared here with the local orientation of the product ori
 * `TauCeti.span_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair_eq_top`: the cross
   product of relative classes generating at interior points, carried along a face map, generates
   the local cubical homology at an interior point of the face.
+* `TauCeti.localHomologyCross_comp_uliftIntSingularHomologyIso_hom`: with coefficients `ℤ`, the
+  local cross product is the Künneth map of the product of pairs.
+* `TauCeti.localHomologyCross_comp_localHomologyRestriction`: the local cross product commutes with
+  restriction.
+* `TauCeti.IsLocalOrientation.localHomologyCross`: the cross product of local orientations is a
+  local orientation.
 * `TauCeti.HomologicalOrientation.span_cubicalHomologyKunnethPair_fundamentalClassRel_eq_top`:
   the cross product of the relative fundamental classes of two compact manifolds with collared
   boundary restricts to a generator of the local homology at every interior point of the product.
@@ -625,6 +653,159 @@ theorem span_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair_eq_to
   exact hkey
 
 end FaceMap
+
+section LocalCross
+
+open TopPair
+
+variable {M N : Type} [TopologicalSpace M] [TopologicalSpace N]
+
+/-- The product of the pairs `(M, M ∖ S)` and `(N, N ∖ T)`, namely
+`(M × N, (M ∖ S) × N ∪ M × (N ∖ T))` written through the projections of the cartesian product
+`TopCat.of M ⊗ TopCat.of N` of `TopCat`, is the pair `(M × N, M × N ∖ S × T)`. The carrier of
+`TopCat.of M ⊗ TopCat.of N` is by definition `M × N`, so the underlying homeomorphism is the
+identity. -/
+def prodPairIso (S : Set M) (T : Set N) :
+    ofSubset (CartesianMonoidalCategory.fst (TopCat.of M) (TopCat.of N) ⁻¹' Sᶜ ∪
+        CartesianMonoidalCategory.snd (TopCat.of M) (TopCat.of N) ⁻¹' Tᶜ) ≅
+      ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N))) :=
+  ofSubsetIso (Homeomorph.refl (M × N)) fun _ ↦
+    ⟨fun hp hST ↦ hp.elim (· hST.1) (· hST.2), fun hp ↦ (not_and_or.1 hp).imp id id⟩
+
+/-- The ambient map of `prodPairIso S T` is the identity of `M × N`. -/
+@[simp]
+lemma prodPairIso_hom_fst (S : Set M) (T : Set N) :
+    Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+  (congrArg Hom.fst (ofSubsetIso_hom _ _)).trans (ofSubsetMap_fst _ _)
+
+/-- The ambient map of the inverse of `prodPairIso S T` is the identity of `M × N`. -/
+@[simp]
+lemma prodPairIso_inv_fst (S : Set M) (T : Set N) :
+    Hom.fst (prodPairIso S T).inv = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+  (congrArg Hom.fst (ofSubsetIso_inv _ _)).trans (ofSubsetMap_fst _ _)
+
+/-- **The local cross product.** For `S ⊆ M` and `T ⊆ N`, the Künneth class of the product of the
+pairs `(M, M ∖ S)` and `(N, N ∖ T)`, read in the integral local homology of `M × N` along
+`S × T`: a map `Hₘ(M, M ∖ S; ℤ) ⊗ Hₙ(N, N ∖ T; ℤ) ⟶ Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`. -/
+def localHomologyCross (S : Set M) (T : Set N) (m n : ℕ) :
+    localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) S m ⊗
+        localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) T n ⟶
+      localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) (S ×ˢ T) (m + n) :=
+  ((uliftIntSingularHomologyIso _ m).hom ⊗ₘ (uliftIntSingularHomologyIso _ n).hom) ≫
+    GradedObject.Monoidal.ιTensorObj
+      (fun p ↦ (ofSubset (Sᶜ : Set (TopCat.of M))).singularHomology (ModuleCat.of ℤ ℤ) p)
+      (fun q ↦ (ofSubset (Tᶜ : Set (TopCat.of N))).singularHomology (ModuleCat.of ℤ ℤ) q)
+      m n (m + n) rfl ≫
+    singularHomologyKunnethPair ℤ (Sᶜ : Set (TopCat.of M)) (Tᶜ : Set (TopCat.of N)) (m + n) ≫
+    TopPair.singularHomologyMap (prodPairIso S T).hom (ModuleCat.of ℤ ℤ) (m + n) ≫
+    (uliftIntSingularHomologyIso _ (m + n)).inv
+
+/-- Read with coefficients `ℤ`, the local cross product is the Künneth map of the product of the
+pairs `(M, M ∖ S)` and `(N, N ∖ T)`, followed by the identification `prodPairIso` of the product
+pair with `(M × N, M × N ∖ S × T)`. -/
+@[reassoc]
+theorem localHomologyCross_comp_uliftIntSingularHomologyIso_hom (S : Set M) (T : Set N)
+    (m n : ℕ) :
+    localHomologyCross S T m n ≫ (uliftIntSingularHomologyIso _ (m + n)).hom =
+      ((uliftIntSingularHomologyIso _ m).hom ⊗ₘ (uliftIntSingularHomologyIso _ n).hom) ≫
+        GradedObject.Monoidal.ιTensorObj
+          (fun p ↦ (ofSubset (Sᶜ : Set (TopCat.of M))).singularHomology (ModuleCat.of ℤ ℤ) p)
+          (fun q ↦ (ofSubset (Tᶜ : Set (TopCat.of N))).singularHomology (ModuleCat.of ℤ ℤ) q)
+          m n (m + n) rfl ≫
+        singularHomologyKunnethPair ℤ (Sᶜ : Set (TopCat.of M)) (Tᶜ : Set (TopCat.of N)) (m + n) ≫
+        TopPair.singularHomologyMap (prodPairIso S T).hom (ModuleCat.of ℤ ℤ) (m + n) := by
+  simp only [localHomologyCross, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- **Restriction of a local cross product.** For `S' ⊆ S` and `T' ⊆ T`, restricting the local
+cross product along `S × T` to `S' × T'` is the local cross product of the restrictions. -/
+@[reassoc]
+theorem localHomologyCross_comp_localHomologyRestriction {S S' : Set M} {T T' : Set N}
+    (hS : S' ⊆ S) (hT : T' ⊆ T) (m n : ℕ) :
+    localHomologyCross S T m n ≫
+        localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) (Set.prod_mono hS hT) (m + n) =
+      (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) hS m ⊗ₘ
+          localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) hT n) ≫
+        localHomologyCross S' T' m n := by
+  have hnat := GradedObject.Monoidal.ιTensorObj
+      (fun p ↦ (ofSubset (Sᶜ : Set (TopCat.of M))).singularHomology (ModuleCat.of ℤ ℤ) p)
+      (fun q ↦ (ofSubset (Tᶜ : Set (TopCat.of N))).singularHomology (ModuleCat.of ℤ ℤ) q)
+      m n (m + n) rfl ≫=
+    singularHomologyKunnethPair_naturality ℤ _ _ (𝟙 (TopCat.of M)) (𝟙 (TopCat.of N))
+      (compl_subset_compl.2 hS) (compl_subset_compl.2 hT) (m + n)
+  rw [GradedObject.Monoidal.ι_tensorHom_assoc] at hnat
+  simp only [localHomologyCross, localHomologyRestriction_def, Category.assoc]
+  rw [← cancel_mono (uliftIntSingularHomologyIso _ (m + n)).hom]
+  simp only [Category.assoc, singularHomologyMap_comp_uliftIntSingularHomologyIso_hom,
+    Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [tensorHom_comp_tensorHom_assoc, singularHomologyMap_comp_uliftIntSingularHomologyIso_hom,
+    singularHomologyMap_comp_uliftIntSingularHomologyIso_hom, ← tensorHom_comp_tensorHom_assoc,
+    reassoc_of% hnat, ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
+  congr 3
+  exact congrArg (TopPair.singularHomologyMap · _ _) (TopPair.hom_ext_of_fst _ (by
+    -- The restriction is induced by the identity, whose `MapsTo` proof is a subset proof, so
+    -- `ofSubsetMap_fst` is applied to it explicitly rather than by rewriting.
+    rw [Hom.fst_comp, Hom.fst_comp, prodPairIso_hom_fst, prodPairIso_hom_fst, ofSubsetMap_fst,
+      id_tensorHom_id]
+    exact (congrArg (TopCat.ofHom _ ≫ ·) (ofSubsetMap_fst (g := 𝟙 (TopCat.of (M × N))) _)).trans
+      ((Category.comp_id _).trans (Category.id_comp _).symm)))
+
+/-- Read with coefficients `ℤ`, the local cross product at a point is the Künneth class of the
+two classes, carried to the local homology of `M × N` at `(x, y)` by isomorphisms. -/
+private lemma localHomologyCross_comp_localHomologyRestriction_comp_uliftInt (x : M) (y : N)
+    (m n : ℕ) :
+    localHomologyCross {x} {y} m n ≫
+        localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge
+          (m + n) ≫ (uliftIntSingularHomologyIso _ (m + n)).hom =
+      ((uliftIntSingularHomologyIso _ m).hom ⊗ₘ (uliftIntSingularHomologyIso _ n).hom) ≫
+        GradedObject.Monoidal.ιTensorObj
+          (fun p ↦ (ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomology (ModuleCat.of ℤ ℤ) p)
+          (fun q ↦ (ofSubset ({y}ᶜ : Set (TopCat.of N))).singularHomology (ModuleCat.of ℤ ℤ) q)
+          m n (m + n) rfl ≫
+        singularHomologyKunnethPair ℤ ({x}ᶜ : Set (TopCat.of M)) ({y}ᶜ : Set (TopCat.of N))
+          (m + n) ≫
+        TopPair.singularHomologyMap (prodPairIso {x} {y}).hom (ModuleCat.of ℤ ℤ) (m + n) ≫
+        localHomologyRestriction (ModuleCat.of ℤ ℤ) singleton_prod_singleton.ge (m + n) := by
+  simp only [localHomologyRestriction_def, singularHomologyMap_comp_uliftIntSingularHomologyIso_hom,
+    localHomologyCross_comp_uliftIntSingularHomologyIso_hom_assoc]
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **The cross product of local orientations is a local orientation.** If `z` is a local
+orientation of an `m`-manifold `M` at `x` and `z'` a local orientation of `N` at `y`, in degree
+`n`, then their local cross product, read in the local homology of `M × N` at `(x, y)`, is a local
+orientation of `M × N` at `(x, y)` in degree `m + n`. -/
+theorem IsLocalOrientation.localHomologyCross [T1Space M] [ChartedSpace E M] [T1Space N]
+    {m n : ℕ} (hm : finrank ℝ E = m) {x : M} {y : N}
+    {z : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) m}
+    {z' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) n}
+    (hz : IsLocalOrientation x m z) (hz' : IsLocalOrientation y n z') :
+    IsLocalOrientation (x, y) (m + n)
+      (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge (m + n)
+        (TauCeti.localHomologyCross {x} {y} m n (z ⊗ₜ z'))) := by
+  rw [isLocalOrientation_iff_span_uliftIntSingularHomologyIso_hom_eq_top] at hz hz' ⊢
+  have := congrArg (fun f ↦ f.hom (z ⊗ₜ z'))
+    (localHomologyCross_comp_localHomologyRestriction_comp_uliftInt x y m n)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.tensorHom_tmul] at this
+  rw [this]
+  -- Restriction between the equal sets `{x} × {y}` and `{(x, y)}` is an isomorphism.
+  have : IsIso (localHomologyRestriction (ModuleCat.of ℤ ℤ)
+      (singleton_prod_singleton (a := x) (b := y)).ge (m + n)) :=
+    ⟨localHomologyRestriction _ singleton_prod_singleton.le _, by
+      rw [localHomologyRestriction_comp, localHomologyRestriction_refl], by
+      rw [localHomologyRestriction_comp, localHomologyRestriction_refl]⟩
+  have :=
+    (TopPair.singularHomologyMapIso (ModuleCat.of ℤ ℤ) (prodPairIso {x} {y}) (m + n)).isIso_hom
+  rw [ModuleCat.span_singleton_apply_eq_top_iff, ModuleCat.span_singleton_apply_eq_top_iff]
+  subst hm
+  have hP : Projective (localHomology (ModuleCat.of ℤ ℤ) ({x} : Set M) (finrank ℝ E)) :=
+    Projective.of_iso (singularHomologyComplSingletonFinrankIso (ModuleCat.of ℤ ℤ) (chartAt E x)
+      (mem_chart_source E x)).symm inferInstance
+  exact span_singularHomologyKunnethPair_tmul_eq_top
+    (fun p hp ↦ isZero_singularHomology_complSingleton_of_ne _ (chartAt E x)
+      (mem_chart_source E x) rfl hp) hz hz'
+
+end LocalCross
 
 namespace HomologicalOrientation
 

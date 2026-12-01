@@ -13,7 +13,8 @@ public import TauCeti.RingTheory.QuotSMulTop
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.FieldTheory.Finiteness
-import TauCeti.RingTheory.Finiteness.Nakayama
+import TauCeti.Algebra.Module.Torsion.Snake
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 
 /-!
 # Torsion and reduction of abelian groups
@@ -50,6 +51,22 @@ abelian group without `p`-torsion for every prime `p` is torsion-free, and by Na
   is torsion-free.
 * `TauCeti.subsingleton_of_forall_prime_surjective`: a finitely generated abelian group on which
   every prime acts surjectively is zero.
+* `Submodule.torsionPoints`: the torsion points modulo a subgroup `L`, the vectors with a positive
+  natural multiple in `L`, i.e. the preimage of the torsion subgroup of `V ⧸ L`.
+* `Submodule.finite_torsionBy_quotient`: for `L` finitely generated in a torsion-free group and
+  `n ≠ 0`, the `n`-torsion submodule of `V ⧸ L` is finite.
+* `Submodule.finite_range_on_nsmul_torsionPoints_of_factorsThrough_mkQ`: for `L` finitely
+  generated in a torsion-free group, a function on torsion points factoring through `V ⧸ L`
+  takes finitely many values on the points killed by `n ≠ 0` modulo `L`.
+
+## Provenance
+
+`Submodule.torsionPoints` is adapted from `New.ThetaTori.torsionPoints`, and
+`Submodule.finite_torsionBy_quotient` and
+`Submodule.finite_range_on_nsmul_torsionPoints_of_factorsThrough_mkQ` from the proof of
+`New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`),
+in grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC).
 -/
 
 public section
@@ -216,3 +233,70 @@ theorem isTorsion'_of_intModule {G : Type*} [AddCommGroup G]
   exact h
 
 end Module
+
+namespace Submodule
+
+variable {V : Type*} [AddCommGroup V]
+
+/-- The `ℤ`-submodule of vectors `a ∈ V` with `n • a ∈ L` for some `n ≠ 0`: the preimage in `V` of
+the torsion subgroup of `V ⧸ L`. -/
+def torsionPoints (L : Submodule ℤ V) : Submodule ℤ V :=
+  ((Submodule.torsion' ℤ (V ⧸ L) (nonZeroDivisors ℕ)).comap L.mkQ).copy
+    {a : V | ∃ n ≠ (0 : ℕ), n • a ∈ L}
+    (by
+      ext a
+      simp [mem_nonZeroDivisors_iff_ne_zero, ← Submodule.Quotient.mk_smul])
+
+/-- `L.torsionPoints` is the preimage under `L.mkQ` of the torsion submodule of `V ⧸ L`. -/
+theorem torsionPoints_eq_comap (L : Submodule ℤ V) :
+    L.torsionPoints = (Submodule.torsion' ℤ (V ⧸ L) (nonZeroDivisors ℕ)).comap L.mkQ :=
+  Submodule.copy_eq _ _ _
+
+/-- A vector lies in `L.torsionPoints` if and only if some positive natural multiple lies in `L`. -/
+@[simp]
+theorem mem_torsionPoints_iff {L : Submodule ℤ V} {a : V} :
+    a ∈ L.torsionPoints ↔ ∃ n ≠ (0 : ℕ), n • a ∈ L := Iff.rfl
+
+/-- Every element of `L` is a torsion point modulo `L`. -/
+theorem le_torsionPoints (L : Submodule ℤ V) : L ≤ L.torsionPoints :=
+  fun _ ha ↦ ⟨1, one_ne_zero, by simpa using ha⟩
+
+/-- An element of `L` lies in `L.torsionPoints`. -/
+theorem mem_torsionPoints_of_mem {L : Submodule ℤ V} {a : V} (ha : a ∈ L) :
+    a ∈ L.torsionPoints :=
+  L.le_torsionPoints ha
+
+/-- For a finitely generated subgroup `L` of a torsion-free abelian group `V` and `n ≠ 0`, the
+`n`-torsion submodule of `V ⧸ L` is finite: the connecting homomorphism embeds it into `L ⧸ nL`. -/
+theorem finite_torsionBy_quotient [HasUniqueDiv V] (L : Submodule ℤ V) [Module.Finite ℤ L]
+    {n : ℕ} (hn : n ≠ 0) : Finite (Submodule.torsionBy ℤ (V ⧸ L) (n : ℤ)) := by
+  have : NeZero (n : ℤ) := ⟨Int.natCast_ne_zero.mpr hn⟩
+  have hz_inj : Function.Injective fun x : V ↦ (n : ℤ) • x := fun x y h ↦
+    nsmul_right_injective hn (by simpa [natCast_zsmul] using h)
+  exact Finite.of_injective _ (TauCeti.injective_torsionByδ (r := (n : ℤ))
+    (LinearMap.exact_subtype_mkQ L) L.injective_subtype L.mkQ_surjective hz_inj)
+
+/-- Let `L` be a finitely generated subgroup of a torsion-free abelian group `V` and `n ≠ 0`. A
+function `p` on `L.torsionPoints` that factors through `V ⧸ L` takes finitely many values on the
+points `x` with `n • x ∈ L`: the class of `x` in `V ⧸ L` is determined by the class of `n • x` in
+the finite group `L ⧸ nL`. -/
+theorem finite_range_on_nsmul_torsionPoints_of_factorsThrough_mkQ [HasUniqueDiv V]
+    {L : Submodule ℤ V} [Module.Finite ℤ L] {α : Type*} {p : L.torsionPoints → α}
+    {n : ℕ} (hn : n ≠ 0) (hp : p.FactorsThrough fun x : L.torsionPoints ↦ L.mkQ x) :
+    (Set.range fun x : L.comap (n • L.torsionPoints.subtype) ↦ p x).Finite := by
+  have : Finite (Submodule.torsionBy ℤ (V ⧸ L) (n : ℤ)) := L.finite_torsionBy_quotient hn
+  have hmem (x : L.comap (n • L.torsionPoints.subtype)) : n • (x : V) ∈ L := by
+    simpa using Submodule.mem_comap.mp x.property
+  let q (x : L.comap (n • L.torsionPoints.subtype)) : Submodule.torsionBy ℤ (V ⧸ L) (n : ℤ) :=
+    ⟨L.mkQ x, by
+      rw [Submodule.mem_torsionBy_iff, ← map_zsmul, natCast_zsmul, Submodule.mkQ_apply,
+        Submodule.Quotient.mk_eq_zero]
+      exact hmem x⟩
+  have hq : Function.FactorsThrough (fun x : L.comap (n • L.torsionPoints.subtype) ↦ p x) q := by
+    intro x y hxy
+    exact hp (congrArg Subtype.val hxy)
+  refine (Set.finite_range (Function.extend q (fun x ↦ p x) fun _ ↦ p 0)).subset ?_
+  rintro _ ⟨x, rfl⟩
+  exact ⟨q x, hq.extend_apply _ x⟩
+
+end Submodule

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
-import TauCeti.RingTheory.Flat.Amitsur
+import TauCeti.RingTheory.Flat.Amitsur.Basic
 import Mathlib.Algebra.Module.Projective
 
 /-!
