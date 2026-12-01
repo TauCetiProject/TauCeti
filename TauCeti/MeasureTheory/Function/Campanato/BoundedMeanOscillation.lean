@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Function.Campanato
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -114,49 +114,6 @@ theorem memBMO_iff_campanatoSeminormPow_univ_one_finrank_ne_top (hf : LocallyInt
   rw [campanatoSeminormPow_univ_one_finrank_ne_top_iff, memBMO_iff, lt_top_iff_ne_top,
     and_iff_right hf]
 
-omit [BorelSpace E] in
-/-- The mean oscillation of `f` on `B(x, r) ∩ Ω` about its average for `μ.restrict Ω` is at most
-twice its mean oscillation, for `μ`, on the whole closed ball `B(x, r)` about the average over
-that ball. -/
-private lemma setLIntegral_closedBall_restrict_le_two_mul (Ω : Set E) (x : E) {r : ℝ} :
-    ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ ∂μ.restrict Ω ≤
-      2 * ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ‖ₑ ∂μ := by
-  have hle : (μ.restrict Ω).restrict (closedBall x r) ≤ μ.restrict (closedBall x r) :=
-    Measure.restrict_mono subset_rfl Measure.restrict_le_self
-  have hfin : μ.restrict Ω (closedBall x r) ≠ ⊤ :=
-    ((Measure.restrict_apply_le _ _).trans_lt measure_closedBall_lt_top).ne
-  by_cases hint : IntegrableOn f (closedBall x r) μ ∧ CompleteSpace F
-  · -- The average over `B(x, r) ∩ Ω` is at least as good a constant as the one over `B(x, r)`.
-    obtain ⟨hint, _⟩ := hint
-    have hm : AEStronglyMeasurable f ((μ.restrict Ω).restrict (closedBall x r)) :=
-      hint.restrict.aestronglyMeasurable
-    have h := eLpNorm_sub_setAverage_le (f := f) hfin le_rfl (⨍ z in closedBall x r, f z ∂μ)
-    rw [eLpNorm_one_eq_lintegral_eNorm (f := fun y ↦ f y - _) (hm.sub aestronglyMeasurable_const),
-      eLpNorm_one_eq_lintegral_eNorm (f := fun y ↦ f y - _)
-        (hm.sub aestronglyMeasurable_const)] at h
-    exact h.trans (by gcongr)
-  · -- Otherwise the average over `B(x, r)` vanishes, and the average over `B(x, r) ∩ Ω` is at most
-    -- the mean of `‖f‖` there.
-    have hc : ⨍ z in closedBall x r, f z ∂μ = 0 := by
-      rcases not_and_or.1 hint with h | h
-      · rw [setAverage_eq, integral_undef h, smul_zero]
-      · rw [average, integral_of_not_completeSpace h]
-    rw [hc]
-    simp only [sub_zero]
-    calc ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ ∂μ.restrict Ω
-        ≤ ∫⁻ y in closedBall x r, (‖f y‖ₑ + ‖⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ)
-            ∂μ.restrict Ω := lintegral_mono fun _ ↦ eNorm_sub_le
-      _ = ∫⁻ y in closedBall x r, ‖f y‖ₑ ∂μ.restrict Ω +
-            ‖⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ * μ.restrict Ω (closedBall x r) := by
-          rw [lintegral_add_right _ measurable_const, setLIntegral_const]
-      _ ≤ ∫⁻ y in closedBall x r, ‖f y‖ₑ ∂μ.restrict Ω +
-            ∫⁻ y in closedBall x r, ‖f y‖ₑ ∂μ.restrict Ω := by
-          rw [mul_comm, ← measure_mul_setLAverage _ hfin]
-          gcongr
-          exact enorm_setAverage_le_setLAverage _ _ _
-      _ = 2 * ∫⁻ y in closedBall x r, ‖f y‖ₑ ∂μ.restrict Ω := (two_mul _).symm
-      _ ≤ 2 * ∫⁻ y in closedBall x r, ‖f y‖ₑ ∂μ := by gcongr
-
 /-- **Functions of bounded mean oscillation lie in the Campanato space `𝓛^{1,n}` of every set.**
 For an additive Haar measure on a space of dimension `n` and any set `Ω`, the Campanato seminorm
 `[f]_{1,n}` on `Ω` is at most `2 μ(B(0, 1)) ‖f‖_{BMO}`. -/
@@ -170,7 +127,7 @@ theorem campanatoSeminormPow_one_finrank_le_mul_bmoSeminorm (Ω : Set E) (f : E 
           (2 * ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ‖ₑ ^ (1 : ℝ) ∂μ) := by
         gcongr
         simp only [ENNReal.rpow_one]
-        exact setLIntegral_closedBall_restrict_le_two_mul Ω x
+        exact setLIntegral_restrict_enorm_sub_setAverage_le_two_mul Ω
     _ = 2 * (μ (ball 0 1) * ⨍⁻ y in ball x r, ‖f y - ⨍ z in ball x r, f z ∂μ‖ₑ ∂μ) := by
         rw [← ofReal_rpow_neg_finrank_mul_setLIntegral_closedBall_eq hr, mul_left_comm]
     _ ≤ 2 * μ (ball 0 1) * bmoSeminorm f μ := by
