@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Network.MinimumCut.Noncrossing
 public import TauCeti.Combinatorics.Network.CutSubmodular
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
@@ -15,8 +14,9 @@ import Mathlib.Tactic.NormNum
 /-!
 # A directed counterexample to minimum-cut uncrossing
 
-The non-crossing lemma for minimum cuts requires a symmetric cut function. This file gives the
-four-vertex directed counterexample from the roadmap. The nonzero capacities are
+The non-crossing lemma for minimum cuts requires a symmetric cut function. This file gives a
+four-vertex directed counterexample showing why that hypothesis is necessary. The nonzero
+capacities are
 
 * `0 → 1 : 1` and `0 → 3 : 3`;
 * `2 → 0 : 2` and `2 → 3 : 2`;
@@ -38,8 +38,25 @@ open Finset TerminalCut
 def capacity : Assignment (fun _ _ : Fin 4 ↦ Unit) ℕ :=
   fun x y _ ↦ ![![0, 1, 0, 3], ![0, 0, 0, 0], ![2, 0, 0, 2], ![2, 2, 0, 0]] x y
 
+/-- Evaluation of the directed capacity assignment on an arrow. -/
+@[simp]
+theorem capacity_apply (x y : Fin 4) (e : Unit) :
+    capacity (x := x) (y := y) e =
+      if x = 0 ∧ y = 1 then 1
+      else if x = 0 ∧ y = 3 then 3
+      else if x = 2 ∧ y = 0 then 2
+      else if x = 2 ∧ y = 3 then 2
+      else if x = 3 ∧ y = 0 then 2
+      else if x = 3 ∧ y = 1 then 2
+      else 0 := by
+  fin_cases x <;> fin_cases y <;> simp [capacity]
+
 /-- The outgoing directed cut capacity in the non-crossing counterexample. -/
 def cut (S : Finset (Fin 4)) : ℕ := arrowSum capacity S Sᶜ
+
+/-- The directed cut capacity is the sum of capacities of arrows leaving the side. -/
+theorem cut_def (S : Finset (Fin 4)) : cut S = arrowSum capacity S Sᶜ :=
+  (rfl)
 
 /-- The directed cut function in the counterexample is submodular. -/
 theorem isSubmodular_cut : IsSubmodular cut :=
@@ -75,6 +92,8 @@ private theorem admissible_three_zero {S : Finset (Fin 4)}
   · exact Or.inr (Or.inr (Or.inl (by ext v; fin_cases v <;> simp_all)))
   · exact Or.inl (by ext v; fin_cases v <;> simp_all)
 
+-- `norm_num` evaluates the resulting finite sums but does not turn a `Finset` complement into
+-- an explicit enumeration, so each cut computation first supplies that finite complement.
 private theorem cut_zero : cut {0} = 4 := by
   rw [cut, show ({0} : Finset (Fin 4))ᶜ = {1, 2, 3} by decide]
   norm_num [capacity, arrowSum_def]
@@ -132,6 +151,7 @@ theorem isMinimum_zero_one : IsMinimum cut {0} {1} {0, 3} := by
   · rw [cut_zero_three, cut_zero_two_three]
 
 /-- The unique minimum directed cut from `0` to `3` has side `{0, 1}` and value three. -/
+@[simp]
 theorem isMinimum_zero_three_iff {S : Finset (Fin 4)} :
     IsMinimum cut {0} {3} S ↔ S = {0, 1} := by
   constructor
@@ -160,6 +180,7 @@ theorem isMinimum_zero_three_iff {S : Finset (Fin 4)} :
     · rw [cut_zero_one, cut_zero_one_two]; omega
 
 /-- The unique minimum directed cut from `3` to `0` has side `{1, 3}` and value two. -/
+@[simp]
 theorem isMinimum_three_zero_iff {S : Finset (Fin 4)} :
     IsMinimum cut {3} {0} S ↔ S = {1, 3} := by
   constructor
