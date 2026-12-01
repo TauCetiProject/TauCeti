@@ -57,6 +57,7 @@ from the subgroup `Lˣ` of `GL_k(L)`.
   `⟨C_η, B · μ⟩_m = 𝔼 z : Lˣ, conj (η (φ z)) · B(z ·)`.
 * `TauCeti.HallAlgebra.rankInner_greenCuspidal_greenCuspidal`: the inner product of two Green's
   cuspidal functions, `⟨C_η, C_η'⟩_m = 𝔼 z : Lˣ, conj (η (φ z)) · Σ_{i < m} η' (φ z ^ |k| ^ i)`.
+  The sum runs over all `m` Frobenius iterates, with repetitions.
 * `TauCeti.HallAlgebra.rankInner_greenCuspidal_constOne`:
   `⟨C_η, 𝟙⟩_m = -𝔼 z : Lˣ, conj (η (φ z))`.
 
@@ -520,8 +521,8 @@ theorem rankInner_greenCuspidal_fun_mul_moebius (φ : L →ₐ[k] K) (B : HallAl
 variable [Fintype k] [DecidableEq k] in
 /-- **The inner product of two Green's cuspidal functions.** Let `L` be a finite extension of the
 finite field `k` of degree `m` and `φ : L → K` a `k`-algebra map. Then `⟨C_η, C_η'⟩_m` is the mean
-over `z ∈ Lˣ` of `conj (η (φ z))` times the sum of `η'` over the conjugates `φ z ^ |k| ^ i`,
-`i < m`, of `φ z`. -/
+over `z ∈ Lˣ` of `conj (η (φ z))` times the sum of `η'` over all `m` Frobenius iterates
+`φ z ^ |k| ^ i`, `i < m`, of `φ z`, counted with repetitions. -/
 theorem rankInner_greenCuspidal_greenCuspidal (φ : L →ₐ[k] K) (η' : K → ℂ) :
     rankInner (finrank k L) (greenCuspidal K η : HallAlgebra k) (greenCuspidal K η') =
       𝔼 z : Lˣ, conj (η (φ z)) *
@@ -532,10 +533,13 @@ theorem rankInner_greenCuspidal_greenCuspidal (φ : L →ₐ[k] K) (η' : K → 
   -- cuspidal `C_η`, only `⟨C_η, F⟩` remains, which is the torus identity for `B = β_η'`.
   rw [greenCuspidal_eq_mul_constOne K η' (F := fun c ↦ eigenvalueSum K η' c * moebius c)
       fun _ ↦ rfl, rankInner_mul_of_isCuspidal (isCuspidal_greenCuspidal K η)
-      Module.finrank_pos.ne' _ _ ho, eigenvalueSum_eq_zero_of_dim_eq_zero K η' ho, zero_mul,
-    zero_mul, add_zero, constOne_apply, mul_one, rankInner_greenCuspidal_fun_mul_moebius η φ]
+      Module.finrank_pos.ne' _ _ ho]
+  simp only [eigenvalueSum_eq_zero_of_dim_eq_zero K η' ho, constOne_apply, zero_mul, add_zero,
+    mul_one]
+  rw [rankInner_greenCuspidal_fun_mul_moebius η φ]
   refine Finset.expect_congr rfl fun z _ ↦ ?_
-  -- The eigenvalues of multiplication by `z` are the conjugates of `φ z`.
+  -- The multiset of eigenvalues of multiplication by `z` consists of the `m` Frobenius iterates
+  -- of `φ z`, with repetitions.
   have h_lmul : Algebra.lmul k L z = LinearMap.mulLeft k (z : L) :=
     LinearMap.ext fun v ↦ by simp
   rw [eigenvalueSum_ofEnd, h_lmul, φ.aroots_charpoly_mulLeft, Multiset.map_map,
@@ -557,8 +561,9 @@ theorem rankInner_greenCuspidal_constOne (φ : L →ₐ[k] K) :
     constOne ho
   have h_torus := rankInner_greenCuspidal_fun_mul_moebius η φ constOne
   simp only [constOne_apply, one_mul, mul_one] at h_torus
-  rw [moebius_mul_constOne, one_eq_rankPart, rankInner_rankPart_right, ite_eq_right hm,
-    constOne_apply, mul_one, moebius_eq_one_of_dim_eq_zero ho, one_mul] at h_leibniz
+  rw [moebius_mul_constOne, one_eq_rankPart] at h_leibniz
+  simp only [rankInner_rankPart_right, hm, ↓reduceIte, constOne_apply,
+    moebius_eq_one_of_dim_eq_zero ho, mul_one, one_mul] at h_leibniz
   rw [← h_torus]
   linear_combination -h_leibniz
 

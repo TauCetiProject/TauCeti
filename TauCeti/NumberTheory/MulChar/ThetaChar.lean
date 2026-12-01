@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
-import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
-import Mathlib.RingTheory.IntegralDomain
 
 /-!
 # Root-indexed multiplicative characters for Green's cuspidal functions
@@ -40,6 +38,8 @@ polynomials `P` (with `n = Q - 1`).
   units of a finite field with `n + 1` elements.
 * `MulChar.expect_conj_thetaChar_mul_thetaChar`: the orthogonality relation
   `𝔼 g, conj (θ_x g) θ_y g = [x = y]` over such a group.
+* `MulChar.expect_units_conj_thetaChar_mul_thetaChar`: the orthogonality relation over the units
+  of a finite field `L` embedded in `K`, with `n = |L| - 1`.
 
 ## References
 
@@ -222,35 +222,44 @@ theorem expect_conj_thetaChar_mul_thetaChar [Fintype G] [DecidableEq K]
     𝔼 g : G, conj (T.thetaChar (Nat.card G) x (φ g)) * T.thetaChar (Nat.card G) y (φ g) =
       if x = y then 1 else 0 := by
   classical
-  have hn : Nat.card G ≠ 0 := Nat.card_pos.ne'
-  -- The values of `θ_x` on the image of `φ` are roots of unity, so conjugation inverts them.
+  -- The values of `θ_x` on the image of `φ` have finite order, so conjugation inverts them.
   have h_norm (z : K) (g : G) : ‖T.thetaChar (Nat.card G) z (φ g)‖ = 1 :=
-    Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, ← map_pow, pow_card_eq_one', map_one,
-      map_one]) hn
-  have h_ne (z : K) (g : G) : T.thetaChar (Nat.card G) z (φ g) ≠ 0 :=
-    norm_ne_zero_iff.1 (by rw [h_norm]; exact one_ne_zero)
+    (((T.thetaChar (Nat.card G) z).toMonoidHom.comp φ).isOfFinOrder
+      (isOfFinOrder_of_finite g)).norm_eq_one
   -- The summand is the character `θ_x⁻¹ θ_y ∘ φ` of `G`, which is trivial exactly when `x = y`.
   let f : G →* ℂ :=
     ((T.thetaChar (Nat.card G) x)⁻¹ * T.thetaChar (Nat.card G) y).toMonoidHom.comp φ
-  have hf (g : G) : f g =
-      conj (T.thetaChar (Nat.card G) x (φ g)) * T.thetaChar (Nat.card G) y (φ g) := by
-    simp only [f, MonoidHom.coe_comp, Function.comp_apply, MulChar.coe_toMonoidHom,
-      MulChar.coeToFun_mul, Pi.mul_apply, inv_apply_eq_inv']
-    rw [Complex.inv_eq_conj (h_norm x g)]
+  have hf (g : G) :
+      f g = (T.thetaChar (Nat.card G) x (φ g))⁻¹ * T.thetaChar (Nat.card G) y (φ g) := by
+    simp [f, mul_apply, inv_apply_eq_inv']
   have hf_one : f = 1 ↔ x = y := by
     refine ⟨fun h_one ↦ eq_of_forall_thetaChar_apply_eq T φ hφ hT hx hy fun g ↦ ?_,
       fun h_eq ↦ MonoidHom.ext fun g ↦ ?_⟩
     · have h_one_g := DFunLike.congr_fun h_one g
-      simp only [f, MonoidHom.coe_comp, Function.comp_apply, MulChar.coe_toMonoidHom,
-        MulChar.coeToFun_mul, Pi.mul_apply, inv_apply_eq_inv', MonoidHom.one_apply] at h_one_g
-      exact (inv_mul_eq_one₀ (h_ne x g)).1 h_one_g
+      rw [hf, MonoidHom.one_apply] at h_one_g
+      exact (inv_mul_eq_one₀ (norm_ne_zero_iff.1 (by rw [h_norm]; exact one_ne_zero))).1 h_one_g
     · subst h_eq
       simpa [f] using MulChar.one_apply ((Group.isUnit g).map φ)
-  rw [Finset.expect_eq_sum_div_card, Finset.card_univ, ← Fintype.sum_congr _ _ hf,
-    sum_hom_units f]
+  simp_rw [← Complex.inv_eq_conj (h_norm x _), ← hf]
+  rw [Finset.expect_eq_sum_div_card, Finset.card_univ, sum_hom_units f]
   by_cases h : x = y
   · simp [hf_one.2 h, h, Fintype.card_ne_zero]
   · simp [mt hf_one.1 h, h]
+
+/-- **Orthogonality of the characters `θ_x` on a finite field.** Let `φ` embed a group with zero
+`L` with finitely many units, for instance a finite field, into `K`, and let `T` be injective on the
+`n`-th roots of unity of `K`, `n = |L| - 1`. For `n`-th roots of unity `x` and `y`, the mean over
+`z ∈ Lˣ` of `conj (θ_x (φ z)) · θ_y (φ z)` is `1` if `x = y` and `0` otherwise. -/
+theorem expect_units_conj_thetaChar_mul_thetaChar {L : Type*} [GroupWithZero L] [Fintype Lˣ]
+    [DecidableEq K] (φ : L →* K) (hφ : Function.Injective φ)
+    (hT : Set.InjOn T {x | x ^ (Nat.card L - 1) = 1}) (hx : x ^ (Nat.card L - 1) = 1)
+    (hy : y ^ (Nat.card L - 1) = 1) :
+    𝔼 z : Lˣ, conj (T.thetaChar (Nat.card L - 1) x (φ z)) *
+        T.thetaChar (Nat.card L - 1) y (φ z) =
+      if x = y then 1 else 0 := by
+  rw [← Nat.card_units] at hT hx hy ⊢
+  exact T.expect_conj_thetaChar_mul_thetaChar (φ.comp (Units.coeHom L))
+    (fun a b hab ↦ Units.ext (hφ hab)) hT hx hy
 
 end Cyclic
 

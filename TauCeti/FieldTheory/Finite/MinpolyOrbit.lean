@@ -144,9 +144,9 @@ theorem pow_card_pow_eq_pow_card_pow_iff {a b : ℕ} :
 
 end Ring
 
-section CommRing
+section RootOfUnity
 
-variable [CommRing K] [Algebra k K] (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
+variable [Ring K] [Algebra k K] (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
 
 include hP hx
 
@@ -154,17 +154,20 @@ include hP hx
 theorem pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 0 ≠ 0) :
     x ^ (Fintype.card k ^ P.natDegree - 1) = 1 := by
   nontriviality K
-  -- `x · (P / X)(x) = -P(0)` is a unit, so `x` is a unit and may be cancelled from `x ^ q ^ d = x`.
+  -- `x · (P / X)(x) = -P(0)` is a unit, and `x` commutes with `(P / X)(x)`, so `x` is a unit
+  -- and may be cancelled from `x ^ q ^ d = x`.
   have h_split : x * aeval x P.divX + algebraMap k K (P.coeff 0) = 0 := by
     have h := congrArg (aeval x) (X_mul_divX_add P)
     rwa [map_add, map_mul, aeval_X, aeval_C, hx] at h
-  have hu : IsUnit x := isUnit_of_mul_isUnit_left (y := aeval x P.divX)
-    (by rw [eq_neg_of_add_eq_zero_left h_split]; exact ((isUnit_iff_ne_zero.2 hP0).map _).neg)
+  have h_comm : Commute x (aeval x P.divX) := by
+    simpa using (commute_X P.divX).map (aeval x)
+  have hu : IsUnit x := (h_comm.isUnit_mul_iff.1
+    (by rw [eq_neg_of_add_eq_zero_left h_split]; exact ((isUnit_iff_ne_zero.2 hP0).map _).neg)).1
   have h_pos : 0 < Fintype.card k ^ P.natDegree := pow_pos Fintype.card_pos _
   refine hu.mul_right_cancel ?_
   rw [one_mul, ← pow_succ, Nat.sub_add_cancel h_pos, (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl]
 
-end CommRing
+end RootOfUnity
 
 variable [CommRing K] [IsDomain K] [Algebra k K] (hP : Irreducible P) {x : K}
   (hx : aeval x P = 0)
