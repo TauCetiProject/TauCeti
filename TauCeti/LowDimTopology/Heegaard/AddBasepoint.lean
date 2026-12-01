@@ -497,6 +497,16 @@ theorem isDomainBetween_addBasepoint_iff {D : Region ⊕ Fin 3 → ℤ} :
   · rintro ⟨⟨hα, hβ⟩, hs⟩
     exact ⟨⟨hα, by omega, by omega⟩, hβ, by omega, by omega⟩
 
+/-- A domain `D` from `x` to `y` extends to a domain of the diagram with an added basepoint from
+`(x, i)` to `(y, j)`: put the multiplicity `D(r₀) + j - i` on the `α`-crescent and zero on the
+other new regions. -/
+theorem IsDomainBetween.addBasepoint {H : HeegaardRegionSystem n Point Region Basepoint}
+    {r₀ : Region} {x y : H.Generator} {D : Region → ℤ}
+    (hD : H.IsDomainBetween x y D) (i j : Fin 2) :
+    (H.addBasepoint r₀).IsDomainBetween (H.addBasepointGenerator r₀ x i)
+      (H.addBasepointGenerator r₀ y j) (Sum.elim D ![D r₀ + (j - i), 0, 0]) :=
+  (H.isDomainBetween_addBasepoint_iff r₀).mpr ⟨hD, by simp⟩
+
 end Domain
 
 section MaslovIndex
@@ -1055,9 +1065,7 @@ theorem IsDomainBetween.coe_relativeGrading_addBasepoint {x y : H.Generator} {D 
         (H.addBasepointGenerator r₀ y j) : ℚ ⧸ H.periodicMaslovIndices χ x) =
       ((H.relativeGrading χ x y + (j - i : ℚ) : ℚ) : ℚ ⧸ H.periodicMaslovIndices χ x) := by
   -- Extend `D` by `D(r₀) + j - i` on the `α`-crescent and by zero on the other new regions.
-  have hD' : (H.addBasepoint r₀).IsDomainBetween (H.addBasepointGenerator r₀ x i)
-      (H.addBasepointGenerator r₀ y j) (Sum.elim D ![D r₀ + (j - i), 0, 0]) :=
-    (H.isDomainBetween_addBasepoint_iff r₀).mpr ⟨hD, by simp⟩
+  have hD' := hD.addBasepoint (r₀ := r₀) i j
   have h' := hD'.coe_relativeGrading_eq
     (H.maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_addBasepoint r₀ hself)
   rw [periodicMaslovIndices_addBasepoint] at h'

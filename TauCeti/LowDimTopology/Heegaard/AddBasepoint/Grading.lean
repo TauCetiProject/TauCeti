@@ -115,14 +115,6 @@ theorem addBasepointGrading_addBasepointGenerator (gr : H.Generator → ℚ) (x 
     H.addBasepointGrading r₀ gr (H.addBasepointGenerator r₀ x k) = gr x - k := by
   simp [addBasepointGrading]
 
-/-- An old domain `D` from `x` to `y`, extended by `D(r₀)` on the `α`-crescent and by zero on the
-other new regions, is a domain from `(x, 0)` to `(y, 0)`. -/
-private theorem isDomainBetween_addBasepoint_sumElim {x y : H.Generator} {D : Region → ℤ}
-    (hD : H.IsDomainBetween x y D) :
-    (H.addBasepoint r₀).IsDomainBetween (H.addBasepointGenerator r₀ x 0)
-      (H.addBasepointGenerator r₀ y 0) (Sum.elim D ![D r₀, 0, 0]) :=
-  (H.isDomainBetween_addBasepoint_iff r₀).mpr ⟨hD, by simp⟩
-
 /-- The `α`-crescent is a domain from `(x, 0)` to `(x, 1)`. -/
 private theorem isDomainBetween_addBasepoint_crescent (x : H.Generator) :
     (H.addBasepoint r₀).IsDomainBetween (H.addBasepointGenerator r₀ x 0)
@@ -151,7 +143,7 @@ theorem isMaslovGradingMod_addBasepoint_iff {gr' : (H.addBasepoint r₀).Generat
   · intro h
     refine ⟨⟨fun {x y D} hD => QuotientAddGroup.eq_iff_sub_mem.mpr ?_⟩, fun x => ?_⟩
     · -- Extend `D` to a domain from `(x, 0)` to `(y, 0)`.
-      have hD' := H.isDomainBetween_addBasepoint_sumElim r₀ hD
+      have hD' := hD.addBasepoint (r₀ := r₀) 0 0
       have hmem := h.sub_sub_mem hD'
       rw [H.maslovIndex_sub_two_mul_sum_addBasepoint r₀ hD', Sum.elim_comp_inl] at hmem
       simpa using hmem
