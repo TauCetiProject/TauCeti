@@ -247,8 +247,7 @@ theorem HasLDP.laplacePrinciple [OpensMeasurableSpace X] (h : HasLDP l ε μ I)
     (hε : Tendsto ε l (𝓝 0)) : LaplacePrinciple l ε μ I := fun f =>
   tendsto_of_le_liminf_of_limsup_le
     (h.le_liminf_coe_mul_log_lintegral_exp f.continuous.lowerSemicontinuous)
-    (h.limsup_coe_mul_log_lintegral_exp_le hε f.continuous.upperSemicontinuous
-      fun x => (le_abs_self _).trans ((Real.norm_eq_abs _).symm.trans_le (f.norm_coe_le_norm x)))
+    (h.limsup_coe_mul_log_lintegral_exp_le hε f.continuous.upperSemicontinuous f.apply_le_norm)
 
 end Laplace
 
