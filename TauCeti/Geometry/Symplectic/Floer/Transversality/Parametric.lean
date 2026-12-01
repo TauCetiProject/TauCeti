@@ -45,8 +45,9 @@ perturbed data at `w`. So the zeros of the parametric section at `c` are the wea
   `(x, c)` (`TauCeti.SymplecticForm.contDiff_perturbedFloerSection`).
 * **The derivative at the reference map.** At `(0, 0)` its derivative is
   `(h, k) ↦ D_w h + ∑ kᵢ dᵢ`, the linearized Floer operator `D_w` along `w` together with the
-  variation classes (`TauCeti.SymplecticForm.hasFDerivAt_perturbedFloerSection_zero`). This is
-  the universal linearized operator of the family. It is onto exactly when the range of `D_w` and
+  variation classes, as a strict derivative
+  (`TauCeti.SymplecticForm.hasStrictFDerivAt_perturbedFloerSection_zero`). This is the universal
+  linearized operator of the family. It is onto exactly when the range of `D_w` and
   the span of the `dᵢ` together exhaust `Lᵖ`. When `D_w` has closed range of finite codimension,
   finitely many Hamiltonian variations achieve this, by
   `exists_finset_subset_hamiltonianVariations_range_floerSobolevOperator_sup_span_eq_top` in the
@@ -78,8 +79,8 @@ The Fredholm property of `D_w` on `W^{1,p}` is a hypothesis, as in
 * `TauCeti.SymplecticForm.perturbedFloerSection_eq_zero_iff`: its zeros are the weak Floer
   cylinders of the perturbed data.
 * `TauCeti.SymplecticForm.contDiff_perturbedFloerSection`: it is `C¹`.
-* `TauCeti.SymplecticForm.hasFDerivAt_perturbedFloerSection_zero`: its derivative at `(0, 0)` is
-  the universal operator `(h, k) ↦ D_w h + ∑ kᵢ dᵢ`.
+* `TauCeti.SymplecticForm.hasStrictFDerivAt_perturbedFloerSection_zero`: its strict derivative at
+  `(0, 0)` is the universal operator `(h, k) ↦ D_w h + ∑ kᵢ dᵢ`.
 * `TauCeti.SymplecticForm.exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection`:
   local parametric transversality.
 
@@ -289,10 +290,10 @@ variable {d : ι → Lp V p stripMeasure}
 /-- **The derivative of the parametric Floer section at the reference map is the universal
 operator.** Let `2 < p < ∞`. Under the hypotheses of
 `TauCeti.SymplecticForm.contDiff_perturbedFloerSection` on `W^{1,p}` of the cylinder, and with the
-Hamiltonian vector fields of `K_s` and `K_t` differentiable along `w`, the derivative of the
-parametric Floer section at `(0, 0)` is `(h, k) ↦ D_w h + ∑ kᵢ dᵢ`, where `D_w` is the Sobolev
-realization of the linearized Floer operator along `w`. -/
-theorem hasFDerivAt_perturbedFloerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
+Hamiltonian vector fields of `K_s` and `K_t` differentiable along `w`, the parametric Floer section
+is strictly differentiable at `(0, 0)`, with derivative `(h, k) ↦ D_w h + ∑ kᵢ dᵢ`, where `D_w` is
+the Sobolev realization of the linearized Floer operator along `w`. -/
+theorem hasStrictFDerivAt_perturbedFloerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
     {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
     {Gs' : ι → ℝ × ℝ → V → V →L[ℝ] V}
     (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
@@ -311,10 +312,13 @@ theorem hasFDerivAt_perturbedFloerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
     (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z)) :
-    HasFDerivAt (ω.perturbedFloerSection (continuousValue p) J Ks Kt δK w d)
+    HasStrictFDerivAt (ω.perturbedFloerSection (continuousValue p) J Ks Kt δK w d)
       ((ω.floerSobolevOperator p J Ks Kt w).coprod
         (Fintype.linearCombination ℝ d).toContinuousLinearMap) 0 := by
   have he := fst_ae_eq_continuousValue (V := V) hp hpt
+  -- The section is `C¹`, so its derivative at `0` is strict.
+  refine (contDiff_perturbedFloerSection he hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K hJ'u
+    hG hG'K hG'u hGs hGs'K hGs'u hKs hδK).contDiffAt.hasStrictFDerivAt ?_ one_ne_zero
   have h0 : (0 : W1p V p × (ι → ℝ)).1 = 0 := rfl
   have hS : HasFDerivAt (fun xc : W1p V p × (ι → ℝ) ↦
       ω.floerSection (continuousValue p) J Ks Kt w xc.1)
@@ -343,12 +347,12 @@ theorem hasFDerivAt_perturbedFloerSection_zero (hp : 2 < p) (hpt : p ≠ ∞)
     simp [Fintype.linearCombination_apply]
 
 /-- **Local parametric transversality for Floer cylinders.** Let `2 < p < ∞`, and let the data
-satisfy the hypotheses of `TauCeti.SymplecticForm.hasFDerivAt_perturbedFloerSection_zero`. Suppose
-that the linearized Floer operator `D_w` on `W^{1,p}` of the cylinder is Fredholm of index at most
-`0`, and that its range together with the classes `dᵢ` spans `Lᵖ`. Then there are a neighbourhood
-`U` of `(0, 0)` and a nowhere dense set `N` of weights such that for every `c ∉ N`, every zero `x`
-of the parametric Floer section at `c` with `(x, c) ∈ U` is regular: the derivative at `x` of the
-Floer section around `w` of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` is onto.
+satisfy the hypotheses of `TauCeti.SymplecticForm.hasStrictFDerivAt_perturbedFloerSection_zero`.
+Suppose that the linearized Floer operator `D_w` on `W^{1,p}` of the cylinder is Fredholm of index
+at most `0`, and that its range together with the classes `dᵢ` spans `Lᵖ`. Then there are a
+neighbourhood `U` of `(0, 0)` and a nowhere dense set `N` of weights such that for every `c ∉ N`,
+every zero `x` of the parametric Floer section at `c` with `(x, c) ∈ U` is regular: the derivative
+at `x` of the Floer section around `w` of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` is onto.
 
 The parametric section is `C¹`, so Smale's threshold `1 > index` asks the index to be at most
 `0`. -/
@@ -385,8 +389,8 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection (hp
   have hf : ContDiff ℝ 1 f := contDiff_perturbedFloerSection (fst_ae_eq_continuousValue hp hpt)
     hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK
   have hf0 : fderiv ℝ f 0 = D.coprod T :=
-    (hasFDerivAt_perturbedFloerSection_zero hp hpt hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ
-      hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXs hXt).fderiv
+    (hasStrictFDerivAt_perturbedFloerSection_zero hp hpt hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ
+      hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK hXs hXt).hasFDerivAt.fderiv
   have hinl : (D.coprod T).comp (ContinuousLinearMap.inl ℝ (W1p V p) (ι → ℝ)) = D := by
     ext h : 1
     simp
