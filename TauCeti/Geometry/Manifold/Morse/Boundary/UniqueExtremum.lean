@@ -48,6 +48,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `ncard_unstableSet_inter_stableSet_inter_level_eq_two`: if the stable manifold of a critical
   point `q` of index `n - 1` lies, away from `q`, in the unstable manifold of `p`, then each
   intermediate level meets `W^u(p) ∩ W^s(q)` in exactly two points.
+* `ncard_morseTrajectorySlice_eq_two_of_stableSet` and
+  `ncard_morseTrajectorySlice_eq_two_of_unstableSet`: under `W^s(q) - {q} ⊆ W^u(p)` at index
+  `n - 1` or `W^u(q) - {q} ⊆ W^s(m)` at index `1`, the middle-level trajectory slice has
+  cardinality two.
+* `IsMorseSmale.mem_stableSet_of_unique_index_zero` and
+  `IsMorseSmale.mem_unstableSet_of_unique_index_finrank`: trajectories out of index `1` go to a
+  unique index-`0` point, and trajectories into index `n - 1` come from a unique index-`n` point.
 * `IsMorseSmale.ncard_morseTrajectorySlice_eq_two_of_unique_index_finrank` and
   `IsMorseSmale.ncard_morseTrajectorySlice_eq_two_of_unique_index_zero`: there are exactly two
   trajectories from the only critical point of index `n` to a critical point of index `n - 1`, and

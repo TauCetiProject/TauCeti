@@ -75,11 +75,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `signedMorseBoundaryCoeff_sphereHeight_comp_fst_add_comp_snd` and
   `signedMorseBoundary_sphereHeight_comp_fst_add_comp_snd`: its integral Morse boundary vanishes,
   with coefficients in any ring.
-* `signedTrajectoryCount_sphereHeight_comp_fst_add_comp_snd`: every signed trajectory count between
-  consecutive-index critical points vanishes.
-* `exists_trajectorySign_sphereHeight_comp_fst_add_comp_snd_eq_one_and_eq_neg_one`: on the torus
-  `S¹ × S¹`, the two trajectories between any consecutive-index critical points carry opposite signs
-  `+1` and `-1`.
 * `IsMorseSmale.morseBoundary_sphereHeight_comp_fst_add_comp_snd`: so does its mod-two Morse
   boundary.
 * `free_homology_signedMorseComplex_sphereHeight_comp_fst_add_comp_snd` and
@@ -102,15 +97,13 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-attribute [local instance low] chartedSpaceProd
-
-attribute [local instance] isManifold_chartedSpaceProd
-
-section
-
 variable {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] {n m : ℕ} [Fact (finrank ℝ E = n + 1)]
   [Fact (finrank ℝ E' = m + 1)]
+
+attribute [local instance low] chartedSpaceProd
+
+attribute [local instance] isManifold_chartedSpaceProd
 
 namespace IsAdaptedPseudoGradient
 
@@ -267,113 +260,6 @@ theorem IsMorseSmale.morseBoundary_sphereHeight_comp_fst_add_comp_snd (h : hX.Is
   rw [← h.signedMorseBoundary_eq_morseBoundary hf (𝔬 := 𝔬),
     signedMorseBoundary_sphereHeight_comp_fst_add_comp_snd 𝔬 hn hm hf]
 
-/-- **Signed trajectory counts of the sum of two height functions on a product of spheres
-vanish.** On a product `Sⁿ × Sᵐ` of spheres of positive dimensions, for every adapted
-pseudo-gradient, any Morse charts in which `X` is linear, and any orientations, every signed
-count of trajectories between critical points of consecutive index is zero. -/
-theorem signedTrajectoryCount_sphereHeight_comp_fst_add_comp_snd (hn : n ≠ 0) (hm : m ≠ 0)
-    (hX : IsAdaptedPseudoGradient (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) X)
-    {p q : sphere (0 : E) 1 × sphere (0 : E') 1}
-    {φp : MorseChart (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
-      (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) p}
-    {φq : MorseChart (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
-      (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) q}
-    (hφp : ∀ y ∈ φp.toChart.source,
-      φp.coord (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
-        𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m)) φp.toChart y (X y)) =
-        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
-    (hφq : ∀ y ∈ φq.toChart.source,
-      φq.coord (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
-        𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m)) φq.toChart y (X y)) =
-        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
-    (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ)
-      (Fin (manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) p)))
-    (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ)
-      (Fin (manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) q)))
-    (hpq : manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) p =
-      manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) q + 1) :
-    hX.signedTrajectoryCount φp φq op oq hpq = 0 := by
-  obtain ⟨𝔬, -, hcoeff⟩ := hX.exists_morseOrientation_trajectorySign_eq hφp hφq op oq hpq
-  rw [hcoeff, signedMorseBoundaryCoeff_sphereHeight_comp_fst_add_comp_snd 𝔬 hn hm]
-
 end IsAdaptedPseudoGradient
-
-end
-
-section
-
-variable {E E' : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [Fact (finrank ℝ E = 1 + 1)]
-  [Fact (finrank ℝ E' = 1 + 1)] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
-
-namespace IsAdaptedPseudoGradient
-
-/-- **Opposite trajectory signs at every saddle of the torus.** For every pseudo-gradient
-adapted to `sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd` on `S¹ × S¹`, between any
-critical points `p` and `q` of consecutive index (from `(v, w)` to either saddle `(v, -w)` or
-`(-v, w)`, or from either saddle to `(-v, -w)`), the two trajectories carry opposite signs `+1` and
-`-1`. -/
-theorem exists_trajectorySign_sphereHeight_comp_fst_add_comp_snd_eq_one_and_eq_neg_one
-    {v : sphere (0 : E) 1} {w : sphere (0 : E') 1}
-    {X : (z : sphere (0 : E) 1 × sphere (0 : E') 1) →
-      TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) z}
-    (hX : IsAdaptedPseudoGradient (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) X)
-    {p q : sphere (0 : E) 1 × sphere (0 : E') 1}
-    {φp : MorseChart (EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-      (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) p}
-    {φq : MorseChart (EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-      (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) q}
-    (hφp : ∀ y ∈ φp.toChart.source,
-      φp.coord (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-        𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) φp.toChart y (X y)) =
-        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
-    (hφq : ∀ y ∈ φq.toChart.source,
-      φq.coord (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-        𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) φq.toChart y (X y)) =
-        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
-    (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ)
-      (Fin (manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) p)))
-    (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ)
-      (Fin (manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) q)))
-    (hpq : manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) p =
-      manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) q + 1) :
-    ∃ y₁ ∈ hX.morseTrajectorySlice p q, ∃ y₂ ∈ hX.morseTrajectorySlice p q,
-      hX.trajectorySign φp φq op oq hpq y₁ = 1 ∧ hX.trajectorySign φp φq op oq hpq y₂ = -1 := by
-  have := orientable_sphere (E := E) (n := 1)
-  have := orientable_sphere (E := E') (n := 1)
-  have := orientable_chartedSpaceProd (E := EuclideanSpace ℝ (Fin 1))
-    (E' := EuclideanSpace ℝ (Fin 1)) (N := sphere (0 : E) 1) (N' := sphere (0 : E') 1)
-  have h := isMorseSmale_sphereHeight_comp_fst_add_comp_snd one_ne_zero one_ne_zero hX
-  have hf : IsMorse 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-      (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) :=
-    (isMorse_sphereHeight v).comp_fst_add_comp_snd_chartedSpaceProd (isMorse_sphereHeight w)
-  have hmax : {z : sphere (0 : E) 1 × sphere (0 : E') 1 |
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) 𝓘(ℝ)
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) z = 0 ∧
-      manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) z = 2}.Subsingleton :=
-    subsingleton_singleton.anti fun z hz ↦
-      (eq_and_value_eq_zero_of_mfderiv_eq_zero one_ne_zero one_ne_zero hz.1 hz.2).1 (by norm_num)
-  have hmin : {z : sphere (0 : E) 1 × sphere (0 : E') 1 |
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) 𝓘(ℝ)
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) z = 0 ∧
-      manifoldMorseIndex 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1))
-        (sphereHeight v ∘ Prod.fst + sphereHeight w ∘ Prod.snd) z = 0}.Subsingleton :=
-    subsingleton_singleton.anti fun z hz ↦
-      (eq_and_value_eq_zero_of_mfderiv_eq_zero one_ne_zero one_ne_zero hz.1 hz.2).2.1 rfl
-  exact h.exists_trajectorySign_eq_one_and_eq_neg_one_of_finrank_eq_two hf (by simp)
-    hmax hmin hφp hφq op oq hpq
-
-end IsAdaptedPseudoGradient
-
-end
 
 end TauCeti
