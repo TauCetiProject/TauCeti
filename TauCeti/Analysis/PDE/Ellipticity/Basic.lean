@@ -49,8 +49,7 @@ constants are parameters, not hidden existential data.
 * `TauCeti.PDE.uniformlyEllipticOn_const_one`: the identity matrix is uniformly elliptic.
 * `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: two-sided bounds
   `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
-* `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the
-  predicate.
+* `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_set`: restriction to a smaller domain preserves the
   predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.congr`: replace a coefficient field by one that agrees
@@ -108,11 +107,11 @@ constants are parameters, not hidden existential data.
   the pairing of the matrix with the coordinates of two continuous linear functionals.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
-* `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space which are elliptic with
-  given constants; `TauCeti.PDE.convex_ellipticCLMSet` and `TauCeti.PDE.isClosed_ellipticCLMSet`:
-  they form a closed convex set, with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`, which
-  `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
-  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate to uniform ellipticity.
+* `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space elliptic with given constants,
+  a closed convex set (`TauCeti.PDE.convex_ellipticCLMSet`, `TauCeti.PDE.isClosed_ellipticCLMSet`)
+  with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`; `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
+  its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
+  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
 * `TauCeti.PDE.UniformlyEllipticOn.isCoercive_matrixBilinearForm`: pointwise coercivity of
   the bilinear form attached to a uniformly elliptic coefficient field.
 * `TauCeti.PDE.UniformlyEllipticOn.opNorm_matrixBilinearForm_le`: pointwise operator-norm
@@ -698,6 +697,14 @@ theorem mem_ellipticCLMSet_iff {lam Lam : ℝ} {M : EuclideanSpace ℝ n →L[�
     M ∈ ellipticCLMSet lam Lam ↔
       (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪ξ, M ξ⟫_ℝ) ∧ ∀ η ξ, |⟪η, M ξ⟫_ℝ| ≤ Lam * ‖η‖ * ‖ξ‖ :=
   Iff.rfl
+
+omit [DecidableEq n] in
+/-- An operator on a nonzero Euclidean space in `ellipticCLMSet λ Λ` has `λ ≤ Λ`. -/
+theorem le_of_mem_ellipticCLMSet [Nonempty n] {lam Lam : ℝ}
+    {M : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n} (hM : M ∈ ellipticCLMSet lam Lam) :
+    lam ≤ Lam := by
+  obtain ⟨ξ, hξ⟩ := exists_norm_eq (EuclideanSpace ℝ n) zero_le_one
+  simpa [hξ] using (hM.1 ξ).trans ((le_abs_self _).trans (hM.2 ξ ξ))
 
 omit [DecidableEq n] in
 /-- The elliptic operators with constants `λ, Λ` form a convex set. -/
@@ -1454,8 +1461,7 @@ end TauCeti
 
 namespace Continuous
 
-variable {n : Type*} [Fintype n]
-variable {X : Type*} [TopologicalSpace X]
+variable {n X : Type*} [Fintype n] [TopologicalSpace X]
 
 /-- A continuous principal coefficient field gives a continuous field of principal bilinear
 forms. -/
