@@ -28,8 +28,11 @@ along `K` and `G` acts on `N` by conjugation. Every conjugate of a global comple
 is already a conjugate of `K` by an element of `N`.
 
 A global complement `K` of `N` also restricts to a complement of `N.subgroupOf L` in any subgroup
-`L ≥ K` (`Subgroup.IsComplement'.subgroupOf_of_le`), and is carried to a complement by a
-surjective homomorphism whose kernel lies in `N` or in `K`
+`L ≥ K` (`Subgroup.IsComplement'.subgroupOf_of_le`). If the order of `N` is coprime to its
+index, so is the order of `N ⊓ L` to its index in such an `L`
+(`Subgroup.IsComplement'.coprime_card_subgroupOf_of_le`, through
+`Subgroup.coprime_card_subgroupOf_of_index_eq`). The complement `K` is also carried to a complement
+by a surjective homomorphism whose kernel lies in `N` or in `K`
 (`Subgroup.IsComplement'.map_of_ker_le_left`, `Subgroup.IsComplement'.map_of_ker_le_right`).
 
 These constructions reuse Mathlib's `Subgroup.IsComplement.equiv` for global complements.
@@ -188,6 +191,25 @@ theorem IsComplement'.subgroupOf_of_le (hK : N.IsComplement' K) (hKL : K ≤ L) 
   have hnL : (n : G) ∈ L := by
     simpa [← hnk] using L.mul_mem x.property (L.inv_mem hkL)
   exact Set.mem_mul.mpr ⟨⟨n, hnL⟩, n.property, ⟨k, hkL⟩, k.property, Subtype.ext hnk⟩
+
+/-- If `N ⊓ L` has the same index in `L` as `N` has in `G`, its order is coprime to that index as
+soon as the order of `N` is, because it divides the order of `N`. -/
+theorem coprime_card_subgroupOf_of_index_eq (hcop : Nat.Coprime (Nat.card N) N.index)
+    (hindex : (N.subgroupOf L).index = N.index) :
+    Nat.Coprime (Nat.card (N.subgroupOf L)) (N.subgroupOf L).index := by
+  rw [hindex]
+  refine hcop.coprime_dvd_left ?_
+  rw [← card_map_of_injective L.subtype_injective, subgroupOf_map_subtype]
+  exact card_dvd_of_le inf_le_left
+
+/-- If the order of `N` is coprime to its index and a complement `K` of `N` lies in `L`, then
+inside `L` the order of `N ⊓ L` is coprime to its index, which is the order of `K`. -/
+theorem IsComplement'.coprime_card_subgroupOf_of_le (hcop : Nat.Coprime (Nat.card N) N.index)
+    (hK : N.IsComplement' K) (hKL : K ≤ L) :
+    Nat.Coprime (Nat.card (N.subgroupOf L)) (N.subgroupOf L).index :=
+  coprime_card_subgroupOf_of_index_eq hcop <| by
+    rw [(hK.subgroupOf_of_le hKL).symm.index_eq_card,
+      Nat.card_congr (subgroupOfEquivOfLe hKL).toEquiv, hK.symm.index_eq_card]
 
 /-- A complement of the image of a subgroup pulls back along an injective homomorphism. -/
 theorem IsComplement'.of_map {f : G →* G'} {D : Subgroup G'}

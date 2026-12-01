@@ -165,6 +165,12 @@ theorem hostField_le_cyclotomic (s : ℕ) {ξ : ℂ} (hξ : IsPrimitiveRoot ξ (
 instance instNumberFieldHostField (s : ℕ) : NumberField (P.hostField s) :=
   IsCyclotomicExtension.numberField {P.q₁ s} P.baseField (P.hostField s)
 
+/-- The absolute degree of the host is twice the totient of its cyclotomic level. -/
+theorem finrank_hostField (s : ℕ) : Module.finrank ℚ (P.hostField s) = 2 * (P.q₁ s).totient := by
+  have h := IsCyclotomicExtension.finrank_eq_totient P.baseField (P.hostField s) (P.q₁ s)
+    (by simpa using (P.coprime_q₁_d s).symm)
+  rw [← Module.finrank_mul_finrank ℚ P.baseField (P.hostField s), P.finrank_baseField, h]
+
 /-- The cyclotomic polynomial of the tower level stays irreducible over the quadratic base. -/
 theorem irreducible_cyclotomic_baseField (s : ℕ) :
     Irreducible (Polynomial.cyclotomic (P.q₁ s) P.baseField) := by

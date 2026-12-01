@@ -163,6 +163,8 @@ weaken them for no gain.
 * `TauCeti.HasWeakLineDerivOn.congr_ae` and `.congr_ae_deriv`, together with their
   `TauCeti.HasWeakFDerivOn` counterparts: the notion only sees the function and its weak
   derivative up to almost-everywhere equality on `Ω`.
+* `TauCeti.HasWeakLineDerivOn.of_restrict`: a weak derivative for the restriction of `μ` to a
+  measurable set containing `Ω` is one for `μ`.
 * `TauCeti.HasWeakLineDerivOn.indicator` and `TauCeti.HasWeakFDerivOn.indicator`: extending a
   function and its weak derivative by zero off `Ω` preserves the weak derivative on `Ω`.
 * `TauCeti.hasWeakLineDerivOn_zero` and `TauCeti.hasWeakFDerivOn_zero`: the zero function has
@@ -509,6 +511,28 @@ theorem HasWeakLineDerivOn.congr_ae_deriv {w : E → F} (h : HasWeakLineDerivOn 
   · rw [hx hxΩ]
   · rw [image_eq_zero_of_notMem_tsupport (fun h' => hxΩ (φ.tsupport_subset h'))]
     simp
+
+omit [OpensMeasurableSpace E] in
+/-- A weak derivative on `Ω` for the restriction of `μ` to a measurable set `s ⊇ Ω` is a weak
+derivative for `μ`: the test functions are supported in `Ω`, where the two measures agree. -/
+theorem HasWeakLineDerivOn.of_restrict {s : Set E} (hs : MeasurableSet s)
+    (hΩ : (Ω : Set E) ⊆ s) (h : HasWeakLineDerivOn (μ.restrict s) Ω u u' v) :
+    HasWeakLineDerivOn μ Ω u u' v := by
+  have hloc {w : E → F} (hw : LocallyIntegrableOn w Ω (μ.restrict s)) :
+      LocallyIntegrableOn w Ω μ := fun x hx ↦ by
+    obtain ⟨t, ht, hint⟩ := hw x hx
+    refine ⟨t ∩ Ω, Filter.inter_mem ht self_mem_nhdsWithin, ?_⟩
+    rw [IntegrableOn, Measure.restrict_restrict' hs] at hint
+    exact hint.mono_measure (Measure.restrict_mono (Set.inter_subset_inter_right t hΩ) le_rfl)
+  refine ⟨h.completeSpace, hloc h.locallyIntegrableOn, hloc h.locallyIntegrableOn_deriv,
+    fun φ => ?_⟩
+  have hsub {w : E → F} (hw : ∀ x ∉ (Ω : Set E), w x = 0) : ∫ x, w x ∂μ.restrict s = ∫ x, w x ∂μ :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => hw x fun h' => hx (hΩ h')
+  rw [← hsub fun x hx => by
+      rw [lineDeriv_of_notMem_tsupport (fun h' => hx (φ.tsupport_subset h')) v, zero_smul],
+    ← hsub fun x hx => by
+      rw [image_eq_zero_of_notMem_tsupport (fun h' => hx (φ.tsupport_subset h')), zero_smul]]
+  exact h.integral_lineDeriv_smul_eq_neg_integral_smul φ
 
 omit [OpensMeasurableSpace E] in
 /-- Replacing `u` by a function agreeing with it almost everywhere on `Ω` preserves the weak
