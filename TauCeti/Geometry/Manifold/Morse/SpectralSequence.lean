@@ -410,8 +410,8 @@ theorem filteredSpaceSpectralSequenceFirstPageXIsoOfCollars_hom_naturality
         sublevelPairMap g hg (ha (by lia : pq.2 ≤ pq.2 + 1)) := by
     refine TopPair.hom_ext_of_fst _ ?_
     ext x
-    exact Subtype.ext ((filteredSpaceStepMap_fst_apply _ _ _ _ _ x).trans
-      (coe_sublevelPairMap_fst_apply g hg _ x).symm)
+    apply Subtype.ext
+    simp
   simp only [filteredSpaceSpectralSequenceFirstPageXIsoOfCollars, Iso.trans_hom]
   rw [filteredSpaceSpectralSequenceFirstPageXIso_hom_naturality_assoc, hstep, Category.assoc,
     singularHomologySublevelPairIsoOfCollars_hom_naturality g hg hf hf']

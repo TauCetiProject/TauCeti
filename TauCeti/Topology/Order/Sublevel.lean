@@ -441,10 +441,8 @@ theorem coe_sublevelPairMap_snd_apply (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f
 /-- The identity induces the identity of each sublevel pair. -/
 @[simp]
 theorem sublevelPairMap_id {a b : β} (hab : a ≤ b) :
-    sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ := by
-  refine TopPair.hom_ext_of_fst _ ?_
-  ext x
-  exact Subtype.ext (coe_sublevelPairMap_fst_apply _ _ hab x)
+    sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ :=
+  TopPair.ofInclusionMap_id
 
 /-- A composite of maps which do not raise values induces the composite of the maps of sublevel
 pairs. -/
@@ -454,12 +452,8 @@ theorem sublevelPairMap_comp {X'' : Type u} [TopologicalSpace X''] {f'' : X'' �
     {a b : β} (hab : a ≤ b) :
     sublevelPairMap (g'.comp g) (fun x ↦ (hg' (g x)).trans (hg x)) hab =
       sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab := by
-  refine TopPair.hom_ext_of_fst _ ?_
-  rw [TopPair.Hom.fst_comp]
-  ext x
-  exact Subtype.ext ((coe_sublevelPairMap_fst_apply _ _ hab x).trans
-    ((congrArg g' (coe_sublevelPairMap_fst_apply g hg hab x)).symm.trans
-      (coe_sublevelPairMap_fst_apply g' hg' hab _).symm))
+  erw [← TopPair.ofInclusionMap_comp]
+  rfl
 
 /-- The inclusions `({f ≤ b₁}, {f ≤ a₁}) ⟶ ({f ≤ b₂}, {f ≤ a₂})` of sublevel pairs, for `a₁ ≤ a₂`
 and `b₁ ≤ b₂`, commute with the maps of sublevel pairs induced by a continuous map `g` with
@@ -472,20 +466,8 @@ theorem ofInclusionMap_sublevel_comp_sublevelPairMap (g : C(X, X')) (hg : ∀ x,
         (fun _ hx ↦ sublevel_mono f ha hx) ≫ sublevelPairMap g hg h₂ =
       sublevelPairMap g hg h₁ ≫ TopPair.ofInclusionMap (X := TopCat.of X') (Y := TopCat.of X')
         (sublevel_mono f' h₁) (sublevel_mono f' h₂) (ContinuousMap.inclusion (sublevel_mono f' hb))
-        (fun _ hx ↦ sublevel_mono f' ha hx) := by
-  refine TopPair.hom_ext_of_fst _ ?_
-  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp]
-  ext x
-  have e₁ := TopPair.ofInclusionMap_fst_apply (X := TopCat.of X) (Y := TopCat.of X)
-    (hst := sublevel_mono f h₁) (hst' := sublevel_mono f h₂)
-    (ContinuousMap.inclusion (sublevel_mono f hb)) (fun _ hx ↦ sublevel_mono f ha hx) x
-  have e₂ := TopPair.ofInclusionMap_fst_apply (X := TopCat.of X') (Y := TopCat.of X')
-    (hst := sublevel_mono f' h₁) (hst' := sublevel_mono f' h₂)
-    (ContinuousMap.inclusion (sublevel_mono f' hb)) (fun _ hx ↦ sublevel_mono f' ha hx)
-    (TopPair.Hom.fst (sublevelPairMap g hg h₁) x)
-  exact Subtype.ext (((coe_sublevelPairMap_fst_apply g hg _ _).trans
-    (congrArg (fun y ↦ g (Subtype.val y)) e₁)).trans
-    ((congrArg Subtype.val e₂).trans (coe_sublevelPairMap_fst_apply g hg h₁ x)).symm)
+        (fun _ hx ↦ sublevel_mono f' ha hx) :=
+  TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl
 
 end SublevelPairMap
 
