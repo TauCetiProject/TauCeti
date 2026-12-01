@@ -26,9 +26,9 @@ with the source
 `L_BS C_i¹ = -σ² x³ Γᵢ ∑ⱼ wⱼ(t) Γⱼ`,  `Γⱼ = ∂ₓₓCⱼ⁰`,
 
 which contains every cross-claim gamma term
-(`TauCeti.Finance.residual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual`). For a single claim
-hedged with unit weight the source is the gamma square `-σ² x³ (∂ₓₓC⁰)²`
-(`TauCeti.Finance.residual_deriv_eq_neg_sq_of_linearFeedbackResidual`).
+(`TauCeti.Finance.blackScholesResidual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual`). For a
+single claim hedged with unit weight the source is the gamma square `-σ² x³ (∂ₓₓC⁰)²`
+(`TauCeti.Finance.blackScholesResidual_deriv_eq_neg_sq_of_linearFeedbackResidual`).
 
 The family is assumed jointly `C³` in `(ρ, x, t)` near `(0, x, t)`; this is what makes the
 derivative in `ρ` commute with the derivatives in `x` and `t`. No positive-margin hypothesis is
@@ -52,7 +52,7 @@ namespace TauCeti.Finance
 /-- The Black–Scholes residual of the first variation `(y, u) ↦ ∂_ρ C(0, y, u)` of a family
 `C(ρ, y, u)` which is `C³` at `(0, x, t)`, written with iterated directional derivatives in which
 the derivative in `ρ` is taken first. -/
-private theorem residual_deriv_eq_iteratedFDerivAlong {C : ℝ → ℝ → ℝ → ℝ} {r σ x t : ℝ}
+private theorem blackScholesResidual_deriv_eq_iteratedFDerivAlong {C : ℝ → ℝ → ℝ → ℝ} {r σ x t : ℝ}
     (hC : ContDiffAt ℝ 3 (fun q : ℝ × ℝ × ℝ ↦ C q.1 q.2.1 q.2.2) (0, x, t)) :
     BlackScholes.residual r σ (fun y u ↦ deriv (fun ρ ↦ C ρ y u) 0) x t =
       iteratedFDerivAlong ℝ [(1, 0, 0), (0, 0, 1)] (fun q ↦ C q.1 q.2.1 q.2.2) (0, x, t) +
@@ -170,7 +170,7 @@ of prices, jointly `C³` in `(ρ, x, t)` at `(0, x, t)`, such that for `ρ` near
 the feedback pricing equation at `(x, t)` with program-trader demand `ρ ∑ⱼ wⱼ(t) ∂ₓC_j^ρ`. Then the
 first variation `C_i¹ = ∂_ρ C_i^ρ |_{ρ=0}` satisfies the Black–Scholes equation at `(x, t)` with
 source `-σ² x³ Γᵢ ∑ⱼ wⱼ(t) Γⱼ`, where `Γⱼ = ∂ₓₓC_j⁰` are the gammas without feedback. -/
-theorem residual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual
+theorem blackScholesResidual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual
     (hF : ∀ j, ContDiffAt ℝ 3 (fun p : ℝ × ℝ × ℝ ↦ F p.1 j p.2.1 p.2.2) (0, x, t))
     (hres : ∀ᶠ ρ in 𝓝 0, linearFeedbackResidual r σ
       (fun z u ↦ ρ * ∑ j, w j u * deriv (fun y ↦ F ρ j y u) z) (F ρ i) x t = 0) :
@@ -180,7 +180,7 @@ theorem residual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual
   have hΓ (j : ι) : deriv (deriv fun y ↦ F 0 j y t) x =
       iteratedFDerivAlong ℝ [(0, 1, 0), (0, 1, 0)] (fun p ↦ F p.1 j p.2.1 p.2.2) (0, x, t) :=
     ((hF j).of_le (by norm_num)).eventually_hasDerivAt_deriv_slice_right_left.self_of_nhds.deriv
-  rw [residual_deriv_eq_iteratedFDerivAlong (C := fun s y u ↦ F s i y u) (hF i)]
+  rw [blackScholesResidual_deriv_eq_iteratedFDerivAlong (C := fun s y u ↦ F s i y u) (hF i)]
   simp only [hΓ]
   linear_combination iteratedFDerivAlong_feedback_eq_zero hF hres
 
@@ -190,14 +190,15 @@ end FiniteFamily
 `(ρ, x, t)` at `(0, x, t)` and, for `ρ` near `0`, solve at `(x, t)` the feedback pricing equation
 of a single claim hedged with demand `ρ ∂ₓC^ρ`. Then the first variation `C¹ = ∂_ρ C^ρ |_{ρ=0}`
 satisfies the Black–Scholes equation at `(x, t)` with the gamma-square source `-σ² x³ (∂ₓₓC⁰)²`. -/
-theorem residual_deriv_eq_neg_sq_of_linearFeedbackResidual {r σ x t : ℝ} {F : ℝ → ℝ → ℝ → ℝ}
+theorem blackScholesResidual_deriv_eq_neg_sq_of_linearFeedbackResidual {r σ x t : ℝ}
+    {F : ℝ → ℝ → ℝ → ℝ}
     (hF : ContDiffAt ℝ 3 (fun p : ℝ × ℝ × ℝ ↦ F p.1 p.2.1 p.2.2) (0, x, t))
     (hres : ∀ᶠ ρ in 𝓝 0, linearFeedbackResidual r σ
       (fun z u ↦ ρ * deriv (fun y ↦ F ρ y u) z) (F ρ) x t = 0) :
     BlackScholes.residual r σ (fun y u ↦ deriv (fun ρ ↦ F ρ y u) 0) x t =
       -(σ ^ 2 * x ^ 3 * deriv (deriv fun y ↦ F 0 y t) x ^ 2) := by
-  have := residual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual (ι := Unit) (w := fun _ _ ↦ 1)
-    (F := fun ρ _ ↦ F ρ) (i := ()) (fun _ ↦ hF) (by simpa using hres)
+  have := blackScholesResidual_deriv_eq_neg_mul_sum_of_linearFeedbackResidual (ι := Unit)
+    (w := fun _ _ ↦ 1) (F := fun ρ _ ↦ F ρ) (i := ()) (fun _ ↦ hF) (by simpa using hres)
   simpa [sq, mul_assoc] using this
 
 end TauCeti.Finance
