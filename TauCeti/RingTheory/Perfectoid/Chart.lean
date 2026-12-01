@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
+import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 
 /-!
@@ -265,10 +266,8 @@ theorem uniformizer_ne_zero (hp : (p : A) ≠ 0) : c.uniformizer ≠ 0 := by
   exact hp (neg_eq_zero.mp h.symm)
 
 /-- When `(p : A) ≠ 0`, the Teichmüller element `z = [ϖ♭]` of a chart is nonzero. -/
-theorem z_ne_zero (hp : (p : A) ≠ 0) : c.z ≠ 0 := by
-  intro h0
-  apply c.uniformizer_ne_zero hp
-  rw [← teichmuller_coeff_zero p c.uniformizer, ← c.z_def, h0, zero_coeff]
+theorem z_ne_zero (hp : (p : A) ≠ 0) : c.z ≠ 0 :=
+  c.z_def ▸ teichmuller_ne_zero p (c.uniformizer_ne_zero hp)
 
 /-- The element `z` divides `E - p` in `W(A♭)`. -/
 theorem z_dvd_E_sub_p : c.z ∣ c.E - p := by
