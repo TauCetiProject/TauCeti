@@ -565,14 +565,12 @@ private theorem setAverage_le_of_le_mul_comp_shearAlong_add (hν : ‖ν‖ = 1)
     have hsub : {y | ⟪c, ν⟫_ℝ < ⟪y, ν⟫_ℝ} ∩ ball c r ⊆ S := fun y hy =>
       ⟨hy.2, by rw [hH]; exact hc.trans_lt hy.1⟩
     have h := measureReal_mono hsub hSfin.ne
-    rw [measureReal_def, volume.addHaar_setOf_lt_inner_inter_ball hν0 rfl, ENNReal.toReal_div,
-      ← measureReal_def, ENNReal.toReal_ofNat] at h
+    rw [volume.addHaar_real_setOf_lt_inner_inter_ball hν0 rfl] at h
     linarith
   have hS'le : volume.real S' ≤ (1 + K) ^ (n + 1) * volume.real (ball c r) := by
     refine (measureReal_mono inter_subset_left measure_ball_lt_top.ne).trans_eq ?_
-    rw [measureReal_def, measureReal_def, volume.addHaar_ball_mul _ (by positivity),
-      volume.addHaar_ball_center (x := c), ← volume.addHaar_ball_center (x := (0 : E)) (r := r),
-      ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), finrank_euclideanSpace_fin]
+    rw [volume.addHaar_real_ball_of_pos _ (by positivity), volume.addHaar_real_ball_of_pos c hr,
+      mul_pow, mul_assoc, finrank_euclideanSpace_fin]
   have hSpos : 0 < volume.real S := by linarith
   -- Combine.
   have havg : 0 ≤ ⨍ x in S', f x := average_nonneg fun x => hf0 x
