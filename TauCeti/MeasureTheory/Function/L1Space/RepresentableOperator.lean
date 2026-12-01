@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.ConvexDetection
+import TauCeti.MeasureTheory.Integral.Bochner.RelativelyCompact
 
 /-!
 # Operators on scalar `L¹` represented by essentially bounded densities
@@ -29,12 +30,21 @@ support-restricted space `L∞_σ(μ; X)` (`TauCeti.linftySigma`). For the lower
 unique as a class. Without semifiniteness the map need not be
 injective: on a single point of infinite measure, scalar `L¹` is zero while `L∞` is not.
 
+If the density `g` is moreover integrable, for instance on a finite measure space, the images
+`T_g 𝟙_A = ∫_A g` of the indicators of sets of finite measure form a relatively compact set,
+because the set integrals of an integrable function do
+(`MeasureTheory.Integrable.isCompact_closure_range_setIntegral`). Without integrability this
+fails: for counting measure on `ℕ` and a constant density `x ≠ 0`, `T_g 𝟙_A = |A| • x` is
+unbounded over finite sets `A`.
+
 ## Main declarations
 
 * `TauCeti.representableOperatorMap`: the contraction `g ↦ T_g`.
 * `TauCeti.representableOperatorMap_apply`: `T_g φ = ∫ φ • g dμ`.
 * `TauCeti.representableOperatorMap_indicatorConstLp`: `T_g (c 𝟙_A) = c • ∫_A g`.
 * `TauCeti.norm_setIntegral_le_norm_representableOperatorMap_mul`: `‖∫_A g‖ ≤ ‖T_g‖ μ(A)`.
+* `TauCeti.isCompact_closure_representableOperatorMap_indicatorConstLp`: for an integrable
+  density, the images of indicators of sets of finite measure form a relatively compact set.
 * `ContinuousLinearMap.representableOperatorMap_compLp`: a bounded operator `L` on the target
   satisfies `T_{L ∘ g} = L ∘ T_g`.
 * `TauCeti.norm_representableOperatorMap`: `‖T_g‖ = ‖g‖_∞` for a semifinite measure, and
@@ -100,6 +110,19 @@ theorem norm_setIntegral_le_norm_representableOperatorMap_mul (g : Lp X ∞ μ) 
     ‖∫ s in A, g s ∂μ‖ ≤ ‖representableOperatorMap 𝕜 g‖ * μ.real A := by
   simpa [norm_indicatorConstLp one_ne_zero ENNReal.one_ne_top] using
     (representableOperatorMap 𝕜 g).le_opNorm (indicatorConstLp 1 hA hμA (1 : 𝕜))
+
+variable (𝕜) in
+/-- **Relative compactness of the indicator images of a representable operator.** If the density
+`g` is integrable, for instance on a finite measure space, the images `T_g 𝟙_A = ∫_A g` of the
+indicators of measurable sets `A` of finite measure form a relatively compact set. -/
+theorem isCompact_closure_representableOperatorMap_indicatorConstLp (g : Lp X ∞ μ)
+    (hg : Integrable g μ) :
+    IsCompact (closure {x | ∃ (A : Set S) (hA : MeasurableSet A) (hμA : μ A ≠ ∞),
+      representableOperatorMap 𝕜 g (indicatorConstLp 1 hA hμA (1 : 𝕜)) = x}) := by
+  refine hg.isCompact_closure_range_setIntegral.of_isClosed_subset isClosed_closure
+    (closure_mono ?_)
+  rintro - ⟨A, hA, hμA, rfl⟩
+  exact ⟨A, by simp⟩
 
 /-- The operator represented by `g` has norm `‖T_g‖ = ‖g‖_∞` if `g` vanishes almost everywhere
 off a measurable set `t` on which `μ` is semifinite: every measurable subset of `t` of positive
