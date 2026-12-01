@@ -64,6 +64,8 @@ isomorphisms and by reindexing.
 * `MvPolynomial.exists_pos_eval_eq_mul_eval_div`: clears nonzero polynomial denominators in the
   value of a polynomial at a coordinatewise rational map by a strictly positive polynomial factor.
 * `MvPolynomial.exists_eval_comp`: closure of polynomial-witnessed maps under composition.
+* `MvPolynomial.eval_smul_add_smul`, `MvPolynomial.eval_sum_elim`: rewriting and expanding
+  evaluations of linear combinations `α • a + β • b` and `Sum.elim a b`.
 -/
 
 public section
@@ -304,5 +306,26 @@ theorem specializeExcept_injective {x : MvPolynomial σ R →+* S} (hx : Functio
   rw [← h, RingHom.comp_apply, RingHom.comp_apply, hfg]
 
 end SpecializeExcept
+
+/-- Evaluating `p` at `α • a + β • b` equals evaluating the linear substitution
+`eval₂ C (fun i ↦ C α * X (Sum.inl i) + C β * X (Sum.inr i)) p` at `Sum.elim a b`. -/
+theorem eval_smul_add_smul {σ R : Type*} [CommSemiring R] (α β : R) (p : MvPolynomial σ R)
+    (a b : σ → R) :
+    eval (α • a + β • b) p =
+      eval (Sum.elim a b)
+        (eval₂ C (fun i ↦ C α * X (Sum.inl i) + C β * X (Sum.inr i)) p) := by
+  rw [← eval_assoc]
+  exact congrArg (fun x ↦ eval x p) (funext fun i ↦ by simp)
+
+/-- Evaluating a polynomial on `σ ⊕ τ` at `Sum.elim a b` expands over its support as a sum of
+products of monomials in `a` and `b`. -/
+theorem eval_sum_elim {σ τ R : Type*} [CommSemiring R] [Fintype σ] [Fintype τ]
+    (q : MvPolynomial (σ ⊕ τ) R) (a : σ → R) (b : τ → R) :
+    eval (Sum.elim a b) q =
+      ∑ e ∈ q.support, q.coeff e *
+        ((∏ i, a i ^ e (Sum.inl i)) * ∏ j, b j ^ e (Sum.inr j)) := by
+  conv_lhs => rw [q.as_sum, eval_sum]
+  simp only [eval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+    Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr]
 
 end MvPolynomial
