@@ -9,7 +9,7 @@ public import TauCeti.Analysis.AbsoluteValue.Inertia
 public import TauCeti.Analysis.AbsoluteValue.Place
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
-public import TauCeti.RingTheory.Valuation.RamificationGroup
+public import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
 # Decomposition and inertia groups of places, valuation subrings and primes

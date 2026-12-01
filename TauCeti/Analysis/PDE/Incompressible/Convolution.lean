@@ -10,6 +10,9 @@ public import TauCeti.Analysis.PDE.Incompressible.Solenoidal
 public import TauCeti.MeasureTheory.Function.Lp.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Convolution.Pairing
+import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
 
@@ -38,6 +41,8 @@ representatives.
   supported solenoidal fields.
 * `TauCeti.trace_fderiv_convolution_eq_zero`: the mollification of a field in `Lᵖ_σ` by a
   compactly supported `C¹` kernel has vanishing classical divergence at every point.
+* `TauCeti.isSolenoidalOn_convolution_of_forall_isSolenoidalOn`: convolution with an integrable
+  kernel that is itself solenoidal maps every `Lʳ` into the solenoidal fields.
 * `TauCeti.mem_closure_contDiff_of_mem_solenoidalLp`: fields of `Lᵖ_σ` are `Lᵖ` limits of fields
   of `Lᵖ_σ` with smooth representatives.
 
@@ -147,5 +152,34 @@ theorem mem_closure_contDiff_of_mem_solenoidalLp (hp : p ≠ ∞) {u : Lp E p μ
     convolutionLp_ae_eq_convolution_coeFn hp (φ n).integrable_normed u⟩
 
 end Convolution
+
+section SolenoidalKernel
+
+variable [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] {V W : Type*} [NormedAddCommGroup V]
+  [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- **Convolution with a solenoidal kernel.** Let `k` be an integrable kernel for which every
+field `x ↦ L (k x) w` is solenoidal. Then the convolution of `k` with any `f ∈ Lʳ`, `1 ≤ r ≤ ∞`,
+is solenoidal. -/
+theorem isSolenoidalOn_convolution_of_forall_isSolenoidalOn {r : ℝ≥0∞} (hr : 1 ≤ r)
+    (L : V →L[ℝ] W →L[ℝ] E) {k : E → V} {f : E → W} (hk : Integrable k μ) (hf : MemLp f r μ)
+    (hL : ∀ w, IsSolenoidalOn μ ⊤ fun x ↦ L (k x) w) : IsSolenoidalOn μ ⊤ (k ⋆[L, μ] f) := by
+  have : r.conjExponent.HolderConjugate r := (ENNReal.HolderConjugate.conjExponent hr).symm
+  refine isSolenoidalOn_iff.2
+    ⟨((hk.memLp_convolution L hf hr).locallyIntegrable hr).locallyIntegrableOn _, fun φ ↦ ?_⟩
+  have hφ : MemLp (∇ (φ : E → ℝ)) r.conjExponent μ := by
+    simpa only [TestFunction.gradientCLM_apply] using!
+      (TestFunction.gradientCLM φ).continuous.memLp_of_hasCompactSupport
+        (TestFunction.gradientCLM φ).hasCompactSupport
+  -- Fubini moves the pairing with `∇φ` onto the translates of the kernel, where it vanishes.
+  have h := hk.integral_bilin_convolution_eq_integral_integral hf hφ
+    (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) L
+  have hzero (y : E) : ∫ x, ⟪∇ (φ : E → ℝ) x, L (k (x - y)) (f y)⟫_ℝ ∂μ = 0 := by
+    have hy := (hL (f y)).comp_add_right (V := ⊤) (a := -y) (mapsTo_univ _ _)
+    simpa only [real_inner_comm, sub_eq_add_neg] using (isSolenoidalOn_iff.1 hy).2 φ
+  exact (integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)).trans
+    (h.trans (integral_eq_zero_of_ae (.of_forall hzero)))
+
+end SolenoidalKernel
 
 end TauCeti
