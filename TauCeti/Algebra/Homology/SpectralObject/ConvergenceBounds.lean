@@ -169,8 +169,8 @@ theorem isIso_abutmentFiltrationι (h : X.HasConvergenceBounds n a b) {j : ℤ} 
 vanish: its filtration is the whole abutment at `b` and vanishes there. -/
 theorem isZero_abutment (h : X.HasConvergenceBounds n a b) (hba : b ≤ a) :
     IsZero (X.abutment n) :=
-  have := h.isIso_abutmentFiltrationι (le_refl b)
-  (h.isZero_abutmentFiltration hba).of_iso (asIso (X.abutmentFiltrationι b n)).symm
+  X.isZero_abutment_of_isZero_abutmentFiltration hba (h.isZero_abutmentFiltration le_rfl)
+    (h.isIso_abutmentFiltrationι le_rfl)
 
 end HasConvergenceBounds
 

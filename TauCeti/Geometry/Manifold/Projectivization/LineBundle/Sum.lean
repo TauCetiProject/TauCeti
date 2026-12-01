@@ -137,6 +137,15 @@ theorem twistSumCore_trivializationAt_apply_snd_eq_twistCore (x₀ x : ℙ 𝕜 
   rw [twistSumCore_trivializationAt_apply_snd, twistCore_trivializationAt_apply_snd,
     twistSumCore_indexAt, twistSumCore_indexAt, twistCore_indexAt, twistCore_indexAt]
 
+/-- **The frames of `⨁ₗ 𝒪(0)` agree.** All transitions of the sum of copies of `𝒪(0)` are `1`, so
+its trivialization at any point reads a vector at any point as itself. -/
+@[simp]
+theorem twistSumCore_zero_trivializationAt_snd (x₀ x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) (v : κ → 𝕜) :
+    (trivializationAt (κ → 𝕜) (twistSumCore (𝕜 := 𝕜) (n := n) (0 : κ → ℤ)).Fiber x₀ ⟨x, v⟩).2 =
+      v := by
+  ext l
+  simp [twistSumCore_trivializationAt_apply_snd, twistTransition_def]
+
 /-- **`⨁ₗ 𝒪(k l)` is an analytic vector bundle.** Its transition functions are analytic, so for
 `𝕜 = ℂ` it is a holomorphic vector bundle on `ℂℙⁿ`. -/
 instance isContMDiff_twistSumCore :

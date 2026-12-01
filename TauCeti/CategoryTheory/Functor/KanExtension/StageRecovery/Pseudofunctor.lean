@@ -243,7 +243,9 @@ variable
       (p a).app X ≫ (p b).app ((F.stageTransition a).obj X))
 
 /-- The left Kan extensions of a varying family of presheaves form a diagram
-on the common target category. -/
+on the common target category. Its object at each stage is definitionally the supplied
+extension. -/
+@[expose]
 def varyingStagePresheafKanDiagram : I ⥤ (F.obj (.mk c.pt))ᵒᵖ ⥤ A :=
   TauCeti.varyingStageKanDiagram (F.stageRestriction c) (fun {_ _} a ↦ F.stageTransition a)
     (fun {_ _} a ↦ F.stageComparison c a) Q (fun {_ _} a ↦ p a)
@@ -265,13 +267,7 @@ generators by the original presheaf transition and the cone comparison. -/
 @[reassoc]
 theorem varyingStagePresheafKanDiagram_unit_map_app {i j : I} (a : i ⟶ j)
     (V : (F.obj (.mk (D.obj i)))ᵒᵖ) :
-    (ε i).app V ≫ eqToHom (congrArg (fun G ↦ G.obj ((F.stageRestriction c i).obj V))
-        (F.varyingStagePresheafKanDiagram_obj c Q (fun {_ _} f ↦ p f) M ε hpId
-          (fun {_ _ _} f g ↦ hpComp f g) i).symm) ≫
-      ((Mdiagram).map a).app ((F.stageRestriction c i).obj V) ≫
-      eqToHom (congrArg (fun G ↦ G.obj ((F.stageRestriction c i).obj V))
-        (F.varyingStagePresheafKanDiagram_obj c Q (fun {_ _} f ↦ p f) M ε hpId
-          (fun {_ _ _} f g ↦ hpComp f g) j)) =
+    (ε i).app V ≫ ((Mdiagram).map a).app ((F.stageRestriction c i).obj V) =
       (p a).app V ≫ (ε j).app ((F.stageTransition a).obj V) ≫
         (M j).map ((F.stageComparison c a).hom.app V) := by
   unfold varyingStagePresheafKanDiagram
