@@ -276,22 +276,26 @@ variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [N
   (hc : ∀ v : (gaugeDiscSpherePair ρ).snd, 0 < c ((gaugeDiscSpherePair ρ).map v))
 include hσ hc
 
-/-- The fibrewise straight-line homotopy in `(E, E₀)` from `A ∘ ι` to `ι ∘ σ`: at `v ∈ D_ρ(E)`
-these are `A v` and `c v • A v`, in the fibre of `v`. -/
-private def gaugeDiscSpherePairSmulHomotopy :
-    TopPair.Homotopy
-      (gaugeDiscSpherePairMap hρ ≫ thomPairMapOfFiberwise (g := ContinuousMap.id B) hA)
-      (σ ≫ gaugeDiscSpherePairMap hρ) :=
-  thomPairSmulHomotopy (b := fun v : gaugeDiscBundle ρ ↦ v.val.proj)
-    (s := fun v ↦ A v.val.proj v.val.snd)
-    (fun v ↦ by
-      rw [TopPair.Hom.fst_comp, TopCat.comp_app]
-      exact (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hA))
-        (gaugeDiscSpherePairMap_fst_apply hρ v)).trans
-          (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hA _))
-    (fun v ↦ by
-      rw [TopPair.Hom.fst_comp, TopCat.comp_app]
-      exact (gaugeDiscSpherePairMap_fst_apply hρ _).trans (hσ v)) hc
+omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E] hσ hc in
+/-- The value of `ι ≫ A` at `v ∈ D_ρ(E)` is `A v`, in the fibre of `v`. -/
+private theorem gaugeDiscSpherePairMap_comp_thomPairMapOfFiberwise_fst_apply
+    (v : (gaugeDiscSpherePair ρ).fst) :
+    TopPair.Hom.fst
+        (gaugeDiscSpherePairMap hρ ≫ thomPairMapOfFiberwise (g := ContinuousMap.id B) hA) v =
+      TotalSpace.mk' F v.val.proj (A v.val.proj v.val.snd) := by
+  rw [TopPair.Hom.fst_comp, TopCat.comp_app]
+  exact (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hA))
+    (gaugeDiscSpherePairMap_fst_apply hρ v)).trans
+      (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hA _)
+
+omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E]
+  [VectorBundle ℝ F E] hc in
+/-- The value of `σ ≫ ι` at `v ∈ D_ρ(E)` is `c v • A v`, in the fibre of `v`. -/
+private theorem comp_gaugeDiscSpherePairMap_fst_apply (v : (gaugeDiscSpherePair ρ).fst) :
+    TopPair.Hom.fst (σ ≫ gaugeDiscSpherePairMap hρ) v =
+      TotalSpace.mk' F v.val.proj (c v • A v.val.proj v.val.snd) := by
+  rw [TopPair.Hom.fst_comp, TopCat.comp_app]
+  exact (gaugeDiscSpherePairMap_fst_apply hρ _).trans (hσ v)
 
 /-- **A self-map of a gauge disc-sphere pair rescaling a fibrewise automorphism acts on homology
 as the automorphism.** Let `ρ` be a fibre gauge on a real vector bundle `E`, `A` a fibrewise
@@ -308,7 +312,9 @@ theorem singularHomologyMap_comp_gaugeDiscSpherePairMap_of_pos_smul
       TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n ≫
         TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hA) R n := by
   rw [← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
-  exact ((gaugeDiscSpherePairSmulHomotopy hρ hA hσ hc).congr_singularHomologyMap R n).symm
+  exact (thomPair_singularHomologyMap_eq_of_forall_pos_smul
+    (gaugeDiscSpherePairMap_comp_thomPairMapOfFiberwise_fst_apply hρ hA)
+    (comp_gaugeDiscSpherePairMap_fst_apply hρ hσ) hc R n).symm
 
 /-- **The action on homology of a self-map of a gauge disc-sphere pair rescaling a fibrewise
 automorphism.** Under the hypotheses of
@@ -339,7 +345,9 @@ theorem gaugeDiscSpherePair_singularCohomologyMap_eq_of_pos_smul
           (gaugeDiscSpherePairMap hρ) n) ≫
         TopPair.singularCohomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hA) n ≫
           TopPair.singularCohomologyMap (gaugeDiscSpherePairMap hρ) n := by
-  have h := (gaugeDiscSpherePairSmulHomotopy hρ hA hσ hc).congr_singularCohomologyMap R k M n
+  have h := thomPair_singularCohomologyMap_eq_of_forall_pos_smul
+    (gaugeDiscSpherePairMap_comp_thomPairMapOfFiberwise_fst_apply hρ hA)
+    (comp_gaugeDiscSpherePairMap_fst_apply hρ hσ) hc R k M n
   rw [TopPair.singularCohomologyMap_comp, TopPair.singularCohomologyMap_comp] at h
   rw [h, IsIso.inv_hom_id_assoc]
 
