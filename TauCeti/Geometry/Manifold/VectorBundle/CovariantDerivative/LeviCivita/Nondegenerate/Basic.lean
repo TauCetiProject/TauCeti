@@ -31,8 +31,10 @@ point: a torsion-free connection compatible with a nondegenerate metric is uniqu
 vector fields. This is the uniqueness half of the fundamental theorem of pseudo-Riemannian
 geometry.
 
-The first part of the file works at every regularity `k` of `g` and on manifolds modelled on any
-real normed space. Torsion-freeness is then the Lie-bracket condition
+In the first part of the file, the Koszul formula, its characterization of torsion-free compatible
+connections and the uniqueness theorem hold at every regularity `k` of `g` and on manifolds
+modelled on any real normed space; only the tensoriality lemmas for the Koszul expression need
+`k ≠ 0` and a complete model. Torsion-freeness is then the Lie-bracket condition
 `CovariantDerivative.IsTorsionFree`, `∇_X Y - ∇_Y X = [X, Y]`, since Mathlib's torsion tensor
 assumes a finite-dimensional model, and nondegeneracy is injectivity of `g` into the continuous
 dual: no continuous inverse is needed, so uniqueness also holds for weak metrics on Banach
@@ -129,8 +131,9 @@ theorem injective_apply_mdifferentiableAt_vectorField (x : M) :
 
 `X g(Y, Z) + Y g(Z, X) - Z g(X, Y) + g([X, Y], Z) - g([X, Z], Y) - g([Y, Z], X)`,
 
-evaluated at `x`. For a Levi-Civita connection `∇` of `g` it computes `2 g(∇_X Y, Z)`, by
-`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.two_apply_eq_koszul`. -/
+evaluated at `x`. For a torsion-free covariant derivative `∇` compatible with `g` it computes
+`2 g(∇_X Y, Z)`, by
+`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible.two_apply_eq_koszul`. -/
 def koszul (X Y Z : Π x : M, TangentSpace I x) (x : M) : ℝ :=
   TauCeti.Manifold.koszulBilinear I g X Y Z x
 
