@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
-public import TauCeti.LinearAlgebra.RootSystem.BaseExists
+public import TauCeti.LinearAlgebra.RootSystem.Base.Exists
 public import TauCeti.LinearAlgebra.RootSystem.ProportionalRoot
 
 /-!
