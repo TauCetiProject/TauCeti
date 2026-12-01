@@ -41,6 +41,23 @@ is the symmetric operator used to build metric variations pairing positively wit
 
 public noncomputable section
 
+namespace Continuous
+
+open InnerProductSpace
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- The rank-one operator `rankOne 𝕜 (f a) (g a)` depends continuously on `a` when `f` and `g`
+do. -/
+@[fun_prop]
+theorem rankOne {α : Type*} [TopologicalSpace α] {f : α → F} {g : α → E}
+    (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun a ↦ InnerProductSpace.rankOne 𝕜 (f a) (g a) :=
+  ((StrongDual.smulRightL 𝕜 E F).continuous.comp ((innerSL 𝕜).continuous.comp hg)).clm_apply hf
+
+end Continuous
+
 namespace TauCeti
 
 open InnerProductSpace
