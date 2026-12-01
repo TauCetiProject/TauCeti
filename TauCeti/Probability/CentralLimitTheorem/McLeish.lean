@@ -30,7 +30,7 @@ then the Dirac mass at `0`.
 
 This is the basic central limit theorem for martingales: the theorem with conditional variances in
 place of sums of squares, and the central limit theorems for a single martingale difference
-sequence, are reduced to it.
+sequence, can be deduced from it.
 
 ## Implementation notes
 
@@ -201,7 +201,7 @@ private lemma sq_norm_charProd_stopSq_le_exp {c t : ℝ} {n i : ℕ} {ω : Ω}
   simp_rw [mul_pow, ← mul_sum]
   exact mul_le_mul_of_nonneg_left (sum_range_stopSq_sq_le h) (sq_nonneg t)
 
-/-- The products of a stopped array are bounded in `L²` by the row maximum:
+/-- Pointwise, the products of the stopped array `Y = stopSq X c` satisfy
 `‖∏_{j < i} (1 + i t Y n j)‖² ≤ exp (t² c) * (1 + t² maxⱼ (X n j) ^ 2)`. -/
 private lemma sq_norm_charProd_stopSq_le {c : ℝ} (hc : 0 ≤ c) (t : ℝ) {n i : ℕ} (hi : i ≤ k n)
     (ω : Ω) : ‖charProd (stopSq X c) t n i ω‖ ^ 2 ≤
