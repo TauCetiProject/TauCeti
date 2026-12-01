@@ -104,8 +104,9 @@ Similarly, if `‖e⁻¹ x‖ ≤ ‖x‖ / √λ`, then `‖M‖ ≤ λ⁻¹ �
 If a linear map vanishes on `Tᗮ`, its adjoint takes values in `T`
 (`LinearMap.adjoint_apply_mem_of_forall_mem_orthogonal`). The determinant of the adjoint of an
 endomorphism is the conjugate of its determinant (`LinearMap.det_adjoint`), and likewise for
-the adjoint equivalence (`ContinuousLinearEquiv.det_adjointEquiv`), so the determinants
-of an invertible real operator and of the adjoint of its inverse multiply to `1`
+continuous endomorphisms (`ContinuousLinearMap.det_adjoint`) and for the adjoint equivalence
+(`ContinuousLinearEquiv.det_adjointEquiv`), so the determinants of an invertible real operator
+and of the adjoint of its inverse multiply to `1`
 (`ContinuousLinearMap.det_mul_det_adjoint_ringInverse`). For a surjective
 linear map, the orthogonal complement of its kernel has the dimension of the codomain
 (`LinearMap.finrank_orthogonal_ker_of_surjective`).
@@ -883,6 +884,18 @@ theorem det_adjoint (f : E →ₗ[𝕜] E) : (adjoint f).det = star f.det := by
   rw [← det_toMatrix b.toBasis, ← det_toMatrix b.toBasis, toMatrix_adjoint b b,
     Matrix.det_conjTranspose]
 
+omit [FiniteDimensional 𝕜 E] in
+/-- The determinant of the adjoint of a continuous endomorphism is the conjugate of its
+determinant. If `E` is infinite-dimensional, both determinants are `1` by convention. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.det_adjoint [CompleteSpace E] (A : E →L[𝕜] E) :
+    (ContinuousLinearMap.adjoint A).det = star A.det := by
+  -- In infinite dimensions both determinants are `1`.
+  by_cases hE : FiniteDimensional 𝕜 E
+  · rw [ContinuousLinearMap.det, ContinuousLinearMap.det,
+      ← ContinuousLinearMap.adjoint_toLinearMap, LinearMap.det_adjoint]
+  · simp [ContinuousLinearMap.det, det_eq_one_of_not_module_finite hE]
+
 /-- If `‖C x‖ ≤ c * ‖x‖` for every `x` and `0 ≤ c`, then also `‖C† y‖ ≤ c * ‖y‖` for every `y`. -/
 theorem norm_adjoint_apply_le {C : E →ₗ[𝕜] F} {c : ℝ} (hc : 0 ≤ c)
     (hC : ∀ x, ‖C x‖ ≤ c * ‖x‖) (y : F) : ‖adjoint C y‖ ≤ c * ‖y‖ := by
@@ -1063,17 +1076,8 @@ omit [FiniteDimensional 𝕜 E] in
 @[simp]
 theorem det_adjointEquiv [CompleteSpace E] (A : E ≃L[𝕜] E) :
     LinearMap.det (A.adjointEquiv : E →ₗ[𝕜] E) = star (LinearMap.det (A : E →ₗ[𝕜] E)) := by
-  -- In infinite dimensions both determinants are `1`.
-  by_cases hE : FiniteDimensional 𝕜 E
-  swap
-  · simp [LinearMap.det_eq_one_of_not_module_finite hE]
-  have h : (A.adjointEquiv : E →ₗ[𝕜] E) = LinearMap.adjoint (A : E →ₗ[𝕜] E) := by
-    have hA : LinearMap.toContinuousLinearMap (A : E →ₗ[𝕜] E) = (A : E →L[𝕜] E) := by
-      ext; simp
-    ext x
-    rw [LinearMap.adjoint_eq_toCLM_adjoint, hA]
-    simp [adjointEquiv_apply]
-  rw [h, LinearMap.det_adjoint]
+  have h := (A : E →L[𝕜] E).det_adjoint
+  rwa [← coe_adjointEquiv, ContinuousLinearMap.det, ContinuousLinearMap.det] at h
 
 end ContinuousLinearEquiv
 
@@ -1084,7 +1088,7 @@ of the adjoint of its inverse multiply to `1`. -/
 theorem det_mul_det_adjoint_ringInverse {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : E →L[ℝ] E} (hA : IsUnit A) :
     A.det * (adjoint (Ring.inverse A)).det = 1 := by
-  rw [det, det, ← adjoint_toLinearMap, LinearMap.det_adjoint, star_trivial, ← LinearMap.det_comp,
-    ← toLinearMap_comp, ← mul_def, Ring.mul_inverse_cancel A hA, toLinearMap_one, map_one]
+  rw [det_adjoint, star_trivial, det, det, ← LinearMap.det_comp, ← toLinearMap_comp, ← mul_def,
+    Ring.mul_inverse_cancel A hA, toLinearMap_one, map_one]
 
 end ContinuousLinearMap
