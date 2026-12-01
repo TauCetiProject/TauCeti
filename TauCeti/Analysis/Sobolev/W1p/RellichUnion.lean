@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Operator.Compact.Domination
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.MeasureTheory.Function.Lp.Cover
 
@@ -19,8 +20,10 @@ be disjoint.
 The value of `u ∈ W^{1,p}(U ∪ V)`, restricted to `U`, is the value of the restriction of `u` to
 `U`, so the restriction to `Lᵖ(U)` of the value map of `U ∪ V` is the value map of `U` composed with
 the bounded restriction `W^{1,p}(U ∪ V) → W^{1,p}(U)`, which is compact; likewise on `V`. Since
-the norm of `Lᵖ(U ∪ V)` is controlled by the norms on `U` and on `V`, compactness into `Lᵖ(U ∪ V)`
-follows (`MeasureTheory.Lp.isCompactOperator_of_restrictOfSubsetL_comp`).
+the norm of `Lᵖ(U ∪ V)` is controlled by the norms on `U` and on `V`
+(`MeasureTheory.Lp.norm_le_norm_restrictOfSubsetL_add_norm_restrictOfSubsetL`), the value map of
+`U ∪ V` is dominated by these two compact operators, hence compact
+(`IsCompactOperator.of_norm_le_mul_sum`).
 
 For instance a finite union of bounded open intervals of the line, such as `(0, 1) ∪ (2, 3)`, has
 the Rellich property, which the min–max theory of the mixed eigenvalues of the Laplacian needs.
@@ -55,12 +58,19 @@ theorem W1p.isCompactOperator_valueL_sup
         W1p.value_restrictL_ae hW u] with x h₁ h₂
       simp only [Function.comp_apply, W1p.valueL_apply] at h₁ ⊢
       rw [h₁, h₂]
-  refine Lp.isCompactOperator_of_restrictOfSubsetL_comp
-    (SetLike.coe_subset_coe.mpr le_sup_left) (SetLike.coe_subset_coe.mpr le_sup_right)
-    (Opens.coe_sup U V).le ?_ ?_
-  · rw [hres le_sup_left]
-    exact hU.comp_clm (W1p.restrictL le_sup_left)
-  · rw [hres le_sup_right]
-    exact hV.comp_clm (W1p.restrictL le_sup_right)
+  -- The value map is dominated by its compact restrictions to `U` and to `V`.
+  set T : W1p mu (U ⊔ V) p →L[ℝ] Lp ℝ p (mu.restrict ((U ⊔ V : Opens E) : Set E)) := W1p.valueL
+  have h (b : Bool) : cond b U V ≤ U ⊔ V := by cases b; exacts [le_sup_right, le_sup_left]
+  refine IsCompactOperator.of_norm_le_mul_sum T.toLinearMap
+    (fun b => (Lp.restrictOfSubsetL (SetLike.coe_subset_coe.mpr (h b))).comp T)
+    (fun b => ?_) (C := 1) fun u => ?_
+  · rw [ContinuousLinearMap.coe_comp, hres (h b)]
+    cases b
+    · exact hV.comp_clm _
+    · exact hU.comp_clm _
+  · rw [one_mul, Fintype.sum_bool]
+    exact Lp.norm_le_norm_restrictOfSubsetL_add_norm_restrictOfSubsetL
+      (SetLike.coe_subset_coe.mpr (h true)) (SetLike.coe_subset_coe.mpr (h false))
+      (Opens.coe_sup U V).le _
 
 end TauCeti
