@@ -43,8 +43,8 @@ then computes it:
 
 This agrees with the homology of the cellular complex `A --(T - 𝟙)--> A` of the circle with one
 vertex and one edge, whose differential compares the coefficient transported once around the edge
-with the coefficient at its start; that cellular comparison is motivation only and is not
-formalised here.
+with the coefficient at its start; that cellular complex is computed separately, on the circle as
+a wedge of one circle, in `TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.WedgeCircles`.
 
 For the rank-one integral system of monodromy `-1`, coming from the sign representation
 `TauCeti.intSignRep` (`TauCeti.RepresentationTheory.Cyclic.IntSign`), the differential is `-2`.
