@@ -35,9 +35,9 @@ In degree one, the vanishing of `HH¹(A, M)` for separable `A` says that every d
 (degree-one cocycle) is inner, that is, of the form `a ↦ a m - m a`. Over a field and for
 finite-dimensional `M`, rank-nullity for `m ↦ (a ↦ a m - m a)` then gives
 `dim Der(A, M) + dim Z(M) = dim M`, where the centre `Z(M)` is `HH⁰(A, M)`. Over a nontrivial
-commutative ring `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`; over a
-field and for nonempty `ι`, that formula then shows its centre is one-dimensional. For a
-commutative ring `R`, every `R`-linear derivation `R → R` is zero.
+commutative ring `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1` and, for
+nonempty `ι`, its centre, the scalar matrices, is one-dimensional. For a commutative ring `R`,
+every `R`-linear derivation `R → R` is zero.
 
 ## Main results
 
@@ -51,8 +51,8 @@ commutative ring `R`, every `R`-linear derivation `R → R` is zero.
   over a field and for finite-dimensional `M`, `dim Der(A, M) + dim Z(M) = dim M`.
 * `TauCeti.finrank_hochschildBimoduleCocycles_one_matrix`,
   `TauCeti.finrank_hochschildBimoduleCocycles_zero_matrix`: over a nontrivial commutative ring
-  `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`; over a field and for
-  nonempty `ι`, its centre has dimension `1`.
+  `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1` and, for nonempty `ι`,
+  its centre has dimension `1`.
 * `TauCeti.hochschildBimoduleCocycles_one_self_eq_bot`: a commutative ring `R` has no nonzero
   `R`-linear derivations `R → R`.
 
@@ -230,8 +230,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable (K ι : Type*) [Fintype ι] [DecidableEq ι]
 
-section CommRing
-
 variable [CommRing K] [Nontrivial K]
 
 /-- **The derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`.** They are the
@@ -261,20 +259,22 @@ theorem finrank_hochschildBimoduleCocycles_one_matrix :
       LinearMap.range_neg, φ.finrank_map_eq]
     exact Matrix.finrank_adRange K ι
 
-end CommRing
-
-variable [Field K]
-
 /-- The centre of `Matrix ι ι K` for nonempty `ι`, as the degree-zero Hochschild cocycles, is
 one-dimensional. -/
 theorem finrank_hochschildBimoduleCocycles_zero_matrix [Nonempty ι] :
     Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 0) = 1 := by
-  have h := (isSeparabilityIdempotent_matrix_sum_single K (Classical.arbitrary ι)
-    ).finrank_hochschildBimoduleCocycles_one_add_finrank_zero (Matrix ι ι K)
-  rw [finrank_hochschildBimoduleCocycles_one_matrix, Module.finrank_matrix, Module.finrank_self,
-    mul_one, ← sq] at h
-  have : 0 < Fintype.card ι ^ 2 := pow_pos Fintype.card_pos 2
-  omega
+  let c := hochschildBimoduleCochainZeroEquiv K (Matrix ι ι K) (Matrix ι ι K)
+  have hc : (hochschildBimoduleCocycles K _ _ 0).map c.toLinearMap =
+      LinearMap.range (Algebra.linearMap K (Matrix ι ι K)) := by
+    ext m
+    rw [Submodule.mem_map_equiv, mem_hochschildBimoduleCocycles_zero_iff, LinearMap.mem_range]
+    simp_rw [c, hochschildBimoduleCochainZeroEquiv_symm_apply, MultilinearMap.constOfIsEmpty_apply,
+      Function.const_apply, smul_eq_mul, op_smul_eq_mul, ← Semigroup.mem_center_iff,
+      Matrix.center_eq_range, Set.mem_range, Algebra.linearMap_apply, Matrix.algebraMap_eq_diagonal,
+      Matrix.scalar_apply, Pi.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply]
+  rw [← c.finrank_map_eq, hc, LinearMap.finrank_range_of_inj, Module.finrank_self]
+  intro r s h
+  simpa [Matrix.algebraMap_eq_diagonal, Matrix.diagonal_eq_diagonal_iff] using h
 
 end Matrix
 
