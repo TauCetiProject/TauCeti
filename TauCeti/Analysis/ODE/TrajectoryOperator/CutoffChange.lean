@@ -143,22 +143,25 @@ theorem contDiff_cutoffChangePath (hw : ContDiff ℝ 1 w) (hχ : ∀ i, ContDiff
     ContDiff ℝ 1 (cutoffChangePath w χ χ' v) :=
   hw.exp.smul (ContDiff.sum fun i _ ↦ ((hχ i).sub (hχ' i)).smul contDiff_const)
 
-/-- **The derivative of the change-of-cutoff path.** Its image under the trajectory operator of
-`A - w' • id` is the difference of the end tails of `v` for the cutoffs `χ` and `χ'`. -/
-theorem hasDerivAt_cutoffChangePath {A : ℝ → F →L[ℝ] F} {s : ℝ} (hw : HasDerivAt w (w' s) s)
+/-- **The derivative of the change-of-cutoff path.** For a family `A(s) : F →L[ℝ] H` over the
+domain `F`, embedded into `H` by `j`, the image of the change-of-cutoff path under the trajectory
+operator `u ↦ (j ∘ u)' + (A - w' • j) u` is the difference of the end tails of `v` for the cutoffs
+`χ` and `χ'`. -/
+theorem hasDerivAt_map_cutoffChangePath {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+    (j : F →L[ℝ] H) {A : ℝ → F →L[ℝ] H} {s : ℝ} (hw : HasDerivAt w (w' s) s)
     (hχ : ∀ i, DifferentiableAt ℝ (χ i) s) (hχ' : ∀ i, DifferentiableAt ℝ (χ' i) s)
     (v : Π i, K i) :
-    HasDerivAt (cutoffChangePath w χ χ' v)
-      (∑ i, endTail w (χ i) (.id ℝ F) A (v i) s - ∑ i, endTail w (χ' i) (.id ℝ F) A (v i) s -
-        (A s - w' s • ContinuousLinearMap.id ℝ F) (cutoffChangePath w χ χ' v s)) s := by
+    HasDerivAt (fun s ↦ j (cutoffChangePath w χ χ' v s))
+      (∑ i, endTail w (χ i) j A (v i) s - ∑ i, endTail w (χ' i) j A (v i) s -
+        (A s - w' s • j) (cutoffChangePath w χ χ' v s)) s := by
   have hS : HasDerivAt (fun s ↦ ∑ i, (χ i s - χ' i s) • (v i : F))
       (∑ i, (deriv (χ i) s - deriv (χ' i) s) • (v i : F)) s :=
     HasDerivAt.fun_sum fun i _ ↦
       ((hχ i).hasDerivAt.sub (hχ' i).hasDerivAt).smul_const (v i : F)
-  refine (hw.exp.smul hS).congr_deriv ?_
-  simp only [endTail_apply, cutoffChangePath_apply, sub_apply, smul_apply,
-    ContinuousLinearMap.id_apply, map_smul, map_sum, map_sub, sub_smul, Finset.sum_sub_distrib,
-    Finset.smul_sum, smul_add, smul_sub, Finset.sum_add_distrib, mul_smul, smul_comm (w' s)]
+  refine (j.hasFDerivAt.comp_hasDerivAt s (hw.exp.smul hS)).congr_deriv ?_
+  simp only [endTail_apply, cutoffChangePath_apply, sub_apply, smul_apply, map_smul, map_sum,
+    map_sub, map_add, sub_smul, Finset.sum_sub_distrib, Finset.smul_sum, smul_add, smul_sub,
+    Finset.sum_add_distrib, mul_smul, smul_comm (w' s)]
   abel
 
 /-- **The solutions with given initial value and free endpoint variables do not depend on the
@@ -297,9 +300,11 @@ theorem trajectoryOperator_cutoffChangeL
     (memLp_finsetSum _ fun i _ ↦ hmem i (v i) (v i).property).sub
       (memLp_finsetSum _ fun i _ ↦ hmem' i (v i) (v i).property)
   obtain ⟨u, hDu, hu⟩ := exists_trajectoryOperator_ae_eq_of_hasDerivAt hAL
-    (fun s ↦ hasDerivAt_cutoffChangePath (hw.differentiable one_ne_zero s).hasDerivAt
-      (fun i ↦ (hχ i).differentiable one_ne_zero s)
-      (fun i ↦ (hχ' i).differentiable one_ne_zero s) v)
+    (fun s ↦ by
+      simpa only [ContinuousLinearMap.id_apply] using
+        (hasDerivAt_map_cutoffChangePath (.id ℝ F) (hw.differentiable one_ne_zero s).hasDerivAt
+          (fun i ↦ (hχ i).differentiable one_ne_zero s)
+          (fun i ↦ (hχ' i).differentiable one_ne_zero s) v))
     ((contDiff_cutoffChangePath hw hχ hχ' v).continuous.memLp_of_hasCompactSupport
       (hasCompactSupport_cutoffChangePath hsupp v)) hg
   rw [cutoffChangeL_eq_of_prev_ae_eq hu]
