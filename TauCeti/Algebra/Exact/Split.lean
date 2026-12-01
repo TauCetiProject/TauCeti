@@ -66,9 +66,10 @@ theorem prodEquivOfSection_apply (a : F × (M ⧸ F)) :
 @[simp]
 theorem prodEquivOfSection_symm_apply_snd (m : M) :
     ((F.prodEquivOfSection s hs).symm m).2 = F.mkQ m := by
-  conv_rhs => rw [← (F.prodEquivOfSection s hs).apply_symm_apply m]
-  rw [prodEquivOfSection_apply, map_add, F.mkQ_apply, (Quotient.mk_eq_zero F).2 (Subtype.prop _),
-    zero_add, ← LinearMap.comp_apply, hs, LinearMap.id_apply]
+  -- Apply `mkQ` to `m = x + s y`: the `F` part `x` vanishes and `mkQ (s y) = y`.
+  have hs' (y : M ⧸ F) : Quotient.mk (s y) = y := LinearMap.congr_fun hs y
+  simpa [hs', (Quotient.mk_eq_zero F).2 (Subtype.prop _), -LinearEquiv.apply_symm_apply] using
+    congrArg F.mkQ ((F.prodEquivOfSection s hs).apply_symm_apply m)
 
 @[simp]
 theorem prodEquivOfSection_symm_apply_fst (m : M) :
