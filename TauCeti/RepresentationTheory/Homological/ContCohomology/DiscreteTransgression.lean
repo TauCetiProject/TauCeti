@@ -44,6 +44,9 @@ transgression and its exactness are then those of
 * `TauCeti.ContCohomology.fiveTerm_exact_H1N_of_discreteTopology` and
   `TauCeti.ContCohomology.fiveTerm_exact_H2Q_of_discreteTopology`: exactness of the five-term
   sequence at `H¹(N, M)^{G ⧸ N}` and at `H²(G ⧸ N, M ^ N)`.
+* `TauCeti.ContCohomology.explicitResConj1_top_bijective` and
+  `TauCeti.ContCohomology.explicitInfl1_bot_bijective`: for `N = G` restriction, and for `N = 1`
+  inflation, is an isomorphism in degree one.
 -/
 
 public section
@@ -110,5 +113,25 @@ inflates to zero in `H²(G, M)` exactly when it is a transgression. -/
 theorem fiveTerm_exact_H2Q_of_discreteTopology :
     (discreteTransgression G M N).range = (explicitInfl2 G M N).ker :=
   fiveTerm_exact_H2Q_transgressionOfLifts G M N _
+
+/-! ### The extreme cases `N = G` and `N = 1` -/
+
+/-- **The five-term sequence for `N = G`.** The quotient `G ⧸ G` is trivial, so its cohomology
+vanishes in degrees one and two, and restriction `H¹(G, M) → H¹(⊤, M)^{G ⧸ ⊤}` to the subgroup
+`⊤` is bijective. -/
+theorem explicitResConj1_top_bijective : Function.Bijective (explicitResConj1 G M ⊤) := by
+  have : Subsingleton (G ⧸ (⊤ : Subgroup G)) := QuotientGroup.subsingleton_quotient_top
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨z, rfl⟩ := (explicitInfResConj_exact G M ⊤).ge hx
+    rw [Subsingleton.elim z 0, map_zero]
+  · have hy : y ∈ (discreteTransgression G M ⊤).ker := Subsingleton.elim _ _
+    rw [← fiveTerm_exact_H1N_of_discreteTopology] at hy
+    exact hy
+
+/-- **The five-term sequence for `N = 1`.** The trivial subgroup has vanishing `H¹`, so inflation
+`H¹(G ⧸ 1, M ^ 1) → H¹(G, M)` is bijective. -/
+theorem explicitInfl1_bot_bijective : Function.Bijective (explicitInfl1 G M ⊥) :=
+  ⟨explicitInfl1_injective G M ⊥, fun x ↦
+    (explicitInfRes_exact G M ⊥).ge (Subsingleton.elim (explicitRes1 G M ⊥ x) 0)⟩
 
 end TauCeti.ContCohomology
