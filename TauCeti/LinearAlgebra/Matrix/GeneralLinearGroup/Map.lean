@@ -32,6 +32,8 @@ all of which a construction transporting a group of matrices along a change of s
   inclusion of a subring, and `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares
   the subrings on the two sides of a ring hom.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
+* `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
+  undoes `g` on vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
   `I` consists of the matrices congruent to the identity matrix entrywise modulo `I`.
 * `Matrix.GeneralLinearGroup.ker_map_quotientMk_mono`: that kernel decreases with the ideal.
@@ -116,6 +118,13 @@ protected theorem map_neg (f : R →+* S) (g : GL n R) :
     Matrix.GeneralLinearGroup.map f (-g) = -Matrix.GeneralLinearGroup.map f g := by
   ext i j
   simp [Matrix.GeneralLinearGroup.map_apply]
+
+/-- After change of scalars along `f`, multiplying a vector by `g` and then by `g⁻¹` returns it;
+this is Mathlib's `coe_map_inv_mul_map` for vectors. Not a simp lemma: `simp` already proves it
+with `Matrix.mulVec_mulVec` and `coe_map_inv_mul_map`. -/
+theorem coe_map_inv_mulVec_map_mulVec (f : R →+* S) (g : GL n R) (v : n → S) :
+    g.val⁻¹.map f *ᵥ (g.val.map f *ᵥ v) = v := by
+  rw [Matrix.mulVec_mulVec, coe_map_inv_mul_map, Matrix.one_mulVec]
 
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)`, the principal congruence level of `I`,
 consists of the matrices congruent to the identity matrix entrywise modulo `I`. -/

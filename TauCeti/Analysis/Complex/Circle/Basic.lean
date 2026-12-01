@@ -10,12 +10,12 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.NumberTheory.Real.Irrational
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousMap.Star
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 import Mathlib.Analysis.Calculus.FDeriv.Comp
@@ -46,6 +46,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   `Circle.coe_homeomorphSphere_exp_re` and `Circle.coe_homeomorphSphere_exp_im`
   computing the real and imaginary parts of `exp (i x)` on the sphere, and
   `Circle.pathConnectedSpace_sphere`: the unit sphere of `ℂ` is path-connected.
+* `AddCircle.homeomorphUnitSphere`: `AddCircle T ≃ₜ sphere (0 : ℂ) 1`, `[s] ↦ e^{2πis/T}`, with
+  its values `1` and `-1` at `0` and `T / 2`.
 * `Circle.expContinuousMonoidHom`: `t ↦ exp (i t)` as a continuous homomorphism
   `Multiplicative ℝ →ₜ* Circle`.
 * `Circle.coordinate`: the coordinate function `z ↦ z` in `C(S¹, ℂ)`, and
@@ -551,6 +553,38 @@ theorem mem_iff_pow_natCard_eq_one (H : Subgroup Circle) [Finite H] {x : Circle}
     Subgroup.card_map_of_injective hinj, mem_rootsOfUnity, ← map_pow, map_eq_one_iff _ hinj]
 
 end Circle
+
+namespace AddCircle
+
+variable {T : ℝ}
+
+/-- For a nonzero period `T`, the additive circle `AddCircle T` is homeomorphic to the unit sphere
+of `ℂ` by `[s] ↦ e^{2πis/T}`: `AddCircle.homeomorphCircle` followed by `Circle.homeomorphSphere`. -/
+def homeomorphUnitSphere (hT : T ≠ 0) : AddCircle T ≃ₜ sphere (0 : ℂ) 1 :=
+  (homeomorphCircle hT).trans Circle.homeomorphSphere
+
+@[simp]
+theorem coe_homeomorphUnitSphere_apply (hT : T ≠ 0) (θ : AddCircle T) :
+    (homeomorphUnitSphere hT θ : ℂ) = toCircle θ := by
+  simp [homeomorphUnitSphere, homeomorphCircle_apply]
+
+/-- `AddCircle.homeomorphUnitSphere` sends `0` to the point `1` of the unit sphere of `ℂ`. -/
+@[simp]
+theorem homeomorphUnitSphere_zero (hT : T ≠ 0) : homeomorphUnitSphere hT 0 = 1 :=
+  Subtype.ext (by simp [Metric.unitSphere.coe_one])
+
+/-- `AddCircle.homeomorphUnitSphere` sends the half-period `T / 2` to the point `-1` of the unit
+sphere of `ℂ`. -/
+theorem homeomorphUnitSphere_half (hT : T ≠ 0) :
+    homeomorphUnitSphere hT ((T / 2 : ℝ) : AddCircle T) = -1 :=
+  Subtype.ext (by
+    rw [coe_homeomorphUnitSphere_apply, toCircle_apply_mk, Circle.coe_exp,
+      show ((2 * Real.pi / T * (T / 2) : ℝ) : ℂ) * Complex.I = Real.pi * Complex.I by
+        rw [show 2 * Real.pi / T * (T / 2) = Real.pi by field_simp],
+      Complex.exp_pi_mul_I]
+    simp [Metric.unitSphere.coe_one])
+
+end AddCircle
 
 /-- **An infinite power of the circle does not embed in a finite one**: no homomorphism
 `(ι → S¹) → (κ → S¹)` with `ι` infinite and `κ` finite is injective, since it would map the

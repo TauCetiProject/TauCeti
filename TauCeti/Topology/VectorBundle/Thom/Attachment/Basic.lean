@@ -39,7 +39,12 @@ Thom pair `(Eᵢ, (Eᵢ)₀)`:
   `Hⁿ(Z, X; R, M) ≅ ⨁ᵢ Hⁿ(Eᵢ, (Eᵢ)₀; R, M)`.
 * **Ambient strong deformation retract**
   (`TauCeti.singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles`): when `Y`
-  contains `Z` and strong deformation retracts onto `Z`, `⨁ᵢ Hₙ(Eᵢ, (Eᵢ)₀; R) ≅ Hₙ(Y, X; R)`.
+  contains `Z` and strong deformation retracts onto `Z`, `⨁ᵢ Hₙ(Eᵢ, (Eᵢ)₀; R) ≅ Hₙ(Y, X; R)`, and
+  the attaching maps followed by the inclusion into `(Y, X)` induce isomorphisms
+  `⨁ᵢ Hₙ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ); R) ≅ Hₙ(Y, X; R)` and
+  `Hⁿ(Y, X; R, M) ≅ ⨁ᵢ Hⁿ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ); R, M)`
+  (`TauCeti.isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles`,
+  `TauCeti.isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDiscBundles`).
 
 For a family indexed by `Option α`, let `X'` be the union of `X` with the images of `f (some j)`.
 Because each `f (some j)` is a closed embedding and `α` is finite, `X'` is closed in `Z`, and the
@@ -496,6 +501,81 @@ theorem singularHomologyMap_gaugeDiscSpherePairMap_comp_ι_isoDeformationRetract
     singularHomologyMap_gaugeDiscSpherePairMap_comp_ι_isoThomPairs_hom_assoc,
     ← TopPair.singularHomologyMap_comp_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id,
     ← TopPair.singularHomologyMap_comp]
+
+include hρ hf hX hfX hdisj hfcover G in
+/-- **Attaching a finite family of gauge disc bundles inside an ambient strong deformation retract
+induces direct-sum isomorphisms on relative singular homology.** Let `X ⊆ Z ⊆ Y` be nested subsets
+of `M` such that `X` is closed in `Z`, `Z` is obtained from `X` by attaching a finite family of
+gauge disc bundles `D_{ρᵢ}(Eᵢ)` along `S_{ρᵢ}(Eᵢ)` through `fᵢ`, and `Y` strong deformation
+retracts onto `Z`. Then the maps `fᵢ` followed by the inclusion `(Z, X) ⟶ (Y, X)` induce an
+isomorphism `⨁ᵢ Hₙ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ); R) ≅ Hₙ(Y, X; R)` in every degree. -/
+theorem isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles
+    (R : C) (n : ℕ) :
+    IsIso (biproduct.desc fun i ↦ TopPair.singularHomologyMap
+      (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
+        fun _ hx ↦ by simpa using hx) R n) := by
+  -- Through the disc-sphere pair maps into the Thom pairs, the map is the decomposition
+  -- `singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles`.
+  have hdesc : (biproduct.desc fun i ↦ TopPair.singularHomologyMap
+      (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
+        fun _ hx ↦ by simpa using hx) R n) =
+      biproduct.map (fun i ↦ TopPair.singularHomologyMap (gaugeDiscSpherePairMap (hρ i)) R n) ≫
+        (singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles
+          hρ hXZ hZY hf hX hfX hdisj hfcover ret G R n).hom := by
+    ext i
+    simp
+  have hmap : IsIso (biproduct.map fun i ↦
+      TopPair.singularHomologyMap (gaugeDiscSpherePairMap (hρ i)) R n) :=
+    (biproduct.mapIso fun i ↦ @asIso _ _ _ _ _
+      (isIso_singularHomologyMap_gaugeDiscSpherePairMap (hρ i) R n)).isIso_hom
+  rw [hdesc]
+  infer_instance
+
+omit [HasFiniteBiproducts C] in
+include hρ hf hX hfX hdisj hfcover G in
+/-- **Attaching a finite family of gauge disc bundles inside an ambient strong deformation retract
+induces direct-sum isomorphisms on relative singular cohomology.** Under the hypotheses of
+`TauCeti.isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles`, the maps
+`fᵢ` followed by the inclusion `(Z, X) ⟶ (Y, X)` induce an isomorphism
+`Hⁿ(Y, X; R, N) ≅ ⨁ᵢ Hⁿ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ); R, N)` in every degree. -/
+theorem isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDiscBundles
+    (R : C) (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ) :
+    IsIso (biproduct.lift fun i ↦ TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
+      (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
+        fun _ hx ↦ by simpa using hx) n) := by
+  let e := TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ
+  set incl := TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hXZ (hXZ.trans hZY)
+    (ContinuousMap.inclusion hZY) fun _ hx ↦ by simpa using hx
+  -- Read through `e`, the maps `fᵢ` attach the disc bundles to `X` inside the space `Z`.
+  have hattach := isIso_biproductLift_singularCohomologyMap_of_attach_gaugeDiscBundles
+    (f := fun i ↦ f i ≫ e.inv) hρ
+    (fun i ↦ (fst_comp_ofSubsetPreimageValIso_inv hXZ (f := f) i).symm ▸ hf i) hX
+    (fun i v hv ↦ hfX i v (by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hv))
+    (pairwise_disjoint_comp_ofSubsetPreimageValIso_inv hXZ hdisj)
+    (eq_univ_of_forall fun z ↦ (eq_univ_iff_forall.1 hfcover z).imp_right fun hz ↦ by
+      obtain ⟨i, hzi⟩ := mem_iUnion.1 hz
+      exact mem_iUnion.2 ⟨i, by rwa [fst_comp_ofSubsetPreimageValIso_inv]⟩) R k N n
+  -- The inclusion `(Z, X) ⟶ (Y, X)` is an isomorphism on cohomology, since `Y` deformation
+  -- retracts onto `Z`.
+  have hincl : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) incl n) :=
+    TopPair.isIso_singularCohomologyMap_ofInclusionMap_inclusion_of_homotopyRel
+      (X := TopCat.of M) hXZ hZY ret G R k N n
+  have he : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) e.hom n) :=
+    TopPair.singularCohomologyMapIso_hom (R := R) (k := k) (M := N) e n ▸
+      (TopPair.singularCohomologyMapIso R k N e n).isIso_hom
+  -- The map in question factors as `incl^* ≫ e.hom^* ≫ ∏ᵢ (fᵢ ≫ e.inv)^*`.
+  have hlift : TopPair.singularCohomologyMap (R := R) (k := k) (M := N) incl n ≫
+      TopPair.singularCohomologyMap (R := R) (k := k) (M := N) e.hom n ≫
+        (biproduct.lift fun i ↦
+          TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (f i ≫ e.inv) n) =
+      biproduct.lift fun i ↦ TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
+        (f i ≫ incl) n :=
+    biproduct.hom_ext _ _ fun i ↦ by
+      simp only [Category.assoc, biproduct.lift_π]
+      rw [← TopPair.singularCohomologyMap_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id,
+        ← TopPair.singularCohomologyMap_comp]
+  rw [← hlift]
+  infer_instance
 
 end DeformationRetract
 

@@ -598,8 +598,19 @@ private lemma exists_rat_mul_specialFiberMultiplicity_of_vecMul_eq_zero
       (fun j ↦ (v j : ℚ)) = 0 := by
     rw [Matrix.map_intCast_mulVec, hAv]
     exact funext fun _ ↦ Int.cast_zero
-  exact (toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff
+  have h := (toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff
     hX hη h₀ h₁ hπ hreg hconn (fun j ↦ (v j : ℚ))).mp (by rw [hmul, dotProduct_zero])
+  -- The cross-products agree, so `v` is the multiple of `m` by any ratio `v i₀ / m i₀`.
+  rcases isEmpty_or_nonempty (toBase.finite_setOf_base_eq_closedPoint
+    (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset with hC | ⟨⟨i₀⟩⟩
+  · exact ⟨0, isEmptyElim⟩
+  have hm : (toBase.specialFiberMultiplicity π i₀ : ℚ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (toBase.specialFiberMultiplicity_pos hη
+      (hπ ▸ Ideal.mem_span_singleton_self π) (toBase.ne_zero_of_base_ne_closedPoint hη hπ) i₀
+      ((Set.Finite.mem_toFinset _).mp i₀.property)).ne'
+  refine ⟨v i₀ / toBase.specialFiberMultiplicity π i₀, fun j ↦ ?_⟩
+  rw [div_mul_eq_mul_div, eq_div_iff hm]
+  linear_combination h j i₀
 
 /-- **Isotropic vertical kernel on a connected special fibre.** On a regular proper flat model with
 connected special fibre `X_s = ∑_i m_i C_i`, any model line-bundle class `a` that is trivial on

@@ -49,7 +49,7 @@ open QuaternionGroup in
 /-- The automorphism of `Q₈ = QuaternionGroup 2` permuting the quaternion units cyclically,
 `i = a 1 ↦ j = xa 0 ↦ k = xa 3 ↦ i`. It is the action of an element of order `3` of `SL(2, 3)`
 on its normal subgroup `Q₈`. -/
-def quaternionCycle : MulAut (QuaternionGroup 2) where
+@[expose] def quaternionCycle : MulAut (QuaternionGroup 2) where
   toFun
     | a i => (![a 0, xa 0, a 2, xa 2] : Fin 4 → QuaternionGroup 2) i
     | xa i => (![xa 3, a 3, xa 1, a 1] : Fin 4 → QuaternionGroup 2) i
@@ -61,7 +61,7 @@ def quaternionCycle : MulAut (QuaternionGroup 2) where
   map_mul' := by decide
 
 /-- `quaternionCycle` has order `3`. -/
-example : orderOf quaternionCycle = 3 := by
+theorem orderOf_quaternionCycle : orderOf quaternionCycle = 3 := by
   refine orderOf_eq_prime ?_ ?_
   · ext g
     revert g
