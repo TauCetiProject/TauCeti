@@ -49,11 +49,15 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
 
 * `TauCeti.labelSign_mul_self`, `TauCeti.labelSign_not`, `TauCeti.sum_labelSign`: the label
   sign squares to `1`, flips under negation of the label, and averages to `0`;
-  `TauCeti.measurable_labelSign`.
+  `TauCeti.measurable_labelSign`; `TauCeti.labelSign_mul_pos_iff`: a positive margin means the
+  score has the sign of the label.
 * `TauCeti.measurable_zeroOneLoss`, `TauCeti.integrable_zeroOneLoss`: the `0`–`1` loss of a
   measurable classifier is measurable, and integrable under a finite measure.
 * `TauCeti.classificationError_eq_integral`: the error mass of a measurable classifier as the
   integral of the `0`–`1` loss.
+* `TauCeti.measurable_classificationError`: under an s-finite measure, the error mass of a
+  classifier `H s` depending jointly measurably on a parameter `s` (such as the training sample)
+  is measurable in `s`.
 * `TauCeti.classificationError_eq_zero_iff`,
   `TauCeti.classificationError_add_classificationError_not`.
 * `TauCeti.classificationError_le_add_measureReal_ne`,
@@ -80,6 +84,7 @@ public section
 noncomputable section
 
 open MeasureTheory Finset
+open scoped symmDiff
 
 namespace TauCeti
 
@@ -110,6 +115,13 @@ theorem labelSign_not (b : Bool) : labelSign (!b) = -labelSign b := by
 /-- The sign of a label squares to `1`. -/
 @[simp]
 theorem labelSign_mul_self (b : Bool) : labelSign b * labelSign b = 1 := by
+  cases b <;> simp
+
+/-- A score `r` has positive margin `labelSign b * r` exactly when it has the sign of the label:
+`0 < r` for `b = true` and `r < 0` for `b = false`. A zero score has margin `0`. -/
+@[simp]
+theorem labelSign_mul_pos_iff (b : Bool) (r : ℝ) :
+    0 < labelSign b * r ↔ if b then 0 < r else r < 0 := by
   cases b <;> simp
 
 /-- The sign of a label has absolute value `1`. -/
@@ -215,6 +227,18 @@ theorem classificationError_eq_integral (P : Measure (X × Bool)) {h : X → Boo
   rw [classificationError_def, zeroOneLoss_eq_indicator,
     integral_indicator_one (measurableSet_errorSet hh)]
 
+/-- Under an s-finite measure `P`, if the classifier `H s` depends jointly measurably on a
+parameter `s`, such as the training sample of a learning rule, then its error mass is a
+measurable function of `s`. -/
+theorem measurable_classificationError {S : Type*} [MeasurableSpace S] (P : Measure (X × Bool))
+    [SFinite P] {H : S → X → Bool} (hH : Measurable (Function.uncurry H)) :
+    Measurable fun s ↦ classificationError P (H s) := by
+  have hE : MeasurableSet {p : S × (X × Bool) | H p.1 p.2.1 ≠ p.2.2} :=
+    measurableSet_ne_fun (hH.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd)))
+      (measurable_snd.comp measurable_snd)
+  simp only [classificationError_def, Measure.real]
+  exact (measurable_measure_prodMk_left hE).ennreal_toReal
+
 /-- Under a probability measure, a measurable classifier and the opposite classifier have
 misclassification probabilities adding up to `1`: exactly one of the two errs at each pair. -/
 theorem classificationError_add_classificationError_not (P : Measure (X × Bool))
@@ -226,31 +250,41 @@ theorem classificationError_add_classificationError_not (P : Measure (X × Bool)
   rw [classificationError_def, classificationError_def, hc,
     measureReal_add_measureReal_compl (measurableSet_errorSet hh), probReal_univ]
 
+omit [MeasurableSpace X] in
+/-- The set where two Boolean maps disagree is the symmetric difference of the sets where they
+are `true`. -/
+private theorem setOf_ne_eq_symmDiff {α : Type*} (a b : α → Bool) :
+    {z | a z ≠ b z} = {z | a z = true} ∆ {z | b z = true} := by
+  ext z
+  simp only [Set.mem_ofPred_eq, Set.mem_symmDiff]
+  cases a z <;> cases b z <;> decide
+
 /-- Under a finite measure, the error mass of `h` is at most that of `g` plus the mass of the
 set where the two classifiers disagree. No measurability is needed. -/
 theorem classificationError_le_add_measureReal_ne (P : Measure (X × Bool)) [IsFiniteMeasure P]
     (h g : X → Bool) :
     classificationError P h ≤ classificationError P g + P.real {z | h z.1 ≠ g z.1} := by
-  have hsub : {z : X × Bool | h z.1 ≠ z.2} ⊆ {z | h z.1 ≠ g z.1} ∪ {z | g z.1 ≠ z.2} := by
-    intro z hz
-    by_cases hg : h z.1 = g z.1
-    · exact Or.inr fun he ↦ hz (hg.trans he)
-    · exact Or.inl hg
-  rw [classificationError_def, classificationError_def, add_comm]
-  exact (measureReal_mono hsub).trans (measureReal_union_le _ _)
+  -- The triangle inequality for the symmetric differences of the sets where `h`, `g` and the
+  -- label are `true`.
+  rw [classificationError_def, classificationError_def,
+    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) Prod.snd,
+    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ g z.1) Prod.snd,
+    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) fun z ↦ g z.1, add_comm]
+  exact measureReal_symmDiff_le _
 
 /-- Under a finite measure, the mass of the set where two classifiers disagree is at most the sum
 of their error masses. No measurability is needed. -/
 theorem measureReal_ne_le_classificationError_add (P : Measure (X × Bool)) [IsFiniteMeasure P]
     (h g : X → Bool) :
     P.real {z | h z.1 ≠ g z.1} ≤ classificationError P h + classificationError P g := by
-  have hsub : {z : X × Bool | h z.1 ≠ g z.1} ⊆ {z | h z.1 ≠ z.2} ∪ {z | g z.1 ≠ z.2} := by
-    intro z hz
-    by_cases hh : h z.1 = z.2
-    · exact Or.inr fun hg ↦ hz (hh.trans hg.symm)
-    · exact Or.inl hh
-  rw [classificationError_def, classificationError_def]
-  exact (measureReal_mono hsub).trans (measureReal_union_le _ _)
+  -- The triangle inequality for the symmetric differences of the sets where `h`, the label and
+  -- `g` are `true`.
+  rw [classificationError_def, classificationError_def,
+    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) Prod.snd,
+    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ g z.1) Prod.snd,
+    setOf_ne_eq_symmDiff (fun z : X × Bool ↦ h z.1) fun z ↦ g z.1,
+    symmDiff_comm {z : X × Bool | g z.1 = true}]
+  exact measureReal_symmDiff_le _
 
 end ClassificationError
 
@@ -266,7 +300,8 @@ predicted and the observed labels divided by `n` (`0` for the empty sample). -/
 def empiricalError (h : X → Bool) (z : Fin n → X × Bool) : ℝ :=
   (hammingDist (fun i ↦ h (z i).1) (fun i ↦ (z i).2) : ℝ) / n
 
-/-- The defining formula of `empiricalError` as a count of misclassified sample points. -/
+/-- The defining formula of `empiricalError`: the number of misclassified sample points divided by
+the sample size `n`. -/
 theorem empiricalError_def (h : X → Bool) (z : Fin n → X × Bool) :
     empiricalError h z = ((univ.filter fun i ↦ h (z i).1 ≠ (z i).2).card : ℝ) / n :=
   (rfl)
@@ -326,12 +361,14 @@ theorem empiricalError_congr {f g : X → Bool} {z : Fin n → X × Bool}
 up to `1`. -/
 theorem empiricalError_add_empiricalError_not [NeZero n] (h : X → Bool) (z : Fin n → X × Bool) :
     empiricalError h z + empiricalError (fun x ↦ !h x) z = 1 := by
+  -- The opposite classifier errs exactly where `h` agrees with the label.
   have hc : (univ.filter fun i ↦ (!h (z i).1) ≠ (z i).2) =
-      univ.filter fun i ↦ ¬h (z i).1 ≠ (z i).2 :=
-    filter_congr fun i _ ↦ not_congr Bool.not_eq_iff
-  rw [empiricalError_def, empiricalError_def, hc, ← add_div, ← Nat.cast_add,
-    card_filter_add_card_filter_not, card_univ, Fintype.card_fin,
-    div_self (Nat.cast_ne_zero.mpr (NeZero.ne n) : (n : ℝ) ≠ 0)]
+      univ.filter fun i ↦ h (z i).1 = (z i).2 :=
+    filter_congr fun i _ ↦ (not_congr Bool.not_eq_iff).trans not_not
+  have hcard := card_filter_eq_add_hammingDist (fun i ↦ h (z i).1) fun i ↦ (z i).2
+  rw [Fintype.card_fin] at hcard
+  rw [empiricalError_eq_hammingDist, empiricalError_def, hc, ← add_div, ← Nat.cast_add, add_comm,
+    hcard, div_self (Nat.cast_ne_zero.mpr (NeZero.ne n) : (n : ℝ) ≠ 0)]
 
 variable [MeasurableSpace X]
 
@@ -352,8 +389,8 @@ theorem integrable_empiricalError (P : Measure (X × Bool)) [IsFiniteMeasure P] 
 
 /-- The empirical error is unbiased: under an i.i.d. sample of size `n ≠ 0` from a probability
 measure `P`, the mean empirical error of a measurable classifier is its misclassification
-probability. The same integral identity holds, with both sides `0`, when `P` is the zero
-measure. -/
+probability. For `n ≠ 0` the same integral identity holds, with both sides `0`, when `P` is the
+zero measure. -/
 theorem integral_empiricalError [NeZero n] (P : Measure (X × Bool))
     [IsZeroOrProbabilityMeasure P] {h : X → Bool} (hh : Measurable h) :
     ∫ z, empiricalError h z ∂(Measure.pi fun _ : Fin n ↦ P) = classificationError P h := by
