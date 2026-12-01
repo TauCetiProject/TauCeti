@@ -202,10 +202,7 @@ noncomputable def map (S : HyperbolicSplitting I f Λ) (h : M ≃ₘ^1⟮I, J⟯
     (norm_mfderiv_le_of_mem_pushSubspace (hc.iterate_right n) (S.mapsTo.iterate n) hAB hBA
       S.stable (fun x ↦ S.norm_stable_le x n) y v hv).trans_eq (by ring)
   norm_unstable_le y n v hv := by
-    have hfsymm : MapsTo f.symm Λ Λ := by
-      rintro x hx
-      obtain ⟨a, ha, rfl⟩ := himage.symm ▸ hx
-      rwa [f.symm_apply_apply]
+    have hfsymm : MapsTo f.symm Λ Λ := (f.image_eq_preimage_symm Λ ▸ himage).ge
     have hcsymm : Semiconj h f.symm g.symm :=
       hc.inverses_right f.apply_symm_apply g.symm_apply_apply
     exact (norm_mfderiv_le_of_mem_pushSubspace (hcsymm.iterate_right n) (hfsymm.iterate n) hAB

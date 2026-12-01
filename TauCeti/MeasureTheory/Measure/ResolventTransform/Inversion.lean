@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Basic.Real.Sign
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Interval
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
@@ -91,18 +91,7 @@ theorem intervalIntegral_im_resolventTransform (a b η : ℝ) :
 theorem tendsto_intervalIntegral_im_resolventTransform {a b : ℝ} (hab : a < b) :
     Tendsto (fun η : ℝ => π⁻¹ * ∫ x in a..b, (resolventTransform μ (x + η * I)).im) (𝓝[>] 0)
       (𝓝 (μ.real (Ioo a b) + (μ.real {a} + μ.real {b}) / 2)) := by
-  have hlim : ∫ t, (Real.sign (b - t) - Real.sign (a - t)) / 2 ∂μ =
-      μ.real (Ioo a b) + (μ.real {a} + μ.real {b}) / 2 := by
-    simp_rw [Real.sign_sub_sub_sign_sub_div_two hab]
-    have hi (s : Set ℝ) (hs : MeasurableSet s) : Integrable (s.indicator (1 : ℝ → ℝ)) μ :=
-      (integrable_const 1).indicator hs
-    have ha := hi _ (measurableSet_singleton a)
-    have hb := hi _ (measurableSet_singleton b)
-    rw [integral_add (hi _ measurableSet_Ioo) ?_, integral_div, integral_add ha hb,
-      integral_indicator_one measurableSet_Ioo, integral_indicator_one (measurableSet_singleton a),
-      integral_indicator_one (measurableSet_singleton b)]
-    exact (ha.add hb).div_const 2
-  rw [← hlim]
+  rw [← μ.integral_sign_sub_sub_sign_sub_div_two hab (measure_ne_top μ _)]
   have heq : (fun η : ℝ => ∫ t, π⁻¹ * (Real.arctan ((b - t) / η) - Real.arctan ((a - t) / η)) ∂μ)
       =ᶠ[𝓝[>] 0] fun η => π⁻¹ * ∫ x in a..b, (resolventTransform μ (x + η * I)).im := by
     filter_upwards [self_mem_nhdsWithin] with η _
