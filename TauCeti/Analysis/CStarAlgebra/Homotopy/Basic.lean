@@ -320,7 +320,7 @@ every idempotent element to vanish. -/
 theorem Homotopy.eq_zero_of_isIdempotentElem {𝕜 A : Type*} [Monoid 𝕜] [NonUnitalNormedRing A]
     [DistribMulAction 𝕜 A] [ContinuousConstSMul 𝕜 A] [StarAddMonoid A] [ContinuousStar A]
     (H : Homotopy (.id 𝕜 A) (0 : A →⋆ₙₐ[𝕜] A)) {e : A} (he : IsIdempotentElem e) : e = 0 :=
-  (H.apply_eq_zero_iff_of_isIdempotentElem he).mpr rfl
+  (H.apply_eq_zero_iff_of_isIdempotentElem he).mpr (NonUnitalStarAlgHom.zero_apply e)
 
 end NormedIdempotent
 
