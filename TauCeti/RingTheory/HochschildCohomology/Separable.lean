@@ -44,8 +44,8 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
 * `TauCeti.finrank_hochschildBimoduleCocycles_one_matrix`,
   `TauCeti.finrank_hochschildBimoduleCocycles_zero_matrix`: over a field `K`, the derivations of
   `Matrix ι ι K` have dimension `card ι ^ 2 - 1` and its centre has dimension `1`.
-* `TauCeti.hochschildBimoduleCocycles_one_self_eq_bot`: a commutative ring has no nonzero
-  derivations into itself.
+* `TauCeti.hochschildBimoduleCocycles_one_self_eq_bot`: a commutative ring `R` has no nonzero
+  `R`-linear derivations `R → R`.
 
 ## References
 
@@ -222,8 +222,8 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable (K ι : Type*) [Field K] [Fintype ι] [DecidableEq ι]
 
 /-- **The derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`.** They are the
-degree-one Hochschild cocycles, all inner, and `m ↦ (a ↦ a m - m a)` identifies them with the
-inner derivations of `Matrix.finrank_adRange`. -/
+degree-one Hochschild cocycles; they are all inner, and `m ↦ (a ↦ a m - m a)` identifies them
+with the inner derivations `ad(Matrix ι ι K)`. -/
 theorem finrank_hochschildBimoduleCocycles_one_matrix :
     Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 1) =
       Fintype.card ι ^ 2 - 1 := by
@@ -248,9 +248,8 @@ theorem finrank_hochschildBimoduleCocycles_one_matrix :
       LinearMap.range_neg, φ.finrank_map_eq]
     exact Matrix.finrank_adRange K ι
 
-/-- The centre of the matrix algebra `Matrix ι ι K`, as the degree-zero Hochschild cocycles, is
-one-dimensional: by `finrank_hochschildBimoduleCocycles_one_add_finrank_zero`, the centre and the
-derivations have dimensions adding up to `card ι ^ 2`. -/
+/-- The centre of `Matrix ι ι K` for nonempty `ι`, as the degree-zero Hochschild cocycles, is
+one-dimensional. -/
 theorem finrank_hochschildBimoduleCocycles_zero_matrix [Nonempty ι] :
     Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 0) = 1 := by
   have h := (isSeparabilityIdempotent_matrix_sum_single K (Classical.arbitrary ι)
@@ -262,8 +261,8 @@ theorem finrank_hochschildBimoduleCocycles_zero_matrix [Nonempty ι] :
 
 end Matrix
 
-/-- A commutative ring has no nonzero derivations into itself: its degree-one Hochschild
-cocycles vanish. -/
+/-- A commutative ring `R` has no nonzero `R`-linear derivations `R → R`: its degree-one
+Hochschild cocycles vanish. -/
 theorem hochschildBimoduleCocycles_one_self_eq_bot (R : Type*) [CommRing R] :
     hochschildBimoduleCocycles R R R 1 = ⊥ := by
   rw [(isSeparabilityIdempotent_one_tmul_one R).hochschildBimoduleCocycles_one_eq_range R,
