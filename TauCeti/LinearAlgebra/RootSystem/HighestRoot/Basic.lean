@@ -305,7 +305,7 @@ theorem indexEquiv_highestRoot (u : P.Aut)
     (hu : ∀ j ∈ b.support, u.indexEquiv j ∈ b.support) :
     u.indexEquiv b.highestRoot = b.highestRoot := by
   by_contra h
-  exact (b.height_lt_height_highestRoot h).ne (b.height_indexEquiv u hu _)
+  exact (b.height_lt_height_highestRoot h).ne (b.height_indexEquiv hu _)
 
 /-- **Every root other than the negative of the highest root has height strictly greater than
 `-ht(θ)`.** -/

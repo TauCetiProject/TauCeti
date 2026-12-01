@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Base.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Height and integral relations among roots
@@ -16,8 +15,7 @@ expansion in the simple roots. This file records that height respects every inte
 among the roots: a vanishing integral combination of roots has a vanishing combination of heights,
 so two integral combinations with the same value have the same combination of heights. When the
 roots span the weight space, it also extends height to the linear functional which sums the
-coordinates in the simple-root basis. Over a field, a form taking value one on the simple roots
-exists even when they do not span the weight space. Ahead of all this, it records how bases,
+coordinates in the simple-root basis. Ahead of all this, it records how bases,
 heights and positivity are transported along equivalences of root pairings (in particular an
 automorphism permuting the simple roots preserves heights), and how reflection in a root changes
 height: reflection in a simple root subtracts the corresponding Cartan integer.
@@ -44,16 +42,14 @@ height: reflection in a simple root subtracts the corresponding Cartan integer.
 * `RootPairing.Base.height_reflectionPerm` computes the height after an arbitrary root reflection;
   `RootPairing.Base.height_reflectionPerm_lt_iff` characterizes strict height decrease under a
   simple reflection by positivity of the corresponding Cartan integer.
-* `RootPairing.pairingIn_eq_sum_of_root_eq_sum` reads the Cartan integers of an integral
-  combination of roots off those of its summands.
-* `TauCeti.apply_root_eq_height_zsmul` says that an additive map taking the constant value `c`
-  on the simple roots takes the value `ht(α) • c` on every root.
+* `RootPairing.pairingIn_eq_sum_of_root_eq_sum` reads the `S`-valued pairings (the Cartan
+  integers when `S = ℤ`) of an `S`-linear combination of roots off those of its summands.
+* `RootPairing.Base.apply_root_eq_height_zsmul` says that an additive map taking the constant
+  value `c` on the simple roots takes the value `ht(α) • c` on every root.
 * `TauCeti.sum_mul_height_eq_zero_of_sum_zsmul_root_eq_zero` says that height respects integral
   relations among roots.
 * `TauCeti.sum_mul_height_eq_of_sum_zsmul_root_eq` compares the heights of two integral
   combinations of roots with the same value.
-* `RootPairing.Base.height_indexEquiv` says that an automorphism of a root pairing permuting the
-  simple roots preserves heights.
 
 ## References
 
@@ -99,12 +95,9 @@ theorem mem_support_indexEquiv_iff (b : P.Base) {u : P.Aut}
     (hu : ∀ j ∈ b.support, u.indexEquiv j ∈ b.support) (i : ι) :
     u.indexEquiv i ∈ b.support ↔ i ∈ b.support := by
   classical
-  have hsupp : b.support.image u.indexEquiv = b.support := by
-    rw [← support_map_eq, map_eq_of_forall_mem_support hu]
-  refine ⟨fun hi ↦ ?_, hu i⟩
-  rw [← hsupp, Finset.mem_image] at hi
-  obtain ⟨j, hj, hij⟩ := hi
-  exact u.indexEquiv.injective hij ▸ hj
+  -- `b.support` is the image of itself under `u`, since `u` fixes `b`.
+  conv_lhs => rw [← map_eq_of_forall_mem_support hu, support_map_eq]
+  exact u.indexEquiv.injective.mem_finset_image
 
 /-- The permutation of `b.support` induced by an automorphism stabilizing `b.support`. -/
 noncomputable def supportPerm (b : P.Base) {σ : P.Aut}
@@ -114,6 +107,7 @@ noncomputable def supportPerm (b : P.Base) {σ : P.Aut}
 @[simp] theorem coe_supportPerm_apply (b : P.Base) {σ : P.Aut}
     (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) (i : b.support) :
     (b.supportPerm hσ i : ι) = σ.indexEquiv i := by simp [supportPerm]
+
 @[simp] theorem coe_supportPerm_symm_apply (b : P.Base) {σ : P.Aut}
     (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) (i : b.support) :
     ((b.supportPerm hσ).symm i : ι) = σ.indexEquiv.symm i := by rfl
@@ -151,7 +145,7 @@ theorem isPos_map_iff [CharZero R] (b : P.Base) (e : P.Equiv P₂) (i : ι) :
 /-- **An automorphism permuting the simple roots preserves heights.** If an automorphism `u` of a
 root pairing carries every simple root of the base `b` to a simple root, then `u` fixes `b`, so
 `u α` has the same height as `α` for every root `α`. -/
-theorem height_indexEquiv [CharZero R] (b : P.Base) (u : P.Aut)
+theorem height_indexEquiv [CharZero R] (b : P.Base) {u : P.Aut}
     (hu : ∀ j ∈ b.support, u.indexEquiv j ∈ b.support) (i : ι) :
     b.height (u.indexEquiv i) = b.height i := by
   rw [← b.height_map u i, map_eq_of_forall_mem_support hu]
@@ -161,7 +155,7 @@ relative to `b`. -/
 theorem isPos_indexEquiv_iff [CharZero R] (b : P.Base) {u : P.Aut}
     (hu : ∀ j ∈ b.support, u.indexEquiv j ∈ b.support) (i : ι) :
     b.IsPos (u.indexEquiv i) ↔ b.IsPos i := by
-  rw [isPos_iff, isPos_iff, height_indexEquiv b u hu]
+  rw [isPos_iff, isPos_iff, height_indexEquiv b hu]
 
 end Map
 
@@ -189,6 +183,18 @@ theorem height_eq_one_iff [CharZero R] (b : P.Base) {i : ι} :
   · rw [height_eq_sum (f := fun j ↦ -(f j : ℤ)) (by simp [hf, natCast_zsmul])] at h
     have : ∑ j ∈ b.support, -(f j : ℤ) ≤ 0 := Finset.sum_nonpos fun _ _ ↦ by omega
     omega
+
+/-- **A map constant on the simple roots is the height acting on that constant.** Expanding a
+root in the simple roots and applying the map termwise turns the value `c` on every simple root
+into the value `ht(α) • c` on every root. Only additivity is used, so the map may be any additive
+homomorphism into an arbitrary additive commutative group. -/
+theorem apply_root_eq_height_zsmul [CharZero R] (b : P.Base) {F A : Type*} [AddCommGroup A]
+    [FunLike F M A] [AddMonoidHomClass F M A] (g : F) {c : A}
+    (hg : ∀ j ∈ b.support, g (P.root j) = c) (i : ι) :
+    g (P.root i) = b.height i • c := by
+  obtain ⟨f, -, -, hf⟩ := b.exists_root_eq_sum_int i
+  rw [hf, map_sum, b.height_eq_sum hf, Finset.sum_smul]
+  exact Finset.sum_congr rfl fun j hj ↦ by rw [map_zsmul, hg j hj]
 
 section Reflection
 
@@ -218,48 +224,31 @@ end Reflection
 
 end RootPairing.Base
 
-/-- Over a field, there is a linear form taking value one on every simple root, even when
-those roots do not span the weight space. -/
-theorem RootPairing.Base.exists_dual_eq_one_on_root {ι 𝕜 V N : Type*} [Field 𝕜]
-    [AddCommGroup V] [Module 𝕜 V] [AddCommGroup N] [Module 𝕜 N]
-    {P : RootPairing ι 𝕜 V N} (b : P.Base) :
-    ∃ g : Module.Dual 𝕜 V, ∀ i : b.support, g (P.root i) = 1 := by
-  obtain ⟨g, hg⟩ := Module.exists_dual_forall_apply_eq_one b.linearIndepOn_root
-  exact ⟨g, fun i ↦ hg i i.property⟩
-
 namespace RootPairing
 
-/-- **The Cartan integers of an integral combination of roots** are the matching combination of
-Cartan integers: if `αᵢ = ∑ₖ fₖ αₖ` then `⟨αᵢ, αₗ^∨⟩ = ∑ₖ fₖ ⟨αₖ, αₗ^∨⟩`. -/
-theorem pairingIn_eq_sum_of_root_eq_sum {ι R M N : Type*} [CommRing R] [CharZero R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-    [P.IsCrystallographic] {s : Finset ι} {i : ι} {f : ι → ℤ}
+/-- **The pairings of a linear combination of roots** are the matching combination of pairings:
+if `αᵢ = ∑ₖ fₖ αₖ` with coefficients in a ring `S ⊆ R` containing every pairing, then
+`⟨αᵢ, αₗ^∨⟩ = ∑ₖ fₖ ⟨αₖ, αₗ^∨⟩` in `S`. For `S = ℤ` these are the Cartan integers of an integral
+combination of roots. -/
+theorem pairingIn_eq_sum_of_root_eq_sum {ι R S M N : Type*} [CommRing R] [CommRing S]
+    [Algebra S R] [FaithfulSMul S R] [AddCommGroup M] [Module R M] [Module S M]
+    [IsScalarTower S R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+    [P.IsValuedIn S] {s : Finset ι} {i : ι} {f : ι → S}
     (h : P.root i = ∑ k ∈ s, f k • P.root k) (l : ι) :
-    P.pairingIn ℤ i l = ∑ k ∈ s, f k * P.pairingIn ℤ k l :=
-  FaithfulSMul.algebraMap_injective ℤ R <| by
-    simp_rw [algebraMap_pairingIn, map_sum, map_mul, algebraMap_pairingIn,
-      ← root_coroot'_eq_pairing, h, map_sum, map_zsmul, zsmul_eq_mul, eq_intCast]
+    P.pairingIn S i l = ∑ k ∈ s, f k * P.pairingIn S k l :=
+  FaithfulSMul.algebraMap_injective S R <| by
+    simp_rw [map_sum, map_mul, algebraMap_pairingIn, ← root_coroot'_eq_pairing, h, map_sum,
+      LinearMap.map_smul_of_tower, Algebra.smul_def]
 
 end RootPairing
 
 namespace TauCeti
 
-universe u v w x y
+universe u v w x
 
 variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (P : RootPairing ι R M N)
-
-/-- **A map constant on the simple roots is the height acting on that constant.** Expanding a
-root in the simple roots and applying the map termwise turns the value `c` on every simple root
-into the value `ht(α) • c` on every root. Only additivity is used, so the target is an arbitrary
-additive group. -/
-theorem apply_root_eq_height_zsmul [CharZero R] {A : Type y} [AddCommGroup A] (b : P.Base)
-    (g : M →+ A) {c : A} (hg : ∀ j ∈ b.support, g (P.root j) = c) (i : ι) :
-    g (P.root i) = b.height i • c := by
-  obtain ⟨f, -, -, hf⟩ := b.exists_root_eq_sum_int i
-  rw [hf, map_sum, b.height_eq_sum hf, Finset.sum_smul]
-  exact Finset.sum_congr rfl fun j hj ↦ by rw [map_zsmul, hg j hj]
 
 section HeightLinearMap
 
@@ -287,9 +276,9 @@ theorem heightLinearMap_simpleRoot (b : P.Base) (i : b.support) :
 @[simp]
 theorem heightLinearMap_root [CharZero R] (b : P.Base) (i : ι) :
     heightLinearMap P b (P.root i) = (b.height i : R) := by
-  have hval := apply_root_eq_height_zsmul P b (heightLinearMap P b).toAddMonoidHom (c := 1)
+  have hval := b.apply_root_eq_height_zsmul (heightLinearMap P b) (c := 1)
     (fun j hj ↦ heightLinearMap_simpleRoot P b ⟨j, hj⟩) i
-  rwa [LinearMap.toAddMonoidHom_coe, Int.smul_one_eq_cast] at hval
+  rwa [Int.smul_one_eq_cast] at hval
 
 end HeightLinearMap
 
