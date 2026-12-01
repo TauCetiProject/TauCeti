@@ -25,8 +25,9 @@ greatest span `a` the renewal masses `U({n a})` tend to `a / μ` for the mean `�
   tends to `2/3`, the greatest span divided by the mean, and `U` vanishes at the odd integers. The
   span `1` is not the greatest, and the prediction `1/3` it would give for `U({n})` is wrong: the
   masses at the integers do not converge.
-* For increments in `{0, 1}` taking the value `1` with probability `q > 0`, the mean is `q` and
-  `U({n}) = 1/q` at every `n`: the clusters of zero increments add the factor `1/q`.
+* For increments in `{0, 1}` taking the value `1` with probability `q > 0`, the greatest span is
+  `1`, the mean is `q` and `U({n}) = 1/q` at every `n`: the clusters of zero increments add the
+  factor `1/q`.
 
 ## References
 
@@ -189,11 +190,14 @@ example : ∫⁻ t, (t : ℝ≥0∞) ∂(bernoulliMeasure (1 : ℝ≥0) 0 q) = E
   rw [lintegral_coe_bernoulliMeasure]
   simp
 
--- The span is `1`.
-example : (bernoulliMeasure (1 : ℝ≥0) 0 q).IsLatticeSpan 1 := by
-  simpa using isLatticeSpan_bernoulliMeasure_natCast_mul (q := q) 1 0 one_pos
+-- The greatest span is `1`.
+example (hq : 0 < (q : ℝ)) : IsGreatest {b | (bernoulliMeasure (1 : ℝ≥0) 0 q).IsLatticeSpan b} 1 :=
+  have hspan : (bernoulliMeasure (1 : ℝ≥0) 0 q).IsLatticeSpan 1 := by
+    simpa using isLatticeSpan_bernoulliMeasure_natCast_mul (q := q) 1 0 one_pos
+  hspan.isGreatest_of_measure_singleton_pos
+    (pos_iff_ne_zero.2 (bernoulliMeasure_singleton_left_ne_zero hq))
 
--- The renewal mass is `1/q` at every integer, which is `a / μ` for the span `a = 1`.
+-- The renewal mass is `1/q` at every integer, which is `a / μ` for the greatest span `a = 1`.
 example (hq : 0 < (q : ℝ)) (n : ℕ) :
     (bernoulliMeasure (1 : ℝ≥0) 0 q).renewalMeasure {(n : ℝ≥0)} = (ENNReal.ofReal q)⁻¹ := by
   have h := renewalMeasure_bernoulliMeasure_apply_singleton_nsmul (a := (1 : ℝ≥0)) hq n
