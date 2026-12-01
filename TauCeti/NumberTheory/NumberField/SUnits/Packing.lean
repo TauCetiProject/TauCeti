@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.CoveringNumber
 public import TauCeti.NumberTheory.NumberField.SUnits.ScalarHeightNorm
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.InformationTheory.Coding.ParityExtension
 
 /-!
 # Packing groups of `S`-unit tuples of finite rank by the scalar height
@@ -29,6 +31,14 @@ of at most `(16 n³ q) ^ r` centres in `Γ`. This is the small-height regime in 
 solutions of unit equations in groups of finite rank, where the centres translate the equation
 to one with solutions of small height.
 
+For positive affine height, the local logarithms divided by the absolute affine logarithmic
+height lie in the ball of radius `2n` in the real span of the logarithmic image.
+For `q > 0`, `TauCeti.exists_finset_isCover_of_subset_closedBall` selects at most
+`(1 + 2 q n) ^ r` centers from these directions with total absolute error at most `2 / q`.
+At `q = 4n` with `n > 0`, this gives error `h / (2n)` before dividing by the height `h`.
+This is twice the error printed in (9.6) of Evertse, Schlickewei and Schmidt at that value of `q`.
+The product formula bounds each of the positive and negative error sums by `h / q`.
+
 ## Main results
 
 * `TauCeti.NumberField.SUnit.card_le_of_scalarSumHeight_le`: the packing bound.
@@ -36,11 +46,14 @@ to one with solutions of small height.
   centres in `Γ` for the tuples of `Γ` with `h_s ≤ C`.
 * `TauCeti.NumberField.SUnit.exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le`:
   at most `(16 n³ q) ^ r` centres for the tuples of affine height at most `4 n log n`.
+* `TauCeti.NumberField.SUnit.exists_finset_cover_log_normAbs_div_absoluteLogHeightAff`:
+  a finite cover of the height-normalized logarithms over all places.
 
 ## References
 
 * J.-H. Evertse, H. P. Schlickewei and W. M. Schmidt, *Linear equations in variables
-  which lie in a multiplicative group*, Annals of Mathematics 155 (2002), §§7–8 and §11.
+  which lie in a multiplicative group*, Annals of Mathematics 155 (2002), Corollary 8.2,
+  equations (9.2)–(9.6), and §11.
 -/
 
 public section
@@ -171,5 +184,264 @@ theorem exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le {n : ℕ
             fun i ↦ Algebra.IsAlgebraic.isAlgebraic _
       _ ≤ n * (4 * n * Real.log n) := by gcongr
       _ = 4 * n ^ 2 * Real.log n := by ring
+
+section LogarithmicCover
+
+open GlobalNumberFields Module WithLp NumberField.Units.dirichletUnitTheorem
+open scoped NNReal
+
+/-- Reindex the logarithmic coordinates after restoring the distinguished infinite place. -/
+private noncomputable def logPlaceEquiv :
+    Option ({w : InfinitePlace K // w ≠ w₀} ⊕ S) ≃ S ⊕ InfinitePlace K := by
+  classical
+  refine ⟨(fun
+    | none => .inr w₀
+    | some (.inl w) => .inr w.val
+    | some (.inr v) => .inl v), (fun
+    | .inl v => some (.inr v)
+    | .inr w => if hw : w = w₀ then none else some (.inl ⟨w, hw⟩)), ?_, ?_⟩
+  · rintro (_ | (w | v))
+    · simp
+    · simp [w.property]
+    · rfl
+  · rintro (v | w)
+    · rfl
+    · by_cases hw : w = w₀ <;> simp [hw]
+
+open Classical in
+omit [Fintype κ] in
+/-- Restore the missing logarithmic coordinate and divide by the field degree. -/
+private noncomputable def localLogMap
+    (Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)) :
+    Additive Γ →+ PiLp 1 (fun _ : κ × Option ({w : InfinitePlace K // w ≠ w₀} ⊕ S) ↦ ℝ) :=
+  ((WithLp.linearEquiv 1 ℝ _).symm.toLinearMap.toAddMonoidHom.comp
+    (AddMonoidHom.pi fun p ↦
+      (Module.finrank ℚ K : ℝ)⁻¹ •
+        (((LinearMap.proj p.2).comp parityExtend).toAddMonoidHom.comp
+          (Pi.evalAddMonoidHom _ p.1)))).comp (tupleLogEmbedding S Γ)
+
+omit [Fintype κ] in
+/-- The restored coordinates are the degree-normalized logarithms at the selected places. -/
+private theorem localLogMap_apply
+    {Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)}
+    (x : Γ) (i : κ) (v : Option ({w : InfinitePlace K // w ≠ w₀} ⊕ S)) :
+    localLogMap S Γ (Additive.ofMul x) (i, v) =
+      Real.log (normAbs ((logPlaceEquiv S v).map Subtype.val id) ((x.val i : Kˣ) : K)) := by
+  classical
+  change (Module.finrank ℚ K : ℝ)⁻¹ * parityExtend (logEmbedding S (Additive.ofMul (x.val i))) v = _
+  rw [log_normAbs_eq_div, div_eq_inv_mul]
+  congr 1
+  rcases v with _ | (w | v)
+  · rw [parityExtend_none, sum_logEmbedding]
+    simp [logPlaceEquiv, Real.log_pow]
+  · simp [logPlaceEquiv, parityExtend_some, Real.log_pow]
+  · simp [logPlaceEquiv, parityExtend_some, FinitePlace.mk_apply, FinitePlace.norm_embedding]
+
+open Classical in
+/-- Compute the ℓ¹ norm as an iterated sum in the restored logarithmic coordinates. -/
+private theorem norm_eq_sum_logCoordinates
+    (z : PiLp 1 (fun _ : κ × Option ({w : InfinitePlace K // w ≠ w₀} ⊕ S) ↦ ℝ)) :
+    ‖z‖ = ∑ i, ∑ v, |z (i, v)| := by
+  simp only [PiLp.norm_eq_of_L1, Fintype.sum_prod_type, Real.norm_eq_abs]
+
+open Classical in
+/-- The restored degree-normalized tuple logarithms have norm twice the scalar-sum height. -/
+private theorem norm_localLogMap
+    {Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} (x : Γ) :
+    ‖localLogMap S Γ (Additive.ofMul x)‖ =
+      2 * scalarSumHeight (fun i ↦ ((x.val i : Kˣ) : K)) := by
+  classical
+  rw [norm_eq_sum_logCoordinates, ← scalarSumHeightSeminorm_logEmbedding S x.val,
+    scalarSumHeightSeminorm_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [absLogHeight₁Seminorm_apply]
+  change (∑ v, |(Module.finrank ℚ K : ℝ)⁻¹ *
+    parityExtend (logEmbedding S (Additive.ofMul (x.val i))) v|) = _
+  simp only [abs_mul, abs_inv, Nat.abs_cast, ← Finset.mul_sum, Fintype.sum_option,
+    parityExtend_none, parityExtend_some, abs_neg]
+  ring
+
+open Classical in
+/-- Restrict a sum supported on the selected places to the restored coordinates. -/
+private theorem finsum_eq_sum_logPlaces (f : Place K → ℝ)
+    (hf : ∀ v ∉ S, f (.inl v) = 0) :
+    ∑ᶠ v, f v = ∑ v, f ((logPlaceEquiv S v).map Subtype.val id) := by
+  classical
+  rw [(logPlaceEquiv S).sum_comp (fun v ↦ f (v.map Subtype.val id)),
+    finsum_eq_sum_of_support_subset (s := S.disjSum Finset.univ),
+    Fintype.sum_sum_type, Finset.sum_disjSum]
+  · simp only [Sum.map_inl, Sum.map_inr, id_eq]
+    rw [S.sum_coe_sort (fun v ↦ f (.inl v))]
+  · rintro (v | w) hv
+    · contrapose hv
+      simpa using hf v (by simpa using hv)
+    · simp
+
+/-- Local logarithms of an S-unit vanish at finite places outside S. -/
+private theorem log_normAbs_unit_eq_zero
+    (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
+    {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S) :
+    Real.log (normAbs (.inl v) ((x : Kˣ) : K)) = 0 := by
+  rw [log_normAbs_eq_div, normalizedAbsValue_inl_eq_one_of_notMem S x hv, Real.log_one, zero_div]
+
+/-- Each positive-height normalized logarithmic direction has local maxima summing to one. -/
+private theorem finsum_max_log_normAbs_div_eq_one {ι : Type*} [Finite ι] (x : ι → K)
+    (hx : 0 < logHeightAff x / Module.finrank ℚ K) :
+    ∑ᶠ v : Place K, max 0
+      (⨆ i, Real.log (normAbs v (x i)) / (logHeightAff x / Module.finrank ℚ K)) = 1 := by
+  have hheight : logHeightAff x / Module.finrank ℚ K =
+      ∑ᶠ v : Place K, max 0 (⨆ i, Real.log (normAbs v (x i))) := by
+    have hx : (fun o : Option ι ↦ o.elim 1 x) ≠ 0 := fun h ↦
+      one_ne_zero (congrFun h none)
+    rw [logHeightAff_eq_log_mulHeightAff, mulHeightAff_def,
+      mulHeight_eq_finprod_iSup_normalizedAbsValue hx,
+      Real.log_finprod (fun v ↦ zero_lt_one.trans_le (one_le_iSup_option_elim
+        (normalizedAbsValue v) x))]
+    simp only [div_eq_inv_mul, mul_finsum]
+    refine congrArg finsum (funext fun v ↦ ?_)
+    simp only [iSup_option_elim_eq_max, log_normAbs_eq_div]
+    have hd : 0 ≤ (Module.finrank ℚ K : ℝ)⁻¹ := by positivity
+    simp only [div_eq_inv_mul, ← Real.mul_iSup_of_nonneg hd]
+    rw [← mul_zero ((Module.finrank ℚ K : ℝ)⁻¹), ← mul_max_of_nonneg _ _ hd]
+    congr 1
+    rcases isEmpty_or_nonempty ι with h | h
+    · simp
+    rw [max_comm (⨆ i, normalizedAbsValue v (x i)),
+      ← Real.posLog_eq_log_max_one (Real.iSup_nonneg fun i ↦ normalizedAbsValue_nonneg v (x i)),
+      Finite.map_iSup_of_monotoneOn Real.monotoneOn_posLog
+        (fun i ↦ Set.mem_Ici.2 ((by norm_num : (-1 : ℝ) ≤ 0).trans
+          (normalizedAbsValue_nonneg v (x i))))]
+    exact (Finite.map_iSup_of_monotoneOn (g := max (0 : ℝ))
+      (f := fun i : ι ↦ Real.log (normalizedAbsValue v (x i)))
+      ((monotone_const.max monotone_id).monotoneOn (s := Set.univ)) (fun _ ↦ Set.mem_univ _)).symm
+  simp only [div_eq_inv_mul (b := logHeightAff x / Module.finrank ℚ K),
+    ← Real.mul_iSup_of_nonneg (inv_nonneg.2 hx.le)]
+  have hmax (v : Place K) :
+      max 0 ((logHeightAff x / Module.finrank ℚ K)⁻¹ * ⨆ i, Real.log (normAbs v (x i))) =
+        (logHeightAff x / Module.finrank ℚ K)⁻¹ * max 0 (⨆ i, Real.log (normAbs v (x i))) := by
+    rw [mul_max_of_nonneg _ _ (inv_nonneg.2 hx.le), mul_zero]
+  simp_rw [hmax, ← mul_finsum, ← hheight, inv_mul_cancel₀ hx.ne']
+
+open Classical in
+/-- The ℓ¹ norm of a height-normalized logarithmic direction is at most twice the
+number of coordinates. -/
+private theorem norm_inv_height_smul_localLogMap_le
+    {Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} (x : Γ)
+    (hx : 0 < logHeightAff (fun i ↦ ((x.val i : Kˣ) : K)) / Module.finrank ℚ K) :
+    ‖(logHeightAff (fun i ↦ ((x.val i : Kˣ) : K)) / Module.finrank ℚ K)⁻¹ •
+      localLogMap S Γ (Additive.ofMul x)‖ ≤ 2 * Fintype.card κ := by
+  rw [norm_inv_smul_le_iff hx, norm_localLogMap, scalarSumHeight_eq_div, mul_comm _ (2 * _),
+    mul_assoc, ← mul_div_assoc, ← mul_div_assoc, ← mul_div_assoc]
+  have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset κ))
+    (fun i _ ↦ logHeight₁_le_logHeightAff (fun j ↦ ((x.val j : Kˣ) : K)) i)
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
+  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hsum zero_le_two) (Nat.cast_nonneg _)
+
+open Classical in
+/-- The height-normalized logarithmic vectors in the real span have a finite cover by
+vectors of the same form, using the volumetric bound. -/
+private theorem exists_finset_logDirection_centres
+    {Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} {r : ℕ}
+    (hr : Module.rank ℤ (Additive Γ) ≤ r) {q : ℝ} (hq : 0 < q) :
+    let h (x : Γ) := logHeightAff (fun i ↦ ((x.val i : Kˣ) : K)) / Module.finrank ℚ K
+    ∃ B : Finset Γ, (B.card : ℝ) ≤ (1 + 2 * q * Fintype.card κ) ^ r ∧
+      (∀ y ∈ B, 0 < h y) ∧
+      ∀ x : Γ, 0 < h x → ∃ y ∈ B,
+        ‖(h x)⁻¹ • localLogMap S Γ (Additive.ofMul x) -
+          (h y)⁻¹ • localLogMap S Γ (Additive.ofMul y)‖ ≤ 2 / q := by
+  classical
+  dsimp only
+  let h (x : Γ) := logHeightAff (fun i ↦ ((x.val i : Kˣ) : K)) / Module.finrank ℚ K
+  let L := localLogMap S Γ
+  let V := Submodule.span ℝ L.toIntLinearMap.range.carrier
+  let direction (x : Γ) : V :=
+    (h x)⁻¹ • ⟨L (Additive.ofMul x), Submodule.subset_span ⟨_, rfl⟩⟩
+  have hdir (x : Γ) : (direction x : _) = (h x)⁻¹ • L (Additive.ofMul x) := by
+    dsimp only [direction]
+    rw [Submodule.coe_smul, Submodule.coe_mk]
+  let ε : ℝ≥0 := ⟨2 / q, by positivity⟩
+  have hA : direction '' {x : Γ | 0 < h x} ⊆ Metric.closedBall (0 : V) (2 * Fintype.card κ) := by
+    rintro _ ⟨x, hx, rfl⟩
+    rw [Metric.mem_closedBall, dist_zero_right, ← Submodule.norm_coe, hdir]
+    exact norm_inv_height_smul_localLogMap_le S x hx
+  obtain ⟨B, hBA, hB, hcard⟩ := exists_finset_isCover_of_subset_closedBall
+    (r := 2 * Fintype.card κ) (ε := ε) (NNReal.coe_ne_zero.1 (div_pos two_pos hq).ne')
+    (by simpa only [NNReal.coe_mul, NNReal.coe_two, NNReal.coe_natCast] using hA)
+  have hcentres (v : B) : ∃ y : Γ, 0 < h y ∧ direction y = (v : V) := hBA v.property
+  choose centre hpos hcentre using hcentres
+  refine ⟨B.attach.image centre, ?_, ?_, ?_⟩
+  · have hscale : (1 + 2 * ((2 * Fintype.card κ : ℝ≥0) : ℝ) / ε : ℝ) =
+        1 + 2 * q * Fintype.card κ := by
+      change (1 + 2 * ((2 * Fintype.card κ : ℝ≥0) : ℝ) / (2 / q) : ℝ) = _
+      rw [NNReal.coe_mul, NNReal.coe_two, NNReal.coe_natCast]
+      field_simp
+    rw [hscale] at hcard
+    have hbase : (1 : ℝ) ≤ 1 + 2 * q * Fintype.card κ := le_add_of_nonneg_right (by positivity)
+    exact (Nat.cast_le.2 (Finset.card_image_le.trans_eq B.card_attach)).trans <|
+      hcard.trans (pow_le_pow_right₀ hbase (finrank_le_of_rank_le (L.rank_span_range_le hr)))
+  · rintro y hy
+    obtain ⟨v, _, rfl⟩ := Finset.mem_image.1 hy
+    exact hpos v
+  · intro x hx
+    obtain ⟨v, hv, hd⟩ := Set.mem_iUnion₂.1
+      (hB.subset_iUnion_closedBall (Set.mem_image_of_mem direction hx))
+    let b : B := ⟨v, hv⟩
+    refine ⟨centre b, Finset.mem_image_of_mem _ (Finset.mem_attach _ _), ?_⟩
+    have hdist : dist (direction x) (b : V) ≤ (ε : ℝ) := Metric.mem_closedBall.1 hd
+    rw [← hcentre b, dist_eq_norm, ← Submodule.norm_coe, Submodule.coe_sub, hdir, hdir] at hdist
+    exact hdist
+
+/-- **Finite cover of logarithmic directions.** For a group of S-unit tuples with finite
+coordinate type of cardinality `n`, rank at most `r` and `q > 0`, there are at most
+`(1 + 2 q n) ^ r` patterns supported on S and the infinite places. Each coordinate sums
+to zero over all places, the total absolute sum is at most `2n`, and the nonnegative
+local maxima sum to one. The local logarithms of every positive-height group element,
+divided by its absolute affine logarithmic height `h`, are within `2 / q` in ℓ¹ of one
+of these patterns. Equivalently the unscaled logarithms have error at most `2h / q`
+from the pattern multiplied by `h`. -/
+theorem exists_finset_cover_log_normAbs_div_absoluteLogHeightAff
+    {Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} {r : ℕ}
+    (hr : Module.rank ℤ (Additive Γ) ≤ r) {q : ℝ} (hq : 0 < q) :
+    ∃ B : Finset (κ → Place K → ℝ),
+      (B.card : ℝ) ≤ (1 + 2 * q * Fintype.card κ) ^ r ∧
+      (∀ m ∈ B, (∀ i v, v ∉ S → m i (.inl v) = 0) ∧ (∀ i, ∑ᶠ v, m i v = 0) ∧
+        (∑ i, ∑ᶠ v, |m i v|) ≤ 2 * Fintype.card κ ∧
+        (∑ᶠ v, max 0 (⨆ i, m i v)) = 1) ∧
+      ∀ x : Γ,
+        let h := logHeightAff (fun i ↦ ((x.val i : Kˣ) : K)) / Module.finrank ℚ K
+        0 < h → ∃ m ∈ B, (∑ i, ∑ᶠ v,
+          |Real.log (normAbs v ((x.val i : Kˣ) : K)) / h - m i v|) ≤ 2 / q := by
+  classical
+  let h (x : Γ) := logHeightAff (fun i ↦ ((x.val i : Kˣ) : K)) / Module.finrank ℚ K
+  let pattern (x : Γ) (i : κ) (v : Place K) :=
+    Real.log (normAbs v ((x.val i : Kˣ) : K)) / h x
+  have hzero (x : Γ) (i : κ) (v : HeightOneSpectrum (𝓞 K)) (hv : v ∉ S) :
+      pattern x i (.inl v) = 0 := by
+    simp only [pattern, log_normAbs_unit_eq_zero S (x.val i) hv, zero_div]
+  obtain ⟨B, hcard, hpos, hcover⟩ := exists_finset_logDirection_centres S hr hq
+  refine ⟨B.image pattern, (Nat.cast_le.2 Finset.card_image_le).trans hcard, ?_, ?_⟩
+  · intro m hm
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hm
+    refine ⟨hzero x, fun i ↦ ?_, ?_, finsum_max_log_normAbs_div_eq_one _ (hpos x hx)⟩
+    · simp_rw [pattern, div_eq_mul_inv, ← finsum_mul, finsum_log_normAbs, zero_mul]
+    · have hn := norm_inv_height_smul_localLogMap_le S x (hpos x hx)
+      rw [norm_eq_sum_logCoordinates] at hn
+      simp only [PiLp.smul_apply, smul_eq_mul, localLogMap_apply, ← div_eq_inv_mul] at hn
+      refine le_trans (Finset.sum_le_sum fun i _ ↦ le_of_eq ?_) hn
+      exact finsum_eq_sum_logPlaces S (fun v ↦ |pattern x i v|)
+        (fun v hv ↦ by simp [hzero x i v hv])
+  · intro x
+    dsimp only
+    intro hx
+    obtain ⟨y, hy, hxy⟩ := hcover x hx
+    refine ⟨pattern y, Finset.mem_image_of_mem _ hy, ?_⟩
+    rw [norm_eq_sum_logCoordinates] at hxy
+    simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul, localLogMap_apply,
+      ← div_eq_inv_mul] at hxy
+    refine le_trans (Finset.sum_le_sum fun i _ ↦ le_of_eq ?_) hxy
+    exact finsum_eq_sum_logPlaces S (fun v ↦ |pattern x i v - pattern y i v|)
+      (fun v hv ↦ by simp [hzero x i v hv, hzero y i v hv])
+
+end LogarithmicCover
 
 end TauCeti.NumberField.SUnit

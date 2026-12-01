@@ -77,7 +77,8 @@ theorem logEmbedding_apply_inr (S : Finset (HeightOneSpectrum (𝓞 K)))
       Real.log (FinitePlace.mk v.val (x : Kˣ)) :=
   (rfl)
 
-private theorem normalizedAbsValue_inl_eq_one_of_notMem
+/-- An `S`-unit has normalized absolute value one at every finite place outside `S`. -/
+theorem normalizedAbsValue_inl_eq_one_of_notMem
     (S : Finset (HeightOneSpectrum (𝓞 K)))
     (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
     {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S) :
