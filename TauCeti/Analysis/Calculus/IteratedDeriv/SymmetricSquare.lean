@@ -55,20 +55,21 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {x : 𝕜}
 
-section CommRing
-
-variable {A : Type*} [NormedCommRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
-
 /-- **The second-order product rule**: for `f`, `g` that are `C²` at `x`,
 `(f g)'' = f'' g + 2 f' g' + f g''` at `x`. -/
-theorem iteratedDeriv_two_fun_mul (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) :
+theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
+    (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) :
     iteratedDeriv 2 (fun t => f t * g t) x =
       iteratedDeriv 2 f x * g x + 2 * (deriv f x * deriv g x) + f x * iteratedDeriv 2 g x := by
   rw [iteratedDeriv_fun_mul hf hg]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
     Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
-    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul]
-  ring
+    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  abel
+
+section CommRing
+
+variable {A : Type*} [NormedCommRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
 
 /-- For `f`, `g` that are `C²` at `x`, the Wronskian of `f²`, `f g` and `g²` at `x`, the
 determinant of the matrix of their values and first two derivatives, is
