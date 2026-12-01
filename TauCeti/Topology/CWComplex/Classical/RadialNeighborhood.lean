@@ -481,7 +481,7 @@ private lemma stage_one_mem {m : ℕ} {x : X}
     (hx : x ∈ A.radialNeighborhood ∩ (skeletonLT C ((m + 1 : ℕ) : ℕ∞) : Set X) ∪ A) :
     stage A m 1 x ∈ A.radialNeighborhood ∩ (skeletonLT C (m : ℕ∞) : Set X) ∪ A := by
   obtain ⟨hxN, hxm⟩ | hxA := hx
-  · obtain hxm | ⟨j, y, hy, rfl⟩ := mem_skeletonLT_or_exists_map hxm
+  · obtain hxm | ⟨j, y, hy, rfl⟩ := mem_skeletonLT_succ_iff.1 hxm
     · rw [stage_of_mem_skeletonLT A hxm]
       exact .inl ⟨hxN, hxm⟩
     by_cases hj : j ∈ A.I m

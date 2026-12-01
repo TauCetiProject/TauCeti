@@ -317,7 +317,7 @@ private lemma SepStage.glued_properties {n : ℕ} (S : SepStage G x y n)
   have hcases {z : E} (hz : z ∈ (skeletonLT (univ : Set E) ((n + 1 : ℕ) : ℕ∞) : Set E)) :
       z ∈ (skeletonLT (univ : Set E) n : Set E) ∨ ∃ j : cell (univ : Set E) n, ∃ u, ‖u‖ < 1 ∧
         cellElt G j • map n (cellRep G j) u = z := by
-    refine (mem_skeletonLT_or_exists_map hz).imp_right fun ⟨j, v, hv, hvz⟩ ↦ ⟨j, ?_⟩
+    refine (mem_skeletonLT_succ_iff.1 hz).imp_right fun ⟨j, v, hv, hvz⟩ ↦ ⟨j, ?_⟩
     exact exists_cellElt_smul_map ⟨v, mem_ball_zero_iff.2 hv, hvz⟩
   refine ⟨fun g z hz hgz ↦ ?_, fun hx ↦ ?_, fun hy ↦ ?_⟩
   · rcases hcases hz with hzn | ⟨j, u, hu, rfl⟩
