@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary
 public import TauCeti.Analysis.InnerProductSpace.GraphPatch
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
+import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
@@ -107,16 +108,6 @@ open Wkp
 variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
-
-/-- An operator with `λ ‖ξ‖² ≤ ⟪M ξ, ξ⟫` for every `ξ` and operator norm at most `Λ` is elliptic
-with constant `λ` and bounded by `Λ`. -/
-theorem mem_ellipticCLMSet_of_le_inner_of_norm_le {ι : Type*} [Fintype ι] {lam Lam : ℝ}
-    {M : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} (hell : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ)
-    (hM : ‖M‖ ≤ Lam) : M ∈ ellipticCLMSet lam Lam :=
-  mem_ellipticCLMSet_iff.2 ⟨fun ξ => by rw [real_inner_comm]; exact hell ξ,
-    fun η ξ => (abs_real_inner_le_norm _ _).trans <| by
-      rw [mul_assoc, mul_left_comm]
-      exact mul_le_mul_of_nonneg_left (M.le_of_opNorm_le hM ξ) (norm_nonneg η)⟩
 
 /-- **The pulled-back principal coefficient is elliptic and bounded.** Let `Φ` and `Ψ` be mutually
 inverse changes of variables of order one between `U'` and `U`, with `‖DΦ‖ ≤ L` on `U'` and
