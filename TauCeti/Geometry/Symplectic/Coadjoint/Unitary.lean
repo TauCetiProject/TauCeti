@@ -47,8 +47,11 @@ Consequently:
   (`TauCeti.finrank_lieAnnihilator_unitaryTorusDualInclusion`). If the distinct values of `s`
   have multiplicities `m₁, …, m_r`, these are `n² - ∑ mᵢ²` and `∑ mᵢ²`. For pairwise distinct
   values the orbit has dimension `n (n - 1)`
-  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_of_injective`), and for a
-  single nonzero value, `s = (0, …, a, …, 0)`, it has dimension `2 (n - 1)`
+  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_of_injective`). For
+  `s = a 1_S`, with `a ≠ 0` and `S` a set of `r` indices, the tangent model has dimension
+  `2 r (n - r)`, the real dimension of the Grassmannian of `r`-planes in `ℂⁿ`
+  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_indicator`). Its one-index
+  case is a single nonzero value, `s = (0, …, a, …, 0)`, with dimension `2 (n - 1)`
   (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_single`); for `U(n + 1)` and
   `s = (1, 0, …, 0)`, the orbit of a rank-one projector, this is `2 n`.
 * **Compatible complex structure.** Since every coefficient `2 (s_j - s_k)` is positive,
