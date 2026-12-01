@@ -125,6 +125,12 @@ theorem two_le_of_mem_periods {x : ℕ} (hx : x ∈ σ.periods) : 2 ≤ x := by
 theorem sortedLE_periods : σ.periods.SortedLE := by
   simpa [periods_def] using σ.mono
 
+/-- The periods, preceded by `2`, form a nondecreasing chain: every period is at least `2` and the
+periods are sorted. For an explicit list of periods this unfolds to a chain of inequalities. -/
+theorem isChain_two_cons_periods : (2 :: σ.periods).IsChain (· ≤ ·) :=
+  List.sortedLE_iff_isChain.1
+    (List.sortedLE_cons.2 ⟨fun _ => σ.two_le_of_mem_periods, σ.sortedLE_periods⟩)
+
 /-- A signature is determined by its quotient genus and its list of periods. -/
 @[ext]
 theorem ext {σ τ : Signature} (hh : σ.h = τ.h) (hp : σ.periods = τ.periods) : σ = τ := by
@@ -213,6 +219,13 @@ theorem mu_ofList :
     Multiset.coe_eq_coe.2 (List.mergeSort_perm l _)]
   simp
 
+variable {σ} in
+/-- The Riemann–Hurwitz quantity of a signature whose periods are the list `l`. -/
+theorem mu_eq_of_periods_eq (hp : σ.periods = l) :
+    σ.mu = 2 * (σ.h : ℚ) - 2 + (l.map fun x : ℕ => 1 - (x : ℚ)⁻¹).sum := by
+  rw [mu_eq_sum_periods, hp, Multiset.map_coe, Multiset.sum_coe]
+  simp only [one_div]
+
 /-- No period is `1`, the hypothesis under which the orbifold deficit estimates are sharp. -/
 theorem one_notMem_periods : 1 ∉ (σ.periods : Multiset ℕ) := fun h1 => by
   have := σ.two_le_of_mem_periods (Multiset.mem_coe.1 h1)
@@ -296,14 +309,10 @@ theorem not_isHyperbolic_of_r_le_two (hh : σ.h = 0) (hr : σ.r ≤ 2) : ¬σ.Is
 period is at least `3`: the only non-hyperbolic one is the Euclidean signature `(0; 2, 2, 2, 2)`. -/
 theorem isHyperbolic_iff_three_le {a b c d : ℕ} (hh : σ.h = 0)
     (hp : σ.periods = [a, b, c, d]) : σ.IsHyperbolic ↔ 3 ≤ d := by
-  have hs := σ.sortedLE_periods
-  have h2 : ∀ x ∈ σ.periods, 2 ≤ x := fun _ => σ.two_le_of_mem_periods
-  rw [hp] at hs h2
-  simp only [List.sortedLE_cons, List.mem_cons, forall_eq_or_imp, List.not_mem_nil,
-    false_imp_iff, implies_true, and_true] at hs h2
-  rw [isHyperbolic_iff, mu_eq_sum_periods, hp, hh]
-  simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons,
-    List.sum_nil, CharP.cast_eq_zero, one_div]
+  have hs := hp ▸ σ.isChain_two_cons_periods
+  simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hs
+  rw [isHyperbolic_iff, mu_eq_of_periods_eq hp, hh]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, CharP.cast_eq_zero]
   have inv_le : ∀ x : ℕ, 2 ≤ x → (x : ℚ)⁻¹ ≤ 2⁻¹ := fun x hx =>
     inv_anti₀ (by norm_num) (by exact_mod_cast hx)
   constructor
@@ -313,9 +322,9 @@ theorem isHyperbolic_iff_three_le {a b c d : ℕ} (hh : σ.h = 0)
     norm_num at hμ
   · intro hd
     have : (d : ℚ)⁻¹ ≤ 3⁻¹ := inv_anti₀ (by norm_num) (by exact_mod_cast hd)
-    have := inv_le a h2.1
-    have := inv_le b h2.2.1
-    have := inv_le c h2.2.2.1
+    have := inv_le a hs.1
+    have := inv_le b (hs.1.trans hs.2.1)
+    have := inv_le c (hs.1.trans (hs.2.1.trans hs.2.2.1))
     linarith
 
 /-- The Riemann–Hurwitz quantity of a hyperbolic signature is at least `1/42`. Through
@@ -331,9 +340,10 @@ theorem mu_eq_one_div_forty_two_iff : σ.mu = 1 / 42 ↔ σ.h = 0 ∧ σ.periods
   have key := orbifold_deficit_eq_one_div_forty_two_iff (K := ℚ) (g := σ.h) (c := 0)
     σ.one_notMem_periods
   rw [Nat.cast_zero, add_zero] at key
-  rw [mu_eq_sum_periods, key, eq_self_iff_true, true_and]
-  refine and_congr_right fun _ => ⟨fun hp => ?_, fun hp => by rw [hp]; rfl⟩
-  have hp : σ.periods.Perm [2, 3, 7] := Multiset.coe_eq_coe.1 hp
+  -- The multiset literal `{2, 3, 7}` is built by `insert`, which is `cons` on the quotient.
+  have e : ({2, 3, 7} : Multiset ℕ) = ↑[2, 3, 7] := rfl
+  rw [mu_eq_sum_periods, key, eq_self_iff_true, true_and, e, Multiset.coe_eq_coe]
+  refine and_congr_right fun _ => ⟨fun hp => ?_, fun hp => by rw [hp]⟩
   exact hp.eq_of_sortedLE σ.sortedLE_periods (by simp [List.sortedLE_cons, List.sortedLE_nil])
 
 /-! ### The triangle case -/
@@ -342,9 +352,8 @@ theorem mu_eq_one_div_forty_two_iff : σ.mu = 1 / 42 ↔ σ.h = 0 ∧ σ.periods
 the orbifold Euler characteristic `1/a + 1/b + 1/c - 1` of the triangle signature `(a, b, c)`. -/
 theorem mu_eq_neg_orbifoldEulerChar {a b c : ℕ} (hh : σ.h = 0) (hp : σ.periods = [a, b, c]) :
     σ.mu = -orbifoldEulerChar a b c := by
-  rw [mu_eq_sum_periods, hp, hh, orbifoldEulerChar_def]
-  simp only [Multiset.map_coe, Multiset.sum_coe, List.map_cons, List.map_nil, List.sum_cons,
-    List.sum_nil, CharP.cast_eq_zero, one_div]
+  rw [mu_eq_of_periods_eq hp, hh, orbifoldEulerChar_def]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, CharP.cast_eq_zero]
   ring
 
 /-- A signature `(0; a, b, c)` is hyperbolic exactly when the triangle signature `(a, b, c)` has
@@ -356,11 +365,8 @@ theorem isHyperbolic_iff_orbifoldEulerChar_neg {a b c : ℕ} (hh : σ.h = 0)
 /-- The periods `a ≤ b ≤ c` of a signature `(0; a, b, c)` are a sorted positive triple. -/
 private theorem one_le_le_le_of_periods_eq_three {a b c : ℕ} (hp : σ.periods = [a, b, c]) :
     1 ≤ a ∧ a ≤ b ∧ b ≤ c := by
-  have hs := σ.sortedLE_periods
-  have ha : 2 ≤ a := σ.two_le_of_mem_periods (by simp [hp])
-  rw [hp] at hs
-  simp only [List.sortedLE_cons, List.mem_cons, forall_eq_or_imp, List.not_mem_nil,
-    false_imp_iff, implies_true, and_true] at hs
+  have hs := hp ▸ σ.isChain_two_cons_periods
+  simp only [List.isChain_cons_cons, List.isChain_singleton, and_true] at hs
   omega
 
 /-- A signature `(0; a, b, c)` has `μ = 0` exactly when `(a, b, c)` is one of the Euclidean
