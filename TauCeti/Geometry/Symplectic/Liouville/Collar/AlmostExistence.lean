@@ -168,7 +168,7 @@ theorem exists_isMIntegralCurve_reebVectorField_of_hasContractibleAlmostExistenc
   -- The tangent images of `ι` are the kernels of `dF`, and `Z` is transverse to them. So `ι^* α`
   -- is a contact form.
   have hKZ := range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one hZ hιs hdim hε hFι' hFlev
-    (hF.of_le (by norm_num))
+    fun x _ ↦ (hF x).mdifferentiableAt (by simp)
   have hα : (SmoothForm.mpullback ι hι α).IsContactForm :=
     hσ.isContactForm_mpullback_of_interior_eq hι hιs hdim (fun s ↦ hdα _ (hιU s))
       (z := fun s ↦ Z (ι s)) (fun s hz ↦ one_ne_zero (by

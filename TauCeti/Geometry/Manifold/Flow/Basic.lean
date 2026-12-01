@@ -711,11 +711,11 @@ theorem isRegularValue_of_apply_flowOf_eq_add
   exact zero_ne_one h1
 
 /-- **A hypersurface swept out by a flow is a regular level transverse to it.** Suppose that for
-some `ε > 0` the maximal flow `φ` of `v` sweeps the band `|f| < ε` of a `C¹` function `f` out of a
-map `ι : S → M` with injective differentials, from a manifold of one dimension less: for
-`|t| < ε`, `φₜ(ι s)` is defined with `f(φₜ(ι s)) = t`, and every point `x` with `|f x| < ε` is
-`φ_{f x}(ι s)` for some `s`. Then `ι` lies in the regular level `f⁻¹(0)`, its tangent images are
-the kernels of `df`, and `v` is transverse to it: `df(v) = 1` along `ι`. -/
+some `ε > 0` the maximal flow `φ` of `v` sweeps the band `|f| < ε` of a function `f`,
+differentiable on that band, out of a map `ι : S → M` with injective differentials, from a manifold
+of one dimension less: for `|t| < ε`, `φₜ(ι s)` is defined with `f(φₜ(ι s)) = t`, and every point
+`x` with `|f x| < ε` is `φ_{f x}(ι s)` for some `s`. Then `ι` lies in the regular level `f⁻¹(0)`,
+its tangent images are the kernels of `df`, and `v` is transverse to it: `df(v) = 1` along `ι`. -/
 theorem range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one [FiniteDimensional ℝ E]
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {E' H' S : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
@@ -724,16 +724,15 @@ theorem range_mfderiv_eq_ker_and_mvfderiv_apply_eq_one [FiniteDimensional ℝ E]
     {f : M → ℝ} {ε : ℝ} (hε : 0 < ε)
     (hfι : ∀ s, ∀ t ∈ Ioo (-ε) ε, (t, ι s) ∈ flowDomain v ∧ f (flowOf v t (ι s)) = t)
     (hflev : ∀ x, f x ∈ Ioo (-ε) ε → ∃ s, flowOf v (f x) (ι s) = x)
-    (hf : CMDiff 1 f) (s : S) :
+    (hf : ∀ x, f x ∈ Ioo (-ε) ε → MDifferentiableAt I 𝓘(ℝ) f x) (s : S) :
     (mfderiv J I ι s).range = (mvfderiv I f (ι s)).ker ∧ mvfderiv I f (ι s) (v (ι s)) = 1 := by
   have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
   have hfι0 (s : S) : f (ι s) = 0 := by simpa [flowOf_zero] using (hfι s 0 h0).2
   have hreg : IsRegularValue I 𝓘(ℝ) f 0 :=
     isRegularValue_of_apply_flowOf_eq_add hv (a := -ε) (b := ε)
-      (fun x _ ↦ (hf x).mdifferentiableAt one_ne_zero)
-      (fun x t hx hxt ↦ (mem_flowDomain_and_apply_flowOf_eq_add hv hfι hflev hx hxt).2) h0
+      hf (fun x t hx hxt ↦ (mem_flowDomain_and_apply_flowOf_eq_add hv hfι hflev hx hxt).2) h0
   refine ⟨?_, mvfderiv_apply_eq_one_of_eventually_apply_flowOf_eq_add hv
-    ((hf _).mdifferentiableAt one_ne_zero) ?_⟩
+    (hf _ (hfι0 s ▸ h0)) ?_⟩
   · rw [ker_mvfderiv]
     exact (hreg.isRegularPoint (hfι0 s)).range_mfderiv_eq_ker_mfderiv
       (Eventually.of_forall hfι0) (hιs s) (by simpa using hdim)

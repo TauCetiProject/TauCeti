@@ -38,10 +38,11 @@ None of this needs `Z` to be complete. The maximal flow `φ` of a Liouville fiel
 complete is still conformally symplectic wherever it is defined
 (`TauCeti.IsLiouvilleVectorField.mpullback_flowOf_apply_eq_exp_smul`). So where the time-`t` map
 translates `F` by `t`, its differential carries the Hamiltonian vector field of `F` to `eᵗ` times
-itself (`TauCeti.IsLiouvilleVectorField.mfderiv_flowOf_hamiltonianVectorField`), and carries
-closed characteristics of `F⁻¹(c')` to closed characteristics of `F⁻¹(c' + t)`. If `φ` translates
-`F` across a band around `c`, and the motions of the band preserve `W`, almost existence for the
-level `c` in `W` gives a closed characteristic of `F⁻¹(c)` contractible in `W`
+itself
+(`TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_flowOf_hamiltonianVectorField_of_mlieDerivForm_eq`),
+and carries closed characteristics of `F⁻¹(c')` to closed characteristics of `F⁻¹(c' + t)`. If `φ`
+translates `F` across a band around `c`, and the motions of the band preserve `W`, almost existence
+for the level `c` in `W` gives a closed characteristic of `F⁻¹(c)` contractible in `W`
 (`TauCeti.IsLiouvilleVectorField.hasContractibleClosedCharacteristic`):
 the times between `0` and `c - c'` move the nearby closed characteristic to the new one inside `W`.
 For `W` the whole manifold this is the contact-type step from almost existence to existence; for a
@@ -69,8 +70,6 @@ characteristic contractible in `M` as soon as it has the contractible almost exi
 * `TauCeti.SmoothTwoForm.IsNondegenerate.hasContractibleClosedCharacteristic_of_mlieDerivForm_eq`:
   almost existence gives existence for a level whose neighbours are swept out by the flow of a
   field that is a Liouville field on the band of neighbouring levels.
-* `TauCeti.IsLiouvilleVectorField.mfderiv_flowOf_hamiltonianVectorField`: the local Liouville flow
-  rescales the Hamiltonian vector field of a function it translates.
 * `TauCeti.IsLiouvilleVectorField.hasContractibleClosedCharacteristic`:
   almost existence gives existence for a level whose neighbours are swept out by the local
   Liouville flow, with no completeness assumption.
@@ -265,19 +264,6 @@ section Local
 variable (hZσ : IsLiouvilleVectorField σ.val Z) (hσ : σ.IsNondegenerate)
   (hZ : ContMDiff I I.tangent 1 (T% Z))
 include hZσ hσ hZ
-
-/-- **The local Liouville flow rescales Hamiltonian vector fields.** Let `Z` be a `C¹` Liouville
-vector field of a nondegenerate two-form `σ`, with maximal flow `φ`, and let `φₜ` be defined at `x`
-and translate `F` near `x`: `F(φₜ y) = F(y) + t` for `y` near `x`. If `F` is differentiable at
-`φₜ x`, then `dφₜ(X_F(x)) = eᵗ X_F(φₜ x)`, since `φₜ^* σ = eᵗ σ` at `x`. No completeness of
-`Z` is needed. -/
-theorem mfderiv_flowOf_hamiltonianVectorField {t : ℝ} {x : M} (hx : (t, x) ∈ flowDomain Z)
-    (hFtx : MDifferentiableAt I 𝓘(ℝ) F (flowOf Z t x))
-    (hFt : ∀ᶠ y in 𝓝 x, F (flowOf Z t y) = F y + t) :
-    mfderiv I I (flowOf Z t) x (σ.hamiltonianVectorField F x) =
-      Real.exp t • σ.hamiltonianVectorField F (flowOf Z t x) :=
-  hσ.mfderiv_flowOf_hamiltonianVectorField_of_mlieDerivForm_eq hZ hx
-    (fun _ _ ↦ congrFun (isLiouvilleVectorField_iff.1 hZσ) _) hFtx hFt
 
 /-- **Almost existence gives existence along a local Liouville flow.** Let `Z` be a `C¹`
 Liouville vector field of a nondegenerate two-form `σ`, not necessarily complete, with maximal flow
