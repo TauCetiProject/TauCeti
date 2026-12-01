@@ -28,7 +28,8 @@ It then composes with the group-algebra map `A[ℤ/n] → A[ℚ/ℤ]` induced by
 `ℤ/n → ℚ/ℤ`, `k ↦ k / n` (`ZMod.toRatAddCircle`), giving the injective bialgebra-compatible
 character map `F_n : A[h]/(hⁿ - 1) → A[ℚ/ℤ]` with `F_n(h) = e_[1/n]`
 (`TauCeti.RootsOfUnityGroup.rootChartRatCharacter`). Here `ℚ/ℤ` is `AddCircle (1 : ℚ)`. The maps
-`F_n` are compatible along the transitions `h ↦ h ^ (N / n)` for `n ∣ N`; they are the finite
+`F_n` are compatible with the divisibility transitions `h ↦ h ^ (N / n)` for `n ∣ N`
+(`TauCeti.rootChartTransition`); they are the finite
 stages of the identification of the colimit of the charts `A[h]/(h^(i+1)! - 1)` with the group
 algebra `A[ℚ/ℤ]`, the coordinate ring of the diagonalizable group `D(ℚ/ℤ) = lim μ_n`.
 
@@ -50,8 +51,8 @@ algebra `A[ℚ/ℤ]`, the coordinate ring of the diagonalizable group `D(ℚ/ℤ
   law `(Δ ⊗ id) ∘ δ = (id ⊗ δ) ∘ δ` of the coaction on `A[t]/(tⁿ - f)`.
 * `TauCeti.RootsOfUnityGroup.rootChartRatCharacter_root_pow`: `F_n(hᵏ) = e_[k/n]`.
 * `TauCeti.RootsOfUnityGroup.rootChartRatCharacter_injective`: `F_n` is injective.
-* `TauCeti.RootsOfUnityGroup.rootChartRatCharacter_root_pow_div`: for `n ∣ N`,
-  `F_N(h ^ (N / n)) = F_n(h)`.
+* `TauCeti.RootsOfUnityGroup.rootChartRatCharacter_comp_rootChartTransition`: for `n ∣ N`,
+  `F_N ∘ (transition n → N) = F_n`.
 
 ## References
 
@@ -197,14 +198,15 @@ theorem rootChartRatCharacter_injective : Function.Injective (rootChartRatCharac
   exact (rootChartEquiv A n).injective
     (MonoidAlgebra.mapDomain_injective (ZMod.toRatAddCircle_injective n) h)
 
-/-- The character maps are compatible with the transitions `h ↦ h ^ (N / n)` for `n ∣ N`:
-`F_N(h ^ (N / n)) = F_n(h) = e_[1/n]`. -/
-theorem rootChartRatCharacter_root_pow_div {N : ℕ} [NeZero N] (hnN : n ∣ N) :
-    rootChartRatCharacter A N (AdjoinRoot.root _ ^ (N / n)) =
-      rootChartRatCharacter A n (AdjoinRoot.root _) := by
+/-- The character maps are compatible with the divisibility transitions
+`TauCeti.rootChartTransition`, `h ↦ h ^ (N / n)` for `n ∣ N`: `F_N ∘ (transition n → N) = F_n`. -/
+theorem rootChartRatCharacter_comp_rootChartTransition {N : ℕ} [NeZero N] (hnN : n ∣ N) :
+    (rootChartRatCharacter A N).comp (rootChartTransition A 1 hnN) = rootChartRatCharacter A n := by
+  refine AdjoinRoot.algHom_ext ?_
   have h := ZMod.toRatAddCircle_natCast_div_mul n hnN 1
   rw [mul_one, Nat.cast_one, ZMod.toRatAddCircle_one] at h
-  rw [rootChartRatCharacter_root_pow, rootChartRatCharacter_root, ← ZMod.toRatAddCircle_natCast, h]
+  rw [AlgHom.comp_apply, rootChartTransition_root, rootChartRatCharacter_root_pow,
+    rootChartRatCharacter_root, ← ZMod.toRatAddCircle_natCast, h]
 
 /-- The character map intertwines the root-chart coaction of `A[h]/(hⁿ - 1)` on itself with the
 comultiplication of `A[ℚ/ℤ]`: `Δ ∘ F_n = (F_n ⊗ F_n) ∘ δ`. -/
