@@ -192,6 +192,13 @@ theorem linearTensorDualHomEquiv_symm_naturality (i : G ⟶ G') (k : G' ⟶ D) :
         (tensor_map_app_tmul i F X x y))).symm
     _ = _ := (ModuleCat.comp_apply _ _ _).symm
 
+/-- Currying a linear map after precomposition by a tensor map gives precomposition
+by the original morphism of right modules. -/
+theorem linearTensorDualHomEquiv_naturality (i : G ⟶ G') (h : (T).obj G' ⟶ E) :
+    linearTensorDualHomEquiv R E ((T).map i ≫ h) = i ≫ linearTensorDualHomEquiv R E h := by
+  apply (linearTensorDualHomEquiv R E (F := F) (G := G)).symm.injective
+  simp only [linearTensorDualHomEquiv_symm_naturality, Equiv.symm_apply_apply]
+
 /-- If tensoring a morphism gives a monomorphism, every map into the scalar dual with
 injective coefficients extends along the morphism. -/
 theorem surjective_comp_dual_of_mono [Injective E] (i : G ⟶ G')

@@ -187,7 +187,7 @@ theorem flat_of_mono_tensor_map_coyonedaSpan
     let T := (tensor.flip.obj F)
     have : Mono ((tensor.map (imageSubobject b).arrow).app F) := by
       have hb := h β
-      rw [coyonedaSpan, yonedaSpan_eq (C := Cᵒᵖ) (Y := fun j ↦ op (Y j))] at hb
+      rw [coyonedaSpan_eq, yonedaSpan_eq (C := Cᵒᵖ) (Y := fun j ↦ op (Y j))] at hb
       exact hb
     have hz : T.map q (relationTensor y) = 0 := by
       apply (AddCommGrpCat.mono_iff_injective _).mp
