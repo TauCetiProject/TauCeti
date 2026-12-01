@@ -40,12 +40,13 @@ the choice.
   entries agree only when `r₊ = r₋ = 0` (`..._circleCos_eq_iff`), since `t` has infinite order:
   changing the tree changes the cocycle.
 * **The continuation cocycle between them.** The two collapses are joined by the homotopy
-  `TauCeti.circleCosArcCollapseHomotopy`, which interpolates linearly between their displacements.
+  `TauCeti.circleCosUpperLowerArcCollapseHomotopy`, which interpolates linearly between their
+  displacements.
   Its track at the maximum is constant, of class `1`, and its track at the minimum runs once
   around the circle, of class `t⁻¹`
-  (`TauCeti.fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_maxCrit`,
-  `TauCeti.fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_minCrit`). So in degree
-  zero the diagonal of the continuation cocycle of this homotopy
+  (`TauCeti.fundamentalGroupHom_mooreTrackLoop_circleCosUpperLowerArcCollapseHomotopy_maxCrit`,
+  `TauCeti.fundamentalGroupHom_mooreTrackLoop_circleCosUpperLowerArcCollapseHomotopy_minCrit`).
+  So in degree zero the diagonal of the continuation cocycle of this homotopy
   (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCollapseCocycle`) is `1` at the maximum and `t⁻¹`
   at the minimum (`..._barraudCorneaCollapseCocycle_ν_circleCosMinCrit`), not the identity, and it
   intertwines the two entries: `m₀ ν_min = ν_max m₁`
@@ -60,16 +61,16 @@ names begin with `loopChainToGroupAlgebra`.
 ## Main definitions
 
 * `TauCeti.circleCosLowerArcCollapse`: the collapse of the lower half-circle.
-* `TauCeti.circleCosArcCollapseHomotopy`: the homotopy from the collapse of the upper half-circle
-  to the collapse of the lower one.
+* `TauCeti.circleCosUpperLowerArcCollapseHomotopy`: the homotopy from the collapse of the upper
+  half-circle to the collapse of the lower one.
 
 ## Main results
 
 * `TauCeti.circleCosLowerArcCollapse_coe_of_mem_Icc`,
   `TauCeti.homotopicRel_circleCosLowerArcCollapse`: the collapse of the lower half-circle and its
   homotopy to the identity.
-* `TauCeti.fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_minCrit`: the track of
-  the homotopy between the two collapses at the minimum has the class `t⁻¹`.
+* `TauCeti.fundamentalGroupHom_mooreTrackLoop_circleCosUpperLowerArcCollapseHomotopy_minCrit`: the
+  track of the homotopy between the two collapses at the minimum has the class `t⁻¹`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
@@ -166,7 +167,7 @@ theorem homotopicRel_circleCosLowerArcCollapse :
 through the maps `x ↦ x + (1 - s) σ(x) - s σ(-x)`: the linear interpolation between their
 displacements, for the displacement `σ` of the collapse of the upper half-circle. It fixes `0`,
 and its track at the minimum `π` runs once around the circle, through the angles `2 π s`. -/
-noncomputable def circleCosArcCollapseHomotopy :
+noncomputable def circleCosUpperLowerArcCollapseHomotopy :
     circleCosArcCollapse.Homotopy circleCosLowerArcCollapse where
   toFun p := p.2 + (((1 - (p.1 : ℝ)) * circleCosArcCollapseShift p.2 -
     (p.1 : ℝ) * circleCosArcCollapseShift (-p.2) : ℝ) : AddCircle (2 * π))
@@ -179,39 +180,42 @@ noncomputable def circleCosArcCollapseHomotopy :
   map_one_left x := by simp [circleCosLowerArcCollapse, sub_eq_add_neg]
 
 /-- The homotopy between the two collapses at the time `s` and the point `x`. -/
-theorem circleCosArcCollapseHomotopy_apply (s : unitInterval) (x : AddCircle (2 * π)) :
-    circleCosArcCollapseHomotopy (s, x) = x + (((1 - (s : ℝ)) * circleCosArcCollapseShift x -
-      (s : ℝ) * circleCosArcCollapseShift (-x) : ℝ) : AddCircle (2 * π)) :=
+theorem circleCosUpperLowerArcCollapseHomotopy_apply (s : unitInterval) (x : AddCircle (2 * π)) :
+    circleCosUpperLowerArcCollapseHomotopy (s, x) =
+      x + (((1 - (s : ℝ)) * circleCosArcCollapseShift x -
+        (s : ℝ) * circleCosArcCollapseShift (-x) : ℝ) : AddCircle (2 * π)) :=
   (rfl)
 
 /-- **The track of the homotopy between the two collapses at the maximum is trivial**: the
 homotopy fixes `0`. -/
-theorem fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_maxCrit
+theorem fundamentalGroupHom_mooreTrackLoop_circleCosUpperLowerArcCollapseHomotopy_maxCrit
     (h₀ : circleCosArcCollapse (circleCosMaxCrit : AddCircle (2 * π)) = 0)
     (h₁ : circleCosLowerArcCollapse (circleCosMaxCrit : AddCircle (2 * π)) = 0) :
-    MooreLoopSpace.fundamentalGroupHom 0 (circleCosArcCollapseHomotopy.mooreTrackLoop h₀ h₁) =
-      1 := by
+    MooreLoopSpace.fundamentalGroupHom 0
+      (circleCosUpperLowerArcCollapseHomotopy.mooreTrackLoop h₀ h₁) = 1 := by
   refine MooreLoopSpace.fundamentalGroupHom_eq_one_of_toPath_eq fun s ↦ ?_
-  simp [MooreLoopSpace.toPath_apply, circleCosArcCollapseHomotopy_apply, coe_circleCosMaxCrit]
+  simp [MooreLoopSpace.toPath_apply, circleCosUpperLowerArcCollapseHomotopy_apply,
+    coe_circleCosMaxCrit]
 
 /-- **The track of the homotopy between the two collapses at the minimum runs once around the
 circle**, at the angles `2 π s`: in the convention of `MooreLoopSpace.fundamentalGroupHom` its class
 is `t⁻¹`, the inverse of the class `t` of the loop once around the circle (`TauCeti.circleCosLoop`),
 of winding number `-1`. -/
-theorem fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_minCrit
+theorem fundamentalGroupHom_mooreTrackLoop_circleCosUpperLowerArcCollapseHomotopy_minCrit
     (h₀ : circleCosArcCollapse (circleCosMinCrit : AddCircle (2 * π)) = 0)
     (h₁ : circleCosLowerArcCollapse (circleCosMinCrit : AddCircle (2 * π)) = 0) :
-    MooreLoopSpace.fundamentalGroupHom 0 (circleCosArcCollapseHomotopy.mooreTrackLoop h₀ h₁) =
+    MooreLoopSpace.fundamentalGroupHom 0
+        (circleCosUpperLowerArcCollapseHomotopy.mooreTrackLoop h₀ h₁) =
       (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)⁻¹ := by
   -- A lift of the fixed-interval loop of the track: it runs from `0` up to `2π`.
   let F : C(unitInterval, ℝ) := ⟨fun s ↦ 2 * π * s, by fun_prop⟩
   have hF : ((↑) : ℝ → AddCircle (2 * π)) ∘ F =
-      (circleCosArcCollapseHomotopy.mooreTrackLoop h₀ h₁).toPath := by
+      (circleCosUpperLowerArcCollapseHomotopy.mooreTrackLoop h₀ h₁).toPath := by
     funext s
     simp only [comp_apply, MooreLoopSpace.toPath_apply, ContinuousMap.coe_mk, F,
       ContinuousMap.Homotopy.toMoorePath_mooreTrackLoop, ContinuousMap.Homotopy.length_mooreTrack,
-      ContinuousMap.Homotopy.mooreTrack_apply, one_mul, circleCosArcCollapseHomotopy_apply,
-      coe_circleCosMinCrit]
+      ContinuousMap.Homotopy.mooreTrack_apply, one_mul,
+      circleCosUpperLowerArcCollapseHomotopy_apply, coe_circleCosMinCrit]
     rw [← AddCircle.coe_neg, AddCircle.coe_neg_pi, circleCosArcCollapseShift_coe_pi,
       ← AddCircle.coe_add, unitInterval.coe_toNNReal, projIcc_val]
     congr 1
@@ -222,7 +226,7 @@ theorem fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_minCrit
   rw [hF0, hF1, sub_zero, div_self Real.two_pi_pos.ne'] at h
   -- Both sides have winding number `-1`.
   have hw : AddCircle.windingNumber (MooreLoopSpace.fundamentalGroupHom 0
-      (circleCosArcCollapseHomotopy.mooreTrackLoop h₀ h₁)) = -1 := by
+      (circleCosUpperLowerArcCollapseHomotopy.mooreTrackLoop h₀ h₁)) = -1 := by
     rw [MooreLoopSpace.fundamentalGroupHom_apply, AddCircle.windingNumber, map_inv, toAdd_inv]
     exact_mod_cast congrArg Neg.neg h
   have ht :
@@ -384,11 +388,12 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_iff
 variable [DecidableEq (criticalPoints 𝓘(ℝ) circleCos)]
 
 /-- **The continuation cocycle from the collapse of the upper half-circle to the collapse of the
-lower one is `t⁻¹` at the minimum.** For the homotopy `TauCeti.circleCosArcCollapseHomotopy`
-between the two collapses and every marked homotopy `T` of `S`, the diagonal entry at the minimum
-of the continuation cocycle of the homotopy (`barraudCorneaCollapseCocycle`), read in
-`R[π₁(S¹, 0)]`, is `t⁻¹`, with `t` the class of the loop once around the circle: the class of the
-track of the homotopy at the minimum. So the continuation cocycle is not the identity. -/
+lower one is `t⁻¹` at the minimum.** For the homotopy
+`TauCeti.circleCosUpperLowerArcCollapseHomotopy` between the two collapses and every marked
+homotopy `T` of `S`, the diagonal entry at the minimum of the continuation cocycle of the homotopy
+(`barraudCorneaCollapseCocycle`), read in `R[π₁(S¹, 0)]`, is `t⁻¹`, with `t` the class of the loop
+once around the circle: the class of the track of the homotopy at the minimum.
+So the continuation cocycle is not the identity. -/
 theorem loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_circleCosMinCrit
     (T : S.MarkedHomotopy
       (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp isMorse_circleCos
@@ -396,14 +401,14 @@ theorem loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_circleCosMinCrit
     loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
         ((hX.barraudCorneaCollapseCocycle isMorse_circleCos hdense
           circleCosArcCollapse_apply_criticalPoints circleCosLowerArcCollapse_apply_criticalPoints
-          hc circleCosArcCollapseHomotopy T).ν circleCosMinCrit circleCosMinCrit) =
+          hc circleCosUpperLowerArcCollapseHomotopy T).ν circleCosMinCrit circleCosMinCrit) =
       single (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)⁻¹ 1 := by
   rw [loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self,
-    fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_minCrit]
+    fundamentalGroupHom_mooreTrackLoop_circleCosUpperLowerArcCollapseHomotopy_minCrit]
 
 /-- **The continuation cocycle from the collapse of the upper half-circle to the collapse of the
-lower one is `1` at the maximum**: the homotopy `TauCeti.circleCosArcCollapseHomotopy` fixes the
-maximum `0`, so its track there is trivial. -/
+lower one is `1` at the maximum**: the homotopy `TauCeti.circleCosUpperLowerArcCollapseHomotopy`
+fixes the maximum `0`, so its track there is trivial. -/
 theorem loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_circleCosMaxCrit
     (T : S.MarkedHomotopy
       (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp isMorse_circleCos
@@ -411,15 +416,17 @@ theorem loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_circleCosMaxCrit
     loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
         ((hX.barraudCorneaCollapseCocycle isMorse_circleCos hdense
           circleCosArcCollapse_apply_criticalPoints circleCosLowerArcCollapse_apply_criticalPoints
-          hc circleCosArcCollapseHomotopy T).ν circleCosMaxCrit circleCosMaxCrit) = 1 := by
+          hc circleCosUpperLowerArcCollapseHomotopy T).ν circleCosMaxCrit circleCosMaxCrit) =
+      1 := by
   rw [loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self,
-    fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_maxCrit, one_def]
+    fundamentalGroupHom_mooreTrackLoop_circleCosUpperLowerArcCollapseHomotopy_maxCrit, one_def]
 
 /-- **The continuation cocycle between the two collapses intertwines their Barraud–Cornea
 cocycles.** In `R[π₁(S¹, 0)]`, the entry `m₀` from the maximum to the minimum of the cocycle for
 the collapse of the upper half-circle, the entry `m₁` of the cocycle for the collapse of the lower
 one, and the diagonal entries `ν_max = 1` and `ν_min = t⁻¹` of the continuation cocycle of the
-homotopy `TauCeti.circleCosArcCollapseHomotopy` between them satisfy `m₀ ν_min = ν_max m₁`. -/
+homotopy `TauCeti.circleCosUpperLowerArcCollapseHomotopy` between them satisfy
+`m₀ ν_min = ν_max m₁`. -/
 theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_mul_barraudCorneaCollapseCocycle_ν
     (T : S.MarkedHomotopy
       (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp isMorse_circleCos
@@ -430,12 +437,14 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_mul_barraudCorn
         loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
           ((hX.barraudCorneaCollapseCocycle isMorse_circleCos hdense
             circleCosArcCollapse_apply_criticalPoints
-            circleCosLowerArcCollapse_apply_criticalPoints hc circleCosArcCollapseHomotopy T).ν
+            circleCosLowerArcCollapse_apply_criticalPoints hc
+            circleCosUpperLowerArcCollapseHomotopy T).ν
               circleCosMinCrit circleCosMinCrit) =
       loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
           ((hX.barraudCorneaCollapseCocycle isMorse_circleCos hdense
             circleCosArcCollapse_apply_criticalPoints
-            circleCosLowerArcCollapse_apply_criticalPoints hc circleCosArcCollapseHomotopy T).ν
+            circleCosLowerArcCollapse_apply_criticalPoints hc
+            circleCosUpperLowerArcCollapseHomotopy T).ν
               circleCosMaxCrit circleCosMaxCrit) *
         loopChainToGroupAlgebra (AddCircle (2 * π)) 0 R
           ((hX.barraudCorneaCocycle isMorse_circleCos hdense
