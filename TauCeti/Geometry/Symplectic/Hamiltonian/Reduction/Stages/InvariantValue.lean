@@ -134,8 +134,8 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range_of_sub
     ∀ (hπ₁ : Manifold.IsSubmersion 𝓘(ℝ, Fin n₁ → ℝ) IQ₁ ∞ π₁),
       -- `c` is a regular value of `μ`, as `0` is one of `μ'`, which has the same differential.
       haveI hreg : ∀ x, μ x = c → Surjective (hμ.differential x) :=
-        hμ.forall_differential_surjective_of_forall_eq_iff hμ'.toIsMomentMap
-          (fun x ↦ by rw [hμ'c, sub_eq_zero])
+        hμ.forall_differential_surjective_of_forall_eq_imp hμ'.toIsMomentMap
+          (fun x hx ↦ by rwa [hμ'c, sub_eq_zero])
           (hμ'.forall_differential_surjective_of_isSubmersion_of_ker_le_range hι hsmul hdp hker
             hreg₁ hn₁ h₁ hreg₂ hμ₁ hπ₁)
       letI := hμ.levelSubMulActionChartedSpace c hreg hn
@@ -165,7 +165,8 @@ theorem exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range_of_sub
   have hreg' := hμ'.forall_differential_surjective_of_isSubmersion_of_ker_le_range hι hsmul hdp
     hker hreg₁ hn₁ h₁ hreg₂ hμ₁ hπ₁
   have hlevel : ∀ x, μ x = c ↔ μ' x = 0 := fun x ↦ by rw [hμ'c, sub_eq_zero]
-  have hreg := hμ.forall_differential_surjective_of_forall_eq_iff hμ'.toIsMomentMap hlevel hreg'
+  have hreg := hμ.forall_differential_surjective_of_forall_eq_imp hμ'.toIsMomentMap
+    (fun x ↦ (hlevel x).1) hreg'
   let := hμ.levelSubMulActionChartedSpace c hreg hn
   have := hμ.isManifold_levelSubMulAction hreg hn
   let := hμ'.levelSubMulActionChartedSpace 0 hreg' hn
