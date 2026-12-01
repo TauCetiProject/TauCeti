@@ -52,8 +52,8 @@ bound. These inverse-segment arguments are adapted from the
   positive definite;
 * `TauCeti.measurableSet_setOfPred_posDef` — the positive-definite real matrices form a
   measurable set.
-* `TauCeti.posDefEntries` — the real entry arrays whose quadratic form is positive definite, an
-  open set (`TauCeti.isOpen_posDefEntries`);
+* `TauCeti.strictlyAccretiveEntries` — the strictly accretive real entry arrays, whose quadratic
+  form is positive on nonzero vectors, an open set (`TauCeti.isOpen_strictlyAccretiveEntries`);
 * `TauCeti.isClosed_setOf_le_dotProduct` — the real entry arrays with
   `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` form a closed set, compact once the entries are bounded
   (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
@@ -141,26 +141,28 @@ theorem measurableSet_setOfPred_posDef {ι : Type*} [Finite ι] :
     (by simpa only [star_trivial, RCLike.re_to_real] using
       (isOpen_setOfPred_re_dotProduct_pos (𝕜 := ℝ) (ι := ι)).measurableSet)
 
-section PosDefEntries
+section StrictlyAccretiveEntries
 
 variable {n : Type*} [Fintype n]
 
-/-- The real entry arrays whose matrix has a positive definite quadratic form, that is, a positive
-quadratic form on nonzero vectors. The matrix need not be symmetric. -/
-def posDefEntries (n : Type*) [Fintype n] : Set (n → n → ℝ) :=
+/-- The strictly accretive real entry arrays: those whose matrix has a quadratic form that is
+positive on nonzero vectors. The matrix need not be symmetric; over `ℝ` this says exactly that
+`of p + (of p)ᵀ` is positive definite. -/
+def strictlyAccretiveEntries (n : Type*) [Fintype n] : Set (n → n → ℝ) :=
   {p | ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)}
 
 @[simp]
-theorem mem_posDefEntries {p : n → n → ℝ} :
-    p ∈ posDefEntries n ↔ ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ) :=
+theorem mem_strictlyAccretiveEntries {p : n → n → ℝ} :
+    p ∈ strictlyAccretiveEntries n ↔ ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ) :=
   Iff.rfl
 
-/-- Positive definiteness of the quadratic form is an open condition on the entries. -/
-theorem isOpen_posDefEntries : IsOpen (posDefEntries n) := by
+/-- Strict accretivity, positivity of the quadratic form on nonzero vectors, is an open condition
+on the entries. -/
+theorem isOpen_strictlyAccretiveEntries : IsOpen (strictlyAccretiveEntries n) := by
   have h := (isOpen_setOfPred_re_dotProduct_pos (ι := n) (𝕜 := ℝ)).preimage
     (continuous_matrixOf.2 continuous_id)
-  simp only [star_trivial, RCLike.re_to_real] at h
-  exact h
+  simpa only [strictlyAccretiveEntries, Set.preimage_ofPred_eq, id, star_trivial,
+    RCLike.re_to_real] using h
 
 /-- The real entry arrays with `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` for all `ξ` form a closed set. -/
 theorem isClosed_setOf_le_dotProduct (c : ℝ) :
@@ -177,7 +179,7 @@ theorem isCompact_setOf_le_dotProduct_inter_closedBall (c C : ℝ) :
       Metric.closedBall 0 C) :=
   (isCompact_closedBall 0 C).inter_left (isClosed_setOf_le_dotProduct c)
 
-end PosDefEntries
+end StrictlyAccretiveEntries
 
 end TauCeti
 

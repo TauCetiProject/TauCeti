@@ -24,16 +24,16 @@ form is assumed: the bound on the derivative of order zero already bounds the va
 
 The positive definite matrices are not open in the space of all matrices, so the square root is
 read through the symmetric part, `p ↦ CFC.sqrt (TauCeti.PDE.coefficientSymmetricPart (of p))`,
-which is smooth on the open set `TauCeti.posDefEntries n` of arrays with positive definite
-quadratic form (`Matrix.contDiffOn_sqrt`), since the symmetric part of such an array is positive
-definite (`TauCeti.posDef_coefficientSymmetricPart_of_mem_posDefEntries`). The values of `A` lie
-in a compact subset of this open set, on which the derivatives of the square root are bounded, and
-`TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact` gives the result.
+which is smooth on the open set `TauCeti.strictlyAccretiveEntries n` of arrays with positive
+definite quadratic form (`Matrix.contDiffOn_sqrt`), since the symmetric part of such an array is
+positive definite (`TauCeti.posDef_coefficientSymmetricPart_of_mem_strictlyAccretiveEntries`).
+The values of `A` lie in a compact subset of this open set, on which the derivatives of the square
+root are bounded, and `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact` gives the result.
 
 ## Main results
 
-* `TauCeti.posDef_coefficientSymmetricPart_of_mem_posDefEntries`: the symmetric part of an array
-  with positive definite quadratic form is positive definite.
+* `TauCeti.posDef_coefficientSymmetricPart_of_mem_strictlyAccretiveEntries`: the symmetric part
+  of an array with positive definite quadratic form is positive definite.
 * `Matrix.contDiffOn_sqrt_coefficientSymmetricPart`,
   `Matrix.contDiffOn_inv_sqrt_coefficientSymmetricPart`: the square root of the symmetric part and
   its inverse are smooth, entrywise, on the arrays with positive definite quadratic form.
@@ -52,13 +52,13 @@ open scoped Matrix ContDiff
 namespace TauCeti
 
 /-- The symmetric part of an array with positive definite quadratic form is positive definite. -/
-theorem posDef_coefficientSymmetricPart_of_mem_posDefEntries {n : Type*} [Fintype n]
-    {p : n → n → ℝ} (hp : p ∈ posDefEntries n) :
+theorem posDef_coefficientSymmetricPart_of_mem_strictlyAccretiveEntries {n : Type*} [Fintype n]
+    {p : n → n → ℝ} (hp : p ∈ strictlyAccretiveEntries n) :
     (coefficientSymmetricPart (Matrix.of p)).PosDef := by
   refine Matrix.posDef_iff_dotProduct_mulVec.2
     ⟨Matrix.isHermitian_iff_isSymm.2 (coefficientSymmetricPart_isSymm _), fun ξ hξ ↦ ?_⟩
   rw [star_trivial, dotProduct_coefficientSymmetricPart_mulVec]
-  exact mem_posDefEntries.1 hp ξ hξ
+  exact mem_strictlyAccretiveEntries.1 hp ξ hξ
 
 end TauCeti
 
@@ -91,24 +91,24 @@ private theorem ofSymmCLM_apply (P : Matrix n n ℝ) : ofSymmCLM n P = of.symm P
 
 /-- The symmetric part maps the arrays with positive definite quadratic form into the positive
 definite matrices. -/
-private theorem mapsTo_symmPartCLM_posDefEntries :
-    MapsTo (symmPartCLM n) (posDefEntries n) {P | P.PosDef} := fun p hp ↦ by
+private theorem mapsTo_symmPartCLM_strictlyAccretiveEntries :
+    MapsTo (symmPartCLM n) (strictlyAccretiveEntries n) {P | P.PosDef} := fun p hp ↦ by
   rw [mem_ofPred_eq, symmPartCLM_apply]
-  exact posDef_coefficientSymmetricPart_of_mem_posDefEntries hp
+  exact posDef_coefficientSymmetricPart_of_mem_strictlyAccretiveEntries hp
 
 /-- The square root of the symmetric part is smooth, as a matrix with the operator norm, on the
 arrays with positive definite quadratic form. -/
 private theorem contDiffOn_sqrt_comp_symmPartCLM [DecidableEq n] {k : ℕ∞ω} :
-    ContDiffOn ℝ k (CFC.sqrt ∘ symmPartCLM n) (posDefEntries n) :=
+    ContDiffOn ℝ k (CFC.sqrt ∘ symmPartCLM n) (strictlyAccretiveEntries n) :=
   (Matrix.contDiffOn_sqrt (n := n) (𝕜 := ℝ) (k := k)).comp
-    (symmPartCLM n).contDiff.contDiffOn mapsTo_symmPartCLM_posDefEntries
+    (symmPartCLM n).contDiff.contDiffOn mapsTo_symmPartCLM_strictlyAccretiveEntries
 
 open scoped Classical in
 /-- The square root of the symmetric part is smooth, entrywise, on the arrays with positive
 definite quadratic form. -/
 theorem contDiffOn_sqrt_coefficientSymmetricPart {k : ℕ∞ω} :
     ContDiffOn ℝ k (fun p : n → n → ℝ ↦ of.symm (CFC.sqrt (coefficientSymmetricPart (of p))))
-      (posDefEntries n) := by
+      (strictlyAccretiveEntries n) := by
   refine ((ofSymmCLM n).contDiff.comp_contDiffOn contDiffOn_sqrt_comp_symmPartCLM).congr
     fun p _ ↦ ?_
   simp only [Function.comp_apply, ofSymmCLM_apply, symmPartCLM_apply]
@@ -117,10 +117,10 @@ theorem contDiffOn_sqrt_coefficientSymmetricPart {k : ℕ∞ω} :
 positive definite quadratic form. -/
 theorem contDiffOn_inv_sqrt_coefficientSymmetricPart [DecidableEq n] {k : ℕ∞ω} :
     ContDiffOn ℝ k (fun p : n → n → ℝ ↦ of.symm (CFC.sqrt (coefficientSymmetricPart (of p)))⁻¹)
-      (posDefEntries n) := by
+      (strictlyAccretiveEntries n) := by
   refine ((ofSymmCLM n).contDiff.comp_contDiffOn
     (contDiffOn_sqrt_comp_symmPartCLM.inverse fun p hp ↦
-      (mapsTo_symmPartCLM_posDefEntries hp).isStrictlyPositive.isUnit_cfcSqrt _)).congr
+      (mapsTo_symmPartCLM_strictlyAccretiveEntries hp).isStrictlyPositive.isUnit_cfcSqrt _)).congr
     fun p _ ↦ ?_
   simp only [Function.comp_apply, ofSymmCLM_apply, symmPartCLM_apply,
     nonsing_inv_eq_ringInverse]
@@ -137,15 +137,15 @@ derivatives. -/
 private theorem exists_bound_iteratedFDeriv_of_eq_comp {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X] {A : X → Matrix n n ℝ} {m : ℕ}
     {g : (n → n → ℝ) → (n → n → ℝ)} {F : X → n → n → ℝ}
-    (hg : ContDiffOn ℝ m g (posDefEntries n)) (hF : ∀ y, F y = g (of.symm (A y)))
+    (hg : ContDiffOn ℝ m g (strictlyAccretiveEntries n)) (hF : ∀ y, F y = g (of.symm (A y)))
     (hA : ContDiff ℝ m fun x ↦ of.symm (A x)) {c C : ℝ}
     (hc : 0 < c) (hpos : ∀ x (ξ : n → ℝ), c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A x *ᵥ ξ))
     (hC : ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i (fun y ↦ of.symm (A y)) x‖ ≤ C) :
     ∃ C', ∀ i ≤ m, ∀ x, ‖iteratedFDeriv ℝ i F x‖ ≤ C' := by
   rw [show F = g ∘ fun y ↦ of.symm (A y) from funext hF]
-  refine exists_bound_iteratedFDeriv_comp_of_isCompact isOpen_posDefEntries
+  refine exists_bound_iteratedFDeriv_comp_of_isCompact isOpen_strictlyAccretiveEntries
     (isCompact_setOf_le_dotProduct_inter_closedBall c C)
-    (fun p hp ↦ mem_posDefEntries.2 fun ξ hξ ↦ ?_) hg hA (fun x ↦ ⟨hpos x, ?_⟩)
+    (fun p hp ↦ mem_strictlyAccretiveEntries.2 fun ξ hξ ↦ ?_) hg hA (fun x ↦ ⟨hpos x, ?_⟩)
     fun i _ hi ↦ hC i hi
   · exact (mul_pos hc (by simpa using dotProduct_star_self_pos_iff.2 hξ)).trans_le (hp.1 ξ)
   · simpa [norm_iteratedFDeriv_zero] using hC 0 (Nat.zero_le _) x
