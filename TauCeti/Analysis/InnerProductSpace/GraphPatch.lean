@@ -419,14 +419,6 @@ theorem hasC11GraphBoundary_iff {Ω : Set E} :
       ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ} :=
   Iff.rfl
 
-/-- A set with `C^{1,1}` graph boundary has Lipschitz graph boundary: near each frontier point the
-set is the region above the graph of a `G`-Lipschitz function, since `‖Dγ‖ ≤ G`. -/
-theorem HasC11GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC11GraphBoundary) :
-    Ω.HasLipschitzGraphBoundary := by
-  refine hasLipschitzGraphBoundary_iff.2 fun x hx => ?_
-  obtain ⟨ν, γ, G, -, r, hν, hγ, hγν, hG, -, hr, hΩr⟩ := hasC11GraphBoundary_iff.1 h x hx
-  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le hγ fun z => hG z, hγν, hr, hΩr⟩
-
 /-- A set with `C^{1,1}` graph boundary has `C¹` graph boundary: a differentiable height function
 with Lipschitz, hence continuous, derivative is `C¹`. -/
 theorem HasC11GraphBoundary.hasC1GraphBoundary {Ω : Set E} (h : Ω.HasC11GraphBoundary) :
@@ -434,6 +426,12 @@ theorem HasC11GraphBoundary.hasC1GraphBoundary {Ω : Set E} (h : Ω.HasC11GraphB
   refine hasC1GraphBoundary_iff.2 fun x hx => ?_
   obtain ⟨ν, γ, G, M, r, hν, hγ, hγν, hG, hM, hr, hΩr⟩ := hasC11GraphBoundary_iff.1 h x hx
   exact ⟨ν, γ, G, r, hν, contDiff_one_iff_fderiv.2 ⟨hγ, hM.continuous⟩, hγν, hG, hr, hΩr⟩
+
+/-- A set with `C^{1,1}` graph boundary has Lipschitz graph boundary, since it has `C¹` graph
+boundary. -/
+theorem HasC11GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC11GraphBoundary) :
+    Ω.HasLipschitzGraphBoundary :=
+  h.hasC1GraphBoundary.hasLipschitzGraphBoundary
 
 end Set
 
