@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.MonoidHomotopy
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Augmentation
 
 /-!
-# The loop chain algebra of a point
+# The loop chain algebra and the DG local systems of a point
 
 The Moore loop space `Ω(pt)` of a point is not a point: a Moore loop of a point is determined by
 its duration, and the duration is a homeomorphism `Ω(pt) ≃ₜ [0, ∞)`
@@ -31,6 +32,21 @@ The augmentation `C_*(Ω_x X; R) → R` is a quasi-isomorphism whenever `Ω_x X`
 (`TauCeti.bijective_cohomologyMap_loopChainAugmentation`). Since `Ω(pt)` is contractible
 (`TauCeti.MooreLoopSpace.contractibleSpace_of_subsingleton`), the loop chains of a point are the
 ground ring up to quasi-isomorphism, `C_*(Ω(pt)) ≃ R`, although they are not `R` itself.
+
+The DG local systems on a point are therefore the chain complexes, up to quasi-isomorphism: scaling
+durations, `(t, γ) ↦ const_{t L(γ)}`, contracts `Ω(pt)` through monoid endomorphisms
+(`TauCeti.MooreLoopSpace.durationScaling`), so derived restriction along the augmentation is an
+equivalence from the derived category of DG modules over `R` to that of DG local systems on a
+point, with inverse the derived restriction along the unit
+(`TauCeti.loopChainAugmentationDerivedEquivalence`, an instance of
+`TauCeti.MonoidHomotopy.augmentationDerivedEquivalence`).
+
+## Main definitions
+
+* `TauCeti.MooreLoopSpace.durationScaling`: the contraction of the Moore loops of a point by
+  scaling durations.
+* `TauCeti.loopChainAugmentationDerivedEquivalence`: the derived category of DG local systems on a
+  point is that of DG modules over `R`.
 
 ## Main results
 
@@ -94,5 +110,60 @@ theorem bijective_cohomologyMap_loopChainAugmentation [ContractibleSpace (MooreL
     Function.Bijective (loopChainAugmentation X x R).cohomologyMap := by
   rw [loopChainAugmentation_def]
   exact bijective_cohomologyMap_cubicalChainAugmentation
+
+section DerivedEquivalence
+
+universe u w uM
+
+variable {X : Type u} [TopologicalSpace X] [Subsingleton X] (x : X) (R : Type w) [CommRing R]
+
+namespace MooreLoopSpace
+
+/-- **Scaling durations contracts the Moore loops of a point through monoid endomorphisms**: the
+homotopy `(t, γ) ↦ const_{t L(γ)}`, sending a loop to the constant loop of `t` times its duration,
+from the trivial homomorphism at `t = 0` to the identity at `t = 1`. Each time slice is a monoid
+homomorphism, since durations add under concatenation. -/
+def durationScaling :
+    MonoidHomotopy (1 : MooreLoopSpace X x →ₜ* MooreLoopSpace X x) (ContinuousMonoidHom.id _) where
+  toFun q := constOfLength x (unitInterval.toNNReal q.1 * q.2.length)
+  continuous_toFun := (continuous_constOfLength x).comp
+    ((unitInterval.toNNReal_continuous.comp continuous_fst).mul
+      (continuous_length.comp continuous_snd))
+  map_zero_left γ := by simp
+  map_one_left γ := by simpa using (lengthHomeomorph x).symm_apply_apply γ
+  prop' t := ⟨by simp, fun γ δ ↦ by simp [mul_add, constOfLength_add]⟩
+
+end MooreLoopSpace
+
+/-- **The DG local systems on a point are the chain complexes**: derived restriction along the
+augmentation `C_*(Ω(pt); R) → R` is an equivalence from the derived category of DG modules over `R`
+to the derived category of DG local systems on a point, with inverse the derived restriction along
+the unit `R → C_*(Ω(pt); R)`. The Moore loop space of a point is the half-line `[0, ∞)` of
+durations, contracted through monoid endomorphisms by scaling
+(`TauCeti.MooreLoopSpace.durationScaling`). -/
+noncomputable def loopChainAugmentationDerivedEquivalence :
+    DGRightModuleCat.DerivedCategory.{w, w, max u w uM} (isDGAlgebra_trivialGrading R) ≌
+      DGRightModuleCat.DerivedCategory.{w, max u w, max u w uM} (loopChain_isDGAlgebra X x R) :=
+  MonoidHomotopy.augmentationDerivedEquivalence.{u, w, uM} R (MooreLoopSpace.durationScaling x)
+
+/-- The functor of `TauCeti.loopChainAugmentationDerivedEquivalence` is derived restriction along
+the augmentation of the loop chains. -/
+@[simp]
+theorem loopChainAugmentationDerivedEquivalence_functor :
+    (loopChainAugmentationDerivedEquivalence.{u, w, uM} x R).functor =
+      DGRightModuleCat.DerivedCategory.restrictScalars (loopChainAugmentation X x R) := by
+  rw [loopChainAugmentationDerivedEquivalence,
+    MonoidHomotopy.augmentationDerivedEquivalence_functor, loopChainAugmentation_def]
+
+/-- The inverse of `TauCeti.loopChainAugmentationDerivedEquivalence` is derived restriction along
+the unit of the loop chains. -/
+@[simp]
+theorem loopChainAugmentationDerivedEquivalence_inverse :
+    (loopChainAugmentationDerivedEquivalence.{u, w, uM} x R).inverse =
+      DGRightModuleCat.DerivedCategory.restrictScalars (loopChain_isDGAlgebra X x R).unitHom := by
+  rw [loopChainAugmentationDerivedEquivalence,
+    MonoidHomotopy.augmentationDerivedEquivalence_inverse]
+
+end DerivedEquivalence
 
 end TauCeti
