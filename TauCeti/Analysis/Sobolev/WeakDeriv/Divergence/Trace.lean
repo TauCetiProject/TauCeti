@@ -11,12 +11,14 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Support
 
@@ -193,10 +195,7 @@ theorem continuousOn_trace_fderiv {V : E → E} {s : Set E} (hV : ∀ x ∈ s, C
       simpa only [Function.comp_def, traceCLM_apply] using
         ((traceCLM ℝ E).continuous.continuousAt.comp
           ((hV x hx).fderiv_right (m := 0) le_rfl).continuousAt).continuousWithinAt
-  · have hb : ¬∃ t : Finset E, Nonempty (Module.Basis t ℝ E) := fun ⟨_, ⟨b⟩⟩ ↦
-      h (Module.Finite.of_basis b)
-    have h0 (f : E →ₗ[ℝ] E) : LinearMap.trace ℝ E f = 0 := by simp [LinearMap.trace, hb]
-    simp only [h0]
+  · simp only [TauCeti.LinearMap.trace_eq_zero_of_not_finite h, LinearMap.zero_apply]
     exact continuousOn_const
 
 omit [FiniteDimensional ℝ E] in
@@ -208,8 +207,7 @@ theorem integrable_mul_trace_fderiv [OpensMeasurableSpace E] [IsFiniteMeasureOnC
     {U : Set E} {χ : E → ℝ} {V : E → E} (hχ : Continuous χ)
     (hχc : HasCompactSupport χ) (hχU : tsupport χ ⊆ U) (hV : ∀ x ∈ U, ContDiffAt ℝ 1 V x) :
     Integrable (fun x => χ x * LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) μ := by
-  have hopen : IsOpen {x | ContDiffAt ℝ 1 V x} :=
-    isOpen_iff_mem_nhds.2 fun x hx ↦ (hx.eventually (by simp))
+  have hopen : IsOpen {x | ContDiffAt ℝ 1 V x} := TauCeti.isOpen_setOf_contDiffAt (by simp)
   have hc := hχ.continuousOn.mul
     (continuousOn_trace_fderiv (V := V) (s := {x | ContDiffAt ℝ 1 V x}) fun x hx ↦ hx)
   exact (hc.continuous_of_tsupport_subset
