@@ -42,8 +42,8 @@ function `χ.LFunction`, without going through completed `L`-functions or Gamma 
   `DirichletCharacter.LFunctionTrivChar₁_one_apply_one`, and
   `DirichletCharacter.analyticOrderAt_LFunctionTrivChar₁_one`: the values of the pole-removed
   function `LFunctionTrivChar₁ N`, which is `(s - 1) L(s)` away from `s = 1` and, for `N = 1`,
-  `(s - 1) ζ(s)` away from `1` and `1` at `1`; it is nonzero wherever `ζ` is, and away from `1`
-  its analytic orders agree with `ζ`.
+  `(s - 1) ζ(s)` away from `1` and `1` at `1`; it is nonzero wherever `ζ` is, and its analytic
+  orders agree with those of `ζ` everywhere.
 * `DirichletCharacter.entireLFunction`, with `DirichletCharacter.entireLFunction_one` and
   `DirichletCharacter.entireLFunction_of_ne_one`: the entire function `E_χ`, which is `χ.LFunction`
   for `χ ≠ 1` and `LFunctionTrivChar₁ N` for `χ = 1`.
@@ -120,15 +120,26 @@ theorem LFunctionTrivChar₁_one_ne_zero {s : ℂ} (hζ : riemannZeta s ≠ 0) :
 theorem LFunctionTrivChar₁_one_apply_one : LFunctionTrivChar₁ 1 1 = 1 := by
   simp [LFunctionTrivChar₁]
 
-/-- Away from `s = 1`, the analytic orders of `(s - 1) ζ(s)` and `ζ(s)` agree. -/
-theorem analyticOrderAt_LFunctionTrivChar₁_one {ρ : ℂ} (hρ : ρ ≠ 1) :
+/-- The analytic orders of `(s - 1) ζ(s)` and `ζ(s)` agree everywhere: at `s = 1` both vanish, since
+`(s - 1) ζ(s)` is nonzero there and `ζ` is not analytic. -/
+theorem analyticOrderAt_LFunctionTrivChar₁_one {ρ : ℂ} :
     analyticOrderAt (LFunctionTrivChar₁ 1) ρ = analyticOrderAt riemannZeta ρ := by
-  have hev : LFunctionTrivChar₁ 1 =ᶠ[𝓝 ρ] (fun z ↦ z - 1) * riemannZeta :=
-    Filter.mem_of_superset (isOpen_ne.mem_nhds hρ) fun z hz ↦
-      LFunctionTrivChar₁_one_apply_of_ne_one hz
-  have hlin : AnalyticAt ℂ (fun z : ℂ ↦ z - 1) ρ := by fun_prop
-  rw [analyticOrderAt_congr hev, analyticOrderAt_mul hlin (analyticOn_riemannZeta ρ hρ),
-    hlin.analyticOrderAt_eq_zero.mpr (sub_ne_zero.mpr hρ), zero_add]
+  rcases eq_or_ne ρ 1 with rfl | hρ
+  · have hnot : ¬ AnalyticAt ℂ riemannZeta 1 := by
+      intro h
+      have h0 : Tendsto (fun s ↦ (s - 1) * riemannZeta s) (𝓝[≠] 1) (𝓝 ((1 - 1) * riemannZeta 1)) :=
+        (((continuous_id.sub continuous_const).continuousAt.mul h.continuousAt).tendsto).mono_left
+          nhdsWithin_le_nhds
+      simpa using tendsto_nhds_unique h0 riemannZeta_residue_one
+    rw [analyticOrderAt_of_not_analyticAt hnot,
+      ((differentiable_LFunctionTrivChar₁ 1).analyticAt 1).analyticOrderAt_eq_zero.mpr
+        (by simp)]
+  · have hev : LFunctionTrivChar₁ 1 =ᶠ[𝓝 ρ] (fun z ↦ z - 1) * riemannZeta :=
+      Filter.mem_of_superset (isOpen_ne.mem_nhds hρ) fun z hz ↦
+        LFunctionTrivChar₁_one_apply_of_ne_one hz
+    have hlin : AnalyticAt ℂ (fun z : ℂ ↦ z - 1) ρ := by fun_prop
+    rw [analyticOrderAt_congr hev, analyticOrderAt_mul hlin (analyticOn_riemannZeta ρ hρ),
+      hlin.analyticOrderAt_eq_zero.mpr (sub_ne_zero.mpr hρ), zero_add]
 
 /-- The **entire `L`-function** `E_χ` of a Dirichlet character `χ`: its `L`-function if `χ` is
 not principal, and the entire continuation `DirichletCharacter.LFunctionTrivChar₁ N` of
