@@ -15,6 +15,8 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Campanato
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Log
 import TauCeti.Topology.Instances.Real.Sign
 
 /-!
@@ -45,6 +47,14 @@ hypotheses of the general theorems are needed.
   (`TauCeti.campanatoSeminormPow_abs_rpow_Ioo_eq_top`), the space the two-dimensional value
   `n = 2` of the dimension would give. The second fact is read off from the characterization
   itself: membership in `𝓛^{2,2+2α}` would make `|x|^α` Hölder of exponent `α + 1/2`.
+* **The endpoint `λ = n`.** Campanato's characterization `𝓛^{p,n + p α}(Ω) = C^{0,α}(Ω)` needs
+  `α > 0`. On a space of dimension `n`, `log ‖x‖` lies in `𝓛^{1,n}(Ω)` for every `Ω`
+  (`TauCeti.campanatoSeminormPow_log_norm_le`, `TauCeti.campanatoSeminormPow_log_norm_ne_top`),
+  since it has bounded mean oscillation and `𝓛^{1,n}` is BMO
+  (`TauCeti.MeasureTheory.memBMO_iff_campanatoSeminormPow_one_finrank_ne_top`). Yet it is unbounded
+  near the origin, so on no neighbourhood of the origin, such as the unit ball, does it agree almost
+  everywhere with a Hölder function of any exponent
+  (`TauCeti.not_exists_holderOnWith_ae_eq_log_norm`).
 
 The exponents above one are treated in general beside the definitions: on a preconnected open
 set a Hölder bound of exponent `r > 1` forces constancy (`HolderOnWith.eq_of_one_lt`), so
@@ -280,5 +290,78 @@ theorem campanatoSeminormPow_abs_rpow_Ioo_eq_top {α : ℝ≥0} (hα : 0 < α) :
     (lt_add_of_pos_right α (by norm_num)) fun x hx y hy ↦ ?_
   rw [heq hx, heq hy]
   exact hg x hx y hy
+
+/-! ### The endpoint `λ = n`: the logarithm -/
+
+section Log
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  {μ : Measure E}
+
+/-- On a finite-dimensional real normed space of dimension `n` with an additive Haar measure `μ`,
+the function `log ‖x‖` lies in the Campanato space `𝓛^{1,n}(Ω)` of every set `Ω`, with
+`[log ‖·‖]_{1,n} ≤ 2ⁿ⁺² 3ⁿ μ(B(0, 1))`: it has bounded mean oscillation, with
+`‖log ‖·‖‖_{BMO} ≤ 2 · 3ⁿ`, and the Campanato seminorm with exponents `p = 1` and `λ = n` is
+bounded by a multiple of the BMO seminorm. -/
+theorem campanatoSeminormPow_log_norm_le [FiniteDimensional ℝ E] [BorelSpace E]
+    [μ.IsAddHaarMeasure] (Ω : Set E) :
+    campanatoSeminormPow μ Ω 1 (Module.finrank ℝ E) (fun x : E => Real.log ‖x‖) ≤
+      2 ^ (Module.finrank ℝ E + 2) * 3 ^ Module.finrank ℝ E * μ (ball (0 : E) 1) :=
+  calc campanatoSeminormPow μ Ω 1 (Module.finrank ℝ E) (fun x : E => Real.log ‖x‖)
+      ≤ 2 ^ (Module.finrank ℝ E + 1) * μ (ball (0 : E) 1) *
+          bmoSeminorm (fun x : E => Real.log ‖x‖) μ :=
+        campanatoSeminormPow_one_finrank_le_mul_bmoSeminorm
+          (Real.measurable_log.comp measurable_norm).aestronglyMeasurable
+    _ ≤ 2 ^ (Module.finrank ℝ E + 1) * μ (ball (0 : E) 1) * (2 * 3 ^ Module.finrank ℝ E) := by
+        gcongr
+        exact bmoSeminorm_log_norm_le
+    _ = 2 ^ (Module.finrank ℝ E + 2) * 3 ^ Module.finrank ℝ E * μ (ball (0 : E) 1) := by ring
+
+/-- On a finite-dimensional real normed space of dimension `n` with an additive Haar measure,
+`log ‖x‖` lies in the Campanato space `𝓛^{1,n}(Ω)` of every set `Ω`, for instance the unit ball.
+This is the endpoint `α = 0`, that is `λ = n`, of Campanato's characterization
+`TauCeti.MeasureTheory.exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top`, where it fails:
+`log ‖x‖` has no Hölder representative near the origin
+(`TauCeti.not_exists_holderOnWith_ae_eq_log_norm`). -/
+theorem campanatoSeminormPow_log_norm_ne_top [FiniteDimensional ℝ E] [BorelSpace E]
+    [μ.IsAddHaarMeasure] (Ω : Set E) :
+    campanatoSeminormPow μ Ω 1 (Module.finrank ℝ E) (fun x : E => Real.log ‖x‖) ≠ ∞ :=
+  ne_top_of_le_ne_top (by finiteness) (campanatoSeminormPow_log_norm_le Ω)
+
+/-- On a nontrivial real normed space with a measure that is positive on nonempty open sets,
+`log ‖x‖` does not agree almost everywhere on a neighbourhood `Ω` of the origin with a function
+that is Hölder continuous on `Ω`, for any constant and any exponent: a Hölder function is bounded
+near the origin, while `|log ‖x‖|` exceeds every bound on a punctured ball, which has positive
+measure. -/
+theorem not_exists_holderOnWith_ae_eq_log_norm [OpensMeasurableSpace E] [Nontrivial E]
+    [μ.IsOpenPosMeasure] {Ω : Set E} (hΩ : Ω ∈ 𝓝 (0 : E)) :
+    ¬ ∃ (K α : ℝ≥0) (g : E → ℝ), HolderOnWith K α g Ω ∧
+      (fun x : E => Real.log ‖x‖) =ᵐ[μ.restrict Ω] g := by
+  rintro ⟨K, α, g, hg, hfg⟩
+  obtain ⟨δ, hδ, hδΩ⟩ := Metric.mem_nhds_iff.1 hΩ
+  -- The Hölder function `g` is bounded by some `M` on the ball `B(0, δ) ⊆ Ω`.
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 ((hg.mono hδΩ).isBounded_image isBounded_ball)
+  -- On the punctured ball of radius `ρ = min δ e^{-(M + 1)}`, `log ‖x‖ < -(M + 1)`.
+  set ρ := min δ (Real.exp (-(M + 1)))
+  have hρ : 0 < ρ := lt_min hδ (Real.exp_pos _)
+  set U : Set E := {x | 0 < ‖x‖ ∧ ‖x‖ < ρ}
+  have hU : IsOpen U :=
+    (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_norm continuous_const)
+  have hUδ : U ⊆ ball 0 δ := fun x hx => mem_ball_zero_iff.2 (hx.2.trans_le (min_le_left _ _))
+  obtain ⟨x₀, hx₀⟩ := exists_norm_eq E (half_pos hρ).le
+  have hUne : U.Nonempty := ⟨x₀, by rw [mem_ofPred_eq, hx₀]; exact ⟨half_pos hρ, half_lt_self hρ⟩⟩
+  have hae : ∀ᵐ _ ∂μ.restrict U, False := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset (hUδ.trans hδΩ) hfg,
+      ae_restrict_mem hU.measurableSet] with x hx hxU
+    have hgx : ‖g x‖ ≤ M := hM _ (mem_image_of_mem g (hUδ hxU))
+    have hlog : Real.log ‖x‖ < -(M + 1) :=
+      (Real.log_lt_iff_lt_exp hxU.1).2 (hxU.2.trans_le (min_le_right _ _))
+    rw [← hx, Real.norm_eq_abs] at hgx
+    linarith [neg_abs_le (Real.log ‖x‖)]
+  have hU0 : μ U = 0 :=
+    Measure.restrict_eq_zero.1 (ae_eq_bot.1 (eventually_false_iff_eq_bot.1 hae))
+  exact (hU.measure_pos μ hUne).ne' hU0
+
+end Log
 
 end TauCeti
