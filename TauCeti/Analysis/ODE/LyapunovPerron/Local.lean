@@ -292,14 +292,14 @@ variable {Λ : Type*} [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [CompleteSpac
   {M : Λ → X → X} (hM : ∀ c, LipschitzOnWith ε (M c) (closedBall 0 r)) {U : Set Λ} {c₀ : Λ}
 
 /-- **The local stable graph map depends smoothly on a parameter.** Let `M c` be nonlinearities,
-depending on a parameter `c` in a Banach space, that vanish at the equilibrium and are
-`ε`-Lipschitz on the closed ball of radius `r`. Suppose that `(c, x) ↦ M c x` is uniformly `C^n`
-(`TauCeti.UniformContDiffOn`), for some `n ≥ 1`, on `U × ball 0 r` for an open set `U` of
-parameters containing `c₀`. Then the local stable graph map of `M c` at `ξ` is jointly `C^n` in
-`(ξ, c)` at `(ξ₀, c₀)`, for every `ξ₀` small enough that the uniform bound
+depending on a parameter `c` in a Banach space, that are `ε`-Lipschitz on the closed ball of
+radius `r`, where `M c₀` vanishes at the equilibrium. Suppose that `(c, x) ↦ M c x` is
+uniformly `C^n` (`TauCeti.UniformContDiffOn`), for some `n ≥ 1`, on `U × ball 0 r` for an open
+set `U` of parameters containing `c₀`. Then the local stable graph map of `M c` at `ξ` is
+jointly `C^n` in `(ξ, c)` at `(ξ₀, c₀)`, for every `ξ₀` small enough that the uniform bound
 `K / (1 - 2 K (2 ε) / α) ‖ξ₀‖` on the Lyapunov--Perron solution is less than `r`. -/
-theorem contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn (hM0 : ∀ c, M c 0 = 0) {n : ℕ}
-    (hn : 1 ≤ n) (hU : IsOpen U) (hc₀ : c₀ ∈ U)
+theorem contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn (hM0 : M c₀ 0 = 0)
+    {n : ℕ} (hn : 1 ≤ n) (hU : IsOpen U) (hc₀ : c₀ ∈ U)
     (hMn : TauCeti.UniformContDiffOn ℝ n (fun p : Λ × X ↦ M p.1 p.2) (U ×ˢ ball (0 : X) r))
     {ξ₀ : X} (hξ₀ : (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖ < r) :
     ContDiffAt ℝ n
@@ -320,7 +320,7 @@ theorem contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn (hM0 : ∀ c, M
   exact prod_mono ((ball_subset_ball (min_le_left _ _)).trans hηU)
     ((ball_subset_ball (min_le_right _ _)).trans
       (ball_lyapunovPerronSolution_comp_radialRetraction_subset hs hu hr (hM c₀) hsmall hα
-        (hM0 c₀) le_rfl t))
+        hM0 le_rfl t))
 
 end Parametric
 
@@ -559,8 +559,8 @@ theorem contDiffAt_localUnstableGraphMap (hN0 : N 0 = 0) {N' : X → X →L[ℝ]
 reversal. -/
 theorem contDiffAt_localUnstableGraphMap_prod_of_uniformContDiffOn {Λ : Type*}
     [NormedAddCommGroup Λ] [NormedSpace ℝ Λ] [CompleteSpace Λ] {M : Λ → X → X}
-    (hM : ∀ c, LipschitzOnWith ε (M c) (closedBall 0 r)) (hM0 : ∀ c, M c 0 = 0) {n : ℕ}
-    (hn : 1 ≤ n) {U : Set Λ} (hU : IsOpen U) {c₀ : Λ} (hc₀ : c₀ ∈ U)
+    (hM : ∀ c, LipschitzOnWith ε (M c) (closedBall 0 r)) {c₀ : Λ} (hM0 : M c₀ 0 = 0)
+    {n : ℕ} (hn : 1 ≤ n) {U : Set Λ} (hU : IsOpen U) (hc₀ : c₀ ∈ U)
     (hMn : TauCeti.UniformContDiffOn ℝ n (fun p : Λ × X ↦ M p.1 p.2) (U ×ˢ ball (0 : X) r))
     {ξ₀ : X} (hξ₀ : (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖ξ₀‖ < r) :
     ContDiffAt ℝ n
@@ -568,7 +568,7 @@ theorem contDiffAt_localUnstableGraphMap_prod_of_uniformContDiffOn {Λ : Type*}
       (ξ₀, c₀) :=
   contDiffAt_localStableGraphMap_prod_of_uniformContDiffOn
     (norm_exp_smul_neg_id_sub_apply_le A P hu) (norm_exp_smul_neg_sub_id_sub_apply_le A P hs) hr
-    hsmall (M := fun c ↦ -M c) (fun c ↦ (hM c).neg) (fun c ↦ by simp [hM0 c]) hn hU hc₀ hMn.neg
+    hsmall (M := fun c ↦ -M c) (fun c ↦ (hM c).neg) (by simp [hM0]) hn hU hc₀ hMn.neg
     hξ₀
 
 /-- The local unstable graph map has the same Lipschitz bound as the stable graph map. -/
