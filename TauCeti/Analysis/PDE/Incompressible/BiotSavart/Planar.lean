@@ -73,6 +73,17 @@ theorem convolution_biotSavartKernel_apply (ω : E → ℝ) (x : E) :
     ← ContinuousLinearEquiv.integral_comp_comm]
   simp
 
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- In the plane, the integrand of the distributional curl of a field, tested with `f` in the
+directions `a` and `b`, is `⟪J a, b⟫` times that of the divergence of the field turned by a right
+angle. Here `v` is the value of the field at `x`. -/
+private theorem fderiv_mul_inner_sub_fderiv_mul_inner (f : E → ℝ) (x v a b : E) :
+    fderiv ℝ f x b * ⟪v, a⟫_ℝ - fderiv ℝ f x a * ⟪v, b⟫_ℝ = ⟪J a, b⟫_ℝ * ⟪J v, ∇ f x⟫_ℝ := by
+  rw [o.inner_rightAngleRotation_left, o.inner_rightAngleRotation_left, o.areaForm_mul_areaForm,
+    inner_gradient_right, inner_gradient_right, conj_trivial, conj_trivial, real_inner_comm v,
+    real_inner_comm v]
+  ring
+
 variable {ω : E → ℝ} {u : E → E}
 
 /-- **The Biot–Savart velocity `ω ⋆ K` of an integrable vorticity `ω` is solenoidal.** -/
@@ -92,12 +103,8 @@ theorem isSolenoidalOn_convolution_biotSavartKernel (hω : Integrable ω) :
     (hg.inner_const (𝕜 := ℝ) w).integrable_fderiv_smul hφ φ.hasCompactSupport v
   have hpt (x : E) : ⟪J (g x), ∇ (φ : E → ℝ) x⟫_ℝ =
       fderiv ℝ φ x (J e) * ⟪g x, e⟫_ℝ - fderiv ℝ φ x e * ⟪g x, J e⟫_ℝ := by
-    have h := o.areaForm_mul_areaForm e (J e) (g x) (∇ (φ : E → ℝ) x)
-    rw [← o.inner_rightAngleRotation_left e, real_inner_self_eq_norm_sq,
-      LinearIsometryEquiv.norm_map, he, one_pow, one_mul, ← o.inner_rightAngleRotation_left] at h
-    rw [h, inner_gradient_right, inner_gradient_right, conj_trivial, conj_trivial,
-      real_inner_comm (g x), real_inner_comm (g x)]
-    ring
+    rw [o.fderiv_mul_inner_sub_fderiv_mul_inner, real_inner_self_eq_norm_sq,
+      LinearIsometryEquiv.norm_map, he, one_pow, one_mul]
   simp only [hK, hpt]
   rw [integral_sub (hint _ _) (hint _ _),
     hω.integral_fderiv_mul_inner_convolution_divergenceKernel_comm hφ φ.hasCompactSupport,
@@ -130,15 +137,9 @@ theorem ae_eq_convolution_biotSavartKernel_iff {p : ℝ≥0∞} (hp : 1 ≤ p) (
   have h := hu.ae_eq_convolution_divergenceKernel hp hp' hup hA fun φ a b ↦ ?_
   · refine h.trans (ae_of_all _ fun x ↦ ?_)
     simp [convolution_def, o.biotSavartKernel_eq_rightAngleRotation_divergenceKernel]
-  have hpt (x : E) : fderiv ℝ φ x b * ⟪u x, a⟫_ℝ - fderiv ℝ φ x a * ⟪u x, b⟫_ℝ =
-      ⟪J a, b⟫_ℝ * ⟪J (u x), ∇ (φ : E → ℝ) x⟫_ℝ := by
-    rw [o.inner_rightAngleRotation_left, o.inner_rightAngleRotation_left,
-      o.areaForm_mul_areaForm, inner_gradient_right, inner_gradient_right, conj_trivial,
-      conj_trivial, real_inner_comm (u x), real_inner_comm (u x)]
-    ring
   have hφω := hcurl.integral_inner_gradient_eq_neg_integral_mul φ
   simp only [inner_neg_left, integral_neg, neg_inj] at hφω
-  simp only [hpt, integral_const_mul, hφω]
+  simp only [o.fderiv_mul_inner_sub_fderiv_mul_inner, integral_const_mul, hφω]
   rw [← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp [real_inner_smul_left]
