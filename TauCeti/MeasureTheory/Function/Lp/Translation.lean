@@ -283,8 +283,7 @@ theorem _root_.MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub [Topol
   have hlim : Filter.Tendsto (fun h ↦ ‖c‖ₑ * mu (((fun x ↦ x + h) ⁻¹' s) ∆ s) ^ (1 / p.toReal))
       (nhds 0) (nhds 0) := by
     have hr : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp')
-    have := ENNReal.Tendsto.const_mul (a := ‖c‖ₑ)
-      (((ENNReal.continuous_rpow_const (y := 1 / p.toReal)).tendsto 0).comp hsd)
+    have := ENNReal.Tendsto.const_mul (a := ‖c‖ₑ) (hsd.ennrpow_const (1 / p.toReal))
       (Or.inr ENNReal.coe_ne_top)
     rwa [ENNReal.zero_rpow_of_pos hr, mul_zero] at this
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)

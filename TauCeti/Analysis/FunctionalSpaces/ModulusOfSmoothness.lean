@@ -40,7 +40,7 @@ for `t ≤ 0`; the modulus is monotone in `t`; its `ρ`-th power is subadditive 
 homogeneous; and, when `μ` is invariant under translation,
 `ω_{r+k}(f, t)_p ^ ρ ≤ 2 ^ k ω_r(f, t)_p ^ ρ`,
 `ω_r(f, t)_p ^ ρ ≤ 2 ^ r ‖f‖_p ^ ρ` and, on a real normed space,
-`ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ` for `m ∈ ℕ`. For `p < ∞` and `f ∈ Lᵖ`, the modulus of
+`ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ` for `m ≠ 0`. For `p < ∞` and `f ∈ Lᵖ`, the modulus of
 every positive order tends to zero with `t`, by the continuity of translation in `Lᵖ`.
 
 ## Main declarations
@@ -182,7 +182,7 @@ theorem modulusOfSmoothness_rpow_le_iff {s : ℝ} (hs : 0 < s) {c : ℝ≥0∞} 
       ∀ h : G, ‖h‖ ≤ t → eLpNorm (Δ_[h]^[r] f) p μ ^ s ≤ c := by
   simp only [modulusOfSmoothness, ENNReal.iSup_rpow_of_pos hs, iSup₂_le_iff]
 
-/-- The modulus of positive order vanishes for `t ≤ 0`: the only admissible step is `0`. -/
+/-- The modulus of positive order vanishes for `t ≤ 0`: every admissible step is `0`. -/
 theorem modulusOfSmoothness_of_nonpos (hr : r ≠ 0) (ht : t ≤ 0) :
     μ.modulusOfSmoothness p r f t = 0 := by
   refine le_antisymm (modulusOfSmoothness_le_iff.2 fun h hh ↦ ?_) bot_le
@@ -294,9 +294,8 @@ theorem modulusOfSmoothness_mul_rpow_min_le [NormedSpace ℝ G] (r : ℕ) {m : �
   refine modulusOfSmoothness_mul_rpow_min_le_of_exists_nsmul_eq f hp r m t fun h hh ↦
     ⟨(m : ℝ)⁻¹ • h, ?_, ?_⟩
   · have hm' : (0 : ℝ) < m := Nat.cast_pos.2 (Nat.pos_of_ne_zero hm)
-    rw [norm_smul, norm_inv, Real.norm_natCast, inv_mul_le_iff₀ hm']
-    exact hh
-  · rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hm), one_smul]
+    simpa [norm_smul, inv_mul_le_iff₀ hm'] using hh
+  · simp [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hm]
 
 /-- **The modulus tends to zero**: for `p < ∞`, `f ∈ Lᵖ` and an order `r ≠ 0`,
 `ω_r(f, t)_p → 0` as `t → 0`, for a translation-invariant, locally finite measure on a Borel space
@@ -323,17 +322,15 @@ theorem tendsto_modulusOfSmoothness_zero [BorelSpace G] [μ.InnerRegularCompactL
   have hpow : Tendsto (fun t ↦ μ.modulusOfSmoothness p r f t ^ (min 1 p).toReal) (𝓝 0) (𝓝 0) := by
     have hlim : Tendsto (fun t ↦ 2 ^ (r - 1) * μ.modulusOfSmoothness p 1 f t ^ (min 1 p).toReal)
         (𝓝 0) (𝓝 0) := by
-      have := ENNReal.Tendsto.const_mul (a := 2 ^ (r - 1))
-        (((ENNReal.continuous_rpow_const (y := (min 1 p).toReal)).tendsto 0).comp hone)
+      have := ENNReal.Tendsto.const_mul (a := 2 ^ (r - 1)) (hone.ennrpow_const (min 1 p).toReal)
         (Or.inr (ENNReal.pow_ne_top ENNReal.ofNat_ne_top))
-      rwa [Function.comp_def, ENNReal.zero_rpow_of_pos hρ, mul_zero] at this
+      rwa [ENNReal.zero_rpow_of_pos hρ, mul_zero] at this
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le)
       fun t ↦ ?_
     have hr1 : 1 + (r - 1) = r := by omega
     simpa only [hr1] using modulusOfSmoothness_order_add_rpow_min_le f 1 (r - 1) t
-  have := (ENNReal.continuous_rpow_const (y := (min 1 p).toReal⁻¹)).tendsto 0 |>.comp hpow
-  simpa [Function.comp_def, ENNReal.rpow_rpow_inv hρ.ne', ENNReal.zero_rpow_of_pos
-    (inv_pos.2 hρ)] using this
+  simpa [ENNReal.rpow_rpow_inv hρ.ne', ENNReal.zero_rpow_of_pos (inv_pos.2 hρ)] using
+    hpow.ennrpow_const (min 1 p).toReal⁻¹
 
 end Invariant
 
