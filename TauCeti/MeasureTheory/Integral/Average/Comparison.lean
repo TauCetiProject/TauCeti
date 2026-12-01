@@ -14,6 +14,10 @@ If `0 ≤ f ≤ k (g₁ + g₂)` almost everywhere on `s`, with `g₁` and `g₂
 `⨍_s f ≤ k (⨍_s g₁ + ⨍_s g₂)` (`TauCeti.setAverage_le_mul_add_of_ae_le`). No integrability of
 `f` is needed: the bound on `f` makes it integrable when `μ s < ∞`, and every average is `0`
 otherwise. This passes pointwise estimates to averages.
+
+The average of a nonnegative function integrable on `t` over a subset `s ⊆ t` is at most
+`μ t / μ s` times its average over `t` (`TauCeti.setAverage_le_div_mul_setAverage_of_subset`), the
+real-valued form of `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`.
 -/
 
 public section
@@ -36,5 +40,23 @@ theorem setAverage_le_mul_add_of_ae_le {X : Type*} [MeasurableSpace X] {μ : Mea
       ≤ (μ.real s)⁻¹ * (k * ((∫ x in s, g₁ x ∂μ) + ∫ x in s, g₂ x ∂μ)) :=
         mul_le_mul_of_nonneg_left hI (inv_nonneg.2 measureReal_nonneg)
     _ = _ := by ring
+
+/-- The average of a nonnegative function integrable on `t` over a subset `s` of `t` is at most
+`μ t / μ s` times its average over `t`. This is the real-valued form of
+`TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`; when `μ s = 0` both sides vanish. -/
+theorem setAverage_le_div_mul_setAverage_of_subset {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {s t : Set X} {g : X → ℝ} (hst : s ⊆ t) (ht : μ t ≠ ⊤)
+    (hg : IntegrableOn g t μ) (hg0 : ∀ᵐ x ∂μ.restrict t, 0 ≤ g x) :
+    ⨍ x in s, g x ∂μ ≤ μ.real t / μ.real s * ⨍ x in t, g x ∂μ := by
+  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul]
+  rcases eq_or_ne (μ.real t) 0 with ht0 | ht0
+  · have hs0 : μ.real s = 0 :=
+      le_antisymm (ht0 ▸ measureReal_mono hst ht) measureReal_nonneg
+    simp [hs0, ht0]
+  calc (μ.real s)⁻¹ * ∫ x in s, g x ∂μ ≤ (μ.real s)⁻¹ * ∫ x in t, g x ∂μ :=
+        mul_le_mul_of_nonneg_left (setIntegral_mono_set hg hg0 (.of_forall hst))
+          (inv_nonneg.2 measureReal_nonneg)
+    _ = μ.real t / μ.real s * ((μ.real t)⁻¹ * ∫ x in t, g x ∂μ) := by
+        field_simp
 
 end TauCeti
