@@ -130,6 +130,20 @@ theorem _root_.IsSelfAdjoint.isFormalAdjoint [CompleteSpace E] {A : E →ₗ.[�
   have h := adjoint_isFormalAdjoint hA.dense_domain
   rwa [LinearPMap.isSelfAdjoint_def.mp hA] at h
 
+/-- **The graph of a self-adjoint operator by duality.** A pair `(x, y)` lies on the graph of a
+self-adjoint `A` exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of `A`: such an `x`
+lies in the domain of the adjoint `A† = A`, with value `y`. -/
+theorem _root_.IsSelfAdjoint.mem_graph_iff_forall_inner_eq [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) {x y : E} :
+    (x, y) ∈ A.graph ↔ ∀ z : A.domain, inner 𝕜 y (z : E) = inner 𝕜 x (A z) := by
+  refine ⟨fun h z ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨x, rfl, rfl⟩ := (A.mem_graph_iff (x := (x, y))).1 h
+    exact hA.isFormalAdjoint x z
+  have hmem : x ∈ A.adjoint.domain := mem_adjoint_domain_of_exists _ ⟨_, h⟩
+  have hgraph := (A.adjoint.mem_graph_iff (x := (x, y))).2
+    ⟨⟨x, hmem⟩, rfl, adjoint_apply_eq hA.dense_domain ⟨x, hmem⟩ h⟩
+  rwa [isSelfAdjoint_def.1 hA] at hgraph
+
 /-- The quadratic form of a formally self-adjoint partial linear map is real. -/
 theorem IsFormalAdjoint.im_inner_self_apply {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
     (x : A.domain) : RCLike.im (inner 𝕜 (x : E) (A x)) = 0 := by
