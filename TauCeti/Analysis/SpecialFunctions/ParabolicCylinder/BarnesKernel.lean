@@ -10,8 +10,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Residue
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -174,7 +175,8 @@ theorem exists_norm_barnes_kernel_mul_cos_le {A z : ℂ} {c : ℝ} (hc : ∀ n :
   obtain ⟨C, hC, K, h⟩ := exists_norm_barnes_kernel_le hc havoid
   refine ⟨C, hC, K, fun y ↦ ?_⟩
   have hcos : ‖cos (π * ((c : ℂ) + y * I))‖ ≤ Real.exp (π * |y|) := by
-    simpa [abs_mul, abs_of_pos Real.pi_pos] using norm_cos_le_exp_abs_im (π * ((c : ℂ) + y * I))
+    have h := norm_sin_le_exp_abs_im ((π : ℂ) / 2 - π * ((c : ℂ) + y * I))
+    simpa [sin_pi_div_two_sub, abs_mul, abs_of_pos Real.pi_pos] using h
   rw [norm_mul]
   calc _ ≤ C * (1 + |y|) ^ K * Real.exp (-(3 * π / 2 - 2 * |arg z|) * |y|) *
         Real.exp (π * |y|) := mul_le_mul (h y) hcos (norm_nonneg _) (by positivity)
@@ -235,19 +237,16 @@ theorem exists_norm_barnes_kernel_le_of_mem_Icc (A z : ℂ) (c₁ c₂ : ℝ) :
     exact (Real.rpow_le_rpow_of_exponent_le (by linarith [abs_nonneg y])
       (by linarith [hx.2, Nat.le_ceil (c₂ - 1 / 2)])).trans_eq (Real.rpow_natCast _ _)
   obtain ⟨D, hD, K₂, T₂, hΓ⟩ := exists_norm_Gamma_sub_two_mul_le_of_mem_Icc A c₁ c₂
-  -- On `[c₁, c₂]`, `2^x ≤ 2^c₂` and `‖z‖^(2x) ≤ ‖z‖^(2c₁) + ‖z‖^(2c₂) + 1`.
+  -- On `[c₁, c₂]`, `2^x ≤ 2^c₂` and `‖z‖^(2x) ≤ ‖z‖^(2c₁) + ‖z‖^(2c₂) + 1`; the `1` covers
+  -- `z = 0`, where `0^0 = 1`.
   have hz : ∀ x ∈ Icc c₁ c₂, ‖z‖ ^ (2 * x) ≤ ‖z‖ ^ (2 * c₁) + ‖z‖ ^ (2 * c₂) + 1 := by
     intro x hx
-    have h₁ := Real.rpow_nonneg (norm_nonneg z) (2 * c₁)
-    have h₂ := Real.rpow_nonneg (norm_nonneg z) (2 * c₂)
     rcases eq_or_ne z 0 with rfl | hz0
-    · rw [norm_zero] at h₁ h₂ ⊢
-      linarith [Real.zero_rpow_le_one (2 * x)]
-    rcases le_total 1 ‖z‖ with h | h
-    · have hx₂ : 2 * x ≤ 2 * c₂ := by linarith [hx.2]
-      linarith [Real.rpow_le_rpow_of_exponent_le h hx₂]
-    · have hx₁ : 2 * c₁ ≤ 2 * x := by linarith [hx.1]
-      linarith [Real.rpow_le_rpow_of_exponent_ge (norm_pos_iff.mpr hz0) h hx₁]
+    · rw [norm_zero]
+      linarith [Real.zero_rpow_le_one (2 * x), Real.rpow_nonneg le_rfl (2 * c₁),
+        Real.rpow_nonneg le_rfl (2 * c₂)]
+    exact (Real.rpow_le_rpow_add_rpow_of_mem_Icc (norm_pos_iff.mpr hz0)
+      ⟨by linarith [hx.1], by linarith [hx.2]⟩).trans (le_add_of_nonneg_right zero_le_one)
   refine ⟨C₁ * D * 2 ^ c₂ * (‖z‖ ^ (2 * c₁) + ‖z‖ ^ (2 * c₂) + 1), by positivity, K₁ + K₂,
     max 1 T₂, fun x hx y hy ↦ (norm_barnes_kernel_le_of_norm_Gamma_le A z
       (hΓ₁ x hx y (le_of_max_le_left hy)) (hΓ x hx y (le_of_max_le_right hy))).trans ?_⟩
@@ -266,7 +265,8 @@ theorem exists_norm_barnes_kernel_mul_cos_le_of_mem_Icc (A z : ℂ) (c₁ c₂ :
   obtain ⟨C, hC, K, T₀, h⟩ := exists_norm_barnes_kernel_le_of_mem_Icc A z c₁ c₂
   refine ⟨C, hC, K, T₀, fun x hx y hy ↦ ?_⟩
   have hcos : ‖cos (π * ((x : ℂ) + y * I))‖ ≤ Real.exp (π * |y|) := by
-    simpa [abs_mul, abs_of_pos Real.pi_pos] using norm_cos_le_exp_abs_im (π * ((x : ℂ) + y * I))
+    have h := norm_sin_le_exp_abs_im ((π : ℂ) / 2 - π * ((x : ℂ) + y * I))
+    simpa [sin_pi_div_two_sub, abs_mul, abs_of_pos Real.pi_pos] using h
   rw [norm_mul]
   calc _ ≤ C * (1 + |y|) ^ K * Real.exp (-(3 * π / 2 - 2 * |arg z|) * |y|) *
         Real.exp (π * |y|) := mul_le_mul (h x hx y hy) hcos (norm_nonneg _) (by positivity)
