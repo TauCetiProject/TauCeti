@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Real and imaginary parts in `Lp` over an `RCLike` field
@@ -21,7 +22,8 @@ isometric. Consequently, any `𝕜`-linear map `T : Lp 𝕜 p μ → Lp 𝕜 q �
 operator `T₀ : Lp ℝ p μ → Lp ℝ q ν` of norm at most `C` along `RCLike.ofRealCLM.compLp` satisfies
 `‖T f‖ ≤ 2 * C * ‖f‖` (`TauCeti.norm_apply_le_two_mul_of_compLp_ofRealCLM`).
 
-Taking the real part of a cast real function gives it back
+Taking the real part of a cast real number gives it back (`RCLike.reCLM_comp_ofRealCLM`), so
+taking the real part of a cast real function gives it back
 (`MeasureTheory.Lp.reCLM_compLp_ofRealCLM_compLp`). In `L²` the cast preserves inner products,
 `⟪f, g⟫_𝕜 = ⟪f, g⟫_ℝ` for real `f` and `g` (`MeasureTheory.Lp.inner_ofRealCLM_compLp`), and the
 real part of the inner product of a cast real `f` with `w : L² 𝕜` is the inner product of `f` with
@@ -33,6 +35,17 @@ public section
 noncomputable section
 
 open scoped ENNReal InnerProductSpace
+
+namespace RCLike
+
+/-- Taking the real part of a cast real number gives it back, as continuous `ℝ`-linear maps. -/
+@[simp]
+theorem reCLM_comp_ofRealCLM {K : Type*} [RCLike K] :
+    (reCLM (K := K)).comp ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
+  ext
+  simp
+
+end RCLike
 
 namespace MeasureTheory.Lp
 
@@ -82,10 +95,7 @@ theorem norm_ofRealCLM_compLp (g : Lp ℝ p μ) : ‖(RCLike.ofRealCLM (K := �
 /-- Taking the real part of a real function cast into `Lp 𝕜 p μ` gives the function back. -/
 theorem reCLM_compLp_ofRealCLM_compLp (f : Lp ℝ p μ) :
     (RCLike.reCLM (K := 𝕜)).compLp ((RCLike.ofRealCLM (K := 𝕜)).compLp f) = f := by
-  refine Lp.ext ?_
-  filter_upwards [(RCLike.reCLM (K := 𝕜)).coeFn_compLp ((RCLike.ofRealCLM (K := 𝕜)).compLp f),
-    (RCLike.ofRealCLM (K := 𝕜)).coeFn_compLp f] with x h₁ h₂
-  simp [h₁, h₂]
+  simp
 
 /-- Casting real functions into `L² 𝕜` preserves their inner product. -/
 @[simp]
