@@ -26,7 +26,9 @@ connectedness of the fibres of `μ`:
 
 * the image of `μ` is convex (`TauCeti.SmoothTwoForm.IsMomentMap.convex_range`);
 * every fibre of `μ` is connected
-  (`TauCeti.SmoothTwoForm.IsMomentMap.isPreconnected_preimage_singleton`);
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isPreconnected_preimage_singleton`), and so is the preimage
+  of every closed connected subset of the image
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isConnected_preimage_of_isClosed`);
 * a local minimum of a component `μ^ξ` of `μ` is a global minimum
   (`TauCeti.SmoothTwoForm.IsMomentMap.isMinOn_of_isLocalMin_of_commGroup`);
 * if `G` is connected, the image of `μ` is the convex hull of the images of the fixed points
@@ -72,7 +74,10 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `exists_isConvexChart`: every point lies in a convexity chart of a moment map of a compact
   commutative Lie group.
 * `convex_range`, `isPreconnected_preimage_singleton`: the image of the moment map on a compact
-  connected manifold is convex and its fibres are connected.
+  connected manifold is convex and its fibres are connected; `convex_range_toContinuousLinearMap`
+  is the convexity of the image read in the continuous dual.
+* `isConnected_preimage_of_isClosed`: the preimage of a closed connected subset of the image is
+  connected.
 * `isMinOn_of_isLocalMin_of_commGroup`: a local minimum of a component `μ^ξ` of the moment map is
   a global minimum.
 * `range_eq_convexHull_image_fixedPoints`: for a torus, the image is the convex hull of the images
@@ -365,6 +370,18 @@ section Global
 
 variable [CompactSpace G] [T2Space M] [CompactSpace M] [ConnectedSpace M]
 
+/-- **Convexity of torus moment maps, in the continuous dual.** Let a compact commutative Lie group
+`G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary, preserving
+`σ`, with moment map `μ`. Then the image of `μ`, read in the continuous dual `𝔤*`, is convex. -/
+theorem convex_range_toContinuousLinearMap
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+    Convex ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :=
+  h.contMDiff_toContinuousLinearMap.continuous.isProperMap
+    |>.convex_range_of_isConvexChart (h.exists_isConvexChart hσ hG)
+
 /-- **Convexity of torus moment maps.** Let a compact commutative Lie group `G` act smoothly on a
 compact connected symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map
 `μ`. Then the image of `μ` is convex. -/
@@ -373,8 +390,7 @@ theorem convex_range (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I'
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
     Convex ℝ (range μ) := by
-  have hc := h.contMDiff_toContinuousLinearMap.continuous.isProperMap
-    |>.convex_range_of_isConvexChart (h.exists_isConvexChart hσ hG)
+  have hc := h.convex_range_toContinuousLinearMap hσ hG
   -- Transport back along the linear equivalence `𝔤^* ≃ 𝔤*` of algebraic and continuous duals,
   -- stated for families of functionals on the model space `E` of `𝔤`.
   have key : ∀ ν : M → Module.Dual ℝ E,
@@ -399,6 +415,40 @@ theorem isPreconnected_preimage_singleton
   convert hc using 1
   ext x
   exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
+
+/-- **Connectedness of the preimages of closed connected sets.** Let a compact commutative Lie
+group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary,
+preserving `σ`, with moment map `μ`. If a closed connected set `s ⊆ 𝔤*` lies in the image of `μ`,
+read in the continuous dual `𝔤*`, then its preimage is connected: `μ` is a closed map onto its
+image with connected fibres. -/
+theorem isConnected_preimage_of_isClosed
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {s : Set (StrongDual ℝ E)} (hs : IsConnected s) (hsc : IsClosed s)
+    (hsμ : s ⊆ range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) :
+    IsConnected ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' s) := by
+  set f : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
+  -- The corestriction `q : M → μ(M)` is a quotient map, being a closed continuous surjection.
+  set q : M → range f := fun y ↦ ⟨f y, mem_range_self y⟩
+  have hq : Continuous q := h.contMDiff_toContinuousLinearMap.continuous.subtype_mk _
+  have hqq : Topology.IsQuotientMap q :=
+    hq.isClosedMap.isQuotientMap hq (by rintro ⟨_, y, rfl⟩; exact ⟨y, rfl⟩)
+  -- Its fibres are the fibres of `μ`, which are connected.
+  have hfib (t : range f) : IsConnected (q ⁻¹' {t}) := by
+    obtain ⟨_, x, rfl⟩ := t
+    refine ⟨⟨x, rfl⟩, ?_⟩
+    convert h.isPreconnected_preimage_singleton hσ hG (μ x) using 1
+    ext y
+    simp only [mem_preimage, mem_singleton_iff, q, Subtype.ext_iff, f]
+    exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff
+  -- Read in `μ(M)`, the set `s` is closed and connected.
+  have hst : IsConnected ((↑) ⁻¹' s : Set (range f)) := by
+    rw [← Topology.IsInducing.subtypeVal.isConnected_image, Subtype.image_preimage_coe,
+      inter_eq_right.2 hsμ]
+    exact hs
+  exact hqq.isCoinducing.isConnected_preimage_of_isClosed hfib
+    (hsc.preimage continuous_subtypeVal) hst
 
 /-- **Local minima of the components of a torus moment map are global.** Let a compact commutative
 Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary,
