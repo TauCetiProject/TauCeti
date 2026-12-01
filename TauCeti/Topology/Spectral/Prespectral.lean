@@ -21,6 +21,10 @@ representation theory.
 
 * `PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace`: locally compact
   zero-dimensional spaces are prespectral.
+* `TopologicalSpace.CompactOpens.isBasis_range_toOpens`: in a prespectral space, the opens
+  underlying compact open sets form a basis.
+* `TopologicalSpace.CompactOpens.isBasis_range_toOpens_of_locallyCompactSpace`: the same basis
+  statement for a locally compact zero-dimensional space.
 -/
 
 public section
@@ -39,3 +43,32 @@ theorem PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace [Locally
   obtain ⟨s, hs, hxs, hsL⟩ := exists_isClopen_mem_of_isOpen isOpen_interior hxL
   exact ⟨s, ⟨hs, hL.of_isClosed_subset hs.isClosed (hsL.trans interior_subset)⟩, hxs,
     hsL.trans (interior_subset.trans hLU)⟩
+
+namespace TopologicalSpace.CompactOpens
+
+/-- In a prespectral space, the open sets underlying compact open sets form a basis of `Opens X`. -/
+theorem isBasis_range_toOpens [PrespectralSpace X] :
+    Opens.IsBasis (Set.range (CompactOpens.toOpens (α := X))) := by
+  have hset : {U : Opens X | IsCompact (U : Set X)} =
+      Set.range (CompactOpens.toOpens (α := X)) :=
+    Set.ext fun W ↦ ⟨fun hW ↦ ⟨⟨⟨W, hW⟩, W.isOpen⟩, rfl⟩, fun ⟨U, hU⟩ ↦ hU ▸ U.isCompact⟩
+  exact hset ▸ PrespectralSpace.isBasis_opens X
+
+/-- In a locally compact zero-dimensional space, the open sets underlying compact open sets form a
+basis of `Opens X`. -/
+theorem isBasis_range_toOpens_of_locallyCompactSpace [LocallyCompactSpace X]
+    [ZeroDimensionalSpace X] :
+    Opens.IsBasis (Set.range (CompactOpens.toOpens (α := X))) :=
+  have := PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace (X := X)
+  isBasis_range_toOpens
+
+/-- In a prespectral space, the compact open sets cover the whole space. -/
+@[simp]
+theorem iSup_toOpens_eq_top [PrespectralSpace X] :
+    ⨆ U : CompactOpens X, U.toOpens = ⊤ := by
+  refine top_le_iff.mp fun x _ ↦ ?_
+  obtain ⟨_, ⟨_, ⟨U, rfl⟩, rfl⟩, hxU, -⟩ :=
+    isBasis_range_toOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  exact Opens.mem_iSup.mpr ⟨U, hxU⟩
+
+end TopologicalSpace.CompactOpens

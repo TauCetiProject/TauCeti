@@ -9,8 +9,15 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf
 public import Mathlib.Algebra.Category.Ring.Limits
 public import Mathlib.Topology.LocallyConstant.Algebra
+public import Mathlib.Topology.Sets.Closeds
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.Topology.Sheaves.Stalks
+
+import TauCeti.Topology.LocallyConstant.Algebra
+import TauCeti.Topology.LocallyConstant.CharFn
+import TauCeti.Topology.Sets.Clopens
+import TauCeti.Topology.Sheaves.DisjointGluing
+import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # Sheaves of `R`-modules as modules over the sheaf of locally constant functions
@@ -26,11 +33,17 @@ by gluing the sections `r • s` over the open subsets `f⁻¹(r)`; on germs, `f
 `f x • sₓ` at `x` (`TopCat.Sheaf.germ_smul`). Conversely, `R` acts on a sheaf of `R_X`-modules
 through the constant functions. These constructions are inverse to each other.
 
+For any clopen subset `U ⊆ X`, extension by zero `TopCat.Sheaf.extendByZeroToTop F U` glues a
+section on `U` with `0` on `Uᶜ`, showing that restriction `F(X) → F(U)` is surjective with kernel
+`(1 - 1_U) • F(X)` and identifies `{s ∈ F(X) | 1_U • s = s}` (and `1_U • F(X)` when `R` is
+commutative) with `F(U)`.
+
 ## Main definitions
 
 * `TopCat.locallyConstantRingCatSheaf X R`: the sheaf of rings of locally constant `R`-valued
   functions on `X`, and, for commutative `R`, `TopCat.locallyConstantSheaf X R`, the same sheaf as
   a sheaf of commutative rings.
+* `TopCat.locallyConstantModuleSheaf X R`: the same sheaf viewed as a sheaf of `R`-modules.
 * `TopCat.Sheaf.instModuleLocallyConstant`: the module structure over `LocallyConstant U R` on the
   sections over `U` of a sheaf of `R`-modules.
 * `TopCat.Sheaf.toLocallyConstantModule F`: a sheaf of `R`-modules as a sheaf of `R_X`-modules.
@@ -38,14 +51,24 @@ through the constant functions. These constructions are inverse to each other.
   `SheafOfModules.forgetToSheafModuleCat` and restriction of scalars along the constant functions.
 * `TopCat.sheafModuleCatEquivLocallyConstant X R`: the equivalence between sheaves of `R`-modules
   on `X` and sheaves of `R_X`-modules.
+* `TopCat.globalSectionsFunctor X R`: the functor taking a sheaf of `R`-modules on `X` to its
+  global sections viewed as a `LocallyConstant X R`-module.
+* `TopCat.globalSectionsLocallyConstantEquiv X R`: the `LocallyConstant X R`-linear
+  identification of global sections of `locallyConstantModuleSheaf X R` with `LocallyConstant X R`.
+* `TopCat.Sheaf.extendByZeroToTop`, `TopCat.Sheaf.charFnSubmoduleEquivSections`,
+  `TopCat.Sheaf.charFnRangeEquivSections`: extension by zero from a clopen `U` to `X` and the
+  identification of `{s ∈ F(X) | 1_U • s = s}` (and `1_U • F(X)`) with `F(U)`.
 
 ## Main results
 
-* `TopCat.isSheaf_locallyConstantRingCatPresheaf`: locally constant functions glue.
+* `TopCat.isSheaf_locallyConstantRingCatPresheaf`,
+  `TopCat.isSheaf_locallyConstantModulePresheaf`: locally constant functions glue.
 * `TopCat.Sheaf.germ_smul`, `TopCat.Sheaf.eq_smul_iff`: the action of locally constant functions
   on sections, characterised on germs and by restriction to the opens where the function is
   constant.
 * `TopCat.Sheaf.const_smul`: constant functions act through the `R`-module structure.
+* `TopCat.Sheaf.surjective_map_clopens`, `TopCat.Sheaf.mem_ker_map_clopens_iff`: restriction of
+  global sections to a clopen `U` is surjective with kernel `(1 - 1_U) • F(X)`.
 -/
 
 public section
@@ -160,6 +183,48 @@ lemma locallyConstantRingCatSheafMap_comp (φ : R →+* S) (ψ : S →+* T) :
       locallyConstantRingCatSheafMap X φ ≫ locallyConstantRingCatSheafMap X ψ := by
   ext
   rfl
+
+variable (R) in
+/-- The presheaf of `R`-modules of locally constant `R`-valued functions on `X`. -/
+@[expose]
+def locallyConstantModulePresheaf : X.Presheaf (ModuleCat.{u} R) where
+  obj U := ModuleCat.of R (LocallyConstant U.unop R)
+  map i := ModuleCat.ofHom
+    (LocallyConstant.comapₗ R ⟨Set.inclusion i.unop.le, continuous_inclusion i.unop.le⟩)
+
+@[simp]
+theorem locallyConstantModulePresheaf_obj (U : (Opens X)ᵒᵖ) :
+    (locallyConstantModulePresheaf X R).obj U = ModuleCat.of R (LocallyConstant U.unop R) :=
+  (rfl)
+
+variable {X} in
+@[simp]
+theorem locallyConstantModulePresheaf_map_apply {U V : (Opens X)ᵒᵖ} (i : U ⟶ V)
+    (f : LocallyConstant U.unop R) :
+    (locallyConstantModulePresheaf X R).map i f =
+      f.comap ⟨Set.inclusion i.unop.le, continuous_inclusion i.unop.le⟩ :=
+  (rfl)
+
+variable (R) in
+/-- Locally constant `R`-valued functions form a sheaf of `R`-modules on `X`. -/
+theorem isSheaf_locallyConstantModulePresheaf :
+    (locallyConstantModulePresheaf X R).IsSheaf :=
+  (CategoryTheory.Presheaf.isSheaf_iff_isSheaf_comp _ _
+      (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).mpr
+    ((CategoryTheory.Presheaf.isSheaf_iff_isSheaf_comp _ _
+        (forget₂ RingCat.{u} AddCommGrpCat.{u})).mp
+      (isSheaf_locallyConstantRingCatPresheaf X R))
+
+variable (R) in
+/-- The sheaf of `R`-modules of locally constant `R`-valued functions on `X`. -/
+@[expose]
+def locallyConstantModuleSheaf : X.Sheaf (ModuleCat.{u} R) :=
+  ⟨locallyConstantModulePresheaf X R, isSheaf_locallyConstantModulePresheaf X R⟩
+
+@[simp]
+theorem locallyConstantModuleSheaf_presheaf :
+    (locallyConstantModuleSheaf X R).presheaf = locallyConstantModulePresheaf X R :=
+  (rfl)
 
 end Ring
 
@@ -549,5 +614,518 @@ theorem sheafModuleCatEquivLocallyConstant_counitIso_app
     (sheafModuleCatEquivLocallyConstant X R).counitIso.app M =
       M.restrictToConstantsToLocallyConstantModuleIso :=
   (rfl)
+
+section GlobalSections
+
+/-- Identification of locally constant functions on `X` with locally constant functions on
+`(⊤ : Opens X)`. -/
+def locallyConstantTopRingEquiv :
+    LocallyConstant X R ≃+* LocallyConstant (⊤ : Opens X) R :=
+  (LocallyConstant.congrLeftRingEquiv (Homeomorph.Set.univ X)).symm
+
+@[simp]
+theorem locallyConstantTopRingEquiv_apply (f : LocallyConstant X R) (x : (⊤ : Opens X)) :
+    locallyConstantTopRingEquiv X R f x = f x.val :=
+  (rfl)
+
+@[simp]
+theorem locallyConstantTopRingEquiv_symm_apply (f : LocallyConstant (⊤ : Opens X) R) (x : X) :
+    (locallyConstantTopRingEquiv X R).symm f x = f ⟨x, Opens.mem_top x⟩ :=
+  (rfl)
+
+@[simp]
+theorem locallyConstantTopRingEquiv_const (r : R) :
+    locallyConstantTopRingEquiv X R (LocallyConstant.const X r) =
+      LocallyConstant.const (⊤ : Opens X) r :=
+  LocallyConstant.ext fun _ ↦ rfl
+
+/-- The functor taking a sheaf of `R`-modules on `X` to its global sections viewed as a module
+over `LocallyConstant X R`. -/
+@[expose]
+def globalSectionsFunctor :
+    X.Sheaf (ModuleCat.{u} R) ⥤ ModuleCat.{u} (LocallyConstant X R) where
+  obj F :=
+    letI : Module (LocallyConstant (⊤ : Opens X) R) (F.presheaf.obj (op ⊤)) :=
+      Sheaf.instModuleLocallyConstant F ⊤
+    (ModuleCat.restrictScalars (locallyConstantTopRingEquiv X R).toRingHom).obj
+      (ModuleCat.of (LocallyConstant (⊤ : Opens X) R) (F.presheaf.obj (op ⊤)))
+  map {F G} φ :=
+    letI : Module (LocallyConstant (⊤ : Opens X) R) (F.presheaf.obj (op ⊤)) :=
+      Sheaf.instModuleLocallyConstant F ⊤
+    letI : Module (LocallyConstant (⊤ : Opens X) R) (G.presheaf.obj (op ⊤)) :=
+      Sheaf.instModuleLocallyConstant G ⊤
+    (ModuleCat.restrictScalars (locallyConstantTopRingEquiv X R).toRingHom).map
+      (ModuleCat.ofHom
+        { toFun := φ.hom.app (op ⊤)
+          map_add' := fun _ _ ↦ map_add (φ.hom.app (op ⊤)).hom _ _
+          map_smul' := fun f s ↦ Sheaf.hom_app_smul φ f s })
+  map_id F := by
+    ext s
+    rfl
+  map_comp {F G H} φ ψ := by
+    ext s
+    rfl
+
+namespace Sheaf
+
+variable {X R}
+
+/-- The canonical additive equivalence identifying `(globalSectionsFunctor X R).obj F` with
+`F.presheaf.obj (op ⊤)`. -/
+@[expose]
+def globalSectionsAddEquiv (F : X.Sheaf (ModuleCat.{u} R)) :
+    (globalSectionsFunctor X R).obj F ≃+ F.presheaf.obj (op ⊤) :=
+  AddEquiv.refl _
+
+@[simp]
+theorem globalSectionsAddEquiv_smul (F : X.Sheaf (ModuleCat.{u} R))
+    (f : LocallyConstant X R) (s : (globalSectionsFunctor X R).obj F) :
+    globalSectionsAddEquiv F (f • s) =
+      letI := Sheaf.instModuleLocallyConstant F ⊤
+      locallyConstantTopRingEquiv X R f • globalSectionsAddEquiv F s :=
+  (rfl)
+
+@[simp]
+theorem globalSectionsAddEquiv_symm_smul (F : X.Sheaf (ModuleCat.{u} R))
+    (f : LocallyConstant (⊤ : Opens X) R) (s : F.presheaf.obj (op ⊤)) :
+    letI := Sheaf.instModuleLocallyConstant F ⊤
+    (globalSectionsAddEquiv F).symm (f • s) =
+      (locallyConstantTopRingEquiv X R).symm f • (globalSectionsAddEquiv F).symm s := by
+  apply (globalSectionsAddEquiv F).injective
+  rw [AddEquiv.apply_symm_apply, globalSectionsAddEquiv_smul, AddEquiv.apply_symm_apply,
+    RingEquiv.apply_symm_apply]
+
+@[simp]
+theorem globalSectionsAddEquiv_symm_const_smul (F : X.Sheaf (ModuleCat.{u} R))
+    (r : R) (s : F.presheaf.obj (op ⊤)) :
+    (globalSectionsAddEquiv F).symm (r • s) =
+      LocallyConstant.const X r • (globalSectionsAddEquiv F).symm s := by
+  apply (globalSectionsAddEquiv F).injective
+  rw [AddEquiv.apply_symm_apply, globalSectionsAddEquiv_smul, AddEquiv.apply_symm_apply,
+    locallyConstantTopRingEquiv_const, Sheaf.const_smul]
+
+@[simp]
+theorem globalSectionsAddEquiv_map (F G : X.Sheaf (ModuleCat.{u} R)) (φ : F ⟶ G)
+    (s : (globalSectionsFunctor X R).obj F) :
+    globalSectionsAddEquiv G ((globalSectionsFunctor X R).map φ s) =
+      φ.hom.app (op ⊤) (globalSectionsAddEquiv F s) :=
+  (rfl)
+
+end Sheaf
+
+private lemma globalSectionsLocallyConstantEquiv_smul (f : LocallyConstant X R)
+    (s : (globalSectionsFunctor X R).obj (locallyConstantModuleSheaf X R)) :
+    (locallyConstantTopRingEquiv X R).symm
+        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) (f • s)) =
+      f * (locallyConstantTopRingEquiv X R).symm
+        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s) := by
+  let s₀ : LocallyConstant (⊤ : Opens X) R :=
+    Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s
+  have hsmul :
+      letI := Sheaf.instModuleLocallyConstant (locallyConstantModuleSheaf X R) ⊤
+      locallyConstantTopRingEquiv X R f •
+          Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s =
+        locallyConstantTopRingEquiv X R f * s₀ := by
+    refine ((Sheaf.eq_smul_iff (locallyConstantModuleSheaf X R)
+      (locallyConstantTopRingEquiv X R f)
+      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s)
+      (locallyConstantTopRingEquiv X R f * s₀)).mpr
+      fun V i r hr ↦ LocallyConstant.ext fun y ↦ ?_).symm
+    let gL : LocallyConstant V R := (locallyConstantModulePresheaf X R).map i.op
+      (locallyConstantTopRingEquiv X R f * s₀)
+    let gR : LocallyConstant V R := r • (locallyConstantModulePresheaf X R).map i.op
+      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s)
+    have hL : gL y =
+        locallyConstantTopRingEquiv X R f ⟨y.val, i.le y.property⟩ *
+          s₀ ⟨y.val, i.le y.property⟩ :=
+      rfl
+    have hR : gR y = r * s₀ ⟨y.val, i.le y.property⟩ :=
+      smul_eq_mul r _
+    exact hL.trans ((congrArg (· * _) (hr y)).trans hR.symm)
+  ext x
+  rw [Sheaf.globalSectionsAddEquiv_smul, hsmul, map_mul, RingEquiv.symm_apply_apply]
+
+/-- The global sections of `locallyConstantModuleSheaf X R` identify `C(X, R)`-linearly with
+`C(X, R)` itself. -/
+def globalSectionsLocallyConstantEquiv :
+    (globalSectionsFunctor X R).obj (locallyConstantModuleSheaf X R) ≃ₗ[LocallyConstant X R]
+      LocallyConstant X R where
+  toFun s := (locallyConstantTopRingEquiv X R).symm
+    (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s)
+  map_add' _ _ := map_add _ _ _
+  map_smul' f s := by
+    rw [RingHom.id_apply, smul_eq_mul]
+    exact globalSectionsLocallyConstantEquiv_smul X R f s
+  invFun f := (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)).symm
+    (locallyConstantTopRingEquiv X R f)
+  left_inv s := by
+    apply (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)).injective
+    exact (AddEquiv.apply_symm_apply
+      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)) _).trans
+      (RingEquiv.apply_symm_apply (locallyConstantTopRingEquiv X R) _)
+  right_inv f :=
+    (congrArg (locallyConstantTopRingEquiv X R).symm
+      (AddEquiv.apply_symm_apply
+        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)) _)).trans
+      (RingEquiv.symm_apply_apply (locallyConstantTopRingEquiv X R) f)
+
+/-- Evaluating `globalSectionsLocallyConstantEquiv` restricts a global section along
+`(locallyConstantTopRingEquiv X R).symm`. -/
+@[simp]
+theorem globalSectionsLocallyConstantEquiv_apply
+    (s : (globalSectionsFunctor X R).obj (locallyConstantModuleSheaf X R)) :
+    globalSectionsLocallyConstantEquiv X R s =
+      (locallyConstantTopRingEquiv X R).symm
+        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s) :=
+  (rfl)
+
+/-- The inverse of `globalSectionsLocallyConstantEquiv` views `f : C(X, R)` as a global section
+of `locallyConstantModuleSheaf X R`. -/
+@[simp]
+theorem globalSectionsLocallyConstantEquiv_symm_apply (f : LocallyConstant X R) :
+    (globalSectionsLocallyConstantEquiv X R).symm f =
+      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)).symm
+        (locallyConstantTopRingEquiv X R f) :=
+  (rfl)
+
+end GlobalSections
+
+namespace Sheaf
+
+section Clopens
+
+section charFn_Ring
+
+variable {X : TopCat.{u}} {R : Type u} [Ring R] (F : X.Sheaf (ModuleCat.{u} R))
+
+/-- The germ of `1_U • s` at `x` is `(1_U x) • s_x`. -/
+theorem germ_charFn_smul (U : Clopens X) (s : (globalSectionsFunctor X R).obj F) (x : X) :
+    F.presheaf.germ ⊤ x (Opens.mem_top x)
+        (globalSectionsAddEquiv F (LocallyConstant.charFn R U.isClopen • s)) =
+      LocallyConstant.charFn R U.isClopen x •
+        F.presheaf.germ ⊤ x (Opens.mem_top x) (globalSectionsAddEquiv F s) := by
+  rw [globalSectionsAddEquiv_smul, germ_smul, locallyConstantTopRingEquiv_apply]
+
+/-- Multiplying a global section by `1_U` does not change its restriction to any clopen `V ≤ U`. -/
+theorem map_toOpens_charFn_smul_of_le {U V : Clopens X} (h : V ≤ U)
+    (s : (globalSectionsFunctor X R).obj F) :
+    F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op
+        (globalSectionsAddEquiv F (LocallyConstant.charFn R U.isClopen • s)) =
+      F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op (globalSectionsAddEquiv F s) := by
+  refine Presheaf.section_ext F V.toOpens _ _ fun x hx ↦ ?_
+  rw [Presheaf.germ_res_apply, Presheaf.germ_res_apply, germ_charFn_smul,
+    LocallyConstant.coe_charFn, Set.indicator_of_mem (h hx), Pi.one_apply, one_smul]
+
+/-- Multiplying a global section by `1_U` does not change its restriction to `U`. -/
+theorem map_toOpens_charFn_smul (U : Clopens X) (s : (globalSectionsFunctor X R).obj F) :
+    F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op
+        (globalSectionsAddEquiv F (LocallyConstant.charFn R U.isClopen • s)) =
+      F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (globalSectionsAddEquiv F s) :=
+  map_toOpens_charFn_smul_of_le F (le_refl U) s
+
+/-- Multiplying a global section by `1_U` kills its restriction to `Uᶜ`. -/
+theorem map_compl_charFn_smul (U : Clopens X) (s : (globalSectionsFunctor X R).obj F) :
+    F.presheaf.map (homOfLE (le_top : Uᶜ.toOpens ≤ ⊤)).op
+      (globalSectionsAddEquiv F (LocallyConstant.charFn R U.isClopen • s)) = 0 := by
+  refine Presheaf.section_ext F Uᶜ.toOpens _ _ fun x hx ↦ ?_
+  rw [Presheaf.germ_res_apply, germ_charFn_smul, LocallyConstant.coe_charFn,
+    Set.indicator_of_notMem hx, zero_smul, map_zero]
+
+/-- A global section vanishes on a clopen `U` iff it is killed by `1_U`. -/
+theorem map_toOpens_eq_zero_iff (U : Clopens X) (s : (globalSectionsFunctor X R).obj F) :
+    F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (globalSectionsAddEquiv F s) = 0 ↔
+      LocallyConstant.charFn R U.isClopen • s = 0 := by
+  refine ⟨fun h ↦ (globalSectionsAddEquiv F).injective ?_, fun h ↦ ?_⟩
+  · refine Presheaf.section_ext F ⊤ _ _ fun x _ ↦ ?_
+    rw [germ_charFn_smul, map_zero, map_zero]
+    by_cases hx : x ∈ U
+    · rw [← Presheaf.germ_res_apply F.presheaf (homOfLE (le_top : U.toOpens ≤ ⊤)) x hx, h,
+        map_zero, smul_zero]
+    · rw [LocallyConstant.coe_charFn, Set.indicator_of_notMem hx, zero_smul]
+  · rw [← map_toOpens_charFn_smul F U s, h, map_zero, map_zero]
+
+/-- A global section vanishes outside a clopen `U` iff it is fixed by `1_U`. -/
+theorem map_compl_eq_zero_iff (U : Clopens X) (s : (globalSectionsFunctor X R).obj F) :
+    F.presheaf.map (homOfLE (le_top : Uᶜ.toOpens ≤ ⊤)).op
+        (globalSectionsAddEquiv F s) = 0 ↔
+      LocallyConstant.charFn R U.isClopen • s = s := by
+  refine ⟨fun h ↦ (globalSectionsAddEquiv F).injective ?_, fun h ↦ ?_⟩
+  · refine Presheaf.section_ext F ⊤ _ _ fun x _ ↦ ?_
+    rw [germ_charFn_smul]
+    by_cases hx : x ∈ U
+    · rw [LocallyConstant.coe_charFn, Set.indicator_of_mem hx, Pi.one_apply, one_smul]
+    · rw [← Presheaf.germ_res_apply F.presheaf
+          (homOfLE (le_top : Uᶜ.toOpens ≤ ⊤)) x hx,
+        h, map_zero, smul_zero]
+  · rw [← h]
+    exact map_compl_charFn_smul F U s
+
+private lemma existsUnique_extendByZeroToTop (U : Clopens X) (s : F.presheaf.obj (op U.toOpens)) :
+    ∃! t : F.presheaf.obj (op ⊤),
+      F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op t = s ∧
+        F.presheaf.map (homOfLE (le_top : Uᶜ.toOpens ≤ ⊤)).op t = 0 := by
+  obtain ⟨τ, hτ₁, hτ₂⟩ :=
+    exists_section_sup_of_disjoint F (Clopens.disjoint_toOpens_compl U) s (0 : F.presheaf.obj _)
+  let t : F.presheaf.obj (op ⊤) :=
+    F.presheaf.map (eqToHom (Clopens.toOpens_sup_compl U).symm).op τ
+  have hres (V : Opens X) (hV : V ≤ U.toOpens ⊔ Uᶜ.toOpens) :
+      F.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op t = F.presheaf.map (homOfLE hV).op τ := by
+    dsimp only [t]
+    exact TopCat.Presheaf.map_map_apply F.presheaf _ _ _ τ
+  refine ⟨t, ⟨(hres U.toOpens le_sup_left).trans hτ₁,
+      (hres Uᶜ.toOpens le_sup_right).trans hτ₂⟩, fun t' ⟨ht'₁, ht'₂⟩ ↦
+      Presheaf.section_ext F ⊤ _ _ fun x _ ↦ ?_⟩
+  have h3 : F.presheaf.germ (U.toOpens ⊔ Uᶜ.toOpens) x
+      ((Clopens.toOpens_sup_compl U).symm ▸ Opens.mem_top x) τ =
+      F.presheaf.germ ⊤ x (Opens.mem_top x) t :=
+    (Presheaf.germ_res_apply F.presheaf
+      (eqToHom (Clopens.toOpens_sup_compl U).symm) x (Opens.mem_top x) τ).symm
+  by_cases hx : x ∈ U
+  · rw [← Presheaf.germ_res_apply F.presheaf (homOfLE (le_top : U.toOpens ≤ ⊤)) x hx t',
+      ht'₁, ← hτ₁, Presheaf.germ_res_apply F.presheaf (homOfLE le_sup_left) x hx τ, h3]
+  · have hx' : x ∈ Uᶜ.toOpens := hx
+    rw [← Presheaf.germ_res_apply F.presheaf (homOfLE (le_top : Uᶜ.toOpens ≤ ⊤)) x hx' t',
+      ht'₂, ← hτ₂, Presheaf.germ_res_apply F.presheaf (homOfLE le_sup_right) x hx' τ, h3]
+
+/-- Extension by zero from a clopen `U` to global sections, obtained by gluing with `0` on `Uᶜ`. -/
+def extendByZeroToTop (U : Clopens X) :
+    F.presheaf.obj (op U.toOpens) →ₗ[R] F.presheaf.obj (op ⊤) where
+  toFun s := (existsUnique_extendByZeroToTop F U s).exists.choose
+  map_add' s t := by
+    obtain ⟨hs₁, hs₂⟩ := (existsUnique_extendByZeroToTop F U s).exists.choose_spec
+    obtain ⟨ht₁, ht₂⟩ := (existsUnique_extendByZeroToTop F U t).exists.choose_spec
+    refine (existsUnique_extendByZeroToTop F U (s + t)).unique
+      (existsUnique_extendByZeroToTop F U (s + t)).exists.choose_spec ⟨?_, ?_⟩
+    · rw [map_add, hs₁, ht₁]
+    · rw [map_add, hs₂, ht₂, add_zero]
+  map_smul' r s := by
+    refine (existsUnique_extendByZeroToTop F U (r • s)).unique
+      (existsUnique_extendByZeroToTop F U (r • s)).exists.choose_spec ⟨?_, ?_⟩
+    · have hs := (existsUnique_extendByZeroToTop F U s).exists.choose_spec
+      rw [RingHom.id_apply, map_smul, hs.1]
+    · have hs := (existsUnique_extendByZeroToTop F U s).exists.choose_spec
+      rw [RingHom.id_apply, map_smul, hs.2, smul_zero]
+
+/-- A global section restricting to `s` on `U` and `0` on `Uᶜ` equals `extendByZeroToTop F U s`. -/
+theorem eq_extendByZeroToTop {U : Clopens X} {s : F.presheaf.obj (op U.toOpens)}
+    {t : F.presheaf.obj (op ⊤)}
+    (h₁ : F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op t = s)
+    (h₂ : F.presheaf.map (homOfLE (le_top : Uᶜ.toOpens ≤ ⊤)).op t = 0) :
+    t = extendByZeroToTop F U s :=
+  (existsUnique_extendByZeroToTop F U s).unique ⟨h₁, h₂⟩
+    (existsUnique_extendByZeroToTop F U s).exists.choose_spec
+
+@[simp]
+theorem map_toOpens_extendByZeroToTop (U : Clopens X) (s : F.presheaf.obj (op U.toOpens)) :
+    F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (extendByZeroToTop F U s) = s :=
+  (existsUnique_extendByZeroToTop F U s).exists.choose_spec.1
+
+@[simp]
+theorem map_compl_extendByZeroToTop (U : Clopens X) (s : F.presheaf.obj (op U.toOpens)) :
+    F.presheaf.map (homOfLE (le_top : Uᶜ.toOpens ≤ ⊤)).op (extendByZeroToTop F U s) = 0 :=
+  (existsUnique_extendByZeroToTop F U s).exists.choose_spec.2
+
+@[simp]
+theorem charFn_smul_extendByZeroToTop (U : Clopens X) (s : F.presheaf.obj (op U.toOpens)) :
+    LocallyConstant.charFn R U.isClopen •
+        (globalSectionsAddEquiv F).symm (extendByZeroToTop F U s) =
+      (globalSectionsAddEquiv F).symm (extendByZeroToTop F U s) :=
+  (map_compl_eq_zero_iff F U _).mp (by
+    simpa only [AddEquiv.apply_symm_apply] using map_compl_extendByZeroToTop F U s)
+
+@[simp]
+theorem extendByZeroToTop_map_toOpens (U : Clopens X) (s : (globalSectionsFunctor X R).obj F) :
+    extendByZeroToTop F U
+        (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (globalSectionsAddEquiv F s)) =
+      globalSectionsAddEquiv F (LocallyConstant.charFn R U.isClopen • s) :=
+  (eq_extendByZeroToTop F (map_toOpens_charFn_smul F U s) (map_compl_charFn_smul F U s)).symm
+
+@[simp]
+theorem charFn_smul_extendByZeroToTop_of_le {U V : Clopens X} (h : V ≤ U)
+    (s : F.presheaf.obj (op U.toOpens)) :
+    LocallyConstant.charFn R V.isClopen •
+        (globalSectionsAddEquiv F).symm (extendByZeroToTop F U s) =
+      (globalSectionsAddEquiv F).symm
+        (extendByZeroToTop F V (F.presheaf.map (homOfLE (X := Opens X) h).op s)) := by
+  apply (globalSectionsAddEquiv F).injective
+  rw [AddEquiv.apply_symm_apply, ← extendByZeroToTop_map_toOpens, AddEquiv.apply_symm_apply]
+  have hcomp : F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op (extendByZeroToTop F U s) =
+      F.presheaf.map (homOfLE (X := Opens X) h).op
+        (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (extendByZeroToTop F U s)) :=
+    (TopCat.Presheaf.map_map_apply F.presheaf _ _ _ _).symm
+  rw [hcomp, map_toOpens_extendByZeroToTop]
+
+@[simp]
+theorem extendByZeroToTop_naturality {F G : X.Sheaf (ModuleCat.{u} R)} (φ : F ⟶ G)
+    (U : Clopens X) (s : F.presheaf.obj (op U.toOpens)) :
+    extendByZeroToTop G U (φ.hom.app (op U.toOpens) s) =
+      φ.hom.app (op ⊤) (extendByZeroToTop F U s) := by
+  refine (eq_extendByZeroToTop G ?_ ?_).symm
+  · have hnat := ConcreteCategory.congr_hom
+      (φ.hom.naturality (homOfLE (le_top : U.toOpens ≤ ⊤)).op) (extendByZeroToTop F U s)
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      map_toOpens_extendByZeroToTop] at hnat
+    exact hnat.symm
+  · have hnat := ConcreteCategory.congr_hom
+      (φ.hom.naturality (homOfLE (le_top : Uᶜ.toOpens ≤ ⊤)).op) (extendByZeroToTop F U s)
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+      map_compl_extendByZeroToTop, map_zero] at hnat
+    exact hnat.symm
+
+/-- Restriction of global sections to any clopen `U` is surjective. -/
+theorem surjective_map_clopens (U : Clopens X) :
+    Function.Surjective (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op) :=
+  fun s ↦ ⟨extendByZeroToTop F U s, map_toOpens_extendByZeroToTop F U s⟩
+
+/-- The kernel of restriction `F(X) → F(U)` to a clopen `U` is `(1 - 1_U) • F(X)`. -/
+theorem mem_ker_map_clopens_iff (U : Clopens X) (s : F.presheaf.obj (op ⊤)) :
+    s ∈ LinearMap.ker (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op).hom ↔
+      ∃ t : (globalSectionsFunctor X R).obj F,
+        globalSectionsAddEquiv F ((1 - LocallyConstant.charFn R U.isClopen) • t) = s := by
+  rw [LinearMap.mem_ker]
+  have h0 : (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op).hom s =
+      F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op
+        (globalSectionsAddEquiv F ((globalSectionsAddEquiv F).symm s)) := by
+    rw [AddEquiv.apply_symm_apply]
+  rw [h0, map_toOpens_eq_zero_iff]
+  refine ⟨fun h ↦ ⟨(globalSectionsAddEquiv F).symm s, ?_⟩, fun ⟨t, ht⟩ ↦ ?_⟩
+  · rw [sub_smul, one_smul, h, sub_zero, AddEquiv.apply_symm_apply]
+  · rw [← ht, AddEquiv.symm_apply_apply, ← mul_smul, mul_sub, mul_one,
+      (LocallyConstant.isIdempotentElem_charFn R U.isClopen).eq, sub_self, zero_smul]
+
+/-- The `R`-submodule `{s ∈ F(X) | 1_U • s = s}` of global sections supported in a clopen `U`. -/
+def charFnSubmodule (U : Clopens X) : Submodule R (F.presheaf.obj (op ⊤)) where
+  carrier := {s : F.presheaf.obj (op ⊤) |
+    LocallyConstant.charFn R U.isClopen • (globalSectionsAddEquiv F).symm s =
+      (globalSectionsAddEquiv F).symm s}
+  add_mem' {a b} ha hb := by
+    simp only [Set.mem_ofPred_eq, map_add, smul_add] at ha hb ⊢
+    rw [ha, hb]
+  zero_mem' := by simp
+  smul_mem' r a ha := by
+    simp only [Set.mem_ofPred_eq, globalSectionsAddEquiv_symm_const_smul] at ha ⊢
+    rw [← mul_smul, show LocallyConstant.charFn R U.isClopen * LocallyConstant.const X r =
+        LocallyConstant.const X r * LocallyConstant.charFn R U.isClopen from
+      LocallyConstant.ext fun x ↦ by
+        by_cases hx : x ∈ U <;> simp [LocallyConstant.coe_charFn, hx],
+      mul_smul, ha]
+
+@[simp]
+theorem mem_charFnSubmodule_iff (U : Clopens X) (s : F.presheaf.obj (op ⊤)) :
+    s ∈ charFnSubmodule F U ↔
+      LocallyConstant.charFn R U.isClopen • (globalSectionsAddEquiv F).symm s =
+        (globalSectionsAddEquiv F).symm s :=
+  Iff.rfl
+
+/-- Restriction to a clopen `U` identifies `{s ∈ F(X) | 1_U • s = s}` (which equals `1_U • F(X)`)
+with `F(U)`. -/
+def charFnSubmoduleEquivSections (U : Clopens X) :
+    charFnSubmodule F U ≃ₗ[R] F.presheaf.obj (op U.toOpens) where
+  toFun s := F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op s.val
+  map_add' _ _ := map_add _ _ _
+  map_smul' r s := map_smul _ r s.val
+  invFun s := ⟨extendByZeroToTop F U s, charFn_smul_extendByZeroToTop F U s⟩
+  left_inv s := by
+    ext1
+    have hs : F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op
+        (globalSectionsAddEquiv F ((globalSectionsAddEquiv F).symm s.val)) =
+        F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op s.val := by
+      rw [AddEquiv.apply_symm_apply]
+    dsimp only
+    rw [← hs, extendByZeroToTop_map_toOpens, s.property, AddEquiv.apply_symm_apply]
+  right_inv s := map_toOpens_extendByZeroToTop F U s
+
+@[simp]
+theorem charFnSubmoduleEquivSections_apply (U : Clopens X) (s : charFnSubmodule F U) :
+    charFnSubmoduleEquivSections F U s =
+      F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op s.val :=
+  (rfl)
+
+@[simp]
+theorem charFnSubmoduleEquivSections_symm_apply_coe (U : Clopens X)
+    (s : F.presheaf.obj (op U.toOpens)) :
+    ((charFnSubmoduleEquivSections F U).symm s : F.presheaf.obj (op ⊤)) =
+      extendByZeroToTop F U s :=
+  (rfl)
+
+end charFn_Ring
+
+section CommRing
+
+variable {X : TopCat.{u}} {R : Type u} [CommRing R]
+
+/-- For a commutative ring `R`, a global section lies in the kernel of `F(X) → F(U)` iff it lies
+in the range of multiplication by `1 - 1_U` on `F(X)`. -/
+theorem mem_ker_map_clopens_iff_mem_range
+    (F : X.Sheaf (ModuleCat.{u} R)) (U : Clopens X) (s : (globalSectionsFunctor X R).obj F) :
+    globalSectionsAddEquiv F s ∈
+        LinearMap.ker (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op).hom ↔
+      s ∈ LinearMap.range (LinearMap.lsmul (LocallyConstant X R)
+        ((globalSectionsFunctor X R).obj F) (1 - LocallyConstant.charFn R U.isClopen)) := by
+  rw [mem_ker_map_clopens_iff]
+  refine ⟨fun ⟨t, ht⟩ ↦ ⟨t, (globalSectionsAddEquiv F).injective ht⟩,
+    fun ⟨t, ht⟩ ↦ ⟨t, congrArg (globalSectionsAddEquiv F) ht⟩⟩
+
+/-- For a commutative ring `R`, a global section lies in the range of multiplication by `1_U` on
+`F(X)` iff its underlying section belongs to `charFnSubmodule F U`. -/
+theorem mem_range_lsmul_charFn_iff
+    (F : X.Sheaf (ModuleCat.{u} R)) (U : Clopens X) (s : (globalSectionsFunctor X R).obj F) :
+    s ∈ LinearMap.range (LinearMap.lsmul (LocallyConstant X R)
+        ((globalSectionsFunctor X R).obj F) (LocallyConstant.charFn R U.isClopen)) ↔
+      globalSectionsAddEquiv F s ∈ charFnSubmodule F U := by
+  refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun h ↦ ⟨s, ?_⟩⟩
+  · rw [mem_charFnSubmodule_iff, AddEquiv.symm_apply_apply, ← ht, LinearMap.lsmul_apply,
+      ← mul_smul, (LocallyConstant.isIdempotentElem_charFn R U.isClopen).eq]
+  · simpa [LinearMap.lsmul_apply] using h
+
+private def charFnRangeEquivCharFnSubmodule
+    (F : X.Sheaf (ModuleCat.{u} R)) (U : Clopens X) :
+    RestrictScalars R (LocallyConstant X R)
+        (LinearMap.range (LinearMap.lsmul (LocallyConstant X R)
+          ((globalSectionsFunctor X R).obj F) (LocallyConstant.charFn R U.isClopen))) ≃ₗ[R]
+      charFnSubmodule F U where
+  toFun s := ⟨globalSectionsAddEquiv F (RestrictScalars.addEquiv _ _ _ s).val,
+    (mem_range_lsmul_charFn_iff F U _).1 (RestrictScalars.addEquiv _ _ _ s).property⟩
+  map_add' _ _ := by
+    ext1
+    simp only [map_add, Submodule.coe_add]
+  map_smul' r s := by
+    ext1
+    simp [RestrictScalars.addEquiv_map_smul, LocallyConstant.algebraMap_eq_const,
+      globalSectionsAddEquiv_smul]
+  invFun s := (RestrictScalars.addEquiv _ _ _).symm
+    ⟨(globalSectionsAddEquiv F).symm s.val,
+      (mem_range_lsmul_charFn_iff F U _).2 (by
+        rw [AddEquiv.apply_symm_apply]
+        exact s.property)⟩
+  left_inv s := by
+    apply (RestrictScalars.addEquiv _ _ _).injective
+    ext1
+    simp only [AddEquiv.apply_symm_apply, AddEquiv.symm_apply_apply]
+  right_inv s := by
+    ext1
+    simp only [AddEquiv.apply_symm_apply]
+
+/-- For a commutative ring `R`, `1_U • F(X)` is `R`-linearly isomorphic to `F(U)`. -/
+def charFnRangeEquivSections
+    (F : X.Sheaf (ModuleCat.{u} R)) (U : Clopens X) :
+    RestrictScalars R (LocallyConstant X R)
+        (LinearMap.range (LinearMap.lsmul (LocallyConstant X R)
+          ((globalSectionsFunctor X R).obj F) (LocallyConstant.charFn R U.isClopen))) ≃ₗ[R]
+      F.presheaf.obj (op U.toOpens) :=
+  (charFnRangeEquivCharFnSubmodule F U).trans (charFnSubmoduleEquivSections F U)
+
+@[simp]
+theorem charFnRangeEquivSections_symm_apply_coe
+    (F : X.Sheaf (ModuleCat.{u} R)) (U : Clopens X) (s : F.presheaf.obj (op U.toOpens)) :
+    (RestrictScalars.addEquiv _ _ _ ((charFnRangeEquivSections F U).symm s)).val =
+      (globalSectionsAddEquiv F).symm (extendByZeroToTop F U s) := by
+  simp [charFnRangeEquivSections, charFnRangeEquivCharFnSubmodule]
+
+end CommRing
+
+end Clopens
+
+end Sheaf
 
 end TopCat
