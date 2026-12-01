@@ -526,14 +526,15 @@ theorem pullback_eq_compCLMOfSubmersion (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : M
 end Submersion
 
 /-- **The pullback of a real distribution is real.** If complex conjugation fixes `T`, it fixes
-`f^* T`: the value of `f^* T` at a real test function is a limit of values of `T` at real test
-functions (`Distribution.tendsto_addSndPullback_pullback`). -/
+`f^* T`. -/
 theorem mapCLM_conj_pullback (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {T : 𝓓'(Ω', ℂ)}
     (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0)
     (hT : mapCLM Complex.conjCLE.toContinuousLinearMap T = T) :
     mapCLM Complex.conjCLE.toContinuousLinearMap (T.pullback f hf hfΩ h) =
       T.pullback f hf hfΩ h := by
   ext ψ
+  -- The value of `f^* T` at a real test function is a limit of values of `T` at real test
+  -- functions.
   obtain ⟨σ, G, hσ0, -, hG⟩ :=
     exists_seq_tensor_mollifier (mapsTo_inl_addSndDomain hf.continuousOn hfΩ) ψ
   have hlim := tendsto_addSndPullback_pullback hf hfΩ h ψ hσ0 hG

@@ -140,27 +140,6 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E']
   [TopologicalSpace N] [ChartedSpace H' N] [T2Space N] [IsManifold J ∞ N] {f : M → N}
 
 omit [T2Space M] [T2Space N] in
-/-- A smooth map `f` read in the preferred charts `c_α` and `c_β`, as `c_β ∘ f ∘ c_α⁻¹`, is smooth
-on the part of the target of `c_α` that it maps into the source of `c_β`. -/
-theorem contDiffOn_scalarDensityChart_comp_comp_symm (hf : ContMDiff I J ∞ f) (α : M) (β : N) :
-    ContDiffOn ℝ ∞ (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
-      ((scalarDensityChart I α).target ∩
-        (scalarDensityChart I α).symm ⁻¹' (f ⁻¹' (scalarDensityChart J β).source)) := by
-  rw [← contMDiffOn_iff_contDiffOn]
-  exact (contMDiffOn_baseSetChart _ β).comp ((hf.contMDiffOn (s := univ)).comp
-    ((contMDiffOn_baseSetChart_symm _ α).mono inter_subset_left) fun _ _ ↦ mem_univ _)
-    fun _ hy ↦ hy.2
-
-omit [T2Space M] [T2Space N] in
-/-- A map read in the preferred charts `c_α` and `c_β` takes its values in the target of `c_β`. -/
-theorem mapsTo_scalarDensityChart_comp_comp_symm (α : M) (β : N) :
-    MapsTo (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
-      ((scalarDensityChart I α).target ∩
-        (scalarDensityChart I α).symm ⁻¹' (f ⁻¹' (scalarDensityChart J β).source))
-      (⟨(scalarDensityChart J β).target, (scalarDensityChart J β).open_target⟩ : Opens E') :=
-  fun _ hy ↦ (scalarDensityChart J β).map_source hy.2
-
-omit [T2Space M] [T2Space N] in
 /-- Every covector `η` read in the preferred chart `c_β` at `f x` is the reading of a covector `ξ`
 at `f x`, and the transpose of the derivative of `c_β ∘ f ∘ c_α⁻¹` takes `η` to `ξ ∘ Df(x)` read in
 the preferred chart `c_α`. -/
