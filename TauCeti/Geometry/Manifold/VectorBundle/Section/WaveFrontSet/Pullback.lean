@@ -557,7 +557,8 @@ theorem pullback_ofSection {u : N → ℝ} (hu : Continuous u)
   set F : E' → ℂ := fun y ↦ (u (d.symm y) : ℂ)
   have hF : ContinuousOn F (⟨d.target, d.open_target⟩ : Opens E') :=
     (Complex.continuous_ofReal.comp hu).comp_continuousOn d.continuousOn_symm
-  have hread := chartReading_ofSection (I := J) hu (f α)
+  have hread := chartReading_ofSection (I := J) (((Trivial.homeomorphProd N ℝ).symm.continuous.comp
+    (continuous_id.prodMk hu)).locallyIntegrableSection J) (f α)
   rw [← Complex.coe_smul (E := 𝓓'(_, ℂ))] at hread
   rw [restrictCLM_chartReading_pullback hf hWF α (B := pullbackDomain hf α) subset_rfl,
     pullback_eq_pullback_of_eq hread _ _ _ fun y hy η hη ↦
@@ -575,7 +576,9 @@ theorem pullback_ofSection {u : N → ℝ} (hu : Continuous u)
     (Complex.continuous_ofReal.comp (hu.comp hf.continuous)).comp_continuousOn
       (scalarDensityChart I α).continuousOn_symm
   rw [Distribution.pullback_smul _ _ _ hWF₀, pullback_ofFun _ _ hF,
-    chartReading_ofSection (u := fun x ↦ u (f x)) (hu.comp hf.continuous) α, map_smul,
+    chartReading_ofSection (u := fun x ↦ u (f x))
+      (((Trivial.homeomorphProd M ℝ).symm.continuous.comp
+        (continuous_id.prodMk (hu.comp hf.continuous))).locallyIntegrableSection I) α, map_smul,
     Distribution.restrictCLM_ofFun (pullbackDomain_le hf α) (hG.locallyIntegrableOn
       (scalarDensityChart I α).open_target.measurableSet),
     ← Complex.coe_smul (E := 𝓓'(_, ℂ)), ← Complex.coe_smul (E := 𝓓'(_, ℂ)),

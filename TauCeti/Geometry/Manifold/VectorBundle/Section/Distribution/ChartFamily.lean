@@ -66,8 +66,9 @@ where the cutoffs are `1`.
   `TauCeti.exists_chartDensityCLM_eq` (test densities supported in a chart come from the chart).
 * `TauCeti.BundleDistribution.chartReading`: the reading of a scalar distribution in the preferred
   chart at a point.
-* `TauCeti.BundleDistribution.chartReading_ofSection`: the reading of a continuous function `u` is
-  the distribution of `u` read in the chart, for the Haar measure normalizing the density line.
+* `TauCeti.BundleDistribution.chartReading_ofSection`: the reading of a locally integrable function
+  `u` is the distribution of `u` read in the chart, for the Haar measure normalizing the density
+  line.
 * `TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph`: the
   readings transform by pullback along the chart transitions, so they form a compatible family
   (`TauCeti.BundleDistribution.IsCompatibleChartFamily`, characterized by
@@ -456,22 +457,20 @@ theorem restrictCLM_chartReading_apply (T : BundleDistribution I M ℝ (Trivial 
   rw [Distribution.restrictCLM_apply, chartReading_apply, chartDensityCLM_apply]
 
 open MeasureTheory in
-/-- **The reading of a continuous function.** The reading in the preferred chart `c_α` of the
-distribution of a continuous function `u` is the distribution of `u ∘ c_α⁻¹` for the Haar measure
-of the basis `Module.finBasis ℝ E`, which normalizes the density line. Equivalently, it is
-`c_E` times the distribution of `u ∘ c_α⁻¹` for `volume`, where
+/-- **The reading of a locally integrable function.** The reading in the preferred chart `c_α` of
+the distribution of a locally integrable function `u` is the distribution of `u ∘ c_α⁻¹` for the
+Haar measure of the basis `Module.finBasis ℝ E`, which normalizes the density line. Equivalently,
+it is `c_E` times the distribution of `u ∘ c_α⁻¹` for `volume`, where
 `c_E = Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume`. -/
 theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactSpace M]
-    {u : M → ℝ} (hu : Continuous u) (α : M) :
+    {u : M → ℝ} (hu : LocallyIntegrableSection I ℝ (W := Trivial M ℝ) u)
+    (α : M) :
     (ofSection I ℝ (W := Trivial M ℝ) u).chartReading α =
       (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) •
         ofFun _ (fun y ↦ (u ((scalarDensityChart I α).symm y) : ℂ)) volume ⊤ := by
-  have hu' : LocallyIntegrableSection I ℝ (W := Trivial M ℝ) u :=
-    ((Trivial.homeomorphProd M ℝ).symm.continuous.comp
-      (continuous_id.prodMk hu)).locallyIntegrableSection I
   set c := Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar (volume : Measure E)
   have hμ : (Module.finBasis ℝ E).addHaar = c • volume := Measure.isAddLeftInvariant_eq_smul _ _
-  rw [chartReading, chartComponent_ofSection _ _ _ (eqOn_baseSetChart_extChartAt _ α) hu',
+  rw [chartReading, chartComponent_ofSection _ _ _ (eqOn_baseSetChart_extChartAt _ α) hu,
     hμ, ENNReal.smul_def, ofFun_smul_measure]
   congr 1
   refine ofFun_congr_ae (ae_restrict_of_forall_mem
