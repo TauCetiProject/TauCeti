@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
@@ -121,21 +122,14 @@ private theorem ball_inter_eq_setOf_lt_inner_inter_ball {ν : EuclideanSpace ℝ
 variable {μ : Measure (EuclideanSpace ℝ ι)} {γ : ℝ}
   {D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
 
-/-- A field `D` with `‖D‖^γ` integrable, `γ > 0`, lies in `L^γ`. -/
-private theorem memLp_ofReal_of_integrable_norm_rpow (hγ : 0 < γ)
-    (hD : AEStronglyMeasurable D μ) (hint : Integrable (fun x => ‖D x‖ ^ γ) μ) :
-    MemLp D (ENNReal.ofReal γ) μ :=
-  (integrable_norm_rpow_iff hD (by positivity) ENNReal.ofReal_ne_top).1
-    (by rwa [ENNReal.toReal_ofReal hγ.le])
-
 /-- For a field `D` in `L^γ`, `γ > 0`, of a finite measure, the `γ`-th power of the distance of a
 column `D τ` from a constant is integrable. -/
 private theorem integrable_norm_apply_sub_rpow [IsFiniteMeasure μ] (hγ : 0 < γ)
     (hD : MemLp D (ENNReal.ofReal γ) μ) (τ c : EuclideanSpace ℝ ι) :
     Integrable (fun x => ‖D x τ - c‖ ^ γ) μ := by
-  have h := (((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ ι) τ).comp_memLp' hD).sub
-    (memLp_const c)).integrable_norm_rpow (by positivity) ENNReal.ofReal_ne_top
-  rwa [ENNReal.toReal_ofReal hγ.le] at h
+  have h := ((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ ι) τ).comp_memLp' hD).sub
+    (memLp_const c)
+  exact (memLp_ofReal_iff_integrable_norm_rpow hγ h.aestronglyMeasurable).1 h
 
 end Integrability
 
@@ -308,7 +302,6 @@ private theorem exists_setAverage_ball_inter_norm_apply_sub_smul_rpow_le (hν : 
   have : IsFiniteMeasure (volume.restrict (ball z s)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have hγ' : (ENNReal.ofReal γ).toReal = γ := ENNReal.toReal_ofReal hγ0.le
   -- The tangential column of the average is a multiple of `ν`, by the symmetry of `G`.
   have hRτ : (ℝ ∙ ν)ᗮ.reflection τ = τ := Submodule.reflection_mem_subspace_eq_self
     (Submodule.mem_orthogonal_singleton_iff_inner_right.2 ((real_inner_comm τ ν).trans hτ))
@@ -329,10 +322,8 @@ private theorem exists_setAverage_ball_inter_norm_apply_sub_smul_rpow_le (hν : 
   have hcol : IntegrableOn (fun y => ‖G y τ - P‖ ^ γ) (ball z s) :=
     integrable_norm_apply_sub_rpow hγ0 hGγ τ P
   have hosc : IntegrableOn (fun y => ‖τ‖ ^ γ * ‖G y - ⨍ y in ball z s, G y‖ ^ γ) (ball z s) := by
-    have h := (hGγ.sub (memLp_const (⨍ y in ball z s, G y))).integrable_norm_rpow
-      (by positivity) ENNReal.ofReal_ne_top
-    rw [hγ'] at h
-    exact h.const_mul _
+    have h := hGγ.sub (memLp_const (⨍ y in ball z s, G y))
+    exact ((memLp_ofReal_iff_integrable_norm_rpow hγ0 h.aestronglyMeasurable).1 h).const_mul _
   -- The half-ball average of the column is its ball average, by the symmetry of `G`.
   rw [setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
     (ae_of_all _ fun x hx => by rw [← hmemH x hx.2]), ball_inter_eq_setOf_lt_inner_inter_ball hH]
@@ -409,7 +400,8 @@ private theorem exists_setAverage_ball_inter_le_of_reflection {B : Matrix ι ι 
   have hGγ : MemLp G (ENNReal.ofReal γ) (volume.restrict (ball z s)) := by
     have hmeas := ((Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 V)).mono_measure
       (Measure.restrict_mono (subset_univ (ball z s)) le_rfl)).congr (ae_restrict_of_ae hVG)
-    exact memLp_ofReal_of_integrable_norm_rpow hγ0 hmeas (hGint.mono_set (ball_subset_ball hsR))
+    exact (memLp_ofReal_iff_integrable_norm_rpow hγ0 hmeas).2
+      (hGint.mono_set (ball_subset_ball hsR))
   obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_norm_apply_sub_smul_rpow_le hν hH hz hτ hγ
     hfield hmemH hGγ
   refine ⟨t, ht.trans ?_⟩
@@ -806,8 +798,8 @@ private theorem setAverage_ball_inter_le_of_transvectionL {s z' : EuclideanSpace
       isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
     have hγ0' : 0 < γ := zero_lt_one.trans_le hγ
     exact IntegrableOn.mono_set (integrable_norm_apply_sub_rpow hγ0'
-      (memLp_ofReal_of_integrable_norm_rpow hγ0'
-        (hDw.mono_measure (Measure.restrict_mono inter_subset_right le_rfl)) hintw) τ (t • ν))
+      ((memLp_ofReal_iff_integrable_norm_rpow hγ0'
+        (hDw.mono_measure (Measure.restrict_mono inter_subset_right le_rfl))).2 hintw) τ (t • ν))
       (inter_subset_inter_left _ (ball_subset_ball hκρ))
   have hLHS := setIntegral_ball_inter_norm_apply_sub_rpow_le hs hH hκ hLi hM
     ((real_inner_comm τ ν).trans hτ) hD hγ0 hgi
