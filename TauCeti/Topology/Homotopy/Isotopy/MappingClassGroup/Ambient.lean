@@ -18,9 +18,11 @@ An ambient isotopy is a continuous family whose level-preserving total map is a
 homeomorphism. Its endpoint lies in a normal subgroup of all self-homeomorphisms.
 
 A homeomorphism `e : X ≃ₜ Y` transports ambient isotopies of `X` to ambient isotopies of `Y`
-(`TauCeti.AmbientIsotopy.transport`), so conjugation by `e` carries `Homeo₀(X)` onto `Homeo₀(Y)`
+(`TauCeti.AmbientIsotopy.transport`), so conjugation by `e` carries
+`ambientIsotopicToIdSubgroup X` onto `ambientIsotopicToIdSubgroup Y`
 (`TauCeti.map_homeoCongr_ambientIsotopicToIdSubgroup`) and induces an isomorphism
-`Mod^±(X) ≃* Mod^±(Y)`, `[f] ↦ [e f e⁻¹]` (`TauCeti.AmbientMappingClassGroup.congr`). It is
+`AmbientMappingClassGroup X ≃* AmbientMappingClassGroup Y`, `[f] ↦ [e f e⁻¹]`
+(`TauCeti.AmbientMappingClassGroup.congr`). It is
 functorial in `e` and compatible with the comparison map to the topological mapping class group
 (`TauCeti.AmbientMappingClassGroup.toMappingClassGroupFull_congr`).
 -/
@@ -95,7 +97,8 @@ theorem homeoCongr_mem_ambientIsotopicToIdSubgroup_iff (e : X ≃ₜ Y) {f : X �
   refine ⟨fun h ↦ ?_, homeoCongr_mem_ambientIsotopicToIdSubgroup e⟩
   simpa [← Homeomorph.homeoCongr_symm] using homeoCongr_mem_ambientIsotopicToIdSubgroup e.symm h
 
-/-- Conjugation by a homeomorphism `e : X ≃ₜ Y` carries `Homeo₀(X)` onto `Homeo₀(Y)`. -/
+/-- Conjugation by a homeomorphism `e : X ≃ₜ Y` carries `ambientIsotopicToIdSubgroup X` onto
+`ambientIsotopicToIdSubgroup Y`. -/
 theorem map_homeoCongr_ambientIsotopicToIdSubgroup (e : X ≃ₜ Y) :
     (ambientIsotopicToIdSubgroup X).map (Homeomorph.homeoCongr e : (X ≃ₜ X) →* (Y ≃ₜ Y)) =
       ambientIsotopicToIdSubgroup Y := by
