@@ -66,6 +66,8 @@ to the other, so the index does not depend on the data either.
   Fredholm from `H^s(M; E)` to `H^{s - m}(M; F)`, for every real `s`.
 * `TauCeti.IsSectionClassicalElliptic.exists_norm_le_mul_norm_sectionChartSobolevExtension`: the
   elliptic estimate without lower-order term on the complement of the kernel.
+* `TauCeti.IsSectionClassicalElliptic.exists_norm_le_mul_norm_sectionChartSobolevExtension_add`:
+  the elliptic estimate `‖x‖_{H^s} ≤ C (‖P x‖_{H^{s - m}} + ‖x‖_{H^r})` for `r ≤ s`.
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevInclusion_eq`: elliptic regularity,
   if `x ∈ H^s(M; E)` and `P x ∈ H^{u - m}(M; F)` for `s ≤ u`, then `x ∈ H^u(M; E)`.
 * `TauCeti.IsSectionClassicalElliptic.map_ker_sectionChartSobolevExtension`,
@@ -182,6 +184,46 @@ theorem IsSectionClassicalElliptic.exists_norm_le_mul_norm_sectionChartSobolevEx
   have hL := hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s
   have := hL.finite_ker
   ContinuousLinearMap.exists_norm_le_mul_norm_of_forall_inner_eq_zero hι hL.isClosed_range
+
+/-- **The elliptic estimate.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an elliptic
+classical pseudodifferential operator of order `m` and `r ≤ s`. There is a constant `C` with
+`‖x‖_{H^s} ≤ C (‖P x‖_{H^{s - m}} + ‖x‖_{H^r})` for every `x ∈ H^s(M; E)`. -/
+theorem IsSectionClassicalElliptic.exists_norm_le_mul_norm_sectionChartSobolevExtension_add
+    [CompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {s r : ℝ} (hrs : r ≤ s) :
+    ∃ C, ∀ x : sectionChartSobolevSpace he ψ t ρ hρ b s, ‖x‖ ≤
+      C * (‖sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) x‖ +
+        ‖sectionChartSobolevInclusion he ψ t ρ hρ b hrs x‖) := by
+  -- A parametrix `Q` of order `-m` with `R = Q ∘ P - 1` of order `-N`, where `s ≤ r + N`.
+  obtain ⟨Q, hQ, hN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
+  have hR := (hN ⌈s - r⌉₊).2
+  have hNs : s ≤ r - -(⌈s - r⌉₊ : ℝ) := by linarith [Nat.le_ceil (s - r)]
+  set A := sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q (s - m) s
+  set B := sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (Q ∘ₗ P - LinearMap.id) r s
+  -- `x = Q (P x) - R x`, where `R x` only depends on the image of `x` in `H^r(M; E)`.
+  have hx (x : sectionChartSobolevSpace he ψ t ρ hρ b s) :
+      x = A (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) x) -
+        B (sectionChartSobolevInclusion he ψ t ρ hρ b hrs x) := by
+    have hB := sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem (he' := he)
+      (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (t := t) (hρ := hρ) (b := b) hR hψ hρψ hrs
+      (le_refl s) hNs (by linarith)
+    rw [sectionChartSobolevInclusion_self, ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp,
+      sectionChartSobolevExtension_comp_sub_id_of_mem (t := t) (hρ := hρ) (b := b) (t' := t')
+        (hχ := hχ) (b' := b') hP hQ hψ hρψ hφ hχφ le_rfl (by linarith)] at hB
+    have := DFunLike.congr_fun hB x
+    simp only [ContinuousLinearMap.comp_apply, sub_apply, one_apply_eq_self] at this
+    rw [this, sub_sub_cancel]
+  refine ⟨max ‖A‖ ‖B‖, fun x ↦ ?_⟩
+  conv_lhs => rw [hx x]
+  refine (norm_sub_le _ _).trans ?_
+  rw [mul_add]
+  gcongr
+  · exact (A.le_opNorm _).trans (by gcongr; exact le_max_left _ _)
+  · exact (B.le_opNorm _).trans (by gcongr; exact le_max_right _ _)
 
 /-! ### Independence of the Sobolev order and of the chart and frame data -/
 
