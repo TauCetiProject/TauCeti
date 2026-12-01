@@ -323,12 +323,10 @@ section Sheaf
 /-! For a sheaf, the gluing of local sections shows that restriction of cocycles along a
 refinement by an open cover detects coboundaries (Forster, §12, Lemma 12.4). -/
 
-variable {R : Type u} [Ring R]
-
 /-- **Refinement is injective in degree one.** Let `F` be a sheaf of modules on `X`, `c` a cocycle
 of `F` for a family of opens `U`, and `φ` a refinement of `U` by an open cover `V` of `X`. If the
 restriction of `c` along `φ` is a coboundary, then `c` is already a coboundary for `U`. -/
-theorem exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁ (F : TopCat.Sheaf (ModuleCat.{u} R) X)
+theorem exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁ (F : TopCat.Sheaf (ModuleCat.{max u v} R) X)
     {ι κ : Type w} {U : ι → Opens X} {V : κ → Opens X} (hV : IsOpenCover V)
     (φ : FormalCoproduct.mk κ V ⟶ FormalCoproduct.mk ι U) {c : ∀ i j, F.obj.obj (op (U i ⊓ U j))}
     (hc : c ∈ cocycles₁ F.obj U) {b : ∀ k, F.obj.obj (op (V k))}
