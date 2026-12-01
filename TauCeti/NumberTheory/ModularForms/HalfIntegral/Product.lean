@@ -82,8 +82,7 @@ theorem BoundedAtCusps.isBoundedAtImInfty_mul_slash {f g : ℍ → ℂ} (hf : Bo
     (hg : BoundedAtCusps l g) (A : SL(2, ℤ)) :
     IsBoundedAtImInfty ((f * g) ∣[(k + l + 1 : ℤ)] A) := by
   refine (Asymptotics.isBigO_of_le _ fun z ↦ ?_).trans
-    ((boundedFilterSubalgebra ℝ atImInfty).mul_mem (boundedAtCusps_iff.mp hf A)
-      (boundedAtCusps_iff.mp hg A))
+    ((boundedAtCusps_iff.mp hf A).mul (boundedAtCusps_iff.mp hg A))
   rw [norm_mul_slash_apply k l]
   exact Real.le_norm_self _
 
@@ -103,8 +102,11 @@ theorem mul_slash_of_mem_Gamma0 (f : HalfIntegralForm k Γ) (g : HalfIntegralFor
       thetaAutomorphy_sq_of_mem_Gamma0 hγ₀, mul_pow, ModularGroup.denom_apply]
   simp only [SL_slash_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, f.apply_smul hγ,
     g.apply_smul hγ]
-  rw [mul_mul_mul_comm, hj, zpow_neg, ← Nat.cast_add, ← Nat.cast_succ, zpow_natCast]
+  rw [mul_mul_mul_comm, hj]
+  push_cast [zpow_neg]
   field_simp
+  norm_cast
+  ring
 
 /-- On `Γ ∩ Γ₁(4)` the character of `TauCeti.HalfIntegralForm.mul_slash_of_mem_Gamma0` is
 trivial: `(f g) ∣[k+l+1] γ = f g`. -/
@@ -191,8 +193,9 @@ noncomputable def mulTheta :
 @[simp]
 theorem mulTheta_apply (f : HalfIntegralForm k Γ) (z : ℍ) :
     mulTheta f z = f z * jacobiTheta (2 * (z : ℂ)) := by
-  simp only [mulTheta, LinearMap.coe_mk, AddHom.coe_mk, ModularForm.mcast_apply]
-  rw [mul_apply, thetaPow_apply, mul_zero, zero_add, pow_one]
+  simp only [mulTheta, LinearMap.coe_mk, AddHom.coe_mk, ModularForm.mcast_apply, mul_apply,
+    thetaPow_apply]
+  simp
 
 /-- **Multiplication by `θ` is injective**, since `θ` has no zero on `ℍ`. -/
 theorem mulTheta_injective : Function.Injective (mulTheta (k := k) (Γ := Γ)) := fun f g h ↦
