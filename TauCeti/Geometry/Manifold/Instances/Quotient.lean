@@ -410,9 +410,9 @@ theorem hasMFDerivAt_quotientMk_chartAt_self (x : MulAction.orbitRel.Quotient G 
 
 /-- At the coordinate of `x` in its chart, the derivative of the orbit projection of an action on
 the model vector space is the identity. -/
-@[to_additive mfderiv_addQuotientMk_chartAt_self /-- At the coordinate of `x` in its chart, the
-derivative of the orbit projection of an additive action on the model vector space is the
-identity. -/]
+@[to_additive (attr := simp) mfderiv_addQuotientMk_chartAt_self /-- At the coordinate of `x` in
+its chart, the derivative of the orbit projection of an additive action on the model vector space
+is the identity. -/]
 theorem mfderiv_quotientMk_chartAt_self (x : MulAction.orbitRel.Quotient G E) :
     mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (Quotient.mk (MulAction.orbitRel G E)) (chartAt E x x) =
       ContinuousLinearMap.id 𝕜 E :=
