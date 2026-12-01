@@ -25,7 +25,7 @@ norm
 When `φ.rOut ≤ 2 φ.rIn`, as for a bump equal to `1` on the unit ball and supported in the ball of
 radius `2`, the sum of squares `∑ⱼ ψⱼ ξ ²` lies between `1/2` and `1` and takes both values, at
 points where it is continuous (`ContDiffBump.inv_two_le_sumSqLittlewoodPaley`,
-`ContDiffBump.sumSqLittlewoodPaley_le_one`). So for every nonzero Hilbert space `F`,
+`ContDiffBump.sumSqLittlewoodPaley_le_one`). So if `V` and the Hilbert space `F` are both nonzero,
 
 `‖f‖₂² / 2 ≤ ∑ⱼ ‖Pⱼ f‖₂² ≤ ‖f‖₂²`
 

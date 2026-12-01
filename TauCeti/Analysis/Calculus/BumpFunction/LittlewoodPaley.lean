@@ -163,23 +163,25 @@ theorem mul_eq_zero_of_dyadic_support {α : Type*} {f g ρ : α → ℝ} {a b : 
       _ ≤ 2 ^ (b - 1) * r :=
           mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ one_le_two (by omega)) hr
 
-end TauCeti
-
-namespace ContDiffBump
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
 /-- Rescaling by `2^{-j}` turns an upper bound `‖ξ‖ ≤ 2^j r` into `‖2^{-j} ξ‖ ≤ r`. -/
-private lemma norm_two_zpow_inv_smul_le_iff {j : ℤ} {ξ : E} {r : ℝ} :
+theorem norm_two_zpow_inv_smul_le_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {j : ℤ}
+    {ξ : E} {r : ℝ} :
     ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ ≤ r ↔ ‖ξ‖ ≤ 2 ^ j * r := by
   rw [norm_inv_smul_of_nonneg (zpow_nonneg zero_le_two _), div_le_iff₀ (zpow_pos two_pos _),
     mul_comm]
 
 /-- Rescaling by `2^{-j}` turns a lower bound `2^j r ≤ ‖ξ‖` into `r ≤ ‖2^{-j} ξ‖`. -/
-private lemma le_norm_two_zpow_inv_smul_iff {j : ℤ} {ξ : E} {r : ℝ} :
+theorem le_norm_two_zpow_inv_smul_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {j : ℤ}
+    {ξ : E} {r : ℝ} :
     r ≤ ‖((2 : ℝ) ^ j)⁻¹ • ξ‖ ↔ 2 ^ j * r ≤ ‖ξ‖ := by
   rw [norm_inv_smul_of_nonneg (zpow_nonneg zero_le_two _), le_div_iff₀ (zpow_pos two_pos _),
     mul_comm]
+
+end TauCeti
+
+namespace ContDiffBump
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Rescaling by `2^{-j}` shrinks a vector at least as much as rescaling by `2^{1-j}`. -/
 private lemma norm_two_zpow_inv_smul_le_sub_one (j : ℤ) (ξ : E) :
