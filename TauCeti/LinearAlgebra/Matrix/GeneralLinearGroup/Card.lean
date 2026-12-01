@@ -7,12 +7,15 @@ module
 
 -- `GL` occurs in the statements below.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+-- `FiniteDimensional` and `finrank` occur in the count of isomorphisms.
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 -- `qPochhammer` occurs in the statement of the density identity.
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 -- Non-public: `Matrix.card_GL_field` is what the two factorizations below are read off, in the
 -- proofs only.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+-- Non-public: `LinearEquiv.ofFinrankEq` identifies an `n`-dimensional space with `Fⁿ`.
+import Mathlib.LinearAlgebra.Dimension.Free
 -- Non-public: the determinant surjection transfers vanishing cardinality for infinite fields.
 import Mathlib.SetTheory.Cardinal.NatCard
 -- Non-public: the density identity reverses its product and clears denominators.
@@ -26,6 +29,8 @@ import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
 -- Non-public: `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one` factors each difference `q ^ n - q ^ i`.
 import TauCeti.Data.Nat.Pow
+-- Non-public: the divisibility result uses extension by the identity.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
 # The order of general linear groups
@@ -61,11 +66,18 @@ homomorphism whose kernel is the matrices with entries in `ker f`.
 * `Matrix.natCard_GL_eq_natCard_ker_pow_mul`: `|GL n R| = |ker f| ^ (n²) · |GL n S|` for a
   surjective local homomorphism `f : R →+* S`.
 * `TauCeti.natCard_GL_fin`: `|GLₙ(𝔽_q)| = q ^ (n.choose 2) · ∏_{i = 1}^{n} (q ^ i - 1)`.
+* `TauCeti.natCard_GL_fin_succ`: `|GLₙ₊₁(𝔽_q)| = |GLₙ(𝔽_q)| · q ^ n · (q ^ (n + 1) - 1)`.
+* `TauCeti.natCard_linearEquiv_eq_natCard_GL`: two `n`-dimensional spaces have `|GLₙ|` linear
+  isomorphisms between them.
 * `TauCeti.natCard_GL_fin_two`: `|GL₂(𝔽_q)| = (q - 1)² · q(q + 1)`.
 * `TauCeti.natCard_GL_fin_two_eq_sq_sub_one_mul`: `|GL₂(𝔽_q)| = (q² - 1) · q(q - 1)`.
 * `TauCeti.natCard_GL_fin_two_of_card_eq_two`: `|GL₂(𝔽₂)| = 6`.
 * `TauCeti.prod_range_pow_sub_pow_div_pow`: `∏_{i=0}^{n-1} (q^n - q^i) / q^{n²} = (q⁻¹; q⁻¹)_n`
   in a field, the proportion of invertible matrices over `𝔽_q`.
+* `TauCeti.natCard_pi_GL_le`: the number of matrix tuples bounds the order of a product of
+  general linear groups.
+* `Function.Embedding.natCard_pi_GL_dvd`: enlarging the matrix indices increases the order of
+  a product of general linear groups by an integer factor.
 -/
 
 public section
@@ -101,6 +113,32 @@ theorem natCard_GL_fin (n : ℕ) :
           (by simp [Nat.card_units])
       rw [hcard, Nat.card_eq_zero_of_infinite (α := F)]
       simp
+
+/-- **The recursion for the order of `GLₙ` over a field**: for a field `𝔽` with `q` elements,
+`|GLₙ₊₁(𝔽)| = |GLₙ(𝔽)| · q ^ n · (q ^ (n + 1) - 1)`. -/
+theorem natCard_GL_fin_succ (n : ℕ) :
+    Nat.card (GL (Fin (n + 1)) F) =
+      Nat.card (GL (Fin n) F) * Nat.card F ^ n * (Nat.card F ^ (n + 1) - 1) := by
+  rw [natCard_GL_fin, natCard_GL_fin, Finset.prod_range_succ, Nat.choose_succ_succ',
+    Nat.choose_one_right, pow_add]
+  ring
+
+/-- **Isomorphisms between `n`-dimensional spaces.** Two `n`-dimensional vector spaces over `F`
+have exactly `|GLₙ(F)|` linear isomorphisms between them. -/
+theorem natCard_linearEquiv_eq_natCard_GL {M N : Type*} [AddCommGroup M] [Module F M]
+    [FiniteDimensional F M] [AddCommGroup N] [Module F N] [FiniteDimensional F N] {n : ℕ}
+    (hM : Module.finrank F M = n) (hN : Module.finrank F N = n) :
+    Nat.card (M ≃ₗ[F] N) = Nat.card (GL (Fin n) F) := by
+  let eM : M ≃ₗ[F] (Fin n → F) := LinearEquiv.ofFinrankEq _ _ (by simp [hM])
+  let eN : N ≃ₗ[F] (Fin n → F) := LinearEquiv.ofFinrankEq _ _ (by simp [hN])
+  let e : (M ≃ₗ[F] N) ≃ ((Fin n → F) ≃ₗ[F] (Fin n → F)) :=
+    { toFun g := eM.symm.trans (g.trans eN)
+      invFun h := eM.trans (h.trans eN.symm)
+      left_inv g := by ext; simp
+      right_inv h := by ext; simp }
+  exact Nat.card_congr <| e.trans <|
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv F _).toEquiv.symm.trans
+      Matrix.GeneralLinearGroup.toLin.toEquiv.symm
 
 /-- **The order of `GL₂` over a field**, in the factored form `(q - 1)² · q(q + 1)`: the
 first factor is the order of the split torus and the second its index. -/
@@ -145,24 +183,35 @@ theorem prod_range_pow_sub_pow_div_pow {q : F} (hq : q ≠ 0) (n : ℕ) :
   _ = qPochhammer q⁻¹ q⁻¹ n := by
     simpa [qPochhammer_self] using Finset.prod_range_add_sub_eq (fun j => 1 - q⁻¹ ^ j) 0 n
 
+/-- The order of a product of general linear groups is bounded by the number of tuples of
+underlying matrices. The coefficient semirings need not be fields. -/
+theorem natCard_pi_GL_le {ι n : Type*} [Fintype ι] [Fintype n] [DecidableEq n]
+    (R : ι → Type*) [∀ i, Semiring (R i)] [∀ i, Finite (R i)] :
+    Nat.card (∀ i, GL n (R i)) ≤ (∏ i, Nat.card (R i)) ^ (Nat.card n ^ 2) := by
+  classical
+  let f (i : ι) (g : GL n (R i)) : Matrix n n (R i) := g.val
+  have hf (i : ι) : Function.Injective (f i) := fun _ _ h ↦ Units.ext h
+  calc
+    _ ≤ Nat.card (∀ i, Matrix n n (R i)) := Nat.card_le_card_of_injective _ (.piMap hf)
+    _ = _ := by simp only [Nat.card_pi, Matrix.card_matrix, ← Finset.prod_pow, pow_two]
+
 end TauCeti
 
-namespace Matrix
+namespace Function.Embedding
 
-/-- The number of rectangular matrices divides the order of the general linear group on the
-sum of the two index sets, via the subgroup of upper block shears. -/
-theorem natCard_matrix_dvd_natCard_GL_sum (m n R : Type*) [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] [Ring R] :
-    Nat.card (Matrix m n R) ∣ Nat.card (GL (m ⊕ n) R) := by
-  let shear : Multiplicative (Matrix m n R) →* GL (m ⊕ n) R :=
-    { toFun := fun s ↦ upperBlockGL s.toAdd
-      map_one' := upperBlockGL_zero
-      map_mul' := fun s t ↦ upperBlockGL_add s.toAdd t.toAdd }
-  rw [← Nat.card_congr (Multiplicative.toAdd : Multiplicative (Matrix m n R) ≃ Matrix m n R)]
-  refine Subgroup.card_dvd_of_injective shear fun s t hst ↦ Multiplicative.toAdd.injective ?_
-  have he := congrArg (fun g : GL (m ⊕ n) R ↦ (g : Matrix (m ⊕ n) (m ⊕ n) R).toBlocks₁₂) hst
-  simpa only [shear, MonoidHom.coe_mk, OneHom.coe_mk, coe_upperBlockGL,
-    toBlocks_fromBlocks₁₂] using he
+/-- Extending the matrix indices by the identity along `e` gives divisibility of the orders
+of the corresponding products of general linear groups. This generalizes
+`New.Data.card_GL_dvd_chosenGroupOrder` in lsernau/grh-lean (`72fead1`,
+`grh/src/New/UpperBound/Objects/LiftChains.lean`). -/
+theorem natCard_pi_GL_dvd {ι n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
+    (e : n ↪ m) (R : ι → Type*) [∀ i, Ring (R i)] :
+    Nat.card (∀ i, GL n (R i)) ∣ Nat.card (∀ i, GL m (R i)) := by
+  exact Subgroup.card_dvd_of_injective (MonoidHom.piMap fun i ↦ e.extendGL (R i))
+    (.piMap fun i ↦ e.extendGL_injective (R i))
+
+end Function.Embedding
+
+namespace Matrix
 
 /-- **The order of `GL n` along a surjective local homomorphism.** If `f : R →+* S` is surjective
 and reflects units, then `|GL n R| = |ker f| ^ (n²) · |GL n S|`: this is the unit count of

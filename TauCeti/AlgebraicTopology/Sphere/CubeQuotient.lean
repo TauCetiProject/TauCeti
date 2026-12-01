@@ -64,6 +64,7 @@ kernel of the induced map on `πₙ` (`TopCat.Hom.nullhomotopic_comp_of_ker_le`)
   constant on the boundary at each time, as a family of maps out of the sphere.
 * `TauCeti.cubeQuotientHomeomorphSphere`: the pointed homeomorphism `Iⁿ / ∂Iⁿ ≃ₜ Sⁿ`.
 * `TauCeti.sphereGenLoop`: `TauCeti.cubeToSphere` as a generalized loop of the sphere.
+* `TauCeti.sphereGenLoopClass`: its class in `πₙ(Sⁿ)`.
 * `GenLoop.toSphere` and `GenLoop.sphereEquiv`: generalized loops are pointed maps out of the
   sphere, compatible with products (`GenLoop.toSphere_prod`); `p` is the image of
   `TauCeti.sphereGenLoop` under `GenLoop.toSphere p` (`GenLoop.map_toSphere_sphereGenLoop`).
@@ -369,6 +370,17 @@ def sphereGenLoop :
 
 @[simp]
 lemma sphereGenLoop_apply (y : I^(Fin n)) : sphereGenLoop n y = cubeToSphere n y :=
+  (rfl)
+
+variable (n) in
+/-- **The class `[ι] ∈ πₙ(Sⁿ)` of the tautological loop** `TauCeti.sphereGenLoop n`, the collapse
+`Iⁿ → Sⁿ` of the boundary of the cube to the north pole. -/
+def sphereGenLoopClass :
+    HomotopyGroup (Fin n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) (sphereNorthPole n) :=
+  ⟦sphereGenLoop n⟧
+
+variable (n) in
+theorem sphereGenLoopClass_def : sphereGenLoopClass n = ⟦sphereGenLoop n⟧ :=
   (rfl)
 
 variable (n) in

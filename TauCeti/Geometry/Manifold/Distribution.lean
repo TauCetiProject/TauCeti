@@ -63,8 +63,10 @@ while its regularity and involutivity are predicates on that family.
 * `TauCeti.isContMDiffDistribution_const` and `TauCeti.isInvolutiveDistribution_const`: a fixed
   finite-dimensional (respectively closed) subspace `S` of a normed space `E`, taken at every
   point, is a `C^n` (respectively involutive) distribution on `E`.
-* `TauCeti.not_isInvolutiveDistribution_standardContactDistribution`: the standard contact
-  distribution is a smooth distribution of rank two that is not involutive.
+* `TauCeti.lieBracket_standardContactFrame` and
+  `TauCeti.not_isInvolutiveDistribution_standardContactDistribution`: the frame fields `∂_x` and
+  `∂_y + x ∂_z` of the standard contact distribution have Lie bracket `∂_z`, so this smooth
+  distribution of rank two is not involutive.
 
 ## Implementation notes
 
@@ -567,6 +569,17 @@ theorem isContMDiffDistribution_standardContactDistribution :
     IsContMDiffDistribution 𝓘(𝕜, 𝕜 × 𝕜 × 𝕜) n 2 (standardContactDistribution 𝕜) :=
   isDistributionFrameOn_contactFrame.isContMDiffDistribution
 
+/-- The Lie bracket of the frame fields `∂_x = (1, 0, 0)` and `∂_y + x ∂_z = (0, 1, x)` of the
+standard contact distribution is the constant vector field `∂_z = (0, 0, 1)`. -/
+theorem lieBracket_standardContactFrame (p : 𝕜 × 𝕜 × 𝕜) :
+    lieBracket 𝕜 (fun _ : 𝕜 × 𝕜 × 𝕜 ↦ ((1, 0, 0) : 𝕜 × 𝕜 × 𝕜))
+      (fun q ↦ ((0, 1, q.1) : 𝕜 × 𝕜 × 𝕜)) p = (0, 0, 1) := by
+  have hW : HasFDerivAt (fun q : 𝕜 × 𝕜 × 𝕜 ↦ ((0, 1, q.1) : 𝕜 × 𝕜 × 𝕜))
+      ((0 : 𝕜 × 𝕜 × 𝕜 →L[𝕜] 𝕜).prod ((0 : 𝕜 × 𝕜 × 𝕜 →L[𝕜] 𝕜).prod
+        (ContinuousLinearMap.fst 𝕜 𝕜 (𝕜 × 𝕜)))) p :=
+    (hasFDerivAt_const _ _).prodMk ((hasFDerivAt_const _ _).prodMk hasFDerivAt_fst)
+  simp [lieBracket_eq, hW.fderiv]
+
 /-- The standard contact distribution is not involutive: the Lie bracket of its frame fields
 `(1, 0, 0)` and `(0, 1, x)` is the vector field `(0, 0, 1)`, which is nowhere tangent to it. -/
 theorem not_isInvolutiveDistribution_standardContactDistribution :
@@ -578,16 +591,10 @@ theorem not_isInvolutiveDistribution_standardContactDistribution :
     (fun p hp ↦ hframe.isSubbundleFrameOn.apply_mem 0 hp)
     (fun p hp ↦ hframe.isSubbundleFrameOn.apply_mem 1 hp) 0 (mem_univ 0)
   rw [mlieBracket_eq_lieBracket] at hmem
-  have hW : HasFDerivAt (fun p : 𝕜 × 𝕜 × 𝕜 ↦ ((0, 1, p.1) : 𝕜 × 𝕜 × 𝕜))
-      ((0 : 𝕜 × 𝕜 × 𝕜 →L[𝕜] 𝕜).prod ((0 : 𝕜 × 𝕜 × 𝕜 →L[𝕜] 𝕜).prod
-        (ContinuousLinearMap.fst 𝕜 𝕜 (𝕜 × 𝕜)))) 0 :=
-    (hasFDerivAt_const _ _).prodMk ((hasFDerivAt_const _ _).prodMk (hasFDerivAt_fst))
-  have hbracket : lieBracket 𝕜 (fun _ : 𝕜 × 𝕜 × 𝕜 ↦ ((1, 0, 0) : 𝕜 × 𝕜 × 𝕜))
-      (fun p ↦ ((0, 1, p.1) : 𝕜 × 𝕜 × 𝕜)) 0 = (0, 0, 1) := by
-    simp [lieBracket_eq, hW.fderiv]
   -- The frame fields `contactFrame 𝕜 0` and `contactFrame 𝕜 1` are, by their defining equations,
-  -- the two maps whose bracket `hbracket` computes.
-  have h001 : ((0, 0, 1) : 𝕜 × 𝕜 × 𝕜) ∈ standardContactDistribution 𝕜 0 := hbracket ▸ hmem
+  -- the two maps whose bracket `lieBracket_standardContactFrame` computes.
+  have h001 : ((0, 0, 1) : 𝕜 × 𝕜 × 𝕜) ∈ standardContactDistribution 𝕜 0 :=
+    lieBracket_standardContactFrame (0 : 𝕜 × 𝕜 × 𝕜) ▸ hmem
   simp at h001
 
 end Contact

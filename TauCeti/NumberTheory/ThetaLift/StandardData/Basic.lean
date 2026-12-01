@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
 # Standard row and column data
@@ -248,6 +249,86 @@ theorem areMatrixPartners_standardData [Finite (MaximalSpectrum O)] :
   ⟨fun _ ↦ O.exists_toRows₂_inv_eq_of_standardRowDatum_ne_zero χ s,
     (fun _ ↦ O.exists_toCols₁_eq_of_standardColDatum_ne_zero χ s),
     O.standardRowDatum_map_toRows₂_inv_eq_mul_standardColDatum χ s⟩
+
+section Graph
+
+open Classical in
+omit s in
+/-- Restrict the determinant weight to the row graph `[-X | 1]`, extending by zero off `O`. -/
+def graphRowDatum (X : Matrix a b O) : Matrix a (b ⊕ a) A → C :=
+  Function.extend (fun M : Matrix a (b ⊕ a) O ↦ M.map Subtype.val)
+    (fun x ↦ if x.toCols₁ = -(x.toCols₂ * X) then (χ x.toCols₂.det)⁻¹ else 0) 0
+
+open Classical in
+omit s [DecidableEq a] in
+/-- Restrict the determinant weight to the column graph `[1; X]`, extending by zero off `O`. -/
+def graphColDatum (X : Matrix a b O) : Matrix (b ⊕ a) b A → C :=
+  Function.extend (fun M : Matrix (b ⊕ a) b O ↦ M.map Subtype.val)
+    (fun y ↦ if y.toRows₂ = X * y.toRows₁ then (χ y.toRows₁.det)⁻¹ else 0) 0
+
+open Classical in
+omit s [DecidableEq b] in
+/-- The row graph datum on integral matrices. -/
+theorem graphRowDatum_map (X : Matrix a b O) (x : Matrix a (b ⊕ a) O) :
+    O.graphRowDatum χ X (x.map Subtype.val) =
+      if x.toCols₁ = -(x.toCols₂ * X) then (χ x.toCols₂.det)⁻¹ else 0 :=
+  (Matrix.map_injective O.subtype_injective).extend_apply _ _ x
+
+open Classical in
+omit s [DecidableEq a] in
+/-- The column graph datum on integral matrices. -/
+theorem graphColDatum_map (X : Matrix a b O) (y : Matrix (b ⊕ a) b O) :
+    O.graphColDatum χ X (y.map Subtype.val) =
+      if y.toRows₂ = X * y.toRows₁ then (χ y.toRows₁.det)⁻¹ else 0 :=
+  (Matrix.map_injective O.subtype_injective).extend_apply _ _ y
+
+omit s in
+/-- The determinant weights on complementary row and column graphs form matched data.
+This is the graph construction of `New.Rows.areMatched_block` in
+[lsernau/grh-lean, `New/Determinant/Chain/SquareLaw.lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Chain/SquareLaw.lean). -/
+theorem areMatrixPartners_graphData (X : Matrix a b O) :
+    O.AreMatrixPartners χ (O.graphRowDatum χ X) (O.graphColDatum χ X) := by
+  classical
+  let r : Matrix b (b ⊕ a) O := fromCols 1 0
+  have hr (x : Matrix a (b ⊕ a) O) : (fromRows r x).det = x.toCols₂.det := by
+    change (fromRows (fromCols 1 0) x).det = x.toCols₂.det
+    conv_lhs => rw [← fromCols_toCols x, fromRows_fromCols_eq_fromBlocks,
+      det_fromBlocks_zero₁₂, det_one, one_mul]
+  have hc (y : Matrix (b ⊕ a) b O) : r * y = y.toRows₁ := by
+    change fromCols 1 0 * y = y.toRows₁
+    conv_lhs => rw [← fromRows_toRows y, fromCols_mul_fromRows, Matrix.one_mul,
+      Matrix.zero_mul, add_zero]
+  refine ⟨?_, ?_, fun g ↦ ?_⟩
+  · intro x hx
+    obtain ⟨x₀, rfl⟩ := not_not.mp (mt (fun hn ↦ Function.extend_apply' _ _ x hn) hx)
+    rw [graphRowDatum_map] at hx
+    split_ifs at hx <;> try contradiction
+    exact O.exists_toRows₂_inv_eq_of_standardRowDatum_ne_zero χ r (by simpa [hr] using hx)
+  · intro y hy
+    obtain ⟨y₀, rfl⟩ := not_not.mp (mt (fun hn ↦ Function.extend_apply' _ _ y hn) hy)
+    rw [graphColDatum_map] at hy
+    split_ifs at hy with h <;> try contradiction
+    obtain ⟨u, hu⟩ := (isUnit_iff_isUnit_det _).mpr
+      (MulChar.apply_ne_zero_iff.mp (by simpa only [ne_eq, inv_eq_zero] using hy))
+    refine ⟨lowerBlockGL X * TauCeti.fromBlocksGL (u, 1),
+      congrArg (fun M : Matrix (b ⊕ a) b O ↦ M.map Subtype.val) ?_⟩
+    rw [Units.val_mul, TauCeti.coe_fromBlocksGL, coe_lowerBlockGL, fromBlocks_multiply, hu]
+    simp only [Matrix.one_mul, Matrix.zero_mul, add_zero, Matrix.mul_zero, zero_add]
+    rw [← fromCols_fromRows_eq_fromBlocks, toCols₁_fromCols, ← h, fromRows_toRows]
+  · let x := (↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) O).toRows₂
+    let y := (g : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁
+    change O.graphRowDatum χ X (x.map Subtype.val) =
+      χ (g : Matrix (b ⊕ a) (b ⊕ a) O).det * O.graphColDatum χ X (y.map Subtype.val)
+    have he : x.toCols₁ = -(x.toCols₂ * X) ↔ y.toRows₂ = X * y.toRows₁ :=
+      g.toBlocks₂₁_inv_eq_neg_mul_iff X
+    rw [graphRowDatum_map, graphColDatum_map]
+    by_cases h : y.toRows₂ = X * y.toRows₁
+    · simp only [ite_eq_left h, ite_eq_left (he.mpr h)]
+      simpa only [standardRowDatum_map, standardColDatum_map, hr, hc] using
+        O.standardRowDatum_map_toRows₂_inv_eq_mul_standardColDatum χ r g
+    · simp [h, mt he.mp h]
+
+end Graph
 
 variable {O χ}
 

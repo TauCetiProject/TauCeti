@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.RingTheory.Localization.Integer
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
@@ -42,8 +43,14 @@ matrix is positive definite if its diagonal entries and order-two principal mino
   minors imply positive definiteness on at most two indices.
 * `Matrix.posDef_one_add_mul_conjTranspose`: `1 + A Aᴴ` is positive definite over a star-ordered
   ring with a proper star.
+* `Matrix.posDef_one_sub_conjTranspose_mul_iff`: `1 - Zᴴ * Z` and `1 - Z * Zᴴ` are positive
+  definite simultaneously.
 * `Matrix.IsHermitian.posDef_one_add_mul_self`: `1 + A²` is positive definite for Hermitian `A`
   over such a ring.
+* `Matrix.PosDef.one_of_star_mul_self_pos` and
+  `Matrix.PosDef.conjTranspose_mul_self_of_star_mul_self_pos`: `1`, and `Aᴴ * A` for an injective
+  `A`, are positive definite over a star ring with a translation-invariant order in which
+  `star x * x > 0` for `x ≠ 0`, not necessarily the star order.
 * `TauCeti.Matrix.posDef_map_intCast`: an integer matrix that is positive definite over `ℤ` is
   positive definite over `ℚ`.
 * `TauCeti.Matrix.posDef_map_intCast_iff`: positive definiteness over `ℤ` and over `ℚ` agree.
@@ -68,6 +75,35 @@ matrix is positive definite if its diagonal entries and order-two principal mino
 public section
 
 open scoped Matrix
+
+namespace Matrix
+
+private theorem posDef_one_sub_conjTranspose_mul {m n 𝕜 : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
+    [StarOrderedRing 𝕜] [IsProperStar 𝕜] {Z : Matrix m n 𝕜}
+    (hZ : (1 - Z * Zᴴ).PosDef) : (1 - Zᴴ * Z).PosDef := by
+  let _ : Invertible (1 : Matrix m m 𝕜) := invertibleOne
+  let _ : Invertible (1 : Matrix n n 𝕜) := invertibleOne
+  have h₁ : (fromBlocks (1 : Matrix m m 𝕜) Z Zᴴ (1 : Matrix n n 𝕜)).PosSemidef := by
+    apply (PosDef.fromBlocks₂₂ _ _ PosDef.one).2
+    simpa using hZ.posSemidef
+  have h₂ : (1 - Zᴴ * Z).PosSemidef := by
+    simpa using (PosDef.fromBlocks₁₁ _ _ PosDef.one).1 h₁
+  exact h₂.posDef_iff_det_ne_zero.2 (by
+    rw [← det_one_sub_mul_comm Z Zᴴ]
+    exact ((isUnit_iff_isUnit_det _).mp hZ.isUnit).ne_zero)
+
+/-- The two identity defects of a rectangular matrix are positive definite simultaneously. -/
+theorem posDef_one_sub_conjTranspose_mul_iff {m n 𝕜 : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
+    [StarOrderedRing 𝕜] [IsProperStar 𝕜] (Z : Matrix m n 𝕜) :
+    (1 - Zᴴ * Z).PosDef ↔ (1 - Z * Zᴴ).PosDef := by
+  refine ⟨fun h ↦ ?_, posDef_one_sub_conjTranspose_mul⟩
+  simpa only [conjTranspose_conjTranspose] using
+    (posDef_one_sub_conjTranspose_mul (Z := Zᴴ)
+      (by simpa only [conjTranspose_conjTranspose] using h))
+
+end Matrix
 
 namespace TauCeti
 
@@ -115,6 +151,34 @@ theorem _root_.Matrix.IsHermitian.posDef_one_add_mul_self {R : Type*} [Ring R] [
     [StarRing R] [StarOrderedRing R] [IsProperStar R] [Fintype n] [DecidableEq n]
     {A : _root_.Matrix n n R} (hA : A.IsHermitian) : (1 + A * A).PosDef := by
   simpa only [hA.eq] using _root_.Matrix.posDef_one_add_mul_conjTranspose A
+
+/-- **The identity matrix is positive definite** over a star ring with a translation-invariant
+partial order in which `star x * x` is positive for every nonzero `x`. Unlike in
+`Matrix.PosDef.one`, the order need not be the star order: `ℤ[X]` with the trivial star, ordered by
+the sign of the leading coefficient, is an example. -/
+theorem _root_.Matrix.PosDef.one_of_star_mul_self_pos {R : Type*} [Ring R] [PartialOrder R]
+    [StarRing R] [IsOrderedAddMonoid R] [DecidableEq n]
+    (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (1 : _root_.Matrix n n R).PosDef := by
+  refine _root_.Matrix.posDef_iff_submatrix_finset.mpr fun s ↦ ?_
+  rw [_root_.Matrix.submatrix_one _ Subtype.coe_injective]
+  refine _root_.Matrix.PosDef.of_dotProduct_mulVec_pos _root_.Matrix.isHermitian_one
+    fun v hv ↦ ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hv
+  rw [_root_.Matrix.one_mulVec]
+  refine Finset.sum_pos' (fun j _ ↦ ?_) ⟨i, Finset.mem_univ i, h _ hi⟩
+  obtain hj | hj := eq_or_ne (v j) 0
+  · simp [hj]
+  · exact (h _ hj).le
+
+/-- **`Aᴴ * A` is positive definite for an injective `A`** over a star ring with a
+translation-invariant partial order in which `star x * x` is positive for every nonzero `x`. This
+generalizes `Matrix.PosDef.conjTranspose_mul_self`, whose order is the star order. -/
+theorem _root_.Matrix.PosDef.conjTranspose_mul_self_of_star_mul_self_pos {m R : Type*} [Ring R]
+    [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R] [Fintype m] [Fintype n]
+    (h : ∀ x : R, x ≠ 0 → 0 < star x * x) (A : _root_.Matrix m n R)
+    (hA : Function.Injective A.mulVec) : (Aᴴ * A).PosDef := by
+  classical
+  simpa using (_root_.Matrix.PosDef.one_of_star_mul_self_pos h).conjTranspose_mul_mul_same hA
 
 /-- A `1 × 1` matrix over a nontrivial star-ordered ring without zero divisors, such as `ℝ` or
 `ℂ`, is positive definite exactly when its single entry is positive. -/

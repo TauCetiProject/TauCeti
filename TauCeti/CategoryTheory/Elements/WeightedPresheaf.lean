@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Elements.CostructuredArrow
-public import TauCeti.CategoryTheory.Elements.WeightedColimit
+public import TauCeti.CategoryTheory.Elements.WeightedColimit.Basic
 
 /-!
 # The weighted computation of presheaf left Kan extension
