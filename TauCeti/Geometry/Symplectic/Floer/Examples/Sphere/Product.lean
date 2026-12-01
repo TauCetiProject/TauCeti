@@ -38,10 +38,13 @@ period group and the caps of an orbit look like in both cases.
   determines the classes of `Γ` exactly when all the areas are equal
   (`TauCeti.Floer.SphereProductExample.chern_injective_iff`), and so the grading determines the
   caps of an orbit exactly when all the areas are equal
-  (`TauCeti.Floer.SphereProductExample.index_injective_iff`): if `a i ≠ a j`, recapping by
-  `Aᵢ - Aⱼ` keeps the grading and shifts the action by `a i - a j`. On `S² × S²` with areas `1`
-  and `2`, two caps of one orbit differing by `(1, -1)` are distinct, with the same grading and
-  actions differing by `-1`
+  (`TauCeti.Floer.SphereProductExample.index_injective_iff`): recapping by `Aᵢ - Aⱼ` keeps the
+  grading (`TauCeti.Floer.SphereProductExample.index_vadd_mk_single_sub_single`), shifts the
+  action by `a i - a j` (`TauCeti.Floer.SphereProductExample.action_vadd_mk_single_sub_single`),
+  and changes the cap exactly when `a i ≠ a j`
+  (`TauCeti.Floer.SphereProductExample.vadd_mk_single_sub_single_eq_self_iff`). On `S² × S²` with
+  areas `1` and `2`, two caps of one orbit differing by `(1, -1)` are distinct, with the same
+  grading and actions differing by `-1`
   (`TauCeti.Floer.SphereProductExample.vadd_ne_and_index_eq_and_action_eq_one_two`). A period group
   defined through the first Chern number alone would identify them and lose the action shift.
 
@@ -124,6 +127,38 @@ theorem chern_injective_iff :
     Function.Injective (PeriodGroup.chern (area a) chern) ↔ ∀ i j, a i = a j :=
   PeriodGroup.chern_injective_iff.trans ker_chern_le_ker_area_iff
 
+/-! ### Recapping by `Aᵢ - Aⱼ` -/
+
+section Recapping
+
+variable {C : Type*} [AddTorsor (PeriodGroup (area a) chern) C] [DecidableEq ι]
+
+/-- **Recapping by `Aᵢ - Aⱼ` keeps the grading**, for a grading `m` obeying the recapping law:
+the class has first Chern number `0`. -/
+theorem index_vadd_mk_single_sub_single {m : C → ℤ}
+    (hm : ∀ (γ : PeriodGroup (area a) chern) (D : C),
+      m (γ +ᵥ D) = 2 * PeriodGroup.chern (area a) chern γ + m D) (i j : ι) (D : C) :
+    m (((Pi.single i 1 - Pi.single j 1 : ι → ℤ) : PeriodGroup (area a) chern) +ᵥ D) = m D := by
+  rw [hm, PeriodGroup.chern_mk, chern_single_sub_single, mul_zero, zero_add]
+
+/-- **Recapping by `Aᵢ - Aⱼ` shifts the action by `a i - a j`**, for an action `act` obeying the
+recapping law: the class has area `a i - a j`. -/
+theorem action_vadd_mk_single_sub_single {act : C → ℝ}
+    (ha : ∀ (γ : PeriodGroup (area a) chern) (D : C),
+      act (γ +ᵥ D) = PeriodGroup.area (area a) chern γ + act D) (i j : ι) (D : C) :
+    act (((Pi.single i 1 - Pi.single j 1 : ι → ℤ) : PeriodGroup (area a) chern) +ᵥ D) =
+      act D + (a i - a j) := by
+  rw [ha, PeriodGroup.area_mk, area_single_sub_single, add_comm]
+
+/-- **Recapping by `Aᵢ - Aⱼ` fixes a cap exactly when the two areas are equal**, since the class
+vanishes in the period group exactly then (`mk_single_sub_single_eq_zero_iff`). -/
+theorem vadd_mk_single_sub_single_eq_self_iff (i j : ι) (D : C) :
+    ((Pi.single i 1 - Pi.single j 1 : ι → ℤ) : PeriodGroup (area a) chern) +ᵥ D = D ↔
+      a i = a j := by
+  rw [← vsub_eq_zero_iff_eq, vadd_vsub, mk_single_sub_single_eq_zero_iff]
+
+end Recapping
+
 variable {C : Type*} [AddTorsor (PeriodGroup (area a) chern) C]
 
 /-- **The grading determines the caps of an orbit of a product of two-spheres exactly when all
@@ -139,10 +174,8 @@ theorem index_injective_iff [Nonempty C] {m : C → ℤ}
   refine ⟨fun hinj i j ↦ ?_, fun h _ _ hD ↦ (eq_iff_index_eq_of_chern_injective
     (chern_injective_iff.2 h) hm).2 hD⟩
   obtain ⟨D⟩ := ‹Nonempty C›
-  have hD : ((Pi.single i 1 - Pi.single j 1 : ι → ℤ) : PeriodGroup (area a) chern) +ᵥ D = D :=
-    hinj (by rw [hm, PeriodGroup.chern_mk, chern_single_sub_single, mul_zero, zero_add])
-  exact (mk_single_sub_single_eq_zero_iff i j).1
-    (vadd_right_cancel D (hD.trans (zero_vadd _ D).symm))
+  exact (vadd_mk_single_sub_single_eq_self_iff i j D).1
+    (hinj (index_vadd_mk_single_sub_single hm i j D))
 
 /-! ### `S² × S²` with areas `1` and `2` -/
 
@@ -163,14 +196,9 @@ theorem vadd_ne_and_index_eq_and_action_eq_one_two {C : Type*}
   have hσ : (![1, -1] : Fin 2 → ℤ) = Pi.single 0 1 - Pi.single 1 1 := by
     ext k
     fin_cases k <;> simp
-  refine ⟨fun h ↦ ?_, ?_, ?_⟩
-  · have h0 := (mk_single_sub_single_eq_zero_iff (a := ![(1 : ℝ), 2]) 0 1).1 (by
-      rw [← hσ]
-      exact vadd_right_cancel D (h.trans (zero_vadd _ D).symm))
-    norm_num at h0
-  · rw [hm, PeriodGroup.chern_mk, hσ, chern_single_sub_single, mul_zero, zero_add]
-  · rw [ha, PeriodGroup.area_mk, hσ, area_single_sub_single]
-    norm_num
-    ring
+  rw [hσ, ne_eq, vadd_mk_single_sub_single_eq_self_iff, action_vadd_mk_single_sub_single ha]
+  refine ⟨by norm_num, index_vadd_mk_single_sub_single hm 0 1 D, ?_⟩
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
 
 end TauCeti.Floer.SphereProductExample

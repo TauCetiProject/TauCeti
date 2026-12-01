@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Examples.DensePeriod
 public import TauCeti.Geometry.Symplectic.Floer.NovikovRing
-public import TauCeti.RingTheory.NovikovSeries.Field
 
 /-!
 # The joint kernel and the orientation of the product class on `S² × S²`
@@ -33,7 +32,7 @@ area `ω(a, b) = a + 2 b` (`JointKernelExample.area`) and first Chern number
 * **The Novikov ring is not a field.** Since the nonzero class `B` has area `0`, the valuation
   `-ω` is not injective on the period group, so the Floer Novikov ring is not a field, even over
   a field of coefficients (`JointKernelExample.not_isField_novikovRing`, from
-  `TauCeti.NovikovSeries.isField_iff`): a nonzero series need not have a single term of least
+  `TauCeti.Floer.NovikovRing.isField_iff`): a nonzero series need not have a single term of least
   valuation to factor out. Monotonicity with a nonzero constant, or a first Chern number
   vanishing on spheres, would make the area injective on the period group
   (`TauCeti.Floer.PeriodGroup.area_injective_of_area_eq_mul_chern`,
@@ -167,8 +166,7 @@ coefficient ring: the class `B = (-2, 1)` is nonzero in the period group and has
 valuation `-ω` is not injective. -/
 theorem not_isField_novikovRing (R : Type*) [CommRing R] :
     ¬IsField (NovikovRing R area chernSphereProduct) := fun h ↦
-  not_area_injective fun γ γ' hγ ↦ (NovikovSeries.isField_iff.1 h).2 (by
-    rw [AddMonoidHom.neg_apply, AddMonoidHom.neg_apply, hγ])
+  not_area_injective (NovikovRing.isField_iff.1 h).2
 
 /-! ### The orientation of the product class -/
 
