@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Algebra.Ring.Int.Parity
+public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.Dist
+public import Mathlib.Data.Nat.ModEq
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Data.Int.Order.Units
 import Mathlib.Tactic.Linarith
 import TauCeti.Data.ZMod.Units
@@ -27,6 +31,14 @@ any prescribed nonzero integer `m`.
 For every non-unit `d`, the progression `1 + max |d| 2 * ℤ` avoids the multiples of `d`, so
 integers of arbitrarily large absolute value avoid them.
 
+The indices `i < k` at which a modulus `r` divides the term `n + i * d` are counted with the
+rounding error kept explicit. When `r` is coprime to `d` they form one residue class modulo `r`,
+so there are `k / r` of them up to an error less than one. When the progression is primitive and
+`r` shares a factor with `d` there are none. In both cases there are at most `k / r + 1`, also
+when `r > k`. These are the remainder terms of a sieve over the terms of a progression, as in
+the count of exceptional indices in Bennett and Siksek, *A conjecture of Erdős, supersingular
+primes and short character sums*, Proposition 12.3.
+
 ## Main results
 
 * `Int.progressionTerm`: the term at a nonnegative index.
@@ -38,6 +50,15 @@ integers of arbitrarily large absolute value avoid them.
   divides the distance between their indices.
 * `Int.eq_of_dvd_progressionTerm_of_length_le`: a modulus at least the progression length
   divides at most one term of a primitive progression.
+* `Int.exists_dvd_progressionTerm_iff_modEq`: for `d` coprime to `r > 0`, the indices of the
+  terms divisible by `r` form one residue class modulo `r`.
+* `Int.progressionDvdIndices`: the indices `i < k` at which `r` divides the term.
+* `Int.progressionDvdIndices_eq_empty`: in a primitive progression there are none when
+  `gcd(d, r) ≠ 1`.
+* `Int.card_progressionDvdIndices_le`: in a primitive progression there are at most `k / r + 1`.
+* `Int.div_le_card_progressionDvdIndices`, `Int.abs_card_progressionDvdIndices_sub_div_lt`: for
+  `d` coprime to `r` there are at least `k / r`, and for `r > 0` their number differs from
+  `k / r` by less than one.
 -/
 
 public section
@@ -122,6 +143,123 @@ theorem eq_of_dvd_progressionTerm_of_length_le {n d : ℤ} {k q i j : ℕ}
     ((Int.dvd_gcd hqi hqj).trans (gcd_progressionTerm_dvd_dist h i j))
   unfold Nat.dist at this
   omega
+
+/-- In a progression whose difference `d` is coprime to `r > 0`, the indices at which `r` divides
+the term form a single residue class modulo `r`. -/
+theorem exists_dvd_progressionTerm_iff_modEq (n : ℤ) {d : ℤ} {r : ℕ} (hr : 0 < r)
+    (hd : d.gcd r = 1) : ∃ v < r, ∀ i : ℕ, (r : ℤ) ∣ n.progressionTerm d i ↔ i ≡ v [MOD r] := by
+  have : NeZero r := ⟨hr.ne'⟩
+  obtain ⟨u, hu⟩ := isUnit_intCast_iff_gcd_eq_one.mpr hd
+  refine ⟨(-(n : ZMod r) * ↑u⁻¹).val, ZMod.val_lt _, fun i ↦ ?_⟩
+  rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val, Units.eq_mul_inv_iff_mul_eq, hu,
+    ← ZMod.intCast_zmod_eq_zero_iff_dvd, progressionTerm_def]
+  push_cast
+  rw [add_eq_zero_iff_eq_neg']
+
+/-- The indices `i < k` at which `r` divides the term `n + i * d` of the progression with initial
+term `n` and difference `d`. -/
+def progressionDvdIndices (n d : ℤ) (k r : ℕ) : Finset ℕ :=
+  {i ∈ Finset.range k | (r : ℤ) ∣ n.progressionTerm d i}
+
+section progressionDvdIndices
+
+open Finset
+
+variable {n d : ℤ} {k r s i : ℕ}
+
+theorem progressionDvdIndices_def :
+    n.progressionDvdIndices d k r = {i ∈ range k | (r : ℤ) ∣ n.progressionTerm d i} := (rfl)
+
+@[simp] theorem mem_progressionDvdIndices :
+    i ∈ n.progressionDvdIndices d k r ↔ i < k ∧ (r : ℤ) ∣ n.progressionTerm d i := by
+  simp [progressionDvdIndices_def]
+
+theorem progressionDvdIndices_subset_range : n.progressionDvdIndices d k r ⊆ range k :=
+  filter_subset ..
+
+@[simp] theorem progressionDvdIndices_one : n.progressionDvdIndices d k 1 = range k := by
+  ext
+  simp
+
+/-- The indices at which a multiple of `r` divides the term are among those at which `r` does. -/
+theorem progressionDvdIndices_subset_of_dvd (h : r ∣ s) :
+    n.progressionDvdIndices d k s ⊆ n.progressionDvdIndices d k r := fun _ hi ↦ by
+  rw [mem_progressionDvdIndices] at hi ⊢
+  exact ⟨hi.1, (Int.natCast_dvd_natCast.mpr h).trans hi.2⟩
+
+/-- In a primitive progression, `r` divides no term when it shares a factor with the
+difference `d`, since a common divisor of `r` and `d` would also divide the initial term. -/
+theorem progressionDvdIndices_eq_empty (h : n.gcd d = 1) (hd : d.gcd r ≠ 1) :
+    n.progressionDvdIndices d k r = ∅ := by
+  refine eq_empty_of_forall_notMem fun i hi ↦ hd (Nat.eq_one_of_dvd_one ?_)
+  have hgr : (d.gcd r : ℤ) ∣ r := Int.gcd_dvd_right ..
+  have hgd : (d.gcd r : ℤ) ∣ d := Int.gcd_dvd_left ..
+  have hgn : (d.gcd r : ℤ) ∣ n := by
+    simpa [progressionTerm_def] using
+      dvd_sub (hgr.trans (mem_progressionDvdIndices.mp hi).2) (hgd.mul_left i)
+  rw [← h]
+  exact Int.dvd_gcd hgn hgd
+
+/-- For a difference coprime to `r > 0`, the count is `k / r`, plus one when the residue class
+of the indices is among the first `k % r` residues. -/
+private theorem exists_card_progressionDvdIndices_eq (hr : 0 < r) (hd : d.gcd r = 1) :
+    ∃ v < r, #(n.progressionDvdIndices d k r) = k / r + if v < k % r then 1 else 0 := by
+  obtain ⟨v, hv, hiff⟩ := exists_dvd_progressionTerm_iff_modEq n hr hd
+  have hI : n.progressionDvdIndices d k r = {i ∈ range k | i ≡ v [MOD r]} :=
+    filter_congr fun i _ ↦ hiff i
+  refine ⟨v, hv, ?_⟩
+  rw [hI, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card k hr, Nat.mod_eq_of_lt hv]
+
+/-- For a difference coprime to `r`, at least `k / r` of the first `k` terms are divisible
+by `r`. -/
+theorem div_le_card_progressionDvdIndices (hd : d.gcd r = 1) :
+    k / r ≤ #(n.progressionDvdIndices d k r) := by
+  rcases Nat.eq_zero_or_pos r with rfl | hr
+  · simp
+  obtain ⟨v, -, hcard⟩ := exists_card_progressionDvdIndices_eq (n := n) (k := k) hr hd
+  omega
+
+/-- In a primitive progression, at most `k / r + 1` of the first `k` terms are divisible by `r`.
+The extra one is needed even when `r > k`. -/
+theorem card_progressionDvdIndices_le (h : n.gcd d = 1) :
+    #(n.progressionDvdIndices d k r) ≤ k / r + 1 := by
+  by_cases hd : d.gcd r = 1
+  · rcases Nat.eq_zero_or_pos r with rfl | hr
+    · -- `0` divides only a vanishing term, and the difference `d = ±1` is not zero
+      have hd0 : d ≠ 0 := by
+        rintro rfl
+        simp at hd
+      rw [Nat.div_zero, zero_add, card_le_one]
+      intro i hi j hj
+      simp only [mem_progressionDvdIndices, Nat.cast_zero, zero_dvd_iff, progressionTerm_def]
+        at hi hj
+      exact_mod_cast mul_right_cancel₀ hd0 (by linarith : (i : ℤ) * d = j * d)
+    · obtain ⟨v, -, hcard⟩ := exists_card_progressionDvdIndices_eq (n := n) (k := k) hr hd
+      split_ifs at hcard <;> omega
+  · simp [progressionDvdIndices_eq_empty h hd]
+
+/-- For a difference coprime to `r > 0`, the number of the first `k` terms divisible by `r`
+differs from `k / r` by less than one. -/
+theorem abs_card_progressionDvdIndices_sub_div_lt {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (hr : 0 < r) (hd : d.gcd r = 1) :
+    |(#(n.progressionDvdIndices d k r) : K) - k / r| < 1 := by
+  obtain ⟨v, -, hcard⟩ := exists_card_progressionDvdIndices_eq (n := n) (k := k) hr hd
+  have hr' : (0 : K) < r := by exact_mod_cast hr
+  have hk : (k : K) / r = (k / r : ℕ) + (k % r : ℕ) / r := by
+    rw [eq_comm, add_div' _ _ _ hr'.ne', div_left_inj₀ hr'.ne']
+    exact_mod_cast Nat.div_add_mod' k r
+  have hlt : ((k % r : ℕ) : K) / r < 1 := (div_lt_one hr').mpr (by exact_mod_cast k.mod_lt hr)
+  have hnn : 0 ≤ ((k % r : ℕ) : K) / r := by positivity
+  rw [hcard, hk, abs_sub_lt_iff]
+  split_ifs with hv
+  · -- the extra index forces a nonzero remainder `k % r > v ≥ 0`
+    have hpos : 0 < ((k % r : ℕ) : K) / r := div_pos (by exact_mod_cast hv.trans_le' v.zero_le) hr'
+    push_cast
+    constructor <;> linarith
+  · push_cast
+    constructor <;> linarith
+
+end progressionDvdIndices
 
 end Int
 
