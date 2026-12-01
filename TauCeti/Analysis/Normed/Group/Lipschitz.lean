@@ -27,6 +27,8 @@ converges.
   translated in the first coordinate.
 * `LipschitzWith.norm_comp`: postcomposing a `K`-Lipschitz map with `‖·‖` is `K`-Lipschitz.
 * `TauCeti.lipschitzWith_sqrt_one_add_norm_sq`: `x ↦ √(1 + ‖x‖²)` is `1`-Lipschitz.
+* `TauCeti.continuous_inv_sqrt_one_add_norm_sq`: `x ↦ (√(1 + ‖x‖²))⁻¹` is continuous.
+* `TauCeti.norm_le_sqrt_one_add_norm_sq`: `‖x‖ ≤ √(1 + ‖x‖²)`.
 * `LipschitzWith.fun_prod`, `LipschitzWith.fun_sum`: a finite product (resp. sum) of
   `Kᵢ`-Lipschitz maps is `∑ Kᵢ`-Lipschitz.
 -/
@@ -86,6 +88,16 @@ theorem lipschitzWith_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] :
   have h : LipschitzWith 1 fun t : ℝ ↦ √(1 + t ^ 2) :=
     LipschitzWith.mk_one Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub
   simpa only [one_mul, Function.comp_def] using h.comp (lipschitzWith_one_norm (E := E))
+
+/-- The function `x ↦ (√(1 + ‖x‖²))⁻¹` on a seminormed group is continuous. -/
+theorem continuous_inv_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] :
+    Continuous fun x : E ↦ (√(1 + ‖x‖ ^ 2))⁻¹ :=
+  lipschitzWith_sqrt_one_add_norm_sq.continuous.inv₀ fun _ ↦ by positivity
+
+/-- In a seminormed group, `‖x‖ ≤ √(1 + ‖x‖²)`. -/
+theorem norm_le_sqrt_one_add_norm_sq {E : Type*} [SeminormedAddGroup E] (x : E) :
+    ‖x‖ ≤ √(1 + ‖x‖ ^ 2) :=
+  Real.le_sqrt_of_sq_le (by linarith)
 
 /-- A finite product of `Kᵢ`-Lipschitz maps into a seminormed commutative group is
 `∑ Kᵢ`-Lipschitz. -/

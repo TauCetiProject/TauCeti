@@ -239,12 +239,11 @@ theorem integrable_inv_sqrt_one_add_norm_sq_mul_add_inner {α H : Type*} [Measur
     {ν : Measure α} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {p : α → ℝ} {z q : α → H}
     (hp : Integrable p ν) (hz : Integrable z ν) (hq : AEStronglyMeasurable q ν) :
     Integrable (fun t ↦ (√(1 + ‖q t‖ ^ 2))⁻¹ * (p t + ⟪z t, q t⟫_ℝ)) ν := by
-  have hψ : Continuous fun x : H ↦ (√(1 + ‖x‖ ^ 2))⁻¹ :=
-    Continuous.inv₀ (by fun_prop) fun x ↦ by positivity
   refine (hp.norm.add hz.norm).mono'
-    ((hψ.comp_aestronglyMeasurable hq).mul (hp.1.add (hz.1.inner hq))) (.of_forall fun t ↦ ?_)
+    ((continuous_inv_sqrt_one_add_norm_sq.comp_aestronglyMeasurable hq).mul
+      (hp.1.add (hz.1.inner hq))) (.of_forall fun t ↦ ?_)
   have h₁ := Real.one_le_sqrt_one_add_sq ‖q t‖
-  have h₂ : ‖q t‖ ≤ √(1 + ‖q t‖ ^ 2) := Real.le_sqrt_of_sq_le (by linarith)
+  have h₂ := norm_le_sqrt_one_add_norm_sq (q t)
   rw [norm_mul, Real.norm_of_nonneg (by positivity), inv_mul_le_iff₀ (by positivity)]
   calc ‖p t + ⟪z t, q t⟫_ℝ‖ ≤ ‖p t‖ + ‖z t‖ * ‖q t‖ :=
         (norm_add_le _ _).trans (add_le_add_right (norm_inner_le_norm _ _) _)
@@ -266,8 +265,7 @@ private theorem tendsto_lintegral_enorm_inv_sqrt_mul_add_sub {α H : Type*} [Mea
     (hzt : Tendsto (fun n ↦ ∫⁻ t, ‖z n t - z₀ t‖ₑ ∂ν) atTop (𝓝 0)) :
     Tendsto (fun n ↦ ∫⁻ t, ‖(√(1 + ‖q n t‖ ^ 2))⁻¹ * (p n t + ⟪z n t, q n t⟫_ℝ) -
       (√(1 + ‖q₀ t‖ ^ 2))⁻¹ * (p₀ t + ⟪z₀ t, q₀ t⟫_ℝ)‖ₑ ∂ν) atTop (𝓝 0) := by
-  have hψ : Continuous fun x : H ↦ (√(1 + ‖x‖ ^ 2))⁻¹ :=
-    Continuous.inv₀ (by fun_prop) fun x ↦ by positivity
+  have hψ := continuous_inv_sqrt_one_add_norm_sq (E := H)
   have hκ : Continuous fun x : H ↦ (√(1 + ‖x‖ ^ 2))⁻¹ • x := hψ.smul continuous_id
   have hψ₁ (x : H) : ‖(√(1 + ‖x‖ ^ 2))⁻¹‖₊ ≤ 1 := by
     rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one, Real.norm_of_nonneg (by positivity)]
@@ -275,7 +273,7 @@ private theorem tendsto_lintegral_enorm_inv_sqrt_mul_add_sub {α H : Type*} [Mea
   have hκ₁ (x : H) : ‖(√(1 + ‖x‖ ^ 2))⁻¹ • x‖₊ ≤ 1 := by
     rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one, norm_smul,
       Real.norm_of_nonneg (by positivity), inv_mul_le_one₀ (by positivity)]
-    exact Real.le_sqrt_of_sq_le (by linarith)
+    exact norm_le_sqrt_one_add_norm_sq x
   have h₁ := tendsto_lintegral_enorm_smul_sub (c := fun n t ↦ (√(1 + ‖q n t‖ ^ 2))⁻¹)
     (fun n ↦ hψ.comp_aestronglyMeasurable (hq n)) hp₀.1 (fun n ↦ .of_forall fun t ↦ hψ₁ (q n t))
     (hlim.mono fun t ht ↦ (hψ.tendsto _).comp ht) hp₀.2.ne hpt

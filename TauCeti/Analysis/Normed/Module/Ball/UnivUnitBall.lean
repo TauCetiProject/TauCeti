@@ -123,11 +123,11 @@ theorem norm_univUnitBall_le (x : E) : ‖univUnitBall x‖ ≤ 1 :=
 theorem norm_univUnitBall_sub_le (x y : E) :
     ‖univUnitBall x - univUnitBall y‖ ≤ 2 * ‖x - y‖ / √(1 + ‖x‖ ^ 2) := by
   have hB : 0 < √(1 + ‖y‖ ^ 2) := Real.sqrt_pos.2 (by positivity)
-  have hyB : ‖y‖ ≤ √(1 + ‖y‖ ^ 2) := Real.le_sqrt_of_sq_le (by linarith)
   -- The second term of the general estimate is at most the first, since `‖y‖ ≤ √(1 + ‖y‖²)`.
   have hcoef : ‖x - y‖ * ‖y‖ / (√(1 + ‖x‖ ^ 2) * √(1 + ‖y‖ ^ 2)) ≤ ‖x - y‖ / √(1 + ‖x‖ ^ 2) := by
     rw [mul_div_mul_comm]
-    exact mul_le_of_le_one_right (by positivity) ((div_le_one hB).2 hyB)
+    exact mul_le_of_le_one_right (by positivity)
+      ((div_le_one hB).2 (TauCeti.norm_le_sqrt_one_add_norm_sq y))
   simp only [univUnitBall_apply]
   calc _ ≤ _ := TauCeti.norm_inv_sqrt_smul_sub_inv_sqrt_smul_le x y x y
     _ ≤ ‖x - y‖ / √(1 + ‖x‖ ^ 2) + ‖x - y‖ / √(1 + ‖x‖ ^ 2) := add_le_add_right hcoef _

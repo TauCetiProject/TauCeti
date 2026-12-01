@@ -50,6 +50,8 @@ test function at every time, then the solutions are those for `f = 0`.
   (`TauCeti.SolenoidalW1p.gradientForm_apply_self`).
 * `TauCeti.SolenoidalW1p.divergenceL`: the functional `v ↦ -∫ ⟪F, ∇v⟫` on `H¹_σ(E)`, which
   represents `div F`.
+* `TauCeti.SolenoidalW1p.gelfandDual_toLpL_solenoidalProjection_apply`: as a functional on
+  `H¹_σ(E)`, the Leray projection `ℙf` is `v ↦ ⟪f, v⟫`.
 * `TauCeti.IsLinearStokesSolution`: weak solutions of the linear Stokes system.
 * `TauCeti.exists_isLinearStokesSolution`: **existence** for every initial value `u₀ ∈ L²_σ(E)`.
 * `TauCeti.IsLinearStokesSolution.exists_continuousOn_ae_eq`: every weak solution has a
@@ -181,6 +183,13 @@ theorem two_mul_divergenceL_le {ν : ℝ} (hν : 0 < ν) (F : Lp (E →L[ℝ] E)
   field_simp at h ⊢
   linarith
 
+/-- In the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`, the functional given by the Leray
+projection `ℙf` of `f ∈ L²(μ; E)` is `v ↦ ⟪f, v⟫`, because `v` is solenoidal. -/
+theorem gelfandDual_toLpL_solenoidalProjection_apply (f : Lp E 2 μ) (v : SolenoidalW1p E 2 μ) :
+    (toLpL E 2 μ).gelfandDual (solenoidalProjection μ f) v = ⟪f, toLpL E 2 μ v⟫_ℝ := by
+  rw [gelfandDual_apply, solenoidalProjection_def,
+    Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right]
+
 end SolenoidalW1p
 
 open SolenoidalW1p
@@ -253,8 +262,8 @@ private theorem hasWeakLineDerivOn_gelfandDual (h : IsLinearStokesSolution ν f 
       ((h.memLp_dual hF).integrable one_le_two |>.add
         (((toLpL E 2 μ).gelfandDual.comp (solenoidalProjection μ)).integrable_comp hf))
   · simp
-  · simp only [apply_apply, add_apply, sub_apply, smul_apply, smul_eq_mul, gelfandDual_apply,
-      solenoidalProjection_def, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right]
+  · simp only [apply_apply, add_apply, sub_apply, smul_apply, smul_eq_mul,
+      gelfandDual_toLpL_solenoidalProjection_apply]
     ring
 
 omit [μ.IsAddHaarMeasure] [BorelSpace E] in
@@ -456,8 +465,8 @@ theorem exists_isLinearStokesSolution (hν : 0 < ν) (hab : a ≤ b)
   refine ((hd.clm_comp (apply ℝ ℝ v)).congr_ae (.of_forall fun t ↦ ?_)).congr_ae_deriv
     (.of_forall fun t ↦ ?_)
   · simp
-  · simp only [apply_apply, add_apply, sub_apply, smul_apply, smul_eq_mul, gelfandDual_apply,
-      solenoidalProjection_def, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right]
+  · simp only [apply_apply, add_apply, sub_apply, smul_apply, smul_eq_mul,
+      gelfandDual_toLpL_solenoidalProjection_apply]
     ring
 
 end Haar

@@ -180,7 +180,7 @@ theorem solenoidalProjection_def :
 /-- `solenoidalProjection` is the Leray projection, with values in `L²_σ`. -/
 @[simp]
 theorem coe_solenoidalProjection (u : Lp E 2 μ) :
-    (solenoidalProjection μ u : Lp E 2 μ) = lerayProjection μ u :=
-  (rfl)
+    (solenoidalProjection μ u : Lp E 2 μ) = lerayProjection μ u := by
+  rw [solenoidalProjection_def, lerayProjection_def, Submodule.starProjection_apply]
 
 end TauCeti

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 public import TauCeti.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Topology.ExtendFrom
+import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.MeasureTheory.Integral.Bochner.Oscillation
 
@@ -249,7 +250,7 @@ theorem HasWeakLineDerivOn.exists_ae_norm_le_of_gelfandDual_add
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hn
   refine ⟨C, ?_⟩
   filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with t ht htI
-  calc ‖ι (u t)‖ ≤ √(1 + ‖ι (u t)‖ ^ 2) := Real.le_sqrt_of_sq_le (by linarith)
+  calc ‖ι (u t)‖ ≤ √(1 + ‖ι (u t)‖ ^ 2) := norm_le_sqrt_one_add_norm_sq _
     _ = n t := ht
     _ ≤ C := (le_abs_self _).trans (hC t (Ioo_subset_Icc_self htI))
 
