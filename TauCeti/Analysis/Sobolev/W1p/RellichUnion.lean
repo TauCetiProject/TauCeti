@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.Compact.Domination
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
-public import TauCeti.MeasureTheory.Function.Lp.Cover
+public import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Rellich compactness on a union of two open sets
