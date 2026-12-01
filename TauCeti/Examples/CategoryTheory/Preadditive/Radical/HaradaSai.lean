@@ -11,7 +11,6 @@ import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Category.FGModuleCat.End
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 import TauCeti.Algebra.Category.FGModuleCat.Zero
-import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Length
@@ -100,18 +99,6 @@ theorem isEmpty_iso_self_residueFG_of_maximalIdeal_eq_span (hm : maximalIdeal R 
     have h := (FGModuleCat.isoToLinearEquiv e).length_eq
     rw [length_self_eq_two_of_maximalIdeal_eq_span hm hε hε₀, Ideal.length_quotient_eq_one] at h
     exact absurd h (by decide)⟩
-
-variable (R) in
-/-- The regular module of a local ring is indecomposable in `mod R`. -/
-theorem indecomposable_self : Indecomposable (FGModuleCat.of R R) :=
-  (FGModuleCat.indecomposable_obj_iff _).mp
-    ((indecomposable_iff_isIndecomposableModule _).mpr (isIndecomposableModule_self R))
-
-variable (R) in
-/-- The residue field of a local ring is indecomposable in `mod R`: its endomorphism ring is
-local. -/
-theorem indecomposable_residueFG : Indecomposable (residueFG R) :=
-  indecomposable_of_isLocalRing_end
 
 /-- In the category of finitely generated modules over a local ring with maximal ideal generated
 by a nonzero square-zero element, the categorical radical has nilpotency index three. -/
