@@ -84,6 +84,17 @@ private theorem indInd_apply_mul_one (hKH : K ≤ H) (σ : ContinuousRep K A U)
     ((mem_indV _).1 F.property h x)
   simpa only [ind_apply_apply, one_mul] using this
 
+omit [LocallyCompactSpace Γ] in
+/-- A vector `F` of `Ind_H^Γ Ind_K^H σ` satisfies `F (k * x) 1 = σ k (F x 1)`. -/
+private theorem indInd_apply_one_mul (hKH : K ≤ H) (σ : ContinuousRep K A U)
+    (F : indV H (ind (K.subgroupOf H) (σ.res (subgroupOfContinuousMulEquivOfLe hKH : _ →ₜ* K))))
+    (k : K) (x : Γ) :
+    ((F.val (k * x)).val : C(H, U)) 1 = σ k (((F.val x).val : C(H, U)) 1) := by
+  have hk : subgroupOfContinuousMulEquivOfLe hKH ⟨⟨k, hKH k.property⟩, k.property⟩ = k :=
+    Subtype.ext (by simp)
+  simpa [indInd_apply_mul_one hKH σ F ⟨k, hKH k.property⟩ x, res_apply, hk] using
+    (mem_indV _).1 (F.val x).property ⟨⟨k, hKH k.property⟩, k.property⟩ 1
+
 /-- **Transitivity of continuous induction.** For `K ≤ H ≤ Γ`, `Ind_H^Γ Ind_K^H σ ≅ Ind_K^Γ σ`
 by `F ↦ (x ↦ F x 1)`, with inverse `f ↦ (x ↦ (h ↦ f (h * x)))`. -/
 noncomputable def indIndIso (hKH : K ≤ H) (σ : ContinuousRep K A U) :
@@ -91,14 +102,7 @@ noncomputable def indIndIso (hKH : K ≤ H) (σ : ContinuousRep K A U) :
       (ind K σ) where
   toFun F := ⟨⟨fun x => (F.val x).val 1,
       (continuous_eval_const (1 : H)).comp (continuous_subtypeVal.comp F.val.continuous)⟩,
-    (mem_indV _).2 fun k x => by
-      have h2 := (mem_indV _).1 (F.val x).property
-        ⟨⟨k, hKH k.property⟩, k.property⟩ 1
-      simp only [mul_one] at h2
-      simp only [ContinuousMap.coe_mk]
-      rw [indInd_apply_mul_one hKH σ F ⟨k, hKH k.property⟩ x, h2, res_apply]
-      simp only [ContinuousMonoidHom.coe_coe, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
-      exact congrArg (fun g => σ g _) (Subtype.ext (Subgroup.subgroupOfEquivOfLe_apply_coe hKH _))⟩
+    (mem_indV _).2 (indInd_apply_one_mul hKH σ F)⟩
   invFun := indIndSymm hKH σ
   map_add' _ _ := (rfl)
   map_smul' _ _ := (rfl)
@@ -136,8 +140,7 @@ theorem indIndIso_symm_apply_apply_apply (hKH : K ≤ H) (σ : ContinuousRep K A
     apply EquivLike.injective (indIndIso hKH σ)
     rw [Iso.apply_symm_apply]
     exact ((indIndIso hKH σ).right_inv f).symm
-  rw [e]
-  rfl
+  simp [e, indIndSymm, indIndInv]
 
 end ContinuousRep
 
