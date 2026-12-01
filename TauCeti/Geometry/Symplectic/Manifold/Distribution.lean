@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Distribution.VectorBundle
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
 public import TauCeti.Topology.VectorBundle.Complex.Structure
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Polar
 
 /-!
@@ -105,23 +106,23 @@ theorem restrictSymplecticForm_apply (σ : SmoothTwoForm I M) (x : M)
 
 /-! ### Smoothness -/
 
-/-- **The restriction of a two-form to a smooth distribution is smooth.** For a smooth
-distribution `D` of rank `k`, the restrictions `σ_x|D_x` form a smooth section of the bundle of
-bilinear forms on `D`, with `D` carrying its smooth vector bundle structure as a subbundle of the
-tangent bundle. -/
-theorem contMDiff_restrictFlat (σ : SmoothTwoForm I M)
-    (hD : IsContMDiffDistribution I ∞ k D) :
+/-- **The restriction of a two-form to a smooth distribution is smooth.** For a `C^m`
+distribution `D` of rank `k`, with `m` finite or `∞`, the restrictions `σ_x|D_x` form a `C^m`
+section of the bundle of bilinear forms on `D`, with `D` carrying its `C^m` vector bundle structure
+as a subbundle of the tangent bundle. -/
+theorem contMDiff_restrictFlat {m : ℕ∞ω} [ENat.LEInfty m] (σ : SmoothTwoForm I M)
+    (hD : IsContMDiffDistribution I m k D) :
     letI := hD.fiberBundle
     letI := hD.vectorBundle
-    ContMDiff I (I.prod 𝓘(ℝ, (Fin k → ℝ) →L[ℝ] (Fin k → ℝ) →L[ℝ] ℝ)) ∞
+    ContMDiff I (I.prod 𝓘(ℝ, (Fin k → ℝ) →L[ℝ] (Fin k → ℝ) →L[ℝ] ℝ)) m
       (fun x ↦ TotalSpace.mk' ((Fin k → ℝ) →L[ℝ] (Fin k → ℝ) →L[ℝ] ℝ)
         (E := fun x ↦ D x →L[ℝ] D x →L[ℝ] ℝ) x (σ.restrictFlat D x)) := by
-  -- `C^(∞ + 1)` charts, for the smooth vector bundle structure of `D` at smoothness `∞`.
-  have : IsManifold I ((∞ : WithTop ℕ∞) + 1) M := .of_le (n := ∞) (by simp)
+  -- `C^(m + 1)` charts, for the `C^m` vector bundle structure of `D`.
+  have : IsManifold I (m + 1) M := .of_le ENat.LEInfty.out
   let := hD.fiberBundle
   let := hD.vectorBundle
   have := hD.contMDiffVectorBundle
-  exact σ.contMDiff_precomp_comp_flat_comp (m := ∞) (f := id) (fun x ↦ (D x).subtypeL)
+  exact σ.contMDiff_precomp_comp_flat_comp (f := id) (fun x ↦ (D x).subtypeL)
     hD.contMDiff_totalSpace_inclusion
 
 /-- **A symplectic distribution carries a smooth compatible complex structure.** Let `D` be a
