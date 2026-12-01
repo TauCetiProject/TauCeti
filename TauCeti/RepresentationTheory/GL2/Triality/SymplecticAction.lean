@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GL2.Triality.Action
 public import TauCeti.RepresentationTheory.GL2.Triality.SymplecticForm
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # The triality action is symplectic on the determinant-one locus
@@ -16,7 +17,9 @@ The triality representation of `GL₂(R) ≀ S₃` on `M₂(R) ⊗[R] R²` scale
 form `B ⊗ ∧` by a character: a triple `(g₀, g₁, g₂)` scales the determinant pairing by
 `det g₀ * det g₂` and the area form by `det g₁`, while permutations of the three tensor factors
 preserve the form. On the rank-one tensors `x₀ x₂ᵀ ⊗ x₁` the form is the product of the area forms
-of the three factors, so this is visible factor by factor.
+of the three factors (`TauCeti.GL2Triality.symplecticForm_vecMulVec_tmul`), and a matrix scales
+the area form by its determinant (`Matrix.mulVec_area_fin_two`), so this is visible factor by
+factor.
 
 The character is the product of the determinants of the three matrices. Its kernel is the
 semidirect product `S₃ ⋉ H`, where `H` is the group of triples whose determinants multiply to one,
@@ -30,8 +33,6 @@ triples `(a, b, c)` this kernel condition reads `(a * b * c) ^ 2 = 1`, not `a * 
 
 ## Main results
 
-* `TauCeti.GL2Triality.symplecticForm_vecMulVec_tmul`: on rank-one tensors the triality form is
-  the product of the three area forms.
 * `TauCeti.GL2Triality.compl₁₂_symplecticForm_representation`: the triality representation scales
   the triality form by the multiplier.
 * `TauCeti.GL2Triality.compl₁₂_symplecticForm_representation_eq_iff`: an element preserves the
@@ -81,21 +82,6 @@ theorem multiplier_inr (σ : Equiv.Perm (Fin 3)) :
 
 end Multiplier
 
-/-- On the rank-one tensors `x₀ x₂ᵀ ⊗ x₁`, the triality form is the product of the area forms of
-the three factors. -/
-theorem symplecticForm_vecMulVec_tmul (x y : Fin 3 → Fin 2 → R) :
-    symplecticForm R (vecMulVec (x 0) (x 2) ⊗ₜ x 1) (vecMulVec (y 0) (y 2) ⊗ₜ y 1) =
-      ∏ k, (x k 0 * y k 1 - x k 1 * y k 0) := by
-  simp only [symplecticForm_tmul_tmul, detFinTwoBilin_apply_entries, vecMulVec_apply,
-    Fin.prod_univ_three]
-  ring
-
-/-- A two-by-two matrix scales the area form by its determinant. -/
-private theorem mulVec_area (g : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 → R) :
-    (g *ᵥ x) 0 * (g *ᵥ y) 1 - (g *ᵥ x) 1 * (g *ᵥ y) 0 = g.det * (x 0 * y 1 - x 1 * y 0) := by
-  simp only [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two]
-  ring
-
 /-- The triality representation scales the triality form by the multiplier: a triple
 `(g₀, g₁, g₂)` scales it by `det g₀ * det g₁ * det g₂`, and permutations of the tensor factors
 preserve it. -/
@@ -111,7 +97,7 @@ theorem compl₁₂_symplecticForm_representation (w : WreathProduct (GL (Fin 2)
     (fun k ↦ (w.left k : Matrix (Fin 2) (Fin 2) R) *ᵥ ![a', b', c'] (w.right⁻¹ k))).trans ?_
   rw [smul_eq_mul, symplecticForm_tmul_tmul, detFinTwoBilin_apply_entries, multiplier_apply,
     Units.coe_prod]
-  simp only [mulVec_area, Finset.prod_mul_distrib, Matrix.GeneralLinearGroup.val_det_apply]
+  simp only [mulVec_area_fin_two, Finset.prod_mul_distrib, Matrix.GeneralLinearGroup.val_det_apply]
   rw [Equiv.prod_comp w.right⁻¹
     fun k ↦ ![a, b, c] k 0 * ![a', b', c'] k 1 - ![a, b, c] k 1 * ![a', b', c'] k 0]
   simp only [Fin.prod_univ_three, vecMulVec_apply, cons_val_zero, cons_val_one, cons_val_two,
