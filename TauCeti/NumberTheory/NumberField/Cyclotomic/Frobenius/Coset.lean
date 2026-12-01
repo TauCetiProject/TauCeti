@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Subfield
 import Mathlib.RingTheory.Invariant.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 
@@ -26,17 +27,16 @@ open scoped NumberField Pointwise
 
 namespace Ideal
 
-/-- Every element of the decomposition group in a normal cyclotomic subfield belongs to a
+/-- Every element of the decomposition group in a cyclotomic subfield belongs to a
 Frobenius coset of its Artin map, allowing exponent zero. -/
 theorem exists_mem_frobeniusCoset_of_mem_stabilizer {N p : ℕ} [NeZero N]
     {L : Type*} [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L]
     (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver (Ideal.span {(p : ℤ)})]
-    (hp : p.Prime) (E : IntermediateField ℚ L) [Normal ℚ E]
+    (hp : p.Prime) (E : IntermediateField ℚ L)
     {τ : E ≃ₐ[ℚ] E} (hτ : τ ∈ stabilizer (E ≃ₐ[ℚ] E) (Q.under (𝓞 E))) :
-    ∃ i : ℕ, τ ∈ ((AlgEquiv.restrictNormalHom E).comp
-      (galEquivZMod N L).symm.toMonoidHom).frobeniusCoset hp i := by
+    ∃ i : ℕ, τ ∈ (E.cyclotomicArtin N).frobeniusCoset hp i := by
+  have := IsCyclotomicExtension.isAbelianGalois {N} ℚ L
   let r := AlgEquiv.restrictNormalHom (F := ℚ) (K₁ := L) E
-  have : IsGalois ℚ L := IsCyclotomicExtension.isGalois {N} ℚ L
   have : IsGaloisGroup E.fixingSubgroup E L := IsGaloisGroup.intermediateField (L ≃ₐ[ℚ] L) ℚ L E
   have : IsGaloisGroup E.fixingSubgroup (𝓞 E) (𝓞 L) :=
     IsGaloisGroup.of_isFractionRing E.fixingSubgroup (𝓞 E) (𝓞 L) E L
@@ -69,6 +69,7 @@ theorem exists_mem_frobeniusCoset_of_mem_stabilizer {N p : ℕ} [NeZero N]
   rw [galEquivZMod_restrictNormal_apply N L F hMN σ, ← mem_powers_iff_mem_zpowers] at hpow
   obtain ⟨i, hi⟩ := hpow
   refine ⟨i, (MonoidHom.mem_frobeniusCoset_iff _ hp).mpr ⟨galEquivZMod N L σ, hi.symm, ?_⟩⟩
-  simp [r]
+  ext x
+  simp [r, AlgEquiv.restrictNormalHom_apply]
 
 end Ideal
