@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -20,6 +21,9 @@ a family that eventually becomes uniformly small almost everywhere tends to `0` 
 (`TauCeti.tendsto_eLpNorm_zero_of_eventually_ae_le`). This is how uniform convergence on a set of
 finite measure, or uniform convergence of a coefficient multiplying a fixed `Lᵖ` function, is
 turned into convergence in `Lᵖ`. No lower bound on `p` is needed.
+
+In particular, uniform convergence on a measurable set `K` is convergence in `L^∞` of the
+restricted measure (`TauCeti.tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn`).
 
 If `eLpNorm (f i) p μ` (or `eLpNorm (f i - g) p μ` with `MemLp g p μ`) tends to a finite limit,
 then `MemLp (f i) p μ` holds eventually
@@ -87,6 +91,19 @@ theorem eventually_memLp_of_tendsto_eLpNorm_sub {E : Type*} [SeminormedAddGroup 
     ∀ᶠ i in l, MemLp (f i) p μ :=
   (eventually_memLp_of_tendsto_eLpNorm hc hlim).mono fun _ hi => by
     simpa only [sub_add_cancel] using hi.add hg
+
+/-- Uniform convergence on a measurable set `K` gives convergence in `L^∞(μ|_K)`. -/
+theorem tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn {G : Type*} [NormedAddCommGroup G]
+    {f : ι → α → G} {f₀ : α → G} {K : Set α} (hK : MeasurableSet K)
+    (hf : ∀ᶠ j in l, AEStronglyMeasurable (f j) (μ.restrict K))
+    (hf₀ : AEStronglyMeasurable f₀ (μ.restrict K)) (h : TendstoUniformlyOn f f₀ l K) :
+    Tendsto (fun j ↦ eLpNorm (f j - f₀) ∞ (μ.restrict K)) l (𝓝 0) := by
+  refine tendsto_eLpNorm_zero_of_eventually_le_mul (b := fun _ => (1 : ℝ))
+    (memLp_top_const 1).eLpNorm_ne_top (hf.mono fun j hj => hj.sub hf₀) fun δ hδ => ?_
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h δ (NNReal.coe_pos.2 hδ)] with j hj
+  filter_upwards [ae_restrict_mem hK] with x hx
+  rw [eNorm_one, mul_one, Pi.sub_apply, ← eDist_eq_eNorm_sub, edist_comm]
+  exact (edist_lt_coe.2 (hj x hx)).le
 
 /-- **`L^∞` continuity of a family, uniformly close off a compact set.** Let `M ν` be fields on a
 measurable set `S`, depending on a parameter `ν` in a topological space `X`, which are jointly

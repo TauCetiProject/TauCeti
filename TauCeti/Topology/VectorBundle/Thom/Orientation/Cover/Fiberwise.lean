@@ -61,7 +61,8 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
 
 * `coverThomPairMapOfFiberwise`: the map `Ψ` of Thom pairs of the pull-backs to the orientation
   covers.
-* `coverThomPairMapOfFiberwise_comp_coverThomPairMap`: `Ψ` lies over `Φ`.
+* `coverThomPairMapOfFiberwise_comp_coverThomPairMap`: `Ψ` lies over `Φ`, and
+  `coverThomPairMapOfFiberwise_fst_comp_thomPairProj`: it covers the map of orientation covers.
 * `deckThomPairMap_comp_coverThomPairMapOfFiberwise` and `coverThomPairMapOfFiberwise_fst_smul`:
   `Ψ` commutes with the lifted deck involutions, and so with the actions of `ℤˣ`.
 * `singularChainComplexMap_coverThomPairMapOfFiberwise_comp_thomPairSignChainMap`: naturality of
@@ -168,6 +169,16 @@ theorem coverThomPairMapOfFiberwise_fst_proj
     (TopPair.Hom.fst (coverThomPairMapOfFiberwise F E E' ι hι hφ) v).proj = map hι hφ v.proj :=
   (congrArg TotalSpace.proj (thomPairMapOfFiberwise_fst_apply _ v)).trans
     (DFunLike.congr_fun (coverMap_eq hι hφ) v.proj)
+
+/-- The map `coverThomPairMapOfFiberwise` covers the map of orientation covers induced by `φ`
+(`TauCeti.VectorBundleOrientationCover.map`): followed by the projection to the orientation cover
+of `E`, it is the projection to the orientation cover of `E'` followed by that map. -/
+theorem coverThomPairMapOfFiberwise_fst_comp_thomPairProj :
+    TopPair.Hom.fst (coverThomPairMapOfFiberwise F E E' ι hι hφ) ≫
+        thomPairProj F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E) =
+      thomPairProj F' ((projection : C(VectorBundleOrientationCover F' E' ι, B')) *ᵖ E') ≫
+        TopCat.ofHom (map hι hφ) :=
+  ConcreteCategory.hom_ext _ _ (coverThomPairMapOfFiberwise_fst_proj hι hφ)
 
 /-- **The lift of `φ` covers the map of Thom pairs of `φ`.** Followed by the projection
 `(P, P₀) ⟶ (E, E₀)`, the map `coverThomPairMapOfFiberwise` is the projection
