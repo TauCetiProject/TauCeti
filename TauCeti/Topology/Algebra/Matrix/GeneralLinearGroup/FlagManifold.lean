@@ -36,7 +36,7 @@ equivariant for the left actions of `U(n)`. It rests on two facts.
 
 * **`U(n)` acts transitively on `GL n 𝕜 ⧸ B`:** every invertible matrix is `g = U b` with `U`
   unitary and `b` upper triangular
-  (`Matrix.GeneralLinearGroup.exists_mem_upperTriangularGroup_toUnits_mul_eq`, from
+  (`Matrix.GeneralLinearGroup.exists_mem_blockTriangularGroup_toUnits_mul_eq`, from
   `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.QR`). This is the `QR` factorization.
 * **The stabilizer is `T`:** a unitary upper triangular matrix is diagonal
   (`TauCeti.mem_comap_toUnits_upperTriangularGroup_iff`, from
@@ -88,7 +88,8 @@ private theorem toUnits_mk_surjective :
       (Unitary.toUnits U : GL ι 𝕜 ⧸ upperTriangularGroup ι 𝕜) := by
   intro y
   induction y using QuotientGroup.induction_on with | H g => ?_
-  obtain ⟨U, b, hb, rfl⟩ := GeneralLinearGroup.exists_mem_upperTriangularGroup_toUnits_mul_eq g
+  obtain ⟨U, b, hb, rfl⟩ :=
+    GeneralLinearGroup.exists_mem_blockTriangularGroup_toUnits_mul_eq g id
   exact ⟨U, QuotientGroup.eq.2 (by simpa using hb)⟩
 
 variable (ι 𝕜) in
