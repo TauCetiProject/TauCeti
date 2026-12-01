@@ -8,8 +8,8 @@ module
 public import TauCeti.Statistics.Completeness.Basic
 public import TauCeti.Statistics.ExponentialFamily.Basic
 
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pettis
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
+import TauCeti.Statistics.ExponentialFamily.Moments
 
 /-!
 # Completeness of natural exponential families
@@ -21,7 +21,8 @@ with zero mean under every family law, `g ∘ T = 0` almost everywhere under eac
 `U` is empty, there is nothing to prove.
 
 For the proof, fix `η₀` in the interior of `U`. Integrability of `exp ⟪η, T⟫` for `η` near `η₀`
-makes every projection `⟪u, T⟫` almost everywhere measurable, hence `T` itself. For `η` near
+makes `T` almost everywhere measurable
+(`TauCeti.aestronglyMeasurable_of_mem_interior_naturalParameterSpace`). For `η` near
 `η₀`, `exp ⟪η, T⟫ * g ∘ T` is integrable with vanishing Bochner integral against `ν`; the signed
 form of Laplace determinacy, applied after the shift by `η₀` to the law of `T` under `ν`, gives
 `g ∘ T = 0` `ν`-almost everywhere, and every family law is absolutely continuous with respect
@@ -67,27 +68,8 @@ theorem isCompleteStatistic_exponentialFamilyMeasure {ν : Measure X} (T : X →
   have hev : ∀ᶠ u in 𝓝 (0 : E), η₀ + u ∈ U :=
     (continuous_const_add η₀).tendsto' 0 η₀ (add_zero η₀) |>.eventually
       (mem_interior_iff_mem_nhds.mp hη₀)
-  -- `T` is a.e. measurable: each projection `⟪u, T⟫` is a difference quotient of the
-  -- a.e. measurable exponents `⟪η₀ + ε • u, T⟫`, whose exponentials are integrable.
-  have hlin (ζ : E) (hζ : ζ ∈ U) : AEMeasurable (fun x ↦ ⟪ζ, T x⟫) ν :=
-    aemeasurable_of_aemeasurable_exp
-      (mem_naturalParameterSpace.mp (hUN hζ)).aestronglyMeasurable.aemeasurable
-  have hT : AEMeasurable T ν := by
-    refine ((aestronglyMeasurable_iff_forall_inner (𝕜 := ℝ)).2 fun u ↦ ?_).aemeasurable
-    refine AEMeasurable.aestronglyMeasurable ?_
-    have hsmul : Tendsto (fun ε : ℝ ↦ ε • u) (𝓝[≠] 0) (𝓝 0) :=
-      ((Continuous.tendsto' (f := fun ε : ℝ ↦ ε • u) (by fun_prop) 0 0 (by simp))).mono_left
-        nhdsWithin_le_nhds
-    obtain ⟨ε, hεU, hε⟩ := ((hsmul.eventually hev).and self_mem_nhdsWithin).exists
-    have heq : (fun x ↦ ⟪u, T x⟫) =
-        fun x ↦ ε⁻¹ * (⟪η₀ + ε • u, T x⟫ - ⟪η₀, T x⟫) := by
-      ext x
-      have hε : ε ≠ 0 := hε
-      rw [inner_add_left, real_inner_smul_left]
-      field_simp
-      ring
-    rw [heq]
-    exact ((hlin _ hεU).sub (hlin _ (by simpa using hev.self_of_nhds))).const_mul _
+  have hT := (aestronglyMeasurable_of_mem_interior_naturalParameterSpace
+    (interior_mono hUN hη₀)).aemeasurable
   have key (ζ : E) (hζ : ζ ∈ U) :
       Integrable (fun x ↦ exp ⟪ζ, T x⟫ * g (T x)) ν ∧ ∫ x, exp ⟪ζ, T x⟫ * g (T x) ∂ν = 0 :=
     by simpa only [smul_eq_mul, Function.comp_apply] using
