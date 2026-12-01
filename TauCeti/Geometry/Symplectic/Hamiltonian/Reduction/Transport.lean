@@ -60,6 +60,9 @@ Three instances of this are classical.
 
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_orbitRelQuotientDiffeomorph`: it pulls
   the reduced form back to the reduced form.
+* `IsEquivariantMomentMap.mpullback_quotientMk_mpullback_orbitRelQuotientDiffeomorph`, in the
+  namespace `TauCeti.SmoothTwoForm`: the pullback of a reduced form of `M₂` is a reduced form of
+  `M`.
 * `IsEquivariantMomentMap.exists_diffeomorph_mpullback_eq_of_map_smul`,
   `IsEquivariantMomentMap.exists_diffeomorph_mpullback_eq_coadjointRepresentation`,
   `IsEquivariantMomentMap.exists_diffeomorph_mpullback_eq_add_const`: the three instances above, in
@@ -179,6 +182,27 @@ theorem levelDiffeomorph_smul
       ψ k • h.levelDiffeomorph h₂ hreg hn hreg₂ hn₂ φ hφ z :=
   Subtype.ext <| by
     simp only [coe_levelDiffeomorph_apply, SubMulAction.val_smul, hψ]
+
+/-- If `φ^* σ₂ = σ`, then the restriction of `φ` to the levels carries the restriction of `σ₂` to
+the restriction of `σ`: `φ_Z^* (i₂^* σ₂) = i^* σ`, since `i₂ ∘ φ_Z = φ ∘ i`. -/
+theorem mpullback_levelDiffeomorph_mpullback_coe
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ₂ = σ) :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    letI := h₂.levelSubMulActionChartedSpace c₂ hreg₂ hn₂
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h₂.isManifold_levelSubMulAction hreg₂ hn₂
+    SmoothForm.mpullback _ (h.levelDiffeomorph h₂ hreg hn hreg₂ hn₂ φ hφ).contMDiff
+        (SmoothForm.mpullback Subtype.val
+          (h₂.isSmoothEmbedding_coe_levelSubMulAction hreg₂ hn₂).contMDiff σ₂) =
+      SmoothForm.mpullback Subtype.val
+        (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ := by
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  let := h₂.levelSubMulActionChartedSpace c₂ hreg₂ hn₂
+  have := h.isManifold_levelSubMulAction hreg hn
+  have := h₂.isManifold_levelSubMulAction hreg₂ hn₂
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq _ _
+    (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff φ.contMDiff
+    (h.coe_comp_levelDiffeomorph h₂ hreg hn hreg₂ hn₂ φ hφ), hσ]
 
 /-! ### The reduced spaces -/
 
@@ -309,20 +333,59 @@ theorem mpullback_orbitRelQuotientDiffeomorph (hσ : SmoothForm.mpullback φ φ.
   have := h₂.isManifold_orbitRelQuotient hreg₂ hn₂ d₂
   intro η η₂ hη hη₂
   have hπ := h.isSubmersion_quotientMk_levelSubMulAction hreg hn d
-  have hi := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
-  have hi₂ := h₂.isSmoothEmbedding_coe_levelSubMulAction hreg₂ hn₂
-  set φZ := h.levelDiffeomorph h₂ hreg hn hreg₂ hn₂ φ hφ
-  -- The restriction of `φ` to the levels carries `i₂^* σ₂` to `i^* σ`, as `i₂ ∘ φ_Z = φ ∘ i`.
-  have hφZ : SmoothForm.mpullback φZ φZ.contMDiff
-      (SmoothForm.mpullback Subtype.val hi₂.contMDiff σ₂) =
-        SmoothForm.mpullback Subtype.val hi.contMDiff σ := by
-    rw [SmoothForm.mpullback_mpullback_of_comp_eq φZ.contMDiff hi₂.contMDiff hi.contMDiff
-      φ.contMDiff (h.coe_comp_levelDiffeomorph h₂ hreg hn hreg₂ hn₂ φ hφ), hσ]
-  exact SmoothForm.mpullback_eq_of_mpullback_eq hi.contMDiff hπ.contMDiff hi₂.contMDiff
+  exact SmoothForm.mpullback_eq_of_mpullback_eq
+    (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff hπ.contMDiff
+    (h₂.isSmoothEmbedding_coe_levelSubMulAction hreg₂ hn₂).contMDiff
     (h₂.isSubmersion_quotientMk_levelSubMulAction hreg₂ hn₂ d₂).contMDiff hη hη₂
-    Quotient.mk_surjective (fun z ↦ hπ.surjective_mfderiv (by simp) z) φZ.contMDiff hφZ
+    Quotient.mk_surjective (fun z ↦ hπ.surjective_mfderiv (by simp) z)
+    (h.levelDiffeomorph h₂ hreg hn hreg₂ hn₂ φ hφ).contMDiff
+    (h.mpullback_levelDiffeomorph_mpullback_coe h₂ hreg hn hreg₂ hn₂ φ hφ hσ)
     (h.orbitRelQuotientDiffeomorph h₂ hreg hn hreg₂ hn₂ φ hφ d d₂ ψ hψ).contMDiff
     (h.orbitRelQuotientDiffeomorph_comp_quotientMk h₂ hreg hn hreg₂ hn₂ φ hφ d d₂ ψ hψ)
+
+/-- **Reduced forms transport along the induced diffeomorphism.** If `φ^* σ₂ = σ` and `η₂` is a
+reduced form of `μ₂⁻¹(c₂) / G₂_{c₂}`, that is `π₂^* η₂ = i₂^* σ₂`, then its pullback along the
+diffeomorphism `Φ` of reduced spaces induced by `φ` is a reduced form of `μ⁻¹(c) / G_c`:
+`π^* (Φ^* η₂) = i^* σ`. Unlike `mpullback_orbitRelQuotientDiffeomorph`, this does not presuppose a
+reduced form on `μ⁻¹(c) / G_c`: it produces one. -/
+theorem mpullback_quotientMk_mpullback_orbitRelQuotientDiffeomorph
+    (hσ : SmoothForm.mpullback φ φ.contMDiff σ₂ = σ) :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    letI := h₂.levelSubMulActionChartedSpace c₂ hreg₂ hn₂
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    letI := h₂.orbitRelQuotientChartedSpace c₂ hreg₂ hn₂ d₂
+    haveI := h.isManifold_levelSubMulAction hreg hn
+    haveI := h₂.isManifold_levelSubMulAction hreg₂ hn₂
+    haveI := h.isManifold_orbitRelQuotient hreg hn d
+    haveI := h₂.isManifold_orbitRelQuotient hreg₂ hn₂ d₂
+    ∀ η₂ : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I₂ G₂).stabilizer c₂)
+          (h₂.levelSubMulAction c₂)),
+      SmoothForm.mpullback _
+          (h₂.isSubmersion_quotientMk_levelSubMulAction hreg₂ hn₂ d₂).contMDiff η₂ =
+        SmoothForm.mpullback Subtype.val
+          (h₂.isSmoothEmbedding_coe_levelSubMulAction hreg₂ hn₂).contMDiff σ₂ →
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff
+          (SmoothForm.mpullback _
+            (h.orbitRelQuotientDiffeomorph h₂ hreg hn hreg₂ hn₂ φ hφ d d₂ ψ hψ).contMDiff η₂) =
+        SmoothForm.mpullback Subtype.val
+          (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ := by
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  let := h₂.levelSubMulActionChartedSpace c₂ hreg₂ hn₂
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  let := h₂.orbitRelQuotientChartedSpace c₂ hreg₂ hn₂ d₂
+  have := h.isManifold_levelSubMulAction hreg hn
+  have := h₂.isManifold_levelSubMulAction hreg₂ hn₂
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  have := h₂.isManifold_orbitRelQuotient hreg₂ hn₂ d₂
+  intro η₂ hη₂
+  -- `Φ ∘ π = π₂ ∘ φ_Z`, so `π^* (Φ^* η₂) = φ_Z^* (π₂^* η₂) = φ_Z^* (i₂^* σ₂) = i^* σ`.
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq
+    (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff _
+    (h.levelDiffeomorph h₂ hreg hn hreg₂ hn₂ φ hφ).contMDiff
+    (h₂.isSubmersion_quotientMk_levelSubMulAction hreg₂ hn₂ d₂).contMDiff
+    (h.orbitRelQuotientDiffeomorph_comp_quotientMk h₂ hreg hn hreg₂ hn₂ φ hφ d d₂ ψ hψ), hη₂,
+    h.mpullback_levelDiffeomorph_mpullback_coe h₂ hreg hn hreg₂ hn₂ φ hφ hσ]
 
 end Quotient
 
