@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Geometry.Toric.Delzant.Free
 public import TauCeti.Geometry.Toric.Delzant.Labeled
 
+import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.Algebra.AddCircle
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
 
@@ -258,6 +259,19 @@ theorem natCard_ker_facetTorusHom_nsmul_inf_stabilizer_eq_relIndex (hi : Functio
   rw [stabilizer_eq_pi_of_forall_eq hy, activeSet_nsmul hm,
     natCard_ker_facetTorusHom_nsmul_inf_pi_eq_relIndex hi hm hA, labeledActiveLattice_def]
 
+/-- The labelled kernel torus over a set `s` of facets whose normals are linearly independent and
+span `V` has as many elements as the quotient of the lattice by the sublattice spanned by the
+labelled normals in `s`. -/
+private theorem natCard_ker_facetTorusHom_nsmul_inf_pi_of_span_eq_top (hi : Function.Injective i)
+    (hm : ∀ j, m j ≠ 0) {s : Set ι} (hs : LinearIndepOn ℝ (fun j ↦ i (u j)) s)
+    (hspan : Submodule.span ℝ ((fun j ↦ i (u j)) '' s) = ⊤) :
+    Nat.card ((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker ⊓
+        AddSubgroup.pi sᶜ (fun _ ↦ ⊥) : AddSubgroup (ι → AddCircle (2 * π))) =
+      Nat.card (N ⧸ Submodule.span ℤ ((fun j ↦ m j • u j) '' s)) := by
+  rw [natCard_ker_facetTorusHom_nsmul_inf_pi_eq_relIndex hi hm hs, facetSaturation_eq_top hspan,
+    AddSubgroup.relIndex_top_right]
+  exact Submodule.cardQuot_apply _
+
 /-- **Isotropy over a simple vertex.** Let `x` be a point of the level of the labelled normals
 `m j • u j`, with moment value over `y`, and suppose that the images of the normals of the facets
 active at `y` are linearly independent and span `V`, as at a vertex of a simple polytope. The
@@ -273,11 +287,8 @@ theorem natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_span_eq_top
     Nat.card ((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker ⊓
         AddAction.stabilizer (ι → AddCircle (2 * π)) x : AddSubgroup (ι → AddCircle (2 * π))) =
       Nat.card (N ⧸ labeledActiveLattice i u c m y) := by
-  rw [natCard_ker_facetTorusHom_nsmul_inf_stabilizer_eq_relIndex hi hm hy hA,
-    facetSaturation_eq_top hspan, AddSubgroup.relIndex_top_right, AddSubgroup.index]
-  -- The quotient by a submodule is the quotient by its underlying additive subgroup, as in
-  -- Mathlib's `Submodule.cardQuot_apply`.
-  rfl
+  rw [stabilizer_eq_pi_of_forall_eq hy, activeSet_nsmul hm,
+    natCard_ker_facetTorusHom_nsmul_inf_pi_of_span_eq_top hi hm hA hspan, labeledActiveLattice_def]
 
 /-! ### Facets and labels -/
 
@@ -334,24 +345,6 @@ namespace IsRationalSimple
 variable (hΔ : IsRationalSimple i u c)
 include hΔ
 
-/-- Over a vertex `v` of a rational simple polytope in an integral lattice, the elements of the
-labelled kernel torus supported on the facets active at `v` are as many as the elements of the
-quotient of the lattice by the labelled lattice `TauCeti.Toric.labeledActiveLattice` of `v`. -/
-private theorem natCard_ker_facetTorusHom_nsmul_inf_pi_activeSet (hi : IsIntegralLattice i)
-    (hm : ∀ j, m j ≠ 0) {v : StrongDual ℝ V} (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) :
-    Nat.card ((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker ⊓
-        AddSubgroup.pi (activeSet (facetPairing i u) c v)ᶜ (fun _ ↦ ⊥) :
-          AddSubgroup (ι → AddCircle (2 * π))) =
-      Nat.card (N ⧸ labeledActiveLattice i u c m v) := by
-  have := hi.finiteDimensional
-  rw [natCard_ker_facetTorusHom_nsmul_inf_pi_eq_relIndex hi.injective hm
-      (hΔ.linearIndepOn_real_activeSet hi hv),
-    facetSaturation_eq_top (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2,
-    AddSubgroup.relIndex_top_right, ← labeledActiveLattice_def, AddSubgroup.index]
-  -- The quotient by a submodule is the quotient by its underlying additive subgroup, as in
-  -- Mathlib's `Submodule.cardQuot_apply`.
-  rfl
-
 /-- **Isotropy over a vertex of a labelled polytope.** Let `x` be a point of the level of the
 labelled normals `m j • u j` of a rational simple polytope in an integral lattice, with moment
 value a vertex `y`. The isotropy group of `x` in the labelled kernel torus has as many elements as
@@ -368,8 +361,10 @@ theorem natCard_ker_facetTorusHom_nsmul_inf_stabilizer (hi : IsIntegralLattice i
     Nat.card ((facetTorusHom i (fun j ↦ m j • u j) (2 * π)).ker ⊓
         AddAction.stabilizer (ι → AddCircle (2 * π)) x : AddSubgroup (ι → AddCircle (2 * π))) =
       Nat.card (N ⧸ labeledActiveLattice i u c m y) := by
-  rw [stabilizer_eq_pi_of_forall_eq hy, activeSet_nsmul hm,
-    hΔ.natCard_ker_facetTorusHom_nsmul_inf_pi_activeSet hi hm hyv]
+  have := hi.finiteDimensional
+  exact natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_span_eq_top hi.injective hm hy
+    (hΔ.linearIndepOn_real_activeSet hi hyv)
+    (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hyv).2
 
 /-- **Finite isotropy.** For a rational simple polytope in an integral lattice with positive
 labels, every point of the level of the labelled normals has a finite isotropy group in the
@@ -398,7 +393,9 @@ theorem finite_ker_facetTorusHom_nsmul_inf_stabilizer (hi : IsIntegralLattice i)
         AddSubgroup (ι → AddCircle (2 * π))) := by
     have := hΔ.finite_quotient_labeledActiveLattice hi hv fun j _ ↦ hm j
     refine Nat.finite_of_card_ne_zero ?_
-    rw [hΔ.natCard_ker_facetTorusHom_nsmul_inf_pi_activeSet hi hm hv]
+    rw [natCard_ker_facetTorusHom_nsmul_inf_pi_of_span_eq_top hi.injective hm
+      (hΔ.linearIndepOn_real_activeSet hi hv)
+      (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2, ← labeledActiveLattice_def]
     exact Nat.card_pos.ne'
   exact Finite.of_injective _ (AddSubgroup.inclusion_injective hle)
 

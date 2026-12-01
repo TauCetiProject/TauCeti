@@ -703,6 +703,9 @@ theorem coe_facetSaturationQuotientAddEquiv_mk (hp : p ≠ 0) (hi : Function.Inj
     (n : facetSaturation i u s) :
     (facetSaturationQuotientAddEquiv hu hp hi n : ι → AddCircle p) =
       facetSaturationAngleHom p hu n :=
+  -- The isomorphism is `quotientAddEquivOfEq` followed by `quotientKerEquivOfSurjective`, which
+  -- act on classes as the identity and as `facetSaturationAngleHom`; stating this by `rfl` keeps
+  -- it a `dsimp` lemma.
   (rfl)
 
 include hu in
