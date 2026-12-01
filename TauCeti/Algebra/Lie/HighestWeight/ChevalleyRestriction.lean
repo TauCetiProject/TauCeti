@@ -253,14 +253,10 @@ theorem lieChevalleyRestrictionIso_mem_wordFiltrationPrevious_iff {p : lieInvari
         TauCeti.Algebra.wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K H) n ↔
       (p : _root_.SymmetricAlgebra K L) ∈
         TauCeti.Algebra.wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K L) n := by
-  cases n with
-  | zero =>
-      rw [TauCeti.Algebra.wordFiltrationPrevious_zero, TauCeti.Algebra.wordFiltrationPrevious_zero,
-        Submodule.mem_bot, Submodule.mem_bot, ZeroMemClass.coe_eq_zero, ZeroMemClass.coe_eq_zero,
-        map_eq_zero_iff _ (lieChevalleyRestrictionIso H).injective]
-  | succ n =>
-      rw [TauCeti.Algebra.wordFiltrationPrevious_succ, TauCeti.Algebra.wordFiltrationPrevious_succ,
-        lieChevalleyRestrictionIso_mem_wordFiltration_iff]
+  refine TauCeti.Algebra.mem_wordFiltrationPrevious_iff_of_mem_wordFiltration_iff ?_
+    fun _ ↦ lieChevalleyRestrictionIso_mem_wordFiltration_iff H
+  rw [ZeroMemClass.coe_eq_zero, ZeroMemClass.coe_eq_zero,
+    map_eq_zero_iff _ (lieChevalleyRestrictionIso H).injective]
 
 end Surjective
 
