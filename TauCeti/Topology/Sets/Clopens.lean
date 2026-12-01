@@ -9,9 +9,10 @@ public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Sets.Closeds
 
 /-!
-# Clopen subsets: compactness and preimages
+# Clopen subsets: compactness, complements, and preimages
 
-This file supplies the compact-space instance on a clopen subset of a compact space and defines the
+This file supplies the compact-space instance on a clopen subset of a compact space, complement
+disjointness and cover lemmas (`disjoint_toOpens_compl`, `toOpens_sup_compl`) in `Opens X`, and the
 pullback `TopologicalSpace.Clopens.comap` of a clopen subset along a continuous map.
 -/
 
@@ -24,6 +25,16 @@ namespace TopologicalSpace.Clopens
 /-- A clopen subset of a compact space is compact. -/
 instance instCompactSpace [TopologicalSpace X] [CompactSpace X] (s : Clopens X) : CompactSpace s :=
   isCompact_iff_compactSpace.mp s.isClosed.isCompact
+
+/-- A clopen set and its complement are disjoint as open sets. -/
+theorem disjoint_toOpens_compl {X : Type*} [TopologicalSpace X] (U : Clopens X) :
+    Disjoint U.toOpens Uᶜ.toOpens :=
+  disjoint_iff.mpr (Opens.ext (Set.inter_compl_self (U : Set X)))
+
+/-- A clopen set and its complement cover the whole space as open sets. -/
+theorem toOpens_sup_compl {X : Type*} [TopologicalSpace X] (U : Clopens X) :
+    U.toOpens ⊔ Uᶜ.toOpens = ⊤ :=
+  Opens.ext (Set.union_compl_self (U : Set X))
 
 /-- The preimage of a clopen subset along a continuous map, as a clopen subset. -/
 def comap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]

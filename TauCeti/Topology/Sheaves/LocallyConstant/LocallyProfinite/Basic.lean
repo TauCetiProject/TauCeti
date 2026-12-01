@@ -11,30 +11,25 @@ public import TauCeti.Topology.Sheaves.LocallyConstant.Basic
 
 import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.Sets.CompactOpens
-import TauCeti.Topology.Sheaves.DisjointGluing
+import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Spectral.Prespectral
 
 /-!
 # Global sections, compact open restriction, and extension by zero on locally profinite sets
 
-Let `X` be a Hausdorff space (and later locally profinite, i.e., Hausdorff, locally compact, and
-totally disconnected) and `Λ` a ring. Write `C(X, Λ) = LocallyConstant X Λ`. This file studies
-the global sections functor `Γ(X, -)` from sheaves of `Λ`-modules on `X` to `C(X, Λ)`-modules:
+Let `X` be a locally profinite space (i.e., Hausdorff, locally compact, and totally disconnected)
+and `Λ` a ring. Write `C(X, Λ) = LocallyConstant X Λ`. This file studies the global sections
+functor `Γ(X, -)` from sheaves of `Λ`-modules on `X` to `C(X, Λ)`-modules:
 
-* **Restriction to compact opens:** For any sheaf `F` of `Λ`-modules on a Hausdorff space `X`
-  and any compact open `U ⊆ X`, extension by zero `extendByZeroToTop F U : F(U) →ₗ[Λ] F(X)`
-  glues a section on `U` with `0` on `Uᶜ`. Restriction `F(X) → F(U)` is surjective with kernel
-  `(1 - 1_U) • F(X)` and restricts to an isomorphism
-  `{s ∈ F(X) | 1_U • s = s} ≃ₗ[Λ] F(U)`
-  (and `1_U • F(X) ≃ₗ[Λ] F(U)` when `Λ` is commutative).
-* **Limit and completeness:** When `X` is locally profinite, compact opens form a basis of `X`, so
-  `F(X) ≅ lim_U F(U)` (`isLimitCompactOpensCone`) and `F(X)` is a complete `C(X, Λ)`-module
-  (`completeModules_globalSections`).
-* **Extension by zero colimit:** Between compact opens `U ≤ V` of a Hausdorff space, extension by
-  zero `compactOpenExtendByZero F h : F(U) →ₗ[Λ] F(V)` defines a covariant functor
-  `compactOpenExtensionFunctor F : CompactOpens X ⥤ ModuleCat Λ`. When `Λ` is commutative, its
-  colimit `colim_U F(U)` identifies with the smooth part `F(X)^s` of global sections
-  (`isColimitCompactOpenExtensionCocone`).
+* **Limit and completeness:** Using extension by zero from clopen sets (`extendByZeroToTop` in
+  `TauCeti.Topology.Sheaves.LocallyConstant.Basic`), when `X` is locally profinite, compact opens
+  form a basis of `X`, so `F(X) ≅ lim_U F(U)` (`isLimitCompactOpensCone`) and `F(X)` is a
+  complete `C(X, Λ)`-module (`completeModules_globalSections`).
+* **Extension by zero colimit:** Between compact opens `U ≤ V` of `X`, extension by zero
+  `compactOpenExtendByZero F h : F(U) →ₗ[Λ] F(V)` defines a covariant functor
+  `compactOpenExtensionFunctor F : CompactOpens X ⥤ ModuleCat Λ`. When `X` is Hausdorff and `Λ`
+  is commutative, its colimit `colim_U F(U)` identifies with the smooth part `F(X)^s` of global
+  sections (`isColimitCompactOpenExtensionCocone`).
 
 ## References
 
@@ -70,335 +65,6 @@ variable {X : TopCat.{u}} {Λ : Type u} [Ring Λ]
 
 variable (F : X.Sheaf (ModuleCat.{u} Λ))
 
-section T2Space
-
-variable [T2Space X]
-
-theorem germ_charFn_smul (U : CompactOpens X) (s : (globalSectionsFunctor X Λ).obj F)
-    (x : X) :
-    F.presheaf.germ ⊤ x (Opens.mem_top x) (globalSectionsAddEquiv F (U.charFn Λ • s)) =
-      U.charFn Λ x • F.presheaf.germ ⊤ x (Opens.mem_top x) (globalSectionsAddEquiv F s) := by
-  rw [globalSectionsAddEquiv_smul, germ_smul, locallyConstantTopRingEquiv_apply]
-
-/-- Multiplying a global section by `1_U` does not change its restriction to any compact open
-`V ≤ U`. -/
-theorem map_toOpens_charFn_smul_of_le {U V : CompactOpens X} (h : V ≤ U)
-    (s : (globalSectionsFunctor X Λ).obj F) :
-    F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op
-        (globalSectionsAddEquiv F (U.charFn Λ • s)) =
-      F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op (globalSectionsAddEquiv F s) := by
-  refine Presheaf.section_ext F V.toOpens _ _ fun x hx ↦ ?_
-  rw [Presheaf.germ_res_apply, Presheaf.germ_res_apply, germ_charFn_smul,
-    CompactOpens.charFn_apply_of_mem (h hx), one_smul]
-
-/-- Multiplying a global section by `1_U` does not change its restriction to `U`. -/
-theorem map_toOpens_charFn_smul (U : CompactOpens X)
-    (s : (globalSectionsFunctor X Λ).obj F) :
-    F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op
-        (globalSectionsAddEquiv F (U.charFn Λ • s)) =
-      F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (globalSectionsAddEquiv F s) :=
-  map_toOpens_charFn_smul_of_le F (le_refl U) s
-
-/-- Multiplying a global section by `1_U` kills its restriction to `Uᶜ`. -/
-theorem map_compl_charFn_smul (U : CompactOpens X)
-    (s : (globalSectionsFunctor X Λ).obj F) :
-    F.presheaf.map (homOfLE (le_top : U.toClopensᶜ.toOpens ≤ ⊤)).op
-      (globalSectionsAddEquiv F (U.charFn Λ • s)) = 0 := by
-  refine Presheaf.section_ext F U.toClopensᶜ.toOpens _ _ fun x hx ↦ ?_
-  rw [Presheaf.germ_res_apply, germ_charFn_smul,
-    CompactOpens.charFn_apply_of_notMem hx, zero_smul, map_zero]
-
-/-- A global section vanishes on a compact open `U` iff it is killed by `1_U`. -/
-theorem map_toOpens_eq_zero_iff (U : CompactOpens X)
-    (s : (globalSectionsFunctor X Λ).obj F) :
-    F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (globalSectionsAddEquiv F s) = 0 ↔
-      U.charFn Λ • s = 0 := by
-  refine ⟨fun h ↦ (globalSectionsAddEquiv F).injective ?_, fun h ↦ ?_⟩
-  · refine Presheaf.section_ext F ⊤ _ _ fun x _ ↦ ?_
-    rw [germ_charFn_smul, map_zero, map_zero]
-    by_cases hx : x ∈ U
-    · rw [← Presheaf.germ_res_apply F.presheaf (homOfLE (le_top : U.toOpens ≤ ⊤)) x hx, h,
-        map_zero, smul_zero]
-    · rw [CompactOpens.charFn_apply_of_notMem hx, zero_smul]
-  · rw [← map_toOpens_charFn_smul F U s, h, map_zero, map_zero]
-
-/-- A global section vanishes outside a compact open `U` iff it is fixed by `1_U`. -/
-theorem map_compl_eq_zero_iff (U : CompactOpens X)
-    (s : (globalSectionsFunctor X Λ).obj F) :
-    F.presheaf.map (homOfLE (le_top : U.toClopensᶜ.toOpens ≤ ⊤)).op
-        (globalSectionsAddEquiv F s) = 0 ↔ U.charFn Λ • s = s := by
-  refine ⟨fun h ↦ (globalSectionsAddEquiv F).injective ?_, fun h ↦ ?_⟩
-  · refine Presheaf.section_ext F ⊤ _ _ fun x _ ↦ ?_
-    rw [germ_charFn_smul]
-    by_cases hx : x ∈ U
-    · rw [CompactOpens.charFn_apply_of_mem hx, one_smul]
-    · rw [← Presheaf.germ_res_apply F.presheaf
-          (homOfLE (le_top : U.toClopensᶜ.toOpens ≤ ⊤)) x hx,
-        h, map_zero, smul_zero]
-  · rw [← h]
-    exact map_compl_charFn_smul F U s
-
-private lemma existsUnique_extendByZeroToTop (U : CompactOpens X)
-    (s : F.presheaf.obj (op U.toOpens)) :
-    ∃! t : F.presheaf.obj (op ⊤),
-      F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op t = s ∧
-        F.presheaf.map (homOfLE (le_top : U.toClopensᶜ.toOpens ≤ ⊤)).op t = 0 := by
-  obtain ⟨τ, hτ₁, hτ₂⟩ :=
-    exists_section_sup_of_disjoint F (CompactOpens.disjoint_toOpens_compl U) s
-      (0 : F.presheaf.obj _)
-  let t : F.presheaf.obj (op ⊤) :=
-    F.presheaf.map (eqToHom (CompactOpens.toOpens_sup_compl U).symm).op τ
-  have hres (V : Opens X) (hV : V ≤ U.toOpens ⊔ U.toClopensᶜ.toOpens) :
-      F.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op t = F.presheaf.map (homOfLE hV).op τ := by
-    change F.presheaf.map (homOfLE (le_top : V ≤ ⊤)).op
-      (F.presheaf.map (eqToHom (CompactOpens.toOpens_sup_compl U).symm).op τ) = _
-    rw [← ConcreteCategory.comp_apply, ← F.presheaf.map_comp]
-    rfl
-  refine ⟨t, ⟨(hres U.toOpens le_sup_left).trans hτ₁,
-      (hres U.toClopensᶜ.toOpens le_sup_right).trans hτ₂⟩, fun t' ⟨ht'₁, ht'₂⟩ ↦
-      Presheaf.section_ext F ⊤ _ _ fun x _ ↦ ?_⟩
-  have h3 : F.presheaf.germ (U.toOpens ⊔ U.toClopensᶜ.toOpens) x
-      ((CompactOpens.toOpens_sup_compl U).symm ▸ Opens.mem_top x) τ =
-      F.presheaf.germ ⊤ x (Opens.mem_top x) t :=
-    (Presheaf.germ_res_apply F.presheaf
-      (eqToHom (CompactOpens.toOpens_sup_compl U).symm) x (Opens.mem_top x) τ).symm
-  by_cases hx : x ∈ U
-  · rw [← Presheaf.germ_res_apply F.presheaf (homOfLE (le_top : U.toOpens ≤ ⊤)) x hx t',
-      ht'₁, ← hτ₁, Presheaf.germ_res_apply F.presheaf (homOfLE le_sup_left) x hx τ, h3]
-  · have hx' : x ∈ U.toClopensᶜ.toOpens := hx
-    rw [← Presheaf.germ_res_apply F.presheaf
-        (homOfLE (le_top : U.toClopensᶜ.toOpens ≤ ⊤)) x hx' t',
-      ht'₂, ← hτ₂, Presheaf.germ_res_apply F.presheaf (homOfLE le_sup_right) x hx' τ, h3]
-
-/-- Extension by zero from a compact open `U` to global sections, obtained by gluing with `0` on
-`Uᶜ`. -/
-def extendByZeroToTop (U : CompactOpens X) :
-    F.presheaf.obj (op U.toOpens) →ₗ[Λ] F.presheaf.obj (op ⊤) where
-  toFun s := (existsUnique_extendByZeroToTop F U s).exists.choose
-  map_add' s t := by
-    refine (existsUnique_extendByZeroToTop F U (s + t)).unique
-      (existsUnique_extendByZeroToTop F U (s + t)).exists.choose_spec ⟨?_, ?_⟩
-    · have hs := (existsUnique_extendByZeroToTop F U s).exists.choose_spec
-      have ht := (existsUnique_extendByZeroToTop F U t).exists.choose_spec
-      rw [map_add, hs.1, ht.1]
-    · have hs := (existsUnique_extendByZeroToTop F U s).exists.choose_spec
-      have ht := (existsUnique_extendByZeroToTop F U t).exists.choose_spec
-      rw [map_add, hs.2, ht.2, add_zero]
-  map_smul' r s := by
-    refine (existsUnique_extendByZeroToTop F U (r • s)).unique
-      (existsUnique_extendByZeroToTop F U (r • s)).exists.choose_spec ⟨?_, ?_⟩
-    · have hs := (existsUnique_extendByZeroToTop F U s).exists.choose_spec
-      rw [RingHom.id_apply, map_smul, hs.1]
-    · have hs := (existsUnique_extendByZeroToTop F U s).exists.choose_spec
-      rw [RingHom.id_apply, map_smul, hs.2, smul_zero]
-
-@[simp]
-theorem map_toOpens_extendByZeroToTop (U : CompactOpens X) (s : F.presheaf.obj (op U.toOpens)) :
-    F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (extendByZeroToTop F U s) = s :=
-  (existsUnique_extendByZeroToTop F U s).exists.choose_spec.1
-
-@[simp]
-theorem map_compl_extendByZeroToTop (U : CompactOpens X) (s : F.presheaf.obj (op U.toOpens)) :
-    F.presheaf.map (homOfLE (le_top : U.toClopensᶜ.toOpens ≤ ⊤)).op
-      (extendByZeroToTop F U s) = 0 :=
-  (existsUnique_extendByZeroToTop F U s).exists.choose_spec.2
-
-@[simp]
-theorem charFn_smul_extendByZeroToTop (U : CompactOpens X) (s : F.presheaf.obj (op U.toOpens)) :
-    U.charFn Λ • (globalSectionsAddEquiv F).symm (extendByZeroToTop F U s) =
-      (globalSectionsAddEquiv F).symm (extendByZeroToTop F U s) :=
-  (map_compl_eq_zero_iff F U _).mp (by
-    simpa only [AddEquiv.apply_symm_apply] using map_compl_extendByZeroToTop F U s)
-
-@[simp]
-theorem extendByZeroToTop_map_toOpens (U : CompactOpens X)
-    (s : (globalSectionsFunctor X Λ).obj F) :
-    extendByZeroToTop F U
-        (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (globalSectionsAddEquiv F s)) =
-      globalSectionsAddEquiv F (U.charFn Λ • s) :=
-  (existsUnique_extendByZeroToTop F U _).unique
-    (existsUnique_extendByZeroToTop F U _).exists.choose_spec
-    ⟨map_toOpens_charFn_smul F U s, map_compl_charFn_smul F U s⟩
-
-@[simp]
-theorem charFn_smul_extendByZeroToTop_of_le {U V : CompactOpens X} (h : V ≤ U)
-    (s : F.presheaf.obj (op U.toOpens)) :
-    V.charFn Λ • (globalSectionsAddEquiv F).symm (extendByZeroToTop F U s) =
-      (globalSectionsAddEquiv F).symm
-        (extendByZeroToTop F V (F.presheaf.map (homOfLE (X := Opens X) h).op s)) := by
-  apply (globalSectionsAddEquiv F).injective
-  rw [AddEquiv.apply_symm_apply, ← extendByZeroToTop_map_toOpens, AddEquiv.apply_symm_apply]
-  have hcomp : F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op (extendByZeroToTop F U s) =
-      F.presheaf.map (homOfLE (X := Opens X) h).op
-        (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (extendByZeroToTop F U s)) := by
-    rw [← ConcreteCategory.comp_apply, ← F.presheaf.map_comp]
-    rfl
-  rw [hcomp, map_toOpens_extendByZeroToTop]
-
-@[simp]
-theorem extendByZeroToTop_naturality {F G : X.Sheaf (ModuleCat.{u} Λ)} (φ : F ⟶ G)
-    (U : CompactOpens X) (s : F.presheaf.obj (op U.toOpens)) :
-    extendByZeroToTop G U (φ.hom.app (op U.toOpens) s) =
-      φ.hom.app (op ⊤) (extendByZeroToTop F U s) := by
-  refine (existsUnique_extendByZeroToTop G U _).unique
-    (existsUnique_extendByZeroToTop G U _).exists.choose_spec ⟨?_, ?_⟩
-  · have hnat := ConcreteCategory.congr_hom
-      (φ.hom.naturality (homOfLE (le_top : U.toOpens ≤ ⊤)).op) (extendByZeroToTop F U s)
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-      map_toOpens_extendByZeroToTop] at hnat
-    exact hnat.symm
-  · have hnat := ConcreteCategory.congr_hom
-      (φ.hom.naturality (homOfLE (le_top : U.toClopensᶜ.toOpens ≤ ⊤)).op)
-      (extendByZeroToTop F U s)
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-      map_compl_extendByZeroToTop, map_zero] at hnat
-    exact hnat.symm
-
-/-- Restriction of global sections to any compact open `U` of a Hausdorff space is surjective. -/
-theorem surjective_map_compactOpens (U : CompactOpens X) :
-    Function.Surjective (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op) :=
-  fun s ↦ ⟨extendByZeroToTop F U s, map_toOpens_extendByZeroToTop F U s⟩
-
-/-- The kernel of restriction `F(X) → F(U)` to a compact open `U` is `(1 - 1_U) • F(X)`. -/
-theorem mem_ker_map_compactOpens_iff (U : CompactOpens X)
-    (s : F.presheaf.obj (op ⊤)) :
-    s ∈ LinearMap.ker (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op).hom ↔
-      ∃ t : (globalSectionsFunctor X Λ).obj F,
-        globalSectionsAddEquiv F ((1 - U.charFn Λ) • t) = s := by
-  rw [LinearMap.mem_ker]
-  have h0 : (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op).hom s =
-      F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op
-        (globalSectionsAddEquiv F ((globalSectionsAddEquiv F).symm s)) := by
-    rw [AddEquiv.apply_symm_apply]
-  rw [h0, map_toOpens_eq_zero_iff]
-  refine ⟨fun h ↦ ⟨(globalSectionsAddEquiv F).symm s, ?_⟩, fun ⟨t, ht⟩ ↦ ?_⟩
-  · rw [sub_smul, one_smul, h, sub_zero, AddEquiv.apply_symm_apply]
-  · rw [← ht, AddEquiv.symm_apply_apply, ← mul_smul, mul_sub, mul_one,
-      (U.isIdempotentElem_charFn Λ).eq, sub_self, zero_smul]
-
-/-- The `Λ`-submodule `{s ∈ F(X) | 1_U • s = s}` of global sections supported in a compact open
-`U`. -/
-def charFnSubmodule (U : CompactOpens X) : Submodule Λ (F.presheaf.obj (op ⊤)) where
-  carrier := {s : F.presheaf.obj (op ⊤) |
-    U.charFn Λ • (globalSectionsAddEquiv F).symm s = (globalSectionsAddEquiv F).symm s}
-  add_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq, map_add, smul_add] at ha hb ⊢
-    rw [ha, hb]
-  zero_mem' := by simp
-  smul_mem' r a ha := by
-    simp only [Set.mem_ofPred_eq, globalSectionsAddEquiv_symm_const_smul] at ha ⊢
-    rw [← mul_smul, show U.charFn Λ * LocallyConstant.const X r =
-        LocallyConstant.const X r * U.charFn Λ from LocallyConstant.ext fun x ↦ by
-      by_cases hx : x ∈ U <;> simp [hx], mul_smul, ha]
-
-@[simp]
-theorem mem_charFnSubmodule_iff (U : CompactOpens X) (s : F.presheaf.obj (op ⊤)) :
-    s ∈ charFnSubmodule F U ↔
-      U.charFn Λ • (globalSectionsAddEquiv F).symm s = (globalSectionsAddEquiv F).symm s :=
-  Iff.rfl
-
-/-- Restriction to a compact open `U` identifies `{s ∈ F(X) | 1_U • s = s}` (which equals
-`1_U • F(X)`) with `F(U)`. -/
-def charFnSubmoduleEquivSections (U : CompactOpens X) :
-    charFnSubmodule F U ≃ₗ[Λ] F.presheaf.obj (op U.toOpens) where
-  toFun s := F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op s.val
-  map_add' _ _ := map_add _ _ _
-  map_smul' r s := map_smul _ r s.val
-  invFun s := ⟨extendByZeroToTop F U s, charFn_smul_extendByZeroToTop F U s⟩
-  left_inv s := by
-    ext1
-    have hs : F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op
-        (globalSectionsAddEquiv F ((globalSectionsAddEquiv F).symm s.val)) =
-        F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op s.val := by
-      rw [AddEquiv.apply_symm_apply]
-    dsimp only
-    rw [← hs, extendByZeroToTop_map_toOpens, s.property, AddEquiv.apply_symm_apply]
-  right_inv s := map_toOpens_extendByZeroToTop F U s
-
-@[simp]
-theorem charFnSubmoduleEquivSections_apply (U : CompactOpens X) (s : charFnSubmodule F U) :
-    charFnSubmoduleEquivSections F U s =
-      F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op s.val :=
-  (rfl)
-
-@[simp]
-theorem charFnSubmoduleEquivSections_symm_apply_coe (U : CompactOpens X)
-    (s : F.presheaf.obj (op U.toOpens)) :
-    ((charFnSubmoduleEquivSections F U).symm s : F.presheaf.obj (op ⊤)) =
-      extendByZeroToTop F U s :=
-  (rfl)
-
-/-- For a commutative ring `Λ`, a global section lies in the kernel of `F(X) → F(U)` iff it lies
-in the range of multiplication by `1 - 1_U` on `F(X)`. -/
-theorem mem_ker_map_compactOpens_iff_mem_range {Λ : Type u} [CommRing Λ]
-    (F : X.Sheaf (ModuleCat.{u} Λ)) (U : CompactOpens X) (s : (globalSectionsFunctor X Λ).obj F) :
-    globalSectionsAddEquiv F s ∈
-        LinearMap.ker (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op).hom ↔
-      s ∈ LinearMap.range (LinearMap.lsmul (LocallyConstant X Λ)
-        ((globalSectionsFunctor X Λ).obj F) (1 - U.charFn Λ)) := by
-  rw [mem_ker_map_compactOpens_iff]
-  refine ⟨fun ⟨t, ht⟩ ↦ ⟨t, (globalSectionsAddEquiv F).injective ht⟩,
-    fun ⟨t, ht⟩ ↦ ⟨t, congrArg (globalSectionsAddEquiv F) ht⟩⟩
-
-/-- For a commutative ring `Λ`, a global section lies in the range of multiplication by `1_U` on
-`F(X)` iff its underlying section belongs to `charFnSubmodule F U`. -/
-theorem mem_range_lsmul_charFn_iff {Λ : Type u} [CommRing Λ]
-    (F : X.Sheaf (ModuleCat.{u} Λ)) (U : CompactOpens X) (s : (globalSectionsFunctor X Λ).obj F) :
-    s ∈ LinearMap.range (LinearMap.lsmul (LocallyConstant X Λ)
-        ((globalSectionsFunctor X Λ).obj F) (U.charFn Λ)) ↔
-      globalSectionsAddEquiv F s ∈ charFnSubmodule F U := by
-  refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun h ↦ ⟨s, ?_⟩⟩
-  · rw [mem_charFnSubmodule_iff, AddEquiv.symm_apply_apply, ← ht, LinearMap.lsmul_apply,
-      ← mul_smul, (U.isIdempotentElem_charFn Λ).eq]
-  · simpa [LinearMap.lsmul_apply] using h
-
-private def charFnRangeEquivCharFnSubmodule {Λ : Type u} [CommRing Λ]
-    (F : X.Sheaf (ModuleCat.{u} Λ)) (U : CompactOpens X) :
-    RestrictScalars Λ (LocallyConstant X Λ)
-        (LinearMap.range (LinearMap.lsmul (LocallyConstant X Λ)
-          ((globalSectionsFunctor X Λ).obj F) (U.charFn Λ))) ≃ₗ[Λ]
-      charFnSubmodule F U where
-  toFun s := ⟨globalSectionsAddEquiv F (RestrictScalars.addEquiv _ _ _ s).val,
-    (mem_range_lsmul_charFn_iff F U _).1 (RestrictScalars.addEquiv _ _ _ s).property⟩
-  map_add' _ _ := by
-    ext1
-    simp only [map_add, Submodule.coe_add]
-  map_smul' r s := by
-    ext1
-    simp [RestrictScalars.addEquiv_map_smul, LocallyConstant.algebraMap_eq_const,
-      globalSectionsAddEquiv_smul]
-  invFun s := (RestrictScalars.addEquiv _ _ _).symm
-    ⟨(globalSectionsAddEquiv F).symm s.val,
-      (mem_range_lsmul_charFn_iff F U _).2 (by
-        rw [AddEquiv.apply_symm_apply]
-        exact s.property)⟩
-  left_inv s := by
-    apply (RestrictScalars.addEquiv _ _ _).injective
-    ext1
-    simp only [AddEquiv.apply_symm_apply, AddEquiv.symm_apply_apply]
-  right_inv s := by
-    ext1
-    simp only [AddEquiv.apply_symm_apply]
-
-/-- For a commutative ring `Λ`, `1_U • F(X)` is `Λ`-linearly isomorphic to `F(U)`. -/
-def charFnRangeEquivSections {Λ : Type u} [CommRing Λ]
-    (F : X.Sheaf (ModuleCat.{u} Λ)) (U : CompactOpens X) :
-    RestrictScalars Λ (LocallyConstant X Λ)
-        (LinearMap.range (LinearMap.lsmul (LocallyConstant X Λ)
-          ((globalSectionsFunctor X Λ).obj F) (U.charFn Λ))) ≃ₗ[Λ]
-      F.presheaf.obj (op U.toOpens) :=
-  (charFnRangeEquivCharFnSubmodule F U).trans (charFnSubmoduleEquivSections F U)
-
-@[simp]
-theorem charFnRangeEquivSections_symm_apply_coe {Λ : Type u} [CommRing Λ]
-    (F : X.Sheaf (ModuleCat.{u} Λ)) (U : CompactOpens X)
-    (s : F.presheaf.obj (op U.toOpens)) :
-    (RestrictScalars.addEquiv _ _ _ ((charFnRangeEquivSections F U).symm s)).val =
-      (globalSectionsAddEquiv F).symm (extendByZeroToTop F U s) := by
-  simp [charFnRangeEquivSections, charFnRangeEquivCharFnSubmodule]
-
-end T2Space
-
 /-! ### Global sections as a limit over compact opens and as a complete module -/
 
 section LocallyProfinite
@@ -413,8 +79,8 @@ def compactOpensCone :
     { app := fun U ↦ F.presheaf.map (homOfLE (le_top : U.unop.toOpens ≤ ⊤)).op
       naturality := fun {U V} i ↦ by
         dsimp
-        rw [Category.id_comp, ← F.presheaf.map_comp]
-        rfl }
+        rw [Category.id_comp]
+        exact (TopCat.Presheaf.map_comp_map_eq F.presheaf _ _ _).symm }
 
 /-- In a locally profinite space, `F(X)` is the limit `lim_U F(U)` over compact opens `U`. -/
 def isLimitCompactOpensCone : IsLimit (compactOpensCone F) := by
@@ -477,33 +143,41 @@ theorem completeModules_globalSections {Λ : Type u} [CommRing Λ]
     obtain ⟨U, hxU⟩ := Opens.mem_iSup.mp (hcover (Opens.mem_top x))
     have hU := TauCeti.completePart.ext_iff.1 hs U
     simp only [TauCeti.toCompletePart_apply_coe, ZeroMemClass.coe_zero, Pi.zero_apply] at hU
-    have hres := (map_toOpens_eq_zero_iff F U s).2 hU
+    rw [CompactOpens.charFn_def] at hU
+    have hres : F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op
+        (globalSectionsAddEquiv F s) = 0 :=
+      (map_toOpens_eq_zero_iff F U.toClopens s).2 hU
     have hx := congrArg (F.presheaf.germ U.toOpens x hxU) hres
     simpa [Presheaf.germ_res_apply] using hx
   · have hcompat : F.presheaf.IsCompatible (fun U : CompactOpens X ↦ U.toOpens)
         (fun U ↦ F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op
           (globalSectionsAddEquiv F
-            ((y : CompactOpens X → (globalSectionsFunctor X Λ).obj F) U))) :=
-      fun U V ↦ by
-        have hU := (TauCeti.mem_completePart_iff.1 y.property) U V
-        have hV := (TauCeti.mem_completePart_iff.1 y.property) V U
-        rw [inf_comm] at hV
-        have h1 := map_toOpens_charFn_smul_of_le F (inf_le_right : U ⊓ V ≤ V)
-          ((y : CompactOpens X → _) U)
-        have h2 := map_toOpens_charFn_smul_of_le F (inf_le_left : U ⊓ V ≤ U)
-          ((y : CompactOpens X → _) V)
-        rw [hU] at h1
-        rw [hV] at h2
-        simp only [← ConcreteCategory.comp_apply, ← F.presheaf.map_comp]
-        exact h1.symm.trans h2
+            ((y : CompactOpens X → (globalSectionsFunctor X Λ).obj F) U))) := fun U V ↦ by
+      have hU := (TauCeti.mem_completePart_iff.1 y.property) U V
+      have hV := (TauCeti.mem_completePart_iff.1 y.property) V U
+      rw [inf_comm] at hV
+      rw [CompactOpens.charFn_def] at hU hV
+      have h1 := map_toOpens_charFn_smul_of_le F (V := (U ⊓ V).toClopens) (U := V.toClopens)
+        (fun _ hx ↦ (inf_le_right : U ⊓ V ≤ V) hx) ((y : CompactOpens X → _) U)
+      have h2 := map_toOpens_charFn_smul_of_le F (V := (U ⊓ V).toClopens) (U := U.toClopens)
+        (fun _ hx ↦ (inf_le_left : U ⊓ V ≤ U) hx) ((y : CompactOpens X → _) V)
+      rw [hU] at h1
+      rw [hV] at h2
+      dsimp only
+      rw [TopCat.Presheaf.map_map_apply F.presheaf _ _ (homOfLE le_top).op,
+        TopCat.Presheaf.map_map_apply F.presheaf _ _ (homOfLE le_top).op]
+      exact h1.symm.trans h2
     obtain ⟨s, hs, -⟩ := F.existsUnique_gluing' (fun U : CompactOpens X ↦ U.toOpens) ⊤
       (fun U ↦ homOfLE le_top) hcover _ hcompat
     refine ⟨(globalSectionsAddEquiv F).symm s, TauCeti.completePart.ext fun U ↦ ?_⟩
     rw [TauCeti.toCompletePart_apply_coe]
     apply (globalSectionsAddEquiv F).injective
-    rw [← extendByZeroToTop_map_toOpens, AddEquiv.apply_symm_apply, hs U,
-      extendByZeroToTop_map_toOpens,
-      TauCeti.charFn_smul_apply_self_of_mem_completePart y.property U]
+    have hs' : F.presheaf.map (homOfLE (le_top : U.toClopens.toOpens ≤ ⊤)).op s =
+        F.presheaf.map (homOfLE (le_top : U.toClopens.toOpens ≤ ⊤)).op
+          (globalSectionsAddEquiv F ((y : CompactOpens X → _) U)) := hs U
+    rw [CompactOpens.charFn_def, ← extendByZeroToTop_map_toOpens F U.toClopens,
+      AddEquiv.apply_symm_apply, hs', extendByZeroToTop_map_toOpens F U.toClopens,
+      ← CompactOpens.charFn_def, TauCeti.charFn_smul_apply_self_of_mem_completePart y.property U]
 
 end LocallyProfinite
 
@@ -511,66 +185,73 @@ end LocallyProfinite
 
 section CompactOpenExtension
 
-variable [T2Space X]
-
 /-- Extension by zero between compact open subsets `U ≤ V` of a Hausdorff space: first extend
 by zero to `X`, then restrict to `V`. -/
-def compactOpenExtendByZero {U V : CompactOpens X} (_h : U ≤ V) :
+def compactOpenExtendByZero [T2Space X] {U V : CompactOpens X} (_h : U ≤ V) :
     F.presheaf.obj (op U.toOpens) →ₗ[Λ] F.presheaf.obj (op V.toOpens) :=
-  (F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op).hom ∘ₗ extendByZeroToTop F U
+  (F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op).hom ∘ₗ
+    extendByZeroToTop F U.toClopens
 
-theorem compactOpenExtendByZero_apply {U V : CompactOpens X} (h : U ≤ V)
+theorem compactOpenExtendByZero_apply [T2Space X] {U V : CompactOpens X} (h : U ≤ V)
     (s : F.presheaf.obj (op U.toOpens)) :
     compactOpenExtendByZero F h s =
-      F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op (extendByZeroToTop F U s) :=
+      F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op (extendByZeroToTop F U.toClopens s) :=
   (rfl)
 
 @[simp]
-theorem map_compactOpenExtendByZero {U V : CompactOpens X} (h : U ≤ V)
+theorem map_compactOpenExtendByZero [T2Space X] {U V : CompactOpens X} (h : U ≤ V)
     (s : F.presheaf.obj (op U.toOpens)) :
     F.presheaf.map (homOfLE (X := Opens X) h).op (compactOpenExtendByZero F h s) = s := by
-  rw [compactOpenExtendByZero_apply, ← ConcreteCategory.comp_apply, ← F.presheaf.map_comp]
-  exact map_toOpens_extendByZeroToTop F U s
+  rw [compactOpenExtendByZero_apply,
+    TopCat.Presheaf.map_map_apply F.presheaf _ _ (homOfLE (le_top : U.toOpens ≤ ⊤)).op]
+  exact map_toOpens_extendByZeroToTop F U.toClopens s
 
 @[simp]
-theorem extendByZeroToTop_compactOpenExtendByZero {U V : CompactOpens X} (h : U ≤ V)
+theorem extendByZeroToTop_compactOpenExtendByZero [T2Space X] {U V : CompactOpens X} (h : U ≤ V)
     (s : F.presheaf.obj (op U.toOpens)) :
-    extendByZeroToTop F V (compactOpenExtendByZero F h s) = extendByZeroToTop F U s := by
-  refine (existsUnique_extendByZeroToTop F V _).unique
-    (existsUnique_extendByZeroToTop F V _).exists.choose_spec ⟨?_, ?_⟩
-  · exact map_toOpens_extendByZeroToTop F U s ▸
+    extendByZeroToTop F V.toClopens (compactOpenExtendByZero F h s) =
+      extendByZeroToTop F U.toClopens s := by
+  refine (eq_extendByZeroToTop F (U := V.toClopens) ?_ ?_).symm
+  · exact map_toOpens_extendByZeroToTop F U.toClopens s ▸
       (rfl : F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op
-        (extendByZeroToTop F U s) = compactOpenExtendByZero F h s)
+        (extendByZeroToTop F U.toClopens s) = compactOpenExtendByZero F h s)
   · have hcompl : V.toClopensᶜ.toOpens ≤ U.toClopensᶜ.toOpens :=
       fun _ hx hmem ↦ hx (h hmem)
-    rw [← homOfLE_comp hcompl (le_top : U.toClopensᶜ.toOpens ≤ ⊤), op_comp,
-      F.presheaf.map_comp, ConcreteCategory.comp_apply, map_compl_extendByZeroToTop, map_zero]
+    exact (TopCat.Presheaf.map_map_apply F.presheaf
+      (homOfLE (le_top : U.toClopensᶜ.toOpens ≤ ⊤)).op (homOfLE hcompl).op
+      (homOfLE (le_top : V.toClopensᶜ.toOpens ≤ ⊤)).op
+      (extendByZeroToTop F U.toClopens s)).symm.trans
+        ((congrArg (F.presheaf.map (homOfLE hcompl).op)
+          (map_compl_extendByZeroToTop F U.toClopens s)).trans (map_zero _))
 
 @[simp]
-theorem compactOpenExtendByZero_id (U : CompactOpens X) (s : F.presheaf.obj (op U.toOpens)) :
-    compactOpenExtendByZero F (le_refl U) s = s :=
-  map_toOpens_extendByZeroToTop F U s
-
-@[simp]
-theorem compactOpenExtendByZero_comp {U V W : CompactOpens X} (hUV : U ≤ V) (hVW : V ≤ W)
+theorem compactOpenExtendByZero_id [T2Space X] (U : CompactOpens X)
     (s : F.presheaf.obj (op U.toOpens)) :
+    compactOpenExtendByZero F (le_refl U) s = s :=
+  map_toOpens_extendByZeroToTop F U.toClopens s
+
+@[simp]
+theorem compactOpenExtendByZero_comp [T2Space X] {U V W : CompactOpens X} (hUV : U ≤ V)
+    (hVW : V ≤ W) (s : F.presheaf.obj (op U.toOpens)) :
     compactOpenExtendByZero F hVW (compactOpenExtendByZero F hUV s) =
       compactOpenExtendByZero F (hUV.trans hVW) s := by
   rw [compactOpenExtendByZero_apply, extendByZeroToTop_compactOpenExtendByZero]
   rfl
 
-theorem compactOpenExtendByZero_map_toOpens {U V : CompactOpens X} (h : U ≤ V)
+theorem compactOpenExtendByZero_map_toOpens [T2Space X] {U V : CompactOpens X} (h : U ≤ V)
     (s : (globalSectionsFunctor X Λ).obj F) :
     compactOpenExtendByZero F h
         (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op (globalSectionsAddEquiv F s)) =
       F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op
         (globalSectionsAddEquiv F (U.charFn Λ • s)) := by
-  rw [compactOpenExtendByZero_apply, extendByZeroToTop_map_toOpens]
+  rw [compactOpenExtendByZero_apply, CompactOpens.charFn_def]
+  exact congrArg (F.presheaf.map (homOfLE (le_top : V.toOpens ≤ ⊤)).op)
+    (extendByZeroToTop_map_toOpens F U.toClopens s)
 
 /-- The covariant functor `U ↦ F(U)` on compact open subsets of `X`, with extension-by-zero
 transition maps. -/
 @[expose]
-def compactOpenExtensionFunctor : CompactOpens X ⥤ ModuleCat.{u} Λ where
+def compactOpenExtensionFunctor [T2Space X] : CompactOpens X ⥤ ModuleCat.{u} Λ where
   obj U := F.presheaf.obj (op U.toOpens)
   map {_ _} i := ModuleCat.ofHom (compactOpenExtendByZero F i.le)
   map_id U := ModuleCat.hom_ext <| LinearMap.ext fun s ↦ compactOpenExtendByZero_id F U s
@@ -579,13 +260,13 @@ def compactOpenExtensionFunctor : CompactOpens X ⥤ ModuleCat.{u} Λ where
 
 /-- On objects, `compactOpenExtensionFunctor F` evaluates `F` at `U.toOpens`. -/
 @[simp]
-theorem compactOpenExtensionFunctor_obj (U : CompactOpens X) :
+theorem compactOpenExtensionFunctor_obj [T2Space X] (U : CompactOpens X) :
     (compactOpenExtensionFunctor F).obj U = F.presheaf.obj (op U.toOpens) :=
   (rfl)
 
 /-- On morphisms, `compactOpenExtensionFunctor F` acts by extension by zero. -/
 @[simp]
-theorem compactOpenExtensionFunctor_map_apply {U V : CompactOpens X} (i : U ⟶ V)
+theorem compactOpenExtensionFunctor_map_apply [T2Space X] {U V : CompactOpens X} (i : U ⟶ V)
     (s : F.presheaf.obj (op U.toOpens)) :
     (compactOpenExtensionFunctor F).map i s = compactOpenExtendByZero F i.le s :=
   (rfl)
@@ -623,9 +304,10 @@ private lemma smoothPartRestrictAddEquiv_symm_smul (M : ModuleCat.{u} (LocallyCo
 
 private lemma smoothPart_globalSections_extByZero_mem (U : CompactOpens X)
     (s : F.presheaf.obj (op U.toOpens)) :
-    (globalSectionsAddEquiv F).symm (extendByZeroToTop F U s) ∈
+    (globalSectionsAddEquiv F).symm (extendByZeroToTop F U.toClopens s) ∈
       TauCeti.smoothPart (TauCeti.compactOpenIdeal X Λ) ((globalSectionsFunctor X Λ).obj F) :=
-  TauCeti.mem_smoothPart_compactOpenIdeal_iff.2 ⟨U, charFn_smul_extendByZeroToTop F U s⟩
+  TauCeti.mem_smoothPart_compactOpenIdeal_iff.2
+    ⟨U, (CompactOpens.charFn_def Λ U).symm ▸ charFn_smul_extendByZeroToTop F U.toClopens s⟩
 
 private def compactOpenExtensionCoconeMap (U : CompactOpens X) :
     (compactOpenExtensionFunctor F).obj U ⟶
@@ -633,18 +315,23 @@ private def compactOpenExtensionCoconeMap (U : CompactOpens X) :
   let M := (globalSectionsFunctor X Λ).obj F
   let f : F.presheaf.obj (op U.toOpens) →ₗ[Λ] smoothPartRestrictObj M :=
     { toFun := fun s ↦ (smoothPartRestrictAddEquiv M).symm
-        ⟨(globalSectionsAddEquiv F).symm (extendByZeroToTop F U s),
+        ⟨(globalSectionsAddEquiv F).symm (extendByZeroToTop F U.toClopens s),
           smoothPart_globalSections_extByZero_mem F U s⟩
-      map_add' := fun _ _ ↦ by
+      map_add' := fun x₁ x₂ ↦ by
         apply (smoothPartRestrictAddEquiv M).injective
         ext1
-        simp only [map_add, AddEquiv.apply_symm_apply, Submodule.coe_add]
+        exact (congrArg (globalSectionsAddEquiv F).symm
+          (map_add (extendByZeroToTop F U.toClopens) x₁ x₂)).trans (map_add _ _ _)
       map_smul' := fun r s ↦ by
         rw [RingHom.id_apply, ← smoothPartRestrictAddEquiv_symm_smul]
         congr 1
         ext1
+        refine (congrArg (globalSectionsAddEquiv F).symm
+          (map_smul (extendByZeroToTop F U.toClopens) r s)).trans ?_
+        rw [globalSectionsAddEquiv_symm_const_smul]
         simp only [Submodule.coe_smul, LocallyConstant.algebraMap_eq_const,
-          Algebra.algebraMap_self_apply, map_smul, globalSectionsAddEquiv_symm_const_smul] }
+          Algebra.algebraMap_self_apply]
+        rfl }
   ModuleCat.ofHom (X := F.presheaf.obj (op U.toOpens)) (Y := smoothPartRestrictObj M) f
 
 @[simp]
@@ -652,7 +339,7 @@ private lemma compactOpenExtensionCoconeMap_apply (U : CompactOpens X)
     (s : F.presheaf.obj (op U.toOpens)) :
     smoothPartRestrictAddEquiv ((globalSectionsFunctor X Λ).obj F)
         (compactOpenExtensionCoconeMap F U s) =
-      ⟨(globalSectionsAddEquiv F).symm (extendByZeroToTop F U s),
+      ⟨(globalSectionsAddEquiv F).symm (extendByZeroToTop F U.toClopens s),
         smoothPart_globalSections_extByZero_mem F U s⟩ :=
   (rfl)
 
@@ -784,7 +471,9 @@ private lemma eq_compactOpenExtensionCocone_ι_app
         (smoothPartRestrictAddEquiv ((globalSectionsFunctor X Λ).obj F) x).val)))
   refine Eq.trans ?_ h1.symm
   apply (globalSectionsAddEquiv F).injective
-  rw [AddEquiv.apply_symm_apply, extendByZeroToTop_map_toOpens, hx]
+  refine (congrArg (globalSectionsAddEquiv F) hx.symm).trans ?_
+  rw [CompactOpens.charFn_def]
+  exact (extendByZeroToTop_map_toOpens F U.toClopens _).symm
 
 /-- The colimit `colim_U F(U)` of compactly supported sections over compact open sets identifies
 with the smooth part `F(X)^s` of global sections. -/
@@ -807,8 +496,8 @@ def isColimitCompactOpenExtensionCocone :
             (compactOpenExtensionCoconeMap F U t)).val =
           (smoothPartRestrictAddEquiv ((globalSectionsFunctor X Λ).obj F)
             (compactOpenExtensionCoconeMap F U t)).val := by
-        rw [hm]
-        exact charFn_smul_extendByZeroToTop F U t
+        rw [hm, CompactOpens.charFn_def]
+        exact charFn_smul_extendByZeroToTop F U.toClopens t
       refine (compactOpenExtension_descOn_eq F s ht.choose_spec hU).trans ?_
       have hres : F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op
             (globalSectionsAddEquiv F (smoothPartRestrictAddEquiv
@@ -817,7 +506,7 @@ def isColimitCompactOpenExtensionCocone :
         rw [hm]
         exact (congrArg (F.presheaf.map (homOfLE (le_top : U.toOpens ≤ ⊤)).op)
           (AddEquiv.apply_symm_apply (globalSectionsAddEquiv F) _)).trans
-          (map_toOpens_extendByZeroToTop F U t)
+          (map_toOpens_extendByZeroToTop F U.toClopens t)
       exact congrArg (s.ι.app U) hres)
     (fun s m hm ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ by
       have hsupp := TauCeti.mem_smoothPart_compactOpenIdeal_iff.1

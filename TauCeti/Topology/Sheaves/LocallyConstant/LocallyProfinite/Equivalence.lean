@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Sheaves.LocallyConstant.LocallyProfinite.SheafOfModule
 
 import TauCeti.Topology.LocallyConstant.Algebra
+import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Spectral.Prespectral
 
 /-!
@@ -65,13 +66,16 @@ private def sheafToSheafOfModuleGlobalSectionsApp (F : X.Sheaf (ModuleCat.{u} Λ
   toFun x := (sheafOfModulePresheafAddEquiv (X := X) (Λ := Λ)
       (M := (globalSectionsFunctor X Λ).obj F) (W := W)).symm
     ⟨fun ⟨U, hU⟩ ↦ (Sheaf.globalSectionsAddEquiv F).symm
-        (Sheaf.extendByZeroToTop F U
+        (Sheaf.extendByZeroToTop F U.toClopens
           (F.presheaf.map (homOfLE (SetLike.coe_subset_coe.mp hU)).op x)),
       fun ⟨U, hU⟩ V hV ↦ by
         dsimp only
-        rw [Sheaf.charFn_smul_extendByZeroToTop_of_le F hV,
-          ← ConcreteCategory.comp_apply, ← F.presheaf.map_comp]
-        rfl⟩
+        refine (congrArg (· • _) (CompactOpens.charFn_def Λ V)).trans ?_
+        refine (Sheaf.charFn_smul_extendByZeroToTop_of_le F
+          (V := V.toClopens) (U := U.toClopens) hV _).trans ?_
+        exact congrArg (fun t ↦ (Sheaf.globalSectionsAddEquiv F).symm
+          (Sheaf.extendByZeroToTop F V.toClopens t))
+          (TopCat.Presheaf.map_map_apply F.presheaf _ _ _ x)⟩
   map_add' _ _ := by
     refine (sheafOfModulePresheafAddEquiv (X := X) (Λ := Λ)
       (M := (globalSectionsFunctor X Λ).obj F) (W := W)).injective ?_
@@ -93,7 +97,7 @@ private theorem sheafToSheafOfModuleGlobalSectionsApp_apply (F : X.Sheaf (Module
     (sheafOfModulePresheafAddEquiv (X := X) (Λ := Λ) (M := (globalSectionsFunctor X Λ).obj F)
         (sheafToSheafOfModuleGlobalSectionsApp F W x)).val ⟨U, hU⟩ =
       (Sheaf.globalSectionsAddEquiv F).symm
-        (Sheaf.extendByZeroToTop F U
+        (Sheaf.extendByZeroToTop F U.toClopens
           (F.presheaf.map (homOfLE (SetLike.coe_subset_coe.mp hU)).op x)) :=
   rfl
 
@@ -125,8 +129,7 @@ private def sheafToSheafOfModuleGlobalSectionsPreHom (F : X.Sheaf (ModuleCat.{u}
       sheafOfModulePresheafAddEquiv_map, happ, sheafToSheafOfModuleGlobalSectionsApp_apply,
       sheafToSheafOfModuleGlobalSectionsApp_apply]
     congr 2
-    rw [← ConcreteCategory.comp_apply, ← F.presheaf.map_comp]
-    rfl
+    exact TopCat.Presheaf.map_map_apply F.presheaf _ _ _ x
 
 /-- Canonical morphism `F ⟶ F_{Γ(X, F)}` from a sheaf of `Λ`-modules to the sheaf associated to
 its global sections. -/
@@ -143,7 +146,7 @@ theorem sheafToSheafOfModuleGlobalSectionsHom_apply
     (sheafOfModulePresheafAddEquiv (X := X) (Λ := Λ) (M := (globalSectionsFunctor X Λ).obj F)
         ((sheafToSheafOfModuleGlobalSectionsHom F).hom.app (op W) x)).val ⟨U, hU⟩ =
       (Sheaf.globalSectionsAddEquiv F).symm
-        (Sheaf.extendByZeroToTop F U
+        (Sheaf.extendByZeroToTop F U.toClopens
           (F.presheaf.map (homOfLE (SetLike.coe_subset_coe.mp hU)).op x)) :=
   (rfl)
 
@@ -172,36 +175,46 @@ def sheafToSheafOfModuleGlobalSectionsNatTrans :
           (F.presheaf.map (homOfLE (SetLike.coe_subset_coe.mp hU)).op x) :=
       (ConcreteCategory.congr_hom
         (φ.hom.naturality (homOfLE (SetLike.coe_subset_coe.mp hU)).op) x).symm
-    rw [hnat, Sheaf.extendByZeroToTop_naturality]
     apply (Sheaf.globalSectionsAddEquiv G).injective
-    rw [AddEquiv.apply_symm_apply, Sheaf.globalSectionsAddEquiv_map, AddEquiv.apply_symm_apply]
+    exact (AddEquiv.apply_symm_apply (Sheaf.globalSectionsAddEquiv G) _).trans
+      (((congrArg (G.extendByZeroToTop U.toClopens) hnat).trans
+        ((Sheaf.extendByZeroToTop_naturality φ U.toClopens _).trans
+          (congrArg (φ.hom.app (op ⊤))
+            (AddEquiv.apply_symm_apply (Sheaf.globalSectionsAddEquiv F) _).symm))).trans
+        (Sheaf.globalSectionsAddEquiv_map _ _ φ _).symm)
 
 private theorem isIso_sheafToSheafOfModuleGlobalSectionsHom [LocallyCompactSpace X]
     (F : X.Sheaf (ModuleCat.{u} Λ)) :
     IsIso (sheafToSheafOfModuleGlobalSectionsHom F) := by
   refine TopCat.Sheaf.isIso_iff_isIso_basis (B := CompactOpens.toOpens (α := X))
     CompactOpens.isBasis_range_toOpens_of_locallyCompactSpace fun U ↦ ?_
-  let e₁ := Sheaf.charFnRangeEquivSections F U
+  let e₁ := Sheaf.charFnRangeEquivSections F U.toClopens
   let e₂ := sheafOfModuleCompactOpenEquiv ((globalSectionsFunctor X Λ).obj F) U
   have hcomp : ∀ x : F.presheaf.obj (op U.toOpens),
-      e₂ ((sheafToSheafOfModuleGlobalSectionsHom F).hom.app (op U.toOpens) x) = e₁.symm x := by
+      (RestrictScalars.addEquiv _ _ _
+          (e₂ ((sheafToSheafOfModuleGlobalSectionsHom F).hom.app (op U.toOpens) x))).val =
+        (RestrictScalars.addEquiv _ _ _ (e₁.symm x)).val := by
     intro x
-    apply (RestrictScalars.addEquiv _ _ _).injective
-    ext1
     refine (sheafOfModuleCompactOpenEquiv_apply_coe ((globalSectionsFunctor X Λ).obj F) U
       _).trans ?_
-    have hid : F.presheaf.map (homOfLE (le_refl U.toOpens)).op x = x := by
-      have h : homOfLE (le_refl U.toOpens) = 𝟙 U.toOpens := rfl
-      rw [h, op_id, F.presheaf.map_id]
-      rfl
     have hval := sheafToSheafOfModuleGlobalSectionsHom_apply F U.toOpens x U Set.Subset.rfl
-    rw [hid] at hval
-    exact hval.trans (Sheaf.charFnRangeEquivSections_symm_apply_coe F U x).symm
+    exact hval.trans ((congrArg (fun t ↦ (Sheaf.globalSectionsAddEquiv F).symm
+      (Sheaf.extendByZeroToTop F U.toClopens t))
+      (TopCat.Presheaf.map_apply_eq_self F.presheaf _ x)).trans
+      (Sheaf.charFnRangeEquivSections_symm_apply_coe F U.toClopens x).symm)
   refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨fun x y h ↦ ?_, fun y ↦ ?_⟩
   · apply e₁.symm.injective
+    apply (RestrictScalars.addEquiv _ _ _).injective
+    ext1
     rw [← hcomp x, ← hcomp y, h]
-  · refine ⟨e₁ (e₂ y), e₂.injective ?_⟩
-    rw [hcomp, e₁.symm_apply_apply]
+  · refine ⟨e₁ ((RestrictScalars.addEquiv _ _ _).symm
+        ⟨(RestrictScalars.addEquiv _ _ _ (e₂ y)).val,
+          (CompactOpens.charFn_def Λ U) ▸ (RestrictScalars.addEquiv _ _ _ (e₂ y)).property⟩),
+      e₂.injective ?_⟩
+    apply (RestrictScalars.addEquiv _ _ _).injective
+    ext1
+    exact (hcomp _).trans (congrArg (fun z ↦ (RestrictScalars.addEquiv _ _ _ z).val)
+      (e₁.symm_apply_apply _))
 
 /-- Natural isomorphism `id ≅ Γ(X, -) ⋙ F_{(-)}` giving the unit of
 `TopCat.sheafEquivCompleteModules`. -/
@@ -278,8 +291,9 @@ theorem unit_counit_globalSectionsSheafOfModule
   rw [LinearEquiv.apply_symm_apply, LinearEquiv.ofBijective_apply]
   refine TauCeti.completePart.ext fun U ↦ ?_
   rw [globalSectionsSheafOfModuleEquiv_apply_coe, Sheaf.globalSectionsAddEquiv_map]
-  rw [sheafToSheafOfModuleGlobalSectionsHom_apply, Sheaf.extendByZeroToTop_map_toOpens,
-    AddEquiv.symm_apply_apply, TauCeti.toCompletePart_apply_coe]
+  rw [sheafToSheafOfModuleGlobalSectionsHom_apply,
+    Sheaf.extendByZeroToTop_map_toOpens F U.toClopens, AddEquiv.symm_apply_apply,
+    TauCeti.toCompletePart_apply_coe, CompactOpens.charFn_def]
 
 variable (X Λ)
 
@@ -356,7 +370,7 @@ theorem sheafEquivCompleteModules_unitIso_hom_app_app_apply_coe [LocallyCompactS
         (M := (globalSectionsFunctor X Λ).obj F)
         (((sheafEquivCompleteModules X Λ).unitIso.hom.app F).hom.app (op W) x)).val ⟨U, hU⟩ =
       (Sheaf.globalSectionsAddEquiv F).symm
-        (Sheaf.extendByZeroToTop F U
+        (Sheaf.extendByZeroToTop F U.toClopens
           (F.presheaf.map (homOfLE (SetLike.coe_subset_coe.mp hU)).op x)) := by
   rw [sheafEquivCompleteModules_unitIso_hom_app]
   exact sheafToSheafOfModuleGlobalSectionsHom_apply F W x U hU
