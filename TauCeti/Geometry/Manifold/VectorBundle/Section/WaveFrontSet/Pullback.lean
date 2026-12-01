@@ -273,9 +273,11 @@ theorem IsPullbackAdmissible.chartReading (hT : IsPullbackAdmissible T f) (α : 
       (contMDiffOn_baseSetChart_symm _ (f α)) (baseSetChart_source_subset _ (f α)) hfx h with
       h | ⟨rfl, -⟩
     · exact h
-    · exact absurd (hζη.symm.trans ((congrArg (toDual ℝ E').symm
-        (ContinuousLinearMap.zero_comp _)).trans (map_zero _)))
-        (Distribution.mem_waveFrontSet_iff.1 hζ).2.1
+    · -- `ζ` reads the zero covector, so `ζ = 0`, which `WF(T_{f α})` excludes.
+      have hζ0 : ζ = 0 := by
+        rw [← hζη, LinearIsometryEquiv.map_eq_zero_iff]
+        exact ContinuousLinearMap.zero_comp _
+      exact absurd hζ0 (Distribution.mem_waveFrontSet_iff.1 hζ).2.1
   have hw' : c (c.symm w) = w := c.right_inv hw.1
   -- The derivative of `Φ_α` sends `ζ`, which reads `η`, to `η ∘ D f(x)` read in `c`.
   have key : (fderiv ℝ (c' ∘ f ∘ c.symm) w).adjoint ζ = (toDual ℝ E).symm
@@ -445,30 +447,20 @@ theorem pullback_smul (a : ℝ) (hT : IsPullbackAdmissible T f) :
 @[simp]
 theorem pullback_zero : (0 : BundleDistribution J Y ℝ (Trivial Y ℝ)).pullback f
     (isPullbackAdmissible_zero f) = 0 := by
-  refine ((eq_pullback_iff _).2 fun α ↦ ?_).symm
-  refine (Eq.trans ?_ (Distribution.pullback_zero _ _).symm).trans
-    (pullback_eq_pullback_of_eq _ _ (chartReading_zero (f α)).symm _ _)
-  rw [chartReading_zero, map_zero]
+  simpa using pullback_smul 0 (isPullbackAdmissible_zero f)
 
 /-- `f^*` commutes with negation. -/
 theorem pullback_neg (hT : IsPullbackAdmissible T f) :
     (-T).pullback f hT.neg = -T.pullback f hT := by
-  refine ((eq_pullback_iff _).2 fun α ↦ ?_).symm
-  refine (Eq.trans ?_ (Distribution.pullback_neg _ _ fun x hx η hη ↦
-    hT.chartReading α x hx η ((Distribution.waveFrontSet_neg _).subset hη)).symm).trans
-    (pullback_eq_pullback_of_eq _ _ (chartReading_neg T (f α)).symm _ _)
-  rw [chartReading_neg, map_neg, restrictCLM_chartReading_pullback]
+  simpa using pullback_smul (-1) hT
 
 /-- `f^*` commutes with subtraction. -/
 theorem pullback_sub {S T : BundleDistribution J Y ℝ (Trivial Y ℝ)}
     (hS : IsPullbackAdmissible S f) (hT : IsPullbackAdmissible T f) :
     (S - T).pullback f (hS.sub hT) = S.pullback f hS - T.pullback f hT := by
-  refine ((eq_pullback_iff _).2 fun α ↦ ?_).symm
-  refine (Eq.trans ?_ (Distribution.pullback_sub _ _ (hS.chartReading α)
-    (hT.chartReading α)).symm).trans
-      (pullback_eq_pullback_of_eq _ _ (chartReading_sub S T (f α)).symm _ _)
-  rw [chartReading_sub, map_sub, restrictCLM_chartReading_pullback,
-    restrictCLM_chartReading_pullback]
+  simp only [sub_eq_add_neg]
+  rw [← pullback_neg hT]
+  exact pullback_add hS hT.neg
 
 /-! ### The wave front set of the pullback -/
 
