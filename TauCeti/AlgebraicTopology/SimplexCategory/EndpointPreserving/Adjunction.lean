@@ -67,7 +67,7 @@ def adjoinBot : AugmentedSimplexCategory ⥤ BotPreserving where
     induction i using Fin.cases <;> simp [toOrderHom_comp]
 
 @[simp]
-theorem adjoinBot_obj (X : AugmentedSimplexCategory) :
+theorem _root_.AugmentedSimplexCategory.adjoinBot_obj (X : AugmentedSimplexCategory) :
     adjoinBot.obj X = BotPreserving.mk X.card := (rfl)
 
 @[simp]
@@ -89,12 +89,13 @@ theorem forgetBot_map_toOrderHom {X Y : BotPreserving} (f : X ⟶ Y) :
     toOrderHom (forgetBot.map f) = f.hom.toOrderHom :=
   toOrderHom_inclusion_map f.hom
 
-private def unitApp : (X : AugmentedSimplexCategory) →
+private def _root_.AugmentedSimplexCategory.unitApp : (X : AugmentedSimplexCategory) →
     X ⟶ forgetBot.obj (adjoinBot.obj X)
   | .star => WithInitial.starInitial.to _
   | .of X => Hom.mk (Fin.succOrderEmb (X.len + 1)).toOrderHom
 
-private theorem unitApp_apply (X : AugmentedSimplexCategory) (i : Fin X.card) :
+private theorem _root_.AugmentedSimplexCategory.unitApp_apply
+    (X : AugmentedSimplexCategory) (i : Fin X.card) :
     toOrderHom (unitApp X) i = i.succ := by
   cases X with
   | star => exact i.elim0
@@ -177,7 +178,8 @@ def adjoinBotAdjunction : adjoinBot ⊣ forgetBot :=
 
 /-- The unit embeds each old vertex immediately above the new bottom. -/
 @[simp]
-theorem adjoinBotAdjunction_unit_app (X : AugmentedSimplexCategory) (i : Fin X.card) :
+theorem _root_.AugmentedSimplexCategory.adjoinBotAdjunction_unit_app
+    (X : AugmentedSimplexCategory) (i : Fin X.card) :
     toOrderHom (X := X) (Y := forgetBot.obj (adjoinBot.obj X))
       (adjoinBotAdjunction.unit.app X) i = i.succ :=
   unitApp_apply X i
@@ -191,7 +193,8 @@ theorem adjoinBotAdjunction_counit_app_succ (Y : BotPreserving)
 
 /-- Restriction along the unit simply removes the newly adjoined bottom vertex. -/
 @[simp]
-theorem adjoinBotAdjunction_homEquiv_apply (X : AugmentedSimplexCategory)
+theorem _root_.AugmentedSimplexCategory.adjoinBotAdjunction_homEquiv_apply
+    (X : AugmentedSimplexCategory)
     (Y : BotPreserving) (f : adjoinBot.obj X ⟶ Y) (i : Fin X.card) :
     toOrderHom (adjoinBotAdjunction.homEquiv X Y f) i = f.hom.toOrderHom i.succ := by
   rw [Adjunction.homEquiv_unit, toOrderHom_comp, forgetBot_map_toOrderHom]
@@ -201,7 +204,8 @@ theorem adjoinBotAdjunction_homEquiv_apply (X : AugmentedSimplexCategory)
 
 /-- On old vertices the inverse hom equivalence is the original monotone map. -/
 @[simp]
-theorem adjoinBotAdjunction_homEquiv_symm_apply_succ (X : AugmentedSimplexCategory)
+theorem _root_.AugmentedSimplexCategory.adjoinBotAdjunction_homEquiv_symm_apply_succ
+    (X : AugmentedSimplexCategory)
     (Y : BotPreserving) (f : X ⟶ forgetBot.obj Y) (i : Fin X.card) :
     ((adjoinBotAdjunction.homEquiv X Y).symm f).hom.toOrderHom i.succ = toOrderHom f i := by
   rw [Adjunction.homEquiv_counit, WideSubcategory.comp_def, comp_toOrderHom]
