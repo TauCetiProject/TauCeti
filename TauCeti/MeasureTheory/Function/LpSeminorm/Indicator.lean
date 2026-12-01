@@ -24,8 +24,8 @@ sets, and for `r = ∞` it is the bound of each piece by `‖g‖_∞`. Such sum
 cut into many pieces of comparable size, as in the dyadic decompositions behind the Christ–Kiselev
 lemma.
 
-For `0 < p < ∞` the `p`-th powers of the `Lᵖ` seminorms of two functions with disjoint supports
-add up to that of their sum (`TauCeti.eLpNorm_add_rpow_of_disjoint`).
+For `0 < p < ∞` the `p`-th powers of the `Lᵖ` seminorms of two functions whose supports are
+disjoint up to a null set add up to that of their sum (`MeasureTheory.AEDisjoint.eLpNorm_add_rpow`).
 
 A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a function in `Lᵖ(t)`
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`).
@@ -92,22 +92,22 @@ theorem sum_eLpNorm_indicator_le {α ι F : Type*} [MeasurableSpace α] [Topolog
         congr 2
         field_simp
 
-/-- **Disjoint supports.** For `0 < p < ∞`, the `p`-th powers of `Lᵖ` seminorms add over two
-functions with disjoint supports. -/
-theorem eLpNorm_add_rpow_of_disjoint {α E : Type*} [MeasurableSpace α] [TopologicalSpace E]
-    [ESeminormedAddMonoid E] [ContinuousAdd E] {μ : Measure α} {p : ℝ≥0∞} (hp0 : p ≠ 0)
-    (hp : p ≠ ∞) {f g : α → E}
-    (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
-    (hfg : Disjoint (Function.support f) (Function.support g)) :
+/-- **Almost disjoint supports.** For `0 < p < ∞`, the `p`-th powers of `Lᵖ` seminorms add over
+two functions whose supports intersect in a null set. -/
+theorem _root_.MeasureTheory.AEDisjoint.eLpNorm_add_rpow {α E : Type*} [MeasurableSpace α]
+    [TopologicalSpace E] [ESeminormedAddMonoid E] [ContinuousAdd E] {μ : Measure α} {p : ℝ≥0∞}
+    {f g : α → E} (hfg : AEDisjoint μ (Function.support f) (Function.support g)) (hp0 : p ≠ 0)
+    (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) :
     eLpNorm (f + g) p μ ^ p.toReal = eLpNorm f p μ ^ p.toReal + eLpNorm g p μ ^ p.toReal := by
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   simp only [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp, hf, hg, hf.add hg, ← ENNReal.rpow_mul,
     one_div, inv_mul_cancel₀ hp'.ne', ENNReal.rpow_one]
   rw [← lintegral_add_left' (hf.eNorm.pow_const _)]
-  refine lintegral_congr fun x ↦ ?_
-  by_cases hx : f x = 0
-  · simp [hx, ENNReal.zero_rpow_of_pos hp']
-  · simp [Function.notMem_support.1 (Set.disjoint_left.1 hfg hx), ENNReal.zero_rpow_of_pos hp']
+  refine lintegral_congr_ae ?_
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hfg.eq] with x hx
+  by_cases hfx : f x = 0
+  · simp [hfx, ENNReal.zero_rpow_of_pos hp']
+  · simp [Function.notMem_support.1 fun hgx ↦ hx ⟨hfx, hgx⟩, ENNReal.zero_rpow_of_pos hp']
 
 /-- A function in `Lᵖ(t ∩ s)`, extended by zero off the measurable set `s`, lies in `Lᵖ(t)`. -/
 theorem memLp_indicator_of_memLp_restrict_inter {α ε : Type*} [MeasurableSpace α]

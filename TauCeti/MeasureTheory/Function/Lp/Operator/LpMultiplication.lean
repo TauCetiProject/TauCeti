@@ -336,9 +336,10 @@ theorem norm_indicatorMultiplication_add_rpow_of_disjoint (hp : p ≠ ∞) {t : 
   simp only [Lp.norm_def, ENNReal.toReal_rpow, hsum,
     eLpNorm_congr_ae (indicatorMultiplication_ae (𝕜 := 𝕜) hs f),
     eLpNorm_congr_ae (indicatorMultiplication_ae (𝕜 := 𝕜) ht g),
-    TauCeti.eLpNorm_add_rpow_of_disjoint (zero_lt_one.trans_le Fact.out).ne' hp
-      ((Lp.aestronglyMeasurable f).indicator hs) ((Lp.aestronglyMeasurable g).indicator ht)
-      (hst.mono Set.support_indicator_subset Set.support_indicator_subset)]
+    AEDisjoint.eLpNorm_add_rpow
+      (hst.mono Set.support_indicator_subset Set.support_indicator_subset).aedisjoint
+      (zero_lt_one.trans_le Fact.out).ne' hp ((Lp.aestronglyMeasurable f).indicator hs)
+      ((Lp.aestronglyMeasurable g).indicator ht)]
   exact ENNReal.toReal_add
     (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
       ((Lp.memLp f).indicator hs.nullMeasurableSet).eLpNorm_ne_top)
