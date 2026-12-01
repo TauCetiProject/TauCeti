@@ -325,11 +325,9 @@ theorem _root_.ValuationSubring.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne
   let n : GL (Fin N) K := permutationGL π⁻¹ * diagGL s
   have hpos : 0 < A.valuation (ϖ : K) := pos_iff_ne_zero.mpr (by simp)
   have hsub (x : Fin N) : (x - a).val = if a ≤ x then x.val - a.val else N + x.val - a.val := by
-    rw [Fin.val_sub]
     by_cases h : a ≤ x
-    · have : N - a.val + x.val = N + (x.val - a.val) := by have : a.val ≤ x.val := h; omega
-      rw [ite_eq_left h, this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-    · have : x.val < a.val := not_le.mp h; rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]; omega
+    · simpa [h] using Fin.coe_sub_iff_le.mpr h
+    · simpa [h] using Fin.coe_sub_iff_lt.mpr (not_le.mp h)
   obtain ⟨hk1, hklow, hkdiag⟩ := (mem_map_iwahoriOne_iff (A := A)).mp hk
   have hentry (i j : Fin N) :
       ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =

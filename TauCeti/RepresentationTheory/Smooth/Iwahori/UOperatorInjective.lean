@@ -193,14 +193,8 @@ theorem iwahoriUOperatorHom_inv_uniformizer_injective {N : ℕ}
     (a : Fin N) :
     Function.Injective (ρ.iwahoriUOperatorHom hI
       ⟨TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1),
-        (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun i j hij ↦ by
-          by_cases hi : a ≤ i
-          · simp [hi, hi.trans hij]
-          · by_cases hj : a ≤ j
-            · have hpos : 0 < (Valued.v (R := K)).valuationSubring.valuation (ϖ : K) :=
-                pos_iff_ne_zero.mpr (by simp)
-              simpa [hi, hj, Units.val_inv_eq_inv_val] using (one_le_inv₀ hpos).mpr hϖ.le
-            · simp [hi, hj]⟩) := by
+        (Valued.v (R := K)).valuationSubring.valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid
+          hϖ.le a⟩) := by
   classical
   have : NeZero N := ⟨Nat.ne_zero_of_lt a.isLt⟩
   let 𝒪 := (Valued.v (R := K)).valuationSubring
@@ -253,12 +247,7 @@ theorem exists_strictMono_iwahoriUOperatorHom_injective {N : ℕ}
     simpa [Units.val_inv_eq_inv_val] using (one_lt_inv₀ (pos_iff_ne_zero.mpr (by simp))).mpr hϖ
   let s (a : Fin N) : Fin N → Kˣ := fun i ↦ if a ≤ i then ϖ⁻¹ else 1
   let ds (a : Fin N) : 𝒪.valuation.dominantDiagSubmonoid (Fin N) :=
-    ⟨TauCeti.diagGL (s a), (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr fun i j hij ↦ by
-      by_cases hi : a ≤ i
-      · simp [s, hi, hi.trans hij]
-      · by_cases hj : a ≤ j
-        · simpa [s, hi, hj] using hinv_gt.le
-        · simp [s, hi, hj]⟩
+    ⟨TauCeti.diagGL (s a), 𝒪.valuation.diagGL_ite_inv_mem_dominantDiagSubmonoid hϖ.le a⟩
   let t : Fin N → Kˣ := ((List.finRange N).map s).prod
   have ht_eq : t = ∏ a : Fin N, s a := by
     dsimp only [t]; rw [← List.prod_toFinset _ (List.nodup_finRange N), List.toFinset_finRange]
