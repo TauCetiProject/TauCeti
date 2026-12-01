@@ -15,8 +15,8 @@ If `B` gives a composition step to `A ⊔ B`, then `A ⊓ B` gives a composition
 Noether's second isomorphism theorem. In particular, if a subgroup `A` and a normal subgroup `B`
 with simple quotient generate the group, then `A ⊓ B` gives a composition step to `A`, with factor
 identified with `G ⧸ B` by `Subgroup.quotientSubgroupOfMulEquivOfSupEqTop`. Two distinct
-composition steps to the same subgroup therefore meet in a subgroup giving a composition step to
-each.
+composition steps to the same subgroup generate it, and therefore meet in a subgroup giving a
+composition step to each.
 
 The intersection step is used in the proof of Glauberman independence of the series.
 
@@ -26,6 +26,8 @@ The intersection step is used in the proof of Glauberman independence of the ser
   `A` when `B` gives a composition step to `A ⊔ B`.
 * `Subgroup.isCompositionStep_inf_of_sup_eq_top`: the composition step from `A ⊓ B` to `A` when
   `A ⊔ B = ⊤`.
+* `Subgroup.sup_eq_of_isCompositionStep_of_ne`: two distinct composition steps to the same
+  subgroup generate it.
 * `Subgroup.isCompositionStep_inf_of_ne`: the composition steps from the intersection of two
   distinct composition steps to the same subgroup to each of them.
 
@@ -68,11 +70,9 @@ theorem isCompositionStep_inf_of_sup_eq_top (A B : Subgroup G) [B.Normal]
   · exact (quotientSubgroupOfMulEquivOfSupEqTop ⊤ B (top_sup_eq B)).isSimpleGroup
 
 open TauCeti in
-/-- Two distinct composition steps to the same subgroup `K` meet in a subgroup giving a
-composition step to each of them. -/
-theorem isCompositionStep_inf_of_ne {U V K : Subgroup G} (hU : U.IsCompositionStep K)
-    (hV : V.IsCompositionStep K) (hne : U ≠ V) :
-    (U ⊓ V).IsCompositionStep U ∧ (U ⊓ V).IsCompositionStep V := by
+/-- Two distinct composition steps to the same subgroup `K` generate `K`. -/
+theorem sup_eq_of_isCompositionStep_of_ne {U V K : Subgroup G} (hU : U.IsCompositionStep K)
+    (hV : V.IsCompositionStep K) (hne : U ≠ V) : U ⊔ V = K := by
   have hU' := (isCompositionStep_iff_isCoatom hU.lt.le hU.normal).1 hU
   have hV' := (isCompositionStep_iff_isCoatom hV.lt.le hV.normal).1 hV
   have hsup : U.subgroupOf K ⊔ V.subgroupOf K = ⊤ := codisjoint_iff.mp <|
@@ -80,8 +80,15 @@ theorem isCompositionStep_inf_of_ne {U V K : Subgroup G} (hU : U.IsCompositionSt
       hU'.codisjoint_of_ne hV' fun e ↦ hne <| by
         simpa [inf_of_le_left hU.lt.le, inf_of_le_left hV.lt.le] using
           subgroupOf_inj.1 (congrArg Subtype.val e)
-  have hK : U ⊔ V = K := le_antisymm (sup_le hU.lt.le hV.lt.le) <|
+  exact le_antisymm (sup_le hU.lt.le hV.lt.le) <|
     subgroupOf_eq_top.1 (by rw [subgroupOf_sup hU.lt.le hV.lt.le, hsup])
+
+/-- Two distinct composition steps to the same subgroup `K` meet in a subgroup giving a
+composition step to each of them. -/
+theorem isCompositionStep_inf_of_ne {U V K : Subgroup G} (hU : U.IsCompositionStep K)
+    (hV : V.IsCompositionStep K) (hne : U ≠ V) :
+    (U ⊓ V).IsCompositionStep U ∧ (U ⊓ V).IsCompositionStep V := by
+  have hK := sup_eq_of_isCompositionStep_of_ne hU hV hne
   exact ⟨isCompositionStep_inf_of_isCompositionStep_sup U V (hK ▸ hV),
     inf_comm V U ▸ isCompositionStep_inf_of_isCompositionStep_sup V U (sup_comm U V ▸ hK ▸ hU)⟩
 
