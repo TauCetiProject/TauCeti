@@ -65,7 +65,7 @@ theorem exists_norm_eq_and_isUnit_div_mul_finiteAdeleEquiv_eq {K L : Type} [Fiel
     (hk_inf : ∀ w : InfinitePlace K, IsInfiniteLocalNorm K L w k) :
     ∃ (z : Lˣ) (c : FiniteAdeleRing (𝓞 L) L),
       Algebra.norm K (z : L) = (k : K) ∧ IsUnit c ∧
-        ((Units.map (algebraMap L (FiniteAdeleRing (𝓞 L) L)).toMonoidHom z / t :
+        ((FiniteAdeleRing.unitEmbedding (𝓞 L) L z / t :
             (FiniteAdeleRing (𝓞 L) L)ˣ) : FiniteAdeleRing (𝓞 L) L) *
           finiteAdeleEquiv L L g.toRingEquiv c = c := by
   have : IsCyclic (L ≃ₐ[K] L) := ⟨⟨g, fun σ ↦ Subgroup.mem_zpowers_iff.mp (hg σ)⟩⟩
@@ -78,15 +78,15 @@ theorem exists_norm_eq_and_isUnit_div_mul_finiteAdeleEquiv_eq {K L : Type} [Fiel
   refine ⟨z, ?_⟩
   have hprod : ∏ i ∈ Finset.range (orderOf g.toRingEquiv),
       finiteAdeleEquiv L L (g.toRingEquiv ^ i)
-        ((Units.map (algebraMap L (FiniteAdeleRing (𝓞 L) L)).toMonoidHom z / t :
+        ((FiniteAdeleRing.unitEmbedding (𝓞 L) L z / t :
           (FiniteAdeleRing (𝓞 L) L)ˣ) : FiniteAdeleRing (𝓞 L) L) = 1 := by
     rw [AlgEquiv.orderOf_toRingEquiv,
       ← finiteAdeleExtension_finiteAdeleNorm_eq_prod_range_orderOf hg]
-    let p : (FiniteAdeleRing (𝓞 L) L)ˣ :=
-      Units.map (algebraMap L (FiniteAdeleRing (𝓞 L) L)).toMonoidHom z
+    let p : (FiniteAdeleRing (𝓞 L) L)ˣ := FiniteAdeleRing.unitEmbedding (𝓞 L) L z
     have hNp : Units.map (finiteAdeleNorm K L) p = Units.map (finiteAdeleNorm K L) t := by
       apply Units.ext
-      simpa only [p, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      simpa only [p, Units.coe_map, FiniteAdeleRing.unitEmbedding_apply,
+        RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
         finiteAdeleNorm_algebraMap, hz] using hk_fin.symm
     have hdiv : Units.map (finiteAdeleNorm K L) (p / t) = 1 := by
       rw [map_div, hNp, div_self']
@@ -108,7 +108,7 @@ theorem exists_norm_eq_and_isUnit_div_mul_finiteAdeleEquiv_eq_of_isTotallyComple
       algebraMap K (FiniteAdeleRing (𝓞 K) K) k) :
     ∃ (z : Lˣ) (c : FiniteAdeleRing (𝓞 L) L),
       Algebra.norm K (z : L) = (k : K) ∧ IsUnit c ∧
-        ((Units.map (algebraMap L (FiniteAdeleRing (𝓞 L) L)).toMonoidHom z / t :
+        ((FiniteAdeleRing.unitEmbedding (𝓞 L) L z / t :
             (FiniteAdeleRing (𝓞 L) L)ˣ) : FiniteAdeleRing (𝓞 L) L) *
           finiteAdeleEquiv L L g.toRingEquiv c = c :=
   exists_norm_eq_and_isUnit_div_mul_finiteAdeleEquiv_eq hg hk_fin fun w ↦
