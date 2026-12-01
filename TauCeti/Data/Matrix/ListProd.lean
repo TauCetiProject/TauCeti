@@ -55,6 +55,6 @@ theorem vecMul_prod_ofFn_apply_eq_sum {n : ℕ} (F : Fin n → Matrix X X R) (φ
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true, Fin.prod_univ_castSucc,
       Fin.succ_castSucc, Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last]
-    rw [show (0 : Fin (n + 2)) = Fin.castSucc 0 from rfl, Fin.snoc_castSucc, mul_assoc]
+    rw [← Fin.castSucc_zero (n := n + 1), Fin.snoc_castSucc, mul_assoc]
 
 end Matrix

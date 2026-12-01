@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Basic
 public import TauCeti.LowDimTopology.Bordered.Torus.TypeA
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -41,9 +42,10 @@ arrow `η s → η t` of positive length
 (`TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl`): the box
 tensor product is the horizontal complex. When the horizontal arrows have injective sources and
 targets, its homology has dimension `|G| - 2 |H|`
-(`TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_add`), and it is `1`,
-the rank of `HF̂(S³)`, when the arrows pair off every basis element other than `η₀`, whatever the
-framing (`TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_eq_one`).
+(`TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card`), and
+it is `1`, the rank of `HF̂(S³)`, when the arrows pair off every basis element other than `η₀`,
+whatever the framing
+(`TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_eq_one`).
 
 **The filling with `M₀`.** Away from the framing `2τ`, the knot complex carries no `ρ₁₂`
 coefficient, so the only contributing paths are `ρ₂` followed by `ρ₁`: from the end of a horizontal
@@ -68,7 +70,7 @@ the naive pairing need not be invariant (compare `TauCeti.StrandsAlgebra.torusRh
 
 * `TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl`: the
   differential of `M_∞ ⊠ N` is the horizontal differential.
-* `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_add`,
+* `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card`,
   `TauCeti.SimplifiedKnotComplex.finrank_homology_torusRho₃Rho₂TypeA_typeD_eq_one`: the homology of
   `M_∞ ⊠ N` has dimension `|G| - 2 |H|`, and `1` when the horizontal arrows pair off the basis.
 * `TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₂Rho₁TypeA_typeD`: away from the
@@ -145,16 +147,6 @@ private def horizRow (c : G → R) (m : ℕ) : C.Gen n → R
     if n < 2 * C.tau ∧ (j : ℕ) + 1 + m = (n - 2 * C.tau).natAbs then c C.horizUnpaired else 0
   | _ => 0
 
-/-- A sum over `Fin L` of terms supported at the value `m`. -/
-private theorem sum_fin_ite_val_eq {M : Type*} [AddCommMonoid M] {L : ℕ} (m : ℕ)
-    (F : Fin L → M) :
-    ∑ k : Fin L, (if (k : ℕ) = m then F k else 0) = if h : m < L then F ⟨m, h⟩ else 0 := by
-  split_ifs with h
-  · rw [Fintype.sum_eq_single ⟨m, h⟩ fun k hk ↦ ite_eq_right_iff.2 fun hkm ↦
-      absurd (Fin.ext hkm) hk]
-    simp
-  · exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right_iff.2 fun hkm ↦ absurd (hkm ▸ k.isLt) h
-
 /-- The coefficients along `ρ₃` lead from the knot complex, written in the basis `η`, to the
 starts of the horizontal chains and, when `n < 2τ`, to the end of the unstable chain. -/
 private theorem vecMul_coeff_map_rho3 (φ : C.Gen n → R) :
@@ -186,7 +178,7 @@ private theorem horizRow_vecMul_coeff_map_rho23 (c : G → R) (m : ℕ) :
       map_zero, ite_self, Finset.sum_const_zero, Fintype.sum_sum_type, zero_mul, ite_mul,
       Fintype.sum_sigma, typeD_coeff_horizChain_horizChain, and_self, mul_ite, mul_one,
       typeD_coeff_unstableChain_horizChain, add_zero, zero_add]
-    simp only [sum_fin_ite_val_eq, ite_and]
+    simp only [sum_ite_val_eq, ite_and]
     rw [Fintype.sum_eq_single h' fun h hh ↦ by simp [hh]]
     have := k'.isLt
     simp only [ite_true]
@@ -200,8 +192,19 @@ private theorem horizRow_vecMul_coeff_map_rho23 (c : G → R) (m : ℕ) :
       mul_one, zero_add]
     by_cases hn : n < 2 * C.tau
     · simp only [hn, true_and, not_lt_of_gt hn, false_and, or_false]
-      rw [sum_fin_ite_val_eq]
-      split_ifs <;> first | rfl | omega | (simp only at *; omega)
+      rw [sum_ite_val_eq]
+      -- The `ρ₂₃` coefficient into `μ_{j'}` comes from `μ_{j' + 1}`, whose condition
+      -- `(j' + 1) + 1 + m = |n - 2τ|` is the condition on the right: the mixed branches contradict
+      -- each other, and when `j' + 1` is out of range the right condition fails as well.
+      split_ifs with h₁ h₂ h₃ h₄ h₅
+      · rfl
+      · rw [Fin.val_mk] at h₂
+        omega
+      · rw [Fin.val_mk] at h₂
+        omega
+      · rfl
+      · omega
+      · rfl
     · simp [hn]
 
 private theorem horizRow_vecMul_pow (c : G → R) (m : ℕ) :
@@ -225,7 +228,7 @@ private theorem horizRow_vecMul_coeff_map_rho2_inl (c : G → R) (m : ℕ) (b : 
     apply_ite (oneStrandChordCoord _ _ _), map_smul, oneStrandChordCoord_oneStrandChord,
     zero_ne_one, and_true, ↓reduceIte, smul_eq_mul, mul_zero, map_zero, ite_self,
     Finset.sum_const_zero, Fintype.sum_sum_type, zero_mul, ite_mul, Fintype.sum_sigma,
-    typeD_coeff_horizChain_inl, and_self, mul_one, mul_ite, sum_fin_ite_val_eq,
+    typeD_coeff_horizChain_inl, and_self, mul_one, mul_ite, sum_ite_val_eq,
     typeD_coeff_unstableChain_inl, zero_add]
   rw [Finset.sum_eq_zero (s := Finset.univ (α := Fin (n - 2 * C.tau).natAbs)) fun j _ ↦ by
     split_ifs <;> first | rfl | omega, add_zero]
@@ -293,6 +296,7 @@ theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl (φ : C.Gen 
   split_ifs <;> first | rfl | omega
 
 /-- The box tensor differential of `M_∞ ⊠ N` vanishes at the generators of the chains. -/
+@[simp]
 theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inr (φ : C.Gen n → R)
     (x : (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕
       Fin (n - 2 * C.tau).natAbs) :
@@ -396,6 +400,7 @@ variable (R) in
 /-- **The box tensor differential of `M₀` with the unknot complement of positive framing `m + 1`
 vanishes**: no coefficient lies along `ρ₁`, which the last input of every higher operation of `M₀`
 reads. -/
+@[simp]
 theorem typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_unknot (m : ℕ) :
     ((unknot R).typeD (m + 1)).typeABoxDifferential (torusRho₂Rho₁TypeA R) = 0 := by
   rw [torusRho₂Rho₁TypeA_eq_threePointTypeA]
@@ -440,7 +445,7 @@ variable {R : Type*} [Field R] [CharP R 2] {G V H : Type*} [Fintype G] [Decidabl
 /-- **The homology of the filling with `M_∞`.** When the horizontal arrows have positive lengths
 and injective sources and targets, the homology of `M_∞ ⊠ N` has dimension `|G| - 2 |H|`, in every
 framing `n`: it is the homology of the horizontal complex `η s ↦ η t`. -/
-theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_add (hlen : ∀ h, 0 < C.horizLength h)
+theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card (hlen : ∀ h, 0 < C.horizLength h)
     (hs : Function.Injective C.horizSource) (ht : Function.Injective C.horizTarget) :
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₃Rho₂TypeA_typeD_comp_self C n)) +
@@ -478,11 +483,9 @@ theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_add (hlen : ∀ h, 0 < C.h
         (LinearMap.range_eq_top.2 fun c ↦ ?_)))
       obtain ⟨ψ, rfl⟩ := LinearMap.funLeft_surjective_of_injective R R _ hs c
       exact ⟨ψ ᵥ* P, by simp [Matrix.vecMul_vecMul, P]⟩
-    have hP : Function.Injective P.vecMulLinear := fun x y hxy ↦ by
-      simpa [Matrix.vecMul_vecMul, P] using
-        congrArg (· ᵥ* (↑C.basisChange⁻¹ : Matrix G G R)) hxy
-    have hT : Function.Injective T := fun c c' hcc' ↦ funext fun h ↦ by
-      simpa [T, ht.extend_apply] using congrFun hcc' (C.horizTarget h)
+    have hP : Function.Injective P.vecMulLinear :=
+      Matrix.vecMul_injective_of_isUnit C.basisChange.isUnit
+    have hT : Function.Injective T := Function.extend_injective ht _
     rw [← LinearEquiv.finrank_map_eq e, ← h₁, hconj, h₂,
       ← (Submodule.equivMapOfInjective _ hP _).finrank_eq, LinearMap.finrank_range_of_inj hT,
       Module.finrank_fintype_fun_eq_card]
@@ -503,7 +506,7 @@ theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_eq_one (hlen : ∀ h, 0 < 
       (Sum.elim (Sum.elim C.horizSource C.horizTarget) fun _ : Unit ↦ C.horizUnpaired)) :
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₃Rho₂TypeA_typeD_comp_self C n)) = 1 := by
-  have h := finrank_homology_torusRho₃Rho₂TypeA_typeD_add C n hlen
+  have h := finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card C n hlen
     (fun h h' hh ↦ Sum.inl_injective (Sum.inl_injective (hpair.injective (a₁ := .inl (.inl h))
       (a₂ := .inl (.inl h')) hh)))
     (fun h h' hh ↦ Sum.inr_injective (Sum.inl_injective (hpair.injective (a₁ := .inl (.inr h))
@@ -518,8 +521,8 @@ including the positive framings, whose type `D` structures are not bounded. -/
 theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_unknot :
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₃Rho₂TypeA_typeD_comp_self (unknot R) n)) = 1 := by
-  simpa using finrank_homology_torusRho₃Rho₂TypeA_typeD_add (unknot R) n (fun h ↦ h.elim)
-    (fun h ↦ h.elim) fun h ↦ h.elim
+  simpa using finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card (unknot R) n
+    (fun h ↦ h.elim) (fun h ↦ h.elim) fun h ↦ h.elim
 
 end SimplifiedKnotComplex
 
