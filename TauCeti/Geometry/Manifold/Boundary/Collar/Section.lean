@@ -65,7 +65,7 @@ theorem BundleComparison.exists_contMDiffSection_extension
   intro hdepth j f
   let N := ↥((𝓡∂ (n + 1)).boundary M)
   let IP := (𝓡 n).prod (𝓡∂ 1)
-  have hj : IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) ∞ j := isLocalDiffeomorph_opens_inclusion hdepth
+  have hj : IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) ∞ j := isLocalDiffeomorph_inclusion hdepth
   have hprod := (Diffeomorph.refl (𝓡 n) N ∞).isLocalDiffeomorph.prodMap hj
   have hf : IsLocalDiffeomorph IP (𝓡∂ (n + 1)) ∞ f := fun p ↦
     IsLocalDiffeomorphAt.comp (hf := hprod p)

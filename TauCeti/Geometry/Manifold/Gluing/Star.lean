@@ -85,7 +85,7 @@ private theorem isLocalDiffeomorph_apply_inclusion_starOverlap {i j : J} (hij : 
     IsLocalDiffeomorph I I n fun y : starOverlap ψ i j ↦
       (ψ i (Opens.inclusion (starOverlap_le hij) y) : X) := fun y ↦ by
   have hincl : IsLocalDiffeomorphAt I I n (Opens.inclusion (starOverlap_le (ψ := ψ) hij)) y :=
-    isLocalDiffeomorph_opens_inclusion _ y
+    isLocalDiffeomorph_inclusion _ y
   exact (hincl.comp (hg := hψ _)).comp (hg := isLocalDiffeomorph_subtype_val _)
 
 /-- **The transitions of a star gluing are local diffeomorphisms.** If every attaching map `ψ i` is
