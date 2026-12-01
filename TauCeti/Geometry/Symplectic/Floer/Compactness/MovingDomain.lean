@@ -128,12 +128,7 @@ the energy density of `v` for `K_{p₀}` is integrable over `S \ Z`, and along a
 every point `z ∈ Z` carries a mass `m z ≥ δ`: for every small `ε > 0` the energy of `u_{ψ n}` over
 the part of the disc `B_ε(z)` in its domain converges to `m z` plus the energy of `v` over the
 punctured disc.
-The energy of `v` over `S \ Z` and the masses together are at most `A`.
-
-The proof extends the energy densities by zero off the domains. These extensions are nonnegative,
-their integrals over `S` are at most `A`, they converge locally uniformly on `S \ Z`
-(`tendstoLocallyUniformlyOn_indicator_floerEnergyDensity_of_eventually_subset`), and, `Ωₙ \ S` being
-null, their integrals over a disc meeting `S` are the energies over the disc in `Ωₙ`. -/
+The energy of `v` over `S \ Z` and the masses together are at most `A`. -/
 theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset
     (hω : ω.IsNondegenerate) {P : Type*} [UniformSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ}
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -168,6 +163,7 @@ theorem exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of
           ω.floerEnergyDensity (Ks (p (ψ n))) (Kt (p (ψ n))) (u (ψ n)) y) atTop
         (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (Ks p₀) (Kt p₀) v y))) ∧
       (∫ y in S \ ↑Z, ω.floerEnergyDensity (Ks p₀) (Kt p₀) v y) + ∑ z ∈ Z, m z ≤ A := by
+  -- Extend the energy densities by zero off the domains `Ωₙ`, and apply the accounting on `S`.
   set ρ := fun n ↦ ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n)
   -- The energy densities are nonnegative on the domains, since the structures are tamed.
   have hnn (n : ℕ) (y : ℝ × ℝ) (hy : y ∈ Ω n) : 0 ≤ ρ n y :=

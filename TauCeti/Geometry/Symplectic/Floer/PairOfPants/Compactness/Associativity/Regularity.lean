@@ -293,10 +293,7 @@ along `φ`,
   (`abs_integral_floerEnergyDensity_associativityPerturbation_sub_le`).
 
 So no energy is created in the limit: the limit is a solution of the limit datum of finite energy
-on `S₀ \ Z`. The domains `Sₖ` move with `k`, but they differ from `S₀` by finitely many
-points, a null set, so the energy accounting on varying domains
-(`exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_eventually_subset`)
-applies. -/
+on `S₀ \ Z`. -/
 theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_associativityPerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H i))) (hHout : Periodic Hout 1)
