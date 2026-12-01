@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Slope
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Corner
 public import TauCeti.Combinatorics.Tiling.Lozenge.RowTiling
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.ProductMeasure
@@ -39,9 +39,8 @@ def frozen (k : Fin 3) (e : TriEdge) : Bool :=
 theorem lozengeSlope_dirac_frozen (k : Fin 3) :
     lozengeSlope (Measure.dirac (frozen k)) =
       (if k = 0 then 1 else 0, if k = 1 then 1 else 0) := by
-  rw [lozengeSlope_def]
-  fin_cases k <;>
-    simp [frozen, measureReal_def, Measure.dirac_apply' _ (measurableSet_setOf_apply_eq_true _)]
+  unfold frozen
+  fin_cases k <;> simp [Prod.ext_iff]
 
 /-- `δ_{M₁}` has slope `(1, 0)`. -/
 theorem lozengeSlope_dirac_frozen_zero : lozengeSlope (Measure.dirac (frozen 0)) = (1, 0) := by

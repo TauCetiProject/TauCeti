@@ -204,8 +204,7 @@ and specializes to `x'` with the same support, then `x'` refines `x`: `x(a) < x(
 `x'(a) < x'(b)`. So `x'` is continuous by `Valuation.IsContinuous.of_lt_imp_lt`. -/
 theorem IsContinuous.of_specializes_of_supp_eq {x x' : Spv A} (hx : x.IsContinuous)
     (h : x ⤳ x') (hs : x'.supp = x.supp) : x'.IsContinuous := by
-  have h0 (b : A) : x'.valuation b = 0 ↔ x.valuation b = 0 := by
-    simpa only [supp_eq_valuation_supp, Valuation.mem_supp_iff] using SetLike.ext_iff.mp hs b
+  have h0 := valuation_eq_zero_iff_of_supp_eq hs
   refine (isContinuous_def x').mpr <| ((isContinuous_def x).mp hx).of_lt_imp_lt
     (fun b hb ↦ (h0 b).mpr hb) fun a b hab ↦ (valuation_lt_iff _ _ _).mpr <|
       vlt_of_specializes h ((valuation_lt_iff _ _ _).mp hab) (.inr fun hb ↦ ?_)
