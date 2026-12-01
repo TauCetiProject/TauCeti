@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
-# The centralizer of a transitive group of permutations
+# The centralizer of a group of permutations
 
 A permutation commuting with every element of a transitive group of permutations, and fixing one
 letter, is the identity: transitivity carries the fixed letter to any other letter, and the
@@ -19,16 +21,10 @@ commutation then makes the permutation fix that letter too. So the centralizer o
 group of permutations, acting on the letters by evaluation, acts freely, and its order divides the
 number of letters.
 
-This bounds the size of the centralizer of a transitive permutation group, which is the
-semiregularity step behind the order bound for the automorphism group of a permutation group
-action.
-
 ## Main results
 
-* `Subgroup.eq_one_of_mem_centralizer_of_apply_eq`: a commuting permutation fixing a letter is the
-  identity.
-* `Subgroup.isCancelSMul_centralizer`: the centralizer of a transitive group of permutations acts
-  freely on the letters.
+* `Subgroup.eq_one_of_mem_centralizer_of_apply_eq`: a permutation commuting with a transitive group
+  of permutations and fixing a letter is the identity.
 * `Subgroup.card_centralizer_dvd`: the `Nat.card` of that centralizer divides the `Nat.card` of
   the letters.
 * `Equiv.Perm.center_eq_bot`: the permutations of at least three letters have trivial centre.
@@ -49,20 +45,9 @@ be fixed as well. -/
 theorem eq_one_of_mem_centralizer_of_apply_eq
     {G : Subgroup (Equiv.Perm α)} (hG : MulAction.IsPretransitive G α)
     {τ : Equiv.Perm α} (hτ : τ ∈ centralizer (G : Set (Equiv.Perm α)))
-    {i : α} (hi : τ i = i) : τ = 1 := by
-  refine Equiv.ext fun j => ?_
-  obtain ⟨g, rfl⟩ := hG.exists_smul_eq i j
-  simpa [smul_def, Equiv.Perm.smul_def, hi] using
-    congr($(mem_centralizer_iff.mp hτ g g.property) i).symm
-
-/-- The centralizer of a transitive group of permutations acts freely on the letters by
-evaluation. -/
-theorem isCancelSMul_centralizer
-    {G : Subgroup (Equiv.Perm α)} (hG : MulAction.IsPretransitive G α) :
-    IsCancelSMul (centralizer (G : Set (Equiv.Perm α))) α :=
-  isCancelSMul_iff_eq_one_of_smul_eq.mpr fun τ i hi =>
-    OneMemClass.coe_eq_one.mp <| eq_one_of_mem_centralizer_of_apply_eq hG τ.property <| by
-      rwa [smul_def, Equiv.Perm.smul_def] at hi
+    {i : α} (hi : τ i = i) : τ = 1 :=
+  have := hG
+  congrArg Subtype.val (isCancelSMul_iff_eq_one_of_smul_eq.mp inferInstance ⟨τ, hτ⟩ i hi)
 
 /-- **The order of the centralizer of a transitive group of permutations divides the number of
 letters**, the centralizer acting freely on them. Since `Nat.card` is `0` on an infinite type,
@@ -70,7 +55,7 @@ this bounds the order of the centralizer only on a finite set of letters. -/
 theorem card_centralizer_dvd
     {G : Subgroup (Equiv.Perm α)} (hG : MulAction.IsPretransitive G α) :
     Nat.card (centralizer (G : Set (Equiv.Perm α))) ∣ Nat.card α :=
-  have := isCancelSMul_centralizer hG
+  have := hG
   MulAction.natCard_dvd_natCard_of_isCancelSMul
 
 end Subgroup
