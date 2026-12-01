@@ -433,10 +433,8 @@ theorem closedFormModSectionsMap_comp {Λ'' : (b : B) → AddSubgroup (TangentSp
     (hΛ : ∀ b, Λ b ≤ Λ' b) (hΛ' : ∀ b, Λ' b ≤ Λ'' b) (V : Set B) :
     (closedFormModSectionsMap hΛ' V).comp (closedFormModSectionsMap hΛ V) =
       closedFormModSectionsMap (fun b ↦ (hΛ b).trans (hΛ' b)) V :=
-  AddMonoidHom.ext fun τ ↦ Subtype.ext (funext fun y ↦ by
-    change QuotientAddGroup.map _ _ _ _ (QuotientAddGroup.map _ _ _ _ (τ.val y)) =
-      QuotientAddGroup.map _ _ _ _ (τ.val y)
-    exact QuotientAddGroup.induction_on (τ.val y) fun _ ↦ rfl)
+  AddMonoidHom.ext fun τ ↦ Subtype.ext (funext fun y ↦
+    QuotientAddGroup.map_map _ _ _ _ _ _ _ _ (τ.val y))
 
 variable (J) in
 /-- **The morphism of presheaves `Z¹/Λ → Z¹/Λ'`** reducing classes modulo the larger subgroups
