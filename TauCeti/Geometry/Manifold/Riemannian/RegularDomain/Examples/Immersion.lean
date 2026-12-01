@@ -20,16 +20,14 @@ connection of `E`. For the examples of `RegularDomain/Examples`, writing `x` for
 `h` for the induced metric of `∂D` and `U = dj dι u`, `W = dj dι w`:
 
 * the ball `{‖x‖² ≤ c}`: `B(u, w) = -(h(u, w) / c) x`
-  (`TauCeti.immersionSecondFundamentalFormAt_normSqSublevel`). For the unit sphere `B = -h · x`
-  and `ν_in = -x`, so `⟪B(u, w), dj(ν_in)⟫ = h(u, w) = II(u, w)`
-  (`TauCeti.immersionSecondFundamentalFormAt_normSqSublevel_one`,
-  `TauCeti.inner_immersionSecondFundamentalFormAt_normSqSublevel_one`);
+  (`TauCeti.immersionSecondFundamentalFormAt_normSqSublevel`), so that for the unit sphere
+  `B = -h · x` (`TauCeti.immersionSecondFundamentalFormAt_normSqSublevel_one`). Paired with the
+  inward unit normal, `⟪B(u, w), dj(ν_in)⟫ = h(u, w) / √c = II(u, w)`
+  (`TauCeti.inner_immersionSecondFundamentalFormAt_normSqSublevel`);
 * the exterior `{‖x‖² ≥ c}`: the same `B(u, w) = -(h(u, w) / c) x`
   (`TauCeti.immersionSecondFundamentalFormAt_normSqGe`), since `B` does not depend on the side,
-  while for `c = 1` the inward normal is `ν_in = +x` and
-  `⟪B(u, w), dj(ν_in)⟫ = -h(u, w) = II(u, w)`
-  (`TauCeti.inner_immersionSecondFundamentalFormAt_normSqGe_one`): the sign of `II` follows the
-  side;
+  while `⟪B(u, w), dj(ν_in)⟫ = -h(u, w) / √c = II(u, w)`
+  (`TauCeti.inner_immersionSecondFundamentalFormAt_normSqGe`): the sign of `II` follows the side;
 * the projected-norm sublevel `{‖P x‖² ≤ c}`: `B(u, w) = -(⟪P U, W⟫ / c) P x`
   (`TauCeti.immersionSecondFundamentalFormAt_starProjectionSublevel`); for the solid cylinder
   `{x₀² + x₁² ≤ 1}` of `ℝ³` this is `B(u, w) = -⟪P U, W⟫ P x`
@@ -37,7 +35,8 @@ connection of `E`. For the examples of `RegularDomain/Examples`, writing `x` for
   axis direction `Kᗮ`
   (`TauCeti.immersionSecondFundamentalFormAt_starProjectionSublevel_eq_zero_of_mem_orthogonal`).
 
-These are the Checks of RiemannianManifoldsWithConvexBoundary §3.6 for `B`.
+The pairings `⟪B, dj(ν_in)⟫` are instances of
+`TauCeti.inner_immersionSecondFundamentalFormAt_scalarRegularSublevel`.
 
 The sets are written `{x : E | ‖x‖ ^ (2 : ℕ) ≤ c}`: with an unannotated exponent, a numeral whose
 type is still pending inside a binder type blocks the instance search for the tangent bundle.
@@ -55,27 +54,26 @@ namespace TauCeti
 variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {c : ℝ}
 
+/-- `(√c)⁻¹ (√c)⁻¹ = c⁻¹` for `0 ≤ c`. -/
+private theorem inv_sqrt_mul_inv_sqrt (hc : 0 ≤ c) : (√c)⁻¹ * (√c)⁻¹ = c⁻¹ := by
+  rw [← mul_inv, Real.mul_self_sqrt hc]
+
 omit [FiniteDimensional ℝ E] in
-/-- `(a⁻¹ b) • -(a⁻¹ • x) = -((a²)⁻¹ b) • x`, stated in `E` for use on tangent vectors. -/
-private theorem inv_mul_smul_neg_inv_smul {a b : ℝ} (x : E) :
-    (a⁻¹ * b) • -(a⁻¹ • x) = -((a * a)⁻¹ * b) • x := by
-  rw [smul_neg, smul_smul, ← neg_smul, mul_inv]
+/-- `((√c)⁻¹ b) • -((√c)⁻¹ • x) = -(c⁻¹ b) • x` for `0 ≤ c`, stated in `E` for use on tangent
+vectors. -/
+private theorem inv_sqrt_mul_smul_neg_inv_sqrt_smul (hc : 0 ≤ c) (b : ℝ) (x : E) :
+    ((√c)⁻¹ * b) • -((√c)⁻¹ • x) = -(c⁻¹ * b) • x := by
+  rw [smul_neg, smul_smul, ← neg_smul, ← inv_sqrt_mul_inv_sqrt hc]
   congr 2
   ring
 
 omit [FiniteDimensional ℝ E] in
-/-- `(-a⁻¹ b) • (a⁻¹ • x) = -((a²)⁻¹ b) • x`, stated in `E` for use on tangent vectors. -/
-private theorem neg_inv_mul_smul_inv_smul {a b : ℝ} (x : E) :
-    (-a⁻¹ * b) • (a⁻¹ • x) = -((a * a)⁻¹ * b) • x := by
-  rw [smul_smul, mul_inv]
+/-- `(-(√c)⁻¹ b) • ((√c)⁻¹ • x) = -(c⁻¹ b) • x` for `0 ≤ c`, stated in `E` for use on tangent
+vectors. -/
+private theorem neg_inv_sqrt_mul_smul_inv_sqrt_smul (hc : 0 ≤ c) (b : ℝ) (x : E) :
+    (-(√c)⁻¹ * b) • ((√c)⁻¹ • x) = -(c⁻¹ * b) • x := by
+  rw [smul_smul, ← inv_sqrt_mul_inv_sqrt hc]
   congr 1
-  ring
-
-omit [FiniteDimensional ℝ E] in
-/-- `⟪-(b • x), s • x⟫ = -s b` for a unit vector `x`, stated in `E` for use on tangent vectors. -/
-private theorem inner_neg_smul_smul_of_norm_eq_one {x : E} (hx : ‖x‖ = 1) (b s : ℝ) :
-    ⟪-b • x, s • x⟫ = -(s * b) := by
-  rw [real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq, hx]
   ring
 
 section Sphere
@@ -113,10 +111,7 @@ theorem immersionSecondFundamentalFormAt_normSqSublevel
     mfderiv_inwardUnitNormal_normSqSublevel hc hn q,
     boundarySecondFundamentalForm_normSqSublevel_eq_inv_sqrt_smul_boundaryInducedForm hc hn q,
     LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
-  have h := inv_mul_smul_neg_inv_smul (a := √c) (b := boundaryInducedForm q u w)
-    ((q : {x : E | ‖x‖ ^ (2 : ℕ) ≤ c}) : E)
-  rw [Real.mul_self_sqrt hc.le] at h
-  exact h
+  exact inv_sqrt_mul_smul_neg_inv_sqrt_smul hc.le _ _
 
 /-- **The second fundamental form of the unit sphere in `E`:** `B_q(u, w) = -h_q(u, w) x` at a
 point `x = q` of the boundary of the closed unit ball. -/
@@ -136,39 +131,33 @@ theorem immersionSecondFundamentalFormAt_normSqSublevel_one
       -boundaryInducedForm q u w • ((q : {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1}) : E) := by
   rw [immersionSecondFundamentalFormAt_normSqSublevel one_pos hn q u w, inv_one, one_mul]
 
-/-- **`⟪B, ν_in⟫ = h = II` on the unit sphere.** At a point `x = q` of the boundary of the closed
-unit ball, the second fundamental form of the inclusion of the unit sphere into `E`, paired with
-the inward unit normal `dj(ν_in) = -x`, is the induced metric `h`, which is the second fundamental
-form `II` of the boundary. -/
-theorem inner_immersionSecondFundamentalFormAt_normSqSublevel_one
-    (q : letI := normSqSublevelChartedSpace (E := E) one_pos hn
-      (𝓡∂ (n + 1)).boundary {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1})
+/-- **`⟪B, ν_in⟫ = h / √c = II` on the sphere of radius `√c`.** At a point `x = q` of the boundary
+of the closed ball `{‖x‖² ≤ c}`, the second fundamental form of the inclusion of the sphere into
+`E`, paired with the inward unit normal `dj(ν_in) = -x / √c`, is `h_q(u, w) / √c`, which is the
+second fundamental form `II` of the boundary. -/
+theorem inner_immersionSecondFundamentalFormAt_normSqSublevel
+    (q : letI := normSqSublevelChartedSpace hc hn
+      (𝓡∂ (n + 1)).boundary {x : E | ‖x‖ ^ (2 : ℕ) ≤ c})
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := normSqSublevelChartedSpace (E := E) one_pos hn
-    haveI := isManifold_normSqSublevel (E := E) one_pos hn ENat.LEInfty.out
-    letI := normSqSublevelRiemannianBundle (E := E) one_pos hn
-    haveI := isContMDiffRiemannianBundle_normSqSublevel (E := E) one_pos hn
-    haveI := isManifold_boundary (n := n) (k := 2) {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1}
+    letI := normSqSublevelChartedSpace hc hn
+    haveI := isManifold_normSqSublevel hc hn ENat.LEInfty.out
+    letI := normSqSublevelRiemannianBundle hc hn
+    haveI := isContMDiffRiemannianBundle_normSqSublevel hc hn
+    haveI := isManifold_boundary (n := n) (k := 2) {x : E | ‖x‖ ^ (2 : ℕ) ≤ c}
     ⟪immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, E) E)
-        ((Subtype.val : {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1} → E) ∘
-          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1} →
-            {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1})) q u w,
-        mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1} → E) q
-          (inwardUnitNormal q)⟫ = boundaryInducedForm q u w ∧
-      boundaryInducedForm q u w = boundarySecondFundamentalForm q u w := by
-  let := normSqSublevelChartedSpace (E := E) one_pos hn
-  have := isManifold_normSqSublevel (E := E) one_pos hn ENat.LEInfty.out
-  let := normSqSublevelRiemannianBundle (E := E) one_pos hn
-  have := isContMDiffRiemannianBundle_normSqSublevel (E := E) one_pos hn
-  refine ⟨?_, by rw [boundarySecondFundamentalForm_normSqSublevel_one_eq_boundaryInducedForm]⟩
-  rw [immersionSecondFundamentalFormAt_normSqSublevel_one hn q u w,
-    mfderiv_inwardUnitNormal_normSqSublevel_one hn q]
-  have h := inner_neg_smul_smul_of_norm_eq_one
-    (x := ((q : {x : E | ‖x‖ ^ (2 : ℕ) ≤ 1}) : E))
-    (by rw [norm_eq_sqrt_of_mem_boundary_normSqSublevel one_pos hn q, Real.sqrt_one])
-    (boundaryInducedForm q u w) (-1)
-  rw [neg_one_smul, neg_one_mul, neg_neg] at h
-  exact h
+        ((Subtype.val : {x : E | ‖x‖ ^ (2 : ℕ) ≤ c} → E) ∘
+          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖x‖ ^ (2 : ℕ) ≤ c} →
+            {x : E | ‖x‖ ^ (2 : ℕ) ≤ c})) q u w,
+        mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x : E | ‖x‖ ^ (2 : ℕ) ≤ c} → E) q
+          (inwardUnitNormal q)⟫ = (√c)⁻¹ * boundaryInducedForm q u w := by
+  let := normSqSublevelChartedSpace hc hn
+  have := isManifold_normSqSublevel hc hn ENat.LEInfty.out
+  let := normSqSublevelRiemannianBundle hc hn
+  have := isContMDiffRiemannianBundle_normSqSublevel hc hn
+  rw [inner_immersionSecondFundamentalFormAt_scalarRegularSublevel
+      (contDiff_norm_sq ℝ).contMDiff (isRegularValue_norm_sq hc.ne') hn q u w,
+    boundarySecondFundamentalForm_normSqSublevel_eq_inv_sqrt_smul_boundaryInducedForm hc hn q,
+    LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
 
 /-! ### The exterior of a ball -/
 
@@ -203,44 +192,37 @@ theorem immersionSecondFundamentalFormAt_normSqGe
       (isRegularValue_neg_norm_sq (E := E) (neg_ne_zero.2 hc.ne')) hn q,
     mfderiv_inwardUnitNormal_normSqGe hc hn q, boundarySecondFundamentalForm_normSqGe hc hn q,
     LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
-  have h := neg_inv_mul_smul_inv_smul (a := √c) (b := boundaryInducedForm q u w)
-    ((q : {x : E | -‖x‖ ^ (2 : ℕ) ≤ -c}) : E)
-  rw [Real.mul_self_sqrt hc.le] at h
-  exact h
+  exact neg_inv_sqrt_mul_smul_inv_sqrt_smul hc.le _ _
 
-/-- **`⟪B, ν_in⟫ = -h = II` on the boundary of the exterior of the unit ball.** At a point `x = q`
-of the unit sphere, the second fundamental form of its inclusion into `E`, paired with the inward
-unit normal `dj(ν_in) = x` of the exterior, is `-h`, which is the second fundamental form `II` of
-the boundary of the exterior: the sign of `II` follows the side, while `B` does not. -/
-theorem inner_immersionSecondFundamentalFormAt_normSqGe_one
-    (q : letI := normSqGeChartedSpace (E := E) one_pos hn
-      (𝓡∂ (n + 1)).boundary {x : E | -‖x‖ ^ (2 : ℕ) ≤ -1})
+/-- **`⟪B, ν_in⟫ = -h / √c = II` on the boundary of the exterior of a ball.** At a point `x = q`
+of the sphere of radius `√c`, the second fundamental form of its inclusion into `E`, paired with
+the inward unit normal `dj(ν_in) = x / √c` of the exterior, is `-h_q(u, w) / √c`, which is the
+second fundamental form `II` of the boundary of the exterior: the sign of `II` follows the side,
+while `B` does not. -/
+theorem inner_immersionSecondFundamentalFormAt_normSqGe
+    (q : letI := normSqGeChartedSpace hc hn
+      (𝓡∂ (n + 1)).boundary {x : E | -‖x‖ ^ (2 : ℕ) ≤ -c})
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    letI := normSqGeChartedSpace (E := E) one_pos hn
-    haveI := isManifold_normSqGe (E := E) one_pos hn
-    letI := normSqGeRiemannianBundle (E := E) one_pos hn
-    haveI := isContMDiffRiemannianBundle_normSqGe (E := E) one_pos hn
-    haveI := isManifold_boundary (n := n) (k := 2) {x : E | -‖x‖ ^ (2 : ℕ) ≤ -1}
+    letI := normSqGeChartedSpace hc hn
+    haveI := isManifold_normSqGe hc hn
+    letI := normSqGeRiemannianBundle hc hn
+    haveI := isContMDiffRiemannianBundle_normSqGe hc hn
+    haveI := isManifold_boundary (n := n) (k := 2) {x : E | -‖x‖ ^ (2 : ℕ) ≤ -c}
     ⟪immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, E) E)
-        ((Subtype.val : {x : E | -‖x‖ ^ (2 : ℕ) ≤ -1} → E) ∘
-          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | -‖x‖ ^ (2 : ℕ) ≤ -1} →
-            {x : E | -‖x‖ ^ (2 : ℕ) ≤ -1})) q u w,
-        mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x : E | -‖x‖ ^ (2 : ℕ) ≤ -1} → E) q
-          (inwardUnitNormal q)⟫ = -boundaryInducedForm q u w ∧
-      -boundaryInducedForm q u w = boundarySecondFundamentalForm q u w := by
-  let := normSqGeChartedSpace (E := E) one_pos hn
-  have := isManifold_normSqGe (E := E) one_pos hn
-  let := normSqGeRiemannianBundle (E := E) one_pos hn
-  have := isContMDiffRiemannianBundle_normSqGe (E := E) one_pos hn
-  refine ⟨?_, by
-    rw [boundarySecondFundamentalForm_normSqGe one_pos hn q, Real.sqrt_one, inv_one,
-      LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, neg_one_mul]⟩
-  rw [immersionSecondFundamentalFormAt_normSqGe one_pos hn q u w,
-    mfderiv_inwardUnitNormal_normSqGe one_pos hn q, Real.sqrt_one, inv_one]
-  exact (inner_neg_smul_smul_of_norm_eq_one
-    (x := ((q : {x : E | -‖x‖ ^ (2 : ℕ) ≤ -1}) : E))
-    (by rw [norm_eq_sqrt_of_mem_boundary_normSqGe one_pos hn q, Real.sqrt_one])
-    (1 * boundaryInducedForm q u w) 1).trans (by ring)
+        ((Subtype.val : {x : E | -‖x‖ ^ (2 : ℕ) ≤ -c} → E) ∘
+          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | -‖x‖ ^ (2 : ℕ) ≤ -c} →
+            {x : E | -‖x‖ ^ (2 : ℕ) ≤ -c})) q u w,
+        mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x : E | -‖x‖ ^ (2 : ℕ) ≤ -c} → E) q
+          (inwardUnitNormal q)⟫ = -(√c)⁻¹ * boundaryInducedForm q u w := by
+  let := normSqGeChartedSpace hc hn
+  have := isManifold_normSqGe hc hn
+  let := normSqGeRiemannianBundle hc hn
+  have := isContMDiffRiemannianBundle_normSqGe hc hn
+  rw [inner_immersionSecondFundamentalFormAt_scalarRegularSublevel
+      (contMDiff_neg_norm_sq_model_space (E := E) (k := ∞))
+      (isRegularValue_neg_norm_sq (E := E) (neg_ne_zero.2 hc.ne')) hn q u w,
+    boundarySecondFundamentalForm_normSqGe hc hn q,
+    LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
 
 end Sphere
 
@@ -289,20 +271,7 @@ theorem immersionSecondFundamentalFormAt_starProjectionSublevel
       (K.isRegularValue_norm_sq_starProjection hc.ne') hn q,
     mfderiv_inwardUnitNormal_starProjectionSublevel K hc hn q,
     boundarySecondFundamentalForm_starProjectionSublevel_apply K hc hn q u w, div_eq_inv_mul]
-  have h := inv_mul_smul_neg_inv_smul (a := √c) (E := E) (b := ⟪K.starProjection
-      (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-        (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
-        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-            {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q u) : E),
-      (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-        (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q
-        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} →
-            {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) q w) : E)⟫)
-    (K.starProjection ((q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) : E))
-  rw [Real.mul_self_sqrt hc.le] at h
-  exact h
+  exact inv_sqrt_mul_smul_neg_inv_sqrt_smul hc.le _ _
 
 /-- **`B` vanishes along `Kᗮ`.** At a boundary point `q` of `{‖P x‖² ≤ c}`, if `U = dj dι u` lies
 in `Kᗮ`, then `B_q(u, w) = 0` for every `w`. -/
