@@ -32,12 +32,12 @@ of `z ↦ f (z ^ m)` on a ball of radius at most `1` from that of `f`, in any no
 `‖1‖ = 1`. Over a densely normed field, a scalar series that
 converges at every nonzero point of a disk about the origin has radius at least that of the disk;
 in particular a scalar series whose sum has no zero in such a disk converges on it, because the
-sum is `0` wherever the series diverges. A scalar series with bounded coefficients has positive
-radius (`FormalMultilinearSeries.ofScalars_radius_pos_of_bound`), and two scalar series of positive
-radius whose sums agree near `0` have the same coefficients
-(`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`). Correspondingly, a series in
-powers of `z - z₀` that converges on the punctured disc `0 < ‖z - z₀‖ < r` has radius at least `r`
-(`TauCeti.le_radius_ofScalars_of_summable_sub`).
+sum is `0` wherever the series diverges. Correspondingly, a series in powers of `z - z₀` that
+converges on the punctured disc `0 < ‖z - z₀‖ < r` has radius at least `r`
+(`TauCeti.le_radius_ofScalars_of_summable_sub`). A scalar series with bounded coefficients has
+positive radius (`FormalMultilinearSeries.ofScalars_radius_pos_of_bound`), and two scalar series
+of positive radius whose sums agree near `0` have the same coefficients
+(`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`).
 
 In any normed `𝕜`-algebra `A` with summable geometric series (not necessarily commutative), the
 higher geometric series `∑ₙ C(n + k, k) xⁿ` has convergence radius at least `1`
