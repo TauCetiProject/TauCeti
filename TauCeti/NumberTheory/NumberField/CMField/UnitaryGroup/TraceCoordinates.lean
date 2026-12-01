@@ -45,7 +45,9 @@ theorem trace_gram_eq_two_mul_inner_archCoords (V : FramedHermitianSpace E (1 : 
     Fintype.sum_prod_type_right, Finset.mul_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [((inferInstance : IsTotallyComplex E).isComplex w).mult_eq_two, Nat.cast_ofNat,
-    ← InfiniteAdeleRing.complexEmbedding_apply, InfiniteAdeleRing.complexEmbedding_algebraMap,
+    ← InfiniteAdeleRing.complexEmbedding_apply,
+    ← RingHom.comp_apply (InfiniteAdeleRing.complexEmbedding w),
+    InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap,
     V.embedding_dotProduct_gram_mulVec, Complex.re_sum]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_

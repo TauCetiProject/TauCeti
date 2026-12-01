@@ -131,7 +131,8 @@ theorem exists_eLpNorm_beurlingL2_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p �
     (V := ℂ) (F := F) (N := 2) (by simp [Complex.finrank_real_complex]) hp hp_top
   exact ⟨C * A, fun u ↦ by
     simpa only [beurlingL2, ENNReal.coe_mul] using
-      hC contDiffOn_beurlingSymbol hA beurlingSymbolLinf coeFn_beurlingSymbolLinf u⟩
+      hC (contDiffOn_beurlingSymbol.of_le (by simp)) hA beurlingSymbolLinf
+        coeFn_beurlingSymbolLinf u⟩
 
 /-- The L² realization preserves membership in every other Lp class with `1 < p < ∞`. -/
 theorem memLp_beurlingL2 {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))

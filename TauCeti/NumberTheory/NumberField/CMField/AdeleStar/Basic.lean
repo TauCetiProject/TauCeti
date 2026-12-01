@@ -73,6 +73,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `IsDedekindDomain.FiniteAdeleRing.star_indicatorOne`: the conjugate of the indicator of a set
   of finite places is the indicator of the set of their conjugates, so the indicator of a set
   stable under conjugation is self-adjoint.
+* `NumberField.InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap`: the
+  component at `w` of the diagonal embedding, read in `ℂ`, is `w.embedding`.
 * `NumberField.InfiniteAdeleRing.extensionEmbedding_star_apply`: the components of the conjugate
   of an infinite adele.
 * `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
@@ -484,10 +486,12 @@ theorem complexEmbedding_apply (w : InfinitePlace E) (a : InfiniteAdeleRing E) :
     complexEmbedding w a = InfinitePlace.Completion.extensionEmbedding w (a w) := by
   rw [complexEmbedding, RingHom.comp_apply, Pi.evalRingHom_apply]
 
-/-- Complex evaluation of a diagonally embedded element is the embedding attached to the place. -/
-@[simp] theorem complexEmbedding_algebraMap (w : InfinitePlace E) (x : E) :
-    complexEmbedding w (algebraMap E (InfiniteAdeleRing E) x) = w.embedding x := by
-  rw [complexEmbedding_apply, InfiniteAdeleRing.algebraMap_apply,
+/-- Complex evaluation at `w` after the diagonal embedding into the infinite adeles is the
+embedding attached to `w`. -/
+theorem extensionEmbedding_comp_evalRingHom_comp_algebraMap (w : InfinitePlace E) :
+    (complexEmbedding w).comp (algebraMap E (InfiniteAdeleRing E)) = w.embedding := by
+  ext x
+  rw [RingHom.comp_apply, complexEmbedding_apply, algebraMap_apply,
     InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
 
 variable [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]

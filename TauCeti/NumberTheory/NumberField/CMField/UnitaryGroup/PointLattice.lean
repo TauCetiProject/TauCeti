@@ -83,6 +83,19 @@ theorem star_finiteForm (y z : ι → 𝔸ᶠ[E]) :
   exact (V.isHermitian_gram.map (algebraMap E 𝔸ᶠ[E])
     (fun a ↦ algebraMap_star_comm a)).star_dotProduct_mulVec_comm y z
 
+/-- On rational vectors the finite-adelic pairing is the diagonal image of the rational
+Hermitian pairing. -/
+@[simp] theorem finiteForm_algebraMap (y z : ι → E) :
+    V.finiteForm (algebraMap E 𝔸ᶠ[E] ∘ y) (algebraMap E 𝔸ᶠ[E] ∘ z) =
+      algebraMap E 𝔸ᶠ[E] (star y ⬝ᵥ (V.gram *ᵥ z)) := by
+  rw [V.finiteForm_def, (algebraMap E 𝔸ᶠ[E]).map_star_dotProduct_mulVec
+    (fun x ↦ algebraMap_star_comm x)]
+
+/-- The finite-adelic pairing with a fixed first vector is continuous. -/
+theorem continuous_finiteForm (y : ι → 𝔸ᶠ[E]) : Continuous (V.finiteForm y) := by
+  exact (continuous_const.dotProduct (continuous_const.matrix_mulVec continuous_id)).congr
+    (fun z ↦ (V.finiteForm_def y z).symm)
+
 /-- Coordinates in the moved finite frame invert the moved frame. -/
 private theorem inv_mulVec_frame_mulVec (g : finiteAdelicUnitaryGroup E ι) (y : ι → 𝔸ᶠ[E]) :
     (↑(V.frame.2 * g)⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ ((↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ y) =
@@ -196,13 +209,9 @@ theorem mem_finiteLattice_one_iff (y : ι → E) :
 -/
 theorem isIntegral_dotProduct_gram_mulVec {y z : ι → E}
     (hy : y ∈ V.lattice) (hz : z ∈ V.lattice) : IsIntegral ℤ (star y ⬝ᵥ (V.gram *ᵥ z)) := by
-  let f := algebraMap E 𝔸ᶠ[E]
   have h := V.finiteForm_mem_integralAdeles 1
     ((V.mem_finiteLattice_one_iff y).mpr hy) ((V.mem_finiteLattice_one_iff z).mpr hz)
-  have heq : f (star y ⬝ᵥ (V.gram *ᵥ z)) = V.finiteForm (f ∘ y) (f ∘ z) := by
-    rw [V.finiteForm_def]
-    exact f.map_star_dotProduct_mulVec (fun x ↦ algebraMap_star_comm x) V.gram y z
-  rw [← heq] at h
+  rw [V.finiteForm_algebraMap] at h
   obtain ⟨a, ha⟩ := (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff _).mp h
   rw [← ha]
   exact RingOfIntegers.isIntegral_coe a
@@ -224,6 +233,19 @@ theorem isCompact_finiteLattice (g : finiteAdelicUnitaryGroup E ι) :
     exact (V.mulVec_mem_finiteLattice_iff g v).2 fun i ↦ hv i (Set.mem_univ i)
   rw [himage]
   exact hO.image (continuous_const.matrix_mulVec continuous_id)
+
+/-- The lattice of a finite unitary point is open in the space of finite-adelic vectors. -/
+theorem isOpen_finiteLattice (g : finiteAdelicUnitaryGroup E ι) :
+    IsOpen (V.finiteLattice g : Set (ι → 𝔸ᶠ[E])) := by
+  have hpre : (V.finiteLattice g : Set (ι → 𝔸ᶠ[E])) =
+      (fun z ↦ (↑(V.frame.2 * g)⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z) ⁻¹'
+        (Set.univ.pi fun _ : ι ↦ (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])) := by
+    ext z
+    simp only [Set.mem_preimage, Set.mem_univ_pi, SetLike.mem_coe, V.mem_finiteLattice_iff]
+  rw [hpre]
+  exact (isOpen_set_pi Set.finite_univ fun _ _ ↦
+    FiniteAdeleRing.isOpen_integralAdeles (𝓞 E) E).preimage
+      (continuous_const.matrix_mulVec continuous_id)
 
 /-- **Rational isometries move the point lattices.** For `γ ∈ U(J)(E⁺)`, read diagonally over
 `𝔸_f`, multiplication by `γ` carries the lattice of `g` onto the lattice of `x_f⁻¹ γ x_f g`, the

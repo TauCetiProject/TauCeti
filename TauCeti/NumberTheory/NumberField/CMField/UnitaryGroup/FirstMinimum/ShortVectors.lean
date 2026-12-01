@@ -34,9 +34,9 @@ theorem infinitePlace_selfPairing_eq_norm_sum (w : InfinitePlace E) (y : ι → 
     Complex.ofReal_sum]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, smul_eq_mul, Complex.ofReal_mul,
-    Complex.ofReal_intCast, mul_right_comm, Complex.star_def, Complex.conj_mul',
-    Complex.ofReal_pow, mul_comm]
+  simp only [Units.smul_def, zsmul_eq_mul, Complex.star_def]
+  push_cast
+  linear_combination ((s i : ℤ) : ℂ) * Complex.conj_mul' (V.archCoords y (i, w))
 
 /-- The sum of the absolute values of the rational self-pairing at the infinite places is
 bounded by the squared Euclidean length, for any signature. -/

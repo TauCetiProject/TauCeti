@@ -49,7 +49,7 @@ private theorem exists_conj_map_mem_unitaryGroup (V : FramedHermitianSpace E (1 
   have hf (x : InfiniteAdeleRing E) : f (star x) = star (f x) :=
     InfiniteAdeleRing.complexEmbedding_star w x
   have hf' : f.comp (algebraMap E (InfiniteAdeleRing E)) = w.embedding :=
-    RingHom.ext (InfiniteAdeleRing.complexEmbedding_algebraMap w)
+    InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w
   have h (g : InfiniteAdeleRing E →+* ℂ) (hg : ∀ x, g (star x) = star (g x)) :
       ∃ u : GL ι ℂ, ((↑u⁻¹ : Matrix ι ι ℂ) *
         ((γ : GL ι E) : Matrix ι ι E).map (g.comp (algebraMap E (InfiniteAdeleRing E))) *

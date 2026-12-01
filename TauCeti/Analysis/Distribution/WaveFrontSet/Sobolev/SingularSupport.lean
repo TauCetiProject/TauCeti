@@ -60,7 +60,8 @@ The point mass in dimension `d > 0` has `H^s` singular support `{x₀}` for `s �
   microlocally `H^s` is being `H^s` near the point.
 * `Distribution.fst_image_sobolevWaveFrontSet`: the projection of the `H^s` wave front set is the
   `H^s` singular support.
-* `Distribution.isMicrolocallySobolevAt_iff_of_isVanishingOn_sub`: microlocal `H^s` regularity
+* `Distribution.isMicrolocallySobolevAt_iff_of_isVanishingOn_sub`,
+  `Distribution.mem_sobolevWaveFrontSet_iff_of_isVanishingOn_sub`: microlocal `H^s` regularity
   at `x` only depends on the distribution near `x`.
 * `Distribution.isOpen_diff_sobolevSingularSupport`, `Distribution.sobolevSingularSupport_mono`,
   `Distribution.sobolevSingularSupport_subset_singularSupport`: the `H^s` singular support is
@@ -389,6 +390,13 @@ theorem isMicrolocallySobolevAt_iff_of_isVanishingOn_sub {s : ℝ} {S T : 𝓓'(
     module
   · convert hT.add (hd hT.mem) using 1
     abel
+
+/-- The `H^s` wave front set is local: if `S - T` vanishes on an open set `O ∋ x`, then `S` and
+`T` have the same `H^s` singularities over `x`. -/
+theorem mem_sobolevWaveFrontSet_iff_of_isVanishingOn_sub {s : ℝ} {S T : 𝓓'(Ω, ℂ)} {O : Set E}
+    {x ξ : E} (hO : IsOpen O) (hx : x ∈ O) (h : IsVanishingOn ⇑(S - T) O) :
+    (x, ξ) ∈ S.sobolevWaveFrontSet s ↔ (x, ξ) ∈ T.sobolevWaveFrontSet s := by
+  simp only [mem_sobolevWaveFrontSet_iff, isMicrolocallySobolevAt_iff_of_isVanishingOn_sub hO hx h]
 
 /-- A function smooth on `Ω` has empty `H^s` singular support. -/
 theorem sobolevSingularSupport_ofFun_eq_empty (s : ℝ) {f : E → ℂ} (hf : ContDiffOn ℝ ∞ f Ω) :

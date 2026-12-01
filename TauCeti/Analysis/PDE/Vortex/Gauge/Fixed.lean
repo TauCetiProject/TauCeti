@@ -1106,24 +1106,26 @@ private theorem inner_gaugeFixedOperator_eq {x y η : ℂ → EuclideanSpace ℝ
     fderiv_fun_add, fderiv_fun_sub]
   ring
 
-/-- **`d₀*` is the formal adjoint of the infinitesimal gauge action, for integrable data**:
-`∫ f d₀* y = ∫ ⟪d₀ f, y⟫` for a field `x`, a differentiable variation `y` and a differentiable
+/-- **Integrating a Green identity of the gauge action, for integrable data.** If
+`F = G + ∂₁ (f y₀) + ∂₂ (f y₁)` pointwise for a differentiable variation `y` and a differentiable
 phase `f` such that the currents `f y₀`, `f y₁` and their derivatives `∂₁ (f y₀)`, `∂₂ (f y₁)` are
-integrable. When `f d₀* y` is not integrable, both integrals are zero. -/
-theorem integral_mul_gaugeAdjoint_of_integrable {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
-    (hy : Differentiable ℝ y) (hf : Differentiable ℝ f)
+integrable, then `∫ F = ∫ G`. When `F` is not integrable, both integrals are zero. -/
+theorem integral_eq_of_eq_add_fderiv_mul_of_integrable {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {f F G : ℂ → ℝ} (hy : Differentiable ℝ y) (hf : Differentiable ℝ f)
     (h₀ : Integrable (fun z ↦ f z * y z 0) μ) (h₁ : Integrable (fun z ↦ f z * y z 1) μ)
     (h₀' : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 0) z 1) μ)
-    (h₁' : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 1) z I) μ) :
-    ∫ z, f z * gaugeAdjoint x y z ∂μ = ∫ z, ⟪gaugeDirection x f z, y z⟫ ∂μ := by
+    (h₁' : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 1) z I) μ)
+    (hFG : ∀ z, F z = G z + fderiv ℝ (fun w ↦ f w * y w 0) z 1 +
+      fderiv ℝ (fun w ↦ f w * y w 1) z I) :
+    ∫ z, F z ∂μ = ∫ z, G z ∂μ := by
   have hg (i : Fin 4) : Differentiable ℝ fun w ↦ f w * y w i :=
     hf.mul ((EuclideanSpace.proj (𝕜 := ℝ) i).differentiable.comp hy :)
-  have h (z : ℂ) : ⟪gaugeDirection x f z, y z⟫ = f z * gaugeAdjoint x y z -
+  have h (z : ℂ) : G z = F z -
       fderiv ℝ (fun w ↦ f w * y w 0) z 1 - fderiv ℝ (fun w ↦ f w * y w 1) z I := by
-    rw [mul_gaugeAdjoint_eq (hy z) (hf z)]
+    rw [hFG z]
     ring
   simp_rw [h]
-  by_cases hmain : Integrable (fun z ↦ f z * gaugeAdjoint x y z) μ
+  by_cases hmain : Integrable F μ
   · rw [integral_sub _ h₁', integral_sub hmain h₀',
       integral_fderiv_apply_eq_zero_of_integrable (hg 0) h₀ h₀',
       integral_fderiv_apply_eq_zero_of_integrable (hg 1) h₁ h₁', sub_zero, sub_zero]
@@ -1133,20 +1135,45 @@ theorem integral_mul_gaugeAdjoint_of_integrable {x y : ℂ → EuclideanSpace �
     exact hmain (((hn.add h₁').add h₀').congr
       (ae_of_all _ fun z ↦ by simp only [Pi.add_apply]; ring))
 
+/-- **Integrating a Green identity of the gauge action**: if `F = G + ∂₁ (f y₀) + ∂₂ (f y₁)`
+pointwise for a `C¹` variation `y` and a compactly supported `C¹` phase `f`, then
+`∫ F = ∫ G`. -/
+theorem integral_eq_of_eq_add_fderiv_mul_of_hasCompactSupport
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} {f F G : ℂ → ℝ}
+    (hy : ContDiff ℝ 1 y) (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f)
+    (hFG : ∀ z, F z = G z + fderiv ℝ (fun w ↦ f w * y w 0) z 1 +
+      fderiv ℝ (fun w ↦ f w * y w 1) z I) :
+    ∫ z, F z ∂μ = ∫ z, G z ∂μ := by
+  have hg (i : Fin 4) : ContDiff ℝ 1 fun w ↦ f w * y w i :=
+    hf.mul ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hy :)
+  have hgc (i : Fin 4) : HasCompactSupport fun w ↦ f w * y w i := hfc.mul_right
+  exact integral_eq_of_eq_add_fderiv_mul_of_integrable (hy.differentiable one_ne_zero)
+    (hf.differentiable one_ne_zero) ((hg 0).continuous.integrable_of_hasCompactSupport (hgc 0))
+    ((hg 1).continuous.integrable_of_hasCompactSupport (hgc 1))
+    (integrable_fderiv_apply_of_hasCompactSupport (hg 0) (hgc 0) 1)
+    (integrable_fderiv_apply_of_hasCompactSupport (hg 1) (hgc 1) I) hFG
+
+/-- **`d₀*` is the formal adjoint of the infinitesimal gauge action, for integrable data**:
+`∫ f d₀* y = ∫ ⟪d₀ f, y⟫` for a field `x`, a differentiable variation `y` and a differentiable
+phase `f` such that the currents `f y₀`, `f y₁` and their derivatives `∂₁ (f y₀)`, `∂₂ (f y₁)` are
+integrable. When `f d₀* y` is not integrable, both integrals are zero. -/
+theorem integral_mul_gaugeAdjoint_of_integrable {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
+    (hy : Differentiable ℝ y) (hf : Differentiable ℝ f)
+    (h₀ : Integrable (fun z ↦ f z * y z 0) μ) (h₁ : Integrable (fun z ↦ f z * y z 1) μ)
+    (h₀' : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 0) z 1) μ)
+    (h₁' : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 1) z I) μ) :
+    ∫ z, f z * gaugeAdjoint x y z ∂μ = ∫ z, ⟪gaugeDirection x f z, y z⟫ ∂μ :=
+  integral_eq_of_eq_add_fderiv_mul_of_integrable hy hf h₀ h₁ h₀' h₁' fun z ↦
+    mul_gaugeAdjoint_eq (hy z) (hf z)
+
 /-- **`d₀*` is the formal adjoint of the infinitesimal gauge action**: `∫ f d₀* y = ∫ ⟪d₀ f, y⟫`
 for a field `x`, a `C¹` variation `y` and a compactly supported `C¹` phase `f`. When `x` is
 not continuous, both integrals may be zero because `f d₀* y` is not integrable. -/
 theorem integral_mul_gaugeAdjoint {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
     (hy : ContDiff ℝ 1 y) (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) :
-    ∫ z, f z * gaugeAdjoint x y z ∂μ = ∫ z, ⟪gaugeDirection x f z, y z⟫ ∂μ := by
-  have hg (i : Fin 4) : ContDiff ℝ 1 fun w ↦ f w * y w i :=
-    hf.mul ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hy :)
-  have hgc (i : Fin 4) : HasCompactSupport fun w ↦ f w * y w i := hfc.mul_right
-  exact integral_mul_gaugeAdjoint_of_integrable (hy.differentiable one_ne_zero)
-    (hf.differentiable one_ne_zero) ((hg 0).continuous.integrable_of_hasCompactSupport (hgc 0))
-    ((hg 1).continuous.integrable_of_hasCompactSupport (hgc 1))
-    (integrable_fderiv_apply_of_hasCompactSupport (hg 0) (hgc 0) 1)
-    (integrable_fderiv_apply_of_hasCompactSupport (hg 1) (hgc 1) I)
+    ∫ z, f z * gaugeAdjoint x y z ∂μ = ∫ z, ⟪gaugeDirection x f z, y z⟫ ∂μ :=
+  integral_eq_of_eq_add_fderiv_mul_of_hasCompactSupport hy hf hfc fun z ↦
+    mul_gaugeAdjoint_eq (hy.differentiable one_ne_zero z) (hf.differentiable one_ne_zero z)
 
 /-- **`d₀*` is the formal adjoint of the infinitesimal gauge action on square-integrable data**:
 `∫ f d₀* y = ∫ ⟪d₀ f, y⟫` for a field `x`, a differentiable phase `f` and a differentiable

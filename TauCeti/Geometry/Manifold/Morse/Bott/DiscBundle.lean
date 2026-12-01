@@ -81,6 +81,14 @@ section, such a sublevel lies in any given compact neighbourhood of the compact 
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.negativeSphereBundle`: the negative sphere bundle
   `S_ε = {v ∈ ν⁻ | -½ Hessₛ (v, v) = ε}`, contained in the negative disc bundle of the same size
   (`IsCriticalSubmanifold.negativeSphereBundle_subset_negativeDiscBundle`).
+* `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.rescale`: the rescaling
+  `(u, w) ↦ (a u, b w)` of the components of a normal vector in `ν⁻` and `ν⁺`. It rescales their
+  normal Hessians by `a²` and `b²` (`IsNondegenerateCriticalSubmanifold.normalHessian_rescale`) and
+  is jointly smooth in the scales and the vector
+  (`IsNondegenerateCriticalSubmanifold.contMDiff_rescale`). Rescaling by `1` is the identity
+  (`IsNondegenerateCriticalSubmanifold.rescale_one_one`), by `0` gives the zero section
+  (`IsNondegenerateCriticalSubmanifold.rescale_zero_zero`), and rescalings compose by multiplying
+  the scales (`IsNondegenerateCriticalSubmanifold.rescale_rescale`).
 
 ## Main results
 
@@ -221,8 +229,9 @@ private def posSq (x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) : 
   2⁻¹ * h.normalHessian hn x.proj (x.snd - h.negativeNormalProjection hn g x.proj x.snd)
     (x.snd - h.negativeNormalProjection hn g x.proj x.snd)
 
-/-- Rescale the negative part of a normal vector by `a` and its positive part by `b`. -/
-private def rescale (a b : ℝ) (x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
+/-- Rescale the negative part of a normal vector by `a` and its positive part by `b`, the parts
+being its components in the negative and positive normal spaces relative to the fibre metric `g`. -/
+def rescale (a b : ℝ) (x : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) :
     TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn :=
   ⟨x.proj, a • h.negativeNormalProjection hn g x.proj x.snd +
     b • (x.snd - h.negativeNormalProjection hn g x.proj x.snd)⟩
@@ -242,10 +251,26 @@ private theorem posSq_mk : h.posSq hn g
       (v - h.negativeNormalProjection hn g s v) :=
   rfl
 
-private theorem rescale_def (a b : ℝ) : h.rescale hn g a b x =
+theorem rescale_def (a b : ℝ) : h.rescale hn g a b x =
     ⟨x.proj, a • h.negativeNormalProjection hn g x.proj x.snd +
       b • (x.snd - h.negativeNormalProjection hn g x.proj x.snd)⟩ :=
-  rfl
+  (rfl)
+
+/-- Rescaling the components of a normal vector keeps its base point. -/
+@[simp]
+theorem rescale_proj (a b : ℝ) : (h.rescale hn g a b x).proj = x.proj :=
+  (rfl)
+
+/-- Rescaling the components of a normal vector by `a` and `b` rescales their normal Hessians by
+`a ^ 2` and `b ^ 2`, and these add up to the normal Hessian of the rescaled vector. -/
+theorem normalHessian_rescale (a b : ℝ) :
+    h.normalHessian hn (h.rescale hn g a b x).proj (h.rescale hn g a b x).snd
+        (h.rescale hn g a b x).snd =
+      a ^ 2 * h.normalHessian hn x.proj (h.negativeNormalProjection hn g x.proj x.snd)
+          (h.negativeNormalProjection hn g x.proj x.snd) +
+        b ^ 2 * h.normalHessian hn x.proj (x.snd - h.negativeNormalProjection hn g x.proj x.snd)
+          (x.snd - h.negativeNormalProjection hn g x.proj x.snd) :=
+  h.normalHessian_smul_add_smul hn g a b x.snd
 
 private theorem negSq_nonneg : 0 ≤ h.negSq hn g x := by
   have := h.normalHessian_apply_self_nonpos_of_mem_negativeNormalSpace hn g
@@ -298,7 +323,9 @@ private theorem posSq_rescale (a b : ℝ) :
     sub_self, smul_zero, add_zero, add_sub_cancel_left, LinearMap.smul_apply, smul_eq_mul]
   ring
 
-private theorem rescale_one_one : h.rescale hn g 1 1 x = x := by
+/-- Rescaling both components of a normal vector by `1` leaves it unchanged. -/
+@[simp]
+theorem rescale_one_one : h.rescale hn g 1 1 x = x := by
   simp only [rescale, one_smul, add_sub_cancel]
 
 private theorem rescale_one_of_posSq_eq_zero (b : ℝ) (hx : h.posSq hn g x = 0) :
@@ -307,7 +334,8 @@ private theorem rescale_one_of_posSq_eq_zero (b : ℝ) (hx : h.posSq hn g x = 0)
   simp only [rescale, h.sub_negativeNormalProjection_eq_zero_of_posSq_eq_zero hn g x hx,
     smul_zero]
 
-private theorem rescale_zero_zero :
+/-- Rescaling both components of a normal vector by `0` gives the zero vector at its base point. -/
+theorem rescale_zero_zero :
     h.rescale hn g 0 0 x = zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) x.proj := by
   simp [rescale, zeroSection]
 
@@ -354,7 +382,8 @@ private theorem setOf_posSq_eq_zero_and_negSq_eq (ε : ℝ) :
     rw [← hx.2, h.two_inv_mul_normalHessian hn g x, ht]
     ring
 
-private theorem rescale_rescale (a b a' b' : ℝ) :
+/-- Rescalings of the components of a normal vector compose by multiplying the scales. -/
+theorem rescale_rescale (a b a' b' : ℝ) :
     h.rescale hn g a b (h.rescale hn g a' b' x) = h.rescale hn g (a * a') (b * b') x := by
   simp [rescale_def, smul_smul]
 
@@ -425,6 +454,21 @@ private theorem contMDiff_negSq_posSq_rescale (h : i.IsNondegenerateCriticalSubm
     rw [Trivialization.coe_linearMapAt_of_mem _ hp]
   simp only [rescale, TotalSpace.mk', Pi.add_apply, Pi.smul_apply', comp_apply,
     hlin, map_add, map_smul]
+
+/-- **Rescaling the components of normal vectors is jointly smooth** in the two scales and the
+normal vector. -/
+theorem contMDiff_rescale (h : i.IsNondegenerateCriticalSubmanifold f)
+    (hfs : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod (J.prod 𝓘(ℝ, P))) (J.prod 𝓘(ℝ, P)) ∞
+      fun p : (ℝ × ℝ) × TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+        h.rescale hn g.toRiemannianMetric p.1.1 p.1.2 p.2 :=
+  (h.contMDiff_negSq_posSq_rescale hn hfs hdim g).2.2
 
 end IsNondegenerateCriticalSubmanifold
 

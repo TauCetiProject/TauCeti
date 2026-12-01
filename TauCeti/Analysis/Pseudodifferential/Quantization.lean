@@ -1001,6 +1001,11 @@ theorem continuous_quantizeSchwartzValue_coefficient (a : Symbol n V W m)
   continuous_quantizeSchwartzValue a.contDiff_coefficient.continuous
     (fun K hK ↦ (a.exists_bound_coefficient K hK).imp fun _ hC ↦ hC.2) u
 
+/-- The quantization `Op(a) u` of a symbol on a Schwartz function is locally integrable. -/
+theorem locallyIntegrable_quantizeSchwartzValue_coefficient (a : Symbol n V W m)
+    (u : 𝓢(CoordinateSpace n, V)) : LocallyIntegrable (quantizeSchwartzValue a.coefficient u) :=
+  (a.continuous_quantizeSchwartzValue_coefficient u).locallyIntegrable
+
 /-- The quantization of a symbol is additive over finite sums of inputs. -/
 theorem quantizeSchwartzValue_sum_right {ι : Type*} (a : Symbol n V W m) (s : Finset ι)
     (u : ι → 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :

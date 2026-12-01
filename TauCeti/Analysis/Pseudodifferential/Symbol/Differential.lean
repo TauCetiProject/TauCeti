@@ -428,7 +428,7 @@ def negLaplacian : ClassicalSymbol n V V 2 :=
     (fun _ _ ↦ contDiff_const) fun _ _ ↦ le_rfl
 
 /-- The differential symbol of `-∑ⱼ ∂ⱼ²` is `‖ξ‖²`. -/
-private theorem differentialSymbol_negLaplacian (p : CoordinateSpace n × CoordinateSpace n) :
+theorem differentialSymbol_negLaplacian (p : CoordinateSpace n × CoordinateSpace n) :
     differentialSymbol (k := fun _ : Fin n ↦ 2) Finset.univ (fun j _ ↦ EuclideanSpace.single j 1)
       (fun _ _ ↦ -ContinuousLinearMap.id ℂ V) p = ‖p.2‖ ^ 2 • ContinuousLinearMap.id ℂ V := by
   rw [differentialSymbol_def, EuclideanSpace.real_norm_sq_eq, Finset.sum_smul]

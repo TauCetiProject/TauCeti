@@ -10,7 +10,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.LogarithmicCutoff
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
-# The kernel of the linearized operator of constant data on the Riemann sphere
+# The kernel and the index of the linearized operator of constant data on the Riemann sphere
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space and `J₀` an `ω`-compatible complex
 structure. On the Riemann sphere, read in the coordinate `w ∈ ℂ ≅ ℝ × ℝ`, the linearized Floer
@@ -23,7 +23,13 @@ file identifies its kernel along every map: it consists of the constant sections
 dimension `dim V` (`TauCeti.SymplecticForm.ker_floerConformalSobolevOperator_sphereWeight_const`,
 `TauCeti.SymplecticForm.finrank_ker_floerConformalSobolevOperator_sphereWeight_const`). This is
 the kernel predicted by Riemann–Roch for the trivial bundle `S² × V`, whose holomorphic sections
-are the constants, and with the cokernel it determines the index of the operator on the sphere.
+are the constants. The operator is onto
+(`TauCeti.SymplecticForm.range_floerConformalSobolevOperator_sphereWeight_const`), so its index is
+`dim V` (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_sphereWeight_const`). Since
+the index on the sphere does not depend on the data
+(`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_sphereWeight_eq_const`), the same
+holds for all data that are the constant data near the point at infinity
+(`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_sphereWeight_eq_finrank`).
 
 * **The constants lie in `W^{1,2}` of the sphere.** The sphere has finite area
   (`TauCeti.Floer.integrable_sphereWeight`), so the jet `(√ρ v, 0, 0)` of a constant `v` is square
@@ -263,6 +269,57 @@ theorem finrank_ker_floerConformalSobolevOperator_sphereWeight_const (ω : Sympl
       Module.finrank ℝ V := by
   rw [ker_floerConformalSobolevOperator_sphereWeight_const ω h₀ u]
   exact LinearMap.finrank_range_of_inj sphereConstL_injective
+
+end SymplecticForm
+
+/-! ### The index -/
+
+namespace SymplecticForm
+
+open Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {J₀ : AlmostComplexStructure V}
+
+/-- **The index of the linearized operator of constant data on the sphere is `dim V`.** For an
+`ω`-compatible `J₀`, along every map `u`, the realization `D_u : W^{1,2} → L²` on the Riemann
+sphere of the linearized Floer operator of the data `J₀`, `0` is onto
+(`range_floerConformalSobolevOperator_sphereWeight_const`) and its kernel is the space of constant
+sections (`finrank_ker_floerConformalSobolevOperator_sphereWeight_const`), so its index is
+`dim V`. This is the Riemann–Roch index of the trivial bundle `S² × V`, whose first Chern number
+vanishes. -/
+theorem index_floerConformalSobolevOperator_sphereWeight_const (ω : SymplecticForm V)
+    (h₀ : ω.Compatible J₀) (u : ℝ × ℝ → V) :
+    (ω.floerConformalSobolevOperator univ sphereWeight
+      (fun _ _ ↦ J₀.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun _ _ ↦ 0) u).index =
+      Module.finrank ℝ V := by
+  rw [ContinuousLinearMap.index_of_surjective _
+    (LinearMap.range_eq_top.1 (range_floerConformalSobolevOperator_sphereWeight_const ω h₀ u)),
+    finrank_ker_floerConformalSobolevOperator_sphereWeight_const ω h₀ u]
+
+/-- **The index of the linearized operator on the sphere is `dim V`.** Let the Floer data `J`,
+`K_s`, `K_t` on the plane `ℝ × ℝ ≅ ℂ` be the fixed structure `J₀` and the zero perturbation on
+`‖w‖ ≥ T`, a neighbourhood of the point at infinity of the sphere. Let `J` tame `ω` everywhere, be
+`C³` at the points `(z, u z)` along a `C³` map `u` and compatible with `ω` there, and let the
+Hamiltonians be `C⁴` there. Then the realization of `D_u` from `W^{1,2}` of the sphere to `L²`
+has index `dim V`: it has the index of the operator of the constant data `J₀`, `0`
+(`index_floerConformalSobolevOperator_sphereWeight_eq_const`), which is `dim V`
+(`index_floerConformalSobolevOperator_sphereWeight_const`). -/
+theorem index_floerConformalSobolevOperator_sphereWeight_eq_finrank (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {T : ℝ}
+    {u : ℝ × ℝ → V} (hJ₀ : ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y, J z y = J₀)
+    (hKs₀ : ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y, Ks z y = 0)
+    (hKt₀ : ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y, Kt z y = 0)
+    (hJ : ∀ z, ContDiffAt ℝ 3
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hKs : ∀ z, ContDiffAt ℝ 4 (uncurry Ks) (z, u z))
+    (hKt : ∀ z, ContDiffAt ℝ 4 (uncurry Kt) (z, u z)) (hJt : ∀ z y, ω.Tames (J z y))
+    (hu : ContDiff ℝ 3 u) (hc : ∀ z, ω.Compatible (J z (u z))) :
+    (ω.floerConformalSobolevOperator univ sphereWeight
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index =
+      Module.finrank ℝ V := by
+  rw [ω.index_floerConformalSobolevOperator_sphereWeight_eq_const hJ₀ hKs₀ hKt₀ hJ hKs hKt hJt hu
+    hc, ω.index_floerConformalSobolevOperator_sphereWeight_const (compatible_of_eq_base ω hJ₀ hc)]
 
 end SymplecticForm
 

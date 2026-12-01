@@ -100,7 +100,8 @@ theorem embedding_dotProduct_gram_mulVec (w : InfinitePlace E) (y z : ι → E) 
       star (C y) ⬝ᵥ (diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ C z) := by
     rw [← hC y, ← hC z, ← star_dotProduct_conjTranspose_mul_mul_mulVec,
       ← star_eq_conjTranspose, hframe]
-  have he (x : E) : e (f x) = w.embedding x := InfiniteAdeleRing.complexEmbedding_algebraMap w x
+  have he (x : E) : e (f x) = w.embedding x := RingHom.congr_fun
+    (InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w) x
   rw [← he, hmap, hform, e.map_star_dotProduct_mulVec (InfiniteAdeleRing.complexEmbedding_star w),
     Matrix.diagonal_map (map_zero e), dotProduct]
   simp only [Pi.star_apply, mulVec_diagonal, Function.comp_apply, map_intCast, archCoords_apply,

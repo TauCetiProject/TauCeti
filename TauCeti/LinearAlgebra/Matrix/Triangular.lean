@@ -12,6 +12,7 @@ public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
@@ -43,6 +44,8 @@ Lie-algebra theory.
   ranking of its indices has the product of its diagonal entries as determinant.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
+* `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
+  `(D.toSquareBlockProp (o · ≤ o k)).det = D k k * (D.toSquareBlockProp (o · < o k)).det`.
 * `Matrix.mul_apply_diag_of_isUpperTriangular` — the diagonal of a product of upper-triangular
   matrices is the pointwise product of the diagonals.
 * `Matrix.mul_apply_diag_of_isLowerTriangular` — the corresponding formula for lower-triangular
@@ -143,6 +146,19 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
     (hb.submatrix (f := Subtype.val)).det_eq_prod_diag (ho.comp Subtype.val_injective),
     ← Finset.prod_coe_sort s]
   simp only [submatrix_apply]
+
+/-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
+minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
+theorem BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt {m α R : Type*} [CommRing R]
+    [Fintype m] [DecidableEq m] [LinearOrder α] {o : m → α} {D : Matrix m m R}
+    (ho : Function.Injective o) (hD : D.BlockTriangular o) (k : m) :
+    (D.toSquareBlockProp fun j ↦ o j ≤ o k).det =
+      D k k * (D.toSquareBlockProp fun j ↦ o j < o k).det := by
+  have hD_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det = ∏ j : {j // o j ≤ o k}, D j j :=
+    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
+  have hD_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det = ∏ j : {j // o j < o k}, D j j :=
+    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
+  rw [hD_le, hD_lt, Finset.prod_subtype_le_eq_mul_lt ho (fun j ↦ D j j) k]
 
 /-- A square matrix is upper unitriangular when it is upper triangular and every diagonal entry
 is one. -/
@@ -714,6 +730,19 @@ theorem IsUpperUnitriangular.mul_apply_of_lt {T p : Type*} [NonAssocSemiring T] 
     · exact absurd (Finset.left_mem_Icc.2 hij.le) hk
     · have hjk : j < k := lt_of_not_ge fun hkj ↦ hk (Finset.mem_Icc.2 ⟨hik.le, hkj⟩)
       rw [hN.isUpperTriangular hjk, mul_zero]
+
+/-- Multiplying on the left by an upper-unitriangular matrix does not change the entry `(i, j)` of
+a matrix whose column `j` vanishes strictly below row `i`: `(M * N) i j = N i j`. -/
+theorem IsUpperUnitriangular.mul_apply_of_forall_lt_eq_zero {T p : Type*} [NonAssocSemiring T]
+    [Fintype p] [LinearOrder p] {M : Matrix p p T} (hM : M.IsUpperUnitriangular)
+    (N : Matrix p p T) {i j : p} (hN : ∀ a, i < a → N a j = 0) : (M * N) i j = N i j := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single i]
+  · rw [hM.apply_diag, one_mul]
+  · intro a _ hai
+    rcases hai.lt_or_gt with hai | hia
+    · rw [hM.isUpperTriangular hai, zero_mul]
+    · rw [hN a hia, mul_zero]
+  · exact fun h ↦ absurd (Finset.mem_univ i) h
 
 /-- The corner matrix unit `c E₀ₙ` is absorbed by multiplication on the right with an
 upper-unitriangular matrix: its first column is that of the identity. -/

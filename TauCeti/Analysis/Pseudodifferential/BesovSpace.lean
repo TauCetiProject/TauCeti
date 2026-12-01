@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
 public import TauCeti.Analysis.Pseudodifferential.Lp.Tempered
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Postcomp
 import TauCeti.Analysis.Pseudodifferential.Symbol.Dyadic
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.AlmostDiagonal
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
@@ -96,7 +97,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex Function
-open scoped SchwartzMap ENNReal NNReal LineDeriv FourierTransform
+open scoped SchwartzMap ENNReal NNReal LineDeriv FourierTransform BesselPotentialSpace
 
 namespace TauCeti
 
@@ -571,6 +572,23 @@ theorem _root_.TemperedDistribution.MemLittleBesov.quantizeTempered {s : ℝ}
   rw [← BesovSpace.memLittleBesov_toDistr_iff, toDistr_quantizeBesov,
     SchwartzMap.toDistr_toBesovSpaceCLM]
   exact memLittleBesov_quantizeTempered_schwartzMap ha f _
+
+omit [CompleteSpace F] in
+/-- **Matrix-valued symbols on Besov spaces.** Let `a` be a symbol of order `m` with values in
+`V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, with compact spatial
+support. If `u ∈ H^t(ℝⁿ; V)` lies in `B^s_{p,q}`, then `Op(a) u ∈ B^{s - m}_{p,q}`, whatever the
+order `t` at which `Op(a)` is applied. In coordinates `Op(a)` is a matrix of scalar operators
+(`TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`), each of which shifts the Besov order by `m`
+(`TemperedDistribution.MemBesov.quantizeTempered`). -/
+theorem memBesov_toDistr_quantizeSobolev {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [CompleteSpace V] [FiniteDimensional ℂ V] [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] [CompleteSpace W] [FiniteDimensional ℂ W] {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) {s t : ℝ} {u : H^{t}(CoordinateSpace n, V)}
+    (hu : u.toDistr.MemBesov φ s p q) :
+    (a.quantizeSobolev ha t u).toDistr.MemBesov φ (s - m) p q := by
+  refine (memBesov_iff_forall_postcomp_coord (Module.finBasis ℂ W)).2 fun k ↦ ?_
+  rw [postcomp_toDistr_quantizeSobolev ha (Module.finBasis ℂ V)]
+  exact MemBesov.sum fun j _ ↦ (hu.postcomp _).quantizeTempered _
 
 end Besov
 
