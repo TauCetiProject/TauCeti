@@ -16,9 +16,10 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 Let `μ` be an additive Haar measure on a finite-dimensional real normed space `E` of dimension
 `n`. The Campanato space `𝓛^{1,λ}(Ω)` (`TauCeti.MeasureTheory.campanatoSeminormPow`) collects the
 functions whose mean oscillation `r^(-λ) ∫_{B(x, r) ∩ Ω} ‖f - f_{x,r}‖` is bounded over the balls
-centred in `Ω`. For `λ = n + α` with `α > 0` it is the space of `α`-Hölder functions
-(`TauCeti.MeasureTheory.exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top`). At the
-endpoint `λ = n` the factor `r^(-n)` is, up to the constant `μ(B(0, 1))`, the reciprocal of the
+centred in `Ω`. For `λ = n + α` with `α > 0`, on a set with the measure density property (for
+instance the whole space), its locally integrable members are, up to null sets, the `α`-Hölder
+functions (`TauCeti.MeasureTheory.exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top`). At
+the endpoint `λ = n` the factor `r^(-n)` is, up to the constant `μ(B(0, 1))`, the reciprocal of the
 measure of the ball, so the quantity is a mean oscillation and `𝓛^{1,n}` is the space of functions
 of bounded mean oscillation (`TauCeti.bmoSeminorm`):
 
@@ -109,18 +110,17 @@ theorem memBMO_iff_campanatoSeminormPow_univ_one_finrank_ne_top (hf : LocallyInt
   rw [campanatoSeminormPow_univ_one_finrank_ne_top_iff, memBMO_iff, lt_top_iff_ne_top,
     and_iff_right hf]
 
+omit [BorelSpace E] in
 /-- The mean oscillation of `f` on `B(x, r) ∩ Ω` about its average for `μ.restrict Ω` is at most
-twice its mean oscillation, for `μ`, on the whole open ball `B(x, r)` about the average over that
-ball. -/
-private lemma setLIntegral_closedBall_restrict_le_two_mul (Ω : Set E) (x : E) {r : ℝ}
-    (hr : 0 < r) :
+twice its mean oscillation, for `μ`, on the whole closed ball `B(x, r)` about the average over
+that ball. -/
+private lemma setLIntegral_closedBall_restrict_le_two_mul (Ω : Set E) (x : E) {r : ℝ} :
     ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ ∂μ.restrict Ω ≤
-      2 * ∫⁻ y in ball x r, ‖f y - ⨍ z in ball x r, f z ∂μ‖ₑ ∂μ := by
+      2 * ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ‖ₑ ∂μ := by
   have hle : (μ.restrict Ω).restrict (closedBall x r) ≤ μ.restrict (closedBall x r) :=
     Measure.restrict_mono subset_rfl Measure.restrict_le_self
   have hfin : μ.restrict Ω (closedBall x r) ≠ ⊤ :=
     ((Measure.restrict_apply_le _ _).trans_lt measure_closedBall_lt_top).ne
-  rw [← Measure.restrict_congr_set (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero x r hr.ne')]
   by_cases hint : IntegrableOn f (closedBall x r) μ ∧ CompleteSpace F
   · -- The average over `B(x, r) ∩ Ω` is at least as good a constant as the one over `B(x, r)`.
     obtain ⟨hint, _⟩ := hint
@@ -166,8 +166,7 @@ theorem campanatoSeminormPow_one_finrank_le_mul_bmoSeminorm (Ω : Set E) (f : E 
           (2 * ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ‖ₑ ^ (1 : ℝ) ∂μ) := by
         gcongr
         simp only [ENNReal.rpow_one]
-        rw [Measure.restrict_congr_set (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero x r hr.ne')]
-        exact setLIntegral_closedBall_restrict_le_two_mul Ω x hr
+        exact setLIntegral_closedBall_restrict_le_two_mul Ω x
     _ = 2 * (μ (ball 0 1) * ⨍⁻ y in ball x r, ‖f y - ⨍ z in ball x r, f z ∂μ‖ₑ ∂μ) := by
         rw [← ofReal_rpow_neg_finrank_mul_setLIntegral_closedBall_eq hr, mul_left_comm]
     _ ≤ 2 * μ (ball 0 1) * bmoSeminorm f μ := by
