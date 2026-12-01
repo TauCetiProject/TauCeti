@@ -302,7 +302,9 @@ theorem denseRange_artinMap : DenseRange (artinMap K) := by
       Additive.ofMul :=
     funext (artinMap_apply K)
   rw [hfun, DenseRange, ← Function.comp_assoc,
-    ((unitsLevelEquiv _ _).surjective.comp Additive.ofMul.surjective).range_comp]
+    ((unitsLevelEquiv (Algebra.ofId K (SeparableClosure K))
+      (fixedField_toSubgroup_top_eq_fieldRange K)).surjective.comp
+        Additive.ofMul.surjective).range_comp]
   exact (ContinuousMulEquiv.surjective _).denseRange.comp
     (localClassFormation K).denseRange_absoluteArtinMap (map_continuous _)
 
