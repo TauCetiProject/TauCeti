@@ -135,7 +135,7 @@ theorem exists_basis_hodgeTateMaps_of_cols {e : Basis ι R T}
     {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
     ∃ b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p]),
       (∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) ∧ ∀ i l : ι, b i (e l) = P⁻¹ i l := by
-  obtain ⟨hP, h_cols⟩ := hP
+  obtain ⟨hP, h_cols⟩ := (isHodgeTateFrame_iff e P k).mp hP
   have hdet : IsUnit P.det := (Matrix.isUnit_iff_isUnit_det P).mp hP
   have hPQ : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv P hdet
   have hQ : IsUnit P⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hP
@@ -150,8 +150,7 @@ theorem exists_basis_hodgeTateMaps_of_cols {e : Basis ι R T}
       ext k
       simp [φ]
     have hmulVec : (A * P.map φ) m r = (A *ᵥ (j g • P.col r)) m := by
-      rw [← hcol, ← Matrix.col_mul_eq_mulVec_col]
-      rfl
+      rw [← hcol, ← Matrix.col_mul_eq_mulVec_col, Matrix.col_apply]
     rw [hmulVec, hg r, Pi.smul_apply, Matrix.col_apply, smul_eq_mul,
       Matrix.mul_diagonal, mul_comm (P m r)]
   have hPQj : P.map φ * P⁻¹.map φ = 1 := by
@@ -190,12 +189,14 @@ theorem toMatrix₂_dualBasis_map_symm (e : Basis ι R T) (b : T' ≃ₗ[R] (T �
   ext m r
   simp [LinearMap.toMatrix₂_apply, Matrix.one_apply, Finsupp.single_apply, eq_comm]
 
-/-- If `f : T' →ₗ[R] T'` and `g : T →ₗ[R] T` satisfy `b (f x) (g y) = r • b x y` for a perfect
-pairing `b : T' ≃ₗ[R] (T →ₗ[R] R)`, then their matrices in `e.dualBasis.map b.symm` and `e`
-satisfy `(f.toMatrix w w)ᵀ * g.toMatrix e e = r • 1`. -/
+/-- If `f : T' →ₗ[R] T'` and `g : T →ₗ[R] T` satisfy
+`b (f (w m)) (g (e l)) = r • b (w m) (e l)` on the dual basis `w = e.dualBasis.map b.symm` and `e`
+for a perfect pairing `b : T' ≃ₗ[R] (T →ₗ[R] R)`, then their matrices satisfy
+`(f.toMatrix w w)ᵀ * g.toMatrix e e = r • 1`. -/
 theorem transpose_toMatrix_mul_toMatrix_of_pairing (e : Basis ι R T) (b : T' ≃ₗ[R] (T →ₗ[R] R))
     {f : T' →ₗ[R] T'} {g : T →ₗ[R] T} {r : R}
-    (h : ∀ x y, b (f x) (g y) = r • b x y) :
+    (h : ∀ m l, b (f (e.dualBasis.map b.symm m)) (g (e l)) =
+      r • b (e.dualBasis.map b.symm m) (e l)) :
     (f.toMatrix (e.dualBasis.map b.symm) (e.dualBasis.map b.symm))ᵀ * g.toMatrix e e = r • 1 := by
   let w : Basis ι R T' := e.dualBasis.map b.symm
   have hB : LinearMap.toMatrix₂ w e b.toLinearMap = 1 := toMatrix₂_dualBasis_map_symm e b
@@ -204,7 +205,7 @@ theorem transpose_toMatrix_mul_toMatrix_of_pairing (e : Basis ι R T) (b : T' �
   rw [← hcomp, ← hB]
   ext m l
   simp only [LinearMap.toMatrix₂_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
-    Matrix.smul_apply, h]
+    Matrix.smul_apply, w, h]
 
 /-- If `e` is a finite `R`-basis of `T`, `ρ` admits a column Hodge–Tate frame `P` of weights `k`
 in `e`, every scalar `γ r` is eventually fixed by `j g` near `1`, and `b : T' ≃ₗ[R] (T →ₗ[R] R)`
@@ -220,7 +221,7 @@ theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
     ∃ d : Basis ι ℂ_[p] (T' →ₛₗ[γ] ℂ_[p]),
       (∀ i : ι, d i ∈ hodgeTateMaps j σ γ (-c - k i)) ∧
         ∀ i l : ι, d i (b.symm (e.dualBasis l)) = P l i := by
-  obtain ⟨hP, h_cols⟩ := hP
+  obtain ⟨hP, h_cols⟩ := (isHodgeTateFrame_iff e P k).mp hP
   let w : Basis ι R T' := e.dualBasis.map b.symm
   have heq_all : ∀ᶠ g in comap j (𝓝 1), ∀ m r : ι,
       b (σ g (w m)) (ρ g (e r)) = a g • b (w m) (e r) :=
@@ -229,13 +230,9 @@ theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
       (Pᵀ * ((σ g).toMatrix w w).map γ) i l =
         twist (-(-c - k i)) (j g).toRingEquiv * j g • Pᵀ i l := by
     filter_upwards [h_cols, h_char, heq_all] with g hg hc heq i l
-    have hfg : ∀ x y, b (σ g x) (ρ g y) = a g • b x y :=
-      fun x y ↦ DFunLike.congr_fun (DFunLike.congr_fun
-        (w.ext fun m ↦ e.ext fun r ↦ heq m r :
-          b.toLinearMap.compl₁₂ (σ g) (ρ g) = a g • b.toLinearMap) x) y
     set M : Matrix ι ι R := ((σ g).toMatrix w w)ᵀ
     have hmul : M * (ρ g).toMatrix e e = a g • (1 : Matrix ι ι R) :=
-      transpose_toMatrix_mul_toMatrix_of_pairing e b hfg
+      transpose_toMatrix_mul_toMatrix_of_pairing e b heq
     have hpaired : twist (-k i) (j g).toRingEquiv * (M.map γ *ᵥ P.col i) l =
         twist c (j g).toRingEquiv * j g • P l i := by
       have h1 := congrFun (congrArg (M.map γ *ᵥ ·) (hg i)) l
@@ -248,8 +245,7 @@ theorem exists_basis_hodgeTateMaps_of_pairing {e : Basis ι R T}
     have hentry : (Pᵀ * ((σ g).toMatrix w w).map γ) i l = (M.map γ *ᵥ P.col i) l := by
       have htr : (M.map γ * P)ᵀ = Pᵀ * ((σ g).toMatrix w w).map γ := by
         rw [Matrix.transpose_mul, ← Matrix.transpose_map, Matrix.transpose_transpose]
-      rw [← Matrix.col_mul_eq_mulVec_col, ← htr]
-      rfl
+      rw [← Matrix.col_mul_eq_mulVec_col, ← htr, Matrix.col_apply, Matrix.transpose_apply]
     have htw1 : twist (k i) (j g).toRingEquiv * twist (-k i) (j g).toRingEquiv = 1 := by
       rw [← twist_add, add_neg_cancel, twist_zero]
     have htw2 : twist (k i) (j g).toRingEquiv * twist c (j g).toRingEquiv =
