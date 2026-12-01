@@ -18,7 +18,8 @@ import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 /-!
 # Solvability of the `W^{2,p}` Dirichlet problem
 
-Let `Ω ⊆ ℝ × E` be a bounded open set with `C²` boundary, let `1 < p < ∞`, and let
+Let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, whose height functions are
+differentiable with locally Lipschitz derivative, let `1 < p < ∞`, and let
 
 `L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`
 
@@ -34,7 +35,7 @@ solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation holds a
 * **The Laplacian in `W^{2,2}`.** An isometric copy of `Ω` in a Euclidean space carries the weak
   solution `u ∈ H¹₀` of `-Δu = -f` given by the Poincaré inequality and Lax–Milgram
   (`TauCeti.PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball`). It lies in `H²` up
-  to the boundary, which is `C²` and so `C^{1,1}`
+  to the `C^{1,1}` boundary
   (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`), and
   Green's identity turns the weak equation into `tr D²u = f` almost everywhere
   (`TauCeti.Wkp.forall_integral_laplacian_smul_value_eq_iff`). The trace of the Hessian is
@@ -75,31 +76,33 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {Omega : Opens (WithLp 2 (ℝ × E))}
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The `C²` boundary charts of `Ω ⊆ ℝ × E`, composed with a linear isometry `g`, are `C²` boundary
-charts of the isometric copy `g Ω = g⁻¹⁻¹(Ω)`. -/
+/-- The `C^{1,1}` boundary charts of `Ω ⊆ ℝ × E`, composed with a linear isometry `g`, are
+`C^{1,1}` boundary charts of the isometric copy `g Ω = g⁻¹⁻¹(Ω)`. -/
 private theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] (g : WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] F)
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {y : F} (hy : y ∈ frontier (g.symm ⁻¹' (Omega : Set (WithLp 2 (ℝ × E))))) :
     ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-      e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+      e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+        LocallyLipschitz (fderiv ℝ γ) ∧
         ∀ z ∈ normalCylinder h₀ r₀, (g.symm (e.symm z) ∈ Omega ↔ γ z.snd < z.fst) := by
   have hy' : g.symm y ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))) := by
     have h := g.symm.toHomeomorph.preimage_frontier (Omega : Set (WithLp 2 (ℝ × E)))
     rw [LinearIsometryEquiv.coe_toHomeomorph] at h
     rw [← mem_preimage, h]
     exact hy
-  obtain ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry _ hy'
-  refine ⟨g.symm.toAffineIsometryEquiv.trans e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ,
+  obtain ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hDγ, hgraph⟩ := hbdry _ hy'
+  refine ⟨g.symm.toAffineIsometryEquiv.trans e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hDγ,
     fun z hz => ?_⟩
   rw [← hgraph z hz]
   exact iff_of_eq (congrArg (· ∈ Omega) (g.symm.toAffineIsometryEquiv.apply_symm_apply _))
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- On a bounded open set `Ω' ⊆ ℝⁿ⁺¹` with `C²` boundary, the Dirichlet problem `Δu = f`,
+/-- On a bounded open set `Ω' ⊆ ℝⁿ⁺¹` with `C^{1,1}` boundary, the Dirichlet problem `Δu = f`,
 `u = 0` on `∂Ω'`, is solvable in `W^{2,2}(Ω') ∩ W^{1,2}_0(Ω')` for every `f ∈ L²(Ω')`: the weak
 solution in `H¹₀(Ω')` lies in `H²(Ω')`, and Green's identity makes it a strong solution. -/
 private theorem exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_euclidean
@@ -107,7 +110,8 @@ private theorem exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
     (hΩ' : Bornology.IsBounded (Ω' : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : ∀ y ∈ frontier (Ω' : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       ∃ (e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+        e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+          LocallyLipschitz (fderiv ℝ γ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω' ↔ γ z.snd < z.fst))
     (f : Lp ℝ 2 ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω')) :
     ∃ w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω' 2 2,
@@ -118,11 +122,7 @@ private theorem exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
   obtain ⟨R, hR⟩ := hΩ'.subset_ball 0
   obtain ⟨u, hu, -⟩ := PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball hR (-f)
   obtain ⟨w, hw⟩ := PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph
-    hΩ' (fun y hy => by
-      obtain ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry y hy
-      exact ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ.differentiable two_ne_zero,
-        (hγ.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
-    (PDE.uniformlyEllipticOn_const_one_one _)
+    hΩ' hbdry (PDE.uniformlyEllipticOn_const_one_one _)
     (LipschitzWith.const (PDE.matrixBilinearForm
       (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ))).lipschitzOnWith MemLp.zero MemLp.zero
     u.property ((PDE.isWeakSolutionDirichlet_iff _ _).1 hu)
@@ -154,13 +154,14 @@ private theorem exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
   linarith
 
 /-- The Dirichlet problem `Δu = f`, `u = 0` on `∂Ω`, is solvable in `W^{2,2}(Ω) ∩ W^{1,2}_0(Ω)`
-for every `f ∈ L²(Ω)` on a bounded open set `Ω ⊆ ℝ × E` with `C²` boundary, by transport from an
-isometric copy of `Ω` in Euclidean space. -/
+for every `f ∈ L²(Ω)` on a bounded open set `Ω ⊆ ℝ × E` with `C^{1,1}` boundary, by transport from
+an isometric copy of `Ω` in Euclidean space. -/
 private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_two
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     (f : Lp ℝ 2 ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)) :
     ∃ u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega 2 2,
@@ -210,7 +211,8 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
     (hp_top : p ≠ ⊤) (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)) :
     ∃ u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2,
@@ -224,8 +226,7 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
     hΩ hbdry ((Lp.memLp f).mono_exponent hp |>.toLp f)
   obtain ⟨v, hv0, -, hv⟩ :=
     exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq
-      ENNReal.one_lt_two ENNReal.ofNat_ne_top hΩ
-      (locallyLipschitz_fderiv_graph_of_contDiff_graph le_rfl hbdry)
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top hΩ hbdry
       (A := fun _ => ContinuousLinearMap.id ℝ _)
       (fun _ _ => continuousWithinAt_const)
       (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩)
@@ -247,7 +248,8 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p �
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
     (hcont : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))), ContinuousWithinAt A Omega x)
@@ -310,7 +312,8 @@ private theorem surjective_comp_subtypeL_of_forall_norm_le (hp_top : p ≠ ⊤)
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {T₀ : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2 →L[ℝ]
       Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)}
@@ -353,9 +356,11 @@ private theorem surjective_comp_subtypeL_of_forall_norm_le (hp_top : p ≠ ⊤)
   exact fun g => closure_mono hsimple (hdense ▸ mem_univ g)
 
 /-- **The Dirichlet problem in `W^{2,p}`** (Gilbarg–Trudinger, Theorem 9.15). Let
-`Ω ⊆ ℝ × E` be a bounded open set with `C²` boundary, and let `1 < p < ∞`. Let `A` be continuous
-within `Ω` and elliptic at every point of `closure Ω`, let `b` be measurable and bounded, and let
-`c` be measurable, bounded and `c ≤ 0` almost everywhere. Then for every `f ∈ Lᵖ(Ω)` there is
+`Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary: near each boundary point, in rigid
+coordinates, `Ω` lies above the graph of a differentiable function with locally Lipschitz
+derivative. Let `1 < p < ∞`. Let `A` be continuous within `Ω` and elliptic at every point of
+`closure Ω`, let `b` be measurable and bounded, and let `c` be measurable, bounded and `c ≤ 0`
+almost everywhere. Then for every `f ∈ Lᵖ(Ω)` there is
 exactly one `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost
 everywhere on `Ω`. -/
 theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq
@@ -363,7 +368,8 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
     (hcont : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))), ContinuousWithinAt A Omega x)

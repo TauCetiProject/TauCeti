@@ -10,9 +10,10 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.DirichletProblem
-import TauCeti.Analysis.PDE.DirichletProblem.ContinuousDependence
-import TauCeti.Analysis.PDE.EnergyForm.Poincare
+import TauCeti.Analysis.PDE.DirichletProblem.Approximation
 import TauCeti.Analysis.PDE.Ellipticity.Integral
+import TauCeti.Analysis.PDE.Ellipticity.Mollification
+import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.Sobolev.W1p.Convex
@@ -50,8 +51,8 @@ what a duality argument for exponents `1 < p < 2` needs: there the adjoint probl
 ## The argument
 
 * **Mollified coefficients.** The mollifications `aₖ = ψₖ ⋆ a` at scales `r₀ / (k + 1)`, taken in
-  the operators on `ℝ^{n+1}`, are smooth and uniformly elliptic with the same constants, since the
-  elliptic operators form a closed convex set
+  the operators on `ℝ^{n+1}` (`TauCeti.PDE.mollifiedCoeff`), are smooth and uniformly elliptic
+  with the same constants, since the elliptic operators form a closed convex set
   (`ContDiffBump.normed_convolution_mem_of_convex`). Their VMO modulus at the scale `r₀` is at most
   `(4 + 4ⁿ⁺² 2ⁿ⁺¹) η_a(r₀)`, by Sarason's estimate of the BMO distance from `a` to its
   mollification (`TauCeti.bmoSeminorm_sub_normed_convolution_le`), so the a priori estimate applies
@@ -60,7 +61,7 @@ what a duality argument for exponents `1 < p < 2` needs: there the adjoint probl
   let `uₖ` solve `-∂ᵢ(aₖⁱʲ ∂ⱼuₖ) = -div Gₖ` in `B(x₀, R)` with the boundary values of `u`. By
   continuous dependence on the coefficients
   (`TauCeti.PDE.tendsto_of_forall_energyFormH1_eq_of_tendsto_ae`) and on the data, `uₖ → u` in
-  `H¹(B(x₀, R))`.
+  `H¹(B(x₀, R))` (`TauCeti.PDE.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_tendsto`).
 * **A priori integrability.** The coefficients and data of the approximate problems are Hölder, so
   the interior Schauder estimate for divergence-form equations of
   `TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic` bounds `∇uₖ` on every smaller
@@ -107,77 +108,6 @@ variable {n : ℕ}
 section Mollification
 
 variable {lam Lam : ℝ} {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-
-/-- The mollification of a coefficient field by a normalized bump, taken in the operators on
-`ℝ^{n+1}` and read back as a matrix. -/
-private def mollifiedCoeff (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1))))
-    (a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) :
-    EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := fun x =>
-  (toEuclideanCLM (𝕜 := ℝ)).symm
-    ((φ.normed volume ⋆[lsmul ℝ ℝ, volume] fun y => toEuclideanCLM (𝕜 := ℝ) (a y)) x)
-
-/-- The operator of the mollified coefficient field is the mollification of the operators. -/
-private theorem toEuclideanCLM_mollifiedCoeff
-    (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1)))) (x : EuclideanSpace ℝ (Fin (n + 1))) :
-    toEuclideanCLM (𝕜 := ℝ) (mollifiedCoeff φ a x) =
-      (φ.normed volume ⋆[lsmul ℝ ℝ, volume] fun y => toEuclideanCLM (𝕜 := ℝ) (a y)) x :=
-  StarAlgEquiv.apply_symm_apply _ _
-
-/-- Mollification keeps a coefficient field uniformly elliptic with the same constants. -/
-private theorem uniformlyEllipticOn_mollifiedCoeff (ha : AEStronglyMeasurable a volume)
-    (hell : UniformlyEllipticOn univ a lam Lam)
-    (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1)))) :
-    UniformlyEllipticOn univ (mollifiedCoeff φ a) lam Lam :=
-  uniformlyEllipticOn_of_forall_toEuclideanCLM_mem hell.pos hell.le fun x _ => by
-    rw [toEuclideanCLM_mollifiedCoeff]
-    exact φ.normed_convolution_mem_of_convex (convex_ellipticCLMSet lam Lam)
-      (isClosed_ellipticCLMSet lam Lam) (hell.locallyIntegrable_toEuclideanCLM ha)
-      (fun y => (toEuclideanCLM_mem_ellipticCLMSet_iff _).2
-        ((uniformlyEllipticOn_iff.1 hell).2.2 (mem_univ y))) x
-
-/-- A mollified coefficient field is `α`-Hölder on every bounded set, for every `α ≤ 1`. -/
-private theorem exists_holderOnWith_mollifiedCoeff (ha : AEStronglyMeasurable a volume)
-    (hell : UniformlyEllipticOn univ a lam Lam)
-    (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1)))) {α : ℝ≥0} (hα : α ≤ 1)
-    {S : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hS : Bornology.IsBounded S) :
-    ∃ K, HolderOnWith K α (fun x => matrixBilinearForm (mollifiedCoeff φ a x)) S := by
-  have hsmooth : ContDiff ℝ 1
-      (φ.normed volume ⋆[lsmul ℝ ℝ, volume] fun y => toEuclideanCLM (𝕜 := ℝ) (a y)) :=
-    φ.contDiff_normed_convolution (hell.locallyIntegrable_toEuclideanCLM ha)
-  obtain ⟨K, hK⟩ := LocallyLipschitzOn.exists_holderOnWith_of_isCompact
-    (hsmooth.locallyLipschitz.locallyLipschitzOn (s := univ)) hα hS.isCompact_closure
-    (subset_univ _)
-  refine ⟨K, fun x hx y hy => ?_⟩
-  calc edist (matrixBilinearForm (mollifiedCoeff φ a x)) (matrixBilinearForm (mollifiedCoeff φ a y))
-      = edist ((φ.normed volume ⋆[lsmul ℝ ℝ, volume] fun y => toEuclideanCLM (𝕜 := ℝ) (a y)) x)
-          ((φ.normed volume ⋆[lsmul ℝ ℝ, volume] fun y => toEuclideanCLM (𝕜 := ℝ) (a y)) y) := by
-        rw [edist_dist, edist_dist, dist_eq_norm, dist_eq_norm,
-          norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub, toEuclideanCLM_mollifiedCoeff,
-          toEuclideanCLM_mollifiedCoeff]
-    _ ≤ _ := hK x (subset_closure hx) y (subset_closure hy)
-
-/-- A mollified coefficient field is measurable. -/
-private theorem aestronglyMeasurable_mollifiedCoeff (ha : AEStronglyMeasurable a volume)
-    (hell : UniformlyEllipticOn univ a lam Lam)
-    (φ : ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1)))) :
-    AEStronglyMeasurable (mollifiedCoeff φ a) volume :=
-  Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
-    ((φ.contDiff_normed_convolution (hell.locallyIntegrable_toEuclideanCLM ha)
-      (n := 0)).continuous.aestronglyMeasurable.congr
-        (ae_of_all _ fun x => (toEuclideanCLM_mollifiedCoeff φ x).symm))
-
-/-- Along bumps whose radii tend to zero, the mollified coefficient fields converge to the field
-almost everywhere. -/
-private theorem ae_tendsto_mollifiedCoeff (ha : AEStronglyMeasurable a volume)
-    (hell : UniformlyEllipticOn univ a lam Lam)
-    {φ : ℕ → ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1)))}
-    (hφ : Tendsto (fun k => (φ k).rOut) atTop (𝓝 0)) (hφ2 : ∀ k, (φ k).rOut ≤ 2 * (φ k).rIn) :
-    ∀ᵐ x, Tendsto (fun k => mollifiedCoeff (φ k) a x) atTop (𝓝 (a x)) := by
-  filter_upwards [ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable hφ
-    (Eventually.of_forall hφ2) (hell.locallyIntegrable_toEuclideanCLM ha)] with x hx
-  have h := (Matrix.continuous_toEuclideanCLM_symm.tendsto _).comp hx
-  rw [StarAlgEquiv.symm_apply_apply] at h
-  exact h
 
 /-- **Mollified coefficients keep a small mean oscillation.** If the VMO modulus of `a` at the
 scale `r₀` is at most `δ`, then on every ball of radius at most `r₀` a mollification of `a` at a
@@ -231,141 +161,6 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
   instSeminormedAddCommGroupW1p instNormedSpaceW1p
 
 variable {lam Lam : ℝ} {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-
-/-- The energy integrand of a uniformly elliptic field, with no lower-order terms, is essentially
-bounded on every set. -/
-private theorem memLp_energyIntegrand_of_uniformlyEllipticOn (ha : AEStronglyMeasurable a volume)
-    (hell : UniformlyEllipticOn univ a lam Lam) (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) :
-    MemLp (fun x => energyIntegrand (a x)
-      ((0 : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))) x)
-      ((0 : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x)) ⊤ (volume.restrict U) :=
-  (memLp_energyIntegrand_of_bounds (mu := volume) (Omega := ⊤) (b := 0) (c := 0)
-    hell.upper_nonneg ha.restrict aestronglyMeasurable_const aestronglyMeasurable_const
-    (fun x _ η ξ => hell.upper_bound (mem_univ x) η ξ)
-    (fun _ _ => (by simp : ‖(0 : EuclideanSpace ℝ (Fin (n + 1)))‖ ≤ 0))
-    (fun _ _ => (by simp : ‖(0 : ℝ)‖ ≤ 0))).mono_measure
-      (Measure.restrict_mono (subset_univ _) le_rfl)
-
-/-- On an open set inside a ball, the energy forms of all uniformly elliptic fields with the
-constants `λ, Λ` are coercive on `H¹₀` with one constant. -/
-private theorem exists_pos_forall_mul_norm_sq_le_energyFormH1 (hlam : 0 < lam)
-    {U : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {z : EuclideanSpace ℝ (Fin (n + 1))} {ρ : ℝ}
-    (hU : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ ball z ρ) :
-    ∃ C, 0 < C ∧ ∀ {b : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
-      UniformlyEllipticOn univ b lam Lam → AEStronglyMeasurable b volume →
-      ∀ w : W1p0 volume U 2,
-        C * ‖w‖ ^ 2 ≤ energyFormH1 b 0 0 (w : W1p volume U 2) (w : W1p volume U 2) := by
-  refine ⟨(lam ^ 2 - 0 ^ 2 * (2 * ρ) ^ 2) / (2 * lam * ((2 * ρ) ^ 2 + 1)),
-    div_pos (by rw [zero_pow two_ne_zero, zero_mul, sub_zero]; positivity) (by positivity),
-    fun {b} hell hb w => ?_⟩
-  rw [← Submodule.norm_coe w]
-  exact (hell.mono_set (subset_univ _)).mul_norm_sq_le_energyFormH1_self_of_subset_ball
-    (beta := 0) (gamma := 0) hb.restrict aestronglyMeasurable_const aestronglyMeasurable_const
-    (fun _ _ => by simp) (fun _ _ => by simp) (fun _ _ => le_rfl) hU
-    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.property)
-
-/-- The Dirichlet problem `-∂ᵢ(bⁱʲ ∂ⱼw) = ℓ` in `U`, `w - g ∈ H¹₀(U)`, for a uniformly elliptic
-field `b` on an open set `U` inside a ball, has exactly one weak solution. -/
-private theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
-    {U : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {z : EuclideanSpace ℝ (Fin (n + 1))} {ρ : ℝ}
-    (hU : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ ball z ρ)
-    {b : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hb : AEStronglyMeasurable b volume) (hell : UniformlyEllipticOn univ b lam Lam)
-    (ℓ : StrongDual ℝ (W1p0 volume U 2)) (g : W1p volume U 2) :
-    ∃! w : W1p volume U 2, w - g ∈ w1p0Submodule volume U 2 ∧
-      ∀ v : W1p0 volume U 2, energyFormH1 b 0 0 w (v : W1p volume U 2) = ℓ v :=
-  UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
-    (hell.mono_set (subset_univ _)) hb.restrict aestronglyMeasurable_const
-    aestronglyMeasurable_const (fun _ _ => (by simp : ‖(0 : EuclideanSpace ℝ (Fin (n + 1)))‖ ≤ 0))
-    (fun _ _ => (by simp : ‖(0 : ℝ)‖ ≤ 0)) (fun _ _ => le_rfl) hU (by simpa using hell.pos) ℓ g
-
-/-- Two solutions of `-∂ᵢ(bⁱʲ ∂ⱼw) = -div F` with the same coefficients and the same boundary
-values, for data `F` and `F'`, differ in `H¹` by at most `‖F - F'‖_{L²} / C`, where `C` is a
-coercivity constant of the energy form on `H¹₀`. -/
-private theorem norm_sub_le_of_forall_energyFormH1_eq_inner
-    {U : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {b : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hb : AEStronglyMeasurable b volume) (hell : UniformlyEllipticOn univ b lam Lam) {C : ℝ}
-    (hC : 0 < C) (hlower : ∀ w : W1p0 volume U 2,
-      C * ‖w‖ ^ 2 ≤ energyFormH1 b 0 0 (w : W1p volume U 2) (w : W1p volume U 2))
-    {F F' : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
-      (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))))}
-    {w w' : W1p volume U 2} (hsub : w - w' ∈ w1p0Submodule volume U 2)
-    (hw : ∀ v : W1p0 volume U 2, energyFormH1 b 0 0 w (v : W1p volume U 2) =
-      ⟪F, W1p.gradient (v : W1p volume U 2)⟫_ℝ)
-    (hw' : ∀ v : W1p0 volume U 2, energyFormH1 b 0 0 w' (v : W1p volume U 2) =
-      ⟪F', W1p.gradient (v : W1p volume U 2)⟫_ℝ) :
-    ‖w - w'‖ ≤ ‖F - F'‖ / C := by
-  have hℓ (F : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
-      (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))))) (v : W1p0 volume U 2) :
-      (-divergenceForcing F) v = ⟪F, W1p.gradient (v : W1p volume U 2)⟫_ℝ := by
-    simp
-  have hnorm : ‖-divergenceForcing F - -divergenceForcing F'‖ ≤ ‖F - F'‖ := by
-    have : -divergenceForcing F - -divergenceForcing F' = divergenceForcing (F' - F) := by
-      ext v
-      simp [inner_sub_left]
-    rw [this]
-    exact (norm_divergenceForcing_le _).trans_eq (norm_sub_rev _ _)
-  have h := norm_sub_le_of_sub_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq
-    (memLp_energyIntegrand_of_uniformlyEllipticOn hb hell _) hC hlower (h := 0) le_rfl
-    (fun v => by simp) le_rfl
-    (fun v => le_of_eq (by rw [zero_mul, abs_eq_zero, sub_eq_zero])) (by rwa [sub_zero])
-    (fun v => (hw v).trans (hℓ F v).symm) (fun v => (hw' v).trans (hℓ F' v).symm)
-  rw [norm_zero, zero_add, add_zero, add_zero] at h
-  exact h.trans (div_le_div_of_nonneg_right hnorm hC.le)
-
-/-- **Approximation of a weak solution.** On an open set inside a ball, let `u` solve
-`-∂ᵢ(aⁱʲ ∂ⱼu) = -div F` against `H¹₀`, and let `uₖ` solve the equations with coefficients `aₖ`
-and data `Fₖ`, with the boundary values of `u`. If the `aₖ` are uniformly elliptic with the
-constants of `a` and converge to `a` almost everywhere, and `Fₖ → F` in `L²`, then `uₖ → u` in
-`H¹`. The solutions `wₖ` with coefficients `aₖ` and datum `F` converge to `u` by continuous
-dependence on the coefficients, and `uₖ - wₖ` is controlled by `Fₖ - F`. -/
-private theorem tendsto_of_forall_energyFormH1_eq_inner
-    {U : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {z : EuclideanSpace ℝ (Fin (n + 1))} {ρ : ℝ}
-    (hU : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ ball z ρ)
-    (hell : UniformlyEllipticOn univ a lam Lam) (ha : AEStronglyMeasurable a volume)
-    {ak : ℕ → EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hellk : ∀ k, UniformlyEllipticOn univ (ak k) lam Lam)
-    (hak : ∀ k, AEStronglyMeasurable (ak k) volume)
-    (hlim : ∀ᵐ x, Tendsto (fun k => ak k x) atTop (𝓝 (a x)))
-    {F : Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
-      (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))))}
-    {Fk : ℕ → Lp (EuclideanSpace ℝ (Fin (n + 1))) 2
-      (volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1)))))}
-    (hF : Tendsto Fk atTop (𝓝 F)) {u : W1p volume U 2}
-    (hu : ∀ v : W1p0 volume U 2, energyFormH1 a 0 0 u (v : W1p volume U 2) =
-      ⟪F, W1p.gradient (v : W1p volume U 2)⟫_ℝ)
-    {uk : ℕ → W1p volume U 2} (hsub : ∀ k, uk k - u ∈ w1p0Submodule volume U 2)
-    (huk : ∀ k, ∀ v : W1p0 volume U 2, energyFormH1 (ak k) 0 0 (uk k) (v : W1p volume U 2) =
-      ⟪Fk k, W1p.gradient (v : W1p volume U 2)⟫_ℝ) :
-    Tendsto uk atTop (𝓝 u) := by
-  obtain ⟨C, hC, hlower⟩ := exists_pos_forall_mul_norm_sq_le_energyFormH1 (Lam := Lam) hell.pos hU
-  -- The solutions `wₖ` with coefficients `aₖ`, the datum `F` and the boundary values of `u`.
-  choose w hw _ using fun k =>
-    existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball hU (hak k) (hellk k)
-      (-divergenceForcing F) u
-  have hw_lim : Tendsto w atTop (𝓝 u) :=
-    tendsto_of_forall_energyFormH1_eq_of_tendsto_ae
-      (memLp_energyIntegrand_of_uniformlyEllipticOn ha hell _)
-      (fun k => memLp_energyIntegrand_of_uniformlyEllipticOn (hak k) (hellk k) _) hC
-      (fun k => hlower (hellk k) (hak k)) (fun k => (hak k).restrict)
-      (fun k => ae_of_all _ fun x η ξ => abs_dotProduct_sub_mulVec_le
-        (hell.upper_bound (mem_univ x)) ((hellk k).upper_bound (mem_univ x)) η ξ)
-      (ae_restrict_of_ae hlim) (fun v => (hu v).trans (by simp)) (fun k => (hw k).2)
-      (fun k => (hw k).1)
-  -- `uₖ - wₖ` is controlled by the data: `‖uₖ - wₖ‖ ≤ ‖Fₖ - F‖ / C`.
-  have hdiff (k : ℕ) : ‖uk k - w k‖ ≤ ‖Fk k - F‖ / C := by
-    have hmem := (w1p0Submodule volume U 2).toSubmodule.sub_mem
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).2 (hsub k))
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).2 (hw k).1)
-    rw [sub_sub_sub_cancel_right, ClosedSubmodule.mem_toSubmodule_iff] at hmem
-    exact norm_sub_le_of_forall_energyFormH1_eq_inner (hak k) (hellk k) hC
-      (hlower (hellk k) (hak k)) hmem (huk k) fun v => ((hw k).2 v).trans (by simp)
-  have hsmall : Tendsto (fun k => uk k - w k) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    refine squeeze_zero (fun _ => norm_nonneg _) hdiff ?_
-    simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hF).div_const C
-  simpa using hw_lim.add hsmall
 
 /-- **Hölder coefficients and data give a bounded gradient.** On a ball `B(x₀, R)`, let `w` solve
 `-∂ᵢ(bⁱʲ ∂ⱼw) = -div H` with `b` uniformly elliptic and `b`, `H` Hölder. Then `∇w` is essentially
@@ -421,73 +216,15 @@ private theorem memLp_value_and_memLp_gradient_ball_of_holderOnWith
       MemLp (W1p.gradient w) p (volume.restrict (ball x₀ ρ)) := by
   set t := (R - ρ) / 2
   have ht : 0 < t := by simp only [t]; linarith
-  have hfin (r : ℝ) : IsFiniteMeasure (volume.restrict (ball x₀ r)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hsubB : ball x₀ ρ ⊆ ball x₀ R := ball_subset_ball hρR.le
   obtain ⟨M, hgrad⟩ := exists_ae_norm_gradient_le_of_holderOnWith (r := ρ + t) (by positivity)
     (by simp only [t]; linarith) hell hb hH hw
-  refine ⟨?_, MemLp.of_bound ((Lp.aestronglyMeasurable _).mono_measure
-    (Measure.restrict_mono hsubB le_rfl)) M (ae_restrict_of_ae_restrict_of_subset
-      (ball_subset_ball (by linarith)) hgrad)⟩
-  -- The precise representative of `w` is Lipschitz, hence bounded, on `B(x₀, ρ)`.
   have hthickρ : thickening t (ball x₀ ρ) = ball x₀ (ρ + t) := by
     rw [_root_.thickening_ball ht hρ]
     congr 1
     ring
-  obtain ⟨Cv, hCv⟩ := W1p.exists_holderOnWith_preciseRepresentative_of_ae_norm_gradient_le w
-    (S := ball x₀ ρ) (ρ := t) (hthickρ ▸ (ball_subset_ball (by simp only [t]; linarith)))
-    (M := M.toNNReal) (hthickρ ▸ hgrad.mono fun x hx => hx.trans (Real.le_coe_toNNReal M))
-    (γ := 1) le_rfl
-  have hCvρ := hCv.mono (self_subset_thickening (half_pos ht) (ball x₀ ρ))
-  obtain ⟨Mv, hMv⟩ := (hCvρ.isBounded_image isBounded_ball).exists_norm_le
-  refine MemLp.of_bound ((Lp.aestronglyMeasurable _).mono_measure
-    (Measure.restrict_mono hsubB le_rfl)) Mv ?_
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset hsubB
-    (MeasureTheory.ae_eq_restrict_preciseRepresentative isOpen_ball
-      (Lp.locallyIntegrableOn (W1p.value w) Fact.out)),
-    ae_restrict_mem measurableSet_ball] with x hx hxB
-  rw [hx]
-  exact hMv _ (mem_image_of_mem _ hxB)
-
-/-- **Mollified data.** A field `G ∈ Lᵖ(B(x₀, R))`, `2 ≤ p < ∞`, cut off outside the ball and
-mollified, gives fields `Gₖ ∈ L²`, Hölder on the ball, with `‖Gₖ‖_{Lᵖ} ≤ ‖G‖_{Lᵖ(B(x₀, R))}` and
-`Gₖ → G` in `L²(B(x₀, R))`. -/
-private theorem exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : 2 ≤ p) (hp_top : p ≠ ⊤) {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (hG : MemLp G p (volume.restrict (ball x₀ R))) :
-    ∃ Gk : ℕ → EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)),
-      (∀ k, ∃ K, HolderOnWith K 2⁻¹ (Gk k) (ball x₀ R)) ∧
-      (∀ k, eLpNorm (Gk k) p volume ≤ eLpNorm G p (volume.restrict (ball x₀ R))) ∧
-      (∀ k, MemLp (Gk k) 2 volume) ∧
-      Tendsto (fun k => eLpNorm (Gk k - G) 2 (volume.restrict (ball x₀ R))) atTop (𝓝 0) := by
-  have : IsFiniteMeasure (volume.restrict (ball x₀ R)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  set Gt := (ball x₀ R).indicator G
-  have hGtp : MemLp Gt p volume :=
-    (memLp_indicator_iff_restrict measurableSet_ball.nullMeasurableSet).2 hG
-  have hGt2 : MemLp Gt 2 volume :=
-    (memLp_indicator_iff_restrict measurableSet_ball.nullMeasurableSet).2 (hG.mono_exponent hp)
-  set φ : ℕ → ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1))) :=
-    fun k => ContDiffBump.shrinking one_pos k
-  refine ⟨fun k => (φ k).normed volume ⋆[lsmul ℝ ℝ, volume] Gt, fun k => ?_,
-    fun k => (eLpNorm_normed_convolution_le hp_top (φ k) hGtp).trans_eq
-      (eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_ball.nullMeasurableSet),
-    fun k => (eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (φ k) hGt2).trans_lt hGt2, ?_⟩
-  · -- The mollifications are smooth, hence Hölder on the ball.
-    have hsmooth : ContDiff ℝ 1 ((φ k).normed volume ⋆[lsmul ℝ ℝ, volume] Gt) :=
-      (φ k).contDiff_normed_convolution (hGt2.locallyIntegrable one_le_two)
-    obtain ⟨K, hK⟩ := LocallyLipschitzOn.exists_holderOnWith_of_isCompact
-      (hsmooth.locallyLipschitz.locallyLipschitzOn (s := univ)) (α := 2⁻¹) (by norm_num)
-      (isCompact_closedBall x₀ R) (subset_univ _)
-    exact ⟨K, hK.mono ball_subset_closedBall⟩
-  -- On the ball, `Gₖ - G = Gₖ - Gt`, and `Gₖ → Gt` in `L²`.
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (tendsto_eLpNorm_normed_convolution_sub ENNReal.ofNat_ne_top
-      (ContDiffBump.tendsto_rOut_shrinking one_pos) hGt2) (fun _ => zero_le) fun k => ?_
-  refine (eLpNorm_congr_ae ?_).trans_le (eLpNorm_mono_measure _ Measure.restrict_le_self)
-  filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
-  simp only [Pi.sub_apply, Gt, φ, indicator_of_mem hx]
+  exact W1p.memLp_value_and_memLp_gradient_of_ae_norm_gradient_le w measurableSet_ball
+    isBounded_ball ht (hthickρ ▸ ball_subset_ball (by simp only [t]; linarith)) (M := M.toNNReal)
+    (hthickρ ▸ hgrad.mono fun x hx => hx.trans (Real.le_coe_toNNReal M)) p
 
 /-- **The approximating problems.** Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly, let
 `B = B(x₀, R) ⊆ Ω`, let `aₖ → a` almost everywhere be uniformly elliptic with the constants of `a`,
@@ -520,7 +257,8 @@ private theorem exists_forall_energyFormH1_eq_and_tendsto (ha : AEStronglyMeasur
     simp only [sub_zero]
     exact hG
   have huB := forall_energyFormH1_restrictL_eq_inner hB
-    (memLp_energyIntegrand_of_uniformlyEllipticOn ha hell _) hu hG0
+    (memLp_energyIntegrand_zero_zero_of_norm_le hell.upper_nonneg ha.restrict
+      fun x _ => hell.opNorm_matrixBilinearForm_le (mem_univ x)) hu hG0
   have hGk0 (k : ℕ) : MemLp (fun x => Gk k x - 0) 2 (volume.restrict B) := by
     simpa using (hGk k).restrict (B : Set (EuclideanSpace ℝ (Fin (n + 1))))
   have hF : Tendsto (fun k => (hGk0 k).toLp) atTop (𝓝 hG0.toLp) := by
@@ -529,18 +267,10 @@ private theorem exists_forall_energyFormH1_eq_and_tendsto (ha : AEStronglyMeasur
     filter_upwards [(hGk0 k).coeFn_toLp, hG0.coeFn_toLp] with x h₁ h₂
     rw [Pi.sub_apply, Pi.sub_apply, h₁, h₂, sub_zero, sub_zero]
   -- The approximating solutions, with the boundary values of `u` on `B`.
-  choose uk huk _ using fun k =>
-    existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball (U := B)
-      (subset_refl (ball x₀ R)) (hak k) (hellk k) (-divergenceForcing (hGk0 k).toLp)
-      (W1p.restrictL hB u)
-  have hukeq (k : ℕ) (v : W1p0 volume B 2) :
-      energyFormH1 (ak k) 0 0 (uk k) (v : W1p volume B 2) =
-        ⟪(hGk0 k).toLp, W1p.gradient (v : W1p volume B 2)⟫_ℝ :=
-    ((huk k).2 v).trans (by simp)
+  obtain ⟨uk, -, hukeq, hconv⟩ := exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_tendsto
+    ha hell hellk hak hlim (U := B) (z := x₀) (ρ := R) subset_rfl hF huB
   exact ⟨uk, fun k ψ => (hukeq k ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ⟩).trans
-      (inner_toLp_gradient_ofTestFunctionₗ (hGk0 k) ψ),
-    tendsto_of_forall_energyFormH1_eq_inner (U := B) (z := x₀) (ρ := R) subset_rfl hell ha hellk
-      hak hlim hF huB (fun k => (huk k).1) hukeq⟩
+      (inner_toLp_gradient_ofTestFunctionₗ (hGk0 k) ψ), hconv⟩
 
 end Approximation
 
@@ -693,7 +423,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
   have hellk (k : ℕ) := uniformlyEllipticOn_mollifiedCoeff ha hell (φ k)
   have hakm (k : ℕ) := aestronglyMeasurable_mollifiedCoeff ha hell (φ k)
   obtain ⟨Gk, hGkc, hGkp, hGk2, hGlim⟩ := exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub hp.le
-    hp_top hG
+    hp_top measurableSet_ball subset_rfl hG
   obtain ⟨uk, hukφ, hconv⟩ := exists_forall_energyFormH1_eq_and_tendsto ha hell hellk hakm
     (ae_tendsto_mollifiedCoeff ha hell (ContDiffBump.tendsto_rOut_shrinking hr₀) hφ2) hball hu
     (hG.mono_exponent hp.le) hGk2 hGlim
@@ -844,16 +574,10 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_norm_sub_le {p : ℝ≥0∞
   have : IsFiniteMeasure (volume.restrict (ball x₀ ρ)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   -- The coefficient equal to `a` on the ball and to `A` elsewhere is within `δ` of `A`.
-  set a' := (ball x₀ ρ).piecewise a (fun _ => A) with ha'def
+  set a' := (ball x₀ ρ).piecewise a (fun _ => A)
   have ha'A (y : EuclideanSpace ℝ (Fin (n + 1))) :
-      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ δ := by
-    by_cases hy : y ∈ ball x₀ ρ
-    · rw [ha'def, piecewise_eq_of_mem _ _ _ hy]
-      exact haA y hy
-    · rw [ha'def, piecewise_eq_of_notMem _ _ _ hy]
-      refine ContinuousLinearMap.opNorm_le_bound₂ _ hδ.le fun η ξ => ?_
-      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
-      positivity
+      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ δ :=
+    norm_matrixBilinearForm_piecewise_sub_le hδ.le haA y
   have ha'm : AEStronglyMeasurable a' volume :=
     ham.piecewise measurableSet_ball.nullMeasurableSet aestronglyMeasurable_const
   -- It is uniformly elliptic, and its mean oscillation is at most `4 δ ≤ δ₀` at every scale.

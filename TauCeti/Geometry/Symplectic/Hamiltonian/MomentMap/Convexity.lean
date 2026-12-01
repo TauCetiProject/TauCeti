@@ -27,6 +27,8 @@ connectedness of the fibres of `μ`:
 * the image of `μ` is convex (`TauCeti.SmoothTwoForm.IsMomentMap.convex_range`);
 * every fibre of `μ` is connected
   (`TauCeti.SmoothTwoForm.IsMomentMap.isPreconnected_preimage_singleton`);
+* a local minimum of a component `μ^ξ` of `μ` is a global minimum
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isMinOn_of_isLocalMin_of_commGroup`);
 * if `G` is connected, the image of `μ` is the convex hull of the images of the fixed points
   (`TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints`), a convex polytope
   since these images are finitely many
@@ -71,6 +73,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   commutative Lie group.
 * `convex_range`, `isPreconnected_preimage_singleton`: the image of the moment map on a compact
   connected manifold is convex and its fibres are connected.
+* `isMinOn_of_isLocalMin_of_commGroup`: a local minimum of a component `μ^ξ` of the moment map is
+  a global minimum.
 * `range_eq_convexHull_image_fixedPoints`: for a torus, the image is the convex hull of the images
   of the fixed points.
 * `convex_range_domRestrict_of_isCompact`: for a compact commutative subgroup `T` of any Lie group
@@ -133,7 +137,7 @@ omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] [FiniteD
 pointwise, for instance the stabilizer of `x` in the commutative group `G`, and let `chart` be a
 chart at `x` in which `K` acts by the rotations of characters `χⱼ` with real weights `βⱼ`. Then
 the tangent vectors `ξ_M(x)` to the orbit have zero coordinates of nonzero weight. -/
-private theorem coord_mfderiv_fundamentalVectorField_eq_zero
+theorem coord_mfderiv_fundamentalVectorField_eq_zero
     (hβ : ∀ k η, χ k (exp η) = Circle.exp (β k η)) (hx : x ∈ chart.source)
     (hequiv : ∀ h : K, ∀ y ∈ chart.source,
       chart (h • y) = weightRotation (fun j ↦ Complex.arg (χ j h)) (chart y))
@@ -177,7 +181,7 @@ private theorem coord_mfderiv_fundamentalVectorField_eq_zero
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative at `0` of the moment map read through the inverse of a chart, `μ ∘ chart⁻¹`,
 is `dμ_x ∘ d(chart⁻¹)_0`. -/
-private theorem fderiv_comp_symm_apply_apply
+theorem fderiv_comp_symm_apply_apply
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hx : x ∈ chart.source)
     (hcx : chart x = 0) (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
     (ξ : GroupLieAlgebra I G) :
@@ -195,6 +199,31 @@ private theorem fderiv_comp_symm_apply_apply
   exact congr($(hchain.trans (h.mfderiv_toContinuousLinearMap_apply x _)) ξ)
 
 omit [I'.Boundaryless] [I.Boundaryless] in
+/-- In a symplectic chart at `x` with `chart x = 0`, the derivative at `0` of the moment map read
+through the chart, `μ ∘ chart⁻¹`, is `w ↦ ω₀(d chart (ξ_M x), w)`. -/
+theorem fderiv_comp_symm_apply_eq_stdSymplecticForm
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hx : x ∈ chart.source)
+    (hcx : chart x = 0)
+    (hform : ∀ v w : TangentSpace I' x,
+      σ.eval₂ x v w = stdSymplecticForm (mvfderiv I' chart x v) (mvfderiv I' chart x w))
+    (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (ξ : GroupLieAlgebra I G) :
+    fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0
+        w ξ =
+      stdSymplecticForm (mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+        chart x (fundamentalVectorField I' ξ x)) w := by
+  have hu : mvfderiv I' chart x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+      I' chart.symm 0 w) = w := by
+    have hs := chart_symm_zero hx hcx
+    have h0 := zero_mem_chart_target hx hcx
+    subst hs
+    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
+      (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
+  refine ((fderiv_comp_symm_apply_apply h hx hcx w ξ).trans
+    ((h.differential_apply_eq_eval₂ x _ ξ).trans (hform _ _))).trans ?_
+  refine (congrArg (stdSymplecticForm _) hu).trans ?_
+  rw [mvfderiv_apply_eq_mfderiv_apply, InfinitesimalAction.fundamental_apply]
+
+omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative of `μ ∘ chart⁻¹` at `0` vanishes on the vectors whose coordinates of weight
 zero vanish: these are `σ`-orthogonal to the orbit directions, which have no coordinates of
 nonzero weight. -/
@@ -210,30 +239,12 @@ private theorem fderiv_comp_symm_eq_zero
     (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) :
     fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0
       w = 0 := by
-  have hu : mvfderiv I' chart x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
-      I' chart.symm 0 w) = w := by
-    have hs := chart_symm_zero hx hcx
-    have h0 := zero_mem_chart_target hx hcx
-    subst hs
-    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
-      (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
-  have key (ξ : GroupLieAlgebra I G) : h.differential x
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I' chart.symm 0 w) ξ =
-        0 := by
-    refine ((h.differential_apply_eq_eval₂ x _ ξ).trans (hform _ _)).trans ?_
-    refine (congrArg (stdSymplecticForm _) hu).trans ?_
-    rw [stdSymplecticForm_apply, mvfderiv_apply_eq_mfderiv_apply,
-      InfinitesimalAction.fundamental_apply]
-    -- Each coordinate plane pairs to zero: either the weight or the coordinates of `w` vanish.
-    have hk (k : Fin n) := coord_mfderiv_fundamentalVectorField_eq_zero (G := G) hβ hx hequiv
-      hfix (k := k) (ξ := ξ)
-    simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
-    rw [Finset.sum_eq_zero fun k _ ↦ ?_, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero] <;>
-      by_cases hβk : β k = 0
-    all_goals first
-      | simp [(hw k hβk).1, (hw k hβk).2]
-      | simp [(hk k hβk).1, (hk k hβk).2]
-  exact ContinuousLinearMap.ext fun ξ ↦ (fderiv_comp_symm_apply_apply h hx hcx w ξ).trans (key ξ)
+  refine ContinuousLinearMap.ext fun ξ ↦ ?_
+  rw [fderiv_comp_symm_apply_eq_stdSymplecticForm h hx hcx hform w ξ, zero_apply]
+  exact stdSymplecticForm_eq_zero_of_mem_coordSubmodule (s := {k | β k ≠ 0}ᶜ)
+    (mem_coordSubmodule.2 fun k hk ↦
+      coord_mfderiv_fundamentalVectorField_eq_zero (G := G) hβ hx hequiv hfix (by simpa using hk) ξ)
+    (mem_coordSubmodule.2 fun k hk ↦ hw k (by simpa using hk))
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative of `μ ∘ chart⁻¹` at `0` is onto the covectors vanishing on the isotropy
@@ -388,6 +399,28 @@ theorem isPreconnected_preimage_singleton
   convert hc using 1
   ext x
   exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
+
+/-- **Local minima of the components of a torus moment map are global.** Let a compact commutative
+Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary,
+preserving `σ`, with moment map `μ`. If a component `μ^ξ` has a local minimum at `p`, then it
+attains its minimum at `p`. No Morse or genericity condition on `ξ` is needed: the convexity
+charts of `μ` are convexity charts of `μ^ξ`. -/
+theorem isMinOn_of_isLocalMin_of_commGroup
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {ξ : E} {p : M} (hp : IsLocalMin (fun y ↦ μ y ξ) p) :
+    IsMinOn (fun y ↦ μ y ξ) univ p := by
+  set f : M → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ x)
+  set ℓ : StrongDual ℝ E →ₗ[ℝ] ℝ := (ContinuousLinearMap.apply ℝ ℝ ξ).toLinearMap
+  -- `μ^ξ` is `ℓ ∘ f`: `LinearMap.toContinuousLinearMap` does not change values.
+  have hcomp : (fun y ↦ μ y ξ) = ℓ ∘ f := rfl
+  rw [hcomp] at hp ⊢
+  refine IsProperMap.isMinOn_of_isLocalMin_of_isConvexChart
+    (ℓ.continuous_of_finiteDimensional.comp
+      h.contMDiff_toContinuousLinearMap.continuous).isProperMap (fun x ↦ ?_) hp
+  obtain ⟨U, hxU, hU⟩ := h.exists_isConvexChart hσ hG x
+  exact ⟨U, hxU, hU.linearMap_comp ℓ⟩
 
 /-- **The Atiyah–Guillemin–Sternberg convexity theorem.** Let a compact connected commutative Lie
 group `G`, a torus, act smoothly on a compact connected symplectic manifold `(M, σ)` without
