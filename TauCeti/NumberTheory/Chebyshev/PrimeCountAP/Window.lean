@@ -48,6 +48,22 @@ theorem eventually_half_mainTerm_le_primeCountAP_sub_sqrt {δ : ℝ} (hδ : 0 < 
   have hquarter' : E √U ≤ (1 / 4 : ℝ) * E U := hquarter
   linarith only [hquarter', hhi, hlo]
 
+/-- Under the relative endpoint estimates on a sufficiently large square-root window, the
+count up to `√U` is at most the count on `(√U, U]`. This holds also for a depleted class. -/
+theorem eventually_two_mul_primeCountAP_sqrt_le_of_relative_error {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ U : ℝ in atTop, ∀ (q : ℕ) (a : ZMod q), ∀ β ∈ Set.Icc δ 1, ∀ c ≤ 1,
+      let E := fun x : ℝ ↦ (logIntegral x - c * logIntegral (x ^ β)) / (q.totient : ℝ)
+      E U - E U / 5 ≤ (primeCountAP q a U : ℝ) →
+      (primeCountAP q a √U : ℝ) ≤ E √U + E √U / 5 →
+      2 * (primeCountAP q a √U : ℝ) ≤ primeCountAP q a U := by
+  have hratio := tendsto_sqrt_atTop.eventually
+    (eventually_logIntegral_sub_mul_logIntegral_rpow_le_mul_sq hδ (by norm_num : 0 < (1 / 4 : ℝ)))
+  filter_upwards [eventually_ge_atTop (0 : ℝ), hratio] with U hU hratio q a β hβ c hc E hhi hlo
+  have hquarter := div_le_div_of_nonneg_right (hratio β hβ c hc) (Nat.cast_nonneg q.totient)
+  rw [sq_sqrt hU, mul_div_assoc] at hquarter
+  -- Nonnegativity of the count at the lower endpoint also gives nonnegativity of its model.
+  linarith only [hquarter, hhi, hlo, Nat.cast_nonneg (α := ℝ) (primeCountAP q a √U)]
+
 /-- The prime count on `(√U, U]` retains the depletion factor of the exceptional main term
 when the lower estimate at `U` and the upper estimate at `√U` have relative error at most
 `1/5`. The cutoff is uniform over `β ∈ [δ, 1]` for any fixed `δ > 0`. Use `c = 0` for an
