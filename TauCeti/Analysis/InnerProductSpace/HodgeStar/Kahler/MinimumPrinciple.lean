@@ -41,6 +41,12 @@ that trivialization.
 The regularity hypotheses are on `F` itself: continuity on `K`, and `C²` regularity at the interior
 points where the least eigenvalue drops below `min m (-k / c₀)`.
 
+The positive lower bound `c₀` on the potential cannot be met where `c` vanishes, as at the zeros of
+the section `α` in the barrier inequality `Δ B(v, v) = (r / 2) |α|² B(v, v) - r |∇_v α|²` of the
+flat limits. The weak form
+`min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_mul` only asks `c x ≥ 0`,
+with `k = 0` and drift vectors of bounded norm, and concludes `B_x(v, v) ≥ min m 0 ‖v‖²`.
+
 ## References
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
@@ -57,6 +63,24 @@ namespace TauCeti.AlmostComplexStructure
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- If `F` is continuous on `K`, then `(x, v) ↦ B_x(v, v)` for the Hermitian part
+`B_x = J.hermitianForm (F x)` is continuous on `K × S`. -/
+theorem continuousOn_hermitianForm_apply_self {X : Type*} [TopologicalSpace X]
+    (J : AlmostComplexStructure V) {K : Set X} (S : Set V) {F : X → ⋀[ℝ]^2 V}
+    (hF : ContinuousOn F K) :
+    ContinuousOn (fun p : X × V ↦ J.hermitianForm (F p.1) p.2 p.2) (K ×ˢ S) := by
+  simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn
+    (hF.comp continuousOn_fst Set.mapsTo_fst_prod)).clm_apply continuousOn_snd).clm_apply
+      continuousOn_snd
+
+/-- If `F` and `w` are `Cⁿ` at `x`, then so is `y ↦ B_y(w y, w y)` for the Hermitian part
+`B_y = J.hermitianForm (F y)`. -/
+theorem contDiffAt_hermitianForm_apply_self {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (J : AlmostComplexStructure V) {F : X → ⋀[ℝ]^2 V} {w : X → V} {x : X} {n : WithTop ℕ∞}
+    (hF : ContDiffAt ℝ n F x) (hw : ContDiffAt ℝ n w x) :
+    ContDiffAt ℝ n (fun y ↦ J.hermitianForm (F y) (w y) (w y)) x := by
+  simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x hF).clm_apply hw).clm_apply hw
 
 /-- **The minimum principle for the Hermitian part of a field of two-forms.** Let `F` be continuous
 on a compact set `K`, with Hermitian part `B_x = J.hermitianForm (F x)`. Suppose that
@@ -87,12 +111,42 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_m
     ∀ ⦃x⦄, x ∈ K → ∀ v, min m (-(k / c₀)) * ‖v‖ ^ 2 ≤ J.hermitianForm (F x) v v := by
   refine min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn
     (B := fun x ↦ J.hermitianForm (F x)) hK hc₀ hk ?_ hc (fun x hx v hv hmin hlt ↦ ?_) hbdry
-  · simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn
-      (hFc.comp continuousOn_fst Set.mapsTo_fst_prod)).clm_apply continuousOn_snd).clm_apply
-        continuousOn_snd
+  · exact J.continuousOn_hermitianForm_apply_self _ hFc
   · obtain ⟨w, hwx, hw, hwd, b, hle⟩ := hsuper hx hv hmin hlt
-    refine ⟨w, hwx, hw, ?_, b, hle⟩
-    simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x
-      (hFd hx hv hmin hlt)).clm_apply hwd).clm_apply hwd
+    exact ⟨w, hwx, hw, J.contDiffAt_hermitianForm_apply_self (hFd hx hv hmin hlt) hwd, b, hle⟩
+
+/-- **The weak minimum principle for the Hermitian part of a field of two-forms.** Let `F` be
+continuous on a compact set `K`, with Hermitian part `B_x = J.hermitianForm (F x)`. Suppose that
+`B_x(v, v) ≥ m` for `x ∈ frontier K` and unit `v`, and that at each interior point `x` and each
+unit `v` minimizing `B_x(u, u)` over the unit sphere with `B_x(v, v) < min m 0`, `F` is `C²` at
+`x`, `c x ≥ 0`, and there are a local section `w` of the unit sphere through `v`, `C²` at `x`, and
+a drift vector `b` with `‖b‖ ≤ β` and
+`Δ (B_· (w ·, w ·)) x + D (B_· (w ·, w ·)) x b ≤ c x · B_x(v, v)`. Then
+`B_x(v, v) ≥ min m 0 ‖v‖²` for every `x ∈ K` and every `v`. The potential `c` may vanish, as it
+does at the zeros of the section in the barrier inequality of Taubes's curvature estimate. -/
+theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_mul
+    [Nontrivial E] (J : AlmostComplexStructure V) {K : Set E} (hK : IsCompact K)
+    {F : E → ⋀[ℝ]^2 V} {c : E → ℝ} {m β : ℝ} (hFc : ContinuousOn F K)
+    (hFd : ∀ ⦃x⦄, x ∈ interior K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      IsMinOn (fun u ↦ J.hermitianForm (F x) u u) (sphere 0 1) v →
+      J.hermitianForm (F x) v v < min m 0 → ContDiffAt ℝ 2 F x)
+    (hc : ∀ ⦃x⦄, x ∈ interior K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      IsMinOn (fun u ↦ J.hermitianForm (F x) u u) (sphere 0 1) v →
+      J.hermitianForm (F x) v v < min m 0 → 0 ≤ c x)
+    (hsuper : ∀ ⦃x⦄, x ∈ interior K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      IsMinOn (fun u ↦ J.hermitianForm (F x) u u) (sphere 0 1) v →
+      J.hermitianForm (F x) v v < min m 0 →
+      ∃ w : E → V, w x = v ∧ (∀ᶠ y in 𝓝 x, w y ∈ sphere (0 : V) 1) ∧ ContDiffAt ℝ 2 w x ∧
+        ∃ b : E, ‖b‖ ≤ β ∧ Δ (fun y ↦ J.hermitianForm (F y) (w y) (w y)) x +
+          fderiv ℝ (fun y ↦ J.hermitianForm (F y) (w y) (w y)) x b ≤
+            c x * J.hermitianForm (F x) v v)
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      m ≤ J.hermitianForm (F x) v v) :
+    ∀ ⦃x⦄, x ∈ K → ∀ v, min m 0 * ‖v‖ ^ 2 ≤ J.hermitianForm (F x) v v := by
+  refine min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_of_isMinOn
+    (B := fun x ↦ J.hermitianForm (F x)) (β := β) hK ?_ hc (fun x hx v hv hmin hlt ↦ ?_) hbdry
+  · exact J.continuousOn_hermitianForm_apply_self _ hFc
+  · obtain ⟨w, hwx, hw, hwd, b, hb, hle⟩ := hsuper hx hv hmin hlt
+    exact ⟨w, hwx, hw, J.contDiffAt_hermitianForm_apply_self (hFd hx hv hmin hlt) hwd, b, hb, hle⟩
 
 end TauCeti.AlmostComplexStructure
