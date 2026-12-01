@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
+public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.PhysicalSection
 public import TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 
 /-!
 # The quadratic estimate of the flat Seiberg–Witten nonlinearity in the rescaled norms
@@ -57,6 +59,20 @@ in which bilinear maps are bounded uniformly in `h`
 `q(ζ₁) - q(ζ₂) = q'(ζ₁ - ζ₂, ζ₁ + ζ₂) / 2` for the polarization `q'` of `q`
 (`TauCeti.SeibergWitten.quadraticTwoFormPolar_sub_add`).
 
+**The physical section.** Taubes's physical section `S` at scale `h` near an approximate solution
+(`TauCeti.SeibergWitten.flatPhysicalSection`) is its value at `0`, plus its linear part `L`, plus
+the two remainders in its curvature and Dirac rows, with no remainder in its gauge row
+(`TauCeti.SeibergWitten.flatPhysicalSection_eq_add`). Its nonlinear part `N(x) = S(x) - S(0) - L x`
+therefore satisfies the same estimate,
+
+`‖N(x₁) - N(x₂)‖_(F_(r,k)) ≤ (C / h²) (‖x₁‖_(E_(r,k)) + ‖x₂‖_(E_(r,k))) ‖x₁ - x₂‖_(E_(r,k))`,
+
+with `C` independent of `h`, of the approximate solution and of the forcing
+(`TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_le`). The rows
+are placed in the target `ℝ × ⋀² V × W` by linear isometries, which do not change the target norm
+(`TauCeti.SeibergWitten.rescaledTargetNormSq_linearIsometry_comp`), and the triangle inequality
+adds their estimates.
+
 The statements are for fields on the flat chart; the curvature of the tube, the background
 connection and the cutoffs, which enter the section on a four-manifold, are not treated here.
 
@@ -73,6 +89,8 @@ connection and the cutoffs, which enter the section on a four-manifold, are not 
   `exists_sqrt_rescaledTargetNormSq_flatCurvature_sub_flatDeformationCurvature_sub_le`: the same
   estimates for the nonlinear parts written through the flat Dirac and curvature operators and
   their linearizations, in which the base-point values cancel.
+* `TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_le`: the
+  quadratic estimate for the nonlinear part of the physical section.
 
 ## References
 
@@ -235,6 +253,19 @@ private theorem flatDirac_const_eq_cliffordMulL (b : V → V [⋀^Fin 1]→L[ℝ
   rw [cliffordMulL, LinearMap.toContinuousBilinearMap_apply, LinearMap.mk₂_apply,
     flatDirac_const_eq_smul_ι, flatDirac_const_eq_smul_ι]
 
+/-- The difference of the Dirac remainders splits as
+`i c(h (b₁ - b₂)) ζ₁ + i c(h b₂) (ζ₁ - ζ₂)`. -/
+private theorem flatDirac_const_sub_flatDirac_const_eq (h : ℝ) (b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (ζ₁ ζ₂ : V → positiveHalfSpinors o ρ) :
+    (fun x ↦ flatDirac ρ (h • b₁) (fun _ ↦ (ζ₁ x : W)) x -
+      flatDirac ρ (h • b₂) (fun _ ↦ (ζ₂ x : W)) x) =
+      (fun x ↦ cliffordMulL o ρ ((h • (b₁ - b₂)) x) (ζ₁ x)) +
+        fun x ↦ cliffordMulL o ρ ((h • b₂) x) ((ζ₁ - ζ₂) x) := by
+  ext x
+  simp only [flatDirac_const_eq_cliffordMulL, Pi.add_apply, Pi.smul_apply, Pi.sub_apply,
+    smul_sub, map_sub, _root_.sub_apply]
+  abel
+
 variable [MeasurableSpace V] [BorelSpace V]
 
 /-- **The quadratic estimate for the Dirac remainder in the rescaled norms.** Let `k ≥ 3`. There
@@ -261,15 +292,7 @@ theorem exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le 
   obtain ⟨C₀, hC₀, hB⟩ := exists_semiclassicalSobolevNorm_apply_apply_le hk' (cliffordMulL o ρ)
   refine ⟨6 * (k + 1) * C₀, by positivity, fun h hh b₁ b₂ ζ₁ ζ₂ hb₁ hb₂ hζ₁ hζ₂ hb₁m hb₂m hζ₁m
     hζ₂m ↦ sqrt_rescaledTargetNormSq_le_of_le hC₀ hh ?_⟩
-  -- The difference of the remainders splits as `i c(h (b₁ - b₂)) ζ₁ + i c(h b₂) (ζ₁ - ζ₂)`.
-  have hsplit : (fun x ↦ flatDirac ρ (h • b₁) (fun _ ↦ (ζ₁ x : W)) x -
-      flatDirac ρ (h • b₂) (fun _ ↦ (ζ₂ x : W)) x) =
-      (fun x ↦ cliffordMulL o ρ ((h • (b₁ - b₂)) x) (ζ₁ x)) +
-        fun x ↦ cliffordMulL o ρ ((h • b₂) x) ((ζ₁ - ζ₂) x) := by
-    ext x
-    simp only [flatDirac_const_eq_cliffordMulL, Pi.add_apply, Pi.smul_apply, Pi.sub_apply,
-      smul_sub, map_sub, _root_.sub_apply]
-    abel
+  have hsplit := flatDirac_const_sub_flatDirac_const_eq h b₁ b₂ ζ₁ ζ₂
   have hδb := hb₁.sub hb₂
   have hδζ := hζ₁.sub hζ₂
   obtain ⟨h₁m, h₁⟩ := hB h hh (h • (b₁ - b₂)) ζ₁ (hδb.const_smul h) hζ₁
@@ -362,6 +385,18 @@ private def quadraticTwoFormPolarL :
     positiveHalfSpinors o ρ →L[ℝ] positiveHalfSpinors o ρ →L[ℝ] ⋀[ℝ]^2 V :=
   (ContinuousLinearMap.compL ℝ _ _ _ (Submodule.subtypeL _)).comp (quadraticTwoFormPolar o ρ hkl)
 
+/-- `q(ζ₁) / 2 - q(ζ₂) / 2 = q'(ζ₁ - ζ₂, ζ₁ + ζ₂) / 4`. -/
+private theorem two_inv_smul_quadraticTwoForm_sub_eq (ζ₁ ζ₂ : V → positiveHalfSpinors o ρ) :
+    (fun x ↦ (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₁ x) : ⋀[ℝ]^2 V) -
+      (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V)) =
+      (4⁻¹ : ℝ) • fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x) := by
+  ext1 x
+  simp only [quadraticTwoFormPolarL, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.compL_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
+    Pi.smul_apply, Pi.sub_apply, Pi.add_apply,
+    quadraticTwoFormPolar_sub_add, Submodule.coe_smul, Submodule.coe_sub, smul_sub, smul_smul]
+  norm_num
+
 variable [MeasurableSpace V] [BorelSpace V]
 
 /-- **The quadratic estimate for the curvature remainder in the rescaled norms.** Let `k ≥ 3`.
@@ -387,16 +422,7 @@ theorem exists_sqrt_rescaledTargetNormSq_quadraticTwoForm_sub_le {k : ℕ} (hk :
     exists_semiclassicalSobolevNorm_apply_apply_le hk' (quadraticTwoFormPolarL o ρ hkl)
   refine ⟨6 * (k + 1) * C₀, by positivity, fun h hh b₁ b₂ ζ₁ ζ₂ hζ₁ hζ₂ hζ₁m hζ₂m ↦
     sqrt_rescaledTargetNormSq_le_of_le hC₀ hh ?_⟩
-  -- `q(ζ₁) / 2 - q(ζ₂) / 2 = q'(ζ₁ - ζ₂, ζ₁ + ζ₂) / 4`.
-  have hsplit : (fun x ↦ (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₁ x) : ⋀[ℝ]^2 V) -
-      (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V)) =
-      (4⁻¹ : ℝ) • fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x) := by
-    ext1 x
-    simp only [quadraticTwoFormPolarL, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.compL_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
-      Pi.smul_apply, Pi.sub_apply, Pi.add_apply,
-      quadraticTwoFormPolar_sub_add, Submodule.coe_smul, Submodule.coe_sub, smul_sub, smul_smul]
-    norm_num
+  have hsplit := two_inv_smul_quadraticTwoForm_sub_eq hkl ζ₁ ζ₂
   obtain ⟨-, hN⟩ := hB h hh (ζ₁ - ζ₂) (ζ₁ + ζ₂) (hζ₁.sub hζ₂) (hζ₁.add hζ₂)
     (fun i hi ↦ hζ₁.memLp_iteratedFDeriv_sub (by exact_mod_cast hi) hζ₂ (hζ₁m i hi) (hζ₂m i hi))
     fun i hi ↦ hζ₁.memLp_iteratedFDeriv_add (by exact_mod_cast hi) hζ₂ (hζ₁m i hi) (hζ₂m i hi)
@@ -459,5 +485,132 @@ theorem exists_sqrt_rescaledTargetNormSq_flatCurvature_sub_flatDeformationCurvat
   exact hq h hh b₁ b₂ ζ₁ ζ₂ hζ₁ hζ₂ hζ₁m hζ₂m
 
 end Curvature
+
+/-! ### The physical section -/
+
+section PhysicalSection
+
+variable (hkl : 2 + 2 = finrank ℝ V) (e : OrthonormalBasis (Fin 4) ℝ V) [MeasurableSpace V]
+  [BorelSpace V]
+
+/-- **The quadratic estimate for Taubes's physical section in the rescaled norms.** Let `k ≥ 3`.
+There is a constant `C ≥ 0` such that for every scale `h > 0`, Kähler form `ω`, forcing `η`,
+differentiable approximate solution `(b, χ)` and all increments `(b₁, ζ₁)` and `(b₂, ζ₂)` of class
+`Cᵏ` with square-integrable derivatives through order `k`, the nonlinear part
+`N(x) = S(x) - S(0) - L x` of the physical section `S = flatPhysicalSection h ω η b χ`, whose linear
+part `L` is the first variation of `S` at `0` (`hasDerivAt_flatPhysicalSection_smul`), satisfies
+
+`‖N(b₁, ζ₁) - N(b₂, ζ₂)‖_(F_(r,k)) ≤
+  (C / h²) (‖(b₁, ζ₁)‖_(E_(r,k)) + ‖(b₂, ζ₂)‖_(E_(r,k))) ‖(b₁ - b₂, ζ₁ - ζ₂)‖_(E_(r,k))`.
+
+The value `S(0)` cancels in the difference. This is the quadratic estimate of the contraction for
+`S`, with quadratic constant `L = 2 C / h² = 4 C r`; neither `C` nor this constant depends on
+`(b, χ)`, `ω` or `η`. -/
+theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_le {k : ℕ} (hk : 2 < k) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (ω η : ⋀[ℝ]^2 V) (b b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+      (χ ζ₁ ζ₂ : V → positiveHalfSpinors o ρ), Differentiable ℝ b →
+      Differentiable ℝ (fun y ↦ (χ y : W)) →
+      ContDiff ℝ k b₁ → ContDiff ℝ k b₂ → ContDiff ℝ k ζ₁ → ContDiff ℝ k ζ₂ →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i b₁) 2) → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i b₂) 2) →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i ζ₁) 2) → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i ζ₂) 2) →
+      √(rescaledTargetNormSq (k + 1) h fun y ↦
+          (flatPhysicalSection o ρ e hkl h ω η b χ b₁ ζ₁ y -
+              (flatDeformationGauge e (h ^ 2 • b₁) χ ζ₁ y,
+                flatDeformationCurvature o ρ hkl (h ^ 2 • b₁) χ ζ₁ y,
+                (h : ℂ) • flatDeformationDirac e b b₁ χ ζ₁ y)) -
+            (flatPhysicalSection o ρ e hkl h ω η b χ b₂ ζ₂ y -
+              (flatDeformationGauge e (h ^ 2 • b₂) χ ζ₂ y,
+                flatDeformationCurvature o ρ hkl (h ^ 2 • b₂) χ ζ₂ y,
+                (h : ℂ) • flatDeformationDirac e b b₂ χ ζ₂ y))) ≤
+        C / h ^ 2 * (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂)) *
+          √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) := by
+  have hk' : finrank ℝ V < 2 * k := by rw [Fact.out (p := finrank ℝ V = 4)]; omega
+  obtain ⟨C₁, hC₁, hq⟩ :=
+    exists_sqrt_rescaledTargetNormSq_quadraticTwoForm_sub_le (o := o) (ρ := ρ) hkl hk
+  obtain ⟨C₂, hC₂, hD⟩ :=
+    exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le (V := V) (o := o)
+      (ρ := ρ) hk
+  obtain ⟨C₀, -, hB⟩ :=
+    exists_semiclassicalSobolevNorm_apply_apply_le hk' (quadraticTwoFormPolarL o ρ hkl)
+  refine ⟨C₁ + C₂, by positivity, fun h hh ω η b b₁ b₂ χ ζ₁ ζ₂ hb hχ hb₁ hb₂ hζ₁ hζ₂ hb₁m hb₂m
+    hζ₁m hζ₂m ↦ ?_⟩
+  -- The curvature and Dirac rows of `N(b₁, ζ₁) - N(b₂, ζ₂)`.
+  set u : V → ⋀[ℝ]^2 V := fun x ↦ (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₁ x) : ⋀[ℝ]^2 V) -
+    (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V) with hu_def
+  set v : V → W := fun x ↦ flatDirac ρ (h • b₁) (fun _ ↦ (ζ₁ x : W)) x -
+    flatDirac ρ (h • b₂) (fun _ ↦ (ζ₂ x : W)) x with hv_def
+  -- The inclusions of the curvature and Dirac rows into the target `ℝ × ⋀² V × W`.
+  let g₁ : ⋀[ℝ]^2 V →ₗᵢ[ℝ] ℝ × ⋀[ℝ]^2 V × W :=
+    (LinearIsometry.inr ℝ ℝ _).comp (LinearIsometry.inl ℝ _ W)
+  let g₂ : W →ₗᵢ[ℝ] ℝ × ⋀[ℝ]^2 V × W :=
+    (LinearIsometry.inr ℝ ℝ _).comp (LinearIsometry.inr ℝ _ W)
+  have hg₁ (z : ⋀[ℝ]^2 V) : g₁ z = (0, z, 0) := rfl
+  have hg₂ (w : W) : g₂ w = (0, 0, w) := rfl
+  have hcoe {ζ : V → positiveHalfSpinors o ρ} (hζ : ContDiff ℝ k ζ) :
+      Differentiable ℝ (fun y ↦ (ζ y : W)) :=
+    (((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).contDiff.comp hζ).differentiable
+      (by norm_cast; omega)
+  have hk0 : (k : WithTop ℕ∞) ≠ 0 := by norm_cast; omega
+  have hN : (fun y ↦
+      (flatPhysicalSection o ρ e hkl h ω η b χ b₁ ζ₁ y -
+          (flatDeformationGauge e (h ^ 2 • b₁) χ ζ₁ y,
+            flatDeformationCurvature o ρ hkl (h ^ 2 • b₁) χ ζ₁ y,
+            (h : ℂ) • flatDeformationDirac e b b₁ χ ζ₁ y)) -
+        (flatPhysicalSection o ρ e hkl h ω η b χ b₂ ζ₂ y -
+          (flatDeformationGauge e (h ^ 2 • b₂) χ ζ₂ y,
+            flatDeformationCurvature o ρ hkl (h ^ 2 • b₂) χ ζ₂ y,
+            (h : ℂ) • flatDeformationDirac e b b₂ χ ζ₂ y))) = g₁ ∘ u + g₂ ∘ v := by
+    funext y
+    rw [flatPhysicalSection_eq_add hkl hh.ne' (hb y) (hb₁.differentiable hk0 y) (hχ y)
+      (hcoe hζ₁ y), flatPhysicalSection_eq_add hkl hh.ne' (hb y) (hb₂.differentiable hk0 y) (hχ y)
+      (hcoe hζ₂ y)]
+    refine Prod.ext ?_ (Prod.ext ?_ ?_)
+    · simp [g₁, g₂]
+    · simp only [Prod.snd_sub, Prod.snd_add, Prod.fst_sub, Prod.fst_add, Pi.add_apply,
+        Function.comp_apply, hg₁, hg₂, u, add_zero]
+      abel
+    · simp only [Prod.snd_sub, Prod.snd_add, Pi.add_apply, Function.comp_apply, hg₁, hg₂, v,
+        zero_add, flatDirac_smul_connection_const, Complex.coe_smul]
+      abel
+  -- Smoothness and square integrability of the two rows.
+  have hu : ContDiff ℝ k u := by
+    rw [hu_def, two_inv_smul_quadraticTwoForm_sub_eq hkl ζ₁ ζ₂]
+    exact ((quadraticTwoFormPolarL o ρ hkl).isBoundedBilinearMap.contDiff.comp
+      ((hζ₁.sub hζ₂).prodMk (hζ₁.add hζ₂))).const_smul (4⁻¹ : ℝ)
+  have hum : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i u) 2 := by
+    obtain ⟨hm, -⟩ := hB h hh (ζ₁ - ζ₂) (ζ₁ + ζ₂) (hζ₁.sub hζ₂) (hζ₁.add hζ₂)
+      (fun i hi ↦ hζ₁.memLp_iteratedFDeriv_sub (by exact_mod_cast hi) hζ₂ (hζ₁m i hi) (hζ₂m i hi))
+      fun i hi ↦ hζ₁.memLp_iteratedFDeriv_add (by exact_mod_cast hi) hζ₂ (hζ₁m i hi) (hζ₂m i hi)
+    intro i hi
+    rw [hu_def, two_inv_smul_quadraticTwoForm_sub_eq hkl ζ₁ ζ₂]
+    exact (hm i hi).iteratedFDeriv_const_smul _
+  have hv : ContDiff ℝ k v := by
+    rw [hv_def, flatDirac_const_sub_flatDirac_const_eq h b₁ b₂ ζ₁ ζ₂]
+    exact ((cliffordMulL o ρ).isBoundedBilinearMap.contDiff.comp
+      (((hb₁.sub hb₂).const_smul h).prodMk hζ₁)).add
+      ((cliffordMulL o ρ).isBoundedBilinearMap.contDiff.comp
+        ((hb₂.const_smul h).prodMk (hζ₁.sub hζ₂)))
+  have hu' : ContDiff ℝ ((k + 1 - 1 : ℕ) : WithTop ℕ∞) u := by simpa using hu
+  have hv' : ContDiff ℝ ((k + 1 - 1 : ℕ) : WithTop ℕ∞) v := by simpa using hv
+  rw [hN]
+  calc √(rescaledTargetNormSq (k + 1) h (g₁ ∘ u + g₂ ∘ v))
+      ≤ √(rescaledTargetNormSq (k + 1) h (g₁ ∘ u)) +
+          √(rescaledTargetNormSq (k + 1) h (g₂ ∘ v)) :=
+        sqrt_rescaledTargetNormSq_add_le (g₁.toContinuousLinearMap.contDiff.comp hu')
+          (g₂.toContinuousLinearMap.contDiff.comp hv')
+          (fun j hj ↦ g₁.toContinuousLinearMap.memLp_iteratedFDeriv_comp_left hu
+            (by exact_mod_cast Nat.lt_succ_iff.1 hj) (hum j (Nat.lt_succ_iff.1 hj))) hh.le
+    _ = √(rescaledTargetNormSq (k + 1) h u) + √(rescaledTargetNormSq (k + 1) h v) := by
+        rw [rescaledTargetNormSq_linearIsometry_comp g₁ hu',
+          rescaledTargetNormSq_linearIsometry_comp g₂ hv']
+    _ ≤ C₁ / h ^ 2 * (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂)) *
+          √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) +
+        C₂ / h ^ 2 * (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂)) *
+          √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) :=
+        add_le_add (hq h hh b₁ b₂ ζ₁ ζ₂ hζ₁ hζ₂ hζ₁m hζ₂m)
+          (hD h hh b₁ b₂ ζ₁ ζ₂ hb₁ hb₂ hζ₁ hζ₂ hb₁m hb₂m hζ₁m hζ₂m)
+    _ = _ := by ring
+
+end PhysicalSection
 
 end TauCeti.SeibergWitten
