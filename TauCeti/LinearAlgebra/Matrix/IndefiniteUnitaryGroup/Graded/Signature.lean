@@ -111,6 +111,12 @@ theorem gradedStringSign_rev_eq_neg {s : ℕ} {b : Fin s} (hb : b ≠ b.rev) :
     rcases Int.units_eq_one_or (gradedStringSign s b.rev) with h2 | h2 <;>
     simp [h1, h2] at h ⊢
 
+/-- Casting `gradedStringSign s b` into any ring `R` squares to `1`. -/
+theorem gradedStringSign_cast_mul_self {R : Type*} [Ring R] (s : ℕ) (b : Fin s) :
+    (gradedStringSign s b : R) * (gradedStringSign s b : R) = 1 := by
+  rw [← Int.cast_mul, ← Units.val_mul, ← sq, Int.units_sq]
+  simp
+
 /-- Exactly `⌊(s + 1) / 2⌋` indices of `Fin s` have `gradedStringSign s b = -1`. -/
 theorem card_filter_gradedStringSign_eq_neg_one (s : ℕ) :
     (Finset.univ.filter fun b : Fin s ↦ gradedStringSign s b = -1).card = (s + 1) / 2 := by
@@ -210,10 +216,9 @@ theorem conjTranspose_gradedStringFrame_mul_self [StarRing R] {s : ℕ} {t r : R
   ext a b
   rw [Matrix.mul_apply, Matrix.one_apply]
   simp only [transpose_apply]
-  have hsq : ∀ u : ℤˣ, (u : R) * t * ((u : R) * t) = t ^ 2 := fun u ↦ by
-    rw [mul_assoc, ← mul_assoc t, (Int.cast_commute (u : ℤ) t).symm.eq, mul_assoc,
-      ← mul_assoc (u : R), ← Int.cast_mul, ← Units.val_mul, ← sq, Int.units_sq]
-    simp [sq]
+  have hsq : (gradedStringSign s a : R) * t * ((gradedStringSign s a : R) * t) = t ^ 2 := by
+    rw [mul_assoc, ← mul_assoc t, (Int.cast_commute _ t).symm.eq, mul_assoc,
+      ← mul_assoc (gradedStringSign s a : R), gradedStringSign_cast_mul_self, one_mul, sq]
   have htt : t * t = t ^ 2 := (sq t).symm
   by_cases ha : a = a.rev
   · simp only [gradedStringFrame_apply_of_eq_rev ha, ite_mul, zero_mul, Fintype.sum_ite_eq']
@@ -236,7 +241,6 @@ theorem conjTranspose_gradedStringFrame_mul_self [StarRing R] {s : ℕ} {t r : R
         push_cast
         rw [← mul_assoc, (Int.cast_commute _ t).symm.eq]
         simp
-      have := hsq (gradedStringSign s a)
       have h2t : t ^ 2 + t ^ 2 = 1 := by simpa [two_mul] using ht
       grind [Fin.rev_rev]
 
@@ -293,8 +297,7 @@ theorem conjTranspose_gradedStringFrame_mul_mul {X : Type*} [DecidableEq X] {s :
     · rw [gradedStringFrame_apply_of_ne_rev hb, gradedStringFrame_apply_of_ne_rev hb]
       have hmul : (gradedStringSign s b.rev : R) * (gradedStringSign s b : R) = -1 := by
         rw [gradedStringSign_rev_eq_neg hb, Units.val_neg, Int.cast_neg, neg_mul,
-          ← Int.cast_mul, ← Units.val_mul, ← sq, Int.units_sq]
-        simp
+          gradedStringSign_cast_mul_self]
       grind [Fin.rev_rev]
 
 /-- **Diagonalization of the graded Gram matrix.** Over any commutative star ring `R` with
@@ -334,17 +337,7 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_diagonal_sign
     rw [← card_filter_gradedStringSign_eq_neg_one s, Finset.card_filter, Finset.card_filter,
       Fintype.sum_sum_type]
     simp [σ]
-  have hocc_sum (f : X ⊕ Fin s → ℤˣ) :
-      Function.occCount f 1 + Function.occCount f (-1) = Nat.card (X ⊕ Fin s) := by
-    simpa [Finset.sum_pair (by decide : (1 : ℤˣ) ≠ -1)] using
-      Function.sum_occCount_eq_card f (T := ({1, -1} : Finset ℤˣ)) fun i ↦ by
-        rcases Int.units_eq_one_or (f i) with h | h <;> simp [h]
-  obtain ⟨e, he⟩ := Function.exists_perm_of_occCount_eq (u := ε) (v := σ) fun u ↦ by
-    have hneg : Function.occCount ε (-1) = Function.occCount σ (-1) := by
-      rw [Function.occCount_eq_card_filter, Function.occCount_eq_card_filter, hε, hσ_neg]
-    rcases Int.units_eq_one_or u with rfl | rfl
-    · have := hocc_sum ε; have := hocc_sum σ; omega
-    · exact hneg
+  obtain ⟨e, he⟩ := Function.exists_perm_of_card_filter_eq_neg_one (hε.trans hσ_neg.symm)
   have hσe : ∀ i, σ (e i) = ε i := congrFun he
   let t : 𝕜 := ((Real.sqrt 2)⁻¹ : ℝ)
   let r : 𝕜 := ((Real.sqrt N)⁻¹ : ℝ)
