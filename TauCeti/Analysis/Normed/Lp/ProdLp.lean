@@ -352,15 +352,8 @@ theorem coe_withLpProdMap (f : α →L[𝕜] α') (g : β →L[𝕜] β') :
 theorem range_withLpProdMap (f : α →L[𝕜] α') (g : β →L[𝕜] β') :
     (f.withLpProdMap p g).range =
       (f.range.prod g.range).map (WithLp.linearEquiv p 𝕜 (α' × β')).symm.toLinearMap := by
-  ext y
-  simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, withLpProdMap_apply,
-    Submodule.mem_map, Submodule.mem_prod, LinearEquiv.coe_toLinearMap,
-    WithLp.linearEquiv_symm_apply]
-  constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨(f x.fst, g x.snd), ⟨⟨x.fst, rfl⟩, ⟨x.snd, rfl⟩⟩, rfl⟩
-  · rintro ⟨⟨y₁, y₂⟩, ⟨⟨x₁, rfl⟩, ⟨x₂, rfl⟩⟩, rfl⟩
-    exact ⟨WithLp.toLp p (x₁, x₂), rfl⟩
+  rw [coe_withLpProdMap, LinearMap.withLpMap, LinearMap.range_comp,
+    LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _), LinearMap.range_prodMap]
 
 /-- The block sum of zero maps is zero. -/
 @[simp]

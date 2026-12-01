@@ -616,7 +616,8 @@ theorem smul_quadraticTwoFormPolar_smul_pairedSpinor
   · linear_combination -((conj α * β).im / 8) * Real.mul_self_sqrt zero_le_two
   · linear_combination ((conj α * β).re / 8) * Real.mul_self_sqrt zero_le_two
 /-- The negative half-spinors `c(e₂) u₀` and `c(e₀) u₀` are orthogonal in `W⁻`. -/
-theorem inner_halfSpinCliffordMul_two_zero (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
+theorem inner_halfSpinCliffordMul_two_zero_eq_zero_of_cliffordProjection_apply_eq_self
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
     {u₀ : positiveHalfSpinors o ρ} (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) :
     ⟪halfSpinCliffordMul o ρ 1 (e 2)
         (LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ) u₀),
@@ -634,14 +635,16 @@ def posSpinorBasis (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {u₀ : positiveHalfSpinors o ρ}
     (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1) :
     OrthonormalBasis (Fin 2) ℂ (positiveHalfSpinors o ρ) :=
-  OrthonormalBasis.ofPair hu₀₁ (norm_pairedSpinor_eq_one (e := e) hQ hρ hu₀₁)
-    (inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂₃ hρ hu₀) h₂
+  OrthonormalBasis.ofOrthonormalOfCardEqFinrank
+    (Orthonormal.pair_of_inner_eq_zero hu₀₁ (norm_pairedSpinor_eq_one (e := e) hQ hρ hu₀₁)
+      (inner_pairedSpinor_eq_zero_of_cliffordProjection_apply_eq_self hQ h₀ h₂₃ hρ hu₀))
+    (by rw [Fintype.card_fin, h₂])
 /-- Coercion of `posSpinorBasis` to a pair of vectors is `![u₀, pairedSpinor e u₀]`. -/
 @[simp] theorem coe_posSpinorBasis (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {u₀ : positiveHalfSpinors o ρ}
     (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀) (hu₀₁ : ‖u₀‖ = 1) :
     ⇑(posSpinorBasis o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁) = ![u₀, pairedSpinor e u₀] :=
-  OrthonormalBasis.coe_ofPair _ _ _ _
+  OrthonormalBasis.coe_ofOrthonormalOfCardEqFinrank _ _
 /-- The complex orthonormal basis `(c(e₂) u₀, c(e₀) u₀)` of `W⁻` for a unit canonical spinor
 `u₀`. -/
 def negSpinorBasis (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -653,11 +656,14 @@ def negSpinorBasis (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     rw [norm_halfSpinCliffordMul o hQ hρ, e.orthonormal.1 k, one_mul]
     simpa [LinearEquiv.coe_ofEq_apply] using hu₀₁
   have hv0 : Q (e 0) ≠ 0 := by rw [hQ, e.orthonormal.1 0]; norm_num
-  OrthonormalBasis.ofPair (hnorm 2) (hnorm 0)
-    (inner_halfSpinCliffordMul_two_zero hQ h₀ h₂₃ hρ hu₀) <| by
-      rw [← h₂]
-      exact ((halfSpinCliffordMulEquiv o ρ 1 hv0).symm.trans
-        (LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)).symm).finrank_eq
+  OrthonormalBasis.ofOrthonormalOfCardEqFinrank
+    (Orthonormal.pair_of_inner_eq_zero (hnorm 2) (hnorm 0)
+      (inner_halfSpinCliffordMul_two_zero_eq_zero_of_cliffordProjection_apply_eq_self
+        hQ h₀ h₂₃ hρ hu₀))
+    (by
+      rw [Fintype.card_fin, ← h₂]
+      exact ((LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)).trans
+        (halfSpinCliffordMulEquiv o ρ 1 hv0)).finrank_eq)
 /-- Coercion of `negSpinorBasis` to a pair of vectors is `![c(e₂) u₀, c(e₀) u₀]`. -/
 @[simp] theorem coe_negSpinorBasis (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {u₀ : positiveHalfSpinors o ρ}
@@ -665,7 +671,7 @@ def negSpinorBasis (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     let ePos := LinearEquiv.ofEq _ _ (positiveHalfSpinors_eq_eigenspace o ρ)
     ⇑(negSpinorBasis o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁) =
       ![halfSpinCliffordMul o ρ 1 (e 2) (ePos u₀), halfSpinCliffordMul o ρ 1 (e 0) (ePos u₀)] :=
-  OrthonormalBasis.coe_ofPair _ _ _ _
+  OrthonormalBasis.coe_ofOrthonormalOfCardEqFinrank _ _
 end
 end SpinorFrame
 end TauCeti.SeibergWitten

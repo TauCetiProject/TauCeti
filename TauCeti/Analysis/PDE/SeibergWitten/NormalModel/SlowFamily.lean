@@ -244,7 +244,7 @@ private theorem flatDeformation_familyNormalModel_eq_zero_iff_of_baseCoord_eq
     {Ξ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
     (hΞ : Ξ = fun p ↦ ((Vortex.gaugeFixedKernelEquivCoeff hx hhol hlim hD).symm (c p.1) :
       ℂ → EuclideanSpace ℝ (Fin 4)) p.2) {y : V} (hy : baseCoord e y = w) :
-    (flatDeformationGauge e (familyNormalModelConnection e Ξ 0) (normalModelSpinor e u₀ x 0)
+    (flatDeformationGauge (familyNormalModelConnection e Ξ 0) (normalModelSpinor e u₀ x 0)
         (familyNormalModelSpinor e u₀ Ξ 0) y = 0 ∧
       flatDeformationCurvature o ρ hkl (familyNormalModelConnection e Ξ 0)
         (normalModelSpinor e u₀ x 0) (familyNormalModelSpinor e u₀ Ξ 0) y = 0 ∧
@@ -280,7 +280,7 @@ over the base point `w` exactly when `c` satisfies the Cauchy–Riemann equation
 theorem flatDeformation_familyNormalModel_gaugeFixedKernelEquivCoeff_symm_eq_zero_iff
     {c : ℂ → Fin m → ℂ} {w : ℂ} (hc : DifferentiableAt ℝ c w) (hu₀₁ : ‖u₀‖ = 1) :
     (∀ y : V, baseCoord e y = w →
-      flatDeformationGauge e (familyNormalModelConnection e (fun p ↦
+      flatDeformationGauge (familyNormalModelConnection e (fun p ↦
             ((Vortex.gaugeFixedKernelEquivCoeff hx hhol hlim hD).symm (c p.1) :
               ℂ → EuclideanSpace ℝ (Fin 4)) p.2) 0) (normalModelSpinor e u₀ x 0)
           (familyNormalModelSpinor e u₀ (fun p ↦
@@ -331,7 +331,7 @@ space of the divisor space. -/
 theorem flatDeformation_familyNormalModel_gaugeFixedKernelEquivCoeff_symm_eq_zero_iff_differentiable
     {c : ℂ → Fin m → ℂ} (hc : Differentiable ℝ c) (hu₀₁ : ‖u₀‖ = 1) :
     (∀ y : V,
-      flatDeformationGauge e (familyNormalModelConnection e (fun p ↦
+      flatDeformationGauge (familyNormalModelConnection e (fun p ↦
             ((Vortex.gaugeFixedKernelEquivCoeff hx hhol hlim hD).symm (c p.1) :
               ℂ → EuclideanSpace ℝ (Fin 4)) p.2) 0) (normalModelSpinor e u₀ x 0)
           (familyNormalModelSpinor e u₀ (fun p ↦

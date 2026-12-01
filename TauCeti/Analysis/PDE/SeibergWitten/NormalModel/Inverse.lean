@@ -252,6 +252,17 @@ theorem mem_range_normalTargetSlowProj_iff {w : NormalL2 volume} :
   exact ⟨fun ⟨a, ha, h⟩ ↦ h ▸ by simpa [ContinuousLinearMap.toLinearMap_zero] using ha,
     fun h ↦ ⟨(0, w.snd), by simp [h, ContinuousLinearMap.toLinearMap_zero],
       WithLp.ofLp_injective 2 (Prod.ext h.1.symm rfl)⟩⟩
+private lemma toLp_eq_zero {f : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hf : MemLp f 2 (volume : Measure ℂ)) (hf0 : f = 0) : hf.toLp f = 0 := by
+  subst hf0; exact MemLp.toLp_zero hf
+private lemma normalModelAdjointKernelToLp_swap (w : normalModelKernel x) :
+    normalModelAdjointKernelToLp x (normalModelKernelSwapEquiv x w) =
+      WithLp.toLp 2 ((normalModelKernelToLp x w).snd, (normalModelKernelToLp x w).fst) := by
+  refine WithLp.ofLp_injective 2 <| Prod.ext ?_ ?_
+  · simp only [WithLp.ofLp_fst, fst_normalModelAdjointKernelToLp, snd_normalModelKernelToLp]
+    exact MemLp.toLp_congr _ _ (.of_eq rfl)
+  · simp only [WithLp.ofLp_snd, snd_normalModelAdjointKernelToLp, fst_normalModelKernelToLp]
+    exact MemLp.toLp_congr _ _ (.of_eq rfl)
 private theorem normalModelKernelToLp_comp_equiv (hx : Differentiable ℝ x)
     (hsol : ∀ z, Vortex.equation x z = 0) :
     normalModelKernelToLp x ∘ₗ (normalModelKernelEquiv hx hsol).toLinearMap =
@@ -264,50 +275,64 @@ private theorem normalModelKernelToLp_comp_equiv (hx : Differentiable ℝ x)
     exact MemLp.toLp_congr _ (Vortex.memLp_of_mem_gaugeFixedKernel y.property) (.of_eq rfl)
   · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, WithLp.ofLp_snd,
       snd_normalModelKernelToLp, WithLp.linearEquiv_symm_apply, LinearMap.inl_apply]
-    have h0 : MemLp (0 : ℂ → EuclideanSpace ℝ (Fin 4)) 2 volume := MemLp.zero
-    rw [← MemLp.toLp_zero h0]; exact MemLp.toLp_congr _ h0 (.of_eq rfl)
+    exact toLp_eq_zero _ rfl
 private theorem normalModelAdjointKernelToLp_comp_equiv (hx : Differentiable ℝ x)
     (hsol : ∀ z, Vortex.equation x z = 0) :
     normalModelAdjointKernelToLp x ∘ₗ (normalModelAdjointKernelEquiv hx hsol).toLinearMap =
       (WithLp.linearEquiv 2 ℝ _).symm.toLinearMap ∘ₗ LinearMap.inr ℝ _ _ ∘ₗ
         Vortex.gaugeFixedKernelToLp x := by
-  refine LinearMap.ext fun g ↦ WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, WithLp.ofLp_fst,
-      fst_normalModelAdjointKernelToLp, WithLp.linearEquiv_symm_apply, LinearMap.inr_apply]
-    have h0 : MemLp (0 : ℂ → EuclideanSpace ℝ (Fin 4)) 2 volume := MemLp.zero
-    rw [← MemLp.toLp_zero h0]; exact MemLp.toLp_congr _ h0 (.of_eq rfl)
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, WithLp.ofLp_snd,
-      snd_normalModelAdjointKernelToLp, WithLp.linearEquiv_symm_apply, LinearMap.inr_apply,
-      Vortex.gaugeFixedKernelToLp_apply]
-    exact MemLp.toLp_congr _ (Vortex.memLp_of_mem_gaugeFixedKernel g.property) (.of_eq rfl)
+  refine LinearMap.ext fun g ↦ ?_
+  have hdom := LinearMap.congr_fun (normalModelKernelToLp_comp_equiv hx hsol) g
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, normalModelAdjointKernelEquiv,
+    LinearEquiv.trans_apply, normalModelAdjointKernelToLp_swap]
+  rw [show normalModelKernelToLp x (normalModelKernelEquiv hx hsol g) =
+      WithLp.toLp 2 (Vortex.gaugeFixedKernelToLp x g, 0) from hdom]
+  rfl
+private theorem range_slowProj_of_comp (hx : ContDiff ℝ ∞ x)
+    (hbound : ∀ i, ∀ n ≤ 3, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C)
+    {K : Submodule ℝ (ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4))}
+    {P : NormalL2 volume →L[ℝ] NormalL2 volume}
+    {emb : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ) →ₗ[ℝ]
+      Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ) ×
+        Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)}
+    (eK : Vortex.gaugeFixedKernel x ≃ₗ[ℝ] K) (fK : K →ₗ[ℝ] NormalL2 volume)
+    (hP : P.range = ((Vortex.weakGaugeFixedKernel x).map emb).map
+      (WithLp.linearEquiv 2 ℝ _).symm.toLinearMap)
+    (hcomp : fK ∘ₗ eK.toLinearMap =
+      (WithLp.linearEquiv 2 ℝ _).symm.toLinearMap ∘ₗ emb ∘ₗ Vortex.gaugeFixedKernelToLp x) :
+    P.range = LinearMap.range fK := by
+  rw [hP, ← Vortex.range_gaugeFixedKernelToLp hx hbound,
+    ← LinearMap.range_comp_of_range_eq_top fK (LinearEquiv.range eK), hcomp,
+    LinearMap.range_comp, LinearMap.range_comp]
 /-- At a smooth plane vortex with bounded derivatives through order `3`, the range of
 `normalDomainSlowProj x` is the componentwise `L²` image of the classical kernel
 `normalModelKernel x`. -/
 theorem range_normalDomainSlowProj (hx : ContDiff ℝ ∞ x)
     (hbound : ∀ i, ∀ n ≤ 3, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C)
     (hsol : ∀ z, Vortex.equation x z = 0) :
-    (normalDomainSlowProj x).range = LinearMap.range (normalModelKernelToLp x) := by
-  have hd := hx.differentiable (by simp)
-  rw [normalDomainSlowProj, ContinuousLinearMap.range_withLpProdMap, Submodule.range_starProjection,
-    ← Vortex.range_gaugeFixedKernelToLp hx hbound, ContinuousLinearMap.toLinearMap_zero,
-    LinearMap.range_zero, ← LinearMap.range_comp_of_range_eq_top (normalModelKernelToLp x)
-      (LinearEquiv.range (normalModelKernelEquiv hd hsol)),
-    normalModelKernelToLp_comp_equiv hd hsol, LinearMap.range_comp, LinearMap.range_comp]
-  exact congrArg (Submodule.map _) (by ext ⟨_, _⟩; simp)
+    (normalDomainSlowProj x).range = LinearMap.range (normalModelKernelToLp x) :=
+  range_slowProj_of_comp hx hbound (normalModelKernelEquiv (hx.differentiable (by simp)) hsol)
+    (normalModelKernelToLp x)
+    (by
+      rw [normalDomainSlowProj, ContinuousLinearMap.range_withLpProdMap,
+        Submodule.range_starProjection, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero]
+      exact congrArg (Submodule.map _) (by ext ⟨_, _⟩; simp))
+    (normalModelKernelToLp_comp_equiv (hx.differentiable (by simp)) hsol)
 /-- At a smooth plane vortex with bounded derivatives through order `3`, the range of
 `normalTargetSlowProj x` is the componentwise `L²` image of the classical adjoint kernel
 `normalModelAdjointKernel x`. -/
 theorem range_normalTargetSlowProj (hx : ContDiff ℝ ∞ x)
     (hbound : ∀ i, ∀ n ≤ 3, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C)
     (hsol : ∀ z, Vortex.equation x z = 0) :
-    (normalTargetSlowProj x).range = LinearMap.range (normalModelAdjointKernelToLp x) := by
-  have hd := hx.differentiable (by simp)
-  rw [normalTargetSlowProj, ContinuousLinearMap.range_withLpProdMap, Submodule.range_starProjection,
-    ← Vortex.range_gaugeFixedKernelToLp hx hbound, ContinuousLinearMap.toLinearMap_zero,
-    LinearMap.range_zero, ← LinearMap.range_comp_of_range_eq_top (normalModelAdjointKernelToLp x)
-      (LinearEquiv.range (normalModelAdjointKernelEquiv hd hsol)),
-    normalModelAdjointKernelToLp_comp_equiv hd hsol, LinearMap.range_comp, LinearMap.range_comp]
-  exact congrArg (Submodule.map _) (by ext ⟨_, _⟩; simp)
+    (normalTargetSlowProj x).range = LinearMap.range (normalModelAdjointKernelToLp x) :=
+  range_slowProj_of_comp hx hbound
+    (normalModelAdjointKernelEquiv (hx.differentiable (by simp)) hsol)
+    (normalModelAdjointKernelToLp x)
+    (by
+      rw [normalTargetSlowProj, ContinuousLinearMap.range_withLpProdMap,
+        Submodule.range_starProjection, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero]
+      exact congrArg (Submodule.map _) (by ext ⟨_, _⟩; simp))
+    (normalModelAdjointKernelToLp_comp_equiv (hx.differentiable (by simp)) hsol)
 end SlowProj
 section ComplementaryInverse
 variable {μ : Measure ℂ}

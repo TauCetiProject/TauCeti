@@ -643,7 +643,7 @@ of the paired family (`normalBaseCoupling`), at the normal coordinate. -/
 theorem flatDeformationGauge_familyNormalModel (hu₀₁ : ‖u₀‖ = 1)
     (hΞ : DifferentiableAt ℝ Ξ (baseCoord e y, normalCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y)) :
-    flatDeformationGauge e (familyNormalModelConnection e Ξ Η) (normalModelSpinor e u₀ x 0)
+    flatDeformationGauge (familyNormalModelConnection e Ξ Η) (normalModelSpinor e u₀ x 0)
         (familyNormalModelSpinor e u₀ Ξ Η) y =
       (Vortex.gaugeFixedOperator x (fun z ↦ Ξ (baseCoord e y, z)) (normalCoord e y) +
         normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y))) 0 := by
@@ -656,7 +656,8 @@ theorem flatDeformationGauge_familyNormalModel (hu₀₁ : ‖u₀‖ = 1)
   have hψ : (normalModelSpinor e u₀ x 0 y : W) =
       Vortex.sectionValue x (normalCoord e y) • (u₀ : W) := by
     rw [normalModelSpinor_zero_right, Submodule.coe_smul]
-  simp only [flatDeformationGauge_def, Fin.sum_univ_four,
+  rw [flatDeformationGauge_eq_sum e _ _ (differentiableAt_familyNormalModelConnection hΞ hΗ)]
+  simp only [Fin.sum_univ_four,
     fderiv_familyNormalModelConnection_apply_zero hΗ,
     fderiv_familyNormalModelConnection_apply_one hΗ,
     fderiv_familyNormalModelConnection_apply_two hΞ,
@@ -880,7 +881,7 @@ equations, applied to the normal model of `(ξ, η)`, is `d₀* ξ = gaugeAdjoin
 coordinate. The paired variation `η` does not enter. -/
 theorem flatDeformationGauge_normalModel (hu₀₁ : ‖u₀‖ = 1)
     (hξ : DifferentiableAt ℝ ξ (normalCoord e y)) (hη : DifferentiableAt ℝ η (normalCoord e y)) :
-    flatDeformationGauge e (normalModelConnection e ξ η) (normalModelSpinor e u₀ x 0)
+    flatDeformationGauge (normalModelConnection e ξ η) (normalModelSpinor e u₀ x 0)
         (normalModelSpinor e u₀ ξ η) y =
       Vortex.gaugeAdjoint x ξ (normalCoord e y) := by
   simpa using flatDeformationGauge_familyNormalModel hQ h₀ h₂ hρ hu₀ x
@@ -983,7 +984,7 @@ theorem flatDeformation_familyNormalModel_eq_zero_iff (x : ℂ → EuclideanSpac
     {Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {y : V} (hu₀₁ : ‖u₀‖ = 1)
     (hΞ : DifferentiableAt ℝ Ξ (baseCoord e y, normalCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y)) :
-    (flatDeformationGauge e (familyNormalModelConnection e Ξ Η) (normalModelSpinor e u₀ x 0)
+    (flatDeformationGauge (familyNormalModelConnection e Ξ Η) (normalModelSpinor e u₀ x 0)
           (familyNormalModelSpinor e u₀ Ξ Η) y = 0 ∧
         flatDeformationCurvature o ρ hkl (familyNormalModelConnection e Ξ Η)
           (normalModelSpinor e u₀ x 0) (familyNormalModelSpinor e u₀ Ξ Η) y = 0 ∧
@@ -1023,7 +1024,7 @@ normal coordinate of `y`. -/
 theorem flatDeformation_normalModel_eq_zero_iff (x : ℂ → EuclideanSpace ℝ (Fin 4))
     {ξ η : ℂ → EuclideanSpace ℝ (Fin 4)} {y : V} (hu₀₁ : ‖u₀‖ = 1)
     (hξ : DifferentiableAt ℝ ξ (normalCoord e y)) (hη : DifferentiableAt ℝ η (normalCoord e y)) :
-    (flatDeformationGauge e (normalModelConnection e ξ η) (normalModelSpinor e u₀ x 0)
+    (flatDeformationGauge (normalModelConnection e ξ η) (normalModelSpinor e u₀ x 0)
           (normalModelSpinor e u₀ ξ η) y = 0 ∧
         flatDeformationCurvature o ρ hkl (normalModelConnection e ξ η)
           (normalModelSpinor e u₀ x 0) (normalModelSpinor e u₀ ξ η) y = 0 ∧

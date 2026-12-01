@@ -179,17 +179,17 @@ theorem flatDirac_neg_positiveHalfSpinorsConjEquiv_eq_zero_iff :
 
 /-- **Charge conjugation of the gauge-fixing row**: conjugating the base spinor and the variation
 `(b', ζ)` to `(-b', j ζ)` negates `d₀*(b', ζ) = div b' + Re⟪i ψ, ζ⟫ / 4`. -/
-theorem flatDeformationGauge_neg_positiveHalfSpinorsConjEquiv (e : OrthonormalBasis (Fin 4) ℝ V)
+theorem flatDeformationGauge_neg_positiveHalfSpinorsConjEquiv
     (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ ζ : V → positiveHalfSpinors o ρ) (y : V) :
-    flatDeformationGauge e (-b') (fun y ↦ positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ψ y))
+    flatDeformationGauge (-b') (fun y ↦ positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ψ y))
         (fun y ↦ positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ζ y)) y =
-      -flatDeformationGauge e b' ψ ζ y := by
+      -flatDeformationGauge b' ψ ζ y := by
   have hinner : ⟪I • j (ψ y : W), j (ζ y : W)⟫_ℂ = conj ⟪-(I • (ψ y : W)), (ζ y : W)⟫_ℂ := by
     rw [← j.toLinearIsometry.inner_map_map_eq_conj]
     simp [LinearIsometryEquiv.map_smulₛₗ]
-  simp only [flatDeformationGauge_def, coe_positiveHalfSpinorsConjEquiv_apply, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, fderiv_fun_neg, neg_apply, Finset.sum_neg_distrib, hinner,
-    conj_re, inner_neg_left, neg_re]
+  rw [flatDeformationGauge_def, flatDeformationGauge_def, fderiv_neg]
+  simp only [coe_positiveHalfSpinorsConjEquiv_apply, ContinuousLinearMap.toLinearMap_neg,
+    LinearMap.comp_neg, map_neg, hinner, conj_re, inner_neg_left, neg_re]
   ring
 
 /-- **Charge conjugation of the Dirac row**: conjugating the base point `(b, ψ)` to `(-b, j ψ)`

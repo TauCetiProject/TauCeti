@@ -37,7 +37,7 @@ orthonormal pair in the plane of a second unit vector
 (`Orthonormal.pair`, `Orthonormal.pair_of_inner_eq_zero`), normalized orthogonal sums from a real
 orthonormal four-tuple (`Orthonormal.inv_sqrt_two_add_pair`), and orthonormal bases from orthonormal
 families of `dim E` vectors (`Orthonormal.exists_orthonormalBasis_coe_eq`,
-`OrthonormalBasis.ofPair`).
+`OrthonormalBasis.ofOrthonormalOfCardEqFinrank`).
 
 ## References
 
@@ -221,16 +221,22 @@ theorem exists_orthonormalBasis_coe_eq {F : Type*} [NormedAddCommGroup F] [Inner
 end Orthonormal
 
 namespace OrthonormalBasis
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-/-- An orthonormal basis `![u, v]` of a `2`-dimensional inner product space formed from two
-orthogonal unit vectors `u` and `v`. -/
-noncomputable def ofPair {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_𝕜 = 0)
-    (hdim : Module.finrank 𝕜 E = 2) : OrthonormalBasis (Fin 2) 𝕜 E :=
-  have hv' : Orthonormal 𝕜 ![u, v] := Orthonormal.pair_of_inner_eq_zero hu hv huv
-  (basisOfOrthonormalOfCardEqFinrank hv' (by rw [Fintype.card_fin, hdim])).toOrthonormalBasis
-    (by rw [coe_basisOfOrthonormalOfCardEqFinrank]; exact hv')
-/-- Coercion of `OrthonormalBasis.ofPair` to a family of vectors is `![u, v]`. -/
-@[simp] theorem coe_ofPair {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : ⟪u, v⟫_𝕜 = 0)
-    (hdim : Module.finrank 𝕜 E = 2) : ⇑(ofPair hu hv huv hdim) = ![u, v] := by
-  ext i; rw [ofPair, Module.Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank]
+
+variable {𝕜 ι E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- An orthonormal basis formed from an orthonormal family `v : ι → E` whose index cardinality
+equals `Module.finrank 𝕜 E`. -/
+noncomputable def ofOrthonormalOfCardEqFinrank [Fintype ι] [Nonempty ι] {v : ι → E}
+    (hv : Orthonormal 𝕜 v) (hcard : Fintype.card ι = Module.finrank 𝕜 E) :
+    OrthonormalBasis ι 𝕜 E :=
+  (basisOfOrthonormalOfCardEqFinrank hv hcard).toOrthonormalBasis
+    (by rw [coe_basisOfOrthonormalOfCardEqFinrank]; exact hv)
+
+/-- Coercion of `OrthonormalBasis.ofOrthonormalOfCardEqFinrank` to a family of vectors is `v`. -/
+@[simp] theorem coe_ofOrthonormalOfCardEqFinrank [Fintype ι] [Nonempty ι] {v : ι → E}
+    (hv : Orthonormal 𝕜 v) (hcard : Fintype.card ι = Module.finrank 𝕜 E) :
+    ⇑(ofOrthonormalOfCardEqFinrank hv hcard) = v := by
+  rw [ofOrthonormalOfCardEqFinrank, Module.Basis.coe_toOrthonormalBasis,
+    coe_basisOfOrthonormalOfCardEqFinrank]
+
 end OrthonormalBasis

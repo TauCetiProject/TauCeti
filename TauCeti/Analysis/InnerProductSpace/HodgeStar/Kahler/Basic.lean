@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 public import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 -- Private: orthonormal coordinates and the `4 × 4` determinant are used only in proofs.
 import TauCeti.Analysis.InnerProductSpace.Orientation
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
@@ -752,10 +753,7 @@ def selfDualOrthonormalBasis (J : AlmostComplexStructure V) (o : Orientation ℝ
     have hsd := o.two_mul_finrank_eigenspace_hodgeStar_one even_two two_pos hkl
     have hchoose : Nat.choose 4 2 = 6 := by decide
     rw [hchoose] at hsd; rw [Fintype.card_fin]; omega
-  (basisOfOrthonormalOfCardEqFinrank (orthonormal_selfDualTuple J o e hkl he h₀ h₂) hcard)
-    |>.toOrthonormalBasis (by
-      rw [coe_basisOfOrthonormalOfCardEqFinrank]
-      exact orthonormal_selfDualTuple J o e hkl he h₀ h₂)
+  OrthonormalBasis.ofOrthonormalOfCardEqFinrank (orthonormal_selfDualTuple J o e hkl he h₀ h₂) hcard
 
 /-- The basis vectors of `selfDualOrthonormalBasis` are
 `![ω_u, √2 (e₀ ∧ e₂)⁺, √2 (e₀ ∧ e₃)⁺]`. -/
@@ -765,8 +763,8 @@ def selfDualOrthonormalBasis (J : AlmostComplexStructure V) (o : Orientation ℝ
     (h₀ : J (e 0) = e 1) (h₂ : J (e 2) = e 3) :
     (J.selfDualOrthonormalBasis o e hkl he h₀ h₂ : Fin 3 → _) =
       ![J.kahlerSelfDual o hkl (hodgeStar_kahlerForm h₀ h₂ hkl he),
-        o.selfDualWedge hkl (e 0) (e 2), o.selfDualWedge hkl (e 0) (e 3)] := by
-  rw [selfDualOrthonormalBasis, Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank]
+        o.selfDualWedge hkl (e 0) (e 2), o.selfDualWedge hkl (e 0) (e 3)] :=
+  OrthonormalBasis.coe_ofOrthonormalOfCardEqFinrank _ _
 
 /-- Orthogonal expansion of any self-dual two-vector `τ ∈ Λ⁺ V` along
 `(ω_u, √2 (e₀ ∧ e₂)⁺, √2 (e₀ ∧ e₃)⁺)`. -/

@@ -49,11 +49,16 @@ norm identities.
   values on the orthonormal frame `e`.
 * `SeibergWitten.normalFrameSelfDual_eq_sum`: expansion of `normalFrameSelfDual` in
   `J.selfDualOrthonormalBasis`.
-* `SeibergWitten.alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_four` and
-  `SeibergWitten.alternatingFormInner_add_norm_sq_div_four_normalDomainEquiv`: weighted domain
-  norm identity `‖b‖² + ‖ζ‖² / 4 = ‖y‖² + ‖η‖²`.
-* `SeibergWitten.sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv`: weighted target
-  norm identity `f² + ‖τ‖² + ‖ν‖² / 4 = ‖L‖² + ‖A‖²`.
+* `SeibergWitten.alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_four`,
+  `SeibergWitten.alternatingFormInner_add_norm_sq_div_four_normalDomainEquiv`,
+  `SeibergWitten.alternatingFormInner_normalFrameForm_add_re_inner_normalFrameSpinor_div_four`, and
+  `SeibergWitten.alternatingFormInner_add_re_inner_div_four_normalDomainEquiv`: weighted domain
+  norm and inner-product identities `‖b‖² + ‖ζ‖² / 4 = ‖y‖² + ‖η‖²` and
+  `⟪b₁, b₂⟫ + Re⟪ζ₁, ζ₂⟫ / 4 = ⟪y₁, y₂⟫ + ⟪η₁, η₂⟫`.
+* `SeibergWitten.sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv` and
+  `SeibergWitten.mul_add_inner_add_re_inner_div_four_normalTargetEquiv`: weighted target
+  norm and inner-product identities `f² + ‖τ‖² + ‖ν‖² / 4 = ‖L‖² + ‖A‖²` and
+  `f₁ f₂ + ⟪τ₁, τ₂⟫ + Re⟪ν₁, ν₂⟫ / 4 = ⟪L₁, L₂⟫ + ⟪A₁, A₂⟫`.
 
 ## References
 
@@ -259,6 +264,10 @@ private lemma normalSpinorCoordMap_apply (p : (ℝ × ℝ) × (ℝ × ℝ)) :
     normalSpinorCoordMap p =
       !₂[(2 : ℝ) • Complex.equivRealProdLm.symm p.1,
         (-2 : ℝ) • Complex.equivRealProdLm.symm p.2] := rfl
+private lemma normalSpinorCoordMap_symm_apply (v : EuclideanSpace ℂ (Fin 2)) :
+    normalSpinorCoordMap.symm v =
+      (Complex.equivRealProdLm ((2⁻¹ : ℝ) • v 0),
+        Complex.equivRealProdLm ((-2⁻¹ : ℝ) • v 1)) := rfl
 private def normalSpinorCoordEquiv {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
     (b : OrthonormalBasis (Fin 2) ℂ S) : ((ℝ × ℝ) × (ℝ × ℝ)) ≃ₗ[ℝ] S :=
   normalSpinorCoordMap.trans (b.repr.toLinearEquiv.symm.restrictScalars ℝ)
@@ -268,12 +277,11 @@ private lemma normalSpinorCoordEquiv_apply {S : Type*} [NormedAddCommGroup S]
     normalSpinorCoordEquiv b ((a, c), (d, f)) =
       (2 * ((a : ℂ) + c * I)) • b 0 - (2 * ((d : ℂ) + f * I)) • b 1 := by
   rw [normalSpinorCoordEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
-    LinearIsometryEquiv.coe_symm_toLinearEquiv, normalSpinorCoordMap_apply]
-  rw [← b.sum_repr_symm, Fin.sum_univ_two,
-    show Complex.equivRealProdLm.symm (a, c) = (a : ℂ) + c * I by apply Complex.ext <;> simp,
-    show Complex.equivRealProdLm.symm (d, f) = (d : ℂ) + f * I by apply Complex.ext <;> simp]
-  simp only [Fin.isValue, real_smul, ofReal_ofNat, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one]; module
+    LinearIsometryEquiv.coe_symm_toLinearEquiv, normalSpinorCoordMap_apply, ← b.sum_repr_symm,
+    Fin.sum_univ_two]
+  simp only [Fin.isValue, equivRealProdLm_symm_apply, real_smul, ofReal_ofNat,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  module
 private lemma normalSpinorCoordEquiv_symm_apply {S : Type*} [NormedAddCommGroup S]
     [InnerProductSpace ℂ S] (b : OrthonormalBasis (Fin 2) ℂ S) (s : S) :
     (normalSpinorCoordEquiv b).symm s =
@@ -281,9 +289,7 @@ private lemma normalSpinorCoordEquiv_symm_apply {S : Type*} [NormedAddCommGroup 
         (-(⟪b 1, s⟫_ℂ).re / 2, -(⟪b 1, s⟫_ℂ).im / 2)) := by
   simp only [normalSpinorCoordEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
     LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_symm,
-    LinearIsometryEquiv.coe_toLinearEquiv, normalSpinorCoordMap, LinearEquiv.coe_symm_mk]
-  rw [show (b.repr s).ofLp 0 = ⟪b 0, s⟫_ℂ from b.repr_apply_apply s 0,
-    show (b.repr s).ofLp 1 = ⟪b 1, s⟫_ℂ from b.repr_apply_apply s 1]
+    LinearIsometryEquiv.coe_toLinearEquiv, normalSpinorCoordMap_symm_apply, b.repr_apply_apply]
   ext <;> simp [Complex.real_smul] <;> ring
 private def normalFormCoordMap : ((ℝ × ℝ) × (ℝ × ℝ)) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin 4) where
   toFun p := !₂[-p.2.1, p.2.2, p.1.1, p.1.2]
@@ -342,6 +348,11 @@ private def targetSplit :
   invFun q := (!₂[q.1.1, q.1.2 0, q.2.1.1, q.2.1.2], !₂[q.1.2 1, q.1.2 2, q.2.2.1, q.2.2.2])
   left_inv _ := Prod.ext (by ext i; fin_cases i <;> rfl) (by ext i; fin_cases i <;> rfl)
   right_inv _ := Prod.ext (Prod.ext rfl (by ext i; fin_cases i <;> rfl)) rfl
+private lemma targetSplit_apply (p : EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
+    targetSplit p = ((p.1 0, !₂[p.1 1, p.2 0, p.2 1]), ((p.1 2, p.1 3), (p.2 2, p.2 3))) := rfl
+private lemma targetSplit_symm_apply (q : (ℝ × EuclideanSpace ℝ (Fin 3)) × ((ℝ × ℝ) × (ℝ × ℝ))) :
+    targetSplit.symm q =
+      (!₂[q.1.1, q.1.2 0, q.2.1.1, q.2.1.2], !₂[q.1.2 1, q.1.2 2, q.2.2.1, q.2.2.2]) := rfl
 variable (o ρ) (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
   (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1) (h₂₃ : J (e 2) = e 3)
   (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -401,6 +412,26 @@ theorem alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_f
     simp [Vortex.sectionCoeff_apply, normSq_apply]; ring
   rw [hform, hspin, EuclideanSpace.real_norm_sq_eq y, EuclideanSpace.real_norm_sq_eq η,
     Fin.sum_univ_four, Fin.sum_univ_four]; ring
+omit hkl he h₂ in
+/-- Weighted component inner-product identity for
+`(normalFrameForm e y η, normalFrameSpinor o ρ e u₀ y η)`:
+`⟪b₁, b₂⟫ + Re⟪ζ₁, ζ₂⟫ / 4 = ⟪y₁, y₂⟫ + ⟪η₁, η₂⟫`. -/
+theorem alternatingFormInner_normalFrameForm_add_re_inner_normalFrameSpinor_div_four
+    (y₁ y₂ η₁ η₂ : EuclideanSpace ℝ (Fin 4)) :
+    alternatingFormInner V 1 (normalFrameForm e y₁ η₁) (normalFrameForm e y₂ η₂) +
+        (⟪normalFrameSpinor o ρ e u₀ y₁ η₁,
+          normalFrameSpinor o ρ e u₀ y₂ η₂⟫_ℂ).re / 4 =
+      ⟪y₁, y₂⟫ + ⟪η₁, η₂⟫ := by
+  have h1 := alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_four
+    o ρ hQ h₀ h₂₃ hρ hu₀ hu₀₁ y₁ η₁
+  have h2 := alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_four
+    o ρ hQ h₀ h₂₃ hρ hu₀ hu₀₁ y₂ η₂
+  have h12 := alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_four
+    o ρ hQ h₀ h₂₃ hρ hu₀ hu₀₁ (y₁ + y₂) (η₁ + η₂)
+  simp only [normalFrameForm_add, normalFrameSpinor_add, map_add, LinearMap.add_apply,
+    norm_add_sq (𝕜 := ℂ), norm_add_sq_real, RCLike.re_to_complex] at h12
+  rw [alternatingFormInner_comm (normalFrameForm e y₂ η₂)] at h12
+  linarith
 omit hkl he in
 /-- Weighted component norm identity for `normalDomainEquiv`:
 `‖b‖² + ‖ζ‖² / 4 = ‖y‖² + ‖η‖²`. -/
@@ -411,6 +442,18 @@ theorem alternatingFormInner_add_norm_sq_div_four_normalDomainEquiv
   simpa [normalDomainEquiv_apply] using
     alternatingFormInner_normalFrameForm_add_norm_sq_normalFrameSpinor_div_four
       o ρ hQ h₀ h₂₃ hρ hu₀ hu₀₁ y η
+omit hkl he in
+/-- Weighted component inner-product identity for `normalDomainEquiv`:
+`⟪b₁, b₂⟫ + Re⟪ζ₁, ζ₂⟫ / 4 = ⟪y₁, y₂⟫ + ⟪η₁, η₂⟫`. -/
+theorem alternatingFormInner_add_re_inner_div_four_normalDomainEquiv
+    (y₁ y₂ η₁ η₂ : EuclideanSpace ℝ (Fin 4)) :
+    let q₁ := normalDomainEquiv o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (y₁, η₁)
+    let q₂ := normalDomainEquiv o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (y₂, η₂)
+    alternatingFormInner V 1 q₁.fst q₂.fst + (⟪q₁.snd, q₂.snd⟫_ℂ).re / 4 =
+      ⟪y₁, y₂⟫ + ⟪η₁, η₂⟫ := by
+  simpa [normalDomainEquiv_apply] using
+    alternatingFormInner_normalFrameForm_add_re_inner_normalFrameSpinor_div_four
+      o ρ hQ h₀ h₂₃ hρ hu₀ hu₀₁ y₁ y₂ η₁ η₂
 /-- **The eight-component target frame intertwiner** `(L, A) ≃ (f, τ, ν) ∈ ℝ × Λ⁺ V × W⁻`. -/
 def normalTargetEquiv :
     (EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) ≃L[ℝ]
@@ -419,18 +462,19 @@ def normalTargetEquiv :
   let b := J.selfDualOrthonormalBasis o e hkl he h₀ h₂₃
   let block := ((LinearEquiv.refl ℝ ℝ).prodCongr b.repr.symm.toLinearEquiv).prodCongr
     (normalSpinorCoordEquiv (negSpinorBasis o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁))
-  (targetSplit.trans (block.trans (LinearEquiv.prodAssoc ℝ _ _ _))).toContinuousLinearEquiv
+  (targetSplit.trans block).toContinuousLinearEquiv.trans (ContinuousLinearEquiv.prodAssoc ℝ _ _ _)
 /-- Pointwise formula for `normalTargetEquiv`. -/
 @[simp] theorem normalTargetEquiv_apply (p : EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)) :
     normalTargetEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ p =
       (p.fst 0, normalFrameSelfDual o hkl he h₀ h₂₃ p.fst p.snd,
         normalFrameNegSpinor o ρ e u₀ p.fst p.snd) := by
   let b := J.selfDualOrthonormalBasis o e hkl he h₀ h₂₃
-  simp only [normalTargetEquiv, LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.trans_apply,
-    LinearEquiv.prodAssoc_apply, LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply,
-    LinearIsometryEquiv.coe_toLinearEquiv, targetSplit, LinearEquiv.coe_mk]
+  simp only [normalTargetEquiv, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.prodAssoc_apply, LinearEquiv.coe_toContinuousLinearEquiv',
+    LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply,
+    LinearIsometryEquiv.coe_toLinearEquiv, targetSplit_apply]
   refine Prod.ext rfl (Prod.ext ?_ ?_)
-  · rw [← b.sum_repr_symm, normalFrameSelfDual_eq_sum]; simp [b]
+  · rw [← b.sum_repr_symm, normalFrameSelfDual_eq_sum]
   · simp [normalSpinorCoordEquiv_apply, normalFrameNegSpinor, Vortex.sectionCoeff_apply]
 /-- Pointwise formula for the inverse of `normalTargetEquiv`. -/
 @[simp] theorem normalTargetEquiv_symm_apply
@@ -447,8 +491,9 @@ def normalTargetEquiv :
           ⟪o.selfDualWedge hkl (e 0) (e 3), q.snd.fst⟫,
           -(⟪halfSpinCliffordMul o ρ 1 (e 0) (ePos u₀), q.snd.snd⟫_ℂ).re / 2,
           -(⟪halfSpinCliffordMul o ρ 1 (e 0) (ePos u₀), q.snd.snd⟫_ℂ).im / 2]) := by
-  simp [normalTargetEquiv, targetSplit, normalSpinorCoordEquiv_symm_apply,
-    OrthonormalBasis.repr_apply_apply, LinearEquiv.prodAssoc, AddEquiv.prodAssoc]
+  rcases q with ⟨f, τ, ν⟩
+  simp [normalTargetEquiv, targetSplit_symm_apply, normalSpinorCoordEquiv_symm_apply,
+    OrthonormalBasis.repr_apply_apply]
 /-- Weighted component norm identity for `normalTargetEquiv`:
 `f² + ‖τ‖² + ‖ν‖² / 4 = ‖L‖² + ‖A‖²`. -/
 theorem sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv (L A : EuclideanSpace ℝ (Fin 4)) :
@@ -472,6 +517,29 @@ theorem sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv (L A : EuclideanSp
     simp [Vortex.sectionCoeff_apply, normSq_apply]; ring
   rw [hq0, hq1, hq2, EuclideanSpace.real_norm_sq_eq L,
     EuclideanSpace.real_norm_sq_eq A, Fin.sum_univ_four, Fin.sum_univ_four]; ring
+/-- Weighted component inner-product identity for `normalTargetEquiv`:
+`f₁ * f₂ + ⟪τ₁, τ₂⟫ + Re⟪ν₁, ν₂⟫ / 4 = ⟪L₁, L₂⟫ + ⟪A₁, A₂⟫`. -/
+theorem mul_add_inner_add_re_inner_div_four_normalTargetEquiv
+    (L₁ L₂ A₁ A₂ : EuclideanSpace ℝ (Fin 4)) :
+    let q₁ := normalTargetEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (L₁, A₁)
+    let q₂ := normalTargetEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (L₂, A₂)
+    q₁.fst * q₂.fst + ⟪q₁.snd.fst, q₂.snd.fst⟫ + (⟪q₁.snd.snd, q₂.snd.snd⟫_ℂ).re / 4 =
+      ⟪L₁, L₂⟫ + ⟪A₁, A₂⟫ := by
+  have h1 := sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv
+    o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ L₁ A₁
+  have h2 := sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv
+    o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ L₂ A₂
+  have h12 := sq_add_norm_sq_add_norm_sq_div_four_normalTargetEquiv
+    o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (L₁ + L₂) (A₁ + A₂)
+  change (normalTargetEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (L₁ + L₂, A₁ + A₂)).fst ^ 2 +
+      ‖(normalTargetEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (L₁ + L₂, A₁ + A₂)).snd.fst‖ ^ 2 +
+      ‖(normalTargetEquiv o ρ hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ (L₁ + L₂, A₁ + A₂)).snd.snd‖ ^ 2 /
+        4 = ‖L₁ + L₂‖ ^ 2 + ‖A₁ + A₂‖ ^ 2 at h12
+  rw [← Prod.mk_add_mk, map_add] at h12
+  simp only [Prod.fst_add, Prod.snd_add] at h12
+  rw [add_sq, norm_add_sq_real, norm_add_sq (𝕜 := ℂ), norm_add_sq_real, norm_add_sq_real] at h12
+  simp only [RCLike.re_to_complex] at h12
+  linarith
 end Equivs
 end Intertwiners
 end TauCeti.SeibergWitten

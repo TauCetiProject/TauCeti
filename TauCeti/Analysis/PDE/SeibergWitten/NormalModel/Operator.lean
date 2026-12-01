@@ -194,13 +194,13 @@ private theorem
     gaugeFixedFlatOperator_normalDomainEquiv_eq_normalTargetEquiv_normalModelOperator_snd_fst
     (x : ℂ → EuclideanSpace ℝ (Fin 4)) {y η : ℂ → EuclideanSpace ℝ (Fin 4)} {p : V}
     (hy : DifferentiableAt ℝ y (normalCoord e p)) (hη : DifferentiableAt ℝ η (normalCoord e p)) :
-    (gaugeFixedFlatOperator o ρ e hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
+    (gaugeFixedFlatOperator o ρ hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
       (normalModelConnection e y (-η)) (normalModelSpinor e u₀ y (-η)) p).2.1 =
       normalFrameSelfDual o hkl he h₀ h₂₃ (Vortex.gaugeFixedOperator x y (normalCoord e p))
         (Vortex.gaugeFixedAdjoint x η (normalCoord e p)) := by
   let z := normalCoord e p; have hη' : DifferentiableAt ℝ (-η) z := hη.neg
   have hω_sd := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he
-  set c := (gaugeFixedFlatOperator o ρ e hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
+  set c := (gaugeFixedFlatOperator o ρ hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
     (normalModelConnection e y (-η)) (normalModelSpinor e u₀ y (-η)) p).2.1
   have hinner {j : Fin 4}
       {σ : Module.End.eigenspace (o.hodgeStar hkl : Module.End ℝ (⋀[ℝ]^2 V)) 1}
@@ -231,7 +231,7 @@ theorem gaugeFixedFlatOperator_normalDomainEquiv_eq_normalTargetEquiv_normalMode
     (x : ℂ → EuclideanSpace ℝ (Fin 4))
     {w : ℂ → EuclideanSpace ℝ (Fin 4) × EuclideanSpace ℝ (Fin 4)} {p : V}
     (hw : DifferentiableAt ℝ w (normalCoord e p)) :
-    gaugeFixedFlatOperator o ρ e hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
+    gaugeFixedFlatOperator o ρ hkl (normalConnection e x) (normalModelSpinor e u₀ x 0)
         (fun q ↦ (normalDomainEquiv o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁
           (w (normalCoord e q))).fst)
         (fun q ↦ (normalDomainEquiv o ρ hQ h₀ h₂₃ h₂ hρ hu₀ hu₀₁
@@ -255,7 +255,8 @@ theorem gaugeFixedFlatOperator_normalDomainEquiv_eq_normalTargetEquiv_normalMode
     simpa [z] using flatDeformationGauge_normalModel hQ h₀ h₂₃ hρ hu₀ x hu₀₁ hy hη'
   · exact gaugeFixedFlatOperator_normalDomainEquiv_eq_normalTargetEquiv_normalModelOperator_snd_fst
       hQ hkl he h₀ h₂₃ hρ hu₀ hu₀₁ x hy hη
-  · rw [gaugeFixedFlatOperator_apply, normalFrameNegSpinor_def]; apply Subtype.ext
+  · rw [normalFrameNegSpinor_def]; apply Subtype.ext
+    rw [coe_gaugeFixedFlatOperator_snd_snd e]
     have hdir := flatDeformationDirac_normalModel hQ h₀ h₂₃ hu₀ x hy hη'
     rw [normalModelConnection_zero_right] at hdir; dsimp only; rw [hdir]
     simp only [Submodule.coe_sub, Submodule.coe_smul, coe_halfSpinCliffordMul_apply_apply,
