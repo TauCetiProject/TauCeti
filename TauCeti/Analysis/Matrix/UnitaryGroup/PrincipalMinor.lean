@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.LinearAlgebra.Matrix.Minor
+import TauCeti.Analysis.Matrix.Polar
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 /-!
@@ -43,8 +44,10 @@ minors.
 * `Matrix.norm_principalMinor_sq_le_exp_neg_frobenius_norm_toBlock_sq`: if the squared norms of
   the rows of `k` indexed by `s` sum to at most `#s`, for instance if these rows are orthonormal,
   `‖k.principalMinor s‖ ^ 2 ≤ exp (-‖k.toBlock (· ∈ s) (· ∉ s)‖ ^ 2)`.
-* `Matrix.norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two`: for unitary `k`,
-  `‖k.principalMinor s‖ ^ 2 ≤ exp (-‖⁅P, k⁆‖ ^ 2 / 2)`.
+* `Matrix.norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two`: for normal `k` whose
+  rows indexed by `s` satisfy the same bound, `‖k.principalMinor s‖ ^ 2 ≤ exp (-‖⁅P, k⁆‖ ^ 2 / 2)`.
+* `Matrix.norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two_of_mem_unitaryGroup`:
+  the same bound for unitary `k`.
 
 ## References
 
@@ -83,30 +86,39 @@ theorem norm_principalMinor_sq_le_exp_neg_frobenius_norm_toBlock_sq {k : Matrix 
     -- of `Subtype`.
     congr!
   have hdet : RCLike.re (A * Aᴴ).det = ‖A.det‖ ^ 2 := by
-    rw [det_mul, det_conjTranspose, RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow,
-      RCLike.ofReal_re]
+    rw [← star_eq_conjTranspose, det_mul_star, ← RCLike.ofReal_pow, RCLike.ofReal_re]
   rw [← hdet]
   refine (posSemidef_self_mul_conjTranspose A).re_det_le_exp_re_trace_sub_card.trans ?_
   rw [Fintype.card_coe, Real.exp_le_exp]
   linarith
 
-/-- **Principal minors of unitary matrices.** For a unitary matrix `k` and the coordinate
-projection `P` onto a finite set `s` of indices, the principal minor of `k` on `s` satisfies
+/-- **Principal minors of normal matrices with short rows.** For a normal matrix `k` whose rows
+indexed by a finite set `s` have squared norms summing to at most `#s`, and the coordinate
+projection `P` onto `s`, the principal minor of `k` on `s` satisfies
 `‖k.principalMinor s‖ ^ 2 ≤ exp (-‖⁅P, k⁆‖ ^ 2 / 2)`, with the Frobenius norm of the commutator. -/
 theorem norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two {k : Matrix n n 𝕜}
-    (hk : k ∈ unitaryGroup n 𝕜) (s : Finset n) :
+    [IsStarNormal k] {s : Finset n}
+    (hk : RCLike.re ((k * kᴴ).toBlock (· ∈ s) (· ∈ s)).trace ≤ s.card) :
     ‖k.principalMinor s‖ ^ 2 ≤
       Real.exp (-‖⁅diagonal fun i ↦ if i ∈ s then (1 : 𝕜) else 0, k⁆‖ ^ 2 / 2) := by
-  have hrow : RCLike.re ((k * kᴴ).toBlock (· ∈ s) (· ∈ s)).trace ≤ s.card := by
-    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hk, toBlock_one_self, trace_one,
-      Fintype.card_coe, RCLike.natCast_re]
-  have := isStarNormal_of_mem_unitary hk
   rw [frobenius_norm_lie_diagonal_ite_sq k (· ∈ s),
     frobenius_norm_toBlock_not_left_eq_toBlock_not_right, neg_div, add_self_div_two]
   -- The Frobenius norms differ only in the `Fintype` instances on `{i // i ∈ s}`; unfolding them
   -- to sums of entries exposes these instances to `congr!`.
-  convert norm_principalMinor_sq_le_exp_neg_frobenius_norm_toBlock_sq hrow using 4
+  convert norm_principalMinor_sq_le_exp_neg_frobenius_norm_toBlock_sq hk using 4
   simp only [frobenius_norm_def]
   congr!
+
+/-- **Principal minors of unitary matrices.** For a unitary matrix `k` and the coordinate
+projection `P` onto a finite set `s` of indices, the principal minor of `k` on `s` satisfies
+`‖k.principalMinor s‖ ^ 2 ≤ exp (-‖⁅P, k⁆‖ ^ 2 / 2)`, with the Frobenius norm of the commutator. -/
+theorem norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two_of_mem_unitaryGroup
+    {k : Matrix n n 𝕜} (hk : k ∈ unitaryGroup n 𝕜) (s : Finset n) :
+    ‖k.principalMinor s‖ ^ 2 ≤
+      Real.exp (-‖⁅diagonal fun i ↦ if i ∈ s then (1 : 𝕜) else 0, k⁆‖ ^ 2 / 2) := by
+  have := isStarNormal_of_mem_unitary hk
+  refine norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two ?_
+  rw [← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hk, toBlock_one_self, trace_one,
+    Fintype.card_coe, RCLike.natCast_re]
 
 end Matrix
