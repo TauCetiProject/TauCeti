@@ -268,7 +268,7 @@ theorem eLpNorm_convectiveForm_comp_le (hu : AEStronglyMeasurable u ν)
   have hm : AEStronglyMeasurable (fun t ↦ convectiveForm F hd (u t) (v t)) ν :=
     ContinuousLinearMap.aestronglyMeasurable_comp₂ (𝕜 := ℝ) (convectiveForm F hd) hu hv
   rw [← one_mul (eLpNorm _ (8 / _) ν)]
-  refine eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le hm (hdiv.mono fun t ht ↦ ?_)
+  refine hm.eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le (hdiv.mono fun t ht ↦ ?_)
   rw [one_mul, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (norm_convectiveForm_le_of_isSolenoidalOn hd (v t) ht)
 
