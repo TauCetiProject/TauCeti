@@ -18,6 +18,10 @@ vectors orthogonal to `w`, and let `A` be a matrix with `λ ≤ ⟪A w, w⟫`, `
 component `⟪S w, w⟫` (`ContinuousLinearMap.norm_sub_smul_smulRight_le`), and that component is
 recovered from the contraction `∑ᵢⱼ Aᵢⱼ ⟪S eᵢ, eⱼ⟫` with `A`:
 
+* `TauCeti.PDE.UniformlyEllipticOn.le_matrixBilinearForm_of_norm_eq_one`: a uniformly elliptic
+  coefficient field satisfies `λ ≤ ⟪a(x) w, w⟫` on unit vectors `w`, so `A = a(x)` qualifies;
+* `TauCeti.PDE.UniformlyEllipticOn.norm_matrixBilinearForm_sub_le_two_mul`: a matrix whose form
+  has norm at most `Λ` is within `2Λ` of the coefficient field;
 * `TauCeti.PDE.norm_le_sum_norm_apply_add_abs_contraction`:
   `‖S‖ ≤ (2 + 2 m ‖A‖ / λ) ∑ⱼ ‖S τⱼ‖ + |∑ᵢⱼ Aᵢⱼ ⟪S eᵢ, eⱼ⟫| / λ`;
 * `TauCeti.PDE.norm_sq_le_sum_norm_apply_sq_add_contraction_sq`: its squared form, for
@@ -37,6 +41,25 @@ namespace TauCeti
 namespace PDE
 
 variable {m : ℕ}
+
+/-- **The lower ellipticity bound on a unit vector.** If `a` is uniformly elliptic on `Ω`, then
+`λ ≤ a(x)(w, w)` at every `x ∈ Ω` and every unit vector `w`: the hypothesis `λ ≤ ⟪A w, w⟫` of the
+estimates below for `A = a(x)`. -/
+theorem UniformlyEllipticOn.le_matrixBilinearForm_of_norm_eq_one {X : Type*} {Ω : Set X}
+    {a : X → Matrix (Fin m) (Fin m) ℝ} {lam Lam : ℝ} (h : UniformlyEllipticOn Ω a lam Lam) {x : X}
+    (hx : x ∈ Ω) {w : EuclideanSpace ℝ (Fin m)} (hw : ‖w‖ = 1) :
+    lam ≤ matrixBilinearForm (a x) w w := by
+  simpa only [hw, one_pow, mul_one, matrixBilinearForm_self] using h.lower_bound hx w
+
+/-- A matrix whose form has norm at most `Λ` is within `2Λ` of a uniformly elliptic one: the
+deviation `‖a - A‖` from a frozen matrix is at most `2Λ` wherever both forms are bounded by `Λ`. -/
+lemma UniformlyEllipticOn.norm_matrixBilinearForm_sub_le_two_mul {X n : Type*} [Fintype n]
+    [DecidableEq n] {Ω : Set X} {a : X → Matrix n n ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω) {M : Matrix n n ℝ}
+    (hM : ‖matrixBilinearForm M‖ ≤ Lam) :
+    ‖matrixBilinearForm M - matrixBilinearForm (a x)‖ ≤ 2 * Lam :=
+  (norm_sub_le (matrixBilinearForm M) (matrixBilinearForm (a x))).trans (by
+    linarith [h.opNorm_matrixBilinearForm_le hx])
 
 /-- **An endomorphism is controlled by its tangential values and one contraction.** Let `w` be a
 unit vector of `ℝᵐ`, write `τⱼ = eⱼ - ⟪eⱼ, w⟫ w` for the parts of the coordinate vectors

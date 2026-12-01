@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Forcing
+public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.DiagForm
 
 /-!
 # Checks for the forcing maps
@@ -28,6 +29,8 @@ noncomputable section
 open ComplexConjugate
 
 namespace TauCeti.ForcingExamples
+
+open VariationalExamples
 
 /-- The form `a(u, v) = conj(u) v` on `ℂ`, as a coercive Hermitian form. -/
 def complexInnerForm : CoerciveHermitianForm ℂ ℂ where
@@ -64,46 +67,25 @@ example (h : ℂ) :
 
 /-! ### `diag(1, 2)` on `ℝ²` and the zero form -/
 
-/-- The weight `v ↦ v + v₂ e₂`, that is `diag(1, 2)`, on `ℝ²`. -/
-def diagOneTwo : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
-  ContinuousLinearMap.id ℝ _ + (EuclideanSpace.proj 1).smulRight (EuclideanSpace.single 1 1)
-
-/-- The values of the weight `diag(1, 2)`. -/
-theorem diagOneTwo_apply (v : EuclideanSpace ℝ (Fin 2)) :
-    diagOneTwo v = v + v 1 • EuclideanSpace.single 1 1 := by
-  simp [diagOneTwo]
-
-/-- The inner products `⟪u, diag(1, 2) v⟫ = u₁ v₁ + 2 u₂ v₂`. -/
-theorem inner_diagOneTwo (u v : EuclideanSpace ℝ (Fin 2)) :
-    inner ℝ u (diagOneTwo v) = u 0 * v 0 + 2 * (u 1 * v 1) := by
-  simp [diagOneTwo_apply, inner_add_right, PiLp.inner_apply, Fin.sum_univ_two]
-  ring
-
-/-- The weight `diag(1, 2)` is coercive with constant `1`: `1 * ‖u‖² ≤ re ⟪u, diag(1, 2) u⟫`,
-in the shape of the coercivity field of `CoerciveHermitianForm`. -/
-theorem one_mul_norm_sq_le_re_inner_diagOneTwo (u : EuclideanSpace ℝ (Fin 2)) :
-    1 * ‖u‖ ^ 2 ≤ RCLike.re (inner ℝ u (diagOneTwo u)) := by
-  rw [one_mul, RCLike.re_to_real, inner_diagOneTwo, EuclideanSpace.real_norm_sq_eq,
-    Fin.sum_univ_two]
-  nlinarith [sq_nonneg (u 1)]
+/-- The form `diag(1, 2)` on `ℝ²` is coercive with constant `1`: `1 * ‖u‖² ≤ re a(u, u)`. -/
+theorem one_mul_norm_sq_le_re_diagForm_one_two (u : EuclideanSpace ℝ (Fin 2)) :
+    1 * ‖u‖ ^ 2 ≤ RCLike.re (diagForm ![1, 2] u u) := by
+  rw [one_mul, re_diagForm_self, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  nlinarith [sq_nonneg ‖u 1‖]
 
 /-- The form `a(u, v) = u₁ v₁ + 2 u₂ v₂` on `ℝ²`, that is `⟪u, diag(1, 2) v⟫`, as a coercive
 Hermitian form with coercivity constant `1`. -/
 def diagOneTwoForm : CoerciveHermitianForm ℝ (EuclideanSpace ℝ (Fin 2)) where
-  form := ContinuousLinearMap.toSesqForm diagOneTwo
-  form_apply_eq_star u v := by simp [inner_diagOneTwo, mul_comm]
-  exists_coercive := ⟨1, one_pos, fun u ↦ by simpa using one_mul_norm_sq_le_re_inner_diagOneTwo u⟩
+  form := diagForm ![1, 2]
+  form_apply_eq_star := diagForm_hermitian _
+  exists_coercive := ⟨1, one_pos, one_mul_norm_sq_le_re_diagForm_one_two⟩
 
 /-- The values of the form `diag(1, 2)`. -/
 @[simp]
 theorem diagOneTwoForm_form_apply (u v : EuclideanSpace ℝ (Fin 2)) :
     diagOneTwoForm.form u v = u 0 * v 0 + 2 * (u 1 * v 1) := by
-  simp [diagOneTwoForm, inner_diagOneTwo]
-
-/-- The form `diag(1, 2)` is coercive with constant `1`: `1 * ‖u‖² ≤ re a(u, u)`. -/
-theorem one_mul_norm_sq_le_re_diagOneTwoForm_form (u : EuclideanSpace ℝ (Fin 2)) :
-    1 * ‖u‖ ^ 2 ≤ RCLike.re (diagOneTwoForm.form u u) := by
-  simpa [inner_diagOneTwo] using one_mul_norm_sq_le_re_inner_diagOneTwo u
+  simp [diagOneTwoForm]
 
 /-- The dual-forcing map of `diag(1, 2)` is `F ℓ = (ℓ e₁, ℓ e₂ / 2)`. -/
 theorem diagOneTwoForm_dualForcing_apply (ℓ : StrongDual ℝ (EuclideanSpace ℝ (Fin 2))) :
@@ -121,7 +103,7 @@ theorem diagOneTwoForm_dualForcing_apply (ℓ : StrongDual ℝ (EuclideanSpace �
 /-- The bound `‖F ℓ‖ ≤ c⁻¹ ‖ℓ‖` with `c = 1`, which is a coercivity constant of `diag(1, 2)`. -/
 example (ℓ : StrongDual ℝ (EuclideanSpace ℝ (Fin 2))) :
     ‖diagOneTwoForm.dualForcing ℓ‖ ≤ 1⁻¹ * ‖ℓ‖ :=
-  diagOneTwoForm.norm_dualForcing_le one_pos one_mul_norm_sq_le_re_diagOneTwoForm_form ℓ
+  diagOneTwoForm.norm_dualForcing_le one_pos one_mul_norm_sq_le_re_diagForm_one_two ℓ
 
 /-- With `c = 2` the bound fails for `ℓ = e₁*`: `F e₁* = e₁` has norm `1 > 2⁻¹ ‖e₁*‖`. -/
 example :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Sphere
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Analysis.Fredholm.SemiFredholm
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Complex.EquivRealProd
@@ -19,6 +20,7 @@ import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # The linearized Floer operator on `W^{1,2}` of the Riemann sphere
@@ -33,7 +35,8 @@ In the coordinate `w` the round metric is `4 ρ |dw|²` for the conformal weight
 
 `ρ(w) = (1 + |w|²)⁻²` (`TauCeti.Floer.sphereWeight`),
 
-a conformal weight on the whole plane (`TauCeti.Floer.isWeight_sphereWeight`). The Sobolev space
+a conformal weight on the whole plane (`TauCeti.Floer.isWeight_sphereWeight`), integrable since
+the sphere has finite area (`TauCeti.Floer.integrable_sphereWeight`). The Sobolev space
 `TauCeti.ConformalSobolev.H1 V univ ρ` of `TauCeti.Analysis.Sobolev.Conformal` is the completion
 of the compactly supported sections of the plane in the norm `∫ (ρ ‖ξ‖² + ‖∂s ξ‖² + ‖∂t ξ‖²)`,
 the squared `W^{1,2}` norm of the sphere up to the constant `4` in front of `ρ`, since the
@@ -93,8 +96,9 @@ sections are dense in `W^{1,2}` of the sphere.
   onto (`TauCeti.SymplecticForm.range_floerConformalSobolevOperator_sphereWeight_const`), and its
   index is the dimension of its kernel (`ContinuousLinearMap.index_of_surjective`).
 
-The target is a symplectic vector space. The kernel of `D_u` for constant data is not identified
-here; Riemann–Roch predicts the constant sections, which would make the index `dim V`.
+The target is a symplectic vector space. The kernel of `D_u` for constant data, the constant
+sections, and hence the value `dim V` of the index on the sphere are in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.ConstantData`.
 
 ## References
 
@@ -126,18 +130,39 @@ def sphereWeight (z : ℝ × ℝ) : ℝ :=
 theorem sphereWeight_apply (z : ℝ × ℝ) : sphereWeight z = ((1 + z.1 ^ 2 + z.2 ^ 2) ^ 2)⁻¹ :=
   (rfl)
 
+/-- The conformal weight of the Riemann sphere is continuous. -/
+@[fun_prop]
+theorem continuous_sphereWeight : Continuous sphereWeight := by
+  unfold sphereWeight
+  exact (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (1 + z.1 ^ 2 + z.2 ^ 2) ^ 2).inv₀
+    fun z ↦ by positivity
+
+/-- The conformal weight of the Riemann sphere is nonnegative. -/
+theorem sphereWeight_nonneg (z : ℝ × ℝ) : 0 ≤ sphereWeight z := by
+  rw [sphereWeight_apply]
+  positivity
+
 /-- The conformal weight of the Riemann sphere is a conformal weight on the whole plane: it is
 continuous and positive. -/
 theorem isWeight_sphereWeight : IsWeight univ sphereWeight where
   isOpen := isOpen_univ
-  continuousOn := by
-    refine Continuous.continuousOn ?_
-    unfold sphereWeight
-    exact (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (1 + z.1 ^ 2 + z.2 ^ 2) ^ 2).inv₀
-      fun z ↦ by positivity
+  continuousOn := continuous_sphereWeight.continuousOn
   pos z _ := by
     rw [sphereWeight_apply]
     positivity
+
+/-- **The Riemann sphere has finite area.** The conformal weight `ρ(w) = (1 + |w|²)⁻²` of the
+round metric is integrable over the plane. -/
+theorem integrable_sphereWeight : Integrable sphereWeight := by
+  have hC : Integrable (fun w : ℂ ↦ ((1 : ℝ) + ‖w‖ ^ 2) ^ (-(4 : ℝ) / 2)) :=
+    integrable_rpow_neg_one_add_norm_sq (by norm_num [Complex.finrank_real_complex])
+  refine ((Complex.measurePreserving_equivRealProdCLM_symm.integrable_comp_emb
+    Complex.equivRealProdCLM.symm.toHomeomorph.measurableEmbedding).2 hC).congr
+    (Eventually.of_forall fun z ↦ ?_)
+  have h1 : (0 : ℝ) ≤ 1 + ‖Complex.equivRealProdCLM.symm z‖ ^ 2 := by positivity
+  simp only [comp_apply, sphereWeight_apply]
+  rw [show (-(4 : ℝ) / 2) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg h1, Real.rpow_natCast,
+    sq_norm_equivRealProdCLM_symm, add_assoc]
 
 end Floer
 
@@ -602,7 +627,7 @@ private theorem exists_integral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_
 omit [FiniteDimensional ℝ V] in
 /-- The structure `J₀` at infinity is `ω`-compatible when `J` is compatible along `u`: it is
 `J(w, u w)` at a far point `w`. -/
-private theorem compatible_of_eq_base (ω : SymplecticForm V)
+theorem compatible_of_eq_base (ω : SymplecticForm V)
     (hJ₀ : ∀ z : ℝ × ℝ, T ≤ ‖z‖ → ∀ y, J z y = J₀) (hc : ∀ z, ω.Compatible (J z (u z))) :
     ω.Compatible J₀ := by
   have hfar : T ≤ ‖((T, 0) : ℝ × ℝ)‖ := by simp [le_abs_self]

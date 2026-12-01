@@ -30,10 +30,13 @@ variable {G R M : Type*} [Group G] [CommRing R] [AddCommGroup M] [Module R M]
   {J : Subgroup G} (ρ : Representation R Jᵐᵒᵖ M) (Γ : Subgroup G)
   (c : DoubleCoset.Quotient (Γ : Set G) J → G)
 
+/-- The coefficient subspace fixed by the level stabilizer at `g`. -/
+noncomputable abbrev levelFormsFixedSpace (g : G) : Submodule R M :=
+  invariants (ρ.comp (MonoidHom.op ((mackeySubgroup g⁻¹ Γ J).subgroupOf J).subtype))
+
 /-- The `L²` product of the coefficient subspaces fixed by the stabilizers of the chosen
 class representatives. -/
-abbrev LevelFormsPiLp := PiLp 2 fun q ↦
-  ↥(invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype)))
+abbrev LevelFormsPiLp := PiLp 2 fun q ↦ ↥(ρ.levelFormsFixedSpace Γ (c q))
 
 /-- Evaluation identifies level forms with the `L²` product of their class value subspaces. -/
 noncomputable def levelFormsEquivPiLp (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q) :
@@ -43,8 +46,9 @@ noncomputable def levelFormsEquivPiLp (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q
 /-- The component of the evaluation equivalence is the corresponding class value. -/
 @[simp] theorem coe_levelFormsEquivPiLp_apply (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
     (f : ρ.levelForms Γ) (q : DoubleCoset.Quotient (Γ : Set G) J) :
-    (ρ.levelFormsEquivPiLp Γ c hc f q : M) = (f : G → M) (c q) :=
-  coe_levelFormsEquivPi_apply c hc f q
+    (ρ.levelFormsEquivPiLp Γ c hc f q : M) = (f : G → M) (c q) := by
+  rw [levelFormsEquivPiLp, LinearEquiv.trans_apply, WithLp.coe_symm_linearEquiv, PiLp.toLp_apply,
+    coe_levelFormsEquivPi_apply]
 
 /-- The inverse evaluation equivalence reconstructs a form with the prescribed class values. -/
 @[simp] theorem levelFormsEquivPiLp_symm_apply_rep (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)

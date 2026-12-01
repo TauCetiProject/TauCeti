@@ -16,9 +16,11 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 High-frequency oscillations average out over every interval: the integral of `cos (k * x + c)`
 over `[a, b]` is at most `2 / k` in absolute value (`TauCeti.abs_integral_cos_mul_add_le`).
 Consequently the integral of `sin (k * x + c) ^ 2` over `[a, b]` is at least `(b - a) / 2 - 1 / k`
-(`TauCeti.integral_sin_mul_add_sq_ge`), and two oscillations of frequencies `m` and `n` are
-asymptotically orthogonal on any nondegenerate interval: for `n` large compared with `m`, the
-integral of `(sin (m * x + c) - sin (n * x + c)) ^ 2` over `[a, b]` is at least `(b - a) / 4`
+(`TauCeti.integral_sin_mul_add_sq_ge`). Its closed form is `TauCeti.integral_sin_mul_add_sq`, and
+it tends to `(b - a) / 2` as `k → ∞` (`TauCeti.tendsto_integral_sin_mul_add_sq_atTop`). Two
+oscillations of frequencies `m` and `n` are asymptotically orthogonal on any nondegenerate
+interval: for `n` large compared with `m`, the integral of
+`(sin (m * x + c) - sin (n * x + c)) ^ 2` over `[a, b]` is at least `(b - a) / 4`
 (`TauCeti.eventually_integral_sin_sub_sin_sq_ge`).
 
 Over a quarter period the two squares balance exactly: with `k = π / (2 (b - a))`, both
@@ -33,7 +35,7 @@ parts.
 public section
 
 open Filter MeasureTheory Real
-open scoped Interval
+open scoped Interval Topology
 
 namespace TauCeti
 
@@ -64,6 +66,48 @@ theorem integral_sin_mul_add_sq_ge {k : ℝ} (hk : 0 < k) {a b : ℝ} (c : ℝ) 
   have : 0 < 1 / k := by positivity
   linarith
 
+/-- `(sin (m * x + c) - sin (n * x + c)) ^ 2` is at least
+`1 / 2 - cos (2 * n * x + 2 * c) / 2 - cos ((n - m) * x) + cos ((n + m) * x + 2 * c)`, the
+difference being `sin (m * x + c) ^ 2`. -/
+private theorem sub_cos_add_cos_le_sin_sub_sin_sq (m n c x : ℝ) :
+    1 / 2 - cos ((2 * n) * x + 2 * c) / 2 - cos ((n - m) * x + 0) +
+      cos ((n + m) * x + 2 * c) ≤ (sin (m * x + c) - sin (n * x + c)) ^ 2 := by
+  -- Regroup the three angles as twice `n * x + c`, and the difference and the sum of `n * x + c`
+  -- and `m * x + c`, the forms in which the double-angle and product-to-sum identities apply.
+  rw [show (2 * n) * x + 2 * c = 2 * (n * x + c) by ring, cos_two_mul_eq_one_sub,
+    show (n - m) * x + 0 = (n * x + c) - (m * x + c) by ring,
+    show (n + m) * x + 2 * c = (n * x + c) + (m * x + c) by ring]
+  nlinarith [sq_nonneg (sin (m * x + c)), two_mul_sin_mul_sin (n * x + c) (m * x + c)]
+
+/-- The closed form of the integral of `sin (k * x + c) ^ 2` over `[a, b]`, for `k ≠ 0`. -/
+theorem integral_sin_mul_add_sq {k : ℝ} (hk : k ≠ 0) (a b c : ℝ) :
+    ∫ x in a..b, sin (k * x + c) ^ 2 = (b - a) / 2 +
+      (sin (k * a + c) * cos (k * a + c) - sin (k * b + c) * cos (k * b + c)) / (2 * k) := by
+  rw [intervalIntegral.integral_comp_mul_add (fun x ↦ sin x ^ 2) hk, integral_sin_sq, smul_eq_mul]
+  field_simp
+  ring
+
+/-- The integral of `sin (k * x + c) ^ 2` over `[a, b]` tends to `(b - a) / 2`, half the length of
+the interval, as the frequency `k` tends to infinity. -/
+theorem tendsto_integral_sin_mul_add_sq_atTop (a b c : ℝ) :
+    Tendsto (fun k : ℝ ↦ ∫ x in a..b, sin (k * x + c) ^ 2) atTop (𝓝 ((b - a) / 2)) := by
+  -- The boundary terms of the closed form are bounded, as `2 |sin y cos y| ≤ 1`.
+  have hle (y : ℝ) : 2 * (sin y * cos y) ≤ 1 := by
+    nlinarith [sq_nonneg (sin y - cos y), sin_sq_add_cos_sq y]
+  have hge (y : ℝ) : -1 ≤ 2 * (sin y * cos y) := by
+    nlinarith [sq_nonneg (sin y + cos y), sin_sq_add_cos_sq y]
+  have hrem : Tendsto (fun k : ℝ ↦ (sin (k * a + c) * cos (k * a + c) -
+      sin (k * b + c) * cos (k * b + c)) / (2 * k)) atTop (𝓝 0) :=
+    tendsto_bdd_div_atTop_nhds_zero (b := -1) (B := 1)
+      (.of_forall fun k ↦ by linarith [hge (k * a + c), hle (k * b + c)])
+      (.of_forall fun k ↦ by linarith [hle (k * a + c), hge (k * b + c)])
+      (tendsto_id.const_mul_atTop two_pos)
+  have hlim := hrem.const_add ((b - a) / 2)
+  rw [add_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with k hk
+  rw [integral_sin_mul_add_sq hk]
+
 /-- Two oscillations `sin (m * x + c)` and `sin (n * x + c)` stay a definite `L²` distance apart
 on a nondegenerate interval `[a, b]`: for all sufficiently large `n`, the integral of the square
 of their difference is at least `(b - a) / 4`. -/
@@ -79,21 +123,6 @@ theorem eventually_integral_sin_sub_sin_sq_ge {a b : ℝ} (hab : a < b) (c : ℝ
   have hba : 0 < b - a := sub_pos.2 hab
   have hd : 0 < (n : ℝ) - m := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hn0 : 0 < (n : ℝ) := by linarith
-  -- Pointwise lower bound after discarding `sin (m * x + c) ^ 2 ≥ 0`.
-  have hpt : ∀ x, 1 / 2 - cos ((2 * n) * x + 2 * c) / 2 - cos ((n - m) * x + 0) +
-      cos ((n + m) * x + 2 * c) ≤ (sin (m * x + c) - sin (n * x + c)) ^ 2 := by
-    intro x
-    have h1 : cos ((2 * n) * x + 2 * c) = 1 - 2 * sin (n * x + c) ^ 2 := by
-      rw [show (2 * n) * x + 2 * c = 2 * (n * x + c) by ring, cos_two_mul, cos_sq']
-      ring
-    have h2 : cos ((n - m) * x + 0) = cos (n * x + c) * cos (m * x + c) +
-        sin (n * x + c) * sin (m * x + c) := by
-      rw [show ((n : ℝ) - m) * x + 0 = (n * x + c) - (m * x + c) by ring, cos_sub]
-    have h3 : cos ((n + m) * x + 2 * c) = cos (n * x + c) * cos (m * x + c) -
-        sin (n * x + c) * sin (m * x + c) := by
-      rw [show ((n : ℝ) + m) * x + 2 * c = (n * x + c) + (m * x + c) by ring, cos_add]
-    rw [h1, h2, h3]
-    nlinarith [sq_nonneg (sin (m * x + c))]
   have hint : ∫ x in a..b, (1 / 2 - cos ((2 * n) * x + 2 * c) / 2 - cos ((n - m) * x + 0) +
       cos ((n + m) * x + 2 * c)) = (b - a) / 2 - (∫ x in a..b, cos ((2 * n) * x + 2 * c)) / 2 -
         (∫ x in a..b, cos ((n - m) * x + 0)) + ∫ x in a..b, cos ((n + m) * x + 2 * c) := by
@@ -107,7 +136,8 @@ theorem eventually_integral_sin_sub_sin_sq_ge {a b : ℝ} (hab : a < b) (c : ℝ
     ring
   have hmono := intervalIntegral.integral_mono_on hab.le
     (Continuous.intervalIntegrable (μ := volume) (by fun_prop) a b)
-    (Continuous.intervalIntegrable (μ := volume) (by fun_prop) a b) (fun x _ => hpt x)
+    (Continuous.intervalIntegrable (μ := volume) (by fun_prop) a b)
+    fun x _ => sub_cos_add_cos_le_sin_sub_sin_sq m n c x
   rw [hint] at hmono
   have e1 := (abs_le.1 (abs_integral_cos_mul_add_le (by positivity : 0 < 2 * (n : ℝ)) a b
     (2 * c))).2

@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.IntegralGram
 public import TauCeti.RepresentationTheory.LevelForms.InnerProduct
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Map
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Kronecker
+import TauCeti.RepresentationTheory.LevelForms.ClassSum
 
 /-!
 # Twisted lattices from class sums of level forms
@@ -42,27 +43,11 @@ variable {T G V : Type*} [One T] [Group G] [AddCommMonoid V] [Module ℂ V]
   (lift : ∀ t, V →ₗ[ℂ] (ρ t).levelForms Γ) (allowed : T → Nat.Primes → Prop)
   (e : ∀ t, M t →ₗ[ℂ] (I t → ℂ)) (Q : ∀ t, Matrix (I t) (I t) ℚ)
   (hpos : ((Q 1).map (algebraMap ℚ ℂ)).PosDef)
-  (hinner : ∀ t (x y : M t),
-    ⟪x, y⟫_ℂ = star (e t x) ⬝ᵥ ((Q t).map (algebraMap ℚ ℂ) *ᵥ e t y))
+  (hinner : ∀ t q (x y : (ρ t).levelFormsFixedSpace Γ (c t q)),
+    ⟪(x : M t), (y : M t)⟫_ℂ =
+      star (e t (x : M t)) ⬝ᵥ ((Q t).map (algebraMap ℚ ℂ) *ᵥ e t (y : M t)))
   (hQ : ∀ t (ι : PrimePadicIso), allowed t ι.primeIndex →
     ∀ i j, algebraMap ℚ ℂ (Q t i j) ∈ ι.integers)
-
-/-- The coefficient coordinates of each component of a product of fixed value spaces. -/
-private def classCoordinates (t : T) :
-    (ρ t).LevelFormsPiLp Γ (c t) →ₗ[ℂ] (DoubleCoset.Quotient (Γ : Set G) (J t) × I t → ℂ) :=
-  { toFun := fun x i ↦ e t (x i.1 : M t) i.2
-    map_add' := fun x y ↦ by ext i; simp
-    map_smul' := fun a x ↦ by ext i; simp }
-
-omit [One T] in
-include hinner in
-/-- The unweighted Gram pairing on the product is the sum of the coefficient pairings. -/
-private theorem inner_eq_classCoordinates (t : T) (x y : (ρ t).LevelFormsPiLp Γ (c t)) :
-    ⟪x, y⟫_ℂ = star (classCoordinates Γ ρ c e t x) ⬝ᵥ
-      (((1 : Matrix _ _ ℂ) ⊗ₖ (Q t).map (algebraMap ℚ ℂ)) *ᵥ
-        classCoordinates Γ ρ c e t y) := by
-  rw [PiLp.inner_apply, Matrix.star_dotProduct_one_kronecker_mulVec]
-  exact Finset.sum_congr rfl fun q _ ↦ hinner t (x q : M t) (y q : M t)
 
 include hc lift allowed e hpos hinner hQ in
 /-- The twisted lattice of a family of level-form lifts with the unweighted class sum at
@@ -72,13 +57,13 @@ noncomputable def ofLevelForms :
       (DoubleCoset.Quotient (Γ : Set G) (J 1) × I 1) V := by
   refine ofIntegralGram
     (fun t ↦ ((ρ t).levelFormsEquivPiLp Γ (c t) (hc t)).toLinearMap.comp (lift t)) allowed
-    (classCoordinates Γ ρ c e) (fun t ↦ (1 : Matrix _ _ ℚ) ⊗ₖ Q t)
+    (fun t ↦ (ρ t).levelFormsClassCoord Γ (c t) (e t)) (fun t ↦ (1 : Matrix _ _ ℚ) ⊗ₖ Q t)
     (by
       rw [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _)]
       exact hpos.one_kronecker)
     (fun t x y ↦ ?_) (fun t ι ht i j ↦ ?_)
   · rw [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _)]
-    exact inner_eq_classCoordinates Γ ρ c e Q hinner t x y
+    exact (ρ t).inner_eq_levelFormsClassCoord Γ (c t) (e t) _ (hinner t) x y
   · obtain ⟨q, i⟩ := i
     obtain ⟨r, j⟩ := j
     by_cases h : q = r
@@ -99,18 +84,26 @@ representative. -/
     (ofLevelForms Γ ρ c hc lift allowed e Q hpos hinner hQ).allowed = allowed := by
   simp only [ofLevelForms, ofIntegralGram_allowed]
 
+/-- A target vector is integral at an allowed embedding exactly when every coefficient of
+its value at each class is integral. -/
+@[simp] theorem mem_integral_ofLevelForms_iff (t : T) (ι : PrimePadicIso)
+    (ht : (ofLevelForms Γ ρ c hc lift allowed e Q hpos hinner hQ).allowed t ι.primeIndex)
+    {x : (ρ t).LevelFormsPiLp Γ (c t)} :
+    x ∈ (ofLevelForms Γ ρ c hc lift allowed e Q hpos hinner hQ).integral t ι ht ↔
+      ∀ q i, e t (x q : M t) i ∈ ι.integers := by
+  simp only [ofLevelForms, mem_integral_ofIntegralGram_iff, Prod.forall,
+    Representation.levelFormsClassCoord_apply]
+
 /-- A source vector is integral at an embedding exactly when every coefficient of its lift
 at every class representative is integral for all twists allowed at that prime. -/
 theorem mem_integralVectors_ofLevelForms_iff (ι : PrimePadicIso) (v : V) :
     v ∈ (ofLevelForms Γ ρ c hc lift allowed e Q hpos hinner hQ).integralVectors ι ↔
       ∀ t, allowed t ι.primeIndex → ∀ q i, e t ((lift t v : G → M t) (c t q)) i ∈ ι.integers := by
-  simp only [mem_integralVectors_iff, ofLevelForms, ofIntegralGram_allowed,
-    mem_integral_ofIntegralGram_iff, ofIntegralGram_lift, LinearMap.comp_apply]
-  simp only [classCoordinates, LinearMap.coe_mk, AddHom.coe_mk, Prod.forall,
-    LinearEquiv.coe_coe, Representation.coe_levelFormsEquivPiLp_apply]
+  simp only [mem_integralVectors_iff, ofLevelForms_allowed, mem_integral_ofLevelForms_iff,
+    coe_ofLevelForms_lift_apply]
 
 /-- An injective lift stays injective after evaluation in class coordinates. -/
-theorem injective_ofLevelForms_lift (t : T) (ht : Function.Injective (lift t)) :
+theorem ofLevelForms_lift_injective (t : T) (ht : Function.Injective (lift t)) :
     Function.Injective ((ofLevelForms Γ ρ c hc lift allowed e Q hpos hinner hQ).lift t) := by
   simpa only [ofLevelForms, ofIntegralGram_lift, LinearMap.coe_comp, LinearEquiv.coe_coe] using
     ((ρ t).levelFormsEquivPiLp Γ (c t) (hc t)).injective.comp ht
@@ -119,10 +112,10 @@ theorem injective_ofLevelForms_lift (t : T) (ht : Function.Injective (lift t)) :
 @[simp] theorem ofLevelForms_coord_apply (x : (ρ 1).LevelFormsPiLp Γ (c 1))
     (q : DoubleCoset.Quotient (Γ : Set G) (J 1)) (i : I 1) :
     (ofLevelForms Γ ρ c hc lift allowed e Q hpos hinner hQ).coord x (q, i) = e 1 (x q : M 1) i := by
-  simp only [ofLevelForms, ofIntegralGram_coord, classCoordinates, LinearMap.coe_mk, AddHom.coe_mk]
+  simp only [ofLevelForms, ofIntegralGram_coord, Representation.levelFormsClassCoord_apply]
 
 /-- The distinguished Gram matrix has one coefficient Gram block per double coset. -/
-theorem ofLevelForms_gram :
+@[simp] theorem ofLevelForms_gram :
     (ofLevelForms Γ ρ c hc lift allowed e Q hpos hinner hQ).gram =
       (1 : Matrix _ _ ℚ) ⊗ₖ Q 1 := by
   simp only [ofLevelForms, ofIntegralGram_gram]
@@ -134,7 +127,10 @@ theorem normSqAt_ofLevelForms (σ : ℂ ≃+* ℂ) (v : V) :
       ∑ q, let w := fun i ↦ σ (e 1 ((lift 1 v : G → M 1) (c 1 q)) i)
            (star w ⬝ᵥ ((Q 1).map (algebraMap ℚ ℂ) *ᵥ w)).re := by
   rw [normSqAt_def, ofLevelForms_gram, Matrix.map_kronecker,
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.star_dotProduct_one_kronecker_mulVec]
-  simp only [Complex.re_sum, ofLevelForms_coord_apply, coe_ofLevelForms_lift_apply]
+    Matrix.map_one _ (map_zero _) (map_one _), Matrix.dotProduct_one_kronecker_mulVec]
+  simp only [Complex.re_sum, Pi.star_apply, ofLevelForms_coord_apply, coe_ofLevelForms_lift_apply]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  let w := fun i ↦ σ (e 1 ((lift 1 v : G → M 1) (c 1 q)) i)
+  rw [← show star w = (fun j ↦ star (w j)) from funext (Pi.star_apply w)]
 
 end TauCeti.TwistedLattice
