@@ -35,6 +35,17 @@ Chern number `-2`. Statements without a positivity hypothesis are about the pair
   `a i - N (a j - a i)`, which is negative for large `N`
   (`TauCeti.Floer.WPlusMonotoneExample.not_isWPlusMonotone_of_lt`).
 
+Ordinary monotonicity is decided in every dimension. The first Chern numbers of a nonempty product
+are exactly the even integers, so its minimal Chern number is `2` whatever the areas
+(`TauCeti.Floer.WPlusMonotoneExample.range_chern`). The area is a fixed multiple of the first
+Chern number exactly when all the areas are equal
+(`TauCeti.Floer.WPlusMonotoneExample.exists_area_eq_mul_chern_iff`), equivalently when every class
+of first Chern number `0` has area `0`
+(`TauCeti.Floer.WPlusMonotoneExample.ker_chern_le_ker_area_iff`): if `a i ≠ a j`, the class
+`Aᵢ - Aⱼ` has first Chern number `0` and area `a i - a j`. So `S² × S²` with areas `1` and `2` is
+neither monotone nor of first Chern number `0` on spheres. The period groups of these products are
+computed in `TauCeti.Geometry.Symplectic.Floer.Examples.SphereProduct`.
+
 For `(S²)⁴` with areas `1, 3, 1, 1` the class `A₁ - A₂ + A₃` has first Chern number
 `2 - 2 + 2 = 2 = n - 2` and area `1 - 3 + 1 = -1`
 (`TauCeti.Floer.WPlusMonotoneExample.chern_one_neg_one_one_zero`,
@@ -155,6 +166,71 @@ theorem isWPlusMonotone_iff_forall_eq {a : ι → ℝ} (ha : ∀ i, 0 < a i) {n 
       obtain ⟨i₀⟩ := hι
       rw [show a = fun _ ↦ a i₀ from funext fun i ↦ h i i₀]
       exact isWPlusMonotone_const (ha i₀) n
+
+/-! ### Monotonicity and the minimal Chern number -/
+
+/-- **The minimal Chern number of a product of two-spheres is `2`**: the first Chern numbers of
+the spherical classes of a nonempty product are exactly the even integers, whatever the areas. -/
+theorem range_chern [Nonempty ι] : (chern : (ι → ℤ) →+ ℤ).range = AddSubgroup.zmultiples 2 := by
+  classical
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  ext n
+  rw [AddMonoidHom.mem_range, AddSubgroup.mem_zmultiples_iff]
+  refine ⟨fun ⟨A, hA⟩ ↦ ⟨∑ j, A j, ?_⟩, fun ⟨k, hk⟩ ↦ ⟨Pi.single i k, ?_⟩⟩
+  · rw [← hA, chern_apply, smul_eq_mul, mul_comm]
+  · rw [chern_single, ← hk, smul_eq_mul, mul_comm]
+
+/-- The first Chern number of a nonempty product of two-spheres is not identically zero. -/
+theorem chern_ne_zero [Nonempty ι] : (chern : (ι → ℤ) →+ ℤ) ≠ 0 := fun h ↦ by
+  have h2 : (2 : ℤ) ∈ (chern : (ι → ℤ) →+ ℤ).range := by
+    rw [range_chern]
+    exact AddSubgroup.mem_zmultiples 2
+  rw [h, AddMonoidHom.range_zero, AddSubgroup.mem_bot] at h2
+  exact two_ne_zero h2
+
+/-- The class `Aᵢ - Aⱼ` has first Chern number `0`. -/
+theorem chern_single_sub_single [DecidableEq ι] (i j : ι) :
+    chern (Pi.single i 1 - Pi.single j 1 : ι → ℤ) = 0 := by
+  simp
+
+/-- The class `Aᵢ - Aⱼ` has area `a i - a j`. -/
+theorem area_single_sub_single [DecidableEq ι] (a : ι → ℝ) (i j : ι) :
+    area a (Pi.single i 1 - Pi.single j 1) = a i - a j := by
+  rw [map_sub, area_single, area_single, Int.cast_one, mul_one, mul_one]
+
+/-- **A product of two-spheres is monotone exactly when its areas are equal**, in the form of a
+kernel inclusion: every spherical class of first Chern number `0` has area `0` exactly when all
+the areas are equal. If `a i ≠ a j`, the class `Aᵢ - Aⱼ` has first Chern number `0` and area
+`a i - a j ≠ 0`. -/
+theorem ker_chern_le_ker_area_iff {a : ι → ℝ} :
+    chern.ker ≤ (area a).ker ↔ ∀ i j, a i = a j := by
+  classical
+  refine ⟨fun h i j ↦ ?_, fun h A hA ↦ ?_⟩
+  · have hij := h (AddMonoidHom.mem_ker.2 (chern_single_sub_single i j))
+    rw [AddMonoidHom.mem_ker, area_single_sub_single] at hij
+    exact sub_eq_zero.1 hij
+  · rw [AddMonoidHom.mem_ker] at hA ⊢
+    cases isEmpty_or_nonempty ι with
+    | inl _ => simp
+    | inr hι =>
+      obtain ⟨i₀⟩ := hι
+      rw [show a = fun _ ↦ a i₀ from funext fun i ↦ h i i₀, area_const_eq_mul_chern, hA,
+        Int.cast_zero, mul_zero]
+
+/-- **A product of two-spheres is monotone exactly when its areas are equal**: the area is a
+fixed multiple `κ` of the first Chern number exactly when all the areas are equal, and then `κ` is
+half the common area (`area_const_eq_mul_chern`), positive when the areas are. -/
+theorem exists_area_eq_mul_chern_iff {a : ι → ℝ} :
+    (∃ κ : ℝ, ∀ A, area a A = κ * chern A) ↔ ∀ i j, a i = a j := by
+  refine ⟨fun ⟨κ, hκ⟩ ↦ ker_chern_le_ker_area_iff.1 fun A hA ↦ ?_, fun h ↦ ?_⟩
+  · rw [AddMonoidHom.mem_ker] at hA ⊢
+    rw [hκ, hA, Int.cast_zero, mul_zero]
+  · cases isEmpty_or_nonempty ι with
+    | inl _ => exact ⟨0, fun A ↦ by simp⟩
+    | inr hι =>
+      obtain ⟨i₀⟩ := hι
+      rw [show a = fun _ ↦ a i₀ from funext fun i ↦ h i i₀]
+      exact ⟨a i₀ / 2, area_const_eq_mul_chern (a i₀)⟩
 
 /-! ### The product `(S²)⁴` with areas `1, 3, 1, 1` -/
 
