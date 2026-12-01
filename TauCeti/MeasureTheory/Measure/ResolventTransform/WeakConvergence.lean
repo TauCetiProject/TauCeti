@@ -11,8 +11,6 @@ public import Mathlib.MeasureTheory.Measure.Tight
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Expansion
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
-import Mathlib.Analysis.Analytic.IsolatedZeros
-import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.TightNormed
@@ -45,21 +43,18 @@ accumulation point in the upper half-plane gives a unique weak limit by the anal
 theorem.
 
 The transforms of probability measures are uniformly Lipschitz on each half-plane
-`Im z ≥ c > 0`, so convergence on a set `D` to a function continuous within `D` extends to the
-closure of `D`. Convergence on any subset `D` whose closure contains the upper half-plane
-already suffices; `D` can be taken countable. Through this countable determining set, convergence
-of the transforms almost surely at each fixed point gives almost sure weak convergence of random
-probability measures, the form in which the almost sure semicircle and Marchenko–Pastur laws
-are proved.
+`|Im z| ≥ c > 0`, so convergence on a set `D` to a function continuous within `D` extends to every
+nonreal point of the closure of `D`. Convergence on any subset `D` whose closure contains the
+upper half-plane already suffices; `D` can be taken countable. Through this countable determining
+set, convergence of the transforms almost surely at each fixed point gives almost sure weak
+convergence of random probability measures, the form in which the almost sure semicircle and
+Marchenko–Pastur laws are proved.
 
 ## Main results
 
 * `MeasureTheory.measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform`: the tail bound.
 * `MeasureTheory.isTightMeasureSet_range_of_tendsto_resolventTransform`: tightness from
   convergence of the transforms on the imaginary axis.
-* `MeasureTheory.Measure.ext_of_frequently_resolventTransform_eq`: a finite measure is determined
-  by its transform on any set accumulating at a nonreal point, such as the positive imaginary
-  axis (`MeasureTheory.Measure.ext_of_resolventTransform_mul_I`).
 * `ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform`:
   existence and uniqueness of a weak limit for a tight family from transform convergence on a
   set with an upper-half-plane accumulation point.
@@ -191,45 +186,6 @@ theorem tendsto_resolventTransform_of_subset_closure {μ : ι → Measure ℝ}
     Tendsto (fun i ↦ resolventTransform (μ i) z) l (𝓝 (resolventTransform ν z)) :=
   tendsto_resolventTransform_of_mem_closure h hz.ne'
     (analyticOnNhd_resolventTransform_setOf_im_pos z hz).continuousAt.continuousWithinAt (hD hz)
-
-namespace Measure
-
-variable {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-
-/-- **Identity theorem for resolvent transforms.** Finite measures on `ℝ` whose resolvent
-transforms agree at points accumulating at a nonreal point are equal. -/
-theorem ext_of_frequently_resolventTransform_eq {z₀ : ℂ} (hz₀ : z₀.im ≠ 0)
-    (h : ∃ᶠ z in 𝓝[≠] z₀, resolventTransform μ z = resolventTransform ν z) : μ = ν := by
-  -- The transforms agree on the open half-plane containing `z₀`.
-  have heq {U : Set ℂ} (hU : IsPreconnected U) (hUim : U ⊆ {z | z.im ≠ 0}) (hz₀U : z₀ ∈ U) :
-      EqOn (resolventTransform μ) (resolventTransform ν) U :=
-    (analyticOnNhd_resolventTransform.mono hUim).eqOn_of_preconnected_of_frequently_eq
-      (analyticOnNhd_resolventTransform.mono hUim) hU hz₀U h
-  refine ext_of_resolventTransform fun z hz ↦ ?_
-  rcases hz₀.lt_or_gt with hz₀ | hz₀
-  · -- Below the real axis, conjugation carries the agreement to the upper half-plane.
-    refine (starRingEnd ℂ).injective ?_
-    simpa using heq (convex_halfSpace_im_lt 0).isPreconnected (fun _ hw ↦ ne_of_lt hw) hz₀
-      (show (starRingEnd ℂ z).im < 0 by simpa using hz)
-  · exact heq (convex_halfSpace_im_gt 0).isPreconnected (fun _ hw ↦ ne_of_gt hw) hz₀ hz
-
-/-- A finite measure on `ℝ` is determined by its resolvent transform on the positive imaginary
-axis. -/
-theorem ext_of_resolventTransform_mul_I
-    (h : ∀ η : ℝ, 0 < η → resolventTransform μ (η * I) = resolventTransform ν (η * I)) :
-    μ = ν := by
-  have hp : Tendsto (fun η : ℝ ↦ (η : ℂ) * I) (𝓝[≠] 1) (𝓝[≠] I) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · have hc : Continuous fun η : ℝ ↦ (η : ℂ) * I := by fun_prop
-      simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with η hη heq
-      exact hη (by simpa using congrArg im heq)
-  refine ext_of_frequently_resolventTransform_eq (z₀ := I) (by simp)
-    (hp.frequently (Eventually.frequently ?_))
-  filter_upwards [nhdsWithin_le_nhds (lt_mem_nhds one_pos)] with η hη
-  exact h η hη
-
-end Measure
 
 namespace ProbabilityMeasure
 

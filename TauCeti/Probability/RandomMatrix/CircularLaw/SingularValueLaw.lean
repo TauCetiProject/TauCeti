@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.ShiftedResolventLimit
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.RandomMatrix.CircularLaw.Replacement.AlmostSure
