@@ -24,10 +24,13 @@ on the groups or on the representations.
 * `Representation.IntertwiningMap.ind`: induction of an intertwining map along `φ`, the unbundled
   form of `Rep.indMap`.
 * `Representation.Equiv.ind`: induction of an equivalence of representations along `φ`.
+* `Representation.indProdEquiv`: induction along `φ` commutes with binary products,
+  `Ind (ρ × σ) ≅ Ind ρ × Ind σ`.
 
 ## Main statements
 
-* `Rep.indMap_hom_mk`: an induced intertwiner acts on the coefficient of each generator.
+* `Rep.indMap_hom_mk`: an induced intertwiner acts on the coefficient of each generator, and
+  `Rep.indMap_hom`: its underlying intertwining map is `Representation.IntertwiningMap.ind`.
 * `Rep.indMap_add`: inducing an intertwiner along `φ` is additive, and `Rep.indFunctor_additive`:
   the same fact as a `CategoryTheory.Functor.Additive` instance for `Rep.indFunctor`.
 * `Rep.indMap_smul` and `Rep.indFunctor_linear`: induction is linear over the coefficient ring.
@@ -54,7 +57,8 @@ on the groups or on the representations.
 As in `TauCeti/RepresentationTheory/Induction/Projection.lean`, the generator lemmas
 `Representation.ind_apply_map_mk_one`, `Representation.indV_mk_apply_eq_ind`,
 `Representation.IndV.lift_mk`, `Representation.IntertwiningMap.ind_mk`,
-`Representation.Equiv.ind_mk`, and `Representation.Equiv.ind_symm_mk` are stated with the
+`Representation.Equiv.ind_mk`, `Representation.Equiv.ind_symm_mk`, and
+`Representation.indProdEquiv_mk` are stated with the
 reducible abbreviation `Representation.IndV.mk`, which `simp` unfolds, so they are not `simp`
 lemmas and are applied by `rw`.
 -/
@@ -231,6 +235,32 @@ theorem ind_symm_mk (e : Equiv ρ σ) (h : H) (b : B) :
   (rfl)
 
 end Equiv
+
+/-- The underlying intertwining map of Mathlib's `Rep.indMap` is `IntertwiningMap.ind`. -/
+theorem _root_.Rep.indMap_hom {A B : Rep k G} (f : A ⟶ B) :
+    (Rep.indMap φ f).hom = f.hom.ind φ :=
+  (rfl)
+
+/-- **Induction commutes with binary products**: `Ind_φ (ρ × σ) ≅ Ind_φ ρ × Ind_φ σ`, by
+`⟦h ⊗ (a, b)⟧ ↦ (⟦h ⊗ a⟧, ⟦h ⊗ b⟧)`, the pair of the inductions of the two projections. -/
+noncomputable def indProdEquiv (ρ : Representation k G A) (σ : Representation k G B) :
+    Equiv (Representation.ind φ (ρ.prod σ))
+      ((Representation.ind φ ρ).prod (Representation.ind φ σ)) :=
+  .mk (LinearEquiv.ofLinearMap
+      ((IntertwiningMap.fst k ρ σ).ind φ |>.prod ((IntertwiningMap.snd k ρ σ).ind φ)).toLinearMap
+      (((IntertwiningMap.inl k ρ σ).ind φ).toLinearMap.coprod
+        ((IntertwiningMap.inr k ρ σ).ind φ).toLinearMap)
+      (by
+        ext <;> simp [IntertwiningMap.ind, IntertwiningMap.inl, IntertwiningMap.inr,
+          IntertwiningMap.prod])
+      (IndV.hom_ext _ _ fun h ↦ LinearMap.ext fun x ↦ by
+        simp [IntertwiningMap.ind, IntertwiningMap.inl, IntertwiningMap.inr, IntertwiningMap.prod,
+          ← map_add, ← TensorProduct.tmul_add]))
+    ((IntertwiningMap.fst k ρ σ).ind φ |>.prod ((IntertwiningMap.snd k ρ σ).ind φ)).isIntertwining'
+
+theorem indProdEquiv_mk (h : H) (a : A) (b : B) :
+    indProdEquiv φ ρ σ (IndV.mk φ (ρ.prod σ) h (a, b)) = (IndV.mk φ ρ h a, IndV.mk φ σ h b) :=
+  (rfl)
 
 end Ind
 
