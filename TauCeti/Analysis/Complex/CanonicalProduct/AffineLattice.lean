@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Complex.CanonicalProduct.FiniteRank
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 
 /-!
 # Entire interpolation on affine lattices
@@ -54,14 +55,6 @@ public section
 
 open Set
 
-/-- Exponential bounds `‖x k‖ ≤ exp (K k * t)` multiply over a finite product, adding the
-constants. -/
-private theorem norm_prod_le_exp_mul {κ : Type*} (s : Finset κ) {x : κ → ℂ} {K : κ → ℝ} {t : ℝ}
-    (h : ∀ k ∈ s, ‖x k‖ ≤ Real.exp (K k * t)) :
-    ‖∏ k ∈ s, x k‖ ≤ Real.exp ((∑ k ∈ s, K k) * t) := by
-  rw [norm_prod, Finset.sum_mul, Real.exp_sum]
-  exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) h
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- An exponential bound of order `2` on `g : ℂ → ℂ` passes to `z ↦ g (L z + c)` for a
@@ -85,27 +78,8 @@ private theorem exists_eq_zero_iff_intCast_notMem (s : Finset ℂ) :
       ∃ K : ℝ, 0 ≤ K ∧ ∀ w, ‖g w‖ ≤ Real.exp (K * (1 + ‖w‖) ^ 2) := by
   have hΛ : (range ((↑) : ℤ → ℂ) \ ↑s).HasRankBound 1 :=
     (Set.hasRankBound_range_intCast_iff.2 one_pos).subset sdiff_subset
-  refine ⟨_, hΛ.differentiable_canonicalProduct, fun w ↦ hΛ.canonicalProduct_eq_zero_iff, _, ?_,
-    hΛ.norm_canonicalProduct_le_exp⟩
-  have : 0 ≤ ∑' w : ↥((range ((↑) : ℤ → ℂ) \ ↑s) \ {0}), (‖(w : ℂ)‖ ^ (1 + 1))⁻¹ :=
-    tsum_nonneg fun _ ↦ by positivity
-  positivity
-
-/-- For finite disjoint sets `F` and `A` in `E`, some finite product of affine functions
-`z ↦ L z - c` vanishes on `F` and nowhere on `A`. -/
-private theorem exists_affine_prod (F A : Finset E) (hFA : Disjoint F A) :
-    ∃ (L : E → StrongDual ℂ E) (c : E → ℂ), (∀ p ∈ F, ∏ q ∈ F, (L q p - c q) = 0) ∧
-      ∀ x ∈ A, ∏ q ∈ F, (L q x - c q) ≠ 0 := by
-  have hL (p : E) : ∃ L : StrongDual ℂ E, p ∈ F → ∀ x ∈ A, L x ≠ L p := by
-    by_cases hp : p ∈ F
-    · obtain ⟨L, hL⟩ := SeparatingDual.exists_forall_apply_ne_zero (𝕜 := ℂ)
-        (fun x : A ↦ (x : E) - p) fun x ↦ sub_ne_zero.2 fun h ↦
-          Finset.disjoint_left.1 hFA hp (h ▸ x.property)
-      exact ⟨L, fun _ x hx ↦ sub_ne_zero.1 (by simpa using hL ⟨x, hx⟩)⟩
-    · exact ⟨0, fun h ↦ absurd h hp⟩
-  choose L hL using hL
-  refine ⟨L, fun q ↦ L q q, fun p hp ↦ Finset.prod_eq_zero hp (sub_self _), fun x hx ↦ ?_⟩
-  exact Finset.prod_ne_zero_iff.2 fun q hq ↦ sub_ne_zero.2 (hL q hq x hx)
+  exact ⟨_, hΛ.differentiable_canonicalProduct, fun w ↦ hΛ.canonicalProduct_eq_zero_iff, _,
+    by positivity, hΛ.norm_canonicalProduct_le_exp⟩
 
 /-- The lattice points of `a + ∑ i, m i • b i` whose integer coordinates lie in prescribed finite
 sets `V i ⊆ ℂ` form a finite set. -/
@@ -130,34 +104,40 @@ theorem LinearIndependent.exists_affine_lattice_interpolation {ι : Type*} [Fint
   -- The coordinate values of the points of `A`, and the functions killing all other integers.
   set V : ι → Finset ℂ := fun i ↦ A.image fun x ↦ ℓ i (x - a)
   choose g hgd hg0 K hK hgK using fun i ↦ exists_eq_zero_iff_intCast_notMem (V i)
-  -- The finitely many lattice points that survive the coordinate factors, minus `A`.
+  -- The finitely many lattice points that survive the coordinate factors, minus `A`, each
+  -- separated from `A` by a functional `L q`.
   set F := (finite_image_lattice a b V).toFinset \ A
-  obtain ⟨L, c, hF, hA⟩ := exists_affine_prod F A Finset.sdiff_disjoint
-  refine ⟨fun z ↦ (∏ i, g i (ℓ i z + -ℓ i a)) * ∏ q ∈ F, (L q z - c q), ?_, ?_, ?_, ?_⟩
+  choose! L hL using fun q (hq : q ∈ F) ↦
+    SeparatingDual.exists_separating_of_notMem (𝕜 := ℂ) A.finite_toSet (Finset.mem_sdiff.1 hq).2
+  refine ⟨fun z ↦ (∏ i, g i (ℓ i z + -ℓ i a)) * ∏ q ∈ F, (L q z - L q q), ?_, ?_, ?_, ?_⟩
   · refine Differentiable.mul (fun z ↦ (HasFDerivAt.finsetProd fun i _ ↦
       (((hgd i).comp ((ℓ i).differentiable.add_const _)) z).hasFDerivAt).differentiableAt)
       fun z ↦ (HasFDerivAt.finsetProd fun q _ ↦
         ((L q).differentiable.sub_const _ z).hasFDerivAt).differentiableAt
   · have hcoord (i : ι) (z : E) := norm_comp_add_le_exp (hK i) (hgK i) (ℓ i) (-ℓ i a) z
-    have haff (q : E) (z : E) : ‖L q z + -c q‖ ≤
-        Real.exp (1 * ((1 + ‖L q‖) * (1 + ‖-c q‖)) ^ 2 * (1 + ‖z‖) ^ 2) :=
-      norm_comp_add_le_exp (g := id) zero_le_one (fun w ↦ by
-        have : ‖w‖ ≤ 1 * (1 + ‖w‖) ^ 2 := by nlinarith [norm_nonneg w]
-        exact this.trans (Real.add_one_le_exp _ |>.trans' (by linarith))) (L q) (-c q) z
+    -- An affine factor is bounded by its linear growth, using `x ≤ exp x`.
+    have haff (q : E) (z : E) :
+        ‖L q z - L q q‖ ≤ Real.exp ((‖L q‖ + ‖L q q‖) * (1 + ‖z‖) ^ 2) := by
+      refine (norm_sub_le _ _).trans (le_trans ?_ ((le_add_of_nonneg_right zero_le_one).trans
+        (Real.add_one_le_exp _)))
+      have hz : ‖z‖ ≤ (1 + ‖z‖) ^ 2 := by nlinarith [norm_nonneg z]
+      have h1 : 1 ≤ (1 + ‖z‖) ^ 2 := one_le_pow₀ (by linarith [norm_nonneg z])
+      linarith [(L q).le_opNorm z, mul_le_mul_of_nonneg_left hz (norm_nonneg (L q)),
+        mul_le_mul_of_nonneg_left h1 (norm_nonneg (L q q))]
     refine ⟨1 + ((∑ i, K i * ((1 + ‖ℓ i‖) * (1 + ‖-ℓ i a‖)) ^ 2) +
-      ∑ q ∈ F, 1 * ((1 + ‖L q‖) * (1 + ‖-c q‖)) ^ 2), add_pos_of_pos_of_nonneg one_pos
+      ∑ q ∈ F, (‖L q‖ + ‖L q q‖)), add_pos_of_pos_of_nonneg one_pos
       (add_nonneg (Finset.sum_nonneg fun i _ ↦ mul_nonneg (hK i) (sq_nonneg _))
         (Finset.sum_nonneg fun _ _ ↦ by positivity)), fun z ↦ ?_⟩
     rw [norm_mul]
     refine le_trans ?_ (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right
       (le_add_of_nonneg_left zero_le_one) (by positivity)))
     rw [add_mul, Real.exp_add]
-    refine mul_le_mul (norm_prod_le_exp_mul _ fun i _ ↦ hcoord i z) ?_ (norm_nonneg _)
-      (Real.exp_pos _).le
-    simpa only [sub_eq_add_neg] using norm_prod_le_exp_mul F fun q _ ↦ haff q z
+    exact mul_le_mul (Finset.norm_prod_le_exp_sum_mul _ fun i _ ↦ hcoord i z)
+      (Finset.norm_prod_le_exp_sum_mul F fun q _ ↦ haff q z) (norm_nonneg _) (Real.exp_pos _).le
   · intro m hm
     by_cases hmV : ∀ i, (m i : ℂ) ∈ V i
-    · refine mul_eq_zero_of_right _ (hF _ ?_)
+    · refine mul_eq_zero_of_right _ (Finset.prod_eq_zero (i := a + ∑ i, (m i : ℂ) • b i) ?_
+        (sub_self _))
       rw [Finset.mem_sdiff, Set.Finite.mem_toFinset]
       exact ⟨⟨m, fun i _ ↦ hmV i, rfl⟩, hm⟩
     · push Not at hmV
@@ -166,6 +146,7 @@ theorem LinearIndependent.exists_affine_lattice_interpolation {ι : Type*} [Fint
       rw [← sub_eq_add_neg, ← map_sub, add_sub_cancel_left, hℓ]
       exact ⟨⟨m i, rfl⟩, hi⟩
   · intro x hx
-    refine mul_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ hzero ↦ ?_) (hA x hx)
+    refine mul_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ hzero ↦ ?_)
+      (Finset.prod_ne_zero_iff.2 fun q hq ↦ sub_ne_zero.2 (hL q hq x hx))
     rw [hg0, ← sub_eq_add_neg, ← map_sub] at hzero
     exact hzero.2 (Finset.mem_image_of_mem _ hx)

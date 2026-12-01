@@ -24,8 +24,9 @@ continuous linear involution negates is normalized by a continuous functional th
 also negates (`SeparatingDual.exists_eq_one_and_apply_eq_neg_of_involutive`).
 
 Over an infinite field, a single continuous functional is nonzero at each of finitely many
-nonzero vectors (`SeparatingDual.exists_forall_apply_ne_zero`), and a finite linearly independent
-family has continuous coordinate functionals
+nonzero vectors (`SeparatingDual.exists_forall_apply_ne_zero`) and separates a point from each
+point of a finite set avoiding it (`SeparatingDual.exists_separating_of_notMem`), and a finite
+linearly independent family has continuous coordinate functionals
 (`LinearIndependent.exists_strongDual_apply_sum_smul_eq`). These are the continuous counterparts
 of `Module.exists_dual_forall_apply_ne_zero` and of the coordinate functionals of a basis.
 -/
@@ -87,6 +88,16 @@ theorem SeparatingDual.exists_forall_apply_ne_zero [Infinite 𝕜] {ι : Type*} 
   simpa using Module.Dual.exists_forall_ne_zero_of_forall_exists (K := 𝕜) (M := StrongDual 𝕜 E)
     (fun i ↦ (ContinuousLinearMap.coeLM 𝕜).flip (v i))
     fun i ↦ by simpa using exists_ne_zero (R := 𝕜) (hv i)
+
+/-- Over an infinite field, a single continuous linear functional separates a point `p` from each
+point of a finite set `s` not containing it. This is the finite-set form of
+`SeparatingDual.exists_separating_of_ne`. -/
+theorem SeparatingDual.exists_separating_of_notMem [Infinite 𝕜] {s : Set E} (hs : s.Finite)
+    {p : E} (hp : p ∉ s) : ∃ f : StrongDual 𝕜 E, ∀ x ∈ s, f x ≠ f p := by
+  have := hs.to_subtype
+  obtain ⟨f, hf⟩ := SeparatingDual.exists_forall_apply_ne_zero (𝕜 := 𝕜)
+    (fun x : s ↦ (x : E) - p) fun x ↦ sub_ne_zero.2 fun h ↦ hp (h ▸ x.property)
+  exact ⟨f, fun x hx ↦ sub_ne_zero.1 (by simpa using hf ⟨x, hx⟩)⟩
 
 /-- A finite linearly independent family in a space with separating dual has continuous
 coordinate functionals: `ℓ i (∑ j, c j • b j) = c i` for all coefficients `c`. -/
