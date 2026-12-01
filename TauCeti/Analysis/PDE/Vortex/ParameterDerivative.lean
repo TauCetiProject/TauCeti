@@ -90,7 +90,10 @@ denotes the weighted norm `‖exp(c ρ) g‖₂` of the values of `g`.
   (`exists_forall_norm_exp_mul_smul_fderiv_orthogonalKerProjection_le_of_forall_mem_norm_le`),
   with `K` depending only on `m`, `R₀`, `c`, `k` and a bound on the derivatives of the vortex
   through order `k`. Sobolev norms are those of the coordinates in Mathlib's Bessel-potential
-  spaces `H^s(ℂ)`.
+  spaces `H^s(ℂ)`. The step from the weighted `L²` bound on a solution of
+  `L_a y = -∑ⱼ Z(bⱼ, eⱼ)` to its weighted Sobolev bound holds for any weight satisfying the
+  weighted elliptic estimate
+  (`exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`).
 * **Weighted Sobolev estimates for the adjoints** are in
   `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`.
 
@@ -487,6 +490,100 @@ theorem exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder (k : �
     exact (pi_norm_le_iff_of_nonneg (norm_nonneg u)).2 fun a ↦
       (norm_inclusion_apply_le hk _).trans (norm_le_pi_norm u a)
 
+/-- **The weighted Sobolev estimate for a solution of `L_a y = -∑ⱼ Z(bⱼ, eⱼ)`, for any weight.**
+Let `x` be a continuous field with `L∞` class `a`, let `φ` be a real function and `c` a rate, and
+suppose that `x` and the weight `exp(c φ)` satisfy the weighted elliptic estimate with constant
+`K₁`: every square-integrable weak solution `y` of `L_x y = f` with `exp(c φ) y` square
+integrable and coordinates `v` of `exp(c φ) f` in `H^k` has coordinates `u` of `exp(c φ) y` in
+`H^(k+1)` with `‖u‖ ≤ K₁ (‖v‖ + ‖exp(c φ) y‖₂)`. Let `C` be a constant for multiplication by the
+zeroth-order term, as given by `exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder`.
+For `j < l` let `bⱼ` be the class of a smooth field `βⱼ` whose coordinates have derivatives bounded
+by `Mⱼ` through order `k`. Let `eⱼ, y ∈ H¹(ℂ)⁴` with `L_a y = -∑ⱼ Z(bⱼ, eⱼ)`, where the
+coordinates of `exp(c φ) eⱼ` are given by `u₀ⱼ : Fin 4 → H^(k+1)(ℂ)` and `‖exp(c φ) y‖₂ ≤ N`.
+Then the coordinates of `exp(c φ) y` are given by some `u : Fin 4 → H^(k+1)(ℂ)` with
+`‖u‖ ≤ K₁ (C + 1) (∑ⱼ Mⱼ ‖u₀ⱼ‖ + N)`. This is the step shared by the weighted Sobolev estimates
+for the parameter derivatives of the right inverse and of the kernel projection, which differ in
+the weight and in where `K₁` comes from. -/
+theorem exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum {k l : ℕ}
+    {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : Continuous x) {φ : ℂ → ℝ} {c K₁ C : ℝ}
+    (hK₁ : 0 ≤ K₁)
+    (hK₁b : ∀ f y : ℂ → EuclideanSpace ℝ (Fin 4), MemLp f 2 volume → MemLp y 2 volume →
+      (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+        ∫ z, ⟪y z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪f z, η z⟫) →
+      MemLp (fun z ↦ Real.exp (c * φ z) • y z) 2 volume →
+      ∀ v : Fin 4 → H^{(k : ℝ)}(ℂ),
+      (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (v a)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * φ z) • f z) a : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * φ z) • y z) a : ℂ)) ∧
+        ‖u‖ ≤ K₁ * (‖v‖ + (eLpNorm (fun z ↦ Real.exp (c * φ z) • y z) 2 volume).toReal))
+    (hC : 0 ≤ C) (hCb : ∀ β : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ β → ∀ M : ℝ,
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β z i) z‖ ≤ M) →
+      ∀ (Y : ℂ → EuclideanSpace ℝ (Fin 4)) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)),
+      (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (Y z a : ℂ)) →
+      ∃ W : Fin 4 → H^{(k : ℝ)}(ℂ),
+        (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (W a)) =ᵐ[volume]
+          fun z ↦ ((-gaugeFixedZerothOrder (β z) (Y z)) a : ℂ)) ∧ ‖W‖ ≤ C * M * ‖u‖)
+    {a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} (hax : a =ᵐ[μ⊤] x)
+    {b : Fin l → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤}
+    {β : Fin l → ℂ → EuclideanSpace ℝ (Fin 4)} {M : Fin l → ℝ}
+    (hb : ∀ j, b j =ᵐ[μ⊤] β j) (hβ : ∀ j, ContDiff ℝ ∞ (β j))
+    (hβb : ∀ j i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β j z i) z‖ ≤ M j)
+    {e : Fin l → Fin 4 → W1p (volume : Measure ℂ) ⊤ 2} {y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2}
+    {u₀ : Fin l → Fin 4 → H^{(k : ℝ) + 1}(ℂ)}
+    (hu₀ : ∀ j i, ⇑(inclusionLp (by positivity) (u₀ j i)) =ᵐ[volume]
+      fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues (e j) z) i : ℂ))
+    (hTy : sobolevGaugeFixedOperator a y =
+      -∑ j, gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (b j) (sobolevFieldValues (e j)))
+    {N : ℝ} (hym : MemLp (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues y z) 2 volume)
+    (hyn : (eLpNorm (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues y z) 2 volume).toReal ≤ N) :
+    ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * φ z) • sobolevFieldValues y z) i : ℂ)) ∧
+      ‖u‖ ≤ K₁ * (C + 1) * (∑ j, M j * ‖u₀ j‖ + N) := by
+  have hM (j : Fin l) : 0 ≤ M j := (norm_nonneg _).trans (hβb j 0 0 (Nat.zero_le k) 0)
+  have hN : 0 ≤ N := ENNReal.toReal_nonneg.trans hyn
+  set G := -∑ j, gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (b j) (sobolevFieldValues (e j)) with hG
+  -- The coordinates of each `-Z(βⱼ, exp(c φ) eⱼ)`, and their sum, those of `exp(c φ) G`.
+  choose W hW hWn using fun j ↦ hCb (β j) (hβ j) (M j) (hβb j) _ (u₀ j) (hu₀ j)
+  have hGz : ∀ᵐ z ∂volume,
+      G z = -∑ j, gaugeFixedZerothOrder (β j z) (sobolevFieldValues (e j) z) := by
+    have hae := (((Lp.coeFn_neg _).trans (Lp.coeFn_finsetSum Finset.univ fun j ↦
+      gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (b j) (sobolevFieldValues (e j))).neg).filter_mono
+        (ae_mono (Measure.restrict_coe_opens_top _).ge))
+    filter_upwards [hae, ae_all_iff.2 fun j ↦ (gaugeFixedZerothOrder.coeFn_holder (r := 2) (b j)
+      (sobolevFieldValues (e j))).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge),
+      ae_all_iff.2 fun j ↦ (hb j).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)]
+      with z h₁ h₂ h₃
+    rw [hG, h₁, Pi.neg_apply, Finset.sum_apply]
+    congr 1
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [holderL_apply_apply, h₂ j, h₃ j]
+  have hWG : ∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) ((∑ j, W j) i)) =ᵐ[volume]
+      fun z ↦ ((Real.exp (c * φ z) • G z) i : ℂ) := fun i ↦ by
+    rw [Finset.sum_apply, map_sum]
+    filter_upwards [Lp.coeFn_finsetSum Finset.univ fun j ↦ inclusionLp (Nat.cast_nonneg k) (W j i),
+      ae_all_iff.2 fun j ↦ hW j i, hGz] with z h₁ h₂ h₃
+    rw [h₁, Finset.sum_apply, h₃, smul_neg, Finset.smul_sum]
+    simp only [h₂, PiLp.neg_apply, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, map_smul,
+      Complex.ofReal_neg, Complex.ofReal_sum, Finset.sum_neg_distrib]
+  -- `y` solves `L_x y = G` weakly, and the weighted elliptic estimate concludes.
+  obtain ⟨u, hu, hun⟩ := hK₁b G _
+    ((Lp.memLp G).mono_measure (Measure.restrict_coe_opens_top _).ge)
+    ((Lp.memLp _).mono_measure (Measure.restrict_coe_opens_top _).ge) (fun η hη hηc ↦ by
+      rw [integral_inner_sobolevFieldValues_gaugeFixedAdjoint hx hax y hη hηc, hTy])
+    hym (∑ j, W j) hWG
+  have hWs : ‖∑ j, W j‖ ≤ C * ∑ j, M j * ‖u₀ j‖ :=
+    (norm_sum_le _ _).trans <| by
+      rw [Finset.mul_sum]
+      exact Finset.sum_le_sum fun j _ ↦ (hWn j).trans_eq (mul_assoc _ _ _)
+  have hS : 0 ≤ ∑ j, M j * ‖u₀ j‖ := Finset.sum_nonneg fun j _ ↦ by have := hM j; positivity
+  refine ⟨u, hu, hun.trans ?_⟩
+  calc K₁ * (‖∑ j, W j‖ + _) ≤ K₁ * (C * ∑ j, M j * ‖u₀ j‖ + N) := by gcongr
+    _ ≤ K₁ * ((C + 1) * (∑ j, M j * ‖u₀ j‖ + N)) := by gcongr; nlinarith
+    _ = K₁ * (C + 1) * (∑ j, M j * ‖u₀ j‖ + N) := by ring
+
 /-- **The weighted Sobolev estimate for a solution of `L_a y = -∑ⱼ Z(bⱼ, eⱼ)`.** For every order
 `k`, number `l` of terms, bound `B` and rate `c` there is a constant `K` with the following
 property, where `ρ(z) = √(1 + |z|²)`. Let `x` be a smooth field with `L∞` class `a` whose
@@ -494,9 +591,10 @@ coordinates have derivatives bounded by `B` through order `k`, and for `j < l` l
 class of a smooth field `βⱼ` whose coordinates have derivatives bounded by `Mⱼ` through order `k`.
 Let `eⱼ, y ∈ H¹(ℂ)⁴` with `L_a y = -∑ⱼ Z(bⱼ, eⱼ)`, where the coordinates of `exp(c ρ) eⱼ` are
 given by `u₀ⱼ : Fin 4 → H^(k+1)(ℂ)` and `‖exp(c ρ) y‖₂ ≤ N`. Then the coordinates of `exp(c ρ) y`
-are given by some `u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K (∑ⱼ Mⱼ ‖u₀ⱼ‖ + N)`. This is the step
-shared by the parameter derivatives of the right inverse and of the kernel projection: the first
-derivatives have one term, with `e₀` equal to `Q f` or `π e`, and the second derivatives three. -/
+are given by some `u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K (∑ⱼ Mⱼ ‖u₀ⱼ‖ + N)`. The first
+derivatives of the right inverse and of the kernel projection have one term, with `e₀` equal to
+`Q f` or `π e`, and the second derivatives three. For any weight this is
+`exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`. -/
 theorem exists_forall_exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum
     (k l : ℕ) (B c : ℝ) :
     ∃ K ≥ 0, ∀ x : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ ∞ x →
@@ -522,49 +620,9 @@ theorem exists_forall_exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_n
   obtain ⟨K₁, hK₁, hK₁b⟩ :=
     exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul k B c
   obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder k
-  refine ⟨K₁ * (C + 1), by positivity, ?_⟩
-  intro x hx hxb a hax b β M hb hβ hβb e y u₀ hu₀ hTy N hym hyn
-  have hM (j : Fin l) : 0 ≤ M j := (norm_nonneg _).trans (hβb j 0 0 (Nat.zero_le k) 0)
-  have hN : 0 ≤ N := ENNReal.toReal_nonneg.trans hyn
-  set G := -∑ j, gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (b j) (sobolevFieldValues (e j)) with hG
-  -- The coordinates of each `-Z(βⱼ, exp(c ρ) eⱼ)`, and their sum, those of `exp(c ρ) G`.
-  choose W hW hWn using fun j ↦ hCb (β j) (hβ j) (M j) (hβb j) _ (u₀ j) (hu₀ j)
-  have hGz : ∀ᵐ z ∂volume,
-      G z = -∑ j, gaugeFixedZerothOrder (β j z) (sobolevFieldValues (e j) z) := by
-    have hae := (((Lp.coeFn_neg _).trans (Lp.coeFn_finsetSum Finset.univ fun j ↦
-      gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 (b j) (sobolevFieldValues (e j))).neg).filter_mono
-        (ae_mono (Measure.restrict_coe_opens_top _).ge))
-    filter_upwards [hae, ae_all_iff.2 fun j ↦ (gaugeFixedZerothOrder.coeFn_holder (r := 2) (b j)
-      (sobolevFieldValues (e j))).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge),
-      ae_all_iff.2 fun j ↦ (hb j).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)]
-      with z h₁ h₂ h₃
-    rw [hG, h₁, Pi.neg_apply, Finset.sum_apply]
-    congr 1
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [holderL_apply_apply, h₂ j, h₃ j]
-  have hWG : ∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) ((∑ j, W j) i)) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • G z) i : ℂ) := fun i ↦ by
-    rw [Finset.sum_apply, map_sum]
-    filter_upwards [Lp.coeFn_finsetSum Finset.univ fun j ↦ inclusionLp (Nat.cast_nonneg k) (W j i),
-      ae_all_iff.2 fun j ↦ hW j i, hGz] with z h₁ h₂ h₃
-    rw [h₁, Finset.sum_apply, h₃, smul_neg, Finset.smul_sum]
-    simp only [h₂, PiLp.neg_apply, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, map_smul,
-      Complex.ofReal_neg, Complex.ofReal_sum, Finset.sum_neg_distrib]
-  -- `y` solves `L_x y = G` weakly, and the weighted elliptic estimate concludes.
-  obtain ⟨u, hu, hun⟩ := hK₁b x hx hxb G _
-    ((Lp.memLp G).mono_measure (Measure.restrict_coe_opens_top _).ge)
-    ((Lp.memLp _).mono_measure (Measure.restrict_coe_opens_top _).ge) (fun η hη hηc ↦ by
-      rw [integral_inner_sobolevFieldValues_gaugeFixedAdjoint hx.continuous hax y hη hηc, hTy])
-    hym (∑ j, W j) hWG
-  have hWs : ‖∑ j, W j‖ ≤ C * ∑ j, M j * ‖u₀ j‖ :=
-    (norm_sum_le _ _).trans <| by
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum fun j _ ↦ (hWn j).trans_eq (mul_assoc _ _ _)
-  have hS : 0 ≤ ∑ j, M j * ‖u₀ j‖ := Finset.sum_nonneg fun j _ ↦ by have := hM j; positivity
-  refine ⟨u, hu, hun.trans ?_⟩
-  calc K₁ * (‖∑ j, W j‖ + _) ≤ K₁ * (C * ∑ j, M j * ‖u₀ j‖ + N) := by gcongr
-    _ ≤ K₁ * ((C + 1) * (∑ j, M j * ‖u₀ j‖ + N)) := by gcongr; nlinarith
-    _ = K₁ * (C + 1) * (∑ j, M j * ‖u₀ j‖ + N) := by ring
+  exact ⟨K₁ * (C + 1), by positivity, fun x hx hxb a hax b β M hb hβ hβb e y u₀ hu₀ hTy N hym hyn ↦
+    exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum hx.continuous hK₁
+      (hK₁b x hx hxb) hC hCb hax hb hβ hβb hu₀ hTy hym hyn⟩
 
 /-- **The weighted Sobolev estimate for the orthogonal right inverse, uniformly over a window of
 divisors.** For every degree `m`, radius `R₀`, bound `B`, rate `|c| < 1/2` and order `k` there is
