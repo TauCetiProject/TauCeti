@@ -84,6 +84,7 @@ need composition with maps that are not submersions, which is
 * `Distribution.pullback_add`, `Distribution.pullback_smul`,
   `Distribution.pullback_smul_of_ne_zero`, `Distribution.pullback_zero`,
   `Distribution.pullback_neg`, `Distribution.pullback_sub`: linearity in `T`.
+* `Distribution.pullback_mapCLM_conj`: the pullback commutes with complex conjugation.
 * `Distribution.isMicrolocallySmoothAt_pullback`, `Distribution.waveFrontSet_pullback_subset`:
   the wave front set of `f^* T` lies in `{(x, Df(x)ᵀ η) | (f x, η) ∈ WF(T)}`.
 * `Distribution.adjoint_fderiv_apply_ne_zero_of_comp`: if `WF(T)` meets neither the normal set
@@ -101,8 +102,8 @@ need composition with maps that are not submersions, which is
 * `Distribution.adjoint_fderiv_apply_ne_zero_comp_of_surjective`: for a submersion `k`, the
   hypothesis for `f` gives the hypothesis for `f ∘ k`.
 * `Distribution.restrictCLM_pullback`, `Distribution.pullback_restrictCLM`,
-  `Distribution.pullback_congr`: the pullback is local in the source and in the target, and only
-  depends on `f` on `Ω`.
+  `Distribution.pullback_congr`, `Distribution.pullback_congr_left`: the pullback is local in the
+  source and in the target, and only depends on `f` on `Ω` and on `T`.
 
 ## References
 
@@ -257,6 +258,15 @@ theorem adjoint_fderiv_apply_ne_zero_of_surjective
   (mem_waveFrontSet_iff.1 hη).2.1 <| (ContinuousLinearMap.adjoint_injective_iff_denseRange.2
     (hsurj x hx).denseRange) (h0.trans (map_zero _).symm)
 
+omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] in
+/-- The hypothesis of `Distribution.pullback` only depends on the map on `Ω`: it passes from `f` to
+any map equal to `f` on the open set `Ω`. -/
+theorem adjoint_fderiv_apply_ne_zero_of_eqOn {g : E → E'} (hfg : EqOn f g Ω) {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    ∀ x ∈ Ω, ∀ η, (g x, η) ∈ T.waveFrontSet → (fderiv ℝ g x).adjoint η ≠ 0 := fun x hx η hη ↦ by
+  rw [← (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds hx) hfg).fderiv_eq]
+  exact h x hx η (by rwa [hfg hx])
+
 /-! ### Linearity -/
 
 /-- **Additivity of the pullback in the distribution.** -/
@@ -408,6 +418,24 @@ theorem tendsto_addSndPullback_pullback (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : M
   rw [pullback_eq_pullbackInl hf hfΩ h rfl (notMem_waveFrontSet_addSndPullback hf h)]
   exact tendsto_pullbackInl_bump _ (mapsTo_inl_addSndDomain hf.continuousOn hfΩ) _ ψ hσ0
     (Eventually.of_forall hG)
+
+/-- **The pullback commutes with complex conjugation.** Conjugation reflects the wave front set in
+the frequency variable (`Distribution.waveFrontSet_conj`), so the conjugate of `T` satisfies the
+wave front hypothesis whenever `T` does, and its pullback is the conjugate of `f^* T`. In
+particular the pullback of a real distribution is real. -/
+theorem pullback_mapCLM_conj (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    (mapCLM Complex.conjCLE.toContinuousLinearMap T).pullback f hf hfΩ (fun x hx η hη ↦ by
+        rw [waveFrontSet_conj] at hη
+        simpa using h x hx (-η) hη) =
+      mapCLM Complex.conjCLE.toContinuousLinearMap (T.pullback f hf hfΩ h) := by
+  ext ψ
+  obtain ⟨σ, G, hσ0, -, hG⟩ :=
+    exists_seq_tensor_mollifier (mapsTo_inl_addSndDomain hf.continuousOn hfΩ) ψ
+  refine tendsto_nhds_unique (tendsto_addSndPullback_pullback hf hfΩ _ ψ hσ0 hG) ?_
+  simp only [mapCLM_apply, addSndPullback_apply]
+  exact (Complex.continuous_conj.tendsto _).comp
+    (by simpa only [addSndPullback_apply] using tendsto_addSndPullback_pullback hf hfΩ h ψ hσ0 hG)
 
 /-- Mollifying the fibre integral `f_♯ ψ` by the normalized bump `ρ` of `σ` gives
 `z ↦ ∫ ψ(x) ρ(z - f x) dx`. -/
@@ -637,6 +665,16 @@ theorem pullback_congr (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {
   rw [pullback_eq_compCLMOfSubmersion_pullback hf hfΩ contDiffOn_id (mapsTo_id (Ω : Set E))
     (fun x _ ↦ by simpa using surjective_id) hf₂ hf₂Ω (fun _ hx ↦ (hff₂ hx).symm) h,
     compCLMOfSubmersion_id, restrictCLM_self]
+
+/-- **The pullback only depends on the distribution.** Pullbacks of equal distributions along the
+same map are equal, whichever proofs of the wave front condition they carry. -/
+theorem pullback_congr_left {hf : ContDiffOn ℝ ∞ f Ω} {hfΩ : MapsTo f Ω Ω'} {S T : 𝓓'(Ω', ℂ)}
+    (hST : S = T)
+    {hS : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ S.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0}
+    {hT : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0} :
+    S.pullback f hf hfΩ hS = T.pullback f hf hfΩ hT := by
+  subst hST
+  rfl
 
 /-- **Locality of the pullback in the target.** If `f` maps `Ω` into an open set `Ω'' ≤ Ω'`, the
 pullback of the restriction of `T` to `Ω''` is the pullback of `T`. -/

@@ -56,7 +56,10 @@ When the root and the other leaf follow the same Morse–Smale pseudo-gradient w
 orientation data, the signed pair map is the identity, so `ε` is a unit on the nose
 (`IsMorseSmale.lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self` and
 `IsMorseSmale.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`, in the
-namespace `TauCeti.IsAdaptedPseudoGradient`).
+namespace `TauCeti.IsAdaptedPseudoGradient`). Dually, `ε` is then a two-sided unit for the integral
+Morse cup product `a ∪ b = μ ∘ (a ⊗ b) ∘ Δ` of cochains
+(`IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_left` and
+`IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_right`).
 
 **Modulo two.** The same splitting along the stable manifolds of the minima applies to the mod-two
 Morse diagonal `TauCeti.morseDiagonalMap` of the Y-slices and the mod-two augmentation
@@ -86,6 +89,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`,
   `IsMorseSmale.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`: the
   unit laws on the nose.
+* `IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_left`,
+  `IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_right`: the augmentation is a
+  two-sided unit for the cup product.
 * `finsum_morseAugmentation_single_mul_morseDiagonalCoeff`,
   `finsum_morseAugmentation_single_mul_morseDiagonalCoeff_right`: the mod-two augmentation of the
   diagonal coefficients is the number of points of the pair intersection modulo two.
@@ -423,6 +429,42 @@ theorem IsMorseSmale.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDi
       (fun _ _ hpq ↦ ((isMorseSmalePair_self_iff hX₀).2 h₀).finite_unstableSet_inter_stableSet
         h₀ h₀ hf₀ hf₀ hpq.le) hempty,
     h₀.signedPairMap_self hf₀]
+
+/-- **The augmentation is a left unit for the cup product** when the root and the second leaf
+follow the same Morse–Smale pseudo-gradient `X₀` with the same orientation data: if the Y-slices
+from `p` to `c` and `r`, for `ind p = ind r`, are empty at the critical points `c` of `f₁` of
+positive index, then `ε₁ ∪ b = b` for every cochain `b` of `f₀`. This is the dual of
+`IsMorseSmale.lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`. -/
+theorem IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_left
+    (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hempty : ∀ p r : criticalPoints 𝓘(ℝ, E) f₀,
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ r →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₀ p c r = ∅)
+    (b : (criticalPoints 𝓘(ℝ, E) f₀ →₀ R) →ₗ[R] R) :
+    hX₀.signedMorseCupProduct hX₁ hX₀ 𝔬₀ 𝔬₁ 𝔬₀ hf₁ hf₀ R (𝔬₁.signedMorseAugmentation R) b = b := by
+  rw [signedMorseCupProduct_apply, ← LinearMap.cupProduct_apply,
+    LinearMap.cupProduct_apply_eq_comp_lid_rTensor,
+    h₀.lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self hf₀ hf₁ hempty,
+    LinearMap.comp_id]
+
+/-- **The augmentation is a right unit for the cup product** when the root and the first leaf
+follow the same Morse–Smale pseudo-gradient `X₀` with the same orientation data: if the Y-slices
+from `p` to `q` and `c`, for `ind p = ind q`, are empty at the critical points `c` of `f₂` of
+positive index, then `a ∪ ε₂ = a` for every cochain `a` of `f₀`. This is the dual of
+`IsMorseSmale.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`. -/
+theorem IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_right
+    (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hempty : ∀ p q : criticalPoints 𝓘(ℝ, E) f₀,
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ q →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ c ≠ 0 →
+          hX₀.morseYSlice hX₀ hX₂ p q c = ∅)
+    (a : (criticalPoints 𝓘(ℝ, E) f₀ →₀ R) →ₗ[R] R) :
+    hX₀.signedMorseCupProduct hX₀ hX₂ 𝔬₀ 𝔬₀ 𝔬₂ hf₀ hf₂ R a (𝔬₂.signedMorseAugmentation R) = a := by
+  rw [signedMorseCupProduct_apply, ← LinearMap.cupProduct_apply,
+    LinearMap.cupProduct_apply_eq_comp_rid_lTensor,
+    h₀.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self hf₀ hf₂ hempty,
+    LinearMap.comp_id]
 
 end Unit
 

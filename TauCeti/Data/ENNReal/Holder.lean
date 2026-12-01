@@ -27,6 +27,7 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
 * `ENNReal.HolderTriple.of_le`: for `q ≤ p`, the triple `(p, (q⁻¹ - p⁻¹)⁻¹, q)`.
 * `ENNReal.HolderTriple.exists_le_of_inv_add_inv_le`: for `1/p + 1/q ≤ 1/r`, a triple
   `(p, q', r)` with `q' ≤ q`.
+* `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
 * `ENNReal.natCast_mul_inv_inv_div`, `ENNReal.inv_natCast_mul_inv_div_eq_coe`: the exponent
@@ -90,6 +91,12 @@ theorem exists_le_of_inv_add_inv_le {p q r : ℝ≥0∞} (hpqr : p⁻¹ + q⁻¹
     ENNReal.inv_le_inv.1 ?_⟩
   rw [inv_inv]
   exact ENNReal.le_sub_of_add_le_left (ENNReal.inv_ne_top.2 hp) hpqr
+
+/-- If `1/p + 1/p = 1/r` and `r` is finite, then `p` is finite. For a triple `(p, q, r)` with
+`q ≠ p` this fails: `(∞, r, r)` is a Hölder triple. -/
+theorem ne_top_of_self {p r : ℝ≥0∞} [HolderTriple p p r] (hr : r ≠ ∞) : p ≠ ∞ := by
+  rintro rfl
+  exact hr (HolderTriple.unique ∞ ∞ r ∞)
 
 /-- The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹`, `i ≤ k`, form a Hölder triple with
 `p`: their reciprocals add up to `1 / p`. -/

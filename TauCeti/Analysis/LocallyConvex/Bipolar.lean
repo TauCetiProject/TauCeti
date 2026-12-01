@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LocallyConvex.Polar
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import TauCeti.Topology.Algebra.Module.Orthogonal
 
 /-!
 # The bipolar theorem
@@ -13,6 +15,9 @@ public import TauCeti.Analysis.LocallyConvex.Polar
 The bipolar of a nonempty absolutely convex set in a real or complex locally convex
 space is its closure. Equivalently, continuous linear functionals bounded by one on
 the set characterize its closure. No completeness or Hausdorff hypothesis is needed.
+
+For submodules, `Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`
+expresses the bipolar theorem as a double-annihilator identity in polynormable spaces.
 
 For an arbitrary set, the bipolar is the closed absolutely convex hull after adjoining
 zero. Adjoining zero matters for the empty set, since Mathlib's absolutely convex hull
@@ -109,3 +114,35 @@ theorem mem_closedAbsConvexHull_iff {s : Set E} (hne : s.Nonempty) {x : E} :
   rfl
 
 end StrongDual
+
+namespace Submodule
+
+/-- Over real or complex scalars, the preannihilator of the continuous annihilator of `S`
+is its closure in a polynormable space. -/
+@[simp]
+theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
+    {𝕜 V : Type*} [NormedField 𝕜] [IsRCLikeNormedField 𝕜] [AddCommGroup V]
+    [TopologicalSpace V] [Module 𝕜 V] [PolynormableSpace 𝕜 V]
+    (S : Submodule 𝕜 V) :
+    (S.orthogonalBilin (topDualPairing 𝕜 V).flip).orthogonalBilin (topDualPairing 𝕜 V) =
+      @Submodule.topologicalClosure 𝕜 V _ _ _ _ _
+        (PolynormableSpace.isTopologicalAddGroup 𝕜 V).toContinuousAdd S := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : Module ℝ V := Module.restrictScalars ℝ 𝕜 V
+  let : IsScalarTower ℝ 𝕜 V := IsScalarTower.restrictScalars ℝ 𝕜 V
+  let : IsTopologicalAddGroup V := PolynormableSpace.isTopologicalAddGroup 𝕜 V
+  let : LocallyConvexSpace ℝ V := (PolynormableSpace.withSeminorms 𝕜 V).toLocallyConvexSpace
+  have habs : AbsConvex 𝕜 (S : Set V) :=
+    ⟨fun c _ ↦ Set.smul_set_subset_iff.mpr fun x hx ↦ S.smul_mem c hx, S.convex⟩
+  have hp : StrongDual.polar 𝕜 (S : Set V) =
+      (S.orthogonalBilin (topDualPairing 𝕜 V).flip : Set (StrongDual 𝕜 V)) := by
+    ext f
+    simp only [StrongDual.polar, LinearMap.polar_subMulAction, Set.mem_ofPred_eq,
+      SetLike.mem_coe, mem_orthogonalBilin]
+  have hb := habs.bipolar_eq_closure ⟨0, S.zero_mem⟩
+  rw [hp, LinearMap.polar_subMulAction, ← S.topologicalClosure_coe] at hb
+  ext x
+  simpa only [mem_orthogonalBilin, Set.mem_ofPred_eq, SetLike.mem_coe] using
+    Set.ext_iff.mp hb x
+
+end Submodule

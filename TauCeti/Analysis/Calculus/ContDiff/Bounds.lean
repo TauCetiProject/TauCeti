@@ -121,6 +121,9 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   point of an open set on which both factors are smooth.
 * `TauCeti.norm_iteratedFDeriv_smul_le_of_forall_le`: the Leibniz bound for `z ↦ c z • f z` at a
   point from bounds on the derivatives of both factors there.
+* `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact`: if `f` has bounded derivatives of
+  orders `1, …, m` and values in a compact subset of an open set on which `g` is `C^m`, then
+  `g ∘ f` has bounded derivatives of order at most `m`.
 * `ContDiff.exists_forall_norm_iteratedFDeriv_le_mul_pow_of_eq_pow_smul`: a function
   `h^n • Q (p, h)` with `Q` of class `C^k` has derivatives in `p` through order `k` bounded by
   `C |h|^n`, uniformly for `p` in a compact set and `h` in a bounded interval.
@@ -690,6 +693,26 @@ theorem norm_iteratedFDeriv_comp_le_factorial_mul_pow {N i : ℕ} {g : F → G} 
         (fun k hk ↦ hA k (hk.trans hi))
         (fun k hk hk' ↦ (hfD k hk (hk'.trans hi)).trans (le_self_pow₀ hD (Nat.ne_of_gt hk)))
     _ ≤ _ := by gcongr
+
+/-- If `f` is `C^m` with derivatives of orders `1, …, m` bounded by `C`, and its values lie in a
+compact subset `K` of an open set `U` on which `g` is `C^m`, then the derivatives of `g ∘ f` of
+order `≤ m` are bounded. -/
+theorem exists_bound_iteratedFDeriv_comp_of_isCompact {g : F → G} {f : E → F} {m : ℕ}
+    {U K : Set F} (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) (hg : ContDiffOn 𝕜 m g U)
+    (hf : ContDiff 𝕜 m f) (hfK : ∀ x, f x ∈ K) {C : ℝ}
+    (hC : ∀ i, 1 ≤ i → i ≤ m → ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C) :
+    ∃ C', ∀ i ≤ m, ∀ x, ‖iteratedFDeriv 𝕜 i (g ∘ f) x‖ ≤ C' := by
+  obtain ⟨B, hB⟩ := hg.exists_bound_iteratedFDerivWithin hU.uniqueDiffOn hK hKU
+  have hD : 1 ≤ max 1 C := le_max_left _ _
+  refine ⟨m.factorial * |B| * max 1 C ^ m, fun n hn x ↦ ?_⟩
+  calc ‖iteratedFDeriv 𝕜 n (g ∘ f) x‖ ≤ n.factorial * |B| * max 1 C ^ n := by
+        refine norm_iteratedFDeriv_comp_le' (by rintro _ ⟨y, rfl⟩; exact hKU (hfK y))
+          hU.uniqueDiffOn hg hf (by exact_mod_cast hn) x (fun i hi ↦ ?_) fun i hi1 hi ↦ ?_
+        · exact (hB i (hi.trans hn) (f x) (hfK x)).trans (le_abs_self B)
+        · exact (hC i hi1 (hi.trans hn) x).trans
+            ((le_max_right 1 C).trans (le_self_pow₀ hD (by omega)))
+    _ ≤ m.factorial * |B| * max 1 C ^ m := by
+        gcongr
 
 /-- On a compact set `K`, the derivatives of order at most `n` of finitely many `C^n` maps
 `f i`, `i ∈ s`, are bounded by a single nonnegative constant. -/

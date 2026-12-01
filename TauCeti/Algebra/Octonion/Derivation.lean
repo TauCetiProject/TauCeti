@@ -32,8 +32,9 @@ identity in `𝕆`,
 and everything follows from it. Evaluated at the diagonal idempotent `e = ⟨1, 0, 0, 0⟩` — an
 element whose existence is exactly the splitness of `𝕆` — its two diagonal entries read
 `tr (D e) = ⟨e, D e⟩` and `0 = ⟨e, D e⟩`. Polarizing it and feeding `e` into the second slot forces
-`tr (D x) = 0` for **every** `x`, and with the trace gone the identity itself collapses to
-`⟨x, D x⟩ = 0`: a derivation is skew for the norm form.
+`tr (D x) = 0` for **every** `x` (`TauCeti.Octonion.eq_zero_of_forall_smul_self_eq_smul_one`), and
+with the trace gone the identity itself collapses to `⟨x, D x⟩ = 0`: a derivation is skew for the
+norm form.
 
 So `D` maps all of `𝕆` into the imaginary octonions, commutes with conjugation, and lies in the
 orthogonal Lie algebra of the norm: `Der 𝕆 ≤ 𝔰𝔬(N)`
@@ -191,45 +192,20 @@ private theorem trace_derivation_smul_eq_polar_smul_one (x : Octonion R) :
     mul_smul_comm, mul_one, mul_smul_comm, mul_one] at h₂
   linear_combination (norm := module) h₂ + h₁
 
-/-- The polarization of `TauCeti.Octonion.trace_derivation_smul_eq_polar_smul_one`: the identity is
-quadratic in `x`, and this is its associated bilinear form. -/
-private theorem trace_derivation_smul_add_smul (x y : Octonion R) :
-    trace ((D : Module.End R (Octonion R)) x) • y + trace ((D : Module.End R (Octonion R)) y) • x
-      = (QuadraticMap.polar (normQuadraticForm R) x ((D : Module.End R (Octonion R)) y) +
-          QuadraticMap.polar (normQuadraticForm R) y ((D : Module.End R (Octonion R)) x)) •
-        (1 : Octonion R) := by
-  have hx := trace_derivation_smul_eq_polar_smul_one D x
-  have hy := trace_derivation_smul_eq_polar_smul_one D y
-  have h := trace_derivation_smul_eq_polar_smul_one D (x + y)
-  simp only [map_add, QuadraticMap.polar_add_left, QuadraticMap.polar_add_right] at h
-  linear_combination (norm := module) h - hx - hy
-
-/-- The two coordinate extractions the argument needs. The diagonal idempotent `⟨1, 0, 0, 0⟩` and
-the unit `1 = ⟨1, 1, 0, 0⟩` differ in their second diagonal entry, so an equation between multiples
-of them forces both multipliers to vanish. -/
-private theorem eq_zero_and_eq_zero_of_smul_diagIdempotent {r c : R}
-    (h : r • (⟨1, 0, 0, 0⟩ : Octonion R) = c • (1 : Octonion R)) : r = 0 ∧ c = 0 := by
-  have ha := congrArg Octonion.a h
-  have hb := congrArg Octonion.b h
-  simp only [smul_a, smul_b, one_a, one_b, smul_eq_mul, mul_one, mul_zero] at ha hb
-  exact ⟨ha.trans hb.symm, hb.symm⟩
-
 /-! ### Derivations are imaginary-valued and skew -/
 
 /-- **A derivation of `𝕆` has values of trace `0`.**
 
-Evaluating the key identity `tr (D x) · x = ⟨x, D x⟩ · 1` at the diagonal idempotent `e` gives
-`tr (D e) = 0`, because the two sides have different second diagonal entries; polarizing the
-identity and putting `e` in the second slot then gives `tr (D x) · e = ⟨x, D e⟩ + ⟨e, D x⟩ · 1` for
-arbitrary `x`, and the same entry comparison finishes. Not a `simp` lemma, because
+The key identity `tr (D x) · x = ⟨x, D x⟩ · 1` says that `f y • y` is a multiple of `1` for the
+linear functional `f = tr ∘ D`, and such a functional vanishes
+(`TauCeti.Octonion.eq_zero_of_forall_smul_self_eq_smul_one`). Not a `simp` lemma, because
 `TauCeti.Octonion.trace_apply` already takes its left-hand side apart. -/
 theorem trace_derivation_apply_eq_zero (x : Octonion R) :
-    trace ((D : Module.End R (Octonion R)) x) = 0 := by
-  obtain ⟨he, -⟩ := eq_zero_and_eq_zero_of_smul_diagIdempotent
-    (trace_derivation_smul_eq_polar_smul_one D ⟨1, 0, 0, 0⟩)
-  have h := trace_derivation_smul_add_smul D x ⟨1, 0, 0, 0⟩
-  rw [he, zero_smul, add_zero] at h
-  exact (eq_zero_and_eq_zero_of_smul_diagIdempotent h).1
+    trace ((D : Module.End R (Octonion R)) x) = 0 :=
+  LinearMap.congr_fun (eq_zero_of_forall_smul_self_eq_smul_one
+    (f := trace ∘ₗ (D : Module.End R (Octonion R)))
+    (c := fun y => QuadraticMap.polar (normQuadraticForm R) y ((D : Module.End R (Octonion R)) y))
+    (trace_derivation_smul_eq_polar_smul_one D)) x
 
 /-- **A derivation of `𝕆` takes imaginary values**, that is
 `TauCeti.Octonion.trace_derivation_apply_eq_zero` read through the definition of the imaginary

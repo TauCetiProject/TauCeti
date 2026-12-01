@@ -499,6 +499,16 @@ theorem hiveCount_pos_iff {n : ℕ} {B : Fin 3 → Fin n → ℤ} :
 theorem hiveCount_eq_zero_iff {n : ℕ} {B : Fin 3 → Fin n → ℤ} :
     hiveCount B = 0 ↔ IsEmpty (FixedIntegerHive B) := Fintype.card_eq_zero_iff
 
+/-- If a boundary has at most one integer hive, and one exists exactly when `p` holds, then its
+hive count is `1` when `p` holds and `0` otherwise. -/
+theorem hiveCount_eq_ite_of_subsingleton {n : ℕ} {B : Fin 3 → Fin n → ℤ}
+    [Subsingleton (FixedIntegerHive B)] {p : Prop} [Decidable p]
+    (h : Nonempty (FixedIntegerHive B) ↔ p) : hiveCount B = if p then 1 else 0 := by
+  split_ifs with hp
+  · obtain ⟨x⟩ := h.mpr hp
+    exact Fintype.card_eq_one_iff_nonempty_unique.mpr ⟨uniqueOfSubsingleton x⟩
+  · exact hiveCount_eq_zero_iff.mpr (not_nonempty_iff.mp (mt h.mp hp))
+
 /-- Any boundary with nonzero cyclic trace has zero integer hives. -/
 theorem hiveCount_eq_zero_of_sum_ne_zero {n : ℕ} {B : Fin 3 → Fin n → ℤ}
     (hsum : (∑ s : Fin 3, ∑ i : Fin n, B s i) ≠ 0) : hiveCount B = 0 :=

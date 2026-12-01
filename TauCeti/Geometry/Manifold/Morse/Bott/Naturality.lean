@@ -76,6 +76,10 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
   diffeomorphism of total spaces.
 * `continuous_negativeNormalSpaceEquivOfComp_symm`: their inverses are continuous for the subbundle
   topologies, whatever local frames and model fibres are chosen.
+* `coe_negativeNormalSpaceEquivOfComp_apply_of_inner_eq` and
+  `continuous_negativeNormalSpaceEquivOfComp`: when the normal map induced by `dσ` carries `g` to
+  `g'`, the fibrewise isomorphisms are that normal map, and they are continuous for the subbundle
+  topologies as soon as `σ` is `C¹`.
 * `nonempty_vectorBundleOrientation_negativeNormalSpace_iff_of_comp`: the two negative normal
   bundles are orientable together.
 
@@ -197,6 +201,54 @@ theorem coe_negativeNormalSpaceEquivOfComp_apply (v : h.negativeNormalSpace hn g
       h'.negativeNormalProjection hn' g' s
         (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v) :=
   (rfl)
+
+/-- **The identification of the negative normal spaces for corresponding metrics.** If the normal
+map induced by `dσ` at `s` carries the fibre metric `g` to `g'`, then the identification
+`negativeNormalSpaceEquivOfComp` of the negative normal spaces of `i` and `i'` at `s` is that normal
+map: it already carries negative normal vectors to negative normal vectors, so the projection onto
+the negative normal space of `g'` fixes its values. -/
+theorem coe_negativeNormalSpaceEquivOfComp_apply_of_inner_eq {s : S}
+    (hσ : ContMDiffAt I I' 2 σ (i s)) (hσs : (mfderiv I I' σ (i s)).IsInvertible)
+    (hg : ∀ v w, g'.inner s (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v)
+      (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) w) = g.inner s v w)
+    (v : h.negativeNormalSpace hn g s) :
+    (h.negativeNormalSpaceEquivOfComp hn hn' hσi h' g g' hσ (isRegularPoint_iff.2 hσs.surjective)
+        v : i'.isImmersion.NormalSpace s hn') =
+      i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v := by
+  rw [coe_negativeNormalSpaceEquivOfComp_apply]
+  exact h'.negativeNormalProjection_apply_of_mem hn' g'
+    ((h.normalMap_mem_negativeNormalSpace_iff hn hn' hσi h'.toIsCriticalSubmanifold hσ hσs
+      (hg := hg) v).2 v.property)
+
+/-- **The identification of the negative normal bundles is continuous, for corresponding
+metrics.** If `σ` is `C¹`, and `C²` with invertible differential at the points of `i`, and the
+normal maps induced by `dσ` carry the fibre metric `g` to `g'`, then the identifications
+`negativeNormalSpaceEquivOfComp` form a continuous map between the total spaces of the negative
+normal bundles of `i` and `i'`, each with the topology of a subspace of its normal bundle
+(`TauCeti.subbundleTopology`), whatever model fibre `F''` labels them. On the normal bundles it is
+the map of normal bundles induced by `dσ`
+(`coe_negativeNormalSpaceEquivOfComp_apply_of_inner_eq`). -/
+theorem continuous_negativeNormalSpaceEquivOfComp (P P' : Type*) (hσ : ContMDiff I I' 1 σ)
+    (hσ₂ : ∀ s, ContMDiffAt I I' 2 σ (i s))
+    (hσs : ∀ s, (mfderiv I I' σ (i s)).IsInvertible)
+    (hg : ∀ s v w, g'.inner s (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v)
+      (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) w) = g.inner s v w) (F'' : Type*) :
+    letI := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g)
+    letI := subbundleTopology P' (F' := F'') (h'.negativeNormalSpace hn' g')
+    Continuous fun v : TotalSpace F'' (fun s ↦ h.negativeNormalSpace hn g s) ↦
+      TotalSpace.mk' F'' (E := fun s ↦ h'.negativeNormalSpace hn' g' s) v.proj
+        ((h.negativeNormalSpaceEquivOfComp hn hn' hσi h' g g' (hσ₂ v.proj)
+          (isRegularPoint_iff.2 (hσs v.proj).surjective)).toContinuousLinearEquiv v.snd) := by
+  let := subbundleTopology P (F' := F'') (h.negativeNormalSpace hn g)
+  let := subbundleTopology P' (F' := F'') (h'.negativeNormalSpace hn' g')
+  refine (isEmbedding_totalSpace_subbundle P' F'' (h'.negativeNormalSpace hn' g')).continuous_iff.2
+    (((i.continuous_normalBundleMap (K' := P') i' hn hn' hσ hσi).comp
+      (isEmbedding_totalSpace_subbundle P F'' (h.negativeNormalSpace hn g)).continuous).congr
+        fun v ↦ ?_)
+  rw [Function.comp_apply, Function.comp_apply, normalBundleMap_apply]
+  exact congrArg (TotalSpace.mk v.proj)
+    (h.coe_negativeNormalSpaceEquivOfComp_apply_of_inner_eq hn hn' hσi h' g g' (hσ₂ v.proj)
+      (hσs v.proj) (hg v.proj) v.snd).symm
 
 end IsNondegenerateCriticalSubmanifold
 
