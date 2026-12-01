@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 import Mathlib.CategoryTheory.Sites.Descent.Precoverage
 import TauCeti.CategoryTheory.Sites.Descent.DescentData
 import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Transitivity and base-change locality of effective descent
@@ -634,7 +635,7 @@ theorem IsStackFor.of_pullback' {J : GrothendieckTopology C} [F.IsPrestack J]
     exact J.bindOfArrows hv hu
   have hle : Sieve.ofArrows _ (fun ag : Σ a, (R.pullback (v a)).arrows.category ↦
       u ag.1 ag.2 ≫ v ag.1) ≤ R :=
-    (Sieve.generate_le_iff _ _).2 (Presieve.ofArrows_le_iff.2 fun ag ↦ ag.2.property)
+    Sieve.ofArrows_le_iff.2 fun ag ↦ ag.2.property
   rw [← IsStackFor_generate_iff] at hcomp
   exact hcomp.of_le' F hmem hle
 

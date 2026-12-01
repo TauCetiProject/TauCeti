@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Sequences
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
+import TauCeti.Topology.Constructions.Pi
 import TauCeti.Topology.Sequences.Basic
 
 /-!
@@ -68,16 +69,18 @@ theorem tendsto_toWeakSpace_pi_apply {ι α : Type*} {F : ι → Type*}
   simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply] using
     h (f.comp (ContinuousLinearMap.proj (R := 𝕜) (φ := F) i))
 
-/-- Weak convergence in an indexed product of topological modules is equivalent to coordinatewise
-weak convergence. -/
-theorem tendsto_toWeakSpace_pi_iff {ι α : Type*} {F : ι → Type*}
+/-- **Coordinatewise weak convergence gives weak convergence in an indexed product.** If each
+coordinate `u n i` converges weakly to `x i`, then `u n` converges weakly to `x`. -/
+theorem tendsto_toWeakSpace_pi_of_forall {ι α : Type*} {F : ι → Type*}
     [∀ i, AddCommMonoid (F i)] [∀ i, Module 𝕜 (F i)] [∀ i, TopologicalSpace (F i)]
-    {l : Filter α} {u : α → ∀ i, F i} {x : ∀ i, F i} :
-    Tendsto (fun n ↦ toWeakSpace 𝕜 (∀ i, F i) (u n)) l (𝓝 (toWeakSpace 𝕜 (∀ i, F i) x)) ↔
-      ∀ i : ι, Tendsto (fun n ↦ toWeakSpace 𝕜 (F i) (u n i)) l (𝓝 (toWeakSpace 𝕜 (F i) (x i))) := by
+    {l : Filter α} {u : α → ∀ i, F i} {x : ∀ i, F i}
+    (h : ∀ i : ι,
+      Tendsto (fun n ↦ toWeakSpace 𝕜 (F i) (u n i)) l (𝓝 (toWeakSpace 𝕜 (F i) (x i)))) :
+    Tendsto (fun n ↦ toWeakSpace 𝕜 (∀ i, F i) (u n)) l (𝓝 (toWeakSpace 𝕜 (∀ i, F i) x)) := by
   classical
-  refine ⟨tendsto_toWeakSpace_pi_apply, fun h ↦ ?_⟩
   rw [tendsto_toWeakSpace_iff_forall_eval_tendsto]
+  -- A continuous linear functional on the product only sees finitely many coordinates up to a
+  -- small error.
   intro Λ
   rw [Filter.tendsto_def]
   intro U hU
@@ -89,23 +92,17 @@ theorem tendsto_toWeakSpace_pi_iff {ι α : Type*} {F : ι → Type*}
   obtain ⟨W₁, hW₁A, hW₁_open, hxW₁⟩ := mem_nhds_iff.mp hA
   have hW₁₂ : ∀ a ∈ W₁, ∀ b ∈ B, a + b ∈ U := fun a ha b hb ↦ hAB (Set.mk_mem_prod (hW₁A ha) hb)
   -- Choose finite coordinate supports for `Λ ⁻¹' W₁ ∈ 𝓝 x` and `Λ ⁻¹' B ∈ 𝓝 0`.
-  have hpre₁ : Λ ⁻¹' W₁ ∈ 𝓝 x :=
-    Λ.continuous.continuousAt.preimage_mem_nhds (hW₁_open.mem_nhds hxW₁)
-  rw [nhds_pi] at hpre₁
-  obtain ⟨s₁, V₁, hV₁, hs₁⟩ := Filter.mem_pi'.1 hpre₁
-  have hpre₂ : Λ ⁻¹' B ∈ 𝓝 (0 : ∀ i, F i) :=
-    Λ.continuous.continuousAt.preimage_mem_nhds (by simpa using hB)
-  rw [nhds_pi] at hpre₂
-  obtain ⟨s₂, V₂, hV₂, hs₂⟩ := Filter.mem_pi'.1 hpre₂
+  obtain ⟨s₁, hs₁⟩ := exists_finset_forall_mem_of_mem_nhds
+    (Λ.continuous.continuousAt.preimage_mem_nhds (hW₁_open.mem_nhds hxW₁))
+  obtain ⟨s₂, hs₂⟩ := exists_finset_forall_mem_of_mem_nhds (x := (0 : ∀ i, F i))
+    (Λ.continuous.continuousAt.preimage_mem_nhds (by simpa using hB))
   let s : Finset ι := s₁ ∪ s₂
   let x₀ : ∀ i, F i := fun i ↦ if i ∈ s then x i else 0
   have hx₀_eq : x₀ = ∑ i ∈ s, Pi.single i (x i) := by
     ext j
     by_cases hj : j ∈ s <;> simp [x₀, hj, Finset.sum_apply]
   have hx₀_mem : Λ x₀ ∈ W₁ :=
-    hs₁ fun i hi ↦ by
-      have his : i ∈ s := Finset.mem_union_left s₂ hi
-      simpa [x₀, his] using mem_of_mem_nhds (hV₁ i)
+    hs₁ x₀ fun i hi ↦ by simp [x₀, show i ∈ s from Finset.mem_union_left s₂ hi]
   have hsum : Tendsto (fun n ↦ ∑ i ∈ s, Λ (Pi.single i (u n i))) l (𝓝 (Λ x₀)) := by
     have hcoord : ∀ i : ι,
         Tendsto (fun n ↦ (Λ.comp (ContinuousLinearMap.single 𝕜 F i)) (u n i)) l
@@ -120,15 +117,22 @@ theorem tendsto_toWeakSpace_pi_iff {ι α : Type*} {F : ι → Type*}
   filter_upwards [hev] with n hn
   let y : ∀ i, F i := fun i ↦ if i ∈ s then 0 else u n i
   have hy_mem : Λ y ∈ B :=
-    hs₂ fun i hi ↦ by
-      have his : i ∈ s := Finset.mem_union_right s₁ hi
-      simpa [y, his] using mem_of_mem_nhds (hV₂ i)
+    hs₂ y fun i hi ↦ by simp [y, show i ∈ s from Finset.mem_union_right s₁ hi]
   have hun : u n = (∑ i ∈ s, Pi.single i (u n i)) + y := by
     ext j
     by_cases hj : j ∈ s <;> simp [y, hj, Finset.sum_apply]
   have hΛ : Λ (u n) = (∑ i ∈ s, Λ (Pi.single i (u n i))) + Λ y := by
     conv_lhs => rw [hun, map_add, map_sum]
   simpa only [Set.mem_preimage, hΛ] using hW₁₂ _ hn _ hy_mem
+
+/-- Weak convergence in an indexed product of topological modules is equivalent to coordinatewise
+weak convergence. -/
+theorem tendsto_toWeakSpace_pi_iff {ι α : Type*} {F : ι → Type*}
+    [∀ i, AddCommMonoid (F i)] [∀ i, Module 𝕜 (F i)] [∀ i, TopologicalSpace (F i)]
+    {l : Filter α} {u : α → ∀ i, F i} {x : ∀ i, F i} :
+    Tendsto (fun n ↦ toWeakSpace 𝕜 (∀ i, F i) (u n)) l (𝓝 (toWeakSpace 𝕜 (∀ i, F i) x)) ↔
+      ∀ i : ι, Tendsto (fun n ↦ toWeakSpace 𝕜 (F i) (u n i)) l (𝓝 (toWeakSpace 𝕜 (F i) (x i))) :=
+  ⟨tendsto_toWeakSpace_pi_apply, tendsto_toWeakSpace_pi_of_forall⟩
 
 /-- Sequential closedness of `toWeakSpace 𝕜 E '' s` in `WeakSpace 𝕜 E` is equivalent to closure of
 `s` under limits of weakly convergent sequences in `E`. -/
@@ -207,16 +211,15 @@ theorem exists_ne_zero_forall_toWeakSpace_smul_mem_of_mem_nhds_zero
     nhds_induced _ _
   rw [hnhds] at hU
   obtain ⟨t, ht, htU⟩ := mem_comap.1 hU
-  rw [nhds_pi] at ht
-  obtain ⟨I, s, hs, hst⟩ := Filter.mem_pi'.1 ht
+  obtain ⟨I, hI⟩ := exists_finset_forall_mem_of_mem_nhds ht
   -- The common kernel of the functionals in `I` has finite codimension, so it is nonzero.
   let Φ : E →ₗ[𝕜] (I → 𝕜) := LinearMap.pi fun f ↦ (f.val : E →L[𝕜] 𝕜).toLinearMap
   obtain ⟨x, hx, hx0⟩ : ∃ x ∈ LinearMap.ker Φ, x ≠ 0 :=
     Submodule.exists_mem_ne_zero_of_ne_bot fun hker ↦
       hE (FiniteDimensional.of_injective Φ (LinearMap.ker_eq_bot.1 hker))
-  refine ⟨x, hx0, fun c ↦ htU (hst fun f hf ↦ ?_)⟩
+  refine ⟨x, hx0, fun c ↦ htU (hI _ fun f hf ↦ ?_)⟩
   have hfx : (f : E →L[𝕜] 𝕜) x = 0 := congr_fun (LinearMap.mem_ker.1 hx) ⟨f, hf⟩
-  simpa [hfx] using mem_of_mem_nhds (hs f)
+  simp [hfx]
 
 end Field
 
