@@ -408,8 +408,7 @@ theorem OpenPartialHomeomorph.setIntegral_localChartMeasure
   have hA : MeasurableSet (e.extend I '' (s ∩ e.source)) :=
     e.measurableSet_image_extend I (hs.inter hsrc) inter_subset_right
   have hAT : e.extend I '' (s ∩ e.source) ⊆ (e.extend I).target :=
-    (image_mono (e.extend_source (I := I) ▸ inter_subset_right)).trans
-      (e.extend I).image_source_eq_target.subset
+    e.extend_image_subset_target I inter_subset_right
   set μ₀ := e.localChartMeasure I ν g
   have hres : μ₀.restrict e.source = μ₀ := e.restrict_source_localChartMeasure I ν g
   have hcomap : (μ₀.comap (Subtype.val : e.source → M)).map Subtype.val = μ₀ := by

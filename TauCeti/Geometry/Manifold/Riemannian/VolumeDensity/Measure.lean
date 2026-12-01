@@ -156,7 +156,8 @@ theorem setLIntegral_chartRiemannianVolume
   have hA : MeasurableSet ((extChartAt I α) '' (s ∩ (extChartAt I α).source)) :=
     (hs.inter (isOpen_extChartAt_source α).measurableSet).image_extChartAt α inter_subset_right
   have hAt : (extChartAt I α) '' (s ∩ (extChartAt I α).source) ⊆ (extChartAt I α).target :=
-    (extChartAt I α).image_source_eq_target.subset.trans' (image_mono inter_subset_right)
+    (chartAt H α).extend_image_subset_target I
+      (inter_subset_right.trans (extChartAt_source I α).subset)
   have h := (chartAt H α).setLIntegral_localChartMeasure I (Module.finBasis ℝ E).addHaar hs
     d.measurable_toFun.aemeasurable (ae_of_all _ d.lt_top) φ
   have h' : ∫⁻ x in s, φ x ∂chartRiemannianVolume (I := I) α =
@@ -182,7 +183,8 @@ theorem setIntegral_chartRiemannianVolume
   have hA : MeasurableSet ((extChartAt I α) '' (s ∩ (extChartAt I α).source)) :=
     (hs.inter (isOpen_extChartAt_source α).measurableSet).image_extChartAt α inter_subset_right
   have hAt : (extChartAt I α) '' (s ∩ (extChartAt I α).source) ⊆ (extChartAt I α).target :=
-    (extChartAt I α).image_source_eq_target.subset.trans' (image_mono inter_subset_right)
+    (chartAt H α).extend_image_subset_target I
+      (inter_subset_right.trans (extChartAt_source I α).subset)
   have h := (chartAt H α).setIntegral_localChartMeasure I (Module.finBasis ℝ E).addHaar hs
     d.measurable_toFun.aemeasurable (ae_of_all _ d.lt_top) φ
   have h' : ∫ x in s, φ x ∂chartRiemannianVolume (I := I) α =

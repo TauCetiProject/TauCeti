@@ -137,8 +137,7 @@ theorem setLIntegral_eq_of_map_restrict_eq [MeasurableSpace E] [BorelSpace E]
     ∫⁻ x in s, f x ∂μ =
       ∫⁻ y in e.extend I '' s, g y * f ((e.extend I).symm y) ∂ν := by
   have hA := e.measurableSet_image_extend I hs hsub
-  have hAT : e.extend I '' s ⊆ (e.extend I).target := (image_mono hsub).trans
-    (by rw [← e.extend_source (I := I)]; exact (e.extend I).image_source_eq_target.subset)
+  have hAT : e.extend I '' s ⊆ (e.extend I).target := e.extend_image_subset_target I hsub
   have hR_ae : AEMeasurable g
       ((ν.restrict (e.extend I).target).restrict (e.extend I '' s)) := by
     rwa [Measure.restrict_restrict hA, inter_eq_left.2 hAT]
@@ -148,7 +147,7 @@ theorem setLIntegral_eq_of_map_restrict_eq [MeasurableSpace E] [BorelSpace E]
   rw [e.setLIntegral_eq_setLIntegral_map_extend I μ hsub, hmap,
     setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ hR_ae _ hA hR_top,
     Measure.restrict_restrict hA, inter_eq_left.2 hAT]
-  rfl
+  simp only [Pi.mul_apply]
 
 /-- For a measure whose restriction `μ.restrict e.source` pushes forward along `e.extend I` to a
 measure with an a.e.-nonzero density `w` on `(e.extend I).target` with respect to `ν`, an
@@ -163,8 +162,7 @@ theorem measure_eq_zero_iff_image_extend_of_map_restrict_eq [MeasurableSpace E] 
       (ν.restrict (e.extend I).target).withDensity w)
     {s : Set M} (hsub : s ⊆ e.source) :
     μ s = 0 ↔ ν (e.extend I '' s) = 0 := by
-  have himage : e.extend I '' s ⊆ (e.extend I).target :=
-    (e.extend I).image_source_eq_target ▸ image_mono (by rwa [e.extend_source])
+  have himage : e.extend I '' s ⊆ (e.extend I).target := e.extend_image_subset_target I hsub
   have hν : (ν.restrict (e.extend I).target) (e.extend I '' s) = ν (e.extend I '' s) := by
     rw [Measure.restrict_apply' (e.measurableSet_extend_target I), inter_eq_left.2 himage]
   rw [← e.map_restrict_extend_apply_image I μ hsub, hmap, ← hν]

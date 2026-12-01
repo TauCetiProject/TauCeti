@@ -156,6 +156,23 @@ private theorem tsum_ofReal_partitionSummand {ι : Type*}
       (summable_of_hasFiniteSupport hfin),
     tsum_eq_finsum hfin]
 
+omit [FiniteDimensional ℝ E] [ChartedSpace H M] [IsManifold I 1 M]
+  [MeasurableSpace M] [BorelSpace M] in
+private theorem setLIntegral_ofReal_partitionSummand_eq_zero {ι : Type*} (ν : Measure E)
+    (φ : ι → OpenPartialHomeomorph M H) (ρ : PartitionOfUnity ι M univ)
+    (e₀ : OpenPartialHomeomorph M H) {A : Set E} (hA : MeasurableSet A)
+    {i : ι} (hi : ¬((e₀.extend I).target ∩
+      Function.support (partitionSummand (I := I) φ ρ e₀ i)).Nonempty) :
+    ∫⁻ y in A ∩ (e₀.extend I).target,
+      ENNReal.ofReal (partitionSummand (I := I) φ ρ e₀ i y) ∂ν = 0 := by
+  have hzero : EqOn (fun y ↦ ENNReal.ofReal (partitionSummand (I := I) φ ρ e₀ i y))
+      (fun _ ↦ 0) (A ∩ (e₀.extend I).target) := fun y hy ↦ by
+    have h0 : partitionSummand (I := I) φ ρ e₀ i y = 0 := by
+      by_contra hne
+      exact hi ⟨y, hy.2, hne⟩
+    simp [h0]
+  rw [setLIntegral_congr_fun (hA.inter (e₀.measurableSet_extend_target I)) hzero, lintegral_zero]
+
 omit [IsManifold I 1 M] in
 /-- Pushing the partition-of-unity sum of local chart measures forward into chart `e₀` yields
 the finsum density `∑ᶠ i, partitionSummand φ ρ e₀ i`. -/
@@ -198,12 +215,8 @@ private theorem map_restrict_sum_localChartMeasure (ν : Measure E) [ν.IsAddHaa
         he₀ (hφ i.val) (ρ i.val).continuous (hρ i.val))).aemeasurable hT₀).mono_measure
       (Measure.restrict_mono inter_subset_right le_rfl)
   simp_rw [hterm]
-  rw [← tsum_subtype_eq_of_support_subset (s := S) fun i hi ↦ by
-      by_contra hiS; apply hi; dsimp only
-      rw [setLIntegral_congr_fun (g := fun _ ↦ 0) (hA.inter hT₀) fun y hy ↦ by
-        have h0 : partitionSummand (I := I) φ ρ e₀ i y = 0 := by
-          by_contra hne; exact hiS ⟨y, hy.2, hne⟩
-        simp [h0], lintegral_zero],
+  rw [← tsum_subtype_eq_of_support_subset (s := S) fun i hi ↦ not_not.mp fun hiS ↦
+      hi (setLIntegral_ofReal_partitionSummand_eq_zero (I := I) ν φ ρ e₀ hA hiS),
     ← lintegral_tsum haem]
   exact setLIntegral_congr_fun (hA.inter hT₀) fun y hy ↦
     tsum_ofReal_partitionSummand (I := I) φ ρ e₀ hy.2

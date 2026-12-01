@@ -376,9 +376,7 @@ theorem IsPositiveDensityMeasure.setLIntegral_of_subset {μ : Measure M}
     ∫⁻ x in s, f x ∂μ =
       ∫⁻ y in e.extend I '' s,
         ENNReal.ofReal (hμ.chartWeight he ν y) * f ((e.extend I).symm y) ∂ν := by
-  have him : e.extend I '' s ⊆ (e.extend I).target :=
-    (image_mono (e.extend_source (I := I) ▸ hsub)).trans
-      (e.extend I).image_source_eq_target.subset
+  have him : e.extend I '' s ⊆ (e.extend I).target := e.extend_image_subset_target I hsub
   have hw_ae : AEMeasurable (fun y ↦ ENNReal.ofReal (hμ.chartWeight he ν y))
       ((ν.restrict (e.extend I).target).restrict (e.extend I '' s)) :=
     (ENNReal.continuous_ofReal.measurable.comp (hμ.measurable_chartWeight he ν)).aemeasurable
@@ -387,7 +385,7 @@ theorem IsPositiveDensityMeasure.setLIntegral_of_subset {μ : Measure M}
     setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀' _ _ hw_ae _
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top),
     Measure.restrict_restrict_of_subset him]
-  rfl
+  simp only [Pi.mul_apply]
 
 /-- Measuring an arbitrary (not necessarily measurable) subset of a chart source in coordinates. -/
 theorem IsPositiveDensityMeasure.measure_apply_of_subset {μ : Measure M}

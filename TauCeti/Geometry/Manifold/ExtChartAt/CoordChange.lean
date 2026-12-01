@@ -23,8 +23,9 @@ countable-subcover lemmas for extended charts `e.extend I` and extended coordina
 * `ModelWithCorners.extendCoordChange_apply`, `ModelWithCorners.extend_symm_extendCoordChange`,
   and `ModelWithCorners.extendCoordChange_comp_apply`: evaluation, cancellation, and
   triple-overlap composition of `I.extendCoordChange`.
-* `OpenPartialHomeomorph.image_extend_preimage_inter`: transporting a preimage under `e₀.extend I`
-  intersected with two chart sources into `e₁` equals the coordinate-change image.
+* `OpenPartialHomeomorph.extend_image_subset_target` and
+  `OpenPartialHomeomorph.image_extend_preimage_inter`: image-subset and preimage-transport
+  lemmas for `e.extend I`.
 * `ModelWithCorners.exists_countable_subcover_extendCoordChange_source`: extracting a countable
   subcover of a Lindelöf extended-chart target by chart-overlap domains.
 -/
@@ -47,7 +48,7 @@ theorem mem_extendCoordChange_source_iff {e e' : OpenPartialHomeomorph M H} {y :
       y ∈ (e.extend I).target ∧ (e.extend I).symm y ∈ e'.source := by
   rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_source, PartialEquiv.symm_source,
     e'.extend_source]
-  rfl
+  simp only [Set.mem_inter_iff, Set.mem_preimage]
 
 /-- The source of `I.extendCoordChange e e'` is contained in `(e.extend I).target`. -/
 theorem extendCoordChange_source_subset_extend_target (I : ModelWithCorners 𝕜 E H)
@@ -110,8 +111,8 @@ theorem extendCoordChange_comp_apply {e e' e'' : OpenPartialHomeomorph M H} {y :
     (hy : y ∈ (I.extendCoordChange e e').source) :
     I.extendCoordChange e' e'' (I.extendCoordChange e e' y) = I.extendCoordChange e e'' y := by
   rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_apply,
-    I.extend_symm_extendCoordChange hy]
-  rfl
+    I.extend_symm_extendCoordChange hy, ModelWithCorners.extendCoordChange,
+    PartialEquiv.trans_apply]
 
 /-- Extract a countable subcover of a Lindelöf extended-chart target `(e.extend I).target` by
 chart-overlap domains. -/
@@ -139,6 +140,12 @@ theorem exists_countable_subcover_extendCoordChange_source
 end ModelWithCorners
 
 namespace OpenPartialHomeomorph
+
+/-- The image under `e.extend I` of any subset of `e.source` lies in `(e.extend I).target`. -/
+theorem extend_image_subset_target (e : OpenPartialHomeomorph M H)
+    (I : ModelWithCorners 𝕜 E H) {s : Set M} (hs : s ⊆ e.source) :
+    e.extend I '' s ⊆ (e.extend I).target :=
+  e.extend_target_eq_image_source (I := I) ▸ Set.image_mono hs
 
 /-- Transporting the intersection of a preimage under `e₀.extend I` and two chart sources into `e₁`
 agrees with the image under `I.extendCoordChange e₀ e₁` restricted to its source. -/
