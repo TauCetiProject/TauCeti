@@ -276,7 +276,9 @@ theorem intTimePeriodHom_eq_zero_iff_mem_range [PathConnectedSpace M]
     obtain ⟨z, hz⟩ := hδ
     refine ⟨z, Function.LeftInverse.injective e.singularHomologyMap_symm_apply_apply ?_⟩
     -- Through `Y_φ ≃ₜ T_(φ⁻¹)`, the inclusion of the fibre is the fibre inclusion of `T_(φ⁻¹)`.
-    rw [← ContinuousMap.singularHomologyMap_comp, homeomorphMappingTorus_comp_fiberInclusion]
+    rw [← ContinuousMap.singularHomologyMap_comp]
+    -- `e.toContinuousMap` and the structure literal in the lemma agree by unfolding.
+    erw [homeomorphMappingTorus_comp_fiberInclusion]
     rw [MappingTorus.fibreInclusionChainMap_def] at hz
     -- `hz` is the goal: `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the
     -- homology map of the singular chain functor, and `x` is the image of `c` under `e`.
