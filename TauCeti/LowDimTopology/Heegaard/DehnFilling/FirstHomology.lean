@@ -483,9 +483,8 @@ theorem nonempty_linearEquiv_homology_one (ℓ : Fin 2 → (ZMod p)ˣ) :
     simp [hq, mul_assoc]
   obtain ⟨s, t, hst⟩ := (ZMod.isUnit_intCast_iff_isCoprime q p).1 (hq ▸ Units.isUnit _)
   exact ⟨((unknotLensSpaceDehnFilling p ℓ hst hℓ).unknotFirstHomologyEquivZMod
-    (E := EuclideanSpace ℝ (Fin 3)) (by simp) fun τ ↦ by
-      rw [unknotLensSpaceDehnFilling_gluing]
-      exact torusGluing_torusCurve p q s t hst τ).trans
+    (E := EuclideanSpace ℝ (Fin 3)) (by simp)
+      (unknotLensSpaceDehnFilling_gluing_torusCurve hst hℓ)).trans
       (ZMod.ringEquivCongr (Int.natAbs_natCast p)).toAddEquiv.toIntLinearEquiv⟩
 
 end LensSpace
