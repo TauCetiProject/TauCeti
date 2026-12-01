@@ -28,6 +28,13 @@ public section
 
 namespace PowerSeries
 
+/-- A coefficient map commutes with extracting a Cartier component. -/
+@[simp] theorem cartier_map {A R : Type*} [Semiring A] [Semiring R]
+    (f : A →+* R) (q r : ℕ) (F : A⟦X⟧) :
+    cartier R q r (map f F) = map f (cartier A q r F) := by
+  ext n
+  simp [coeff_cartier]
+
 variable {A R : Type*} [CommRing R] {q r : ℕ}
 
 /-- Extracting a shifted expanded series gives the original series in the matching residue
@@ -89,12 +96,6 @@ theorem cartier_subst_X_mul_expand (hr : r < q) (F V : R⟦X⟧) :
       · rw [hcomp, cartier_X_pow_mul_expand hr hr, ite_eq_left rfl]
       · intro i hi hir
         rw [hcomp, cartier_X_pow_mul_expand hr (Finset.mem_range.mp hi), ite_eq_right (Ne.symm hir)]
-
-/-- A coefficient map commutes with extracting a Cartier component. -/
-@[simp] theorem cartier_map [CommRing A] (f : A →+* R) (q r : ℕ) (F : A⟦X⟧) :
-    cartier R q r (map f F) = map f (cartier A q r F) := by
-  ext n
-  simp [coeff_cartier]
 
 /-- Project a rescaling congruence to degrees `r` modulo `q`. If the original difference is
 `c * G(T)` with `G` over a coefficient ring `A`, the projected difference is a scalar multiple
