@@ -51,9 +51,9 @@ parameter derivatives of `∂_z H` on `closedBall z (r / 2)` by `2 / r` times th
 `closedBall z r`.
 
 When `G` is complete, these mixed-derivative Cauchy bounds yield joint `C^N` smoothness of a
-series `∑' i, H i` on `W ×ˢ ball z₀ r` (where `closedBall z₀ (2 * r) ⊆ V`) from eventual
-(`Filter.cofinite`) slice holomorphy on `V` and per-order eventual summable bounds on parameter
-derivatives on `W ×ˢ closedBall z₀ (2 * r)`
+series `∑' i, H i` on `W ×ˢ ball z₀ r` from eventual (`Filter.cofinite`) slice holomorphy on
+`W ×ˢ ball z₀ (2 * r)` and per-order eventual summable bounds on parameter derivatives on
+`W ×ˢ ball z₀ (2 * r)`
 (`TauCeti.contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le`), as used in constructing
 solutions of the inhomogeneous Cauchy–Riemann equation depending smoothly or holomorphically on
 parameters by exhaustion.

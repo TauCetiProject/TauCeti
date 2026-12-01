@@ -163,8 +163,15 @@ theorem exists_contMDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_para
     (ρ.sum_finsupport_smul_eq_finsum p fun i _ ↦ v i ((p, q), w)).symm
   refine ⟨u, ?_, ?_, ?_⟩
   · rintro ⟨x, z⟩ ⟨hxU, hz⟩
-    exact (ρ.contMDiffAt_finsum_comp (contMDiff_fst.comp contMDiff_fst).contMDiffAt
-      fun i hi ↦ hmdAt hxU (hρ_sub i hi) hz).contMDiffWithinAt
+    refine (_root_.contMDiffAt_finsum
+      ((ρ.locallyFinite.preimage_continuous (continuous_fst.comp continuous_fst)).smul_left _)
+      fun i ↦ ?_).contMDiffWithinAt
+    by_cases hx : x.1 ∈ tsupport (ρ i)
+    · exact (((ρ i).contMDiff.of_le (mod_cast le_top)).contMDiffAt.comp (x, z)
+        (contMDiff_fst.comp contMDiff_fst).contMDiffAt).smul (hmdAt hxU (hρ_sub i hx) hz)
+    · exact contMDiffAt_of_notMem (fun hmem ↦ hx <|
+        (continuous_fst.comp continuous_fst).closure_preimage_subset (Function.support (ρ i))
+          (tsupport_smul_subset_left (fun y ↦ ρ i y.1.1) (v i) hmem)) ∞
   · -- Solution of `bar∂_z u = f` on `U ×ˢ Ω`: `ρ i x.1` is independent of `z`.
     intro x hxU z hz
     have hsrc {i : P} (hi : i ∈ ρ.finsupport x.1) : x.1 ∈ (chartAt HP i).source :=

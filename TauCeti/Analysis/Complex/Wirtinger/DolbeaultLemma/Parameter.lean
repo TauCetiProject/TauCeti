@@ -16,7 +16,7 @@ import TauCeti.Analysis.Complex.Runge.Parameter
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.Complex.Wirtinger.Potential
 import TauCeti.Analysis.Normed.Module.Exhaustion
-import TauCeti.Topology.MetricSpace.Pseudo.Exhaustion
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Global solutions of `bar∂ u = f` on arbitrary open plane domains with parameters
@@ -335,10 +335,17 @@ theorem exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_param
     exact hχ_disj' k
   obtain ⟨u, hu_cd, hu_q, hu_dbar, hu_hol, hu_bd⟩ :=
     exists_shell_sequence hs hΩ hD_cpt hD_sub hC_cpt hC_sub hC_fill hχ_cd hχ_cpt hχ_Ω hχ_disj hf hfq
+  have hexh {x₀ : P × Q} (hx₀ : x₀ ∈ s) {z₀ : ℂ} (hz₀ : z₀ ∈ Ω) :
+      ∃ (m : ℕ) (ρ R : ℝ), 0 < ρ ∧ 0 < R ∧
+        ball x₀ ρ ⊆ interior (D (m + 1)) ∧ ball z₀ R ⊆ interior (C (m + 1)) := by
+    obtain ⟨m, hx', hy'⟩ :=
+      exists_mem_interior_exhaustion_pair hD_step hD_uni hC_step hC_uni hx₀ hz₀
+    obtain ⟨ρ, hρ, hbx⟩ := Metric.isOpen_iff.1 isOpen_interior x₀ hx'
+    obtain ⟨R, hR, hbz⟩ := Metric.isOpen_iff.1 isOpen_interior z₀ hy'
+    exact ⟨m, ρ, R, hρ, hR, hbx, hbz⟩
   refine ⟨fun x w ↦ ∑' j, u j x w, ?_, ?_, ?_⟩
   · rintro ⟨x₀, z₀⟩ ⟨hx₀, hz₀⟩
-    obtain ⟨m, ρ, R, hρ, hR, hball_x, hball_z⟩ :=
-      exists_ball_subset_interior_exhaustion_pair hD_step hD_uni hC_step hC_uni hx₀ hz₀
+    obtain ⟨m, ρ, R, hρ, hR, hball_x, hball_z⟩ := hexh hx₀ hz₀
     let r := R / 4
     have hr : 0 < r := by positivity
     exact (contDiffOn_shell_series_box hD_mono hC_mono hD_sub hC_sub hu_cd hu_hol hu_bd hr
@@ -347,13 +354,11 @@ theorem exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_param
       ((isOpen_ball.prod isOpen_ball).mem_nhds ⟨mem_ball_self hρ, mem_ball_self hr⟩)
       |>.contDiffWithinAt
   · intro x₀ hx₀ z₀ hz₀
-    obtain ⟨m, ρ, R, hρ, hR, hball_x, hball_z⟩ :=
-      exists_ball_subset_interior_exhaustion_pair hD_step hD_uni hC_step hC_uni hx₀ hz₀
+    obtain ⟨m, ρ, R, hρ, hR, hball_x, hball_z⟩ := hexh hx₀ hz₀
     exact conjWirtingerDeriv_shell_series hs hΩ hD_mono hC_mono hχ_sum hu_cd hu_dbar hu_hol hu_bd
       hx₀ hz₀ hR (interior_subset (hball_x (mem_ball_self hρ))) hball_z
   · intro x₀ hx₀ z₀ hz₀
-    obtain ⟨m, ρ, R, hρ, hR, hball_x, hball_z⟩ :=
-      exists_ball_subset_interior_exhaustion_pair hD_step hD_uni hC_step hC_uni hx₀ hz₀
+    obtain ⟨m, ρ, R, hρ, hR, hball_x, hball_z⟩ := hexh hx₀ hz₀
     exact differentiableAt_shell_series_param hD_mono hC_mono hD_sub hu_q hu_bd hz₀ hρ
       (hball_x.trans interior_subset) (interior_subset (hball_z (mem_ball_self hR)))
 
