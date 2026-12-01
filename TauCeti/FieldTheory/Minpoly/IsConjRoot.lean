@@ -20,6 +20,8 @@ integrality over the base ring of the conjugacy relation itself.
 
 * `IsConjRoot.isIntegral_of_isIntegrallyClosed`: a conjugate over `K` of an element integral over
   `R` is integral over `R`.
+* `TauCeti.isConjRoot_iff_mem_minpoly_aroots_of_isIntegrallyClosed`: the conjugates over `K` of an
+  element integral over `R` are the roots of its minimal polynomial over `R`.
 -/
 
 public section
@@ -40,3 +42,17 @@ theorem isIntegral_of_isIntegrallyClosed {x y : S} (h : IsConjRoot K x y) (hx : 
   exact h.aeval_eq_zero
 
 end IsConjRoot
+
+namespace TauCeti
+
+variable {R K S : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [CommRing S] [IsDomain S] [Algebra R S] [Algebra K S] [IsScalarTower R K S]
+
+/-- Over an integrally closed domain `R` with fraction field `K`, the conjugates over `K` of an
+element `x` integral over `R` are the roots of the minimal polynomial of `x` over `R`. -/
+theorem isConjRoot_iff_mem_minpoly_aroots_of_isIntegrallyClosed {x y : S} (hx : IsIntegral R x) :
+    IsConjRoot K x y ↔ y ∈ (minpoly R x).aroots S := by
+  rw [isConjRoot_iff_mem_minpoly_aroots (hx.tower_top (A := K)),
+    minpoly.isIntegrallyClosed_eq_field_fractions' K hx, aroots_map]
+
+end TauCeti
