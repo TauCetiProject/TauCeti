@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.ExactSequences
 public import Mathlib.Geometry.Manifold.Sheaf.Smooth
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Sheaves.LocallySurjective
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Cohomology
@@ -61,15 +62,15 @@ monomorphism because `p ≠ 0`, the sequence of sections is exact over every ope
 description of the kernel, and the quotient map is an epimorphism because it is locally
 surjective.
 
-**The connecting maps.** On a Hausdorff, second-countable finite-dimensional manifold the sheaf
-`C^∞(-, ℝ)` is acyclic (`TauCeti.subsingleton_H_smoothSheafAddCommGroup`), so the long exact
+**The connecting maps.** On a Hausdorff, `σ`-compact finite-dimensional manifold the sheaf
+`C^∞(-, ℝ)` is acyclic (`TauCeti.smoothSheafAddCommGroup.subsingleton_H_of_pos`), so the long exact
 sequence of sheaf cohomology (`CategoryTheory.Sheaf.H.δ`) shows that the connecting map
 
 `δ : Hⁿ(M; C^∞(-, ℝ / pℤ)) ⟶ Hⁿ⁺¹(M; ℤ_M)`
 
 is surjective in every degree
-(`TauCeti.smoothSheafAddCommGroup.surjective_δ_exponentialShortComplex`) and bijective for
-`n ≥ 1` (`TauCeti.smoothSheafAddCommGroup.injective_δ_exponentialShortComplex`,
+(`TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_surjective`) and bijective for
+`n ≥ 1` (`TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_injective`,
 `TauCeti.smoothSheafAddCommGroup.exponentialδAddEquiv`). In degree one this identifies the group
 `H¹(M; C^∞(-, ℝ / ℤ))`, which classifies smooth principal circle bundles through their transition
 functions, with `H²(M; ℤ_M)`, the isomorphism through which the first Chern class of a circle
@@ -105,8 +106,8 @@ functions, are not constructed here.
   kernel of the stalk map exactly when it is the germ of such a function.
 * `TauCeti.smoothSheafAddCommGroup.exponentialShortComplex_shortExact`: the smooth exponential
   sequence is a short exact sequence of sheaves.
-* `TauCeti.smoothSheafAddCommGroup.surjective_δ_exponentialShortComplex` and
-  `TauCeti.smoothSheafAddCommGroup.injective_δ_exponentialShortComplex`: its connecting maps in
+* `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_surjective` and
+  `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_injective`: its connecting maps in
   sheaf cohomology are surjective in every degree and injective in positive degrees.
 
 ## References
@@ -256,7 +257,7 @@ theorem ofLocallyConstantHom_apply_apply {U : Opens (TopCat.of M)} (n : LocallyC
 omit [Fact (0 < p)] in
 variable {p} in
 /-- For `p ≠ 0` the map `n ↦ n • p` is injective. -/
-theorem injective_ofLocallyConstantHom (hp : p ≠ 0) (U : Opens (TopCat.of M)) :
+theorem ofLocallyConstantHom_injective (hp : p ≠ 0) (U : Opens (TopCat.of M)) :
     Function.Injective (ofLocallyConstantHom IM M p U) := fun _ _ h ↦
   LocallyConstant.ext fun x ↦ smul_left_injective ℤ hp <|
     congrArg (fun f : C^∞⟮IM, U; 𝓘(ℝ), ℝ⟯ ↦ f x) h
@@ -299,10 +300,10 @@ def exponentialShortComplex : ShortComplex (TopCat.Sheaf AddCommGrpCat (TopCat.o
     (ofLocallyConstant_comp_coeAddCircle IM M p)
 
 instance mono_ofLocallyConstant : Mono (ofLocallyConstant IM M p) := by
-  have : Mono (ofLocallyConstant IM M p).hom :=
-    @NatTrans.mono_of_mono_app _ _ _ _ _ _ _ fun U ↦
-      (AddCommGrpCat.mono_iff_injective _).2
-        (injective_ofLocallyConstantHom IM M (Fact.out : (0 : ℝ) < p).ne' U.unop)
+  have (U : (Opens (TopCat.of M))ᵒᵖ) : Mono ((ofLocallyConstant IM M p).hom.app U) :=
+    (AddCommGrpCat.mono_iff_injective _).2
+      (ofLocallyConstantHom_injective IM M (Fact.out : (0 : ℝ) < p).ne' U.unop)
+  have : Mono (ofLocallyConstant IM M p).hom := NatTrans.mono_of_mono_app _
   exact Sheaf.Hom.mono_of_presheaf_mono _ _ _
 
 instance epi_coeAddCircle : Epi (coeAddCircle IM M p) :=
@@ -328,32 +329,27 @@ theorem exponentialShortComplex_shortExact : (exponentialShortComplex IM M p).Sh
 
 section Cohomology
 
-variable [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M] [SecondCountableTopology M]
+variable [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M] [SigmaCompactSpace M]
 
 /-- **The connecting maps of the exponential sequence are surjective.** On a Hausdorff,
-second-countable finite-dimensional manifold, every class of `Hⁿ⁺¹(M; ℤ_M)` is the image under the
+`σ`-compact finite-dimensional manifold, every class of `Hⁿ⁺¹(M; ℤ_M)` is the image under the
 connecting map of a class of `Hⁿ(M; C^∞(-, AddCircle p))`, since `Hⁿ⁺¹(M; C^∞(-, ℝ)) = 0`. -/
-theorem surjective_δ_exponentialShortComplex (n : ℕ) :
+theorem δ_exponentialShortComplex_surjective (n : ℕ) :
     Function.Surjective
-      (Sheaf.H.δ (exponentialShortComplex_shortExact IM M p) n (n + 1) rfl) := fun x ↦
-  have : Subsingleton ((exponentialShortComplex IM M p).X₂.H (n + 1)) :=
-    subsingleton_H_smoothSheafAddCommGroup IM (n + 1) n.succ_pos
-  Sheaf.H.longSequence_exact₁ _ x (Subsingleton.elim _ _) rfl
+      (Sheaf.H.δ (exponentialShortComplex_shortExact IM M p) n (n + 1) rfl) :=
+  Sheaf.H.δ_surjective _ n (n + 1) rfl (subsingleton_H_of_pos IM (n + 1) n.succ_pos)
 
 /-- **The connecting maps of the exponential sequence are injective in positive degrees.** On a
-Hausdorff, second-countable finite-dimensional manifold, the connecting map
+Hausdorff, `σ`-compact finite-dimensional manifold, the connecting map
 `Hⁿ(M; C^∞(-, AddCircle p)) ⟶ Hⁿ⁺¹(M; ℤ_M)` is injective for `n ≥ 1`, since
 `Hⁿ(M; C^∞(-, ℝ)) = 0`. -/
-theorem injective_δ_exponentialShortComplex {n : ℕ} (hn : 0 < n) :
+theorem δ_exponentialShortComplex_injective {n : ℕ} (hn : 0 < n) :
     Function.Injective
-      (Sheaf.H.δ (exponentialShortComplex_shortExact IM M p) n (n + 1) rfl) := by
-  have : Subsingleton ((exponentialShortComplex IM M p).X₂.H n) :=
-    subsingleton_H_smoothSheafAddCommGroup IM n hn
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  obtain ⟨y, rfl⟩ := Sheaf.H.longSequence_exact₃ _ x rfl hx
-  rw [Subsingleton.elim y 0, map_zero]
+      (Sheaf.H.δ (exponentialShortComplex_shortExact IM M p) n (n + 1) rfl) :=
+  (Sheaf.H.δ_bijective _ n (n + 1) rfl (subsingleton_H_of_pos IM n hn)
+    (subsingleton_H_of_pos IM (n + 1) n.succ_pos)).1
 
-/-- **The exponential connecting isomorphism.** On a Hausdorff, second-countable
+/-- **The exponential connecting isomorphism.** On a Hausdorff, `σ`-compact
 finite-dimensional manifold `M` and for `n ≥ 1`, the connecting map of the smooth exponential
 sequence is an isomorphism `Hⁿ(M; C^∞(-, AddCircle p)) ≃+ Hⁿ⁺¹(M; ℤ_M)`. For `n = 1` and `p = 1`
 this is the map `H¹(M; C^∞(-, ℝ / ℤ)) ≃+ H²(M; ℤ_M)` through which the first Chern class of a
@@ -362,7 +358,8 @@ def exponentialδAddEquiv {n : ℕ} (hn : 0 < n) :
     (smoothSheafAddCommGroup IM 𝓘(ℝ) M (AddCircle p)).H n ≃+
       (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of M) ℤ).H (n + 1) :=
   AddEquiv.ofBijective (Sheaf.H.δ (exponentialShortComplex_shortExact IM M p) n (n + 1) rfl)
-    ⟨injective_δ_exponentialShortComplex IM M p hn, surjective_δ_exponentialShortComplex IM M p n⟩
+    (Sheaf.H.δ_bijective _ n (n + 1) rfl (subsingleton_H_of_pos IM n hn)
+      (subsingleton_H_of_pos IM (n + 1) n.succ_pos))
 
 @[simp]
 theorem exponentialδAddEquiv_apply {n : ℕ} (hn : 0 < n)
