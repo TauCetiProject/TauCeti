@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
+public import TauCeti.LinearAlgebra.Matrix.Permutation
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.RingTheory.Valuation.Basic
 
@@ -41,6 +43,8 @@ transvection membership properties:
   `TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff`: a diagonal matrix `diagGL t` normalising `I₁`
   has weakly increasing entry valuations, and in fact normalises `I₁` iff all of its diagonal
   entries share a common valuation.
+* `TauCeti.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne`: for a uniformizer `ϖ` and `a : Fin N`,
+  the monomial matrix `permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a` conjugates `I₁` into `I₁`.
 
 ## References
 
@@ -48,6 +52,10 @@ transvection membership properties:
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.v_diag_eq_one_of_mem_proIwahori`, `New.diagGL_conj_mem_proIwahori_of_v_eq_one`, and
   `New.transvectionGL_mem_proIwahori`.
+* `TauCeti.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne` is adapted from
+  `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.conj_finCycle_inv_mul_diagGL_mem_proIwahori`.
 -/
 
 public section
@@ -299,5 +307,62 @@ theorem diagGL_mem_normalizer_map_iwahoriOne_iff {t : m → Kˣ} :
     simp only [mem_map_iwahoriOne_iff, hval, diagGL_mul_mul_inv_apply_self]
 
 end
+
+/-- For a uniformizer `ϖ : Kˣ` of a valuation subring `A` and any `a : Fin N`, the monomial matrix
+`n = permutationGL (Equiv.addRight a)⁻¹ * diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` conjugates
+the pro-`p` Iwahori subgroup `I₁` into itself. -/
+theorem conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne {K : Type*} [Field K]
+    (A : ValuationSubring K) {N : ℕ} [NeZero N] {ϖ : Kˣ} (hϖ : A.valuation (ϖ : K) < 1)
+    (hϖ_max : ∀ x : K, A.valuation x < 1 → A.valuation x ≤ A.valuation (ϖ : K))
+    (a : Fin N) {k : GL (Fin N) K}
+    (hk : k ∈ (iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K))) :
+    (permutationGL (Equiv.addRight a)⁻¹ *
+        diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ * k *
+      (permutationGL (Equiv.addRight a)⁻¹ *
+        diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)) ∈
+      (iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  let s : Fin N → Kˣ := fun i ↦ if a ≤ i then ϖ⁻¹ else 1
+  let π : Equiv.Perm (Fin N) := Equiv.addRight a
+  let n : GL (Fin N) K := permutationGL π⁻¹ * diagGL s
+  have hpos : 0 < A.valuation (ϖ : K) := pos_iff_ne_zero.mpr (by simp)
+  have hsub (x : Fin N) : (x - a).val = if a ≤ x then x.val - a.val else N + x.val - a.val := by
+    rw [Fin.val_sub]
+    by_cases h : a ≤ x
+    · have : N - a.val + x.val = N + (x.val - a.val) := by have : a.val ≤ x.val := h; omega
+      rw [ite_eq_left h, this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
+    · have : x.val < a.val := not_le.mp h; rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]; omega
+  obtain ⟨hk1, hklow, hkdiag⟩ := (mem_map_iwahoriOne_iff (A := A)).mp hk
+  have hentry (i j : Fin N) :
+      ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
+        ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) := by
+    have h1 : n⁻¹ * k * n = diagGL s⁻¹ * (permutationGL π * k * (permutationGL π)⁻¹) *
+        (diagGL s⁻¹)⁻¹ := by simp [n, map_inv, mul_assoc]
+    rw [h1, diagGL_mul_mul_inv_apply, permutationGL_mul_mul_inv, Equiv.coe_reindexGL,
+      Matrix.submatrix_apply]; simp [π, sub_eq_add_neg]
+  have hsame (i j : Fin N) (hs : s i = s j) :
+      ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) =
+        (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) := by
+    rw [hs, mul_comm _ (k _ _), mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one]
+  rw [mem_map_iwahoriOne_iff]
+  refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ by rw [hentry, hsame i i rfl]; exact hkdiag _⟩
+  · rw [hentry]
+    by_cases hi : a ≤ i <;> by_cases hj : a ≤ j
+    · rw [hsame i j (by simp [s, hi, hj])]; exact hk1 _ _
+    · dsimp only [s]; rw [ite_eq_left hi, ite_eq_right hj, inv_inv, Units.val_one, mul_one, map_mul]
+      exact (mul_le_of_le_one_right hpos.le (hk1 _ _)).trans hϖ.le
+    · dsimp only [s]; rw [ite_eq_right hi, ite_eq_left hj, inv_one, Units.val_one, one_mul, map_mul,
+        Units.val_inv_eq_inv_val, map_inv₀, mul_inv_le_iff₀ hpos, one_mul]
+      refine hϖ_max _ (hklow ?_)
+      rw [Fin.lt_def, hsub j, hsub i, ite_eq_left hj, ite_eq_right hi]; omega
+    · rw [hsame i j (by simp [s, hi, hj])]; exact hk1 _ _
+  · rw [hentry]
+    by_cases hi : a ≤ i <;> by_cases hj : a ≤ j
+    · rw [hsame i j (by simp [s, hi, hj])]
+      exact hklow (by rw [Fin.lt_def, hsub j, hsub i, ite_eq_left hj, ite_eq_left hi]; omega)
+    · dsimp only [s]; rw [ite_eq_left hi, ite_eq_right hj, inv_inv, Units.val_one, mul_one, map_mul]
+      exact (mul_le_of_le_one_right hpos.le (hk1 _ _)).trans_lt hϖ
+    · exact absurd ((not_le.mp hi).trans_le hj) hji.not_gt
+    · rw [hsame i j (by simp [s, hi, hj])]
+      exact hklow (by rw [Fin.lt_def, hsub j, hsub i, ite_eq_right hj, ite_eq_right hi]; omega)
 
 end TauCeti

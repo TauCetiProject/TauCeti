@@ -9,14 +9,13 @@ public import TauCeti.LinearAlgebra.Matrix.Permutation
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
 
 import TauCeti.Data.Finset.Inversions
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
 
 /-!
 # Injectivity of a strictly dominant `U_t` operator at pro-`p` Iwahori level
 
-Let `K` be a valued field with valuation subring `𝒪` and uniformiser `ϖ ∈ Kˣ` (meaning
+Let `K` be a valued field with valuation subring `𝒪` and uniformizer `ϖ ∈ Kˣ` (meaning
 `𝒪.valuation ϖ < 1` and every `x ∈ K` with `𝒪.valuation x < 1` satisfies
 `𝒪.valuation x ≤ 𝒪.valuation ϖ`), and let `I₁ ⊆ GL_N(K)` be the image of the pro-`p` Iwahori
 subgroup `TauCeti.iwahoriOne (Fin N) 𝒪`. For a smooth `R`-linear representation `ρ` of `GL_m(K)`
@@ -36,14 +35,12 @@ with `I₁` compact of invertible pro-order over `R`:
 
 ## Main results
 
-* `TauCeti.conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne`: for a uniformiser `ϖ` and `a : Fin N`,
-  the monomial matrix `permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a` conjugates `I₁` into `I₁`.
 * `Representation.smoothAverage_apply_permutationGL_swap_eq_zero`: vanishing of
   `e_{I₁} (ρ (permutationGL τ⁻¹) y)` for `y ∈ V^{I₁}` persists across an adjacent transposition
   removing an inversion of `τ`.
 * `Representation.eq_zero_of_smoothAverage_apply_permutationGL_eq_zero`: if `y ∈ V^{I₁}` satisfies
   `e_{I₁} (ρ (permutationGL τ⁻¹) y) = 0` for some permutation `τ`, then `y = 0`.
-* `Representation.iwahoriUOperatorHom_inv_uniformiser_injective`: for each `a : Fin N`, the
+* `Representation.iwahoriUOperatorHom_inv_uniformizer_injective`: for each `a : Fin N`, the
   pro-`p` Iwahori `U`-operator for `s_a i = if a ≤ i then ϖ⁻¹ else 1` is injective on `V^{I₁}`.
 * `Representation.exists_strictMono_iwahoriUOperatorHom_injective`: there exists a strictly
   dominant `t : Fin N → Kˣ` (with `i ↦ 𝒪.valuation (t i)` strictly increasing) such that
@@ -63,67 +60,6 @@ with `I₁` compact of invertible pro-order over `R`:
 public section
 
 open Matrix
-
-namespace TauCeti
-
-/-- For a uniformiser `ϖ : Kˣ` of a valuation subring `A` and any `a : Fin N`, the monomial matrix
-`n = permutationGL (Equiv.addRight a)⁻¹ * diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)` conjugates
-the pro-`p` Iwahori subgroup `I₁` into itself. -/
-theorem conj_addRight_inv_mul_diagGL_mem_map_iwahoriOne {K : Type*} [Field K]
-    (A : ValuationSubring K) {N : ℕ} [NeZero N] {ϖ : Kˣ} (hϖ : A.valuation (ϖ : K) < 1)
-    (hϖ_max : ∀ x : K, A.valuation x < 1 → A.valuation x ≤ A.valuation (ϖ : K))
-    (a : Fin N) {k : GL (Fin N) K}
-    (hk : k ∈ (iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K))) :
-    (permutationGL (Equiv.addRight a)⁻¹ *
-        diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ * k *
-      (permutationGL (Equiv.addRight a)⁻¹ *
-        diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1)) ∈
-      (iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K)) := by
-  let s : Fin N → Kˣ := fun i ↦ if a ≤ i then ϖ⁻¹ else 1
-  let π : Equiv.Perm (Fin N) := Equiv.addRight a
-  let n : GL (Fin N) K := permutationGL π⁻¹ * diagGL s
-  have hpos : 0 < A.valuation (ϖ : K) := pos_iff_ne_zero.mpr (by simp)
-  have hsub (x : Fin N) : (x - a).val = if a ≤ x then x.val - a.val else N + x.val - a.val := by
-    rw [Fin.val_sub]
-    by_cases h : a ≤ x
-    · have : N - a.val + x.val = N + (x.val - a.val) := by have : a.val ≤ x.val := h; omega
-      rw [ite_eq_left h, this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-    · have : x.val < a.val := not_le.mp h; rw [ite_eq_right h, Nat.mod_eq_of_lt (by omega)]; omega
-  obtain ⟨hk1, hklow, hkdiag⟩ := (mem_map_iwahoriOne_iff (A := A)).mp hk
-  have hentry (i j : Fin N) :
-      ((n⁻¹ * k * n : GL (Fin N) K) : Matrix (Fin N) (Fin N) K) i j =
-        ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) := by
-    have h1 : n⁻¹ * k * n = diagGL s⁻¹ * (permutationGL π * k * (permutationGL π)⁻¹) *
-        (diagGL s⁻¹)⁻¹ := by simp [n, map_inv, mul_assoc]
-    rw [h1, diagGL_mul_mul_inv_apply, permutationGL_mul_mul_inv, Equiv.coe_reindexGL,
-      Matrix.submatrix_apply]; simp [π, sub_eq_add_neg]
-  have hsame (i j : Fin N) (hs : s i = s j) :
-      ((s i)⁻¹ : Kˣ) * (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) * (s j : Kˣ) =
-        (k : Matrix (Fin N) (Fin N) K) (i - a) (j - a) := by
-    rw [hs, mul_comm _ (k _ _), mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one]
-  rw [mem_map_iwahoriOne_iff]
-  refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ by rw [hentry, hsame i i rfl]; exact hkdiag _⟩
-  · rw [hentry]
-    by_cases hi : a ≤ i <;> by_cases hj : a ≤ j
-    · rw [hsame i j (by simp [s, hi, hj])]; exact hk1 _ _
-    · dsimp only [s]; rw [ite_eq_left hi, ite_eq_right hj, inv_inv, Units.val_one, mul_one, map_mul]
-      exact (mul_le_of_le_one_right hpos.le (hk1 _ _)).trans hϖ.le
-    · dsimp only [s]; rw [ite_eq_right hi, ite_eq_left hj, inv_one, Units.val_one, one_mul, map_mul,
-        Units.val_inv_eq_inv_val, map_inv₀, mul_inv_le_iff₀ hpos, one_mul]
-      refine hϖ_max _ (hklow ?_)
-      rw [Fin.lt_def, hsub j, hsub i, ite_eq_left hj, ite_eq_right hi]; omega
-    · rw [hsame i j (by simp [s, hi, hj])]; exact hk1 _ _
-  · rw [hentry]
-    by_cases hi : a ≤ i <;> by_cases hj : a ≤ j
-    · rw [hsame i j (by simp [s, hi, hj])]
-      exact hklow (by rw [Fin.lt_def, hsub j, hsub i, ite_eq_left hj, ite_eq_left hi]; omega)
-    · dsimp only [s]; rw [ite_eq_left hi, ite_eq_right hj, inv_inv, Units.val_one, mul_one, map_mul]
-      exact (mul_le_of_le_one_right hpos.le (hk1 _ _)).trans_lt hϖ
-    · exact absurd ((not_le.mp hi).trans_le hj) hji.not_gt
-    · rw [hsame i j (by simp [s, hi, hj])]
-      exact hklow (by rw [Fin.lt_def, hsub j, hsub i, ite_eq_right hj, ite_eq_right hi]; omega)
-
-end TauCeti
 
 namespace Representation
 
@@ -233,27 +169,9 @@ theorem eq_zero_of_smoothAverage_apply_permutationGL_eq_zero {m : Type*} [Fintyp
       simpa [hπ1] using hπ
     · have hex : ∃ i j : m, i ⋖ j ∧ π j < π i := by
         let : LocallyFiniteOrder m := Fintype.toLocallyFiniteOrder
-        by_contra hall; push Not at hall; apply hmono; intro a b hab
-        suffices ∀ n : ℕ, ∀ x z : m, x ≤ z → (Finset.Icc x z).card = n → π x ≤ π z from
-          this _ a b hab rfl
-        intro n
-        induction n using Nat.strong_induction_on with
-        | ind n ihn =>
-          intro x z hxz hcn
-          rcases hxz.eq_or_lt with rfl | hlt
-          · exact le_rfl
-          · by_cases hcov : x ⋖ z
-            · exact hall x z hcov
-            · obtain ⟨w, hxw, hwz⟩ : ∃ w, x < w ∧ w < z := by
-                by_contra hnone; push Not at hnone
-                exact hcov ⟨hlt, fun w hxw hwz ↦ (hnone w hxw).not_gt hwz⟩
-              have h1 : (Finset.Icc x w).card < n := hcn ▸ Finset.card_lt_card
-                (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.Icc_subset_Icc_right hwz.le, fun h ↦
-                  hwz.not_ge ((Finset.mem_Icc.mp (h ▸ Finset.right_mem_Icc.mpr hxz)).right)⟩)
-              have h2 : (Finset.Icc w z).card < n := hcn ▸ Finset.card_lt_card
-                (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.Icc_subset_Icc_left hxw.le, fun h ↦
-                  hxw.not_ge ((Finset.mem_Icc.mp (h ▸ Finset.left_mem_Icc.mpr hxz)).left)⟩)
-              exact (ihn _ h1 x w hxw.le rfl).trans (ihn _ h2 w z hwz.le rfl)
+        by_contra hall
+        push Not at hall
+        exact hmono ((monotone_iff_forall_covBy π).mpr hall)
       obtain ⟨i, j, hij, hlt⟩ := hex
       have hcard_lt : (Finset.univ.inversions (π * Equiv.swap i j)).card < k :=
         hcard ▸ Finset.card_inversions_comp_swap_lt
@@ -261,9 +179,9 @@ theorem eq_zero_of_smoothAverage_apply_permutationGL_eq_zero {m : Type*} [Fintyp
       exact ih _ hcard_lt (π * Equiv.swap i j) rfl
         (smoothAverage_apply_permutationGL_swap_eq_zero ρ hI hy hij hlt hπ)
 
-/-- For a uniformiser `ϖ : Kˣ` of `(Valued.v (R := K)).valuationSubring` and any `a : Fin N`, the
+/-- For a uniformizer `ϖ : Kˣ` of `(Valued.v (R := K)).valuationSubring` and any `a : Fin N`, the
 pro-`p` Iwahori `U`-operator for `s_a i = if a ≤ i then ϖ⁻¹ else 1` is injective on `V^{I₁}`. -/
-theorem iwahoriUOperatorHom_inv_uniformiser_injective {N : ℕ}
+theorem iwahoriUOperatorHom_inv_uniformizer_injective {N : ℕ}
     (ρ : Representation R (GL (Fin N) K) V) [IsSmooth ρ]
     [CompactSpace ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))]
@@ -311,7 +229,7 @@ theorem iwahoriUOperatorHom_inv_uniformiser_injective {N : ℕ}
   exact Subtype.ext ((map_eq_zero_iff (ρ n) (ρ.apply_bijective n).injective).mp hy0)
 
 /-- **Injectivity of a strictly dominant `U_t` operator at pro-`p` Iwahori level.**
-Given a uniformiser `ϖ : Kˣ` of `𝒪 = (Valued.v (R := K)).valuationSubring` (`𝒪.valuation ϖ < 1`
+Given a uniformizer `ϖ : Kˣ` of `𝒪 = (Valued.v (R := K)).valuationSubring` (`𝒪.valuation ϖ < 1`
 and `𝒪.valuation x < 1 → 𝒪.valuation x ≤ 𝒪.valuation ϖ`), there exists a strictly dominant
 diagonal element `t : Fin N → Kˣ` (with `i ↦ 𝒪.valuation (t i)` strictly increasing) such that
 `ρ.iwahoriUOperatorHom hI ⟨diagGL t, _⟩` is injective on `V^{I₁}`. -/
@@ -363,7 +281,7 @@ theorem exists_strictMono_iwahoriUOperatorHom_injective {N : ℕ}
   have hmem : ∀ f ∈ ((List.finRange N).map ds).map (ρ.iwahoriUOperatorHom hI),
       Function.Injective f := by
     simp only [List.mem_map]; rintro _ ⟨_, ⟨a, -, rfl⟩, rfl⟩
-    exact iwahoriUOperatorHom_inv_uniformiser_injective ρ hI hϖ hϖ_max a
+    exact iwahoriUOperatorHom_inv_uniformizer_injective ρ hI hϖ hϖ_max a
   generalize ((List.finRange N).map ds).map (ρ.iwahoriUOperatorHom hI) = l at hmem ⊢
   induction l with
   | nil => exact Function.injective_id
