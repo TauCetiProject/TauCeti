@@ -44,8 +44,8 @@ private theorem eventually_thetaChain_rounding_add_floor_budget_le {ε : ℝ} (h
         (f : ℝ) ≤ x ^ D → (N : ℝ) ≤ x ^ D →
         X * (L * log (2 * a) + f * (N ^ 2 * log (2 * a) + log (2 * a) ^ 2)) ≤ b := by
   let d := max D (1 + ε)
-  have hsmall := ((Real.isLittleO_rpow_mul_exp_rpow_atTop (5 * d) hε
-    (by linarith : ε / 3 < ε)).const_mul_left (15 : ℝ)).eventuallyLE
+  have hsmall := eventually_rpow_mul_log_add_exp_le_exp_rpow (β := ε / 3) hε (by linarith) 0 15 1
+    (5 * d)
   filter_upwards [hsmall, eventually_ge_atTop (1 : ℝ)] with x hsmall hx
   intro b a X L f N hX₀ hX hL₀ hL hf hN
   let u := x ^ d
@@ -60,8 +60,7 @@ private theorem eventually_thetaChain_rounding_add_floor_budget_le {ε : ℝ} (h
     have hu5 : u ^ 5 = x ^ (5 * d) := by
       simpa only [Nat.cast_ofNat, mul_comm d 5] using
         (rpow_mul_natCast (zero_le_one.trans hx) d 5).symm
-    rwa [Real.norm_eq_abs, abs_of_nonneg (by positivity), Real.norm_eq_abs,
-      abs_of_pos (exp_pos _), ← mul_assoc, ← hu5] at hsmall
+    rwa [zero_mul, zero_add, one_mul, ← hu5, ← mul_assoc, mul_comm _ (15 : ℝ)] at hsmall
   have hu₃ : u ^ 3 ≤ u ^ 5 := pow_le_pow_right₀ hu (by decide)
   calc
     _ ≤ (u * exp (x ^ (ε / 3))) *
