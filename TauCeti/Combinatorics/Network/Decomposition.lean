@@ -253,6 +253,10 @@ noncomputable def cycleAssignment : Assignment Q K :=
 theorem pathAssignment_def : D.pathAssignment = (D.paths.map WeightedWalk.assignment).sum :=
   (rfl)
 
+/-- A decomposition with no path components has zero path assignment. -/
+theorem pathAssignment_eq_zero_of_paths_eq_nil (hpaths : D.paths = []) : D.pathAssignment = 0 := by
+  simp [pathAssignment_def, hpaths]
+
 theorem cycleAssignment_def :
     D.cycleAssignment = (D.cycles.map WeightedClosedWalk.assignment).sum :=
   (rfl)
@@ -429,7 +433,8 @@ theorem pos_of_mem_arrows_of_mem_cycles {c : WeightedClosedWalk Q K} (hc : c ∈
 theorem paths_eq_nil_and_cycles_eq_nil_iff : D.paths = [] ∧ D.cycles = [] ↔ f = 0 := by
   constructor
   · rintro ⟨hp, hc⟩
-    rw [← D.pathAssignment_add_cycleAssignment, pathAssignment_def, cycleAssignment_def, hp, hc]
+    rw [← D.pathAssignment_add_cycleAssignment, D.pathAssignment_eq_zero_of_paths_eq_nil hp,
+      cycleAssignment_def, hc]
     simp
   · rintro rfl
     refine ⟨D.paths_eq_nil_iff.2 isCirculation_zero,
