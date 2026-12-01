@@ -39,7 +39,7 @@ have trivial common kernel with every finite subintersection nonzero.
 On a Noetherian `R`-submodule `F ⊆ D`, `ϖ`-torsion modulo an `A`-submodule `N ⊆ D` stabilizes at
 a uniform power: there exists `k : ℕ` such that `ϖ ^ (k + 1) • z ∈ N` implies `ϖ ^ k • z ∈ N` for
 every `z ∈ F` (`Submodule.exists_pow_smul_mem_of_pow_succ_smul_mem`), used for idempotent lifting
-in `TauCeti/AlgebraicGeometry/Sites/Etale/ProperBaseChange/LineCharts.lean`.
+in `TauCeti/RingTheory/IntegralClosure/AbsolutelyIntegrallyClosed/LineCharts.lean`.
 
 ## References
 

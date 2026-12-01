@@ -41,8 +41,8 @@ locally constant `ZMod ℓ`-valued functions on spectra modulo `I`:
   `D` is integral over `A[t, s]` with `t * s = 1`, and `I` satisfies the extension-divisibility
   property, compatible clopens of `Spec (B / J)` and `Spec (C / L)` descend to a basic open of a
   single element of `A`.
-* `TauCeti.exists_locallyConstant_eq_sub_of_pow_eq_mul`: general Kummer surjectivity from an
-  `ℓ`-th-power factorization hypothesis.
+* `TauCeti.exists_locallyConstant_eq_comap_sub_comap_of_pow_eq_mul`: general Kummer surjectivity
+  from an `ℓ`-th-power factorization hypothesis.
 * `TauCeti.exists_locallyConstant_eq_comap_sub_comap_of_isLocalRing`,
   `TauCeti.exists_locallyConstant_eq_comap_sub_comap_of_away`: when `D` is a domain, `A`, `B`, `C`
   are absolutely integrally closed, `ℓ` is invertible in `A`, and `I` satisfies extension
@@ -57,7 +57,7 @@ Adapted from `New.Variety.exists_eq_basicOpen_of_isClopen_of_preimage_eq` and
 `New.Variety.exists_eq_locConstSpec_map_sub_map` in
 `src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
-TauCeti's `TauCeti.IsAbsolutelyIntegrallyClosed`, `TauCeti.HenselianLocalRing.exists_aeval_eq`, and
+TauCeti's `TauCeti.IsAbsolutelyIntegrallyClosed`, `TauCeti.HenselianLocalRing.exists_eq_aeval`, and
 `PrimeSpectrum.fiberIdempotent`.
 -/
 
@@ -406,7 +406,7 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
       IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
     exact fun h ↦ hϖ (isUnit_of_mul_isUnit_left h)
   obtain ⟨x, hx⟩ : ∃ x : e → A, ∀ k : e, x k = MvPolynomial.aeval x ((ϖ • p) k) :=
-    HenselianLocalRing.exists_aeval_eq (fun k ↦ hcoeff k 0) fun k j ↦ hcoeff k (Finsupp.single j 1)
+    HenselianLocalRing.exists_eq_aeval (fun k ↦ hcoeff k 0) fun k j ↦ hcoeff k (Finsupp.single j 1)
   -- Phase 5: evaluate at `x` and combine the identities with `linear_combination`.
   let ev : MvPolynomial e D →+* D := MvPolynomial.eval (algebraMap A D ∘ x)
   let a₀ : B := ∑ k, x k • a k
@@ -522,7 +522,7 @@ private theorem algebraMap_residueField_eq_pow_of_sub_mem {A R' D : Type*} [Comm
 factors as `a * b` with `a ≡ 1 (mod J)` and `b ≡ 1 (mod L)`, then every locally constant
 `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and
 `Spec (C / L)`. -/
-theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [CommRing A]
+theorem exists_locallyConstant_eq_comap_sub_comap_of_pow_eq_mul {A B C D : Type*} [CommRing A]
     [CommRing B] [CommRing C] [CommRing D] [Algebra A B] [Algebra A C] [Algebra A D] [Algebra B D]
     [Algebra C D] [IsScalarTower A B D] [IsScalarTower A C D] [IsDomain D] {ℓ : ℕ}
     (hℓ : IsUnit (ℓ : A)) [IsAbsolutelyIntegrallyClosed A] [IsAbsolutelyIntegrallyClosed B]
@@ -635,7 +635,7 @@ private theorem exists_locallyConstant_eq_comap_sub_comap_of_nonunit_factor {A B
       W ^ ℓ = algebraMap B D a * algebraMap C D b ∧
         Ideal.Quotient.mk J a = 1 ∧ Ideal.Quotient.mk L b = 1 ∧
         Ideal.Quotient.mk K w = Ideal.Quotient.mk K W from
-    exists_locallyConstant_eq_sub_of_pow_eq_mul hℓ hJK hLK
+    exists_locallyConstant_eq_comap_sub_comap_of_pow_eq_mul hℓ hJK hLK
       (Ideal.Quotient.mk_surjective.forall.mpr h_factor) u
   subst hJ hL hK
   intro w hw

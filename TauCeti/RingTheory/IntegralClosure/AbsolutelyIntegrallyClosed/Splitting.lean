@@ -21,10 +21,11 @@ import Mathlib.RingTheory.Ideal.Prod
 import Mathlib.RingTheory.Spectrum.Prime.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Valuation.LocalSubring
+import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Field.LinearFractional
-import TauCeti.AlgebraicGeometry.Sites.Etale.ProperBaseChange.LineCharts
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.LineCharts
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Localization.Away.AdjoinInv
 import TauCeti.RingTheory.Subring.Basic
@@ -98,13 +99,14 @@ Adapted from `New.Variety.absIntegrallyClosedSubrings`,
 `New.Variety.absIntegrallyClosedSubrings.quotientFunctor`,
 `New.Variety.IsMayerVietorisExact`,
 `New.Variety.absIntegrallyClosedSubrings.exists_valuationSubring_mem_range_comap`,
-`New.Variety.absIntegrallyClosedSubrings.IsSplitting`, and
+`New.Variety.absIntegrallyClosedSubrings.IsSplitting`,
+`New.Variety.IsAbsIntegrallyClosed.exists_notMem_and_inv_notMem`, and
 `New.Variety.absIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExact` in
 `src/Lib/Cohomology/ProperBaseChange/SubringSplitting.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
 TauCeti's `TauCeti.IsAbsolutelyIntegrallyClosed` and Mathlib's
 `Subring.eq_iInf_of_isIntegrallyClosedIn`. See
-`TauCeti/AlgebraicGeometry/Sites/Etale/ProperBaseChange/LineCharts.lean` for the line-chart,
+`TauCeti/RingTheory/IntegralClosure/AbsolutelyIntegrallyClosed/LineCharts.lean` for the line-chart,
 Kummer, and Hensel sources.
 -/
 
@@ -749,6 +751,47 @@ private theorem exists_comap_eq_and_comap_eq_of_adjoinChart [PreValuationRing D]
         exact hk₂
   exact ⟨f, LocallyConstant.ext hf₁, LocallyConstant.ext hf₂⟩
 
+/-- **Splitting dichotomy for an absolutely integrally closed subring.** If `S` is an absolutely
+integrally closed subring of a field `K` that is not a valuation ring (`¬∀ x : K, x ∈ S ∨ x⁻¹ ∈ S`)
+and `I` is an ideal of `S`, then there exists `t : K` with `t ∉ S` and `t⁻¹ ∉ S` such that either
+`S` is local, or some `b : S` satisfies `(b : K) * (1 - t) = 1` and either `b * (b - 1) ∈ I` or
+every `r ∈ I` admits `ε : S` with `ε + r * ε ^ 2 = 1`. -/
+private theorem exists_notMem_and_inv_notMem_of_isAbsolutelyIntegrallyClosed {K : Type*} [Field K]
+    (S : Subring K) [hS : TauCeti.IsAbsolutelyIntegrallyClosed S] (I : Ideal S)
+    (hnot : ¬∀ x : K, x ∈ S ∨ x⁻¹ ∈ S) :
+    ∃ t : K, t ∉ S ∧ t⁻¹ ∉ S ∧
+      ((∃ b : S, (b : K) * (1 - t) = 1 ∧
+          (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1)) ∨
+        IsLocalRing S) := by
+  by_contra hnone
+  have hunit : ∀ b : S, (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1) →
+      IsUnit b ∨ IsUnit (1 - b) := fun b hb ↦ by
+    by_contra h
+    push Not at h
+    obtain ⟨t, ht, ht_inv, hmul⟩ := Subring.exists_notMem_and_inv_notMem_of_not_isUnit b h.1 h.2
+    exact hnone ⟨t, ht, ht_inv, Or.inl ⟨b, hmul, hb⟩⟩
+  have hsolve : ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1 := fun r hr ↦ by
+    nontriviality S
+    let p : Polynomial S := Polynomial.X ^ 2 - Polynomial.X - Polynomial.C r
+    have hp_monic : p.Monic := by dsimp only [p]; monicity!
+    have hp_deg : 0 < p.natDegree := by
+      have : p.natDegree = 2 := by dsimp only [p]; compute_degree!
+      omega
+    obtain ⟨ρ, hρ⟩ := hS.exists_root p hp_monic hp_deg
+    have hprod : ρ * (ρ - 1) = r := by
+      have h0 : ρ ^ 2 - ρ - r = 0 := by simpa [p, Polynomial.IsRoot] using hρ
+      linear_combination h0
+    obtain hu | hu := hunit ρ (Or.inl (by rwa [hprod]))
+    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
+      exact ⟨ε, by linear_combination (ρ * ε - ε + 1) * hε - ε ^ 2 * hprod⟩
+    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
+      exact ⟨ε, by linear_combination (1 - ρ * ε) * hε - ε ^ 2 * hprod⟩
+  have hlocal : IsLocalRing S :=
+    IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun a ↦ hunit a (Or.inr hsolve)
+  push Not at hnot
+  obtain ⟨t, ht, ht_inv⟩ := hnot
+  exact hnone ⟨t, ht, ht_inv, Or.inr hlocal⟩
+
 /-- Translate the splitting dichotomy branch for `t ∉ B, t⁻¹ ∉ B` into the line-chart hypothesis
 on `adjoinChart B t` and `adjoinChart B t⁻¹`. -/
 private theorem lineChart_cases_of_dichotomy [IsAlgClosed K] (J : Ideal D)
@@ -875,7 +918,7 @@ theorem absolutelyIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExa
       (absolutelyIntegrallyClosedSubrings.locallyConstantFunctor J γ (ZMod ℓ)).IsMayerVietorisExact
         h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le := by
   obtain ⟨t, ht, ht_inv, h_case⟩ :=
-    Subring.exists_notMem_and_inv_notMem_of_isAbsolutelyIntegrallyClosed B.val
+    exists_notMem_and_inv_notMem_of_isAbsolutelyIntegrallyClosed B.val
       (absolutelyIntegrallyClosedSubrings.extendedIdeal J B) hB
   exact ⟨absolutelyIntegrallyClosedSubrings.adjoinChart B t,
     absolutelyIntegrallyClosedSubrings.adjoinChart B t⁻¹,

@@ -16,9 +16,6 @@ import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.ScaleRoots
-import Mathlib.Tactic.ComputeDegree
-import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Subring.Basic
 
 /-!
 # Absolutely integrally closed rings
@@ -68,20 +65,11 @@ be stable under the quotients and localizations used to cut a valuation ring int
   integrally closed ring `A`, if a monic polynomial `p : A[X]` satisfies `p.eval₂ f x = 0` along a
   ring homomorphism `f : A →+* B` into an integral domain `B`, then `p` has a root `a : A` with
   `f a = x`.
-* `Subring.exists_notMem_and_inv_notMem_of_isAbsolutelyIntegrallyClosed`: splitting dichotomy for a
-  non-valuation absolutely integrally closed subring `S ≤ K` and an ideal `I` of `S`.
 
 ## References
 
 * B. Bhatt, A. Mathew, *The arc-topology*, Forum Math. Pi 9 (2021), Definition 3.26.
 * The Stacks Project, *More on Algebra*, the section on absolutely integrally closed rings.
-
-## Provenance
-
-`Subring.exists_notMem_and_inv_notMem_of_isAbsolutelyIntegrallyClosed` is adapted from
-`New.Variety.IsAbsIntegrallyClosed.exists_notMem_and_inv_notMem` in
-`src/Lib/Cohomology/ProperBaseChange/SubringSplitting.lean` of `grh-lean`
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -353,48 +341,3 @@ instance isAbsolutelyIntegrallyClosed_comap [IsIntegrallyClosed V] [IsFractionRi
     rwa [map_zero, ← eval₂_at_apply, hφv]
 
 end Subfield
-
-namespace Subring
-
-/-- **Splitting dichotomy for an absolutely integrally closed subring.** If `S` is an absolutely
-integrally closed subring of a field `K` that is not a valuation ring (`¬∀ x : K, x ∈ S ∨ x⁻¹ ∈ S`)
-and `I` is an ideal of `S`, then there exists `t : K` with `t ∉ S` and `t⁻¹ ∉ S` such that either
-`S` is local, or some `b : S` satisfies `(b : K) * (1 - t) = 1` and either `b * (b - 1) ∈ I` or
-every `r ∈ I` admits `ε : S` with `ε + r * ε ^ 2 = 1`. -/
-theorem exists_notMem_and_inv_notMem_of_isAbsolutelyIntegrallyClosed {K : Type*} [Field K]
-    (S : Subring K) [hS : TauCeti.IsAbsolutelyIntegrallyClosed S] (I : Ideal S)
-    (hnot : ¬∀ x : K, x ∈ S ∨ x⁻¹ ∈ S) :
-    ∃ t : K, t ∉ S ∧ t⁻¹ ∉ S ∧
-      ((∃ b : S, (b : K) * (1 - t) = 1 ∧
-          (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1)) ∨
-        IsLocalRing S) := by
-  by_contra hnone
-  have hunit : ∀ b : S, (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1) →
-      IsUnit b ∨ IsUnit (1 - b) := fun b hb ↦ by
-    by_contra h
-    push Not at h
-    obtain ⟨t, ht, ht_inv, hmul⟩ := Subring.exists_notMem_and_inv_notMem_of_not_isUnit b h.1 h.2
-    exact hnone ⟨t, ht, ht_inv, Or.inl ⟨b, hmul, hb⟩⟩
-  have hsolve : ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1 := fun r hr ↦ by
-    nontriviality S
-    let p : Polynomial S := Polynomial.X ^ 2 - Polynomial.X - Polynomial.C r
-    have hp_monic : p.Monic := by dsimp only [p]; monicity!
-    have hp_deg : 0 < p.natDegree := by
-      have : p.natDegree = 2 := by dsimp only [p]; compute_degree!
-      omega
-    obtain ⟨ρ, hρ⟩ := hS.exists_root p hp_monic hp_deg
-    have hprod : ρ * (ρ - 1) = r := by
-      have h0 : ρ ^ 2 - ρ - r = 0 := by simpa [p, Polynomial.IsRoot] using hρ
-      linear_combination h0
-    obtain hu | hu := hunit ρ (Or.inl (by rwa [hprod]))
-    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
-      exact ⟨ε, by linear_combination (ρ * ε - ε + 1) * hε - ε ^ 2 * hprod⟩
-    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
-      exact ⟨ε, by linear_combination (1 - ρ * ε) * hε - ε ^ 2 * hprod⟩
-  have hlocal : IsLocalRing S :=
-    IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun a ↦ hunit a (Or.inr hsolve)
-  push Not at hnot
-  obtain ⟨t, ht, ht_inv⟩ := hnot
-  exact hnone ⟨t, ht, ht_inv, Or.inr hlocal⟩
-
-end Subring
