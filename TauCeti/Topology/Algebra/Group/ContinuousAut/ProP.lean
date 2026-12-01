@@ -24,10 +24,10 @@ Frattini subgroup.
 The continuous automorphisms of `G` acting trivially on the Frattini quotient `G ⧸ Φ(G)` form the
 kernel of `ContinuousAut.mapQuotient : ContinuousAut G →* MulAut (G ⧸ Φ(G))`. In the congruence
 topology, every quotient of this kernel by an open normal subgroup is a `p`-group. When `G` is
-topologically finitely generated, the kernel is open and of finite index. If `G` is also
-profinite, the kernel embeds as the closed subgroup of compatible families in a product of finite
-`p`-groups, so it is pro-`p` in the usual topological sense. Thus the continuous automorphism group
-of a topologically finitely generated pro-`p` group is virtually pro-`p`.
+topologically finitely generated, the kernel is open and of finite index. If `G` is also totally
+disconnected, the coordinate map embeds the kernel into the product of the automorphism groups of
+the finite quotients. The range theorem identifies its image with the compatible families whose
+coordinates act trivially on the corresponding Frattini quotients.
 
 The open-quotient property follows from the finite theorem
 `IsPGroup.isPGroup_ker_mapQuotient_frattini`. A neighbourhood of the identity in the congruence
@@ -42,9 +42,11 @@ Openness holds because `Φ(G)` is an open, topologically characteristic subgroup
 finitely generated compact group, so the kernel is that of a coordinate of the congruence topology;
 the finite index holds because `G ⧸ Φ(G)` is then finite.
 
-For a topologically finitely generated pro-`p` group the kernel consists of the compatible
-families in the product of the finite kernels, taken over the topologically characteristic open
-normal subgroups `N ≤ Φ(G)`. These are cofinal among the open subgroups because `Φ(G)` is open.
+For a compact, totally disconnected, topologically finitely generated group satisfying
+`IsProP p G`, the kernel consists of the compatible families in the product of the finite kernels.
+The coordinates range over the topologically characteristic open normal subgroups `N ≤ Φ(G)`.
+Finite generation gives, inside each open subgroup, such an `N` by
+`IsTopologicallyFinitelyGenerated.exists_isTopCharacteristic_le_proPFrattini`.
 For such `N` the Frattini subgroup of `G ⧸ N` is the image of `Φ(G)`, so an automorphism acts
 trivially on `G ⧸ Φ(G)` exactly when its coordinate on `G ⧸ N` acts trivially on the Frattini
 quotient of `G ⧸ N`. A compatible family of such coordinates is induced by a continuous
@@ -59,13 +61,13 @@ automorphism, by the limit description along a cofinal family
   generated compact group, this kernel is open in the congruence topology.
 * `TauCeti.ContinuousAut.finiteIndex_ker_mapQuotient_proPFrattini`: for a topologically finitely
   generated compact group, this kernel has finite index.
-* `TauCeti.IsProP.mapQuotient_mem_ker_mapQuotient_frattini_iff`: for `N ≤ Φ(G)`, the kernel is
-  detected on the Frattini quotient of the finite `p`-group `G ⧸ N`.
+* `TauCeti.IsProP.mapQuotient_mem_ker_mapQuotient_frattini_iff`: for a topologically
+  characteristic open normal subgroup `N ≤ Φ(G)`, the kernel is detected on the Frattini
+  quotient of the finite `p`-group `G ⧸ N`.
 * `TauCeti.IsProP.range_pi_mapQuotient_ker_proPFrattini`,
-  `TauCeti.ContinuousAut.isEmbedding_pi_mapQuotient_ker_proPFrattini`: for a topologically
-  finitely generated pro-`p` group, the coordinates on the quotients `G ⧸ N`, `N ≤ Φ(G)`
-  topologically characteristic and open, embed the kernel onto the compatible families of
-  elements of the finite kernels.
+  `TauCeti.ContinuousAut.isEmbedding_pi_mapQuotient_ker_proPFrattini`: for a compact, totally
+  disconnected, topologically finitely generated group satisfying `IsProP p G`, the kernel
+  embeds onto the compatible families of elements of the finite kernels.
 
 ## References
 
@@ -127,8 +129,7 @@ theorem IsProP.mapQuotient_mem_ker_mapQuotient_frattini {p : ℕ} [Fact p.Prime]
 open ContinuousAut in
 /-- For a compact group `G` satisfying `IsProP p G`, every quotient of the kernel of
 `ContinuousAut G →* MulAut (G ⧸ proPFrattini p G)` by an open normal subgroup in the congruence
-topology is a `p`-group. For a topologically finitely generated profinite `G`, the description
-by compatible finite-quotient automorphisms below identifies this kernel as a pro-`p` group. -/
+topology is a `p`-group. -/
 theorem IsProP.isProP_ker_mapQuotient_proPFrattini {p : ℕ} [Fact p.Prime] (hG : IsProP p G) :
     IsProP p (mapQuotient (isTopCharacteristic_proPFrattini (G := G) p)).ker := by
   refine isProP_iff.mpr fun V ↦ ?_
@@ -182,10 +183,10 @@ theorem IsProP.mapQuotient_mem_ker_mapQuotient_frattini_iff {p : ℕ} [Fact p.Pr
 
 variable [TotallyDisconnectedSpace G]
 
-/-- For a topologically finitely generated profinite group `G`, the coordinates on the quotients
-`G ⧸ N` by the topologically characteristic open normal subgroups `N ≤ proPFrattini p G` embed
-the kernel of `ContinuousAut G →* MulAut (G ⧸ proPFrattini p G)` into the product of the discrete
-automorphism groups of these finite quotients. -/
+/-- For a compact, totally disconnected, topologically finitely generated group `G`, the quotient
+coordinates embed the kernel of `ContinuousAut G →* MulAut (G ⧸ proPFrattini p G)` into the
+product of the discrete automorphism groups of `G ⧸ N`, indexed by the topologically characteristic
+open normal subgroups `N ≤ proPFrattini p G`. -/
 theorem ContinuousAut.isEmbedding_pi_mapQuotient_ker_proPFrattini
     (hG : IsTopologicallyFinitelyGenerated G) (p : ℕ) :
     letI : ∀ N : {N : OpenNormalSubgroup G //
@@ -207,8 +208,9 @@ theorem ContinuousAut.isEmbedding_pi_mapQuotient_ker_proPFrattini
 
 open ContinuousAut in
 /-- **The kernel on the Frattini quotient consists of compatible families in the finite kernels.**
-For a topologically finitely generated pro-`p` group `G`, the coordinates on `G ⧸ N` for
-topologically characteristic open normal subgroups `N ≤ proPFrattini p G` identify the kernel of
+For a compact, totally disconnected, topologically finitely generated group `G` satisfying
+`IsProP p G`, the coordinates on the quotients by the topologically characteristic open normal
+subgroups `N ≤ proPFrattini p G` identify the kernel of
 `ContinuousAut G →* MulAut (G ⧸ proPFrattini p G)` with the families of automorphisms `σ N` of
 the finite `p`-groups `G ⧸ N` that act trivially on the Frattini quotients of `G ⧸ N` and are
 compatible with the quotient maps `G ⧸ N → G ⧸ M` for `N ≤ M`. The coordinate map is injective
