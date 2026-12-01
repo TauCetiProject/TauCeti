@@ -47,10 +47,23 @@ theorem mem_limWithTopology {x : F.Product} :
     x ∈ F.limWithTopology ↔ ∀ n, F.transition n (x (n + 1)) = x n := by
   rw [limWithTopology_def, mem_lim]
 
+/-- The coordinates of a point in the product-subspace limit satisfy the transition equations. -/
+@[simp]
+theorem transition_val_limWithTopology_succ (x : F.limWithTopology) (n : ℕ) :
+    F.transition n (x.val (n + 1)) = x.val n :=
+  F.mem_limWithTopology.mp x.property n
+
 /-- A compatible family gives a point of the product-subspace limit. -/
 def limWithTopologyOfFamily (x : F.Product)
     (hx : ∀ n, F.transition n (x (n + 1)) = x n) : F.limWithTopology :=
   ⟨x, F.mem_limWithTopology.mpr hx⟩
+
+/-- The underlying family of a point constructed from a compatible family. -/
+@[simp]
+theorem val_limWithTopologyOfFamily (x : F.Product)
+    (hx : ∀ n, F.transition n (x (n + 1)) = x n) :
+    (F.limWithTopologyOfFamily x hx).val = x :=
+  (rfl)
 
 variable [∀ n, TopologicalSpace (F.obj (op n))]
 
@@ -65,11 +78,11 @@ theorem limWithTopologyπ_apply (n : ℕ) (x : F.limWithTopology) :
   simp [limWithTopologyπ]
 
 /-- The transition sends the projection at level `n + 1` to the projection at level `n`. -/
+-- Apply compatibility before a constructor or lift simplifies the successor projection.
 @[simp↓]
 theorem transition_limWithTopologyπ_succ (x : F.limWithTopology) (n : ℕ) :
     F.transition n (F.limWithTopologyπ (n + 1) x) = F.limWithTopologyπ n x := by
-  simpa only [limWithTopologyπ_apply] using
-    F.transition_coe_lim_succ ⟨x.val, F.limWithTopology_def ▸ x.property⟩ n
+  simpa only [limWithTopologyπ_apply] using F.transition_val_limWithTopology_succ x n
 
 /-- The underlying linear maps of the projections commute with the transitions. -/
 @[simp]
@@ -79,11 +92,10 @@ theorem transition_comp_limWithTopologyπ (n : ℕ) :
   LinearMap.ext fun x ↦ F.transition_limWithTopologyπ_succ x n
 
 /-- The family constructor has the prescribed coordinates. -/
-@[simp↓]
 theorem limWithTopologyπ_limWithTopologyOfFamily (x : F.Product)
     (hx : ∀ n, F.transition n (x (n + 1)) = x n) (n : ℕ) :
     F.limWithTopologyπ n (F.limWithTopologyOfFamily x hx) = x n := by
-  simp [limWithTopologyπ_apply, limWithTopologyOfFamily]
+  simp only [limWithTopologyπ_apply, val_limWithTopologyOfFamily]
 
 /-- A map into the product-subspace limit is continuous exactly when its coordinates are. -/
 theorem continuous_limWithTopology_iff {X : Type*} [TopologicalSpace X]
@@ -117,12 +129,19 @@ def limWithTopologyLift (f : ∀ n, E →L[R] F.obj (op n))
     F.mem_limWithTopology.mpr fun n ↦ LinearMap.congr_fun (hf n) x
 
 /-- Each coordinate of a lifted value is the corresponding component map evaluated there. -/
-@[simp↓]
+@[simp]
+theorem val_limWithTopologyLift_apply (f : ∀ n, E →L[R] F.obj (op n))
+    (hf : ∀ n, F.transition n ∘ₗ (f (n + 1)).toLinearMap = (f n).toLinearMap)
+    (n : ℕ) (x : E) :
+    (F.limWithTopologyLift f hf x).val n = f n x := by
+  simp [limWithTopologyLift]
+
+/-- Evaluating a level projection after lifting recovers the corresponding component. -/
 theorem limWithTopologyπ_limWithTopologyLift_apply (f : ∀ n, E →L[R] F.obj (op n))
     (hf : ∀ n, F.transition n ∘ₗ (f (n + 1)).toLinearMap = (f n).toLinearMap)
     (n : ℕ) (x : E) :
     F.limWithTopologyπ n (F.limWithTopologyLift f hf x) = f n x := by
-  simp [limWithTopologyπ_apply, limWithTopologyLift]
+  simp only [limWithTopologyπ_apply, val_limWithTopologyLift_apply]
 
 /-- Composing a lift with a level projection recovers the corresponding component map. -/
 @[simp]

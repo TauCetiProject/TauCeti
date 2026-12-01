@@ -116,12 +116,20 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → principalUnit
     Continuous f ↔ ∀ n, Continuous (fun x ↦ proj K p n (f x)) :=
   (principalUnitNormTower K p).continuous_limWithTopology_iff
 
-/-- The norm of the projection to level `n+1` is the projection to level `n`. -/
+/-- The norm of the coordinate at level `n + 1` is the coordinate at level `n`. -/
+-- Allow the rule after projection simplification and before self-norm simplification.
+@[simp, simp↓]
+theorem principalUnitNormLinear_val_succ (n : ℕ) (u : principalUnitNormLimit K p) :
+    principalUnitNormLinear (K n) (K (n + 1)) p (u.val (n + 1)) = u.val n := by
+  simpa only [principalUnitNormTower_transition, ContinuousLinearMap.coe_coe] using!
+    (principalUnitNormTower K p).transition_val_limWithTopology_succ u n
+
+/-- The norm of the projection to level `n + 1` is the projection to level `n`. -/
+-- Apply compatibility before the self norm becomes the identity or a projection is evaluated.
 @[simp↓]
 theorem principalUnitNormLinear_proj_succ (n : ℕ) (u : principalUnitNormLimit K p) :
     principalUnitNormLinear (K n) (K (n + 1)) p (proj K p (n + 1) u) = proj K p n u := by
-  simpa only [proj, principalUnitNormTower_transition, ContinuousLinearMap.coe_coe] using!
-    (principalUnitNormTower K p).transition_limWithTopologyπ_succ u n
+  simpa only [proj_apply] using principalUnitNormLinear_val_succ K p n u
 
 /-- Two norm-compatible families are equal when all their coordinates agree. -/
 @[ext]
@@ -135,12 +143,18 @@ def ofFamily (u : ∀ n, Additive (unitFiltration (K n) 1))
     principalUnitNormLimit K p :=
   ⟨u, (mem_principalUnitNormLimit K p).mpr hu⟩
 
+/-- The underlying family of a point constructed from norm-compatible coordinates. -/
+@[simp]
+theorem val_ofFamily (u : ∀ n, Additive (unitFiltration (K n) 1))
+    (hu : ∀ n, principalUnitNormLinear (K n) (K (n + 1)) p (u (n + 1)) = u n) :
+    (ofFamily K p u hu).val = u :=
+  (rfl)
+
 /-- Forming a point from its coordinates preserves each coordinate. -/
-@[simp↓]
 theorem proj_ofFamily (u : ∀ n, Additive (unitFiltration (K n) 1))
     (hu : ∀ n, principalUnitNormLinear (K n) (K (n + 1)) p (u (n + 1)) = u n) (n : ℕ) :
-    proj K p n (ofFamily K p u hu) = u n :=
-  proj_apply K p n (ofFamily K p u hu)
+    proj K p n (ofFamily K p u hu) = u n := by
+  simp only [proj_apply, val_ofFamily]
 
 variable {E : Type*} [AddCommMonoid E] [Module ℤ_[p] E] [TopologicalSpace E]
 
@@ -162,12 +176,19 @@ def lift (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
       congrArg ContinuousLinearMap.toLinearMap (hf n)
 
 /-- Each coordinate of a lifted value is the corresponding component map evaluated there. -/
-@[simp↓]
+@[simp]
+theorem val_lift_apply (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
+    (hf : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).comp (f (n + 1)) = f n)
+    (n : ℕ) (x : E) :
+    (lift K p f hf x).val n = f n x :=
+  (principalUnitNormTower K p).val_limWithTopologyLift_apply f _ n x
+
+/-- Evaluating a level projection after lifting recovers the corresponding component. -/
 theorem proj_lift_apply (f : ∀ n, E →L[ℤ_[p]] Additive (unitFiltration (K n) 1))
     (hf : ∀ n, (principalUnitNormLinear (K n) (K (n + 1)) p).comp (f (n + 1)) = f n)
     (n : ℕ) (x : E) :
-    proj K p n (lift K p f hf x) = f n x :=
-  (principalUnitNormTower K p).limWithTopologyπ_limWithTopologyLift_apply f _ n x
+    proj K p n (lift K p f hf x) = f n x := by
+  simp only [proj_apply, val_lift_apply]
 
 /-- Projecting the lifted map recovers the prescribed map to that level. -/
 @[simp]
