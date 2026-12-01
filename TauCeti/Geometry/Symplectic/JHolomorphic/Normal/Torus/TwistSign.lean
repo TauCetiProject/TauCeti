@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeterminantS
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Index
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 
 /-!
 # The twisted determinant signs of the normal operator of a torus
@@ -20,7 +19,7 @@ Taubes's count of pseudoholomorphic curves an embedded square-zero torus enters 
 `(σ, i)` read from the determinant signs of `D` twisted by the four real flat sign lines of `C`,
 that is by the sign characters `χ : Λ → ℤ/2`: `σ` is the sign of the untwisted operator and `i` the
 number of negative signs among the three nontrivial twists (`TauCeti.twistIndex`). This file
-defines these signs and reads off the label at regular data.
+defines these signs and reads `(σ, i)` off them at regular data.
 
 **The twisted operators.** A real linear form `c` lifts the sign character `χ` when
 `exp (2π i c ω) = (-1) ^ χ ω` for every `ω ∈ Λ`. Every sign character of a full lattice has such
@@ -43,7 +42,10 @@ Riemann–Roch theorem the realization has index `0`
 (`TauCeti.index_torusCauchyRiemannSobolevL_eq_zero`), so it is bijective exactly when it is
 injective, and its kernel is the space of twisted `C¹` solutions
 (`TauCeti.kerTorusCauchyRiemannSobolevLEquivSignTwisted`). So at regular data, where the four
-twisted operators are nondegenerate, the signs are `±1` and `(σ, i)` is the label of the torus.
+twisted operators are nondegenerate, the signs are `±1`, and `(σ, i)` is read off them. The signs
+are taken relative to the chosen lifts `TauCeti.signCharacterLift χ`; for the trivial character the
+lift is `0`, but for the three nontrivial characters this file does not show that the signs, and so
+`i`, are independent of the chosen lift.
 
 **Complex-linear operators.** When `μ = 0` the operator is complex linear, and so is each of its
 twists. The canonical orientation of a complex-linear operator is its complex orientation, so its
@@ -55,13 +57,11 @@ label is `(+, 0)` (`TauCeti.torusTwistSign_zero_eq_one_iff`), with local series 
 
 ## Main definitions
 
-* `TauCeti.signCharacterLift`: a real linear form lifting a sign character of a full lattice.
 * `TauCeti.torusTwistSign`: the determinant sign of the normal operator of a torus twisted by a
   sign character.
 
 ## Main results
 
-* `TauCeti.exists_cexp_eq_hilbertSign`: every sign character of a full lattice has a lift.
 * `TauCeti.torusTwistSign_eq_zero_iff`: the twisted sign vanishes exactly when the twisted
   operator has a nonzero twisted solution.
 * `TauCeti.twistIndex_torusTwistSign_eq_zero`: a complex-linear normal operator has twist index
@@ -85,76 +85,6 @@ open scoped Manifold ContDiff ENNReal Real
 namespace TauCeti
 
 variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ]
-
-/-! ### Lifts of sign characters -/
-
-section Lift
-
-variable [IsZLattice ℝ Λ.toIntSubmodule]
-
-/-- **Every sign character of a full lattice lifts to a real linear form.** For a full lattice
-`Λ ⊆ ℂ` and a sign character `χ : Λ → ℤ/2` there is a real linear form `c` with
-`exp (2π i c ω) = (-1) ^ χ ω` for every `ω ∈ Λ`. Its phase `exp (2π i c z)` is then a unitary
-frame of the flat real line of `χ` (`TauCeti.linearPhase_mem_signTwisted`). -/
-theorem exists_cexp_eq_hilbertSign (χ : Λ →+ ZMod 2) :
-    ∃ c : ℂ →L[ℝ] ℝ, ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ) := by
-  obtain ⟨L, hL⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ.toIntSubmodule
-  have hmem {x : ℂ} : x ∈ Λ ↔ ∃ m n : ℤ, m * L.ω₁ + n * L.ω₂ = x := by
-    rw [← PeriodPair.mem_lattice, hL, ← Submodule.mem_toAddSubgroup,
-      AddSubgroup.toIntSubmodule_toAddSubgroup]
-  set ω₁ : Λ := ⟨L.ω₁, hmem.2 ⟨1, 0, by simp⟩⟩
-  set ω₂ : Λ := ⟨L.ω₂, hmem.2 ⟨0, 1, by simp⟩⟩
-  have e₁ : L.basis.repr L.ω₁ = Finsupp.single 0 1 := by
-    rw [← PeriodPair.basis_zero, Module.Basis.repr_self]
-  have e₂ : L.basis.repr L.ω₂ = Finsupp.single 1 1 := by
-    rw [← PeriodPair.basis_one, Module.Basis.repr_self]
-  set c : ℂ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
-    ((((χ ω₁).val : ℝ) / 2) • L.basis.coord 0 + (((χ ω₂).val : ℝ) / 2) • L.basis.coord 1)
-  have hc₁ : c L.ω₁ = ((χ ω₁).val : ℝ) / 2 := by simp [c, e₁]
-  have hc₂ : c L.ω₂ = ((χ ω₂).val : ℝ) / 2 := by simp [c, e₂]
-  refine ⟨c, fun g ↦ ?_⟩
-  obtain ⟨m, n, hg⟩ := hmem.1 g.property
-  have hg' : g = m • ω₁ + n • ω₂ := Subtype.ext (by simp [ω₁, ω₂, ← hg, zsmul_eq_mul])
-  -- In the basis, `c g = N / 2` and `χ g = N mod 2` for the integer `N = m χ ω₁ + n χ ω₂`.
-  set N : ℤ := m * (χ ω₁).val + n * (χ ω₂).val
-  have hc : c (Λ.subtype g) = (N : ℝ) / 2 := by
-    rw [hg', map_add, map_zsmul, map_zsmul, map_add, map_zsmul, map_zsmul]
-    simp only [AddSubgroup.subtype_apply, ω₁, ω₂, hc₁, hc₂, N, zsmul_eq_mul]
-    push_cast
-    ring
-  have hχ : χ g = (N : ZMod 2) := by
-    simp [hg', N]
-  rw [hc, hχ, hilbertSign_intCast, Int.cast_negOnePow, ← Complex.exp_pi_mul_I,
-    ← Complex.exp_intCast_mul]
-  congr 1
-  push_cast
-  ring
-
-/-- A **lift of a sign character** `χ` of a full lattice `Λ ⊆ ℂ`: a real linear form `c` with
-`exp (2π i c ω) = (-1) ^ χ ω` for every `ω ∈ Λ` (`TauCeti.cexp_signCharacterLift`), chosen once for
-every `χ`. The trivial character gets the lift `0` (`TauCeti.signCharacterLift_zero`), so that
-its phase frame is the given trivialization. -/
-def signCharacterLift (χ : Λ →+ ZMod 2) : ℂ →L[ℝ] ℝ :=
-  open Classical in if χ = 0 then 0 else (exists_cexp_eq_hilbertSign χ).choose
-
-theorem cexp_signCharacterLift (χ : Λ →+ ZMod 2) (g : Λ) :
-    cexp (2 * π * I * signCharacterLift χ (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ) := by
-  by_cases hχ : χ = 0
-  · simp [signCharacterLift, hχ]
-  · simpa [signCharacterLift, hχ] using (exists_cexp_eq_hilbertSign χ).choose_spec g
-
-@[simp]
-theorem signCharacterLift_zero : signCharacterLift (0 : Λ →+ ZMod 2) = 0 := by
-  simp [signCharacterLift]
-
-/-- The phase of `-2` times a lift is periodic: `exp (2π i (-2 c) ω) = 1` for every `ω ∈ Λ`. -/
-theorem cexp_neg_two_smul_signCharacterLift (χ : Λ →+ ZMod 2) (g : Λ) :
-    cexp (2 * π * I * (-2 • signCharacterLift χ) g) = 1 := by
-  have h := linearPhase_neg_two_smul_periodic (signCharacterLift χ) (cexp_signCharacterLift χ) g 0
-  rwa [zero_add, linearPhase_apply, linearPhase_apply, map_zero, ofReal_zero, mul_zero,
-    Complex.exp_zero] at h
-
-end Lift
 
 /-! ### The determinant sign at regular data -/
 
@@ -208,9 +138,10 @@ For smooth coefficients `ν μ : ℂ ⧸ Λ → ℂ`, a full lattice `Λ` and `1
 `ν + π i (c 1 + i c i)` and `μ e_(-2c)`; this is the determinant sign
 (`Module.Ray.detLineSign`) of the canonical orientation of its realization
 (`TauCeti.torusCanonicalDetLineOrientation`). It is `0` exactly when the twisted operator is
-degenerate (`TauCeti.torusTwistSign_eq_zero_iff`). Taubes's label `(σ, i)` of the torus has
+degenerate (`TauCeti.torusTwistSign_eq_zero_iff`). The pair `(σ, i)` is read off these signs as
 `σ = torusTwistSign A hν hμ hp hp_top 0` and
-`i = TauCeti.twistIndex (torusTwistSign A hν hμ hp hp_top)`. -/
+`i = TauCeti.twistIndex (torusTwistSign A hν hμ hp hp_top)`. The sign uses the chosen lift
+`TauCeti.signCharacterLift χ`; that it does not depend on this choice is not established here. -/
 def torusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) (χ : Λ →+ ZMod 2) : SignType :=
   (torusCanonicalDetLineOrientation A
     (ν := fun x ↦ ν x + π * I * (signCharacterLift χ 1 + I * signCharacterLift χ I))
