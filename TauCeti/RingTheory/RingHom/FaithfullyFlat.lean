@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.RingHom.Flat
 
 /-!
 # Faithful flatness of ring homomorphisms
@@ -25,6 +26,10 @@ under some `f i`. A single flat ring homomorphism is faithfully flat as soon as 
 ideal is contracted from a prime of the target. For a flat algebra whose spectral image has
 complement `V(I)`, faithful flatness after base change is equivalent to the extension of `I`
 being the unit ideal.
+Faithful flatness of `f : A →+* B` is also detected on finitely generated pieces: it suffices
+that any finitely many elements of `A` and of `B` lie in subrings `A' ⊆ A` and `B' ⊆ B` with
+`f(A') ⊆ B'` and `A' → B'` faithfully flat. This reduces faithful flatness of a filtered union to
+faithful flatness of its finite-type stages.
 
 ## Main results
 
@@ -37,6 +42,9 @@ being the unit ideal.
   localizations away from finitely many elements generating the unit ideal is faithfully flat.
 * `RingHom.FaithfullyFlat.of_flat_of_forall_isMaximal_mem_range_comap`: a flat ring homomorphism
   whose prime-spectrum map hits every maximal ideal is faithfully flat.
+* `RingHom.FaithfullyFlat.of_forall_finite_exists_restrict`: faithful flatness is detected on
+  subrings containing any prescribed finite sets, by `RingHom.Flat.of_forall_finite_exists_restrict`
+  and a finite equation `1 = ∑ cᵢ f(mᵢ)` for a maximal ideal `m`.
 -/
 
 public section
@@ -143,6 +151,45 @@ theorem pi_algebraMap_localizationAway {R ι : Type*} [CommRing R] [_root_.Finit
   exact ⟨i, (IsLocalization.map_algebraMap_ne_top_iff_disjoint (Submonoid.powers (f i))
     (Localization.Away (f i)) m).2
     ((Ideal.disjoint_powers_iff_notMem_of_isPrime _).2 hi)⟩
+
+/-- **Faithful flatness is detected on finitely generated pieces.** Let `f : A →+* B` be a ring
+homomorphism such that any finite subsets `s ⊆ A` and `t ⊆ B` lie in subrings `A' ⊇ s` and
+`B' ⊇ t` with `f(A') ⊆ B'` and the restriction `A' →+* B'` faithfully flat. Then `f` is faithfully
+flat. For instance, `B` may be a filtered union of faithfully flat algebras over a filtered union
+of subrings of `A`. -/
+theorem of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A] [CommRing B]
+    [SetLike σA A] [SubringClass σA A] [SetLike σB B] [SubringClass σB B] {f : A →+* B}
+    (h : ∀ s : Set A, s.Finite → ∀ t : Set B, t.Finite → ∃ (A' : σA) (B' : σB)
+      (hf : ∀ x ∈ A', f x ∈ B'), s ⊆ A' ∧ t ⊆ B' ∧ (f.restrict A' B' hf).FaithfullyFlat) :
+    f.FaithfullyFlat := by
+  have hflat : f.Flat := Flat.of_forall_finite_exists_restrict fun s hs t ht ↦ by
+    obtain ⟨A', B', hAB, hs', ht', hff⟩ := h s hs t ht
+    exact ⟨A', B', hAB, hs', ht', hff.flat⟩
+  algebraize [f]
+  rw [← RingHom.algebraMap_toAlgebra f, RingHom.faithfullyFlat_algebraMap_iff]
+  refine ⟨fun m hm ↦ ?_⟩
+  -- Suppose `1 = ∑ cᵢ f(aᵢ)` in `B` with `aᵢ ∈ m`.
+  rw [Ideal.smul_top_eq_map, Ne, Submodule.restrictScalars_eq_top_iff, Ideal.eq_top_iff_one,
+    ← Ideal.span_eq m, Ideal.map_span, ← Ideal.submodule_span_eq, Submodule.mem_span_set']
+  rintro ⟨n, c, g, hcg⟩
+  choose a ha hag using fun i ↦ (g i).property
+  simp only [← hag, RingHom.algebraMap_toAlgebra, smul_eq_mul] at hcg
+  -- The same equation holds in a faithfully flat stage `A' → B'`, where `m ∩ A'` is proper.
+  obtain ⟨A', B', hAB, hs, ht, hff⟩ := h _ (Set.finite_range a) _ (Set.finite_range c)
+  let I : Ideal A' := m.comap (SubringClass.subtype A')
+  have hI : I ≠ ⊤ := fun hI ↦ hm.ne_top <| (Ideal.eq_top_iff_one _).mpr <| by
+    simpa [I] using (Ideal.eq_top_iff_one I).mp hI
+  -- A prime `Q` of `B'` lies over a maximal ideal containing `m ∩ A'`, so `Q` contains `1`.
+  obtain ⟨M, hM, hIM⟩ := I.exists_le_maximal hI
+  obtain ⟨Q, hQ⟩ := (iff_flat_and_comap_surjective.mp hff).2 ⟨M, hM.isPrime⟩
+  have hmem (i : Fin n) : f.restrict A' B' hAB ⟨a i, hs ⟨i, rfl⟩⟩ ∈ Q.asIdeal := by
+    rw [← Ideal.mem_comap, ← PrimeSpectrum.comap_asIdeal, hQ]
+    exact hIM (by simpa [I] using ha i)
+  have h1 : (1 : B') = ∑ i, (⟨c i, ht ⟨i, rfl⟩⟩ : B') *
+      f.restrict A' B' hAB ⟨a i, hs ⟨i, rfl⟩⟩ :=
+    Subtype.ext (by simpa using hcg.symm)
+  exact Q.isPrime.ne_top <| (Ideal.eq_top_iff_one _).mpr <|
+    h1 ▸ Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (hmem i)
 
 end RingHom.FaithfullyFlat
 

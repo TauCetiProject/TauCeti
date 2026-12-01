@@ -54,6 +54,8 @@ and the antipode is read off from its inverse.
 * `Subalgebra.IsHopfSubalgebra`: a subalgebra stable under comultiplication and the
   antipode.
 * `Subalgebra.IsHopfSubalgebra.map`: the image of a Hopf subalgebra under a bialgebra morphism.
+* `Subalgebra.IsHopfSubalgebra.top` and `Subalgebra.IsHopfSubalgebra.range`: the whole algebra
+  and the range of a bialgebra morphism of Hopf algebras are Hopf subalgebras.
 * `Subalgebra.IsHopfSubalgebra.hopfAlgebra`: the restricted Hopf algebra structure, under
   flatness.
 * `Subalgebra.IsHopfSubalgebra.of_finiteDimensional`: over a field, a finite-dimensional
@@ -94,6 +96,15 @@ structure IsHopfSubalgebra (A : Subalgebra R H) : Prop where
 
 namespace IsHopfSubalgebra
 
+/-- The whole algebra is a Hopf subalgebra. -/
+theorem top : (⊤ : Subalgebra R H).IsHopfSubalgebra where
+  comul_mem x _ := by
+    have hsurj : Function.Surjective (toSubmodule (⊤ : Subalgebra R H)).subtype := fun y ↦
+      ⟨⟨y, Algebra.mem_top (R := R)⟩, rfl⟩
+    rw [LinearMap.range_eq_top.mpr (TensorProduct.map_surjective hsurj hsurj)]
+    exact Submodule.mem_top
+  antipode_mem _ _ := Algebra.mem_top
+
 variable {A : Subalgebra R H} (hA : A.IsHopfSubalgebra)
 include hA
 
@@ -111,6 +122,12 @@ theorem map {K : Type*} [Semiring K] [HopfAlgebra R K] (f : H →ₐc[R] K) :
   antipode_mem := by
     rintro _ ⟨a, ha, rfl⟩
     exact ⟨_, hA.antipode_mem ha, BialgHomClass.map_antipode f a⟩
+
+omit hA in
+/-- **The range of a bialgebra morphism of Hopf algebras is a Hopf subalgebra.** -/
+theorem range {K : Type*} [Semiring K] [HopfAlgebra R K] (f : H →ₐc[R] K) :
+    (f : H →ₐ[R] K).range.IsHopfSubalgebra :=
+  Algebra.map_top (f : H →ₐ[R] K) ▸ top.map f
 
 variable [Module.Flat R H] [Module.Flat R A]
 
