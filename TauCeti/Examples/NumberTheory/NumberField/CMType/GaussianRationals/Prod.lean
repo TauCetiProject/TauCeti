@@ -18,15 +18,14 @@ not a field, with the CM type `Ψ = TauCeti.CMType.prod Φ ιΦ`
 (`TauCeti.GaussianRationalsCMType.Square.Ψ`) made of `Φ = {i ↦ I}` on the first factor and
 `ιΦ = {i ↦ -I}` on the second.
 
-The embeddings of `E` factor through the projections
-(`TauCeti.GaussianRationalsCMType.Square.exists_eq_comp_fst_or_snd`) and have nonzero kernels
-(`ker_ne_bot`), so no embedding of `E` has an inverse. The reflex field of `Ψ` is `ℚ(I)`
-(`reflexField_Ψ`), and the reflex norm `N_Ψ : ℚ(I) → E` is the pair of the reflex norms of the
-Gaussian field, `N_Ψ(a) = (N_Φ(a), N_{ιΦ}(a))` (`reflexNorm_Ψ_eq_prod`); for instance
-`N_Ψ(2 + I) = (2 + i, 2 - i)` (`reflexNorm_Ψ_two_add_I`). The representation of `E` over `ℚ(I)`
-with the type trace is `E` itself, with `a ∈ ℚ(I)` acting by `σ a = (φ⁻¹ a, (ιφ)⁻¹ a)`
-(`reflexNorm_Ψ`): no inverse of an embedding of `E` is used, only the inverses of the
-isomorphisms `θ₁, θ₂ : ℚ(i) ≃ ℚ(I)` of the factors.
+The embeddings of `E` factor through the projections (`RingHom.exists_eq_comp_fst_or_snd`) and have
+nonzero kernels (`TauCeti.GaussianRationalsCMType.Square.ker_ne_bot`), so no embedding of `E` has an
+inverse. The reflex field of `Ψ` is `ℚ(I)` (`reflexField_Ψ`), and the reflex norm `N_Ψ : ℚ(I) → E`
+is the pair of the reflex norms of the Gaussian field, `N_Ψ(a) = (N_Φ(a), N_{ιΦ}(a))`
+(`reflexNorm_Ψ_eq_prod`); for instance `N_Ψ(2 + I) = (2 + i, 2 - i)` (`reflexNorm_Ψ_two_add_I`). The
+representation of `E` over `ℚ(I)` with the type trace is `E` itself, with `a ∈ ℚ(I)` acting by
+`σ a = (φ⁻¹ a, (ιφ)⁻¹ a)` (`reflexNorm_Ψ`): no inverse of an embedding of `E` is used, only the
+inverses of the isomorphisms `θ₁, θ₂ : ℚ(i) ≃ ℚ(I)` of the factors.
 -/
 
 public section
@@ -38,20 +37,21 @@ namespace TauCeti.GaussianRationalsCMType.Square
 /-- The CM algebra `ℚ(i) × ℚ(i)`. -/
 abbrev E : Type := K × K
 
+-- A number field is formally unramified over `ℚ`, so its reflex norms are defined.
+attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
+
 /-- `ℚ(i) × ℚ(i)` is formally unramified over `ℚ`, as a product of two number fields. -/
-local instance instFormallyUnramifiedE : Algebra.FormallyUnramified ℚ E := by
-  have : ∀ i : Fin 2, Algebra.FormallyUnramified ℚ ((fun _ : Fin 2 ↦ K) i) := fun _ ↦
-    Algebra.FormallyUnramified.of_isSeparable ℚ K
-  have := (Algebra.FormallyUnramified.pi_iff (R := ℚ) fun _ : Fin 2 ↦ K).2 this
-  exact .of_equiv (AlgEquiv.ofRingEquiv (f := RingEquiv.piFinTwo fun _ : Fin 2 ↦ K)
-    fun _ ↦ rfl)
+local instance instFormallyUnramifiedE : Algebra.FormallyUnramified ℚ E :=
+  .of_equiv (AlgEquiv.ofRingEquiv (f := RingEquiv.piFinTwo fun _ : Fin 2 ↦ K) fun _ ↦ rfl)
 
 /-- The CM type `Ψ = {φ ∘ fst, ιφ ∘ snd}` on `ℚ(i) × ℚ(i)`: `Φ = {i ↦ I}` on the first factor and
 `ιΦ = {i ↦ -I}` on the second. -/
 noncomputable def Ψ : CMType E := CMType.prod Φ (star Φ)
 
-/-- **Embeddings of `ℚ(i) × ℚ(i)` factor through the projections.** -/
-theorem exists_eq_comp_fst_or_snd (ψ : E →+* ℂ) :
+/-! Embeddings of `ℚ(i) × ℚ(i)` factor through the projections
+(`RingHom.exists_eq_comp_fst_or_snd`). -/
+
+example (ψ : E →+* ℂ) :
     (∃ ψ' : K →+* ℂ, ψ = ψ'.comp (RingHom.fst K K)) ∨
       ∃ ψ' : K →+* ℂ, ψ = ψ'.comp (RingHom.snd K K) :=
   RingHom.exists_eq_comp_fst_or_snd ψ
@@ -92,9 +92,6 @@ theorem coe_θ₂ (c : K) : (θ₂ c : ℂ) = star φ c := (rfl)
 
 /-- The reflex field `ℚ(I)` acting on `ℚ(i) × ℚ(i)` through `(θ₁⁻¹, θ₂⁻¹)`. -/
 noncomputable def σ : Φ.reflexField →+* E := θ₁.symm.toRingHom.prod θ₂.symm.toRingHom
-
--- A number field is formally unramified over `ℚ`, so its reflex norm is defined.
-attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
 
 /-- **The reflex norm of `Ψ`** sends `a ∈ ℚ(I)` to `(φ⁻¹ a, (ιφ)⁻¹ a)`: it is the determinant of
 `a` on `ℚ(i) × ℚ(i)`, free of rank one over itself, with `ℚ(I)` acting through `σ`. -/
