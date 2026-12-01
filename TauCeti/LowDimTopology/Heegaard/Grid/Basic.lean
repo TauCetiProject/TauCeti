@@ -274,6 +274,7 @@ def gridStateEquivGenerator : GridState n ≃ G.heegaardRegionSystem.Generator w
 
 /-- The Heegaard diagram of an `n × n` grid diagram has `n!` generators, one for each grid
 state. -/
+@[simp]
 theorem card_generator : Fintype.card G.heegaardRegionSystem.Generator = n.factorial := by
   rw [← Fintype.card_congr G.gridStateEquivGenerator, GridState.card]
 
