@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Data.Set.Function
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ClosedBall
 
 /-!
@@ -311,12 +312,10 @@ private noncomputable def capRestrict (hc₁ : -1 < c) (hc₂ : c < 1) (p : sphe
   invFun y := ⟨capRestrictFun c p ⇑(f⁻¹) y, capRestrictFun_mem hc₁ hc₂ (inv_mem hf) y.property⟩
   left_inv y := Subtype.ext <| by
     rw [Subtype.coe_mk, Subtype.coe_mk, capRestrictFun_capRestrictFun hc₁ hc₂ hf,
-      Diffeomorph.coe_inv, ← Diffeomorph.coe_trans, Diffeomorph.self_trans_symm,
-      Diffeomorph.coe_refl, capRestrictFun_id hc₁ hc₂]
+      Diffeomorph.coe_inv, Diffeomorph.symm_comp_self, capRestrictFun_id hc₁ hc₂]
   right_inv y := Subtype.ext <| by
     rw [Subtype.coe_mk, Subtype.coe_mk, capRestrictFun_capRestrictFun hc₁ hc₂ (inv_mem hf),
-      Diffeomorph.coe_inv, ← Diffeomorph.coe_trans, Diffeomorph.symm_trans_self,
-      Diffeomorph.coe_refl, capRestrictFun_id hc₁ hc₂]
+      Diffeomorph.coe_inv, Diffeomorph.self_comp_symm, capRestrictFun_id hc₁ hc₂]
   contMDiff_toFun := contMDiff_iff_comp_subtypeVal_closedBall.mpr
     (contMDiff_capRestrictFun hc₂ hf)
   contMDiff_invFun := contMDiff_iff_comp_subtypeVal_closedBall.mpr

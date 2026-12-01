@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Extend
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Diffeomorphism.Topology
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 /-!
 # Extending diffeomorphisms of the closed ball by the identity
@@ -88,11 +89,9 @@ noncomputable def closedBallExtendDiffeomorph (hr : 0 < r)
   toFun := closedBallExtend r g
   invFun := closedBallExtend r g.symm
   left_inv y := by
-    rw [closedBallExtend_closedBallExtend hr, ← Diffeomorph.coe_trans, Diffeomorph.self_trans_symm,
-      Diffeomorph.coe_refl, closedBallExtend_id hr]
+    rw [closedBallExtend_closedBallExtend hr, Diffeomorph.symm_comp_self, closedBallExtend_id hr]
   right_inv y := by
-    rw [closedBallExtend_closedBallExtend hr, ← Diffeomorph.coe_trans, Diffeomorph.symm_trans_self,
-      Diffeomorph.coe_refl, closedBallExtend_id hr]
+    rw [closedBallExtend_closedBallExtend hr, Diffeomorph.self_comp_symm, closedBallExtend_id hr]
   contMDiff_toFun := (contDiff_closedBallExtend hg).contMDiff
   contMDiff_invFun := (contDiff_closedBallExtend (g := g⁻¹) (inv_mem hg)).contMDiff
 

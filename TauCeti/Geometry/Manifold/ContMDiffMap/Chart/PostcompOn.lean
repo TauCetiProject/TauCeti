@@ -24,9 +24,11 @@ postcomposition with `κ` (`ContMDiffMap.continuous_of_coe_eq_comp`). And if a `
 `ι : N → F` turns every preferred chart of `N` into such a partial map, namely `extChartAt J y`
 agrees on its source with `κ ∘ ι` for a map `κ` which is `C^n` on an open set `W` with
 `ι ⁻¹' W` equal to that source, then the weak Whitney topology on the maps into `N` is the one
-induced by postcomposition with `ι` (`ContMDiffMap.isInducing_comp_of_eqOn_comp_extChartAt`). This
-applies to the inclusions of the unit sphere and of the closed unit ball into their ambient
-spaces, whose charts are restrictions of stereographic projections and of inversions.
+induced by postcomposition with `ι` (`ContMDiffMap.isInducing_comp_of_eqOn_comp_extChartAt`),
+and postcomposition with `ι` is an embedding when `ι` is injective
+(`ContMDiffMap.isEmbedding_comp_of_eqOn_comp_extChartAt`). This applies to the inclusions of the
+unit sphere and of the closed unit ball into their ambient spaces, whose charts are restrictions
+of stereographic projections and of inversions.
 
 The weak topology convention follows M. Hirsch, *Differential Topology*, GTM 33, Chapter 2, §1.
 -/
@@ -199,5 +201,16 @@ theorem isInducing_comp_of_eqOn_comp_extChartAt (ι : C^n⟮J, N; 𝓘(𝕜, F),
     ((map_continuous f).continuousAt.eventually_mem_extChartAt_source z.property hz).mono
       fun v hv ↦ hκι hv
   rw [heq.iteratedFDerivWithin_eq (hκι hz)]
+
+/-- **Postcomposition with an injective `ι` embeds the maps into `N`** when every preferred chart
+of `N` factors through `ι` on its source, as in
+`ContMDiffMap.isInducing_comp_of_eqOn_comp_extChartAt`. -/
+theorem isEmbedding_comp_of_eqOn_comp_extChartAt (ι : C^n⟮J, N; 𝓘(𝕜, F), F⟯)
+    (hinj : Injective ι)
+    (hι : ∀ y : N, ∃ κ : F → F', ∃ W : Set F, IsOpen W ∧ ContDiffOn 𝕜 n κ W ∧
+      ι ⁻¹' W = (extChartAt J y).source ∧ EqOn (κ ∘ ι) (extChartAt J y) (extChartAt J y).source) :
+    IsEmbedding fun f : C^n⟮I, M; J, N⟯ ↦ ι.comp f :=
+  ⟨isInducing_comp_of_eqOn_comp_extChartAt ι hι, fun f g hfg ↦ ext fun z ↦
+    hinj (by simpa only [comp_apply] using congrArg (· z) hfg)⟩
 
 end ContMDiffMap

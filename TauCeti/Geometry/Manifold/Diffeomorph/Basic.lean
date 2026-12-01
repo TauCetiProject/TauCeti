@@ -18,6 +18,8 @@ The differentials of a diffeomorphism and its inverse undo each other, so the di
 nonzero wherever the tangent space is nontrivial, pulls back only the zero covector to zero
 (`Diffeomorph.comp_mfderiv_eq_zero_iff`), and undoes the pullback of vector fields along the
 diffeomorphism.
+A diffeomorphism composed with its inverse, in either order, is the identity
+(`Diffeomorph.self_comp_symm`, `Diffeomorph.symm_comp_self`).
 Differentiability at a point is also preserved by precomposition and postcomposition with a
 diffeomorphism, so the chain rule for such compositions holds without differentiability
 assumptions, including for maps conjugated by a diffeomorphism near a point, injectivity of the
@@ -54,6 +56,16 @@ namespace Diffeomorph
 @[simp]
 theorem symm_symm (h : M ≃ₘ^n⟮I, J⟯ N) : h.symm.symm = h :=
   Diffeomorph.ext fun _ ↦ rfl
+
+/-- A diffeomorphism composed with its inverse is the identity. -/
+@[simp]
+theorem self_comp_symm (h : M ≃ₘ^n⟮I, J⟯ N) : ⇑h ∘ ⇑h.symm = id :=
+  funext h.apply_symm_apply
+
+/-- The inverse of a diffeomorphism composed with the diffeomorphism is the identity. -/
+@[simp]
+theorem symm_comp_self (h : M ≃ₘ^n⟮I, J⟯ N) : ⇑h.symm ∘ ⇑h = id :=
+  funext h.symm_apply_apply
 
 /-- The partial equivalence underlying a diffeomorphism viewed as a partial diffeomorphism
 is its everywhere-defined equivalence. -/

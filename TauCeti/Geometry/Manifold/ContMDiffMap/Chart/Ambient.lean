@@ -57,12 +57,11 @@ composition with the inclusion of the unit sphere into `E` is a topological embe
 Whitney space of sphere-valued `C^m` maps into that of `E`-valued `C^m` maps. -/
 theorem isEmbedding_coeSphereMap_comp :
     IsEmbedding fun f : C^m⟮I, M; 𝓡 n, sphere (0 : E) 1⟯ ↦ TauCeti.coeSphereMap.comp f := by
-  refine ⟨isInducing_comp_of_eqOn_comp_extChartAt _ fun y ↦ ?_, fun f g hfg ↦ ext fun z ↦
-    Subtype.val_injective (by simpa using congrArg (· z) hfg)⟩
-  obtain ⟨κ, W, hW, hκ, hpre, heq⟩ :=
-    TauCeti.exists_contDiffOn_and_eqOn_comp_coe_extChartAt_sphere (n := n) y
   have hc : ⇑(TauCeti.coeSphereMap (m := m) (n := n) (E := E)) = (↑) :=
     funext TauCeti.coeSphereMap_apply
+  refine isEmbedding_comp_of_eqOn_comp_extChartAt _ (hc ▸ Subtype.val_injective) fun y ↦ ?_
+  obtain ⟨κ, W, hW, hκ, hpre, heq⟩ :=
+    TauCeti.exists_contDiffOn_and_eqOn_comp_coe_extChartAt_sphere (n := n) y
   exact ⟨κ, W, hW, hκ.of_le le_top, hc ▸ hpre, hc ▸ heq⟩
 
 end Sphere
@@ -77,12 +76,11 @@ weak Whitney space of `C^m` maps into the ball, a manifold with boundary, into t
 `C^m` maps. -/
 theorem isEmbedding_subtypeValClosedBall_comp :
     IsEmbedding fun f : C^m⟮I, M; 𝓡∂ n, closedBall (0 : E) 1⟯ ↦ subtypeValClosedBall.comp f := by
-  refine ⟨isInducing_comp_of_eqOn_comp_extChartAt _ fun y ↦ ?_, fun f g hfg ↦ ext fun z ↦
-    Subtype.val_injective (by simpa using congrArg (· z) hfg)⟩
-  obtain ⟨κ, W, hW, hκ, hpre, heq⟩ :=
-    TauCeti.exists_contDiffOn_and_eqOn_comp_coe_extChartAt_closedBall (n := n) y
   have hc : ⇑(subtypeValClosedBall (m := m) (n := n) (E := E)) = (↑) :=
     funext subtypeValClosedBall_apply
+  refine isEmbedding_comp_of_eqOn_comp_extChartAt _ (hc ▸ Subtype.val_injective) fun y ↦ ?_
+  obtain ⟨κ, W, hW, hκ, hpre, heq⟩ :=
+    TauCeti.exists_contDiffOn_and_eqOn_comp_coe_extChartAt_closedBall (n := n) y
   exact ⟨κ, W, hW, hκ.of_le le_top, hc ▸ hpre, hc ▸ heq⟩
 
 end ClosedBall

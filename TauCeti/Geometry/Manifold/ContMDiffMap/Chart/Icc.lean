@@ -77,12 +77,11 @@ space `E` of the source manifold, composition with the inclusion `[a, b] → ℝ
 the weak Whitney space of `C^n` maps into `[a, b]` into that of real `C^n` functions. -/
 theorem isEmbedding_subtypeValIcc_comp [LocallyCompactSpace E] :
     IsEmbedding fun f : C^n⟮I, M; 𝓡∂ 1, Icc a b⟯ ↦ (subtypeValIcc (n := n)).comp f := by
-  refine ⟨isInducing_comp_of_eqOn_comp_extChartAt _ fun y ↦
+  refine isEmbedding_comp_of_eqOn_comp_extChartAt _
+    (coe_subtypeValIcc (a := a) (b := b) (n := n) ▸ Subtype.val_injective) fun y ↦
     ⟨toEuclideanFinOne ∘ chartCoordIcc y, {r | chartCoordIcc y r < b - a},
       isOpen_lt (contDiff_chartCoordIcc (n := 0) y).continuous continuous_const,
-      (toEuclideanFinOne.contDiff.comp (contDiff_chartCoordIcc y)).contDiffOn, ?_, fun p _ ↦ ?_⟩,
-    fun f g hfg ↦ ContMDiffMap.ext fun p ↦ Subtype.val_injective (by
-      simpa only [ContMDiffMap.comp_apply, coe_subtypeValIcc] using congrArg (· p) hfg)⟩
+      (toEuclideanFinOne.contDiff.comp (contDiff_chartCoordIcc y)).contDiffOn, ?_, fun p _ ↦ ?_⟩
   · ext p
     rw [mem_preimage, coe_subtypeValIcc, mem_ofPred_eq,
       mem_extChartAt_Icc_source_iff_chartCoordIcc_lt]
