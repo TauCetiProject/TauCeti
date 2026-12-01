@@ -145,9 +145,8 @@ theorem boundaryInducedForm_quadricSublevel_apply
   let := quadricSublevelChartedSpace A hc hn
   have := isManifold_quadricSublevel A hc hn
   let := quadricSublevelRiemannianBundle A hc hn
-  rw [boundaryInducedForm_apply,
-    ← (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel A.contMDiff_inner_apply_self
-      (A.isRegularValue_inner_apply_self hc) hn).inner_mfderiv,
+  rw [boundaryInducedForm_scalarRegularSublevel_apply A.contMDiff_inner_apply_self
+      (A.isRegularValue_inner_apply_self hc) hn q u w,
     TauCeti.Manifold.inner_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply,
     NormedSpace.fromTangentSpace_apply]
 
