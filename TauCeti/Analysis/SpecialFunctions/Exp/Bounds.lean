@@ -64,6 +64,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.two_mul_exp_two_pi_mul_add_one_le`: `2 exp (2π s) + 1 ≤ 2 exp (2π (s + 1))` for
   `s ≥ -1`.
 * `Real.abs_exp_sub_exp_le`: `|exp a - exp b| ≤ exp M * |a - b|` for `a, b ≤ M`.
+* `TauCeti.prod_range_one_add_le_exp_mul_one_add`: `∏_{j < K} (1 + a j) ≤ exp c * (1 + A)` for
+  `0 ≤ a j ≤ A` whose partial sums before each nonzero term are at most `c`.
 * `TauCeti.pow_mul_exp_neg_mul_le`: `t ^ m exp (-a t) ≤ m! / a ^ m` for `0 < a`, `0 ≤ t`.
 * `TauCeti.pow_mul_exp_neg_mul_div_factorial_le_profile`: a sharper bound for the factorial-
   normalized kernel, expressed in the rescaled coordinate `t = a u / k`.
@@ -381,6 +383,35 @@ theorem _root_.Real.abs_exp_sub_exp_le {a b M : ℝ} (ha : a ≤ M) (hb : b ≤ 
   rw [h2]
   exact (mul_le_mul_of_nonneg_left h1 (exp_pos a).le).trans
     (mul_le_mul_of_nonneg_right (exp_le_exp.2 ha) (sub_nonneg.2 hba))
+
+/-- **Products stopped below a level.** Let `0 ≤ a j ≤ A` for `j < K`, and suppose the partial
+sum `∑_{i < j} a i` is at most `c` before every nonzero `a j`. Then
+`∏_{j < K} (1 + a j) ≤ exp c * (1 + A)`: the factors before the last nonzero one contribute at
+most `exp c`, and the last one at most `1 + A`. -/
+theorem prod_range_one_add_le_exp_mul_one_add {a : ℕ → ℝ} {c A : ℝ} {K : ℕ} (hc : 0 ≤ c)
+    (hA : 0 ≤ A) (ha : ∀ j < K, 0 ≤ a j) (haA : ∀ j < K, a j ≤ A)
+    (hstop : ∀ j < K, a j ≠ 0 → ∑ i ∈ Finset.range j, a i ≤ c) :
+    ∏ j ∈ Finset.range K, (1 + a j) ≤ exp c * (1 + A) := by
+  induction K with
+  | zero => simpa using one_le_mul_of_one_le_of_one_le (one_le_exp hc) (by linarith)
+  | succ K ih =>
+    rw [Finset.prod_range_succ]
+    by_cases h0 : a K = 0
+    · rw [h0, add_zero, mul_one]
+      exact ih (fun j hj ↦ ha j (by omega)) (fun j hj ↦ haA j (by omega))
+        (fun j hj ↦ hstop j (by omega))
+    have hprod : ∏ j ∈ Finset.range K, (1 + a j) ≤ exp (∑ i ∈ Finset.range K, a i) := by
+      rw [exp_sum]
+      refine Finset.prod_le_prod₀ (fun j hj ↦ ?_) fun j _ ↦ ?_
+      · linarith [ha j (by have := Finset.mem_range.1 hj; omega)]
+      · linarith [add_one_le_exp (a j)]
+    calc (∏ j ∈ Finset.range K, (1 + a j)) * (1 + a K)
+        ≤ exp (∑ i ∈ Finset.range K, a i) * (1 + A) :=
+          mul_le_mul hprod (by linarith [haA K (by omega)]) (by linarith [ha K (by omega)])
+            (exp_pos _).le
+      _ ≤ exp c * (1 + A) := by
+          gcongr
+          exact hstop K (by omega) h0
 
 /-- For `0 < a` and `0 ≤ t`, `t ^ m * exp (-a * t) ≤ m! / a ^ m`. -/
 theorem pow_mul_exp_neg_mul_le {a t : ℝ} (ha : 0 < a) (ht : 0 ≤ t) (m : ℕ) :
