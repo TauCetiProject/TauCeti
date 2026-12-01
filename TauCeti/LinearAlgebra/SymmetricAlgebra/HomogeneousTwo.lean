@@ -30,6 +30,10 @@ degree-`2` homogeneous element evaluating at `v` to `B v v`.
   `dualDistrib`.
 * `TauCeti.SymmetricAlgebra.lift_eval_homogeneousSubmoduleTwoOfBilin`: evaluating
   `homogeneousSubmoduleTwoOfBilin B` at `v` yields `B v v`.
+* `TauCeti.SymmetricAlgebra.homogeneousSubmoduleTwoOfBilin_curry_dualDistrib`: relates
+  `homogeneousSubmoduleTwoOfBilin` to `homogeneousSubmoduleTwoOfTensor`.
+* `TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleTwoOfBilin_smulRight`: evaluates
+  `homogeneousSubmoduleTwoOfBilin` on a rank-one bilinear form `φ.smulRight ψ` to `ι φ * ι ψ`.
 -/
 
 public section
@@ -83,6 +87,33 @@ noncomputable def homogeneousSubmoduleTwoOfBilin {V : Type*} [AddCommMonoid V] [
   homogeneousSubmoduleTwoOfTensor R (Module.Dual R V) ∘ₗ
     (TensorProduct.dualDistribEquiv R V V).symm.toLinearMap ∘ₗ
       (TensorProduct.lift.equiv (RingHom.id R) V V R).toLinearMap
+
+/-- `homogeneousSubmoduleTwoOfBilin` agrees with `homogeneousSubmoduleTwoOfTensor` on the
+bilinear form induced by `z : Module.Dual R V ⊗[R] Module.Dual R V`. -/
+@[simp]
+theorem homogeneousSubmoduleTwoOfBilin_curry_dualDistrib {V : Type*} [AddCommMonoid V]
+    [Module R V] [Module.Finite R V] [Module.Projective R V]
+    (z : Module.Dual R V ⊗[R] Module.Dual R V) :
+    homogeneousSubmoduleTwoOfBilin (TensorProduct.curry (TensorProduct.dualDistrib R V V z)) =
+      homogeneousSubmoduleTwoOfTensor R (Module.Dual R V) z := by
+  simp [homogeneousSubmoduleTwoOfBilin, TensorProduct.curry, TensorProduct.lcurry,
+    ← TensorProduct.toLinearMap_dualDistribEquiv]
+
+/-- On a rank-one bilinear form `φ.smulRight ψ`, `homogeneousSubmoduleTwoOfBilin` evaluates to
+`ι φ * ι ψ` in `SymmetricAlgebra R (Module.Dual R V)`. -/
+@[simp]
+theorem coe_homogeneousSubmoduleTwoOfBilin_smulRight {V : Type*} [AddCommMonoid V] [Module R V]
+    [Module.Finite R V] [Module.Projective R V] (φ ψ : Module.Dual R V) :
+    (homogeneousSubmoduleTwoOfBilin (φ.smulRight ψ) :
+        _root_.SymmetricAlgebra R (Module.Dual R V)) =
+      _root_.SymmetricAlgebra.ι R (Module.Dual R V) φ *
+        _root_.SymmetricAlgebra.ι R (Module.Dual R V) ψ := by
+  have h : φ.smulRight ψ =
+      TensorProduct.curry (TensorProduct.dualDistrib R V V (φ ⊗ₜ[R] ψ)) := by
+    ext v₁ v₂
+    simp
+  rw [h, homogeneousSubmoduleTwoOfBilin_curry_dualDistrib,
+    coe_homogeneousSubmoduleTwoOfTensor_tmul]
 
 /-- Evaluating `homogeneousSubmoduleTwoOfBilin B` at `v` returns the diagonal value `B v v`. -/
 @[simp]

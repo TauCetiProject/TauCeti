@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.ExteriorPower.Flag.Basic
-import Mathlib.LinearAlgebra.Basis.Flag
+import TauCeti.LinearAlgebra.Basis.Flag
 
 /-!
 # Flag stabilizers and upper-triangular matrices
@@ -41,13 +41,10 @@ theorem exteriorFlagMap_mem_span_iff_isUpperTriangular_toMatrix {d : ℕ}
       (LinearMap.toMatrix b b f.toLinearMap).IsUpperTriangular := by
   have hfb : LinearIndependent k (f.toLinearMap ∘ b) :=
     b.linearIndependent.map' f.toLinearMap f.ker
-  have hflag (j : Fin d) :
-      Submodule.span k (Set.range (b ∘ Fin.castLE j.isLt)) = b.flag j.succ := by
-    rw [Module.Basis.flag, Set.range_comp, Fin.range_castLE]
-    simp [Fin.lt_def]
   rw [exteriorFlagMap_exteriorFlagVector,
     exteriorFlagVector_mem_span_singleton_iff hfb b.linearIndependent]
-  simp only [Function.comp_apply, LinearEquiv.coe_coe, hflag, b.mem_flag_iff_repr_eq_zero]
+  simp only [Function.comp_apply, LinearEquiv.coe_coe,
+    fun j : Fin d ↦ b.span_range_castLE_eq_flag j.succ, b.mem_flag_iff_repr_eq_zero]
   refine ⟨fun h i j hji ↦ by
       simpa [LinearMap.toMatrix_apply] using h j i (Fin.le_def.mpr (Nat.succ_le_of_lt hji)),
     fun h j i hi ↦ by

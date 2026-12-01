@@ -46,6 +46,8 @@ construct the Schubert cells or their closures as schemes.
 ## Main results
 
 * `Module.Basis.finrank_flag`: the flag subspace `F_k` has dimension `k`.
+* `Module.Basis.span_range_castLE_eq_flag`: `b.flag r` is the span of the prefix
+  `b ∘ Fin.castLE _`.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
@@ -205,6 +207,13 @@ theorem finrank_flag [StrongRankCondition R] (b : Basis (Fin n) R M) (k : Fin (n
   refine (finrank_span_eq_card (b.linearIndependent.comp _ Subtype.val_injective)).trans ?_
   simp [Fintype.card_subtype, Fin.lt_def, Fin.card_filter_val_lt]
   omega
+
+/-- The `r`-th subspace `b.flag r` of the flag of a basis `b : Basis (Fin n) R M` is the span of
+the prefix `b ∘ Fin.castLE _`. -/
+theorem span_range_castLE_eq_flag (b : Basis (Fin n) R M) (r : Fin (n + 1)) :
+    Submodule.span R (Set.range (b ∘ Fin.castLE (Nat.le_of_lt_succ r.isLt))) = b.flag r := by
+  rw [flag, Set.range_comp, Fin.range_castLE]
+  congr 2
 
 /-- If `x` lies in the span of basis vectors `b (e j)` whose indices `e j` are all below `k`, then
 every index in the support of `b.repr x` is below `k`. -/

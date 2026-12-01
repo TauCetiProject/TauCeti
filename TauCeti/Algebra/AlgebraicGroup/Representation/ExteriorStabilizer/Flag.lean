@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct.Stabilizer
 import TauCeti.Algebra.Coalgebra.Comodule.Flag.Basic
+import TauCeti.LinearAlgebra.Basis.Flag
 import TauCeti.RepresentationTheory.SolvableImage
 
 /-!
@@ -138,11 +139,8 @@ theorem stabilizerHopfIdeal_span_exteriorFlagVector {d : ℕ} (b : Module.Basis 
       Finset.univ.sup fun r : Fin (d + 1) ↦ (b.flag r).stabilizerHopfIdeal H := by
   have : Module.Finite k M := Module.Finite.of_basis b
   rw [stabilizerHopfIdeal_span_exteriorFlagVector_of_linearIndependent b.linearIndependent]
-  refine Finset.sup_congr rfl fun r _ ↦ ?_
-  rw [Module.Basis.flag, Set.range_comp, Fin.range_castLE]
-  refine congrArg (fun s ↦ (Submodule.span k (b '' s)).stabilizerHopfIdeal H) ?_
-  ext t
-  simp [Fin.lt_def]
+  exact Finset.sup_congr rfl fun r _ ↦
+    congrArg (fun W : Submodule k M ↦ W.stabilizerHopfIdeal H) (b.span_range_castLE_eq_flag r)
 
 /-- The line stabilizer of `exteriorFlagVector k d b` lies below `J` if and only if the corestricted
 coefficient matrix of `b` over `H ⧸ J.toIdeal` is upper triangular. -/
