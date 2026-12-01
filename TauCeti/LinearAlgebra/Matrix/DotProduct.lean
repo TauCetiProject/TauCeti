@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
@@ -60,6 +61,8 @@ two values at the differences divided by `ρ`.
   every unit vector of `K³` has an orthogonal unit vector.
 * `Matrix.dotProduct_mulVec_eq_zero_of_mem_span`,
   `Matrix.star_dotProduct_mulVec_eq_zero_of_mem_span`: orthogonality to a set extends to its span.
+* `TauCeti.exists_eq_sum_of_dotProduct_eq_zero`: if the span of `y` is cut out by `x ⬝ᵥ a = 0`,
+  then every `v` with `a ⬝ᵥ v = 0` has coordinates `v i = ∑ b, y b i * c b`.
 * `Matrix.star_dotProduct_mulVec_sub_eq`: with `D₁ = (u - u') / ρ` and `D₂ = (v - v') / ρ` for a
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
 -/
@@ -221,6 +224,18 @@ theorem Module.Dual.apply_prod_eq_dotProduct_add_mul {ι R : Type*} [Fintype ι]
   congr 3
   ext l
   simp [Pi.single_apply, eq_comm]
+
+/-- If the span of `y` is cut out by `x ⬝ᵥ a = 0`, then every vector `v` with `a ⬝ᵥ v = 0` is a
+combination `v i = ∑ b, y b i * c b` of the `y b`. -/
+theorem TauCeti.exists_eq_sum_of_dotProduct_eq_zero {ι τ K : Type*} [Fintype ι] [Fintype τ]
+    [Field K] {y : τ → ι → K} {a : ι → K}
+    (hya : ∀ x, x ∈ Submodule.span K (Set.range y) ↔ x ⬝ᵥ a = 0) {v : ι → K} (hv : a ⬝ᵥ v = 0) :
+    ∃ c : τ → K, ∀ i, v i = ∑ b, y b i * c b := by
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp
+    ((hya v).mpr (by rwa [dotProduct_comm]))
+  refine ⟨c, fun i ↦ ?_⟩
+  rw [← hc, Finset.sum_apply]
+  exact Finset.sum_congr rfl fun b _ ↦ by simp [mul_comm]
 
 /-- **Orthogonality extends to the span, on the right**: if `w ⬝ᵥ J *ᵥ v = 0` for every `v ∈ s`,
 then `w ⬝ᵥ J *ᵥ u = 0` for every `u` in the span of `s`. -/

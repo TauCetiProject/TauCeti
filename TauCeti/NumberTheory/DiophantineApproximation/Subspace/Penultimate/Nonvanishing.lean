@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Auxiliary
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.GeneralizedRothLemma
 public import TauCeti.NumberTheory.Height.Subspace.Basic
+import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.LinearAlgebra.ExteriorPower.Hyperplane
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.Height.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.FormIndex.Hyperplane
 import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Subspace
@@ -67,18 +69,6 @@ namespace TauCeti.NumberField
 
 variable {K ι : Type*} [Field K] [Fintype ι]
 
-/-- A weighted order computed in `ℝ≥0∞` and bounded by a real number is bounded in `ℝ`. -/
-private theorem sum_div_le_of_ofReal {κ : Type*} [Fintype κ] {d : κ → ℕ} (hd : ∀ h, 0 < d h)
-    {I : κ × ι →₀ ℕ} {θ : ℝ} (hθ : 0 ≤ θ)
-    (h : ∑ h, (∑ i, I (h, i) : ℝ≥0∞) / d h ≤ ENNReal.ofReal θ) :
-    ∑ h, (∑ i, (I (h, i) : ℝ)) / d h ≤ θ := by
-  rw [← ENNReal.ofReal_le_ofReal_iff hθ]
-  refine le_of_eq_of_le ?_ h
-  rw [ENNReal.ofReal_sum_of_nonneg fun h _ ↦ by positivity]
-  refine sum_congr rfl fun h _ ↦ ?_
-  rw [ENNReal.ofReal_div_of_pos (Nat.cast_pos.mpr (hd h)), ENNReal.ofReal_natCast,
-    ← Nat.cast_sum, ENNReal.ofReal_natCast, Nat.cast_sum]
-
 /-- The open interval of Siegel's lemma lies in the symmetric band of half-width
 `2 m (card ι - 1) η`. -/
 private theorem abs_sub_le_of_mem_Ioo [Nontrivial ι] {x μ m η : ℝ} (hm : 0 ≤ m) (hη : 0 ≤ η)
@@ -99,17 +89,6 @@ private theorem div_two_mul_div_add_one_le {c η : ℝ} (hc : 0 ≤ c) (hη : 0 
   have h : η / 2 * (2 * c / η + 1) = c + η / 2 := by field_simp
   rw [div_le_iff₀ (by positivity), h]
   linarith
-
-/-- If the span of `y` is cut out by `x ⬝ᵥ a = 0`, then every vector `v` with `∑ i, a i v i = 0` is
-a combination of the `y b`. -/
-private theorem exists_eq_sum_of_dotProduct_eq_zero {τ : Type*} [Fintype τ] {y : τ → ι → K}
-    {a : ι → K} (hya : ∀ x, x ∈ span K (Set.range y) ↔ x ⬝ᵥ a = 0) {v : ι → K}
-    (hv : ∑ i, a i * v i = 0) : ∃ c : τ → K, ∀ i, v i = ∑ b, y b i * c b := by
-  obtain ⟨c, hc⟩ := (mem_span_range_iff_exists_fun K).mp
-    ((hya v).mpr (by rwa [dotProduct_comm]))
-  refine ⟨c, fun i ↦ ?_⟩
-  rw [← hc, Finset.sum_apply]
-  exact sum_congr rfl fun b _ ↦ by simp [mul_comm]
 
 /-- The Roth step for a chain of hyperplanes: a multihomogeneous `P` of height at most
 `C₂ ∑ h, d h` has a derivative of weighted order at most `2 m σ ^ (1 / 2 ^ (m - 1))` that does not
@@ -151,7 +130,10 @@ private theorem exists_sum_div_le_aeval_hasseDeriv_ne_zero [NumberField K] [Line
   obtain ⟨I, hIeq, hIne⟩ := exists_aeval_blockLinearForm_hasseDeriv_ne_zero_of_formIndex_ne_top
     (B := fun h i a ↦ y h a i) hM0 (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hidx)
     fun h _ hv ↦ exists_eq_sum_of_dotProduct_eq_zero (hMV h) hv
-  exact ⟨I, sum_div_le_of_ofReal hd (by positivity) (hIeq.trans_le hidx), hIne⟩
+  refine ⟨I, ?_, hIne⟩
+  have hI := hIeq.trans_le hidx
+  simp only [← Nat.cast_sum] at hI ⊢
+  exact (ENNReal.sum_natCast_div_natCast_le_ofReal_iff (fun h _ ↦ hd h) (by positivity)).mp hI
 
 /-- **A nonvanishing derivative at a grid point of a chain of hyperplanes** (Bombieri–Gubler,
 Theorem 7.5.13, Steps IV–VI). Let `F` be a finite set of linear forms on `ι → K` and `m ≥ 1`, with
