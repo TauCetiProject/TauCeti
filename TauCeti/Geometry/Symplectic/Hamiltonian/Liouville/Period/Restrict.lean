@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Gluing
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 public import TauCeti.Geometry.Symplectic.Manifold.Opens
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Submersion.Basic
@@ -88,11 +89,9 @@ theorem restrictPreimage (V : Opens B) :
       (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) := by
   set W := V.comap ⟨π, h.contMDiff.continuous⟩
   set πV : W → V := fun x ↦ ⟨π x, x.property⟩
-  have hπs : ContMDiff I J ∞ πV := fun x ↦
-    (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff πV univ x).1
-      ((h.contMDiff.comp contMDiff_subtypeVal) x)
+  have hπs : ContMDiff I J ∞ πV := ContMDiff.restrictPreimage h.contMDiff V
   have hdπ (x : W) (v : TangentSpace I x) : mfderiv I J πV x v = mfderiv I J π x v :=
-    Manifold.mfderiv_apply_of_subtype_val_comp_eq (f := πV) rfl v
+    Manifold.mfderiv_restrictPreimage_apply h.contMDiff.continuous V v
   have hsurj (x : W) : Surjective (mfderiv I J πV x) := fun w ↦ by
     obtain ⟨v, hv⟩ := h.surjective_mfderiv x w
     exact ⟨v, (hdπ x v).trans hv⟩
