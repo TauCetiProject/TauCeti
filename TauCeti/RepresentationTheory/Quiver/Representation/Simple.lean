@@ -351,7 +351,9 @@ theorem isIso_simpleRepHom {i : Q} {M : QuiverRep k Q} (x : M.obj ((Paths.of Q).
       = LinearMap.toSpanSingleton k (M.obj ((Paths.of Q).obj i)) x (simpleRepSelfEquiv k i y) := by
     intro y
     obtain ⟨c, rfl⟩ := exists_eq_smul_simpleRepGenerator k y
-    simp [LinearMap.toSpanSingleton_apply]
+    simp only [map_smul, LinearMap.toSpanSingleton_apply, simpleRepSelfEquiv_apply_generator,
+      smul_eq_mul, mul_one]
+    exact congrArg (c • ·) (simpleRepHom_app_generator x hx)
   have hisoi : IsIso ((simpleRepHom x hx).app ((Paths.of Q).obj i)) := by
     rw [ConcreteCategory.isIso_iff_bijective]
     constructor

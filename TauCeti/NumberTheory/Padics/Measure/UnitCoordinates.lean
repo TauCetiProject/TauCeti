@@ -54,16 +54,14 @@ variable {p : ℕ} [Fact p.Prime]
 /-- Measures on the p-adic units are determined by their finite unit coordinates. -/
 theorem finiteProjection_unitsToZModPow_ext {R : Type*} [NormedCommRing R]
     (μ ν : D(ℤ_[p]ˣ, R))
-    (h : ∀ n, finiteProjection (↑(PadicInt.unitsToZModPow (p := p) n) :
-      C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ)) μ =
-      finiteProjection (↑(PadicInt.unitsToZModPow (p := p) n) :
-        C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ)) ν) : μ = ν := by
+    (h : ∀ n, finiteProjection (PadicInt.unitsToZModPow (p := p) n).toContinuousMap μ =
+      finiteProjection (PadicInt.unitsToZModPow (p := p) n).toContinuousMap ν) : μ = ν := by
   apply _root_.AbstractMeasure.ext
   have heq : Set.EqOn μ ν {f : C(ℤ_[p]ˣ, R) |
       ∃ n, ∃ g : (ZMod (p ^ n))ˣ → R, g ∘ PadicInt.unitsToZModPow n = f} := by
     rintro f ⟨n, g, hg⟩
     have hf : f = (ContinuousMap.equivFnOfDiscrete.symm g).comp
-        (↑(PadicInt.unitsToZModPow (p := p) n)) := by
+        (PadicInt.unitsToZModPow (p := p) n).toContinuousMap := by
       ext u
       exact congrFun hg u |>.symm
     rw [hf, apply_comp_eq_sum_finiteProjection, apply_comp_eq_sum_finiteProjection, h n]
@@ -73,24 +71,24 @@ theorem finiteProjection_unitsToZModPow_ext {R : Type*} [NormedCommRing R]
 /-- The finite unit coordinates of a measure satisfy the transition compatibility. -/
 theorem mapDomain_finiteProjection_unitsToZModPow {R : Type*} [TopologicalSpace R] [CommRing R]
     [IsTopologicalRing R] (μ : D(ℤ_[p]ˣ, R)) (m n : ℕ) (h : m ≤ n) :
-    (finiteProjection (↑(PadicInt.unitsToZModPow (p := p) n)) μ).mapDomain
+    (finiteProjection (PadicInt.unitsToZModPow (p := p) n).toContinuousMap μ).mapDomain
       (ZMod.unitsMap (pow_dvd_pow p h)) =
-        finiteProjection (↑(PadicInt.unitsToZModPow (p := p) m)) μ := by
+        finiteProjection (PadicInt.unitsToZModPow (p := p) m).toContinuousMap μ := by
   let t : C((ZMod (p ^ n))ˣ, (ZMod (p ^ m))ˣ) :=
     ContinuousMap.equivFnOfDiscrete.symm (ZMod.unitsMap (pow_dvd_pow p h))
-  have ht : t.comp (↑(PadicInt.unitsToZModPow (p := p) n)) =
-      (↑(PadicInt.unitsToZModPow (p := p) m) : C(ℤ_[p]ˣ, (ZMod (p ^ m))ˣ)) := by
+  have ht : t.comp (PadicInt.unitsToZModPow (p := p) n).toContinuousMap =
+      (PadicInt.unitsToZModPow (p := p) m).toContinuousMap := by
     apply ContinuousMap.ext
     intro u
     simp [t]
   simpa only [ht, t, ContinuousMap.equivFnOfDiscrete_symm_apply] using
-    (finiteProjection_comp (↑(PadicInt.unitsToZModPow (p := p) n)) t μ).symm
+    (finiteProjection_comp (PadicInt.unitsToZModPow (p := p) n).toContinuousMap t μ).symm
 
 /-- Joint coordinates record finite unit coefficients at independent coefficient precision
 `r` and group depth `n`. Each target ring has its discrete topology. -/
 def jointUnitCoordinates : D(ℤ_[p]ˣ, ℤ_[p]) →+
     ∀ r n : ℕ, (ZMod (p ^ n))ˣ → ZMod (p ^ r) where
-  toFun μ r n a := jointFiniteProjection r (↑(PadicInt.unitsToZModPow (p := p) n)) μ a
+  toFun μ r n a := jointFiniteProjection r (PadicInt.unitsToZModPow (p := p) n).toContinuousMap μ a
   map_zero' := by ext r n a; simp
   map_add' μ ν := by ext r n a; simp
 
@@ -98,13 +96,13 @@ def jointUnitCoordinates : D(ℤ_[p]ˣ, ℤ_[p]) →+
 theorem jointUnitCoordinates_apply_eq_jointFiniteProjection (μ : D(ℤ_[p]ˣ, ℤ_[p]))
     (r n : ℕ) (a : (ZMod (p ^ n))ˣ) :
     jointUnitCoordinates μ r n a =
-      jointFiniteProjection r (↑(PadicInt.unitsToZModPow (p := p) n)) μ a := (rfl)
+      jointFiniteProjection r (PadicInt.unitsToZModPow (p := p) n).toContinuousMap μ a := (rfl)
 
 @[simp]
 theorem jointUnitCoordinates_apply (μ : D(ℤ_[p]ˣ, ℤ_[p])) (r n : ℕ)
     (a : (ZMod (p ^ n))ˣ) :
     jointUnitCoordinates μ r n a = PadicInt.toZModPow r
-      (finiteProjection (↑(PadicInt.unitsToZModPow (p := p) n)) μ a) := by
+      (finiteProjection (PadicInt.unitsToZModPow (p := p) n).toContinuousMap μ a) := by
   simp [jointUnitCoordinates_apply_eq_jointFiniteProjection, finiteProjection_apply]
 
 /-- Joint finite unit coordinates separate integral measures. -/
@@ -248,8 +246,8 @@ theorem ofUnitCoordinates_norm_le (f : C(ℤ_[p]ˣ, ℤ_[p])) :
 /-- Reconstruction recovers every prescribed finite coordinate. -/
 @[simp]
 theorem finiteProjection_ofUnitCoordinates (n : ℕ) :
-    finiteProjection (↑(PadicInt.unitsToZModPow (p := p) n) :
-      C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ)) (ofUnitCoordinates c hc) = c n := by
+    finiteProjection (PadicInt.unitsToZModPow (p := p) n).toContinuousMap
+      (ofUnitCoordinates c hc) = c n := by
   classical
   apply Finsupp.ext
   intro a
@@ -257,7 +255,8 @@ theorem finiteProjection_ofUnitCoordinates (n : ℕ) :
   let f : LocallyConstant ℤ_[p]ˣ ℤ_[p] :=
     ⟨g ∘ PadicInt.unitsToZModPow n, (IsLocallyConstant.of_discrete g).comp_continuous
       (PadicInt.unitsToZModPow n).continuous⟩
-  have hf : fiberIndicator (↑(PadicInt.unitsToZModPow (p := p) n)) a = f.toContinuousMap := by
+  have hf : fiberIndicator (PadicInt.unitsToZModPow (p := p) n).toContinuousMap a =
+    f.toContinuousMap := by
     ext u
     simp [fiberIndicator_apply, f, g, Pi.single_apply]
   rw [finiteProjection_apply, hf, ofUnitCoordinates_apply_locallyConstant,
@@ -268,7 +267,7 @@ include hc in
 /-- Every compatible integral family is the family of coordinates of exactly one measure. -/
 theorem existsUnique_finiteProjection_unitsToZModPow_eq :
     ∃! μ : D(ℤ_[p]ˣ, ℤ_[p]),
-      ∀ n, finiteProjection (↑(PadicInt.unitsToZModPow (p := p) n)) μ = c n := by
+      ∀ n, finiteProjection (PadicInt.unitsToZModPow (p := p) n).toContinuousMap μ = c n := by
   refine ⟨ofUnitCoordinates c hc, finiteProjection_ofUnitCoordinates c hc, fun μ hμ ↦ ?_⟩
   exact μ.finiteProjection_unitsToZModPow_ext _ fun n ↦ (hμ n).trans
     (finiteProjection_ofUnitCoordinates c hc n).symm
@@ -278,8 +277,7 @@ theorem existsUnique_finiteProjection_unitsToZModPow_eq :
 theorem ofUnitCoordinates_apply_one : ofUnitCoordinates c hc 1 = c 0 1 := by
   have : Subsingleton (ZMod (p ^ 0)) := by
     simpa only [pow_zero] using (inferInstance : Subsingleton (ZMod 1))
-  have h := sum_finiteProjection (↑(PadicInt.unitsToZModPow (p := p) 0) :
-    C(ℤ_[p]ˣ, (ZMod (p ^ 0))ˣ))
+  have h := sum_finiteProjection (PadicInt.unitsToZModPow (p := p) 0).toContinuousMap
     (ofUnitCoordinates c hc)
   rw [finiteProjection_ofUnitCoordinates] at h
   rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)] at h
@@ -288,7 +286,8 @@ theorem ofUnitCoordinates_apply_one : ofUnitCoordinates c hc 1 = c 0 1 := by
 /-- Reconstructing a measure from its own coordinates returns that measure. -/
 @[simp]
 theorem ofUnitCoordinates_finiteProjection (μ : D(ℤ_[p]ˣ, ℤ_[p])) :
-    ofUnitCoordinates (fun n ↦ finiteProjection (↑(PadicInt.unitsToZModPow (p := p) n)) μ)
+    ofUnitCoordinates (fun n ↦ finiteProjection (PadicInt.unitsToZModPow (p := p)
+      n).toContinuousMap μ)
       μ.mapDomain_finiteProjection_unitsToZModPow = μ := by
   apply finiteProjection_unitsToZModPow_ext
   intro n

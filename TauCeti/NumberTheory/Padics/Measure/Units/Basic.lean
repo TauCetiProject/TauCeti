@@ -53,7 +53,7 @@ theorem restrictUnits_def (μ : D(ℤ_[p], R)) :
 @[simp]
 theorem restrictUnits_apply (μ : D(ℤ_[p], R)) (f : C(ℤ_[p]ˣ, R)) :
     restrictUnits μ f = μ (zeroExtendClopen R (PadicInt.unitsClopen p)
-      (f.comp (PadicInt.unitsHomeomorphIsUnit p).symm)) := by
+      (f.comp (PadicInt.unitsHomeomorphIsUnit p).symm.toContinuousMap)) := by
   rw [restrictUnits_def, arrowCongrLeft_apply, restrictClopen_apply]
 
 /-- Restricting the pushforward of a unit-group measure recovers that measure. -/

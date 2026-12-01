@@ -280,7 +280,7 @@ def complexMap (f : A →ₙₐ[k] B) : complex k A ⟶ complex k B :=
       simp only [complex, CochainComplex.of_d, complexXIso, Iso.refl_hom,
         Iso.refl_inv, Category.id_comp, Category.comp_id]
       apply ModuleCat.hom_ext
-      exact LinearMap.ext (fun ω ↦ (map_d k f n ω).symm))
+      exact LinearMap.ext (fun ω ↦ map_d k f n ω))
 
 /-- The component of the induced chain map in tensor-word coordinates. -/
 @[simp]

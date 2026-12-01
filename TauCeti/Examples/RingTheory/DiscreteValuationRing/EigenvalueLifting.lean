@@ -147,7 +147,8 @@ theorem companion_mul_self :
   have h : !![0, ϖ; 1, 0] * !![0, ϖ; 1, 0] = ϖ • (1 : Matrix (Fin 2) (Fin 2) O) := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp
-  rw [Module.End.mul_eq_comp, ← toLin'_mul, h, map_smul, toLin'_one, Module.End.one_eq_id]
+  rw [Module.End.mul_eq_comp, toLin'_apply', toLin'_apply', ← mulVecLin_mul, h, ← toLin'_apply',
+    map_smul, toLin'_apply', mulVecLin_one, Module.End.one_eq_id]
 
 /-- The companion operator `[[0, ϖ], [1, 0]]` sends `e₁` to `e₂`. -/
 private theorem companion_single_zero :

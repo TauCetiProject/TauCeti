@@ -293,7 +293,8 @@ private theorem galoisMap_galoisMapInv (y : N ⊗[R] H) :
 omit [IsRelativeHopfModule R H A N] [IsScalarTower R B N] in
 private theorem galoisMapInv_mulCoact (t : H ⊗[R] N) :
     galoisMapInv N hβ (Comodule.mulCoact R H N t) = translationAct N hβ t := by
-  rw [galoisMapInv, LinearMap.comp_apply, ← Comodule.mulCoactEquiv_apply, LinearEquiv.coe_toLinearMap,
+  rw [galoisMapInv, LinearMap.comp_apply, ← Comodule.mulCoactEquiv_apply,
+      LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
 
 /-- For `N = A`, `translationAct` is `h ⊗ x ↦ β⁻¹(1 ⊗ h) (1 ⊗ x)`. -/

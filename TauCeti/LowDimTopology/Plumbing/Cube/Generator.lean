@@ -112,6 +112,11 @@ def upperFace (C : PlumbingCube V) (v : V)
   base := C.base + Pi.single v (1 : ℤ)
   directions := C.directions.erase v
 
+/-- The lower face is the cube with the direction erased. -/
+theorem lowerFace_def (C : PlumbingCube V) (v : V) (hv : v ∈ C.directions) :
+    C.lowerFace v hv = C.eraseDirection v := by
+  rw [lowerFace]
+
 omit [DecidableEq V] in
 @[simp]
 theorem dimension_mk (x : V → ℤ) (S : Finset V) :
@@ -243,6 +248,12 @@ theorem dimension_upperFace_of_mem (C : PlumbingCube V) {v : V} (hv : v ∈ C.di
 noncomputable def characteristicWeight [Fintype V] (P : PlumbingGraph V)
     (k : P.characteristicVectors) (C : PlumbingCube V) : ℤ :=
   P.characteristicCubeWeight k C.base C.directions
+
+/-- The characteristic weight of a cube is the cube weight of its base and directions. -/
+theorem characteristicWeight_def [Fintype V] (P : PlumbingGraph V)
+    (k : P.characteristicVectors) (C : PlumbingCube V) :
+    characteristicWeight P k C = P.characteristicCubeWeight k C.base C.directions := by
+  rw [characteristicWeight]
 
 @[simp]
 theorem characteristicWeight_mk [Fintype V] (P : PlumbingGraph V)

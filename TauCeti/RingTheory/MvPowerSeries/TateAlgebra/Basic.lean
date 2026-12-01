@@ -717,7 +717,7 @@ noncomputable def IsRestricted.isEmptyEquiv [IsEmpty σ] :
   right_inv := constantCoeff_C
   map_mul' f g := map_mul constantCoeff (f : MvPowerSeries σ R) g
   map_add' f g := map_add constantCoeff (f : MvPowerSeries σ R) g
-  commutes' := constantCoeff_C
+  map_smul' r f := by simp [Algebra.smul_def]
 
 /-- Without variables, the comparison with the coefficient ring is the constant coefficient. -/
 @[simp]

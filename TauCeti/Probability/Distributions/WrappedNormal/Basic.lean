@@ -145,7 +145,8 @@ theorem integral_fourier_wrappedNormalMeasure (m : AddCircle (2 * π)) (v : ℝ�
 `1 - exp (-v / 2)`, including at zero variance. -/
 theorem norm_integral_fourier_one_wrappedNormalMeasure (m : AddCircle (2 * π)) (v : ℝ≥0) :
     ‖∫ θ, AddCircle.fourier 1 θ ∂wrappedNormalMeasure m v‖ = Real.exp (-(v : ℝ) / 2) := by
-  rw [integral_fourier_wrappedNormalMeasure, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul,
+  rw [integral_fourier_wrappedNormalMeasure, norm_mul, AddCircle.fourier_apply, Circle.norm_coe,
+      one_mul,
     Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
   simp
 

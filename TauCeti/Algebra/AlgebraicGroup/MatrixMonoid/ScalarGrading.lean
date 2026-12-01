@@ -180,7 +180,7 @@ private theorem scalarBialgHom_apply (x : CoordinateRing R ι) :
 private theorem scalarBialgHom_comp_coordinateBialgebraAlgEquiv :
     (scalarBialgHom R ι).toLinearMap ∘ₗ (coordinateBialgebraAlgEquiv R ι).toAlgHom.toLinearMap =
       (scalarAlgHomAux R ι).toLinearMap :=
-  LinearMap.ext fun x ↦ by simp [BialgHom.toCoalgHom_apply, scalarBialgHom_apply]
+  LinearMap.ext fun x ↦ by simp [scalarBialgHom_apply]
 
 /-- The scalar matrices have diagonal coordinates `t` and off-diagonal coordinates `0`. -/
 @[simp]
@@ -264,7 +264,7 @@ private theorem lid_rTensor_comp_comul (d : ℕ) :
     homogeneousProj_apply, ← tensorComponent_grading, h]
   generalize comul R ι x = y
   induction y using TensorProduct.inductionOn with
-  | tmul a b => simp [BialgHom.toCoalgHom_apply, scalarBialgHom_apply]
+  | tmul a b => simp [scalarBialgHom_apply]
   | add y z hy hz => simp only [map_add, hy, hz]
 
 /-- On coordinates, the coefficient of `tᵈ` in the scalar map is the counit of the homogeneous

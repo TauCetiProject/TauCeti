@@ -262,7 +262,7 @@ theorem differentiableWithinAt_toContinuousLinearMap_toLin'
     simpa [Matrix.mulVec_single] using differentiableWithinAt_pi.mp hv i
   · refine differentiableWithinAt_clm_apply.mpr fun v ↦
       differentiableWithinAt_pi.mpr fun i ↦ ?_
-    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct]
+    simp only [LinearMap.coe_toContinuousLinearMap']
     exact DifferentiableWithinAt.fun_sum fun j _ ↦ (h i j).mul_const (v j)
 
 /-- A family of finite matrices induces a continuous-linear-map family differentiable at `x` if and

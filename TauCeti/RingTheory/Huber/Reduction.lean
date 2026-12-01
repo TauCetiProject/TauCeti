@@ -182,13 +182,13 @@ noncomputable def canonicalReductionAlgEquivResidueField : CanonicalReduction K 
 theorem coe_canonicalReductionAlgEquivResidueField :
     ⇑(canonicalReductionAlgEquivResidueField (K := K)) =
       ⇑(canonicalReductionRingEquivResidueField (K := K)) :=
-  funext fun _ ↦ AlgEquiv.ofCommutes_apply _ _
+  funext fun _ ↦ rfl
 
 @[simp]
 theorem coe_canonicalReductionAlgEquivResidueField_symm :
     ⇑(canonicalReductionAlgEquivResidueField (K := K)).symm =
       ⇑(canonicalReductionRingEquivResidueField (K := K)).symm :=
-  funext fun _ ↦ AlgEquiv.ofCommutes_symm_apply _ _
+  funext fun _ ↦ rfl
 
 @[simp]
 theorem toRingEquiv_canonicalReductionAlgEquivResidueField :
@@ -200,12 +200,13 @@ theorem toRingEquiv_canonicalReductionAlgEquivResidueField :
 theorem canonicalReductionAlgEquivResidueField_mk (x : powerBoundedSubring K) :
     canonicalReductionAlgEquivResidueField (Ideal.Quotient.mk _ x) =
       residue 𝒪[K] (powerBoundedSubringEquivInteger x) :=
-  (AlgEquiv.ofCommutes_apply _ _).trans (canonicalReductionRingEquivResidueField_mk x)
+  (congrFun coe_canonicalReductionAlgEquivResidueField _).trans
+    (canonicalReductionRingEquivResidueField_mk x)
 
 theorem canonicalReductionAlgEquivResidueField_symm_residue (c : 𝒪[K]) :
     canonicalReductionAlgEquivResidueField.symm (residue 𝒪[K] c) =
       Ideal.Quotient.mk _ (powerBoundedSubringEquivInteger.symm c) :=
-  (AlgEquiv.ofCommutes_symm_apply _ _).trans
+  (congrFun coe_canonicalReductionAlgEquivResidueField_symm _).trans
     (canonicalReductionRingEquivResidueField_symm_residue c)
 
 end Algebra

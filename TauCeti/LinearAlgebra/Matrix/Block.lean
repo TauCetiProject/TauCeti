@@ -246,25 +246,19 @@ public theorem det_eq_det_submatrix_of_col_eq_one {n r R : Type*} [Fintype n] [D
     M.det = (M.submatrix e e).det := by
   rw [M.twoBlockTriangular_det' (· ∈ Set.range e) fun i hi j hj ↦ by
     rw [h j hj, one_apply_ne fun hij : i = j ↦ hj (hij ▸ hi)]]
-  have hone : (M.toSquareBlockProp fun i ↦ i ∉ Set.range e) = 1 := by
+  have hone : M.toBlock (fun i ↦ i ∉ Set.range e) (fun i ↦ i ∉ Set.range e) = 1 := by
     ext ⟨i, hi⟩ ⟨j, hj⟩
     by_cases hij : i = j
     · subst hij
-      simp [toSquareBlockProp_def, h i hi]
-    · simp [toSquareBlockProp_def, h j hj, hij]
-  have hblock : M.toSquareBlockProp (· ∈ Set.range e) = (M.submatrix e e).submatrix
+      simp [h i hi]
+    · simp [h j hj, hij]
+  have hblock : M.toBlock (· ∈ Set.range e) (· ∈ Set.range e) = (M.submatrix e e).submatrix
       (Equiv.ofInjective e e.injective).symm (Equiv.ofInjective e e.injective).symm := by
     ext ⟨_, a, rfl⟩ ⟨_, b, rfl⟩
-    simp [toSquareBlockProp_def]
+    simp
   rw [hone, det_one, mul_one, hblock]
   -- `convert` identifies the two `Fintype` instances on `Set.range e` (subtype and range).
   convert det_submatrix_equiv_self _ (M.submatrix e e)
-
-/-- A scalar multiple of a block triangular matrix is block triangular. -/
-public protected theorem BlockTriangular.smul {m R S α : Type*} [Zero R] [SMulZeroClass S R]
-    [LT α] {b : m → α} {M : Matrix m m R} (hM : M.BlockTriangular b) (c : S) :
-    (c • M).BlockTriangular b :=
-  fun _ _ h ↦ by rw [Matrix.smul_apply, hM h, smul_zero]
 
 /-! ### Indecomposability -/
 

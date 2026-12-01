@@ -166,15 +166,15 @@ theorem ramificationIndex_eq_ramificationIdx_integralClosure
   have := Ideal.liesOver_maximalIdeal_of_isIntegral (R := 𝒪[K])
     (maximalIdeal (integralClosure 𝒪[K] L))
   rw [ramificationIndex_eq_ramificationIdx,
-    ← Ideal.ramificationIdx'_eq_ramificationIdx 𝓂[K]
+    ← Ideal.ramificationIdx 𝓂[K]
       (maximalIdeal (integralClosure 𝒪[K] L)) (IsDiscreteValuationRing.not_a_field 𝒪[K]),
-    ← Ideal.ramificationIdx'_eq_ramificationIdx 𝓂[K] 𝓂[L]
+    ← Ideal.ramificationIdx 𝓂[K] 𝓂[L]
       (IsDiscreteValuationRing.not_a_field 𝒪[K])]
   have hcomap : (maximalIdeal (integralClosure 𝒪[K] L)).comap e = 𝓂[L] :=
     IsLocalRing.eq_maximalIdeal
       (Ideal.comap_isMaximal_of_surjective e e.surjective)
   simpa only [hcomap] using
-    𝓂[K].ramificationIdx'_comap_eq e (maximalIdeal (integralClosure 𝒪[K] L))
+    𝓂[K].ramificationIdx' e (maximalIdeal (integralClosure 𝒪[K] L))
 
 /-- The integral closure of `𝒪[K]` in a compatible algebraic local field extension `L/K` is a
 discrete valuation ring. -/

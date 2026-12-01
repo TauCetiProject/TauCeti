@@ -69,7 +69,8 @@ theorem isClosed_map_orthogonalBilin_topDualPairing_flip (F : Submodule 𝕜 E) 
     refine (mem_map_equiv (e := StrongDual.toWeakDual (𝕜 := 𝕜) (E := E)) _).trans ?_
     simp
   rw [heq]
-  exact isClosed_biInter fun x _ ↦ isClosed_singleton.preimage (WeakDual.continuous_eval x)
+  exact isClosed_biInter fun x _ ↦
+    isClosed_singleton.preimage (WeakDual.continuous_eval continuous_id x)
 
 end Closedness
 

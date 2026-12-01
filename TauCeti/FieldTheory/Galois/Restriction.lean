@@ -278,7 +278,7 @@ theorem range_restrictScalarsHom_eq_embeddingSubgroup :
     (AlgEquiv.restrictScalarsHom (S := L) K : (M ≃ₐ[L] M) →* (M ≃ₐ[K] M)).range =
       embeddingSubgroup K L M := by
   ext σ; rw [MonoidHom.mem_range, mem_embeddingSubgroup_iff]
-  exact ⟨fun ⟨τ, h⟩ x ↦ h ▸ τ.commutes x, fun h ↦ ⟨{ σ with commutes' := h }, rfl⟩⟩
+  exact ⟨fun ⟨τ, h⟩ x ↦ h ▸ τ.commutes x, fun h ↦ ⟨.ofCommutes σ.toRingEquiv h, rfl⟩⟩
 
 /-- For `L = M`, the fixing subgroup of `M` in `Gal(M/K)` is trivial. -/
 @[simp]

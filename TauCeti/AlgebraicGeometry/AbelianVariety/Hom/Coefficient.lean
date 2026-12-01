@@ -392,10 +392,9 @@ def homLinearEquiv (A B : WithCoefficients R K) :
 native endomorphism ring. -/
 def endAlgEquiv (A : WithCoefficients R K) :
     CategoryTheory.End A ≃ₐ[R] R ⊗[ℤ] End A.toAbelianVariety :=
-  AlgEquiv.ofLinearEquiv
+  AlgEquiv.ofLinearEquiv (A₂ := R ⊗[ℤ] End A.toAbelianVariety)
     ((CategoryTheory.End.linearEquiv.trans (homLinearEquiv A A)).trans
       (CoefficientHom.endEquiv R A.toAbelianVariety))
-    (by exact CoefficientHom.endEquiv_id A.toAbelianVariety)
     (fun f g => by exact CoefficientHom.endEquiv_comp g.asHom f.asHom)
 
 /-- The endomorphism algebra comparison acts on a categorical endomorphism by viewing it

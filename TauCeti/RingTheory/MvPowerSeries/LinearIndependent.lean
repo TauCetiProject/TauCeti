@@ -118,7 +118,7 @@ theorem prod_toMvPowerSeries (hg : LinearIndependent R g) (σ : Type*) [Fintype 
   have := (prod_toMvPowerSeries_of_finite (hg.comp ((↑) : T → J) Subtype.val_injective) σ).comp
     (fun j : S ↦ fun s ↦ (⟨j.val s, hT j s⟩ : T))
     (fun j j' h ↦ Subtype.ext (funext fun s ↦ congrArg Subtype.val (congrFun h s)))
-  simpa [Function.comp_def] using this
+  exact this
 
 end LinearIndependent
 

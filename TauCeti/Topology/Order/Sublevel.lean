@@ -344,7 +344,7 @@ theorem sublevelHomeomorphUniv_symm_apply {X β : Type*} [TopologicalSpace X] [L
 @[simp]
 theorem coe_sublevelHomeomorphUniv_comp_sublevelInclusion {X β : Type*} [TopologicalSpace X]
     [Preorder β] {f : X → β} {a b : β} (hab : a ≤ b) (hfb : ∀ x, f x ≤ b) :
-    ContinuousMap.comp (sublevelHomeomorphUniv hfb : C({x | f x ≤ b}, X))
+    ContinuousMap.comp (sublevelHomeomorphUniv hfb).toContinuousMap
         (sublevelInclusion f a b hab) =
       ContinuousMap.subtypeVal {x | f x ≤ a} :=
   (rfl)

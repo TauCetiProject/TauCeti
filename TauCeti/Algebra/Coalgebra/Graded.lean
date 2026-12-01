@@ -73,7 +73,8 @@ private theorem rid_lTensor_counitPiece_comul {R A : Type*} [CommSemiring R] [Ad
   have hle : (G.tensorProduct G).piece (p + d) ≤ LinearMap.eqLocus g₁ g₂ :=
     G.tensorProduct_piece_le G fun q u hu v hv => by
       rw [LinearMap.mem_eqLocus]
-      simp only [g₁, g₂, proj, LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap,
+      simp only [g₁, g₂, proj, LinearMap.comp_apply, LinearMap.lTensor_tmul,
+          LinearEquiv.coe_toLinearMap,
         _root_.TensorProduct.rid_tmul, DirectSum.decomposeLinearEquiv_apply,
         ← DirectSum.apply_eq_component, Submodule.coe_subtype]
       by_cases hqp : q = p

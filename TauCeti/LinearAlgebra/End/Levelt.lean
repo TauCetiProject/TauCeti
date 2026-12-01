@@ -270,7 +270,8 @@ theorem levelt_irreducible_field {K : Type*} [Field K] (p q : K[X])
   let B := (Matrix.reindex (finCongr hqdeg) (finCongr hqdeg) q.companion).map (algebraMap K L)
   apply A.toLin'.eq_bot_or_eq_top_of_isCoprime_charpoly_of_finrank_range_sub_le_one
     B.toLin' _ _ W hA hB
-  · simpa only [A, B, Matrix.charpoly_mulVecLin, Matrix.charpoly_map, Matrix.charpoly_reindex,
+  · simpa only [A, B, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, Matrix.charpoly_map,
+      Matrix.charpoly_reindex,
       charpoly_companion hp, charpoly_companion hq, coe_mapRingHom] using
       hcop.map (mapRingHom (algebraMap K L))
   · rw [← map_sub, Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
@@ -398,11 +399,12 @@ theorem exists_eq_smul_of_levelt_conj_eq {n : Type*} [Fintype n] [DecidableEq n]
     rwa [← map_sub, Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
   obtain ⟨a, ha⟩ :=
     A.toLin'.exists_eq_smul_id_of_isCoprime_charpoly_of_finrank_range_sub_le_one_of_commute
-      B.toLin' T.val.toLin' (by simpa only [Matrix.charpoly_mulVecLin] using hcop)
+      B.toLin' T.val.toLin'
+      (by simpa only [Matrix.toLin'_apply', Matrix.charpoly_mulVecLin] using hcop)
       hr (commute A hA) (commute B hB)
   have hscalar : T.val = a • (1 : Matrix n n K) := by
     apply Matrix.toLin'.injective
-    simpa only [map_smul, Matrix.mulVecLin_one] using ha
+    simpa only [map_smul, Matrix.toLin'_apply', Matrix.mulVecLin_one] using ha
   by_cases hzero : a = 0
   · have hu : IsUnit (0 : Matrix n n K) := by
       simpa only [hscalar, hzero, zero_smul] using T.isUnit

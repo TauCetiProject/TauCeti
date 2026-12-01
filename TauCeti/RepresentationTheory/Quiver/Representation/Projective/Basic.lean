@@ -225,10 +225,8 @@ theorem indecProjRepHom_app_basis (i : Q) (M : QuiverRep k Q)
 /-- The morphism attached to `x : Mᵢ` sends the basis vector of the trivial path back to `x`. -/
 theorem indecProjRepHom_app_nil (i : Q) (M : QuiverRep k Q) (x : M.obj ((Paths.of Q).obj i)) :
     (indecProjRepHom i M x).app ((Paths.of Q).obj i)
-      (indecProjRepBasis k i i Quiver.Path.nil) = x := by
-  simp
-  -- The residual goal is the object identification described above.
-  rfl
+      (indecProjRepBasis k i i Quiver.Path.nil) = x :=
+  (indecProjRepHom_app_basis i M x i .nil).trans (by simp)
 
 /-- A morphism out of `Pᵢ` is determined by the image of the basis vector of the trivial path
 at `i`. -/

@@ -103,7 +103,7 @@ private theorem dirichletChart_swap_eq_affine (r s : ι) :
       Matrix.det_updateRow_sum (1 : Matrix {i // i ≠ r} {i // i ≠ r} ℝ) k (-1)
   let L := (Matrix.toLin' M).toContinuousLinearMap
   have hL (x : {i // i ≠ r} → ℝ) : L x = Function.update x k (-∑ j, x j) := by
-    simp [L, M, Matrix.mulVecLin_apply, Matrix.updateRow_mulVec, neg_dotProduct, one_dotProduct]
+    simp [L, M, Matrix.updateRow_mulVec, neg_dotProduct, one_dotProduct]
   refine ⟨L, Pi.single k 1, ?_, ?_⟩
   · ext x j
     by_cases hjs : (j : ι) = s

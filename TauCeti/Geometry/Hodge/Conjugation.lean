@@ -472,7 +472,8 @@ noncomputable def twistProj (ω : Conjugation W) (p : ℤ) : W →ₗ[ℝ] W whe
     simp only [conjRealPart_def, map_add, smul_add]
     abel
   map_smul' r x := by
-    simp only [conjRealPart_def, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, RingHom.id_apply,
+    simp only [conjRealPart_def, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
+        RingHom.id_apply,
       toEquiv_real_smul, smul_comm p.negOnePow r, smul_comm (2⁻¹ : ℝ) r, smul_add]
 
 /-- The projection to a real twist is the real part relative to the signed conjugation
@@ -1156,7 +1157,8 @@ theorem latticeConj_homLatticeMap_apply (h₁ : IsBaseChange ℂ ι₁) (h₂ : 
     ((latticeConjugation h₁).internalHom (latticeConjugation h₂)).toEquiv.toLinearMap
     fun f ↦ ?_]
   · simp
-  · rw [homLatticeMap_apply, LinearEquiv.coe_toLinearMap, Conjugation.internalHom_toEquiv_eq_self_iff]
+  · rw [homLatticeMap_apply, LinearEquiv.coe_toLinearMap,
+      Conjugation.internalHom_toEquiv_eq_self_iff]
     simp [integralMapToComplex_commutes_conj h₁ h₂]
 
 /-- The lattice conjugation of the space of complex-linear maps between two complexifications is

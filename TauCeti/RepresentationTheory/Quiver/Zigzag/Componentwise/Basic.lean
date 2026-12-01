@@ -152,7 +152,7 @@ noncomputable def zigzagAlgebraPiAlgEquiv :
   right_inv _ := funext fun _ => zigzagComponentProjection_zigzagAlgebraMk k G _ _
   map_mul' x y := funext fun C => map_mul (zigzagComponentProjection k G C) x y
   map_add' x y := funext fun C => map_add (zigzagComponentProjection k G C) x y
-  commutes' r := funext fun C => (zigzagComponentProjection k G C).commutes r
+  map_smul' r x := funext fun C => map_smul (zigzagComponentProjection k G C) r x
 
 @[simp]
 theorem zigzagAlgebraPiAlgEquiv_apply (x : zigzagAlgebra k G) (C : G.ConnectedComponent) :

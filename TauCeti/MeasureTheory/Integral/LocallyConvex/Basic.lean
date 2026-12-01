@@ -499,7 +499,7 @@ theorem compactIntegral_smul_const {K : Type*} [TopologicalSpace K] [MeasurableS
     (⟨fun x ↦ u x • v, u.continuous.smul continuous_const⟩ : C(K, E)).compactIntegral μ =
       (∫ x, u x ∂μ) • v := by
   have hu : (⟨fun x ↦ u x • v, u.continuous.smul continuous_const⟩ : C(K, E)) =
-      (ContinuousLinearMap.toSpanSingleton 𝕜 v : C(𝕜, E)).comp u :=
+      (ContinuousMap.ofClass (ContinuousLinearMap.toSpanSingleton 𝕜 v)).comp u :=
     ContinuousMap.ext fun x ↦ by simp
   rw [hu, ContinuousLinearMap.compactIntegral_comp_comm, compactIntegral_eq_integral,
     ContinuousLinearMap.toSpanSingleton_apply]

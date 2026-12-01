@@ -370,7 +370,7 @@ theorem exists_map_eq_id_conj_smul (g : G) (n : ℕ) :
         ofDiscreteModule ℤ G N),
       (∀ x : G, c x = g⁻¹ * x * g) ∧ (∀ m : N, B.hom m = g • m) ∧
         _root_.ContinuousCohomology.map c B n = 𝟙 _ := by
-  let c : G →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conj g⁻¹)
+  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj g⁻¹)
   have hc (x : G) : c x = g⁻¹ * x * g := by simp [c]
   let B : TopRep.res (c : G →* G) (ofDiscreteModule ℤ G N) ⟶ ofDiscreteModule ℤ G N :=
     ofDiscreteModulePair (c : G →* G) (DistribSMul.toAddMonoidHom N g).toIntLinearMap
