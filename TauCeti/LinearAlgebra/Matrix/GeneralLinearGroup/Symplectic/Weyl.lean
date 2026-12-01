@@ -647,8 +647,7 @@ theorem map_negativeLongRootWeylElement {S : Type v} [CommRing S]
 
 /-- **Permuting the parameters of a paired diagonal element is a conjugation in the symplectic
 group.** For a permutation `σ` of the coordinates, `diag(t, t⁻¹)` and `diag(t ∘ σ, (t ∘ σ)⁻¹)`
-are conjugate in `TauCeti.GLSymplecticFin m R`: `σ` is a product of transpositions, each realized
-by a short-root Weyl representative. -/
+are conjugate in `TauCeti.GLSymplecticFin m R`. -/
 theorem isConj_diagonal_comp_perm (t : Fin m → Rˣ) (σ : Equiv.Perm (Fin m)) :
     IsConj (diagonal t) (diagonal (t ∘ σ)) := by
   induction σ using Equiv.Perm.swap_induction_on generalizing t with

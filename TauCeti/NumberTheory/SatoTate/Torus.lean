@@ -51,7 +51,7 @@ of the conjugating matrix is a conjugating element of `USp(g + g)`
 
 ## Main definitions
 
-* `TauCeti.SatoTate.uSpTorusFun`: the interlaced circle parameters `(u₁, …, u_g, u₁⁻¹, …, u_g⁻¹)`.
+* `TauCeti.SatoTate.uSpTorusFun`: the circle parameters `(u₁, …, u_g, u₁⁻¹, …, u_g⁻¹)`.
 * `TauCeti.SatoTate.uSpTorusHom`: the homomorphism `(Fin g → Circle) →* U(g + g)`,
   `u ↦ diag(u₁, …, u_g, u₁⁻¹, …, u_g⁻¹)`.
 * `TauCeti.SatoTate.uSpTorus`: its range, the diagonal torus of `USp(g + g)`.
@@ -91,7 +91,7 @@ variable {g : ℕ}
 /-! ### The torus -/
 
 variable (g) in
-/-- The interlaced circle parameters `(u₁, …, u_g, u₁⁻¹, …, u_g⁻¹)` of the diagonal torus of
+/-- The circle parameters `(u₁, …, u_g, u₁⁻¹, …, u_g⁻¹)` of the diagonal torus of
 `USp(g + g)`. -/
 noncomputable def uSpTorusFun (u : Fin g → Circle) : Fin (g + g) → Circle :=
   Fin.append u fun i ↦ (u i)⁻¹
@@ -115,10 +115,16 @@ theorem uSpTorusFun_finSumFinEquiv (u : Fin g → Circle) (x : Fin g ⊕ Fin g) 
     uSpTorusFun g u (finSumFinEquiv x) = Sum.elim u (fun i ↦ (u i)⁻¹) x := by
   rcases x with i | i <;> simp
 
+/-- The multiset of parameters of the torus is `{u₁, …, u_g} + {u₁⁻¹, …, u_g⁻¹}`. -/
+private theorem univ_val_map_uSpTorusFun (u : Fin g → Circle) :
+    Finset.univ.val.map (uSpTorusFun g u) =
+      Finset.univ.val.map u + Finset.univ.val.map fun i ↦ (u i)⁻¹ := by
+  simp [uSpTorusFun, Fin.univ_val_map]
+
 variable (g) in
 /-- The diagonal torus of `USp(g + g)` as a homomorphism
 `(Fin g → Circle) →* U(g + g)`, `u ↦ diag(u₁, …, u_g, u₁⁻¹, …, u_g⁻¹)`; it is Tau Ceti's
-`TauCeti.unitaryTorusHom` applied to the interlaced parameters `TauCeti.SatoTate.uSpTorusFun`. -/
+`TauCeti.unitaryTorusHom` applied to the parameters `TauCeti.SatoTate.uSpTorusFun`. -/
 noncomputable def uSpTorusHom : (Fin g → Circle) →* U (g + g) where
   toFun u := unitaryTorusHom (Fin (g + g)) (uSpTorusFun g u)
   map_one' := by
@@ -134,7 +140,7 @@ noncomputable def uSpTorusHom : (Fin g → Circle) →* U (g + g) where
     · simp
     · simp [mul_comm]
 
-/-- `uSpTorusHom g u` is the diagonal unitary matrix with the interlaced parameters
+/-- `uSpTorusHom g u` is the diagonal unitary matrix with the parameters
 `uSpTorusFun g u` on its diagonal. -/
 theorem uSpTorusHom_apply (u : Fin g → Circle) :
     uSpTorusHom g u = unitaryTorusHom (Fin (g + g)) (uSpTorusFun g u) :=
@@ -286,6 +292,14 @@ private theorem pairRep_inv (z : Circle) : pairRep z⁻¹ = pairRep z := by
   · exact inv_inv z
   · exact absurd (by linarith [not_le.1 h1]) h2
 
+/-- The paired diagonal element with parameters `w` is conjugate in the complex symplectic group
+to the one with the pair representatives of `w` as parameters. -/
+private theorem isConj_diagonal_pairRep (w : Fin g → Circle) :
+    IsConj (GLSymplecticFin.diagonal fun i ↦ Circle.toUnits (w i) : GLSymplecticFin g ℂ)
+      (GLSymplecticFin.diagonal fun i ↦ Circle.toUnits (pairRep (w i))) :=
+  GLSymplecticFin.isConj_diagonal_of_forall_eq_or_eq_inv fun i ↦ by
+    rcases pairRep_eq_or_eq_inv (w i) with hi | hi <;> simp [hi, -Circle.toUnits_apply]
+
 /-- Torus elements with the same characteristic polynomial have the same multiset of pair
 representatives of their parameters: the multisets `{u₁, u₁⁻¹, …}` and `{v₁, v₁⁻¹, …}` of
 eigenvalues agree, and each `uᵢ` contributes its pair representative twice. -/
@@ -302,11 +316,8 @@ private theorem map_pairRep_eq_of_charpolyRev_eq {u v : Fin g → Circle}
   have hdouble (w : Fin g → Circle) :
       (Finset.univ.val.map (uSpTorusFun g w)).map pairRep =
         Finset.univ.val.map (pairRep ∘ w) + Finset.univ.val.map (pairRep ∘ w) := by
-    have hcast (i : Fin g) : Fin.castLE (Nat.le_add_right g g) i = Fin.castAdd g i := by
-      ext
-      simp
-    rw [Multiset.map_map, Fin.univ_val_map, Fin.univ_val_map, List.ofFn_add, ← Multiset.coe_add]
-    congr 2 <;> exact congrArg List.ofFn (funext fun i ↦ by simp [hcast, pairRep_inv])
+    rw [univ_val_map_uSpTorusFun, Multiset.map_add, Multiset.map_map, Multiset.map_map]
+    simp only [Function.comp_def, pairRep_inv]
   have hM := congrArg (Multiset.map pairRep) hC
   rw [hdouble, hdouble] at hM
   ext z
@@ -324,24 +335,14 @@ private theorem isConj_diagonal_of_charpolyRev_eq {u v : Fin g → Circle}
       (GLSymplecticFin.diagonal fun i ↦ Circle.toUnits (v i)) := by
   obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq (map_pairRep_eq_of_charpolyRev_eq h)
   -- `u` and `v` are conjugate to their representatives, which differ by the permutation `σ`.
-  have hu := GLSymplecticFin.isConj_diagonal_of_forall_eq_or_eq_inv
-    (t := fun i ↦ Circle.toUnits (u i)) (t' := fun i ↦ Circle.toUnits (pairRep (u i)))
-    fun i ↦ by rcases pairRep_eq_or_eq_inv (u i) with hi | hi <;> simp [hi, -Circle.toUnits_apply]
-  have hv := GLSymplecticFin.isConj_diagonal_of_forall_eq_or_eq_inv
-    (t := fun i ↦ Circle.toUnits (v i)) (t' := fun i ↦ Circle.toUnits (pairRep (v i)))
-    fun i ↦ by rcases pairRep_eq_or_eq_inv (v i) with hi | hi <;> simp [hi, -Circle.toUnits_apply]
   have hp := GLSymplecticFin.isConj_diagonal_comp_perm (fun i ↦ Circle.toUnits (pairRep (v i))) σ
   have hσ' : ((fun i ↦ Circle.toUnits (pairRep (v i))) ∘ σ) =
       fun i ↦ Circle.toUnits (pairRep (u i)) :=
     funext fun i ↦ congrArg Circle.toUnits (congrFun hσ i)
   rw [hσ'] at hp
-  exact hu.trans (hp.symm.trans hv.symm)
+  exact (isConj_diagonal_pairRep u).trans (hp.symm.trans (isConj_diagonal_pairRep v).symm)
 
-/-- **Torus elements with the same characteristic polynomial are conjugate in `USp(g + g)`.**
-Equal characteristic polynomials give equal multisets `{u₁, u₁⁻¹, …, u_g, u_g⁻¹}` and
-`{v₁, v₁⁻¹, …, v_g, v_g⁻¹}`, so `v` arises from `u` by permuting the parameters and inverting
-some of them. Both moves are conjugations by Weyl representatives in the complex symplectic group,
-and the unitary polar factor of the conjugating matrix lies in `USp(g + g)`. -/
+/-- **Torus elements with the same characteristic polynomial are conjugate in `USp(g + g)`.** -/
 theorem exists_mem_USp_conj_uSpTorusHom_eq {u v : Fin g → Circle}
     (h : (uSpTorusHom g u : Matrix (Fin (g + g)) (Fin (g + g)) ℂ).charpolyRev =
       (uSpTorusHom g v : Matrix (Fin (g + g)) (Fin (g + g)) ℂ).charpolyRev) :
@@ -370,7 +371,8 @@ theorem exists_mem_USp_conj_uSpTorusHom_eq {u v : Fin g → Circle}
 private theorem charpolyRev_conj {d : ℕ} (h x : U d) :
     ((h * x * h⁻¹ : U d) : Matrix (Fin d) (Fin d) ℂ).charpolyRev =
       (x : Matrix (Fin d) (Fin d) ℂ).charpolyRev := by
-  rw [Submonoid.coe_mul, charpolyRev_mul_comm, ← Submonoid.coe_mul, inv_mul_cancel_left]
+  simpa [inv_eq_left_inv (Unitary.coe_star_mul_self h)] using
+    charpolyRev_units_conj (Unitary.toUnits h) x
 
 /-- **Conjugacy in `USp(g + g)` is detected by the characteristic polynomial.** Two elements of
 `USp(g + g)` are conjugate by an element of `USp(g + g)` exactly when they have the same reversed
