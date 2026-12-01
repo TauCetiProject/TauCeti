@@ -47,6 +47,16 @@ Nothing here is topological or adic-space-specific — it is filtration algebra 
 commutative noetherian ring — so it sits beside Mathlib's own Artin–Rees material rather than in
 the Huber development that consumes it.
 
+The last section isolates the conclusion of the Artin–Rees lemma as a property of an ideal,
+`Ideal.IsArtinRees`: for every inclusion `M ⊆ N` of finitely generated modules, the `I`-adic
+topology of `N` induces the `I`-adic topology of `M`. Every ideal of a noetherian ring has it, and
+it replaces noetherianity in coherence arguments over non-noetherian rings (Bhatt–Morrow–Scholze,
+Lemma 3.27).
+
+## Main definitions
+
+* `Ideal.IsArtinRees I`: the Artin–Rees property of the ideal `I`.
+
 ## Main results
 
 * `TauCeti.ArtinRees.exists_controlled_lift`: there is a shift depending only on `I` and the
@@ -61,6 +71,11 @@ the Huber development that consumes it.
   finite modules with values in `I ^ (n + k) N` lies in `I ^ n • Hom(M, N)`.
 * `Ideal.exists_mkQ_comp_eq_factorPow_comp`: there is a shift `k` such that the reduction modulo
   `I ^ n N` of any linear map `M → N / I ^ (n + k) N` lifts to a linear map `M → N`.
+* `Ideal.isArtinRees_of_isNoetherianRing`: every ideal of a noetherian ring has the Artin–Rees
+  property.
+* `Ideal.IsArtinRees.exists_pow_smul_eq_smul`: for a principal ideal `(f)` with the Artin–Rees
+  property and a finitely generated `M ≤ N`, there is `c` such that `f ^ c • y ∈ M` forces
+  `f ^ c • y ∈ f • M`.
 
 ## Provenance
 
@@ -87,6 +102,8 @@ One declaration is not ported: the source's `pi_smul_top_component`, which has n
 
 * B. Bhatt, *On the direct summand conjecture and its derived variant*, Invent. Math. 212 (2018),
   Lemma 5.3 (the pro-isomorphism comparing `Hom` with reduction modulo powers of `I`).
+* B. Bhatt, M. Morrow and P. Scholze, *Integral `p`-adic Hodge theory*,
+  Publ. Math. IHÉS 128 (2018), §3.4, Lemma 3.27 (the Artin–Rees property of an ideal).
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Lemma 8.31 (flatness of
   `A⟨X⟩`; cited by the AINTLIB source).
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
@@ -240,5 +257,64 @@ theorem exists_mkQ_comp_eq_factorPow_comp [IsNoetherianRing R] [Module.Finite R 
 end Hom
 
 end Ideal
+
+/-! ### The Artin–Rees property of an ideal -/
+
+section IsArtinRees
+
+universe u
+
+variable {R : Type u} [CommRing R]
+
+namespace Ideal
+
+/-- An ideal `I` of `R` has the *Artin–Rees property* if for every finitely generated submodule
+`M` of a finitely generated `R`-module `N`, the `I`-adic topology of `N` induces the `I`-adic
+topology of `M`: for every `n` there is `c` with `I ^ c • N ∩ M ≤ I ^ n • M`. -/
+def IsArtinRees (I : Ideal R) : Prop :=
+  ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N] (M : Submodule R N), M.FG →
+    ∀ n : ℕ, ∃ c : ℕ, I ^ c • ⊤ ⊓ M ≤ I ^ n • M
+
+/-- Unfolds `Ideal.IsArtinRees`; use it to establish the property from another module. -/
+theorem isArtinRees_iff (I : Ideal R) :
+    I.IsArtinRees ↔ ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N]
+      (M : Submodule R N), M.FG → ∀ n : ℕ, ∃ c : ℕ, I ^ c • ⊤ ⊓ M ≤ I ^ n • M :=
+  Iff.rfl
+
+/-- If `I` has the Artin–Rees property, then for every finitely generated submodule `M` of a
+finitely generated module `N` and every `n` there is `c` with `I ^ c • N ∩ M ≤ I ^ n • M`. -/
+theorem IsArtinRees.exists_pow_smul_inf_le {I : Ideal R} (hI : I.IsArtinRees) {N : Type u}
+    [AddCommGroup N] [Module R N] [Module.Finite R N] {M : Submodule R N} (hM : M.FG) (n : ℕ) :
+    ∃ c : ℕ, I ^ c • ⊤ ⊓ M ≤ I ^ n • M :=
+  (isArtinRees_iff I).mp hI N M hM n
+
+/-- **Artin–Rees lemma**: every ideal of a noetherian ring has the Artin–Rees property. -/
+theorem isArtinRees_of_isNoetherianRing [IsNoetherianRing R] (I : Ideal R) : I.IsArtinRees := by
+  refine (isArtinRees_iff I).mpr fun N _ _ _ M _ n ↦ ?_
+  obtain ⟨k, hk⟩ := I.exists_pow_inf_eq_pow_smul M
+  refine ⟨n + k, ?_⟩
+  rw [hk (n + k) (Nat.le_add_left k n), Nat.add_sub_cancel]
+  exact smul_mono_right _ inf_le_right
+
+/-- The Artin–Rees property of a principal ideal `(f)`: for every finitely generated submodule `M`
+of a finitely generated module `N` there is `c` such that whenever `f ^ c • y ∈ M`, already
+`f ^ c • y = f • z` for some `z ∈ M`. -/
+theorem IsArtinRees.exists_pow_smul_eq_smul {f : R} (hf : (span {f}).IsArtinRees) {N : Type u}
+    [AddCommGroup N] [Module R N] [Module.Finite R N] {M : Submodule R N} (hM : M.FG) :
+    ∃ c : ℕ, ∀ y : N, f ^ c • y ∈ M → ∃ z ∈ M, f ^ c • y = f • z := by
+  obtain ⟨c, hc⟩ := hf.exists_pow_smul_inf_le hM 1
+  refine ⟨c, fun y hy ↦ ?_⟩
+  have hmem : f ^ c • y ∈ span {f} ^ c • (⊤ : Submodule R N) ⊓ M := by
+    refine ⟨?_, hy⟩
+    rw [span_singleton_pow, Submodule.ideal_span_singleton_smul]
+    exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
+  have h := hc hmem
+  rw [pow_one, Submodule.ideal_span_singleton_smul] at h
+  obtain ⟨z, hz, hzy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp h
+  exact ⟨z, hz, hzy.symm⟩
+
+end Ideal
+
+end IsArtinRees
 
 end

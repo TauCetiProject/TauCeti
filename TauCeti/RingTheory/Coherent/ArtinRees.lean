@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Coherent.Basic
+public import TauCeti.RingTheory.Ideal.ArtinRees
 
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
@@ -16,25 +16,15 @@ import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 An ideal `I` of a commutative ring `R` has the *Artin–Rees property* (`Ideal.IsArtinRees`) if for
 every inclusion `M ⊆ N` of finitely generated `R`-modules the `I`-adic topology of `N` induces the
-`I`-adic topology of `M`: for every `n` there is `c` with `I ^ c N ∩ M ⊆ I ^ n M`. By the
-Artin–Rees lemma every ideal of a Noetherian ring has it (`Ideal.isArtinRees_of_isNoetherianRing`).
-The property is weaker than Noetherianity, and it replaces Noetherianity in coherence arguments
-for non-Noetherian rings.
+`I`-adic topology of `M`. The property is weaker than noetherianity, and it replaces noetherianity
+in coherence arguments for non-noetherian rings.
 
 The main result is a criterion for coherence (Bhatt–Morrow–Scholze, Lemma 3.27): if `f ∈ R` is a
 nonzerodivisor such that `(f)` has the Artin–Rees property, and both "charts" `R[1/f]` and
 `R ⧸ (f)` are coherent, then `R` is coherent (`TauCeti.IsCoherentRing.of_isArtinRees`).
 
-## Main definitions
-
-* `Ideal.IsArtinRees I`: the Artin–Rees property of the ideal `I`.
-
 ## Main results
 
-* `Ideal.isArtinRees_of_isNoetherianRing`: every ideal of a Noetherian ring has the Artin–Rees
-  property.
-* `Module.IsCoherent.quotient_span_singleton_pow`: if `f` is a nonzerodivisor and `R ⧸ (f)` is a
-  coherent `R`-module, then so is `R ⧸ (f ^ n)` for every `n`.
 * `TauCeti.IsCoherentRing.of_isArtinRees`: a ring is coherent if, for a nonzerodivisor `f` with the
   Artin–Rees property, `R[1/f]` and `R ⧸ (f)` are coherent.
 
@@ -63,67 +53,6 @@ universe u
 
 variable {R : Type u} [CommRing R]
 
-namespace Ideal
-
-/-- An ideal `I` of `R` has the *Artin–Rees property* if for every finitely generated submodule
-`M` of a finitely generated `R`-module `N`, the `I`-adic topology of `N` induces the `I`-adic
-topology of `M`: for every `n` there is `c` with `I ^ c • N ∩ M ≤ I ^ n • M`. -/
-def IsArtinRees (I : Ideal R) : Prop :=
-  ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N] (M : Submodule R N), M.FG →
-    ∀ n : ℕ, ∃ c : ℕ, I ^ c • ⊤ ⊓ M ≤ I ^ n • M
-
-/-- **Artin–Rees lemma**: every ideal of a Noetherian ring has the Artin–Rees property. -/
-theorem isArtinRees_of_isNoetherianRing [IsNoetherianRing R] (I : Ideal R) : I.IsArtinRees := by
-  intro N _ _ _ M _ n
-  obtain ⟨k, hk⟩ := I.exists_pow_inf_eq_pow_smul M
-  refine ⟨n + k, ?_⟩
-  rw [hk (n + k) (Nat.le_add_left k n), Nat.add_sub_cancel]
-  exact smul_mono_right _ inf_le_right
-
-end Ideal
-
-/-- If `f` is a nonzerodivisor of `R` and `R ⧸ (f)` is a coherent `R`-module, then `R ⧸ (f ^ n)` is
-a coherent `R`-module for every `n`: it is an iterated extension of copies of `R ⧸ (f)`. -/
-theorem Module.IsCoherent.quotient_span_singleton_pow {f : R} (hf : f ∈ nonZeroDivisors R)
-    [Module.IsCoherent R (R ⧸ Ideal.span {f})] (n : ℕ) :
-    Module.IsCoherent R (R ⧸ Ideal.span {f ^ n}) := by
-  induction n with
-  | zero =>
-    have : Subsingleton (R ⧸ Ideal.span {f ^ 0}) := by
-      rw [pow_zero, Ideal.span_singleton_one]
-      infer_instance
-    infer_instance
-  | succ n ih =>
-    -- The short exact sequence `0 → R ⧸ (f ^ n) → R ⧸ (f ^ (n + 1)) → R ⧸ (f) → 0`, whose first
-    -- map is multiplication by `f`.
-    have hle : Ideal.span {f ^ n} ≤
-        Submodule.comap (LinearMap.mulLeft R f) (Ideal.span {f ^ (n + 1)}) := by
-      rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Submodule.mem_comap,
-        LinearMap.mulLeft_apply, ← pow_succ']
-      exact Ideal.subset_span rfl
-    let φ := Submodule.mapQ _ _ (LinearMap.mulLeft R f) hle
-    let ψ := Submodule.factor (Ideal.span_singleton_le_span_singleton.mpr
-      (dvd_pow_self f n.succ_ne_zero))
-    refine Module.IsCoherent.of_exact_middle φ ψ ?_ (Submodule.factor_surjective _) ?_
-    · rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-      rintro ⟨x⟩ hx
-      have hx : f * x ∈ Ideal.span {f ^ (n + 1)} := (Submodule.Quotient.mk_eq_zero _).mp hx
-      obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp hx
-      refine (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton'.mpr ⟨y, ?_⟩)
-      rw [pow_succ', mul_left_comm] at hy
-      exact (mul_cancel_left_mem_nonZeroDivisors hf).mp hy
-    · intro y
-      obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      refine ⟨fun hz ↦ ?_, ?_⟩
-      · obtain ⟨x, rfl⟩ := Ideal.mem_span_singleton'.mp ((Submodule.Quotient.mk_eq_zero _).mp hz)
-        exact ⟨Submodule.Quotient.mk x, by
-          rw [Submodule.mapQ_apply, LinearMap.mulLeft_apply, mul_comm]⟩
-      · rintro ⟨y, hy⟩
-        obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-        rw [← hy, Submodule.mapQ_apply, ← Submodule.mkQ_apply, Submodule.factor_mk,
-          Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.mulLeft_apply]
-        exact Ideal.mul_mem_right x _ (Ideal.mem_span_singleton_self f)
-
 namespace TauCeti
 
 /-- If `f` is a nonzerodivisor of `R`, `K₂` is a finitely generated submodule of `Rᵐ` such that
@@ -133,27 +62,19 @@ private theorem le_of_isArtinRees {m : ℕ} {f : R} (hf : f ∈ nonZeroDivisors 
     (hAR : (Ideal.span {f}).IsArtinRees) {K K₂ : Submodule R (Fin m → R)} (hK₂ : K₂.FG)
     (hpow : ∀ x ∈ K, ∃ k : ℕ, f ^ k • x ∈ K₂) (hmod : ∀ x ∈ K, ∃ y ∈ K, x - f • y ∈ K₂) :
     K ≤ K₂ := by
-  obtain ⟨c, hc⟩ := hAR (Fin m → R) K₂ hK₂ 1
+  obtain ⟨c, hc⟩ := hAR.exists_pow_smul_eq_smul hK₂
+  have hreg : IsSMulRegular (Fin m → R) f :=
+    IsSMulRegular.pi fun _ ↦ isSMulRegular_iff_mem_nonZeroSMulDivisors.mpr hf.1
   -- The `f`-power torsion of `Rᵐ ⧸ K₂` is killed by `f ^ c`.
   have hsat (y : Fin m → R) (k : ℕ) (hy : f ^ (k + c) • y ∈ K₂) : f ^ c • y ∈ K₂ := by
     induction k with
     | zero => simpa using hy
     | succ k ih =>
       refine ih ?_
-      have hmem : f ^ (k + 1 + c) • y ∈ Ideal.span {f} ^ c • (⊤ : Submodule R (Fin m → R)) := by
-        rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, add_comm, pow_add,
-          mul_smul]
-        exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
-      have h := hc ⟨hmem, hy⟩
-      rw [pow_one, Submodule.ideal_span_singleton_smul] at h
-      obtain ⟨z, hz, hzy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp h
-      have : f ^ (k + c) • y = z := by
-        funext i
-        have := congrFun hzy i
-        simp only [Pi.smul_apply, smul_eq_mul] at this ⊢
-        rw [add_right_comm, pow_succ', mul_assoc] at this
-        exact ((mul_cancel_left_mem_nonZeroDivisors hf).mp this).symm
-      exact this ▸ hz
+      obtain ⟨z, hz, hzy⟩ := hc (f ^ (k + 1) • y) (by rwa [smul_smul, ← pow_add, add_comm c])
+      convert hz using 1
+      refine hreg (?_ : f • _ = f • _)
+      rw [← hzy, smul_smul, smul_smul, ← pow_succ', ← pow_add, add_right_comm, add_comm c]
   have hpowc (x : Fin m → R) (hx : x ∈ K) : f ^ c • x ∈ K₂ := by
     obtain ⟨k, hk⟩ := hpow x hx
     refine hsat x k ?_
@@ -190,7 +111,7 @@ private theorem exists_fg_le_ker_pow_smul_mem {f : R} (S : Type*) [CommRing S] [
       IsCoherentRing.isCoherent_of_finitePresentation
     exact Module.Finite.iff_fg.mp inferInstance
   obtain ⟨K₀, hK₀K, hK₀, hK₀eq⟩ :=
-    ((LinearMap.ker g).fg_localized'_iff S (Submonoid.powers f) φ).mp hloc
+    ((LinearMap.ker g).localized'_fg_iff S (Submonoid.powers f) φ).mp hloc
   refine ⟨K₀, hK₀K, hK₀, fun x hx ↦ ?_⟩
   have hφx : φ x ∈ K₀.localized' S (Submonoid.powers f) φ := by
     rw [hK₀eq, map_mem_localized'_iff]
@@ -206,7 +127,7 @@ private theorem exists_fg_le_ker_sub_smul_mem {f : R} [IsCoherentRing (R ⧸ Ide
     (g : (Fin m → R) →ₗ[R] R) :
     ∃ K₁ ≤ LinearMap.ker g, K₁.FG ∧
       ∀ x ∈ LinearMap.ker g, ∃ y ∈ LinearMap.ker g, x - f • y ∈ K₁ := by
-  obtain ⟨c, hc⟩ := hAR R (LinearMap.range g) (Submodule.fg_range g) 1
+  obtain ⟨c, hc⟩ := hAR.exists_pow_smul_eq_smul (Submodule.fg_range g)
   have : Module.IsCoherent R (R ⧸ Ideal.span {f}) :=
     (Ideal.Quotient.isCoherent_iff (Submodule.fg_span_singleton f)).mp inferInstance
   have := Module.IsCoherent.quotient_span_singleton_pow hf c
@@ -215,16 +136,11 @@ private theorem exists_fg_le_ker_sub_smul_mem {f : R} [IsCoherentRing (R ⧸ Ide
   let J := LinearMap.ker ((Ideal.span {f ^ c}).mkQ ∘ₗ g)
   obtain ⟨T, hT⟩ : J.FG := (Module.isCoherent_iff_forall_fg_ker.mp this).2 m _
   have hgen (t : Fin m → R) (ht : t ∈ J) : ∃ z, t - f • z ∈ LinearMap.ker g := by
-    have hmem : g t ∈ Ideal.span {f} ^ c • ⊤ ⊓ LinearMap.range g := by
-      refine ⟨?_, LinearMap.mem_range_self g t⟩
-      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
-      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp
-        ((Submodule.Quotient.mk_eq_zero _).mp (LinearMap.mem_ker.mp ht))
-      exact ⟨a, trivial, by simp [← ha, mul_comm]⟩
-    have h := hc hmem
-    rw [pow_one, Submodule.ideal_span_singleton_smul] at h
-    obtain ⟨_, ⟨z, rfl⟩, hz⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp h
-    exact ⟨z, by simp [← hz]⟩
+    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp
+      ((Submodule.Quotient.mk_eq_zero _).mp (LinearMap.mem_ker.mp ht))
+    obtain ⟨_, ⟨z, rfl⟩, hz⟩ :=
+      hc a (by rw [smul_eq_mul, mul_comm, ha]; exact LinearMap.mem_range_self g t)
+    exact ⟨z, by rw [smul_eq_mul, mul_comm] at hz; simp [← ha, hz]⟩
   choose! z hz using hgen
   set K₁ := span R ((fun t ↦ t - f • z t) '' T)
   have hK₁K : K₁ ≤ LinearMap.ker g := span_le.mpr <| by

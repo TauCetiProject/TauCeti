@@ -32,7 +32,7 @@ This file proves the following facts about submodules and localized modules:
   localization of `R` at `S`, every finitely generated `R`-submodule of the `F`-span of an
   `R`-submodule `M` is carried into `M` by a single element of `S`. This is the uniform version of
   Mathlib's `multiple_mem_span_of_mem_localization_span`.
-* `Submodule.fg_localized'_iff`: the localization of a submodule `N` is finitely generated exactly
+* `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
   when it is the localization of a finitely generated submodule of `N`.
 * `Submodule.isLocalizedModule_subtype_of_span_eq_top`: when `F` is the localization of `R` at
   `S`, the inclusion of an `R`-submodule spanning an `F`-module is a localization at `S`.
@@ -245,7 +245,7 @@ variable {R M M' : Type*} [CommSemiring R]
 of a finitely generated submodule of `N`. Together with `Submodule.map_mem_localized'_iff`, the
 forward direction finds a finitely generated `N₀ ≤ N` such that every element of `N` has a
 denominator multiple in `N₀`. -/
-theorem fg_localized'_iff (N : Submodule R M) (p : Submonoid R) [IsLocalization p S]
+theorem localized'_fg_iff (N : Submodule R M) (p : Submonoid R) [IsLocalization p S]
     (f : M →ₗ[R] M') [IsLocalizedModule p f] :
     (N.localized' S p f).FG ↔
       ∃ N₀ ≤ N, N₀.FG ∧ N₀.localized' S p f = N.localized' S p f := by
