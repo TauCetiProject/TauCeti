@@ -44,8 +44,10 @@ separation all of its subgradients lie in `K`.
   `f⋆⋆ = f` for a pairing representing the continuous dual of `E`, and
   `TauCeti.fenchelConjugate_flip_fenchelConjugate_eq_iff`, its converse for a compatible
   topology;
-* `TauCeti.fenchelConjugate_innerₗ_fenchelConjugate_innerₗ` — the Fenchel–Moreau theorem on a
-  complete real inner product space;
+* `TauCeti.exists_innerₗ_eq` — the inner product pairing of a complete real inner product space
+  represents every continuous linear functional, and
+  `TauCeti.fenchelConjugate_innerₗ_fenchelConjugate_innerₗ` — the Fenchel–Moreau theorem on such
+  a space;
 * `TauCeti.subdifferential_fenchelConjugate_subset_of_eq_top` — on a Hilbert space, the
   subgradients of the conjugate of a function that is `⊤` off a closed convex set `K` lie in `K`,
   and `TauCeti.exists_le_subdifferential_subset` — every function lies above a convex, lower
@@ -239,6 +241,13 @@ theorem fenchelConjugate_flip_fenchelConjugate_eq_iff
 
 end Pairing
 
+/-- By the Fréchet–Riesz theorem, the inner product pairing of a complete real inner product
+space represents every continuous linear functional. -/
+theorem exists_innerₗ_eq {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    [CompleteSpace G] (ℓ : G →L[ℝ] ℝ) : ∃ y, ∀ x, innerₗ G x y = ℓ x :=
+  ⟨(InnerProductSpace.toDual ℝ G).symm ℓ, fun x => by
+    rw [innerₗ_apply_apply, real_inner_comm, InnerProductSpace.toDual_symm_apply]⟩
+
 /-- **The Fenchel–Moreau theorem on a complete real inner product space.** A function
 `f : G → EReal` with convex real epigraph that is lower semicontinuous and never takes the value
 `⊥` is the conjugate of its conjugate for the inner product pairing. -/
@@ -247,9 +256,7 @@ theorem fenchelConjugate_innerₗ_fenchelConjugate_innerₗ {G : Type*} [NormedA
     (hf : Convex ℝ {p : G × ℝ | f p.1 ≤ p.2}) (hlsc : LowerSemicontinuous f)
     (hbot : ∀ x, f x ≠ ⊥) :
     fenchelConjugate (innerₗ G) (fenchelConjugate (innerₗ G) f) = f := by
-  have h := fenchelConjugate_flip_fenchelConjugate_eq (B := innerₗ G) (fun ℓ =>
-    ⟨(InnerProductSpace.toDual ℝ G).symm ℓ, fun x => by
-      rw [innerₗ_apply_apply, real_inner_comm, InnerProductSpace.toDual_symm_apply]⟩) hf hlsc hbot
+  have h := fenchelConjugate_flip_fenchelConjugate_eq (B := innerₗ G) exists_innerₗ_eq hf hlsc hbot
   rwa [flip_innerₗ] at h
 
 section Hilbert

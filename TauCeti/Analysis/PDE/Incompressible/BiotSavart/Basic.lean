@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
-# The planar Biot–Savart law for bounded integrable vorticity
+# The planar Biot–Savart kernel and the velocity of a bounded integrable vorticity
 
 In an oriented Euclidean plane `E` with quarter turn `J = o.rightAngleRotation`, the velocity
 field of a scalar vorticity `ω` is `u = K ⋆ ω`, where
@@ -43,6 +43,9 @@ contributes at most `M R` and the tail at most `A / (2π R)`. The log-Lipschitz 
 splitting at the radii `2r` and `max 1 (2r)` around `x`, where `r = ‖x - y‖`: near `x` both
 kernels are integrated separately, and further out the difference of the kernels is at most
 `r / (π ‖x - z‖²)`, whose integral over the annulus `2r < ‖x - z‖ < 1` is `2 r log (1 / (2r))`.
+
+For every integrable `ω`, the field `K ⋆ ω` is solenoidal with vorticity `ω`; this and the
+Biot–Savart law itself are in `TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar`.
 
 The log-Lipschitz modulus satisfies Osgood's condition, which is what makes the flow of `u`
 unique; this is the basis of Yudovich's theory of two-dimensional Euler flows with bounded
