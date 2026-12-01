@@ -10,7 +10,12 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Laurent
+import Mathlib.Algebra.MvPolynomial.Eval
+import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Reverse
@@ -42,7 +47,9 @@ and to the entries (`Matrix.aeval_map`), and with conjugate transposition
 intertwines every polynomial in them (`Matrix.aeval_mul_eq_mul_aeval`). A polynomial in a diagonal
 matrix is the diagonal matrix of its values (`Matrix.aeval_diagonal`). Natural matrix identities
 valid at unit parameters extend to all parameters by polynomial specialization
-(`Matrix.identity_of_units`).
+(`Matrix.identity_of_units`). Finally, if strictly more than `k` polynomials in a family have
+degree below `k`, then the corresponding evaluation matrix is singular
+(`Matrix.det_of_eval_eq_zero_of_natDegree_lt`).
 -/
 
 public section
@@ -208,5 +215,82 @@ theorem reflect_det_X_smul_transpose_add (S : Matrix n n R) :
   congr 1
   ext i j
   simp [hP, reflect_C_mul, add_comm]
+
+private theorem det_of_eval_eq_zero_of_natDegree_lt_of_field {K ι : Type*} [Field K]
+    [Fintype ι] [DecidableEq ι] (α : ι → K) (Q : ι → K[X]) {k : ℕ}
+    (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
+    (of fun i j ↦ (Q i).eval (α j)).det = 0 := by
+  classical
+  by_contra hdet
+  have hli := Matrix.linearIndependent_rows_of_det_ne_zero hdet
+  set S : Finset ι := Finset.univ.filter fun i ↦ (Q i).natDegree < k
+  let V : Submodule K (ι → K) :=
+    Submodule.span K (Set.range fun d : Fin k ↦ fun j ↦ α j ^ (d : ℕ))
+  have hmem : ∀ i : S, (of fun i j ↦ (Q i).eval (α j)).row i ∈ V := by
+    intro ⟨i, hi⟩
+    have hdeg : (Q i).natDegree < k := (Finset.mem_filter.1 hi).2
+    have hrow : (of fun i j ↦ (Q i).eval (α j)).row i =
+        ∑ d : Fin k, (Q i).coeff d • (fun j ↦ α j ^ (d : ℕ)) := by
+      ext j
+      simp only [row_apply, of_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      rw [eval_eq_sum_range' hdeg, ← Fin.sum_univ_eq_sum_range]
+    rw [hrow]
+    exact Submodule.sum_mem V fun d _ ↦ Submodule.smul_mem V _
+      (Submodule.subset_span (Set.mem_range_self d))
+  have hliS : LinearIndependent K (fun i : S ↦ (⟨_, hmem i⟩ : V)) :=
+    (LinearMap.linearIndependent_iff V.subtype V.ker_subtype).1
+      (hli.comp (Subtype.val : S → ι) Subtype.val_injective)
+  have hrank : Module.finrank K V ≤ k := by
+    refine (finrank_span_le_card _).trans ?_
+    simpa [Set.toFinset_range] using
+      (Finset.card_image_le (f := fun d : Fin k ↦ fun j ↦ α j ^ (d : ℕ))
+        (s := Finset.univ)).trans (by simp)
+  have hcard : S.card ≤ Module.finrank K V := by
+    simpa [Fintype.card_coe] using hliS.fintype_card_le_finrank
+  omega
+
+/-- If strictly more than `k` polynomials in a family `Q : ι → R[X]` over a commutative ring `R`
+have degree strictly less than `k`, then the evaluation matrix `(Q i).eval (α j)` has zero
+determinant. -/
+theorem det_of_eval_eq_zero_of_natDegree_lt {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (α : ι → R) (Q : ι → R[X]) {k : ℕ}
+    (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
+    (of fun i j ↦ (Q i).eval (α j)).det = 0 := by
+  let σ := ι ⊕ Σ i : ι, Fin ((Q i).natDegree + 1)
+  let F := FractionRing (MvPolynomial σ ℤ)
+  let ιF : MvPolynomial σ ℤ →+* F := algebraMap (MvPolynomial σ ℤ) F
+  let αA : ι → MvPolynomial σ ℤ := fun j ↦ MvPolynomial.X (Sum.inl j)
+  let QA : ι → (MvPolynomial σ ℤ)[X] := fun i ↦
+    ∑ d : Fin ((Q i).natDegree + 1), C (MvPolynomial.X (Sum.inr ⟨i, d⟩)) * X ^ (d : ℕ)
+  have hdegA : ∀ i, (QA i).natDegree ≤ (Q i).natDegree := fun i ↦
+    (natDegree_sum_le _ _).trans (Finset.sup_le fun d _ ↦
+      (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.1 d.isLt))
+  have hkF : k < (Finset.univ.filter fun i ↦ ((QA i).map ιF).natDegree < k).card :=
+    hk.trans_le (Finset.card_le_card fun i hi ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _,
+      (natDegree_map_le.trans (hdegA i)).trans_lt (Finset.mem_filter.1 hi).2⟩)
+  have hzeroF : (of fun i j ↦ ((QA i).map ιF).eval (ιF (αA j))).det = 0 :=
+    det_of_eval_eq_zero_of_natDegree_lt_of_field (fun j ↦ ιF (αA j)) (fun i ↦ (QA i).map ιF) hkF
+  have hmapF : (of fun i j ↦ ((QA i).map ιF).eval (ιF (αA j))) =
+      ιF.mapMatrix (of fun i j ↦ (QA i).eval (αA j)) := by
+    ext i j; simp
+  rw [hmapF, ← RingHom.map_det] at hzeroF
+  have hzeroA : (of fun i j ↦ (QA i).eval (αA j)).det = 0 :=
+    IsFractionRing.injective (MvPolynomial σ ℤ) F (by rwa [map_zero])
+  let ev : MvPolynomial σ ℤ →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) fun
+    | Sum.inl j => α j
+    | Sum.inr ⟨i, d⟩ => (Q i).coeff d
+  have hzeroR := congrArg ev hzeroA
+  rw [RingHom.map_det, map_zero] at hzeroR
+  convert hzeroR using 2
+  ext i j
+  rw [RingHom.mapMatrix_apply, Matrix.map_apply, of_apply, of_apply, ← eval_map_apply]
+  have hQi : (QA i).map ev = Q i := by
+    simp only [QA, Polynomial.map_sum, Polynomial.map_mul, map_C, Polynomial.map_pow, map_X, ev,
+      MvPolynomial.eval₂Hom_X']
+    rw [Fin.sum_univ_eq_sum_range (fun d ↦ C ((Q i).coeff d) * X ^ d)]
+    simp_rw [C_mul_X_pow_eq_monomial]
+    exact (as_sum_range' (Q i) _ (Nat.lt_succ_self _)).symm
+  have hαj : ev (αA j) = α j := by simp [αA, ev]
+  rw [hQi, hαj]
 
 end Matrix
