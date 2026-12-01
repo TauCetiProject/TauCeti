@@ -53,8 +53,9 @@ theorem doubleAlongSwapDiffeomorph_apply (C : FiniteRankBundleCore ℂ M) (hC : 
 @[simp]
 theorem doubleAlongSwapDiffeomorph_symm (C : FiniteRankBundleCore ℂ M) (hC : C.IsRealAlong A)
     (n : ℕ∞ω) : (doubleAlongSwapDiffeomorph C hC n).symm = doubleAlongSwapDiffeomorph C hC n :=
-  Diffeomorph.ext fun p ↦ (doubleAlongSwapDiffeomorph C hC n).injective (by
-    simp only [Diffeomorph.apply_symm_apply, doubleAlongSwapDiffeomorph_apply,
-      FiniteRankBundleCore.doubleAlongSwap_doubleAlongSwap])
+  Diffeomorph.ext fun p ↦ by
+    rw [← Diffeomorph.toEquiv_coe_symm, Equiv.symm_apply_eq, Diffeomorph.coe_toEquiv,
+      doubleAlongSwapDiffeomorph_apply, doubleAlongSwapDiffeomorph_apply,
+      FiniteRankBundleCore.doubleAlongSwap_doubleAlongSwap]
 
 end TauCeti.SchottkyDouble
