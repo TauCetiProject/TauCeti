@@ -7,26 +7,30 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Analysis.Sobolev.Strip.Jet
-import TauCeti.MeasureTheory.Integral.Exp.Decay
-import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Analysis.Sobolev.Strip.ExpWeight
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
-# Maps converging to a broken trajectory approach the pre-glued maps in `W^{1,p}` norm
+# Near a broken trajectory, the jets of `w_k - w_{R_k}` tend to zero in `Lᵖ` of the strip
 
 Let `u` and `v` be maps of the cylinder forming a trajectory broken once at a loop `x`: `u`
 converges to `x` as `s → +∞` and to a loop `x₋` as `s → -∞`, and `v` converges to `x` as `s → -∞`
 and to a loop `x₊` as `s → +∞`, all exponentially in `C¹`. Their pre-glued map with gluing
 parameter `R` is `w_R = TauCeti.Floer.preglue x u v R`, equal to `u(s + R, t)` for `s ≤ -1` and to
 `v(s - R, t)` for `s ≥ 1`. The gluing theorem for Floer cylinders describes every solution of the
-Floer equation within an `R`-independent distance of `w_R` in `W^{1,p}` as a glued solution
-(`TauCeti.SymplecticForm.`
+Floer equation within an `R`-independent distance of `w_R` in `W^{1,p}`, `p > 2`, as a glued
+solution (`TauCeti.SymplecticForm.`
 `exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq`). To apply it to a
 sequence of solutions converging to the broken trajectory, one needs an a priori estimate placing
-the solutions within that distance of `w_R` for suitable `R`. This file proves that estimate from
-pointwise exponential bounds along the neck and the ends.
+the solutions within that distance of `w_R` for suitable `R`. This file proves the analytic core
+of that estimate: under assumed pointwise exponential bounds along the neck and the ends, the jets
+of the differences from the pre-glued maps tend to zero in `Lᵖ` of the strip. The gluing theorem
+can use it only once two further steps are available: the membership of these jets in
+`TauCeti.CylinderSobolev.W1p` for `p > 2` (so far only `p = 2` is covered, by
+`TauCeti.CylinderSobolev.toLp_jet_mem_H1`), and the derivation of the neck and end bounds for
+Floer solutions of small energy.
 
-Let `w_k` be maps of the cylinder and `R_k → ∞` gluing parameters such that
+Let `w_k : ℝ × ℝ → V` be maps and `R_k → ∞` gluing parameters such that
 
 * **the levels converge**: the translates `w_k(s - R_k, t)` converge to `u` and `w_k(s + R_k, t)`
   converge to `v` in `C¹`, locally uniformly;
@@ -39,9 +43,11 @@ Let `w_k` be maps of the cylinder and `R_k → ∞` gluing parameters such that
 with constants `C`, `κ`, `ρ` independent of `k`. Then the jet `(ξ, ∂s ξ, ∂t ξ)` of
 `ξ_k = w_k - w_{R_k}` lies in `Lᵖ` of the strip `ℝ × [0, 1]` for all large `k`, and its `Lᵖ` norm
 tends to zero, for every exponent `p`
-(`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue`). For `1 ≤ p < ∞` this is
-the `W^{1,p}` norm of `ξ_k` on the cylinder; for `p = 2`, when `ξ_k` is `C²` and of period one in
-`t`, the class of its jet lies in `W^{1,2}` by `TauCeti.CylinderSobolev.toLp_jet_mem_H1`.
+(`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue`). The maps `w_k` are not
+assumed periodic in `t`, so this is a statement on the strip; when `ξ_k` is of period one in `t`
+and lies in the cylinder Sobolev space, for `1 ≤ p < ∞` the `Lᵖ` norm of its jet is its `W^{1,p}`
+norm. For `p = 2`, when `ξ_k` is `C²` and of period one in `t`, the class of its jet lies in
+`W^{1,2}` by `TauCeti.CylinderSobolev.toLp_jet_mem_H1`.
 
 The neck and end bounds have the form of the exponential decay of Floer cylinders of small energy
 near a nondegenerate orbit on a window `[a, b]`, `C e^{-κ min (s - a, b - s)}` with constants
@@ -83,94 +89,7 @@ namespace TauCeti.Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-! ### Exponential weights on the strip -/
-
-/-- The weight `e^{-a |s|}` lies in every `Lᵖ` of the strip `ℝ × [0, 1]` for `a > 0`. -/
-private theorem memLp_exp_neg_mul_abs_fst {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) :
-    MemLp (fun z : ℝ × ℝ ↦ exp (-(a * |z.1|))) p stripMeasure := by
-  rw [stripMeasure_eq_prod]
-  exact (memLp_exp_neg_mul_abs ha p).comp_fst _
-
-/-- **`Lᵖ` bounds by two exponential bumps.** Let `F_k` be functions on the strip such that for
-every `δ > 0`, eventually `‖F_k‖ ≤ δ (e^{-a |s + R_k|} + e^{-a |s - R_k|})` on the strip. Then
-`F_k` eventually lies in `Lᵖ`, and its `Lᵖ` norm tends to zero: by translation invariance of the
-strip measure, the two bumps have an `Lᵖ` norm independent of `R_k`. -/
-private theorem eventually_memLp_and_tendsto_eLpNorm_of_le {E ι : Type*} [NormedAddCommGroup E]
-    {l : Filter ι} {F : ι → ℝ × ℝ → E} {R : ι → ℝ} {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞)
-    (hF : ∀ k, AEStronglyMeasurable (F k) stripMeasure)
-    (h : ∀ δ > 0, ∀ᶠ k in l, ∀ z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1,
-      ‖F k z‖ ≤ δ * (exp (-(a * |z.1 + R k|)) + exp (-(a * |z.1 - R k|)))) :
-    (∀ᶠ k in l, MemLp (F k) p stripMeasure) ∧
-      Tendsto (fun k ↦ eLpNorm (F k) p stripMeasure) l (𝓝 0) := by
-  have hh := memLp_exp_neg_mul_abs_fst ha p
-  -- The translate of the weight by `c` along the strip has the same `Lᵖ` norm as the weight.
-  have htr (c : ℝ) : MemLp (fun z : ℝ × ℝ ↦ exp (-(a * |z.1 + c|))) p stripMeasure ∧
-      eLpNorm (fun z : ℝ × ℝ ↦ exp (-(a * |z.1 + c|))) p stripMeasure =
-        eLpNorm (fun z : ℝ × ℝ ↦ exp (-(a * |z.1|))) p stripMeasure :=
-    ⟨hh.comp_measurePreserving (measurePreserving_add_strip c),
-      eLpNorm_comp_measurePreserving hh.aestronglyMeasurable (measurePreserving_add_strip c)⟩
-  set G : ℝ → ℝ × ℝ → ℝ := fun c z ↦ exp (-(a * |z.1 + c|)) + exp (-(a * |z.1 - c|))
-  have hG (c : ℝ) : G c = (fun z : ℝ × ℝ ↦ exp (-(a * |z.1 + c|))) +
-      fun z : ℝ × ℝ ↦ exp (-(a * |z.1 + -c|)) := by
-    funext z
-    simp [G, sub_eq_add_neg]
-  have hGm (c : ℝ) : MemLp (G c) p stripMeasure := by
-    rw [hG]
-    exact (htr c).1.add (htr (-c)).1
-  set N := eLpNorm (fun z : ℝ × ℝ ↦ exp (-(a * |z.1|))) p stripMeasure
-  have hGn (c : ℝ) : eLpNorm (G c) p stripMeasure ≤ ENNReal.LpAddConst p * (N + N) := by
-    rw [hG]
-    refine (eLpNorm_add_le' p).trans_eq ?_
-    rw [(htr c).2, (htr (-c)).2]
-  have hstrip : ∀ᵐ z ∂stripMeasure, z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1 :=
-    ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)
-  have hGpos (c : ℝ) (z : ℝ × ℝ) : 0 ≤ G c z := by positivity
-  refine ⟨(h 1 one_pos).mono fun k hk ↦ (hGm (R k)).of_le (hF k) (hstrip.mono fun z hz ↦ ?_),
-    ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_⟩
-  · rw [Real.norm_of_nonneg (hGpos _ _)]
-    simpa using hk z hz
-  have hA : ENNReal.LpAddConst p * (N + N) ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.LpAddConst_lt_top p).ne
-      (ENNReal.add_ne_top.2 ⟨hh.eLpNorm_ne_top, hh.eLpNorm_ne_top⟩)
-  obtain ⟨c, hc, hcε⟩ := ENNReal.exists_pos_mul_lt hA hε.ne'
-  have hc1 : min c 1 ≠ ∞ := (min_le_right _ _).trans_lt ENNReal.one_lt_top |>.ne
-  have hδ : 0 < (min c 1).toReal := ENNReal.toReal_pos (lt_min hc one_pos).ne' hc1
-  filter_upwards [h _ hδ] with k hk
-  calc eLpNorm (F k) p stripMeasure ≤ eLpNorm ((min c 1).toReal • G (R k)) p stripMeasure :=
-        eLpNorm_mono_ae_real (hF k) (hstrip.mono fun z hz ↦ hk z hz)
-    _ = ENNReal.ofReal (min c 1).toReal * eLpNorm (G (R k)) p stripMeasure := by
-        rw [eLpNorm_const_smul, Real.eNorm_of_nonneg hδ.le]
-    _ ≤ c * (ENNReal.LpAddConst p * (N + N)) := by
-        rw [ENNReal.ofReal_toReal hc1]
-        exact mul_le_mul' (min_le_left _ _) (hGn _)
-    _ ≤ ε := hcε.le
-
 /-! ### Pointwise bounds on the jet of the difference -/
-
-/-- The jet of `f - g` at a point where both are differentiable is bounded by the `C¹` distance of
-`f` and `g` at that point. -/
-private theorem norm_jet_sub_le {f g : ℝ × ℝ → V} {z : ℝ × ℝ} (hf : DifferentiableAt ℝ f z)
-    (hg : DifferentiableAt ℝ g z) :
-    ‖jet (f - g) z‖ ≤ ‖f z - g z‖ + ‖fderiv ℝ f z - fderiv ℝ g z‖ := by
-  have hL (y : ℝ × ℝ) (hy : ‖y‖ ≤ 1) :
-      ‖(fderiv ℝ f z - fderiv ℝ g z) y‖ ≤ ‖fderiv ℝ f z - fderiv ℝ g z‖ :=
-    (le_opNorm _ y).trans (mul_le_of_le_one_right (norm_nonneg _) hy)
-  rw [jet_apply, fderiv_sub hf hg, Prod.norm_def, Prod.norm_def, Pi.sub_apply]
-  refine max_le (le_add_of_nonneg_right (norm_nonneg _)) (max_le ?_ ?_)
-  · exact (hL _ (by simp)).trans (le_add_of_nonneg_left (norm_nonneg _))
-  · exact (hL _ (by simp)).trans (le_add_of_nonneg_left (norm_nonneg _))
-
-/-- The jet of `f - g` is bounded by the sum of the `C¹` distances of `f` and of `g` from a value
-`y` and a derivative `L`, such as those of a stationary cylinder. -/
-private theorem norm_jet_sub_le_add {f g : ℝ × ℝ → V} {z : ℝ × ℝ} (hf : DifferentiableAt ℝ f z)
-    (hg : DifferentiableAt ℝ g z) (y : V) (L : ℝ × ℝ →L[ℝ] V) :
-    ‖jet (f - g) z‖ ≤
-      ‖f z - y‖ + ‖fderiv ℝ f z - L‖ + (‖g z - y‖ + ‖fderiv ℝ g z - L‖) := by
-  have h₁ := norm_sub_le_norm_sub_add_norm_sub (f z) y (g z)
-  have h₂ := norm_sub_le_norm_sub_add_norm_sub (fderiv ℝ f z) L (fderiv ℝ g z)
-  rw [norm_sub_rev y] at h₁
-  rw [norm_sub_rev L] at h₂
-  linarith [norm_jet_sub_le hf hg]
 
 /-- For `s < -1` the pre-glued map is the translate of `u`, so the jet of `w - w_R` is bounded by
 the `C¹` distances of `w` and of that translate from a value `y` and a derivative `L`. -/
@@ -394,29 +313,13 @@ private theorem norm_jet_sub_preglue_le {x xm xp : ℝ → V} {u v w : ℝ × �
     (add_le_add (mul_le_mul_of_nonneg_left (exp_neg_mul_le_of_le hκ ha) hC)
       (mul_le_mul_of_nonneg_left (exp_neg_mul_le_of_le hκ hb) hC)) hB2
 
-/-! ### The `W^{1,p}` distance to the pre-glued maps -/
+/-! ### The `Lᵖ` norm of the jet of the difference -/
 
-/-- `C¹` convergence on a compact window, from `C¹` locally uniform convergence: eventually the
-maps `F_k` are within `ε` of `f` in `C¹` on `K`. -/
-private theorem eventually_forall_norm_sub_add_norm_sub_le {ι : Type*} {l : Filter ι}
-    {F : ι → ℝ × ℝ → V} {F' : ι → ℝ × ℝ → ℝ × ℝ →L[ℝ] V} {f : ℝ × ℝ → V}
-    {f' : ℝ × ℝ → ℝ × ℝ →L[ℝ] V} (hF : TendstoLocallyUniformly F f l)
-    (hF' : TendstoLocallyUniformly F' f' l) {K : Set (ℝ × ℝ)} (hK : IsCompact K) {ε : ℝ}
-    (hε : 0 < ε) : ∀ᶠ k in l, ∀ z ∈ K, ‖F k z - f z‖ + ‖F' k z - f' z‖ ≤ ε := by
-  have h₁ := Metric.tendstoUniformlyOn_iff.1
-    (tendstoLocallyUniformly_iff_forall_isCompact.1 hF K hK) (ε / 2) (half_pos hε)
-  have h₂ := Metric.tendstoUniformlyOn_iff.1
-    (tendstoLocallyUniformly_iff_forall_isCompact.1 hF' K hK) (ε / 2) (half_pos hε)
-  filter_upwards [h₁, h₂] with k hk₁ hk₂ z hz
-  have := hk₁ z hz
-  have := hk₂ z hz
-  rw [dist_comm, dist_eq_norm] at *
-  linarith
-
-/-- **Maps converging to a broken trajectory approach the pre-glued maps in `W^{1,p}` norm.**
+/-- **The jets of maps converging to a broken trajectory minus the pre-glued maps tend to zero
+in `Lᵖ` of the strip.**
 Let `u` converge to the loop `x` as `s → +∞` and to `x₋` as `s → -∞`, and `v` to `x` as `s → -∞`
 and to `x₊` as `s → +∞`, at the rate `e^{-κ |s|}` in `C¹`, measured against the stationary
-cylinders `(s, t) ↦ x(t)` with derivative `(σ, τ) ↦ τ x'(t)`. Let `w_k` be maps of the cylinder
+cylinders `(s, t) ↦ x(t)` with derivative `(σ, τ) ↦ τ x'(t)`. Let `w_k : ℝ × ℝ → V` be maps
 and `R_k → ∞` such that the translates `w_k(s - R_k, t)` converge to `u` and `w_k(s + R_k, t)`
 converge to `v` in `C¹` locally uniformly, and such that, with constants independent of `k`, the
 map `w_k` is within `C e^{-κ (R_k - |s|)}` of the stationary cylinder over `x` on the neck
@@ -475,8 +378,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue {ι : Type*} {l : F
   have hε : 0 < ε := by positivity
   have hεT : ε * exp (κ / 2 * T) = δ / 2 := div_mul_cancel₀ _ (exp_pos _).ne'
   have hK := (isCompact_Icc (a := -T) (b := T)).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1))
-  filter_upwards [eventually_forall_norm_sub_add_norm_sub_le hwu hdwu hK hε,
-    eventually_forall_norm_sub_add_norm_sub_le hwv hdwv hK hε,
+  filter_upwards [hwu.eventually_forall_norm_sub_add_norm_sub_le hdwu hK hε,
+    hwv.eventually_forall_norm_sub_add_norm_sub_le hdwv hK hε,
     hR.eventually (eventually_ge_atTop (T + 1)), hwx, hwm, hwp] with k hku hkv hRk hkx hkm hkp z hz
   refine (norm_jet_sub_preglue_le (C := C') (hx.differentiable one_ne_zero)
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero)
