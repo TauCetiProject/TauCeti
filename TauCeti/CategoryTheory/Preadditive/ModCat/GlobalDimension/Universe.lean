@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Cyclic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.ULift
 
-import Mathlib.CategoryTheory.Preadditive.Transfer
+import Mathlib.CategoryTheory.Abelian.Transfer
 import TauCeti.Algebra.Homology.Ext.Equivalence
 import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
@@ -41,15 +41,11 @@ section Small
 
 variable {C : Type v} [SmallCategory C] [Preadditive C]
 
-private local instance : Preadditive (AsSmall.{w} C) :=
-  Preadditive.ofFullyFaithful (AsSmall.equiv (C := C)).fullyFaithfulInverse
-
-private local instance : (AsSmall.equiv (C := C) : C ≌ AsSmall.{w} C).symm.functor.Additive :=
-  (AsSmall.equiv (C := C)).fullyFaithfulInverse.additive_ofFullyFaithful
-
 private abbrev asSmallModEquiv :
     ModCat.{max w v} C ≌ ModCat.{max w v} (AsSmall.{w} C) :=
-  (AsSmall.equiv (C := C)).symm.restrictModCat
+  let e : C ≌ AsSmall.{w} C := AsSmall.equiv
+  have : e.symm.functor.Additive := inferInstanceAs (AsSmall.down (C := C)).Additive
+  e.symm.restrictModCat
 
 private abbrev valueLift : ModCat.{v} C ⥤ ModCat.{max w v} C :=
   uliftFunctor.{v, v, v, w}
@@ -68,7 +64,7 @@ private def asSmallYonedaIso (X : AsSmall.{w} C) :
         right_inv := fun _ ↦ rfl
         map_add' := fun f g ↦ by
           apply ULift.ext
-          exact ((AsSmall.equiv (C := C)).symm.functor.map_add
+          exact (AsSmall.down.map_add
             (f := ⟨f.down⟩) (g := ⟨g.down⟩)).symm })
     (fun _ ↦ AddCommGrpCat.ext fun _ ↦ rfl)
 
@@ -83,15 +79,9 @@ private theorem projective_ulift_iff (M : ModCat.{v} C) :
   obtain ⟨ι, X, ⟨r⟩⟩ := exists_retract_coproduct_yoneda M
   let L := valueLift.{v, w} (C := C)
   let Y : ι → ModCat.{v} C := (yoneda C).obj ∘ X
-  let lifted : ι → ModCat.{max w v} C := L.obj ∘ Y
-  -- Use a coproduct indexed in the larger hom universe for the projectivity instance.
-  let index := (Equiv.ulift : ULift.{w} ι ≃ ι)
-  have (i : ULift.{w} ι) : Projective ((lifted ∘ index) i) :=
-    projective_ulift_yoneda (X i.down)
-  let e := PreservesCoproduct.iso L Y
+  have (i : ι) : Projective (L.obj (Y i)) := projective_ulift_yoneda (X i)
   have : Projective (L.obj (∐ Y)) :=
-    Projective.of_iso ((Sigma.reindex index lifted) ≪≫ e.symm)
-      (inferInstanceAs (Projective (∐ (lifted ∘ index))))
+    Projective.of_isColimit_cofan (isColimitOfHasCoproductOfPreservesColimit L Y)
   let r' : Retract M (∐ Y) := r
   exact (r'.map L).projective
 
@@ -101,20 +91,16 @@ private theorem hasProjectiveDimensionLT_ulift_iff (M : ModCat.{v} C) (n : ℕ) 
   induction n generalizing M with
   | zero =>
     simp only [hasProjectiveDimensionLT_zero_iff_isZero]
-    refine ⟨fun h ↦ (IsZero.iff_id_eq_zero _).2 (L.map_injective ?_), L.map_isZero⟩
-    rw [L.map_id, L.map_zero]
-    exact (IsZero.iff_id_eq_zero _).1 h
+    exact ⟨IsZero.of_full_of_faithful_of_isZero L M, L.map_isZero⟩
   | succ n ih =>
     cases n with
     | zero =>
       simpa only [Nat.zero_add, ← projective_iff_hasProjectiveDimensionLT_one] using
         projective_ulift_iff.{v, w} M
     | succ n =>
-      let p := Projective.π M
-      let S := ShortComplex.kernelSequence p
-      have : Epi S.g := inferInstanceAs (Epi (Projective.π M))
-      have hS : S.ShortExact := ⟨ShortComplex.kernelSequence_exact p⟩
-      have hP : Projective S.X₂ := inferInstanceAs (Projective (Projective.over M))
+      let S := Projective.kernelShortComplex M
+      have hS : S.ShortExact := Projective.kernelShortComplex_shortExact M
+      have hP : Projective S.X₂ := inferInstance
       have hLP : Projective (L.obj S.X₂) := (projective_ulift_iff.{v, w} _).2 hP
       exact ((hS.map L).hasProjectiveDimensionLT_X₃_iff n hLP).trans
         ((ih S.X₁).trans (hS.hasProjectiveDimensionLT_X₃_iff n hP).symm)
