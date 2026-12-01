@@ -47,7 +47,7 @@ boundaries of solid tori `D² × S¹`.
   followed by the image of the segment from `0` to `t` run backwards is homologous to the straight
   loop of `k` when `u - t = fun i ↦ k i * p i`.
 * `TauCeti.torusFirstHomologyEquiv_homologyMap_smulVecHom`: naturality in integer matrices.
-* `TauCeti.loopClass_graphLoop`, `TauCeti.torusFirstHomologyEquiv_graphLoop`: the graph
+* `TauCeti.loopClass_graphCircleLoop`, `TauCeti.torusFirstHomologyEquiv_graphCircleLoop`: the graph
   `t ↦ (t, g t)` of a continuous function on the circle with `g 0 = 0` is homologous to the straight
   loop of direction `(1, 0)`, of class `(1, 0)`.
 * `TauCeti.circleProdFirstHomologyEquiv`, `TauCeti.circleProdFirstHomologyEquiv_torusCurve`: the
@@ -184,21 +184,21 @@ theorem torusFirstHomologyEquiv_homologyMap_smulVecHom [Fintype ι] {κ : Type} 
 
 /-- **A graph loop is homologous to the straight loop of direction `(1, 0)`.** The graph
 `t ↦ (t, g t)` in `ℝ² / ℤ²` of a continuous function `g` on the circle with `g 0 = 0`
-(`TauCeti.graphLoop`) lifts to the path `t ↦ (t, g t)` in `ℝ²` from `0` to `(1, 0)`. -/
-theorem loopClass_graphLoop (R : Type) [Ring R] (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
-    loopClass R (X := TopCat.of (UnitAddTorus (Fin 2))) (graphLoop g h0) =
+(`TauCeti.graphCircleLoop`) lifts to the path `t ↦ (t, g t)` in `ℝ²` from `0` to `(1, 0)`. -/
+theorem loopClass_graphCircleLoop (R : Type) [Ring R] (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
+    loopClass R (X := TopCat.of (UnitAddTorus (Fin 2))) (graphCircleLoop g h0) =
       loopClass R (torusLoop (fun _ : Fin 2 ↦ (1 : ℝ)) ![1, 0]) :=
-  loopClass_eq_loopClass_torusLoop_of_lift (p := fun _ ↦ 1) R (graphLift g h0)
-    (graphLoop_eq_coe_graphLift g h0)
+  loopClass_eq_loopClass_torusLoop_of_lift (p := fun _ ↦ 1) R (graphCircleLift g h0)
+    (graphCircleLoop_eq_coe_graphCircleLift g h0)
 
 /-- **The class of a graph loop.** Under `H₁(ℝ² / ℤ²; ℤ) ≅ ℤ²`, the graph `t ↦ (t, g t)` of a
 continuous function `g` on the circle with `g 0 = 0` has class `(1, 0)`, the class of the straight
 circle of direction `(1, 0)`. -/
-theorem torusFirstHomologyEquiv_graphLoop (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
+theorem torusFirstHomologyEquiv_graphCircleLoop (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
     torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) (fun _ ↦ one_ne_zero)
         (H₁AddEquivHomology ℤ _ (loopClass ℤ (X := TopCat.of (UnitAddTorus (Fin 2)))
-          (graphLoop g h0))) = ![1, 0] := by
-  rw [loopClass_graphLoop, torusFirstHomologyEquiv_loopClass]
+          (graphCircleLoop g h0))) = ![1, 0] := by
+  rw [loopClass_graphCircleLoop, torusFirstHomologyEquiv_loopClass]
 
 /-! ### Tori parametrized by `S¹ × S¹` -/
 

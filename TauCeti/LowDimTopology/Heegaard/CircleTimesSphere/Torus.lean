@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import TauCeti.AlgebraicTopology.Singular.Torus.FirstHomology
 public import TauCeti.LowDimTopology.Heegaard.CircleTimesSphere
-public import TauCeti.LowDimTopology.Heegaard.StraightDiagram
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # The genus-one diagram of `S¹ × S²` drawn on the torus
@@ -33,8 +33,9 @@ combinatorially by `TauCeti.HeegaardRegionSystem.circleTimesSphere`. This file d
   manifold with no generator and with two: the set of generators is not an invariant of the
   three-manifold.
 * **First homology.** The circles `α` and `β` both have class `(1, 0)` in `H₁(T²; ℤ) = ℤ²`
-  (`TauCeti.torusFirstHomologyEquiv_loopClass`, `TauCeti.torusFirstHomologyEquiv_graphLoop`), so
-  they span the subgroup `⟨(1, 0)⟩` (`TauCeti.span_classes_circleTimesSphere`), and
+  (`TauCeti.torusFirstHomologyEquiv_loopClass`,
+  `TauCeti.torusFirstHomologyEquiv_graphCircleLoop`), so they span the subgroup `⟨(1, 0)⟩`
+  (`TauCeti.span_classes_circleTimesSphere`), and
   `H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0)⟩ ≅ ℤ` through the second coordinate
   (`TauCeti.lensQuotientEquiv` for `p = 0`, `q = 1`; `L(0, 1) = S¹ × S²`). This is the first
   homology of `S¹ × S²`, by the Mayer–Vietoris sequence of the splitting, which is not formalized
@@ -46,7 +47,8 @@ combinatorially by `TauCeti.HeegaardRegionSystem.circleTimesSphere`. This file d
 
 The comparison with the incidence data `TauCeti.HeegaardRegionSystem.circleTimesSphere r` reads its
 generators and successor maps off the drawing. The generator at the intersection point `a` is the
-point `p_a` (`TauCeti.circleTimesSphereGeneratorEquiv`). Moving from `p_a` by `1/2` along `α`, or
+point `p_a` (`TauCeti.circleTimesSphereGeneratorEquiv`,
+`TauCeti.coe_circleTimesSphereGeneratorEquiv`). Moving from `p_a` by `1/2` along `α`, or
 along `β`, reaches `p_{1-a}`, the successor `alphaNext a` or `betaNext a`
 (`TauCeti.circleTimesSphereTorusPoint_add_alphaNext`,
 `TauCeti.graphCircleMap_circleTimesSphereHeight_betaNext`), and the arcs in between contain no
@@ -78,13 +80,17 @@ def circleTimesSphereHeight (ε : ℝ) : C(UnitAddCircle, ℝ) where
   toFun := Function.Periodic.lift (f := fun t : ℝ ↦ ε * sin (2 * π * t)) (c := 1) fun t ↦ by
     simp only [mul_add, mul_one, sin_add_two_pi]
   continuous_toFun := continuous_coinduced_dom.2 (by
+    -- A map out of the quotient topology is continuous when its composite with the quotient map
+    -- is; that composite is `t ↦ ε sin (2π t)` by the definition of `Function.Periodic.lift`.
     change Continuous fun t : ℝ ↦ ε * sin (2 * π * t)
     fun_prop)
 
 @[simp]
 theorem circleTimesSphereHeight_coe (ε t : ℝ) :
     circleTimesSphereHeight ε (t : UnitAddCircle) = ε * sin (2 * π * t) :=
-  (rfl)
+  by
+    rw [circleTimesSphereHeight, ContinuousMap.coe_mk]
+    exact Function.Periodic.lift_coe _ t
 
 @[simp]
 theorem circleTimesSphereHeight_zero (ε : ℝ) : circleTimesSphereHeight ε 0 = 0 := by
@@ -96,57 +102,14 @@ theorem abs_circleTimesSphereHeight_le (ε : ℝ) (θ : UnitAddCircle) :
   rw [circleTimesSphereHeight_coe, abs_mul]
   exact mul_le_of_le_one_right (abs_nonneg ε) (abs_sin_le_one _)
 
-/-- The point `1/2` of the circle `ℝ / ℤ` is not `0`: it has order two. -/
-private theorem coe_half_ne_zero : ((1 / 2 : ℝ) : UnitAddCircle) ≠ 0 := fun h ↦ by
-  have h₂ := AddCircle.addOrderOf_period_div (p := (1 : ℝ)) (n := 2) two_pos
-  rw [Nat.cast_ofNat, h, addOrderOf_zero] at h₂
-  exact absurd h₂ (by norm_num)
-
 /-- **The zeros of the height.** For `ε ≠ 0`, the function `ε sin (2π θ)` vanishes exactly at the
 points `0` and `1/2` of the circle. -/
 theorem circleTimesSphereHeight_eq_zero_iff {ε : ℝ} (hε : ε ≠ 0) {θ : UnitAddCircle} :
     circleTimesSphereHeight ε θ = 0 ↔ θ = 0 ∨ θ = ((1 / 2 : ℝ) : UnitAddCircle) := by
-  constructor
-  · obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
-    intro h
-    rw [circleTimesSphereHeight_coe, mul_eq_zero, or_iff_right hε, sin_eq_zero_iff] at h
-    obtain ⟨n, hn⟩ := h
-    -- `2 π t = n π`, so `t = n / 2`; its class is `0` or `1/2` by the parity of `n`.
-    have ht : (t : ℝ) = n / 2 := by
-      field_simp
-      nlinarith [pi_pos]
-    obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' n
-    · left
-      refine (AddCircle.coe_eq_zero_iff (1 : ℝ)).2 ⟨m, ?_⟩
-      change ((m : ℤ) • (1 : ℝ)) = t
-      rw [ht]
-      push_cast
-      ring
-    · right
-      rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
-      refine ⟨m, ?_⟩
-      rw [ht]
-      push_cast
-      ring
-  · rintro (rfl | rfl)
-    · exact circleTimesSphereHeight_zero ε
-    · rw [circleTimesSphereHeight_coe, show 2 * π * (1 / 2 : ℝ) = π by ring, sin_pi, mul_zero]
-
-/-- For `0 < |ε| < 1`, the height `ε sin (2π θ)` takes an integer value exactly at `0` and `1/2`. -/
-theorem setOf_exists_int_circleTimesSphereHeight_eq {ε : ℝ} (hε : ε ≠ 0) (hε₁ : |ε| < 1) :
-    {θ | ∃ n : ℤ, circleTimesSphereHeight ε θ = n} = {0, ((1 / 2 : ℝ) : UnitAddCircle)} := by
-  ext θ
-  rw [mem_ofPred_eq, mem_insert_iff, mem_singleton_iff, ← circleTimesSphereHeight_eq_zero_iff hε]
-  refine ⟨fun ⟨n, hn⟩ ↦ ?_, fun h ↦ ⟨0, by simp [h]⟩⟩
-  have h := abs_lt.1 ((abs_circleTimesSphereHeight_le ε θ).trans_lt hε₁)
-  rw [hn] at h ⊢
-  have hn0 : n = 0 := by
-    have h1 : (-1 : ℝ) < n := h.1
-    have h2 : (n : ℝ) < 1 := h.2
-    have : -1 < n := by exact_mod_cast h1
-    have : n < 1 := by exact_mod_cast h2
-    omega
-  simp [hn0]
+  -- The height is `ε` times the imaginary part of `θ` on the unit circle of `ℂ`.
+  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective θ
+  rw [circleTimesSphereHeight_coe, ← div_one (2 * π), ← AddCircle.im_toCircle_coe, mul_eq_zero,
+    or_iff_right hε, AddCircle.im_toCircle_eq_zero_iff one_ne_zero]
 
 /-! ### The two intersection points -/
 
@@ -154,6 +117,15 @@ theorem setOf_exists_int_circleTimesSphereHeight_eq {ε : ℝ} (hε : ε ≠ 0) 
 genus-one diagram of `S¹ × S²`: the point `(a / 2, 0)` of the torus. -/
 def circleTimesSphereTorusPoint (a : Fin 2) : UnitAddTorus (Fin 2) :=
   ![(((a : ℕ) / 2 : ℝ) : UnitAddCircle), 0]
+
+@[simp]
+theorem circleTimesSphereTorusPoint_apply_zero (a : Fin 2) :
+    circleTimesSphereTorusPoint a 0 = (((a : ℕ) / 2 : ℝ) : UnitAddCircle) :=
+  (rfl)
+
+@[simp]
+theorem circleTimesSphereTorusPoint_apply_one (a : Fin 2) : circleTimesSphereTorusPoint a 1 = 0 :=
+  (rfl)
 
 @[simp]
 theorem circleTimesSphereTorusPoint_zero : circleTimesSphereTorusPoint 0 = 0 := by
@@ -169,16 +141,10 @@ theorem circleTimesSphereTorusPoint_injective : Function.Injective circleTimesSp
   intro a b h
   fin_cases a <;> fin_cases b
   · rfl
-  · exact (coe_half_ne_zero (by simpa using (congrFun h 0).symm)).elim
-  · exact (coe_half_ne_zero (by simpa using congrFun h 0)).elim
+  · exact (AddCircle.coe_half_period_ne_zero one_ne_zero
+      (by simpa using (congrFun h 0).symm)).elim
+  · exact (AddCircle.coe_half_period_ne_zero one_ne_zero (by simpa using congrFun h 0)).elim
   · rfl
-
-/-- The point `1/2` of the circle `ℝ / ℤ` is its own negative: it has order two. -/
-private theorem coe_inv_two_add_coe_inv_two :
-    ((2⁻¹ : ℝ) : UnitAddCircle) + ((2⁻¹ : ℝ) : UnitAddCircle) = 0 := by
-  have h₂ := AddCircle.addOrderOf_period_div (p := (1 : ℝ)) (n := 2) two_pos
-  rw [Nat.cast_ofNat, one_div] at h₂
-  rw [← two_nsmul, ← h₂, addOrderOf_nsmul_eq_zero]
 
 /-- The height `ε sin (2π θ)` vanishes over `a / 2`. -/
 theorem circleTimesSphereHeight_coe_div_two (ε : ℝ) (a : Fin 2) :
@@ -206,8 +172,12 @@ theorem range_graphCircleMap_circleTimesSphereHeight_inter_straightCircle {ε : 
   have h₁ : graphCircleMap (circleTimesSphereHeight ε) ((1 / 2 : ℝ) : UnitAddCircle) =
       circleTimesSphereTorusPoint 1 := by
     simpa using graphCircleMap_circleTimesSphereHeight_coe_div_two ε 1
-  rw [range_graphCircleMap_inter_straightCircle, setOf_exists_int_circleTimesSphereHeight_eq hε hε₁,
-    image_pair, h₀, h₁]
+  have hzero : {θ | circleTimesSphereHeight ε θ = 0} = {0, ((1 / 2 : ℝ) : UnitAddCircle)} := by
+    ext θ
+    exact circleTimesSphereHeight_eq_zero_iff hε
+  rw [range_graphCircleMap_inter_straightCircle_of_abs_lt_one
+      fun θ ↦ (abs_circleTimesSphereHeight_le ε θ).trans_lt hε₁,
+    hzero, image_pair, h₀, h₁]
   ext x
   simp [Fin.exists_fin_two, eq_comm]
 
@@ -238,13 +208,14 @@ theorem hasDerivAt_circleTimesSphereHeight_coe_div_two (ε : ℝ) (a : Fin 2) :
 not meet `α`. -/
 theorem range_graphCircleMap_half_inter_straightCircle :
     range (graphCircleMap fun _ ↦ (1 / 2 : ℝ)) ∩ straightCircle UnitAddCircle ![1, 0] = ∅ :=
-  range_graphCircleMap_const_inter_straightCircle coe_half_ne_zero
+  range_graphCircleMap_const_inter_straightCircle (AddCircle.coe_half_period_ne_zero one_ne_zero)
 
 /-- The isotopy from the parallel copy of `α` at height `1/2` to the attaching circle `β`: at the
 time `s` it is the graph of `(1 - s) / 2 + s ε sin (2π x)`. -/
 def circleTimesSphereIsotopy (ε s : ℝ) : UnitAddCircle → UnitAddTorus (Fin 2) :=
   graphCircleMap fun θ ↦ AffineMap.lineMap (1 / 2) (circleTimesSphereHeight ε θ) s
 
+/-- The stages of the isotopy depend jointly continuously on the time `s` and the point `θ`. -/
 theorem continuous_circleTimesSphereIsotopy (ε : ℝ) :
     Continuous fun p : ℝ × UnitAddCircle ↦ circleTimesSphereIsotopy ε p.1 p.2 :=
   continuous_graphCircleMap_lineMap continuous_const (circleTimesSphereHeight ε).continuous
@@ -279,9 +250,9 @@ theorem span_classes_circleTimesSphere (ε : ℝ) :
         torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) (fun _ ↦ one_ne_zero)
           (HurewiczOne.H₁AddEquivHomology ℤ _ (HurewiczOne.loopClass ℤ
             (X := TopCat.of (UnitAddTorus (Fin 2)))
-            (graphLoop (circleTimesSphereHeight ε) (circleTimesSphereHeight_zero ε))))} =
+            (graphCircleLoop (circleTimesSphereHeight ε) (circleTimesSphereHeight_zero ε))))} =
       Submodule.span ℤ {![1, 0]} := by
-  rw [torusFirstHomologyEquiv_loopClass, torusFirstHomologyEquiv_graphLoop, pair_eq_singleton]
+  rw [torusFirstHomologyEquiv_loopClass, torusFirstHomologyEquiv_graphCircleLoop, pair_eq_singleton]
 
 /-- The arc of `α` from `p₀ = (0, 0)` to `p₁ = (1/2, 0)`, in the direction of increasing `x`. -/
 def circleTimesSphereAlphaArc :
@@ -293,6 +264,11 @@ def circleTimesSphereAlphaArc :
     fin_cases i <;> simp
   target' := by simp
 
+@[simp]
+theorem circleTimesSphereAlphaArc_apply (t : unitInterval) :
+    circleTimesSphereAlphaArc t = ![(((t : ℝ) / 2 : ℝ) : UnitAddCircle), 0] :=
+  (rfl)
+
 /-- The arc of `β` from `p₀ = (0, 0)` to `p₁ = (1/2, 0)`, in the direction of increasing `x`. -/
 def circleTimesSphereBetaArc (ε : ℝ) :
     Path (0 : UnitAddTorus (Fin 2)) (circleTimesSphereTorusPoint 1) where
@@ -303,6 +279,12 @@ def circleTimesSphereBetaArc (ε : ℝ) :
     simpa using graphCircleMap_circleTimesSphereHeight_coe_div_two ε 0
   target' := by
     simpa using graphCircleMap_circleTimesSphereHeight_coe_div_two ε 1
+
+@[simp]
+theorem circleTimesSphereBetaArc_apply (ε : ℝ) (t : unitInterval) :
+    circleTimesSphereBetaArc ε t =
+      graphCircleMap (circleTimesSphereHeight ε) (((t : ℝ) / 2 : ℝ) : UnitAddCircle) :=
+  (rfl)
 
 /-- The loop from `p₀` to `p₁` along `α` and back to `p₀` along `β`, whose class modulo the
 classes of `α` and `β` is `ε(p₀, p₁)`. -/
@@ -362,16 +344,14 @@ def circleTimesSphereGeneratorEquiv (r : Fin 3) {ε : ℝ} (hε : ε ≠ 0) (hε
       (Set.equivOfEq
         (range_graphCircleMap_circleTimesSphereHeight_inter_straightCircle hε hε₁).symm))
 
+/-- The equivalence `TauCeti.circleTimesSphereGeneratorEquiv` sends the generator
+`circleTimesSphereGenerator r a` at the intersection point `a` to the point `p_a = (a / 2, 0)`. -/
 theorem coe_circleTimesSphereGeneratorEquiv (r : Fin 3) {ε : ℝ} (hε : ε ≠ 0) (hε₁ : |ε| < 1)
     (a : Fin 2) :
     (circleTimesSphereGeneratorEquiv r hε hε₁
         (HeegaardRegionSystem.circleTimesSphereGenerator r a) : UnitAddTorus (Fin 2)) =
       circleTimesSphereTorusPoint a := by
-  have hb := HeegaardRegionSystem.circleTimesSphereGenerator_bijective r
-  have h :
-      (Equiv.ofBijective _ hb).symm (HeegaardRegionSystem.circleTimesSphereGenerator r a) = a :=
-    (Equiv.ofBijective _ hb).symm_apply_apply a
-  rw [circleTimesSphereGeneratorEquiv, Equiv.trans_apply, h, Equiv.trans_apply,
+  simp only [circleTimesSphereGeneratorEquiv, Equiv.trans_apply, Equiv.ofBijective_symm_apply_apply,
     Set.equivOfEq_apply, Equiv.ofInjective_apply]
 
 /-- **The successor along `α`.** Moving from `p_a` by `1/2` along `α` reaches the successor
@@ -383,7 +363,11 @@ theorem circleTimesSphereTorusPoint_add_alphaNext (r : Fin 3) (a : Fin 2) :
   fin_cases a
   · simp
   · ext i
-    fin_cases i <;> simp [coe_inv_two_add_coe_inv_two]
+    -- The point `1/2` of `ℝ / ℤ` has order two.
+    have h : ((2⁻¹ : ℝ) : UnitAddCircle) + ((2⁻¹ : ℝ) : UnitAddCircle) = 0 := by
+      rw [← AddCircle.coe_add]
+      norm_num [AddCircle.coe_period]
+    fin_cases i <;> simp [h]
 
 /-- **The successor along `β`.** Moving from `p_a` by `1/2` along `β`, the graph of
 `ε sin (2π x)`, reaches the successor `betaNext a` of `a` in the incidence data. -/
@@ -397,8 +381,7 @@ theorem graphCircleMap_circleTimesSphereHeight_betaNext (r : Fin 3) (ε : ℝ) (
   · simp only [Fin.mk_one, Equiv.swap_apply_right]
     rw [← graphCircleMap_circleTimesSphereHeight_coe_div_two ε 0]
     congr 1
-    rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
-    exact ⟨1, by norm_num⟩
+    norm_num [AddCircle.coe_period]
 
 /-- For `ε ≠ 0` and `0 < t < 1/2`, the height of `β` over `a / 2 + t` does not vanish. -/
 theorem circleTimesSphereHeight_add_ne_zero {ε : ℝ} (hε : ε ≠ 0) (a : Fin 2) {t : ℝ}

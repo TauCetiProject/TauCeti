@@ -24,8 +24,9 @@ The graph meets `α` exactly at the points `(θ, 0)` at which `g θ` is an integ
 (`TauCeti.graphCircleMap_mem_straightCircle_iff`), so `α ∩ graph g` is the image of the set of
 those `θ` (`TauCeti.range_graphCircleMap_inter_straightCircle`) and has as many points
 (`TauCeti.ncard_range_graphCircleMap_inter_straightCircle`). When `|g| < 1` these are the zeros of
-`g` (`TauCeti.graphCircleMap_mem_straightCircle_iff_of_abs_lt_one`), and a parallel copy at a
-height `c ∉ ℤ` does not meet `α` at all
+`g` (`TauCeti.graphCircleMap_mem_straightCircle_iff_of_abs_lt_one`), so `α ∩ graph g` is the image
+of the zero set of `g` (`TauCeti.range_graphCircleMap_inter_straightCircle_of_abs_lt_one`), and a
+parallel copy at a height `c ∉ ℤ` does not meet `α` at all
 (`TauCeti.range_graphCircleMap_const_inter_straightCircle`).
 
 The graphs of a jointly continuous family of functions form a continuous family of maps
@@ -33,8 +34,8 @@ The graphs of a jointly continuous family of functions form a continuous family 
 graphs of the functions `(1 - s) g₀ + s g₁`, `s ∈ ℝ`, form an isotopy of embedded circles from the
 graph of `g₀` to the graph of `g₁` (`TauCeti.continuous_graphCircleMap_lineMap`), along which the
 number of intersection points with `α` can change. For a continuous `g` vanishing at `0` the graph
-is a loop at `0` (`TauCeti.graphLoop`), which lifts to a path in `ℝ²` from `0` to `(1, 0)`
-(`TauCeti.graphLoop_eq_coe_graphLift`).
+is a loop at `0` (`TauCeti.graphCircleLoop`), which lifts to a path in `ℝ²` from `0` to `(1, 0)`
+(`TauCeti.graphCircleLoop_eq_coe_graphCircleLift`).
 
 These are the attaching circles of the genus-one Heegaard diagrams of `S¹ × S²` with `α` the
 straight circle of direction `(1, 0)` and `β` a graph over it.
@@ -106,6 +107,7 @@ theorem graphCircleMap_zero (θ : UnitAddCircle) :
   ext i
   fin_cases i <;> simp
 
+/-- The image of the graph of `0` is the straight circle of direction `(1, 0)`. -/
 theorem range_graphCircleMap_zero :
     range (graphCircleMap 0) = straightCircle UnitAddCircle ![1, 0] := by
   ext x
@@ -151,6 +153,18 @@ theorem range_graphCircleMap_inter_straightCircle (g : UnitAddCircle → ℝ) :
   · rintro ⟨θ, hθ, rfl⟩
     exact ⟨⟨θ, rfl⟩, graphCircleMap_mem_straightCircle_iff.2 hθ⟩
 
+/-- **The intersection points with `α` for a small function.** When `|g| < 1`, the graph of `g`
+meets the straight circle of direction `(1, 0)` in the points of the graph over the zeros of `g`. -/
+theorem range_graphCircleMap_inter_straightCircle_of_abs_lt_one {g : UnitAddCircle → ℝ}
+    (hg : ∀ θ, |g θ| < 1) :
+    range (graphCircleMap g) ∩ straightCircle UnitAddCircle ![1, 0] =
+      graphCircleMap g '' {θ | g θ = 0} := by
+  rw [range_graphCircleMap_inter_straightCircle]
+  congr 1
+  ext θ
+  exact graphCircleMap_mem_straightCircle_iff.symm.trans
+    (graphCircleMap_mem_straightCircle_iff_of_abs_lt_one (hg θ))
+
 /-- The graph of `g` meets the straight circle of direction `(1, 0)` in as many points as there are
 `θ` at which `g θ` is an integer. -/
 theorem ncard_range_graphCircleMap_inter_straightCircle (g : UnitAddCircle → ℝ) :
@@ -172,7 +186,8 @@ theorem range_graphCircleMap_const_inter_straightCircle {c : ℝ} (hc : (c : Uni
 
 /-- The graph of a continuous function `g` on the circle with `g 0 = 0`, as a loop at `0` in the
 torus: at the time `t ∈ [0, 1]` it is the point `(t, [g t])`. -/
-def graphLoop (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) : Path (0 : UnitAddTorus (Fin 2)) 0 where
+def graphCircleLoop (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
+    Path (0 : UnitAddTorus (Fin 2)) 0 where
   toFun t := graphCircleMap g ((t : ℝ) : UnitAddCircle)
   continuous_toFun := (continuous_graphCircleMap g.continuous).comp (by fun_prop)
   source' := by
@@ -183,12 +198,12 @@ def graphLoop (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) : Path (0 : UnitAddToru
     fin_cases i <;> simp [AddCircle.coe_period, h0]
 
 @[simp]
-theorem graphLoop_apply (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) (t : unitInterval) :
-    graphLoop g h0 t = graphCircleMap g ((t : ℝ) : UnitAddCircle) :=
+theorem graphCircleLoop_apply (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) (t : unitInterval) :
+    graphCircleLoop g h0 t = graphCircleMap g ((t : ℝ) : UnitAddCircle) :=
   (rfl)
 
 /-- The lift of the graph loop of `g` to `ℝ²`: the path `t ↦ (t, g t)` from `0` to `(1, 0)`. -/
-def graphLift (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
+def graphCircleLift (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
     Path (0 : Fin 2 → ℝ) fun i ↦ (![1, 0] i : ℤ) * 1 where
   toFun t := ![(t : ℝ), g ((t : ℝ) : UnitAddCircle)]
   continuous_toFun := by
@@ -202,10 +217,16 @@ def graphLift (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) :
     ext i
     fin_cases i <;> simp [AddCircle.coe_period, h0]
 
+@[simp]
+theorem graphCircleLift_apply (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) (t : unitInterval) :
+    graphCircleLift g h0 t = ![(t : ℝ), g ((t : ℝ) : UnitAddCircle)] :=
+  (rfl)
+
 /-- The graph loop of `g` is the image in the torus of the path `t ↦ (t, g t)` in `ℝ²`. -/
-theorem graphLoop_eq_coe_graphLift (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0) (t : unitInterval) :
-    graphLoop g h0 t = fun i ↦ (graphLift g h0 t i : UnitAddCircle) := by
+theorem graphCircleLoop_eq_coe_graphCircleLift (g : C(UnitAddCircle, ℝ)) (h0 : g 0 = 0)
+    (t : unitInterval) :
+    graphCircleLoop g h0 t = fun i ↦ (graphCircleLift g h0 t i : UnitAddCircle) := by
   ext i
-  fin_cases i <;> simp [graphLift]
+  fin_cases i <;> simp
 
 end TauCeti
