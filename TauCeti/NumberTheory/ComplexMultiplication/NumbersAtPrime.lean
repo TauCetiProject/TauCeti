@@ -238,7 +238,7 @@ theorem gammaPrime_of_ne_of_legendreSym_ne_neg_one (h₁ : p ≠ d) (h₂ : lege
 
 /-- `γ_p = p / (p² - 1)` when `(p / d) = -1`; for `d ≡ 3 (mod 4)` and a prime `p`, this is the
 case of `p` inert in `ℚ(√-d)`. -/
-theorem gammaPrime_of_legendreSym_eq_neg_one (h : legendreSym d p = -1) :
+@[simp] theorem gammaPrime_of_legendreSym_eq_neg_one (h : legendreSym d p = -1) :
     gammaPrime d p = p / ((p : ℝ) ^ 2 - 1) := by
   have hp : (2 : ℝ) ≤ p := by exact_mod_cast two_le_of_legendreSym_eq_neg_one h
   have h1 : (p : ℝ) - 1 ≠ 0 := by linarith
@@ -301,6 +301,19 @@ theorem gammaPrime_le_one : gammaPrime d p ≤ 1 := by
     refine (gammaPrime_le_one_div (by omega)).trans ?_
     rw [div_le_one (by linarith)]
     linarith
+
+/-- The leading jet coefficient `γ_p` is at most `2 / p`, including the vanishing case `p = 0`. -/
+theorem gammaPrime_le_two_div : gammaPrime d p ≤ 2 / (p : ℝ) := by
+  by_cases hp : p = 0
+  · subst p
+    rw [gammaPrime_of_ne_of_legendreSym_ne_neg_one (Fact.out : d.Prime).ne_zero.symm (by simp)]
+    simp
+  refine (gammaPrime_le_one_div hp).trans ?_
+  rcases Nat.eq_or_lt_of_le (Nat.one_le_iff_ne_zero.mpr hp) with rfl | hp'
+  · norm_num
+  have hp₂ : (2 : ℝ) ≤ p := by exact_mod_cast hp'
+  rw [div_le_div_iff₀ (by linarith) (by positivity)]
+  linarith
 
 /-- `1 < q_p` for `1 < p`. -/
 theorem one_lt_primeNorm (hp : 1 < p) : 1 < primeNorm d p := by

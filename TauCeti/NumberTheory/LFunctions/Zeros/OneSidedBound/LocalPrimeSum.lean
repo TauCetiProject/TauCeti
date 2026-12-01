@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import Mathlib.NumberTheory.PrimeCounting
+public import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
 public import TauCeti.NumberTheory.ComplexMultiplication.PartnerExponents
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.NumberTheory.LegendreSymbol.NegOne
@@ -22,7 +23,8 @@ The local sum at `p` runs over the exponents `I_p`
 weight `1/2`; at a prime with Legendre symbol `-1` only the odd exponents contribute, with weight
 `1`; at a prime with symbol `1` there is no contribution. Multiplication by `2 log p` recovers the
 contribution to the original sum. The kernel can depend on the entire prime power, as in a smoothed
-prime sum whose cutoff varies with the residue class of that power.
+prime sum whose cutoff varies with the residue class of that power. The reciprocal kernel gives the
+coefficient `ComplexMultiplication.gammaPrime` (`New.gammaPrime` in lsernau/grh-lean).
 
 The local normalization and the decomposition are those of `New.Data.localPrimeSum` and
 `New.Data.primeSum_eq_sum_localPrimeSum` in lsernau/grh-lean (`72fead1`).
@@ -57,13 +59,13 @@ theorem localPrimeSum_eq_mul_tsum_indicator (d : ℕ) [Fact d.Prime] (p : ℕ) (
 variable {d : ℕ} [Fact d.Prime]
 
 /-- At the ramified prime, every positive exponent contributes with weight `1/2`. -/
-@[simp] theorem localPrimeSum_self (f : ℕ → ℝ) :
+@[simp low] theorem localPrimeSum_self (f : ℕ → ℝ) :
     localPrimeSum d d f = (1 / 2) * ∑' e : ℕ, if 0 < e then f (d ^ e) else 0 := by
   classical
   simp [localPrimeSum_eq_mul_tsum_indicator, Set.indicator_apply]
 
 /-- At a prime of Legendre symbol `-1`, precisely the odd exponents contribute. -/
-@[simp] theorem localPrimeSum_eq_tsum_of_legendreSym_eq_neg_one {p : ℕ}
+@[simp low] theorem localPrimeSum_eq_tsum_of_legendreSym_eq_neg_one {p : ℕ}
     (hp : legendreSym d p = -1) (f : ℕ → ℝ) :
     localPrimeSum d p f = ∑' e : ℕ, if Odd e then f (p ^ e) else 0 := by
   classical
@@ -111,6 +113,13 @@ theorem localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (f : ℕ → ℝ) :
 @[simp] theorem localPrimeSum_zero (f : ℕ → ℝ) : localPrimeSum d 0 f = 0 := by
   rw [localPrimeSum_def, positivePartnerExponents_of_ne_of_legendreSym_ne_neg_one
     (Fact.out : d.Prime).ne_zero.symm (by simp), tsum_empty, mul_zero]
+
+/-- The local prime sum of the reciprocal kernel is the leading jet coefficient `γ_p`. -/
+@[simp 900] -- Prefer the zero rules, but do not expand the reciprocal kernel into a series.
+theorem localPrimeSum_inv_eq_gammaPrime (p : ℕ) :
+    localPrimeSum d p (fun n ↦ (n : ℝ)⁻¹) = gammaPrime d p := by
+  rw [localPrimeSum_def, ← tsum_mul_left]
+  simpa only [Nat.cast_pow, div_eq_mul_inv] using (hasSum_gammaPrime (d := d) (p := p)).tsum_eq
 
 /-- A nonnegative kernel on the positive powers of `p` gives a nonnegative local sum. -/
 theorem localPrimeSum_nonneg {p : ℕ} {f : ℕ → ℝ} (hf : ∀ e : ℕ, 0 < e → 0 ≤ f (p ^ e)) :
