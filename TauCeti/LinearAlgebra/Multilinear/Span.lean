@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 
 /-!
 # Values of a multilinear map on spans
@@ -31,6 +33,8 @@ cancellation is available.
   `Set.univ.pi s`.
 * `MultilinearMap.map_mem_span_image_pi`: for a finite index type, if `m i ∈ span R (s i)` for
   every `i`, then `f m` lies in the span of the values of `f` on `Set.univ.pi s`.
+* `MultilinearMap.ext_of_decomposition`: two multilinear maps in finitely many arguments with
+  decomposed argument modules agreeing on homogeneous arguments are equal.
 * `AlternatingMap.map_eq_zero_of_mem_span`: an alternating map vanishes when more than `k` of
   its arguments lie in the span of `k` vectors, over any semiring.
 -/
@@ -74,6 +78,27 @@ theorem map_mem_span_image_pi [Finite ι] (f : (Π i, M i) →ₘₛₗ[σ] N)
   cases nonempty_fintype ι
   exact f.map_mem_span_image_pi_of_finset s Finset.univ (fun i _ ↦ hm i) fun i hi ↦
     absurd (Finset.mem_univ i) hi
+
+end MultilinearMap
+
+namespace MultilinearMap
+
+variable {R ι N : Type*} {M : ι → Type*} [CommSemiring R] [∀ i, AddCommMonoid (M i)]
+  [∀ i, Module R (M i)] [AddCommMonoid N] [Module R N]
+
+/-- **Multilinear maps on decomposed modules are determined by their homogeneous values.** Two
+multilinear maps in finitely many arguments, each argument module carrying a direct sum
+decomposition, are equal when they agree on the families of homogeneous arguments: homogeneous
+elements span, so this is `MultilinearMap.ext_of_span_eq_top`. -/
+theorem ext_of_decomposition [Finite ι] {κ : Type*} [DecidableEq κ]
+    {𝒜 : ∀ i, κ → Submodule R (M i)} [∀ i, DirectSum.Decomposition (𝒜 i)]
+    {f g : (Π i, M i) →ₘₗ[R] N} (h : ∀ m : Π i, M i, (∀ i, ∃ p, m i ∈ 𝒜 i p) → f m = g m) :
+    f = g :=
+  ext_of_span_eq_top (γ := fun i ↦ ⋃ p, (𝒜 i p : Set (M i))) (g := fun _ x ↦ x.val)
+    (fun i ↦ by
+      rw [Subtype.range_coe, ← Submodule.iSup_eq_span,
+        (DirectSum.Decomposition.isInternal (𝒜 i)).submodule_iSup_eq_top])
+    fun j ↦ h _ fun i ↦ Set.mem_iUnion.1 (j i).property
 
 end MultilinearMap
 

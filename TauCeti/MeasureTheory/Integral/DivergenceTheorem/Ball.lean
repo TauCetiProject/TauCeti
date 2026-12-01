@@ -12,9 +12,10 @@ public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Calculus.FDeriv.Integrable
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.InnerProductSpace.NormPow
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The divergence theorem on a ball and on a spherical shell
@@ -149,8 +150,8 @@ private lemma integral_deriv_mul_flux_eq_neg [Nontrivial E] {r R : ℝ} (hr : 0 
   have hψ_out : ∀ s ∉ Ioi (0 : ℝ), ψ s = 0 ∧ deriv ψ s = 0 := fun s hs ↦
     ⟨image_eq_zero_of_notMem_tsupport fun h ↦ hs (hr.trans_lt (hψs h).1),
       image_eq_zero_of_notMem_tsupport fun h ↦ hs (hr.trans_lt (hψs (tsupport_deriv_subset h)).1)⟩
-  have hnorm : ∀ s ∈ Ioi (0 : ℝ), ∀ θ : sphere (0 : E) 1, ‖s • (θ : E)‖ = s := fun s hs θ ↦ by
-    rw [norm_smul, norm_eq_of_mem_sphere θ, mul_one, Real.norm_of_nonneg (le_of_lt hs)]
+  have hnorm : ∀ s ∈ Ioi (0 : ℝ), ∀ θ : sphere (0 : E) 1, ‖s • (θ : E)‖ = s := fun s hs θ ↦
+    norm_smul_of_mem_sphere (le_of_lt hs) θ
   have h₁ : ∫ x, ψ ‖x‖ * LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) ∂μ =
       ∫ s, ψ s • (s ^ (finrank ℝ E - 1) • ∫ θ : sphere (0 : E) 1,
         LinearMap.trace ℝ E (fderiv ℝ V (s • (θ : E)) : E →ₗ[ℝ] E) ∂μ.toSphere) := by

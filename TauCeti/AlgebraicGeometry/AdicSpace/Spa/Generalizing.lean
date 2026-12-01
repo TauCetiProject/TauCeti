@@ -26,9 +26,8 @@ specializes to an analytic point has the same support
 (`TauCeti.ValuationSpectrum.IsContinuous.supp_eq_of_specializes`, in `Spa/Analytic.lean`).
 Vertical generizations lift along any ring map to coarsenings
 (`TauCeti.ValuationSpectrum.comap_ofValuation_coarsenByUnits_eq`). The coarsening is by a proper
-convex subgroup of the value group, because the generization is again analytic, so it is again
-continuous (`Valuation.IsContinuous.coarsenByUnits_restrict`), and it stays bounded by `1` on
-`B⁺`.
+convex subgroup of the value group, because the generization is again analytic, so it stays in
+`Spa(B, B⁺)` (`TauCeti.ValuationSpectrum.ofValuation_coarsenByUnits_restrict_mem_spa`).
 
 ## Main results
 
@@ -83,15 +82,8 @@ theorem generalizingMap_spaComap_of_isTateRing (f : Hom S T) : GeneralizingMap f
       simpa using (coarsenMapOfValueGroup_le_iff ⊤ one_ne_zero htx).mpr
         (Or.inr ConvexSubgroup.mem_top)
     exact (map_one x.val.valuation ▸ hle).not_gt hlt
-  have hvc : v.IsContinuous :=
-    (ValuationSpectrum.isContinuous_def _).mp ((mem_spa_iff _ _).mp y.property).1
-  have hmem : ofValuation (v.restrict.coarsenByUnits H) ∈ spa T.plus := by
-    refine (mem_spa_iff _ _).mpr ⟨(isContinuous_ofValuation_iff _).mpr
-      (hvc.coarsenByUnits_restrict hHtop), fun b hb ↦ ?_⟩
-    rw [vle_ofValuation, coarsenByUnits_apply, coarsenByUnits_apply]
-    exact coarsenMapOfValueGroup_monotone H
-      (v.restrict_le_iff.mpr (by rw [map_one]; exact valuation_le_one_of_mem_spa y.property hb))
-  refine ⟨⟨_, hmem⟩, Topology.IsInducing.subtypeVal.specializes_iff.mp ?_, Subtype.ext ?_⟩
+  refine ⟨⟨_, ofValuation_coarsenByUnits_restrict_mem_spa y.property hHtop⟩,
+    Topology.IsInducing.subtypeVal.specializes_iff.mp ?_, Subtype.ext ?_⟩
   · have hsp := ofValuation_coarsenByUnits_specializes v.restrict H
     rwa [hy] at hsp
   · rw [spaComap_val]

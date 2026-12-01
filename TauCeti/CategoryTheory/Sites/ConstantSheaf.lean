@@ -228,6 +228,15 @@ lemma constantSheafAdj_homEquiv_apply {T : C} (hT : IsTerminal T) (M : A) (F : S
   change 𝟙 M ≫ _ = _
   exact Category.id_comp _
 
+/-- The unit of the constant-sheaf adjunction at `M` is the sheafification map of the constant
+presheaf with value `M`, at the terminal object `T`. -/
+lemma constantSheafAdj_unit_app {T : C} (hT : IsTerminal T) (M : A) :
+    (constantSheafAdj J A hT).unit.app M =
+      (toSheafify J ((Functor.const Cᵒᵖ).obj M)).app (Opposite.op T) := by
+  rw [← Adjunction.homEquiv_id, constantSheafAdj_homEquiv_apply]
+  exact congrArg (NatTrans.app · _) (((sheafificationAdjunction J A).homEquiv_id _).trans
+    (sheafificationAdjunction_unit_app J _))
+
 /-- The constant-sheaf adjunction is compatible with a map of terminal objects. -/
 lemma constantSheafAdj_homEquiv_comp_map {S T : C} (hS : IsTerminal S) (hT : IsTerminal T)
     (i : S ⟶ T) (M : A) (F : Sheaf J A) (f : (constantSheaf J A).obj M ⟶ F) :

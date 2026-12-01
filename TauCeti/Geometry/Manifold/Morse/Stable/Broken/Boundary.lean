@@ -56,7 +56,9 @@ moduli spaces (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleto
   complement of the boundary, which is open
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isOpenEmbedding_orbitQuotient`). Under
   the Morse–Smale condition this quotient is a manifold of dimension `ind x - ind y - 1`
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isManifold_orbitQuotient`).
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isManifold_orbitQuotient`), so the
+  unbroken trajectories form a topological manifold modelled on `ℝ^(ind x - ind y - 1)`
+  (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`).
 
 ## Main results
 
@@ -68,6 +70,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   concatenation and the composition maps are injective.
 * `disjoint_range_morseBrokenTrajectorySpaceComp_image`: distinct faces meet only along their
   boundaries.
+* `disjoint_range_morseBrokenTrajectorySpaceComp_image_compl_prod_univ`: a face misses the
+  concatenations at a critical point of no larger value whose first factor is unbroken.
 * `IsMorseSmale.morseBrokenTrajectorySpace_eq_closure`: a space of broken trajectories is the
   closure of the unbroken ones.
 * `IsMorseSmale.compactSpace_morseBrokenTrajectorySpace`: the spaces of broken trajectories are
@@ -75,6 +79,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.isClosed_morseBrokenTrajectorySpaceBoundary`: their boundaries are closed.
 * `IsMorseSmale.exists_isOpenEmbedding_orbitQuotient`: the unparametrized trajectories form an open
   subspace, the complement of the boundary.
+* `IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`: the unbroken
+  trajectories form a manifold of dimension `ind x - ind y - 1`.
 
 ## References
 
@@ -212,6 +218,33 @@ theorem injective_morseBrokenTrajectorySpaceComp (x z y : criticalPoints 𝓘(�
   rw [h]
   exact hX.injective_morseBrokenTrajectorySpaceConcat _
 
+/-- **A face misses the concatenations at a lower critical point that start unbroken.** For
+critical points `z' ≠ z` with `f z ≤ f z'`, and levels dense between the critical values, no
+concatenation at `z'` is a concatenation at `z` whose first factor is an unbroken trajectory: on a
+level between `f z'` and `f x` the first would lie on a broken trajectory ending at `z'` and the
+second on an unbroken one ending at `z`. -/
+theorem disjoint_range_morseBrokenTrajectorySpaceComp_image_compl_prod_univ
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    {x z' z y : criticalPoints 𝓘(ℝ, E) f} (hz : z' ≠ z) (hle : f z ≤ f z') :
+    Disjoint (range (hX.morseBrokenTrajectorySpaceComp hc x z' y))
+      (hX.morseBrokenTrajectorySpaceComp hc x z y ''
+        ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ univ)) := by
+  refine disjoint_left.2 ?_
+  rintro w ⟨⟨a, b⟩, rfl⟩ ⟨⟨a₀, b₀⟩, ⟨ha₀, -⟩, hw⟩
+  rw [mem_compl_iff, mem_morseBrokenTrajectorySpaceBoundary, not_not] at ha₀
+  have hxz' := value_lt_of_mem_morseBrokenTrajectorySpace a.property
+  have hz'y := value_lt_of_mem_morseBrokenTrajectorySpace b.property
+  have ha := (mem_morseBrokenTrajectorySpace.1 a.property).2
+  -- A level between `f z'` and `f x` meets `a` and the unbroken `a₀` at the same point.
+  obtain ⟨i, hi⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hxz' (hdense x z')
+  have h₀ : (hX.morseBrokenTrajectorySpaceComp hc x z y (a₀, b₀) : c ⁻¹' Ioo (f y) (f x) → M)
+      ⟨i, hz'y.trans hi.1, hi.2⟩ = (a : c ⁻¹' Ioo (f z') (f x) → M) ⟨i, hi.1, hi.2⟩ := by
+    rw [hw, coe_morseBrokenTrajectorySpaceComp_apply, concatLevelRecords_of_lt _ _ _ hi.1]
+  rw [coe_morseBrokenTrajectorySpaceComp_apply,
+    concatLevelRecords_of_lt _ _ _ (hle.trans_lt hi.1)] at h₀
+  exact hX.apply_ne_of_mem_morseBrokenTrajectoryRecords_of_mem_morseTrajectoryRecords_of_le ha
+    ha₀ hle (Subtype.coe_injective.ne hz) _ _ h₀.symm
+
 /-- **Distinct open faces are disjoint.** For critical points `z' ≠ z`, and levels dense between
 the critical values, no concatenation at `z'` is a concatenation at `z` of two unbroken
 trajectories: the face of `z'` misses the interior of the face of `z`. -/
@@ -222,34 +255,26 @@ theorem disjoint_range_morseBrokenTrajectorySpaceComp_image
       (hX.morseBrokenTrajectorySpaceComp hc x z y ''
         ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ
           (hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ)) := by
+  rcases le_or_gt (f z) (f z') with hle | hlt
+  · -- If `f z ≤ f z'`, the first factor of the concatenation at `z` is unbroken.
+    exact (hX.disjoint_range_morseBrokenTrajectorySpaceComp_image_compl_prod_univ hc hdense hz
+      hle).mono_right (image_mono (prod_mono subset_rfl (subset_univ _)))
   refine disjoint_left.2 ?_
-  rintro w ⟨⟨a, b⟩, rfl⟩ ⟨⟨a₀, b₀⟩, ⟨ha₀, hb₀⟩, hw⟩
-  rw [mem_compl_iff, mem_morseBrokenTrajectorySpaceBoundary, not_not] at ha₀ hb₀
-  have hxz' := value_lt_of_mem_morseBrokenTrajectorySpace a.property
+  rintro w ⟨⟨a, b⟩, rfl⟩ ⟨⟨a₀, b₀⟩, ⟨-, hb₀⟩, hw⟩
+  rw [mem_compl_iff, mem_morseBrokenTrajectorySpaceBoundary, not_not] at hb₀
   have hz'y := value_lt_of_mem_morseBrokenTrajectorySpace b.property
   have hxz := value_lt_of_mem_morseBrokenTrajectorySpace a₀.property
   have ha := (mem_morseBrokenTrajectorySpace.1 a.property).2
-  -- On a level `c i` above `f z'` the record is the point of `a`, a broken trajectory to `z'`.
-  have hw' (i : ι) (hi : c i ∈ Ioo (f y) (f x)) (hi' : f z' < c i) :
-      (hX.morseBrokenTrajectorySpaceComp hc x z y (a₀, b₀) : c ⁻¹' Ioo (f y) (f x) → M) ⟨i, hi⟩ =
-        (a : c ⁻¹' Ioo (f z') (f x) → M) ⟨i, hi', hi.2⟩ := by
-    rw [hw, coe_morseBrokenTrajectorySpaceComp_apply, concatLevelRecords_of_lt _ _ _ hi']
-  rcases le_or_gt (f z) (f z') with hle | hlt
-  · -- If `f z ≤ f z'`, a level between `f z'` and `f x` meets `a` and the unbroken `a₀` at the same
-    -- point.
-    obtain ⟨i, hi⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hxz' (hdense x z')
-    have h₀ := hw' i ⟨hz'y.trans hi.1, hi.2⟩ hi.1
-    rw [coe_morseBrokenTrajectorySpaceComp_apply,
-      concatLevelRecords_of_lt _ _ _ (hle.trans_lt hi.1)] at h₀
-    exact hX.apply_ne_of_mem_morseBrokenTrajectoryRecords_of_mem_morseTrajectoryRecords_of_le ha
-      ha₀ hle (Subtype.coe_injective.ne hz) _ _ h₀.symm
-  · -- If `f z' < f z`, a level between `f z'` and `f z` meets `a` and the unbroken `b₀` at the same
-    -- point.
-    obtain ⟨i, hi⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hlt (hdense z z')
-    have h₀ := hw' i ⟨hz'y.trans hi.1, hi.2.trans hxz⟩ hi.1
-    rw [coe_morseBrokenTrajectorySpaceComp_apply, concatLevelRecords_of_gt _ _ _ hi.2] at h₀
-    exact hX.apply_ne_of_mem_morseBrokenTrajectoryRecords_of_mem_morseTrajectoryRecords ha hb₀
-      hz'y _ _ h₀.symm
+  -- If `f z' < f z`, a level between `f z'` and `f z` meets `a` and the unbroken `b₀` at the same
+  -- point.
+  obtain ⟨i, hi⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hlt (hdense z z')
+  have h₀ : (hX.morseBrokenTrajectorySpaceComp hc x z y (a₀, b₀) : c ⁻¹' Ioo (f y) (f x) → M)
+      ⟨i, hz'y.trans hi.1, hi.2.trans hxz⟩ = (a : c ⁻¹' Ioo (f z') (f x) → M)
+        ⟨i, hi.1, hi.2.trans hxz⟩ := by
+    rw [hw, coe_morseBrokenTrajectorySpaceComp_apply, concatLevelRecords_of_lt _ _ _ hi.1]
+  rw [coe_morseBrokenTrajectorySpaceComp_apply, concatLevelRecords_of_gt _ _ _ hi.2] at h₀
+  exact hX.apply_ne_of_mem_morseBrokenTrajectoryRecords_of_mem_morseTrajectoryRecords ha hb₀
+    hz'y _ _ h₀.symm
 
 end Faces
 
@@ -366,6 +391,44 @@ theorem exists_isOpenEmbedding_orbitQuotient [Countable ι] {x y : criticalPoint
   refine ⟨j, ⟨hemb, ?_⟩, hrange⟩
   rw [hrange, isOpen_compl_iff]
   exact h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y
+
+/-- **The unbroken trajectories form a manifold of dimension `ind x - ind y - 1`.** For countably
+many levels, dense between the critical values and none of which is a critical value, the
+interior of the trajectory space `L(x, y)`, the records of its unbroken trajectories, is a
+topological manifold modelled on `ℝᵈ`, `d + ind y + 1 = ind x`: it is a copy of the space of
+unparametrized trajectories from `x` to `y`. When `ind x ≤ ind y` it is empty, and every `d`
+serves. -/
+theorem nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary [Countable ι]
+    {x y : criticalPoints 𝓘(ℝ, E) f} {d : ℕ}
+    (hd : manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
+      d + manifoldMorseIndex 𝓘(ℝ, E) f y + 1 = manifoldMorseIndex 𝓘(ℝ, E) f x) :
+    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin d))
+      ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) := by
+  by_cases hne : x ≠ y ∧ (hX.flow.unstableSet (x : M) ∩ hX.flow.stableSet (y : M)).Nonempty
+  · obtain ⟨hxy, hne⟩ := hne
+    have hxy' : (x : M) ≠ y := Subtype.coe_injective.ne hxy
+    obtain ⟨L, hL, C, -⟩ := h.exists_isManifold_orbitQuotient hf hxy' hne
+    obtain ⟨j, hj, hrange⟩ := h.exists_isOpenEmbedding_orbitQuotient hf hc hdense hxy
+    have hdL : Module.finrank ℝ L = Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
+      rw [finrank_euclideanSpace_fin]
+      have := hd (by omega)
+      omega
+    -- Change the model of the space of unparametrized trajectories from `L` to `ℝᵈ`, and carry
+    -- its charts to the unbroken trajectories.
+    let := C
+    let : ChartedSpace (EuclideanSpace ℝ (Fin d)) L :=
+      (ContinuousLinearEquiv.ofFinrankEq hdL).toHomeomorph.symm.chartedSpace
+    let := ChartedSpace.comp (EuclideanSpace ℝ (Fin d)) L
+      (Quotient (Flow.connectingOrbitSetoid hX.flow (x : M) y))
+    exact ⟨(hj.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange)).chartedSpace⟩
+  · -- Without trajectories from `x` to `y`, every broken trajectory lies in the boundary.
+    have : IsEmpty ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
+      refine ⟨fun w ↦ hne ⟨fun hxy ↦ ?_, ?_⟩⟩
+      · exact (mem_morseBrokenTrajectorySpace.1 w.val.property).1 (congrArg Subtype.val hxy)
+      · obtain ⟨v, hv, -⟩ :=
+          hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 w.property)
+        exact ⟨v, hv⟩
+    exact ⟨ChartedSpace.empty _ _⟩
 
 end IsMorseSmale
 

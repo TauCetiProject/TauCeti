@@ -61,9 +61,7 @@ theorem IsSemiperfectRing.of_henselianRing (R : Type*) [CommRing R] [IsLocalRing
   have hB : ∀ r ∈ maximalIdeal R, algebraMap R (A ⧸ J) r = 0 := fun r hr ↦ by
     rw [← (Ideal.Quotient.mkₐ R J).commutes r, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem]
-    refine Ring.algebraMap_mem_jacobson ?_
-    rw [← Ideal.jacobson_bot]
-    exact maximalIdeal_le_jacobson ⊥ hr
+    exact Ring.algebraMap_mem_jacobson ((ringJacobson_eq_maximalIdeal R).ge hr)
   refine ⟨?_, fun e he ↦ ?_⟩
   · -- `A ⧸ J(A)` is a finite algebra over the residue field with zero radical.
     let := Ideal.Quotient.field (maximalIdeal R)

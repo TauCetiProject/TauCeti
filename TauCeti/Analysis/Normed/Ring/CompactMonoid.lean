@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Constructions
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Topology.Algebra.Group.Units
 
 /-!
 # Continuous homomorphisms from a compact monoid into the units of a normed ring
@@ -20,6 +21,8 @@ multiplicative norm and `‖1‖ = 1` (for instance a normed division ring) take
 the norms `‖f (g ^ n)‖ = ‖f g‖ ^ n` and `‖(f (g ^ n))⁻¹‖ = ‖(f g)⁻¹‖ ^ n` stay bounded for all
 `n : ℕ`, so both `‖f g‖` and `‖(f g)⁻¹‖` are at most `1`, while their product is `1`.
 For `𝕜 = ℂ` this says that a continuous character of a compact group is unitary.
+A continuous homomorphism from a compact topological group into the ring itself takes values in
+the units, so its values also have norm `1`.
 -/
 
 public section
@@ -45,5 +48,11 @@ theorem norm_apply_eq_one_of_compactSpace (f : M →ₜ* Rˣ) (g : M) : ‖(f g 
   have hmul : ‖(f g : R)‖ * ‖(↑(f g)⁻¹ : R)‖ = 1 := by
     rw [← norm_mul, Units.mul_inv, norm_one]
   exact h₁.antisymm (hmul.symm.trans_le (mul_le_of_le_one_right (norm_nonneg _) h₂))
+
+/-- **A continuous homomorphism from a compact group into a seminormed ring with multiplicative
+norm takes values of norm `1`.** Its values are units, with inverses `f g⁻¹`. -/
+theorem norm_apply_eq_one_of_compactSpace_of_group {G : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousInv G] [CompactSpace G] (f : G →ₜ* R) (g : G) : ‖f g‖ = 1 :=
+  norm_apply_eq_one_of_compactSpace ⟨(f : G →* R).toHomUnits, .of_coeHom_comp f.continuous⟩ g
 
 end ContinuousMonoidHom

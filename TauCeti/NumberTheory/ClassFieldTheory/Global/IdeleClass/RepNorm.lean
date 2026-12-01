@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.SIdeles
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 
 /-!
 # The representation norm on the ideles

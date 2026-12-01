@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
-import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
 # The formal adjoint along the pre-glued map
@@ -48,6 +48,12 @@ instead expresses that `D_u` is onto, which is the regularity of `u`.
   `[-R / 2, R / 2]` (in the namespace `TauCeti.SymplecticForm`), the estimates for the translates
   coming from translation invariance
   (`TauCeti.Floer.setIntegral_sobolev_le_mul_setIntegral_of_comp_add_right`).
+* **The far side of the neck.** On covector fields vanishing outside a strip `(a, b) × ℝ` with
+  `-R / 2 ≤ a`, the estimate for `D^*_v` alone gives the injectivity estimate along `w_R` with
+  the constant `4 C`, since there `D^*_{w_R}` is close to the adjoint along `v(· - R, ·)`
+  (`eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjoint_preglue_far`).
+  Only the convergence of `u` is used. This is the form in which the estimate applies to a
+  cylinder glued to an end of a surface on which `u` is not a cylinder.
 
 The target is a symplectic vector space and sections are `C²` covector fields of period one in `t`
 vanishing outside a strip, as in `TauCeti.Geometry.Symplectic.Floer.Splicing`. The Sobolev
@@ -212,6 +218,18 @@ theorem eventually_forall_norm_sub_le_preglue (ω : SymplecticForm V) {J : ℝ �
       exact hnear z.2 ht (preglue x u v R z, fderiv ℝ (preglue x u v R) z stdComplexLineImag)
         (v (z - (R, 0)), fderiv ℝ v (z - (R, 0)) stdComplexLineImag) hw hv₀
 
+/-- The spliced estimates are good enough once the coefficients are `ε`-close, `8 C ε² ≤ 1`. -/
+private theorem exists_pos_eight_mul_mul_sq_le_one {C : ℝ} (hC : 0 ≤ C) :
+    ∃ ε > 0, 8 * C * ε ^ 2 ≤ 1 := by
+  refine ⟨1 / (8 * C + 1), by positivity, ?_⟩
+  rw [div_pow, one_pow, mul_one_div, div_le_one (by positivity)]
+  nlinarith
+
+/-- The translate of `v` by `(-R, 0)` is `v(· - R, ·)`. -/
+private theorem comp_add_neg_eq_comp_sub {M : Type*} (v : ℝ × ℝ → M) (R : ℝ) :
+    (fun w : ℝ × ℝ ↦ v (w + (-R, 0))) = fun w ↦ v (w - (R, 0)) :=
+  funext fun w ↦ by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
+
 /-- **The uniform estimate for the formal adjoint along the pre-glued map.** Let `J_t` be `C¹` and
 `H_t` be `C²`, jointly in `t`, let `x` be an orbit of `X_{H_t}`, and let `u` and `v` be `C¹` maps
 converging to `x` together with their `t`-derivatives, uniformly in `t ∈ [0, 1]`, as `s → +∞` and
@@ -252,33 +270,23 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjo
             ‖fderiv ℝ η z stdComplexLineImag‖ ^ 2 + ‖η z‖ ^ 2) ≤
           64 * C * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖ω.floerLinearizationAdjoint
             (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R) η z‖ ^ 2 := by
-  -- The comparison is good enough once the coefficients are `ε`-close, `8 C ε² ≤ 1`.
-  set ε := 1 / (8 * C + 1)
-  have hε : 0 < ε := by positivity
-  have hCε : 8 * C * ε ^ 2 ≤ 1 := by
-    rw [div_pow, one_pow, mul_one_div, div_le_one (by positivity)]
-    nlinarith
+  obtain ⟨ε, hε, hCε⟩ := exists_pos_eight_mul_mul_sq_le_one hC
   -- Regularity of the data and of the three maps.
   have hxc : ContDiff ℝ 1 x :=
-    contDiff_one_of_hasDerivAt (X := fun t ↦ ω.hamiltonianVectorField (H t))
-      (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous hx
-  have hJ' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :
-      ContDiffAt ℝ 1 (uncurry fun p : ℝ × ℝ ↦ J p.2) (z, w z) :=
-    (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt
+    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx
+  have hJ' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :=
+    (hJ.uncurry_comp_snd (S := ℝ)).contDiffAt (x := (z, w z))
   have hKs' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :
       ContDiffAt ℝ 2 (uncurry fun (_ : ℝ × ℝ) (_ : V) ↦ (0 : ℝ)) (z, w z) :=
     contDiffAt_const
-  have hKt' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :
-      ContDiffAt ℝ 2 (uncurry fun p : ℝ × ℝ ↦ H p.2) (z, w z) :=
-    (hH.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt
+  have hKt' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :=
+    (hH.uncurry_comp_snd (S := ℝ)).contDiffAt (x := (z, w z))
   filter_upwards [eventually_forall_norm_sub_le_preglue ω hJ hH hx
     (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hux hdux hvx hdvx hε,
     eventually_ge_atTop (16 * (C + 1))] with R hclose hR
   intro η hη hper a b hab hη₀
   have hR0 : 0 < R / 2 := by linarith
   have hCT : 64 * C ≤ (R / 2) ^ 2 := by nlinarith
-  have hvR : (fun w : ℝ × ℝ ↦ v (w + (-R, 0))) = fun w ↦ v (w - (R, 0)) :=
-    funext fun w ↦ by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]
   -- The estimates for the translates of `u` and `v` come from translation invariance.
   exact setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjoint_of_splice ω
     (u₁ := fun w ↦ u (w + (R, 0))) (u₂ := fun w ↦ v (w - (R, 0)))
@@ -293,10 +301,86 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjo
           (fun η z ↦ ω.floerLinearizationAdjoint_comp_add_right _ _ _ u η (R, 0) z) hestu hη hper
           hab hη₀)
     (fun η hη hper a b hab hη₀ ↦ by
-      simpa only [Prod.snd_add, add_zero, hvR] using
+      simpa only [Prod.snd_add, add_zero, comp_add_neg_eq_comp_sub] using
         Floer.setIntegral_sobolev_le_mul_setIntegral_of_comp_add_right (-R)
           (fun η z ↦ ω.floerLinearizationAdjoint_comp_add_right _ _ _ v η (-R, 0) z) hestv hη
           hper hab hη₀)
     hη hper hab hη₀
+
+/-- **The estimate on the far side of the neck.** Let `J_t` be `C¹` and `H_t` be `C²`, jointly in
+`t`, let `x` be an orbit of `X_{H_t}`, and let `u` and `v` be `C¹` maps converging
+to `x` together with their `t`-derivatives, uniformly in `t ∈ [0, 1]`, as `s → +∞` and as
+`s → -∞` respectively. Suppose that the formal adjoint `D^*_v` of the linearized Floer operator
+along `v`, for the cylindrical datum `K = H_t dt` and the structure `J_t`, satisfies the
+injectivity estimate `‖η‖²_{W^{1,2}} ≤ C ‖D^* η‖²_{L²}` on `C²` covector fields of period one in
+`t` vanishing outside a strip. Then for all large gluing parameters `R` the formal adjoint along
+the pre-glued map `w_R` satisfies the injectivity estimate with the constant `4 C` on covector
+fields vanishing outside a strip `(a, b) × ℝ` with `-R / 2 ≤ a`. No estimate for `D^*_u` is
+needed: there `w_R` is close to the translate `v(· - R, ·)`. -/
+theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearizationAdjoint_preglue_far
+    (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
+    {u v : ℝ × ℝ → V} (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop (Icc 0 1))
+    (hdux : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) stdComplexLineImag)
+      (fun t ↦ ω.hamiltonianVectorField (H t) (x t)) atTop (Icc 0 1))
+    (hvx : TendstoUniformlyOn (fun s t ↦ v (s, t)) x atBot (Icc 0 1))
+    (hdvx : TendstoUniformlyOn (fun s t ↦ fderiv ℝ v (s, t) stdComplexLineImag)
+      (fun t ↦ ω.hamiltonianVectorField (H t) (x t)) atBot (Icc 0 1))
+    {C : ℝ} (hC : 0 ≤ C)
+    (hestv : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → (∀ s t, η (s, t + 1) = η (s, t)) →
+      ∀ ⦃a b : ℝ⦄, a ≤ b → (∀ s t, s ∉ Ioo a b → η (s, t) = 0) →
+        ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, (‖fderiv ℝ η z stdComplexLineReal‖ ^ 2 +
+            ‖fderiv ℝ η z stdComplexLineImag‖ ^ 2 + ‖η z‖ ^ 2) ≤
+          C * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖ω.floerLinearizationAdjoint (fun p ↦ J p.2)
+            (fun _ _ ↦ 0) (fun p ↦ H p.2) v η z‖ ^ 2) :
+    ∀ᶠ R in atTop, ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η →
+      (∀ s t, η (s, t + 1) = η (s, t)) → ∀ ⦃a b : ℝ⦄, -(R / 2) ≤ a → a ≤ b →
+        (∀ s t, s ∉ Ioo a b → η (s, t) = 0) →
+        ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, (‖fderiv ℝ η z stdComplexLineReal‖ ^ 2 +
+            ‖fderiv ℝ η z stdComplexLineImag‖ ^ 2 + ‖η z‖ ^ 2) ≤
+          4 * C * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖ω.floerLinearizationAdjoint
+            (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R) η z‖ ^ 2 := by
+  obtain ⟨ε, hε, hCε⟩ := exists_pos_eight_mul_mul_sq_le_one hC
+  have hxc : ContDiff ℝ 1 x :=
+    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hH.of_le (by norm_num)) hx
+  have hJ' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :=
+    (hJ.uncurry_comp_snd (S := ℝ)).contDiffAt (x := (z, w z))
+  have hKt' (w : ℝ × ℝ → V) (z : ℝ × ℝ) :=
+    (hH.uncurry_comp_snd (S := ℝ)).contDiffAt (x := (z, w z))
+  filter_upwards [eventually_forall_norm_sub_le_preglue ω hJ hH hx (hu.differentiable one_ne_zero)
+    (hv.differentiable one_ne_zero) hux hdux hvx hdvx hε] with R hclose η hη hper a b ha hab hη₀
+  have hJd : Differentiable ℝ (uncurry fun p : ℝ × ℝ ↦ J p.2) :=
+    hJ.uncurry_comp_snd.differentiable one_ne_zero
+  have hwd := (contDiff_preglue (R := R) hxc hu hv).differentiable one_ne_zero
+  have hvd : Differentiable ℝ fun w : ℝ × ℝ ↦ v (w - (R, 0)) :=
+    (hv.differentiable one_ne_zero).comp (differentiable_id.sub_const _)
+  -- The estimate for the translate `v(· - R, ·)` comes from translation invariance.
+  have hest := Floer.setIntegral_sobolev_le_mul_setIntegral_of_comp_add_right (-R)
+    (fun η z ↦ ω.floerLinearizationAdjoint_comp_add_right _ _ _ v η (-R, 0) z) hestv hη hper hab
+    hη₀
+  simp only [Prod.snd_add, add_zero, comp_add_neg_eq_comp_sub] at hest
+  refine Floer.setIntegral_sobolev_le_of_norm_le_add (hη.of_le one_le_two)
+    (continuous_floerLinearizationAdjoint (hJ' _) (fun _ ↦ contDiffAt_const) (hKt' _)
+      (contDiff_preglue hxc hu hv) (hη.of_le one_le_two))
+    (continuous_floerLinearizationAdjoint (hJ' _) (fun _ ↦ contDiffAt_const) (hKt' _)
+      (hv.comp (contDiff_id.sub contDiff_const)) (hη.of_le one_le_two)) hC hCε hest
+    fun z hz ↦ ?_
+  -- On the far side of the neck the two adjoints differ by at most `ε (‖∂t η‖ + ‖η‖)`.
+  obtain ⟨hJz, hAz⟩ := hclose.2 z (ha.trans hz.1.1) hz.2
+  have hdiff := ω.norm_floerLinearizationAdjoint_sub_floerLinearizationAdjoint_le
+    (J := fun p ↦ J p.2) (Ks := fun _ _ ↦ 0) (Kt := fun p ↦ H p.2) (u := preglue x u v R)
+    (J₁ := fun p ↦ J p.2) (Ks₁ := fun _ _ ↦ 0) (Kt₁ := fun p ↦ H p.2)
+    (u₁ := fun w ↦ v (w - (R, 0))) (hη.differentiable two_ne_zero z)
+    ((hJd _).comp (f := fun w ↦ (w, preglue x u v R w)) z (differentiableAt_id.prodMk (hwd z)))
+    ((hJd _).comp (f := fun w ↦ (w, v (w - (R, 0)))) z (differentiableAt_id.prodMk (hvd z)))
+  rw [norm_sub_rev] at hdiff
+  calc _ ≤ _ + _ := norm_le_insert' _ _
+    _ ≤ _ := by
+      gcongr
+      refine hdiff.trans ?_
+      rw [mul_add]
+      gcongr
 
 end TauCeti.SymplecticForm

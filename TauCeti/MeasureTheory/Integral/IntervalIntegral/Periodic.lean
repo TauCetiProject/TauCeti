@@ -10,9 +10,12 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Topology.Instances.AddCircle.Lift
 
 import Mathlib.MeasureTheory.Function.Jacobian
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Annulus
 
 /-!
@@ -45,6 +48,10 @@ over `[0, T/2]` (`intervalIntegral.integral_eq_two_smul_of_even`). If `T ≠ 0` 
 integrable on `[0, T/2]`, then `f` is not integrable from `t` to `t + n T` for any integer
 `n ≠ 0`, and both sides of these identities are `0`.
 
+The file also records the lattice `θℤ ⊂ ℝ`: for `θ > 0` the interval `[t, t + θ)` is a fundamental
+domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ)` gives Weil's formula
+`∫_ℝ f = ∫_t^(t + θ) ∑_n f(x + n θ) dx` for `θℤ ⊂ ℝ`.
+
 ## Main declarations
 
 * `AddCircle.map_volume_le_of_lift` and `AddCircle.map_haarAddCircle_le_of_lift`: if `c ≤ F'`
@@ -62,10 +69,18 @@ integrable on `[0, T/2]`, then `f` is not integrable from `t` to `t + n T` for a
 * `AddCircle.measurePreserving_of_lift`: a measure-preserving map of `ℝ × Y` commuting with the
   translation by `T` of the first coordinate descends to a measure-preserving map of
   `AddCircle T × Y`.
+* `TauCeti.isAddFundamentalDomain_Ico_op_zmultiples`: `[t, t + θ)` is a fundamental domain for
+  the right translation action of `θℤ` on `ℝ`, the `Ico` companion of Mathlib's
+  `isAddFundamentalDomain_Ioc'`.
+* `TauCeti.addCovolume_op_zmultiples`: the covolume of `θℤ` in `ℝ` is `θ`.
+* `TauCeti.lintegral_eq_setLIntegral_Ico_tsum_add_zsmul`: Weil's formula
+  `∫_ℝ f = ∫_t^(t + θ) ∑_n f(x + n θ) dx` for `θℤ ⊂ ℝ` and measurable `f : ℝ → [0, ∞]`.
 * `Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero`: a continuous periodic function which
   is nonnegative over a period and has integral zero over a period vanishes inside that period.
 * `Function.Periodic.intervalIntegral_neg_div_two_eq`: the integral of a `T`-periodic function
   over `[-T/2, T/2]` is its integral over `[0, T]`.
+* `Function.Periodic.setLIntegral_Ioc_comp_int_mul`: for a nonzero integer `n`, the lower integral
+  of `x ↦ f (n x)` over a period of a `T`-periodic function `f` is the lower integral of `f`.
 * `Function.Periodic.intervalIntegral_comp_neg`: a `T`-periodic function and its reflection
   `x ↦ f (-x)` have the same integral over `[0, T]`.
 * `Function.Periodic.intervalIntegrable_of_even`: an even `T`-periodic function (`T ≠ 0`) which is
@@ -304,6 +319,44 @@ end Descent
 
 end AddCircle
 
+/-! ### The lattice `θℤ ⊂ ℝ` -/
+
+namespace TauCeti
+
+/-- **`[t, t + θ)` is a fundamental domain for `θℤ` acting on `ℝ` by right translation.**
+
+Adapted from Mathlib's `isAddFundamentalDomain_Ioc'`
+(`Mathlib/MeasureTheory/Integral/IntervalIntegral/Periodic.lean`), with `Ioc` replaced by `Ico`. -/
+theorem isAddFundamentalDomain_Ico_op_zmultiples {θ : ℝ} (hθ : 0 < θ) (t : ℝ)
+    (μ : Measure ℝ := by volume_tac) :
+    IsAddFundamentalDomain (AddSubgroup.op <| .zmultiples θ) (Ico t (t + θ)) μ := by
+  refine IsAddFundamentalDomain.mk' nullMeasurableSet_Ico fun x => ?_
+  refine (intEquivOpZMultiples (not_isOfFinAddOrder_of_isAddTorsionFree hθ.ne')).bijective
+    |>.existsUnique_iff.2 ?_
+  simpa using existsUnique_add_zsmul_mem_Ico hθ x t
+
+/-- **The covolume of `θℤ` in `ℝ` is `θ`** for Lebesgue measure. -/
+@[simp]
+theorem addCovolume_op_zmultiples {θ : ℝ} (hθ : 0 < θ) :
+    addCovolume (AddSubgroup.op <| .zmultiples θ) ℝ volume = ENNReal.ofReal θ := by
+  rw [(isAddFundamentalDomain_Ico_op_zmultiples hθ 0 volume).covolume_eq_volume volume,
+    Real.volume_Ico]
+  simp
+
+/-- **Weil's formula for `θℤ ⊂ ℝ`**: `∫_ℝ f = ∫_t^(t + θ) ∑_n f(x + n θ) dx` for `θ > 0` and
+measurable `f : ℝ → [0, ∞]`. -/
+theorem lintegral_eq_setLIntegral_Ico_tsum_add_zsmul {θ : ℝ} (hθ : 0 < θ) (t : ℝ)
+    {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ x, f x = ∫⁻ x in Ico t (t + θ), ∑' n : ℤ, f (x + n • θ) := by
+  have : Fact (0 < θ) := ⟨hθ⟩
+  rw [(isAddFundamentalDomain_Ico_op_zmultiples hθ t volume).lintegral_eq_tsum'',
+    ← lintegral_tsum (f := fun g x => f (g +ᵥ x)) fun g =>
+      (hf.comp (measurable_const_vadd _)).aemeasurable]
+  refine setLIntegral_congr_fun measurableSet_Ico fun x _ => ?_
+  rw [← QuotientAddGroup.automorphize_mk, AddCircle.automorphize_coe]
+
+end TauCeti
+
 /-- A continuous `T`-periodic function which is nonnegative on `[a, a + T]` and whose integral over
 a period vanishes, vanishes on `(a, a + T)`. -/
 theorem Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero {f : ℝ → ℝ} {T : ℝ}
@@ -332,6 +385,29 @@ theorem Function.Periodic.intervalIntegral_neg_div_two_eq {E : Type*} [NormedAdd
     ∫ t in -T / 2..T / 2, f t = ∫ t in 0..T, f t := by
   have h := hf.intervalIntegral_add_eq (-T / 2) 0
   rwa [zero_add, show -T / 2 + T = T / 2 by ring] at h
+
+/-- **Integer dilations preserve integrals over a period.** For a measurable `T`-periodic function
+`f : ℝ → [0, ∞]` and a nonzero integer `n`, the function `x ↦ f (n x)` has the same integral over
+any period `(t, t + T]` as `f`. -/
+theorem Function.Periodic.setLIntegral_Ioc_comp_int_mul {f : ℝ → ℝ≥0∞} {T : ℝ} (hT : 0 < T)
+    (hf : Periodic f T) (hfm : Measurable f) {n : ℤ} (hn : n ≠ 0) (t : ℝ) :
+    ∫⁻ x in Ioc t (t + T), f (n * x) = ∫⁻ x in Ioc t (t + T), f x := by
+  -- The dilation `x ↦ n x` descends to the map `y ↦ n • y` of the circle `ℝ / Tℤ`, which
+  -- preserves its Haar measure.
+  have : Fact (0 < T) := ⟨hT⟩
+  have hg : Measurable hf.lift :=
+    measurable_from_quotient.2 (by rwa [show hf.lift ∘ Quotient.mk'' = f from funext hf.lift_coe])
+  have h₁ : ∀ x : ℝ, f (n * x) = hf.lift (n • (x : AddCircle T)) := fun x ↦ by
+    rw [← AddCircle.coe_zsmul, zsmul_eq_mul, Periodic.lift_coe]
+  calc ∫⁻ x in Ioc t (t + T), f (n * x)
+      = ∫⁻ x in Ioc t (t + T), hf.lift (n • (x : AddCircle T)) := by simp_rw [h₁]
+    _ = ∫⁻ y : AddCircle T, hf.lift (n • y) :=
+      AddCircle.lintegral_preimage T t (fun y ↦ hf.lift (n • y))
+    _ = ∫⁻ y : AddCircle T, hf.lift y :=
+      (Measure.measurePreserving_zsmul (volume : Measure (AddCircle T)) hn).lintegral_comp hg
+    _ = ∫⁻ x in Ioc t (t + T), f x := by
+      rw [← AddCircle.lintegral_preimage T t]
+      simp only [Periodic.lift_coe]
 
 namespace Function.Periodic
 

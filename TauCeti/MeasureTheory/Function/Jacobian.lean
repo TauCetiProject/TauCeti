@@ -13,6 +13,9 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 public import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Measure.LocallyNull
 
 /-!
 # Change of variables: pushforward bounds, `Lᵖ` bounds and affine invariance of set integrals
@@ -42,6 +45,9 @@ bound on `|det Dg|` or on `‖Dg‖ ^ n` along `f '' s`
 (`MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
 `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le`).
 
+A differentiable bijection of the whole space with `|det f'| = 1` preserves `μ`
+(`Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`).
+
 Such a pushforward bound `μ.map f ≤ C • ν` gives the `eLpNorm` estimate for precomposition with
 `f` (`MeasureTheory.eLpNorm_comp_le_of_map_le_smul`). For a change of variables no upper bound on
 the Jacobian is needed, but a Jacobian that may vanish gives no such bound. On a measurable set `s`
@@ -50,9 +56,14 @@ inside an open set where `f` is differentiable, with `f` injective on `s` and gi
 transformed derivative `x ↦ D (f x) ∘ Df x` by those of `u` and `D` on `f '' s`
 (`MeasureTheory.eLpNorm_comp_restrict_le`, `MeasureTheory.eLpNorm_comp_fderiv_restrict_le`).
 Such constants exist on every compact set on which a `C¹` map has invertible derivative
-(`MeasureTheory.exists_det_bounds_of_isCompact`), so precomposition with a map that is `C¹`,
-injective and with invertible derivative on an open set preserves local integrability
-(`MeasureTheory.LocallyIntegrableOn.comp_contDiffOn_diffeo`). For a bijection `φ`, a bound
+(`MeasureTheory.exists_det_bounds_of_isCompact`). Injectivity is not needed on a compact set: by
+the inverse function theorem the map is injective near each of its points, and `Lᵖ` membership on
+finitely many such pieces gives it on the whole set
+(`MeasureTheory.memLp_restrict_of_forall_injOn`). So precomposition with a map that is `C¹` with
+invertible derivative on a compact set maps `Lᵖ` of its image into `Lᵖ` of the set
+(`MeasureTheory.MemLp.comp_restrict_of_isCompact`), and on an open set it preserves local
+integrability (`MeasureTheory.LocallyIntegrableOn.comp_contDiffOn_diffeo`). The map need not be
+injective, as `z ↦ z²` on `ℂ ∖ {0}` is not. For a bijection `φ`, a bound
 `‖Dφ⁻¹‖ ≤ A` on the derivative of its inverse gives the Jacobian lower bound `A^{-n} ≤ |det Dφ|`
 everywhere, in dimension `n` (`Equiv.inv_pow_le_abs_det_fderiv`).
 
@@ -67,12 +78,20 @@ a permutation of the vertices of a simplex, acts on integrals over it.
 
 * `MeasureTheory.lintegral_image_eq_lintegral_abs_det_fderiv_mul₀`: the change of variables
   formula for lower integrals on a null-measurable set.
+* `MeasureTheory.lintegral_image_ofReal_le_of_abs_det_mul_le`: a pointwise bound
+  `|det f'| * F ∘ f ≤ G` on `s` bounds the lower integral of `F` over `f '' s` by that of `G`
+  over `s`.
+* `MeasureTheory.setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image`:
+  the integral of `F` over a set covered by a remainder `K` and the images of finitely many charts
+  is bounded by the integrals of the pointwise bounds on `K` and on the charts' domains.
 * `MeasureTheory.map_restrict_le_smul_restrict_image`: the pushforward of `μ` on `s` is at most
   `c⁻¹ μ` on `f '' s`.
 * `MeasureTheory.map_restrict_le_smul_restrict_of_differentiableOn`: the same for `f`
   differentiable on an open set `s` and mapping it into `t`, with `μ` on `t` as the target.
 * `MeasureTheory.map_addHaar_le_smul_of_leftInverse`: the pushforward `μ.map f` is at most `J • μ`
   when `f` admits a differentiable left inverse `g` with `|det (fderiv ℝ g)| ≤ J`.
+* `Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`: a differentiable bijection with
+  Jacobian determinant `± 1` preserves `μ`.
 * `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
   `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le`: pushforward bounds
   on `s` for an almost-everywhere measurable `f` from a differentiable left inverse `g` on an open
@@ -81,13 +100,16 @@ a permutation of the vertices of a simplex, acts on integrals over it.
   along a map that is injective with invertible derivative on an open set.
 * `MeasureTheory.exists_det_bounds_of_isCompact`: Jacobian and derivative bounds on a compact
   set.
+* `MeasureTheory.memLp_restrict_of_forall_injOn`: `Lᵖ` membership on a compact set from its
+  measurable pieces on which a `C¹` map with invertible derivative is injective.
 * `MeasureTheory.eLpNorm_comp_restrict_le`, `MeasureTheory.eLpNorm_comp_fderiv_restrict_le`: the
   `Lᵖ` bounds for precomposition on a measurable set, given such constants.
 * `MeasureTheory.MemLp.comp_restrict_of_isCompact`,
-  `MeasureTheory.MemLp.comp_fderiv_restrict_of_isCompact`: precomposition on a compact set.
+  `MeasureTheory.MemLp.comp_fderiv_restrict_of_isCompact`: precomposition on a compact set, with
+  no injectivity assumption.
 * `MeasureTheory.LocallyIntegrableOn.comp_contDiffOn_diffeo`,
   `MeasureTheory.LocallyIntegrableOn.comp_fderiv_contDiffOn_diffeo`: local integrability is
-  preserved.
+  preserved, again with no injectivity assumption.
 * `ContinuousAffineMap.setIntegral_comp_of_image_eq`: integrals over `s` are invariant under a
   continuous affine map carrying `s` onto itself, when `s` has finite measure.
 * `Equiv.inv_pow_le_abs_det_fderiv`: if `‖Dφ⁻¹(φ x)‖ ≤ L`, then `|det Dφ(x)| ≥ L^{-n}` in
@@ -125,6 +147,57 @@ theorem lintegral_image_eq_lintegral_abs_det_fderiv_mul₀ (hs : NullMeasurableS
   rw [← setLIntegral_congr himage, ← setLIntegral_congr hsu,
     lintegral_image_eq_lintegral_abs_det_fderiv_mul μ hu (fun x hx ↦ (hf' x (hus hx)).mono hus)
       (hf.mono hus) g]
+
+/-- **Change of variables with a pointwise bound.** If `f` is injective and differentiable on a
+null-measurable set `s`, and `|det f'| * F ∘ f ≤ G` on `s`, then the lower integral of `F` over
+`f '' s` is at most that of `G` over `s`. -/
+theorem lintegral_image_ofReal_le_of_abs_det_mul_le (hs : NullMeasurableSet s μ)
+    (hf' : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) (hf : InjOn f s) {F G : E → ℝ}
+    (h : ∀ x ∈ s, |(f' x).det| * F (f x) ≤ G x) :
+    ∫⁻ x in f '' s, ENNReal.ofReal (F x) ∂μ ≤ ∫⁻ x in s, ENNReal.ofReal (G x) ∂μ := by
+  rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul₀ μ hs hf' hf]
+  refine lintegral_mono_ae ((ae_restrict_iff'₀ hs).2 (ae_of_all _ fun x hx ↦ ?_))
+  rw [← ENNReal.ofReal_mul (abs_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal (h x hx)
+
+/-- **Integrals over a set covered by a remainder and chart images.** Let `U` be covered by a
+measurable set `K` and the images `φ i '' s` of finitely many maps, each injective and
+differentiable on a null-measurable set `s ⊆ t`. Let `0 ≤ F`, with `F ≤ D` on `K` and
+`|det φ_i'| * F ∘ φ_i ≤ G_i` on `s`, where `D` is integrable on `K` and each `G_i` is
+nonnegative and integrable on `t`. Then `∫_U F ≤ ∑ i ∫_t G_i + ∫_K D`. -/
+theorem setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image
+    {ι : Type*} [Fintype ι] {U K : Set E} {φ : ι → E → E} {φ' : ι → E → E →L[ℝ] E} {F D : E → ℝ}
+    {G : ι → E → ℝ} (hU : U ⊆ K ∪ ⋃ i, φ i '' s) (hK : MeasurableSet K)
+    (hs : NullMeasurableSet s μ) (hst : s ⊆ t)
+    (hφ' : ∀ i, ∀ x ∈ s, HasFDerivWithinAt (φ i) (φ' i x) s x) (hφ : ∀ i, InjOn (φ i) s)
+    (hF0 : ∀ x, 0 ≤ F x) (hFD : ∀ x ∈ K, F x ≤ D x) (hD : IntegrableOn D K μ)
+    (hFG : ∀ i, ∀ x ∈ s, |(φ' i x).det| * F (φ i x) ≤ G i x) (hG0 : ∀ i x, 0 ≤ G i x)
+    (hG : ∀ i, IntegrableOn (G i) t μ) :
+    ∫ x in U, F x ∂μ ≤ ∑ i, ∫ x in t, G i x ∂μ + ∫ x in K, D x ∂μ := by
+  have hD0 : ∀ᵐ x ∂μ.restrict K, 0 ≤ D x :=
+    ae_restrict_of_forall_mem hK fun x hx ↦ (hF0 x).trans (hFD x hx)
+  have hGs : 0 ≤ ∑ i, ∫ x in t, G i x ∂μ :=
+    Finset.sum_nonneg fun i _ ↦ integral_nonneg (hG0 i)
+  have hDs : 0 ≤ ∫ x in K, D x ∂μ := integral_nonneg_of_ae hD0
+  -- Without integrability the left side vanishes.
+  by_cases hF : IntegrableOn F U μ
+  swap
+  · rw [integral_undef hF]
+    exact add_nonneg hGs hDs
+  -- Compare lower integrals over the cover.
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg hGs hDs),
+    ofReal_integral_eq_lintegral_ofReal hF (ae_of_all _ hF0), add_comm,
+    ENNReal.ofReal_add hDs hGs, ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg (hG0 i),
+    ofReal_integral_eq_lintegral_ofReal hD hD0]
+  refine (lintegral_mono_set hU).trans <| (lintegral_union_le _ _ _).trans
+    (add_le_add ?_ ((lintegral_iUnion_le _ _).trans ?_))
+  · exact lintegral_mono_ae ((ae_restrict_iff' hK).2
+      (ae_of_all _ fun x hx ↦ ENNReal.ofReal_le_ofReal (hFD x hx)))
+  · rw [tsum_fintype]
+    refine Finset.sum_le_sum fun i _ ↦
+      (lintegral_image_ofReal_le_of_abs_det_mul_le μ hs (hφ' i) (hφ i) (hFG i)).trans ?_
+    rw [ofReal_integral_eq_lintegral_ofReal (hG i) (ae_of_all _ (hG0 i))]
+    exact lintegral_mono_set hst
 
 /-- **Pushforward bound from a Jacobian lower bound.** If `f` is injective and differentiable on
 a null-measurable set `s`, and `c ≤ |det f'|` on `s` with `c > 0`, then `f` pushes `μ` restricted to
@@ -185,6 +258,17 @@ theorem map_addHaar_le_smul_of_leftInverse {g : E → E} {J : ℝ} (hf : AEMeasu
     _ ≤ ∫⁻ _ in t, ENNReal.ofReal J ∂μ :=
         setLIntegral_mono' ht fun y _ ↦ ENNReal.ofReal_le_ofReal (hJ y)
     _ = (ENNReal.ofReal J • μ) t := by simp
+
+/-- **A differentiable bijection with Jacobian determinant `± 1` preserves volume**, that is,
+every additive Haar measure. -/
+theorem _root_.Differentiable.measurePreserving_of_abs_det_fderiv_eq_one
+    (hf : Differentiable ℝ f) (hb : Function.Bijective f)
+    (hdet : ∀ x, |(fderiv ℝ f x).det| = 1) : MeasurePreserving f μ μ := by
+  refine ⟨hf.continuous.measurable, ?_⟩
+  simpa [hdet, hb.surjective.range_eq] using
+    map_withDensity_abs_det_fderiv_eq_addHaar μ (s := univ) (f' := fderiv ℝ f)
+      MeasurableSet.univ.nullMeasurableSet
+      (fun x _ ↦ (hf x).hasFDerivAt.hasFDerivWithinAt) hb.injective.injOn
 
 /-- **Pushforward bound from a differentiable left inverse.** If `f` is almost everywhere
 measurable on `s`, `g` is differentiable on an open set `t`, `f` maps `s` into `t` with
@@ -263,12 +347,11 @@ theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : Measu
     (ht : MeasurableSet t) (hg : DifferentiableOn ℝ g t) (hmaps : MapsTo f s t)
     (hinv : ∀ x ∈ s, g (f x) = x) (h : ∀ᵐ y ∂μ.restrict t, P y) :
     ∀ᵐ x ∂μ.restrict s, P (f x) := by
-  rw [ae_iff, Measure.restrict_apply' ht] at h
-  rw [ae_iff, Measure.restrict_apply' hs]
-  refine measure_mono_null ?_
-    (addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono inter_subset_right) h)
-  rintro x ⟨hP, hx⟩
-  exact ⟨f x, ⟨hP, hmaps hx⟩, hinv x hx⟩
+  rw [ae_restrict_iff' ht] at h
+  rw [ae_restrict_iff' hs]
+  exact ae_comp_of_leftInvOn_of_image_null (fun N hN h0 ↦
+    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono hN) h0) hmaps
+    (fun x hx ↦ hinv x hx) h
 
 /-! ### Jacobian bounds on compact sets and `Lᵖ` bounds for precomposition -/
 
@@ -293,6 +376,22 @@ theorem exists_det_bounds_of_isCompact (hΩ : IsOpen Ω) (hf : ContDiffOn ℝ 1 
   obtain ⟨y, hyK, hy⟩ := hK.exists_isMinOn hne
     ((ContinuousLinearMap.continuous_det.comp_continuousOn hcont).abs)
   exact ⟨_, L, abs_pos.2 (hdet y hyK), fun x hx => hy hx, hL⟩
+
+omit [BorelSpace E] in
+/-- **Patching `Lᵖ` membership over pieces of injectivity.** Let `f` be `C¹` on an open set `Ω`
+with invertible derivative on a compact set `K ⊆ Ω`. If a function `g` is `Lᵖ` on every measurable
+subset of `K` on which `f` is injective, then `g` is `Lᵖ` on `K`. -/
+theorem memLp_restrict_of_forall_injOn [OpensMeasurableSpace E] {G : Type*}
+    [NormedAddCommGroup G] {g : E → G} (hΩ : IsOpen Ω) (hf : ContDiffOn ℝ 1 f Ω)
+    (hK : IsCompact K) (hKΩ : K ⊆ Ω) (hdet : ∀ x ∈ K, (fderiv ℝ f x).det ≠ 0)
+    (hg : ∀ s ⊆ K, MeasurableSet s → InjOn f s → MemLp g p (μ.restrict s)) :
+    MemLp g p (μ.restrict K) := by
+  refine hK.memLp_restrict_of_forall_nhdsWithin fun x hx => ?_
+  obtain ⟨V, hV, hinj⟩ := (hf.contDiffAt (hΩ.mem_nhds (hKΩ hx))).exists_mem_nhds_injOn one_ne_zero
+    ⟨_, ContinuousLinearMap.coe_toContinuousLinearEquivOfDetNeZero _ (hdet x hx)⟩
+  obtain ⟨W, hWV, hW, hxW⟩ := mem_nhds_iff.1 hV
+  exact ⟨K ∩ W, inter_mem_nhdsWithin K (hW.mem_nhds hxW), hg _ inter_subset_left
+    (hK.isClosed.measurableSet.inter hW.measurableSet) (hinj.mono (inter_subset_right.trans hWV))⟩
 
 variable [μ.IsAddHaarMeasure]
 
@@ -363,38 +462,41 @@ theorem MemLp.comp_fderiv_restrict_of_le_abs_det {D : E → E →L[ℝ] F}
         (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hc).ne')) hD))
 
 omit [NormedSpace ℝ F] in
-/-- **Precomposition on a compact set.** If `f` is `C¹` on an open set `Ω`, and injective with
-invertible derivative on a compact set `K ⊆ Ω`, then precomposition with `f` maps `Lᵖ(f K)` into
-`Lᵖ(K)`. -/
+/-- **Precomposition on a compact set.** If `f` is `C¹` on an open set `Ω`, with invertible
+derivative on a compact set `K ⊆ Ω`, then precomposition with `f` maps `Lᵖ(f K)` into `Lᵖ(K)`.
+The map `f` need not be injective on `K`. -/
 theorem MemLp.comp_restrict_of_isCompact {u : E → F} (hu : MemLp u p (μ.restrict (f '' K)))
-    (hΩ : IsOpen Ω) (hf : ContDiffOn ℝ 1 f Ω) (hinj : InjOn f K)
-    (hdet : ∀ x ∈ K, (fderiv ℝ f x).det ≠ 0) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
+    (hΩ : IsOpen Ω) (hf : ContDiffOn ℝ 1 f Ω) (hdet : ∀ x ∈ K, (fderiv ℝ f x).det ≠ 0)
+    (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
     MemLp (fun x => u (f x)) p (μ.restrict K) := by
   obtain ⟨c, L, hc, hcK, -⟩ := exists_det_bounds_of_isCompact hΩ hf hK hKΩ hdet
-  exact hu.comp_restrict_of_le_abs_det hΩ (hf.differentiableOn one_ne_zero) hinj hKΩ
-    hK.measurableSet hc hcK
+  refine memLp_restrict_of_forall_injOn hΩ hf hK hKΩ hdet fun s hsK hs hinj => ?_
+  have hus := hu.mono_measure (Measure.restrict_mono (image_mono hsK) le_rfl)
+  exact hus.comp_restrict_of_le_abs_det hΩ (hf.differentiableOn one_ne_zero) hinj (hsK.trans hKΩ)
+    hs hc fun x hx => hcK x (hsK hx)
 
 /-- **The transformed derivative on a compact set.** Under the hypotheses of
 `MeasureTheory.MemLp.comp_restrict_of_isCompact`, `x ↦ D (f x) ∘ fderiv ℝ f x` is in `Lᵖ(K)`
 whenever `D` is in `Lᵖ(f K)`. -/
 theorem MemLp.comp_fderiv_restrict_of_isCompact {D : E → E →L[ℝ] F}
     (hD : MemLp D p (μ.restrict (f '' K))) (hΩ : IsOpen Ω) (hf : ContDiffOn ℝ 1 f Ω)
-    (hinj : InjOn f K) (hdet : ∀ x ∈ K, (fderiv ℝ f x).det ≠ 0) (hK : IsCompact K)
-    (hKΩ : K ⊆ Ω) :
+    (hdet : ∀ x ∈ K, (fderiv ℝ f x).det ≠ 0) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
     MemLp (fun x => (D (f x)).comp (fderiv ℝ f x)) p (μ.restrict K) := by
   obtain ⟨c, L, hc, hcK, hLK⟩ := exists_det_bounds_of_isCompact hΩ hf hK hKΩ hdet
-  exact hD.comp_fderiv_restrict_of_le_abs_det hΩ (hf.differentiableOn one_ne_zero) hinj hKΩ
-    hK.measurableSet hc hcK hLK
+  refine memLp_restrict_of_forall_injOn hΩ hf hK hKΩ hdet fun s hsK hs hinj => ?_
+  have hDs := hD.mono_measure (Measure.restrict_mono (image_mono hsK) le_rfl)
+  exact hDs.comp_fderiv_restrict_of_le_abs_det hΩ (hf.differentiableOn one_ne_zero) hinj
+    (hsK.trans hKΩ) hs hc (fun x hx => hcK x (hsK hx)) fun x hx => hLK x (hsK hx)
 
 omit [NormedSpace ℝ F] in
-/-- Local integrability is preserved by precomposition with a map that is `C¹`, injective and
-with invertible derivative on an open set `U`, mapping `U` into `V`. -/
+/-- Local integrability is preserved by precomposition with a map that is `C¹` with invertible
+derivative on an open set `U`, mapping `U` into `V`. The map need not be injective. -/
 theorem LocallyIntegrableOn.comp_contDiffOn_diffeo {u : E → F} (hu : LocallyIntegrableOn u V μ)
-    (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U) (hinj : InjOn f U)
-    (hdet : ∀ x ∈ U, (fderiv ℝ f x).det ≠ 0) (hmaps : MapsTo f U V) :
+    (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U) (hdet : ∀ x ∈ U, (fderiv ℝ f x).det ≠ 0)
+    (hmaps : MapsTo f U V) :
     LocallyIntegrableOn (fun x => u (f x)) U μ := by
   refine (locallyIntegrableOn_iff hU.isLocallyClosed).2 fun K hKU hK => ?_
-  refine memLp_one_iff_integrable.1 (MemLp.comp_restrict_of_isCompact ?_ hU hf (hinj.mono hKU)
+  refine memLp_one_iff_integrable.1 (MemLp.comp_restrict_of_isCompact ?_ hU hf
     (fun x hx => hdet x (hKU hx)) hK hKU)
   exact memLp_one_iff_integrable.2 (hu.integrableOn_compact_subset
     ((image_mono hKU).trans hmaps.image_subset)
@@ -404,12 +506,12 @@ theorem LocallyIntegrableOn.comp_contDiffOn_diffeo {u : E → F} (hu : LocallyIn
 `D` is locally integrable on `V`, under the hypotheses of
 `MeasureTheory.LocallyIntegrableOn.comp_contDiffOn_diffeo`. -/
 theorem LocallyIntegrableOn.comp_fderiv_contDiffOn_diffeo {D : E → E →L[ℝ] F}
-    (hD : LocallyIntegrableOn D V μ) (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U) (hinj : InjOn f U)
+    (hD : LocallyIntegrableOn D V μ) (hU : IsOpen U) (hf : ContDiffOn ℝ 1 f U)
     (hdet : ∀ x ∈ U, (fderiv ℝ f x).det ≠ 0) (hmaps : MapsTo f U V) :
     LocallyIntegrableOn (fun x => (D (f x)).comp (fderiv ℝ f x)) U μ := by
   refine (locallyIntegrableOn_iff hU.isLocallyClosed).2 fun K hKU hK => ?_
   refine memLp_one_iff_integrable.1 (MemLp.comp_fderiv_restrict_of_isCompact ?_ hU hf
-    (hinj.mono hKU) (fun x hx => hdet x (hKU hx)) hK hKU)
+    (fun x hx => hdet x (hKU hx)) hK hKU)
   exact memLp_one_iff_integrable.2 (hD.integrableOn_compact_subset
     ((image_mono hKU).trans hmaps.image_subset)
     (hK.image_of_continuousOn (hf.continuousOn.mono hKU)))

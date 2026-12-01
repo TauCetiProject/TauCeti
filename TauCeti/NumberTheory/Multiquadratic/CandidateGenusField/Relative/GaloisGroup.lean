@@ -214,15 +214,6 @@ private theorem candidateGenusField_mem_fixingSubgroup_iff_sum_signPattern_eq_ze
   (candidateGenusField_mem_fixingSubgroup_iff_fix_prodRoot hd σ).trans
     (candidateGenusField_fix_prodRoot_iff_sum_signPattern_eq_zero hd σ)
 
-private theorem candidateGenusFieldRoot_independent {d : ℤ} (hd : Squarefree d) :
-    ∀ S : Finset {P // P ∈ genusPrimeDiscriminants hd}, S.Nonempty →
-      ¬ IsSquare (∏ P ∈ S, ((primeDiscriminantRadicand P.val : ℤ) : ℚ)) := by
-  obtain ⟨hprime, heven_unique, _⟩ := genusPrimeDiscriminants_spec hd
-  exact not_isSquare_prod_primeDiscriminantRadicands_of_forall_isEvenPrimeDiscriminant_eq
-    (fun P : {P // P ∈ genusPrimeDiscriminants hd} ↦ P.val)
-    (fun P ↦ hprime P.val P.property) Subtype.val_injective
-    (fun P Q hP hQ ↦ heven_unique P.val P.property Q.val Q.property hP hQ)
-
 /-- The rational algebra structure inherited by the adjoin presentation of the candidate genus
 field. -/
 noncomputable local instance candidateGenusFieldAdjoinAlgebra {d : ℤ} (hd : Squarefree d) :
@@ -328,18 +319,20 @@ private theorem candidateGenusFieldRelativeSignSubmodule_eq_intermediateFieldSub
     {d : ℤ} (hd : Squarefree d) :
     candidateGenusFieldRelativeSignSubmodule hd =
       (intermediateFieldEquivSubmodule (genusFieldRoot_sq_algebraMap hd)
-        (candidateGenusFieldRoot_independent hd) (candidateGenusFieldBaseAdjoin hd)).ofDual := by
+        (not_isSquare_prod_genusPrimeDiscriminantRadicands hd)
+        (candidateGenusFieldBaseAdjoin hd)).ofDual := by
   ext v
   rw [mem_candidateGenusFieldRelativeSignSubmodule_iff,
     mem_intermediateFieldEquivSubmodule_apply_ofDual_iff]
   constructor
   · intro hv
     let σ := (galoisGroupEquiv (genusFieldRoot_sq_algebraMap hd)
-      (candidateGenusFieldRoot_independent hd)).symm (Multiplicative.ofAdd v)
+      (not_isSquare_prod_genusPrimeDiscriminantRadicands hd)).symm (Multiplicative.ofAdd v)
     let τ := (AlgEquiv.autCongr (candidateGenusFieldEquivAdjoinRelative hd)).symm σ
     have hsign : signPattern (genusFieldRoot hd) σ = v := by
       have h := (galoisGroupEquiv (genusFieldRoot_sq_algebraMap hd)
-        (candidateGenusFieldRoot_independent hd)).apply_symm_apply (Multiplicative.ofAdd v)
+        (not_isSquare_prod_genusPrimeDiscriminantRadicands hd)).apply_symm_apply
+          (Multiplicative.ofAdd v)
       rw [galoisGroupEquiv_apply] at h
       exact Multiplicative.ofAdd.injective h
     refine ⟨σ, ?_, hsign⟩
@@ -393,7 +386,7 @@ theorem candidateGenusFieldRelativeSignPattern_mem {d : ℤ} (hd : Squarefree d)
   rw [candidateGenusFieldRelativeSignSubmodule_eq_intermediateFieldSubmodule,
     candidateGenusFieldRelativeSignPattern_eq]
   exact signPattern_restrictScalars_mem (genusFieldRoot_sq_algebraMap hd)
-    (candidateGenusFieldRoot_independent hd) (candidateGenusFieldBaseAdjoin hd)
+    (not_isSquare_prod_genusPrimeDiscriminantRadicands hd) (candidateGenusFieldBaseAdjoin hd)
       (candidateGenusFieldRelativeAutCongr hd σ)
 
 /-- **The relative Galois group of the candidate genus field is its base-fixing sign subspace.**
@@ -406,7 +399,8 @@ noncomputable def galoisGroupEquivCandidateGenusFieldRelative {d : ℤ} (hd : Sq
   (candidateGenusFieldRelativeAutCongr hd).trans
     ((galoisGroupEquivIntermediateFieldSubmodule
       (genusFieldRoot_sq_algebraMap hd)
-      (candidateGenusFieldRoot_independent hd) (candidateGenusFieldBaseAdjoin hd)).trans
+      (not_isSquare_prod_genusPrimeDiscriminantRadicands hd)
+      (candidateGenusFieldBaseAdjoin hd)).trans
       ((LinearEquiv.ofEq _ _
         (candidateGenusFieldRelativeSignSubmodule_eq_intermediateFieldSubmodule hd).symm).toAddEquiv
           |>.toMultiplicative))
@@ -434,12 +428,13 @@ sign changes on the chosen prime-discriminant generators. -/
       (-1) ^ ((v : {P // P ∈ genusPrimeDiscriminants hd} → ZMod 2) P).val *
         candidateGenusFieldGen hd P := by
   let v' : (intermediateFieldEquivSubmodule (genusFieldRoot_sq_algebraMap hd)
-      (candidateGenusFieldRoot_independent hd) (candidateGenusFieldBaseAdjoin hd)).ofDual :=
+      (not_isSquare_prod_genusPrimeDiscriminantRadicands hd)
+      (candidateGenusFieldBaseAdjoin hd)).ofDual :=
     ⟨v, by
       rw [← candidateGenusFieldRelativeSignSubmodule_eq_intermediateFieldSubmodule hd]
       exact v.property⟩
   let τ := (galoisGroupEquivIntermediateFieldSubmodule
-    (genusFieldRoot_sq_algebraMap hd) (candidateGenusFieldRoot_independent hd)
+    (genusFieldRoot_sq_algebraMap hd) (not_isSquare_prod_genusPrimeDiscriminantRadicands hd)
       (candidateGenusFieldBaseAdjoin hd)).symm (Multiplicative.ofAdd v')
   let σ := (candidateGenusFieldRelativeAutCongr hd).symm τ
   -- Unfold the two local names and the inverse of the composed relative equivalence so that the
@@ -450,7 +445,7 @@ sign changes on the chosen prime-discriminant generators. -/
     (candidateGenusFieldRelativeAutCongr hd).apply_symm_apply τ]
   simp only [candidateGenusFieldEquivAdjoinRelative_apply_gen, map_mul, map_pow, map_neg, map_one]
   exact galoisGroupEquivIntermediateFieldSubmodule_symm_apply_gen
-    (genusFieldRoot_sq_algebraMap hd) (candidateGenusFieldRoot_independent hd)
+    (genusFieldRoot_sq_algebraMap hd) (not_isSquare_prod_genusPrimeDiscriminantRadicands hd)
       (candidateGenusFieldBaseAdjoin hd) v' P
 
 /-- **Order of the relative candidate-genus-field Galois group.** For squarefree `d`, the relative

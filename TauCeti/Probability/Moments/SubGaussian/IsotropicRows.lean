@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.SingularValues
 public import TauCeti.Analysis.Normed.Module.CoveringNumber
 public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.Analysis.Matrix.MeasurableSpace
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.Probability.Moments.SubGaussian.Net
 
 /-!
@@ -161,24 +162,16 @@ theorem measureReal_gram_sub_smul_one_gt_le
         ‖(A ω)ᵀ * A ω - (Fintype.card m : ℝ) • 1‖} ≤ 2 * exp (-(t ^ 2)) := by
   classical
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  -- Empty samples give a zero matrix; otherwise isotropy forces a positive proxy.
-  by_cases hm : IsEmpty m
-  · have := hm
-    have hzero (ω : Ω) : (A ω)ᵀ * A ω = 0 := by ext i j; simp [Matrix.mul_apply]
-    simp only [Fintype.card_eq_zero, Nat.cast_zero, Real.sqrt_zero, zero_mul, zero_add,
-      zero_smul, sub_zero, hzero, norm_zero]
-    have hnonneg : 0 ≤ 12288 * (c : ℝ) * (√(Fintype.card n) + t) ^ 2 := by positivity
-    simp only [not_lt_of_ge hnonneg, Set.ofPred_false, measureReal_empty]
+  -- With no rows or no columns the deviation vanishes; otherwise isotropy forces a positive
+  -- proxy.
+  by_cases hmn : IsEmpty m ∨ IsEmpty n
+  · simp only [Matrix.transpose_mul_self_eq_card_smul_one_of_isEmpty _ hmn, sub_self, norm_zero,
+      not_lt_of_ge (by positivity :
+      0 ≤ 12288 * (c : ℝ) * (√(Fintype.card m) * (√(Fintype.card n) + t) +
+        (√(Fintype.card n) + t) ^ 2)), Set.ofPred_false, measureReal_empty]
     positivity
-  by_cases hn : IsEmpty n
-  · have := hn
-    have hzero (ω : Ω) : (A ω)ᵀ * A ω - (Fintype.card m : ℝ) • 1 = 0 := Subsingleton.elim _ _
-    simp only [hzero, norm_zero, not_lt_of_ge (by positivity : 0 ≤ 12288 * (c : ℝ) *
-      (√(Fintype.card m) * (√(Fintype.card n) + t) + (√(Fintype.card n) + t) ^ 2)),
-      Set.ofPred_false, measureReal_empty]
-    positivity
-  have : Nonempty m := not_isEmpty_iff.mp hm
-  have : Nonempty n := not_isEmpty_iff.mp hn
+  have : Nonempty m := not_isEmpty_iff.mp fun h ↦ hmn (.inl h)
+  have : Nonempty n := not_isEmpty_iff.mp fun h ↦ hmn (.inr h)
   have hc : 0 < (c : ℝ) := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 4)
     (isotropicRows_proxy_lower_bound hsub hiso)
   let s := √(Fintype.card n) + t

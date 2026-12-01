@@ -56,6 +56,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   homomorphism, as a functor between the categories of finitely generated modules.
 * `RingHom.finiteModulesRestrictScalarsCompιIso`: the underlying module of an image under
   `RingHom.finiteModulesRestrictScalars` is the restriction of scalars, naturally in the module.
+* `ModuleCat.uliftUnitToRestrictScalars`: the `R`-linear map `ULift R → S`, `x ↦ f x.down`, into
+  the restriction of scalars of `S` along `f : R →+* S`.
 * `ModuleCat.restrictScalarsAlgebraMapIso`: restricting the scalars of an `S`-module along
   `algebraMap R S` gives back its compatible `R`-module structure.
 * `ModuleCat.restrictScalarsOpOpIso`: restricting scalars along `A ≃+* Aᵐᵒᵖᵐᵒᵖ` carries the
@@ -77,6 +79,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   scalars along a ring homomorphism `f : R →+* S` making `S` a projective `R`-module.
 * `RingEquiv.projective_restrictScalars_iff`: projectivity is invariant under restriction of
   scalars along a ring isomorphism.
+* `RingHom.exists_restrictScalars_linearEquiv_quotient`: a quotient of the regular module
+  remains a quotient of the regular module after restriction along a surjective ring homomorphism.
 * `Function.Exact.smul_mem_range`: if `P → Q → M` is exact with `M` a module with scalars
   restricted along `φ`, then every scalar killed by `φ` multiplies `Q` into the image of `P`.
 * `ModuleCat.preservesColimitsOfShape_restrictScalars`: restriction of scalars preserves colimits
@@ -324,6 +328,22 @@ theorem apply_restrictScalarsLinearEquivOfBijective_symm_apply (hg : Function.Bi
 
 end SemilinearMap
 
+/-- The `R`-linear map `ULift R → S`, `x ↦ f x.down`, as a morphism to the restriction of scalars
+of `S` along `f : R →+* S`. -/
+noncomputable def uliftUnitToRestrictScalars {R S : Type v} [Ring R] [Ring S] (f : R →+* S) :
+    of R (ULift.{v} R) ⟶ (restrictScalars f).obj (of S S) :=
+  ofHom (Y := (restrictScalars f).obj (of S S))
+    { toFun x := (f x.down : S)
+      -- Addition and the `R`-action on the restriction of scalars are those of `S`.
+      map_add' x y := by simp; rfl
+      map_smul' r x := by simp; rfl }
+
+@[simp]
+lemma uliftUnitToRestrictScalars_apply {R S : Type v} [Ring R] [Ring S] (f : R →+* S)
+    (x : ULift.{v} R) :
+    uliftUnitToRestrictScalars f x = (f x.down : S) :=
+  (rfl)
+
 /-- Restriction of scalars preserves colimits of any shape that exist in `AddCommGrpCat.{v}`,
 with no constraint between the ring universes and the module universe `v`. -/
 instance preservesColimitsOfShape_restrictScalars
@@ -393,6 +413,22 @@ noncomputable def restrictScalarsOpOpIso :
 end OpOp
 
 end ModuleCat
+
+/-- A quotient of the regular `S`-module, after restriction along a surjective ring homomorphism
+`f : R →+* S`, is linearly equivalent to `R ⧸ I` for some left ideal `I` of `R`. -/
+theorem RingHom.exists_restrictScalars_linearEquiv_quotient (f : R →+* S)
+    (hf : Function.Surjective f) {Y : ModuleCat.{v} S}
+    (q : S →ₗ[S] Y) (hq : Function.Surjective q) :
+    ∃ I : Ideal R, Nonempty ((R ⧸ I) ≃ₗ[R] (ModuleCat.restrictScalars f).obj Y) := by
+  let i := (ModuleCat.restrictScalarsId R).app (ModuleCat.of R R)
+  let g : R →ₗ[R] (ModuleCat.restrictScalars f).obj Y :=
+    (ModuleCat.restrictScalarsLinearMap (M₁ := ModuleCat.of R R) (M₂ := Y)
+      (RingHom.id R) f (q.comp f.toSemilinearMap) (fun _ ↦ rfl)).comp i.inv.hom
+  have hi : Function.Surjective i.inv := (ModuleCat.epi_iff_surjective _).mp inferInstance
+  have hg : Function.Surjective g := by
+    simpa only [g, LinearMap.coe_comp, Function.comp_def, ModuleCat.restrictScalarsLinearMap_apply,
+      RingHom.coe_toSemilinearMap] using! (hq.comp hf).comp hi
+  exact ⟨LinearMap.ker g, ⟨g.quotKerEquivOfSurjective hg⟩⟩
 
 section Iso
 

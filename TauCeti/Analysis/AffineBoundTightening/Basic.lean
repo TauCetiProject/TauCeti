@@ -57,6 +57,21 @@ noncomputable section
 
 variable {n m : ℕ}
 
+/-- The closed variable-coordinate box of a joint raw endpoint pair. -/
+def variableBox (q : Raw n m) : Set (Fin n → ℝ) :=
+  Icc (fun j => q.1 (.inl j)) (fun j => q.2 (.inl j))
+
+/-- The variable box is the closed interval between the variable-coordinate endpoints. -/
+theorem variableBox_def (q : Raw n m) :
+    variableBox q = Icc (fun j => q.1 (.inl j)) (fun j => q.2 (.inl j)) :=
+  (rfl)
+
+/-- Membership in the variable box is coordinatewise closed interval membership. -/
+@[simp]
+theorem mem_variableBox {q : Raw n m} {x : Fin n → ℝ} :
+    x ∈ variableBox q ↔ ∀ j, x j ∈ Icc (q.1 (.inl j)) (q.2 (.inl j)) := by
+  simp only [variableBox, mem_Icc, Pi.le_def, forall_and]
+
 /-! ### Endpoint containment -/
 
 /-- Endpoint containment: `q` lies within `r` when `r.1 ≤ q.1` and `q.2 ≤ r.2`, including for
@@ -303,6 +318,39 @@ theorem zHi_of_nonpos {A : Matrix (Fin m) (Fin n) ℝ} {q : Raw n m} {i : Fin m}
 theorem zHi_of_zero {A : Matrix (Fin m) (Fin n) ℝ} {q : Raw n m} {i : Fin m} {j : Fin n}
     (h : A i j = 0) : zHi A q i j = 0 := by
   rw [zHi_of_nonneg h.ge, h, zero_mul]
+
+/-- Copying one coefficient and its variable endpoints preserves both signed products. -/
+theorem signedProducts_congr
+    {m' : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin m') (Fin n) ℝ}
+    {q : Raw n m} {r : Raw n m'} {i : Fin m} {k : Fin m'} {j : Fin n}
+    (hA : B k j = A i j) (hl : r.1 (.inl j) = q.1 (.inl j))
+    (hu : r.2 (.inl j) = q.2 (.inl j)) :
+    zLo B r k j = zLo A q i j ∧ zHi B r k j = zHi A q i j := by
+  constructor
+  · simp only [zLo, hA, hl, hu]
+  · simp only [zHi, hA, hl, hu]
+
+/-- Negating one coefficient swaps and negates its signed product endpoints. -/
+theorem signedProducts_neg
+    {m' : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin m') (Fin n) ℝ}
+    {q : Raw n m} {r : Raw n m'} {i : Fin m} {k : Fin m'} {j : Fin n}
+    (hA : B k j = -A i j) (hl : r.1 (.inl j) = q.1 (.inl j))
+    (hu : r.2 (.inl j) = q.2 (.inl j)) :
+    zLo B r k j = -zHi A q i j ∧ zHi B r k j = -zLo A q i j := by
+  by_cases ha : 0 ≤ A i j
+  · have hb : B k j ≤ 0 := by
+      rw [hA]
+      exact neg_nonpos.mpr ha
+    constructor
+    · rw [zLo_of_nonpos hb, zHi_of_nonneg ha, hA, hu, neg_mul]
+    · rw [zHi_of_nonpos hb, zLo_of_nonneg ha, hA, hl, neg_mul]
+  · have ha' : A i j ≤ 0 := le_of_not_ge ha
+    have hb : 0 ≤ B k j := by
+      rw [hA]
+      exact neg_nonneg.mpr ha'
+    constructor
+    · rw [zLo_of_nonneg hb, zHi_of_nonpos ha', hA, hl, neg_mul]
+    · rw [zHi_of_nonneg hb, zLo_of_nonpos ha', hA, hu, neg_mul]
 
 /-- The zero matrix has zero signed lower products. -/
 @[simp]

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.MetricSpace.ProperSpace
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 
 import TauCeti.Analysis.Matrix.Normed
 

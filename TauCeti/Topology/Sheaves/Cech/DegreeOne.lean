@@ -96,8 +96,7 @@ private lemma imageCokernelSequence_locally_eq_zero (W : Opens X)
   have : Epi ((imageCokernelSequence F).g.app (op W)) := inferInstance
   obtain ⟨q, rfl⟩ := (AddCommGrpCat.epi_iff_surjective _).1 this s
   obtain ⟨V, -, hxV, hVW, t, ht⟩ := TopCat.Sheaf.exists_mem_lift_of_epi (B := Set.univ)
-    (fun _ _ V _ x hx ↦ ⟨V, trivial, hx, le_rfl⟩) (cokernel.π (Injective.ι F)) (Set.mem_univ W)
-    q x hx
+    (fun V _ x hx ↦ ⟨V, trivial, hx, le_rfl⟩) (cokernel.π (Injective.ι F)) q x hx
   refine ⟨V, hVW, hxV, ?_⟩
   -- the image of the lift `t` in `Q` lies in `G`, so it vanishes in `C`
   have hzero : (cokernel.π (image.ι (cokernel.π (Injective.ι F)).hom)).app (op V)

@@ -14,6 +14,8 @@ public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
@@ -56,6 +58,11 @@ Suppose that `T` vanishes on `E × (ℂ \ K)` for a compact set `K`. Then:
   (`TauCeti.fderiv_sliceMoment_apply`). Here `v` is a base direction, lifted horizontally to
   `(v, 0)`. For `g = wᵏ` this is `dM_k = π_*(k w^(k-1) dw ∧ T)`
   (`TauCeti.fderiv_sliceMoment_pow_apply`).
+
+For any two-form `T`, any weight `g` and `a ≠ 0`, pulling `T` back by the fibre dilation
+`Φ_a (z, w) = (z, a w)` rescales the weight: `∫ g dμ_z(Φ_a^* T) = ∫ g(a⁻¹ w) dμ_z(T)`
+(`TauCeti.sliceMoment_compContinuousLinearMap_prodMap_smul`). So the flux `∫ dμ_z` is unchanged
+and the moments `M_k` scale by `a⁻ᵏ`.
 
 Further results concern the flux `M₀(z) = ∫ dμ_z` and the pairing of `T` with forms pulled back
 from the base, when `E` is two-dimensional with basis `b`:
@@ -189,7 +196,7 @@ private theorem fderiv_apply_base_eq {x : E × ℂ} (hdT : extDeriv T x = 0) (v 
   linear_combination -h
 
 /-- A coefficient of a continuous `T` is continuous along the fibre. -/
-private theorem continuous_coeff (hTc : Continuous T) (z : E) (A : Fin 2 → E × ℂ) :
+theorem continuous_apply_prodMk_right (hTc : Continuous T) (z : E) (A : Fin 2 → E × ℂ) :
     Continuous fun w ↦ T (z, w) A :=
   (ContinuousAlternatingMap.apply ℝ (E × ℂ) ℝ A).continuous.comp
     (hTc.comp (Continuous.prodMk_right z))
@@ -213,8 +220,8 @@ private theorem integrable_coeff_smul {G : Type*} [NormedAddCommGroup G] [Normed
     {g : ℂ → G} (hK : IsCompact K) (hTc : ContDiff ℝ 1 T) (hg : Continuous g)
     (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E) (A : Fin 2 → E × ℂ) :
     Integrable fun w ↦ T (z, w) A • g w :=
-  integrable_of_vanishing hK ((continuous_coeff hTc.continuous z A).smul hg) fun w hw ↦ by
-    simp [hT z w hw]
+  integrable_of_vanishing hK ((continuous_apply_prodMk_right hTc.continuous z A).smul hg)
+    fun w hw ↦ by simp [hT z w hw]
 
 /-- **Integration by parts along a fibre.** A fibre derivative of a coefficient of `T`, weighted
 by `g`, integrates to minus the coefficient weighted by the derivative of `g`. -/
@@ -321,6 +328,48 @@ theorem norm_sliceMoment_le {B C : ℝ} (hK : IsCompact K) (hT : ∀ z, ∀ w �
   refine norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun w hw ↦ ?_
   rw [norm_smul, Real.norm_eq_abs]
   exact mul_le_mul (hC w hw) (hB w hw) (norm_nonneg _) ((abs_nonneg _).trans (hC w hw))
+
+/-- **The moments of a slice are bounded by its total variation.** If `T` vanishes outside `E × K`
+for a compact set `K` and `‖g(w)‖ ≤ C` for `w ∈ K`, then the moment `∫ g dμ_z` is at most
+`(∫ |T(z, w)(∂_x, ∂_y)| dw) C`. -/
+theorem norm_sliceMoment_le_integral_abs_mul {C : ℝ} (hK : IsCompact K) (hTc : Continuous T)
+    (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E) (hC : ∀ w ∈ K, ‖g w‖ ≤ C) :
+    ‖sliceMoment T g z‖ ≤ (∫ w, |T (z, w) ![(0, 1), (0, I)]|) * C := by
+  rw [sliceMoment_def, ← integral_mul_const]
+  refine norm_integral_le_of_norm_le ((integrable_of_vanishing hK
+    (continuous_apply_prodMk_right hTc z _).abs fun w hw ↦ by simp [hT z w hw]).mul_const _)
+    (ae_of_all _ fun w ↦ ?_)
+  by_cases hw : w ∈ K
+  · rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (hC w hw) (abs_nonneg _)
+  · simp [hT z w hw]
+
+/-! ### Dilation of the normal fibres -/
+
+/-- **Slice moments under a dilation of the normal fibres.** Pulling a two-form `T` back by the
+fibre dilation `Φ_a (z, w) = (z, a w)`, `a ≠ 0`, rescales the weights of its slice moments:
+`∫ g dμ_z(Φ_a^* T) = ∫ g(a⁻¹ w) dμ_z(T)`. In particular the flux `M₀ = ∫ dμ_z` is unchanged,
+and the moments `M_k = ∫ wᵏ dμ_z` of `Φ_a^* T` are `a⁻ᵏ` times those of `T`.
+No regularity of `T` or `g` is needed. -/
+theorem sliceMoment_compContinuousLinearMap_prodMap_smul (T : E × ℂ → (E × ℂ) [⋀^Fin 2]→L[ℝ] ℝ)
+    (g : ℂ → F) {a : ℝ} (ha : a ≠ 0) (z : E) :
+    sliceMoment (fun x ↦ (T (x.1, a • x.2)).compContinuousLinearMap
+        ((ContinuousLinearMap.id ℝ E).prodMap (a • ContinuousLinearMap.id ℝ ℂ))) g z =
+      sliceMoment T (fun w ↦ g (a⁻¹ • w)) z := by
+  set f : ℂ → F := fun w ↦ T (z, w) ![(0, 1), (0, I)] • g (a⁻¹ • w)
+  have hframe : ⇑((ContinuousLinearMap.id ℝ E).prodMap (a • ContinuousLinearMap.id ℝ ℂ)) ∘
+      ![((0 : E), (1 : ℂ)), (0, I)] = fun i ↦ a • ![((0 : E), (1 : ℂ)), (0, I)] i := by
+    ext i : 1
+    fin_cases i <;> simp
+  have hpt (w : ℂ) : (T (z, a • w)).compContinuousLinearMap
+      ((ContinuousLinearMap.id ℝ E).prodMap (a • ContinuousLinearMap.id ℝ ℂ))
+        ![(0, 1), (0, I)] • g w = a ^ 2 • f (a • w) := by
+    rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, hframe,
+      ContinuousAlternatingMap.map_smul_univ]
+    simp [f, smul_smul, sq, inv_mul_cancel_left₀ (Complex.ofReal_ne_zero.2 ha)]
+  simp only [sliceMoment_def, hpt, integral_smul, Measure.integral_comp_smul,
+    Complex.finrank_real_complex, smul_smul]
+  rw [abs_inv, abs_of_nonneg (sq_nonneg a), mul_inv_cancel₀ (pow_ne_zero 2 ha), one_smul]
 
 /-! ### The flux of a closed form and its pairing with base forms -/
 
@@ -501,7 +550,7 @@ theorem norm_conjWirtingerDeriv_sliceMoment_apply_le (hK : IsCompact K) (hTc : C
     ‖conjWirtingerDeriv (sliceMoment T g) z v‖ ≤ ∫ w, ‖deriv g w‖ *
       (|(T (z, w) ![(v, 0), (0, 1)] - T (z, w) ![(I • v, 0), (0, I)]) / 2| +
         |(T (z, w) ![(v, 0), (0, I)] + T (z, w) ![(I • v, 0), (0, 1)]) / 2|) := by
-  have hc := continuous_coeff hTc.continuous z
+  have hc := continuous_apply_prodMk_right hTc.continuous z
   rw [conjWirtingerDeriv_sliceMoment_apply hK hTc hg hT hdT v]
   refine norm_integral_le_of_norm_le (integrable_of_vanishing hK
     (hg.deriv.continuous.norm.mul ((((hc _).sub (hc _)).div_const _).abs.add
@@ -647,7 +696,7 @@ theorem conjWirtingerDeriv_sliceMoment_add_add_apply (hK : IsCompact K) (hTc : C
         (I * ((T (z, w) ![(v, 0), (0, 1)] - T (z, w) ![L w (v, 0), L w (0, 1)]) / 2 : ℝ) -
           ((T (z, w) ![(v, 0), (0, I)] - T (z, w) ![L w (v, 0), L w (0, I)]) / 2 : ℝ)) := by
   have hd : Continuous (deriv g) := hg.deriv.continuous
-  have hc := continuous_coeff hTc.continuous z
+  have hc := continuous_apply_prodMk_right hTc.continuous z
   have hP : Integrable fun w ↦ deriv g w *
       (I * ((T (z, w) ![(v, 0), (0, 1)] - T (z, w) ![(I • v, 0), (0, I)]) / 2 : ℝ) -
         ((T (z, w) ![(v, 0), (0, I)] + T (z, w) ![(I • v, 0), (0, 1)]) / 2 : ℝ)) :=

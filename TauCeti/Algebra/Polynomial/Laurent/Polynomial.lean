@@ -94,6 +94,24 @@ instance isScalarTower_polynomial (R : Type*) [CommSemiring R] :
     IsScalarTower R R[X] R[T;T⁻¹] :=
   .of_algebraMap_eq fun r ↦ by simp [← C_eq_algebraMap]
 
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R]
+
+/-- The linear map `Algebra.linearMap R[X] R[T;T⁻¹]` is `Polynomial.toLaurent`, as functions. -/
+theorem coe_algebraLinearMap_eq_toLaurent :
+    ⇑(Algebra.linearMap R[X] R[T;T⁻¹]) = toLaurent :=
+  funext algebraMap_eq_toLaurent
+
+/-- The additive map underlying `Algebra.linearMap R[X] R[T;T⁻¹]` is that of
+`Polynomial.toLaurent`. -/
+theorem algebraLinearMap_toAddMonoidHom :
+    (Algebra.linearMap R[X] R[T;T⁻¹]).toAddMonoidHom =
+      (toLaurent : R[X] →+* R[T;T⁻¹]).toAddMonoidHom :=
+  AddMonoidHom.ext algebraMap_eq_toLaurent
+
+end CommSemiring
+
 variable {R : Type*} [Semiring R]
 
 /-- A polynomial acts on Laurent polynomials by multiplication through `Polynomial.toLaurent`. -/

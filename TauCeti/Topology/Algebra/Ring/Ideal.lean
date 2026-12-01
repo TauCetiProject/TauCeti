@@ -78,6 +78,16 @@ a point; it is not a further hypothesis of the theorem but a consequence for its
   structure comes along with it and needs no transport of its own.
 * `IsOpenQuotientMap.isTopologicalRing`: the target of an open quotient ring homomorphism out of a
   topological ring is a topological ring.
+* `Ideal.closure_le_ker_of_continuous`: the closure of an ideal contained in the kernel of a
+  continuous homomorphism into a `T₁` space stays in the kernel.
+* `Ideal.closure_mul_le`, `Ideal.closure_pow_le`, `Ideal.closure_bot`, `Ideal.closure_pow_eq_bot`:
+  products and powers of topological closures of ideals lie inside the closures of products and
+  powers, so in a `T₁` topological ring the closure of a nilpotent ideal has the same nilpotency
+  exponent.
+* `Ideal.isClosed_span_singleton_of_compactSpace`: in a compact Hausdorff topological semiring with
+  continuous multiplication, every principal left ideal `Ideal.span {d}` is closed.
+* `RingEquiv.isOpen_map_ideal`: a ring equivalence whose inverse is continuous maps open ideals
+  to open ideals.
 
 ## References
 
@@ -302,3 +312,75 @@ theorem IsOpenQuotientMap.isTopologicalRing {F R B : Type*} [NonUnitalNonAssocRi
   exact {}
 
 end OpenQuotient
+
+section Closure
+
+/-- If a continuous ring homomorphism into a `T₁` space vanishes on an ideal `I`, then its kernel
+contains `I.closure`. -/
+theorem Ideal.closure_le_ker_of_continuous {R S : Type*} [Ring R] [TopologicalSpace R]
+    [IsTopologicalRing R] [Semiring S] [TopologicalSpace S] [T1Space S]
+    {I : Ideal R} {φ : R →+* S} (hφ : Continuous φ) (hI : I ≤ RingHom.ker φ) :
+    I.closure ≤ RingHom.ker φ := by
+  rw [← SetLike.coe_subset_coe, Ideal.coe_closure]
+  exact closure_minimal (SetLike.coe_subset_coe.mpr hI) (RingHom.isClosed_ker hφ)
+
+end Closure
+
+section ClosureMul
+
+open Topology
+
+variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R]
+
+/-- **The product of the closures of two ideals lies in the closure of their product.** -/
+theorem Ideal.closure_mul_le (I J : Ideal R) : I.closure * J.closure ≤ (I * J).closure := by
+  refine Ideal.mul_le.mpr fun x hx y hy ↦ ?_
+  rw [← SetLike.mem_coe, Ideal.coe_closure] at hx hy ⊢
+  exact closure_minimal
+    (fun a ha ↦ map_mem_closure (continuous_const_mul a) hy fun b hb ↦ Ideal.mul_mem_mul ha hb)
+    (isClosed_closure.preimage (continuous_mul_const y)) hx
+
+/-- In a `T₁` topological ring, the zero ideal is closed. -/
+@[simp]
+theorem Ideal.closure_bot [T1Space R] : (⊥ : Ideal R).closure = ⊥ :=
+  Ideal.closure_eq_of_isClosed ⊥ (by rw [Submodule.bot_coe]; exact isClosed_singleton)
+
+/-- **Every power of the closure of an ideal lies in the closure of that power.** -/
+theorem Ideal.closure_pow_le (I : Ideal R) (n : ℕ) : I.closure ^ n ≤ (I ^ n).closure := by
+  induction n with
+  | zero =>
+    rw [Submodule.pow_zero, Submodule.pow_zero, ← SetLike.coe_subset_coe, Ideal.coe_closure]
+    exact subset_closure
+  | succ m ih =>
+    rw [Submodule.pow_succ, Submodule.pow_succ]
+    exact (Ideal.mul_mono_left ih).trans (Ideal.closure_mul_le _ _)
+
+/-- **In a `T₁` topological ring, the closure of a nilpotent ideal has the same nilpotency
+exponent.** -/
+theorem Ideal.closure_pow_eq_bot [T1Space R] {I : Ideal R} {n : ℕ} (hI : I ^ n = ⊥) :
+    I.closure ^ n = ⊥ :=
+  le_bot_iff.mp ((I.closure_pow_le n).trans (by rw [hI, Ideal.closure_bot]))
+
+end ClosureMul
+
+/-- **Every principal left ideal of a compact Hausdorff semiring with continuous multiplication
+is closed.** -/
+theorem Ideal.isClosed_span_singleton_of_compactSpace {R : Type*} [Semiring R]
+    [TopologicalSpace R] [CompactSpace R] [T2Space R] [ContinuousMul R] (d : R) :
+    IsClosed (Ideal.span {d} : Set R) := by
+  have hset : (Ideal.span {d} : Set R) = (fun r : R ↦ r * d) '' Set.univ := by
+    ext y
+    simp [Submodule.mem_span_singleton]
+  rw [hset]
+  exact (isCompact_univ.image (continuous_mul_const d)).isClosed
+
+namespace RingEquiv
+
+/-- A ring equivalence whose inverse is continuous maps open ideals to open ideals. -/
+theorem isOpen_map_ideal {R S : Type*} [Semiring R] [TopologicalSpace R] [Semiring S]
+    [TopologicalSpace S] (e : R ≃+* S) (he' : Continuous e.symm) (J : Ideal R)
+    (hJ : IsOpen (J : Set R)) : IsOpen (Ideal.map (e : R →+* S) J : Set S) := by
+  rw [Ideal.map_eq_image_of_surjective (e : R →+* S) e.surjective]
+  exact (IsOpenMap.of_inverse he' e.apply_symm_apply e.symm_apply_apply) J hJ
+
+end RingEquiv

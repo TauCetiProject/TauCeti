@@ -21,6 +21,12 @@ part, whose determinant line carries the complex orientation
 deformation (`TauCeti.detLineOrientationTransport`). This file constructs this canonical
 orientation and proves that it does not depend on the choices made.
 
+The spaces are real Banach spaces on which the complex numbers act compatibly with the real
+scalars, and a complex-linear operator counts as Fredholm when its underlying real operator is.
+The complex structures need not come from complex norms: multiplication by `i` on Sobolev sections
+of a complex vector bundle, whose norms are built from real components, is continuous but need not
+be an isometry.
+
 * **Complex orientations.** The complex orientation of a complex-linear Fredholm operator
   (`ContinuousLinearMap.IsFredholm.complexDetLineOrientation`) is carried to the complex
   orientation by orientation transport along any path of complex-linear Fredholm operators
@@ -78,14 +84,15 @@ namespace ContinuousLinearMap.IsFredholm
 
 open TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {A : E →L[ℂ] F} {K : E →L[ℝ] F}
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Module ℂ E]
+  [IsScalarTower ℝ ℂ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [Module ℂ F]
+  [IsScalarTower ℝ ℂ F] {A : E →L[ℂ] F} {K : E →L[ℝ] F}
 
-/-- The operators `A + t K` on the segment from a complex-linear Fredholm operator `A` to a
-compact perturbation `A + K` are Fredholm. -/
-theorem restrictScalars_add_smul_of_isCompactOperator (hA : IsFredholm A)
+/-- The operators `A + t K` on the segment from a complex-linear operator `A`, Fredholm as a real
+operator, to a compact perturbation `A + K` are Fredholm. -/
+theorem restrictScalars_add_smul_of_isCompactOperator (hA : IsFredholm (A.restrictScalars ℝ))
     (hK : IsCompactOperator K) (t : ℝ) : IsFredholm (A.restrictScalars ℝ + t • K) :=
-  (hA.restrictScalars ℝ).add_of_isCompactOperator (by simpa using hK.smul t)
+  hA.add_of_isCompactOperator (by simpa using hK.smul t)
 
 /-- The **canonical orientation** of the determinant line of `A + K`, for a complex-linear
 Fredholm operator `A` and a compact real-linear operator `K`: the complex orientation of `A`
@@ -93,7 +100,7 @@ Fredholm operator `A` and a compact real-linear operator `K`: the complex orient
 Fredholm operators `A + t K`, `0 ≤ t ≤ 1` (`TauCeti.detLineOrientationTransport`). It depends only
 on the operator `A + K`, not on its splitting
 (`ContinuousLinearMap.IsFredholm.canonicalDetLineOrientation_congr`). -/
-def canonicalDetLineOrientation (hA : IsFredholm A) (hK : IsCompactOperator K) :
+def canonicalDetLineOrientation (hA : IsFredholm (A.restrictScalars ℝ)) (hK : IsCompactOperator K) :
     Module.Ray ℝ ((A.restrictScalars ℝ + K : E →L[ℝ] F) : E →ₗ[ℝ] F).detLine :=
   Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [one_smul]))
     (detLineOrientationTransport (T := fun t : ℝ ↦ A.restrictScalars ℝ + t • K) 0 1
@@ -105,7 +112,8 @@ def canonicalDetLineOrientation (hA : IsFredholm A) (hK : IsCompactOperator K) :
 /-- The defining formula of `ContinuousLinearMap.IsFredholm.canonicalDetLineOrientation`: the
 complex orientation of `A`, carried to the determinant line of `A + 0 K`, transported along
 `t ↦ A + t K` from `0` to `1`, and carried from `A + 1 K` to `A + K`. -/
-theorem canonicalDetLineOrientation_def (hA : IsFredholm A) (hK : IsCompactOperator K) :
+theorem canonicalDetLineOrientation_def (hA : IsFredholm (A.restrictScalars ℝ))
+    (hK : IsCompactOperator K) :
     hA.canonicalDetLineOrientation hK =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [one_smul]))
         (detLineOrientationTransport (T := fun t : ℝ ↦ A.restrictScalars ℝ + t • K) 0 1
@@ -117,8 +125,8 @@ theorem canonicalDetLineOrientation_def (hA : IsFredholm A) (hK : IsCompactOpera
 
 /-- The canonical orientation of `A + K` is the complex orientation of `A` transported along any
 path `P` which is pointwise equal to the segment `t ↦ A + t K`. -/
-theorem canonicalDetLineOrientation_eq_map (hA : IsFredholm A) (hK : IsCompactOperator K)
-    {P : ℝ → E →L[ℝ] F} (hP : ∀ t, P t = A.restrictScalars ℝ + t • K)
+theorem canonicalDetLineOrientation_eq_map (hA : IsFredholm (A.restrictScalars ℝ))
+    (hK : IsCompactOperator K) {P : ℝ → E →L[ℝ] F} (hP : ∀ t, P t = A.restrictScalars ℝ + t • K)
     (hPc : ContinuousOn P (uIcc 0 1)) (hPF : ∀ t ∈ uIcc (0 : ℝ) 1, IsFredholm (P t)) :
     hA.canonicalDetLineOrientation hK =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by rw [hP, one_smul]))
@@ -132,20 +140,21 @@ end ContinuousLinearMap.IsFredholm
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Module ℂ E]
+  [IsScalarTower ℝ ℂ E] [ContinuousConstSMul ℂ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [CompleteSpace F] [Module ℂ F] [IsScalarTower ℝ ℂ F]
 
-/-- **Transport preserves canonical orientations.** Let `A` be a path of complex-linear Fredholm
-operators and `K` a path of compact real-linear operators, both continuous between `a` and `b`.
+/-- **Transport preserves canonical orientations.** Let `A` be a path of complex-linear operators,
+Fredholm and continuous as real operators between `a` and `b`, and `K` a path of compact
+real-linear operators, continuous between `a` and `b`.
 Orientation transport along the path `A + K` carries the canonical orientation of `A a + K a` to
 the canonical orientation of `A b + K b`. -/
 theorem detLineOrientationTransport_canonicalDetLineOrientation {A : ℝ → E →L[ℂ] F}
-    {K : ℝ → E →L[ℝ] F} {a b : ℝ} (hA : ContinuousOn A (uIcc a b))
-    (hK : ContinuousOn K (uIcc a b)) (hAF : ∀ x ∈ uIcc a b, IsFredholm (A x))
+    {K : ℝ → E →L[ℝ] F} {a b : ℝ} (hA : ContinuousOn (fun x ↦ (A x).restrictScalars ℝ) (uIcc a b))
+    (hK : ContinuousOn K (uIcc a b)) (hAF : ∀ x ∈ uIcc a b, IsFredholm ((A x).restrictScalars ℝ))
     (hKc : ∀ x ∈ uIcc a b, IsCompactOperator (K x)) :
     detLineOrientationTransport (T := fun x ↦ (A x).restrictScalars ℝ + K x) a b
-        (((restrictScalarsIsometry ℂ E F ℝ ℝ).continuous.comp_continuousOn hA).add hK)
-        (fun x hx ↦ ((hAF x hx).restrictScalars ℝ).add_of_isCompactOperator (hKc x hx))
+        (hA.add hK) (fun x hx ↦ (hAF x hx).add_of_isCompactOperator (hKc x hx))
         ((hAF a left_mem_uIcc).canonicalDetLineOrientation (hKc a left_mem_uIcc)) =
       (hAF b right_mem_uIcc).canonicalDetLineOrientation (hKc b right_mem_uIcc) := by
   -- Transport around the rectangle `H (x, t) = A x + t K x`, `x ∈ [[a, b]]`, `t ∈ [0, 1]`. Its
@@ -155,11 +164,10 @@ theorem detLineOrientationTransport_canonicalDetLineOrientation {A : ℝ → E �
   obtain ⟨H, hHdef⟩ : ∃ H : ℝ × ℝ → E →L[ℝ] F,
       H = fun p ↦ (A p.1).restrictScalars ℝ + p.2 • K p.1 := ⟨_, rfl⟩
   have hHapp (x t : ℝ) : H (x, t) = (A x).restrictScalars ℝ + t • K x := by rw [hHdef]
-  have hAℝ := (restrictScalarsIsometry ℂ E F ℝ ℝ).continuous.comp_continuousOn hA
   have hfst : MapsTo Prod.fst (uIcc a b ×ˢ uIcc (0 : ℝ) 1) (uIcc a b) := fun _ hp ↦ hp.1
   have hH : ContinuousOn H (uIcc a b ×ˢ uIcc 0 1) := by
     rw [hHdef]
-    exact (hAℝ.comp continuousOn_fst hfst).add
+    exact (hA.comp continuousOn_fst hfst).add
       (continuousOn_snd.smul (hK.comp continuousOn_fst hfst))
   have hHF (p : ℝ × ℝ) (hp : p ∈ uIcc a b ×ˢ uIcc 0 1) : IsFredholm (H p) := by
     rw [hHdef]
@@ -170,17 +178,17 @@ theorem detLineOrientationTransport_canonicalDetLineOrientation {A : ℝ → E �
       (fun t ht ↦ hHF _ ⟨hx, ht⟩)
   have hhor (t : ℝ) (ht : t ∈ uIcc (0 : ℝ) 1) : ContinuousOn (fun x ↦ H (x, t)) (uIcc a b) :=
     hH.comp (Continuous.prodMk_left t).continuousOn fun _ hx ↦ ⟨hx, ht⟩
-  have hbot := detLineOrientationTransport_map_detLineCongrOfEq
+  have hbot := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn
     (T₁ := fun x ↦ (A x).restrictScalars ℝ) (T₂ := fun x ↦ H (x, 0))
-    (fun x ↦ by rw [hHapp, zero_smul, add_zero]) hAℝ (fun x hx ↦ (hAF x hx).restrictScalars ℝ)
+    (fun x _ ↦ by dsimp only; rw [hHapp, zero_smul, add_zero]) hA hAF
     (hhor 0 left_mem_uIcc) (fun x hx ↦ hHF _ ⟨hx, left_mem_uIcc⟩)
     (hAF a left_mem_uIcc).complexDetLineOrientation
   rw [detLineOrientationTransport_complexDetLineOrientation hA hAF] at hbot
-  have htop := detLineOrientationTransport_map_detLineCongrOfEq
+  have htop := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn
     (T₁ := fun x ↦ H (x, 1)) (T₂ := fun x ↦ (A x).restrictScalars ℝ + K x)
-    (fun x ↦ by rw [hHapp, one_smul]) (hhor 1 right_mem_uIcc)
-    (fun x hx ↦ hHF _ ⟨hx, right_mem_uIcc⟩) (hAℝ.add hK)
-    (fun x hx ↦ ((hAF x hx).restrictScalars ℝ).add_of_isCompactOperator (hKc x hx))
+    (fun x _ ↦ by dsimp only; rw [hHapp, one_smul]) (hhor 1 right_mem_uIcc)
+    (fun x hx ↦ hHF _ ⟨hx, right_mem_uIcc⟩) (hA.add hK)
+    (fun x hx ↦ (hAF x hx).add_of_isCompactOperator (hKc x hx))
   -- Up the left edge, along the top edge, then around the rectangle and down the right edge.
   calc _ = _ := congrArg _ (hvert a left_mem_uIcc)
     -- Along the top edge `H (·, 1)` rather than the path `A + K`.
@@ -191,11 +199,13 @@ theorem detLineOrientationTransport_canonicalDetLineOrientation {A : ℝ → E �
     _ = _ := congrArg _ (congrArg _ hbot)
     _ = _ := (hvert b right_mem_uIcc).symm
 
+omit [ContinuousConstSMul ℂ E] in
 /-- Equal splittings give the same canonical orientation, once the determinant lines of the equal
 operators are identified. -/
 private theorem map_detLineCongrOfEq_canonicalDetLineOrientation {A₁ A₂ : E →L[ℂ] F}
-    {K₁ K₂ : E →L[ℝ] F} (hA₁ : IsFredholm A₁) (hK₁ : IsCompactOperator K₁) (hA₂ : IsFredholm A₂)
-    (hK₂ : IsCompactOperator K₂) (hA : A₁ = A₂) (hK : K₁ = K₂) :
+    {K₁ K₂ : E →L[ℝ] F} (hA₁ : IsFredholm (A₁.restrictScalars ℝ)) (hK₁ : IsCompactOperator K₁)
+    (hA₂ : IsFredholm (A₂.restrictScalars ℝ)) (hK₂ : IsCompactOperator K₂) (hA : A₁ = A₂)
+    (hK : K₁ = K₂) :
     Module.Ray.map (LinearMap.detLineCongrOfEq (by rw [hA, hK]))
         (hA₁.canonicalDetLineOrientation hK₁) =
       hA₂.canonicalDetLineOrientation hK₂ := by
@@ -208,23 +218,25 @@ namespace ContinuousLinearMap.IsFredholm
 
 open TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {A : E →L[ℂ] F}
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Module ℂ E]
+  [IsScalarTower ℝ ℂ E] [ContinuousConstSMul ℂ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [CompleteSpace F] [Module ℂ F] [IsScalarTower ℝ ℂ F] {A : E →L[ℂ] F}
 
-/-- The canonical orientation of a complex-linear Fredholm operator, with no compact part, is its
-complex orientation. -/
-theorem canonicalDetLineOrientation_zero (hA : IsFredholm A) :
+omit [ContinuousConstSMul ℂ E] in
+/-- The canonical orientation of a complex-linear operator which is Fredholm as a real operator,
+with no compact part, is its complex orientation. -/
+theorem canonicalDetLineOrientation_zero (hA : IsFredholm (A.restrictScalars ℝ)) :
     hA.canonicalDetLineOrientation (K := 0) isCompactOperator_zero =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by rw [add_zero]))
         hA.complexDetLineOrientation := by
   -- Along the constant path at `A`, transport is the identity.
   calc _ = _ := hA.canonicalDetLineOrientation_eq_map (K := 0) isCompactOperator_zero
         (P := fun _ ↦ A.restrictScalars ℝ) (fun t ↦ by rw [smul_zero, add_zero])
-        continuousOn_const (fun _ _ ↦ hA.restrictScalars ℝ)
-    _ = _ := congrArg _ (congrFun (detLineOrientationTransport_const (hA.restrictScalars ℝ) 0 1) _)
+        continuousOn_const (fun _ _ ↦ hA)
+    _ = _ := congrArg _ (congrFun (detLineOrientationTransport_const _ 0 1) _)
     _ = _ := LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq _ _ _
 
-omit [CompleteSpace E] [CompleteSpace F] in
+omit [CompleteSpace E] [CompleteSpace F] [ContinuousConstSMul ℂ E] in
 /-- Two splittings `A + K = A' + K'` into complex-linear and real-linear parts differ by
 `A' - A = K - K'`. -/
 private theorem sub_eq_sub_of_restrictScalars_add_eq {A' : E →L[ℂ] F} {K K' : E →L[ℝ] F}
@@ -238,8 +250,9 @@ private theorem sub_eq_sub_of_restrictScalars_add_eq {A' : E →L[ℂ] F} {K K' 
 complex-linear Fredholm operators `A`, `A'` and compact real-linear operators `K`, `K'`, the
 canonical orientations of the two splittings agree, once the determinant lines of the equal
 operators are identified. -/
-theorem canonicalDetLineOrientation_congr {A' : E →L[ℂ] F} {K K' : E →L[ℝ] F} (hA : IsFredholm A)
-    (hK : IsCompactOperator K) (hA' : IsFredholm A') (hK' : IsCompactOperator K')
+theorem canonicalDetLineOrientation_congr {A' : E →L[ℂ] F} {K K' : E →L[ℝ] F}
+    (hA : IsFredholm (A.restrictScalars ℝ)) (hK : IsCompactOperator K)
+    (hA' : IsFredholm (A'.restrictScalars ℝ)) (hK' : IsCompactOperator K')
     (h : A.restrictScalars ℝ + K = A'.restrictScalars ℝ + K') :
     Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ h))
         (hA.canonicalDetLineOrientation hK) =
@@ -252,8 +265,10 @@ theorem canonicalDetLineOrientation_congr {A' : E →L[ℂ] F} {K K' : E →L[�
   have hdiff : IsCompactOperator (A' - A) := by
     rw [show ⇑(A' - A) = ⇑(K - K') from funext fun v ↦ by simp only [sub_apply, hsplit]]
     simpa using hK.sub hK'
-  have hBF (s : ℝ) : IsFredholm (B s) := by
-    rw [hB]
+  have hBℝ (s : ℝ) : (B s).restrictScalars ℝ =
+      A.restrictScalars ℝ + s • (A' - A).restrictScalars ℝ := by rw [hB]; ext v; simp
+  have hBF (s : ℝ) : IsFredholm ((B s).restrictScalars ℝ) := by
+    rw [hBℝ]
     exact hA.add_of_isCompactOperator (by simpa using hdiff.smul s)
   have hLc (s : ℝ) : IsCompactOperator (L s) := by
     rw [hL]
@@ -263,7 +278,7 @@ theorem canonicalDetLineOrientation_congr {A' : E →L[ℂ] F} {K K' : E →L[�
     ext v
     simp only [add_apply, coe_restrictScalars', smul_apply, sub_apply, hsplit]
     module
-  have hBc : Continuous B := by rw [hB]; fun_prop
+  have hBc : Continuous fun s ↦ (B s).restrictScalars ℝ := by simp_rw [hBℝ]; fun_prop
   have hLc' : Continuous L := by rw [hL]; fun_prop
   have hB₀ : A = B 0 := by simp [hB]
   have hL₀ : K = L 0 := by simp [hL]
@@ -271,13 +286,12 @@ theorem canonicalDetLineOrientation_congr {A' : E →L[ℂ] F} {K K' : E →L[�
   have hL₁ : L 1 = K' := by simp [hL]
   -- The path `B + L` is pointwise equal to the constant path at `A + K`, along which transport is
   -- the identity.
-  have hconst := detLineOrientationTransport_map_detLineCongrOfEq
+  have hconst := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn
     (T₁ := fun _ ↦ A.restrictScalars ℝ + K) (T₂ := fun s ↦ (B s).restrictScalars ℝ + L s)
-    (a := 0) (b := 1) (fun s ↦ (hT s).symm) continuousOn_const
-    (fun _ _ ↦ (hA.restrictScalars ℝ).add_of_isCompactOperator hK)
-    (((restrictScalarsIsometry ℂ E F ℝ ℝ).continuous.comp_continuousOn hBc.continuousOn).add
-      hLc'.continuousOn)
-    (fun s _ ↦ ((hBF s).restrictScalars ℝ).add_of_isCompactOperator (hLc s))
+    (a := 0) (b := 1) (fun s _ ↦ (hT s).symm) continuousOn_const
+    (fun _ _ ↦ hA.add_of_isCompactOperator hK)
+    (hBc.continuousOn.add hLc'.continuousOn)
+    (fun s _ ↦ (hBF s).add_of_isCompactOperator (hLc s))
     (hA.canonicalDetLineOrientation hK)
   simp only [detLineOrientationTransport_const, id_eq] at hconst
   symm

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.LanguageMap
+public import TauCeti.SetTheory.Cardinal.AlephOne
 public import TauCeti.SetTheory.Descriptive.Tree.Descending
 
 /-!
@@ -126,6 +127,12 @@ theorem measurableSet_setOf_codeRel (lt : L.Relations 2) (x y : V) :
     MeasurableSet {c : RelationalConfiguration L V | codeRel lt c x y} := by
   simpa only [codeRel_iff] using measurableSet_setOf_eval (atom lt ![x, y]) true
 
+/-- Each instance `codeRel lt c x y` of the relation of a binary symbol is a clopen condition on
+the configuration `c`. -/
+theorem isClopen_setOf_codeRel (lt : L.Relations 2) (x y : V) :
+    IsClopen {c : RelationalConfiguration L V | codeRel lt c x y} := by
+  simpa only [codeRel_iff] using isClopen_setOf_eval (atom lt ![x, y]) true
+
 /-! ### The class of coded well-orders -/
 
 /-- The **coded well-orders**: the configurations `c` for which `codeRel lt c` is a strict
@@ -222,11 +229,7 @@ theorem exists_mem_wellOrderClass_type_eq [Countable V] [Infinite V] (lt : L.Rel
     {β : Ordinal.{w}} (hωβ : ω ≤ β) (hβ : β < ω₁) :
     ∃ c : RelationalConfiguration L V, ∃ hc : c ∈ wellOrderClass lt,
       @Ordinal.type V (codeRel lt c) (mem_wellOrderClass.1 hc) = β := by
-  have : Countable β.ToType := Cardinal.countable_toType_of_lt_omega_one hβ
-  have : Infinite β.ToType := Cardinal.infinite_iff.2 <| by
-    simpa [Cardinal.mk_toType] using Ordinal.card_le_card hωβ
-  obtain ⟨e⟩ : Nonempty (β.ToType ≃ V) :=
-    Cardinal.eq.1 (by rw [Cardinal.mk_eq_aleph0, Cardinal.mk_eq_aleph0])
+  obtain ⟨e⟩ := nonempty_toType_equiv_of_omega0_le_of_lt_omega_one (V := V) hωβ hβ
   -- Code the order of `β.ToType` transported to `V` along `e`.
   let r : V → V → Prop := fun x y => e.symm x < e.symm y
   let S := relStructure lt r (Classical.arbitrary V)

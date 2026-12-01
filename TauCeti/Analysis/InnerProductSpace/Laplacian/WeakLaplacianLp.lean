@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.LinearAlgebra.LinearPMap
@@ -14,14 +15,17 @@ import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Normed.Module.Dual
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
+import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.Translation
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ZerothOrderMaximumPrinciple
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.LinearAlgebra.LinearPMap.SmulSub
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 
 /-!
 # The Laplacian on `Lᵖ` in the sense of distributions
@@ -36,8 +40,10 @@ The function `g` is then unique almost everywhere, so these pairs `(f, g)` form 
 unbounded operator `TauCeti.weakLaplacianLp` on `Lᵖ(E; F)`, whose domain is
 `{f ∈ Lᵖ : Δf ∈ Lᵖ}`. It is the natural `Lᵖ` realization of the Laplacian on the whole space,
 with Mathlib's sign: on functions of class `C²` it is the classical Laplacian
-(`TauCeti.mem_graph_weakLaplacianLp_of_contDiff`). For `1 ≤ p < ∞` it is the generator of the
-heat semigroup (`TauCeti.generator_heatSemigroup_eq_weakLaplacianLp`).
+(`TauCeti.mem_graph_weakLaplacianLp_of_contDiff`), and it extends the Laplacian of tempered
+distributions (`TauCeti.mem_graph_weakLaplacianLp_of_laplacian_toTemperedDistribution_eq`).
+For `1 ≤ p < ∞` it is the generator of the heat semigroup
+(`TauCeti.generator_heatSemigroup_eq_weakLaplacianLp`).
 
 The second result of the file is that `c - Δ` is injective on this domain for every `c > 0`
 (`TauCeti.smul_sub_weakLaplacianLp_injective`): an `Lᵖ` solution of `Δf = c f` vanishes. For a
@@ -56,6 +62,11 @@ the scalar case by continuous linear functionals.
   `TauCeti.integral_laplacian_smul_eq_integral_smul_weakLaplacianLp`: its graph, its domain and
   its defining identity.
 * `TauCeti.mem_graph_weakLaplacianLp_of_contDiff`: it extends the classical Laplacian.
+* `TauCeti.mem_graph_weakLaplacianLp_of_laplacian_toTemperedDistribution_eq`: it extends the
+  Laplacian of tempered distributions.
+* `ContinuousLinearMap.compLpL_mem_graph_weakLaplacianLp` and
+  `TauCeti.mem_domain_weakLaplacianLp_iff_forall_strongDual`: it commutes with postcomposition by
+  continuous linear maps, and for finite-dimensional `F` its domain is described componentwise.
 * `TauCeti.eq_zero_of_mem_graph_weakLaplacianLp_smul`: an `Lᵖ` solution of `Δf = c f`, `c > 0`,
   is zero.
 * `TauCeti.smul_sub_weakLaplacianLp_injective`: `c - Δ` is injective on the domain for `c > 0`.
@@ -75,7 +86,7 @@ noncomputable section
 namespace TauCeti
 
 open ContinuousLinearMap InnerProductSpace Laplacian MeasureTheory Metric Set TopologicalSpace
-open scoped Convolution Distributions ENNReal
+open scoped Convolution Distributions ENNReal SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
@@ -169,6 +180,64 @@ theorem mem_graph_weakLaplacianLp_of_contDiff {u : E → F} (hu : ContDiff ℝ 2
     _ = ∫ x, φ x • Δ u x := hu.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian φ
     _ = ∫ x, φ x • g x := integral_congr_ae (hg.mono fun x hx ↦ by simp only [hx])
 
+/-- **On `Lᵖ` the distributional Laplacian extends the Laplacian of tempered distributions.** If
+`f, g ∈ Lᵖ(E; G)` satisfy `Δf = g` as tempered distributions, then `(f, g)` lies in the graph of
+`TauCeti.weakLaplacianLp`: real test functions are Schwartz functions. -/
+theorem mem_graph_weakLaplacianLp_of_laplacian_toTemperedDistribution_eq {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G] {f g : Lp G p (volume : Measure E)}
+    (h : Δ (f : 𝓢'(E, G)) = (g : 𝓢'(E, G))) :
+    (f, g) ∈ (weakLaplacianLp E G p).graph := by
+  refine mem_graph_weakLaplacianLp_iff.2 fun φ ↦ ?_
+  have hφ := congrArg (fun T : 𝓢'(E, G) ↦
+    T ((TestFunction.toSchwartzMapCLM ℝ φ).postcompCLM Complex.ofRealCLM)) h
+  rw [TemperedDistribution.laplacian_apply_apply, SchwartzMap.laplacian_postcompCLM] at hφ
+  simpa [SchwartzMap.laplacian_apply] using hφ
+
+/-! ### Postcomposition with a continuous linear map -/
+
+section Postcomposition
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+
+/-- **The distributional Laplacian commutes with postcomposition.** If `Δf = g` in the sense of
+distributions on `Lᵖ(E; F)`, then `Δ(L ∘ f) = L ∘ g` for every continuous linear map
+`L : F →L[ℝ] G`. -/
+theorem _root_.ContinuousLinearMap.compLpL_mem_graph_weakLaplacianLp (L : F →L[ℝ] G)
+    {f g : Lp F p (volume : Measure E)} (h : (f, g) ∈ (weakLaplacianLp E F p).graph) :
+    (L.compLpL p volume f, L.compLpL p volume g) ∈ (weakLaplacianLp E G p).graph := by
+  rw [mem_graph_weakLaplacianLp_iff] at h ⊢
+  intro φ
+  calc ∫ x, Δ (φ : E → ℝ) x • L.compLpL p volume f x = ∫ x, L (Δ (φ : E → ℝ) x • f x) :=
+        integral_congr_ae <| (L.coeFn_compLpL f).mono fun x hx ↦ by simp only [hx, map_smul]
+    _ = ∫ x, L (φ x • g x) := by
+        rw [L.integral_comp_comm (φ.integrable_laplacian_smul_of_memLp (Lp.memLp f)), h φ,
+          L.integral_comp_comm (φ.integrable_smul_of_memLp (Lp.memLp g))]
+    _ = ∫ x, φ x • L.compLpL p volume g x :=
+        integral_congr_ae <| (L.coeFn_compLpL g).mono fun x hx ↦ by simp only [hx, map_smul]
+
+/-- Postcomposition with a continuous linear map preserves the domain of the distributional
+Laplacian. -/
+theorem _root_.ContinuousLinearMap.compLpL_mem_domain_weakLaplacianLp (L : F →L[ℝ] G)
+    {f : Lp F p (volume : Measure E)} (hf : f ∈ (weakLaplacianLp E F p).domain) :
+    L.compLpL p volume f ∈ (weakLaplacianLp E G p).domain := by
+  obtain ⟨g, hg⟩ := LinearPMap.mem_domain_iff.1 hf
+  exact LinearPMap.mem_domain_iff.2 ⟨_, L.compLpL_mem_graph_weakLaplacianLp hg⟩
+
+omit [CompleteSpace F] in
+/-- **The domain of the distributional Laplacian, componentwise.** If `F` is finite-dimensional,
+`f ∈ Lᵖ(E; F)` has its distributional Laplacian in `Lᵖ` if and only if every component `ℓ ∘ f`,
+`ℓ ∈ F*`, does. -/
+theorem mem_domain_weakLaplacianLp_iff_forall_strongDual [FiniteDimensional ℝ F]
+    {f : Lp F p (volume : Measure E)} :
+    f ∈ (weakLaplacianLp E F p).domain ↔
+      ∀ ℓ : StrongDual ℝ F, ℓ.compLpL p volume f ∈ (weakLaplacianLp E ℝ p).domain := by
+  refine ⟨fun hf ℓ ↦ ℓ.compLpL_mem_domain_weakLaplacianLp hf, fun h ↦ ?_⟩
+  -- In a basis `b` of `F`, `f` is the sum of the functions `(bᵢ* ∘ f) • bᵢ`.
+  rw [eq_sum_basis_compLpL (Module.finBasis ℝ F) f]
+  exact sum_mem fun i _ ↦ compLpL_mem_domain_weakLaplacianLp _ (h _)
+
+end Postcomposition
+
 /-! ### `c - Δ` is injective -/
 
 /-- **A scalar `Lᵖ` solution of `Δv = c v`, `c > 0`, is orthogonal to every test function.** -/
@@ -179,7 +248,7 @@ private theorem integral_smul_eq_zero_of_laplacian_eq_smul {c : ℝ} (hc : 0 < c
   have hvl : LocallyIntegrable v volume := hv.locallyIntegrable Fact.out
   -- Mollify with the reflected test function `ρ = φ(-·)`.
   let ρ : 𝓓((⊤ : Opens E), ℝ) :=
-    (ContinuousLinearEquiv.neg ℝ).transportTestFunction (fun _ _ ↦ Opens.mem_top _) φ
+    (ContinuousLinearEquiv.neg ℝ).transportTestFunction ℝ (fun _ _ ↦ Opens.mem_top _) φ
   have hρ_apply : (ρ : E → ℝ) = fun z ↦ φ (-z) := funext fun z ↦
     (ContinuousLinearEquiv.transportTestFunction_apply _ _ φ z).trans <| by
       rw [ContinuousLinearEquiv.symm_neg, ContinuousLinearEquiv.neg_apply]
@@ -224,22 +293,18 @@ private theorem integral_smul_eq_zero_of_laplacian_eq_smul {c : ℝ} (hc : 0 < c
 theorem eq_zero_of_mem_graph_weakLaplacianLp_smul {c : ℝ} (hc : 0 < c)
     {f : Lp F p (volume : Measure E)} (h : (f, c • f) ∈ (weakLaplacianLp E F p).graph) :
     f = 0 := by
-  rw [mem_graph_weakLaplacianLp_iff] at h
   refine Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero fun φ ↦ ?_
   refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun ℓ ↦ ?_
   -- Apply the scalar statement to `ℓ ∘ f`.
-  have hℓ : MemLp (fun x ↦ ℓ (f x)) p volume := ℓ.comp_memLp' (Lp.memLp f)
-  have hscal : ∀ ψ : 𝓓((⊤ : Opens E), ℝ),
-      ∫ x, Δ (ψ : E → ℝ) x • ℓ (f x) = ∫ x, ψ x • (c * ℓ (f x)) := by
-    intro ψ
-    have := congrArg ℓ (h ψ)
-    rw [← ℓ.integral_comp_comm (ψ.integrable_laplacian_smul_of_memLp (Lp.memLp f)),
-      ← ℓ.integral_comp_comm (ψ.integrable_smul_of_memLp (Lp.memLp _))] at this
-    simp only [map_smul] at this
-    refine this.trans (integral_congr_ae <| (Lp.coeFn_smul c f).mono fun x hx ↦ ?_)
-    simp only [hx, Pi.smul_apply, map_smul, smul_eq_mul]
+  have hscal (ψ : 𝓓((⊤ : Opens E), ℝ)) : ∫ x, Δ (ψ : E → ℝ) x • ℓ.compLpL p volume f x =
+      ∫ x, ψ x • (c * ℓ.compLpL p volume f x) := by
+    rw [mem_graph_weakLaplacianLp_iff.1 (ℓ.compLpL_mem_graph_weakLaplacianLp h) ψ, map_smul]
+    exact integral_congr_ae <| (Lp.coeFn_smul c (ℓ.compLpL p volume f)).mono fun x hx ↦ by
+      simp only [hx, Pi.smul_apply, smul_eq_mul]
   rw [← ℓ.integral_comp_comm (φ.integrable_smul_of_memLp (Lp.memLp f))]
-  simpa only [map_smul] using integral_smul_eq_zero_of_laplacian_eq_smul hc hℓ hscal φ
+  refine (integral_congr_ae ?_).trans
+    (integral_smul_eq_zero_of_laplacian_eq_smul hc (Lp.memLp _) hscal φ)
+  exact (ℓ.coeFn_compLpL f).mono fun x hx ↦ by simp only [hx, map_smul]
 
 /-- **`c - Δ` is injective on `Lᵖ` for `c > 0`.** -/
 theorem smul_sub_weakLaplacianLp_injective {c : ℝ} (hc : 0 < c) :

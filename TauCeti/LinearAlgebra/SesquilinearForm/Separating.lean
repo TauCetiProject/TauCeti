@@ -19,10 +19,13 @@ A semilinear map of two arguments `B` that is definite off the origin, `B x x �
 their difference pairs to zero with itself. On a finite-dimensional space, a separating form
 represents every pairing by a linear map, and a form definite off the origin identifies the space
 semilinearly with its dual. In any dimension, the pairings of a vector with two linearly
-independent vectors can be prescribed independently through a left-separating form.
+independent vectors can be prescribed independently through a left-separating form. In general,
+a sesquilinear map separates on the left exactly when it is injective in its left argument.
 
 ## Main results
 
+* `LinearMap.separatingLeft_iff_injective`, `LinearMap.SeparatingLeft.injective`: a sesquilinear
+  map is left-separating exactly when it is injective in its left argument.
 * `LinearMap.eq_of_forall_sesq_eq`: a form definite off the origin separates vectors.
 * `LinearMap.exists_linearMap_forall_apply_eq_apply`: every pairing factors through a separating
   form on a finite-dimensional space.
@@ -31,11 +34,30 @@ independent vectors can be prescribed independently through a left-separating fo
 * `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent`: through a
   left-separating form, the pairings with two linearly independent vectors can be prescribed
   independently.
+* `LinearMap.eq_sum_dualBasis`: for an involution `σ` and a form separating in its first
+  variable, every vector expands in a dual basis of a finite basis.
 -/
 
 public section
 
 namespace LinearMap
+
+section Injective
+
+variable {R R₁ R₂ M M₁ M₂ : Type*} [CommSemiring R] [Semiring R₁] [Semiring R₂]
+  [AddCommMonoid M] [Module R M] [AddCommGroup M₁] [Module R₁ M₁] [AddCommMonoid M₂]
+  [Module R₂ M₂] {I₁ : R₁ →+* R} {I₂ : R₂ →+* R} {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
+
+/-- A sesquilinear map is left-separating exactly when it is injective as a map from its left
+argument to the space of maps out of its right argument. -/
+theorem separatingLeft_iff_injective : B.SeparatingLeft ↔ Function.Injective B :=
+  separatingLeft_iff_linear_nontrivial.trans (injective_iff_map_eq_zero B).symm
+
+/-- A left-separating sesquilinear map is injective in its left argument. -/
+theorem SeparatingLeft.injective (hB : B.SeparatingLeft) : Function.Injective B :=
+  separatingLeft_iff_injective.mp hB
+
+end Injective
 
 variable {R S M P : Type*} [Semiring R] [CommSemiring S] [AddCommGroup M] [Module R M]
   [AddCommGroup P] [Module S P] {I₁ I₂ : R →+* S}
@@ -111,5 +133,26 @@ theorem SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent {K V W 
     exact hf₀ (LinearMap.prod_ext (LinearMap.ext_ring ha) (LinearMap.ext_ring hb))
   obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hφ (a, b)
   exact ⟨w, congrArg Prod.fst hw, congrArg Prod.snd hw⟩
+
+section DualBasis
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
+  (B : V →ₛₗ[σ] V →ₗ[K] K)
+
+/-- **Expansion in a dual basis.** For an involution `σ`, a form `B` separating in its first
+variable, a finite basis `b` and a dual basis `e` for `B`, every vector is
+`x = ∑ j, σ (B x (b j)) • e j`. -/
+theorem eq_sum_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι K V) {e : ι → V}
+    (he : ∀ i j, B (e i) (b j) = if i = j then 1 else 0) (x : V) :
+    x = ∑ j, σ (B x (b j)) • e j := by
+  rw [← sub_eq_zero]
+  refine hB _ fun y ↦ ?_
+  have : B (x - ∑ j, σ (B x (b j)) • e j) = 0 := by
+    refine b.ext fun k ↦ ?_
+    simp [map_sub, map_sum, map_smulₛₗ, hσ₂, he]
+  rw [this, LinearMap.zero_apply]
+
+end DualBasis
 
 end LinearMap
