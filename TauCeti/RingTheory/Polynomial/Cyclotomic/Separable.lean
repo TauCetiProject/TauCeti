@@ -26,8 +26,8 @@ equivalent:
   (`Polynomial.isRoot_cyclotomic_iff_isUnit_pow_sub_one`);
 * `ζ ^ n = 1` and the image of `ζ` in `R ⧸ p` is a primitive `n`th root of unity for every prime
   ideal `p` (`Polynomial.isRoot_cyclotomic_iff_forall_isPrimitiveRoot`); more generally, the image
-  of a root of `Φ_n` under any ring homomorphism into a domain is a primitive `n`th root of unity
-  (`Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic`).
+  of a root of `Φ_n` under any ring homomorphism into a domain in which `n ≠ 0` is a primitive
+  `n`th root of unity (`Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic`).
 
 The condition `ζ ^ n = 1` cannot be dropped from the last item: over `ℚ[ε]/(ε²)` the element
 `1 + ε` is a primitive first root of unity modulo the only prime ideal, but is not a root of

@@ -23,7 +23,8 @@ General commutative-algebra facts relating `Algebra.adjoin` and `Submodule.span`
   for an `R`-submodule `F ⊆ D` is `⨆ n : ℕ, F ^ n`.
 * `Submodule.eventually_mem_span_subringClosure`, `Submodule.eventually_mem_span_Icc`:
   elements of a span eventually lie in the span over a finitely generated subring, and for a
-  finite family indexed by `ℤ`, on a symmetric interval `[-k, k]`.
+  finite family in the span of a `ℤ`-indexed family `T`, with coefficients supported on a
+  symmetric interval `[-k, k]`.
 * `Submodule.mem_span_range_zpowers_of_mem_adjoin`: every element of `Algebra.adjoin A {τ, τ⁻¹}`
   lies in the `A`-span of the integer powers of `τ : Dˣ`.
 

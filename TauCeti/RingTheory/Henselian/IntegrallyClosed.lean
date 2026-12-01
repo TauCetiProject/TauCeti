@@ -30,13 +30,12 @@ The main application is to valuation rings: a valuation ring with separably clos
 is strictly henselian, and a valuation ring with algebraically closed fraction field is strictly
 henselian with algebraically closed residue field. The same local statement shows that the local
 rings of a normal integral scheme with separably closed function field are strictly henselian.
+Similarly, any absolutely integrally closed local ring is henselian.
 
 ## Main results
 
 * `TauCeti.HenselianLocalRing.of_isIntegrallyClosed_of_isSepClosed`: an integrally closed local
   domain with separably closed fraction field is henselian.
-* `TauCeti.IsAbsolutelyIntegrallyClosed.henselianLocalRing`: an absolutely integrally closed local
-  ring is henselian.
 * `TauCeti.isSepClosed_residueField_of_isIntegrallyClosed`: its residue field is separably closed.
 * `TauCeti.IsStrictlyHenselianLocalRing.of_isIntegrallyClosed_of_isSepClosed`: it is strictly
   henselian.
@@ -44,6 +43,8 @@ rings of a normal integral scheme with separably closed function field are stric
   closed, so is the residue field.
 * `TauCeti.ValuationRing.isStrictlyHenselianLocalRing`,
   `TauCeti.ValuationRing.isAlgClosed_residueField`: the specialisations to valuation rings.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.henselianLocalRing`: an absolutely integrally closed local
+  ring is henselian.
 
 ## References
 
