@@ -35,21 +35,24 @@ the Selmer lengths at all specialisations at once (`TauCeti.isLeast_length_cocyc
 and a minor attaining the length at one point bounds it at every other point
 (`TauCeti.exists_mem_rowLatticeMinors_length_cocycleSelmerModule`).
 
-The main example is the family of twists of a representation `ρ : G → Mₙ(O)` by characters
+The main example is the family of polynomial twists of a map `ρ : G → Mₙ(O)` by maps
 `h_j : G → ℤ/q`, `j ∈ σ`: over `Λ = O[X_j : j ∈ σ]` the *polynomial twist*
-`ψ_X(g) = ∏_j (1 + X_j)^(h_j(g))` (`TauCeti.polynomialTwist`, exponents read in `[0, q)`) gives the
-matrices `ψ_X(g) ρ(g)` (`TauCeti.polynomialTwistRep`), whose specialisation at a point `x ∈ O'^σ`
-over `e : O → O'` is the twist `ψ_x(g) e(ρ(g))`; at `x_j = ζ_j - 1` for roots of unity `ζ_j` it is
-the twist by the characters `ζ_j^(h_j)`. If the `h_j` are constant along the cosets of `N` and
-`ρ ≡ ρ(g)` modulo `a` there, the Selmer lengths of all twists at all points are least valuations
-of one set of polynomials (`TauCeti.isLeast_length_cocycleSelmerModule_polynomialTwist`).
+`ψ_X(g) = ∏_j (1 + X_j)^(h_j(g))` (`TauCeti.polynomialTwist`, with `h_j(g)` read through
+`ZMod.val`: in `[0, q)` for `q > 0`, and as the absolute value for `q = 0`) gives the matrix-valued
+map `g ↦ ψ_X(g) ρ(g)` (`TauCeti.polynomialTwistRep`), whose specialisation at a point `x ∈ O'^σ`
+over `e : O → O'` is the matrix-valued map `g ↦ ψ_x(g) e(ρ(g))`. When `q > 0`, the `h_j` are
+homomorphisms and the `ζ_j` are `q`-th roots of unity, the specialisation at `x_j = ζ_j - 1` is
+`g ↦ χ(g) e(ρ(g))` for the character `χ = ∏_j ζ_j^(h_j)`; if moreover `ρ` is a representation, this
+is the twist of `e ∘ ρ` by `χ`. If the `h_j` are constant along the cosets of `N` and
+`ρ ≡ ρ(g)` modulo `a` there, the Selmer lengths of all these specialisations at all points are least
+valuations of one set of polynomials (`TauCeti.isLeast_length_cocycleSelmerModule_polynomialTwist`).
 
-The vanishing on `N` is part of the conditions. For a profinite group with finitely many
-continuous characters to `ℤ/m` on an open subgroup, one open normal subgroup `N` carries no
-nonzero continuous cocycle for discrete coefficients killed by `m` on which that open subgroup acts
-trivially (`TauCeti.ContCohomology.exists_openNormalSubgroup_forall_mem_Z1`); for such an `N` every
-locally constant cocycle with these coefficients vanishes on `N`, and the condition is
-automatic.
+The vanishing on `N` is part of the conditions. For a topological group `G` with an open subgroup
+`U` of finite index that has only finitely many continuous homomorphisms to `ℤ/m`, there is one open
+normal subgroup `N ≤ U` of `G` such that every continuous cocycle on `G` with values in a discrete
+`G`-module killed by `m` on which `U` acts trivially restricts to zero on `N`
+(`TauCeti.ContCohomology.exists_openNormalSubgroup_forall_mem_Z1`); for such an `N` and such
+coefficients the vanishing condition on `N` is automatic.
 
 ## Main definitions
 
@@ -67,7 +70,7 @@ automatic.
 * `TauCeti.exists_mem_rowLatticeMinors_length_cocycleSelmerModule`: a minor that computes the
   length at one point bounds the length at every point.
 * `TauCeti.isLeast_length_cocycleSelmerModule_polynomialTwist`: the statement for the polynomial
-  twists of a representation.
+  twists of a matrix-valued map.
 
 ## Provenance
 
@@ -110,8 +113,11 @@ of a function `w : G ⧸ N → Bⁿ`, and its rows are the equations
 * `∑_{g} ∑_s R(g)_{ps} w(g)_s = 0` for `R ∈ L` (the relations);
 * `w(1)_p = 0` (vanishing on `N`).
 
-Its image under a ring homomorphism `ev : Λ → O` presents the Selmer module of the cocycles for
-`ev ∘ ρ` vanishing on `X ∪ N` and obeying `ev(L)` (`TauCeti.cocycleSelmerModuleEquivKer`). -/
+When `G` is a topological group, `N` is open and `ρ` is constant modulo `a` along the cosets of
+`N` (`a ∣ ρ(gm) - ρ(g)` entrywise for `m ∈ N`), the kernel of its image under a ring homomorphism
+`ev : Λ → O` on `(O/(ev a))^((G ⧸ N) × n)` is the Selmer module of the cocycles for `ev ∘ ρ`
+vanishing on `X ∪ N` and obeying `ev(L)` (`TauCeti.cocycleSelmerModuleEquivKer`). Without these
+hypotheses it need not present that Selmer module. -/
 def cocycleSelmerMatrix (ρ : G → Matrix n n Λ) (X : Set G) (L : Set (G →₀ Matrix n n Λ)) :
     Matrix (((G ⧸ N) × (G ⧸ N) × n) ⊕ (X × n) ⊕ (L × n) ⊕ n) ((G ⧸ N) × n) Λ :=
   Matrix.fromRows
@@ -315,9 +321,10 @@ section PolynomialTwist
 variable {G : Type*} {O : Type*} [CommRing O] {σ : Type*} [Fintype σ] {q : ℕ}
 
 /-- **The polynomial twist** `ψ_X(g) = ∏_j (1 + X_j)^(h_j(g))` in `O[X_j : j ∈ σ]`, with the
-exponents `h_j(g) ∈ ℤ/q` read in `[0, q)`. Specialising `X_j` to `ζ_j - 1` for `q`-th roots of
-unity `ζ_j` gives the character `g ↦ ∏_j ζ_j^(h_j(g))`
-(`TauCeti.eval₂_sub_one_polynomialTwist`). -/
+exponents `h_j(g) ∈ ℤ/q` read through `ZMod.val`: in `[0, q)` when `q > 0`, and as the absolute
+value of the integer `h_j(g)` when `q = 0`. Specialising `X_j` to `ζ_j - 1` gives
+`g ↦ ∏_j ζ_j^(h_j(g))` (`TauCeti.eval₂_sub_one_polynomialTwist`); when `q > 0`, the `ζ_j` are
+`q`-th roots of unity and the `h_j` are homomorphisms, this is a character of `G`. -/
 def polynomialTwist (h : σ → G → ZMod q) (g : G) : MvPolynomial σ O :=
   ∏ j, (1 + MvPolynomial.X j) ^ (h j g).val
 
@@ -337,14 +344,16 @@ theorem eval₂_sub_one_polynomialTwist {O' : Type*} [CommRing O'] (e : O →+* 
 
 variable {n : Type*}
 
-/-- **The polynomially twisted representation** `g ↦ ψ_X(g) ρ(g)` over `O[X_j : j ∈ σ]`, whose
-specialisations are the twists of `ρ` by the characters `h_j`
-(`TauCeti.mapMatrix_eval₂Hom_polynomialTwistRep`). -/
+/-- **The polynomial twist of a matrix-valued map** `g ↦ ψ_X(g) ρ(g)` over `O[X_j : j ∈ σ]`.
+Its specialisations are the matrix-valued maps `g ↦ ψ_x(g) e(ρ(g))`
+(`TauCeti.mapMatrix_eval₂Hom_polynomialTwistRep`); they are twists of the representation `e ∘ ρ`
+by characters when `ρ` is a representation, `q > 0`, the `h_j` are homomorphisms and the `x_j + 1`
+are `q`-th roots of unity. -/
 def polynomialTwistRep (ρ : G → Matrix n n O) (h : σ → G → ZMod q) (g : G) :
     Matrix n n (MvPolynomial σ O) :=
   (polynomialTwist h g : MvPolynomial σ O) • (ρ g).map MvPolynomial.C
 
-/-- The specialisation of the twisted representation at `x` over `e : O → O'` is the twist
+/-- The specialisation of `TauCeti.polynomialTwistRep ρ h` at `x` over `e : O → O'` is the matrix
 `ψ_x(g) e(ρ(g))`. -/
 theorem mapMatrix_eval₂Hom_polynomialTwistRep [Fintype n] [DecidableEq n] {O' : Type*}
     [CommRing O'] (e : O →+* O') (x : σ → O') (ρ : G → Matrix n n O) (h : σ → G → ZMod q) (g : G) :
@@ -354,7 +363,7 @@ theorem mapMatrix_eval₂Hom_polynomialTwistRep [Fintype n] [DecidableEq n] {O' 
   simp [polynomialTwistRep]
 
 /-- If the `h_j` are constant along the cosets of `N` and `ρ` is constant modulo `a` there, then
-the twisted representation is constant modulo `a` there. -/
+the polynomial twist `TauCeti.polynomialTwistRep ρ h` is constant modulo `a` there. -/
 theorem C_dvd_polynomialTwistRep_mul_sub [Group G] {N : Subgroup G} {ρ : G → Matrix n n O}
     {h : σ → G → ZMod q} {a : O} (hh : ∀ j g, ∀ m ∈ N, h j (g * m) = h j g)
     (hρ : ∀ g, ∀ m ∈ N, ∀ p s, a ∣ ρ (g * m) p s - ρ g p s) (g : G) {m : G} (hm : m ∈ N)
@@ -370,9 +379,9 @@ theorem C_dvd_polynomialTwistRep_mul_sub [Group G] {N : Subgroup G} {ρ : G → 
 normal subgroup of finite index, `h_j : G → ℤ/q` constant along the cosets of `N`, and
 `ρ : G → Mₙ(O)` constant modulo `a` along them. For every homomorphism `e : O → O'` to a discrete
 valuation ring with `e a ≠ 0` and every `x ∈ O'^σ`, the length of the Selmer module of the cocycles
-`G → (O'/(e a))ⁿ` for the twist `g ↦ ψ_x(g) e(ρ(g))` vanishing on `X ∪ N` and obeying `e(L)` is the
-least valuation of `P(x)` for `P` among the maximal minors of the Selmer matrix of the twisted
-representation over `O[X_j]`, stacked on `a • 1`. -/
+`G → (O'/(e a))ⁿ` for the matrix-valued map `g ↦ ψ_x(g) e(ρ(g))` vanishing on `X ∪ N` and obeying
+`e(L)` is the least valuation of `P(x)` for `P` among the maximal minors of the Selmer matrix of
+`TauCeti.polynomialTwistRep ρ h` over `O[X_j]`, stacked on `a • 1`. -/
 theorem isLeast_length_cocycleSelmerModule_polynomialTwist [Fintype n] [DecidableEq n] [Group G]
     [TopologicalSpace G] [SeparatelyContinuousMul G] {N : Subgroup G} [N.Normal] [Fintype (G ⧸ N)]
     [DecidableEq (G ⧸ N)]
