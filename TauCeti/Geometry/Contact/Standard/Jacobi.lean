@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Jacobi
 public import TauCeti.Geometry.Contact.Standard
+import TauCeti.Geometry.Contact.Rescale
 import TauCeti.Geometry.Contact.Standard.Hamiltonian
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.Prod
@@ -46,6 +47,20 @@ brackets of coordinates. For instance the three terms of the Jacobi identity
 `{x, {y, z}} + {y, {z, x}} + {z, {x, y}} = 0` become `{x, y} = -1`, `{y, 0} = 0` and
 `{z, -1} = R_α z = 1`, the last two by `TauCeti.SmoothForm.IsContactForm.jacobiBracket_const_right`.
 
+The same computations fix the transition law between trivializations of the contact line. For the
+contact form `α' = 2α`, which has the same kernel and coorientation, the field `X_x = -∂_y` takes
+the value `α'(X_x) = 2x`
+(`TauCeti.two_smul_standardContactForm_apply_contactHamiltonianVectorField_x`), and it is the
+`α'`-Hamiltonian field of `2x`
+(`TauCeti.contactHamiltonianVectorField_two_smul_standardContactForm_two_mul_x`): the section of
+the contact line represented by `x` for `α` is represented by `2x` for `α'`. Accordingly
+`{2x, 2y}_(α') = -2 = 2 {x, y}_α`
+(`TauCeti.jacobiBracket_two_smul_standardContactForm_two_mul_x_two_mul_y`), an instance of
+`{h f, h g}_(h α) = h {f, g}_α` (`TauCeti.SmoothForm.IsContactForm.jacobiBracket_of_eq_smul`). The
+rule `f ↦ f / h` would represent the section by `x / 2`, whose `α'`-Hamiltonian field is
+`-¼ ∂_y ≠ X_x` (`TauCeti.contactHamiltonianVectorField_two_smul_standardContactForm_x_div_two`,
+`TauCeti.contactHamiltonianVectorField_two_smul_standardContactForm_x_div_two_ne`).
+
 ## Main results
 
 * `TauCeti.jacobiBracket_standardContactForm`: the Jacobi bracket of `dz - x dy` in coordinates.
@@ -53,6 +68,11 @@ brackets of coordinates. For instance the three terms of the Jacobi identity
   `TauCeti.jacobiBracket_standardContactForm_z_x`: the brackets of the coordinate functions.
 * `TauCeti.mlieBracket_contactHamiltonianVectorField_standardContactForm_x_y`:
   `[X_x, X_y] = X_(-1) = -∂_z`.
+* `TauCeti.contactHamiltonianVectorField_two_smul_standardContactForm_two_mul_x`,
+  `TauCeti.jacobiBracket_two_smul_standardContactForm_two_mul_x_two_mul_y`: for `α' = 2α`, the
+  `α'`-Hamiltonian field of `2x` is `X_x`, and `{2x, 2y}_(α') = -2`.
+* `TauCeti.contactHamiltonianVectorField_two_smul_standardContactForm_x_div_two_ne`: the
+  `α'`-Hamiltonian field of `x / 2` is not `X_x`.
 
 ## References
 
@@ -124,5 +144,77 @@ theorem mlieBracket_contactHamiltonianVectorField_standardContactForm_x_y :
       contDiff_fst.contMDiff contDiff_snd.fst.contMDiff, jacobiBracket_standardContactForm_x_y,
     isContactForm_standardContactForm.contactHamiltonianVectorField_const,
     funext reebVectorField_standardContactForm, neg_one_smul]
+
+/-! ### Changing the contact form to `2α` -/
+
+/-- The contact form `α' = 2α` is `2` times `dz - x dy` at every point, the hypothesis of the
+transition laws of `TauCeti.Geometry.Contact.Rescale` for the constant multiplier `2`. -/
+private theorem two_smul_standardContactForm_val (p : ℝ × ℝ × ℝ) :
+    ((2 : ℝ) • standardContactForm).val p = (fun _ ↦ (2 : ℝ)) p • standardContactForm.val p := by
+  rw [Submodule.coe_smul, Pi.smul_apply]
+
+/-- **`X_x` in the trivialization `α' = 2α`.** The contact Hamiltonian vector field of `2x` for
+`α' = 2 (dz - x dy)` is `X_x = -∂_y`, the field of `x` for `dz - x dy`
+(`TauCeti.contactHamiltonianVectorField_standardContactForm_x`). So the section of the contact
+line represented by `x` for `α` is represented by `2x`, not by `x / 2`, for `α'`. -/
+theorem contactHamiltonianVectorField_two_smul_standardContactForm_two_mul_x :
+    ((2 : ℝ) • standardContactForm).contactHamiltonianVectorField (fun q ↦ 2 * q.1) =
+      standardContactForm.contactHamiltonianVectorField fun q ↦ q.1 := by
+  -- `fun q ↦ 2 * q.1` is `(fun _ ↦ 2) * fun q ↦ q.1` by `Pi.mul_def`.
+  exact isContactForm_standardContactForm.contactHamiltonianVectorField_of_eq_smul
+    contMDiff_const (fun _ ↦ two_ne_zero) two_smul_standardContactForm_val
+    (contDiff_fst.contMDiff.mdifferentiable one_ne_zero)
+
+/-- The form `α' = 2α` takes the value `2x` on `X_x = -∂_y`. -/
+theorem two_smul_standardContactForm_apply_contactHamiltonianVectorField_x (p : ℝ × ℝ × ℝ) :
+    ((2 : ℝ) • standardContactForm).val p
+        ![standardContactForm.contactHamiltonianVectorField (fun q ↦ q.1) p] = 2 * p.1 := by
+  rw [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    standardContactForm_apply]
+  simp
+
+/-- **The Jacobi bracket in the trivialization `α' = 2α`.** For `α' = 2 (dz - x dy)`,
+`{2x, 2y}_(α') = -2 = 2 {x, y}_α`, as the transition law `{h f, h g}_(h α) = h {f, g}_α` requires
+for `h = 2`. -/
+theorem jacobiBracket_two_smul_standardContactForm_two_mul_x_two_mul_y :
+    ((2 : ℝ) • standardContactForm).jacobiBracket (fun q ↦ 2 * q.1) (fun q ↦ 2 * q.2.1) =
+      fun _ ↦ -2 := by
+  funext p
+  have h := isContactForm_standardContactForm.jacobiBracket_of_eq_smul
+    contMDiff_const (fun _ ↦ two_ne_zero) two_smul_standardContactForm_val
+    (contDiff_fst.contMDiff.mdifferentiable one_ne_zero)
+    (contDiff_snd.fst.contMDiff.mdifferentiable one_ne_zero) p
+  rw [jacobiBracket_standardContactForm_x_y] at h
+  -- The Hamiltonians `fun q ↦ 2 * g q` of the goal are `(fun _ ↦ 2) * g` of `h` by `Pi.mul_def`.
+  exact h.trans (by norm_num)
+
+/-- **The rule `f ↦ f / h` is wrong.** For `α' = 2 (dz - x dy)`, the contact Hamiltonian vector
+field of `x / 2` is `-¼ ∂_y`, not `X_x = -∂_y`. -/
+theorem contactHamiltonianVectorField_two_smul_standardContactForm_x_div_two (p : ℝ × ℝ × ℝ) :
+    (((2 : ℝ) • standardContactForm).contactHamiltonianVectorField (fun q ↦ q.1 / 2) p :
+        ℝ × ℝ × ℝ) = (0, -1 / 4, 0) := by
+  have hf : MDifferentiable 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ) ((1 / 4 : ℝ) • fun q : ℝ × ℝ × ℝ ↦ q.1) :=
+    (contDiff_fst.const_smul (1 / 4 : ℝ)).contMDiff.mdifferentiable one_ne_zero
+  have h := isContactForm_standardContactForm.contactHamiltonianVectorField_of_eq_smul
+    contMDiff_const (fun _ ↦ two_ne_zero) two_smul_standardContactForm_val hf
+  have hx : (fun q : ℝ × ℝ × ℝ ↦ q.1 / 2) =
+      (fun _ ↦ (2 : ℝ)) * (1 / 4 : ℝ) • fun q : ℝ × ℝ × ℝ ↦ q.1 := by
+    funext q
+    simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  rw [hx, h, SmoothForm.contactHamiltonianVectorField_const_smul,
+    contactHamiltonianVectorField_standardContactForm_x]
+  exact (Prod.smul_mk _ _ _).trans (by norm_num)
+
+/-- The field `-¼ ∂_y` of `x / 2` for `α' = 2α` differs from `X_x = -∂_y`, so `x / 2` does not
+represent the section of the contact line represented by `x` for `α`. -/
+theorem contactHamiltonianVectorField_two_smul_standardContactForm_x_div_two_ne :
+    ((2 : ℝ) • standardContactForm).contactHamiltonianVectorField (fun q ↦ q.1 / 2) ≠
+      standardContactForm.contactHamiltonianVectorField fun q ↦ q.1 := by
+  intro h
+  have h0 := congrArg (fun X ↦ (X 0 : ℝ × ℝ × ℝ).2.1) h
+  simp only [contactHamiltonianVectorField_two_smul_standardContactForm_x_div_two,
+    contactHamiltonianVectorField_standardContactForm_x] at h0
+  norm_num at h0
 
 end TauCeti
