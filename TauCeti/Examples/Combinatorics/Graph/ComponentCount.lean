@@ -115,6 +115,11 @@ public theorem componentCount_edgeWithIsolatedLoop : edgeWithIsolatedLoop.compon
   rw [Nat.card_congr componentEquiv]
   simp
 
+/-- The component count is bounded by the finite actual vertex set, not the ambient type. -/
+public theorem componentCount_edgeWithIsolatedLoop_le_ncard_vertexSet :
+    edgeWithIsolatedLoop.componentCount ≤ V(edgeWithIsolatedLoop).ncard :=
+  edgeWithIsolatedLoop.componentCount_le_ncard_vertexSet
+
 /-- The looped vertex is an isolated connected component. -/
 public theorem isConnectedComponentOf_induce_none_edgeWithIsolatedLoop :
     (edgeWithIsolatedLoop.induce {none}).IsConnectedComponentOf edgeWithIsolatedLoop :=
