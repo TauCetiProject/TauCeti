@@ -64,6 +64,24 @@ theorem baseChangeSMulAlgHom_tmul (a : k) (r : R) :
       (Algebra.lsmul F E V a).baseChange (E ⊗[F] R) * algebraMap (E ⊗[F] R) _ (1 ⊗ₜ r) :=
   (rfl)
 
+/-- `a ⊗ r` sends `e ⊗ v` to `e (1 ⊗ r) ⊗ a v`. -/
+@[simp]
+theorem baseChangeSMulAlgHom_tmul_tmul (a : k) (r : R) (e : E ⊗[F] R) (v : V) :
+    baseChangeSMulAlgHom F E k V R (a ⊗ₜ r) (e ⊗ₜ v) = (e * (1 ⊗ₜ r)) ⊗ₜ (a • v) := by
+  simp [baseChangeSMulAlgHom_tmul, TensorProduct.smul_tmul', mul_comm]
+
+/-- In the basis `1 ⊗ b_i` of `(E ⊗_F R) ⊗_E V`, `a ⊗ r` acts by the matrix of `a | V` in the
+basis `b`, mapped to `E ⊗_F R`, times the scalar `1 ⊗ r`. -/
+theorem toMatrix_baseChangeSMulAlgHom_tmul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι E V) (a : k) (r : R) :
+    haveI : SMulCommClass k E V := .symm E k V
+    LinearMap.toMatrix (Algebra.TensorProduct.basis (E ⊗[F] R) b)
+        (Algebra.TensorProduct.basis (E ⊗[F] R) b) (baseChangeSMulAlgHom F E k V R (a ⊗ₜ r)) =
+      (LinearMap.toMatrix b b (Algebra.lsmul F E V a)).map (algebraMap E (E ⊗[F] R)) *
+        Matrix.scalar ι (1 ⊗ₜ r : E ⊗[F] R) := by
+  rw [baseChangeSMulAlgHom_tmul, LinearMap.toMatrix_mul, LinearMap.toMatrix_baseChange,
+    LinearMap.toMatrix_algebraMap]
+
 /-- **The determinant of the scalar action after base change.** For a commutative `F`-algebra
 `R`, the map `a ↦ det_{E ⊗_F R}(a | (E ⊗_F R) ⊗_E V)` from `k ⊗_F R` to `E ⊗_F R`. -/
 noncomputable def smulDetBaseChange : k ⊗[F] R →* E ⊗[F] R :=
@@ -91,17 +109,19 @@ theorem smulDetBaseChange_congr {W : Type*} [AddCommGroup W] [Module E W] [Modul
   | add x y hx hy => rw [map_add, map_add, LinearMap.add_comp, LinearMap.comp_add, hx, hy]
   | tmul x r =>
     ext v
-    simp [baseChangeSMulAlgHom_tmul, eR, eE]
+    simp [eR, eE]
 
 /-- **Compatibility with the determinant on `V`.** For `V` free of finite rank over `E`, the
 determinant of `a ⊗ 1` after base change is `det_E(a | V) ⊗ 1`. -/
+@[simp]
 theorem smulDetBaseChange_tmul_one [Module.Free E V] [Module.Finite E V] (a : k) :
-    smulDetBaseChange F E k V R (a ⊗ₜ 1) =
-      Algebra.TensorProduct.includeLeft (S := F) (smulDet E k V a) := by
+    smulDetBaseChange F E k V R (a ⊗ₜ 1) = smulDet E k V a ⊗ₜ 1 := by
   have : SMulCommClass k E V := .symm E k V
+  -- `Algebra.lsmul F E V a` and `DistribSMul.toLinearMap E V a` are both `v ↦ a • v`.
+  have ha : Algebra.lsmul F E V a = DistribSMul.toLinearMap E V a := LinearMap.ext fun _ ↦ rfl
   rw [smulDetBaseChange_apply, baseChangeSMulAlgHom_tmul, ← Algebra.TensorProduct.one_def,
-    map_one, mul_one, LinearMap.det_baseChange, smulDet_apply]
-  rfl
+    map_one, mul_one, LinearMap.det_baseChange, Algebra.TensorProduct.algebraMap_apply,
+    Algebra.algebraMap_self, RingHom.id_apply, ha, smulDet_apply]
 
 /-- **Naturality in `R`.** For `V` free of finite rank over `E` and an `F`-algebra homomorphism
 `φ : R → S`, `(id ⊗ φ)(N_R(a)) = N_S((id ⊗ φ)(a))`, where `N_R` is the determinant of the scalar
@@ -124,26 +144,12 @@ theorem smulDetBaseChange_map [Module.Free E V] [Module.Finite E V]
     ((LinearMap.toMatrixAlgEquiv bS).toAlgHom.restrictScalars F).comp
       (baseChangeSMulAlgHom F E k V S)
   have hΘ : (ψ.mapMatrix).comp ΘR = ΘS.comp (Algebra.TensorProduct.map (AlgHom.id F k) φ) := by
-    ext x : 2
-    · ext i j
-      simp only [ΘR, ΘS, ψ, bR, bS, AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
-        Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply, baseChangeSMulAlgHom_tmul,
-        ← Algebra.TensorProduct.one_def, mul_one, AlgHom.restrictScalars_apply,
-        AlgEquiv.coe_toAlgHom, LinearMap.toMatrixAlgEquiv_apply, AlgHom.mapMatrix_apply,
-        Matrix.map_apply]
-      simp [Algebra.TensorProduct.algebraMap_apply]
-    · ext i j
-      simp only [ΘR, ΘS, ψ, bR, bS, AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply,
-        Algebra.TensorProduct.map_tmul, baseChangeSMulAlgHom_tmul, map_one,
-        AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom, LinearMap.toMatrixAlgEquiv_apply,
-        AlgHom.mapMatrix_apply, Matrix.map_apply]
-      simp only [LinearMap.baseChange_one, one_mul, Algebra.TensorProduct.basis_apply,
-        Module.algebraMap_end_apply, map_smul, Algebra.TensorProduct.basis_repr_tmul,
-        Module.Basis.repr_self, Finsupp.mapRange_single, Algebra.TensorProduct.algebraMap_apply,
-        Algebra.algebraMap_self, RingHom.id_apply, one_smul, Finsupp.smul_single, smul_eq_mul,
-        Algebra.TensorProduct.tmul_mul_tmul, mul_one]
-      rw [Finsupp.single_apply, Finsupp.single_apply]
-      split_ifs <;> simp
+    refine Algebra.TensorProduct.ext' fun a r ↦ ?_
+    simp only [ΘR, ΘS, bR, bS, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+      AlgEquiv.coe_toAlgHom, LinearMap.toMatrixAlgEquiv, AlgEquiv.ofLinearEquiv_apply,
+      Algebra.TensorProduct.map_tmul, AlgHom.id_apply, toMatrix_baseChangeSMulAlgHom_tmul]
+    ext i j
+    simp [ψ, Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply]
   rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR,
     ← LinearMap.det_toMatrix bS]
   have := congr($hΘ a)

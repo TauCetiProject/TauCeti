@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Determinant.SMul.BaseChange
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Basic
-import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The reflex norm on points in a `ℚ`-algebra
@@ -87,7 +86,6 @@ noncomputable def reflexNormBaseChange (Φ : CMType E) (hk : Φ.reflexField ≤ 
   let ρ : E →+* Module.End k (Fin n → k) := (Φ.exists_trace_eq_typeTrace hk).choose_spec.choose
   letI := Module.compHom (Fin n → k) ρ
   haveI := SMul.comp.smulCommClass (α := Fin n → k) (β := k) ρ
-  haveI : IsScalarTower ℚ E (Fin n → k) := ρ.toRatAlgHom.isScalarTower_compHom
   smulDetBaseChange ℚ E k (Fin n → k) R
 
 /-- **The reflex norm on `R`-points is the determinant on any representation with the type
@@ -107,7 +105,6 @@ theorem reflexNormBaseChange_eq_smulDetBaseChange (Φ : CMType E) (hk : Φ.refle
     (Φ.exists_trace_eq_typeTrace hk).choose_spec.choose_spec
   let := Module.compHom (Fin n → k) ρ
   have := SMul.comp.smulCommClass (α := Fin n → k) (β := k) ρ
-  have : IsScalarTower ℚ E (Fin n → k) := ρ.toRatAlgHom.isScalarTower_compHom
   refine smulDetBaseChange_eq_of_trace_eq Φ (fun c ↦ ?_) hV R
   rw [DistribSMul.toLinearMap_compHom]
   exact hρ c
@@ -133,42 +130,15 @@ variable {E : Type*} [Field E] [NumberField E] {k : IntermediateField ℚ ℂ}
 -- A number field is formally unramified over `ℚ`, so its reflex norm is defined.
 attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
 
-/-- **A free representation computing the reflex norm on `R`-points.** For `k` of finite degree,
-the representation `V` with the type trace is free of finite rank over the number field `E`, and
-the reflex norms on rational points and on `R`-points are the determinants on `V` and on
-`(E ⊗_ℚ R) ⊗_E V`. -/
-private theorem exists_reflexNorm_reflexNormBaseChange [FiniteDimensional ℚ k] (Φ : CMType E)
-    (hk : Φ.reflexField ≤ k) (R S : Type*) [CommRing R] [Algebra ℚ R] [CommRing S]
-    [Algebra ℚ S] :
-    ∃ (V : Type) (_ : AddCommGroup V) (_ : Module k V) (_ : Module E V)
-      (_ : SMulCommClass E k V) (_ : Module ℚ V) (_ : IsScalarTower ℚ E V)
-      (_ : IsScalarTower ℚ k V) (_ : Module.Finite E V),
-      Φ.reflexNorm hk = smulDet E k V ∧
-        Φ.reflexNormBaseChange hk R = smulDetBaseChange ℚ E k V R ∧
-          Φ.reflexNormBaseChange hk S = smulDetBaseChange ℚ E k V S := by
-  obtain ⟨n, ρ, hρ⟩ := Φ.exists_trace_eq_typeTrace hk
-  let V := Fin n → k
-  let := Module.compHom V ρ
-  have := SMul.comp.smulCommClass (α := V) (β := k) ρ
-  have : IsScalarTower ℚ E V := ρ.toRatAlgHom.isScalarTower_compHom
-  have hV (c : E) : (LinearMap.trace k V (DistribSMul.toLinearMap k V c) : ℂ) = Φ.typeTrace c := by
-    rw [DistribSMul.toLinearMap_compHom]
-    exact hρ c
-  have : Module.Finite ℚ V := Module.Finite.trans k V
-  have : Module.Finite E V := Module.Finite.of_restrictScalars_finite ℚ E V
-  exact ⟨V, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, reflexNorm_eq_smulDet Φ hk V hV,
-    reflexNormBaseChange_eq_smulDetBaseChange Φ hk R V hV,
-    reflexNormBaseChange_eq_smulDetBaseChange Φ hk S V hV⟩
-
 /-- **The reflex norm on `R`-points extends the reflex norm on rational points.** For a number
 field `E` and `k` of finite degree, `N_{k,Φ}(a ⊗ 1) = N_{k,Φ}(a) ⊗ 1` for `a ∈ k`. -/
+@[simp]
 theorem reflexNormBaseChange_tmul_one [FiniteDimensional ℚ k] (Φ : CMType E)
     (hk : Φ.reflexField ≤ k) (R : Type*) [CommRing R] [Algebra ℚ R] (a : k) :
     Φ.reflexNormBaseChange hk R (a ⊗ₜ 1) = Φ.reflexNorm hk a ⊗ₜ 1 := by
-  obtain ⟨V, _, _, _, _, _, _, _, _, hN, hNR, -⟩ :=
-    exists_reflexNorm_reflexNormBaseChange Φ hk R R
-  rw [hNR, hN, smulDetBaseChange_tmul_one, Algebra.TensorProduct.includeLeft_apply]
+  obtain ⟨V, _, _, _, _, _, _, _, hV, hfin, hN⟩ := Φ.exists_reflexNorm_eq_smulDet hk
+  have := hfin.2 ‹_›
+  rw [reflexNormBaseChange_eq_smulDetBaseChange Φ hk R V hV, hN, smulDetBaseChange_tmul_one]
 
 /-- **Naturality of the reflex norm on `R`-points.** For a number field `E`, `k` of finite degree
 and a `ℚ`-algebra homomorphism `φ : R → S`, `(id ⊗ φ)(N_{k,Φ}(a)) = N_{k,Φ}((id ⊗ φ)(a))`. -/
@@ -177,9 +147,10 @@ theorem reflexNormBaseChange_map [FiniteDimensional ℚ k] (Φ : CMType E) (hk :
     (a : k ⊗[ℚ] R) :
     Algebra.TensorProduct.map (AlgHom.id ℚ E) φ (Φ.reflexNormBaseChange hk R a) =
       Φ.reflexNormBaseChange hk S (Algebra.TensorProduct.map (AlgHom.id ℚ k) φ a) := by
-  obtain ⟨V, _, _, _, _, _, _, _, _, -, hNR, hNS⟩ :=
-    exists_reflexNorm_reflexNormBaseChange Φ hk R S
-  rw [hNR, hNS, smulDetBaseChange_map]
+  obtain ⟨V, _, _, _, _, _, _, _, hV, hfin, -⟩ := Φ.exists_reflexNorm_eq_smulDet hk
+  have := hfin.2 ‹_›
+  rw [reflexNormBaseChange_eq_smulDetBaseChange Φ hk R V hV,
+    reflexNormBaseChange_eq_smulDetBaseChange Φ hk S V hV, smulDetBaseChange_map]
 
 /-- **Naturality of the reflex norm on units.** For a number field `E`, `k` of finite degree and a
 `ℚ`-algebra homomorphism `φ : R → S`, the reflex norms on `(k ⊗_ℚ R)ˣ` and `(k ⊗_ℚ S)ˣ` are
