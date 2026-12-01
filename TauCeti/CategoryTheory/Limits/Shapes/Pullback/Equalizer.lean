@@ -18,6 +18,10 @@ relative diagonal `Y ⟶ Y ×_S Y` along `(u, v) : X ⟶ Y ×_S Y`
 It transfers properties of the diagonal of `t`, such as being a closed immersion for a separated
 morphism of schemes, to the inclusion of the equalizer.
 
+The proof of `CategoryTheory.Limits.isPullback_equalizer_diagonal` is adapted from Mathlib's proof
+of `CategoryTheory.Limits.isPullback_equalizer_prod`, with the projections of `Y ×_S Y` in place
+of those of `Y ⨯ Y`.
+
 ## References
 
 * The Stacks Project, tag 01KM, whose proof identifies the equalizer of two morphisms over `S`
