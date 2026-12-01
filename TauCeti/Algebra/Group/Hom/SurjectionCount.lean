@@ -16,7 +16,8 @@ import Mathlib.Data.FunLike.Fintype
 `TauCeti.surjCard` uses `Nat.card` to count surjective `AddMonoidHom`s.
 `TauCeti.surjCard_congr` gives invariance under additive equivalences. The count is bounded
 by the number of homomorphisms when this number is finite, is one for a trivial target,
-and is zero for a finite source smaller than the target. For finite abelian groups,
+and is zero for a finite source smaller than the target. `TauCeti.surjCard_self` identifies
+self-surjection counts with automorphism counts for finite types. For finite abelian groups,
 these surjection counts are the quantities averaged in Cohen–Lenstra moments.
 -/
 
@@ -94,5 +95,16 @@ theorem surjCard_eq_zero_of_card_lt {X A : Type*} [AddZeroClass X] [AddZeroClass
     ⟨fun f ↦ h.not_ge (Nat.card_le_card_of_surjective f.val f.property)⟩
   rw [surjCard_def]
   exact Nat.card_of_isEmpty
+
+/-- For a finite additive type, the surjection count to itself counts additive automorphisms. -/
+theorem surjCard_self (A : Type*) [AddZeroClass A] [Finite A] :
+    surjCard A A = Nat.card (A ≃+ A) := by
+  rw [surjCard_def]
+  exact Nat.card_congr
+    { toFun := fun f ↦ AddEquiv.ofBijective f.val
+        ⟨Finite.injective_iff_surjective.mpr f.property, f.property⟩
+      invFun := fun e ↦ ⟨e.toAddMonoidHom, e.surjective⟩
+      left_inv := fun f ↦ Subtype.ext (AddMonoidHom.ext fun _ ↦ rfl)
+      right_inv := fun e ↦ AddEquiv.ext fun _ ↦ rfl }
 
 end TauCeti
