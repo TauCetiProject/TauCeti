@@ -98,23 +98,9 @@ theorem finrank_quotientModelSpace_stabilizer_comp_unitaryLieAlgebraEquiv
           (ν ∘ₗ (unitaryLieAlgebraEquiv ι).toLinearEquiv.toLinearMap))) =
       finrank ℝ (unitaryLieAlgebra ι ⧸
         (lieAnnihilator ℝ (unitaryLieAlgebra ι) ν).toSubmodule) := by
-  set e := unitaryLieAlgebraEquiv ι
-  -- The infinitesimal stabilizer of `ν ∘ e` is the preimage of that of `ν`, so `e` carries the
-  -- tangent model of the orbit onto `𝔲(n) ⧸ 𝔲(n)_ν`.
-  have ha : lieAnnihilator ℝ _ (ν ∘ₗ e.toLinearEquiv.toLinearMap) =
-      (lieAnnihilator ℝ (unitaryLieAlgebra ι) ν).comap e.toLieHom :=
-    Module.Dual.lieAnnihilator_eq_comap e.surjective rfl
-  have hmap : (lieAnnihilator ℝ _ (ν ∘ₗ e.toLinearEquiv.toLinearMap)).toSubmodule.map
-      (e.toLinearEquiv : GroupLieAlgebra (Unitary.model (Matrix ι ι ℂ)) (unitary (Matrix ι ι ℂ))
-        →ₗ[ℝ] unitaryLieAlgebra ι) =
-        (lieAnnihilator ℝ (unitaryLieAlgebra ι) ν).toSubmodule := by
-    ext X
-    rw [Submodule.mem_map_equiv, LieSubalgebra.mem_toSubmodule, ha, LieSubalgebra.mem_comap,
-      LieEquiv.coe_toLieHom, ← LieEquiv.coe_toLinearEquiv, LinearEquiv.apply_symm_apply,
-      LieSubalgebra.mem_toSubmodule]
-  rw [Module.Dual.finrank_quotientModelSpace_eq_finrank_quotient_lieAnnihilator
-    (ν ∘ₗ e.toLinearEquiv.toLinearMap)]
-  exact (Submodule.Quotient.equiv _ _ e.toLinearEquiv hmap).finrank_eq
+  rw [Module.Dual.finrank_quotientModelSpace_eq_finrank_quotient_lieAnnihilator]
+  exact (Module.Dual.quotientLieAnnihilatorEquiv ν (unitaryLieAlgebraEquiv ι).surjective
+    rfl).finrank_eq
 
 variable (s : ι → ℝ)
 

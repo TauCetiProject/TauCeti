@@ -79,7 +79,7 @@ private theorem coe_lieAlgebraMap_apply (ξ : GroupLieAlgebra (model R) (unitary
     (lieAlgebraMap R ξ : R) =
       tangentSpaceCastModel 𝓘(ℝ, R) (1 : R) (mfderiv (model R) 𝓘(ℝ, R) Subtype.val 1 ξ) := by
   rw [lieAlgebraMap, LinearMap.codRestrict_apply]
-  rfl
+  simp
 
 private theorem injective_lieAlgebraMap : Function.Injective (lieAlgebraMap R) := by
   intro ξ η h
@@ -139,7 +139,6 @@ def lieAlgebraEquiv :
 theorem coe_lieAlgebraEquiv_apply (ξ : GroupLieAlgebra (model R) (unitary R)) :
     (lieAlgebraEquiv R ξ : R) =
       tangentSpaceCastModel 𝓘(ℝ, R) (1 : R) (mfderiv (model R) 𝓘(ℝ, R) Subtype.val 1 ξ) := by
-  rw [lieAlgebraEquiv, ← LieEquiv.coe_toLinearEquiv, LieEquiv.toLinearEquiv_ofBijective,
-    LinearEquiv.ofBijective_apply, coe_lieAlgebraMap_apply]
+  simp [lieAlgebraEquiv, ← LieEquiv.coe_toLinearEquiv, coe_lieAlgebraMap_apply]
 
 end Unitary

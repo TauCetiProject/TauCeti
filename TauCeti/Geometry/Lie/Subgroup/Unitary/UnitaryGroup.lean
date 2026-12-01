@@ -37,8 +37,9 @@ So the coadjoint orbits `U(n) ⧸ U(n)_ν` of the Lie group, the homogeneous man
 `TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Orbit`, can be computed in the matrix
 model, as in `TauCeti.Geometry.Symplectic.Coadjoint.Unitary.Orbit`.
 
-As for the special unitary group, the statements are made with
-`open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNormedAlgebraReal`.
+As for the special orthogonal group (`TauCeti.Geometry.Lie.Subgroup.Unitary.SpecialOrthogonal`),
+the statements are made with `open scoped Matrix.Norms.L2Operator` and the local instance
+`Matrix.l2OpNormedAlgebraReal`.
 
 ## Main declarations
 
@@ -70,13 +71,6 @@ namespace TauCeti
 
 variable (ι : Type*) [Fintype ι] [DecidableEq ι]
 
-/-- The skew-Hermitian matrices `𝔲(n)` are the skew-adjoint elements of `Matrix ι ι ℂ`. -/
-private theorem coe_skewAdjoint_lieSubalgebra_eq_unitaryLieAlgebra :
-    ((TauCeti.skewAdjoint.lieSubalgebra ℝ (Matrix ι ι ℂ) : Set (Matrix ι ι ℂ))) =
-      unitaryLieAlgebra ι := by
-  ext X
-  simp [skewAdjoint.mem_iff, Matrix.star_eq_conjTranspose]
-
 /-- **The Lie algebra of the unitary group is `𝔲(n)`.** The differential at the identity of the
 inclusion of `U(n) = Matrix.unitaryGroup ι ℂ` into the matrices is an isomorphism of Lie algebras
 from its Lie algebra onto the skew-Hermitian matrices `𝔲(n) = TauCeti.unitaryLieAlgebra ι`, with
@@ -85,7 +79,7 @@ def unitaryLieAlgebraEquiv :
     GroupLieAlgebra (Unitary.model (Matrix ι ι ℂ)) (unitary (Matrix ι ι ℂ)) ≃ₗ⁅ℝ⁆
       unitaryLieAlgebra ι :=
   (Unitary.lieAlgebraEquiv (Matrix ι ι ℂ)).trans
-    (LieEquiv.ofEq _ _ (coe_skewAdjoint_lieSubalgebra_eq_unitaryLieAlgebra ι))
+    (LieEquiv.ofEq _ _ (congrArg _ (unitaryLieAlgebra_eq_skewAdjoint_lieSubalgebra ι).symm))
 
 variable {ι}
 

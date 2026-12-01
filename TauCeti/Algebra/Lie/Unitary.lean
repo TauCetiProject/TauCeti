@@ -102,6 +102,12 @@ skew-Hermitian matrices, `Xᴴ = -X`. It is the Lie algebra of the unitary group
 def unitaryLieAlgebra : LieSubalgebra ℝ (Matrix ι ι ℂ) :=
   skewAdjoint.lieSubalgebra ℝ (Matrix ι ι ℂ)
 
+/-- The unitary Lie algebra `𝔲(n)` is the Lie subalgebra of skew-adjoint elements of the star
+algebra `Matrix ι ι ℂ`. -/
+theorem unitaryLieAlgebra_eq_skewAdjoint_lieSubalgebra :
+    unitaryLieAlgebra ι = skewAdjoint.lieSubalgebra ℝ (Matrix ι ι ℂ) :=
+  (rfl)
+
 variable {ι}
 
 @[simp]
