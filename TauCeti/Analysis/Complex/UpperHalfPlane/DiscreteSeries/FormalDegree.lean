@@ -101,18 +101,6 @@ theorem discreteSeriesKernelI_ne_zero (hn : 2 ≤ n) : discreteSeriesKernelI n �
     eq_zero_of_forall_inner_discreteSeriesKernelI fun g ↦ by rw [h, inner_zero_left]
   exact hu0 (congrArg Subtype.val this)
 
-/-- The square norm of an element of `A²_n` as the integral of its representative. -/
-private theorem lintegral_enorm_representative_sq (u : discreteSeriesSpace n) :
-    ∫⁻ z, ‖WeightedBergmanSpace.representative u z‖ₑ ^ 2
-        ∂upperHalfPlaneWeightedMeasure ((n : ℝ) - 2) = ENNReal.ofReal (‖u‖ ^ 2) := by
-  have h := WeightedBergmanSpace.eLpNorm_representative u
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-    (aestronglyMeasurable_upperHalfPlaneWeightedMeasure
-      (WeightedBergmanSpace.differentiableOn_representative_upperHalfPlane u).continuousOn)] at h
-  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two] at h
-  rw [ENNReal.ofReal_pow (norm_nonneg u), ← h, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-  norm_num
-
 /-- **The square norm of the kernel vector of `i`**: `‖K_i‖ ^ 2 = (n - 1) / (4 π)` for `n ≥ 2`. -/
 theorem norm_discreteSeriesKernelI_sq (hn : 2 ≤ n) :
     ‖discreteSeriesKernelI n‖ ^ 2 = (n - 1) / (4 * π) := by
@@ -130,11 +118,10 @@ theorem norm_discreteSeriesKernelI_sq (hn : 2 ≤ n) :
     filter_upwards [IsBergmanMeasure.ae_mem (U := upperHalfPlaneOpens)
       (μ := upperHalfPlaneWeightedMeasure ((n : ℝ) - 2))] with z hz
     rw [representative_discreteSeriesKernelI (mem_upperHalfPlaneOpens.1 hz), eNorm_mul, mul_pow]
-  rw [lintegral_enorm_representative_sq, ← hN, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_mul (by positivity)] at hint
+  rw [WeightedBergmanSpace.lintegral_enorm_representative_sq, ← hN, ← ofReal_norm,
+    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul (by positivity)] at hint
   have hcN : ‖c‖ = N ^ 2 * 2 ^ n := by
-    rw [hc, representative_discreteSeriesKernelI_I_eq_norm_sq, norm_mul, norm_pow, norm_mul,
-      norm_real, Real.norm_of_nonneg (by positivity), Complex.norm_two, Complex.norm_I, mul_one]
+    simp [hc, hN, representative_discreteSeriesKernelI_I_eq_norm_sq]
   have h := (ENNReal.ofReal_eq_ofReal_iff (by positivity) (by positivity)).1 hint
   rw [hcN] at h
   have h4 : (4 : ℝ) ^ n = 4 * 4 ^ (n - 1) := by
@@ -162,7 +149,8 @@ theorem lintegral_enorm_inner_discreteSeriesKernelI_sq_eq_div (hn : 2 ≤ n)
   have hn1 : (0 : ℝ) < n - 1 := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
-  rw [lintegral_enorm_inner_discreteSeriesKernelI_sq, lintegral_enorm_representative_sq,
+  rw [lintegral_enorm_inner_discreteSeriesKernelI_sq,
+    WeightedBergmanSpace.lintegral_enorm_representative_sq,
     norm_discreteSeriesKernelI_sq hn]
   congr 1
   field_simp

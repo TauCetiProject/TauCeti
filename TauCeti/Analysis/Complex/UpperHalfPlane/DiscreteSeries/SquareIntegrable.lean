@@ -133,11 +133,9 @@ theorem eLpNorm_inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
     (continuous_inner_holomorphicDiscreteSeries _ u).aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
   rw [lintegral_enorm_inner_discreteSeriesKernelI_sq,
-    ← WeightedBergmanSpace.eLpNorm_representative,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-      (aestronglyMeasurable_upperHalfPlaneWeightedMeasure
-        (WeightedBergmanSpace.differentiableOn_representative_upperHalfPlane u).continuousOn)]
-  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+    WeightedBergmanSpace.lintegral_enorm_representative_sq, ENNReal.ofReal_pow (norm_nonneg u),
+    ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
 
 /-- **Square integrability of the `K_i` matrix coefficients**, `MemLp` form: the matrix
 coefficient `g ↦ ⟪K_i, π_n(g) u⟫` lies in `L²(SL(2, ℝ))`. -/
