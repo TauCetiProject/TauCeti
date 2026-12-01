@@ -158,6 +158,13 @@ theorem IsTopologicallyIrreducible.dense_span (h : π.IsTopologicallyIrreducible
     {v : V} (hv : v ≠ 0) : Dense (Submodule.span R (Set.range fun g ↦ π g v) : Set V) :=
   (π.isTopologicallyIrreducible_iff_dense_span.mp h).2 v hv
 
+/-- The closure of the scalar orbit span of a nonzero vector in a topologically irreducible
+representation is the whole space. -/
+theorem IsTopologicallyIrreducible.topologicalClosure_span_eq_top
+    (h : π.IsTopologicallyIrreducible) {v : V} (hv : v ≠ 0) :
+    (Submodule.span R (Set.range fun g ↦ π g v)).topologicalClosure = ⊤ :=
+  Submodule.dense_iff_topologicalClosure_eq_top.mp (h.dense_span hv)
+
 end Orbit
 
 section Algebraic
@@ -166,16 +173,15 @@ variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [TopologicalSpace
   [IsTopologicalAddGroup V] [Module k V] {π : ContRepresentation k G V}
 
 /-- Algebraic irreducibility implies topological irreducibility without additional hypotheses. -/
-theorem isTopologicallyIrreducible_of_isIrreducible (h : π.toRepresentation.IsIrreducible) :
+theorem isTopologicallyIrreducible_of_isIrreducible [h : π.toRepresentation.IsIrreducible] :
     π.IsTopologicallyIrreducible := by
   have := h.nontrivial
-  have := h
   exact IsTopologicallyIrreducible.mk fun _ _ ↦ eq_bot_or_eq_top _
 
 /-- The trivial representation on the scalar field is topologically irreducible. -/
 theorem isTopologicallyIrreducible_trivial_self [TopologicalSpace k] [IsTopologicalAddGroup k] :
     (trivial k G k).IsTopologicallyIrreducible :=
-  isTopologicallyIrreducible_of_isIrreducible Representation.isIrreducible_trivial_self
+  isTopologicallyIrreducible_of_isIrreducible (h := Representation.isIrreducible_trivial_self)
 
 end Algebraic
 
@@ -190,7 +196,7 @@ variable {k G V : Type*} [NontriviallyNormedField k] [CompleteSpace k] [Monoid G
 space over a complete nontrivially normed field. -/
 theorem isTopologicallyIrreducible_iff_isIrreducible :
     π.IsTopologicallyIrreducible ↔ π.toRepresentation.IsIrreducible := by
-  refine ⟨fun h ↦ ?_, isTopologicallyIrreducible_of_isIrreducible⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ isTopologicallyIrreducible_of_isIrreducible (h := h)⟩
   have := h.nontrivial
   exact ⟨fun S ↦ h.eq_bot_or_eq_top S S.toSubmodule.isClosed_of_finiteDimensional⟩
 
