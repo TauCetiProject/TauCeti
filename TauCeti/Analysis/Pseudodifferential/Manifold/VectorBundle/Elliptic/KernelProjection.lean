@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
+import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Solvability
 import TauCeti.LinearAlgebra.Projection
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The kernel projection of an elliptic operator between bundles on the Sobolev scale
@@ -40,12 +39,11 @@ form a **topological complement of the kernel** of `P_s` in `H^s(M; E)`, for eve
 (`TauCeti.IsSectionClassicalElliptic.isTopCompl_ker_sectionChartSobolevExtension`). Indeed, for a
 basis `bⱼ` of `ker P`, the pairings `x ↦ ⟨bⱼ, x⟩` restrict to an isomorphism of `ker P_s` onto
 `ℂᵈ`, since a smooth section `u` with `∫ ⟪u, u⟫_ℂ dμ = 0` vanishes
-(`TauCeti.sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff`), and the
-kernel of a continuous linear map which is invertible on a submodule complements that submodule
-(`ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp`, applied to the inclusion of the
-submodule). The Hermitian condition on the fibres makes the pairing conjugate-linear in `v`
-(`TauCeti.sectionChartSobolevPairing_smul`), so that the pairings with a basis of `ker P` cut out
-the same subspace as the pairings with all of `ker P`.
+(`TauCeti.sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff`); so the image
+of `ker P` and the common kernel of these pairings are topological complements
+(`TauCeti.isTopCompl_map_iInf_ker`). The Hermitian condition on the fibres makes the pairing
+conjugate-linear in `v` (`TauCeti.sectionChartSobolevPairing_smul`), so that the pairings with a
+basis of `ker P` cut out the same subspace as the pairings with all of `ker P`.
 
 So the `L²`-orthogonal projection onto the kernel extends to a continuous projection of every
 `H^s(M; E)` onto `ker P_s` along `ker P^⊥` (`Submodule.projectionL` of that complement): on a
@@ -140,29 +138,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
   (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
 
-include hμ hE hψ hρψ
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ W]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- An element of `H^s(M; E)` pairing to zero with a basis `bⱼ` of `ker P` pairs to zero with all of
-`ker P`: for Hermitian fibres the pairing is conjugate-linear in the smooth section, so for
-`v = ∑ⱼ vⱼ bⱼ`, `⟨v, x⟩ = ∑ⱼ conj (vⱼ) ⟨bⱼ, x⟩`. -/
-private theorem sectionChartSobolevPairing_eq_zero_of_basis {d : Type*} [Finite d]
-    (B : Module.Basis d ℂ (LinearMap.ker P)) {s : ℝ}
-    {x : sectionChartSobolevSpace he ψ t ρ hρ b s}
-    (hx : ∀ j, sectionChartSobolevPairing μ he ψ t ρ hρ b (B j) s x = 0) (v : LinearMap.ker P) :
-    sectionChartSobolevPairing μ he ψ t ρ hρ b v s x = 0 := by
-  have := Fintype.ofFinite d
-  have hv : (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) =
-      ∑ j, B.repr v j • (B j : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) := by
-    have h := congrArg (LinearMap.ker P).subtype (B.sum_repr v)
-    rw [map_sum] at h
-    simp only [map_smul, Submodule.subtype_apply] at h
-    exact h.symm
-  rw [← sectionChartSobolevPairingₛₗ_apply hμ hψ hρψ hE, hv, map_sum]
-  simp [map_smulₛₗ, hx]
-
-include hφ hχφ
+include hμ hE hψ hρψ hφ hχφ
 
 namespace IsSectionClassicalElliptic
 
@@ -181,43 +157,16 @@ theorem isTopCompl_ker_sectionChartSobolevExtension
     (s : ℝ) :
     (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).ker.IsTopCompl
       (⨅ v : LinearMap.ker P, (sectionChartSobolevPairing μ he ψ t ρ hρ b v s).ker) := by
-  set L := sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)
-  -- The kernel of `P_s` is the image of the finite-dimensional smooth kernel.
-  have hker : L.ker = (LinearMap.ker P).map (toSectionChartSobolevSpace he ψ t ρ hρ b s) :=
-    hPe.ker_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s
+  -- The kernel of `P_s` is the image of the finite-dimensional smooth kernel, on which the pairing
+  -- of a section with itself vanishes only at zero.
   obtain ⟨Q, -, hN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
   have := finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
     (hN 1).2 (by norm_num)
-  -- The pairings with a basis `bⱼ` of the smooth kernel cut out the complement.
-  let B := Module.finBasis ℂ (LinearMap.ker P)
-  let Λ : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
-      (Fin (Module.finrank ℂ (LinearMap.ker P)) → ℂ) :=
-    ContinuousLinearMap.pi fun j ↦ sectionChartSobolevPairing μ he ψ t ρ hρ b (B j) s
-  have hΛ :
-      Λ.ker = ⨅ v : LinearMap.ker P, (sectionChartSobolevPairing μ he ψ t ρ hρ b v s).ker := by
-    ext x
-    simp only [LinearMap.mem_ker, Submodule.mem_iInf, ContinuousLinearMap.coe_coe]
-    exact ⟨fun hx ↦ sectionChartSobolevPairing_eq_zero_of_basis hμ hE hψ hρψ B
-      fun j ↦ congr_fun hx j, fun hx ↦ funext fun j ↦ hx (B j)⟩
-  rw [← hΛ, ← Submodule.range_subtype L.ker]
-  refine ContinuousLinearMap.isTopCompl_range_ker_of_isInvertible_comp (L := L.ker.subtypeL)
-    ((ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq ?_).2 ?_)
-  · rw [Module.finrank_fin_fun]
-    exact hPe.finrank_ker_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s
-  -- On the kernel, `Λ k = 0` forces `k = u` smooth with `∫ ⟪u, u⟫_ℂ dμ = 0`, hence `k = 0`.
-  refine (injective_iff_map_eq_zero _).2 fun k hk ↦ ?_
-  have hk' : (k : sectionChartSobolevSpace he ψ t ρ hρ b s) ∈
-      (LinearMap.ker P).map (toSectionChartSobolevSpace he ψ t ρ hρ b s) := by
-    rw [← hker]
-    exact k.property
-  obtain ⟨u, hu, hku⟩ := hk'
-  have h0 : sectionChartSobolevPairing μ he ψ t ρ hρ b u s
-      (k : sectionChartSobolevSpace he ψ t ρ hρ b s) = 0 :=
-    sectionChartSobolevPairing_eq_zero_of_basis hμ hE hψ hρψ B (fun j ↦ congr_fun hk j) ⟨u, hu⟩
-  rw [← hku] at h0
-  have hu0 := (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hψ
-    hρψ).1 h0
-  rw [Subtype.ext_iff, ← hku, hu0, map_zero, ZeroMemClass.coe_zero]
+  rw [hPe.ker_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s]
+  simpa using isTopCompl_map_iInf_ker (D := toSectionChartSobolevSpace he ψ t ρ hρ b s)
+    (B := sectionChartSobolevPairingₛₗ hμ hψ hρψ hE s) fun v _ hv ↦
+      (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hψ hρψ).1
+        (by simpa using hv)
 
 /-- **The kernel projection on smooth sections is the `L²`-orthogonal projection.** On a compact
 manifold with a finite measure `μ` having a smooth positive density, let `P : Γ(E) → Γ(F)` be an

@@ -385,26 +385,6 @@ theorem IsSectionClassicalElliptic.exists_eq_iff_forall_integral_inner_eq_zero
     (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hψ hρψ le_rfl]
   exact hx
 
-omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- The pairing of order `r` of a smooth section `v` with its own element of `H^r(M; F)`, for the
-real parts of the Hermitian metrics, vanishes only for `v = 0`, as `μ` is positive on nonempty open
-sets. -/
-private theorem eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) {r : ℝ}
-    {v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hv : (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x);
-      sectionChartSobolevPairing μ he' φ t' χ hχ b' v r
-        (toSectionChartSobolevSpace he' φ t' χ hχ b' r v)) = 0) : v = 0 := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  rw [sectionChartSobolevPairing_toSectionChartSobolevSpace_eq_integral_inner hμ hφ hχφ hF,
-    ← ContMDiffSection.inner_toLp, inner_self_eq_zero,
-    ← map_zero (ContMDiffSection.toLp (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ)] at hv
-  exact ContMDiffSection.toLp_injective 2 μ hv
-
 /-- **Solvability on the Sobolev scale.** Let `P : Γ(E) → Γ(F)` be an elliptic classical
 pseudodifferential operator of order `m` between bundles with smooth Hermitian metrics on a compact
 manifold, with formal adjoint `Q : Γ(F) → Γ(E)` for a finite measure `μ` with a smooth positive
@@ -446,8 +426,8 @@ theorem IsSectionClassicalElliptic.mem_range_sectionChartSobolevExtension_iff
   refine mem_of_forall_apply_eq_zero_of_denseRange
     (B := sectionChartSobolevPairingₛₗ hμ hφ hχφ hIF (s - m)) (K := LinearMap.ker Q)
     (sectionChartReading he' φ t' χ hχ b' (s - m)).denseRange_toRangeClosure
-    (fun v _ hv ↦ eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero hμ
-      hF hφ hχφ (by simpa using hv))
+    (fun v _ hv ↦ (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hφ
+      hχφ).1 (by simpa using hv))
     (hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s).isClosed_range
     (fun g hg ↦ ?_) fun v hv ↦ by simpa using hf v hv
   obtain ⟨u, hu⟩ := (hPe.exists_eq_iff_forall_integral_inner_eq_zero hμ hE hF hP hPQ g).2
@@ -488,8 +468,8 @@ theorem IsSectionClassicalElliptic.finrank_quotient_range_sectionChartSobolevExt
   exact finrank_quotient_eq_finrank_of_forall_mem_iff
     (D := toSectionChartSobolevSpace he' φ t' χ hχ b' (s - m))
     (B := sectionChartSobolevPairingₛₗ hμ hφ hχφ hIF (s - m))
-    (fun v _ hv ↦ eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero hμ
-      hF hφ hχφ (by simpa using hv))
+    (fun v _ hv ↦ (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hφ
+      hχφ).1 (by simpa using hv))
     fun f ↦ by
       simpa using hPe.mem_range_sectionChartSobolevExtension_iff hμ hE hF hP hPQ hψ hρψ hφ hχφ s f
 
