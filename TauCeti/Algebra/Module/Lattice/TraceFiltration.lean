@@ -51,9 +51,11 @@ with `L₁ = R` and `L₂ = t ^ a R`, the space `trFil^i` is the whole residue f
   classes of the `bⱼ` with `aⱼ ≤ -i`.
 * `Submodule.finrank_traceFiltration`: the dimension of `trFil^i` is the number of elementary
   divisors at most `-i`.
-* `Submodule.traceFiltration_eq_top`, `Submodule.traceFiltration_eq_bot`: the filtration is
-  exhaustive and separated, with all jumps in the interval spanned by the negated elementary
-  divisors.
+* `Submodule.traceFiltration_eq_top_of_forall_le`, `Submodule.traceFiltration_eq_bot_of_forall_lt`:
+  the filtration is exhaustive and separated, with all jumps in the interval spanned by the negated
+  elementary divisors.
+* `Submodule.traceFiltration_self_eq_top_of_nonpos`, `Submodule.traceFiltration_self_eq_bot_of_pos`:
+  for two equal lattices the only jump is at `0`.
 
 ## References
 
@@ -73,14 +75,6 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {V : Type*} [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
   (L M : Submodule R V)
 
-variable (R K) in
-/-- A discrete valuation ring has a uniformizer, which is a unit of its fraction field. -/
-private theorem exists_units_eq_algebraMap_irreducible :
-    ∃ π : Kˣ, ∃ ϖ : R, Irreducible ϖ ∧ (π : K) = algebraMap R K ϖ := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  exact ⟨Units.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hϖ.ne_zero), ϖ, hϖ,
-    rfl⟩
-
 variable (K) in
 /-- The trace filtration `trFil^i` of a pair of lattices `L₁`, `L₂`: the image in the residue
 space `L₁ / 𝔪 L₁` of the vectors of `L₁` lying in `t ^ i L₂`, where `t` is a uniformizer of `R`.
@@ -88,7 +82,7 @@ It does not depend on the uniformizer (`Submodule.restrictScalars_traceFiltratio
 noncomputable def traceFiltration (i : ℤ) :
     Submodule (R ⧸ maximalIdeal R) (L ⧸ maximalIdeal R • (⊤ : Submodule R L)) :=
   span (R ⧸ maximalIdeal R)
-    ((((exists_units_eq_algebraMap_irreducible R K).choose ^ i • M).comap L.subtype).map
+    ((((exists_units_maximalIdeal_smul_eq R K V).choose_spec.choose ^ i • M).comap L.subtype).map
       (maximalIdeal R • (⊤ : Submodule R L)).mkQ : Set (L ⧸ maximalIdeal R • (⊤ : Submodule R L)))
 
 variable {L M}
@@ -99,7 +93,7 @@ theorem restrictScalars_traceFiltration {ϖ : R} (hϖ : Irreducible ϖ) {π : K�
     (hπ : (π : K) = algebraMap R K ϖ) (i : ℤ) :
     (L.traceFiltration K M i).restrictScalars R =
       ((π ^ i • M).comap L.subtype).map (maximalIdeal R • (⊤ : Submodule R L)).mkQ := by
-  obtain ⟨ϖ₀, hϖ₀, hπ₀⟩ := (exists_units_eq_algebraMap_irreducible R K).choose_spec
+  obtain ⟨hϖ₀, hπ₀, -⟩ := (exists_units_maximalIdeal_smul_eq R K V).choose_spec.choose_spec
   rw [traceFiltration, restrictScalars_span R _ Ideal.Quotient.mk_surjective, span_eq,
     zpow_smul_eq_zpow_smul_of_irreducible hϖ hϖ₀ hπ hπ₀]
 
@@ -114,7 +108,7 @@ theorem mem_traceFiltration_iff {ϖ : R} (hϖ : Irreducible ϖ) {π : Kˣ}
 
 /-- The trace filtration is decreasing. -/
 theorem traceFiltration_antitone : Antitone (L.traceFiltration K M) := by
-  obtain ⟨π, ϖ, hϖ, hπ⟩ := exists_units_eq_algebraMap_irreducible R K
+  obtain ⟨ϖ, π, hϖ, hπ, -⟩ := exists_units_maximalIdeal_smul_eq R K V
   intro i j hij
   rw [← restrictScalars_le R, restrictScalars_traceFiltration hϖ hπ,
     restrictScalars_traceFiltration hϖ hπ]
@@ -135,16 +129,10 @@ private theorem coe_mem_zpow_smul_of_le {ι : Type*} {ϖ : R} {π : Kˣ}
     (hπ : (π : K) = algebraMap R K ϖ) (b : Basis ι R L) (c : Basis ι R M) (a : ι → ℤ)
     (h : ∀ j, (c j : V) = algebraMap R K ϖ ^ a j • (b j : V)) {i : ℤ} {j : ι} (hj : a j ≤ -i) :
     (b j : V) ∈ π ^ i • M := by
-  refine mem_pointwise_smul_iff_inv_smul_mem.2 ?_
-  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ -i - a j by omega)
-  -- `π⁻ⁱ bⱼ = ϖ ^ m • cⱼ` with `m = -i - aⱼ ≥ 0`.
-  have : (π ^ i)⁻¹ • (b j : V) = ϖ ^ m • (c j : V) := by
-    rw [h, ← algebraMap_smul K (ϖ ^ m), smul_smul, map_pow, ← hπ, ← zpow_natCast, ← hm,
-      Units.smul_def, Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val, ← zpow_neg,
-      ← zpow_add₀ π.ne_zero]
-    ring_nf
-  rw [this]
-  exact M.smul_mem _ (c j).property
+  -- `bⱼ = π ^ (-aⱼ) • cⱼ` lies in `π ^ (-aⱼ) L₂`, which is contained in `π ^ i L₂`.
+  have hb : (b j : V) ∈ π ^ (-a j) • M :=
+    mem_pointwise_smul_iff_inv_smul_mem.2 (by simp [Units.smul_def, hπ, ← h])
+  exact zpow_smul_le_zpow_smul hπ (by omega) M hb
 
 variable (K) in
 /-- If `t ^ aⱼ • bⱼ` is a basis of `L₂` for a basis `b` of `L₁`, the coordinate along `bⱼ` of a
@@ -162,23 +150,19 @@ private theorem repr_mem_maximalIdeal [L.IsFullLattice K] {ι : Type*} {ϖ : R}
       congrArg Set.range <| funext fun k ↦ by
         simp [B', B, Basis.unitsSMul_apply, Units.smul_def, h, hπ]
     rw [hrange, Set.range_comp, ← map_span, c.span_eq, map_top, range_subtype]
-  have hw : (π ^ i)⁻¹ • (v : V) ∈ M := mem_pointwise_smul_iff_inv_smul_mem.1 hv
+  -- `v` lies in the larger translate `π ^ (1 - aⱼ) L₂`, whose `j`-th coordinates lie in `𝔪`.
+  have hw : (π ^ (1 - a j))⁻¹ • (v : V) ∈ M :=
+    mem_pointwise_smul_iff_inv_smul_mem.1 (zpow_smul_le_zpow_smul hπ (by omega) M hv)
   rw [← hB', Basis.mem_span_iff_repr_mem] at hw
   obtain ⟨s, hs⟩ := hw j
-  simp only [B', B, Basis.repr_unitsSMul, Units.smul_def, map_smul, Finsupp.smul_apply,
-    Basis.extendOfIsFullLattice_repr_coe, smul_eq_mul] at hs
-  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ i + a j by omega)
-  have hn0 : n ≠ 0 := by omega
-  have hπ0 : (π : K) ≠ 0 := π.ne_zero
-  -- In `K`, the coordinate is `π ^ (i + aⱼ)` times the integral coordinate `s`.
-  have heq : algebraMap R K (b.repr v j) = algebraMap R K (ϖ ^ n * s) := by
-    rw [map_mul, map_pow, ← hπ, hs, ← zpow_natCast, ← hn, Units.val_inv_eq_inv_val,
-      Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val, Units.val_zpow_eq_zpow_val,
-      zpow_add₀ hπ0]
+  -- In `K`, the coordinate is `ϖ` times the integral coordinate `s`.
+  have hϖ0 : algebraMap R K ϖ ≠ 0 := hπ ▸ π.ne_zero
+  have heq : algebraMap R K (b.repr v j) = algebraMap R K (ϖ * s) := by
+    rw [map_mul, hs]
+    simp [B', B, Basis.repr_unitsSMul, Units.smul_def, hπ, zpow_sub₀ hϖ0]
     field_simp
   rw [IsFractionRing.injective R K heq]
-  exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _
-    ((mem_maximalIdeal _).2 hϖ.not_isUnit) n (Nat.pos_of_ne_zero hn0))
+  exact Ideal.mul_mem_right _ _ ((mem_maximalIdeal _).2 hϖ.not_isUnit)
 
 variable (K) in
 /-- **The trace filtration in adapted bases.** If `t ^ aⱼ • bⱼ` is a basis of `L₂` for a basis `b`
@@ -215,14 +199,28 @@ theorem traceFiltration_eq_span_of_basis [L.IsFullLattice K] {ι : Type*} {ϖ : 
 
 variable [L.IsFullLattice K] [M.IsFullLattice K]
 
+variable (K L M) in
+/-- For some basis `b` of `L₁` indexed by the elementary divisors `aⱼ`, every `trFil^i` is spanned
+by the classes of the `bⱼ` with `aⱼ ≤ -i`. -/
+private theorem exists_basis_traceFiltration_eq_span :
+    ∃ (a : Fin (finrank K V) → ℤ) (b : Basis (Fin (finrank K V)) R L),
+      L.latticeElementaryDivisors K M = Finset.univ.val.map a ∧
+      (∀ j, a j ∈ L.latticeElementaryDivisors K M) ∧
+      ∀ i, L.traceFiltration K M i = span (R ⧸ maximalIdeal R)
+        ((fun j ↦ Submodule.Quotient.mk (p := maximalIdeal R • (⊤ : Submodule R L)) (b j)) ''
+          {j | a j ≤ -i}) := by
+  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
+  obtain ⟨a, b, c, -, hD, h⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  exact ⟨a, b, hD, fun j ↦ hD ▸ Multiset.mem_map_of_mem _ (Finset.mem_univ_val j),
+    traceFiltration_eq_span_of_basis K ht b c a h⟩
+
 /-- **Jumps of the trace filtration.** The dimension of `trFil^i` over the residue field is the
 number of elementary divisors `aⱼ` of the two lattices with `aⱼ ≤ -i`. -/
 theorem finrank_traceFiltration (i : ℤ) :
     finrank (R ⧸ maximalIdeal R) (L.traceFiltration K M i) =
       ((L.latticeElementaryDivisors K M).filter (· ≤ -i)).card := by
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
-  obtain ⟨a, b, c, -, hD, h⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
-  rw [traceFiltration_eq_span_of_basis K ht b c a h, hD, Set.image_eq_range]
+  obtain ⟨a, b, hD, -, h⟩ := exists_basis_traceFiltration_eq_span K L M
+  rw [h, hD, Set.image_eq_range]
   refine (finrank_span_eq_card ((b.linearIndependent_mk_smul_top _).comp _
     Subtype.val_injective)).trans ?_
   rw [Multiset.filter_map, Multiset.card_map, ← Finset.filter_val, Finset.card_val,
@@ -233,11 +231,9 @@ theorem finrank_traceFiltration (i : ℤ) :
 `-i`. -/
 theorem traceFiltration_eq_top_of_forall_le {i : ℤ}
     (h : ∀ a ∈ L.latticeElementaryDivisors K M, a ≤ -i) : L.traceFiltration K M i = ⊤ := by
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
-  obtain ⟨a, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
-  have huniv : {j | a j ≤ -i} = Set.univ :=
-    Set.eq_univ_of_forall fun j ↦ h _ (hD ▸ Multiset.mem_map_of_mem _ (Finset.mem_univ_val j))
-  rw [traceFiltration_eq_span_of_basis K ht b c a hbc, huniv, Set.image_univ,
+  obtain ⟨a, b, -, ha, hspan⟩ := exists_basis_traceFiltration_eq_span K L M
+  have huniv : {j | a j ≤ -i} = Set.univ := Set.eq_univ_of_forall fun j ↦ h _ (ha j)
+  rw [hspan, huniv, Set.image_univ,
     ← restrictScalars_inj R, restrictScalars_span R _ Ideal.Quotient.mk_surjective,
     restrictScalars_top]
   have hrange : (Set.range fun j ↦ Submodule.Quotient.mk (p := maximalIdeal R • ⊤) (b j)) =
@@ -249,16 +245,13 @@ theorem traceFiltration_eq_top_of_forall_le {i : ℤ}
 `-i`. -/
 theorem traceFiltration_eq_bot_of_forall_lt {i : ℤ}
     (h : ∀ a ∈ L.latticeElementaryDivisors K M, -i < a) : L.traceFiltration K M i = ⊥ := by
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
-  obtain ⟨a, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
-  have hempty : {j | a j ≤ -i} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun j ↦
-      not_le.2 (h _ (hD ▸ Multiset.mem_map_of_mem _ (Finset.mem_univ_val j)))
-  rw [traceFiltration_eq_span_of_basis K ht b c a hbc, hempty, Set.image_empty, span_empty]
+  obtain ⟨a, b, -, ha, hspan⟩ := exists_basis_traceFiltration_eq_span K L M
+  have hempty : {j | a j ≤ -i} = ∅ := Set.eq_empty_of_forall_notMem fun j ↦ not_le.2 (h _ (ha j))
+  rw [hspan, hempty, Set.image_empty, span_empty]
 
 variable (K L) in
 /-- For two equal lattices the trace filtration is everything at nonpositive indices. -/
-theorem traceFiltration_self_of_nonpos {i : ℤ} (hi : i ≤ 0) : L.traceFiltration K L i = ⊤ :=
+theorem traceFiltration_self_eq_top_of_nonpos {i : ℤ} (hi : i ≤ 0) : L.traceFiltration K L i = ⊤ :=
   traceFiltration_eq_top_of_forall_le fun a ha ↦ by
     rw [latticeElementaryDivisors_self] at ha
     rw [Multiset.eq_of_mem_replicate ha]
@@ -267,7 +260,7 @@ theorem traceFiltration_self_of_nonpos {i : ℤ} (hi : i ≤ 0) : L.traceFiltrat
 variable (K L) in
 /-- For two equal lattices the trace filtration vanishes at positive indices, so its only jump
 is at `0`. -/
-theorem traceFiltration_self_of_pos {i : ℤ} (hi : 0 < i) : L.traceFiltration K L i = ⊥ :=
+theorem traceFiltration_self_eq_bot_of_pos {i : ℤ} (hi : 0 < i) : L.traceFiltration K L i = ⊥ :=
   traceFiltration_eq_bot_of_forall_lt fun a ha ↦ by
     rw [latticeElementaryDivisors_self] at ha
     rw [Multiset.eq_of_mem_replicate ha]
