@@ -364,6 +364,19 @@ theorem inv_maslov (g : StrandGradingGroup α) :
 theorem inv_boundary (g : StrandGradingGroup α) : g⁻¹.boundary = -g.boundary :=
   (rfl)
 
+/-- The boundary of a power is the multiple of the boundary: the boundary is a homomorphism to
+the group of boundaries. -/
+@[simp]
+theorem pow_boundary (g : StrandGradingGroup α) (n : ℕ) : (g ^ n).boundary = n • g.boundary := by
+  rw [boundary, boundary, ← FactorSet.rightHom_apply, map_pow, FactorSet.rightHom_apply,
+    toAdd_pow]
+
+/-- The boundary of an integer power is the multiple of the boundary. -/
+@[simp]
+theorem zpow_boundary (g : StrandGradingGroup α) (n : ℤ) : (g ^ n).boundary = n • g.boundary := by
+  rw [boundary, boundary, ← FactorSet.rightHom_apply, map_zpow, FactorSet.rightHom_apply,
+    toAdd_zpow]
+
 /-- The central element `λ = (1, 0)` of the grading group, the image of `1` under the inclusion
 of the Maslov component, which shifts the Maslov component by one. The differential of the
 strands algebra has degree `λ⁻¹`. -/
@@ -396,6 +409,10 @@ theorem mul_lambda_zpow (g : StrandGradingGroup α) (n : ℤ) :
 /-- `λ` is central. -/
 theorem lambda_mem_center : (lambda : StrandGradingGroup α) ∈ Subgroup.center _ :=
   (FactorSet.range_inl_le_center_iff _).2 trivialMulDistribMulAction_smul ⟨_, rfl⟩
+
+/-- `λ` commutes with every element of the grading group. -/
+theorem commute_lambda (g : StrandGradingGroup α) : Commute lambda g :=
+  (Subgroup.mem_center_iff.1 lambda_mem_center g).symm
 
 /-- The grading group `G'(n)` of Lipshitz, Ozsváth and Thurston, for `α = Fin n`: the subgroup of
 the elements `(j, β)` with boundary of total sum zero and `j ≡ ε(β) (mod 1)`, where `ε(β)` is a
