@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Conjugation
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
+import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Delta
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
@@ -56,8 +58,9 @@ particular, across the full range `1 ≤ p ≤ ∞`:
   (`TauCeti.BesovSpace.littleBesovBumpEquiv`), and is preserved by dyadic partial sums
   (`TauCeti.BesovSpace.partialSumCLM_mem_littleBesov_of_mem`), the Besov and Bernstein inclusions,
   fiberwise continuous linear maps (`TauCeti.BesovSpace.postcomp_mem_littleBesov`,
-  `TauCeti.BesovSpace.littleBesovPostcompEquiv`), Fourier multipliers and Bessel-potential lifting
-  (`TauCeti.BesovSpace.fourierMultiplierCLM_mem_littleBesov`,
+  `TauCeti.BesovSpace.littleBesovPostcompEquiv`) and conjugate-linear maps such as complex
+  conjugation (`TemperedDistribution.MemLittleBesov.conjPostcompCLM`), Fourier multipliers and
+  Bessel-potential lifting (`TauCeti.BesovSpace.fourierMultiplierCLM_mem_littleBesov`,
   `TauCeti.BesovSpace.littleBesovBesselPotentialEquiv`), and multiplication by smooth functions of
   temperate growth with bounded derivatives up to order `⌊|s|⌋₊ + 1`
   (`TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov`);
@@ -222,7 +225,7 @@ theorem mem_littleBesov_of_toDistr_eq {v : BesovSpace F φ s p ∞}
     v ∈ littleBesov F φ s p := by
   obtain ⟨L, hL⟩ := exists_sum_littlewoodPaleyBlock_littlewoodPaleyBlock (F := F) φ
   set K : ℝ := ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖
-  have hK := exists_sum_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ (p := p)
+  have hK := exists_littlewoodPaleyLowPass_succ_eq_and_norm_le (F := F) φ (p := p)
   obtain ⟨C, hC0, hC⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq_zero F φ
   -- For a Schwartz function `g` close to `w` in `Lᵖ`, the cut-off `S_{M+1} g` is a Schwartz
   -- function, `S_{M+1} w = w`, and `S_{M+1} (w - g)` has finitely many nonzero blocks, so its
@@ -239,6 +242,7 @@ theorem mem_littleBesov_of_toDistr_eq {v : BesovSpace F φ s p ∞}
   set h : 𝓢(E, F) := ∑ j ∈ Finset.range (M + 1),
     SchwartzMap.fourierMultiplierCLM F (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) g
   obtain ⟨r, hr, hrw⟩ := hK M (w - g.toLp p (volume : Measure E))
+  rw [littlewoodPaleyLowPass_apply] at hr
   have hrh : (r : 𝓢'(E, F)) = w - h := by
     rw [← hr, Lp.toTemperedDistribution_sub, Lp.toTemperedDistribution_toLp_eq]
     simp only [map_sub, Finset.sum_sub_distrib, h, map_sum,
@@ -271,7 +275,7 @@ theorem mem_littleBesov_of_tendsto {u : BesovSpace F φ s p ∞}
     (Eventually.of_forall fun N ↦ ?_)
   -- `S_N u` is a band-limited `Lᵖ` limit of Schwartz functions.
   have hvw : (partialSumCLM F φ s p ∞ N u).toDistr = (u.lowPass N : 𝓢'(E, F)) := by
-    rw [toDistr_partialSumCLM, coe_lowPass]
+    rw [toDistr_partialSumCLM, coe_lowPass, littlewoodPaleyLowPass_apply]
   exact mem_littleBesov_of_toDistr_eq hvw (lowPass_mem_closure_range_toLp hblock N)
     fun k hk ↦ hL u N k hk
 
@@ -668,14 +672,14 @@ theorem littleBesovBesselPotentialEquiv_symm (t : ℝ) {s' : ℝ} (hs : s' = s -
   ContinuousLinearEquiv.ext <| funext fun _ ↦
     Subtype.ext <| by simp [littleBesovBesselPotentialEquiv]
 
-/-- **Smooth multipliers of little Besov spaces.** Multiplication by a function `g : E → ℂ` of
-temperate growth with bounded derivatives up to order `⌊|s|⌋₊ + 1` maps `b^s_{p,∞}(E, F)` into
-itself for every `1 ≤ p ≤ ∞`. -/
-theorem smulLeftCLM_mem_littleBesov {g : E → ℂ} (hg : g.HasTemperateGrowth)
+/-- **Smooth multipliers of little Besov spaces.** Multiplication by a function `g : E → ℂ` with
+bounded derivatives up to order `⌊|s|⌋₊ + 1` maps `b^s_{p,∞}(E, F)` into itself for every
+`1 ≤ p ≤ ∞`. -/
+theorem smulLeftCLM_mem_littleBesov {g : E → ℂ}
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C)
     {u : BesovSpace F φ s p ∞} (hu : u ∈ littleBesov F φ s p) :
-    smulLeftCLM F φ s p ∞ g hg hbd u ∈ littleBesov F φ s p :=
-  map_mem_littleBesov_of_toBesovSpaceCLM (smulLeftCLM F φ s p ∞ g hg hbd) (fun f ↦ by simp) hu
+    smulLeftCLM F φ s p ∞ g hbd u ∈ littleBesov F φ s p :=
+  map_mem_littleBesov_of_toBesovSpaceCLM (smulLeftCLM F φ s p ∞ g hbd) (fun f ↦ by simp) hu
 
 end Invariance
 
@@ -811,6 +815,32 @@ theorem MemLittleBesov.postcomp {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
   exact ⟨_, TauCeti.BesovSpace.postcomp_mem_littleBesov L hv,
     TauCeti.BesovSpace.toDistr_postcomp L v⟩
 
+/-- Applying a continuous conjugate-linear map `L : F →L⋆[ℂ] G`, for instance complex conjugation,
+to the values of a distribution in `b^s_{p,∞}(E, F)` produces a distribution in `b^s_{p,∞}(E, G)`:
+its blocks are the `Lᵖ` functions `L ∘ Δⱼ u`, which are `Lᵖ` limits of the Schwartz functions
+`L ∘ f`. -/
+theorem MemLittleBesov.conjPostcompCLM {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p)
+    (L : F →L⋆[ℂ] G) : (conjPostcompCLM L u).MemLittleBesov φ s p := by
+  obtain ⟨f, hf, hdecay, hclos⟩ := memLittleBesov_iff.1 hu
+  -- `L` is real-linear, so it maps the Schwartz functions to Schwartz functions.
+  let Lℝ : F →L[ℝ] G := (L : F →+ G).toRealLinearMap L.continuous
+  have hS (g : 𝓢(E, F)) : L.compLp (g.toLp p) = (SchwartzMap.postcompCLM Lℝ g).toLp p := by
+    refine Lp.ext ?_
+    filter_upwards [L.coeFn_compLp (g.toLp p), g.coeFn_toLp p,
+      (SchwartzMap.postcompCLM Lℝ g).coeFn_toLp p] with x h₁ h₂ h₃
+    simp [h₁, h₂, h₃, Lℝ]
+  -- `L.compLpL` is `L.compLp`, bundled as a continuous map on `Lᵖ`.
+  refine memLittleBesov_iff.2 ⟨fun j ↦ L.compLp (f j), fun j ↦ ?_,
+    squeeze_zero (fun j ↦ by positivity) (fun j ↦ ?_) (by simpa using hdecay.const_mul ‖L‖),
+    fun j ↦ map_mem_closure (L.compLpL p volume).continuous (hclos j) ?_⟩
+  · rw [littlewoodPaleyBlock_conjPostcompCLM, hf j]
+    exact conjPostcompCLM_toTemperedDistribution_eq L (f j)
+  · rw [mul_left_comm]
+    gcongr
+    exact L.norm_compLp_le (f j)
+  · rintro _ ⟨g, rfl⟩
+    exact ⟨_, (hS g).symm⟩
+
 open scoped ContDiff in
 /-- **Unbundled Fourier multiplier theorem on `MemLittleBesov`.** -/
 theorem MemLittleBesov.fourierMultiplierCLM {g : E → ℂ} {m : ℝ} (hg : ContDiff ℝ ∞ g)
@@ -838,12 +868,11 @@ theorem memLittleBesov_besselPotential_iff {u : 𝓢'(E, F)} {t : ℝ} :
 
 /-- **Unbundled smooth multiplier theorem on `MemLittleBesov`.** -/
 theorem MemLittleBesov.smulLeftCLM {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p) {g : E → ℂ}
-    (hg : g.HasTemperateGrowth)
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C) :
     (TemperedDistribution.smulLeftCLM F g u).MemLittleBesov φ s p := by
   obtain ⟨v, hv, rfl⟩ := hu
-  exact ⟨_, TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov hg hbd hv,
-    TauCeti.BesovSpace.toDistr_smulLeftCLM hg hbd v⟩
+  exact ⟨_, TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov hbd hv,
+    TauCeti.BesovSpace.toDistr_smulLeftCLM hbd v⟩
 
 /-- **For `1 ≤ p < ∞`, `H^{s,p}(E, F) ⊆ b^s_{p,∞}(E, F)` on tempered distributions.** -/
 theorem MemSobolev.memLittleBesov (hp : p ≠ ∞) {u : 𝓢'(E, F)} (hu : u.MemSobolev s p)
@@ -865,6 +894,14 @@ fine index `q` (including `q = ∞`), `B^s_{p,q} ⊆ b^{s'}_{p,∞}`. -/
 theorem MemBesov.memLittleBesov_of_lt (hp : p ≠ ∞) {u : 𝓢'(E, F)} {s' : ℝ} {q : ℝ≥0∞}
     (hu : u.MemBesov φ s p q) (hs : s' < s) : u.MemLittleBesov φ s' p :=
   (hu.of_lt hs one_ne_zero).memLittleBesov_of_ne_top hp ENNReal.one_ne_top
+
+/-- **`B^s_{p,q} ⊆ c^{s - d/p}` for `p, q < ∞`.** For `1 ≤ p < ∞`, every `B^s_{p,q}` with
+`q < ∞` lies in the little Hölder–Zygmund space `b^{s - d/p}_{∞,∞}`, where `d = dim E`: it lies in
+`b^s_{p,∞}`, which the Bernstein embedding sends into `b^{s - d/p}_{∞,∞}`. -/
+theorem MemBesov.memLittleBesov_top (hp : p ≠ ∞) {u : 𝓢'(E, F)} {q : ℝ≥0∞}
+    (hu : u.MemBesov φ s p q) (hq : q ≠ ∞) :
+    u.MemLittleBesov φ (s - Module.finrank ℝ E * p.toReal⁻¹) ∞ := by
+  simpa using (hu.memLittleBesov_of_ne_top hp hq).mono_exponent le_top
 
 end Predicate
 

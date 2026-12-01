@@ -2,31 +2,68 @@ name: Nightly verification
 
 # Rebuild main's own modules from source without restoring any cached build outputs, and check
 # that this clean compile agrees byte for byte with what the cache serves. The jobs, and why they
-# are shaped as they are, live in nightly-verify.yml, which keeps that name because the
-# TauCetiFleet runner group admits jobs by the workflow file that defines them. This file owns the
-# triggers and admits only main.
+# are shaped as they are, live in TauCetiTools' nightly-verify.yml at main; the TauCetiFleet runner
+# group admits jobs by the workflow file that defines them, so it lists that file. This file owns
+# the triggers, the GITHUB_TOKEN ceiling and the secrets, and admits only main. Its jobs appear as
+# `run / <job>`.
 #
 # The main check runs in a job because GitHub expression comparisons ignore case: an `if:` on
 # `github.ref == 'refs/heads/main'` also admits a branch named `Main`, which would then be built and
 # reported as main. Concurrency groups ignore case too, and a workflow-level group would let any
 # dispatch, from any branch, displace a queued main run before a guard could skip it. So the
 # shared group sits on the calling job, and only a run the shell check admitted joins it.
+#
+# Two kinds of commit get a trusted Lake cache map from here (docs/cache-infrastructure.md), and
+# they are the TauCeti commits Palomar accepts as pins:
+#
+#   * main's head, nightly. Once its clean build passed and its map is published,
+#     snapshot-candidate marks that commit, and the security-audit pool tags it
+#     `main-YYYY-MM-DD` (the UTC date the run was created) once the audit cursor covers it.
+#   * every toolchain tag (`v4.36.0`). An admin creates those with their own token
+#     (docs/toolchain-tags.md), so the push starts this workflow, but as the tagged commit's copy,
+#     which the TauCetiNightly group does not admit. forward-tag therefore only dispatches main's
+#     copy with `tag`. To backfill a tag: `gh workflow run nightly-verify-schedule.yml --ref main
+#     -f tag=v4.36.0`.
 
 on:
   schedule:
   - cron: "25 15 * * *"   # daily, offset from housekeeping (:20)
-  workflow_dispatch: {}
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "A toolchain tag (v4.36.0) to build and publish instead of main's head"
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
 
 jobs:
+  forward-tag:
+    if: github.repository == 'TauCetiProject/TauCeti' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # GITHUB_TOKEN may start a workflow_dispatch run, unlike most events it causes.
+          gh workflow run nightly-verify-schedule.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
+
   admit:
-    if: github.repository == 'TauCetiProject/TauCeti'
+    if: github.repository == 'TauCetiProject/TauCeti' && github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       main: ${{ steps.ref.outputs.main }}
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - id: ref
         run: |
@@ -37,22 +74,58 @@ jobs:
             echo "::notice::Nightly verification runs only on main, not $GITHUB_REF; nothing to do."
             echo "main=false" >> "$GITHUB_OUTPUT"
           fi
+      - id: tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          # Only a toolchain tag's name: it becomes a checkout ref and a concurrency group.
+          if [ -n "$TAG" ] && ! printf '%s\n' "$TAG" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?(\+[A-Za-z0-9.]+)?'; then
+            echo "::error::$TAG is not a toolchain tag"; exit 1
+          fi
+          printf 'tag=%s\n' "$TAG" >> "$GITHUB_OUTPUT"
 
   run:
     needs: admit
     if: needs.admit.outputs.main == 'true'
     concurrency:
       # The fallback keeps a run that was not admitted out of the shared group, whatever order
-      # GitHub applies `if:` and `concurrency:` in.
-      group: ${{ needs.admit.outputs.main == 'true' && 'nightly-verify' || format('nightly-verify-not-admitted-{0}', github.run_id) }}
+      # GitHub applies `if:` and `concurrency:` in. Each toolchain tag has a group of its own, so a
+      # tag run never displaces a queued nightly or another tag; the nightly slot serialises them.
+      group: ${{ needs.admit.outputs.main == 'true' && (needs.admit.outputs.tag && format('nightly-verify-{0}', needs.admit.outputs.tag) || 'nightly-verify') || format('nightly-verify-not-admitted-{0}', github.run_id) }}
       # Never cancel mid-run: a partial verification tells us nothing, and killing a run after the
       # from-source build but before the report wastes the expensive part.
       cancel-in-progress: false
-    uses: ./.github/workflows/nightly-verify.yml
+    uses: TauCetiProject/TauCetiTools/.github/workflows/nightly-verify.yml@main
+    with:
+      tag: ${{ needs.admit.outputs.tag }}
     permissions:
-      # The called workflow reselects reference capacity through pick-runner.yml.
+      # The called workflow reselects reference capacity with its own picker job.
       actions: read
       contents: read
     secrets:
       ZULIP_API_KEY: ${{ secrets.ZULIP_API_KEY }}
       ZULIP_EMAIL: ${{ secrets.ZULIP_EMAIL }}
+      # Upload key for the trusted cache channel (docs/cache-infrastructure.md). Only the called
+      # workflow's isolated publish-trusted-cache job receives it; merge-group and main CI never do.
+      LAKE_CACHE_TRUSTED_KEY: ${{ secrets.LAKE_CACHE_TRUSTED_KEY }}
+
+  # Mark main's verified commit as a `main-YYYY-MM-DD` candidate, for the security-audit pool to
+  # tag. This job only records the verdict: its success in the jobs API is what the pool reads, and
+  # it holds no write permission. The pool pushes the annotated tag as the security-audit GitHub App
+  # once this commit is also at or behind the `security-audit` cursor, possibly days later, keeping
+  # this run's UTC creation date (docs/toolchain-tags.md#which-commits-to-pin). A tag run never
+  # becomes a candidate, and neither does a run whose trusted map did not publish.
+  snapshot-candidate:
+    needs: [admit, run]
+    if: >-
+      needs.admit.outputs.tag == ''
+      && needs.run.outputs.trusted_published == 'true'
+      && needs.run.outputs.revision == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          REVISION: ${{ github.sha }}
+        run: |
+          echo "Candidate for a main-YYYY-MM-DD tag once the security audit covers it: $REVISION"

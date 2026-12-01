@@ -64,8 +64,10 @@ is localization at `t`; the sections vanishing on the overlap thus form a finite
 All in the namespace `TauCeti.AlgebraicGeometry.projectiveLine`:
 
 * `bijective_baseRingToGlobalSections`: the global functions on `ℙ¹_R` are the constants `R`.
+* `isIso_appTop_over`: the projection `ℙ¹_R ⟶ Spec R` induces an isomorphism on global sections.
 * `cohomologyZeroTrivialLinearEquiv`: `H⁰(ℙ¹_R, 𝒪) ≃ₗ[R] R`.
 * `subsingleton_cohomology_one_trivial`: `H¹(ℙ¹_R, 𝒪) = 0` over any ring.
+* `subsingleton_cohomology_succ_trivial`: `Hⁿ⁺¹(ℙ¹_R, 𝒪) = 0` over any ring.
 * `finite_cohomology_zero`, `finite_cohomology_one`: `H⁰(ℙ¹_R, M)` and `H¹(ℙ¹_R, M)` are finitely
   generated `R`-modules for `M` quasi-coherent of finite type, over a Noetherian ring for `H⁰` and
   over any ring for `H¹`.
@@ -326,6 +328,17 @@ theorem bijective_baseRingToGlobalSections :
     · exact (hres 0 c).symm.trans ha₀
     · exact (hres 1 c).symm.trans ha₁
 
+/-- The pullback on global sections along `ℙ¹_R ⟶ Spec R` is an isomorphism, by the
+computation of global sections of the projective line. -/
+instance isIso_appTop_over : IsIso ((projectiveLine R ↘ Spec (.of R)).appTop) := by
+  let p := (projectiveLine R ↘ Spec (.of R))
+  have : IsIso ((Scheme.ΓSpecIso (.of R)).inv ≫ p.appTop) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr (by
+      convert bijective_baseRingToGlobalSections R using 1
+      funext r
+      simp only [ConcreteCategory.comp_apply, baseRingToGlobalSections_apply, p])
+  exact IsIso.of_isIso_comp_left (Scheme.ΓSpecIso (.of R)).inv p.appTop
+
 /-- Over a Noetherian ring, the functions on a standard chart form a Noetherian ring. -/
 private theorem isNoetherianRing_basicOpen_coord [IsNoetherianRing R] (i : Fin 2) :
     IsNoetherianRing Γ(projectiveLine R, Proj.basicOpen 𝒜 (coord R i)) :=
@@ -351,6 +364,14 @@ instance subsingleton_cohomology_one_trivial :
     exact QuotientAddGroup.subsingleton_quotient_top
   exact (sectionsQuotientEquivCohomologyOne M _ _ (basicOpen_coord_sup_eq_top R) (hacyclic 0)
     (hacyclic 1)).symm.toEquiv.subsingleton
+
+/-- **The structure sheaf of the projective line has no higher cohomology**, over any ring:
+`Hⁿ⁺¹(ℙ¹_R, 𝒪) = 0`. -/
+instance subsingleton_cohomology_succ_trivial (n : ℕ) :
+    Subsingleton (Cohomology (InvertibleSheaf.trivial (projectiveLine R)).obj (n + 1)) := by
+  rcases n with _ | n
+  · exact subsingleton_cohomology_one_trivial R
+  · exact (Pi.basisFun R (Fin 2)).subsingleton_cohomology_proj_of_card_le _ (n + 2) (by simp)
 
 /-- The structure map from `R` to the global functions on the projective line is bijective, as
 the algebra map of the `R`-algebra structure given by `Scheme.baseRingToStructurePresheaf`. -/

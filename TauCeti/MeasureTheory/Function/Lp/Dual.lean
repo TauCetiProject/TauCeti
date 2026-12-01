@@ -5,33 +5,63 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Uniform
 public import TauCeti.MeasureTheory.Function.Lp.Duality
-import Mathlib.Analysis.InnerProductSpace.Convex
-import Mathlib.Analysis.InnerProductSpace.Dual
-import Mathlib.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
-import TauCeti.MeasureTheory.Function.Holder
+import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
 
 /-!
 # Representation of continuous functionals on `Lᵖ`
 
-On a σ-finite measure space, the integral pairing identifies the continuous dual of `Lᵠ`
-with `Lᵖ` for conjugate exponents `1 < p, q < ∞`. The isometric embedding is supplied by
-`MeasureTheory.Lp.toDual`. Surjectivity follows from reflexivity of `Lᵠ`: a functional
-annihilating the closed range is evaluation at an `Lᵠ` function, which must vanish by the
-injectivity of the reversed integral pairing.
+For Hölder conjugate exponents and a normed space `H`, the Bochner integral pairing
+`TauCeti.bochnerDualMap` sends `g ∈ Lᵖ(μ; H⋆)`, `H⋆ = StrongDual 𝕜 H`, to the functional
+`f ↦ ∫ g x (f x) dμ` on `Lᵠ(μ; H)`. The pairing is bilinear, with no complex conjugation. It is an
+isometry for finite `p` on an arbitrary measure space, and for all exponents on a σ-finite one.
+This file shows that it is onto for `q < ∞`, so that `Lᵖ(μ; H⋆)` represents the continuous dual
+of `Lᵠ(μ; H)`.
 
-This representation passes distributional test-function bounds to actual `Lᵖ` weak derivatives.
+For `1 < p, q < ∞` this holds on an arbitrary measure space for a uniformly convex Banach space
+`H`, such as a Hilbert space (`MeasureTheory.Lp.strongDualEquiv`): surjectivity follows from
+reflexivity of `Lᵠ(μ; H)`, which is uniformly convex, since the range of the pairing norms
+`Lᵠ(μ; H)`.
 
-The same holds for functions with values in a Hilbert space `H`, where `Lᵖ(μ; H⋆)` represents the
-continuous dual of `Lᵠ(μ; H)` by `g ↦ (f ↦ ∫ g x (f x) dμ)`, with `H⋆ = StrongDual 𝕜 H`
-(`MeasureTheory.Lp.strongDualEquiv`). The pairing is bilinear, with no complex conjugation. Its
-norm is computed by testing against the pointwise Riesz representative of `g`, and surjectivity
-again follows from reflexivity of `Lᵠ(μ; H)`, which is uniformly convex.
+At the endpoint `q = 1`, for a Hilbert space `H` and a finite measure, the density of
+`φ ∈ L¹(μ; H)⋆` is found in `L²(μ; H)`. As `L²(μ; H)` maps continuously into `L¹(μ; H)`
+(`MeasureTheory.Lp.ofExponentLEL`), `φ` restricts to a continuous linear functional on
+`L²(μ; H)`. The Riesz representation theorem writes it as `f ↦ ∫ ⟪u, f⟫` for some `u ∈ L²(μ; H)`.
+Testing against bounded functions of finite-measure support bounds `‖u‖_∞` by `‖φ‖`
+(`MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le`), and density
+of simple functions in `L¹(μ; H)` gives `φ f = ∫ ⟪u, f⟫` for every `f ∈ L¹(μ; H)`. A σ-finite
+measure `μ` has a positive weight `w` with `∫ w dμ < ∞`
+(`MeasureTheory.exists_pos_lintegral_lt_of_sigmaFinite`), and `ν = w μ` is a finite measure with
+the same null sets as `μ`. Multiplication by `w` maps `L¹(ν; H)` linearly and isometrically onto
+`L¹(μ; H)` (`MeasureTheory.withDensitySMulLIE`), so `φ` pulls back to a functional on `L¹(ν; H)`,
+whose density `g ∈ L^∞(ν; H⋆) = L^∞(μ; H⋆)` represents `φ`:
+`φ (w u) = ∫ g u dν = ∫ g (w u) dμ`. Some hypothesis on `μ` is needed: for the measure on a point
+that gives it infinite mass, `L¹(μ) = 0` while `L^∞(μ) = 𝕜`. Hence, on a σ-finite measure space
+and for a Hilbert space `H`, the pairing is onto for all `1 ≤ q < ∞`
+(`TauCeti.bochnerDualMap_surjective`).
+
+The scalar case is `H = 𝕜`: a density `G` with values in `𝕜⋆` gives the scalar density
+`x ↦ G x 1`. So on a σ-finite measure space the integral pairing `MeasureTheory.Lp.toDual`
+identifies the continuous dual of `Lᵠ` with `Lᵖ` for `1 ≤ q < ∞`, including the endpoint
+`L¹(μ)⋆ = L^∞(μ)`. This representation passes distributional test-function bounds to actual `Lᵖ`
+weak derivatives.
+
+For a Hilbert space `H`, the covectors of `H` are inner products by the Riesz representation, so
+for `1 < p, q < ∞` a continuous functional on `Lᵠ(μ; H)` is `f ↦ ∫ ⟪g, f⟫ dμ` for some
+`g ∈ Lᵖ(μ; H)` (`MeasureTheory.Lp.exists_innerLpCLM_eq`). Similarly, for a complex inner product
+space `F`, a continuous real functional on `Lᵠ(μ; F)` is `f ↦ ∫ Re ⟪f, g⟫ dμ` for some
+`g ∈ Lᵖ(μ; F)` (`MeasureTheory.Lp.exists_memLp_forall_integral_re_inner_eq`).
 
 For a real inner product space `E` with a finite orthonormal basis `b`, the dual of the product
 `(Lᵠ)ᶥ` is represented by `Lᵖ(α; E)`: a functional `Λ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a field
@@ -39,15 +69,26 @@ For a real inner product space `E` with a finite orthonormal basis `b`, the dual
 
 ## Main declarations
 
-* `MeasureTheory.Lp.dualEquiv`: the isometric isomorphism `Lᵖ(μ) ≃ (Lᵠ(μ))⋆`.
 * `MeasureTheory.Lp.strongDualEquiv`: the isometric isomorphism `Lᵖ(μ; H⋆) ≃ (Lᵠ(μ; H))⋆` for a
-  Hilbert space `H`.
+  uniformly convex Banach space `H` and `1 < q < ∞`.
+* `TauCeti.bochnerDualMap_surjective`: for a Hilbert space `H` on a σ-finite measure space and
+  `1 ≤ q < ∞`, every continuous linear functional on `Lᵠ(μ; H)` is integration against some
+  `g ∈ Lᵖ(μ; H⋆)`.
+* `MeasureTheory.Lp.toDual_surjective`: for `1 ≤ q < ∞`, every continuous linear functional on
+  `Lᵠ(μ)` is integration against some `g ∈ Lᵖ(μ)`.
+* `MeasureTheory.Lp.dualEquiv`: the isometric isomorphism `Lᵖ(μ) ≃ (Lᵠ(μ))⋆` for `1 ≤ q < ∞`.
+* `MeasureTheory.Lp.exists_innerLpCLM_eq`: the representation of functionals on `Lᵠ(μ; H)`, for a
+  Hilbert space `H` and `1 < q < ∞`, by the inner product pairing with `Lᵖ(μ; H)`.
 * `MeasureTheory.Lp.exists_memLp_forall_dual_pi_apply_eq`: the representation of functionals on
   `(Lᵠ)ᶥ` by `Lᵖ(α; E)`.
+* `MeasureTheory.Lp.exists_memLp_forall_integral_re_inner_eq`: the representation of real
+  functionals on `Lᵠ(μ; F)`, for a complex inner product space `F`, by `Lᵖ(μ; F)`.
 
 ## References
 
-* G. B. Folland, *Real Analysis*, second edition, Theorem 6.16.
+* H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
+  Theorem 4.14 (the dual of `L¹`).
+* G. B. Folland, *Real Analysis*, second edition, Theorems 6.15 and 6.16.
 * J. Diestel, J. J. Uhl, *Vector Measures*, Mathematical Surveys 15, AMS, 1977, Chapter IV, §1
   (the dual of the Lebesgue–Bochner space `Lᵠ(μ; X)` is `Lᵖ(μ; X⋆)` when `X⋆` has the
   Radon–Nikodým property, for instance when `X` is reflexive).
@@ -60,55 +101,273 @@ open scoped ENNReal InnerProductSpace
 namespace MeasureTheory.Lp
 
 variable {α 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {μ : Measure α}
-  [SigmaFinite μ] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
+  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
 
-/-- Every continuous scalar functional on `Lᵠ` is integration against an `Lᵖ` function,
-for conjugate exponents strictly between one and infinity. -/
-theorem toDual_surjective (hq : 1 < q) (hq_top : q ≠ ∞) :
-    Function.Surjective (toDual 𝕜 μ p q) :=
-  LinearIsometry.surjective_of_surjective_inclusionInDoubleDual _
-    (surjective_inclusionInDoubleDual (E := 𝕜) hq hq_top) fun f hf ↦
-    (toDual 𝕜 μ q p).injective <| ContinuousLinearMap.ext fun g ↦ by
-      rw [map_zero, zero_apply, toDual_apply]
-      simpa only [toDual_apply, mul_comm] using hf g
+/-! ### Functionals on `Lᵠ` with values in a uniformly convex space -/
+
+section StrongDual
+
+variable {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H] [CompleteSpace H]
+  [UniformConvexSpace H]
 
 variable (𝕜 μ p q) in
-/-- The norm-preserving integral representation of the continuous dual of `Lᵠ` by `Lᵖ`. -/
-noncomputable def dualEquiv (hq : 1 < q) (hq_top : q ≠ ∞) :
-    Lp 𝕜 p μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp 𝕜 q μ) :=
-  LinearIsometryEquiv.ofSurjective (toDual 𝕜 μ p q) (toDual_surjective hq hq_top)
+/-- The integral pairing `g ↦ (f ↦ ∫ g x (f x) dμ)` as a linear isometry from `Lᵖ(μ; H⋆)` to the
+continuous dual of `Lᵠ(μ; H)`, for `p < ∞`. -/
+private noncomputable def toStrongDual (hp : p ≠ ∞) :
+    Lp (StrongDual 𝕜 H) p μ →ₗᵢ[𝕜] StrongDual 𝕜 (Lp H q μ) where
+  toLinearMap := TauCeti.bochnerDualMap 𝕜 H μ q p
+  norm_map' := TauCeti.norm_bochnerDualMap_of_ne_top hp
+
+omit [CompleteSpace H] [UniformConvexSpace H] in
+private theorem toStrongDual_apply (hp : p ≠ ∞) (g : Lp (StrongDual 𝕜 H) p μ) (f : Lp H q μ) :
+    toStrongDual 𝕜 μ p q hp g f = TauCeti.bochnerDualMap 𝕜 H μ q p g f :=
+  rfl
+
+private theorem toStrongDual_surjective (hp : p ≠ ∞) (hq : 1 < q) (hq_top : q ≠ ∞) :
+    Function.Surjective (toStrongDual 𝕜 μ p q hp (H := H)) := by
+  -- `Lᵠ(μ; H)` is reflexive, since `H` is uniformly convex.
+  refine LinearIsometry.surjective_of_surjective_inclusionInDoubleDual _
+    (surjective_inclusionInDoubleDual (𝕜 := 𝕜) (μ := μ) hq hq_top)
+    fun f hf ↦ norm_le_zero_iff.1 <|
+      TauCeti.norm_le_of_dual_pairing_bound_of_ne_top (𝕜 := 𝕜) (q := p) hq_top f le_rfl
+        fun g ↦ ?_
+  rw [← toStrongDual_apply hp, hf g]
+  simp
+
+variable (𝕜 μ p q) in
+/-- **Duality of Lebesgue–Bochner spaces with uniformly convex values.** On an arbitrary measure
+space, for Hölder conjugate exponents `1 < p, q < ∞` and a uniformly convex Banach space `H`, such
+as a Hilbert space, the integral pairing `g ↦ (f ↦ ∫ g x (f x) dμ)` identifies `Lᵖ(μ; H⋆)`,
+`H⋆ = StrongDual 𝕜 H`, linearly and isometrically with the continuous dual of `Lᵠ(μ; H)`. -/
+noncomputable def strongDualEquiv (hq : 1 < q) (hq_top : q ≠ ∞) :
+    Lp (StrongDual 𝕜 H) p μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp H q μ) :=
+  LinearIsometryEquiv.ofSurjective _
+    (toStrongDual_surjective ((ENNReal.HolderConjugate.lt_top_iff_one_lt p q).2 hq).ne hq hq_top)
+
+/-- Evaluation of the integral representation of functionals on `Lᵠ(μ; H)`. -/
+@[simp]
+theorem strongDualEquiv_apply (hq : 1 < q) (hq_top : q ≠ ∞) (g : Lp (StrongDual 𝕜 H) p μ)
+    (f : Lp H q μ) :
+    strongDualEquiv 𝕜 μ p q hq hq_top g f = ∫ x, g x (f x) ∂μ := by
+  rw [strongDualEquiv, LinearIsometryEquiv.coe_ofSurjective, toStrongDual_apply,
+    TauCeti.bochnerDualMap_apply]
+
+/-- The representing density of a functional on `Lᵠ(μ; H)` integrates to its value on every
+`f ∈ Lᵠ(μ; H)`. -/
+@[simp]
+theorem integral_strongDualEquiv_symm_apply (hq : 1 < q) (hq_top : q ≠ ∞)
+    (Λ : StrongDual 𝕜 (Lp H q μ)) (f : Lp H q μ) :
+    ∫ x, (strongDualEquiv 𝕜 μ p q hq hq_top).symm Λ x (f x) ∂μ = Λ f := by
+  rw [← strongDualEquiv_apply hq hq_top, LinearIsometryEquiv.apply_symm_apply]
+
+end StrongDual
+
+/-- **Real functionals on `Lᵠ` with values in a complex inner product space.** On an arbitrary
+measure space, for Hölder conjugate exponents `1 < p, q < ∞` and a complete complex inner product
+space `F`, every continuous real-linear functional `Λ` on `Lᵠ(μ; F)` is `f ↦ ∫ Re ⟪f, g⟫ dμ` for
+some `g ∈ Lᵖ(μ; F)`. -/
+theorem exists_memLp_forall_integral_re_inner_eq {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℂ F] [CompleteSpace F] (hq : 1 < q) (hq_top : q ≠ ∞)
+    (Λ : StrongDual ℝ (Lp F q μ)) :
+    ∃ g : α → F, MemLp g p μ ∧ ∀ f : Lp F q μ, ∫ x, (inner ℂ (f x) (g x)).re ∂μ = Λ f := by
+  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  -- `Λ` is integration against a field `η ∈ Lᵖ` of covectors, the fields `Re ⟪·, g⟫` by Riesz.
+  set η := (strongDualEquiv ℝ μ p q hq hq_top).symm Λ
+  refine ⟨fun x ↦ (InnerProductSpace.toDual ℝ F).symm (η x),
+    (Lp.memLp η).of_le ((InnerProductSpace.toDual ℝ F).symm.continuous.comp_aestronglyMeasurable
+      (Lp.aestronglyMeasurable η)) (ae_of_all _ fun x ↦ by simp), fun f ↦ ?_⟩
+  rw [← integral_strongDualEquiv_symm_apply (p := p) hq hq_top Λ f]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  dsimp only
+  rw [← RCLike.re_to_complex, ← real_inner_eq_re_inner, real_inner_comm,
+    InnerProductSpace.toDual_symm_apply]
+
+/-- **Duality of Lebesgue spaces with values in a Hilbert space.** For Hölder conjugate exponents
+`1 < p, q < ∞`, every continuous functional on `Lᵠ(μ; H)` is `f ↦ ∫ ⟪g, f⟫` for some
+`g ∈ Lᵖ(μ; H)`. -/
+theorem exists_innerLpCLM_eq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    [CompleteSpace H] (hq : 1 < q) (hq_top : q ≠ ∞) (Λ : StrongDual 𝕜 (Lp H q μ)) :
+    ∃ g : Lp H p μ, (Lp.memLp g).innerLpCLM 𝕜 = Λ := by
+  let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal 𝕜 H
+  let w := (strongDualEquiv 𝕜 μ p q hq hq_top).symm Λ
+  have hw : MemLp (fun x ↦ (InnerProductSpace.toDual 𝕜 H).symm (w x)) p μ :=
+    (Lp.memLp w).of_le ((InnerProductSpace.toDual 𝕜 H).symm.continuous.comp_aestronglyMeasurable
+      (Lp.aestronglyMeasurable w)) (ae_of_all _ fun x ↦ (LinearIsometryEquiv.norm_map _ _).le)
+  refine ⟨hw.toLp _, ContinuousLinearMap.ext fun f ↦ ?_⟩
+  rw [MemLp.innerLpCLM_apply, ← integral_strongDualEquiv_symm_apply (p := p) hq hq_top Λ f]
+  refine integral_congr_ae ?_
+  filter_upwards [hw.coeFn_toLp] with x hx
+  rw [hx, InnerProductSpace.toDual_symm_apply]
+
+/-! ### The dual of `L¹(μ; H)` for a Hilbert space `H` -/
+
+section HilbertEndpoint
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- For a finite measure `ν`, every continuous linear functional `φ` on `L¹(ν; H)` is integration
+against an essentially bounded `H⋆`-valued function: the pointwise dual of the Riesz
+representative of `φ` restricted to `L²(ν; H)`. -/
+private theorem exists_bochnerDualMap_eq_of_isFiniteMeasure {ν : Measure α} [IsFiniteMeasure ν]
+    (φ : StrongDual 𝕜 (Lp H 1 ν)) :
+    ∃ g : Lp (StrongDual 𝕜 H) ∞ ν, TauCeti.bochnerDualMap 𝕜 H ν 1 ∞ g = φ := by
+  -- The Riesz representative `u` of `φ` restricted to `L²(ν; H)` represents `φ` on `L²(ν; H)`.
+  set ι : Lp H 2 ν →L[𝕜] Lp H 1 ν := Lp.ofExponentLEL 𝕜 H one_le_two
+  set u : Lp H 2 ν := (InnerProductSpace.toDual 𝕜 (Lp H 2 ν)).symm (φ.comp ι)
+  have hφ : ∀ (f : Lp H 1 ν) (f' : Lp H 2 ν), (f : α → H) =ᵐ[ν] f' →
+      φ f = ∫ x, ⟪u x, f x⟫_𝕜 ∂ν := fun f f' hf => by
+    have hfι : f = ι f' := Lp.ext (by simpa only [ι, Lp.coeFn_ofExponentLEL] using hf)
+    calc φ f = ⟪u, f'⟫_𝕜 := by
+          rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply, hfι]
+      _ = ∫ x, ⟪u x, f x⟫_𝕜 ∂ν := by
+          rw [L2.inner_def]
+          exact integral_congr_ae (hf.mono fun x hx => by simp only [hx])
+  -- Testing against bounded functions of finite-measure support bounds `‖u‖_∞` by `‖φ‖`.
+  have hbound : eLpNorm u ∞ ν ≤ ‖φ‖ₑ :=
+    (Lp.aestronglyMeasurable u).eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := 𝕜) (q' := 1)
+      fun g s hs hgs hg => by
+        have hg₁ : MemLp g 1 ν := hg.mono_exponent_of_measure_support_ne_top hgs hs le_top
+        have hg₂ : MemLp g 2 ν := hg.mono_exponent_of_measure_support_ne_top hgs hs le_top
+        have hpair : ∫ x, ⟪u x, g x⟫_𝕜 ∂ν = φ (hg₁.toLp g) := by
+          rw [hφ _ (hg₂.toLp g) (hg₁.coeFn_toLp.trans hg₂.coeFn_toLp.symm)]
+          exact integral_congr_ae (hg₁.coeFn_toLp.mono fun x hx => by simp only [hx])
+        rw [hpair, ← eNorm_toLp hg₁]
+        exact φ.le_opENorm _
+  have hu_top : MemLp u ∞ ν := memLp_iff.2 (hbound.trans_lt eNorm_lt_top)
+  set G : α → StrongDual 𝕜 H := fun x ↦ InnerProductSpace.toDual 𝕜 H (u x)
+  have hG : MemLp G ∞ ν :=
+    (InnerProductSpace.toDualMap 𝕜 H).toContinuousLinearMap.comp_memLp' hu_top
+  refine ⟨hG.toLp G, ContinuousLinearMap.ext fun f => ?_⟩
+  -- Both functionals are continuous, and they agree on indicator functions.
+  induction f using Lp.induction ENNReal.one_ne_top with
+  | indicatorConst c hs hμs =>
+    rw [Lp.simpleFunc.coe_indicatorConst, TauCeti.bochnerDualMap_apply,
+      hφ _ (indicatorConstLp 2 hs hμs.ne c)
+        (indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm)]
+    exact integral_congr_ae (by filter_upwards [hG.coeFn_toLp] with x hx; simp [hx, G])
+  | add _ _ _ hf hg => rw [map_add, map_add, hf, hg]
+  | isClosed => exact isClosed_eq (ContinuousLinearMap.continuous _) φ.continuous
+
+/-- **The dual of `L¹(μ; H)`.** On a σ-finite measure space, every continuous linear functional on
+`L¹(μ; H)` is integration against an essentially bounded `H⋆`-valued function. -/
+private theorem exists_bochnerDualMap_eq [SigmaFinite μ] (φ : StrongDual 𝕜 (Lp H 1 μ)) :
+    ∃ g : Lp (StrongDual 𝕜 H) ∞ μ, TauCeti.bochnerDualMap 𝕜 H μ 1 ∞ g = φ := by
+  let : NormedSpace ℝ H := NormedSpace.restrictScalars ℝ 𝕜 H
+  -- A positive weight `w` with finite integral makes `ν = w μ` a finite measure with the null sets
+  -- of `μ`.
+  obtain ⟨w, hw0, hwm, hwi⟩ := exists_pos_lintegral_lt_of_sigmaFinite μ one_ne_zero
+  have hw0' : ∀ᵐ x ∂μ, w x ≠ 0 := .of_forall fun x ↦ (hw0 x).ne'
+  set ν := μ.withDensity fun x ↦ (w x : ℝ≥0∞)
+  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity (hwi.trans ENNReal.one_lt_top).ne
+  have hμν : μ ≪ ν := withDensity_absolutelyContinuous' hwm.coe_nnreal_ennreal.aemeasurable
+    (hw0'.mono fun x hx ↦ ENNReal.coe_ne_zero.2 hx)
+  -- Multiplication by `w` is a linear isometric equivalence `T` from `L¹(ν; H)` onto `L¹(μ; H)`,
+  -- and the functional `φ ∘ T` on `L¹(ν; H)` has a density `g ∈ L^∞(ν; H⋆)`.
+  set T : Lp H 1 ν ≃ₗᵢ[𝕜] Lp H 1 μ := withDensitySMulLIE 𝕜 hwm hw0'
+  obtain ⟨g, hg⟩ := exists_bochnerDualMap_eq_of_isFiniteMeasure (φ.comp (T : Lp H 1 ν →L[𝕜] _))
+  have hgμ : MemLp g ∞ μ := (Lp.memLp g).mono_ac_top hμν
+  refine ⟨hgμ.toLp g, ContinuousLinearMap.ext fun f ↦ ?_⟩
+  -- Write `f = T u`; then `φ f = ∫ g u dν = ∫ g (w u) dμ`.
+  obtain ⟨u, rfl⟩ := T.surjective f
+  calc TauCeti.bochnerDualMap 𝕜 H μ 1 ∞ (hgμ.toLp g) (T u)
+      = ∫ x, (w x : ℝ) • g x (u x) ∂μ := by
+        rw [TauCeti.bochnerDualMap_apply]
+        refine integral_congr_ae ?_
+        have hTu := coeFn_withDensitySMulLI hwm u
+        rw [← coe_withDensitySMulLIE 𝕜 hwm hw0'] at hTu
+        filter_upwards [hgμ.coeFn_toLp, hTu] with x h₁ h₂
+        rw [h₁, h₂, NNReal.smul_def, map_real_smul (g x) (g x).continuous]
+    _ = ∫ x, g x (u x) ∂ν := (integral_withDensity_eq_integral_smul hwm _).symm
+    _ = TauCeti.bochnerDualMap 𝕜 H ν 1 ∞ g u := (TauCeti.bochnerDualMap_apply g u).symm
+    _ = φ (T u) := by
+        rw [hg, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+          LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+
+end HilbertEndpoint
+
+end MeasureTheory.Lp
+
+namespace TauCeti
+
+open MeasureTheory
+
+variable {α 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {μ : Measure α} [SigmaFinite μ]
+  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
+  {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+
+/-- **Duality of Lebesgue–Bochner spaces with values in a Hilbert space.** On a σ-finite measure
+space, for Hölder conjugate exponents with `1 ≤ q < ∞` and a Hilbert space `H`, every continuous
+linear functional on `Lᵠ(μ; H)` is `f ↦ ∫ g x (f x) dμ` for some `g ∈ Lᵖ(μ; H⋆)`. For `1 < q`
+this is `MeasureTheory.Lp.strongDualEquiv`; the endpoint `q = 1` is the dual of `L¹(μ; H)`. -/
+theorem bochnerDualMap_surjective (hq_top : q ≠ ∞) :
+    Function.Surjective (bochnerDualMap 𝕜 H μ q p) := by
+  rcases (Fact.out : 1 ≤ q).eq_or_lt with rfl | hq
+  · obtain rfl : p = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one p 1).2 rfl
+    exact Lp.exists_bochnerDualMap_eq
+  · have := InnerProductSpace.uniformConvexSpace 𝕜 (F := H)
+    intro φ
+    refine ⟨(Lp.strongDualEquiv 𝕜 μ p q hq hq_top).symm φ, ContinuousLinearMap.ext fun f ↦ ?_⟩
+    rw [bochnerDualMap_apply, Lp.integral_strongDualEquiv_symm_apply]
+
+end TauCeti
+
+/-! ### Scalar functionals on `Lᵠ` -/
+
+namespace MeasureTheory.Lp
+
+variable {α 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {μ : Measure α} [SigmaFinite μ]
+  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
+
+/-- **Riesz representation of `(Lᵠ)⋆`.** On a σ-finite measure space, every continuous scalar
+functional on `Lᵠ` is integration against an `Lᵖ` function, for Hölder conjugate exponents with
+`1 ≤ q < ∞`. -/
+theorem toDual_surjective (hq_top : q ≠ ∞) : Function.Surjective (toDual 𝕜 μ p q) := by
+  -- This is the case `H = 𝕜`: a density `G` with values in `𝕜⋆` gives the scalar density
+  -- `x ↦ G x 1`.
+  intro φ
+  obtain ⟨G, rfl⟩ := TauCeti.bochnerDualMap_surjective (H := 𝕜) (p := p) hq_top φ
+  refine ⟨(ContinuousLinearMap.apply 𝕜 𝕜 (1 : 𝕜)).compLp G, ContinuousLinearMap.ext fun f ↦ ?_⟩
+  rw [toDual_apply, TauCeti.bochnerDualMap_apply]
+  refine integral_congr_ae ?_
+  filter_upwards [(ContinuousLinearMap.apply 𝕜 𝕜 (1 : 𝕜)).coeFn_compLp' G] with x hx
+  -- A scalar functional is multiplication by its value at `1`.
+  conv_rhs => rw [← (G x).toSpanSingleton_apply_map_one, ContinuousLinearMap.toSpanSingleton_apply]
+  rw [hx, ContinuousLinearMap.apply_apply, smul_eq_mul, mul_comm]
+
+variable (𝕜 μ p q) in
+/-- The norm-preserving integral representation of the continuous dual of `Lᵠ` by `Lᵖ`, for
+Hölder conjugate exponents with `1 ≤ q < ∞`. -/
+noncomputable def dualEquiv (hq_top : q ≠ ∞) : Lp 𝕜 p μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp 𝕜 q μ) :=
+  LinearIsometryEquiv.ofSurjective (toDual 𝕜 μ p q) (toDual_surjective hq_top)
+
+/-- The integral representation equivalence is the integral pairing `MeasureTheory.Lp.toDual`. -/
+@[simp]
+theorem coe_dualEquiv (hq_top : q ≠ ∞) : ⇑(dualEquiv 𝕜 μ p q hq_top) = toDual 𝕜 μ p q :=
+  LinearIsometryEquiv.coe_ofSurjective _ _
 
 /-- Evaluation of the integral representation equivalence. -/
-theorem dualEquiv_apply (hq : 1 < q) (hq_top : q ≠ ∞) (g : Lp 𝕜 p μ) (f : Lp 𝕜 q μ) :
-    dualEquiv 𝕜 μ p q hq hq_top g f = ∫ x, g x * f x ∂μ :=
-  toDual_apply g f
-
-@[simp]
-theorem coe_dualEquiv (hq : 1 < q) (hq_top : q ≠ ∞) :
-    ⇑(dualEquiv 𝕜 μ p q hq hq_top) = toDual 𝕜 μ p q := by
-  funext g
-  ext f
-  exact (dualEquiv_apply hq hq_top g f).trans (toDual_apply g f).symm
+theorem dualEquiv_apply (hq_top : q ≠ ∞) (g : Lp 𝕜 p μ) (f : Lp 𝕜 q μ) :
+    dualEquiv 𝕜 μ p q hq_top g f = ∫ x, g x * f x ∂μ := by
+  rw [coe_dualEquiv, toDual_apply]
 
 /-- The representing density of a functional integrates to its value on every `Lᵠ` function. -/
 @[simp]
-theorem integral_dualEquiv_symm_mul (hq : 1 < q) (hq_top : q ≠ ∞)
-    (Λ : StrongDual 𝕜 (Lp 𝕜 q μ)) (f : Lp 𝕜 q μ) :
-    ∫ x, (dualEquiv 𝕜 μ p q hq hq_top).symm Λ x * f x ∂μ = Λ f := by
-  rw [← dualEquiv_apply hq hq_top, LinearIsometryEquiv.apply_symm_apply]
+theorem integral_dualEquiv_symm_mul (hq_top : q ≠ ∞) (Λ : StrongDual 𝕜 (Lp 𝕜 q μ))
+    (f : Lp 𝕜 q μ) : ∫ x, (dualEquiv 𝕜 μ p q hq_top).symm Λ x * f x ∂μ = Λ f := by
+  rw [← dualEquiv_apply hq_top, LinearIsometryEquiv.apply_symm_apply]
 
 /-- **Representation of functionals on `(Lᵠ)ᶥ`.** Let `b` be a finite orthonormal basis of a real
 inner product space `E`. A continuous functional `Λ` on `(Lᵠ)ᶥ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a
 field `H ∈ Lᵖ(α; E)` with `‖H‖_{Lᵖ} ≤ |ι| ‖Λ‖`. -/
 theorem exists_memLp_forall_dual_pi_apply_eq {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (hq : 1 < q) (hq_top : q ≠ ∞) (b : OrthonormalBasis ι ℝ E)
+    [InnerProductSpace ℝ E] (hq_top : q ≠ ∞) (b : OrthonormalBasis ι ℝ E)
     (Λ : StrongDual ℝ (ι → Lp ℝ q μ)) :
     ∃ H : α → E, MemLp H p μ ∧ eLpNorm H p μ ≤ Fintype.card ι * ENNReal.ofReal ‖Λ‖ ∧
       ∀ g, Λ g = ∑ i, ∫ x, ⟪H x, b i⟫_ℝ * g i x ∂μ := by
   classical
   let Λc : ι → StrongDual ℝ (Lp ℝ q μ) := fun i =>
     Λ.comp (ContinuousLinearMap.single ℝ (fun _ : ι => Lp ℝ q μ) i)
-  let Hc : ι → Lp ℝ p μ := fun i => (dualEquiv ℝ μ p q hq hq_top).symm (Λc i)
+  let Hc : ι → Lp ℝ p μ := fun i => (dualEquiv ℝ μ p q hq_top).symm (Λc i)
   have hHc (i : ι) : ‖Hc i‖ ≤ ‖Λ‖ := by
     simp only [Hc, LinearIsometryEquiv.norm_map]
     refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun g => ?_
@@ -138,126 +397,6 @@ theorem exists_memLp_forall_dual_pi_apply_eq {ι E : Type*} [Fintype ι] [Normed
     rw [map_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     simp_rw [hinner]
-    exact (integral_dualEquiv_symm_mul (p := p) hq hq_top (Λc i) (g i)).symm
-
-/-! ### Functionals on `Lᵠ` with values in a Hilbert space -/
-
-section StrongDual
-
-open scoped InnerProductSpace ComplexConjugate
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-
-omit [SigmaFinite μ] in
-/-- The pairing of `g ∈ Lᵖ(μ; H⋆)` with `f ∈ Lᵠ(μ; H)` is the integral of the inner product of
-the pointwise Riesz representative of `g` with `f`. -/
-private theorem lpPairing_id_eq_integral_inner (g : Lp (StrongDual 𝕜 H) p μ) (f : Lp H q μ) :
-    (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 H)).lpPairing μ p q g f =
-      ∫ x, ⟪(InnerProductSpace.toDual 𝕜 H).symm (g x), f x⟫_𝕜 ∂μ := by
-  simp [ContinuousLinearMap.lpPairing_eq_integral]
-
-/-- **Norming by the Riesz representative.** For `p < ∞`, the norm of `g ∈ Lᵖ(μ; H⋆)` is at most
-the norm of the functional `f ↦ ∫ g x (f x) dμ` on `Lᵠ(μ; H)`: the pointwise Riesz representative
-of `g` is normed by bounded test functions of finite-measure support. -/
-private theorem eLpNorm_le_enorm_lpPairing (hp : p ≠ ∞) (g : Lp (StrongDual 𝕜 H) p μ) :
-    eLpNorm g p μ ≤ ‖(ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 H)).lpPairing μ p q g‖ₑ := by
-  set Λ := (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 H)).lpPairing μ p q g
-  set h : α → H := fun x ↦ (InnerProductSpace.toDual 𝕜 H).symm (g x)
-  have hh : AEStronglyMeasurable h μ :=
-    (InnerProductSpace.toDual 𝕜 H).symm.continuous.comp_aestronglyMeasurable
-      (Lp.aestronglyMeasurable g)
-  rw [eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable g) hh (ae_of_all _ fun x ↦ by simp [h])]
-  refine hh.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := 𝕜) (q' := q) hp
-    fun f s hs hfs hf ↦ ?_
-  -- A bounded function of finite-measure support is an element of `Lᵠ`.
-  have hfq : MemLp f q μ := hf.mono_exponent_of_measure_support_ne_top hfs hs le_top
-  have hpair : ∫ x, ⟪h x, f x⟫_𝕜 ∂μ = Λ (hfq.toLp f) := by
-    rw [lpPairing_id_eq_integral_inner]
-    exact integral_congr_ae (hfq.coeFn_toLp.mono fun x hx ↦ by simp only [h, hx])
-  rw [hpair, ← eNorm_toLp hfq]
-  exact Λ.le_opENorm _
-
-/-- For `q < ∞`, an element `f ∈ Lᵠ(μ; H)` paired to zero with every `g ∈ Lᵖ(μ; H⋆)` is zero: it
-is normed by the Riesz duals of bounded test functions of finite-measure support. -/
-private theorem eq_zero_of_forall_lpPairing_eq_zero (hq : q ≠ ∞) (f : Lp H q μ)
-    (hf : ∀ g : Lp (StrongDual 𝕜 H) p μ,
-      (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 H)).lpPairing μ p q g f = 0) :
-    f = 0 := by
-  have hle : eLpNorm f q μ ≤ 0 := by
-    refine (Lp.aestronglyMeasurable f).eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := 𝕜)
-      (q' := p) hq fun g s hs hgs hg ↦ ?_
-    have hgp : MemLp g p μ := hg.mono_exponent_of_measure_support_ne_top hgs hs le_top
-    set G : α → StrongDual 𝕜 H := fun x ↦ InnerProductSpace.toDual 𝕜 H (g x)
-    have hGp : MemLp G p μ := hgp.congr_norm
-      ((InnerProductSpace.toDual 𝕜 H).continuous.comp_aestronglyMeasurable hgp.aestronglyMeasurable)
-      (ae_of_all _ fun x ↦ by simp [G])
-    -- The pairing of `f` with `g` is the conjugate of the pairing of `G` with `f`, which is zero.
-    have hpair : ∫ x, ⟪f x, g x⟫_𝕜 ∂μ = conj
-        ((ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 H)).lpPairing μ p q (hGp.toLp G) f) := by
-      rw [lpPairing_id_eq_integral_inner, ← integral_conj]
-      refine integral_congr_ae (hGp.coeFn_toLp.mono fun x hx ↦ ?_)
-      simp [hx, G]
-    simp [hpair, hf]
-  rw [← norm_eq_zero, Lp.norm_def, nonpos_iff_eq_zero.1 hle, ENNReal.toReal_zero]
-
-variable (𝕜 μ p q) in
-/-- The integral pairing `g ↦ (f ↦ ∫ g x (f x) dμ)` as a linear isometry from `Lᵖ(μ; H⋆)` to the
-continuous dual of `Lᵠ(μ; H)`, for `p < ∞`. -/
-private noncomputable def toStrongDual (hp : p ≠ ∞) :
-    Lp (StrongDual 𝕜 H) p μ →ₗᵢ[𝕜] StrongDual 𝕜 (Lp H q μ) where
-  toLinearMap := (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 H)).lpPairing μ p q
-  norm_map' g := by
-    set B := ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 H)
-    rw [ContinuousLinearMap.coe_coe]
-    refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg g) fun f ↦ ?_) ?_
-    · exact (B.norm_lpPairing_apply_apply_le g f).trans
-        (by gcongr; exact mul_le_of_le_one_left (norm_nonneg _) ContinuousLinearMap.norm_id_le)
-    · rw [← toReal_eNorm g, ← toReal_eNorm (B.lpPairing μ p q g), Lp.eNorm_def]
-      exact ENNReal.toReal_mono eNorm_ne_top (eLpNorm_le_enorm_lpPairing hp g)
-
-private theorem toStrongDual_apply (hp : p ≠ ∞) (g : Lp (StrongDual 𝕜 H) p μ) (f : Lp H q μ) :
-    toStrongDual 𝕜 μ p q hp g f = (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 H)).lpPairing μ p q g f :=
-  rfl
-
-private theorem toStrongDual_surjective (hq : 1 < q) (hq_top : q ≠ ∞) :
-    Function.Surjective (toStrongDual 𝕜 μ p q (H := H)
-      ((ENNReal.HolderConjugate.lt_top_iff_one_lt p q).2 hq).ne) := by
-  -- `Lᵠ(μ; H)` is reflexive, since `H` is uniformly convex.
-  have : UniformConvexSpace H := by
-    let := InnerProductSpace.rclikeToReal 𝕜 H
-    infer_instance
-  refine LinearIsometry.surjective_of_surjective_inclusionInDoubleDual _
-    (surjective_inclusionInDoubleDual (𝕜 := 𝕜) (μ := μ) hq hq_top)
-    fun f hf ↦ eq_zero_of_forall_lpPairing_eq_zero (𝕜 := 𝕜) (p := p) hq_top f fun g ↦ ?_
-  rw [← toStrongDual_apply]
-  exact hf g
-
-variable (𝕜 μ p q) in
-/-- **Duality of Lebesgue–Bochner spaces with values in a Hilbert space.** On a σ-finite measure
-space, for Hölder conjugate exponents `1 < p, q < ∞` and a Hilbert space `H`, the integral pairing
-`g ↦ (f ↦ ∫ g x (f x) dμ)` identifies `Lᵖ(μ; H⋆)`, `H⋆ = StrongDual 𝕜 H`, linearly and
-isometrically with the continuous dual of `Lᵠ(μ; H)`. -/
-noncomputable def strongDualEquiv (hq : 1 < q) (hq_top : q ≠ ∞) :
-    Lp (StrongDual 𝕜 H) p μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp H q μ) :=
-  LinearIsometryEquiv.ofSurjective _ (toStrongDual_surjective hq hq_top)
-
-/-- Evaluation of the integral representation of functionals on `Lᵠ(μ; H)`. -/
-@[simp]
-theorem strongDualEquiv_apply (hq : 1 < q) (hq_top : q ≠ ∞) (g : Lp (StrongDual 𝕜 H) p μ)
-    (f : Lp H q μ) :
-    strongDualEquiv 𝕜 μ p q hq hq_top g f = ∫ x, g x (f x) ∂μ := by
-  rw [strongDualEquiv, LinearIsometryEquiv.coe_ofSurjective, toStrongDual_apply,
-    ContinuousLinearMap.lpPairing_eq_integral]
-  simp only [ContinuousLinearMap.id_apply]
-
-/-- The representing density of a functional on `Lᵠ(μ; H)` integrates to its value on every
-`f ∈ Lᵠ(μ; H)`. -/
-@[simp]
-theorem integral_strongDualEquiv_symm_apply (hq : 1 < q) (hq_top : q ≠ ∞)
-    (Λ : StrongDual 𝕜 (Lp H q μ)) (f : Lp H q μ) :
-    ∫ x, (strongDualEquiv 𝕜 μ p q hq hq_top).symm Λ x (f x) ∂μ = Λ f := by
-  rw [← strongDualEquiv_apply hq hq_top, LinearIsometryEquiv.apply_symm_apply]
-
-end StrongDual
+    exact (integral_dualEquiv_symm_mul (p := p) hq_top (Λc i) (g i)).symm
 
 end MeasureTheory.Lp

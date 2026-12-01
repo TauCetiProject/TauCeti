@@ -28,11 +28,16 @@ local frame.
 
 * `CovariantDerivative.contMDiff_covariantDerivative`: the covariant derivative `∇σ` of a
   `C^(n + 1)` section is a `C^n` section of `Hom(TM, V)`.
+* `ContMDiffCovariantDerivativeOn.contMDiff_univ`: the same for any operator which is `C^n` on the
+  whole manifold in the sense of `ContMDiffCovariantDerivativeOn`.
 * `CovariantDerivative.contMDiffAt_apply`: the pointwise version of the next result.
 * `CovariantDerivative.contMDiff_apply`: applying a `C^n` covariant derivative
   to a `C^(n + 1)` section along a `C^n` vector field produces a `C^n` section.
 * `CovariantDerivative.alongVectorField`: hence a smooth covariant derivative along a smooth vector
   field `X` is a linear operator `∇_X` on smooth sections.
+* `CovariantDerivative.apply_smul`: the Leibniz rule `∇(a σ) = a ∇σ + da ⊗ σ` for smooth sections.
+* `CovariantDerivative.apply_smul_smul_sub`: hence the double commutator of `∇` with
+  multiplication by two smooth functions vanishes on smooth sections.
 * `CovariantDerivative.alongVectorField_smul`: the Leibniz rule for `∇_X`.
 * `ContMDiffCovariantDerivativeOn.mono_of_isOpen_of_eventuallyEq`: on a smooth real manifold, an
   operator from sections to one-forms which is `C^n` on a set and local at the points of an open
@@ -42,6 +47,8 @@ local frame.
   derivative.
 * `CovariantDerivative.contMDiffCovariantDerivativeOn_of_isOpen`: a `C^n` covariant derivative
   is `C^n` on every open set.
+* `CovariantDerivative.contMDiffOn_apply`: hence it sends a section and a vector field which are
+  `C^(n + 1)` and `C^n` on an open set to a section which is `C^n` there.
 -/
 
 public section
@@ -64,6 +71,17 @@ variable
   [FiberBundle F V] [IsManifold I 1 M] [VectorBundle 𝕜 F V]
   {n : ℕ∞ω}
 
+/-- An operator which is `C^n` over the whole manifold, in the sense of Mathlib's
+`ContMDiffCovariantDerivativeOn`, sends a `C^(n + 1)` section to a `C^n` section of the bundle
+`Hom(TM, V)` of `V`-valued one-forms. The operator need not be a covariant derivative. -/
+theorem _root_.ContMDiffCovariantDerivativeOn.contMDiff_univ
+    {D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[𝕜] V x}
+    (hD : ContMDiffCovariantDerivativeOn F n D Set.univ) {σ : Π x : M, V x}
+    (hσ : CMDiff (n + 1) (T% σ)) :
+    ContMDiff I (I.prod 𝓘(𝕜, E →L[𝕜] F)) n
+      (fun x ↦ TotalSpace.mk' (E →L[𝕜] F) (E := fun y ↦ TangentSpace I y →L[𝕜] V y) x (D σ x)) :=
+  contMDiffOn_univ.mp (hD.contMDiff hσ.contMDiffOn)
+
 /-- The covariant derivative `∇σ` of a `C^(n + 1)` section for a `C^n` covariant derivative is a
 `C^n` section of the bundle `Hom(TM, V)` of `V`-valued one-forms. -/
 theorem contMDiff_covariantDerivative
@@ -71,7 +89,7 @@ theorem contMDiff_covariantDerivative
     {σ : Π x : M, V x} (hσ : CMDiff (n + 1) (T% σ)) :
     ContMDiff I (I.prod 𝓘(𝕜, E →L[𝕜] F)) n
       (fun x ↦ TotalSpace.mk' (E →L[𝕜] F) (E := fun y ↦ TangentSpace I y →L[𝕜] V y) x (cov σ x)) :=
-  contMDiffOn_univ.mp (ContMDiffCovariantDerivative.contMDiff.contMDiff hσ.contMDiffOn)
+  ContMDiffCovariantDerivative.contMDiff.contMDiff_univ hσ
 
 /-- Applying a `C^n` covariant derivative to a `C^(n + 1)` section along a vector field which is
 `C^n` at `x` produces a section which is `C^n` at `x`. -/
@@ -109,16 +127,34 @@ theorem alongVectorField_apply (cov : CovariantDerivative I F V)
     (σ : Cₛ^∞⟮I; F, V⟯) (x : M) : cov.alongVectorField X σ x = cov σ x (X x) :=
   (rfl)
 
+omit [IsManifold I 1 M] in
+/-- **The Leibniz rule for smooth sections**: `∇(a σ) = a ∇σ + da ⊗ σ` for a smooth function `a`
+and a smooth section `σ`. -/
+theorem apply_smul (cov : CovariantDerivative I F V) (a : C^∞⟮I, M; 𝕜⟯) (σ : Cₛ^∞⟮I; F, V⟯)
+    (x : M) : cov ⇑(a • σ) x = a x • cov σ x + (mvfderiv I a x).smulRight (σ x) := by
+  rw [ContMDiffSection.coe_smul_contMDiffMap,
+    cov.isCovariantDerivativeOnUniv.leibniz σ.mdifferentiableAt
+      (a.contMDiff.mdifferentiableAt (by simp))]
+
+omit [IsManifold I 1 M] in
+/-- The double commutator of a connection `∇` with multiplication by smooth functions `f` and `g`
+vanishes on smooth sections: `∇` is a first-order operator. -/
+theorem apply_smul_smul_sub (cov : CovariantDerivative I F V) (f g : C^∞⟮I, M; 𝕜⟯)
+    (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
+    cov ⇑(f • g • σ) x - f x • cov ⇑(g • σ) x - g x • cov ⇑(f • σ) x + (f x * g x) • cov σ x =
+      0 := by
+  simp only [cov.apply_smul, ContMDiffSection.smul_apply]
+  ext u
+  simp only [add_apply, sub_apply, smul_apply, ContinuousLinearMap.smulRight_apply, zero_apply]
+  module
+
 /-- **The Leibniz rule for `∇_X`**: `∇_X (a σ) = a ∇_X σ + X(a) σ` for a smooth function `a`. -/
 theorem alongVectorField_smul (cov : CovariantDerivative I F V)
     [ContMDiffCovariantDerivative cov ∞] (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
     (a : C^∞⟮I, M; 𝕜⟯) (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
     cov.alongVectorField X (a • σ) x =
       a x • cov.alongVectorField X σ x + mvfderiv I a x (X x) • σ x := by
-  have hfun : ⇑(a • σ) = (⇑a : M → 𝕜) • ⇑σ := funext fun y ↦ ContMDiffSection.smul_apply a σ y
-  rw [alongVectorField_apply, hfun, cov.isCovariantDerivativeOnUniv.leibniz σ.mdifferentiableAt
-    (a.contMDiff.mdifferentiableAt (by simp))]
-  simp
+  simp [cov.apply_smul]
 
 /-- Adding a `C^n` endomorphism-valued one-form preserves the regularity of a connection.
 The model fibre need not have finite dimension. -/
@@ -196,6 +232,16 @@ theorem contMDiffCovariantDerivativeOn_of_isOpen {n : ℕ∞ω} [ENat.LEInfty n]
     (hu : IsOpen u) : ContMDiffCovariantDerivativeOn F n cov.toFun u :=
   ContMDiffCovariantDerivative.contMDiff.mono_of_isOpen cov.isCovariantDerivativeOn hu
     (Set.subset_univ u)
+
+/-- Applying a `C^n` covariant derivative on a smooth real manifold to a section which is
+`C^(n + 1)` on an open set `u`, along a vector field which is `C^n` on `u`, produces a section
+which is `C^n` on `u`. -/
+theorem contMDiffOn_apply {n : ℕ∞ω} [ENat.LEInfty n]
+    (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov n] {u : Set M}
+    (hu : IsOpen u) {X : Π x : M, TangentSpace I x} {σ : Π x : M, V x}
+    (hX : CMDiff[u] n (T% X)) (hσ : CMDiff[u] (n + 1) (T% σ)) :
+    CMDiff[u] n (T% (fun x ↦ cov σ x (X x))) :=
+  ((cov.contMDiffCovariantDerivativeOn_of_isOpen hu).contMDiff hσ).clm_bundle_apply hX
 
 end Real
 

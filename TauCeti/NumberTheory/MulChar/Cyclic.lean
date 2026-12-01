@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.MulChar.Lemmas
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.IntegralDomain
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Generators of the character group of a monoid with cyclic unit group
@@ -31,13 +34,27 @@ complex characters of order `d` exactly for `d ∣ #F - 1`.
 * `MulChar.mulEquivRootsOfUnityOfGenerator`: if `g` generates `Mˣ`, evaluation at `g` identifies
   the characters with the `#Mˣ`-th roots of unity of `R`.
 * `MulChar.orderOf_apply_eq_orderOf`: if `g` generates `Mˣ`, then `χ g` has the order of `χ`.
+* `MulChar.orderOf_eq_card_of_injective_toUnitHom`: for `Mˣ` cyclic, a character that is
+  injective on units has order `#Mˣ`.
 * `MulChar.isCyclic`: with values in a domain, the characters of a monoid with a finite cyclic unit
   group form a cyclic group.
 * `TauCeti.orderOf_ofRootOfUnity`: the character `ofRootOfUnity hζ hg` has the order of `ζ`.
 * `TauCeti.orderOf_ofRootOfUnity_of_isPrimitiveRoot`: for a primitive `n`-th root of unity `ζ`,
   it has order `n`.
+* `MulChar.card_filter_pow_eq_one_and_ne_one_le`: with values in a domain and `Mˣ` finite and
+  cyclic, at most `d - 1` nontrivial characters satisfy `χ ^ d = 1`.
 * `MulChar.existsUnique_lt_and_pow_eq`: with values in a domain, every character is `ω ^ m` for
   exactly one `m < n`, for any character `ω` of order `n`.
+* `MulChar.injective_toUnitHom_of_orderOf_eq_card`: with values in a domain, a character of
+  order `#Mˣ` is injective on units.
+* `MulChar.sum_range_pow_apply_eq_ite`: `∑_{m < #Mˣ} (ω ^ m) x` is `#Mˣ` at `x = 1` and `0`
+  elsewhere, for `ω` of order `#Mˣ` with values in a domain. This is the column orthogonality
+  relation written over the powers of a generating character, the form in which the indicator of
+  `x = y` is expanded in the finite hypergeometric sums of Beukers, Cohen and Mellit.
+* `MulChar.orderOf_eq_card_sub_one_of_map_apply_eq`: a character of a finite field `F` that lifts
+  a ring homomorphism `f : F →+* S`, such as a Teichmüller character, has order `#F - 1`.
+* `MulChar.pow_eq_one_iff_of_map_apply_eq`, `MulChar.pow_ne_one_of_map_apply_eq`: for such a
+  character `ω`, `ω ^ a = 1` exactly when `#F - 1 ∣ a`, so `ω ^ a ≠ 1` for `0 < a < #F - 1`.
 -/
 
 public section
@@ -77,6 +94,12 @@ theorem orderOf_apply_eq_orderOf (χ : MulChar M R) {g : Mˣ}
   rw [← (mulEquivRootsOfUnityOfGenerator (R := R) hg).orderOf_eq χ, ← Subgroup.orderOf_coe,
     ← orderOf_units, mulEquivRootsOfUnityOfGenerator_apply]
 
+/-- If `Mˣ` is cyclic, a character that is injective on units has order `#Mˣ`. This is the
+converse of `MulChar.injective_toUnitHom_of_orderOf_eq_card`. -/
+theorem orderOf_eq_card_of_injective_toUnitHom [IsCyclic Mˣ] {ω : MulChar M R}
+    (hω : Function.Injective ω.toUnitHom) : orderOf ω = Nat.card Mˣ :=
+  (orderOf_eq_exponent_of_injective_toUnitHom hω).trans IsCyclic.exponent_eq_card
+
 end CommMonoidWithZero
 
 section Domain
@@ -90,15 +113,26 @@ instance isCyclic [Finite Mˣ] [IsCyclic Mˣ] : IsCyclic (MulChar M R) := by
   exact isCyclic_of_injective (mulEquivRootsOfUnityOfGenerator (R := R) hg).toMonoidHom
     (mulEquivRootsOfUnityOfGenerator hg).injective
 
+open Finset in
+/-- With values in a domain, a monoid with a finite cyclic unit group has at most `d - 1`
+nontrivial characters `χ` with `χ ^ d = 1`, the character group being cyclic. -/
+theorem card_filter_pow_eq_one_and_ne_one_le [Finite Mˣ] [IsCyclic Mˣ]
+    [Fintype (MulChar M R)] [DecidableEq (MulChar M R)] {d : ℕ} (hd : d ≠ 0) :
+    #{χ : MulChar M R | χ ^ d = 1 ∧ χ ≠ 1} ≤ d - 1 := by
+  have h := IsCyclic.card_pow_eq_one_le (α := MulChar M R) (Nat.pos_of_ne_zero hd)
+  have he : ({χ | χ ^ d = 1 ∧ χ ≠ 1} : Finset (MulChar M R)) =
+      ({χ | χ ^ d = 1} : Finset _).erase 1 := by
+    ext; simp [and_comm]
+  rw [he, card_erase_of_mem (by simp)]
+  omega
+
 /-- For a monoid with finitely many units and characters valued in a domain, a character `ω`
 whose order is `#Mˣ` generates the character group: every character is `ω ^ m` for exactly one
 `m < #Mˣ`. Such an `ω` exists only if `Mˣ` is cyclic, so this is not a hypothesis. -/
 theorem existsUnique_lt_and_pow_eq [Finite Mˣ] (ω : MulChar M R) (hω : orderOf ω = Nat.card Mˣ)
     (χ : MulChar M R) : ∃! m : ℕ, m < Nat.card Mˣ ∧ ω ^ m = χ := by
   -- The exponent of `Mˣ` kills every unit, so it kills `ω`; hence `Mˣ` is cyclic.
-  have hexp : orderOf ω ∣ Monoid.exponent Mˣ := orderOf_dvd_of_pow_eq_one <| eq_one_iff.2 fun u ↦ by
-    rw [pow_apply_coe, ← map_pow, ← Units.val_pow_eq_pow_val, Monoid.pow_exponent_eq_one,
-      Units.val_one, map_one]
+  have hexp : orderOf ω ∣ Monoid.exponent Mˣ := ω.orderOf_dvd_exponent
   obtain ⟨g, hg⟩ := (IsCyclic.of_exponent_eq_card
     (Nat.dvd_antisymm Group.exponent_dvd_nat_card (hω ▸ hexp))).exists_generator
   -- The characters are the `#Mˣ`-th roots of unity, and there are at most `#Mˣ` of these.
@@ -119,7 +153,77 @@ theorem existsUnique_lt_and_pow_eq [Finite Mˣ] (ω : MulChar M R) (hω : orderO
   exact congrArg Fin.val (huniq ⟨j, hω ▸ hj.1⟩ (Subtype.ext (by
     simpa only [finEquivZPowers_apply] using hj.2)))
 
+/-- With values in a domain, a character `ω` of order `#Mˣ` is injective on units. The image of
+`ω` on `Mˣ` is cyclic, so its order is its exponent, which `orderOf ω` divides; hence the image has
+`#Mˣ` elements. -/
+theorem injective_toUnitHom_of_orderOf_eq_card [Finite Mˣ] {ω : MulChar M R}
+    (hω : orderOf ω = Nat.card Mˣ) : Function.Injective ω.toUnitHom := by
+  have : Finite ω.toUnitHom.range := .of_surjective _ ω.toUnitHom.rangeRestrict_surjective
+  have hdvd : orderOf ω ∣ Nat.card ω.toUnitHom.range :=
+    ((orderOf_eq_exponent_range_toUnitHom ω).trans IsCyclic.exponent_eq_card).dvd
+  exact MonoidHom.rangeRestrict_injective_iff.mp
+    (ω.toUnitHom.rangeRestrict_surjective.bijective_of_nat_card_le <| by
+      rw [← hω]
+      exact Nat.le_of_dvd Nat.card_pos hdvd).1
+
+/-- **Orthogonality over the powers of a generating character.** If `ω` has order `#Mˣ`, then
+`∑_{m < #Mˣ} (ω ^ m) x` is `#Mˣ` when `x = 1` and `0` otherwise. -/
+theorem sum_range_pow_apply_eq_ite [Fintype Mˣ] [DecidableEq M] {ω : MulChar M R}
+    (hω : orderOf ω = Fintype.card Mˣ) (x : M) :
+    ∑ m ∈ Finset.range (Fintype.card Mˣ), (ω ^ m) x =
+      if x = 1 then (Fintype.card Mˣ : R) else 0 := by
+  split_ifs with hx
+  · simp [hx]
+  by_cases hu : IsUnit x
+  swap
+  · simp [map_nonunit _ hu]
+  obtain ⟨u, rfl⟩ := hu
+  simp_rw [pow_apply_coe]
+  have hinj := injective_toUnitHom_of_orderOf_eq_card (hω.trans (Nat.card_eq_fintype_card).symm)
+  have hne : ω u ≠ 1 := fun h ↦ hx <| Units.val_eq_one.mpr <| hinj <| Units.ext <| by
+    rw [coe_toUnitHom, h, map_one, Units.val_one]
+  have hpow : ω u ^ Fintype.card Mˣ = 1 := by
+    rw [← pow_apply_coe, ω.pow_card_eq_one, one_apply_coe]
+  have hgeom := geom_sum_mul (ω u) (Fintype.card Mˣ)
+  rw [hpow, sub_self] at hgeom
+  exact (mul_eq_zero.mp hgeom).resolve_right (sub_ne_zero.mpr hne)
+
 end Domain
+
+section FiniteField
+
+/-- A character `ω` of a finite field `F` that lifts a ring homomorphism `f : F →+* S` along a
+function `φ` from the values of `ω` to `S`, that is `φ (ω u) = f u` for every unit `u`, has order
+`#F - 1`. A Teichmüller character, which lifts the identity of a residue field along the
+reduction map, is such a character. -/
+theorem orderOf_eq_card_sub_one_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F]
+    [CommMonoidWithZero R] [NonAssocSemiring S] [Nontrivial S] {ω : MulChar F R} {φ : R → S}
+    {f : F →+* S} (hω : ∀ u : Fˣ, φ (ω u) = f u) : orderOf ω = Fintype.card F - 1 := by
+  classical
+  rw [← Fintype.card_units, ← Nat.card_eq_fintype_card]
+  -- `ω` is injective on units because `f` is.
+  refine orderOf_eq_card_of_injective_toUnitHom fun x y h ↦ Units.ext (f.injective ?_)
+  rw [← hω, ← hω, ← coe_toUnitHom, ← coe_toUnitHom, h]
+
+/-- A character `ω` of a finite field `F` that lifts a ring homomorphism `f : F →+* S`, as in
+`MulChar.orderOf_eq_card_sub_one_of_map_apply_eq`, satisfies `ω ^ a = 1` exactly when
+`#F - 1 ∣ a`. -/
+theorem pow_eq_one_iff_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F]
+    [CommMonoidWithZero R] [NonAssocSemiring S] [Nontrivial S] {ω : MulChar F R} {φ : R → S}
+    {f : F →+* S} (hω : ∀ u : Fˣ, φ (ω u) = f u) {a : ℕ} :
+    ω ^ a = 1 ↔ Fintype.card F - 1 ∣ a := by
+  rw [← orderOf_dvd_iff_pow_eq_one, orderOf_eq_card_sub_one_of_map_apply_eq hω]
+
+/-- For a character `ω` of a finite field `F` that lifts a ring homomorphism `f : F →+* S`, the
+powers `ω ^ a` with `0 < a < #F - 1` are nontrivial. -/
+theorem pow_ne_one_of_map_apply_eq {F R S : Type*} [Field F] [Fintype F] [CommMonoidWithZero R]
+    [NonAssocSemiring S] [Nontrivial S] {ω : MulChar F R} {φ : R → S} {f : F →+* S}
+    (hω : ∀ u : Fˣ, φ (ω u) = f u) {a : ℕ} (ha0 : a ≠ 0) (ha : a < Fintype.card F - 1) :
+    ω ^ a ≠ 1 :=
+  fun h ↦ Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero ha0) ha
+    ((pow_eq_one_iff_of_map_apply_eq hω).1 h)
+
+end FiniteField
 
 end MulChar
 

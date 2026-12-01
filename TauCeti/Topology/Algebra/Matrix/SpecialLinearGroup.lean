@@ -8,8 +8,10 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Dilation
 public import TauCeti.Topology.Instances.Matrix
+public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Convergence in special linear groups
@@ -19,7 +21,8 @@ product topology on the entries. So a sequence, or more generally a function alo
 converges in `SL(n, R)` exactly when each of its entries converges. For the same reason `SL(n, R)`
 acts jointly continuously on column vectors, and it is second countable when `R` is; over a
 topological ring, so then is its quotient `PSL(n, R)`. Over a `T1` topological ring it is a closed
-subset of the matrices, so it is σ-compact when `R` is.
+subset of the matrices, so it is σ-compact, compact, locally compact, or Polish, when `R` is. Over
+a ring without zero divisors its centre is finite, hence compact.
 
 ## Main results
 
@@ -29,6 +32,14 @@ subset of the matrices, so it is σ-compact when `R` is.
   column vectors.
 * `Matrix.SpecialLinearGroup.instSigmaCompactSpace`: over a σ-compact `T1` topological ring,
   `SL(n, R)` is σ-compact.
+* `Matrix.SpecialLinearGroup.instCompactSpace`: over a compact `T1` topological ring, `SL(n, R)`
+  is compact.
+* `Matrix.SpecialLinearGroup.instLocallyCompactSpace`: over a locally compact `T1` topological
+  ring, `SL(n, R)` is locally compact.
+* `Matrix.SpecialLinearGroup.instPolishSpace`: over a Polish topological ring, `SL(n, R)` is
+  Polish.
+* `Matrix.SpecialLinearGroup.isCompact_center`: over a ring without zero divisors, the centre of
+  `SL(n, R)` is compact.
 * `Matrix.SpecialLinearGroup.instSecondCountableTopology`: over a second-countable ring,
   `SL(n, R)` is second countable, and hence so is its quotient `PSL(n, R)`.
 * `Matrix.SpecialLinearGroup.exists_tendsto_dilation_conj`: a sequence in `SL(2, ℝ)` whose first
@@ -64,6 +75,30 @@ instance instContinuousSMulVec [ContinuousAdd R] [ContinuousMul R] :
 instance instSigmaCompactSpace [IsTopologicalRing R] [T1Space R] [SigmaCompactSpace R] :
     SigmaCompactSpace (SpecialLinearGroup n R) :=
   isClosedEmbedding_val.sigmaCompactSpace
+
+/-- Over a compact `T1` topological ring, `SL(n, R)` is compact, as a closed subset of the compact
+space of matrices. -/
+instance instCompactSpace [IsTopologicalRing R] [T1Space R] [CompactSpace R] :
+    CompactSpace (SpecialLinearGroup n R) :=
+  isClosedEmbedding_val.compactSpace
+
+/-- Over a locally compact `T1` topological ring, `SL(n, R)` is locally compact, as a closed
+subset of the locally compact space of matrices. -/
+instance instLocallyCompactSpace [IsTopologicalRing R] [T1Space R] [LocallyCompactSpace R] :
+    LocallyCompactSpace (SpecialLinearGroup n R) :=
+  isClosedEmbedding_val.locallyCompactSpace
+
+/-- Over a Polish topological ring, `SL(n, R)` is a Polish space, as a closed subset of the Polish
+space of matrices. -/
+instance instPolishSpace [IsTopologicalRing R] [PolishSpace R] :
+    PolishSpace (SpecialLinearGroup n R) :=
+  isClosedEmbedding_val.polishSpace
+
+/-- Over a ring without zero divisors, the centre of `SL(n, R)` is compact, since it is finite
+(`Matrix.SpecialLinearGroup.finite_center`). -/
+theorem isCompact_center [NoZeroDivisors R] :
+    IsCompact (Subgroup.center (SpecialLinearGroup n R) : Set (SpecialLinearGroup n R)) :=
+  (Set.finite_coe_iff.mp finite_center).isCompact
 
 /-- Over a second-countable ring, `SL(n, R)` is second countable, as a subspace of the
 second-countable space of matrices.

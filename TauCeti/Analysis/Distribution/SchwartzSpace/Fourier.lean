@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.LpSpace
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
@@ -59,7 +60,11 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 
 ## Main declarations
 
+* `SchwartzMap.fourier_dilate_apply`: the Fourier transform of a nonzero scalar dilation is
+  `|c ^ d|⁻¹ • 𝓕 f (c⁻¹ • y)` in dimension `d`, via `TauCeti.fourier_comp_smul`.
 * `SchwartzMap.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
+* `SchwartzMap.fourier_fourierMultiplierCLM_apply`: on the Fourier side a Fourier multiplier is
+  multiplication by its symbol.
 * `SchwartzMap.fourierMultiplierCLM_laplacian`: Fourier multipliers commute with the Laplacian.
 * `SchwartzMap.fourierMultiplierCLM_one_add_norm_sq_rpow_fourierMultiplierCLM`: the Bessel
   multipliers of orders `t` and `t'` compose to the one of order `t + t'`.
@@ -201,6 +206,16 @@ theorem fourier_smulLeftCLM_fourierInv_eq {g : E → ℂ} (hg : g.HasTemperateGr
 variable [CompleteSpace F]
 
 omit [CompleteSpace F] in
+/-- On the Fourier side, the Fourier multiplier with a symbol `g` of temperate growth is
+multiplication by `g`: `𝓕 (𝓕⁻ (g • 𝓕 f)) ξ = g ξ • 𝓕 f ξ`. -/
+@[simp]
+theorem fourier_fourierMultiplierCLM_apply {g : E → ℂ} (hg : g.HasTemperateGrowth) (f : 𝓢(E, F))
+    (ξ : E) : 𝓕 (fourierMultiplierCLM F g f) ξ = g ξ • 𝓕 f ξ := by
+  by_cases hF : CompleteSpace F
+  · rw [fourierMultiplierCLM_apply, fourier_fourierInv_eq, smulLeftCLM_apply_apply hg]
+  · simp [fourier_eq_zero_of_not_completeSpace hF]
+
+omit [CompleteSpace F] in
 /-- Fourier multipliers commute with the Laplacian. Without completeness of the target or temperate
 growth of the symbol the multiplier is zero. -/
 theorem fourierMultiplierCLM_laplacian (g : E → 𝕜) (f : 𝓢(E, F)) :
@@ -224,7 +239,7 @@ theorem fourierMultiplierCLM_laplacian (g : E → 𝕜) (f : 𝓢(E, F)) :
       ext1 φ
       by_cases hF : CompleteSpace F
       · have hg := fun hg ↦ hmain ⟨hF, hg⟩
-        simp [fourierMultiplierCLM_apply, smulLeftCLM_of_not_hasTemperateGrowth hg]
+        simp [fourierMultiplierCLM_apply, TauCeti.smulLeftCLM_of_not_hasTemperateGrowth hg]
       · simp [fourierMultiplierCLM_apply, fourier_eq_zero_of_not_completeSpace hF]
     simp only [h, zero_apply]
     exact (map_zero _).symm
@@ -403,6 +418,22 @@ theorem fourierMultiplierCLM_compSubConstCLM [CompleteSpace F] {g : E → ℂ}
   rw [smulLeftCLM_apply_apply hg, fourier_compSubConstCLM_apply, fourier_compSubConstCLM_apply,
     fourierMultiplierCLM_apply, fourier_fourierInv_eq, smulLeftCLM_apply_apply hg, smul_comm]
 
+/-- The transpose `f ↦ 𝓕 (g • 𝓕⁻ f)` of the Fourier multiplier with symbol `g` commutes with
+translations of scalar Schwartz functions: translation becomes the modulation `𝐞 ⟪a, ·⟫` under
+`𝓕⁻`, which `𝓕` turns back into the translation. -/
+theorem fourier_smulLeftCLM_fourierInv_compSubConstCLM {g : E → ℂ}
+    (hg : g.HasTemperateGrowth) (a : E) (f : 𝓢(E, ℂ)) :
+    𝓕 (smulLeftCLM ℂ g (𝓕⁻ (f.compSubConstCLM ℂ a))) =
+      (𝓕 (smulLeftCLM ℂ g (𝓕⁻ f))).compSubConstCLM ℂ a := by
+  ext x
+  have hmod : (fun ξ ↦ g ξ • 𝓕⁻ (fun y ↦ f (y - a)) ξ) =
+      fun ξ ↦ 𝐞 ⟪ξ, a⟫ • (g ξ • 𝓕⁻ (f : E → ℂ) ξ) := by
+    ext ξ
+    rw [TauCeti.fourierInv_comp_sub_const, real_inner_comm, smul_comm]
+  rw [compSubConstCLM_apply, fourier_coe, fourier_coe, smulLeftCLM_apply hg, smulLeftCLM_apply hg,
+    fourierInv_coe, fourierInv_coe, funext (compSubConstCLM_apply f a), hmod,
+    TauCeti.fourier_fourierChar_smul]
+
 /-- The Fourier transform commutes with composition by a linear isometry equivalence:
 `𝓕 (u ∘ A) ξ = 𝓕 u (A ξ)`. -/
 theorem fourier_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCommGroup D]
@@ -466,8 +497,7 @@ theorem fourierMultiplierCLM_compCLMOfContinuousLinearEquiv {D : Type*}
       fourierInv_compCLMOfContinuousLinearEquiv]
   · have hgA : ¬(g ∘ A).HasTemperateGrowth :=
       A.toContinuousLinearEquiv.hasTemperateGrowth_comp_iff.not.mpr hg
-    simp [fourierMultiplierCLM_apply, smulLeftCLM_of_not_hasTemperateGrowth hg,
-      smulLeftCLM_of_not_hasTemperateGrowth hgA]
+    simp [fourierMultiplierCLM_apply, hg, hgA]
 
 /-- The Fourier transform of the second directional derivative `∂_v ∂_w u` of a Schwartz function
 is `𝓕 u` multiplied by `-(2π)² ⟪ξ, v⟫ ⟪ξ, w⟫`. -/
@@ -739,5 +769,17 @@ theorem sum_sum_norm_toLp_lineDerivOp_lineDerivOp_sq {ι : Type*} [Fintype ι]
     simp_rw [mul_pow, ← Finset.mul_sum, ← Finset.sum_mul, b.sum_sq_inner_left, sq]
   simp only [fourier_lineDerivOp_lineDerivOp_apply, fourier_laplacian_apply, norm_smul,
     mul_pow, Real.norm_eq_abs, sq_abs, ← hsum, Finset.mul_sum, Finset.sum_mul]
+
+end SchwartzMap
+
+namespace SchwartzMap
+
+/-- In finite dimension, dilation by `c ≠ 0` rescales the Fourier argument by `c⁻¹`
+and the value by the inverse absolute determinant of the dilation. -/
+theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (y : E) :
+    𝓕 (f.dilate hc) y = |c ^ Module.finrank ℝ E|⁻¹ • 𝓕 f (c⁻¹ • y) := by
+  rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
 
 end SchwartzMap

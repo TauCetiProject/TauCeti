@@ -85,6 +85,10 @@ along straight lines. Over the closed unit ball, the radial deformation
 * `TauCeti.TopCat.singularHomologyPreimageNeZeroIso_hom_naturality`,
   `TauCeti.TopCat.singularHomologyPreimageSphereIso_hom_naturality`: both isomorphisms are natural
   in maps of fibrations over the base, which induce the maps of the fibres over `0`.
+* `TauCeti.TopCat.singularHomologyPreimageNeZeroIso_hom_coefficient_naturality`,
+  `TauCeti.TopCat.singularHomologyPreimageSphereIso_hom_coefficient_naturality`: both isomorphisms
+  are natural in the coefficient module. In particular a morphism `R ⟶ M` out of the ring acts in
+  the same way on the relative homology of the total space and on the homology of the fibre.
 * `TauCeti.TopCat.singularHomologyPreimageNeZeroRelIso`: the same computation relative to an open
   set `A ⊆ E`, `Hₘ(E, A ∪ p⁻¹(K ∖ {0}); M) ≅ Hₙ(E, A; M)`, when `E` is acyclic modulo `A` and the
   part over the complement of every closed half-subspace.
@@ -316,14 +320,14 @@ private lemma isIso_totalToOuter (hp : serreFibrations p) (m : ℕ) :
 omit [FiniteDimensional ℝ V] in
 /-- **Over a disk, the part over the boundary sphere and the part off the centre have the same
 relative homology.** For a Serre fibration `p : E ⟶ Dʳ` over the closed unit ball, the inclusion
-`(E, p⁻¹(Sʳ⁻¹)) ⟶ (E, p⁻¹(Dʳ ∖ {0}))` induces isomorphisms on relative singular homology. -/
-theorem isIso_singularHomologyMap_ofSubsetMap_preimage_sphere (R : Type u) [Ring R]
-    (hp : serreFibrations p) (m : ℕ) :
+`(E, p⁻¹(Sʳ⁻¹)) ⟶ (E, p⁻¹(Dʳ ∖ {0}))` induces isomorphisms on relative singular homology, with
+coefficients in any module `M`. -/
+theorem isIso_singularHomologyMap_ofSubsetMap_preimage_sphere (hp : serreFibrations p) (m : ℕ) :
     IsIso (TopPair.singularHomologyMap
       (TopPair.ofSubsetMap (B := p ⁻¹' {x | (x : V) ∈ sphere (0 : V) 1})
         (B' := p ⁻¹' {x | (x : V) ≠ 0}) (𝟙 E) fun _ hx ↦ ne_of_mem_sphere hx one_ne_zero)
-      (ModuleCat.of R R) m) := by
-  have := isIso_totalToOuter (ModuleCat.of R R) hp m
+      M m) := by
+  have := isIso_totalToOuter M hp m
   rwa [TopTriple.totalToOuter_app_ofSubset] at this
 
 /-- **A Serre fibration over a disk has vanishing homology modulo the part over the boundary
@@ -500,6 +504,88 @@ theorem singularHomologyPreimageSphereIso_hom_naturality (hp : serreFibrations p
     _ = _ := (Category.assoc _ _ _).symm
 
 end Naturality
+
+/-! ### Naturality in the coefficients -/
+
+section CoefficientNaturality
+
+variable {N : ModuleCat.{u} R} (φ : M ⟶ N)
+
+namespace SerreDisk
+
+omit [FiniteDimensional ℝ V] in
+/-- The identification `TauCeti.TopCat.SerreDisk.emptyIso` of `Hₙ(E, ∅)` with the homology of the
+fibre over `0` is natural in the coefficients. -/
+private lemma emptyIso_hom_coefficient_naturality (hp : serreFibrations p) (hK : Convex ℝ K)
+    (h₀ : (0 : V) ∈ K) (n : ℕ) :
+    (emptyIso M hp hK h₀ n).hom ≫
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) n).map φ).app
+          (_root_.TopCat.of (p ⁻¹' {x : K | (x : V) = 0})) =
+      HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor (ModuleCat.{u} R)).map φ).app
+          (TopPair.toSSetPair.obj (pair p (⊤ : Submodule ℝ V)))) n ≫
+        (emptyIso N hp hK h₀ n).hom := by
+  -- `emptyIso` is the inverse of the inclusion of the fibre followed by `Hₙ(E) ⟶ Hₙ(E, ∅)`, both
+  -- of which are natural in the coefficients. The ambient homology of `pair p ⊤` occurs in two
+  -- definitionally equal presentations, so the squares are composed in term mode.
+  rw [← Iso.eq_inv_comp, ← Category.assoc, ← Iso.comp_inv_eq,
+    ← homologyMap_comp_singularHomologyπ_eq_emptyIso_inv,
+    ← homologyMap_comp_singularHomologyπ_eq_emptyIso_inv]
+  have hι := ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) n).map φ).naturality
+    (TopPair.ofSubset (p ⁻¹' {x : K | (x : V) ∈ ({0} : Set V)})).map
+  have hπ := SSetPair.homologyπ_coefficient_naturality
+    (TopPair.toSSetPair.obj (pair p (⊤ : Submodule ℝ V))) φ n
+  exact (Category.assoc _ _ _).symm.trans ((hι.symm =≫ _).trans ((Category.assoc _ _ _).trans
+    ((_ ≫= hπ).trans (Category.assoc _ _ _).symm)))
+
+end SerreDisk
+
+open SerreDisk
+
+/-- **The homology of a Serre fibration over a convex neighbourhood of `0`, modulo the part over
+the punctured base, is natural in the coefficients.** Under the isomorphisms
+`Hₘ(E, p⁻¹(K ∖ {0}); M) ≅ Hₙ(p⁻¹(0); M)` of `TauCeti.TopCat.singularHomologyPreimageNeZeroIso`, a
+morphism of coefficient modules `φ : M ⟶ N` induces the same map on both sides. -/
+@[reassoc]
+theorem singularHomologyPreimageNeZeroIso_hom_coefficient_naturality (hp : serreFibrations p)
+    (hK : Convex ℝ K) (hK₀ : K ∈ 𝓝 (0 : V)) (n m : ℕ) (h : n + finrank ℝ V = m) :
+    (singularHomologyPreimageNeZeroIso M hp hK hK₀ n m h).hom ≫
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) n).map φ).app
+          (_root_.TopCat.of (p ⁻¹' {x : K | (x : V) = 0})) =
+      HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor (ModuleCat.{u} R)).map φ).app
+          (TopPair.toSSetPair.obj (TopPair.ofSubset (p ⁻¹' {x : K | (x : V) ≠ 0})))) m ≫
+        (singularHomologyPreimageNeZeroIso N hp hK hK₀ n m h).hom := by
+  simp only [singularHomologyPreimageNeZeroIso, Iso.trans_hom, asIso_hom, Category.assoc]
+  rw [emptyIso_hom_coefficient_naturality,
+    subspaceComplPairSingularHomologyIso_hom_coefficient_naturality_assoc isOpen_empty
+      (isZero_half M hp hK hK₀) φ (isZero_half N hp hK hK₀),
+    SSetPair.homologyMap_coefficient_naturality_assoc]
+
+variable {p : E ⟶ _root_.TopCat.of (closedBall (0 : V) 1)}
+
+/-- **The homology of a Serre fibration over a disk relative to the boundary sphere is natural in
+the coefficients.** Under the isomorphisms `Hₘ(E, p⁻¹(Sʳ⁻¹); M) ≅ Hₙ(p⁻¹(0); M)` of
+`TauCeti.TopCat.singularHomologyPreimageSphereIso`, a morphism of coefficient modules `φ : M ⟶ N`
+induces the same map on both sides. -/
+@[reassoc]
+theorem singularHomologyPreimageSphereIso_hom_coefficient_naturality (hp : serreFibrations p)
+    (n m : ℕ) (h : n + finrank ℝ V = m) :
+    (singularHomologyPreimageSphereIso M hp n m h).hom ≫
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) n).map φ).app
+          (_root_.TopCat.of (p ⁻¹' {x | (x : V) = 0})) =
+      HomologicalComplex.homologyMap (((SSetPair.chainComplexFunctor (ModuleCat.{u} R)).map φ).app
+          (TopPair.toSSetPair.obj (TopPair.ofSubset (p ⁻¹' {x | (x : V) ∈ sphere (0 : V) 1}))))
+          m ≫
+        (singularHomologyPreimageSphereIso N hp n m h).hom := by
+  -- `singularHomologyPreimageSphereIso` is the inclusion `(E, p⁻¹(Sʳ⁻¹)) ⟶ (E, p⁻¹(Dʳ ∖ {0}))`
+  -- followed by `singularHomologyPreimageNeZeroIso`. The two presentations of the pair
+  -- `(E, p⁻¹(Dʳ ∖ {0}))`, as a pair of a triple and as `TopPair.ofSubset`, are only
+  -- definitionally equal, so the squares are composed in term mode.
+  have hZ := singularHomologyPreimageNeZeroIso_hom_coefficient_naturality M φ hp
+    (convex_closedBall 0 1) (closedBall_mem_nhds 0 one_pos) n m h
+  exact (Category.assoc _ _ _).trans ((_ ≫= hZ).trans ((Category.assoc _ _ _).symm.trans
+    ((SSetPair.homologyMap_coefficient_naturality _ φ m =≫ _).trans (Category.assoc _ _ _))))
+
+end CoefficientNaturality
 
 /-! ### Relative to an open subset of the total space -/
 

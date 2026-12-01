@@ -33,7 +33,10 @@ are maps between the expected Sobolev spaces, for every integer `k ≥ 1`:
 * at every `x ∈ A_m^(k+1)`, the gauge-fixed operator `L_x = d₀* ⊕ d₁`
   (`TauCeti.Vortex.gaugeFixedOperator x`) and its formal adjoint `L_x*`
   (`TauCeti.Vortex.gaugeFixedAdjoint x`) map `C¹` fields in `H^(k+1)` to `H^k`
-  (`gaugeFixedOperator_mem_sobolevFields`, `gaugeFixedAdjoint_mem_sobolevFields`).
+  (`gaugeFixedOperator_mem_sobolevFields`, `gaugeFixedAdjoint_mem_sobolevFields`);
+* at every `x ∈ A_m^n`, `n ≥ 2`, the difference `L_x - L₀` with the vacuum operator, which is
+  multiplication by the coordinates of `x - vacuumField`, maps all fields in `H^n` to `H^n`
+  (`gaugeFixedOperator_sub_mem_sobolevFields`).
 
 The reference field is an exact vortex outside the cutoff disc (`equation_referenceField_eq_zero`).
 Its equation defect is therefore smooth with compact support, and lies in every `H^s`. The exact
@@ -109,8 +112,9 @@ theorem equation_referenceField_apply_mem_realSobolevFunctions (f : ContDiffBump
 
 /-! ### The deformation complex and the equation map -/
 
-/-- A first derivative of a `C¹` variation in `H^(k+1)` lies in `H^k`. -/
-private theorem fderiv_apply_mem_of_mem_sobolevFields {k : ℕ}
+/-- A first directional derivative of a coordinate of a `C¹` variation in `H^(k+1)` lies in
+`H^k`. -/
+theorem fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields {k : ℕ}
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields (k + 1)) (hyc : ContDiff ℝ 1 y)
     (b : Fin 4) (v : ℂ) :
     (fun z ↦ fderiv ℝ (fun w ↦ y w b) z v) ∈ realSobolevFunctions ℂ k 2 :=
@@ -137,7 +141,7 @@ theorem linearizedEquation_apply_mem_realSobolevFunctions {f : ContDiffBump (0 :
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields (k + 1)) (hyc : ContDiff ℝ 1 y)
     (i : Fin 3) :
     (fun z ↦ linearizedEquation x y z i) ∈ realSobolevFunctions ℂ k 2 := by
-  have hd := fderiv_apply_mem_of_mem_sobolevFields hy hyc
+  have hd := fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields hy hyc
   have hp := mul_apply_mem_of_mem_framedFieldSpace hk hx hy
   fin_cases i
   · convert add_mem (add_mem (sub_mem (hd 0 I) (hd 1 1)) (hp 2 2)) (hp 3 3) using 1
@@ -161,7 +165,7 @@ theorem gaugeAdjoint_mem_realSobolevFunctions {f : ContDiffBump (0 : ℝ)} {m k 
     (hk : 1 ≤ k) {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : x ∈ framedFieldSpace f m (k + 1))
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields (k + 1)) (hyc : ContDiff ℝ 1 y) :
     gaugeAdjoint x y ∈ realSobolevFunctions ℂ k 2 := by
-  have hd := fderiv_apply_mem_of_mem_sobolevFields hy hyc
+  have hd := fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields hy hyc
   have hp := mul_apply_mem_of_mem_framedFieldSpace hk hx hy
   convert sub_mem (add_mem (add_mem (hd 0 1) (hd 1 I)) (hp 2 3)) (hp 3 2) using 1
   ext z
@@ -188,7 +192,7 @@ theorem gaugeFixedAdjoint_mem_sobolevFields {f : ContDiffBump (0 : ℝ)} {m k : 
     (hk : 1 ≤ k) {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : x ∈ framedFieldSpace f m (k + 1))
     {η : ℂ → EuclideanSpace ℝ (Fin 4)} (hη : η ∈ sobolevFields (k + 1)) (hηc : ContDiff ℝ 1 η) :
     gaugeFixedAdjoint x η ∈ sobolevFields k := by
-  have hd := fderiv_apply_mem_of_mem_sobolevFields hη hηc
+  have hd := fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields hη hηc
   have hp := mul_apply_mem_of_mem_framedFieldSpace hk hx hη
   refine mem_sobolevFields.2 fun i ↦ ?_
   fin_cases i
@@ -210,6 +214,38 @@ theorem gaugeFixedAdjoint_mem_sobolevFields {f : ContDiffBump (0 : ℝ)} {m k : 
     ext z
     simp only [Fin.reduceFinMk, Fin.isValue, gaugeFixedAdjoint_apply_three, Pi.add_apply,
       Pi.sub_apply, Pi.neg_apply]
+
+/-- **`L_x - L₀` has order zero.** For a field `x ∈ A_m^n`, `n ≥ 2`, the gauge-fixed operators at
+`x` and at the vacuum differ on `y ∈ H^n` by a field in `H^n`: their difference is multiplication of
+`y` by the coordinates of `x - vacuumField`. -/
+theorem gaugeFixedOperator_sub_mem_sobolevFields {f : ContDiffBump (0 : ℝ)} {m n : ℕ}
+    (hn : 1 < n) {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : x ∈ framedFieldSpace f m n)
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields n) :
+    gaugeFixedOperator x y - gaugeFixedOperator vacuumField y ∈ sobolevFields n := by
+  have hp (a b : Fin 4) : (fun z ↦ x z a * y z b) ∈ realSobolevFunctions ℂ n 2 :=
+    mul_mem_realSobolevFunctions_of_mem_framedFieldSpace hn hx a (mem_sobolevFields.1 hy b)
+  have hc (b : Fin 4) : (fun z ↦ (1 / 2 : ℝ) * y z b) ∈ realSobolevFunctions ℂ n 2 :=
+    Submodule.smul_mem _ (1 / 2 : ℝ) (mem_sobolevFields.1 hy b)
+  refine mem_sobolevFields.2 fun i ↦ ?_
+  fin_cases i
+  · convert sub_mem (sub_mem (hp 2 3) (hp 3 2)) (hc 3) using 1
+    ext z
+    simp [gaugeAdjoint_def, vacuumField_apply]
+    ring
+  · convert sub_mem (add_mem (hp 2 2) (hp 3 3)) (hc 2) using 1
+    ext z
+    simp [vacuumField_apply]
+    ring
+  · convert add_mem (neg_mem (add_mem (add_mem (add_mem (hp 0 3) (hp 3 0)) (hp 1 2)) (hp 2 1)))
+      (hc 1) using 1
+    ext z
+    simp [vacuumField_apply]
+    ring
+  · convert sub_mem (sub_mem (sub_mem (add_mem (hp 0 2) (hp 2 0)) (hp 1 3)) (hp 3 1)) (hc 0)
+      using 1
+    ext z
+    simp [vacuumField_apply]
+    ring
 
 /-- The quadratic remainder of the vortex equation maps `H^s` fields, `s > 1`, to `H^s`. -/
 theorem quadraticTerm_apply_mem_realSobolevFunctions {s : ℝ} (hs : 1 < s)
@@ -310,10 +346,8 @@ variable (f m k) in
 `H^k(ℂ)`. The coordinates of `x_m` are smooth with bounded derivatives, so they multiply every
 integer-order Sobolev space into itself. -/
 def referenceMulCLM (a : Fin 4) : H^{(k : ℝ)}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
-  mapCLM (TemperedDistribution.smulLeftCLM ℂ fun z ↦ (referenceField f m z a : ℂ)) fun u ↦
-    u.memSobolev_toDistr.smulLeftCLM_of_norm_iteratedFDeriv_le (by norm_num) (by norm_num)
-      (hasTemperateGrowth_ofReal_referenceField_apply f m a)
-      fun n _ ↦ exists_norm_iteratedFDeriv_ofReal_referenceField_apply_le f m a n
+  BesselPotentialSpace.smulLeftCLMOfNormIteratedFDerivLe (by norm_num) (by norm_num)
+    fun n _ ↦ exists_norm_iteratedFDeriv_ofReal_referenceField_apply_le f m a n
 
 /-- `referenceMulCLM f m k a` multiplies the underlying tempered distribution by the coordinate
 `a` of the reference field. -/
@@ -321,16 +355,15 @@ def referenceMulCLM (a : Fin 4) : H^{(k : ℝ)}(ℂ) →L[ℂ] H^{(k : ℝ)}(ℂ
 theorem toDistr_referenceMulCLM (a : Fin 4) (u : H^{(k : ℝ)}(ℂ)) :
     (referenceMulCLM f m k a u).toDistr =
       TemperedDistribution.smulLeftCLM ℂ (fun z ↦ (referenceField f m z a : ℂ)) u.toDistr :=
-  toDistr_mapCLM _ _ u
+  toDistr_smulLeftCLMOfNormIteratedFDerivLe _ _ _ u
 
 /-- The `L²` function of `x_m,a u` is the pointwise product. -/
 theorem coeFn_inclusionLp_referenceMulCLM_ae_eq (a : Fin 4) (u : H^{(k : ℝ)}(ℂ)) :
     ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (referenceMulCLM f m k a u)) =ᵐ[volume]
       fun z ↦ (referenceField f m z a : ℂ) * inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) u z := by
-  obtain ⟨C, hC⟩ := exists_norm_iteratedFDeriv_ofReal_referenceField_apply_le f m a 0
-  simpa only [smul_eq_mul] using coeFn_inclusionLp_ae_eq_smul_of_toDistr_eq_smulLeftCLM _ _
-    (hasTemperateGrowth_ofReal_referenceField_apply f m a) (C := C)
-    (fun z ↦ by simpa using hC z) (toDistr_referenceMulCLM a u)
+  simpa only [referenceMulCLM, smul_eq_mul] using
+    coeFn_inclusionLp_smulLeftCLMOfNormIteratedFDerivLe_ae_eq _ _ _
+      (hasTemperateGrowth_ofReal_referenceField_apply f m a) u
 
 variable (f m) in
 /-- Multiplication by the coordinate `a` of `x_m + y`, for complexified coordinates
@@ -578,6 +611,30 @@ theorem coeFn_inclusionLp_sobolevReferenceDefect_ae_eq (i : Fin 3) :
   rw [sobolevReferenceDefect, inclusionLp_toBesselPotentialSpaceCLM]
   exact SchwartzMap.coeFn_toLp _ 2 volume
 
+/-- If the coordinates of `u` are almost everywhere those of the real field `y`, then
+`fieldMulOrderPreservingCLM f m hk u a v` is almost everywhere the product of `(x_m + y)_a` with the
+`L²` function of `v`. -/
+theorem coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq_mul (hk : 1 ≤ k)
+    {u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)}
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hu : ∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ)) (a : Fin 4)
+    (v : H^{(k : ℝ) + 1}(ℂ)) :
+    ⇑(inclusionLp (by positivity) (fieldMulOrderPreservingCLM f m hk u a v)) =ᵐ[volume]
+      fun z ↦ ((referenceField f m + y) z a : ℂ) * inclusionLp (by positivity) v z := by
+  have hs := finrank_lt_two_mul_natCast_add_one hk
+  have h₀ : (0 : ℝ) ≤ k + 1 := by positivity
+  have hr := coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) (k := k + 1) a
+    (inclusion (Nat.cast_succ k).le v)
+  rw [inclusionLp_inclusion] at hr
+  rw [fieldMulOrderPreservingCLM_apply hk hs, map_add, inclusionLp_inclusion]
+  filter_upwards [Lp.coeFn_add (inclusionLp _ (referenceMulCLM f m (k + 1) a
+    (inclusion (Nat.cast_succ k).le v))) (inclusionLp h₀ (mulCLM hs (u a) v)), hr,
+    coeFn_toLp_inclusion_mulCLM hs h₀ (u a) v, hu a] with z h₁ h₂ h₃ h₄
+  simp only [toLp_inclusion] at h₃
+  rw [h₁, Pi.add_apply, h₂, h₃, h₄]
+  simp only [PiLp.add_apply, Pi.add_apply, Complex.ofReal_add]
+  ring
+
 /-- If the coordinates of `u` are almost everywhere those of the real field `y`, and `v` is
 almost everywhere the real function `g`, then `fieldMulOrderPreservingCLM f m hk u a v` is almost
 everywhere the product `(x_m + y)_a g`. -/
@@ -589,19 +646,21 @@ theorem coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq (hk : 1 ≤ k)
     (hv : ⇑(inclusionLp (by positivity) v) =ᵐ[volume] fun z ↦ (g z : ℂ)) :
     ⇑(inclusionLp (by positivity) (fieldMulOrderPreservingCLM f m hk u a v)) =ᵐ[volume]
       fun z ↦ ((referenceField f m + y) z a * g z : ℝ) := by
-  have hs := finrank_lt_two_mul_natCast_add_one hk
-  have h₀ : (0 : ℝ) ≤ k + 1 := by positivity
-  have hr := coeFn_inclusionLp_referenceMulCLM_ae_eq (f := f) (m := m) (k := k + 1) a
-    (inclusion (Nat.cast_succ k).le v)
-  rw [inclusionLp_inclusion] at hr
-  rw [fieldMulOrderPreservingCLM_apply hk hs, map_add, inclusionLp_inclusion]
-  filter_upwards [Lp.coeFn_add (inclusionLp _ (referenceMulCLM f m (k + 1) a
-    (inclusion (Nat.cast_succ k).le v))) (inclusionLp h₀ (mulCLM hs (u a) v)), hr,
-    coeFn_toLp_inclusion_mulCLM hs h₀ (u a) v, hu a, hv] with z h₁ h₂ h₃ h₄ h₅
-  simp only [toLp_inclusion] at h₃
-  rw [h₁, Pi.add_apply, h₂, h₃, h₄, h₅]
-  simp only [PiLp.add_apply, Pi.add_apply, Complex.ofReal_mul, Complex.ofReal_add]
-  ring
+  filter_upwards [coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq_mul hk hu a v, hv]
+    with z h₁ h₂
+  rw [h₁, h₂, Complex.ofReal_mul]
+
+/-- If the coordinates of `u` are almost everywhere those of the real field `y`, then
+`fieldMulCLM f m hk u a v` is almost everywhere the product of `(x_m + y)_a` with the `L²` function
+of `v`. -/
+theorem coeFn_inclusionLp_fieldMulCLM_ae_eq_mul (hk : 1 ≤ k) {u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)}
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hu : ∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ)) (a : Fin 4)
+    (v : H^{(k : ℝ) + 1}(ℂ)) :
+    ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (fieldMulCLM f m hk u a v)) =ᵐ[volume]
+      fun z ↦ ((referenceField f m + y) z a : ℂ) * inclusionLp (by positivity) v z := by
+  rw [fieldMulCLM, comp_apply, inclusionLp_inclusion]
+  exact coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq_mul hk hu a v
 
 /-- If the coordinates of `u` are almost everywhere those of the real field `y`, and `v` is
 almost everywhere the real function `g`, then `fieldMulCLM f m hk u a v` is almost everywhere the

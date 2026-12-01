@@ -10,6 +10,8 @@ public import Mathlib.Analysis.LocallyConvex.Polar
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.Analysis.Normed.Module.Span
 
 /-!
 # Finite-dimensional normed spaces
@@ -26,8 +28,11 @@ space and is in `TauCeti.Topology.Algebra.Module.FiniteDimension`.
 
 Two complements of the same space in a finite-dimensional space are continuously linearly
 isomorphic. This allows pointwise choices of complements to be identified with a single model.
+Any nonzero vector over `ℝ` or `ℂ` is the last basis vector `(0, 1)` of suitable linear
+coordinates `E ≃ E' × 𝕜`.
 In real dimension one, equal-norm vectors agree up to sign; in particular, a nonzero-radius
-sphere consists of two antipodal points.
+sphere consists of two antipodal points. A one-dimensional normed space over `ℝ` or `ℂ` is
+linearly isometric to its scalars.
 
 A linear endomorphism of a finite-dimensional normed space that is bounded below by `c > 0` is
 injective, hence invertible, and its inverse is bounded by `c⁻¹`.
@@ -52,6 +57,8 @@ vectors span those subspaces.
   finite-dimensional.
 * `TauCeti.nonempty_continuousLinearEquiv_of_prod_continuousLinearEquiv`: complements of
   the same space in a finite-dimensional space are isomorphic.
+* `TauCeti.exists_continuousLinearEquiv_prod_apply_eq`: linear coordinates `E ≃ E' × 𝕜` sending a
+  given nonzero vector to `(0, 1)`.
 * `TauCeti.exists_isOpen_linearIndependent_span_range_eq`: a continuous family of vectors in
   subspaces of constant dimension, linearly independent at a point, spans the subspaces nearby.
 * `TauCeti.continuous_det_div_conj`: the determinant phase `det A / conj (det A)` of a continuous
@@ -136,6 +143,22 @@ theorem nonempty_continuousLinearEquiv_of_prod_continuousLinearEquiv {V W F : Ty
   rw [Module.finrank_prod, Module.finrank_prod] at h
   omega
 
+/-- **Linear coordinates adapted to a vector.** For a nonzero vector `ν` of a finite-dimensional
+space `E` over `ℝ` or `ℂ` and any space `E'` of one dimension less, there are linear coordinates
+`L : E ≃ E' × 𝕜` in which `ν` is the last basis vector `(0, 1)`. This construction follows
+Mathlib's `integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable`
+(`Mathlib/Analysis/Calculus/LineDeriv/IntegrationByParts.lean`). -/
+theorem exists_continuousLinearEquiv_prod_apply_eq {𝕜 E E' : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
+    (hE : Module.finrank 𝕜 E' + 1 = Module.finrank 𝕜 E) {ν : E} (hν : ν ≠ 0) :
+    ∃ L : E ≃L[𝕜] E' × 𝕜, L ν = (0, 1) := by
+  let L₀ : E ≃L[𝕜] E' × 𝕜 :=
+    (ContinuousLinearEquiv.ofFinrankEq (by simpa using hE)).symm
+  obtain ⟨M, hM⟩ : ∃ M : (E' × 𝕜) ≃L[𝕜] E' × 𝕜, M (L₀ ν) = (0, 1) :=
+    SeparatingDual.exists_continuousLinearEquiv_apply_eq (by simpa using hν) (by simp)
+  exact ⟨L₀.trans M, by simp [hM]⟩
+
 /-- In a one-dimensional real normed space, vectors of equal norm agree up to sign. -/
 theorem eq_or_eq_neg_of_norm_eq_of_finrank_eq_one
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -149,6 +172,18 @@ theorem eq_or_eq_neg_of_norm_eq_of_finrank_eq_one
     simpa [norm_smul, Real.norm_eq_abs, norm_ne_zero_iff.mpr hy] using hn
   rcases (abs_eq (by positivity : (0 : ℝ) ≤ 1)).mp hc with hc | hc <;>
     simp [hc]
+
+/-- A one-dimensional normed space over `𝕜 = ℝ` or `ℂ` is linearly isometric to `𝕜`: the span of
+a unit vector is everything. -/
+theorem nonempty_linearIsometryEquiv_of_finrank_eq_one {𝕜 V : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] (h : Module.finrank 𝕜 V = 1) :
+    Nonempty (𝕜 ≃ₗᵢ[𝕜] V) := by
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ h
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have hu : ‖(‖v‖⁻¹ : 𝕜) • v‖ = 1 := by simp [norm_smul, hv]
+  exact ⟨(LinearIsometryEquiv.toSpanUnitSingleton _ hu).trans (LinearIsometryEquiv.ofTop _ _
+    ((Submodule.span_singleton_eq_top_iff 𝕜 _).2
+      (exists_smul_eq_of_finrank_eq_one h (by simpa using hv))))⟩
 
 /-- **Continuous families of vectors spanning subspaces of constant dimension.** Let `Y y` be `r`
 vectors of a subspace `W y` of `E`, depending continuously on `y` in an open set `U₀`, where every

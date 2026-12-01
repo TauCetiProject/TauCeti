@@ -6,20 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Visits
-public import TauCeti.Probability.Distributions.Geometric.Basic
+public import TauCeti.Probability.Distributions.Geometric.HasLaw
 public import Mathlib.MeasureTheory.MeasurableSpace.NCard
+
+import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
 # The geometric law of visits to a transient state
 
 A chain started at `y` makes a geometrically distributed number of positive-time visits to `y`.
-The parameter is the probability of never returning, and must be positive. Mathlib's
+The parameter is the probability of never returning. Mathlib's
 `geometricMeasure p` counts failures before the first success: here a failure is a return and a
 success is the first nonreturn. Thus the total number of visits, including time zero, is one
 plus this geometric variable.
 
 We use `Set.ncard` for the positive-time visit count. It assigns zero to infinite sets; this
-choice does not affect the law because visits to a transient state are almost surely finite.
+choice does not affect the law at a transient state, whose visits are almost surely finite. At a
+recurrent state, where the parameter is zero, the visits are almost surely infinite, so their
+`Set.ncard` is almost surely zero and has the law `geometricMeasure 0`, the point mass at zero.
 The law is also transferred to processes on arbitrary sample spaces, using their path law.
 No countability assumption on the state space or finite-mean return-time assumption is needed.
 
@@ -39,12 +43,20 @@ variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
   (κ : Kernel α α) [IsMarkovKernel κ] (y : α) {p : unitInterval}
 
 /-- The positive-time visit count has the geometric law with parameter equal to the
-nonreturn probability. The case `p = 1`, where there are no returns, is included. -/
-theorem hasLaw_ncard_setOf_succ_eq_geometricMeasure (hp : p ≠ 0)
+nonreturn probability. The case `p = 1`, where there are no returns, is included. So is the
+recurrent case `p = 0`: the visits are then almost surely infinite, their `Set.ncard` is zero,
+and `geometricMeasure 0` is the point mass at zero. -/
+theorem hasLaw_ncard_setOf_succ_eq_geometricMeasure
     (hy : markovChainLaw (Measure.dirac y) κ
       {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
     HasLaw (fun x : ℕ → α => {n | x (n + 1) = y}.ncard) (geometricMeasure p)
       (markovChainLaw (Measure.dirac y) κ) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · have hrec : κ.IsRecurrent y := by simpa [isRecurrent_iff] using hy
+    rw [geometricMeasure_zero]
+    refine hasLaw_dirac_of_ae_eq ?_
+    filter_upwards [isRecurrent_iff_ae_encard_setOf_succ_eq_eq_top.mp hrec] with x hx
+    exact (Set.encard_eq_top_iff.mp hx).ncard
   have hp0 : 0 < (p : ℝ) := unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)
   have hρ : markovChainLaw (Measure.dirac y) κ
       {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} < 1 := by
@@ -59,15 +71,16 @@ theorem hasLaw_ncard_setOf_succ_eq_geometricMeasure (hp : p ≠ 0)
       ((measurableSet_singleton y).preimage (measurable_pi_apply (n + 1))).mem)
   refine ⟨hm.aemeasurable, Measure.ext_of_Ici _ _ fun k => ?_⟩
   rw [Measure.map_apply hm measurableSet_Ici]
+  -- Off the null event of infinitely many visits, `Set.ncard` and `Set.encard` agree.
   have hevent : {x : ℕ → α | k ≤ {n | x (n + 1) = y}.ncard} =ᵐ[
       markovChainLaw (Measure.dirac y) κ]
-      {x | successiveVisit (fun n x => x n) y k x ≠ ⊤} := by
-    filter_upwards [hfin, markovChainLaw_dirac_ae_apply_zero κ y] with x hx hx0
-    simp only [successiveVisit_ne_top_iff_lt_ncard (X := fun n (x : ℕ → α) => x n) hx,
-      ncard_setOf_eq_eq_ncard_setOf_succ_add_one hx hx0, Nat.lt_succ_iff]
+      {x | (k : ℕ∞) ≤ {n | x (n + 1) = y}.encard} := by
+    filter_upwards [hfin] with x hx
+    have hs : {n | x (n + 1) = y}.Finite := hx.preimage Nat.succ_injective.injOn
+    simp only [← hs.cast_ncard_eq, Nat.cast_le]
   have htail : markovChainLaw (Measure.dirac y) κ
       {x | k ≤ {n | x (n + 1) = y}.ncard} = ENNReal.ofReal (1 - (p : ℝ)) ^ k := by
-    rw [measure_congr hevent, markovChainLaw_dirac_setOf_successiveVisit_ne_top, hy]
+    rw [measure_congr hevent, markovChainLaw_dirac_setOf_le_encard_setOf_succ_eq, hy]
   -- Membership in the preimage of an upper interval is the visit-count tail inequality.
   have hpre : (fun x : ℕ → α => {n | x (n + 1) = y}.ncard) ⁻¹' Ici k =
       {x | k ≤ {n | x (n + 1) = y}.ncard} := rfl
@@ -82,28 +95,34 @@ theorem markovChainLaw_setOf_ncard_setOf_succ_eq_eq (hp : p ≠ 0)
       {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) (k : ℕ) :
     markovChainLaw (Measure.dirac y) κ {x | {n | x (n + 1) = y}.ncard = k} =
       ENNReal.ofReal ((1 - (p : ℝ)) ^ k * p) := by
-  have hlaw := κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y hp hy
+  have hlaw := κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y hy
   simpa only [Set.ofPred_eq_eq_singleton] using
     (hlaw.measure_eq (measurableSet_singleton k)).trans (geometricMeasure_singleton hp k)
 
-/-- The positive-time visit count of a transient starting state is integrable. -/
-theorem integrable_ncard_setOf_succ_eq (hp : p ≠ 0)
-    (hy : markovChainLaw (Measure.dirac y) κ
-      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
+/-- The positive-time visit count is integrable for every chain. It is geometric with parameter
+the nonreturn probability; at a recurrent state it is almost surely zero, because `Set.ncard`
+assigns zero to infinite sets. -/
+theorem integrable_ncard_setOf_succ_eq :
     Integrable (fun x : ℕ → α => ({n | x (n + 1) = y}.ncard : ℝ))
       (markovChainLaw (Measure.dirac y) κ) := by
-  exact (κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y hp hy).integrable_fun_comp
-    integrable_cast_geometricMeasure
+  have hρ : (markovChainLaw (Measure.dirac y) κ).real
+      {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} ∈ unitInterval :=
+    ⟨measureReal_nonneg, measureReal_le_one⟩
+  refine (κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y (p := unitInterval.symm ⟨_, hρ⟩)
+    ?_).integrable_fun_comp integrable_cast_geometricMeasure
+  simp
 
 /-- The expected positive-time visit count is the return probability divided by the
-nonreturn probability. Integrability is supplied by `integrable_ncard_setOf_succ_eq`. -/
-theorem integral_ncard_setOf_succ_eq (hp : p ≠ 0)
+nonreturn probability. Integrability is supplied by `integrable_ncard_setOf_succ_eq`. At a
+recurrent state, where `p = 0`, both sides are zero, by the junk values of `Set.ncard` and of
+real division. -/
+theorem integral_ncard_setOf_succ_eq
     (hy : markovChainLaw (Measure.dirac y) κ
       {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
     ∫ x, ({n | x (n + 1) = y}.ncard : ℝ) ∂markovChainLaw (Measure.dirac y) κ =
       (1 - (p : ℝ)) / p := by
   have hlaw := (hasLaw_map (Measurable.of_discrete (f := (Nat.cast : ℕ → ℝ))).aemeasurable).fun_comp
-    (κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y hp hy)
+    (κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y hy)
   exact integral_of_hasLaw_map_cast_geometricMeasure hlaw
 
 end ProbabilityTheory.Kernel
@@ -116,10 +135,10 @@ variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSi
 
 /-- The geometric visit law depends only on the path law, not on the sample space. -/
 theorem ncard_setOf_succ_eq_geometricMeasure (hX : HasLaw (fun ω n => X n ω)
-    (markovChainLaw (Measure.dirac y) κ) P) (hp : p ≠ 0)
+    (markovChainLaw (Measure.dirac y) κ) P)
     (hy : markovChainLaw (Measure.dirac y) κ
       {x | hittingAfter (fun n x => x n) {y} 1 x ≠ ⊤} = ENNReal.ofReal (1 - (p : ℝ))) :
     HasLaw (fun ω => {n | X (n + 1) ω = y}.ncard) (geometricMeasure p) P := by
-  exact (κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y hp hy).fun_comp hX
+  exact (κ.hasLaw_ncard_setOf_succ_eq_geometricMeasure y hy).fun_comp hX
 
 end ProbabilityTheory.HasLaw

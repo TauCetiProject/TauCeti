@@ -68,9 +68,16 @@ the unit tangent vector at every time.
   a map `g` with invertible derivatives.
 * `TauCeti.homotopyOperator_mpullback_prodMap_id_of_isSmoothForm`: the same for a continuous form
   and an arbitrary differentiable map `g`.
+* `TauCeti.mpullback_homotopyOperator_mpullback_of_comp_eq`: if `Φ : M × [0, 1] → N` intertwines
+  maps `g` of `M` and `ψ` of `N`, and `ψ` preserves `θ`, then `g` preserves `h (Φ^* θ)`.
 * `TauCeti.mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv`: the cochain-homotopy
   identity `d (h φ) + h (d φ) = ι₁^* φ - ι₀^* φ`.
 * `TauCeti.mextDeriv_homotopyOperator`: for a closed form, `d (h φ) = ι₁^* φ - ι₀^* φ`.
+* `TauCeti.mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv`: the
+  homotopy formula `d (h (Φ^* θ)) + h (Φ^* (d θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ` for a `C²` map
+  `Φ : M × [0, 1] → N`.
+* `TauCeti.mextDeriv_homotopyOperator_mpullback`: for a closed form `θ`,
+  `d (h (Φ^* θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`.
 * `TauCeti.homotopyOperator_mextDeriv_of_mpullback_eq_zero`: for a form whose end slices vanish,
   `h (d φ) = -d (h φ)`.
 * `TauCeti.mextDeriv_homotopyOperator_homotopyOperator`: for a closed form `φ` on the double
@@ -547,6 +554,26 @@ theorem homotopyOperator_mpullback_prodMap_id_of_isSmoothForm {E' H' M' : Type*}
         ext v
         exact (mpullback_apply (I := I') (I' := I) g (homotopyOperator φ) y v).symm
 
+/-- **Invariance of the homotopy operator of a pulled back form.** Let `Φ : M × [0, 1] → N`
+intertwine differentiable maps `g` of `M` and `ψ` of `N`, `Φ (g x, t) = ψ (Φ (x, t))`, and let `ψ`
+preserve a form `θ` on `N` with values in a Banach space whose pullback `Φ^* θ` is continuous.
+Then `g` preserves the form `h (Φ^* θ)` on `M`. For instance, for a homotopy that is equivariant
+for a group acting on `N` by maps preserving `θ`, the form `h (Φ^* θ)` is invariant. -/
+theorem mpullback_homotopyOperator_mpullback_of_comp_eq {E' H' N : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I 1 M]
+    [CompleteSpace F] {Φ : M × Icc (0 : ℝ) 1 → N} (hΦ : MDifferentiable (I.prod (𝓡∂ 1)) I' Φ)
+    {θ : RoughForm I' N F (k + 1)}
+    (hθ : IsSmoothForm (I.prod (𝓡∂ 1)) 0 (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) {g : M → M}
+    (hg : MDifferentiable I I g) {ψ : N → N} (hψ : MDifferentiable I' I' ψ)
+    (hψθ : mpullback I' I' ψ θ = θ) (hgψ : ∀ x t, Φ (g x, t) = ψ (Φ (x, t))) :
+    mpullback I I g (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) =
+      homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ) := by
+  have hgΦ : Φ ∘ Prod.map g id = ψ ∘ Φ := funext fun q ↦ hgψ q.1 q.2
+  -- Pull back along `g × id` inside the homotopy operator, then use `Φ ∘ (g × id) = ψ ∘ Φ`.
+  rw [← homotopyOperator_mpullback_prodMap_id_of_isSmoothForm hg hθ,
+    ← mpullback_comp (hg.prodMap mdifferentiable_id) hΦ, hgΦ, mpullback_comp hΦ hψ, hψθ]
+
 /-- **The cochain-homotopy identity** for the homotopy operator on the cylinder `M × [0, 1]`:
 for a `C¹` form `φ` with values in a Banach space on a `C²` manifold, possibly with boundary or
 corners, `d (h φ) + h (d φ) = ι₁^* φ - ι₀^* φ`, where `ιₜ x = (x, t)`. -/
@@ -603,6 +630,48 @@ theorem mextDeriv_homotopyOperator [IsManifold I 2 M] [CompleteSpace F]
         mpullback I (I.prod (𝓡∂ 1)) (fun y ↦ (y, 0)) φ x := by
   rw [← mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv hφ x, hclosed,
     homotopyOperator_zero, Pi.zero_apply, add_zero]
+
+/-- **The homotopy formula.** Let `Φ : M × [0, 1] → N` be a `C²` map, a homotopy from
+`Φ (·, 0)` to `Φ (·, 1)`, between `C²` manifolds possibly with boundary or corners. For a `C¹`
+form `θ` on `N` with values in a Banach space, the operator `θ ↦ h (Φ^* θ)` is a cochain homotopy
+between the pullbacks along the ends of `Φ`:
+`d (h (Φ^* θ)) + h (Φ^* (d θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`. -/
+theorem mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    [IsManifold I 2 M] [IsManifold I' 2 N] [CompleteSpace F] {Φ : M × Icc (0 : ℝ) 1 → N}
+    (hΦ : ContMDiff (I.prod (𝓡∂ 1)) I' 2 Φ) {θ : RoughForm I' N F (k + 1)}
+    (hθ : IsSmoothForm I' 1 θ) :
+    mextDeriv (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) +
+        homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ (mextDeriv θ)) =
+      mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
+  have hslice (c : Icc (0 : ℝ) 1) :
+      MDifferentiable I (I.prod (𝓡∂ 1)) fun x : M ↦ (x, c) :=
+    mdifferentiable_id.prodMk mdifferentiable_const
+  have hΦd : MDifferentiable (I.prod (𝓡∂ 1)) I' Φ := hΦ.mdifferentiable two_ne_zero
+  -- Pullback along `Φ` commutes with `d`, and the slices of `Φ^* θ` are the pullbacks along the
+  -- ends of `Φ`; the cochain-homotopy identity for `Φ^* θ` concludes.
+  rw [mpullback_mextDeriv hΦ ((isSmoothBundleForm_def 1 θ).mpr hθ.contMDiff)]
+  funext x
+  rw [Pi.add_apply, mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv
+    (hθ.mpullback (hΦ.of_le (by norm_num))) x, Pi.sub_apply,
+    ← mpullback_comp (hslice 1) hΦd, ← mpullback_comp (hslice 0) hΦd]
+  -- `Φ ∘ fun x ↦ (x, c)` is `fun x ↦ Φ (x, c)` by definition of composition.
+  rfl
+
+/-- **The homotopy formula for closed forms.** Let `Φ : M × [0, 1] → N` be a `C²` map between
+`C²` manifolds possibly with boundary or corners. For a closed `C¹` form `θ` on `N` with values in a
+Banach space, the difference of the pullbacks along the ends of `Φ` is exact:
+`d (h (Φ^* θ)) = Φ (·, 1)^* θ - Φ (·, 0)^* θ`. -/
+theorem mextDeriv_homotopyOperator_mpullback {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I 2 M] [IsManifold I' 2 N] [CompleteSpace F]
+    {Φ : M × Icc (0 : ℝ) 1 → N} (hΦ : ContMDiff (I.prod (𝓡∂ 1)) I' 2 Φ)
+    {θ : RoughForm I' N F (k + 1)} (hθ : IsSmoothForm I' 1 θ) (hclosed : mextDeriv θ = 0) :
+    mextDeriv (homotopyOperator (mpullback (I.prod (𝓡∂ 1)) I' Φ θ)) =
+      mpullback I I' (fun x ↦ Φ (x, 1)) θ - mpullback I I' (fun x ↦ Φ (x, 0)) θ := by
+  rw [← mextDeriv_homotopyOperator_mpullback_add_homotopyOperator_mpullback_mextDeriv hΦ hθ,
+    hclosed, mpullback_zero, homotopyOperator_zero, add_zero]
 
 /-! ### Forms vanishing at the ends of the cylinder, and the double cylinder -/
 

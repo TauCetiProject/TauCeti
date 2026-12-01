@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Flows depend only on the field near a trajectory
@@ -31,6 +32,8 @@ transitions whose last leg runs where the fields agree
 
 * `TauCeti.flowOf_eq_of_forall_mem_Ioo`: a trajectory of `v` along which `w = v` is a trajectory
   of `w`.
+* `TauCeti.eventually_mem_flowDomain_and_mapsTo_flowOf`: the trajectories of the points near a
+  trajectory segment inside an open set stay in it.
 * `TauCeti.flowOf_eq_of_eqOn`, `TauCeti.eventually_flowOf_eq_of_eqOn`: the flows of fields
   agreeing on an open set containing the trajectory of `x` from time `0` to `t` agree at `(t, x)`
   and on a neighbourhood of `(t, x)`.
@@ -75,6 +78,21 @@ theorem flowOf_eq_of_forall_mem_Ioo (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : Ta
   rw [flowOf_apply]
   exact hγ.eqOn_maximalIntegralCurve hw h0 (flowOf_zero v x) ht
 
+/-- **Trajectories near a trajectory segment stay in an open set.** On a complete model space, if
+the trajectory of `q` under a `C¹` field is defined up to time `t` and stays in an open set `O` for
+the times between `0` and `t`, then so do the trajectories of all points near `q`. -/
+theorem eventually_mem_flowDomain_and_mapsTo_flowOf [CompleteSpace E]
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {O : Set M} (hO : IsOpen O) {q : M}
+    (ht : (t, q) ∈ flowDomain v) (htO : MapsTo (fun s ↦ flowOf v s q) (uIcc 0 t) O) :
+    ∀ᶠ y in 𝓝 q, (t, y) ∈ flowDomain v ∧ MapsTo (fun s ↦ flowOf v s y) (uIcc 0 t) O := by
+  have hO' := isOpen_setOf_mem_flowDomain_and_flowOf_mem hv hO
+  have hev : ∀ᶠ y in 𝓝 q, ∀ s ∈ uIcc 0 t, (s, y) ∈ flowDomain v ∧ flowOf v s y ∈ O :=
+    isCompact_uIcc.eventually_forall_of_forall_eventually fun s hs ↦
+      (continuous_swap.tendsto (q, s)).eventually
+        (hO'.mem_nhds ⟨uIcc_subset_setOf_mem_flowDomain ht hs, htO hs⟩)
+  filter_upwards [hev] with y hy
+  exact ⟨(hy t right_mem_uIcc).1, fun s hs ↦ (hy s hs).2⟩
+
 section Flow
 
 variable [CompleteSpace E]
@@ -92,29 +110,19 @@ theorem eventually_flowOf_eq_of_eqOn (ht : (t, x) ∈ flowDomain v)
   -- `uIcc 0 t × {x}`; a product neighbourhood of the segment inside it contains a product of an
   -- open interval around `uIcc 0 t` and a neighbourhood of `x`.
   set O : Set (ℝ × M) := flowDomain v ∩ (fun y : ℝ × M ↦ flowOf v y.1 y.2) ⁻¹' U
-  have hO : IsOpen O := (contMDiffOn_flowOf le_rfl hv).continuousOn.isOpen_inter_preimage
-    (isOpen_flowDomain hv) hU
+  have hO : IsOpen O := isOpen_setOf_mem_flowDomain_and_flowOf_mem hv hU
   have hseg : uIcc 0 t ⊆ maximalIntegralCurveInterval v x :=
     ordConnected_maximalIntegralCurveInterval.uIcc_subset
-      (mem_flowDomain.mp (mem_flowDomain_zero hv x)) (mem_flowDomain.mp ht)
+      (mem_flowDomain.mp (mem_flowDomain_zero (hv x))) (mem_flowDomain.mp ht)
   have hsub : uIcc 0 t ×ˢ {x} ⊆ O := by
     rintro ⟨s, y⟩ ⟨hs, rfl⟩
     exact ⟨mem_flowDomain.mpr (hseg hs), htU hs⟩
   obtain ⟨u, V, hu, hV, hKu, hxV, huV⟩ :=
     generalized_tube_lemma isCompact_uIcc isCompact_singleton hO hsub
   -- Since `u` is open, it contains an open interval `Ioo a b` around `uIcc 0 t`.
-  obtain ⟨a, ha, hau⟩ := exists_Ioc_subset_of_mem_nhds (hu.mem_nhds (hKu ⟨le_rfl, inf_le_sup⟩))
-    ⟨0 ⊓ t - 1, by linarith⟩
-  obtain ⟨b, hb, hbu⟩ := exists_Ico_subset_of_mem_nhds (hu.mem_nhds (hKu ⟨inf_le_sup, le_rfl⟩))
-    ⟨0 ⊔ t + 1, by linarith⟩
-  have hab : Ioo a b ⊆ u := fun s hs ↦ by
-    rcases le_or_gt s (0 ⊓ t) with hs₁ | hs₁
-    · exact hau ⟨hs.1, hs₁⟩
-    rcases le_or_gt s (0 ⊔ t) with hs₂ | hs₂
-    · exact hKu ⟨hs₁.le, hs₂⟩
-    · exact hbu ⟨hs₂.le, hs.2⟩
-  have h0 : (0 : ℝ) ∈ Ioo a b := ⟨ha.trans_le inf_le_left, le_sup_left.trans_lt hb⟩
-  have htab : t ∈ Ioo a b := ⟨ha.trans_le inf_le_right, le_sup_right.trans_lt hb⟩
+  obtain ⟨a, b, hKab, hab⟩ := hu.exists_Ioo_subset_of_uIcc_subset hKu
+  have h0 : (0 : ℝ) ∈ Ioo a b := hKab left_mem_uIcc
+  have htab : t ∈ Ioo a b := hKab right_mem_uIcc
   filter_upwards [prod_mem_nhds (isOpen_Ioo.mem_nhds htab) (hV.mem_nhds (hxV rfl))]
     with y ⟨hy₁, hy₂⟩
   have hO' : ∀ s ∈ Ioo a b, (s, y.2) ∈ O := fun s hs ↦ huV ⟨hab hs, hy₂⟩

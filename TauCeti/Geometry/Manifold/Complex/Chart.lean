@@ -46,10 +46,11 @@ holomorphic, and that a homeomorphism from an open subset of a complex curve ont
   `TauCeti.analyticAt_chartAt_comp_comp_chartAt_symm` is the case of the preferred charts.
 * `TauCeti.mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero`: the derivative of
   a map vanishes exactly when the derivative of its representative in the preferred charts does.
-* `TauCeti.analyticAt_comp_chartAt_symm`: a function to a complete complex normed space that is
-  holomorphic near `x` has an analytic representative in the preferred chart at `x`.
-* `IsHomeomorph.mdifferentiable_symm`: the inverse of a holomorphic homeomorphism between complex
-  curves is holomorphic.
+* `TauCeti.analyticAt_comp_symm`: a function to a complete complex normed space that is
+  holomorphic near `x` has an analytic representative in any chart of the maximal atlas at `x`;
+  `TauCeti.analyticAt_comp_chartAt_symm` is the case of the preferred chart.
+* `IsHomeomorph.mdifferentiable_symm` and `Homeomorph.mdifferentiable_symm`: the inverse of a
+  holomorphic homeomorphism between complex curves is holomorphic.
 * `TauCeti.mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE`: Riemann's removable singularity
   theorem on complex curves.
 * `TauCeti.mdifferentiableAt_of_comp_of_injOn`: a continuous lift through a locally injective
@@ -158,17 +159,26 @@ theorem analyticAt_chartAt_comp_comp_chartAt_symm
   analyticAt_chart_comp_comp_symm (chart_mem_maximalAtlas x) (chart_mem_maximalAtlas (f x))
     (mem_chart_source ℂ x) (mem_chart_source ℂ (f x)) hf
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A function to a complete complex normed space that is holomorphic near `x` has an analytic
+representative in any holomorphic chart about `x`. -/
+theorem analyticAt_comp_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {e : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source)
+    {g : X → E} (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) g y) :
+    AnalyticAt ℂ (g ∘ e.symm) (e x) := by
+  rw [Complex.analyticAt_iff_eventually_differentiableAt]
+  filter_upwards [e.open_target.mem_nhds (e.map_source hx), (e.tendsto_symm hx).eventually hg]
+    with z hz hgz
+  exact mdifferentiableAt_iff_differentiableAt.1
+    (hgz.comp z (mdifferentiableAt_symm_of_mem_maximalAtlas he hz))
+
 /-- A function to a complete complex normed space that is holomorphic near `x` has an analytic
 representative in the preferred chart at `x`. -/
 theorem analyticAt_comp_chartAt_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {g : X → E} (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) g y) :
-    AnalyticAt ℂ (g ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) := by
-  have hcx := mem_chart_source ℂ x
-  rw [Complex.analyticAt_iff_eventually_differentiableAt]
-  filter_upwards [(chartAt ℂ x).open_target.mem_nhds ((chartAt ℂ x).map_source hcx),
-    ((chartAt ℂ x).tendsto_symm hcx).eventually hg] with z hz hgz
-  exact mdifferentiableAt_iff_differentiableAt.1
-    (hgz.comp z (mdifferentiableAt_atlas_symm (chart_mem_atlas ℂ x) hz))
+    AnalyticAt ℂ (g ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) :=
+  analyticAt_comp_symm (chart_mem_maximalAtlas x) (mem_chart_source ℂ x) hg
 
 end PreferredCharts
 
@@ -229,6 +239,12 @@ theorem _root_.IsHomeomorph.mdifferentiable_symm [IsManifold 𝓘(ℂ) 1 X]
       (c.open_source.mem_nhds hcx)] with y' hy' hgy'
   simp only [Function.comp_apply, G, c'.left_inv hy']
   exact (c.left_inv hgy').symm
+
+/-- The inverse of a holomorphic homeomorphism between complex curves is holomorphic. -/
+theorem _root_.Homeomorph.mdifferentiable_symm [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
+    (e : X ≃ₜ Y) (he : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) e) : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) e.symm := by
+  have h := e.isHomeomorph.mdifferentiable_symm he
+  rwa [show e.isHomeomorph.homeomorph e = e from Homeomorph.ext fun _ ↦ rfl] at h
 
 /-! ### Local criteria for holomorphy -/
 

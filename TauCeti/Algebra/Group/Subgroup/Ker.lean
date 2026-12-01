@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Ker
+public import Mathlib.Algebra.Group.Subgroup.Basic
 
 /-!
 # Ranges and equality loci of group homomorphisms
 
 This file supplies the characteristic membership equation for the subgroup equality locus, the
 invariance of the range of a group homomorphism under precomposition with a surjection, the
-compatibility of ranges and kernels with a commutative square, and the range and kernel of the
-pointwise inverse of a homomorphism into a commutative group.
+commutativity of the range as pairwise commutation of values, the compatibility of ranges and
+kernels with a commutative square, the range and kernel of the pointwise inverse of a homomorphism
+into a commutative group, the kernel of a pointwise product of homomorphisms, the kernel of a
+homomorphism into a product, and the homomorphism between the ranges of two homomorphisms out of the
+same group when the first kernel lies in the second, an isomorphism when the kernels are equal.
 
 ## Main results
 
@@ -23,8 +26,23 @@ pointwise inverse of a homomorphism into a commutative group.
   carried into the range of the opposite side.
 * `MonoidHom.ker_le_comap_ker_of_comp_eq`: in a commutative square, the kernel of one side is
   carried into the kernel of the opposite side.
+* `MonoidHom.forall_commute_iff_isMulCommutative_range`: the values of a homomorphism commute
+  pairwise exactly when its range is commutative.
 * `MonoidHom.range_inv`, `MonoidHom.ker_inv`: the pointwise inverse `f⁻¹` has the same range and
   kernel as `f`.
+* `MonoidHom.ker_compl₂_compr₂_of_injective`, `AddMonoidHom.ker_compl₂_compr₂_of_injective`:
+  postcomposing a bimultiplicative or biadditive pairing with an injective homomorphism on its
+  target preserves the kernel of precomposition in the second slot.
+* `MonoidHom.mem_ker_compl₂_subtype_iff`, `AddMonoidHom.mem_ker_compl₂_subtype_iff`:
+  membership in the kernel of a pairing restricted on its second slot to a subgroup is pointwise
+  triviality against that subgroup.
+* `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
+* `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
+  `f i`.
+* `MonoidHom.rangeHom`: for `f : C →* N` and `g : C →* N'` with `f.ker ≤ g.ker`, the
+  homomorphism `f.range →* g.range` sending `f c` to `g c`.
+* `MonoidHom.rangeEquivRange`: for `f.ker = g.ker`, the isomorphism `f.range ≃* g.range` sending
+  `f c` to `g c`.
 * `Subgroup.sup_hom_ext`: homomorphisms out of a join are determined by their restrictions.
 -/
 
@@ -70,6 +88,18 @@ theorem ker_le_comap_ker_of_comp_eq {H G' H' : Type*} [MulOneClass H] [Group G']
     d.ker ≤ d'.ker.comap f₀ := fun a ha => by
   rw [Subgroup.mem_comap, mem_ker, ← comp_apply, ← h, comp_apply, mem_ker.mp ha, map_one]
 
+/-- The values of a group homomorphism commute pairwise exactly when its range is commutative. -/
+@[to_additive /-- The values of an additive group homomorphism commute pairwise exactly when its
+range is commutative. -/]
+theorem forall_commute_iff_isMulCommutative_range {H : Type*} [Group H] (f : G →* H) :
+    (∀ a b : G, Commute (f a) (f b)) ↔ IsMulCommutative f.range := by
+  rw [isMulCommutative_iff_of_setLike]
+  constructor
+  · rintro h _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+    exact h a b
+  · intro h a b
+    exact h _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+
 /-- The pointwise inverse of a homomorphism into a commutative group has the same range. -/
 @[to_additive (attr := simp) /-- The pointwise negation of a homomorphism into a commutative
 additive group has the same range. -/]
@@ -84,6 +114,116 @@ additive group has the same kernel. -/]
 theorem ker_inv {H : Type*} [CommGroup H] (f : G →* H) : f⁻¹.ker = f.ker := by
   ext x
   simp
+
+/-- Postcomposing a bimultiplicative pairing with an injective monoid homomorphism on its target
+preserves the kernel of precomposition in the second slot. -/
+@[to_additive /-- Postcomposing a biadditive pairing with an injective additive homomorphism on
+its target preserves the kernel of precomposition in the second slot. -/]
+theorem ker_compl₂_compr₂_of_injective {A B C D Q : Type*} [Group A] [MulOneClass B]
+    [CommMonoid C] [CommMonoid D] [MulOneClass Q]
+    (f : A →* B →* C) (g : Q →* B) (i : C →* D) (hi : Function.Injective i) :
+    ((f.compr₂ i).compl₂ g).ker = (f.compl₂ g).ker := by
+  ext a
+  simp only [mem_ker, DFunLike.ext_iff, compl₂_apply, compr₂_apply, one_apply]
+  exact forall_congr' fun q ↦ map_eq_one_iff i hi
+
+/-- Membership in the kernel of a bimultiplicative pairing restricted on the second slot to a
+subgroup `H` is pointwise triviality against `H`. -/
+@[to_additive (attr := simp high) /-- Membership in the kernel of a biadditive pairing
+restricted on the second slot to an additive subgroup `H` is pointwise triviality against `H`. -/]
+theorem mem_ker_compl₂_subtype_iff {A B C : Type*} [Group A] [Group B] [CommMonoid C]
+    (f : A →* B →* C) (H : Subgroup B) {a : A} :
+    a ∈ (f.compl₂ H.subtype).ker ↔ ∀ b ∈ H, f a b = 1 := by
+  simp only [mem_ker, DFunLike.ext_iff, compl₂_apply, one_apply, Subtype.forall,
+    Subgroup.subtype_apply]
+
+/-- An element in the kernels of both `f` and `g` is in the kernel of their pointwise product. -/
+@[to_additive /-- An element in the kernels of both `f` and `g` is in the kernel of their
+pointwise sum. -/]
+theorem ker_inf_ker_le_ker_mul {H : Type*} [CommMonoid H] (f g : G →* H) :
+    f.ker ⊓ g.ker ≤ (f * g).ker :=
+  fun x hx ↦ by simp [mem_ker.mp hx.1, mem_ker.mp hx.2]
+
+/-- The kernel of a homomorphism into a product is the intersection of the kernels of its
+components. This is the family version of `MonoidHom.ker_prod`. -/
+@[to_additive /-- The kernel of an additive homomorphism into a product is the intersection of the
+kernels of its components. This is the family version of `AddMonoidHom.ker_prod`. -/]
+theorem ker_pi {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)] (f : ∀ i, G →* H i) :
+    (MonoidHom.pi f).ker = ⨅ i, (f i).ker := by
+  ext x
+  simp [mem_ker, Subgroup.mem_iInf, funext_iff]
+
+section rangeEquivRange
+
+variable {C N N' : Type*} [Group C] [Group N] [Group N'] (f : C →* N) (g : C →* N')
+
+/-- Two injective homomorphisms out of the same group have the same kernel, the trivial one. -/
+@[to_additive /-- Two injective additive homomorphisms out of the same additive group have the
+same kernel, the trivial one. -/]
+theorem ker_eq_ker_of_injective {f : C →* N} {g : C →* N'} (hf : Function.Injective f)
+    (hg : Function.Injective g) : f.ker = g.ker := by
+  rw [(ker_eq_bot_iff f).2 hf, (ker_eq_bot_iff g).2 hg]
+
+/-- For `f.ker ≤ g.ker`, the homomorphism `f.range →* g.range` sending `f c` to `g c`. -/
+@[to_additive /-- For `f.ker ≤ g.ker`, the additive homomorphism `f.range →+ g.range` sending
+`f c` to `g c`. -/]
+noncomputable def rangeHom (h : f.ker ≤ g.ker) : f.range →* g.range :=
+  f.rangeRestrict.liftOfSurjective f.rangeRestrict_surjective
+    ⟨g.rangeRestrict, by rwa [ker_rangeRestrict, ker_rangeRestrict]⟩
+
+variable {f g}
+
+@[to_additive (attr := simp)]
+theorem rangeHom_rangeRestrict (h : f.ker ≤ g.ker) (c : C) :
+    rangeHom f g h (f.rangeRestrict c) = g.rangeRestrict c :=
+  liftOfRightInverse_comp_apply ..
+
+@[to_additive (attr := simp)]
+theorem rangeHom_comp_rangeRestrict (h : f.ker ≤ g.ker) :
+    (rangeHom f g h).comp f.rangeRestrict = g.rangeRestrict :=
+  ext (rangeHom_rangeRestrict h)
+
+variable (f g)
+
+/-- For homomorphisms `f : C →* N` and `g : C →* N'` with the same kernel, the isomorphism
+`f.range ≃* g.range` sending `f c` to `g c`, with inverse sending `g c` to `f c`. -/
+@[to_additive /-- For additive homomorphisms `f : C →+ N` and `g : C →+ N'` with the same kernel,
+the isomorphism `f.range ≃+ g.range` sending `f c` to `g c`, with inverse sending `g c` to
+`f c`. -/]
+noncomputable def rangeEquivRange (h : f.ker = g.ker) : f.range ≃* g.range :=
+  (rangeHom f g h.le).toMulEquiv (rangeHom g f h.ge)
+    ((cancel_right f.rangeRestrict_surjective).1 <| by
+      rw [comp_assoc, rangeHom_comp_rangeRestrict, rangeHom_comp_rangeRestrict, id_comp])
+    ((cancel_right g.rangeRestrict_surjective).1 <| by
+      rw [comp_assoc, rangeHom_comp_rangeRestrict, rangeHom_comp_rangeRestrict, id_comp])
+
+variable {f g}
+
+/-- As a homomorphism, `rangeEquivRange f g h` is `rangeHom f g h.le`. -/
+@[to_additive (attr := simp) /-- As an additive homomorphism, `rangeEquivRange f g h` is
+`rangeHom f g h.le`. -/]
+theorem rangeEquivRange_toMonoidHom (h : f.ker = g.ker) :
+    (rangeEquivRange f g h : f.range →* g.range) = rangeHom f g h.le :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem rangeEquivRange_rangeRestrict (h : f.ker = g.ker) (c : C) :
+    rangeEquivRange f g h (f.rangeRestrict c) = g.rangeRestrict c :=
+  rangeHom_rangeRestrict h.le c
+
+-- Not `@[simp]`: `simp` proves it by `rangeEquivRange_toMonoidHom` and
+-- `rangeHom_comp_rangeRestrict`.
+@[to_additive]
+theorem rangeEquivRange_comp_rangeRestrict (h : f.ker = g.ker) :
+    (MonoidHom.ofClass (rangeEquivRange f g h)).comp f.rangeRestrict = g.rangeRestrict :=
+  rangeHom_comp_rangeRestrict h.le
+
+@[to_additive (attr := simp)]
+theorem rangeEquivRange_symm_rangeRestrict (h : f.ker = g.ker) (c : C) :
+    (rangeEquivRange f g h).symm (g.rangeRestrict c) = f.rangeRestrict c :=
+  rangeHom_rangeRestrict h.ge c
+
+end rangeEquivRange
 
 end MonoidHom
 

@@ -41,9 +41,10 @@ Both are identified with the orbit directions `𝔫 · x` of the kernel torus
   (`TauCeti.Toric.ker_fderiv_delzantMomentMap_comp`). So the null directions of `i^* ω` at `x`
   are the vectors carried by the inclusion into `(𝔫 · x)^ω^ω = 𝔫 · x`
   (`TauCeti.Toric.IsDelzant.ker_bilinFormAt_mpullback_coe_delzantLevel`).
-* **Basicness.** The kernel torus acts by rotations, which preserve `ω`, so it preserves `i^* ω`
-  (`TauCeti.Toric.IsDelzant.mpullback_smul_mpullback_coe_delzantLevel`); its orbits are the fibres
-  of the projection, and the vertical vectors are null for `i^* ω`
+* **Basicness.** The torus `(ℝ / 2πℤ)^ι` acts by rotations, which preserve `ω`, so it preserves
+  `i^* ω` (`TauCeti.Toric.IsDelzant.mpullback_vadd_mpullback_coe_delzantLevel`), and so does the
+  kernel torus (`TauCeti.Toric.IsDelzant.mpullback_smul_mpullback_coe_delzantLevel`); its orbits
+  are the fibres of the projection, and the vertical vectors are null for `i^* ω`
   (`TauCeti.Toric.IsDelzant.isBasic_mpullback_coe_delzantLevel`).
 
 ## Main definitions
@@ -179,9 +180,37 @@ theorem ker_bilinFormAt_mpullback_coe_delzantLevel (x : delzantLevel i u c) :
         (hΔ.range_mfderiv_coe_delzantLevel_eq_orthogonal hi x)).trans
         (SymplecticForm.orthogonal_orthogonal stdSymplecticForm (kernelTorusOrbitTangent i u x))))
 
-/-- **The restricted form is invariant under the kernel torus.** Each element of the kernel torus
-acts on `ℂ^ι` by a rotation, which preserves the standard symplectic form `ω`, so it preserves the
-restriction `i^* ω` of `ω` to the level. -/
+/-- **The torus preserves the restricted form.** Each element `θ` of the torus acts on `ℂ^ι` by a
+rotation, which preserves the standard symplectic form `ω`, so it preserves the restriction
+`i^* ω` of `ω` to the level. -/
+theorem mpullback_vadd_mpullback_coe_delzantLevel (θ : ι → AddCircle (2 * π)) :
+    letI := hΔ.delzantLevelChartedSpace hi
+    haveI := hΔ.isManifold_delzantLevel hi ∞
+    haveI := hΔ.contMDiffVAdd_delzantLevel hi
+    SmoothForm.mpullback (fun z : delzantLevel i u c ↦ θ +ᵥ z)
+        (ContMDiffVAdd.contMDiff_const_vadd (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) θ)
+        (SmoothForm.mpullback ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+          (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.constSmooth) =
+      SmoothForm.mpullback ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+        (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.constSmooth := by
+  let _ := hΔ.delzantLevelChartedSpace hi
+  have := hΔ.isManifold_delzantLevel hi ∞
+  have := hΔ.contMDiffVAdd_delzantLevel hi
+  set R := torusRotation θ
+  have hRs : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+      𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ R := R.contMDiff
+  have hR : SmoothForm.mpullback R hRs stdSymplecticForm.constSmooth =
+      stdSymplecticForm.constSmooth := by
+    refine SmoothBundleForm.ext_eval₂ fun p v w ↦ ?_
+    rw [SmoothForm.eval₂_mpullback, SymplecticForm.eval₂_constSmooth_mfderiv_eq,
+      SymplecticForm.fromTangentSpace_constSmooth_apply, mvfderiv_eq_fderiv, R.fderiv]
+    exact stdSymplecticForm_torusRotation _ v w
+  -- The inclusion intertwines the action on the level with the rotation `R` of `ℂ^ι`.
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq _ _ (hΔ.contMDiff_coe_delzantLevel hi) hRs
+    (funext fun z ↦ coe_vadd_delzantLevel θ z), hR]
+
+/-- **The restricted form is invariant under the kernel torus**, which acts on the level through
+its angles. -/
 theorem mpullback_smul_mpullback_coe_delzantLevel (k : kernelTorus i u) :
     letI := hΔ.delzantLevelChartedSpace hi
     letI := (kernelTorusData i u hi).chartedSpace
@@ -193,36 +222,8 @@ theorem mpullback_smul_mpullback_coe_delzantLevel (k : kernelTorus i u) :
           (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.constSmooth) =
       SmoothForm.mpullback ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
         (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.constSmooth := by
-  let _ := hΔ.delzantLevelChartedSpace hi
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := hΔ.isManifold_delzantLevel hi ∞
-  have := hΔ.contMDiffSMul_kernelTorus hi
-  set R := torusRotation (k : Multiplicative (ι → AddCircle (2 * π))).toAdd
-  have hRs : ContMDiff 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-      𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ R := R.contMDiff
-  have hR : SmoothForm.mpullback R hRs stdSymplecticForm.constSmooth =
-      stdSymplecticForm.constSmooth := by
-    refine SmoothBundleForm.ext_eval₂ fun p v w ↦ ?_
-    rw [SmoothForm.eval₂_mpullback, SymplecticForm.eval₂_constSmooth_mfderiv_eq,
-      SymplecticForm.fromTangentSpace_constSmooth_apply, mvfderiv_eq_fderiv, R.fderiv]
-    exact stdSymplecticForm_torusRotation _ v w
-  calc _ = SmoothForm.mpullback
-        (((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∘
-          fun z : delzantLevel i u c ↦ k • z)
-        ((hΔ.contMDiff_coe_delzantLevel hi).comp
-          (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) k))
-        stdSymplecticForm.constSmooth :=
-        SmoothForm.mpullback_mpullback _ _ _ _ _
-    _ = SmoothForm.mpullback
-        (R ∘ ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι))
-        (hRs.comp (hΔ.contMDiff_coe_delzantLevel hi)) stdSymplecticForm.constSmooth :=
-        Subtype.ext (by
-          simp only [SmoothForm.coe_mpullback, Function.comp_def, coe_kernelTorus_smul, R])
-    _ = SmoothForm.mpullback ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-        (hΔ.contMDiff_coe_delzantLevel hi)
-        (SmoothForm.mpullback R hRs stdSymplecticForm.constSmooth) :=
-        (SmoothForm.mpullback_mpullback _ _ _ hRs _).symm
-    _ = _ := by rw [hR]
+  simp only [kernelTorus_smul_eq_vadd]
+  exact hΔ.mpullback_vadd_mpullback_coe_delzantLevel hi _
 
 /-- **The restricted form is basic** for the projection onto the Delzant quotient: it is invariant
 under the kernel torus, whose orbits are the fibres of the projection, and the vertical tangent
@@ -242,37 +243,18 @@ theorem isBasic_mpullback_coe_delzantLevel :
   have := hΔ.isManifold_delzantLevel hi ∞
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffSMul_kernelTorus hi
-  -- Vertical vectors are null directions of the restricted form.
-  have hnull (z : delzantLevel i u c) (v w : TangentSpace
-      𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) z)
-      (hv : mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-        𝓘(ℝ, ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
-          (Fin (Fintype.card ι + finrank ℝ V) → ℝ))
-        (DelzantQuotient.mk : delzantLevel i u c → DelzantQuotient i u c) z v = 0) :
-      SmoothBundleForm.eval₂ (SmoothForm.mpullback
-        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-        (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.constSmooth) z v w = 0 := by
-    have hv' : v ∈ LinearMap.ker ((SmoothForm.mpullback
-        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-        (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.constSmooth).bilinFormAt z) := by
-      rw [hΔ.ker_bilinFormAt_mpullback_coe_delzantLevel hi z,
-        ← hΔ.ker_mfderiv_delzantQuotientMk_eq_comap hi z]
-      exact hv
-    rw [← SmoothForm.bilinFormAt_apply, LinearMap.mem_ker.1 hv', LinearMap.zero_apply]
   refine RoughForm.isBasic_of_mpullback_eq (σ := fun (k : kernelTorus i u) z ↦ k • z)
     ((hΔ.isSubmersion_delzantQuotientMk hi).contMDiff.mdifferentiable (by simp))
     (fun k ↦ (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) k
       (n := ∞)).mdifferentiable (by simp))
     (fun k ↦ funext fun z ↦ DelzantQuotient.mk_eq_mk_iff_exists_smul.2 ⟨k, rfl⟩)
     (fun z z' h ↦ .inr (DelzantQuotient.mk_eq_mk_iff_exists_smul.1 h.symm))
-    (fun z v j hj ↦ ?_) fun k ↦ by
+    -- Vertical vectors are null directions of the restricted form.
+    (fun z v _ hj ↦ SmoothTwoForm.apply_eq_zero_of_ker_mfderiv_le
+      ((hΔ.ker_bilinFormAt_mpullback_coe_delzantLevel hi z).trans
+        (hΔ.ker_mfderiv_delzantQuotientMk_eq_comap hi z).symm).ge v hj) fun k ↦ by
       simpa only [SmoothForm.coe_mpullback] using
         congrArg Subtype.val (hΔ.mpullback_smul_mpullback_coe_delzantLevel hi k)
-  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ← SmoothBundleForm.eval₂_apply]
-  obtain rfl | rfl : j = 0 ∨ j = 1 := by fin_cases j <;> simp
-  · exact hnull _ _ _ hj
-  · rw [SmoothBundleForm.eval₂_swap, hnull _ _ _ hj, neg_zero]
 
 /-! ### The symplectic form of the Delzant quotient -/
 

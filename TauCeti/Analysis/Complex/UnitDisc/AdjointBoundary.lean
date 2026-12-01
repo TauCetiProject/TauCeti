@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UnitDisc.RotatingLineBoundary
+public import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The adjoint problem on the disc with boundary values on a rotating line
@@ -52,6 +53,8 @@ Cauchy–Riemann operator needs the bordered Fredholm theory and is not treated 
 * `TauCeti.mem_unitDiscAdjointKernel_iff`: membership in the adjoint kernel, unfolded.
 * `TauCeti.mem_unitDiscAdjointKernel_iff_smul_mem`: `g` is an adjoint solution for the index `k`
   if and only if `I • g ∈ unitDiscCauchyRiemannKernel (-k - 2)`.
+* `TauCeti.exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel`: every adjoint
+  solution is `-I` times a polynomial.
 * `TauCeti.finrank_unitDiscAdjointKernel`: the adjoint kernel has real dimension
   `(-k - 1).toNat`.
 * `TauCeti.finrank_unitDiscCauchyRiemannKernel_sub_finrank_unitDiscAdjointKernel`: the
@@ -98,6 +101,20 @@ theorem adjoint_boundary_iff {w : ℂ} (hw : ‖w‖ = 1) (c : ℂ) :
   · intro h
     linear_combination (-(w ^ k) * w) * h + I * conj c * conj w * e₂ -
       I * conj c * w ^ k * w ^ (-k - 2) * w * e₁
+
+/-- The angular adjoint equation preserves the real coefficient when expressed
+in the half-twist line of index `-k-2`. -/
+theorem adjoint_halfTwist_boundary_iff {w : ℂ} (hw : ‖w‖ = 1) (k : ℤ) (c : ℂ) (r : ℝ) :
+    -I * conj w * conj c = w ^ ((k : ℂ) / 2) * (r : ℂ) ↔
+      I * c = w ^ (((-k - 2 : ℤ) : ℂ) / 2) * (r : ℂ) := by
+  have hw₀ := norm_ne_zero_iff.1 (hw.trans_ne one_ne_zero)
+  have hcancel : w⁻¹ * (I * w * c) = I * c := by
+    field_simp
+  have hf : Function.Injective (fun u : ℂ ↦ w⁻¹ * conj u) :=
+    (mul_right_injective₀ (inv_ne_zero hw₀)).comp Complex.conjCLE.injective
+  refine hf.eq_iff.symm.trans ?_
+  simp only [map_mul, map_neg, conj_I, _root_.neg_neg, conj_conj, conj_ofReal, hcancel]
+  rw [cpow_neg_sub_two_div_two_eq_inv_mul_conj_cpow hw, mul_assoc]
 
 /-- The adjoint boundary condition, solved for `conj w * conj c`. -/
 private theorem adjoint_boundary_iff' {w : ℂ} (c : ℂ) :
@@ -196,6 +213,18 @@ theorem mem_unitDiscAdjointKernel_iff :
   · rintro ⟨u, hu, hb, rfl⟩
     refine ⟨fun z => I * u z, hu.const_smul I, fun w hw => ?_, rfl⟩
     exact (adjoint_boundary_iff (by simpa using hw) (u w)).mp (hb w hw)
+
+/-- **Adjoint solutions are polynomial.** Every adjoint solution is the restriction to the closed
+unit disc of `-I` times a polynomial. -/
+theorem exists_domRestrict_neg_I_mul_eval_eq_of_mem_unitDiscAdjointKernel
+    (hg : g ∈ unitDiscAdjointKernel k) :
+    ∃ p : Polynomial ℂ, (closedBall (0 : ℂ) 1).domRestrict (fun z ↦ -I * p.eval z) = g := by
+  obtain ⟨p, -, hp⟩ := mem_unitDiscCauchyRiemannKernel_iff_exists_eval.1
+    (mem_unitDiscAdjointKernel_iff_smul_mem.1 hg)
+  refine ⟨p, funext fun z ↦ ?_⟩
+  have := congrFun hp z
+  simp only [Pi.smul_apply, smul_eq_mul] at this
+  simp only [Set.domRestrict_apply, this, ← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul]
 
 /-- For `k ≥ -1` the adjoint problem has only the zero solution. -/
 theorem unitDiscAdjointKernel_eq_bot (hk : -1 ≤ k) : unitDiscAdjointKernel k = ⊥ := by

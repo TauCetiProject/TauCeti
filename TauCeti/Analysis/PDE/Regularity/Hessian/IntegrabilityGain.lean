@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Resolvent
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
@@ -14,7 +13,8 @@ import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
 import TauCeti.Analysis.Sobolev.Wkp.Chain
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.FixedPoint
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -54,7 +54,8 @@ norms of the two inverses. The iterates `Φⁿ(0)` in the two spaces have the sa
 agree almost everywhere, because almost everywhere equal values have almost everywhere equal weak
 Hessians, and on every `Lˢ` the operator `(1 - Δ)⁻¹` is convolution with the same kernel `G₁`
 (`TauCeti.Wkp.value_oneSubLaplacianEquiv_symm_ae`). The iterates converge to `u` in `W^{2,p}` and
-to the fixed point `v` of `Φ` in `W^{2,r}`, so in measure to both values, which therefore agree.
+to the fixed point `v` of `Φ` in `W^{2,r}`, so in measure to both values, which therefore agree
+(`TauCeti.Wkp.value_ae_eq_of_contractingWith`).
 
 For a general `A`, write `(A + A†) / 2 = e e†` with `‖e⁻¹‖ ≤ λ^{-1/2}`
 (`ContinuousLinearMap.exists_continuousLinearEquiv_comp_adjoint_eq_two_inv_smul_add`). Since the
@@ -137,15 +138,12 @@ private theorem perturbation_ae (hb : AEStronglyMeasurable b volume)
 private theorem norm_perturbation_sub_le (hb : AEStronglyMeasurable b volume)
     (hbc : ∀ᵐ x ∂volume, ‖b x‖ ≤ c) (z z' : Wkp (volume : Measure E) ⊤ s 2) :
     ‖perturbation hb hbc z - perturbation hb hbc z'‖ ≤ ‖traceCLM ℝ E‖ * c * ‖z - z'‖ := by
-  have hD : Wkp.iteratedGradient 1 (z - z') =
-      Wkp.iteratedGradient 1 z - Wkp.iteratedGradient 1 z' := by
-    simp only [← Wkp.iteratedGradientL_apply, map_sub]
   have hc : 0 ≤ c := by
     obtain ⟨x, hx⟩ := hbc.exists
     exact (norm_nonneg _).trans hx
   refine (Lp.norm_le_mul_norm_of_ae_le_mul (g := Wkp.iteratedGradient 1 (z - z')) ?_).trans
     (mul_le_mul_of_nonneg_left (Wkp.norm_iteratedGradient_le 1 _) (by positivity))
-  rw [hD]
+  rw [Wkp.iteratedGradient_sub]
   filter_upwards [Lp.coeFn_sub (perturbation hb hbc z) (perturbation hb hbc z'),
     perturbation_ae hb hbc z, perturbation_ae hb hbc z',
     Lp.coeFn_sub (Wkp.iteratedGradient 1 z) (Wkp.iteratedGradient 1 z'),
@@ -203,35 +201,6 @@ private theorem value_iterationMap_ae_eq {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fa
   rw [convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hdata]
   exact (Wkp.value_oneSubLaplacianEquiv_symm_ae hr hr_top _).symm
 
-/-- Two contractions of `W^{2,p}(E)` and `W^{2,r}(E)` which preserve almost everywhere equality of
-values have fixed points with almost everywhere equal values. -/
-private theorem exists_value_ae_eq_of_contractingWith {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)]
-    {Φp : Wkp (volume : Measure E) ⊤ p 2 → Wkp (volume : Measure E) ⊤ p 2}
-    {Φr : Wkp (volume : Measure E) ⊤ r 2 → Wkp (volume : Measure E) ⊤ r 2} {Kp Kr : ℝ≥0}
-    (hΦp : ContractingWith Kp Φp) (hΦr : ContractingWith Kr Φr)
-    (hΦ : ∀ z₁ z₂, (Wkp.value 2 z₁ : E → ℝ) =ᵐ[volume] Wkp.value 2 z₂ →
-      (Wkp.value 2 (Φp z₁) : E → ℝ) =ᵐ[volume] Wkp.value 2 (Φr z₂))
-    {u : Wkp (volume : Measure E) ⊤ p 2} (hu : Function.IsFixedPt Φp u) :
-    ∃ v : Wkp (volume : Measure E) ⊤ r 2, (Wkp.value 2 v : E → ℝ) =ᵐ[volume] Wkp.value 2 u := by
-  -- The iterates from `0` have almost everywhere equal values.
-  have hiter : ∀ n, (Wkp.value 2 (Φp^[n] 0) : E → ℝ) =ᵐ[volume] Wkp.value 2 (Φr^[n] 0) := by
-    intro n
-    induction n with
-    | zero =>
-      simp only [Function.iterate_zero, id_eq, Wkp.value_zero']
-      exact ((Lp.coeFn_zero ℝ p _).filter_mono Measure.ae_le_ae_restrict_coe_opens_top).trans
-        ((Lp.coeFn_zero ℝ r _).filter_mono Measure.ae_le_ae_restrict_coe_opens_top).symm
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      exact hΦ _ _ ih
-  have hlimp := hΦp.tendsto_iterate_fixedPoint 0
-  rw [← hΦp.fixedPoint_unique hu] at hlimp
-  have h₁ := tendstoInMeasure_of_tendsto_Lp (Wkp.tendsto_value hlimp)
-  have h₂ := tendstoInMeasure_of_tendsto_Lp (Wkp.tendsto_value (hΦr.tendsto_iterate_fixedPoint 0))
-  refine ⟨ContractingWith.fixedPoint Φr hΦr, ?_⟩
-  rw [← Measure.ae_restrict_coe_opens_top (volume : Measure E)]
-  exact tendstoInMeasure_ae_unique h₂ (h₁.congr_left fun n ↦ ae_restrict_of_ae (hiter n))
-
 /-- The smallness condition on `δ`: `K n δ ≤ 1 / 2` for `δ = 1 / (2 (Kp + Kr + 1) (n + 1))`
 and `K ≤ Kp + Kr`. -/
 private theorem mul_mul_inv_le_inv_two {Kp Kr n K : ℝ} (hKp : 0 ≤ Kp) (hKr : 0 ≤ Kr) (hn : 0 ≤ n)
@@ -285,86 +254,19 @@ theorem exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_id_
   have hu : Function.IsFixedPt (iterationMap hp hp_top hb hδ gp) u := by
     rw [Function.IsFixedPt, iterationMap, hgp, sub_add_cancel,
       Wkp.oneSubLaplacianEquiv_symm_oneSubLaplacianL]
-  obtain ⟨v, hv⟩ := exists_value_ae_eq_of_contractingWith
+  have hΦr := contractingWith_iterationMap hr hr_top hb hδ (hfr.toLp _) hKr0 hKr
+    (mul_mul_inv_le_inv_two hKp0 hKr0 hn (by linarith))
+  have hv := Wkp.value_ae_eq_of_contractingWith
     (contractingWith_iterationMap hp hp_top hb hδ gp hKp0 hKp
-      (mul_mul_inv_le_inv_two hKp0 hKr0 hn (by linarith)))
-    (contractingWith_iterationMap hr hr_top hb hδ (hfr.toLp _) hKr0 hKr
-      (mul_mul_inv_le_inv_two hKp0 hKr0 hn (by linarith)))
-    (fun _ _ hz ↦ value_iterationMap_ae_eq hp hp_top hr hr_top hb hδ hg hz) hu
-  exact ⟨v, hv, iteratedGradient_ae_eq_of_value_ae_eq hv⟩
+      (mul_mul_inv_le_inv_two hKp0 hKr0 hn (by linarith))) hΦr
+    (fun _ _ hz ↦ by
+      rw [Measure.ae_restrict_coe_opens_top] at hz ⊢
+      exact value_iterationMap_ae_eq hp hp_top hr hr_top hb hδ hg hz) hu
+    (ContractingWith.fixedPoint_isFixedPt hΦr)
+  rw [Measure.ae_restrict_coe_opens_top] at hv
+  exact ⟨_, hv.symm, iteratedGradient_ae_eq_of_value_ae_eq hv.symm⟩
 
 /-! ### A general frozen coefficient -/
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- After the change of variables `e` with `e e† = (A + A†) / 2` and `‖e⁻¹‖ ≤ λ^{-1/2}`, the
-symmetric part of `a` becomes `e⁻¹ ((a + a†) / 2) e⁻†`, which lies within `‖a - A‖ / λ` of the
-identity. -/
-private theorem norm_conj_symmPart_sub_id_le {lam : ℝ} (hlam : 0 < lam) {A : E →L[ℝ] E}
-    (e : E ≃L[ℝ] E)
-    (hee : (e : E →L[ℝ] E) ∘L (e : E →L[ℝ] E).adjoint = (2⁻¹ : ℝ) • (A + A.adjoint))
-    (he : ∀ x, ‖e.symm x‖ ≤ (√lam)⁻¹ * ‖x‖) (a : E →L[ℝ] E) :
-    ‖(e.symm : E →L[ℝ] E) ∘L ((2⁻¹ : ℝ) • (a + a.adjoint)) ∘L (e.symm : E →L[ℝ] E).adjoint -
-      ContinuousLinearMap.id ℝ E‖ ≤ lam⁻¹ * ‖a - A‖ := by
-  set N : E →L[ℝ] E := (e.symm : E →L[ℝ] E)
-  set M : E →L[ℝ] E := (e : E →L[ℝ] E)
-  have hNM : N ∘L M = ContinuousLinearMap.id ℝ E := by ext x; simp [N, M]
-  -- `e⁻¹ ((A + A†) / 2) e⁻† = e⁻¹ e e† e⁻† = 1`.
-  have hid : N ∘L ((2⁻¹ : ℝ) • (A + A.adjoint)) ∘L N.adjoint = ContinuousLinearMap.id ℝ E := by
-    rw [← hee]
-    calc N ∘L (M ∘L M.adjoint) ∘L N.adjoint = (N ∘L M) ∘L (N ∘L M).adjoint := by
-          rw [ContinuousLinearMap.adjoint_comp]; simp only [ContinuousLinearMap.comp_assoc]
-      _ = _ := by rw [hNM, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_comp]
-  set B := a - A
-  have hsub : N ∘L ((2⁻¹ : ℝ) • (a + a.adjoint)) ∘L N.adjoint - ContinuousLinearMap.id ℝ E =
-      N ∘L ((2⁻¹ : ℝ) • (B + B.adjoint)) ∘L N.adjoint := by
-    rw [← hid, ← ContinuousLinearMap.comp_sub, ← ContinuousLinearMap.sub_comp, ← smul_sub,
-      show a + a.adjoint - (A + A.adjoint) = B + B.adjoint by simp only [B, map_sub]; abel]
-  have hN : ‖N‖ ≤ (√lam)⁻¹ := N.opNorm_le_bound (by positivity) he
-  have hX : ‖(2⁻¹ : ℝ) • (B + B.adjoint)‖ ≤ ‖B‖ := by
-    rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
-    calc 2⁻¹ * ‖B + B.adjoint‖ ≤ 2⁻¹ * (‖B‖ + ‖B‖) := by
-          gcongr
-          exact (norm_add_le _ _).trans_eq (by rw [LinearIsometryEquiv.norm_map])
-      _ = ‖B‖ := by ring
-  rw [hsub]
-  calc ‖N ∘L ((2⁻¹ : ℝ) • (B + B.adjoint)) ∘L N.adjoint‖
-      ≤ ‖N‖ * (‖(2⁻¹ : ℝ) • (B + B.adjoint)‖ * ‖N‖) := by
-        refine (N.opNorm_comp_le _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-        exact (ContinuousLinearMap.opNorm_comp_le _ _).trans_eq
-          (by rw [LinearIsometryEquiv.norm_map])
-    _ ≤ (√lam)⁻¹ * (‖B‖ * (√lam)⁻¹) := by gcongr
-    _ = lam⁻¹ * ‖B‖ := by
-        rw [mul_comm ‖B‖, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt hlam.le]
-
-/-- The coefficient field `b(y) = e⁻¹ ((a + a†) / 2)(e y) e⁻†` of the equation for `u ∘ e`. -/
-private theorem aestronglyMeasurable_conj_symmPart {a : E → E →L[ℝ] E}
-    (ha : AEStronglyMeasurable a volume) (e : E ≃L[ℝ] E) :
-    AEStronglyMeasurable (fun y ↦ (e.symm : E →L[ℝ] E) ∘L ((2⁻¹ : ℝ) • (a (e y) +
-      (a (e y)).adjoint)) ∘L (e.symm : E →L[ℝ] E).adjoint) volume := by
-  have hΦ : Continuous fun X : E →L[ℝ] E ↦ (e.symm : E →L[ℝ] E) ∘L ((2⁻¹ : ℝ) • (X + X.adjoint))
-      ∘L (e.symm : E →L[ℝ] E).adjoint :=
-    continuous_const.clm_comp
-      (((continuous_id.add ContinuousLinearMap.adjoint.continuous).const_smul (2⁻¹ : ℝ)).clm_comp
-        continuous_const)
-  exact hΦ.comp_aestronglyMeasurable
-    (ha.comp_quasiMeasurePreserving (e.toContinuousAddEquiv.quasiMeasurePreserving_addHaar _ _))
-
-/-- Transporting back along `e`: if `v' ∈ W^{2,r}(E)` has value `u ∘ e`, then some `v ∈ W^{2,r}(E)`
-has value `u`. -/
-private theorem exists_value_ae_eq_of_value_ae_eq_comp {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr_top : r ≠ ⊤)
-    (e : E ≃L[ℝ] E) {g : E → ℝ} {v' : Wkp (volume : Measure E) ⊤ r 2}
-    (hv' : (Wkp.value 2 v' : E → ℝ) =ᵐ[volume] fun y ↦ g (e y)) :
-    ∃ v : Wkp (volume : Measure E) ⊤ r 2, (Wkp.value 2 v : E → ℝ) =ᵐ[volume] g := by
-  obtain ⟨v, hv, -, -⟩ :=
-    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv hr_top e.symm (U := ⊤) (W := ⊤)
-      (by simp) v'
-  rw [Measure.ae_restrict_coe_opens_top] at hv
-  refine ⟨v, ?_⟩
-  filter_upwards [hv,
-    (e.symm.toContinuousAddEquiv.quasiMeasurePreserving_addHaar volume volume).ae hv']
-    with y h₁ h₂
-  rw [ContinuousLinearEquiv.toContinuousAddEquiv_coe] at h₂
-  rw [h₁, h₂, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- **Integrability gain for strong solutions with coefficients close to a frozen elliptic
 operator** (Gilbarg–Trudinger, Lemma 9.16). Let `1 < p, r < ∞`. There is `δ > 0`, depending only
@@ -406,19 +308,25 @@ theorem exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_le
   have hadj := hqe.ae ((Measure.ae_restrict_coe_opens_top (volume : Measure E)) ▸
     Wkp.adjoint_iteratedGradient_one_ae_eq u)
   -- It solves `tr (b D²w) = f ∘ e` with `b(y) = e⁻¹ ((a + a†) / 2)(e y) e⁻†` close to `1`.
-  obtain ⟨v', hv', -⟩ := hid _ (aestronglyMeasurable_conj_symmPart ha e)
+  obtain ⟨v', hv', -⟩ := hid (fun y ↦ (e.symm : E →L[ℝ] E) ∘L ((2⁻¹ : ℝ) • (a (e y) +
+      (a (e y)).adjoint)) ∘L (e.symm : E →L[ℝ] E).adjoint)
+    ((ContinuousLinearMap.continuous_conj_symmPart _).comp_aestronglyMeasurable
+      (ha.comp_quasiMeasurePreserving hqe))
     (by
       filter_upwards [hqe.ae haA] with y hy
-      refine (norm_conj_symmPart_sub_id_le hlam e hee he (a (e y))).trans ?_
-      calc lam⁻¹ * ‖a (e y) - A‖ ≤ lam⁻¹ * (δ * lam) := by gcongr
-        _ = δ := by field_simp)
+      exact ContinuousLinearMap.norm_conj_symmPart_sub_id_le_of_norm_sub_le hlam e hee he hy)
     w _ (hf.comp_continuousLinearEquiv e)
     ((hur.comp_continuousLinearEquiv e).ae_eq hwv.symm)
     (by
       filter_upwards [hwD, hadj, hqe.ae htr] with y h₁ h₂ h₃
-      rw [h₁, ← traceCLM_apply, ContinuousLinearMap.traceCLM_comp_adjoint_comp_comp_of_comp_eq_id
-        hMN, ContinuousLinearMap.traceCLM_symmPart_comp _ _ h₂, traceCLM_apply, h₃])
-  obtain ⟨v, hv⟩ := exists_value_ae_eq_of_value_ae_eq_comp hr_top e (hv'.trans hwv)
+      rw [h₁, ← traceCLM_apply,
+        ContinuousLinearMap.traceCLM_conj_symmPart_comp_of_comp_eq_id hMN _ _ h₂, traceCLM_apply,
+        h₃])
+  -- Composing back with `e⁻¹` gives `v ∈ W^{2,r}(E)` with value `u`.
+  obtain ⟨v, hv⟩ := Wkp.exists_value_ae_eq_of_value_ae_eq_comp_continuousLinearEquiv hr_top e
+    (U := ⊤) (W := ⊤) (by simp) (g := Wkp.value 2 u)
+    (by rw [Measure.ae_restrict_coe_opens_top]; exact hv'.trans hwv)
+  rw [Measure.ae_restrict_coe_opens_top] at hv
   exact ⟨v, hv, iteratedGradient_ae_eq_of_value_ae_eq hv⟩
 
 end TauCeti

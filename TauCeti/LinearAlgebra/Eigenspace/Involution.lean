@@ -30,6 +30,11 @@ identity.
 * `Module.End.eigenProjOfInvolutive_apply_of_mem_neg`: it kills the `ν`-eigenspace for `μ ν = -1`.
 * `Module.End.eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg`: the projections for `μ` and
   `-μ` add up to the identity.
+* `Module.End.hasEigenvalue_or_neg_of_involutive`: one of these eigenspaces is nonzero if
+  `Y` is nontrivial.
+* `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field in which `2` is
+  invertible, a nonzero functional `φ` with `φ ∘ g = -φ` takes the value `1` on the
+  `-1`-eigenspace of `g`.
 -/
 
 public section
@@ -84,5 +89,36 @@ theorem eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg (hg : Function.Invol
   have h := halfOneAdd_add_halfOneAdd_neg k (μ • g)
   rw [← neg_smul] at h
   exact LinearMap.congr_fun h y
+
+/-- On a nontrivial module, an involution has a nonzero eigenvector for one of the
+complementary eigenvalues `μ` and `-μ`. -/
+theorem hasEigenvalue_or_neg_of_involutive [Nontrivial Y] (hg : Function.Involutive g)
+    {μ : k} (hμ : μ * μ = 1) : g.HasEigenvalue μ ∨ g.HasEigenvalue (-μ) := by
+  obtain ⟨y, hy⟩ := exists_ne (0 : Y)
+  have hμ' := (neg_mul_neg μ μ).trans hμ
+  have hsum := eigenProjOfInvolutive_add_eigenProjOfInvolutive_neg hg hμ hμ' y
+  by_cases hp : (eigenProjOfInvolutive hg hμ y : Y) = 0
+  · right
+    rw [hp, zero_add] at hsum
+    exact hasEigenvalue_of_hasEigenvector
+      ⟨(eigenProjOfInvolutive hg hμ' y).property, hsum.trans_ne hy⟩
+  · exact Or.inl <| hasEigenvalue_of_hasEigenvector ⟨(eigenProjOfInvolutive hg hμ y).property, hp⟩
+
+/-- Over a field in which `2` is invertible, a nonzero functional `φ` that an involution `g`
+negates (`φ ∘ g = -φ`) takes the value `1` at a vector `c` with `g c = -c`: project a vector on
+which `φ` is `1` onto the `-1`-eigenspace of `g`. -/
+theorem exists_apply_eq_one_and_apply_eq_neg_of_involutive {K : Type*} [Field K]
+    [Invertible (2 : K)] [Module K Y] {g : Module.End K Y} (hg : Function.Involutive g)
+    {φ : Y →ₗ[K] K} (hφg : ∀ y, φ (g y) = -φ y) (hφ0 : φ ≠ 0) :
+    ∃ c, φ c = 1 ∧ g c = -c := by
+  obtain ⟨y, hy : φ y ≠ 0⟩ := DFunLike.ne_iff.1 hφ0
+  have hμ : (-1 : K) * -1 = 1 := by norm_num
+  set c := eigenProjOfInvolutive hg hμ ((φ y)⁻¹ • y)
+  refine ⟨c, ?_, by simpa using mem_eigenspace_iff.1 c.property⟩
+  have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
+  simp only [c, map_smul, SetLike.val_smul, coe_eigenProjOfInvolutive_apply, map_add, hφg,
+    smul_eq_mul, invOf_eq_inv]
+  field_simp
+  ring
 
 end Module.End

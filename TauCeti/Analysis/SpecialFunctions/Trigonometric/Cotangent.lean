@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Data.Int.Sign
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.TsumDivisorsAntidiagonal
 import TauCeti.RingTheory.RootsOfUnity.Sawtooth
 import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
@@ -38,6 +38,8 @@ Away from the real axis, `π cot (π u)` tends to `-π i` as `Im u → ∞`, and
 
 * `Complex.cot_neg`, `Complex.cot_zero`: the cotangent is odd, with junk value `0` at `0`.
 * `Complex.cot_pi_sub`: reflection about `π/2` negates the cotangent.
+* `Complex.cot_pi_div_two`: the cotangent vanishes at `π/2`.
+* `Complex.cot_periodic`, `Complex.cot_add_pi`: the cotangent is `π`-periodic.
 * `Complex.cot_mul_I`: the cotangent at an imaginary argument is a hyperbolic cotangent.
 * `TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast`: the expansion over `ℤ`.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_add_pi_mul_I`: the `q`-expansion in the upper half-plane.
@@ -80,6 +82,20 @@ theorem cot_neg (z : ℂ) : cot (-z) = -cot z := by
 @[simp]
 theorem cot_zero : cot 0 = 0 := by
   simp [cot_eq_cos_div_sin]
+
+/-- The cotangent vanishes at `π / 2`. -/
+@[simp]
+theorem cot_pi_div_two : cot ((π : ℂ) / 2) = 0 := by
+  rw [cot_eq_cos_div_sin, cos_pi_div_two, zero_div]
+
+/-- The cotangent is `π`-periodic, including its values at poles. -/
+theorem cot_periodic : Function.Periodic cot π := fun z ↦ by
+  simpa only [cot_eq_cos_div_sin, Pi.div_apply] using cos_antiperiodic.div sin_antiperiodic z
+
+/-- The cotangent is unchanged by a shift by `π`, including its values at poles. -/
+@[simp]
+theorem cot_add_pi (z : ℂ) : cot (z + π) = cot z :=
+  cot_periodic z
 
 /-- The cotangent at an imaginary argument is a hyperbolic cotangent:
 `cot (z i) = -(cosh z / sinh z) i` for every complex `z` (both sides vanish at `z = 0`). -/
@@ -195,6 +211,50 @@ theorem norm_pi_mul_cot_pi_mul_le {u : ℂ} {t : ℝ} (ht : 0 < t) (hu : t ≤ u
         simp only [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos,
           Complex.norm_I, mul_one] at h ⊢
         linarith
+
+/-- For each fixed `δ > 0`, the normalized complex cotangent is bounded uniformly over
+all points at distance at least `δ` from every integer. The bound may depend on `δ`. -/
+theorem exists_norm_pi_mul_cot_pi_mul_le_of_forall_le_norm_sub_intCast {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ u : ℂ, (∀ n : ℤ, δ ≤ ‖u - n‖) → ‖π * cot (π * u)‖ ≤ C := by
+  let K : Set ℂ := Metric.closedBall 0 2 ∩ ⋂ n : ℤ, {u | δ ≤ ‖u - n‖}
+  have hK : IsCompact K := (isCompact_closedBall _ _).inter_right
+    (isClosed_iInter fun _ : ℤ ↦ isClosed_le continuous_const
+      (continuous_id.sub continuous_const).norm)
+  have hcont : ContinuousOn (fun u : ℂ ↦ π * cot (π * u)) K := by
+    intro u hu
+    have hsin : sin (π * u) ≠ 0 := sin_pi_mul_ne_zero <| mem_integerComplement_iff.mpr <| by
+      rintro ⟨n, rfl⟩
+      have hd := Set.mem_iInter.mp hu.2 n
+      simp [not_le.mpr hδ] at hd
+    have hmul : Continuous fun z : ℂ ↦ (π : ℂ) * z := continuous_const.mul continuous_id
+    have hc := (continuous_cos.comp hmul).continuousAt (x := u)
+    have hs := (continuous_sin.comp hmul).continuousAt (x := u)
+    simp only [cot_eq_cos_div_sin]
+    exact (continuousAt_const.mul (hc.div hs hsin)).continuousWithinAt
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hcont
+  let B := 2 * π / (1 - Real.exp (-2 * π * 1)) + π
+  refine ⟨max (max M B) 1, lt_of_lt_of_le zero_lt_one (le_max_right ..), fun u hu ↦ ?_⟩
+  have hB : B ≤ max (max M B) 1 := (le_max_right M B).trans (le_max_left ..)
+  by_cases hp : 1 ≤ u.im
+  · exact (norm_pi_mul_cot_pi_mul_le zero_lt_one hp).trans hB
+  by_cases hn : 1 ≤ -u.im
+  · simpa using (norm_pi_mul_cot_pi_mul_le zero_lt_one (u := -u) (by simpa using hn)).trans hB
+  let m : ℤ := ⌊u.re⌋
+  have hr : 0 ≤ (u - (m : ℂ)).re ∧ (u - (m : ℂ)).re < 1 := by
+    simp only [sub_re, intCast_re, m, sub_nonneg]
+    exact ⟨Int.floor_le _, by linarith [Int.lt_floor_add_one u.re]⟩
+  have hk : u - (m : ℂ) ∈ K := by
+    refine ⟨mem_closedBall_zero_iff.mpr ((norm_le_abs_re_add_abs_im _).trans ?_),
+      Set.mem_iInter.mpr fun n ↦ ?_⟩
+    · simp only [abs_of_nonneg hr.1, sub_im, intCast_im, sub_zero]
+      have hi : |u.im| ≤ 1 := abs_le.mpr ⟨by linarith, le_of_not_ge hp⟩
+      linarith [hr.2]
+    · simpa only [Set.mem_ofPred_eq, Int.cast_add, ← sub_sub] using hu (m + n)
+  have he : π * (u - (m : ℂ)) = π * u - m • (π : ℂ) := by
+    rw [mul_sub, zsmul_eq_mul, mul_comm (π : ℂ) (m : ℂ)]
+  have h := hM _ hk
+  rw [he, cot_periodic.sub_zsmul_eq] at h
+  exact h.trans ((le_max_left M B).trans (le_max_left ..))
 
 /-- The sum of `π cot (π u)` and `π cot (π v)`, for `u` in the upper and `v` in the lower
 half-plane, at imaginary distance at least `t > 0` from the real axis and `r` from it, is at most

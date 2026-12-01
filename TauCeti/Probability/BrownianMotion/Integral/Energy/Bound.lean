@@ -10,6 +10,7 @@ public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
@@ -94,6 +95,24 @@ theorem elementaryEnergy_nonneg (hτ : MonotoneOn τ (Iic n)) (ω : Ω) :
     0 ≤ elementaryEnergy τ a n ω := by
   simpa using monotoneOn_elementaryEnergy (a := a) hτ ω (by simp) (by simp) (Nat.zero_le n)
 
+/-- A common bound on the heights bounds the energy by its square times elapsed time.
+The bound need hold only on the intervals actually used. -/
+theorem elementaryEnergy_le_of_bound (hτ : MonotoneOn τ (Iic n)) {C : ℝ} (ω : Ω)
+    (ha : ∀ i < n, |a i ω| ≤ C) :
+    elementaryEnergy τ a n ω ≤ C ^ 2 * ((τ n : ℝ) - τ 0) := by
+  rw [elementaryEnergy_def]
+  calc
+    _ ≤ ∑ i ∈ range n, C ^ 2 * ((τ (i + 1) : ℝ) - τ i) := by
+      apply sum_le_sum
+      intro i hi
+      have hin : i < n := mem_range.mp hi
+      have hs : a i ω ^ 2 ≤ C ^ 2 :=
+        sq_le_sq.mpr ((ha i hin).trans (le_abs_self C))
+      apply mul_le_mul_of_nonneg_right hs
+      exact sub_nonneg.mpr (NNReal.coe_le_coe.mpr
+        (hτ (mem_Iic.mpr hin.le) (mem_Iic.mpr hin) (Nat.le_succ i)))
+    _ = _ := by rw [← mul_sum, sum_range_sub (fun i ↦ (τ i : ℝ))]
+
 variable {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
 variable {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
 
@@ -101,6 +120,22 @@ variable {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ}
 theorem integrable_elementaryEnergy (ha₂ : ∀ i < n, MemLp (a i) 2 P) :
     Integrable (elementaryEnergy τ a n) P := by
   exact integrable_finsetSum _ fun i hi ↦ ((ha₂ i (mem_range.mp hi)).integrable_sq).mul_const _
+
+/-- Heights in `L^{2p}` give finite-grid energy in `L^p`, without any ordering
+assumption on the dates. -/
+theorem memLp_elementaryEnergy {p : ℝ≥0∞} (ha : ∀ i < n, MemLp (a i) (2 * p) P) :
+    MemLp (elementaryEnergy τ a n) p P := by
+  let : ENNReal.HolderTriple (2 * p) (2 * p) p := ⟨by
+    rw [ENNReal.mul_inv (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top),
+      mul_comm (2⁻¹ : ℝ≥0∞), ← div_eq_mul_inv, ENNReal.add_halves]⟩
+  have hs (i : ℕ) (hi : i ∈ range n) :
+      MemLp (fun ω ↦ a i ω ^ 2 * ((τ (i + 1) : ℝ) - τ i)) p P := by
+    simpa only [pow_two, Pi.mul_apply] using
+      ((ha i (mem_range.mp hi)).mul (ha i (mem_range.mp hi))).mul_const
+        ((τ (i + 1) : ℝ) - τ i)
+  convert memLp_finsetSum (range n) hs using 1
+  ext ω
+  exact elementaryEnergy_def τ a n ω
 
 /-- The elementary Brownian isometry expressed as expected pathwise energy. -/
 theorem IsFilteredPreBrownianReal.integral_sq_sum_mul_sub_eq_integral_elementaryEnergy
@@ -296,20 +331,22 @@ private theorem ofReal_elementaryEnergy_min_ite (hτ : MonotoneOn τ (Iic n)) (t
     ENNReal.ofReal (elementaryEnergy (fun i ↦ min (τ i) t)
         (fun i ↦ if τ i ≤ t then a i else 0) n ω) =
       ∫⁻ s, ‖Finance.simpleHolding τ n a s ω‖ₑ ^ 2 ∂timeMeasure t := by
-  rw [Finance.lintegral_enorm_sq_simpleHolding_timeMeasure hτ, elementaryEnergy_def,
-    ENNReal.ofReal_sum_of_nonneg fun i hi ↦ mul_nonneg (sq_nonneg _)
-      (sub_nonneg.mpr (NNReal.coe_le_coe.mpr (min_le_min_right t
-        (hτ (mem_Iic.mpr (mem_range.mp hi).le) (mem_Iic.mpr (mem_range.mp hi))
-          (Nat.le_succ i)))))]
-  refine sum_congr rfl fun i _ ↦ ?_
+  have hfin : ∫⁻ s, ‖Finance.simpleHolding τ n a s ω‖ₑ ^ 2 ∂timeMeasure t ≠ ⊤ := by
+    rw [Measure.lintegral_enorm_sq_simpleHolding _ hτ (fun _ _ ↦ measurableSet_Ioc)]
+    exact ENNReal.sum_ne_top.mpr fun _ _ ↦
+      ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top) (measure_ne_top _ _)
+  rw [← ENNReal.ofReal_toReal hfin,
+    ← MeasureTheory.integral_sq_eq_toReal_lintegral_enorm
+      (Finance.measurable_simpleHolding (fun _ _ ↦ measurableSet_Ioc) ω).aestronglyMeasurable,
+    Finance.integral_sq_simpleHolding_timeMeasure hτ, elementaryEnergy_def]
+  congr 1
+  refine sum_congr rfl fun i hi ↦ ?_
   by_cases hit : τ i ≤ t
-  · simp only [hit, ↓reduceIte, min_eq_left hit]
-    rw [ENNReal.ofReal_mul (sq_nonneg _), ← sq_abs, ENNReal.ofReal_pow (abs_nonneg _),
-      ← Real.eNorm_eq_ofReal_abs]
-  · have hle : ((min (τ (i + 1)) t : ℝ≥0) : ℝ) - τ i ≤ 0 := sub_nonpos.mpr
-      (NNReal.coe_le_coe.mpr ((min_le_right _ _).trans (not_le.mp hit).le))
-    simp only [hit, ↓reduceIte, Pi.zero_apply, ENNReal.ofReal_of_nonpos hle, mul_zero,
-      ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, ENNReal.ofReal_zero]
+  · simp [hit]
+  · have hti : t ≤ τ i := (not_le.mp hit).le
+    have hle : τ i ≤ τ (i + 1) :=
+      hτ (mem_Iic.mpr (mem_range.mp hi).le) (mem_Iic.mpr (mem_range.mp hi)) (Nat.le_succ i)
+    simp [hit, min_eq_right hti, min_eq_right (hti.trans hle)]
 
 /-- **The energy estimate at an observation time.** The elementary Brownian integral of a
 simple holding at time `t` reaches `ε` only when the lower square energy of the holding on

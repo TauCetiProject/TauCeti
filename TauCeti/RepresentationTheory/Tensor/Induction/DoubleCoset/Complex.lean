@@ -22,6 +22,13 @@ The orbit factors are restrictions along `mackeyToH` of the original coinduced r
 not the coinduced resolutions of the conjugated coefficient modules. This comparison feeds the
 double-coset formula for the Evens norm. Its augmentation applies the original augmentation in
 every factor, as recorded by `smoothTensorInducedMackeyIso_resolutionAugmentation`.
+For a `U`-invariant degree-`n` cocycle, the tensor of its orbitwise diagonals has degree
+`[G : U] * n`, is `V`-invariant, and has zero differential. The three computation rules are
+`Subgroup.tprod_diagonal_mem_smoothTensorInducedMackeyResolutionPiece`,
+`Subgroup.smoothTensorInducedMackeyModule_ρ_tprod_diagonal`, and
+`Subgroup.smoothTensorInducedMackeyResolutionDifferential_tprod_diagonal_eq_zero`.
+They use algebraic regrouping and the ambient degree rule, the invariant diagonal, and
+the iterated slot-sum formula, respectively.
 
 ## References
 
@@ -49,14 +56,7 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R] [DiscreteTopology R]
 /-- The tensor product of the orbitwise tensor inductions of the restrictions of the original
 coinduced resolution. Its factors are indexed by double cosets. -/
 noncomputable abbrev smoothTensorInducedMackeyResolutionModule :=
-  (toSmoothDiscrete R V).obj (DiscreteRep.piTensorProduct fun D ↦
-    (ofSmoothDiscrete R V).obj
-      ((toSmoothDiscrete R V).obj
-        (DiscreteRep.tensorInduced _ (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D)
-          ((ofSmoothDiscrete R _).obj
-            ((toSmoothDiscrete R _).obj
-              (DiscreteRep.res (mackeyToH (r D) U V) (U.continuous_mackeyToH V (r D))
-                ((ofSmoothDiscrete R U).obj (smoothGradedResolutionFunctor.obj A))))))))
+  U.smoothTensorInducedMackeyModule V hU r t (smoothGradedResolutionFunctor.obj A)
 
 section OrbitGrading
 
@@ -107,8 +107,7 @@ theorem smoothTensorInducedMackeyResolutionPiece_ρ_mem (n : ℤ) (g : V)
     exact Representation.isHomogeneous_wreathTensor _ hρ _
   have he : ((smoothTensorInducedMackeyResolutionModule U V hU r t A).obj.ρ g) z =
       PiTensorProduct.map (fun D ↦ (M D).ρ g) z :=
-    (DiscreteRep.piTensorProduct_ρ_apply M g z).trans
-      (LinearMap.congr_fun (Representation.piTensorProduct_apply _ g) z)
+    U.smoothTensorInducedMackeyModule_ρ_apply V hU r t (smoothGradedResolutionFunctor.obj A) g z
   have h := (PiTensorProduct.isHomogeneous_map hM).map_mem hz
   rw [Finset.sum_const_zero, add_zero] at h
   exact he.symm ▸ h
@@ -154,6 +153,18 @@ theorem smoothTensorInducedMackeyResolutionDifferential_apply_smoothTensorInduce
   change e.inv.hom.hom ((smoothTensorInducedGradedResolutionDifferential U hU s A).hom.hom
     (e.hom.hom.hom (e.inv.hom.hom z))) = _
   rw [he]
+
+/-- Inverse Mackey regrouping sends a vector killed by the ambient differential to a vector
+killed by the orbitwise differential. -/
+theorem _root_.Subgroup.smoothTensorInducedMackeyResolutionDifferential_apply_inv_eq_zero
+    {z : ((smoothTensorInducedGradedResolutionFunctor U hU s).obj A).obj.V}
+    (hz : (smoothTensorInducedGradedResolutionDifferential U hU s A).hom.hom z = 0) :
+    (smoothTensorInducedMackeyResolutionDifferential U V hU r hr t s A).hom.hom
+        ((smoothTensorInducedMackeyIso U V hU r hr t s
+          (smoothGradedResolutionFunctor.obj A)).inv.hom.hom z) = 0 := by
+  rw [smoothTensorInducedMackeyResolutionDifferential_apply_smoothTensorInducedMackeyIso_inv,
+    hz]
+  exact map_zero _
 
 /-- The Mackey differential intertwines the comparison with the ambient differential. -/
 private theorem mackeyResolutionDifferential_comp_hom :
@@ -407,5 +418,39 @@ theorem smoothTensorInducedMackeyIso_resolutionAugmentation
     (smoothGradedResolutionAugmentationApp A) z
   rw [hf] at h
   exact h
+
+variable [Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G))]
+  [∀ D, Fintype (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)] [Fintype (G ⧸ U)]
+
+include hr in
+/-- The tensor over all double cosets of the orbitwise diagonals of a degree-`n` vector has
+total degree `[G : U] * n`. -/
+theorem _root_.Subgroup.tprod_diagonal_mem_smoothTensorInducedMackeyResolutionPiece {n : ℕ}
+    {z : A.obj.gradedResolutionModule} (hz : z ∈ A.obj.gradedResolutionPiece n) :
+    (PiTensorProduct.tprod R (fun D ↦ PiTensorProduct.tprod R
+      (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦ z))) ∈
+        smoothTensorInducedMackeyResolutionPiece U V hU r t A (Fintype.card (G ⧸ U) * n : ℕ) := by
+  apply (U.tensorInducedDoubleCosetLinearEquiv_mem_totalDegreePiece_iff V r hr
+    A.obj.gradedResolutionPiece _ _).1
+  rw [Subgroup.tensorInducedDoubleCosetLinearEquiv_tprod]
+  exact tprod_const_mem_smoothTensorInducedGradedResolutionPiece
+    U hU (U.mackeyLeftTransversal V r hr t) A hz
+
+omit [Fintype (DoubleCoset.Quotient (V : Set G) (U : Set G))]
+  [∀ D, Fintype (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)] in
+/-- The tensor of orbitwise diagonals of a vector killed by the differential is also killed
+by the differential. -/
+theorem _root_.Subgroup.smoothTensorInducedMackeyResolutionDifferential_tprod_diagonal_eq_zero
+    {z : A.obj.gradedResolutionModule} (hdz : A.obj.gradedResolutionDifferential z = 0) :
+    (smoothTensorInducedMackeyResolutionDifferential U V hU r hr t s A).hom.hom
+      (PiTensorProduct.tprod R (fun D ↦ PiTensorProduct.tprod R
+        (fun _ : V ⧸ (mackeySubgroup (r D) U V).subgroupOf V ↦ z))) = 0 := by
+  classical
+  let _ := Fintype.ofFinite (DoubleCoset.Quotient (V : Set G) (U : Set G))
+  let _ (D : DoubleCoset.Quotient (V : Set G) (U : Set G)) :=
+    Fintype.ofFinite (V ⧸ (mackeySubgroup (r D) U V).subgroupOf V)
+  exact (smoothTensorInducedMackeyResolutionDifferential_apply U V hU r hr t s A _).trans
+    (PiTensorProduct.slotSum_tprod_eq_zero _ _ fun _ ↦
+      PiTensorProduct.slotSum_tprod_eq_zero _ _ fun _ ↦ hdz)
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
+public import TauCeti.NumberTheory.LegendreSymbol.DiscriminantValue
 import Mathlib.Tactic.NormNum.LegendreSymbol
 import TauCeti.Algebra.Group.Even
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
@@ -151,6 +152,33 @@ theorem fundamentalDiscriminantChar_neg_three (hD : Int.IsFundamentalDiscr (-3))
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   fundamentalDiscriminantChar_oddPrimeDiscriminant (p := 3) (by decide) n
 
+/-- The character of `-4` vanishes at `2`. -/
+theorem fundamentalDiscriminantChar_neg_four_two (hD : Int.IsFundamentalDiscr (-4)) :
+    fundamentalDiscriminantChar (-4) hD 2 = 0 := by
+  rw [fundamentalDiscriminantChar_two]
+  decide
+
+/-- The character of `-4` takes the value `-1` at `3`. -/
+theorem fundamentalDiscriminantChar_neg_four_three (hD : Int.IsFundamentalDiscr (-4)) :
+    fundamentalDiscriminantChar (-4) hD 3 = -1 := by
+  have h := fundamentalDiscriminantChar_neg_four 3
+  rw [Int.cast_ofNat] at h
+  exact h.trans (by decide)
+
+/-- The character of `-3` takes the value `-1` at `2`. -/
+theorem fundamentalDiscriminantChar_neg_three_two (hD : Int.IsFundamentalDiscr (-3)) :
+    fundamentalDiscriminantChar (-3) hD 2 = -1 := by
+  rw [fundamentalDiscriminantChar_two]
+  decide
+
+/-- The character of `-3` vanishes at `3`. -/
+theorem fundamentalDiscriminantChar_neg_three_three (hD : Int.IsFundamentalDiscr (-3)) :
+    fundamentalDiscriminantChar (-3) hD 3 = 0 := by
+  have h := fundamentalDiscriminantChar_neg_three hD 3
+  rw [Int.cast_ofNat] at h
+  rw [h]
+  norm_num
+
 /-- The character of `8` is `χ₈` at every integer. -/
 @[simp↓ high]
 theorem fundamentalDiscriminantChar_eight (n : ℤ) :
@@ -184,5 +212,21 @@ example (h12 : Int.IsFundamentalDiscr 12) :
   have h := fundamentalDiscriminantChar_natCast_eq_jacobiSym h12 (by decide : Odd 9)
   norm_num at h ⊢
   exact h
+
+/-- **The real discriminant character and the discriminant Dirichlet character.** For a
+fundamental discriminant `D ≠ 1`, the zero-extended real character `discriminantValue D` on the
+natural numbers is the discriminant character of modulus `|D|` at the class of `n`. For `D = 1`
+the two differ at `n = 0`. -/
+theorem discriminantValue_eq_fundamentalDiscriminantChar {D : ℤ} (hD : Int.IsFundamentalDiscr D)
+    (h1 : D ≠ 1) (n : ℕ) :
+    discriminantValue D n = (fundamentalDiscriminantChar D hD (n : ZMod D.natAbs) : ℤ) := by
+  have habs : D.natAbs ≠ 1 := mt hD.natAbs_eq_one_iff.1 h1
+  rw [discriminantValue_eq_kroneckerSym habs, ← fundamentalDiscriminantChar_intCast hD n,
+    Int.cast_natCast]
+
+/-- `χ_1(0) = 0`, whereas the character of modulus one is `1` at the class of `0`: fundamentality
+alone does not give the comparison. -/
+example : discriminantValue 1 0 = 0 ∧ (1 : DirichletCharacter ℤ 1) ((0 : ℕ) : ZMod 1) = 1 :=
+  ⟨discriminantValue_zero 1, MulChar.one_apply (isUnit_of_subsingleton _)⟩
 
 end TauCeti.Multiquadratic

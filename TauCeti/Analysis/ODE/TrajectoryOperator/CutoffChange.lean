@@ -40,7 +40,10 @@ the cutoffs `χ'` to the one for `χ`
 (`TauCeti.WeakDerivStep.coprod_endTailL_comp_cutoffChangeEquiv`). Consequently the two extended
 operators have the same range, isomorphic kernels and the same index, and one is Fredholm exactly
 when the other is. The shears are coherent: the one from a family of cutoffs to itself is the
-identity, they compose, and the inverse of a shear is the shear back.
+identity, they compose, and the inverse of a shear is the shear back. For the same reason the
+space `TauCeti.weightedAsymptoticSolutions` of initial values and free endpoint variables of the
+solutions whose weighted difference from the free variables is square integrable does not depend
+on the cutoffs.
 
 ## Main declarations
 
@@ -60,6 +63,8 @@ identity, they compose, and the inverse of a shear is the shear back.
   `TauCeti.WeakDerivStep.index_coprod_endTailL_eq_of_hasCompactSupport_sub` and
   `TauCeti.WeakDerivStep.isFredholm_coprod_endTailL_iff_of_hasCompactSupport_sub`: the range, the
   kernel, the index and Fredholmness do not depend on the cutoffs.
+* `TauCeti.weightedAsymptoticSolutions_eq_of_hasCompactSupport_sub`: neither does the space of
+  solutions with prescribed initial value and free endpoint variables.
 
 ## References
 
@@ -144,7 +149,7 @@ theorem hasDerivAt_cutoffChangePath {A : ℝ → F →L[ℝ] F} {s : ℝ} (hw : 
     (hχ : ∀ i, DifferentiableAt ℝ (χ i) s) (hχ' : ∀ i, DifferentiableAt ℝ (χ' i) s)
     (v : Π i, K i) :
     HasDerivAt (cutoffChangePath w χ χ' v)
-      (∑ i, endTail w (χ i) A (v i) s - ∑ i, endTail w (χ' i) A (v i) s -
+      (∑ i, endTail w (χ i) (.id ℝ F) A (v i) s - ∑ i, endTail w (χ' i) (.id ℝ F) A (v i) s -
         (A s - w' s • ContinuousLinearMap.id ℝ F) (cutoffChangePath w χ χ' v s)) s := by
   have hS : HasDerivAt (fun s ↦ ∑ i, (χ i s - χ' i s) • (v i : F))
       (∑ i, (deriv (χ i) s - deriv (χ' i) s) • (v i : F)) s :=
@@ -155,6 +160,30 @@ theorem hasDerivAt_cutoffChangePath {A : ℝ → F →L[ℝ] F} {s : ℝ} (hw : 
     ContinuousLinearMap.id_apply, map_smul, map_sum, map_sub, sub_smul, Finset.sum_sub_distrib,
     Finset.smul_sum, smul_add, smul_sub, Finset.sum_add_distrib, mul_smul, smul_comm (w' s)]
   abel
+
+/-- **The solutions with given initial value and free endpoint variables do not depend on the
+cutoffs**, as long as each difference of cutoffs is continuous with compact support: changing the
+cutoffs adds `TauCeti.cutoffChangePath` to the weighted difference
+`exp w • (u - ∑ i, χ i • v i)` of a solution `u`, and this path is square integrable. -/
+theorem weightedAsymptoticSolutions_eq_of_hasCompactSupport_sub (A : ℝ → F →L[ℝ] F)
+    (hw : Continuous w) (hχ : ∀ i, Continuous (χ i - χ' i))
+    (hsupp : ∀ i, HasCompactSupport (χ i - χ' i)) :
+    weightedAsymptoticSolutions A w K χ = weightedAsymptoticSolutions A w K χ' := by
+  ext q
+  have hg : MemLp (cutoffChangePath w χ χ' q.2) 2 :=
+    (hw.rexp.smul (continuous_finsetSum _ fun i _ ↦ (hχ i).smul continuous_const)
+      |>.memLp_of_hasCompactSupport (hasCompactSupport_cutoffChangePath hsupp q.2))
+  have heq (u : ℝ → F) : (fun s ↦ Real.exp (w s) • (u s - ∑ i, χ' i s • (q.2 i : F))) =
+      (fun s ↦ Real.exp (w s) • (u s - ∑ i, χ i s • (q.2 i : F))) +
+        cutoffChangePath w χ χ' q.2 := by
+    ext s
+    rw [Pi.add_apply, cutoffChangePath_apply, ← smul_add]
+    congr 1
+    simp only [sub_smul, Finset.sum_sub_distrib]
+    abel
+  simp only [mem_weightedAsymptoticSolutions, heq]
+  exact exists_congr fun u ↦ and_congr_right' <| and_congr_right'
+    ⟨fun h ↦ h.add hg, fun h ↦ by simpa using h.sub hg⟩
 
 end CutoffChangePath
 
@@ -259,11 +288,12 @@ theorem trajectoryOperator_cutoffChangeL
     {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - deriv w s • ContinuousLinearMap.id ℝ F)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
-    (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) A v) p) (v : Π i, K i) :
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) p)
+    (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) (.id ℝ F) A v) p) (v : Π i, K i) :
     trajectoryOperator AL (cutoffChangeL hw hχ hχ' hsupp v) =
-      endTailL w χ A hmem v - endTailL w χ' A hmem' v := by
-  have hg : MemLp (fun s ↦ ∑ i, endTail w (χ i) A (v i) s - ∑ i, endTail w (χ' i) A (v i) s) p :=
+      endTailL w χ (.id ℝ F) A hmem v - endTailL w χ' (.id ℝ F) A hmem' v := by
+  have hg : MemLp (fun s ↦ ∑ i, endTail w (χ i) (.id ℝ F) A (v i) s -
+      ∑ i, endTail w (χ' i) (.id ℝ F) A (v i) s) p :=
     (memLp_finsetSum _ fun i _ ↦ hmem i (v i) (v i).property).sub
       (memLp_finsetSum _ fun i _ ↦ hmem' i (v i) (v i).property)
   obtain ⟨u, hDu, hu⟩ := exists_trajectoryOperator_ae_eq_of_hasDerivAt hAL
@@ -274,7 +304,8 @@ theorem trajectoryOperator_cutoffChangeL
       (hasCompactSupport_cutoffChangePath hsupp v)) hg
   rw [cutoffChangeL_eq_of_prev_ae_eq hu]
   refine Lp.ext ?_
-  filter_upwards [hDu, Lp.coeFn_sub (endTailL w χ A hmem v) (endTailL w χ' A hmem' v),
+  filter_upwards [hDu,
+    Lp.coeFn_sub (endTailL w χ (.id ℝ F) A hmem v) (endTailL w χ' (.id ℝ F) A hmem' v),
     endTailL_apply_ae hmem v, endTailL_apply_ae hmem' v] with s h h₁ h₂ h₃
   rw [h, h₁, Pi.sub_apply, h₂, h₃]
 
@@ -320,11 +351,11 @@ theorem coprod_endTailL_comp_cutoffChangeEquiv
     {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ A s - deriv w s • ContinuousLinearMap.id ℝ F)
-    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
-    (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) A v) p) :
-    ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).comp
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) p)
+    (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) (.id ℝ F) A v) p) :
+    ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).comp
         (cutoffChangeEquiv (p := p) (K := K) hw hχ hχ' hsupp).toContinuousLinearMap =
-      (trajectoryOperator AL).coprod (endTailL w χ A hmem) := by
+      (trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem) := by
   refine ContinuousLinearMap.ext fun x ↦ ?_
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, cutoffChangeEquiv_apply]
   simp only [ContinuousLinearMap.coprod_apply, map_add,
@@ -363,8 +394,8 @@ section Consequences
 variable {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
   (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
     fun s ↦ A s - deriv w s • ContinuousLinearMap.id ℝ F)
-  (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) A v) p)
-  (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) A v) p)
+  (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) (.id ℝ F) A v) p)
+  (hmem' : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ' i) (.id ℝ F) A v) p)
 
 include hAL
 
@@ -373,8 +404,8 @@ on a compact set. -/
 theorem range_coprod_endTailL_eq_of_hasCompactSupport_sub (hw : ContDiff ℝ 1 w)
     (hχ : ∀ i, ContDiff ℝ 1 (χ i)) (hχ' : ∀ i, ContDiff ℝ 1 (χ' i))
     (hsupp : ∀ i, HasCompactSupport (χ i - χ' i)) :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).range =
-      ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).range := by
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).range =
+      ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).range := by
   rw [← coprod_endTailL_comp_cutoffChangeEquiv (hw := hw) (hχ := hχ) (hχ' := hχ') (hsupp := hsupp)
     hAL hmem hmem']
   exact LinearEquiv.range_comp (cutoffChangeEquiv hw hχ hχ' hsupp).toLinearEquiv _
@@ -382,9 +413,9 @@ theorem range_coprod_endTailL_eq_of_hasCompactSupport_sub (hw : ContDiff ℝ 1 w
 /-- **The kernels of the extended operators correspond under the change of cutoffs**: the shear
 `(ξ, v) ↦ (ξ + g, v)` maps the kernel for the cutoffs `χ` onto the kernel for the cutoffs `χ'`. -/
 theorem map_ker_coprod_endTailL_cutoffChangeEquiv :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).ker.map
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).ker.map
         (cutoffChangeEquiv (p := p) (K := K) hw hχ hχ' hsupp).toLinearEquiv.toLinearMap =
-      ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).ker := by
+      ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).ker := by
   rw [← coprod_endTailL_comp_cutoffChangeEquiv (hw := hw) (hχ := hχ) (hχ' := hχ') (hsupp := hsupp)
     hAL hmem hmem']
   rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.ker_comp]
@@ -396,8 +427,8 @@ on a compact set. -/
 theorem index_coprod_endTailL_eq_of_hasCompactSupport_sub (hw : ContDiff ℝ 1 w)
     (hχ : ∀ i, ContDiff ℝ 1 (χ i)) (hχ' : ∀ i, ContDiff ℝ 1 (χ' i))
     (hsupp : ∀ i, HasCompactSupport (χ i - χ' i)) :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).index =
-      ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).index := by
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).index =
+      ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).index := by
   rw [← coprod_endTailL_comp_cutoffChangeEquiv (hw := hw) (hχ := hχ) (hχ' := hχ') (hsupp := hsupp)
     hAL hmem hmem', ContinuousLinearMap.index_comp_equiv]
 
@@ -406,8 +437,8 @@ differ on a compact set. -/
 theorem isFredholm_coprod_endTailL_iff_of_hasCompactSupport_sub (hw : ContDiff ℝ 1 w)
     (hχ : ∀ i, ContDiff ℝ 1 (χ i)) (hχ' : ∀ i, ContDiff ℝ 1 (χ' i))
     (hsupp : ∀ i, HasCompactSupport (χ i - χ' i)) :
-    ((trajectoryOperator AL).coprod (endTailL w χ A hmem)).IsFredholm ↔
-      ((trajectoryOperator AL).coprod (endTailL w χ' A hmem')).IsFredholm := by
+    ((trajectoryOperator AL).coprod (endTailL w χ (.id ℝ F) A hmem)).IsFredholm ↔
+      ((trajectoryOperator AL).coprod (endTailL w χ' (.id ℝ F) A hmem')).IsFredholm := by
   rw [← coprod_endTailL_comp_cutoffChangeEquiv (hw := hw) (hχ := hχ) (hχ' := hχ') (hsupp := hsupp)
     hAL hmem hmem', ContinuousLinearMap.isFredholm_comp_equiv]
 

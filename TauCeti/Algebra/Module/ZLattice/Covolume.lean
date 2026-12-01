@@ -58,6 +58,7 @@ dilates of the unit ball, shows that a full lattice in a real normed space of di
 
 ## Main results
 
+* `ZLattice.covolume_nonneg`: the covolume of any `ℤ`-submodule is nonnegative.
 * `ZLattice.covolume_sq_eq_det_gram`: `covolume L ^ 2` is the determinant of the Gram matrix of
   any `ℤ`-basis of `L`.
 * `ZLattice.covolume_span_sq_eq_det_gram`: in particular `covolume (span ℤ (range b)) ^ 2` is the
@@ -78,6 +79,8 @@ dilates of the unit ball, shows that a full lattice in a real normed space of di
   for any orthonormal basis `o`.
 * `ZLattice.ncard_closedBall_inter_isBigO`: a full lattice has `O(R^n)` points in the ball of
   radius `R`.
+* `Submodule.instVAddInvariantMeasure`: translation by a `ℤ`-submodule preserves any
+  left-invariant measure.
 
 ## References
 
@@ -92,6 +95,20 @@ open Asymptotics Filter Metric Module MeasureTheory Submodule
 open LinearMap (BilinForm)
 
 namespace TauCeti
+
+/-- Translation by vectors in a `ℤ`-submodule preserves any left-invariant measure. -/
+instance _root_.Submodule.instVAddInvariantMeasure {E : Type*} [AddCommGroup E] [Module ℤ E]
+    [MeasurableSpace E] [MeasurableConstVAdd E E] (L : Submodule ℤ E) (μ : Measure E)
+    [μ.IsAddLeftInvariant] :
+    VAddInvariantMeasure L E μ :=
+  inferInstanceAs (VAddInvariantMeasure L.toAddSubmonoid E μ)
+
+/-- The covolume of a `ℤ`-submodule is nonnegative, with no finite-dimensionality or lattice
+hypotheses. -/
+@[simp]
+theorem _root_.ZLattice.covolume_nonneg {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+    (L : Submodule ℤ E) (μ : Measure E := by volume_tac) : 0 ≤ ZLattice.covolume L μ :=
+  ENNReal.toReal_nonneg
 
 section NormedSpace
 
@@ -153,8 +170,6 @@ theorem _root_.ZLattice.covolume_le_covolume_of_le {L₁ L₂ : Submodule ℤ E}
     measureReal_def]
   refine ENNReal.toReal_mono (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne ?_
   have : MeasurableVAdd L₁ E := (inferInstance : MeasurableVAdd L₁.toAddSubgroup E)
-  have : VAddInvariantMeasure L₁ E μ :=
-    (inferInstance : VAddInvariantMeasure L₁.toAddSubgroup E μ)
   refine h₁.measure_le_of_aedisjoint_vadd
     (ZSpan.fundamentalDomain_measurableSet b₂).nullMeasurableSet
     fun g hg ↦ Disjoint.aedisjoint <| Set.disjoint_left.2 ?_
@@ -169,14 +184,17 @@ theorem _root_.ZLattice.covolume_le_covolume_of_le {L₁ L₂ : Submodule ℤ E}
     (y₁ := ⟨g, hg₂⟩) hgx hx₀
   exact hg (Subtype.ext (congrArg Subtype.val hg₀ :))
 
-/-- If a real basis `b` of `E` consists of vectors of a discrete `ℤ`-submodule `L`, then the
+omit [FiniteDimensional ℝ E] in
+/-- If a finite real basis `b` of `E` consists of vectors of a discrete `ℤ`-submodule `L`, then the
 covolume of `L` is at most `|det_{b₀} b|` times the measure of the fundamental parallelepiped of
 any real basis `b₀`, for any Haar measure. The right side is the covolume of the full sublattice
-spanned by `b`, as in `ZLattice.covolume_eq_det_mul_measureReal`. -/
+spanned by `b`, as in `ZLattice.covolume_eq_det_mul_measureReal`. The finite basis `b` already
+forces `E` to be finite-dimensional. -/
 theorem _root_.ZLattice.covolume_le_abs_det_mul_measureReal (L : Submodule ℤ E)
     [DiscreteTopology L] {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι ℝ E)
     (hb : ∀ i, b i ∈ L) (b₀ : Basis ι ℝ E) (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] :
     ZLattice.covolume L μ ≤ |b₀.det b| * μ.real (ZSpan.fundamentalDomain b₀) := by
+  have := Module.Finite.of_basis b
   calc ZLattice.covolume L μ ≤ ZLattice.covolume (span ℤ (Set.range b)) μ :=
         ZLattice.covolume_le_covolume_of_le (span_le.2 (Set.range_subset_iff.2 hb)) μ
     _ = |b₀.det b| * μ.real (ZSpan.fundamentalDomain b₀) := by

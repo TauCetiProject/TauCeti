@@ -76,6 +76,10 @@ structure AdmissibleSegment (x y : WallComplement W) : Prop where
 instance : Quiver (WallComplement W) where
   Hom x y := PLift (AdmissibleSegment x y)
 
+/-- There is at most one admissible segment between two allowed vertices. -/
+instance (x y : WallComplement W) : Subsingleton (x ⟶ y) :=
+  ⟨fun _ _ => PLift.ext (Subsingleton.elim _ _)⟩
+
 /-- The wall indices and affine crossing parameters of one segment. -/
 def crossings (x y : WallComplement W) : Set (ι × ℝ) :=
   {p | p.2 ∈ Icc (0 : ℝ) 1 ∧ AffineMap.lineMap x.val y.val p.2 ∈ W p.1}
@@ -128,6 +132,15 @@ theorem crossings_swap (x y : WallComplement W) :
 namespace AdmissibleSegment
 
 variable {x y : WallComplement W}
+
+/-- A normal whose kernel lies in the wall direction is nonzero on an admissible
+segment's velocity at a crossing. -/
+theorem apply_sub_ne_zero_of_mem_crossings (h : AdmissibleSegment x y)
+    {i : ι} {t : ℝ} {ν : V →ₗ[ℝ] ℝ} (ht : (i, t) ∈ crossings x y)
+    (hν : LinearMap.ker ν ≤ (affineSpan ℝ (W i)).direction) :
+    ν (y.val - x.val) ≠ 0 := by
+  obtain ⟨ht, hi⟩ := (mem_crossings x y i t).mp ht
+  exact fun hz => h.transverse i ⟨t, ht, hi⟩ (hν (LinearMap.mem_ker.mpr hz))
 
 /-- A segment meeting no closed wall is admissible, with no transversality condition. -/
 theorem of_crossings_eq_empty (hclosed : ∀ i, IsClosed (W i))
@@ -269,6 +282,14 @@ abbrev restrictPrefunctor {κ : Type*} (W : ι → Set V) (f : κ → ι) :
 theorem restrictPrefunctor_obj_val {κ : Type*} (W : ι → Set V) (f : κ → ι)
     (x : WallComplement W) : ((restrictPrefunctor W f).obj x).val = x.val := (rfl)
 
+/-- Forgetting walls retains exactly the crossings of the selected walls, at the same affine
+parameters. -/
+theorem mem_crossings_restrictPrefunctor {κ : Type*} (f : κ → ι) (x y : WallComplement W)
+    (k : κ) (t : ℝ) :
+    (k, t) ∈ crossings ((restrictPrefunctor W f).obj x) ((restrictPrefunctor W f).obj y) ↔
+      (f k, t) ∈ crossings x y :=
+  Iff.rfl
+
 /-- Forgetting walls preserves the entire ambient vertex list. -/
 theorem vertices_restrictPrefunctor {κ : Type*} (W : ι → Set V) (f : κ → ι)
     {x y : WallComplement W} (p : Quiver.Path x y) :
@@ -279,7 +300,7 @@ theorem vertices_restrictPrefunctor {κ : Type*} (W : ι → Set V) (f : κ → 
 /-- Reversal of segments makes the allowed-vertex quiver symmetric. -/
 instance : Quiver.HasInvolutiveReverse (WallComplement W) where
   reverse' e := ⟨e.down.symm⟩
-  inv' _ := PLift.ext (Subsingleton.elim _ _)
+  inv' _ := Subsingleton.elim _ _
 
 end WallComplement
 

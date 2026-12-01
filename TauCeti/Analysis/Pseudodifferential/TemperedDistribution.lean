@@ -87,7 +87,9 @@ on one side they tend to `e_ξ` as tempered distributions
 
 A spatial cutoff `ψ` equal to `1` wherever the symbol `r` does not vanish identically leaves
 `Op(r) T` unchanged: `ψ Op(r) T = Op(r) T`
-(`TauCeti.Symbol.smulLeftCLM_quantizeTempered_of_eq_one`).
+(`TauCeti.Symbol.smulLeftCLM_quantizeTempered_of_eq_one`). For a symbol with compact spatial
+support, `ψ` can be chosen to be a compactly supported Schwartz function
+(`TauCeti.Symbol.HasCompactSpatialSupport.exists_smulLeftCLM_quantizeTempered_eq`).
 
 ## References
 
@@ -399,6 +401,27 @@ theorem memSobolev_quantizeTempered {a : Symbol n ℂ ℂ m} (ha : a.HasCompactS
   rw [← hT.toBesselPotentialSpace_toDistr, ← toDistr_quantizeSobolev ha s]
   exact BesselPotentialSpace.memSobolev_toDistr _
 
+/-- **Components of a matrix-valued quantization on tempered distributions.** For a symbol `a`
+with values in `V →L[ℂ] W` and compact spatial support, a basis `(e_j)` of `V` with dual basis
+`(c_j)` and a functional `ℓ` on `W`, the component `ℓ ∘ Op(a) u` of `u ∈ H^s(ℝⁿ; V)` is the sum
+over `j` of the scalar operators `Op(ℓ ∘ a ∘ e_j)` on tempered distributions, applied to the
+coordinates `c_j ∘ u`. -/
+theorem postcomp_toDistr_quantizeSobolev {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [CompleteSpace V] [FiniteDimensional ℂ V] [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] [CompleteSpace W] {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ V)
+    (ℓ : W →L[ℂ] ℂ) {s : ℝ} (u : H^{s}(CoordinateSpace n, V)) :
+    PointwiseConvergenceCLM.postcomp _ ℓ (a.quantizeSobolev ha s u).toDistr =
+      ∑ j, quantizeTempered ℂ (a.map (entryMap ℓ (b j))) (ha.map _).isUniform
+        (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap u.toDistr) := by
+  have h := congrArg (fun L ↦ (L u).toDistr) (postcomp_comp_quantizeSobolev ha b ℓ s)
+  simp only [ContinuousLinearMap.comp_apply, _root_.sum_apply] at h
+  rw [← BesselPotentialSpace.toDistr_postcomp, h, ← BesselPotentialSpace.toDistrCLM_apply,
+    map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [BesselPotentialSpace.toDistrCLM_apply, toDistr_quantizeSobolev,
+    BesselPotentialSpace.toDistr_postcomp]
+
 end Sobolev
 
 /-! ### Recovery of the symbol from exponentials -/
@@ -490,6 +513,21 @@ theorem smulLeftCLM_quantizeTempered_of_eq_one (hr : r.IsUniform)
   ext φ
   rw [TemperedDistribution.smulLeftCLM_apply_apply, quantizeTempered_apply_apply,
     quantizeTempered_apply_apply, ← ContinuousLinearMap.comp_apply, key]
+
+/-- **Compactly supported spatial cutoffs.** For a symbol `r` with compact spatial support there is
+a compactly supported Schwartz function `ψ` with `ψ Op(r) T = Op(r) T` for every tempered
+distribution `T`. -/
+theorem HasCompactSpatialSupport.exists_smulLeftCLM_quantizeTempered_eq
+    (hr : r.HasCompactSpatialSupport) :
+    ∃ ψ : 𝓢(CoordinateSpace n, ℂ), HasCompactSupport ψ ∧ ∀ T : 𝓢'(CoordinateSpace n, F),
+      TemperedDistribution.smulLeftCLM F ψ (quantizeTempered F r hr.isUniform T) =
+        quantizeTempered F r hr.isUniform T := by
+  obtain ⟨K, hK, hKr⟩ := hasCompactSpatialSupport_iff.1 hr
+  obtain ⟨ψ, hψc, -, hψ⟩ := hK.exists_schwartzMap_cutoff isOpen_univ (Set.subset_univ K)
+  refine ⟨ψ, hψc, smulLeftCLM_quantizeTempered_of_eq_one hr.isUniform ψ.hasTemperateGrowth
+    fun x ξ hx ↦ ?_⟩
+  by_contra hψx
+  exact hx (hKr x (fun hxK ↦ hψx (hψ.self_of_nhdsSet x hxK)) ξ)
 
 end Cutoff
 

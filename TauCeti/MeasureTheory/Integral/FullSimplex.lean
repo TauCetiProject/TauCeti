@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Convex.FullSimplex
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Convex.Measure
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -39,6 +40,8 @@ These are the scalar computations behind Stokes' theorem on the standard simplex
 ## Main results
 
 * `TauCeti.volume_real_fullSimplex_zero`: `Δ⁰` has real volume `1`.
+* `TauCeti.volume_fullSimplex_diff_interior`: the points of `Δᵖ` outside its interior form a null
+  set.
 * `TauCeti.setIntegral_fullSimplex_eq_iterated`: the integral over `Δᵖ⁺¹` of a function integrable
   on it, as an iterated integral along the `j`-th coordinate and then over `Δᵖ`.
 * `ContDiffOn.integral_fderivWithin_fullSimplex`: the integral over `Δᵖ⁺¹` of the `j`-th partial
@@ -51,7 +54,8 @@ These are the scalar computations behind Stokes' theorem on the standard simplex
   null set (`TauCeti.aedisjoint_squareLowerHalf_squareUpperHalf`) and are the two shear images of
   `Δ²` (`TauCeti.setIntegral_fullSimplex_comp_shear_fst`,
   `TauCeti.setIntegral_fullSimplex_comp_shear_snd`), so an integral over the square is the sum of
-  two integrals over `Δ²`.
+  two integrals over `Δ²`. The upper half is also the image of `Δ²` under `y ↦ (y₁, y₀ + y₁)`
+  (`TauCeti.setIntegral_fullSimplex_comp_swap_shear_snd`).
 -/
 
 public section
@@ -65,6 +69,12 @@ namespace TauCeti
 theorem volume_real_fullSimplex_zero : volume.real (fullSimplex 0) = 1 := by
   rw [fullSimplex_zero_eq_univ, volume_euclideanSpace_eq_dirac]
   simp
+
+/-- The points of the standard simplex outside its interior form a null set. -/
+theorem volume_fullSimplex_diff_interior (p : ℕ) :
+    volume (fullSimplex p \ interior (fullSimplex p)) = 0 := by
+  rw [← (isClosed_fullSimplex p).frontier_eq]
+  exact Convex.addHaar_frontier volume (convex_fullSimplex p)
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
@@ -81,13 +91,10 @@ theorem setIntegral_fullSimplex_eq_iterated {p : ℕ}
   -- the `j`-th coordinate.
   set Δ := fullSimplex (p + 1)
   have hΔc : IsCompact Δ := isCompact_fullSimplex _
-  set e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (p + 1) ↦ ℝ) j
-  set Γ := e.symm.trans (MeasurableEquiv.toLp 2 (Fin (p + 1) → ℝ))
-  have hΓ : MeasurePreserving Γ :=
-    (PiLp.volume_preserving_toLp _).comp
-      (volume_preserving_piFinSuccAbove (fun _ : Fin (p + 1) ↦ ℝ) j).symm
-  have hΓγ (q : ℝ × (Fin p → ℝ)) : Γ q = toLp 2 (j.insertNth q.1 q.2) := by
-    simp [Γ, e, MeasurableEquiv.piFinSuccAbove_symm_apply]
+  set Γ := (euclideanSpaceEquivProd j).symm
+  have hΓ : MeasurePreserving Γ := (measurePreserving_euclideanSpaceEquivProd j).symm
+  have hΓγ (q : ℝ × (Fin p → ℝ)) : Γ q = toLp 2 (j.insertNth q.1 q.2) :=
+    euclideanSpaceEquivProd_symm_apply j q
   set S : Set (ℝ × (Fin p → ℝ)) := Γ ⁻¹' Δ
   have hmem (y : Fin p → ℝ) (t : ℝ) :
       (t, y) ∈ S ↔ y ∈ coordinateSimplex (Fin p) ∧ t ∈ Icc 0 (1 - ∑ k, y k) := by
@@ -288,6 +295,27 @@ theorem setIntegral_fullSimplex_comp_shear_snd (f : ℝ × ℝ → F) :
       constructor
       · rintro ⟨h₁, h₂, h₃⟩; exact ⟨⟨h₁, by linarith⟩, h₃⟩
       · rintro ⟨⟨h₀, h₁⟩, h₂⟩; exact ⟨h₀, by linarith, h₂⟩) f
+
+omit [CompleteSpace F] in
+/-- The map `y ↦ (y₁, y₀ + y₁)`, the shear `y ↦ (y₀, y₀ + y₁)` after exchanging the two coordinates,
+carries `Δ²` onto the upper half of the unit square, preserving volume. -/
+theorem setIntegral_fullSimplex_comp_swap_shear_snd (f : ℝ × ℝ → F) :
+    ∫ y in fullSimplex 2, f (y 1, y 0 + y 1) = ∫ z in squareUpperHalf, f z :=
+  setIntegral_fullSimplex_comp_of_mem_iff (g := fun z ↦ (z.2, z.1 + z.2))
+    (by
+      convert (measurePreserving_prod_add volume volume).comp
+        (Measure.measurePreserving_swap (μ := (volume : Measure ℝ)) (ν := volume)) using 1
+      ext z <;> simp [add_comm])
+    (by
+      convert ((Homeomorph.shearAddRight ℝ).measurableEmbedding.comp
+        MeasurableEquiv.prodComm.measurableEmbedding) using 1
+      ext z <;> simp [Homeomorph.shearAddRight_coe, MeasurableEquiv.coe_prodComm, add_comm])
+    (fun y ↦ by
+      simp only [mem_squareUpperHalf_iff, mem_fullSimplex_iff, Fin.forall_fin_two,
+        Fin.sum_univ_two]
+      constructor
+      · rintro ⟨h₁, h₂, h₃⟩; exact ⟨⟨by linarith, h₁⟩, h₃⟩
+      · rintro ⟨⟨h₀, h₁⟩, h₂⟩; exact ⟨h₁, by linarith, h₂⟩) f
 
 omit [CompleteSpace F] in
 /-- **The unit square is the union of two simplices.** For a function `f` integrable on the unit

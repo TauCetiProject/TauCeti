@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Orthogonal.CoadjointOrbit
 public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.UnitSphere
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Comoment
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere
@@ -53,7 +54,11 @@ along `x ↦ r x`. Since the unit sphere has area `4π`
 with its outward-normal orientation is `4π r` (`TauCeti.integralTopForm_smul_sphereAreaForm`). For
 `r > 0` this is the KKS area of the coadjoint sphere of radius `r`, not its Euclidean area `4π r²`:
 read on that sphere, the KKS form is `1 / r` times its Euclidean area form. For `r ≤ 0` the
-integral is a signed value.
+integral is a signed value. Since an exact top form integrates to zero over the closed manifold
+`S²`, no nonzero multiple of `σ` is exact (`TauCeti.smul_sphereAreaForm_notMem_exactForms`).
+The unsigned total Liouville measure `4π |r|` of `r σ` is computed in
+`TauCeti.Geometry.Symplectic.Manifold.Sphere.Area`
+(`Orientation.liouvilleMeasure_smul_sphereVolumeForm_univ`).
 
 ## Main definitions
 
@@ -72,6 +77,7 @@ integral is a signed value.
 * `TauCeti.mul_eval₂_sphereAreaForm_sphereRotationAction`: `r σ` is the KKS form on generators.
 * `TauCeti.integralTopForm_smul_sphereAreaForm`: `r σ` integrates to `4π r` over `S²`, the KKS area
   of the coadjoint sphere of radius `r > 0`.
+* `TauCeti.smul_sphereAreaForm_notMem_exactForms`: `r σ` is not exact for `r ≠ 0`.
 
 ## References
 
@@ -145,10 +151,6 @@ private theorem dotProduct_mvfderiv_eq_zero (x : S²) (v : TangentSpace (𝓡 2)
     (range_mvfderiv_subtypeVal (n := 2) x ▸ LinearMap.mem_range_self _ v)
   rwa [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] at h
 
-/-- `x ⬝ x = 1` on the unit sphere. -/
-private theorem dotProduct_self_eq_one (x : S²) : ofLp (x : ℝ³) ⬝ᵥ ofLp (x : ℝ³) = 1 :=
-  EuclideanSpace.toLp_mem_sphere_zero_one_iff.1 (by rw [toLp_ofLp]; exact x.property)
-
 /-- The rotation field `x ↦ ξ × x` is a Hamiltonian vector field of the height `x ↦ x ⬝ ξ`. -/
 private theorem isHamiltonianVectorField_rotationTangent (ξ : Fin 3 → ℝ) :
     sphereAreaForm.IsHamiltonianVectorField (fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ ξ)
@@ -157,7 +159,8 @@ private theorem isHamiltonianVectorField_rotationTangent (ξ : Fin 3 → ℝ) :
   -- `x ⬝ ((ξ × x) × w) = (ξ ⬝ w) (x ⬝ x) - (x ⬝ w) (x ⬝ ξ) = ξ ⬝ w` for `w ⊥ x`.
   rw [eval₂_sphereAreaForm, mvfderiv_rotationTangent, ofLp_toLp, cross_cross_eq_smul_sub_smul,
     mvfderiv_height]
-  simp_all [dotProduct_self_eq_one, dotProduct_comm ξ]
+  simp_all [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property,
+    dotProduct_comm ξ]
 
 private theorem hamiltonianVectorField_height (ξ : Fin 3 → ℝ) :
     sphereAreaForm.hamiltonianVectorField (fun x : S² ↦ ofLp (x : ℝ³) ⬝ᵥ ξ) = rotationTangent ξ :=
@@ -262,7 +265,7 @@ theorem orbitTangent_sphereRotationAction (x : S²) : sphereRotationAction.orbit
   -- `(x × v) × x = (x ⬝ x) v - (v ⬝ x) x = v` for `v ⊥ x`.
   rw [mvfderiv_sphereRotationAction_apply, coe_soThreeEquiv, crossProductMatrix_mulVec,
     cross_cross_eq_smul_sub_smul, hxv]
-  simp [dotProduct_self_eq_one]
+  simp [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property]
 
 /-- **The scaled sphere is a coadjoint orbit of `SO(3)`.** For every `r` and every `x₀ ∈ S²`, the
 functionals `ν_(r x)` for `x ∈ S²` are exactly the coadjoint orbit of `SO(3)` through
@@ -277,10 +280,11 @@ theorem range_soThreeDualEquiv_smul_sphere (r : ℝ) (x₀ : S²) :
   refine Set.ext fun ν ↦ ⟨?_, ?_⟩
   · rintro ⟨x, rfl⟩
     refine ⟨r • ofLp (x : ℝ³), ?_, rfl⟩
-    simp [dotProduct_self_eq_one]
+    simp [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x.property,
+      EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x₀.property]
   · rintro ⟨p, hp, rfl⟩
-    simp only [Set.mem_ofPred_eq, smul_dotProduct, dotProduct_smul, dotProduct_self_eq_one,
-      smul_eq_mul, mul_one] at hp
+    simp only [Set.mem_ofPred_eq, smul_dotProduct, dotProduct_smul, smul_eq_mul, mul_one,
+      EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x₀.property] at hp
     rcases eq_or_ne r 0 with rfl | hr
     · rw [mul_zero, dotProduct_self_eq_zero] at hp
       exact ⟨x₀, by simp [hp]⟩
@@ -301,5 +305,14 @@ theorem integralTopForm_smul_sphereAreaForm (r : ℝ) :
       (r • sphereAreaForm).val = 4 * Real.pi * r := by
   rw [Submodule.coe_smul, integralTopForm_smul, sphereAreaForm_eq_sphereVolumeForm,
     Orientation.integralTopForm_sphereOrientation_sphereVolumeForm, mul_comm]
+
+/-- **No nonzero multiple of the area form of `S²` is exact.** For `r ≠ 0`, the form `r σ` is not
+exact, so `σ` represents a nonzero class in the second de Rham cohomology of `S²`. -/
+theorem smul_sphereAreaForm_notMem_exactForms {r : ℝ} (hr : r ≠ 0) :
+    r • sphereAreaForm ∉ exactForms (𝓡 2) S² 2 := fun h ↦ by
+  have h0 := integralTopForm_eq_zero_of_mem_exactForms
+    (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation h
+  rw [integralTopForm_smul_sphereAreaForm] at h0
+  exact hr (by simpa [Real.pi_ne_zero] using h0)
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.MeasureTheory.Function.Lp.Norm
+public import TauCeti.MeasureTheory.Function.Lp.One
 
 /-!
 # Uniform approximation by simple functions
@@ -33,16 +34,21 @@ representative.
   in the closure of the sequence.
 * `MeasureTheory.SimpleFunc.tendstoUniformly_approxOn` — for totally bounded `s`, the simple
   approximants `approxOn f hf s y₀ h₀ n` converge to `f` uniformly.
-* `MeasureTheory.SimpleFunc.toLpTop μ 𝕜`: the class in `L∞(μ)` of a simple function, as a linear
-  map.
+* `MeasureTheory.SimpleFunc.toLpTop μ 𝕜`, `MeasureTheory.SimpleFunc.toLpTop_one`: the class in
+  `L∞(μ)` of a simple function as a linear map, sending the constant simple function `1` to `1`.
 * `MeasureTheory.SimpleFunc.denseRange_toLpTop` — simple functions are dense in `L∞` with values
   in a proper normed group.
+* `MeasureTheory.SimpleFunc.memLp_of_support_subset` — a simple function supported in a set of
+  finite measure lies in every `Lᵖ`.
 * `MeasureTheory.SimpleFunc.integrable_toLp` — the class in `Lᵖ`, `0 < p < ∞`, of a simple
   function is integrable.
 * `MeasureTheory.SimpleFunc.eLpNorm_eq_top_of_not_memLp` — a simple function outside `Lᵖ` for one
   exponent `p` has infinite `L^q` norm for every `0 < q < ∞`.
 * `MeasureTheory.Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top` — a simple function of `Lᵖ`,
   `0 < p < ∞`, lies in every `Lʳ`.
+* `MeasureTheory.Lp.simpleFunc.memLp_of_ne_top` — the same statement for the function itself.
+* `MeasureTheory.Lp.dense_setOf_memLp` — for `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in
+  `Lʳ` are dense in `Lᵖ`.
 * `MeasureTheory.Lp.continuousLinearMap_ext_of_memLp` — two continuous semilinear maps out of
   `Lᵖ`, `1 ≤ p < ∞`, that agree on `Lᵖ ∩ Lʳ` are equal.
 -/
@@ -123,6 +129,16 @@ noncomputable def toLpTop : SimpleFunc α E →ₗ[𝕜] Lp E ∞ μ where
 theorem coeFn_toLpTop (f : SimpleFunc α E) : toLpTop μ 𝕜 f =ᵐ[μ] f :=
   MemLp.coeFn_toLp (f.memLp_top μ)
 
+/-- The class in `L∞` of the constant simple function `1` is `1`. -/
+@[simp]
+theorem toLpTop_one {𝕜 E : Type*} [NormedAddCommGroup E] [One E]
+    [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] :
+    toLpTop μ 𝕜 (1 : SimpleFunc α E) = 1 :=
+  Lp.ext <| by
+    filter_upwards [coeFn_toLpTop (μ := μ) (𝕜 := 𝕜) (1 : SimpleFunc α E),
+      Lp.coeFn_one (E := E) (μ := μ)] with x h₁ h₂
+    rw [h₁, FunLike.coe_one, h₂]
+
 /-- Simple functions are dense in `L∞` with values in a proper normed group, such as a
 finite-dimensional normed space, for any measure: an essentially bounded function has a bounded
 measurable representative, which is a uniform limit of simple functions. -/
@@ -153,11 +169,18 @@ theorem denseRange_toLpTop [ProperSpace E] :
   obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hunif (ε / 2) (by positivity))
   refine ⟨N, fun n hn => ?_⟩
   rw [dist_eq_norm]
-  refine (Lp.norm_top_le_of_ae_bound (by positivity) ?_).trans_lt (half_lt_self hε)
+  refine (Lp.norm_le_of_ae_bound_top (by positivity) ?_).trans_lt (half_lt_self hε)
   filter_upwards [Lp.coeFn_sub (toLpTop μ 𝕜 (approxOn f hf _ 0 h₀ n)) φ,
     coeFn_toLpTop (μ := μ) (𝕜 := 𝕜) (approxOn f hf _ 0 h₀ n), hφf] with x hsub hx hφx
   rw [hsub, Pi.sub_apply, hx, hφx, ← dist_eq_norm, dist_comm]
   exact (hN n hn x).le
+
+/-- A simple function supported in a set of finite measure lies in `Lᵖ` for every exponent. -/
+theorem memLp_of_support_subset {p : ℝ≥0∞} {f : SimpleFunc α E} {T : Set α}
+    (hfT : Function.support f ⊆ T) (hμT : μ T ≠ ∞) : MemLp f p μ :=
+  memLp_of_finite_measure_preimage p fun w hw ↦ by
+    have hwT : f ⁻¹' {w} ⊆ T := fun x hx ↦ hfT fun h ↦ hw ((mem_singleton_iff.1 hx).symm.trans h)
+    exact (measure_mono hwT).trans_lt hμT.lt_top
 
 /-- The class in `Lᵖ`, `0 < p < ∞`, of a simple function is integrable: a simple function in `Lᵖ`
 has support of finite measure. -/
@@ -188,15 +211,26 @@ theorem Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top {E : Type*} [NormedAddCommGro
   SimpleFunc.memLp_of_finite_measure_preimage r <|
     SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp _ (Lp.simpleFunc.memLp f)
 
+/-- A simple function of `Lᵖ`, `0 < p < ∞`, lies in every `Lʳ` as a function. -/
+theorem Lp.simpleFunc.memLp_of_ne_top {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
+    (hp0 : p ≠ 0) (hp : p ≠ ∞) (r : ℝ≥0∞) (f : Lp.simpleFunc E p μ) :
+    MemLp (f : α → E) r μ :=
+  (memLp_toSimpleFunc_of_ne_top hp0 hp r f).ae_eq (toSimpleFunc_eq_toFun f)
+
+/-- For `1 ≤ p < ∞`, the functions of `Lᵖ` that also lie in `Lʳ` are dense in `Lᵖ`: they contain
+the simple functions. -/
+theorem Lp.dense_setOf_memLp {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p ≠ ∞) (r : ℝ≥0∞) : Dense {f : Lp E p μ | MemLp f r μ} :=
+  (Lp.simpleFunc.denseRange hp).mono <| range_subset_iff.2 <|
+    Lp.simpleFunc.memLp_of_ne_top (zero_lt_one.trans_le Fact.out).ne' hp r
+
 /-- Two continuous semilinear maps out of `Lᵖ`, `1 ≤ p < ∞`, that agree on `Lᵖ ∩ Lʳ` are
 equal, because the simple functions of `Lᵖ` lie in `Lʳ` and are dense in `Lᵖ`. -/
 theorem Lp.continuousLinearMap_ext_of_memLp {𝕜 R E G : Type*} [NormedRing 𝕜] [Semiring R]
     {σ : 𝕜 →+* R} [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [AddCommMonoid G]
     [Module R G] [TopologicalSpace G] [T2Space G] {p r : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     {S S' : Lp E p μ →SL[σ] G} (h : ∀ f : Lp E p μ, MemLp f r μ → S f = S' f) : S = S' :=
-  ContinuousLinearMap.ext <| congrFun <| (Lp.simpleFunc.denseRange hp).equalizer
-    S.continuous S'.continuous <| funext fun g => h g <|
-      (Lp.simpleFunc.memLp_toSimpleFunc_of_ne_top (zero_lt_one.trans_le Fact.out).ne' hp r
-        g).ae_eq (Lp.simpleFunc.toSimpleFunc_eq_toFun g)
+  DFunLike.coe_injective <|
+    S.continuous.ext_on (Lp.dense_setOf_memLp hp r) S'.continuous fun f hf => h f hf
 
 end MeasureTheory

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+import Mathlib.Order.Filter.Extr
+public import TauCeti.Algebra.Order.Group.ZMultiples
 public import TauCeti.Combinatorics.Network.Residual
 import TauCeti.Combinatorics.Network.Shift
 
@@ -36,11 +37,15 @@ flows is assembled.
   entering `S`.
 * `TauCeti.BoundedFlow.swap`: the same assignment as a bounded `t`–`s` assignment.
 * `TauCeti.BoundedFlow.update`: the residual update by a residual `s`–`t` assignment.
+* `TauCeti.BoundedFlow.IsMaximum` and `TauCeti.BoundedFlow.IsMinimum`: bounded assignments of
+  largest and smallest value, exchanged by terminal swap.
 * `TauCeti.Flow cap s t`: ordinary `s`–`t` flows for the capacities `cap`, with reindexing
   equivalence `Flow.congr`.
+* `TauCeti.Flow.IsMaximum`: an ordinary `s`–`t` flow of largest value.
 * `TauCeti.Flow.zero`: the zero flow for nonnegative capacities.
 * `TauCeti.BoundedFlow.swapFlow`: terminal exchange, turning a capacity-feasible assignment of
-  nonpositive value into an ordinary flow in the opposite direction.
+  nonpositive value into an ordinary flow in the opposite direction, with value computed by
+  `TauCeti.BoundedFlow.val_swap`.
 * `TauCeti.Flow.augment`: augmentation of a flow by a flow of its residual network.
 
 ## Main results
@@ -60,15 +65,27 @@ flows is assembled.
   the cut bound exactly when no residual arrow of positive capacity leaves the cut.
 * `TauCeti.BoundedFlow.val_update` and `TauCeti.BoundedFlow.exists_update_eq`: residual updates
   add values, and connect any two bounded `s`–`t` assignments.
+* `TauCeti.BoundedFlow.isMaximum_update_iff` and
+  `TauCeti.BoundedFlow.isMinimum_update_swap_iff`: residual updates are extremal exactly when the
+  corresponding bounded residual assignments are extremal.
+* `TauCeti.BoundedFlow.exists_update_eq_of_le` and
+  `TauCeti.BoundedFlow.exists_update_swap_eq_of_le`: assignments above or below a given feasible
+  assignment arise from ordinary flows in the two directions of its residual network.
 * `TauCeti.Flow.exists_augment_eq`: every flow of at least the value of `f` is an augmentation of
   `f` by a flow of its residual network.
 * `TauCeti.Flow.exists_nsmul_eq_val`: a flow with arrow values in `zmultiples d` has value
   `n • d` for a natural number `n`.
+* `TauCeti.Flow.exists_nsmul_eq_val_and_nsmul_eq_arrowSum_and_le`: a compatible flow value and
+  the capacity of any source--sink cut have natural multipliers `n ≤ m`.
+* `TauCeti.Network.cutBound`, `TauCeti.Network.BoundedFlow`, and `TauCeti.Network.UpperFlow`: the
+  signed cut function and terminal assignment types specialized to a bundled network.
 
 ## References
 
 * R. K. Ahuja, T. L. Magnanti, J. B. Orlin, *Network Flows: Theory, Algorithms, and
   Applications*, Prentice Hall, 1993.
+* J. Bang-Jensen, G. Gutin, *Digraphs: Theory, Algorithms and Applications*, second edition,
+  Theorem 3.4.2 and the proof of Theorem 3.9.1.
 * A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency*, Springer, 2003.
 -/
 
@@ -334,6 +351,16 @@ theorem val_update (f : BoundedFlow lo hi s t)
     (f.update r).val = f.val + r.val := by
   rw [val_def, update_toFun, excessAt_residualUpdate, val_def, val_def]
 
+/-- Swapping the terminals before and after a residual update gives the update by the residual
+assignment with its terminals swapped. -/
+theorem update_swap_eq_swap_update (f : BoundedFlow lo hi s t)
+    (r : BoundedFlow 0 (residualCapacity lo hi f.toFun) t s) :
+    f.update r.swap =
+      (f.swap.update (r.congr rfl
+        (congrArg (residualCapacity lo hi) (swap_toFun f).symm) rfl rfl)).swap := by
+  apply BoundedFlow.ext
+  simp only [update_toFun, swap_toFun, congr_apply_toFun]
+
 end Ordered
 
 /-- A bounded `s`–`t` assignment attains the cut bound of a vertex set `S` containing `s` but not
@@ -356,6 +383,131 @@ theorem exists_update_eq [Lattice K] [IsOrderedAddMonoid K] {lo hi : Assignment 
   refine ⟨⟨r, hr, fun v hvs hvt ↦ ?_⟩, BoundedFlow.ext hfr⟩
   have hv := congrArg (excessAt · v) hfr
   rwa [excessAt_residualUpdate, f.conserve v hvs hvt, g.conserve v hvs hvt, zero_add] at hv
+
+section Preorder
+
+variable [Preorder K] {lo hi : Assignment Q K} {s t : V}
+
+/-- A bounded `s`–`t` assignment is *maximum* when it maximizes the value among all bounded
+`s`–`t` assignments for the same bounds. -/
+def IsMaximum (f : BoundedFlow lo hi s t) : Prop :=
+  IsMaxOn val Set.univ f
+
+/-- A bounded `s`–`t` assignment `f` is maximum exactly when every bounded `s`–`t` assignment for
+the same bounds has value at most `f.val`. -/
+theorem isMaximum_iff {f : BoundedFlow lo hi s t} :
+    f.IsMaximum ↔ ∀ g : BoundedFlow lo hi s t, g.val ≤ f.val :=
+  isMaxOn_univ_iff
+
+/-- When the terminals coincide, every bounded assignment is maximum. -/
+theorem isMaximum_of_eq (hst : s = t) (f : BoundedFlow lo hi s t) : f.IsMaximum :=
+  isMaximum_iff.2 fun g ↦ (val_eq_zero_of_eq hst g).trans_le (val_eq_zero_of_eq hst f).ge
+
+/-- A bounded terminal assignment is minimum when no other feasible assignment has smaller
+terminal value. No sign condition is imposed on that value. -/
+def IsMinimum (f : BoundedFlow lo hi s t) : Prop :=
+  IsMinOn val Set.univ f
+
+/-- A bounded `s`–`t` assignment `f` is minimum exactly when every bounded `s`–`t` assignment for
+the same bounds has value at least `f.val`. -/
+theorem isMinimum_iff {f : BoundedFlow lo hi s t} :
+    f.IsMinimum ↔ ∀ g : BoundedFlow lo hi s t, f.val ≤ g.val :=
+  isMinOn_univ_iff
+
+/-- When the terminals coincide, every bounded assignment is minimum. -/
+theorem isMinimum_of_eq (hst : s = t) (f : BoundedFlow lo hi s t) : f.IsMinimum :=
+  isMinimum_iff.2 fun g ↦ (val_eq_zero_of_eq hst f).trans_le (val_eq_zero_of_eq hst g).ge
+
+@[simp]
+theorem isMaximum_congr_iff {lo' hi' : Assignment Q K} {s' t' : V} (hlo : lo = lo')
+    (hhi : hi = hi') (hs : s = s') (ht : t = t') (f : BoundedFlow lo hi s t) :
+    (BoundedFlow.congr hlo hhi hs ht f).IsMaximum ↔ f.IsMaximum := by
+  rw [isMaximum_iff, isMaximum_iff, ← (BoundedFlow.congr hlo hhi hs ht).forall_congr_right]
+  simp
+
+@[simp]
+theorem isMinimum_congr_iff {lo' hi' : Assignment Q K} {s' t' : V} (hlo : lo = lo')
+    (hhi : hi = hi') (hs : s = s') (ht : t = t') (f : BoundedFlow lo hi s t) :
+    (BoundedFlow.congr hlo hhi hs ht f).IsMinimum ↔ f.IsMinimum := by
+  rw [isMinimum_iff, isMinimum_iff, ← (BoundedFlow.congr hlo hhi hs ht).forall_congr_right]
+  simp
+
+end Preorder
+
+/-- All minimum bounded terminal assignments have the same value. -/
+theorem IsMinimum.val_eq [PartialOrder K] {lo hi : Assignment Q K} {s t : V}
+    {f g : BoundedFlow lo hi s t} (hf : f.IsMinimum) (hg : g.IsMinimum) : f.val = g.val :=
+  le_antisymm (isMinimum_iff.1 hf g) (isMinimum_iff.1 hg f)
+
+/-- All maximum bounded `s`–`t` assignments have the same value. -/
+theorem IsMaximum.val_eq [PartialOrder K] {lo hi : Assignment Q K} {s t : V}
+    {f g : BoundedFlow lo hi s t} (hf : f.IsMaximum) (hg : g.IsMaximum) : f.val = g.val :=
+  le_antisymm (isMaximum_iff.1 hg f) (isMaximum_iff.1 hf g)
+
+section Ordered
+
+variable [Preorder K] [AddLeftMono K] {lo hi : Assignment Q K} {s t : V}
+
+/-- Exchanging the terminals exchanges minimum and maximum assignments. -/
+@[simp]
+theorem isMaximum_swap (f : BoundedFlow lo hi s t) : f.swap.IsMaximum ↔ f.IsMinimum := by
+  rw [isMaximum_iff, isMinimum_iff]
+  constructor
+  · intro h g
+    simpa using h g.swap
+  · intro h g
+    rw [val_swap]
+    exact le_neg.1 (by simpa using h g.swap)
+
+/-- Exchanging the terminals exchanges maximum and minimum assignments. -/
+@[simp]
+theorem isMinimum_swap (f : BoundedFlow lo hi s t) : f.swap.IsMinimum ↔ f.IsMaximum := by
+  rw [← isMaximum_swap, swap_swap]
+
+/-- A bounded `s`–`t` assignment whose value equals minus the cut bound of the complement of a
+vertex set containing `s` but not `t` is minimum. -/
+theorem isMinimum_of_val_eq_neg_cutBound_compl [DecidableEq V]
+    (f : BoundedFlow lo hi s t) {S : Finset V} (hs : s ∈ S) (ht : t ∉ S)
+    (h : f.val = -cutBound lo hi Sᶜ) : f.IsMinimum :=
+  isMinimum_iff.2 fun g ↦ h ▸ g.neg_cutBound_compl_le_val hs ht
+
+/-- A bounded `s`–`t` assignment whose value equals the cut bound of a vertex set containing `s`
+but not `t` is maximum. -/
+theorem isMaximum_of_val_eq_cutBound [DecidableEq V] (f : BoundedFlow lo hi s t) {S : Finset V}
+    (hs : s ∈ S) (ht : t ∉ S) (h : f.val = cutBound lo hi S) : f.IsMaximum :=
+  isMaximum_iff.2 fun g ↦ h ▸ g.val_le_cutBound hs ht
+
+end Ordered
+
+section Lattice
+
+variable [Lattice K] [IsOrderedAddMonoid K] {lo hi : Assignment Q K} {s t : V}
+
+/-- Updating a bounded assignment by a bounded residual assignment gives a maximum assignment
+exactly when the residual assignment is maximum. -/
+@[simp]
+theorem isMaximum_update_iff (f : BoundedFlow lo hi s t)
+    (r : BoundedFlow 0 (residualCapacity lo hi f.toFun) s t) :
+    (f.update r).IsMaximum ↔ r.IsMaximum := by
+  rw [isMaximum_iff, isMaximum_iff]
+  constructor
+  · intro h q
+    simpa only [val_update, add_le_add_iff_left] using h (f.update q)
+  · intro h g
+    obtain ⟨q, hq⟩ := f.exists_update_eq g
+    rw [← hq, val_update, val_update]
+    exact add_le_add le_rfl (h q)
+
+/-- Updating a bounded assignment by a reverse bounded residual assignment gives a minimum
+assignment exactly when the reverse residual assignment is maximum. -/
+@[simp]
+theorem isMinimum_update_swap_iff (f : BoundedFlow lo hi s t)
+    (r : BoundedFlow 0 (residualCapacity lo hi f.toFun) t s) :
+    (f.update r.swap).IsMinimum ↔ r.IsMaximum := by
+  rw [← isMaximum_swap, update_swap_eq_swap_update, swap_swap, isMaximum_update_iff,
+    isMaximum_congr_iff]
+
+end Lattice
 
 end BoundedFlow
 
@@ -380,8 +532,8 @@ variable {cap : Assignment Q K} {s t : V}
 def zero (hcap : 0 ≤ cap) : Flow cap s t where
   toFun := 0
   mem_Icc := ⟨le_rfl, hcap⟩
-  conserve v _ _ := excessAt_zero v
-  excessAt_sink_nonneg := (excessAt_zero t).ge
+  conserve v _ _ := excessAt_zero_apply v
+  excessAt_sink_nonneg := (excessAt_zero_apply t).ge
 
 @[simp]
 theorem zero_toFun (hcap : 0 ≤ cap) : (zero hcap : Flow cap s t).toFun = 0 :=
@@ -389,7 +541,7 @@ theorem zero_toFun (hcap : 0 ≤ cap) : (zero hcap : Flow cap s t).toFun = 0 :=
 
 @[simp]
 theorem val_zero (hcap : 0 ≤ cap) : (zero hcap : Flow cap s t).val = 0 := by
-  rw [BoundedFlow.val_def, zero_toFun, excessAt_zero]
+  rw [BoundedFlow.val_def, zero_toFun, excessAt_zero_apply]
 
 theorem nonneg (f : Flow cap s t) {x y : V} (e : Q x y) : 0 ≤ f.toFun e :=
   f.lower_le e
@@ -444,7 +596,41 @@ theorem congr_refl :
     Flow.congr (rfl : cap = cap) (rfl : s = s) (rfl : t = t) = Equiv.refl _ :=
   (rfl)
 
+/-- An ordinary `s`–`t` flow is *maximum* when it maximizes the value among all ordinary `s`–`t`
+flows for the same capacities. -/
+def IsMaximum (f : Flow cap s t) : Prop :=
+  IsMaxOn (fun g : Flow cap s t ↦ g.val) Set.univ f
+
+/-- An ordinary `s`–`t` flow `f` is maximum exactly when every ordinary `s`–`t` flow for the same
+capacities has value at most `f.val`. -/
+theorem isMaximum_iff {f : Flow cap s t} : f.IsMaximum ↔ ∀ g : Flow cap s t, g.val ≤ f.val :=
+  isMaxOn_univ_iff
+
+@[simp]
+theorem isMaximum_congr_iff {cap' : Assignment Q K} {s' t' : V} (hcap : cap = cap') (hs : s = s')
+    (ht : t = t') (f : Flow cap s t) :
+    (Flow.congr hcap hs ht f).IsMaximum ↔ f.IsMaximum := by
+  rw [isMaximum_iff, isMaximum_iff, ← (Flow.congr hcap hs ht).forall_congr_right]
+  simp
+
 end Flow
+
+end Flow
+
+namespace Flow
+
+/-- An ordinary flow is maximum among ordinary flows exactly when it is maximum among all bounded
+assignments with zero lower bounds: a bounded assignment of larger value has positive value, so it
+is itself an ordinary flow. -/
+@[simp]
+theorem isMaximum_toBoundedFlow [LinearOrder K] {cap : Assignment Q K} {s t : V}
+    (f : Flow cap s t) : f.toBoundedFlow.IsMaximum ↔ f.IsMaximum := by
+  rw [BoundedFlow.isMaximum_iff, isMaximum_iff]
+  refine ⟨fun hf g ↦ hf g.toBoundedFlow, fun hf g ↦ le_of_not_gt fun hg ↦ ?_⟩
+  have hg₀ : 0 ≤ excessAt g.toFun t := by
+    rw [← BoundedFlow.val_def]
+    exact f.val_nonneg.trans hg.le
+  exact (hf ⟨g, hg₀⟩).not_gt hg
 
 end Flow
 
@@ -465,6 +651,52 @@ def BoundedFlow.swapFlow {cap : Assignment Q K} {s t : V} (f : BoundedFlow 0 cap
 theorem BoundedFlow.toBoundedFlow_swapFlow {cap : Assignment Q K} {s t : V}
     (f : BoundedFlow 0 cap s t) (hf : f.val ≤ 0) : (f.swapFlow hf).toBoundedFlow = f.swap :=
   (rfl)
+
+namespace BoundedFlow
+
+variable {lo hi : Assignment Q K} {s t : V}
+
+/-- Augment a bounded terminal assignment by an ordinary flow in its residual network. -/
+def augment (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) s t) : BoundedFlow lo hi s t :=
+  f.update r.toBoundedFlow
+
+/-- Residual augmentation uses the residual update on the underlying assignments. -/
+@[simp]
+theorem augment_toFun (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) s t) :
+    (f.augment r).toFun = residualUpdate f.toFun r.toFun :=
+  f.update_toFun r.toBoundedFlow
+
+/-- Residual augmentation adds the value of the residual flow. -/
+@[simp]
+theorem val_augment (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) s t) :
+    (f.augment r).val = f.val + r.val :=
+  f.val_update r.toBoundedFlow
+
+/-- Diminish a bounded terminal assignment by augmenting toward its source in the residual
+network. -/
+def diminish (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) t s) : BoundedFlow lo hi s t :=
+  f.update r.toBoundedFlow.swap
+
+/-- Residual diminution uses the residual update on the underlying assignments. -/
+@[simp]
+theorem diminish_toFun (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) t s) :
+    (f.diminish r).toFun = residualUpdate f.toFun r.toFun := by
+  rw [diminish, update_toFun, swap_toFun]
+
+/-- Residual diminution subtracts the value of the reverse residual flow. -/
+@[simp]
+theorem val_diminish (f : BoundedFlow lo hi s t)
+    (r : Flow (residualCapacity lo hi f.toFun) t s) :
+    (f.diminish r).val = f.val - r.val := by
+  rw [diminish, val_update, val_swap]
+  abel
+
+end BoundedFlow
 
 namespace Flow
 
@@ -505,32 +737,63 @@ theorem Flow.arrowSum_le_arrowSum_univ [PartialOrder K] [IsOrderedAddMonoid K]
           (arrowSum_mono_right f.mem_Icc.1 univ (subset_univ T))
     _ ≤ arrowSum cap univ univ := arrowSum_mono f.mem_Icc.2 univ univ
 
+/-- Every bounded `s`–`t` assignment `g` whose value is at least that of `f` is the residual
+update of `f` by an ordinary `s`–`t` flow. -/
+theorem BoundedFlow.exists_update_eq_of_le [Lattice K] [IsOrderedAddMonoid K]
+    {lo hi : Assignment Q K} {s t : V} (f g : BoundedFlow lo hi s t) (hfg : f.val ≤ g.val) :
+    ∃ r : Flow (residualCapacity lo hi f.toFun) s t, f.update r.toBoundedFlow = g := by
+  obtain ⟨r, hr⟩ := f.exists_update_eq g
+  have hval : r.val = g.val - f.val := by
+    rw [← hr, BoundedFlow.val_update, add_sub_cancel_left]
+  refine ⟨⟨r, ?_⟩, hr⟩
+  rw [← BoundedFlow.val_def, hval]
+  exact sub_nonneg.mpr hfg
+
+/-- Every bounded `s`–`t` assignment `g` whose value is at most that of `f` is the residual
+update of `f` by an ordinary `t`–`s` flow, viewed with its terminals exchanged. -/
+theorem BoundedFlow.exists_update_swap_eq_of_le [Lattice K] [IsOrderedAddMonoid K]
+    {lo hi : Assignment Q K} {s t : V} (f g : BoundedFlow lo hi s t) (hgf : g.val ≤ f.val) :
+    ∃ r : Flow (residualCapacity lo hi f.toFun) t s,
+      f.update r.toBoundedFlow.swap = g := by
+  obtain ⟨r, hr⟩ := f.swap.exists_update_eq_of_le g.swap (by simpa using neg_le_neg hgf)
+  refine ⟨r, (f.update_swap_eq_swap_update r.toBoundedFlow).trans ?_⟩
+  exact congrArg BoundedFlow.swap hr
+
 /-- Every ordinary `s`–`t` flow `g` of value at least that of `f` is the augmentation of `f` by an
 ordinary `s`–`t` flow of the residual network of `f`, necessarily of value `g.val - f.val`. -/
 theorem Flow.exists_augment_eq [Lattice K] [IsOrderedAddMonoid K] {cap : Assignment Q K}
     {s t : V} (f g : Flow cap s t) (hfg : f.val ≤ g.val) :
     ∃ r : Flow (residualCapacity 0 cap f.toFun) s t, f.augment r = g := by
-  obtain ⟨r, hr⟩ := f.toBoundedFlow.exists_update_eq g.toBoundedFlow
-  have hval : r.val = g.val - f.val := by
-    rw [← hr, BoundedFlow.val_update, add_sub_cancel_left]
-  refine ⟨⟨r, ?_⟩, Flow.ext (congrArg BoundedFlow.toFun hr)⟩
-  rw [← BoundedFlow.val_def, hval]
-  exact sub_nonneg.mpr hfg
+  obtain ⟨r, hr⟩ := f.toBoundedFlow.exists_update_eq_of_le g.toBoundedFlow hfg
+  exact ⟨r, Flow.ext (congrArg BoundedFlow.toFun hr)⟩
 
 /-- For `0 < d`, an ordinary flow with arrow values in `zmultiples d` has value `n • d` for a
 natural number `n`. -/
 theorem Flow.exists_nsmul_eq_val [Preorder K] [AddLeftMono K] {cap : Assignment Q K}
     {s t : V} {d : K} (hd : 0 < d) {f : Flow cap s t}
     (hf : ∀ ⦃v w⦄ (e : Q v w), f.toFun e ∈ AddSubgroup.zmultiples d) :
-    ∃ n : ℕ, n • d = f.val := by
-  obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (excessAt_mem hf t)
-  rw [← BoundedFlow.val_def] at hk
-  rcases k with n | n
-  · exact ⟨n, by simpa using hk⟩
-  · have hn := nsmul_pos hd (Nat.succ_ne_zero n)
-    have h := f.val_nonneg
-    rw [← hk, negSucc_zsmul, neg_nonneg] at h
-    exact (hn.not_ge h).elim
+    ∃ n : ℕ, n • d = f.val :=
+  exists_nsmul_eq_of_nonneg_of_mem_zmultiples hd f.val_nonneg <| by
+    rw [BoundedFlow.val_def]
+    exact excessAt_mem hf t
+
+/-- For positive `d`, a flow whose capacities and arrow values lie in `zmultiples d` has value
+`n • d`, while the capacity of any source--sink cut is `m • d`, for natural numbers `n ≤ m`.
+When `s ≠ t`, taking the cut `{s}` bounds the multiplier of the flow value by that of the total
+capacity leaving the source. -/
+theorem Flow.exists_nsmul_eq_val_and_nsmul_eq_arrowSum_and_le [Preorder K] [AddLeftMono K]
+    [DecidableEq V] {cap : Assignment Q K} {s t : V} {d : K} (hd : 0 < d)
+    (hcap : ∀ ⦃v w⦄ (e : Q v w), cap e ∈ AddSubgroup.zmultiples d) {f : Flow cap s t}
+    (hf : ∀ ⦃v w⦄ (e : Q v w), f.toFun e ∈ AddSubgroup.zmultiples d) {S : Finset V}
+    (hs : s ∈ S) (ht : t ∉ S) :
+    ∃ n m : ℕ, n • d = f.val ∧ m • d = arrowSum cap S Sᶜ ∧ n ≤ m := by
+  have hcap_nonneg : 0 ≤ cap := fun v w e ↦
+    (f.mem_Icc.1 v w e).trans (f.mem_Icc.2 v w e)
+  obtain ⟨n, hn⟩ := f.exists_nsmul_eq_val hd hf
+  obtain ⟨m, hm⟩ := exists_nsmul_eq_arrowSum hd hcap_nonneg hcap S Sᶜ
+  refine ⟨n, m, hn, hm, (nsmul_strictMono_of_pos hd).le_iff_le.mp ?_⟩
+  rw [hn, hm]
+  exact f.val_le_arrowSum hs ht
 
 end BoundedFlow
 
@@ -538,7 +801,14 @@ end BoundedFlow
 
 namespace Network
 
-variable [Fintype V] [AddCommGroup K] [Preorder K]
+variable [Fintype V]
+
+/-- The upper cut bound of a network: upper bounds leaving `S` minus lower bounds entering `S`. -/
+abbrev cutBound [AddCommGroup K] [LE K] (N : Network K V)
+    [∀ x y, Fintype (N.Hom x y)] [DecidableEq V] (S : Finset V) : K :=
+  TauCeti.cutBound N.lower N.upper S
+
+variable [AddCommGroup K] [Preorder K]
 
 /-- The bounded `s`–`t` assignments of a network, respecting both its lower and upper bounds. -/
 abbrev BoundedFlow (N : Network K V) [∀ x y, Fintype (N.Hom x y)] (s t : V) :=

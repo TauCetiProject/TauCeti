@@ -28,7 +28,7 @@ nilpotence of the elements of `I` — so that a ring satisfying `IsAdic I` may b
 Closedness is the form these are wanted in: an infinite sum all of whose terms lie in `I ^ n`
 again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how a power
 series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
-`TauCeti.RingTheory.MvPowerSeries.Evaluation`.
+`TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
 
 ## Main results
 
@@ -55,9 +55,10 @@ series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
 * `IsAdic.continuous_of_map_le_radical` : a ring homomorphism from an `I`-adic ring to a `J`-adic
   ring is continuous when it carries the finitely generated ideal `I` into the radical of `J`.
 * `IsAdic.continuous_iff_map_le_radical` and
-  `IsAdic.continuous_iff_forall_isTopologicallyNilpotent` : when the source topology has some
-  finitely generated ideal of definition, continuity can be tested on any ideals of definition,
-  without requiring completeness or finite generation of the tested ideals.
+  `IsAdic.continuous_iff_forall_isTopologicallyNilpotent` : when the source has a finitely
+  generated ideal of definition, continuity can be tested on arbitrary ideals of definition.
+* `IsAdic.continuous_iff_exists_pos_pow_map_le` : a ring homomorphism between adic rings is
+  continuous iff `(I ^ k).map f ≤ J` for some `k > 0` (no finite generation or completeness).
 * `IsAdic.of_radical_eq` and `Ideal.adicTopology_eq_of_radical_eq` : finitely generated ideals
   with the same radical define the same adic topology.
 * `IsAdic.isAdic_iff_isOpen_and_exists_pow_le` : an ideal of definition is characterized by
@@ -219,6 +220,17 @@ theorem exists_pow_succ_le {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R
   obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.mp (hJ.mem_nhds J.zero_mem)
   exact ⟨n, (Ideal.pow_le_pow_right n.le_succ).trans hn⟩
 
+/-- The product of an ideal of definition with an open ideal is an ideal of definition: it
+contains a power of the first, so it is open, and it lies in the first. -/
+theorem mul {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R)) : IsAdic (I * J) := by
+  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
+  obtain ⟨n, hn⟩ := hI.exists_pow_succ_le hJ
+  refine hI.isAdic_iff_isOpen_and_exists_pow_le.mpr
+    ⟨?_, 1, by simpa using Ideal.mul_le_left (I := I) (J := J)⟩
+  refine Submodule.isOpen_mono ?_ (hI.isOpen_pow (n + 2))
+  rw [pow_succ']
+  exact Ideal.mul_mono_right hn
+
 /-- A continuous ring homomorphism carries some positive power of an ideal of definition of its
 source into any open ideal of its target. -/
 theorem exists_pow_succ_le_comap {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal S}
@@ -281,6 +293,22 @@ theorem continuous_iff_map_le_radical {S : Type*} [CommRing S] [TopologicalSpace
     _ = I.radical.map f := congrArg (Ideal.map f) (hK.radical_eq hI)
     _ ≤ (I.map f).radical := Ideal.map_radical_le f
     _ ≤ J.radical := Ideal.radical_le_radical_iff.mpr hf
+
+/-- For ideals of definition `I` of `R` and `J` of `S`, a ring homomorphism `f : R →+* S` is
+continuous if and only if `(I ^ k).map f ≤ J` for some positive integer `k`, without requiring
+finite generation or completeness (EGA I, Ch. 0, 7.1.3–7.1.4; Ch. I, 10.2.2). -/
+theorem continuous_iff_exists_pos_pow_map_le {S : Type*} [CommRing S] [TopologicalSpace S]
+    {J : Ideal S} (hI : IsAdic I) (hJ : IsAdic J) {f : R →+* S} :
+    Continuous f ↔ ∃ k > 0, (I ^ k).map f ≤ J := by
+  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
+  have : IsTopologicalRing S := hJ ▸ J.nonarchimedean.toIsTopologicalRing
+  refine ⟨fun hf ↦ ?_, fun ⟨k, _, hk⟩ ↦ ?_⟩
+  · obtain ⟨n, hn⟩ := hI.exists_pow_succ_le_comap (by simpa using hJ.isOpen_pow 1) hf
+    exact ⟨n + 1, Nat.succ_pos n, Ideal.map_le_iff_le_comap.mpr hn⟩
+  · refine continuous_of_tendsto_nhds_zero f ?_
+    rw [hI.hasBasis_nhds_zero.tendsto_iff hJ.hasBasis_nhds_zero]
+    refine fun n _ ↦ ⟨k * n, trivial, fun x hx ↦ Ideal.pow_right_mono hk n ?_⟩
+    rw [← Ideal.map_pow, ← pow_mul]; exact Ideal.mem_map_of_mem f hx
 
 /-- When the source topology has a finitely generated ideal of definition, a ring homomorphism
 is continuous exactly when it sends every element of any ideal of definition to a

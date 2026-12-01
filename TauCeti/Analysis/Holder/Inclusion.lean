@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.Normed
-public import TauCeti.Analysis.Holder.OpenSet
+public import TauCeti.Analysis.Holder.OpenSet.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Algebra.Order.Ring.MaxOneMul
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -33,14 +33,18 @@ inclusion hold on unbounded spaces: on `ℝ`, the unbounded function `x` is Lips
 The same holds for the spaces of higher order. On an open set `Ω` of a normed space, the norm of
 `C^{k,α}(Ω)` bounds the supremum of the `k`-th derivative field, so `C^{k,α}(Ω) → C^{k,β}(Ω)` is
 a continuous linear map of norm at most `3`, and of norm at most `max 1 (D^(α - β))` when `Ω` is
-bounded of diameter `D`. Likewise for the bounded `C^{k,α}` maps on the whole space.
+bounded of diameter `D`. Likewise for the bounded `C^{k,α}` maps on the whole space. These also
+include into the space of one order less: for `α ≤ 1` the `k`-th derivative of a bounded
+`C^{k+1,α}` map is bounded with bounded derivative, hence `α`-Hölder.
 
-For `β < α`, compact `X` and a proper codomain `Y` the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a
-compact operator. A bounded set of `C^{0,α}(X, Y)` is uniformly bounded and equicontinuous. Since
-`Y` is proper, uniform boundedness puts the values at each point in a compact ball of `Y`, which is
-the pointwise relative compactness needed by the Arzelà–Ascoli theorem, so the set is totally
-bounded for the supremum norm. For an infinite-dimensional codomain both this and the compactness
-of the inclusion fail. The interpolation inequality
+For `β < α`, totally bounded `X` and a proper codomain `Y` the inclusion
+`C^{0,α}(X) → C^{0,β}(X)` is a compact operator; this covers compact `X`, and also bounded open
+sets of a finite-dimensional space, which are not compact. A bounded set of `C^{0,α}(X, Y)` is
+uniformly bounded and uniformly equicontinuous, with the common modulus `t ↦ C t^α`. Since `Y` is
+proper, uniform boundedness puts the values in a compact ball of `Y`, and the Arzelà–Ascoli
+theorem on a totally bounded space (`TauCeti.totallyBounded_of_uniformEquicontinuous`) shows that
+the set is totally bounded for the supremum norm. For an infinite-dimensional codomain both this
+and the compactness of the inclusion fail. The interpolation inequality
 
 `[f]_β ≤ [f]_α^(β/α) (2 ‖f‖_∞)^(1 - β/α)`
 
@@ -60,10 +64,15 @@ the identity of an infinite-dimensional Banach space is never compact.
   for bounded `Ω`, `TauCeti.CkHolderSpaceOn.norm_inclusionL_le`.
 * `TauCeti.CkHolderSpace.inclusionL`: the inclusion of bounded `C^{k,α}` maps on the whole space
   into bounded `C^{k,β}` maps, of norm at most `3`.
+* `TauCeti.CkHolderSpace.inclusionSuccL`: for `α ≤ 1`, the inclusion of bounded `C^{k+1,α}` maps
+  on the whole space into bounded `C^{k,α}` maps, of norm at most `k + 4`.
+* `TauCeti.CkHolderSpace.exists_coe_eq_of_le`: for `α ≤ 1`, a bounded `C^{k,α}` map is a bounded
+  `C^{j,α}` map for every `j ≤ k`.
 * `TauCeti.HolderSpace.nnHolderNorm_le_interpolate`: the interpolation inequality for the Hölder
   seminorms.
-* `TauCeti.HolderSpace.isCompactOperator_inclusionL`: the inclusion is compact for `β < α` on a
-  compact space with proper codomain.
+* `TauCeti.HolderSpace.isCompactOperator_inclusionL_of_totallyBounded`: the inclusion is compact
+  for `β < α` on a totally bounded space with proper codomain, and
+  `TauCeti.HolderSpace.isCompactOperator_inclusionL` on a compact space.
 
 ## References
 
@@ -225,9 +234,32 @@ private theorem norm_inclusionL_le_of_norm_le_two (hβα : β ≤ α) (hα : α 
   rw [coe_toBoundedContinuousFunction]
   nlinarith [mul_le_mul_of_nonneg_right hA hB]
 
-/-- **Compactness of the Hölder inclusion.** On a compact space, with values in a proper space,
-the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a compact operator for every `β < α`. -/
-theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : β < α) :
+/-- On a totally bounded space, with values in a proper space and for `α ≠ 0`, the closed unit
+ball of `C^{0,α}(X, Y)` is totally bounded for the supremum norm: by Arzelà–Ascoli, since its
+elements are bounded by `1` and share the modulus of continuity `t ↦ t ^ α`. -/
+private theorem totallyBounded_image_closedBall_one [ProperSpace Y]
+    (hX : TotallyBounded (univ : Set X)) (hα : α ≠ 0) :
+    TotallyBounded (toBoundedContinuousFunction '' closedBall (0 : HolderSpace α X Y) 1) := by
+  refine totallyBounded_of_uniformEquicontinuous hX
+    (isCompact_closedBall (0 : Y) 1).totallyBounded ?_ ?_
+  · rintro _ ⟨f, hf, rfl⟩ x
+    exact mem_closedBall_zero_iff.2 (by
+      simpa using (f.norm_apply_le x).trans (mem_closedBall_zero_iff.1 hf))
+  · refine Metric.uniformEquicontinuous_of_continuity_modulus (fun t ↦ t ^ (α : ℝ)) ?_ _ ?_
+    · simpa [Real.zero_rpow (NNReal.coe_ne_zero.2 hα)] using
+        (Real.continuousAt_rpow_const 0 (α : ℝ) (Or.inr (NNReal.coe_nonneg α))).tendsto
+    · rintro x y ⟨_, f, hf, rfl⟩
+      have h := f.holderWith_nnnorm.dist_le x y
+      have hf1 : ‖f‖ ≤ 1 := mem_closedBall_zero_iff.1 hf
+      calc dist (f.toBoundedContinuousFunction x) (f.toBoundedContinuousFunction y)
+          ≤ ‖f‖ * dist x y ^ (α : ℝ) := by simpa using h
+        _ ≤ 1 * dist x y ^ (α : ℝ) := by gcongr
+        _ = dist x y ^ (α : ℝ) := one_mul _
+
+/-- **Compactness of the Hölder inclusion.** On a totally bounded space, with values in a proper
+space, the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a compact operator for every `β < α`. -/
+theorem isCompactOperator_inclusionL_of_totallyBounded [ProperSpace Y]
+    (hX : TotallyBounded (univ : Set X)) (hβα : β < α) :
     IsCompactOperator (inclusionL (X := X) (Y := Y) hβα.le) := by
   have hα : α ≠ 0 := (pos_of_gt hβα).ne'
   have hθ : (0 : ℝ) < ((1 - β / α : ℝ≥0) : ℝ) := by
@@ -238,23 +270,7 @@ theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : �
     one_pos).2 ?_
   set B : Set (HolderSpace α X Y) := closedBall 0 1
   set A : Set (X →ᵇ Y) := toBoundedContinuousFunction '' B
-  -- The closed unit ball is totally bounded in the supremum norm by Arzelà–Ascoli.
-  have hA : TotallyBounded A := by
-    refine (BoundedContinuousFunction.arzela_ascoli (closedBall (0 : Y) 1)
-      (isCompact_closedBall _ _) A ?_ ?_).totallyBounded.subset subset_closure
-    · rintro _ x ⟨f, hf, rfl⟩
-      exact mem_closedBall_zero_iff.2 (by
-        simpa using (f.norm_apply_le x).trans (mem_closedBall_zero_iff.1 hf))
-    · refine Metric.equicontinuous_of_continuity_modulus (fun t ↦ t ^ (α : ℝ)) ?_ _ ?_
-      · simpa [Real.zero_rpow (NNReal.coe_ne_zero.2 hα)] using
-          (Real.continuousAt_rpow_const 0 (α : ℝ) (Or.inr (NNReal.coe_nonneg α))).tendsto
-      · rintro x y ⟨_, f, hf, rfl⟩
-        have h := f.holderWith_nnnorm.dist_le x y
-        have hf1 : ‖f‖ ≤ 1 := mem_closedBall_zero_iff.1 hf
-        calc dist (f.toBoundedContinuousFunction x) (f.toBoundedContinuousFunction y)
-            ≤ ‖f‖ * dist x y ^ (α : ℝ) := by simpa using h
-          _ ≤ 1 * dist x y ^ (α : ℝ) := by gcongr
-          _ = dist x y ^ (α : ℝ) := one_mul _
+  have hA : TotallyBounded A := totallyBounded_image_closedBall_one hX hα
   -- The interpolation bound tends to zero with the supremum norm.
   set Φ : ℝ → ℝ := fun s ↦ s + (2 : ℝ) ^ ((β / α : ℝ≥0) : ℝ) * (2 * s) ^ ((1 - β / α : ℝ≥0) : ℝ)
   have hΦ : ContinuousAt Φ 0 := by
@@ -285,6 +301,12 @@ theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : �
   rw [hΦ0, Real.dist_eq, sub_zero] at hlt
   rw [mem_ball, dist_eq_norm, ContinuousLinearMap.coe_coe, ← map_sub]
   exact (norm_inclusionL_le_of_norm_le_two hβα.le hα hfg).trans_lt ((le_abs_self _).trans_lt hlt)
+
+/-- **Compactness of the Hölder inclusion on a compact space.** On a compact space, with values in
+a proper space, the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a compact operator for every `β < α`. -/
+theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : β < α) :
+    IsCompactOperator (inclusionL (X := X) (Y := Y) hβα.le) :=
+  isCompactOperator_inclusionL_of_totallyBounded isCompact_univ.totallyBounded hβα
 
 end HolderSpace
 
@@ -433,6 +455,69 @@ theorem inclusionL_injective (hβα : β ≤ α) :
 theorem norm_inclusionL_le_three (hβα : β ≤ α) :
     ‖inclusionL (k := k) (E := E) (F := F) hβα‖ ≤ 3 :=
   LinearMap.mkContinuous_norm_le _ zero_le_three _
+
+/-- A bounded `C^{k+1,α}` map read as a bounded `C^{k,α}` map, for `α ≤ 1`; `inclusionSuccL` is
+its bundled form. -/
+private def ofSucc (hα : α ≤ 1) (f : CkHolderSpace (k + 1) α E F) : CkHolderSpace k α E F :=
+  ofContDiff f (f.contDiff.of_le (by exact_mod_cast k.le_succ))
+    (fun _ hi ↦ ⟨‖f‖, f.norm_iteratedFDeriv_apply_le (by omega)⟩)
+    (f.holderWith_iteratedFDeriv_of_le hα k.le_succ).memHolder
+
+private theorem coe_ofSucc (hα : α ≤ 1) (f : CkHolderSpace (k + 1) α E F) : ⇑(ofSucc hα f) = ⇑f :=
+  coe_ofContDiff _ _ _ _
+
+private theorem norm_ofSucc_le (hα : α ≤ 1) (f : CkHolderSpace (k + 1) α E F) :
+    ‖ofSucc hα f‖ ≤ (k + 4) * ‖f‖ := by
+  have h := norm_le_of_norm_iteratedFDeriv_le_of_holderWith (f := ofSucc hα f) (M := ‖f‖)
+    (K := 3 * ‖f‖₊)
+    (fun i hi x ↦ by
+      rw [coe_ofSucc]
+      exact f.norm_iteratedFDeriv_apply_le (by omega) x)
+    (by
+      rw [coe_ofSucc]
+      exact f.holderWith_iteratedFDeriv_of_le hα k.le_succ)
+  simp only [NNReal.coe_mul, NNReal.coe_ofNat, coe_nnNorm] at h
+  linarith
+
+/-- **The order inclusion of bounded Hölder spaces.** For `α ≤ 1`, every bounded `C^{k+1,α}` map
+on `E` is a bounded `C^{k,α}` map: its `k`-th derivative is bounded with bounded derivative, hence
+`α`-Hölder. The inclusion is a continuous linear map of norm at most `k + 4`
+(`TauCeti.CkHolderSpace.norm_inclusionSuccL_le`). -/
+def inclusionSuccL (hα : α ≤ 1) : CkHolderSpace (k + 1) α E F →L[ℝ] CkHolderSpace k α E F :=
+  LinearMap.mkContinuous
+    { toFun := ofSucc hα
+      map_add' f g := ext fun x ↦ by simp [coe_ofSucc]
+      map_smul' c f := ext fun x ↦ by simp [coe_ofSucc] }
+    (k + 4) (norm_ofSucc_le hα)
+
+/-- The order inclusion does not change the underlying function. -/
+@[simp]
+theorem coe_inclusionSuccL (hα : α ≤ 1) (f : CkHolderSpace (k + 1) α E F) :
+    ⇑(inclusionSuccL hα f) = ⇑f :=
+  coe_ofSucc hα f
+
+/-- The order inclusion keeps the derivative fields of order at most `k`. -/
+@[simp]
+theorem iteratedFDeriv_inclusionSuccL (hα : α ≤ 1) (f : CkHolderSpace (k + 1) α E F)
+    (i : Fin (k + 1)) : (inclusionSuccL hα f).iteratedFDeriv i = f.iteratedFDeriv i.castSucc := by
+  ext1 x
+  rw [← iteratedFDeriv_eq, coe_inclusionSuccL]
+  -- `i.castSucc` is `i` as a natural number by definition.
+  exact iteratedFDeriv_eq f i.castSucc x
+
+/-- The order inclusion has norm at most `k + 4`. -/
+theorem norm_inclusionSuccL_le (hα : α ≤ 1) :
+    ‖inclusionSuccL (k := k) (E := E) (F := F) hα‖ ≤ k + 4 :=
+  LinearMap.mkContinuous_norm_le _ (by positivity) _
+
+/-- For `α ≤ 1`, a bounded `C^{k,α}` map is a bounded `C^{j,α}` map for every `j ≤ k`. -/
+theorem exists_coe_eq_of_le (hα : α ≤ 1) {j : ℕ} (h : j ≤ k) (f : CkHolderSpace k α E F) :
+    ∃ g : CkHolderSpace j α E F, ⇑g = ⇑f := by
+  induction k, h using Nat.le_induction with
+  | base => exact ⟨f, rfl⟩
+  | succ k _ ih =>
+    obtain ⟨g, hg⟩ := ih (inclusionSuccL hα f)
+    exact ⟨g, hg.trans (coe_inclusionSuccL hα f)⟩
 
 end CkHolderSpace
 

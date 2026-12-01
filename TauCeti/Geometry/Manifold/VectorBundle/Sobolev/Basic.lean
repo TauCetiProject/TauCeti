@@ -10,7 +10,8 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
-import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Sobolev spaces of sections of a vector bundle
@@ -62,6 +63,8 @@ construction in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic`.
   weak derivatives; it is injective (`TauCeti.SectionChartData.chartValuesL_injective`).
 * `TauCeti.SectionChartData.componentsL`: the chart-`i` components of a Sobolev section, as
   `W^{k,p}` functions on the image of chart `i`.
+* `TauCeti.SectionChartData.chartFunctionalL`: the scalar reading of a Sobolev section in chart `i`
+  through a model-fibre functional `ℓ`, whose values are `ℓ` applied to the chart data.
 * `TauCeti.SectionChartData.constMapL`: a fibrewise map of sections read in every chart as a
   constant linear map `L` of the model fibre, applied to the Sobolev sections by the matrix of `L`
   (`TauCeti.SectionChartData.chartValueL_constMapL_ae`), which lifts the fibre map on the readings
@@ -77,6 +80,7 @@ construction in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic`.
 ## Main results
 
 * `TauCeti.SectionChartData.lowerOrdersL_lowerOrdersL`: order inclusions compose.
+* `TauCeti.SectionChartData.lowerToZeroL`: the inclusion of order `k` into order `0`.
 * `TauCeti.SectionChartData.chartValueL_eqRec`, `TauCeti.SectionChartData.value_eqRec`:
   chart and scalar readings respect order transport.
 * `TauCeti.SectionChartData.chartValueL_lowerOrdersL`,
@@ -105,6 +109,9 @@ construction in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic`.
 * `TauCeti.SobolevSection.chartValueL_add_ae_coord`,
   `TauCeti.SobolevSection.chartValueL_smul_ae_coord`: the chart data of a sum or a multiple are the
   coordinates of the sum or the multiple of the sections.
+* `TauCeti.SobolevSection.Represents`: a section represents an element of `W^{k,p}(V)` when its
+  readings are the chart data almost everywhere; `TauCeti.SobolevSection.representative` is a
+  chosen such section.
 * `TauCeti.FiniteBundleAtlas.exists_continuous_coord_eqOn_of_ae_eq`: functions continuous on the
   chart images that agree almost everywhere with the chart expressions of a section are the chart
   expressions of a continuous section.
@@ -114,14 +121,14 @@ construction in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic`.
   `TauCeti.FiniteBundleAtlas.sectionChartData_overlap_tangentHom`,
   `TauCeti.FiniteBundleAtlas.sectionChartData_transition_tangentHom`: one-form chart data share
   the images, overlaps and transitions of the original atlas.
-* `TauCeti.FiniteBundleAtlas.ae_image_tangentHom_iff`,
-  `TauCeti.FiniteBundleAtlas.ae_overlap_tangentHom_iff`: the corresponding almost-everywhere
-  statements agree for an arbitrary measure on the model.
+* `TauCeti.FiniteBundleAtlas.ae_image_ofBaseSet_iff`,
+  `TauCeti.FiniteBundleAtlas.ae_image_tangentHom_iff`,
+  `TauCeti.FiniteBundleAtlas.ae_overlap_tangentHom_iff`,
+  `TauCeti.FiniteBundleAtlas.ae_image_tangentHom_ofBaseSet_iff`: the corresponding
+  almost-everywhere statements agree for an arbitrary measure on the model, also for one-forms
+  with values in a second bundle read on the same charts.
 * `TauCeti.FiniteBundleAtlas.sectionChartData_coordChange_tangentHom_apply`: one-form chart
   readings change by composition with the fibre coordinate change and chart derivative.
-* `TauCeti.SectionChartData.hasWeakFDerivOn_chartValueL`: the chart data of an order-one tuple are
-  weakly differentiable on the chart image, with weak derivative
-  `TauCeti.SectionChartData.chartDerivL` assembled from the weak gradients of the components.
 * `TauCeti.SectionChartData.exists_continuousLinearMap_chartValueL_ae_eq`: continuous linear maps
   into the chartwise Sobolev spaces whose values are those of the components of a Sobolev section
   assemble into a continuous linear map between spaces of Sobolev sections keeping the section.
@@ -260,14 +267,9 @@ theorem aeTransition_of_differentiableOn {μ : Measure E} [μ.IsAddHaarMeasure]
     (hinv : ∀ i i', ∀ y ∈ C.overlap i i', C.transition i' i (C.transition i i' y) = y) :
     C.AETransition μ := by
   refine C.aeTransition_iff.2 fun i i' P h ↦ ?_
-  have hN : μ ({z | ¬P z} ∩ C.overlap i' i) = 0 := by
-    rw [ae_iff, Measure.restrict_apply' (C.image i).isOpen.measurableSet] at h
-    exact measure_mono_null (inter_subset_inter_right _ (C.overlap_subset_image i' i)) h
-  have himage := addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ
-    ((hd i' i).mono inter_subset_right) hN
-  rw [ae_iff, Measure.restrict_apply' (C.isOpen_overlap i i').measurableSet]
-  refine measure_mono_null (fun y hy ↦ ?_) himage
-  exact ⟨C.transition i i' y, ⟨hy.1, hmaps i i' hy.2⟩, hinv i i' y hy.2⟩
+  exact ae_restrict_comp_of_leftInvOn μ (C.isOpen_overlap i i').measurableSet
+    (C.isOpen_overlap i' i).measurableSet (hd i' i) (hmaps i i') (hinv i i')
+    (ae_restrict_of_ae_restrict_of_subset (C.overlap_subset_image i' i) h)
 
 end Transition
 
@@ -648,9 +650,46 @@ theorem componentsL_apply (i : Fin C.n) (w : C.sobolevSections μ p k) :
     C.componentsL μ p k i w = (w : C.SobolevData μ p k) i :=
   (rfl)
 
+/-- The scalar reading of the Sobolev sections in chart `i` through a model-fibre functional
+`ℓ : F →L[ℝ] ℝ`: the combination `∑ j, ℓ (finBasis ℝ F j) • w i j` of the chart-`i` components.
+Its values are `ℓ` applied to the chart data (`TauCeti.SectionChartData.value_chartFunctionalL_ae`).
+-/
+def chartFunctionalL (i : Fin C.n) (ℓ : F →L[ℝ] ℝ) :
+    C.sobolevSections μ p k →L[ℝ] Wkp μ (C.image i) p k :=
+  ∑ j, ℓ (finBasis ℝ F j) • (ContinuousLinearMap.proj j).comp (C.componentsL μ p k i)
+
+@[simp]
+theorem chartFunctionalL_apply (i : Fin C.n) (ℓ : F →L[ℝ] ℝ) (w : C.sobolevSections μ p k) :
+    C.chartFunctionalL μ p k i ℓ w = ∑ j, ℓ (finBasis ℝ F j) • (w : C.SobolevData μ p k) i j := by
+  simp [chartFunctionalL]
+
+/-- Almost everywhere on the image of chart `i`, the scalar reading through `ℓ` is `ℓ` applied to
+the chart data. -/
+theorem value_chartFunctionalL_ae (i : Fin C.n) (ℓ : F →L[ℝ] ℝ) (w : C.sobolevSections μ p k) :
+    Wkp.value k (C.chartFunctionalL μ p k i ℓ w) =ᵐ[μ.restrict (C.image i)]
+      fun y ↦ ℓ (C.chartValueL μ p k i w y) := by
+  rw [chartFunctionalL_apply]
+  filter_upwards [Wkp.value_finsetSum_ae (mu := μ) k Finset.univ
+      (fun j ↦ ℓ (finBasis ℝ F j) • (w : C.SobolevData μ p k) i j),
+    C.chartValueL_apply_ae μ p k i w,
+    ae_all_iff.2 fun j ↦ Wkp.value_smul_ae (mu := μ) k (ℓ (finBasis ℝ F j))
+      ((w : C.SobolevData μ p k) i j)] with y hy hv hsmul
+  rw [hy, hv, map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [hsmul j, Pi.smul_apply, map_smul, smul_eq_mul, smul_eq_mul, mul_comm]
+
 /-- An element of the Sobolev sections is determined by its chart data. -/
 theorem chartValuesL_injective : Function.Injective (C.chartValuesL μ p k) := fun w w' h ↦
   eq_of_chartValueL_ae_eq fun i ↦ by rw [← chartValuesL_apply, ← chartValuesL_apply, h]
+
+variable {C μ p k} in
+/-- Two Sobolev sections, possibly of different orders, have the same chart data exactly when their
+chart data agree in every chart. -/
+theorem chartValuesL_eq_iff {k' : ℕ} {w : C.sobolevSections μ p k}
+    {w' : C.sobolevSections μ p k'} :
+    C.chartValuesL μ p k w = C.chartValuesL μ p k' w' ↔
+      ∀ i, C.chartValueL μ p k i w = C.chartValueL μ p k' i w' := by
+  simp only [funext_iff, chartValuesL_apply]
 
 /-- Forgetting the highest derivative does not change the chart data. -/
 @[simp]
@@ -740,6 +779,51 @@ theorem lowerOrdersL_lowerOrdersL (d e : ℕ) (w : C.sobolevSections μ p ((k + 
   apply C.chartValuesL_injective μ p k
   rw [chartValuesL_lowerOrdersL, chartValuesL_lowerOrdersL,
     chartValuesL_lowerOrdersL, chartValuesL_eqRec]
+
+/-- Forgetting the highest derivative does not increase the norm. -/
+theorem norm_lowerOrderL_le (w : C.sobolevSections μ p (k + 1)) :
+    ‖C.lowerOrderL μ p k w‖ ≤ ‖w‖ := by
+  rw [← Submodule.norm_coe, ← Submodule.norm_coe]
+  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦
+    (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun j ↦ ?_
+  rw [lowerOrderL_apply]
+  exact (Wkp.norm_lowerOrder_le k _).trans ((norm_le_pi_norm _ j).trans (norm_le_pi_norm _ i))
+
+/-- The continuous inclusion of the Sobolev sections of order `m` into those of order `0`,
+forgetting all derivatives of every component. Unlike `TauCeti.SectionChartData.lowerOrdersL`
+with `k = 0`, its source order is `m` itself rather than `0 + m`. -/
+def lowerToZeroL : (m : ℕ) → C.sobolevSections μ p m →L[ℝ] C.sobolevSections μ p 0
+  | 0 => ContinuousLinearMap.id ℝ _
+  | m + 1 => (lowerToZeroL m).comp (C.lowerOrderL μ p m)
+
+@[simp]
+theorem lowerToZeroL_zero (w : C.sobolevSections μ p 0) : C.lowerToZeroL μ p 0 w = w :=
+  (rfl)
+
+/-- Forgetting all derivatives after forgetting the highest one is forgetting all derivatives. -/
+@[simp]
+theorem lowerToZeroL_lowerOrderL (w : C.sobolevSections μ p (k + 1)) :
+    C.lowerToZeroL μ p k (C.lowerOrderL μ p k w) = C.lowerToZeroL μ p (k + 1) w :=
+  (rfl)
+
+/-- Forgetting all derivatives does not change the chart data. -/
+@[simp]
+theorem chartValuesL_lowerToZeroL (w : C.sobolevSections μ p k) :
+    C.chartValuesL μ p 0 (C.lowerToZeroL μ p k w) = C.chartValuesL μ p k w := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [← lowerToZeroL_lowerOrderL, ih, chartValuesL_lowerOrderL]
+
+/-- Forgetting all derivatives is `TauCeti.SectionChartData.lowerOrdersL` from order `0 + k`. -/
+theorem lowerOrdersL_eqRec_eq_lowerToZeroL (w : C.sobolevSections μ p k) :
+    C.lowerOrdersL μ p 0 k ((zero_add k).symm ▸ w) = C.lowerToZeroL μ p k w := by
+  apply C.chartValuesL_injective μ p 0
+  rw [chartValuesL_lowerOrdersL, chartValuesL_eqRec, chartValuesL_lowerToZeroL]
+
+/-- Forgetting all derivatives is injective. -/
+theorem lowerToZeroL_injective : Function.Injective (C.lowerToZeroL μ p k) := fun w w' h ↦
+  C.chartValuesL_injective μ p k <| by
+    rw [← chartValuesL_lowerToZeroL, h, chartValuesL_lowerToZeroL]
 
 section ConstMap
 
@@ -986,78 +1070,11 @@ theorem chartValueL_ae_of_eq_fiberMap {C₁ : SectionChartData E G₁ S₁}
     value_fiberMap_ae μ p k L hU (w₁ i₁)] with y h₂ h₁ hv
   rw [h₂, h₁, hw]
   simp_rw [hv]
-  have hL := Matrix.toLin_apply (finBasis ℝ G₁) (finBasis ℝ G₂)
-    (LinearMap.toMatrix (finBasis ℝ G₁) (finBasis ℝ G₂) L.toLinearMap)
-    (∑ a, Wkp.value k (w₁ i₁ a) y • finBasis ℝ G₁ a)
-  rw [Matrix.toLin_toMatrix, (finBasis ℝ G₁).repr_sum_self] at hL
-  exact hL.symm
+  exact LinearMap.sum_toMatrix_mulVec_smul _ _ L.toLinearMap _
 
 end FiberMap
 
 end Sobolev
-
-section ChartDeriv
-
-/-! ### The weak derivative of the chart data of an order-one tuple -/
-
-variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] {S : Type*} [AddCommGroup S] [Module ℝ S] (C : SectionChartData E F S)
-  (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)]
-
-/-- The weak derivative of the chart data in chart `i` of a tuple of order-one Sobolev functions:
-the `Lᵖ` field `y ↦ ∑ j, ⟪∇ (w i j) y, ·⟫ • bⱼ` assembled from the weak gradients of the chart-`i`
-components of `w`, where `b` is the basis `Module.finBasis ℝ F`
-(`TauCeti.SectionChartData.hasWeakFDerivOn_chartValueL`). -/
-def chartDerivL (i : Fin C.n) :
-    C.SobolevData μ p 1 →L[ℝ] Lp (E →L[ℝ] F) p (μ.restrict (C.image i)) :=
-  ∑ j, ((((StrongDual.smulRightL ℝ E F).flip (finBasis ℝ F j)).comp
-      (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ)).compLpL p _).comp
-    ((Wkp.iteratedGradientL 0).comp ((ContinuousLinearMap.proj (R := ℝ)
-      (φ := fun _ : Fin (finrank ℝ F) ↦ Wkp μ (C.image i) p 1) j).comp
-      (ContinuousLinearMap.proj (R := ℝ)
-        (φ := fun i : Fin C.n ↦ ∀ _ : Fin (finrank ℝ F), Wkp μ (C.image i) p 1) i)))
-
-/-- Almost everywhere on the image of chart `i`, `chartDerivL` is the sum over the basis vectors
-`bⱼ` of `F` of the weak gradients of the chart-`i` components, paired with `bⱼ`. -/
-theorem chartDerivL_apply_ae (i : Fin C.n) (w : C.SobolevData μ p 1) :
-    ∀ᵐ y ∂μ.restrict (C.image i), C.chartDerivL μ p i w y =
-      ∑ j, (innerSL ℝ (W1p.gradient (w i j) y)).smulRight (finBasis ℝ F j) := by
-  set L : Fin (finrank ℝ F) → E →L[ℝ] E →L[ℝ] F := fun j ↦
-    ((StrongDual.smulRightL ℝ E F).flip (finBasis ℝ F j)).comp
-      (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ)
-  have heq : C.chartDerivL μ p i w =
-      ∑ j, (L j).compLpL p _ (Wkp.iteratedGradientL 0 (w i j)) := by
-    simp only [chartDerivL, FunLike.coe_sum, Finset.sum_apply, ContinuousLinearMap.coe_comp,
-      Function.comp_apply, ContinuousLinearMap.proj_apply, L]
-  have hsum := Lp.coeFn_finsetSum (μ := μ.restrict (C.image i)) (p := p) Finset.univ fun j ↦
-    (L j).compLpL p _ (Wkp.iteratedGradientL 0 (w i j))
-  have hj (j : Fin (finrank ℝ F)) := ContinuousLinearMap.coeFn_compLpL (p := p)
-    (μ := μ.restrict (C.image i)) (L j) (Wkp.iteratedGradientL 0 (w i j))
-  filter_upwards [hsum, ae_all_iff.2 hj] with y hy hy'
-  rw [heq, hy, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [hy' j, Wkp.iteratedGradientL_apply, Wkp.iteratedGradient_zero]
-  ext v
-  simp [L]
-
-/-- **Weak differentiability of the chart data.** The chart data in chart `i` of a tuple of
-order-one Sobolev functions have weak derivative `chartDerivL` on the image of chart `i`. -/
-theorem hasWeakFDerivOn_chartValueL (i : Fin C.n) (w : C.SobolevData μ p 1) :
-    HasWeakFDerivOn μ (C.image i) (C.chartValueL μ p 1 i w) (C.chartDerivL μ p i w) := by
-  have hsum := HasWeakFDerivOn.sum Finset.univ fun j _ ↦
-    (Wkp.hasWeakFDerivOn_value (w i j)).clm_comp
-      (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (finBasis ℝ F j))
-  refine (hsum.congr_ae ?_).congr_ae_deriv ?_
-  · filter_upwards [C.chartValueL_apply_ae μ p 1 i w] with y hy
-    simp [hy]
-  · filter_upwards [C.chartDerivL_apply_ae μ p i w] with y hy
-    rw [hy]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    ext v
-    simp
-
-end ChartDeriv
 
 end SectionChartData
 
@@ -1130,6 +1147,15 @@ is read off from the function of any chart containing the point. -/
 theorem sectionChartData_image (i : Fin A.n) : A.sectionChartData.image i = A.image i :=
   rfl
 
+/-- The chart images of the section chart data of the atlas `A'.ofBaseSet h` of `V`, built on the
+charts of an atlas `A'` of a second fibre bundle, are those of `A'`. -/
+theorem sectionChartData_image_ofBaseSet {F' : Type*} [TopologicalSpace F'] {V' : M → Type*}
+    [TopologicalSpace (TotalSpace F' V')] [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V']
+    (A' : FiniteBundleAtlas E M F' V')
+    (h : ∀ i, closure (A'.dom i) ⊆ (trivializationAt F V (A'.center i)).baseSet) (i : Fin A'.n) :
+    ((A'.ofBaseSet h).sectionChartData.image i : Set E) = A'.image i :=
+  congrArg SetLike.coe (image_ofBaseSet (A := A') (h := h) i)
+
 @[simp]
 theorem sectionChartData_overlap (i i' : Fin A.n) :
     A.sectionChartData.overlap i i' = A.overlap i i' :=
@@ -1157,6 +1183,28 @@ theorem sectionChartData_coord_ae_eq [MeasurableSpace E] [OpensMeasurableSpace E
     A.sectionChartData.coord i s =ᵐ[μ.restrict (A.image i)] A.coord i s := by
   filter_upwards [ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy
   exact A.sectionChartData_coord_of_mem s hy
+
+/-- On the image of chart `i`, a function is almost everywhere the reading of a section in the
+chart data of the atlas exactly when it is almost everywhere its reading `A.coord i s`. -/
+theorem ae_eq_sectionChartData_coord_iff [MeasurableSpace E] [OpensMeasurableSpace E]
+    (μ : Measure E) {i : Fin A.n} {s : ∀ x, V x} {f : E → F} :
+    f =ᵐ[μ.restrict (A.image i)] A.sectionChartData.coord i s ↔
+      f =ᵐ[μ.restrict (A.image i)] A.coord i s :=
+  ⟨fun h ↦ h.trans (A.sectionChartData_coord_ae_eq μ i s),
+    fun h ↦ h.trans (A.sectionChartData_coord_ae_eq μ i s).symm⟩
+
+omit [NormedSpace ℝ F] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
+/-- Almost everywhere on a chart image of the section chart data of a second bundle `V'` read on
+the charts of `A` is almost everywhere on the corresponding chart image of `A`. -/
+theorem ae_image_ofBaseSet_iff [MeasurableSpace E] (μ : Measure E) {F' : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] {V' : M → Type*}
+    [TopologicalSpace (TotalSpace F' V')] [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V'] [VectorBundle ℝ F' V']
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet) (i : Fin A.n)
+    {P : E → Prop} :
+    (∀ᵐ y ∂μ.restrict ((A.ofBaseSet h).sectionChartData.image i), P y) ↔
+      ∀ᵐ y ∂μ.restrict (A.image i), P y := by
+  rw [(A.ofBaseSet h).sectionChartData_image i, image_ofBaseSet]
 
 section FiniteMeasure
 
@@ -1195,6 +1243,16 @@ theorem sectionChartData_image_tangentHom (i : Fin A.n) :
     (A.tangentHom.sectionChartData.image i : Set E) = A.image i :=
   congrArg SetLike.coe ((A.tangentHom.sectionChartData_image i).trans (image_tangentHom A i))
 
+/-- The chart images of the section chart data of `V`-valued one-forms on the atlas `A'.ofBaseSet h`
+of `V`, built on the charts of an atlas `A'` of a second fibre bundle, are those of `A'`. -/
+theorem sectionChartData_image_tangentHom_ofBaseSet {F' : Type*} [TopologicalSpace F']
+    {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')] [∀ x, TopologicalSpace (V' x)]
+    [FiberBundle F' V'] (A' : FiniteBundleAtlas E M F' V')
+    (h : ∀ i, closure (A'.dom i) ⊆ (trivializationAt F V (A'.center i)).baseSet) (i : Fin A'.n) :
+    ((A'.ofBaseSet h).tangentHom.sectionChartData.image i : Set E) = A'.image i :=
+  ((A'.ofBaseSet h).sectionChartData_image_tangentHom i).trans
+    (congrArg SetLike.coe (image_ofBaseSet (A := A') (h := h) i))
+
 /-- The chart overlaps of the section chart data of `V`-valued one-forms are those of `A`. -/
 theorem sectionChartData_overlap_tangentHom (i i' : Fin A.n) :
     A.tangentHom.sectionChartData.overlap i i' = A.overlap i i' :=
@@ -1222,6 +1280,32 @@ theorem ae_overlap_tangentHom_iff [MeasurableSpace E] (μ : Measure E) (i i' : F
     (∀ᵐ y ∂μ.restrict (A.tangentHom.sectionChartData.overlap i i'), P y) ↔
       ∀ᵐ y ∂μ.restrict (A.overlap i i'), P y := by
   rw [sectionChartData_overlap_tangentHom]
+
+/-- The chart images of the section chart data of `V`-valued one-forms have finite measure, for
+the indices of `A`. Instance search does not identify `Fin A.n` with `Fin A.tangentHom.n`, so this
+is a separate instance. -/
+instance isFiniteMeasure_restrict_sectionChartData_image_tangentHom [MeasurableSpace E]
+    (μ : Measure E) [IsFiniteMeasureOnCompacts μ] (i : Fin A.n) :
+    IsFiniteMeasure (μ.restrict (A.tangentHom.sectionChartData.image i : Set E)) := by
+  rw [sectionChartData_image_tangentHom]
+  infer_instance
+
+omit [NormedSpace ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
+/-- Almost everywhere on a chart image of the section chart data of one-forms with values in a
+second bundle `V'`, read on the charts of `A`, is almost everywhere on the corresponding chart
+image of `A`. This covers the product atlas `A.prod h`, which is an instance of `A.ofBaseSet`. -/
+theorem ae_image_tangentHom_ofBaseSet_iff [MeasurableSpace E] (μ : Measure E)
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {V' : M → Type*}
+    [TopologicalSpace (TotalSpace F' V')] [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [∀ x, IsTopologicalAddGroup (V' x)]
+    [∀ x, ContinuousSMul ℝ (V' x)] [FiberBundle F' V'] [VectorBundle ℝ F' V']
+    (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet) (i : Fin A.n)
+    {P : E → Prop} :
+    (∀ᵐ y ∂μ.restrict ((A.ofBaseSet h).tangentHom.sectionChartData.image i : Set E), P y) ↔
+      ∀ᵐ y ∂μ.restrict (A.image i), P y := by
+  rw [((A.ofBaseSet h).sectionChartData_image_tangentHom i).trans
+    (congrArg SetLike.coe (image_ofBaseSet i))]
 
 /-- On the overlap of charts `i` and `i'`, the coordinate change of the chart data of `V`-valued
 one-forms is `η ↦ g ∘ η ∘ dτ`, for the coordinate change `g` of `V` and the chart transition `τ`. -/
@@ -1355,6 +1439,35 @@ theorem SobolevSection.chartValueL_smul_ae_coord (c : ℝ) {w : SobolevSection A
   (SectionChartData.chartValueL_smul_ae_coord c
     (hs.trans (A.sectionChartData_coord_ae_eq μ i s).symm)).trans
       (A.sectionChartData_coord_ae_eq μ i (c • s))
+
+variable {A μ p k} in
+/-- The section `s` represents `w ∈ W^{k,p}(V)`: in every chart of `A` the chart data of `w` agree
+almost everywhere with the reading `A.coord i s`. -/
+abbrev SobolevSection.Represents (w : SobolevSection A μ p k) (s : ∀ x, V x) : Prop :=
+  ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s
+
+variable {A μ p k} in
+/-- Representatives of two Sobolev sections add to a representative of their sum. -/
+theorem SobolevSection.Represents.add {w w' : SobolevSection A μ p k} {s s' : ∀ x, V x}
+    (hs : w.Represents s) (hs' : w'.Represents s') : (w + w').Represents (s + s') :=
+  fun i ↦ chartValueL_add_ae_coord (hs i) (hs' i)
+
+variable {A μ p k} in
+/-- A scalar multiple of a representative represents the scalar multiple of the section. -/
+theorem SobolevSection.Represents.smul (c : ℝ) {w : SobolevSection A μ p k} {s : ∀ x, V x}
+    (hs : w.Represents s) : (c • w).Represents (c • s) :=
+  fun i ↦ chartValueL_smul_ae_coord c (hs i)
+
+variable {A μ p k} in
+/-- A chosen section representing `w ∈ W^{k,p}(V)`. -/
+def SobolevSection.representative (w : SobolevSection A μ p k) : ∀ x, V x :=
+  (exists_ae_eq_coord w).choose
+
+variable {A μ p k} in
+/-- The chosen representative of `w` represents `w`. -/
+theorem SobolevSection.represents_representative (w : SobolevSection A μ p k) :
+    w.Represents w.representative :=
+  (exists_ae_eq_coord w).choose_spec
 
 end Sobolev
 

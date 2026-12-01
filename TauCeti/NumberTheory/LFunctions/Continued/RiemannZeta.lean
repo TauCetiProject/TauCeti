@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Continued.Basic
 public import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
+import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
 
 /-!
 # The continued uncompleted function of the zeta record
@@ -15,6 +16,8 @@ Removing the archimedean factor from the Riemann zeta record gives Mathlib's
 `riemannZeta` at every point. In particular the removable extension has value
 `-1 / 2` at zero, rather than the zero of the raw product. At one the pole is
 not removable and the chosen total representative is retained.
+Removing the gamma factor subtracts its meromorphic order from that of the completion, as
+stated in `TauCeti.LFunctions.meromorphicOrderAt_riemannZeta_eq_sub`.
 -/
 
 public section
@@ -51,8 +54,24 @@ theorem riemannZetaData_continuedL : riemannZetaData.continuedL = riemannZeta :=
   · exact AnalyticLFunctionData.continuedL_eq_of_eventuallyEq
       (analyticOn_riemannZeta s hs).continuousAt heq
 
+/-- At any point, the meromorphic order of zeta is the order of the completed zeta function
+minus the order of `Gammaℝ`. -/
+theorem meromorphicOrderAt_riemannZeta_eq_sub (s : ℂ) :
+    meromorphicOrderAt riemannZeta s =
+      meromorphicOrderAt completedRiemannZeta s - meromorphicOrderAt Gammaℝ s := by
+  rw [← riemannZetaData_continuedL, riemannZetaData.meromorphicOrderAt_continuedL
+    riemannZetaData_hasMeromorphicContinuation.meromorphic, riemannZetaData_completed,
+    funext riemannZetaData_gammaFactor]
+
 -- The cancelled pole at zero is filled with the genuine value of zeta, not zero.
 example : riemannZetaData.continuedL 0 = -1 / 2 := by
   simp [riemannZeta_zero]
+
+-- At the trivial zeros the continued function vanishes, while the completion is regular and
+-- nonzero there.
+example (n : ℕ) : riemannZetaData.continuedL (-2 * ((n : ℂ) + 1)) = 0 ∧
+    meromorphicOrderAt completedRiemannZeta (-2 * ((n : ℂ) + 1)) = 0 :=
+  ⟨by rw [riemannZetaData_continuedL, riemannZeta_neg_two_mul_nat_add_one],
+    TauCeti.meromorphicOrderAt_completedRiemannZeta_neg_two_mul_nat_add_one n⟩
 
 end TauCeti.LFunctions

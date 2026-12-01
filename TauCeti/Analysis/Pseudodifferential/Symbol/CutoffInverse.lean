@@ -620,6 +620,15 @@ theorem IsEllipticOn.mono {a : Symbol n V W m} (ha : a.IsEllipticOn S)
     {S' : Set (CoordinateSpace n × CoordinateSpace n)} (h : S' ⊆ S) : a.IsEllipticOn S' :=
   fun K hK => (ha K hK).imp fun _ hC p hp hpK => hC p (h hp) hpK
 
+omit [CompleteSpace V] in
+/-- A symbol of the same order which agrees on `S` with a symbol elliptic on `S` is elliptic on
+`S`. -/
+theorem IsEllipticOn.congr {a : Symbol n V W m} (ha : a.IsEllipticOn S) {m' : ℝ}
+    {b : Symbol n V W m'} (hm : m' = m) (h : ∀ p ∈ S, b.coefficient p = a.coefficient p) :
+    b.IsEllipticOn S := by
+  subst hm
+  exact fun K hK => (ha K hK).imp fun _ hC p hp hpK => h p hp ▸ hC p hp hpK
+
 /-- **Ellipticity passes to the closure.** A symbol elliptic on a set `S` is elliptic on its
 closure: near a limit point `p` of `S`, the values of `a` are invertible with inverses bounded by a
 multiple of `⟨ξ⟩^(-m)`, so `a(p)` is a small perturbation of such a value. -/
@@ -656,6 +665,15 @@ theorem IsEllipticOn.closure {a : Symbol n V W m} (ha : a.IsEllipticOn S) :
   refine ⟨hinv.of_mul_norm_sub_lt hM h, (hinv.norm_inverse_le_of_mul_norm_sub_lt hM h).trans ?_⟩
   rw [div_le_iff₀ (by linarith)]
   nlinarith [mul_nonneg hC0 hwp.le]
+
+omit [CompleteSpace V] in
+/-- A symbol of order `0` that is the identity on a set `S` is elliptic on `S`. -/
+theorem isEllipticOn_of_coefficient_eq_id {c : Symbol n V V 0}
+    (hc : ∀ p ∈ S, c.coefficient p = ContinuousLinearMap.id ℂ V) : c.IsEllipticOn S :=
+  isEllipticOn_iff.2 fun _ _ ↦ ⟨1, fun p hp _ ↦ by
+    rw [hc p hp, ContinuousLinearMap.inverse_id]
+    exact ⟨⟨ContinuousLinearEquiv.refl ℂ V, rfl⟩, by
+      simpa using ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := V)⟩⟩
 
 variable {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] {μ : ℝ}
 

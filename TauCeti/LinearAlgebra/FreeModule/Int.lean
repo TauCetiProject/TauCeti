@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 -- Proof-only: torsion modules have rank zero.
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Algebra.Module.Submodule.Quotient
 
 /-!
 # Homomorphisms of finitely generated abelian groups
@@ -29,7 +30,13 @@ non-injective `f` has image of infinite index (index `0`) and determinant `0`.
 A homomorphism from a free abelian group of finite rank `r` is determined freely by its values on
 a basis, so there are `|A| ^ r` homomorphisms to an abelian group `A`. In particular a free
 abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a nonzero `ι` and any
-`χ` other than `0` and `ι`, they are `0`, `ι`, `χ` and `χ + ι`.
+`χ` other than `0` and `ι`, they are `0`, `ι`, `χ` and `χ + ι`. A homomorphism `ℤ × ℤ →+ A` is
+the same as its pair of values at `(1, 0)` and `(0, 1)` (`TauCeti.prodIntAddMonoidHomEquiv`).
+
+A subgroup of a finitely generated abelian group, viewed as a `ℤ`-module, is again finitely
+generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group identified with
+`ℤ × ℤ` by `f`, a homomorphism restricts to `φ` exactly when its values on the basis
+`f (1, 0)`, `f (0, 1)` match those of `φ` (`AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`).
 
 ## Main results
 
@@ -39,6 +46,17 @@ abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a non
 * `LinearMap.index_range_eq_natAbs_det_toMatrix`: for any `ℤ`-linear map between free abelian
   groups with bases indexed by the same finite type, the index of the image is the absolute value
   of the determinant of its matrix.
+* `Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`: the cokernel of a square integer
+  matrix `A` has `Nat.card` equal to `|det A|`, which is `0` exactly when the cokernel is
+  infinite.
+* `Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero`: the cokernel of a square integer matrix
+  of nonzero determinant is finite.
+* `Module.Basis.card_quotient_span_range_nsmul`: rescaling the vectors of a finite integral basis
+  by natural numbers `m k`, the quotient by the span of the `m k • b k` has `Nat.card` equal to
+  `∏ k, m k`.
+* `LinearIndependent.card_quotient_span_range_nsmul`: rescaling a finite linearly independent
+  family `v` by natural numbers `m k` multiplies the `Nat.card` of the quotient by its span by
+  `∏ k, m k`; both sides are `0` when one of the quotients is infinite.
 * `TauCeti.natCard_addMonoidHom_eq_pow_finrank`: a free abelian group of finite rank `r` has
   `Nat.card A ^ r` homomorphisms to `A`; they are finite in number when `A` is finite
   (`TauCeti.finite_addMonoidHom`).
@@ -47,7 +65,11 @@ abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a non
 * `TauCeti.univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two`,
   `TauCeti.addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two`: a free abelian
   group of rank two has four homomorphisms to `ℤ/2`, namely `0`, `ι`, `χ` and `χ + ι` for any
-  nonzero `ι` and any `χ` other than `0` and `ι`.
+  nonzero `ι` and any `χ` other than `0` and `ι`; in particular for every `ι` there is such a `χ`
+  (`TauCeti.exists_ne_zero_ne_of_finrank_eq_two`).
+* `TauCeti.prodIntAddMonoidHomEquiv`: homomorphisms `ℤ × ℤ →+ A` are pairs of elements of `A`.
+* `AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`: when a homomorphism restricts to a
+  given one on a subgroup isomorphic to `ℤ × ℤ`, in terms of a basis of the subgroup.
 -/
 
 public section
@@ -116,6 +138,76 @@ theorem index_range_eq_natAbs_det_toMatrix {ι : Type*} [Fintype ι] [DecidableE
 
 end LinearMap
 
+/-- **The cokernel of a square integer matrix.** For `A : Matrix ι ι ℤ`, the cokernel
+`ℤ^ι ⧸ A ℤ^ι` has `Nat.card` equal to `|det A|`, with no hypothesis on `A`. When `det A ≠ 0` the
+cokernel is finite with `|det A|` elements; when `det A = 0` it is infinite
+(`LinearMap.infinite_quotient_range_of_det_eq_zero`) and both sides are `0`. For `det A ≠ 0` this
+is the case `R = ℤ` of `Matrix.card_quotient_range_mulVecLin_eq_card_quotient_span_det`. -/
+theorem Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (A : Matrix ι ι ℤ) :
+    Nat.card ((ι → ℤ) ⧸ LinearMap.range A.mulVecLin) = A.det.natAbs := by
+  rw [← Matrix.toLin'_apply']
+  -- the quotient module and the quotient group by the underlying subgroup are the same type
+  refine (AddSubgroup.index_eq_card _).symm.trans ?_
+  simpa [LinearMap.toMatrix_eq_toMatrix'] using
+    LinearMap.index_range_eq_natAbs_det_toMatrix (Pi.basisFun ℤ ι) (Pi.basisFun ℤ ι) A.toLin'
+
+/-- The cokernel `ℤ^ι ⧸ A ℤ^ι` of a square integer matrix with `det A ≠ 0` is finite. -/
+theorem Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
+    Finite ((ι → ℤ) ⧸ LinearMap.range A.mulVecLin) :=
+  Nat.finite_of_card_ne_zero (by
+    rw [A.natCard_quotient_range_mulVecLin_eq_natAbs_det]
+    exact Int.natAbs_ne_zero.2 hA)
+
+/-! ### Rescaled bases -/
+
+namespace Module.Basis
+
+variable {κ M : Type*} [AddCommGroup M] (b : Basis κ ℤ M) (m : κ → ℕ)
+
+/-- The quotient of `M` by the span of the rescaled basis vectors `m k • b k` has `Nat.card` equal
+to `∏ k, m k`. When some `m k` vanishes the quotient is infinite and both sides are `0`. -/
+theorem card_quotient_span_range_nsmul [Fintype κ] :
+    Nat.card (M ⧸ Submodule.span ℤ (Set.range fun k ↦ m k • b k)) = ∏ k, m k := by
+  simp_rw [← natCast_zsmul]
+  rw [Nat.card_congr (b.quotientSpanSMulEquiv fun k ↦ (m k : ℤ)).toEquiv, Nat.card_pi]
+  simp [Nat.card_congr (Int.quotientSpanNatEquivZMod _).toEquiv]
+
+end Module.Basis
+
+/-- **Rescaling a linearly independent family.** Rescaling a finite linearly independent family
+`v` in an abelian group by natural numbers `m k` multiplies the `Nat.card` of the quotient by its
+span by `∏ k, m k`. Both sides are `0` when one of the quotients is infinite. -/
+theorem LinearIndependent.card_quotient_span_range_nsmul {κ M : Type*} [AddCommGroup M]
+    [Fintype κ] {v : κ → M} (hv : LinearIndependent ℤ v) (m : κ → ℕ) :
+    Nat.card (M ⧸ Submodule.span ℤ (Set.range fun k ↦ m k • v k)) =
+      (∏ k, m k) * Nat.card (M ⧸ Submodule.span ℤ (Set.range v)) := by
+  set Q := Submodule.span ℤ (Set.range v)
+  set P := Submodule.span ℤ (Set.range fun k ↦ m k • v k)
+  have hPQ : P ≤ Q := Submodule.span_le.2 <| by
+    rintro _ ⟨k, rfl⟩
+    exact Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
+  -- In the basis `b` of `Q` given by `v`, `P` is the span of the rescaled basis vectors.
+  let b := Module.Basis.span hv
+  have hcomap : P.comap Q.subtype = Submodule.span ℤ (Set.range fun k ↦ m k • b k) := by
+    rw [← Submodule.comap_map_eq_of_injective Q.injective_subtype
+      (Submodule.span ℤ (Set.range fun k ↦ m k • b k)), Submodule.map_span, ← Set.range_comp]
+    have hb : (Q.subtype ∘ fun k ↦ m k • b k) = fun k ↦ m k • v k := by
+      ext k
+      simp [b, Module.Basis.span_apply]
+    rw [hb]
+  -- The quotient of `Q` by `P` is the image of `Q` in `M ⧸ P`, by the first isomorphism theorem.
+  have hker : LinearMap.ker (P.mkQ ∘ₗ Q.subtype) = P.comap Q.subtype := by
+    rw [LinearMap.ker_comp, Submodule.ker_mkQ]
+  have hrange : LinearMap.range (P.mkQ ∘ₗ Q.subtype) = Q.map P.mkQ := by
+    rw [LinearMap.range_comp, Submodule.range_subtype]
+  rw [← Submodule.card_quotient_mul_card_quotient Q P hPQ, ← b.card_quotient_span_range_nsmul m,
+    ← hcomap]
+  congr 1
+  exact Nat.card_congr ((Submodule.quotEquivOfEq _ _ hker.symm).trans
+    ((P.mkQ ∘ₗ Q.subtype).quotKerEquivRange.trans (LinearEquiv.ofEq _ _ hrange))).toEquiv.symm
+
 namespace TauCeti
 
 /-- A free abelian group of finite rank `r` has `Nat.card A ^ r` additive homomorphisms to an
@@ -140,6 +232,32 @@ theorem nodup_addMonoidHom_zmod_two {G : Type*} [AddCommGroup G] {ι χ : G →+
     (hι : ι ≠ 0) (hχ₀ : χ ≠ 0) (hχι : χ ≠ ι) : [0, ι, χ, χ + ι].Nodup := by
   simp [add_eq_zero_iff_eq_of_charTwo (ZMod 2), hι, hχ₀, hχι, hχι.symm,
     eq_comm (a := (0 : G →+ ZMod 2))]
+
+/-- The homomorphisms `ℤ × ℤ →+ A` correspond to the pairs of elements of `A`: the pair `q` gives
+`p ↦ p.1 • q.1 + p.2 • q.2`, whose values at `(1, 0)` and `(0, 1)` are `q.1` and `q.2`. -/
+def prodIntAddMonoidHomEquiv (A : Type*) [AddCommGroup A] : A × A ≃+ (ℤ × ℤ →+ A) where
+  toFun q := (zmultiplesHom A q.1).coprod (zmultiplesHom A q.2)
+  invFun χ := (χ (1, 0), χ (0, 1))
+  left_inv q := by simp
+  right_inv χ := by
+    ext p
+    simp only [AddMonoidHom.coprod_apply, zmultiplesHom_apply]
+    rw [← map_zsmul, ← map_zsmul, ← map_add]
+    simp
+  map_add' q q' := by
+    ext p
+    simp only [AddMonoidHom.coprod_apply, zmultiplesHom_apply, Prod.fst_add, Prod.snd_add,
+      smul_add, AddMonoidHom.add_apply]
+    abel
+
+@[simp]
+theorem prodIntAddMonoidHomEquiv_apply {A : Type*} [AddCommGroup A] (q : A × A) (p : ℤ × ℤ) :
+    prodIntAddMonoidHomEquiv A q p = p.1 • q.1 + p.2 • q.2 := by
+  simp [prodIntAddMonoidHomEquiv]
+
+@[simp]
+theorem prodIntAddMonoidHomEquiv_symm_apply {A : Type*} [AddCommGroup A] (χ : ℤ × ℤ →+ A) :
+    (prodIntAddMonoidHomEquiv A).symm χ = (χ (1, 0), χ (0, 1)) := (rfl)
 
 section RankTwo
 
@@ -170,6 +288,40 @@ theorem addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   simpa [univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι] using Finset.mem_univ ψ
 
+/-- A lattice of rank two has, for every homomorphism `ι` to `ℤ/2`, a homomorphism to `ℤ/2` other
+than `0` and `ι`, since it has four of them. -/
+theorem exists_ne_zero_ne_of_finrank_eq_two (h : Module.finrank ℤ Λ = 2) (ι : Λ →+ ZMod 2) :
+    ∃ χ : Λ →+ ZMod 2, χ ≠ 0 ∧ χ ≠ ι := by
+  classical
+  let _ := Fintype.ofFinite (Λ →+ ZMod 2)
+  by_contra! hne
+  have hle : (Finset.univ : Finset (Λ →+ ZMod 2)) ⊆ {0, ι} := fun χ _ ↦ by
+    rcases eq_or_ne χ 0 with rfl | hχ
+    · simp
+    · simp [hne χ hχ]
+  have := (Finset.card_le_card hle).trans Finset.card_le_two
+  rw [Finset.card_univ, ← Nat.card_eq_fintype_card,
+    natCard_addMonoidHom_zmod_two_of_finrank_eq_two h] at this
+  omega
+
 end RankTwo
 
 end TauCeti
+
+/-- A subgroup of a finitely generated abelian group is finitely generated. -/
+instance AddSubgroup.finite_int {M : Type*} [AddCommGroup M] [Module.Finite ℤ M]
+    (H : AddSubgroup M) : Module.Finite ℤ H :=
+  inferInstanceAs (Module.Finite ℤ H.toIntSubmodule)
+
+/-- On a subgroup `H` of `G` identified with `ℤ × ℤ` by `f`, a homomorphism `χ` restricts
+to `φ` exactly when `χ` and `φ` agree on the basis `f (1, 0)`, `f (0, 1)` of `H`. -/
+theorem AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int {G A : Type*} [AddGroup G]
+    [AddCommGroup A] (χ : G →+ A) {H : AddSubgroup G} (f : ℤ × ℤ ≃+ H) {φ : H →+ A} :
+    χ.domRestrict H = φ ↔
+      χ (f (1, 0)) = φ (f (1, 0)) ∧ χ (f (0, 1)) = φ (f (0, 1)) := by
+  refine ⟨fun h ↦ ⟨by simp [← h], by simp [← h]⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  -- Both sides agree on the image of the basis `(1, 0)`, `(0, 1)` under `f`.
+  have hcomp : (χ.domRestrict H).comp f.toAddMonoidHom = φ.comp f.toAddMonoidHom :=
+    (TauCeti.prodIntAddMonoidHomEquiv A).symm.injective (Prod.ext h₁ h₂)
+  ext x
+  simpa using DFunLike.congr_fun hcomp (f.symm x)

@@ -9,9 +9,10 @@ public import TauCeti.Analysis.Sobolev.Leibniz
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.Sobolev.Wkp.BoundedMultiplication
 import TauCeti.Analysis.Sobolev.Wkp.Exponent
 import TauCeti.Analysis.Sobolev.Wkp.Extension
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
@@ -63,7 +64,10 @@ vanishing off the support of `ζ` with `‖T‖ ≤ 2 M₁ ‖∇u‖ + M₂ ‖
 of finite measure, `ζ` compactly supported in `U` and `q ≤ p` finite, the product `ζ u` lies in
 `W^{2,q}_0(U)` with weak Hessian `ζ D²u + T`
 (`TauCeti.Wkp.exists_mem_wkp0Submodule_iteratedGradient_ae_eq`), and the remainder lies in `Lᵖ(U)`
-with `‖T‖ ≤ 2 M₁ ‖∇u‖ + M₂ ‖u‖` (`TauCeti.Wkp.memLp_leibnizRemainder_and_lpNorm_le`).
+with `‖T‖ ≤ 2 M₁ ‖∇u‖ + M₂ ‖u‖` (`TauCeti.Wkp.memLp_leibnizRemainder_and_lpNorm_le`). For `ζ`
+compactly supported in a set `K ⊆ Ω` and `p < ∞`, the product `ζ u`, extended by zero, lies in
+`W^{2,p}(E)` with value `1_K ζ u` and weak Hessian `1_Ω (ζ D²u + T)`
+(`TauCeti.Wkp.exists_value_ae_eq_indicator_mul`).
 
 ## References
 
@@ -163,6 +167,22 @@ theorem iteratedGradient_one_ae_eq_of_value_ae_eq_mul (hzeta : ContDiff ℝ ∞ 
   filter_upwards [(hasWeakFDerivOn_iteratedGradient 0 w).ae_eq h] with x hx
   simp only [hx, Pi.add_apply, value_succ, hfd, leibnizRemainder_def]
   abel
+
+/-- **The Leibniz remainder of a product is measurable.** If `u, w ∈ W^{2,p}(Ω)` and `w = ζ u`
+almost everywhere on `Ω` for a smooth `ζ`, then the Leibniz remainder
+`∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ` is almost everywhere strongly measurable on `Ω`: it is
+`D²w - ζ D²u`. -/
+theorem aestronglyMeasurable_leibnizRemainder_of_value_ae_eq_mul (hzeta : ContDiff ℝ ∞ zeta)
+    {u w : Wkp mu Omega p 2}
+    (hw : (value 2 w : E → ℝ) =ᵐ[mu.restrict Omega] fun x => zeta x * value 2 u x) :
+    AEStronglyMeasurable
+      (fun x => leibnizRemainder zeta (iteratedGradient 0 (lowerOrder 1 u) x) (value 2 u x) x)
+      (mu.restrict Omega) := by
+  refine ((Lp.aestronglyMeasurable (iteratedGradient 1 w)).sub
+    (hzeta.continuous.aestronglyMeasurable.smul
+      (Lp.aestronglyMeasurable (iteratedGradient 1 u)))).congr ?_
+  filter_upwards [iteratedGradient_one_ae_eq_of_value_ae_eq_mul hzeta hw] with x hx
+  rw [Pi.sub_apply, hx, Pi.smul_apply', add_sub_cancel_left]
 
 /-- **The weak Hessian of a product, minus the principal part.** If `u, w ∈ W^{2,p}(Ω)` and
 `w = ζ u` almost everywhere on `Ω` for a smooth `ζ` with `‖∇ζ‖ ≤ c₁` and `‖D²ζ‖ ≤ c₂`, and
@@ -274,8 +294,7 @@ theorem exists_iteratedGradient_one_ae_eq_smul_add_of_value_ae_eq_mul (hzeta : C
     filter_upwards [iteratedGradient_one_ae_eq_of_value_ae_eq_mul hzeta hw] with x hx
     rw [hx, add_sub_cancel_left]
   have hR := (memLp_leibnizRemainder_and_lpNorm_le le_rfl hM₁ hM₂ u
-    (((Lp.aestronglyMeasurable _).sub (hzeta.continuous.aestronglyMeasurable.smul
-      (Lp.aestronglyMeasurable _))).congr hDT)).1.ae_eq hDT.symm
+    (aestronglyMeasurable_leibnizRemainder_of_value_ae_eq_mul hzeta hw)).1.ae_eq hDT.symm
   have hζH : MemLp (fun x => zeta x • iteratedGradient 1 u x) p (mu.restrict Omega) := by
     convert (Lp.memLp (iteratedGradient 1 w)).sub hR using 1
     ext x
@@ -325,52 +344,66 @@ theorem exists_mem_wkp0Submodule_iteratedGradient_ae_eq {q : ENNReal} [Fact (1 �
     with x h1 h2 h3 h4
   rw [h1, h2, h3, h4]
 
+/-- **The cutoff of a `W^{2,p}` function, extended by zero.** For `p < ∞` and a smooth `ζ` with
+compact support in a set `K ⊆ Ω`, some `w ∈ W^{2,p}(E)` has value `1_K ζ u` and weak Hessian
+`1_Ω (ζ D²u + T)`, where `T = ∇ζ ⊗ ∇u + ∇u ⊗ ∇ζ + u D²ζ` is the Leibniz remainder
+(`TauCeti.leibnizRemainder`); the remainder is measurable on `Ω`. -/
+theorem exists_value_ae_eq_indicator_mul (hp_top : p ≠ ⊤) {K : Set E}
+    (hKΩ : K ⊆ Omega) (hzeta : ContDiff ℝ ∞ zeta) (hcpt : HasCompactSupport zeta)
+    (hts : tsupport zeta ⊆ K) (u : Wkp mu Omega p 2) :
+    ∃ w : Wkp mu ⊤ p 2,
+      (value 2 w : E → ℝ) =ᵐ[mu] K.indicator (fun x => zeta x * value 2 u x) ∧
+      (iteratedGradient 1 w : E → E →L[ℝ] E) =ᵐ[mu] (Omega : Set E).indicator (fun x =>
+        zeta x • (iteratedGradient 1 u x : E →L[ℝ] E) + leibnizRemainder zeta
+          (iteratedGradient 0 (lowerOrder 1 u) x) (value 2 u x) x) ∧
+      AEStronglyMeasurable (fun x => leibnizRemainder zeta
+        (iteratedGradient 0 (lowerOrder 1 u) x) (value 2 u x) x)
+        (mu.restrict (Omega : Set E)) := by
+  have hΩm := Omega.isOpen.measurableSet
+  have hz : ∀ x ∉ K, zeta x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport fun h => hx (hts h)
+  obtain ⟨w0, hw0, hwv⟩ :=
+    exists_mem_wkp0Submodule_value_ae_eq_mul hp_top hzeta hcpt (hts.trans hKΩ) 2 u
+  obtain ⟨W, rfl⟩ : ∃ W : Wkp0 mu Omega p 2, (W : Wkp mu Omega p 2) = w0 :=
+    ⟨⟨w0, hw0⟩, rfl⟩
+  have hD0 := iteratedGradient_one_ae_eq_of_value_ae_eq_mul hzeta hwv
+  have hv := coeFn_extendByZeroLpₗᵢ ℝ hΩm.nullMeasurableSet (SetLike.coe_subset_coe.mpr le_top)
+    (value 2 (W : Wkp mu Omega p 2))
+  have hD := Wkp0.iteratedGradient_extendByZeroₗᵢ_ae_eq_indicator le_top 1 W
+  rw [Filter.EventuallyEq, Measure.ae_restrict_coe_opens_top] at hv hD
+  refine ⟨Wkp0.extendByZeroₗᵢ le_top 2 W, ?_, ?_, ?_⟩
+  · rw [Wkp0.value_extendByZeroₗᵢ]
+    filter_upwards [hv, (ae_restrict_iff' hΩm).1 hwv] with x h₁ h₂
+    rw [h₁]
+    by_cases hxΩ : x ∈ (Omega : Set E)
+    · rw [Set.indicator_of_mem hxΩ, h₂ hxΩ]
+      by_cases hxK : x ∈ K
+      · rw [Set.indicator_of_mem hxK]
+      · rw [Set.indicator_of_notMem hxK, hz x hxK, zero_mul]
+    · rw [Set.indicator_of_notMem hxΩ, Set.indicator_of_notMem fun h => hxΩ (hKΩ h)]
+  · filter_upwards [hD, (ae_restrict_iff' hΩm).1 hD0] with x h₁ h₂
+    rw [h₁]
+    by_cases hxΩ : x ∈ (Omega : Set E)
+    · rw [Set.indicator_of_mem hxΩ, Set.indicator_of_mem hxΩ, h₂ hxΩ]
+    · rw [Set.indicator_of_notMem hxΩ, Set.indicator_of_notMem hxΩ]
+  · exact aestronglyMeasurable_leibnizRemainder_of_value_ae_eq_mul hzeta hwv
+
 /-- **Multiplication by a `Cᵏ` function in `W^{k,p}`.** Let `Ω` have compact closure inside a set
 `U` of unique differentiability, for instance an open set. If `ψ` is `Cᵏ` on `U` and
 `u ∈ W^{k,p}(Ω)`, then `ψ u` lies in `W^{k,p}(Ω)`: some element of `W^{k,p}(Ω)` has value `ψ u`
 almost everywhere on `Ω`.
 
 The hypothesis asks for as many derivatives of `ψ` as the Sobolev order. No bound on `ψ` or its
-derivatives is assumed: they are bounded on the compact set `closure Ω`, which is all the proof
-uses. The set `U` need not be open, so `ψ` may be `Cᵏ` only up to the
-boundary of `Ω`, as for the chart reading of a smooth function on a manifold with boundary. On
-`Ω` the derivative of `ψ` within `U` is its derivative. -/
+derivatives is assumed: they are bounded on the compact set `closure Ω`, so this is a case of
+`TauCeti.Wkp.exists_value_ae_eq_mul_of_bddDerivOn`. The set `U` need not be open, so `ψ` may be
+`Cᵏ` only up to the boundary of `Ω`, as for the chart reading of a smooth function on a manifold
+with boundary. On `Ω` the derivative of `ψ` within `U` is its derivative. -/
 theorem exists_value_ae_eq_mul_of_contDiffOn {U : Set E} (hU : UniqueDiffOn ℝ U)
     (hΩ : IsCompact (closure (Omega : Set E))) (hΩU : closure (Omega : Set E) ⊆ U) (k : ℕ)
     {psi : E → ℝ} (hpsi : ContDiffOn ℝ k psi U) (u : Wkp mu Omega p k) :
     ∃ w : Wkp mu Omega p k, (value k w : E → ℝ) =ᵐ[mu.restrict Omega]
-      fun x => psi x * value k u x := by
-  -- A function continuous on `U` is bounded on `Ω`, so multiplying by it preserves `Lᵖ(Ω)`.
-  have hLp : ∀ {phi : E → ℝ}, ContinuousOn phi U → ∀ f : Lp ℝ p (mu.restrict Omega),
-      ∃ g : Lp ℝ p (mu.restrict Omega), (g : E → ℝ) =ᵐ[mu.restrict Omega]
-        fun x => phi x * f x := fun {phi} hphi f => by
-    have h : MemLp (fun x => phi x * f x) p (mu.restrict Omega) :=
-      ((hphi.mono hΩU).memLp_top_restrict_of_subset_isCompact hΩ Omega.isOpen.measurableSet
-        subset_closure).fun_mul (Lp.memLp f)
-    exact ⟨h.toLp _, h.coeFn_toLp⟩
-  induction k generalizing psi with
-  | zero => simpa only [value_zero] using hLp hpsi.continuousOn (value 0 u)
-  | succ k ih =>
-    obtain ⟨g, hg⟩ := hLp hpsi.continuousOn (value (k + 1) u)
-    set b := stdOrthonormalBasis ℝ E
-    refine (exists_value_eq_of_forall_hasWeakLineDerivOn b g k fun i => ?_).imp
-      fun w (hw : value (k + 1) w = g) => hw ▸ hg
-    -- `∂ᵢ(ψ u) = ψ ∂ᵢu + (∂ᵢψ) u`, and both summands lie in `W^{k,p}(Ω)` by induction. On `Ω` the
-    -- derivative of `ψ` is its derivative within `U`, which is `Cᵏ` on `U`.
-    obtain ⟨d, hd⟩ := exists_hasWeakLineDerivOn_value k u (b i)
-    obtain ⟨w₁, hw₁⟩ := ih (hpsi.of_le (by simp)) d
-    obtain ⟨w₂, hw₂⟩ := ih ((hpsi.fderivWithin hU (by simp)).clm_apply contDiffOn_const)
-      (lowerOrder k u)
-    refine ⟨w₁ + w₂, (((hd.contDiffOn_smul_of_ne_zero (hpsi.mono (subset_closure.trans hΩU))
-      (by simp)).congr_ae
-      ?_).congr_ae_deriv ?_)⟩
-    · filter_upwards [hg] with x hx
-      rw [hx, smul_eq_mul]
-    · filter_upwards [value_add k w₁ w₂ ▸ Lp.coeFn_add (value k w₁) (value k w₂), hw₁, hw₂,
-        ae_restrict_mem Omega.isOpen.measurableSet] with x hx h₁ h₂ hxΩ
-      rw [hx, Pi.add_apply, h₁, h₂, ← value_succ, smul_eq_mul, smul_eq_mul,
-        fderivWithin_of_mem_nhds (Filter.mem_of_superset (Omega.isOpen.mem_nhds hxΩ)
-          (subset_closure.trans hΩU))]
+      fun x => psi x * value k u x :=
+  exists_value_ae_eq_mul_of_bddDerivOn
+    (hpsi.bddDerivOn_of_isCompact_closure hU Omega.isOpen hΩ hΩU) u
 
 /-- **Multiplication by a compactly supported smooth function in `W^{k,p}`.** If `ψ` is smooth with
 compact support and `u ∈ W^{k,p}(Ω)`, then `ψ u` lies in `W^{k,p}(Ω)`: some element of

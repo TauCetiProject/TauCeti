@@ -42,9 +42,15 @@ An endomorphism acting as a scalar `a` from a monoid acting on the module has `k
 as `a ^ k` (`Module.End.pow_apply_eq_pow_smul`), so it is `1` once `a ^ k = 1`
 (`Module.End.pow_eq_one_of_apply_eq_smul`).
 
+Iterates of endomorphisms intertwined by a semilinear map are intertwined
+(`Module.End.pow_apply_of_comp_eq`). If `g A = B g` and `A` kills `v`, then `B` kills `g v`
+(`Module.End.apply_eq_zero_of_semiconjBy`).
+
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
-(`Submodule.le_comap_of_fixed`), and a submodule invariant under two endomorphisms is invariant
-under their difference (`Module.End.invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub`).
+(`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
+does each power of `f` (`Submodule.le_comap_pow_of_le_comap_sup`). A submodule invariant under
+two endomorphisms is invariant under their difference
+(`Module.End.invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub`).
 -/
 
 public section
@@ -172,6 +178,19 @@ theorem pow_eq_one_of_apply_eq_smul {R M X : Type*} [Semiring R] [AddCommMonoid 
     (hk : a ^ k = 1) : S ^ k = 1 :=
   LinearMap.ext fun x ↦ by rw [pow_apply_eq_pow_smul S hS, hk, one_smul, one_apply_eq_self]
 
+/-- Iterates of intertwined endomorphisms are intertwined: if `f ∘ g = g₂ ∘ f`, then
+`(g₂ ^ k) (f m) = f ((g ^ k) m)`. This is the pointwise form of `commute_pow_left_of_commute`. -/
+theorem pow_apply_of_comp_eq {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid M₂] [Module R₂ M₂] {σ₁₂ : R →+* R₂} {f : M →ₛₗ[σ₁₂] M₂}
+    {g : Module.End R M} {g₂ : Module.End R₂ M₂} (h : f.comp g = g₂.comp f) (k : ℕ) (m : M) :
+    (g₂ ^ k) (f m) = f ((g ^ k) m) :=
+  LinearMap.congr_fun (commute_pow_left_of_commute h.symm k) m
+
+/-- If `g A = B g` and `A` kills `v`, then `B` kills `g v`. -/
+theorem apply_eq_zero_of_semiconjBy {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {g A B : Module.End R M} (h : SemiconjBy g A B) {v : M} (hv : A v = 0) : B (g v) = 0 := by
+  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hv, map_zero]
+
 end Module.End
 
 namespace Submodule
@@ -181,6 +200,14 @@ theorem le_comap_of_fixed {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R
     (p : Submodule R V) (f : Module.End R V)
     (hfix : ∀ y ∈ p, f y = y) : p ≤ p.comap f :=
   fun y hy ↦ by rw [Submodule.mem_comap, hfix y hy]; exact hy
+
+/-- If an endomorphism maps `p` into `p ⊔ q` and leaves `q` invariant, so does each of its powers.
+This is the relative form of `Submodule.le_comap_pow_of_le_comap`. -/
+theorem le_comap_pow_of_le_comap_sup {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    (p : Submodule R V) {q : Submodule R V} {f : Module.End R V} (hp : p ≤ (p ⊔ q).comap f)
+    (hq : q ≤ q.comap f) (k : ℕ) : p ≤ (p ⊔ q).comap (f ^ k) :=
+  le_sup_left.trans <|
+    (p ⊔ q).le_comap_pow_of_le_comap (sup_le hp (hq.trans (comap_mono le_sup_right))) k
 
 end Submodule
 
@@ -195,3 +222,21 @@ theorem invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub :
   fun p ⟨hfp, hgp⟩ _ hx ↦ p.sub_mem (hfp hx) (hgp hx)
 
 end Module.End
+
+
+/-- Applying forward iterates after at least as many inverse iterates cancels the common power. -/
+theorem LinearEquiv.pow_apply_inv_pow {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (e : M ≃ₗ[R] M) {k n : ℕ} (hkn : k ≤ n) (x : M) :
+    ((e : Module.End R M) ^ k) (((e.symm : Module.End R M) ^ n) x) =
+      ((e.symm : Module.End R M) ^ (n - k)) x := by
+  have he : (e : Module.End R M) * (e.symm : Module.End R M) = 1 := by
+    ext y
+    exact e.apply_symm_apply y
+  have hpow := pow_mul_pow_eq_one k he
+  have hmul : (e : Module.End R M) ^ k * (e.symm : Module.End R M) ^ n =
+      (e.symm : Module.End R M) ^ (n - k) := calc
+    _ = (e : Module.End R M) ^ k * (e.symm : Module.End R M) ^ (k + (n - k)) :=
+      congrArg (fun m ↦ (e : Module.End R M) ^ k * (e.symm : Module.End R M) ^ m)
+        (Nat.add_sub_of_le hkn).symm
+    _ = _ := by rw [pow_add, ← mul_assoc, hpow, one_mul]
+  exact congrFun (congrArg (fun f : Module.End R M ↦ (f : M → M)) hmul) x

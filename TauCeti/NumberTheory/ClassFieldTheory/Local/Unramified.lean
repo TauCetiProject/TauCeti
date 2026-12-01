@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.ArtinMap
 public import TauCeti.NumberTheory.LocalField.Unramified.Coordinate
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Cyclic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.UnitsLayer
-import TauCeti.NumberTheory.LocalField.UnitsDecomposition
+import TauCeti.NumberTheory.LocalField.Units.Decomposition
 
 /-!
 # Finite unramified local reciprocity
@@ -100,7 +100,7 @@ theorem frobeniusCharacter_frobenius :
     Group.Abelianization.equivOfComm_symm_apply, Group.Abelianization.lift_apply_of,
     MonoidHom.id_apply,
     zmodMulEquivOfGenerator_symm_apply_generator]
-  simpa using ZMod.toRatAddCircle_natCast (Module.finrank K L) 1
+  exact ZMod.toRatAddCircle_one _
 
 /-- The Frobenius character detects every element of the abelianized Galois group. -/
 theorem injective_frobeniusCharacter : Function.Injective (frobeniusCharacter K L) := by

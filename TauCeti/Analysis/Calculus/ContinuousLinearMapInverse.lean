@@ -51,15 +51,22 @@ curve through `1` with the constant `C`; the latter involves no inversion.
 * `HasFDerivAt.clm_inverse`, `HasFDerivAt.clm_inverse_of_completeSpace`,
   `DifferentiableAt.fderiv_clm_inverse`: the derivative `∂ᵥ(f⁻¹) = -f⁻¹ (∂ᵥ f) f⁻¹` of an inverse
   family along a direction.
+* `TauCeti.norm_fderiv_le_of_comp_eq_id`: the bound `‖dg‖ ≤ D B' D` on the derivative of a
+  pointwise two-sided inverse `g` of `f`, from `‖g‖ ≤ D` and `‖df‖ ≤ B'`.
+* `TauCeti.contDiffOn_of_comp_eq_id`: a pointwise two-sided inverse of a `C^n` family on a set is
+  `C^n` on that set.
 * `HasDerivAt.clm_inverse_of_completeSpace`: the Banach-space specialization for a one-variable
   inverse family.
+* `TauCeti.hasDerivAt_of_comp_eq_id`: the derivative `g' = -g A' g` of a pointwise two-sided
+  inverse `g` of a one-variable family `A` near the base point.
 * `HasDerivAt.clm_inverse_apply_of_completeSpace`: the Banach-space specialization acting on a
   vector curve.
 * `ContDiffAt.inverse` and `ContDiff.inverse`: the ring inverse of a `C^n` family of units
   is `C^n`; `ContinuousAt.ringInverse` is the continuous version, on any topological domain.
 * `TauCeti.iteratedDeriv_ringInverse_add_smul`: all derivatives of the ring inverse of an
   affine pencil, at any parameter where the pencil is a unit;
-  `TauCeti.iteratedDeriv_ringInverse_one_sub_smul` is the commutative form for `1 - r • P`.
+  `TauCeti.iteratedDeriv_ringInverse_one_sub_smul` is the commutative form for `1 - r • P`, and
+  `TauCeti.iteratedDeriv_succ_smul_ringInverse_one_sub_smul` gives those of `r • (1 - r • P)⁻¹`.
 * `DifferentiableAt.deriv_eq_mul_sub_mul_of_mul_eq_mul`: a family `K` with `K t * P t = P t * C`
   and `P` of velocity `Z` through `1` has velocity `Z * C - C * Z` at that point.
 
@@ -179,8 +186,7 @@ theorem ContinuousLinearMap.IsInvertible.norm_inverse_le_of_mul_norm_sub_lt [Com
       _ ≤ ‖y‖ + ‖((f : E →L[𝕜] F) - A) x‖ := norm_sub_le _ _
       _ ≤ ‖y‖ + ‖(f : E →L[𝕜] F) - A‖ * ‖x‖ := by gcongr; exact le_opNorm _ _
   have hx : ‖x‖ ≤ M * ‖A x‖ := by
-    calc ‖x‖ = ‖A.inverse (A x)‖ := by simp [hA.inverse_apply_self]
-      _ ≤ ‖A.inverse‖ * ‖A x‖ := le_opNorm _ _
+    calc ‖x‖ ≤ ‖A.inverse‖ * ‖A x‖ := hA.norm_le_norm_inverse_mul_norm x
       _ ≤ M * ‖A x‖ := by gcongr
   rw [div_mul_eq_mul_div, le_div_iff₀ hδ]
   nlinarith [mul_le_mul_of_nonneg_left hAx hM0]
@@ -291,6 +297,37 @@ theorem DifferentiableAt.fderiv_clm_inverse [CompleteSpace G] (hf : Differentiab
       -((f x).inverse.comp ((fderiv 𝕜 f x v).comp (f x).inverse)) := by
   simp [(hf.hasFDerivAt.clm_inverse_of_completeSpace hx).fderiv]
 
+/-- The derivative of a pointwise two-sided inverse `g` of a family `f` of continuous linear maps
+is `dg = -g (df) g`, so it is bounded by `D B' D` at a point where `‖g‖ ≤ D` and `‖df‖ ≤ B'`. -/
+theorem TauCeti.norm_fderiv_le_of_comp_eq_id {g : E → H →L[𝕜'] G} {D B' : ℝ}
+    (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt 𝕜 g x) (hgB : ‖g x‖ ≤ D)
+    (hf'B : ‖fderiv 𝕜 f x‖ ≤ B') (hgf : ∀ y, (g y).comp (f y) = ContinuousLinearMap.id 𝕜' G)
+    (hfg : ∀ y, (f y).comp (g y) = ContinuousLinearMap.id 𝕜' H) :
+    ‖fderiv 𝕜 g x‖ ≤ D * B' * D := by
+  have hD : 0 ≤ D := (norm_nonneg _).trans hgB
+  have hB' : 0 ≤ B' := (norm_nonneg (fderiv 𝕜 f x)).trans hf'B
+  obtain rfl : g = fun y ↦ (f y).inverse :=
+    funext fun y ↦ (ContinuousLinearMap.inverse_eq (hfg y) (hgf y)).symm
+  have hd := (hf.hasFDerivAt.clm_inverse
+    (ContinuousLinearMap.IsInvertible.of_inverse (hfg x) (hgf x)) hg).fderiv
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun e ↦ ?_
+  simp only [hd, neg_apply, ContinuousLinearMap.comp_apply, norm_neg]
+  calc ‖(f x).inverse.comp ((fderiv 𝕜 f x e).comp (f x).inverse)‖
+      ≤ D * ((B' * ‖e‖) * D) := by
+        refine ((f x).inverse.opNorm_comp_le _).trans (mul_le_mul hgB ?_ (by positivity) hD)
+        refine (ContinuousLinearMap.opNorm_comp_le _ _).trans
+          (mul_le_mul ?_ hgB (norm_nonneg _) (by positivity))
+        exact ((fderiv 𝕜 f x).le_opNorm e).trans (by gcongr)
+    _ = D * B' * D * ‖e‖ := by ring
+
+/-- A pointwise two-sided inverse `g` of a `C^n` family `f` of continuous linear maps between
+Banach spaces is `C^n` on every set on which it inverts `f`. -/
+theorem TauCeti.contDiffOn_of_comp_eq_id [CompleteSpace G] {g : E → H →L[𝕜'] G}
+    (hf : ContDiffOn 𝕜 n f s) (hgf : ∀ y ∈ s, (g y).comp (f y) = ContinuousLinearMap.id 𝕜' G)
+    (hfg : ∀ y ∈ s, (f y).comp (g y) = ContinuousLinearMap.id 𝕜' H) : ContDiffOn 𝕜 n g s :=
+  (hf.clm_inverse fun y hy ↦ .of_inverse (hfg y hy) (hgf y hy)).congr
+    fun y hy ↦ (ContinuousLinearMap.inverse_eq (hfg y hy) (hgf y hy)).symm
+
 end ScalarTower
 
 variable {t₀ : 𝕜} {A : 𝕜 → E →L[𝕜] F} {A' : E →L[𝕜] F} {w : 𝕜 → F} {w' : F}
@@ -322,6 +359,20 @@ theorem HasDerivAt.clm_inverse_of_completeSpace [CompleteSpace E]
     HasDerivAt (fun t => (A t).inverse)
       (-((A t₀).inverse.comp (A'.comp (A t₀).inverse))) t₀ := by
   simpa using (hA.hasFDerivAt.clm_inverse_of_completeSpace hA0Inv).hasDerivAt
+
+/-- The derivative of a pointwise two-sided inverse `g` of a family `A` of continuous linear maps
+between Banach spaces, where `g` inverts `A` near `t₀`: `g' = -g A' g`. -/
+theorem TauCeti.hasDerivAt_of_comp_eq_id [CompleteSpace E] {g : 𝕜 → F →L[𝕜] E}
+    (hA : HasDerivAt A A' t₀)
+    (hgA : ∀ᶠ t in 𝓝 t₀, (g t).comp (A t) = ContinuousLinearMap.id 𝕜 E)
+    (hAg : ∀ᶠ t in 𝓝 t₀, (A t).comp (g t) = ContinuousLinearMap.id 𝕜 F) :
+    HasDerivAt g (-((g t₀).comp (A'.comp (g t₀)))) t₀ := by
+  have hg : (fun t ↦ (A t).inverse) =ᶠ[𝓝 t₀] g := by
+    filter_upwards [hgA, hAg] with t h₁ h₂
+    exact ContinuousLinearMap.inverse_eq h₂ h₁
+  rw [← hg.eq_of_nhds]
+  exact (hA.clm_inverse_of_completeSpace
+    (.of_inverse hAg.self_of_nhds hgA.self_of_nhds)).congr_of_eventuallyEq hg.symm
 
 /-- The derivative of an inverse family of continuous linear maps between Banach spaces, acting
 on a differentiable vector curve. -/
@@ -356,6 +407,14 @@ theorem ContinuousAt.ringInverse {Y : Type*} [TopologicalSpace Y] {f : Y → R} 
 theorem ContDiff.inverse {f : X → R} (hf : ContDiff 𝕜 n f) (hfu : ∀ x, IsUnit (f x)) :
     ContDiff 𝕜 n (fun y => Ring.inverse (f y)) :=
   contDiff_iff_contDiffAt.2 fun x => hf.contDiffAt.inverse (hfu x)
+
+/-- The ring inverse is `C^n` on a set where the family is `C^n` and takes unit values. -/
+theorem ContDiffOn.inverse {f : X → R} {s : Set X} (hf : ContDiffOn 𝕜 n f s)
+    (hfu : ∀ x ∈ s, IsUnit (f x)) : ContDiffOn 𝕜 n (fun x ↦ Ring.inverse (f x)) s := by
+  intro x hx
+  have hinv : ContDiffAt 𝕜 n Ring.inverse (f x) :=
+    (hfu x hx).unit_spec ▸ contDiffAt_ringInverse 𝕜 (hfu x hx).unit
+  exact hinv.comp_contDiffWithinAt x (hf x hx)
 
 /-- All derivatives of the ring inverse of an affine pencil at a unit value, with the
 noncommutative product order preserved. No invertibility away from the evaluation point is
@@ -417,6 +476,55 @@ theorem TauCeti.iteratedDeriv_ringInverse_one_sub_smul (P : R) (j : ℕ) {r : �
     rw [hc.mul_pow, ← mul_assoc, ← (hc.pow_left j).eq, mul_assoc, ← pow_succ']
   rw [iteratedDeriv_ringInverse_add_smul 1 (-P) j hr, neg_mul, ← hI]
   rcases Nat.even_or_odd j with h | h <;> simp [h.neg_one_pow, h.neg_pow]
+
+/-- `∂_r^(j + 1) (r (1 - r P)⁻¹) = (j + 1)! P ^ j ((1 - r P)⁻¹) ^ (j + 2)` where `1 - r P` is a
+unit. By Leibniz's rule it is `r ∂_r^(j + 1) (1 - r P)⁻¹ + (j + 1) ∂_r^j (1 - r P)⁻¹`, and
+`1 + r P (1 - r P)⁻¹ = (1 - r P)⁻¹`; for `j = 0` the derivative is `((1 - r P)⁻¹) ^ 2`. -/
+theorem TauCeti.iteratedDeriv_succ_smul_ringInverse_one_sub_smul (P : R) (j : ℕ) {r : 𝕜}
+    (hr : IsUnit (1 - r • P)) :
+    iteratedDeriv (j + 1) (fun s : 𝕜 => s • Ring.inverse (1 - s • P)) r =
+      (Nat.factorial (j + 1) : 𝕜) • (P ^ j * Ring.inverse (1 - r • P) ^ (j + 2)) := by
+  set I := Ring.inverse (1 - r • P)
+  have hI : ContDiffAt 𝕜 (j + 1) (fun s : 𝕜 => Ring.inverse (1 - s • P)) r :=
+    ContDiffAt.inverse (by fun_prop) hr
+  have hid (i : ℕ) : iteratedDeriv i (fun s : 𝕜 => s • (1 : R)) r =
+      iteratedDeriv i (fun s : 𝕜 => s) r • (1 : R) :=
+    iteratedDeriv_smul_const (f := fun s : 𝕜 => s) (by fun_prop) 1
+  -- Leibniz's rule for `r • (1 - r P)⁻¹ = (r • 1) (1 - r P)⁻¹`: only two terms survive.
+  have hsum : iteratedDeriv (j + 1) (fun s : 𝕜 => s • Ring.inverse (1 - s • P)) r =
+      (Nat.factorial j : 𝕜) • (((j : R) + 1) * (P ^ j * I ^ (j + 1))) +
+        (Nat.factorial (j + 1) : 𝕜) • r • (P ^ (j + 1) * I ^ (j + 1 + 1)) := by
+    have hmul : (fun s : 𝕜 => s • Ring.inverse (1 - s • P)) =
+        fun s => (s • (1 : R)) * Ring.inverse (1 - s • P) := by
+      funext s
+      rw [smul_one_mul]
+    rw [hmul, iteratedDeriv_fun_mul (by fun_prop) hI, Finset.sum_range_succ',
+      Finset.sum_range_succ']
+    simp [hid, iteratedDeriv_fun_id, iteratedDeriv_ringInverse_one_sub_smul P _ hr, I]
+  have hcomm : Commute P I :=
+    ((Commute.one_right P).sub_right ((Commute.refl P).smul_right r)).ringInverse_right
+  have hI1 : I = 1 + r • (P * I) := by
+    have h := Ring.mul_inverse_cancel _ hr
+    rw [sub_mul, one_mul, smul_mul_assoc] at h
+    rw [← h, sub_add_cancel]
+  have hPI : P ^ j * I ^ (j + 1) * (P * I) = P ^ (j + 1) * I ^ (j + 2) := by
+    calc P ^ j * I ^ (j + 1) * (P * I) = P ^ j * (I ^ (j + 1) * P) * I := by
+          simp only [mul_assoc]
+      _ = P ^ j * P * (I ^ (j + 1) * I) := by
+          rw [← (hcomm.pow_right _).eq]
+          simp only [mul_assoc]
+      _ = P ^ (j + 1) * I ^ (j + 2) := by rw [← pow_succ, ← pow_succ]
+  -- since `(1 - r P)⁻¹ = 1 + r P (1 - r P)⁻¹`
+  have key : P ^ j * I ^ (j + 2) = P ^ j * I ^ (j + 1) + r • (P ^ (j + 1) * I ^ (j + 2)) := by
+    calc P ^ j * I ^ (j + 2) = P ^ j * I ^ (j + 1) * (1 + r • (P * I)) := by
+          rw [← hI1, pow_succ I (j + 1), mul_assoc]
+      _ = _ := by rw [mul_add, mul_one, mul_smul_comm, hPI]
+  have hcast : ((j : R) + 1) * (P ^ j * I ^ (j + 1)) = ((j : 𝕜) + 1) • (P ^ j * I ^ (j + 1)) := by
+    rw [Algebra.smul_def]
+    simp
+  rw [hsum, hcast, key, Nat.factorial_succ]
+  push_cast
+  module
 
 omit [HasSummableGeomSeries R] in
 /-- If `K t * P t = P t * C` for all `t`, `P t₀ = 1`, `P` has derivative `Z` at `t₀` and `K` is

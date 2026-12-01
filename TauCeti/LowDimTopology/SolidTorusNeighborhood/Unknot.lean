@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Circle
+public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Analysis.Complex.Euclidean.Four
 public import TauCeti.Analysis.Normed.Lp.ProdLp.Sphere
 public import TauCeti.Geometry.Sphere.LinearIsometry
@@ -230,6 +230,14 @@ theorem unknotExteriorHomeomorph_exteriorBoundaryInclusion (r : Circle × Circle
   refine congrArg _ (Subtype.ext ?_)
   rw [unknotExteriorHomeomorph_symm_boundaryInclusion, Prod.swap_swap,
     IsSolidTorusNeighborhood.coe_exteriorBoundaryInclusion_apply]
+
+/-- The identification `TauCeti.unknotExteriorHomeomorph` of the exterior of the unknot with the
+solid torus carries the boundary torus of the exterior into `∂D² × S¹`. -/
+theorem unknotExteriorHomeomorph_exteriorBoundaryInclusion_mem_range (r : Circle × Circle) :
+    unknotExteriorHomeomorph
+        (isSolidTorusNeighborhood_unknotSolidTorus.exteriorBoundaryInclusion r) ∈
+      range SolidTorus.boundaryInclusion :=
+  ⟨r.swap, (unknotExteriorHomeomorph_exteriorBoundaryInclusion r).symm⟩
 
 /-- The exterior of the unknot misses the unknot. -/
 theorem unknotExteriorHomeomorph_symm_notMem_range (p : SolidTorus) :

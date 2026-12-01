@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.HochschildCohomology.Coboundary
+public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
+public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 import TauCeti.Algebra.Homology.ModuleCat.Basic
@@ -23,10 +25,23 @@ Let `A` be an algebra over a commutative ring `R` and `M` an `A`-bimodule, writt
 `  + (-1)ⁿ⁺¹ ψ(a₀, …, aₙ₋₁) aₙ`,
 
 they form the Hochschild cochain complex `TauCeti.hochschildBimoduleCochainComplex R A M`, whose
-cohomology is the Hochschild cohomology `HHⁿ(A, M)`. The degree of a cochain is its number of
-arguments. For `M = A`, with the actions by left and right multiplication, this is the Hochschild
-cohomology `HHⁿ(A, A)` of an ordinary associative algebra, whose degree-two classes are the
-infinitesimal deformations of `A` and whose degree-three classes contain the obstructions.
+cohomology is the Hochschild cohomology `HHⁿ(A, M)`.
+
+The cochains form a cosimplicial `R`-module `Y(A, M)`, `TauCeti.hochschildBimoduleCosimplicial`,
+whose cofaces are the cofaces `∂ᵢ` of `δ` and whose codegeneracies
+`TauCeti.hochschildBimoduleCodegeneracy` insert the unit as an argument,
+`(σⱼψ)(a₀, …, aₙ₋₁) = ψ(a₀, …, aⱼ₋₁, 1, aⱼ, …, aₙ₋₁)`. It is assembled from its cofaces and
+codegeneracies through Mathlib's presentation `SimplexCategoryGenRel` of the simplex category, as
+the Hochschild simplicial module `TauCeti.hochschildSimplicial` of the chains is. The cochain
+complex is its alternating coface map complex, so its differential is `δ = ∑ᵢ (-1)ⁱ ∂ᵢ`
+(`TauCeti.hochschildBimoduleCochainComplex_d`), and the normalized cochains of
+`TauCeti.RingTheory.HochschildCohomology.Normalized` are the cochains killed by every
+codegeneracy.
+
+The degree of a cochain is its number of arguments. For `M = A`, with the actions by left and right
+multiplication, this is the Hochschild cohomology `HHⁿ(A, A)` of an ordinary associative algebra,
+whose degree-two classes are the infinitesimal deformations of `A` and whose degree-three classes
+contain the obstructions.
 
 The class map `TauCeti.hochschildBimoduleCohomology.mk` is surjective, and its kernel consists
 exactly of the coboundaries. In degree zero there are no coboundaries and the cocycles are the
@@ -37,7 +52,9 @@ coboundaries the inner derivations `a ↦ a m - m a`.
 
 * `TauCeti.hochschildBimoduleCocycles`, `TauCeti.hochschildBimoduleCoboundaries`: Hochschild
   cocycles and coboundaries with coefficients in `M`.
-* `TauCeti.hochschildBimoduleCochainComplex`: the Hochschild cochain complex `C^•(A, M)`.
+* `TauCeti.hochschildBimoduleCosimplicial`: the Hochschild cosimplicial module `Y(A, M)`.
+* `TauCeti.hochschildBimoduleCochainComplex`: the Hochschild cochain complex `C^•(A, M)`, the
+  alternating coface map complex of `Y(A, M)`.
 * `TauCeti.hochschildBimoduleCohomology`: the Hochschild cohomology `HHⁿ(A, M)`.
 * `TauCeti.hochschildBimoduleCohomology.mk`: the class of a Hochschild cocycle.
 * `TauCeti.hochschildBimoduleCohomology.desc`: the linear map out of Hochschild cohomology induced
@@ -45,6 +62,10 @@ coboundaries the inner derivations `a ↦ a m - m a`.
 
 ## Main results
 
+* `TauCeti.hochschildBimoduleCosimplicial_δ`, `TauCeti.hochschildBimoduleCosimplicial_σ`: the
+  cofaces and codegeneracies of `Y(A, M)`.
+* `TauCeti.hochschildBimoduleCochainComplex_d`: the differential of `C^•(A, M)` is the Hochschild
+  coboundary.
 * `TauCeti.hochschildBimoduleCohomology.mk_eq_homologyπ`: the class of a cocycle is the homology
   class of any cycle of the cochain complex representing it.
 * `TauCeti.hochschildBimoduleCohomology.mk_surjective`,
@@ -54,6 +75,7 @@ coboundaries the inner derivations `a ↦ a m - m a`.
 * `TauCeti.mem_hochschildBimoduleCocycles_zero_iff`: the degree-zero cocycles are the central
   elements.
 * `TauCeti.mem_hochschildBimoduleCocycles_one_iff`: the degree-one cocycles are the derivations.
+* `TauCeti.mem_hochschildBimoduleCocycles_two_iff`: the degree-two cocycle identity, explicitly.
 * `TauCeti.mem_hochschildBimoduleCoboundaries_one_iff`,
   `TauCeti.hochschildBimoduleCohomology.mk_one_eq_zero_iff`: a degree-one cochain is a coboundary
   exactly when it is an inner derivation.
@@ -156,6 +178,19 @@ theorem mem_hochschildBimoduleCocycles_one_iff (ψ : (Fin 1 → A) →ₘₗ[R] 
     MultilinearMap.ofSubsingleton_apply_apply]
 
 variable {R A M} in
+/-- A degree-two cochain is a cocycle exactly when
+`a • ψ(b, c) - ψ(a b, c) + ψ(a, b c) - ψ(a, b) • c = 0` for all `a`, `b`, `c`. -/
+theorem mem_hochschildBimoduleCocycles_two_iff (ψ : (Fin 2 → A) →ₘₗ[R] M) :
+    ψ ∈ hochschildBimoduleCocycles R A M 2 ↔
+      ∀ a b c : A, a • ψ ![b, c] - ψ ![a * b, c] + ψ ![a, b * c] - op c • ψ ![a, b] = 0 := by
+  rw [mem_hochschildBimoduleCocycles_iff]
+  refine ⟨fun h a b c ↦ ?_, fun h ↦ ?_⟩
+  · rw [← hochschildBimoduleCoboundary_two_apply, h, zero_apply]
+  · ext x
+    rw [← FinVec.etaExpand_eq x]
+    exact (hochschildBimoduleCoboundary_two_apply ψ (x 0) (x 1) (x 2)).trans (h _ _ _)
+
+variable {R A M} in
 /-- A degree-one cochain is a coboundary exactly when it is an inner derivation
 `a ↦ a • m - op a • m`. -/
 theorem mem_hochschildBimoduleCoboundaries_one_iff
@@ -178,6 +213,111 @@ theorem mem_hochschildBimoduleCoboundaries_one_iff
 
 end Cocycles
 
+section Cosimplicial
+
+universe u v w
+
+variable (R : Type u) (A : Type v) (M : Type w) [CommRing R] [Semiring A] [Algebra R A]
+  [AddCommGroup M] [Module R M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower R A M]
+  [IsScalarTower R Aᵐᵒᵖ M]
+
+/-- The Hochschild cochains on the generating cofaces and codegeneracies of the simplex
+category. -/
+-- Public and exposed because the exposed body of `hochschildBimoduleCosimplicial` refers to it, so
+-- that the terms of the cosimplicial module compute.
+@[expose] def hochschildBimoduleQuiver : FreeSimplexQuiver ⥤q ModuleCat.{max v w} R where
+  obj n := ModuleCat.of R ((Fin n.len → A) →ₘₗ[R] M)
+  map f := match f with
+    | .δ i => ModuleCat.ofHom (hochschildBimoduleCoface R A M i)
+    | .σ i => ModuleCat.ofHom (hochschildBimoduleCodegeneracy R A M _ i)
+
+/-- The lift of the quiver map to paths agrees with it on generators. -/
+private lemma hochschildBimodulePaths_map {a b : FreeSimplexQuiver} (f : a ⟶ b) :
+    (Paths.lift (hochschildBimoduleQuiver R A M)).map ((Paths.of _).map f) =
+      (hochschildBimoduleQuiver R A M).map f :=
+  Paths.lift_toPath _ f
+
+variable [SMulCommClass A Aᵐᵒᵖ M]
+
+/-- The cofaces and codegeneracies satisfy the relations presenting the simplex category. -/
+private lemma hochschildBimodulePaths_respects :
+    ∀ ⦃a b : Paths FreeSimplexQuiver⦄ (f g : a ⟶ b), FreeSimplexQuiver.homRel f g →
+      (Paths.lift (hochschildBimoduleQuiver R A M)).map f =
+        (Paths.lift (hochschildBimoduleQuiver R A M)).map g := by
+  intro _ _ _ _ h
+  cases h
+  all_goals simp only [Functor.map_comp, hochschildBimodulePaths_map]
+  -- Each relation is the image under `ModuleCat.ofHom` of the corresponding cosimplicial identity
+  -- of linear maps, since `ModuleCat.ofHom` sends composites and identities to composites and
+  -- identities by definition.
+  case δ_comp_δ h =>
+    exact congrArg ModuleCat.ofHom (hochschildBimoduleCoface_comp_hochschildBimoduleCoface h)
+  case δ_comp_σ_of_le h =>
+    exact congrArg ModuleCat.ofHom
+      (hochschildBimoduleCodegeneracy_comp_hochschildBimoduleCoface_of_le h)
+  case δ_comp_σ_self i =>
+    exact congrArg ModuleCat.ofHom
+      (hochschildBimoduleCodegeneracy_comp_hochschildBimoduleCoface_castSucc i)
+  case δ_comp_σ_succ i =>
+    exact congrArg ModuleCat.ofHom
+      (hochschildBimoduleCodegeneracy_comp_hochschildBimoduleCoface_succ i)
+  case δ_comp_σ_of_gt h =>
+    exact congrArg ModuleCat.ofHom
+      (hochschildBimoduleCodegeneracy_comp_hochschildBimoduleCoface_of_gt h)
+  case σ_comp_σ h =>
+    exact congrArg ModuleCat.ofHom
+      (hochschildBimoduleCodegeneracy_comp_hochschildBimoduleCodegeneracy h)
+
+/-- The Hochschild cosimplicial module `Y(A, M)` of an `R`-algebra `A` with coefficients in an
+`A`-bimodule `M`: its term of degree `n` is the module of `R`-multilinear maps `Aⁿ → M`, its
+cofaces are the cofaces of the Hochschild coboundary and its codegeneracies insert the unit as an
+argument. -/
+-- Exposed so that its terms unfold to the modules of cochains in the statements below.
+@[expose] def hochschildBimoduleCosimplicial : CosimplicialObject (ModuleCat.{max v w} R) :=
+  SimplexCategoryGenRel.fromSimplexCategory ⋙
+    CategoryTheory.Quotient.lift _ (Paths.lift (hochschildBimoduleQuiver R A M))
+      (by exact hochschildBimodulePaths_respects R A M)
+
+/-- The term of degree `n` of the cosimplicial module is the module of `n`-cochains. -/
+@[simp]
+theorem hochschildBimoduleCosimplicial_obj (n : ℕ) :
+    (hochschildBimoduleCosimplicial R A M).obj (SimplexCategory.mk n) =
+      ModuleCat.of R ((Fin n → A) →ₘₗ[R] M) :=
+  (rfl)
+
+/-- The lifted presentation sends each generator to the corresponding coface or codegeneracy. -/
+private lemma hochschildBimodulePresentation_map {a b : FreeSimplexQuiver} (f : a ⟶ b) :
+    (CategoryTheory.Quotient.lift _ (Paths.lift (hochschildBimoduleQuiver R A M))
+        (hochschildBimodulePaths_respects R A M)).map
+      ((CategoryTheory.Quotient.functor _).map ((Paths.of _).map f)) =
+      (hochschildBimoduleQuiver R A M).map f :=
+  (CategoryTheory.Quotient.lift_map_functor_map ..).trans (hochschildBimodulePaths_map R A M f)
+
+/-- The cofaces of the cosimplicial module are the cofaces of the Hochschild coboundary. -/
+@[simp]
+theorem hochschildBimoduleCosimplicial_δ {n : ℕ} (i : Fin (n + 2)) :
+    (hochschildBimoduleCosimplicial R A M).δ i =
+      ModuleCat.ofHom (hochschildBimoduleCoface R A M (n := n) i) :=
+  -- `Y.δ i` unfolds to the lifted presentation applied to
+  -- `fromSimplexCategory.map (SimplexCategory.δ i)`, the generator `δ i`.
+  (congrArg (CategoryTheory.Quotient.lift _ (Paths.lift (hochschildBimoduleQuiver R A M))
+      (hochschildBimodulePaths_respects R A M)).map
+    (SimplexCategoryGenRel.fromSimplexCategory_map_δ i)).trans
+    (hochschildBimodulePresentation_map R A M (FreeSimplexQuiver.δ i))
+
+/-- The codegeneracies of the cosimplicial module insert the unit as an argument. -/
+@[simp]
+theorem hochschildBimoduleCosimplicial_σ {n : ℕ} (i : Fin (n + 1)) :
+    (hochschildBimoduleCosimplicial R A M).σ i =
+      ModuleCat.ofHom (hochschildBimoduleCodegeneracy R A M n i) :=
+  -- As for the cofaces, through the generator `σ i`.
+  (congrArg (CategoryTheory.Quotient.lift _ (Paths.lift (hochschildBimoduleQuiver R A M))
+      (hochschildBimodulePaths_respects R A M)).map
+    (SimplexCategoryGenRel.fromSimplexCategory_map_σ i)).trans
+    (hochschildBimodulePresentation_map R A M (FreeSimplexQuiver.σ i))
+
+end Cosimplicial
+
 variable (R A M : Type*) [CommRing R] [Semiring A] [Algebra R A] [AddCommGroup M]
   [Module R M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower R A M] [IsScalarTower R Aᵐᵒᵖ M]
   [SMulCommClass A Aᵐᵒᵖ M]
@@ -185,18 +325,26 @@ variable (R A M : Type*) [CommRing R] [Semiring A] [Algebra R A] [AddCommGroup M
 section Complex
 
 /-- The Hochschild cochain complex `C⁰(A, M) → C¹(A, M) → ⋯` with coefficients in the bimodule
-`M`: in degree `n` the `R`-multilinear maps `Aⁿ → M`, with the Hochschild coboundary as
-differential. -/
+`M`: the alternating coface map complex of the Hochschild cosimplicial module. In degree `n` it is
+the module of `R`-multilinear maps `Aⁿ → M` (`hochschildBimoduleCochainComplexXIso`), and its
+differential is the Hochschild coboundary (`hochschildBimoduleCochainComplex_d`). -/
 def hochschildBimoduleCochainComplex : CochainComplex (ModuleCat R) ℕ :=
-  CochainComplex.of (fun n ↦ ModuleCat.of R ((Fin n → A) →ₘₗ[R] M))
-    (fun n ↦ ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n))
-    fun _ ↦ ModuleCat.hom_ext hochschildBimoduleCoboundary_comp_hochschildBimoduleCoboundary
+  (AlgebraicTopology.alternatingCofaceMapComplex _).obj (hochschildBimoduleCosimplicial R A M)
 
 /-- The degree-`n` term of the Hochschild cochain complex is the module of `n`-cochains. -/
 def hochschildBimoduleCochainComplexXIso (n : ℕ) :
     (hochschildBimoduleCochainComplex R A M).X n ≅
       ModuleCat.of R ((Fin n → A) →ₘₗ[R] M) :=
   Iso.refl _
+
+variable {R A M} in
+/-- Two elements of the Hochschild cochain complex are equal exactly when their underlying
+cochains are. -/
+theorem hochschildBimoduleCochainComplex_X_ext_iff {n : ℕ}
+    {x y : (hochschildBimoduleCochainComplex R A M).X n} :
+    x = y ↔ (hochschildBimoduleCochainComplexXIso R A M n).hom x =
+      (hochschildBimoduleCochainComplexXIso R A M n).hom y :=
+  (hochschildBimoduleCochainComplexXIso R A M n).toLinearEquiv.injective.eq_iff.symm
 
 /-- Under the identifications `hochschildBimoduleCochainComplexXIso`, the differential of the
 Hochschild cochain complex is the Hochschild coboundary. -/
@@ -206,7 +354,36 @@ theorem hochschildBimoduleCochainComplex_d (n : ℕ) :
         (hochschildBimoduleCochainComplexXIso R A M (n + 1)).hom =
       (hochschildBimoduleCochainComplexXIso R A M n).hom ≫
         ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) := by
-  simp [hochschildBimoduleCochainComplex, hochschildBimoduleCochainComplexXIso]
+  -- The differential is the alternating sum of the cofaces of the cosimplicial module, which are
+  -- the cofaces of the Hochschild coboundary.
+  have h : (hochschildBimoduleCochainComplex R A M).d n (n + 1) =
+      ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) := by
+    refine (AlgebraicTopology.AlternatingCofaceMapComplex.obj_d_eq
+      (hochschildBimoduleCosimplicial R A M) n).trans (ModuleCat.hom_ext ?_)
+    refine (ModuleCat.hom_sum _ _).trans ?_
+    refine (Finset.sum_congr rfl fun i _ ↦ (ModuleCat.hom_zsmul _ _).trans
+      (congrArg _ (congrArg ModuleCat.Hom.hom (hochschildBimoduleCosimplicial_δ R A M i)))).trans ?_
+    rw [hochschildBimoduleCoboundary_eq_sum]
+    -- Both sides are `ModuleCat.hom_ofHom`, which holds by `rfl` but does not fire as a rewrite
+    -- here: the morphisms are typed between the terms of the cosimplicial module, which are only
+    -- definitionally the modules of cochains (`hochschildBimoduleCosimplicial_obj`).
+    rfl
+  -- The identifications `hochschildBimoduleCochainComplexXIso` are identities.
+  rw [h]
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+variable {R A M} in
+/-- An element of the Hochschild cochain complex is killed by the differential exactly when its
+underlying cochain is a Hochschild cocycle. -/
+theorem hochschildBimoduleCochainComplex_d_eq_zero_iff {n : ℕ}
+    (y : (hochschildBimoduleCochainComplex R A M).X n) :
+    (hochschildBimoduleCochainComplex R A M).d n (n + 1) y = 0 ↔
+      (hochschildBimoduleCochainComplexXIso R A M n).hom y ∈
+        hochschildBimoduleCocycles R A M n := by
+  rw [mem_hochschildBimoduleCocycles_iff,
+    ← (hochschildBimoduleCochainComplex R A M).moduleCat_d_inv_eq_zero_iff
+      (hochschildBimoduleCoboundary R A M) (hochschildBimoduleCochainComplex_d R A M),
+    Iso.hom_inv_id_apply]
 
 end Complex
 
@@ -220,9 +397,7 @@ private theorem mem_hochschildBimoduleCocycles_iff_complex (n : ℕ)
     ψ ∈ hochschildBimoduleCocycles R A M n ↔
       (hochschildBimoduleCochainComplex R A M).d n (n + 1)
         ((hochschildBimoduleCochainComplexXIso R A M n).inv ψ) = 0 := by
-  rw [mem_hochschildBimoduleCocycles_iff,
-    (hochschildBimoduleCochainComplex R A M).moduleCat_d_inv_eq_zero_iff
-      (hochschildBimoduleCoboundary R A M) (hochschildBimoduleCochainComplex_d R A M)]
+  rw [hochschildBimoduleCochainComplex_d_eq_zero_iff, Iso.inv_hom_id_apply]
 
 private theorem mem_hochschildBimoduleCoboundaries_iff_complex (n : ℕ)
     (ψ : (Fin n → A) →ₘₗ[R] M) :
