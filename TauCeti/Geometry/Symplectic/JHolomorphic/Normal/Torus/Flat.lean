@@ -45,14 +45,16 @@ torus are read (`TauCeti.exists_mem_forall_im_mul_conj_ne_of_irrational`):
   `exp (2π i c' ω) = (-1) ^ χ ω`; it shifts `Im (c conj ω) / π` by the half-integer `c' ω`
   (`TauCeti.exists_im_mul_conj_eq_ratCast_mul_pi_of_signTwisted`).
 
-So on every finite cover, for every power and every sign twist, the realization of the flat normal
-operator is invertible with determinant sign `1`
+So on every finite cover, for every power `j ≠ 0` and every rational shift `κ`, the realization of
+the constant-coefficient operator `∂bar + j c + κ` is invertible with determinant sign `1`
 (`TauCeti.bijective_torusCauchyRiemannSobolevL_of_irrational`,
-`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_irrational`). In particular all four
-twisted determinant signs of such a torus, and of each of its finite covers, are positive: the
-untwisted sign is `+` and no twisted sign is negative, which is the label `(+, 0)`. Likewise, on
-the divisor bundles `N ⊕ N ^ 2 ⊕ ⋯ ⊕ N ^ m` of a multiply covered torus, each leading operator
-`∂bar + j c`, `1 ≤ j ≤ m`, is an invertible complex-linear operator with determinant sign `1`.
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_irrational`). In the phase frame of a sign
+twist the coefficient of the twisted operator becomes `j c + κ` with such a `κ`
+(`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase`). The intended
+consequence, not stated here, is that all four twisted determinant signs of such a torus and of
+each of its finite covers are positive, Taubes's label `(+, 0)`. On the divisor bundles
+`N ⊕ N ^ 2 ⊕ ⋯ ⊕ N ^ m` of a multiply covered torus, each leading operator `∂bar + j c`,
+`1 ≤ j ≤ m`, is the case `κ = 0`.
 
 ## Main results
 
@@ -60,8 +62,6 @@ the divisor bundles `N ⊕ N ^ 2 ⊕ ⋯ ⊕ N ^ m` of a multiply covered torus,
   invertible exactly when its holonomy is nontrivial.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_const`: an invertible realization of
   `∂bar + c` has determinant sign `1`.
-* `TauCeti.exists_mem_forall_im_mul_conj_ne_of_irrational`: irrational holonomy stays nontrivial
-  on finite covers, on powers and after rational shifts.
 * `TauCeti.exists_im_mul_conj_eq_ratCast_mul_pi_of_signTwisted`: the phase frame of a sign twist
   shifts the holonomy by a rational amount.
 * `TauCeti.bijective_torusCauchyRiemannSobolevL_of_irrational`,
@@ -88,29 +88,6 @@ namespace TauCeti
 
 /-! ### Holonomy of the flat line -/
 
-/-- **Irrational holonomy is nontrivial on covers, powers and rational shifts.** Let
-`Im (c conj ω₀) / π` be irrational for a period `ω₀` of a subgroup `L ⊆ ℂ`, let `Λ` have finite
-index in `L`, let `j ≠ 0` be an integer and let `κ ∈ ℂ` have `Im (κ conj ω) / π` rational for every
-`ω ∈ Λ`. Then some `ω ∈ Λ` has `Im ((j c + κ) conj ω)` not an integer multiple of `π`: the flat
-line of `∂bar + j c + κ` on `ℂ ⧸ Λ` has nontrivial holonomy. -/
-theorem exists_mem_forall_im_mul_conj_ne_of_irrational {L Λ : AddSubgroup ℂ} {c κ ω₀ : ℂ}
-    (hω₀L : ω₀ ∈ L) (hω₀ : Irrational ((c * conj ω₀).im / π)) (hidx : Λ.relIndex L ≠ 0) {j : ℤ}
-    (hj : j ≠ 0) (hκ : ∀ γ ∈ Λ, ∃ q : ℚ, (κ * conj γ).im = q * π) :
-    ∃ γ ∈ Λ, ∀ n : ℤ, ((j * c + κ) * conj γ).im ≠ n * π := by
-  obtain ⟨m, hm, -, hmem⟩ := AddSubgroup.exists_nsmul_mem_of_relIndex_ne_zero hidx hω₀L
-  obtain ⟨q, hq⟩ := hκ _ hmem.1
-  refine ⟨m • ω₀, hmem.1, fun n hn ↦ ?_⟩
-  -- `Im ((j c + κ) conj (m ω₀)) / π = j m Im (c conj ω₀) / π + q` would be the integer `n`.
-  have hjm : j * (m : ℤ) ≠ 0 := mul_ne_zero hj (Int.natCast_ne_zero.2 hm.ne')
-  refine ((hω₀.intCast_mul hjm).add_ratCast q).ne_int n ?_
-  have him : ((j * c + κ) * conj (m • ω₀)).im = j * m * (c * conj ω₀).im + q * π := by
-    rw [add_mul, add_im, hq, nsmul_eq_mul, map_mul, map_natCast, mul_assoc, mul_left_comm c,
-      ← ofReal_intCast, im_ofReal_mul, ← ofReal_natCast, im_ofReal_mul, mul_assoc]
-  rw [him] at hn
-  push_cast
-  field_simp
-  linarith
-
 /-- **The phase shift of a sign twist is a half-integer.** Let `c'` be a real linear form lifting a
 sign character `χ` of `Λ`, `exp (2π i c' ω) = (-1) ^ χ ω` for `ω ∈ Λ`. The phase frame of `c'`
 adds the constant `κ = π i (c' 1 + i c' i)` to the coefficient of a twisted operator, and
@@ -124,8 +101,10 @@ theorem exists_im_mul_conj_eq_ratCast_mul_pi_of_signTwisted {Λ : AddSubgroup �
     have h1 : cexp ((2 * c' γ : ℝ) * (2 * π * I)) = 1 := by
       have h2 := congrArg (· ^ 2) (hc' ⟨γ, hγ⟩)
       simp only [AddSubgroup.coe_subtype, ← Complex.exp_natCast_mul] at h2
-      rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq, Units.val_one,
-        Int.cast_one] at h2
+      have hsq : ((hilbertSign (χ ⟨γ, hγ⟩) : ℤ) : ℂ) ^ 2 = 1 := by
+        norm_cast
+        simp [Int.units_sq]
+      rw [hsq] at h2
       rw [← h2]
       push_cast
       ring_nf

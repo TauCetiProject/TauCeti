@@ -21,7 +21,8 @@ file shows that, when the holonomy `exp (2i Im (c conj ω))` of that line is non
 (`TauCeti.eq_zero_of_conjWirtingerDeriv_add_mul_eq_zero`). When the holonomy has infinite order,
 this holds on every finite covering torus `ℂ ⧸ L'`, `L' ≤ L` of finite index
 (`TauCeti.eq_zero_of_conjWirtingerDeriv_add_mul_eq_zero_of_irrational`), since the holonomy of the
-cover around a positive multiple of a period is again of infinite order.
+cover around a positive multiple of a period is again of infinite order
+(`TauCeti.exists_mem_forall_im_mul_conj_ne_of_irrational`).
 
 Multiplying by the twisted exponential `e(z) = exp (c conj z - conj c z)`, of modulus one, turns a
 solution `v` of `∂bar v + c v = 0` into a holomorphic map `e v`, since `∂bar e = c e`
@@ -40,6 +41,8 @@ lattice.
 
 * `TauCeti.eq_zero_of_conjWirtingerDeriv_add_mul_eq_zero`: if `Im (c conj ω₀)` is not an integer
   multiple of `π` for some `ω₀ ∈ L`, every `L`-periodic solution of `∂bar v + c v = 0` vanishes.
+* `TauCeti.exists_mem_forall_im_mul_conj_ne_of_irrational`: irrational holonomy stays nontrivial
+  on finite covers, on powers and after rational shifts.
 * `TauCeti.eq_zero_of_conjWirtingerDeriv_add_mul_eq_zero_of_irrational`: if `Im (c conj ω₀) / π`
   is irrational for some `ω₀ ∈ L`, every periodic solution of `∂bar v + c v = 0` on a finite
   covering torus of `ℂ ⧸ L` vanishes.
@@ -104,6 +107,30 @@ theorem eq_zero_of_conjWirtingerDeriv_add_mul_eq_zero {L : Submodule ℤ ℂ} [D
   funext z
   simpa [he, Complex.exp_ne_zero] using congrFun hzero z
 
+/-- **Irrational holonomy is nontrivial on covers, powers and rational shifts.** Let
+`Im (c conj ω₀) / π` be irrational for a period `ω₀` of a subgroup `L ⊆ ℂ`, let `Λ` have finite
+index in `L`, let `j ≠ 0` be an integer and let `κ ∈ ℂ` have `Im (κ conj ω) / π` rational for every
+`ω ∈ Λ`. Then some `ω ∈ Λ` has `Im ((j c + κ) conj ω)` not an integer multiple of `π`: the flat
+line of `∂bar + j c + κ` on `ℂ ⧸ Λ` has nontrivial holonomy. -/
+theorem exists_mem_forall_im_mul_conj_ne_of_irrational {L Λ : AddSubgroup ℂ} {c κ ω₀ : ℂ}
+    (hω₀L : ω₀ ∈ L) (hω₀ : Irrational ((c * conj ω₀).im / π)) (hidx : Λ.relIndex L ≠ 0) {j : ℤ}
+    (hj : j ≠ 0) (hκ : ∀ γ ∈ Λ, ∃ q : ℚ, (κ * conj γ).im = q * π) :
+    ∃ γ ∈ Λ, ∀ n : ℤ, ((j * c + κ) * conj γ).im ≠ n * π := by
+  obtain ⟨m, hm, -, hmem⟩ := AddSubgroup.exists_nsmul_mem_of_relIndex_ne_zero hidx hω₀L
+  obtain ⟨q, hq⟩ := hκ _ hmem.1
+  refine ⟨m • ω₀, hmem.1, fun n hn ↦ ?_⟩
+  -- `Im ((j c + κ) conj (m ω₀)) / π = j m Im (c conj ω₀) / π + q` would be the integer `n`.
+  have hjm : j * (m : ℤ) ≠ 0 := mul_ne_zero hj (Int.natCast_ne_zero.2 hm.ne')
+  refine ((hω₀.intCast_mul hjm).add_ratCast q).ne_int n ?_
+  have him : ((j * c + κ) * conj (m • ω₀)).im = j * m * (c * conj ω₀).im + q * π := by
+    rw [add_mul, add_im, hq]
+    simp [nsmul_eq_mul, mul_im]
+    ring
+  rw [him] at hn
+  push_cast
+  field_simp
+  linarith
+
 /-- **No periodic solutions of `∂bar + c` on finite covers.** Let `L ⊆ ℂ` be a lattice and `c ∈ ℂ`
 such that `Im (c conj ω₀) / π` is irrational for some `ω₀ ∈ L`, so that the flat unitary line of
 the operator `∂bar + c` has holonomy of infinite order. Then for every subgroup `L' ≤ L` of finite
@@ -119,15 +146,9 @@ theorem eq_zero_of_conjWirtingerDeriv_add_mul_eq_zero_of_irrational {L : Submodu
     exact AddSubgroup.toIntSubmodule.monotone hL'
   have : DiscreteTopology L'.toIntSubmodule := .of_subset ‹DiscreteTopology L› hL''
   have : IsZLattice ℝ L'.toIntSubmodule := IsZLattice.of_relIndex_ne_zero (L₂ := L) (by simpa)
-  -- A positive multiple `n ω₀` lies in `L'`, and its holonomy `n Im (c conj ω₀) / π` is irrational.
-  obtain ⟨n, hn, -, hmem⟩ := AddSubgroup.exists_nsmul_mem_of_relIndex_ne_zero hidx hω₀L
-  have hnω : (c * conj (n • ω₀)).im = n * (c * conj ω₀).im := by
-    rw [nsmul_eq_mul, map_mul, map_natCast, mul_left_comm, ← ofReal_natCast, im_ofReal_mul]
-  refine eq_zero_of_conjWirtingerDeriv_add_mul_eq_zero (L := L'.toIntSubmodule) (ω₀ := n • ω₀)
-    hmem.1 (fun k hk ↦ hω₀.ne_rational k n ?_) hv heq hper
-  rw [hnω] at hk
-  push_cast
-  rw [div_eq_div_iff pi_ne_zero (Nat.cast_ne_zero.2 hn.ne')]
-  linarith
+  obtain ⟨γ, hγ, hne⟩ := exists_mem_forall_im_mul_conj_ne_of_irrational (κ := 0) hω₀L hω₀ hidx
+    one_ne_zero fun _ _ ↦ ⟨0, by simp⟩
+  exact eq_zero_of_conjWirtingerDeriv_add_mul_eq_zero (L := L'.toIntSubmodule) hγ
+    (by simpa using hne) hv heq hper
 
 end TauCeti
