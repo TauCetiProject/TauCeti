@@ -20,6 +20,7 @@ import Mathlib.RingTheory.LocalRing.Length
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.QuotSMulTop
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # General facts about the length of a module
@@ -945,16 +946,15 @@ section TorsionBy
 variable {A M N : Type*} [CommRing A] [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
 
 /-- The `a`-torsion of `M × N` has the length of the `a`-torsion of `M` plus that of `N`. -/
+@[simp]
 theorem length_torsionBy_prod (a : A) :
     Module.length A (torsionBy A (M × N) a) =
       Module.length A (torsionBy A M a) + Module.length A (torsionBy A N a) := by
-  have h : torsionBy A (M × N) a = (torsionBy A M a).prod (torsionBy A N a) := by
-    ext
-    simp [Prod.ext_iff]
-  rw [h, (prodEquiv _ _).length_eq, Module.length_prod]
+  rw [torsionBy_prod, (prodEquiv _ _).length_eq, Module.length_prod]
 
 /-- The `a`-torsion of a finite product `∀ i, M i` has the length of the sum of the lengths of the
 `a`-torsion of the factors. -/
+@[simp]
 theorem length_torsionBy_pi {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
     [∀ i, Module A (M i)] (a : A) :
     Module.length A (torsionBy A (∀ i, M i) a) = ∑ i, Module.length A (torsionBy A (M i) a) := by
