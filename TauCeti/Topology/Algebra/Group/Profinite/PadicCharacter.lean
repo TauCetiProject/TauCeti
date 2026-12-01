@@ -7,10 +7,8 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Topology.Algebra.Group.Basic
-public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.NumberTheory.Padics.PrincipalUnits
 
-import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.NumberTheory.Padics.ProcyclicSubgroups
 import TauCeti.Topology.Algebra.Ring.Ideal
 
