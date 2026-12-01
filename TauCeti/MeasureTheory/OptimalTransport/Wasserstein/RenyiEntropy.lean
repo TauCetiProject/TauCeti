@@ -97,6 +97,8 @@ below the critical distance, it is the Rényi entropy of the first marginal
 
 ## References
 
+* [Endpoint counterexample for the entropy formula](https://github.com/TauCetiProject/TauCetiReviewSite/issues/1264).
+
 * K.-T. Sturm, *On the geometry of metric measure spaces. II*, Acta Math. 196 (2006), 133–177.
 * J. Lott and C. Villani, *Ricci curvature for metric-measure spaces via optimal transport*,
   Ann. of Math. 169 (2009), 903–991.
@@ -186,6 +188,7 @@ theorem renyiEntropy_one_eq_neg_measure :
   have hs : MeasurableSet s := measurableSet_Ioo.preimage (Measure.measurable_rnDeriv μ m)
   rw [renyiEntropy_eq_neg_lintegral (N := 1) zero_lt_one]
   congr 2
+  -- Express the displayed density set using its local name for the indicator integral.
   change _ = m s
   rw [← lintegral_indicator_one hs]
   refine lintegral_congr fun x ↦ ?_
@@ -195,6 +198,16 @@ theorem renyiEntropy_one_eq_neg_measure :
   · simp [s, htop, ENNReal.rpow_neg_one]
   have hx : x ∈ s := ⟨pos_iff_ne_zero.mpr h₀, lt_top_iff_ne_top.mpr htop⟩
   simp [hx, ENNReal.rpow_neg_one, ENNReal.mul_inv_cancel h₀ htop]
+
+/-- For a σ-finite input, the dimension-one entropy is minus the reference measure of
+the set on which its Radon–Nikodym derivative is positive. -/
+theorem renyiEntropy_one_eq_neg_measure_of_sigmaFinite [SigmaFinite μ] :
+    renyiEntropy 1 m μ = -((m {x | 0 < μ.rnDeriv m x} : ℝ≥0∞) : EReal) := by
+  rw [renyiEntropy_one_eq_neg_measure]
+  congr 2
+  apply measure_congr
+  filter_upwards [μ.rnDeriv_lt_top m] with x hx
+  exact and_iff_left hx
 
 /-- For `N > 1` and σ-finite `μ`, the Rényi entropy is `S_N(μ | m) = -∫⁻ ρ^{1-1/N} dm`. -/
 theorem renyiEntropy_eq_neg_lintegral_rpow [SigmaFinite μ] (hN : 1 < N) :
