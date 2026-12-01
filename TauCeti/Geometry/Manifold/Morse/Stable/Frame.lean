@@ -1117,12 +1117,9 @@ theorem mvfderiv_comp_flow_neg_comp_unstableFrame_flow {F : Type*} [NormedAddCom
     (mvfderiv 𝓘(ℝ, E) (g ∘ hX.flow (-t)) (hX.flow t y)).comp
         (hX.unstableFrame φ (hX.flow t y)) =
       Real.exp (-t) • (mvfderiv 𝓘(ℝ, E) g y).comp (hX.unstableFrame φ y) := by
-  have hback (z : M) : hX.flow (-t) (hX.flow t z) = z := by
-    rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
-  have hcomp : (g ∘ hX.flow (-t)) ∘ hX.flow t = g := funext fun z ↦ by
-    rw [comp_apply, comp_apply, hback]
+  have hcomp : (g ∘ hX.flow (-t)) ∘ hX.flow t = g := funext fun z ↦ by simp
   have hgd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (g ∘ hX.flow (-t)) (hX.flow t y) :=
-    MDifferentiableAt.comp (hX.flow t y) (by rwa [hback])
+    MDifferentiableAt.comp (hX.flow t y) (by rwa [Flow.map_neg_apply_map])
       ((hX.contMDiff_flow_apply (-t)).mdifferentiable (by simp) _)
   ext c : 1
   rw [ContinuousLinearMap.comp_apply, unstableFrame_flow hφ hT t c, map_smul,
@@ -1155,11 +1152,9 @@ theorem tendsto_exp_smul_mvfderiv_comp_flow_neg_comp_unstableFrame (hf : IsMorse
   refine ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf hg hy₀).tendsto.comp
     (tendsto_nhdsWithin_iff.2 ⟨hy, hyu⟩)).congr' ?_
   filter_upwards [hyu, hy.eventually hS, hy.eventually hgd] with n hn hnS hnd
-  have hw : hX.flow (T n) (hX.flow (-T n) (w n)) = w n := by
-    rw [← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
   have h := mvfderiv_comp_flow_neg_comp_unstableFrame_flow hφ (hnS hn) hnd (T n)
-  rw [hw] at h
-  rw [comp_apply, h, smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul]
+  rw [Flow.map_apply_map_neg] at h
+  simp [h, smul_smul, ← Real.exp_add]
 
 /-! ### Normal coordinates along the unstable frame of another critical point -/
 
