@@ -66,6 +66,8 @@ trajectory of `X₁` from `b` to `r`, by the product of their signs
 * `Orientation.shortExactLeft_ker_prodMap_comp_ker_prod`: the same statement for the orientations
   of the kernels induced from orientations of `P`, `R` and `Q`, as the orientations of spaces of
   trajectories are defined.
+* `Module.Basis.orientation_eq_units_smul_singleton_iff`: the positive bases of the line `K` for
+  a multiple of its standard orientation.
 * `Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff`: the orientation of the
   kernel of `snd ∘ C` for an isomorphism `C : P ≃ K × Q`.
 
@@ -329,6 +331,20 @@ section TargetBroken
 
 variable {G : P →ₗ[K] Q} {c : ℕ}
 
+/-- **Orientations of the line `K`.** A basis `b` of `K` is positive for `u` times the standard
+orientation exactly when `u b₀ > 0`. -/
+theorem _root_.Module.Basis.orientation_eq_units_smul_singleton_iff (b : Basis (Fin 1) K K)
+    (u : Kˣ) :
+    b.orientation = u • (Basis.singleton (Fin 1) K).orientation ↔ 0 < (u : K) * b 0 := by
+  -- `b` is the standard basis scaled by its vector `b₀`.
+  have hb : b = (Basis.singleton (Fin 1) K).unitsSMul fun _ ↦ Units.mk0 _ (b.ne_zero 0) :=
+    Basis.eq_of_apply_eq fun i ↦ by
+      rw [Fin.fin_one_eq_zero i, Basis.unitsSMul_apply, Basis.singleton_apply, Units.smul_mk0,
+        smul_eq_mul, mul_one]
+  conv_lhs => rw [hb, Basis.orientation_unitsSMul, Fintype.prod_unique, inv_smul_eq_iff,
+    smul_smul, eq_comm, units_smul_eq_self_iff]
+  simp [mul_comm]
+
 /-- **The orientation at a configuration broken at the target.** Let `C : P ≃ K × Q` be a linear
 equivalence and `G = snd ∘ C`, whose kernel is the line `C⁻¹ (K × 0)`. Suppose that `C` carries
 `op` to `u` times the orientation `[K][oq]` of `K × Q`. Then a vector `v` spanning `ker G` is a
@@ -374,17 +390,8 @@ theorem basis_orientation_eq_shortExactLeft_ker_snd_comp_iff (C : P ≃ₗ[K] K 
   have hinj {x y : Orientation K K (Fin 1)} :
       prod x oq (finrank_self K) hc = prod y oq (finrank_self K) hc ↔ x = y := by
     rw [← shortExact_inl_snd, ← shortExact_inl_snd, shortExact_inj_left]
-  -- A basis of `K` with vector `t` has orientation `t⁻¹` times the standard one.
-  have ht : (C (b 0)).1 ≠ 0 := heU (b 0) ▸ eU.map_ne_zero_iff.2 (b.ne_zero 0)
-  have hbU : b.map eU = (Basis.singleton (Fin 1) K).unitsSMul fun _ ↦ Units.mk0 _ ht :=
-    Basis.eq_of_apply_eq fun i ↦ by
-      rw [Fin.fin_one_eq_zero i, Basis.map_apply, Basis.unitsSMul_apply, Basis.singleton_apply,
-        heU]
-      simp
-  rw [eq_comm, shortExactLeft_eq_iff, key, hinj, ← Basis.orientation_map, hbU,
-    Basis.orientation_unitsSMul, Fintype.prod_unique, ← smul_left_cancel_iff (Units.mk0 _ ht),
-    smul_inv_smul, smul_smul, eq_comm, units_smul_eq_self_iff]
-  simp [mul_comm]
+  rw [eq_comm, shortExactLeft_eq_iff, key, hinj, ← Basis.orientation_map,
+    Basis.orientation_eq_units_smul_singleton_iff, Basis.map_apply, heU]
 
 end TargetBroken
 

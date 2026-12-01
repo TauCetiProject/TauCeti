@@ -72,9 +72,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `tendsto_pairComparison_of_targetBroken`: the comparison maps near a configuration broken at the
   target tend to `snd ∘ C_{br}(z₀) ∘ C_{pb}(y₀)`.
-* `surjective_snd_comp_trajectoryComparison_comp_pairComparison`,
-  `finrank_ker_snd_comp_trajectoryComparison_comp_pairComparison`: for `ind p = ind b = ind r + 1`
-  this limit is onto with a one-dimensional kernel.
+* `surjective_snd_comp_trajectoryComparison_comp_pairComparison`: for `ind p = ind b = ind r + 1`
+  this limit is onto, so its kernel is a line
+  (`TauCeti.IsAdaptedPseudoGradient.finrank_ker_of_surjective`).
 * `basis_orientation_eq_shortExactLeft_ker_iff_of_targetBroken`: the orientation of that kernel is
   given by the product of the signs of the point and of the trajectory.
 * `eventually_pairIntersectionOrientation_eq_iff_of_targetBroken`: so is the orientation of the
@@ -148,10 +148,8 @@ theorem tendsto_pairComparison_of_targetBroken (hf₀ : IsMorse 𝓘(ℝ, E) f�
   obtain ⟨c, hc⟩ := hX₁.exists_eventually_mem_linearBackwardTimes hφb hf₁ hz₀.1
   replace ha := ha.self_of_nhds hy₀.2
   replace hc := hc.self_of_nhds hz₀.1
-  have hL := (hX₀.continuousWithinAt_mvfderiv_comp_unstableFrame hφp hf₀
-    ((contMDiffAt_toChart_comp_flow ((hX₁.mem_linearForwardTimes φb).1 ha).1).of_le
-      (by norm_cast)) hy₀.1).tendsto.comp
-    (tendsto_nhdsWithin_iff.2 ⟨hw, hwl.mono fun _ hn ↦ hn.1⟩)
+  have hL := tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame hφp hf₀ hy₀.1
+    ((hX₁.mem_linearForwardTimes φb).1 ha).1 hw (hwl.mono fun _ hn ↦ hn.1)
   have hlim := tendsto_stableNormal_comp_of_broken hφb hφr ha hc hz₀.2 hw
     (hwl.mono fun _ hn ↦ hn.2) hL hT
     (eventually_forall_linearFlow_mem_target_of_broken hφb hf₁ hy₀.2 ha hz₀.1 hc hw hz) hz
@@ -187,24 +185,6 @@ theorem surjective_snd_comp_trajectoryComparison_comp_pairComparison (h₁ : hX�
   Prod.snd_surjective.comp ((bijective_trajectoryComparison hφb hφr h₁ hf₁ hbr hz₀).2.comp
     (bijective_pairComparison hφp hφb h hf₀ hpb hy₀).2)
 
-omit hφp hφb hφr in
-/-- **The kernel of the limit is a line.** Where `snd ∘ C_{br}(z₀) ∘ C_{pb}(y₀)` is onto, as at a
-configuration broken at the target
-(`TauCeti.IsAdaptedPseudoGradient.surjective_snd_comp_trajectoryComparison_comp_pairComparison`),
-its kernel is one-dimensional when `ind p = ind r + 1`. -/
-theorem finrank_ker_snd_comp_trajectoryComparison_comp_pairComparison
-    (hG : Surjective ((ContinuousLinearMap.snd ℝ ℝ _).comp
-      ((hX₁.trajectoryComparison φb φr z₀).comp (hX₀.pairComparison hX₁ φp φb y₀))))
-    (hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1) :
-    finrank ℝ (LinearMap.ker ((ContinuousLinearMap.snd ℝ ℝ _).comp
-      ((hX₁.trajectoryComparison φb φr z₀).comp
-        (hX₀.pairComparison hX₁ φp φb y₀))).toLinearMap) = 1 := by
-  have hrk := LinearMap.finrank_range_add_finrank_ker ((ContinuousLinearMap.snd ℝ ℝ _).comp
-    ((hX₁.trajectoryComparison φb φr z₀).comp (hX₀.pairComparison hX₁ φp φb y₀))).toLinearMap
-  rw [LinearMap.range_eq_top.2 hG, finrank_top, φr.finrank_negativeWeight_fun,
-    φp.finrank_negativeWeight_fun] at hrk
-  omega
-
 /-- **The orientation at a configuration broken at the target.** Let `X₁` be Morse–Smale, forming
 a Morse–Smale pair with `X₀`, and `p`, `b`, `r` critical points with `ind p = ind b` and
 `ind b = ind r + 1`, with orientations `op`, `ob`, `or` of their unstable manifolds. Let `y₀` be a
@@ -231,7 +211,7 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_targetBroken (h₁ : hX�
         (LinearMap.exact_subtype_ker_map _)
         (surjective_snd_comp_trajectoryComparison_comp_pairComparison hφp hφb hφr h₁ h hf₀ hf₁ hpb
           hbr hy₀ hz₀)
-        (finrank_ker_snd_comp_trajectoryComparison_comp_pairComparison
+        (finrank_ker_of_surjective
           (surjective_snd_comp_trajectoryComparison_comp_pairComparison hφp hφb hφr h₁ h hf₀ hf₁
             hpb hbr hy₀ hz₀) (by omega))
         φr.finrank_negativeWeight_fun
@@ -250,11 +230,8 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_targetBroken (h₁ : hX�
       Units.map (Int.castRingHom ℝ).toMonoidHom (u₁ * u₂) •
         (Basis.singleton (Fin 1) ℝ).orientation.prod or (finrank_self ℝ)
           φr.finrank_negativeWeight_fun := by
-    rw [Orientation.map_trans, Orientation.map_reindex, h₁', Orientation.reindex_units_smul,
-      Orientation.reindex_finCongr_reindex_finCongr, Orientation.map_units_smul,
-      Orientation.map_reindex, h₂', MorseChart.trajectoryTargetOrientation_def,
-      Orientation.reindex_units_smul, Orientation.reindex_finCongr_reindex_finCongr, finCongr_refl,
-      Orientation.reindex_refl, Equiv.refl_apply, smul_smul, map_mul, mul_comm]
+    simp [Orientation.map_trans, Orientation.map_reindex, h₁', Orientation.reindex_units_smul,
+      Orientation.map_units_smul, h₂', MorseChart.trajectoryTargetOrientation_def, smul_smul]
   rw [Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff _ (fun _ ↦ rfl) _ _ _ _ _
     hC, hu₁, hu₂]
   simp

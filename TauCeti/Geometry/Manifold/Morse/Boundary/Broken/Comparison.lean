@@ -108,16 +108,14 @@ theorem tendsto_trajectoryComparison_of_broken (hf : IsMorse 𝓘(ℝ, E) f) {y�
           (hX.trajectoryComparison φp φr y₀))) := by
   -- The first component converges by continuity of the frame along `W^u(p)`, the second by the
   -- λ-lemma for the normal coordinates of `W^s(q)`, applied to the unstable frame of `p`.
-  have hyu : Tendsto y l (𝓝[hX.flow.unstableSet p] y₀) :=
-    tendsto_nhdsWithin_iff.2 ⟨hy, hyl.mono fun _ h ↦ h.1⟩
   have h₁ : Tendsto (fun n ↦ (mvfderiv 𝓘(ℝ, E) f (y n)).comp (hX.unstableFrame φp (y n))) l
       (𝓝 ((mvfderiv 𝓘(ℝ, E) f y₀).comp (hX.unstableFrame φp y₀))) :=
     (hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφp hf
-      (hf.contMDiff.contMDiffAt.of_le (by norm_cast)) hy₀).tendsto.comp hyu
+      (hf.contMDiff.contMDiffAt.of_le (by norm_cast)) hy₀).tendsto.comp
+        (tendsto_nhdsWithin_iff.2 ⟨hy, hyl.mono fun _ h ↦ h.1⟩)
   have h₂ := tendsto_stableNormal_comp_of_broken hφr hφq ha hb hz₀ hy (hyl.mono fun _ h ↦ h.2)
-    ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφp hf
-      ((contMDiffAt_toChart_comp_flow ((hX.mem_linearForwardTimes φr).1 ha).1).of_le
-        (by norm_cast)) hy₀).tendsto.comp hyu) hT
+    (tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame hφp hf hy₀
+      ((hX.mem_linearForwardTimes φr).1 ha).1 hy (hyl.mono fun _ h ↦ h.1)) hT
     (eventually_forall_linearFlow_mem_target_of_broken hφr hf hy₀r ha hz₀r hb hy hz) hz
   -- Both the comparison maps and the limit are pairings of two components by
   -- `ContinuousLinearMap.prodL`.

@@ -89,8 +89,12 @@ Morse chart `φq` of `q`, through `g = φq ∘ Φ_c`.
   frames along orbits near a broken trajectory through `r`.
 * `TauCeti.IsAdaptedPseudoGradient.tendsto_mvfderiv_comp_unstableFrame_flow`: the unstable
   frames of `p` along such orbits converge to `F_r(z₀) ∘ N_r(y₀) ∘ F_p(y₀)`.
+* `TauCeti.IsAdaptedPseudoGradient.tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame`: the
+  unstable frames of a pseudo-gradient, read in the chart of `r` through the flow, converge along
+  its unstable manifold, as the λ-lemmas require of their frames.
 * `TauCeti.IsAdaptedPseudoGradient.tendsto_stableNormal_comp_of_broken`: the normal coordinates
-  of `W^s(q)` along such orbits converge to `N_q(z₀) ∘ F_r(z₀) ∘ N_r(y₀)`.
+  of `W^s(q)` along frames `Lₙ → L₀` at points of such orbits converge to
+  `N_q(z₀) ∘ F_r(z₀) ∘ N_r(y₀) ∘ L₀`.
 
 ## References
 
@@ -291,6 +295,30 @@ theorem tendsto_exp_smul_mvfderiv_comp_flow_comp {F : Type*} [NormedAddCommGroup
   congr 2
   ring
 
+omit hφp hφr in
+/-- **Unstable frames read through the flow converge.** Let `Y` be a pseudo-gradient adapted to a
+Morse function `f'`, linear in a Morse chart `φ` at a critical point `x`, and `y₀` a point of
+`W^u_Y(x)` whose orbit under the flow `Φ` of `X` lies in the Morse chart `φr` at time `a`. Then
+along points `yₙ ∈ W^u_Y(x)` tending to `y₀`, the unstable frames of `W^u_Y(x)` read through the
+derivative of `φr ∘ Φ_a` converge. This is the convergence of frames that the λ-lemmas
+`TauCeti.IsAdaptedPseudoGradient.tendsto_exp_smul_mvfderiv_comp_flow_comp` and
+`TauCeti.IsAdaptedPseudoGradient.tendsto_stableNormal_comp_of_broken` take as hypothesis. -/
+theorem tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame {f' : M → ℝ}
+    {Y : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hY : IsAdaptedPseudoGradient f' Y} {x : M}
+    {φ : MorseChart E f' x}
+    (hφ : ∀ y ∈ φ.toChart.source,
+      φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (Y y)) =
+        fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    (hf' : IsMorse 𝓘(ℝ, E) f') {y₀ : M} {a : ℝ} (hy₀ : y₀ ∈ hY.flow.unstableSet x)
+    (ha : hX.flow a y₀ ∈ φr.toChart.source) {ι : Type*} {l : Filter ι} {y : ι → M}
+    (hy : Tendsto y l (𝓝 y₀)) (hyu : ∀ᶠ n in l, y n ∈ hY.flow.unstableSet x) :
+    Tendsto (fun n ↦ (mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX.flow a) (y n)).comp
+        (hY.unstableFrame φ (y n))) l
+      (𝓝 ((mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX.flow a) y₀).comp (hY.unstableFrame φ y₀))) :=
+  (hY.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf'
+    ((contMDiffAt_toChart_comp_flow ha).of_le (by norm_cast)) hy₀).tendsto.comp
+      (tendsto_nhdsWithin_iff.2 ⟨hy, hyu⟩)
+
 /-- **Unstable frames near a broken trajectory (the λ-lemma on frames).** Let `y₀` be a point of
 `W^u(p)` with a time `a` of linear forward flow in the Morse chart `φr` of `r`, so that
 `y₀ ∈ W^s(r)`, and `z₀` a point with a time `b` of linear backward flow in `φr`, so that
@@ -318,9 +346,8 @@ theorem tendsto_mvfderiv_comp_unstableFrame_flow (hf : IsMorse 𝓘(ℝ, E) f) {
         ((hX.stableNormal φr y₀).comp (hX.unstableFrame φp y₀))))) := by
   -- The unstable frame of `p` at `Φ_T y` is `e^{-T}` times the derivative of `Φ_T` applied to the
   -- frame at `y` (`unstableFrame_flow`), and the frames at `yₙ` converge along `W^u(p)`.
-  have hL := (hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφp hf
-    ((contMDiffAt_toChart_comp_flow ((hX.mem_linearForwardTimes φr).1 ha).1).of_le
-      (by norm_cast)) hy₀).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hy, hyu⟩)
+  have hL := tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame hφp hf hy₀
+    ((hX.mem_linearForwardTimes φr).1 ha).1 hy hyu
   refine (tendsto_exp_smul_mvfderiv_comp_flow_comp hφr ha hb hg hy hL hT hcross hz).congr' ?_
   obtain ⟨Tp, hTp⟩ := hX.exists_eventually_mem_linearBackwardTimes hφp hf hy₀
   have hgd : ∀ᶠ n in l, MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) g (hX.flow (T n) (y n)) :=
