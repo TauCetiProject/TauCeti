@@ -34,8 +34,9 @@ public section
 
 namespace IsLocalRing
 
-/-- For a local `R`-algebra `S`, the ramification index of `maximalIdeal S` over `R` is the
-`S`-length of `S ⧸ ((maximalIdeal S).under R) S`. -/
+/-- For a local `R`-algebra `S`, the ramification index of `maximalIdeal S` over `R` equals
+`length.toNat`, where `length` is the `S`-module length of `S ⧸ ((maximalIdeal S).under R) S`
+(so infinite length gives index `0`). -/
 theorem ramificationIdx_maximalIdeal {R S : Type*} [CommRing R] [CommRing S] [IsLocalRing S]
     [Algebra R S] :
     (maximalIdeal S).ramificationIdx R =
@@ -52,7 +53,8 @@ theorem ramificationIdx_maximalIdeal {R S : Type*} [CommRing R] [CommRing S] [Is
     (RingHom.injective_iff_ker_eq_bot (e : S →+* Sm)).mp e.injective, sup_bot_eq]
 
 /-- For a local homomorphism `R → S` of local rings, the ramification index of `maximalIdeal S`
-over `R` is the `S`-length of `S ⧸ (maximalIdeal R) S`. -/
+over `R` equals `length.toNat`, where `length` is the `S`-module length of
+`S ⧸ (maximalIdeal R) S` (so infinite length gives index `0`). -/
 theorem ramificationIdx_maximalIdeal_of_isLocalHom {R S : Type*} [CommRing R] [CommRing S]
     [IsLocalRing R] [IsLocalRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] :
     (maximalIdeal S).ramificationIdx R =
