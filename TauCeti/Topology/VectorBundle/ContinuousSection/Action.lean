@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Compact.GFiniteDensity
-public import TauCeti.Topology.VectorBundle.ContinuousSection
+public import TauCeti.Topology.VectorBundle.ContinuousSection.Span
 public import TauCeti.Topology.VectorBundle.IsometricAction
 
 /-!
@@ -33,7 +33,12 @@ is compact. For a compact group, over `ℝ` or `ℂ`, the `G`-finite continuous 
 span finite-dimensional subspaces, are therefore dense in `Γ(E)` for the sup norm
 (`TauCeti.IsometricBundleAction.dense_gFiniteSubmodule_continuousSectionRepresentation`). This is
 the approximation by `G`-finite sections from which Segal constructs equivariant embeddings of
-`G`-vector bundles into trivial bundles with a representation as fibre.
+`G`-vector bundles into trivial bundles with a representation as fibre. Over a compact Hausdorff
+base, finitely many `G`-finite sections span every fibre
+(`TauCeti.ContinuousSection.exists_finite_span_apply_eq_top_of_dense`), so the span of their orbits
+is a finite-dimensional subrepresentation `W` whose values fill every fibre
+(`TauCeti.IsometricBundleAction.exists_finiteDimensional_subrepresentation_forall_exists_apply_eq`):
+evaluation maps the trivial bundle `M × W` equivariantly onto `E`.
 
 ## Main definitions
 
@@ -51,6 +56,8 @@ the approximation by `G`-finite sections from which Segal constructs equivariant
   continuity.
 * `TauCeti.IsometricBundleAction.dense_gFiniteSubmodule_continuousSectionRepresentation`: density
   of the `G`-finite continuous sections for a compact group.
+* `TauCeti.IsometricBundleAction.exists_finiteDimensional_subrepresentation_forall_exists_apply_eq`:
+  a finite-dimensional subrepresentation of continuous sections whose values fill every fibre.
 
 ## References
 
