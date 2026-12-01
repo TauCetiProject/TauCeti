@@ -114,6 +114,16 @@ open scoped ENNReal NNReal RealInnerProductSpace Topology
 
 namespace ProbabilityTheory
 
+/-- Extended variance is the squared extended L² seminorm of the distance from the mean. -/
+theorem evariance_eq_eLpNorm_edist_integral_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) :
+    evariance X μ = eLpNorm (fun ω ↦ edist (∫ x, X x ∂μ) (X ω)) 2 μ ^ 2 := by
+  rw [TauCeti.eLpNorm_two_sq_eq_lintegral_sq (f := fun ω ↦ edist (∫ x, X x ∂μ) (X ω))
+    (aemeasurable_const.edist hX.aemeasurable)]
+  apply lintegral_congr
+  intro ω
+  rw [edist_comm, eDist_eq_eNorm_sub]
+
 /-- For `f ∈ L²(μ)` on a finite measure space, the variance of `f` equals
 `‖f - Lp.const 2 μ (∫ x, f x ∂μ)‖ ^ 2`. -/
 theorem variance_eq_norm_sub_const_sq {α : Type*} [MeasurableSpace α] {μ : Measure α}

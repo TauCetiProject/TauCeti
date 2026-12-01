@@ -14,6 +14,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -473,6 +474,18 @@ theorem charFun_uniformMeasure {a b t : ℝ} (hab : a < b) (ht : t ≠ 0) :
   rw [he b, he a]
   push_cast
   field_simp
+
+/-- The squared centered L² seminorm of a uniform interval is its variance. -/
+theorem eLpNorm_edist_midpoint_two_uniformMeasure_sq {a b : ℝ} (hab : a ≤ b) :
+    eLpNorm (fun x : ℝ ↦ edist ((a + b) / 2) x) 2 (uniformMeasure a b) ^ 2 =
+      ENNReal.ofReal ((b - a) ^ 2 / 12) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp [uniformMeasure_eq_zero_of_le]
+  have hv := variance_id_uniformMeasure hab.le
+  have hlp : MemLp id 2 (uniformMeasure a b) :=
+    memLp_two_of_variance_ne_zero aestronglyMeasurable_id (by rw [hv]; positivity)
+  rw [← hv, ofReal_variance hlp, evariance_eq_eLpNorm_edist_integral_sq aestronglyMeasurable_id]
+  simp only [id_eq, integral_id_uniformMeasure hab]
 
 end Probability
 

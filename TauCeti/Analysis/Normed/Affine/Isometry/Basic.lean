@@ -69,6 +69,14 @@ end LinearIsometryEquiv
 
 namespace AffineIsometryEquiv
 
+/-- The extended distance from a point reflection to the original point is twice the extended
+distance from the center. -/
+theorem edist_pointReflection_self_real {V P : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace ℝ V] [PseudoMetricSpace P] [NormedAddTorsor V P] (c x : P) :
+    edist (pointReflection ℝ c x) x = 2 * edist c x := by
+  rw [edist_dist, edist_dist, dist_pointReflection_self_real, ENNReal.ofReal_mul (by norm_num)]
+  norm_num
+
 /-- The linear part of the inverse of an affine isometry equivalence is the inverse of its linear
 part. This holds by definition of `AffineIsometryEquiv.symm`. -/
 @[simp]
