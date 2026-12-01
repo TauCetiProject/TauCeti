@@ -111,6 +111,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `Submodule.finrank_range_comp_starProjection_le`: `rank (T P_U) ≤ dim U`.
 * `ContinuousLinearMap.rank_comp_starProjection_le`: a continuous linear map `T P_V` has rank at
   most `n` when `V` has rank at most `n`.
+* `ContinuousLinearMap.rank_starProjection_comp_le`: dually, `P_V T` has rank at most `n` when
+  `V` has rank at most `n`.
 * `Submodule.finrank_inf_orthogonal_comm`: `dim (U ⊓ Vᗮ) = dim (V ⊓ Uᗮ)` when `dim U = dim V`.
 * `Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one`: `dim (𝕜 ∙ v)ᗮ = dim E - 1`
   for a nonzero vector `v`.
@@ -834,6 +836,16 @@ theorem rank_comp_starProjection_le {F : Type*} [TopologicalSpace F] [AddCommMon
   rw [toLinearMap_comp]
   exact Cardinal.lift_le_nat_iff.mp <| (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans
     (by simpa using hV)
+
+/-- Precomposing the projection onto a subspace of rank at most `n` with a continuous linear map
+gives rank at most `n`. The source needs only a topology and a module structure. -/
+theorem rank_starProjection_comp_le {G : Type*} [TopologicalSpace G] [AddCommMonoid G]
+    [Module 𝕜 G] (T : G →L[𝕜] E) {n : ℕ} {V : Submodule 𝕜 E}
+    [V.HasOrthogonalProjection] (hV : Module.rank 𝕜 V ≤ n) :
+    (V.starProjection ∘L T).rank ≤ n := by
+  rw [toLinearMap_comp]
+  refine (LinearMap.rank_comp_le_left _ _).trans ?_
+  rwa [LinearMap.rank, Submodule.range_starProjection]
 
 end ContinuousLinearMap
 

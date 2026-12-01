@@ -45,6 +45,8 @@ closed), so every Schatten class is a Banach space.
 * `TauCeti.norm_schattenClass_top`: the norm of `S_∞` is the operator norm.
 * `TauCeti.schattenGauge_le_of_le`, `TauCeti.finiteSubmodule_schattenOperatorGauge_le_of_le`:
   monotonicity of the scale and the inclusion `S_p ⊆ S_q` for `p ≤ q`.
+* `TauCeti.isCompactOperator_of_schattenGauge_lt_top`: an operator of finite extended gauge is
+  compact.
 * `TauCeti.lowerSemicontinuous_schattenGauge`, `TauCeti.completeSpace_schattenClass`: lower
   semicontinuity and completeness.
 
@@ -256,6 +258,11 @@ theorem finiteSubmodule_schattenOperatorGauge_le_of_le {q : ℝ≥0∞} [Fact (1
   intro X hX
   rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at hX ⊢
   exact (schattenGauge_le_of_le p hpq X).trans_lt hX
+
+/-- An operator of finite extended Schatten gauge is compact. -/
+theorem isCompactOperator_of_schattenGauge_lt_top {X : E →L[𝕜] F}
+    (hX : schattenGauge p X < ∞) : IsCompactOperator X :=
+  (schattenGauge_top_lt_top_iff X).1 ((schattenGauge_le_of_le p le_top X).trans_lt hX)
 
 /-- The `∞`-gauge is lower semicontinuous for the operator norm: the compact operators form a
 closed set, on which the gauge is the continuous operator norm, and it is `∞` off it. -/

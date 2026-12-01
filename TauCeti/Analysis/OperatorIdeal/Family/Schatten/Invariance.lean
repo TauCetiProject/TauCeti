@@ -21,7 +21,8 @@ numbers tending to zero, and `‖Y‖ = a₀(Y) ≤ c a₀(X) = c‖X‖`.
 Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the adjoint invariance
 `aₙ(X†) = aₙ(X)`, this gives, for bounded operators between Hilbert spaces in any universes:
 
-* `‖V X W‖_p ≤ ‖V‖ ‖X‖_p ‖W‖` (`TauCeti.schattenGauge_comp_comp_le`);
+* `‖V X W‖_p ≤ ‖V‖ ‖X‖_p ‖W‖` (`TauCeti.schattenGauge_comp_comp_le`), and its one-sided form
+  `‖V X‖_p ≤ ‖V‖ ‖X‖_p` (`TauCeti.schattenGauge_comp_le_left`);
 * `‖A X B‖_p ≤ ‖X‖_p` for contractions `A`, `B`
   (`TauCeti.schattenGauge_comp_comp_le_of_norm_le_one`);
 * `‖X†‖_p = ‖X‖_p` (`TauCeti.schattenGauge_adjoint`);
@@ -109,6 +110,12 @@ theorem schattenGauge_comp_comp_le (V : F →L[𝕜] F') (X : E →L[𝕜] F) (W
   rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm]
   calc _ ≤ _ := this
     _ = _ := by push_cast; ring
+
+/-- **Left ideal property.** `‖V X‖_p ≤ ‖V‖ ‖X‖_p` for bounded `V`. -/
+theorem schattenGauge_comp_le_left (V : F →L[𝕜] F') (X : E →L[𝕜] F) :
+    schattenGauge p (V ∘L X) ≤ ‖V‖ₑ * schattenGauge p X := by
+  rw [eNorm_eq_nnNorm]
+  exact schattenGauge_le_of_singularValue_le p (V.singularValue_comp_le_left X)
 
 /-- **Adjoint invariance.** `‖X†‖_p = ‖X‖_p`. -/
 @[simp]
