@@ -35,6 +35,8 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 
 * `TauCeti.exists_contDiffBump_tsupport_subset_ball`: a bump centred at `c` whose topological
   support lies in the ball of radius `r` around `c`.
+* `ContDiffBump.continuousWithinAt_of_mul`: recover continuity at the centre of a bump
+  from continuity of its product with a function.
 * `TauCeti.exists_contDiff_eventuallyEq_id_forall_mem_ball`: a smooth map into the ball of radius
   `r` about `0` which is the identity near `0`.
 * `ContDiff.exists_contDiff_bdd_deriv_eventuallyEq`: a `C¹` function on `ℝ` agrees near `[-M, M]`
@@ -48,7 +50,7 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 
 public section
 
-open Metric Filter
+open Metric Filter Set
 open scoped ContDiff NNReal Topology
 
 namespace TauCeti
@@ -126,6 +128,17 @@ variable {E : Type*} [NormedAddCommGroup E]
 theorem apply_center [NormedSpace ℝ E] [HasContDiffBump E] {c : E} (φ : ContDiffBump c) :
     φ c = 1 :=
   φ.one_of_mem_closedBall (mem_closedBall_self φ.rIn_pos.le)
+
+/-- Continuity of a bump-localized product at the center implies continuity of the
+original function there, within the same set. -/
+theorem continuousWithinAt_of_mul [NormedSpace ℝ E] [HasContDiffBump E]
+    {g : E → ℝ} {s : Set E} {t₀ : E} (φ : ContDiffBump t₀)
+    (hcont : ContinuousWithinAt (fun t ↦ φ t * g t) s t₀) :
+    ContinuousWithinAt g s t₀ := by
+  refine hcont.congr_of_eventuallyEq ?_
+    (by rw [φ.eventuallyEq_one.eq_of_nhds, Pi.one_apply, one_mul])
+  filter_upwards [φ.eventuallyEq_one.filter_mono nhdsWithin_le_nhds] with t ht
+  rw [ht, Pi.one_apply, one_mul]
 
 /-- The **dilation** of a bump function centred at `0` by a factor `c > 0`: the bump function with
 radii `c * φ.rIn` and `c * φ.rOut`, whose value at `ξ` is `φ (c⁻¹ • ξ)`
