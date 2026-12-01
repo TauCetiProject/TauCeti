@@ -260,8 +260,7 @@ theorem brBaseChange_eq_brRes (σ : L →ₐ[K] SeparableClosure K) :
   have hpair := explicitMap2_congr_of_eq (AbsoluteGaloisGroup K) (UnitsCoeff K)
     (AbsoluteGaloisGroup L) (UnitsCoeff L) (absoluteGaloisGroupMap ψ)
     ((ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-      (absoluteGaloisGroupEquivFixingSubgroup K L σ :
-        AbsoluteGaloisGroup L →ₜ* ↥σ.fieldRange.fixingSubgroup))
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom)
     (unitsCoeffBaseChange ψ) (unitsCoeffMap K L σ)
     (hf := continuous_of_discreteTopology) (hq := continuous_of_discreteTopology)
     (hφ := unitsCoeffBaseChange_smul ψ) (hψ := fun g m ↦ unitsCoeffMap_smul K L σ g m)

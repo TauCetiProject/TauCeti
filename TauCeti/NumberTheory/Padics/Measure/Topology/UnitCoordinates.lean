@@ -48,7 +48,7 @@ theorem continuous_jointUnitCoordinates_weak :
   refine continuous_pi fun r ↦ continuous_pi fun n ↦ continuous_pi fun a ↦ ?_
   exact ((PadicInt.continuous_toZModPow r).comp
     ((continuous_apply a).comp (continuous_finiteProjection
-      (PadicInt.unitsToZModPow (p := p) n : C(ℤ_[p]ˣ, (ZMod (p ^ n))ˣ))))).congr
+      (PadicInt.unitsToZModPow (p := p) n).toContinuousMap))).congr
         fun μ ↦ (jointUnitCoordinates_apply μ r n a).symm
 
 /-- Joint finite unit coordinates give a closed embedding into a product of finite discrete

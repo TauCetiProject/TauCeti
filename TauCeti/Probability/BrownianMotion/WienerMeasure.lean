@@ -230,8 +230,7 @@ private lemma isPreBrownianReal_rawBrownian :
       (fun n ↦ (hZ_meas n).aemeasurable) hZlim_meas.aemeasurable
       (ae_of_all nnratBrownianMeasure hZ_tendsto)).tendsto
     have hlaw_pm (n : ℕ) :
-        (⟨nnratBrownianMeasure.map (Z n), inferInstance⟩ :
-          ProbabilityMeasure (EuclideanSpace ℝ I)) =
+        (nnratBrownianMeasure.map (Z n)).toProbabilityMeasure =
         (multivariateGaussian 0 (S fun i ↦ (v n i : ℝ≥0))).toProbabilityMeasure :=
       Subtype.ext (hZ_law n).map_eq
     simp only [hlaw_pm] at hlim

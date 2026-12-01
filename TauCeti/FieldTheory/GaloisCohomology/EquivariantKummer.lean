@@ -184,8 +184,7 @@ theorem smul_pow_eq_of_mem_fixingSubgroup (hα : (α : SeparableClosure K) ^ n =
 private theorem cocyclesMap1_kummerCocycle (hα : (α : SeparableClosure K) ^ n = σ b) :
     cocyclesMap1 (AbsoluteGaloisGroup L) (KummerCoeff L n) ↥σ.fieldRange.fixingSubgroup
       (KummerCoeff K n)
-      ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-        ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
       (kummerCoeffMapSymm K n L σ) continuous_of_discreteTopology
       (kummerCoeffMapSymm_smul K n L σ)
       ⟨kummerCocycle (units_map_separableClosureRingEquiv_symm_pow_eq σ hα),
@@ -225,8 +224,7 @@ theorem fixingSubgroupKummerEquiv_apply (hn : IsUnit (n : K))
     fixingSubgroupKummerEquiv σ hn x =
       explicitMap1 (AbsoluteGaloisGroup L) (KummerCoeff L n) ↥σ.fieldRange.fixingSubgroup
         (KummerCoeff K n)
-        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-          ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ).symm.toContinuousMonoidHom
         (kummerCoeffMapSymm K n L σ) continuous_of_discreteTopology
         (kummerCoeffMapSymm_smul K n L σ)
         (Multiplicative.toAdd (kummerIso L n (by simpa using hn.map (algebraMap K L)) x.toMul)) :=

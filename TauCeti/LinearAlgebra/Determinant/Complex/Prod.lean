@@ -225,7 +225,8 @@ private theorem cokerRestrictScalarsEquiv_symm_trans_cokerProdMapEquiv
   induction q using Submodule.Quotient.induction_on
   simp only [LinearEquiv.trans_apply, cokerRestrictScalarsEquiv_symm_mk,
     Submodule.Quotient.equiv_symm, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.refl_symm, LinearEquiv.coe_toLinearMap, LinearEquiv.refl_apply, cokerProdMapEquiv_mk,
+    LinearEquiv.refl_symm, LinearEquiv.coe_toLinearMap, LinearEquiv.refl_apply,
+        cokerProdMapEquiv_mk,
     LinearEquiv.prodCongr_apply, cokerRestrictScalarsEquiv_mk, LinearEquiv.restrictScalars_apply]
 
 variable [FiniteDimensional ℂ (ker f)] [FiniteDimensional ℂ (N ⧸ range f)]
