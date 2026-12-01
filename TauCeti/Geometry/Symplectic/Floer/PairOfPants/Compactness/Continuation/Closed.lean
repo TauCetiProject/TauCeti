@@ -49,7 +49,9 @@ applies once its hypotheses are checked for the family.
   the points of `S`. On the open set of parameters and points of `S` they are `C²` jointly with
   the target point
   (`TauCeti.SmoothTwoForm.Compatible.contMDiff_pairOfPantsContinuationAlmostComplex`, applied on
-  that open set), hence `C²` read in the charts of `M`
+  that open set, so that any extension of the family off `S` is `C²` at the points of `S`:
+  `TauCeti.SmoothTwoForm.Compatible.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex`),
+  hence `C²` read in the charts of `M`
   (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`), and they are tame.
 
 The almost complex structures `J_p(z, x)` of the general theorem are any family tamed by `ω` on `S`
@@ -376,7 +378,7 @@ omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
 /-- Let `J_{(p, z)}` be structures on `M` indexed by parameters `p` and points `z` of the plane,
 equal at every `z ∈ S` to the structure of the continuation family at the neck positions `L(p)`,
 for a `C²` map `L`. Then `J` is `C²` jointly in `(p, z, x)` at every point with `z ∈ S`. -/
-private theorem contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex (h₀ : σ.Compatible J₀)
+theorem contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex (h₀ : σ.Compatible J₀)
     (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
     (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
