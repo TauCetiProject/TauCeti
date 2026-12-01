@@ -67,6 +67,8 @@ the two extensions of `P`, so the abstract comparison
 `ContinuousLinearMap.IsFredholm.index_eq_of_regularity` applies: the inclusion identifies the
 kernels, an element of `H^{t - m}(M)` is in the range of `P` on `H^t(M)` exactly when it is in the
 range of `P` on `H^s(M)`, and the index of `P : H^s(M) → H^{s - m}(M)` does not depend on `s`.
+So neither does its invertibility
+(`TauCeti.IsClassicalElliptic.chartSobolevExtension_bijective_of_bijective`).
 
 **Independence of the chart partitions.** The Sobolev spaces of two chart partitions are
 isomorphic through `TauCeti.chartSobolevSpaceCongr`, which transports one extension of `P` to the
@@ -90,6 +92,8 @@ other, so the index does not depend on the partitions either.
   `P` do not depend on the Sobolev order.
 * `TauCeti.IsClassicalElliptic.index_chartSobolevExtension_eq`: the index of
   `P : H^s(M) → H^{s - m}(M)` does not depend on `s`.
+* `TauCeti.IsClassicalElliptic.chartSobolevExtension_bijective_of_bijective`: if
+  `P : H^s(M) → H^{s - m}(M)` is bijective for one `s`, then it is for every `s`.
 * `TauCeti.index_chartSobolevExtension_partitions_eq_of_mem`: the index of the extension of a
   classical pseudodifferential operator does not depend on the chart partitions.
 
@@ -142,7 +146,7 @@ theorem isCompactOperator_chartSobolevExtension_comp_sub_one_of_mem {m' r : ℝ}
   have hS := chartSobolevExtension_toChartSobolevSpace_of_mem (hc' := hc) (φ := ψ) hQ hφ hs
   have hext : chartSobolevExtension hc ψ hc ψ (Q ∘ₗ P - LinearMap.id) s s =
       chartSobolevExtension hc' φ hc ψ Q t s ∘L chartSobolevExtension hc ψ hc' φ P s t - 1 :=
-    chartSobolevExtension_eq _ fun u ↦ by simp [hT, hS]
+    LinearMap.rangeClosureExtension_eq _ fun u ↦ by simp [hT, hS]
   rw [← hext]
   exact isCompactOperator_chartSobolevExtension_of_mem hQP hψ (by linarith)
 
@@ -183,15 +187,19 @@ theorem IsClassicalElliptic.ker_chartSobolevExtension [CompactSpace M]
   have hR : chartSobolevExtension hc ψ hc ψ (Q ∘ₗ P - LinearMap.id) s s =
       chartSobolevExtension hc' φ hc ψ Q (s - m) s ∘L
         chartSobolevExtension hc ψ hc' φ P s (s - m) - 1 :=
-    chartSobolevExtension_eq _ fun u ↦ by simp [hT, hS]
+    LinearMap.rangeClosureExtension_eq _ fun u ↦ by simp [hT, hS]
   refine le_antisymm (fun x hx ↦ ?_) ?_
   · rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hx
     -- `x = -R x`, and `R` maps `H^s(M)` into every `H^t(M)`, so `x` is smooth.
     have hxt (t : ℝ) (ht : s ≤ t) : x ∈ Set.range (chartSobolevInclusion hc ψ ht) := by
       refine ⟨-chartSobolevExtension hc ψ hc ψ (Q ∘ₗ P - LinearMap.id) s t x, ?_⟩
-      rw [map_neg, ← ContinuousLinearMap.comp_apply,
-        chartSobolevInclusion_comp_chartSobolevExtension ht (exists_norm_chartReading_apply_le
-          ((mem_smoothingPseudodifferentialOperators_iff.1 hQP) (s - t)) hψ (by linarith)), hR]
+      have hRt : chartSobolevInclusion hc ψ ht ∘L
+          chartSobolevExtension hc ψ hc ψ (Q ∘ₗ P - LinearMap.id) s t =
+            chartSobolevExtension hc ψ hc ψ (Q ∘ₗ P - LinearMap.id) s s :=
+        LinearMap.rangeClosureMap_comp_rangeClosureExtension (piMap_inclusion_chartReading hc ψ ht)
+          (exists_norm_chartReading_apply_le
+            ((mem_smoothingPseudodifferentialOperators_iff.1 hQP) (s - t)) hψ (by linarith))
+      rw [map_neg, ← ContinuousLinearMap.comp_apply, hRt, hR]
       simp [hx]
     obtain ⟨u, rfl⟩ := (mem_range_toChartSobolevSpace_iff hc ψ hψ x).2 hxt
     refine ⟨u, ?_, rfl⟩
@@ -294,20 +302,23 @@ theorem IsClassicalElliptic.exists_chartSobolevInclusion_eq [CompactSpace M]
   have hRs : chartSobolevExtension hc ψ hc ψ (Q ∘ₗ P - LinearMap.id) s s =
       chartSobolevExtension hc' φ hc ψ Q (s - m) s ∘L chartSobolevExtension hc ψ hc' φ P s (s - m) -
         1 :=
-    chartSobolevExtension_eq _ fun u ↦ by
-      simp [chartSobolevExtension_toChartSobolevSpace hQs,
+    LinearMap.rangeClosureExtension_eq _ fun u ↦ by
+      simp [LinearMap.rangeClosureExtension_toRangeClosure hQs,
         chartSobolevExtension_toChartSobolevSpace_of_mem (hc' := hc') (φ := φ) hP hψ le_rfl]
   -- Included into `H^s(M)`, `Q y` is `Q (P x)` and `R x` is the extension of `R` to `H^s(M)`.
   have hQy : chartSobolevInclusion hc ψ hst (chartSobolevExtension hc' φ hc ψ Q (t - m) t y) =
       chartSobolevExtension hc' φ hc ψ Q (s - m) s
         (chartSobolevExtension hc ψ hc' φ P s (s - m) x) := by
     rw [hxy, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply,
-      chartSobolevInclusion_comp_chartSobolevExtension hst hQt,
-      chartSobolevExtension_comp_chartSobolevInclusion _ hQs]
+      LinearMap.rangeClosureMap_comp_rangeClosureExtension (piMap_inclusion_chartReading hc ψ hst)
+        hQt,
+      LinearMap.rangeClosureExtension_comp_rangeClosureMap
+        (piMap_inclusion_chartReading hc' φ (by linarith : s - m ≤ t - m)) hQs]
   have hRx : chartSobolevInclusion hc ψ hst
       (chartSobolevExtension hc ψ hc ψ (Q ∘ₗ P - LinearMap.id) s t x) =
         chartSobolevExtension hc ψ hc ψ (Q ∘ₗ P - LinearMap.id) s s x :=
-    DFunLike.congr_fun (chartSobolevInclusion_comp_chartSobolevExtension hst hRt) x
+    DFunLike.congr_fun (LinearMap.rangeClosureMap_comp_rangeClosureExtension
+      (piMap_inclusion_chartReading hc ψ hst) hRt) x
   rw [map_sub, hQy, hRx, hRs]
   simp
 
@@ -357,8 +368,32 @@ theorem IsClassicalElliptic.index_chartSobolevExtension_eq [CompactSpace M]
   exact (hPe.isFredholm_chartSobolevExtension hP hψ hφ s).index_eq_of_regularity
     (chartSobolevExtension_chartSobolevInclusion_apply hP hψ hst)
     (chartSobolevInclusion_injective hc ψ hst) (chartSobolevInclusion_injective hc' φ _)
-    (denseRange_chartSobolevInclusion hc' φ _)
+    (LinearMap.denseRange_rangeClosureMap (piMap_inclusion_chartReading hc' φ _))
     fun _ _ h ↦ hPe.exists_chartSobolevInclusion_eq hP hψ hφ hst h
+
+/-- **Invertibility does not depend on the Sobolev order.** On a compact manifold, let `P` be an
+elliptic classical pseudodifferential operator of order `m`. If its extension
+`H^s(M) → H^{s - m}(M)` is bijective for one real `s`, then so is its extension
+`H^t(M) → H^{t - m}(M)` for every real `t`: the kernels at the two orders correspond through an
+inclusion, and the two extensions have the same index. -/
+theorem IsClassicalElliptic.chartSobolevExtension_bijective_of_bijective [CompactSpace M]
+    (hP : P ∈ classicalPseudodifferentialOperators m) (hPe : IsClassicalElliptic m P)
+    (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
+    (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) {s : ℝ}
+    (hb : Function.Bijective (chartSobolevExtension hc ψ hc' φ P s (s - m))) (t : ℝ) :
+    Function.Bijective (chartSobolevExtension hc ψ hc' φ P t (t - m)) := by
+  have := (hPe.isFredholm_chartSobolevExtension hP hψ hφ t).finite_coker
+  refine ContinuousLinearMap.bijective_of_injective_of_index_eq_zero _ ?_ ?_
+  · have hs : LinearMap.ker (chartSobolevExtension hc ψ hc' φ P s (s - m)).toLinearMap = ⊥ :=
+      LinearMap.ker_eq_bot.2 hb.1
+    rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot]
+    rcases le_total s t with hst | hts
+    · rw [← hPe.map_ker_chartSobolevExtension hP hψ hφ hst] at hs
+      exact Submodule.map_injective_of_injective (chartSobolevInclusion_injective hc ψ hst)
+        (hs.trans (Submodule.map_bot _).symm)
+    · rw [← hPe.map_ker_chartSobolevExtension hP hψ hφ hts, hs, Submodule.map_bot]
+  · rw [hPe.index_chartSobolevExtension_eq hP hψ hφ s t]
+    exact ContinuousLinearMap.index_eq_zero_of_bijective _ hb
 
 /-- **The index does not depend on the chart partitions.** Let `P` be a classical pseudodifferential
 operator of order `m` and `t ≤ s - m`. The extensions `H^s(M) → H^t(M)` of `P` between the Sobolev

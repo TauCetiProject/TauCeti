@@ -14,6 +14,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.SpecificLimits.ZPow
@@ -78,6 +79,8 @@ inequalities on annuli apply.
   block lies in its dyadic annulus.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub`: the
   blocks see a distribution only modulo distributions with spectrum at the origin.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLM_addRight`: the blocks commute
+  with translations.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_comm`: the blocks of two bump functions
   commute.
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero`: almost
@@ -97,9 +100,12 @@ inequalities on annuli apply.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_toTemperedDistribution`: on `L²` the block
   `Pⱼ` is the `L²` Fourier multiplier with symbol `ψⱼ`.
 * `TemperedDistribution.exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock`:
-  almost orthogonality on `L²`, an `L²` function `Pⱼ v` has no block `Pₖ` with `|k - j| ≥ L`.
-* `exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock`: the same in
-  mixed norms, with the bound `‖Pₖ x‖_{L^p_α L^r} ≤ K ‖x‖_{L^p_α L^r}` on every block.
+  almost orthogonality on `L²`, an `L²` function `Pⱼ v` has no block `Pₖ` with `|k - j| ≥ L`, and
+  it is the sum of its blocks `Pₖ` with `j - L ≤ k < j + L`
+  (`TemperedDistribution.exists_eq_sum_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock`).
+* `exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock`: the
+  vanishing of the far blocks in mixed norms, with the bound
+  `‖Pₖ x‖_{L^p_α L^r} ≤ K ‖x‖_{L^p_α L^r}` on every block.
 * `TemperedDistribution.tendsto_fourierMultiplierCLM_two_zpow_atTop`: `Sᵦ u → u` as `b → ∞`.
 * `TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_iff`: the homogeneous
   reconstruction holds exactly when `Sₐ u → 0` as `a → -∞`, and
@@ -198,6 +204,16 @@ theorem homogeneousLittlewoodPaleyBlock_lineDerivOp (j : ℤ) (m : E) (u : 𝓢'
       ∂_{m} (homogeneousLittlewoodPaleyBlock F φ j u) := by
   rw [homogeneousLittlewoodPaleyBlock_apply, homogeneousLittlewoodPaleyBlock_apply,
     lineDerivOp_fourierMultiplierCLM (φ.hasTemperateGrowth_ofReal_littlewoodPaley j)]
+
+/-- **The homogeneous Littlewood–Paley blocks commute with translations**:
+`Pⱼ (T (· + a)) = (Pⱼ T) (· + a)`. -/
+theorem homogeneousLittlewoodPaleyBlock_compCLM_addRight (j : ℤ) (a : E)
+    (hφ : (Equiv.addRight a : E → E).HasTemperateGrowth)
+    (hψ : ((Equiv.addRight a).symm : E → E).HasTemperateGrowth) (T : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock F φ j (compCLM F (Equiv.addRight a) hφ hψ T) =
+      compCLM F (Equiv.addRight a) hφ hψ (homogeneousLittlewoodPaleyBlock F φ j T) := by
+  rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  exact fourierMultiplierCLM_compCLM_addRight _ a hφ hψ T
 
 open Distribution in
 /-- **Blocks off the spectrum vanish.** If the Fourier transform of `u` vanishes on a set
@@ -665,6 +681,24 @@ theorem exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodP
   · rw [ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1).eLpNorm_ne_top]
     exact eLpNorm_eLpNorm_apply_le (Lp.fourierMultiplierCLM G m).continuous
       (fun f ↦ φ.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le hm f hr) hx
+
+/-- **An `L²` block is the sum of its neighbouring blocks.** There is `L`, depending only on `φ`,
+such that an `L²` function `f` that is the `j`-th block `Pⱼ v` of a tempered distribution `v` is
+the finite sum `∑_{j - L ≤ k < j + L} Pₖ f` of its own blocks, where `Pₖ` is the `L²` Fourier
+multiplier with any symbol in `L^∞` almost everywhere equal to `ψₖ`. -/
+theorem exists_eq_sum_fourierMultiplierCLM_of_eq_homogeneousLittlewoodPaleyBlock :
+    ∃ L : ℕ, ∀ (j : ℤ) {m : ℤ → Lp ℂ ∞ (volume : Measure E)},
+      (∀ k, m k =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ)) →
+      ∀ (f : Lp G 2 (volume : Measure E)) (v : 𝓢'(E, G)),
+        (f : 𝓢'(E, G)) = homogeneousLittlewoodPaleyBlock G φ j v →
+          f = ∑ k ∈ Finset.Ico (j - L) (j + L), Lp.fourierMultiplierCLM G (m k) f := by
+  obtain ⟨L, hL⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico (F := G) φ φ
+  refine ⟨L, fun j m hm f v hv ↦ Lp.toTemperedDistribution_injective ?_⟩
+  dsimp only
+  rw [Lp.toTemperedDistribution_sum]
+  simp_rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm _), hv]
+  conv_lhs => rw [hL j v]
+  simp only [homogeneousLittlewoodPaleyBlock_comm φ φ j]
 
 end L2
 

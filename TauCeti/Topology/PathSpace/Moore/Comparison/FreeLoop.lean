@@ -29,7 +29,8 @@ Accordingly `MooreFreeLoopSpace.fiberHomotopyEquivCircleMap` is a fibre homotopy
 comparison `MooreLoopSpace X x ≃ₕ Path x x ≃ₜ BasedMap Circle X 1 x` (`toCircleMap_toFreeLoop`,
 `ofCircleMap_coe_basedMap`). Forward comparison sends constant Moore loops of duration zero to
 constant circle loops (`toCircleMap_const`), and `constCircleHomotopy` shrinks the duration-one
-image of constant circle loops back to duration zero over `X`.
+image of constant circle loops back to duration zero over `X`. The forward comparison is natural:
+it sends the free loop map of `f` to postcomposition with `f` (`toCircleMap_map`).
 
 Both comparison maps and `unitHomotopy` preserve the subspaces of contractible free loops, yielding
 `MooreFreeLoopSpace.fiberHomotopyEquivContractibleLoops` over `X` between
@@ -136,6 +137,15 @@ theorem toCircleMap_const (x : X) : toCircleMap (const x) = ContinuousMap.const 
 theorem toCircleMap_comp_constMap :
     (toCircleMap (X := X)).comp (constMap X) = ContinuousMap.const' :=
   ContinuousMap.ext fun x ↦ by simp
+
+/-- The circle map of the image of a free loop under `f` is the circle map of the loop followed by
+`f`. -/
+@[simp]
+theorem toCircleMap_map {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) (γ : MooreFreeLoopSpace X) :
+    toCircleMap (map f γ) = f.comp (toCircleMap γ) := by
+  ext z
+  obtain ⟨t, rfl⟩ := unitToCircle_surjective z
+  simp
 
 /-- Regard a circle map as a free Moore loop of duration one by precomposing with `unitToCircle`. -/
 def ofCircleMap : C(C(Circle, X), MooreFreeLoopSpace X) :=

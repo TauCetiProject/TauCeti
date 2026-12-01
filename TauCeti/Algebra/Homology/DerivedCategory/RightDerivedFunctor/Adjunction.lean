@@ -5,93 +5,81 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.Derived.Adjunction
-public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
-public import TauCeti.Algebra.Homology.HomotopyCategory.Adjunction
+public import TauCeti.Algebra.Homology.Adjunction
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
+public import Mathlib.CategoryTheory.Functor.Derived.Adjunction
+public import Mathlib.CategoryTheory.Functor.Derived.PointwiseLeftDerived
 
 /-!
-# The derived adjunction of an exact left adjoint
+# Derived adjunction for an exact left adjoint
 
-Let `F : D ⥤ C` be an exact functor between abelian categories with a right adjoint `G`, where
-every complex in `C` has a K-injective replacement. This file shows that the functor
-`F.mapDerivedCategory` induced by `F` on unbounded derived categories is left adjoint to the
-unbounded right derived functor `G.rightDerivedFunctor`
-(`CategoryTheory.Adjunction.mapDerivedCategoryRightDerivedFunctor`). On a complex `K` its unit is
-the composite of the unit `K ⟶ G(F(K))` of the adjunction and the comparison
-`G(F(K)) ⟶ RG(F(K))` (`CategoryTheory.Adjunction.mapDerivedCategoryRightDerivedFunctor_unit_app`),
-and on a complex `L` its counit, precomposed with the comparison `F(G(L)) ⟶ F(RG(L))`, is the counit
-`F(G(L)) ⟶ L` of the adjunction
-(`CategoryTheory.Adjunction.mapDerivedCategoryRightDerivedFunctor_counit_app`).
-For instance, `M ↦ M~` from `A`-modules to `𝒪_{Spec A}`-modules is exact and left adjoint to global
-sections, so `D(A) ⥤ D(𝒪_{Spec A})` is left adjoint to derived global sections.
-
-The adjunction of complexes induced by `F ⊣ G` descends to the homotopy categories
-(`CategoryTheory.Adjunction.mapHomotopyCategory`), and Mathlib's `Adjunction.derived` derives it:
-`F.mapDerivedCategory` is the localization of `F` on homotopy categories, as `F` is exact, and
-`G.rightDerivedFunctor`, computed from K-injective replacements, is an absolute right derived
-functor.
-
-## References
-
-* G. Maltsiniotis, *Le théorème de Quillen, d'adjonction des foncteurs dérivés, revisité*,
-  C. R. Math. Acad. Sci. Paris 344 (2007), 549–552.
-* [Stacks: Lemma 13.30.1](https://stacks.math.columbia.edu/tag/0FNC).
+The derived-category functor of an exact left adjoint is left adjoint to the total right
+derived functor of its right adjoint (`Adjunction.mapDerivedCategoryAdjunction`). It is
+obtained from the adjunction on homotopy categories `Adjunction.mapHomotopyCategory` by
+Mathlib's `CategoryTheory.Adjunction.derived`; its unit and counit are characterized on objects
+of the homotopy category.
 -/
 
 public section
 
-noncomputable section
-
-open CategoryTheory DerivedCategory Limits TauCeti
+open CategoryTheory Functor Limits DerivedCategory HomologicalComplex
 
 universe w w' v v' u u'
 
 namespace CategoryTheory.Adjunction
 
-section Derived
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
+  {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
+  {L : C ⥤ D} {R : D ⥤ C} (a : L ⊣ R)
 
-variable {C : Type u} [Category.{v} C] [Abelian C] {D : Type u'} [Category.{v'} D] [Abelian D]
-  [HasDerivedCategory.{w} C] [HasDerivedCategory.{w'} D] [HasKInjectiveResolutions C]
-  {F : D ⥤ C} {G : C ⥤ D} [F.Additive] [G.Additive] [PreservesFiniteLimits F]
-  [PreservesFiniteColimits F] (adj : F ⊣ G)
+variable [PreservesFiniteLimits L] [TauCeti.HasKInjectiveResolutions D]
 
-attribute [local instance] Functor.isLeftDerivedFunctor_mapDerivedCategory
-  Functor.isLeftDerivedFunctor_mapDerivedCategory_comp
-  Functor.isRightDerivedFunctor_rightDerivedFunctor_comp
+/-- An exact left adjoint on abelian categories induces a left adjoint on derived categories
+to the total right derived functor of its right adjoint. -/
+noncomputable def mapDerivedCategoryAdjunction :
+    letI := a.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
+    letI := a.right_adjoint_additive
+    L.mapDerivedCategory ⊣ R.rightDerivedFunctor := by
+  have := a.isLeftAdjoint
+  have := L.additive_of_preserves_binary_products
+  have := a.right_adjoint_additive
+  let α := L.mapDerivedCategoryFactorsh.hom
+  have : L.mapDerivedCategory.IsLeftDerivedFunctor α (HomotopyCategory.quasiIso C (.up ℤ)) :=
+    Functor.isLeftDerivedFunctor_of_inverts _ _ L.mapDerivedCategoryFactorsh
+  have : (L.mapDerivedCategory ⋙ R.rightDerivedFunctor).IsLeftDerivedFunctor
+      ((Functor.associator _ _ _).inv ≫ whiskerRight α R.rightDerivedFunctor)
+      (HomotopyCategory.quasiIso C (.up ℤ)) :=
+    Functor.isLeftDerivedFunctor_of_inverts _ _
+      ((Functor.associator _ _ _).symm ≪≫ isoWhiskerRight
+        L.mapDerivedCategoryFactorsh R.rightDerivedFunctor)
+  exact (a.mapHomotopyCategory (.up ℤ)).derived (HomotopyCategory.quasiIso C (.up ℤ))
+    (HomotopyCategory.quasiIso D (.up ℤ)) α R.rightDerivedFunctorUnith
 
-/-- **The derived adjunction of an exact left adjoint.** If `F : D ⥤ C` is exact and left adjoint
-to `G`, then the functor `F.mapDerivedCategory` induced by `F` on unbounded derived categories is
-left adjoint to the right derived functor `G.rightDerivedFunctor`. -/
-def mapDerivedCategoryRightDerivedFunctor : F.mapDerivedCategory ⊣ G.rightDerivedFunctor :=
-  (adj.mapHomotopyCategory (.up ℤ)).derived (HomotopyCategory.quasiIso D (.up ℤ))
-    (HomotopyCategory.quasiIso C (.up ℤ)) F.mapDerivedCategoryFactorsh.hom
-    G.rightDerivedFunctorUnith
+/-- The unit of the derived adjunction is induced by the unit of the adjunction on homotopy
+categories. -/
+@[reassoc (attr := simp)]
+lemma mapDerivedCategoryAdjunction_unit_fac_app (K : HomotopyCategory C (.up ℤ)) :
+    letI := a.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
+    letI := a.right_adjoint_additive
+    a.mapDerivedCategoryAdjunction.unit.app (Qh.obj K) ≫
+        R.rightDerivedFunctor.map (L.mapDerivedCategoryFactorsh.hom.app K) =
+      Qh.map ((a.mapHomotopyCategory (.up ℤ)).unit.app K) ≫
+        R.rightDerivedFunctorUnith.app ((L.mapHomotopyCategory (.up ℤ)).obj K) := by
+  simp [mapDerivedCategoryAdjunction]
 
-/-- On the class of a complex `K`, the unit of the derived adjunction, followed by the
-identification of `F.mapDerivedCategory` with `F` on homotopy categories, is the unit of the
-adjunction on homotopy categories followed by the comparison `G(F(K)) ⟶ RG(F(K))`. -/
-@[reassoc]
-lemma mapDerivedCategoryRightDerivedFunctor_unit_app (K : HomotopyCategory D (.up ℤ)) :
-    adj.mapDerivedCategoryRightDerivedFunctor.unit.app (Qh.obj K) ≫
-      G.rightDerivedFunctor.map (F.mapDerivedCategoryFactorsh.hom.app K) =
-      Qh.map ((adj.mapHomotopyCategory (.up ℤ)).unit.app K) ≫
-        G.rightDerivedFunctorUnith.app ((F.mapHomotopyCategory (.up ℤ)).obj K) := by
-  exact (adj.mapHomotopyCategory (.up ℤ)).derivedη_fac_app (HomotopyCategory.quasiIso D (.up ℤ))
-    F.mapDerivedCategoryFactorsh.hom G.rightDerivedFunctorUnith K
-
-/-- On the class of a complex `L`, the comparison `G(L) ⟶ RG(L)` mapped by `F.mapDerivedCategory`,
-followed by the counit of the derived adjunction, is the identification of `F.mapDerivedCategory`
-with `F` on homotopy categories followed by the counit of the adjunction on homotopy categories. -/
-@[reassoc]
-lemma mapDerivedCategoryRightDerivedFunctor_counit_app (L : HomotopyCategory C (.up ℤ)) :
-    F.mapDerivedCategory.map (G.rightDerivedFunctorUnith.app L) ≫
-      adj.mapDerivedCategoryRightDerivedFunctor.counit.app (Qh.obj L) =
-      F.mapDerivedCategoryFactorsh.hom.app ((G.mapHomotopyCategory (.up ℤ)).obj L) ≫
-        Qh.map ((adj.mapHomotopyCategory (.up ℤ)).counit.app L) := by
-  exact (adj.mapHomotopyCategory (.up ℤ)).derivedε_fac_app (HomotopyCategory.quasiIso C (.up ℤ))
-    F.mapDerivedCategoryFactorsh.hom G.rightDerivedFunctorUnith L
-
-end Derived
+/-- The counit of the derived adjunction is induced by the counit of the adjunction on
+homotopy categories. -/
+@[reassoc (attr := simp)]
+lemma mapDerivedCategoryAdjunction_counit_fac_app (K : HomotopyCategory D (.up ℤ)) :
+    letI := a.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
+    letI := a.right_adjoint_additive
+    L.mapDerivedCategory.map (R.rightDerivedFunctorUnith.app K) ≫
+        a.mapDerivedCategoryAdjunction.counit.app (Qh.obj K) =
+      L.mapDerivedCategoryFactorsh.hom.app ((R.mapHomotopyCategory (.up ℤ)).obj K) ≫
+        Qh.map ((a.mapHomotopyCategory (.up ℤ)).counit.app K) := by
+  simp [mapDerivedCategoryAdjunction]
 
 end CategoryTheory.Adjunction

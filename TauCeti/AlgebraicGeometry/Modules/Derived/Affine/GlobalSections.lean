@@ -49,7 +49,7 @@ noncomputable abbrev derivedModuleSpecΓFunctor :
 the adjunction between `M ↦ M~` and global sections. -/
 noncomputable def tildeDerivedAdjunction :
     (tilde.functor A).mapDerivedCategory ⊣ derivedModuleSpecΓFunctor A :=
-  tilde.adjunction.mapDerivedCategoryRightDerivedFunctor
+  tilde.adjunction.mapDerivedCategoryAdjunction
 
 /-- On a complex of modules, the derived unit followed by the derived-functor comparison is
 the unit `K ⟶ Γ(K~)` of `M ↦ M~ ⊣ Γ` on homotopy categories followed by the comparison
@@ -61,7 +61,7 @@ lemma tildeDerivedAdjunction_unit_app (K : HomotopyCategory (ModuleCat.{u} A) (.
       Qh.map ((tilde.adjunction.mapHomotopyCategory (.up ℤ)).unit.app K) ≫
         (moduleSpecΓFunctor (R := A)).rightDerivedFunctorUnith.app
           (((tilde.functor A).mapHomotopyCategory (.up ℤ)).obj K) :=
-  tilde.adjunction.mapDerivedCategoryRightDerivedFunctor_unit_app K
+  tilde.adjunction.mapDerivedCategoryAdjunction_unit_fac_app K
 
 /-- On a complex of sheaves, the comparison to derived global sections followed by the derived
 counit is the identification of `M ↦ M~` on derived and homotopy categories followed by the
@@ -74,6 +74,6 @@ lemma tildeDerivedAdjunction_counit_app (K : HomotopyCategory (Spec A).Modules (
       (tilde.functor A).mapDerivedCategoryFactorsh.hom.app
           (((moduleSpecΓFunctor (R := A)).mapHomotopyCategory (.up ℤ)).obj K) ≫
         Qh.map ((tilde.adjunction.mapHomotopyCategory (.up ℤ)).counit.app K) :=
-  tilde.adjunction.mapDerivedCategoryRightDerivedFunctor_counit_app K
+  tilde.adjunction.mapDerivedCategoryAdjunction_counit_fac_app K
 
 end TauCeti.AlgebraicGeometry.Coherent

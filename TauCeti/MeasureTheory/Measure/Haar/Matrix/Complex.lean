@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Function.Jacobian
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
+import Mathlib.Analysis.CStarAlgebra.Basic
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.RingTheory.Complex
@@ -43,6 +45,10 @@ on `κ → ℂ` by `mulVec` and on `ι → κ → ℂ` by two-sided and by affin
 * `MeasureTheory.lintegral_image_eq_lintegral_abs_det_fderiv_mul_matrix`: the change of variables
   formula on `Matrix ι κ ℂ` for its product Lebesgue measure, with derivatives taken for the
   Frobenius norm.
+* `MeasureTheory.measurePreserving_mul_left_of_norm_det_eq_one`: left multiplication by a complex
+  matrix whose determinant has norm `1`, for instance a unitary matrix or an element of the
+  unitary group `Matrix.unitaryGroupOf A` of an invertible form, preserves Lebesgue measure on
+  `Matrix ι κ ℂ`.
 
 ## Provenance
 
@@ -178,5 +184,21 @@ theorem lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_m
   rw [h, ← mul_assoc, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_mul (by positivity),
     ENNReal.ofReal_pow hP'.le, ENNReal.ofReal_pow hQ'.le, ofReal_norm, ofReal_norm,
     ENNReal.mul_inv_cancel (by simp [hP, hQ]) (ENNReal.mul_ne_top (by simp) (by simp)), one_mul]
+
+/-- **Left multiplication by a matrix with determinant of norm one preserves Lebesgue measure** on
+`Matrix ι κ ℂ`. This applies to unitary matrices (`det_of_mem_unitary`) and to the unitary group
+of an invertible form (`Matrix.det_mem_unitary_of_mem_unitaryGroupOf`), through
+`CStarRing.norm_of_mem_unitary`. -/
+theorem measurePreserving_mul_left_of_norm_det_eq_one {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] {P : Matrix ι ι ℂ} (hP : ‖P.det‖ = 1) :
+    MeasurePreserving (fun Y : Matrix ι κ ℂ ↦ P * Y) := by
+  classical
+  have hmeas : Measurable fun Y : Matrix ι κ ℂ ↦ P * Y :=
+    (continuous_const.matrix_mul continuous_id).measurable
+  refine ⟨hmeas, Measure.ext_of_lintegral _ fun g hg ↦ ?_⟩
+  rw [lintegral_map hg hmeas,
+    lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul
+      (norm_ne_zero_iff.1 (hP ▸ one_ne_zero)) (Q := (1 : Matrix κ κ ℂ)) (by simp) g]
+  simp [← ofReal_norm, hP]
 
 end MeasureTheory
