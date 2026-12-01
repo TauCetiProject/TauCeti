@@ -449,7 +449,26 @@ theorem idMorphism_cone [DecidableEq X] [DecidableEq X'] :
     (cone N N' F hF hF').idMorphism = Matrix.fromBlocks N.idMorphism 0 0 N'.idMorphism := by
   rw [idMorphism_def, idMorphism_def, idMorphism_def, Matrix.fromBlocks_diagonal, cone_idem]
   congr 1
-  ext (x | x) <;> rfl
+  ext (x | x)
+  · simp only [Sum.elim_inl]
+  · simp only [Sum.elim_inr]
+
+/-- The mapping cone of a homomorphism between type `D` structures whose coefficients strictly
+increase heights `h` and `h'` has coefficients strictly increasing the height that is `h` on `N`
+and `h'` shifted above every value of `h` on `N'`. -/
+theorem cone_coeff_ne_zero_lt {h : X → ℕ} {h' : X' → ℕ}
+    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y)
+    (a b : X ⊕ X') (hab : (cone N N' F hF hF').coeff a b ≠ 0) :
+    Sum.elim h (fun y => h' y + (Finset.univ.sup h + 1)) a <
+      Sum.elim h (fun y => h' y + (Finset.univ.sup h + 1)) b := by
+  rw [cone_coeff] at hab
+  rcases a with x | x <;> rcases b with y | y
+  · exact hh x y hab
+  · have := Finset.le_sup (f := h) (Finset.mem_univ x)
+    simp only [Sum.elim_inl, Sum.elim_inr]
+    omega
+  · simp at hab
+  · simpa using hh' x y hab
 
 end Cone
 
@@ -617,6 +636,22 @@ noncomputable def boxDifferential (dM : M →ₗ[R] M) : (X → M) →ₗ[R] (X 
 theorem boxDifferential_apply (dM : M →ₗ[R] M) (φ : X → M) :
     N.boxDifferential dM φ = (fun x => dM (φ x)) + continuationMap R M N.coeff φ :=
   (rfl)
+
+omit [Fintype X'] in
+/-- The box differential of `A ⊠ N` on the row of a matrix `G` at `x` is the row at `x` of
+`d G + G * δ`. -/
+theorem boxDifferential_row (G : Matrix X' X A) (x : X') :
+    N.boxDifferential d (G x) = (G.map d + G * N.coeff) x := by
+  funext y
+  simp [boxDifferential_apply, continuationMap_apply (R := R) (M := A) N.coeff, Matrix.mul_apply]
+
+/-- The row of the morphism differential `∂K = d K + K * δ' + δ * K` at `x` is the box
+differential of the row `K x` plus the row of `δ * K` at `x`. -/
+theorem morphismDifferential_row (K : Matrix X X' A) (x : X) :
+    morphismDifferential N N' K x = N'.boxDifferential d (K x) + (N.coeff * K) x := by
+  rw [boxDifferential_row, morphismDifferential_apply]
+  funext y
+  simp only [Matrix.add_apply, Pi.add_apply]
 
 /-- **The box tensor differential squares to zero.** This uses only the structure equation of `N`
 and the axioms of the differential module `M`. -/
@@ -1031,6 +1066,14 @@ theorem isBounded_reindex_iff [DecidableEq X'] (e : X ≃ X') :
     Equiv.symm_apply_apply]
 
 end Iterates
+
+/-- The mapping cone of a homomorphism between type `D` structures whose coefficients strictly
+increase heights on their generators is bounded. -/
+theorem isBounded_cone [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A}
+    {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0} {h : X → ℕ} {h' : X' → ℕ}
+    (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) :
+    (cone N N' F hF hF').IsBounded :=
+  isBounded_of_lt _ _ (cone_coeff_ne_zero_lt hh hh')
 
 end TypeDStructure
 

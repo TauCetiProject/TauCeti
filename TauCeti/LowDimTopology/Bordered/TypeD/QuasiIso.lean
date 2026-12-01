@@ -9,11 +9,14 @@ public import TauCeti.LowDimTopology.Bordered.InducedModule
 public import TauCeti.LowDimTopology.Bordered.TypeA.Homology
 
 /-!
-# Quasi-isomorphisms of bounded type `D` structures are homotopy equivalences
+# Quasi-isomorphisms of height-bounded type `D` structures are homotopy equivalences
 
 Let `(A, d)` be a differential algebra over a ring `R` of characteristic two, with idempotent
 cycles `ι s`, and let `N` be a type `D` structure over `A` whose coefficients strictly increase a
-height `h : X → ℕ` on its generators: `coeff x y ≠ 0` only when `h x < h y`. Then the induced
+height `h : X → ℕ` on its generators: `coeff x y ≠ 0` only when `h x < h y`. This is the
+hypothesis of `TauCeti.TypeDStructure.isBounded_of_lt`, under which `N` is bounded in the sense of
+`TauCeti.TypeDStructure.IsBounded`; we call such type `D` structures *height-bounded*. Every
+result below assumes this height condition, not merely `IsBounded`. Then the induced
 differential module `A ⊠ N` (`TauCeti.TypeDStructure.inducedModule`) is semifree: the height
 filters it by sub-modules spanned by generators, and the induced differential acts on the graded
 pieces through `d` alone. This file proves the two classical consequences of semifreeness, in the
@@ -37,14 +40,16 @@ language of type `D` structures.
   the cone give a homotopy inverse `G = K₂₁` of `F` together with the homotopies `K₁₁` and `K₂₂`:
   `∂K₁₁ = F * G + id` and `∂K₂₂ = G * F + id`
   (`TauCeti.TypeDStructure.exists_homotopy_inverse_of_morphismDifferential_cone_eq_idMorphism`).
-  Hence `φ ↦ φ ⬝ F` is a quasi-isomorphism exactly when `F` is a homotopy equivalence
-  (`TauCeti.TypeDStructure.bijective_homologyMap_inducedHom_iff`).
+  Conversely, a homotopy equivalence of arbitrary type `D` structures induces a quasi-isomorphism
+  (`TauCeti.TypeDStructure.homologyMap_inducedHom_bijective_of_homotopy`). Hence `φ ↦ φ ⬝ F` is a
+  quasi-isomorphism exactly when `F` is a homotopy equivalence
+  (`TauCeti.TypeDStructure.homologyMap_inducedHom_bijective_iff`).
 * **The box tensor product.** Combined with the homotopy invariance of the box tensor product over
   the idempotents with a strictly unital, bounded type `A` module `M`
   (`TauCeti.TypeDStructure.typeABoxTensorHomologyEquiv`), this gives its invariance under
   quasi-isomorphisms of the type `D` structure: if `φ ↦ φ ⬝ F` is a quasi-isomorphism of the
   induced modules, then `F` induces a bijection from the homology of `M ⊠ N` onto that of `M ⊠ N'`
-  (`TauCeti.TypeDStructure.bijective_homologyMap_typeABoxTensorMap`). The invariance in the
+  (`TauCeti.TypeDStructure.homologyMap_typeABoxTensorMap_bijective`). The invariance in the
   module variable is `TauCeti.TypeDStructure.homologyMap_boxTensorMap_bijective`.
 
 The height hypothesis cannot simply be dropped. Over `A = 𝔽₂[u]/(u²)` with `d = 0` and the single
@@ -59,17 +64,19 @@ of the projective summands `A * ι s` rather than free modules.
 
 ## Main results
 
-* `TauCeti.TypeDStructure.exists_mem_morphisms_morphismDifferential_eq_idMorphism`: a bounded type
-  `D` structure with acyclic induced module is contractible.
-* `TauCeti.TypeDStructure.ker_le_range_inducedDifferential_iff`: for a bounded type `D` structure,
-  the induced module is acyclic exactly when the structure is contractible.
+* `TauCeti.TypeDStructure.exists_mem_morphisms_morphismDifferential_eq_idMorphism`: a
+  height-bounded type `D` structure with acyclic induced module is contractible.
+* `TauCeti.TypeDStructure.ker_le_range_inducedDifferential_iff`: for a height-bounded type `D`
+  structure, the induced module is acyclic exactly when the structure is contractible.
 * `TauCeti.TypeDStructure.exists_homotopy_inverse_of_morphismDifferential_cone_eq_idMorphism`: a
   homomorphism with contractible mapping cone is a homotopy equivalence.
-* `TauCeti.TypeDStructure.bijective_homologyMap_inducedHom_iff`: a homomorphism of bounded type `D`
-  structures induces a quasi-isomorphism of induced modules exactly when it is a homotopy
+* `TauCeti.TypeDStructure.homologyMap_inducedHom_bijective_of_homotopy`: a homotopy equivalence
+  of type `D` structures induces a quasi-isomorphism of induced modules.
+* `TauCeti.TypeDStructure.homologyMap_inducedHom_bijective_iff`: a homomorphism of height-bounded
+  type `D` structures induces a quasi-isomorphism of induced modules exactly when it is a homotopy
   equivalence.
-* `TauCeti.TypeDStructure.bijective_homologyMap_typeABoxTensorMap`: the box tensor product with a
-  strictly unital, bounded type `A` module preserves quasi-isomorphisms of bounded type `D`
+* `TauCeti.TypeDStructure.homologyMap_typeABoxTensorMap_bijective`: the box tensor product with a
+  strictly unital, bounded type `A` module preserves quasi-isomorphisms of height-bounded type `D`
   structures.
 
 ## References
@@ -95,24 +102,7 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {d : A →ₗ[R] A} {
   {ι : S → A} {X X' : Type*} [Fintype X] [Fintype X'] {N : TypeDStructure d ι X}
   {N' : TypeDStructure d ι X'}
 
-/-! ### Rows of the morphism differential -/
-
-omit [Fintype X'] in
-/-- The box differential of `A ⊠ N` on the row of a matrix `G` at `x` is the row at `x` of
-`d G + G * δ`. -/
-private theorem boxDifferential_row (G : Matrix X' X A) (x : X') :
-    N.boxDifferential d (G x) = (G.map d + G * N.coeff) x := by
-  funext y
-  simp [boxDifferential_apply, continuationMap_apply (R := R) (M := A) N.coeff, Matrix.mul_apply]
-
-/-- The row of the morphism differential `∂K = d K + K * δ' + δ * K` at `x` is the box
-differential of the row `K x` plus the row of `δ * K` at `x`. -/
-private theorem morphismDifferential_row (K : Matrix X X' A) (x : X) :
-    morphismDifferential N N' K x = N'.boxDifferential d (K x) + (N.coeff * K) x := by
-  rw [boxDifferential_row, morphismDifferential_apply]
-  rfl
-
-/-! ### Acyclic bounded type `D` structures are contractible -/
+/-! ### Acyclic height-bounded type `D` structures are contractible -/
 
 section Contraction
 
@@ -225,10 +215,10 @@ private theorem exists_morphismDifferential_row_eq (hd : IsUngradedDGAlgebra d)
     obtain ⟨K, hK, hKrow⟩ := ih (n + 1) fun x => by have := hn x; omega
     exact exists_morphismDifferential_row_eq_of_succ hd hidem hι hh hex hK hKrow
 
-/-- **A bounded type `D` structure with acyclic induced module is contractible.** Over a ring of
-characteristic two, if the coefficients of `N` strictly increase a height on its generators and
-every cycle of the induced module `A ⊠ N` is a boundary, then the identity morphism of `N` is the
-differential of a morphism `K` from `N` to itself. -/
+/-- **A height-bounded type `D` structure with acyclic induced module is contractible.** Over a
+ring of characteristic two, if the coefficients of `N` strictly increase a height on its
+generators and every cycle of the induced module `A ⊠ N` is a boundary, then the identity morphism
+of `N` is the differential of a morphism `K` from `N` to itself. -/
 theorem exists_mem_morphisms_morphismDifferential_eq_idMorphism (hd : IsUngradedDGAlgebra d)
     (hidem : ∀ s, IsIdempotentElem (ι s)) (hι : ∀ s, d (ι s) = 0)
     (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y)
@@ -263,8 +253,9 @@ theorem ker_le_range_inducedDifferential_of_morphismDifferential_eq_idMorphism
     hφ0, map_zero, add_zero] at h
   rw [coe_inducedDifferential_apply, coe_inducedHom_apply, h]
 
-/-- **For a bounded type `D` structure, the induced module is acyclic exactly when the structure
-is contractible**, that is, when its identity morphism is the differential of a morphism. -/
+/-- **For a type `D` structure whose coefficients strictly increase a height on its generators,
+the induced module is acyclic exactly when the structure is contractible**, that is, when its
+identity morphism is the differential of a morphism. -/
 theorem ker_le_range_inducedDifferential_iff (hd : IsUngradedDGAlgebra d)
     (hidem : ∀ s, IsIdempotentElem (ι s)) (hι : ∀ s, d (ι s) = 0)
     (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) :
@@ -308,30 +299,11 @@ theorem exists_homotopy_inverse_of_morphismDifferential_cone_eq_idMorphism
 
 end Cone
 
-/-! ### Quasi-isomorphisms of bounded type `D` structures -/
+/-! ### Quasi-isomorphisms of height-bounded type `D` structures -/
 
 section QuasiIso
 
 variable [CharP R 2] {F : Matrix X X' A} {h : X → ℕ} {h' : X' → ℕ}
-
-omit [CharP R 2] in
-/-- The mapping cone of a homomorphism between type `D` structures whose coefficients strictly
-increase heights `h` and `h'` has coefficients strictly increasing the height that is `h` on `N`
-and `h'` shifted above every value of `h` on `N'`. -/
-private theorem cone_coeff_ne_zero_lt {hF : F ∈ morphisms N N'}
-    {hF' : morphismDifferential N N' F = 0} (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y)
-    (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) (a b : X ⊕ X')
-    (hab : (cone N N' F hF hF').coeff a b ≠ 0) :
-    Sum.elim h (fun y => h' y + (Finset.univ.sup h + 1)) a <
-      Sum.elim h (fun y => h' y + (Finset.univ.sup h + 1)) b := by
-  rw [cone_coeff] at hab
-  rcases a with x | x <;> rcases b with y | y
-  · exact hh x y hab
-  · have := Finset.le_sup (f := h) (Finset.mem_univ x)
-    simp only [Sum.elim_inl, Sum.elim_inr]
-    omega
-  · simp at hab
-  · simpa using hh' x y hab
 
 /-- If `φ ↦ φ ⬝ F` is a quasi-isomorphism from `A ⊠ N` to `A ⊠ N'`, the induced module of the
 mapping cone of `F` is acyclic: it is the mapping cone of `φ ↦ φ ⬝ F`, with the signs invisible in
@@ -374,31 +346,12 @@ private theorem ker_le_range_inducedDifferential_cone (hd : IsUngradedDGAlgebra 
 
 variable [DecidableEq X] [DecidableEq X']
 
-omit [DecidableEq X'] in
-/-- In characteristic two, a morphism `T` with `∂T = P * Q + id` gives the chain homotopy
-`T_Q ∘ T_P - id = ∂ ∘ T_T + T_T ∘ ∂` on the induced module `A ⊠ N`, where `T_P` is `φ ↦ φ ⬝ P`. -/
-private theorem inducedHom_comp_inducedHom_sub_id (hd : IsUngradedDGAlgebra d)
-    (hι : ∀ s, d (ι s) = 0) {P : Matrix X X' A} (hP : P ∈ morphisms N N') {Q : Matrix X' X A}
-    (hQ : Q ∈ morphisms N' N) {T : Matrix X X A} (hT : T ∈ morphisms N N)
-    (hT' : morphismDifferential N N T = P * Q + N.idMorphism) :
-    (inducedHom N' N ⟨Q, hQ⟩).restrictScalars R ∘ₗ (inducedHom N N' ⟨P, hP⟩).restrictScalars R -
-        LinearMap.id =
-      N.inducedDifferential hd hι ∘ₗ (inducedHom N N ⟨T, hT⟩).restrictScalars R +
-        (inducedHom N N ⟨T, hT⟩).restrictScalars R ∘ₗ N.inducedDifferential hd hι := by
-  refine LinearMap.ext fun φ => Subtype.ext ?_
-  have h := boxDifferential_continuationMap (N := N) (N' := N) hd.isUngradedDGRightModule T
-    (φ : X → A)
-  rw [hT', continuationMap_add, continuationMap_matMul, LinearMap.add_apply, LinearMap.comp_apply,
-    continuationMap_idMorphism (mem_inducedModule_iff_mem_boxTensor.mp φ.property)] at h
-  simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
-    restrictScalars_apply, sub_eq_add_neg, neg_eq_self_of_charTwo R φ, Submodule.coe_add,
-    coe_inducedDifferential_apply, coe_inducedHom_apply]
-  exact h.symm
-
 /-- **A homotopy equivalence induces a quasi-isomorphism of the induced modules.** If `G` is a
 homomorphism from `N'` to `N` with `∂H = F * G + id` and `∂H' = G * F + id`, then
-`φ ↦ φ ⬝ F` induces a bijection on the homology of the induced modules. -/
-private theorem bijective_homologyMap_inducedHom_of_homotopy (hd : IsUngradedDGAlgebra d)
+`φ ↦ φ ⬝ F` induces a bijection on the homology of the induced modules. No height condition is
+needed; the inverse on homology is induced by `φ ↦ φ ⬝ G`, through
+`LinearMap.homologyEquivOfHomotopy`. -/
+theorem homologyMap_inducedHom_bijective_of_homotopy (hd : IsUngradedDGAlgebra d)
     (hι : ∀ s, d (ι s) = 0) (hF : F ∈ morphisms N N') (hF' : morphismDifferential N N' F = 0)
     {G : Matrix X' X A} (hG : G ∈ morphisms N' N) (hG' : morphismDifferential N' N G = 0)
     {H : Matrix X X A} (hH : H ∈ morphisms N N)
@@ -415,13 +368,13 @@ private theorem bijective_homologyMap_inducedHom_of_homotopy (hd : IsUngradedDGA
     ⟨_, inducedHom_comp_inducedHom_sub_id hd hι hG hF hH'm hH''⟩)]
   exact LinearEquiv.bijective _
 
-/-- **Quasi-isomorphisms of bounded type `D` structures are homotopy equivalences.** Over a ring of
-characteristic two, let `F` be a homomorphism between type `D` structures `N` and `N'` whose
+/-- **Quasi-isomorphisms of height-bounded type `D` structures are homotopy equivalences.** Over a
+ring of characteristic two, let `F` be a homomorphism between type `D` structures `N` and `N'` whose
 coefficients strictly increase heights on their generators. Then `φ ↦ φ ⬝ F` induces a bijection
 on the homology of the induced modules `A ⊠ N → A ⊠ N'` exactly when `F` has a homotopy inverse: a
 homomorphism `G` from `N'` to `N` with `∂H = F * G + id` and `∂H' = G * F + id` for some
 morphisms `H` and `H'`. -/
-theorem bijective_homologyMap_inducedHom_iff (hd : IsUngradedDGAlgebra d)
+theorem homologyMap_inducedHom_bijective_iff (hd : IsUngradedDGAlgebra d)
     (hidem : ∀ s, IsIdempotentElem (ι s)) (hι : ∀ s, d (ι s) = 0) (hF : F ∈ morphisms N N')
     (hF' : morphismDifferential N N' F = 0) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y)
     (hh' : ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) :
@@ -432,7 +385,7 @@ theorem bijective_homologyMap_inducedHom_iff (hd : IsUngradedDGAlgebra d)
         (∃ H ∈ morphisms N N, morphismDifferential N N H = F * G + N.idMorphism) ∧
         ∃ H' ∈ morphisms N' N', morphismDifferential N' N' H' = G * F + N'.idMorphism := by
   refine ⟨fun hbij => ?_, fun ⟨G, hG, hG', ⟨H, hH, hH'⟩, H', hH'm, hH''⟩ =>
-    bijective_homologyMap_inducedHom_of_homotopy hd hι hF hF' hG hG' hH hH' hH'm hH''⟩
+    homologyMap_inducedHom_bijective_of_homotopy hd hι hF hF' hG hG' hH hH' hH'm hH''⟩
   obtain ⟨K, hK, hK'⟩ := exists_mem_morphisms_morphismDifferential_eq_idMorphism hd hidem hι
     (cone_coeff_ne_zero_lt (hF := hF) (hF' := hF') hh hh')
     (ker_le_range_inducedDifferential_cone hd hι hF hF' hbij)
@@ -442,13 +395,13 @@ theorem bijective_homologyMap_inducedHom_iff (hd : IsUngradedDGAlgebra d)
 
 variable {M : Type*} [AddCommGroup M] [Module R M] {Mm : UngradedAInfinityRightModule d M}
 
-/-- **The box tensor product preserves quasi-isomorphisms of bounded type `D` structures.** Over a
-ring of characteristic two, let `M` be a strictly unital type `A` module whose operations
+/-- **The box tensor product preserves quasi-isomorphisms of height-bounded type `D` structures.**
+Over a ring of characteristic two, let `M` be a strictly unital type `A` module whose operations
 `m_{k+1}` vanish for `k ≥ K`, and let `F` be a homomorphism between type `D` structures whose
 coefficients strictly increase heights on their generators. If `φ ↦ φ ⬝ F` induces a bijection on
 the homology of the induced modules `A ⊠ N → A ⊠ N'`, then the map `M ⊠ N → M ⊠ N'` induced by
 `F` on the box tensor products over the idempotents induces a bijection on homology. -/
-theorem bijective_homologyMap_typeABoxTensorMap (hMm : Mm.IsStrictlyUnital ι)
+theorem homologyMap_typeABoxTensorMap_bijective (hMm : Mm.IsStrictlyUnital ι)
     (hd : IsUngradedDGAlgebra d) (hidem : ∀ s, IsIdempotentElem (ι s)) (hι : ∀ s, d (ι s) = 0)
     {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0) (hF : F ∈ morphisms N N')
     (hF' : morphismDifferential N N' F = 0) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y)
@@ -461,7 +414,7 @@ theorem bijective_homologyMap_typeABoxTensorMap (hMm : Mm.IsStrictlyUnital ι)
       (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
       (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF')) := by
   obtain ⟨G, hG, hG', ⟨H, hH, hH'⟩, H', hH'm, hH''⟩ :=
-    (bijective_homologyMap_inducedHom_iff hd hidem hι hF hF' hh hh').mp hbij
+    (homologyMap_inducedHom_bijective_iff hd hidem hι hF hF' hh hh').mp hbij
   rw [← coe_typeABoxTensorHomologyEquiv hMm hι hK hF hF' hG hG' hH hH' hH'm hH'']
   exact LinearEquiv.bijective _
 
