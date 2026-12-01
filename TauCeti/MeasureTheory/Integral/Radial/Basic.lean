@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 public import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Quadratic forms against radial weights
@@ -80,9 +81,7 @@ theorem setIntegral_ball_bilinear_self_mul_radial (μ : Measure E) [μ.IsAddHaar
     setIntegral_ball_zero_eq_integral_Ioo hn, ← integral_const_mul]
   apply setIntegral_congr_fun measurableSet_Ioo
   intro r hr
-  have hnorm (u : sphere (0 : E) 1) : ‖r • (u : E)‖ = r := by
-    simp [norm_smul, Real.norm_of_nonneg hr.1.le]
-  simp_rw [hnorm, map_smul, smul_apply, smul_eq_mul]
+  simp_rw [norm_smul_of_mem_sphere hr.1.le, map_smul, smul_apply, smul_eq_mul]
   have hfactor : (fun u : sphere (0 : E) 1 ↦ r * (r * B (u : E) (u : E)) * w r) =
       (fun u : sphere (0 : E) 1 ↦ (r ^ 2 * w r) * B (u : E) (u : E)) := by funext u; ring
   rw [hfactor, integral_const_mul, integral_toSphere_bilinear_self b B, integral_const]
