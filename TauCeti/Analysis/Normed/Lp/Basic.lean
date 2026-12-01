@@ -309,13 +309,25 @@ theorem sum_single_apply_of_injOn_of_mem {κ : Type*} {s : Finset κ} {g : κ �
     (fun i hi hne ↦ lp.single_apply_ne p (g i) (v i) fun h ↦ hne (hg hi hj h.symm))
     (fun h ↦ absurd hj h), lp.single_apply_self]
 
-/-- Evaluating a finite sum of single-coordinate vectors `∑ i ∈ s, lp.single p (g i) (v i)` at a
-coordinate `k` not equal to `g i` for any `i ∈ s` returns `0`. -/
+/-- Evaluating a finite sum of single-coordinate vectors `∑ i ∈ s, lp.single p (g i) (v i)`
+at a coordinate `k` not equal to `g i` for any `i ∈ s` returns `0`. -/
 theorem sum_single_apply_eq_zero_of_forall_ne {κ : Type*} {s : Finset κ} {g : κ → ι}
     {v : ∀ i, E (g i)} {k : ι} (hk : ∀ i ∈ s, k ≠ g i) :
     (∑ i ∈ s, lp.single p (g i) (v i)) k = 0 := by
   rw [lp.coeFn_sum, Finset.sum_apply]
   exact Finset.sum_eq_zero fun i hi ↦ lp.single_apply_ne p (g i) (v i) (hk i hi)
+
+/-- The support of a finite sum of single-coordinate vectors is contained in the image of its
+indexing finset. -/
+theorem support_sum_single_subset {κ : Type*} {s : Finset κ} {g : κ → ι}
+    {v : ∀ i, E (g i)} :
+    {k | (∑ i ∈ s, lp.single p (g i) (v i)) k ≠ 0} ⊆ Set.image g (s : Set κ) := by
+  intro k hk
+  by_contra h
+  apply hk
+  apply sum_single_apply_eq_zero_of_forall_ne
+  intro i hi hki
+  exact h ⟨i, hi, hki.symm⟩
 
 /-- For `0 < p < ∞` and distinct indices `i ≠ j`, the `ℓᵖ` norm of the difference of two
 single-coordinate vectors is `(‖x‖ ^ p + ‖y‖ ^ p) ^ (1 / p)`. -/
