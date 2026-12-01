@@ -510,12 +510,12 @@ private theorem annihilationPart_neg (v : V) :
 variable (Q) in
 /-- The even Clifford element `ι u * ι v`. -/
 private def vectorPair (u v : V) : even Q :=
-  ⟨ι Q u * ι Q v, by
-    rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
-    exact ι_mul_ι_mem_evenOdd_zero Q u v⟩
+  Q.evenVectorProduct [u, v] even_two
 
 private theorem coe_vectorPair (u v : V) :
-    (vectorPair Q u v : CliffordAlgebra Q) = ι Q u * ι Q v := (rfl)
+    (vectorPair Q u v : CliffordAlgebra Q) = ι Q u * ι Q v := by
+  rw [vectorPair, QuadraticForm.coe_evenVectorProduct]
+  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
 
 /-- The vector `v₀ = e₀ + f₀`, of norm one. -/
 private noncomputable def baseVector : V := (b 0 : V) + (P.dualVector b 0 : V)
@@ -613,9 +613,7 @@ private theorem det_spinPlusAction_evenVectorProduct (n : ℕ) :
   | zero =>
     intro l hl
     obtain rfl : l = [] := List.length_eq_zero_iff.mp (by omega)
-    have h1 : Q.evenVectorProduct [] (even_two_mul 0) = 1 :=
-      Subtype.ext (Q.coe_evenVectorProduct [] (even_two_mul 0))
-    simp [h1]
+    simp
   | succ n ih =>
     intro l hl
     match l, hl with
@@ -623,8 +621,7 @@ private theorem det_spinPlusAction_evenVectorProduct (n : ℕ) :
       have h' : l'.length = 2 * n := by simp at hl; omega
       have heq : Q.evenVectorProduct (a :: c :: l') (hl.symm ▸ even_two_mul (n + 1)) =
           vectorPair Q a c * Q.evenVectorProduct l' (h'.symm ▸ even_two_mul n) :=
-        Subtype.ext (by simp only [Subalgebra.coe_mul, QuadraticForm.coe_evenVectorProduct,
-          coe_vectorPair, List.map_cons, List.prod_cons, mul_assoc])
+        Q.evenVectorProduct_append (l₁ := [a, c]) even_two (h'.symm ▸ even_two_mul n)
       rw [heq, map_mul, map_mul LinearMap.det, det_spinPlusAction_vectorPair P hline b,
         ih l' h']
       simp only [List.map_cons, List.prod_cons]
