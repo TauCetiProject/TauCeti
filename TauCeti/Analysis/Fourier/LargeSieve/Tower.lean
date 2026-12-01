@@ -62,15 +62,6 @@ private theorem fits_of_mem_towerLevel {T : Type*} (S : Finset T) {i : ℕ} {p :
   | nil => exact Point.fits_nil _
   | snoc _ _ t ih => exact (Point.fits_snoc _ _ _ _).mpr ⟨ih, t.property⟩
 
-private theorem re_blockPairing {E W : Type*} [Field E] {L f : ℕ} (D : TowerData E W L f)
-    {i j : ℕ} (hj : j < i) (ε : ℝ) (w : W) (Y : Finset (Point Eˣ j))
-    (κ : Matrix Y Y ℂ) (t : Eˣ) :
-    (D.blockPairing ε hj w Y κ t t).re =
-      Matrix.hadamardPairing ((D.gram ε i w).submatrix (fun p : Y => Point.snoc p hj t)
-        (fun p : Y => Point.snoc p hj t)) κ (D.weight w) := by
-  simp only [blockPairing_def, Matrix.hadamardPairing_def, Complex.div_ofReal_re,
-    Matrix.submatrix_apply]
-
 section FiniteTower
 
 variable {E W : Type*} [Field E] [Fintype W] {L f : ℕ} {D : TowerData E W L f}
@@ -81,7 +72,7 @@ include H hε
 private theorem diagonal_nonneg {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : W)
     (Y : Finset (Point Eˣ j)) (κ : Matrix Y Y ℂ) (hκ : κ.PosSemidef) (t : Eˣ) :
     0 ≤ (D.blockPairing ε hj w Y κ t t).re := by
-  rw [re_blockPairing]
+  rw [D.re_blockPairing_eq_hadamardPairing]
   exact Matrix.hadamardPairing_nonneg ((H.gram_pos ε hε i hi w).submatrix _) hκ (D.weight_pos w).le
 
 private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : W)
@@ -130,7 +121,7 @@ private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
   have hmono (t : Eˣ) (ht : t ∈ S) :
       (D.blockPairing ε hj w Y (D.slice hj Y t) t t).re ≤
         (D.blockPairing ε hj w Y (J t) t t).re := by
-    simp only [re_blockPairing]
+    simp only [D.re_blockPairing_eq_hadamardPairing]
     exact Matrix.hadamardPairing_mono ((H.gram_pos ε hε i hi w).submatrix _) (hJ t ht)
       (D.weight_pos w).le
   apply (Finset.sum_le_sum hmono).trans
@@ -330,13 +321,13 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
       · exact ‹p _ ∧ 0 ≤ m _›.2
       · exact le_rfl
     have hrow (t : S) : ∑ u, K t u ≤ D.latticeError C₁ :=
-      Fintype.sum_ite_nonneg_le_of_injective (fun u => inv t - inv u)
-        (fun _ _ h => hinv (sub_right_inj.mp h)) p m _
-        (H.lift_sum hj hi htop)
+      Fintype.sum_ite_le_of_injective (fun u => inv t - inv u)
+        (fun _ _ h => hinv (sub_right_inj.mp h)) (fun x => p x ∧ 0 ≤ m x) m _
+        (fun S hS => H.lift_sum hj hi htop S (fun x hx => (hS x hx).1))
     have hcol (u : S) : ∑ t, K t u ≤ D.latticeError C₁ :=
-      Fintype.sum_ite_nonneg_le_of_injective (fun t => inv t - inv u)
-        (fun _ _ h => hinv (sub_left_inj.mp h)) p m _
-        (H.lift_sum hj hi htop)
+      Fintype.sum_ite_le_of_injective (fun t => inv t - inv u)
+        (fun _ _ h => hinv (sub_left_inj.mp h)) (fun x => p x ∧ 0 ≤ m x) m _
+        (fun S hS => H.lift_sum hj hi htop S (fun x hx => (hS x hx).1))
     have hentry (t u : S) :
         (N w t u).re ≤ (if t = u then d w t else 0) + K t u * (G Prod.fst t + G Prod.snd u) := by
       by_cases he : t = u
@@ -606,14 +597,13 @@ private theorem errorProduct_mono : Monotone (errorProduct D) := by
 include H in
 private theorem energy_zero (S : Finset Eˣ) (w : W) :
     energy D ε S 0 w = (D.gram ε 0 w .nil .nil).re / D.weight w := by
-  have hnil (p : Point Eˣ 0) : p = .nil := by
-    cases p with
-    | nil => rfl
-    | snoc _ hh _ => omega
-  let : Unique (towerLevel S 0) :=
-    ⟨⟨towerLevelEquiv S 0 .nil⟩, fun p => Subtype.ext ((hnil p.val).trans (hnil _).symm)⟩
-  simp only [energy, pairing_def, Matrix.submatrix_apply, Finset.univ_unique,
-    Finset.sum_singleton, hnil, H.kernel_zero, one_mul]
+  let uniqueLevel : Unique (towerLevel S 0) :=
+    ⟨⟨towerLevelEquiv S 0 .nil⟩, fun p => Subtype.ext
+      ((Point.eq_nil p.val).trans (Point.eq_nil ((towerLevelEquiv S 0 .nil).val)).symm)⟩
+  have hUniv : (Finset.univ : Finset (towerLevel S 0)) = {uniqueLevel.default} :=
+    @Finset.univ_unique _ (inferInstance : Fintype (towerLevel S 0)) uniqueLevel
+  simp only [energy, pairing_def, Matrix.submatrix_apply, hUniv, Finset.sum_singleton,
+    Point.eq_nil, H.kernel_zero, one_mul]
 
 include H hε in
 private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)

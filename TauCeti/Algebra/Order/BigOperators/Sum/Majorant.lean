@@ -12,10 +12,9 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 `Finset.sum_le_mul_sum_of_forall_exists_le_mul` bounds a finite sum in an ordered ring, each
 term of which is dominated by a product `m x * b a`, using a uniform bound on the partial sums of
-the majorant `m`. `Fintype.sum_ite_nonneg_le_of_injective` bounds the nonnegative part of a
-majorant in an ordered additive monoid along an injective family of points satisfying a predicate
-by a bound on its sums over finite sets of such points. Both are the counting steps of the
-large-sieve tower estimates.
+the majorant `m`. `Fintype.sum_ite_le_of_injective` bounds a sum along an injective family of
+points satisfying a predicate by a bound on its sums over finite sets of such points. Both are the
+counting steps of the large-sieve tower estimates.
 -/
 
 public section
@@ -50,18 +49,18 @@ theorem Finset.sum_le_mul_sum_of_forall_exists_le_mul {A B R : Type*} [Fintype B
       rw [← Finset.sum_mul]
       exact mul_le_mul_of_nonneg_right (hδ T ht) (Finset.sum_nonneg fun a _ => hb a)
 
-/-- The nonnegative values of `m` at the points `d a` satisfying `p`, for injective `d`, sum to
-at most any bound on the sums of `m` over finite sets of points satisfying `p`. -/
-theorem Fintype.sum_ite_nonneg_le_of_injective {A X M : Type*} [Fintype A]
-    [AddCommMonoid M] [LinearOrder M] (d : A → X) (hd : Function.Injective d)
+/-- The values of `m` at the points `d a` satisfying `p`, for injective `d`, sum to at most any
+bound on the sums of `m` over finite sets of points satisfying `p`. -/
+theorem Fintype.sum_ite_le_of_injective {A X M : Type*} [Fintype A]
+    [AddCommMonoid M] [LE M] (d : A → X) (hd : Function.Injective d)
     (p : X → Prop) [DecidablePred p] (m : X → M) (B : M)
     (hB : ∀ S : Finset X, (∀ x ∈ S, p x) → ∑ x ∈ S, m x ≤ B) :
-    (∑ a, if p (d a) ∧ 0 ≤ m (d a) then m (d a) else 0) ≤ B := by
+    (∑ a, if p (d a) then m (d a) else 0) ≤ B := by
   classical
-  let T := Finset.univ.filter (fun a => p (d a) ∧ 0 ≤ m (d a))
+  let T := Finset.univ.filter (fun a => p (d a))
   have hT : ∀ x ∈ T.image d, p x := by
     intro x hx
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
-    exact (Finset.mem_filter.mp ha).2.1
+    exact (Finset.mem_filter.mp ha).2
   rw [← Finset.sum_filter, ← Finset.sum_image hd.injOn]
   exact hB (T.image d) hT

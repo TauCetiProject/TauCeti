@@ -45,6 +45,16 @@ namespace Point
 
 variable {T U : Type*}
 
+/-- There is exactly one point at level zero, namely `nil`. -/
+instance : Unique (Point T 0) where
+  default := .nil
+  uniq p := by
+    cases p with
+    | nil => rfl
+    | snoc _ hj _ => omega
+
+theorem eq_nil (p : Point T 0) : p = .nil := Unique.uniq _ p
+
 /-- Transform the pivots without changing the block sizes. -/
 def map (f : T → U) : {i : ℕ} → Point T i → Point U i
   | _, .nil => .nil
@@ -85,9 +95,9 @@ theorem map_injective {g : T → U} (hg : Function.Injective g) {i : ℕ} :
   induction p with
   | nil =>
     intro q h
-    cases q with
-    | nil => rfl
-    | snoc _ hj _ => omega
+    have hq : q = nil := Unique.uniq _ q
+    subst q
+    rfl
   | @snoc i j p hj t ih =>
     intro q h
     cases q with
@@ -116,20 +126,10 @@ theorem map_injective {g : T → U} (hg : Function.Injective g) {i : ℕ} :
 @[simp] theorem equivLast_symm_apply (i : ℕ) (x : Σ j : Fin (i + 1), Point T j × T) :
     (equivLast i).symm x = snoc x.2.1 x.1.isLt x.2.2 := (rfl)
 
-private def equivZero : Point T 0 ≃ Unit where
-  toFun _ := ()
-  invFun _ := .nil
-  left_inv := by
-    intro p
-    cases p with
-    | nil => rfl
-    | snoc _ hj _ => omega
-  right_inv := by rintro ⟨⟩; rfl
-
 /-- There are finitely many points at a fixed level over a finite set of pivots. -/
 noncomputable def fintype [Fintype T] (i : ℕ) : Fintype (Point T i) :=
   match i with
-  | 0 => Fintype.ofEquiv Unit equivZero.symm
+  | 0 => Fintype.ofEquiv Unit (Equiv.ofUnique (Point T 0) Unit).symm
   | i + 1 => by
     letI (j : Fin (i + 1)) : Fintype (Point T j) := fintype j
     exact Fintype.ofEquiv _ (equivLast i).symm
@@ -442,6 +442,16 @@ theorem blockPairing_def (ε : ℝ) {i j : ℕ} (hj : j < i) (w : W) (Y : Finset
     (κ : Matrix Y Y ℂ) (t u : Eˣ) :
     D.blockPairing ε hj w Y κ t u =
       (∑ p, ∑ q, κ p q * D.gram ε i w (.snoc p hj t) (.snoc q hj u)) / (D.weight w : ℂ) := (rfl)
+
+/-- The real diagonal block pairing is the Hadamard pairing with the restricted Gram kernel. -/
+theorem re_blockPairing_eq_hadamardPairing {E W : Type*} [Field E] {L f : ℕ}
+    (D : TowerData E W L f) {i j : ℕ} (hj : j < i) (ε : ℝ) (w : W)
+    (Y : Finset (Point Eˣ j)) (κ : Matrix Y Y ℂ) (t : Eˣ) :
+    (D.blockPairing ε hj w Y κ t t).re =
+      Matrix.hadamardPairing ((D.gram ε i w).submatrix (fun p : Y => Point.snoc p hj t)
+        (fun p : Y => Point.snoc p hj t)) κ (D.weight w) := by
+  simp only [blockPairing_def, Matrix.hadamardPairing_def, Complex.div_ofReal_re,
+    Matrix.submatrix_apply]
 
 @[simp] theorem slice_apply {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (t : Eˣ)
     (p q : Y) : D.slice hj Y t p q = D.kernel i (.snoc p hj t) (.snoc q hj t) := (rfl)
