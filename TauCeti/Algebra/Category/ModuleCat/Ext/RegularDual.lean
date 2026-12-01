@@ -9,7 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Module.Injective
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
-public import TauCeti.Algebra.Homology.Ext.EndLinear
+public import TauCeti.Algebra.Category.ModuleCat.End
+public import TauCeti.Algebra.Homology.Ext.Presentation
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 
@@ -17,7 +18,9 @@ import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 # The regular dual of Ext over the opposite ring
 
 For a right module `M` over a ring `A`, the group `Extⁿ(M, A)`, taken in right modules, is a
-left `A`-module by postcomposition with left multiplication on the regular bimodule. Use
+left `A`-module by postcomposition with left multiplication on the regular bimodule. As elsewhere in
+Tau Ceti, the right regular module is lifted to the module universe as `ULift A`, and the action is
+`TauCeti.Abelian.ExtWithAction` for `TauCeti.rightRegularEnd`. Use
 `open scoped ModuleCat.RightRegularExt` to enable this action. Yoneda precomposition
 (`CategoryTheory.Abelian.Ext.rightRegularPrecomp`), the connecting map of a short exact sequence
 (`CategoryTheory.ShortComplex.ShortExact.rightRegularExtBoundary`) and dimension shifting along
@@ -49,37 +52,35 @@ namespace ModuleCat
 
 variable {A : Type u} [Ring A]
 
-variable (A) in
-/-- Left multiplication on the right regular module, as a ring map into its endomorphisms. -/
-def rightRegularLeftMul : A →+* End (ModuleCat.of Aᵐᵒᵖ A) :=
-  ((RingEquiv.moduleEndSelfOp A).trans
-    (ModuleCat.endRingEquiv (ModuleCat.of Aᵐᵒᵖ A)).symm).toRingHom
-
 namespace RightRegularExt
 
 /-- The left action on Ext into the right regular module is the action
-`TauCeti.Abelian.ExtWithAction` pulled back along left multiplication. -/
+`TauCeti.Abelian.ExtWithAction` pulled back along left multiplication `TauCeti.rightRegularEnd`. -/
 scoped instance rightRegularExtModule (M : ModuleCat.{u} Aᵐᵒᵖ) (n : ℕ) :
-    Module A (Ext M (ModuleCat.of Aᵐᵒᵖ A) n) :=
-  inferInstanceAs (Module A (TauCeti.Abelian.ExtWithAction (rightRegularLeftMul A) M n))
+    Module A (Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) :=
+  inferInstanceAs (Module A (TauCeti.Abelian.ExtWithAction TauCeti.rightRegularEnd.{u, u} M n))
 
 end RightRegularExt
 
-/-- Left multiplication by `a` as an endomorphism of the right regular module. -/
-private abbrev leftMulEnd (a : A) : End (ModuleCat.of Aᵐᵒᵖ A) :=
-  rightRegularLeftMul A a
+/-- A right-linear functional, as a morphism into the lifted right regular module. -/
+private abbrev uliftHom {M : ModuleCat.{u} Aᵐᵒᵖ} (f : M →ₗ[Aᵐᵒᵖ] A) :
+    M ⟶ ModuleCat.of Aᵐᵒᵖ (ULift.{u} A) :=
+  ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ f)
 
-/-- The endomorphism attached to `a` is left multiplication by `a`. -/
-private theorem leftMulEnd_asHom (a : A) :
-    (leftMulEnd a).asHom = ModuleCat.ofHom (RingEquiv.moduleEndSelfOp A a) :=
-  rfl
+private theorem uliftHom_add {M : ModuleCat.{u} Aᵐᵒᵖ} (f g : M →ₗ[Aᵐᵒᵖ] A) :
+    uliftHom (f + g) = uliftHom f + uliftHom g := by
+  rw [uliftHom, LinearMap.comp_add, ModuleCat.ofHom_add]
 
-/-- Left multiplication on the values of a map into the right regular module is the action of
-the corresponding endomorphism. -/
-private theorem ofHom_smul_eq_leftMulEnd_smul {M : ModuleCat.{u} Aᵐᵒᵖ} (a : A)
-    (f : M →ₗ[Aᵐᵒᵖ] A) : ModuleCat.ofHom (a • f) = leftMulEnd a • ModuleCat.ofHom f := by
-  rw [End.smul_right, leftMulEnd_asHom, ← ModuleCat.ofHom_comp]
-  exact congrArg ModuleCat.ofHom (LinearMap.ext fun x ↦ LinearMap.smul_apply a f x)
+/-- Left multiplication on the values of a functional is the action of `rightRegularEnd`. -/
+private theorem uliftHom_smul {M : ModuleCat.{u} Aᵐᵒᵖ} (a : A) (f : M →ₗ[Aᵐᵒᵖ] A) :
+    uliftHom (a • f) = TauCeti.rightRegularEnd.{u, u} a • uliftHom f := by
+  rw [End.smul_right, TauCeti.rightRegularEnd_asHom, uliftHom, uliftHom, ← ModuleCat.ofHom_comp]
+  exact congrArg ModuleCat.ofHom (LinearMap.ext fun x ↦ rfl)
+
+private theorem uliftHom_down {M : ModuleCat.{u} Aᵐᵒᵖ}
+    (f : M ⟶ ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) :
+    uliftHom (ULift.moduleEquiv.toLinearMap ∘ₗ f.hom) = f :=
+  ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)
 
 end ModuleCat
 
@@ -90,32 +91,35 @@ namespace CategoryTheory.Abelian.Ext
 variable {A : Type u} [Ring A] {M N : ModuleCat.{u} Aᵐᵒᵖ} {n : ℕ}
 
 /-- The left action on Ext is the action of the left multiplication endomorphisms. -/
-private theorem rightRegular_smul_eq_leftMulEnd_smul (x : Ext M (ModuleCat.of Aᵐᵒᵖ A) n)
-    (a : A) : a • x = ModuleCat.leftMulEnd a • x :=
+private theorem rightRegular_smul_eq_end_smul
+    (x : Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) (a : A) :
+    a • x = TauCeti.rightRegularEnd.{u, u} a • x :=
   rfl
 
 /-- Left multiplication on the right regular module induces the left action on Ext. -/
-theorem rightRegular_smul_eq_comp_mk₀ (x : Ext M (ModuleCat.of Aᵐᵒᵖ A) n) (a : A) :
-    a • x = x.comp (mk₀ (ModuleCat.ofHom (RingEquiv.moduleEndSelfOp A a))) (add_zero n) := by
-  rw [rightRegular_smul_eq_leftMulEnd_smul, smul_end_def, ModuleCat.leftMulEnd_asHom]
+theorem rightRegular_smul_eq_comp_mk₀ (x : Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) (a : A) :
+    a • x = x.comp (mk₀ (ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ
+      LinearMap.mulLeft Aᵐᵒᵖ a ∘ₗ ULift.moduleEquiv.toLinearMap))) (add_zero n) := by
+  rw [rightRegular_smul_eq_end_smul, smul_end_def, TauCeti.rightRegularEnd_asHom]
 
 /-- Yoneda composition commutes with the left action on the regular-coefficient factor. -/
 @[simp]
-theorem comp_rightRegular_smul {p q : ℕ} (α : Ext M N p) (x : Ext N (ModuleCat.of Aᵐᵒᵖ A) n)
-    (h : p + n = q) (a : A) : α.comp (a • x) h = a • α.comp x h :=
-  α.comp_end_smul x h (ModuleCat.leftMulEnd a)
+theorem comp_rightRegular_smul {p q : ℕ} (α : Ext M N p)
+    (x : Ext N (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) (h : p + n = q) (a : A) :
+    α.comp (a • x) h = a • α.comp x h :=
+  α.comp_end_smul x h (TauCeti.rightRegularEnd.{u, u} a)
 
 /-- Yoneda precomposition with a fixed class, as a left-linear map between Ext groups with
 regular coefficients. -/
 def rightRegularPrecomp {p : ℕ} (α : Ext M N p) {q : ℕ} (h : p + n = q) :
-    Ext N (ModuleCat.of Aᵐᵒᵖ A) n →ₗ[A] Ext M (ModuleCat.of Aᵐᵒᵖ A) q :=
-  TauCeti.Abelian.ExtWithAction.precompLinearMap (ModuleCat.rightRegularLeftMul A) α h
+    Ext N (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n →ₗ[A] Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) q :=
+  TauCeti.Abelian.ExtWithAction.precompLinearMap TauCeti.rightRegularEnd.{u, u} α h
 
 /-- Left-linear precomposition is Yoneda composition. -/
 @[simp]
 theorem rightRegularPrecomp_apply {p : ℕ} (α : Ext M N p) {q : ℕ} (h : p + n = q)
-    (x : Ext N (ModuleCat.of Aᵐᵒᵖ A) n) : α.rightRegularPrecomp h x = α.comp x h := by
-  have e := TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap (ModuleCat.rightRegularLeftMul A)
+    (x : Ext N (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) : α.rightRegularPrecomp h x = α.comp x h := by
+  have e := TauCeti.Abelian.ExtWithAction.toExt_precompLinearMap TauCeti.rightRegularEnd.{u, u}
     α h x
   rw [TauCeti.Abelian.ExtWithAction.toExt_apply] at e
   exact e.trans (congrArg (α.comp · h) (TauCeti.Abelian.ExtWithAction.toExt_apply _ x))
@@ -129,22 +133,23 @@ variable {A : Type u} [Ring A] {S : ShortComplex (ModuleCat.{u} Aᵐᵒᵖ)} (hS
 /-- Pushing out a short exact sequence by maps from its kernel to the right regular module is
 linear for the left actions. -/
 def rightRegularExtBoundary :
-    (S.X₁ →ₗ[Aᵐᵒᵖ] A) →ₗ[A] Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ A) 1 where
-  toFun f := homBoundaryEnd hS _ (ModuleCat.ofHom f)
-  map_add' f g := by rw [ModuleCat.ofHom_add, map_add]
+    (S.X₁ →ₗ[Aᵐᵒᵖ] A) →ₗ[A] Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) 1 where
+  toFun f := homBoundaryEnd hS _ (ModuleCat.uliftHom f)
+  map_add' f g := by rw [ModuleCat.uliftHom_add, map_add]
   map_smul' a f := by
-    rw [ModuleCat.ofHom_smul_eq_leftMulEnd_smul, map_smul, RingHom.id_apply,
-      Ext.rightRegular_smul_eq_leftMulEnd_smul]
+    rw [ModuleCat.uliftHom_smul, map_smul, RingHom.id_apply, Ext.rightRegular_smul_eq_end_smul]
 
 /-- The regular-module boundary is the connecting map applied to the bundled morphism. -/
 theorem rightRegularExtBoundary_eq_homBoundaryEnd (f : S.X₁ →ₗ[Aᵐᵒᵖ] A) :
-    rightRegularExtBoundary hS f = homBoundaryEnd hS _ (ModuleCat.ofHom f) :=
+    rightRegularExtBoundary hS f =
+      homBoundaryEnd hS _ (ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ f)) :=
   (rfl)
 
 /-- The regular-module boundary pushes out along the given right-linear map. -/
 @[simp]
 theorem rightRegularExtBoundary_apply (f : S.X₁ →ₗ[Aᵐᵒᵖ] A) :
-    rightRegularExtBoundary hS f = hS.extClass.comp (Ext.mk₀ (ModuleCat.ofHom f)) (add_zero 1) :=
+    rightRegularExtBoundary hS f = hS.extClass.comp
+      (Ext.mk₀ (ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ f))) (add_zero 1) :=
   homBoundaryEnd_apply hS _ _
 
 /-- The kernel of the regular-module boundary consists of the functional restrictions from the
@@ -155,25 +160,27 @@ theorem exact_lcomp_rightRegularExtBoundary :
   rw [rightRegularExtBoundary_eq_homBoundaryEnd, exact_comp_homBoundaryEnd hS _ _]
   constructor
   · rintro ⟨g, hg⟩
-    refine ⟨g.hom, ?_⟩
-    rw [LinearMap.lcomp_apply', ← ModuleCat.hom_comp]
-    exact (congrArg ModuleCat.Hom.hom hg).trans (ModuleCat.hom_ofHom f)
+    refine ⟨ULift.moduleEquiv.toLinearMap ∘ₗ g.hom, LinearMap.ext fun x ↦ ?_⟩
+    -- Read `hg` on `x` and take the lowered value.
+    exact congrArg ULift.down (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom hg) x)
   · rintro ⟨g, rfl⟩
-    exact ⟨ModuleCat.ofHom g, by
-      rw [LinearMap.lcomp_apply', ModuleCat.ofHom_comp, ModuleCat.ofHom_hom]⟩
+    exact ⟨ModuleCat.ofHom (ULift.moduleEquiv.symm.toLinearMap ∘ₗ g),
+      ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)⟩
 
 /-- Every degree-one class is represented by a map from the kernel of a projective presentation. -/
 theorem rightRegularExtBoundary_surjective [Projective S.X₂] :
     Function.Surjective (rightRegularExtBoundary hS) := by
   intro x
   obtain ⟨f, hf⟩ := homBoundaryEnd_surjective hS _ x
-  exact ⟨f.hom, by rw [rightRegularExtBoundary_eq_homBoundaryEnd, ModuleCat.ofHom_hom, hf]⟩
+  refine ⟨ULift.moduleEquiv.toLinearMap ∘ₗ f.hom, ?_⟩
+  rw [rightRegularExtBoundary_eq_homBoundaryEnd, ← hf]
+  exact congrArg (homBoundaryEnd hS _) (ModuleCat.uliftHom_down f)
 
 /-- For a projective presentation, the boundary identifies the quotient of the maps from the
 kernel to the right regular module by the restrictions from the middle term with `Ext¹`. -/
 def quotRangeEquivRightRegularExt [Projective S.X₂] :
     ((S.X₁ →ₗ[Aᵐᵒᵖ] A) ⧸ (S.f.hom.lcomp A A).range) ≃ₗ[A]
-      Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ A) 1 :=
+      Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) 1 :=
   (Submodule.quotEquivOfEq _ _
     (LinearMap.exact_iff.mp hS.exact_lcomp_rightRegularExtBoundary).symm).trans
     (hS.rightRegularExtBoundary.quotKerEquivOfSurjective hS.rightRegularExtBoundary_surjective)
@@ -187,16 +194,16 @@ theorem quotRangeEquivRightRegularExt_mk [Projective S.X₂] (f : S.X₁ →ₗ[
 
 /-- Dimension shifting with regular coefficients respects the left action on Ext. -/
 def rightRegularExtSuccEquiv [Projective S.X₂] (n : ℕ) :
-    Ext S.X₁ (ModuleCat.of Aᵐᵒᵖ A) (n + 1) ≃ₗ[A]
-      Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ A) (n + 2) :=
+    Ext S.X₁ (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) (n + 1) ≃ₗ[A]
+      Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) (n + 2) :=
   LinearEquiv.ofBijective (hS.extClass.rightRegularPrecomp (show 1 + (n + 1) = n + 2 by lia)) <| by
-    convert precomp_extClass_bijective hS (ModuleCat.of Aᵐᵒᵖ A) n using 1
+    convert precomp_extClass_bijective hS (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n using 1
     exact funext (Ext.rightRegularPrecomp_apply hS.extClass _)
 
 /-- The dimension shift is Yoneda composition with the presentation's extension class. -/
 @[simp]
 theorem rightRegularExtSuccEquiv_apply [Projective S.X₂] (n : ℕ)
-    (x : Ext S.X₁ (ModuleCat.of Aᵐᵒᵖ A) (n + 1)) :
+    (x : Ext S.X₁ (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) (n + 1)) :
     rightRegularExtSuccEquiv hS n x = hS.extClass.comp x (by lia) :=
   Ext.rightRegularPrecomp_apply hS.extClass _ x
 
@@ -209,23 +216,22 @@ variable {A : Type u} [Ring A]
 /-- Bundling a right-linear map into the right regular module as a degree-zero class is linear
 for the left actions. -/
 private def rightRegularExtMk₀ (M : ModuleCat.{u} Aᵐᵒᵖ) :
-    (M →ₗ[Aᵐᵒᵖ] A) →ₗ[A] Ext M (ModuleCat.of Aᵐᵒᵖ A) 0 where
-  toFun f := Ext.mk₀ (ModuleCat.ofHom f)
-  map_add' f g := by rw [ModuleCat.ofHom_add, Ext.mk₀_add]
+    (M →ₗ[Aᵐᵒᵖ] A) →ₗ[A] Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) 0 where
+  toFun f := Ext.mk₀ (uliftHom f)
+  map_add' f g := by rw [uliftHom_add, Ext.mk₀_add]
   map_smul' a f := by
-    rw [ofHom_smul_eq_leftMulEnd_smul, Ext.mk₀_end_smul, RingHom.id_apply,
-      Ext.rightRegular_smul_eq_leftMulEnd_smul]
+    rw [uliftHom_smul, Ext.mk₀_end_smul, RingHom.id_apply, Ext.rightRegular_smul_eq_end_smul]
 
 /-- Ext groups of a finitely generated right module into the regular bimodule are finitely
 generated left modules over a two-sided Noetherian ring. -/
 theorem finite_rightRegularExt [IsNoetherianRing A] [IsNoetherianRing Aᵐᵒᵖ]
     (M : ModuleCat.{u} Aᵐᵒᵖ) [Module.Finite Aᵐᵒᵖ M] (n : ℕ) :
-    Module.Finite A (Ext M (ModuleCat.of Aᵐᵒᵖ A) n) := by
+    Module.Finite A (Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) n) := by
   induction n generalizing M with
   | zero =>
     refine Module.Finite.of_surjective (rightRegularExtMk₀ M) fun x ↦ ?_
-    obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective M (ModuleCat.of Aᵐᵒᵖ A)).2 x
-    exact ⟨f.hom, congrArg Ext.mk₀ (ModuleCat.ofHom_hom f)⟩
+    obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A))).2 x
+    exact ⟨ULift.moduleEquiv.toLinearMap ∘ₗ f.hom, congrArg Ext.mk₀ (uliftHom_down f)⟩
   | succ n ih =>
     obtain ⟨m, q, hq⟩ := Module.Finite.exists_fin' Aᵐᵒᵖ M
     let hS := q.shortExact_shortComplexKer hq
@@ -247,7 +253,7 @@ module vanishes on the image of the boundary. -/
 private theorem comp_rightRegularExtBoundary_eq_zero
     {S : ShortComplex (ModuleCat.{u} Aᵐᵒᵖ)} (hS : S.ShortExact)
     [Module.Finite Aᵐᵒᵖ S.X₁] [Module.Projective Aᵐᵒᵖ S.X₂]
-    (g : Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ A) 1 →ₗ[A] I) :
+    (g : Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) 1 →ₗ[A] I) :
     g ∘ₗ hS.rightRegularExtBoundary = 0 := by
   have := hS.mono_f
   refine unopDual_hom_eq_zero_of_comp_lcomp_eq_zero
@@ -257,7 +263,7 @@ private theorem comp_rightRegularExtBoundary_eq_zero
 
 private theorem subsingleton_hom_rightRegularExtOne [IsNoetherianRing Aᵐᵒᵖ]
     (M : ModuleCat.{u} Aᵐᵒᵖ) [Module.Finite Aᵐᵒᵖ M] :
-    Subsingleton (Ext M (ModuleCat.of Aᵐᵒᵖ A) 1 →ₗ[A] I) := by
+    Subsingleton (Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) 1 →ₗ[A] I) := by
   obtain ⟨m, q, hq⟩ := Module.Finite.exists_fin' Aᵐᵒᵖ M
   let hS := q.shortExact_shortComplexKer hq
   apply subsingleton_of_forall_eq 0
@@ -270,7 +276,7 @@ private theorem subsingleton_hom_rightRegularExtOne [IsNoetherianRing Aᵐᵒᵖ
 right regular module has no nonzero left-linear maps to a projective-injective left module. -/
 theorem subsingleton_hom_rightRegularExt_succ [IsNoetherianRing Aᵐᵒᵖ]
     (M : ModuleCat.{u} Aᵐᵒᵖ) [Module.Finite Aᵐᵒᵖ M] (n : ℕ) :
-    Subsingleton (Ext M (ModuleCat.of Aᵐᵒᵖ A) (n + 1) →ₗ[A] I) := by
+    Subsingleton (Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) (n + 1) →ₗ[A] I) := by
   induction n generalizing M with
   | zero => exact subsingleton_hom_rightRegularExtOne M
   | succ n ih =>
@@ -285,7 +291,7 @@ right module vanishes. -/
 theorem subsingleton_dual_rightRegularExt_succ [IsNoetherianRing Aᵐᵒᵖ]
     (M : ModuleCat.{u} Aᵐᵒᵖ) [Module.Finite Aᵐᵒᵖ M] (n : ℕ)
     (i : A →ₗ[A] I) (hi : Function.Injective i) :
-    Subsingleton (Module.Dual A (Ext M (ModuleCat.of Aᵐᵒᵖ A) (n + 1))) := by
+    Subsingleton (Module.Dual A (Ext M (ModuleCat.of Aᵐᵒᵖ (ULift.{u} A)) (n + 1))) := by
   have := subsingleton_hom_rightRegularExt_succ (I := I) M n
   exact hi.injective_linearMapComp_left.subsingleton
 
