@@ -143,9 +143,8 @@ theorem setOf_exists_ne_nodalCubic_eq :
     · exact ⟨(-1 : ℂ), by norm_num [OnePoint.coe_eq_coe], nodalCubic_one_eq_neg_one.symm⟩
     · exact ⟨(1 : ℂ), by norm_num [OnePoint.coe_eq_coe], nodalCubic_one_eq_neg_one⟩
 
-/-- **The nodal cubic is simple.** Away from `±1` it is injective, and `0` is the only point with
-image `[1 : -1 : 0]`; so it does not factor through a holomorphic map of the sphere of degree
-greater than one, although it is not injective (`not_injective_nodalCubic`). -/
+/-- **The nodal cubic is simple:** it does not factor through a holomorphic map of the sphere to
+itself of degree greater than one, although it is not injective (`not_injective_nodalCubic`). -/
 theorem isSimpleSphere_nodalCubic : IsSimpleSphere nodalCubic := by
   have hinj : InjOn nodalCubic {((1 : ℂ) : OnePoint ℂ), ((-1 : ℂ) : OnePoint ℂ)}ᶜ := by
     intro x hx y _ hxy

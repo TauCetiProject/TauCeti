@@ -14,6 +14,7 @@ import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Projectivization
 import TauCeti.Geometry.Manifold.Projectivization.Map
@@ -83,8 +84,6 @@ of projective space, such as a parametrized nodal cubic.
 * `TauCeti.RiemannSurface.polynomialSphere`, `TauCeti.RiemannSurface.contMDiff_polynomialSphere`:
   conversely, polynomials without common zero and of degree at most `d`, with nonzero coefficient
   vector of `X^d`, define a holomorphic map from the Riemann sphere to projective space.
-* `TauCeti.RiemannSurface.exists_eq_polynomialSphere`: every holomorphic map from the Riemann
-  sphere to projective space is such a polynomial sphere.
 
 ## References
 
@@ -358,8 +357,8 @@ open scoped ContDiff
 nonzero coefficient vector of `X^d`: the map from the Riemann sphere to projective space sending a
 finite point `z` to `[P₀(z) : ⋯ : Pₙ(z)]` and `∞` to `[P₀.coeff d : ⋯ : Pₙ.coeff d]`. When the
 `Pⱼ` have degree at most `d` it is holomorphic
-(`TauCeti.RiemannSurface.contMDiff_polynomialSphere`), and every holomorphic map is of this form
-(`TauCeti.RiemannSurface.exists_eq_polynomialSphere`). -/
+(`TauCeti.RiemannSurface.contMDiff_polynomialSphere`). Conversely, every holomorphic map is given
+at `∞` and at the finite points in this way (`TauCeti.RiemannSurface.exists_polynomial_eq_mk`). -/
 noncomputable def polynomialSphere (P : Fin (n + 1) → ℂ[X]) (d : ℕ)
     (hc : (fun j ↦ (P j).coeff d) ≠ 0) (hP : ∀ z : ℂ, (fun j ↦ (P j).eval z) ≠ 0) :
     OnePoint ℂ → ℙ ℂ (Fin (n + 1) → ℂ) :=
@@ -377,18 +376,11 @@ theorem polynomialSphere_coe (z : ℂ) : polynomialSphere P d hc hP z = mk ℂ _
   (rfl)
 
 /-- At a vector `v` with `v 1 = 0`, the homogenizations `x₁^d Pⱼ(x₀ / x₁)` take the values
-`v 0 ^ d` times the coefficient vector of `X^d`. -/
+`v 0 ^ d` times the coefficient vector of `X^d` (`Polynomial.aeval_homogenize_of_eq_zero`). -/
 private theorem eval_homogenize_eq_smul_coeff {v : Fin 2 → ℂ} (h1 : v 1 = 0) :
-    (fun j ↦ MvPolynomial.eval v ((P j).homogenize d)) = v 0 ^ d • fun j ↦ (P j).coeff d := by
-  funext j
-  simp only [Polynomial.homogenize, map_sum, MvPolynomial.eval_monomial, Pi.smul_apply,
-    smul_eq_mul]
-  rw [Finset.sum_eq_single (d, 0)]
-  · simp [mul_comm]
-  · rintro ⟨k, l⟩ hkl hne
-    have hl : l ≠ 0 := fun hl ↦ hne (by simp_all)
-    simp [Finsupp.prod, h1, zero_pow hl, Finsupp.support_update_ne_zero, hl]
-  · simp
+    (fun j ↦ MvPolynomial.eval v ((P j).homogenize d)) = v 0 ^ d • fun j ↦ (P j).coeff d :=
+  funext fun j ↦ by
+    simpa [mul_comm] using aeval_homogenize_of_eq_zero (P j) d v h1
 
 /-- At a vector `v` with `v 1 ≠ 0`, the homogenizations `x₁^d Pⱼ(x₀ / x₁)` of polynomials of
 degree at most `d` take the values `v 1 ^ d` times the values `Pⱼ((v 1)⁻¹ * v 0)`. -/
@@ -434,21 +426,6 @@ theorem contMDiff_polynomialSphere (hdeg : ∀ j, (P j).natDegree ≤ d) :
       exact ⟨v 1 ^ d, (eval_homogenize_eq_smul_eval hdeg h1).symm⟩
   have h := hf.comp contMDiff_equivProjectivization
   simpa [Function.comp_def] using h
-
-/-- **Holomorphic maps from the Riemann sphere to projective space are polynomial spheres.** Every
-holomorphic map `u : ℂℙ¹ → ℂℙⁿ` is the polynomial sphere of polynomials `P₀, …, Pₙ` of degree at
-most `d`, without common zero in `ℂ` and with nonzero coefficient vector of `X^d`
-(`TauCeti.RiemannSurface.exists_polynomial_eq_mk`). -/
-theorem exists_eq_polynomialSphere {u : OnePoint ℂ → ℙ ℂ (Fin (n + 1) → ℂ)}
-    (hu : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin n → ℂ) u) :
-    ∃ (d : ℕ) (P : Fin (n + 1) → ℂ[X]) (hc : (fun j ↦ (P j).coeff d) ≠ 0)
-      (hP : ∀ z : ℂ, (fun j ↦ (P j).eval z) ≠ 0),
-      (∀ j, (P j).natDegree ≤ d) ∧ u = polynomialSphere P d hc hP := by
-  obtain ⟨d, P, hdeg, ⟨hc, hinf⟩, hfin⟩ := exists_polynomial_eq_mk hu
-  refine ⟨d, P, hc, fun z ↦ (hfin z).1, hdeg, funext fun x ↦ ?_⟩
-  induction x using OnePoint.rec with
-  | infty => exact hinf
-  | coe z => exact (hfin z).2
 
 end Polynomial
 
