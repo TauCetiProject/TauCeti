@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
 # Ranges of linear maps
@@ -22,6 +23,10 @@ A semilinear map whose range contains a spanning family of the target is surject
 (`LinearMap.surjective_of_span_range_eq_top`). The equivalence
 `Submodule.rangeEqEquivSurjective` uses `LinearMap.codRestrict` to identify maps with a
 prescribed range with surjections onto that submodule.
+
+A linear map is bijective exactly when its kernel and its cokernel are trivial
+(`LinearMap.bijective_iff_subsingleton_ker_and_subsingleton_quotient_range`), so bijectivity is
+invariant under isomorphisms of kernels and cokernels (`LinearMap.bijective_iff_of_kerCokerEquiv`).
 -/
 
 public section
@@ -81,6 +86,28 @@ theorem surjective_of_span_range_eq_top
   rw [← range_eq_top, eq_top_iff, ← hs, Submodule.span_le]
   rintro _ ⟨j, rfl⟩
   exact h j
+
+section Bijective
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- **A linear map is bijective exactly when its kernel and its cokernel are trivial.** -/
+theorem bijective_iff_subsingleton_ker_and_subsingleton_quotient_range {f : M →ₗ[R] N} :
+    Function.Bijective f ↔ Subsingleton (ker f) ∧ Subsingleton (N ⧸ range f) :=
+  (Submodule.subsingleton_iff_eq_bot.trans ker_eq_bot).symm.and
+    (Submodule.Quotient.subsingleton_iff.trans range_eq_top).symm
+
+/-- **Bijectivity is read off the kernel and the cokernel.** Given isomorphisms of the kernels and
+of the cokernels of `f` and `g`, the map `f` is bijective exactly when `g` is. -/
+theorem bijective_iff_of_kerCokerEquiv {M' N' : Type*} [AddCommGroup M'] [Module R M']
+    [AddCommGroup N'] [Module R N'] {f : M →ₗ[R] N} {g : M' →ₗ[R] N'} (eK : ker f ≃ₗ[R] ker g)
+    (eC : (N ⧸ range f) ≃ₗ[R] N' ⧸ range g) :
+    Function.Bijective f ↔ Function.Bijective g := by
+  rw [bijective_iff_subsingleton_ker_and_subsingleton_quotient_range,
+    bijective_iff_subsingleton_ker_and_subsingleton_quotient_range,
+    eK.toEquiv.subsingleton_congr, eC.toEquiv.subsingleton_congr]
+
+end Bijective
 
 end LinearMap
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Sign.Basic
 public import TauCeti.LinearAlgebra.Determinant.Line
+public import TauCeti.LinearAlgebra.LinearMap.Range
 public import TauCeti.LinearAlgebra.Ray
 
 /-!
@@ -35,6 +36,8 @@ sign of a degenerate determinant.
 * `Module.Ray.detLineSign_neg`: the opposite orientation has the opposite sign.
 * `Module.Ray.detLineSign_map_detLineCongrOfEq`: the sign does not change under the identification
   of the determinant lines of equal maps.
+* `Module.Ray.detLineSign_map_detLineCongrKerCoker`: the sign does not change under the
+  identification of determinant lines induced by isomorphisms of kernels and cokernels.
 -/
 
 public section
@@ -100,6 +103,23 @@ theorem detLineSign_map_detLineCongrOfEq {g : M →ₗ[K] N} (h : f = g) (o : Mo
     (Module.Ray.map (LinearMap.detLineCongrOfEq h) o).detLineSign = o.detLineSign := by
   subst h
   simp only [LinearMap.detLineCongrOfEq_rfl, Module.Ray.map_refl, Equiv.refl_apply]
+
+/-- **The sign is invariant under isomorphisms of kernels and cokernels.** Carrying an orientation
+of the determinant line of `f` to that of `g` along isomorphisms of their kernels and of their
+cokernels (`LinearMap.detLineCongrKerCoker`) does not change its sign. -/
+@[simp]
+theorem detLineSign_map_detLineCongrKerCoker {M' N' : Type*} [AddCommGroup M'] [Module K M']
+    [AddCommGroup N'] [Module K N'] {g : M' →ₗ[K] N'} (eK : LinearMap.ker f ≃ₗ[K] LinearMap.ker g)
+    (eC : (N ⧸ LinearMap.range f) ≃ₗ[K] N' ⧸ LinearMap.range g) (o : Module.Ray K f.detLine) :
+    (Module.Ray.map (LinearMap.detLineCongrKerCoker eK eC) o).detLineSign = o.detLineSign := by
+  have hfg := LinearMap.bijective_iff_of_kerCokerEquiv eK eC
+  by_cases hf : Function.Bijective f
+  · have hg := hfg.1 hf
+    induction o using Module.Ray.ind with | h x hx => ?_
+    rw [Module.Ray.map_apply, detLineSign_rayOfNeZero hg, detLineSign_rayOfNeZero hf,
+      LinearMap.detLineEquivOfBijective_detLineCongrKerCoker hf hg]
+  · have hg : ¬ Function.Bijective g := fun hg ↦ hf (hfg.2 hg)
+    rw [detLineSign_of_not_bijective hf, detLineSign_of_not_bijective hg]
 
 /-- **The sign is `1` exactly for the orientation of bijectivity**: for a bijective map, an
 orientation of its determinant line has sign `1` if and only if it is the orientation of the

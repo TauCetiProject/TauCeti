@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.DeterminantLine.AlmostComplex
+public import TauCeti.Analysis.Fredholm.DeterminantLine.Regularity
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Exponent
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.ComplexReference
 
 /-!
@@ -39,10 +40,21 @@ determinant sign.
   bijective complex-linear operator `∂bar + ν` has sign `1`
   (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`).
 
+* **Independence of the exponent.** For `1 < p ≤ p' < ∞`, lowering the exponent identifies the
+  kernels and cokernels of the realizations at `p'` and at `p`, by elliptic regularity
+  (`TauCeti.exists_ofExponentLEL_eq_of_torusCauchyRiemannSobolevL_eq`), and so their determinant
+  lines. This identification carries the canonical orientation at `p'` to that at `p`
+  (`TauCeti.map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation`): every operator of
+  the segment from `D₀` to `D` is the realization of a smooth real Cauchy–Riemann operator
+  (`TauCeti.torusCauchyRiemannSobolevL_ofReal_mul`), so orientation transport along it commutes
+  with lowering the exponent (`TauCeti.detLineOrientationTransport_map_detLineEquivOfRegularity`).
+  Hence the determinant sign does not depend on `p`
+  (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_exponent`).
+
 Taubes's label `(σ(C), i(C))` of a torus with nondegenerate twisted normal operators is read from
 these signs: `σ(C)` is the sign of the untwisted operator, and `i(C)` the number of negative signs
 among the three twisted ones (`TauCeti.twistIndex`). The sign is defined here for the operator in
-a fixed phase frame and at a fixed exponent `p`.
+a fixed phase frame; it is the same at every exponent `1 < p < ∞`.
 
 ## Main definitions
 
@@ -57,13 +69,18 @@ a fixed phase frame and at a fixed exponent `p`.
   complex-linear operator `∂bar + ν` is its complex orientation.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`: a nondegenerate complex-linear
   operator has determinant sign `1`.
+* `TauCeti.map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation`: lowering the exponent
+  carries the canonical orientation at `p'` to that at `p`.
+* `TauCeti.detLineSign_torusCanonicalDetLineOrientation_eq_of_exponent`: the determinant sign does
+  not depend on the exponent.
 
 ## References
 
 * C. H. Taubes, *Counting pseudo-holomorphic submanifolds in dimension 4*, J. Differential Geom.
   **44** (1996), 818–893 (the determinant signs of the twisted normal operators of tori).
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
-  Section 3.1 and Appendix A.2 (orientations of determinant lines through the complex-linear part).
+  Section 3.1 and Appendix A.2 (orientations of determinant lines through the complex-linear part)
+  and Theorem C.1.10 (regularity of kernel and cokernel).
 -/
 
 public section
@@ -145,5 +162,63 @@ theorem detLineSign_torusCanonicalDetLineOrientation_zero (hp : 1 < p) (hp_top :
   detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective (A := A) (hν := hν)
     (μ := fun _ ↦ 0) (hμ := contMDiff_const) hp hp_top fun t _ ↦ by
     simpa using hb
+
+
+/-! ### Independence of the exponent -/
+
+section Exponent
+
+variable {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+
+/-- **The canonical orientation does not depend on the exponent.** For `1 < p ≤ p' < ∞`, lowering
+the exponent identifies the kernels and the cokernels of the realizations
+`W^{1,p'} → L^{p'}` and `W^{1,p} → Lᵖ` of the normal operator `∂bar + ν + μ conj`, and so their
+determinant lines (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`). This
+identification carries the canonical orientation at `p'` to the canonical orientation at `p`. -/
+theorem map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation (hp : 1 < p)
+    (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p') :
+    Module.Ray.map ((isFredholm_torusCauchyRiemannSobolevL A hν hμ p hp
+        (ne_top_of_le_ne_top hp'_top hpp')).detLineEquivOfRegularity
+        (i := (A.sectionChartData.ofExponentLEL volume 1 hpp' :
+          SobolevSection A volume p' 1 →ₗ[ℝ] SobolevSection A volume p 1))
+        (j := (zeroOneOfExponentLEL A volume 0 hpp' :
+          zeroOneSobolevSections A volume p' 0 →ₗ[ℝ] zeroOneSobolevSections A volume p 0))
+        (torusCauchyRiemannSobolevL_ofExponentLEL A hν hμ p hpp')
+        (SectionChartData.ofExponentLEL_injective hpp')
+        (zeroOneOfExponentLEL_injective (A := A) (μ := volume) (k := 0) hpp')
+        (denseRange_zeroOneOfExponentLEL A volume 0 hpp')
+        (fun _ _ ↦ exists_ofExponentLEL_eq_of_torusCauchyRiemannSobolevL_eq A hν hμ p hp hp'_top
+          hpp'))
+      (torusCanonicalDetLineOrientation A hν hμ (hp.trans_le hpp') hp'_top) =
+    torusCanonicalDetLineOrientation A hν hμ hp (ne_top_of_le_ne_top hp'_top hpp') := by
+  rw [torusCanonicalDetLineOrientation_def, torusCanonicalDetLineOrientation_def]
+  refine IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientation _ _ _ _ _ _
+    _ (torusCauchyRiemannSobolevL_ofExponentLEL A hν contMDiff_const p hpp')
+    (torusCauchyRiemannSobolevL_ofExponentLEL A hν hμ p hpp')
+    (SectionChartData.ofExponentLEL_injective hpp')
+    (zeroOneOfExponentLEL_injective (A := A) (μ := volume) (k := 0) hpp')
+    (denseRange_zeroOneOfExponentLEL A volume 0 hpp') (fun t _ u y h ↦ ?_)
+    (fun u ↦ by simpa using SobolevSection.ofExponentLEL_complexStructureL hpp' u)
+    (fun y ↦ by simpa using zeroOneSobolevSections.zeroOneOfExponentLEL_complexStructureL hpp' y)
+  -- Each operator of the segment is the realization of a smooth real Cauchy–Riemann operator.
+  rw [← torusCauchyRiemannSobolevL_ofReal_mul] at h
+  exact exists_ofExponentLEL_eq_of_torusCauchyRiemannSobolevL_eq A hν _ p hp hp'_top hpp' h
+
+/-- **The determinant sign does not depend on the exponent.** For `1 < p, p' < ∞`, the
+determinant signs of the realizations `W^{1,p} → Lᵖ` and `W^{1,p'} → L^{p'}` of the normal
+operator `∂bar + ν + μ conj` of a torus, read against their canonical orientations, agree. -/
+theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_exponent (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hp' : 1 < p') (hp'_top : p' ≠ ⊤) :
+    (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
+      (torusCanonicalDetLineOrientation A hν hμ hp' hp'_top).detLineSign := by
+  rcases le_total p p' with hpp' | hp'p
+  · rw [← map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation hp hp'_top hpp',
+      ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_def,
+      Module.Ray.detLineSign_map_detLineCongrKerCoker]
+  · rw [← map_detLineEquivOfRegularity_torusCanonicalDetLineOrientation hp' hp_top hp'p,
+      ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_def,
+      Module.Ray.detLineSign_map_detLineCongrKerCoker]
+
+end Exponent
 
 end TauCeti
