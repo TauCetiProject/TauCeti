@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
 
@@ -31,6 +33,9 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `Homeomorph.tsupport_comp_symm_subset_interior_image`: support in the interior of a set is
   transported to support in the interior of its image, with multiplicative version
   `Homeomorph.mulTSupport_comp_symm_subset_interior_image`.
+* `TauCeti.eq_zero_of_notMem_tsupport_norm`: a section of a family of normed groups vanishes off
+  the topological support of its fibre norm, and `TauCeti.tsupport_norm_smul_subset_left`: the
+  topological support of the fibre norm of `c • X` lies in that of `c`.
 * `Continuous.smul_of_continuousOn_of_tsupport_subset`: a continuous function supported
   in `U`, times a function continuous on `U`, is continuous.
 * `Continuous.continuousOn_smul_comp_snd_of_continuousAt`: for `f` continuous,
@@ -60,6 +65,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `HasCompactMulSupport.mono_of_eq_one`.
 * `HasCompactSupport.of_forall_mem_support_eq_one`: a function is compactly supported when a
   compactly supported function is equal to `1` on its support.
+* `IsCompact.hasCompactSupport_indicator_sub`: a translate `x ↦ s.indicator f (x - a)` of the
+  indicator of a compact set in a topological additive group is compactly supported.
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
   supported exactly when every coordinate is, with multiplicative version
   `TauCeti.hasCompactMulSupport_pi_iff`.
@@ -131,6 +138,21 @@ theorem disjoint_mulTSupport_iff_eventuallyEq {Y M : Type*} [TopologicalSpace Y]
     {f : Y → M} {s : Set Y} : Disjoint s (mulTSupport f) ↔ f =ᶠ[𝓝ˢ s] 1 := by
   simp only [Set.disjoint_left, Filter.EventuallyEq, eventually_nhdsSet_iff_forall,
     notMem_mulTSupport_iff_eventuallyEq]
+
+/-- A section of a family of normed groups vanishes off the closed support of its fibre norm. -/
+theorem eq_zero_of_notMem_tsupport_norm {B : Type*} [TopologicalSpace B] {E : B → Type*}
+    [∀ x, NormedAddCommGroup (E x)] {X : ∀ x, E x} {x : B}
+    (hx : x ∉ tsupport fun x ↦ ‖X x‖) : X x = 0 :=
+  norm_eq_zero.1 (image_eq_zero_of_notMem_tsupport (f := fun x ↦ ‖X x‖) hx)
+
+/-- The closed support of the fibre norm of `c • X`, for a section `X` of a family of real normed
+spaces, lies in the closed support of `c`. -/
+theorem tsupport_norm_smul_subset_left {B : Type*} [TopologicalSpace B] {E : B → Type*}
+    [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℝ (E x)] (c : B → ℝ) (X : ∀ x, E x) :
+    tsupport (fun x ↦ ‖c x • X x‖) ⊆ tsupport c :=
+  closure_mono fun x hx ↦ by
+    simp only [Function.mem_support, ne_eq, norm_smul, mul_eq_zero, not_or, norm_eq_zero] at hx ⊢
+    exact hx.1
 
 end TauCeti
 
@@ -263,6 +285,17 @@ theorem HasCompactSupport.of_forall_mem_support_eq_one {X β γ : Type*} [Topolo
   hf.mono fun x hx ↦ by
     rw [Function.mem_support, hfg x hx]
     exact one_ne_zero
+
+/-- The indicator of a compact set `s`, translated by `a`, has compact support: the support of
+`x ↦ s.indicator f (x - a)` lies in the compact set `s + a`. -/
+theorem IsCompact.hasCompactSupport_indicator_sub {G M : Type*} [AddGroup G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] [Zero M] {s : Set G} (hs : IsCompact s) (f : G → M) (a : G) :
+    HasCompactSupport fun x ↦ s.indicator f (x - a) := by
+  refine HasCompactSupport.of_support_subset_isCompact
+    (hs.image (f := fun x : G ↦ x + a) (continuous_id.add continuous_const))
+    fun x hx ↦ ⟨x - a, ?_, sub_add_cancel x a⟩
+  by_contra h
+  exact hx (Set.indicator_of_notMem h _)
 
 namespace TauCeti
 

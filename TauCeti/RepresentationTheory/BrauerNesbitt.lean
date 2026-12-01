@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.RepresentationTheory.BaseChange.Charpoly
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.RingTheory.Semisimple.Charpoly
+import TauCeti.RepresentationTheory.BaseChange.Semisimple
 
 /-!
 # The Brauer–Nesbitt theorem for representations
@@ -56,6 +57,10 @@ every element, but only the first is semisimple.
   polynomials.
 * `Representation.nonempty_equiv_semisimplification_baseChange_iff`: for any field extension
   `L / k`, `(L ⊗ V)^ss ≅ (L ⊗ W)^ss` if and only if `V^ss ≅ W^ss`.
+* `Representation.nonempty_equiv_semisimplification_baseChange_semisimplification`:
+  `(L ⊗ V)^ss ≅ (L ⊗ V^ss)^ss`, and
+  `Representation.nonempty_equiv_semisimplification_baseChange_of_perfectField`:
+  `(L ⊗ V)^ss ≅ L ⊗ V^ss` over a perfect field.
 
 ## References
 
@@ -149,5 +154,28 @@ theorem nonempty_equiv_semisimplification_baseChange_iff (L : Type*) [Field L] [
       Nonempty (ρ.semisimplification.Equiv σ.semisimplification) := by
   simp_rw [nonempty_equiv_semisimplification_iff_charpoly_eq, charpoly_baseChange_apply,
     (Polynomial.map_injective _ (algebraMap k L).injective).eq_iff]
+
+/-- **Semisimplification commutes with extension of scalars up to semisimplification**: for any
+field extension `L / k`, `(L ⊗ V)^ss ≅ (L ⊗ V^ss)^ss`. Both have the characteristic polynomials of
+`ρ` mapped to `L`. The outer semisimplification on the right cannot be dropped over an imperfect
+`k`, where `L ⊗ V^ss` need not be semisimple. -/
+theorem nonempty_equiv_semisimplification_baseChange_semisimplification (L : Type*) [Field L]
+    [Algebra k L] (ρ : Representation k G V) :
+    Nonempty ((ρ.baseChange L).semisimplification.Equiv
+      (ρ.semisimplification.baseChange L).semisimplification) := by
+  rw [nonempty_equiv_semisimplification_iff_charpoly_eq]
+  intro g
+  rw [charpoly_baseChange_apply, charpoly_baseChange_apply, charpoly_semisimplification_apply]
+
+/-- **Over a perfect field, semisimplification commutes with extension of scalars**:
+`(L ⊗ V)^ss ≅ L ⊗ V^ss` for every field extension `L / k`, since `L ⊗ V^ss` is then semisimple
+(`Representation.isSemisimpleRepresentation_baseChange`). -/
+theorem nonempty_equiv_semisimplification_baseChange_of_perfectField [PerfectField k]
+    (L : Type*) [Field L] [Algebra k L] (ρ : Representation k G V) :
+    Nonempty ((ρ.baseChange L).semisimplification.Equiv (ρ.semisimplification.baseChange L)) := by
+  obtain ⟨e⟩ := nonempty_equiv_semisimplification_baseChange_semisimplification L ρ
+  obtain ⟨e'⟩ := (ρ.semisimplification.baseChange L).nonempty_equiv_semisimplification_iff.2
+    inferInstance
+  exact ⟨e.trans e'⟩
 
 end Representation

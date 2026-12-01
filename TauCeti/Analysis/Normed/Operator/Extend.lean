@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
+public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
+import Mathlib.Analysis.Normed.Module.HahnBanach
 
 /-!
 # Bounded extensions and factorizations of linear maps
@@ -37,6 +39,9 @@ former and the two factorization criteria. The pointwise bound needs no norms on
 which may be any division rings; it still needs `G` to be a seminormed and `F` a normed additive
 group, each a module over its scalars, while `E` is any module over `𝕜`.
 
+For scalar functionals over the reals or the complex numbers, Hahn–Banach extends the range
+factor to the whole intermediate space without increasing its norm.
+
 ## Main results
 
 * `LinearMap.rangeMapOfBound_apply`: the range factor agrees with the original map.
@@ -57,6 +62,9 @@ group, each a module over its scalars, while `E` is any module over `𝕜`.
   norm at most `C` iff `‖f x‖ ≤ C ‖g x‖` for all `x`.
 * `ContinuousLinearMap.exists_eq_comp_codRestrict_topologicalClosure_iff`: the same criterion for
   factorizations through the closure of the range, when the target is complete.
+* `LinearMap.exists_comp_eq_of_norm_le`: if `C ≥ 0` and `‖f x‖ ≤ C * ‖g x‖` for every `x`, then
+  the scalar functional `f` factors through `g` by a continuous functional of operator norm at
+  most `C`.
 -/
 
 public section
@@ -218,6 +226,27 @@ theorem opNorm_compLeftInverse_le {f : E →ₛₗ[σ₁₂] F} {g : E →ₗ[�
   ContinuousLinearMap.opNorm_le_bound _ hC (norm_compLeftInverse_apply_le h)
 
 end NormedField
+
+section ScalarExtension
+
+variable {K A B : Type*} [NontriviallyNormedField K] [IsRCLikeNormedField K]
+  [AddCommGroup A] [Module K A]
+  [SeminormedAddCommGroup B] [NormedSpace K B]
+
+/-- If `C ≥ 0` and `‖f x‖ ≤ C * ‖g x‖` for every `x`, then the scalar linear functional `f`
+factors through `g` by a continuous functional on the target of `g` of operator norm at most
+`C`. -/
+theorem exists_comp_eq_of_norm_le (f : A →ₗ[K] K) (g : A →ₗ[K] B) {C : ℝ}
+    (hC : 0 ≤ C) (h : ∀ x, ‖f x‖ ≤ C * ‖g x‖) :
+    ∃ L : StrongDual K B, L.toLinearMap.comp g = f ∧ ‖L‖ ≤ C := by
+  obtain ⟨L, hL, hnorm⟩ := exists_extension_norm_eq g.range (f.compLeftInverse g)
+  refine ⟨L, ?_, hnorm.trans_le (opNorm_compLeftInverse_le hC h)⟩
+  ext x
+  have hx := hL ⟨g x, LinearMap.mem_range_self g x⟩
+  simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+    LinearMap.compLeftInverse_apply_of_bdd f g ⟨C, h⟩ x (g x) rfl] using hx
+
+end ScalarExtension
 
 end LinearMap
 

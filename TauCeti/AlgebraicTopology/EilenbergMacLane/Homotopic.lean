@@ -14,7 +14,7 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.Product
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
-import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
+import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Compression
 import TauCeti.Topology.CWComplex.Classical.Zero
 import TauCeti.Topology.Homotopy.Extension.Basepoint

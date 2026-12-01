@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Dynamics.HardSphere.Configurations.Contacts
 
 /-!
 # Collision configurations have measure zero
@@ -74,6 +75,19 @@ theorem pi_anyContact_eq_zero (μ : Measure X) (ν : Measure V)
   rw [he]
   exact measure_iUnion_null fun i ↦ measure_iUnion_null fun j ↦
     measure_iUnion_null fun hij ↦ pi_pairContact_eq_zero μ ν hSphere hij
+
+open TauCeti.HardSphere in
+/-- Configurations with overlapping contacts are null under the sphere-null product law. -/
+theorem pi_not_isContactMatching_eq_zero (μ : Measure X) (ν : Measure V)
+    [SigmaFinite μ] [SigmaFinite ν] {ε : ℝ}
+    (hSphere : ∀ x, μ (sphere x ε) = 0) (N : ℕ) :
+    (Measure.pi fun _ : Fin N ↦ μ.prod ν)
+      {Z : Fin N → X × V | ¬ IsContactMatching ε Z} = 0 := by
+  apply measure_mono_null _ (μ.pi_anyContact_eq_zero ν hSphere N)
+  intro Z hZ
+  by_contra h
+  apply hZ
+  exact isContactMatching_of_contactPairs_eq_empty (contactPairs_eq_empty_iff.mpr h)
 
 end MeasureTheory.Measure
 

@@ -52,7 +52,8 @@ A weak solution `u` solves the linear equation with the frozen coefficient `a(x)
   (`TauCeti.isLipschitzDomain_of_contDiffAt`), and the frozen coefficient is measurable and
   uniformly elliptic, so the global Hölder estimate for quasilinear equations
   (`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`) makes `u` agree almost
-  everywhere with a function `v₁` which is `γ₀`-Hölder on `closure Ω`, for some `γ₀ > 0`.
+  everywhere with a function `v₁` which is `γ₀`-Hölder on `closure Ω`, for some `γ₀ > 0`
+  (`TauCeti.PDE.exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq`).
 * **Schauder.** Then `x ↦ A(x, v₁(x))` is Hölder on `closure Ω` with exponent `min γ₀ β`, and the
   global Schauder estimate for divergence-form equations makes `∇u` agree almost everywhere with a
   function `g₁` which is Hölder and bounded on `closure Ω`.
@@ -119,11 +120,18 @@ private theorem caratheodory_of_holderOnWith (hα : 0 < α)
     ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx =>
       continuous_of_continuous_matrixBilinearForm (hAs x (subset_closure hx)).continuous⟩
 
-/-- **De Giorgi up to the boundary.** On a bounded Lipschitz domain, a weak solution
-`u ∈ H¹₀(Ω)` of the quasilinear equation agrees almost everywhere on `Ω` with a function that is
-Hölder on `closure Ω`, with some positive exponent: the frozen coefficient `A(x, u(x))` is
-measurable and uniformly elliptic, so the global Hölder estimate applies. -/
-private theorem exists_holderOnWith_value_closure
+/-- **De Giorgi up to the boundary.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain, let `0 < α`,
+and let `A(x, s)` be a field of matrices which, on `closure Ω`, is uniformly elliptic with constants
+`λ, Λ` in `x` for every `s`, `α`-Hölder in `x` with a constant independent of `s`, and Lipschitz in
+`s` with a constant independent of `x`. Let `G` be `α`-Hölder on `closure Ω`, and let `f ∈ L^q(Ω)`
+with `2 ≤ q` and `n + 1 < q`. If `u ∈ H¹₀(Ω)` is a weak solution of
+
+`-∂ᵢ(Aⁱʲ(x, u) ∂ⱼu) = f - div G` in `Ω`,
+
+that is `∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ` for every test function `φ`, then `u`
+agrees almost everywhere on `Ω` with a function that is `γ₀`-Hölder on `closure Ω`, for some
+`γ₀ > 0`. -/
+theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E) (hα : 0 < α)
     (hA : ∀ s, UniformlyEllipticOn (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
@@ -275,7 +283,8 @@ theorem exists_holderOnWith_gradient_closure_of_forall_energyFormH1_quasilinear_
       obtain ⟨e, γ, h₀, r₀, -, hex, hh₀, hr₀, hγ0, hγ, -, hgraph⟩ := hbdry x hx
       exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ.contDiffAt, hgraph⟩
   obtain ⟨γ₀, C₀, v₁, hγ₀, huv₁, hv₁⟩ :=
-    exists_holderOnWith_value_closure hΩ hLip hα hA hAx hAs hG hq2 hqn hf hu
+    exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq hΩ hLip hα hA
+      hAx hAs hG hq2 hqn hf hu
   -- **Schauder**: `∇u` agrees with a function `g₁`, Hölder and bounded on `closure Ω`.
   have hβ₁ : 0 < min γ₀ β := lt_min hγ₀ hβ
   obtain ⟨g₁, hg₁, C₁, hg₁H, hg₁b⟩ := exists_holderOnWith_gradient_closure_of_holderOnWith_value

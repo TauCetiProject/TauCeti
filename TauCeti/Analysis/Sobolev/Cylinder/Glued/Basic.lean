@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Gluing.Coefficient
 public import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -92,10 +92,10 @@ glues trajectory operators on the line, and it uses the same glued coefficient a
 
 **Cut-offs beyond the neck.** Translating the cut-off of an `Lᵖ` section to a set is cutting off
 its translate to the translated set
-(`TauCeti.CylinderSobolev.translateLp_multiplicationOperator_linftyIndicator`), and the parts on
+(`TauCeti.CylinderSobolev.translateLp_indicatorMultiplication`), and the parts on
 `s ≥ R` and on `s ≤ -R` of the sections of a finite-dimensional space of `Lᵖ` sections, `p < ∞`,
 are uniformly small for large `R`
-(`TauCeti.CylinderSobolev.eventually_forall_norm_multiplicationOperator_le`). These control the
+(`TauCeti.CylinderSobolev.eventually_forall_norm_indicatorMultiplication_le`). These control the
 tails of kernel elements of the pieces beyond the neck when comparing kernels of glued operators.
 
 ## References
@@ -152,7 +152,6 @@ theorem norm_jetOperator_cutoffL_sub_le {G N : ℝ × ℝ → V × V × V →L[�
   set v := (x : Lp (V × V × V) p stripMeasure) z
   have hβζ : ζ z = β z.1 • N z v := by rw [h₅, h₄]
   have hd0 : 0 ≤ d := (abs_nonneg _).trans (hd 0)
-  have hsv : ‖sSlot V v‖ ≤ ‖v‖ := by simp [Prod.norm_def]
   have key : G z (cutoffCoeff V β z v) - β z.1 • N z v =
       β z.1 • (G z - N z) v + deriv β z.1 • G z (sSlot V v) := by
     simp only [cutoffCoeff_def, add_apply, smul_apply,
@@ -170,8 +169,9 @@ theorem norm_jetOperator_cutoffL_sub_le {G N : ℝ × ℝ → V × V × V →L[�
               (mul_le_mul_of_nonneg_right (h₇ hβ0) (norm_nonneg v))) (norm_nonneg _) zero_le_one
         _ = ε * ‖v‖ := one_mul _
   · calc |deriv β z.1| * ‖G z (sSlot V v)‖ ≤ d * (B * ‖v‖) :=
-          mul_le_mul (hd _) (((G z).le_opNorm _).trans (mul_le_mul h₆ hsv (norm_nonneg _)
-            ((norm_nonneg _).trans h₆))) (norm_nonneg _) hd0
+          mul_le_mul (hd _) (((G z).le_opNorm _).trans
+            (mul_le_mul h₆ (norm_sSlot_apply_le v) (norm_nonneg _) ((norm_nonneg _).trans h₆)))
+            (norm_nonneg _) hd0
       _ = d * B * ‖v‖ := by ring
 
 /-- The error of one piece of the spliced inverse: let `Q` be a right inverse of the stabilized
@@ -190,12 +190,12 @@ private theorem norm_jetOperator_cutoffL_add_sub_le {S : Type*} [NormedAddCommGr
     (hQ : (((jetOperator p stripMeasure N).comp (W1p V p).subtypeL).coprod ι).comp Q =
       ContinuousLinearMap.id ℝ _) (η : Lp W p stripMeasure) :
     ‖jetOperator p stripMeasure G (cutoffL p hβ hβ1 hβ'1
-          (Q (Lp.multiplicationOperator (linftyIndicator stripMeasure A hA) η)).1 :
+          (Q (Lp.indicatorMultiplication ℝ p hA η)).1 :
           Lp (V × V × V) p stripMeasure) +
-        ι (Q (Lp.multiplicationOperator (linftyIndicator stripMeasure A hA) η)).2 -
-        Lp.multiplicationOperator (linftyIndicator stripMeasure A hA) η‖ ≤
+        ι (Q (Lp.indicatorMultiplication ℝ p hA η)).2 -
+        Lp.indicatorMultiplication ℝ p hA η‖ ≤
       (ε + d * B) * (‖Q‖ * ‖η‖) := by
-  set χη := Lp.multiplicationOperator (linftyIndicator stripMeasure A hA) η
+  set χη := Lp.indicatorMultiplication ℝ p hA η
   set y := Q χη
   have hy : jetOperator p stripMeasure N (y.1 : Lp (V × V × V) p stripMeasure) + ι y.2 = χη := by
     simpa using congrArg (fun T ↦ T χη) hQ
@@ -203,7 +203,7 @@ private theorem norm_jetOperator_cutoffL_add_sub_le {S : Type*} [NormedAddCommGr
   have hζ : ∀ᵐ z ∂stripMeasure, (χη - ι y.2) z =
       β z.1 • jetOperator p stripMeasure N (y.1 : Lp (V × V × V) p stripMeasure) z := by
     rw [eq_sub_of_add_eq hy]
-    filter_upwards [Lp.coeFn_sub χη (ι y.2), Lp.multiplicationOperator_linftyIndicator_ae hA η,
+    filter_upwards [Lp.coeFn_sub χη (ι y.2), Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA η,
       hι y.2] with z h₁ h₂ h₃
     by_cases hz : β z.1 = 1
     · rw [hz, one_smul]
@@ -217,7 +217,7 @@ private theorem norm_jetOperator_cutoffL_add_sub_le {S : Type*} [NormedAddCommGr
         norm_jetOperator_cutoffL_sub_le hG hN hβ hβ1 hβ'1 hB hd hε hGN hζ
     _ ≤ (ε + d * B) * (‖Q‖ * ‖η‖) :=
         mul_le_mul_of_nonneg_left ((norm_fst_le y).trans ((Q.le_opNorm _).trans
-          (mul_le_mul_of_nonneg_left (Lp.norm_multiplicationOperator_linftyIndicator_apply_le hA η)
+          (mul_le_mul_of_nonneg_left (Lp.norm_indicatorMultiplication_apply_le hA η)
             (norm_nonneg _)))) hδ
 
 /-! ### The glued coefficient field -/
@@ -394,9 +394,8 @@ private theorem exists_splicedInverse {G N₁ N₂ : ℝ × ℝ → V × V × V 
   have hc₂ := contDiff_neckCutoff (2 / R) (n := 2)
   set β₁ := cutoffL (V := V) p hc₁ (abs_neckCutoff_le_one _) hd₁'
   set β₂ := cutoffL (V := V) p hc₂ (abs_neckCutoff_le_one _) hd₂'
-  set χ₁ := Lp.multiplicationOperator (E := W) (p := p) (linftyIndicator stripMeasure S hS)
-  set χ₂ := Lp.multiplicationOperator (E := W) (p := p)
-    (linftyIndicator stripMeasure Sᶜ hS.compl)
+  set χ₁ := Lp.indicatorMultiplication (E := W) (μ := stripMeasure) ℝ p hS
+  set χ₂ := Lp.indicatorMultiplication (E := W) (μ := stripMeasure) ℝ p hS.compl
   have hδ : 0 ≤ ε + 2 / R * L * B :=
     add_nonneg hε (mul_nonneg (mul_nonneg hR2.le ((norm_nonneg _).trans (hL 0))) hB0)
   refine ⟨(β₁.comp ((ContinuousLinearMap.fst ℝ _ _).comp (Q₁.comp χ₁)) +
@@ -408,8 +407,8 @@ private theorem exists_splicedInverse {G N₁ N₂ : ℝ × ℝ → V × V × V 
         (by rw [one_add_one_eq_two]))
       (fun x ↦ (norm_cutoffL_apply_le hc₂ (abs_neckCutoff_le_one _) hd₂' x).trans_eq
         (by rw [one_add_one_eq_two]))
-      (Lp.norm_multiplicationOperator_linftyIndicator_apply_le hS)
-      (Lp.norm_multiplicationOperator_linftyIndicator_apply_le hS.compl) Q₁ Q₂
+      (Lp.norm_indicatorMultiplication_apply_le hS)
+      (Lp.norm_indicatorMultiplication_apply_le hS.compl) Q₁ Q₂
   · refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hδ (by positivity)) fun η ↦ ?_
     have e₁ := norm_jetOperator_cutoffL_add_sub_le hG hN₁ hc₁ (abs_neckCutoff_le_one _) hd₁' hS
       (fun z hz ↦ neckCutoff_neg_two_div_eq_one hR.le (le_of_lt hz)) hB hB0 hd₁ hε hGN₁
@@ -425,7 +424,7 @@ private theorem exists_splicedInverse {G N₁ N₂ : ℝ × ℝ → V × V × V 
             ι₁ (Q₁ (χ₁ η)).2 - χ₁ η) +
           (jetOperator p stripMeasure G (β₂ (Q₂ (χ₂ η)).1 : Lp (V × V × V) p stripMeasure) +
             ι₂ (Q₂ (χ₂ η)).2 - χ₂ η)‖ := by
-          rw [sub_add_sub_comm, Lp.multiplicationOperator_linftyIndicator_add_compl hS η]
+          rw [sub_add_sub_comm, Lp.indicatorMultiplication_add_compl (𝕜 := ℝ) hS η]
           abel_nf
       _ ≤ (ε + 2 / R * L * B) * (‖Q₁‖ * ‖η‖) + (ε + 2 / R * L * B) * (‖Q₂‖ * ‖η‖) :=
           (norm_add_le _ _).trans (add_le_add e₁ e₂)
@@ -482,21 +481,45 @@ theorem ae_translateLp_eq_zero_of_lt_neg_sub {S : Type*} [NormedAddCommGroup S]
   rw [h₁]
   exact h₂ (by rw [Prod.fst_add]; linarith)
 
+/-- If the sections `ι σ` vanish for `s > T` and the sections `ι' σ'` for `s > T'`, then the sums
+`(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s > max T T'`. -/
+theorem ae_coprod_apply_eq_zero_of_max_lt {S S' : Type*} [NormedAddCommGroup S] [NormedSpace ℝ S]
+    [NormedAddCommGroup S'] [NormedSpace ℝ S'] {ι : S →L[ℝ] Lp W p stripMeasure}
+    {ι' : S' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → ι σ z = 0)
+    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, T' < z.1 → ι' σ z = 0) (σ : S × S') :
+    ∀ᵐ z ∂stripMeasure, max T T' < z.1 → ι.coprod ι' σ z = 0 := by
+  filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
+  rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply, h ((le_max_left T T').trans_lt hz),
+    h' ((le_max_right T T').trans_lt hz), add_zero]
+
+/-- If the sections `ι σ` vanish for `s < -T` and the sections `ι' σ'` for `s < -T'`, then the
+sums `(ι + ι') (σ, σ') = ι σ + ι' σ'` vanish for `s < -max T T'`. -/
+theorem ae_coprod_apply_eq_zero_of_lt_neg_max {S S' : Type*} [NormedAddCommGroup S]
+    [NormedSpace ℝ S] [NormedAddCommGroup S'] [NormedSpace ℝ S']
+    {ι : S →L[ℝ] Lp W p stripMeasure} {ι' : S' →L[ℝ] Lp W p stripMeasure} {T T' : ℝ}
+    (hι : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → ι σ z = 0)
+    (hι' : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T' → ι' σ z = 0) (σ : S × S') :
+    ∀ᵐ z ∂stripMeasure, z.1 < -max T T' → ι.coprod ι' σ z = 0 := by
+  filter_upwards [hι σ.1, hι' σ.2, Lp.coeFn_add (ι σ.1) (ι' σ.2)] with z h h' hadd hz
+  rw [ContinuousLinearMap.coprod_apply, hadd, Pi.add_apply,
+    h (hz.trans_le (neg_le_neg (le_max_left T T'))),
+    h' (hz.trans_le (neg_le_neg (le_max_right T T'))), add_zero]
+
 /-! ### Cut-offs beyond the neck -/
 
 /-- Translating the cut-off of an `Lᵖ` class to `A` by `a` is cutting off its translate to the set
 `B` of the points that `z ↦ z + (a, 0)` maps into `A`. -/
-theorem translateLp_multiplicationOperator_linftyIndicator {E : Type*} [NormedAddCommGroup E]
+theorem translateLp_indicatorMultiplication {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {A B : Set (ℝ × ℝ)} (hA : MeasurableSet A) (hB : MeasurableSet B) (a : ℝ)
     (hAB : ∀ z, z ∈ B ↔ z + (a, 0) ∈ A) (f : Lp E p stripMeasure) :
-    translateLp a (Lp.multiplicationOperator (linftyIndicator stripMeasure A hA) f) =
-      Lp.multiplicationOperator (linftyIndicator stripMeasure B hB) (translateLp a f) := by
+    translateLp a (Lp.indicatorMultiplication ℝ p hA f) =
+      Lp.indicatorMultiplication ℝ p hB (translateLp a f) := by
   refine Lp.ext ?_
-  filter_upwards [coeFn_translateLp a
-      (Lp.multiplicationOperator (linftyIndicator stripMeasure A hA) f),
-    Lp.multiplicationOperator_linftyIndicator_ae hB (translateLp a f), coeFn_translateLp a f,
+  filter_upwards [coeFn_translateLp a (Lp.indicatorMultiplication ℝ p hA f),
+    Lp.indicatorMultiplication_ae (𝕜 := ℝ) hB (translateLp a f), coeFn_translateLp a f,
     (measurePreserving_add_strip a).quasiMeasurePreserving.ae
-      (Lp.multiplicationOperator_linftyIndicator_ae hA f)] with z h₁ h₂ h₃ h₄
+      (Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA f)] with z h₁ h₂ h₃ h₄
   rw [h₁, h₂, h₄]
   by_cases hz : z ∈ B
   · rw [indicator_of_mem ((hAB z).1 hz), indicator_of_mem hz, h₃]
@@ -505,26 +528,25 @@ theorem translateLp_multiplicationOperator_linftyIndicator {E : Type*} [NormedAd
 /-- **Uniformly small tails.** For a finite exponent `p`, the parts on `s ≥ R` and on `s ≤ -R` of
 the sections in a finite-dimensional space `K` of `Lᵖ` sections are, for large `R`, at most `θ`
 times the norms of the sections. -/
-theorem eventually_forall_norm_multiplicationOperator_le {E : Type*} [NormedAddCommGroup E]
+theorem eventually_forall_norm_indicatorMultiplication_le {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (hp : p ≠ ∞) (K : Submodule ℝ (Lp E p stripMeasure)) [FiniteDimensional ℝ K]
     {θ : ℝ}
     (hθ : 0 < θ) :
-    (∀ᶠ R in atTop, ∀ f ∈ K, ‖Lp.multiplicationOperator (linftyIndicator stripMeasure
-        {z : ℝ × ℝ | R ≤ z.1} (measurableSet_le measurable_const measurable_fst)) f‖ ≤ θ * ‖f‖) ∧
-      ∀ᶠ R in atTop, ∀ f ∈ K, ‖Lp.multiplicationOperator (linftyIndicator stripMeasure
-        {z : ℝ × ℝ | z.1 ≤ -R} (measurableSet_le measurable_fst measurable_const)) f‖ ≤
-          θ * ‖f‖ := by
+    (∀ᶠ R in atTop, ∀ f ∈ K, ‖Lp.indicatorMultiplication ℝ p (s := {z : ℝ × ℝ | R ≤ z.1})
+        (measurableSet_le measurable_const measurable_fst) f‖ ≤ θ * ‖f‖) ∧
+      ∀ᶠ R in atTop, ∀ f ∈ K, ‖Lp.indicatorMultiplication ℝ p (s := {z : ℝ × ℝ | z.1 ≤ -R})
+        (measurableSet_le measurable_fst measurable_const) f‖ ≤ θ * ‖f‖ := by
   -- The cut-offs to a decreasing family of sets with empty intersection, as operators on `K`,
   -- tend to zero in operator norm.
   have key {s : ℝ → Set (ℝ × ℝ)} (hs : ∀ R, MeasurableSet (s R)) (hanti : Antitone s)
-      (hempty : ⋂ R, s R = ∅) : ∀ᶠ R in atTop, ∀ f ∈ K, ‖Lp.multiplicationOperator
-        (linftyIndicator stripMeasure (s R) (hs R)) f‖ ≤ θ * ‖f‖ := by
+      (hempty : ⋂ R, s R = ∅) : ∀ᶠ R in atTop, ∀ f ∈ K,
+        ‖Lp.indicatorMultiplication ℝ p (hs R) f‖ ≤ θ * ‖f‖ := by
     let T (R : ℝ) : K →L[ℝ] Lp E p stripMeasure :=
-      (Lp.multiplicationOperator (linftyIndicator stripMeasure (s R) (hs R))).comp K.subtypeL
+      (Lp.indicatorMultiplication ℝ p (hs R)).comp K.subtypeL
     have hT : Tendsto (fun R ↦ ‖T R‖) atTop (𝓝 0) :=
       ContinuousLinearMap.tendsto_opNorm_zero_of_forall_tendsto_zero fun f ↦
-        tendsto_zero_iff_norm_tendsto_zero.2 (Lp.tendsto_norm_multiplicationOperator_linftyIndicator
-          hp hs hanti hempty _)
+        tendsto_zero_iff_norm_tendsto_zero.2
+          (Lp.tendsto_norm_indicatorMultiplication hp hs hanti hempty _)
     filter_upwards [hT.eventually (ge_mem_nhds hθ)] with R hR f hf
     exact ((T R).le_opNorm ⟨f, hf⟩).trans (mul_le_mul_of_nonneg_right hR (norm_nonneg _))
   refine ⟨key _ (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith) ?_,
