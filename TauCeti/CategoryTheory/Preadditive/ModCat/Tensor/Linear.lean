@@ -82,11 +82,6 @@ noncomputable abbrev linearTensorForgetIso :
         tensor :=
   tensor.liftToModuleCatBifunctorForgetIso R
 
-/-- For a fixed left module, the flipped scalar-linear tensor functor is additive in the right
-module. -/
-instance (F : ModCat.{w} C) : ((linearTensor R).flip.obj F).Additive where
-  map_add {_ _ α β} := NatTrans.congr_app ((linearTensor R).map_add (f := α) (g := β)) F
-
 variable {G : ModCat.{w} Cᵒᵖ} {F : ModCat.{w} C} in
 /-- Linear maps out of the tensor product are determined by their values on pure tensors. -/
 @[ext]
@@ -110,10 +105,6 @@ right modules. -/
 instance : (linearTensor S (C := C)).Linear S :=
   tensor.liftToModuleCatBifunctor_linear_of_map_smul_id fun G F r ↦ by
     simpa only [AdditiveFunctor.sourceLinear_smul_id] using tensor_map_app_smulEnd S G F r
-
-/-- For a fixed left module, the tensor functor is linear in the right module. -/
-instance (F : ModCat.{w} C) : ((linearTensor S).flip.obj F).Linear S where
-  map_smul f r := NatTrans.congr_app ((linearTensor S).map_smul r f) F
 
 variable {G : ModCat.{w} Cᵒᵖ} {F : ModCat.{w} C} {M : ModuleCat.{w} S}
 

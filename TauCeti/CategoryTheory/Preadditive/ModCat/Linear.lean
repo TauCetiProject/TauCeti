@@ -309,6 +309,13 @@ instance [Preadditive E] [B.Additive] : (B.liftToModuleCatBifunctor R).Additive 
   unfold liftToModuleCatBifunctor
   infer_instance
 
+/-- Fixing the second argument of the lift gives an additive functor if the original
+bifunctor is additive in its first variable. -/
+instance liftToModuleCatBifunctor_flip_obj_additive [Preadditive E] [B.Additive] (Y : D) :
+    ((B.liftToModuleCatBifunctor R).flip.obj Y).Additive where
+  map_add {_ _ f g} := NatTrans.congr_app ((B.liftToModuleCatBifunctor R).map_add
+    (f := f) (g := g)) Y
+
 end Bifunctor
 
 variable {R : Type*} [CommRing R]
@@ -389,6 +396,13 @@ theorem _root_.CategoryTheory.Functor.liftToModuleCatBifunctor_linear_of_map_smu
     simp only [Functor.liftToModuleCatBifunctor_map_app_apply, NatTrans.app_smul, NatTrans.id_app]
     exact (ConcreteCategory.congr_hom (h X Y r) x).trans
       (B.liftToModuleCatBifunctor_smul R X Y r x).symm
+
+/-- Fixing the second argument of an `R`-linear lifted bifunctor gives an `R`-linear functor. -/
+instance _root_.CategoryTheory.Functor.liftToModuleCatBifunctor_flip_obj_linear
+    {E : Type*} [Category* E] [Preadditive E] [Linear R E] (B : E ⥤ D ⥤ AddCommGrpCat.{w})
+    [∀ X, (B.obj X).Additive] [(B.liftToModuleCatBifunctor R).Linear R] (Y : D) :
+    ((B.liftToModuleCatBifunctor R).flip.obj Y).Linear R where
+  map_smul f r := NatTrans.congr_app ((B.liftToModuleCatBifunctor R).map_smul r f) Y
 
 variable (R D) in
 /-- The object property of being an additive and `R`-linear functor to `R`-modules. -/
