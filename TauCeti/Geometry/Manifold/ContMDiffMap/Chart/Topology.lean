@@ -25,7 +25,7 @@ with `f` near every compact set converge to `f`
 move points outside it.
 Evaluation is continuous, so the map space is Hausdorff when the target is Hausdorff. For a
 boundaryless model and a vector target, the weak Whitney topology is finer than the compact-open
-topology (`ContMDiffMap.continuous_coe_continuousMap`).
+topology (`ContMDiffMap.continuous_toContinuousMap_manifoldWeakWhitney`).
 The topology is not a global function-space instance; use `open scoped
 TauCeti.ManifoldWeakWhitney` to select it, which also supplies the Hausdorff instance.
 
@@ -258,7 +258,8 @@ theorem continuous_manifoldWeakWhitney_iff_chartIteratedFDeriv
 /-- **The weak Whitney topology is finer than the compact-open topology.** For a boundaryless
 model and a locally compact model space, the coercion `C^n⟮I, M; 𝓘(𝕜, F), F⟯ → C(M, F)` of
 vector-valued maps is continuous from the weak Whitney topology to the compact-open topology. -/
-theorem continuous_coe_continuousMap [I.Boundaryless] [LocallyCompactSpace E] :
+theorem continuous_toContinuousMap_manifoldWeakWhitney [I.Boundaryless]
+    [LocallyCompactSpace E] :
     Continuous (fun f : C^n⟮I, M; 𝓘(𝕜, F), F⟯ ↦ (f : C(M, F))) := by
   refine ContinuousMap.continuous_compactOpen.2 fun K hK U hU ↦
     isOpen_iff_mem_nhds.2 fun f₀ hf₀ ↦ ?_

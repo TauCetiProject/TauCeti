@@ -46,7 +46,7 @@ Suppose that `μ` has a smooth nonvanishing density in every chart, as the Riema
   (`TauCeti.BundleTest.exists_contMDiff_pseudodifferentialKernel_eq_integral_of_ne`). Choose
   smooth cutoffs `f`, `g` equal to `1` near `x` and `y`, and `f₁`, `g₁` equal to `1` on their
   supports, with `f₁` and `g₁` supported in disjoint sets
-  (`IsOpen.exists_nested_contMDiffMap_cutoffs`). The operator `Q = f₁ P g₁` has order
+  (`IsCompact.exists_nested_contMDiffMap_cutoffs`). The operator `Q = f₁ P g₁` has order
   `-∞` by pseudolocality
   (`TauCeti.mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators`), so its kernel is
   a smooth function `k`, and `f P g = f Q g`. So `K_P` and `K_Q` agree on the tests
@@ -235,10 +235,11 @@ theorem exists_contMDiff_pseudodifferentialKernel_eq_integral_of_ne [NeZero n]
           (Bundle.Trivial (M × M) ℝ), closure {p | Φ p ≠ 0} ⊆ U →
           pseudodifferentialKernel μ hP Φ = ∫ p, (Φ p : ℝ) • k p ∂μ.prod μ := by
   obtain ⟨O₁, hxO₁, hO₁, O₂, hyO₂, hO₂, hO⟩ := exists_open_nhds_disjoint_closure hxy
-  obtain ⟨f, f₁, hf, hff₁, hf₁⟩ :=
-    hO₁.exists_nested_contMDiffMap_cutoffs 𝓘(ℝ, CoordinateSpace n) hxO₁
-  obtain ⟨g, g₁, hg, hgg₁, hg₁⟩ :=
-    hO₂.exists_nested_contMDiffMap_cutoffs 𝓘(ℝ, CoordinateSpace n) hyO₂
+  obtain ⟨f, f₁, hf, hff₁, hf₁⟩ := isCompact_singleton.exists_nested_contMDiffMap_cutoffs
+    𝓘(ℝ, CoordinateSpace n) hO₁ (singleton_subset_iff.2 hxO₁)
+  obtain ⟨g, g₁, hg, hgg₁, hg₁⟩ := isCompact_singleton.exists_nested_contMDiffMap_cutoffs
+    𝓘(ℝ, CoordinateSpace n) hO₂ (singleton_subset_iff.2 hyO₂)
+  rw [nhdsSet_singleton] at hf hg
   -- By pseudolocality `Q = f₁ P g₁` has order `-∞`, so its kernel is a smooth function `k`.
   set Q := LinearMap.mulLeft ℂ (ContMDiffMap.ofReal f₁) ∘ₗ P ∘ₗ
     LinearMap.mulLeft ℂ (ContMDiffMap.ofReal g₁)

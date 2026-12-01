@@ -123,7 +123,8 @@ variable (I M F) in
 fibre `F` are continuous maps `M → F`, continuously for the sup norm on `C(M, F)`. -/
 def toContinuousMapCLM : BundleTest I F (Bundle.Trivial M F) →L[ℝ] C(M, F) where
   toLinearMap := toContinuousMapₗ
-  cont := ContMDiffMap.continuous_coe_continuousMap.comp continuous_contMDiffMapEquiv
+  cont :=
+    ContMDiffMap.continuous_toContinuousMap_manifoldWeakWhitney.comp continuous_contMDiffMapEquiv
 
 @[simp]
 theorem toContinuousMapCLM_apply (s : BundleTest I F (Bundle.Trivial M F)) (x : M) :
