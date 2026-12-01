@@ -13,7 +13,9 @@ import Mathlib.Topology.MetricSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Topology.Algebra.Equicontinuity
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
+import TauCeti.Topology.UniformSpace.Equicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
@@ -204,18 +206,6 @@ private theorem floerVariationTerm_eq_add_quasilinearSection
   rw [h₁, h₃, Pi.add_apply, h₂, h₄, Pi.sub_apply, h₅, h₆]
   simp
 
-/-- The constant zero family is uniformly equicontinuous. -/
-private theorem uniformEquicontinuous_zero {ι β E : Type*} [UniformSpace β]
-    [SeminormedAddCommGroup E] : UniformEquicontinuous fun (_ : ι) (_ : β) ↦ (0 : E) :=
-  (uniformEquicontinuous_unique (ι := Unit) (F := fun _ _ ↦ (0 : E)) |>.2
-    uniformContinuous_const).comp fun _ ↦ ()
-
-/-- Negating a uniformly equicontinuous family keeps it uniformly equicontinuous. -/
-private theorem uniformEquicontinuous_neg {ι β E : Type*} [UniformSpace β]
-    [SeminormedAddCommGroup E] {F : ι → β → E} (h : UniformEquicontinuous F) :
-    UniformEquicontinuous fun i y ↦ -F i y :=
-  isometry_neg.isUniformInducing.uniformEquicontinuous_iff.1 h
-
 variable {X' : ℝ × ℝ → V → V →L[ℝ] V}
 
 /-- The strict derivative of the variation term, as the linearization of the quasilinear section
@@ -239,8 +229,8 @@ private theorem hasStrictFDerivAt_floerVariationTerm_aux
     continuous_const (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) hw
     aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
-    (uniformEquicontinuous_zero (E := V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
-    (fun z y ↦ by simpa using hX'L z y) (uniformEquicontinuous_neg hX'u) x₀
+    (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
+    (fun z y ↦ by simpa using hX'L z y) hX'u.neg x₀
   have hf : ω.floerVariationTerm e δK w = fun x ↦ ω.floerVariationTerm e δK w 0 +
       (quasilinearSection e (fun _ _ ↦ 0) (fun z y ↦ -ω.hamiltonianVectorField (δK z) y) w 0 x -
         sSlotL X x) :=
@@ -328,9 +318,9 @@ theorem contDiff_two_floerVariationTerm
     (continuous_neg.comp hX''c) hw aestronglyMeasurable_const (fun _ ↦ by simp)
     (fun _ _ ↦ by simp) (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
-    (uniformEquicontinuous_zero (E := V →L[ℝ] V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
+    (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
     (fun z y ↦ by simpa using hX'L z y) (fun z y ↦ (hX' z y).neg)
-    (fun z y ↦ by simpa using hX''N z y) (uniformEquicontinuous_neg hX''u)
+    (fun z y ↦ by simpa using hX''N z y) hX''u.neg
   rw [funext (floerVariationTerm_eq_add_quasilinearSection he hXc hXL hw h0)]
   exact contDiff_const.add (hq.sub (sSlotL X).contDiff)
 
