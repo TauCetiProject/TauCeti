@@ -443,6 +443,11 @@ theorem f_notMem_reyeLattice (i : Fin 10) : s.f i ∉ s.reyeLattice := by
   rw [mem_reyeLattice_iff, apply_f_extraRoot]
   split_ifs <;> simp [show ¬Even (3 : ℤ) by decide]
 
+/-- Twice every vector of the lattice spanned by the sequence lies in the Reye lattice. -/
+theorem two_smul_mem_reyeLattice {x : M} (hx : x ∈ s.lattice) : (2 : ℤ) • x ∈ s.reyeLattice := by
+  rw [mem_reyeLattice_iff, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  exact ⟨smul_mem _ _ hx, even_two_mul _⟩
+
 /-- The Reye lattice has index two in the lattice spanned by the sequence. -/
 theorem relIndex_reyeLattice_lattice :
     s.reyeLattice.toAddSubgroup.relIndex s.lattice.toAddSubgroup = 2 := by
