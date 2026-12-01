@@ -13,13 +13,13 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 # Cocycle composition and scaling laws for semilinear exterior contraction
 
 This module establishes the 1-cocycle identity for `ExteriorAlgebra.semilinearContraction` under
-the twisted pair-map composition `LinearMap.pairComp`, its vanishing on `LinearMap.pairId`, the
+the twisted pair-map composition `LinearMap.pairComp`, its vanishing on `LinearMap.inr`, the
 naturality of `ExteriorAlgebra.semilinearMap` under scalar multiplication, and the weight-1
 equivariance of `semilinearContraction` under `ExteriorAlgebra.map (r • LinearMap.id)`.
 
 ## Main results
 
-* `ExteriorAlgebra.semilinearContraction_pairId`: contraction along `LinearMap.pairId` vanishes.
+* `ExteriorAlgebra.semilinearContraction_inr`: contraction along `LinearMap.inr R R M` vanishes.
 * `ExteriorAlgebra.semilinearMap_snd_pairComp`: functoriality of `semilinearMap` on the module
   component of `LinearMap.pairComp`.
 * `ExteriorAlgebra.semilinearContraction_pairComp`: the 1-cocycle chain rule
@@ -49,10 +49,10 @@ variable {R R' R'' M M' M'' : Type*} [CommRing R] [CommRing R'] [CommRing R'']
   [AddCommGroup M] [AddCommGroup M'] [AddCommGroup M'']
   [Module R M] [Module R' M'] [Module R'' M'']
 
-/-- Semilinear contraction along the identity pair map `m ↦ (0, m)` vanishes identically. -/
+/-- Semilinear contraction along `LinearMap.inr R R M` (`m ↦ (0, m)`) vanishes identically. -/
 @[simp]
-theorem semilinearContraction_pairId (x : ExteriorAlgebra R M) :
-    semilinearContraction (LinearMap.pairId R M) x = 0 := by
+theorem semilinearContraction_inr (x : ExteriorAlgebra R M) :
+    semilinearContraction (LinearMap.inr R R M) x = 0 := by
   induction x using ExteriorAlgebra.induction with
   | algebraMap r => simp
   | ι m => simp

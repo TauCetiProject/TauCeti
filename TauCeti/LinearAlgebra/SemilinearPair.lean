@@ -13,15 +13,14 @@ public import Mathlib.LinearAlgebra.Prod
 Given ring homomorphisms `a : R →+* R'` and `b : R' →+* R''` between semirings and semilinear
 maps `φ : M →ₛₗ[a] R' × M'` and `ψ : M' →ₛₗ[b] R'' × M''`, their twisted composition
 `LinearMap.pairComp ψ φ : M →ₛₗ[b.comp a] R'' × M''` sends `m` to
-`(b (φ m).fst + (ψ (φ m).snd).fst, (ψ (φ m).snd).snd)`, with identity
-`LinearMap.pairId R M : M →ₛₗ[RingHom.id R] R × M` sending `m ↦ (0, m)`.
+`(b (φ m).fst + (ψ (φ m).snd).fst, (ψ (φ m).snd).snd)`, with identity `LinearMap.inr R R M`
+sending `m ↦ (0, m)`.
 
 This composition is the module-map component of morphisms of Hodge–Tate pairs `(S, M)` and
 underlies the 1-cocycle law for semilinear contraction on exterior algebras.
 
 ## Main definitions
 
-* `LinearMap.pairId`, `LinearMap.pairId_apply`: the identity pair map `m ↦ (0, m)`.
 * `LinearMap.pairComp`, `LinearMap.pairComp_apply_fst`, `LinearMap.pairComp_apply_snd`: twisted
   composition of pair maps `M →ₛₗ[a] R' × M'` and `M' →ₛₗ[b] R'' × M''`.
 
@@ -29,8 +28,8 @@ underlies the 1-cocycle law for semilinear contraction on exterior algebras.
 
 * `LinearMap.snd_comp_pairComp`: the module component of `ψ.pairComp φ` is
   `(LinearMap.snd ∘ₛₗ ψ) ∘ₛₗ (LinearMap.snd ∘ₛₗ φ)`.
-* `LinearMap.pairComp_pairId`, `LinearMap.pairId_pairComp`, `LinearMap.pairComp_assoc`: unit and
-  associativity laws for `LinearMap.pairComp`.
+* `LinearMap.pairComp_inr`, `LinearMap.inr_pairComp`, `LinearMap.pairComp_assoc`: unit and
+  associativity laws for `LinearMap.pairComp` with unit `LinearMap.inr`.
 
 ## Provenance
 
@@ -47,15 +46,6 @@ variable {R R' R'' R''' M M' M'' M''' : Type*}
   [Semiring R] [Semiring R'] [Semiring R''] [Semiring R''']
   [AddCommMonoid M] [AddCommMonoid M'] [AddCommMonoid M''] [AddCommMonoid M''']
   [Module R M] [Module R' M'] [Module R'' M''] [Module R''' M''']
-
-/-- The identity pair map `m ↦ (0, m)` from `M` to `R × M`. -/
-def pairId (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M] :
-    M →ₛₗ[RingHom.id R] R × M :=
-  LinearMap.inr R R M
-
-@[simp]
-theorem pairId_apply (m : M) : pairId R M m = (0, m) := by
-  simp [pairId]
 
 /-- Twisted composition of pair maps `φ : M →ₛₗ[a] R' × M'` and `ψ : M' →ₛₗ[b] R'' × M''`,
 sending `m` to `(b (φ m).fst + (ψ (φ m).snd).fst, (ψ (φ m).snd).snd)`. -/
@@ -92,13 +82,13 @@ theorem snd_comp_pairComp {a : R →+* R'} {b : R' →+* R''} [RingHomCompTriple
   simp
 
 @[simp]
-theorem pairComp_pairId {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') :
-    φ.pairComp (pairId R M) = φ := by
+theorem pairComp_inr {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') :
+    φ.pairComp (LinearMap.inr R R M) = φ := by
   ext m <;> simp
 
 @[simp]
-theorem pairId_pairComp {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') :
-    (pairId R' M').pairComp φ = φ := by
+theorem inr_pairComp {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') :
+    (LinearMap.inr R' R' M').pairComp φ = φ := by
   ext m <;> simp
 
 theorem pairComp_assoc {a : R →+* R'} {b : R' →+* R''} {c : R'' →+* R'''}
