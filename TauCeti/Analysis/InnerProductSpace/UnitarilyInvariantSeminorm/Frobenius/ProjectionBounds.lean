@@ -9,11 +9,13 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frob
 import TauCeti.Analysis.InnerProductSpace.Projection.Trace
 
 /-!
-# Frobenius bounds for projection traces and compressed Gram operators
+# Frobenius energy on subspaces controlled by Gram defects
 
-Testing an operator against an orthogonal projection costs only the square root of the rank
-of the projection. In particular the Frobenius energy on a family of subspaces is controlled
-by the Gram defects of the original maps, not by their operator norms.
+The Frobenius energy `‖A pr_U‖_F²` of a map on a subspace differs from `dim U` by at most
+`√(dim U)` times the Frobenius size of the Gram defect `A† A - 1`, by the projection–trace
+bound `Submodule.norm_trace_starProjection_comp_le`. Summed over a finite family of maps and
+subspaces, the total energy is controlled by the Gram defects of the original maps, not by
+their operator norms.
 -/
 
 public section
@@ -25,20 +27,6 @@ open TauCeti.UnitarilyInvariantSeminorm
 variable {𝕜 V H : Type*} [RCLike 𝕜]
   [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [FiniteDimensional 𝕜 H]
-
-namespace Submodule
-
-/-- The trace pairing with the orthogonal projection onto `U` has norm at most
-`√(dim U)` times the Frobenius seminorm of the paired operator. -/
-theorem norm_trace_starProjection_comp_le (U : Submodule 𝕜 V) (Q : V →ₗ[𝕜] V) :
-    ‖trace 𝕜 V (U.starProjection.toLinearMap ∘ₗ Q)‖ ≤
-      √(finrank 𝕜 U : ℝ) * frobenius 𝕜 V V Q := by
-  have hnorm : frobenius 𝕜 V V U.starProjection.toLinearMap = √(finrank 𝕜 U : ℝ) := by
-    rw [← sq_frobenius_starProjection U, Real.sqrt_sq (apply_nonneg ..)]
-  simpa only [U.starProjection_isSymmetric.adjoint_eq, hnorm] using
-    norm_trace_adjoint_comp_le U.starProjection.toLinearMap Q
-
-end Submodule
 
 namespace LinearMap
 

@@ -133,15 +133,16 @@ remove at most a fraction `ε` of the total source dimension. Then the codimensi
 of the restricted images is at most `(η + 2 (ε + √(ε e)) / (1 - √e)) * dim H`. -/
 theorem finrank_orthogonal_iSup_map_le_of_frame_defect (A : ∀ i, E i →ₗ[𝕜] H)
     (U : ∀ i, Submodule 𝕜 (E i)) {e ε η : ℝ} (he : e < 1)
-    (hR : 0 < ∑ i, (finrank 𝕜 (E i) : ℝ)) :
-    let R := ∑ i, (finrank 𝕜 (E i) : ℝ)
-    let Q := ∑ i, A i ∘ₗ (A i).adjoint
-    (∑ i, frobenius 𝕜 (E i) (E i) ((A i).adjoint ∘ₗ A i - 1) ^ 2) ≤ e * R →
-    (finrank 𝕜 H : ℝ) * frobenius 𝕜 H H Q ^ 2 ≤ (1 + η) * (RCLike.re (trace 𝕜 H Q)) ^ 2 →
-    (∑ i, (finrank 𝕜 (U i)ᗮ : ℝ)) ≤ ε * R →
+    (hR : 0 < ∑ i, (finrank 𝕜 (E i) : ℝ))
+    (hgram : ∑ i, frobenius 𝕜 (E i) (E i) ((A i).adjoint ∘ₗ A i - 1) ^ 2 ≤
+      e * ∑ i, (finrank 𝕜 (E i) : ℝ))
+    (hmoment : (finrank 𝕜 H : ℝ) * frobenius 𝕜 H H (∑ i, A i ∘ₗ (A i).adjoint) ^ 2 ≤
+      (1 + η) * (RCLike.re (trace 𝕜 H (∑ i, A i ∘ₗ (A i).adjoint))) ^ 2)
+    (hremoved : ∑ i, (finrank 𝕜 (U i)ᗮ : ℝ) ≤ ε * ∑ i, (finrank 𝕜 (E i) : ℝ)) :
     (finrank 𝕜 (⨆ i, (U i).map (A i))ᗮ : ℝ) ≤
       (η + 2 * (ε + √(ε * e)) / (1 - √e)) * (finrank 𝕜 H : ℝ) := by
-  intro R Q hgram hmoment hremoved
+  set R := ∑ i, (finrank 𝕜 (E i) : ℝ)
+  set Q := ∑ i, A i ∘ₗ (A i).adjoint
   let S := ⨆ i, (U i).map (A i)
   let t := RCLike.re (trace 𝕜 H Q)
   let D := (finrank 𝕜 H : ℝ)
