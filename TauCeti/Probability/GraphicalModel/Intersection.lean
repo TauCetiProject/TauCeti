@@ -98,11 +98,7 @@ private theorem CondIndep.of_union_of_pos (hp : ∀ x, 0 < p x) (hBD : Disjoint 
     have hagree : ∀ y ∈ F, ∀ T ⊆ A ∪ (S ∪ B), margin p T y = margin p T x := fun y hy T hT =>
       dependsOn_margin fun v hv => (mem_filter.1 hy).2 v fun hvE => by
         have := hT hv
-        simp only [E, mem_sdiff, mem_union] at hvE this
-        rcases this with h | h | h
-        · exact hvE.2 (.inl h)
-        · exact hvE.2 (.inr h)
-        · exact disjoint_left.1 hBD h hvE.1
+        grind [disjoint_left]
     have hsum : ∑ y ∈ F, margin p (A ∪ (S ∪ D)) y * margin p (S ∪ B) x =
         ∑ y ∈ F, margin p (A ∪ (S ∪ B)) x * margin p (S ∪ D) y :=
       sum_congr rfl fun y hyF => by
@@ -135,13 +131,19 @@ theorem condIndep_union_iff_of_pos (hp : ∀ x, 0 < p x) (hBD : Disjoint B D) :
 
 /-! ### Positivity and disjointness are needed -/
 
+/-- The margin of an `ℕ`-valued law is the cast of the corresponding sum in `ℕ`. -/
+private theorem margin_natCast (f : (∀ v, X v) → ℕ) (T : Finset V) (x : ∀ v, X v) :
+    margin (fun y => (f y : ℝ≥0)) T x =
+      ((∑ y ∈ univ.filter (fun y => ∀ v ∈ T, y v = x v), f y : ℕ) : ℝ≥0) := by
+  rw [margin_def, Nat.cast_sum]
+
 /-- Positivity is needed in `condIndep_union_of_pos`: for three copies of one bit, with
 `A = {0}`, `B = {1}`, `D = {2}` and `S = ∅`, each variable is determined by each other one, so
 `{0} ⊥ {1} | {2}` and `{0} ⊥ {2} | {1}`, but `{0} ⊥ {1, 2} | ∅` fails. -/
 theorem exists_condIndep_and_not_condIndep_union :
     ∃ p : (Fin 3 → Bool) → ℝ≥0, CondIndep p {0} {1} {2} ∧ CondIndep p {0} {2} {1} ∧
       ¬CondIndep p {0} ({1} ∪ {2}) ∅ := by
-  set p : (Fin 3 → Bool) → ℝ≥0 := fun y => if y 0 = y 1 ∧ y 1 = y 2 then 1 else 0
+  set p : (Fin 3 → Bool) → ℝ≥0 := fun y => ((if y 0 = y 1 ∧ y 1 = y 2 then 1 else 0 : ℕ) : ℝ≥0)
   have hp : ∀ y, p y ≠ 0 ↔ y 0 = y 1 ∧ y 1 = y 2 := fun y => by simp [p]
   refine ⟨p, condIndep_of_determined fun y z hy hz h => ?_,
     condIndep_of_determined fun y z hy hz h => ?_, fun h => ?_⟩
@@ -150,14 +152,9 @@ theorem exists_condIndep_and_not_condIndep_union :
   · simp only [mem_singleton, forall_eq, hp] at hy hz h ⊢
     grind
   · -- At the configuration `000`: `p(x_∅) p(x) = 2 · 1`, but `p(x_0) p(x_{1,2}) = 1 · 1`.
-    have hm : ∀ T, margin p T (fun _ => false) = ((∑ y ∈ univ.filter
-        (fun y : Fin 3 → Bool => ∀ v ∈ T, y v = false),
-        if y 0 = y 1 ∧ y 1 = y 2 then 1 else 0 : ℕ) : ℝ≥0) := fun T => by
-      rw [margin_def, Nat.cast_sum]
-      exact sum_congr (by ext; simp) fun y _ => by simp only [p]; split_ifs <;> simp
     have := condIndep_iff.1 h fun _ => false
-    rw [hm, hm, hm, hm] at this
-    exact absurd (by exact_mod_cast this) (by decide)
+    simp only [p, margin_natCast, ← Nat.cast_mul, Nat.cast_inj] at this
+    exact absurd this (by decide)
 
 /-- Disjointness of `B` and `D` is needed in `condIndep_union_of_pos`: for the positive law on two
 bits with mass `2` on `00` and `11` and mass `1` on `01` and `10`, with `A = {0}`,
@@ -166,17 +163,12 @@ bits with mass `2` on `00` and `11` and mass `1` on `01` and `10`, with `A = {0}
 theorem exists_pos_condIndep_and_not_condIndep :
     ∃ p : (Fin 2 → Bool) → ℝ≥0, (∀ x, 0 < p x) ∧ CondIndep p {0} {1} {1} ∧
       ¬CondIndep p {0} {1} ∅ := by
-  set p : (Fin 2 → Bool) → ℝ≥0 := fun y => if y 0 = y 1 then 2 else 1
+  set p : (Fin 2 → Bool) → ℝ≥0 := fun y => ((if y 0 = y 1 then 2 else 1 : ℕ) : ℝ≥0)
   refine ⟨p, fun y => by simp only [p]; split_ifs <;> norm_num,
     (condIndep_of_subset subset_rfl).symm, fun h => ?_⟩
   -- At the configuration `00`: `p(x_∅) p(x) = 6 · 2`, but `p(x_0) p(x_1) = 3 · 3`.
-  have hm : ∀ T, margin p T (fun _ => false) = ((∑ y ∈ univ.filter
-      (fun y : Fin 2 → Bool => ∀ v ∈ T, y v = false),
-      if y 0 = y 1 then 2 else 1 : ℕ) : ℝ≥0) := fun T => by
-    rw [margin_def, Nat.cast_sum]
-    exact sum_congr (by ext; simp) fun y _ => by simp only [p]; split_ifs <;> simp
   have := condIndep_iff.1 h fun _ => false
-  rw [hm, hm, hm, hm] at this
-  exact absurd (by exact_mod_cast this) (by decide)
+  simp only [p, margin_natCast, ← Nat.cast_mul, Nat.cast_inj] at this
+  exact absurd this (by decide)
 
 end TauCeti.GraphicalModel
