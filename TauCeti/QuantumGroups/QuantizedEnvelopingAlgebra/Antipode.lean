@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Algebra.Basic
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Rescale
 
 /-!
 # The antipode of the Drinfeld–Jimbo quantized enveloping algebra
@@ -270,7 +269,7 @@ noncomputable def antipodeSqEquiv :
   simp [antipodeSqEquiv]
 
 /-- At `q = 0`, `antipodeSqEquiv D 0` is the identity automorphism. -/
-theorem antipodeSqEquiv_zero : antipodeSqEquiv D (0 : K) = AlgEquiv.refl := by
+@[simp] theorem antipodeSqEquiv_zero : antipodeSqEquiv D (0 : K) = AlgEquiv.refl := by
   apply AlgEquiv.coe_toAlgHom_injective; apply hom_ext <;> intro a <;> simp
 
 /-- At `q ≠ 0`, `antipodeSqEquiv D q` is the diagonal rescaling by `qᵢ⁻²`. -/
@@ -359,42 +358,6 @@ theorem antipodeLinearEquiv_antipodeLinearEquiv_f (i : ι) :
 theorem antipodeLinearEquiv_antipodeLinearEquiv_k (y : Y) :
     antipodeLinearEquiv D q (antipodeLinearEquiv D q (k D q y)) = k D q y := by
   rw [antipodeLinearEquiv_antipodeLinearEquiv, antipodeSqEquiv_k]
-
-/-- When `⟨αᵢ, y⟩ = 2 dᵢ` for all `i`, `S²` is conjugation by `K_(-y)`. -/
-theorem antipodeLinearEquiv_antipodeLinearEquiv_of_pairing_root {y : Y}
-    (hρ : ∀ i : ι, D.pairing (D.root i) y = 2 * D.symmetrizer i)
-    (x : QuantizedEnvelopingAlgebra D q) :
-    antipodeLinearEquiv D q (antipodeLinearEquiv D q x) = k D q (-y) * x * k D q y := by
-  rw [antipodeLinearEquiv_antipodeLinearEquiv]
-  rcases eq_or_ne q 0 with rfl | hq
-  · have hcomm : Commute x (k D (0 : K) (-y)) :=
-      commute_of_commute_generators D 0 (by simp) (by simp) (fun z => commute_k_k D 0 z (-y)) x
-    calc antipodeSqEquiv D (0 : K) x
-        = x := by rw [antipodeSqEquiv_zero, AlgEquiv.coe_refl, id_eq]
-      _ = x * (k D (0 : K) (-y) * k D (0 : K) y) := by rw [k_neg_mul_k, mul_one]
-      _ = k D (0 : K) (-y) * x * k D (0 : K) y := by rw [← mul_assoc, hcomm.eq]
-  · have hc : (fun i => (Units.mk0 (q ^ D.symmetrizer i) (pow_ne_zero _ hq))⁻¹ ^ 2) =
-        fun i => Units.mk0 q hq ^ D.pairing (D.root i) (-y) := by
-      ext i
-      rw [Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val, Units.val_mk0,
-        Units.val_zpow_eq_zpow_val, Units.val_mk0, map_neg, hρ i, zpow_neg, zpow_mul,
-        zpow_natCast, zpow_ofNat, inv_pow, ← pow_mul, ← pow_mul, mul_comm 2]
-    rw [antipodeSqEquiv_eq_rescale D q hq, hc, ← toAlgEquiv_conjAct_kUnitsHom hq (-y)]
-    simp only [MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def,
-      ConjAct.ofConjAct_toConjAct, val_kUnitsHom, val_inv_kUnitsHom, neg_neg, mul_assoc]
-
-/-- `S(ω(S x)) = ω x`, equivalently `ω ∘ S = S⁻¹ ∘ ω`. -/
-theorem antipodeLinearEquiv_chevalleyInvolution_antipodeLinearEquiv
-    (x : QuantizedEnvelopingAlgebra D q) :
-    antipodeLinearEquiv D q (chevalleyInvolution D q (antipodeLinearEquiv D q x)) =
-      chevalleyInvolution D q x := by
-  have h : (AlgHom.opComm (antipodeOp D q)).comp
-      ((AlgEquiv.op (chevalleyInvolution D q)).toAlgHom.comp (antipodeOp D q)) =
-      (chevalleyInvolution D q).toAlgHom := by
-    apply hom_ext <;> intro a <;> simp [mul_assoc]
-  simpa only [AlgHom.comp_apply, AlgHom.opComm_apply_apply, AlgEquiv.coe_toAlgHom,
-    AlgEquiv.op_apply_apply, MulOpposite.unop_op, antipodeLinearEquiv_apply] using
-    AlgHom.congr_fun h x
 
 @[simp] theorem antipodeLinearEquiv_symm_e (i : ι) :
     (antipodeLinearEquiv D q).symm (e D q i) = -(e D q i * simpleKInv D q i) := by

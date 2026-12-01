@@ -35,12 +35,11 @@ With `qᵢ = q ^ D.symmetrizer i`, `Kᵢ = simpleK D q i`, and `Kᵢ⁻¹ = simp
   `comulAlgHom_antipodeLinearEquiv` and `exists_antipode`.
 * `TauCeti.QuantizedEnvelopingAlgebra.instBialgebra`, `instHopfAlgebra`: canonical `Bialgebra` and
   `HopfAlgebra` instances selected automatically by `[Fact (IsGenericQuantumParameter q)]` (using
-  `quantumFactorial_serreLength_ne_zero`) without supplying Serre-factorial proofs, with the generic
-  `Coalgebra.comul`, `Coalgebra.counit`, `HopfAlgebra.antipode`, and
-  `TauCeti.HopfAlgebra.inverseAntipode` API (`comul_quantumDividedPower_e`,
-  `comul_quantumDividedPower_f`, `antipode_quantumDividedPower_e`,
-  `antipode_quantumDividedPower_f`, `antipode_bijective_generic`, `antipode_antipode_eq_rescale`,
-  `antipode_antipode_of_pairing_root`, `map_antipode`).
+  `quantumFactorial_serreLength_ne_zero`) without supplying Serre-factorial proofs, with
+  `comul_eq_comulAlgHom`, `counit_eq_counitAlgHom`, `antipode_eq_antipodeLinearEquiv`,
+  `instBialgebra_isGroupLikeElem_k`, `antipode_antipode_eq_rescale`, and the
+  `TauCeti.HopfAlgebra.inverseAntipode` generator formulas (`inverseAntipode_e`,
+  `inverseAntipode_f`, `inverseAntipode_k`).
 * `TauCeti.QuantizedEnvelopingAlgebra.mapBialgHom`: functoriality under `CartanDatum.Hom`.
 
 ## References
@@ -95,21 +94,6 @@ noncomputable def counitAlgHom : QuantizedEnvelopingAlgebra D q →ₐ[K] K :=
   simp [normalizedE_def]
 @[simp] theorem counitAlgHom_normalizedF (i : ι) : counitAlgHom D q (normalizedF D q i) = 0 := by
   simp [normalizedF_def]
-
-/-- Unconditional pointwise Chevalley invariance of the counit: `ε(ω x) = ε x` for every
-`q : K`, without requiring genericity or Serre-factorial nonvanishing. See
-`counit_chevalleyInvolution` for the `Coalgebra.counit` version at generic `q`. -/
-@[simp] theorem counitAlgHom_chevalleyInvolution (x : QuantizedEnvelopingAlgebra D q) :
-    counitAlgHom D q (chevalleyInvolution D q x) = counitAlgHom D q x := by
-  have h : (counitAlgHom D q).comp (chevalleyInvolution D q).toAlgHom = counitAlgHom D q := by
-    apply hom_ext <;> intro a <;> simp
-  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using AlgHom.congr_fun h x
-
-/-- Unconditional bundled Chevalley invariance of the counit: `ε ∘ ω = ε` as algebra
-homomorphisms for every `q : K`, without requiring genericity or Serre-factorial nonvanishing. -/
-@[simp] theorem counitAlgHom_comp_chevalleyInvolution :
-    (counitAlgHom D q).comp (chevalleyInvolution D q).toAlgHom = counitAlgHom D q :=
-  AlgHom.ext (counitAlgHom_chevalleyInvolution D q)
 
 /-- The unconditional counit `counitAlgHom D q : U_q(D) →ₐ[K] K` witnesses nontriviality of
 `QuantizedEnvelopingAlgebra D q` for every parameter `q : K`, including degenerate ones. -/
@@ -328,22 +312,6 @@ theorem comulAlgHom_quantumDividedPower_f {i : ι} {n : ℕ}
             simpleKInv D q i ^ a)) := by
   rw [map_quantumDividedPower, comulAlgHom_f, ← comulElemF, quantumDividedPower_comulElemF D q hn]
 
-/-- Under the Serre-factorial nonvanishing hypothesis `hserre`, the Chevalley involution is a
-coalgebra anti-automorphism for the explicit coproduct `Δ = comulAlgHom D q hserre`:
-`Δ(ω x) = (ω ⊗ ω)(swap(Δ x))`. See `comul_chevalleyInvolution` for the `Coalgebra.comul`
-version under the canonical generic `instBialgebra` instance. -/
-theorem comulAlgHom_chevalleyInvolution (x : QuantizedEnvelopingAlgebra D q) :
-    comulAlgHom D q hserre (chevalleyInvolution D q x) =
-      Algebra.TensorProduct.map (chevalleyInvolution D q).toAlgHom
-        (chevalleyInvolution D q).toAlgHom
-        (Algebra.TensorProduct.comm K _ _ (comulAlgHom D q hserre x)) := by
-  have h : (comulAlgHom D q hserre).comp (chevalleyInvolution D q).toAlgHom =
-      (Algebra.TensorProduct.map (chevalleyInvolution D q).toAlgHom
-        (chevalleyInvolution D q).toAlgHom).comp
-        ((Algebra.TensorProduct.comm K _ _).toAlgHom.comp (comulAlgHom D q hserre)) := by
-    apply hom_ext <;> intro a <;> simp [add_comm]
-  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using AlgHom.congr_fun h x
-
 /-! ### Bialgebra, Hopf algebra, and functoriality -/
 
 /-- Coassociativity of `comulAlgHom`: `(Δ ⊗ id) ∘ Δ = (id ⊗ Δ) ∘ Δ`. -/
@@ -409,22 +377,6 @@ theorem isGroupLikeElem_k (y : Y) :
     IsGroupLikeElem K (k D q y) := by
   let := bialgebra D q hserre
   exact ⟨by simp [bialgebra_counit], by simp [bialgebra_comul]⟩
-
-/-- Every simple toral element `Kᵢ = simpleK D q i` is group-like in the explicit bialgebra
-`bialgebra D q hserre` built from the supplied Serre-factorial nonvanishing proof `hserre`,
-without requiring generic `q`. -/
-theorem isGroupLikeElem_simpleK (i : ι) :
-    letI := bialgebra D q hserre
-    IsGroupLikeElem K (simpleK D q i) := by
-  rw [simpleK_def]; exact isGroupLikeElem_k D q hserre (D.simpleTorus i)
-
-/-- Every inverse simple toral element `Kᵢ⁻¹ = simpleKInv D q i` is group-like in the explicit
-bialgebra `bialgebra D q hserre` built from the supplied Serre-factorial nonvanishing proof
-`hserre`, without requiring generic `q`. -/
-theorem isGroupLikeElem_simpleKInv (i : ι) :
-    letI := bialgebra D q hserre
-    IsGroupLikeElem K (simpleKInv D q i) := by
-  rw [simpleKInv_def]; exact isGroupLikeElem_k D q hserre (-D.simpleTorus i)
 
 @[simp] theorem hopfAlgebra_toBialgebra :
     (hopfAlgebra D q hserre).toBialgebra = bialgebra D q hserre := (rfl)
@@ -538,255 +490,42 @@ section Generic
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
   (D : CartanDatum ι X Y) (q : K) [Fact (IsGenericQuantumParameter q)]
 
-/-- At a generic quantum parameter, all off-diagonal Serre quantum factorials are nonzero. -/
-theorem serre_ne_zero_of_fact (i j : ι) (_ : i ≠ j) :
-    quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0 :=
-  quantumFactorial_serreLength_ne_zero D Fact.out i j
-
 /-- The canonical `K`-bialgebra structure on `QuantizedEnvelopingAlgebra D q` at generic `q`. -/
 noncomputable instance instBialgebra : Bialgebra K (QuantizedEnvelopingAlgebra D q) :=
-  bialgebra D q (serre_ne_zero_of_fact D q)
+  bialgebra D q fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j
 
 /-- The canonical `K`-Hopf algebra structure on `QuantizedEnvelopingAlgebra D q` at generic `q`. -/
 noncomputable instance instHopfAlgebra : HopfAlgebra K (QuantizedEnvelopingAlgebra D q) :=
-  hopfAlgebra D q (serre_ne_zero_of_fact D q)
+  hopfAlgebra D q fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j
 
 /-- Under the canonical generic `instBialgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
 `Coalgebra.comul` agrees with `comulAlgHom`. -/
 theorem comul_eq_comulAlgHom (x : QuantizedEnvelopingAlgebra D q) :
-    Coalgebra.comul (R := K) x = comulAlgHom D q (serre_ne_zero_of_fact D q) x :=
-  LinearMap.congr_fun (bialgebra_comul D q (serre_ne_zero_of_fact D q)) x
+    Coalgebra.comul (R := K) x =
+      comulAlgHom D q (fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j) x :=
+  LinearMap.congr_fun
+    (bialgebra_comul D q fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j) x
 
 /-- Under the canonical generic `instBialgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
 `Coalgebra.counit` agrees with `counitAlgHom`. -/
 theorem counit_eq_counitAlgHom (x : QuantizedEnvelopingAlgebra D q) :
     Coalgebra.counit (R := K) x = counitAlgHom D q x :=
-  LinearMap.congr_fun (bialgebra_counit D q (serre_ne_zero_of_fact D q)) x
+  LinearMap.congr_fun
+    (bialgebra_counit D q fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j) x
 
 /-- Under the canonical generic `instHopfAlgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
 `HopfAlgebra.antipode` agrees with `antipodeLinearEquiv`. -/
 theorem antipode_eq_antipodeLinearEquiv (x : QuantizedEnvelopingAlgebra D q) :
     HopfAlgebra.antipode K x = antipodeLinearEquiv D q x :=
-  LinearMap.congr_fun (hopfAlgebra_antipode D q (serre_ne_zero_of_fact D q)) x
+  LinearMap.congr_fun
+    (hopfAlgebra_antipode D q fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j) x
 
 variable {D q}
 
-/-- Coproduct of `Eᵢ` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `Δ(Eᵢ) = Eᵢ ⊗ 1 + Kᵢ ⊗ Eᵢ`. For arbitrary `q` with an
-explicit Serre-factorial proof `hserre`, see `comulAlgHom_e`. -/
-theorem comul_e (i : ι) :
-    Coalgebra.comul (R := K) (e D q i) = e D q i ⊗ₜ[K] 1 + simpleK D q i ⊗ₜ[K] e D q i := by
-  rw [comul_eq_comulAlgHom, comulAlgHom_e]
-
-/-- Coproduct of `Fᵢ` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `Δ(Fᵢ) = Fᵢ ⊗ Kᵢ⁻¹ + 1 ⊗ Fᵢ`. For arbitrary `q` with an
-explicit Serre-factorial proof `hserre`, see `comulAlgHom_f`. -/
-theorem comul_f (i : ι) :
-    Coalgebra.comul (R := K) (f D q i) = f D q i ⊗ₜ[K] simpleKInv D q i + 1 ⊗ₜ[K] f D q i := by
-  rw [comul_eq_comulAlgHom, comulAlgHom_f]
-
-/-- Coproduct of `K_y` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `Δ(K_y) = K_y ⊗ K_y`. For arbitrary `q` with an
-explicit Serre-factorial proof `hserre`, see `comulAlgHom_k`. -/
-theorem comul_k (y : Y) :
-    Coalgebra.comul (R := K) (k D q y) = k D q y ⊗ₜ[K] k D q y := by
-  rw [comul_eq_comulAlgHom, comulAlgHom_k]
-
-/-- Coproduct of `Kᵢ` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `Δ(Kᵢ) = Kᵢ ⊗ Kᵢ`. See `comulAlgHom_simpleK` for the
-explicit Serre-hypothesis version. -/
-theorem comul_simpleK (i : ι) :
-    Coalgebra.comul (R := K) (simpleK D q i) = simpleK D q i ⊗ₜ[K] simpleK D q i := by
-  rw [simpleK_def, comul_k]
-
-/-- Coproduct of `Kᵢ⁻¹` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `Δ(Kᵢ⁻¹) = Kᵢ⁻¹ ⊗ Kᵢ⁻¹`. See
-`comulAlgHom_simpleKInv` for the explicit Serre-hypothesis version. -/
-theorem comul_simpleKInv (i : ι) :
-    Coalgebra.comul (R := K) (simpleKInv D q i) = simpleKInv D q i ⊗ₜ[K] simpleKInv D q i := by
-  rw [simpleKInv_def, comul_k]
-
-/-- Coproduct of `normalizedE D q i` (`Kᵢ⁻¹ Eᵢ`) under the canonical generic `instBialgebra`
-instance (`[Fact (IsGenericQuantumParameter q)]`). See `comulAlgHom_normalizedE` for the
-explicit Serre-hypothesis version. -/
-theorem comul_normalizedE (i : ι) :
-    Coalgebra.comul (R := K) (normalizedE D q i) =
-      normalizedE D q i ⊗ₜ[K] simpleKInv D q i + 1 ⊗ₜ[K] normalizedE D q i := by
-  rw [comul_eq_comulAlgHom, comulAlgHom_normalizedE]
-
-/-- Coproduct of `normalizedF D q i` (`Fᵢ Kᵢ`) under the canonical generic `instBialgebra`
-instance (`[Fact (IsGenericQuantumParameter q)]`). See `comulAlgHom_normalizedF` for the
-explicit Serre-hypothesis version. -/
-theorem comul_normalizedF (i : ι) :
-    Coalgebra.comul (R := K) (normalizedF D q i) =
-      normalizedF D q i ⊗ₜ[K] 1 + simpleK D q i ⊗ₜ[K] normalizedF D q i := by
-  rw [comul_eq_comulAlgHom, comulAlgHom_normalizedF]
-
-/-- **Coproduct of raising divided powers** under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`):
-`Δ(Eᵢ^(n)) = ∑_{a=0}^n qᵢ^(a(n - a)) • ((Eᵢ^(a) Kᵢ^(n - a)) ⊗ Eᵢ^(n - a))`,
-specializing `comulAlgHom_quantumDividedPower_e`. -/
-theorem comul_quantumDividedPower_e (i : ι) (n : ℕ) :
-    Coalgebra.comul (R := K) (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) =
-      ∑ a ∈ range (n + 1), (q ^ D.symmetrizer i) ^ (a * (n - a)) •
-        ((quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a * simpleK D q i ^ (n - a)) ⊗ₜ[K]
-          quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (n - a)) := by
-  rw [comul_eq_comulAlgHom]
-  exact comulAlgHom_quantumDividedPower_e D q (serre_ne_zero_of_fact D q)
-    (quantumFactorial_ne_zero
-      ((Fact.out : IsGenericQuantumParameter q).pow (D.symmetrizer_pos i)) n)
-
-/-- **Coproduct of lowering divided powers** under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`):
-`Δ(Fᵢ^(n)) = ∑_{a=0}^n qᵢ^(a(n - a)) • (Fᵢ^(a) ⊗ (Fᵢ^(n - a) Kᵢ^(-a)))`,
-specializing `comulAlgHom_quantumDividedPower_f`. -/
-theorem comul_quantumDividedPower_f (i : ι) (n : ℕ) :
-    Coalgebra.comul (R := K) (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n) =
-      ∑ a ∈ range (n + 1), (q ^ D.symmetrizer i) ^ (a * (n - a)) •
-        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) a ⊗ₜ[K]
-          (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (n - a) *
-            simpleKInv D q i ^ a)) := by
-  rw [comul_eq_comulAlgHom]
-  exact comulAlgHom_quantumDividedPower_f D q (serre_ne_zero_of_fact D q)
-    (quantumFactorial_ne_zero
-      ((Fact.out : IsGenericQuantumParameter q).pow (D.symmetrizer_pos i)) n)
-
-/-- Under the canonical generic `instBialgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
-the Chevalley involution is a coalgebra anti-automorphism reversing the coproduct (swapping tensor
-factors): `Δ(ω x) = (ω ⊗ ω)(swap(Δ x))`. -/
-theorem comul_chevalleyInvolution (x : QuantizedEnvelopingAlgebra D q) :
-    Coalgebra.comul (R := K) (chevalleyInvolution D q x) =
-      TensorProduct.map (chevalleyInvolution D q).toLinearMap
-        (chevalleyInvolution D q).toLinearMap
-        (TensorProduct.comm K _ _ (Coalgebra.comul x)) := by
-  have hmap : (Algebra.TensorProduct.map (chevalleyInvolution D q).toAlgHom
-      (chevalleyInvolution D q).toAlgHom).toLinearMap =
-      TensorProduct.map (chevalleyInvolution D q).toLinearMap
-        (chevalleyInvolution D q).toLinearMap := by
-    ext a b; rfl
-  have hcomm : (Algebra.TensorProduct.comm K (QuantizedEnvelopingAlgebra D q)
-      (QuantizedEnvelopingAlgebra D q)).toLinearEquiv.toLinearMap =
-      (TensorProduct.comm K _ _).toLinearMap := by
-    ext a b; rfl
-  rw [comul_eq_comulAlgHom, comul_eq_comulAlgHom, comulAlgHom_chevalleyInvolution]
-  exact (LinearMap.congr_fun hmap _).trans
-    (congrArg (TensorProduct.map _ _) (LinearMap.congr_fun hcomm _))
-
-/-- Counit of `Eᵢ` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `ε(Eᵢ) = 0`. See `counitAlgHom_e` for the unconditional
-version valid for every `q : K`. -/
-theorem counit_e (i : ι) : Coalgebra.counit (R := K) (e D q i) = 0 := by
-  rw [counit_eq_counitAlgHom, counitAlgHom_e]
-
-/-- Counit of `Fᵢ` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `ε(Fᵢ) = 0`. See `counitAlgHom_f` for the unconditional
-version valid for every `q : K`. -/
-theorem counit_f (i : ι) : Coalgebra.counit (R := K) (f D q i) = 0 := by
-  rw [counit_eq_counitAlgHom, counitAlgHom_f]
-
-/-- Counit of `K_y` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `ε(K_y) = 1`. See `counitAlgHom_k` for the unconditional
-version valid for every `q : K`. -/
-theorem counit_k (y : Y) : Coalgebra.counit (R := K) (k D q y) = 1 := by
-  rw [counit_eq_counitAlgHom, counitAlgHom_k]
-
-/-- Counit of `Kᵢ` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `ε(Kᵢ) = 1`. See `counitAlgHom_simpleK` for the
-unconditional version valid for every `q : K`. -/
-theorem counit_simpleK (i : ι) : Coalgebra.counit (R := K) (simpleK D q i) = 1 := by
-  rw [simpleK_def, counit_k]
-
-/-- Counit of `Kᵢ⁻¹` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `ε(Kᵢ⁻¹) = 1`. See `counitAlgHom_simpleKInv` for the
-unconditional version valid for every `q : K`. -/
-theorem counit_simpleKInv (i : ι) : Coalgebra.counit (R := K) (simpleKInv D q i) = 1 := by
-  rw [simpleKInv_def, counit_k]
-
-/-- Counit of `normalizedE D q i` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `ε(Kᵢ⁻¹ Eᵢ) = 0`. See `counitAlgHom_normalizedE` for
-the unconditional version valid for every `q : K`. -/
-theorem counit_normalizedE (i : ι) :
-    Coalgebra.counit (R := K) (normalizedE D q i) = 0 := by
-  rw [counit_eq_counitAlgHom, counitAlgHom_normalizedE]
-
-/-- Counit of `normalizedF D q i` under the canonical generic `instBialgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `ε(Fᵢ Kᵢ) = 0`. See `counitAlgHom_normalizedF` for
-the unconditional version valid for every `q : K`. -/
-theorem counit_normalizedF (i : ι) :
-    Coalgebra.counit (R := K) (normalizedF D q i) = 0 := by
-  rw [counit_eq_counitAlgHom, counitAlgHom_normalizedF]
-
-/-- Under the canonical generic `instBialgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
-the Chevalley involution preserves the counit: `ε(ω x) = ε x`. See
-`counitAlgHom_chevalleyInvolution` and `counitAlgHom_comp_chevalleyInvolution` for the
-unconditional versions valid for every `q : K`. -/
-theorem counit_chevalleyInvolution (x : QuantizedEnvelopingAlgebra D q) :
-    Coalgebra.counit (R := K) (chevalleyInvolution D q x) = Coalgebra.counit (R := K) x := by
-  rw [counit_eq_counitAlgHom, counit_eq_counitAlgHom, counitAlgHom_chevalleyInvolution]
-
-/-- Under the canonical generic `instBialgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
-the induced map `map φ q` along a morphism of Cartan data preserves the counit:
-`ε'(map φ q x) = ε x`. See `counitAlgHom_comp_map` for the unconditional version valid for every
-`q : K`. -/
-theorem counit_map {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
-    {D' : CartanDatum ι X' Y'} (φ : CartanDatum.Hom D D') (x : QuantizedEnvelopingAlgebra D q) :
-    Coalgebra.counit (R := K) (map φ q x) = Coalgebra.counit (R := K) x := by
-  rw [counit_eq_counitAlgHom, counit_eq_counitAlgHom]
-  simpa only [AlgHom.comp_apply] using AlgHom.congr_fun (counitAlgHom_comp_map φ q) x
-
-/-- Antipode of `Eᵢ` under the canonical generic `instHopfAlgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `S(Eᵢ) = -(Kᵢ⁻¹ Eᵢ)`. See `antipodeLinearEquiv_e` in
-`Antipode.lean` for the unconditional version valid for every `q : K`. -/
-theorem antipode_e (i : ι) :
-    HopfAlgebra.antipode K (e D q i) = -(simpleKInv D q i * e D q i) := by
-  rw [antipode_eq_antipodeLinearEquiv, antipodeLinearEquiv_e]
-
-/-- Antipode of `Fᵢ` under the canonical generic `instHopfAlgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `S(Fᵢ) = -(Fᵢ Kᵢ)`. See `antipodeLinearEquiv_f` in
-`Antipode.lean` for the unconditional version valid for every `q : K`. -/
-theorem antipode_f (i : ι) :
-    HopfAlgebra.antipode K (f D q i) = -(f D q i * simpleK D q i) := by
-  rw [antipode_eq_antipodeLinearEquiv, antipodeLinearEquiv_f]
-
-/-- Antipode of `K_y` under the canonical generic `instHopfAlgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `S(K_y) = K_(-y)`. See `antipodeLinearEquiv_k` in
-`Antipode.lean` for the unconditional version valid for every `q : K`. -/
-theorem antipode_k (y : Y) : HopfAlgebra.antipode K (k D q y) = k D q (-y) := by
-  rw [antipode_eq_antipodeLinearEquiv, antipodeLinearEquiv_k]
-
-/-- Antipode of `Kᵢ` under the canonical generic `instHopfAlgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `S(Kᵢ) = Kᵢ⁻¹`. See `antipodeLinearEquiv_simpleK` in
-`Antipode.lean` for the unconditional version valid for every `q : K`. -/
-theorem antipode_simpleK (i : ι) :
-    HopfAlgebra.antipode K (simpleK D q i) = simpleKInv D q i := by
-  rw [simpleK_def, antipode_k, simpleKInv_def]
-
-/-- Antipode of `Kᵢ⁻¹` under the canonical generic `instHopfAlgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`): `S(Kᵢ⁻¹) = Kᵢ`. See `antipodeLinearEquiv_simpleKInv` in
-`Antipode.lean` for the unconditional version valid for every `q : K`. -/
-theorem antipode_simpleKInv (i : ι) :
-    HopfAlgebra.antipode K (simpleKInv D q i) = simpleK D q i := by
-  rw [simpleKInv_def, antipode_k, neg_neg, simpleK_def]
-
-/-- **Antipode of raising divided powers** under the canonical generic `instHopfAlgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`) at arbitrary divided-power parameter `q' : K`:
-`S(Eᵢ^(n)) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))`,
-expressing `antipodeLinearEquiv_quantumDividedPower_e` in terms of `HopfAlgebra.antipode`. -/
-theorem antipode_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
-    HopfAlgebra.antipode K (quantumDividedPower q' (e D q i) n) =
-      ((-1 : K) ^ n * (q ^ D.symmetrizer i) ^ (n * (n - 1))) •
-        (simpleKInv D q i ^ n * quantumDividedPower q' (e D q i) n) := by
-  rw [antipode_eq_antipodeLinearEquiv, antipodeLinearEquiv_quantumDividedPower_e]
-
-/-- **Antipode of lowering divided powers** under the canonical generic `instHopfAlgebra` instance
-(`[Fact (IsGenericQuantumParameter q)]`) at arbitrary divided-power parameter `q' : K`:
-`S(Fᵢ^(n)) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n) Kᵢ^n)`,
-expressing `antipodeLinearEquiv_quantumDividedPower_f` in terms of `HopfAlgebra.antipode`. -/
-theorem antipode_quantumDividedPower_f (q' : K) (i : ι) (n : ℕ) :
-    HopfAlgebra.antipode K (quantumDividedPower q' (f D q i) n) =
-      ((-1 : K) ^ n * ((q ^ D.symmetrizer i)⁻¹) ^ (n * (n - 1))) •
-        (quantumDividedPower q' (f D q i) n * simpleK D q i ^ n) := by
-  rw [antipode_eq_antipodeLinearEquiv, antipodeLinearEquiv_quantumDividedPower_f]
+/-- Every toral element `K_y` is group-like under the canonical generic `instBialgebra` instance. -/
+@[simp] theorem instBialgebra_isGroupLikeElem_k (y : Y) :
+    IsGroupLikeElem K (k D q y) :=
+  isGroupLikeElem_k D q (fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j) y
 
 /-- Under the canonical generic `instHopfAlgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
 on every Cartan datum `S²` equals the diagonal rescaling `Eᵢ ↦ qᵢ⁻² • Eᵢ`, `Fᵢ ↦ qᵢ² • Fᵢ`.
@@ -801,50 +540,11 @@ theorem antipode_antipode_eq_rescale (x : QuantizedEnvelopingAlgebra D q) :
     antipodeSqEquiv_eq_rescale D q (Fact.out : IsGenericQuantumParameter q).ne_zero]
 
 /-- Under the canonical generic `instHopfAlgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
-when `⟨αᵢ, y⟩ = 2 dᵢ` for all `i`, `S²` is conjugation by `K_(-y)`. For arbitrary `q : K` without
-genericity, see `antipodeLinearEquiv_antipodeLinearEquiv_of_pairing_root` in `Antipode.lean`. -/
-theorem antipode_antipode_of_pairing_root {y : Y}
-    (hρ : ∀ i : ι, D.pairing (D.root i) y = 2 * D.symmetrizer i)
-    (x : QuantizedEnvelopingAlgebra D q) :
-    HopfAlgebra.antipode K (HopfAlgebra.antipode K x) = k D q (-y) * x * k D q y := by
-  rw [antipode_eq_antipodeLinearEquiv, antipode_eq_antipodeLinearEquiv,
-    antipodeLinearEquiv_antipodeLinearEquiv_of_pairing_root D q hρ x]
-
-/-- Squared antipode on `Eᵢ` under `instHopfAlgebra`: `S²(Eᵢ) = qᵢ⁻² • Eᵢ`. See
-`antipodeLinearEquiv_antipodeLinearEquiv_e` in `Antipode.lean` for the unconditional version. -/
-theorem antipode_antipode_e (i : ι) :
-    HopfAlgebra.antipode K (HopfAlgebra.antipode K (e D q i)) =
-      (q ^ D.symmetrizer i)⁻¹ ^ 2 • e D q i := by
-  rw [antipode_eq_antipodeLinearEquiv, antipode_eq_antipodeLinearEquiv,
-    antipodeLinearEquiv_antipodeLinearEquiv_e]
-
-/-- Squared antipode on `Fᵢ` under `instHopfAlgebra`: `S²(Fᵢ) = qᵢ² • Fᵢ`. See
-`antipodeLinearEquiv_antipodeLinearEquiv_f` in `Antipode.lean` for the unconditional version. -/
-theorem antipode_antipode_f (i : ι) :
-    HopfAlgebra.antipode K (HopfAlgebra.antipode K (f D q i)) =
-      (q ^ D.symmetrizer i) ^ 2 • f D q i := by
-  rw [antipode_eq_antipodeLinearEquiv, antipode_eq_antipodeLinearEquiv,
-    antipodeLinearEquiv_antipodeLinearEquiv_f]
-
-/-- Squared antipode on `K_y` under `instHopfAlgebra`: `S²(K_y) = K_y`. See
-`antipodeLinearEquiv_antipodeLinearEquiv_k` in `Antipode.lean` for the unconditional version. -/
-theorem antipode_antipode_k (y : Y) :
-    HopfAlgebra.antipode K (HopfAlgebra.antipode K (k D q y)) = k D q y := by
-  rw [antipode_eq_antipodeLinearEquiv, antipode_eq_antipodeLinearEquiv,
-    antipodeLinearEquiv_antipodeLinearEquiv_k]
-
-variable (D q) in
-/-- At a generic quantum parameter, the antipode of `QuantizedEnvelopingAlgebra D q` is
-bijective. -/
-theorem antipode_bijective_generic :
-    Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)) :=
-  antipode_bijective D q (serre_ne_zero_of_fact D q)
-
-/-- Under the canonical generic `instHopfAlgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
 `inverseAntipode` agrees with `(antipodeLinearEquiv D q).symm`. -/
-theorem inverseAntipode_eq_symm (x : QuantizedEnvelopingAlgebra D q) :
-    TauCeti.HopfAlgebra.inverseAntipode (antipode_bijective_generic D q) x =
-      (antipodeLinearEquiv D q).symm x := by
+theorem inverseAntipode_eq_symm
+    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
+    (x : QuantizedEnvelopingAlgebra D q) :
+    TauCeti.HopfAlgebra.inverseAntipode hS x = (antipodeLinearEquiv D q).symm x := by
   apply (antipodeLinearEquiv D q).injective
   rw [LinearEquiv.apply_symm_apply, ← antipode_eq_antipodeLinearEquiv,
     TauCeti.HopfAlgebra.antipode_inverseAntipode]
@@ -852,57 +552,45 @@ theorem inverseAntipode_eq_symm (x : QuantizedEnvelopingAlgebra D q) :
 /-- Generic inverse-antipode formula on `Eᵢ` under `instHopfAlgebra`:
 `S⁻¹(Eᵢ) = -(Eᵢ Kᵢ⁻¹)`. For the unconditional version valid without genericity or Serre
 nonvanishing, use `(antipodeLinearEquiv D q).symm` (`antipodeLinearEquiv_symm_e`). -/
-@[simp] theorem inverseAntipode_e (i : ι) :
-    TauCeti.HopfAlgebra.inverseAntipode (antipode_bijective_generic D q) (e D q i) =
-      -(e D q i * simpleKInv D q i) := by
+@[simp] theorem inverseAntipode_e
+    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
+    (i : ι) :
+    TauCeti.HopfAlgebra.inverseAntipode hS (e D q i) = -(e D q i * simpleKInv D q i) := by
   rw [inverseAntipode_eq_symm]; simp
 
 /-- Generic inverse-antipode formula on `Fᵢ` under `instHopfAlgebra`:
 `S⁻¹(Fᵢ) = -(Kᵢ Fᵢ)`. For the unconditional version valid without genericity or Serre
 nonvanishing, use `(antipodeLinearEquiv D q).symm` (`antipodeLinearEquiv_symm_f`). -/
-@[simp] theorem inverseAntipode_f (i : ι) :
-    TauCeti.HopfAlgebra.inverseAntipode (antipode_bijective_generic D q) (f D q i) =
-      -(simpleK D q i * f D q i) := by
+@[simp] theorem inverseAntipode_f
+    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
+    (i : ι) :
+    TauCeti.HopfAlgebra.inverseAntipode hS (f D q i) = -(simpleK D q i * f D q i) := by
   rw [inverseAntipode_eq_symm]; simp
 
 /-- Generic inverse-antipode formula on `K_y` under `instHopfAlgebra`: `S⁻¹(K_y) = K_(-y)`.
 For the unconditional version valid without genericity or Serre nonvanishing, use
 `(antipodeLinearEquiv D q).symm` (`antipodeLinearEquiv_symm_k`). -/
-@[simp] theorem inverseAntipode_k (y : Y) :
-    TauCeti.HopfAlgebra.inverseAntipode (antipode_bijective_generic D q) (k D q y) =
-      k D q (-y) := by
+@[simp] theorem inverseAntipode_k
+    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
+    (y : Y) :
+    TauCeti.HopfAlgebra.inverseAntipode hS (k D q y) = k D q (-y) := by
   rw [inverseAntipode_eq_symm]; simp
 
 /-- Generic inverse-antipode formula on `Kᵢ` under `instHopfAlgebra`: `S⁻¹(Kᵢ) = Kᵢ⁻¹`.
 For the unconditional version, see `(antipodeLinearEquiv D q).symm` in `Antipode.lean`. -/
-@[simp] theorem inverseAntipode_simpleK (i : ι) :
-    TauCeti.HopfAlgebra.inverseAntipode (antipode_bijective_generic D q) (simpleK D q i) =
-      simpleKInv D q i := by
+@[simp] theorem inverseAntipode_simpleK
+    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
+    (i : ι) :
+    TauCeti.HopfAlgebra.inverseAntipode hS (simpleK D q i) = simpleKInv D q i := by
   rw [simpleK_def, inverseAntipode_k, simpleKInv_def]
 
 /-- Generic inverse-antipode formula on `Kᵢ⁻¹` under `instHopfAlgebra`: `S⁻¹(Kᵢ⁻¹) = Kᵢ`.
 For the unconditional version, see `(antipodeLinearEquiv D q).symm` in `Antipode.lean`. -/
-@[simp] theorem inverseAntipode_simpleKInv (i : ι) :
-    TauCeti.HopfAlgebra.inverseAntipode (antipode_bijective_generic D q) (simpleKInv D q i) =
-      simpleK D q i := by
+@[simp] theorem inverseAntipode_simpleKInv
+    (hS : Function.Bijective (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)))
+    (i : ι) :
+    TauCeti.HopfAlgebra.inverseAntipode hS (simpleKInv D q i) = simpleK D q i := by
   rw [simpleKInv_def, inverseAntipode_k, neg_neg, simpleK_def]
-
-/-- Under the canonical generic `instHopfAlgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
-`S(ω(S x)) = ω x`, equivalently `ω ∘ S = S⁻¹ ∘ ω`. For arbitrary `q : K` without genericity, see
-`antipodeLinearEquiv_chevalleyInvolution_antipodeLinearEquiv` in `Antipode.lean`. -/
-theorem antipode_chevalleyInvolution_antipode (x : QuantizedEnvelopingAlgebra D q) :
-    HopfAlgebra.antipode K (chevalleyInvolution D q (HopfAlgebra.antipode K x)) =
-      chevalleyInvolution D q x := by
-  rw [antipode_eq_antipodeLinearEquiv, antipode_eq_antipodeLinearEquiv,
-    antipodeLinearEquiv_chevalleyInvolution_antipodeLinearEquiv]
-
-/-- A morphism of Cartan data induces an algebra homomorphism `map φ q` that commutes with the
-canonical generic antipodes (`instHopfAlgebra`), requiring no explicit Serre-factorial proof
-(unlike `mapBialgHom`). -/
-theorem map_antipode {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
-    {D' : CartanDatum ι X' Y'} (φ : CartanDatum.Hom D D') (x : QuantizedEnvelopingAlgebra D q) :
-    map φ q (HopfAlgebra.antipode K x) = HopfAlgebra.antipode K (map φ q x) := by
-  rw [antipode_eq_antipodeLinearEquiv, antipode_eq_antipodeLinearEquiv, map_antipodeLinearEquiv]
 
 end Generic
 
