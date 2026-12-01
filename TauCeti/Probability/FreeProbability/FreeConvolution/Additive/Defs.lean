@@ -140,10 +140,8 @@ theorem law_add {A ι : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRin
     (hφ : φ 1 = 1) {i j : ι} (hij : i ≠ j) {x y : A} (hxB : x ∈ B i) (hyB : y ∈ B j)
     (hx : IsSelfAdjoint x) (hy : IsSelfAdjoint y) :
     φ.law (x + y) = (φ.law x).freeConv (φ.law y) :=
-  ((hB.comp ((Bool.injective_iff (f := (cond · i j))).mpr
-      hij.symm)).isFreelyIndependentElements_of_mem
-    (a := (cond · x y)) fun b => by cases b <;> assumption).law_add hφ Bool.false_ne_true.symm
-    hx hy
+  ((hB.comp_cond hij).isFreelyIndependentElements_of_mem (a := (cond · x y))
+    fun b => by cases b <;> assumption).law_add hφ Bool.false_ne_true.symm hx hy
 
 end TauCeti.IsFreelyIndependent
 

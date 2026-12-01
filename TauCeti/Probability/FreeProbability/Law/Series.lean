@@ -365,16 +365,19 @@ theorem rSeries_map_affine {μ : Measure ℝ} [IsProbabilityMeasure μ]
   have haff_sa : IsSelfAdjoint (b • x () + algebraMap ℝ A a) :=
     ((IsSelfAdjoint.all b).smul (hx ())).add (IsSelfAdjoint.algebraMap A (.all a))
   apply PowerSeries.map_injective (Complex.ofRealHom : ℝ →+* ℂ) Complex.ofReal_injective
-  have h1 := φ.map_ofReal_rSeries_law (hx ())
-  have h2 := φ.map_ofReal_rSeries_law haff_sa
-  rw [hlaw ()] at h1
-  rw [hlaw_aff] at h2
-  rw [h2, haff, ← PositiveLinearMap.coe_toLinearMap φ,
-    TauCeti.rSeries_add_algebraMap (φ := φ.toLinearMap) hφ ((b : ℂ) • x ()) (a : ℂ),
-    TauCeti.rSeries_smul φ.toLinearMap (b : ℂ) (x ()), PositiveLinearMap.coe_toLinearMap, ← h1]
-  simp only [← Complex.ofRealHom_eq_coe, PowerSeries.rescale_map, Algebra.smul_def,
-    PowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, map_add, map_mul,
-    PowerSeries.map_C]
+  have h1 : PowerSeries.map Complex.ofRealHom μ.rSeries = TauCeti.rSeries φ.toLinearMap (x ()) := by
+    simpa [hlaw ()] using φ.map_ofReal_rSeries_law (hx ())
+  have h2 : PowerSeries.map Complex.ofRealHom (μ.map fun t => a + b * t).rSeries =
+      TauCeti.rSeries φ.toLinearMap (b • x () + algebraMap ℝ A a) := by
+    simpa [hlaw_aff] using φ.map_ofReal_rSeries_law haff_sa
+  have hR : TauCeti.rSeries φ.toLinearMap (b • x () + algebraMap ℝ A a) =
+      (b : ℂ) • PowerSeries.rescale (b : ℂ) (PowerSeries.map Complex.ofRealHom μ.rSeries) +
+        PowerSeries.C (a : ℂ) := by
+    rw [haff, TauCeti.rSeries_add_algebraMap (φ := φ.toLinearMap) hφ,
+      TauCeti.rSeries_smul, h1]
+  rw [h2, hR]
+  ext n
+  simp
 
 /-- For `n ≥ 2`, pushing a compactly supported probability measure `μ` forward by `x ↦ a + b * x`
 scales its `n`-th free cumulant by `b ^ n`. -/

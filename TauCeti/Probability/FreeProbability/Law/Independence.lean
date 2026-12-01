@@ -75,9 +75,7 @@ theorem law_add_eq_of_law_eq {κ : Type*} {φ : A →ₚ[ℂ] ℂ} {ψ : B →�
     (hb₁ : IsSelfAdjoint (b k₁)) (hb₂ : IsSelfAdjoint (b k₂))
     (h₁ : φ.law (a i₁) = ψ.law (b k₁)) (h₂ : φ.law (a i₂) = ψ.law (b k₂)) :
     φ.law (a i₁ + a i₂) = ψ.law (b k₁ + b k₂) := by
-  simpa using (ha.comp ((Bool.injective_iff (f := (cond · i₁ i₂))).mpr
-    hi.symm)).law_sum_eq_of_forall_law_eq
-    (hb.comp ((Bool.injective_iff (f := (cond · k₁ k₂))).mpr hk.symm)) hφ hψ
+  simpa using (ha.comp_cond hi).law_sum_eq_of_forall_law_eq (hb.comp_cond hk) hφ hψ
     ({true, false} : Finset Bool)
     (by rintro (_ | _) _ <;> assumption) (by rintro (_ | _) _ <;> assumption)
     (by rintro (_ | _) _ <;> assumption)

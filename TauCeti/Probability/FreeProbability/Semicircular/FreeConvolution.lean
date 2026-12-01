@@ -105,7 +105,8 @@ theorem freeCumulant_semicircleReal (m : ℝ) (v : ℝ≥0) {n : ℕ} (hn : 2 �
     (semicircleReal m v).freeConvPow n = semicircleReal (n * m) (n • v) := by
   rw [eq_comm, Measure.eq_freeConvPow_iff_rSeries_eq (isCompact_support_semicircleReal _ _)
     (isCompact_support_semicircleReal _ _) n]
-  simp [rSeries_semicircleReal, nsmul_eq_mul]
+  simp only [rSeries_semicircleReal, nsmul_eq_mul, NNReal.coe_mul, NNReal.coe_natCast,
+    map_mul, map_natCast]
   ring
 
 end TauCeti.Probability

@@ -166,6 +166,13 @@ theorem comp (h : IsFreelyIndependent φ B) {e : κ → ι} (he : Function.Injec
     (fun _ hx => by obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx; exact hw y hy)
     (fun _ hx => by obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx; exact hc y hy)
 
+/-- Selecting two distinct members `B i` and `B j` (`i ≠ j`) of a freely independent family gives
+a freely independent `Bool`-indexed family `cond · (B i) (B j)`. -/
+theorem comp_cond (h : IsFreelyIndependent φ B) {i j : ι} (hij : i ≠ j) :
+    IsFreelyIndependent φ (cond · (B i) (B j)) := by
+  simpa only [Function.comp_def, Bool.apply_cond B] using
+    h.comp ((Bool.injective_iff (f := (cond · i j))).mpr hij.symm)
+
 /-- Freeness is transported along an algebra homomorphism `f` intertwining the functionals:
 the images of a free family are free. -/
 theorem map (h : IsFreelyIndependent φ B) (f : A →ₐ[R] A') {φ' : A' →ₗ[R] R}
@@ -212,6 +219,17 @@ theorem isFreelyIndependent_map_iff (φ' : A' →ₗ[R] R) (f : A →ₐ[R] A')
     IsFreelyIndependent φ' (fun i => (B i).map f) ↔
       IsFreelyIndependent (φ'.comp f.toLinearMap) B :=
   ⟨fun h => (h.comap f).mono fun _ => Subalgebra.map_le.mp le_rfl, fun h => h.map f rfl⟩
+
+/-- Free independence of subalgebras is preserved and reflected when pushing forward along `e.symm`
+and pulling back the functional along `e` for an algebra equivalence `e`. -/
+theorem isFreelyIndependent_map_symm_iff (φ' : A' →ₗ[R] R) (e : A ≃ₐ[R] A')
+    (B : ι → Subalgebra R A') :
+    IsFreelyIndependent (φ'.comp e.toLinearMap) (fun i => (B i).map e.symm.toAlgHom) ↔
+      IsFreelyIndependent φ' B := by
+  rw [isFreelyIndependent_map_iff]
+  have hcomp : (φ'.comp e.toLinearMap).comp e.symm.toAlgHom.toLinearMap = φ' := by
+    ext x; simp
+  rw [hcomp]
 
 /-- For a normalised functional, members of a family equal to the scalars do not affect freeness:
 if `B i = ⊥` for every label outside `s`, then `B` is free exactly when its restriction to `s`
