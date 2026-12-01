@@ -285,6 +285,24 @@ private theorem exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_eq_
   subst hμ
   exact h x D hx hsol hframe hD hDr hxb
 
+/-- **`Q†` vanishes on the values of the kernel.** Let `x` be a smooth plane vortex with the
+degree-`m` end framing, `a` its `L∞` class, and `Q` the right inverse of the realization `L_a`
+with values `L²`-orthogonal to its kernel, read as an operator on `L²(ℂ; ℝ⁴)` through the values
+of the fields. Then `Q† y₀ = 0` for the values of every kernel element `y₀` of `L_a`. -/
+theorem adjoint_comp_orthogonalRightInverse_apply_sobolevFieldValues_eq_zero {m : ℕ}
+    {x : ℂ → EuclideanSpace ℝ (Fin 4)} (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
+    {a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤} (hax : a =ᵐ[μ⊤] x)
+    {y₀ : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2} (hy₀ : y₀ ∈ (sobolevGaugeFixedOperator a).ker) :
+    ContinuousLinearMap.adjoint (sobolevFieldValues ∘L
+      orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator a))
+        (sobolevFieldValues y₀) = 0 := by
+  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
+  have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse sobolevFieldValues_injective hsurj
+  exact ext_inner_right ℝ fun f ↦ by
+    rw [adjoint_inner_left, inner_zero_left, comp_apply, real_inner_comm,
+      hQ.inner_eq_zero f y₀ hy₀]
+
 /-- **The weighted Sobolev estimate for the adjoint of the orthogonal right inverse, from the
 orthogonal complement of the kernel, for any weight.** Let `x` be a smooth plane vortex with the
 degree-`m` end framing and `L∞` class `a`, let `Q` be the right inverse of the realization `L_a`
@@ -342,9 +360,7 @@ theorem exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse {m : ℕ}
   obtain ⟨y₀, hy₀, horth, u₀, hu₀, hu₀n⟩ := h₀
   -- `Q†` vanishes on the values of the kernel, so `Q† g = Q† (g - y₀)`.
   have hQe : ContinuousLinearMap.adjoint (sobolevFieldValues ∘L Q) (sobolevFieldValues y₀) = 0 :=
-    ext_inner_right ℝ fun f ↦ by
-      rw [adjoint_inner_left, inner_zero_left, comp_apply, real_inner_comm,
-        hQ.inner_eq_zero f y₀ hy₀]
+    adjoint_comp_orthogonalRightInverse_apply_sobolevFieldValues_eq_zero hx hsol hframe hax hy₀
   have hk1 : (k : ℝ) ≤ k + 1 := by linarith
   obtain ⟨hu₀n', hu₀'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) hu₀
   -- Weak solutions of `L_x w = 0` are values of the kernel, orthogonal to `g - y₀` and to `Q f`.
