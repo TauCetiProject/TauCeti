@@ -25,8 +25,9 @@ has the Radon–Nikodým property on the atoms, so they may be removed
 (`TauCeti.hasRNPWith_iff_restrict_compl_sUnion_of_isAtom`), and the atomless remainder is handled by
 `TauCeti.HasRNP.hasRNPWith_of_noAtoms`.
 
-On the atoms the densities are Bochner integrals, which need completeness of `X`; the Radon–Nikodým
-property itself forces completeness (`TauCeti.HasRNP.completeSpace`).
+On the atoms the densities are constant functions whose Bochner integrals must recover the vector
+measure, which needs completeness of `X`; the Radon–Nikodým property itself forces completeness
+(`TauCeti.HasRNP.completeSpace`).
 
 ## Main results
 

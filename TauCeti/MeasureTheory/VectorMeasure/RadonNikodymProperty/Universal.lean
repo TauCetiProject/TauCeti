@@ -34,7 +34,8 @@ measures give the same property (`TauCeti.hasRNPWith_congr_ac`). For a finite me
 to have the property with respect to the trims of the measure to all countably generated
 sub-σ-algebras (`TauCeti.hasRNPWith_of_forall_countablyGenerated_trim`). Such a trim is a finite
 measure on a countably generated measurable space, where the property follows from the intrinsic
-one by removing the atoms and identifying the atomless part with the unit interval
+one by removing the atoms and transporting the property to the atomless part through a standard
+Borel image, on which the normalized measure is isomorphic to the unit interval modulo null sets
 (`TauCeti.HasRNP.hasRNPWith_of_countablyGenerated`). Conversely, Lebesgue measure on the unit
 interval, lifted to any universe along `ULift.up`, is a finite measure.
 
@@ -76,9 +77,9 @@ theorem HasRNP.hasRNPWith (h : HasRNP X) {S : Type*} [MeasurableSpace S] (μ : M
 arbitrary universe, is the Radon–Nikodým property. -/
 private theorem hasRNP_of_hasRNPWith_ulift
     (h : HasRNPWith X ((volume : Measure unitInterval).map ULift.up.{u})) : HasRNP X :=
-  hasRNP_iff_volume_unitInterval.2 <| h.of_measurePreserving_of_ae_eq_preimage
-    (measurable_up.measurePreserving _) fun A hA =>
-      ⟨ULift.down ⁻¹' A, measurableSet_preimage_down.2 hA, .rfl⟩
+  hasRNP_iff_volume_unitInterval.2 <| h.of_measurePreserving_of_comap_eq
+    (measurable_up.measurePreserving _)
+    (MeasurableEquiv.ulift.{0, u} (α := unitInterval)).symm.measurableEmbedding.comap_eq
 
 /-- **Universality of the unit interval for finite measures.** A real normed space has the
 Radon–Nikodým property exactly when it has the Radon–Nikodým property with respect to every finite
