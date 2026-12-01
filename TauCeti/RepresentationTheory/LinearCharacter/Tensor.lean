@@ -44,9 +44,17 @@ variable {k : Type u} {G : Type v} [CommRing k] [Monoid G]
 noncomputable def ofTensorOfIso (χ ψ : G →* kˣ) :
     FDRep.of (Representation.ofLinearCharacter χ) ⊗ FDRep.of (Representation.ofLinearCharacter ψ) ≅
       FDRep.of (Representation.ofLinearCharacter (χ * ψ)) :=
-  Action.mkIso (TensorProduct.lid k k).toFGModuleCatIso fun g =>
-    FGModuleCat.hom_ext <|
-      (Representation.ofLinearCharacterTprodEquiv χ ψ).toIntertwiningMap.isIntertwining' g
+  Action.mkIso (TensorProduct.lid k k).toFGModuleCatIso fun g => by
+    have h (x : (FDRep.of (Representation.ofLinearCharacter χ) ⊗
+        FDRep.of (Representation.ofLinearCharacter ψ) : FDRep k G)) :
+        TensorProduct.lid k k ((FDRep.of (Representation.ofLinearCharacter χ) ⊗
+          FDRep.of (Representation.ofLinearCharacter ψ)).ρ g x) =
+        (FDRep.of (Representation.ofLinearCharacter (χ * ψ))).ρ g (TensorProduct.lid k k x) := by
+      rw [tensor_ρ, of_ρ', of_ρ', ← Representation.tprod_apply,
+        ← Representation.toLinearEquiv_ofLinearCharacterTprodEquiv χ ψ]
+      exact
+        (Representation.ofLinearCharacterTprodEquiv χ ψ).toIntertwiningMap.isIntertwining _ _ g x
+    exact FGModuleCat.hom_ext (by simpa using LinearMap.ext h)
 
 /-- The linear equivalence underlying `FDRep.ofTensorOfIso` is the multiplication
 `TensorProduct.lid k k`. -/
