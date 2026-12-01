@@ -228,8 +228,7 @@ theorem twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_dual
         (fun p ↦ (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p • x p) p) =
       -hX.twistedMorseBoundary 𝔬 L hf x := by
     funext p
-    rw [twistedMorseBoundary_neg_one_pow_smul, smul_neg, smul_smul, ← pow_add, ← two_mul,
-      pow_mul, neg_one_sq, one_pow, one_smul, Pi.neg_apply]
+    simp [twistedMorseBoundary_neg_one_pow_smul, smul_smul, ← pow_add]
   rw [hσ, map_neg, ← LinearMap.comp_apply, hsq, LinearMap.zero_apply, neg_zero,
     chainPairing_zero_right, LinearMap.zero_apply, chainPairing_zero_left]
 
@@ -253,6 +252,7 @@ noncomputable def twistedMorseDualToNegChain (i : ℤ) :
 
 /-- Under `e q`, the value at `q` of the chain of `-f` associated with a form `α` is the form
 `a ↦ α (a)` on the fibre of `L` at `q`, where `a` is read as a chain supported at `q`. -/
+@[simp]
 theorem apply_twistedMorseDualToNegChain_apply [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] (i : ℤ)
     (α : Dual S ((hX.twistedMorseComplex 𝔬 L hf hsq).X (-i))) (q : criticalPoints 𝓘(ℝ, E) (-f))
     (a : L.obj (FundamentalGroupoid.mk (q : M))) :
@@ -263,6 +263,11 @@ theorem apply_twistedMorseDualToNegChain_apply [DecidableEq (criticalPoints 𝓘
   obtain rfl : ‹DecidableEq (criticalPoints 𝓘(ℝ, E) f)› =
       @Subtype.instDecidableEq _ _ fun a b ↦ Classical.propDecidable (a = b) :=
     Subsingleton.elim _ _
+  -- By definition (`LinearMap.pi_apply`, `LinearMap.comp_apply`, `LinearMap.dualMap_apply` and
+  -- `LinearMap.coe_single`), the value at `q` is `(e q).symm` applied to `α` composed with the
+  -- inclusion of the fibre of `L` at `q`. These rewrites cannot be performed one by one: the
+  -- fibre of `L` at `Set.equivOfEq criticalPoints_neg q` agrees with the fibre at `q` only by
+  -- unfolding `Set.equivOfEq`, so the intermediate terms are not type correct syntactically.
   exact LinearMap.congr_fun ((e q).apply_symm_apply _) a
 
 /-- Pairing the chain of `-f` associated with a form `α` with a chain `x` of `f` evaluates `α` on
@@ -334,8 +339,10 @@ theorem twistedMorseBoundary_neg_twistedMorseDualToNegChain (i : ℤ)
       -fun p : criticalPoints 𝓘(ℝ, E) f ↦
         (-1 : ℤ) ^ manifoldMorseIndex 𝓘(ℝ, E) f p • hX.twistedMorseBoundary 𝔬 L hf x p :=
     funext fun p ↦ twistedMorseBoundary_neg_one_pow_smul hf x p
-  rw [hσ, map_neg, twistedMorseComplexOfChains_neg_one_pow_smul, map_neg, Units.smul_def,
-    map_zsmul, Int.negOnePow_succ, Int.negOnePow_neg, Units.val_neg, neg_smul]
+  rw [hσ, map_neg, twistedMorseComplexOfChains_neg_one_pow_smul, map_neg]
+  -- Both sides carry the sign `-(-1) ^ i`: the boundary contributes `-1` and the parity sign in
+  -- degree `-i` contributes `(-1) ^ (-i) = (-1) ^ i`, while `(-1) ^ (i + 1) = -(-1) ^ i`.
+  simp [Units.smul_def, Int.negOnePow_succ, Int.negOnePow_neg]
 
 /-- Reading forms on the chains of `f` of index `i` as chains of `-f` is injective. -/
 theorem twistedMorseDualToNegChain_injective (i : ℤ) :
