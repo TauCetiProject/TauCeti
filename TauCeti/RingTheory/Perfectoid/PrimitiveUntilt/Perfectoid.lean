@@ -193,7 +193,9 @@ variable [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsTateRin
 /-- **`𝕎 R⁺ ⧸ (ξ)` is an integral perfectoid ring** for a primitive element `ξ`. -/
 theorem isIntegralPerfectoid_quotient (hξ : ξ.IsPrimitive) :
     IsIntegralPerfectoid p (WittVector p P.plus ⧸ Ideal.span {ξ}) := by
-  have := isAdicComplete_coeff_zero hξ
+  have := IsUniform.of_perfectRing (R := R) p
+  have := P.isRingOfIntegralElements.isAdicComplete_span_singleton_of_isTopologicallyNilpotent
+    (hξ.isTopologicallyNilpotent_coeff_zero.map (φ := P.plus.subtype) continuous_subtypeVal)
   exact hξ.isDistinguished.isIntegralPerfectoid_quotient
 
 /-- **`A⁺` is an integral perfectoid ring** for the untilt along a primitive element `ξ`. -/
@@ -430,7 +432,9 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
   let w := primitiveWitness hξ.out
   set ϖ := w.varpi
   have : IsAdicComplete (span {(p : A₀)}) A₀ := isAdicComplete_quotient_natCast hξ.out
-  have := isAdicComplete_coeff_zero hξ.out
+  have := IsUniform.of_perfectRing (R := R) p
+  have := P.isRingOfIntegralElements.isAdicComplete_span_singleton_of_isTopologicallyNilpotent
+    (hξ.out.isTopologicallyNilpotent_coeff_zero.map (φ := P.plus.subtype) continuous_subtypeVal)
   have : Nontrivial P.plus := CharP.nontrivial_of_char_ne_one hp.out.ne_one
   have : Fact ¬IsUnit (p : A₀) := ⟨ξ.not_isUnit_natCast_quotient
     (IsAdicComplete.not_isUnit_of_mem (mem_span_singleton_self _))⟩
