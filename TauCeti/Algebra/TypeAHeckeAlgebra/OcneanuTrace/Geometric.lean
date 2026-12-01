@@ -27,6 +27,9 @@ This file identifies its native and Wenzl projection parameters (`TauCeti.wenzlP
 
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_eigenprojection_geometric`: appending the
   native eigenprojection `s⁻¹ • (T n + q⁻¹)`, `s = q + q⁻¹`, multiplies the trace by `a_(r + 1)(Q)`.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_eigenprojection_negGeometric`: appending the
+  native eigenprojection in the negative geometric atomic model multiplies the trace by
+  `a_(-(r + 1))(Q)`.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_wenzlProjection_geometric`: appending Wenzl's
   complementary projection `(1 + Q)⁻¹ • (Q - q • T n)` multiplies the trace by `a_(-(r + 1))(Q)`.
 
@@ -76,6 +79,18 @@ theorem ocneanuTrace_mul_eigenprojection_geometric (s : Kˣ) (hs : (s : K) = q +
   have hQ : 1 + (q : K) ^ 2 ≠ 0 := hqs ▸ mul_ne_zero q.ne_zero s.ne_zero
   exact (isMarkovTrace_ocneanuTrace _).map_mul_eigenprojection s hs
     (ocneanuTrace_param_geometric hQ hc) hx
+
+/-- **The projection parameter of a negative geometric atomic model** is `wenzlParam (-(r + 1)) Q`
+(`Q = q ^ 2`, `c * [r + 1]_Q = 1`). -/
+theorem ocneanuTrace_mul_eigenprojection_negGeometric (s : Kˣ) (hs : (s : K) = q + ↑q⁻¹) {r : ℕ}
+    {c : K} (hc : c * ∑ a ∈ range (r + 1), ((q : K) ^ 2) ^ a = 1) {n : ℕ}
+    {x : InfiniteTypeAHeckeAlgebra K q} (hx : x ∈ stage K q (n + 1)) :
+    ocneanuTrace K q (-(c * ↑q⁻¹)) (x * (↑s⁻¹ : K) • (T q n + algebraMap K _ (↑q⁻¹ : K))) =
+      wenzlParam (-((r + 1 : ℕ) : ℤ)) ((q : K) ^ 2) * ocneanuTrace K q (-(c * ↑q⁻¹)) x := by
+  have hqs : 1 + (q : K) ^ 2 = q * s := hs ▸ q.val_mul_val_add_val_inv.symm
+  have hQ : 1 + (q : K) ^ 2 ≠ 0 := hqs ▸ mul_ne_zero q.ne_zero s.ne_zero
+  exact (isMarkovTrace_ocneanuTrace _).map_mul_eigenprojection s hs
+    (mul_wenzlParam_neg_natCast_sub hQ hc).symm hx
 
 /-- **The Wenzl projection parameter of a geometric atomic model.** Let `Q = q ^ 2`, let
 `u = 1 + Q` be a unit, and `c * [r + 1]_Q = 1`. Appending Wenzl's projection

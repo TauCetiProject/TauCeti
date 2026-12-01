@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.QCalculus.Series
 import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.RingTheory.PowerSeries.PiTopology
 import Mathlib.Tactic.Ring
-import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.RingTheory.PowerSeries.Coeff.Prod
 import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 

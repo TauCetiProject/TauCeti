@@ -28,7 +28,8 @@ develops the algebraic theory of the parameters themselves, characterizes the cl
 interval at `Q > -1` by the quadratic relation `a_(-2)(Q) ≤ η * (1 - η)`, and expresses
 `a_(-r)(Q)` in terms of geometric weights. Continuity and exponential evaluations are in
 `TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Analytic`, root-of-unity evaluations are in
-`TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.RootOfUnity`, and the identification with the Ocneanu
+`TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.RootOfUnity`, the positive-real parameter set is in
+`TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Positive`, and the identification with the Ocneanu
 trace of the geometric atomic model is in
 `TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Geometric`.
 
@@ -64,6 +65,8 @@ whenever `Q ≠ 0, 1`, and its value at `Q = 1` is the removable limit.
   particular `a_(l - 2) = a_(-2)` when `Q ^ l = 1`.
 * `TauCeti.wenzlParam_neg_natCast_eq_sum`: for the normalized geometric weights
   `p_i = Q ^ i / [r]_Q`, `i < r`, the sum `∑ i < j, p_i * p_j` is `a_(-r)(Q)`.
+* `TauCeti.mul_wenzlParam_natCast_sub` and `TauCeti.mul_wenzlParam_neg_natCast_sub`: converting
+  `a_(±(r + 1))(q ^ 2)` to their Markov parameters.
 
 ## References
 
@@ -333,5 +336,26 @@ theorem wenzlParam_neg_natCast_eq_sum {Q : K} (hQ : 1 + Q ≠ 0) (r : ℕ) :
   · simp [hZ]
   rw [eq_div_iff (mul_ne_zero hZ hZ), div_mul_eq_mul_div, div_eq_iff (mul_ne_zero hQ hZ)]
   linear_combination -(∑ k ∈ range (r + 1), Q ^ k) * key r
+
+/-! ### Markov parameter conversions -/
+
+/-- Projection parameter `a_(r + 1)(Q)` corresponds to Markov parameter `c * q ^ (2 * r + 1)`. -/
+theorem mul_wenzlParam_natCast_sub {q : Kˣ} (hQ : 1 + (q : K) ^ 2 ≠ 0) {r : ℕ} {c : K}
+    (hc : c * ∑ a ∈ range (r + 1), ((q : K) ^ 2) ^ a = 1) :
+    (q : K) * wenzlParam ((r + 1 : ℕ) : ℤ) ((q : K) ^ 2) - ((q⁻¹ : Kˣ) : K) *
+      (1 - wenzlParam ((r + 1 : ℕ) : ℤ) ((q : K) ^ 2)) = c * (q : K) ^ (2 * r + 1) := by
+  have hq := q.ne_zero; have hZ := right_ne_zero_of_mul_eq_one hc
+  rw [wenzlParam_natCast, Units.val_inv_eq_inv_val, geom_sum_succ' (n := r + 1)]; field_simp
+  linear_combination -((1 + (q : K) ^ 2) * (q : K) ^ (2 * r + 2)) * hc
+
+/-- Projection parameter `a_(-(r + 1))(Q)` corresponds to Markov parameter `-(c * q⁻¹)`. -/
+theorem mul_wenzlParam_neg_natCast_sub {q : Kˣ} (hQ : 1 + (q : K) ^ 2 ≠ 0) {r : ℕ} {c : K}
+    (hc : c * ∑ a ∈ range (r + 1), ((q : K) ^ 2) ^ a = 1) :
+    (q : K) * wenzlParam (-((r + 1 : ℕ) : ℤ)) ((q : K) ^ 2) - ((q⁻¹ : Kˣ) : K) *
+      (1 - wenzlParam (-((r + 1 : ℕ) : ℤ)) ((q : K) ^ 2)) = -(c * ((q⁻¹ : Kˣ) : K)) := by
+  have hq := q.ne_zero; have hZ := right_ne_zero_of_mul_eq_one hc
+  rw [wenzlParam_neg_natCast, Nat.add_sub_cancel, Units.val_inv_eq_inv_val]; field_simp
+  linear_combination -((1 + (q : K) ^ 2) * geom_sum_succ (x := (q : K) ^ 2) (n := r)) +
+    (1 + (q : K) ^ 2) * hc
 
 end TauCeti

@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
-public import TauCeti.RingTheory.PowerSeries.CoeffProd
+public import TauCeti.RingTheory.PowerSeries.Coeff.Prod
 
 /-!
 # Symmetric polynomials in a disjoint union of two alphabets

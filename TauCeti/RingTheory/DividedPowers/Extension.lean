@@ -16,7 +16,7 @@ import TauCeti.RingTheory.DividedPowers.Exp
 public import TauCeti.RingTheory.DividedPowers.Basic
 public import TauCeti.RingTheory.DividedPowers.Generators
 public import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.RingTheory.PowerSeries.Coeff.Prod
 
 /-!
 # Extension of divided powers along principal ideals, flat maps, and localizations

@@ -38,6 +38,8 @@ product into its two factors.
   `u - u⁻¹ ≠ 0`.
 * `Units.val_mul_val_add_val_inv`: for any unit `q` in a ring, `q * (q + q⁻¹) = 1 + q ^ 2`.
 * `Units.val_inv_mul_eq_val_add_val_inv`: if `u = 1 + q ^ 2`, then `q⁻¹ * u = q + q⁻¹`.
+* `Units.mul_sub_val_inv_mul_one_sub`: for a unit `q`,
+  `q * (q * η - q⁻¹ * (1 - η)) = (1 + q ^ 2) * η - 1`.
 * `Units.val_inv_add_val_neg_mul_inv_eq_one`: if `r + s = 1` for units, then
   `r⁻¹ + (-(s r⁻¹)) = 1`.
 * `Units.mul_inv_eq_inv_mul_sub_inv`: if `[p, u] = u` for a unit `u`, then `[p, u⁻¹] = -u⁻¹`.
@@ -85,6 +87,12 @@ theorem val_mul_val_add_val_inv (q : Rˣ) :
 theorem val_inv_mul_eq_val_add_val_inv {q u : Rˣ} (hu : (u : R) = 1 + (q : R) ^ 2) :
     ((q⁻¹ * u : Rˣ) : R) = (q : R) + ↑q⁻¹ := by
   rw [Units.val_mul, hu, ← q.val_mul_val_add_val_inv, ← mul_assoc, q.inv_mul, one_mul]
+
+/-- Converting a projection parameter `η` to the scaled Markov parameter `q * z`:
+`q * (q * η - q⁻¹ * (1 - η)) = (1 + q ^ 2) * η - 1`. -/
+theorem mul_sub_val_inv_mul_one_sub (q : Rˣ) (η : R) :
+    (q : R) * ((q : R) * η - ↑q⁻¹ * (1 - η)) = (1 + (q : R) ^ 2) * η - 1 := by
+  rw [mul_sub, ← mul_assoc, ← sq, ← mul_assoc, Units.mul_inv, one_mul, add_mul, one_mul]; abel
 
 /-- If `r + s = 1` for units `r` and `s`, then `r⁻¹ + (-(s r⁻¹)) = 1`. This trades a pair adding
 up to one for another such pair whose first entry is `r⁻¹`, as in the Steinberg relation. -/
