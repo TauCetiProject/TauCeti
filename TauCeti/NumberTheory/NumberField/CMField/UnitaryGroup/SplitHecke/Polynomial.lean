@@ -130,6 +130,7 @@ variable {ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W}
   {w : HeightOneSpectrum (𝓞 E)} {hw : w.conjPlace ≠ w} {v : W} {P P' : A[X]}
 
 /-- Characterization of `HasSplitHeckePolynomialAt`. -/
+@[grind =]
 theorem hasSplitHeckePolynomialAt_iff :
     ρ.HasSplitHeckePolynomialAt w hw v P ↔
       v ∈ ρ.splitSphericalVectors w hw ∧
@@ -242,6 +243,7 @@ variable {ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W}
   {v : W} {P P' : HeightOneSpectrum (𝓞 E) → A[X]}
 
 /-- Characterization of `IsSplitHeckeEigenform`. -/
+@[grind =]
 theorem isSplitHeckeEigenform_iff :
     ρ.IsSplitHeckeEigenform v P ↔
       v ≠ 0 ∧
@@ -281,6 +283,7 @@ variable {ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W}
   {S S' : Set (HeightOneSpectrum (𝓞 E))} {v : W} {P : HeightOneSpectrum (𝓞 E) → A[X]}
 
 /-- Characterization of `IsSphericalOff`. -/
+@[grind =]
 theorem isSphericalOff_iff :
     ρ.IsSphericalOff S v P ↔
       v ≠ 0 ∧

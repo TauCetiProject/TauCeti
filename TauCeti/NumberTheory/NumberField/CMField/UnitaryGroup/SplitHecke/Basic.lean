@@ -205,6 +205,15 @@ theorem weightSpace_le_splitSphericalVectors {S : Set (HeightOneSpectrum (𝓞 E
   have hgS := supportedOn_mono hsub hg.2
   simpa using hv ⟨g, hg.1, hgS⟩
 
+/-- Elements of `G_f` trivial at `w` and `w.conjPlace` commute with the action of
+`ofSplitPlace E ι w hw x`. -/
+theorem apply_ofSplitPlace_comm {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
+    (x : GL ι (w.adicCompletion E)) (y : W) :
+    ρ g (ρ (ofSplitPlace E ι w hw x) y) = ρ (ofSplitPlace E ι w hw x) (ρ g y) := by
+  rw [← mul_apply_eq_comp, ← map_mul, (commute_ofSplitPlace hw hg x).eq, map_mul,
+    mul_apply_eq_comp]
+
 /-! ### The Hecke operators `T_{w,j}` -/
 
 variable {n : ℕ} (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
@@ -301,15 +310,6 @@ theorem map_splitHeckeOperator_apply {W' : Type*} [AddCommMonoid W'] [Module A W
   exact heckeOperator_apply_map (QuotientGroup.finite_support_indicator_doubleCoset
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
     (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _) L (fun x _ ↦ hL x) v
-
-/-- Elements of `G_f` trivial at `w` and `w.conjPlace` commute with the action of
-`ofSplitPlace E (Fin n) w hw x`. -/
-theorem apply_ofSplitPlace_comm {g : finiteAdelicUnitaryGroup E (Fin n)}
-    (hg : g ∈ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
-    (x : GL (Fin n) (w.adicCompletion E)) (y : W) :
-    ρ g (ρ (ofSplitPlace E (Fin n) w hw x) y) = ρ (ofSplitPlace E (Fin n) w hw x) (ρ g y) := by
-  rw [← mul_apply_eq_comp, ← map_mul, (commute_ofSplitPlace hw hg x).eq, map_mul,
-    mul_apply_eq_comp]
 
 /-- **Elements trivial at `w` and `conj w` commute with `T_{w,j}`.** -/
 theorem splitHeckeOperator_apply_comm {g : finiteAdelicUnitaryGroup E (Fin n)}
