@@ -621,13 +621,6 @@ end FiniteDimensional
 
 end LinearMap
 
-/-- The whole open set of `E × D` is the product of the whole open sets of `E` and `D`. This is
-the hypothesis `hV` of the kernel API for distributions on the whole product space. -/
-theorem TopologicalSpace.Opens.coe_top_prod {E D : Type*} [TopologicalSpace E]
-    [TopologicalSpace D] :
-    ((⊤ : Opens (E × D)) : Set (E × D)) = ((⊤ : Opens E) : Set E) ×ˢ ((⊤ : Opens D) : Set D) := by
-  simp
-
 /-! ### Operators and their kernels -/
 
 namespace Distribution

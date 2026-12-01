@@ -18,6 +18,8 @@ instance, as Mathlib does for `Closeds`, `Clopens`, `Compacts` and `CompactOpens
 
 * `TopologicalSpace.Opens.instSProd`: the open set `U ×ˢ V` of `X × Y`, with `coe_prod` and
   `mem_prod`.
+* `TopologicalSpace.Opens.coe_top_prod`: the whole open set of `X × Y` is the product of the
+  whole open sets.
 -/
 
 @[expose] public section
@@ -38,5 +40,11 @@ theorem coe_prod (U : Opens X) (V : Opens Y) :
 @[simp]
 theorem mem_prod {U : Opens X} {V : Opens Y} {p : X × Y} : p ∈ U ×ˢ V ↔ p.1 ∈ U ∧ p.2 ∈ V :=
   Iff.rfl
+
+/-- The whole open set of `X × Y` is the product of the whole open sets of `X` and `Y`. This is
+the hypothesis `hV` of the Schwartz kernel API for distributions on the whole product space. -/
+theorem coe_top_prod :
+    ((⊤ : Opens (X × Y)) : Set (X × Y)) = ((⊤ : Opens X) : Set X) ×ˢ ((⊤ : Opens Y) : Set Y) := by
+  simp
 
 end TopologicalSpace.Opens

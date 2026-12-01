@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
+import TauCeti.Topology.Sets.Opens.Prod
 
 /-!
 # The Schwartz kernel of a pseudodifferential operator
