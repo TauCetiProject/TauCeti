@@ -32,8 +32,7 @@ most `B * ∑ⱼ xⱼ ^ 2` (`TauCeti.norm_exp_ofReal_sum_mul_I_sub_prod_mul_exp_
 `‖∏ⱼ (1 + xⱼ * I)‖ ^ 2 = ∏ⱼ (1 + xⱼ ^ 2)` (`TauCeti.sq_norm_prod_one_add_ofReal_mul_I`, from
 `‖1 + x * I‖ ^ 2 = 1 + x ^ 2`, `TauCeti.sq_norm_one_add_ofReal_mul_I`). This is McLeish's product
 expansion of a characteristic function, in which `∏ⱼ (1 + xⱼ * I)` is a martingale when the `xⱼ`
-are martingale differences. The `L²` bound `‖exp (x * I) - z * c‖ ^ 2 ≤ 2 + 2 * ‖z‖ ^ 2` for
-`‖c‖ ≤ 1` (`TauCeti.sq_norm_exp_ofReal_mul_I_sub_mul_le`) controls the error of the expansion.
+are martingale differences.
 
 ## References
 
@@ -228,13 +227,5 @@ theorem norm_exp_ofReal_sum_mul_I_sub_prod_mul_exp_le {ι : Type*} (s : Finset �
     (norm_exp_ofReal_mul_I_sub_one_add_mul_exp_le ((hB j hj).trans hB1)).trans ?_
   rw [_root_.pow_succ, sq_abs, mul_comm]
   exact mul_le_mul_of_nonneg_right (hB j hj) (sq_nonneg _)
-
-/-- For `‖c‖ ≤ 1`, the squared distance from `exp (x * I)` to `z * c` is at most
-`2 + 2 * ‖z‖ ^ 2`. -/
-theorem sq_norm_exp_ofReal_mul_I_sub_mul_le (x : ℝ) (z : ℂ) {c : ℂ} (hc : ‖c‖ ≤ 1) :
-    ‖exp (x * I) - z * c‖ ^ 2 ≤ 2 + 2 * ‖z‖ ^ 2 := by
-  have h := (norm_sub_le (exp (x * I)) (z * c)).trans (add_le_add (norm_exp_ofReal_mul_I _).le
-    ((norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hc)))
-  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h 2, sq_nonneg (‖z‖ - 1)]
 
 end TauCeti

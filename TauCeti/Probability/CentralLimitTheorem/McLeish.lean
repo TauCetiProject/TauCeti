@@ -11,6 +11,7 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Martingale.Difference.Array
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
@@ -456,8 +457,9 @@ private lemma tendsto_integral_exp_stopSq (hX : IsMartingaleDiffArray μ ℱ k X
       integral_charProd hY t n (fun i hi ↦ integrable_charProd_stopSq hX hc t hi.le (hM n))
         (fun i hi ↦ integrable_smul_charProd_stopSq hX _ t hi), one_mul]
   -- The integrands are bounded in `L²` by `2 + 2 ‖Tₙ‖²`.
-  have hbd (n : ℕ) (ω : Ω) := sq_norm_exp_ofReal_mul_I_sub_mul_le
-    (∑ j ∈ range (k n), t * stopSq X (σ2 + 1) n j ω) (charProd (stopSq X (σ2 + 1)) t n (k n) ω) hc₀
+  have hbd (n : ℕ) (ω : Ω) := sq_norm_sub_mul_le
+    (norm_exp_ofReal_mul_I (∑ j ∈ range (k n), t * stopSq X (σ2 + 1) n j ω)).le
+    (charProd (stopSq X (σ2 + 1)) t n (k n) ω) hc₀
   have hT2 (n : ℕ) := integrable_sq_norm_charProd_stopSq hX hc t (le_refl (k n)) (hM n)
   have hbi (n : ℕ) : Integrable
       (fun ω ↦ 2 + 2 * ‖charProd (stopSq X (σ2 + 1)) t n (k n) ω‖ ^ 2) μ :=

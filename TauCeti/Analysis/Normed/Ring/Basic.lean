@@ -25,7 +25,8 @@ with `‖u‖ < 1` in a nontrivial normed ring visit every open interval `(a, b)
 `a * ‖u⁻¹‖ < b`.
 
 The affine estimate `TauCeti.sub_mul_mem_closedBall_of_norm_le` bounds the distance of
-`w₀ - w₁ * u` from `w₀` using a bound on the norm of `u`.
+`w₀ - w₁ * u` from `w₀` using a bound on the norm of `u`. For `‖w‖ ≤ 1` and `‖c‖ ≤ 1`,
+`‖w - z * c‖ ^ 2 ≤ 2 + 2 * ‖z‖ ^ 2` (`TauCeti.sq_norm_sub_mul_le`).
 
 Among the former are the estimates `‖e * a - c‖ ≤ ‖e‖ ‖a - b‖ + ‖e * b - c‖`
 (`TauCeti.norm_mul_sub_le_left`) and `‖a * e - c‖ ≤ ‖a - b‖ ‖e‖ + ‖b * e - c‖`
@@ -53,6 +54,13 @@ theorem sub_mul_mem_closedBall_of_norm_le {R : Type*} [NonUnitalSeminormedRing R
     w₀ - w₁ * u ∈ Metric.closedBall w₀ (‖w₁‖ * ρ) := by
   rw [mem_closedBall_iff_norm, sub_sub_cancel_left, norm_neg]
   exact norm_mul_le_of_le le_rfl hu
+
+/-- If `‖w‖ ≤ 1` and `‖c‖ ≤ 1`, the squared norm of `w - z * c` is at most `2 + 2 * ‖z‖ ^ 2`. -/
+theorem sq_norm_sub_mul_le {R : Type*} [NonUnitalSeminormedRing R] {w c : R} (hw : ‖w‖ ≤ 1)
+    (z : R) (hc : ‖c‖ ≤ 1) : ‖w - z * c‖ ^ 2 ≤ 2 + 2 * ‖z‖ ^ 2 := by
+  have h := (norm_sub_le w (z * c)).trans
+    (add_le_add hw (norm_mul_le_of_le le_rfl hc |>.trans_eq (mul_one _)))
+  nlinarith [pow_le_pow_left₀ (norm_nonneg _) h 2, sq_nonneg (‖z‖ - 1)]
 
 /-- A product of two elements in the open unit ball again belongs to the open unit ball. -/
 theorem norm_mul_lt_one {K : Type*} [NonUnitalSeminormedRing K] (u v : K) (hu : ‖u‖ < 1)
