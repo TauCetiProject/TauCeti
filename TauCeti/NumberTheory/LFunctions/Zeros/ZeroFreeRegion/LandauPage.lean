@@ -211,7 +211,7 @@ most `Q` that have real zeros at or above `1 - c / log Q`, for one absolute `c >
 same primitive inducing character. Neither character is assumed quadratic, and the levels at
 which the characters are presented need not be bounded by `Q`. A pole is not counted as a
 zero. -/
-theorem exists_primitiveDirichletCharacter_of_eq_of_near_one_real_zeros :
+theorem exists_primitiveDirichletCharacterOf_eq_of_near_one_real_zeros :
     ∃ c : ℝ, 0 < c ∧ ∀ {M N : ℕ} [NeZero M] [NeZero N]
       {χ : DirichletCharacter ℂ M} {ψ : DirichletCharacter ℂ N} {Q β γ : ℝ},
       (χ.conductor : ℝ) ≤ Q → (ψ.conductor : ℝ) ≤ Q →

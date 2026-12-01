@@ -56,7 +56,7 @@ theorem meromorphicOrderAt_LFunction_of_re_neg {N : ℕ} [NeZero N]
     let : NeZero χ.conductor := ⟨χ.conductor_ne_zero⟩
     let ψ := χ.primitiveCharacter
     have hψ : ψ.IsPrimitive := χ.primitiveCharacter_isPrimitive
-    rw [← χ.changeLevel_primitiveCharacter, meromorphicOrderAt_LFunction_changeLevel _ _ hs.ne]
+    rw [← meromorphicOrderAt_LFunction_primitiveCharacter χ hs.ne]
     have hψz : ψ.LFunction s = 0 :=
       (LFunction_changeLevel_eq_zero_iff ψ χ.conductor_dvd_level hs.ne (.inr hs1)).mp
         (by simpa only [ψ, χ.changeLevel_primitiveCharacter] using hz)
