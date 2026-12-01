@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.FrobeniusReciprocity
 
 /-!
 # Induction from the whole group
@@ -14,9 +13,9 @@ public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 For a continuous representation `ρ` of a locally compact group `Γ` on `U`, continuous induction
 from `H = Γ` returns `ρ`: evaluation at `1` is an isomorphism of continuous representations
 `Ind_Γ^Γ (Res ρ) ≅ ρ`, and as a map of topological modules it is a homeomorphism from the induced
-module, with the compact-open topology, onto `U`, with inverse `u ↦ (x ↦ ρ(x) u)`. These are the
-two `H = Γ` checks of ArithmeticGaloisRepresentations §1.3, continuous induction and the topology
-of the induced module.
+module, with the compact-open topology, onto `U`, with inverse `u ↦ (x ↦ ρ(x) u)`. The inverse is
+the coinduction form of Frobenius reciprocity `TauCeti.ContinuousRep.resIndHomEquiv` applied to the
+identity of the restriction.
 
 The restriction is along the inclusion `TauCeti.ContinuousMonoidHom.subgroupSubtype ⊤` of the top
 subgroup, so that `Ind_Γ^Γ` is literally `TauCeti.ContinuousRep.ind ⊤`.
@@ -41,11 +40,13 @@ variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup �
   [LocallyCompactSpace Γ] [Ring A] [TopologicalSpace A] [AddCommGroup U] [Module A U]
   [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousSMul A U]
 
-/-- The orbit map `x ↦ ρ x u` of `u` as an element of the module induced from `Γ` to `Γ`. -/
-private def indTopOrbit (ρ : ContinuousRep Γ A U) (u : U) :
-    indV ⊤ (ρ.res (ContinuousMonoidHom.subgroupSubtype ⊤)) :=
-  ⟨⟨fun x => ρ x u, ρ.continuous_orbit u⟩, (mem_indV _).2 fun h x => by
-    simp [ContinuousMap.coe_mk, map_mul, mul_apply_eq_comp]⟩
+omit [IsTopologicalGroup Γ] [LocallyCompactSpace Γ] in
+/-- An element `f` of the module induced from `Γ` to `Γ` is determined by `f 1`:
+`f x = ρ x (f 1)`. -/
+private theorem indV_top_apply (ρ : ContinuousRep Γ A U)
+    (f : indV ⊤ (ρ.res (ContinuousMonoidHom.subgroupSubtype ⊤))) (x : Γ) :
+    (f : C(Γ, U)) x = ρ x ((f : C(Γ, U)) 1) := by
+  simpa using (mem_indV _).1 f.property ⟨x, Subgroup.mem_top x⟩ 1
 
 /-- **Induction from the whole group.** Evaluation at `1` is an isomorphism of continuous
 representations from `Ind_Γ^Γ` of the restriction of `ρ` to the top subgroup onto `ρ`; its inverse
@@ -53,24 +54,16 @@ sends `u` to the orbit map `x ↦ ρ x u`. -/
 noncomputable def indTopIso (ρ : ContinuousRep Γ A U) :
     Iso (ind ⊤ (ρ.res (ContinuousMonoidHom.subgroupSubtype ⊤))) ρ where
   toFun f := (f : C(Γ, U)) 1
-  invFun := indTopOrbit ρ
+  invFun := resIndHomEquiv (Hom.id _)
   map_add' _ _ := (rfl)
   map_smul' _ _ := (rfl)
   left_inv f := Subtype.ext <| ContinuousMap.ext fun x => by
-    have h := (mem_indV _).1 f.property ⟨x, Subgroup.mem_top x⟩ 1
-    simp only [mul_one, res_apply, ContinuousMonoidHom.subgroupSubtype_apply] at h
-    exact h.symm
-  right_inv u := by
-    simp [indTopOrbit]
+    simp [indV_top_apply ρ f x]
+  right_inv _ := by simp
   isIntertwining' g := LinearMap.ext fun f => by
-    have h := (mem_indV _).1 f.property ⟨g, Subgroup.mem_top g⟩ 1
-    simp only [mul_one, res_apply, ContinuousMonoidHom.subgroupSubtype_apply] at h
-    simp [h]
+    simp [indV_top_apply ρ f g]
   continuous_toFun := (continuous_eval_const (1 : Γ)).comp continuous_subtypeVal
-  continuous_invFun := by
-    refine continuous_induced_rng.2 ?_
-    exact (ContinuousMap.curry ⟨fun p : U × Γ => ρ p.2 p.1,
-      ρ.continuous_action.comp continuous_swap⟩).continuous
+  continuous_invFun := map_continuous (resIndHomEquiv (Hom.id _))
 
 @[simp]
 theorem indTopIso_apply (ρ : ContinuousRep Γ A U)
@@ -81,12 +74,9 @@ theorem indTopIso_apply (ρ : ContinuousRep Γ A U)
 @[simp]
 theorem indTopIso_symm_apply_apply (ρ : ContinuousRep Γ A U) (u : U) (x : Γ) :
     ((indTopIso ρ).symm u : C(Γ, U)) x = ρ x u := by
-  have h : (indTopIso ρ).symm u = indTopOrbit ρ u := by
-    apply EquivLike.injective (indTopIso ρ)
-    rw [Iso.apply_symm_apply, indTopIso_apply]
-    simp [indTopOrbit]
-  rw [h]
-  rfl
+  have h : (indTopIso ρ).symm u = resIndHomEquiv (Hom.id _) u := by
+    simpa using (indTopIso ρ).symm_apply_apply (resIndHomEquiv (Hom.id _) u)
+  simp [h]
 
 end ContinuousRep
 
