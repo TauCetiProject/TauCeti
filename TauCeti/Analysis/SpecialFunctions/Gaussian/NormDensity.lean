@@ -19,8 +19,8 @@ Gaussian-character integral on `ι → ℂ`
 ∫ x : ι → ℂ, exp (-∑ j, ‖x j‖ ^ 2) * 𝐞 (t * (∑ j, ‖x j‖ ^ 2) / 2) = π ^ n * ((1 - πit) ^ n)⁻¹
 ```
 via `TauCeti.integral_cexp_neg_sum_mul_norm_sq_add`, and applies Fourier inversion
-(`TauCeti.integral_fourierChar_smul_inv_pow`) to evaluate the Fourier-inverted Gaussian
-norm-density integral
+(`TauCeti.integral_fourierChar_smul_add_two_pi_I_mul_pow_inv`) to evaluate the Fourier-inverted
+Gaussian norm-density integral
 ```text
 ∫ t : ℝ, 𝐞 (-t * α / 2) • ∫ x : ι → ℂ, exp (-∑ j, ‖x j‖ ^ 2) * 𝐞 (t * (∑ j, ‖x j‖ ^ 2) / 2)
   = 2 * π ^ n * α ^ (n - 1) * exp (-α) / (n - 1)!
@@ -88,14 +88,8 @@ theorem integral_fourierChar_smul_integral_cexp_neg_sum_norm_sq_mul_fourierChar 
           Real.fourierChar (t * (∑ j, ‖x j‖ ^ 2) / 2)) =
       2 * (Real.pi : ℂ) ^ Fintype.card ι * (α : ℂ) ^ (Fintype.card ι - 1) * cexp (-α) /
         ((Fintype.card ι - 1).factorial : ℂ) := by
-  simp_rw [integral_cexp_neg_sum_norm_sq_mul_fourierChar]
-  have hconst : (fun t : ℝ ↦ Real.fourierChar (-t * α / 2) •
-        ((Real.pi : ℂ) ^ Fintype.card ι * ((1 - Real.pi * Complex.I * t) ^ Fintype.card ι)⁻¹)) =
-      fun t : ℝ ↦ (Real.pi : ℂ) ^ Fintype.card ι *
-        (Real.fourierChar (-t * α / 2) • ((1 - Real.pi * Complex.I * t) ^ Fintype.card ι)⁻¹) := by
-    ext t
-    simp [Circle.smul_def, smul_eq_mul, mul_left_comm]
-  rw [hconst, integral_const_mul]
+  simp_rw [integral_cexp_neg_sum_norm_sq_mul_fourierChar, ← mul_smul_comm]
+  rw [integral_const_mul]
   have hsub := MeasureTheory.Measure.integral_comp_mul_left
     (fun t : ℝ ↦ Real.fourierChar (-t * α / 2) •
       ((1 - Real.pi * Complex.I * t) ^ Fintype.card ι)⁻¹) (-2 : ℝ)
@@ -116,7 +110,8 @@ theorem integral_fourierChar_smul_integral_cexp_neg_sum_norm_sq_mul_fourierChar 
   have hint_t : ∫ t : ℝ, Real.fourierChar (-t * α / 2) •
         ((1 - Real.pi * Complex.I * t) ^ Fintype.card ι)⁻¹ =
       2 * ((α : ℂ) ^ (Fintype.card ι - 1) * cexp (-α) / ((Fintype.card ι - 1).factorial : ℂ)) := by
-    have h1 := integral_fourierChar_smul_inv_pow (a := (1 : ℂ)) (by norm_num) hι hα
+    have h1 := integral_fourierChar_smul_add_two_pi_I_mul_pow_inv
+      (a := (1 : ℂ)) (by norm_num) hι hα
     rw [one_mul, hsub', Complex.real_smul] at h1
     push_cast at h1
     linear_combination 2 * h1

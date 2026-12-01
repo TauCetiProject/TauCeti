@@ -33,9 +33,9 @@ Specializing to `s = n : ℕ` (`2 ≤ n`) gives the inverse-power Fourier integr
   for `1 < s.re` and `a.re ≠ 0`.
 * `TauCeti.fourierInv_add_two_pi_I_mul_cpow_neg`: Fourier inversion of `ω ↦ (a + 2πiω) ^ (-s)` on
   `ℝ` for `1 < s.re` and `0 < a.re`.
-* `TauCeti.integral_fourierChar_smul_inv_pow`,
-  `TauCeti.integral_fourierChar_smul_inv_pow_of_nonpos`: explicit natural-power forms (`α > 0`
-  for `2 ≤ n`, and `α ≤ 0` for all `n : ℕ`).
+* `TauCeti.integral_fourierChar_smul_add_two_pi_I_mul_pow_inv`,
+  `TauCeti.integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_of_nonpos`: explicit natural-power
+  forms (`α > 0` for `2 ≤ n`, and `α ≤ 0` for all `n : ℕ`).
 
 ## References
 
@@ -166,14 +166,8 @@ theorem fourierInv_add_two_pi_I_mul_cpow_neg {s a : ℂ} (hs : 1 < s.re) (ha : 0
   have hinv := congrFun (hf_cont.fourierInv_fourier_eq hf_int hf_fourier_int) α
   rw [hf_fourier, Real.fourierInv_eq] at hinv
   rw [Real.fourierInv_eq]
-  have hpull : ∫ ω : ℝ, Real.fourierChar (inner ℝ ω α) •
-        (Complex.Gamma s * (a + 2 * Real.pi * Complex.I * ω) ^ (-s)) =
-      Complex.Gamma s * ∫ ω : ℝ, Real.fourierChar (inner ℝ ω α) •
-        (a + 2 * Real.pi * Complex.I * ω) ^ (-s) := by
-    rw [← integral_const_mul]
-    congr 1; ext ω
-    simp [Circle.smul_def, smul_eq_mul, mul_left_comm]
-  rw [hpull] at hinv
+  simp_rw [← mul_smul_comm] at hinv
+  rw [integral_const_mul] at hinv
   have hres : ∫ ω : ℝ, Real.fourierChar (inner ℝ ω α) •
         (a + 2 * Real.pi * Complex.I * ω) ^ (-s) = f α / Complex.Gamma s :=
     eq_div_of_mul_eq hγ (by rw [mul_comm]; exact hinv)
@@ -182,8 +176,8 @@ theorem fourierInv_add_two_pi_I_mul_cpow_neg {s a : ℂ} (hs : 1 < s.re) (ha : 0
   · simp [f, indicator_of_mem hα]
   · simp [f, indicator_of_notMem hα]
 
-private theorem integral_fourierChar_smul_inv_pow_eq_indicator {a : ℂ} (ha : 0 < a.re) {n : ℕ}
-    (hn : 2 ≤ n) (α : ℝ) :
+private theorem integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_eq_indicator {a : ℂ}
+    (ha : 0 < a.re) {n : ℕ} (hn : 2 ≤ n) (α : ℝ) :
     ∫ ω : ℝ, Real.fourierChar (ω * α) • ((a + 2 * Real.pi * Complex.I * ω) ^ n)⁻¹ =
       (Ioi (0 : ℝ)).indicator
         (fun t : ℝ ↦ (t : ℂ) ^ (n - 1) * cexp (-(a * t)) / ((n - 1).factorial : ℂ)) α := by
@@ -205,11 +199,11 @@ private theorem integral_fourierChar_smul_inv_pow_eq_indicator {a : ℂ} (ha : 0
 
 /-- Explicit inverse-power Fourier integral for natural `n ≥ 2`, `0 < a.re`, and `0 < α`:
 `∫ ω : ℝ, 𝐞 (ω * α) • ((a + 2πiω) ^ n)⁻¹ = α ^ (n - 1) * exp (-(a * α)) / (n - 1)!`. -/
-theorem integral_fourierChar_smul_inv_pow {a : ℂ} (ha : 0 < a.re) {n : ℕ} (hn : 2 ≤ n)
-    {α : ℝ} (hα : 0 < α) :
+theorem integral_fourierChar_smul_add_two_pi_I_mul_pow_inv {a : ℂ} (ha : 0 < a.re) {n : ℕ}
+    (hn : 2 ≤ n) {α : ℝ} (hα : 0 < α) :
     ∫ ω : ℝ, Real.fourierChar (ω * α) • ((a + 2 * Real.pi * Complex.I * ω) ^ n)⁻¹ =
       (α : ℂ) ^ (n - 1) * cexp (-(a * α)) / ((n - 1).factorial : ℂ) := by
-  rw [integral_fourierChar_smul_inv_pow_eq_indicator ha hn α, indicator_of_mem hα]
+  rw [integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_eq_indicator ha hn α, indicator_of_mem hα]
 
 private theorem not_integrable_fourierChar_smul_inv_add_two_pi_I_mul {a : ℂ} (ha : a.re ≠ 0)
     (α : ℝ) :
@@ -245,8 +239,8 @@ private theorem not_integrable_fourierChar_smul_inv_add_two_pi_I_mul {a : ℂ} (
 `ω ↦ 𝐞 (ω * α) • ((a + 2πiω) ^ n)⁻¹` over `ℝ` equals `0`: for `2 ≤ n` this comes from Fourier
 inversion (the one-sided Gamma kernel vanishes on `(-∞, 0]`), while for `n ≤ 1` the integrand is
 not integrable on `ℝ` and `0` is the default Bochner value of an undefined integral. -/
-theorem integral_fourierChar_smul_inv_pow_of_nonpos {a : ℂ} (ha : 0 < a.re) (n : ℕ)
-    {α : ℝ} (hα : α ≤ 0) :
+theorem integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_of_nonpos {a : ℂ} (ha : 0 < a.re)
+    (n : ℕ) {α : ℝ} (hα : α ≤ 0) :
     ∫ ω : ℝ, Real.fourierChar (ω * α) • ((a + 2 * Real.pi * Complex.I * ω) ^ n)⁻¹ = 0 := by
   match n with
   | 0 =>
@@ -260,7 +254,7 @@ theorem integral_fourierChar_smul_inv_pow_of_nonpos {a : ℂ} (ha : 0 < a.re) (n
     simpa only [pow_one] using
       integral_undef (not_integrable_fourierChar_smul_inv_add_two_pi_I_mul ha.ne' α)
   | n + 2 =>
-    rw [integral_fourierChar_smul_inv_pow_eq_indicator ha (by omega) α,
+    rw [integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_eq_indicator ha (by omega) α,
       indicator_of_notMem (not_lt.mpr hα)]
 
 end TauCeti
