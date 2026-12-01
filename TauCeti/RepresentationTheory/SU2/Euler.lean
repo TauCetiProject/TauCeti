@@ -141,11 +141,15 @@ theorem coe_euler (α β γ : ℝ) :
       !![Real.cos (β / 2) * exp (I * ((α + γ) / 2)), Real.sin (β / 2) * exp (I * ((α - γ) / 2));
         -(Real.sin (β / 2) * exp (-(I * ((α - γ) / 2)))),
           Real.cos (β / 2) * exp (-(I * ((α + γ) / 2)))] := by
-  rw [euler_def, Submonoid.coe_mul, Submonoid.coe_mul, coe_torusExp, coe_torusExp,
-    coe_eulerMiddle]
+  -- the phases of the two torus factors combine to the half-sum and half-difference angles
+  have hp (s t u : ℂ) (h : s + t = u) : exp s * exp t = exp u := by rw [← exp_add, h]
+  rw [← hp ((α / 2 : ℝ) * I) ((γ / 2 : ℝ) * I) (I * ((α + γ) / 2)) (by push_cast; ring),
+    ← hp ((α / 2 : ℝ) * I) (-((γ / 2 : ℝ) * I)) (I * ((α - γ) / 2)) (by push_cast; ring),
+    ← hp (-((α / 2 : ℝ) * I)) ((γ / 2 : ℝ) * I) (-(I * ((α - γ) / 2))) (by push_cast; ring),
+    ← hp (-((α / 2 : ℝ) * I)) (-((γ / 2 : ℝ) * I)) (-(I * ((α + γ) / 2))) (by push_cast; ring),
+    euler_def, Submonoid.coe_mul, Submonoid.coe_mul, coe_torusExp, coe_torusExp, coe_eulerMiddle]
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_diagonal, Matrix.diagonal_mul] <;> ring_nf <;> rw [Complex.exp_add] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_diagonal, Matrix.diagonal_mul] <;> ring
 
 /-! ### Covering and bijectivity -/
 
