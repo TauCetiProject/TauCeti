@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.ShearedTorus.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.Data.Int.Interval
+import TauCeti.Geometry.Manifold.Morse.Bott.HomologyFiltration
 
 /-!
 # The critical-value spectral sequence of the sheared torus
@@ -326,17 +327,17 @@ noncomputable def shearedTorusPageXIsoGraded (r : ℤ) (hr : 2 ≤ r) (pq : ℤ 
     (fun C ↦ by fin_cases C <;> norm_num) (fun C ↦ by fin_cases C <;> norm_num) r hr pq
     (by lia) (by lia)
 
-/-- **A graded piece of the homology of the model vanishes where the first page does.** The late
-page `|q| + 3` at `(p, q)` is the graded piece there, and it vanishes with the first page. -/
+/-- **A graded piece of the homology of the model vanishes where the first page does**
+(`TauCeti.BottChainData.isZero_graded_of_isZero_page_two`). -/
 theorem isZero_shearedTorusGraded_of_isZero_page_two (pq : ℤ × ℤ)
     (h : IsZero (((shearedTorusSpectralSequence boundary hboundary F hF S hboundaryS hFS).page 2).X
       pq)) :
     IsZero (shearedTorusGraded boundary hboundary F hF S hboundaryS hFS pq) :=
-  ((shearedTorusSpectralSequence boundary hboundary F hF S hboundaryS hFS).isZero_page_X_of_le
-    le_rfl h (|pq.2| + 3) (by have := abs_nonneg pq.2; lia)).of_iso
-    (shearedTorusPageXIsoGraded boundary hboundary F hF S hboundaryS hFS (|pq.2| + 3)
-      (by have := abs_nonneg pq.2; lia) pq (by have := le_abs_self pq.2; lia)
-      (by have := neg_abs_le pq.2; lia)).symm
+  (shearedTorus boundary hboundary F hF).isZero_graded_of_isZero_page_two _
+    (shearedTorus_pushforward_eq_zero_of_intCast_le boundary hboundary F hF)
+    (shearedTorus_boundary_mem hboundary F hF hboundaryS)
+    (shearedTorus_pushforward_mem hboundary hF hFS) (monotone_intCast_sub 1) (q₀ := 0) (q₁ := 2)
+    (fun C ↦ by fin_cases C <;> norm_num) (fun C ↦ by fin_cases C <;> norm_num) pq h
 
 /-- **The graded pieces of the homology of the model vanish outside the bands `0` and `1`.** -/
 theorem isZero_shearedTorusGraded_of_snd_ne (pq : ℤ × ℤ) (h : pq.2 ≠ 0 ∧ pq.2 ≠ 1) :

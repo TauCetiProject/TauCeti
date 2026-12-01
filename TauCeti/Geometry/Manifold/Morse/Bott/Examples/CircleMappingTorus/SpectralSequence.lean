@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.CircleMappingTorus.B
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.Data.Int.Interval
+import TauCeti.Geometry.Manifold.Morse.Bott.HomologyFiltration
 
 /-!
 # The critical-value spectral sequence of the torus model of `cos θ`
@@ -316,10 +317,11 @@ noncomputable def circleMappingTorusPageXIsoGraded (r : ℤ) (hr : 2 ≤ r) (pq 
 cells**, for every monodromy `u`. -/
 theorem isZero_circleMappingTorusGraded (pq : ℤ × ℤ) (h₀ : pq ≠ (0, 0)) (h₁ : pq ≠ (-1, 0))
     (h₂ : pq ≠ (-2, 1)) (h₃ : pq ≠ (-3, 1)) : IsZero (circleMappingTorusGraded R u pq) :=
-  (isZero_circleMappingTorusSpectralSequence_page_X u (|pq.2| + 3)
-    (by have := abs_nonneg pq.2; lia) pq h₀ h₁ h₂ h₃).of_iso
-    (circleMappingTorusPageXIsoGraded R u (|pq.2| + 3) (by have := abs_nonneg pq.2; lia) pq
-      (by have := le_abs_self pq.2; lia) (by have := neg_abs_le pq.2; lia)).symm
+  (circleMappingTorus R u).isZero_graded_of_isZero_page_two _
+    (fun C D _ ↦ circleMappingTorus_pushforward u C D) (circleMappingTorus_boundary_mem u)
+    (circleMappingTorus_pushforward_mem u) (monotone_intCast_sub 1) (q₀ := 0) (q₁ := 2)
+    (fun C ↦ by fin_cases C <;> norm_num) (fun C ↦ by fin_cases C <;> norm_num) pq
+    (isZero_circleMappingTorusSpectralSequence_page_two_X u pq h₀ h₁ h₂ h₃)
 
 variable (R) in
 /-- **The graded pieces of the homology of the torus model at the cells.** At the position
