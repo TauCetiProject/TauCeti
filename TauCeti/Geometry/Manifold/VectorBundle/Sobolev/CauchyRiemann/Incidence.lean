@@ -429,9 +429,12 @@ theorem isComplexPositive_sobolevLDetLineEquivPi_comp_equiv_iff
         SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLine) :
     IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc (x ∘ σ) h' z) ↔
       IsComplexPositive (sobolevLDetLineEquivPi A hD hDs hc x h z) := by
-  rw [sobolevLDetLineEquivPi_comp_equiv A hD hDs hc x σ h h', LinearEquiv.trans_apply]
   -- The reindexing is complex linear: it is the realification of the complex reindexing.
-  exact isComplexPositive_detLineCongr_iff (LinearEquiv.piCongrLeft ℂ (fun i ↦ V (x i)) σ).symm
+  have he : (LinearEquiv.piCongrLeft ℂ (fun i ↦ V (x i)) σ).symm.restrictScalars ℝ =
+      (LinearEquiv.piCongrLeft ℝ (fun i ↦ V (x i)) σ).symm :=
+    LinearEquiv.ext fun _ ↦ rfl
+  rw [sobolevLDetLineEquivPi_comp_equiv A hD hDs hc x σ h h', LinearEquiv.trans_apply, ← he]
+  exact isComplexPositive_detLineCongr_iff _
 
 end DetLine
 
