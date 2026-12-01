@@ -24,8 +24,9 @@ controlled by `ψ` alone:
 * its character vanishes off the centre `{(t, 0)}` (on the centre it is `d · ψ(t)`, as for any
   element acting by a scalar, `Representation.character_eq_finrank_mul_of_apply_eq_smul`);
 * any two such representations are equivalent;
-* every finite-dimensional representation on which `(t, 0)` acts by `ψ(t)` is isotypic, of
-  dimension `d` times the dimension of its space of intertwiners from the irreducible one.
+* every finite-dimensional representation on which `(t, 0)` acts by `ψ(t)` has dimension `d`
+  times the dimension of its space of intertwiners from the irreducible one (isotypy in dimension
+  form).
 
 These are the statements of the fully ramified theorem
 (`TauCeti.RepresentationTheory.Character.FullyRamified`) for `J = H(V)`, its subgroup
@@ -53,7 +54,8 @@ functions `X → K` of a polarization `V = X × X*` realizes it.
   centre.
 * `LinearMap.BilinForm.IsAlt.heisenberg_nonempty_equiv`: uniqueness up to equivalence.
 * `LinearMap.BilinForm.IsAlt.heisenberg_finrank_eq_finrank_mul_finrank_intertwiningMap`: every
-  finite-dimensional representation with central character `ψ` is isotypic.
+  finite-dimensional representation with central character `ψ` has dimension
+  `d · dim Hom(ρ, σ)` (isotypy in dimension form).
 
 ## References
 
@@ -92,7 +94,7 @@ theorem heisenbergCentralChar_inl [Monoid K] (ω : BilinForm k V) (ψ : AddChar 
     (ω.heisenbergCentralChar ψ ⟨FactorSet.inl _ t, t, rfl⟩ : K) = ψ t.toAdd := by
   have : (MonoidHom.ofInjective (FactorSet.inl_injective ω.heisenbergFactorSet)).symm
       ⟨FactorSet.inl _ t, t, rfl⟩ = t :=
-    MulEquiv.symm_apply_eq _ |>.mpr (Subtype.ext (MonoidHom.ofInjective_apply _).symm)
+    (MonoidHom.ofInjective (FactorSet.inl_injective _)).symm_apply_apply t
   simp [heisenbergCentralChar, this]
 
 variable [Field K] {ω : BilinForm k V} {ψ : AddChar k K}
@@ -121,8 +123,7 @@ theorem isFullyRamified_heisenbergCentralChar (hω : ω.IsAlt) (h2 : (2 : k) ≠
     exact ⟨_, rfl⟩
   exists_ne_one g hg := by
     have hv : g.right.toAdd ≠ 0 := by
-      rwa [FactorSet.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, FactorSet.rightHom_apply,
-        ← toAdd_eq_zero] at hg
+      rwa [FactorSet.mem_range_inl_iff, ← toAdd_eq_zero] at hg
     obtain ⟨a, ha⟩ := AddChar.ne_one_iff.mp hψ
     obtain ⟨w, hw⟩ : ∃ w, ω g.right.toAdd w ≠ 0 := by
       by_contra! h
@@ -162,7 +163,7 @@ theorem heisenberg_character_eq_zero (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0)
     (hg : g.right ≠ 1) : ρ.character g = 0 := by
   refine (hω.isFullyRamified_heisenbergCentralChar h2 hsep hψ).character_eq_zero_of_notMem ρ
     (apply_eq_heisenbergCentralChar_smul hρ) ?_
-  rwa [FactorSet.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, FactorSet.rightHom_apply]
+  rwa [FactorSet.mem_range_inl_iff]
 
 /-- **Finite Stone–von Neumann: uniqueness.** Over a field of characteristic zero, two irreducible
 representations of `H(V)` on which every `(t, 0)` acts by the same nontrivial `ψ(t)` are

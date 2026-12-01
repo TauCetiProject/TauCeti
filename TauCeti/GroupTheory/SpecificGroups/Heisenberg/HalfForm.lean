@@ -120,20 +120,13 @@ theorem heisenberg_inv (hω : ω.IsAlt) (p : ω.Heisenberg) :
     p⁻¹ = ⟨ofAdd (-p.left.toAdd), ofAdd (-p.right.toAdd)⟩ := by
   simp [HeisenbergGroup.Bilinear.bilinearExtension_inv, hω.self_eq_zero]
 
-/-- For alternating `ω` and `2 ≠ 0`, the skew part `ω / 2 - (ω / 2)ᵀ` of the half form is `ω`. -/
-private theorem inv_two_smul_sub_flip (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0) :
-    (2 : k)⁻¹ • ω - LinearMap.flip ((2 : k)⁻¹ • ω) = ω := by
-  let := invertibleOfNonzero h2
-  simpa only [invOf_eq_inv] using LinearMap.IsAlt.invOf_two_smul_sub_flip hω
-
 /-- **The commutator in `H(V)`**: for alternating `ω` and `2 ≠ 0` in `k`, the commutator
 `p q p⁻¹ q⁻¹` of `(t, v)` and `(s, w)` is the central element `(ω(v, w), 0)`. -/
 theorem heisenberg_commutatorElement_eq_inl (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0)
     (p q : ω.Heisenberg) :
     ⁅p, q⁆ = FactorSet.inl ω.heisenbergFactorSet (ofAdd (ω p.right.toAdd q.right.toAdd)) := by
-  have key := LinearMap.congr_fun₂ (inv_two_smul_sub_flip hω h2) p.right.toAdd q.right.toAdd
-  simp only [LinearMap.sub_apply, LinearMap.flip_apply] at key
-  rw [HeisenbergGroup.Bilinear.bilinearExtension_commutatorElement_eq_inl, key]
+  let := invertibleOfNonzero h2
+  exact LinearMap.IsAlt.halfForm_commutatorElement_eq_inl hω p q
 
 /-- **The centre of `H(V)`**: for alternating `ω` and `2 ≠ 0` in `k`, the centre of the
 Heisenberg group is the subgroup `{(t, 0)}` exactly when `ω` is left-separating, in particular
@@ -141,7 +134,8 @@ when `ω` is nondegenerate. -/
 theorem heisenberg_center_eq_range_iff (hω : ω.IsAlt) (h2 : (2 : k) ≠ 0) :
     Subgroup.center ω.Heisenberg = (FactorSet.inl ω.heisenbergFactorSet).range ↔
       ω.SeparatingLeft := by
-  rw [HeisenbergGroup.Bilinear.bilinearExtension_center_eq_range_iff, inv_two_smul_sub_flip hω h2]
+  let := invertibleOfNonzero h2
+  exact LinearMap.IsAlt.halfForm_center_eq_range_iff hω
 
 end IsAlt
 
