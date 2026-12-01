@@ -24,10 +24,10 @@ vectors `W_{S(a,b,r)}(k)` by the images of `V_a` and `V_b`, which is `W_{T(a,b,r
 
 For coprime `a` and `b` we prove the periodicity `ℓ(a,b,m + ab) = ℓ(a,b,m) + 1` for `m ≥ 1`,
 the bound `ℓ(a,b,m) ≤ 1` for `m ≤ ab`, and the values `ℓ(a,b,an) = ⌊(n-1)/b⌋`. Since
-`ℓ(a,b,m) > 0` exactly when `m - a - b` lies in the numerical semigroup `⟨a, b⟩`, the set
-`S(a,b,0)` is counted by the genus of `⟨a, b⟩`, and Sylvester's formula for that genus
-(`AddSubmonoid.two_mul_numericalGenus_closure_pair`) together with the periodicity gives the
-cardinalities
+`ℓ(a,b,m) > 0` exactly when `m ≥ a + b` and `m - (a + b)` lies in the numerical semigroup
+`⟨a, b⟩`, the set `S(a,b,0)` is counted by the genus of `⟨a, b⟩`, and Sylvester's formula for
+that genus (`AddSubmonoid.two_mul_numericalGenus_closure_pair`) together with the periodicity
+gives the cardinalities
 * `#S(a,b,r) = ½(a+1)(b+1) - 1 + rab`, and
 * `#T(a,b,r) = ½(2r+1)(a-1)(b-1)` (*Sylvester's count*),
 the second by inclusion–exclusion over the multiples of `a`, `b` and `ab`. For a perfect field
@@ -42,7 +42,7 @@ the second by inclusion–exclusion over the multiples of `a`, `b` and `ab`. For
 
 ## Main results
 
-* `TauCeti.cuspCount_pos_iff`: `ℓ(a,b,m) > 0` iff `m - a - b ∈ ⟨a, b⟩`.
+* `TauCeti.cuspCount_pos_iff`: `ℓ(a,b,m) > 0` iff `a + b ≤ m` and `m - (a + b) ∈ ⟨a, b⟩`.
 * `TauCeti.cuspCount_add_mul`: `ℓ(a,b,m + ab) = ℓ(a,b,m) + 1` for coprime `a, b` and `m ≥ 1`.
 * `TauCeti.cuspCount_le_one`: `ℓ(a,b,m) ≤ 1` for `m ≤ ab`.
 * `TauCeti.cuspCount_mem_Icc`: `ℓ(a,b,m) ∈ {r, r+1}` for `rab < m ≤ (r+1)ab`.
