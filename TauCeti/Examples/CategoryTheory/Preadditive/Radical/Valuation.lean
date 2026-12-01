@@ -71,7 +71,7 @@ nonzero element of square zero, over any ring `S` acting linearly on `FGModuleCa
 theorem irreducibleMorphismValuation_residueFG_self (hm : maximalIdeal R = .span {ε})
     (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
     irreducibleMorphismValuation S (residueFG R) (FGModuleCat.of R R) = (1, 1) := by
-  have := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, by rw [sq, hε]⟩
+  have := TauCeti.isNoetherianRing_of_sq_eq_zero hm hε
   have hS := isAlmostSplit_residueSequence hm hε hε₀
   refine irreducibleMorphismValuation_eq_one_one_of_forall_sub_smul_mem S (A := R)
     (f := (residueSequence hm hε).f) ?_ fun u _ => ?_
@@ -84,7 +84,7 @@ nonzero element of square zero, over any ring `S` acting linearly on `FGModuleCa
 theorem irreducibleMorphismValuation_self_residueFG (hm : maximalIdeal R = .span {ε})
     (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
     irreducibleMorphismValuation S (FGModuleCat.of R R) (residueFG R) = (1, 1) := by
-  have := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, by rw [sq, hε]⟩
+  have := TauCeti.isNoetherianRing_of_sq_eq_zero hm hε
   have hS := isAlmostSplit_residueSequence hm hε hε₀
   refine irreducibleMorphismValuation_eq_one_one_of_forall_sub_smul_mem S (A := R)
     (f := (residueSequence hm hε).g) ?_ fun u _ => ?_
@@ -109,7 +109,7 @@ theorem irreducibleMorphismValuation_zmod_residueFG_self :
       (FGModuleCat.of _ (ZMod (p ^ 2))) = (1, 1) :=
   irreducibleMorphismValuation_residueFG_self S (ZMod.maximalIdeal_prime_pow_eq_span p 2)
     (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
-    (ZMod.natCast_ne_zero_sq_of_prime p)
+    (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
 
 /-- **The arrow `ℤ/p²ℤ ⟶ ℤ/pℤ` has valuation `(1, 1)`** in the finitely generated `ℤ/p²ℤ`-modules,
 with `ℤ/pℤ` the residue field of `ℤ/p²ℤ`, over any ring `S` acting linearly on them. -/
@@ -118,7 +118,7 @@ theorem irreducibleMorphismValuation_zmod_self_residueFG :
       (residueFG (ZMod (p ^ 2))) = (1, 1) :=
   irreducibleMorphismValuation_self_residueFG S (ZMod.maximalIdeal_prime_pow_eq_span p 2)
     (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
-    (ZMod.natCast_ne_zero_sq_of_prime p)
+    (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
 
 end ZMod
 

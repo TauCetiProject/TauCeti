@@ -38,10 +38,10 @@ section Examples
 with `ℤ/pℤ` the residue field of `ℤ/p²ℤ` and first map multiplication by `p`. -/
 theorem isAlmostSplit_zmod (p : ℕ) [Fact p.Prime] :
     (residueSequence (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-      (ZMod.natCast_mul_self_eq_zero_sq p) :
+      (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl) :
         ShortComplex (FGModuleCat (ZMod (p ^ 2)))).IsAlmostSplit :=
   isAlmostSplit_residueSequence _ _
-    (ZMod.natCast_ne_zero_sq_of_prime p)
+    (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
 
 /-- **`0 ⟶ k ⟶ k[ε] ⟶ k ⟶ 0` is almost split** in the finitely generated `k[ε]`-modules, with `k`
 the residue field of the dual numbers and first map multiplication by `ε`. -/

@@ -27,8 +27,6 @@ is needed. For `p = 2` these say that the units of `ℤ/2^{k+1}` are exactly the
 * `ZMod.isUnit_natCast_mul_add`: `p c + u` is a unit in `ℤ/p^n` when `u` is.
 * `ZMod.not_isUnit_natCast_mul`: `p c` is not a unit in a nontrivial `ℤ/p^n`.
 * `ZMod.natCast_self_pow_ne_zero`: `p ≠ 0` in `ℤ/p^n` for `1 < p` and `1 < n`.
-* `ZMod.natCast_mul_self_eq_zero_sq`, `ZMod.natCast_ne_zero_sq_of_prime`: in `ℤ/p²`, `p * p = 0`,
-  and `p ≠ 0` for a prime `p`.
 -/
 
 public section
@@ -62,13 +60,5 @@ theorem natCast_self_pow_ne_zero (hp : 1 < p) (hn : 1 < n) : (p : ZMod (p ^ n)) 
   intro h
   have : n ≤ 1 := (Nat.pow_dvd_pow_iff_le_right hp).mp (by rwa [pow_one])
   omega
-
-/-- In `ℤ/p²`, the square of `p` vanishes. -/
-theorem natCast_mul_self_eq_zero_sq (p : ℕ) : (p : ZMod (p ^ 2)) * p = 0 := by
-  simpa only [sq] using natCast_pow_eq_zero_of_le p (m := 2) (n := 2) le_rfl
-
-/-- For a prime `p`, `p` is nonzero in `ℤ/p²`. -/
-theorem natCast_ne_zero_sq_of_prime (p : ℕ) [Fact p.Prime] : (p : ZMod (p ^ 2)) ≠ 0 :=
-  natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two
 
 end ZMod

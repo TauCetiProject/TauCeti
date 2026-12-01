@@ -56,9 +56,9 @@ variable {ε : R} (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀
 /-- Every morphism `R ⟶ R/𝔪` vanishes on `ε`, so restriction along the inflation of the residue
 extension is zero. -/
 private theorem range_leftComp_residueExtension_f :
-    letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+    letI := isNoetherianRing_of_sq_eq_zero hm hε
     LinearMap.range (Linear.leftComp R (residueFG R) (residueExtension hm hε hε₀).f) = ⊥ := by
-  have := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+  have := isNoetherianRing_of_sq_eq_zero hm hε
   have hobj := residueExtension_obj hm hε hε₀
   refine LinearMap.range_eq_bot.mpr (LinearMap.ext fun t ↦ ?_)
   have ht : (residueExtension hm hε hε₀).f ≫ t =
@@ -68,9 +68,9 @@ private theorem range_leftComp_residueExtension_f :
   exact residueSequence_f_comp_eq_zero hm hε _
 
 private theorem isProjective_residueExtension_obj :
-    letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+    letI := isNoetherianRing_of_sq_eq_zero hm hε
     (ExactStructure.abelian _).isProjective (residueExtension hm hε hε₀).obj := by
-  have := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+  have := isNoetherianRing_of_sq_eq_zero hm hε
   rw [residueExtension_obj]
   exact (abelian_isProjective_iff _).mpr (FGModuleCat.projective_of_free R _)
 
@@ -78,10 +78,10 @@ private theorem isProjective_residueExtension_obj :
 self-extension module over a local ring with nonzero principal square-zero maximal ideal.
 The ring is Noetherian by `TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent`. -/
 noncomputable def residueExt1Equiv :
-    letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+    letI := isNoetherianRing_of_sq_eq_zero hm hε
     (R ⧸ maximalIdeal R) ≃ₗ[R]
       (ExactStructure.abelian (FGModuleCat.{u} R)).Ext1 (residueFG R) (residueFG R) :=
-  letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+  letI := isNoetherianRing_of_sq_eq_zero hm hε
   (residueEndEquiv R).symm ≪≫ₗ
     (Submodule.quotEquivOfEqBot _ (range_leftComp_residueExtension_f hm hε hε₀)).symm ≪≫ₗ
     (residueExtension hm hε hε₀).homQuotientEquivExt1OfIsProjective
@@ -90,9 +90,9 @@ noncomputable def residueExt1Equiv :
 /-- The residue sequence corresponds to `1` in the residue field. -/
 @[simp]
 theorem residueExt1Equiv_one :
-    letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+    letI := isNoetherianRing_of_sq_eq_zero hm hε
     residueExt1Equiv hm hε hε₀ 1 = Ext1.mk (residueExtension hm hε hε₀) := by
-  have := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+  have := isNoetherianRing_of_sq_eq_zero hm hε
   have h1 : (residueEndEquiv R).symm 1 = 𝟙 (residueFG R) := by
     rw [LinearEquiv.symm_apply_eq, residueEndEquiv_apply, FGModuleCat.hom_hom_id,
       LinearMap.id_apply]
@@ -103,10 +103,10 @@ theorem residueExt1Equiv_one :
 /-- The inverse identification sends the pushout of the residue extension along an endomorphism
 `v` to the value of `v` at `1`. -/
 theorem residueExt1Equiv_symm_mk_pushout (v : residueFG R ⟶ residueFG R) :
-    letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+    letI := isNoetherianRing_of_sq_eq_zero hm hε
     (residueExt1Equiv hm hε hε₀).symm ((Ext1.mk (residueExtension hm hε hε₀)).pushout v) =
       residueEndEquiv R v := by
-  have := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+  have := isNoetherianRing_of_sq_eq_zero hm hε
   rw [LinearEquiv.symm_apply_eq, residueExt1Equiv, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, Submodule.quotEquivOfEqBot_symm_apply,
     Extension.homQuotientEquivExt1OfIsProjective_mk]
@@ -114,7 +114,7 @@ theorem residueExt1Equiv_symm_mk_pushout (v : residueFG R ⟶ residueFG R) :
 /-- The class of a scalar is sent to the corresponding multiple of the residue extension. -/
 @[simp]
 theorem residueExt1Equiv_mk (r : R) :
-    letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+    letI := isNoetherianRing_of_sq_eq_zero hm hε
     residueExt1Equiv hm hε hε₀ (Ideal.Quotient.mk _ r) =
       r • Ext1.mk (residueExtension hm hε hε₀) := by
   have hr : Ideal.Quotient.mk (maximalIdeal R) r = r • (1 : R ⧸ maximalIdeal R) := by
@@ -125,7 +125,7 @@ theorem residueExt1Equiv_mk (r : R) :
 ideal. -/
 @[simp]
 theorem smul_mk_residueExtension_eq_zero_iff (r : R) :
-    letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+    letI := isNoetherianRing_of_sq_eq_zero hm hε
     r • Ext1.mk (residueExtension hm hε hε₀) = 0 ↔ r ∈ maximalIdeal R := by
   rw [← residueExt1Equiv_mk, LinearEquiv.map_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem]
 
