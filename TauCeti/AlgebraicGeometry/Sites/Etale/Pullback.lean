@@ -27,8 +27,8 @@ preserves finite limits and covering sieves, giving direct image `f.smallEtalePu
 weak sheafification) inverse image `f.smallEtalePullback A`:
 
 * **Pseudofunctoriality**: `smallEtalePullbackId`, `smallEtalePullbackComp`,
-  `smallEtalePullbackSquareIso`,
-  `smallEtalePullbackCongr`, `smallEtalePullbackConstantSheafIso`, and
+  `smallEtalePullbackSquareIso`, `smallEtalePullbackCongr`, `smallEtalePullbackConstantSheafIso`
+  (with naturality `smallEtalePullbackConstantSheafIso_hom_naturality`, `_inv_naturality`), and
   `yonedaCompSmallEtalePullbackIso`. Under the direct-image adjunctions, the conjugate of
   `smallEtalePullbackSquareIso` is the matching composite of direct-image comparisons
   (`conjugateEquiv_smallEtalePullbackSquareIso_hom`).
@@ -366,6 +366,31 @@ noncomputable abbrev smallEtalePullbackConstantSheafIso (f : X ⟶ Y) (A : Type*
       (constantSheaf (smallEtaleTopology X) A).obj M :=
   f.smallEtaleBaseChange.sheafPullbackConstantSheafIso A
     (smallEtaleTopology Y) (smallEtaleTopology X) M
+
+/-- Naturality of `smallEtalePullbackConstantSheafIso.hom` in the constant value. -/
+@[reassoc]
+lemma smallEtalePullbackConstantSheafIso_hom_naturality (f : X ⟶ Y) (A : Type*) [Category* A]
+    [HasWeakSheafify (smallEtaleTopology Y) A] [HasWeakSheafify (smallEtaleTopology X) A]
+    [(f.smallEtalePushforward A).IsRightAdjoint] {M N : A} (φ : M ⟶ N) :
+    (f.smallEtalePullback A).map ((constantSheaf (smallEtaleTopology Y) A).map φ) ≫
+        (f.smallEtalePullbackConstantSheafIso A N).hom =
+      (f.smallEtalePullbackConstantSheafIso A M).hom ≫
+        (constantSheaf (smallEtaleTopology X) A).map φ := by
+  simp only [Functor.sheafPullbackConstantSheafIso_hom]
+  exact f.smallEtaleBaseChange.sheafPullbackConstantSheafHom_naturality A
+    (smallEtaleTopology Y) (smallEtaleTopology X) φ
+
+/-- Naturality of `smallEtalePullbackConstantSheafIso.inv` in the constant value. -/
+@[reassoc]
+lemma smallEtalePullbackConstantSheafIso_inv_naturality (f : X ⟶ Y) (A : Type*) [Category* A]
+    [HasWeakSheafify (smallEtaleTopology Y) A] [HasWeakSheafify (smallEtaleTopology X) A]
+    [(f.smallEtalePushforward A).IsRightAdjoint] {M N : A} (φ : M ⟶ N) :
+    (constantSheaf (smallEtaleTopology X) A).map φ ≫
+        (f.smallEtalePullbackConstantSheafIso A N).inv =
+      (f.smallEtalePullbackConstantSheafIso A M).inv ≫
+        (f.smallEtalePullback A).map ((constantSheaf (smallEtaleTopology Y) A).map φ) :=
+  f.smallEtaleBaseChange.sheafPullbackConstantSheafIso_inv_naturality A
+    (smallEtaleTopology Y) (smallEtaleTopology X) φ
 
 /-- When `j : X ⟶ Y` is étale, `j.smallEtalePullback A` identifies naturally with sheaf
 precomposition along `j.smallEtaleMap : X.Etale ⥤ Y.Etale`. -/
