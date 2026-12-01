@@ -15,7 +15,7 @@ Let `B : X × Y → C` be a pairing, `ψ` a character of `C`, and `H(W)` the Hei
 symplectic form `ω((x, y), (x', y')) = B x y' - B x' y` on `W = X × Y`, in the half-form
 convention `(t, w)(s, v) = (t + s + ½ω(w, v), w + v)`. The Lagrangian `Y` gives the abelian
 subgroup `H(Y) = {(t, (0, y))}`, the image of `C × Y` under `LinearMap.heisenbergLagrangianHom`,
-with the character `ψ_Y(t, y) = ψ t` (`LinearMap.lagrangianCharacter`).
+with the character `ψ_Y(t, y) = ψ t` (`AddChar.lagrangianCharacter`).
 
 Functions `f : H(W) → V` with `f (h_Y h) = ψ_Y(h_Y) f h` (Mathlib's `Representation.coindV`) are
 determined by their values on the section `u ↦ (0, (u, 0))` of `X`: every `(t, (x, y))` is
@@ -35,12 +35,14 @@ treated here.
 
 * `LinearMap.heisenbergLagrangianHom`: the inclusion `(t, y) ↦ (t, (0, y))` of `C × Y` into the
   Heisenberg group.
-* `LinearMap.lagrangianCharacter`: the character `(t, y) ↦ ψ t` of `C × Y` acting on `V`.
+* `AddChar.lagrangianCharacter`: the character `(t, y) ↦ ψ t` of `C × Y` acting on `V`.
 * `LinearMap.inducedSchroedingerEquiv`: covariant functions on the Heisenberg group are functions
   on `X`, by evaluation on the section `u ↦ (0, (u, 0))`.
 
 ## Main results
 
+* `LinearMap.heisenbergLagrangianHom_injective`, `LinearMap.mem_range_heisenbergLagrangianHom_iff`:
+  `C × Y` is the subgroup `H(Y)` of elements `(t, (0, y))`.
 * `LinearMap.inducedSchroedingerEquiv_apply`: the equivalence is `f ↦ (u ↦ f (0, (u, 0)))`.
 * `LinearMap.inducedSchroedingerEquiv_symm_apply`: its inverse is
   `φ ↦ ((t, (x, y)) ↦ ψ (t + ½ B x y) φ x)`; in particular `f (t, (u, 0)) = ψ t φ u`.
@@ -60,40 +62,10 @@ open Multiplicative TauCeti
 
 attribute [local instance] trivialMulDistribMulAction
 
-namespace LinearMap
+namespace AddChar
 
-variable {R X Y C k : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
-  [AddCommGroup Y] [Module R Y] [AddCommGroup C] [Module R C] [CommSemiring k]
-  [Invertible (2 : R)] (B : X →ₗ[R] Y →ₗ[R] C)
-
-/-- The product in the half-form Heisenberg group:
-`(t, (x, y)) (s, (x', y')) = (t + s + ½ (B x y' - B x' y), (x + x', y + y'))`. -/
-private theorem mul_eq
-    (h h' : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
-    h * h' = ⟨ofAdd (h.left.toAdd + h'.left.toAdd + ⅟(2 : R) •
-        (B h.right.toAdd.1 h'.right.toAdd.2 - B h'.right.toAdd.1 h.right.toAdd.2)),
-      ofAdd (h.right.toAdd + h'.right.toAdd)⟩ := by
-  refine FactorSet.Extension.ext ?_ rfl
-  simp [smul_sub]
-
-/-- The inclusion `(t, y) ↦ (t, (0, y))` of `C × Y` into the Heisenberg group of `B`, whose image
-is the subgroup `H(Y)` of the Lagrangian `Y`. -/
-def heisenbergLagrangianHom :
-    Multiplicative (C × Y) →*
-      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension where
-  toFun p := ⟨ofAdd p.toAdd.1, ofAdd (0, p.toAdd.2)⟩
-  map_one' := rfl
-  map_mul' p q := by
-    rw [mul_eq]
-    refine FactorSet.Extension.ext ?_ ?_ <;> simp
-
-/-- `(t, y) ↦ (t, (0, y))`. -/
-@[simp]
-theorem heisenbergLagrangianHom_apply (p : Multiplicative (C × Y)) :
-    B.heisenbergLagrangianHom p = ⟨ofAdd p.toAdd.1, ofAdd (0, p.toAdd.2)⟩ :=
-  (rfl)
-
-variable (ψ : AddChar C k) (V : Type*) [AddCommMonoid V] [Module k V]
+variable {C Y k : Type*} [AddMonoid C] [AddMonoid Y] [CommSemiring k] (ψ : AddChar C k)
+  (V : Type*) [AddCommMonoid V] [Module k V]
 
 /-- The character `(t, y) ↦ ψ t` of `C × Y`, acting on `V` by scalars. -/
 def lagrangianCharacter : Representation k (Multiplicative (C × Y)) V where
@@ -107,8 +79,54 @@ def lagrangianCharacter : Representation k (Multiplicative (C × Y)) V where
 /-- `(t, y)` acts on `V` by the scalar `ψ t`. -/
 @[simp]
 theorem lagrangianCharacter_apply (p : Multiplicative (C × Y)) (v : V) :
-    lagrangianCharacter (Y := Y) ψ V p v = ψ p.toAdd.1 • v :=
+    ψ.lagrangianCharacter (Y := Y) V p v = ψ p.toAdd.1 • v :=
   (rfl)
+
+end AddChar
+
+namespace LinearMap
+
+variable {R X Y C k : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
+  [AddCommGroup Y] [Module R Y] [AddCommGroup C] [Module R C] [CommSemiring k]
+  [Invertible (2 : R)] (B : X →ₗ[R] Y →ₗ[R] C)
+
+/-- The inclusion `(t, y) ↦ (t, (0, y))` of `C × Y` into the Heisenberg group of `B`, whose image
+is the subgroup `H(Y)` of the Lagrangian `Y`. -/
+def heisenbergLagrangianHom :
+    Multiplicative (C × Y) →*
+      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension where
+  toFun p := ⟨ofAdd p.toAdd.1, ofAdd (0, p.toAdd.2)⟩
+  map_one' := rfl
+  map_mul' p q := by
+    rw [halfForm_mul_eq]
+    refine FactorSet.Extension.ext ?_ ?_ <;> simp
+
+/-- `(t, y) ↦ (t, (0, y))`. -/
+@[simp]
+theorem heisenbergLagrangianHom_apply (p : Multiplicative (C × Y)) :
+    B.heisenbergLagrangianHom p = ⟨ofAdd p.toAdd.1, ofAdd (0, p.toAdd.2)⟩ :=
+  (rfl)
+
+/-- The inclusion of `C × Y` into the Heisenberg group is injective. -/
+theorem heisenbergLagrangianHom_injective : Function.Injective B.heisenbergLagrangianHom := by
+  intro p q hpq
+  have h₁ := congrArg (fun h ↦ h.left.toAdd) hpq
+  have h₂ := congrArg (fun h ↦ h.right.toAdd.2) hpq
+  simp only [heisenbergLagrangianHom_apply, toAdd_ofAdd] at h₁ h₂
+  exact toAdd.injective (Prod.ext h₁ h₂)
+
+/-- The image of `C × Y` is the subgroup `H(Y)` of elements `(t, (0, y))`. -/
+theorem mem_range_heisenbergLagrangianHom_iff
+    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    h ∈ B.heisenbergLagrangianHom.range ↔ h.right.toAdd.1 = 0 := by
+  refine ⟨?_, fun hh ↦ ⟨ofAdd (h.left.toAdd, h.right.toAdd.2), ?_⟩⟩
+  · rintro ⟨p, rfl⟩
+    simp
+  · refine FactorSet.Extension.ext ?_ (toAdd.injective (Prod.ext ?_ rfl))
+    · simp
+    · simp [hh]
+
+variable (ψ : AddChar C k) (V : Type*) [AddCommMonoid V] [Module k V]
 
 /-- The covariant function `(t, (x, y)) ↦ ψ (t + ½ B x y) φ x` attached to `φ : X → V`. -/
 private def inducedFun (φ : X → V)
@@ -117,12 +135,12 @@ private def inducedFun (φ : X → V)
 
 private theorem inducedFun_mem (φ : X → V) :
     inducedFun B ψ V φ ∈
-      Representation.coindV B.heisenbergLagrangianHom (lagrangianCharacter (Y := Y) ψ V) := by
+      Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V) := by
   rw [Representation.mem_coindV]
   intro p h
-  simp only [inducedFun, mul_eq, heisenbergLagrangianHom_apply, toAdd_ofAdd, Prod.fst_add,
-    Prod.snd_add, zero_add, map_add, map_zero, LinearMap.zero_apply, lagrangianCharacter_apply,
-    smul_smul, ← AddChar.map_add_eq_mul]
+  simp only [inducedFun, halfForm_mul_eq, heisenbergLagrangianHom_apply, toAdd_ofAdd,
+    Prod.fst_add, Prod.snd_add, zero_add, map_add, map_zero, LinearMap.zero_apply,
+    AddChar.lagrangianCharacter_apply, smul_smul, ← AddChar.map_add_eq_mul]
   congr 2
   rw [zero_sub, smul_neg, smul_add]
   generalize ⅟(2 : R) • B h.right.toAdd.1 p.toAdd.2 = a
@@ -133,7 +151,7 @@ private theorem inducedFun_mem (φ : X → V) :
 group with `f ((t, (0, y)) h) = ψ t f h` are functions on `X`, by evaluation on the section
 `u ↦ (0, (u, 0))`; the inverse sends `φ` to `(t, (x, y)) ↦ ψ (t + ½ B x y) φ x`. -/
 def inducedSchroedingerEquiv :
-    Representation.coindV B.heisenbergLagrangianHom (lagrangianCharacter (Y := Y) ψ V) ≃ₗ[k]
+    Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V) ≃ₗ[k]
       (X → V) where
   toFun f u := f.val ⟨1, ofAdd (u, 0)⟩
   map_add' _ _ := rfl
@@ -144,7 +162,7 @@ def inducedSchroedingerEquiv :
     have hh : B.heisenbergLagrangianHom (ofAdd (h.left.toAdd +
         ⅟(2 : R) • B h.right.toAdd.1 h.right.toAdd.2, h.right.toAdd.2)) *
         ⟨1, ofAdd (h.right.toAdd.1, 0)⟩ = h := by
-      rw [mul_eq]
+      rw [halfForm_mul_eq]
       refine FactorSet.Extension.ext ?_ ?_
       · simp
       · simp
@@ -160,7 +178,7 @@ def inducedSchroedingerEquiv :
 /-- The induced model evaluates a covariant function on the section `u ↦ (0, (u, 0))`. -/
 @[simp]
 theorem inducedSchroedingerEquiv_apply
-    (f : Representation.coindV B.heisenbergLagrangianHom (lagrangianCharacter (Y := Y) ψ V))
+    (f : Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V))
     (u : X) :
     B.inducedSchroedingerEquiv ψ V f u = f.val ⟨1, ofAdd (u, 0)⟩ :=
   (rfl)
@@ -178,20 +196,28 @@ theorem inducedSchroedingerEquiv_symm_apply_section (φ : X → V) (t : C) (u : 
     ((B.inducedSchroedingerEquiv ψ V).symm φ).val ⟨ofAdd t, ofAdd (u, 0)⟩ = ψ t • φ u := by
   simp
 
+/-- Right translation `Representation.coind` acts on the underlying functions by
+`f ↦ (x ↦ f (x * h))`. -/
+private theorem coind_val_apply
+    (h x : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
+    (f : Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V)) :
+    (Representation.coind _ _ h f).val x = f.val (x * h) :=
+  (rfl)
+
 /-- **The induced model intertwines right translation with the Schrödinger representation.** -/
 theorem inducedSchroedingerEquiv_coind
     (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
-    (f : Representation.coindV B.heisenbergLagrangianHom (lagrangianCharacter (Y := Y) ψ V)) :
+    (f : Representation.coindV B.heisenbergLagrangianHom (ψ.lagrangianCharacter (Y := Y) V)) :
     B.inducedSchroedingerEquiv ψ V (Representation.coind _ _ h f) =
       B.schroedinger ψ V h (B.inducedSchroedingerEquiv ψ V f) := by
   ext u
   obtain ⟨φ, rfl⟩ := (B.inducedSchroedingerEquiv ψ V).symm.surjective f
-  rw [LinearEquiv.apply_symm_apply, schroedinger_apply, inducedSchroedingerEquiv_apply]
-  change ((B.inducedSchroedingerEquiv ψ V).symm φ).val (⟨1, ofAdd (u, 0)⟩ * h) = _
-  rw [inducedSchroedingerEquiv_symm_apply, mul_eq]
+  rw [LinearEquiv.apply_symm_apply, schroedinger_apply, inducedSchroedingerEquiv_apply,
+    coind_val_apply, inducedSchroedingerEquiv_symm_apply, halfForm_mul_eq]
   simp only [toAdd_ofAdd, toAdd_one, zero_add, Prod.fst_add, Prod.snd_add, map_zero,
     sub_zero, map_add, LinearMap.add_apply, smul_add]
   congr 2
-  rw [add_assoc, ← add_assoc (⅟(2 : R) • _), invOf_two_smul_add_invOf_two_smul, ← add_assoc]
+  conv_rhs => rw [← invOf_two_smul_add_invOf_two_smul R (B u h.right.toAdd.2)]
+  abel
 
 end LinearMap
