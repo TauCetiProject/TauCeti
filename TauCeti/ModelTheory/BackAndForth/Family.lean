@@ -40,8 +40,6 @@ every language.
 
 ## Main results
 
-* `FirstOrder.Language.PartialEquiv.realize_boundedFormula_of_isQF`: every partial isomorphism
-  preserves quantifier-free formulas with parameters in its domain.
 * `TauCeti.IsBackAndForth.realize_boundedFormula`, `TauCeti.IsBackAndForth.realize_iff`:
   every member of a back-and-forth family preserves all formulas with parameters in its domain.
 * `TauCeti.IsBackAndForth.elementarilyEquivalent`: structures linked by a back-and-forth family
@@ -79,16 +77,6 @@ structure IsBackAndForth (F : Set (M ≃ₚ[L] N)) : Prop where
   forth : ∀ f ∈ F, ∀ m : M, ∃ g ∈ F, f ≤ g ∧ m ∈ g.dom
   /-- Every member extends inside the family to reach any element of `N`. -/
   back : ∀ f ∈ F, ∀ n : N, ∃ g ∈ F, f ≤ g ∧ n ∈ g.cod
-
-/-- A partial isomorphism preserves every quantifier-free bounded formula: for parameters and
-bound values taken in its domain, the formula holds in `M` exactly when it holds in `N` at their
-images. -/
-theorem _root_.FirstOrder.Language.PartialEquiv.realize_boundedFormula_of_isQF (f : M ≃ₚ[L] N)
-    {α : Type*} {n : ℕ} {φ : L.BoundedFormula α n} (hφ : φ.IsQF) (v : α → f.dom)
-    (xs : Fin n → f.dom) :
-    φ.Realize (Subtype.val ∘ v) (Subtype.val ∘ xs) ↔
-      φ.Realize (f.toEmbedding ∘ v) (f.toEmbedding ∘ xs) :=
-  (hφ.realize_embedding f.dom.subtype).trans (hφ.realize_embedding f.toEmbedding).symm
 
 namespace IsBackAndForth
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.ModelTheory.Complexity
 public import Mathlib.ModelTheory.PartialEquiv
 
 /-!
@@ -13,7 +14,8 @@ public import Mathlib.ModelTheory.PartialEquiv
 Partial equivalences `f : M ≃ₚ[L] N` and `g : N ≃ₚ[L] P` compose when the codomain of `f` lies in
 the domain of `g`. The composite has the domain of `f`, applies `f`, then `g`, and has as codomain
 the image under `g` of the codomain of `f`. It is monotone in both partial equivalences. The file
-also records the domain and codomain of the partial equivalence given by an embedding.
+also records the domain and codomain of the partial equivalence given by an embedding, and that
+every partial equivalence preserves quantifier-free formulas.
 
 ## Main definitions
 
@@ -27,6 +29,8 @@ also records the domain and codomain of the partial equivalence given by an embe
 * `FirstOrder.Language.PartialEquiv.cod_comp_eq_cod_iff`: a composite has the codomain of the
   second partial equivalence exactly when the codomain of the first is the domain of the second.
 * `FirstOrder.Language.PartialEquiv.comp_le_comp`: composition is monotone in both arguments.
+* `FirstOrder.Language.PartialEquiv.realize_boundedFormula_of_isQF`: every partial isomorphism
+  preserves quantifier-free formulas with parameters in its domain.
 * `FirstOrder.Language.FGEquiv.exists_le_and_le_dom_of_fg`: in a family of finitely generated
   partial equivalences closed under forth extensions, every member extends to cover any finitely
   generated substructure.
@@ -107,6 +111,15 @@ theorem comp_le_comp {f f' : M ≃ₚ[L] N} {g g' : N ≃ₚ[L] P} (hf : f ≤ f
   refine (congrArg (fun y : g'.dom => (g'.toEquiv y : P)) (Subtype.ext ?_)).trans
     (toEquiv_apply_of_le hg (h (f.toEquiv ⟨x, hx'⟩).property))
   simpa using toEquiv_apply_of_le hf hx'
+
+/-- A partial isomorphism preserves every quantifier-free bounded formula: for parameters and
+bound values taken in its domain, the formula holds in `M` exactly when it holds in `N` at their
+images. -/
+theorem realize_boundedFormula_of_isQF (f : M ≃ₚ[L] N) {α : Type*} {n : ℕ}
+    {φ : L.BoundedFormula α n} (hφ : φ.IsQF) (v : α → f.dom) (xs : Fin n → f.dom) :
+    φ.Realize (Subtype.val ∘ v) (Subtype.val ∘ xs) ↔
+      φ.Realize (f.toEmbedding ∘ v) (f.toEmbedding ∘ xs) :=
+  (hφ.realize_embedding f.dom.subtype).trans (hφ.realize_embedding f.toEmbedding).symm
 
 end FirstOrder.Language.PartialEquiv
 
