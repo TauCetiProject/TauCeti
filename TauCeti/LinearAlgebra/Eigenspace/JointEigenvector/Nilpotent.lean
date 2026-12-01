@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Range
 import TauCeti.LinearAlgebra.Eigenspace.ZeroEndomorphism
@@ -26,19 +26,6 @@ variables are triangularizable. Over an algebraically closed field these hypothe
 public section
 
 open Module
-
-open MvPolynomial in
-/-- If each variable acts on a vector by a scalar, each polynomial acts on that vector by its
-value at those scalars. -/
-theorem MvPolynomial.algHom_apply_eq_aeval_smul_of_jointEigenvector
-    {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    (ρ : MvPolynomial ι R →ₐ[R] End R M) {χ : ι → R} {v : M}
-    (hχ : ∀ i, ρ (X i) v = χ i • v) (P : MvPolynomial ι R) :
-    ρ P v = aeval χ P • v := by
-  induction P using MvPolynomial.induction_on with
-  | C c => simp [-algebraMap_eq, C_eq_algebraMap, Module.algebraMap_end_apply]
-  | add p q hp hq => simp [hp, hq, add_smul]
-  | mul_X p i hp => simp [hχ, hp, smul_smul, mul_comm]
 
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
 
