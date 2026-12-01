@@ -105,9 +105,7 @@ private theorem contMDiff_readOnProjectivization {k : ℤ} (s : holomorphicTwist
     ContMDiff 𝓘(ℂ, Fin 1 → ℂ) (𝓘(ℂ, Fin 1 → ℂ).prod 𝓘(ℂ)) ω
       (fun y : ℙ¹ ↦ TotalSpace.mk' ℂ (E := (projCore k).Fiber) y
         (readOnProjectivization k s.val y)) := by
-  have hs := (OnePoint.contMDiff_section_twistCore_iff (n := ω) k s.val).1
-    ((OnePoint.contMDiff_section_twistCore_iff_mdifferentiable k (m := ω) (by simp) s.val).2
-      (mem_holomorphicTwistSections.1 s.property))
+  have hs := contMDiffOn_coeffs_of_mem_holomorphicTwistSections s.property
   rw [Projectivization.contMDiff_section_twistCore_iff]
   refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
   · refine (hs.2.comp contMDiff_equivProjectivization_symm.contMDiffOn ?_).congr ?_
@@ -180,27 +178,33 @@ private theorem projectiveSectionOfSphere_apply {k : ℤ} (s : holomorphicTwistS
   unfold projectiveSectionOfSphere
   exact holomorphicSectionSheaf.ofContMDiff_apply _ _ x
 
+/-- The native section obtained by reading a projectivization section in the sphere frame at
+each point. -/
+private def sphereSectionOfProjective {k : ℤ} (t : projectiveSections k) :
+    holomorphicTwistSections k :=
+  ⟨readOnSphere k (fun y ↦ (t ⟨y, mem_projectiveOpen y⟩ : ℂ)),
+    mem_holomorphicTwistSections.2
+      ((contMDiff_readOnSphere (contMDiff_projectiveSection t)).mdifferentiable (by simp))⟩
+
+private theorem sphereSectionOfProjective_val {k : ℤ} (t : projectiveSections k) :
+    (sphereSectionOfProjective t).val =
+      readOnSphere k (fun y ↦ (t ⟨y, mem_projectiveOpen y⟩ : ℂ)) :=
+  rfl
+
 /-- The global section spaces of the native sphere line and its projectivization model,
 identified using their affine and inverted frames. -/
 private def sphereSectionsEquivProjective (k : ℤ) :
     holomorphicTwistSections k ≃ₗ[ℂ] projectiveSections k where
   toFun := projectiveSectionOfSphere
-  invFun t := ⟨readOnSphere k (fun y ↦ (t ⟨y, mem_projectiveOpen y⟩ : ℂ)),
-    mem_holomorphicTwistSections.2
-      ((contMDiff_readOnSphere (contMDiff_projectiveSection t)).mdifferentiable (by simp))⟩
+  invFun := sphereSectionOfProjective
   left_inv s := by
     ext x
-    -- The section subtype coercion returns the function given to `invFun`.
-    change readOnSphere k
-      (fun y ↦ (projectiveSectionOfSphere s ⟨y, mem_projectiveOpen y⟩ : ℂ)) x = _
-    simp only [projectiveSectionOfSphere_apply, readOnSphere_readOnProjectivization]
+    simp only [sphereSectionOfProjective_val, projectiveSectionOfSphere_apply,
+      readOnSphere_readOnProjectivization]
   right_inv t := by
     apply holomorphicSectionSheaf.ext
     intro y
-    rw [projectiveSectionOfSphere_apply]
-    -- The preferred line fibre is the scalar model, and `invFun` stores this reading.
-    change readOnProjectivization k
-      (readOnSphere k (fun z ↦ (t ⟨z, mem_projectiveOpen z⟩ : ℂ))) y = _
+    rw [projectiveSectionOfSphere_apply, sphereSectionOfProjective_val]
     exact readOnProjectivization_readOnSphere k (fun z ↦ (t ⟨z, mem_projectiveOpen z⟩ : ℂ)) y
   map_add' s t := by
     apply holomorphicSectionSheaf.ext
@@ -221,6 +225,10 @@ private def sphereSectionsEquivProjective (k : ℤ) :
     change value (projectiveSectionOfSphere (c • s)) = c * value (projectiveSectionOfSphere s)
     simp only [value, projectiveSectionOfSphere_apply,
       readOnProjectivization, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm]
+
+private theorem sphereSectionsEquivProjective_symm_apply {k : ℤ} (t : projectiveSections k) :
+    (sphereSectionsEquivProjective k).symm t = sphereSectionOfProjective t :=
+  rfl
 
 private def divisorSectionsEquivProjective (k : ℤ) :
     divisorSections (k • WeilDivisor.ofPoint (∞ : 𝕊)) ⊤ ≃ₗ[ℂ] projectiveSections k :=
@@ -246,27 +254,26 @@ theorem holomorphicTwistSectionsEquivDivisorSections_symm_apply_coe {k : ℤ}
     (f : divisorSections (k • WeilDivisor.ofPoint (∞ : 𝕊)) ⊤) (z : ℂ) :
     ((holomorphicTwistSectionsEquivDivisorSections k).symm f).val (z : 𝕊) =
       f.val ⟨(z : 𝕊), Opens.mem_top _⟩ := by
-  let x := equivProjectivization ℂ (z : 𝕊)
-  let t := divisorSectionsEquivProjective k f
-  let read (y : ℙ¹) : ℂ := t ⟨y, mem_projectiveOpen y⟩
+  rw [holomorphicTwistSectionsEquivDivisorSections, LinearEquiv.symm_trans_apply,
+    LinearEquiv.symm_symm, sphereSectionsEquivProjective_symm_apply, sphereSectionOfProjective_val]
+  unfold readOnSphere
+  beta_reduce
+  rw [sphereFrame, ite_eq_right (coe_ne_infty z)]
+  set x := equivProjectivization ℂ (z : 𝕊) with hxz
   have hx : x ∈ Projectivization.affineOpen 1 :=
     (equivProjectivization_mem_affineOpen_one_iff _).2 (coe_ne_infty z)
-  have h : read x =
-      Projectivization.twistTransition k 1 ((projCore k).indexAt x) x *
-        f.val ⟨(equivProjectivization ℂ).symm x, Opens.mem_top _⟩ := by
+  have h : @Eq ℂ (divisorSectionsEquivProjective k f ⟨x, mem_projectiveOpen x⟩)
+      (Projectivization.twistTransition k 1 ((projCore k).indexAt x) x *
+        f.val ⟨(equivProjectivization ℂ).symm x, Opens.mem_top _⟩) := by
     have hformula := Projectivization.twistCoreDivisorHom_app_apply_of_mem_affineOpen_one
       ((divisorSheafSectionsEquiv _ ⊤).symm f) (mem_projectiveOpen x) hx
     -- The landed formula is an equality in the preferred fibre, which has scalar type `ℂ`.
-    simpa only [read, t, divisorSectionsEquivProjective_apply, LinearEquiv.apply_symm_apply] using
+    simpa only [divisorSectionsEquivProjective_apply, LinearEquiv.apply_symm_apply] using
       congrArg (fun w : (projCore k).Fiber x ↦ (show ℂ from w)) hformula
-  -- The inverse of the composite reads the projective section in the sphere frame.
-  change Projectivization.twistTransition k ((projCore k).indexAt x) (sphereFrame (z : 𝕊)) x *
-    read x = _
-  rw [sphereFrame, ite_eq_right (coe_ne_infty z), h, ← mul_assoc,
-    Projectivization.twistTransition_mul_twistTransition k _ _
+  rw [h, ← mul_assoc, Projectivization.twistTransition_mul_twistTransition k _ _
     (Projectivization.mem_affineOpen_twistCore_indexAt k x),
     Projectivization.twistTransition_self k hx, one_mul]
-  simp only [x, Equiv.symm_apply_apply]
+  simp only [hxz, Equiv.symm_apply_apply]
 
 /-- The identification reads a section in its affine frame at every finite point. -/
 @[simp]
@@ -291,9 +298,7 @@ private theorem holomorphicTwistSectionsEquivDivisorSections_apply_infty_zero
     (holomorphicTwistSectionsEquivDivisorSections 0 s).val ⟨∞, Opens.mem_top _⟩ = s.val ∞ := by
   let f := holomorphicTwistSectionsEquivDivisorSections 0 s
   have hf := ((divisorSections.isDivisorSectionAt f (∞ : 𝕊)).contMDiffAt (by simp)).continuousAt
-  have hs := (OnePoint.contMDiff_section_twistCore_iff (n := ω) 0 s.val).1
-    ((OnePoint.contMDiff_section_twistCore_iff_mdifferentiable 0 (m := ω) (by simp) s.val).2
-      (mem_holomorphicTwistSections.1 s.property))
+  have hs := contMDiffOn_coeffs_of_mem_holomorphicTwistSections s.property
   have hs' : ContinuousAt s.val (∞ : 𝕊) := by
     have hinfty : (∞ : 𝕊) ∈ ({((0 : ℂ) : 𝕊)}ᶜ : Set 𝕊) := infty_ne_coe 0
     simpa only [twistTransition_zero, one_mul] using
@@ -320,7 +325,7 @@ theorem holomorphicTwistSectionsEquivDivisorSections_apply_infty {k : ℤ}
 
 /-- Away from inverted coordinate zero, the inverse reads the affine divisor section
 multiplied by the native transition `w^k`. -/
-theorem holomorphicTwistSectionsEquivDivisorSections_symm_twistInvCoeff_of_ne_zero {k : ℤ}
+theorem twistInvCoeff_holomorphicTwistSectionsEquivDivisorSections_symm_of_ne_zero {k : ℤ}
     (f : divisorSections (k • WeilDivisor.ofPoint (∞ : 𝕊)) ⊤) {w : ℂ} (hw : w ≠ 0) :
     twistInvCoeff k ((holomorphicTwistSectionsEquivDivisorSections k).symm f).val w =
       w ^ k * f.val ⟨(w⁻¹ : ℂ), Opens.mem_top _⟩ := by
