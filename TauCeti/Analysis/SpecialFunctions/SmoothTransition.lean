@@ -157,6 +157,9 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
   constant and supported in `[-(R + 1), R + 1]`.
 * `TauCeti.smoothLowerTruncation`: a smooth substitute for the truncation `s ↦ max s a`, equal to
   `a` on `(-∞, a]`, to `s` on `[b, ∞)`, and below `b` on `(-∞, b)`.
+* `TauCeti.cutMap`: a map `u` of `ℝ × ℝ` cut off to loops `x₋` for `s ≤ -(T + 1)` and `x₊` for
+  `s ≥ T + 1`, equal to `u` for `|s| ≤ T` and at least as close to `x±` as `u` on each half
+  (`TauCeti.dist_cutMap_le_neg`, `TauCeti.dist_cutMap_le_pos`).
 -/
 
 public section
@@ -1338,5 +1341,110 @@ theorem smoothLowerTruncation_eq_iff {a b c s : ℝ} (hab : a < b) (hc : b ≤ c
   · rw [smoothLowerTruncation_of_right_le hab hs]
   · exact ⟨fun h ↦ absurd h ((smoothLowerTruncation_lt_of_lt hab hs).trans_le hc).ne,
       fun h ↦ absurd h (hs.trans_le hc).ne⟩
+
+end TauCeti
+
+namespace TauCeti
+
+section CutMap
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **A map of `ℝ × ℝ` cut off to two loops.** The map `u` cut off along the smooth transition `ψ`
+to the loop `x₋` for `s ≤ -(T + 1)` and to the loop `x₊` for `s ≥ T + 1`:
+`u + ψ(-s - T) (x₋ - u) + ψ(s - T) (x₊ - u)`. For `T ≥ 0` it equals `u` for `|s| ≤ T`
+(`TauCeti.cutMap_of_abs_le`) and is a convex combination of `u` and `x±` in between. -/
+def cutMap (T : ℝ) (u : ℝ × ℝ → V) (xm xp : ℝ → V) (z : ℝ × ℝ) : V :=
+  u z + Real.smoothTransition (-z.1 - T) • (xm z.2 - u z) +
+    Real.smoothTransition (z.1 - T) • (xp z.2 - u z)
+
+/-- Unfolding lemma for `TauCeti.cutMap`. -/
+theorem cutMap_def (T : ℝ) (u : ℝ × ℝ → V) (xm xp : ℝ → V) (z : ℝ × ℝ) :
+    cutMap T u xm xp z = u z + Real.smoothTransition (-z.1 - T) • (xm z.2 - u z) +
+      Real.smoothTransition (z.1 - T) • (xp z.2 - u z) :=
+  (rfl)
+
+/-- The cut-off map of `C^n` maps is `C^n`. -/
+theorem contDiff_cutMap {n : ℕ∞} {u : ℝ × ℝ → V} {xm xp : ℝ → V} (hu : ContDiff ℝ n u)
+    (hxm : ContDiff ℝ n xm) (hxp : ContDiff ℝ n xp) (T : ℝ) :
+    ContDiff ℝ n (cutMap T u xm xp) :=
+  (hu.add ((Real.smoothTransition.contDiff.comp (contDiff_fst.neg.sub contDiff_const)).smul
+    ((hxm.comp contDiff_snd).sub hu))).add
+      ((Real.smoothTransition.contDiff.comp (contDiff_fst.sub contDiff_const)).smul
+        ((hxp.comp contDiff_snd).sub hu))
+
+/-- The cut-off map of maps of period `p` in the second variable has period `p` in it. -/
+theorem cutMap_periodic {u : ℝ × ℝ → V} {xm xp : ℝ → V} {p : ℝ}
+    (hup : ∀ s t, u (s, t + p) = u (s, t)) (hxm : Function.Periodic xm p)
+    (hxp : Function.Periodic xp p) (T s t : ℝ) :
+    cutMap T u xm xp (s, t + p) = cutMap T u xm xp (s, t) := by
+  simp only [cutMap, hup, hxm t, hxp t]
+
+/-- The cut-off map equals `u` for `|s| ≤ T`. -/
+theorem cutMap_of_abs_le {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} {z : ℝ × ℝ}
+    (hz : |z.1| ≤ T) : cutMap T u xm xp z = u z := by
+  obtain ⟨h₁, h₂⟩ := abs_le.1 hz
+  simp only [cutMap, Real.smoothTransition.zero_of_nonpos (show -z.1 - T ≤ 0 by linarith),
+    Real.smoothTransition.zero_of_nonpos (show z.1 - T ≤ 0 by linarith), zero_smul, add_zero]
+
+/-- The cut-off map equals the loop `x₋` for `s ≤ -(T + 1)`. -/
+theorem cutMap_of_le_neg {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 0 ≤ T) {s : ℝ}
+    (hs : s ≤ -(T + 1)) (t : ℝ) : cutMap T u xm xp (s, t) = xm t := by
+  simp only [cutMap, Real.smoothTransition.one_of_one_le (show 1 ≤ -s - T by linarith),
+    Real.smoothTransition.zero_of_nonpos (show s - T ≤ 0 by linarith), one_smul, zero_smul,
+    add_zero, add_sub_cancel]
+
+/-- The cut-off map equals the loop `x₊` for `s ≥ T + 1`. -/
+theorem cutMap_of_le {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 0 ≤ T) {s : ℝ}
+    (hs : T + 1 ≤ s) (t : ℝ) : cutMap T u xm xp (s, t) = xp t := by
+  simp only [cutMap, Real.smoothTransition.zero_of_nonpos (show -s - T ≤ 0 by linarith),
+    Real.smoothTransition.one_of_one_le (show 1 ≤ s - T by linarith), one_smul, zero_smul,
+    add_zero, add_sub_cancel]
+
+/-- For `s ≤ T` the cut-off map is a convex combination of `u` and `x₋`, so it is at least as
+close to `x₋` as `u` is. -/
+theorem dist_cutMap_le_neg {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ}
+    {z : ℝ × ℝ} (hz : z.1 ≤ T) : dist (cutMap T u xm xp z) (xm z.2) ≤ dist (u z) (xm z.2) := by
+  have h₀ := Real.smoothTransition.zero_of_nonpos (show z.1 - T ≤ 0 by linarith)
+  have heq : cutMap T u xm xp z - xm z.2 =
+      (1 - Real.smoothTransition (-z.1 - T)) • (u z - xm z.2) := by
+    simp only [cutMap, h₀, zero_smul, sub_smul, one_smul, smul_sub]
+    abel
+  rw [dist_eq_norm, dist_eq_norm, heq, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (sub_nonneg.2 (Real.smoothTransition.le_one _))]
+  exact mul_le_of_le_one_left (norm_nonneg _)
+    (sub_le_self _ (Real.smoothTransition.nonneg _))
+
+/-- For `s ≥ -T` the cut-off map is at least as close to `x₊` as `u` is. -/
+theorem dist_cutMap_le_pos {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ}
+    {z : ℝ × ℝ} (hz : -T ≤ z.1) : dist (cutMap T u xm xp z) (xp z.2) ≤ dist (u z) (xp z.2) := by
+  have h₀ := Real.smoothTransition.zero_of_nonpos (show -z.1 - T ≤ 0 by linarith)
+  have heq : cutMap T u xm xp z - xp z.2 =
+      (1 - Real.smoothTransition (z.1 - T)) • (u z - xp z.2) := by
+    simp only [cutMap, h₀, zero_smul, sub_smul, one_smul, smul_sub]
+    abel
+  rw [dist_eq_norm, dist_eq_norm, heq, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (sub_nonneg.2 (Real.smoothTransition.le_one _))]
+  exact mul_le_of_le_one_left (norm_nonneg _)
+    (sub_le_self _ (Real.smoothTransition.nonneg _))
+
+/-- The cut-off map is bounded where `u` and the two loops are. -/
+theorem norm_cutMap_le {u : ℝ × ℝ → V} {xm xp : ℝ → V} {T : ℝ} (hT : 0 ≤ T)
+    {s t Cu Bm Bp : ℝ} (hu : ‖u (s, t)‖ ≤ Cu) (hm : ‖xm t‖ ≤ Bm) (hp : ‖xp t‖ ≤ Bp) :
+    ‖cutMap T u xm xp (s, t)‖ ≤ Cu + 2 * (|Bm| + |Bp|) := by
+  have hm' := hm.trans (le_abs_self Bm)
+  have hp' := hp.trans (le_abs_self Bp)
+  rcases le_total s 0 with hs | hs
+  · have h := dist_cutMap_le_neg (u := u) (xm := xm) (xp := xp) (z := (s, t)) (hs.trans hT)
+    rw [dist_eq_norm, dist_eq_norm] at h
+    linarith [norm_le_insert' (cutMap T u xm xp (s, t)) (xm t), norm_sub_le (u (s, t)) (xm t),
+      abs_nonneg Bp]
+  · have h := dist_cutMap_le_pos (u := u) (xm := xm) (xp := xp) (z := (s, t))
+      ((neg_nonpos.2 hT).trans hs)
+    rw [dist_eq_norm, dist_eq_norm] at h
+    linarith [norm_le_insert' (cutMap T u xm xp (s, t)) (xp t), norm_sub_le (u (s, t)) (xp t),
+      abs_nonneg Bm]
+
+end CutMap
 
 end TauCeti
