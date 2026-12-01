@@ -56,8 +56,9 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   first-coordinate insertion, including dimension zero.
 * `Equiv.Perm.card_filter_val_lt`: a permutation of `Fin n` maps `min n m` indices below `m`.
 * `Equiv.Perm.IsSwap.two_le`: if `Fin n` admits a transposition, then `2 ≤ n`.
-* `Equiv.Perm.rotatedLift`: every permutation of `Fin (n + 1)` is uniquely a permutation fixing `0`
-  followed by an inverse power of `finRotate (n + 1)`; `Equiv.Perm.sign_rotatedLift` gives its sign.
+* `Equiv.Perm.finRotatePowEquiv`: every permutation of `Fin (n + 1)` is uniquely an inverse power
+  of `finRotate (n + 1)` followed by a permutation fixing `0`; `Equiv.Perm.sign_finRotatePowEquiv`
+  gives its sign.
 * `Fin.revPerm_mul_self`: reversing indices twice via `Fin.revPerm` is the identity.
 -/
 
@@ -423,19 +424,20 @@ lemma castSucc_insertLastEquiv_symm_snd {n : ℕ} (τ : Perm (Fin (n + 1))) (j :
   obtain ⟨⟨p, σ⟩, rfl⟩ := (insertLastEquiv n).surjective τ
   rw [← insertLastEquiv_symm_fst, Equiv.symm_apply_apply, insertLastEquiv_apply_succAbove]
 
-/-- The permutation fixing `0` and acting by `σ` on the remaining points, followed by the inverse
-of the `k`-th power of `finRotate (n + 1)`, sends `k` to `0`. -/
+/-- The inverse of the `k`-th power of `finRotate (n + 1)`, followed by the permutation fixing `0`
+and acting by `σ` on the remaining points, sends `k` to `0`. -/
 private theorem decomposeFin_symm_mul_finRotate_pow_symm_apply_self {n : ℕ} (k : Fin (n + 1))
     (σ : Perm (Fin n)) :
     (decomposeFin.symm (0, σ) * (finRotate (n + 1) ^ (k : ℕ)).symm) k = 0 := by
   rw [mul_apply, (Equiv.symm_apply_eq _).2 (Fin.finRotate_pow_apply_zero k).symm,
     decomposeFin_symm_apply_zero]
 
-/-- Every permutation of `Fin (n + 1)` is uniquely a permutation fixing `0` followed by an inverse
-power of the rotation `finRotate (n + 1)`: the pair `(k, σ)` goes to the permutation fixing `0`
-and acting by `σ` on the remaining points, followed by the inverse of the `k`-th power of the
-rotation. The resulting permutation sends `k` to `0`. -/
-def rotatedLift (n : ℕ) : Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) :=
+/-- Every permutation of `Fin (n + 1)` is uniquely an inverse power of the rotation
+`finRotate (n + 1)` followed by a permutation fixing `0`: the pair `(k, σ)` goes to the product
+`decomposeFin.symm (0, σ) * (finRotate (n + 1) ^ k)⁻¹`, the inverse of the `k`-th power of the
+rotation followed by the permutation fixing `0` and acting by `σ` on the remaining points. The
+resulting permutation sends `k` to `0`. -/
+def finRotatePowEquiv (n : ℕ) : Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) :=
   Equiv.ofBijective
     (fun p ↦ decomposeFin.symm (0, p.2) * (finRotate (n + 1) ^ (p.1 : ℕ)).symm) <| by
     have hself (p : Fin (n + 1) × Perm (Fin n)) :
@@ -450,37 +452,39 @@ def rotatedLift (n : ℕ) : Fin (n + 1) × Perm (Fin n) ≃ Perm (Fin (n + 1)) :
     rw [hk] at h
     exact Prod.ext hk (Prod.ext_iff.mp (decomposeFin.symm.injective (mul_right_cancel h))).2
 
-/-- The permutation `rotatedLift n (k, σ)` is the permutation fixing `0` and acting by `σ` on the
-remaining points, followed by the inverse of the `k`-th power of `finRotate (n + 1)`. -/
+/-- The permutation `finRotatePowEquiv n (k, σ)` is the inverse of the `k`-th power of
+`finRotate (n + 1)`, followed by the permutation fixing `0` and acting by `σ` on the remaining
+points. -/
 -- The definition is not `@[expose]`d; the parentheses in `(rfl)` keep the definitional step inside
 -- this module.
-theorem rotatedLift_apply (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
-    rotatedLift n p = decomposeFin.symm (0, p.2) * (finRotate (n + 1) ^ (p.1 : ℕ)).symm :=
+theorem finRotatePowEquiv_apply (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
+    finRotatePowEquiv n p = decomposeFin.symm (0, p.2) * (finRotate (n + 1) ^ (p.1 : ℕ)).symm :=
   (rfl)
 
-/-- The permutation `rotatedLift n (k, σ)` sends `k` to `0`. -/
+/-- The permutation `finRotatePowEquiv n (k, σ)` sends `k` to `0`. -/
 @[simp]
-theorem rotatedLift_apply_fst (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
-    rotatedLift n p p.1 = 0 := by
-  rw [rotatedLift_apply]
+theorem finRotatePowEquiv_apply_fst (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
+    finRotatePowEquiv n p p.1 = 0 := by
+  rw [finRotatePowEquiv_apply]
   exact decomposeFin_symm_mul_finRotate_pow_symm_apply_self p.1 p.2
 
-/-- In the inverse decomposition `(rotatedLift n).symm τ`, the rotation index is `τ.symm 0`, the
-position that `τ` sends to `0`. -/
+/-- In the inverse decomposition `(finRotatePowEquiv n).symm τ`, the rotation index is `τ.symm 0`,
+the position that `τ` sends to `0`. -/
 @[simp]
-theorem rotatedLift_symm_apply_fst (n : ℕ) (τ : Perm (Fin (n + 1))) :
-    ((rotatedLift n).symm τ).1 = τ.symm 0 := by
-  obtain ⟨p, rfl⟩ := (rotatedLift n).surjective τ
-  rw [Equiv.symm_apply_apply, Equiv.eq_symm_apply, rotatedLift_apply_fst]
+theorem finRotatePowEquiv_symm_apply_fst (n : ℕ) (τ : Perm (Fin (n + 1))) :
+    ((finRotatePowEquiv n).symm τ).1 = τ.symm 0 := by
+  obtain ⟨p, rfl⟩ := (finRotatePowEquiv n).surjective τ
+  rw [Equiv.symm_apply_apply, Equiv.eq_symm_apply, finRotatePowEquiv_apply_fst]
 
-/-- In the inverse decomposition `(rotatedLift n).symm τ`, the permutation of the remaining points
-is read off from `τ * finRotate (n + 1) ^ k`, which fixes `0`, where `k = τ.symm 0`. -/
+/-- In the inverse decomposition `(finRotatePowEquiv n).symm τ`, the permutation of the remaining
+points is read off from `τ * finRotate (n + 1) ^ k`, which fixes `0`, where `k = τ.symm 0`. -/
 @[simp]
-theorem rotatedLift_symm_apply_snd (n : ℕ) (τ : Perm (Fin (n + 1))) :
-    ((rotatedLift n).symm τ).2 = (decomposeFin (τ * finRotate (n + 1) ^ (τ.symm 0 : ℕ))).2 := by
-  obtain ⟨p, rfl⟩ := (rotatedLift n).surjective τ
-  rw [← rotatedLift_symm_apply_fst, Equiv.symm_apply_apply, rotatedLift_apply, mul_assoc,
-    ← Perm.inv_def, inv_mul_cancel, mul_one, Equiv.apply_symm_apply]
+theorem finRotatePowEquiv_symm_apply_snd (n : ℕ) (τ : Perm (Fin (n + 1))) :
+    ((finRotatePowEquiv n).symm τ).2 =
+      (decomposeFin (τ * finRotate (n + 1) ^ (τ.symm 0 : ℕ))).2 := by
+  obtain ⟨p, rfl⟩ := (finRotatePowEquiv n).surjective τ
+  rw [← finRotatePowEquiv_symm_apply_fst, Equiv.symm_apply_apply, finRotatePowEquiv_apply,
+    mul_assoc, ← Perm.inv_def, inv_mul_cancel, mul_one, Equiv.apply_symm_apply]
 
 /-- The inverse of the `k`-th power of the rotation `finRotate (n + 1)`, a cycle of length
 `n + 1`, has sign `(-1) ^ (n k)`. -/
@@ -488,12 +492,13 @@ theorem sign_finRotate_pow_symm (n k : ℕ) :
     sign ((finRotate (n + 1) ^ k).symm) = (-1) ^ (n * k) := by
   rw [sign_symm, map_pow, sign_finRotate, Nat.add_sub_cancel, pow_mul]
 
-/-- The sign of `rotatedLift n (k, σ)` is `sign σ · (-1) ^ (n k)`: the sign of the `k`-th power of
-a cycle of length `n + 1` is `(-1) ^ (n k)`. -/
+/-- The sign of `finRotatePowEquiv n (k, σ)` is `sign σ · (-1) ^ (n k)`: the sign of the `k`-th
+power of a cycle of length `n + 1` is `(-1) ^ (n k)`. -/
 @[simp]
-theorem sign_rotatedLift (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
-    sign (rotatedLift n p) = sign p.2 * (-1) ^ (n * (p.1 : ℕ)) := by
-  rw [rotatedLift_apply, sign_mul, sign_finRotate_pow_symm, Equiv.Perm.decomposeFin.symm_sign]
+theorem sign_finRotatePowEquiv (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
+    sign (finRotatePowEquiv n p) = sign p.2 * (-1) ^ (n * (p.1 : ℕ)) := by
+  rw [finRotatePowEquiv_apply, sign_mul, sign_finRotate_pow_symm,
+    Equiv.Perm.decomposeFin.symm_sign]
   simp
 
 end Equiv.Perm

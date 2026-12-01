@@ -12,12 +12,13 @@ import TauCeti.GroupTheory.Perm.Fin
 /-!
 # Connes' operator is the de Rham differential under HKR
 
-Connes' boundary `B` on normalized Hochschild chains induces Connes' operator
-`homologyB : HH_n(A/R) → HH_{n+1}(A/R)` on normalized Hochschild homology, and on antisymmetrized
-chains it inserts the coefficient as a new first entry (`B_antisymmetrizedChain`).
+This file uses Connes' operator `homologyB : HH_n(A/R) → HH_{n+1}(A/R)` on normalized Hochschild
+homology (from `Normalized.Chains`) and the fact that Connes' boundary `B` inserts the coefficient
+of an antisymmetrized chain as a new first entry (`B_antisymmetrizedChain`, from
+`Normalized.Antisymmetrization`).
 
-For a commutative algebra this gives `B ∘ ε_n = ε_{n+1} ∘ d` on Hochschild homology, where
-`ε` is the antisymmetrization map and `d` the de Rham differential. Dually, on chains,
+For a commutative algebra it proves `B ∘ ε_n = ε_{n+1} ∘ d` on Hochschild homology, where
+`ε` is the antisymmetrization map and `d` the de Rham differential. Dually, on chains, it proves
 `π_{n+1} ∘ B = (n + 1) • d ∘ π_n` for the HKR projection `π`.
 
 ## Main results

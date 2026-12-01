@@ -77,20 +77,20 @@ theorem antisymmetrizedChain_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n �
   exact smul_zero (Perm.sign σ)
 
 /-- **Connes' boundary of an antisymmetrized chain**: `B` sends the antisymmetrization of
-`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to the antisymmetrization of `1 ⊗ a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ`. The cyclic rotations
-of the words `a₀ a_σ(1) ⋯ a_σ(n)` run once through all orderings of `a₀, …, aₙ`
-(`Equiv.Perm.rotatedLift`), and the sign `(-1)^(nk)` of the `k`-th rotation is the sign of the
-`k`-th power of the cyclic permutation of `n + 1` letters. -/
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to the antisymmetrization of `1 ⊗ a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ`. -/
 @[simp]
 theorem B_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin n → A) :
     B R A n (antisymmetrizedChain R A n a₀ a) =
       antisymmetrizedChain R A (n + 1) 1 (Fin.cons a₀ a) := by
+  -- The cyclic rotations of the words `a₀ a_σ(1) ⋯ a_σ(n)` run once through all orderings of
+  -- `a₀, …, aₙ` (`Equiv.Perm.finRotatePowEquiv`), and the sign `(-1)^(nk)` of the `k`-th rotation
+  -- is the sign of the `k`-th power of the cyclic permutation of `n + 1` letters.
   rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum,
-    ← (Perm.rotatedLift n).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+    ← (Perm.finRotatePowEquiv n).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [Units.smul_def, map_zsmul, B_tensor, ← Fin.sum_univ_eq_sum_range, ← Finset.sum_zsmul]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [Perm.sign_rotatedLift, Perm.rotatedLift_apply, Perm.coe_mul, ← comp_assoc,
+  rw [Perm.sign_finRotatePowEquiv, Perm.finRotatePowEquiv_apply, Perm.coe_mul, ← comp_assoc,
     ← Fin.cons_comp_perm]
   simp [mul_smul, Units.smul_def]
 
