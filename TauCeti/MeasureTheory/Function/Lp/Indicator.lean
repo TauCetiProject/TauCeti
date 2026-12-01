@@ -58,6 +58,7 @@ supporting sets.
 
 * `TauCeti.indicatorConstLp_eq_zero_iff`: an `Lᵖ` constant indicator class vanishes if and only if
   the set has measure zero or the constant is zero.
+* `TauCeti.indicatorConstLp_congr_ae`: indicator classes of almost everywhere equal sets are equal.
 * `TauCeti.memLp_indicator_const_iff`: for `0 < p < ∞`, the indicator of a set with a nonzero
   constant value is in `Lᵖ` if and only if the set has finite measure.
 * `TauCeti.eNorm_indicatorConstLp`: for `0 < p < ∞`, the indicator class `c 𝟙_s` has extended
@@ -141,6 +142,16 @@ theorem indicatorConstLp_eq_zero_iff {s : Set α} {hs : MeasurableSet s} {hμs :
     simp
   · simp only [hc, or_false, ← indicatorConstLp_empty (p := p) (μ := μ) (c := c),
       indicatorConstLp_inj hs hμs .empty (by simp) hc, ae_eq_empty]
+
+/-- Indicator classes of almost everywhere equal sets are equal. -/
+theorem indicatorConstLp_congr_ae {s t : Set α} (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (hμs : μ s ≠ ∞) (hμt : μ t ≠ ∞) (hst : s =ᵐ[μ] t) (c : E) :
+    indicatorConstLp p hs hμs c = indicatorConstLp p ht hμt c := by
+  refine Lp.ext ?_
+  filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := c),
+    indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt) (c := c),
+    indicator_ae_eq_of_ae_eq_set (f := fun _ ↦ c) hst] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
 
 /-- For an exponent `0 < p < ∞`, the indicator of a set with a constant value is in `Lᵖ` if and
 only if the constant is zero or the set has finite measure. -/
