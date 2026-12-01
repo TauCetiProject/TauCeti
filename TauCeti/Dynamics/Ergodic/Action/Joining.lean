@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Factor
+public import TauCeti.Dynamics.Ergodic.Action.Map
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.Arithmetic
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
@@ -111,11 +112,9 @@ a joining of `ν` and `μ`. -/
 `Prod.swap` is a joining of `ν` and `μ`. -/]
 theorem swap (h : IsJoiningSMul M μ ν ξ) : IsJoiningSMul M ν μ (ξ.map Prod.swap) where
   isCoupling := h.isCoupling.swap
-  smulInvariantMeasure := ⟨fun c s hs ↦ by
-    have he : MeasurableEmbedding (Prod.swap : X × Y → Y × X) :=
-      MeasurableEquiv.prodComm.measurableEmbedding
-    rw [he.map_apply, he.map_apply]
-    exact h.smulInvariantMeasure.measure_preimage_smul c (measurable_swap hs)⟩
+  smulInvariantMeasure :=
+    (MeasurableEquiv.prodComm.measurableEmbedding.smulInvariantMeasure_map_iff fun _ _ ↦ rfl).2
+      h.smulInvariantMeasure
 
 /-- **Factor maps push joinings forward.** If `π` and `q` are factor maps of the actions from
 `(X, μ)` to `(X', μ')` and from `(Y, ν)` to `(Y', ν')`, the image of a joining of `μ` and `ν`
