@@ -20,8 +20,9 @@ exceptional-zero term for every real character of the host. The interval for unt
 characters comes from the fixed base level alone.
 
 This is the real-zero argument of Levent Alpöge's `UpperTheory.Top.RealBox` in
-`Development/AutomorphicArithmetic/CharacterBoxes/PairGood.lean`, using the decomposition
-`DirichletCharacter.exists_primitive_legendreTwist_of_isQuadratic`.
+`Development/AutomorphicArithmetic/CharacterBoxes/PairGood.lean` of the
+[published formalization](https://github.com/leanprover-community/riemann-hypothesis/tree/40e56bab026552e089d7afcfeff08d2defb9c005),
+using the decomposition `DirichletCharacter.exists_primitive_legendreTwist_of_isQuadratic`.
 -/
 
 public section
