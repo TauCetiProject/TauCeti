@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Holder.OpenSet.Zero
 import TauCeti.Analysis.Holder.OpenSet.Closure
 import TauCeti.Analysis.Normed.Operator.Compact.Domination
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.UniformSpace.UniformEmbedding
 
 /-!
 # Compactness of the Hölder inclusions on open sets
@@ -85,12 +86,6 @@ open scoped NNReal
 variable {α : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- A totally bounded set is totally bounded as a uniform space. -/
-private theorem totallyBounded_univ_of_totallyBounded {X : Type*} [UniformSpace X] {s : Set X}
-    (hs : TotallyBounded s) : TotallyBounded (univ : Set s) := by
-  have h := totallyBounded_preimage (isUniformInducing_val s) hs
-  rwa [Subtype.coe_preimage_self] at h
-
 /-- On a convex open set, an element `f` of `C^{1,α}(Ω)` is `‖f‖`-Lipschitz as a function on `Ω`.
 -/
 private theorem lipschitzWith_toBoundedContinuousFunction (hconv : Convex ℝ (Ω : Set E))
@@ -137,7 +132,7 @@ operator. -/
 theorem isCompactOperator_inclusionSuccL [ProperSpace F] (hΩ : TotallyBounded (Ω : Set E))
     (hconv : Convex ℝ (Ω : Set E)) (hα : α < 1) :
     IsCompactOperator (inclusionSuccL (k := 0) (F := F) hconv hα.le) := by
-  have hΩ' := totallyBounded_univ_of_totallyBounded hΩ
+  have hΩ' := hΩ.totallyBounded_univ
   -- The inclusion is `C^{1,α}(Ω) → C^{0,1}(Ω) → C^{0,α}(Ω)`, read back in `C^{0,α}(Ω)`.
   have h : inclusionSuccL (k := 0) (F := F) hconv hα.le =
       (zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L
@@ -153,7 +148,7 @@ in a proper space, the inclusion `C^{0,α}(Ω, F) → C^{0,β}(Ω, F)` is a comp
 theorem isCompactOperator_inclusionL [ProperSpace F] (hΩ : TotallyBounded (Ω : Set E))
     {β : ℝ≥0} (hβα : β < α) :
     IsCompactOperator (inclusionL (k := 0) (Ω := Ω) (F := F) hβα.le) := by
-  have hΩ' := totallyBounded_univ_of_totallyBounded hΩ
+  have hΩ' := hΩ.totallyBounded_univ
   -- The inclusion is the Hölder inclusion of bounded functions on `Ω`, read in `C^{0,·}(Ω)`.
   have h : inclusionL (k := 0) (Ω := Ω) (F := F) hβα.le =
       (zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L
@@ -170,7 +165,7 @@ theorem isCompactOperator_inclusionL_of_convex [FiniteDimensional ℝ E] [Finite
     {k : ℕ} (hΩ : TotallyBounded (Ω : Set E)) (hconv : Convex ℝ (Ω : Set E)) (hα : α ≤ 1)
     {β : ℝ≥0} (hβα : β < α) :
     IsCompactOperator (inclusionL (k := k) (Ω := Ω) (F := F) hβα.le) := by
-  have hΩ' := totallyBounded_univ_of_totallyBounded hΩ
+  have hΩ' := hΩ.totallyBounded_univ
   -- Each derivative field, read in the Hölder space of exponent `β`, is a compact operator.
   let K (i : Fin (k + 1)) : CkHolderSpaceOn k α Ω F →L[ℝ] HolderSpace β Ω (E [×i]→L[ℝ] F) :=
     HolderSpace.inclusionL hβα.le ∘L iteratedFDerivHolderOfConvexL hconv hα i

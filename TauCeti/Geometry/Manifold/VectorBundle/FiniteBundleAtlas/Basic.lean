@@ -69,6 +69,8 @@ closed upper half-plane are read in `ℂ` in
 ## Main results
 
 * `TauCeti.FiniteBundleAtlas.nonempty`: compact Hausdorff manifolds have finite bundle atlases.
+* `TauCeti.FiniteBundleAtlas.exists_dom_eq`: on a compact manifold, finitely many of any family of
+  admissible neighbourhoods of the points are the chart domains of a finite bundle atlas.
 * `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset`,
   `TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`: existence of atlases subordinate
   to given neighbourhoods, and of joint atlases.
@@ -144,6 +146,22 @@ variable {E M F V}
 
 namespace FiniteBundleAtlas
 
+/-- **Atlases with prescribed chart domains.** On a compact manifold, let `D x` be an open
+neighbourhood of each point `x` whose closure is compact and lies in the source of the preferred
+manifold chart and the base set of the preferred bundle trivialization at `x`. Then finitely many
+of the sets `D x` are the chart domains of a finite bundle atlas, `A.dom i = D (A.center i)`. -/
+theorem exists_dom_eq [CompactSpace M] (D : M → Set M) (hD : ∀ x, IsOpen (D x))
+    (hxD : ∀ x, x ∈ D x) (hDc : ∀ x, IsCompact (closure (D x)))
+    (hDs : ∀ x, closure (D x) ⊆ (chartAt E x).source)
+    (hDb : ∀ x, closure (D x) ⊆ (trivializationAt F V x).baseSet) :
+    ∃ A : FiniteBundleAtlas E M F V, ∀ i, A.dom i = D (A.center i) := by
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover D hD fun x _ ↦ mem_iUnion.2 ⟨x, hxD x⟩
+  let c : Fin t.card → M := fun i ↦ (t.equivFin.symm i).val
+  refine ⟨⟨t.card, c, fun i ↦ D (c i), fun i ↦ hD _, fun i ↦ hDc _, fun i ↦ hDs _, fun i ↦ hDb _,
+    eq_univ_of_forall fun x ↦ ?_⟩, fun i ↦ rfl⟩
+  obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht (mem_univ x))
+  exact mem_iUnion.2 ⟨t.equivFin ⟨y, hy⟩, by simpa [c] using hxy⟩
+
 /-- **Atlases subordinate to given neighbourhoods.** On a compact Hausdorff manifold modelled on a
 locally compact space, for every family of open neighbourhoods `U x ∋ x` there is a finite bundle
 atlas whose chart domains have closures inside the neighbourhood of their centre. -/
@@ -160,16 +178,11 @@ theorem exists_closure_dom_subset [LocallyCompactSpace E] [CompactSpace M] [T2Sp
   choose K hK hxK hKW using fun x ↦ exists_compact_subset (hW x) (hxW x)
   have hcl (x : M) : closure (interior (K x)) ⊆ W x :=
     (closure_mono interior_subset).trans ((hK x).isClosed.closure_subset.trans (hKW x))
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ interior (K x))
-    (fun x ↦ isOpen_interior) fun x _ ↦ mem_iUnion.2 ⟨x, hxK x⟩
-  let c : Fin t.card → M := fun i ↦ (t.equivFin.symm i).val
-  refine ⟨⟨t.card, c, fun i ↦ interior (K (c i)), fun i ↦ isOpen_interior,
-    fun i ↦ (hK _).closure_of_subset interior_subset,
-    fun i ↦ (hcl _).trans (inter_subset_right.trans inter_subset_left),
-    fun i ↦ (hcl _).trans (inter_subset_right.trans inter_subset_right),
-    eq_univ_of_forall fun x ↦ ?_⟩, fun i ↦ (hcl _).trans inter_subset_left⟩
-  obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht (mem_univ x))
-  exact mem_iUnion.2 ⟨t.equivFin ⟨y, hy⟩, by simpa [c] using hxy⟩
+  obtain ⟨A, hA⟩ := exists_dom_eq (F := F) (V := V) (fun x ↦ interior (K x))
+    (fun _ ↦ isOpen_interior) hxK (fun x ↦ (hK x).closure_of_subset interior_subset)
+    (fun x ↦ (hcl x).trans (inter_subset_right.trans inter_subset_left))
+    fun x ↦ (hcl x).trans (inter_subset_right.trans inter_subset_right)
+  exact ⟨A, fun i ↦ by rw [hA i]; exact (hcl _).trans inter_subset_left⟩
 
 /-- A compact Hausdorff manifold modelled on a locally compact space has a finite bundle atlas. -/
 theorem nonempty [LocallyCompactSpace E] [CompactSpace M] [T2Space M] :
@@ -768,27 +781,26 @@ theorem exists_image_eq_ball [ProperSpace E] [CompactSpace M] [T2Space M] :
       closure (D x) ⊆ (chartAt E x).symm '' Metric.closedBall (chartAt E x x) (r x) :=
     (hK x).isClosed.closure_subset_iff.2 fun y hy ↦
       ⟨chartAt E x y, Metric.ball_subset_closedBall hy.2, (chartAt E x).left_inv hy.1⟩
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover D hDo fun x _ ↦ mem_iUnion.2 ⟨x, hxD x⟩
-  let c : Fin t.card → M := fun i ↦ (t.equivFin.symm i).val
-  refine ⟨⟨t.card, c, fun i ↦ D (c i), fun i ↦ hDo _,
-    fun i ↦ (hK _).of_isClosed_subset isClosed_closure (hcl _),
-    fun i ↦ (hcl _).trans ?_, fun i ↦ (hcl _).trans ?_, eq_univ_of_forall fun x ↦ ?_⟩,
-    fun i ↦ ⟨r (c i), ?_⟩⟩
-  · rintro _ ⟨y, hy, rfl⟩
-    exact (chartAt E (c i)).map_target (hrW _ hy).1
-  · rintro _ ⟨y, hy, rfl⟩
+  have hs (x : M) : closure (D x) ⊆ (chartAt E x).source := by
+    refine (hcl x).trans ?_
+    rintro _ ⟨y, hy, rfl⟩
+    exact (chartAt E x).map_target (hrW _ hy).1
+  have hb (x : M) : closure (D x) ⊆ (trivializationAt F V x).baseSet := by
+    refine (hcl x).trans ?_
+    rintro _ ⟨y, hy, rfl⟩
     exact (hrW _ hy).2
-  · obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht (mem_univ x))
-    exact mem_iUnion.2 ⟨t.equivFin ⟨y, hy⟩, by simpa [c] using hxy⟩
-  · ext y
-    refine ⟨?_, fun hy ↦ ?_⟩
-    · rintro ⟨z, hz, rfl⟩
-      exact hz.2
-    · have hyt := (hrW _ (Metric.ball_subset_closedBall hy)).1
-      refine ⟨(chartAt E (c i)).symm y, ⟨(chartAt E (c i)).map_target hyt, ?_⟩,
-        (chartAt E (c i)).right_inv hyt⟩
-      rw [mem_preimage, (chartAt E (c i)).right_inv hyt]
-      exact hy
+  obtain ⟨A, hA⟩ := exists_dom_eq D hDo hxD
+    (fun x ↦ (hK x).of_isClosed_subset isClosed_closure (hcl x)) hs hb
+  refine ⟨A, fun i ↦ ⟨r (A.center i), ?_⟩⟩
+  ext y
+  rw [SetLike.mem_coe, mem_image, hA i]
+  refine ⟨?_, fun hy ↦ ?_⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact hz.2
+  · have hyt := (hrW _ (Metric.ball_subset_closedBall hy)).1
+    refine ⟨(A.chart i).symm y, ⟨(A.chart i).map_target hyt, ?_⟩, (A.chart i).right_inv hyt⟩
+    rw [mem_preimage, (A.chart i).right_inv hyt]
+    exact hy
 
 variable (A : FiniteBundleAtlas E M F V)
 
