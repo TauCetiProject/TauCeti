@@ -292,6 +292,7 @@ theorem morreyNormPow_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F
   rw [lintegral_const_mul' _ _ hc, mul_left_comm]
 
 /-- The Morrey norm is invariant under negation. -/
+@[simp]
 theorem morreyNormPow_neg : morreyNormPow μ Ω p lam (-f) = morreyNormPow μ Ω p lam f := by
   simp only [morreyNormPow, Pi.neg_apply, eNorm_neg]
 

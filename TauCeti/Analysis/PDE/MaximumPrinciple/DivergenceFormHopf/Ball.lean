@@ -32,9 +32,10 @@ space `L^{1, n + γ}(B)` for some `γ > 0`, a weak supersolution of
 same conclusion as soon as `c g(x₀) ≤ 0`
 (`TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_memLp`). In Rosales's sign
 convention these are the terms `cⁱ Dᵢu` with `cⁱ ∈ L^q` and `d u` with `d ≤ 0` in
-`L^{q/2} ∩ L^{1,α}`, the full class of his Theorem 4.1 when there is no lower-order term inside the
-divergence. A bounded coefficient lies in both spaces. With a bounded drift, a bounded `c` of
-either sign is allowed when `g x₀ = 0`
+`L^{q/2} ∩ L^{1,α}`. This is the class of his Theorem 4.1 with no lower-order term inside the
+divergence, except that `q > 2` is also required, which matters only in dimension one. A bounded
+coefficient lies in both spaces. With a bounded drift, a bounded `c` of either sign is allowed when
+`g x₀ = 0`
 (`TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_nonpos`). The sign condition
 is needed: on `(0, 2)`, `cosh` solves `-u'' + u = 0` and has its minimum `1` over `[0, 2)` only at
 `0`, where its derivative vanishes. The Hölder continuity of `a` cannot be dropped, by Meyers'

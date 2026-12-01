@@ -570,15 +570,6 @@ private theorem exists_toReal_eLpNorm_add_le {q : ℝ≥0∞} (hq2 : 2 < q)
                   hf.aestronglyMeasurable)
           _ = _ := by rw [ENNReal.toReal_mul, mul_comm]
 
-/-- The final step of an energy estimate: from `C x² ≤ F x` with `C > 0` and `x, F ≥ 0`, the
-bound `x ≤ F / C`. -/
-private theorem le_div_of_mul_sq_le_mul {x C F : ℝ} (hC : 0 < C) (hF : 0 ≤ F) (hx : 0 ≤ x)
-    (h : C * x ^ 2 ≤ F * x) : x ≤ F / C := by
-  rcases hx.eq_or_lt with rfl | hpos
-  · positivity
-  · rw [le_div_iff₀ hC]
-    nlinarith
-
 /-- **The solution with a nonnegative datum in `L^q + L^{q/2}`.** Fix ellipticity constants and
 an exponent `q > max 2 (n + 1)`. There is `C ≥ 0` such that for coefficients `b`, uniformly
 elliptic and continuous on the closed unit ball, and nonnegative `f ∈ L^q`, `h ∈ L^{q/2}` of the
