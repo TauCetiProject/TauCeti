@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
@@ -16,7 +17,6 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Topology.Algebra.Module.LinearPMap.CommonDomain
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
 
 /-!
 # Pseudodifferential operators between bundles on a compact manifold as operators in `L²`
@@ -93,6 +93,9 @@ the Laplacians of elliptic complexes, are developed.
   realizations.
 * `TauCeti.IsSectionClassicalElliptic.isClosed_sectionChartSobolevRealization`: the realization of
   an elliptic operator is closed.
+* `TauCeti.sectionChartSobolevPairing_comp_sectionChartSobolevExtension`: pairing the extension
+  `H⁰(M; F) → H^{-m}(M; E)` of an operator with a smooth section `v` is the `L²` inner product with
+  its formal adjoint applied to `v`.
 * `TauCeti.IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq`:
   weak `L²` solutions of an elliptic equation lie in `H^m(M; F)`.
 * `TauCeti.IsSectionClassicalElliptic.adjoint_sectionChartSobolevRealization`: the adjoint of the
@@ -349,7 +352,7 @@ include hψ hρψ in
 classical pseudodifferential operator `Q : Γ(F) → Γ(E)` of order `m`, then pairing the extension
 `H⁰(M; F) → H^{-m}(M; E)` of `Q` with a smooth section `v` of `E` is the `L²` inner product with
 `P v`, read through `H⁰(M; F) = L²(F, μ)`. -/
-private theorem sectionChartSobolevPairing_comp_sectionChartSobolevExtension
+theorem sectionChartSobolevPairing_comp_sectionChartSobolevExtension
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
