@@ -40,8 +40,10 @@ recurrent, which is why the statements about `0` exclude this value.
 
 ## References
 
-* J. R. Norris, *Markov Chains*, Cambridge University Press (1997), §1.2 (class structure)
-  and §1.5 (recurrence and transience as class properties, Theorems 1.5.6 and 1.5.7).
+* J. R. Norris, *Markov Chains*, Cambridge University Press (1997), §1.2 (class structure),
+  §1.5 (Theorem 1.5.4: recurrence and transience are class properties; Theorems 1.5.5 and 1.5.6:
+  recurrent classes are closed and finite closed classes are recurrent) and §1.7 (positive
+  recurrence and mean return times).
 -/
 
 public section
@@ -61,17 +63,18 @@ def leakySwapChain : Kernel (Fin 3) (Fin 3) :=
   Kernel.ofFunOfCountable ![bernoulliMeasure 0 1 p, Measure.dirac 2, Measure.dirac 1]
 
 /-- From `0` the chain stays with probability `p` and moves to `1` otherwise. -/
-@[simp] theorem leakySwapChain_zero : leakySwapChain p 0 = bernoulliMeasure 0 1 p := (rfl)
+@[simp] theorem leakySwapChain_apply_zero : leakySwapChain p 0 = bernoulliMeasure 0 1 p := (rfl)
 
 /-- From `1` the chain moves to `2`. -/
-@[simp] theorem leakySwapChain_one : leakySwapChain p 1 = Measure.dirac 2 := (rfl)
+@[simp] theorem leakySwapChain_apply_one : leakySwapChain p 1 = Measure.dirac 2 := (rfl)
 
 /-- From `2` the chain moves to `1`. -/
-@[simp] theorem leakySwapChain_two : leakySwapChain p 2 = Measure.dirac 1 := (rfl)
+@[simp] theorem leakySwapChain_apply_two : leakySwapChain p 2 = Measure.dirac 1 := (rfl)
 
 instance : IsMarkovKernel (leakySwapChain p) :=
   ⟨fun x => by fin_cases x <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-    leakySwapChain_zero, leakySwapChain_one, leakySwapChain_two] <;> infer_instance⟩
+    leakySwapChain_apply_zero, leakySwapChain_apply_one, leakySwapChain_apply_two] <;>
+    infer_instance⟩
 
 /-- The two-cycle `{1, 2}` is closed: from either of its states the chain stays in it. -/
 @[simp]
@@ -83,9 +86,7 @@ theorem leakySwapChain_isClosedSet_one_two : (leakySwapChain p).IsClosedSet {1, 
 @[simp]
 theorem leakySwapChain_isClosedSet_zero_iff : (leakySwapChain p).IsClosedSet {0} ↔ p = 1 := by
   rw [Kernel.isClosedSet_iff_forall_apply_eq_one (measurableSet_singleton 0)]
-  simp only [Set.mem_singleton_iff, forall_eq, leakySwapChain_zero]
-  rw [bernoulliMeasure_apply_of_mem_of_notMem _ (measurableSet_singleton 0) rfl (by simp),
-    ENNReal.coe_eq_one, ← NNReal.coe_eq_one, unitInterval.coe_toNNReal, Set.Icc.coe_eq_one]
+  simp [← NNReal.coe_eq_one]
 
 /-- Only `0` reaches `0`: no state of the closed two-cycle leads back to it. -/
 @[simp]
@@ -98,6 +99,7 @@ theorem leakySwapChain_reaches_zero_iff {x : Fin 3} :
     (Set.toFinite _).measurableSet hx' h
 
 /-- The states `1` and `2` reach exactly the states `1` and `2`. -/
+@[simp]
 theorem leakySwapChain_reaches_iff_of_ne_zero {x y : Fin 3} (hx : x ≠ 0) :
     (leakySwapChain p).Reaches x y ↔ y ≠ 0 := by
   refine ⟨fun h hy => hx ((leakySwapChain_reaches_zero_iff p).1 (hy ▸ h)), fun hy => ?_⟩
@@ -118,13 +120,8 @@ theorem leakySwapChain_zero_reaches_iff {y : Fin 3} :
     exact hy (hclosed.mem_of_reaches (measurableSet_singleton 0) rfl h)
   · rintro (rfl | hp)
     · exact Kernel.Reaches.refl 0
-    have h01 : (leakySwapChain p).Reaches 0 1 := by
-      refine Kernel.reaches_of_pos ?_
-      rw [leakySwapChain_zero, bernoulliMeasure_apply_of_notMem_of_mem _
-        (measurableSet_singleton 1) (by simp) rfl, ENNReal.coe_pos, pos_iff_ne_zero, Ne,
-        ← NNReal.coe_eq_zero, unitInterval.coe_toNNReal, Set.Icc.coe_eq_zero,
-        unitInterval.symm_eq_zero]
-      exact hp
+    have h01 : (leakySwapChain p).Reaches 0 1 :=
+      Kernel.reaches_of_pos (by simpa [← NNReal.coe_pos, unitInterval.lt_one_iff_ne_one] using hp)
     obtain rfl | hy := eq_or_ne y 0
     · exact Kernel.Reaches.refl 0
     · exact h01.trans ((leakySwapChain_reaches_iff_of_ne_zero p one_ne_zero).2 hy)
@@ -139,6 +136,7 @@ theorem leakySwapChain_communicatingClass_zero :
   exact ⟨And.right, fun hy => ⟨by subst hy; exact Kernel.Reaches.refl 0, hy⟩⟩
 
 /-- The communicating class of `1` and of `2` is the two-cycle `{1, 2}`. -/
+@[simp]
 theorem leakySwapChain_communicatingClass_of_ne_zero {x : Fin 3} (hx : x ≠ 0) :
     (leakySwapChain p).communicatingClass x = {1, 2} := by
   ext y
@@ -159,7 +157,7 @@ theorem leakySwapChain_isClosedSet_communicatingClass_iff {x : Fin 3} :
       x ≠ 0 ∨ p = 1 := by
   obtain rfl | hx := eq_or_ne x 0
   · simp
-  · simp [leakySwapChain_communicatingClass_of_ne_zero p hx, hx]
+  · simp [hx]
 
 /-- For `p ≠ 1` the union of the closed communicating classes is the two-cycle `{1, 2}`. -/
 theorem leakySwapChain_setOf_isClosedSet_communicatingClass (hp : p ≠ 1) :
@@ -179,6 +177,7 @@ theorem ae_hittingAfter_zero_ne_top_leakySwapChain (hp : p ≠ 1) (ν : Measure 
     (leakySwapChain p).ae_hittingAfter_isClosedSet_communicatingClass_ne_top ν
 
 /-- The states `1` and `2` of the two-cycle have mean return time `2`. -/
+@[simp]
 theorem leakySwapChain_meanReturnTime_of_ne_zero {x : Fin 3} (hx : x ≠ 0) :
     (leakySwapChain p).meanReturnTime x = 2 := by
   -- Restricted to the closed two-cycle, the chain is the deterministic swap of `1` and `2`,
