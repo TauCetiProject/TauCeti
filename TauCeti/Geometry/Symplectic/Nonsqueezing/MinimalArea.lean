@@ -32,7 +32,7 @@ So the results of `TauCeti.Geometry.Symplectic.Manifold.PrestableMap.MinimalArea
 `S²(a) × T` with the bound `a`. For instance a genus-zero map, pseudoholomorphic on every component,
 whose class is the class of a sphere of area `a`, such as a horizontal sphere `z ↦ (z, t)` of the
 class `A`, has exactly one nonconstant component
-(`TauCeti.existsUnique_not_forall_eq_of_normalizationClass_eq_of_sphereIntegral_eq`). This alone
+(`TauCeti.existsUnique_not_forall_eq_of_sphereIntegral_prod_torusSymplecticForm_eq`). This alone
 does not exclude constant components or nodes; if moreover the curve carries at most one mark, its
 Serre graph is a tree and every constant component carries at least three special points, then the
 curve is a single sphere (`TauCeti.subsingleton_of_normalizationClass_eq_of_lt`).
@@ -41,7 +41,7 @@ curve is a single sphere (`TauCeti.subsingleton_of_normalizationClass_eq_of_lt`)
 
 * `TauCeti.le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm`: for a tame `J`, a
   nonconstant `J`-sphere in `S²(a) × T` has area at least `a`.
-* `TauCeti.existsUnique_not_forall_eq_of_normalizationClass_eq_of_sphereIntegral_eq`: a
+* `TauCeti.existsUnique_not_forall_eq_of_sphereIntegral_prod_torusSymplecticForm_eq`: a
   genus-zero `J`-holomorphic map in a class of area `a` has exactly one nonconstant component.
 
 ## References
@@ -98,7 +98,7 @@ by `pr₁^*(a • ω_FS) + pr₂^*ω_T`, and let `u` be a map from the normaliza
 components are Riemann spheres, through biholomorphisms `e i`, smooth and `J`-holomorphic on every
 component. If the class of `u` is the class `v_*[S²]` of a sphere `v` of area `a`, such as a
 horizontal sphere of the class `[S² × pt]`, then exactly one component of `u` is not constant. -/
-theorem existsUnique_not_forall_eq_of_normalizationClass_eq_of_sphereIntegral_eq
+theorem existsUnique_not_forall_eq_of_sphereIntegral_prod_torusSymplecticForm_eq
     (ha : 0 < a) (hJ : ((a • OnePoint.fubiniStudyForm).prod (torusSymplecticForm p)).Tames J)
     {κ : Type} [Finite κ] {C : κ → Type} [∀ i, TopologicalSpace (C i)] [∀ i, T2Space (C i)]
     [∀ i, ChartedSpace ℂ (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) ∞ (C i)] [∀ i, CompactSpace (C i)]
