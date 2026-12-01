@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Basic.ENNReal.BigOperators
-import Mathlib.Basic.ENNReal.Inv
 
 /-!
 # Multiples and quotients of natural numbers in `ℝ≥0∞`

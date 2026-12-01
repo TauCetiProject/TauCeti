@@ -6,13 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Auxiliary
-public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.GeneralizedRothLemma
 public import TauCeti.NumberTheory.Height.Subspace.Basic
-import TauCeti.Data.ENNReal.NatCastDiv
-import TauCeti.LinearAlgebra.ExteriorPower.Hyperplane
-import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.NumberTheory.Height.MvPolynomial
-import TauCeti.RingTheory.MvPolynomial.FormIndex.Hyperplane
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.NumberTheory.DiophantineApproximation.Subspace.GeneralizedRothLemma.Hyperplane
 import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Subspace
 
 /-!
@@ -36,15 +32,12 @@ This is the half of the penultimate-minimum theorem that does not look at absolu
 chain of hyperplanes of large height carries such a point, and the product formula then bounds
 `R` at that point (Bombieri–Gubler, Theorem 7.5.13, Steps IV–VI; Evertse 1996, §7).
 
-The proof combines four results. Siegel's lemma gives `P`
+The proof combines three results. Siegel's lemma gives `P`
 (`MvPolynomial.exists_ne_zero_isMultiHomogeneous_forall_coeff_blockSubst_hasseDeriv_eq_zero`). The
-generalized Roth lemma bounds its index along normal vectors of the `V h` by
-`2 m σ ^ (1 / 2 ^ (m - 1)) < m η / 2` (`MvPolynomial.formIndex_le_of_degree_ratio`), the height of
-a hyperplane being that of a normal vector
-(`Submodule.relativeSubspaceLogHeight_eq_logHeight_of_forall_dotProduct_eq_zero`). A derivative of
-that order then survives on `∏ h, V h`
-(`MvPolynomial.exists_aeval_blockLinearForm_hasseDeriv_ne_zero_of_formIndex_ne_top`), and Evertse's
-grid lemma moves it to an integer point at the cost of weighted order `m card τ / B < m η / 2`
+generalized Roth lemma along the chain of hyperplanes gives a derivative of `P` of weighted
+order at most `2 m σ ^ (1 / 2 ^ (m - 1)) < m η / 2` that survives on `∏ h, V h`
+(`MvPolynomial.exists_sum_div_le_aeval_hasseDeriv_ne_zero`), and Evertse's grid lemma moves it to
+an integer point at the cost of weighted order `m card τ / B < m η / 2`
 (`MvPolynomial.IsMultiHomogeneous.exists_int_eval_hasseDeriv_ne_zero_of_blockLinearForm_le`).
 
 ## Main results
@@ -68,72 +61,6 @@ open scoped ENNReal
 namespace TauCeti.NumberField
 
 variable {K ι : Type*} [Field K] [Fintype ι]
-
-/-- The open interval of Siegel's lemma lies in the symmetric band of half-width
-`2 m (card ι - 1) η`. -/
-private theorem abs_sub_le_of_mem_Ioo [Nontrivial ι] {x μ m η : ℝ} (hm : 0 ≤ m) (hη : 0 ≤ η)
-    (hx : x ∈ Set.Ioo (μ - 2 * m * η) (μ + 2 * m * (Fintype.card ι - 1) * η)) :
-    |x - μ| ≤ 2 * m * (Fintype.card ι - 1) * η := by
-  have h1 : (1 : ℝ) ≤ Fintype.card ι - 1 := by
-    have : (2 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.one_lt_card
-    linarith
-  have h2 : 2 * m * η ≤ 2 * m * (Fintype.card ι - 1) * η := by
-    nlinarith [mul_nonneg hm hη]
-  rw [abs_le]
-  constructor <;> linarith [hx.1, hx.2]
-
-/-- The grid radius `B = 2 c / η + 1` makes the increment `c / B` of the weighted order at most
-`η / 2`. -/
-private theorem div_two_mul_div_add_one_le {c η : ℝ} (hc : 0 ≤ c) (hη : 0 < η) :
-    c / (2 * c / η + 1) ≤ η / 2 := by
-  have h : η / 2 * (2 * c / η + 1) = c + η / 2 := by field_simp
-  rw [div_le_iff₀ (by positivity), h]
-  linarith
-
-/-- The Roth step for a chain of hyperplanes: a multihomogeneous `P` of height at most
-`C₂ ∑ h, d h` has a derivative of weighted order at most `2 m σ ^ (1 / 2 ^ (m - 1))` that does not
-vanish on the product of the hyperplanes spanned by the `y h`, provided these have large height. -/
-private theorem exists_sum_div_le_aeval_hasseDeriv_ne_zero [NumberField K] [LinearOrder ι]
-    [Nontrivial ι] {m : ℕ} [NeZero m] {d : Fin m → ℕ} (hd : ∀ h, 0 < d h) {σ : ℝ} (hσ₀ : 0 < σ)
-    (hσ : σ ≤ 1 / 2) (hratio : ∀ h h' : Fin m, (h' : ℕ) = h + 1 → (d h' : ℝ) ≤ σ * d h)
-    {P : MvPolynomial (Fin m × ι) K} (hP0 : P ≠ 0) (hPhom : IsMultiHomogeneous d P) {C₂ : ℝ}
-    (hPlog : P.logHeight ≤ C₂ * ∑ h, (d h : ℝ)) {τ : Type*} [Fintype τ] {y : Fin m → τ → ι → K}
-    (hy : ∀ h, finrank K (span K (Set.range (y h))) + 1 = Fintype.card ι)
-    (hV : ∀ h, (Fintype.card ι - 1) * σ⁻¹ * (C₂ + 4 * m * finrank ℚ K) * ∑ h', (d h' : ℝ) ≤
-      d h * relativeSubspaceLogHeight (span K (Set.range (y h)))) :
-    ∃ I : Fin m × ι →₀ ℕ, ∑ h, (∑ i, (I (h, i) : ℝ)) / d h ≤ 2 * m * σ ^ ((1 : ℝ) / 2 ^ (m - 1)) ∧
-      aeval (blockLinearForm fun h i a ↦ y h a i) (hasseDeriv I P) ≠ 0 := by
-  -- Normal vectors of the hyperplanes, whose heights are those of the hyperplanes.
-  have hn (h : Fin m) :
-      ∃ a : ι → K, a ≠ 0 ∧ ∀ x, x ∈ span K (Set.range (y h)) ↔ x ⬝ᵥ a = 0 := by
-    obtain ⟨a, ha, hiff, -⟩ := exists_ne_zero_mem_iff_dotProduct_eq_zero_and_plucker_omitOne (hy h)
-    exact ⟨a, ha, hiff⟩
-  choose M hM0 hMV using hn
-  -- The generalized Roth lemma bounds the index of `P` along the normal vectors.
-  have hidx : formIndex d M P ≤ ENNReal.ofReal (2 * m * σ ^ ((1 : ℝ) / 2 ^ (m - 1))) := by
-    refine formIndex_le_of_degree_ratio hP0 hPhom (fun _ ↦ le_rfl) hd hσ₀ hσ hratio fun h ↦ ?_
-    rw [← relativeSubspaceLogHeight_eq_logHeight_of_forall_dotProduct_eq_zero (hy h) (hM0 h)
-      fun x hx ↦ (hMV h x).mp hx]
-    refine le_trans ?_ (hV h)
-    have hc : 0 ≤ (Fintype.card ι - 1 : ℝ) * σ⁻¹ := by
-      have : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
-      exact mul_nonneg (by linarith) (inv_nonneg.mpr hσ₀.le)
-    have hd0 : (d 0 : ℝ) ≤ ∑ h', (d h' : ℝ) :=
-      single_le_sum (f := fun h' ↦ (d h' : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _) (mem_univ 0)
-    have hK : (0 : ℝ) ≤ 4 * m * finrank ℚ K := by positivity
-    calc (Fintype.card ι - 1 : ℝ) * σ⁻¹ * (P.logHeight + 4 * m * d 0 * finrank ℚ K)
-        ≤ (Fintype.card ι - 1 : ℝ) * σ⁻¹ * ((C₂ + 4 * m * finrank ℚ K) * ∑ h', (d h' : ℝ)) := by
-          refine mul_le_mul_of_nonneg_left ?_ hc
-          nlinarith
-      _ = _ := by ring
-  -- A derivative of that order does not vanish on the product of the hyperplanes.
-  obtain ⟨I, hIeq, hIne⟩ := exists_aeval_blockLinearForm_hasseDeriv_ne_zero_of_formIndex_ne_top
-    (B := fun h i a ↦ y h a i) hM0 (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hidx)
-    fun h _ hv ↦ exists_eq_sum_of_dotProduct_eq_zero (hMV h) hv
-  refine ⟨I, ?_, hIne⟩
-  have hI := hIeq.trans_le hidx
-  simp only [← Nat.cast_sum] at hI ⊢
-  exact (ENNReal.sum_natCast_div_natCast_le_ofReal_iff (fun h _ ↦ hd h) (by positivity)).mp hI
 
 /-- **A nonvanishing derivative at a grid point of a chain of hyperplanes** (Bombieri–Gubler,
 Theorem 7.5.13, Steps IV–VI). Let `F` be a finite set of linear forms on `ι → K` and `m ≥ 1`, with
@@ -177,7 +104,8 @@ theorem exists_isMultiHomogeneous_eval_sum_intCast_mul_ne_zero [NumberField K] [
   obtain ⟨P, hP0, hPhom, hPlog, hband, -⟩ := hP d hd
   -- Siegel's polynomial has a derivative of small order surviving on the hyperplanes.
   obtain ⟨I, hIθ, hIne⟩ :=
-    exists_sum_div_le_aeval_hasseDeriv_ne_zero hd₀ hσ₀ hσ hratio hP0 hPhom hPlog hy hV
+    exists_sum_div_le_aeval_hasseDeriv_ne_zero hd₀ hσ₀ hσ hratio hP0 hPhom (fun _ ↦ le_rfl) hPlog
+      hy hV
   have hI : ∑ h, (∑ i, (I (h, i) : ℝ)) / d h < m * η / 2 := hIθ.trans_lt (by nlinarith)
   -- Evertse's grid lemma moves the nonvanishing to an integer point.
   have hb (h : Fin m) : ∃ a, y h a ≠ 0 := by
@@ -190,9 +118,11 @@ theorem exists_isMultiHomogeneous_eval_sum_intCast_mul_ne_zero [NumberField K] [
   obtain ⟨z, j, hz, -, hj, hne⟩ :=
     hPhom.exists_int_eval_hasseDeriv_ne_zero_of_blockLinearForm_le (S := ℝ) hd₀ hb hB hI hIne
   have hj' : ∑ h, (∑ i, (j (h, i) : ℝ)) / d h ≤ m * η := by
+    -- With `t = 2 card τ / η`, the increment is `m (η / 2) (t / (1 + t)) ≤ m η / 2`.
     have : (m : ℝ) * Fintype.card τ / (2 * Fintype.card τ / η + 1) ≤ m * (η / 2) := by
-      rw [mul_div_assoc]
-      exact mul_le_mul_of_nonneg_left (div_two_mul_div_add_one_le (Nat.cast_nonneg _) hη) hm0.le
+      rw [show (m : ℝ) * Fintype.card τ / (2 * Fintype.card τ / η + 1) = m * (η / 2) *
+          (2 * Fintype.card τ / η / (1 + 2 * Fintype.card τ / η)) by field_simp; ring]
+      exact mul_le_of_le_one_right (by positivity) (div_one_add_le_one (by positivity))
     simp only [Fintype.card_fin] at hj
     linarith
   refine ⟨hasseDeriv j P, fun h ↦ d h - ∑ i, j (h, i), z, hPhom.hasseDeriv j,
@@ -210,6 +140,10 @@ theorem exists_isMultiHomogeneous_eval_sum_intCast_mul_ne_zero [NumberField K] [
   · -- Outside the band the coefficients vanish, by Siegel's lemma.
     by_contra hJi
     refine mem_support_iff.mp hJ (hband A hA hAF j (by simpa using hj') J ⟨i, fun hx ↦ hJi ?_⟩)
-    exact abs_sub_le_of_mem_Ioo hm0.le hη.le (by simpa using hx)
+    -- The open interval of Siegel's lemma lies in the symmetric band, as `2 ≤ card ι`.
+    simp only [Fintype.card_fin, Set.mem_Ioo] at hx
+    have : (2 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.one_lt_card
+    have := mul_nonneg (mul_nonneg hm0.le hη.le) (sub_nonneg.mpr this)
+    exact abs_le.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩
 
 end TauCeti.NumberField
