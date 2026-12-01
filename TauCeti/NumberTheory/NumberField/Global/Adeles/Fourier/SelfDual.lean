@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Dilation
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.SelfDualHaar
 import TauCeti.Analysis.Fourier.Dilation
@@ -47,6 +48,8 @@ which the double transform of some nonzero Schwartz–Bruhat function is `f (-x)
   `S(𝔸_K)`.
 * `TauCeti.GlobalNumberFields.adeleSelfDualFourier_adeleSelfDualFourier`: Fourier inversion
   `𝓕_sd (𝓕_sd f) (x) = f (-x)` on `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.adeleSelfDualFourier_comp_mul`: for an idele `a`,
+  `𝓕_sd (f (a ·)) (y) = ‖a‖⁻¹ • 𝓕_sd f (a⁻¹ y)`.
 * `TauCeti.GlobalNumberFields.adeleSchwartzBruhatSelfDualFourier_apply_apply`,
   `TauCeti.GlobalNumberFields.adeleSchwartzBruhatSelfDualFourier_symm_apply`: its square is
   `f ↦ f (-·)` and its inverse is `f ↦ 𝓕_sd f (-·)`.
@@ -164,6 +167,15 @@ theorem adeleSelfDualFourier_adeleSelfDualFourier {f : 𝔸[K] → ℂ}
   rw [adeleSelfDualFourier_apply_eq_smul, adeleSelfDualFourier_eq_smul,
     ← Complex.coe_smul _ (adeleFourier K f), adeleFourier_smul, Pi.smul_apply,
     adeleFourier_adeleFourier hf, Complex.coe_smul, smul_smul, smul_smul, hsq, one_smul]
+
+/-- **The self-dual transform of a dilation by an idele**:
+`𝓕_sd (f (a ·)) (y) = ‖a‖⁻¹ • 𝓕_sd f (a⁻¹ y)`, where `‖a‖` is the idele norm. No integrability
+hypothesis is needed. -/
+theorem adeleSelfDualFourier_comp_mul (a : IdeleGroup (𝓞 K) K) (f : 𝔸[K] → ℂ) (y : 𝔸[K]) :
+    adeleSelfDualFourier K (fun x ↦ f ((a : 𝔸[K]) * x)) y =
+      ((ideleNorm a : ℝ≥0) : ℝ)⁻¹ • adeleSelfDualFourier K f ((↑a⁻¹ : 𝔸[K]) * y) := by
+  rw [adeleSelfDualFourier_apply_eq_smul, adeleFourier_comp_mul,
+    adeleSelfDualFourier_apply_eq_smul, smul_comm]
 
 variable (K) in
 /-- The self-dual transform on `S(𝔸_K)`, as a `ℂ`-linear endomorphism: `|d_K|^(-1/2)` times
