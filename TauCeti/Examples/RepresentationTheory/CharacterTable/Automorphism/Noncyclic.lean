@@ -41,7 +41,7 @@ abbrev Γ : Type := Multiplicative (Fin 3 → ZMod 2)
 
 /-- The action of `A` on `Γ`: `(x, y) • v = v + (x v₂ + y v₃) e₁`, so that `(1, 0)` acts by
 `1 + E₁₂` and `(0, 1)` by `1 + E₁₃`. -/
-@[expose] def actFun (s : A) (v : Γ) : Γ :=
+def actFun (s : A) (v : Γ) : Γ :=
   .ofAdd (v.toAdd + (s.toAdd.1 * v.toAdd 1 + s.toAdd.2 * v.toAdd 2) • Pi.single 0 1)
 
 /-- `A` acts on `Γ` by automorphisms. -/
@@ -53,7 +53,7 @@ local instance instMulDistribMulActionAΓ : MulDistribMulAction A Γ where
   smul_one := by decide
 
 /-- The action is `actFun`. -/
-theorem smul_def (s : A) (v : Γ) : s • v = actFun s v :=
+private theorem smul_def (s : A) (v : Γ) : s • v = actFun s v :=
   rfl
 
 /-- **`A` fixes exactly the two vectors of `𝔽₂ e₁`.** -/
@@ -69,27 +69,26 @@ example : Nat.card (FixedPoints.subgroup A Γ) = 2 := by
   decide
 
 /-- The sign `ZMod 2 → ℤˣ`, `x ↦ (-1)^x`, as a homomorphism. -/
-@[expose] def sign : Multiplicative (ZMod 2) →* ℤˣ where
+def sign : Multiplicative (ZMod 2) →* ℤˣ where
   toFun x := if x.toAdd = 0 then 1 else -1
   map_one' := rfl
   map_mul' := by decide
 
 /-- The pairing `v ↦ w ⬝ v` with `w`, as a homomorphism `Γ →* Multiplicative (ZMod 2)`. -/
-@[expose] def pairing (w : Fin 3 → ZMod 2) : Γ →* Multiplicative (ZMod 2) where
+def pairing (w : Fin 3 → ZMod 2) : Γ →* Multiplicative (ZMod 2) where
   toFun v := .ofAdd (w ⬝ᵥ v.toAdd)
   map_one' := by simp
   map_mul' x y := by simp [dotProduct_add]
 
 /-- The linear character `χ_w : v ↦ (-1)^(w ⬝ v)` of `Γ` over `ℂ`. -/
-@[expose] noncomputable def χ (w : Fin 3 → ZMod 2) : Γ →* ℂˣ :=
+noncomputable def χ (w : Fin 3 → ZMod 2) : Γ →* ℂˣ :=
   (Units.map (Int.castRingHom ℂ).toMonoidHom).comp (sign.comp (pairing w))
 
 /-- Values of `χ_w` agree in `ℂ` exactly when the signs agree in `ℤˣ`. -/
-theorem coe_χ_eq_coe_χ_iff {w w' : Fin 3 → ZMod 2} {x y : Γ} :
-    ((χ w x : ℂˣ) : ℂ) = χ w' y ↔ sign (pairing w x) = sign (pairing w' y) := by
-  have hf : Function.Injective (Units.map (Int.castRingHom ℂ).toMonoidHom) := fun u v h ↦
-    Units.ext (by simpa using congrArg Units.val h)
-  exact Units.val_inj.trans hf.eq_iff
+private theorem coe_χ_eq_coe_χ_iff {w w' : Fin 3 → ZMod 2} {x y : Γ} :
+    ((χ w x : ℂˣ) : ℂ) = χ w' y ↔ sign (pairing w x) = sign (pairing w' y) :=
+  Units.val_inj.trans
+    (Units.map_injective (f := (Int.castRingHom ℂ).toMonoidHom) Int.cast_injective).eq_iff
 
 /-- The characters `χ_w` are distinct. -/
 theorem χ_injective : Function.Injective χ := by
@@ -97,6 +96,10 @@ theorem χ_injective : Function.Injective χ := by
       w = w' := by
     decide
   exact fun w w' h ↦ key w w' fun x ↦ coe_χ_eq_coe_χ_iff.1 (by rw [h])
+
+/-- The functions `g ↦ χ_w g` with values in `ℂ` are distinct. -/
+theorem coe_χ_injective : Function.Injective fun w (g : Γ) ↦ ((χ w g : ℂˣ) : ℂ) := fun _ _ h ↦
+  χ_injective (MonoidHom.ext fun g ↦ Units.ext (congrFun h g))
 
 /-- **`χ_w` is invariant under `A` exactly when `w₁ = 0`.** -/
 theorem forall_χ_smul_eq_iff (w : Fin 3 → ZMod 2) :
@@ -112,16 +115,13 @@ theorem irreducibleCharacters_eq :
   have hsub : (Set.range fun w g ↦ ((χ w g : ℂˣ) : ℂ)) ⊆ irreducibleCharacters ℂ Γ := by
     rintro _ ⟨w, rfl⟩
     exact (χ w).coe_mem_irreducibleCharacters
-  have hinj : Function.Injective fun w (g : Γ) ↦ ((χ w g : ℂˣ) : ℂ) := fun w w' h ↦
-    χ_injective (MonoidHom.ext fun g ↦ Units.ext (congrFun h g))
   have hcl : Nat.card (ConjClasses Γ) = 8 := by
-    rw [← Nat.card_congr (Equiv.ofBijective (ConjClasses.mk (α := Γ))
-      ⟨fun x y h ↦ isConj_iff_eq.1 (ConjClasses.mk_eq_mk_iff_isConj.1 h),
-        ConjClasses.mk_surjective⟩)]
+    rw [← Nat.card_congr (ConjClasses.mkEquiv (α := Γ))]
     simp [Γ, Nat.card_eq_fintype_card, ZMod.card]
   have : Invertible (Nat.card Γ : ℂ) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   refine (Set.eq_of_subset_of_ncard_le hsub ?_ (Set.toFinite _)).symm
-  rw [← Nat.card_coe_set_eq, card_irreducibleCharacters, hcl, Set.ncard_range_of_injective hinj]
+  rw [← Nat.card_coe_set_eq, card_irreducibleCharacters, hcl,
+    Set.ncard_range_of_injective coe_χ_injective]
   simp [Nat.card_eq_fintype_card, ZMod.card]
 
 /-- **`A` fixes four irreducible characters but only two vectors**: the invariant irreducible
@@ -136,10 +136,8 @@ example : Nat.card (invariantIrreducibleCharacters ℂ A Γ) = 4 := by
       exact ⟨w, (forall_χ_smul_eq_iff w).1 h, rfl⟩
     · rintro ⟨w, hw, rfl⟩
       exact ⟨⟨w, rfl⟩, (forall_χ_smul_eq_iff w).2 hw⟩
-  have hinj : Function.Injective fun w (g : Γ) ↦ ((χ w g : ℂˣ) : ℂ) := fun w w' h ↦
-    χ_injective (MonoidHom.ext fun g ↦ Units.ext (congrFun h g))
-  rw [this, Nat.card_image_of_injective hinj, Nat.card_eq_fintype_card]
-  rfl
+  rw [this, Nat.card_image_of_injective coe_χ_injective, Nat.card_eq_fintype_card]
+  decide
 
 /-- **Each nonidentity element of `A` fixes four vectors.** -/
 example (s : A) (hs : s ≠ 1) : Fintype.card {v : Γ // s • v = v} = 4 := by
