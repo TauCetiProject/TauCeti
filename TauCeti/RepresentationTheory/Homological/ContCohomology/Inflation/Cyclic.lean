@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Basic
-import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Cyclic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Cyclic
 
 /-!
 # Restriction across cyclic quotients

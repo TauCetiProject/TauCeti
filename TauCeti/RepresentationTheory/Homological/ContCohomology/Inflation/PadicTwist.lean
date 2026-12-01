@@ -7,9 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Procyclic
 public import TauCeti.NumberTheory.Padics.IntegerQuotient
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Cyclic
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Cyclic
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Cyclic
 import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.MatlisDuality.PrincipalIdealRing
 
