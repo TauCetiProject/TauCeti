@@ -128,7 +128,7 @@ theorem bundleInterior_areaForm (c : ℝ) :
   refine (bundleInterior_apply _ _ x v).trans ((congrArg _ hv).trans
     ((SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans
       ((SeamedArea.eval₂_areaForm x _ _).trans ?_)))
-  simp [SeamedFlux.dy_apply]
+  simp
 
 /-- **Without a vector field, the loop of constant sections has period character `0`.** For the
 identity of `T²` with its area form `dx ∧ dy`, the period character `P_0 = -⟨[dx ∧ dy], A⟩` of the
@@ -240,11 +240,9 @@ theorem not_joined_const_translationOrbit (x : SeamedArea.T2) :
       ContinuousMap.const _ (e x.1) * ContinuousMap.id Circle :=
     ContinuousMap.ext fun z ↦ by
       obtain ⟨t, rfl⟩ := unitToCircle_surjective z
-      rw [firstCoordinateCircleMap_unitToCircle, translationOrbit_apply, ContinuousMap.mul_apply,
-        ContinuousMap.const_apply, ContinuousMap.id_apply, Prod.fst_add,
-        AddCircle.homeomorphCircle_apply, AddCircle.homeomorphCircle_apply, AddCircle.toCircle_add,
-        ← AddCircle.homeomorphCircle_apply one_ne_zero (((t : ℝ) : UnitAddCircle)),
-        ← homeomorphCircle_symm_unitToCircle, Homeomorph.apply_symm_apply]
+      rw [firstCoordinateCircleMap_unitToCircle, translationOrbit_apply]
+      simp [e, AddCircle.homeomorphCircle_apply, AddCircle.toCircle_add,
+        AddCircle.toCircle_apply_mk, unitToCircle_apply]
   have hdeg := (h.map continuous_firstCoordinateCircleMap).circleDegree_eq
   rw [h₀, h₁, ContinuousMap.circleDegree_mul, ContinuousMap.circleDegree_const,
     ContinuousMap.circleDegree_id] at hdeg
