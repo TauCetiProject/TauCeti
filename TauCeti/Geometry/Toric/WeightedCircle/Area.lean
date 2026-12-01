@@ -411,6 +411,24 @@ theorem weightedReducedMeasure_eq_smul_map_weightedSliceChartSnd [NeZero a] [NeZ
     lintegral_smul_measure, smul_eq_mul,
     lintegral_map (measurable_one.indicator hS) measurable_weightedSliceChartSnd]
 
+/-- The weighted area of a measurable set of orbits, in the slice chart over `z₁ ≠ 0`. -/
+theorem weightedReducedMeasure_apply [NeZero a]
+    {S : Set (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε))}
+    (hS : MeasurableSet S) :
+    weightedReducedMeasure a b ε S =
+      (a : ℝ≥0∞)⁻¹ * volume.comap Subtype.val (weightedSliceChartFst a b ε ⁻¹' S) := by
+  rw [weightedReducedMeasure_def, smul_apply, Measure.map_apply measurable_weightedSliceChartFst hS,
+    smul_eq_mul]
+
+/-- The weighted area of a measurable set of orbits, in the slice chart over `z₂ ≠ 0`. -/
+theorem weightedReducedMeasure_apply_eq_weightedSliceChartSnd [NeZero a] [NeZero b]
+    (hab : a.Coprime b) {S : Set (MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε))}
+    (hS : MeasurableSet S) :
+    weightedReducedMeasure a b ε S =
+      (b : ℝ≥0∞)⁻¹ * volume.comap Subtype.val (weightedSliceChartSnd a b ε ⁻¹' S) := by
+  rw [weightedReducedMeasure_eq_smul_map_weightedSliceChartSnd hab, smul_apply,
+    Measure.map_apply measurable_weightedSliceChartSnd hS, smul_eq_mul]
+
 /-- **The weighted area of the orbit space** `E / S¹` of the ellipsoid
 `E : a |z₁|² + b |z₂|² = 2 ε` is `2 π ε / (a b)`: the area `π (2 ε / b)` of the slice disc over
 `z₁ ≠ 0`, divided by the order `a` of its residual group. For `ε ≤ 0` both sides vanish. -/
@@ -426,9 +444,8 @@ theorem weightedReducedMeasure_univ [NeZero a] [NeZero b] :
       volume (weightedSliceDisc b ε : Set ℂ) := by
     refine (comap_subtypeVal_apply (weightedSliceDisc b ε).isOpen.measurableSet _ _).trans ?_
     rw [image_univ, Subtype.range_coe]
-  rw [weightedReducedMeasure_def, smul_apply, Measure.map_apply
-    measurable_weightedSliceChartFst MeasurableSet.univ, preimage_univ, hvol, hdisc,
-    Complex.volume_ball, smul_eq_mul]
+  rw [weightedReducedMeasure_apply MeasurableSet.univ, preimage_univ, hvol, hdisc,
+    Complex.volume_ball]
   rcases le_or_gt ε 0 with hε | hε
   · rw [Real.sqrt_eq_zero'.2 (div_nonpos_of_nonpos_of_nonneg (by linarith) hb.le)]
     simp [ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by nlinarith [Real.pi_pos])
@@ -474,9 +491,8 @@ theorem weightedReducedMeasure_image_mk_setOf_fst_eq_zero [NeZero a] :
     obtain ⟨u, rfl⟩ := Quotient.exact hyw
     refine weightedSliceFst_fst_ne_zero (NeZero.pos a) (mem_weightedSliceDisc.1 w.property) ?_
     simpa using hy
-  rw [weightedReducedMeasure_def, smul_apply, Measure.map_apply measurable_weightedSliceChartFst
-    (measurableSet_image_mk_setOf (fun u z ↦ by simp) (isClosed_eq continuous_fst
-      continuous_const)), hpre, measure_empty, smul_zero]
+  rw [weightedReducedMeasure_apply (measurableSet_image_mk_setOf (fun u z ↦ by simp)
+    (isClosed_eq continuous_fst continuous_const)), hpre, measure_empty, mul_zero]
 
 /-- **The pole `z₂ = 0` is null.** For coprime weights, the orbit of the points of the ellipsoid
 with `z₂ = 0`, the only orbit the slice chart over `z₂ ≠ 0` omits, has weighted area zero. -/
@@ -492,9 +508,8 @@ theorem weightedReducedMeasure_image_mk_setOf_snd_eq_zero [NeZero a] [NeZero b]
     refine weightedSliceFst_fst_ne_zero (a := b) (b := a) (NeZero.pos b)
       (mem_weightedSliceDisc.1 u.property) ?_
     simpa [weightedSliceSnd_eq_swap] using hy
-  rw [weightedReducedMeasure_eq_smul_map_weightedSliceChartSnd hab, smul_apply,
-    Measure.map_apply measurable_weightedSliceChartSnd
+  rw [weightedReducedMeasure_apply_eq_weightedSliceChartSnd hab
     (measurableSet_image_mk_setOf (fun u z ↦ by simp) (isClosed_eq continuous_snd
-      continuous_const)), hpre, measure_empty, smul_zero]
+      continuous_const)), hpre, measure_empty, mul_zero]
 
 end TauCeti.Toric
