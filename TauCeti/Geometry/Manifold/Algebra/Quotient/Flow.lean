@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
-public import TauCeti.Geometry.Manifold.Flow.NormedSpace
+public import TauCeti.Geometry.Manifold.Flow.Covering
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 
 /-!
@@ -21,9 +21,8 @@ file compares the two.
 * The lift of a `C^n` field is `C^n` (`AddSubgroup.contMDiff_vectorField_quotientMk`), and the
   projection of an integral curve of the lift is an integral curve of `V`
   (`IsMIntegralCurve.quotientMk`).
-* If `E` is finite-dimensional and `V` is `C¹` and vanishes off a compact set, the lift is bounded,
-  hence complete (`AddSubgroup.isCompleteVectorField_quotientMk`), although it is not compactly
-  supported.
+* The lift of a complete field is complete (`AddSubgroup.isCompleteVectorField_quotientMk`), since
+  `π` is a covering map, although the lift is not compactly supported.
 * For complete fields, the projection carries the global flow of the lift to the global flow of
   `V` (`AddSubgroup.quotientMk_globalFlow`): `π (ψ t z) = ϕ t (π z)`.
 
@@ -65,7 +64,7 @@ theorem _root_.IsMIntegralCurve.quotientMk {γ : ℝ → E}
 
 section GlobalFlow
 
-variable [CompleteSpace E] [IsClosed (N : Set E)]
+variable [CompleteSpace E]
 
 /-- **The projection carries the lifted flow to the flow.** For a complete `C¹` vector field `V` on
 `E ⧸ N` whose lift `z ↦ V (π z)` is complete, the projection `π` semiconjugates the global flow of
@@ -85,26 +84,16 @@ theorem quotientMk_globalFlow
 
 end GlobalFlow
 
-variable [FiniteDimensional ℝ E]
-
-/-- **The lift of a field vanishing off a compact set is complete.** If `V` is `C¹` on `E ⧸ N` and
-vanishes off a compact set, its lift `z ↦ V (π z)` to the finite-dimensional space `E` is bounded,
-so it is complete (`TauCeti.isCompleteVectorField_of_norm_le`). -/
-theorem isCompleteVectorField_quotientMk
-    (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
-      (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) (E ⧸ N))))
-    {C : Set (E ⧸ N)} (hC : IsCompact C) (hV0 : ∀ y ∉ C, V y = 0) :
-    TauCeti.IsCompleteVectorField (I := 𝓘(ℝ, E)) (fun z : E ↦ (V z : E)) := by
-  have hc : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (fun y : E ⧸ N ↦ (V y : E)) := fun y ↦
-    contMDiffAt_vectorField_quotient_iff.1 (hV y)
-  obtain ⟨B, hB⟩ := hC.exists_bound_of_continuousOn hc.continuous.continuousOn
-  refine TauCeti.isCompleteVectorField_of_norm_le (contMDiff_vectorField_quotientMk hV)
-    (C := max B 0) fun z ↦ ?_
-  by_cases hz : (z : E ⧸ N) ∈ C
-  · exact (hB _ hz).trans (le_max_left _ _)
-  · -- `V z` lives in a tangent space of the quotient, which is `E` only by definition
-    have h0 : (V (z : E ⧸ N) : E) = (0 : E) := hV0 _ hz
-    rw [h0, norm_zero]
-    exact le_max_right _ _
+/-- **The lift of a complete field is complete.** The projection `π : E → E ⧸ N` is a covering
+map and a local diffeomorphism whose differential is the identity, so it relates the lift
+`z ↦ V (π z)` to `V`, and completeness ascends along it
+(`IsCoveringMap.isCompleteVectorField_of_isLocalDiffeomorph`). -/
+theorem isCompleteVectorField_quotientMk (hVc : TauCeti.IsCompleteVectorField V) :
+    TauCeti.IsCompleteVectorField (I := 𝓘(ℝ, E)) (fun z : E ↦ (V z : E)) :=
+  (N.isAddQuotientCoveringMap (isDiscrete_iff_discreteTopology.2 ‹_›)).isCoveringMap
+    |>.isCompleteVectorField_of_isLocalDiffeomorph
+      (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1)) one_ne_zero
+      -- the differential is the identity of `E`, which is every tangent space by definition
+      (fun z ↦ by rw [N.mfderiv_quotientMk]; rfl) hVc
 
 end AddSubgroup

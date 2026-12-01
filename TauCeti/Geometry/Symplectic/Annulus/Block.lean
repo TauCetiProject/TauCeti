@@ -192,7 +192,7 @@ theorem isCompact_quotientCyclicBlock_image_stripTwistCoord [NeZero N]
     (hF1 : ∀ i, ∀ q ∈ Prod.snd ⁻¹' J, F i (q + (1, 0)) = F i q + (1, 0)) :
     IsCompact (quotientCyclicBlock fun i ↦ stripTwistCoord (F i) '' (Prod.snd ⁻¹' J)) :=
   isCompact_quotientCyclicBlock (fun i ↦ isClosed_image_stripTwistCoord_preimage_snd hJ (hF i))
-    (fun i ↦ add_mem_image_stripTwistCoord_iff (hF1 i))
+    (fun i ↦ add_mem_image_stripTwistCoord_iff fun q hq ↦ congrArg Prod.fst (hF1 i q hq))
     fun i ↦ exists_forall_mem_image_stripTwistCoord_abs_sub_le hJ (hF i) one_ne_zero (hF1 i)
 
 end Block

@@ -244,18 +244,20 @@ theorem stripBandGeneratingFunction_stripTwistCoord_mk_zero
   simpa using stripBandGeneratingFunction_stripTwistCoord (S := stripGeneratingFunction F) hinj
     (q := (x, 0)) (mem_preimage.2 h0)
 
-/-- If `F` commutes at `q` with the translation `(x, y) ↦ (x + a, y)`, then the twist coordinates
-of `q + (a, 0)` are those of `q` translated by `(a, a)`. -/
+/-- If the first component of `F` commutes at `q` with the translation `(x, y) ↦ (x + a, y)`, as it
+does when `F` itself commutes with it, then the twist coordinates of `q + (a, 0)` are those of `q`
+translated by `(a, a)`. -/
 theorem stripTwistCoord_add_fst {a : ℝ} {q : ℝ × ℝ}
-    (h : F (q + (a, 0)) = F q + (a, 0)) :
+    (h : (F (q + (a, 0))).1 = (F q).1 + a) :
     stripTwistCoord F (q + (a, 0)) = stripTwistCoord F q + (a, a) := by
   ext <;> simp [h]
 
-/-- **Periodicity of the band.** If `F` commutes on the strip `ℝ × J` with the translation
-`(x, y) ↦ (x + a, y)`, as a lift of an annulus map does for `a = 1`, then the band `G(ℝ × J)` of
-twist coordinates is invariant under the simultaneous translation `(x, X) ↦ (x + a, X + a)`. -/
+/-- **Periodicity of the band.** If the first component of `F` commutes on the strip `ℝ × J` with
+the translation `(x, y) ↦ (x + a, y)`, as it does for a lift of an annulus map and `a = 1`, then the
+band `G(ℝ × J)` of twist coordinates is invariant under the simultaneous translation
+`(x, X) ↦ (x + a, X + a)`. -/
 theorem add_mem_image_stripTwistCoord_iff {a : ℝ}
-    (hFa : ∀ q ∈ Prod.snd ⁻¹' J, F (q + (a, 0)) = F q + (a, 0)) (z : ℝ × ℝ) :
+    (hFa : ∀ q ∈ Prod.snd ⁻¹' J, (F (q + (a, 0))).1 = (F q).1 + a) (z : ℝ × ℝ) :
     z + (a, a) ∈ stripTwistCoord F '' (Prod.snd ⁻¹' J) ↔
       z ∈ stripTwistCoord F '' (Prod.snd ⁻¹' J) := by
   refine ⟨fun ⟨q, hq, hqz⟩ ↦ ?_, fun ⟨q, hq, hqz⟩ ↦ ⟨q + (a, 0), by simpa using hq, ?_⟩⟩
@@ -329,10 +331,12 @@ theorem periodic_stripBandGeneratingFunction (hinj : InjOn (stripTwistCoord F) (
   by_cases hz : z ∈ stripTwistCoord F '' (Prod.snd ⁻¹' J)
   · obtain ⟨q, hq, rfl⟩ := hz
     have hqa : q + (a, 0) ∈ Prod.snd ⁻¹' J := by simpa using hq
-    rw [← stripTwistCoord_add_fst (hFa q hq), stripBandGeneratingFunction_stripTwistCoord hinj hqa,
+    rw [← stripTwistCoord_add_fst (congrArg Prod.fst (hFa q hq)),
+      stripBandGeneratingFunction_stripTwistCoord hinj hqa,
       stripBandGeneratingFunction_stripTwistCoord hinj hq, hS q hq]
   · rw [stripBandGeneratingFunction_def, stripBandGeneratingFunction_def,
-      invFunOn_neg ((add_mem_image_stripTwistCoord_iff hFa z).not.2 hz), invFunOn_neg hz]
+      invFunOn_neg ((add_mem_image_stripTwistCoord_iff (fun q hq ↦ congrArg Prod.fst (hFa q hq))
+        z).not.2 hz), invFunOn_neg hz]
 
 /-- Let `J` be an open interval containing `0`. If `F` commutes on the strip `ℝ × J` with the
 translation `(x, y) ↦ (x + a, y)`, its generating function is invariant under that translation on
