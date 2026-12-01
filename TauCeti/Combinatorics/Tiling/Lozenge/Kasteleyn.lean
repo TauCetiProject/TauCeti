@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.HexGraph
 public import TauCeti.Combinatorics.Tiling.Lozenge.PartitionFunction
+public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Height.FlipConnected
+public import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 public import Mathlib.LinearAlgebra.Matrix.Permanent
+import Mathlib.GroupTheory.Perm.Cycle.Type
 
 /-!
 # Kasteleyn matrices of finite regions
@@ -23,9 +26,17 @@ the permanent or of the determinant of `K_R` the product `∏_f K_R(f, σ f)`. T
 unless every white face `f` shares an edge with `σ f`, and then those shared edges form a tiling of
 `R` of weight `∏_f K_R(f, σ f)`. Every tiling arises from exactly one such bijection, so the
 partition function of `R` is the permanent of `K_R`
-(`TauCeti.partitionFunction_eq_sum_prod_kasteleynMatrix`). Kasteleyn's theorem, not proved here,
-states that for simply connected regions and positive weights all nonzero terms of the determinant
-have the same sign, so that `Z_R(w)` is also `|det K_R|`.
+(`TauCeti.partitionFunction_eq_sum_prod_kasteleynMatrix`).
+
+Kasteleyn's theorem computes it as a determinant instead. Squared along a bijection `σ` from the
+black onto the white faces, the term of a bijection `ρ` from the white onto the black faces in the
+Leibniz expansion of the determinant carries the sign of the permutation `σ ∘ ρ` of the white
+faces. Two tilings related by a flip at a vertex `v` have bijections differing by a three-cycle of
+the three white faces round `v`, an even permutation. For a finite simply connected region any two
+tilings are joined by finitely many flips, so all bijections of tilings have the same sign `ε`,
+and `det = ε Z_R(w)` for every weight `w`. For nonnegative weights `Z_R(w) = |det|`. Simple
+connectivity cannot be dropped: the ring of twelve faces round a missing face has two tilings,
+whose bijections differ by a six-cycle, so with unit weights its determinant is `0`.
 
 A determinant of `K_R` is taken after squaring it along a bijection from the black onto the white
 faces. Changing the bijection changes the determinant only by a sign, and the inverse, read back as
@@ -54,6 +65,12 @@ matrix with rows `m` and columns `n`.
   over the bijections `σ` from the white onto the black faces, of `∏_f K_R(f, σ f)`, and
   `TauCeti.partitionFunction_eq_permanent` is the same statement for the permanent of the square
   matrix along any bijection from the black onto the white faces.
+* `TauCeti.IsSimplyConnectedRegion.sign_trans_symm_eq_one`: on a finite simply connected region,
+  two bijections joining every white face to an adjacent black face differ by an even permutation.
+* `TauCeti.IsSimplyConnectedRegion.exists_det_kasteleynMatrix_eq_mul_partitionFunction`: on such a
+  region the determinant is `ε Z_R(w)` for a sign `ε` independent of `w`.
+* `TauCeti.IsSimplyConnectedRegion.partitionFunction_eq_abs_det`: **Kasteleyn's theorem**, for a
+  nonnegative weight `Z_R(w) = |det K_R|`.
 
 ## References
 
@@ -61,7 +78,10 @@ matrix with rows `m` and columns `n`.
   quadratic lattice*, Physica 27 (1961).
 * V. Gorin, *Lectures on random lozenge tilings*, Cambridge Stud. Adv. Math. 193 (2021),
   Lectures 2 and 3.
-* R. Kenyon, *Lectures on dimers*, IAS/Park City Math. Ser. 16 (2009), Sections 3.1 and 3.4.
+* R. Kenyon, *Lectures on dimers*, IAS/Park City Math. Ser. 16 (2009), Sections 3.1 and 3.4, and
+  Theorem 2 with its proof for the honeycomb graph.
+* R. Kenyon, *Local statistics of lattice dimers*, Ann. Inst. H. Poincaré Probab. Statist. 33
+  (1997), Theorem 2.
 -/
 
 public section
@@ -353,8 +373,6 @@ theorem partitionFunction_eq_sum_prod_kasteleynMatrix (R : Finset TriFace) (w : 
   exact Finset.sum_subset (Finset.subset_univ _) fun σ _ hσ =>
     prod_kasteleynMatrix_eq_zero (by simpa using hσ) w
 
-end Bijection
-
 /-- The partition function of a finite region is the permanent of its Kasteleyn matrix, squared
 along any bijection `σ` from the black onto the white faces. -/
 theorem partitionFunction_eq_permanent (R : Finset TriFace) (w : TriEdge → ℝ)
@@ -364,5 +382,108 @@ theorem partitionFunction_eq_permanent (R : Finset TriFace) (w : TriEdge → ℝ
   refine Fintype.sum_equiv ((Equiv.equivCongr (Equiv.refl _) σ).trans (Equiv.inv _)) _ _
     fun τ => Fintype.prod_equiv (τ.trans σ) _ _ fun f => ?_
   simp [Equiv.Perm.inv_def]
+
+/-! ### Kasteleyn's theorem -/
+
+private theorem mem_adjEquivs_iff : σ ∈ adjEquivs R ↔ ∀ f, hexGraph.Adj f.val (σ f).val := by
+  simp only [adjEquivs, Set.mem_ofPred_eq]
+  exact forall_congr' fun f => ⟨fun h => hexGraph_adj.2 ⟨whiteFaces_val_ne f (σ f), h⟩,
+    fun h => (hexGraph_adj.1 h).2⟩
+
+/-- A bijection `τ` agrees with `σ` at a white face `f` exactly when the edge joining `f` to `σ f`
+is in the tiling of `τ`. -/
+private theorem eq_iff_adjEdge_mem_edgesOfEquiv (hσ : σ ∈ adjEquivs R) (f : whiteFaces R) :
+    σ f = τ f ↔ adjEdge hσ f ∈ edgesOfEquiv τ := by
+  refine ⟨fun h => ⟨f, (whiteFace_adjEdge hσ f).symm, by rw [blackFace_adjEdge, h]⟩, ?_⟩
+  rintro ⟨f', hw, hb⟩
+  obtain rfl : f = f' := Subtype.ext ((whiteFace_adjEdge hσ f).symm.trans hw.symm)
+  exact Subtype.ext ((blackFace_adjEdge hσ f).symm.trans hb.symm)
+
+/-- **A flip is an even permutation.** If the tilings of `σ` and `τ` differ by a flip, then `σ`
+and `τ` differ by a three-cycle of the white faces: those whose edge in the tiling of `σ` the
+flip removes. -/
+private theorem sign_trans_symm_eq_one_of_isFlipAt (hσ : σ ∈ adjEquivs R) {v : ℤ × ℤ}
+    (h : IsFlipAt v (edgesOfEquiv σ) (edgesOfEquiv τ)) :
+    Equiv.Perm.sign (σ.trans τ.symm) = 1 := by
+  classical
+  refine Equiv.Perm.IsThreeCycle.sign (card_support_eq_three_iff.1 ?_)
+  have hsupp : (Equiv.Perm.support (σ.trans τ.symm) : Set (whiteFaces R)) =
+      adjEdge hσ ⁻¹' (edgesOfEquiv σ \ edgesOfEquiv τ) := by
+    ext f
+    rw [Finset.mem_coe, Equiv.Perm.mem_support, Set.mem_preimage, Set.mem_sdiff,
+      Equiv.trans_apply, Ne, Equiv.symm_apply_eq, eq_iff_adjEdge_mem_edgesOfEquiv hσ,
+      edgesOfEquiv_eq_range hσ]
+    simp
+  have hsub : edgesOfEquiv σ \ edgesOfEquiv τ ⊆ Set.range (adjEdge hσ) :=
+    edgesOfEquiv_eq_range hσ ▸ Set.sdiff_subset
+  rw [← Set.ncard_coe_finset, hsupp, ← Set.ncard_image_of_injective _ (adjEdge_injective hσ),
+    Set.image_preimage_eq_of_subset hsub, h.ncard_sdiff_eq_three]
+
+/-- Along a sequence of flips from the tiling of `σ`, every tiling reached is the tiling of a
+bijection differing from `σ` by an even permutation of the white faces. -/
+private theorem sign_trans_symm_eq_one_of_reflTransGen (hσ : σ ∈ adjEquivs R) {M : Set TriEdge}
+    (h : Relation.ReflTransGen IsFlip (edgesOfEquiv σ) M) (hτ : τ ∈ adjEquivs R)
+    (hM : edgesOfEquiv τ = M) : Equiv.Perm.sign (σ.trans τ.symm) = 1 := by
+  induction h generalizing τ with
+  | refl =>
+    obtain rfl := eq_of_edgesOfEquiv_eq hσ hτ hM.symm
+    simp
+  | tail hab hbc ih =>
+    obtain ⟨ρ, hρ, rfl⟩ :=
+      exists_edgesOfEquiv_eq ((isTiling_edgesOfEquiv hσ).of_reflTransGen_isFlip hab)
+    obtain ⟨v, hv⟩ := isFlip_def.1 hbc
+    subst hM
+    have hστ : σ.trans τ.symm = (σ.trans ρ.symm).trans (ρ.trans τ.symm) :=
+      Equiv.ext fun f => by simp
+    rw [hστ, Equiv.Perm.sign_trans, ih hρ rfl, sign_trans_symm_eq_one_of_isFlipAt hρ hv, mul_one]
+
+/-- **Kasteleyn's sign lemma.** On a finite simply connected region, two bijections from the white
+onto the black faces joining every white face to an adjacent black face, that is two perfect
+matchings of the dual graph of the region, differ by an even permutation of the white faces. -/
+theorem IsSimplyConnectedRegion.sign_trans_symm_eq_one
+    (hR : IsSimplyConnectedRegion (R : Set TriFace)) (hσ : ∀ f, hexGraph.Adj f.val (σ f).val)
+    (hτ : ∀ f, hexGraph.Adj f.val (τ f).val) : Equiv.Perm.sign (σ.trans τ.symm) = 1 :=
+  sign_trans_symm_eq_one_of_reflTransGen (mem_adjEquivs_iff.2 hσ)
+    (hR.reflTransGen_isFlip R.finite_toSet (isTiling_edgesOfEquiv (mem_adjEquivs_iff.2 hσ))
+      (isTiling_edgesOfEquiv (mem_adjEquivs_iff.2 hτ))) (mem_adjEquivs_iff.2 hτ) rfl
+
+/-- **Kasteleyn's theorem, signed form.** For a finite simply connected region `R` and a bijection
+`σ` from its black onto its white faces, there is a sign `ε`, independent of the weight, such that
+for every edge weight `w` the determinant of the Kasteleyn matrix squared along `σ` is `ε` times
+the partition function. -/
+theorem IsSimplyConnectedRegion.exists_det_kasteleynMatrix_eq_mul_partitionFunction
+    (hR : IsSimplyConnectedRegion (R : Set TriFace)) (σ : blackFaces R ≃ whiteFaces R) :
+    ∃ ε : ℤˣ, ∀ w : TriEdge → ℝ,
+      ((kasteleynMatrix R w).submatrix id σ.symm).det = ((ε : ℤ) : ℝ) * partitionFunction R w := by
+  classical
+  -- The bijections joining every white face to an adjacent black face all have the same sign.
+  obtain ⟨ε, hε⟩ : ∃ ε : ℤˣ, ∀ ρ ∈ adjEquivs R, Equiv.Perm.sign (ρ.trans σ) = ε := by
+    rcases (adjEquivs R).eq_empty_or_nonempty with h | ⟨ρ₀, h₀⟩
+    · exact ⟨1, fun ρ hρ => by simp [h] at hρ⟩
+    refine ⟨Equiv.Perm.sign (ρ₀.trans σ), fun ρ hρ => ?_⟩
+    have hρσ : ρ.trans σ = (ρ.trans ρ₀.symm).trans (ρ₀.trans σ) :=
+      Equiv.ext fun f => by simp
+    rw [hρσ, Equiv.Perm.sign_trans,
+      hR.sign_trans_symm_eq_one (mem_adjEquivs_iff.1 hρ) (mem_adjEquivs_iff.1 h₀), mul_one]
+  refine ⟨ε, fun w => ?_⟩
+  rw [Matrix.det_submatrix_id_symm_eq_sum, partitionFunction_eq_sum_prod_kasteleynMatrix,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ρ _ => ?_
+  by_cases hρ : ρ ∈ adjEquivs R
+  · rw [hε ρ hρ]
+  · rw [prod_kasteleynMatrix_eq_zero hρ, mul_zero, mul_zero]
+
+/-- **Kasteleyn's theorem.** For a finite simply connected region `R`, a nonnegative edge weight
+`w` and any bijection `σ` from the black onto the white faces of `R`, the partition function of `R`
+is the absolute value of the determinant of the Kasteleyn matrix squared along `σ`. -/
+theorem IsSimplyConnectedRegion.partitionFunction_eq_abs_det
+    (hR : IsSimplyConnectedRegion (R : Set TriFace)) (hw : ∀ e, 0 ≤ w e)
+    (σ : blackFaces R ≃ whiteFaces R) :
+    partitionFunction R w = |((kasteleynMatrix R w).submatrix id σ.symm).det| := by
+  obtain ⟨ε, hε⟩ := hR.exists_det_kasteleynMatrix_eq_mul_partitionFunction σ
+  rw [hε w, abs_mul, abs_of_nonneg (partitionFunction_nonneg _ hw)]
+  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
+
+end Bijection
 
 end TauCeti
