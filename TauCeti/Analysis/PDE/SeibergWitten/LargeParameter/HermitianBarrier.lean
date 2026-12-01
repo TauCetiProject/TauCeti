@@ -133,9 +133,9 @@ theorem fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero (hα : ContDiffAt 
     rw [(covariantDBar_eq_zero_iff J b α x).1 hdbar.self_of_nhds v, norm_mul, norm_I, one_mul]
   rw [fderiv_fderiv_norm_sq_apply_self hα hb, fderiv_fderiv_norm_sq_apply_self hα hb, hJJ,
     hnorm]
-  simp only [RCLike.inner_apply]
-  rw [add_mul, add_re, neg_mul, neg_re, mul_assoc, mul_conj, normSq_eq_norm_sq, ← ofReal_mul,
-    ofReal_re]
+  have hre (c : ℝ) (z : ℂ) : ((c : ℂ) * z * starRingEnd ℂ z).re = c * ‖z‖ ^ 2 := by
+    rw [mul_assoc, mul_conj, re_ofReal_mul, normSq_eq_norm_sq, ofReal_re]
+  simp only [RCLike.inner_apply, add_mul, neg_mul, add_re, neg_re, hre]
   ring
 
 omit [FiniteDimensional ℝ V] in
@@ -151,8 +151,7 @@ private theorem fderiv_fderiv_apply_self_of_eventuallyEq {τ : V → ℝ} (hα :
   have h : fderiv ℝ τ =ᶠ[𝓝 x] fun y ↦ c • fderiv ℝ (fun y ↦ ‖α y‖ ^ 2) y := by
     filter_upwards [hτ.eventuallyEq_nhds, hN] with y hy hNy
     rw [hy.fderiv_eq, fderiv_const_mul (hNy.sub_const 1), fderiv_sub_const]
-  rw [h.fderiv_eq, fderiv_fun_const_smul hN₂]
-  rfl
+  rw [h.fderiv_eq, fderiv_fun_const_smul hN₂, smul_apply, smul_apply, smul_eq_mul]
 
 end Holomorphic
 
@@ -265,10 +264,10 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq (hr : 0 
     (fun y hy _ _ _ _ ↦ hF₂.contDiffAt (hU.mem_nhds (hKU (interior_subset hy))))
     (fun y hy _ _ _ _ ↦
       mul_le_mul_of_nonneg_left (hδK y (interior_subset hy)) (by positivity))
-    (fun y hy v _ _ _ ↦ by
+    (fun y hy v hv _ _ ↦ by
       have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
       refine ⟨fun _ ↦ v, rfl, ?_, contDiffAt_const, 0, ?_⟩
-      · simp_all
+      · exact Eventually.of_forall fun _ ↦ hv
       · rw [map_zero, add_zero, add_zero, laplacian_hermitianForm_apply_self_eq hQ hkl he h₀ h₂₃
           h₂ hρ hu₀ hu₀₁ hr.le (hb.contDiffAt hyU) (hα.contDiffAt hyU)
           (eventually_of_mem hyU hD) (eventually_of_mem hyU hF) v]

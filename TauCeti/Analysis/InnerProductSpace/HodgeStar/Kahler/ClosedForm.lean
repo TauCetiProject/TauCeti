@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
@@ -41,12 +42,11 @@ The proof is linear algebra on the second derivative `T = D²G(x)`. Closedness g
 symmetry of second derivatives gives `T(u, a) = T(a, u)`. Moving `J` across the sum over an
 orthonormal basis, `∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)` for every bilinear form `β`
 (`TauCeti.AlmostComplexStructure.sum_apply_apply_left_eq_neg`), these turn the divergence of each
-first derivative into a derivative of the trace.
+first derivative into a derivative of the trace. The closedness relation for `T` is
+`TauCeti.fderiv_fderiv_apply_sub_add_eq_zero`.
 
 ## Main results
 
-* `TauCeti.AlmostComplexStructure.sum_apply_apply_left_eq_neg`: for orthogonal `J`, an
-  orthonormal basis `f` and a bilinear form `β`, `∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)`.
 * `TauCeti.AlmostComplexStructure.laplacian_apply_eq_of_extDeriv_eq_zero`: the Laplacian of
   `G(v, J v)` for a closed `J`-invariant two-form `G`, `C²` at the point.
 
@@ -67,31 +67,6 @@ namespace TauCeti.AlmostComplexStructure
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   (J : AlmostComplexStructure V)
-
-/-- **Moving an orthogonal `J` across a trace.** For an almost complex structure `J` preserving
-the inner product, a bilinear form `β` and an orthonormal basis `f`,
-`∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)`, since `J` is skew-adjoint. -/
-theorem sum_apply_apply_left_eq_neg (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
-    (β : LinearMap.BilinForm ℝ V) {ι : Type*} [Fintype ι] (f : OrthonormalBasis ι ℝ V) :
-    ∑ i, β (J (f i)) (f i) = -∑ i, β (f i) (J (f i)) := by
-  have hskew (u w : V) : ⟪u, J w⟫ = -⟪J u, w⟫ := by
-    have h := hJ u (J w)
-    rw [J.apply_apply, inner_neg_right] at h
-    linarith
-  have h₁ (i : ι) : β (J (f i)) (f i) = ∑ j, ⟪f j, J (f i)⟫ * β (f j) (f i) := by
-    conv_lhs => rw [← f.sum_repr' (J (f i))]
-    simp
-  have h₂ (j : ι) : β (f j) (J (f j)) = ∑ i, ⟪f i, J (f j)⟫ * β (f j) (f i) := by
-    conv_lhs => rw [← f.sum_repr' (J (f j))]
-    simp
-  calc ∑ i, β (J (f i)) (f i) = ∑ i, ∑ j, -(⟪f i, J (f j)⟫ * β (f j) (f i)) := by
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [h₁]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [hskew, real_inner_comm (f i) (J (f j)), neg_mul]
-    _ = -∑ j, β (f j) (J (f j)) := by
-        rw [Finset.sum_comm]
-        simp [h₂, Finset.sum_neg_distrib]
 
 /-- The divergence of the derivative `S` of a closed `J`-invariant two-form is a derivative of its
 trace: if `S a (p, q) - S p (a, q) + S q (a, p) = 0` and `S a (J p, J q) = S a (p, q)`, then
@@ -117,26 +92,6 @@ private theorem sum_apply_eq_two_mul_sum (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w
   ring
 
 variable {J}
-
-/-- If a two-form field `G`, `C²` at `x`, is closed near `x`, then so is each directional
-derivative of its derivative at `x`: `D²G(u, a)(p, q) - D²G(u, p)(a, q) + D²G(u, q)(a, p) = 0`. -/
-private theorem fderiv_fderiv_apply_sub_add_eq_zero {G : V → V [⋀^Fin 2]→L[ℝ] ℝ} {x : V}
-    (hG : ContDiffAt ℝ 2 G x) (hdG : ∀ᶠ y in 𝓝 x, extDeriv G y = 0) (u a p q : V) :
-    fderiv ℝ (fderiv ℝ G) x u a ![p, q] - fderiv ℝ (fderiv ℝ G) x u p ![a, q] +
-      fderiv ℝ (fderiv ℝ G) x u q ![a, p] = 0 := by
-  have hD : DifferentiableAt ℝ (fderiv ℝ G) x :=
-    (hG.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  have H (a : V) (m : Fin 2 → V) :=
-    (hD.hasFDerivAt.clm_apply (hasFDerivAt_const a x)).continuousAlternatingMap_apply_const m
-  have hev : (fun y ↦ fderiv ℝ G y a ![p, q] - fderiv ℝ G y p ![a, q] +
-      fderiv ℝ G y q ![a, p]) =ᶠ[𝓝 x] fun _ ↦ 0 :=
-    hdG.mono fun y hy ↦ by
-      dsimp only
-      rw [← extDeriv_apply_triple, hy]
-      rfl
-  have h := congrArg (· u) ((((H a ![p, q]).sub (H p ![a, q])).add (H q ![a, p])).unique
-    ((hasFDerivAt_const 0 x).congr_of_eventuallyEq hev))
-  simpa using h
 
 /-- If a two-form field `G`, `C²` at `x`, is `J`-invariant near `x`, then so is each second
 derivative of `G` at `x`. -/
@@ -180,7 +135,8 @@ theorem laplacian_apply_eq_of_extDeriv_eq_zero (hJ : ∀ v w, ⟪J v, J w⟫ = �
       (fderiv ℝ (fderiv ℝ fun y ↦ ∑ i, G y ![f i, J (f i)]) x v v +
         fderiv ℝ (fderiv ℝ fun y ↦ ∑ i, G y ![f i, J (f i)]) x (J v) (J v)) / 2 := by
   set T := fderiv ℝ (fderiv ℝ G) x
-  have hTc := fderiv_fderiv_apply_sub_add_eq_zero hG hdG
+  have hTc := fderiv_fderiv_apply_sub_add_eq_zero
+    ((hG.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)) hdG
   have hTJ := fderiv_fderiv_apply_apply_apply_eq hG hGJ
   have hsymm (u a : V) : T u a = T a u := hG.isSymmSndFDerivAt (by simp) u a
   -- The second derivatives of `G(v, J v)` and of the trace.
