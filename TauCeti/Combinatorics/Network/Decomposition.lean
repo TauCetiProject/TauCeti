@@ -332,13 +332,6 @@ theorem assignment_nonneg_of_mem_cycles {c : WeightedClosedWalk Q K} (hc : c ∈
   rw [WeightedClosedWalk.assignment_def]
   exact walkAssignment_nonneg_of_nodup (D.isCycle_walk c hc).nodup_arrows hq
 
-end Preorder
-
-section PartialOrder
-
-variable [PartialOrder K] [IsOrderedAddMonoid K] {f : Assignment Q K}
-  (D : PathCycleDecomposition f)
-
 /-- Every decomposition of an assignment conserved away from `s` and `t`, with negative excess
 at `t`, has a nonempty family of paths from `t` to `s`, whose weights sum to the opposite of the
 excess at `t`. -/
@@ -346,34 +339,37 @@ theorem terminal_spec_of_excessAt_neg {s t : V}
     (hconserve : ∀ v, v ≠ s → v ≠ t → excessAt f v = 0) (ht : excessAt f t < 0) :
     D.paths ≠ [] ∧ (∀ p ∈ D.paths, p.source = t ∧ p.target = s) ∧
       (D.paths.map WeightedWalk.weight).sum = -excessAt f t := by
-  have hs : 0 ≤ excessAt f s := by
-    rw [excessAt_source_eq_neg_sink f hconserve]
-    exact neg_nonneg.mpr ht.le
   have hendpoints : ∀ p ∈ D.paths, p.source = t ∧ p.target = s := by
     intro p hp
     have hsource := D.excessAt_source_neg p hp
     have htarget := D.excessAt_target_pos p hp
-    constructor
-    · by_contra hpt
-      have hps : p.source ≠ s := by
-        intro hps
-        rw [hps] at hsource
-        exact hsource.not_ge hs
-      rw [hconserve p.source hps hpt] at hsource
-      exact (lt_irrefl 0) hsource
-    · by_contra hps
+    have htarget_eq : p.target = s := by
+      by_contra hps
       have hpt : p.target ≠ t := by
         intro hpt
         rw [hpt] at htarget
         exact (not_lt_of_ge ht.le) htarget
       rw [hconserve p.target hps hpt] at htarget
       exact (lt_irrefl 0) htarget
-  refine ⟨D.paths_ne_nil_of_excessAt_ne_zero ht.ne, hendpoints, ?_⟩
+    refine ⟨?_, htarget_eq⟩
+    by_contra hpt
+    have hps : p.source ≠ s := by
+      intro hps
+      rw [hps, ← htarget_eq] at hsource
+      exact (not_lt_of_ge htarget.le) hsource
+    rw [hconserve p.source hps hpt] at hsource
+    exact (lt_irrefl 0) hsource
+  have hpaths : D.paths ≠ [] := D.paths_ne_nil_of_excessAt_ne_zero ht.ne
+  refine ⟨hpaths, hendpoints, ?_⟩
   classical
+  obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil D.paths hpaths
+  have hs : 0 < excessAt f s := by
+    rw [← (hendpoints p hp).2]
+    exact D.excessAt_target_pos p hp
   have hst : s ≠ t := by
     intro hst
     rw [hst] at hs
-    exact ht.not_ge hs
+    exact (not_lt_of_ge hs.le) ht
   have htargets : D.paths.filter (fun p ↦ p.target = t) = [] :=
     List.filter_eq_nil_iff.2 fun p hp ↦ by
       rw [(hendpoints p hp).2]
@@ -382,6 +378,13 @@ theorem terminal_spec_of_excessAt_neg {s t : V}
     List.filter_eq_self.2 fun p hp ↦ decide_eq_true (hendpoints p hp).1
   rw [D.excessAt_eq_sum_sub_sum t, htargets, hsources]
   simp
+
+end Preorder
+
+section PartialOrder
+
+variable [PartialOrder K] [IsOrderedAddMonoid K] {f : Assignment Q K}
+  (D : PathCycleDecomposition f)
 
 theorem pathAssignment_nonneg : 0 ≤ D.pathAssignment :=
   List.sum_nonneg <| by simpa using fun p hp ↦ D.assignment_nonneg_of_mem_paths hp
