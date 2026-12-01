@@ -602,10 +602,11 @@ private theorem eLpNorm_gradient_le_of_shearAlong (hν : ‖ν‖ = 1) (hγ : Di
         push_cast
         ring
 
-/-- **The frozen flattened coefficient.** Let `b` be the transformed coefficient `a'` on
-`Φ⁻¹(s)`, and `a ∘ Φ` transformed with the derivative of the chart frozen at `x₀` elsewhere. If
-`Dγ` is within `ε` of `Dγ(x₀)` on `s`, then `b` is measurable and bounded on `H`, and within
-`(1 + K)² ‖a ∘ Φ - A‖ + 2 M (1 + K) ε` of every constant `A`, `‖A‖ ≤ M`, transformed at `Ψ x₀`. -/
+/-- **The frozen flattened coefficient.** Let `Φ = shearAlong γ ν` carry `H = Φ⁻¹(Ω)` onto `Ω`,
+with inverse `Ψ = shearAlong (-γ) ν`, and `a' = pullbackPrincipal Φ a` for `a` measurable on `Ω`
+with `‖a‖ ≤ Lam`. If `‖Dγ‖ ≤ K` and `Dγ` is within `ε` of `Dγ(x₀)` on a measurable `s`, some `b`
+equal to `a'` on `Φ⁻¹(s)` is measurable and bounded by `(1 + K)ⁿ⁺¹ (1 + K)² Lam` on `H`, within
+`(1 + K)² ‖a ∘ Φ - A‖ + 2 M (1 + K) ε` of the transform at `Ψ x₀` of each `A` with `‖A‖ ≤ M`. -/
 theorem exists_eqOn_pullbackPrincipal_and_norm_sub_le (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
     (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Opens E} (hpre : shearAlong γ ν ⁻¹' (Ω : Set E) = H)
@@ -1060,13 +1061,12 @@ theorem memLp_gradient_and_eLpNorm_le_of_shearAlong (hν : ‖ν‖ ≤ 1) (hγ 
       rw [hy]
       exact norm_adjoint_fderiv_shearAlong_apply_le hν (hγ y) (hK y) _)
 
-/-- **The flattened local data.** Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`,
-tested against test functions, with `a` bounded on `S = Ω ∩ B(x₀, ρ)` and `G` in `Lᵖ(S)`, `p ≥ 2`.
-For the shear `Φ = shearAlong γ ν` and `t ⊆ U' = Φ⁻¹(S)`, the flattened solution `v ∈ H¹(U')` of
-`exists_value_gradient_and_energyFormH1_eq_of_shearAlong` has the transformed datum `G'` in
-`Lᵖ(t)`, and the transformed coefficient `a'` is measurable on `t`, with
-`‖G'‖_{Lᵖ(t)} ≤ (1 + K) ‖G‖_{Lᵖ(S)}` and
-`‖∇v‖_{L²(t)} ≤ (1 + K) ‖∇u‖_{L²(S)}`. -/
+/-- **The flattened local data.** Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, with
+`a` measurable and bounded on `S = Ω ∩ B(x₀, ρ)` and `G ∈ Lᵖ(S)`, `p ≥ 2`. For the shear
+`Φ = shearAlong γ ν` (`‖ν‖ = 1`, `‖Dγ‖ ≤ K`), `U' = Φ⁻¹(S)`, `a' = pullbackPrincipal Φ a` and
+`G' = pullbackDrift Φ G`, some `v ∈ H¹(U')` with value `u ∘ Φ` and gradient `DΦ* (∇u ∘ Φ)` a.e.
+solves `-∂ᵢ(a'ⁱʲ ∂ⱼv) = -div G'` weakly in `U'`, and for `t ⊆ U'`, `a'` is measurable on `t`,
+`G' ∈ Lᵖ(t)`, `‖G'‖_{Lᵖ(t)} ≤ (1 + K) ‖G‖_{Lᵖ(S)}` and `‖∇v‖_{L²(t)} ≤ (1 + K) ‖∇u‖_{L²(S)}`. -/
 theorem exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
     (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω U' : Opens E} {x₀ : E} {ρ : ℝ}
