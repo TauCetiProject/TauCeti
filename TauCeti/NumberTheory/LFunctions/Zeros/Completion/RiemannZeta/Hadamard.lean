@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
 
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Hadamard
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
-import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Multiplicity
 
 /-!
 # Hadamard factorization and logarithmic derivative of the completed Riemann zeta function
@@ -26,9 +25,6 @@ and constant-free real-part expansion to twice Riemann's ξ-function `zetaEntire
   `re_logDeriv_zetaEntireCompletion_eq_tsum`): `(logDeriv zetaEntireCompletion 0).re =`
   `-∑' ρ, m_ρ * Re (1 / ρ)`, so off the zeros `Re (logDeriv zetaEntireCompletion s)` equals
   `∑' ρ, m_ρ * Re (1 / (s - ρ))` with no additive constant.
-* **Ordinate summability** (`riemannZeta_zeros_summable_ordinate`): the critical strip bound
-  converts `summable_zetaZeroMult_div_one_add_norm_sq` into summability with denominator
-  `1 + (Im ρ) ^ 2`.
 
 ## References
 
@@ -85,28 +81,5 @@ theorem re_logDeriv_zetaEntireCompletion_eq_tsum {s : ℂ} (hs : zetaEntireCompl
     (fun z hz ↦ by
       rw [riemannZetaData_entireCompletion]
       exact zetaEntireCompletion_ne_zero_of_one_le_re hz) hs
-
-/-- The zeros of `completedRiemannZeta`, counted with multiplicity, have summable weights
-`1 / (1 + (Im ρ) ^ 2)`. -/
-theorem riemannZeta_zeros_summable_ordinate :
-    Summable fun ρ : ℂ ↦
-      ((MeromorphicOn.divisor completedRiemannZeta Set.univ ρ).toNat : ℝ) / (1 + ρ.im ^ 2) := by
-  simp only [← zetaZeroMult_def]
-  refine (summable_zetaZeroMult_div_one_add_norm_sq.mul_left 4).of_nonneg_of_le
-    (fun ρ ↦ by positivity) fun ρ ↦ ?_
-  rcases eq_or_ne (zetaZeroMult ρ) 0 with hρ | hρ
-  · simp [hρ]
-  obtain ⟨hre₀, hre₁⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hρ
-  have hre : ρ.re ^ 2 ≤ 1 := by
-    calc
-      ρ.re ^ 2 ≤ (1 : ℝ) ^ 2 := by gcongr
-      _ = 1 := one_pow _
-  have hden : (1 + ‖ρ‖) ^ 2 ≤ 4 * (1 + ρ.im ^ 2) := by
-    nlinarith only [Complex.sq_norm_sub_sq_im ρ, hre, sq_nonneg (‖ρ‖ - 1), sq_nonneg ρ.im]
-  rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
-  calc
-    (zetaZeroMult ρ : ℝ) * (1 + ‖ρ‖) ^ 2 ≤
-        (zetaZeroMult ρ : ℝ) * (4 * (1 + ρ.im ^ 2)) := by gcongr
-    _ = _ := by ring
 
 end TauCeti.LFunctions
