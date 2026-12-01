@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -60,6 +61,9 @@ almost-everywhere representative of a half-space.
   averages over balls to averages over the mirror balls.
 * `TauCeti.setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball`: a reflection-invariant
   function has the same average over a ball centred on the hyperplane as over its upper half.
+* `TauCeti.setAverage_ball_norm_indicator_sub_indicator_rpow_eq`: the odd reflection of a function
+  given on the upper half-ball has the same `L^γ` average over the ball as the function over the
+  half-ball.
 * `TauCeti.setAverage_ball_inter_setOf_lt_inner_le_two_mul`: averages of nonnegative functions
   over half-balls centred in the closed half-space are at most twice the averages over the balls.
 * `TauCeti.hasDensityAt_setOf_inner_lt`: density one half on the boundary hyperplane.
@@ -350,6 +354,31 @@ theorem setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball (hν : ν ≠ 0)
   · simp [h0]
   · field_simp
     ring
+
+/-- **The odd reflection on average.** Let `H = {y | c < ⟪y, ν⟫}` and let `B(x, r)` be a ball
+centred on the hyperplane `{y | ⟪y, ν⟫ = c}`. For `0 < γ` and `g ∈ L^γ(B(x, r) ∩ H)`, the odd
+reflection `1_H g - (1_H g) ∘ ρ` of `g` across the hyperplane has the same average of `‖·‖^γ` over
+the ball as `g` over the half-ball, for any additive Haar measure. -/
+theorem setAverage_ball_norm_indicator_sub_indicator_rpow_eq (hν : ν ≠ 0) {c : ℝ} {H : Set E}
+    (hH : ∀ y, y ∈ H ↔ c < ⟪y, ν⟫) {x : E} (hx : ⟪x, ν⟫ = c) {r γ : ℝ} (hγ : 0 < γ)
+    {G : Type*} [NormedAddCommGroup G] {g : E → G}
+    (hg : MemLp g (ENNReal.ofReal γ) (μ.restrict (Metric.ball x r ∩ H))) :
+    ⨍ y in Metric.ball x r,
+        ‖H.indicator g y - H.indicator g (hyperplaneReflection ν c y)‖ ^ γ ∂μ =
+      ⨍ y in Metric.ball x r ∩ H, ‖g y‖ ^ γ ∂μ := by
+  have hHs : H = {y | c < ⟪y, ν⟫} := Set.ext hH
+  have hHm : MeasurableSet H := by
+    rw [hHs]
+    exact measurableSet_lt measurable_const (continuous_id.inner continuous_const).measurable
+  have hg' := memLp_indicator_sub_indicator_comp_hyperplaneReflection hHm measurableSet_ball
+    (mapsTo_hyperplaneReflection_ball hx r) hg hg
+  rw [setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball hν hx (fun y => by
+      simp only [hyperplaneReflection_hyperplaneReflection]; rw [norm_sub_rev])
+    ((memLp_ofReal_iff_integrable_norm_rpow hγ hg'.aestronglyMeasurable).1 hg'), ← hHs,
+    inter_comm H]
+  exact setAverage_congr_fun (measurableSet_ball.inter hHm)
+    (ae_of_all _ fun y hy => by
+      simp [indicator_of_mem hy.2, indicator_of_notMem (hyperplaneReflection_notMem hν hH hy.2)])
 
 /-- Averages over half-balls are at most twice averages over balls: for a ball `B(x, r)` centred in
 the closed half-space `{c ≤ ⟪·, ν⟫}` and a function `f` integrable and almost everywhere
