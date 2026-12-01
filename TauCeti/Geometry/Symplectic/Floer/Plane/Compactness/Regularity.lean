@@ -273,17 +273,14 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
   obtain ⟨φ, Z, v, hφ, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ := h0 hu hfl ha hA
   -- By the energy identity of a PSS plane, each solution has energy at most `A + B ≥ 0`; its
   -- energy density is continuous, hence integrable over the plane with integral at most `A + B`.
-  have hXc (w : ℂ) : ContinuousOn (fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
-      (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2⟩ : TangentBundle I M))
-      (univ ×ˢ univ) :=
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      ((contMDiff_uncurry_perturbation (p := p) hH hHs w).of_le (by norm_num))).continuous
-        |>.continuousOn
+  have hXc (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH
+    (hHs.of_le (by norm_num)) w
   have hE (k : ℕ) :=
     have hEb := hω.nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le hH
       (hHs.of_le (by norm_num)) hB hJt ((hu k).of_le (by norm_cast)) (hfl k) (ha k) (hA k)
     ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ MeasurableSet.univ subset_rfl
-      ((hu k).of_le (by norm_cast)).contMDiffOn (hXc 1) (hXc Complex.I)
+      ((hu k).of_le (by norm_cast)).contMDiffOn (hXc 1).continuousOn
+        (hXc Complex.I).continuousOn
       (fun z _ ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl k z)) hEb.1
       ((setLIntegral_univ _).trans_le hEb.2)
   have hT (α : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
