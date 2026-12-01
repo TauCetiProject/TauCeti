@@ -64,6 +64,8 @@ chain rule for the gradient of a real profile composed with a real function.
   `TauCeti.gradient_neg_of_even`: the gradient of an even function is odd.
 * `TauCeti.gradient_of_notMem_tsupport`: the gradient vanishes off the topological support.
 * `TauCeti.gradient_eq_zero_iff`: `∇ f x = 0 ↔ fderiv 𝕜 f x = 0`.
+* `OrthonormalBasis.sum_fderiv_mul_inner`: the expansion
+  `∑ i, fderiv 𝕜 f x (b i) * ⟪b i, v⟫_𝕜 = ⟪∇ f x, v⟫_𝕜` in an orthonormal basis `b`.
 * `HasCompactSupport.gradient`: the gradient of a compactly supported function is compactly
   supported; `HasCompactSupport.mono_of_forall_gradient`: so is any function vanishing where both
   the function and its gradient vanish.
@@ -243,6 +245,13 @@ theorem gradient_of_notMem_tsupport (h : x ∉ tsupport f) : ∇ f x = 0 := by
 /-- The gradient vanishes exactly where the Fréchet derivative does: `toDual` is injective. -/
 theorem gradient_eq_zero_iff : ∇ f x = 0 ↔ fderiv 𝕜 f x = 0 := by
   rw [gradient, map_eq_zero_iff _ (toDual 𝕜 F).symm.injective]
+
+/-- **The inner product with a gradient in an orthonormal basis** `b`: the derivatives of `f` along
+`b`, paired with the coordinates of `v`, sum to `⟪∇ f x, v⟫`. No differentiability is needed. -/
+theorem _root_.OrthonormalBasis.sum_fderiv_mul_inner {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι 𝕜 F) (f : F → 𝕜) (x v : F) :
+    ∑ i, fderiv 𝕜 f x (b i) * ⟪b i, v⟫_𝕜 = ⟪∇ f x, v⟫_𝕜 := by
+  simp only [← inner_gradient_left, b.sum_inner_mul_inner]
 
 /-- The gradient of a compactly supported function is compactly supported, as is its Fréchet
 derivative (`HasCompactSupport.fderiv`). -/

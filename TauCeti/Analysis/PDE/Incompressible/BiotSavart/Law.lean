@@ -12,11 +12,13 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.FDeriv.Integrable
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.BallAverage
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
@@ -103,10 +105,8 @@ private theorem integral_inner_apply_testField
           (hA.locallyIntegrableOn univ)
     exact hAi.integrable_smul_left_of_hasCompactSupport (φ i).continuous (φ i).hasCompactSupport
   have hD (i) (v w : E) : Integrable (fun x ↦ fderiv ℝ (φ i) x v * ⟪u x, w⟫_ℝ) μ :=
-    (hu.inner_const (𝕜 := ℝ) w).integrable_smul_left_of_hasCompactSupport
-      ((((φ i).contDiff.of_le (by simp) : ContDiff ℝ 1 (φ i)).continuous_fderiv
-        one_ne_zero).clm_apply continuous_const)
-      ((φ i).hasCompactSupport.fderiv_apply (𝕜 := ℝ) v)
+    (hu.inner_const (𝕜 := ℝ) w).integrable_fderiv_smul ((φ i).contDiff.of_le (by simp))
+      (φ i).hasCompactSupport v
   have hint₂ (i) : Integrable (fun x ↦ fderiv ℝ (φ i) x e * ⟪u x, b i⟫_ℝ -
       fderiv ℝ (φ i) x (b i) * ⟪u x, e⟫_ℝ) μ := (hD i e (b i)).sub (hD i (b i) e)
   calc ∫ x, ⟪A x (Φ x), e⟫_ℝ ∂μ = ∫ x, ∑ i, φ i x * ⟪A x (b i), e⟫_ℝ ∂μ := by
@@ -263,24 +263,6 @@ private theorem integral_cutoff_error_le [Nontrivial E] (hul : LocallyIntegrable
     setAverage_eq, hvol, smul_eq_mul]
   field_simp
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- Cutoffs `χ r` equal to `1` on the ball of radius `r` can be removed from the integral of an
-integrable function in the limit `r → ∞`. -/
-private theorem tendsto_integral_cutoff_mul {g : E → ℝ} (hg : Integrable g μ) {χ : ℝ → E → ℝ}
-    (hχ : ∀ r, 0 < r → Continuous (χ r)) (hχ01 : ∀ r, 0 < r → ∀ x, 0 ≤ χ r x ∧ χ r x ≤ 1)
-    (hχ1 : ∀ r, 0 < r → ∀ x, ‖x‖ ≤ r → χ r x = 1) :
-    Tendsto (fun r ↦ ∫ x, χ r x * g x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) := by
-  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ ‖g x‖) ?_ ?_ hg.norm
-    (ae_of_all _ fun x ↦ tendsto_const_nhds.congr' ?_)
-  · filter_upwards [eventually_gt_atTop 0] with r hr
-    exact (hχ r hr).measurable.aestronglyMeasurable.mul hg.1
-  · filter_upwards [eventually_gt_atTop 0] with r hr
-    refine ae_of_all _ fun x ↦ ?_
-    rw [norm_mul, Real.norm_of_nonneg (hχ01 r hr x).1]
-    exact mul_le_of_le_one_left (norm_nonneg _) (hχ01 r hr x).2
-  · filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop ‖x‖] with r hr hxr
-    rw [hχ1 r hr x hxr, one_mul]
-
 /-- **Removing the cutoff.** Let `W` be a smooth field whose derivative is symmetric with trace
 `φ`, with `W = O(‖y‖ ^ (1 - d))` at infinity. If `u ∈ Lᵖ`, `1 ≤ p < ∞`, is solenoidal with
 distributional vorticity `A`, then `∫ ⟪A W, e⟫ = -∫ φ ⟪u, e⟫`. -/
@@ -297,37 +279,44 @@ private theorem integral_inner_apply_add_eq_zero [Nontrivial E] (hu : IsSolenoid
     ∫ x, ⟪A x (W x), e⟫_ℝ ∂μ + ∫ x, φ x * ⟪u x, e⟫_ℝ ∂μ = 0 := by
   have hul : LocallyIntegrable u μ := hup.locallyIntegrable hp
   obtain ⟨D, hD, hcut⟩ := exists_cutoff_fderiv_bound (E := E)
-  choose! χ χ' hχ hχ01 hχ1 hχ0 hdχ hχD _ hχ'0 using hcut 0
+  -- The cutoffs at the scales `r n = n + 1`.
+  set r : ℕ → ℝ := fun n ↦ n + 1
+  have hr (n : ℕ) : 0 < r n := by positivity
+  have hrt : Tendsto r atTop atTop :=
+    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
+  choose χ χ' hχ hχ01 hχ1 hχ0 hdχ hχD _ hχ'0 using fun n ↦ hcut 0 (r n) (hr n)
   simp only [dist_zero_right, mem_closedBall] at hχ1 hχ0 hχ'0
-  have hlim {g : E → ℝ} (hg : Integrable g μ) :=
-    tendsto_integral_cutoff_mul hg (fun r hr ↦ (hχ r hr ⊤).continuous) hχ01 hχ1
+  have hlim {g : E → ℝ} (hg : Integrable g μ) :
+      Tendsto (fun n ↦ ∫ x, χ n x * g x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) :=
+    tendsto_integral_smul_of_eq_one_ball hrt
+      (fun n ↦ (hχ n ⊤).continuous.aestronglyMeasurable) (fun n x hx ↦ hχ1 n x hx.le) hχ01 hg
   refine tendsto_nhds_unique ((hlim hAW).add (hlim hφu)) ?_
   -- The error is bounded by averages of `‖u‖` over large balls.
   have havg := ((tendsto_ballAverage_atTop (mu := μ) hup.norm hp hp' 0).comp
-    (tendsto_id.const_mul_atTop (zero_lt_three (α := ℝ)))).const_mul
+    (hrt.const_mul_atTop (zero_lt_three (α := ℝ)))).const_mul
       (3 * ‖e‖ * (D * C * 3 ^ finrank ℝ E * μ.real (ball (0 : E) 1)))
   rw [mul_zero] at havg
   refine squeeze_zero_norm' ?_ havg
-  filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop R] with r hr hRr
-  have hχc : HasCompactSupport (χ r) :=
-    .intro (isCompact_closedBall 0 (2 * r)) fun x hx ↦ hχ0 r hr x (by simpa using hx)
-  have hχ' (x : E) (hx : ‖x‖ ≤ r ∨ 2 * r < ‖x‖) : fderiv ℝ (χ r) x = 0 := by
+  filter_upwards [hrt.eventually_ge_atTop R] with n hRr
+  have hχc : HasCompactSupport (χ n) :=
+    .intro (isCompact_closedBall 0 (2 * r n)) fun x hx ↦ hχ0 n x (by simpa using hx)
+  have hχ' (x : E) (hx : ‖x‖ ≤ r n ∨ 2 * r n < ‖x‖) : fderiv ℝ (χ n) x = 0 := by
     rcases hx with hx | hx
     · refine IsLocalMax.fderiv_eq_zero (Eventually.of_forall fun y ↦ ?_)
-      rw [hχ1 r hr x hx]
-      exact (hχ01 r hr y).2
-    · rw [(hdχ r hr x).fderiv, hχ'0 r hr x hx]
-  rw [integral_cutoff_add_eq hul hu hA hcurl hW hsymm htr hφ (hχ r hr ⊤) hχc e]
+      rw [hχ1 n x hx]
+      exact (hχ01 n y).2
+    · rw [(hdχ n x).fderiv, hχ'0 n x hx]
+  rw [integral_cutoff_add_eq hul hu hA hcurl hW hsymm htr hφ (hχ n ⊤) hχc e]
   have hint := ((hul.integrable_smul_left_of_hasCompactSupport
-    (((hχ r hr ⊤).continuous_fderiv (by simp)).norm.mul hW.continuous.norm)
+    (((hχ n ⊤).continuous_fderiv (by simp)).norm.mul hW.continuous.norm)
     (hχc.fderiv ℝ).norm.mul_right).norm).const_mul (3 * ‖e‖)
   simp only [Pi.mul_apply, norm_smul, norm_mul, norm_norm] at hint
   refine (norm_integral_le_of_norm_le hint
     (ae_of_all _ fun x ↦ norm_cutoff_terms_le _ _ _ _)).trans ?_
   rw [integral_const_mul, mul_assoc (3 * ‖e‖)]
   gcongr
-  exact integral_cutoff_error_le hul hC hD hr (fun y hy ↦ hdecay y (hRr.trans hy)) hχ'
-    fun x ↦ (hdχ r hr x).fderiv ▸ hχD r hr x
+  exact integral_cutoff_error_le hul hC hD (hr n) (fun y hy ↦ hdecay y (hRr.trans hy)) hχ'
+    fun x ↦ (hdχ n x).fderiv ▸ hχD n x
 
 /-- **The Biot–Savart law for distributional vorticity.** Let `u ∈ Lᵖ`, `1 ≤ p < ∞`, be
 solenoidal, and let its vorticity be an integrable operator field `A` in the sense of
@@ -393,9 +382,7 @@ theorem HasWeakFDerivOn.ae_eq_convolution_divergenceKernel {U : E → E →L[ℝ
       (hcomp v w).locallyIntegrableOn_deriv)).integrable_smul_left_of_hasCompactSupport
       φ.continuous φ.hasCompactSupport
   have hint₂ (v w : E) : Integrable (fun x ↦ fderiv ℝ φ x v * ⟪u x, w⟫_ℝ) μ :=
-    (hul.inner_const (𝕜 := ℝ) w).integrable_smul_left_of_hasCompactSupport
-      ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-      (φ.hasCompactSupport.fderiv_apply (𝕜 := ℝ) v)
+    (hul.inner_const (𝕜 := ℝ) w).integrable_fderiv_smul hφ φ.hasCompactSupport v
   rw [integral_sub (hint₂ b a) (hint₂ a b), hparts, hparts, neg_sub_neg,
     ← integral_sub (hint₁ a b) (hint₁ b a)]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)

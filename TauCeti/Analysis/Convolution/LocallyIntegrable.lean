@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Topology.UrysohnsLemma
 
 /-!
 # Convolution of an integrable function with a kernel bounded off a ball
@@ -20,6 +19,9 @@ is, the sum of an integrable and a bounded kernel. Typical examples are the kern
 `‖x‖ ^ (1 - d)` of potential theory in dimension `d ≥ 1`, which need not be integrable. For an
 integrable `f` this file proves:
 
+* `MeasureTheory.Integrable.integrable_prod_smul_convolution_integrand`: for a bounded integrable
+  scalar function `φ`, the integrand `φ x • L (f y) (K (x - y))` of the pairing of `f ⋆ K` with
+  `φ` is integrable on the product, the hypothesis of Fubini's theorem;
 * `MeasureTheory.Integrable.ae_convolutionExistsAt_of_norm_le`: the convolution `f ⋆ K` exists
   almost everywhere;
 * `MeasureTheory.Integrable.locallyIntegrable_convolution_of_norm_le`: it is locally integrable;
@@ -76,8 +78,10 @@ theorem LocallyIntegrable.exists_forall_integral_norm_mul_norm_sub_le
 
 variable [NormedSpace ℝ V] [NormedSpace ℝ F] [NormedSpace ℝ H] (L : F →L[ℝ] V →L[ℝ] H)
 
-/-- The integrand of the pairing of `f ⋆ K` with `φ` is integrable on the product. -/
-private theorem Integrable.integrable_prod_smul_convolution_integrand (hf : Integrable f μ)
+/-- **Integrability on the product for the convolution with a kernel bounded off a ball.** For an
+integrable `f` and a bounded integrable scalar function `φ`, the integrand
+`φ x • L (f y) (K (x - y))` of the pairing of `f ⋆ K` with `φ` is integrable on the product. -/
+theorem Integrable.integrable_prod_smul_convolution_integrand (hf : Integrable f μ)
     (hK : LocallyIntegrable K μ) (hKc : ∀ x, R ≤ ‖x‖ → ‖K x‖ ≤ c) (hφ : Integrable φ μ)
     (hφM : ∀ x, ‖φ x‖ ≤ M) :
     Integrable (fun p : G × G ↦ φ p.1 • L (f p.2) (K (p.1 - p.2))) (μ.prod μ) := by
@@ -131,25 +135,18 @@ theorem Integrable.integral_smul_convolution_eq [CompleteSpace V] (hf : Integrab
     _ = ∫ y, L (f y) (∫ x, φ x • K (x - y) ∂μ) ∂μ := by
         simp only [← ContinuousLinearMap.integral_comp_comm _ (hint _), map_smul]
 
-/-- A continuous compactly supported function equal to `1` on a given compact set. -/
-private theorem exists_continuous_one_on_compact {k : Set G} (hk : IsCompact k) :
-    ∃ φ : G → ℝ, Integrable φ μ ∧ (∀ x, ‖φ x‖ ≤ 1) ∧ ∀ x ∈ k, φ x = 1 := by
-  obtain ⟨φ, h1, -, hc, h01⟩ :=
-    exists_continuous_one_zero_of_isCompact hk isClosed_empty (disjoint_empty k)
-  refine ⟨φ, φ.continuous.integrable_of_hasCompactSupport hc, fun x ↦ ?_, fun x hx ↦ h1 hx⟩
-  rw [Real.norm_of_nonneg (h01 x).1]
-  exact (h01 x).2
-
 /-- **The convolution of an integrable function with a kernel that is locally integrable and
 bounded off a ball is locally integrable.** -/
 theorem Integrable.locallyIntegrable_convolution_of_norm_le (hf : Integrable f μ)
     (hK : LocallyIntegrable K μ) (hKc : ∀ x, R ≤ ‖x‖ → ‖K x‖ ≤ c) :
     LocallyIntegrable (f ⋆[L, μ] K) μ := by
   refine (locallyIntegrable_iff (μ := μ)).2 fun k hk ↦ ?_
-  obtain ⟨φ, hφ, hφ1, h1⟩ := exists_continuous_one_on_compact (μ := μ) hk
-  have h := (hf.integrable_prod_smul_convolution_integrand L hK hKc hφ hφ1).integral_prod_left
+  have hφ : Integrable (k.indicator (1 : G → ℝ)) μ :=
+    (integrable_indicator_iff hk.measurableSet).2 (integrableOn_const hk.measure_ne_top)
+  have h := (hf.integrable_prod_smul_convolution_integrand L hK hKc hφ
+    fun x ↦ (norm_indicator_le_norm_self _ x).trans norm_one.le).integral_prod_left
   refine (h.integrableOn (s := k)).congr_fun (fun x hx ↦ ?_) hk.measurableSet
-  simp [h1 x hx, convolution_def]
+  simp [hx, convolution_def]
 
 /-- **The convolution of an integrable function with a kernel that is locally integrable and
 bounded off a ball exists almost everywhere.** -/
@@ -157,11 +154,12 @@ theorem Integrable.ae_convolutionExistsAt_of_norm_le (hf : Integrable f μ)
     (hK : LocallyIntegrable K μ) (hKc : ∀ x, R ≤ ‖x‖ → ‖K x‖ ≤ c) :
     ∀ᵐ x ∂μ, ConvolutionExistsAt f K x L μ := by
   have h (n : ℕ) : ∀ᵐ x ∂μ, x ∈ closedBall (0 : G) n → ConvolutionExistsAt f K x L μ := by
-    obtain ⟨φ, hφ, hφ1, h1⟩ :=
-      exists_continuous_one_on_compact (μ := μ) (isCompact_closedBall (0 : G) n)
+    have hφ : Integrable ((closedBall (0 : G) n).indicator (1 : G → ℝ)) μ :=
+      (integrable_indicator_iff measurableSet_closedBall).2
+        (integrableOn_const measure_closedBall_lt_top.ne)
     filter_upwards [(hf.integrable_prod_smul_convolution_integrand L hK hKc hφ
-      hφ1).prod_right_ae] with x hx hxn
-    simpa [ConvolutionExistsAt, h1 x hxn] using hx
+      fun x ↦ (norm_indicator_le_norm_self _ x).trans norm_one.le).prod_right_ae] with x hx hxn
+    simpa only [ConvolutionExistsAt, indicator_of_mem hxn, Pi.one_apply, one_smul] using hx
   filter_upwards [ae_all_iff.2 h] with x hx
   obtain ⟨n, hn⟩ := exists_nat_ge ‖x‖
   exact hx n (mem_closedBall_zero_iff.2 hn)

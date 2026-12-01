@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
 public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Law
+import TauCeti.Analysis.Calculus.FDeriv.Integrable
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -89,9 +90,7 @@ theorem isSolenoidalOn_convolution_biotSavartKernel (hω : Integrable ω) :
   obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
     ⟨_, (o.finOrthonormalBasis two_pos Fact.out).orthonormal.1 0⟩
   have hint (v w : E) : Integrable (fun x ↦ fderiv ℝ φ x v * ⟪g x, w⟫_ℝ) :=
-    (hg.inner_const (𝕜 := ℝ) w).integrable_smul_left_of_hasCompactSupport
-      ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-      (φ.hasCompactSupport.fderiv_apply (𝕜 := ℝ) v)
+    (hg.inner_const (𝕜 := ℝ) w).integrable_fderiv_smul hφ φ.hasCompactSupport v
   have hpt (x : E) : ⟪J (g x), ∇ (φ : E → ℝ) x⟫_ℝ =
       fderiv ℝ φ x (J e) * ⟪g x, e⟫_ℝ - fderiv ℝ φ x e * ⟪g x, J e⟫_ℝ := by
     have h := o.areaForm_mul_areaForm e (J e) (g x) (∇ (φ : E → ℝ) x)
@@ -148,9 +147,9 @@ theorem ae_eq_convolution_biotSavartKernel_iff {p : ℝ≥0∞} (hp : 1 ≤ p) (
 
 /-- The scalar vorticity of a planar field with a weak derivative `U` is `-trace (J U)`, the weak
 form of `Orientation.scalarVorticity`. -/
-theorem hasWeakDivergenceOn_neg_rightAngleRotation
-    {Ω : Opens E} {U : E → E →L[ℝ] E} (hu : HasWeakFDerivOn volume Ω u U) :
-    HasWeakDivergenceOn volume Ω (fun x ↦ -J (u x))
+theorem hasWeakDivergenceOn_neg_rightAngleRotation {μ : Measure E}
+    {Ω : Opens E} {U : E → E →L[ℝ] E} (hu : HasWeakFDerivOn μ Ω u U) :
+    HasWeakDivergenceOn μ Ω (fun x ↦ -J (u x))
       (fun x ↦ -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L U x : E →L[ℝ] E)) := by
   simpa using (hu.clm_comp (-(J : E →L[ℝ] E))).hasWeakDivergenceOn
 

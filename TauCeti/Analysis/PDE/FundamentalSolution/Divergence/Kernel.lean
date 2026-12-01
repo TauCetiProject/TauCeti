@@ -16,6 +16,7 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.FDeriv.Add
+import TauCeti.Analysis.Calculus.FDeriv.Integrable
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Convolution.LocallyIntegrable
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
@@ -289,16 +290,12 @@ theorem trace_fderiv_convolution_divergenceKernel [Nontrivial E] (hφ : ContDiff
   set ψ : E → ℝ := fun z ↦ φ (y - z)
   have hψ : ContDiff ℝ 1 ψ := hφ.comp (contDiff_const.sub contDiff_id)
   have hψc : HasCompactSupport ψ := hφc.comp_homeomorph (Homeomorph.subLeft y)
-  have hint (i) : Integrable (fun z ↦ fderiv ℝ ψ z (b i) * ⟪divergenceKernel μ z, b i⟫_ℝ) μ := by
-    exact ((locallyIntegrable_divergenceKernel μ).inner_const (𝕜 := ℝ)
-      (b i)).integrable_smul_left_of_hasCompactSupport
-      ((hψ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-      (hψc.fderiv_apply (𝕜 := ℝ) (b i))
+  have hint (i) : Integrable (fun z ↦ fderiv ℝ ψ z (b i) * ⟪divergenceKernel μ z, b i⟫_ℝ) μ :=
+    ((locallyIntegrable_divergenceKernel μ).inner_const (𝕜 := ℝ) (b i)).integrable_fderiv_smul
+      hψ hψc (b i)
   have hsum (z : E) : ∑ i, fderiv ℝ ψ z (b i) * ⟪divergenceKernel μ z, b i⟫_ℝ =
       ⟪divergenceKernel μ z, ∇ ψ z⟫_ℝ := by
-    rw [← b.sum_inner_mul_inner]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [inner_gradient_right, conj_trivial, mul_comm]
+    simpa only [real_inner_comm] using b.sum_fderiv_mul_inner ψ z (divergenceKernel μ z)
   rw [LinearMap.trace_eq_sum_inner _ b]
   simp only [ContinuousLinearMap.coe_coe, real_inner_comm _ (b _),
     inner_fderiv_convolution_divergenceKernel hφ hφc]
@@ -417,7 +414,7 @@ private theorem integral_fderiv_mul_inner_convolution_divergenceKernel (hh : Int
   have h₁ : Integrable (fun x ↦ fderiv ℝ φ x w •
       (h ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) x) μ :=
     (hh.locallyIntegrable_convolution_divergenceKernel
-      (ContinuousLinearMap.lsmul ℝ ℝ)).integrable_smul_left_of_hasCompactSupport hw hwc
+      (ContinuousLinearMap.lsmul ℝ ℝ)).integrable_fderiv_smul hφ hφc w
   have h₂ := hh.integrable_clm_apply_convolution_divergenceKernel
     (ContinuousLinearMap.lsmul ℝ ℝ) hw hwc
   simp only [ContinuousLinearMap.lsmul_apply] at key h₂
@@ -453,7 +450,7 @@ theorem _root_.MeasureTheory.Integrable.hasWeakDivergenceOn_convolution_divergen
   have hwc (i) : HasCompactSupport fun x ↦ fderiv ℝ (φ : E → ℝ) x (b i) :=
     hφc.fderiv_apply (𝕜 := ℝ) (b i)
   have h₁ (i) : Integrable (fun x ↦ fderiv ℝ (φ : E → ℝ) x (b i) * ⟪g x, b i⟫_ℝ) μ :=
-    (hg.inner_const (𝕜 := ℝ) (b i)).integrable_smul_left_of_hasCompactSupport (hw i) (hwc i)
+    (hg.inner_const (𝕜 := ℝ) (b i)).integrable_fderiv_smul hφ hφc (b i)
   have h₂ (i) : Integrable (fun y ↦ h y * ⟪fderiv ℝ
       ((φ : E → ℝ) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) y (b i), b i⟫_ℝ) μ := by
     have := (hh.integrable_clm_apply_convolution_divergenceKernel
@@ -463,10 +460,7 @@ theorem _root_.MeasureTheory.Integrable.hasWeakDivergenceOn_convolution_divergen
   calc ∫ x, ⟪g x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ
       = ∫ x, ∑ i, fderiv ℝ (φ : E → ℝ) x (b i) * ⟪g x, b i⟫_ℝ ∂μ := by
         refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-        dsimp only
-        rw [← b.sum_inner_mul_inner]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [inner_gradient_right, conj_trivial, mul_comm]
+        simpa only [real_inner_comm] using (b.sum_fderiv_mul_inner φ x (g x)).symm
     _ = -∫ y, ∑ i, h y * ⟪fderiv ℝ
           ((φ : E → ℝ) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ) y (b i), b i⟫_ℝ
           ∂μ := by

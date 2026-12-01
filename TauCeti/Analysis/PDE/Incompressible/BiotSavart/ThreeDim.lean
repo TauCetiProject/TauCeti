@@ -67,7 +67,8 @@ theorem HasWeakFDerivOn.ae_eq_integral_euclideanCrossProduct {u ω : ℝ³ → �
   -- The cross product as a continuous linear map into the operators.
   let T : ℝ³ →L[ℝ] ℝ³ →L[ℝ] ℝ³ := LinearMap.toContinuousLinearMap
     (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ euclideanCrossProduct)
-  have hT (w v : ℝ³) : T w v = euclideanCrossProduct w v := rfl
+  have hT (w v : ℝ³) : T w v = euclideanCrossProduct w v := by
+    simp only [T, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply, LinearEquiv.coe_coe]
   have hae : (fun x ↦ T (ω x)) =ᵐ[volume] fun x ↦ U x - ContinuousLinearMap.adjoint (U x) := by
     filter_upwards [hUω] with x hx
     ext1 v

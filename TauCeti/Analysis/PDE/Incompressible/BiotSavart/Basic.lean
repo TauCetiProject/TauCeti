@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
-# The planar Biot–Savart law for bounded integrable vorticity
+# The planar Biot–Savart kernel and the velocity of a bounded integrable vorticity
 
 In an oriented Euclidean plane `E` with quarter turn `J = o.rightAngleRotation`, the velocity
 field of a scalar vorticity `ω` is `u = K ⋆ ω`, where
