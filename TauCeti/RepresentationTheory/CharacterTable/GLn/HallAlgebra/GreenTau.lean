@@ -31,13 +31,14 @@ This file defines `TauCeti.HallAlgebra.greenTau` and proves its basic structural
 vanishing off degree `deg P` (`greenTau_eq_zero_of_dim_ne`), cuspidality (`isCuspidal_greenTau`),
 compatibility of `greenCuspidal` in any positive rank `n` with powering a `(q ^ n - 1)`-th root of
 unity (`rankPart_greenCuspidal_thetaChar_pow`), and independence of `τ_P` from the choice of root
-`x ∈ K` when `K` is algebraically closed and `P` is irreducible (`greenTau_eq`).
+`x ∈ K` when `P` is irreducible (`greenTau_eq`).
 
-When moreover `T` is injective on the `(q ^ d - 1)`-th roots of unity of `K`, the `τ_P` of the
-monic irreducible `P` with `P(0) ≠ 0` are orthonormal for the inner products `⟨·, ·⟩_d` on
-`GL_d(k)` (`rankInner_greenTau`), and `τ_P` is orthogonal to the constant function `𝟙` when also
-`P(1) ≠ 0` (`mulAdjoint_greenTau_constOne`). These are the inputs from which the characters of
-labels, products of the `τ_P`, are shown to be orthonormal irreducible characters.
+When moreover `T` is injective on the `(q ^ d - 1)`-th roots of unity of `K` and `P` has a root
+in `K`, the `τ_P` of the monic irreducible `P` with `P(0) ≠ 0` are orthonormal for the inner
+products `⟨·, ·⟩_d` on `GL_d(k)` (`rankInner_greenTau`), and `τ_P` is orthogonal to the constant
+function `𝟙` when also `P(1) ≠ 0` (`mulAdjoint_greenTau_constOne`). These are the inputs from
+which the characters of labels, products of the `τ_P`, are shown to be orthonormal irreducible
+characters.
 
 ## Main definitions
 
@@ -51,8 +52,8 @@ labels, products of the `τ_P`, are shown to be orthonormal irreducible characte
 * `TauCeti.HallAlgebra.rankPart_greenCuspidal_thetaChar_pow`: in rank `n ≠ 0`, for any
   `(q ^ n - 1)`-th root of unity `x ∈ K` and `a ≠ 0`, replacing `x` by `x ^ a` agrees with
   composing `θ_x` with `z ↦ z ^ a`.
-* `TauCeti.HallAlgebra.greenTau_eq`: for irreducible `P` and algebraically closed
-  `K`, any root `x ∈ K` of `P` yields the same function `τ_P`.
+* `TauCeti.HallAlgebra.greenTau_eq`: for irreducible `P`, any root `x ∈ K` of `P` yields the
+  same function `τ_P`.
 * `TauCeti.HallAlgebra.rankInner_greenTau`: orthonormality,
   `⟨τ_P, τ_S⟩_{deg P} = if P = S then 1 else 0`.
 * `TauCeti.HallAlgebra.mulAdjoint_greenTau_constOne`: if `P(1) ≠ 0`, then
@@ -130,9 +131,9 @@ theorem rankPart_greenCuspidal_thetaChar_pow (T : MulChar K ℂ) {n : ℕ} (hn :
       rw [one_mul, h_theta, ← map_pow]
   · simp only [hc, ↓reduceIte]
 
-/-- For an irreducible polynomial `P ∈ k[X]` and an algebraically closed extension `K`, any root
-`x ∈ K` of `P` may replace the chosen root in `TauCeti.HallAlgebra.greenTau T P`. -/
-theorem greenTau_eq [IsAlgClosed K] (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible P)
+/-- For an irreducible polynomial `P ∈ k[X]`, any root `x ∈ K` of `P` may replace the chosen root
+in `TauCeti.HallAlgebra.greenTau T P`. -/
+theorem greenTau_eq (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible P)
     {x : K} (hx : aeval x P = 0) :
     greenTau T P = (-1 : ℂ) ^ P.natDegree •
       rankPart P.natDegree (greenCuspidal K (T.thetaChar (Nat.card k ^ P.natDegree - 1) x)) := by
@@ -188,7 +189,7 @@ private theorem expect_units_conj_thetaChar_mul_thetaChar [DecidableEq K] {L : T
   simpa using T.expect_conj_thetaChar_mul_thetaChar ((φ : L →* K).comp (Units.coeHom L))
     (fun a b hab ↦ Units.ext (φ.injective hab)) hT hx hy
 
-variable [Fintype k] [DecidableEq k] [IsAlgClosed K]
+variable [Fintype k] [DecidableEq k]
 
 /-- For a finite extension `L` of `k` of degree `d = deg P` embedded in `K`, the inner product of
 `τ_P` and `τ_S` with `deg S = d` counts the conjugates `y ^ |k| ^ i`, `i < d`, of a root `y` of `S`
@@ -232,13 +233,14 @@ private theorem rankInner_greenTau_eq_sum [DecidableEq K] {L : Type*} [Field L] 
   simp_rw [h_conj]
   exact expect_units_conj_thetaChar_mul_thetaChar φ hT hx1 hyi
 
-/-- **Orthonormality of Green's cuspidal functions.** Let `K` be an algebraically closed extension
-of the finite field `k` and `T` a multiplicative character of `K`, injective on the
-`(|k| ^ deg P - 1)`-th roots of unity. For monic irreducible `P` and `S` in `k[X]` with nonzero
-constant terms, `⟨τ_P, τ_S⟩_{deg P}` is `1` if `P = S` and `0` otherwise. -/
+/-- **Orthonormality of Green's cuspidal functions.** Let `K` be an extension of the finite field
+`k` and `T` a multiplicative character of `K`, injective on the `(|k| ^ deg P - 1)`-th roots of
+unity. For monic irreducible `P` and `S` in `k[X]` with nonzero constant terms, such that `P` has a
+root in `K` (for instance, `K` algebraically closed), `⟨τ_P, τ_S⟩_{deg P}` is `1` if `P = S` and
+`0` otherwise. -/
 theorem rankInner_greenTau (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1})
-    (hP : Irreducible P) (hPm : P.Monic) (hP0 : P.coeff 0 ≠ 0) {S : k[X]} (hS : Irreducible S)
-    (hSm : S.Monic) (hS0 : S.coeff 0 ≠ 0) :
+    (hP : Irreducible P) (hPm : P.Monic) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0)
+    {S : k[X]} (hS : Irreducible S) (hSm : S.Monic) (hS0 : S.coeff 0 ≠ 0) :
     rankInner P.natDegree (greenTau T P) (greenTau T S) = if P = S then 1 else 0 := by
   classical
   -- If `deg S ≠ deg P`, then `τ_S` lives in another rank.
@@ -246,14 +248,24 @@ theorem rankInner_greenTau (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree 
   swap
   · have hPS : P ≠ S := by rintro rfl; exact hdeg rfl
     simp [greenTau, hPS, Ne.symm hdeg]
-  -- Compute with `L = k[X] / (P)`, embedded in `K` by a root `x` of `P`.
+  -- Compute with `L = k[X] / (P)`, embedded in `K` by a root `x` of `P`. As `k[X] / (S)` has the
+  -- same degree over `k`, it embeds in `L`, which gives a root `y` of `S` in `K`.
   have := Fact.mk hP
+  have := Fact.mk hS
   have : Module.Finite k (AdjoinRoot P) := (AdjoinRoot.powerBasis hP.ne_zero).finite
   have : Finite (AdjoinRoot P) := Module.finite_of_finite k
-  obtain ⟨x, hx⟩ := IsAlgClosed.exists_aeval_eq_zero K P hP.degree_pos.ne'
-  obtain ⟨y, hy⟩ := IsAlgClosed.exists_aeval_eq_zero K S hS.degree_pos.ne'
-  rw [rankInner_greenTau_eq_sum (AdjoinRoot.liftAlgHom P (Algebra.ofId k K) x hx)
-    (AdjoinRoot.powerBasis hP.ne_zero).finrank hT hP hP0 hS hS0 hdeg hx hy]
+  obtain ⟨x, hx⟩ := hPK
+  set φ := AdjoinRoot.liftAlgHom P (Algebra.ofId k K) x hx
+  obtain ⟨f⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (F := k) (K := AdjoinRoot S)
+    (L := AdjoinRoot P) (by
+      rw [(AdjoinRoot.powerBasis hP.ne_zero).finrank, (AdjoinRoot.powerBasis hS.ne_zero).finrank,
+        AdjoinRoot.powerBasis_dim, AdjoinRoot.powerBasis_dim, hdeg])
+  set y := φ (f (AdjoinRoot.root S))
+  have hy : aeval y S = 0 := by
+    rw [aeval_algHom_apply, aeval_algHom_apply, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self,
+      map_zero, map_zero]
+  rw [rankInner_greenTau_eq_sum φ (AdjoinRoot.powerBasis hP.ne_zero).finrank hT hP hP0 hS hS0 hdeg
+    hx hy]
   -- The sum counts `x` among the roots `y ^ q ^ i` of `S`. Being separable, `S` has `x` as a
   -- simple root if `S = P`, and not as a root otherwise.
   have h_count : ((S.aroots K).count x : ℂ) = if P = S then 1 else 0 := by
@@ -270,19 +282,20 @@ theorem rankInner_greenTau (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree 
     Finset.sum_boole, Finset.card_def, Finset.filter_val, Finset.range_val,
     Nat.card_eq_fintype_card]
 
-/-- Let `K` be an algebraically closed extension of the finite field `k` and `T` a multiplicative
-character of `K`, injective on the `(|k| ^ deg P - 1)`-th roots of unity. For irreducible `P` with
-`P(0) ≠ 0` and `P(1) ≠ 0`, `∂_{deg P, τ_P} 𝟙 = 0`, that is, `⟨τ_P, 𝟙⟩_{deg P} = 0`. -/
+/-- Let `K` be an extension of the finite field `k` and `T` a multiplicative character of `K`,
+injective on the `(|k| ^ deg P - 1)`-th roots of unity. For irreducible `P` with `P(0) ≠ 0` and
+`P(1) ≠ 0` that has a root in `K` (for instance, `K` algebraically closed),
+`∂_{deg P, τ_P} 𝟙 = 0`, that is, `⟨τ_P, 𝟙⟩_{deg P} = 0`. -/
 theorem mulAdjoint_greenTau_constOne
     (hT : Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1}) (hP : Irreducible P)
-    (hP0 : P.coeff 0 ≠ 0) (hP1 : P.eval 1 ≠ 0) :
+    (hP0 : P.coeff 0 ≠ 0) (hP1 : P.eval 1 ≠ 0) (hPK : ∃ x : K, aeval x P = 0) :
     mulAdjoint P.natDegree (greenTau T P) constOne = 0 := by
   classical
   -- Compute with `L = k[X] / (P)`, embedded in `K` by a root `x` of `P`; `x ≠ 1` as `P(1) ≠ 0`.
   have := Fact.mk hP
   have : Module.Finite k (AdjoinRoot P) := (AdjoinRoot.powerBasis hP.ne_zero).finite
   have : Finite (AdjoinRoot P) := Module.finite_of_finite k
-  obtain ⟨x, hx⟩ := IsAlgClosed.exists_aeval_eq_zero K P hP.degree_pos.ne'
+  obtain ⟨x, hx⟩ := hPK
   have hL := (AdjoinRoot.powerBasis hP.ne_zero).finrank
   have hx1 := TauCeti.FiniteField.pow_card_pow_natDegree_sub_one_eq_one hP hx hP0
   rw [← Nat.card_eq_fintype_card] at hx1
