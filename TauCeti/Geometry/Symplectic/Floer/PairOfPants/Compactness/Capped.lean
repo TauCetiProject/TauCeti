@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capped
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capped
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capped.SemiFredholm
 
 /-!
 # Compactness of the capped comparison family
@@ -217,22 +218,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
       (hint k) (harea k) Ω
   exact hconv hΩ hΩD hRC (fun k ↦ (hu k).contDiffOn) (fun k z _ ↦ hfl k z) huK
     (fun k ↦ (hint k).integrableOn) hE
-
-/-- Over a compact window `C` of parameters, the data of the capped comparison family are standard
-outside a disc: beyond some radius `T`, for every `R ∈ C`, the perturbation `K_R` vanishes and the
-structures `J_R` are `J₀`. -/
-theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (ω : SymplecticForm V)
-    (h₀ : ω.Compatible J₀) (hJ : ∀ q t x, ω.Tames (J q t x)) {C : Set ℝ} (hC : IsCompact C) :
-    ∃ T > 0, ∀ R ∈ C, ∀ w : ℂ, T < ‖w‖ →
-      (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
-        ∀ x, cappedComparisonAlmostComplex h₀ J hJ R w x = J₀ := by
-  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
-    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  refine ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦ ?_⟩
-  have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-  rw [cappedComparisonPerturbation_def, cappedComparisonAlmostComplex_def]
-  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
-    cappedAlmostComplex_eq_base_of_lt_norm h₀ _ hL hw⟩
 
 /-- **Solutions of the capped comparison family near the pole `∞`.** Let `H_q` be period-one `C¹`
 Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be `ω`-compatible and let `J_q(t, x)` be `ω`-tame end
