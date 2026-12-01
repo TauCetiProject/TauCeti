@@ -69,12 +69,8 @@ A weak solution `u` solves the linear equation with the frozen coefficient `a(x)
 * **Schauder again.** A second application of the gradient estimate, with `v₁` now Lipschitz,
   gives the exponent `β`.
 
-The global Schauder estimate takes a single Hölder exponent for the coefficient and for the
-derivatives of the boundary graphs. Each pass lowers the exponent of the graphs, after cutting
-them off outside the chart: a graph `γ` with `α`-Hölder derivative agrees near the chart centre
-with a graph whose derivative is `β`-Hölder on the whole space for every `β ≤ min α 1`
-(`ContDiff.exists_eqOn_ball_holderWith_fderiv`), so the charts of a `C^{1,α}` boundary are also
-charts of a `C^{1,β}` boundary (`TauCeti.PDE.forall_frontier_chart_of_le`).
+Lowering the Hölder exponent of the boundary charts to that of the coefficient happens inside
+`TauCeti.PDE.exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith`.
 
 ## References
 
