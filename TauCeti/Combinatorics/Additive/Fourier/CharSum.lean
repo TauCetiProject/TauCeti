@@ -117,12 +117,9 @@ theorem sum_norm_charSum_sq {G : Type*} [AddCommGroup G] [Fintype G] (A : Finset
       ∑ a ∈ A, ∑ b ∈ A, ψ (a - b) = ∑ p ∈ A ×ˢ A, ψ (p.1 - p.2) :=
     (sum_product' A A fun a b ↦ ψ (a - b)).symm
   simp_rw [hprod, sum_sum_addChar_eq_card_mul_card_filter]
-  have hcard : #{p ∈ A ×ˢ A | p.1 - p.2 = 0} = #A :=
-    card_nbij' (fun p ↦ p.1) (fun a ↦ (a, a))
-      (fun p hp ↦ (mem_product.mp (mem_filter.mp hp).1).1)
-      (fun a ha ↦ mem_filter.mpr ⟨mem_product.mpr ⟨ha, ha⟩, sub_self a⟩)
-      (fun p hp ↦ Prod.ext rfl (sub_eq_zero.mp (mem_filter.mp hp).2))
-      (fun _ _ ↦ rfl)
+  have hcard : #{p ∈ A ×ˢ A | p.1 - p.2 = 0} = #A := by
+    rw [← diag_card A, diag_eq_filter]
+    exact congrArg card (filter_congr fun _ _ ↦ sub_eq_zero)
   rw [hcard]
 
 /-- **Nontrivial Parseval mass**: the sum of `‖charSum A ψ‖ ^ 2` over nontrivial characters `ψ`
