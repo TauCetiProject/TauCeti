@@ -44,8 +44,6 @@ Specializing the general local-field unramified-extension results in
 
 ## Main definitions and results
 
-* `TauCeti.isIntegral_of_pow_eq_one`: any element `x` of an `R`-algebra with `x ^ n = 1` (`n ≠ 0`)
-  is integral over `R`.
 * `TauCeti.PadicAlgCl.rootsOfUnityResidueEquiv`: reduction `μ_m(PadicAlgCl p) ≃* μ_m(κ)` for `m`
   prime to `p`.
 * `TauCeti.PadicAlgCl.exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one`: for `k ≠ 0`, every
@@ -80,16 +78,6 @@ public section
 noncomputable section
 
 open IsLocalRing Valued
-
-namespace TauCeti
-
-/-- Any element `x` of an `R`-algebra satisfying `x ^ n = 1` for some `n ≠ 0` is integral over `R`,
-with monic annihilating polynomial `X ^ n - 1`. -/
-theorem isIntegral_of_pow_eq_one {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-    {n : ℕ} (hn : n ≠ 0) {x : A} (hx : x ^ n = 1) : IsIntegral R x :=
-  ⟨Polynomial.X ^ n - 1, Polynomial.monic_X_pow_sub_C 1 hn, by simp [hx]⟩
-
-end TauCeti
 
 namespace TauCeti.PadicAlgCl
 
@@ -141,8 +129,8 @@ open scoped Polynomial
 /-- An element `ζ : PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1` (`k ≠ 0`) is integral over `ℤ_[p]`. -/
 theorem isIntegral_padicInt_of_pow_prime_pow_sub_one_eq_one {k : ℕ} (hk : k ≠ 0)
     {ζ : PadicAlgCl p} (hζ : ζ ^ (p ^ k - 1) = 1) : IsIntegral ℤ_[p] ζ :=
-  isIntegral_of_pow_eq_one
-    (Nat.sub_pos_of_lt (one_lt_pow₀ (Fact.out : p.Prime).one_lt hk)).ne' hζ
+  IsIntegral.of_pow (Nat.sub_pos_of_lt (one_lt_pow₀ (Fact.out : p.Prime).one_lt hk))
+    (hζ ▸ isIntegral_one)
 
 /-- An element `ζ : PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1` has minimal polynomial over `ℤ_[p]` of
 degree dividing `k`. -/
