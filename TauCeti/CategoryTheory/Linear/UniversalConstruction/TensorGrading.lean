@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Linear.UniversalConstruction.Grading
 public import TauCeti.CategoryTheory.Linear.UniversalConstruction.StrongMonoidal
-public import TauCeti.Algebra.Category.GradedModuleCat.Monoidal
 
 /-!
 # Graded tensor comparisons for state spaces
@@ -97,17 +96,11 @@ def gradedTensorIsoOfIdEqSum
     (a : ι → (𝟙_ C ⟶ X)) (b : ι → (X ⟶ 𝟙_ C))
     (h : ∑ i ∈ s, b i ≫ a i = 𝟙 X) (Y : C) :
     gradedState G (𝟙_ C) ev ℛ hev X ⊗ gradedState G (𝟙_ C) ev ℛ hev Y ≅
-      gradedState G (𝟙_ C) ev ℛ hev (X ⊗ Y) := by
-  refine GradedModuleCat.isoMk (tensorEquivOfIdEqSum ev hmul s a b h Y) ?_
-  intro p z
-  have hh := (gradedTensorComparison G ev ℛ hev htensor hunit X Y).isHomogeneous
-  have he : (tensorEquivOfIdEqSum ev hmul s a b h Y).toLinearMap =
-      (gradedTensorComparison G ev ℛ hev htensor hunit X Y).hom := by
-    apply LinearMap.ext
-    intro z
-    simp only [LinearEquiv.coe_coe, gradedTensorComparison_hom, tensorEquivOfIdEqSum_apply]
-  rw [← he] at hh
-  exact (hh.linearEquiv_mem_piece_iff p z).symm
+      gradedState G (𝟙_ C) ev ℛ hev (X ⊗ Y) :=
+  GradedModuleCat.isoMk (tensorEquivOfIdEqSum ev hmul s a b h Y) fun p z ↦ by
+    have hh := (gradedTensorComparison G ev ℛ hev htensor hunit X Y).isHomogeneous
+    rw [gradedTensorComparison_hom, ← tensorEquivOfIdEqSum_toLinearMap ev hmul s a b h Y] at hh
+    exact (hh.linearEquiv_mem_piece_iff p z).symm
 
 /-- The graded isomorphism uses the canonical placement map. -/
 @[simp] theorem gradedTensorIsoOfIdEqSum_hom
@@ -118,11 +111,8 @@ def gradedTensorIsoOfIdEqSum
     (gradedTensorIsoOfIdEqSum G ev ℛ hev htensor hunit hmul s a b h Y).hom =
       gradedTensorComparison G ev ℛ hev htensor hunit X Y := by
   apply GradedModuleCat.hom_ext
-  apply LinearMap.ext
-  intro z
-  simpa only [gradedTensorIsoOfIdEqSum, GradedModuleCat.isoMk_hom_hom,
-    LinearEquiv.coe_coe, gradedTensorComparison_hom] using
-      tensorEquivOfIdEqSum_apply ev hmul s a b h Y z
+  simp only [gradedTensorIsoOfIdEqSum, GradedModuleCat.isoMk_hom_hom,
+    tensorEquivOfIdEqSum_toLinearMap, gradedTensorComparison_hom]
 
 /-- The graded inverse contracts the outgoing maps of the identity resolution. -/
 @[simp] theorem gradedTensorIsoOfIdEqSum_inv_apply
@@ -132,59 +122,10 @@ def gradedTensorIsoOfIdEqSum
     (h : ∑ i ∈ s, b i ≫ a i = 𝟙 X) (Y : C) (z : State (𝟙_ C) ev (X ⊗ Y)) :
     (gradedTensorIsoOfIdEqSum G ev ℛ hev htensor hunit hmul s a b h Y).inv.hom z =
       ∑ i ∈ s, Submodule.Quotient.mk (a i) ⊗ₜ[R]
-        stateMap (𝟙_ C) ev (b i ▷ Y ≫ (λ_ Y).hom) z :=
-  tensorEquivOfIdEqSum_symm_apply ev hmul s a b h Y z
+        stateMap (𝟙_ C) ev (b i ▷ Y ≫ (λ_ Y).hom) z := by
+  simpa only [gradedTensorIsoOfIdEqSum, GradedModuleCat.isoMk_inv_hom,
+    LinearEquiv.coe_coe] using tensorEquivOfIdEqSum_symm_apply ev hmul s a b h Y z
 
 end Tensor
-
-/-- The empty filling gives a degree-preserving unit comparison, even for an evaluation
-whose degree is nonzero. -/
-def gradedUnitComparison : 𝟙_ (GradedModuleCat.{v} ℛ) ⟶
-    gradedState G (𝟙_ C) ev ℛ hev (𝟙_ C) :=
-  GradedModuleCat.ofHom (unitComparison ev) <| by
-    refine LinearMap.isHomogeneous_def.mpr fun p r hr => ?_
-    rw [GradedModuleCat.tensorUnit_grading, InternalGrading.ofDecomposition_piece] at hr
-    rw [unitComparison_apply, ← Submodule.Quotient.mk_smul, add_zero]
-    apply mk_mem_stateGrading_piece G (𝟙_ C) ev ℛ hev
-    simpa only [vadd_eq_add, add_zero] using SetLike.GradedSMul.smul_mem hr (G.id_mem (𝟙_ C))
-
-omit [MonoidalPreadditive C] [MonoidalLinear R C] in
-/-- Forgetting grading gives the original empty-filling map. -/
-@[simp] theorem gradedUnitComparison_hom :
-    (gradedUnitComparison G ev ℛ hev).hom = unitComparison ev := (rfl)
-
-/-- A multiplicative normalized evaluation of degree zero identifies unit states with the
-regular graded coefficient module. -/
-def gradedUnitIso
-    (hev₀ : LinearMap.IsHomogeneous ev (G.hom (𝟙_ C) (𝟙_ C)).piece ℛ 0)
-    (hmul : ∀ a b : 𝟙_ C ⟶ 𝟙_ C, ev (a ≫ b) = ev a * ev b)
-    (hone : ev (𝟙 (𝟙_ C)) = 1) :
-    gradedState G (𝟙_ C) ev ℛ hev₀ (𝟙_ C) ≅ 𝟙_ (GradedModuleCat.{v} ℛ) :=
-  GradedModuleCat.isoMk (unitEquiv (𝟙_ C) ev hmul hone) fun p z ↦ by
-    simpa only [GradedModuleCat.tensorUnit_grading, InternalGrading.ofDecomposition_piece] using
-      (LinearMap.IsHomogeneous.linearEquiv_mem_piece_iff
-        (isHomogeneous_unitEquiv G (𝟙_ C) ev ℛ hev₀ hmul hone) p z).symm
-
-omit [MonoidalPreadditive C] [MonoidalLinear R C] in
-/-- The unit isomorphism evaluates a closed filling. -/
-@[simp] theorem gradedUnitIso_hom_mk
-    (hev₀ : LinearMap.IsHomogeneous ev (G.hom (𝟙_ C) (𝟙_ C)).piece ℛ 0)
-    (hmul : ∀ a b : 𝟙_ C ⟶ 𝟙_ C, ev (a ≫ b) = ev a * ev b)
-    (hone : ev (𝟙 (𝟙_ C)) = 1) (a : 𝟙_ C ⟶ 𝟙_ C) :
-    (gradedUnitIso G ev ℛ hev₀ hmul hone).hom.hom (Submodule.Quotient.mk a) = ev a :=
-  unitEquiv_mk (𝟙_ C) ev hmul hone a
-
-omit [MonoidalPreadditive C] [MonoidalLinear R C] in
-/-- The inverse unit isomorphism is the empty-filling comparison. -/
-@[simp] theorem gradedUnitIso_inv
-    (hev₀ : LinearMap.IsHomogeneous ev (G.hom (𝟙_ C) (𝟙_ C)).piece ℛ 0)
-    (hmul : ∀ a b : 𝟙_ C ⟶ 𝟙_ C, ev (a ≫ b) = ev a * ev b)
-    (hone : ev (𝟙 (𝟙_ C)) = 1) :
-    (gradedUnitIso G ev ℛ hev₀ hmul hone).inv = gradedUnitComparison G ev ℛ hev₀ := by
-  apply GradedModuleCat.hom_ext
-  apply LinearMap.ext
-  intro r
-  simp only [gradedUnitIso, GradedModuleCat.isoMk_inv_hom, LinearEquiv.coe_coe,
-    unitEquiv_symm_apply, gradedUnitComparison_hom, unitComparison_apply]
 
 end TauCeti.UniversalConstruction
