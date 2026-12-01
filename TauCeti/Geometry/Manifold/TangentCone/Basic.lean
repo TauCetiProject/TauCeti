@@ -408,7 +408,7 @@ theorem IsSliceChart.mfderiv_mem_of_mem_span (hn : n ≠ 0)
     (hτ : τ ∈ Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y)) :
     mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) q y τ ∈ L := by
   rw [hs.span_mtangentConeAt_eq_comap hn hq hL hy hys] at hτ
-  exact hτ
+  exact (Submodule.mem_comap (p := L) (f := (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) q y).toLinearMap)).1 hτ
 
 /-- **Sets flattened by one chart onto spanning subspaces are transverse.** If a single chart `q`
 of the maximal atlas flattens `s₁` onto a closed subspace `L₁` and `s₂` onto a closed subspace

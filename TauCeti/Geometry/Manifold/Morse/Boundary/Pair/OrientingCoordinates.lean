@@ -104,25 +104,6 @@ include hφp hφr
 /-! ### The derivative of a function along the orientation -/
 
 omit hφp hφr in
-/-- A linear form `l` on `Vp` not vanishing on the kernel of a surjective comparison map with a
-one-dimensional kernel completes it to an injective map `(l, C) : Vp → ℝ × Vr`. -/
-private theorem injective_prod_pairComparison
-    (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₁ r) {y : M}
-    (hC : Surjective (hX₀.pairComparison hX₁ φp φr y)) {l : ({i // φp.weight i < 0} → ℝ) →L[ℝ] ℝ}
-    (b : Basis (Fin 1) ℝ (LinearMap.ker (hX₀.pairComparison hX₁ φp φr y).toLinearMap))
-    (hl : l (b 0) ≠ 0) : Injective (l.prod (hX₀.pairComparison hX₁ φp φr y)) := by
-  rw [injective_iff_map_eq_zero]
-  intro v hv
-  obtain ⟨hv₁, hv₂⟩ := Prod.mk_eq_zero.1 hv
-  have hvk : v ∈ LinearMap.ker (hX₀.pairComparison hX₁ φp φr y).toLinearMap :=
-    LinearMap.mem_ker.2 hv₂
-  obtain ⟨a, ha⟩ := (finrank_eq_one_iff_of_ne_zero' (b 0) (b.ne_zero 0)).1
-    (finrank_ker_pairComparison hC hk) ⟨v, hvk⟩
-  have hv' : v = a • (b 0 : {i // φp.weight i < 0} → ℝ) := (congrArg Subtype.val ha).symm
-  rw [hv', map_smul, smul_eq_mul] at hv₁
-  rw [hv', (mul_eq_zero.1 hv₁).resolve_right hl, zero_smul]
-
-omit hφp hφr in
 /-- Let an isomorphism `F = (l, C) : Vp ≃ ℝ × Vr`, completing the comparison map `C` by a linear
 form `l`, carry `op` to `u` times the orientation `[ℝ][or]`. Then a vector of the kernel of `C` is
 positive for the orientation of the intersection exactly when `u l` is positive on it. -/
@@ -184,7 +165,8 @@ theorem eventually_pairIntersectionOrientation_eq_iff_mvfderiv_pos
       (((continuousWithinAt_mvfderiv_comp_unstableFrame (hX := hX₀) hφp hf₀ hg hx.1).mono
         inter_subset_left).prodMk (continuousWithinAt_pairComparison hφp hφr hf₀ hx))
   -- At `x` it is an isomorphism: it is injective, between spaces of dimension `1 + ind r`.
-  have hinj : Injective (Λ x) := injective_prod_pairComparison hk hC₀ b₀ hpos.ne'
+  have hinj : Injective (Λ x) := LinearMap.injective_prod_of_finrank_ker_eq_one
+    (finrank_ker_pairComparison hC₀ hk) (b₀ 0).property hpos.ne'
   have hdim : finrank ℝ ({i // φp.weight i < 0} → ℝ) =
       finrank ℝ (ℝ × ({i // φr.weight i < 0} → ℝ)) := by
     rw [φp.finrank_negativeWeight_fun, finrank_prod, finrank_self, hcr, hk]
@@ -301,12 +283,9 @@ private theorem exists_orientingCoordinate (h : IsMorseSmalePair hX₀ hX₁)
   have hqd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) q x :=
     (contMDiffAt_of_mem_maximalAtlas hq hxq).mdifferentiableAt (by simp)
   -- The derivative of the chart is invertible.
-  have hqτ : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q x τ ≠ 0 := by
-    obtain ⟨e, he⟩ := isInvertible_mfderiv_extend (I := 𝓘(ℝ, E))
-      (IsManifold.maximalAtlas_subset_of_le (by simp) hq) hxq
-    refine fun h0 ↦ hτ0 (e.injective ?_)
-    rw [← ContinuousLinearEquiv.coe_coe, he, map_zero]
-    exact h0
+  have hqτ : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) q x τ ≠ 0 :=
+    (map_ne_zero_iff _ (isInvertible_mfderiv_chart
+      (IsManifold.maximalAtlas_subset_of_le (by simp) hq) hxq).injective).2 hτ0
   have hu0 : u ≠ 0 := hu ▸ hqτ
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu0
   have hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 1 (ℓ ∘ q) x :=
