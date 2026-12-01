@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Projectivization.CrossRatio
 public import TauCeti.RingTheory.BlochGroup.PreBloch
+import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
 # The five-term relation of the pre-Bloch group in terms of cross-ratios
@@ -24,9 +25,9 @@ five-term relation of the pre-Bloch group:
   cross-ratios vanishes in the pre-Bloch group `P(F)`
   (`TauCeti.preBlochSymbol_crossRatio_fiveTerm`).
 
-So the five-term relations of `P(F)` are exactly the relations attached to configurations of five
-distinct points of the projective line, which is how the pre-Bloch group receives the symbols of
-configurations of points.
+So every five-term element is the face sum of the configuration `(0, ∞, 1, x, y)`, and the face
+sum of any five pairwise distinct points vanishes in `P(F)`, which is how the pre-Bloch group
+receives the symbols of configurations of points.
 
 ## References
 
@@ -75,8 +76,7 @@ theorem preBlochSymbol_crossRatio_fiveTerm {s : Fin 5 → ℙ F (Fin 2 → F)} (
         preBlochSymbol ((s 0).crossRatio (s 1) (s 2) (s 4)) +
         preBlochSymbol ((s 0).crossRatio (s 1) (s 2) (s 3)) = 0 := by
   -- Move the configuration to `(0, ∞, 1, x, y)` and use the five-term relation at `(x, y)`.
-  obtain ⟨g, h0, h1, h2⟩ := exists_smul_eq_zero_infty_one (hs.ne (by decide : (0 : Fin 5) ≠ 1))
-    (hs.ne (by decide : (0 : Fin 5) ≠ 2)) (hs.ne (by decide : (1 : Fin 5) ≠ 2))
+  obtain ⟨g, h0, h1, h2⟩ := exists_smul_eq_zero_infty_one_of_injective hs 0 1 2
   have h3 := smul_eq_mk_crossRatio h0 h1 h2 (hs.ne (by decide : (3 : Fin 5) ≠ 1))
     (hs.ne (by decide : (3 : Fin 5) ≠ 2))
   have h4 := smul_eq_mk_crossRatio h0 h1 h2 (hs.ne (by decide : (4 : Fin 5) ≠ 1))
@@ -88,15 +88,15 @@ theorem preBlochSymbol_crossRatio_fiveTerm {s : Fin 5 → ℙ F (Fin 2 → F)} (
     (Projectivization.crossRatio_smul g (hs.ne hij) (hs.ne hkl)).symm
   have hne {i j : Fin 5} (hij : i ≠ j) : g • s i ≠ g • s j := (MulAction.injective g).ne (hs.ne hij)
   have hx0 : x ≠ 0 := by
-    simpa [h0, h3, mk_one_eq_mk_one_iff] using hne (by decide : (3 : Fin 5) ≠ 0)
+    simpa [h0, h3] using hne (by decide : (3 : Fin 5) ≠ 0)
   have hx1 : x ≠ 1 := by
-    simpa [h2, h3, mk_one_eq_mk_one_iff] using hne (by decide : (3 : Fin 5) ≠ 2)
+    simpa [h2, h3] using hne (by decide : (3 : Fin 5) ≠ 2)
   have hy0 : y ≠ 0 := by
-    simpa [h0, h4, mk_one_eq_mk_one_iff] using hne (by decide : (4 : Fin 5) ≠ 0)
+    simpa [h0, h4] using hne (by decide : (4 : Fin 5) ≠ 0)
   have hy1 : y ≠ 1 := by
-    simpa [h2, h4, mk_one_eq_mk_one_iff] using hne (by decide : (4 : Fin 5) ≠ 2)
+    simpa [h2, h4] using hne (by decide : (4 : Fin 5) ≠ 2)
   have hxy : x ≠ y := by
-    simpa [h3, h4, mk_one_eq_mk_one_iff] using hne (by decide : (3 : Fin 5) ≠ 4)
+    simpa [h3, h4] using hne (by decide : (3 : Fin 5) ≠ 4)
   have key := preBloch.mk_preBlochFiveTerm (isFiveTermAdmissible_iff_ne.2 ⟨hx0, hx1, hy0, hy1, hxy⟩)
   rw [preBlochFiveTerm_eq_crossRatio hx0 hy0 hxy] at key
   rw [hcr (by decide : (1 : Fin 5) ≠ 2) (by decide : (3 : Fin 5) ≠ 4),

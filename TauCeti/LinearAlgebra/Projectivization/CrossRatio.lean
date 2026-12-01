@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Compactification.OnePoint.CrossRatio.Scalar
+public import TauCeti.LinearAlgebra.Projectivization.MultipleTransitivity
 import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
@@ -50,9 +51,6 @@ is a junk value.
   carries `d` to the point with coordinate `crossRatio a b c d`.
 * `Projectivization.crossRatio_eq_crossRatio_iff`: two ordered quadruples of pairwise distinct
   points have the same cross-ratio exactly when an element of `GL(2, K)` carries one to the other.
-* `Projectivization.instIsMultiplyPretransitiveGLThree`: `GL(2, K)` acts `3`-transitively on the
-  projective line, and `Projectivization.stabilizer_eq_center`: the stabilizer of an ordered
-  triple of pairwise distinct points is the centre of `GL(2, K)`.
 
 ## References
 
@@ -151,34 +149,6 @@ theorem crossRatio_mem_compl (s : Fin 4 ↪ ℙ K (Fin 2 → K)) :
 
 /-! ### Column coordinates -/
 
-omit [DecidableEq K] in
-/-- The point `[1 : x]` is the point `∞ = [0 : 1]` of the projective line for no `x`. -/
-theorem mk_one_ne_mk_zero_one (x : K) :
-    mk K ![1, x] (by simp) ≠ mk K ![0, 1] (by simp) := by
-  simp [mk_eq_mk_iff_det_eq_zero, det_fin_two]
-
-omit [DecidableEq K] in
-/-- Two points `[1 : x]` and `[1 : y]` of the projective line coincide exactly when `x = y`. -/
-theorem mk_one_eq_mk_one_iff {x y : K} :
-    mk K ![1, x] (by simp) = mk K ![1, y] (by simp) ↔ x = y := by
-  simp [mk_eq_mk_iff_det_eq_zero, det_fin_two, sub_eq_zero, eq_comm]
-
-omit [DecidableEq K] in
-/-- Every point of the projective line other than `∞ = [0 : 1]` is `[1 : y]` for some `y`. -/
-theorem exists_eq_mk_one_of_ne {p : ℙ K (Fin 2 → K)} (hp : p ≠ mk K ![0, 1] (by simp)) :
-    ∃ y : K, p = mk K ![1, y] (by simp) := by
-  classical
-  obtain ⟨z, rfl⟩ := (OnePoint.equivProjectivization K).surjective p
-  induction z using OnePoint.rec with
-  | infty => exact ⟨0, by simp⟩
-  | coe t =>
-    have ht : t ≠ 0 := by
-      rintro rfl
-      simp at hp
-    refine ⟨t⁻¹, ?_⟩
-    rw [OnePoint.equivProjectivization_apply_coe, mk_eq_mk_iff_det_eq_zero]
-    simp [det_fin_two, ht]
-
 /-- **Normalization of the cross-ratio**: in column coordinates `crossRatio 0 ∞ 1 x = x`, where
 `0 = [1 : 0]`, `∞ = [0 : 1]`, `1 = [1 : 1]` and `x = [1 : x]`. -/
 @[simp]
@@ -213,24 +183,7 @@ theorem crossRatio_zero_infty (x y : K) :
   simp only [crossRatio, OnePoint.equivProjectivization_symm_apply_mk]
   simp [hx, hy, div_eq_mul_inv, mul_comm]
 
-/-! ### Transitivity and the classification of quadruples -/
-
-omit [DecidableEq K] in
-/-- **`GL(2, K)` carries three pairwise distinct points to `0`, `∞`, `1`.** -/
-theorem exists_smul_eq_zero_infty_one {a b c : ℙ K (Fin 2 → K)} (hab : a ≠ b) (hac : a ≠ c)
-    (hbc : b ≠ c) :
-    ∃ g : GL (Fin 2) K, g • a = mk K ![1, 0] (by simp) ∧ g • b = mk K ![0, 1] (by simp) ∧
-      g • c = mk K ![1, 1] (by simp) := by
-  classical
-  set e := OnePoint.equivProjectivization K
-  -- Carry `0`, `1`, `∞` of `OnePoint K` to the points corresponding to `b`, `c`, `a`.
-  obtain ⟨h, h0, h1, hinf⟩ := OnePoint.exists_smul_zero_one_infty_eq
-    (e.symm.injective.ne hbc) (e.symm.injective.ne hab.symm) (e.symm.injective.ne hac.symm)
-  have key (p : ℙ K (Fin 2 → K)) (z : OnePoint K) (hz : h • z = e.symm p) : h⁻¹ • p = e z := by
-    rw [← e.apply_symm_apply (h⁻¹ • p), OnePoint.equivProjectivization_symm_smul, ← hz,
-      inv_smul_smul]
-  exact ⟨h⁻¹, by simpa [e] using key a ∞ hinf, by simpa [e] using key b _ h0,
-    by simpa [e] using key c _ h1⟩
+/-! ### The classification of quadruples -/
 
 /-- **The cross-ratio is the coordinate of the fourth point** once the first three are moved to
 `0`, `∞`, `1`: if `g • a = 0`, `g • b = ∞` and `g • c = 1` in column coordinates, then `g` carries
@@ -255,80 +208,32 @@ theorem crossRatio_eq_crossRatio_iff (s t : Fin 4 ↪ ℙ K (Fin 2 → K)) :
     crossRatio (s 0) (s 1) (s 2) (s 3) = crossRatio (t 0) (t 1) (t 2) (t 3) ↔
       ∃ g : GL (Fin 2) K, g • s = t := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨g, hg0, hg1, hg2⟩ := exists_smul_eq_zero_infty_one
-      (s.injective.ne (by decide : (0 : Fin 4) ≠ 1))
-      (s.injective.ne (by decide : (0 : Fin 4) ≠ 2)) (s.injective.ne (by decide : (1 : Fin 4) ≠ 2))
-    obtain ⟨k, hk0, hk1, hk2⟩ := exists_smul_eq_zero_infty_one
-      (t.injective.ne (by decide : (0 : Fin 4) ≠ 1))
-      (t.injective.ne (by decide : (0 : Fin 4) ≠ 2)) (t.injective.ne (by decide : (1 : Fin 4) ≠ 2))
-    have hg3 := smul_eq_mk_crossRatio hg0 hg1 hg2 (s.injective.ne (by decide : (3 : Fin 4) ≠ 1))
-      (s.injective.ne (by decide : (3 : Fin 4) ≠ 2))
-    have hk3 := smul_eq_mk_crossRatio hk0 hk1 hk2 (t.injective.ne (by decide : (3 : Fin 4) ≠ 1))
-      (t.injective.ne (by decide : (3 : Fin 4) ≠ 2))
-    -- Both quadruples are carried to `0`, `∞`, `1` and the point of their common cross-ratio.
-    refine ⟨k⁻¹ * g, Embedding.ext fun i ↦ ?_⟩
-    rw [smul_apply, mul_smul, inv_smul_eq_iff]
+  · -- By `3`-transitivity some `g` carries the first three points of `s` to those of `t`.
+    obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (GL (Fin 2) K) (Fin.castSuccEmb.trans s)
+      (Fin.castSuccEmb.trans t)
+    have hg0 : g • s 0 = t 0 := congrArg (· 0) hg
+    have hg1 : g • s 1 = t 1 := congrArg (· 1) hg
+    have hg2 : g • s 2 = t 2 := congrArg (· 2) hg
+    -- If `k` carries `t 0`, `t 1`, `t 2` to `0`, `∞`, `1`, then `k` and `k * g` carry `t 3` and
+    -- `s 3` to the points with the common cross-ratio as coordinate.
+    obtain ⟨k, hk0, hk1, hk2⟩ := exists_smul_eq_zero_infty_one_of_injective t.injective 0 1 2
+    refine ⟨g, Embedding.ext fun i ↦ ?_⟩
+    rw [smul_apply]
     fin_cases i
-    · exact hg0.trans hk0.symm
-    · exact hg1.trans hk1.symm
-    · exact hg2.trans hk2.symm
-    · simp [hg3, hk3, h]
+    · exact hg0
+    · exact hg1
+    · exact hg2
+    · apply MulAction.injective k
+      change k • g • s 3 = k • t 3
+      rw [← mul_smul, smul_eq_mk_crossRatio (by rw [mul_smul, hg0, hk0])
+        (by rw [mul_smul, hg1, hk1]) (by rw [mul_smul, hg2, hk2]) (s.injective.ne (by decide))
+        (s.injective.ne (by decide)), smul_eq_mk_crossRatio hk0 hk1 hk2
+        (t.injective.ne (by decide)) (t.injective.ne (by decide))]
+      exact mk_one_eq_mk_one_iff.2 h
   · rintro ⟨g, rfl⟩
     simp only [smul_apply]
     exact (crossRatio_smul g (s.injective.ne (by decide : (0 : Fin 4) ≠ 1))
       (s.injective.ne (by decide : (2 : Fin 4) ≠ 3))).symm
-
-omit [DecidableEq K] in
-/-- **`GL(2, K)` acts `3`-transitively on the projective line**: any ordered triple of pairwise
-distinct points is carried to any other by an invertible matrix. -/
-instance instIsMultiplyPretransitiveGLThree :
-    MulAction.IsMultiplyPretransitive (GL (Fin 2) K) (ℙ K (Fin 2 → K)) 3 where
-  exists_smul_eq a b := by
-    -- Both triples are carried to `(0, ∞, 1)`.
-    obtain ⟨g, ha⟩ := exists_smul_eq_zero_infty_one
-      (a.injective.ne (by decide : (0 : Fin 3) ≠ 1)) (a.injective.ne (by decide : (0 : Fin 3) ≠ 2))
-      (a.injective.ne (by decide : (1 : Fin 3) ≠ 2))
-    obtain ⟨h, hb⟩ := exists_smul_eq_zero_infty_one
-      (b.injective.ne (by decide : (0 : Fin 3) ≠ 1)) (b.injective.ne (by decide : (0 : Fin 3) ≠ 2))
-      (b.injective.ne (by decide : (1 : Fin 3) ≠ 2))
-    refine ⟨h⁻¹ * g, Embedding.ext fun i ↦ ?_⟩
-    rw [smul_apply, mul_smul, inv_smul_eq_iff]
-    fin_cases i
-    · exact ha.1.trans hb.1.symm
-    · exact ha.2.1.trans hb.2.1.symm
-    · exact ha.2.2.trans hb.2.2.symm
-
-omit [DecidableEq K] in
-/-- **The stabilizer of three distinct points is the centre**: an invertible matrix fixes an
-ordered triple of pairwise distinct points of the projective line exactly when it is scalar. -/
-theorem stabilizer_eq_center (p : Fin 3 ↪ ℙ K (Fin 2 → K)) :
-    MulAction.stabilizer (GL (Fin 2) K) p = Subgroup.center (GL (Fin 2) K) := by
-  classical
-  set e := OnePoint.equivProjectivization K
-  ext g
-  rw [MulAction.mem_stabilizer_iff]
-  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
-  · obtain ⟨h, h0, h1, h2⟩ := exists_smul_eq_zero_infty_one
-      (p.injective.ne (by decide : (0 : Fin 3) ≠ 1)) (p.injective.ne (by decide : (0 : Fin 3) ≠ 2))
-      (p.injective.ne (by decide : (1 : Fin 3) ≠ 2))
-    -- The conjugate `h * g * h⁻¹` fixes `0`, `∞`, `1`, so it is central, and hence equal to `g`.
-    have hfix (z : OnePoint K) (i : Fin 3) (hz : h • p i = e z) : (h * g * h⁻¹) • z = z := by
-      apply e.injective
-      rw [OnePoint.equivProjectivization_smul, ← hz, mul_smul, mul_smul, inv_smul_smul,
-        ← smul_apply, hg]
-    have hc := TauCeti.mem_center_of_smul_zero_one_infty_eq_self (hfix _ 1 (by simpa [e] using h1))
-      (hfix _ 2 (by simpa [e] using h2)) (hfix _ 0 (by simpa [e] using h0))
-    have hconj : h * g * h⁻¹ = g := by
-      have := Subgroup.mem_center_iff.mp hc h⁻¹
-      apply mul_right_cancel (b := h⁻¹)
-      rw [← this]
-      group
-    rwa [hconj] at hc
-  · rw [Matrix.GeneralLinearGroup.center_eq_range_scalar, MonoidHom.mem_range] at hg
-    obtain ⟨u, rfl⟩ := hg
-    refine Embedding.ext fun i ↦ ?_
-    rw [smul_apply, ← e.apply_symm_apply (p i), ← OnePoint.equivProjectivization_smul,
-      TauCeti.scalar_smul_onePoint_eq_self]
 
 omit [DecidableEq K] in
 /-- The points `0`, `∞`, `1`, `x` of the projective line are pairwise distinct when `x` is neither
@@ -336,14 +241,11 @@ omit [DecidableEq K] in
 private theorem injective_zeroInftyOne {x : K} (hx₀ : x ≠ 0) (hx₁ : x ≠ 1) :
     Injective ![mk K ![1, 0] (by simp), mk K ![0, 1] (by simp), mk K ![1, 1] (by simp),
       mk K ![1, x] (by simp)] := by
-  have h (y : K) : mk K ![0, 1] (by simp) ≠ mk K ![1, y] (by simp) :=
-    (mk_one_ne_mk_zero_one y).symm
   intro i j hij
   fin_cases i <;> fin_cases j <;>
     first
     | rfl
-    | (exfalso; revert hij; simp [mk_one_eq_mk_one_iff, mk_one_ne_mk_zero_one, h, hx₀, hx₁,
-        hx₀.symm, hx₁.symm])
+    | (exfalso; revert hij; simp [hx₀, hx₁, hx₀.symm, hx₁.symm])
 
 /-- The ordered quadruple `(0, ∞, 1, x)` of the projective line in column coordinates, for `x`
 other than `0` and `1`. -/
