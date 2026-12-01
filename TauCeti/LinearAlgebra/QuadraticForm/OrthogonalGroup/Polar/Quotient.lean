@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
@@ -51,18 +52,8 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGrou
 
 /-- An orthogonal automorphism maps the polar kernel onto itself. -/
 theorem map_ker_polarBilin_of_mem_orthogonalGroup {g : M ≃ₗ[R] M} (hg : g ∈ orthogonalGroup Q) :
-    (LinearMap.ker (polarBilin Q)).map (g : M →ₗ[R] M) = LinearMap.ker (polarBilin Q) := by
-  have key {f : M ≃ₗ[R] M} (hf : f ∈ orthogonalGroup Q) :
-      (LinearMap.ker (polarBilin Q)).map (f : M →ₗ[R] M) ≤ LinearMap.ker (polarBilin Q) := by
-    rintro _ ⟨x, hx, rfl⟩
-    simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.ext_iff, polarBilin_apply_apply,
-      LinearMap.zero_apply] at hx ⊢
-    intro y
-    rw [LinearEquiv.coe_coe, ← f.apply_symm_apply y, polar_apply_of_mem_orthogonalGroup hf]
-    exact hx (f.symm y)
-  refine le_antisymm (key hg) fun x hx ↦ ⟨g.symm x, ?_, by simp⟩
-  have h := key (inv_mem hg) ⟨x, hx, rfl⟩
-  simpa using h
+    (LinearMap.ker (polarBilin Q)).map (g : M →ₗ[R] M) = LinearMap.ker (polarBilin Q) :=
+  LinearMap.BilinMap.map_ker_eq_ker g fun x y ↦ by simp [polar_apply_of_mem_orthogonalGroup hg]
 
 variable (Q)
 
@@ -71,8 +62,8 @@ automorphism `g` of `Q` induces the isometry `x + K ↦ g x + K` of `polarQuotie
 `K` is the kernel of the polar form. -/
 noncomputable def orthogonalGroupToPolarQuotient :
     orthogonalGroup Q →* (polarQuotientBilin Q).isometryGroup where
-  toFun g := ⟨Submodule.Quotient.equiv _ _ (g : M ≃ₗ[R] M)
-      (map_ker_polarBilin_of_mem_orthogonalGroup g.property),
+  toFun g := ⟨LinearMap.BilinMap.quotKerCongr _ _ (g : M ≃ₗ[R] M)
+      fun x y ↦ by simp [polar_apply_of_mem_orthogonalGroup g.property],
     LinearMap.mem_isometryGroup_iff.mpr fun x y ↦ by
     induction x using Submodule.Quotient.induction_on with | H x => ?_
     induction y using Submodule.Quotient.induction_on with | H y => ?_
@@ -93,7 +84,7 @@ theorem orthogonalGroupToPolarQuotient_apply_mk (g : orthogonalGroup Q) (x : M) 
         (M ⧸ LinearMap.ker (polarBilin Q)) ≃ₗ[R] (M ⧸ LinearMap.ker (polarBilin Q)))
         (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ((g : M ≃ₗ[R] M) x) :=
-  (rfl)
+  LinearMap.BilinMap.quotKerCongr_mk _ _ x
 
 /-- An orthogonal automorphism acts trivially on the quotient by the polar kernel exactly when it
 moves every vector by an element of that kernel. -/
