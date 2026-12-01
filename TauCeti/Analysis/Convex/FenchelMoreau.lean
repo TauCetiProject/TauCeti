@@ -46,8 +46,9 @@ separation all of its subgradients lie in `K`.
   topology;
 * `TauCeti.fenchelConjugate_innerₗ_fenchelConjugate_innerₗ` — the Fenchel–Moreau theorem on a
   complete real inner product space;
-* `ConvexOn.legendreTransformToReal_legendreTransformToReal` — real biconjugation when the
-  original conjugate is finite everywhere and the function is lower semicontinuous;
+* `ConvexOn.legendreTransformToReal_legendreTransformToReal` — real biconjugation for a convex,
+  lower semicontinuous function with everywhere finite conjugate on a complete real inner product
+  space;
 * `TauCeti.subdifferential_fenchelConjugate_subset_of_eq_top` — on a Hilbert space, the
   subgradients of the conjugate of a function that is `⊤` off a closed convex set `K` lie in `K`,
   and `TauCeti.exists_le_subdifferential_subset` — every function lies above a convex, lower
