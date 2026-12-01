@@ -193,19 +193,27 @@ theorem star_gradedStringFrame_apply [StarRing R] {s : ℕ} {t r : R} (ht : star
   rcases Int.units_eq_one_or (gradedStringSign s b) with h | h <;>
     split_ifs <;> simp [h, ht, hr]
 
+/-- When `t` and `r` are self-adjoint, `(gradedStringFrame s t r)ᴴ = (gradedStringFrame s t r)ᵀ`. -/
+theorem conjTranspose_gradedStringFrame [StarRing R] {s : ℕ} {t r : R}
+    (ht : star t = t) (hr : star r = r) :
+    (gradedStringFrame s t r)ᴴ = (gradedStringFrame s t r)ᵀ := by
+  ext a b
+  exact star_gradedStringFrame_apply ht hr b a
+
 /-- **Unitarity of the string frame when `r ^ 2 = 1`.** Over any star ring `R`, if `t` and `r` are
 self-adjoint with `2 * t ^ 2 = 1` and `r ^ 2 = 1`, then `gradedStringFrame s t r` is unitary
 (`Fᴴ * F = 1`). -/
 theorem conjTranspose_gradedStringFrame_mul_self [StarRing R] {s : ℕ} {t r : R}
     (ht_star : star t = t) (hr_star : star r = r) (ht : 2 * t ^ 2 = 1) (hr : r ^ 2 = 1) :
     (gradedStringFrame s t r)ᴴ * gradedStringFrame s t r = 1 := by
+  rw [conjTranspose_gradedStringFrame ht_star hr_star]
   ext a b
   rw [Matrix.mul_apply, Matrix.one_apply]
-  have hstar (i : Fin s) : (gradedStringFrame s t r)ᴴ a i = gradedStringFrame s t r i a := by
-    rw [conjTranspose_apply, star_gradedStringFrame_apply ht_star hr_star]
-  simp_rw [hstar]
+  simp only [transpose_apply]
   have hsq : ∀ u : ℤˣ, (u : R) * t * ((u : R) * t) = t ^ 2 := fun u ↦ by
-    rcases Int.units_eq_one_or u with rfl | rfl <;> simp [sq]
+    rw [mul_assoc, ← mul_assoc t, (Int.cast_commute (u : ℤ) t).symm.eq, mul_assoc,
+      ← mul_assoc (u : R), ← Int.cast_mul, ← Units.val_mul, ← sq, Int.units_sq]
+    simp [sq]
   have htt : t * t = t ^ 2 := (sq t).symm
   by_cases ha : a = a.rev
   · simp only [gradedStringFrame_apply_of_eq_rev ha, ite_mul, zero_mul, Fintype.sum_ite_eq']
@@ -250,23 +258,21 @@ variable {R : Type*} [CommRing R] [StarRing R]
 
 /-- **Diagonalization of the string Gram block.** Over any commutative star ring `R`, if `t` and
 `r` are self-adjoint with `2 * t ^ 2 = 1` and `r ^ 2 * N = 1`, then `gradedStringFrame s t r`
-conjugates the string Gram block to `diagonal (fun b ↦ (gradedStringSign s b : R))`. -/
-theorem conjTranspose_gradedStringFrame_mul_mul {s : ℕ} {t r N : R}
+conjugates `(gradedGram X s N).toBlocks₂₂` to `diagonal (fun b ↦ (gradedStringSign s b : R))`. -/
+theorem conjTranspose_gradedStringFrame_mul_mul {X : Type*} [DecidableEq X] {s : ℕ} {t r N : R}
     (ht_star : star t = t) (hr_star : star r = r) (ht : 2 * t ^ 2 = 1) (hr : r ^ 2 * N = 1) :
-    (gradedStringFrame s t r)ᴴ *
-        (of fun a b : Fin s ↦ if a.rev = b then if a = b then -N else 1 else 0) *
-        gradedStringFrame s t r =
+    (gradedStringFrame s t r)ᴴ * (gradedGram X s N).toBlocks₂₂ * gradedStringFrame s t r =
       diagonal fun b : Fin s ↦ (gradedStringSign s b : R) := by
+  rw [conjTranspose_gradedStringFrame ht_star hr_star]
   ext a b
-  have h1 : ((gradedStringFrame s t r)ᴴ *
-      (of fun i j : Fin s ↦ if i.rev = j then if i = j then -N else 1 else 0) *
+  have h1 : ((gradedStringFrame s t r)ᵀ * (gradedGram X s N).toBlocks₂₂ *
       gradedStringFrame s t r) a b =
       ∑ i : Fin s, gradedStringFrame s t r i a *
         ((if i = i.rev then -N else 1) * gradedStringFrame s t r i.rev b) := by
     rw [Matrix.mul_assoc, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [conjTranspose_apply, star_gradedStringFrame_apply ht_star hr_star, Matrix.mul_apply,
-      of_apply, ite_mul, zero_mul, Fintype.sum_ite_eq]
+    simp only [transpose_apply, Matrix.mul_apply, Matrix.toBlocks₂₂, of_apply,
+      gradedGram_inr_inr, ite_mul, zero_mul, Fintype.sum_ite_eq]
   rw [h1, diagonal_apply]
   by_cases ha : a = a.rev
   · simp only [gradedStringFrame_apply_of_eq_rev ha, ite_mul, zero_mul, Fintype.sum_ite_eq', ← ha]
@@ -286,9 +292,9 @@ theorem conjTranspose_gradedStringFrame_mul_mul {s : ℕ} {t r N : R}
       grind [Fin.rev_rev]
     · rw [gradedStringFrame_apply_of_ne_rev hb, gradedStringFrame_apply_of_ne_rev hb]
       have hmul : (gradedStringSign s b.rev : R) * (gradedStringSign s b : R) = -1 := by
-        rw [gradedStringSign_rev_eq_neg hb]
-        push_cast
-        rcases Int.units_eq_one_or (gradedStringSign s b) with h1 | h1 <;> simp [h1]
+        rw [gradedStringSign_rev_eq_neg hb, Units.val_neg, Int.cast_neg, neg_mul,
+          ← Int.cast_mul, ← Units.val_mul, ← sq, Int.units_sq]
+        simp
       grind [Fin.rev_rev]
 
 /-- **Diagonalization of the graded Gram matrix.** Over any commutative star ring `R` with
@@ -299,17 +305,11 @@ theorem conjTranspose_gradedFrame_mul_gradedGram_mul {X : Type*} [Fintype X] [De
     (ht : 2 * t ^ 2 = 1) (hr : r ^ 2 * N = 1) :
     (gradedFrame X s t r)ᴴ * gradedGram X s N * gradedFrame X s t r =
       diagonal (Sum.elim (fun _ : X ↦ (1 : R)) fun b : Fin s ↦ (gradedStringSign s b : R)) := by
-  have hblock : (gradedGram X s N).toBlocks₂₂ =
-      of fun a b : Fin s ↦ if a.rev = b then if a = b then -N else 1 else 0 := by
-    ext a b
-    simp [Matrix.toBlocks₂₂]
-  rw [gradedFrame_eq_fromBlocks, gradedGram_eq_fromBlocks, hblock, fromBlocks_conjTranspose,
+  rw [gradedFrame_eq_fromBlocks, gradedGram_eq_fromBlocks, fromBlocks_conjTranspose,
     fromBlocks_multiply, fromBlocks_multiply]
-  have hdiag : (gradedStringFrame s t r)ᴴ *
-      (of fun a b : Fin s ↦ if a.rev = b then if a = b then -N else 1 else 0) *
-      gradedStringFrame s t r = diagonal fun b : Fin s ↦ (gradedStringSign s b : R) :=
-    conjTranspose_gradedStringFrame_mul_mul ht_star hr_star ht hr
-  ext (x | a) (y | b) <;> simp [fromBlocks, hdiag, diagonal_apply, Matrix.one_apply]
+  ext (x | a) (y | b) <;>
+    simp [fromBlocks, conjTranspose_gradedStringFrame_mul_mul (X := X) ht_star hr_star ht hr,
+      diagonal_apply, Matrix.one_apply]
 
 end AlgebraicFrame
 
@@ -354,13 +354,12 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_diagonal_sign
   have ht : 2 * t ^ 2 = 1 := by
     simpa [t, mul_comm, RCLike.ofReal_ofNat] using hsq_ofReal (by norm_num : (0 : ℝ) < 2)
   have hr : r ^ 2 * (N : 𝕜) = 1 := hsq_ofReal hN
-  have hsub (M : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜) :
-      ((gradedFrame X s t r).submatrix id e)ᴴ * M * (gradedFrame X s t r).submatrix id e =
-        ((gradedFrame X s t r)ᴴ * M * gradedFrame X s t r).submatrix e e := by
-    ext i j; simp [Matrix.mul_apply]
   refine ⟨(gradedFrame X s t r).submatrix id e, ?_, fun hN1 ↦ ?_⟩
-  · rw [hsub, conjTranspose_gradedFrame_mul_gradedGram_mul (RCLike.conj_ofReal _)
-      (RCLike.conj_ofReal _) ht hr]
+  · rw [conjTranspose_submatrix, ← submatrix_id_id (gradedGram X s (N : 𝕜)),
+      ← submatrix_mul _ _ _ _ _ Function.bijective_id,
+      ← submatrix_mul _ _ _ _ _ Function.bijective_id,
+      conjTranspose_gradedFrame_mul_gradedGram_mul (RCLike.conj_ofReal _) (RCLike.conj_ofReal _)
+        ht hr]
     ext i j
     simp only [submatrix_apply, diagonal_apply, e.injective.eq_iff]
     split_ifs with hij
@@ -369,10 +368,9 @@ theorem exists_conjTranspose_mul_gradedGram_mul_eq_diagonal_sign
           (e i) = (σ (e i) : 𝕜) := by cases e i <;> simp [σ]
       rw [hcast, hσe]
     · rfl
-  · rw [← Matrix.mul_one ((gradedFrame X s t r).submatrix id e)ᴴ, hsub, Matrix.mul_one,
+  · rw [conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id,
       conjTranspose_gradedFrame_mul_self (RCLike.conj_ofReal _) (RCLike.conj_ofReal _) ht
-        (by simp [hN1])]
-    ext i j; simp [Matrix.one_apply, e.injective.eq_iff]
+        (by simp [hN1]), submatrix_one_equiv]
 
 end RCLikeSignature
 
