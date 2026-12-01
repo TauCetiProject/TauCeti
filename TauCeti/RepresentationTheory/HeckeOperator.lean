@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+import TauCeti.NumberTheory.HeckeRing.CosetSystem.Map
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 
 /-!
@@ -134,6 +136,14 @@ theorem heckeOperator_eq_sum (hf_fin : (support fun q : G ⧸ K ↦ f q.out).Fin
   refine finsum_eq_sum_of_support_subset _ fun q hq ↦ ?_
   simpa using left_ne_zero_of_smul hq
 
+/-- For a function supported on finitely many cosets, applying the linear Hecke operator agrees
+with the pointwise Hecke action. -/
+theorem heckeOperator_apply_eq_heckeOp (hf : (support fun q : G ⧸ K ↦ f q.out).Finite) :
+    ρ.heckeOperator K f v = ρ.heckeOp K f v := by
+  rw [heckeOperator_eq_sum hf, LinearMap.sum_apply, heckeOp_def,
+    finsum_eq_sum_of_support_subset _ (fun q hq ↦ hf.mem_toFinset.mpr (left_ne_zero_of_smul hq))]
+  simp only [LinearMap.smul_apply]
+
 /-- **Linearity in the function.** For functions `F i` supported on finitely many cosets,
 `ρ(∑ c_i F_i) = ∑ c_i ρ(F_i)`. -/
 theorem heckeOperator_sum {ι : Type*} (T : Finset ι) (c : ι → A) (F : ι → G → A)
@@ -214,6 +224,16 @@ private theorem indicator_doubleCoset_mul_right (g x : G) {k : G} (hk : k ∈ K)
   classical
   simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.mul_mem_doubleCoset_iff_right hk]
 
+/-- A finitely supported double coset indicator is a Hecke function. -/
+theorem _root_.Subgroup.isHeckeFunction_indicator_doubleCoset (K : Subgroup G) (g : G)
+    (hfin : (support fun q : G ⧸ K ↦
+      (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) q.out).Finite) :
+    K.IsHeckeFunction ((DoubleCoset.doubleCoset g K K).indicator (1 : G → A)) := by
+  refine Subgroup.isHeckeFunction_iff.2 ⟨hfin,
+    fun x k hk ↦ ⟨?_, indicator_doubleCoset_mul_right g x hk⟩⟩
+  classical
+  simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.mul_mem_doubleCoset_iff hk]
+
 open Pointwise in
 /-- On `W^K`, the double coset operator `[K g K]` is the sum of the translates `ρ(q g) v` over
 representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`: the cosets `q g K` are the distinct cosets making up
@@ -251,6 +271,37 @@ theorem doubleCosetOperator_apply_eq_finsum (g : G) (hv : v ∈ weightSpace (ρ.
     rintro _ ⟨q, rfl⟩
     rw [Function.mem_support, QuotientGroup.apply_out_mk hright, hterm, one_smul]
     exact fun h0 ↦ hne _ (LinearMap.congr_fun h0 v)
+
+/-- On invariant vectors a double coset operator is the sum over any coset system. -/
+theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem (ρ : Representation A G W)
+    {ι : Type*} {r : ι → G} {g : G} (hr : K.IsCosetSystem K g r)
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g v = ∑ᶠ i, ρ (r i) v := by
+  obtain ⟨e, he⟩ := hr.exists_equiv (Subgroup.isCosetSystem_out_mul K K g)
+  rw [doubleCosetOperator_apply_eq_finsum g hv, ← finsum_comp_equiv e]
+  refine finsum_congr fun i ↦ ?_
+  let x : G := ((e i).out : G) * g
+  let k : K := ⟨x⁻¹ * r i, QuotientGroup.eq.1 (he i)⟩
+  have heq : x * (k : G) = r i := mul_inv_cancel_left x (r i)
+  have hfix : ρ k v = v := by simpa using mem_weightSpace.1 hv k
+  calc
+    ρ x v = ρ x (ρ k v) := by rw [hfix]
+    _ = ρ (x * (k : G)) v := (congrArg (fun T : Module.End A W ↦ T v) (map_mul ρ x k)).symm
+    _ = ρ (r i) v := by rw [heq]
+
+/-- On invariant vectors, the double coset operator for a restricted representation equals the
+operator of the image double coset when the kernel is contained in the level subgroup. -/
+theorem doubleCosetOperator_map_apply {G' : Type*} [Group G'] (ρ' : Representation A G' W)
+    (f : G →* G') (hf : f.ker ≤ K) (g : G)
+    (hv : v ∈ weightSpace (ρ'.comp (K.map f).subtype) 1) :
+    ρ'.doubleCosetOperator (K.map f) (f g) v = doubleCosetOperator (ρ'.comp f) K g v := by
+  have hvK : v ∈ weightSpace ((ρ'.comp f).comp K.subtype) 1 := by
+    refine mem_weightSpace.2 fun k ↦ ?_
+    simpa using mem_weightSpace.1 hv (⟨f k, Subgroup.mem_map_of_mem f k.property⟩ : K.map f)
+  rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem ρ'
+    ((Subgroup.isCosetSystem_out_mul K K g).map f hf) hv,
+    doubleCosetOperator_apply_eq_finsum g hvK]
+  rfl
 
 /-- For a compact open subgroup `K`, the double coset operator `[K g K]` preserves `W^K`. -/
 theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopologicalGroup G]
