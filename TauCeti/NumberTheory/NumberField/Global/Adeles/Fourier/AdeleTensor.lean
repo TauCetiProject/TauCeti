@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensorHaar
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Haar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 
 import Mathlib.MeasureTheory.Integral.Pi
@@ -28,7 +28,7 @@ functions in the coordinates of a basis: with `τ` the `K`-linear map with `B (�
 For a basis `b` of `V` and its `B`-dual basis `c = B.dualBasis hB b`, `B_𝔸 x y = ∑ᵢ xᵢ yᵢ`, where
 `xᵢ` are the coordinates of `x` in `c` and `yᵢ` those of `y` in `b`. The self-dual measure is the
 product of the measures `adeleSelfDualHaar K` in the coordinates of `c`
-(`measurePreserving_baseChangeMeasurableEquiv`), so the transform of `x ↦ ∏ᵢ gᵢ (xᵢ)` is
+(`measurePreserving_equivFunHomeomorph_baseChange`), so the transform of `x ↦ ∏ᵢ gᵢ (xᵢ)` is
 `y ↦ ∏ᵢ 𝓕_sd gᵢ (yᵢ)`, a product in the coordinates of `b`
 (`fourierIntegral_prod_baseChange_dualBasis`). Every basis `c` is the `B`-dual basis of its
 `B.flip`-dual basis `b`, and `b` is in turn the `B`-dual basis of its `B.flip`-dual basis `b'`.
@@ -83,47 +83,6 @@ theorem baseChange_eq_sum_dualBasis [Fintype ι] [DecidableEq ι] (hB : B.Nondeg
     Basis.baseChange_apply, LinearMap.BilinForm.baseChange_one_tmul_dualBasis, smul_eq_mul,
     Basis.equivFun_apply]
 
-omit [NumberField K] in
-/-- `τ` carries the `B.flip`-dual basis of `b` to the `B`-dual basis of `b`, when
-`B (τ x) y = B y x`. -/
-private theorem apply_flip_dualBasis_of_transpose [Finite ι] [DecidableEq ι]
-    (hB : B.Nondegenerate) {τ : V →ₗ[K] V} (hτ : ∀ x y, B (τ x) y = B y x) (b : Basis ι K V)
-    (i : ι) : τ (B.flip.dualBasis hB.flip b i) = B.dualBasis hB b i := by
-  refine sub_eq_zero.1 (hB.1 _ fun v ↦ ?_)
-  have h : B (τ (B.flip.dualBasis hB.flip b i) - B.dualBasis hB b i) = 0 :=
-    b.ext fun j ↦ by
-      rw [map_sub, LinearMap.sub_apply, hτ, LinearMap.BilinForm.apply_dualBasis_left,
-        LinearMap.zero_apply, sub_eq_zero]
-      exact LinearMap.BilinForm.apply_dualBasis_left (B := B.flip) hB.flip b i j
-  exact LinearMap.congr_fun h v
-
-/-- The coordinates of `τ_𝔸 z` in `(B.dualBasis hB b) ⊗ 1` are those of `z` in
-`(B.flip.dualBasis hB.flip b) ⊗ 1`, when `B (τ x) y = B y x`. -/
-private theorem equivFun_baseChange_apply_of_transpose [Finite ι] [DecidableEq ι]
-    (hB : B.Nondegenerate) {τ : V →ₗ[K] V} (hτ : ∀ x y, B (τ x) y = B y x) (b : Basis ι K V)
-    (z : 𝔸[K] ⊗[K] V) :
-    ((B.dualBasis hB b).baseChange 𝔸[K]).equivFun (τ.baseChange 𝔸[K] z) =
-      ((B.flip.dualBasis hB.flip b).baseChange 𝔸[K]).equivFun z := by
-  have hrepr : (B.dualBasis hB b).repr.toLinearMap ∘ₗ τ =
-      (B.flip.dualBasis hB.flip b).repr.toLinearMap :=
-    (B.flip.dualBasis hB.flip b).ext fun i ↦ by
-      simp [apply_flip_dualBasis_of_transpose hB hτ]
-  induction z using TensorProduct.inductionOn with
-  | tmul a v =>
-    ext i
-    have := congrArg (fun φ ↦ φ v i) hrepr
-    simp_all [Basis.baseChange_repr_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-omit [NumberField K] in
-/-- The `B`-dual basis of the `B.flip`-dual basis of `c` is `c`. -/
-private theorem dualBasis_flip_dualBasis [Finite ι] [DecidableEq ι] (hB : B.Nondegenerate)
-    (c : Basis ι K V) : B.dualBasis hB (B.flip.dualBasis hB.flip c) = c :=
-  DFunLike.coe_injective <| (LinearMap.BilinForm.dualBasis_eq_iff hB _ _).2 fun i j ↦ by
-    change B.flip _ _ = _
-    rw [LinearMap.BilinForm.apply_dualBasis_left]
-    simp only [eq_comm]
-
 variable [FiniteDimensional K V] [TopologicalSpace (𝔸[K] ⊗[K] V)]
   [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)] [MeasurableSpace (𝔸[K] ⊗[K] V)]
   [BorelSpace (𝔸[K] ⊗[K] V)]
@@ -139,11 +98,12 @@ theorem fourierIntegral_prod_baseChange_dualBasis [Fintype ι] [DecidableEq ι]
         (fun x ↦ ∏ i, g i (((B.dualBasis hB b).baseChange 𝔸[K]).equivFun x i)) y =
       ∏ i, adeleSelfDualFourier K (g i) ((b.baseChange 𝔸[K]).equivFun y i) := by
   set c := B.dualBasis hB b
-  have h := (measurePreserving_baseChangeMeasurableEquiv c).integral_comp'
+  have h := (measurePreserving_equivFunHomeomorph_baseChange c).integral_comp'
     fun t ↦ ∏ i, adeleAddChar K (-(t i * (b.baseChange 𝔸[K]).equivFun y i)) • g i (t i)
   rw [integral_fintype_prod_eq_prod
     (fun i s ↦ adeleAddChar K (-(s * (b.baseChange 𝔸[K]).equivFun y i)) • g i s)] at h
-  simp only [adeleSelfDualFourier_apply, ← h, coe_baseChangeMeasurableEquiv]
+  simp only [adeleSelfDualFourier_apply, ← h, Homeomorph.toMeasurableEquiv_coe,
+    TauCeti.ModuleTopology.equivFunHomeomorph_apply]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp only [baseChange_eq_sum_dualBasis hB b, ← Finset.sum_neg_distrib, AddChar.map_sum_eq_prod,
     Circle.smul_def, smul_eq_mul, c]
@@ -168,12 +128,13 @@ theorem fourierIntegral_fourierIntegral_prod_baseChange_of_transpose [Fintype ι
       (B.baseChange 𝔸[K]) fun x ↦ ∏ i, g i ((c.baseChange 𝔸[K]).equivFun x i)) =
       fun y ↦ ∏ i, adeleSelfDualFourier K (g i) ((b.baseChange 𝔸[K]).equivFun y i) := by
     ext y
-    conv_lhs => rw [← dualBasis_flip_dualBasis hB c]
+    conv_lhs => rw [← LinearMap.BilinForm.dualBasis_dualBasis_flip hB c]
     exact fourierIntegral_prod_baseChange_dualBasis hB b g y
   rw [h1]
-  conv_lhs => rw [← dualBasis_flip_dualBasis hB b]
-  rw [fourierIntegral_prod_baseChange_dualBasis, map_neg, ← dualBasis_flip_dualBasis hB c,
-    equivFun_baseChange_apply_of_transpose hB hτ]
+  conv_lhs => rw [← LinearMap.BilinForm.dualBasis_dualBasis_flip hB b]
+  rw [fourierIntegral_prod_baseChange_dualBasis, map_neg,
+    ← LinearMap.BilinForm.dualBasis_dualBasis_flip hB c,
+    LinearMap.BilinForm.equivFun_baseChange_apply_of_transpose hB hτ]
   simp [adeleSelfDualFourier_adeleSelfDualFourier (hg _), b]
 
 /-- **Fourier inversion on `V_𝔸` for a symmetric form**: `f̂̂ (x) = f (-x)` for a product `f` of

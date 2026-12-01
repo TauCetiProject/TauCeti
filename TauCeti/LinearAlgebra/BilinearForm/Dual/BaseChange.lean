@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+
 /-!
 # Scalar extension of dual lattices
 
@@ -20,7 +22,9 @@ dual bases over the two fields.
 Over an arbitrary commutative `K`-algebra `R`, pairing with the base change of a `B`-dual basis
 reads off coordinates (`LinearMap.BilinForm.baseChange_one_tmul_dualBasis`), so the base change of
 a nondegenerate form on a finite-dimensional space is a perfect pairing: `y ↦ B_R (·, y)` is a
-bijection onto the `R`-linear dual (`LinearMap.BilinForm.bijective_flip_baseChange`). Here `R` need
+bijection onto the `R`-linear dual (`LinearMap.BilinForm.bijective_flip_baseChange`). For `τ` with
+`B (τ x) y = B y x`, `τ_R` exchanges the coordinates in the base changes of the `B.flip`-dual and
+the `B`-dual bases (`LinearMap.BilinForm.equivFun_baseChange_apply_of_transpose`). Here `R` need
 not be a field or a domain, for instance the adele ring of a number field.
 
 Applied to a trace form, this compares complementary modules under scalar extension,
@@ -80,6 +84,25 @@ theorem bijective_flip_baseChange [FiniteDimensional K V] {B : LinearMap.BilinFo
     rw [LinearEquiv.apply_symm_apply, Finsupp.equivFunOnFinite_symm_apply_apply] at h
     rw [Basis.baseChange_apply]
     exact h
+
+/-- **Coordinates and the transpose after base change**: if `τ` satisfies `B (τ x) y = B y x`, the
+coordinates of `τ_R z` in the base change of the `B`-dual basis of `b` are those of `z` in the base
+change of the `B.flip`-dual basis of `b`, over any commutative `K`-algebra `R`. -/
+theorem equivFun_baseChange_apply_of_transpose {B : LinearMap.BilinForm K V}
+    (hB : B.Nondegenerate) {τ : V →ₗ[K] V} (hτ : ∀ x y, B (τ x) y = B y x) (b : Basis ι K V)
+    (z : R ⊗[K] V) :
+    ((B.dualBasis hB b).baseChange R).equivFun (τ.baseChange R z) =
+      ((B.flip.dualBasis hB.flip b).baseChange R).equivFun z := by
+  have hrepr : (B.dualBasis hB b).repr.toLinearMap ∘ₗ τ =
+      (B.flip.dualBasis hB.flip b).repr.toLinearMap :=
+    (B.flip.dualBasis hB.flip b).ext fun i ↦ by
+      simp [apply_flip_dualBasis_of_transpose hB hτ]
+  induction z using TensorProduct.inductionOn with
+  | tmul a v =>
+    ext i
+    have := congrArg (fun φ ↦ φ v i) hrepr
+    simp_all [Basis.baseChange_repr_tmul]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end Ring
 
