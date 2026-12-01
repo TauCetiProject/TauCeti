@@ -226,6 +226,19 @@ theorem IsFactorMap.weakMixing [SFinite μ] (hπ : IsFactorMap π T S μ ν)
   toMeasurePreserving := hπ.measurePreserving_target hT.toMeasurePreserving hS
   ergodic_prodMap := (hπ.prodMap hπ).ergodic hT.ergodic_prodMap (hS.prodMap hS)
 
+private theorem weakMixing_iff_of_not_sfinite
+    {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    {μ : Measure X} {ν : Measure Y} {T : X → X} {S : Y → Y}
+    (hμ : ¬ SFinite μ) (hν : ¬ SFinite ν)
+    (hmp : MeasurePreserving T μ μ ↔ MeasurePreserving S ν ν) :
+    WeakMixing T μ ↔ WeakMixing S ν :=
+  ⟨fun hT ↦ ⟨hmp.mp hT.toMeasurePreserving,
+      ergodic_prodMap_of_prod_eq_zero (hmp.mp hT.toMeasurePreserving).measurable
+        (Measure.prod_eq_zero_of_not_sfinite hν)⟩,
+    fun hS ↦ ⟨hmp.mpr hS.toMeasurePreserving,
+      ergodic_prodMap_of_prod_eq_zero (hmp.mpr hS.toMeasurePreserving).measurable
+        (Measure.prod_eq_zero_of_not_sfinite hμ)⟩⟩
+
 /-- Weak mixing is invariant under isomorphism mod 0 of systems given by measurable maps. -/
 theorem IsIsomorphicModNull.weakMixing_iff (h : IsIsomorphicModNull T μ S ν)
     (hT : Measurable T) (hS : Measurable S) : WeakMixing T μ ↔ WeakMixing S ν :=
@@ -235,12 +248,9 @@ theorem IsIsomorphicModNull.weakMixing_iff (h : IsIsomorphicModNull T μ S ν)
       exact ⟨fun hT_wm ↦ e.isFactorMap.weakMixing hT_wm hS,
         fun hS_wm ↦ e.isFactorMap_invFun.weakMixing hS_wm hT⟩
     · have hν : ¬ SFinite ν := fun _ ↦ hμ (e.measurePreserving_invFun.map_eq ▸ inferInstance)
-      have hμ0 : μ.prod μ = 0 := Measure.prod_eq_zero_of_not_sfinite hμ
-      have hν0 : ν.prod ν = 0 := Measure.prod_eq_zero_of_not_sfinite hν
-      exact ⟨fun hT_wm ↦ ⟨e.isFactorMap.measurePreserving_target hT_wm.toMeasurePreserving hS,
-          ergodic_prodMap_of_prod_eq_zero hS hν0⟩,
-        fun hS_wm ↦ ⟨e.isFactorMap_invFun.measurePreserving_target hS_wm.toMeasurePreserving hT,
-          ergodic_prodMap_of_prod_eq_zero hT hμ0⟩⟩
+      exact weakMixing_iff_of_not_sfinite hμ hν
+        ⟨fun hT_mp ↦ e.isFactorMap.measurePreserving_target hT_mp hS,
+          fun hS_mp ↦ e.isFactorMap_invFun.measurePreserving_target hS_mp hT⟩
 
 end Factor
 
@@ -275,13 +285,7 @@ theorem weakMixing_conjugate_iff (he : MeasurePreserving e μ ν)
     · exact (IsFactorMap.of_semiconj he hconj).weakMixing h
         (hmp_iff.mpr h.toMeasurePreserving).measurable
   · have hν : ¬ SFinite ν := fun _ ↦ hμ (he.symm.map_eq ▸ inferInstance)
-    have hμ0 : μ.prod μ = 0 := Measure.prod_eq_zero_of_not_sfinite hμ
-    have hν0 : ν.prod ν = 0 := Measure.prod_eq_zero_of_not_sfinite hν
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · have hT := hmp_iff.mp h.toMeasurePreserving
-      exact ⟨hT, ergodic_prodMap_of_prod_eq_zero hT.measurable hμ0⟩
-    · have hS := hmp_iff.mpr h.toMeasurePreserving
-      exact ⟨hS, ergodic_prodMap_of_prod_eq_zero hS.measurable hν0⟩
+    exact (weakMixing_iff_of_not_sfinite hμ hν hmp_iff.symm).symm
 
 end MeasureTheory.MeasurePreserving
 
@@ -423,8 +427,9 @@ private theorem metProjection_indicatorConstLp_prod {X Y : Type*} [MeasurableSpa
     refine Finset.sum_congr rfl fun n _ ↦ (hcorr_eq n).symm
   have heq := tendsto_nhds_unique hleft hright
   rw [inner_sub_right, heq]
-  simpa only [L2.inner_const_right, integral_indicatorConstLp, measureReal_prod_prod,
-    smul_eq_mul, mul_one, RCLike.inner_apply, conj_trivial] using by ring
+  simp only [L2.inner_const_right, integral_indicatorConstLp, measureReal_prod_prod,
+    smul_eq_mul, mul_one, RCLike.inner_apply, conj_trivial]
+  ring
 
 private theorem ergodic_prodMap_of_tendsto_cesaro {X Y : Type*} [MeasurableSpace X]
     [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [IsProbabilityMeasure μ]

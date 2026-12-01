@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Ergodic.WeakMixing
 public import TauCeti.Examples.Dynamics.Ergodic.FairBit
 public import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Checks: weak mixing of a measure-preserving map
@@ -135,9 +136,6 @@ theorem ergodic_vadd_unitAddCircle {α : ℝ} (hα : Irrational α) :
   exact hα
 
 section UnitAddCircleRotation
-
-private local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  ⟨UnitAddCircle.measure_univ⟩
 
 private theorem measurable_unitAddCircleChart :
     Measurable (fun θ : UnitAddCircle ↦ (AddCircle.equivIco 1 0 θ : ℝ)) :=

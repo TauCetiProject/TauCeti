@@ -50,8 +50,8 @@ strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAnti
   overlap at most at an endpoint.
 * `Monotone.mem_Icc_iff_eq_of_mem_Ioo`: a point strictly inside the interval `(a k, a (k + 1))`
   of a monotone `ℤ`-indexed sequence lies in `[a q, a (q + 1)]` exactly when `q = k`.
-* `StrictMono.exists_mem_Ico`: for a strictly monotone sequence `M : ℕ → ℕ`, every `n ≥ M 0`
-  lies in `[M j, M (j + 1))` for some `j`.
+* `StrictMono.exists_mem_Ico`: for a strictly monotone sequence `M : ℕ → ℕ`, every `n ≥ M k`
+  lies in `[M j, M (j + 1))` for some `j ≥ k`.
 * `Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`: an
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
@@ -128,19 +128,20 @@ theorem Monotone.mem_Icc_iff_eq_of_mem_Ioo {α : Type*} [Preorder α] {a : ℤ �
   · exact (h.2.trans_lt ((ha (by omega)).trans_lt hx.1)).false
   · exact ((hx.2.trans_le (ha (by omega))).trans_le h.1).false
 
-/-- For a strictly monotone sequence `M : ℕ → ℕ`, every `n ≥ M 0` lies in `[M j, M (j + 1))`
-for some `j`. -/
-theorem StrictMono.exists_mem_Ico {M : ℕ → ℕ} (hM : StrictMono M) {n : ℕ} (hn : M 0 ≤ n) :
-    ∃ j : ℕ, n ∈ Ico (M j) (M (j + 1)) := by
+/-- For a strictly monotone sequence `M : ℕ → ℕ`, every `n ≥ M k` lies in `[M j, M (j + 1))`
+for some `j ≥ k`. -/
+theorem StrictMono.exists_mem_Ico {M : ℕ → ℕ} (hM : StrictMono M) {k n : ℕ} (hn : M k ≤ n) :
+    ∃ j ≥ k, n ∈ Ico (M j) (M (j + 1)) := by
   induction n with
-  | zero => exact ⟨0, hn, (Nat.zero_le (M 0)).trans_lt (hM Nat.zero_lt_one)⟩
+  | zero =>
+    exact ⟨k, le_rfl, hn, (Nat.zero_le (M k)).trans_lt (hM (Nat.lt_succ_self k))⟩
   | succ n ih =>
     rcases eq_or_lt_of_le hn with heq | hlt
-    · exact ⟨0, hn, heq ▸ hM Nat.zero_lt_one⟩
-    · obtain ⟨j, hj₁, hj₂⟩ := ih (Nat.lt_succ_iff.mp hlt)
+    · exact ⟨k, le_rfl, hn, heq ▸ hM (Nat.lt_succ_self k)⟩
+    · obtain ⟨j, hkj, hj₁, hj₂⟩ := ih (Nat.lt_succ_iff.mp hlt)
       rcases lt_or_eq_of_le (Nat.add_one_le_of_lt hj₂) with hlt' | heq
-      · exact ⟨j, Nat.le_succ_of_le hj₁, hlt'⟩
-      · exact ⟨j + 1, heq.symm.le, heq ▸ hM (Nat.lt_succ_self (j + 1))⟩
+      · exact ⟨j, hkj, Nat.le_succ_of_le hj₁, hlt'⟩
+      · exact ⟨j + 1, Nat.le_succ_of_le hkj, heq.symm.le, heq ▸ hM (Nat.lt_succ_self (j + 1))⟩
 
 /-- An antitone surjection of `[a, b]` onto itself sends `b` to `a`. -/
 theorem Antitone.coe_apply_eq_left_of_surjective {α : Type*} [PartialOrder α] {a b : α}

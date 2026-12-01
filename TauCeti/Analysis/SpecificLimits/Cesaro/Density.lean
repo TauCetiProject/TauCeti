@@ -97,11 +97,7 @@ private theorem hasNaturalDensity_iUnion_block_zero {B : ℕ → Set ℕ} (hBmon
     (Nat.one_div_le_one_div (le_max_left K₁ 1)).trans_lt hK₁
   refine ⟨M K, fun N hN ↦ ?_⟩
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
-  obtain ⟨k, hklo, hkhi⟩ := hMstrict.exists_mem_Ico ((hMstrict.monotone (Nat.zero_le K)).trans hN)
-  have hKk : K ≤ k := by
-    by_contra hlt
-    exact absurd hN (not_le.mpr (lt_of_lt_of_le hkhi
-      (hMstrict.monotone (Nat.succ_le_of_lt (not_le.mp hlt)))))
+  obtain ⟨k, hKk, hklo, hkhi⟩ := hMstrict.exists_mem_Ico hN
   have hsub : (Finset.range N).filter (· ∈ Bad) ⊆ (Finset.range N).filter (· ∈ B k) := by
     intro n hn
     rw [Finset.mem_filter, Finset.mem_range] at hn ⊢
@@ -140,8 +136,7 @@ theorem exists_hasNaturalDensity_one_tendsto_of_tendsto_cesaro {a : ℕ → ℝ}
   rw [Filter.eventually_inf_principal, Filter.eventually_atTop]
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
   refine ⟨M k, fun n hn hnJ ↦ ?_⟩
-  obtain ⟨j, hjlo, hjhi⟩ := hMstrict.exists_mem_Ico ((hMstrict.monotone (Nat.zero_le k)).trans hn)
-  have hkj : k ≤ j := Nat.lt_succ_iff.mp (hMstrict.lt_iff_lt.mp (lt_of_le_of_lt hn hjhi))
+  obtain ⟨j, hkj, hjlo, hjhi⟩ := hMstrict.exists_mem_Ico hn
   have hnot : n ∉ B j := fun hnj ↦ hnJ (Set.mem_iUnion.mpr ⟨j, hnj, hjlo, hjhi⟩)
   rw [Set.mem_ofPred_eq, not_le] at hnot
   have hjε : a n < ε := hnot.trans_le ((Nat.one_div_le_one_div hkj).trans hk.le)
