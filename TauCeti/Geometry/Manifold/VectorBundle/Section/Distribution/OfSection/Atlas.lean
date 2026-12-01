@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetCh
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
+public import TauCeti.Topology.Algebra.Module.PredualVector
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The distributional section of a section supported in one chart
@@ -43,29 +43,6 @@ open Bundle Set MeasureTheory Module
 open scoped ENNReal Manifold ContDiff SchwartzMap Distributions
 
 universe u
-
-namespace TauCeti
-
-variable {E F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-
-/-- The function `y ↦ c • ∑ⱼ Re (gⱼ y) • eⱼ` assembled from the real parts of complex functions
-`gⱼ`, one for each vector of the fixed basis of `F →L[ℝ] ℝ`, against the predual basis `eⱼ` of
-`F`. -/
-def sumReSmulPredualVector (c : ℝ) (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ) (y : E) : F :=
-  c • ∑ j, (g j y).re • (finBasis ℝ (F →L[ℝ] ℝ)).predualVector j
-
-theorem sumReSmulPredualVector_apply (c : ℝ) (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ) (y : E) :
-    sumReSmulPredualVector c g y =
-      c • ∑ j, (g j y).re • (finBasis ℝ (F →L[ℝ] ℝ)).predualVector j :=
-  (rfl)
-
-theorem continuous_sumReSmulPredualVector [TopologicalSpace E] (c : ℝ)
-    {g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ} (hg : ∀ j, Continuous (g j)) :
-    Continuous (sumReSmulPredualVector c g) :=
-  continuous_const.smul (continuous_finsetSum _ fun j _ ↦
-    (Complex.continuous_re.comp (hg j)).smul continuous_const)
-
-end TauCeti
 
 namespace TauCeti.FiniteBundleAtlas
 
@@ -162,7 +139,7 @@ theorem ofSection_apply_eq_sum_re_testLocalization {p : ℝ≥0∞} [Fact (1 ≤
     {g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → Lp ℂ p (volume : Measure E)} {s : ∀ x, V x}
     (hs : LocallyIntegrableSection 𝓘(ℝ, E) F s) (h0 : ∀ x ∉ A.dom i, s x = 0)
     (hcoord : A.coord i s =ᵐ[volume.restrict (A.image i)] fun y ↦
-      ((𝒫).chartCutoff i y).re • sumReSmulPredualVector
+      ((𝒫).chartCutoff i y).re • (finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector
         (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
         (fun j ↦ g j) y)
     (φ : DualDensityTest 𝓘(ℝ, E) M F V) :
@@ -184,13 +161,13 @@ theorem ofSection_apply_eq_sum_re_testLocalization {p : ℝ≥0∞} [Fact (1 ≤
   filter_upwards [hcoord, ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
   have hyc : y ∈ ((𝒫).chartData i).chart.target := by
     simpa using A.image_subset_dualDensityCenterChart_target i hyi
-  rw [hy, sumReSmulPredualVector_apply, (𝒫).chartCutoff_apply_of_mem hyc]
-  simp only [Finset.smul_sum, map_sum, map_smul, smul_eq_mul, Finset.mul_sum]
+  rw [hy, (𝒫).chartCutoff_apply_of_mem hyc, map_smul, Basis.apply_sumReSmulPredualVector]
+  simp only [smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [(𝒫).testLocalization_apply_of_mem i j φ hyc,
     dualDensitySquareChartPartition_chartData_chart,
     A.dualDensityCenterChart_symm_apply i (by simpa using hyc)]
-  simp only [Complex.ofReal_re, Module.Basis.apply_predualVector, Complex.re_ofReal_mul,
+  simp only [Complex.ofReal_re, Complex.re_ofReal_mul,
     dualDensitySquareChartPartition_chartData_trivialization]
   field_simp
 

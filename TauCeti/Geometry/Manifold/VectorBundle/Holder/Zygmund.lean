@@ -186,19 +186,18 @@ basis of `E` and `volume`. For bounded continuous functions `gⱼ`, the section 
 `i` that reads as `ρᵢ • c⁻¹ • ∑ⱼ Re gⱼ • eⱼ` pairs a test `ψ` as the sum over `j` of the real
 parts of the regular distributions of `gⱼ` at the localizations `ψᵢⱼ`. -/
 private theorem ofSection_sqrtNormalized_smul_chartSection_apply (i : Fin A.n)
-    (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E →ᵇ ℂ) (ψ : DualDensityTest 𝓘(ℝ, E) M F V) :
+    (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E →ᵇ ℂ)
+    (hs : Continuous fun x ↦ TotalSpace.mk' F x (ρ.sqrtNormalized i x •
+      A.chartSection i ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector
+        (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
+        fun j y ↦ g j y) x))
+    (ψ : DualDensityTest 𝓘(ℝ, E) M F V) :
     BundleDistribution.ofSection 𝓘(ℝ, E) F (fun x ↦ ρ.sqrtNormalized i x •
-      A.chartSection i (sumReSmulPredualVector
+      A.chartSection i ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector
         (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
         fun j y ↦ g j y) x) ψ =
       ∑ j, (((BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) : 𝓢'(E, ℂ))
         ((𝒫).testLocalization i j ψ)).re := by
-  have hs := contMDiff_zero_iff.1 (A.contMDiff_smul_chartSection (n := 0)
-    ((ρ.sqrtNormalized i).contMDiff.of_le bot_le) (A.image i).isOpen
-    ((hρ.tsupport_sqrtNormalized_subset i).trans (A.dom_subset_dom_inter_preimage_image i))
-    (contDiff_zero.2 (continuous_sumReSmulPredualVector
-      (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
-      fun j ↦ (g j).continuous)).contDiffOn)
   refine A.ofSection_apply_eq_sum_re_testLocalization ρ hρ (hs.locallyIntegrableSection _)
     (fun x hx ↦ by rw [chartSection_eq_zero fun h ↦ absurd h hx, smul_zero]) ?_ ψ
   filter_upwards [ae_restrict_of_ae (ae_all_iff.2 fun j ↦ BoundedContinuousFunction.coeFn_toLpTop
@@ -209,7 +208,7 @@ private theorem ofSection_sqrtNormalized_smul_chartSection_apply (i : Fin A.n)
   rw [A.coord_fun_smul i _ _ hyi, coord_chartSection _ hyi, (𝒫).chartCutoff_apply_of_mem hyc,
     dualDensitySquareChartPartition_cutoff, dualDensitySquareChartPartition_chartData_chart,
     A.dualDensityCenterChart_symm_apply i (by simpa using hyc), Complex.ofReal_re]
-  simp only [sumReSmulPredualVector_apply, hy]
+  simp only [Basis.sumReSmulPredualVector_apply, hy]
 
 end Surjective
 
@@ -233,12 +232,13 @@ theorem exists_memHolderSection_ofSection_eq (hα0 : 0 < α) (hα1 : α < 1)
   set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
   let u (i : Fin A.n) : ∀ x, V x := fun x ↦ ρ.sqrtNormalized i x •
     A.chartSection i
-      (sumReSmulPredualVector (c : ℝ)⁻¹ fun j y ↦ (g i j).toBoundedContinuousFunction y) x
+      ((finBasis ℝ (F →L[ℝ] ℝ)).sumReSmulPredualVector (c : ℝ)⁻¹
+        fun j y ↦ (g i j).toBoundedContinuousFunction y) x
   have hu (i : Fin A.n) : Continuous fun x ↦ TotalSpace.mk' F x (u i x) :=
     contMDiff_zero_iff.1 (A.contMDiff_smul_chartSection (n := 0)
       ((ρ.sqrtNormalized i).contMDiff.of_le bot_le) (A.image i).isOpen
       ((hρ.tsupport_sqrtNormalized_subset i).trans (A.dom_subset_dom_inter_preimage_image i))
-      (contDiff_zero.2 (continuous_sumReSmulPredualVector _ fun j ↦
+      (contDiff_zero.2 ((finBasis ℝ (F →L[ℝ] ℝ)).continuous_sumReSmulPredualVector _ fun j ↦
         (g i j).toBoundedContinuousFunction.continuous)).contDiffOn)
   have hs : Continuous fun x ↦ TotalSpace.mk' F x (∑ i, u i x) :=
     continuous_iff_continuousAt.2 fun x ↦ ContinuousAt.sum_section ℝ fun i _ ↦ (hu i).continuousAt
@@ -250,7 +250,7 @@ theorem exists_memHolderSection_ofSection_eq (hα0 : 0 < α) (hα1 : α < 1)
       SquareChartPartition.reconstruction_apply, Fintype.sum_prod_type]
     simp only [FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [ofSection_sqrtNormalized_smul_chartSection_apply ρ hρ i]
+    rw [ofSection_sqrtNormalized_smul_chartSection_apply ρ hρ i _ (hu i)]
     simp_rw [hg i]
   exact ⟨_, (memBesov_ofSection_iff_memHolderSection B φ hα0 hα1 hs).1 (hsT ▸ hT), hsT⟩
 
