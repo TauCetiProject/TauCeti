@@ -80,6 +80,8 @@ as the positive (negative) index.
   is characterized by vanishing negative index and trivial radical.
 * `QuadraticForm.sigPos_add_sigNeg_of_nondegenerate`: the two indices of inertia of a
   nondegenerate quadratic form add up to the dimension.
+* `QuadraticForm.sigPos_eq_finrank_of_posDef` and `QuadraticForm.sigNeg_eq_zero_of_posDef`: a
+  positive-definite form has positive index of inertia the dimension and negative index `0`.
 * `QuadraticForm.sigPos_eq_finrank_of_isCompl` and `QuadraticForm.sigNeg_eq_finrank_of_isCompl`:
   a nondegenerate form vanishing on two complementary subspaces `A` and `B` has both indices of
   inertia equal to `dim A`.
@@ -557,6 +559,18 @@ theorem sigPos_add_sigNeg_of_nondegenerate (Q : _root_.QuadraticForm K M) (hQ : 
   have hsig := sigPos_add_sigNeg_add_radical (Q := Q)
   rw [hQ.radical_eq_bot] at hsig
   simpa only [finrank_bot, add_zero] using hsig
+
+/-- A positive-definite quadratic form has vanishing negative index of inertia. -/
+theorem sigNeg_eq_zero_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) :
+    sigNeg Q = 0 :=
+  ((posDef_iff_sigNeg_eq_zero_and_radical_eq_bot Q).1 hQ).1
+
+/-- A positive-definite quadratic form has positive index of inertia the dimension of the
+space. -/
+theorem sigPos_eq_finrank_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) :
+    sigPos Q = Module.finrank K M := by
+  simpa only [sigNeg_eq_zero_of_posDef hQ, add_zero] using sigPos_add_sigNeg_of_nondegenerate Q
+    (QuadraticMap.nondegenerate_iff_radical_eq_bot.2 hQ.anisotropic.radical_eq_bot)
 
 /-- A nondegenerate quadratic form vanishing on two complementary subspaces `A` and `B` has
 positive index of inertia `dim A`; swapping the roles gives `dim A = dim B`. For example, the real

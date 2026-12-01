@@ -27,6 +27,8 @@ quadratic forms with the subgroup preserving both summands.
 
 ## Main results
 
+* `LinearEquiv.complementExchange`: exchange the two complements of a common factor
+  after taking products with the opposite splitting targets.
 * `LinearEquiv.prodAssoc_symm_apply`: the inverse of the reassociation of a triple product
   regroups `(x, y, z)` as `((x, y), z)`.
 * `LinearEquiv.prodCongr_inj`: products of linear equivalences are equal exactly when their
@@ -388,6 +390,36 @@ theorem equivSndOfApplyMemIff_symm_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : S
   (rfl)
 
 end ApplyMemIff
+
+variable {S M N P U T : Type*} [Semiring S]
+    [AddCommMonoid M] [Module S M] [AddCommMonoid N] [Module S N]
+    [AddCommMonoid P] [Module S P] [AddCommMonoid U] [Module S U]
+    [AddCommMonoid T] [Module S T]
+
+/-- The linear exchange induced by the two splittings `eA` and `eC`: unpack the second
+summand using `eC.symm` and apply `eA` to the common summand and the original first summand. -/
+def complementExchange (eA : (M × N) ≃ₗ[S] U) (eC : (M × P) ≃ₗ[S] T) : (N × T) ≃ₗ[S] P × U :=
+  (LinearEquiv.refl S N).prodCongr eC.symm ≪≫ₗ
+    (LinearEquiv.prodAssoc S N M P).symm ≪≫ₗ
+    (LinearEquiv.prodComm S N M).prodCongr (LinearEquiv.refl S P) ≪≫ₗ
+    eA.prodCongr (LinearEquiv.refl S P) ≪≫ₗ
+    LinearEquiv.prodComm S U P
+
+/-- The forward exchange unpacks `eC.symm` and applies `eA` to the common summand. -/
+@[simp]
+theorem complementExchange_apply
+    (eA : (M × N) ≃ₗ[S] U) (eC : (M × P) ≃ₗ[S] T) (p : N × T) :
+    eA.complementExchange eC p = ((eC.symm p.2).2, eA ((eC.symm p.2).1, p.1)) := by rfl
+
+/-- Reversing the exchange swaps the roles of the two splittings. -/
+@[simp]
+theorem complementExchange_symm
+    (eA : (M × N) ≃ₗ[S] U) (eC : (M × P) ≃ₗ[S] T) :
+    (eA.complementExchange eC).symm = eC.complementExchange eA := by
+  apply LinearEquiv.ext
+  rintro ⟨c, u⟩
+  rw [symm_apply_eq]
+  simp only [complementExchange_apply, symm_apply_apply, Prod.mk.eta, apply_symm_apply]
 
 end Semiring
 

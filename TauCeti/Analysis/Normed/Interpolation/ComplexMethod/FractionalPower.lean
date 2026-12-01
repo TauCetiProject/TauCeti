@@ -39,7 +39,7 @@ In the couple, `dom A` is realised as a second copy of `H` embedded by the Green
 
 The proof follows the Euclidean identification of the complex interpolation spaces of Bessel
 potential spaces, `TauCeti.CompatibleCouple.besselPotentialSpaceComplexMethodEquiv`
-(`TauCeti/Analysis/Sobolev/BesselPotential/ComplexMethod.lean`), with the eigenbasis of `A` in
+(`TauCeti/Analysis/Sobolev/BesselPotential/ComplexMethod/Basic.lean`), with the eigenbasis of `A` in
 place of the Fourier transform.
 
 `A` has a Hilbert basis `bₖ` of eigenvectors, `A bₖ = λₖ bₖ` with `λₖ > 0`
