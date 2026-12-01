@@ -1242,16 +1242,14 @@ theorem hessian_norm_sub_sq_model_space
       2 * inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
   have hgrad : ∇ (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) = fun y ↦ (2 : ℝ) • (y - c) :=
     funext (gradient_norm_sq_sub c)
-  have hd : fderiv ℝ (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) =
-      fun y ↦ ((2 : ℝ) • innerSL ℝ) y - ((2 : ℝ) • innerSL ℝ) c := by
-    funext y
-    rw [(hasFDerivAt_norm_sq_sub c y).fderiv]
-    ext v
-    simp [mul_sub]
-  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; fun_prop),
-    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd, fderiv_sub_const,
-    ContinuousLinearMap.fderiv]
-  simp only [smul_apply, smul_eq_mul, Matrix.cons_val_zero]
+  have hd : fderiv ℝ (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) = fun y ↦ (2 : ℝ) • innerSL ℝ (y - c) :=
+    funext fun y ↦ by rw [(hasFDerivAt_norm_sq_sub c y).fderiv]; ext; simp
+  have h2 : HasFDerivAt (fun y : F ↦ (2 : ℝ) • innerSL ℝ (y - c)) ((2 : ℝ) • innerSL ℝ) x :=
+    ((innerSL ℝ).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const c)).const_smul (2 : ℝ)
+  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; fun_prop), iteratedFDeriv_two_apply,
+    hd, h2.fderiv]
+  simp only [Matrix.cons_val, smul_apply, smul_eq_mul]
+  -- `simp` does not fire `innerSL_apply_apply` on this goal, so it is rewritten explicitly.
   rw [innerSL_apply_apply]
 
 /-- At a point `x` where `∇ f` is differentiable, the Laplace–Beltrami operator of the standard

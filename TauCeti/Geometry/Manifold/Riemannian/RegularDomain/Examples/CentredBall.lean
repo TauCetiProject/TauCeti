@@ -134,6 +134,9 @@ theorem mfderiv_inwardUnitNormal_closedBallSublevel
   congr 1
   apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) _).injective
   rw [map_smul, Manifold.fromTangentSpace_mgradient_norm_sub_sq_model_space, smul_smul]
+  -- The right side applies `fromTangentSpace` to `R⁻¹ • (x - c)`, a vector of `E` rather than of
+  -- `TangentSpace 𝓘(ℝ, E) x`, so `rw` and `simp` reject the pattern of `fromTangentSpace_apply`
+  -- as ill-typed; the equation is used explicitly instead.
   refine Eq.trans ?_ (NormedSpace.fromTangentSpace_apply _ _).symm
   congr 1
   field_simp

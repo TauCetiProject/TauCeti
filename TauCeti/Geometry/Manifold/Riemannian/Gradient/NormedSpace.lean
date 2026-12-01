@@ -132,6 +132,7 @@ theorem norm_mgradient_norm_sq_model_space {F : Type*} [NormedAddCommGroup F]
 
 /-- In the standard flat metric, the gradient of the squared distance to `c`, read in `F`, is
 `2 (x - c)`. -/
+@[simp]
 theorem fromTangentSpace_mgradient_norm_sub_sq_model_space {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) :
     NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) x) =
