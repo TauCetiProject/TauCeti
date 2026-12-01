@@ -24,23 +24,11 @@ variable {X Y : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
   [TopologicalSpace Y] [ChartedSpace ℂ Y] {α : Type*} [Fintype α] [DecidableEq α]
   (f : FiniteHolomorphicMap X Y) {y : Y} {σ : Equiv.Perm α}
 
-/-- If multiplicities over `y` match `fullCycleType σ`, the fibre has `orbitCount σ` points. -/
-theorem card_finite_fiber_eq_orbitCount
-    (h : (f.finite_fiber y).toFinset.val.map (localMultiplicity f) = Equiv.Perm.fullCycleType σ) :
-    (f.finite_fiber y).toFinset.card = orbitCount σ :=
-  Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType h
-
 /-- If local multiplicities over `y` match `fullCycleType σ`, `(f ⁻¹' {y}).ncard = orbitCount σ`. -/
 theorem ncard_preimage_singleton_eq_orbitCount
     (h : (f.finite_fiber y).toFinset.val.map (localMultiplicity f) = Equiv.Perm.fullCycleType σ) :
     (f ⁻¹' {y}).ncard = orbitCount σ :=
-  (ncard_eq_toFinset_card _ (f.finite_fiber y)).trans (f.card_finite_fiber_eq_orbitCount h)
-
-/-- If multiplicities match `fullCycleType σ`, ramification indices sum to `|α| - orbitCount σ`. -/
-theorem sum_localMultiplicity_sub_one_fiber_eq
-    (h : (f.finite_fiber y).toFinset.val.map (localMultiplicity f) = Equiv.Perm.fullCycleType σ) :
-    ∑ x ∈ (f.finite_fiber y).toFinset, (localMultiplicity f x - 1) =
-      Fintype.card α - orbitCount σ :=
-  Equiv.Perm.sum_sub_one_eq_card_sub_orbitCount_of_map_eq_fullCycleType h
+  (ncard_eq_toFinset_card _ (f.finite_fiber y)).trans
+    (Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType h)
 
 end TauCeti.RiemannSurface.FiniteHolomorphicMap

@@ -39,9 +39,8 @@ permutations of the same type.
 * `Equiv.Perm.orbitCount_eq_card_parts_partition`: on a finite type, the orbit count is the number
   of parts in Mathlib's full, fixed-point-aware permutation partition, through
   `Equiv.Perm.card_fullCycleType` of `TauCeti.GroupTheory.Perm.Partition`.
-* `Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType` and
-  `Equiv.Perm.sum_sub_one_eq_card_sub_orbitCount_of_map_eq_fullCycleType`: reading `orbitCount σ`
-  and `|α| - orbitCount σ` from any finite set whose values match `fullCycleType σ`.
+* `Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType`: reading `orbitCount σ` from any finite
+  set whose values match `fullCycleType σ`.
 * `TauCeti.orbitCount_eq_one_of_forall_sameCycle`: a transitive permutation of a nonempty type has
   orbit count one.
 * `TauCeti.exists_not_sameCycle_apply_of_isPretransitive_closure`: if `σ` has more than one
@@ -309,22 +308,6 @@ theorem _root_.Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType {ι : Type*
   have hc := congrArg Multiset.card h
   rwa [Multiset.card_map, Finset.card_val, Equiv.Perm.fullCycleType_def,
     ← Equiv.Perm.orbitCount_eq_card_parts_partition] at hc
-
-/-- If a multiset of values of `w` on a finite set `s` equals `fullCycleType σ`, then the sum of
-`w x - 1` over `s` equals `Fintype.card α - orbitCount σ`. -/
-theorem _root_.Equiv.Perm.sum_sub_one_eq_card_sub_orbitCount_of_map_eq_fullCycleType {ι : Type*}
-    {s : Finset ι} {w : ι → ℕ} {σ : Equiv.Perm α}
-    (h : s.val.map w = Equiv.Perm.fullCycleType σ) :
-    ∑ x ∈ s, (w x - 1) = Fintype.card α - orbitCount σ := by
-  have hpos : ∀ x ∈ s, 1 ≤ w x := fun x hx ↦
-    Equiv.Perm.pos_of_mem_fullCycleType <| by rw [← h]; exact Multiset.mem_map_of_mem _ hx
-  have hsum : ∑ x ∈ s, w x = Fintype.card α := by
-    rw [Finset.sum_eq_multiset_sum, congrArg Multiset.sum h, Equiv.Perm.sum_fullCycleType]
-  have hadd : ∑ x ∈ s, (w x - 1) + s.card = ∑ x ∈ s, w x := by
-    rw [Finset.card_eq_sum_ones, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun x hx ↦ Nat.sub_add_cancel (hpos x hx)
-  rw [Equiv.Perm.card_eq_orbitCount_of_map_eq_fullCycleType h, hsum] at hadd
-  omega
 
 /-- The sign of a finite permutation is the parity of the number of points minus the number of
 orbits. Fixed points contribute once to both numbers and hence do not affect the sign. -/
