@@ -32,6 +32,7 @@ Coefficients are an object `R` of an abelian category with coproducts.
 * `TopCat.reducedMayerVietorisδ`: the connecting morphism `Hₖ₊₁(X) ⟶ H_redₖ(U ∩ V)`.
 * `TopCat.reducedMayerVietorisδ_comp_ι`: it lifts the Mayer–Vietoris connecting morphism.
 * `TopCat.reducedMayerVietorisδ_naturality`: naturality in maps of covered spaces.
+* `TopCat.reducedMayerVietorisδ_coefficient_naturality`: naturality in the coefficients.
 * `TopCat.epi_reducedMayerVietorisδ`: it is an epimorphism when `U` and `V` have vanishing
   reduced homology in its target degree.
 * `TopCat.isIso_reducedMayerVietorisδ`: it is an isomorphism when `U` and `V` have vanishing
@@ -383,3 +384,19 @@ theorem bijective_singularHomologyMap_inclusion_prod_neg {k : Type w} [Ring k] {
   rwa [hP_eq] at hP
 
 end TauCeti
+
+/-- **The reduced Mayer–Vietoris connecting morphism `Hₖ₊₁(X) ⟶ H~ₖ(U ∩ V)` of an open cover is
+natural in the coefficients.** -/
+@[reassoc]
+lemma TopCat.reducedMayerVietorisδ_coefficient_naturality {C : Type u} [Category.{v} C]
+    [HasCoproducts.{w} C] [Abelian C] {R R' : C} (φ : R ⟶ R') {X : TopCat.{w}} {U V : Set X}
+    (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ) (k : ℕ) :
+    reducedMayerVietorisδ R hU hV hUV k ≫
+        (TauCeti.reducedSingularHomologyCoefficientMap φ k).app (of ↥(U ∩ V)) =
+      HomologicalComplex.homologyMap (((SSet.chainComplexFunctor C).map φ).app (toSSet.obj X))
+          (k + 1) ≫
+        reducedMayerVietorisδ R' hU hV hUV k := by
+  rw [← cancel_mono ((TauCeti.reducedSingularHomologyι R' k).app (of ↥(U ∩ V)))]
+  simp only [Category.assoc, TauCeti.reducedSingularHomologyCoefficientMap_app_comp_ι,
+    reducedMayerVietorisδ_comp_ι_assoc, reducedMayerVietorisδ_comp_ι]
+  exact mayerVietorisδ_coefficient_naturality φ hU hV hUV (k + 1) k rfl

@@ -26,6 +26,9 @@ corresponding point of the segment between their derivatives
 
 The derivative of the composition `y ↦ f (c - y)` with a point reflection is `-f'(c - y)`
 (`TauCeti.fderiv_comp_const_sub`).
+
+If `f (x + a) = f x + b` for every `x`, then the derivative of `f` is invariant under the
+translation by `a` (`TauCeti.fderiv_add_eq_of_forall_add_eq_add`).
 -/
 
 public section
@@ -77,6 +80,15 @@ theorem fderiv_comp_const_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   have h := (ContinuousLinearEquiv.neg 𝕜 (M := E)).comp_right_fderiv (f := (f <| c + ·)) (x := y)
   ext v
   simpa [Function.comp_def, sub_eq_add_neg, fderiv_comp_add_left] using congr($h v)
+
+/-- If translating the argument of `f` by `a` translates its value by `b`, then the derivative of
+`f` is invariant under the translation by `a`; no differentiability hypothesis is needed. -/
+theorem fderiv_add_eq_of_forall_add_eq_add {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} {a : E} {b : F} (hf : ∀ x, f (x + a) = f x + b) (x : E) :
+    fderiv 𝕜 f (x + a) = fderiv 𝕜 f x := by
+  have h := congrArg (fun F ↦ fderiv 𝕜 F x) (funext hf : (fun y ↦ f (y + a)) = _)
+  simpa only [fderiv_comp_add_right, fderiv_add_const] using h
 
 end TauCeti
 

@@ -17,8 +17,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Harnack.Trace
 The diagonal expression combines Hamilton's two-tensor, his three-tensor on two
 equal arguments, and the sectional curvature numerator. Twice its trace gives
 the differential trace Harnack expression under Ricci flow in
-`trace_harnack_nonneg_of_harnackDiagonal_nonneg`. With a Ricci upper bound along
-a curve, `scalarCurvature_mul_sub_exp_le_of_harnackDiagonal_nonneg` gives
+`trace_harnack_nonneg_of_harnackDiagonal_nonneg`. Along a curve,
+`scalarCurvature_mul_sub_exp_le_of_harnackDiagonal_nonneg` gives
 `R(a) (a - T) exp(-∫ |γ'|² / 2) ≤ R(b) (b - T)`, using the evolving metric to
 measure the curve velocity.
 
@@ -148,10 +148,6 @@ theorem scalarCurvature_mul_sub_exp_le_of_harnackDiagonal_nonneg
       (r t).inner (γ t) (curveVelocity I γ t) (curveVelocity I γ t)) (Ioo a b))
     (henergy_int : IntervalIntegrable (fun t ↦
       (r t).inner (γ t) (curveVelocity I γ t) (curveVelocity I γ t)) MeasureTheory.volume a b)
-    (hRic : ∀ t ∈ Ioo a b,
-      (cov t).ricciTensor (γ t) (curveVelocity I γ t) (curveVelocity I γ t) ≤
-        (r t).scalarCurvature (γ t) *
-          (r t).inner (γ t) (curveVelocity I γ t) (curveVelocity I γ t))
     (hflow : ∀ t ∈ Ioo a b, ∀ (y : M) (u v : TangentSpace I y),
       HasDerivAt (fun s ↦ g (s, y) u v) (-2 * (cov t).ricciTensor y u v) t)
     (hdiag : ∀ t ∈ Ioo a b,
@@ -175,8 +171,7 @@ theorem scalarCurvature_mul_sub_exp_le_of_harnackDiagonal_nonneg
       ⟨(r t).toRiemannianMetric⟩
     exact g.ricciTensor_eq_leviCivita_of_metric_apply_eq_inner (hcov t) (hmetric t) y
   refine scalarCurvature_mul_sub_exp_le_of_trace_harnack r hTa hab γ hγ hR henergy
-    henergy_int (fun t ht ↦ ?_) (fun t ht v ↦ ?_)
-  · simpa only [hRicci t] using hRic t ht
+    henergy_int (fun t ht v ↦ ?_)
   · let instMetric : RiemannianBundle (TangentSpace I : M → Type _) :=
       ⟨(r t).toRiemannianMetric⟩
     let bₓ := stdOrthonormalBasis ℝ (TangentSpace I (γ t))
